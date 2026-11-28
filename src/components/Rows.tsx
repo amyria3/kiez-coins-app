@@ -164,7 +164,7 @@ export function ProfileHeader({ user, name, details, onPress }: ProfileHeaderPro
         </Text>
         <Text style={styles.headerEdit}>{t('Profil bearbeiten')}</Text>
       </View>
-      <Icon name="chevron-right" size={size.icon} color={color.text.secondary} />
+      {/* Kein Pfeil: „Profil bearbeiten“ sagt schon, wohin die Zeile führt (Daria, 2026-11-28: „Redundanter Pfeil“) */}
     </Pressable>
   );
 }
