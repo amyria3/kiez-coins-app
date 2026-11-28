@@ -4,7 +4,6 @@ import { Image } from 'expo-image';
 import { Text } from './T';
 
 import { color, radius, space, stroke, text, withAlpha } from '../theme/tokens';
-import { BARE } from '../theme/kiezPage';
 import { isLight, isMono } from '../theme/look';
 import { isRtl, t as translate, useTexts } from '../data/texts';
 import { openLink } from '../lib/places';
@@ -187,10 +186,10 @@ function UserBubble({
  * Überschrift eines Abschnitts (Daria, 2026-11-10): feierlich statt technisch, daher im Kiez-Look in der Unbounded
  * der großen Überschriften, 18 pt, hell. Steht 12 über dem Inhalt (`SectionBlock`).
  */
-/** `first`: erster Abschnitt unter einem Seitenkopf mit eigener Fläche, im Kiez-Look ohne Linie darüber */
+/** Eine Linie trennt den Abschnitt vom vorigen. `first`: erster Abschnitt unter einem Seitenkopf mit eigener Fläche, ohne Linie */
 export function SectionLabel({ children, first }: { children: string; first?: boolean }) {
   return (
-    <Text style={[styles.sectionLabel, BARE && !first && { borderTopWidth: 1, borderTopColor: withAlpha(color.text.primary, 0.28), paddingTop: space[24], marginTop: space[8] }]} accessibilityRole="header">
+    <Text style={[styles.sectionLabel, !first && styles.sectionLine]} accessibilityRole="header">
       {children}
     </Text>
   );
@@ -845,6 +844,7 @@ export function FieldGroup({
 
 const styles = StyleSheet.create({
   sectionLabel: { ...text.displaySm, color: color.text.primary, marginTop: space[16] },
+  sectionLine: { borderTopWidth: 1, borderTopColor: color.line.section, paddingTop: space[24], marginTop: space[8] },
   sectionBlock: { gap: space[12] },
   collapseHead: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: space[12] },
   collapseIcon: { paddingBottom: space[2] },
