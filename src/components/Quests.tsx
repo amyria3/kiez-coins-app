@@ -1,5 +1,5 @@
 import { SectionBlock } from './Content';
-import { BARE, paper } from '../theme/kiezPage';
+import { BARE, LINE_STRONG, paper } from '../theme/kiezPage';
 import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
@@ -27,7 +27,7 @@ const SEEN = (key: string) => `kiez-ziel-geoeffnet:${key}`;
 const SHOWN = 3;
 
 /** `label`: Überschrift des Abschnitts, erscheint nur mit Zielen (Daria, 2026-11-10) */
-export function Quests({ quests, label }: { quests: Quest[]; label?: string }) {
+export function Quests({ quests, label, first }: { quests: Quest[]; label?: string; first?: boolean }) {
   const [seen, setSeen] = useState<Record<string, boolean> | null>(null);
   const keys = quests.map((q) => q.seenKey).join('|');
   useEffect(() => {
@@ -45,6 +45,16 @@ export function Quests({ quests, label }: { quests: Quest[]; label?: string }) {
   const done = (q: Quest) => q.value >= q.goal;
   const rank = (q: Quest) => (done(q) && !seen[q.seenKey] ? 0 : !done(q) ? 1 : 2);
   const shown = [...quests].sort((a, b) => rank(a) - rank(b)).slice(0, SHOWN);
+  if (BARE) {
+    const shelf = <QuestShelf quests={quests} />;
+    return label ? (
+      <SectionBlock label={label} first={first}>
+        {shelf}
+      </SectionBlock>
+    ) : (
+      shelf
+    );
+  }
   const list = (
     <View style={styles.list}>
       {shown.map((q, i) => (
@@ -95,6 +105,111 @@ function QuestRow({ quest, index }: { quest: Quest; index: number }) {
   );
 }
 
+/**
+ * Kiez: alle Ziele als eine Reihe von Geschenken auf einer Linie (Daria, 2026-11-28). Geholte stehen offen und grün
+ * vorn, offene grau dahinter, das nächste wackelt. Darüber steht groß, wie viele geholt sind. Ein Tipp auf ein
+ * Geschenk zeigt darunter sein Ziel, bei einem geholten steigen die Herzen noch einmal. Ohne Fläche und ohne
+ * Bereichsfarben: Grün heißt „geholt“.
+ */
+const GIFT_BOX = GIFT_W + 8;
+const MAX_SCALE = 1.3;
+
+function QuestShelf({ quests }: { quests: Quest[] }) {
+  const done = (q: Quest) => q.value >= q.goal;
+  // Geholte zuerst: Die Reihe füllt sich von links
+  const row = [...quests.filter(done), ...quests.filter((q) => !done(q))];
+  const reached = quests.filter(done).length;
+  const next = row.find((q) => !done(q));
+  const [chosen, setChosen] = useState<string>();
+  const selected = row.find((q) => q.key === chosen) ?? next ?? row[row.length - 1];
+  const [replay, setReplay] = useState<Record<string, number>>({});
+  const [width, setWidth] = useState(0);
+  const scale = width ? Math.min(MAX_SCALE, width / (row.length * GIFT_BOX)) : 1;
+  const count = useCountUp(reached);
+  const steps = { have: Math.min(selected.value, selected.goal), need: selected.goal };
+  const share = Math.min(1, selected.value / selected.goal);
+  return (
+    <View style={styles.shelf}>
+      <View style={styles.shelfHead} accessible accessibilityLabel={t('{have} von {need} Zielen geholt', { have: reached, need: row.length })}>
+        <Text noTranslate style={styles.shelfNumber}>
+          {count}
+        </Text>
+        <Text noTranslate style={styles.shelfOf}>
+          {t('von {need} Zielen geholt', { need: row.length })}
+        </Text>
+      </View>
+      <View style={styles.shelfRow} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
+        {row.map((q, i) => {
+          const on = q.key === selected.key;
+          return (
+            <Pressable
+              key={q.key}
+              style={styles.shelfItem}
+              accessibilityRole="button"
+              accessibilityState={{ selected: on }}
+              accessibilityLabel={`${t(q.title)}, ${done(q) ? t('Geschafft') : t('{have} von {need}', { have: q.value, need: q.goal })}`}
+              onPress={() => {
+                setChosen(q.key);
+                if (done(q)) setReplay((r) => ({ ...r, [q.key]: (r[q.key] ?? 0) + 1 }));
+              }}
+            >
+              <View style={{ width: GIFT_BOX * scale, height: GIFT_H * scale }}>
+                <View style={[styles.shelfGift, { transform: [{ scale }] }]}>
+                  {/* Das nächste Ziel wackelt auch ohne Fortschritt: Es lädt ein */}
+                  <Gift open={done(q)} seenKey={q.seenKey} share={q === next ? Math.max(0.4, q.value / q.goal) : q.value / q.goal} index={i} replay={replay[q.key] ?? 0} />
+                </View>
+              </View>
+              <View style={[styles.shelfMark, on && styles.shelfMarkOn]} />
+            </Pressable>
+          );
+        })}
+      </View>
+      <View style={styles.shelfDetail}>
+        <View style={styles.shelfTexts}>
+          <Text style={[styles.shelfKicker, done(selected) && styles.shelfKickerDone]}>{done(selected) ? 'Geschafft' : selected === next ? 'Als Nächstes' : 'Noch offen'}</Text>
+          <Text style={styles.shelfTitle}>{t(selected.title)}</Text>
+        </View>
+        {done(selected) ? null : (
+          <Text noTranslate style={styles.shelfCount}>
+            {t('{have} von {need}', steps)}
+          </Text>
+        )}
+      </View>
+      {!done(selected) && selected.goal > 1 ? (
+        <View style={styles.bar}>
+          <View style={[styles.fill, { width: `${share * 100}%` }]} />
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+/** Die Zahl zählt beim Öffnen der Seite hoch. Ohne Bewegung steht sie sofort. */
+function useCountUp(target: number) {
+  const [shown, setShown] = useState(0);
+  useEffect(() => {
+    let active = true;
+    let timer: ReturnType<typeof setInterval> | undefined;
+    AccessibilityInfo.isReduceMotionEnabled()
+      .catch(() => false)
+      .then((still) => {
+        if (!active) return;
+        if (still || target <= 1) return setShown(target);
+        let n = 0;
+        timer = setInterval(() => {
+          n += 1;
+          setShown(n);
+          if (n >= target && timer) clearInterval(timer);
+        }, Math.max(60, 700 / target));
+      });
+    return () => {
+      active = false;
+      if (timer) clearInterval(timer);
+    };
+  }, [target]);
+  return shown;
+}
+
 /** Der Balken wächst beim Öffnen der Seite auf seinen Stand, Zeile für Zeile versetzt. Ohne Bewegung steht er sofort. */
 function useGrow(share: number, index: number) {
   const value = useRef(new Animated.Value(0)).current;
@@ -113,6 +228,9 @@ function useGrow(share: number, index: number) {
   }, [share, index, value]);
   return value.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] });
 }
+
+/** Herz ohne die Striche an der Seite: nur der Umriss, erster Teilpfad (Daria, 2026-11-28) */
+const PLAIN_HEART = iconSvgs.heart.svg(color.accent.affection).replace(/Z M[^"]*"/, 'Z"');
 
 const HEARTS = [
   { x: -18, delay: 120, size: 14 },
@@ -164,7 +282,7 @@ function useWiggle(active: boolean, share: number, index: number) {
   };
 }
 
-function Gift({ open, seenKey, share, index, replay = 0 }: { open: boolean; seenKey: string; share: number; index: number; replay?: number }) {
+function Gift({ open, seenKey, share, index, replay = 0, tint }: { open: boolean; seenKey: string; share: number; index: number; replay?: number; tint?: string }) {
   const wiggle = useWiggle(!open, share, index);
   // 0 = zu, 1 = offen
   const lid = useRef(new Animated.Value(0)).current;
@@ -202,7 +320,7 @@ function Gift({ open, seenKey, share, index, replay = 0 }: { open: boolean; seen
       // Schon gesehen: Der Deckel springt bei jedem Besuch kurz auf, eins nach dem anderen. Herzen nur beim ersten Mal
       // und beim Tipp auf das Ziel.
       if (seen && !replay) {
-        Animated.sequence([Animated.delay(700 + index * 350), ...pop()]).start();
+        Animated.sequence([Animated.delay(600 + index * 220), ...pop()]).start();
         return;
       }
       AsyncStorage.setItem(SEEN(seenKey), '1').catch(() => {});
@@ -223,7 +341,7 @@ function Gift({ open, seenKey, share, index, replay = 0 }: { open: boolean; seen
   }, [open, seenKey, lid, rise, index, replay]);
 
   // Offenes Geschenk grün (Ziel erreicht), Herzen pink (Daria, 30.10.2026: Geschenk und Herzen in verschiedenen Farben)
-  const xml = iconSvgs.gift.svg(open ? color.accent.confirmation : color.text.secondary);
+  const xml = iconSvgs.gift.svg(tint ?? (open ? color.accent.confirmation : color.text.secondary));
   // Normales Herz wie beim Like, nicht das Doppelherz des Feeds (Daria, 30.10.2026)
   const heartIcon = iconSvgs.heart;
   return (
@@ -245,7 +363,7 @@ function Gift({ open, seenKey, share, index, replay = 0 }: { open: boolean; seen
                 },
               ]}
             >
-              <SvgXml xml={heartIcon.svg(color.accent.affection)} width={(heartIcon.width / heartIcon.height) * h.size} height={h.size} />
+              <SvgXml xml={PLAIN_HEART} width={(heartIcon.width / heartIcon.height) * h.size} height={h.size} />
             </Animated.View>
           ))
         : null}
@@ -295,7 +413,24 @@ const styles = StyleSheet.create({
   // Erreicht: grün wie das offene Geschenk daneben
   fillDone: { backgroundColor: color.accent.confirmation },
   // Kiez: so breit wie die Abzeichen in den Listen darunter, damit die Titel in einer Flucht stehen
-  gift: { width: BARE ? 51 : GIFT_W + 8, height: GIFT_H, alignItems: 'center', marginTop: BARE ? space[12] : 0 },
-  part: { position: 'absolute', left: BARE ? (51 - GIFT_W) / 2 : 4, width: GIFT_W, overflow: 'hidden' },
-  heart: { position: 'absolute', top: GIFT_H * 0.3, left: (BARE ? 51 : GIFT_W + 8) / 2 - 8 },
+  shelf: { gap: space[12] },
+  shelfHead: { flexDirection: 'row', alignItems: 'baseline', gap: space[8] },
+  shelfNumber: { ...text.pageTitle, color: color.accent.confirmation },
+  shelfOf: { ...text.cardTitleCompact, color: color.text.primary, flexShrink: 1 },
+  // Die Linie ist das Regal, auf dem die Geschenke stehen. Oben Luft für die Deckel, die aufspringen.
+  shelfRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', paddingTop: space[24], borderBottomWidth: 1, borderBottomColor: LINE_STRONG },
+  shelfItem: { alignItems: 'center' },
+  shelfGift: { width: GIFT_BOX, height: GIFT_H, transformOrigin: 'top left' },
+  // Marke unter dem gewählten Geschenk, sitzt auf der Linie
+  shelfMark: { width: 20, height: 3, marginTop: space[6], marginBottom: -2, borderRadius: 2, backgroundColor: 'transparent' },
+  shelfMarkOn: { backgroundColor: color.text.primary },
+  shelfDetail: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: space[12] },
+  shelfTexts: { flex: 1, gap: space[2] },
+  shelfKicker: { ...text.captionStrong, color: color.text.secondary },
+  shelfKickerDone: { color: color.accent.confirmation },
+  shelfTitle: { ...text.cardTitleCompact, color: color.text.primary },
+  shelfCount: { ...text.label, color: color.text.primary },
+  gift: { width: GIFT_W + 8, height: GIFT_H, alignItems: 'center' },
+  part: { position: 'absolute', left: 4, width: GIFT_W, overflow: 'hidden' },
+  heart: { position: 'absolute', top: GIFT_H * 0.3, left: GIFT_W / 2 - 4 },
 });
