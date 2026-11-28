@@ -7,6 +7,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { color, motion, radius, size, space, text, scheme } from '../theme/tokens';
+import { isMono } from '../theme/look';
 import { useAppDimensions, useDesktop } from '../theme/layout';
 import { useDesktopContentWidth } from './DesktopNav';
 import { ActionBar } from './ActionBar';
@@ -593,7 +594,7 @@ function HeroDesktop({
         ) : null}
       </View>
       <View style={styles.desktopPanel}>
-        <View style={styles.desktopBar}>
+        <View style={[styles.desktopBar, isMono && styles.desktopBarBare]}>
           {onBackPress ? <GlassIconButton icon="close" accessibilityLabel={t('Schließen')} onPress={onBackPress} /> : <View />}
           {onSharePress ? <GlassIconButton icon="send" accessibilityLabel={t('Teilen')} onPress={onSharePress} /> : null}
         </View>
@@ -720,6 +721,9 @@ const styles = StyleSheet.create({
   desktopArrowRight: { right: space[12] },
   desktopPanel: { width: HERO_DESKTOP_PANEL },
   desktopBar: { flexDirection: 'row', justifyContent: 'space-between', paddingTop: HERO_DESKTOP_EDGE, paddingBottom: space[8] },
+  // Mono: Die Knöpfe haben keine Fläche. Die Zeichen selbst stehen an den Kanten von Foto und Text (Daria,
+  // 2026-11-28: „Padding?“), dafür rückt die Leiste um den leeren Rand der Knöpfe (52 − 26) / 2 nach außen.
+  desktopBarBare: { marginHorizontal: -13, marginTop: -13 },
   desktopSheet: { paddingTop: space[8], paddingBottom: space[24], gap: space[20] },
   sheetHead: { gap: space[12] },
   // Eingeklappt: durchscheinend wie Glas, das Foto liegt darunter
