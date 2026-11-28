@@ -11,7 +11,7 @@ import { useStore } from '../data/store';
 import { useFriendRequests, useUnreadMessages } from '../data/chat';
 import { useRoutineEnabled } from '../data/routine';
 import { countButton } from '../data/remote';
-import { Icon, type IconName } from './icons/Icon';
+import { Icon, LINE_SCALE, type IconName } from './icons/Icon';
 import { CrownIcon } from './icons/Brand';
 import { WORDMARK_BOTTOM, WORDMARK_LEFT, WORDMARK_LETTERS, WORDMARK_RIGHT, WORDMARK_TOP } from './icons/wordmarkLetters';
 import { Text } from './T';
@@ -138,7 +138,8 @@ export function DesktopFrame({ children }: { children: ReactNode }) {
   return (
     <View style={styles.frame}>
       {nav ? <Sidebar wide={labels} /> : null}
-      <View style={[styles.stage, nav && wideNav && asideUsed && styles.stageGrid]}>
+      {/* Ab 1200 px beginnt jede Seite an derselben linken Linie, die rechte Spalte steht immer am rechten Rand */}
+      <View style={[styles.stage, nav && wideNav && styles.stageGrid]}>
         <View style={[styles.column, { maxWidth: width }]}>{children}</View>
         {/* Rechte Spalte ab 1200 px. Sie nimmt nur Platz ein, wenn die Seite vorn etwas hineinlegt. */}
         {nav && wideNav ? <View ref={setAsideHost} style={asideUsed ? styles.aside : styles.asideEmpty} /> : null}
@@ -212,7 +213,7 @@ function Sidebar({ wide }: { wide: boolean }) {
       {/* „Was Du so machst“: am Handy führt das Logo über dem Feed dorthin, hier steht es in der Leiste */}
       <NavItem
         wide={wide}
-        glyph={(tint) => <CrownIcon height={30} fill={tint} />}
+        glyph={(tint) => <CrownIcon height={isMono ? Math.round(size.icon * LINE_SCALE) : 30} fill={tint} />}
         label={t('Was Du so machst')}
         role={color.nav.calendar}
         selected={active === 'reise'}
@@ -325,8 +326,8 @@ const styles = StyleSheet.create({
   column: { flex: 1 },
   // Ein Raster (Daria, 2026-11-28: „Kein richtiges / stimmiges Grid“): Seitenleiste, Spalten und rechte Spalte liegen
   // überall 48 px auseinander, auch zum Fensterrand. Seiten bringen selbst 16 px Rand mit, deshalb hier 32.
-  stageGrid: { paddingLeft: GRID - space[16] },
-  aside: { width: DESKTOP_ASIDE_WIDTH, marginLeft: GRID - space[16], marginRight: GRID, paddingTop: ROW_TWO },
+  stageGrid: { paddingLeft: GRID - space[16], justifyContent: 'flex-start' },
+  aside: { width: DESKTOP_ASIDE_WIDTH + GRID - space[16], marginLeft: 'auto', paddingLeft: GRID - space[16], marginRight: GRID, paddingTop: ROW_TWO },
   asideEmpty: { width: 0, overflow: 'hidden' },
   side: {
     borderRightWidth: stroke.thin,

@@ -9,7 +9,7 @@ const regular = [
   'gift', 'thumbs-up', 'heart', 'coins', 'toggle-right', 'text-aa',
   'hand-waving', 'arrow-right', 'question', 'eye-slash', 'dots-three-vertical', 'magnifying-glass', 'list-bullets',
   // Linien-Icons im Look Mono (2026-11-25)
-  'arrow-square-out', 'calendar-blank', 'tree', 'hands-clapping',
+  'arrow-square-out', 'calendar-blank', 'tree', 'hands-clapping', 'crown-simple',
 ];
 const fill = ['heart'];
 

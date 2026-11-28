@@ -22,7 +22,7 @@ type IconProps = {
 export const ICON_SCALE = 1.5;
 const CAMERA_SCALE = 1.2;
 /** Linien-Icons im Look Mono: etwas kleiner als Darias Icons (×1,5), da sie die Fläche voll ausnutzen */
-const LINE_SCALE = 1.3;
+export const LINE_SCALE = 1.3;
 /** Optische Angleichung (Daria): Zahnrad größer (22.10.2026), Schalter 20 % kleiner (25.10.2026).
  *  Freundschaften: neues Icon mit zwei Figuren (Daria, 2026-11-17), schmaler als die Nachbarn, daher 25 % größer */
 const OPTICAL: Partial<Record<IconName, number>> = { settings: 1.18, friends: 1.25, switch: 0.8 };
