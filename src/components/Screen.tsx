@@ -65,8 +65,8 @@ export function PageHead({ title, note, fixed, motif }: { title: string; note?: 
   }
   const lines = words.length > 1 ? [words.slice(0, best).join(' '), words.slice(best).join(' ')] : [title];
   const longest = Math.max(...lines.map((l) => l.length));
-  const long = longest > 6;
-  const veryLong = longest > 13;
+  const long = longest > page.head.titleFit.title;
+  const veryLong = longest > page.head.titleFit.heading;
   return (
     <View style={[styles.pageHead, fixed && styles.pageHeadFixed]}>
       {!page.head.illustration ? null : motif ? (
