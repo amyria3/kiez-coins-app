@@ -10,7 +10,6 @@ import * as ImagePicker from 'expo-image-picker';
 
 import type { ImageSource } from '../data/types';
 import { color, radius, scheme, space, stroke, text, withAlpha } from '../theme/tokens';
-import { BARE } from '../theme/kiezPage';
 import { useAccentColor, useFocusColor, useSpaceText, useToggleOffColor } from '../theme/signal';
 import { BlurView } from 'expo-blur';
 import { Glass, glassControls } from './Glass';
@@ -826,8 +825,8 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     borderWidth: stroke.thin,
     borderColor: 'transparent',
-    // Kiez: ohne Kasten, die gewählte Option trägt ihren Rahmen
-    backgroundColor: BARE ? 'transparent' : color.bg.surface,
+    // Ohne Kasten, die gewählte Option trägt ihren Rahmen
+    backgroundColor: 'transparent',
   },
   radio: {
     width: 20,
