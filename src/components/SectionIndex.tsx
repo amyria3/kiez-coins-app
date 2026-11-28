@@ -192,6 +192,51 @@ export function SectionIndexMenu({
   );
 }
 
+/**
+ * Am Desktop ab 1200 px steht die Liste fest in der rechten Spalte, ohne Kasten, auf der Linie des Inhalts
+ * (Daria, 2026-11-28: „Again weird Raster“). Icon und Menü im Kopf entfallen dort.
+ */
+export function SectionIndexAside({ entries }: { entries: Entry[] }) {
+  const [items, setItems] = useState<Measured[] | null>(null);
+  useEffect(() => {
+    let alive = true;
+    Promise.all(
+      entries.map(
+        (entry) =>
+          new Promise<Measured | null>((resolve) => {
+            const view = entry.view.current;
+            if (!view) return resolve(null);
+            view.measureInWindow((_x, y, w, h) => resolve(w || h ? { entry, y } : null));
+          }),
+      ),
+    ).then((list) => {
+      if (alive) setItems(list.filter((m): m is Measured => !!m).sort((a, b) => a.y - b.y));
+    });
+    return () => {
+      alive = false;
+    };
+  }, [entries]);
+  return (
+    <View style={styles.aside}>
+      <Text style={styles.caption}>Auf dieser Seite</Text>
+      <View accessibilityRole="menu">
+        {(items ?? []).map(({ entry }) => (
+          <Pressable
+            key={entry.key}
+            onPress={() => scrollIntoView(entry.view.current as unknown as View | null)}
+            accessibilityRole="menuitem"
+            style={({ pressed }) => [styles.asideItem, pressed && styles.pressed]}
+          >
+            <Text style={styles.itemText} numberOfLines={2}>
+              {entry.title}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+    </View>
+  );
+}
+
 const ICON = 22;
 /** Bis hierhin unter dem Kopf gilt ein Abschnitt als der, in dem man gerade ist */
 const CURRENT_ZONE = 160;
@@ -211,5 +256,7 @@ const styles = StyleSheet.create({
   caption: { ...text.captionStrong, color: color.text.secondary },
   item: { flexDirection: 'row', alignItems: 'center', minHeight: size.touchTarget, gap: space[12] },
   rail: { alignSelf: 'stretch', width: 2, borderRadius: 1, backgroundColor: color.line.hairline },
+  aside: { gap: space[8] },
+  asideItem: { minHeight: 36, justifyContent: 'center' },
   itemText: { ...text.bodySm, color: color.text.primary, flexShrink: 1, paddingVertical: space[6] },
 });

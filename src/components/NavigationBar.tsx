@@ -6,7 +6,9 @@ import { color, size, space, text } from '../theme/tokens';
 import { Icon } from './icons/Icon';
 import { IconButton } from './IconButton';
 import { t } from '../data/texts';
-import { SectionIndexButton, SectionIndexMenu, useSectionIndex } from './SectionIndex';
+import { SectionIndexAside, SectionIndexButton, SectionIndexMenu, useSectionIndex } from './SectionIndex';
+import { DesktopAside } from './DesktopAside';
+import { useDesktop } from '../theme/layout';
 
 type NavigationBarProps =
   | {
@@ -33,7 +35,10 @@ type NavigationBarProps =
  * Schnellsprung zu den Abschnitten (SectionIndex.tsx, Daria, 2026-11-18). Ein eigenes `trailing` hat Vorrang vor dem Icon.
  */
 export function NavigationBar({ title, subtitle, variant, onLeadingPress, trailing }: NavigationBarProps) {
-  const sections = useSectionIndex();
+  const found = useSectionIndex();
+  // Ab 1200 px: Kopf in Zeile 1 des Rasters, Titel links, die Abschnitte stehen fest in der rechten Spalte
+  const { wideNav } = useDesktop();
+  const sections = wideNav ? null : found;
   const bar = useRef<View>(null);
   const [menuTop, setMenuTop] = useState<number | null>(null);
   const openSections = () =>
@@ -70,7 +75,7 @@ export function NavigationBar({ title, subtitle, variant, onLeadingPress, traili
     </>
   );
   return (
-    <View ref={bar} style={styles.bar} collapsable={false}>
+    <View ref={bar} style={[styles.bar, wideNav && styles.barWide]} collapsable={false}>
       <IconButton
         icon={variant === 'back' ? 'chevron-left' : 'close'}
         accessibilityLabel={variant === 'back' ? t('Zurück') : t('Schließen')}
@@ -86,11 +91,16 @@ export function NavigationBar({ title, subtitle, variant, onLeadingPress, traili
           {titleContent}
         </Pressable>
       ) : (
-        <View style={styles.titleBlock} accessibilityRole="header">
+        <View style={[styles.titleBlock, wideNav && styles.titleWide]} accessibilityRole="header">
           {titleContent}
         </View>
       )}
       {trailing ?? (sections ? <SectionIndexButton onPress={openSections} /> : <View style={styles.trailingSpace} />)}
+      {wideNav && found ? (
+        <DesktopAside>
+          <SectionIndexAside entries={found} />
+        </DesktopAside>
+      ) : null}
       {sections && menuTop != null ? (
         <SectionIndexMenu entries={sections} anchor={menuTop} onClose={() => setMenuTop(null)} />
       ) : null}
@@ -107,6 +117,9 @@ const styles = StyleSheet.create({
     backgroundColor: color.bg.screen,
   },
   titleBlock: { flex: 1, alignItems: 'center' },
+  // Zeile 1 des Desktop-Rasters: 48 px hoch ab 28 px, darunter 48 px bis zum Inhalt (ROW_TWO in DesktopNav.tsx)
+  barWide: { minHeight: space[48], height: space[48], padding: 0, marginTop: space[24] + space[4], marginBottom: space[32], paddingHorizontal: space[4] },
+  titleWide: { alignItems: 'flex-start', paddingLeft: space[4] },
   titlePress: { minHeight: size.touchTarget, justifyContent: 'center' },
   pressed: { opacity: 0.6 },
   title: { ...text.title, color: color.text.primary, textAlign: 'center' },

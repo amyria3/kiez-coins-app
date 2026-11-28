@@ -11,7 +11,7 @@ import { useStore } from '../data/store';
 import { useFriendRequests, useUnreadMessages } from '../data/chat';
 import { useRoutineEnabled } from '../data/routine';
 import { countButton } from '../data/remote';
-import { Icon, type IconName } from './icons/Icon';
+import { Icon, LINE_SCALE, type IconName } from './icons/Icon';
 import { CrownIcon } from './icons/Brand';
 import { WORDMARK_BOTTOM, WORDMARK_LEFT, WORDMARK_LETTERS, WORDMARK_RIGHT, WORDMARK_TOP } from './icons/wordmarkLetters';
 import { Text } from './T';
@@ -138,7 +138,8 @@ export function DesktopFrame({ children }: { children: ReactNode }) {
   return (
     <View style={styles.frame}>
       {nav ? <Sidebar wide={labels} /> : null}
-      <View style={[styles.stage, nav && wideNav && asideUsed && styles.stageGrid]}>
+      {/* Ab 1200 px beginnt jede Seite an derselben linken Linie, die rechte Spalte steht immer am rechten Rand */}
+      <View style={[styles.stage, nav && wideNav && styles.stageGrid]}>
         <View style={[styles.column, { maxWidth: width }]}>{children}</View>
         {/* Rechte Spalte ab 1200 px. Sie nimmt nur Platz ein, wenn die Seite vorn etwas hineinlegt. */}
         {nav && wideNav ? <View ref={setAsideHost} style={asideUsed ? styles.aside : styles.asideEmpty} /> : null}
@@ -177,11 +178,11 @@ function Sidebar({ wide }: { wide: boolean }) {
 
   return (
     <View style={[styles.side, wide ? styles.sideWide : styles.sideRail]} accessibilityRole="tablist">
+      {/* Sektor 1, Kopf: Logo auf Zeile 1, auf der Höhe der Schalter */}
       <View style={styles.brand} accessibilityRole="header" accessibilityLabel="KiezCoins">
         <Wordmark initial={!wide} />
       </View>
-      <NavItem wide={wide} filled icon="camera" label={t('Posten')} accessibilityLabel={t('Challenge erstellen')} role={color.nav.create} selected={false} onPress={create} />
-      <View style={styles.gap} />
+      {/* Sektor 2, Navigation: beginnt auf Zeile 2, auf einer Linie mit dem Inhalt und der rechten Spalte */}
       {routineOn ? (
         <NavItem wide={wide} icon="calendar" label={t('Routine')} role={color.nav.calendar} selected={routineActive} onPress={toRoutine} />
       ) : null}
@@ -212,13 +213,17 @@ function Sidebar({ wide }: { wide: boolean }) {
       {/* „Was Du so machst“: am Handy führt das Logo über dem Feed dorthin, hier steht es in der Leiste */}
       <NavItem
         wide={wide}
-        glyph={(tint) => <CrownIcon height={30} fill={tint} />}
+        glyph={(tint) => <CrownIcon height={isMono ? Math.round(size.icon * LINE_SCALE) : 30} fill={tint} />}
         label={t('Was Du so machst')}
         role={color.nav.calendar}
         selected={active === 'reise'}
         onPress={toMe}
       />
       <NavItem wide={wide} icon="burger" label={t('Menü')} role={color.nav.menu} selected={active === 'menu'} onPress={toMenu} />
+      {/* Sektor 3, Handlung: „Posten“ steht für sich unten, getrennt vom Menü (Daria, 2026-11-28: „Wieso ist nicht
+          eindeutig klar, wo das Menu anfängt?“) */}
+      <View style={styles.spring} />
+      <NavItem wide={wide} filled icon="camera" label={t('Posten')} accessibilityLabel={t('Challenge erstellen')} role={color.nav.create} selected={false} onPress={create} />
     </View>
   );
 }
@@ -312,6 +317,8 @@ const ICON_BOX = 40;
 
 /** Abstand im Desktop-Raster: zwischen Seitenleiste, Spalten, rechter Spalte und Fensterrand */
 export const GRID = space[48];
+/** Zeile 2 des Rasters: 28 px Rand, 48 px Schalter, 48 px Abstand. Hier beginnen „Posten“, der Inhalt und die rechte Spalte. */
+const ROW_TWO = space[24] + space[4] + space[48] + GRID;
 
 const styles = StyleSheet.create({
   frame: { flex: 1, flexDirection: 'row', backgroundColor: color.bg.screen },
@@ -319,13 +326,14 @@ const styles = StyleSheet.create({
   column: { flex: 1 },
   // Ein Raster (Daria, 2026-11-28: „Kein richtiges / stimmiges Grid“): Seitenleiste, Spalten und rechte Spalte liegen
   // überall 48 px auseinander, auch zum Fensterrand. Seiten bringen selbst 16 px Rand mit, deshalb hier 32.
-  stageGrid: { paddingLeft: GRID - space[16] },
-  aside: { width: DESKTOP_ASIDE_WIDTH, marginLeft: GRID - space[16], marginRight: GRID, paddingTop: space[24] + space[4] },
+  stageGrid: { paddingLeft: GRID - space[16], justifyContent: 'flex-start' },
+  aside: { width: DESKTOP_ASIDE_WIDTH + GRID - space[16], marginLeft: 'auto', paddingLeft: GRID - space[16], marginRight: GRID, paddingTop: ROW_TWO },
   asideEmpty: { width: 0, overflow: 'hidden' },
   side: {
     borderRightWidth: stroke.thin,
     borderRightColor: color.line.hairline,
-    paddingVertical: space[20],
+    paddingTop: space[20],
+    paddingBottom: space[24] + space[4],
     gap: space[4],
   },
   sideWide: { width: SIDE_WIDE, paddingHorizontal: space[12] },
@@ -333,7 +341,7 @@ const styles = StyleSheet.create({
   // Zeile 1 des Rasters: Logo auf der Höhe der Schalter. Darunter 48 px, dann beginnt mit „Posten“ Zeile 2,
   // auf einer Linie mit der ersten Reihe Posts und dem Kater rechts (Daria, 2026-11-28).
   brand: { height: ITEM, justifyContent: 'center', paddingHorizontal: space[8], marginTop: space[8], marginBottom: GRID - space[4] },
-  gap: { height: space[12] },
+  spring: { flex: 1, minHeight: space[24] },
   item: {
     flexDirection: 'row',
     alignItems: 'center',

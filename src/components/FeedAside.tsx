@@ -6,7 +6,7 @@ import { eventTime } from '../data/calendar';
 import { formatEuro, formatRemainingShort } from '../data/format';
 import { t } from '../data/texts';
 import type { Challenge } from '../data/types';
-import { color, radius, size, space, stroke, text } from '../theme/tokens';
+import { color, radius, size, space, text } from '../theme/tokens';
 import { KaterCard } from './Content';
 import { Icon } from './icons/Icon';
 import { Text } from './T';
@@ -127,8 +127,7 @@ function Row({ onPress, children }: { onPress: () => void; children: React.React
 }
 
 const styles = StyleSheet.create({
-  // Beginnt auf der Linie der ersten Reihe Posts: 48 px Schalter plus 48 px Abstand unter der Oberkante der Spalte
-  wrap: { gap: space[12], paddingTop: space[48] + space[48] },
+  wrap: { gap: space[12] },
   own: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -139,13 +138,8 @@ const styles = StyleSheet.create({
   },
   ownHover: { backgroundColor: color.bg.surface },
   ownText: { ...text.small, color: color.text.secondary, flex: 1 },
-  card: {
-    borderRadius: radius.lg,
-    borderWidth: stroke.thin,
-    borderColor: color.line.hairline,
-    padding: space[16],
-    gap: space[16],
-  },
+  // Wie ein Wandtext in der Galerie: Schrift direkt auf der Wand, ohne Kasten und ohne grauen Rand (Daria, 2026-11-28)
+  card: { paddingTop: space[12], gap: space[24] },
   title: { ...text.cardTitleCompact, color: color.text.primary },
   section: { gap: space[2] },
   heading: { ...text.caption, color: color.text.secondary, textTransform: 'uppercase', letterSpacing: 0.6, marginBottom: space[4] },
