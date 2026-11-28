@@ -24,11 +24,12 @@ const LID = Math.round(GIFT_H * (17.2 / 35));
 const SEEN = (key: string) => `kiez-ziel-geoeffnet:${key}`;
 
 /** Immer nur drei Ziele (Daria, 29.10.2026): neu erreichte zuerst (dann geht das Geschenk auf), dann offene, dann erreichte. */
-// Kiez: vier Kacheln, damit das Raster voll ist
-const SHOWN = BARE ? 4 : 3;
+const SHOWN = 3;
+/** Kiez: höchstens vier offene Ziele als Kacheln */
+const OPEN_SHOWN = 4;
 
 /** `label`: Überschrift des Abschnitts, erscheint nur mit Zielen (Daria, 2026-11-10) */
-export function Quests({ quests, label }: { quests: Quest[]; label?: string }) {
+export function Quests({ quests, label, first }: { quests: Quest[]; label?: string; first?: boolean }) {
   const [seen, setSeen] = useState<Record<string, boolean> | null>(null);
   const keys = quests.map((q) => q.seenKey).join('|');
   useEffect(() => {
@@ -46,13 +47,26 @@ export function Quests({ quests, label }: { quests: Quest[]; label?: string }) {
   const done = (q: Quest) => q.value >= q.goal;
   const rank = (q: Quest) => (done(q) && !seen[q.seenKey] ? 0 : !done(q) ? 1 : 2);
   const shown = [...quests].sort((a, b) => rank(a) - rank(b)).slice(0, SHOWN);
-  const list = BARE ? (
-    <View style={styles.grid}>
-      {shown.map((q, i) => (
-        <QuestTile key={q.key} quest={q} index={i} />
-      ))}
-    </View>
-  ) : (
+  if (BARE) {
+    const reached = quests.filter(done);
+    const open = quests.filter((q) => !done(q)).slice(0, OPEN_SHOWN);
+    // Gerade Zahl, damit keine Kachel allein in ihrer Reihe steht
+    const tiles = open.length > 2 && open.length % 2 ? open.slice(0, -1) : open;
+    const kiez = (
+      <View style={styles.kiez}>
+        {reached.length ? <ReachedTile quests={reached} /> : null}
+        {tiles.length ? (
+          <View style={styles.grid}>
+            {tiles.map((q, i) => (
+              <QuestTile key={q.key} quest={q} index={i} />
+            ))}
+          </View>
+        ) : null}
+      </View>
+    );
+    return label ? <SectionBlock label={label} first={first}>{kiez}</SectionBlock> : kiez;
+  }
+  const list = (
     <View style={styles.list}>
       {shown.map((q, i) => (
         <QuestRow key={q.key} quest={q} index={i} />
@@ -103,46 +117,97 @@ function QuestRow({ quest, index }: { quest: Quest; index: number }) {
 }
 
 /**
- * Kiez: Ziele als Kacheln im Raster (Daria, 2026-11-28, Vorbild „Teen Banking App“): Ein erreichtes Ziel ist ein Stück
- * farbiges Papier mit offenem Geschenk, ein offenes bleibt dunkel und zeigt Balken und Stand. Farbe heißt: geholt.
+ * Kiez: Ziele als dunkle Kacheln wie „Das gibt es zu gewinnen“ (Daria, 2026-11-28, Vorbild „Teen Banking App“).
+ * Ohne Bereichsfarben: Senf, Rosa, Lila und Gelbgrün sind schon vergeben. Grün bleibt das Zeichen für „geholt“.
+ * Offene Ziele: Kachel mit Geschenk, Stand und Balken. Geholte Ziele: eine breite Kachel mit großer Zahl und den
+ * offenen Geschenken, statt je einer Kachel, die nur „Geschafft“ sagt.
  */
-const TILE_COLORS = [color.accountCards.posts, color.accountCards.showcase, color.accountCards.friendship[0], color.accountCards.activity];
-
 function QuestTile({ quest, index }: { quest: Quest; index: number }) {
-  const done = quest.value >= quest.goal;
   const share = Math.min(1, quest.value / quest.goal);
   const steps = { have: Math.min(quest.value, quest.goal), need: quest.goal };
-  const [replay, setReplay] = useState(0);
   const grow = useGrow(share, index);
-  const tint = TILE_COLORS[index % TILE_COLORS.length];
-  const ink = done ? color.accountCards.ink : color.text.primary;
-  const label = `${t(quest.title)}, ${done ? t('Geschafft') : t('{have} von {need}', steps)}`;
   return (
-    <Pressable
-      style={[styles.tile, done ? { backgroundColor: tint } : styles.tileOpen]}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      disabled={!done}
-      onPress={() => setReplay((n) => n + 1)}
-    >
+    <View style={styles.tile} accessible accessibilityLabel={`${t(quest.title)}, ${t('{have} von {need}', steps)}`}>
       <View style={styles.tileTop}>
-        <Gift open={done} seenKey={quest.seenKey} share={share} index={index} replay={replay} tint={done ? color.accountCards.ink : tint} />
-        {done ? null : <Text style={[styles.tileCount, { color: tint }]}>{t('{have} von {need}', steps)}</Text>}
+        <Gift open={false} seenKey={quest.seenKey} share={share} index={index} />
+        <Text noTranslate style={styles.tileCount}>
+          {t('{have} von {need}', steps)}
+        </Text>
       </View>
       <View style={styles.tileBottom}>
-        <Text style={[styles.tileTitle, { color: ink }]} numberOfLines={3}>
+        <Text style={styles.tileTitle} numberOfLines={3}>
           {t(quest.title)}
         </Text>
-        {done ? (
-          <Text style={styles.tileDone}>Geschafft</Text>
-        ) : (
-          <View style={styles.tileBar}>
-            <Animated.View style={[styles.tileFill, { backgroundColor: tint, width: grow }]} />
+        <View style={styles.tileBar}>
+          <Animated.View style={[styles.tileFill, { width: grow }]} />
+        </View>
+      </View>
+    </View>
+  );
+}
+
+/** Größe der Geschenke in der Kachel der geholten Ziele */
+const BIG = 1.5;
+const BIG_SHOWN = 3;
+
+function ReachedTile({ quests }: { quests: Quest[] }) {
+  // Tipp auf die Kachel: Alle Geschenke gehen noch einmal auf, mit Herzen
+  const [replay, setReplay] = useState(0);
+  const count = useCountUp(quests.length);
+  const titles = quests.map((q) => t(q.title)).join(' · ');
+  return (
+    <Pressable
+      style={styles.reachedTile}
+      accessibilityRole="button"
+      accessibilityLabel={`${quests.length} ${t(quests.length === 1 ? 'Ziel geholt' : 'Ziele geholt')}: ${titles}`}
+      onPress={() => setReplay((n) => n + 1)}
+    >
+      <View style={styles.reachedTexts}>
+        <Text noTranslate style={styles.reachedNumber}>
+          {count}
+        </Text>
+        <Text style={styles.reachedLabel}>{quests.length === 1 ? 'Ziel geholt' : 'Ziele geholt'}</Text>
+        <Text noTranslate style={styles.reachedTitles} numberOfLines={3}>
+          {titles}
+        </Text>
+      </View>
+      <View style={styles.reachedGifts}>
+        {quests.slice(0, BIG_SHOWN).map((q, i) => (
+          <View key={q.key} style={styles.bigGift}>
+            <View style={styles.bigGiftInner}>
+              <Gift open seenKey={q.seenKey} share={1} index={i} replay={replay} />
+            </View>
           </View>
-        )}
+        ))}
       </View>
     </Pressable>
   );
+}
+
+/** Die Zahl zählt beim Öffnen der Seite hoch. Ohne Bewegung steht sie sofort. */
+function useCountUp(target: number) {
+  const [shown, setShown] = useState(0);
+  useEffect(() => {
+    let active = true;
+    let timer: ReturnType<typeof setInterval> | undefined;
+    AccessibilityInfo.isReduceMotionEnabled()
+      .catch(() => false)
+      .then((still) => {
+        if (!active) return;
+        if (still || target <= 1) return setShown(target);
+        let n = 0;
+        timer = setInterval(() => {
+          n += 1;
+          setShown(n);
+          if (n >= target && timer) clearInterval(timer);
+        }, Math.max(60, 700 / target));
+      });
+    return () => {
+      active = false;
+      if (timer) clearInterval(timer);
+    };
+  }, [target]);
+  return shown;
 }
 
 /** Der Balken wächst beim Öffnen der Seite auf seinen Stand, Zeile für Zeile versetzt. Ohne Bewegung steht er sofort. */
@@ -348,17 +413,25 @@ const styles = StyleSheet.create({
   // Erreicht: grün wie das offene Geschenk daneben
   fillDone: { backgroundColor: color.accent.confirmation },
   // Kiez: so breit wie die Abzeichen in den Listen darunter, damit die Titel in einer Flucht stehen
+  kiez: { gap: space[8] },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space[8] },
-  // Papierstück: kaum Rundung (Daria, 2026-11-28)
-  tile: { flexBasis: '45%', flexGrow: 1, maxWidth: '49%', minHeight: 148, borderRadius: 4, padding: space[12], paddingTop: space[24], justifyContent: 'space-between', gap: space[12] },
-  tileOpen: { backgroundColor: color.bg.surface },
+  // Wie die Kacheln in „Das gibt es zu gewinnen“ (BadgeOverview): Papierstück, kaum Rundung
+  tile: { flexBasis: '45%', flexGrow: 1, minHeight: 148, borderRadius: 4, padding: space[12], justifyContent: 'space-between', gap: space[12], backgroundColor: color.bg.surface },
   tileTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
   tileBottom: { gap: space[6] },
-  tileTitle: { ...text.label },
-  tileCount: { ...text.captionStrong },
-  tileDone: { ...text.captionStrong, color: color.accountCards.inkSoft },
+  tileTitle: { ...text.label, color: color.text.primary },
+  tileCount: { ...text.captionStrong, color: color.text.primary },
   tileBar: { height: 6, borderRadius: 3, backgroundColor: color.line.hairline, overflow: 'hidden' },
-  tileFill: { height: 6, borderRadius: 3 },
+  tileFill: { height: 6, borderRadius: 3, backgroundColor: color.text.primary },
+  reachedTile: { flexDirection: 'row', alignItems: 'flex-end', gap: space[12], borderRadius: 4, padding: space[16], backgroundColor: color.bg.surface },
+  reachedTexts: { flex: 1, gap: space[2] },
+  reachedNumber: { ...text.pageTitle, color: color.accent.confirmation },
+  reachedLabel: { ...text.cardTitleCompact, color: color.text.primary },
+  reachedTitles: { ...text.caption, color: color.text.secondary, marginTop: space[6] },
+  // Oben Luft für die Deckel, die aufspringen
+  reachedGifts: { flexDirection: 'row', alignItems: 'flex-end', paddingTop: space[24] },
+  bigGift: { width: (GIFT_W + 8) * BIG + 2, height: GIFT_H * BIG },
+  bigGiftInner: { width: GIFT_W + 8, height: GIFT_H, transform: [{ scale: BIG }], transformOrigin: 'top left' },
   gift: { width: GIFT_W + 8, height: GIFT_H, alignItems: 'center' },
   part: { position: 'absolute', left: 4, width: GIFT_W, overflow: 'hidden' },
   heart: { position: 'absolute', top: GIFT_H * 0.3, left: GIFT_W / 2 - 4 },
