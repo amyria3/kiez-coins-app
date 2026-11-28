@@ -470,8 +470,9 @@ export function HeroScreen({
 }
 
 /** Desktop: Breite der Detailseite, Foto und Spalte daneben */
-const HERO_DESKTOP_WIDTH = 1160;
-const HERO_DESKTOP_PANEL = 420;
+const HERO_DESKTOP_WIDTH = 1400;
+/** Mindestbreite der Spalte neben dem Foto. Sie reicht bis zur rechten Linie des Rasters. */
+const HERO_DESKTOP_PANEL = 360;
 /** Oben und unten frei: die Linie von Zeile 1 des Desktop-Rasters */
 const HERO_DESKTOP_EDGE = space[24] + space[4];
 /** Fuge zwischen Foto und Spalte, wie überall im Raster */
@@ -595,8 +596,8 @@ function HeroDesktop({
       </View>
       <View style={styles.desktopPanel}>
         <View style={[styles.desktopBar, isMono && styles.desktopBarBare]}>
-          {onBackPress ? <GlassIconButton icon="close" accessibilityLabel={t('Schließen')} onPress={onBackPress} /> : <View />}
-          {onSharePress ? <GlassIconButton icon="send" accessibilityLabel={t('Teilen')} onPress={onSharePress} /> : null}
+          {onBackPress ? <GlassIconButton diameter={space[48]} icon="close" accessibilityLabel={t('Schließen')} onPress={onBackPress} /> : <View />}
+          {onSharePress ? <GlassIconButton diameter={space[48]} icon="send" accessibilityLabel={t('Teilen')} onPress={onSharePress} /> : null}
         </View>
         <KeyboardArea style={styles.flex}>
           <NudgeScrollProvider value={nudge}>
@@ -616,7 +617,12 @@ function HeroDesktop({
               <View style={styles.sheetHeadAbove}>{summary}</View>
               {children}
             </ScrollView>
-            {actions ? <ActionBar>{actions}</ActionBar> : null}
+            {/* Knöpfe so breit wie die Spalte, Unterkante auf der Unterkante des Fotos */}
+            {actions ? (
+              <View style={styles.desktopActions}>
+                <ActionBar>{actions}</ActionBar>
+              </View>
+            ) : null}
           </NudgeScrollProvider>
         </KeyboardArea>
       </View>
@@ -710,7 +716,8 @@ const styles = StyleSheet.create({
   },
   sheetHeadAbove: { zIndex: 10 },
   // Desktop: Foto als hohe Karte links, Spalte mit Text und Knöpfen rechts
-  desktop: { flex: 1, flexDirection: 'row', backgroundColor: color.bg.screen, paddingRight: HERO_DESKTOP_GAP },
+  // Foto und Spalte sind gleich hoch: oben und unten dieselbe Linie, rechts die Linie der rechten Spalte
+  desktop: { flex: 1, flexDirection: 'row', backgroundColor: color.bg.screen, paddingRight: HERO_DESKTOP_GAP, paddingBottom: HERO_DESKTOP_EDGE },
   // Foto an der linken Linie des Rasters und an der Linie von Zeile 1, die Spalte direkt daneben
   desktopStage: { paddingLeft: space[16], paddingTop: HERO_DESKTOP_EDGE, marginRight: HERO_DESKTOP_GAP },
   desktopCard: { borderRadius: radius.xl, overflow: 'hidden', backgroundColor: color.bg.surface },
@@ -719,11 +726,13 @@ const styles = StyleSheet.create({
   desktopArrow: { position: 'absolute', top: '50%', marginTop: -24 },
   desktopArrowLeft: { left: space[12] },
   desktopArrowRight: { right: space[12] },
-  desktopPanel: { width: HERO_DESKTOP_PANEL },
-  desktopBar: { flexDirection: 'row', justifyContent: 'space-between', paddingTop: HERO_DESKTOP_EDGE, paddingBottom: space[8] },
+  desktopPanel: { flex: 1, minWidth: HERO_DESKTOP_PANEL, marginTop: HERO_DESKTOP_EDGE },
+  // Zeile 1 des Rasters: 48 px hoch, Kreuz und Teilen mittig wie das Logo
+  desktopBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: space[48], marginBottom: space[8] },
   // Mono: Die Knöpfe haben keine Fläche. Die Zeichen selbst stehen an den Kanten von Foto und Text (Daria,
-  // 2026-11-28: „Padding?“), dafür rückt die Leiste um den leeren Rand der Knöpfe (52 − 26) / 2 nach außen.
-  desktopBarBare: { marginHorizontal: -13, marginTop: -13 },
+  // 2026-11-28: „Padding?“), dafür rückt die Leiste um den leeren Rand der Knöpfe (48 − 26) / 2 nach außen.
+  desktopBarBare: { marginHorizontal: -11 },
+  desktopActions: { marginHorizontal: -space[16], marginBottom: -space[16] },
   desktopSheet: { paddingTop: space[8], paddingBottom: space[24], gap: space[20] },
   sheetHead: { gap: space[12] },
   // Eingeklappt: durchscheinend wie Glas, das Foto liegt darunter
