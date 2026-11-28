@@ -7,6 +7,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { color, motion, radius, size, space, text, scheme } from '../theme/tokens';
+import { isMono } from '../theme/look';
 import { useAppDimensions, useDesktop } from '../theme/layout';
 import { useDesktopContentWidth } from './DesktopNav';
 import { ActionBar } from './ActionBar';
@@ -471,6 +472,10 @@ export function HeroScreen({
 /** Desktop: Breite der Detailseite, Foto und Spalte daneben */
 const HERO_DESKTOP_WIDTH = 1160;
 const HERO_DESKTOP_PANEL = 420;
+/** Oben und unten frei: die Linie von Zeile 1 des Desktop-Rasters */
+const HERO_DESKTOP_EDGE = space[24] + space[4];
+/** Fuge zwischen Foto und Spalte, wie überall im Raster */
+const HERO_DESKTOP_GAP = space[48];
 /** Seitenverhältnis der Fotokarte, wie die Posts im Feed (4:5) */
 const HERO_DESKTOP_RATIO = 4 / 5;
 
@@ -513,8 +518,13 @@ function HeroDesktop({
   useEffect(() => {
     Animated.timing(fade, { toValue: 1, duration: 180, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
   }, [fade]);
-  // Karte so groß, wie sie in die Fläche passt
-  const cardHeight = Math.min(stage.height, stage.width / HERO_DESKTOP_RATIO);
+  // Karte so groß, wie sie ins Fenster passt: Höhe aus dem Fenster, nicht aus der Fläche. Die Fläche wuchs mit der
+  // Karte, das Foto lief oben und unten aus dem Fenster (Daria, 2026-11-28).
+  const { height: windowHeight } = useAppDimensions();
+  const cardHeight = Math.max(
+    0,
+    Math.min(windowHeight - 2 * HERO_DESKTOP_EDGE, (stage.width - HERO_DESKTOP_PANEL - 2 * HERO_DESKTOP_GAP - space[16]) / HERO_DESKTOP_RATIO),
+  );
   const cardWidth = cardHeight * HERO_DESKTOP_RATIO;
   const count = images.length;
   const go = (next: number) => setPage(Math.max(0, Math.min(count - 1, next)));
@@ -538,8 +548,11 @@ function HeroDesktop({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [count]);
   return (
-    <Animated.View style={[styles.desktop, { opacity: fade }]}>
-      <View style={styles.desktopStage} onLayout={(e) => setStage({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })}>
+    <Animated.View
+      style={[styles.desktop, { opacity: fade }]}
+      onLayout={(e) => setStage({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })}
+    >
+      <View style={styles.desktopStage}>
         {cardHeight > 0 ? (
           <View style={[styles.desktopCard, { width: cardWidth, height: cardHeight }]}>
             {hero ? (
@@ -581,7 +594,7 @@ function HeroDesktop({
         ) : null}
       </View>
       <View style={styles.desktopPanel}>
-        <View style={styles.desktopBar}>
+        <View style={[styles.desktopBar, isMono && styles.desktopBarBare]}>
           {onBackPress ? <GlassIconButton icon="close" accessibilityLabel={t('Schließen')} onPress={onBackPress} /> : <View />}
           {onSharePress ? <GlassIconButton icon="send" accessibilityLabel={t('Teilen')} onPress={onSharePress} /> : null}
         </View>
@@ -697,17 +710,21 @@ const styles = StyleSheet.create({
   },
   sheetHeadAbove: { zIndex: 10 },
   // Desktop: Foto als hohe Karte links, Spalte mit Text und Knöpfen rechts
-  desktop: { flex: 1, flexDirection: 'row', backgroundColor: color.bg.screen },
-  desktopStage: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: space[24] },
+  desktop: { flex: 1, flexDirection: 'row', backgroundColor: color.bg.screen, paddingRight: HERO_DESKTOP_GAP },
+  // Foto an der linken Linie des Rasters und an der Linie von Zeile 1, die Spalte direkt daneben
+  desktopStage: { paddingLeft: space[16], paddingTop: HERO_DESKTOP_EDGE, marginRight: HERO_DESKTOP_GAP },
   desktopCard: { borderRadius: radius.xl, overflow: 'hidden', backgroundColor: color.bg.surface },
   desktopOverlay: { position: 'absolute', left: space[16], bottom: space[16] },
   desktopDots: { position: 'absolute', bottom: space[16], alignSelf: 'center', flexDirection: 'row', gap: space[6] },
   desktopArrow: { position: 'absolute', top: '50%', marginTop: -24 },
   desktopArrowLeft: { left: space[12] },
   desktopArrowRight: { right: space[12] },
-  desktopPanel: { width: HERO_DESKTOP_PANEL, borderLeftWidth: StyleSheet.hairlineWidth, borderLeftColor: color.line.hairline },
-  desktopBar: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: space[16], paddingTop: space[16], paddingBottom: space[8] },
-  desktopSheet: { paddingHorizontal: space[24], paddingTop: space[8], paddingBottom: space[24], gap: space[20] },
+  desktopPanel: { width: HERO_DESKTOP_PANEL },
+  desktopBar: { flexDirection: 'row', justifyContent: 'space-between', paddingTop: HERO_DESKTOP_EDGE, paddingBottom: space[8] },
+  // Mono: Die Knöpfe haben keine Fläche. Die Zeichen selbst stehen an den Kanten von Foto und Text (Daria,
+  // 2026-11-28: „Padding?“), dafür rückt die Leiste um den leeren Rand der Knöpfe (52 − 26) / 2 nach außen.
+  desktopBarBare: { marginHorizontal: -13, marginTop: -13 },
+  desktopSheet: { paddingTop: space[8], paddingBottom: space[24], gap: space[20] },
   sheetHead: { gap: space[12] },
   // Eingeklappt: durchscheinend wie Glas, das Foto liegt darunter
   sheetGlass: { backgroundColor: color.bg.sheet, overflow: 'hidden' },
