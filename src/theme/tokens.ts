@@ -776,11 +776,14 @@ const kiezPage = {
     leadingWidth: 40 as number,
     leadingAlign: 'center' as 'center' | 'flex-start',
   },
+  /** Linie des Wegs in „Deine Ziele“: Strichstärke und wie stark sie von Hand gezogen wirkt (0 = glatt) */
+  route: { strokeWidth: 3 as number, wobble: 1.5 as number },
 };
 const monoPage = {
   head: { illustration: false, minHeight: 0, paddingTop: space[32], titleFit: { title: 13, heading: 17 } },
   tileRadius: radius.md,
   row: { minHeight: 60, leadingWidth: space[32], leadingAlign: 'flex-start' },
+  route: { strokeWidth: 2, wobble: 0 },
 };
 export const page: typeof kiezPage = isMono ? override(kiezPage, monoPage) : kiezPage;
 

@@ -1,10 +1,10 @@
 import { SectionBlock } from './Content';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, Platform, Pressable, StyleSheet, View } from 'react-native';
-import { SvgXml } from 'react-native-svg';
+import Svg, { Path, SvgXml } from 'react-native-svg';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { color, space, text } from '../theme/tokens';
+import { color, page, space, text } from '../theme/tokens';
 import { iconSvgs } from './icons/svgs';
 import { Text } from './T';
 import { t } from '../data/texts';
@@ -38,7 +38,7 @@ export function Quests({ quests, label, first }: { quests: Quest[]; label?: stri
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [keys]);
   if (!quests.length || !seen) return null;
-  const shelf = <QuestShelf quests={quests} />;
+  const shelf = <QuestRoute quests={quests} />;
   return label ? (
     <SectionBlock label={label} first={first}>
       {shelf}
@@ -49,17 +49,67 @@ export function Quests({ quests, label, first }: { quests: Quest[]; label?: stri
 }
 
 /**
- * Alle Ziele als eine Reihe von Geschenken auf einer Linie (Daria, 2026-11-28). Geholte stehen offen und grün
- * vorn, offene grau dahinter, das nächste wackelt. Darüber steht groß, wie viele geholt sind. Ein Tipp auf ein
- * Geschenk zeigt darunter sein Ziel, bei einem geholten steigen die Herzen noch einmal. Ohne Fläche und ohne
- * Bereichsfarben: Grün heißt „geholt“.
+ * Alle Ziele liegen an einem Weg (Daria, 2026-11-28, Entwurf 3 „Weg“). Geholte stehen offen und grün vorn, bis
+ * dorthin ist die Linie durchgezogen, danach gepunktet. Das nächste Ziel ist ein großes Geschenk und wackelt, spätere
+ * sind Ringe. Ein Tipp auf einen Halt zeigt darunter sein Ziel, bei einem geholten steigen die Herzen noch einmal.
+ * Ohne Fläche und ohne Bereichsfarben: Grün heißt „geholt“. Strichstärke und Handzug setzt der Look (`page.route`).
  */
 const GIFT_BOX = GIFT_W + 8;
-const MAX_SCALE = 1.3;
+const DONE_SCALE = 0.85;
+const NEXT_SCALE = 1.75;
+const RING = 18;
+// Der Weg im Entwurfsmaß 350 × 206: eine Zeile nach rechts, Kehre, eine Zeile zurück. Vier Punkte je Bogen.
+const ROUTE_W = 350;
+const ROUTE_H = 206;
+type Pt = { x: number; y: number };
+const CURVES: [number, number][][] = [
+  [[12, 76], [58, 54], [100, 98], [150, 76]],
+  [[150, 76], [200, 54], [240, 54], [286, 76]],
+  [[286, 76], [346, 102], [346, 166], [286, 182]],
+  [[286, 182], [240, 194], [200, 160], [150, 180]],
+  [[150, 180], [100, 200], [62, 198], [22, 178]],
+];
+const SAMPLES = 24;
 
-function QuestShelf({ quests }: { quests: Quest[] }) {
+/** Punkte entlang des Wegs in der Breite der Seite, dazu die Länge bis zu jedem Punkt */
+function routePoints(width: number) {
+  const sx = width / ROUTE_W;
+  const points: Pt[] = [];
+  CURVES.forEach((c, n) => {
+    for (let i = n ? 1 : 0; i <= SAMPLES; i += 1) {
+      const u = i / SAMPLES;
+      const k = [(1 - u) ** 3, 3 * (1 - u) ** 2 * u, 3 * (1 - u) * u ** 2, u ** 3];
+      points.push({ x: sx * k.reduce((sum, w, j) => sum + w * c[j][0], 0), y: k.reduce((sum, w, j) => sum + w * c[j][1], 0) });
+    }
+  });
+  const lengths = [0];
+  for (let i = 1; i < points.length; i += 1) lengths.push(lengths[i - 1] + Math.hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y));
+  return { points, lengths };
+}
+
+/** Der Punkt, der den Anteil `share` des Wegs hinter sich hat, und seine Nummer in der Punktfolge */
+function pointAt({ points, lengths }: ReturnType<typeof routePoints>, share: number) {
+  const target = share * lengths[lengths.length - 1];
+  const i = Math.max(1, lengths.findIndex((l) => l >= target));
+  const span = lengths[i] - lengths[i - 1] || 1;
+  const u = (target - lengths[i - 1]) / span;
+  return { x: points[i - 1].x + (points[i].x - points[i - 1].x) * u, y: points[i - 1].y + (points[i].y - points[i - 1].y) * u, index: i };
+}
+
+/** Linie durch die Punkte. Mit `wobble` weicht sie leicht ab, wie von Hand gezogen; immer gleich, nie zufällig. */
+function routeLine(points: Pt[], wobble: number) {
+  return points
+    .map((p, i) => {
+      const x = p.x + wobble * 0.6 * Math.sin(i * 0.8 + 2);
+      const y = p.y + wobble * (Math.sin(i * 0.55) + 0.6 * Math.sin(i * 1.3 + 1));
+      return `${i ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`;
+    })
+    .join(' ');
+}
+
+function QuestRoute({ quests }: { quests: Quest[] }) {
   const done = (q: Quest) => q.value >= q.goal;
-  // Geholte zuerst: Die Reihe füllt sich von links
+  // Geholte zuerst: Der Weg füllt sich von vorn
   const row = [...quests.filter(done), ...quests.filter((q) => !done(q))];
   const reached = quests.filter(done).length;
   const next = row.find((q) => !done(q));
@@ -67,27 +117,52 @@ function QuestShelf({ quests }: { quests: Quest[] }) {
   const selected = row.find((q) => q.key === chosen) ?? next ?? row[row.length - 1];
   const [replay, setReplay] = useState<Record<string, number>>({});
   const [width, setWidth] = useState(0);
-  const scale = width ? Math.min(MAX_SCALE, width / (row.length * GIFT_BOX)) : 1;
-  const count = useCountUp(reached);
+  const route = useMemo(() => (width ? routePoints(width) : undefined), [width]);
+  // Halte in gleichen Abständen, mit etwas Luft an beiden Enden
+  const stops = route ? row.map((_, i) => pointAt(route, row.length > 1 ? 0.03 + (0.955 * i) / (row.length - 1) : 0.5)) : [];
   const steps = { have: Math.min(selected.value, selected.goal), need: selected.goal };
   const share = Math.min(1, selected.value / selected.goal);
   return (
-    <View style={styles.shelf}>
-      <View style={styles.shelfHead} accessible accessibilityLabel={t('{have} von {need} Zielen geholt', { have: reached, need: row.length })}>
-        <Text noTranslate style={styles.shelfNumber}>
-          {count}
-        </Text>
-        <Text noTranslate style={styles.shelfOf}>
-          {t('von {need} Zielen geholt', { need: row.length })}
-        </Text>
-      </View>
-      <View style={styles.shelfRow} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
-        {row.map((q, i) => {
+    <View style={styles.route}>
+      <View style={styles.routeMap} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
+        {route ? (
+          <Svg width={width} height={ROUTE_H} style={styles.routeLine} pointerEvents="none">
+            <Path
+              d={routeLine(route.points, page.route.wobble)}
+              fill="none"
+              stroke={color.text.secondary}
+              strokeOpacity={0.6}
+              strokeWidth={page.route.strokeWidth}
+              strokeLinecap="round"
+              strokeDasharray={[2, 9]}
+            />
+            {reached ? (
+              <Path
+                d={routeLine(route.points.slice(0, stops[reached - 1].index + 1), page.route.wobble)}
+                fill="none"
+                stroke={color.accent.confirmation}
+                strokeWidth={page.route.strokeWidth}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            ) : null}
+          </Svg>
+        ) : null}
+        {stops.map((at, i) => {
+          const q = row[i];
           const on = q.key === selected.key;
+          const scale = done(q) ? DONE_SCALE : NEXT_SCALE;
+          const isGift = done(q) || q === next;
           return (
             <Pressable
               key={q.key}
-              style={styles.shelfItem}
+              hitSlop={isGift ? 4 : 12}
+              style={[
+                styles.routeStop,
+                isGift
+                  ? { left: at.x - (GIFT_BOX * scale) / 2, top: at.y - GIFT_H * scale + 4, width: GIFT_BOX * scale, height: GIFT_H * scale }
+                  : { left: at.x - RING / 2, top: at.y - RING / 2 },
+              ]}
               accessibilityRole="button"
               accessibilityState={{ selected: on }}
               accessibilityLabel={`${t(q.title)}, ${done(q) ? t('Geschafft') : t('{have} von {need}', { have: q.value, need: q.goal })}`}
@@ -96,24 +171,27 @@ function QuestShelf({ quests }: { quests: Quest[] }) {
                 if (done(q)) setReplay((r) => ({ ...r, [q.key]: (r[q.key] ?? 0) + 1 }));
               }}
             >
-              <View style={{ width: GIFT_BOX * scale, height: GIFT_H * scale }}>
-                <View style={[styles.shelfGift, { transform: [{ scale }] }]}>
+              {isGift ? (
+                <View style={[styles.routeGift, { transform: [{ scale }] }]}>
                   {/* Das nächste Ziel wackelt auch ohne Fortschritt: Es lädt ein */}
                   <Gift open={done(q)} seenKey={q.seenKey} share={q === next ? Math.max(0.4, q.value / q.goal) : q.value / q.goal} index={i} replay={replay[q.key] ?? 0} />
                 </View>
-              </View>
-              <View style={[styles.shelfMark, on && styles.shelfMarkOn]} />
+              ) : (
+                <View style={[styles.routeRing, on && styles.routeRingOn]} />
+              )}
+              {/* Marke unter einem Geschenk, das die Person selbst gewählt hat */}
+              {on && isGift && q !== next ? <View style={styles.routeMark} /> : null}
             </Pressable>
           );
         })}
       </View>
-      <View style={styles.shelfDetail}>
-        <View style={styles.shelfTexts}>
-          <Text style={[styles.shelfKicker, done(selected) && styles.shelfKickerDone]}>{done(selected) ? 'Geschafft' : selected === next ? 'Als Nächstes' : 'Noch offen'}</Text>
-          <Text style={styles.shelfTitle}>{t(selected.title)}</Text>
+      <View style={styles.routeDetail}>
+        <View style={styles.routeTexts}>
+          <Text style={[styles.routeKicker, done(selected) && styles.routeKickerDone]}>{done(selected) ? 'Geschafft' : selected === next ? 'Als Nächstes' : 'Noch offen'}</Text>
+          <Text style={styles.routeTitle}>{t(selected.title)}</Text>
         </View>
         {done(selected) ? null : (
-          <Text noTranslate style={styles.shelfCount}>
+          <Text noTranslate style={styles.routeCount}>
             {t('{have} von {need}', steps)}
           </Text>
         )}
@@ -123,34 +201,11 @@ function QuestShelf({ quests }: { quests: Quest[] }) {
           <View style={[styles.fill, { width: `${share * 100}%` }]} />
         </View>
       ) : null}
+      <Text noTranslate style={styles.routeSum}>
+        {t('{have} von {need} Zielen geholt', { have: reached, need: row.length })}
+      </Text>
     </View>
   );
-}
-
-/** Die Zahl zählt beim Öffnen der Seite hoch. Ohne Bewegung steht sie sofort. */
-function useCountUp(target: number) {
-  const [shown, setShown] = useState(0);
-  useEffect(() => {
-    let active = true;
-    let timer: ReturnType<typeof setInterval> | undefined;
-    AccessibilityInfo.isReduceMotionEnabled()
-      .catch(() => false)
-      .then((still) => {
-        if (!active) return;
-        if (still || target <= 1) return setShown(target);
-        let n = 0;
-        timer = setInterval(() => {
-          n += 1;
-          setShown(n);
-          if (n >= target && timer) clearInterval(timer);
-        }, Math.max(60, 700 / target));
-      });
-    return () => {
-      active = false;
-      if (timer) clearInterval(timer);
-    };
-  }, [target]);
-  return shown;
 }
 
 /** Herz ohne die Striche an der Seite: nur der Umriss, erster Teilpfad (Daria, 2026-11-28) */
@@ -324,23 +379,22 @@ function Gift({ open, seenKey, share, index, replay = 0, tint }: { open: boolean
 const styles = StyleSheet.create({
   bar: { height: 6, borderRadius: 3, backgroundColor: color.line.hairline, overflow: 'hidden' },
   fill: { height: 6, borderRadius: 3, backgroundColor: color.text.secondary },
-  shelf: { gap: space[12] },
-  shelfHead: { flexDirection: 'row', alignItems: 'baseline', gap: space[8] },
-  shelfNumber: { ...text.pageTitle, color: color.accent.confirmation },
-  shelfOf: { ...text.cardTitleCompact, color: color.text.primary, flexShrink: 1 },
-  // Die Linie ist das Regal, auf dem die Geschenke stehen. Oben Luft für die Deckel, die aufspringen.
-  shelfRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', paddingTop: space[24], borderBottomWidth: 1, borderBottomColor: color.line.section },
-  shelfItem: { alignItems: 'center' },
-  shelfGift: { width: GIFT_BOX, height: GIFT_H, transformOrigin: 'top left' },
-  // Marke unter dem gewählten Geschenk, sitzt auf der Linie
-  shelfMark: { width: 20, height: 3, marginTop: space[6], marginBottom: -2, borderRadius: 2, backgroundColor: 'transparent' },
-  shelfMarkOn: { backgroundColor: color.text.primary },
-  shelfDetail: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: space[12] },
-  shelfTexts: { flex: 1, gap: space[2] },
-  shelfKicker: { ...text.captionStrong, color: color.text.secondary },
-  shelfKickerDone: { color: color.accent.confirmation },
-  shelfTitle: { ...text.cardTitleCompact, color: color.text.primary },
-  shelfCount: { ...text.label, color: color.text.primary },
+  route: { gap: space[12] },
+  // Oben Luft für die Deckel, die aufspringen, und für das große nächste Geschenk
+  routeMap: { height: ROUTE_H },
+  routeLine: { position: 'absolute', left: 0, top: 0 },
+  routeStop: { position: 'absolute' },
+  routeGift: { width: GIFT_BOX, height: GIFT_H, transformOrigin: 'top left' },
+  routeRing: { width: RING, height: RING, borderRadius: RING / 2, borderWidth: 2, borderColor: color.text.secondary, backgroundColor: color.bg.screen },
+  routeRingOn: { borderColor: color.text.primary },
+  routeMark: { position: 'absolute', bottom: -space[8], alignSelf: 'center', width: 6, height: 6, borderRadius: 3, backgroundColor: color.text.primary },
+  routeDetail: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: space[12] },
+  routeTexts: { flex: 1, gap: space[2] },
+  routeKicker: { ...text.captionStrong, color: color.text.secondary },
+  routeKickerDone: { color: color.accent.confirmation },
+  routeTitle: { ...text.cardTitleCompact, color: color.text.primary },
+  routeCount: { ...text.label, color: color.text.primary },
+  routeSum: { ...text.small, color: color.text.secondary },
   gift: { width: GIFT_W + 8, height: GIFT_H, alignItems: 'center' },
   part: { position: 'absolute', left: 4, width: GIFT_W, overflow: 'hidden' },
   heart: { position: 'absolute', top: GIFT_H * 0.3, left: GIFT_W / 2 - 4 },
