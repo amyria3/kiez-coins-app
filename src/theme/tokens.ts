@@ -761,6 +761,9 @@ const kiezPage = {
     /** Mit Illustration braucht der Kopf ihre Höhe, ohne sie nur die der Überschrift */
     minHeight: 200,
     paddingTop: 0 as number,
+    /** So viele Zeichen je Zeile passen im Rang Titel und im Rang Überschrift in den Kopf. Neben der Illustration
+     *  ist weniger Platz als ohne sie. Längere Zeilen stehen einen Rang kleiner. */
+    titleFit: { title: 7 as number, heading: 13 as number },
   },
   /** Unterkante einer gehobenen Kopf-Fläche, z. B. in „Was Du so machst“ */
   heroRadius: 28,
@@ -775,7 +778,7 @@ const kiezPage = {
   },
 };
 const monoPage = {
-  head: { illustration: false, minHeight: 0, paddingTop: space[32] },
+  head: { illustration: false, minHeight: 0, paddingTop: space[32], titleFit: { title: 13, heading: 17 } },
   tileRadius: radius.md,
   row: { minHeight: 60, leadingWidth: space[32], leadingAlign: 'flex-start' },
 };
@@ -824,102 +827,133 @@ export const font = {
   onPhotoLight: 'Unbounded_300Light',
 } as const;
 
+// Schriftskala
+/**
+ * Alle Schriftgrößen der App stammen aus dieser Skala (Daria, 2026-11-28: „Hierarchien nicht klar. Größenverhältnis
+ * zwischen Logo und Überschriften scheinen willkürlich“). Anker ist der Fließtext mit 15 px, jede ganze Stufe ist das
+ * 1,3-fache der vorigen: 12 · 15 · 20 · 26 · 34 · 44. Die ganzen Stufen sind die Ränge der Hierarchie. Dazwischen liegen
+ * halbe Stufen (Faktor 1,14) für Feinheiten innerhalb eines Rangs: 10, 13 und 17. Vorher standen 19 Größen zwischen 9
+ * und 44 px nebeneinander. Rollen wählen eine Stufe, sie setzen nie eine eigene Zahl. Ausnahmen: Text-Posts
+ * (`TextSheets.tsx`) und Initialen im Avatar rechnen ihre Größe aus der Breite ihrer Fläche.
+ */
+export const typeScale = {
+  /** Halbe Stufe unter der Anmerkung: winzige Marken, z. B. Wortmarke in einer Vorschau */
+  micro: 10,
+  /** Rang Anmerkung: Zusatzzeilen, Zähler, Marken, Chips */
+  caption: 12,
+  /** Halbe Stufe: Nebenzeile unter einem Titel, Untertitel, Reiter */
+  small: 13,
+  /** Rang Text: Fließtext, Beschriftungen, Zeilentitel */
+  body: 15,
+  /** Halbe Stufe: Knöpfe, größerer Lesetext, kleine Kartentitel */
+  lead: 17,
+  /** Rang Abschnitt: Abschnittsüberschriften, Kartentitel, Namen, Kennzahlen */
+  section: 20,
+  /** Rang Überschrift: große Überschrift einer Ansicht, Titel im Detail, langer Seitentitel */
+  heading: 26,
+  /** Rang Titel: Seitentitel im Kopf, Willkommen */
+  title: 34,
+  /** Rang Schauzahl: eine sehr große Zahl je Ansicht */
+  hero: 44,
+} as const;
+
 // Text Styles
 export const text = {
   /**
    * Große Überschrift, z. B. „Chats“, „Was Du so machst“. Im Kiez-Look in der Unbounded wie die Begrüßung im Feed
-   * (Daria, 2026-11-10), 26 statt 30, da sie breiter läuft.
+   * (Daria, 2026-11-10).
    */
-  display: { fontFamily: font.onPhoto, fontSize: 26, lineHeight: 32, letterSpacing: 0 },
+  display: { fontFamily: font.onPhoto, fontSize: typeScale.heading, lineHeight: 32, letterSpacing: 0 },
   /** Titel im Challenge-Detail */
-  headline: { fontFamily: font.display, fontSize: 26, lineHeight: 30, letterSpacing: -0.5 },
+  headline: { fontFamily: font.display, fontSize: typeScale.heading, lineHeight: 30, letterSpacing: -0.5 },
   /** Titel auf Karten */
-  cardTitle: { fontFamily: font.display, fontSize: 19, lineHeight: 23, letterSpacing: -0.2 },
+  cardTitle: { fontFamily: font.display, fontSize: typeScale.section, lineHeight: 24, letterSpacing: -0.2 },
   /** Kennzahlen (Bounty, Frist, Bilanz) */
-  metric: { fontFamily: font.display, fontSize: 22, lineHeight: 26 },
+  metric: { fontFamily: font.display, fontSize: typeScale.section, lineHeight: 24 },
   /** Kleine Kennzahlen, z. B. Edensteine in Listen, Karten und Posts (Daria 2026-11-10) */
-  metricSm: { fontFamily: font.display, fontSize: 18, lineHeight: 22 },
-  title: { fontFamily: font.regular, fontSize: 19, lineHeight: 23 },
+  metricSm: { fontFamily: font.display, fontSize: typeScale.lead, lineHeight: 21 },
+  title: { fontFamily: font.regular, fontSize: typeScale.section, lineHeight: 24 },
   /** Abschnittsüberschrift auf Einstellungsseiten aus mehreren Abschnitten, z. B. Funktionen (Daria, 2026-11-10) */
-  settingsHeading: isLight ? { fontFamily: font.semiBold, fontSize: 20, lineHeight: 26 } : { fontFamily: font.onPhoto, fontSize: 18, lineHeight: 24 },
-  body: { fontFamily: font.text, fontSize: 15, lineHeight: 19 },
+  settingsHeading: isLight ? { fontFamily: font.semiBold, fontSize: typeScale.section, lineHeight: 26 } : { fontFamily: font.onPhoto, fontSize: typeScale.section, lineHeight: 26 },
+  body: { fontFamily: font.text, fontSize: typeScale.body, lineHeight: 19 },
   /**
    * `text/body/dark-on-color`: Fließtext dunkel auf farbiger Fläche, z. B. grüne Antworten und lila Fragen in den
    * Erklär-Blasen. Karla Regular statt Light, minimal kräftiger (Daria, 2026-11-17). Helle Schrift auf dunklem Grund
    * bleibt bei `body`.
    */
-  bodyDarkOnColor: { fontFamily: font.regular, fontSize: 15, lineHeight: 19 },
+  bodyDarkOnColor: { fontFamily: font.regular, fontSize: typeScale.body, lineHeight: 19 },
   /** Fließtext halbfett, z. B. Name im Post, Text auf kleinen Buttons */
-  bodyStrong: { fontFamily: font.semiBold, fontSize: 15, lineHeight: 19 },
+  bodyStrong: { fontFamily: font.semiBold, fontSize: typeScale.body, lineHeight: 19 },
   /** Größerer Fließtext, z. B. Menüeinträge, Zähler unter Posts */
-  bodyLarge: { fontFamily: font.regular, fontSize: 16, lineHeight: 20 },
+  bodyLarge: { fontFamily: font.regular, fontSize: typeScale.lead, lineHeight: 21 },
   /** Zahlen neben den größeren Linien-Icons in Mono (Likes, Kommentare), Daria, 2026-11-26 */
-  countLarge: { fontFamily: font.regular, fontSize: 20, lineHeight: 24 },
+  countLarge: { fontFamily: font.regular, fontSize: typeScale.section, lineHeight: 24 },
   /** Hinweise und Fehlermeldungen unter Formularfeldern, in beiden Looks Light (Daria, 2026-11-09) */
-  hint: { fontFamily: font.light, fontSize: 15, lineHeight: 19 },
+  hint: { fontFamily: font.light, fontSize: typeScale.body, lineHeight: 19 },
   /** Name im Chat und kleine Titel in Sprechblasen */
-  cardTitleCompact: { fontFamily: font.display, fontSize: 17, lineHeight: 22, letterSpacing: -0.2 },
-  /** Zeile unter Posts, Gruppen und Kennzahl-Beschriftungen (13 px, Daria 2026-11-10) */
-  meta: { fontFamily: font.regular, fontSize: 14, lineHeight: 17 },
-  /** Kleine Zusatzzeile (12 px), z. B. Ort, Untertitel, Abzeichen-Name */
-  small: { fontFamily: font.regular, fontSize: 13, lineHeight: 16 },
-  caption: { fontFamily: font.regular, fontSize: 12, lineHeight: 15 },
-  labelXs: { fontFamily: font.text, fontSize: 9, lineHeight: 11 },
+  cardTitleCompact: { fontFamily: font.display, fontSize: typeScale.lead, lineHeight: 22, letterSpacing: -0.2 },
+  /** Zeile unter Posts, Gruppen und Kennzahl-Beschriftungen (Daria 2026-11-10) */
+  meta: { fontFamily: font.regular, fontSize: typeScale.small, lineHeight: 16 },
+  /** Kleine Zusatzzeile, z. B. Ort, Untertitel, Abzeichen-Name */
+  small: { fontFamily: font.regular, fontSize: typeScale.small, lineHeight: 16 },
+  caption: { fontFamily: font.regular, fontSize: typeScale.caption, lineHeight: 15 },
+  labelXs: { fontFamily: font.text, fontSize: typeScale.micro, lineHeight: 12 },
   // Ab hier: Rollen aus „Typografie sauber binden“ (Daria, 2026-11-13). Jeder Text nimmt eine Rolle.
   // Im Code danach nur noch Farbe, Ausrichtung und Hervorhebung über font.* (fett im Fließtext, ausgewählt).
   /** Beschriftung halbfett-leicht, z. B. Zustand auf Karten, Zähler, Links in Listen */
-  label: { fontFamily: font.medium, fontSize: 15, lineHeight: 20 },
+  label: { fontFamily: font.medium, fontSize: typeScale.body, lineHeight: 20 },
   /** Kleine Beschriftung, z. B. Zeile unter Erinnerungen, gewählter Reiter im Umschalter, Pillen */
-  labelSm: { fontFamily: font.medium, fontSize: 14, lineHeight: 18 },
+  labelSm: { fontFamily: font.medium, fontSize: typeScale.small, lineHeight: 17 },
   /** Kleiner Fließtext, z. B. Untertitel, Reiter im Umschalter, Bildunterschrift */
-  bodySm: { fontFamily: font.regular, fontSize: 14, lineHeight: 18 },
+  bodySm: { fontFamily: font.regular, fontSize: typeScale.small, lineHeight: 17 },
   /** Kleine Überzeile und Chips, z. B. „Termin“, „Aufgabe“ */
-  captionStrong: { fontFamily: font.medium, fontSize: 12, lineHeight: 15 },
+  captionStrong: { fontFamily: font.medium, fontSize: typeScale.caption, lineHeight: 15 },
   /** Kleinste Marke: Zähler in Abzeichen, Tags, Schrittnummern */
-  tag: { fontFamily: font.semiBold, fontSize: 11, lineHeight: 15 },
+  tag: { fontFamily: font.semiBold, fontSize: typeScale.caption, lineHeight: 15 },
   /** Lesetext mit mehr Zeilenabstand, z. B. Beschreibungen, Sprechblasen */
-  reading: { fontFamily: font.text, fontSize: 15, lineHeight: 22 },
+  reading: { fontFamily: font.text, fontSize: typeScale.body, lineHeight: 22 },
   /** Größerer Lesetext, z. B. Tour, Willkommen, Kater */
-  readingLarge: { fontFamily: font.text, fontSize: 16, lineHeight: 22 },
+  readingLarge: { fontFamily: font.text, fontSize: typeScale.lead, lineHeight: 24 },
   /** Großer Name in der Leiste, z. B. Gruppe oben */
-  titleLarge: { fontFamily: font.regular, fontSize: 22, lineHeight: 28 },
+  titleLarge: { fontFamily: font.regular, fontSize: typeScale.section, lineHeight: 26 },
   /** Titel auf Erinnerungskarten */
-  listTitle: { fontFamily: font.medium, fontSize: 20, lineHeight: 24, letterSpacing: -0.2 },
+  listTitle: { fontFamily: font.medium, fontSize: typeScale.section, lineHeight: 24, letterSpacing: -0.2 },
   /** Kleine Überschrift in der Unbounded, z. B. Abschnitte im Inhalt, Kater-Nachricht */
-  displaySm: { fontFamily: font.onPhoto, fontSize: 18, lineHeight: 24 },
+  displaySm: { fontFamily: font.onPhoto, fontSize: typeScale.section, lineHeight: 26 },
   /** Sehr große Überschrift, z. B. Willkommen */
-  displayLarge: { fontFamily: font.onPhoto, fontSize: 32, lineHeight: 40, letterSpacing: -0.4 },
-  /** Kiez: Überschrift im Seitenkopf neben dem Kater (Daria, 2026-11-28). Kurze Wörter groß, lange in zwei Stufen kleiner. */
-  pageTitle: { fontFamily: font.onPhoto, fontSize: 40, lineHeight: 44, letterSpacing: -0.4 },
-  pageTitleLong: { fontFamily: font.onPhoto, fontSize: 28, lineHeight: 34, letterSpacing: -0.4 },
-  pageTitleVeryLong: { fontFamily: font.onPhoto, fontSize: 22, lineHeight: 28, letterSpacing: -0.2 },
+  displayLarge: { fontFamily: font.onPhoto, fontSize: typeScale.title, lineHeight: 42, letterSpacing: -0.4 },
+  /** Überschrift im Seitenkopf (Daria, 2026-11-28). Rang Titel. Passt eine Zeile nicht neben die Illustration, steht
+   *  sie einen Rang kleiner, sehr lange Wörter zwei (`page.head.titleFit`). */
+  pageTitle: { fontFamily: font.onPhoto, fontSize: typeScale.title, lineHeight: 38, letterSpacing: -0.4 },
+  pageTitleLong: { fontFamily: font.onPhoto, fontSize: typeScale.heading, lineHeight: 32, letterSpacing: -0.4 },
+  pageTitleVeryLong: { fontFamily: font.onPhoto, fontSize: typeScale.section, lineHeight: 26, letterSpacing: -0.2 },
   /** Kiez: Titel eines Eintrags ohne Karte, z. B. in „Meine Posts“ */
-  entryTitle: { fontFamily: font.onPhoto, fontSize: 21, lineHeight: 27, letterSpacing: -0.2 },
+  entryTitle: { fontFamily: font.onPhoto, fontSize: typeScale.section, lineHeight: 26, letterSpacing: -0.2 },
   /** Kiez: Satz des Katers direkt unter dem Seitenkopf */
-  saying: { fontFamily: font.regular, fontSize: 20, lineHeight: 28 },
+  saying: { fontFamily: font.regular, fontSize: typeScale.section, lineHeight: 28 },
   /** Sehr große Zahl, z. B. Vorher-Nachher-Zähler */
-  metricHero: { fontFamily: font.display, fontSize: 44, lineHeight: 48, letterSpacing: -1 },
+  metricHero: { fontFamily: font.display, fontSize: typeScale.hero, lineHeight: 48, letterSpacing: -1 },
   /** Kleinste Kennzahl, z. B. erledigt, kleine Bounty */
-  metricXs: { fontFamily: font.display, fontSize: 15, lineHeight: 19 },
+  metricXs: { fontFamily: font.display, fontSize: typeScale.body, lineHeight: 19 },
   /** Auf dem Foto: Titel */
-  photoTitle: { fontFamily: font.onPhoto, fontSize: 16, lineHeight: 21 },
+  photoTitle: { fontFamily: font.onPhoto, fontSize: typeScale.lead, lineHeight: 22 },
   /** Titel der Zeilen auf der Kontoseite (Daria, 2026-11-17) */
-  listItemTitle: { fontFamily: font.onPhoto, fontSize: 15, lineHeight: 20 },
+  listItemTitle: { fontFamily: font.onPhoto, fontSize: typeScale.body, lineHeight: 20 },
   /** Eigener Name im Kopfbereich der Kontoseite (Daria, 2026-11-17) */
-  profileName: { fontFamily: font.onPhoto, fontSize: 22, lineHeight: 28 },
+  profileName: { fontFamily: font.onPhoto, fontSize: typeScale.section, lineHeight: 26 },
   /** Auf dem Foto: Name, Tag, Überzeile */
-  photoLabel: { fontFamily: font.onPhoto, fontSize: 15, lineHeight: 20 },
+  photoLabel: { fontFamily: font.onPhoto, fontSize: typeScale.body, lineHeight: 20 },
   /** Auf dem Foto: Ort */
-  photoMeta: { fontFamily: font.onPhotoLight, fontSize: 14, lineHeight: 20 },
+  photoMeta: { fontFamily: font.onPhotoLight, fontSize: typeScale.small, lineHeight: 18 },
   /** Auf dem Foto: kleine Zusatzzeile */
-  photoMetaSm: { fontFamily: font.onPhotoLight, fontSize: 11, lineHeight: 16 },
+  photoMetaSm: { fontFamily: font.onPhotoLight, fontSize: typeScale.caption, lineHeight: 16 },
   /** Text, den man selbst aufs Foto legt */
-  photoText: { fontFamily: font.semiBold, fontSize: 18, lineHeight: 22 },
-  photoTextHero: { fontFamily: font.semiBold, fontSize: 24, lineHeight: 29 },
+  photoText: { fontFamily: font.semiBold, fontSize: typeScale.lead, lineHeight: 21 },
+  photoTextHero: { fontFamily: font.semiBold, fontSize: typeScale.heading, lineHeight: 31 },
   /** `text/button/dark-on-light`: dunkle Schrift auf heller Fläche (Primary) */
-  buttonDarkOnLight: { fontFamily: font.medium, fontSize: 17, lineHeight: 20 },
+  buttonDarkOnLight: { fontFamily: font.medium, fontSize: typeScale.lead, lineHeight: 20 },
   /** `text/button/light-on-dark`: helle Schrift auf dunkler Fläche (Secondary) */
-  buttonLightOnDark: { fontFamily: font.regular, fontSize: 17, lineHeight: 20 },
+  buttonLightOnDark: { fontFamily: font.regular, fontSize: typeScale.lead, lineHeight: 20 },
 } satisfies Record<string, TextStyle>;
 
 // Bewegung „Schranke“: holt am Anfang langsam und leicht federnd aus, kippt dann zügig und schwingt kurz nach.

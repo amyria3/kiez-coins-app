@@ -22,7 +22,7 @@ import {
   useSheetFonts,
   type SheetAlign,
 } from '../data/sheetFonts';
-import { color, font, space, text } from '../theme/tokens';
+import { color, font, space, text, typeScale } from '../theme/tokens';
 import { Text } from './T';
 import { t } from '../data/texts';
 import { openLink } from '../lib/places';
@@ -585,9 +585,8 @@ function SizeSlider({ value, onChange }: { value: number; onChange: (size: numbe
   const KNOB = 22;
   return (
     <View style={styles.sizeRow}>
-      {/* Ausnahme: kleines und großes „A“ zeigen die Spanne des Reglers, sie sind Bild statt Text */}
-      {/* eslint-disable-next-line no-restricted-syntax */}
-      <Text style={[styles.sizeA, { fontSize: 13 }]}>A</Text>
+      {/* Kleines und großes „A“ zeigen die Spanne des Reglers, sie sind Bild statt Text: zwei Stufen der Skala */}
+      <Text style={[styles.sizeA, { fontSize: typeScale.small }]}>A</Text>
       <View
         style={styles.track}
         onLayout={(e) => setTrackW(e.nativeEvent.layout.width)}
@@ -616,9 +615,8 @@ function SizeSlider({ value, onChange }: { value: number; onChange: (size: numbe
           style={[styles.knob, { width: KNOB, height: KNOB, borderRadius: KNOB / 2, left: ratio * Math.max(0, trackW - KNOB) }]}
         />
       </View>
-      {/* Ausnahme: kleines und großes „A“ zeigen die Spanne des Reglers, sie sind Bild statt Text */}
-      {/* eslint-disable-next-line no-restricted-syntax */}
-      <Text style={[styles.sizeA, { fontSize: 20 }]}>A</Text>
+      {/* Kleines und großes „A“ zeigen die Spanne des Reglers, sie sind Bild statt Text: zwei Stufen der Skala */}
+      <Text style={[styles.sizeA, { fontSize: typeScale.section }]}>A</Text>
     </View>
   );
 }
