@@ -1,5 +1,5 @@
 import { SectionBlock } from './Content';
-import { BARE, paper } from '../theme/kiezPage';
+import { BARE, LINE_STRONG, paper } from '../theme/kiezPage';
 import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
@@ -25,8 +25,6 @@ const SEEN = (key: string) => `kiez-ziel-geoeffnet:${key}`;
 
 /** Immer nur drei Ziele (Daria, 29.10.2026): neu erreichte zuerst (dann geht das Geschenk auf), dann offene, dann erreichte. */
 const SHOWN = 3;
-/** Kiez: höchstens vier offene Ziele als Kacheln */
-const OPEN_SHOWN = 4;
 
 /** `label`: Überschrift des Abschnitts, erscheint nur mit Zielen (Daria, 2026-11-10) */
 export function Quests({ quests, label, first }: { quests: Quest[]; label?: string; first?: boolean }) {
@@ -48,23 +46,14 @@ export function Quests({ quests, label, first }: { quests: Quest[]; label?: stri
   const rank = (q: Quest) => (done(q) && !seen[q.seenKey] ? 0 : !done(q) ? 1 : 2);
   const shown = [...quests].sort((a, b) => rank(a) - rank(b)).slice(0, SHOWN);
   if (BARE) {
-    const reached = quests.filter(done);
-    const open = quests.filter((q) => !done(q)).slice(0, OPEN_SHOWN);
-    // Gerade Zahl, damit keine Kachel allein in ihrer Reihe steht
-    const tiles = open.length > 2 && open.length % 2 ? open.slice(0, -1) : open;
-    const kiez = (
-      <View style={styles.kiez}>
-        {reached.length ? <ReachedTile quests={reached} /> : null}
-        {tiles.length ? (
-          <View style={styles.grid}>
-            {tiles.map((q, i) => (
-              <QuestTile key={q.key} quest={q} index={i} />
-            ))}
-          </View>
-        ) : null}
-      </View>
+    const shelf = <QuestShelf quests={quests} />;
+    return label ? (
+      <SectionBlock label={label} first={first}>
+        {shelf}
+      </SectionBlock>
+    ) : (
+      shelf
     );
-    return label ? <SectionBlock label={label} first={first}>{kiez}</SectionBlock> : kiez;
   }
   const list = (
     <View style={styles.list}>
@@ -117,70 +106,81 @@ function QuestRow({ quest, index }: { quest: Quest; index: number }) {
 }
 
 /**
- * Kiez: Ziele als dunkle Kacheln wie „Das gibt es zu gewinnen“ (Daria, 2026-11-28, Vorbild „Teen Banking App“).
- * Ohne Bereichsfarben: Senf, Rosa, Lila und Gelbgrün sind schon vergeben. Grün bleibt das Zeichen für „geholt“.
- * Offene Ziele: Kachel mit Geschenk, Stand und Balken. Geholte Ziele: eine breite Kachel mit großer Zahl und den
- * offenen Geschenken, statt je einer Kachel, die nur „Geschafft“ sagt.
+ * Kiez: alle Ziele als eine Reihe von Geschenken auf einer Linie (Daria, 2026-11-28). Geholte stehen offen und grün
+ * vorn, offene grau dahinter, das nächste wackelt. Darüber steht groß, wie viele geholt sind. Ein Tipp auf ein
+ * Geschenk zeigt darunter sein Ziel, bei einem geholten steigen die Herzen noch einmal. Ohne Fläche und ohne
+ * Bereichsfarben: Grün heißt „geholt“.
  */
-function QuestTile({ quest, index }: { quest: Quest; index: number }) {
-  const share = Math.min(1, quest.value / quest.goal);
-  const steps = { have: Math.min(quest.value, quest.goal), need: quest.goal };
-  const grow = useGrow(share, index);
-  return (
-    <View style={styles.tile} accessible accessibilityLabel={`${t(quest.title)}, ${t('{have} von {need}', steps)}`}>
-      <View style={styles.tileTop}>
-        <Gift open={false} seenKey={quest.seenKey} share={share} index={index} />
-        <Text noTranslate style={styles.tileCount}>
-          {t('{have} von {need}', steps)}
-        </Text>
-      </View>
-      <View style={styles.tileBottom}>
-        <Text style={styles.tileTitle} numberOfLines={3}>
-          {t(quest.title)}
-        </Text>
-        <View style={styles.tileBar}>
-          <Animated.View style={[styles.tileFill, { width: grow }]} />
-        </View>
-      </View>
-    </View>
-  );
-}
+const GIFT_BOX = GIFT_W + 8;
+const MAX_SCALE = 1.3;
 
-/** Größe der Geschenke in der Kachel der geholten Ziele */
-const BIG = 1.5;
-const BIG_SHOWN = 3;
-
-function ReachedTile({ quests }: { quests: Quest[] }) {
-  // Tipp auf die Kachel: Alle Geschenke gehen noch einmal auf, mit Herzen
-  const [replay, setReplay] = useState(0);
-  const count = useCountUp(quests.length);
-  const titles = quests.map((q) => t(q.title)).join(' · ');
+function QuestShelf({ quests }: { quests: Quest[] }) {
+  const done = (q: Quest) => q.value >= q.goal;
+  // Geholte zuerst: Die Reihe füllt sich von links
+  const row = [...quests.filter(done), ...quests.filter((q) => !done(q))];
+  const reached = quests.filter(done).length;
+  const next = row.find((q) => !done(q));
+  const [chosen, setChosen] = useState<string>();
+  const selected = row.find((q) => q.key === chosen) ?? next ?? row[row.length - 1];
+  const [replay, setReplay] = useState<Record<string, number>>({});
+  const [width, setWidth] = useState(0);
+  const scale = width ? Math.min(MAX_SCALE, width / (row.length * GIFT_BOX)) : 1;
+  const count = useCountUp(reached);
+  const steps = { have: Math.min(selected.value, selected.goal), need: selected.goal };
+  const share = Math.min(1, selected.value / selected.goal);
   return (
-    <Pressable
-      style={styles.reachedTile}
-      accessibilityRole="button"
-      accessibilityLabel={`${quests.length} ${t(quests.length === 1 ? 'Ziel geholt' : 'Ziele geholt')}: ${titles}`}
-      onPress={() => setReplay((n) => n + 1)}
-    >
-      <View style={styles.reachedTexts}>
-        <Text noTranslate style={styles.reachedNumber}>
+    <View style={styles.shelf}>
+      <View style={styles.shelfHead} accessible accessibilityLabel={t('{have} von {need} Zielen geholt', { have: reached, need: row.length })}>
+        <Text noTranslate style={styles.shelfNumber}>
           {count}
         </Text>
-        <Text style={styles.reachedLabel}>{quests.length === 1 ? 'Ziel geholt' : 'Ziele geholt'}</Text>
-        <Text noTranslate style={styles.reachedTitles} numberOfLines={3}>
-          {titles}
+        <Text noTranslate style={styles.shelfOf}>
+          {t('von {need} Zielen geholt', { need: row.length })}
         </Text>
       </View>
-      <View style={styles.reachedGifts}>
-        {quests.slice(0, BIG_SHOWN).map((q, i) => (
-          <View key={q.key} style={styles.bigGift}>
-            <View style={styles.bigGiftInner}>
-              <Gift open seenKey={q.seenKey} share={1} index={i} replay={replay} />
-            </View>
-          </View>
-        ))}
+      <View style={styles.shelfRow} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
+        {row.map((q, i) => {
+          const on = q.key === selected.key;
+          return (
+            <Pressable
+              key={q.key}
+              style={styles.shelfItem}
+              accessibilityRole="button"
+              accessibilityState={{ selected: on }}
+              accessibilityLabel={`${t(q.title)}, ${done(q) ? t('Geschafft') : t('{have} von {need}', { have: q.value, need: q.goal })}`}
+              onPress={() => {
+                setChosen(q.key);
+                if (done(q)) setReplay((r) => ({ ...r, [q.key]: (r[q.key] ?? 0) + 1 }));
+              }}
+            >
+              <View style={{ width: GIFT_BOX * scale, height: GIFT_H * scale }}>
+                <View style={[styles.shelfGift, { transform: [{ scale }] }]}>
+                  {/* Das nächste Ziel wackelt auch ohne Fortschritt: Es lädt ein */}
+                  <Gift open={done(q)} seenKey={q.seenKey} share={q === next ? Math.max(0.4, q.value / q.goal) : q.value / q.goal} index={i} replay={replay[q.key] ?? 0} />
+                </View>
+              </View>
+              <View style={[styles.shelfMark, on && styles.shelfMarkOn]} />
+            </Pressable>
+          );
+        })}
       </View>
-    </Pressable>
+      <View style={styles.shelfDetail}>
+        <View style={styles.shelfTexts}>
+          <Text style={[styles.shelfKicker, done(selected) && styles.shelfKickerDone]}>{done(selected) ? 'Geschafft' : selected === next ? 'Als Nächstes' : 'Noch offen'}</Text>
+          <Text style={styles.shelfTitle}>{t(selected.title)}</Text>
+        </View>
+        {done(selected) ? null : (
+          <Text noTranslate style={styles.shelfCount}>
+            {t('{have} von {need}', steps)}
+          </Text>
+        )}
+      </View>
+      {!done(selected) && selected.goal > 1 ? (
+        <View style={styles.bar}>
+          <View style={[styles.fill, { width: `${share * 100}%` }]} />
+        </View>
+      ) : null}
+    </View>
   );
 }
 
@@ -320,7 +320,7 @@ function Gift({ open, seenKey, share, index, replay = 0, tint }: { open: boolean
       // Schon gesehen: Der Deckel springt bei jedem Besuch kurz auf, eins nach dem anderen. Herzen nur beim ersten Mal
       // und beim Tipp auf das Ziel.
       if (seen && !replay) {
-        Animated.sequence([Animated.delay(700 + index * 350), ...pop()]).start();
+        Animated.sequence([Animated.delay(600 + index * 220), ...pop()]).start();
         return;
       }
       AsyncStorage.setItem(SEEN(seenKey), '1').catch(() => {});
@@ -413,25 +413,23 @@ const styles = StyleSheet.create({
   // Erreicht: grün wie das offene Geschenk daneben
   fillDone: { backgroundColor: color.accent.confirmation },
   // Kiez: so breit wie die Abzeichen in den Listen darunter, damit die Titel in einer Flucht stehen
-  kiez: { gap: space[8] },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space[8] },
-  // Wie die Kacheln in „Das gibt es zu gewinnen“ (BadgeOverview): Papierstück, kaum Rundung
-  tile: { flexBasis: '45%', flexGrow: 1, minHeight: 148, borderRadius: 4, padding: space[12], justifyContent: 'space-between', gap: space[12], backgroundColor: color.bg.surface },
-  tileTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
-  tileBottom: { gap: space[6] },
-  tileTitle: { ...text.label, color: color.text.primary },
-  tileCount: { ...text.captionStrong, color: color.text.primary },
-  tileBar: { height: 6, borderRadius: 3, backgroundColor: color.line.hairline, overflow: 'hidden' },
-  tileFill: { height: 6, borderRadius: 3, backgroundColor: color.text.primary },
-  reachedTile: { flexDirection: 'row', alignItems: 'flex-end', gap: space[12], borderRadius: 4, padding: space[16], backgroundColor: color.bg.surface },
-  reachedTexts: { flex: 1, gap: space[2] },
-  reachedNumber: { ...text.pageTitle, color: color.accent.confirmation },
-  reachedLabel: { ...text.cardTitleCompact, color: color.text.primary },
-  reachedTitles: { ...text.caption, color: color.text.secondary, marginTop: space[6] },
-  // Oben Luft für die Deckel, die aufspringen
-  reachedGifts: { flexDirection: 'row', alignItems: 'flex-end', paddingTop: space[24] },
-  bigGift: { width: (GIFT_W + 8) * BIG + 2, height: GIFT_H * BIG },
-  bigGiftInner: { width: GIFT_W + 8, height: GIFT_H, transform: [{ scale: BIG }], transformOrigin: 'top left' },
+  shelf: { gap: space[12] },
+  shelfHead: { flexDirection: 'row', alignItems: 'baseline', gap: space[8] },
+  shelfNumber: { ...text.pageTitle, color: color.accent.confirmation },
+  shelfOf: { ...text.cardTitleCompact, color: color.text.primary, flexShrink: 1 },
+  // Die Linie ist das Regal, auf dem die Geschenke stehen. Oben Luft für die Deckel, die aufspringen.
+  shelfRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', paddingTop: space[24], borderBottomWidth: 1, borderBottomColor: LINE_STRONG },
+  shelfItem: { alignItems: 'center' },
+  shelfGift: { width: GIFT_BOX, height: GIFT_H, transformOrigin: 'top left' },
+  // Marke unter dem gewählten Geschenk, sitzt auf der Linie
+  shelfMark: { width: 20, height: 3, marginTop: space[6], marginBottom: -2, borderRadius: 2, backgroundColor: 'transparent' },
+  shelfMarkOn: { backgroundColor: color.text.primary },
+  shelfDetail: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: space[12] },
+  shelfTexts: { flex: 1, gap: space[2] },
+  shelfKicker: { ...text.captionStrong, color: color.text.secondary },
+  shelfKickerDone: { color: color.accent.confirmation },
+  shelfTitle: { ...text.cardTitleCompact, color: color.text.primary },
+  shelfCount: { ...text.label, color: color.text.primary },
   gift: { width: GIFT_W + 8, height: GIFT_H, alignItems: 'center' },
   part: { position: 'absolute', left: 4, width: GIFT_W, overflow: 'hidden' },
   heart: { position: 'absolute', top: GIFT_H * 0.3, left: GIFT_W / 2 - 4 },
