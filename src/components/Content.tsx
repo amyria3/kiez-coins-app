@@ -187,19 +187,20 @@ function UserBubble({
  * Überschrift eines Abschnitts (Daria, 2026-11-10): feierlich statt technisch, daher im Kiez-Look in der Unbounded
  * der großen Überschriften, 18 pt, hell. Steht 12 über dem Inhalt (`SectionBlock`).
  */
-export function SectionLabel({ children }: { children: string }) {
+/** `first`: erster Abschnitt unter einem Seitenkopf mit eigener Fläche, im Kiez-Look ohne Linie darüber */
+export function SectionLabel({ children, first }: { children: string; first?: boolean }) {
   return (
-    <Text style={[styles.sectionLabel, BARE && { borderTopWidth: 1, borderTopColor: withAlpha(color.text.primary, 0.28), paddingTop: space[24], marginTop: space[8] }]} accessibilityRole="header">
+    <Text style={[styles.sectionLabel, BARE && !first && { borderTopWidth: 1, borderTopColor: withAlpha(color.text.primary, 0.28), paddingTop: space[24], marginTop: space[8] }]} accessibilityRole="header">
       {children}
     </Text>
   );
 }
 
 /** Abschnitt mit Überschrift, 8 Abstand darunter */
-export function SectionBlock({ label, children }: { label: string; children: ReactNode }) {
+export function SectionBlock({ label, children, first }: { label: string; children: ReactNode; first?: boolean }) {
   return (
     <View style={styles.sectionBlock}>
-      <SectionLabel>{label}</SectionLabel>
+      <SectionLabel first={first}>{label}</SectionLabel>
       {children}
     </View>
   );

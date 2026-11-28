@@ -119,7 +119,7 @@ function Journey() {
 
         {/* Überschriften für die Abschnitte (Daria, 2026-11-10) */}
         {tasks.length ? (
-        <SectionBlock label="Du bist dran">
+        <SectionBlock label="Du bist dran" first>
         <View style={styles.tasks}>
         {tasks.map((entry) => (
           <Pressable
@@ -148,7 +148,7 @@ function Journey() {
         ) : null}
 
         {/* Ziele mit Geschenk, für das ganze Konto (Daria, 29.10.2026) */}
-        <Quests quests={goals} label="Deine Ziele" />
+        <Quests quests={goals} label="Deine Ziele" first={!tasks.length} />
 
         {/* Erst alles, was noch zu holen ist (Ziele, offene Abzeichen), dann das Geholte (Abzeichen, Bilanz):
             vorher wechselten sich beide ab (Daria, 2026-11-28: Aufbau der Seite „nicht durchdacht“) */}
