@@ -7,7 +7,10 @@ import { Icon } from './icons/Icon';
 import type { Challenge, ChallengeStatus } from '../data/types';
 import { useStore } from '../data/store';
 import { color, font, radius, space, stroke, text } from '../theme/tokens';
-import { isLight } from '../theme/look';
+import { isLight, isMono } from '../theme/look';
+
+// Posts ohne Aufgabe: Herzfarbe im Kiez-Look, in Mono Tinte, weil Rot dort wie ein Fehler wirkt (Daria, 2026-11-28)
+const POST_TINT = isMono ? color.text.primary : color.accent.affection;
 import { CoinsIcon } from './icons/Brand';
 import { t, tAbout } from '../data/texts';
 
@@ -88,7 +91,7 @@ export function StatusBadge({
   // Nur ein Bild oder Vorher-Nachher, keine Aufgabe: eigenes Badge, solange es online ist
   const postOnly = (photo || beforeAfter) && (status === 'open' || status === 'draft');
   const { label, tint } = postOnly
-    ? { label: beforeAfter ? 'Me-Challenge' : textOnly ? 'Nur Text' : 'Nur ein Bild', tint: color.accent.affection }
+    ? { label: beforeAfter ? 'Me-Challenge' : textOnly ? 'Nur Text' : 'Nur ein Bild', tint: POST_TINT }
     : statusStyles[status];
   const look = badgeLook(tint);
   const { users } = useStore();
