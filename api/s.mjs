@@ -587,7 +587,26 @@ ${
 .geteilt .sf-plakat-liste li { display: flex; gap: 16px; align-items: baseline; padding: 12px 0; border-top: 1px solid rgba(22,22,22,.25);
   font: 500 18px/1.3 'Inter Tight', Inter, sans-serif; }
 .geteilt .sf-plakat-liste li span { flex: none; font: 500 12px/1 Inter, sans-serif; font-variant-numeric: tabular-nums; }
-@media (min-width: 1040px) { .geteilt .sf-plakat { aspect-ratio: 4 / 5; min-height: 0; } }
+@media (min-width: 1040px) {
+  .geteilt .sf-plakat { aspect-ratio: 4 / 5; min-height: 0; }
+  /* Drei Info-Kacheln in der ersten Reihe, kleiner gesetzt; die Posts folgen leicht abgesetzt (Daria, 2026-11-28) */
+  .geteilt .sf-kacheln { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 32px 0 0; }
+  .geteilt .sf-kacheln .sf-plakat { aspect-ratio: auto; min-width: 0; min-height: 248px; overflow-wrap: break-word; }
+  .geteilt .sf-kacheln .sf-plakat { gap: 12px; padding: 20px; }
+  .geteilt .sf-kacheln .sf-plakat h2 { font-size: 24px; line-height: 1.12; }
+  .geteilt .sf-kacheln .sf-plakat-weiss h2 { font-size: 19px; line-height: 1.25; }
+  .geteilt .sf-kacheln .sf-plakat-fuss { font-size: 13px; }
+  .geteilt .sf-kacheln .sf-plakat-liste li { gap: 10px; padding: 8px 0; font-size: 14px; line-height: 1.3; }
+  .geteilt .sf-kacheln .sf-plakat-liste li span { font-size: 11px; }
+  .geteilt h2.sf-abschnitt.sf-nach-kacheln { margin-top: 56px; }
+  /* Ein einzelner Post füllt die ganze Spalte, mit Bild links und Text rechts (Daria, 2026-11-28: „So viel Platz in der Mitte...“) */
+  .geteilt .sf-liste > .sf-karte:only-child { grid-column: 1 / -1; }
+  .geteilt .sf-liste > .sf-karte:only-child:has(> .sf-bild) { display: grid; grid-template-columns: 1fr 1fr; }
+  .geteilt .sf-liste > .sf-karte:only-child > .sf-bild { height: 100%; aspect-ratio: auto; min-height: 240px; }
+  .geteilt .sf-liste > .sf-karte:only-child .sf-inhalt { padding: 28px; }
+  .geteilt .sf-liste > .sf-karte:only-child .sf-inhalt h2 { font-size: 24px; }
+}
+.geteilt .sf-plakat-weiss { background: #FFFFFF; color: #161616; }
 /* Platzhalter (Daria, 2026-11-11) */
 .geteilt .sf-verlauf { background: linear-gradient(135deg, #8F90FA 0%, #FFB2E5 55%, #FFAD7E 100%); }
 .geteilt .sf-kater { display: flex; align-items: center; justify-content: center; background: #000; }
@@ -602,7 +621,7 @@ ${
 // „Services“ weg, damit nichts doppelt dasteht (Daria: „wieso gedoppelt?“ … „Services auf Plakat“). Ohne Services zeigt
 // das zweite Plakat die Öffnungszeiten, ohne beides gibt es nur das erste. Feste Farben wie das Bild der Digitalen
 // Visitenkarte. Mit dem ersten echten Post oder Termin fallen sie weg.
-function standardPosts(s) {
+function plakate(s) {
   const kiez = s.kiez?.trim();
   const services = serviceListe(s.services ?? '');
   const zeiten = (s.opening_hours ?? '')
@@ -610,23 +629,42 @@ function standardPosts(s) {
     .map((z) => z.trim())
     .filter(Boolean)
     .slice(0, 5);
-  const willkommen = `<article class="sf-plakat">
+  const liste = (marke, zeilen, zahlen, art = 'sf-plakat-hell') => `<article class="sf-plakat ${art}">
+      <p class="sf-plakat-marke">${marke}</p>
+      <ol class="sf-plakat-liste">${zeilen.map((x, i) => `<li>${zahlen ? `<span>${String(i + 1).padStart(2, '0')}</span>` : ''}${esc(x)}</li>`).join('')}</ol>
+    </article>`;
+  return {
+    willkommen: `<article class="sf-plakat">
       <p class="sf-plakat-marke">Willkommen</p>
       <h2>${kiez ? `Neu in ${esc(kiez)}.` : 'Neu im Kiez.'}</h2>
       <p class="sf-plakat-fuss">${esc(s.name)} hat jetzt ein Schaufenster. Neues erscheint hier.</p>
-    </article>`;
-  const zweites = services.length
-    ? `<article class="sf-plakat sf-plakat-hell">
-      <p class="sf-plakat-marke">Services</p>
-      <ol class="sf-plakat-liste">${services.map((x, i) => `<li><span>${String(i + 1).padStart(2, '0')}</span>${esc(x)}</li>`).join('')}</ol>
+    </article>`,
+    services: services.length ? liste('Services', services, true) : '',
+    zeiten: zeiten.length ? liste('Geöffnet', zeiten, false) : '',
+    zeitenWeiss: zeiten.length ? liste('Geöffnet', zeiten, false, 'sf-plakat-weiss') : '',
+    ort: s.address?.trim()
+      ? `<article class="sf-plakat sf-plakat-weiss">
+      <p class="sf-plakat-marke">Hier zu finden</p>
+      <h2>${esc(s.address)}</h2>
     </article>`
-    : zeiten.length
-      ? `<article class="sf-plakat sf-plakat-hell">
-      <p class="sf-plakat-marke">Geöffnet</p>
-      <ol class="sf-plakat-liste">${zeiten.map((z) => `<li>${esc(z)}</li>`).join('')}</ol>
-    </article>`
-      : '';
-  return `<h2 class="sf-abschnitt">Neu im Schaufenster</h2><div class="sf-liste sf-plakate">${willkommen}${zweites}</div>`;
+      : '',
+  };
+}
+
+function standardPosts(s) {
+  const p = plakate(s);
+  return `<h2 class="sf-abschnitt">Neu im Schaufenster</h2><div class="sf-liste sf-plakate">${p.willkommen}${p.services || p.zeiten}</div>`;
+}
+
+// Info-Kacheln am Desktop (Daria, 2026-11-28: „zumindest in der Desktopversion könnten doch die erste Reihe von Posts
+// drei Kacheln mit Infos sein danach leicht abgesetzt die restlichen Posts? In Mobile ist effizienter Umgang mit Platz
+// wichtiger und sollte so bleiben“). Immer, auch mit echten Posts: Willkommen in Tinte, Services in Gelbgrün, als
+// dritte Kachel in Weiß die Öffnungszeiten, sonst der Ort. Fehlt etwas, rücken die nächsten nach, höchstens drei.
+// Am Handy bleibt alles wie bisher (Services als Abschnitt, Standard-Posts nur ohne Posts).
+function infoKacheln(s) {
+  const p = plakate(s);
+  const kacheln = [p.willkommen, p.services, p.services ? p.zeitenWeiss : p.zeiten, p.ort].filter(Boolean).slice(0, 3);
+  return { html: `<div class="sf-kacheln">${kacheln.join('')}</div>`, mitServices: Boolean(p.services) };
 }
 
 function inhalt(s, via, team = false) {
@@ -691,6 +729,7 @@ function inhalt(s, via, team = false) {
   // Noch nichts gepostet: ein erster Post als Platzhalter. Den leeren Abschnitt „Termine“ gibt es nicht mehr
   // (Daria, 2026-11-18: „Same ausblenden wenn nicht befüllt“)
   const ohneEintraege = standardPosts(s);
+  const kacheln = infoKacheln(s);
   return `${seitenStil(s)}
   ${team ? teamHinweis('So sehen andere Dein Schaufenster im Web. Bearbeiten kannst Du es in der App.') : ''}
   ${cover ? `<img class="sf-cover sf-mit-logo" src="${esc(cover)}" alt="Titelbild von ${esc(s.name)}">` : '<div class="sf-cover sf-mit-logo sf-verlauf" aria-hidden="true"></div>'}
@@ -709,15 +748,17 @@ function inhalt(s, via, team = false) {
   </aside>
   <div class="sf-haupt">
   ${s.imprint?.trim() ? '<p class="sf-klein"><a href="#impressum">Impressum</a></p>' : ''}
+  <div class="sf-nur-breit">${kacheln.html}</div>
   ${
     // Leere Abschnitte (Services, AGB, Impressum) fallen ganz weg statt „Noch keine …“ (Daria, 2026-11-18)
-    // Ohne Posts stehen die Services auf dem Plakat (standardPosts), dann fällt der Abschnitt weg (Daria, 2026-11-28)
+    // Ohne Posts stehen die Services auf dem Plakat (standardPosts), dann fällt der Abschnitt weg (Daria, 2026-11-28).
+    // Am Desktop stehen sie auf der Info-Kachel, dort fällt der Abschnitt immer weg.
     !s.services?.trim() || (!eintraege && serviceListe(s.services).length)
       ? ''
       : // Immer offen, auch wenn in der App „eingeklappt“ eingestellt ist (Daria, 2026-11-28: „unnötig, zu verbergen“)
-        `<h2 class="sf-abschnitt">Services</h2><div class="sf-services">${richHtml(s.services)}</div>`
+        `<div class="${kacheln.mitServices ? 'sf-nur-schmal' : ''}"><h2 class="sf-abschnitt">Services</h2><div class="sf-services">${richHtml(s.services)}</div></div>`
   }
-  ${eintraege ? `<h2 class="sf-abschnitt">Neu im Schaufenster</h2><div class="sf-liste">${eintraege}</div>` : ohneEintraege}
+  ${eintraege ? `<h2 class="sf-abschnitt sf-nach-kacheln">Neu im Schaufenster</h2><div class="sf-liste">${eintraege}</div>` : `<div class="sf-nur-schmal">${ohneEintraege}</div>`}
   ${
     s.terms?.trim()
       ? `<details class="sf-klappe"><summary><h2 class="sf-abschnitt">AGB</h2></summary><div class="sf-services">${richHtml(s.terms)}</div></details>`
