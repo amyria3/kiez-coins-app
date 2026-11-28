@@ -1,5 +1,5 @@
 import { isInKiez, useHere } from '../data/nearby';
-import { BARE, paper } from '../theme/kiezPage';
+import { BARE } from '../theme/kiezPage';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../components/T';
@@ -93,8 +93,13 @@ function Journey() {
             Krone in der Farbe des Titels (Daria, 11.11.2026) */}
         {/* Kiez: großer Kopf mit Kater wie auf allen Unterseiten (Daria, 2026-11-28) */}
         {BARE ? (
+          <View style={styles.hero}>
           <View style={styles.headBleed}>
             <PageHead motif={{ icon: 'crown', tint: color.accountCards.activity }} title={t('Was Du so machst')} />
+          </View>
+            <Pressable accessibilityRole="button" accessibilityLabel={t('Cat The Käptn Hallo sagen')} onPress={() => router.push('/cat')}>
+              <Text style={styles.saying}>{journeyMoodText(mood, salutation(profile))}</Text>
+            </Pressable>
           </View>
         ) : (
         <View style={styles.titleRow}>
@@ -106,13 +111,15 @@ function Journey() {
         )}
 
         {/* Tipp auf den Kater: zu seiner Seite mit Sprüchen */}
+        {BARE ? null : (
         <Pressable accessibilityRole="button" accessibilityLabel={t('Cat The Käptn Hallo sagen')} onPress={() => router.push('/cat')}>
-          {BARE ? <Text style={styles.saying}>{journeyMoodText(mood, salutation(profile))}</Text> : <KaterCard mood={catVariant(mood)}>{journeyMoodText(mood, salutation(profile))}</KaterCard>}
+          <KaterCard mood={catVariant(mood)}>{journeyMoodText(mood, salutation(profile))}</KaterCard>
         </Pressable>
+        )}
 
         {/* Überschriften für die Abschnitte (Daria, 2026-11-10) */}
         {tasks.length ? (
-        <SectionBlock label="Du bist dran">
+        <SectionBlock label="Du bist dran" first>
         <View style={styles.tasks}>
         {tasks.map((entry) => (
           <Pressable
@@ -133,7 +140,7 @@ function Journey() {
                 {entry.label}
               </Text>
             </View>
-            <Icon name="chevron-right" size={size.icon} color={color.text.secondary} />
+            <Icon name="chevron-right" size={size.icon} color={BARE ? color.accountCards.ink : color.text.secondary} />
           </Pressable>
         ))}
         </View>
@@ -141,7 +148,7 @@ function Journey() {
         ) : null}
 
         {/* Ziele mit Geschenk, für das ganze Konto (Daria, 29.10.2026) */}
-        <Quests quests={goals} label="Deine Ziele" />
+        <Quests quests={goals} label="Deine Ziele" first={!tasks.length} />
 
         {/* Erst alles, was noch zu holen ist (Ziele, offene Abzeichen), dann das Geholte (Abzeichen, Bilanz):
             vorher wechselten sich beide ab (Daria, 2026-11-28: Aufbau der Seite „nicht durchdacht“) */}
@@ -262,7 +269,19 @@ const styles = StyleSheet.create({
   title: { ...text.display, color: color.text.primary },
   // Der Kopf rechnet mit 16 Rand, diese Seite hat 20
   headBleed: { marginHorizontal: -space[4], marginTop: -space[8] },
-  saying: { ...text.saying, color: color.text.primary, marginTop: -space[8] },
+  saying: { ...text.saying, color: color.text.primary },
+  // Kiez: Kopf und Spruch auf einer leicht gehobenen Fläche, unten rund, darunter beginnt der Inhalt (Daria, 2026-11-28)
+  hero: {
+    marginHorizontal: -space[20],
+    marginTop: -space[24],
+    paddingHorizontal: space[20],
+    paddingTop: space[24],
+    paddingBottom: space[24],
+    backgroundColor: color.bg.surface,
+    borderBottomLeftRadius: 28,
+    borderBottomRightRadius: 28,
+    overflow: 'hidden',
+  },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: space[12] },
   community: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: 3, rowGap: space[8] },
   communityIcons: { flexDirection: 'row', alignItems: 'center', gap: space[6] },
@@ -272,15 +291,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: space[12],
-    padding: BARE ? 0 : space[12],
-    borderRadius: radius.md,
-    ...paper,
+    padding: space[12],
+    // Kiez: die eine Aufgabe als gelbes Papierstück, die einzige laute Fläche über den Zielen (Daria, 2026-11-28)
+    borderRadius: BARE ? 4 : radius.md,
     // Ohne orangen Rahmen (Daria, 2026-11-13)
-    backgroundColor: paper ? paper.backgroundColor : color.bg.surface,
+    backgroundColor: BARE ? color.accent.turn : color.bg.surface,
   },
   // „Du bist dran“ in Gelb (color.accent.turn, Daria, 2026-11-13)
   taskKicker: { ...text.captionStrong, color: color.accent.turn },
-  taskTitle: { ...text.cardTitleCompact, color: color.text.primary },
-  sub: { ...text.small, color: color.text.secondary },
+  taskTitle: { ...text.cardTitleCompact, color: BARE ? color.accountCards.ink : color.text.primary },
+  sub: { ...text.small, color: BARE ? color.accountCards.inkSoft : color.text.secondary },
   thumbFallback: { backgroundColor: color.bg.screen, alignItems: 'center', justifyContent: 'center' },
 });
