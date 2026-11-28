@@ -24,7 +24,8 @@ const LID = Math.round(GIFT_H * (17.2 / 35));
 const SEEN = (key: string) => `kiez-ziel-geoeffnet:${key}`;
 
 /** Immer nur drei Ziele (Daria, 29.10.2026): neu erreichte zuerst (dann geht das Geschenk auf), dann offene, dann erreichte. */
-const SHOWN = 3;
+// Kiez: vier Kacheln, damit das Raster voll ist
+const SHOWN = BARE ? 4 : 3;
 
 /** `label`: Überschrift des Abschnitts, erscheint nur mit Zielen (Daria, 2026-11-10) */
 export function Quests({ quests, label }: { quests: Quest[]; label?: string }) {
@@ -45,7 +46,13 @@ export function Quests({ quests, label }: { quests: Quest[]; label?: string }) {
   const done = (q: Quest) => q.value >= q.goal;
   const rank = (q: Quest) => (done(q) && !seen[q.seenKey] ? 0 : !done(q) ? 1 : 2);
   const shown = [...quests].sort((a, b) => rank(a) - rank(b)).slice(0, SHOWN);
-  const list = (
+  const list = BARE ? (
+    <View style={styles.grid}>
+      {shown.map((q, i) => (
+        <QuestTile key={q.key} quest={q} index={i} />
+      ))}
+    </View>
+  ) : (
     <View style={styles.list}>
       {shown.map((q, i) => (
         <QuestRow key={q.key} quest={q} index={i} />
@@ -95,6 +102,49 @@ function QuestRow({ quest, index }: { quest: Quest; index: number }) {
   );
 }
 
+/**
+ * Kiez: Ziele als Kacheln im Raster (Daria, 2026-11-28, Vorbild „Teen Banking App“): Ein erreichtes Ziel ist ein Stück
+ * farbiges Papier mit offenem Geschenk, ein offenes bleibt dunkel und zeigt Balken und Stand. Farbe heißt: geholt.
+ */
+const TILE_COLORS = [color.accountCards.posts, color.accountCards.showcase, color.accountCards.friendship[0], color.accountCards.activity];
+
+function QuestTile({ quest, index }: { quest: Quest; index: number }) {
+  const done = quest.value >= quest.goal;
+  const share = Math.min(1, quest.value / quest.goal);
+  const steps = { have: Math.min(quest.value, quest.goal), need: quest.goal };
+  const [replay, setReplay] = useState(0);
+  const grow = useGrow(share, index);
+  const tint = TILE_COLORS[index % TILE_COLORS.length];
+  const ink = done ? color.accountCards.ink : color.text.primary;
+  const label = `${t(quest.title)}, ${done ? t('Geschafft') : t('{have} von {need}', steps)}`;
+  return (
+    <Pressable
+      style={[styles.tile, done ? { backgroundColor: tint } : styles.tileOpen]}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      disabled={!done}
+      onPress={() => setReplay((n) => n + 1)}
+    >
+      <View style={styles.tileTop}>
+        <Gift open={done} seenKey={quest.seenKey} share={share} index={index} replay={replay} tint={done ? color.accountCards.ink : tint} />
+        {done ? null : <Text style={[styles.tileCount, { color: tint }]}>{t('{have} von {need}', steps)}</Text>}
+      </View>
+      <View style={styles.tileBottom}>
+        <Text style={[styles.tileTitle, { color: ink }]} numberOfLines={3}>
+          {t(quest.title)}
+        </Text>
+        {done ? (
+          <Text style={styles.tileDone}>Geschafft</Text>
+        ) : (
+          <View style={styles.tileBar}>
+            <Animated.View style={[styles.tileFill, { backgroundColor: tint, width: grow }]} />
+          </View>
+        )}
+      </View>
+    </Pressable>
+  );
+}
+
 /** Der Balken wächst beim Öffnen der Seite auf seinen Stand, Zeile für Zeile versetzt. Ohne Bewegung steht er sofort. */
 function useGrow(share: number, index: number) {
   const value = useRef(new Animated.Value(0)).current;
@@ -113,6 +163,9 @@ function useGrow(share: number, index: number) {
   }, [share, index, value]);
   return value.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] });
 }
+
+/** Herz ohne die Striche an der Seite: nur der Umriss, erster Teilpfad (Daria, 2026-11-28) */
+const PLAIN_HEART = iconSvgs.heart.svg(color.accent.affection).replace(/Z M[^"]*"/, 'Z"');
 
 const HEARTS = [
   { x: -18, delay: 120, size: 14 },
@@ -164,7 +217,7 @@ function useWiggle(active: boolean, share: number, index: number) {
   };
 }
 
-function Gift({ open, seenKey, share, index, replay = 0 }: { open: boolean; seenKey: string; share: number; index: number; replay?: number }) {
+function Gift({ open, seenKey, share, index, replay = 0, tint }: { open: boolean; seenKey: string; share: number; index: number; replay?: number; tint?: string }) {
   const wiggle = useWiggle(!open, share, index);
   // 0 = zu, 1 = offen
   const lid = useRef(new Animated.Value(0)).current;
@@ -223,7 +276,7 @@ function Gift({ open, seenKey, share, index, replay = 0 }: { open: boolean; seen
   }, [open, seenKey, lid, rise, index, replay]);
 
   // Offenes Geschenk grün (Ziel erreicht), Herzen pink (Daria, 30.10.2026: Geschenk und Herzen in verschiedenen Farben)
-  const xml = iconSvgs.gift.svg(open ? color.accent.confirmation : color.text.secondary);
+  const xml = iconSvgs.gift.svg(tint ?? (open ? color.accent.confirmation : color.text.secondary));
   // Normales Herz wie beim Like, nicht das Doppelherz des Feeds (Daria, 30.10.2026)
   const heartIcon = iconSvgs.heart;
   return (
@@ -245,7 +298,7 @@ function Gift({ open, seenKey, share, index, replay = 0 }: { open: boolean; seen
                 },
               ]}
             >
-              <SvgXml xml={heartIcon.svg(color.accent.affection)} width={(heartIcon.width / heartIcon.height) * h.size} height={h.size} />
+              <SvgXml xml={PLAIN_HEART} width={(heartIcon.width / heartIcon.height) * h.size} height={h.size} />
             </Animated.View>
           ))
         : null}
@@ -295,7 +348,18 @@ const styles = StyleSheet.create({
   // Erreicht: grün wie das offene Geschenk daneben
   fillDone: { backgroundColor: color.accent.confirmation },
   // Kiez: so breit wie die Abzeichen in den Listen darunter, damit die Titel in einer Flucht stehen
-  gift: { width: BARE ? 51 : GIFT_W + 8, height: GIFT_H, alignItems: 'center', marginTop: BARE ? space[12] : 0 },
-  part: { position: 'absolute', left: BARE ? (51 - GIFT_W) / 2 : 4, width: GIFT_W, overflow: 'hidden' },
-  heart: { position: 'absolute', top: GIFT_H * 0.3, left: (BARE ? 51 : GIFT_W + 8) / 2 - 8 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space[8] },
+  // Papierstück: kaum Rundung (Daria, 2026-11-28)
+  tile: { flexBasis: '45%', flexGrow: 1, maxWidth: '49%', minHeight: 148, borderRadius: 4, padding: space[12], paddingTop: space[24], justifyContent: 'space-between', gap: space[12] },
+  tileOpen: { backgroundColor: color.bg.surface },
+  tileTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
+  tileBottom: { gap: space[6] },
+  tileTitle: { ...text.label },
+  tileCount: { ...text.captionStrong },
+  tileDone: { ...text.captionStrong, color: color.accountCards.inkSoft },
+  tileBar: { height: 6, borderRadius: 3, backgroundColor: color.line.hairline, overflow: 'hidden' },
+  tileFill: { height: 6, borderRadius: 3 },
+  gift: { width: GIFT_W + 8, height: GIFT_H, alignItems: 'center' },
+  part: { position: 'absolute', left: 4, width: GIFT_W, overflow: 'hidden' },
+  heart: { position: 'absolute', top: GIFT_H * 0.3, left: GIFT_W / 2 - 4 },
 });
