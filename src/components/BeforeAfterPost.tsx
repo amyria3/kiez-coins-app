@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { GalleryFrame, useGalleryFramed } from './feed/GalleryFrame';
+import { GalleryFrame, useGalleryActions, useGalleryFramed } from './feed/GalleryFrame';
 import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
 import { BlurView } from 'expo-blur';
 import { Image } from 'expo-image';
@@ -173,9 +173,13 @@ function Actions({ challenge, onPress, onCommentPress, onLike, onManage, end }: 
   const share = useShareChallenge();
   const canShare = useCanShare();
   const commentCount = challenge.comments.length;
-  const countStyle = styles.count;
+  // Im Galerie-Rahmen der Desktop-Wand: Knöpfe in Tinte auf dem Papier, Größe folgt der Bildbreite
+  const frameActions = useGalleryActions();
+  const actIcon = frameActions?.icon ?? size.icon;
+  const actInk = frameActions?.ink ?? color.text.primary;
+  const countStyle = frameActions ? [styles.count, { color: frameActions.ink }] : styles.count;
   const manage = onManage && true ? (
-    <IconButton icon="settings" iconSize={size.icon} accessibilityLabel={t('Deine Posts verwalten')} onPress={onManage} />
+    <IconButton icon="settings" iconSize={actIcon} iconColor={frameActions?.ink} accessibilityLabel={t('Deine Posts verwalten')} onPress={onManage} />
   ) : null;
   return (
     <View style={styles.actions}>
@@ -194,7 +198,7 @@ function Actions({ challenge, onPress, onCommentPress, onLike, onManage, end }: 
         onPress={onLike}
         style={({ pressed }) => [styles.countAction, pressed && styles.pressed]}
       >
-        <Icon name="heart" size={size.icon} color={challenge.likedByMe ? color.accent.affection : color.text.primary} />
+        <Icon name="heart" size={actIcon} color={challenge.likedByMe ? color.accent.affection : actInk} />
       </Pressable>
       <LikeCount challengeId={challenge.id} count={challenge.likeCount} style={[countStyle, styles.likeCount]} />
       <Pressable
@@ -203,13 +207,13 @@ function Actions({ challenge, onPress, onCommentPress, onLike, onManage, end }: 
         onPress={onCommentPress ?? onPress}
         style={({ pressed }) => [styles.countAction, pressed && styles.pressed]}
       >
-        <Icon name="comment-filled" size={size.icon} color={color.text.primary} />
+        <Icon name="comment-filled" size={actIcon} color={actInk} />
         {commentCount > 0 ? <Text style={countStyle}>{commentCount}</Text> : null}
       </Pressable>
       {canShare(challenge) ? (
         <IconButton
           icon="send"
-          iconSize={size.icon}
+          iconSize={actIcon} iconColor={frameActions?.ink}
           accessibilityLabel={t('Teilen')}
           onPress={() => share(challenge)}
         />
@@ -247,7 +251,7 @@ function KiezBeforeAfter(props: ChallengePostProps) {
   );
   return (
     <View style={styles.post}>
-      <GalleryFrame>
+      <GalleryFrame footer={<Actions {...props} />}>
       <BeforeAfterPair
         before={before}
         after={after}
@@ -261,7 +265,6 @@ function KiezBeforeAfter(props: ChallengePostProps) {
         rounded={!framed}
       />
       </GalleryFrame>
-      <Actions {...props} />
       {challenge.text ? (
         <Pressable onPress={onPress} style={styles.textBlock}>
           {/* Me-Challenge: #vorher und #nachher zusammen höchstens drei Zeilen (Daria, 2026-11-09) */}

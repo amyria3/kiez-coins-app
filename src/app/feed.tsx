@@ -867,7 +867,7 @@ export default function FeedScreen() {
     switch (item.kind) {
       case 'pair':
         return (
-          <GalleryWall value>
+          <GalleryWall value={Math.max(1, Math.round((listWidth - space[16]) / 2) - space[32])}>
           <View style={styles.pair}>
             {item.items.map((i) => (
               <View key={i.challenge.id} style={styles.pairCell}>
@@ -1047,8 +1047,9 @@ export default function FeedScreen() {
           : t('Überall');
 
   // Kopf: Höhe und Deckkraft gehen auf 0. Segmente: rechts Platz für die Kamera, sobald der Kopf weg ist.
-  // Desktop: kein Kopf, der wegfahren könnte. Die Luft über den Schaltern bleibt stehen, sonst springt das Raster.
-  const headerStyle = headerHeight && !desktop
+  // Desktop mit rechter Spalte: kein Kopf, der wegfahren könnte. Die Luft über den Schaltern bleibt stehen, sonst
+  // springt das Raster gegen Logo und rechte Spalte.
+  const headerStyle = headerHeight && !wideNav
     ? {
         // Nachschwingen über 1 hinaus: Höhe bleibt bei 0, nur die Verschiebung schwingt mit
         // Beim Erstellen immer weg, egal wo der Feed gerade steht
@@ -1233,7 +1234,8 @@ export default function FeedScreen() {
             onTouchEnd={() => (pullStart.current = null)}
           >
             <RoutineContent
-              topPad={space[8]}
+              // Desktop-Raster: Der Tag beginnt 48 px unter den Schaltern, auf der Linie von „Posten“ und rechter Spalte
+              topPad={wideNav ? space[40] : space[8]}
               bottomPad={insets.bottom + TAB_BAR_SPACE}
               floatBottom={tabBarBottom(insets.bottom) + TAB_BAR_HEIGHT + space[8]}
               calendarInList={false}

@@ -25,7 +25,7 @@ import { t } from '../data/texts';
 import { PhotoTextOverlay } from './PhotoText';
 import { PhotoFade } from './PhotoFade';
 import { SheetPager, isTextPost } from './TextSheets';
-import { GalleryFrame, useGalleryFramed } from './feed/GalleryFrame';
+import { GalleryFrame, useGalleryActions, useGalleryFramed } from './feed/GalleryFrame';
 
 const isWeb = Platform.OS === 'web';
 
@@ -193,6 +193,12 @@ function KiezPost({
   // Knöpfe rechtsbündig, Verwalten links (Daria, 2026-11-09). Ohne Foto und ohne Textblätter stehen sie
   // in der grauen Karte (Daria, 2026-11-09).
   const inCard = !image && !textPages && !after;
+  // Im Galerie-Rahmen der Desktop-Wand: Knöpfe in Tinte auf dem Papier, Größe folgt der Bildbreite
+  const galleryActions = useGalleryActions();
+  const frameActions = inCard ? null : galleryActions;
+  const actIcon = frameActions?.icon ?? size.icon;
+  const actInk = frameActions?.ink ?? color.text.primary;
+  const inkText = frameActions ? { color: frameActions.ink } : null;
   const actionsBar = (
     <View style={[styles.actions, inCard && styles.actionsInCard]}>
       <View style={styles.actionsManage}>
@@ -200,7 +206,8 @@ function KiezPost({
           // Zahnrad statt Text-Button (Daria, 22.10.2026)
           <IconButton
             icon="settings"
-            iconSize={size.icon}
+            iconSize={actIcon}
+            iconColor={frameActions?.ink}
             accessibilityLabel={t('Deine Posts verwalten')}
             onPress={onManage}
           />
@@ -217,23 +224,24 @@ function KiezPost({
             onPress={onLike}
             style={({ pressed }) => [styles.countAction, pressed && styles.pressed]}
           >
-            <Icon name="heart" size={size.icon} color={challenge.likedByMe ? color.accent.affection : color.text.primary} />
+            <Icon name="heart" size={actIcon} color={challenge.likedByMe ? color.accent.affection : actInk} />
           </Pressable>
         )}
-        <LikeCount challengeId={challenge.id} count={challenge.likeCount} style={[styles.count, styles.likeCount]} />
+        <LikeCount challengeId={challenge.id} count={challenge.likeCount} style={[styles.count, styles.likeCount, inkText]} />
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={commentCount ? t('Kommentieren, {commentCount} Kommentare', { commentCount }) : t('Kommentieren')}
           onPress={onCommentPress ?? onPress}
           style={({ pressed }) => [styles.countAction, pressed && styles.pressed]}
         >
-          <Icon name="comment-filled" size={size.icon} color={color.text.primary} />
-          {commentCount > 0 ? <Text style={styles.count}>{commentCount}</Text> : null}
+          <Icon name="comment-filled" size={actIcon} color={actInk} />
+          {commentCount > 0 ? <Text style={[styles.count, inkText]}>{commentCount}</Text> : null}
         </Pressable>
         {canShare(challenge) ? (
           <IconButton
             icon="send"
-            iconSize={size.icon}
+            iconSize={actIcon}
+            iconColor={frameActions?.ink}
             accessibilityLabel={t('Teilen')}
             onPress={() => share(challenge)}
           />
@@ -244,7 +252,7 @@ function KiezPost({
 
   return (
     <View style={styles.post}>
-      <GalleryFrame>
+      <GalleryFrame footer={inCard ? null : actionsBar}>
       {textPages ? (
         // Post nur mit Text: Blätter zum Wischen, darunter der Name. Ort und Zeit erst nach dem ersten
         // Tippen, wie beim Foto; das zweite Tippen öffnet den Post (Daria, 2026-11-07)
@@ -458,7 +466,6 @@ function KiezPost({
         </Pressable>
       )}
       </GalleryFrame>
-      {inCard ? null : actionsBar}
       {body ? (
         <Pressable onPress={onPress} style={[styles.textBlock, inCard && styles.textBelowCard]}>
           {challenge.type === 'individual' ? (
