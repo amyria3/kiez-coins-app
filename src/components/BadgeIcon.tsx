@@ -48,6 +48,9 @@ function grey(hex: string) {
   return `#${v}${v}${v}`;
 }
 
+/** Farbe der hellen Fassung in Darias Zeichnungen; der Look setzt dafür `color.badgeMuted` */
+const MUTED_INK = '#F0F0F0';
+
 /** Breite des Rings am Avatar */
 const RING = (size: number) => Math.max(2, Math.round(size * 0.07));
 
@@ -113,7 +116,7 @@ export function BadgeIcon({
         {/* Eigene Ebene über dem Ring: Im Web malt der Browser absolut gesetzte Elemente über die übrigen */}
         <View style={{ position: 'absolute', left: 0, top: 0 }}>
           {/* Offen oder ausgeblendet: Default mit Linien, hell. Erhalten in Listen: Small (Daria, 2026-11-27) */}
-          <SvgXml xml={muted ? own.default : lines || size < 80 ? own.small : own.default} width={size} height={size} />
+          <SvgXml xml={muted ? own.default.replaceAll(MUTED_INK, color.badgeMuted) : lines || size < 80 ? own.small : own.default} width={size} height={size} />
         </View>
       </View>
     );

@@ -1,5 +1,4 @@
 import { isInKiez, useHere } from '../data/nearby';
-import { BARE } from '../theme/kiezPage';
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../components/T';
@@ -7,7 +6,7 @@ import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { KaterCard, SectionBlock, SectionLabel } from '../components/Content';
+import { SectionBlock, SectionLabel } from '../components/Content';
 import { PageHead } from '../components/Screen';
 import { Cat, CrownIcon } from '../components/icons/Brand';
 import { Icon } from '../components/icons/Icon';
@@ -23,9 +22,9 @@ import { Done, usePraise } from '../components/Done';
 import { Quests } from '../components/Quests';
 import { BadgeOverview } from '../components/BadgeOverview';
 import { useFriends } from '../data/friends';
-import { catVariant, journeyEntries, journeyMood, journeyMoodText, type JourneyEntry } from '../data/journey';
+import { journeyEntries, journeyMood, journeyMoodText, type JourneyEntry } from '../data/journey';
 import { useStore } from '../data/store';
-import { color, radius, size, space, text } from '../theme/tokens';
+import { color, page, radius, size, space, text } from '../theme/tokens';
 import { ShipWaves } from '../components/ShipWaves';
 import { getLanguage, t } from '../data/texts';
 import { useGoBack } from '../lib/goBack';
@@ -89,33 +88,16 @@ function Journey() {
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + TAB_BAR_SPACE }]}>
-        {/* Krone als Zeichen für „Was Du so machst“ links vor dem Titel; für das Schiffchen reicht der Platz nicht (Daria, 02.11.2026).
-            Krone in der Farbe des Titels (Daria, 11.11.2026) */}
-        {/* Kiez: großer Kopf mit Kater wie auf allen Unterseiten (Daria, 2026-11-28) */}
-        {BARE ? (
-          <View style={styles.hero}>
+        {/* Kopf wie auf allen Unterseiten, auf einer gehobenen Fläche; darunter spricht der Kater. Die Krone bildet nur
+            der Kiez-Look aus (Daria, 2026-11-28). Tipp auf den Satz: zur Seite des Katers mit Sprüchen. */}
+        <View style={styles.hero}>
           <View style={styles.headBleed}>
             <PageHead motif={{ icon: 'crown', tint: color.accountCards.activity }} title={t('Was Du so machst')} />
           </View>
-            <Pressable accessibilityRole="button" accessibilityLabel={t('Cat The Käptn Hallo sagen')} onPress={() => router.push('/cat')}>
-              <Text style={styles.saying}>{journeyMoodText(mood, salutation(profile))}</Text>
-            </Pressable>
-          </View>
-        ) : (
-        <View style={styles.titleRow}>
-          {<CrownIcon height={30} fill={color.text.primary} />}
-          <Text style={[styles.title, styles.flex1]} accessibilityRole="header">
-            Was Du so machst
-          </Text>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('Cat The Käptn Hallo sagen')} onPress={() => router.push('/cat')}>
+            <Text style={styles.saying}>{journeyMoodText(mood, salutation(profile))}</Text>
+          </Pressable>
         </View>
-        )}
-
-        {/* Tipp auf den Kater: zu seiner Seite mit Sprüchen */}
-        {BARE ? null : (
-        <Pressable accessibilityRole="button" accessibilityLabel={t('Cat The Käptn Hallo sagen')} onPress={() => router.push('/cat')}>
-          <KaterCard mood={catVariant(mood)}>{journeyMoodText(mood, salutation(profile))}</KaterCard>
-        </Pressable>
-        )}
 
         {/* Überschriften für die Abschnitte (Daria, 2026-11-10) */}
         {tasks.length ? (
@@ -131,8 +113,6 @@ function Journey() {
           >
             <Thumb entry={entry} size={64} />
             <View style={styles.flex}>
-              {/* Kiez: Die Überschrift darüber sagt es schon */}
-              {BARE ? null : <Text style={styles.taskKicker}>Du bist dran</Text>}
               <Text style={styles.taskTitle} numberOfLines={1}>
                 {taskLabel(entry)}
               </Text>
@@ -140,7 +120,7 @@ function Journey() {
                 {entry.label}
               </Text>
             </View>
-            <Icon name="chevron-right" size={size.icon} color={BARE ? color.accountCards.ink : color.text.secondary} />
+            <Icon name="chevron-right" size={size.icon} color={color.turnCard.ink} />
           </Pressable>
         ))}
         </View>
@@ -266,7 +246,6 @@ const styles = StyleSheet.create({
   journeyHead: { gap: space[8] },
   flex: { flex: 1, gap: space[2] },
   pressed: { opacity: 0.8 },
-  title: { ...text.display, color: color.text.primary },
   // Der Kopf rechnet mit 16 Rand, diese Seite hat 20
   headBleed: { marginHorizontal: -space[4], marginTop: -space[8] },
   saying: { ...text.saying, color: color.text.primary },
@@ -278,28 +257,23 @@ const styles = StyleSheet.create({
     paddingTop: space[24],
     paddingBottom: space[24],
     backgroundColor: color.bg.surface,
-    borderBottomLeftRadius: 28,
-    borderBottomRightRadius: 28,
+    borderBottomLeftRadius: page.heroRadius,
+    borderBottomRightRadius: page.heroRadius,
     overflow: 'hidden',
   },
-  titleRow: { flexDirection: 'row', alignItems: 'center', gap: space[12] },
   community: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: 3, rowGap: space[8] },
   communityIcons: { flexDirection: 'row', alignItems: 'center', gap: space[6] },
   communityText: { ...text.label, color: COMMUNITY },
-  flex1: { flex: 1 },
   task: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: space[12],
     padding: space[12],
-    // Kiez: die eine Aufgabe als gelbes Papierstück, die einzige laute Fläche über den Zielen (Daria, 2026-11-28)
-    borderRadius: BARE ? 4 : radius.md,
-    // Ohne orangen Rahmen (Daria, 2026-11-13)
-    backgroundColor: BARE ? color.accent.turn : color.bg.surface,
+    // Die eine Aufgabe als Papierstück in Senf, die einzige laute Fläche über den Zielen (Daria, 2026-11-28)
+    borderRadius: page.tileRadius,
+    backgroundColor: color.turnCard.bg,
   },
-  // „Du bist dran“ in Gelb (color.accent.turn, Daria, 2026-11-13)
-  taskKicker: { ...text.captionStrong, color: color.accent.turn },
-  taskTitle: { ...text.cardTitleCompact, color: BARE ? color.accountCards.ink : color.text.primary },
-  sub: { ...text.small, color: BARE ? color.accountCards.inkSoft : color.text.secondary },
+  taskTitle: { ...text.cardTitleCompact, color: color.turnCard.ink },
+  sub: { ...text.small, color: color.turnCard.inkSoft },
   thumbFallback: { backgroundColor: color.bg.screen, alignItems: 'center', justifyContent: 'center' },
 });

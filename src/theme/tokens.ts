@@ -150,6 +150,10 @@ const kiezColor = {
     raised: 'rgba(255, 240, 225, 0.08)',
     /** Feine Linie in der zweiten Akzentfarbe (palette.green), z. B. auf der Karte in „Meine Posts“ (Daria, 2026-11-05) */
     confirmation: 'rgba(126, 231, 152, 0.22)',
+    /** Linie zwischen den Zeilen einer Liste ohne Kasten (Seitenaufbau, siehe `page`) */
+    row: withAlpha(kiezPalette.white, 0.2),
+    /** Kräftigere Linie zwischen Abschnitten und zwischen Einträgen ohne Karte */
+    section: withAlpha(kiezPalette.white, 0.28),
   },
   text: {
     primary: palette.white,
@@ -316,6 +320,8 @@ const kiezColor = {
   badgeInk: swatch.nacht,
   /** Inaktive Punkte in der Finanzübersicht */
   financeDotInactive: swatch.waldgruen,
+  /** Offenes oder ausgeblendetes Abzeichen: Darias helle Fassung. Helle Looks brauchen ein Grau, das auf Papier trägt. */
+  badgeMuted: '#F0F0F0',
   /** Platzhalter für ein leeres Schaufenster */
   showcasePlaceholder: {
     cover: [palette.purple, palette.pink, palette.orange] as const,
@@ -357,6 +363,8 @@ const kiezColor = {
     /** Feine Linie zwischen den Zeilen einer Gruppe; ohne Wert keine Linie (Gruppen stehen dann auf Farbflächen) */
     divider: undefined as string | undefined,
   },
+  /** Karte „Du bist dran“ in „Was Du so machst“: die eine laute Fläche über den Zielen (Daria, 2026-11-28) */
+  turnCard: { bg: swatch.senf, ink: swatch.tinte, inkSoft: withAlpha(swatch.tinte, 0.82) },
   showcaseCards: {
     /** Infokarten, Services und Termine: eine Kartenfarbe (Daria, 2026-11-17) */
     card: swatch.papier,
@@ -472,6 +480,8 @@ const lightOverrides = {
     hairline: withAlpha(light.ink, 0.12),
     raised: withAlpha(light.ink, 0.07),
     confirmation: withAlpha(light.tanne, 0.25),
+    row: withAlpha(light.ink, 0.2),
+    section: withAlpha(light.ink, 0.28),
   },
   text: {
     primary: light.ink,
@@ -512,10 +522,12 @@ const lightOverrides = {
     hatch: withAlpha(light.ink, 0.12),
     pill: light.inkSoft,
   },
+  turnCard: { bg: light.senf },
   system: { bg: light.gruen, text: light.ink, crab: light.tanne },
   kater: { bubbleSolid: light.card, close: light.inkSoft },
   heart: { fill: light.gruen, outline: light.ink },
   financeDotInactive: light.aus,
+  badgeMuted: '#B9B3AA',
   showcaseCards: {
     card: light.card,
     event: light.gelbgruen,
@@ -583,6 +595,8 @@ const monoOverrides = {
     hairline: withAlpha(mono.ink, 0.1),
     raised: withAlpha(mono.ink, 0.06),
     confirmation: withAlpha(mono.ink, 0.15),
+    row: withAlpha(mono.ink, 0.2),
+    section: withAlpha(mono.ink, 0.28),
   },
   text: {
     primary: mono.ink,
@@ -641,11 +655,14 @@ const monoOverrides = {
     // Schwarzer Ring um den Kater (Daria, 2026-11-27: „Katzenrand schwarz“)
     katerRing: mono.ink,
   },
+  // Wie die Aufgaben-Karten der Routine: Senf, nur heller, Schwarz darauf
+  turnCard: { bg: mono.senfHell, ink: mono.ink, inkSoft: mono.inkSoft },
   system: { bg: mono.surface, text: mono.ink, crab: mono.ink },
   // Der Kater spricht im Gelb seines Kreises, so hebt sich die Blase von den Karten ab (Daria, 2026-11-26)
   kater: { bubble: mono.katerGelb, bubbleSolid: mono.katerGelb, close: mono.inkSoft },
   heart: { fill: mono.herz, outline: mono.white },
   financeDotInactive: mono.aus,
+  badgeMuted: '#B8B8B8',
   showcasePlaceholder: { cover: ['#EDEDED', '#F7F7F7', '#E2E2E2'] },
   accountCards: {
     // Alle Bereiche ohne graue Fläche, Zeilen durch feine Linien getrennt (Daria, 2026-11-25: „maybe thin Trennlinien?“;
@@ -727,6 +744,42 @@ export const radius = {
   post: 6,
   full: 999,
 } as const;
+
+// Seitenaufbau
+/**
+ * Ein Aufbau für alle Looks (Daria, 2026-11-28: „Beide Looks haben denselben Aufbau, aber manche Elemente sind in einem
+ * bestimmten Look ausgebildet. Ist ein Padding oder ein Gap anders, bekommt er eine semantische Variable, die mit dem
+ * Look schaltet“). Unterseiten haben einen Kopf mit großer Überschrift, Inhalte stehen ohne Kästen auf dem Grund und
+ * werden durch Linien getrennt (`color.line.row`, `color.line.section`). Große Farbflächen bleiben dem Kalender
+ * vorbehalten. Komponenten lesen diese Werte und fragen nie nach dem Look.
+ */
+const kiezPage = {
+  head: {
+    /** Große Illustration im Kopf (Kater oder Motiv der Seite): bildet nur der Kiez-Look aus (Daria, 2026-11-28:
+     *  „Mono hat keine große Illu im Header“) */
+    illustration: true as boolean,
+    /** Mit Illustration braucht der Kopf ihre Höhe, ohne sie nur die der Überschrift */
+    minHeight: 200,
+    paddingTop: 0 as number,
+  },
+  /** Unterkante einer gehobenen Kopf-Fläche, z. B. in „Was Du so machst“ */
+  heroRadius: 28,
+  /** Kacheln, Fotos und Flächen ohne Kasten: im Kiez-Look kantig wie ausgeschnittenes Papier */
+  tileRadius: 4 as number,
+  row: {
+    /** Zeile einer Gruppe im Konto */
+    minHeight: 68 as number,
+    /** Feld für das Icon vor der Zeile: gezeichnete Icons stehen mittig, Linien-Icons bündig mit der Überschrift */
+    leadingWidth: 40 as number,
+    leadingAlign: 'center' as 'center' | 'flex-start',
+  },
+};
+const monoPage = {
+  head: { illustration: false, minHeight: 0, paddingTop: space[32] },
+  tileRadius: radius.md,
+  row: { minHeight: 60, leadingWidth: space[32], leadingAlign: 'flex-start' },
+};
+export const page: typeof kiezPage = isMono ? override(kiezPage, monoPage) : kiezPage;
 
 // Size (Safe Areas und Bildschirmgröße kommen im Code aus useSafeAreaInsets)
 export const size = {

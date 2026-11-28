@@ -6,7 +6,7 @@ import { Image } from 'expo-image';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { color, motion, radius, size, space, text, scheme } from '../theme/tokens';
+import { color, motion, page, radius, size, space, text, scheme } from '../theme/tokens';
 import { isMono } from '../theme/look';
 import { useAppDimensions, useDesktop } from '../theme/layout';
 import { useDesktopContentWidth } from './DesktopNav';
@@ -19,7 +19,6 @@ import { NavigationBar } from './NavigationBar';
 import { Icon, type IconName } from './icons/Icon';
 import { KaterCircle } from './Content';
 import { Text } from './T';
-import { BARE } from '../theme/kiezPage';
 import { NudgeScrollProvider, useNudgeScroll } from './Nudge';
 import { SectionIndexProvider } from './SectionIndex';
 import { t } from '../data/texts';
@@ -38,7 +37,7 @@ type SubScreenProps = {
   header?: ReactNode;
   /** Schwebende untere Leiste (TabBar), z. B. auf „Dein Konto“. Der Inhalt bekommt unten Platz dafür. */
   tabBar?: ReactNode;
-  /** Kiez: eigenes Motiv im Seitenkopf statt des Katers */
+  /** Eigenes Motiv im Seitenkopf statt des Katers, nur in Looks mit Illustration im Kopf */
   motif?: PageMotif;
 };
 
@@ -47,10 +46,11 @@ type SubScreenProps = {
  * (Abstand 16, unten 24) und ActionBar (fest, bleibt über der Tastatur, Keyboard.tsx).
  */
 /**
- * Kiez: großer Seitenkopf (Daria, 2026-11-28). Die Überschrift steht groß in der Unbounded in zwei Zeilen, daneben der
- * Kater-Avatar, groß und angeschnitten, die Brille in der Farbe des Grunds. Er ist das eine laute Element der Seite.
- * Lange Wörter stehen kleiner, damit sie den Kater nicht berühren. `note`: leise Zeile unter der Überschrift.
- * `fixed`: Der Kopf steht außerhalb eines Rollbereichs und bringt seine Ränder selbst mit.
+ * Seitenkopf aller Unterseiten (Daria, 2026-11-28). Die Überschrift steht groß in der Unbounded in zwei Zeilen. Der
+ * Kiez-Look bildet daneben eine Illustration aus: den Kater-Avatar oder das Motiv der Seite, groß und angeschnitten.
+ * Sie ist das eine laute Element der Seite. Andere Looks zeigen den Kopf ohne Illustration (`page.head`). Lange Wörter
+ * stehen kleiner. `note`: leise Zeile unter der Überschrift. `fixed`: Der Kopf steht außerhalb eines Rollbereichs und
+ * bringt seine Ränder selbst mit.
  */
 /** Eigenes Motiv im Seitenkopf: eines von Darias Symbolen, riesig und angeschnitten, in der Farbe des Bereichs */
 export type PageMotif = { icon: IconName | 'crown'; tint: string };
@@ -69,7 +69,7 @@ export function PageHead({ title, note, fixed, motif }: { title: string; note?: 
   const veryLong = longest > 13;
   return (
     <View style={[styles.pageHead, fixed && styles.pageHeadFixed]}>
-      {motif ? (
+      {!page.head.illustration ? null : motif ? (
         <View style={[styles.pageHeadMotif, veryLong && styles.pageHeadCatAside]} pointerEvents="none">
           {motif.icon === 'crown' ? <CrownIcon height={132} fill={motif.tint} /> : <Icon name={motif.icon} size={112} color={motif.tint} />}
         </View>
@@ -95,7 +95,7 @@ export function SubScreen({ title, subtitle, navigation, onLeadingPress, actions
     // Abschnittsüberschriften im Inhalt melden sich für den Schnellsprung im Kopf an (SectionIndex.tsx)
     <SectionIndexProvider>
     <View style={[styles.screen, { paddingTop: insets.top }]}>
-      {header ?? <NavigationBar title={BARE ? '' : title} subtitle={BARE ? undefined : subtitle} variant={navigation} onLeadingPress={onLeadingPress} />}
+      {header ?? <NavigationBar title="" variant={navigation} onLeadingPress={onLeadingPress} />}
       <KeyboardArea style={styles.flex}>
         <NudgeScrollProvider value={nudgeScroll}>
         <ScrollView
@@ -107,7 +107,7 @@ export function SubScreen({ title, subtitle, navigation, onLeadingPress, actions
           scrollEventThrottle={32}
           onScroll={(e) => nudgeScroll.onScroll(e.nativeEvent.contentOffset.y)}
         >
-          {BARE && !header && title ? <PageHead title={t(title)} note={subtitle ? t(subtitle) : undefined} motif={motif} /> : null}
+          {!header && title ? <PageHead title={t(title)} note={subtitle ? t(subtitle) : undefined} motif={motif} /> : null}
           {children}
         </ScrollView>
         {/* Die ActionBar gehört dazu: Enter im letzten Feld springt zu ihrem Haupt-Button */}
@@ -661,7 +661,7 @@ const styles = StyleSheet.create({
   underDim: { backgroundColor: '#000' },
   flex: { flex: 1 },
   // Platz unter der schwebenden Leiste, wie TAB_BAR_SPACE in TabBar.tsx plus Home-Balken
-  pageHead: { height: 200, marginHorizontal: -space[16], marginTop: -space[16], marginBottom: space[8], paddingHorizontal: space[24], justifyContent: 'flex-end', paddingBottom: space[16], overflow: 'hidden' },
+  pageHead: { minHeight: page.head.minHeight, paddingTop: page.head.paddingTop, marginHorizontal: -space[16], marginTop: -space[16], marginBottom: space[8], paddingHorizontal: space[24], justifyContent: 'flex-end', paddingBottom: space[16], overflow: 'hidden' },
   // Unten frei, nur am rechten Rand angeschnitten (Daria, 2026-11-28)
   pageHeadMotif: { position: 'absolute', right: -36, bottom: space[16], transform: [{ rotate: '-10deg' }] },
   pageHeadCat: { position: 'absolute', right: -52, bottom: space[12], transform: [{ rotate: '-8deg' }] },

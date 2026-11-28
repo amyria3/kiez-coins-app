@@ -6,13 +6,12 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ActionBar } from '../components/ActionBar';
-import { BountyBadge, LinkOnBadge, StatusBadge, VeryPrivateBadge } from '../components/Badges';
+import { BountyBadge, StatusBadge } from '../components/Badges';
 import { Button } from '../components/Button';
 import { Explanation } from '../components/Content';
 import { Segments } from '../components/FeedHeader';
 import { Icon } from '../components/icons/Icon';
 import { PageHead } from '../components/Screen';
-import { BARE, LINE_STRONG } from '../theme/kiezPage';
 import { NavigationBar } from '../components/NavigationBar';
 import { formatDayMonthShort, formatDurationSince, formatRelative, formatRemainingShort, nameInText, meInProgress } from '../data/format';
 import { useRequireKiez } from '../data/kiez';
@@ -20,7 +19,7 @@ import { isGroupDone } from '../data/journey';
 import { useStore } from '../data/store';
 import { SHOW_OPERATION_NAME, type Challenge, type User } from '../data/types';
 import { useAppDimensions } from '../theme/layout';
-import { color, radius, size, space, stroke, text, withAlpha } from '../theme/tokens';
+import { color, page, radius, size, space, stroke, text, withAlpha } from '../theme/tokens';
 import { askCrosspost, restoreWithChoice } from '../components/CrosspostDialog';
 import { crosspostTargets, loadOwnCrossposts, platformLabel, type CrosspostState } from '../data/crosspost';
 import { t } from '../data/texts';
@@ -250,8 +249,8 @@ export default function ManageChallenges() {
 
   // Karten kürzer als der Bildschirm, damit die nächste unten herausschaut (Daria, 2026-11-02)
   // Karte nur so hoch wie ihr Inhalt braucht, höchstens 85 % der Seite (Daria, 2026-11-02)
-  // Kiez: Das Foto steht groß über dem Text, die Einträge sind deshalb höher
-  const itemHeight = Math.round(Math.min(pageHeight * (BARE ? 0.9 : 0.85), BARE ? 560 : 410));
+  // Das Foto steht groß über dem Text, die Einträge sind deshalb hoch (Daria, 2026-11-28)
+  const itemHeight = Math.round(Math.min(pageHeight * 0.9, 560));
   // Challenge-Karten sind so hoch wie ihr Inhalt, ohne Leerraum über den Knöpfen (Daria, 2026-11-05).
   // Die Höhen messen wir, damit das Einrasten beim Wischen trotzdem genau am Kartenanfang landet.
   const keyOf = (p: Page) => (p.kind === 'challenge' ? p.challenge.id : p.kind);
@@ -358,15 +357,12 @@ export default function ManageChallenges() {
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
       <NavigationBar
-        title={BARE ? '' : 'Meine Posts'}
-        subtitle={!BARE && pages.length > 1 ? t('{current} von {pages}', { current: current + 1, pages: pages.length }) : undefined}
+        title=""
         variant="back"
         onLeadingPress={() => (goBack())}
       />
-      {/* Kiez: großer Kopf mit Kater wie auf allen Unterseiten (Daria, 2026-11-28) */}
-      {BARE ? (
-        <PageHead motif={{ icon: 'ship', tint: color.accountCards.posts }} title={t('Meine Posts')} note={pages.length > 1 ? t('{current} von {pages}', { current: current + 1, pages: pages.length }) : undefined} fixed />
-      ) : null}
+      {/* Großer Kopf wie auf allen Unterseiten, das Schiffchen bildet nur der Kiez-Look aus (Daria, 2026-11-28) */}
+      <PageHead motif={{ icon: 'ship', tint: color.accountCards.posts }} title={t('Meine Posts')} note={pages.length > 1 ? t('{current} von {pages}', { current: current + 1, pages: pages.length }) : undefined} fixed />
       <View style={styles.switch}>
         <Segments
           tabs={[
@@ -467,170 +463,78 @@ function ChallengeCard({ challenge: c, assignee, onOpen, onEdit, onClose, onCopy
   const photo = c.image ?? c.imageAfter ?? c.imageBefore;
 
   const hasStats = (c.views ?? 0) > 0 || (!isDraft && (c.likeCount ?? 0) > 0) || c.comments.length > 0 || !(showTimeBar || isDraft || isPost);
-  // Kiez (Daria, 2026-11-28): ohne Karte. Foto groß, Titel in der Unbounded, Status als leise Zeile, Zahlen nur, wenn
+  // Ohne Karte (Daria, 2026-11-28). Foto groß, Titel in der Unbounded, Status als leise Zeile, Zahlen nur, wenn
   // es etwas zu zählen gibt. Rangfolge der Aktionen über die Form: Umriss für die Aufgabe des Eintrags, Text für den Rest.
-  if (BARE)
-    return (
-      <View style={styles.bare}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('{title} öffnen', { title: t(cardTitle(c)) })}
-          onPress={onOpen}
-          style={({ pressed }) => [pressed && styles.pressed]}
-        >
-          {photo ? <Image source={photo} style={styles.barePhoto} contentFit="cover" /> : null}
-          <View style={styles.bareHead}>
-            <Text style={[styles.bareTitle, styles.flex]} numberOfLines={2}>
-              {cardTitle(c)}
-            </Text>
-            {c.bountyAmount ? <BountyBadge amount={c.bountyAmount} /> : null}
-          </View>
-          <Text style={styles.bareMeta} numberOfLines={1}>
-            {[t(state.value), state.hint ? t(state.hint) : null, c.veryPrivate ? t('Sehr privat') : t('Link an')].filter(Boolean).join('  ·  ')}
-          </Text>
-          {crossposts?.length ? (
-            <Text style={styles.bareMeta} numberOfLines={2}>
-              {t('Weitergepostet: {list}', { list: crossposts.map(crosspostText).join(', ') })}
-            </Text>
-          ) : null}
-        </Pressable>
-        {c.text ? (
-          <Text style={styles.bareBody} numberOfLines={2}>
-            {c.text}
-          </Text>
-        ) : null}
-        {showTimeBar ? <TimeBar createdAt={c.createdAt} deadline={c.deadline} /> : null}
-        {hasStats ? (
-          <View style={styles.bareStats}>
-            {(c.views ?? 0) > 0 ? <IconStat icon="eye-filled" value={String(c.views)} label={c.views === 1 ? 'Ansicht' : 'Ansichten'} /> : null}
-            {!isDraft && (c.likeCount ?? 0) > 0 ? (
-              <IconStat
-                icon="heart"
-                value={String(c.likeCount)}
-                label={c.likeCount === 1 ? 'Like' : 'Likes'}
-                onPress={() => router.push({ pathname: '/challenge/[id]/likes', params: { id: c.id } })}
-              />
-            ) : null}
-            {c.comments.length > 0 ? (
-              <IconStat icon="comment-filled" value={String(c.comments.length)} label={c.comments.length === 1 ? 'Kommentar' : 'Kommentare'} onPress={isDraft ? undefined : onComments} />
-            ) : null}
-            {showTimeBar || isDraft || isPost ? null : <IconStat icon="clock-filled" value={formatDurationSince(c.createdAt)} label="online" />}
-          </View>
-        ) : null}
-        <View style={styles.bareActions}>
-          {isDraft ? (
-            <Button label="Weiter bearbeiten" onPress={onEdit} style={styles.flex} />
-          ) : meInProgress(c) ? (
-            <Button icon="camera" label="Nachher aufnehmen" onPress={onEdit} style={styles.flex} />
-          ) : c.status === 'closed' ? (
-            <Button label="Kopie erstellen" onPress={onCopy} style={styles.flex} />
-          ) : isOpen ? (
-            <Button label="Bearbeiten" variant="secondary" onPress={onEdit} style={styles.flex} />
-          ) : (
-            <Button label="Ansehen" variant="secondary" onPress={onOpen} style={styles.flex} />
-          )}
-          {isOpen && !isPost ? <TextAction label="Schließen" onPress={onClose} /> : null}
-          {(meInProgress(c) || c.status === 'closed') && !isDraft ? <TextAction label="Ansehen" onPress={onOpen} /> : null}
-          {/* Löschen bleibt ausgegraut tippbar: Die Meldung erklärt, warum es nicht geht */}
-          <TextAction label="Löschen" danger muted={!canDelete} onPress={onDelete} />
-        </View>
-      </View>
-    );
-
   return (
-    <View style={styles.card}>
+    <View style={styles.bare}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={t('{title} öffnen', { title: t(cardTitle(c)) })}
         onPress={onOpen}
-        style={({ pressed }) => [styles.head, pressed && styles.pressed]}
+        style={({ pressed }) => [pressed && styles.pressed]}
       >
-        {photo ? <Image source={photo} style={styles.thumb} contentFit="cover" /> : null}
-        <View style={styles.flex}>
-          <Text style={styles.title} numberOfLines={2}>
+        {photo ? <Image source={photo} style={styles.barePhoto} contentFit="cover" /> : null}
+        <View style={styles.bareHead}>
+          <Text style={[styles.bareTitle, styles.flex]} numberOfLines={2}>
             {cardTitle(c)}
           </Text>
-          <View style={styles.badges}>
-            <StatusBadge status={c.status} challenge={c} />
-            {c.bountyAmount ? <BountyBadge amount={c.bountyAmount} /> : null}
-            {/* Einstellung des Links (Daria, 15.11.2026) */}
-            {c.veryPrivate ? <VeryPrivateBadge /> : <LinkOnBadge />}
-          </View>
-          {state.hint ? (
-            <Text style={[styles.caption, styles.hint]} numberOfLines={1}>
-              {state.hint}
-            </Text>
-          ) : null}
-          {crossposts?.length ? (
-            <Text style={styles.caption} numberOfLines={2}>
-              {t('Weitergepostet: {list}', { list: crossposts.map(crosspostText).join(', ') })}
-            </Text>
-          ) : null}
+          {c.bountyAmount ? <BountyBadge amount={c.bountyAmount} /> : null}
         </View>
-        <Icon name="chevron-right" size={size.icon} color={color.text.secondary} />
+        <Text style={styles.bareMeta} numberOfLines={1}>
+          {[t(state.value), state.hint ? t(state.hint) : null, c.veryPrivate ? t('Sehr privat') : t('Link an')].filter(Boolean).join('  ·  ')}
+        </Text>
+        {crossposts?.length ? (
+          <Text style={styles.bareMeta} numberOfLines={2}>
+            {t('Weitergepostet: {list}', { list: crossposts.map(crosspostText).join(', ') })}
+          </Text>
+        ) : null}
       </Pressable>
-
       {c.text ? (
-        <Text style={[styles.body, styles.bodyCard]} numberOfLines={3}>
+        <Text style={styles.bareBody} numberOfLines={2}>
           {c.text}
         </Text>
       ) : null}
-
-      {/* Kombi aus Vorschlag B und C (Daria, 2026-11-05): lila Zeitleiste für die Laufzeit,
-          darunter die Zahlen mit den Icons aus dem Feed. Nur Kommentare ist tippbar. */}
       {showTimeBar ? <TimeBar createdAt={c.createdAt} deadline={c.deadline} /> : null}
-      <View style={styles.iconStats}>
-        <IconStat icon="eye-filled" value={c.views === undefined ? '–' : String(c.views)} label={c.views === 1 ? 'Ansicht' : 'Ansichten'} />
-        <IconStat
-          icon="heart"
-          value={isDraft ? '–' : String(c.likeCount ?? 0)}
-          label={c.likeCount === 1 ? 'Like' : 'Likes'}
-          onPress={!isDraft && c.likeCount ? () => router.push({ pathname: '/challenge/[id]/likes', params: { id: c.id } }) : undefined}
-        />
-        <IconStat
-          icon="comment-filled"
-          value={String(c.comments.length)}
-          label={c.comments.length === 1 ? 'Kommentar' : 'Kommentare'}
-          onPress={isDraft ? undefined : onComments}
-        />
-        {/* Online-Zeit steht bei offenen Posts schon in der Zeitleiste */}
-        {/* Bei Bildern und Textposts steht „vor …“ schon unter dem Titel */}
-        {showTimeBar || isDraft || isPost ? null : <IconStat icon="clock-filled" value={formatDurationSince(c.createdAt)} label="online" />}
-      </View>
-
-      <View style={styles.actions}>
-        {isDraft ? (
-          <Button label="Weiter bearbeiten" onPress={onEdit} />
-        ) : meInProgress(c) ? (
-          <Button icon="camera" label="Nachher aufnehmen" onPress={onEdit} />
-        ) : c.status === 'closed' ? (
-          <Button label="Kopie erstellen" onPress={onCopy} />
-        ) : null}
-        {/* Leise Aktionen als Leiste wie auf der Gruppenkarte, damit sie die Karte nicht beherrschen (Daria, 24.10.2026).
-            Löschen bleibt ausgegraut tippbar: Die Meldung erklärt, warum es nicht geht. */}
-        <View style={styles.quietBar}>
-          {isOpen ? (
-            <>
-              <QuietAction label="Bearbeiten" onPress={onEdit} />
-              {isPost ? null : (
-                <>
-                  <View style={styles.quietDivider} />
-                  <QuietAction label="Schließen" onPress={onClose} />
-                </>
-              )}
-            </>
-          ) : isDraft ? null : (
-            <QuietAction label="Ansehen" onPress={onOpen} />
-          )}
-          {isDraft ? null : <View style={styles.quietDivider} />}
-          <QuietAction label="Löschen" danger muted={!canDelete} onPress={onDelete} />
+      {hasStats ? (
+        <View style={styles.bareStats}>
+          {(c.views ?? 0) > 0 ? <IconStat icon="eye-filled" value={String(c.views)} label={c.views === 1 ? 'Ansicht' : 'Ansichten'} /> : null}
+          {!isDraft && (c.likeCount ?? 0) > 0 ? (
+            <IconStat
+              icon="heart"
+              value={String(c.likeCount)}
+              label={c.likeCount === 1 ? 'Like' : 'Likes'}
+              onPress={() => router.push({ pathname: '/challenge/[id]/likes', params: { id: c.id } })}
+            />
+          ) : null}
+          {c.comments.length > 0 ? (
+            <IconStat icon="comment-filled" value={String(c.comments.length)} label={c.comments.length === 1 ? 'Kommentar' : 'Kommentare'} onPress={isDraft ? undefined : onComments} />
+          ) : null}
+          {showTimeBar || isDraft || isPost ? null : <IconStat icon="clock-filled" value={formatDurationSince(c.createdAt)} label="online" />}
         </View>
+      ) : null}
+      <View style={styles.bareActions}>
+        {isDraft ? (
+          <Button label="Weiter bearbeiten" onPress={onEdit} style={styles.flex} />
+        ) : meInProgress(c) ? (
+          <Button icon="camera" label="Nachher aufnehmen" onPress={onEdit} style={styles.flex} />
+        ) : c.status === 'closed' ? (
+          <Button label="Kopie erstellen" onPress={onCopy} style={styles.flex} />
+        ) : isOpen ? (
+          <Button label="Bearbeiten" variant="secondary" onPress={onEdit} style={styles.flex} />
+        ) : (
+          <Button label="Ansehen" variant="secondary" onPress={onOpen} style={styles.flex} />
+        )}
+        {isOpen && !isPost ? <TextAction label="Schließen" onPress={onClose} /> : null}
+        {(meInProgress(c) || c.status === 'closed') && !isDraft ? <TextAction label="Ansehen" onPress={onOpen} /> : null}
+        {/* Löschen bleibt ausgegraut tippbar: Die Meldung erklärt, warum es nicht geht */}
+        <TextAction label="Löschen" danger muted={!canDelete} onPress={onDelete} />
       </View>
     </View>
   );
+
 }
 
-/** Kiez: Aktion dritten Rangs als reiner Text neben dem Knopf des Eintrags */
+/** Aktion dritten Rangs als reiner Text neben dem Knopf des Eintrags */
 function TextAction({ label, onPress, danger, muted }: { label: string; onPress: () => void; danger?: boolean; muted?: boolean }) {
   return (
     <Pressable
@@ -641,20 +545,6 @@ function TextAction({ label, onPress, danger, muted }: { label: string; onPress:
       style={({ pressed }) => [styles.textAction, muted && styles.muted, pressed && styles.pressed]}
     >
       <Text style={[styles.textActionLabel, danger && styles.quietDanger]}>{label}</Text>
-    </Pressable>
-  );
-}
-
-/** Leise Aktion: nur Text, gleich breit neben ihren Nachbarn */
-function QuietAction({ label, onPress, danger, muted }: { label: string; onPress: () => void; danger?: boolean; muted?: boolean }) {
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={t(label)}
-      onPress={onPress}
-      style={({ pressed }) => [styles.quietAction, muted && styles.muted, pressed && styles.pressed]}
-    >
-      <Text style={[styles.quietLabel, danger && styles.quietDanger]}>{label}</Text>
     </Pressable>
   );
 }
@@ -843,7 +733,7 @@ function IconStat({ icon, value, label, onPress }: { icon: 'eye-filled' | 'heart
       onPress={onPress}
       hitSlop={8}
     >
-      <Icon name={icon} size={16} color={BARE ? color.text.secondary : color.icon.large} />
+      <Icon name={icon} size={16} color={color.text.secondary} />
       <Text style={styles.iconStatValue} numberOfLines={1}>
         {value}
       </Text>
@@ -872,13 +762,15 @@ const styles = StyleSheet.create({
   card: {
     gap: space[16],
     padding: space[16],
-    borderRadius: radius.md,
-    backgroundColor: color.bg.surface,
-    // Kiez: auch die übrigen Einträge ohne Kasten, mit Linie darunter
-    ...(BARE ? { backgroundColor: 'transparent', borderRadius: 0, paddingHorizontal: 0, paddingTop: 0, paddingBottom: space[24], borderBottomWidth: 1, borderBottomColor: LINE_STRONG } : null),
+    // Ohne Kasten, mit Linie darunter (Daria, 2026-11-28)
+    paddingHorizontal: 0,
+    paddingTop: 0,
+    paddingBottom: space[24],
+    borderBottomWidth: 1,
+    borderBottomColor: color.line.section,
   },
-  bare: { gap: space[16], paddingBottom: space[32], borderBottomWidth: 1, borderBottomColor: LINE_STRONG },
-  barePhoto: { width: '100%', height: 190, borderRadius: 4 },
+  bare: { gap: space[16], paddingBottom: space[32], borderBottomWidth: 1, borderBottomColor: color.line.section },
+  barePhoto: { width: '100%', height: 190, borderRadius: page.tileRadius },
   bareHead: { flexDirection: 'row', alignItems: 'flex-start', gap: space[12], marginTop: 13 },
   bareTitle: { ...text.entryTitle, color: color.text.primary },
   bareMeta: { ...text.bodySm, color: color.text.secondary, marginTop: space[6] },
@@ -887,44 +779,20 @@ const styles = StyleSheet.create({
   bareActions: { flexDirection: 'row', alignItems: 'center', gap: space[8], marginTop: space[8] },
   textAction: { minHeight: 44, justifyContent: 'center', paddingHorizontal: space[12] },
   textActionLabel: { ...text.label, color: color.text.primary },
-  // Etwas mehr Luft über und unter dem Text (Daria, 2026-11-05)
-  bodyCard: { marginVertical: space[8] },
   timeBar: { gap: space[6] },
   timeTrack: { height: 6, borderRadius: 3, backgroundColor: withAlpha(color.accent.primary, 0.18), overflow: 'hidden' },
   timeFill: { height: 6, borderRadius: 3, backgroundColor: color.accent.primary },
   timeLabels: { flexDirection: 'row', justifyContent: 'space-between', gap: space[8] },
-  iconStats: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: space[4] },
   iconStat: { flexDirection: 'row', alignItems: 'center', gap: space[8], minHeight: 32 },
-  iconStatValue: { ...text.label, color: BARE ? color.text.secondary : color.icon.large, fontVariant: ['tabular-nums'] },
+  iconStatValue: { ...text.label, color: color.text.secondary, fontVariant: ['tabular-nums'] },
   head: { flexDirection: 'row', alignItems: 'center', gap: space[12] },
   pressed: { opacity: 0.7 },
-  // Rundung wie die Posts im Feed
-  thumb: { width: 72, height: 72, borderRadius: radius.post },
-  title: { ...text.cardTitle, color: color.text.primary },
   // Mehr Luft zwischen Titel, Badges und Zeit (Daria, 2026-11-28: „Viel zu wenig Raum“)
   badges: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[8], marginTop: space[12] },
-  hint: { marginTop: space[8] },
   body: { ...text.body, color: color.text.secondary },
-  statsGrid: { gap: space[4] },
-  stats: { flexDirection: 'row', alignItems: 'stretch' },
-  statLine: { width: stroke.thin, backgroundColor: color.line.confirmation, marginVertical: space[4] },
-  metric: { flex: 1, alignItems: 'center', gap: space[2], paddingVertical: space[4] },
-  metricHint: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
-  link: { color: color.text.primary },
-  // Etwas kleiner als text.metric (Daria, 2026-11-02)
-  // Zahlen im Grün aus den Kater-Herzen (Daria, 2026-11-05)
-  metricValue: { ...text.metricSm, color: color.accent.confirmation },
   caption: { ...text.caption, color: color.text.secondary },
-  actions: { gap: space[8] },
-  // Linien etwas kräftiger (Daria, 2026-11-05)
-  quietBar: { flexDirection: 'row', borderTopWidth: stroke.thin, borderTopColor: color.line.hairline },
-  quietAction: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: 48 },
-  quietDivider: { width: stroke.thin, backgroundColor: color.line.hairline, marginVertical: space[12] },
-  quietLabel: { ...text.body, color: color.text.primary },
   quietDanger: { color: color.accent.error },
-  row: { flexDirection: 'row', gap: space[8] },
   muted: { opacity: 0.35 },
-  next: { ...text.caption, color: color.text.secondary, textAlign: 'center' },
   deletedList: { gap: space[8] },
   deletedItem: {
     gap: space[12],

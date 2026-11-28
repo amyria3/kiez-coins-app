@@ -1,11 +1,10 @@
 import { SectionBlock } from './Content';
-import { BARE, LINE_STRONG, paper } from '../theme/kiezPage';
 import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { color, radius, space, stroke, text } from '../theme/tokens';
+import { color, space, text } from '../theme/tokens';
 import { iconSvgs } from './icons/svgs';
 import { Text } from './T';
 import { t } from '../data/texts';
@@ -23,9 +22,6 @@ const GIFT_W = (iconSvgs.gift.width / iconSvgs.gift.height) * GIFT_H;
 const LID = Math.round(GIFT_H * (17.2 / 35));
 const SEEN = (key: string) => `kiez-ziel-geoeffnet:${key}`;
 
-/** Immer nur drei Ziele (Daria, 29.10.2026): neu erreichte zuerst (dann geht das Geschenk auf), dann offene, dann erreichte. */
-const SHOWN = 3;
-
 /** `label`: Überschrift des Abschnitts, erscheint nur mit Zielen (Daria, 2026-11-10) */
 export function Quests({ quests, label, first }: { quests: Quest[]; label?: string; first?: boolean }) {
   const [seen, setSeen] = useState<Record<string, boolean> | null>(null);
@@ -42,71 +38,18 @@ export function Quests({ quests, label, first }: { quests: Quest[]; label?: stri
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [keys]);
   if (!quests.length || !seen) return null;
-  const done = (q: Quest) => q.value >= q.goal;
-  const rank = (q: Quest) => (done(q) && !seen[q.seenKey] ? 0 : !done(q) ? 1 : 2);
-  const shown = [...quests].sort((a, b) => rank(a) - rank(b)).slice(0, SHOWN);
-  if (BARE) {
-    const shelf = <QuestShelf quests={quests} />;
-    return label ? (
-      <SectionBlock label={label} first={first}>
-        {shelf}
-      </SectionBlock>
-    ) : (
-      shelf
-    );
-  }
-  const list = (
-    <View style={styles.list}>
-      {shown.map((q, i) => (
-        <QuestRow key={q.key} quest={q} index={i} />
-      ))}
-    </View>
-  );
-  return label ? <SectionBlock label={label}>{list}</SectionBlock> : list;
-}
-
-function QuestRow({ quest, index }: { quest: Quest; index: number }) {
-  const done = quest.value >= quest.goal;
-  const share = Math.min(1, quest.value / quest.goal);
-  const steps = { have: Math.min(quest.value, quest.goal), need: quest.goal };
-  // Tipp auf ein erreichtes Ziel: Das Geschenk geht noch einmal auf (Daria, 2026-11-28: „Hier fehlt die Animation“)
-  const [replay, setReplay] = useState(0);
-  const grow = useGrow(share, index);
-  const gift = <Gift open={done} seenKey={quest.seenKey} share={share} index={index} replay={replay} />;
-  // Kiez: Geschenk vorn wie das Abzeichen in den Listen darunter. Erreicht: ohne Balken, „Geschafft“ statt „1 von 1“
-  const kiezDone = BARE && done;
-  const body = (
-    <>
-      {BARE ? gift : null}
-      <View style={styles.texts}>
-        <View style={styles.head}>
-          <Text style={styles.title}>{t(quest.title)}</Text>
-          {kiezDone ? <Text style={styles.reached}>Geschafft</Text> : <Text style={styles.count}>{t('{have} von {need}', steps)}</Text>}
-        </View>
-        {kiezDone ? null : (
-          <View style={styles.bar}>
-            <Animated.View style={[styles.fill, done && styles.fillDone, { width: grow }]} />
-          </View>
-        )}
-      </View>
-      {BARE ? null : gift}
-    </>
-  );
-  const label = `${t(quest.title)}, ${done ? t('Geschafft') : t('{have} von {need}', steps)}`;
-  const rowStyle = [styles.row, index > 0 && styles.divider];
-  return done ? (
-    <Pressable style={rowStyle} accessibilityRole="button" accessibilityLabel={label} onPress={() => setReplay((n) => n + 1)}>
-      {body}
-    </Pressable>
+  const shelf = <QuestShelf quests={quests} />;
+  return label ? (
+    <SectionBlock label={label} first={first}>
+      {shelf}
+    </SectionBlock>
   ) : (
-    <View style={rowStyle} accessible accessibilityLabel={label}>
-      {body}
-    </View>
+    shelf
   );
 }
 
 /**
- * Kiez: alle Ziele als eine Reihe von Geschenken auf einer Linie (Daria, 2026-11-28). Geholte stehen offen und grün
+ * Alle Ziele als eine Reihe von Geschenken auf einer Linie (Daria, 2026-11-28). Geholte stehen offen und grün
  * vorn, offene grau dahinter, das nächste wackelt. Darüber steht groß, wie viele geholt sind. Ein Tipp auf ein
  * Geschenk zeigt darunter sein Ziel, bei einem geholten steigen die Herzen noch einmal. Ohne Fläche und ohne
  * Bereichsfarben: Grün heißt „geholt“.
@@ -208,25 +151,6 @@ function useCountUp(target: number) {
     };
   }, [target]);
   return shown;
-}
-
-/** Der Balken wächst beim Öffnen der Seite auf seinen Stand, Zeile für Zeile versetzt. Ohne Bewegung steht er sofort. */
-function useGrow(share: number, index: number) {
-  const value = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    let active = true;
-    AccessibilityInfo.isReduceMotionEnabled()
-      .catch(() => false)
-      .then((still) => {
-        if (!active) return;
-        if (still) value.setValue(share);
-        else Animated.timing(value, { toValue: share, duration: 700, delay: 250 + index * 150, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
-      });
-    return () => {
-      active = false;
-    };
-  }, [share, index, value]);
-  return value.interpolate({ inputRange: [0, 1], outputRange: ['0%', '100%'] });
 }
 
 /** Herz ohne die Striche an der Seite: nur der Umriss, erster Teilpfad (Daria, 2026-11-28) */
@@ -398,27 +322,14 @@ function Gift({ open, seenKey, share, index, replay = 0, tint }: { open: boolean
 }
 
 const styles = StyleSheet.create({
-  // Wie „Deine Abzeichen“ darunter: eine Fläche, Zeilen mit feiner Linie, schmaler Balken, „1 von 1“ rechts
-  // (Daria, 2026-11-28: lila Balken auf einzelnen Karten „passt stilistisch nicht“)
-  list: { borderRadius: radius.md, backgroundColor: color.bg.surface, marginBottom: space[12], ...paper },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space[12], paddingVertical: space[16], paddingHorizontal: BARE ? 0 : space[16] },
-  divider: { borderTopWidth: stroke.ultraThin, borderTopColor: color.line.hairline },
-  texts: { flex: 1, gap: space[6] },
-  head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', gap: space[8] },
-  title: { ...text.label, flexShrink: 1, color: color.text.primary },
-  count: { ...text.caption, color: color.text.secondary },
-  reached: { ...text.captionStrong, color: color.accent.confirmation },
   bar: { height: 6, borderRadius: 3, backgroundColor: color.line.hairline, overflow: 'hidden' },
   fill: { height: 6, borderRadius: 3, backgroundColor: color.text.secondary },
-  // Erreicht: grün wie das offene Geschenk daneben
-  fillDone: { backgroundColor: color.accent.confirmation },
-  // Kiez: so breit wie die Abzeichen in den Listen darunter, damit die Titel in einer Flucht stehen
   shelf: { gap: space[12] },
   shelfHead: { flexDirection: 'row', alignItems: 'baseline', gap: space[8] },
   shelfNumber: { ...text.pageTitle, color: color.accent.confirmation },
   shelfOf: { ...text.cardTitleCompact, color: color.text.primary, flexShrink: 1 },
   // Die Linie ist das Regal, auf dem die Geschenke stehen. Oben Luft für die Deckel, die aufspringen.
-  shelfRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', paddingTop: space[24], borderBottomWidth: 1, borderBottomColor: LINE_STRONG },
+  shelfRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', paddingTop: space[24], borderBottomWidth: 1, borderBottomColor: color.line.section },
   shelfItem: { alignItems: 'center' },
   shelfGift: { width: GIFT_BOX, height: GIFT_H, transformOrigin: 'top left' },
   // Marke unter dem gewählten Geschenk, sitzt auf der Linie

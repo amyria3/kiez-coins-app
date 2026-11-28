@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react';
-import { BARE } from '../../theme/kiezPage';
 import { Animated, Linking, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SvgXml } from 'react-native-svg';
 
-import { FieldGroup, KaterCard } from '../../components/Content';
+import { FieldGroup } from '../../components/Content';
 import { CrownIcon } from '../../components/icons/Brand';
 import { Icon } from '../../components/icons/Icon';
 
@@ -135,9 +134,9 @@ export default function Account() {
         details={[salutation(profile), profile.kiez ?? 'Kiez noch nicht festgelegt']}
         onPress={() => router.push('/account/profile')}
       />
-      {/* Kiez: Der Kater spricht oben wie in „Was Du so machst“, ein Tipp führt zu seinen Sprüchen (Daria, 2026-11-28).
+      {/* Der Kater spricht oben wie in „Was Du so machst“, ein Tipp führt zu seinen Sprüchen (Daria, 2026-11-28).
           Mono behält die Zeile „Auf eine Frotzerei“ weiter unten. */}
-      {!oneGroup && catSaying ? BARE ? <Text style={styles.saying} onPress={() => router.push('/cat')}>{catSaying}</Text> : <KaterCard onPress={() => router.push('/cat')}>{catSaying}</KaterCard> : null}
+      {!oneGroup && catSaying ? <Text style={styles.saying} onPress={() => router.push('/cat')}>{catSaying}</Text> : null}
       {/* Ansehen als ruhige Liste statt vier umrandeter Knöpfe (Daria, 2026-11-28). Das eigene Profil so, wie andere
           es sehen; das Schaufenster wie unter schaufenster/index. */}
       <FieldGroup heading label="So sehen Dich andere">
@@ -255,8 +254,6 @@ export default function Account() {
               </View>
             }
             background={color.accountCards.cat}
-            ink={color.accountCards.catInk}
-            inkSoft={color.accountCards.catInkSoft}
             onPress={() => router.push('/cat')}
           />
         </NavGroup>
