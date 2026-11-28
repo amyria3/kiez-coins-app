@@ -243,12 +243,12 @@ export function NavGroupRow({
 }) {
   return (
     <Pressable
-      style={({ pressed }) => [styles.groupRow, BARE ? styles.bareGroupRow : { backgroundColor: background }, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.groupRow, BARE ? styles.bareGroupRow : background === 'transparent' ? styles.flatGroupRow : { backgroundColor: background }, pressed && styles.pressed]}
       accessibilityRole="button"
       accessibilityLabel={description ? `${title}, ${description}` : title}
       onPress={onPress}
     >
-      <View style={styles.groupLeading}>{BARE && isValidElement(leading) ? cloneElement(leading as ReactElement<{ color?: string; fill?: string }>, { color: background, fill: background }) : leading}</View>
+      <View style={[styles.groupLeading, !BARE && background === 'transparent' && styles.flatLeading]}>{BARE && isValidElement(leading) ? cloneElement(leading as ReactElement<{ color?: string; fill?: string }>, { color: background, fill: background }) : leading}</View>
       <View style={styles.texts}>
         <Text style={[styles.navTitle, { color: BARE ? color.text.primary : ink }]} numberOfLines={1}>
           {title}
@@ -280,15 +280,18 @@ const styles = StyleSheet.create({
   // Im Block trägt die Liste die Rundung
   blockRow: { borderRadius: 0 },
   navList: { gap: BARE ? 0 : space[2], borderRadius: BARE ? 0 : radius.md, overflow: 'hidden' },
-  flatRow: { backgroundColor: 'transparent', borderRadius: 0 },
-  listDivider: { height: 1, marginLeft: space[12] },
+  // Ohne Fläche gibt es nichts einzurücken: Die Zeile beginnt auf der Linie der Überschrift (Daria, 2026-11-28)
+  flatRow: { backgroundColor: 'transparent', borderRadius: 0, paddingHorizontal: 0 },
+  listDivider: { height: 1 },
   navGroup: { borderRadius: BARE ? 0 : radius.md, overflow: 'hidden' },
   // Kiez: Fuge im Grund zwischen den Zeilen einer Gruppe, alle im selben Ton (Daria, 2026-11-28)
   navGroupGap: { gap: BARE ? 0 : space[2] },
   bareGroupRow: { paddingHorizontal: 0, minHeight: 68, borderBottomWidth: 1, borderBottomColor: LINE },
+  flatGroupRow: { paddingHorizontal: 0 },
+  flatLeading: { width: space[32], alignItems: 'flex-start', borderRadius: 0 },
   groupRow: { flexDirection: 'row', alignItems: 'center', gap: space[12], paddingHorizontal: space[12], paddingVertical: space[12], minHeight: 60 },
-  // Beginnt unter dem Titel: Innenabstand 12, Icon-Feld 40, Abstand 12
-  groupDivider: { height: 1, marginLeft: space[12] + 40 + space[12] },
+  // Beginnt unter dem Titel: Icon-Feld 32, Abstand 12. Trennlinien gibt es nur ohne Fläche (Mono).
+  groupDivider: { height: 1, marginLeft: space[32] + space[12] },
   groupLeading: { width: 40, height: 40, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   navTitle: { ...text.listItemTitle },
   // 14 pt statt 12, einzeilig (Daria, 2026-11-17)
@@ -301,7 +304,7 @@ const styles = StyleSheet.create({
     paddingLeft: space[12] - (stroke.focus - stroke.thin),
   },
   // Kopfbereich direkt auf dem Grund, ohne Karte (Daria, 2026-11-17)
-  profileHeader: { flexDirection: 'row', alignItems: 'center', gap: space[16], paddingHorizontal: space[4], paddingVertical: space[8] },
+  profileHeader: { flexDirection: 'row', alignItems: 'center', gap: space[16], paddingVertical: space[8] },
   headerTexts: { flex: 1, gap: space[4] },
   headerName: { ...text.profileName, color: color.icon.large },
   headerDetails: { ...text.bodySm, color: color.text.secondary },

@@ -3,6 +3,8 @@ import { AccessibilityInfo, Animated, Easing, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 
 import { color } from '../../theme/tokens';
+import { isMono } from '../../theme/look';
+import { phXml } from './phosphor';
 import { coinsSvg, wordmarkSvg, type CatMood } from './brandSvgs';
 import { brandArt } from './brandArt';
 import { iconSvgs } from './svgs';
@@ -86,6 +88,8 @@ export const DiamondIcon = memo(function DiamondIcon({
 
 /** Krone aus Figma (icon/crown) mit Verlauf. Export 43 × 40, Striche daneben in Textfarbe. */
 export const CrownIcon = memo(function CrownIcon({ height = 40, fill }: { height?: number; fill?: string }) {
+  // Mono: Linien-Krone aus Phosphor wie die übrigen Icons (Daria, 2026-11-28: „Gesucht: Icon im passenden Stil“)
+  if (isMono) return <SvgXml xml={phXml('crown-simple', fill ?? color.text.primary)} width={height} height={height} />;
   return (
     <SvgXml
       // Große Icons im Kiez-Look in color.icon.large (Daria, 2026-11-05: Krone im Konto); `fill` setzt eine eigene Farbe
