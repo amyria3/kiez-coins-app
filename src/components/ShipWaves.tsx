@@ -4,6 +4,7 @@ import Svg, { Path, SvgXml } from 'react-native-svg';
 
 import { iconSvgs } from './icons/svgs';
 import { klartextSvgs } from './icons/klartextSvgs';
+import { ICON_AIR } from './icons/Icon';
 import { isKlartext } from '../theme/look';
 import { color } from '../theme/tokens';
 
@@ -79,10 +80,10 @@ export function ShipWaves({ tint = color.text.primary }: { tint?: string }) {
         {/* Klartext: Schiff als Linie wie alle Icons, Strich 1,5 pt (Daria, 2026-11-29: „??“ zum Schiff als Fläche) */}
         {isKlartext ? (
           <SvgXml
-            xml={klartextSvgs.ship.svg(tint, (1.5 * klartextSvgs.ship.height) / SHIP_H, (1.5 * klartextSvgs.ship.height) / SHIP_H)}
-            width={(klartextSvgs.ship.width / klartextSvgs.ship.height) * SHIP_H + 3}
-            height={SHIP_H + 3}
-            style={{ margin: -1.5 }}
+            xml={klartextSvgs.ship.svg(tint, (1.5 * klartextSvgs.ship.height) / SHIP_H, (ICON_AIR * klartextSvgs.ship.height) / SHIP_H)}
+            width={(klartextSvgs.ship.width / klartextSvgs.ship.height) * SHIP_H + 2 * ICON_AIR}
+            height={SHIP_H + 2 * ICON_AIR}
+            style={{ margin: -ICON_AIR }}
           />
         ) : (
           <SvgXml xml={iconSvgs.ship.svg(tint)} width={SHIP_W} height={SHIP_H} />
