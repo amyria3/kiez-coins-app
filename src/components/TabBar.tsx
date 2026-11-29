@@ -116,7 +116,7 @@ function MonoTabBar({ active, onFeedPress, onMenuPress, onCreatePress, routineAc
   );
   const label = (name: string, role: string) => <Text style={[styles.label, { color: role }]}>{name}</Text>;
   const tabIcon = (name: IconName, base: number, role: string, isSelected: boolean) => (
-    <Icon name={name} size={navSize(base, isSelected, name)} color={isSelected ? role : color.nav.icon} />
+    <Icon name={name} size={navSize(base, isSelected, name)} color={isSelected ? role : color.nav.icon} star={isSelected} />
   );
 
   const camera = (
@@ -130,7 +130,7 @@ function MonoTabBar({ active, onFeedPress, onMenuPress, onCreatePress, routineAc
       }}
       style={({ pressed }) => [styles.item, feedOn && [styles.primary, { backgroundColor: cameraFill }], pressed && styles.pressed]}
     >
-      {feedOn ? <Icon name="camera" size={CAMERA_ICON_FEED} color={color.nav.onCreate} /> : scaled(tabIcon('camera', CAMERA_ICON_PLAIN, color.nav.icon, false))}
+      {feedOn ? <Icon name="camera" size={CAMERA_ICON_FEED} color={color.nav.onCreate} star /> : scaled(tabIcon('camera', CAMERA_ICON_PLAIN, color.nav.icon, false))}
     </Pressable>
   );
   const feed = (
@@ -303,7 +303,7 @@ function KiezTabBar({ active, onFeedPress, onMenuPress, onCreatePress, routineAc
             }}
             style={({ pressed }) => [styles.item, routineActive && styles.itemActive, pressed && styles.pressed]}
           >
-            <Icon name="calendar" size={navSize(size.icon, routineActive)} color={routineActive ? color.nav.calendar : color.nav.icon} />
+            <Icon name="calendar" size={navSize(size.icon, routineActive)} color={routineActive ? color.nav.calendar : color.nav.icon} star={routineActive} />
           </Pressable>,
         ) : null}
         {/* Quick Button: neue Erinnerung für heute (Daria, 2026-11-23). Senf wie der Kalender, als volle Pille. */}
@@ -344,6 +344,7 @@ function KiezTabBar({ active, onFeedPress, onMenuPress, onCreatePress, routineAc
             name="camera"
             size={cameraPill ? CAMERA_ICON_FEED : navSize(CAMERA_ICON_PLAIN, false)}
             color={cameraPill ? color.nav.onCreate : color.nav.icon}
+            star={cameraPill}
           />
         </Pressable>,
           cameraPill ? CAMERA_PILL_W : itemW,
@@ -356,7 +357,7 @@ function KiezTabBar({ active, onFeedPress, onMenuPress, onCreatePress, routineAc
           onPress={() => (awayFromFeed ? leave(-1, onFeedPress) : onFeedPress())}
           style={({ pressed }) => [styles.item, feedOn && styles.itemActive, pressed && styles.pressed]}
         >
-          <Icon name="feed" size={navSize(size.icon, feedOn)} color={feedOn ? color.nav.feed : color.nav.icon} />
+          <Icon name="feed" size={navSize(size.icon, feedOn)} color={feedOn ? color.nav.feed : color.nav.icon} star={feedOn} />
         </Pressable>,
         )}
         {/* Chat und Freund:innen (Daria, 22.10.2026) */}
@@ -374,7 +375,7 @@ function KiezTabBar({ active, onFeedPress, onMenuPress, onCreatePress, routineAc
           style={({ pressed }) => [styles.item, active === 'chat' && styles.itemActive, pressed && styles.pressed]}
         >
           <View>
-            <Icon name="message" size={navSize(NAV_ICON.message, active === 'chat')} color={active === 'chat' ? color.nav.chat : color.nav.icon} />
+            <Icon name="message" size={navSize(NAV_ICON.message, active === 'chat')} color={active === 'chat' ? color.nav.chat : color.nav.icon} star={active === 'chat'} />
             {unread || requests ? <View style={styles.dot} /> : null}
           </View>
         </Pressable>,
@@ -387,7 +388,7 @@ function KiezTabBar({ active, onFeedPress, onMenuPress, onCreatePress, routineAc
           onPress={() => active !== 'menu' && leave(1, onMenuPress)}
           style={({ pressed }) => [styles.item, active === 'menu' && styles.itemActive, pressed && styles.pressed]}
         >
-          <Icon name="burger" size={navSize(NAV_ICON.burger, active === 'menu')} color={active === 'menu' ? color.nav.menu : color.nav.icon} />
+          <Icon name="burger" size={navSize(NAV_ICON.burger, active === 'menu')} color={active === 'menu' ? color.nav.menu : color.nav.icon} star={active === 'menu'} />
         </Pressable>,
         )}
       </View>
@@ -416,23 +417,15 @@ export function CameraButton({ onPress, inline = false }: { onPress: () => void;
 }
 
 /**
- * Alle Icons der Leiste gleich hoch, gemessen an der sichtbaren Form (Daria, 2026-11-13). Kalender und Feed füllen
- * ihre Fläche ganz aus und sind der Maßstab (size.icon). Die Sprechblase füllt 30,3 von 35, die drei Striche 21,5
- * von 35; sie bekommen so viel mehr Größe, dass ihre Form genauso hoch ist.
+ * Alle Icons der Leiste gleich groß (size.icon). Bis 2026-11-29 bekamen Sprechblase und drei Striche im Kiez-Look
+ * einen Ausgleich, da Darias Formen ihre Fläche verschieden füllten. Der Satz der Leiste (kiezSvgs.ts) hat je Motiv
+ * dieselbe Tintenmenge, und Mono-Linien haben überall dieselbe Strichstärke (Daria, 2026-11-27): kein Ausgleich mehr.
  */
-const NAV_ICON = isMono
-  ? // Look Mono: Phosphor-Linien haben überall dieselbe Strichstärke. Der Ausgleich oben machte die drei Striche 1,6-mal
-    // so dick wie die Nachbarn (Daria, 2026-11-27), daher hier ohne Ausgleich.
-    { message: size.icon, burger: size.icon }
-  : {
-      message: Math.round(((size.icon * 35) / 30.3) * 10) / 10,
-      burger: Math.round(((size.icon * 35) / 21.5) * 10) / 10,
-    };
-/** Kamera mit eigenem Maßstab (Icon.tsx, CAMERA_SCALE 1,2 statt 1,5): ohne Pille so hoch wie die anderen Icons */
-// Mono: Die Linien-Kamera hat keinen eigenen Maßstab, mit 25 war ihr Strich ein Viertel dicker als bei den Nachbarn
-const CAMERA_ICON_PLAIN = isMono ? size.icon : 25;
-/** Nur im Feed größer, in der lila Pille (Daria, 2026-11-13) */
-const CAMERA_ICON_FEED = 30;
+const NAV_ICON = { message: size.icon, burger: size.icon };
+/** Kamera ohne Pille so groß wie die Nachbarn; der alte Ausgleich 25 galt Darias Kamera mit eigenem Maßstab */
+const CAMERA_ICON_PLAIN = size.icon;
+/** Nur im Feed größer, in der lila Pille (Daria, 2026-11-13). Kiez: Feld 48 in der Pille von 48, die Form bis 36 hoch */
+const CAMERA_ICON_FEED = isMono ? 30 : 24;
 /** Knöpfe der Leiste; mit Hauptaktion (Kamera im Feed, Plus in der Routine) etwas kleiner (Daria, 2026-11-23 und 2026-11-27) */
 const ITEM_W = 56;
 const ITEM_H = 48;
