@@ -14,7 +14,8 @@ import { IconButton } from './IconButton';
 import { Icon } from './icons/Icon';
 import { t } from '../data/texts';
 import { choosePhoto } from './Form';
-import { activeMention, insertMention, mentionSuggestions, splitMentions } from '../lib/mentions';
+import { splitMentions } from '../lib/mentions';
+import { MentionSuggestions, useMentionField } from './Mentions';
 
 type CommentProps = {
   comment: CommentData;
@@ -244,26 +245,16 @@ export function CommentComposer({ placeholder, onSend, allowImage, replyTo, onCa
     onDraftChange?.(hasText);
   }, [hasText, onDraftChange]);
   useEffect(() => () => onDraftChange?.(false), [onDraftChange]);
-  const [cursor, setCursor] = useState(0);
-  // Nur direkt nach dem Einsetzen eines Namens gesetzt, damit der Cursor hinter dem Namen landet
-  const [selection, setSelection] = useState<{ start: number; end: number } | undefined>();
   const [focused, setFocused] = useState(false);
   const focusColor = useFocusColor();
   // Browser: Das Textfeld wäre sonst zwei Zeilen hoch und der Platzhalter säße oben. Eine Zeile, dann wächst es mit
   // dem Text, so steht der Platzhalter mittig (Daria, 2026-11-09).
   const [webHeight, setWebHeight] = useState(0);
   const inputRef = useRef<TextInput>(null);
-  const mention = activeMention(value, cursor);
-  const suggestions = mention ? mentionSuggestions(mentionCandidates, mention.query) : [];
-  // Name schon ganz getippt: keine Liste mehr
-  const showSuggestions =
-    suggestions.length > 0 && !(suggestions.length === 1 && suggestions[0].name.toLocaleLowerCase() === mention?.query.toLocaleLowerCase());
+  // @-Erwähnungen: derselbe Baukasten wie in Posts (components/Mentions)
+  const mentions = useMentionField(value, setValue, mentionCandidates);
   const pick = (user: User) => {
-    if (!mention) return;
-    const next = insertMention(value, mention.start, cursor, user.name);
-    setValue(next.text);
-    setCursor(next.cursor);
-    setSelection({ start: next.cursor, end: next.cursor });
+    mentions.pick(user);
     inputRef.current?.focus();
   };
   const send = () => {
@@ -273,7 +264,6 @@ export function CommentComposer({ placeholder, onSend, allowImage, replyTo, onCa
     // Feld sofort leeren; das Feld bleibt nach dem Abschicken an seiner Stelle, auch wenn der neue Kommentar
     // darüber Platz braucht (Daria, 2026-11-09)
     setValue('');
-    setCursor(0);
     setPhoto(undefined);
     holdInView(boxRef.current, () => {
       // Nicht angekommen (offline, Fehler, kein Kiez): Text und Bild zurück ins Feld statt sie zu verlieren
@@ -307,24 +297,7 @@ export function CommentComposer({ placeholder, onSend, allowImage, replyTo, onCa
           <IconButton icon="close" iconSize={14} accessibilityLabel={t('Antwort aufheben')} onPress={onCancelReply} />
         </View>
       ) : null}
-      {showSuggestions ? (
-        <View style={styles.suggestions} accessibilityRole="menu">
-          {suggestions.map((user) => (
-            <Pressable
-              key={user.id}
-              onPress={() => pick(user)}
-              accessibilityRole="menuitem"
-              accessibilityLabel={t('{name} markieren', { name: user.name })}
-              style={({ pressed }) => [styles.suggestion, pressed && styles.suggestionPressed]}
-            >
-              <Avatar user={user} diameter={28} badge={false} />
-              <Text noTranslate style={styles.suggestionName} numberOfLines={1}>
-                {user.name}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
-      ) : null}
+      <MentionSuggestions suggestions={mentions.suggestions} onPick={pick} reveal={false} />
       {photo ? (
         <View style={styles.draftImage}>
           <Image source={photo} style={StyleSheet.absoluteFill} contentFit="cover" />
@@ -341,21 +314,18 @@ export function CommentComposer({ placeholder, onSend, allowImage, replyTo, onCa
         placeholder={placeholder}
         placeholderTextColor={color.text.placeholder}
         value={value}
-        onChangeText={(next) => {
-          setValue(next);
-          // Beim Tippen steht der Cursor meist am Ende; onSelectionChange korrigiert das gleich danach
-          if (next.length !== value.length) setCursor((c) => Math.max(0, Math.min(next.length, c + next.length - value.length)));
-        }}
-        selection={selection}
-        onSelectionChange={(e) => {
-          setCursor(e.nativeEvent.selection.end);
-          if (selection) setSelection(undefined);
-        }}
+        onChangeText={mentions.input.onChangeText}
+        selection={mentions.input.selection}
+        onSelectionChange={mentions.input.onSelectionChange}
         onFocus={() => {
           setFocused(true);
+          mentions.input.onFocus();
           reveal();
         }}
-        onBlur={() => setFocused(false)}
+        onBlur={() => {
+          setFocused(false);
+          mentions.input.onBlur();
+        }}
         selectionColor={focusColor}
         multiline
         {...(Platform.OS === 'web' ? ({ rows: 1 } as object) : null)}
@@ -549,14 +519,6 @@ const styles = StyleSheet.create({
   text: { ...text.body, color: color.text.primary },
   // Wie @-Namen in Beiträgen (WithMentions)
   mention: { color: color.text.mention },
-  suggestions: {
-    paddingVertical: space[4],
-    borderRadius: radius.lg,
-    backgroundColor: color.bg.surface,
-  },
-  suggestion: { flexDirection: 'row', alignItems: 'center', gap: space[12], paddingVertical: space[6], paddingHorizontal: space[16] },
-  suggestionPressed: { opacity: 0.6 },
-  suggestionName: { ...text.body, color: color.text.primary, flex: 1 },
   composer: {
     flexDirection: 'row',
     alignItems: 'center',

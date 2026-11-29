@@ -331,6 +331,8 @@ const kiezColor = {
     posterInk: '#161616',
     posterLime: swatch.gelbgruen,
     posterRule: 'rgba(22,22,22,0.25)',
+    /** „Gut zu wissen“ als weißes Plakat (Daria, 2026-11-29) */
+    posterPaper: '#FFFFFF',
   },
   /**
    * Karten im Schaufenster (Daria, 2026-11-17): Gefühl wie im Kalender. Eine neutrale Kartenfarbe, die Signalfarbe (Gelbgrün) als einziger

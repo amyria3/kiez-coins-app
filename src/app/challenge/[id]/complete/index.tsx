@@ -57,6 +57,7 @@ export default function ReportScreen() {
         value={note}
         onChangeText={setNote}
         maxLength={280}
+        mentions={{ groupId: challenge.groupId, first: [challenge.authorId] }}
       />
     </SubScreen>
   );
