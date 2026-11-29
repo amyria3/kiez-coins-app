@@ -13,6 +13,8 @@ export const INK_TRACK = color.routine.inkTrack;
 /** Kalender: Tage ohne Eintrag und die Schraffur für ausgefallene */
 export const DAY = color.routine.day;
 export const HATCH = color.routine.hatch;
+/** Kreis in der Legende unter dem Monat: so hoch wie die Großbuchstaben daneben (14 px Schrift) */
+export const LEGEND_DAY = 10;
 export const CARD_MIN = 260;
 /**
  * Breiteste Karte in einer Reihe mit mehreren Karten (Daria, 2026-11-27: „Bei dieser Breite des Bildschirms müssen

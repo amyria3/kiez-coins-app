@@ -40,7 +40,7 @@ export function outOfReachOf(r: Reminder, now = new Date()): number {
   if (r.onDate) return 0;
   const left = Math.max(0, goalOf(r) - r.doneThisWeek);
   const today = isoWeekday(now);
-  const todayOpen = !r.doneToday && !r.skippedToday;
+  const todayOpen = !r.doneToday && !r.skippedToday && !r.postponedToday;
   const open = r.weekdays?.length
     ? r.weekdays.filter((d) => d > today || (d === today && todayOpen)).length
     : 7 - today + (todayOpen ? 1 : 0);
@@ -55,9 +55,22 @@ export const SKIPS_PER_WEEK = 1;
  * höchstens `SKIPS_PER_WEEK` Mal pro Woche.
  */
 export function canSkip(r: Reminder, now = new Date()): boolean {
-  if (r.onDate || r.doneToday || r.skippedToday) return false;
+  if (r.onDate || r.doneToday || r.skippedToday || r.postponedToday) return false;
   if ((r.skippedThisWeek ?? 0) >= SKIPS_PER_WEEK || r.doneThisWeek >= goalOf(r)) return false;
   return !r.weekdays?.length || r.weekdays.includes(isoWeekday(now));
+}
+
+/**
+ * Auf morgen schieben (Daria, 2026-11-29) geht bei offenen Aufgaben, die heute anstehen: einmalige von heute (sie
+ * wandern auf morgen) und „x-mal pro Woche“, solange morgen noch in dieser Woche liegt und das Ziel ab morgen noch zu
+ * schaffen ist. Feste Wochentage nicht: Ihr Tag ist die Abmachung, dafür gibt es „Aussetzen“.
+ */
+export function canPostpone(r: Reminder, now = new Date()): boolean {
+  if (r.doneToday || r.skippedToday || r.postponedToday) return false;
+  if (r.onDate) return r.onDate === localDate(now) && r.doneThisWeek === 0;
+  if (r.weekdays?.length || !r.perWeek) return false;
+  const left = goalOf(r) - r.doneThisWeek;
+  return left > 0 && left <= 7 - isoWeekday(now);
 }
 
 /** Ab so vielen Tagen Puffer bleibt eine Aufgabe „x-mal pro Woche“ hinten und der Kater locker (Daria, 2026-11-16) */
@@ -88,7 +101,7 @@ export const addDays = (n: number, from = new Date()) => {
 
 /** Fällig heute: feste Tage, wenn heute einer ist; x-mal pro Woche, solange das Ziel nicht erreicht ist */
 export function dueToday(r: Reminder, now = new Date()): boolean {
-  if (r.doneToday || r.skippedToday) return false;
+  if (r.doneToday || r.skippedToday || r.postponedToday) return false;
   if (r.onDate) return r.onDate === localDate(now) && r.doneThisWeek === 0;
   if (r.weekdays) return r.weekdays.includes(isoWeekday(now));
   return r.doneThisWeek < goalOf(r);

@@ -12,7 +12,7 @@ import { color } from '../../theme/tokens';
 import { isKlartext } from '../../theme/look';
 import { KaterCard } from '../Content';
 import { Text } from '../T';
-import { HATCH } from './constants';
+import { HATCH, LEGEND_DAY } from './constants';
 import { Saved } from './shared';
 import { styles } from './styles';
 
@@ -166,12 +166,7 @@ export function RoutineCalendar({
         <Text noTranslate style={styles.groupTitle}>
           {month}
         </Text>
-        <Text style={styles.groupCount}>
-          {t('{done} geschafft · {missed} ausgefallen', {
-            done: doneCount,
-            missed: missedCount,
-          })}
-        </Text>
+        {isKlartext ? null : <DayCount done={doneCount} missed={missedCount} />}
       </View>
       ) : head ? (
       <Pressable
@@ -185,12 +180,7 @@ export function RoutineCalendar({
         <Text noTranslate style={styles.groupTitle}>
           {`${month} ${open ? '▴' : '▾'}`}
         </Text>
-        <Text style={styles.groupCount}>
-          {t('{done} geschafft · {missed} ausgefallen', {
-            done: doneCount,
-            missed: missedCount,
-          })}
-        </Text>
+        {isKlartext ? null : <DayCount done={doneCount} missed={missedCount} />}
       </Pressable>
       ) : null}
       <Animated.View
@@ -243,7 +233,7 @@ export function RoutineCalendar({
                     col={j}
                     today={today}
                     days={days}
-                    picked={picked === localDate(d)}
+                    picked={(picked ?? today) === localDate(d)}
                     onPress={() => settled() && tapDay(localDate(d))}
                   />
                 ) : (
@@ -254,6 +244,9 @@ export function RoutineCalendar({
           );
         })}
       </Animated.View>
+      {/* Klartext: Zählung als Legende unter dem Monat, wo man die Kreise liest. Im Kopf neben dem Monat reicht der
+          Platz am Handy für Kreise und Wörter nicht. */}
+      {isKlartext && head ? <DayCount done={doneCount} missed={missedCount} /> : null}
       {/* Ohne Textzeile auch in der Woche ohne Zählung, aus demselben Grund */}
       {(dayBar || monthMode) && (givenUpCount || cancelledCount || calledOffCount) ? (
         <Text style={styles.calEnded}>
@@ -310,20 +303,37 @@ export function kindsOf(day: string, today: string, list: Reminder[], events: Ca
 }
 
 /**
+ * Freiraum der Zahl im Tageskreis, gemessen vom Mittelpunkt (2026-11-29, 17 px Space Grotesk): Ziffern halb so breit
+ * wie 10 (zwei) bzw. 5 (eine) und halb so hoch wie 7, dazu 2,5 px Luft. Am Desktop (18 px) bleiben gut 2 px.
+ */
+const NUM_FREE = { two: 12.5, one: 7.5, high: 9.5 };
+
+/** Lage der Blasen in Grad je Anzahl, 0° rechts, -90° oben: eine oben, zwei oben und unten, sonst paarweise */
+const SLOTS = [[-90], [-90, 90], [-120, -60, 90], [-120, -60, 60, 120]];
+
+/** Abstand eines Punkts zum Rechteck um den Mittelpunkt mit halber Breite a und halber Höhe b */
+const outside = (x: number, y: number, a: number, b: number) => Math.hypot(Math.max(Math.abs(x) - a, 0), Math.max(Math.abs(y) - b, 0));
+
+/**
  * Klartext (2026-11-29, Darias frühere Lösung neu gezeichnet): Die Einträge des Tages schwirren als Blasen im
- * Tageskreis, je Art eine Farbe, ohne Linie. Sie liegen am Rand, ragen darüber und sind dort abgeschnitten. Die Mitte
- * bleibt frei für die Zahl. Lage und Größe hängen fest am Tag, damit nichts springt.
+ * Tageskreis, je Art eine Farbe, ohne Linie. Sie liegen am Rand, ragen darüber und sind dort abgeschnitten. Lage und
+ * Größe hängen fest am Tag, damit nichts springt. Die Zahl bleibt frei (Daria, 2026-11-29, „Tageskreise lesbar“):
+ * Die Blasen sitzen über, unter oder neben der Zahl und rücken nach außen, bis sie die Ziffern nicht mehr berühren.
  */
 export function Bubbles({ day, kinds, size }: { day: string; kinds: BubbleKind[]; size: number }) {
   const tone = color.routine.bubble;
   if (!tone) return null;
-  const start = jitterOf(day, 360);
+  const flip = jitterOf(day, 2) ? 1 : -1;
+  const halfWide = Number(day.slice(8)) >= 10 ? NUM_FREE.two : NUM_FREE.one;
   return (
     <>
       {kinds.map((k, i) => {
-        const angle = ((start + (i * 360) / kinds.length + jitterOf(`${day}${i}`, 40) - 20) * Math.PI) / 180;
-        const d = size * (0.3 + jitterOf(`${day}d${i}`, 16) / 100);
-        const r = size / 2 + d * (0.05 + jitterOf(`${day}r${i}`, 15) / 100) - d / 2;
+        // Über und unter der Zahl, wo der Kreis am meisten Platz hat; daneben und in den Ecken bliebe nur ein Splitter
+        const slot = SLOTS[kinds.length - 1][i] * flip;
+        const angle = ((slot + jitterOf(`${day}${i}`, 20) - 10) * Math.PI) / 180;
+        const d = size * (0.32 + jitterOf(`${day}d${i}`, 10) / 100);
+        let r = size / 2 + d * (0.05 + jitterOf(`${day}r${i}`, 15) / 100) - d / 2;
+        while (outside(Math.cos(angle) * r, Math.sin(angle) * r, halfWide, NUM_FREE.high) < d / 2) r += 0.5;
         const cx = size / 2 + Math.cos(angle) * r;
         const cy = size / 2 + Math.sin(angle) * r;
         return <View key={i} pointerEvents="none" style={[styles.calBubble, { width: d, height: d, left: cx - d / 2, top: cy - d / 2, backgroundColor: tone[k] }]} />;
@@ -458,27 +468,61 @@ function CalDay({
           isKlartext && isToday && styles.calDayTodayDone,
           // Klartext: Tag mit Einträgen, noch nicht geschafft: Ring in Tinte, damit die Blasen einen Rand haben
           isKlartext && !done && !missed && !!kinds?.length && styles.calDayToday,
-          picked && styles.calDayPicked,
+          !isKlartext && picked && styles.calDayPicked,
           isKlartext && styles.calDayClip,
           fallStyle,
         ]}
       >
         {kinds?.length && size ? <Bubbles day={d} kinds={kinds} size={size} /> : null}
-        {missed && size ? (
-          <Svg width={size} height={size} style={StyleSheet.absoluteFill} pointerEvents="none">
-            <Defs>
-              <Pattern id={`hatch${d}`} width={6} height={6} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-                <Line x1={0} y1={0} x2={0} y2={6} stroke={HATCH} strokeWidth={2} />
-              </Pattern>
-            </Defs>
-            <Rect width={size} height={size} rx={size / 2} fill={`url(#hatch${d})`} />
-          </Svg>
+        {missed && size ? <Hatch id={d} size={size} /> : null}
+        {/* Klartext: Der gewählte Tag trägt den Marker unter der Zahl wie markierter Text (Daria, 2026-11-29,
+            „Tageskreise lesbar“). Fläche und Ring des Kreises bleiben frei für Ergebnis und heute. */}
+        {isKlartext && picked ? (
+          <View style={[styles.calNumMarker, date.getDate() < 10 && styles.calNumMarkerOne]} pointerEvents="none" />
         ) : null}
-        <Text noTranslate style={[styles.calNum, done && styles.calNumDone, missed && styles.calNumMissed]}>
+        <Text noTranslate style={[styles.calNum, done && styles.calNumDone, missed && styles.calNumMissed, isKlartext && picked && styles.calNumPicked]}>
           {date.getDate()}
         </Text>
       </Animated.View>
     </Pressable>
+  );
+}
+
+/**
+ * Zählung der Tage im gezeigten Monat. In Klartext zugleich die Legende unter dem Monat (Daria, 2026-11-29: „was bedeutet schwarz hier?“): vor
+ * jeder Zahl der Kreis, so wie er im Monat steht. Gefüllt in Tinte heißt geschafft, schraffiert heißt ausgefallen.
+ */
+export function DayCount({ done, missed, style }: { done: number; missed: number; style?: object }) {
+  if (!isKlartext)
+    return <Text style={styles.groupCount}>{t('{done} geschafft · {missed} ausgefallen', { done, missed })}</Text>;
+  return (
+    <View style={[styles.legend, style]}>
+      <View style={styles.legendItem}>
+        <View style={[styles.legendDay, styles.calDayDone]} />
+        <Text style={styles.legendText}>{`${done} ${t('geschafft')}`}</Text>
+      </View>
+      <View style={styles.legendItem}>
+        <View style={[styles.legendDay, styles.calDayMissed, styles.calDayClip]}>
+          {/* Im kleinen Kreis enger, damit es als Schraffur lesbar bleibt (drei Linien statt einer) */}
+          <Hatch id="legend" size={LEGEND_DAY} step={3} line={1} />
+        </View>
+        <Text style={styles.legendText}>{`${missed} ${t('ausgefallen')}`}</Text>
+      </View>
+    </View>
+  );
+}
+
+/** Schraffur ausgefallener Tage, im Tageskreis und als Muster in der Legende */
+export function Hatch({ id, size, step = 6, line = 2 }: { id: string; size: number; step?: number; line?: number }) {
+  return (
+    <Svg width={size} height={size} style={StyleSheet.absoluteFill} pointerEvents="none">
+      <Defs>
+        <Pattern id={`hatch${id}`} width={step} height={step} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <Line x1={0} y1={0} x2={0} y2={step} stroke={HATCH} strokeWidth={line} />
+        </Pattern>
+      </Defs>
+      <Rect width={size} height={size} rx={size / 2} fill={`url(#hatch${id})`} />
+    </Svg>
   );
 }
 

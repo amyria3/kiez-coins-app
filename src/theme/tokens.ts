@@ -749,10 +749,15 @@ const klartext = {
   hairline: '#E2E2EA',
   /** Marker unter dem Gewählten (Leiste, Seitenleiste, kurze Liste), Tinte darauf 13,2 : 1 */
   marker: '#F0D266',
-  /** Blasen im Tageskreis: Termin, Erinnerung, Gespeichertes */
-  bubbleEvent: '#C9D88F',
+  /**
+   * Blasen im Tageskreis: Termin, Erinnerung, Gemerktes. In voller Stärke des Markers (Daria, 2026-11-29: „Farben
+   * kräftig“), ohne Aufhellung. Grün wie Senf in OKLCH (L 0,86, C 0,14), Farbton 122°. Apricot 45° erreicht so hell
+   * auf dem Bildschirm nicht dieselbe Buntheit und steht daher etwas dunkler (L 0,80, C 0,11), damit es gleich kräftig
+   * wirkt.
+   */
+  bubbleEvent: '#C0DE71',
   bubbleTask: '#F0D266',
-  bubbleSaved: '#EFCBA6',
+  bubbleSaved: '#F9A782',
 } as const;
 
 const klartextOverrides = {
@@ -816,6 +821,9 @@ const klartextOverrides = {
     bubble: { event: klartext.bubbleEvent, task: klartext.bubbleTask, saved: klartext.bubbleSaved },
   },
   progress: { fill: klartext.ink, open: klartext.inkSoft, track: klartext.hairline },
+  // Offene Abzeichen: Darias helle Fassung auf Nebenschrift-Grau statt #B8B8B8, Weiß darauf 6,4 : 1 statt 1,9 : 1
+  // (2026-11-29, Karten „Das gibt es zu gewinnen“: zu kontrastarm)
+  badgeMuted: klartext.inkSoft,
   system: { bg: klartext.white, text: klartext.ink, crab: klartext.ink },
   showcaseCards: { card: klartext.surface, event: klartext.surface, band: klartext.surface, highlight: klartext.marker },
   accountCards: { divider: klartext.hairline },
