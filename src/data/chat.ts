@@ -14,6 +14,8 @@ export type ChatMessage = {
   body: string;
   createdAt: string;
   readAt?: string;
+  /** Geschickter Post (Migration 20261129000100): im Chat als Karte, `body` ist dann die freiwillige Notiz */
+  challengeId?: string;
 };
 
 export type Conversation = {
@@ -29,7 +31,14 @@ type MessageRow = {
   body: string;
   created_at: string;
   read_at: string | null;
+  challenge_id?: string | null;
 };
+
+/**
+ * Spalten einer Nachricht. `*` statt einer Liste (2026-11-29): `challenge_id` kommt erst mit Migration
+ * 20261129000100. So lädt der Chat auch, solange sie noch nicht ausgeführt ist.
+ */
+const MESSAGE_COLUMNS = '*';
 
 const toMessage = (r: MessageRow): ChatMessage => ({
   id: r.id,
@@ -38,6 +47,7 @@ const toMessage = (r: MessageRow): ChatMessage => ({
   body: r.body,
   createdAt: r.created_at,
   readAt: r.read_at ?? undefined,
+  challengeId: r.challenge_id ?? undefined,
 });
 
 // ---------------------------------------------------------------------------
@@ -118,7 +128,7 @@ export async function loadConversations(
     if (!lists) return null;
     const { data, error } = await supabase
       .from('messages')
-      .select('id, sender_id, recipient_id, body, created_at, read_at')
+      .select(MESSAGE_COLUMNS)
       .order('created_at', { ascending: false })
       .limit(500);
     messages = error ? [] : ((data ?? []) as MessageRow[]).map(toMessage);
@@ -151,7 +161,7 @@ export async function loadThread(meId: string, otherId: string, live: boolean): 
   }
   const { data, error } = await supabase
     .from('messages')
-    .select('id, sender_id, recipient_id, body, created_at, read_at')
+    .select(MESSAGE_COLUMNS)
     .or(`and(sender_id.eq.${meId},recipient_id.eq.${otherId}),and(sender_id.eq.${otherId},recipient_id.eq.${meId})`)
     .order('created_at', { ascending: true })
     .limit(500);
@@ -159,20 +169,34 @@ export async function loadThread(meId: string, otherId: string, live: boolean): 
   return ((data ?? []) as MessageRow[]).map(toMessage);
 }
 
-export async function sendMessage(meId: string, otherId: string, body: string, live: boolean): Promise<ChatMessage> {
+/** Nachricht schreiben. Mit `challengeId` geht ein Post mit, `body` ist dann eine freiwillige Notiz. */
+export async function sendMessage(meId: string, otherId: string, body: string, live: boolean, challengeId?: string): Promise<ChatMessage> {
   const text = body.trim();
   if (!live) {
-    const m = { id: `d${Date.now()}`, senderId: meId, recipientId: otherId, body: text, createdAt: new Date().toISOString() };
+    const m = { id: `d${Date.now()}-${otherId}`, senderId: meId, recipientId: otherId, body: text, createdAt: new Date().toISOString(), challengeId };
     demo.push(m);
     return m;
   }
   const { data, error } = await supabase
     .from('messages')
-    .insert({ recipient_id: otherId, body: text })
-    .select('id, sender_id, recipient_id, body, created_at, read_at')
+    .insert(challengeId ? { recipient_id: otherId, body: text, challenge_id: challengeId } : { recipient_id: otherId, body: text })
+    .select(MESSAGE_COLUMNS)
     .single();
   if (error) throw error;
   return toMessage(data as MessageRow);
+}
+
+/**
+ * Freund:innen zum Senden eines Posts (Teilen-Dialog), zuletzt angeschriebene zuerst. Leer, wenn es keine gibt
+ * oder das Laden scheitert: Dann fehlt die Reihe im Dialog einfach.
+ */
+export async function loadShareFriends(meId: string, live: boolean, demoFriends: User[] = []): Promise<User[]> {
+  try {
+    const result = await loadConversations(meId, live, demoFriends);
+    return result ? result.conversations.map((c) => c.friend) : [];
+  } catch {
+    return [];
+  }
 }
 
 /** Alles von dieser Person als gelesen markieren */
