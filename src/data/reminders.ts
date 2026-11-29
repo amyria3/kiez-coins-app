@@ -3,7 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { normalizeLink } from '../lib/places';
 import { supabase } from '../lib/supabase';
 import { weekStart, dayStart, isoWeekday, kindOf, localDate, addDays, routineLabel } from './reminderDates';
-export { weekStart, isoWeekday, kindOf, goalOf, plannedGoalOf, canSkip, outOfReachOf, localDate, addDays, dueToday, dueAt, routineLabel, capitalize, TIME, parseDate, parseUntil, dateIssue, datePartial, END_OF_DAY, isRelaxed, slackOf } from './reminderDates';
+export { weekStart, isoWeekday, kindOf, goalOf, plannedGoalOf, canSkip, canPostpone, outOfReachOf, localDate, addDays, dueToday, dueAt, routineLabel, capitalize, TIME, parseDate, parseUntil, dateIssue, datePartial, END_OF_DAY, isRelaxed, slackOf } from './reminderDates';
 export type { ReminderKind } from './reminderDates';
 
 /**
@@ -45,6 +45,8 @@ export type Reminder = {
   /** Einmal aussetzen (Daria, 2026-11-27, „Skip one“): ausgesetzte Tage dieser Woche, höchstens einer */
   skippedThisWeek?: number;
   skippedToday?: boolean;
+  /** Auf morgen geschoben (Daria, 2026-11-29): heute ruht sie, morgen ist sie wieder da. Nur „x-mal pro Woche“. */
+  postponedToday?: boolean;
 };
 
 export type ReminderInput = {
@@ -112,6 +114,7 @@ export async function loadReminders(): Promise<Reminder[] | null> {
     ? await supabase.from('reminder_skipped').select('reminder_id, day').in('reminder_id', rows.map((r) => r.id)).gte('day', localDate(since))
     : { data: [] as { reminder_id: string; day: string }[] };
   const skippedRows = (skipped ?? []) as { reminder_id: string; day: string }[];
+  const postponed = await loadPostponed();
   return rows.map((r) => {
     const mine = doneRows.filter((d) => d.reminder_id === r.id);
     const mySkips = r.on_date ? [] : skippedRows.filter((d) => d.reminder_id === r.id);
@@ -135,6 +138,7 @@ export async function loadReminders(): Promise<Reminder[] | null> {
       doneToday: mine.some((d) => new Date(d.done_at) >= today),
       skippedThisWeek: mySkips.length,
       skippedToday: mySkips.some((d) => d.day === today0),
+      postponedToday: !r.on_date && !!r.per_week && postponed[r.id] === today0,
     };
   });
 }
@@ -331,6 +335,45 @@ export async function undoReminderSkip(id: string): Promise<boolean> {
   const { error } = await supabase.from('reminder_skipped').delete().eq('reminder_id', id).eq('day', localDate());
   return !error;
 }
+
+/**
+ * Auf morgen schieben (Daria, 2026-11-29). Baut auf „Später“ auf, reicht aber bis morgen:
+ * - Einmalige Aufgabe von heute: Der Tag wird morgen, für alle Geräte. Uhrzeit und Frist bleiben.
+ * - „x-mal pro Woche“: Heute ruht sie, ohne dass das Wochenziel sinkt; morgen ist sie wieder offen. Wie „Später“ gilt
+ *   das nur auf diesem Gerät, eine eigene Tabelle braucht es dafür nicht.
+ * Die Karte bietet es nur an, wenn `canPostpone` stimmt.
+ */
+const POSTPONED_KEY = 'routine-auf-morgen';
+async function loadPostponed(): Promise<Record<string, string>> {
+  try {
+    const v = await AsyncStorage.getItem(POSTPONED_KEY);
+    return v ? (JSON.parse(v) as Record<string, string>) : {};
+  } catch {
+    return {};
+  }
+}
+async function savePostponed(id: string, day: string | null): Promise<boolean> {
+  try {
+    const today = localDate();
+    // Nur heutige Einträge behalten, ältere haben sich erledigt
+    const all = Object.fromEntries(Object.entries(await loadPostponed()).filter(([, d]) => d === today));
+    if (day) all[id] = day;
+    else delete all[id];
+    await AsyncStorage.setItem(POSTPONED_KEY, JSON.stringify(all));
+    return true;
+  } catch {
+    return false;
+  }
+}
+export async function postponeReminder(r: Reminder): Promise<boolean> {
+  if (r.onDate) {
+    const { error } = await supabase.from('reminders').update({ on_date: localDate(addDays(1)) }).eq('id', r.id);
+    return !error;
+  }
+  return savePostponed(r.id, localDate());
+}
+/** Zurück auf heute, ohne Rückfrage wie der Haken. Nur für „x-mal pro Woche“; eine einmalige steht dann morgen im Kalender. */
+export const undoPostpone = (id: string) => savePostponed(id, null);
 
 /** Hakt die Erinnerung für jetzt ab. Gibt die id der Erledigung zurück, `null` bei Fehlern. */
 export async function markReminderDone(id: string): Promise<string | null> {

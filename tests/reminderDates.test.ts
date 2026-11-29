@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
 
-import { addDays, canSkip, outOfReachOf, capitalize, dueAt, dueToday, goalOf, plannedGoalOf, isoWeekday, kindOf, localDate, parseDate, parseUntil, routineLabel, weekStart } from '../src/data/reminderDates';
+import { addDays, canPostpone, canSkip, outOfReachOf, capitalize, dueAt, dueToday, goalOf, plannedGoalOf, isoWeekday, kindOf, localDate, parseDate, parseUntil, routineLabel, weekStart } from '../src/data/reminderDates';
 import type { Reminder } from '../src/data/reminders';
 
 // Mittwoch, 2026-11-18, 10:00 Ortszeit
@@ -126,6 +126,36 @@ describe('Einmal aussetzen', () => {
     assert.equal(dueToday(reminder({ weekdays: [3], skippedToday: true, skippedThisWeek: 1 }), NOW), false);
     assert.equal(dueToday(reminder({ perWeek: 3, skippedToday: true, skippedThisWeek: 1 }), NOW), false);
     assert.equal(dueAt(reminder({ weekdays: [3], atTime: '18:00', skippedToday: true }), NOW)?.getTime(), new Date(2026, 10, 25, 18, 0).getTime());
+  });
+});
+
+describe('Auf morgen schieben', () => {
+  // NOW ist Mittwoch: ab morgen bleiben Do bis So, also 4 Tage
+  it('x-mal pro Woche, solange das Ziel ab morgen noch zu schaffen ist', () => {
+    assert.equal(canPostpone(reminder({ perWeek: 1 }), NOW), true);
+    assert.equal(canPostpone(reminder({ perWeek: 4 }), NOW), true);
+    assert.equal(canPostpone(reminder({ perWeek: 5 }), NOW), false);
+    assert.equal(canPostpone(reminder({ perWeek: 5, doneThisWeek: 1 }), NOW), true);
+    assert.equal(canPostpone(reminder({ perWeek: 2, doneThisWeek: 2 }), NOW), false);
+  });
+  it('sonntags nicht: morgen ist schon die nächste Woche', () => {
+    assert.equal(canPostpone(reminder({ perWeek: 1 }), new Date(2026, 10, 22, 10, 0)), false);
+  });
+  it('nicht, wenn heute schon erledigt, ausgesetzt oder geschoben', () => {
+    assert.equal(canPostpone(reminder({ perWeek: 3, doneToday: true, doneThisWeek: 1 }), NOW), false);
+    assert.equal(canPostpone(reminder({ perWeek: 3, skippedToday: true, skippedThisWeek: 1 }), NOW), false);
+    assert.equal(canPostpone(reminder({ perWeek: 3, postponedToday: true }), NOW), false);
+  });
+  it('einmalig nur von heute, feste Tage nie', () => {
+    assert.equal(canPostpone(reminder({ onDate: '2026-11-18', untilTime: '18:00' }), NOW), true);
+    assert.equal(canPostpone(reminder({ onDate: '2026-11-19', untilTime: '18:00' }), NOW), false);
+    assert.equal(canPostpone(reminder({ weekdays: [3] }), NOW), false);
+  });
+  it('geschoben ist heute weder fällig noch auszusetzen, und heute zählt nicht mehr als offener Tag', () => {
+    const r = reminder({ perWeek: 3, postponedToday: true });
+    assert.equal(dueToday(r, NOW), false);
+    assert.equal(canSkip(r, NOW), false);
+    assert.equal(outOfReachOf(reminder({ perWeek: 5, postponedToday: true }), NOW), 1);
   });
 });
 
