@@ -148,14 +148,29 @@ export function DesktopFrame({ children }: { children: ReactNode }) {
   );
 }
 
+/** Bereich der Seitenleiste zu einer Adresse: Menü für Konto und Einstellungen, sonst Chats, „Was Du so machst“ oder Feed */
+const MENU_PATHS = ['/account', '/legal', '/friends', '/groups', '/manage', '/texts', '/moderation', '/cat'];
+const ME_PATHS = ['/me', '/badge', '/badges'];
+const under = (pathname: string, roots: string[]) => roots.some((r) => pathname === r || pathname.startsWith(`${r}/`));
+function areaOf(pathname: string): TabKey {
+  if (under(pathname, ['/chat'])) return 'chat';
+  if (under(pathname, ME_PATHS)) return 'reise';
+  // Die Liste der eigenen Schaufenster gehört zum Menü, ein einzelnes Schaufenster öffnet man aus dem Feed
+  if (under(pathname, MENU_PATHS) || pathname === '/schaufenster') return 'menu';
+  return 'feed';
+}
+
 function Sidebar({ wide }: { wide: boolean }) {
   const router = useRouter();
   const state = useSyncExternalStore(subscribe, read, read);
   const routineOn = useRoutineEnabled();
   const unread = useUnreadMessages();
   const requests = useFriendRequests();
-  const active = state?.active ?? 'feed';
-  const routineActive = state?.routineActive ?? false;
+  // Ohne Meldung einer Seite, z. B. nach direktem Laden einer Unterseite, sagt die Adresse, welcher Bereich vorn ist.
+  // Vorher war dann immer „Feed“ markiert.
+  const pathname = usePathname();
+  const active = state?.active ?? areaOf(pathname);
+  const routineActive = state?.routineActive ?? pathname.startsWith('/routine');
   const feedOn = active === 'feed' && !routineActive;
 
   const toRoutine = () => {
