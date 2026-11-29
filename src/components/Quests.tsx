@@ -52,7 +52,7 @@ export function Quests({ quests, label, first }: { quests: Quest[]; label?: stri
  * Alle Ziele liegen an einem Weg (Daria, 2026-11-28, Entwurf 3 „Weg“). Geholte stehen offen und grün vorn, bis
  * dorthin ist die Linie durchgezogen, danach gepunktet. Das nächste Ziel ist ein großes Geschenk und wackelt, spätere
  * sind Ringe. Ein Tipp auf einen Halt zeigt darunter sein Ziel, bei einem geholten steigen die Herzen noch einmal.
- * Ohne Fläche und ohne Bereichsfarben: Grün heißt „geholt“. Strichstärke und Handzug setzt der Look (`page.route`).
+ * Ohne Fläche: Grün heißt „geholt“, das nächste Ziel und der Fortschritt stehen in `color.progress` (2026-11-29). Strichstärke und Handzug setzt der Look (`page.route`).
  */
 const GIFT_BOX = GIFT_W + 8;
 const DONE_SCALE = 0.85;
@@ -130,8 +130,7 @@ function QuestRoute({ quests }: { quests: Quest[] }) {
             <Path
               d={routeLine(route.points, page.route.wobble)}
               fill="none"
-              stroke={color.text.secondary}
-              strokeOpacity={0.6}
+              stroke={color.progress.open}
               strokeWidth={page.route.strokeWidth}
               strokeLinecap="round"
               strokeDasharray={[2, 9]}
@@ -174,7 +173,7 @@ function QuestRoute({ quests }: { quests: Quest[] }) {
               {isGift ? (
                 <View style={[styles.routeGift, { transform: [{ scale }] }]}>
                   {/* Das nächste Ziel wackelt auch ohne Fortschritt: Es lädt ein */}
-                  <Gift open={done(q)} seenKey={q.seenKey} share={q === next ? Math.max(0.4, q.value / q.goal) : q.value / q.goal} index={i} replay={replay[q.key] ?? 0} />
+                  <Gift open={done(q)} tint={done(q) ? undefined : color.progress.fill} seenKey={q.seenKey} share={q === next ? Math.max(0.4, q.value / q.goal) : q.value / q.goal} index={i} replay={replay[q.key] ?? 0} />
                 </View>
               ) : (
                 <View style={[styles.routeRing, on && styles.routeRingOn]} />
@@ -187,7 +186,7 @@ function QuestRoute({ quests }: { quests: Quest[] }) {
       </View>
       <View style={styles.routeDetail}>
         <View style={styles.routeTexts}>
-          <Text style={[styles.routeKicker, done(selected) && styles.routeKickerDone]}>{done(selected) ? 'Geschafft' : selected === next ? 'Als Nächstes' : 'Noch offen'}</Text>
+          <Text style={[styles.routeKicker, done(selected) ? styles.routeKickerDone : selected === next ? styles.routeKickerNext : null]}>{done(selected) ? 'Geschafft' : selected === next ? 'Als Nächstes' : 'Noch offen'}</Text>
           <Text style={styles.routeTitle}>{t(selected.title)}</Text>
         </View>
         {done(selected) ? null : (
@@ -377,21 +376,22 @@ function Gift({ open, seenKey, share, index, replay = 0, tint }: { open: boolean
 }
 
 const styles = StyleSheet.create({
-  bar: { height: 6, borderRadius: 3, backgroundColor: color.line.hairline, overflow: 'hidden' },
-  fill: { height: 6, borderRadius: 3, backgroundColor: color.text.secondary },
+  bar: { height: 6, borderRadius: 3, backgroundColor: color.progress.track, overflow: 'hidden' },
+  fill: { height: 6, borderRadius: 3, backgroundColor: color.progress.fill },
   route: { gap: space[12] },
   // Oben Luft für die Deckel, die aufspringen, und für das große nächste Geschenk
   routeMap: { height: ROUTE_H },
   routeLine: { position: 'absolute', left: 0, top: 0 },
   routeStop: { position: 'absolute' },
   routeGift: { width: GIFT_BOX, height: GIFT_H, transformOrigin: 'top left' },
-  routeRing: { width: RING, height: RING, borderRadius: RING / 2, borderWidth: 2, borderColor: color.text.secondary, backgroundColor: color.bg.screen },
-  routeRingOn: { borderColor: color.text.primary },
+  routeRing: { width: RING, height: RING, borderRadius: RING / 2, borderWidth: 2, borderColor: color.progress.open, backgroundColor: color.bg.screen },
+  routeRingOn: { borderColor: color.progress.fill },
   routeMark: { position: 'absolute', bottom: -space[8], alignSelf: 'center', width: 6, height: 6, borderRadius: 3, backgroundColor: color.text.primary },
   routeDetail: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: space[12] },
   routeTexts: { flex: 1, gap: space[2] },
   routeKicker: { ...text.captionStrong, color: color.text.secondary },
   routeKickerDone: { color: color.accent.confirmation },
+  routeKickerNext: { color: color.progress.fill },
   routeTitle: { ...text.cardTitleCompact, color: color.text.primary },
   routeCount: { ...text.label, color: color.text.primary },
   routeSum: { ...text.small, color: color.text.secondary },
