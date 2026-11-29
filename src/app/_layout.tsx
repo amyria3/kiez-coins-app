@@ -166,7 +166,7 @@ function RootStack() {
         <StatusBar style={intro || scheme === 'dark' ? 'light' : 'dark'} />
         {/* Hinweise erst nach dem Startbildschirm, sonst liegen sie über ihm oder laufen ungesehen darunter ab */}
         {intro ? null : <BadgeNotice />}
-        {/* Desktop-Fassung ab 900 px: Seitenleiste links, Inhalt in Lesebreite (Daria, 2026-11-28, components/DesktopNav.tsx) */}
+        {/* Desktop-Fassung ab 680 px (`DESKTOP_FROM`): Seitenleiste links, Inhalt in Lesebreite (Daria, 2026-11-28, components/DesktopNav.tsx) */}
         <DesktopFrame>
         <Stack
           key={languageChanges}
