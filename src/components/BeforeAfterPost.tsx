@@ -9,17 +9,18 @@ import { t } from '../data/texts';
 import type { ImageSource } from '../data/types';
 import { useCanShare, useShareChallenge } from '../data/shareChallenge';
 
-import { color, font, motion, radius, size, space, stroke, text, withAlpha } from '../theme/tokens';
-import { hiddenText, useHideName } from './AuthorRow';
+import { color, font, motion, photoTag, radius, size, space, stroke, text } from '../theme/tokens';
 import type { ChallengePostProps } from './ChallengePost';
 import { Icon } from './icons/Icon';
 import { IconButton } from './IconButton';
 import { Text } from './T';
+import { FEED_POST_MAX_WIDTH } from '../theme/layout';
 import { isMono } from '../theme/look';
 import { useAccentColor } from '../theme/signal';
 import { LikeCount } from './LikeCount';
 import { BeforeAfterText } from './WithMentions';
 import { PhotoFade } from './PhotoFade';
+import { PostMeta, postPlace } from './PostMeta';
 
 /** Anteil des Vorher-Fotos an der Höhe: im Ruhezustand 1/3, vergrößert 5/6 (Daria, 23.10.2026) */
 const SPLIT = { none: 1 / 3, before: 5 / 6, after: 1 / 6 } as const;
@@ -113,7 +114,7 @@ export function BeforeAfterPair({ before, after, beforeText, afterText, height, 
           accessible
           accessibilityLabel={t('Dauer {duration}', { duration })}
         >
-          <Icon name="clock-filled" size={12} color={color.text.primary} />
+          <Icon name="clock-filled" size={12} color={photoTag.durationInk} />
           <Text style={styles.durationText}>{duration}</Text>
         </Animated.View>
       ) : null}
@@ -144,7 +145,7 @@ function TextFace({ value }: { value?: string }) {
 function Tag({ label }: { label: string }) {
   return (
     <View style={styles.tag}>
-      <BlurView intensity={30} tint="dark" style={StyleSheet.absoluteFill} />
+      {photoTag.blur ? <BlurView intensity={30} tint="dark" style={StyleSheet.absoluteFill} /> : null}
       <Text style={styles.tagText}>{t(label)}</Text>
     </View>
   );
@@ -227,10 +228,8 @@ function Actions({ challenge, onPress, onCommentPress, onLike, onManage, end }: 
 function KiezBeforeAfter(props: ChallengePostProps) {
   const { challenge, author, distance, onPress } = props;
   const { before, after, beforeText, afterText, duration } = useParts(props);
-  const hideName = useHideName(author);
   const framed = useGalleryFramed();
   const photoHeight = useGalleryPhotoHeight(KIEZ_HEIGHT);
-  const meta = [distance, formatRelative(challenge.createdAt)].filter(Boolean).join(' · ');
   const overlay = (
     <Pressable
       onPress={onPress}
@@ -241,12 +240,6 @@ function KiezBeforeAfter(props: ChallengePostProps) {
       {FADE ? null : <BlurView intensity={50} tint="dark" style={StyleSheet.absoluteFill} />}
       <Text style={styles.title} numberOfLines={2}>
         {challenge.title}
-      </Text>
-      <Text style={[styles.meta, FADE && styles.metaFaded]} numberOfLines={1}>
-        <Text noTranslate style={hideName ? hiddenText : undefined}>
-          {author.name}
-        </Text>
-        {meta ? ` · ${meta}` : null}
       </Text>
     </Pressable>
   );
@@ -266,8 +259,16 @@ function KiezBeforeAfter(props: ChallengePostProps) {
         rounded={!framed}
       />
       </GalleryFrame>
+      <PostMeta
+        author={author}
+        challengeId={challenge.id}
+        place={postPlace(challenge)}
+        time={formatRelative(challenge.createdAt)}
+        extra={[distance]}
+        nameAtRest
+      />
       {challenge.text ? (
-        <Pressable onPress={onPress} style={styles.textBlock}>
+        <Pressable onPress={onPress} style={[styles.textBlock, framed && styles.textFlush]}>
           {/* Me-Challenge: #vorher und #nachher zusammen höchstens drei Zeilen (Daria, 2026-11-09) */}
           <BeforeAfterText value={challenge.text} style={styles.body} />
         </Pressable>
@@ -293,46 +294,27 @@ const styles = StyleSheet.create({
   faceText: { ...text.cardTitle, color: color.text.onAccent },
   dim: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(0, 0, 0, 0.25)' },
   seam: { position: 'absolute', left: 0, right: 0, height: 2, marginTop: -1, backgroundColor: color.bg.screen },
-  tag: {
-    position: 'absolute',
-    top: space[12],
-    left: space[12],
-    paddingVertical: space[4],
-    paddingHorizontal: space[8],
-    borderRadius: radius.full,
-    overflow: 'hidden',
-    backgroundColor: color.overlay.medium,
-  },
-  tagText: {
-    ...text.tag,
-    letterSpacing: 0.4,
-    textTransform: 'none',
-    color: color.text.onPhoto,
-  },
+  // Marke auf dem Foto: Form, Fläche und Schrift aus `photoTag` (2026-11-29)
+  tag: { ...photoTag.box, position: 'absolute', top: space[12], left: space[12], overflow: 'hidden' },
+  tagText: photoTag.label,
   // Dauer an der Naht, rechts, halb über beiden Fotos
   duration: {
+    ...photoTag.duration,
     position: 'absolute',
     right: space[12],
-    marginTop: -13,
-    height: 26,
     flexDirection: 'row',
     alignItems: 'center',
     gap: space[6],
-    paddingLeft: space[8],
-    paddingRight: space[12],
-    borderRadius: radius.full,
-    backgroundColor: color.bg.screen,
     zIndex: 2,
   },
   // Ohne Nachher-Foto: oben rechts
   durationBottom: { top: space[12], marginTop: 0 },
-  durationText: { ...text.captionStrong, color: color.text.primary, fontVariant: ['tabular-nums'] },
+  durationText: { ...photoTag.durationLabel, fontVariant: ['tabular-nums'] },
   overlay: { position: 'absolute', left: space[12], right: space[12], bottom: space[12], zIndex: 3 },
   // Mono: bis an den Rand, der Verlauf läuft über der Leiste weich nach oben aus (Daria, 2026-11-25)
   overlayFaded: { left: 0, right: 0, bottom: 0, paddingHorizontal: space[12], paddingTop: space[48], paddingBottom: space[12] },
   fadeUp: { top: 0 },
   infoFaded: { backgroundColor: 'transparent', borderWidth: 0, borderRadius: 0, paddingHorizontal: space[4], paddingVertical: space[4] },
-  metaFaded: { color: withAlpha(color.text.onPhoto, 0.85) },
   info: {
     gap: space[6],
     paddingVertical: space[12],
@@ -344,9 +326,9 @@ const styles = StyleSheet.create({
     borderColor: color.line.hairline,
   },
   title: { ...text.cardTitle, color: color.text.onPhoto },
-  meta: { ...text.meta, color: color.text.secondary },
   // Look „Kiez“
-  post: { paddingHorizontal: space[16] },
+  // Höchstens so breit wie auf dem größten Handy (FEED_POST_MAX_WIDTH), linksbündig mit der Spalte
+  post: { paddingHorizontal: space[16], width: '100%', maxWidth: FEED_POST_MAX_WIDTH },
   actions: { flexDirection: 'row', alignItems: 'center', paddingTop: space[4] },
   // In Mono so groß, dass die Zahl neben den größeren Linien-Icons optisch gleich groß wirkt (Daria, 2026-11-26)
   count: { ...(isMono ? text.countLarge : text.bodyLarge), color: color.text.primary, fontVariant: ['tabular-nums'] },
@@ -361,6 +343,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: space[6],
   },
   textBlock: { paddingHorizontal: space[4], paddingBottom: space[8] },
+  // Unter einem Abzug bündig mit seiner Kante wie die Zeile darüber (PostMeta)
+  textFlush: { paddingHorizontal: 0 },
   body: { ...text.body, color: color.text.secondary },
   head: {
     flexDirection: 'row',

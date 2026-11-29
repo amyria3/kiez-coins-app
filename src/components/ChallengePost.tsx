@@ -1,33 +1,30 @@
 import { RoutinePill } from './RoutinePill';
 import { memo, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Animated, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Animated, Pressable, StyleSheet, View } from 'react-native';
 import { useCanShare, useShareChallenge } from '../data/shareChallenge';
 import { Text } from './T';
+import { FEED_POST_MAX_WIDTH } from '../theme/layout';
 import { isMono } from '../theme/look';
 import { LikeCount } from './LikeCount';
 import { Image } from 'expo-image';
-import { useRouter } from 'expo-router';
 import { BlurView } from 'expo-blur';
 
 import { formatBountyShort, formatRelative, formatRemainingShort } from '../data/format';
 import { isPostOnly, type Challenge, type User } from '../data/types';
-import { color, radius, size, space, stroke, text } from '../theme/tokens';
-import { Avatar, hiddenText, useHideName } from './AuthorRow';
+import { color, photoTag, radius, size, space, stroke, text } from '../theme/tokens';
 import { BeforeAfterPair, BeforeAfterPost } from './BeforeAfterPost';
 import { weChallengeAfter, joinedIds, maxParticipants, participationText } from '../data/weChallenge';
 
 import { BeforeAfterText, PHOTO_TAG, WithMentions, postText, tagColor, useTagColor } from './WithMentions';
-import { BountyBadge, DoneReward, NameWithTestMark } from './Badges';
+import { BountyBadge, DoneReward } from './Badges';
 import { LivingCrystal } from './icons/Brand';
 import { Icon } from './icons/Icon';
 import { IconButton } from './IconButton';
 import { t } from '../data/texts';
 import { PhotoTextOverlay } from './PhotoText';
-import { PhotoFade } from './PhotoFade';
+import { PostMeta, postPlace } from './PostMeta';
 import { SheetPager, isTextPost } from './TextSheets';
 import { GalleryFrame, useGalleryActions, useGalleryFramed, useGalleryPhotoHeight } from './feed/GalleryFrame';
-
-const isWeb = Platform.OS === 'web';
 
 const COMPLETED = new Set(['confirmed', 'payment_open', 'paid_marked', 'paid']);
 
@@ -92,12 +89,11 @@ function KiezPost({
       : isPhoto
         ? formatRelative(challenge.createdAt)
         : formatRemainingShort(challenge.deadline).replace('Noch', 'noch');
-  const hideName = useHideName(author);
-  const router = useRouter();
-  const meta = [distance, state, spotsText(challenge, active)].filter(Boolean).join(' · ');
   const commentCount = challenge.comments.length;
 
-  // Einmal tippen zeigt, wer gepostet hat. Noch mal tippen (auch doppelt) oder lange drücken öffnet den Post.
+  // Einmal tippen zeigt bei Challenges den Namen unter der Karte. Noch mal tippen (auch doppelt) oder lange drücken öffnet den Post. Ist nichts verborgen, öffnet
+  // schon das erste Tippen.
+  const hasReveal = !isPostOnly(challenge.type);
   const [who, setWho] = useState(false);
   const whoAnim = useRef(new Animated.Value(0)).current;
   const hideTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -108,7 +104,7 @@ function KiezPost({
     return () => clearTimeout(hideTimer.current);
   }, [who, whoAnim]);
   const tap = () => {
-    if (who) {
+    if (who || !hasReveal) {
       setWho(false);
       onPress();
     } else setWho(true);
@@ -120,9 +116,10 @@ function KiezPost({
 
   // Bounty und Edensteine oben rechts auf dem Foto. Erledigt: Haken statt Kristall oder Münze, ohne Verlauf und
   // Bewegung, etwas kleiner (Daria, 2026-11-09). Geschlossen ohne Erledigung: keine Belohnung mehr.
+  // Klartext: dieselbe Fläche wie alle Marken auf Fotos (`photoTag`), sonst Blur
   const rewardBlur = image ? (
-    <View style={styles.badgeBlur}>
-      <BlurView intensity={30} tint="dark" style={StyleSheet.absoluteFill} />
+    <View style={[styles.badgeBlur, photoTag.blur ? null : styles.badgeTag]}>
+      {photoTag.blur ? <BlurView intensity={30} tint="dark" style={StyleSheet.absoluteFill} /> : null}
     </View>
   ) : null;
   const rewards = completed ? (
@@ -162,35 +159,27 @@ function KiezPost({
     </>
   );
 
-  const infoBar = (
-    <>
-      {challenge.title.trim() ? (
-        <Text style={styles.title} numberOfLines={2}>
-          {challenge.title}
-        </Text>
-      ) : null}
-      <View style={styles.metaRow}>
-        <Text style={styles.meta} numberOfLines={1}>
-          <Text noTranslate style={hideName ? hiddenText : undefined}>{author.name}</Text>
-          {meta ? ` · ${meta}` : null}
-        </Text>
-      </View>
-    </>
-  );
+  // Auf der Karte nur der Titel; Name, Ort und Zeit stehen in der Zeile unter der Karte (PostMeta)
+  const infoBar = challenge.title.trim() ? (
+    <Text style={styles.title} numberOfLines={2}>
+      {challenge.title}
+    </Text>
+  ) : null;
 
-  const placeOnPhoto = placeOf(challenge);
-  const posted = formatRelative(challenge.createdAt);
-  const tappedMeta = [posted, distance, isPhoto ? null : state, spotsText(challenge, active)].filter(Boolean).join(' · ');
-  // Oben nach dem Tippen: Ort vor der Zeit, dann der Rest (Daria, 2026-11-07)
-  const whoMeta = [placeOnPhoto, ...tappedMeta.split(' · ')]
-    .filter(Boolean)
-    .map((part) => part.replace(/ /g, '\u00A0'))
-    .join(' · ');
-  // Belohnung oben rechts: dann bleibt rechts Platz frei, sonst gleicher Rand links und rechts
-  const rewardsTop = !!image && ((!isWave && !!challenge.bountyAmount) || !!challenge.edensteine);
-  const placeTop = !!placeOnPhoto && !challenge.bountyAmount && !challenge.edensteine;
-  // Challenges zeigen ihren Titel immer auf dem Foto, ohne Blur, nur mit weichem Schatten (Daria, 2026-11-07)
-  const titleAlways = !isPostOnly(challenge.type) && !!challenge.title.trim();
+  // Eine Zeile unter der Karte für wer, wo, wann (Daria, 2026-11-29). Posts zeigen im Ruhezustand den Namen,
+  // Challenges den Ort; das erste Tippen zeigt alles.
+  const postMeta = (
+    <PostMeta
+      author={author}
+      challengeId={challenge.id}
+      place={postPlace(challenge)}
+      time={state}
+      extra={[distance, spotsText(challenge, active)]}
+      nameAtRest={isPostOnly(challenge.type)}
+      reveal={whoAnim}
+      revealed={who}
+    />
+  );
 
   // Knöpfe rechtsbündig, Verwalten links (Daria, 2026-11-09). Ohne Foto und ohne Textblätter stehen sie
   // in der grauen Karte (Daria, 2026-11-09).
@@ -252,32 +241,13 @@ function KiezPost({
     </View>
   );
 
-  // Name unter den Blättern. Im Galerie-Rahmen steht er unter dem Rahmen an der Stelle des Bildtexts, damit Foto- und
-  // Textposts dieselbe Anatomie haben: Fläche 4:5, Papierstreifen mit Knöpfen, darunter Text (Daria, 2026-11-29:
-  // „Möglich, das aneinander anzupassen?“). Auf dem Papier war die helle Schrift kaum lesbar.
-  const textPostWho = (
-    <View style={styles.metaRow}>
-      <Text noTranslate style={[styles.textPostName, hideName ? hiddenText : null]} numberOfLines={1}>
-        {author.name}
-      </Text>
-      {whoMeta ? (
-        <Animated.Text style={[styles.textPostMeta, { opacity: whoAnim }]} numberOfLines={1}>
-          {`· ${whoMeta}`}
-        </Animated.Text>
-      ) : null}
-    </View>
-  );
-
   return (
     <View style={styles.post}>
       <GalleryFrame footer={inCard ? null : actionsBar}>
       {textPages ? (
-        // Post nur mit Text: Blätter zum Wischen, darunter der Name. Ort und Zeit erst nach dem ersten
-        // Tippen, wie beim Foto; das zweite Tippen öffnet den Post (Daria, 2026-11-07)
-        <View>
-          <TextCard pages={textPages} title={challenge.title} fontKey={challenge.sheetFont} onPress={tap} />
-          {framed ? null : <View style={[styles.info, styles.infoPlain]}>{textPostWho}</View>}
-        </View>
+        // Post nur mit Text: Blätter zum Wischen. Das erste Tippen zeigt Ort und Zeit unter der Karte, das zweite
+        // öffnet den Post (Daria, 2026-11-07)
+        <TextCard pages={textPages} title={challenge.title} fontKey={challenge.sheetFont} onPress={tap} />
       ) : after ? (
         // Erledigte We-Challenge: Bildpaar wie bei der Me-Challenge, Glasleiste unten, Bounty und Edensteine oben rechts
         <View>
@@ -314,7 +284,7 @@ function KiezPost({
           delayLongPress={350}
           accessibilityRole="button"
           accessibilityLabel={t('{title} öffnen', { title: challenge.title.trim() || t('Foto') })}
-          accessibilityHint={t('Tippe einmal, um den Namen anzuzeigen, oder zweimal oder lange, um den Post zu öffnen.')}
+          accessibilityHint={hasReveal ? t('Tippe einmal, um den Namen anzuzeigen, oder zweimal oder lange, um den Post zu öffnen.') : undefined}
           accessibilityActions={[{ name: 'activate' }]}
           onAccessibilityAction={open}
           style={({ pressed }) => [styles.cardPress, !image && styles.cardPressNoPhoto, inCard && styles.cardPressWithActions, pressed && styles.pressed]}
@@ -332,86 +302,23 @@ function KiezPost({
               <Text style={styles.waveText}>Wave</Text>
             </View>
           ) : null}
-          {image && placeTop ? (
-            // Ort probeweise oben rechts, solange dort keine Belohnung liegt (Daria, 2026-11-07)
-            <Animated.View
-              pointerEvents="none"
-              style={[styles.placeTopRight, { opacity: whoAnim.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) }]}
-            >
-              <Icon name="map-pin" size={14} color={color.text.onPhoto} />
-              <Text style={styles.placeOnPhotoText} numberOfLines={1}>
-                {placeOnPhoto}
-              </Text>
-            </Animated.View>
-          ) : null}
           {image ? (
-            // Erst nur der Ort auf dem Foto, ohne Glasleiste. Nach dem Tippen Glasleiste mit Titel,
-            // Name und wann gepostet (Daria, 2026-11-05).
-            <View>
-              {tagOnPhoto ? (
-                // Marke unten links; steht dort schon der Ort, rückt sie darüber. Beim Tippen blendet sie aus wie der Ort.
-                <Animated.View
-                  pointerEvents="none"
-                  style={[
-                    styles.placeOnPhoto,
-                    placeTop ? null : styles.tagAbovePlace,
-                    { opacity: whoAnim.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) },
-                  ]}
-                >
+            // Auf dem Foto unten links nur, was zum Bild gehört: #InDiesemMoment und der Titel, ohne Fläche mit weichem
+            // Schatten (Daria, 2026-11-07). Name, Ort und Zeit stehen unter der Karte (PostMeta, 2026-11-29).
+            tagOnPhoto || challenge.title.trim() ? (
+              <View pointerEvents="none" style={styles.titleBlock}>
+                {tagOnPhoto ? (
                   <Text noTranslate style={[styles.tagOnPhotoText, { color: color.text.photoTag ?? tagColorHere(PHOTO_TAG) }]} numberOfLines={1}>
                     {PHOTO_TAG}
                   </Text>
-                </Animated.View>
-              ) : null}
-              {titleAlways ? (
-                // Titel bleibt stehen; der Ort darunter blendet beim Tippen aus wie sonst
-                <View pointerEvents="none" style={styles.titleBlock}>
+                ) : null}
+                {challenge.title.trim() ? (
                   <Text style={styles.titlePlainOnPhoto} numberOfLines={2}>
                     {challenge.title}
                   </Text>
-                  {placeTop || !placeOnPhoto ? null : (
-                    <Animated.View
-                      style={[styles.placeRow, { opacity: whoAnim.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) }]}
-                    >
-                      <Icon name="map-pin" size={14} color={color.text.onPhoto} />
-                      <Text style={styles.placeOnPhotoText} numberOfLines={1}>
-                        {placeOnPhoto}
-                      </Text>
-                    </Animated.View>
-                  )}
-                </View>
-              ) : placeTop ? null : (
-                <Animated.View
-                  pointerEvents="none"
-                  style={[styles.placeOnPhoto, { opacity: whoAnim.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }) }]}
-                >
-                  {/* Ortsangabe mit Pin davor (Daria, 2026-11-05) */}
-                  {placeOnPhoto ? <Icon name="map-pin" size={14} color={color.text.onPhoto} /> : null}
-                  <Text style={styles.placeOnPhotoText} numberOfLines={1}>
-                    {placeOnPhoto || challenge.title}
-                  </Text>
-                </Animated.View>
-              )}
-              {/* Name und Zeit stehen nach dem Tippen nur noch oben; die Leiste unten bleibt nur für einen Titel (Daria, 2026-11-07) */}
-              {challenge.title.trim() && !titleAlways ? (
-                <Animated.View
-                  pointerEvents="none"
-                  style={[
-                    styles.info,
-                    FADE ? styles.infoFadedSingle : styles.infoOnPhoto,
-                    {
-                      opacity: whoAnim,
-                      transform: [{ translateY: whoAnim.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) }],
-                    },
-                  ]}
-                >
-                  {FADE ? <PhotoFade style={styles.fadeSingle} /> : <BlurView intensity={50} tint="dark" style={StyleSheet.absoluteFill} />}
-                  <Text style={[styles.titleOnPhoto, FADE ? styles.onFade : null]} numberOfLines={2}>
-                    {challenge.title}
-                  </Text>
-                </Animated.View>
-              ) : null}
-            </View>
+                ) : null}
+              </View>
+            ) : null
           ) : (
             // Ohne Foto (Daria, 30.10.2026): keine leere Fläche, Titel und Name links, Belohnung rechts daneben
             <View style={styles.plainRow}>
@@ -427,59 +334,13 @@ function KiezPost({
             </View>
           )}
         </Pressable>
-          {/* Wer hat gepostet: nach dem ersten Tippen oben links, Bild und Name wie bei großen Foto-Apps */}
-          {/* Im Web liegt keine Deckkraft über dem Blur: Safari zeichnet backdrop-filter unter einer
-              blendenden Deckkraft nicht und lässt die Fläche beim Erscheinen flackern. Dort blendet nur
-              der Inhalt, der Blur kommt per CSS-Übergang (Daria, 2026-11-08). */}
-          <Animated.View
-            pointerEvents={who ? 'box-none' : 'none'}
-            style={[
-              styles.who,
-              rewardsTop ? styles.whoBesideRewards : null,
-              {
-                opacity: isWeb ? 1 : whoAnim,
-                transform: [{ translateY: whoAnim.interpolate({ inputRange: [0, 1], outputRange: [-12, 0] }) }],
-              },
-            ]}
-          >
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t('Profil von {name}', { name: author.name })}
-              onPress={() => {
-                setWho(false);
-                router.push({ pathname: '/user/[id]', params: { id: author.id, challengeId: challenge.id } });
-              }}
-              style={({ pressed }) => [styles.whoBox, isWeb ? (who ? styles.whoBoxWebShown : styles.whoBoxWebHidden) : null, pressed && !isWeb && styles.pressed]}
-            >
-              {({ pressed }) => (
-                <>
-                  {/* Abgerundete Fläche nur mit Blur, ohne Farbe (Daria, 2026-11-07) */}
-                  {isWeb ? null : <BlurView intensity={30} tint="default" style={StyleSheet.absoluteFill} />}
-                  <Animated.View style={[styles.whoRow, isWeb ? { opacity: pressed ? 0.9 : whoAnim } : null]}>
-                    <Avatar user={author} diameter={48} />
-                    <View style={styles.whoTexts}>
-                      <NameWithTestMark test={author.test}>
-                        <Text noTranslate style={[styles.whoName, hideName ? hiddenText : null]} numberOfLines={1}>
-                          {author.name}
-                        </Text>
-                      </NameWithTestMark>
-                      {/* Zu lang für eine Zeile: Umbruch nur nach einem Punkt, nie mitten in „vor 4 Std.“ (Daria, 2026-11-08) */}
-                      <Text style={styles.whoMeta} numberOfLines={2}>
-                        {whoMeta}
-                      </Text>
-                    </View>
-                  </Animated.View>
-                </>
-              )}
-            </Pressable>
-          </Animated.View>
           {inCard ? <View style={styles.cardActions}>{actionsBar}</View> : null}
         </View>
       )}
       </GalleryFrame>
-      {framed && textPages ? <View style={styles.textBlock}>{textPostWho}</View> : null}
-      {body ? (
-        <Pressable onPress={onPress} style={[styles.textBlock, inCard && styles.textBelowCard]}>
+      {postMeta}
+      {body && !textPages ? (
+        <Pressable onPress={onPress} style={[styles.textBlock, framed && styles.textFlush, inCard && styles.textBelowCard]}>
           {challenge.type === 'individual' ? (
             // We-Challenge: #vorher und #nachher zusammen höchstens drei Zeilen (Daria, 2026-11-09)
             <BeforeAfterText value={body} style={styles.body} />
@@ -492,7 +353,7 @@ function KiezPost({
         </Pressable>
       ) : null}
       {challenge.routineLabel ? (
-        <View style={[styles.textBlock, inCard && styles.textBelowCard]}>
+        <View style={[styles.textBlock, framed && styles.textFlush, inCard && styles.textBelowCard]}>
           <RoutinePill label={challenge.routineLabel} />
         </View>
       ) : null}
@@ -522,6 +383,9 @@ function TextCard({
 }) {
   const [w, setW] = useState(0);
   const framed = useGalleryFramed();
+  // Hebt sich das Blatt nicht vom Grund ab (Klartext: beide im hellen Weißton), steht der Text auf der Fläche der
+  // Karte, wie die Fotos (Daria, 2026-11-29). Im Rahmen trägt der Abzug die Fläche, das Blatt bleibt durchsichtig.
+  const paper = framed ? 'transparent' : color.sheet.paper === color.bg.screen ? color.bg.surface : undefined;
   return (
     <View onLayout={(e) => setW(Math.floor(e.nativeEvent.layout.width))}>
       <Pressable
@@ -530,7 +394,7 @@ function TextCard({
         accessibilityLabel={t('{title} öffnen', { title: title?.trim() || t('Text') })}
         style={({ pressed }) => [square || framed ? null : styles.textCard, pressed && styles.pressed]}
       >
-        {w ? <SheetPager pages={pages} title={title} width={w} fontKey={fontKey} /> : null}
+        {w ? <SheetPager pages={pages} title={title} width={w} fontKey={fontKey} paper={paper} /> : null}
       </Pressable>
     </View>
   );
@@ -540,7 +404,8 @@ function TextCard({
 const FADE = !!color.overlay.fade;
 
 const styles = StyleSheet.create({
-  post: { paddingHorizontal: space[16] },
+  // Höchstens so breit wie auf dem größten Handy (FEED_POST_MAX_WIDTH), linksbündig mit der Spalte
+  post: { paddingHorizontal: space[16], width: '100%', maxWidth: FEED_POST_MAX_WIDTH },
   // Blätter und Karten mit kleiner Rundung (Daria, 07.11.2026)
   textCard: { borderRadius: radius.post, overflow: 'hidden' },
   // Im Galerie-Rahmen der Desktop-Wand sind die Bilder eckig
@@ -591,18 +456,11 @@ const styles = StyleSheet.create({
   },
   // Ohne Foto: im Fluss rechts neben dem Titel statt absolut oben rechts
   plain: { paddingLeft: 0, paddingRight: 0, position: 'relative', top: 0, right: 0 },
-  // Tags getönt wie die Status-Tags, auf Fotos mit dunklem Glas darunter, Pille 8/4/6 (Daria, 2026-11-05)
-  waveTag: {
-    position: 'absolute',
-    top: space[12],
-    left: space[12],
-    paddingTop: space[4],
-    paddingBottom: space[6],
-    paddingHorizontal: space[8],
-    borderRadius: radius.full,
-    backgroundColor: color.overlay.heavy,
-  },
-  waveText: { ...text.caption, color: color.text.onPhotoAccent },
+  // Marke auf dem Foto: Form, Fläche und Schrift aus `photoTag` (2026-11-29)
+  waveTag: { ...photoTag.box, position: 'absolute', top: space[12], left: space[12] },
+  waveText: photoTag.label,
+  // Fläche unter Bounty und Edensteinen in Klartext: wie die Marken
+  badgeTag: { ...photoTag.box, backgroundColor: photoTag.box.backgroundColor, padding: 0, paddingTop: 0, paddingBottom: 0, paddingHorizontal: 0 },
   closedTag: {},
   closedText: { ...text.caption, color: color.text.secondary },
   // Verwalten bleibt immer ganz sichtbar links, die Knöpfe stehen rechtsbündig (Daria, 2026-11-09)
@@ -636,15 +494,7 @@ const styles = StyleSheet.create({
   },
   // Mono: keine Glasleiste, Text direkt auf dem Verlauf (PhotoFade)
   infoFaded: { paddingHorizontal: space[4], paddingBottom: space[4], paddingTop: 0, borderRadius: 0, overflow: 'visible' },
-  // Einzelnes Foto: Leiste reicht bis an den Kartenrand, der Verlauf läuft weit nach oben aus
-  infoFadedSingle: { margin: -space[12], paddingTop: space[48], paddingBottom: space[16], borderRadius: 0 },
-  fadeSingle: { top: -space[48] },
-  onFade: { color: color.text.onPhoto, textShadowColor: 'rgba(0,0,0,0.35)', textShadowOffset: { width: 0, height: 0 }, textShadowRadius: 6 },
   infoPlain: { paddingHorizontal: space[4] },
-  // Ort ohne Glasleiste: liegt unten links, Schatten statt Fläche
-  placeOnPhoto: { position: 'absolute', left: space[4], right: space[4], bottom: space[4], flexDirection: 'row', alignItems: 'center', gap: space[4] },
-  // #InDiesemMoment auf dem Foto: über dem Ort, wenn der unten links steht
-  tagAbovePlace: { bottom: space[4] + 24 },
   // Wie die Marken im Text: Unbounded in Rosa (color/accent/affection), mit weichem Schatten auf dem Foto (Daria, 2026-11-09)
   tagOnPhotoText: {
     ...text.photoLabel,
@@ -656,7 +506,6 @@ const styles = StyleSheet.create({
   },
   // Challenge-Titel ohne Fläche unten links, Ort direkt darunter
   titleBlock: { position: 'absolute', left: space[16], right: space[16], bottom: space[16], gap: space[4] },
-  placeRow: { flexDirection: 'row', alignItems: 'center', gap: space[4] },
   titlePlainOnPhoto: {
     ...text.photoTitle,
     color: color.text.onPhoto,
@@ -664,65 +513,7 @@ const styles = StyleSheet.create({
     textShadowOffset: { width: 0, height: 0 },
     textShadowRadius: 10,
   },
-  // Eigener Stil ohne bottom: mit top und bottom zugleich wurde die Zeile so hoch wie das Foto und
-  // der Ort stand mittig rechts statt oben rechts (Daria, 2026-11-07)
-  placeTopRight: { position: 'absolute', top: space[16], right: space[16], left: space[16], flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: space[4], zIndex: 3 },
-  // Ort deutlich leichter (Light statt SemiBold); weicher Schatten ohne Versatz liegt wie ein
-  // leichter Blur in Form der Buchstaben hinter dem Text (Daria, 2026-11-07)
-  placeOnPhotoText: {
-    ...text.photoMeta,
-    flexShrink: 1,
-    color: color.text.onPhoto,
-    textShadowColor: 'rgba(0,0,0,0.45)',
-    textShadowOffset: { width: 0, height: 0 },
-    textShadowRadius: 8,
-  },
-  who: {
-    position: 'absolute',
-    top: space[12],
-    left: space[12],
-    right: space[12],
-    flexDirection: 'row',
-    alignItems: 'center',
-    zIndex: 2,
-  },
-  whoBesideRewards: { right: 96 },
-  whoTexts: { flexShrink: 1 },
-  whoRow: { flexDirection: 'row', alignItems: 'center', gap: space[8] },
-  // Abgerundete Fläche wie die Leiste unten, aber nur Blur, keine Farbe
-  whoBox: {
-    flexShrink: 1,
-    paddingVertical: space[8],
-    paddingLeft: space[8],
-    paddingRight: space[16],
-    borderRadius: radius.md,
-    overflow: 'hidden',
-    borderWidth: stroke.ultraThin,
-    borderColor: color.line.hairline,
-  },
-  whoBoxWebShown: {
-    backdropFilter: 'blur(14px)',
-    WebkitBackdropFilter: 'blur(14px)',
-    transitionProperty: 'backdrop-filter, -webkit-backdrop-filter, border-color',
-    transitionDuration: '220ms',
-  } as object,
-  whoBoxWebHidden: {
-    backdropFilter: 'blur(0px)',
-    WebkitBackdropFilter: 'blur(0px)',
-    borderColor: 'transparent',
-    transitionProperty: 'backdrop-filter, -webkit-backdrop-filter, border-color',
-    transitionDuration: '160ms',
-  } as object,
-  // Leichter Schatten, damit Name und Zeit auf jedem Foto lesbar bleiben
-  // Text über dem Foto in Unbounded (breit, Kontrast zur Inter), etwas kleiner, weil die Schrift breit läuft
-  whoName: { ...text.photoLabel, color: color.text.primary, textShadowColor: 'rgba(0,0,0,0.6)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 6 },
-  whoMeta: { ...text.photoMetaSm, color: color.text.primary, opacity: 0.85, textShadowColor: 'rgba(0,0,0,0.6)', textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 6 },
   title: { ...text.cardTitle, color: color.text.primary },
-  titleOnPhoto: { ...text.photoTitle, color: color.text.primary },
-  metaRow: { flexDirection: 'row', alignItems: 'center', gap: space[8] },
-  meta: { ...text.meta, color: color.text.secondary, flex: 1 },
-  textPostName: { ...text.meta, color: color.text.primary, flexShrink: 0, maxWidth: '60%' },
-  textPostMeta: { ...text.meta, color: color.text.secondary, flex: 1 },
   actions: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingTop: space[4] },
   actionsButtons: { flexDirection: 'row', alignItems: 'center', flexShrink: 1 },
   // In Mono so groß, dass die Zahl neben den größeren Linien-Icons optisch gleich groß wirkt (Daria, 2026-11-26)
@@ -738,10 +529,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: space[6],
   },
   textBlock: { paddingHorizontal: space[4], paddingBottom: space[8] },
+  // Unter einem Abzug bündig mit seiner Kante wie die Zeile darüber (PostMeta)
+  textFlush: { paddingHorizontal: 0 },
   // Unter der grauen Karte mit den Knöpfen: Abstand wie sonst unter der Knopfzeile
   textBelowCard: { paddingTop: space[12] },
   body: { ...text.body, color: color.text.secondary },
 });
-
-/** Stadtteil, sonst Adresse. Posts in öffentlichen Gruppen zeigen ihren Ort, falls angegeben (Daria, 2026-11-12). */
-const placeOf = (c: Challenge) => (c.groupId && c.location.trim() ? c.location : (c.kiez?.split(',')[0] ?? c.location));
