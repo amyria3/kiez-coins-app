@@ -290,10 +290,10 @@ function KiezTabBar({ active, onFeedPress, onMenuPress, onCreatePress, routineAc
    * 2026-11-29: „Can yellow mark go under the plus and same with feed and kamera?“). Die Hauptaktion behält ihre
    * dunkle Fläche und liegt auf dem Marker.
    */
-  const group = (on: boolean, children: ReactNode) =>
+  const group = (on: boolean, children: ReactNode, tone?: string) =>
     isKlartext ? (
       <View style={styles.markGroup}>
-        {on ? <View style={styles.groupMarker} pointerEvents="none" /> : null}
+        {on ? <View style={[styles.groupMarker, tone ? { backgroundColor: tone } : null]} pointerEvents="none" /> : null}
         {children}
       </View>
     ) : (
@@ -375,7 +375,7 @@ function KiezTabBar({ active, onFeedPress, onMenuPress, onCreatePress, routineAc
         >
           <Icon name="feed" size={navSize(size.icon, feedOn)} color={feedOn ? color.nav.feed : color.nav.icon} />
         </Pressable>,
-        )}</>)}
+        )}</>, color.nav.markerFeed)}
         {/* Chat und Freund:innen (Daria, 22.10.2026) */}
         {slot(
         <Pressable
@@ -388,7 +388,7 @@ function KiezTabBar({ active, onFeedPress, onMenuPress, onCreatePress, routineAc
             if (active === 'menu') leave(-1, () => router.dismissTo('/chat'));
             else leave(1, () => router.push('/chat'));
           }}
-          style={({ pressed }) => [styles.item, active === 'chat' && styles.itemActive, pressed && styles.pressed]}
+          style={({ pressed }) => [styles.item, active === 'chat' && styles.itemActive, active === 'chat' && color.nav.markerChat ? { backgroundColor: color.nav.markerChat } : null, pressed && styles.pressed]}
         >
           <View>
             <Icon name="message" size={navSize(NAV_ICON.message, active === 'chat')} color={active === 'chat' ? color.nav.chat : color.nav.icon} />
