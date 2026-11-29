@@ -1,7 +1,17 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { authenticateHeader, handleRpc, parsePostInput, protectedResource, toolText, TOOLS } from '../supabase/functions/ki/mcp';
+import {
+  authenticateHeader,
+  handleRpc,
+  parseCrosspostInput,
+  parseListCount,
+  parsePostInput,
+  postPreview,
+  protectedResource,
+  toolText,
+  TOOLS,
+} from '../supabase/functions/ki/mcp';
 
 test('initialize nennt die erfragte Version, wenn bekannt', async () => {
   const res = (await handleRpc({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18' } }, {})) as {
@@ -25,9 +35,9 @@ test('Benachrichtigungen bekommen keine Antwort', async () => {
 test('tools/list liefert die Werkzeuge, lesende mit readOnlyHint', async () => {
   const res = (await handleRpc({ jsonrpc: '2.0', id: 2, method: 'tools/list' }, {})) as { result: { tools: typeof TOOLS } };
   const names = res.result.tools.map((t) => t.name);
-  assert.deepEqual(names, ['list_platforms', 'create_post']);
-  assert.equal(res.result.tools[0].annotations.readOnlyHint, true);
-  assert.equal(res.result.tools[1].annotations.readOnlyHint, false);
+  assert.deepEqual(names, ['list_platforms', 'create_post', 'list_posts', 'crosspost_post']);
+  const readOnly = Object.fromEntries(res.result.tools.map((t) => [t.name, t.annotations.readOnlyHint]));
+  assert.deepEqual(readOnly, { list_platforms: true, create_post: false, list_posts: true, crosspost_post: false });
 });
 
 test('tools/call ruft das Werkzeug, Fehler werden zu isError', async () => {
@@ -65,13 +75,12 @@ test('create_post: Entwurf geht nicht weiter', () => {
   assert.ok(!('error' in draft) && draft.draft && draft.body === '');
 });
 
-test('create_post: Beim Weiterposten ohne Beschreibung gilt der Anfang des Textes', () => {
-  const long = 'Wort '.repeat(200);
-  const input = parsePostInput({ text: long, weiterposten: ['bluesky', 'bluesky', 'mastodon'] });
+test('create_post: Beschreibung nur, wenn angegeben, auch beim Weiterposten', () => {
+  const input = parsePostInput({ text: 'Wort '.repeat(200), weiterposten: ['bluesky', 'bluesky', 'mastodon'] });
   assert.ok(!('error' in input));
   assert.deepEqual(input.platforms, ['bluesky', 'mastodon']);
-  assert.ok(input.body.length <= 500 && input.body.endsWith('…'));
-  const own = parsePostInput({ text: long, beschreibung: 'Kurz', weiterposten: ['bluesky'] });
+  assert.equal(input.body, '');
+  const own = parsePostInput({ text: 'x', beschreibung: 'Kurz', weiterposten: ['bluesky'] });
   assert.ok(!('error' in own) && own.body === 'Kurz');
 });
 
@@ -79,4 +88,30 @@ test('Metadaten der Ressource zeigen auf Supabase Auth', () => {
   const meta = protectedResource('https://x.supabase.co/functions/v1/ki', 'https://x.supabase.co');
   assert.deepEqual(meta.authorization_servers, ['https://x.supabase.co/auth/v1']);
   assert.equal(authenticateHeader('https://m'), 'Bearer resource_metadata="https://m"');
+});
+
+test('crosspost_post: ID auch als Link, Plattform ist Pflicht', () => {
+  const id = '8aeba417-f2e5-40a9-bdda-b91d1b5041c3';
+  assert.deepEqual(parseCrosspostInput({ post_id: id, weiterposten: ['mastodon', 'mastodon'] }), { id, platforms: ['mastodon'] });
+  assert.deepEqual(parseCrosspostInput({ post_id: `https://app.kiezcoins.de/challenge/${id.toUpperCase()}?x=1`, weiterposten: ['bluesky'] }), {
+    id,
+    platforms: ['bluesky'],
+  });
+  assert.ok('error' in parseCrosspostInput({ post_id: 'abc', weiterposten: ['bluesky'] }));
+  assert.ok('error' in parseCrosspostInput({ post_id: id, weiterposten: [] }));
+  assert.ok('error' in parseCrosspostInput({ post_id: id, weiterposten: ['myspace'] }));
+});
+
+test('list_posts: Anzahl zwischen 1 und 20, Standard 10', () => {
+  assert.equal(parseListCount(undefined), 10);
+  assert.equal(parseListCount(0), 1);
+  assert.equal(parseListCount(99), 20);
+  assert.equal(parseListCount(3.7), 3);
+});
+
+test('list_posts: Vorschau aus Beschreibung, sonst Text-Blatt, höchstens 120 Zeichen', () => {
+  assert.equal(postPreview('Eigene', ['Blatt']), 'Eigene');
+  assert.equal(postPreview('', ['  Blatt  ']), 'Blatt');
+  assert.equal(postPreview(null, []), '');
+  assert.ok(postPreview('', ['x'.repeat(900)]).length <= 120);
 });

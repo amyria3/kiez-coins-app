@@ -545,12 +545,15 @@ async function deleteMastodon(account: Account, link: string) {
 async function loadPost(admin: SupabaseClient, challengeId: string, look: Look): Promise<Omit<Post, 'link'>> {
   const { data: c, error } = await admin
     .from('challenges')
-    .select('id, title, body, author_id, image_path, image_after_path, image_before_path')
+    .select('id, title, body, pages, author_id, image_path, image_after_path, image_before_path')
     .eq('id', challengeId)
     .single();
   if (error || !c) throw new Error('challenge');
   const path = c.image_after_path ?? c.image_path ?? c.image_before_path;
-  return { id: c.id, title: (c.title ?? '').trim(), body: (c.body ?? '').trim(), ...(await loadImage(admin, path, c.id, c.author_id, look)) };
+  // Post nur mit Text (Migration 20261107000100): Ohne Beschreibung gehen die Blätter als Text weiter (2026-11-29)
+  const pages = Array.isArray(c.pages) ? (c.pages as unknown[]).filter((x): x is string => typeof x === 'string') : [];
+  const body = (c.body ?? '').trim() || pages.map((x) => x.trim()).filter(Boolean).join('\n\n');
+  return { id: c.id, title: (c.title ?? '').trim(), body, ...(await loadImage(admin, path, c.id, c.author_id, look)) };
 }
 
 /**
