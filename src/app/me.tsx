@@ -120,10 +120,10 @@ function Journey() {
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
       <ScrollView contentContainerStyle={[styles.content, { paddingHorizontal: gutter, gap: g.block, paddingBottom: insets.bottom + TAB_BAR_SPACE }]}>
-        {/* Kopf wie auf allen Unterseiten, auf einer gehobenen Fläche; darunter spricht der Kater. Die Krone bildet nur
-            der Kiez-Look aus (Daria, 2026-11-28). Tipp auf den Satz: zur Seite des Katers mit Sprüchen. */}
-        {/* Desktop: Die Überschrift steht auf der Höhe des Schriftzugs in der Seitenleiste, Zeile 1 des Rasters */}
-        <View style={[styles.hero, { marginHorizontal: -gutter, paddingHorizontal: gutter }, desktop && styles.heroDesk]}>
+        {/* Kopf wie auf allen Unterseiten, frei auf dem Grund ohne Fläche (Daria, 2026-11-29: „Weird Layout“); darunter
+            spricht der Kater. Tipp auf den Satz: zur Seite des Katers mit Sprüchen. */}
+        {/* Desktop: Die Überschrift steht in Zeile 2 des Rasters wie auf allen Seiten (heroDesk) */}
+        <View style={desktop ? styles.heroDesk : undefined}>
           <View style={styles.headBleed}>
             <PageHead motif={{ icon: 'crown', tint: color.accountCards.activity }} title={t('Was Du so machst')} />
           </View>
@@ -284,17 +284,8 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.8 },
   headBleed: { marginTop: -space[8] },
   saying: { ...text.saying, color: color.text.primary },
-  heroDesk: { paddingTop: space[48] },
-  // Kiez: Kopf und Spruch auf einer leicht gehobenen Fläche, unten rund, darunter beginnt der Inhalt (Daria, 2026-11-28)
-  hero: {
-    marginTop: -space[24],
-    paddingTop: space[24],
-    paddingBottom: space[24],
-    backgroundColor: color.bg.surface,
-    borderBottomLeftRadius: page.heroRadius,
-    borderBottomRightRadius: page.heroRadius,
-    overflow: 'hidden',
-  },
+  // Desktop: Überschrift in Zeile 2 des Rasters wie auf allen Seiten, auf der Höhe von „Auf dieser Seite“ (2026-11-29)
+  heroDesk: { paddingTop: 2 * space[48] + space[12] },
   // Klartext: Icons stehen mit einem Wortabstand zum Text, nie eingeklemmt (Daria, 2026-11-29)
   community: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: isKlartext ? space[6] : 3, rowGap: space[8] },
   communityIcons: { flexDirection: 'row', alignItems: 'center', gap: space[6] },

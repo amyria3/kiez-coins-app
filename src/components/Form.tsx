@@ -167,7 +167,7 @@ export function TextField({
 export function Chip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
   // Gewählt in der Akzentfarbe des Bereichs: lila, in „Me & Myself“ gelb (Daria, 2026-11-13)
   const accent = useAccentColor();
-  const line = useSpaceText().secondary;
+  const line = useSpaceText().primary;
   return (
     <Pressable
       accessibilityRole="radio"
@@ -422,8 +422,8 @@ function GlassSwitch({ label, value, onValueChange }: { label: string; value: bo
 /** Figma „RadioOption“ (Selected?) */
 export function RadioOption({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
   const accent = useAccentColor();
-  // Rand im Ton des Themes wie die Eingabefelder (Daria, 2026-11-24)
-  const line = { borderColor: useSpaceText().secondary };
+  // Linie in der Farbe der Schrift daneben (Daria, 2026-11-29: „unnötiger Unterschied in Farbe“), im Ton des Themes
+  const line = { borderColor: useSpaceText().primary };
   return (
     <Pressable
       accessibilityRole="radio"
@@ -454,7 +454,7 @@ export function CheckOption({
   trailing?: ReactNode;
 }) {
   const accent = useAccentColor();
-  const line = { borderColor: useSpaceText().secondary };
+  const line = { borderColor: useSpaceText().primary };
   return (
     <Pressable
       accessibilityRole="checkbox"
@@ -856,8 +856,8 @@ const styles = StyleSheet.create({
     width: 20,
     height: 20,
     borderRadius: radius.full,
-    borderWidth: 2,
-    borderColor: isKlartext ? color.text.primary : color.text.secondary,
+    borderWidth: isKlartext ? OUTLINE : 2,
+    borderColor: color.text.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -866,8 +866,8 @@ const styles = StyleSheet.create({
     width: 20,
     height: 20,
     borderRadius: radius.sm,
-    borderWidth: 2,
-    borderColor: isKlartext ? color.text.primary : color.text.secondary,
+    borderWidth: isKlartext ? OUTLINE : 2,
+    borderColor: color.text.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },

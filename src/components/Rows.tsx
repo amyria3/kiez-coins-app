@@ -230,7 +230,8 @@ const styles = StyleSheet.create({
   },
   navRow: { minHeight: 52 },
   groupRow: { flexDirection: 'row', alignItems: 'center', gap: space[12], paddingVertical: space[12], minHeight: page.row.minHeight, borderBottomWidth: 1, borderBottomColor: color.line.row },
-  groupLeading: { width: page.row.leadingWidth, height: 40, alignItems: page.row.leadingAlign, justifyContent: 'center', overflow: 'hidden' },
+  // Ohne overflow: hidden, damit kein Icon gekappt wird (Regel „Icons nie abschneiden“, Daria, 2026-11-29)
+  groupLeading: { width: page.row.leadingWidth, minHeight: 40, alignItems: page.row.leadingAlign, justifyContent: 'center' },
   navTitle: { ...text.listItemTitle, color: color.text.primary },
   // 14 pt statt 12, einzeilig (Daria, 2026-11-17)
   navDescription: { ...text.bodySm, color: color.text.secondary },
