@@ -21,7 +21,8 @@ import { color, space, text } from '../../theme/tokens';
 import { Text } from '../../components/T';
 import { getLanguage, getLanguageChoice, languages, t } from '../../data/texts';
 import { look, lookName } from '../../theme/look';
-import { MODES, useModes } from '../../data/features';
+import { MODES, useModes, useRoutineShown } from '../../data/features';
+import { useRoutineAvailable } from '../../data/routine';
 import { useGoBack } from '../../lib/goBack';
 import { myShowcases, showcasePublicLink, useShowcaseEnabled, type Showcase } from '../../data/showcase';
 import { installedVersionLabel } from '../../data/appRelease';
@@ -37,7 +38,13 @@ export default function Account() {
   const modes = useModes();
   // „Schaufenster“ unter Meine Gruppen (nicht „Mein“, es gehört zur Gruppe, Daria, 2026-11-12), wenn Schaufenster für die Person freigeschaltet ist (Daria, 2026-11-10)
   const showcase = useShowcaseEnabled();
-  const modesOn = MODES.filter((m) => modes.isVisible(m.key)).length;
+  // Zählung unter „Funktionen“: alles, was sich unter „Feeds & Modi“ als Ganzes ein- und ausblenden lässt, also
+  // die Routine (wenn freigeschaltet) und die vier Modi. Einstellungen darin wie „Bewegte Karten“ oder die Schalter
+  // für Bilder und Textposts zählen nicht mit. Vorher fehlte die Routine (Daria, 2026-11-29).
+  const routineAvailable = useRoutineAvailable();
+  const routineShown = useRoutineShown();
+  const featuresAll = MODES.length + (routineAvailable ? 1 : 0);
+  const featuresOn = MODES.filter((m) => modes.isVisible(m.key)).length + (routineAvailable && routineShown ? 1 : 0);
   // „Moderation“ nur für Personen in der Tabelle `moderators`
   const [moderator, setModerator] = useState(false);
   const [survey, setSurvey] = useState(false);
@@ -206,10 +213,10 @@ export default function Account() {
       </FieldGroup>
       <FieldGroup heading label="App">
         <NavGroup>
-          {/* Funktionen an- und abschalten (Daria, 24.10.2026), einzeilig als Zahl (Daria, 2026-11-17) */}
+          {/* Funktionen an- und abschalten (Daria, 24.10.2026), einzeilig als Zahl (Daria, 2026-11-17); Name wie die Seite „Funktionen“ statt „Meine Features“ (2026-11-29) */}
           <NavGroupRow
-            title="Meine Features"
-            description={t('{on} von {all} an', { on: modesOn, all: MODES.length })}
+            title="Funktionen"
+            description={t('{on} von {all} an', { on: featuresOn, all: featuresAll })}
             leading={<Icon name="switch" size={ROW_ICON} color={color.accountCards.ink} />}
             background={color.accountCards.functional[0]}
             onPress={() => router.push('/account/features')}

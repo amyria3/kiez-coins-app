@@ -56,11 +56,10 @@ export function BadgeOverview({ gutter = 0, part }: { gutter?: number; part?: 'e
           <SectionLabel>Das gibt es zu gewinnen</SectionLabel>
           {/* Fortschritts-Karten in einer Spalte (Muster in ProgressCard.tsx, 2026-11-29) */}
           <ProgressCardList>
-            {open.map((meta, i) => (
+            {open.map((meta) => (
               <ProgressCard
                 key={meta.kind}
                 id={meta.kind}
-                seed={i}
                 image={<BadgeIcon kind={meta.kind} size={56} muted />}
                 title={meta.name}
                 rule={meta.rule}
