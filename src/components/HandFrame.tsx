@@ -35,18 +35,24 @@ export function handRectPath(width: number, height: number, seed = 0, inset = 0.
   );
 }
 
+/** Strich und Lücke des gestrichelten Rahmens */
+const DASH = [6, 5];
+
 /** Liegt als erstes Kind in der Karte und füllt sie ganz aus. Die Karte selbst bleibt ohne Fläche und ohne Rand. */
 export const HandFrame = memo(function HandFrame({
   fill,
   line,
   seed = 0,
   tail = false,
+  dashed = false,
 }: {
   fill: string;
   line: string;
   seed?: number;
   /** Als Sprechblase mit spitzer Ecke unten links, mit `'right'` unten rechts (eigene Nachricht) */
   tail?: boolean | 'right';
+  /** Gestrichelt: noch offen, z. B. ein Abzeichen, das noch nicht gewonnen ist (Daria, 2026-11-29: „Gestrichelte Linie passt“) */
+  dashed?: boolean;
 }) {
   const [box, setBox] = useState({ w: 0, h: 0 });
   return (
@@ -60,7 +66,7 @@ export const HandFrame = memo(function HandFrame({
     >
       {box.w ? (
         <Svg width={box.w} height={box.h} style={tail === 'right' ? styles.mirror : undefined}>
-          <Path d={handRectPath(box.w, box.h, seed, 0.75, !!tail)} fill={fill} stroke={line} strokeWidth={strokeWidth.primary} />
+          <Path d={handRectPath(box.w, box.h, seed, 0.75, !!tail)} fill={fill} stroke={line} strokeWidth={strokeWidth.primary} strokeDasharray={dashed ? DASH : undefined} strokeLinecap={dashed ? 'round' : undefined} />
         </Svg>
       ) : null}
     </View>
