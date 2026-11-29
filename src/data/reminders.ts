@@ -184,7 +184,7 @@ export async function loadRoutineDays(from: Date, to: Date, now = new Date()): P
   const empty: RoutineDays = { done: new Set(), missed: new Set(), doneBy: new Map(), missedBy: new Map(), givenUpBy: new Map(), cancelledBy: new Map(), calledOffBy: new Map(), skippedBy: new Map() };
   const { data, error } = await supabase
     .from('reminders')
-    .select('id, want, weekdays, created_at, archived_at, on_date, at_time, until_time, ended_as');
+    .select('id, want, weekdays, created_at, archived_at, on_date, at_time, until_time, required, ended_as');
   if (error || !data?.length) return empty;
   const rows = data as unknown as {
     id: string;
@@ -195,6 +195,7 @@ export async function loadRoutineDays(from: Date, to: Date, now = new Date()): P
     on_date?: string | null;
     at_time?: string | null;
     until_time?: string | null;
+    required?: boolean | null;
     ended_as?: ReminderEnd | null;
   }[];
   const end = addDays(1, dayStart(to));
@@ -246,6 +247,18 @@ export async function loadRoutineDays(from: Date, to: Date, now = new Date()): P
         byDay(missedNames, day, r.want);
       }
     }
+  }
+  // Einmalige Pflicht, an ihrem Tag weder abgehakt noch ausgesetzt noch vorher beendet: ausgefallen wie ein fester
+  // Wochentag (2026-11-29, gleiche Regel wie die Rückschau in pastDay.ts). Vorgemerkte (nicht Pflicht) fallen nicht aus.
+  for (const r of rows) {
+    const day = r.on_date;
+    if (!day || r.weekdays?.length || r.required === false || r.ended_as === 'deleted') continue;
+    if (day < localDate(dayStart(from)) || day >= localDate(end) || day >= today) continue;
+    if (localDate(new Date(r.created_at)) > day) continue;
+    if (r.archived_at && localDate(new Date(r.archived_at)) <= day) continue;
+    if (doneBy.has(`${r.id} ${day}`) || skippedOn.has(`${r.id} ${day}`)) continue;
+    missed.add(day);
+    byDay(missedNames, day, r.want);
   }
   // Aufgegeben und abgebrochen zählen an dem Tag, an dem es passiert ist
   const givenUpBy = new Map<string, string[]>();

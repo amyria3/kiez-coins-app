@@ -2,7 +2,7 @@ import { StyleSheet } from 'react-native';
 
 import { handDrawn, isKlartext } from '../../theme/look';
 import { color, emphasis, font, radius, space, stroke, text, withAlpha } from '../../theme/tokens';
-import { DAY, INK, INK_SOFT, INK_TRACK, MUSTARD } from './constants';
+import { DAY, INK, INK_SOFT, INK_TRACK, LEGEND_DAY, MUSTARD } from './constants';
 
 export const styles = StyleSheet.create({
   calEnded: { ...text.bodySm, color: color.text.secondary, textAlign: 'right' },
@@ -156,6 +156,14 @@ export const styles = StyleSheet.create({
     textAlign: 'center',
     color: color.text.secondary,
   },
+  // Legende unter dem Monat (Klartext): Kreis und Wort dicht, zwischen den Paaren mehr Luft. 12 pt bis zu den Kreisen
+  // darüber (6 pt Zeilenabstand plus 6 pt)
+  legend: { flexDirection: 'row', alignItems: 'center', gap: space[16], marginTop: space[6] },
+  legendItem: { flexDirection: 'row', alignItems: 'center', gap: space[6] },
+  // Wie die Textzeile zum Tag darunter: beide zusammen erklären, was im Monat steht
+  legendText: { ...text.bodySm, color: color.text.secondary },
+  // 1 pt tiefer: so steht der Kreis mittig zu den Ziffern daneben, nicht zur Zeilenhöhe (Raster, 2026-11-29)
+  legendDay: { width: LEGEND_DAY, height: LEGEND_DAY, borderRadius: 999, backgroundColor: DAY, marginTop: 1 },
   calCell: { width: `${100 / 7}%`, alignItems: 'center' },
   calDay: {
     width: '88%',
@@ -178,6 +186,29 @@ export const styles = StyleSheet.create({
     ...text.bodyLarge,
     color: color.text.primary,
   },
+  /**
+   * Klartext: Marker unter der Zahl des gewählten Tags, wie markierter Text: 4 pt über die Ziffern hinaus, 18 hoch bei
+   * 12 pt hohen Ziffern, Ecken ungleich rund und leicht schräg wie mit dem Stift gezogen. Liegt in der Fläche, die die
+   * Blasen frei lassen.
+   */
+  calNumMarker: {
+    position: 'absolute',
+    left: '50%',
+    top: '50%',
+    width: 28,
+    height: 18,
+    marginLeft: -14,
+    marginTop: -9,
+    backgroundColor: color.nav.selectedFill ?? color.text.primary,
+    borderTopLeftRadius: 3,
+    borderTopRightRadius: 6,
+    borderBottomRightRadius: 4,
+    borderBottomLeftRadius: 7,
+    transform: [{ rotate: '-2deg' }],
+  },
+  calNumMarkerOne: { width: 20, marginLeft: -10 },
+  /** Auf dem Marker steht die Zahl in Tinte, auch im geschafften Kreis */
+  calNumPicked: { color: INK },
   calNumDone: { color: isKlartext ? color.bg.screen : INK, fontFamily: font.medium },
   // Klartext: Ausgefallen bleibt lesbar und wirkt nicht abgeschaltet (Daria, 2026-11-29: „wirkt so als könnte man das
   // nicht drücken“): Zahl in Tinte, Ring 1,5, Schraffur deutlich
