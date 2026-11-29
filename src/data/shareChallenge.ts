@@ -39,6 +39,21 @@ export function canShare(challenge: Challenge, userId: string | undefined): bool
   return true;
 }
 
+/**
+ * Darf man diesen Post an Freund:innen in KiezCoins schicken? (Daria, 2026-11-29) Nur Posts, die alle sehen: nicht
+ * privat, nicht sehr privat, keine Gruppe, kein Entwurf. Die Datenbank prüft beim Senden, dass man den Post selbst
+ * sieht; ob die Freund:in ihn sieht, regelt beim Lesen RLS.
+ */
+export function canSendToFriends(challenge: Challenge): boolean {
+  return (
+    !challenge.private &&
+    !challenge.veryPrivate &&
+    !challenge.groupId &&
+    challenge.status !== 'draft' &&
+    challenge.status !== 'deleted'
+  );
+}
+
 /** `canShare` mit der angemeldeten Person */
 export function useCanShare(): (challenge: Challenge) => boolean {
   const { currentUserId } = useStore();
@@ -111,7 +126,12 @@ export function useShareChallenge(): (challenge: Challenge) => Promise<void> {
       }
       return mode === 'live' ? `${title}\n${WEB_APP_URL}/challenge/${challenge.id}` : title;
     };
-    if (Platform.OS !== 'web') return shareText(await makeMessage());
+    const challengeId = (currentUserId || mode !== 'live') && canSendToFriends(challenge) ? challenge.id : undefined;
+    // Handy: mit Freund:innen der Dialog, sonst direkt das Teilen-Menü des Systems
+    if (Platform.OS !== 'web') {
+      if (challengeId && openShareDialog(makeMessage().then((message) => ({ files: [], message, challengeId })), (message) => void shareText(message))) return;
+      return shareText(await makeMessage());
+    }
 
     const author = users.find((u) => u.id === challenge.authorId);
     const key = [challenge.id, author?.name ?? '', imageUri(author?.avatar) ?? '', challenge.title, challenge.sheetFont, ...(challenge.pages ?? [])].join('\u0000');
@@ -130,8 +150,8 @@ export function useShareChallenge(): (challenge: Challenge) => Promise<void> {
         makeMessage(),
       ]).then(([result, message]) =>
         Array.isArray(result)
-          ? { files: result, message, slides: true }
-          : { files: result.files, message, slides: false, photos: result.photos },
+          ? { files: result, message, slides: true, challengeId }
+          : { files: result.files, message, slides: false, photos: result.photos, challengeId },
       );
       prepared.set(key, job);
       job.catch(() => prepared.delete(key));
