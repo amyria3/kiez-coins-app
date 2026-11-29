@@ -820,7 +820,8 @@ const klartextOverrides = {
     hatch: withAlpha(klartext.ink, 0.28),
     bubble: { event: klartext.bubbleEvent, task: klartext.bubbleTask, saved: klartext.bubbleSaved },
   },
-  progress: { fill: klartext.ink, open: klartext.inkSoft, track: klartext.hairline },
+  // Spur in Tinte zu 10 % wie in Mono: Die Haarlinie verschwand auf der Fläche der Karten (2026-11-29)
+  progress: { fill: klartext.ink, open: klartext.inkSoft, track: withAlpha(klartext.ink, 0.1) },
   // Offene Abzeichen: Darias helle Fassung auf Nebenschrift-Grau statt #B8B8B8, Weiß darauf 6,4 : 1 statt 1,9 : 1
   // (2026-11-29, Karten „Das gibt es zu gewinnen“: zu kontrastarm)
   badgeMuted: klartext.inkSoft,
