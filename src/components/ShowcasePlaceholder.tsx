@@ -138,21 +138,34 @@ export function StandardPosts({
         </Text>
         <Text style={[styles.posterFoot, styles.onInk]}>{`${name} hat jetzt ein Schaufenster. Neues erscheint hier.`}</Text>
       </View>
-      {rows.length ? (
-        <View style={[styles.poster, styles.posterLime]}>
-          <Text style={[styles.posterKicker, styles.onLime]}>{list.length ? 'Services' : 'Geöffnet'}</Text>
-          <View style={styles.posterList}>
-            {rows.map((x, i) => (
-              <View key={i} style={styles.posterRow}>
-                {list.length ? <Text style={[styles.posterNumber, styles.onLime]}>{String(i + 1).padStart(2, '0')}</Text> : null}
-                <Text noTranslate style={[styles.posterItem, styles.onLime]}>
-                  {x}
-                </Text>
-              </View>
-            ))}
+      {rows.length ? <ListPoster kicker={list.length ? 'Services' : 'Geöffnet'} rows={rows} numbered={!!list.length} /> : null}
+    </View>
+  );
+}
+
+/**
+ * Die Services als gelbgrünes Plakat (Daria, 2026-11-29): Ohne Posts steht es am Handy ganz oben, vor „Gut zu wissen“,
+ * statt als zweites Standard-Post weiter unten.
+ */
+export function ServicesPoster({ services }: { services?: string }) {
+  const list: string[] = serviceItems(services ?? '');
+  return list.length ? <ListPoster kicker="Services" rows={list} numbered /> : null;
+}
+
+function ListPoster({ kicker, rows, numbered }: { kicker: string; rows: string[]; numbered: boolean }) {
+  return (
+    <View style={[styles.poster, styles.posterLime]}>
+      <Text style={[styles.posterKicker, styles.onLime]}>{kicker}</Text>
+      <View style={styles.posterList}>
+        {rows.map((x, i) => (
+          <View key={i} style={styles.posterRow}>
+            {numbered ? <Text style={[styles.posterNumber, styles.onLime]}>{String(i + 1).padStart(2, '0')}</Text> : null}
+            <Text noTranslate style={[styles.posterItem, styles.onLime]}>
+              {x}
+            </Text>
           </View>
-        </View>
-      ) : null}
+        ))}
+      </View>
     </View>
   );
 }
