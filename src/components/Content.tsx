@@ -675,7 +675,9 @@ export function KaterCard({
   return (
     <View style={styles.katerRow}>
       <KaterCircle size={KATER_AVATAR} pulse={isMono ? breath : undefined} />
-      <Pressable accessibilityRole={role} accessibilityHint={accessibilityHint} onPress={onPress} disabled={!onPress} style={[styles.katerBubble, floating && styles.katerBubbleSolid, isMono && styles.katerBubbleGradient]}>
+      <Pressable accessibilityRole={role} accessibilityHint={accessibilityHint} onPress={onPress} disabled={!onPress} style={[styles.katerBubble, floating && styles.katerBubbleSolid, isMono && styles.katerBubbleGradient, isKlartext && styles.katerBubbleDrawn]}>
+        {/* Klartext: Blase mit gezeichneter Linie wie die Hinweise (Daria, 2026-11-29: „Bewusste abweichung, dass diese Sprechblase keinen Rand hat?“) */}
+        {isKlartext ? <HandFrame fill={floating ? KATER_BUBBLE_SOLID : KATER_BUBBLE} line={color.text.primary} seed={1} tail /> : null}
         {isMono ? (
           <>
             <Image source={CIRCLE_BACKDROP} style={StyleSheet.absoluteFill} contentFit="fill" />
@@ -1036,6 +1038,7 @@ const styles = StyleSheet.create({
   },
   // Größer als der Fließtext, der Kater spricht laut (Daria, 2026-11-11)
   katerBubbleSolid: { backgroundColor: KATER_BUBBLE_SOLID },
+  katerBubbleDrawn: { backgroundColor: 'transparent', borderWidth: 0 },
   katerBubbleGradient: { overflow: 'hidden' },
   katerText: { ...text.readingLarge, color: color.kater.bubbleText ?? color.text.primary, flexShrink: 1 },
   // Kreuz ragt in den Innenabstand, damit die Blase nicht höher wird als der Text
