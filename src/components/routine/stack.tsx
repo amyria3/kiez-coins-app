@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from 'react';
-import { Animated, PanResponder, Platform, Pressable, View, type LayoutChangeEvent, type PanResponderGestureState } from 'react-native';
+import { Animated, Easing, PanResponder, Platform, Pressable, View, type LayoutChangeEvent, type PanResponderGestureState } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { setFocusCard, useFocusCard } from '../../data/routineView';
@@ -23,6 +23,8 @@ import { stackStyles as styles } from './styles';
  */
 
 /** So weit schauen die hinteren Karten zugeklappt unten hervor, höchstens drei */
+/** Wie weit sich eine Karte beim Zeigen aus dem Stapel hochschiebt */
+const LIFT = 12;
 const PEEK = 9;
 const PEEK_MAX = 3;
 /** Aufgefächert: Abstand unter Zeit und Titel bis zur nächsten Karte */
@@ -345,6 +347,19 @@ export function DayStack({ cards, enter = 0 }: { cards: ReactElement[]; enter?: 
   // Desktop (Daria, 2026-11-28): Aufgefächert holt die Maus eine verdeckte Karte nach vorn, damit ihre zweite Zeile
   // lesbar ist. Nur der Blick, die Reihenfolge bleibt; Tippen holt sie wie bisher wirklich nach vorn.
   const [hovered, setHovered] = useState<string | null>(null);
+  // Beim Zeigen schiebt sich die Karte aus dem Stapel hoch und gleitet zurück an ihren Platz, dabei liegt sie obenauf
+  // (Daria, 2026-11-30: „karte schiebt sich hoch und dann wieder an ihren Platz zurück aber mit dem temporär
+  // notwendigen z-index“). Ruhig wie die Post-Karte: 160 ms hinauf, etwas langsamer zurück.
+  const lift = useRef(new Animated.Value(0)).current;
+  const hoverIn = (key: string) => {
+    setHovered(key);
+    lift.stopAnimation();
+    lift.setValue(0);
+    Animated.sequence([
+      Animated.timing(lift, { toValue: -LIFT, duration: 160, easing: Easing.out(Easing.cubic), useNativeDriver: false }),
+      Animated.timing(lift, { toValue: 0, duration: 240, easing: Easing.inOut(Easing.cubic), useNativeDriver: false }),
+    ]).start();
+  };
   const n = order.length;
   const frontIndex = n ? incoming.indexOf(order[0]) + 1 : 0;
   return (
@@ -378,7 +393,7 @@ export function DayStack({ cards, enter = 0 }: { cards: ReactElement[]; enter?: 
                       opacity: v.o,
                       transform: [
                         { translateX: v.x },
-                        { translateY: v.y },
+                        { translateY: lifted ? Animated.add(v.y, lift) : v.y },
                         { rotate: v.r.interpolate({ inputRange: [-90, 90], outputRange: ['-90deg', '90deg'] }) },
                         { scale: v.s },
                       ],
@@ -409,7 +424,7 @@ export function DayStack({ cards, enter = 0 }: { cards: ReactElement[]; enter?: 
                     <Pressable
                       style={styles.cover}
                       onPress={() => (open ? bringToFront(key, true) : setOpen(true))}
-                      onHoverIn={() => setHovered(key)}
+                      onHoverIn={() => hoverIn(key)}
                       onHoverOut={() => setHovered((h) => (h === key ? null : h))}
                       accessibilityRole="button"
                       accessibilityLabel={open ? t('Karte nach vorn holen') : t('Stapel auffächern')}

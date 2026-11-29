@@ -142,10 +142,8 @@ export function DesktopFrame({ children }: { children: ReactNode }) {
   // rollt in ihrer eigenen Fläche, der Balken saß deshalb im rechten Rand der Spalte, 24 px neben dem Inhalt, während
   // links Leiste und Fensterrand Luft gaben. Rollflächen, die an der rechten Kante der Spalte enden, reichen jetzt bis
   // zum Fensterrand und rücken ihren Inhalt um dieselbe Strecke zurück: Der Balken steht am Fensterrand, der Inhalt
-  // bleibt, wo er ist, und die Luft bis zum Balken ist so groß wie links. Mit rechter Spalte bleibt alles, wie es ist.
+  // bleibt, wo er ist, und die Luft bis zum Balken ist so groß wie links.
   const columnRef = useRef<View>(null);
-  const asideRef = useRef(false);
-  asideRef.current = wideNav && asideUsed;
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof document === 'undefined' || !desktop) return;
     const col = columnRef.current as unknown as HTMLElement | null;
@@ -154,7 +152,9 @@ export function DesktopFrame({ children }: { children: ReactNode }) {
     const apply = () => {
       frame = 0;
       const colRect = col.getBoundingClientRect();
-      const reach = asideRef.current ? 0 : Math.max(0, Math.round(document.documentElement.clientWidth - colRect.right));
+      // Auch mit rechter Spalte (Daria, 2026-11-30: „Immer noch links mehr space als rechts zur Scrollleiste“): Die
+      // Rollfläche reicht unter der rechten Spalte hindurch bis zum Fensterrand, die Spalte liegt darüber.
+      const reach = Math.max(0, Math.round(document.documentElement.clientWidth - colRect.right));
       col.querySelectorAll<HTMLElement>('div').forEach((el) => {
         const marked = el.dataset.kcEdge === '1';
         if (!marked) {
