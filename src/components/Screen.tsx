@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { color, motion, page, radius, size, space, text, scheme } from '../theme/tokens';
 import { isMono } from '../theme/look';
-import { useAppDimensions, useDesktop } from '../theme/layout';
+import { useAppDimensions, useDesktop, useReachesEdge } from '../theme/layout';
 import { useDesktopContentWidth } from './DesktopNav';
 import { ActionBar } from './ActionBar';
 import { CrownIcon, type CatMood } from './icons/Brand';
@@ -54,15 +54,16 @@ type SubScreenProps = {
  *
  * Linie und Anschnitt (Daria, 2026-11-29: „Das sieht nicht alligned aus“, „Illustration angeschnitten“):
  * - Die Überschrift steht auf der Linie des Inhalts. `inset` ist der Seitenrand der Seite, ohne Angabe 16.
- * - Angeschnitten wird die Illustration nur dort, wo der Kopf bis an den Rand des Bildschirms reicht. In der
- *   Desktop-Fassung endet der Kopf an der Spaltenkante mitten im Fenster, dort steht sie ganz und an der rechten Linie.
+ * - Angeschnitten wird die Illustration nur dort, wo der Kopf bis an den Rand des Fensters reicht (`useReachesEdge`).
+ *   Endet der Kopf an einer Kante mitten im Fenster (Desktop-Spalte, schmaler Rahmen, breite Seite), steht sie ganz
+ *   und an der rechten Linie.
  * - Sehr lange Zeilen lassen dem Kater wenig Platz. Er steht dann kleiner, statt als Streifen am Rand zu enden.
  */
 /** Eigenes Motiv im Seitenkopf: eines von Darias Symbolen, riesig und angeschnitten, in der Farbe des Bereichs */
 export type PageMotif = { icon: IconName | 'crown'; tint: string };
 
 export function PageHead({ title, note, fixed, motif, inset = space[16] }: { title: string; note?: string; fixed?: boolean; motif?: PageMotif; inset?: number }) {
-  const { desktop } = useDesktop();
+  const whole = !useReachesEdge();
   const words = title.split(' ');
   // Umbruch an dem Leerzeichen, das der Mitte am nächsten liegt
   let best = 1;
@@ -77,12 +78,12 @@ export function PageHead({ title, note, fixed, motif, inset = space[16] }: { tit
   return (
     <View style={[styles.pageHead, { paddingHorizontal: inset }, fixed && styles.pageHeadFixed]}>
       {!page.head.illustration ? null : motif ? (
-        <View style={[styles.pageHeadMotif, desktop && { right: inset + space[4] }]} pointerEvents="none">
+        <View style={[styles.pageHeadMotif, whole && { right: inset + space[4] }]} pointerEvents="none">
           {motif.icon === 'crown' ? <CrownIcon height={132} fill={motif.tint} /> : <Icon name={motif.icon} size={112} color={motif.tint} />}
         </View>
       ) : (
-        <View style={[styles.pageHeadCat, veryLong && styles.pageHeadCatSmall, desktop && { right: inset }]} pointerEvents="none">
-          <KaterCircle size={veryLong && !desktop ? 112 : long || desktop ? 170 : 190} glass={color.bg.screen} />
+        <View style={[styles.pageHeadCat, veryLong && styles.pageHeadCatSmall, whole && { right: inset }]} pointerEvents="none">
+          <KaterCircle size={whole ? (veryLong ? 132 : 170) : veryLong ? 112 : long ? 170 : 190} glass={color.bg.screen} />
         </View>
       )}
       <Text noTranslate style={[styles.pageHeadTitle, long && styles.pageHeadTitleLong, veryLong && styles.pageHeadTitleVeryLong]} accessibilityRole="header">
