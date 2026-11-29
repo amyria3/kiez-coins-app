@@ -196,7 +196,9 @@ export default function Chats() {
       </ScrollView>
       </Animated.View>
       {desktop ? (
-        <View style={styles.threadPane}>
+        // Rechts derselbe Rand wie bei jeder Seite: Der Verlauf bringt 16 mit, es fehlen bis zum Seitenrand noch 8. Sonst
+        // steht rechts weniger Luft als links (Daria, 2026-11-30: „Again Layout“, einzeln nachgemessen)
+        <View style={[styles.threadPane, { marginRight: Math.max(0, gutter - space[16]) }]}>
           {shown ? (
             <ChatThreadView key={shown.friend.id} id={shown.friend.id} name={shown.friend.name} embedded onRead={refresh} />
           ) : (

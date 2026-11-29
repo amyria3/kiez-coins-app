@@ -145,7 +145,7 @@ function Journey() {
             style={({ pressed }) => [styles.task, { padding: g.item }, pressed && styles.pressed]}
           >
             <Thumb entry={entry} size={64} />
-            <View style={styles.flex}>
+            <View style={isKlartext ? styles.shrink : styles.flex}>
               <Text style={styles.taskTitle} numberOfLines={1}>
                 {taskLabel(entry)}
               </Text>
@@ -290,6 +290,7 @@ const styles = StyleSheet.create({
   community: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: isKlartext ? space[6] : 3, rowGap: space[8] },
   communityIcons: { flexDirection: 'row', alignItems: 'center', gap: space[6] },
   communityText: { ...text.label, color: COMMUNITY },
+  shrink: { flexShrink: 1 },
   task: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -297,6 +298,12 @@ const styles = StyleSheet.create({
     // Die eine Aufgabe als Papierstück in Senf, die einzige laute Fläche über den Zielen (Daria, 2026-11-28)
     borderRadius: page.tileRadius,
     backgroundColor: color.turnCard.bg,
+    // Klartext: so breit wie der Inhalt, ohne Senf, eine feine Linie in Tinte. Senf heißt gewählt, und die Karte stand
+    // über die ganze Breite, obwohl nur Bild, zwei Zeilen und Pfeil darin stehen (Daria, 2026-11-30: „Diese Farbe und
+    // dieses Prinzip stören hier, auch ist die zuu laaaang“)
+    ...(isKlartext
+      ? { alignSelf: 'flex-start', maxWidth: '100%', backgroundColor: 'transparent', borderWidth: 1, borderColor: color.text.primary, gap: space[16] }
+      : null),
   },
   // Eine Hierarchie auf der ganzen Seite (2026-11-29): Kartentitel `cardTitle`, Nebenzeile `body`
   taskTitle: { ...text.cardTitle, color: color.turnCard.ink },
