@@ -20,6 +20,7 @@ import { Icon, LINE_SCALE, type IconName } from './icons/Icon';
 import { CrownIcon } from './icons/Brand';
 import { WORDMARK_BOTTOM, WORDMARK_LEFT, WORDMARK_LETTERS, WORDMARK_RIGHT, WORDMARK_TOP } from './icons/wordmarkLetters';
 import { Text } from './T';
+import { KaterCircle } from './Content';
 import type { TabKey } from './TabBar';
 
 /**
@@ -253,8 +254,11 @@ function Sidebar({ wide }: { wide: boolean }) {
       accessibilityRole="tablist"
     >
       {/* Sektor 1, Kopf: Logo auf Zeile 1, auf der Höhe der Schalter */}
-      <View style={styles.brand} accessibilityRole="header" accessibilityLabel="KiezCoins">
-        <Wordmark initial={!wide} />
+      {/* Wortbildmarke: Kater und Schriftzug, schmal nur der Kater (Daria, 2026-11-29: „Since we dont see the cat right
+          now we could as well see a logotype with Cat“). Der Kater kommt aus `KaterCircle`, in jedem Look in seiner Fassung. */}
+      <View style={[styles.brand, wide && styles.brandWide]} accessibilityRole="header" accessibilityLabel="KiezCoins">
+        <KaterCircle size={BRAND_CAT} />
+        {wide ? <Wordmark initial={false} /> : null}
       </View>
       {/* Sektor 2, Navigation: beginnt auf Zeile 2, auf einer Linie mit dem Inhalt und der rechten Spalte */}
       {routineOn ? (
@@ -429,6 +433,8 @@ function Wordmark({ initial }: { initial: boolean }) {
 /** Schriftfarbe wie in assets/marke/wortbildmarke.svg, wenn der Look keine eigene setzt */
 const WORDMARK_INK = '#7E94FF';
 const WORDMARK_HEIGHT = 30;
+/** Kater der Wortbildmarke: so hoch wie ein Eintrag ohne Rand */
+const BRAND_CAT = 44;
 
 const SIDE_WIDE = DESKTOP_SIDE_WIDTH;
 /** Schmale Icon-Leiste: Einträge 48 breit, je 24 Luft zum Fensterrand und zur Mitte */
@@ -477,7 +483,8 @@ const styles = StyleSheet.create({
   sideRail: { width: SIDE_RAIL },
   // Zeile 1 des Rasters: Logo auf der Höhe der Schalter. Darunter 48 px, dann beginnt mit „Posten“ Zeile 2,
   // auf einer Linie mit der ersten Reihe Posts und dem Kater rechts (Daria, 2026-11-28).
-  brand: { height: ITEM, justifyContent: 'center', paddingHorizontal: space[8], marginTop: space[8], marginBottom: GRID - space[4] },
+  brand: { height: ITEM, justifyContent: 'center', marginTop: space[8], marginBottom: GRID - space[4] },
+  brandWide: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start', gap: space[12] },
   spring: { flex: 1, minHeight: space[24] },
   item: {
     flexDirection: 'row',
