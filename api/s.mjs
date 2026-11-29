@@ -256,7 +256,7 @@ function eintrag(x) {
     </div></article>`;
 }
 
-// Digitale Visitenkarte auf der Schaufenster-Seite: nur die Vorschau und „Digitale Visitenkarte öffnen“ (Daria, 2026-11-23). Die Vorschau
+// Digitale Visitenkarte auf der Schaufenster-Seite: nur ein Einstieg zur Karte (Daria, 2026-11-23, Teaser seit 2026-11-29). Die Vorschau
 // ist überall dieselbe (2026-11-23): das Bild /s/<kurzname>/visitenkarte.png, das auch Messenger beim geteilten Link
 // zeigen (_visitenkarte-bild.mjs). Die druckbare Karte (vorne und hinten) gibt es nur in der Verwaltung der App.
 // Teilen, Speichern, QR-Code und Mail stehen auf der Karte in der Web-App; /s/<kurzname>/visitenkarte leitet dorthin
@@ -267,18 +267,33 @@ function visitenkarte(s, via, team, fassung) {
   // Attribute. Ohne height: auto galten die 630 px Höhe bei voller Breite, und `.geteilt img` (Fotos der Posts, cover)
   // schnitt die Karte riesig vergrößert zu.
   const ziel = `/s/${s.slug}/visitenkarte?von=schaufenster${via === 'karte' ? '&via=karte' : ''}${team ? '&als=team' : ''}`;
-  // Die Seite zeigt die Karte zweimal (rechte Spalte am Desktop, Schluss am Handy); der Stil kommt einmal mit
+  // Die Seite zeigt die Karte zweimal (rechte Spalte am Desktop, Schluss am Handy); der Stil kommt einmal mit.
+  // Ein klarer Einstieg statt der Karte selbst (Daria, 2026-11-29: „wirkt nicht wie ein Button … sondern wie das Ergebnis
+  // selbst“): eine dunkle Kachel, aus der die Karte schräg und angeschnitten ragt, dazu was dahinter wartet und ein Pfeil.
+  // Die ganze Kachel ist der Link. Farben fest wie die Standard-Posts.
   const stil = fassung === 'schmal' ? '' : `<style>
 .geteilt .sf-vk { margin: 0 0 56px; max-width: 420px; }
-.geteilt .sf-vk-bild { display: block; width: 100%; height: auto; object-fit: contain; aspect-ratio: ${BILD_B} / ${BILD_H}; border-radius: 10px; margin: 0 0 24px; background: #F0FFA6; }
-.geteilt .sf-vk a.sf-vk-haupt { display: flex; align-items: center; justify-content: center; min-height: 50px; padding: 13px 20px; box-sizing: border-box;
-  border-radius: 999px; background: var(--text); color: var(--bg); font: 500 16px/1.25 Inter, sans-serif; letter-spacing: .01em; text-decoration: none; }
+.geteilt a.sf-vk-teaser { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 16px; position: relative; overflow: hidden;
+  min-height: 200px; padding: 20px; box-sizing: border-box; border-radius: 14px; background: #161616; color: #F0FFA6; text-decoration: none; }
+.geteilt .sf-vk-teaser img.sf-vk-bild { position: absolute; z-index: 0; top: -22px; right: -36px; width: 200px; height: auto; margin: 0;
+  aspect-ratio: ${BILD_B} / ${BILD_H}; object-fit: contain; border-radius: 8px; background: #F0FFA6; transform: rotate(-8deg);
+  box-shadow: 0 10px 24px rgba(0,0,0,.35); }
+.geteilt .sf-vk-text { position: relative; z-index: 1; }
+.geteilt .sf-vk-titel { display: block; margin: 0 0 6px; font: 500 20px/1.15 Unbounded, var(--display); }
+.geteilt .sf-vk-sub { display: block; font: 400 13px/1.4 Inter, sans-serif; opacity: .8; }
+.geteilt .sf-vk-pfeil { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px;
+  border-radius: 50%; background: #F0FFA6; color: #161616; transition: transform .15s; }
+.geteilt a.sf-vk-teaser:hover .sf-vk-pfeil { transform: translateX(3px); }
+.geteilt a.sf-vk-teaser:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
 </style>`;
   return `${stil}
   <h2 class="sf-abschnitt">Digitale Visitenkarte</h2>
   <section class="sf-vk" aria-label="Digitale Visitenkarte">
-    <a href="${esc(ziel)}"><img class="sf-vk-bild" src="/s/${esc(s.slug)}/visitenkarte.png" width="${BILD_B}" height="${BILD_H}" loading="lazy" alt="Digitale Visitenkarte von ${esc(s.name)}"></a>
-    <a class="sf-vk-haupt" href="${esc(ziel)}">Digitale Visitenkarte öffnen</a>
+    <a class="sf-vk-teaser" href="${esc(ziel)}">
+      <img class="sf-vk-bild" src="/s/${esc(s.slug)}/visitenkarte.png" width="${BILD_B}" height="${BILD_H}" loading="lazy" alt="">
+      <span class="sf-vk-text"><span class="sf-vk-titel">Visitenkarte öffnen</span><span class="sf-vk-sub">Kontakt speichern, teilen oder als QR&#8209;Code zeigen</span></span>
+      <span class="sf-vk-pfeil" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+    </a>
   </section>`;
 }
 
@@ -570,11 +585,6 @@ ${
   /* Rechte Spalte ohne Linie oben, beginnt auf Höhe der Beschreibung (Claude-Review, von Daria bestätigt 2026-11-28) */
   .geteilt .sf-seite .sf-fakten { border-top: 0; }
   .geteilt .sf-seite .sf-fakt:first-child { padding-top: 4px; }
-  /* Visitenkarte rechts: das Bild ist der Link, darunter ein Textlink statt eines zweiten schwarzen Knopfs neben „Folgen“
-     (Claude-Review, von Daria bestätigt 2026-11-28) */
-  .geteilt .sf-seite .sf-vk .sf-vk-bild { margin-bottom: 12px; }
-  .geteilt .sf-seite .sf-vk a.sf-vk-haupt { display: inline; min-height: 0; padding: 0; border-radius: 0; background: none; color: var(--text);
-    font: 500 14px/20px Inter, sans-serif; text-decoration: underline; text-underline-offset: 3px; }
 }
 /* Standard-Post als kleines Plakat (Daria, 2026-11-28), siehe standardPosts() */
 .geteilt .sf-plakat { display: flex; flex-direction: column; gap: 20px; min-height: 300px; padding: 24px; border-radius: 12px; box-sizing: border-box;
