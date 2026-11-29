@@ -1,6 +1,6 @@
 import { StyleSheet } from 'react-native';
 
-import { handDrawn } from '../../theme/look';
+import { handDrawn, isKlartext } from '../../theme/look';
 import { color, emphasis, font, radius, space, stroke, text, withAlpha } from '../../theme/tokens';
 import { DAY, INK, INK_SOFT, INK_TRACK, MUSTARD } from './constants';
 
@@ -183,7 +183,10 @@ export const styles = StyleSheet.create({
   // Kater über dem Kalender in den Stufen: Luft bis zur Woche
   stageKater: { marginBottom: space[16] },
   shortRow: { backgroundColor: DAY, borderRadius: radius.md, paddingHorizontal: space[12], paddingVertical: 10 },
-  shortRowOn: { borderWidth: 1.5, borderColor: color.text.primary, paddingHorizontal: space[12] - 1.5, paddingVertical: 10 - 1.5 },
+  // Klartext: Marker unter dem gewählten Tag statt Rahmen (Daria, 2026-11-29: „Highlight statt Pille“), so breit wie der Text
+  shortRowOn: isKlartext
+    ? { alignSelf: 'flex-start', maxWidth: '100%', backgroundColor: color.nav.selectedFill, borderTopLeftRadius: 3, borderTopRightRadius: 6, borderBottomRightRadius: 4, borderBottomLeftRadius: 7 }
+    : { borderWidth: 1.5, borderColor: color.text.primary, paddingHorizontal: space[12] - 1.5, paddingVertical: 10 - 1.5 },
   shortText: { marginTop: 0, color: color.text.primary },
   // Pille zum Schieben: breite Fläche zum Greifen, im Browser ohne Textauswahl und ohne Scrollen
   // Pille zum Schieben: breite Fläche zum Greifen, im Browser ohne Textauswahl und ohne Scrollen. Sie liegt auf einer
@@ -222,7 +225,10 @@ export const stackStyles = StyleSheet.create({
     borderRadius: radius.md,
     userSelect: 'none',
     // Auf hellem Grund feine Linie statt Schatten (Daria, 2026-11-28: „Alternative zum Schatten?“)
-    ...(handDrawn
+    // Klartext: ohne Schatten und ohne Rand, die Karte zeichnet ihren Rahmen selbst (2026-11-29)
+    ...(isKlartext
+      ? null
+      : handDrawn
       ? { shadowColor: '#000', shadowOpacity: 0.42, shadowRadius: 14, shadowOffset: { width: 0, height: 8 } }
       : { borderWidth: stroke.thin, borderColor: color.text.primary }),
   },
