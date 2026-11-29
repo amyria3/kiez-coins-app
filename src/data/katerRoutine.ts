@@ -29,6 +29,8 @@ export function katerLine(r: Reminder, now = new Date()): string {
   }
   // Ausgesetzt (Daria, 2026-11-27): kein Vorwurf, der Kater nimmt es locker
   if (r.skippedToday) return t('Heute ausgesetzt: {want}. Ich halte Dir den Platz warm.', { want });
+  // Auf morgen geschoben (Daria, 2026-11-29): ebenso locker
+  if (r.postponedToday) return t('Auf morgen geschoben: {want}. Morgen schau ich wieder vorbei.', { want });
   if (goal === 0) return t('Diese Woche ausgesetzt: {want}. Nächste Woche bin ich wieder dabei.', { want });
   if (r.weekdays) {
     if (r.doneToday) return t('Heute schon erledigt: {want}. Leg die Pfoten hoch.', { want });
@@ -159,7 +161,7 @@ export function katerMood(r: Reminder, now = new Date()): KaterMood {
   const goal = goalOf(r);
   if (r.doneToday) return 'freut sich';
   // Ausgesetzt: Der Kater ist nicht enttäuscht (Daria, 2026-11-27)
-  if (r.skippedToday || goal === 0) return 'chillig';
+  if (r.skippedToday || r.postponedToday || goal === 0) return 'chillig';
   if (r.doneThisWeek >= goal) return 'zufrieden';
   const nowMin = now.getHours() * 60 + now.getMinutes();
   const today = localDate(now);

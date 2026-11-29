@@ -40,6 +40,8 @@ export const RoutineList = memo(function RoutineList({
   onUndo,
   onSkip,
   onUndoSkip,
+  onPostpone,
+  onUndoPostpone,
   onChanged,
   onDragLock,
   showCalendar = true,
@@ -60,6 +62,9 @@ export const RoutineList = memo(function RoutineList({
   /** Einmal aussetzen und zurücknehmen, ohne Rückfrage (Daria, 2026-11-27, „Skip one“) */
   onSkip?: (r: Reminder) => void;
   onUndoSkip?: (r: Reminder) => void;
+  /** Auf morgen schieben und zurückholen, ohne Rückfrage (Daria, 2026-11-29) */
+  onPostpone?: (r: Reminder) => void;
+  onUndoPostpone?: (r: Reminder) => void;
   onChanged: () => void;
   /** Karte angehoben: Seite nicht scrollen (Daria, 2026-11-13) */
   onDragLock?: (on: boolean) => void;
@@ -142,7 +147,7 @@ export const RoutineList = memo(function RoutineList({
   const pastOfDay = isPast && past?.day === date ? past : undefined;
 
   const taskCard = (r: Reminder) => (
-    <TaskCard key={`r:${r.id}`} reminder={r} onDone={() => onDone(r)} onGiveUp={() => onEnd(r, 'given_up')} onCancel={() => onEnd(r, 'cancelled')} onEdit={() => onEdit(r)} onCopy={() => onCopy(r)} onDelete={() => onEnd(r, 'deleted')} onLater={() => snooze(r.id)} urgent={urgentOf(r)} onDragCancel={() => onEnd(r, 'cancelled', false)} onDragDelete={() => onEnd(r, 'deleted', false)} onUndo={() => onUndo(r)} onSkip={onSkip && (() => onSkip(r))} onUndoSkip={onUndoSkip && (() => onUndoSkip(r))} />
+    <TaskCard key={`r:${r.id}`} reminder={r} onDone={() => onDone(r)} onGiveUp={() => onEnd(r, 'given_up')} onCancel={() => onEnd(r, 'cancelled')} onEdit={() => onEdit(r)} onCopy={() => onCopy(r)} onDelete={() => onEnd(r, 'deleted')} onLater={() => snooze(r.id)} urgent={urgentOf(r)} onDragCancel={() => onEnd(r, 'cancelled', false)} onDragDelete={() => onEnd(r, 'deleted', false)} onUndo={() => onUndo(r)} onSkip={onSkip && (() => onSkip(r))} onUndoSkip={onUndoSkip && (() => onUndoSkip(r))} onPostpone={onPostpone && (() => onPostpone(r))} onUndoPostpone={onUndoPostpone && (() => onUndoPostpone(r))} />
   );
   const eventCard = (r: Reminder, bg: string) => (
     <EventCard key={`r:${r.id}`} reminder={r} bg={bg} onDone={() => onDone(r)} onEnd={() => onEnd(r, 'cancelled')} onEdit={() => onEdit(r)} onCopy={() => onCopy(r)} onDelete={() => onEnd(r, 'deleted')} onLater={() => snooze(r.id)} urgent={urgentOf(r)} onDragCancel={() => onEnd(r, 'cancelled', false)} onDragDelete={() => onEnd(r, 'deleted', false)} onUndo={() => onUndo(r)} />

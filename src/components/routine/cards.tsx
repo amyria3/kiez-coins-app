@@ -6,7 +6,7 @@ import { calCancelUrl, canCancel, minutesUntil, shortNoticeKind } from '../../da
 import { addToMyCalendar, eventDate, eventTime, type CalendarEvent } from '../../data/calendar';
 import { hideEvent } from '../../data/hiddenEvents';
 import { dayName, goalText, katerLine, weekdayShort, whenText } from '../../data/katerRoutine';
-import { canSkip, capitalize, goalOf, loadReminderWeek, outOfReachOf, plannedGoalOf, type Reminder } from '../../data/reminders';
+import { canPostpone, canSkip, capitalize, goalOf, loadReminderWeek, outOfReachOf, plannedGoalOf, type Reminder } from '../../data/reminders';
 import { weekBreakdown, type WeekDayState } from '../../data/reminderDates';
 import { getExpandedCard, setExpandedCard, useExpandedCard } from '../../data/routineView';
 import { asSingleEvent, eventWhen, saveEvent } from '../../data/showcase';
@@ -358,6 +358,8 @@ export function TaskCard({
   onUndo,
   onSkip,
   onUndoSkip,
+  onPostpone,
+  onUndoPostpone,
 }: {
   reminder: Reminder;
   onDone: () => void;
@@ -376,6 +378,9 @@ export function TaskCard({
   /** Einmal aussetzen und zurücknehmen (Daria, 2026-11-27, „Skip one“) */
   onSkip?: () => void;
   onUndoSkip?: () => void;
+  /** Auf morgen schieben und zurückholen (Daria, 2026-11-29) */
+  onPostpone?: () => void;
+  onUndoPostpone?: () => void;
 }) {
   const goal = goalOf(r);
   const planned = plannedGoalOf(r);
@@ -383,7 +388,7 @@ export function TaskCard({
   // Ausgegraut: ausgesetzt oder diese Woche nicht mehr zu schaffen (Daria, 2026-11-27). Sie stehen links, die Tage,
   // die noch vor einem liegen, rechts (Daria, 2026-11-28): grau, erledigt, offen.
   const greyed = Math.min(planned - done, planned - goal + outOfReachOf(r));
-  const resting = r.doneToday || !!r.skippedToday || r.doneThisWeek >= goal;
+  const resting = r.doneToday || !!r.skippedToday || !!r.postponedToday || r.doneThisWeek >= goal;
   // „Aussetzen“ steht als Knopf statt „Aufgeben“ (Daria, 2026-11-27); Aufgeben wandert dann ins Menü
   const skip = onSkip && canSkip(r) ? onSkip : undefined;
   // Fortschritt neben dem Kater statt darunter: Die Karte wird kompakter, wo der Platz reicht (Daria, 2026-11-27)
@@ -407,7 +412,9 @@ export function TaskCard({
     copy: onCopy,
     undo: r.doneToday ? onUndo : undefined,
     undoSkip: r.skippedToday ? onUndoSkip : undefined,
+    undoPostpone: r.postponedToday ? onUndoPostpone : undefined,
     later: resting ? undefined : onLater,
+    tomorrow: !resting && canPostpone(r) ? onPostpone : undefined,
     giveUp: (resting || skip) && !finished ? onGiveUp : undefined,
     end: finished ? undefined : { label: 'Das hier abbrechen', run: onCancel },
     remove: resting ? onDelete : undefined,
@@ -442,6 +449,8 @@ export function TaskCard({
             <DoneState label="Heute erledigt" onUndo={onUndo} />
           ) : r.skippedToday ? (
             <DoneState label="Heute ausgesetzt" onUndo={onUndoSkip} />
+          ) : r.postponedToday ? (
+            <DoneState label="Auf morgen geschoben" hint="Tippen holt sie zurück auf heute" onUndo={onUndoPostpone} />
           ) : (
             <Text style={styles.state}>{goal === 0 ? 'Diese Woche ausgesetzt' : 'Ziel erreicht'}</Text>
           )}
@@ -669,16 +678,20 @@ function Segment({ state }: { state: 'open' | 'done' | 'greyed' }) {
 
 /**
  * Menü jeder eigenen Karte in fester Reihenfolge (Daria, 2026-11-13, „Check consistency“): Bearbeiten, Kopie
- * erstellen, Haken bzw. Aussetzen zurücknehmen oder Später, Aufgeben, Abbrechen bzw. Absagen, Löschen. Es steht nur, was
- * zum Zustand passt: Später nur offen, Haken zurücknehmen und Löschen nur erledigt (seit 2026-11-18), Aufgeben im Menü,
- * sobald der Knopf „Aussetzen“ heißt oder die Karte ruht (seit 2026-11-27).
+ * erstellen, Haken bzw. Aussetzen zurücknehmen oder Später, Auf morgen, Aufgeben, Abbrechen bzw. Absagen, Löschen. Es steht
+ * nur, was zum Zustand passt: Später nur offen, Haken zurücknehmen und Löschen nur erledigt (seit 2026-11-18), Aufgeben im
+ * Menü, sobald der Knopf „Aussetzen“ heißt oder die Karte ruht (seit 2026-11-27). „Auf morgen“ steht direkt unter
+ * „Später“ und nur, wenn `canPostpone` stimmt (Daria, 2026-11-29): Beide schieben die Karte nach hinten, das eine für eine
+ * Stunde, das andere bis morgen. Ein dritter Knopf auf der Karte wäre zu viel.
  */
 function menuItems(a: {
   edit?: () => void;
   copy?: () => void;
   undo?: () => void;
   undoSkip?: () => void;
+  undoPostpone?: () => void;
   later?: () => void;
+  tomorrow?: () => void;
   giveUp?: () => void;
   end?: { label: string; run: () => void };
   remove?: () => void;
@@ -688,7 +701,9 @@ function menuItems(a: {
     a.copy && { label: 'Kopie erstellen', onPress: a.copy },
     a.undo && { label: 'Haken zurücknehmen', onPress: a.undo },
     a.undoSkip && { label: 'Aussetzen zurücknehmen', onPress: a.undoSkip },
+    a.undoPostpone && { label: 'Zurück auf heute', onPress: a.undoPostpone },
     a.later && { label: 'Später', onPress: a.later },
+    a.tomorrow && { label: 'Auf morgen', onPress: a.tomorrow },
     a.giveUp && { label: 'Aufgeben', onPress: a.giveUp },
     a.end && { label: a.end.label, onPress: a.end.run },
     a.remove && { label: 'Löschen', onPress: a.remove },
@@ -699,8 +714,8 @@ function menuItems(a: {
  * „Heute erledigt“ bzw. „Erledigt“ (Daria, 2026-11-18, „Untick“): Sieht aus wie bisher, ein Tippen nimmt den Haken von
  * heute zurück. Für Vertipper; dasselbe steht im Menü als „Haken zurücknehmen“.
  */
-function DoneState({ label, onUndo }: { label: string; onUndo?: () => void }) {
-  const hint = useTexts()('Tippen nimmt den Haken zurück');
+function DoneState({ label, hint: hintText = 'Tippen nimmt den Haken zurück', onUndo }: { label: string; hint?: string; onUndo?: () => void }) {
+  const hint = useTexts()(hintText);
   if (!onUndo) return <Text style={styles.state}>{label}</Text>;
   return (
     <Pressable onPress={onUndo} accessibilityRole="button" accessibilityHint={hint} hitSlop={8} style={({ pressed }) => pressed && styles.pressed}>
