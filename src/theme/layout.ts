@@ -82,6 +82,19 @@ export function useDesktop() {
 }
 
 /**
+ * Reicht die Seite bis an den rechten Rand des Fensters? Nur dort darf eine Illustration angeschnitten sein (Daria,
+ * 2026-11-29: Kater im Kopf der Visitenkarte). In den Apps immer. Im Browser endet die Seite sonst an einer Kante mitten
+ * im Fenster: in der Desktop-Fassung an der Spalte, im schmalen Rahmen bei `WEB_MAX_WIDTH`, auf breiten Seiten ab
+ * `WEB_WIDE_FROM` am Innenrand.
+ */
+export function useReachesEdge() {
+  const { width } = useWindowDimensions();
+  const wide = useSyncExternalStore(subscribeWide, isWideWeb, () => false);
+  if (Platform.OS !== 'web') return true;
+  return wide ? width < WEB_WIDE_FROM : width <= WEB_MAX_WIDTH;
+}
+
+/**
  * Wie `useWindowDimensions`, im Browser aber höchstens `WEB_MAX_WIDTH` breit (auf breiten Seiten `WEB_WIDE_MAX_WIDTH`,
  * in der Desktop-Fassung `DESKTOP_CONTENT_WIDTH`).
  */
