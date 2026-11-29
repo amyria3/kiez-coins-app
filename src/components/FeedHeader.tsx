@@ -262,12 +262,18 @@ export function Segments<K extends string>(props: SegmentsProps<K>) {
   return <PillSegments {...props} />;
 }
 
+/** Höchstbreite eines Umschalters am Desktop */
+const SEGMENTS_DESKTOP_MAX = 460;
+
 type Box = { x: number; width: number; height: number };
 const sameBox = (a: Box | null, b: Box) => !!a && a.x === b.x && a.width === b.width && a.height === b.height;
 
 function PillSegments<K extends string>({ tabs, selectedKey, onChange, progress, accent = false, lead }: SegmentsProps<K>) {
   const signal = usePrivateSignal();
   const spaceAccent = useAccentColor();
+  // Am Desktop nicht über die ganze Spalte: Die Pillen verzerren sonst und stehen weit von ihrer Beschriftung
+  // (Designprinzipien 2026-11-29, Abweichung 9)
+  const { desktop: deskSegments } = useDesktop();
   // Helle Pille gleitet zum gewählten Reiter (Bewegung „Schranke“, etwas langsamer).
   // Der gewählte Reiter bekommt seitlich mehr Polsterung; die Nachbarn rutschen mit (Daria, 31.10.2026).
   // Eine Lage `pos` (Index, auch Zwischenwerte) steuert Polsterung, Pille und Schriftfarbe gemeinsam.
@@ -375,7 +381,7 @@ function PillSegments<K extends string>({ tabs, selectedKey, onChange, progress,
 
   return (
     <View
-      style={styles.segmentsRow}
+      style={[styles.segmentsRow, deskSegments && { maxWidth: SEGMENTS_DESKTOP_MAX }]}
       onLayout={(e) => {
         const rw = e.nativeEvent.layout.width;
         setRowWidth((old) => (old === rw ? old : rw));
