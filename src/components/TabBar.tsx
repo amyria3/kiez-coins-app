@@ -290,10 +290,13 @@ function KiezTabBar({ active, onFeedPress, onMenuPress, onCreatePress, routineAc
    * 2026-11-29: „Can yellow mark go under the plus and same with feed and kamera?“). Die Hauptaktion behält ihre
    * dunkle Fläche und liegt auf dem Marker.
    */
-  const group = (on: boolean, children: ReactNode, tone?: string) =>
+  // `under`: so weit liegt die Hauptaktion über dem Anfang des Markers. Dort beginnt er erst in ihrer Mitte, damit er
+  // nicht an ihren Rundungen hervorschaut (Daria, 2026-11-30: „Bitte Kamera hier größer (Button) damit rosa Markierung
+  // darunter verschwindet“).
+  const group = (on: boolean, children: ReactNode, tone?: string, under = 0) =>
     isKlartext ? (
       <View style={styles.markGroup}>
-        {on ? <View style={[styles.groupMarker, tone ? { backgroundColor: tone } : null]} pointerEvents="none" /> : null}
+        {on ? <View style={[styles.groupMarker, tone ? { backgroundColor: tone } : null, under ? { left: under } : null]} pointerEvents="none" /> : null}
         {children}
       </View>
     ) : (
@@ -355,7 +358,7 @@ function KiezTabBar({ active, onFeedPress, onMenuPress, onCreatePress, routineAc
             countButton('kamera-leiste', look);
             (onCreatePress ?? (() => router.dismissTo({ pathname: '/feed', params: { erstellen: '1' } })))();
           }}
-          style={({ pressed }) => [styles.item, cameraPill && { backgroundColor: cameraFill }, pressed && styles.pressed]}
+          style={({ pressed }) => [styles.item, cameraPill && { backgroundColor: cameraFill }, cameraPill && isKlartext && styles.cameraOver, pressed && styles.pressed]}
         >
           <Icon
             name="camera"
@@ -375,7 +378,7 @@ function KiezTabBar({ active, onFeedPress, onMenuPress, onCreatePress, routineAc
         >
           <Icon name="feed" size={navSize(size.icon, feedOn)} color={feedOn ? color.nav.feed : color.nav.icon} />
         </Pressable>,
-        )}</>, color.nav.markerFeed)}
+        )}</>, color.nav.markerFeed, cameraPill ? CAMERA_PILL_W / 2 : 0)}
         {/* Chat und Freund:innen (Daria, 22.10.2026) */}
         {slot(
         <Pressable
@@ -572,6 +575,8 @@ const styles = StyleSheet.create({
   },
   fill: { flex: 1 },
   markGroup: { flexDirection: 'row', alignItems: 'center', gap: space[6] },
+  // Klartext: Die Kamera im Feed ist oben und unten 3 größer als der Marker und deckt seinen Anfang ganz
+  cameraOver: { marginVertical: -3 },
   // Klartext: Marker unter der ganzen Gruppe, Ecken ohne Schräge wie beim einzelnen Eintrag
   groupMarker: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, backgroundColor: color.nav.bubble, ...markerShape, transform: undefined },
   // Kiez: Quick Button in der Routine Senf wie Kalender und Me & Myself (Daria, 2026-11-23)
