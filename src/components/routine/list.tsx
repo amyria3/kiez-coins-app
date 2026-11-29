@@ -182,11 +182,13 @@ export const RoutineList = memo(function RoutineList({
       { key: 'gespeichert', name: 'Gespeichert', dot: SHOWCASE, cards: d.saved.map((e) => <SavedCard key={`s:${e.id}`} event={e} onChanged={onChanged} />) },
     );
     // Pille oben (Daria, 2026-11-28): „Du hast Dir vorgenommen: … Du hast heute außerdem ganze 3 Termine. WTF.“
+    // Heute spricht der Kater nach Tageszeit (Daria, 2026-11-30), die Uhrzeit läuft mit `now` jede Minute mit
     // Vergangener Tag: erst sprechen, wenn geladen ist, was geschafft wurde
     if (!isPast || pastOfDay) summary = daySummary(
       {
         day: dayName(date, now),
         today: isToday,
+        time: `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`,
         tasks: d.tasks.filter((r) => !restingOf(r)).map((r) => capitalize(r.want)),
         dates: openAgenda.length + d.optional.filter((r) => !restingOf(r)).length + d.saved.filter((e) => !e.cancelled).length,
         past: pastOfDay,
