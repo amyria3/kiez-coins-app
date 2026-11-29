@@ -35,7 +35,9 @@ const MIRRORED = new Set<IconName>(['chevron-left', 'chevron-right', 'external',
  * Pfeile, Plus, Minus und Schließen bleiben in Textfarbe, ebenso alle Icons mit eigener Farbe.
  */
 const LARGE_MIN = 18;
-const GLYPHS = new Set<IconName>(['chevron-left', 'chevron-right', 'external', 'plus', 'minus', 'close']);
+const GLYPHS = new Set<IconName>(['chevron-left', 'chevron-right', 'external', 'plus', 'minus', 'close', 'check']);
+/** Klartext: Glyphen sind eng gezeichnet (13,2 von 24 Einheiten), gleich groß wie vorher in ihrer 24er-Fläche */
+const GLYPH_TIGHT = 13.2 / 24;
 
 export const Icon = memo(function Icon({ name, color = themeColor.text.primary, size, flip }: IconProps) {
   const mirror = (MIRRORED.has(name) && isRtl()) !== !!flip;
@@ -53,7 +55,7 @@ export const Icon = memo(function Icon({ name, color = themeColor.text.primary, 
   // Herzfarbe erscheint (gefällt mir). Icons ohne Linienfassung (Pfeile, Plus, Schließen) bleiben, wie sie sind.
   const drawn = isKlartext && !(name === 'heart' && color === themeColor.accent.affection) ? klartextSvgs[name] : undefined;
   if (drawn) {
-    const h = Math.round((size ?? icon.height) * (name === 'camera' ? CAMERA_SCALE : ICON_SCALE) * (OPTICAL[name] ?? 1));
+    const h = Math.round((size ?? icon.height) * (name === 'camera' ? CAMERA_SCALE : ICON_SCALE) * (OPTICAL[name] ?? 1) * (GLYPHS.has(name) ? GLYPH_TIGHT : 1));
     const w = (drawn.width / drawn.height) * h;
     // Strich 1,5 pt in jeder Größe: in Einheiten der viewBox umgerechnet.
     // Regel „Icons nie abschneiden“ (Daria, 2026-11-29: „dann sollte daraus eine Regel folgen, wie dont clip und sie
