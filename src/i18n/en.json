@@ -1958,5 +1958,7 @@
   "Link {n} verschieben": "Move link {n}",
   "Service {n} verschieben": "Move service {n}",
   "So sehen Dich andere": "How others see you",
-  "Mein Profil": "My profile"
+  "Mein Profil": "My profile",
+  "Tag und Uhrzeit zeigen": "Show day and time",
+  "Nur Uhrzeit zeigen": "Show time only"
 }
