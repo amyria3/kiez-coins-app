@@ -26,7 +26,7 @@ export default function JoinGroup() {
   const router = useRouter();
   const goBack = useGoBack();
   const { session } = useAuth();
-  const { groupApi, currentUserId, groups, mode } = useStore();
+  const { groupApi, currentUserId, allGroups: groups, mode } = useStore();
   const params = useLocalSearchParams<{ code?: string }>();
   const linkCode = parseInviteCode(String(params.code ?? ''));
   const [code, setCode] = useState(linkCode ?? '');

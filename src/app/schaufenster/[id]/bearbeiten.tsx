@@ -68,7 +68,7 @@ export default function EditShowcase() {
   const area = bereich && bereich in TITLES ? (bereich as SettingsArea) : undefined;
   const title = area ? TITLES[area] : 'Inhalte bearbeiten';
   const goBack = useGoBack();
-  const { currentUserId, groups, users } = useStore();
+  const { currentUserId, allGroups, users } = useStore();
   const [showcase, setShowcase] = useState<Showcase | null | undefined>(undefined);
   const [founder, setFounder] = useState(false);
   const [form, setForm] = useState({ name: '', about: '', services: '', kiez: '', address: '', email: '', phone: '', openingHours: '', imprint: '', terms: '' });
@@ -161,7 +161,7 @@ export default function EditShowcase() {
     );
   }
 
-  const group = groups.find((g) => g.id === showcase.groupId);
+  const group = allGroups.find((g) => g.id === showcase.groupId);
   const set = (key: keyof typeof form) => (value: string) => setForm((f) => ({ ...f, [key]: value }));
   const setAddress = (value: string) => {
     setAddressCheck(null);

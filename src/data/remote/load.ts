@@ -50,6 +50,8 @@ type GroupRow = {
   /** fehlt, solange Migration 20261022000500_group_leaderboard_toggle aussteht */
   show_leaderboard?: boolean;
   motto?: string | null;
+  /** fehlt, solange Migration 20261129000400_schaufenster_gruppe aussteht */
+  for_showcase?: boolean;
   created_at: string;
   group_members: { user_id: string; role: 'founder' | 'member'; joined_at: string }[];
 };
@@ -65,6 +67,7 @@ async function loadGroups(): Promise<Group[]> {
     inviteCode: g.invite_code,
     showLeaderboard: g.show_leaderboard ?? true,
     motto: g.motto || undefined,
+    forShowcase: g.for_showcase || undefined,
     createdAt: g.created_at,
     members: g.group_members
       .map((m) => ({ userId: m.user_id, role: m.role, joinedAt: m.joined_at }))
