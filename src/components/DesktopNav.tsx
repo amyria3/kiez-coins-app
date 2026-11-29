@@ -488,8 +488,9 @@ function Wordmark({ initial }: { initial: boolean }) {
     </Svg>
   );
 }
-/** Farbcode des Markers je Bereich (tokens.ts, `nav.markerFeed`, `nav.markerChat`), sonst Senf */
-const markerOf = (icon?: IconName) => (icon === 'feed' ? color.nav.markerFeed : icon === 'message' ? color.nav.markerChat : undefined);
+/** Farbcode des Markers je Bereich (tokens.ts, `nav.markerFeed`, `nav.markerChat`, `nav.markerGroups`), sonst Senf */
+const markerOf = (icon?: IconName) =>
+  icon === 'feed' ? color.nav.markerFeed : icon === 'message' ? color.nav.markerChat : icon === 'behausung' ? color.nav.markerGroups : undefined;
 /** Schriftfarbe wie in assets/marke/wortbildmarke.svg, wenn der Look keine eigene setzt */
 const WORDMARK_INK = '#7E94FF';
 const WORDMARK_HEIGHT = 30;

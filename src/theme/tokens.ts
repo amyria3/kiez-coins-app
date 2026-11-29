@@ -214,6 +214,7 @@ const kiezColor = {
     /** Marker unter Feed und Chats, wenn der Look Farbcodes trägt. Ohne Wert: `selectedFill` */
     markerFeed: undefined as string | undefined,
     markerChat: undefined as string | undefined,
+    markerGroups: undefined as string | undefined,
     /** Verlauf statt Fläche unter dem ausgewählten Tab, von links nach rechts */
     selectedGradient: undefined as readonly [string, string] | undefined,
     /** Rand des ausgewählten Tabs, nur in Mono */
@@ -809,10 +810,13 @@ const klartextOverrides = {
     // Zeigen: ein Ton in der ganzen App, die helle Fläche (Daria, 2026-11-29: „Hover - zwei unterschiedliche Farben.
     // nicht nötig“). Senf bleibt Gewählt.
     hoverFill: klartext.white,
-    // Farbcodes bleiben (Daria, 2026-11-30: „Lila, Rosa, Gelb beibehalten, nur ästhetisch anpassen“): Gelb für Routine
-    // und alles Übrige, Rosa für den Feed (Herz), Lila für Chats (Freundschaft). Alle drei gleich hell wie der Senf.
+    // Farbcodes bleiben (Daria, 2026-11-30: „Lila, Rosa, Gelb beibehalten, nur ästhetisch anpassen“), zugeordnet nach
+    // dem Code der Bereiche (Designsystem, „Drei Themes“): Rosa für den Feed (Herz), Lila für Friendship, also Chats
+    // und Gruppen (Daria, 2026-11-30: „Na Lila, wenn sie unterlegt sind“), Senf für Routine und alles Übrige. Alle drei
+    // gleich hell.
     markerFeed: klartext.markerRosa,
     markerChat: klartext.markerLila,
+    markerGroups: klartext.markerLila,
     selectedGradient: undefined,
     selectedLine: undefined,
     calendar: klartext.ink,

@@ -477,18 +477,16 @@ function CalDay({
           // Klartext: Tag mit Einträgen, noch nicht geschafft: Ring in Tinte, damit die Blasen einen Rand haben
           isKlartext && !done && !missed && !!kinds?.length && styles.calDayToday,
           !isKlartext && picked && styles.calDayPicked,
+          // Klartext: Der gewählte Tag ist ein Kreis in Senf, kein Rechteck unter der Zahl (Daria, 2026-11-30: „Was macht
+          // das Rechteck hier?“). Geschafft bleibt die Tinte, dann zeigt ein Ring in Senf die Wahl.
+          isKlartext && picked && (done ? styles.calDayPickedDone : styles.calDayPickedOn),
           isKlartext && styles.calDayClip,
           fallStyle,
         ]}
       >
         {kinds?.length && size ? <Bubbles day={d} kinds={kinds} size={size} /> : null}
         {missed && size ? <Hatch id={d} size={size} /> : null}
-        {/* Klartext: Der gewählte Tag trägt den Marker unter der Zahl wie markierter Text (Daria, 2026-11-29,
-            „Tageskreise lesbar“). Fläche und Ring des Kreises bleiben frei für Ergebnis und heute. */}
-        {isKlartext && picked ? (
-          <View style={[styles.calNumMarker, date.getDate() < 10 && styles.calNumMarkerOne]} pointerEvents="none" />
-        ) : null}
-        <Text noTranslate style={[styles.calNum, done && styles.calNumDone, missed && styles.calNumMissed, isKlartext && picked && styles.calNumPicked]}>
+        <Text noTranslate style={[styles.calNum, done && styles.calNumDone, missed && styles.calNumMissed, isKlartext && picked && !done && styles.calNumPicked]}>
           {date.getDate()}
         </Text>
       </Animated.View>
