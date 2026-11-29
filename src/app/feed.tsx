@@ -1215,7 +1215,9 @@ export default function FeedScreen() {
           ]}
           pointerEvents={searchHidden && !searching && !searchFocused && !query ? 'none' : 'auto'}
         >
-          <View onLayout={(e) => { const next = e.nativeEvent.layout.height; setSearchHeight((h) => (h === next ? h : next)); }}>
+          {/* Ausgefahren liegt das Feld am Raster: so breit wie die Umschalter darüber und auf derselben Achse (Daria,
+              2026-11-30: „auch wenn ein verborgenes Teil ausfährt muss sich das Layout … am Raster orientieren“) */}
+          <View style={desktop ? [styles.routineDesktop, styles.centered] : undefined} onLayout={(e) => { const next = e.nativeEvent.layout.height; setSearchHeight((h) => (h === next ? h : next)); }}>
             <ShowcaseSearchField value={query} onChangeText={setQuery} onClear={clearSearch} onFocusChange={setSearchFocused} />
           </View>
         </Animated.View>

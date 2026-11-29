@@ -211,6 +211,9 @@ const kiezColor = {
     selectedFill: undefined as string | undefined,
     /** Fläche beim Zeigen mit der Maus. Ohne Wert: kein eigener Ton */
     hoverFill: undefined as string | undefined,
+    /** Marker unter Feed und Chats, wenn der Look Farbcodes trägt. Ohne Wert: `selectedFill` */
+    markerFeed: undefined as string | undefined,
+    markerChat: undefined as string | undefined,
     /** Verlauf statt Fläche unter dem ausgewählten Tab, von links nach rechts */
     selectedGradient: undefined as readonly [string, string] | undefined,
     /** Rand des ausgewählten Tabs, nur in Mono */
@@ -758,6 +761,9 @@ const klartext = {
   hairline: '#E2E2EA',
   /** Marker unter dem Gewählten (Leiste, Seitenleiste, kurze Liste), Tinte darauf 13,2 : 1 */
   marker: '#F0D266',
+  /** Rosa und Lila in der Helligkeit des Markers (OKLCH L 0,85 und 0,82): Tinte darauf 11,6 : 1 und 10,7 : 1 */
+  markerRosa: '#F7B5D6',
+  markerLila: '#BBBCFF',
   /**
    * Blasen im Tageskreis: Termin, Erinnerung, Gemerktes. In voller Stärke des Markers (Daria, 2026-11-29: „Farben
    * kräftig“), ohne Aufhellung. Grün wie Senf in OKLCH (L 0,86, C 0,14), Farbton 122°. Apricot 45° erreicht so hell
@@ -803,6 +809,10 @@ const klartextOverrides = {
     // Zeigen: ein Ton in der ganzen App, die helle Fläche (Daria, 2026-11-29: „Hover - zwei unterschiedliche Farben.
     // nicht nötig“). Senf bleibt Gewählt.
     hoverFill: klartext.white,
+    // Farbcodes bleiben (Daria, 2026-11-30: „Lila, Rosa, Gelb beibehalten, nur ästhetisch anpassen“): Gelb für Routine
+    // und alles Übrige, Rosa für den Feed (Herz), Lila für Chats (Freundschaft). Alle drei gleich hell wie der Senf.
+    markerFeed: klartext.markerRosa,
+    markerChat: klartext.markerLila,
     selectedGradient: undefined,
     selectedLine: undefined,
     calendar: klartext.ink,
