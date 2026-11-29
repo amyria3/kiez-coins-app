@@ -40,18 +40,15 @@ export function canShare(challenge: Challenge, userId: string | undefined): bool
 }
 
 /**
- * Darf man diesen Post an Freund:innen in KiezCoins schicken? (Daria, 2026-11-29) Nur Posts, die alle sehen: nicht
- * privat, nicht sehr privat, keine Gruppe, kein Entwurf. Die Datenbank prüft beim Senden, dass man den Post selbst
- * sieht; ob die Freund:in ihn sieht, regelt beim Lesen RLS.
+ * Darf man diesen Post an Freund:innen in KiezCoins schicken? (Daria, 2026-11-29) Kiez und Überall immer. Private
+ * Posts (Me & Myself) nur die Ersteller:in: Wer ihn bekommt, darf genau diesen Post sehen (Migration
+ * 20261129000300). Sehr privat, Gruppen-Posts und Entwürfe nie.
  */
-export function canSendToFriends(challenge: Challenge): boolean {
-  return (
-    !challenge.private &&
-    !challenge.veryPrivate &&
-    !challenge.groupId &&
-    challenge.status !== 'draft' &&
-    challenge.status !== 'deleted'
-  );
+export function canSendToFriends(challenge: Challenge, userId?: string): boolean {
+  if (challenge.veryPrivate || challenge.groupId) return false;
+  if (challenge.status === 'draft' || challenge.status === 'deleted') return false;
+  if (challenge.private) return !!userId && challenge.authorId === userId;
+  return true;
 }
 
 /** `canShare` mit der angemeldeten Person */
@@ -126,7 +123,7 @@ export function useShareChallenge(): (challenge: Challenge) => Promise<void> {
       }
       return mode === 'live' ? `${title}\n${WEB_APP_URL}/challenge/${challenge.id}` : title;
     };
-    const challengeId = (currentUserId || mode !== 'live') && canSendToFriends(challenge) ? challenge.id : undefined;
+    const challengeId = (currentUserId || mode !== 'live') && canSendToFriends(challenge, currentUserId) ? challenge.id : undefined;
     // Handy: mit Freund:innen der Dialog, sonst direkt das Teilen-Menü des Systems
     if (Platform.OS !== 'web') {
       if (challengeId && openShareDialog(makeMessage().then((message) => ({ files: [], message, challengeId })), (message) => void shareText(message))) return;

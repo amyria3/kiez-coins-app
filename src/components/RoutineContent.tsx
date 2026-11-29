@@ -13,7 +13,7 @@ import { useStore } from '../data/store';
 import { RoutineList } from './RoutineList';
 import { ScrollToView } from './routine/shared';
 import { publishRoutineData } from '../data/routineView';
-import { archiveReminder, capitalize, kindOf, loadReminders, skipReminderToday, undoReminderDone, undoReminderSkip, type Reminder, type ReminderEnd } from '../data/reminders';
+import { addDays, archiveReminder, capitalize, kindOf, loadReminders, localDate, postponeReminder, skipReminderToday, undoPostpone, undoReminderDone, undoReminderSkip, type Reminder, type ReminderEnd } from '../data/reminders';
 import { t } from '../data/texts';
 import { color, space } from '../theme/tokens';
 
@@ -133,6 +133,19 @@ export function RoutineContent({
     setList((l) => l?.map((x) => (x.id === r.id ? { ...x, skippedToday: false, skippedThisWeek: Math.max(0, (x.skippedThisWeek ?? 0) - 1) } : x)));
     undoReminderSkip(r.id).then(reload, reload);
   }, [reload]);
+  // Auf morgen schieben (Daria, 2026-11-29): ohne Rückfrage wie Aussetzen. „x-mal pro Woche“ ruht sofort mit „Auf morgen
+  // geschoben“, eine einmalige Aufgabe wandert auf morgen. Klappt das Speichern nicht, springt sie zurück und sagt es.
+  const onPostpone = useCallback((r: Reminder) => {
+    setList((l) => l?.map((x) => (x.id !== r.id ? x : r.onDate ? { ...x, onDate: localDate(addDays(1)) } : { ...x, postponedToday: true })));
+    postponeReminder(r).then((ok) => {
+      if (!ok) Alert.alert(t('Hat nicht geklappt'), t('Auf morgen schieben ließ sich gerade nicht speichern.'));
+      reload();
+    }, reload);
+  }, [reload]);
+  const onUndoPostpone = useCallback((r: Reminder) => {
+    setList((l) => l?.map((x) => (x.id === r.id ? { ...x, postponedToday: false } : x)));
+    undoPostpone(r.id).then(reload, reload);
+  }, [reload]);
 
   // Großer Knopf „Neue Erinnerung“ über der Leiste vorerst raus (Daria, 2026-11-28: „Let's de-launch this button for now
   // and store it in a separate branch“). Gesichert im Branch `archiv/neue-erinnerung-knopf`; neu anlegen geht über das
@@ -211,6 +224,8 @@ export function RoutineContent({
             onUndo={onUndo}
             onSkip={onSkip}
             onUndoSkip={onUndoSkip}
+            onPostpone={onPostpone}
+            onUndoPostpone={onUndoPostpone}
             onChanged={reload}
             onDragLock={lockPage}
             showCalendar={calendarInList}
