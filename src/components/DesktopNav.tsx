@@ -146,23 +146,31 @@ export function DesktopFrame({ children }: { children: ReactNode }) {
    * Spalte ist so breit, wie die Seite sie braucht (`useDesktopContentWidth`), nie breiter. Das Ganze aus Seitenleiste,
    * Inhalt und rechter Spalte steht mittig im Fenster und gleitet beim Wechsel der Seite auf die neue Breite.
    */
+  // Gespiegelte Luft (Daria, 2026-11-29: „es orientiert sich nicht mehr am jeweiligen Content symmetrisch, wobei sich
+  // luft ganz lins und luft ganz rechts spiegeln“): Vom linken Fensterrand bis zum ersten Inhalt ist es so weit wie vom
+  // letzten Inhalt bis zum rechten Fensterrand, bei jeder Breite. Das Ganze steht mittig, `air` ist der Abstand innen.
+  // Mit Namen 48, als schmale Icon-Leiste 24 (Einträge 48 breit, mittig in 96).
+  const air = labels ? GRID : (SIDE_RAIL - ITEM) / 2;
+  const lead = labels ? GRID - PAGE_GUTTER_DESK : 0;
+  const tail = air - PAGE_GUTTER_DESK;
+  const asideOn = wideNav && asideUsed;
   const frameMax = Math.min(
     DESKTOP_FRAME_MAX,
-    (labels ? SIDE_WIDE : SIDE_RAIL) + (GRID - PAGE_GUTTER_DESK) + width + (asideUsed ? DESKTOP_ASIDE_WIDTH + 2 * GRID - PAGE_GUTTER_DESK : GRID - PAGE_GUTTER_DESK),
+    (labels ? SIDE_WIDE : SIDE_RAIL) + lead + width + (asideOn ? DESKTOP_ASIDE_WIDTH + 2 * GRID - PAGE_GUTTER_DESK : tail),
   );
   return (
     <View style={styles.window}>
-    <View style={[styles.frame, nav && wideNav && styles.frameGrid, nav && wideNav && { maxWidth: frameMax }]}>
+    <View style={[styles.frame, nav && styles.frameGrid, nav && { maxWidth: frameMax }]}>
       {nav ? <Sidebar wide={labels} /> : null}
       {/* Ab 1200 px ein festes Raster (Designprinzipien 2026-11-29): Seitenleiste, Inhalt und rechte Spalte liegen je
           48 px auseinander. Hat die Seite rechts etwas, füllt der Inhalt den Platz bis dorthin, damit zwischen Inhalt
           und rechter Spalte kein leerer Streifen bleibt (Daria, 2026-11-29). Breiter als `DESKTOP_FRAME_MAX` wächst
           nur der Rand links und rechts vom Ganzen. */}
-      <View style={[styles.stage, nav && wideNav && styles.stageGrid]}>
+      <View style={[styles.stage, nav && styles.stageGrid, nav && { paddingLeft: lead }]}>
         <View style={[styles.column, { maxWidth: width }]}>{children}</View>
         {/* Rechte Spalte ab 1200 px. Sie nimmt nur Platz ein, wenn die Seite vorn etwas hineinlegt. */}
         {/* Ohne rechte Spalte derselbe Rand rechts wie links: 48 px bis zum Rand (Daria, 2026-11-29: „Wieder kein Space zur Scrolleiste“) */}
-        {nav && wideNav ? <View ref={setAsideHost} style={asideUsed ? styles.aside : styles.asideEmpty} /> : null}
+        {nav && wideNav ? <View ref={setAsideHost} style={asideUsed ? styles.aside : { width: tail }} /> : nav ? <View style={{ width: tail }} /> : null}
       </View>
     </View>
     </View>
@@ -422,7 +430,8 @@ const WORDMARK_INK = '#7E94FF';
 const WORDMARK_HEIGHT = 30;
 
 const SIDE_WIDE = DESKTOP_SIDE_WIDTH;
-const SIDE_RAIL = 80;
+/** Schmale Icon-Leiste: Einträge 48 breit, je 24 Luft zum Fensterrand und zur Mitte */
+const SIDE_RAIL = 96;
 /** Höhe jedes Eintrags, schmal zugleich seine Breite */
 const ITEM = 48;
 /** Breite des Icon-Felds: Platz für das breiteste Kiez-Icon */
@@ -445,9 +454,8 @@ const styles = StyleSheet.create({
   // Ein Raster (Daria, 2026-11-28: „Kein richtiges / stimmiges Grid“): Seitenleiste, Spalten und rechte Spalte liegen
   // überall 48 px auseinander, auch zum Fensterrand. Seiten bringen ihren Rand selbst mit (`usePageGutter`, am
   // Desktop 24), deshalb hier 24.
-  stageGrid: { paddingLeft: GRID - PAGE_GUTTER_DESK, justifyContent: 'flex-start' },
+  stageGrid: { justifyContent: 'flex-start' },
   aside: { width: DESKTOP_ASIDE_WIDTH + GRID - PAGE_GUTTER_DESK, marginLeft: 'auto', paddingLeft: GRID - PAGE_GUTTER_DESK, marginRight: GRID, paddingTop: ROW_TWO },
-  asideEmpty: { width: GRID - PAGE_GUTTER_DESK, overflow: 'hidden' },
   side: {
     flexGrow: 0,
     flexShrink: 0,
@@ -460,7 +468,9 @@ const styles = StyleSheet.create({
     paddingBottom: space[24] + space[4],
     gap: space[4],
   },
-  sideContentWide: { paddingHorizontal: space[12] },
+  // Spiegelbild der rechten Spalte (Daria, 2026-11-29: „Huch das Layout ist ja wieder kaputt“): Marker und „Posten“
+  // 48 px vom Fensterrand, wie rechts der Kasten des Katers.
+  sideContentWide: { paddingLeft: GRID, paddingRight: GRID - PAGE_GUTTER_DESK - space[8] },
   sideContentRail: { alignItems: 'center' },
   sideWide: { width: SIDE_WIDE },
   sideRail: { width: SIDE_RAIL },

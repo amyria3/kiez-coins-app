@@ -1175,7 +1175,7 @@ export default function FeedScreen() {
       {/* Im Browser zieht ein Wischen hier sonst die ganze Seite mit und federt zurück (Daria, 2026-11-14) */}
       <View style={[styles.noBrowserPan, styles.headerLayer]} {...switchPan.panHandlers}>
       {bigSwitchShown && !searching ? (
-      <Animated.View style={[styles.tabsRow, { paddingRight: tabsPaddingRight }]}>
+      <Animated.View style={[styles.tabsRow, { paddingRight: tabsPaddingRight }, desktop && styles.tabsRowCentered]}>
         {/* Desktop: Umschalter nur so breit, wie die Schrift es braucht (Daria, 2026-11-28: „viel zu breite Switch bei kleiner Schrift“) */}
         <View style={[styles.flex, desktop && styles.desktopSwitch]}>
         <TabsNavigation
@@ -1222,7 +1222,7 @@ export default function FeedScreen() {
       ) : null}
       {meActive && meBoth ? (
         // Kein zusätzlicher Abstand zwischen den beiden Umschaltern (Daria, 2026-11-14)
-        <View style={[styles.tabsRow, { paddingRight: tabsPaddingRight }, bigSwitchShown && !searching && styles.tabsRowJoined]}>
+        <View style={[styles.tabsRow, { paddingRight: tabsPaddingRight }, bigSwitchShown && !searching && styles.tabsRowJoined, desktop && styles.tabsRowCentered]}>
           <View style={[styles.flex, desktop && styles.desktopSwitch]}>
             <PrivateSignalProvider value>
             <Segments
