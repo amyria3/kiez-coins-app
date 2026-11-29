@@ -192,6 +192,8 @@ export const styles = StyleSheet.create({
   // Kater über dem Kalender in den Stufen: Luft bis zur Woche
   stageKater: { marginBottom: space[16] },
   shortRow: { backgroundColor: DAY, borderRadius: radius.md, paddingHorizontal: space[12], paddingVertical: 10 },
+  // Klartext: Tage ohne Marker rücken zusammen, ohne Fläche wirkte der Abstand zu groß (Daria, 2026-11-29: „etwas mehr zusammenrücken“)
+  shortRowOff: isKlartext ? { paddingVertical: space[4] } : {},
   // Klartext: Marker unter dem gewählten Tag statt Rahmen (Daria, 2026-11-29: „Highlight statt Pille“), so breit wie der Text
   shortRowOn: isKlartext
     ? { alignSelf: 'flex-start', maxWidth: '100%', backgroundColor: color.nav.selectedFill, borderTopLeftRadius: 3, borderTopRightRadius: 6, borderBottomRightRadius: 4, borderBottomLeftRadius: 7 }

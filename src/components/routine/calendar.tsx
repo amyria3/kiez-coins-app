@@ -639,7 +639,7 @@ function ShortList({ list, events, saved }: { list: Reminder[]; events: Calendar
             onPress={() => setRoutineDay(day === today ? null : day)}
             accessibilityRole="button"
             accessibilityState={{ selected: on }}
-            style={({ pressed }) => [styles.shortRow, on && styles.shortRowOn, pressed && styles.pressed]}
+            style={({ pressed }) => [styles.shortRow, on ? styles.shortRowOn : styles.shortRowOff, pressed && styles.pressed]}
           >
             <Text noTranslate style={[styles.dayBar, styles.shortText]} numberOfLines={1}>
               {label}
