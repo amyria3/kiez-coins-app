@@ -1,4 +1,4 @@
-import { useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { Animated, PanResponder, Platform, Pressable, View, type LayoutChangeEvent, type PanResponderGestureState } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
@@ -456,7 +456,15 @@ function HeadReport({ onHead, children }: { onHead: (h: number) => void; childre
  * Kopf über dem Stapel: Tag und Pfeile, darunter Punkte für die Tage. Waagerecht wischen auf der Zeile wechselt den
  * Tag, denn Wischen auf dem Stapel blättert durch die Karten (Daria, 2026-11-28).
  */
+/**
+ * Rechts in der Kopfzeile des Tages, z. B. „Tag | Monat“ am Desktop. Ist etwas gesetzt, steht der Kopf wie im Monat in
+ * einer Zeile auf der linken Kante: Datum, Pfeile, rechts das Extra (Daria, 2026-11-29: „Sehr seltsames Layout“ zu
+ * vier Zeilen mit vier Ausrichtungen). Die Punkte entfallen dort, die Pfeile und das Datum sagen schon, wo man ist.
+ */
+export const DayHeadExtra = createContext<ReactNode>(null);
+
 export function DayHead({ label, index, count, onDay }: { label: string; index: number; count: number; onDay: (i: number, dir: -1 | 1) => void }) {
+  const extra = useContext(DayHeadExtra);
   const go = (dir: -1 | 1) => {
     const i = index + dir;
     if (i >= 0 && i < count) onDay(i, dir);
@@ -473,6 +481,35 @@ export function DayHead({ label, index, count, onDay }: { label: string; index: 
       }),
     [],
   );
+  if (extra) {
+    return (
+      <View style={styles.headWide} onStartShouldSetResponderCapture={markCardSwipe} {...pan.panHandlers}>
+        <Text noTranslate style={styles.dayWide} accessibilityRole="header">
+          {label}
+        </Text>
+        <Pressable
+          onPress={() => go(-1)}
+          disabled={index === 0}
+          accessibilityRole="button"
+          accessibilityLabel={t('Vorheriger Tag')}
+          style={({ pressed }) => [styles.arrowWide, index === 0 && styles.arrowOff, pressed && styles.pressed]}
+        >
+          <Icon name="chevron-left" size={14} color={color.text.primary} />
+        </Pressable>
+        <Pressable
+          onPress={() => go(1)}
+          disabled={index >= count - 1}
+          accessibilityRole="button"
+          accessibilityLabel={t('Nächster Tag')}
+          style={({ pressed }) => [styles.arrowWide, index >= count - 1 && styles.arrowOff, pressed && styles.pressed]}
+        >
+          <Icon name="chevron-right" size={14} color={color.text.primary} />
+        </Pressable>
+        <View style={styles.flex} />
+        {extra}
+      </View>
+    );
+  }
   return (
     <View style={styles.head} onStartShouldSetResponderCapture={markCardSwipe} {...pan.panHandlers}>
       <View style={styles.headRow}>

@@ -69,7 +69,8 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.7 },
   flex: { flex: 1, gap: space[4] },
   name: { ...text.cardTitle, color: color.text.primary },
-  meta: { ...text.meta, color: color.text.secondary },
+  // Sätze stehen in der Schrift des Texts, Mono nur für Angaben wie Zeit, Ort und Zählung (Daria, 2026-11-29)
+  meta: { ...text.caption, color: color.text.secondary },
   eden: { flexDirection: 'row', alignItems: 'center', gap: space[6] },
   edenValue: { ...text.metricSm, color: color.text.primary },
 });

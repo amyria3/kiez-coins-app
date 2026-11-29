@@ -113,7 +113,8 @@ export const styles = StyleSheet.create({
   },
   // Schmaler als vorher (124), damit die drei Punkte daneben passen
   handFilled: { minWidth: 108 },
-  handLabel: { ...text.label },
+  // Mittig, auch zweizeilig (Daria, 2026-11-29: „gern zentriert“)
+  handLabel: { ...text.label, textAlign: 'center', flexShrink: 1 },
   handRow: { flexDirection: 'row', alignItems: 'center', gap: space[6] },
   pressed: { opacity: 0.7 },
   // Derselbe Abstand wie zwischen den Gruppen (32, Daria, 2026-11-14)
@@ -258,7 +259,14 @@ export const stackStyles = StyleSheet.create({
   day: { ...text.settingsHeading, color: color.text.primary, flex: 1, textAlign: 'center' },
   arrow: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: color.bg.surface },
   arrowOff: { opacity: 0.3 },
+  // Desktop: Kopf wie im Monat (monthWide.tsx), Datum links, Pfeile ohne Fläche daneben
+  headWide: { flexDirection: 'row', alignItems: 'center', gap: space[16] },
+  dayWide: { ...text.pageTitle, color: color.text.primary },
+  // Eine Linie für alles Umrandete: in Klartext 1,5 pt in Tinte wie Knöpfe und Felder (Daria, 2026-11-29)
+  arrowWide: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', borderWidth: isKlartext ? stroke.primary : stroke.thin, borderColor: isKlartext ? color.text.primary : color.line.hairline },
+  flex: { flex: 1 },
   dots: { flexDirection: 'row', justifyContent: 'center', gap: space[6] },
-  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: color.bg.surface },
+  // Klartext: Punkte mit Linie, sonst stünde auf Weiß nur der eine schwarze Balken (Daria, 2026-11-29)
+  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: color.bg.surface, ...(isKlartext ? { borderWidth: stroke.primary, borderColor: color.text.primary, backgroundColor: 'transparent' } : null) },
   dotOn: { width: 20, backgroundColor: color.text.primary },
 });

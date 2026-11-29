@@ -3,7 +3,7 @@ import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useFocusEffect, usePathname, useRouter } from 'expo-router';
 import Svg, { Path } from 'react-native-svg';
 
-import { color, radius, size, space, stroke, text, withAlpha } from '../theme/tokens';
+import { color, font, radius, size, space, stroke, text, withAlpha } from '../theme/tokens';
 import { isKlartext, isMono, look } from '../theme/look';
 import { handShapePath } from './handShape';
 import { DESKTOP_ASIDE_WIDTH, DESKTOP_CONTENT_WIDTH, DESKTOP_FRAME_MAX, useDesktop } from '../theme/layout';
@@ -219,19 +219,6 @@ function Sidebar({ wide }: { wide: boolean }) {
       {routineOn ? (
         <NavItem wide={wide} icon="calendar" label={t('Routine')} role={color.nav.calendar} selected={routineActive} onPress={toRoutine} />
       ) : null}
-      {routineOn && routineActive ? (
-        <NavItem
-          wide={wide}
-          icon="plus"
-          label={t('Neue Erinnerung')}
-          role={color.nav.calendar}
-          selected={false}
-          onPress={() => {
-            countButton('plus-seitenleiste', look);
-            router.push('/routine/new');
-          }}
-        />
-      ) : null}
       <NavItem wide={wide} icon="feed" label={t('Feed')} role={color.nav.feed} selected={feedOn} onPress={toFeed} />
       <NavItem
         wide={wide}
@@ -256,7 +243,24 @@ function Sidebar({ wide }: { wide: boolean }) {
       {/* Sektor 3, Handlung: „Posten“ steht für sich unten, getrennt vom Menü (Daria, 2026-11-28: „Wieso ist nicht
           eindeutig klar, wo das Menu anfängt?“) */}
       <View style={styles.spring} />
-      <NavItem wide={wide} filled icon="camera" label={t('Etwas posten')} accessibilityLabel={t('Challenge erstellen')} role={color.nav.create} selected={false} onPress={create} />
+      {/* Die Hauptfunktion des Bereichs steht immer hier, in derselben Form (Daria, 2026-11-29: „Neue Erinnerung und
+          etwas Posten erscheinen abwechselnd sehen aber gleich aus“): in der Routine „Neue Erinnerung“, sonst „Etwas posten“ */}
+      {routineOn && routineActive ? (
+        <NavItem
+          wide={wide}
+          filled
+          icon="plus"
+          label={t('Neue Erinnerung')}
+          role={color.nav.create}
+          selected={false}
+          onPress={() => {
+            countButton('plus-seitenleiste', look);
+            router.push('/routine/new');
+          }}
+        />
+      ) : (
+        <NavItem wide={wide} filled icon="camera" label={t('Etwas posten')} accessibilityLabel={t('Challenge erstellen')} role={color.nav.create} selected={false} onPress={create} />
+      )}
     </View>
   );
 }
@@ -427,7 +431,9 @@ const styles = StyleSheet.create({
     transform: [{ rotate: '-1deg' }],
   },
   filledHover: { opacity: 0.9 },
-  label: { ...text.bodyStrong, flex: 1 },
+  // Klartext: Schrift im Gewicht des Icon-Strichs (Daria, 2026-11-29: „Schrift eventuell in Hinblick auf Stärke
+  // anpassen“). Strich 1,5 pt neben 16 bis 18 px Schrift: Space Grotesk Medium, SemiBold wirkte schwerer als das Icon.
+  label: { ...text.bodyStrong, ...(isKlartext ? { fontFamily: font.medium } : null), flex: 1 },
   pressed: { opacity: 0.6 },
   iconBox: { width: ICON_BOX, alignItems: 'center', justifyContent: 'center' },
   dot: {

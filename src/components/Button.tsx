@@ -93,7 +93,7 @@ export function Button({ label: original, onPress: press, onPressIn, variant = '
           style={styles.glassInner}
         >
           <View style={styles.row}>
-            <Text style={[g.tint ? text.buttonDarkOnLight : text.buttonLightOnDark, { color: g.label }]}>{label}</Text>
+            <Text style={[g.tint ? text.buttonDarkOnLight : text.buttonLightOnDark, styles.label, { color: g.label }]}>{label}</Text>
             {iconEnd ? <Icon name={iconEnd} size={20} color={g.label} /> : null}
           </View>
         </Pressable>
@@ -114,7 +114,7 @@ export function Button({ label: original, onPress: press, onPressIn, variant = '
       {box && (v.fill || v.line) ? <HandShape w={box.w} h={box.h} fill={v.fill} line={v.line} /> : null}
       <View style={styles.row}>
         {busy ? <GearsLoader size={22} tint={v.label} only={SMALL_GEARS} /> : icon ? <Icon name={icon} size={22} color={v.label} flip={iconFlip} /> : null}
-        <Text style={[v.filled ? text.buttonDarkOnLight : text.buttonLightOnDark, { color: v.label }]}>{label}</Text>
+        <Text style={[v.filled ? text.buttonDarkOnLight : text.buttonLightOnDark, styles.label, { color: v.label }]}>{label}</Text>
         {iconEnd ? <Icon name={iconEnd} size={20} color={v.label} /> : null}
       </View>
     </Pressable>
@@ -189,6 +189,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: space[8] },
+  /**
+   * Beschriftung steht mittig, waagerecht und senkrecht, auch wenn sie zweizeilig umbricht
+   * (Daria, 2026-11-29: „gern zentriert“). `flexShrink` lässt sie innerhalb der Form umbrechen statt herauszuragen.
+   */
+  label: { textAlign: 'center', flexShrink: 1 },
   /**
    * Am Desktop haben Knöpfe eine feste Breite statt der ganzen Spalte (Designprinzipien 2026-11-29, Abweichung 8 und 9):
    * In einer Spalte stehen sie 320 breit an der linken Linie, in einer Reihe nach ihrer Beschriftung, mindestens 200.

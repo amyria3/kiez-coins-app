@@ -3,6 +3,7 @@ import { GalleryWall } from '../components/feed/GalleryFrame';
 import { RoutineCalendarDesktop, RoutineCalendarStages } from '../components/RoutineList';
 import { getCalendarLevel, setCalendarLevel, useCalendarLevel, useRoutineData, useRoutineDesktopView } from '../data/routineView';
 import { DayMonthSwitch, RoutineMonthWide } from '../components/routine/monthWide';
+import { DayHeadExtra } from '../components/routine/stack';
 import { FloatingPill } from '../components/FloatingPill';
 import { useCrosspostEnabled } from '../data/crosspost';
 import { RoutineContent } from '../components/RoutineContent';
@@ -1269,15 +1270,12 @@ export default function FeedScreen() {
             onTouchMove={onTouchMove}
             onTouchEnd={() => (pullStart.current = null)}
           >
-            {wideNav ? (
-              // „Tag | Monat“ auch über dem Tag, an derselben Stelle wie im Monat (Daria, 2026-11-29)
-              <View style={{ alignItems: 'flex-end', paddingTop: space[16] }}>
-                <DayMonthSwitch value="day" />
-              </View>
-            ) : null}
+            {/* „Tag | Monat“ steht in der Kopfzeile des Tages rechts, wie im Monat: Datum, Pfeile, Umschalter in einer
+                Zeile auf der linken Kante (Daria, 2026-11-29: „Sehr seltsames Layout“) */}
+            <DayHeadExtra.Provider value={wideNav ? <DayMonthSwitch value="day" /> : null}>
             <RoutineContent
               // Desktop-Raster: Der Tag beginnt 48 px unter den Schaltern, auf der Linie von „Posten“ und rechter Spalte
-              topPad={wideNav ? space[16] : space[8]}
+              topPad={wideNav ? space[40] : space[8]}
               bottomPad={insets.bottom + TAB_BAR_SPACE}
               floatBottom={tabBarBottom(insets.bottom) + TAB_BAR_HEIGHT + space[8]}
               calendarInList={false}
@@ -1287,6 +1285,7 @@ export default function FeedScreen() {
                 lastY.current = y;
               }}
             />
+            </DayHeadExtra.Provider>
           </View>
         ) : (
         <FlatList
@@ -1337,7 +1336,9 @@ export default function FeedScreen() {
         {wideNav && !composing && routineShown && calendarOn ? (
           <FloatingPill icon="settings" label={t('Kalender')} onPress={() => router.push({ pathname: '/account/features', params: { abschnitt: 'kalender' } })} />
         ) : wideNav && !composing && !routineShown && crosspostOn && (tab === 'nearby' || tab === 'everywhere') ? (
-          <FloatingPill icon="send" label={t('Weiterposten')} onPress={() => router.push({ pathname: '/account/features', params: { abschnitt: 'weiterposten' } })} />
+          // Zahnrad wie beim Kalender: Die Pille öffnet Einstellungen, der Flieger steht fürs Senden (Daria, 2026-11-29:
+          // „Der Button führt zu Einstellungen“)
+          <FloatingPill icon="settings" label={t('Weiterposten')} onPress={() => router.push({ pathname: '/account/features', params: { abschnitt: 'weiterposten' } })} />
         ) : null}
         {composing ? (
           <Animated.View
