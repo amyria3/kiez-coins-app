@@ -49,7 +49,7 @@ export default function Tour() {
   const tourSteps = allTourSteps.filter(
     (s) => !s.hidden && (!s.mode || modes.isVisible(s.mode)) && (!s.feature || available[s.feature]) && (s.kind !== 'features' || !!currentUserId),
   );
-  // Schalter am Schluss (Daria, 2026-11-13): derselbe Stand wie unter Dein Konto › Meine Features
+  // Schalter am Schluss (Daria, 2026-11-13): derselbe Stand wie unter Dein Konto › Funktionen
   const postsShown = usePostsShown();
   const routineShown = useRoutineShown();
   // Höhe des Blätterbereichs: Jede Seite füllt sie, damit die Fläche oben den Rest neben Titel und Text nimmt
