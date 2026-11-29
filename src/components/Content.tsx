@@ -786,6 +786,10 @@ const CIRCLE_SIZE = 64;
 const randomBetween = (a: number, b: number) => a + Math.random() * (b - a);
 /** `bg`: feste Farbe statt Verlauf und Gelb, z. B. die Kartenfarbe in Routine (Daria, 2026-11-12) */
 /** `pulse`: Atem von außen, z. B. damit Kreis und Blase im selben Takt atmen (KaterCard in Mono) */
+/** Kater im Ring (heller Grund): Größe und Versatz nach unten, damit die Ohren im Ring bleiben */
+const RING_SCALE = 0.86;
+const RING_SHIFT = (1 - RING_SCALE) / 2;
+
 export function KaterCircle({ size = CIRCLE_SIZE, bg, pulse: shared, glass }: { size?: number; bg?: string; pulse?: Animated.Value; glass?: string } = {}) {
   const [still, setStill] = useState<boolean | null>(null);
   const slideIn = useRef(new Animated.Value(0)).current;
@@ -839,8 +843,11 @@ export function KaterCircle({ size = CIRCLE_SIZE, bg, pulse: shared, glass }: { 
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
+      {/* Heller Grund: innen immer das Grundweiß, damit der lila Kater auch auf Senf, Olive oder Puder trägt (Daria,
+          2026-11-29: „Avatar nehmen, das kontrasttechnisch funktioniert“). Zulässig ist der Kater nur im Ring auf Weiß
+          oder im gelbgrünen Kreis auf dunklem Grund (Designsystem › Welcher runde Kater auf welchem Grund). */}
       {bg || isLight ? (
-        bg ? <View style={[StyleSheet.absoluteFill, { backgroundColor: bg }]} /> : null
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: bg ?? color.bg.screen }]} />
       ) : (
         <>
           <Image source={CIRCLE_BACKDROP} style={StyleSheet.absoluteFill} contentFit="cover" />
@@ -853,10 +860,13 @@ export function KaterCircle({ size = CIRCLE_SIZE, bg, pulse: shared, glass }: { 
           transform: [{ translateY: slideIn.interpolate({ inputRange: [0, 1], outputRange: [size, 0] }) }],
         }}
       >
-        <SvgXml xml={katerAvatarSvg({ hearts: false, glass })} width={size} height={size} />
-        <Animated.View style={[StyleSheet.absoluteFill, { opacity: hearts }]}>
-          <SvgXml xml={katerHeartsSvg()} width={size} height={size} />
-        </Animated.View>
+        {/* Im Ring etwas kleiner und unten bündig: Die Ohren bleiben ganz, der Ring schneidet sie nicht an (2026-11-29) */}
+        <View style={isLight ? { transform: [{ translateY: size * RING_SHIFT }, { scale: RING_SCALE }] } : undefined}>
+          <SvgXml xml={katerAvatarSvg({ hearts: false, glass })} width={size} height={size} />
+          <Animated.View style={[StyleSheet.absoluteFill, { opacity: hearts }]}>
+            <SvgXml xml={katerHeartsSvg()} width={size} height={size} />
+          </Animated.View>
+        </View>
       </Animated.View>
       {/* Heller Grund (Light, Mono): dicker Ring statt gelbgrünem Kreis, wie bildmarke-ring-dick (Daria, 2026-11-28) */}
       {isLight ? (
