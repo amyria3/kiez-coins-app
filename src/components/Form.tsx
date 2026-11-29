@@ -34,6 +34,10 @@ type TextFieldProps = Omit<TextInputProps, 'style'> & {
    * (`keyboardType="url"`): Bei langen Links unterscheidet sich meist nur das Ende.
    */
   showEnd?: boolean;
+  /** Füllt die Höhe, die der Platz drumherum vorgibt (mehrzeilig, z. B. Beschreibung neben anderen Feldern) */
+  fill?: boolean;
+  /** Ohne Fokus kürzt das Feld zu langen Text mit „…“ ab, statt ihn abzuschneiden (Daria, 2026-11-30) */
+  truncate?: boolean;
 };
 
 /**
@@ -65,6 +69,8 @@ export function TextField({
   onSubmitEditing,
   required,
   showEnd: showEndProp,
+  fill,
+  truncate,
   ...inputProps
 }: TextFieldProps) {
   const [focused, setFocused] = useState(false);
@@ -92,8 +98,8 @@ export function TextField({
     if (node && typeof node.scrollLeft === 'number') node.scrollLeft = node.scrollWidth;
   }, [showEnd, focused, value]);
   return (
-    <View style={styles.field} ref={viewRef}>
-      <Text style={styles.fieldLabel}>
+    <View style={[styles.field, fill && styles.fill]} ref={viewRef}>
+      <Text style={styles.fieldLabel} numberOfLines={truncate ? 1 : undefined}>
         {label}
         {required ? <RequiredMark /> : null}
       </Text>
@@ -149,7 +155,13 @@ export function TextField({
         style={[
           styles.input,
           multiline && styles.inputMultiline,
-          multiline && Platform.OS === 'web' && contentHeight ? { height: Math.max(88, contentHeight + 2) } : null,
+          multiline && Platform.OS === 'web' && contentHeight
+            ? fill
+              ? { minHeight: Math.max(88, contentHeight + 2) }
+              : { height: Math.max(88, contentHeight + 2) }
+            : null,
+          fill && styles.fill,
+          truncate && !focused ? styles.truncate : null,
           error ? styles.inputError : null,
           // Aktives Feld mit kräftigerem Rand; das Innere rückt um die Differenz ein, damit nichts springt
           focused || hinted ? styles.inputFocused : null,
@@ -796,6 +808,9 @@ const styles = StyleSheet.create({
     borderRadius: radius.sm,
   },
   inputMultiline: { minHeight: 88, textAlignVertical: 'top' },
+  fill: { flex: 1 },
+  // Im Browser kürzt `text-overflow` mit „…“; in der App schneidet das einzeilige Feld am Rand ab
+  truncate: Platform.OS === 'web' ? ({ textOverflow: 'ellipsis' } as object) : {},
   inputFocused: {
     borderWidth: stroke.focus,
     paddingHorizontal: space[12] - (stroke.focus - OUTLINE),

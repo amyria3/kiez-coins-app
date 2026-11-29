@@ -6,12 +6,13 @@ import Svg, { Defs, Line, Pattern, Rect } from 'react-native-svg';
 import { eventDate, eventTime, type CalendarEvent } from '../../data/calendar';
 import { weekdayShort } from '../../data/katerRoutine';
 import { addDays, capitalize, isoWeekday, loadRoutineDays, localDate, weekStart, type Reminder, type RoutineDays } from '../../data/reminders';
-import { CALENDAR_TOP, setCalendarLevel, setCalendarMonth, setFocusCard, setRoutineDay, useCalendarLevel, useCalendarMonth, useExpandedCard, useKaterLine, useRoutineDay, type CalendarLevel } from '../../data/routineView';
+import { CALENDAR_TOP, setCalendarLevel, setCalendarMonth, setComposeDay, setFocusCard, setRoutineDay, useCalendarLevel, useCalendarMonth, useExpandedCard, useKaterLine, useRoutineDay, type CalendarLevel } from '../../data/routineView';
 import { localeTag, t } from '../../data/texts';
 import { color } from '../../theme/tokens';
 import { isKlartext } from '../../theme/look';
 import { KaterCard } from '../Content';
 import { Text } from '../T';
+import { ComposeSlide } from './composeAside';
 import { HATCH, LEGEND_DAY } from './constants';
 import { Saved } from './shared';
 import { styles } from './styles';
@@ -60,6 +61,13 @@ export function RoutineCalendar({
   // Ohne gewählten Tag ist heute zu sehen.
   const router = useRouter();
   const tapDay = (day: string) => {
+    // Desktop, rechte Spalte: ein Tipp zeigt den Tag und schiebt „Neue Erinnerung“ in die Spalte (Daria, 2026-11-30)
+    if (variant === 'month') {
+      setPicked(day === localDate() ? null : day);
+      // Vergangene Tage zeigen nur, was daraus wurde: Dort legt man nichts mehr an
+      if (day >= localDate()) setComposeDay(day);
+      return;
+    }
     if ((picked ?? localDate()) === day) router.push({ pathname: '/routine/new', params: { tag: day } });
     else setPicked(day === localDate() ? null : day);
   };
@@ -635,12 +643,17 @@ export function RoutineCalendarStages({ list, events, saved }: { list: Reminder[
 export function RoutineCalendarDesktop({ list, events, saved }: { list: Reminder[]; events: CalendarEvent[]; saved: Saved[] }) {
   const katerLine = useKaterLine();
   const cardOpen = !!useExpandedCard();
+  // Tipp auf einen Tag: Kater und Kalender gleiten hinaus, „Neue Erinnerung“ kommt herein (Daria, 2026-11-30)
   return (
-    <View style={styles.desktopColumn}>
-      {katerLine && !cardOpen ? <KaterCard>{katerLine}</KaterCard> : null}
-      <RoutineCalendar list={list} events={events} saved={saved} variant="month" dayBar={false} head />
-      <ShortList list={list} events={events} saved={saved} />
-    </View>
+    <ComposeSlide
+      kater={katerLine && !cardOpen ? <KaterCard>{katerLine}</KaterCard> : null}
+      calendar={
+        <>
+          <RoutineCalendar list={list} events={events} saved={saved} variant="month" dayBar={false} head />
+          <ShortList list={list} events={events} saved={saved} />
+        </>
+      }
+    />
   );
 }
 

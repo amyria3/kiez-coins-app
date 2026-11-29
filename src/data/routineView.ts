@@ -187,3 +187,65 @@ const subscribeView = (l: () => void) => {
 export function useRoutineDesktopView(): 'day' | 'month' {
   return useSyncExternalStore(subscribeView, () => desktopView, () => desktopView);
 }
+
+/**
+ * Neue Erinnerung neben dem Tag (Daria, 2026-11-30: „wenn ich auf den Tag drücke, dann schiebt sich der Kater weg,
+ * der kleine Kalender ebenfalls weg (nach unten) und von außen schiebt sich das Menü zum Erstellen, während im Zentrum
+ * die Tagesansicht eingeblendet wird, und die Termine aufgefächert werden“). Desktop, rechte Spalte: der Tag, für den
+ * das Formular offen ist, sonst `null`. Die Stapel dieses Tages fächern sich auf, solange es offen ist.
+ */
+let composeDay: string | null = null;
+const composeListeners = new Set<() => void>();
+export function setComposeDay(day: string | null) {
+  if (composeDay === day) return;
+  composeDay = day;
+  composeListeners.forEach((l) => l());
+}
+const subscribeCompose = (l: () => void) => {
+  composeListeners.add(l);
+  return () => {
+    composeListeners.delete(l);
+  };
+};
+export function useComposeDay(): string | null {
+  return useSyncExternalStore(subscribeCompose, () => composeDay, () => composeDay);
+}
+
+/** Gespeichert in der Spalte: Die Routine lädt neu, ohne dass die Seite den Fokus wechselt */
+let routineVersion = 0;
+const versionListeners = new Set<() => void>();
+export function bumpRoutine() {
+  routineVersion++;
+  versionListeners.forEach((l) => l());
+}
+const subscribeVersion = (l: () => void) => {
+  versionListeners.add(l);
+  return () => {
+    versionListeners.delete(l);
+  };
+};
+export function useRoutineVersion(): number {
+  return useSyncExternalStore(subscribeVersion, () => routineVersion, () => routineVersion);
+}
+
+/**
+ * Höhe der Kopfzeile des Tages am Desktop (Datum, Pfeile, „Tag | Monat“). Der Kopf von „Neue Erinnerung“ in der
+ * rechten Spalte nimmt dieselbe Höhe und mittet darin, damit Titel und „Monat“ auf einer Linie stehen (Daria,
+ * 2026-11-30: „Raster beachten“).
+ */
+let dayHeadHeight = 0;
+const headListeners = new Set<() => void>();
+export function setDayHeadHeight(h: number) {
+  if (dayHeadHeight === h) return;
+  dayHeadHeight = h;
+  headListeners.forEach((l) => l());
+}
+const subscribeHead = (l: () => void) => {
+  headListeners.add(l);
+  return () => {
+    headListeners.delete(l);
+  };
+};
+export function useDayHeadHeight(): number {
+  return useSyncExternalStore(subscribeHead, () => dayHeadHeight, () => dayHeadHeight);
+}
