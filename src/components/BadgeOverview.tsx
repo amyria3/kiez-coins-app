@@ -38,9 +38,9 @@ export function BadgeOverview({ gutter = 0, part }: { gutter?: number; part?: 'e
   const earned = BADGES.map((meta) => ({ meta, own: mine.badges.find((b) => b.badge === meta.kind) })).filter((x) => !!x.own);
   const open = BADGES.filter((meta) => !mine.badges.some((b) => b.badge === meta.kind) && meta.kind !== 'pionier');
   return (
-    <View style={[styles.wrap, { paddingHorizontal: gutter }]}>
+    <View style={[styles.wrap, { paddingHorizontal: gutter, gap: g.block }]}>
       {earned.length && show('earned') ? (
-        <View style={styles.block}>
+        <View style={[styles.block, { gap: g.item }]}>
           <SectionLabel>Deine Abzeichen</SectionLabel>
           <View style={styles.medals}>
             {earned.map(({ meta, own }) => (
@@ -61,7 +61,7 @@ export function BadgeOverview({ gutter = 0, part }: { gutter?: number; part?: 'e
         </View>
       ) : null}
       {open.length && show('open') ? (
-        <View style={styles.block}>
+        <View style={[styles.block, { gap: g.item }]}>
           <SectionLabel>Das gibt es zu gewinnen</SectionLabel>
           {/* Raster zu zweit, Fuge `gutter`, Innenabstand `inset`: Beides wächst mit der Spalte (Daria, 2026-11-29:
               „Kann auf so nem großen Format Space vertragen“). Kacheln einer Reihe sind gleich breit und gleich hoch. */}
@@ -118,24 +118,26 @@ function pairs<T>(list: T[]): T[][] {
 }
 
 const styles = StyleSheet.create({
-  wrap: { gap: space[24] },
-  block: { gap: space[12] },
-  name: { ...text.label, color: color.text.primary },
-  sub: { ...text.caption, color: color.text.secondary },
+  wrap: {},
+  block: {},
+  // Eine Hierarchie wie auf der ganzen Seite „Was Du so machst“ (Daria, 2026-11-29: „langweilige / schlechte
+  // Typografie“): Name der Kachel `cardTitle`, Regel als Lesetext `reading`, Zählung `metricSm`
+  name: { ...text.cardTitle, color: color.text.primary },
+  sub: { ...text.reading, color: color.text.secondary },
   // Fortschritt in der Farbe des Bereichs, nicht in Grau (Designprinzipien 2026-11-29)
-  track: { height: 6, borderRadius: 3, backgroundColor: color.progress.track, overflow: 'hidden' },
-  bar: { height: 6, borderRadius: 3, backgroundColor: color.progress.fill },
+  track: { height: 8, borderRadius: 4, backgroundColor: color.progress.track, overflow: 'hidden' },
+  bar: { height: 8, borderRadius: 4, backgroundColor: color.progress.fill },
   pressed: { opacity: 0.8 },
   // Geholte Abzeichen als Reihe großer Medaillen, offene als Kacheln (Daria, 2026-11-28)
   medals: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space[16], rowGap: space[16] },
-  medal: { width: 96, alignItems: 'center', gap: space[6] },
-  medalName: { ...text.captionStrong, color: color.text.primary, textAlign: 'center' },
+  medal: { width: 104, alignItems: 'center', gap: space[8] },
+  medalName: { ...text.label, color: color.text.primary, textAlign: 'center' },
   grid: {},
   gridRow: { flexDirection: 'row' },
-  tile: { flexGrow: 1, flexBasis: 0, minWidth: 0, minHeight: 148, borderRadius: page.tileRadius, justifyContent: 'space-between', backgroundColor: color.bg.surface },
+  tile: { flexGrow: 1, flexBasis: 0, minWidth: 0, minHeight: 172, borderRadius: page.tileRadius, justifyContent: 'space-between', backgroundColor: color.bg.surface },
   tileSpacer: { flexGrow: 1, flexBasis: 0 },
   tileTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
-  tileBottom: { gap: space[6] },
-  tileCount: { ...text.captionStrong, color: color.text.primary },
+  tileBottom: { gap: space[8] },
+  tileCount: { ...text.metricSm, color: color.text.primary },
   steps: { gap: space[4] },
 });

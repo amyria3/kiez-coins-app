@@ -11,6 +11,7 @@ import { isMono } from '../theme/look';
 import { useAppDimensions, useDesktop, usePageGutter, useReachesEdge } from '../theme/layout';
 import { useDesktopContentWidth } from './DesktopNav';
 import { ActionBar } from './ActionBar';
+import { DesktopAside } from './DesktopAside';
 import { CrownIcon, type CatMood } from './icons/Brand';
 import { KaterMessage } from './KaterMessage';
 import { KeyboardArea } from './Keyboard';
@@ -62,8 +63,29 @@ type SubScreenProps = {
 /** Eigenes Motiv im Seitenkopf: eines von Darias Symbolen, riesig und angeschnitten, in der Farbe des Bereichs */
 export type PageMotif = { icon: IconName | 'crown'; tint: string };
 
+/**
+ * Bild des Seitenkopfs in der rechten Spalte (ab 1200 px): groß und ganz, oben auf der Höhe der Überschrift. Breite
+ * Fenster füllen den Platz neben der Spalte, statt ihn leer zu lassen (Daria, 2026-11-29: „Wieso ist da ein
+ * riesenstreifen leer in der Mitte?“). Die Seite selbst zeigt im Kopf dann nur die Überschrift.
+ */
+function PageHeadAside({ motif }: { motif?: PageMotif }) {
+  return (
+    <View style={styles.asideArt} pointerEvents="none">
+      {motif ? (
+        <View style={styles.asideMotif}>
+          {motif.icon === 'crown' ? <CrownIcon height={220} fill={motif.tint} /> : <Icon name={motif.icon} size={200} color={motif.tint} />}
+        </View>
+      ) : (
+        <KaterCircle size={240} glass={color.bg.screen} />
+      )}
+    </View>
+  );
+}
+
 export function PageHead({ title, note, fixed, motif, inset: insetProp }: { title: string; note?: string; fixed?: boolean; motif?: PageMotif; inset?: number }) {
   const gutter = usePageGutter();
+  // Ab 1200 px steht das Bild in der rechten Spalte, nicht im Kopf
+  const { wideNav } = useDesktop();
   const inset = insetProp ?? gutter;
   const whole = !useReachesEdge();
   const words = title.split(' ');
@@ -78,8 +100,8 @@ export function PageHead({ title, note, fixed, motif, inset: insetProp }: { titl
   const long = longest > page.head.titleFit.title;
   const veryLong = longest > page.head.titleFit.heading;
   return (
-    <View style={[styles.pageHead, { paddingHorizontal: inset, marginHorizontal: -inset }, fixed && styles.pageHeadFixed]}>
-      {!page.head.illustration ? null : motif ? (
+    <View style={[styles.pageHead, { paddingHorizontal: inset, marginHorizontal: -inset }, fixed && styles.pageHeadFixed, wideNav && styles.pageHeadNoArt]}>
+      {!page.head.illustration ? null : wideNav ? <DesktopAside><PageHeadAside motif={motif} /></DesktopAside> : motif ? (
         <View style={[styles.pageHeadMotif, whole && { right: inset + space[4] }]} pointerEvents="none">
           {motif.icon === 'crown' ? <CrownIcon height={132} fill={motif.tint} /> : <Icon name={motif.icon} size={112} color={motif.tint} />}
         </View>
@@ -99,6 +121,7 @@ export function PageHead({ title, note, fixed, motif, inset: insetProp }: { titl
 export function SubScreen({ title, subtitle, navigation, onLeadingPress, actions, children, header, tabBar, motif }: SubScreenProps) {
   const insets = useSafeAreaInsets();
   const gutter = usePageGutter();
+  const { desktop: deskActions } = useDesktop();
   // Deaktivierte Buttons können zu dem Feld scrollen, das noch fehlt (Nudge.tsx)
   const scrollRef = useRef<ScrollView>(null);
   const nudgeScroll = useNudgeScroll(scrollRef);
@@ -127,9 +150,12 @@ export function SubScreen({ title, subtitle, navigation, onLeadingPress, actions
         >
           {!header && title ? <PageHead title={t(title)} note={subtitle ? t(subtitle) : undefined} motif={motif} /> : null}
           {children}
+          {/* Am Desktop steht die Hauptaktion direkt unter dem Inhalt, nicht unten am Fensterrand: Sonst liegt zwischen
+              Formular und Knopf eine leere Fläche (Daria, 2026-11-29). Muster für den Daumen gibt es nur am Handy. */}
+          {actions && deskActions ? <ActionBar inline>{actions}</ActionBar> : null}
         </ScrollView>
         {/* Die ActionBar gehört dazu: Enter im letzten Feld springt zu ihrem Haupt-Button */}
-        {actions ? <ActionBar>{actions}</ActionBar> : tabBar ? null : <View style={{ height: insets.bottom }} />}
+        {actions && !deskActions ? <ActionBar>{actions}</ActionBar> : tabBar || actions ? null : <View style={{ height: insets.bottom }} />}
         </NudgeScrollProvider>
       </KeyboardArea>
       {tabBar}
@@ -687,12 +713,16 @@ const styles = StyleSheet.create({
   // Platz unter der schwebenden Leiste, wie TAB_BAR_SPACE in TabBar.tsx plus Home-Balken
   pageHead: { minHeight: page.head.minHeight, paddingTop: page.head.paddingTop, marginTop: -space[16], marginBottom: space[8], justifyContent: 'flex-end', paddingBottom: space[16], overflow: 'hidden' },
   // Unten frei, nur am rechten Rand angeschnitten (Daria, 2026-11-28)
+  asideArt: { alignItems: 'center', paddingTop: space[24] },
+  asideMotif: { transform: [{ rotate: '-10deg' }] },
   pageHeadMotif: { position: 'absolute', right: -36, bottom: space[16], transform: [{ rotate: '-10deg' }] },
   pageHeadCat: { position: 'absolute', right: -52, bottom: space[12], transform: [{ rotate: '-8deg' }] },
   pageHeadTitle: { ...text.pageTitle, color: color.text.primary },
   pageHeadTitleLong: { ...text.pageTitleLong },
   pageHeadTitleVeryLong: { ...text.pageTitleVeryLong },
   pageHeadNote: { ...text.label, color: color.text.secondary, marginTop: space[8] },
+  // Ohne Bild im Kopf braucht er keine Höhe für das Bild, nur Luft über der Überschrift, wie der Kopf in Mono
+  pageHeadNoArt: { minHeight: 0, paddingTop: space[32] },
   pageHeadFixed: { marginHorizontal: 0, marginTop: 0, marginBottom: 0 },
   // Sehr lange Zeilen: Der Kater steht kleiner und bleibt erkennbar
   pageHeadCatSmall: { right: -36, bottom: space[16] },

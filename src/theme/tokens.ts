@@ -60,9 +60,13 @@ const swatch = {
   gelbgruen: '#F0FFA6',
   /** Oliv dunkel: Schrift und Rand in Gelbgrün-Ton auf den hellen Schaufenster-Karten (6,5 : 1 auf Papier) */
   olivDunkel: '#4D5A08',
-  /** Papier: neutrales Hellgrau-Beige für Karten auf dunklem Grund, wirkt weiß, blendet weniger als Weiß (Daria, 2026-11-17) */
-  papier: '#EFEEEA',
-  /** Beige: große Icons, Leisten-Icons, papierweißer Knopf im Umschalter */
+  /**
+   * Papierweiß: das eine Weiß für helle Flächen auf dunklem Grund (Designprinzipien 2026-11-29, Daria: „Sehe hier
+   * unterschiedliches weiß“). Rahmen der Feed-Wand, gewählter Umschalter, Karten im Schaufenster, Textposts. Warm wie
+   * ein Passepartout, blendet weniger als reines Weiß. Vorher gab es dafür vier Töne: #EFEEEA, #FBF7EE, #EEE0C9, #FFFFFF.
+   */
+  papier: '#FBF7EE',
+  /** Beige: große Icons und Leisten-Icons. Keine Fläche: Flächen sind Papier. */
   beige: '#EEE0C9',
   /** Schneeweiß: aktives Nachrichten-Icon */
   schnee: '#FFFAF3',
@@ -302,6 +306,10 @@ const kiezColor = {
     /** Schrift in der Blase; ohne Wert die Textfarbe */
     bubbleText: undefined as string | undefined,
   },
+  /** Helle Fläche auf dunklem Grund: Rahmen der Feed-Wand, Kacheln, Karten. Siehe `swatch.papier`. */
+  paper: swatch.papier,
+  /** Gewählter Knopf im Umschalter oben im Feed */
+  segmentSelected: swatch.papier,
   /** Herzen (Likes, Herzen in der Brille): Grün mit weißem Rand */
   heart: {
     fill: palette.green,
@@ -309,7 +317,7 @@ const kiezColor = {
   },
   /** Textposts als Blätter (TextSheets, Teilen-Bilder) */
   sheet: {
-    paper: swatch.weiss,
+    paper: swatch.papier,
     ink: swatch.blattTinte,
     inkMuted: swatch.blattTinteMatt,
     link: swatch.blattLink,
@@ -475,6 +483,9 @@ const light = {
 } as const;
 
 const lightOverrides = {
+  paper: light.card,
+  segmentSelected: light.icon,
+  sheet: { paper: light.card },
   bg: {
     screen: light.paper,
     surface: light.surface,
@@ -591,6 +602,9 @@ const mono = {
 } as const;
 
 const monoOverrides = {
+  paper: mono.white,
+  segmentSelected: mono.ink,
+  sheet: { paper: mono.white },
   bg: {
     screen: mono.white,
     surface: mono.surface,

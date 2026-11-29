@@ -373,11 +373,11 @@ function PillSegments<K extends string>({ tabs, selectedKey, onChange, progress,
   // Im Kiez-Look sind beide gleich, im ruhigen Look ist `onAccent` Tinte (2026-11-25).
   const on = accent || privateOn ? color.text.onAccent : color.bg.screen;
   /**
-   * Knopf im Ruhezustand: papierweiß in der Farbe der großen Icons nur im Umschalter des Feeds (Daria, 2026-11-12:
-   * Puder biss sich mit dem Feed). Sonst (`accent`) in der Akzentfarbe des Bereichs: lila, gelb oder gelbgrün
-   * (Daria, 2026-11-15).
+   * Knopf im Ruhezustand: Papierweiß nur im Umschalter des Feeds (Daria, 2026-11-12: Puder biss sich mit dem Feed),
+   * dasselbe Weiß wie die Rahmen der Posts (`color.segmentSelected`, 2026-11-29). Sonst (`accent`) in der Akzentfarbe
+   * des Bereichs: lila, gelb oder gelbgrün (Daria, 2026-11-15).
    */
-  const fill = privateOn ? color.accent.private : accent ? spaceAccent : color.icon.large;
+  const fill = privateOn ? color.accent.private : accent ? spaceAccent : color.segmentSelected;
 
   return (
     <View
@@ -747,7 +747,7 @@ const styles = StyleSheet.create({
   segmentsBeside: { width: undefined, flex: 1 },
   // Breite nach Inhalt, damit vier Reiter neben die Kamera passen
   segment: { flexGrow: 1, flexShrink: 1, minWidth: 0, minHeight: 40, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center' },
-  segmentSelected: { backgroundColor: color.icon.large },
+  segmentSelected: { backgroundColor: color.segmentSelected },
   segmentText: { ...text.bodySm, color: color.text.secondary },
   segmentTextSelected: { ...text.labelSm, color: color.bg.screen },
   segmentInner: { flexDirection: 'row', alignItems: 'center', gap: space[4], flexShrink: 1, minWidth: 0, maxWidth: '100%' },
