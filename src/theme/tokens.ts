@@ -868,6 +868,19 @@ export const space = {
   48: 48,
 } as const;
 
+/**
+ * Gewählter Eintrag der Navigation in Klartext: eine Form für Seitenleiste und Leiste am Handy (Daria, 2026-11-29: „Why
+ * round again“). Ein Markerstrich mit ungleichen Ecken, leicht schräg, nie eine runde Pille. Gewählt in Senf
+ * (`klartext.marker`), Hover in derselben Form auf der Fläche (`klartext.surface`).
+ */
+export const markerShape = {
+  borderTopLeftRadius: 3,
+  borderTopRightRadius: 6,
+  borderBottomRightRadius: 2,
+  borderBottomLeftRadius: 5,
+  transform: [{ rotate: '-1deg' }],
+} as const;
+
 export const radius = {
   // Flacher (Daria, 2026-11-13): Post 6, Eingabe 8, Karten wie die To-dos 10, große Flächen höchstens 16.
   // Pillen und Kreise bleiben rund (`full`).
