@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { color, motion, page, radius, size, space, text, scheme } from '../theme/tokens';
 import { isMono } from '../theme/look';
-import { useAppDimensions, useDesktop, useReachesEdge } from '../theme/layout';
+import { useAppDimensions, useDesktop, usePageGutter, useReachesEdge } from '../theme/layout';
 import { useDesktopContentWidth } from './DesktopNav';
 import { ActionBar } from './ActionBar';
 import { CrownIcon, type CatMood } from './icons/Brand';
@@ -53,7 +53,7 @@ type SubScreenProps = {
  * bringt seine Ränder selbst mit.
  *
  * Linie und Anschnitt (Daria, 2026-11-29: „Das sieht nicht alligned aus“, „Illustration angeschnitten“):
- * - Die Überschrift steht auf der Linie des Inhalts. `inset` ist der Seitenrand der Seite, ohne Angabe 16.
+ * - Die Überschrift steht auf der Linie des Inhalts. `inset` ist der Seitenrand der Seite, ohne Angabe `usePageGutter()`.
  * - Angeschnitten wird die Illustration nur dort, wo der Kopf bis an den Rand des Fensters reicht (`useReachesEdge`).
  *   Endet der Kopf an einer Kante mitten im Fenster (Desktop-Spalte, schmaler Rahmen, breite Seite), steht sie ganz
  *   und an der rechten Linie.
@@ -62,7 +62,9 @@ type SubScreenProps = {
 /** Eigenes Motiv im Seitenkopf: eines von Darias Symbolen, riesig und angeschnitten, in der Farbe des Bereichs */
 export type PageMotif = { icon: IconName | 'crown'; tint: string };
 
-export function PageHead({ title, note, fixed, motif, inset = space[16] }: { title: string; note?: string; fixed?: boolean; motif?: PageMotif; inset?: number }) {
+export function PageHead({ title, note, fixed, motif, inset: insetProp }: { title: string; note?: string; fixed?: boolean; motif?: PageMotif; inset?: number }) {
+  const gutter = usePageGutter();
+  const inset = insetProp ?? gutter;
   const whole = !useReachesEdge();
   const words = title.split(' ');
   // Umbruch an dem Leerzeichen, das der Mitte am nächsten liegt
@@ -76,7 +78,7 @@ export function PageHead({ title, note, fixed, motif, inset = space[16] }: { tit
   const long = longest > page.head.titleFit.title;
   const veryLong = longest > page.head.titleFit.heading;
   return (
-    <View style={[styles.pageHead, { paddingHorizontal: inset }, fixed && styles.pageHeadFixed]}>
+    <View style={[styles.pageHead, { paddingHorizontal: inset, marginHorizontal: -inset }, fixed && styles.pageHeadFixed]}>
       {!page.head.illustration ? null : motif ? (
         <View style={[styles.pageHeadMotif, whole && { right: inset + space[4] }]} pointerEvents="none">
           {motif.icon === 'crown' ? <CrownIcon height={132} fill={motif.tint} /> : <Icon name={motif.icon} size={112} color={motif.tint} />}
@@ -96,6 +98,7 @@ export function PageHead({ title, note, fixed, motif, inset = space[16] }: { tit
 
 export function SubScreen({ title, subtitle, navigation, onLeadingPress, actions, children, header, tabBar, motif }: SubScreenProps) {
   const insets = useSafeAreaInsets();
+  const gutter = usePageGutter();
   // Deaktivierte Buttons können zu dem Feld scrollen, das noch fehlt (Nudge.tsx)
   const scrollRef = useRef<ScrollView>(null);
   const nudgeScroll = useNudgeScroll(scrollRef);
@@ -112,7 +115,7 @@ export function SubScreen({ title, subtitle, navigation, onLeadingPress, actions
         <ScrollView
           ref={scrollRef}
           style={styles.flex}
-          contentContainerStyle={[styles.content, tabBar ? styles.contentTabBar : null]}
+          contentContainerStyle={[styles.content, { paddingHorizontal: gutter }, tabBar ? styles.contentTabBar : null]}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="interactive"
           scrollEventThrottle={32}
@@ -682,7 +685,7 @@ const styles = StyleSheet.create({
   underDim: { backgroundColor: '#000' },
   flex: { flex: 1 },
   // Platz unter der schwebenden Leiste, wie TAB_BAR_SPACE in TabBar.tsx plus Home-Balken
-  pageHead: { minHeight: page.head.minHeight, paddingTop: page.head.paddingTop, marginHorizontal: -space[16], marginTop: -space[16], marginBottom: space[8], justifyContent: 'flex-end', paddingBottom: space[16], overflow: 'hidden' },
+  pageHead: { minHeight: page.head.minHeight, paddingTop: page.head.paddingTop, marginTop: -space[16], marginBottom: space[8], justifyContent: 'flex-end', paddingBottom: space[16], overflow: 'hidden' },
   // Unten frei, nur am rechten Rand angeschnitten (Daria, 2026-11-28)
   pageHeadMotif: { position: 'absolute', right: -36, bottom: space[16], transform: [{ rotate: '-10deg' }] },
   pageHeadCat: { position: 'absolute', right: -52, bottom: space[12], transform: [{ rotate: '-8deg' }] },
@@ -697,9 +700,9 @@ const styles = StyleSheet.create({
   barLine: { height: 1, backgroundColor: 'transparent' },
   barLineOn: { backgroundColor: color.line.row },
   contentTabBar: { paddingBottom: 96 + space[24] },
+  // Seitenrand kommt aus `usePageGutter()`
   content: {
     paddingTop: space[16],
-    paddingHorizontal: space[16],
     paddingBottom: space[24],
     gap: space[16],
   },

@@ -18,7 +18,7 @@ import { useRequireKiez } from '../data/kiez';
 import { isGroupDone } from '../data/journey';
 import { useStore } from '../data/store';
 import { SHOW_OPERATION_NAME, type Challenge, type User } from '../data/types';
-import { FEED_WALL_WIDTH, useAppDimensions, useDesktop, useGap } from '../theme/layout';
+import { FEED_WALL_WIDTH, useAppDimensions, useDesktop, useGap, usePageGutter } from '../theme/layout';
 import type { Gaps } from '../theme/gap';
 import { useDesktopContentWidth } from '../components/DesktopNav';
 import { color, page, radius, size, space, stroke, text, withAlpha } from '../theme/tokens';
@@ -89,6 +89,7 @@ export default function ManageChallenges() {
   const { desktop, wideNav } = useDesktop();
   useDesktopContentWidth(desktop && wideNav ? FEED_WALL_WIDTH : undefined);
   const g = useGap();
+  const gutter = usePageGutter();
   const deskScroll = useRef<ScrollView>(null);
   const deskListY = useRef(0);
   const deskRowY = useRef<Record<string, number>>({});
@@ -444,7 +445,7 @@ export default function ManageChallenges() {
     return (
       <View style={[styles.screen, { paddingTop: insets.top }]}>
         <NavigationBar title="" variant="back" onLeadingPress={() => goBack()} />
-        <ScrollView ref={deskScroll} style={styles.flex} contentContainerStyle={[styles.deskContent, { paddingBottom: g.block }]}>
+        <ScrollView ref={deskScroll} style={styles.flex} contentContainerStyle={[styles.deskContent, { paddingHorizontal: gutter, paddingBottom: g.block }]}>
           <PageHead
             motif={{ icon: 'ship', tint: color.accountCards.posts }}
             title={t('Meine Posts')}
@@ -947,7 +948,7 @@ const styles = StyleSheet.create({
   bare: { gap: space[16], paddingBottom: space[32], borderBottomWidth: 1, borderBottomColor: color.line.section },
   bareInner: { gap: space[16] },
   // Desktop (Designprinzipien 2026-11-29): Die Seite rollt als Ganzes, Abstände aus den Rollen (useGap)
-  deskContent: { paddingTop: space[16], paddingHorizontal: space[16] },
+  deskContent: { paddingTop: space[16] },
   deskTools: { flexDirection: 'row', alignItems: 'center' },
   // Höchstens 460 px wie die Schalter im Feed (Daria, 2026-11-28: „Viel zu breite switch bei kleiner schrift“)
   deskSwitch: { flex: 1, maxWidth: 460 },

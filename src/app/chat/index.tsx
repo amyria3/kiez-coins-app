@@ -10,7 +10,7 @@ import { Explanation, Notice } from '../../components/Content';
 import { TAB_BAR_SPACE, TabBar } from '../../components/TabBar';
 import { ChatThreadView } from '../../components/ChatThreadView';
 import { useDesktopContentWidth } from '../../components/DesktopNav';
-import { useDesktop } from '../../theme/layout';
+import { useDesktop, usePageGutter } from '../../theme/layout';
 import { loadConversations, subscribeMessages, type ChatMessage, type Conversation } from '../../data/chat';
 import { formatRelative } from '../../data/format';
 import { acceptFriend, errorDetail, errorText, removeFriend, type FriendLists } from '../../data/remote';
@@ -32,6 +32,7 @@ const CHAT_DESKTOP_WIDTH = 1040;
 const CHAT_LIST_WIDTH = 380;
 
 export default function Chats() {
+  const gutter = usePageGutter();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { mode, users, currentUserId } = useStore();
@@ -106,7 +107,7 @@ export default function Chats() {
   return (
     <View style={[styles.screen, { paddingTop: insets.top }, desktop && styles.panes]}>
       <Animated.View style={[styles.slide, slide.style, desktop && styles.listPane]} {...(desktop ? null : slide.panHandlers)}>
-      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + TAB_BAR_SPACE }]}>
+      <ScrollView contentContainerStyle={[styles.content, { paddingHorizontal: gutter, paddingBottom: insets.bottom + TAB_BAR_SPACE }]}>
         <Text style={styles.title} accessibilityRole="header">
           Chats
         </Text>
@@ -223,7 +224,8 @@ const styles = StyleSheet.create({
   rowDesktop: { marginHorizontal: -space[8], paddingHorizontal: space[8], paddingVertical: space[8], borderRadius: radius.md },
   rowHover: { backgroundColor: color.bg.surface },
   rowChosen: { backgroundColor: color.bg.surface },
-  content: { paddingTop: space[24], paddingHorizontal: space[20], gap: space[16] },
+  // Seitenrand aus `usePageGutter()`
+  content: { paddingTop: space[24], gap: space[16] },
   title: { ...text.display, color: color.text.primary },
   section: { gap: space[12] },
   label: { ...text.caption, color: color.text.secondary },
