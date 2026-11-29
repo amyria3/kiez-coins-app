@@ -202,10 +202,13 @@ const kiezColor = {
   nav: {
     bar: 'rgba(59, 47, 60, 0.94)',
     icon: swatch.beige,
-    /** Aktive Seite im Kiez-Look: graue Blase */
-    bubble: palette.graphite,
-    /** Fläche des ausgewählten Tabs in Mono. Ohne Wert: seine Farbe mit 16 % Deckkraft (TabBar) */
-    selectedFill: undefined as string | undefined,
+    /** Aktive Seite im Kiez-Look: keine Fläche (Daria, 2026-11-29: „passt diese Pille denn zu unserem Stil?“). Die
+     *  Vorlage kennt keine Behälter, nur Formen und Leere; die Wahl zeigen Farbe und der Stern im Icon. Vorher graue
+     *  Blase (palette.graphite). */
+    bubble: 'transparent',
+    /** Fläche des ausgewählten Tabs in der Seitenleiste. Ohne Wert: seine Farbe mit 16 % Deckkraft (DesktopNav).
+     *  Kiez seit 2026-11-29 ohne Fläche, siehe `bubble`. */
+    selectedFill: 'transparent' as string | undefined,
     /** Verlauf statt Fläche unter dem ausgewählten Tab, von links nach rechts */
     selectedGradient: undefined as readonly [string, string] | undefined,
     /** Rand des ausgewählten Tabs, nur in Mono */
