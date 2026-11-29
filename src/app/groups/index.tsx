@@ -1,4 +1,4 @@
-import { StyleSheet } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Text } from '../../components/T';
 import { useRouter } from 'expo-router';
 
@@ -41,20 +41,24 @@ export default function Groups() {
           answer="In einer Gruppe verteilt Ihr We-Challenges unter Euch, etwa im Verein, in der Hausgemeinschaft, der WG oder der Familie."
         />
       ) : null}
-      {groups.map((g) => (
-        <GroupCard
-          key={g.id}
-          group={g}
-          onFeed={() => router.dismissTo({ pathname: '/feed', params: { gruppe: g.id } })}
-          onManage={() => router.push(`/groups/${g.id}`)}
-        />
-      ))}
+      {/* Zwischen zwei Gruppen mehr Luft als in einer Gruppe (Daria, 2026-11-29) */}
+      <View style={styles.list}>
+        {groups.map((g) => (
+          <GroupCard
+            key={g.id}
+            group={g}
+            onFeed={() => router.dismissTo({ pathname: '/feed', params: { gruppe: g.id } })}
+            onManage={() => router.push(`/groups/${g.id}`)}
+          />
+        ))}
+      </View>
       {full ? <Text style={styles.meta}>{t('Du bist in {MAX_GROUPS} Gruppen. Mehr geht nicht.', { MAX_GROUPS })}</Text> : null}
     </SubScreen>
   );
 }
 
 const styles = StyleSheet.create({
+  list: { gap: space[32] },
   card: {
     borderRadius: radius.md,
     backgroundColor: color.bg.surface,

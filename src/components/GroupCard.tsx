@@ -5,7 +5,7 @@ import { myEdensteine } from '../data/groups';
 import { useStore } from '../data/store';
 import type { Group } from '../data/types';
 import { t } from '../data/texts';
-import { color, size, space, stroke, text } from '../theme/tokens';
+import { color, radius, size, space, text } from '../theme/tokens';
 import { LivingCrystal } from './icons/Brand';
 import { Icon } from './icons/Icon';
 
@@ -64,7 +64,6 @@ export function GroupCard({ group, meta, onFeed, onManage }: GroupCardProps) {
           </View>
           <Text style={styles.linkText}>Feed</Text>
         </Pressable>
-        <View style={styles.divider} />
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t('{name} verwalten', { name: group.name })}
@@ -80,21 +79,22 @@ export function GroupCard({ group, meta, onFeed, onManage }: GroupCardProps) {
 }
 
 const styles = StyleSheet.create({
-  // Ohne Kasten, eine Linie schließt die Gruppe ab (Daria, 2026-11-28)
-  card: { borderBottomWidth: 1, borderBottomColor: color.line.row },
-  // Mehr Raum, die Karte ist höher (Daria, 24.10.2026)
-  top: { flexDirection: 'row', alignItems: 'center', gap: space[12], paddingVertical: space[20] },
-  flex: { flex: 1, gap: space[6] },
+  // Nähe zeigt Zugehörigkeit (Daria, 2026-11-29: „Vertikal weniger platz zwischen getrennten absvhnitten als
+  // vorizontal zwischen abschnitten der selben karte“): Jede Gruppe ist ein Objekt, heller als der Grund, ohne Linie.
+  // Innen eng (4 bis 12), zwischen zwei Gruppen 32 (groups/index.tsx).
+  card: { backgroundColor: color.bg.surface, borderRadius: radius.sm, padding: space[16], gap: space[12] },
+  top: { flexDirection: 'row', alignItems: 'center', gap: space[12] },
+  flex: { flex: 1, gap: space[4] },
   name: { ...text.cardTitle, color: color.text.primary },
   meta: { ...text.meta, color: color.text.secondary },
   eden: { flexDirection: 'row', alignItems: 'center', gap: space[6] },
   crystal: { width: 30, height: 24, alignItems: 'center' },
   crystalFloat: { position: 'absolute', top: (24 - 52) / 2 },
   edenValue: { ...text.metricSm, color: color.text.primary },
-  links: { flexDirection: 'row', borderTopWidth: stroke.ultraThin, borderTopColor: color.line.hairline },
-  link: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space[8], minHeight: 52 },
+  // Wege direkt darunter, links bündig mit dem Namen, ohne Trennlinie
+  links: { flexDirection: 'row', alignItems: 'center', gap: space[24] },
+  link: { flexDirection: 'row', alignItems: 'center', gap: space[8], minHeight: size.touchTarget },
   feedIcons: { flexDirection: 'row', alignItems: 'center', gap: space[4] },
   linkText: { ...text.body, color: color.text.primary },
-  divider: { width: stroke.ultraThin, backgroundColor: color.line.hairline, marginVertical: space[12] },
   pressed: { opacity: 0.7 },
 });
