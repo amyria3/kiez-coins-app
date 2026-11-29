@@ -60,6 +60,12 @@ type SubScreenProps = {
  *   und an der rechten Linie.
  * - Sehr lange Zeilen lassen dem Kater wenig Platz. Er steht dann kleiner, statt als Streifen am Rand zu enden.
  */
+/**
+ * So viele Zeichen stehen am Desktop in einer Zeile im Rang Titel (34 px Unbounded auf 620 px Lesebreite abzüglich
+ * Seitenrand): neben der Illustration bleiben etwa 370 px, ohne sie 572 px. Gemessen: 16 Zeichen „Was Du so machst“ sind 266 px.
+ */
+const DESKTOP_TITLE_FIT = { besideArt: 18, full: 30 };
+
 /** Eigenes Motiv im Seitenkopf: eines von Darias Symbolen, riesig und angeschnitten, in der Farbe des Bereichs */
 export type PageMotif = { icon: IconName | 'crown'; tint: string };
 
@@ -85,7 +91,7 @@ function PageHeadAside({ motif }: { motif?: PageMotif }) {
 export function PageHead({ title, note, fixed, motif, inset: insetProp }: { title: string; note?: string; fixed?: boolean; motif?: PageMotif; inset?: number }) {
   const gutter = usePageGutter();
   // Ab 1200 px steht das Bild in der rechten Spalte, nicht im Kopf
-  const { wideNav } = useDesktop();
+  const { desktop, wideNav } = useDesktop();
   const inset = insetProp ?? gutter;
   const whole = !useReachesEdge();
   const words = title.split(' ');
@@ -95,10 +101,14 @@ export function PageHead({ title, note, fixed, motif, inset: insetProp }: { titl
     const a = words.slice(0, i).join(' ').length;
     if (Math.abs(a - title.length / 2) < Math.abs(words.slice(0, best).join(' ').length - title.length / 2)) best = i;
   }
-  const lines = words.length > 1 ? [words.slice(0, best).join(' '), words.slice(best).join(' ')] : [title];
+  // Desktop: eine Zeile im Rang Titel, solange sie passt (Audit A1, 2026-11-29). Der Umbruch am mittleren Leerzeichen
+  // ist ein Handy-Muster, auf 620 px Lesebreite bricht „Gruppe gründen“ sonst grundlos um. Neben der Illustration
+  // (unter 1200 px, nur Kiez) ist weniger Platz als ohne sie.
+  const oneLine = desktop && title.length <= (page.head.illustration && !wideNav ? DESKTOP_TITLE_FIT.besideArt : DESKTOP_TITLE_FIT.full);
+  const lines = oneLine || words.length <= 1 ? [title] : [words.slice(0, best).join(' '), words.slice(best).join(' ')];
   const longest = Math.max(...lines.map((l) => l.length));
-  const long = longest > page.head.titleFit.title;
-  const veryLong = longest > page.head.titleFit.heading;
+  const long = !oneLine && longest > page.head.titleFit.title;
+  const veryLong = !oneLine && longest > page.head.titleFit.heading;
   return (
     <View style={[styles.pageHead, { paddingHorizontal: inset, marginHorizontal: -inset }, fixed && styles.pageHeadFixed, wideNav && styles.pageHeadNoArt]}>
       {!page.head.illustration ? null : wideNav ? <DesktopAside><PageHeadAside motif={motif} /></DesktopAside> : motif ? (

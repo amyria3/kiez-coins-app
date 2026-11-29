@@ -7,6 +7,8 @@ import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { SectionBlock, SectionLabel } from '../components/Content';
+import { DesktopAside } from '../components/DesktopAside';
+import { SectionIndexAside, SectionIndexProvider, useSectionIndex } from '../components/SectionIndex';
 import { PageHead } from '../components/Screen';
 import { Cat, CrownIcon } from '../components/icons/Brand';
 import { Icon } from '../components/icons/Icon';
@@ -46,7 +48,31 @@ function taskLabel({ challenge, role }: JourneyEntry): string {
  * Dein Platz in der Rangliste und der Verlauf der gewählten Gruppe.
  */
 export default function JourneyRoute() {
-  return <Journey />;
+  return (
+    // Die Abschnittsüberschriften melden sich für „Auf dieser Seite“ in der rechten Spalte an (SectionIndex.tsx)
+    <SectionIndexProvider>
+      <Journey />
+      <JourneyAside />
+    </SectionIndexProvider>
+  );
+}
+
+/**
+ * Rechte Spalte ab 1200 px (2026-11-29): die Abschnitte der Seite als Sprungliste, unter der Krone im Kiez-Look, in Mono
+ * allein. Ohne Bild stand die Spalte in Mono leer; die Liste hat dort den meisten Nutzen, weil die Seite lang ist und
+ * ihre Abschnitte mit dem Umschalter wechseln.
+ */
+function JourneyAside() {
+  const { wideNav } = useDesktop();
+  const found = useSectionIndex();
+  if (!wideNav || !found) return null;
+  return (
+    <DesktopAside>
+      <View style={page.head.illustration ? styles.asideIndex : undefined}>
+        <SectionIndexAside entries={found} />
+      </View>
+    </DesktopAside>
+  );
 }
 
 function Journey() {
@@ -249,6 +275,8 @@ const styles = StyleSheet.create({
   // Abstand zwischen den Abschnitten aus der Rolle `block` (Daria, 2026-11-29: „immer noch nicht genug space“),
   // Seitenrand aus `usePageGutter()`, wie auf allen Seiten
   content: { paddingTop: space[24] },
+  // Unter der Krone (PageHeadAside in Screen.tsx), auf der Höhe des ersten Abschnitts
+  asideIndex: { paddingTop: space[32] },
   tasks: { gap: space[8] },
   journeyHead: { gap: space[8] },
   flex: { flex: 1, gap: space[2] },
