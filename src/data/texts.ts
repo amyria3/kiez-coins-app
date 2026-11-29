@@ -6,6 +6,7 @@ import { getLocales } from 'expo-localization';
 import { supabase } from '../lib/supabase';
 import { germanOverlays, type LanguagePack } from '../i18n/gender';
 import type { Gender } from './types';
+import { formatTemplate } from './plural';
 
 /**
  * Texte und Sprachen.
@@ -272,55 +273,9 @@ export async function loadTexts() {
   }
 }
 
-/** Mehrzahlregeln für ganze Zahlen (CLDR, vereinfacht) */
-function pluralCategory(l: Lang, n: number): string {
-  const abs = Math.abs(Math.trunc(n));
-  const m10 = abs % 10;
-  const m100 = abs % 100;
-  switch (l) {
-    case 'fr':
-      return abs === 0 || abs === 1 ? 'one' : 'other';
-    case 'uk':
-    case 'ru':
-      if (m10 === 1 && m100 !== 11) return 'one';
-      if (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14)) return 'few';
-      return 'many';
-    case 'ar':
-      if (abs === 0) return 'zero';
-      if (abs === 1) return 'one';
-      if (abs === 2) return 'two';
-      if (m100 >= 3 && m100 <= 10) return 'few';
-      if (m100 >= 11) return 'many';
-      return 'other';
-    case 'he':
-      if (abs === 1) return 'one';
-      if (abs === 2) return 'two';
-      return 'other';
-    default:
-      return abs === 1 ? 'one' : 'other';
-  }
-}
-
-/** „{n, plural, one {# Tag} other {# Tage}}“ auflösen, dann Platzhalter einsetzen */
+/** „{n, plural, one {# Tag} other {# Tage}}“ auflösen, dann Platzhalter einsetzen (src/data/plural.ts) */
 export function format(template: string, vars?: Record<string, string | number | null | undefined>, l: Lang = lang): string {
-  let out = template;
-  if (vars && out.includes(', plural,')) {
-    out = out.replace(/\{(\w+), plural,((?:\s*[=\w]+\s*\{[^{}]*\})+)\s*\}/g, (all, name: string, cases: string) => {
-      const value = Number(vars[name]);
-      if (Number.isNaN(value)) return all;
-      const options = new Map<string, string>();
-      cases.replace(/([=\w]+)\s*\{([^{}]*)\}/g, (_: string, k: string, v: string) => {
-        options.set(k, v);
-        return '';
-      });
-      const chosen = options.get(`=${value}`) ?? options.get(pluralCategory(l, value)) ?? options.get('other') ?? '';
-      return chosen.replace(/#/g, String(value));
-    });
-  }
-  if (vars) {
-    for (const [name, value] of Object.entries(vars)) out = out.split(`{${name}}`).join(String(value ?? ""));
-  }
-  return out;
+  return formatTemplate(template, vars, l);
 }
 
 /** Fassung in der gewählten Sprache, ohne Platzhalter einzusetzen. `g`: Geschlecht, nach dem sich der Text richtet. */
