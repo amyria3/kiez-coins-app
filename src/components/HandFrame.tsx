@@ -45,8 +45,8 @@ export const HandFrame = memo(function HandFrame({
   fill: string;
   line: string;
   seed?: number;
-  /** Als Sprechblase mit spitzer Ecke unten links */
-  tail?: boolean;
+  /** Als Sprechblase mit spitzer Ecke unten links, mit `'right'` unten rechts (eigene Nachricht) */
+  tail?: boolean | 'right';
 }) {
   const [box, setBox] = useState({ w: 0, h: 0 });
   return (
@@ -59,10 +59,12 @@ export const HandFrame = memo(function HandFrame({
       }}
     >
       {box.w ? (
-        <Svg width={box.w} height={box.h}>
-          <Path d={handRectPath(box.w, box.h, seed, 0.75, tail)} fill={fill} stroke={line} strokeWidth={strokeWidth.primary} />
+        <Svg width={box.w} height={box.h} style={tail === 'right' ? styles.mirror : undefined}>
+          <Path d={handRectPath(box.w, box.h, seed, 0.75, !!tail)} fill={fill} stroke={line} strokeWidth={strokeWidth.primary} />
         </Svg>
       ) : null}
     </View>
   );
 });
+
+const styles = StyleSheet.create({ mirror: { transform: [{ scaleX: -1 }] } });

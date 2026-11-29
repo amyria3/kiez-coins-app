@@ -137,17 +137,28 @@ export function DesktopFrame({ children }: { children: ReactNode }) {
   if (!desktop) return <>{children}</>;
   // Ohne Konto (Anmeldung, Einstieg) gibt es nichts zu navigieren: nur die Lesebreite
   const nav = !!currentUserId && !pathname.startsWith('/onboarding');
+  /**
+   * Das Raster zieht sich zusammen (Daria, 2026-11-29: „Wenn wir Space nicht brauchen, muss sich die mittlere Leiste
+   * entsprechend zusammenziehen (am Besten animiert / flüssig) - alle Inhalte bleiben aber zentriert“): Die mittlere
+   * Spalte ist so breit, wie die Seite sie braucht (`useDesktopContentWidth`), nie breiter. Das Ganze aus Seitenleiste,
+   * Inhalt und rechter Spalte steht mittig im Fenster und gleitet beim Wechsel der Seite auf die neue Breite.
+   */
+  const frameMax = Math.min(
+    DESKTOP_FRAME_MAX,
+    (labels ? SIDE_WIDE : SIDE_RAIL) + (GRID - PAGE_GUTTER_DESK) + width + (asideUsed ? DESKTOP_ASIDE_WIDTH + 2 * GRID - PAGE_GUTTER_DESK : GRID - PAGE_GUTTER_DESK),
+  );
   return (
     <View style={styles.window}>
-    <View style={[styles.frame, nav && wideNav && styles.frameGrid]}>
+    <View style={[styles.frame, nav && wideNav && styles.frameGrid, nav && wideNav && { maxWidth: frameMax }]}>
       {nav ? <Sidebar wide={labels} /> : null}
       {/* Ab 1200 px ein festes Raster (Designprinzipien 2026-11-29): Seitenleiste, Inhalt und rechte Spalte liegen je
           48 px auseinander. Hat die Seite rechts etwas, füllt der Inhalt den Platz bis dorthin, damit zwischen Inhalt
           und rechter Spalte kein leerer Streifen bleibt (Daria, 2026-11-29). Breiter als `DESKTOP_FRAME_MAX` wächst
           nur der Rand links und rechts vom Ganzen. */}
       <View style={[styles.stage, nav && wideNav && styles.stageGrid]}>
-        <View style={[styles.column, { maxWidth: nav && wideNav && asideUsed ? undefined : width }]}>{children}</View>
+        <View style={[styles.column, { maxWidth: width }]}>{children}</View>
         {/* Rechte Spalte ab 1200 px. Sie nimmt nur Platz ein, wenn die Seite vorn etwas hineinlegt. */}
+        {/* Ohne rechte Spalte derselbe Rand rechts wie links: 48 px bis zum Rand (Daria, 2026-11-29: „Wieder kein Space zur Scrolleiste“) */}
         {nav && wideNav ? <View ref={setAsideHost} style={asideUsed ? styles.aside : styles.asideEmpty} /> : null}
       </View>
     </View>
@@ -364,7 +375,7 @@ const styles = StyleSheet.create({
   window: { flex: 1, backgroundColor: color.bg.screen },
   frame: { flex: 1, flexDirection: 'row', backgroundColor: color.bg.screen },
   // Sehr breite Fenster: Das Raster bleibt gleich, das Ganze steht mittig (wie bei großen Netzwerken üblich)
-  frameGrid: { width: '100%', maxWidth: DESKTOP_FRAME_MAX, alignSelf: 'center' },
+  frameGrid: { width: '100%', maxWidth: DESKTOP_FRAME_MAX, alignSelf: 'center', ...(Platform.OS === 'web' ? ({ transitionProperty: 'max-width', transitionDuration: '320ms', transitionTimingFunction: 'cubic-bezier(0.2, 0, 0, 1)' } as object) : null) },
   stage: { flex: 1, flexDirection: 'row', justifyContent: 'center' },
   column: { flex: 1 },
   // Ein Raster (Daria, 2026-11-28: „Kein richtiges / stimmiges Grid“): Seitenleiste, Spalten und rechte Spalte liegen
@@ -372,7 +383,7 @@ const styles = StyleSheet.create({
   // Desktop 24), deshalb hier 24.
   stageGrid: { paddingLeft: GRID - PAGE_GUTTER_DESK, justifyContent: 'flex-start' },
   aside: { width: DESKTOP_ASIDE_WIDTH + GRID - PAGE_GUTTER_DESK, marginLeft: 'auto', paddingLeft: GRID - PAGE_GUTTER_DESK, marginRight: GRID, paddingTop: ROW_TWO },
-  asideEmpty: { width: 0, overflow: 'hidden' },
+  asideEmpty: { width: GRID - PAGE_GUTTER_DESK, overflow: 'hidden' },
   side: {
     borderRightWidth: stroke.thin,
     borderRightColor: color.line.hairline,

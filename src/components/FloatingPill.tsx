@@ -15,6 +15,7 @@ import { Text } from './T';
 export function FloatingPill({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
   const pos = useRef(new Animated.ValueXY()).current;
   const [box, setBox] = useState({ w: 0, h: 0 });
+  const [hover, setHover] = useState(false);
   const pan = useRef(
     PanResponder.create({
       onStartShouldSetPanResponder: () => true,
@@ -30,7 +31,7 @@ export function FloatingPill({ icon, label, onPress }: { icon: IconName; label: 
     >
       {box.w ? (
         <Svg width={box.w} height={box.h} style={StyleSheet.absoluteFill} pointerEvents="none">
-          <Path d={handShapePath(box.w, box.h, stroke.primary / 2)} fill={color.bg.screen} stroke={color.text.primary} strokeWidth={stroke.primary} />
+          <Path d={handShapePath(box.w, box.h, stroke.primary / 2)} fill={hover ? (color.nav.selectedFill ?? color.bg.screen) : color.bg.screen} stroke={color.text.primary} strokeWidth={stroke.primary} />
         </Svg>
       ) : null}
       <View style={styles.grip} {...pan.panHandlers} accessibilityLabel={label} accessibilityHint="Ziehen verschiebt die Pille">
@@ -38,7 +39,16 @@ export function FloatingPill({ icon, label, onPress }: { icon: IconName; label: 
           {[2, 8].flatMap((x) => [2, 8, 14].map((y) => <Circle key={`${x}${y}`} cx={x} cy={y} r={1.4} fill={color.text.primary} />))}
         </Svg>
       </View>
-      <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => [styles.body, pressed && styles.pressed]}>
+      {/* Text und Icon sind ein Knopf: Die ganze Fläche rechts der Punkte öffnet das Ziel, beim Zeigen liegt die ganze
+          Pille unter dem Marker (Daria, 2026-11-29: „Icon genauso als Teil des Buttons mit Link“) */}
+      <Pressable
+        onPress={onPress}
+        onHoverIn={() => setHover(true)}
+        onHoverOut={() => setHover(false)}
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        style={({ pressed }) => [styles.body, pressed && styles.pressed]}
+      >
         {/* Icon zuletzt, wie im Panel links (Daria, 2026-11-29: „Icon vlt zuletzt, auch im Panel links?“) */}
         <Text style={styles.label}>{label}</Text>
         <Icon name={icon} size={14} color={color.text.primary} />

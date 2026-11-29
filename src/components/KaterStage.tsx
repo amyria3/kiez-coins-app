@@ -7,7 +7,8 @@ import { Text } from './T';
 
 import type { KaterAction, KaterSaying } from '../data/kater';
 import { t } from '../data/texts';
-import { handDrawn } from '../theme/look';
+import { handDrawn, isKlartext } from '../theme/look';
+import { HandFrame } from './HandFrame';
 import { color, motion, radius, space, text } from '../theme/tokens';
 
 // Ebenen aus Darias Figma-Kater, alle auf derselben Fläche 1300 × 1696 (Ausschnitt wie design/kater/KiezCoins Cat2.svg). Gebaut mit scripts/kater-ebenen.py (02.11.2026).
@@ -372,6 +373,7 @@ export function KaterBubble({ text, visible }: { text?: string; visible: Animate
     <Animated.View
       style={[
         styles.bubble,
+        isKlartext && styles.bubbleDrawn,
         {
           opacity: visible,
           transform: [{ scale: visible.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1] }) }, { rotate: handDrawn ? '-2deg' : '0deg' }],
@@ -379,8 +381,10 @@ export function KaterBubble({ text, visible }: { text?: string; visible: Animate
       ]}
       accessibilityLiveRegion="polite"
     >
-      <Text style={styles.bubbleText}>{text ? t(text) : ' '}</Text>
-      <View style={styles.tail} />
+      {/* Klartext: weiß mit gezeichneter Linie wie jede Blase (Daria, 2026-11-29: „Wieder nicht einheitlich“) */}
+      {isKlartext ? <HandFrame fill={color.bg.screen} line={color.text.primary} seed={2} /> : null}
+      <Text style={[styles.bubbleText, isKlartext && styles.bubbleTextDrawn]}>{text ? t(text) : ' '}</Text>
+      {isKlartext ? null : <View style={styles.tail} />}
     </Animated.View>
   );
 }
@@ -396,6 +400,8 @@ const styles = StyleSheet.create({
     backgroundColor: color.text.primary,
   },
   bubbleText: { ...text.cardTitle, color: color.bg.screen, textAlign: 'center' },
+  bubbleDrawn: { backgroundColor: 'transparent' },
+  bubbleTextDrawn: { color: color.text.primary },
   tail: {
     position: 'absolute',
     bottom: -7,
