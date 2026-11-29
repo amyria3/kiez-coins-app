@@ -382,9 +382,23 @@ const KRABBE_RAND = (() => {
     }
     return [sx / (2 * R + 1), sy / (2 * R + 1)] as [number, number];
   });
-  const wobble = (i: number, phase: number) => 0.22 * Math.sin((i / n) * Math.PI * 2 * 3 + phase);
+  // Linie nach außen schieben, die Welle nur nach außen: Sie schneidet nie in die weiße Kante um die Pixel
+  // (Daria, 2026-11-29: „cool nur bitte nicht abschneiden“)
+  const out = (i: number) => 0.45 + 0.12 * (1 + Math.sin((i / n) * Math.PI * 2 * 3));
   return (
-    smooth.map(([x, y], i) => `${i ? 'L' : 'M'}${(x + wobble(i, 0)).toFixed(2)} ${(y + wobble(i, 1.9)).toFixed(2)}`).join('') + 'Z'
+    smooth
+      .map(([x, y], i) => {
+        const [ax, ay] = smooth[(i - 1 + n) % n];
+        const [bx, by] = smooth[(i + 1) % n];
+        const dx = bx - ax;
+        const dy = by - ay;
+        const len = Math.hypot(dx, dy) || 1;
+        // Kante läuft im Uhrzeigersinn, außen liegt rechts davon: (dy, -dx)
+        const px = x + (dy / len) * out(i);
+        const py = y + (-dx / len) * out(i);
+        return `${i ? 'L' : 'M'}${px.toFixed(2)} ${py.toFixed(2)}`;
+      })
+      .join('') + 'Z'
   );
 })();
 /** Etwas kleiner als ein Profilbild (Daria, 2026-11-10) */
@@ -404,7 +418,14 @@ export function SystemAvatar() {
   const { w, h, pixels } = KRABBE_PIXEL;
   return (
     <View style={styles.systemAvatar} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <Svg width={KRABBE_WIDTH} height={(KRABBE_WIDTH * h) / w} viewBox={`0 0 ${w} ${h}`}>
+      {/* Klartext: ein Pixel Rand rundum, damit die nach außen geschobene Linie nicht abgeschnitten wird. Die Krabbe
+          bleibt gleich groß, der Rand ragt über den Platz hinaus. */}
+      <Svg
+        width={isKlartext ? (KRABBE_WIDTH * (w + 2)) / w : KRABBE_WIDTH}
+        height={isKlartext ? (KRABBE_WIDTH * (h + 2)) / w : (KRABBE_WIDTH * h) / w}
+        viewBox={isKlartext ? `-1 -1 ${w + 2} ${h + 2}` : `0 0 ${w} ${h}`}
+        style={isKlartext ? { margin: -KRABBE_WIDTH / w } : undefined}
+      >
         {isKlartext ? <Path d={KRABBE_RAND} fill={color.bg.screen} /> : null}
         {pixels.map(({ x, y, v }) =>
           // Klartext: die äußere Pixelkante ersetzt die gezeichnete Linie
