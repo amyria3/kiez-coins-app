@@ -10,7 +10,7 @@ import { RichText } from '../../../components/RichText';
 import { SubScreen } from '../../../components/Screen';
 import { ManageButton, type ManageItem } from '../../../components/ShowcaseManage';
 import { ShowcaseEventCard } from '../../../components/ShowcaseEventCard';
-import { PlaceholderText, ShowcaseCover, ShowcaseLogo, StandardPosts } from '../../../components/ShowcasePlaceholder';
+import { PlaceholderText, ServicesPoster, ShowcaseCover, ShowcaseLogo, StandardPosts } from '../../../components/ShowcasePlaceholder';
 import { Text } from '../../../components/T';
 import { Icon } from '../../../components/icons/Icon';
 import { HandButton } from '../../../components/routine/cards';
@@ -197,6 +197,8 @@ export default function ShowcaseScreen() {
   const posts = entries.flatMap((e) => (e.kind === 'post' ? [e.post] : []));
   const link = s.visibility === 'public' && s.switches.online ? showcasePublicLink(s.slug) : undefined;
   const cards = infoCards(s);
+  // Ohne Posts stehen die Services als Plakat oben (Daria, 2026-11-28/29), sonst als eigener Abschnitt
+  const servicesOnPoster = access.canSee && !posts.length && serviceItems(s.services).length > 0;
 
   return (
     <SubScreen
@@ -291,6 +293,17 @@ export default function ShowcaseScreen() {
           </View>
         )}
 
+        {/* Services vor „Gut zu wissen“ (Daria, 2026-11-29). Ohne Posts als Plakat, sonst als Abschnitt. Ohne Services
+            fehlt beides, auch fürs Team (Daria, 2026-11-18: „Leere Karten noch sichtbar“) */}
+        {servicesOnPoster ? (
+          <ServicesPoster services={s.services} />
+        ) : s.services ? (
+          <View style={routine.group}>
+            <SectionHead title="Services" />
+            <ServicesCard services={s.services} collapsed={s.servicesCollapsed} />
+          </View>
+        ) : null}
+
         {/* Angaben als Karten (Daria, 2026-11-17): Ort mit „In Karten öffnen“ und „Ort teilen“. Seit 2026-11-23 umbrechend
             statt seitlich wischbar, siehe CardGrid */}
         {cards.length ? (
@@ -307,15 +320,6 @@ export default function ShowcaseScreen() {
               <ShowcaseEventCard key={e.id} event={e} team={access.team} onChanged={reload} compact />
             ))}
           </CardRow>
-        ) : null}
-
-        {/* Ohne Termine oder Services fehlt der Abschnitt, auch fürs Team (Daria, 2026-11-18: „Leere Karten noch sichtbar“) */}
-        {/* Ohne Posts stehen die Services auf dem Plakat (StandardPosts), dann fällt der Abschnitt weg (Daria, 2026-11-28) */}
-        {s.services && !(access.canSee && !posts.length && serviceItems(s.services).length) ? (
-          <View style={routine.group}>
-            <SectionHead title="Services" />
-            <ServicesCard services={s.services} collapsed={s.servicesCollapsed} />
-          </View>
         ) : null}
 
         {/* Feed auf Grau wie die anderen Feeds (Daria, 2026-11-17), darunter Rechtliches und der Link */}
@@ -337,7 +341,8 @@ export default function ShowcaseScreen() {
             // Ohne Posts die Standard-Posts für alle, nicht nur fürs Team (Daria, 2026-11-28)
             <View style={routine.group}>
               <SectionHead title="Neu im Schaufenster" />
-              <StandardPosts name={s.name} kiez={s.kiez} services={s.services} openingHours={s.openingHours} />
+              {/* Stehen die Services oben auf dem Plakat, bleibt hier nur „Willkommen“; die Öffnungszeiten stehen in „Gut zu wissen“ */}
+              <StandardPosts name={s.name} kiez={s.kiez} services={servicesOnPoster ? undefined : s.services} openingHours={servicesOnPoster ? undefined : s.openingHours} />
             </View>
           ) : null}
 
