@@ -505,6 +505,9 @@ function CardRow({ title, count, children }: { title: string; count: number; chi
   );
 }
 
+/** Tippfläche der Textlinks im Plakat: mit 6 px Innenabstand oben und unten kommen sie auf gut 40 px, ohne sich zu überlappen */
+const POSTER_HIT = { top: 4, bottom: 4, left: 4, right: 4 };
+
 /** Kurze Namen links im Plakat, damit die Spalte schmal bleibt (Vorschlag 2026-11-29) */
 const POSTER_LABEL: Record<string, string> = {
   ort: 'Ort',
@@ -528,10 +531,11 @@ function InfoPoster({ cards, name }: { cards: InfoCardData[]; name: string }) {
       <View>
         {cards.map((c) => {
           const links = [...(c.email ? [`mailto:${c.email}`] : []), ...(c.phone ? [`tel:${c.phone}`] : []), ...(c.links ?? [])];
+          const { address, booking, payment } = c;
           const actions: { label: string; onPress: () => void }[] = [
-            ...(c.address ? [{ label: 'In Karten öffnen', onPress: () => openInMaps(c.address!) }, { label: 'Ort teilen', onPress: () => sharePlace(c.address!, name) }] : []),
-            ...(c.booking ? [{ label: 'Termin buchen', onPress: () => openLink(c.booking!) }] : []),
-            ...(c.payment ? [{ label: 'Bezahlen', onPress: () => openLink(c.payment!) }] : []),
+            ...(address ? [{ label: 'In Karten öffnen', onPress: () => openInMaps(address) }, { label: 'Ort teilen', onPress: () => sharePlace(address, name) }] : []),
+            ...(booking ? [{ label: 'Termin buchen', onPress: () => openLink(booking) }] : []),
+            ...(payment ? [{ label: 'Bezahlen', onPress: () => openLink(payment) }] : []),
           ];
           return (
             <View key={c.id} style={styles.posterRow}>
@@ -552,24 +556,26 @@ function InfoPoster({ cards, name }: { cards: InfoCardData[]; name: string }) {
                   // Mail und Telefon zeigen die Adresse, Netzwerke Dienst und @Name, Webseiten die kurze Adresse
                   const shown = /^(mailto|tel):/i.test(l) ? sub : sub ? `${label} ${sub}` : label;
                   return (
-                    <Text
+                    <Pressable
                       key={l}
-                      noTranslate
-                      style={[styles.posterValue, styles.posterLink]}
-                      accessibilityRole="link"
                       onPress={() => openLink(/^tel:/i.test(l) ? telLink(l.slice(4)) : l)}
-                      suppressHighlighting
+                      accessibilityRole="link"
+                      hitSlop={POSTER_HIT}
+                      style={({ pressed }) => [styles.posterLinkRow, pressed && styles.pressed]}
                     >
-                      {shown}
-                    </Text>
+                      <Text noTranslate style={[styles.posterValue, styles.posterLink]}>
+                        {shown}
+                      </Text>
+                    </Pressable>
                   );
                 })}
                 {actions.length ? (
                   <View style={styles.posterActions}>
+                    {/* Textlinks, aber mit ausreichend großer Tippfläche (POSTER_HIT) */}
                     {actions.map((x) => (
-                      <Text key={x.label} style={styles.posterAction} accessibilityRole="button" onPress={x.onPress} suppressHighlighting>
-                        {x.label}
-                      </Text>
+                      <Pressable key={x.label} onPress={x.onPress} accessibilityRole="button" hitSlop={POSTER_HIT} style={({ pressed }) => [styles.posterLinkRow, pressed && styles.pressed]}>
+                        <Text style={styles.posterAction}>{x.label}</Text>
+                      </Pressable>
                     ))}
                   </View>
                 ) : null}
@@ -753,6 +759,7 @@ const styles = StyleSheet.create({
   posterValue: { ...text.metricSm, color: color.showcasePlaceholder.posterInk },
   posterBody: { ...text.body, color: color.showcasePlaceholder.posterInk },
   posterLink: { textDecorationLine: 'underline' },
+  posterLinkRow: { alignSelf: 'flex-start', paddingVertical: 6, marginVertical: -4 },
   posterActions: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space[16], rowGap: space[4], paddingTop: space[4] },
   posterAction: { ...text.label, color: color.showcasePlaceholder.posterInk, textDecorationLine: 'underline' },
   card: { gap: space[12], padding: space[20], borderRadius: radius.md, backgroundColor: color.showcaseCards.card },
