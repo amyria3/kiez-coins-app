@@ -9,7 +9,7 @@ import { stroke as strokeWidth } from '../theme/tokens';
  * bauen, wie die Buttons?“). Ecken ungleich rund, Kanten leicht gebogen. Radien und Biegung sind feste Punkte, die Form
  * verzerrt deshalb bei keiner Größe. Drei Fassungen wechseln sich ab (`seed`), damit nebeneinander keine zwei gleich sind.
  */
-export function handRectPath(width: number, height: number, seed = 0, inset = 0.75): string {
+export function handRectPath(width: number, height: number, seed = 0, inset = 0.75, tail = false): string {
   const i = inset;
   const w = width - 2 * i;
   const h = height - 2 * i;
@@ -19,6 +19,8 @@ export function handRectPath(width: number, height: number, seed = 0, inset = 0.
     [12, 6, 13, 8],
     [6, 12, 9, 7],
   ][k];
+  // Sprechblase: unten links fast spitz, der Zipfel zeigt zum Avatar (Daria, 2026-11-29: „vlt Blase als Linie“)
+  const f2 = tail ? 1.5 : f;
   const b = [
     [1.4, -1, 1.2, -0.9],
     [-1, 1.2, -0.9, 1.4],
@@ -28,13 +30,24 @@ export function handRectPath(width: number, height: number, seed = 0, inset = 0.
   return (
     `M${P(a, 0.3)}C${P(w * 0.35, b[0])} ${P(w * 0.65, -b[0] * 0.4)} ${P(w - c, 0)}C${P(w - c * 0.4, -0.1)} ${P(w + 0.2, c * 0.45)} ${P(w, c)}` +
     `C${P(w + b[1], h * 0.35)} ${P(w - b[1] * 0.5, h * 0.7)} ${P(w - 0.2, h - e)}C${P(w - 0.1, h - e * 0.35)} ${P(w - e * 0.5, h + 0.2)} ${P(w - e, h)}` +
-    `C${P(w * 0.6, h + b[2])} ${P(w * 0.3, h - b[2] * 0.5)} ${P(f, h - 0.3)}C${P(f * 0.4, h - 0.2)} ${P(-0.2, h - f * 0.5)} ${P(0, h - f)}` +
+    `C${P(w * 0.6, h + b[2])} ${P(w * 0.3, h - b[2] * 0.5)} ${P(f2, h - 0.3)}C${P(f2 * 0.4, h - 0.2)} ${P(-0.2, h - f2 * 0.5)} ${P(0, h - f2)}` +
     `C${P(b[3], h * 0.6)} ${P(-b[3] * 0.5, h * 0.3)} ${P(0.2, a)}C${P(0.1, a * 0.4)} ${P(a * 0.45, 0.2)} ${P(a, 0.3)}Z`
   );
 }
 
 /** Liegt als erstes Kind in der Karte und füllt sie ganz aus. Die Karte selbst bleibt ohne Fläche und ohne Rand. */
-export const HandFrame = memo(function HandFrame({ fill, line, seed = 0 }: { fill: string; line: string; seed?: number }) {
+export const HandFrame = memo(function HandFrame({
+  fill,
+  line,
+  seed = 0,
+  tail = false,
+}: {
+  fill: string;
+  line: string;
+  seed?: number;
+  /** Als Sprechblase mit spitzer Ecke unten links */
+  tail?: boolean;
+}) {
   const [box, setBox] = useState({ w: 0, h: 0 });
   return (
     <View
@@ -47,7 +60,7 @@ export const HandFrame = memo(function HandFrame({ fill, line, seed = 0 }: { fil
     >
       {box.w ? (
         <Svg width={box.w} height={box.h}>
-          <Path d={handRectPath(box.w, box.h, seed)} fill={fill} stroke={line} strokeWidth={strokeWidth.primary} />
+          <Path d={handRectPath(box.w, box.h, seed, 0.75, tail)} fill={fill} stroke={line} strokeWidth={strokeWidth.primary} />
         </Svg>
       ) : null}
     </View>
