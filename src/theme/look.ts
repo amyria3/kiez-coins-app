@@ -89,6 +89,8 @@ export function paintLookPage() {
   document.documentElement.style.backgroundColor = paper;
   document.documentElement.style.colorScheme = 'light';
   document.documentElement.style.setProperty('accent-color', ink);
+  // Tastatur-Fokus in Tinte statt Lila (Daria, 2026-11-29: „Lila als Fokusfarbe hier - sehe keinen Grund“), public/index.html
+  document.documentElement.style.setProperty('--kc-focus', ink);
   if (document.body) document.body.style.backgroundColor = paper;
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', paper);
   document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]')?.setAttribute('content', 'default');
