@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useRouter } from 'expo-router';
 
 import { KaterCard } from './Content';
@@ -12,8 +12,11 @@ import { space } from '../theme/tokens';
  * Kater erinnert im Feed (Daria, 2026-11-10): vorerst nur in der App, zwischen 8 und 20 Uhr höchstens dreimal am Tag
  * (data/reminders.ts, nudgeAllowed). Nur, wenn heute etwas fällig ist. Ein Tipp öffnet die Routine.
  */
-/** `onOpen`: öffnet die Routine an Ort und Stelle, z. B. als Reiter im Feed; sonst die Seite `routine` */
-export function RoutineNudge({ enabled, onOpen }: { enabled: boolean; onOpen?: () => void }) {
+/**
+ * `onOpen`: öffnet die Routine an Ort und Stelle, z. B. als Reiter im Feed; sonst die Seite `routine`.
+ * `style`: Abstand zum Inhalt darunter. Er gehört an die Blase, damit er mit ihr verschwindet.
+ */
+export function RoutineNudge({ enabled, onOpen, style }: { enabled: boolean; onOpen?: () => void; style?: StyleProp<ViewStyle> }) {
   const router = useRouter();
   const [line, setLine] = useState<string | null>(null);
   useEffect(() => {
@@ -33,7 +36,7 @@ export function RoutineNudge({ enabled, onOpen }: { enabled: boolean; onOpen?: (
   if (!line) return null;
   return (
     // Als Sprechblase des Katers statt als Karte (Entwurf, Daria, 2026-11-11)
-    <View style={styles.wrap}>
+    <View style={[styles.wrap, style]}>
       <KaterCard accessibilityHint={t('Öffnet Deine Routine')} onPress={onOpen ?? (() => router.push('/routine'))} onClose={() => setLine(null)}>
         {line}
       </KaterCard>
