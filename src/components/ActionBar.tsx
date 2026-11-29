@@ -7,7 +7,8 @@ import { useDesktop, usePageGutter } from '../theme/layout';
 import { FixedBarContext } from './Nudge';
 
 /** Figma „ActionBar“: feste Button-Leiste unten, am Handy Buttons volle Breite, Haupt-Button oben; am Desktop eine Reihe. */
-export function ActionBar({ children }: { children: ReactNode }) {
+/** `inline`: am Desktop unter dem Inhalt statt als feste Leiste, ohne eigene Fläche und Rand */
+export function ActionBar({ children, inline }: { children: ReactNode; inline?: boolean }) {
   const insets = useSafeAreaInsets();
   const gutter = usePageGutter();
   // Muster für den Daumen nur am Handy: Am Desktop stehen die Knöpfe in einer Reihe an der linken Linie, die
@@ -15,7 +16,11 @@ export function ActionBar({ children }: { children: ReactNode }) {
   const { desktop } = useDesktop();
   return (
     <FixedBarContext.Provider value>
-      <View style={[styles.bar, { paddingHorizontal: gutter, paddingBottom: Math.max(insets.bottom, space[16]) }, desktop && styles.barDesk]}>{children}</View>
+      <View
+        style={inline ? [styles.barDesk, styles.inline] : [styles.bar, { paddingHorizontal: gutter, paddingBottom: Math.max(insets.bottom, space[16]) }, desktop && styles.barDesk]}
+      >
+        {children}
+      </View>
     </FixedBarContext.Provider>
   );
 }
@@ -27,4 +32,6 @@ const styles = StyleSheet.create({
     gap: space[8],
   },
   barDesk: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[12] },
+  // Abstand zum Inhalt darüber wie zwischen zwei Abschnitten
+  inline: { marginTop: space[24] },
 });

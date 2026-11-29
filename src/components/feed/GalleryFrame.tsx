@@ -1,7 +1,7 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 
-import { size, space } from '../../theme/tokens';
+import { color, size, space } from '../../theme/tokens';
 import { isLight } from '../../theme/look';
 import { SHEET_RATIO } from '../TextSheets';
 
@@ -24,8 +24,8 @@ export const useGalleryFramed = () => useContext(Wall) > 0 && !isLight;
 
 /** Tinte auf dem Papier des Rahmens */
 const INK = '#161616';
-/** Papierweiß des Rahmens, fest wie ein echtes Passepartout */
-const PAPER = '#FBF7EE';
+/** Papierweiß des Rahmens: dasselbe Weiß wie alle hellen Flächen im Kiez-Look (`color.paper`) */
+const PAPER = color.paper;
 /** Breite des Papierrands um das Bild */
 const FRAME = space[12];
 

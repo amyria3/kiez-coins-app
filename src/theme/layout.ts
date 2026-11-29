@@ -64,6 +64,11 @@ export const FEED_WALL_WIDTH = 900;
 /** Desktop: Breite der Umschalter oben im Feed. Der Tagesstapel darunter ist genauso breit (Daria, 2026-11-29: „breite angleichen“). */
 export const DESKTOP_SWITCH_WIDTH = 460;
 export const FEED_WALL_FROM = 620;
+/**
+ * Größte Breite der Desktop-Fassung ab `DESKTOP_WIDE_FROM`: Seitenleiste, Inhalt und rechte Spalte. Breitere Fenster
+ * zeigen das Raster mittig (Designprinzipien 2026-11-29). Bei 1440 px hat der Feed zwei Spalten Posts von je 358 px.
+ */
+export const DESKTOP_FRAME_MAX = 1440;
 /** Rechte Spalte der Desktop-Fassung, ab `DESKTOP_WIDE_FROM` */
 export const DESKTOP_ASIDE_WIDTH = 300;
 /** Muss zu `max-width` von `#root` in `public/index.html` passen: ab hier hat die App die volle Fensterbreite */
