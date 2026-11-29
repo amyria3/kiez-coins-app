@@ -4,6 +4,9 @@ import { useRouter } from 'expo-router';
 
 import { KaterCard } from './Content';
 import { katerFocus, katerLine } from '../data/katerRoutine';
+import { katerTone } from '../data/katerTone';
+import { katerSoundsNow } from '../data/features';
+import { playKaterSound } from '../lib/katerSound';
 import { dueToday, loadReminders, nudgeAllowed } from '../data/reminders';
 import { t } from '../data/texts';
 import { space } from '../theme/tokens';
@@ -11,6 +14,8 @@ import { space } from '../theme/tokens';
 /**
  * Kater erinnert im Feed (Daria, 2026-11-10): vorerst nur in der App, zwischen 8 und 20 Uhr höchstens dreimal am Tag
  * (data/reminders.ts, nudgeAllowed). Nur, wenn heute etwas fällig ist. Ein Tipp öffnet die Routine.
+ * Mit der Blase kommt ein Laut, solange die Katerlaute bei Erinnerungen an sind (Daria, 2026-11-30): leise beim
+ * Erinnern, tief beim Drängeln.
  */
 /**
  * `onOpen`: öffnet die Routine an Ort und Stelle, z. B. als Reiter im Feed; sonst die Seite `routine`.
@@ -27,7 +32,9 @@ export function RoutineNudge({ enabled, onOpen, style }: { enabled: boolean; onO
       const due = (list ?? []).filter((r) => dueToday(r));
       const focus = due.length ? katerFocus(due) : undefined;
       if (!alive || !focus || !(await nudgeAllowed(true))) return;
-      if (alive) setLine(katerLine(focus));
+      if (!alive) return;
+      setLine(katerLine(focus));
+      if (katerSoundsNow().reminders) playKaterSound(katerTone(focus));
     })().catch(() => undefined);
     return () => {
       alive = false;
