@@ -21,12 +21,14 @@ type IconProps = {
 
 /** Alle Icons etwas größer als angegeben (Daria, 21.10.2026), die Kamera nur leicht */
 export const ICON_SCALE = 1.5;
+/** Luft rund um ein Linien-Icon in pt, Teil seines Platzes im Layout (Regel „Icons nie abschneiden“) */
+export const ICON_AIR = 2;
 const CAMERA_SCALE = 1.2;
 /** Linien-Icons im Look Mono: etwas kleiner als Darias Icons (×1,5), da sie die Fläche voll ausnutzen */
 export const LINE_SCALE = 1.3;
 /** Optische Angleichung (Daria): Zahnrad größer (22.10.2026), Schalter 20 % kleiner (25.10.2026).
  *  Freundschaften: neues Icon mit zwei Figuren (Daria, 2026-11-17), schmaler als die Nachbarn, daher 25 % größer */
-const OPTICAL: Partial<Record<IconName, number>> = { settings: 1.18, friends: 1.25, switch: 0.8 };
+const OPTICAL: Partial<Record<IconName, number>> = { settings: 1.18, friends: 1.25, switch: 0.68 };
 const MIRRORED = new Set<IconName>(['chevron-left', 'chevron-right', 'external', 'send', 'this-way']);
 /**
  * Große Icons im Kiez-Look (Daria, 2026-11-05): Darias Symbole ab 18 pt in #EEE0C9 (color.icon.large) statt in Textfarbe.
@@ -53,14 +55,15 @@ export const Icon = memo(function Icon({ name, color = themeColor.text.primary, 
   if (drawn) {
     const h = Math.round((size ?? icon.height) * (name === 'camera' ? CAMERA_SCALE : ICON_SCALE) * (OPTICAL[name] ?? 1));
     const w = (drawn.width / drawn.height) * h;
-    // Strich 1,5 pt in jeder Größe: in Einheiten der viewBox umgerechnet. Rundum 1,5 pt Luft, damit keine Linie den
-    // Rand berührt (Daria, 2026-11-29: „Icons nie abschneiden“). Die Luft ragt über den Platz des Icons hinaus, die
-    // Zeichnung und der Platz im Layout bleiben gleich groß.
+    // Strich 1,5 pt in jeder Größe: in Einheiten der viewBox umgerechnet.
+    // Regel „Icons nie abschneiden“ (Daria, 2026-11-29: „dann sollte daraus eine Regel folgen, wie dont clip und sie
+    // sollte konsistent angewendet werden“): Das Icon bringt seinen Rand selbst mit. Rundum ICON_AIR pt Luft liegen
+    // innerhalb seines Platzes im Layout, nicht darüber hinaus. So kann keine Zeile, Karte oder Fläche mit
+    // `overflow: hidden` die Linie kappen; die Zeile richtet sich nach dem Icon. ICON_AIR deckt den halben Strich und
+    // den größten Überstand einer Zeichnung über ihre viewBox (gemessen 2026-11-29: Kamera 1,1 pt).
     const unit = drawn.height / h;
-    const pad = 1.5 * unit;
-    const out = 1.5;
     const el = (
-      <SvgXml xml={drawn.svg(color, 1.5 * unit, pad)} width={w + 2 * out} height={h + 2 * out} style={{ margin: -out }} />
+      <SvgXml xml={drawn.svg(color, 1.5 * unit, ICON_AIR * unit)} width={w + 2 * ICON_AIR} height={h + 2 * ICON_AIR} />
     );
     if (mirror) return <View style={{ transform: [{ scaleX: -1 }] }}>{el}</View>;
     return el;

@@ -8,6 +8,7 @@ import { useFrontSpace } from '../theme/signal';
 import { color, markerShape, radius, size, space, stroke, text, withAlpha } from '../theme/tokens';
 
 import { Icon, type IconName } from './icons/Icon';
+import { FancyFill } from './FancyFill';
 import { Text } from './T';
 import { useKeyboardHeight } from './Keyboard';
 import { t } from '../data/texts';
@@ -71,7 +72,6 @@ function MonoTabBar({ active, onFeedPress, onMenuPress, onCreatePress, routineAc
   const leave = usePageLeave();
   const awayFromFeed = active === 'chat' || active === 'menu';
   // In „Me & Myself“ erstellt die Kamera einen privaten Post: Pille gelb statt lila (Daria, 2026-11-15)
-  const cameraFill = useFrontSpace() === 'me' ? color.accent.private : color.nav.create;
   const unread = useUnreadMessages();
   const requests = useFriendRequests();
   useEffect(() => {
@@ -128,9 +128,10 @@ function MonoTabBar({ active, onFeedPress, onMenuPress, onCreatePress, routineAc
         countButton('kamera-leiste', look);
         (onCreatePress ?? (() => router.dismissTo({ pathname: '/feed', params: { erstellen: '1' } })))();
       }}
-      style={({ pressed }) => [styles.item, feedOn && [styles.primary, { backgroundColor: cameraFill }], pressed && styles.pressed]}
+      style={({ pressed }) => [styles.item, feedOn && styles.primary, pressed && styles.pressed]}
     >
-      {feedOn ? <Icon name="camera" size={CAMERA_ICON_FEED} color={color.nav.onCreate} /> : scaled(tabIcon('camera', CAMERA_ICON_PLAIN, color.nav.icon, false))}
+      {feedOn ? <View style={styles.fancy} pointerEvents="none"><FancyFill /></View> : null}
+      {feedOn ? <View><Icon name="camera" size={CAMERA_ICON_FEED} color={color.nav.onCreate} /></View> : scaled(tabIcon('camera', CAMERA_ICON_PLAIN, color.nav.icon, false))}
     </Pressable>
   );
   const feed = (
@@ -181,9 +182,11 @@ function MonoTabBar({ active, onFeedPress, onMenuPress, onCreatePress, routineAc
           countButton('plus-leiste', look);
           router.push('/routine/new');
         }}
-        style={({ pressed }) => [styles.item, styles.primary, { backgroundColor: color.nav.create }, pressed && styles.pressed]}
+        style={({ pressed }) => [styles.item, styles.primary, pressed && styles.pressed]}
       >
-        <Icon name="plus" size={PLUS_ICON} color={color.nav.onCreate} />
+        <View style={styles.fancy} pointerEvents="none"><FancyFill /></View>
+        {/* Eigene Ebene, sonst liegt der Verlauf (absolut) über dem Icon */}
+        <View><Icon name="plus" size={PLUS_ICON} color={color.nav.onCreate} /></View>
       </Pressable>
     </Animated.View>
   ) : null;
@@ -569,6 +572,8 @@ const styles = StyleSheet.create({
   // Klartext: Markerstrich statt Pille, wie in der Seitenleiste (tokens.ts, markerShape)
   tint: { position: 'absolute', left: 0, right: 0, ...(isKlartext ? markerShape : { borderRadius: radius.full }) },
   tintClip: { overflow: 'hidden' },
+  // Mono: Hauptaktion im Verlauf für Aufmerksamkeit (FancyFill.tsx)
+  fancy: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, borderRadius: radius.full, overflow: 'hidden' },
   // Hauptaktion als volle Pille mit leichtem Schatten, damit sie sichtbar auf der Tönung liegt (Daria, 2026-11-27)
   primary: {
     flexGrow: 0,
