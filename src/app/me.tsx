@@ -25,6 +25,7 @@ import { useFriends } from '../data/friends';
 import { journeyEntries, journeyMood, journeyMoodText, type JourneyEntry } from '../data/journey';
 import { useStore } from '../data/store';
 import { color, page, radius, size, space, text } from '../theme/tokens';
+import { usePageGutter } from '../theme/layout';
 import { ShipWaves } from '../components/ShipWaves';
 import { getLanguage, t } from '../data/texts';
 import { useGoBack } from '../lib/goBack';
@@ -52,6 +53,7 @@ function Journey() {
   const router = useRouter();
   const goBack = useGoBack();
   const insets = useSafeAreaInsets();
+  const gutter = usePageGutter();
   const { challenges, currentUserId, profile, groups } = useStore();
   const entries = useMemo(() => journeyEntries(challenges, currentUserId), [challenges, currentUserId]);
   const mood = journeyMood(entries);
@@ -87,12 +89,12 @@ function Journey() {
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
-      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + TAB_BAR_SPACE }]}>
+      <ScrollView contentContainerStyle={[styles.content, { paddingHorizontal: gutter, paddingBottom: insets.bottom + TAB_BAR_SPACE }]}>
         {/* Kopf wie auf allen Unterseiten, auf einer gehobenen Fläche; darunter spricht der Kater. Die Krone bildet nur
             der Kiez-Look aus (Daria, 2026-11-28). Tipp auf den Satz: zur Seite des Katers mit Sprüchen. */}
-        <View style={styles.hero}>
+        <View style={[styles.hero, { marginHorizontal: -gutter, paddingHorizontal: gutter }]}>
           <View style={styles.headBleed}>
-            <PageHead inset={space[20]} motif={{ icon: 'crown', tint: color.accountCards.activity }} title={t('Was Du so machst')} />
+            <PageHead motif={{ icon: 'crown', tint: color.accountCards.activity }} title={t('Was Du so machst')} />
           </View>
           <Pressable accessibilityRole="button" accessibilityLabel={t('Cat The Käptn Hallo sagen')} onPress={() => router.push('/cat')}>
             <Text style={styles.saying}>{journeyMoodText(mood, salutation(profile))}</Text>
@@ -241,19 +243,17 @@ const styles = StyleSheet.create({
   bleed: { marginHorizontal: -space[16] },
   screen: { flex: 1, backgroundColor: color.bg.screen },
   // Mehr Luft zwischen den Abschnitten (Daria, 29.10.2026)
-  content: { paddingTop: space[24], paddingHorizontal: space[20], gap: space[24] },
+  // Seitenrand aus `usePageGutter()`, wie auf allen Seiten
+  content: { paddingTop: space[24], gap: space[24] },
   tasks: { gap: space[8] },
   journeyHead: { gap: space[8] },
   flex: { flex: 1, gap: space[2] },
   pressed: { opacity: 0.8 },
-  // Der Kopf reicht bis an den Rand (Ränder der Vorlage 16, diese Seite hat 20), die Überschrift steht über `inset` auf der Linie des Inhalts
-  headBleed: { marginHorizontal: -space[4], marginTop: -space[8] },
+  headBleed: { marginTop: -space[8] },
   saying: { ...text.saying, color: color.text.primary },
   // Kiez: Kopf und Spruch auf einer leicht gehobenen Fläche, unten rund, darunter beginnt der Inhalt (Daria, 2026-11-28)
   hero: {
-    marginHorizontal: -space[20],
     marginTop: -space[24],
-    paddingHorizontal: space[20],
     paddingTop: space[24],
     paddingBottom: space[24],
     backgroundColor: color.bg.surface,

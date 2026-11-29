@@ -22,6 +22,7 @@ import { useStore } from '../../data/store';
 import { t } from '../../data/texts';
 import { supabase } from '../../lib/supabase';
 import { color, radius, space, text } from '../../theme/tokens';
+import { usePageGutter } from '../../theme/layout';
 
 const isEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 
@@ -61,13 +62,14 @@ export default function ShowcaseHub() {
   // der Kopfzeile neben dem Pfeil, wie auf der Seite des Schaufensters selbst (Daria, 2026-11-11); ohne Verlauf
   // (direkt über kiezcoins.de) klein darüber. Ohne Schaufenster (Anmelden, Zustimmung, Anlegen) bleibt es groß.
   const router = useRouter();
+  const gutter = usePageGutter();
   const makeHeader = (compact: boolean) =>
     compact && router.canGoBack() ? (
       <NavigationBar title="Schaufenster" variant="back" onLeadingPress={back} />
     ) : (
       <View>
         {router.canGoBack() ? <NavigationBar title="" variant="back" onLeadingPress={back} /> : null}
-        <View style={compact ? styles.headerCompact : styles.header}>
+        <View style={[compact ? styles.headerCompact : styles.header, { paddingHorizontal: gutter }]}>
           <Text style={compact ? styles.kicker : styles.headline}>Schaufenster</Text>
         </View>
       </View>
@@ -454,9 +456,9 @@ function ShowcaseHints({ showcase: s }: { showcase: Showcase }) {
 }
 
 const styles = StyleSheet.create({
-  header: { paddingHorizontal: space[20], paddingTop: space[16], paddingBottom: space[8] },
+  header: { paddingTop: space[16], paddingBottom: space[8] },
   headline: { ...text.display, color: color.text.primary },
-  headerCompact: { paddingHorizontal: space[16], paddingTop: space[4] },
+  headerCompact: { paddingTop: space[4] },
   kicker: { ...text.photoLabel, color: color.text.secondary },
   // Abstände wie auf den anderen Seiten (Inhalt hat gap 16), Daria 2026-11-11
   showcase: { gap: space[16] },
