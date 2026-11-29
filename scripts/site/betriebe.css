@@ -173,3 +173,61 @@
 }
 /* Rechts-nach-links: Der Zurück-Pfeil zeigt nach rechts */
 [dir="rtl"] .b-kopf > .b-icon:first-child svg { transform: scaleX(-1); }
+
+/* ---------- Themen-Umschalter über der Liste (Daria, 2026-11-29), wie der Umschalter .rolle der Startseite:
+   Pille mit feinem Rand, das gewählte Thema schwarz gefüllt. Auf schmalen Bildschirmen scrollt die Leiste seitlich. ---------- */
+.b-themen-rahmen { max-width: 924px; margin: 0 auto 24px; }
+.b-themen { display: flex; gap: 4px; width: max-content; max-width: 100%; padding: 3px; border-radius: 999px; border: 1px solid var(--line);
+  background: var(--surface); overflow-x: auto; scrollbar-width: none; scroll-behavior: smooth; }
+.b-themen::-webkit-scrollbar { display: none; }
+.b-themen button { flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px; border: 0; border-radius: 999px;
+  background: none; color: var(--text); font: 500 15px/1 Inter, sans-serif; cursor: pointer; white-space: nowrap; transition: background-color 200ms, color 200ms; }
+.b-themen button:hover { background: rgba(17,17,17,.05); }
+.b-themen button[aria-selected="true"] { background: var(--text); color: var(--bg); }
+.b-themen button:focus-visible { outline: 2px solid var(--purple); outline-offset: 2px; }
+.b-anzahl { font-size: 12px; font-weight: 400; color: var(--muted); }
+.b-themen button[aria-selected="true"] .b-anzahl { color: inherit; opacity: .7; }
+@media (max-width: 900px) {
+  /* Die Leiste reicht bis an den Rand, damit klar ist, dass sie weitergeht */
+  .b-themen-rahmen { margin-inline: -16px; padding-inline: 16px; overflow: hidden; }
+  .b-themen { max-width: none; width: auto; border-radius: 999px; }
+}
+@media (max-width: 480px) { .b-themen button { padding: 0 14px; font-size: 14px; } }
+
+/* ---------- Bausteine der Abläufe ab 2026-11-29 ---------- */
+.b-zeilen { display: grid; }
+.b-zeile-link { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 4px; border-bottom: 1px solid var(--line); font-size: 13px; }
+.b-zeile-link:first-of-type { border-top: 1px solid var(--line); }
+.b-icon-klein { display: grid; place-items: center; flex: none; }
+.b-icon-klein svg { width: 16px; height: 16px; }
+[dir="rtl"] .b-icon-klein svg { transform: scaleX(-1); }
+.b-vkarte { display: grid; justify-items: center; gap: 6px; padding: 18px 14px; border-radius: 18px; box-shadow: inset 0 0 0 1px var(--line); text-align: center; }
+.b-vkarte b { font: 600 17px/1.2 var(--display); }
+.b-vkarte small { color: var(--muted); font-size: 11.5px; }
+.b-vkarte .b-logo { border: 0; }
+.b-bildfeld { align-content: start; }
+.b-bildfeld .b-logo-klein { width: 32px; height: 32px; font-size: 14px; }
+.b-cover-klein { height: 32px; border-radius: 8px; }
+.b-foto { height: 150px; background: linear-gradient(150deg, #7A4B6E 0%, #C76D5A 50%, #F2B66B 100%); }
+.b-text { margin: 0 2px; font-size: 13px; }
+.b-treffer { display: grid; gap: 4px; padding: 8px 0; }
+.b-treffer small { color: #4D5156; font-size: 11.5px; }
+.b-treffer b { color: #1A0DAB; font: 500 16px/1.25 Inter, sans-serif; }
+.b-treffer span { color: #4D5156; font-size: 12.5px; }
+.b-druck { display: flex; align-items: center; gap: 12px; aspect-ratio: 85 / 55; padding: 16px; border-radius: 10px; background: #FFFFFF;
+  box-shadow: inset 0 0 0 1px var(--line), 0 10px 24px -14px rgba(17,17,17,.35); }
+.b-druck div { display: grid; gap: 2px; }
+.b-druck b { font: 600 15px/1.2 var(--display); }
+.b-druck small { color: var(--muted); font-size: 11px; }
+.b-druck-hinten { justify-content: center; flex-direction: column; gap: 8px; }
+.b-qr { width: 72px; height: 72px; background:
+  conic-gradient(from 90deg at 2px 2px, #111 25%, transparent 0) 0 0 / 12px 12px,
+  repeating-linear-gradient(45deg, #111 0 3px, transparent 3px 7px); border: 6px solid #111; border-radius: 4px; }
+.b-haken-zeile { display: flex; align-items: center; gap: 10px; padding: 8px 4px; font-size: 13px; }
+.b-haken-zeile i { width: 18px; height: 18px; border-radius: 5px; box-shadow: inset 0 0 0 1.5px var(--text); flex: none; }
+.b-haken-zeile i.an { background: var(--text) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='white' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 14px no-repeat; }
+.b-kacheln { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.b-kacheln div { display: grid; gap: 2px; padding: 12px; border-radius: 16px; box-shadow: inset 0 0 0 1px var(--line); }
+.b-kacheln b { font: 600 24px/1.1 var(--display); }
+.b-kacheln small { color: var(--muted); font-size: 11px; }
+.b-logo-person { background: #EFEFFD; }
