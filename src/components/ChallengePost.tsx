@@ -25,7 +25,7 @@ import { t } from '../data/texts';
 import { PhotoTextOverlay } from './PhotoText';
 import { PhotoFade } from './PhotoFade';
 import { SheetPager, isTextPost } from './TextSheets';
-import { GalleryFrame, useGalleryActions, useGalleryFramed } from './feed/GalleryFrame';
+import { GalleryFrame, useGalleryActions, useGalleryFramed, useGalleryPhotoHeight } from './feed/GalleryFrame';
 
 const isWeb = Platform.OS === 'web';
 
@@ -69,6 +69,8 @@ function KiezPost({
   const share = useShareChallenge();
   const canShare = useCanShare();
   const framed = useGalleryFramed();
+  // Im Galerie-Rahmen hat das Foto das Format der Blätter, sonst die übliche Höhe
+  const photoHeight = useGalleryPhotoHeight(360);
   const isWave = challenge.type === 'wave';
   const completed = COMPLETED.has(challenge.status);
   const closed = challenge.status === 'closed';
@@ -250,6 +252,22 @@ function KiezPost({
     </View>
   );
 
+  // Name unter den Blättern. Im Galerie-Rahmen steht er unter dem Rahmen an der Stelle des Bildtexts, damit Foto- und
+  // Textposts dieselbe Anatomie haben: Fläche 4:5, Papierstreifen mit Knöpfen, darunter Text (Daria, 2026-11-29:
+  // „Möglich, das aneinander anzupassen?“). Auf dem Papier war die helle Schrift kaum lesbar.
+  const textPostWho = (
+    <View style={styles.metaRow}>
+      <Text noTranslate style={[styles.textPostName, hideName ? hiddenText : null]} numberOfLines={1}>
+        {author.name}
+      </Text>
+      {whoMeta ? (
+        <Animated.Text style={[styles.textPostMeta, { opacity: whoAnim }]} numberOfLines={1}>
+          {`· ${whoMeta}`}
+        </Animated.Text>
+      ) : null}
+    </View>
+  );
+
   return (
     <View style={styles.post}>
       <GalleryFrame footer={inCard ? null : actionsBar}>
@@ -258,18 +276,7 @@ function KiezPost({
         // Tippen, wie beim Foto; das zweite Tippen öffnet den Post (Daria, 2026-11-07)
         <View>
           <TextCard pages={textPages} title={challenge.title} fontKey={challenge.sheetFont} onPress={tap} />
-          <View style={[styles.info, styles.infoPlain]}>
-            <View style={styles.metaRow}>
-              <Text noTranslate style={[styles.textPostName, hideName ? hiddenText : null]} numberOfLines={1}>
-                {author.name}
-              </Text>
-              {whoMeta ? (
-                <Animated.Text style={[styles.textPostMeta, { opacity: whoAnim }]} numberOfLines={1}>
-                  {`· ${whoMeta}`}
-                </Animated.Text>
-              ) : null}
-            </View>
-          </View>
+          {framed ? null : <View style={[styles.info, styles.infoPlain]}>{textPostWho}</View>}
         </View>
       ) : after ? (
         // Erledigte We-Challenge: Bildpaar wie bei der Me-Challenge, Glasleiste unten, Bounty und Edensteine oben rechts
@@ -277,7 +284,7 @@ function KiezPost({
           <BeforeAfterPair
             before={image}
             after={after}
-            height={360}
+            height={photoHeight}
             rounded
             onLongPress={open}
             onPress={open}
@@ -307,7 +314,7 @@ function KiezPost({
           accessibilityHint={t('Tippe einmal, um den Namen anzuzeigen, oder zweimal oder lange, um den Post zu öffnen.')}
           accessibilityActions={[{ name: 'activate' }]}
           onAccessibilityAction={open}
-          style={({ pressed }) => [styles.card, framed && styles.squareCard, !image && styles.cardNoPhoto, pressed && styles.pressed]}
+          style={({ pressed }) => [styles.card, framed && styles.squareCard, framed && image ? { height: photoHeight } : null, !image && styles.cardNoPhoto, pressed && styles.pressed]}
         >
           {image ? <Image source={image} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
           {image && challenge.type === 'photo' ? <PhotoTextOverlay value={challenge.photoText} /> : null}
@@ -466,6 +473,7 @@ function KiezPost({
         </Pressable>
       )}
       </GalleryFrame>
+      {framed && textPages ? <View style={styles.textBlock}>{textPostWho}</View> : null}
       {body ? (
         <Pressable onPress={onPress} style={[styles.textBlock, inCard && styles.textBelowCard]}>
           {challenge.type === 'individual' ? (

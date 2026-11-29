@@ -3,6 +3,7 @@ import { Platform, StyleSheet, View } from 'react-native';
 
 import { size, space } from '../../theme/tokens';
 import { isLight } from '../../theme/look';
+import { SHEET_RATIO } from '../TextSheets';
 
 /**
  * Galerie-Rahmen (Daria, 2026-11-28, Variante A „Passepartout“): In der Desktop-Wand hängen die Bilder wie in einer
@@ -25,12 +26,25 @@ export const useGalleryFramed = () => useContext(Wall) > 0 && !isLight;
 const INK = '#161616';
 /** Papierweiß des Rahmens, fest wie ein echtes Passepartout */
 const PAPER = '#FBF7EE';
+/** Breite des Papierrands um das Bild */
+const FRAME = space[12];
 
 /**
  * Größe der Icons im Rahmen wächst mit dem Bild (Daria, 2026-11-28: „im Verhältnis etwas kleiner, bitte dynamisches
  * Konzept für Größe“): ein Zwanzigstel der Rahmenbreite, mindestens 16, höchstens die übliche Größe.
  */
 const iconFor = (width: number) => Math.max(16, Math.min(size.icon, Math.round(width / 20)));
+
+/**
+ * Höhe eines Fotos in der Wand: Es hat das Format der Textblätter (4:5, `SHEET_RATIO`), damit Foto-, Vorher-Nachher-
+ * und Textposts dieselbe Anatomie haben (Daria, 2026-11-29: „Möglich, das aneinander anzupassen?“). Außerhalb der Wand
+ * gilt `fallback`.
+ */
+export function useGalleryPhotoHeight(fallback: number): number {
+  const width = useContext(Wall);
+  if (!width || isLight) return fallback;
+  return Math.round((width - 2 * FRAME) * SHEET_RATIO);
+}
 
 /** Für die Knopfzeile: Farbe und Icon-Größe im Rahmen, sonst `null` */
 export function useGalleryActions(): { ink: string; icon: number } | null {
@@ -81,7 +95,7 @@ function Framed({ children, footer }: { children: ReactNode; footer?: ReactNode 
 
 const styles = StyleSheet.create({
   frame: {
-    padding: space[12],
+    padding: FRAME,
     backgroundColor: PAPER,
     boxShadow: '0 18px 40px rgba(0, 0, 0, 0.45)',
     // Luft zum Text unter dem Bild
