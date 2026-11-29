@@ -1443,5 +1443,8 @@
   "Mein Profil": "Мой профиль",
   "Digitale Visitenkarte": "Цифровая визитка",
   "Tag und Uhrzeit zeigen": "Показать день и время",
-  "Nur Uhrzeit zeigen": "Показать только время"
+  "Nur Uhrzeit zeigen": "Показать только время",
+  "{n, plural, one {Heute steht bei Dir # Termin an, um {zeit}.} other {Heute stehen bei Dir # Termine an, der nächste um {zeit}.}}": "{n, plural, one {Сегодня у тебя # встреча, в {zeit}.} few {Сегодня у тебя # встречи, ближайшая в {zeit}.} many {Сегодня у тебя # встреч, ближайшая в {zeit}.} other {Сегодня у тебя # встречи, ближайшая в {zeit}.}}",
+  "{n, plural, one {Heute steht bei Dir # Termin an.} other {Heute stehen bei Dir # Termine an.}}": "{n, plural, one {Сегодня у тебя # встреча.} few {Сегодня у тебя # встречи.} many {Сегодня у тебя # встреч.} other {Сегодня у тебя # встречи.}}",
+  "{n, plural, one {und # weitere} other {und # weitere}}": "{n, plural, one {и ещё #} few {и ещё #} many {и ещё #} other {и ещё #}}"
 }

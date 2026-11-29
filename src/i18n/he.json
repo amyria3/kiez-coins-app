@@ -1456,5 +1456,8 @@
   "Mein Profil": "הפרופיל שלי",
   "Digitale Visitenkarte": "כרטיס ביקור דיגיטלי",
   "Tag und Uhrzeit zeigen": "הצגת יום ושעה",
-  "Nur Uhrzeit zeigen": "הצגת שעה בלבד"
+  "Nur Uhrzeit zeigen": "הצגת שעה בלבד",
+  "{n, plural, one {Heute steht bei Dir # Termin an, um {zeit}.} other {Heute stehen bei Dir # Termine an, der nächste um {zeit}.}}": "{n, plural, one {היום יש לך פגישה אחת, ב־{zeit}.} two {היום יש לך שתי פגישות, הבאה ב־{zeit}.} other {היום יש לך # פגישות, הבאה ב־{zeit}.}}",
+  "{n, plural, one {Heute steht bei Dir # Termin an.} other {Heute stehen bei Dir # Termine an.}}": "{n, plural, one {היום יש לך פגישה אחת.} two {היום יש לך שתי פגישות.} other {היום יש לך # פגישות.}}",
+  "{n, plural, one {und # weitere} other {und # weitere}}": "{n, plural, one {ועוד #} other {ועוד #}}"
 }
