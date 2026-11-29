@@ -1,0 +1,485 @@
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { Animated, Easing, I18nManager, Platform, Pressable, StyleSheet, View } from 'react-native';
+import Svg, { Defs, G, Mask, Path, Rect } from 'react-native-svg';
+
+import { Text } from './T';
+import { fitShape, SWITCH_KNOB, SWITCH_TRACK } from './handSwitch';
+import { isRtl, t } from '../data/texts';
+import { labelCap, restLayouts, segmentPad, tracksOf, type SegmentMetrics, type SegmentSpace } from '../lib/segmentTracks';
+import { handDrawn, isKlartext } from '../theme/look';
+import { useDesktop } from '../theme/layout';
+import { useAccentColor, usePrivateSignal } from '../theme/signal';
+import { color, motion, radius, space, stroke, text } from '../theme/tokens';
+
+/**
+ * Der eine Umschalter der App (2026-11-30, Daria: „zentral klären, nicht random an dieser einen Stelle“).
+ * Feed, Standard unter „Funktionen“, Erstellen und Bearbeiten (`TypeSwitch`), Meine Posts, Kontakte, Deine Bilanz
+ * und die Tour nutzen ihn. Form: Spur und geneigter Knopf aus Darias Icon „Switch“. Verhalten: Der Knopf gleitet
+ * in der Bewegung „Schranke“, beim Tippen kurz lila.
+ *
+ * Trennregel (`lib/segmentTracks.ts`): Eine neue Spur beginnt nur, wo der Bereich wechselt, also zwischen
+ * „Me & Myself“ und den geteilten Modi. Über den Spalt springt der Knopf unter dem Papier hindurch. Jede Spur
+ * folgt denselben Maßen, auch eine mit nur einem Eintrag.
+ */
+
+/**
+ * Eintrag vor den Reitern mit eigener Wahl und eigener Aktion, z. B. „Me & Myself“ im Feed: Er ist nicht
+ * `selectedKey`, sondern sagt selbst, ob er gewählt ist. Er liegt im Bereich `me` und bekommt deshalb eine eigene Spur.
+ */
+export type SegmentLead = {
+  label: string;
+  active: boolean;
+  onPress: () => void;
+  /** Der Eintrag ist „Privat“: gewählt gelb statt hell (Daria, 2026-11-12) */
+  private?: boolean;
+};
+
+export type SegmentTab<K extends string> = {
+  key: K;
+  label: string;
+  planned?: boolean;
+  /** Bereich; ohne Angabe ist `private` in `me`, alles andere `shared` */
+  space?: SegmentSpace;
+};
+
+export type SegmentsProps<K extends string> = {
+  tabs: SegmentTab<K>[];
+  selectedKey: K;
+  onChange: (key: K) => void;
+  /**
+   * Lage beim Wischen zwischen den Seiten, 0 = erster Eintrag, 1 = zweiter usw. (ein `lead` zählt mit).
+   * Damit folgt der Knopf dem Finger. Ohne: Der Knopf gleitet nach dem Tippen zum Reiter.
+   */
+  progress?: Animated.Value | Animated.AnimatedInterpolation<number>;
+  /** Auswahl in der Akzentfarbe des Bereichs statt papierweiß: zeigt, was eingestellt ist (Daria, 2026-11-15) */
+  accent?: boolean;
+  lead?: SegmentLead;
+};
+
+/** Höchstbreite eines Umschalters am Desktop (Designprinzipien 2026-11-29, Abweichung 9) */
+const SEGMENTS_DESKTOP_MAX = 460;
+/** Seitliche Polsterung je Reiter, Zuschlag für den gewählten Reiter, Rand der Spur */
+const METRICS: SegmentMetrics = { pad: space[8], tightPad: space[4], extra: space[8], barPad: space[4] };
+const BAR_PAD = METRICS.barPad;
+/** Lila bleibt kurz stehen, während der Knopf noch gleitet, dann geht er zurück zu Papier */
+const GLOW_HOLD = 250;
+const GLOW_FADE = 550;
+/** Weicher Übergang, wenn der Bereich die Farbe des Knopfs ändert */
+const FILL_FADE = 260;
+const LEAD_KEY = '__lead';
+
+type Box = { x: number; width: number; height: number };
+const sameBox = (a: Box | undefined, b: Box) => !!a && a.x === b.x && a.width === b.width && a.height === b.height;
+type Entry = { key: string; label: string; planned?: boolean; space?: SegmentSpace; lead?: boolean };
+type Pos = Animated.Value | Animated.AnimatedInterpolation<number>;
+
+export function Segments<K extends string>({ tabs, selectedKey, onChange, progress, accent = false, lead }: SegmentsProps<K>) {
+  const signal = usePrivateSignal();
+  const spaceAccent = useAccentColor();
+  const maskId = useId().replace(/[^a-zA-Z0-9_-]/g, '');
+  // Am Desktop nicht über die ganze Spalte: Die Pillen verzerren sonst und stehen weit von ihrer Beschriftung
+  const { desktop } = useDesktop();
+
+  // Alle Einträge in Lesereihenfolge; ein `lead` steht vorn im Bereich `me`
+  const entries: Entry[] = useMemo(
+    () => [...(lead ? [{ key: LEAD_KEY, label: lead.label, space: 'me' as const, lead: true }] : []), ...tabs.map((tab) => ({ ...tab, label: t(tab.label) }))],
+    [lead, tabs],
+  );
+  const tracks = useMemo(() => tracksOf(entries), [entries]);
+  const trackOf = useMemo(() => {
+    const of: number[] = [];
+    tracks.forEach((members, n) => members.forEach((i) => (of[i] = n)));
+    return of;
+  }, [tracks]);
+  const selectedIndex = lead?.active ? 0 : Math.max(0, entries.findIndex((e) => !e.lead && e.key === selectedKey));
+  const isSelected = (i: number) => i === selectedIndex;
+
+  // Eine Lage `pos` (Index, auch Zwischenwerte) steuert Polsterung, Knopf und Schriftfarbe gemeinsam.
+  // Der Knopf gleitet in der Bewegung „Schranke“ zum gewählten Eintrag.
+  const own = useRef(new Animated.Value(selectedIndex)).current;
+  const pos = progress ?? own;
+  const placed = useRef(false);
+  useEffect(() => {
+    if (progress) return;
+    if (!placed.current) {
+      own.setValue(selectedIndex);
+      placed.current = true;
+      return;
+    }
+    Animated.timing(own, {
+      toValue: selectedIndex,
+      duration: motion.tabSwitch.duration,
+      easing: Easing.bezier(...motion.barrier.bezier),
+      useNativeDriver: false,
+    }).start();
+  }, [selectedIndex, own, progress]);
+
+  /**
+   * Berührung (Daria, 2026-11-13): Der gewählte Knopf ist papierweiß. Beim Tippen wird er sofort lila und geht nach
+   * dem Loslassen in gut einer halben Sekunde sichtbar zurück zu Papier. Gilt für jeden Eintrag gleich.
+   */
+  const glow = useRef(new Animated.Value(0)).current;
+  const pressIn = () => {
+    glow.stopAnimation();
+    glow.setValue(1);
+  };
+  const pressOut = () => {
+    Animated.timing(glow, { toValue: 0, duration: GLOW_FADE, delay: GLOW_HOLD, easing: Easing.out(Easing.quad), useNativeDriver: false }).start();
+  };
+
+  const [rowWidth, setRowWidth] = useState(0);
+  const [boxes, setBoxes] = useState<Record<number, Box>>({});
+  const [content, setContent] = useState<Record<string, number>>({});
+  const trackBoxes = tracks.map((_, n) => boxes[n]);
+  const widths = entries.map((e) => content[e.key]);
+  const allMeasured = widths.every((w) => w !== undefined);
+  const ready = allMeasured && rowWidth > 0 && trackBoxes.every(Boolean);
+  const single = entries.length < 2;
+
+  // Je Spur: Polsterung, Lagen der Reiter und Höchstbreite der Beschriftungen
+  const layout = tracks.map((members, n) => {
+    const box = trackBoxes[n];
+    const measured = box && allMeasured ? members.map((i) => widths[i]!) : undefined;
+    const solo = members.length === 1;
+    const pad = measured && !solo ? segmentPad(measured, box!.width, METRICS) : METRICS.pad;
+    const rest = measured ? restLayouts(measured, box!.width, pad, METRICS) : undefined;
+    // Liegt die Wahl `g` auf einer anderen Spur, ist hier nichts gewählt, und kein Reiter braucht den Zuschlag
+    const capAt = (g: number) => {
+      if (!measured || solo) return Infinity;
+      const k = members.indexOf(g);
+      return labelCap(measured, k >= 0 ? k : null, box!.width, pad, METRICS);
+    };
+    return { members, measured, solo, pad, rest, capAt };
+  });
+
+  /**
+   * Breite jedes Reiters folgt der Lage des Knopfs (Daria, 2026-11-13): Die gekürzte Beschriftung wird im selben
+   * Tempo länger, in dem der Knopf kommt.
+   */
+  const maxWidthOf = (i: number) => {
+    const L = layout[trackOf[i]];
+    if (!L.measured || L.solo || single) return undefined;
+    const k = L.members.indexOf(i);
+    const states = entries.map((_, g) => g);
+    const labels = states.map((g) => (g === i ? L.measured![k] : Math.min(L.measured![k], L.capAt(g))));
+    // Nie gekürzt: keine Höchstbreite, damit freier Platz wie bisher verteilt wird
+    if (labels.every((w) => w >= L.measured![k] - 0.5)) return undefined;
+    return pos.interpolate({
+      inputRange: states,
+      outputRange: states.map((g, n) => labels[n] + 2 * L.pad + (g === i ? 2 * METRICS.extra : 0)),
+      extrapolate: 'clamp',
+    });
+  };
+  // Wie stark ein Eintrag gerade gewählt ist: 1 unter dem Knopf, 0 daneben
+  const weight = (i: number) => (single ? 1 : pos.interpolate({ inputRange: [i - 1, i, i + 1], outputRange: [0, 1, 0], extrapolate: 'clamp' }));
+
+  // Lagen des Knopfs in der ganzen Zeile, in Lesereihenfolge. Rechts nach links (Hebräisch, Arabisch) liegt der
+  // Anfang einer Spur rechts; Spuren und Knopf werden aber von links gezeichnet (Daria, 2026-11-11).
+  const rtl = rtlLayout();
+  const knobRest = ready
+    ? entries.map((_, i) => {
+        const L = layout[trackOf[i]];
+        const box = trackBoxes[trackOf[i]]!;
+        const l = L.rest![L.members.indexOf(i)];
+        return { x: box.x + (rtl ? box.width - l.x - l.width : l.x), width: l.width };
+      })
+    : undefined;
+
+  // „Privat“ gewählt: Knopf gelb, in jedem Umschalter, auch beim Erstellen (Daria, 2026-11-12)
+  const privateOn = (lead?.active ? !!lead.private : selectedKey === 'private') || (signal && accent);
+  // Schrift auf Akzentflächen in `text.onAccent`, auf dem papierweißen Knopf in der Farbe des Grunds (2026-11-25)
+  const on = accent || privateOn ? color.text.onAccent : color.bg.screen;
+  /**
+   * Knopf im Ruhezustand: papierweiß nur im Umschalter des Feeds (Daria, 2026-11-12), dasselbe Weiß wie die Rahmen der
+   * Posts (`color.segmentSelected`, 2026-11-29). Sonst (`accent`) in der Akzentfarbe des Bereichs (Daria, 2026-11-15).
+   */
+  const fill = privateOn ? color.accent.private : accent ? spaceAccent : color.segmentSelected;
+  // Klartext: Spur mit Linie liegt im Weiß des Grunds, die dunklere Fläche gilt nur für randlose Flächen (2026-11-29)
+  const trackFill = isKlartext ? color.bg.screen : color.bg.surface;
+  const barHeight = trackBoxes[0]?.height ?? 0;
+
+  const press = (entry: Entry) => (entry.lead ? lead!.onPress() : onChange(entry.key as K));
+
+  return (
+    <View
+      style={[styles.row, desktop && { maxWidth: SEGMENTS_DESKTOP_MAX }]}
+      accessibilityRole="tablist"
+      onLayout={(e) => {
+        const rw = e.nativeEvent.layout.width;
+        setRowWidth((old) => (old === rw ? old : rw));
+      }}
+    >
+      {/* Spuren aus Darias Icon „Switch“ (Daria, 08.11.2026) */}
+      {ready ? (
+        <View pointerEvents="none" style={styles.physical}>
+          <Svg width={rowWidth} height={barHeight}>
+            {trackBoxes.map((box, n) => (
+              <G key={n} transform={`translate(${box!.x} 0)`}>
+                <Path d={fitShape(SWITCH_TRACK, box!.width, box!.height)} fill={trackFill} />
+              </G>
+            ))}
+          </Svg>
+        </View>
+      ) : null}
+      {knobRest ? (
+        <View pointerEvents="none" style={styles.physical}>
+          <HandKnob pos={pos} rest={knobRest} single={single} height={barHeight - 2 * BAR_PAD} fill={fill} glow={privateOn || accent ? undefined : glow} />
+        </View>
+      ) : null}
+      {/* Zwischen den Spuren liegt der Bildschirm-Hintergrund wie Papier über dem Knopf */}
+      {ready && tracks.length > 1 ? <Paper id={maskId} boxes={trackBoxes as Box[]} width={rowWidth} height={barHeight} /> : null}
+      {/* Klartext: Spuren als gezeichnete Linie in Tinte, weiß auf Weiß wären sie unsichtbar (Daria, 2026-11-29).
+          Liegt über Papier und Knopf, damit nichts sie verdeckt. */}
+      {isKlartext && ready ? (
+        <View pointerEvents="none" style={styles.physical}>
+          <Svg width={rowWidth} height={barHeight}>
+            {trackBoxes.map((box, n) => (
+              <G key={n} transform={`translate(${box!.x + stroke.primary / 2} ${stroke.primary / 2})`}>
+                <Path
+                  d={fitShape(SWITCH_TRACK, box!.width - stroke.primary, box!.height - stroke.primary)}
+                  fill="none"
+                  stroke={color.text.primary}
+                  strokeWidth={stroke.primary}
+                />
+              </G>
+            ))}
+          </Svg>
+        </View>
+      ) : null}
+      {tracks.map((members, n) => {
+        const L = layout[n];
+        return (
+          <View
+            key={n}
+            style={[styles.track, L.solo ? styles.trackSolo : { flexGrow: members.length }]}
+            onLayout={(e) => {
+              const { x, width: w, height: h } = e.nativeEvent.layout;
+              const box = { x, width: w, height: h };
+              setBoxes((old) => (sameBox(old[n], box) ? old : { ...old, [n]: box }));
+            }}
+          >
+            {/* Unsichtbar: volle Breite jeder Beschriftung, immer in der Schrift des gewählten Reiters. Sonst änderten
+                sich die Breiten beim Umschalten, und Knopf und Schrift sprangen (Daria, 2026-11-10 und 2026-11-13). */}
+            {members.map((i) => (
+              <View
+                key={`measure-${entries[i].key}`}
+                style={styles.measure}
+                pointerEvents="none"
+                accessibilityElementsHidden
+                importantForAccessibility="no-hide-descendants"
+                onLayout={(e) => {
+                  const cw = e.nativeEvent.layout.width;
+                  const key = entries[i].key;
+                  setContent((c) => (c[key] === cw ? c : { ...c, [key]: cw }));
+                }}
+              >
+                <Text numberOfLines={1} style={[styles.label, styles.labelSelected]}>
+                  {entries[i].label}
+                </Text>
+              </View>
+            ))}
+            {members.map((i) => {
+              const entry = entries[i];
+              const selected = isSelected(i);
+              const maxWidth = maxWidthOf(i);
+              const cap = L.capAt(selectedIndex);
+              // Allein auf der Spur: immer so breit, als wäre der Eintrag gewählt. So passt der Knopf genau hinein.
+              const w = weight(i);
+              const pad = L.solo
+                ? L.pad + METRICS.extra
+                : typeof w === 'number'
+                  ? L.pad + METRICS.extra * w
+                  : w.interpolate({ inputRange: [0, 1], outputRange: [L.pad, L.pad + METRICS.extra] });
+              return (
+                <AnimatedPressable
+                  key={entry.key}
+                  accessibilityRole="tab"
+                  accessibilityLabel={entry.planned ? t('{label}, kommt später', { label: entry.label }) : entry.label}
+                  accessibilityState={{ selected }}
+                  onPress={() => press(entry)}
+                  onPressIn={pressIn}
+                  onPressOut={pressOut}
+                  style={[
+                    styles.segment,
+                    L.solo && styles.segmentSolo,
+                    { paddingHorizontal: pad },
+                    maxWidth
+                      ? { maxWidth }
+                      : selected || L.solo
+                        ? styles.noShrink
+                        : Number.isFinite(cap) && { maxWidth: Animated.add(Animated.multiply(pad, 2), cap) },
+                    !ready && selected && styles.segmentSelected,
+                  ]}
+                >
+                  <View style={styles.inner}>
+                    <Animated.Text
+                      numberOfLines={1}
+                      style={[
+                        styles.label,
+                        (!selected || maxWidth) && styles.shrink,
+                        selected && styles.labelSelected,
+                        entry.planned && !selected && styles.planned,
+                        // Schrift wird dunkel, während der Knopf darübergleitet
+                        ready ? { color: labelColor(pos, i, on) } : null,
+                      ]}
+                    >
+                      {entry.label}
+                    </Animated.Text>
+                  </View>
+                </AnimatedPressable>
+              );
+            })}
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+/**
+ * Bildschirm-Hintergrund in jedem Spalt zwischen zwei Spuren, über dem Knopf: Der Knopf gleitet darunter hindurch
+ * und ist nur auf den Spuren zu sehen. Maske = Streifen um den Spalt ohne die Spuren.
+ */
+function Paper({ id, boxes, width, height }: { id: string; boxes: Box[]; width: number; height: number }) {
+  const sorted = [...boxes].sort((a, b) => a.x - b.x);
+  const gaps = sorted.slice(1).map((right, n) => {
+    const left = sorted[n];
+    return { from: left.x + left.width - Math.min(left.width / 2, 40), to: right.x + Math.min(right.width / 2, 40) };
+  });
+  return (
+    <View pointerEvents="none" style={styles.physical}>
+      <Svg width={width} height={height}>
+        <Defs>
+          <Mask id={`paper-${id}`} maskUnits="userSpaceOnUse" x={0} y={0} width={width} height={height}>
+            {gaps.map((g, n) => (
+              <Rect key={n} x={g.from} y={-4} width={g.to - g.from} height={height + 8} fill="white" />
+            ))}
+            {boxes.map((box, n) => (
+              <G key={n} transform={`translate(${box.x} 0)`}>
+                <Path d={fitShape(SWITCH_TRACK, box.width, box.height)} fill="black" />
+              </G>
+            ))}
+          </Mask>
+        </Defs>
+        <Rect x={0} y={0} width={width} height={height} fill={color.bg.screen} mask={`url(#paper-${id})`} />
+      </Svg>
+    </View>
+  );
+}
+
+const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
+
+/** Gezeichneter Knopf unter dem gewählten Eintrag. Folgt der Lage `pos` (auch beim Wischen) und passt seine Breite an. */
+function HandKnob({
+  pos,
+  rest,
+  single,
+  height,
+  fill,
+  glow,
+}: {
+  pos: Pos;
+  rest: { x: number; width: number }[];
+  single: boolean;
+  height: number;
+  fill: string;
+  /** 1 = lila (berührt), 0 = `fill`; ohne `glow` bleibt der Knopf in `fill` */
+  glow?: Animated.Value;
+}) {
+  const [lit, setLit] = useState(0);
+  useEffect(() => {
+    if (!glow) return setLit(0);
+    const id = glow.addListener(({ value }) => setLit(value));
+    return () => glow.removeListener(id);
+  }, [glow]);
+  // Wechselt der Bereich (z. B. Gelb in „Me & Myself“, Lila beim Erstellen), geht die Farbe einmal weich über
+  // statt zu springen (Daria, 2026-11-13)
+  const [fade, setFade] = useState<{ from: string; t: number }>({ from: fill, t: 1 });
+  const last = useRef(fill);
+  useEffect(() => {
+    if (last.current === fill) return;
+    const from = last.current;
+    last.current = fill;
+    const v = new Animated.Value(0);
+    const id = v.addListener(({ value }) => setFade({ from, t: value }));
+    Animated.timing(v, { toValue: 1, duration: FILL_FADE, easing: Easing.out(Easing.quad), useNativeDriver: false }).start(() => {
+      v.removeListener(id);
+      setFade({ from: fill, t: 1 });
+    });
+    return () => v.removeListener(id);
+  }, [fill]);
+  const base = fade.t < 1 ? mixHex(fade.from, fill, fade.t) : fill;
+  const shown = lit > 0 ? mixHex(base, color.accent.primary, lit) : base;
+  const now = () => (pos as unknown as { __getValue?: () => number }).__getValue?.() ?? 0;
+  const [at, setAt] = useState(now);
+  useEffect(() => {
+    const id = pos.addListener(({ value }) => setAt(value));
+    setAt(now());
+    return () => pos.removeListener(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pos]);
+  const v = single ? 0 : Math.min(Math.max(at, 0), rest.length - 1);
+  const i = Math.min(Math.floor(v), rest.length - 2 < 0 ? 0 : rest.length - 2);
+  const f = single ? 0 : v - i;
+  const a = rest[i];
+  const b = rest[Math.min(i + 1, rest.length - 1)];
+  const left = a.x + (b.x - a.x) * f;
+  const width = Math.round(a.width + (b.width - a.width) * f);
+  const d = useMemo(() => fitShape(SWITCH_KNOB, width, height), [width, height]);
+  const m = 3;
+  return (
+    <View pointerEvents="none" style={{ position: 'absolute', left: left - m, top: BAR_PAD - m }}>
+      <Svg width={width + 2 * m} height={height + 2 * m}>
+        {/* Knopf 2° im Uhrzeigersinn geneigt (Daria, 08.11.2026) */}
+        <G transform={`translate(${m} ${m}) rotate(${handDrawn ? 2 : 0} ${width / 2} ${height / 2})`}>
+          <Path d={d} fill={shown} />
+        </G>
+      </Svg>
+    </View>
+  );
+}
+
+/** Mischt zwei Farben „#RRGGBB“, `t` = 0 ergibt `a`, 1 ergibt `b` */
+function mixHex(a: string, b: string, t: number): string {
+  const p = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  if (!/^#[0-9a-f]{6}$/i.test(a) || !/^#[0-9a-f]{6}$/i.test(b)) return t < 0.5 ? a : b;
+  const [x, y] = [p(a), p(b)];
+  return `#${x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join('')}`;
+}
+
+/**
+ * true, wenn Zeilen gerade von rechts nach links laufen. Web: Sprache der Seite; iOS/Android: Richtung der App
+ * (wechselt erst mit dem Neustart, siehe `needsRestartForDirection`).
+ */
+const rtlLayout = () => (Platform.OS === 'web' ? isRtl() : I18nManager.isRTL);
+
+/** Farbe eines Eintrags je nach Lage des Knopfs: dunkel darunter, grau daneben. */
+const labelColor = (pos: Pos, i: number, on: string) =>
+  pos.interpolate({
+    inputRange: [i - 0.6, i, i + 0.6],
+    outputRange: [color.text.secondary, on, color.text.secondary],
+    extrapolate: 'clamp',
+  });
+
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'stretch', gap: space[8], width: '100%' },
+  // Ebene für Spur, Knopf und Strich: Lagen zählen von links, auch bei Rechts nach links
+  // iOS/Android tauschen sonst links und rechts; im Browser zählt `left` ohnehin von links
+  physical: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, ...(Platform.OS === 'web' ? null : { direction: 'ltr' as const }) },
+  // Jede Spur: Rand `barPad` rundum. Mehrere Einträge teilen den freien Platz nach ihrer Zahl.
+  track: { flexDirection: 'row', padding: BAR_PAD, flexBasis: 0, flexShrink: 1, minWidth: 0 },
+  // Ein Eintrag allein: Die Spur ist so breit wie der Eintrag
+  trackSolo: { flexBasis: 'auto', flexGrow: 0, flexShrink: 0 },
+  // Breite nach Inhalt, damit vier Reiter neben die Kamera passen
+  segment: { flexGrow: 1, flexShrink: 1, minWidth: 0, minHeight: 40, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center' },
+  segmentSolo: { flexGrow: 0 },
+  segmentSelected: { backgroundColor: color.segmentSelected },
+  label: { ...text.bodySm, color: color.text.secondary },
+  labelSelected: { ...text.labelSm, color: color.bg.screen },
+  inner: { flexDirection: 'row', alignItems: 'center', gap: space[4], flexShrink: 1, minWidth: 0, maxWidth: '100%' },
+  shrink: { flexShrink: 1 },
+  // Der gewählte Reiter wird nie gekürzt (Daria, 2026-11-10)
+  noShrink: { flexShrink: 0 },
+  measure: { position: 'absolute', left: 0, top: 0, opacity: 0, flexDirection: 'row' },
+  planned: { opacity: 0.6 },
+});

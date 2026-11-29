@@ -50,9 +50,10 @@ export const COMPOSE_HEADER = 52;
 /** Reihenfolge der Reiter, auch für das Wischen: Privat, Gruppe, Kiez, Überall (Daria, 27./29.10.2026) */
 export const TAB_ORDER: FeedTab[] = ['private', 'groups', 'nearby', 'everywhere'];
 /** Umschalter in „Me & Myself“: links „My Structure“ (Routine), rechts „My Feed“ (Privat), Daria, 2026-11-12 */
-export const ME_TABS: { key: 'structure' | 'private'; label: string }[] = [
-  { key: 'structure', label: 'Meine Struktur' },
-  { key: 'private', label: 'Mein Feed' },
+// Beide liegen in „Me & Myself“ und teilen deshalb eine Spur (Trennregel in `lib/segmentTracks.ts`, 2026-11-30)
+export const ME_TABS: { key: 'structure' | 'private'; label: string; space: 'me' }[] = [
+  { key: 'structure', label: 'Meine Struktur', space: 'me' },
+  { key: 'private', label: 'Mein Feed', space: 'me' },
 ];
 /** Mindestweg in Punkten, ab dem ein Wischen den Reiter wechselt */
 export const SWIPE_DISTANCE = 64;
