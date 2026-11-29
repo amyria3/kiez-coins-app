@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { supabase } from '../lib/supabase';
@@ -359,6 +360,33 @@ export function useShowcaseEnabled(groupId?: string): boolean {
   const { mode } = useStore();
   const on = useFeature('schaufenster', groupId);
   return mode === 'live' && on;
+}
+
+/**
+ * Schaufenster hinter der eigenen Digitalen Visitenkarte (Daria, 2026-11-28): das erste eigene Schaufenster, das für
+ * alle sichtbar und online ist. Nur dann gibt es die Karte, wie unter schaufenster/index (`canShare`). Dein Konto und
+ * die Seitenleiste am Desktop fragen es hier ab. `refresh` lädt neu, wenn sich der Wert ändert, z. B. nach dem
+ * Bearbeiten eines Schaufensters.
+ */
+export function useCardShowcase(refresh?: unknown): Showcase | null {
+  const { mode, currentUserId } = useStore();
+  const enabled = useShowcaseEnabled();
+  const [card, setCard] = useState<Showcase | null>(null);
+  useEffect(() => {
+    if (mode !== 'live' || !enabled || !currentUserId) {
+      setCard(null);
+      return;
+    }
+    let active = true;
+    myShowcases(currentUserId).then(
+      (list) => active && setCard(list.find((s) => s.visibility === 'public' && s.switches.online) ?? null),
+      () => {},
+    );
+    return () => {
+      active = false;
+    };
+  }, [mode, enabled, currentUserId, refresh]);
+  return card;
 }
 
 /** „Café Kiezblick“ → „cafe-kiezblick“ */

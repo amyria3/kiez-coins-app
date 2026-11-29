@@ -10,6 +10,8 @@ const regular = [
   'hand-waving', 'arrow-right', 'question', 'eye-slash', 'dots-three-vertical', 'magnifying-glass', 'list-bullets',
   // Linien-Icons im Look Mono (2026-11-25)
   'arrow-square-out', 'calendar-blank', 'tree', 'hands-clapping', 'crown-simple',
+  // Digitale Visitenkarte in der Seitenleiste (2026-11-29)
+  'identification-card',
 ];
 const fill = ['heart'];
 

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useFocusEffect, usePathname, useRouter } from 'expo-router';
 import Svg, { Path } from 'react-native-svg';
 
@@ -14,6 +14,8 @@ import { useStore } from '../data/store';
 import { useFriendRequests, useUnreadMessages } from '../data/chat';
 import { useRoutineEnabled } from '../data/routine';
 import { countButton } from '../data/remote';
+import { useModes } from '../data/features';
+import { useCardShowcase, useShowcaseEnabled } from '../data/showcase';
 import { Icon, LINE_SCALE, type IconName } from './icons/Icon';
 import { CrownIcon } from './icons/Brand';
 import { WORDMARK_BOTTOM, WORDMARK_LEFT, WORDMARK_LETTERS, WORDMARK_RIGHT, WORDMARK_TOP } from './icons/wordmarkLetters';
@@ -168,15 +170,30 @@ export function DesktopFrame({ children }: { children: ReactNode }) {
 }
 
 /** Bereich der Seitenleiste zu einer Adresse: Menü für Konto und Einstellungen, sonst Chats, „Was Du so machst“ oder Feed */
-const MENU_PATHS = ['/account', '/legal', '/friends', '/groups', '/manage', '/texts', '/moderation', '/cat'];
+const MENU_PATHS = ['/account', '/legal', '/friends', '/manage', '/texts', '/moderation', '/cat'];
 const ME_PATHS = ['/me', '/badge', '/badges'];
 const under = (pathname: string, roots: string[]) => roots.some((r) => pathname === r || pathname.startsWith(`${r}/`));
 function areaOf(pathname: string): TabKey {
   if (under(pathname, ['/chat'])) return 'chat';
   if (under(pathname, ME_PATHS)) return 'reise';
-  // Die Liste der eigenen Schaufenster gehört zum Menü, ein einzelnes Schaufenster öffnet man aus dem Feed
-  if (under(pathname, MENU_PATHS) || pathname === '/schaufenster') return 'menu';
+  if (under(pathname, MENU_PATHS)) return 'menu';
   return 'feed';
+}
+
+/**
+ * Einträge, die es nur in der Seitenleiste gibt (Daria, 2026-11-29: „Deine Gruppen, Dein Schaufenster und Deine
+ * Visitenkarte hätte ich gern auch hier“). Ihre Seiten haben keine Tab-Leiste und melden keinen Stand, deshalb sagt die
+ * Adresse, welcher davon vorn ist. Ein einzelnes fremdes Schaufenster öffnet man aus dem Feed, es bleibt beim Feed.
+ */
+type SideArea = 'groups' | 'showcase' | 'card';
+const SHOWCASE_OWN = /^\/schaufenster\/([^/]+)\/(bearbeiten|einstellungen|druck|visitenkarte)$/;
+function sideAreaOf(pathname: string, cardId: string | undefined): SideArea | null {
+  if (under(pathname, ['/groups'])) return 'groups';
+  if (pathname === '/schaufenster' || pathname === '/schaufenster/beitreten') return 'showcase';
+  const own = SHOWCASE_OWN.exec(pathname);
+  if (!own) return null;
+  if (own[2] === 'visitenkarte') return own[1] === cardId ? 'card' : null;
+  return 'showcase';
 }
 
 function Sidebar({ wide }: { wide: boolean }) {
@@ -188,8 +205,13 @@ function Sidebar({ wide }: { wide: boolean }) {
   // Ohne Meldung einer Seite, z. B. nach direktem Laden einer Unterseite, sagt die Adresse, welcher Bereich vorn ist.
   // Vorher war dann immer „Feed“ markiert.
   const pathname = usePathname();
-  const active = state?.active ?? areaOf(pathname);
-  const routineActive = state?.routineActive ?? pathname.startsWith('/routine');
+  const groupsOn = useModes().isVisible('groups');
+  const showcaseOn = useShowcaseEnabled();
+  // Nach dem Bearbeiten eines Schaufensters neu fragen, ob es die Digitale Visitenkarte gibt
+  const card = useCardShowcase(under(pathname, ['/schaufenster']) ? pathname : '');
+  const side = sideAreaOf(pathname, card?.id);
+  const active = side ?? state?.active ?? areaOf(pathname);
+  const routineActive = !side && (state?.routineActive ?? pathname.startsWith('/routine'));
   const feedOn = active === 'feed' && !routineActive;
 
   const toRoutine = () => {
@@ -205,13 +227,23 @@ function Sidebar({ wide }: { wide: boolean }) {
   };
   const toMenu = () => (active === 'menu' ? undefined : state ? state.onMenuPress() : router.push('/account'));
   const toMe = () => (active === 'reise' ? undefined : router.push('/me'));
+  const toGroups = () => (pathname === '/groups' ? undefined : router.push('/groups'));
+  const toShowcase = () => (pathname === '/schaufenster' ? undefined : router.push('/schaufenster'));
+  const toCard = () =>
+    !card || active === 'card' ? undefined : router.push({ pathname: '/schaufenster/[id]/visitenkarte', params: { id: card.id } });
   const create = () => {
     countButton('kamera-seitenleiste', look);
     (state?.onCreatePress ?? (() => router.dismissTo({ pathname: '/feed', params: { erstellen: '1' } })))();
   };
 
   return (
-    <View style={[styles.side, wide ? styles.sideWide : styles.sideRail]} accessibilityRole="tablist">
+    // Rollt, wenn das Fenster niedriger ist als die Leiste: „Posten“ bleibt dann unten erreichbar
+    <ScrollView
+      style={[styles.side, wide ? styles.sideWide : styles.sideRail]}
+      contentContainerStyle={[styles.sideContent, wide ? styles.sideContentWide : styles.sideContentRail]}
+      showsVerticalScrollIndicator={false}
+      accessibilityRole="tablist"
+    >
       {/* Sektor 1, Kopf: Logo auf Zeile 1, auf der Höhe der Schalter */}
       <View style={styles.brand} accessibilityRole="header" accessibilityLabel="KiezCoins">
         <Wordmark initial={!wide} />
@@ -240,6 +272,25 @@ function Sidebar({ wide }: { wide: boolean }) {
         selected={active === 'reise'}
         onPress={toMe}
       />
+      {/* Reihenfolge (2026-11-29): Die ersten vier Einträge und das Menü als letzter bleiben an ihrem Platz. Dazwischen
+          von Gemeinsamem zu dem, was andere von Dir sehen: Gruppen, Schaufenster, die Digitale Visitenkarte aus dem
+          Schaufenster. Icons wie in Dein Konto (Gruppen, Schaufenster). Am Handy bleiben die drei im Menü. */}
+      {groupsOn ? (
+        <NavItem wide={wide} icon="behausung" label={t('Gruppen')} role={color.nav.menu} selected={active === 'groups'} onPress={toGroups} />
+      ) : null}
+      {showcaseOn ? (
+        <NavItem wide={wide} icon="village" label={t('Schaufenster')} role={color.nav.menu} selected={active === 'showcase'} onPress={toShowcase} />
+      ) : null}
+      {card ? (
+        <NavItem
+          wide={wide}
+          icon="business-card"
+          label={t('Digitale Visitenkarte')}
+          role={color.nav.menu}
+          selected={active === 'card'}
+          onPress={toCard}
+        />
+      ) : null}
       <NavItem wide={wide} icon="burger" label={t('Menü')} role={color.nav.menu} selected={active === 'menu'} onPress={toMenu} />
       {/* Sektor 3, Handlung: „Posten“ steht für sich unten, getrennt vom Menü (Daria, 2026-11-28: „Wieso ist nicht
           eindeutig klar, wo das Menu anfängt?“) */}
@@ -262,7 +313,7 @@ function Sidebar({ wide }: { wide: boolean }) {
       ) : (
         <NavItem wide={wide} filled icon="camera" label={t('Etwas posten')} accessibilityLabel={t('Challenge erstellen')} role={color.nav.create} selected={false} onPress={create} />
       )}
-    </View>
+    </ScrollView>
   );
 }
 
@@ -398,14 +449,21 @@ const styles = StyleSheet.create({
   aside: { width: DESKTOP_ASIDE_WIDTH + GRID - PAGE_GUTTER_DESK, marginLeft: 'auto', paddingLeft: GRID - PAGE_GUTTER_DESK, marginRight: GRID, paddingTop: ROW_TWO },
   asideEmpty: { width: GRID - PAGE_GUTTER_DESK, overflow: 'hidden' },
   side: {
+    flexGrow: 0,
+    flexShrink: 0,
     borderRightWidth: stroke.thin,
     borderRightColor: color.line.hairline,
+  },
+  sideContent: {
+    flexGrow: 1,
     paddingTop: space[20],
     paddingBottom: space[24] + space[4],
     gap: space[4],
   },
-  sideWide: { width: SIDE_WIDE, paddingHorizontal: space[12] },
-  sideRail: { width: SIDE_RAIL, alignItems: 'center' },
+  sideContentWide: { paddingHorizontal: space[12] },
+  sideContentRail: { alignItems: 'center' },
+  sideWide: { width: SIDE_WIDE },
+  sideRail: { width: SIDE_RAIL },
   // Zeile 1 des Rasters: Logo auf der Höhe der Schalter. Darunter 48 px, dann beginnt mit „Posten“ Zeile 2,
   // auf einer Linie mit der ersten Reihe Posts und dem Kater rechts (Daria, 2026-11-28).
   brand: { height: ITEM, justifyContent: 'center', paddingHorizontal: space[8], marginTop: space[8], marginBottom: GRID - space[4] },
