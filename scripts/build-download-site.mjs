@@ -16,12 +16,14 @@ import QRCode from 'qrcode';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const out = join(root, 'website');
-// TypeScript-Dateien ohne Importe (legal.ts, Icons) nach JS übersetzen und laden
+// TypeScript-Dateien ohne Importe (legal.ts, Icons) nach JS übersetzen und laden. `ersatz` ersetzt einzelne Importe
+// durch feste Werte, z. B. den Look der App, den es beim Bauen der Website nicht gibt: { '../../theme/look': 'const isLight = true;' }
 const ts = (await import('typescript')).default;
-async function loadTs(rel) {
-  const js = ts.transpileModule(readFileSync(join(root, rel), 'utf8'), {
+async function loadTs(rel, ersatz = {}) {
+  let js = ts.transpileModule(readFileSync(join(root, rel), 'utf8'), {
     compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 },
   }).outputText;
+  for (const [von, code] of Object.entries(ersatz)) js = js.replace(new RegExp(`^import [^;]*from '${von.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}';$`, 'm'), code);
   const tmp = join(root, `scripts/.${rel.replace(/\W+/g, '-')}.tmp.mjs`);
   writeFileSync(tmp, js);
   try {
@@ -110,7 +112,11 @@ const brand = await loadTs('src/components/icons/brandSvgs.ts');
 const { crownSvg } = await loadTs('src/components/icons/crownSvg.ts');
 const { diamondSvgs } = await loadTs('src/components/icons/diamondSvgs.ts');
 const { brandArt } = await loadTs('src/components/icons/brandArt.ts');
-const { katerRingSvg } = await loadTs('src/components/icons/katerAvatarSvg.ts');
+// Kater wie bis 2026-11-28 im Lila der Bildmarke: isLight = true lässt die Farbe unverändert (katerAvatarSvg.ts)
+const { katerRingSvg } = await loadTs('src/components/icons/katerAvatarSvg.ts', {
+  '../../theme/look': 'const isLight = true;',
+  '../../theme/tokens': 'const palette = {};',
+});
 const art = (name) => ({ w: brandArt[name].width, h: brandArt[name].height, svg: brandArt[name].svg });
 const { kartenbilder, filterDefs } = await import('./site/kunst.mjs');
 // Farben der übrigen Startseite (Leute, Kater-Dialog, Unterseiten), unabhängig vom Prototyp
@@ -1441,7 +1447,7 @@ ${coFounderTeil('en')}`,
 // ---------- Unterseite /betriebe: Funktionen für kleine Betriebe (Daria, 18.11.2026) ----------
 // Liste der Funktionen mit Zeit zum Einrichten, daneben das Telefon mit dem Ablauf der gewählten Funktion.
 // Daten und Abläufe: scripts/site/betriebe.mjs, Verhalten: scripts/site/betriebe.js, Optik: scripts/site/betriebe.css.
-const { betriebeFunktionen } = await import('./site/betriebe.mjs');
+const { betriebeFunktionen, betriebeThemen } = await import('./site/betriebe.mjs');
 const betriebeCss = readFileSync(join(siteDir, 'betriebe.css'), 'utf8');
 const betriebeJs = readFileSync(join(siteDir, 'betriebe.js'), 'utf8');
 const betriebeIcons = {
@@ -1451,6 +1457,7 @@ const betriebeIcons = {
   kalender: ph('calendar-blank', M.ink).svg,
   pin: iconSvgs['map-pin'].svg('#D6334A'),
   haken: ph('check', M.ink).svg,
+  weiter: ph('caret-right', M.soft).svg,
 };
 const betriebeSeite = (L) => {
   const t = uebersetzer(L);
@@ -1487,13 +1494,19 @@ ${sprachen.map((l) => `<link rel="alternate" hreflang="${l.code}" href="${pfad(l
 <main>
 <section class="b-hero">
   <h1>${esc(titel)}</h1>
-  <p class="lede">${t('Dein Laden, Dein Café oder Dein Verein bekommt in KiezCoins ein Schaufenster. Diese Funktionen kommen dazu. Wähle eine Funktion aus, und das Telefon zeigt Dir, wo Du tippst.', 'Your shop, café or club gets a shop window in KiezCoins. These features come with it. Choose a feature, and the phone shows you where to tap.')}</p>
+  <p class="lede">${t('Dein Laden, Dein Café oder Dein Verein bekommt in KiezCoins ein Schaufenster. Diese Funktionen kommen dazu, nach Themen sortiert. Wähle eine Funktion aus, und das Telefon zeigt Dir, wo Du tippst.', 'Your shop, café or club gets a shop window in KiezCoins. These features come with it, sorted by topic. Choose a feature, and the phone shows you where to tap.')}</p>
 </section>
+<div class="b-themen-rahmen"><div class="b-themen" id="b-themen" role="tablist" aria-label="${t('Themen', 'Topics')}">
+${betriebeThemen(t)
+  .map((th, i) => `  <button type="button" role="tab" id="b-thema-${th.id}" data-thema="${th.id}" aria-selected="${i === 0}" aria-controls="b-liste">${esc(th.titel)} <span class="b-anzahl">${funktionen.filter((f) => f.thema === th.id).length}</span></button>`)
+  .join('\n')}
+</div></div>
 <section class="b-bereich" aria-label="${t('Funktionen', 'Features')}">
-  <ul class="b-liste" id="b-liste">
-${funktionen
+  <ul class="b-liste" id="b-liste" role="tabpanel">
+${betriebeThemen(t)
+  .flatMap((th) => funktionen.filter((f) => f.thema === th.id))
   .map(
-    (f) => `    <li><button type="button" class="b-funktion" data-funktion="${f.id}" aria-pressed="false" aria-controls="b-telefon">
+    (f) => `    <li data-thema="${f.thema}"><button type="button" class="b-funktion" data-funktion="${f.id}" aria-pressed="false" aria-controls="b-telefon">
       <b>${esc(f.titel)}</b>
       <span>${esc(f.text)}</span>
       <dl class="b-angaben">
@@ -1608,6 +1621,20 @@ await (await import('esbuild')).build({
   target: 'es2020',
   outfile: join(out, 'visitenkarte.js'),
   logLevel: 'warning',
+  // Der Kater (katerAvatarSvg.ts) fragt nach dem Look der App; der hängt an React Native und fehlt im Browser-Skript.
+  // Ersatz wie bei loadTs oben: Kater im Lila der Bildmarke.
+  plugins: [
+    {
+      name: 'ohne-app-look',
+      setup(b) {
+        b.onResolve({ filter: /\/theme\/(look|tokens)$/ }, (a) => ({ path: a.path, namespace: 'ohne-app-look' }));
+        b.onLoad({ filter: /.*/, namespace: 'ohne-app-look' }, (a) => ({
+          contents: a.path.endsWith('look') ? 'export const isLight = true;' : 'export const palette = {};',
+          loader: 'js',
+        }));
+      },
+    },
+  ],
 });
 // Hosting bei Vercel: Rechtstexte auch ohne .html, alte Adressen der Web-App leiten auf app.kiezcoins.de.
 // Mit cleanUrls bekommt Vercel keine Ziele mit .html, sonst endet jede Umleitung auf der 404-Seite.
