@@ -534,6 +534,7 @@
   "Motto": "Motto",
   "Mo–Fr 9–18 Uhr": "Mon–Fri 9 am–6 pm",
   "Nach Typ sortieren": "Sort by type",
+  "Nach dem Erlauben geht es weiter zu {host}. Erlaube nur, wenn Du die Verbindung gerade selbst gestartet hast.": "Once you’ve granted permission, the page will proceed to {host}. Only grant permission if you’ve just initiated the connection yourself.",
   "Nach oben": "Back to top",
   "Nach unten": "Down",
   "Nachbarschaftsladen": "Local shop",
