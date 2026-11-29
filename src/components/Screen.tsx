@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { color, motion, page, radius, size, space, text, scheme } from '../theme/tokens';
 import { isMono } from '../theme/look';
-import { useAppDimensions, useDesktop } from '../theme/layout';
+import { useAppDimensions, useDesktop, useReachesEdge } from '../theme/layout';
 import { useDesktopContentWidth } from './DesktopNav';
 import { ActionBar } from './ActionBar';
 import { CrownIcon, type CatMood } from './icons/Brand';
@@ -51,11 +51,19 @@ type SubScreenProps = {
  * Sie ist das eine laute Element der Seite. Andere Looks zeigen den Kopf ohne Illustration (`page.head`). Lange Wörter
  * stehen kleiner. `note`: leise Zeile unter der Überschrift. `fixed`: Der Kopf steht außerhalb eines Rollbereichs und
  * bringt seine Ränder selbst mit.
+ *
+ * Linie und Anschnitt (Daria, 2026-11-29: „Das sieht nicht alligned aus“, „Illustration angeschnitten“):
+ * - Die Überschrift steht auf der Linie des Inhalts. `inset` ist der Seitenrand der Seite, ohne Angabe 16.
+ * - Angeschnitten wird die Illustration nur dort, wo der Kopf bis an den Rand des Fensters reicht (`useReachesEdge`).
+ *   Endet der Kopf an einer Kante mitten im Fenster (Desktop-Spalte, schmaler Rahmen, breite Seite), steht sie ganz
+ *   und an der rechten Linie.
+ * - Sehr lange Zeilen lassen dem Kater wenig Platz. Er steht dann kleiner, statt als Streifen am Rand zu enden.
  */
 /** Eigenes Motiv im Seitenkopf: eines von Darias Symbolen, riesig und angeschnitten, in der Farbe des Bereichs */
 export type PageMotif = { icon: IconName | 'crown'; tint: string };
 
-export function PageHead({ title, note, fixed, motif }: { title: string; note?: string; fixed?: boolean; motif?: PageMotif }) {
+export function PageHead({ title, note, fixed, motif, inset = space[16] }: { title: string; note?: string; fixed?: boolean; motif?: PageMotif; inset?: number }) {
+  const whole = !useReachesEdge();
   const words = title.split(' ');
   // Umbruch an dem Leerzeichen, das der Mitte am nächsten liegt
   let best = 1;
@@ -68,14 +76,14 @@ export function PageHead({ title, note, fixed, motif }: { title: string; note?: 
   const long = longest > page.head.titleFit.title;
   const veryLong = longest > page.head.titleFit.heading;
   return (
-    <View style={[styles.pageHead, fixed && styles.pageHeadFixed]}>
+    <View style={[styles.pageHead, { paddingHorizontal: inset }, fixed && styles.pageHeadFixed]}>
       {!page.head.illustration ? null : motif ? (
-        <View style={[styles.pageHeadMotif, veryLong && styles.pageHeadCatAside]} pointerEvents="none">
+        <View style={[styles.pageHeadMotif, whole && { right: inset + space[4] }]} pointerEvents="none">
           {motif.icon === 'crown' ? <CrownIcon height={132} fill={motif.tint} /> : <Icon name={motif.icon} size={112} color={motif.tint} />}
         </View>
       ) : (
-        <View style={[styles.pageHeadCat, veryLong && styles.pageHeadCatAside]} pointerEvents="none">
-          <KaterCircle size={long ? 170 : 190} glass={color.bg.screen} />
+        <View style={[styles.pageHeadCat, veryLong && styles.pageHeadCatSmall, whole && { right: inset }]} pointerEvents="none">
+          <KaterCircle size={whole ? (veryLong ? 132 : 170) : veryLong ? 112 : long ? 170 : 190} glass={color.bg.screen} />
         </View>
       )}
       <Text noTranslate style={[styles.pageHeadTitle, long && styles.pageHeadTitleLong, veryLong && styles.pageHeadTitleVeryLong]} accessibilityRole="header">
@@ -91,11 +99,14 @@ export function SubScreen({ title, subtitle, navigation, onLeadingPress, actions
   // Deaktivierte Buttons können zu dem Feld scrollen, das noch fehlt (Nudge.tsx)
   const scrollRef = useRef<ScrollView>(null);
   const nudgeScroll = useNudgeScroll(scrollRef);
+  // Liegt Inhalt unter der festen Leiste? Dann zeigt eine Linie ihre Unterkante (Daria, 2026-11-29, Visitenkarte)
+  const [scrolled, setScrolled] = useState(false);
   return (
     // Abschnittsüberschriften im Inhalt melden sich für den Schnellsprung im Kopf an (SectionIndex.tsx)
     <SectionIndexProvider>
     <View style={[styles.screen, { paddingTop: insets.top }]}>
       {header ?? <NavigationBar title="" variant={navigation} onLeadingPress={onLeadingPress} />}
+      <View style={[styles.barLine, scrolled && styles.barLineOn]} />
       <KeyboardArea style={styles.flex}>
         <NudgeScrollProvider value={nudgeScroll}>
         <ScrollView
@@ -105,7 +116,11 @@ export function SubScreen({ title, subtitle, navigation, onLeadingPress, actions
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="interactive"
           scrollEventThrottle={32}
-          onScroll={(e) => nudgeScroll.onScroll(e.nativeEvent.contentOffset.y)}
+          onScroll={(e) => {
+            const y = e.nativeEvent.contentOffset.y;
+            nudgeScroll.onScroll(y);
+            if (y > 2 !== scrolled) setScrolled(y > 2);
+          }}
         >
           {!header && title ? <PageHead title={t(title)} note={subtitle ? t(subtitle) : undefined} motif={motif} /> : null}
           {children}
@@ -667,7 +682,7 @@ const styles = StyleSheet.create({
   underDim: { backgroundColor: '#000' },
   flex: { flex: 1 },
   // Platz unter der schwebenden Leiste, wie TAB_BAR_SPACE in TabBar.tsx plus Home-Balken
-  pageHead: { minHeight: page.head.minHeight, paddingTop: page.head.paddingTop, marginHorizontal: -space[16], marginTop: -space[16], marginBottom: space[8], paddingHorizontal: space[24], justifyContent: 'flex-end', paddingBottom: space[16], overflow: 'hidden' },
+  pageHead: { minHeight: page.head.minHeight, paddingTop: page.head.paddingTop, marginHorizontal: -space[16], marginTop: -space[16], marginBottom: space[8], justifyContent: 'flex-end', paddingBottom: space[16], overflow: 'hidden' },
   // Unten frei, nur am rechten Rand angeschnitten (Daria, 2026-11-28)
   pageHeadMotif: { position: 'absolute', right: -36, bottom: space[16], transform: [{ rotate: '-10deg' }] },
   pageHeadCat: { position: 'absolute', right: -52, bottom: space[12], transform: [{ rotate: '-8deg' }] },
@@ -676,8 +691,11 @@ const styles = StyleSheet.create({
   pageHeadTitleVeryLong: { ...text.pageTitleVeryLong },
   pageHeadNote: { ...text.label, color: color.text.secondary, marginTop: space[8] },
   pageHeadFixed: { marginHorizontal: 0, marginTop: 0, marginBottom: 0 },
-  // Sehr lange Zeilen: Der Kater rückt weiter aus dem Bild
-  pageHeadCatAside: { right: -110 },
+  // Sehr lange Zeilen: Der Kater steht kleiner und bleibt erkennbar
+  pageHeadCatSmall: { right: -36, bottom: space[16] },
+  // Linie unter der festen Leiste, sobald Inhalt darunter liegt: Die Kante, an der Kopf und Inhalt verschwinden, ist sichtbar
+  barLine: { height: 1, backgroundColor: 'transparent' },
+  barLineOn: { backgroundColor: color.line.row },
   contentTabBar: { paddingBottom: 96 + space[24] },
   content: {
     paddingTop: space[16],

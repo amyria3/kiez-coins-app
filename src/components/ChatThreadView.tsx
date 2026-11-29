@@ -41,6 +41,15 @@ export function ChatThreadView({ id, name, embedded = false, onRead }: { id: str
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
   const [focused, setFocused] = useState(false);
+  // Angetippte Nachrichten zeigen Tag und Uhrzeit statt nur der Uhrzeit (Daria, 2026-11-29)
+  const [dated, setDated] = useState<Set<string>>(() => new Set());
+  const toggleDate = (id: string) =>
+    setDated((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
   const focusColor = useFocusColor();
   const listRef = useRef<FlatList<ChatMessage>>(null);
   const onReadRef = useRef(onRead);
@@ -97,6 +106,18 @@ export function ChatThreadView({ id, name, embedded = false, onRead }: { id: str
   // Neueste unten: die Liste steht auf dem Kopf, daher umgekehrte Reihenfolge
   const items = messages ? [...messages].reverse() : [];
   const time = (iso: string) => new Date(iso).toLocaleTimeString(localeTag(), { hour: '2-digit', minute: '2-digit' });
+  // Voll: Wochentag, Datum und Uhrzeit, das Jahr nur bei Nachrichten aus einem anderen Jahr
+  const fullDate = (iso: string) => {
+    const d = new Date(iso);
+    return new Intl.DateTimeFormat(localeTag(), {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+      ...(d.getFullYear() === new Date().getFullYear() ? null : { year: 'numeric' as const }),
+      hour: '2-digit',
+      minute: '2-digit',
+    }).format(d);
+  };
 
   return (
     <View style={[styles.screen, { paddingTop: embedded ? 0 : insets.top }]}>
@@ -119,6 +140,7 @@ export function ChatThreadView({ id, name, embedded = false, onRead }: { id: str
           ref={listRef}
           inverted
           data={items}
+          extraData={dated}
           keyExtractor={(m) => m.id}
           contentContainerStyle={styles.list}
           keyboardDismissMode="interactive"
@@ -129,17 +151,25 @@ export function ChatThreadView({ id, name, embedded = false, onRead }: { id: str
           }
           renderItem={({ item }) => {
             const mine = item.senderId === currentUserId;
+            const open = dated.has(item.id);
             return (
               <View style={[styles.bubbleRow, mine ? styles.right : styles.left]}>
-                <View style={[styles.bubble, mine ? styles.bubbleMine : styles.bubbleTheirs, item.challengeId ? styles.bubblePost : null]}>
+                <Pressable
+                  onPress={() => toggleDate(item.id)}
+                  accessibilityRole="button"
+                  accessibilityHint={open ? t('Nur Uhrzeit zeigen') : t('Tag und Uhrzeit zeigen')}
+                  style={[styles.bubble, mine ? styles.bubbleMine : styles.bubbleTheirs, item.challengeId ? styles.bubblePost : null]}
+                >
                   {item.challengeId ? <PostCard id={item.challengeId} mine={mine} /> : null}
                   {item.body ? (
                     <Text style={[styles.body, mine ? styles.bodyMine : null, item.challengeId ? styles.inset : null]} selectable>
                       {item.body}
                     </Text>
                   ) : null}
-                  <Text style={[styles.time, mine ? styles.timeMine : null, item.challengeId ? styles.inset : null]}>{time(item.createdAt)}</Text>
-                </View>
+                  <Text style={[styles.time, mine ? styles.timeMine : null, item.challengeId ? styles.inset : null]}>
+                    {open ? fullDate(item.createdAt) : time(item.createdAt)}
+                  </Text>
+                </Pressable>
               </View>
             );
           }}

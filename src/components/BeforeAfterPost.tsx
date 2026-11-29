@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { GalleryFrame, useGalleryActions, useGalleryFramed } from './feed/GalleryFrame';
+import { GalleryFrame, useGalleryActions, useGalleryFramed, useGalleryPhotoHeight } from './feed/GalleryFrame';
 import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
 import { BlurView } from 'expo-blur';
 import { Image } from 'expo-image';
@@ -229,6 +229,7 @@ function KiezBeforeAfter(props: ChallengePostProps) {
   const { before, after, beforeText, afterText, duration } = useParts(props);
   const hideName = useHideName(author);
   const framed = useGalleryFramed();
+  const photoHeight = useGalleryPhotoHeight(KIEZ_HEIGHT);
   const meta = [distance, formatRelative(challenge.createdAt)].filter(Boolean).join(' · ');
   const overlay = (
     <Pressable
@@ -257,7 +258,7 @@ function KiezBeforeAfter(props: ChallengePostProps) {
         after={after}
         beforeText={beforeText}
         afterText={afterText}
-        height={KIEZ_HEIGHT}
+        height={photoHeight}
         duration={duration}
         overlay={overlay}
         onLongPress={onPress}

@@ -232,7 +232,8 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.bg.screen },
   center: { flex: 1, justifyContent: 'center' },
   centerScroll: { flexGrow: 1, justifyContent: 'center' },
-  content: { paddingHorizontal: space[20], paddingTop: space[16], gap: space[24] },
+  // Rand 16 wie die Zeile der Umschalter, damit Stapel und Schalter auf jeder Breite bündig sind (Daria, 2026-11-29)
+  content: { paddingHorizontal: space[16], paddingTop: space[16], gap: space[24] },
   /** Mehr Luft zwischen Kalender und Gruppen */
   contentFlat: { gap: space[32] },
 });

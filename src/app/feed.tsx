@@ -409,8 +409,16 @@ export default function FeedScreen() {
   );
 
   const openChallenge = useCallback((id: string) => router.push(`/challenge/${id}`), [router]);
-  // Zahnrad am eigenen Post: „Meine Posts“ mit dieser Karte im Fokus (Daria, 2026-11-16)
-  const openManage = useCallback((id: string) => router.push({ pathname: '/manage', params: { fokus: id } }), [router]);
+  // Zahnrad am eigenen Post: die Einstellungen genau dieses Posts (Daria, 2026-11-29: „nicht zu einem anderen Feed mit
+  // weiteren Bildern“). Bearbeiten geht, solange niemand angenommen hat (challenge/[id]/edit). Danach bleibt
+  // „Meine Posts“ mit dieser Karte im Fokus, dort stehen Ansehen und Löschen.
+  const openManage = useCallback(
+    (c: Challenge) =>
+      c.status === 'open' && !c.assigneeId
+        ? router.push(`/challenge/${c.id}/edit`)
+        : router.push({ pathname: '/manage', params: { fokus: c.id } }),
+    [router],
+  );
 
   // Schaufenster-Suche (Daria, 2026-11-13): Im Kiez- und Überall-Feed steht unter dem Umschalter ein Suchfeld, solange
   // der Kopf aufgeklappt ist. Mit einer Suche gehen Kopf und Umschalter weg, das Feld bleibt, darunter die Treffer
@@ -814,6 +822,8 @@ export default function FeedScreen() {
   useDesktopContentWidth(wideNav ? FEED_WALL_WIDTH : undefined);
   const [listWidth, setListWidth] = useState(0);
   const wall = wideNav && listWidth >= FEED_WALL_FROM;
+  // Suchfeld unter den Schaltern (Kiez und Überall)
+  const searchShown = searchOn && searchTab && !composing && !routineActive;
 
   // Verschobener Post: Hinweis statt Post, solange er in diesen Reiter nicht mehr gehört
   const postItem = (challenge: Challenge): FeedItem =>
@@ -1006,7 +1016,7 @@ export default function FeedScreen() {
             onPress={() => openChallenge(item.challenge.id)}
             onCommentPress={() => router.push({ pathname: '/challenge/[id]', params: { id: item.challenge.id, kommentare: '1' } })}
             onLike={() => dispatch({ type: 'toggleLike', id: item.challenge.id })}
-            onManage={item.challenge.authorId === currentUserId ? () => openManage(item.challenge.id) : undefined}
+            onManage={item.challenge.authorId === currentUserId ? () => openManage(item.challenge) : undefined}
           />
         );
       }
@@ -1165,7 +1175,7 @@ export default function FeedScreen() {
         </View>
       </Animated.View>
       ) : null}
-      {searchOn && searchTab && !composing && !routineActive ? (
+      {searchShown ? (
         <Animated.View
           style={[
             styles.clip,
@@ -1210,7 +1220,8 @@ export default function FeedScreen() {
             <RoutineCalendarDesktop list={routineData.list} events={routineData.events} saved={routineData.saved} />
           </DesktopAside>
         ) : (
-          <View style={styles.calendarSlot}>
+          // Desktop: Kalender so breit wie Umschalter und Stapel (Daria, 2026-11-29)
+          <View style={[styles.calendarSlot, desktop && styles.routineDesktop]}>
             <RoutineCalendarStages list={routineData.list} events={routineData.events} saved={routineData.saved} />
           </View>
         )
@@ -1227,8 +1238,8 @@ export default function FeedScreen() {
         <Animated.View style={[styles.flex, { transform: [{ translateX: swipeX }] }]} {...swipe.panHandlers}>
         {routineShown ? (
           <View
-            // Desktop: Die Karten bleiben in Lesebreite, auch wenn der Feed daneben breiter ist
-            style={[styles.flex, wideNav && styles.routineDesktop]}
+            // Desktop: Die Karten bleiben so breit wie die Umschalter, auch wenn der Feed daneben breiter ist
+            style={[styles.flex, desktop && styles.routineDesktop]}
             onTouchStart={onTouchStart}
             onTouchMove={onTouchMove}
             onTouchEnd={() => (pullStart.current = null)}
@@ -1278,9 +1289,10 @@ export default function FeedScreen() {
           scrollEventThrottle={16}
           // Wand: Abstand als Trenner statt als `gap`, sonst schiebt der leere Listenkopf die erste Reihe aus dem Raster
           ItemSeparatorComponent={wall ? WallGap : undefined}
-          contentContainerStyle={[wall ? null : styles.list, styles.listTop, wall && styles.listTopWall, emptyItem && styles.listGrow, { paddingBottom: insets.bottom + TAB_BAR_SPACE }]}
+          contentContainerStyle={[wall ? null : styles.list, styles.listTop, wall && styles.listTopWall, wall && searchShown && styles.listTopWallSearch, emptyItem && styles.listGrow, { paddingBottom: insets.bottom + TAB_BAR_SPACE }]}
           // Kater erinnert an fällige Erinnerungen, vorerst nur mit Routine (Daria, 2026-11-10)
-          ListHeaderComponent={routineOn ? <RoutineNudge enabled onOpen={routineOn && !composing && true ? openRoutine : undefined} /> : null}
+          // In der Wand steht unter der Blase dieselbe Fuge wie zwischen den Reihen (Daria, 2026-11-29: „Padding?“)
+          ListHeaderComponent={routineOn ? <RoutineNudge enabled style={wall ? styles.wallHead : undefined} onOpen={routineOn && !composing && true ? openRoutine : undefined} /> : null}
           ListFooterComponent={emptyItem ? renderItem({ item: emptyItem }) : null}
           ListFooterComponentStyle={emptyItem ? styles.emptyFooter : undefined}
           refreshControl={
