@@ -17,6 +17,11 @@ import { Karla_600SemiBold } from '@expo-google-fonts/karla/600SemiBold';
 import { InterTight_600SemiBold } from '@expo-google-fonts/inter-tight/600SemiBold';
 import { Unbounded_300Light } from '@expo-google-fonts/unbounded/300Light';
 import { Unbounded_500Medium } from '@expo-google-fonts/unbounded/500Medium';
+import { SpaceGrotesk_300Light } from '@expo-google-fonts/space-grotesk/300Light';
+import { SpaceGrotesk_400Regular } from '@expo-google-fonts/space-grotesk/400Regular';
+import { SpaceGrotesk_500Medium } from '@expo-google-fonts/space-grotesk/500Medium';
+import { SpaceGrotesk_600SemiBold } from '@expo-google-fonts/space-grotesk/600SemiBold';
+import { SpaceMono_400Regular } from '@expo-google-fonts/space-mono/400Regular';
 
 import { WebAlertHost } from '../components/WebAlert';
 import { ShareDialogHost } from '../components/ShareDialog';
@@ -65,6 +70,12 @@ const FONT_FILES = {
   InterTight_600SemiBold,
   Unbounded_300Light,
   Unbounded_500Medium,
+  // Klartext (2026-11-29)
+  SpaceGrotesk_300Light,
+  SpaceGrotesk_400Regular,
+  SpaceGrotesk_500Medium,
+  SpaceGrotesk_600SemiBold,
+  SpaceMono_400Regular,
 };
 // Im Web meldet src/lib/webFonts.ts die Schriften nur an; der Browser lädt, was die Seite braucht, und der Start
 // wartet nicht darauf (Daria, 2026-11-23). Auf dem Handy lädt useFonts alle Schriften vor dem Start.

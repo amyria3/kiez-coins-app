@@ -166,3 +166,24 @@ const subscribeExpanded = (l: () => void) => {
 export function useExpandedCard(): string | null {
   return useSyncExternalStore(subscribeExpanded, () => expandedCard, () => expandedCard);
 }
+
+/**
+ * Desktop: Tag mit Stapeln oder Monat über die ganze Breite (Daria, 2026-11-29: „die raumeffiziente Ansicht“).
+ * Umschalten mit „Tag | Monat“; ein Klick auf einen Tag im Monat öffnet seinen Tag.
+ */
+let desktopView: 'day' | 'month' = 'day';
+const viewListeners = new Set<() => void>();
+export function setRoutineDesktopView(view: 'day' | 'month') {
+  if (desktopView === view) return;
+  desktopView = view;
+  viewListeners.forEach((l) => l());
+}
+const subscribeView = (l: () => void) => {
+  viewListeners.add(l);
+  return () => {
+    viewListeners.delete(l);
+  };
+};
+export function useRoutineDesktopView(): 'day' | 'month' {
+  return useSyncExternalStore(subscribeView, () => desktopView, () => desktopView);
+}

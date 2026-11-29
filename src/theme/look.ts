@@ -1,5 +1,7 @@
 // Look der App, wählbar unter Dein Konto › Look (Daria, 2026-11-25: „als Look-Option in den Einstellungen“).
-// „Kiez“ ist das eigene Design: bunte Akzente auf dunklem Grund, Standard für alle.
+// „Kiez“ ist das eigene Design, Standard für alle. Seit 2026-11-29 in der Fassung „Klartext“ (Daria: „Klartext ist
+// eine Weiterentwicklung von Kiez“): weißer Grund, Tinte als einzige Bedienfarbe, handgezeichnete Formen in Tinte,
+// Darias Icons als Linie, Senf als Marker. Die dunkle Fassung steht im Git-Verlauf vor diesem Wechsel.
 // „Light-Modus“ (Daria, 2026-11-25: „das cleane Design, gleiche UI“, Name „einfach Light-Modus“): dieselbe Bedienung und
 // derselbe Aufbau, heller Grund, die bunten Akzente leicht angepasst. Löst den alten Look „Fashionable“ ab (Git-Tag
 // `fashionable-archiv`).
@@ -19,7 +21,7 @@ export type Look = 'kiez' | 'light' | 'mono';
 
 /** Auswahl unter Dein Konto › Look */
 const allLooks: { code: Look; name: string; description: string; offered: boolean }[] = [
-  { code: 'kiez', name: 'Kiez', description: 'Bunt auf dunklem Grund', offered: true },
+  { code: 'kiez', name: 'Kiez', description: 'Klartext: Tinte auf Weiß, von Hand gezeichnet', offered: true },
   { code: 'light', name: 'Light-Modus', description: 'Hell, mit bunten Akzenten', offered: false },
   { code: 'mono', name: 'Mono', description: 'Schwarz-weiß, schlichte Icons', offered: true },
 ];
@@ -55,8 +57,10 @@ function readLook(): Look {
 
 export const look: Look = readLook();
 
-/** Heller Grund: Light-Modus und Mono */
-export const isLight = look === 'light' || look === 'mono';
+/** Kiez in der Fassung Klartext (Daria, 2026-11-29) */
+export const isKlartext = look === 'kiez';
+/** Heller Grund: alle Looks, seit Klartext auch Kiez (2026-11-29) */
+export const isLight = look === 'light' || look === 'mono' || isKlartext;
 /** Mono: schwarz-weiß mit Linien-Icons */
 export const isMono = look === 'mono';
 /**
@@ -79,8 +83,8 @@ export function pillPath(width: number, height: number, inset = 0): string {
 // Erst nach der Startanimation, deren Grund in jedem Look dunkel ist (Daria, 2026-11-28); _layout.tsx ruft das auf.
 export function paintLookPage() {
   if (!isLight || typeof document === 'undefined') return;
-  const paper = isMono ? '#FFFFFF' : '#F6F4F0';
-  const ink = isMono ? '#111111' : '#24221F';
+  const paper = isMono || isKlartext ? '#FFFFFF' : '#F6F4F0';
+  const ink = isMono ? '#111111' : isKlartext ? '#0D0E19' : '#24221F';
   document.documentElement.style.backgroundColor = paper;
   document.documentElement.style.colorScheme = 'light';
   document.documentElement.style.setProperty('accent-color', ink);
