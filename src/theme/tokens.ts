@@ -736,16 +736,15 @@ const monoOverrides = {
  */
 const klartext = {
   /**
-   * Zwei Weißtöne (Daria, 2026-11-29: „Ohne Rand und ohne farbliche Absetzung wirkt es wie ein Layoutfehler. Lass uns
-   * doch versuchen, diese beiden Farben für 2 unterschiedliche Weißtöne zu nutzen“). Löst das eine reine Weiß ab.
-   * `white` ist der Grund der Seite und alles, was mit Linie darauf liegt (Blasen, Knöpfe, Felder, Polaroid).
+   * Zwei Weißtöne, Objekte immer heller als der Grund (Daria, 2026-11-29: „Objekte immer TICK heller als der
+   * Hintergrund. Keine grauen Objekte“). `ground` ist der Grund der Seite. Alles, was aufliegt, ist `white`: Karten,
+   * Kacheln, Termine, Papier, Leisten. Ein Objekt trägt Ton oder Linie, nie beides; mit Linie bleibt es auf dem Grund.
    */
+  ground: '#EDEBE2',
   white: '#F8F7F3',
-  /** Aufliegende Fläche ohne Linie: Karten, Kacheln, Termine. Hebt sich vom Grund ab, ohne Rand. */
-  surface: '#EDEBE2',
-  /** Tinte: Schrift, Linien, Knöpfe, 17,9 : 1 auf dem Grund, 16,1 : 1 auf der Fläche */
+  /** Tinte: Schrift, Linien, Knöpfe, 16,1 : 1 auf dem Grund, 17,9 : 1 auf Weiß */
   ink: '#0D0E19',
-  /** Nebenschrift: 5,9 : 1 auf dem Grund, 5,3 : 1 auf der Fläche */
+  /** Nebenschrift: 5,3 : 1 auf dem Grund, 5,9 : 1 auf Weiß */
   inkSoft: '#5C5F70',
   /** Feine Trennlinie */
   hairline: '#E2E2EA',
@@ -767,11 +766,11 @@ const klartextOverrides = {
   segmentSelected: klartext.ink,
   sheet: { paper: klartext.white },
   bg: {
-    screen: klartext.white,
-    surface: klartext.surface,
-    glass: withAlpha(klartext.white, 0.92),
-    sheet: withAlpha(klartext.white, 0.7),
-    frost: withAlpha(klartext.white, 0.8),
+    screen: klartext.ground,
+    surface: klartext.white,
+    glass: withAlpha(klartext.ground, 0.92),
+    sheet: withAlpha(klartext.ground, 0.7),
+    frost: withAlpha(klartext.ground, 0.8),
     menu: withAlpha(klartext.white, 0.94),
   },
   line: {
@@ -828,7 +827,7 @@ const klartextOverrides = {
   // (2026-11-29, Karten „Das gibt es zu gewinnen“: zu kontrastarm)
   badgeMuted: klartext.inkSoft,
   system: { bg: klartext.white, text: klartext.ink, crab: klartext.ink },
-  showcaseCards: { card: klartext.surface, event: klartext.surface, band: klartext.surface, highlight: klartext.marker },
+  showcaseCards: { card: klartext.white, event: klartext.white, band: klartext.white, highlight: klartext.marker },
   accountCards: { divider: klartext.hairline },
   toggle: { off: klartext.white, offFunctional: klartext.white, offPrivate: klartext.white, offShowcase: klartext.white },
 };
@@ -873,7 +872,7 @@ export const space = {
 /**
  * Gewählter Eintrag der Navigation in Klartext: eine Form für Seitenleiste und Leiste am Handy (Daria, 2026-11-29: „Why
  * round again“). Ein Markerstrich mit ungleichen Ecken, leicht schräg, nie eine runde Pille. Gewählt in Senf
- * (`klartext.marker`), Hover in derselben Form auf der Fläche (`klartext.surface`).
+ * (`klartext.marker`), Hover in derselben Form auf Weiß (`klartext.white`).
  */
 export const markerShape = {
   borderTopLeftRadius: 3,

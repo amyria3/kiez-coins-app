@@ -83,8 +83,8 @@ export function pillPath(width: number, height: number, inset = 0): string {
 // Erst nach der Startanimation, deren Grund in jedem Look dunkel ist (Daria, 2026-11-28); _layout.tsx ruft das auf.
 export function paintLookPage() {
   if (!isLight || typeof document === 'undefined') return;
-  // Klartext: Grund der zwei Weißtöne (tokens.ts, klartext.white)
-  const paper = isKlartext ? '#F8F7F3' : isMono ? '#FFFFFF' : '#F6F4F0';
+  // Klartext: Grund der zwei Weißtöne (tokens.ts, klartext.ground)
+  const paper = isKlartext ? '#EDEBE2' : isMono ? '#FFFFFF' : '#F6F4F0';
   const ink = isMono ? '#111111' : isKlartext ? '#0D0E19' : '#24221F';
   document.documentElement.style.backgroundColor = paper;
   document.documentElement.style.colorScheme = 'light';
