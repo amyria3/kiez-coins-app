@@ -17,6 +17,9 @@ export type JsonRpcRequest = { jsonrpc: '2.0'; id?: string | number | null; meth
 export type ToolResult = { content: { type: 'text'; text: string }[]; isError?: boolean; structuredContent?: Record<string, unknown> };
 export type ToolHandler = (args: Record<string, unknown>) => Promise<ToolResult>;
 
+/** Höchstzahl Posts bei list_posts */
+export const LIST_MAX = 20;
+
 export const TOOLS = [
   {
     name: 'list_platforms',
@@ -41,7 +44,7 @@ export const TOOLS = [
         titel: { type: 'string', description: 'Optionaler Titel, höchstens 60 Zeichen.' },
         beschreibung: {
           type: 'string',
-          description: 'Optionaler Begleittext unter dem Post, höchstens 500 Zeichen. Ohne Angabe gilt beim Weiterposten der Anfang des Textes.',
+          description: 'Optionaler Begleittext unter dem Text-Blatt, höchstens 500 Zeichen. Ohne Angabe geht beim Weiterposten der Text selbst weiter.',
         },
         ort: { type: 'string', description: 'Ort, höchstens 120 Zeichen. Ohne Angabe der Kiez der Person.' },
         entwurf: { type: 'boolean', description: 'true: nur als Entwurf speichern, nicht im Feed. Standard false.' },
@@ -56,11 +59,43 @@ export const TOOLS = [
     },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
   },
+  {
+    name: 'list_posts',
+    title: 'Eigene Posts',
+    description:
+      'Listet die neuesten eigenen Posts der Person in KiezCoins, mit ID, Titel, Anfang des Textes, Status und wohin ' +
+      'sie schon weitergepostet sind. Die ID braucht crosspost_post.',
+    inputSchema: {
+      type: 'object',
+      properties: { anzahl: { type: 'integer', minimum: 1, maximum: LIST_MAX, description: `Wie viele Posts, höchstens ${LIST_MAX}. Standard 10.` } },
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: true, openWorldHint: false },
+  },
+  {
+    name: 'crosspost_post',
+    title: 'Post weiterposten',
+    description:
+      'Postet einen vorhandenen, veröffentlichten eigenen Post auf verbundene Plattformen weiter (list_platforms). ' +
+      'Die ID kommt aus list_posts oder aus dem Link app.kiezcoins.de/challenge/<id>. Jede Plattform höchstens einmal ' +
+      'pro Post. Frag vorher, wohin der Post geht: Er erscheint dort öffentlich.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        post_id: { type: 'string', description: 'ID des Posts (UUID).' },
+        weiterposten: { type: 'array', items: { type: 'string', enum: [...PLATFORMS] }, minItems: 1, description: 'Plattformen, nur verbundene.' },
+      },
+      required: ['post_id', 'weiterposten'],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+  },
 ];
 
 export const INSTRUCTIONS =
   'KiezCoins ist eine Nachbarschafts-App. Dieser Server legt Posts im Namen der angemeldeten Person an und postet sie ' +
-  'weiter. Frag vor jedem Post nach, ob er sofort erscheinen soll, und zeig der Person den Text vorher.';
+  'weiter, auch schon vorhandene. Frag vor jedem Post nach, ob er sofort erscheinen soll, und zeig der Person den Text ' +
+  'vorher. Frag vor dem Weiterposten, wohin.';
 
 export type PostInput = {
   text: string;
@@ -86,15 +121,39 @@ export function parsePostInput(args: Record<string, unknown>): PostInput | { err
   const location = str(args.ort);
   if (location.length > 120) return { error: 'Der Ort ist länger als 120 Zeichen.' };
   const draft = args.entwurf === true;
-  const raw = Array.isArray(args.weiterposten) ? args.weiterposten : [];
+  const platforms = parsePlatforms(args.weiterposten);
+  if ('error' in platforms) return platforms;
+  if (draft && platforms.length) return { error: 'Entwürfe gehen nicht weiter. Erst veröffentlichen, dann weiterposten.' };
+  // Ohne Beschreibung nimmt `weiterposten` den Text der Blätter; die App zeigt die Beschreibung unter dem Text-Blatt
+  return { text, title, body: ownBody, location: location || null, draft, platforms };
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Liest Plattformen aus `weiterposten`: nur bekannte, ohne Doppelte */
+function parsePlatforms(value: unknown): Platform[] | { error: string } {
+  const raw = Array.isArray(value) ? value : [];
   const unknown = raw.filter((p) => !(PLATFORMS as readonly unknown[]).includes(p));
   if (unknown.length) return { error: `Unbekannte Plattform: ${unknown.join(', ')}.` };
-  const platforms = [...new Set(raw as Platform[])];
-  if (draft && platforms.length) return { error: 'Entwürfe gehen nicht weiter. Erst veröffentlichen, dann weiterposten.' };
-  // Weiterposten nimmt Titel und Beschreibung (body), nicht die Blätter. Ohne Beschreibung: Anfang des Textes.
-  const body = ownBody || (platforms.length ? clip(text, 500) : '');
-  return { text, title, body, location: location || null, draft, platforms };
+  return [...new Set(raw as Platform[])];
 }
+
+/** Prüft die Eingabe von crosspost_post. Die ID darf auch als Link kommen. */
+export function parseCrosspostInput(args: Record<string, unknown>): { id: string; platforms: Platform[] } | { error: string } {
+  const id = str(args.post_id).split('/').pop()?.split('?')[0] ?? '';
+  if (!UUID.test(id)) return { error: 'Die ID des Posts fehlt oder stimmt nicht. Sie steht in list_posts.' };
+  const platforms = parsePlatforms(args.weiterposten);
+  if ('error' in platforms) return platforms;
+  if (!platforms.length) return { error: 'Sag, wohin der Post weitergehen soll.' };
+  return { id: id.toLowerCase(), platforms };
+}
+
+/** Anzahl für list_posts: 1 bis LIST_MAX, Standard 10 */
+export const parseListCount = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(LIST_MAX, Math.max(1, Math.floor(v))) : 10);
+
+/** Kurzer Text eines Posts für list_posts: Beschreibung, sonst Anfang des Text-Blatts */
+export const postPreview = (body: string | null, pages: unknown) =>
+  clip((body ?? '').trim() || (Array.isArray(pages) && typeof pages[0] === 'string' ? pages[0].trim() : ''), 120);
 
 /** Antwort eines Werkzeugs als Text, optional mit Daten */
 export const toolText = (text: string, data?: Record<string, unknown>, isError = false): ToolResult => ({
