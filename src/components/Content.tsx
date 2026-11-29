@@ -4,7 +4,7 @@ import { Image } from 'expo-image';
 import { Text } from './T';
 
 import { color, radius, space, stroke, text, withAlpha } from '../theme/tokens';
-import { isLight, isMono } from '../theme/look';
+import { isKlartext, isLight, isMono } from '../theme/look';
 import { useColumnGap } from '../theme/layout';
 import { isRtl, t as translate, useTexts } from '../data/texts';
 import { openLink } from '../lib/places';
@@ -14,6 +14,7 @@ import Svg, { Rect, SvgXml } from 'react-native-svg';
 import { KATER_AVATAR_YELLOW, katerAvatarSvg, katerHeartsSvg, katerRingOnlySvg } from './icons/katerAvatarSvg';
 import { IconButton } from './IconButton';
 import { useSectionHeading } from './SectionIndex';
+import { HandFrame } from './HandFrame';
 
 // Systemmeldungen als hellblaue Chatblase der App, wie die Antworten auf die Fragen; Icon dunkel wie der Text, nur bei Warnungen (Daria, 2026-11-09)
 const SKY_TEXT = color.system.text;
@@ -412,10 +413,12 @@ export function Notice({
       style={[
         styles.notice,
         styles.noticeSky,
-        { backgroundColor: sky.backgroundColor, transform: [{ scale: sky.scale }] },
+        { backgroundColor: isKlartext ? 'transparent' : sky.backgroundColor, transform: [{ scale: sky.scale }] },
       ]}
       accessibilityRole={variant === 'warning' ? 'alert' : undefined}
     >
+      {/* Klartext: Blase als gezeichnete Linie, weiß auf Weiß war sie unsichtbar (Daria, 2026-11-29: „seltsames Layout, vlt Blase als Linie“) */}
+      {isKlartext ? <HandFrame fill={color.bg.screen} line={ink} seed={message.length} tail /> : null}
       {/* Kiez-Look: Icon nur bei Warnungen, sonst sähen Warnung und Info gleich aus (Daria, 2026-11-09).
           Feste Größe, sonst schrumpft das Icon neben langem Text. */}
       {variant === 'warning' ? (
