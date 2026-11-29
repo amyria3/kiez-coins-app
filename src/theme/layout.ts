@@ -59,6 +59,8 @@ export const DESKTOP_TWO_PANE_FROM = 1000;
 export const DESKTOP_CONTENT_WIDTH = 620;
 /** Breite des Feeds ab `DESKTOP_WIDE_FROM`: Platz für zwei Spalten Posts. Ab `FEED_WALL_FROM` gemessener Breite stehen sie nebeneinander. */
 export const FEED_WALL_WIDTH = 900;
+/** Desktop: Breite der Umschalter oben im Feed. Der Tagesstapel darunter ist genauso breit (Daria, 2026-11-29: „breite angleichen“). */
+export const DESKTOP_SWITCH_WIDTH = 460;
 export const FEED_WALL_FROM = 620;
 /** Rechte Spalte der Desktop-Fassung, ab `DESKTOP_WIDE_FROM` */
 export const DESKTOP_ASIDE_WIDTH = 300;
