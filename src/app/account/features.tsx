@@ -24,7 +24,7 @@ export default function FeaturesScreen() {
     <SubScreen title="Funktionen" navigation="back" onLeadingPress={goBack}>
       <Explanation
         question="Wozu sind die Schalter?"
-        answer="Verbirg, was Du gerade nicht brauchst. Mit dem Schalter holst Du es Dir zurück, wann Du willst."
+        answer="Du kannst hier Funktionen ausblenden, die Du nicht nutzen möchtest."
       />
       <FeatureSwitches>
         {/* Jede Plattform mit eigenem Schalter, die Einrichtung öffnet sich darunter (Daria, 2026-11-09) */}
