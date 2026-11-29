@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert, FlatList, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Alert, FlatList, Image, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { Text } from './T';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -9,7 +9,7 @@ import { IconButton } from './IconButton';
 import { Icon } from './icons/Icon';
 import { loadThread, markRead, refreshUnread, sendMessage, subscribeMessages, type ChatMessage } from '../data/chat';
 import { errorText } from '../data/remote';
-import { useStore } from '../data/store';
+import { useChallenge, useStore } from '../data/store';
 import type { User } from '../data/types';
 import { useFocusColor } from '../theme/signal';
 import { color, radius, size, space, stroke, text } from '../theme/tokens';
@@ -158,12 +158,17 @@ export function ChatThreadView({ id, name, embedded = false, onRead }: { id: str
                   onPress={() => toggleDate(item.id)}
                   accessibilityRole="button"
                   accessibilityHint={open ? t('Nur Uhrzeit zeigen') : t('Tag und Uhrzeit zeigen')}
-                  style={[styles.bubble, mine ? styles.bubbleMine : styles.bubbleTheirs]}
+                  style={[styles.bubble, mine ? styles.bubbleMine : styles.bubbleTheirs, item.challengeId ? styles.bubblePost : null]}
                 >
-                  <Text style={[styles.body, mine ? styles.bodyMine : null]} selectable>
-                    {item.body}
+                  {item.challengeId ? <PostCard id={item.challengeId} mine={mine} /> : null}
+                  {item.body ? (
+                    <Text style={[styles.body, mine ? styles.bodyMine : null, item.challengeId ? styles.inset : null]} selectable>
+                      {item.body}
+                    </Text>
+                  ) : null}
+                  <Text style={[styles.time, mine ? styles.timeMine : null, item.challengeId ? styles.inset : null]}>
+                    {open ? fullDate(item.createdAt) : time(item.createdAt)}
                   </Text>
-                  <Text style={[styles.time, mine ? styles.timeMine : null]}>{open ? fullDate(item.createdAt) : time(item.createdAt)}</Text>
                 </Pressable>
               </View>
             );
@@ -199,7 +204,55 @@ export function ChatThreadView({ id, name, embedded = false, onRead }: { id: str
   );
 }
 
+/**
+ * Geschickter Post als Karte (Daria, 2026-11-29): Foto, Titel, „Post von …“. Tippen öffnet den Post. Kennt die App
+ * den Post nicht (gelöscht, nicht mehr sichtbar oder älter als der geladene Feed), steht das statt der Karte da.
+ */
+function PostCard({ id, mine }: { id: string; mine: boolean }) {
+  const router = useRouter();
+  const { challenge, author } = useChallenge(id);
+  if (!challenge || challenge.status === 'deleted') {
+    return (
+      <View style={[styles.post, mine && styles.postMine]}>
+        <Text style={[styles.postMeta, styles.postGone]}>{t('Diesen Post gibt es nicht mehr.')}</Text>
+      </View>
+    );
+  }
+  const photo = challenge.image ?? challenge.imageAfter ?? challenge.imageBefore;
+  return (
+    <Pressable
+      accessibilityRole="link"
+      accessibilityLabel={t('Post ansehen: {title}', { title: challenge.title })}
+      onPress={() => router.push({ pathname: '/challenge/[id]', params: { id } })}
+      style={({ pressed }) => [styles.post, mine && styles.postMine, pressed && styles.pressed]}
+    >
+      {photo ? <Image source={photo} style={styles.postPhoto} accessibilityIgnoresInvertColors /> : null}
+      <View style={styles.postText}>
+        {challenge.title ? (
+          <Text noTranslate style={styles.postTitle} numberOfLines={2}>
+            {challenge.title}
+          </Text>
+        ) : null}
+        <Text style={styles.postMeta} numberOfLines={1}>
+          {author ? t('Post von {name} · ansehen', { name: author.name }) : t('Post ansehen')}
+        </Text>
+      </View>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
+  bubblePost: { width: 260, maxWidth: '80%', paddingTop: space[6], paddingHorizontal: space[6] },
+  post: { borderRadius: radius.md, overflow: 'hidden', backgroundColor: color.bg.surface, marginBottom: space[2] },
+  // Eigene Blase ist Lila: Karte auf dem Grund der Seite, damit Foto und Schrift ruhig stehen
+  postMine: { backgroundColor: color.bg.screen },
+  postPhoto: { width: '100%', height: 180 },
+  postText: { paddingHorizontal: space[12], paddingVertical: space[8], gap: space[2] },
+  postTitle: { ...text.cardTitleCompact, color: color.text.primary },
+  postMeta: { ...text.small, color: color.text.secondary },
+  postGone: { paddingHorizontal: space[12], paddingVertical: space[12] },
+  /** Text unter der Karte: wieder so weit eingerückt wie in einer normalen Blase */
+  inset: { paddingHorizontal: space[6] },
   screen: { flex: 1, backgroundColor: color.bg.screen },
   flex: { flex: 1 },
   headerEmbedded: { paddingHorizontal: space[16], paddingTop: space[16], borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.line.hairline },
