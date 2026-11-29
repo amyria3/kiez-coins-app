@@ -94,6 +94,8 @@ type Saved = {
   routineStandard?: boolean;
   /** Bewegte Routine-Karten aus: keine Schräge, kein Wackeln, kein Halten und Ziehen (Daria, 2026-11-13) */
   cardMotionOff?: boolean;
+  /** Katerlaute (Daria, 2026-11-30): bei Erinnerungen an, beim Hallo-Sagen aus, bis die Person sie umstellt */
+  katerSounds?: Partial<KaterSounds>;
   /** Bis 2026-11-13: Kalender ausgeschaltet. Ersetzt durch einen Schalter je Kalender und für den Export (Server). */
   calendarHidden?: boolean;
 };
@@ -248,6 +250,27 @@ export function useCardMotion(): boolean {
   useModes();
   return !saved.cardMotionOff;
 }
+
+/**
+ * Katerlaute (Dein Konto › Funktionen, Daria, 2026-11-30: „An bei Benachrichtigungen, ansonsten aus“):
+ * - `reminders`: Laut, wenn der Kater im Feed erinnert oder drängelt. Standard: an.
+ * - `hello`: Laut, wenn die Person den Kater antippt oder Hallo sagt. Standard: aus, als bewusste Ausnahme von der
+ *   Regel „Keine Funktion ist aus“ (AGENTS.md), damit kein Ton überrascht.
+ * Gespeichert auf dem Gerät, pro Konto, denn Ton ist eine Frage des Geräts.
+ */
+export type KaterSounds = { reminders: boolean; hello: boolean };
+const KATER_SOUNDS_START: KaterSounds = { reminders: true, hello: false };
+const katerSoundsOf = (s: Saved): KaterSounds => ({ ...KATER_SOUNDS_START, ...s.katerSounds });
+
+export function setKaterSound(userId: string, key: keyof KaterSounds, on: boolean) {
+  store(userId, { ...saved, katerSounds: { ...katerSoundsOf(saved), [key]: on } });
+}
+export function useKaterSounds(): KaterSounds {
+  useModes();
+  return katerSoundsOf(saved);
+}
+/** Für Stellen außerhalb von React, z. B. einen Laut aus einem Timer */
+export const katerSoundsNow = (): KaterSounds => katerSoundsOf(saved);
 
 export function useRoutineShown(): boolean {
   useModes();
