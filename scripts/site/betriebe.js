@@ -8,6 +8,7 @@
   var zaehler = document.getElementById('b-zaehler');
   var nochmal = document.getElementById('b-nochmal');
   var telefon = document.getElementById('b-telefon');
+  var themen = document.getElementById('b-themen');
   if (!liste || !bild) return;
   var texte = JSON.parse(document.getElementById('b-texte').textContent);
   var schritte = [];
@@ -37,9 +38,27 @@
     }
   }
 
+  // Themen-Umschalter (Daria, 2026-11-29): zeigt nur die Funktionen des gewählten Themas. Ohne JavaScript stehen alle da.
+  function thema(id) {
+    if (!themen) return;
+    themen.querySelectorAll('[data-thema]').forEach(function (b) {
+      var an = b.dataset.thema === id;
+      b.setAttribute('aria-selected', String(an));
+      b.tabIndex = an ? 0 : -1;
+      if (an) {
+        liste.setAttribute('aria-labelledby', b.id);
+        // Auf schmalen Bildschirmen scrollt die Leiste; das gewählte Thema bleibt sichtbar
+        var r = themen.getBoundingClientRect(), k = b.getBoundingClientRect();
+        if (k.left < r.left || k.right > r.right) themen.scrollLeft += k.left - r.left - 16;
+      }
+    });
+    liste.querySelectorAll('li[data-thema]').forEach(function (li) { li.hidden = li.dataset.thema !== id; });
+  }
+
   function waehlen(id, scrollen) {
     var knopf = liste.querySelector('[data-funktion="' + id + '"]');
     if (!knopf) return;
+    thema(knopf.closest('li').dataset.thema);
     liste.querySelectorAll('[data-funktion]').forEach(function (b) { b.setAttribute('aria-pressed', String(b === knopf)); });
     var vorlage = document.getElementById('ablauf-' + id);
     schritte = vorlage ? Array.prototype.slice.call(vorlage.content.children) : [];
@@ -77,6 +96,31 @@
     }
   });
   nochmal.addEventListener('click', function () { zeigen(0); });
+  if (themen) {
+    var themaWaehlen = function (b) {
+      var erste = liste.querySelector('li[data-thema="' + b.dataset.thema + '"] [data-funktion]');
+      if (!erste) return;
+      waehlen(erste.dataset.funktion, false);
+      if (history.replaceState) history.replaceState(null, '', '#' + erste.dataset.funktion);
+    };
+    themen.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-thema]');
+      if (b) themaWaehlen(b);
+    });
+    // Pfeiltasten wechseln das Thema wie bei Reitern üblich
+    themen.addEventListener('keydown', function (e) {
+      if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].indexOf(e.key) < 0) return;
+      var alle = Array.prototype.slice.call(themen.querySelectorAll('[data-thema]'));
+      var i = alle.indexOf(document.activeElement);
+      if (i < 0) return;
+      e.preventDefault();
+      var rtl = document.dir === 'rtl';
+      var vor = (e.key === 'ArrowRight') !== rtl;
+      var n = e.key === 'Home' ? 0 : e.key === 'End' ? alle.length - 1 : (i + (vor ? 1 : -1) + alle.length) % alle.length;
+      alle[n].focus();
+      themaWaehlen(alle[n]);
+    });
+  }
 
   var start = location.hash.slice(1);
   waehlen(liste.querySelector('[data-funktion="' + start + '"]') ? start : liste.querySelector('[data-funktion]').dataset.funktion, false);
