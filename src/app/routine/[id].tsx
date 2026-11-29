@@ -11,6 +11,7 @@ import { capitalize, finishStartedPost, goalOf, loadReminders, markReminderDone,
 import { t } from '../../data/texts';
 import { useGoBack } from '../../lib/goBack';
 import { color, space } from '../../theme/tokens';
+import { usePageGutter } from '../../theme/layout';
 
 /**
  * Route `routine/[id]` (Daria, 2026-11-10): Erledigt melden.
@@ -29,6 +30,7 @@ function ReminderDone() {
   const goBack = useGoBack();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const gutter = usePageGutter();
   const [reminder, setReminder] = useState<Reminder | null | undefined>(undefined);
   const [busy, setBusy] = useState<'start' | 'post' | 'check' | null>(null);
   const [failed, setFailed] = useState(false);
@@ -74,7 +76,7 @@ function ReminderDone() {
           <ActivityIndicator color={color.text.secondary} />
         </View>
       ) : reminder === null ? (
-        <View style={styles.content}>
+        <View style={[styles.content, { paddingHorizontal: gutter }]}>
           <Notice variant="warning" message="Diese Erinnerung gibt es nicht mehr." />
         </View>
       ) : (
@@ -111,6 +113,6 @@ function ReminderDone() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.bg.screen },
   center: { flex: 1, justifyContent: 'center' },
-  content: { paddingHorizontal: space[20], paddingTop: space[16] },
+  content: { paddingTop: space[16] },
   buttons: { alignSelf: 'stretch', gap: space[8] },
 });

@@ -45,6 +45,7 @@ import { openInMaps, openLink, sharePlace } from '../../../lib/places';
 import { shareLink } from '../../../lib/share';
 import { handDrawn } from '../../../theme/look';
 import { color, radius, space, text } from '../../../theme/tokens';
+import { usePageGutter } from '../../../theme/layout';
 
 /**
  * Route `schaufenster/[id]` (Daria, 2026-11-10): Kopf mit Titelbild, Logo und Angaben, darunter die 10 neuesten Posts
@@ -56,6 +57,7 @@ export default function ShowcaseScreen() {
   const router = useRouter();
   const { session } = useAuth();
   const goBack = useGoBack();
+  const gutter = usePageGutter();
   const { currentUserId, groups } = useStore();
   const [data, setData] = useState<{ showcase: Showcase; access: ShowcaseAccess } | null | undefined>(undefined);
   const [entries, setEntries] = useState<ShowcaseEntry[]>([]);
@@ -317,7 +319,7 @@ export default function ShowcaseScreen() {
         ) : null}
 
         {/* Feed auf Grau wie die anderen Feeds (Daria, 2026-11-17), darunter Rechtliches und der Link */}
-        <View style={styles.band}>
+        <View style={[styles.band, { marginHorizontal: -gutter, paddingHorizontal: gutter }]}>
           {access.team && s.switches.posten ? <Button label="Post erstellen" icon="plus" onPress={post} /> : null}
           {access.canSee && posts.length ? (
             <View style={routine.group}>
@@ -475,13 +477,17 @@ function CardRow({ title, count, children }: { title: string; count: number; chi
   const { width } = useWindowDimensions();
   const cardWidth = Math.min(320, Math.max(240, Math.min(width, 480) - 96));
   const items = Children.toArray(children);
+  // Reihen reichen bis an den Fensterrand und beginnen auf der Linie des Seitenrands
+  const gutter = usePageGutter();
+  const edge = { marginHorizontal: -gutter, paddingHorizontal: gutter };
+  const edgeScroll = { marginHorizontal: -gutter };
   return (
     <View style={routine.group}>
       <SectionHead title={title} count={count} />
       {items.length === 1 ? (
         // Eine einzelne Karte nimmt die ganze Breite ein, statt mit leerem Rand rechts zu stehen (Daria, 2026-11-18:
         // „wie die Karussell-Reihe aussieht, wenn nur noch eine Karte übrig ist“)
-        <View style={[styles.rowScroll, styles.row]}>
+        <View style={[styles.row, edge]}>
           <View style={[styles.slot, styles.slotAlone]}>{items[0]}</View>
         </View>
       ) : (
@@ -490,8 +496,8 @@ function CardRow({ title, count, children }: { title: string; count: number; chi
           showsHorizontalScrollIndicator={false}
           snapToInterval={cardWidth + space[12]}
           decelerationRate="fast"
-          style={styles.rowScroll}
-          contentContainerStyle={styles.row}
+          style={edgeScroll}
+          contentContainerStyle={[styles.row, { paddingHorizontal: gutter }]}
         >
           {items.map((c, i) => (
             // Leicht schräg wie die Karten in Routine, abwechselnd
@@ -744,10 +750,9 @@ const styles = StyleSheet.create({
   pillText: { ...text.label, color: color.showcaseCards.secondaryOnDark },
   pillTextFilled: { color: color.showcaseCards.onAction ?? ink },
   buttons: { gap: space[8] },
-  // Kartenreihen wie im Kalender: über die Seitenränder hinaus wischbar
-  rowScroll: { marginHorizontal: -space[16] },
   // Höhe nach Inhalt wie die Karten in Routine (Daria, 2026-11-17)
-  row: { paddingHorizontal: space[16], paddingVertical: space[6], gap: space[12], alignItems: 'flex-start' },
+  // Kartenreihen wie im Kalender: über die Seitenränder hinaus wischbar, Rand aus `usePageGutter()`
+  row: { paddingVertical: space[6], gap: space[12], alignItems: 'flex-start' },
   slot: { flexDirection: 'column' },
   slotAlone: { alignSelf: 'stretch', maxWidth: 560 },
   // Plakat „Gut zu wissen“ (2026-11-29), Maße wie die Plakate in ShowcasePlaceholder
@@ -768,9 +773,8 @@ const styles = StyleSheet.create({
   // Feed auf Grau bis an den Rand, wie die anderen Feeds (Daria, 2026-11-17)
   band: {
     gap: space[24],
-    marginHorizontal: -space[16],
+    // Bis an den Rand, Rand aus `usePageGutter()`
     marginBottom: -space[24],
-    paddingHorizontal: space[16],
     paddingTop: space[24],
     paddingBottom: space[48],
     borderTopLeftRadius: 16,
