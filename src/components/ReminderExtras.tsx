@@ -12,13 +12,22 @@ export type Extras = { place: string; phone: string; link: string };
 
 /**
  * Ort, Telefon und Link einer Erinnerung (Daria, 2026-11-13), alle freiwillig. Beim Anlegen und Bearbeiten
- * unter der Beschreibung.
+ * links neben der Beschreibung (Daria, 2026-11-30). `field`: Fokus melden und zu langen Text kürzen.
  */
-export function ReminderExtrasFields({ value, onChange }: { value: Extras; onChange: (next: Extras) => void }) {
+export function ReminderExtrasFields({
+  value,
+  onChange,
+  field,
+}: {
+  value: Extras;
+  onChange: (next: Extras) => void;
+  field?: { onFocus?: () => void; onBlur?: () => void; truncate?: boolean };
+}) {
   return (
     <>
-      <PlaceField value={value.place} onChange={(place) => onChange({ ...value, place })} />
+      <PlaceField value={value.place} onChange={(place) => onChange({ ...value, place })} {...field} />
       <TextField
+        {...field}
         label="Telefon"
         placeholder="+49 …"
         value={value.phone}
@@ -29,6 +38,7 @@ export function ReminderExtrasFields({ value, onChange }: { value: Extras; onCha
         autoComplete="tel"
       />
       <TextField
+        {...field}
         label="Link"
         placeholder="z. B. auentee.de"
         value={value.link}

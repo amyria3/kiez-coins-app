@@ -12,7 +12,7 @@ import { useCalendarEnabled } from '../data/routine';
 import { useStore } from '../data/store';
 import { RoutineList } from './RoutineList';
 import { ScrollToView } from './routine/shared';
-import { publishRoutineData } from '../data/routineView';
+import { publishRoutineData, useRoutineVersion } from '../data/routineView';
 import { addDays, archiveReminder, capitalize, kindOf, loadReminders, localDate, postponeReminder, skipReminderToday, undoPostpone, undoReminderDone, undoReminderSkip, type Reminder, type ReminderEnd } from '../data/reminders';
 import { t } from '../data/texts';
 import { color, space } from '../theme/tokens';
@@ -78,6 +78,12 @@ export function RoutineContent({
   }, [currentUserId, calendarOn]);
   // Neu laden, wenn man vom Anlegen oder Erledigen zurückkommt
   useFocusEffect(reload);
+  // In der rechten Spalte gespeichert (Daria, 2026-11-30): Die Seite bleibt vorn, also neu laden auf Zuruf
+  const version = useRoutineVersion();
+  const firstVersion = useRef(version);
+  useEffect(() => {
+    if (version !== firstVersion.current) reload();
+  }, [version, reload]);
 
 
   // Aufgeben oder abbrechen (Daria, 2026-11-13): beides beendet die Erinnerung und zählt, mit Rückfrage
