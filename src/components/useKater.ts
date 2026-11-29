@@ -1,10 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { katerSaying, type KaterSaying } from '../data/kater';
+import { katerSoundsNow } from '../data/features';
+import { playKaterSound } from '../lib/katerSound';
 
 /**
  * Was der Kater sagt: `hallo()` und `noch()` holen einen neuen Spruch, `take` zählt mit, damit die Aktion neu startet.
  * Ohne Eingabe sagt er nach `idleMs` von selbst etwas (0: nie).
+ * Tippt die Person, gurrt er zur Begrüßung, wenn die Katerlaute beim Hallo-Sagen an sind (Daria, 2026-11-30).
+ * Von selbst bleibt er still.
  */
 export function useKater(start: 'hallo' | 'sprueche' | null = null, idleMs = 12000) {
   const [saying, setSaying] = useState<KaterSaying | null>(() => (start ? katerSaying(start) : null));
@@ -20,5 +24,9 @@ export function useKater(start: 'hallo' | 'sprueche' | null = null, idleMs = 120
     timer.current = setTimeout(() => say('sprueche'), idleMs + Math.random() * 5000);
     return () => clearTimeout(timer.current);
   }, [take, idleMs, say]);
-  return { spruch: saying, take, hallo: () => say('hallo'), noch: () => say('sprueche') };
+  const greet = (list: 'hallo' | 'sprueche') => {
+    if (katerSoundsNow().hello) playKaterSound('begruessung');
+    say(list);
+  };
+  return { spruch: saying, take, hallo: () => greet('hallo'), noch: () => greet('sprueche') };
 }

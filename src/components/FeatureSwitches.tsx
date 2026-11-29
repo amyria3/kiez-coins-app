@@ -6,13 +6,16 @@ import {
   setModeHidden,
   setPostsShown,
   setCardMotion,
+  setKaterSound,
   setRoutineShown,
   setRoutineStandard,
   setStandardMode,
   useModes,
   usePostsShown,
   useCardMotion,
+  useKaterSounds,
   useRoutineShown,
+  type KaterSounds,
   type Mode,
   type PostFeed,
 } from '../data/features';
@@ -46,6 +49,12 @@ const POST_SWITCHES: { feed: PostFeed; label: string; off: string }[] = [
   { feed: 'kiez', label: 'Bilder und Textposts im Kiez-Feed anzeigen', off: 'Geht nur, wenn „Dein Kiez“ an ist.' },
   { feed: 'everywhere', label: 'Bilder und Textposts im „Überall“-Feed anzeigen', off: 'Geht nur, wenn „Überall“ an ist.' },
 ];
+/** Katerlaute (Daria, 2026-11-30): bei Erinnerungen an, beim Hallo-Sagen aus */
+const KATER_SOUND_SWITCHES: { key: keyof KaterSounds; label: string; hint: string }[] = [
+  { key: 'reminders', label: 'Bei Erinnerungen', hint: 'Der Kater miaut, wenn er Dich im Feed erinnert, und knurrt, wenn es eilt.' },
+  { key: 'hello', label: 'Beim Hallo-Sagen', hint: 'Der Kater gurrt, wenn Du ihn antippst oder Hallo sagst.' },
+];
+
 /**
  * Zählung „5 von 12 an“ unter Dein Konto › Funktionen (Daria, 2026-11-30: „Alle Funktionen zählen“): jeder Schalter,
  * der auf der Seite steht. Hier Feeds & Modi und Arten von Content, dazu Weiterposten und Kalender, wenn die Seite sie
@@ -57,6 +66,7 @@ export function useFunctionCount(): { on: number; all: number } | null {
   const routineAvailable = useRoutineAvailable();
   const routineShown = useRoutineShown();
   const cardMotion = useCardMotion();
+  const katerSounds = useKaterSounds();
   const crosspostOn = useCrosspostEnabled();
   const calendarOn = useCalendarAvailable();
   const crosspost = useCrosspostSwitchCount();
@@ -66,6 +76,7 @@ export function useFunctionCount(): { on: number; all: number } | null {
     ...(routineAvailable ? [routineShown, routineShown && cardMotion] : []),
     ...MODES.map((m) => modes.isVisible(m.key)),
     ...POST_SWITCHES.map((p) => modes.isVisible(p.feed) && postsShown[p.feed]),
+    ...KATER_SOUND_SWITCHES.map((k) => katerSounds[k.key] && (k.key !== 'reminders' || (routineAvailable && routineShown))),
   ];
   const sections = [crosspostOn ? crosspost : null, calendarOn ? calendar : null];
   return sections.reduce<{ on: number; all: number }>(
@@ -84,6 +95,7 @@ export function FeatureSwitches({ children }: { children?: ReactNode } = {}) {
   const routineShown = useRoutineShown();
   const cardMotion = useCardMotion();
   const routineStandard = useRoutineIsStandard();
+  const katerSounds = useKaterSounds();
   // Derselbe Umschalter wie oben im Feed (Daria, 2026-11-17): „Me & Myself“ links als eigene Spur, darin Privat und
   // Routine; daneben Gruppen, Kiez, Überall mit denselben Namen. Hat „Me & Myself“ beides, wählt darunter derselbe
   // zweite Umschalter wie im Feed „Meine Struktur“ (Routine) oder „Mein Feed“ (Privat).
@@ -195,6 +207,28 @@ export function FeatureSwitches({ children }: { children?: ReactNode } = {}) {
                   label={p.label}
                   value={postsShown[p.feed]}
                   onValueChange={(v) => currentUserId && setPostsShown(currentUserId, p.feed, v)}
+                />
+              </View>
+            </View>
+          );
+        })}
+      </FieldGroup>
+      {/* Katerlaute (Daria, 2026-11-30): Stummschalter hat Vorrang, laufende Musik läuft weiter (lib/katerSound.ts) */}
+      <FieldGroup heading label="Katerlaute">
+        {KATER_SOUND_SWITCHES.map((k) => {
+          // Erinnerungen gibt es nur mit sichtbarer Routine, sonst ist der Schalter ausgegraut wie „Bewegte Karten“
+          const usable = k.key !== 'reminders' || (routineAvailable && routineShown);
+          return (
+            <View key={k.key} style={styles.row}>
+              <View style={[styles.texts, !(usable && katerSounds[k.key]) && styles.dim]}>
+                <Text style={[text.body, { color: color.text.primary }]}>{k.label}</Text>
+                <Text style={[text.caption, { color: color.text.secondary }]}>{k.hint}</Text>
+              </View>
+              <View style={!usable && styles.locked} pointerEvents={usable ? 'auto' : 'none'}>
+                <Toggle
+                  label={`Katerlaute: ${k.label}`}
+                  value={katerSounds[k.key]}
+                  onValueChange={(v) => currentUserId && setKaterSound(currentUserId, k.key, v)}
                 />
               </View>
             </View>

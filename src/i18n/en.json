@@ -1997,5 +1997,10 @@
   "Noch {n} Vorhaben offen. Du schaffst das.": "{n} things still open. You’ve got this.",
   "Noch {n} Vorhaben offen, dazu {what}. Du schaffst das.": "{n} things still open, plus {what}. You’ve got this.",
   "Noch {n} Vorhaben offen. Was heute nicht mehr klappt, darf auf morgen.": "{n} things still open. Whatever doesn’t fit today can move to tomorrow.",
-  "Noch {n} Vorhaben offen, dazu {what}. Was heute nicht mehr klappt, darf auf morgen.": "{n} things still open, plus {what}. Whatever doesn’t fit today can move to tomorrow."
+  "Noch {n} Vorhaben offen, dazu {what}. Was heute nicht mehr klappt, darf auf morgen.": "{n} things still open, plus {what}. Whatever doesn’t fit today can move to tomorrow.",
+  "Bei Erinnerungen": "With reminders",
+  "Beim Hallo-Sagen": "When you say hello",
+  "Katerlaute": "Cat sounds",
+  "Der Kater gurrt, wenn Du ihn antippst oder Hallo sagst.": "The cat trills when you tap him or say hello.",
+  "Der Kater miaut, wenn er Dich im Feed erinnert, und knurrt, wenn es eilt.": "The cat meows when he reminds you in the feed, and growls when it’s urgent."
 }
