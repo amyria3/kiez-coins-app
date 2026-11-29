@@ -831,7 +831,11 @@ export default function FeedScreen() {
   // Die mittlere Spalte so breit wie ihr Inhalt (Daria, 2026-11-29: „Der leere Space ist doof“): die Wand mit zwei
   // Spalten Posts, der Tag der Routine nur so breit wie Umschalter und Stapel, der Monat so breit wie möglich
   useDesktopContentWidth(
-    wideNav ? (routineShown ? (routineView === 'month' ? DESKTOP_FRAME_MAX : DESKTOP_SWITCH_WIDTH + 2 * gutter) : FEED_WALL_WIDTH) : undefined,
+    // Auch unter 1200 px: Die Spalte der Routine so breit wie Umschalter und Stapel, sonst bleibt rechts mehr Luft als
+    // links (Daria, 2026-11-30: „Again Layout“)
+    routineShown && desktop
+      ? wideNav && routineView === 'month' ? DESKTOP_FRAME_MAX : DESKTOP_SWITCH_WIDTH + 2 * gutter
+      : wideNav ? FEED_WALL_WIDTH : undefined,
   );
   const [listWidth, setListWidth] = useState(0);
   const wall = wideNav && listWidth >= FEED_WALL_FROM;
