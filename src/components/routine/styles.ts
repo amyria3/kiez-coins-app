@@ -187,27 +187,10 @@ export const styles = StyleSheet.create({
     ...text.bodyLarge,
     color: color.text.primary,
   },
-  /**
-   * Klartext: Marker unter der Zahl des gewählten Tags, wie markierter Text: 4 pt über die Ziffern hinaus, 18 hoch bei
-   * 12 pt hohen Ziffern, Ecken ungleich rund und leicht schräg wie mit dem Stift gezogen. Liegt in der Fläche, die die
-   * Blasen frei lassen.
-   */
-  calNumMarker: {
-    position: 'absolute',
-    left: '50%',
-    top: '50%',
-    width: 28,
-    height: 18,
-    marginLeft: -14,
-    marginTop: -9,
-    backgroundColor: color.nav.selectedFill ?? color.text.primary,
-    borderTopLeftRadius: 3,
-    borderTopRightRadius: 6,
-    borderBottomRightRadius: 4,
-    borderBottomLeftRadius: 7,
-    transform: [{ rotate: '-2deg' }],
-  },
-  calNumMarkerOne: { width: 20, marginLeft: -10 },
+  /** Klartext: gewählter Tag, der Kreis in Senf (2026-11-30) */
+  calDayPickedOn: { backgroundColor: color.nav.selectedFill ?? DAY },
+  /** Klartext: gewählt und geschafft, die Tinte bleibt, ein Ring in Senf zeigt die Wahl */
+  calDayPickedDone: { borderWidth: 3, borderColor: color.nav.selectedFill ?? INK },
   /** Auf dem Marker steht die Zahl in Tinte, auch im geschafften Kreis */
   calNumPicked: { color: INK },
   calNumDone: { color: isKlartext ? color.bg.screen : INK, fontFamily: font.medium },
@@ -220,15 +203,18 @@ export const styles = StyleSheet.create({
   // Desktop: Kater, Monat und nächste Tage untereinander in der rechten Spalte
   desktopColumn: { gap: space[16] },
   growInner: { position: 'absolute', top: 0, left: 0, right: 0 },
-  short: { gap: space[6] },
+  // Klartext: Tage untereinander mit 8 Luft, nach der Legende 16 (Daria, 2026-11-30: „nicht genug space“)
+  short: isKlartext ? { gap: space[8], marginTop: space[8] } : { gap: space[6] },
   // Kater über dem Kalender in den Stufen: Luft bis zur Woche
   stageKater: { marginBottom: space[16] },
   shortRow: { backgroundColor: DAY, borderRadius: radius.md, paddingHorizontal: space[12], paddingVertical: 10 },
   // Klartext: Tage ohne Marker rücken zusammen, ohne Fläche wirkte der Abstand zu groß (Daria, 2026-11-29: „etwas mehr zusammenrücken“)
-  shortRowOff: isKlartext ? { paddingVertical: space[4] } : {},
+  // Klartext: Tage ohne Wahl ohne Fläche (Daria, 2026-11-30: „wieso die untere Pille weiß unterlegt?“), Innenabstand
+  // wie der gewählte, damit beide dieselbe Form haben und die Schrift auf einer Kante steht
+  shortRowOff: isKlartext ? { backgroundColor: 'transparent', paddingVertical: space[6] } : {},
   // Klartext: Marker unter dem gewählten Tag statt Rahmen (Daria, 2026-11-29: „Highlight statt Pille“), so breit wie der Text
   shortRowOn: isKlartext
-    ? { alignSelf: 'flex-start', maxWidth: '100%', backgroundColor: color.nav.selectedFill, borderTopLeftRadius: 3, borderTopRightRadius: 6, borderBottomRightRadius: 4, borderBottomLeftRadius: 7 }
+    ? { alignSelf: 'flex-start', maxWidth: '100%', paddingVertical: space[6], backgroundColor: color.nav.selectedFill, borderTopLeftRadius: 3, borderTopRightRadius: 6, borderBottomRightRadius: 4, borderBottomLeftRadius: 7 }
     : { borderWidth: 1.5, borderColor: color.text.primary, paddingHorizontal: space[12] - 1.5, paddingVertical: 10 - 1.5 },
   shortText: { marginTop: 0, color: color.text.primary },
   // Pille zum Schieben: breite Fläche zum Greifen, im Browser ohne Textauswahl und ohne Scrollen

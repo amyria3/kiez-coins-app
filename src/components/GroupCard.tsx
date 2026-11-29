@@ -60,7 +60,9 @@ export function GroupCard({ group, meta, onFeed, onManage }: GroupCardProps) {
         >
           <View style={styles.feedIcons}>
             <Icon name="feed" size={size.icon} color={color.text.primary} />
-            <Icon name="behausung" size={size.icon} color={color.text.primary} />
+            <View style={styles.feedHouse}>
+              <Icon name="behausung" size={size.icon} color={color.text.primary} />
+            </View>
           </View>
           <Text style={styles.linkText}>Feed</Text>
         </Pressable>
@@ -93,8 +95,11 @@ const styles = StyleSheet.create({
   edenValue: { ...text.metricSm, color: color.text.primary },
   // Wege direkt darunter, links bündig mit dem Namen, ohne Trennlinie
   links: { flexDirection: 'row', alignItems: 'center', gap: space[24] },
-  link: { flexDirection: 'row', alignItems: 'center', gap: space[8], minHeight: size.touchTarget },
-  feedIcons: { flexDirection: 'row', alignItems: 'center', gap: space[4] },
+  link: { flexDirection: 'row', alignItems: 'center', gap: space[12], minHeight: size.touchTarget },
+  // Herz und Haus sind ein Zeichen für eine Sache, den Feed der Gruppe: Sie rücken zusammen, das Wort steht deutlich
+  // weiter weg (Daria, 2026-11-30: „Näher zusammen damit klar ist, dass das 1 Zeichen ist für 1 Sache“)
+  feedIcons: { flexDirection: 'row', alignItems: 'center' },
+  feedHouse: { marginLeft: -space[4] },
   linkText: { ...text.body, color: color.text.primary },
   pressed: { opacity: 0.7 },
 });
