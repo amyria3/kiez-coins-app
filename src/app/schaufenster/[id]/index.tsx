@@ -44,7 +44,7 @@ import { useGoBack } from '../../../lib/goBack';
 import { openInMaps, openLink, sharePlace } from '../../../lib/places';
 import { shareLink } from '../../../lib/share';
 import { handDrawn } from '../../../theme/look';
-import { color, radius, space, text, withAlpha } from '../../../theme/tokens';
+import { color, radius, space, text } from '../../../theme/tokens';
 
 /**
  * Route `schaufenster/[id]` (Daria, 2026-11-10): Kopf mit Titelbild, Logo und Angaben, darunter die 10 neuesten Posts
@@ -304,15 +304,9 @@ export default function ShowcaseScreen() {
           </View>
         ) : null}
 
-        {/* Angaben als Karten (Daria, 2026-11-17): Ort mit „In Karten öffnen“ und „Ort teilen“. Seit 2026-11-23 umbrechend
-            statt seitlich wischbar, siehe CardGrid */}
-        {cards.length ? (
-          <CardGrid title="Gut zu wissen" count={cards.length} wide={cards.map((c) => isWide(c))}>
-            {cards.map((c) => (
-              <InfoCard key={c.id} {...c} name={s.name} />
-            ))}
-          </CardGrid>
-        ) : null}
+        {/* Angaben als ein weißes Plakat wie die Services (Daria, 2026-11-29: „Klasse!“). Vorher je Angabe eine Karte
+            (2026-11-17 bis 2026-11-29) */}
+        {cards.length ? <InfoPoster cards={cards} name={s.name} /> : null}
 
         {access.canSee && events.length ? (
           <CardRow title="Termine" count={events.length}>
@@ -397,12 +391,6 @@ type InfoCardData = {
   /** Telefon als Zeile unter der Mail (Daria, 2026-11-24) */
   phone?: string;
 };
-
-/**
- * Nur kurze Zahlungskarten dürfen zu zweit nebeneinander stehen. Bei allen anderen bliebe neben dem Icon zu wenig Platz,
- * Wörter wie „Öffnungszeiten“ brächen mitten im Wort um (2026-11-23, Bildschirmfoto).
- */
-const isWide = (c: InfoCardData) => !(c.payment && c.title.length <= 12);
 
 /**
  * Karten für „Gut zu wissen“: Ort, Öffnungszeiten, Termin buchen, Bezahlen, Kontakt, Webseiten, Soziale Netzwerke. Leere Angaben fehlen ganz, auch fürs Team
@@ -517,105 +505,85 @@ function CardRow({ title, count, children }: { title: string; count: number; chi
   );
 }
 
-/**
- * Karten, die umbrechen wie Flexbox in beide Richtungen (Daria, 2026-11-23: „behave like flex in both directions filling
- * out necessary space keeping gaps vertically and horizontally not that much“): Jede Karte wächst, bis die Reihe voll
- * ist, und alle Karten einer Reihe sind gleich hoch. Schmale Karten (kurze Zahlungslinks) stehen auf dem Handy zu
- * zweit nebeneinander, breite Karten (mindestens 280) nehmen dort die ganze Breite, auf breiten Bildschirmen zu zweit. Abstand 12 in beide Richtungen.
- * Nichts ragt mehr über den Rand, wie vorher in der wischbaren Reihe.
- */
-function CardGrid({ title, count, wide, children }: { title: string; count: number; wide: boolean[]; children: ReactNode }) {
-  const items = Children.toArray(children);
-  return (
-    <View style={routine.group}>
-      <SectionHead title={title} count={count} />
-      <View style={styles.grid}>
-        {items.map((c, i) => (
-          // Leicht schräg wie die Karten in Routine, abwechselnd
-          <View key={i} style={[styles.cell, wide[i] ? styles.cellWide : styles.cellNarrow, { transform: [{ rotate: handDrawn ? (i % 2 ? '0.7deg' : '-0.7deg') : '0deg' }] }]}>
-            {c}
-          </View>
-        ))}
-      </View>
-    </View>
-  );
-}
+/** Tippfläche der Textlinks im Plakat: mit 6 px Innenabstand oben und unten kommen sie auf gut 40 px, ohne sich zu überlappen */
+const POSTER_HIT = { top: 4, bottom: 4, left: 4, right: 4 };
 
-function InfoCard({ kicker, title, body, icon, iconInRows, address, links, email, phone, booking, payment, name }: InfoCardData & { name: string }) {
+/** Kurze Namen links im Plakat, damit die Spalte schmal bleibt (Vorschlag 2026-11-29) */
+const POSTER_LABEL: Record<string, string> = {
+  ort: 'Ort',
+  zeit: 'Geöffnet',
+  buchen: 'Termin',
+  kontakt: 'Kontakt',
+  webseiten: 'Web',
+  netzwerke: 'Sozial',
+};
+
+/**
+ * „Gut zu wissen“ als ein weißes Plakat (Daria, 2026-11-29: „Klasse!“): gesetzt wie die Services auf dem gelbgrünen Plakat,
+ * feine Linien, links klein die Art der Angabe, rechts der Inhalt. Services, Angaben und Willkommen wirken so wie eine
+ * Serie. Links und Aktionen (In Karten öffnen, Ort teilen, Termin buchen, Bezahlen) stehen als unterstrichener Text in
+ * der Zeile, keine Knöpfe auf dem Plakat. Feste Farben wie die Standard-Posts.
+ */
+function InfoPoster({ cards, name }: { cards: InfoCardData[]; name: string }) {
   return (
-    <View style={[styles.card, styles.fill]}>
-      <View style={styles.cardHead}>
-        <View style={styles.flex}>
-          <Text style={styles.cardKicker}>{kicker}</Text>
-          {title ? (
-            <Text noTranslate selectable style={styles.cardTitle}>
-              {title}
-            </Text>
-          ) : null}
-        </View>
-        {iconInRows ? null : (
-          <View style={styles.cardIcon}>
-            <Icon name={icon} size={20} color={ink} />
-          </View>
-        )}
-      </View>
-      {body ? (
-        <Text noTranslate selectable style={styles.cardInk}>
-          {body}
-        </Text>
-      ) : null}
-      {/* Je Link eine Zeile mit Namen des Dienstes und der Adresse darunter (Daria, 2026-11-17: „Layout nicht gut“) */}
-      {links?.length || email || phone ? (
-        <View style={styles.linkList}>
-          {[...(email ? [`mailto:${email}`] : []), ...(phone ? [`tel:${phone}`] : []), ...(links ?? [])].map((l, i) => {
-            const { label, sub } = linkParts(l);
-            return (
-              <Pressable
-                key={l}
-                // Telefon: angezeigt wie eingetragen, gewählt nur mit Ziffern (telLink)
-                onPress={() => openLink(/^tel:/i.test(l) ? telLink(l.slice(4)) : l)}
-                accessibilityRole="link"
-                accessibilityLabel={`${label}, ${sub}`}
-                style={({ pressed }) => [styles.linkRow, i > 0 ? styles.linkRowLine : styles.linkRowFirst, pressed && styles.pressed]}
-              >
-                <View style={styles.flex}>
-                  {/* Dienst, Adresse oder das schon übersetzte „E-Mail“: nichts mehr zu übersetzen */}
-                  <Text noTranslate style={styles.linkLabel} numberOfLines={1}>
-                    {label}
+    <View style={styles.poster}>
+      <Text style={styles.posterKicker}>Gut zu wissen</Text>
+      <View>
+        {cards.map((c) => {
+          const links = [...(c.email ? [`mailto:${c.email}`] : []), ...(c.phone ? [`tel:${c.phone}`] : []), ...(c.links ?? [])];
+          const { address, booking, payment } = c;
+          const actions: { label: string; onPress: () => void }[] = [
+            ...(address ? [{ label: 'In Karten öffnen', onPress: () => openInMaps(address) }, { label: 'Ort teilen', onPress: () => sharePlace(address, name) }] : []),
+            ...(booking ? [{ label: 'Termin buchen', onPress: () => openLink(booking) }] : []),
+            ...(payment ? [{ label: 'Bezahlen', onPress: () => openLink(payment) }] : []),
+          ];
+          return (
+            <View key={c.id} style={styles.posterRow}>
+              <Text style={styles.posterLabel}>{POSTER_LABEL[c.id] ?? c.kicker}</Text>
+              <View style={styles.posterCell}>
+                {c.title ? (
+                  <Text noTranslate selectable style={styles.posterValue}>
+                    {c.title}
                   </Text>
-                  {sub ? (
-                    <Text noTranslate style={styles.linkSub} numberOfLines={1}>
-                      {sub}
-                    </Text>
-                  ) : null}
-                </View>
-                {/* Pfeil schräg nach oben: Der Link verlässt die App. Ein Pfeil nach rechts sähe aus, als öffne er ein
-                    Fenster in der App (Daria, 2026-11-17) */}
-                {/* Webseiten: die Kette statt des Pfeils, das Icon im Kopf fällt dafür weg (Daria, 2026-11-26) */}
-                {iconInRows ? <Icon name={icon} size={20} color={ink} /> : <Icon name="external" size={14} color={ink} />}
-              </Pressable>
-            );
-          })}
-        </View>
-      ) : null}
-      {booking ? (
-        <View style={styles.cardActions}>
-          <HandButton label="Termin buchen" tone={color.showcaseCards.secondaryOnCard} onPress={() => openLink(booking)} />
-        </View>
-      ) : null}
-      {payment ? (
-        <View style={styles.cardActions}>
-          <HandButton label="Bezahlen" tone={color.showcaseCards.secondaryOnCard} onPress={() => openLink(payment)} />
-        </View>
-      ) : null}
-      {/* Adresse direkt an die Karten-App oder ans Teilen-Menü (Daria, 2026-11-17: „in jedem Fall offen teilbar“) */}
-      {address ? (
-        <View style={styles.cardActions}>
-          {/* Beide zweitrangig mit Rand, keine schwarz gefüllten Knöpfe auf den Karten (Daria, 2026-11-17) */}
-          <HandButton label="In Karten öffnen" tone={color.showcaseCards.secondaryOnCard} onPress={() => openInMaps(address)} />
-          <HandButton label="Ort teilen" tone={color.showcaseCards.secondaryOnCard} onPress={() => sharePlace(address, name)} />
-        </View>
-      ) : null}
+                ) : null}
+                {c.body ? (
+                  <Text noTranslate selectable style={c.title ? styles.posterBody : styles.posterValue}>
+                    {c.body}
+                  </Text>
+                ) : null}
+                {links.map((l) => {
+                  const { label, sub } = linkParts(l);
+                  // Mail und Telefon zeigen die Adresse, Netzwerke Dienst und @Name, Webseiten die kurze Adresse
+                  const shown = /^(mailto|tel):/i.test(l) ? sub : sub ? `${label} ${sub}` : label;
+                  return (
+                    <Pressable
+                      key={l}
+                      onPress={() => openLink(/^tel:/i.test(l) ? telLink(l.slice(4)) : l)}
+                      accessibilityRole="link"
+                      hitSlop={POSTER_HIT}
+                      style={({ pressed }) => [styles.posterLinkRow, pressed && styles.pressed]}
+                    >
+                      <Text noTranslate style={[styles.posterValue, styles.posterLink]}>
+                        {shown}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+                {actions.length ? (
+                  <View style={styles.posterActions}>
+                    {/* Textlinks, aber mit ausreichend großer Tippfläche (POSTER_HIT) */}
+                    {actions.map((x) => (
+                      <Pressable key={x.label} onPress={x.onPress} accessibilityRole="button" hitSlop={POSTER_HIT} style={({ pressed }) => [styles.posterLinkRow, pressed && styles.pressed]}>
+                        <Text style={styles.posterAction}>{x.label}</Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                ) : null}
+              </View>
+            </View>
+          );
+        })}
+      </View>
     </View>
   );
 }
@@ -782,25 +750,20 @@ const styles = StyleSheet.create({
   row: { paddingHorizontal: space[16], paddingVertical: space[6], gap: space[12], alignItems: 'flex-start' },
   slot: { flexDirection: 'column' },
   slotAlone: { alignSelf: 'stretch', maxWidth: 560 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space[12], paddingVertical: space[6] },
-  cell: { flexGrow: 1, maxWidth: '100%' },
-  cellNarrow: { flexBasis: 170, minWidth: 170 },
-  cellWide: { flexBasis: 280, minWidth: 280 },
-  fill: { flexGrow: 1 },
+  // Plakat „Gut zu wissen“ (2026-11-29), Maße wie die Plakate in ShowcasePlaceholder
+  poster: { padding: space[24], borderRadius: radius.post, gap: space[20], backgroundColor: color.showcasePlaceholder.posterPaper },
+  posterKicker: { ...text.captionStrong, letterSpacing: 0.4, textTransform: 'uppercase', color: color.showcasePlaceholder.posterInk },
+  posterRow: { flexDirection: 'row', gap: space[16], paddingVertical: space[12], borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.showcasePlaceholder.posterRule },
+  posterLabel: { ...text.caption, width: 72, paddingTop: 3, letterSpacing: 0.4, textTransform: 'uppercase', color: color.showcasePlaceholder.posterInk },
+  posterCell: { flex: 1, minWidth: 0, gap: space[4] },
+  posterValue: { ...text.metricSm, color: color.showcasePlaceholder.posterInk },
+  posterBody: { ...text.body, color: color.showcasePlaceholder.posterInk },
+  posterLink: { textDecorationLine: 'underline' },
+  posterLinkRow: { alignSelf: 'flex-start', paddingVertical: 6, marginVertical: -4 },
+  posterActions: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space[16], rowGap: space[4], paddingTop: space[4] },
+  posterAction: { ...text.label, color: color.showcasePlaceholder.posterInk, textDecorationLine: 'underline' },
   card: { gap: space[12], padding: space[20], borderRadius: radius.md, backgroundColor: color.showcaseCards.card },
-  cardHead: { flexDirection: 'row', gap: space[12], alignItems: 'flex-start' },
-  flex: { flex: 1, gap: space[4] },
-  // Icon ohne Kreis: Ein farbiger Kreis wirkte wie ein Knopf (Daria, 2026-11-17)
-  cardIcon: { alignItems: 'center', justifyContent: 'center' },
-  cardKicker: { ...text.labelSm, color: color.showcaseCards.inkSoft },
-  cardTitle: { ...text.cardTitle, color: ink },
   cardInk: { ...text.bodyLarge, color: ink },
-  linkList: { marginTop: space[4] },
-  linkRowFirst: { paddingTop: 0 },
-  linkRow: { flexDirection: 'row', alignItems: 'center', gap: space[12], paddingVertical: space[12] },
-  linkRowLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: withAlpha(color.showcaseCards.ink, 0.25) },
-  linkLabel: { ...text.label, color: ink },
-  linkSub: { ...text.body, color: color.showcaseCards.inkSoft },
   cardActions: { flexDirection: 'row', flexWrap: 'wrap', gap: space[8], paddingTop: space[8] },
   // Feed auf Grau bis an den Rand, wie die anderen Feeds (Daria, 2026-11-17)
   band: {
