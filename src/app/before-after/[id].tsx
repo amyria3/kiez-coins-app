@@ -239,6 +239,7 @@ function BeforeAfterForm() {
           value={afterText}
           onChangeText={setAfterText}
           placeholder="Was hast Du gemacht?"
+          mentions={challenge.private ? false : { groupId: challenge.groupId }}
         />
         {canCrosspost ? (
           <CrosspostRow off={crosspostOff} onChange={setCrosspostOff} caption="Geht mit „Abschließen und posten“ weiter. Abwählen gilt nur für diesen Post." />
