@@ -1,7 +1,7 @@
 import { useLayoutEffect, useSyncExternalStore } from 'react';
 import { Platform, useWindowDimensions } from 'react-native';
 
-import { BROAD_FROM, WIDE_FROM, gapsFor, widthClassOf, type Gaps } from './gap';
+import { BROAD_FROM, WIDE_FROM, gapsFor, widthClassOf, type Gaps, type WidthClass } from './gap';
 
 /**
  * Größte Breite der App im Browser. Breitere Fenster zeigen die App mittig in dieser Breite,
@@ -115,4 +115,16 @@ export function useGap(): Gaps {
   const { width } = useWindowDimensions();
   const { desktop } = useDesktop();
   return gapsFor(widthClassOf(width, desktop));
+}
+
+/**
+ * Abstandsrollen für Bausteine in der Inhaltsspalte. Ein Baustein richtet sich nach seinem Platz, nicht nach dem
+ * Fenster (Designprinzipien 2026-11-29): Die Spalte ist am Desktop höchstens 620 px breit (`DESKTOP_CONTENT_WIDTH`) und
+ * bleibt deshalb in der Klasse „Weit“, auch in sehr breiten Fenstern. Breitere Flächen (Feed-Wand, „Meine Posts“
+ * ab 1200 px) nehmen `useGap()`.
+ */
+export function useColumnGap(): Gaps {
+  const { width } = useWindowDimensions();
+  const { desktop } = useDesktop();
+  return gapsFor(Math.min(widthClassOf(width, desktop), 1) as WidthClass);
 }
