@@ -268,8 +268,9 @@ function Mine({ header, compactHeader }: { header: React.ReactNode; compactHeade
       const handle = await handleFromShowcase(currentUserId, name, kiez.trim() || undefined);
       if (!handle) throw new Error(t('Diesen Namen nutzt schon jemand bei KiezCoins. Probier einen anderen, zum Beispiel mit Deinem Kiez dahinter.'));
       dispatch({ type: 'updateProfile', patch: { handle } });
-      // Intern gehört jedes Schaufenster zu einer Gruppe; die Person ist ihre Gründer:in
-      const groupId = groupRef.current ?? (await groupApi.create(name.trim()));
+      // Intern gehört jedes Schaufenster zu einer Gruppe; die Person ist ihre Gründer:in. Sie hält das Team und erscheint
+      // erst unter den Gruppen, wenn jemand beitritt (isListedGroup, Migration 20261129000400)
+      const groupId = groupRef.current ?? (await groupApi.create(name.trim(), { forShowcase: true }));
       groupRef.current = groupId;
       const id = await createShowcase(groupId, name.trim());
       if (kiez.trim()) await supabase.from('showcases').update({ kiez: kiez.trim() }).eq('id', id);
