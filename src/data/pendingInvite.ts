@@ -1,5 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+import { takeConsent } from './pendingConsent';
+
 // Einladungscode aus einem Link, der vor der Anmeldung geöffnet wurde. Nach dem Onboarding geht es damit
 // direkt zu „Gruppe beitreten“ oder zur Freundschaftseinladung, die sich dort selbst annimmt. Beim Schaufenster
 // („<Name> in KiezCoins folgen“ auf der Webseite, Daria, 2026-11-17) ist der Code die ID, die App folgt dann dort.
@@ -35,6 +37,9 @@ export async function takeInvite(): Promise<PendingInvite | null> {
 
 /** Ziel nach dem Onboarding: die gemerkte Einladung, sonst der Feed. */
 export async function homeAfterOnboarding(): Promise<string> {
+  // Zustimmung für eine KI geht vor (Daria, 2026-11-29): Die Anfrage verfällt nach 10 Minuten
+  const consent = await takeConsent();
+  if (consent) return `/oauth/consent?authorization_id=${encodeURIComponent(consent)}`;
   const invite = await takeInvite();
   if (!invite) return '/feed';
   const code = encodeURIComponent(invite.code);
