@@ -26,8 +26,12 @@ export function RoutineCalendar({
   list: Reminder[];
   events: CalendarEvent[];
   saved: Saved[];
-  /** inline: Woche und Monat in der Liste (eigene Routine-Seite); week: nur Woche; panel: nur Monat, als Blatt */
-  variant?: 'inline' | 'week' | 'panel';
+  /**
+   * inline: Woche und Monat in der Liste (eigene Routine-Seite); week: nur Woche; panel: nur Monat, als Blatt;
+   * month: nur Monat, fest, ohne Umschalter im Kopf (rechte Spalte am Desktop). Was ein breites Fenster nebeneinander
+   * zeigen kann, schaltet es nicht um (Daria, 2026-11-29, Designprinzipien).
+   */
+  variant?: 'inline' | 'week' | 'panel' | 'month';
   /**
    * Textzeile zum Tag darunter. In den Stufen ohne (Daria, 2026-11-28: „When I am opening it it should not jump“):
    * Die Woche bleibt so niedriger als die kurze Liste danach, die Fläche wächst nur.
@@ -42,7 +46,9 @@ export function RoutineCalendar({
   // auf dem Monat und klappt ihn gleich wieder zu (Daria, 2026-11-14)
   const shownAt = useRef(Date.now());
   const settled = () => Date.now() - shownAt.current > 400;
-  const monthMode = variant === 'panel' || (variant === 'inline' && open);
+  const monthMode = variant === 'panel' || variant === 'month' || (variant === 'inline' && open);
+  // Fester Monat: Der Kopf nennt ihn nur, er klappt nichts auf oder zu
+  const fixed = variant === 'month';
   const setOpen = setCalendarMonth;
   // Gewählter Tag (Daria, 2026-11-12): darunter steht, was an dem Tag war. Geteilt mit dem Tagesstapel: Ein Tipp auf
   // den Tag öffnet seinen Stapel (Daria, 2026-11-28)
@@ -154,7 +160,19 @@ export function RoutineCalendar({
 
   return (
     <View style={styles.cal}>
-      {head ? (
+      {head && fixed ? (
+      <View style={styles.calHead} accessibilityRole="header">
+        <Text noTranslate style={styles.groupTitle}>
+          {month}
+        </Text>
+        <Text style={styles.groupCount}>
+          {t('{done} geschafft · {missed} ausgefallen', {
+            done: doneCount,
+            missed: missedCount,
+          })}
+        </Text>
+      </View>
+      ) : head ? (
       <Pressable
         onPress={() => settled() && setOpen(!open)}
         accessibilityRole="button"
@@ -512,7 +530,9 @@ export function RoutineCalendarStages({ list, events, saved }: { list: Reminder[
 
 /**
  * Kalender in der rechten Spalte am Desktop (Daria, 2026-11-28, Entwurf B): Der Monat steht fest neben dem Tag, darüber
- * spricht der Kater, darunter stehen die nächsten drei Tage. Die Stufen und die Pille zum Schieben entfallen.
+ * spricht der Kater, darunter stehen die nächsten drei Tage. Die Stufen und die Pille zum Schieben entfallen, und der
+ * Kopf schaltet nicht mehr zwischen Woche und Monat (Daria, 2026-11-29: „dass die switch in dieser Ansicht unnötig
+ * ist, ist gut“): Vorher folgte die Spalte der Stufe vom Handy und zeigte je nach Stand nur eine Woche.
  */
 export function RoutineCalendarDesktop({ list, events, saved }: { list: Reminder[]; events: CalendarEvent[]; saved: Saved[] }) {
   const katerLine = useKaterLine();
@@ -520,7 +540,7 @@ export function RoutineCalendarDesktop({ list, events, saved }: { list: Reminder
   return (
     <View style={styles.desktopColumn}>
       {katerLine && !cardOpen ? <KaterCard>{katerLine}</KaterCard> : null}
-      <RoutineCalendar list={list} events={events} saved={saved} variant="inline" dayBar={false} head />
+      <RoutineCalendar list={list} events={events} saved={saved} variant="month" dayBar={false} head />
       <ShortList list={list} events={events} saved={saved} />
     </View>
   );
