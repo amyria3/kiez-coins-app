@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Animated, FlatList, Pressable, ScrollView, StyleSheet, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { Alert, Animated, FlatList, Platform, Pressable, ScrollView, StyleSheet, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { Text } from '../components/T';
 import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -251,6 +251,9 @@ export default function ManageChallenges() {
   // Karte nur so hoch wie ihr Inhalt braucht, höchstens 85 % der Seite (Daria, 2026-11-02)
   // Das Foto steht groß über dem Text, die Einträge sind deshalb hoch (Daria, 2026-11-28)
   const itemHeight = Math.round(Math.min(pageHeight * 0.9, 560));
+  // Im Browser rastet die Liste nicht ein, sie rollt frei. Dort begrenzt nichts die Höhe eines Eintrags: Die Grenze
+  // schnitt in flachen Fenstern und auf kleinen Handys „Bearbeiten“, „Löschen“ und die Trennlinie ab (Daria, 2026-11-29).
+  const entryLimit = Platform.OS === 'web' ? undefined : itemHeight;
   // Challenge-Karten sind so hoch wie ihr Inhalt, ohne Leerraum über den Knöpfen (Daria, 2026-11-05).
   // Die Höhen messen wir, damit das Einrasten beim Wischen trotzdem genau am Kartenanfang landet.
   const keyOf = (p: Page) => (p.kind === 'challenge' ? p.challenge.id : p.kind);
@@ -328,7 +331,7 @@ export default function ManageChallenges() {
               }
               const item = page.challenge;
               return (
-                <View style={[styles.page, { maxHeight: itemHeight }]} onLayout={measure(item.id)}>
+                <View style={[styles.page, { maxHeight: entryLimit }]} onLayout={measure(item.id)}>
                   {focused === item.id ? <View pointerEvents="none" style={[styles.focusRing, { borderColor: focusColor }]} /> : null}
                   <ChallengeCard
                     challenge={item}
@@ -770,7 +773,9 @@ const styles = StyleSheet.create({
     borderBottomColor: color.line.section,
   },
   bare: { gap: space[16], paddingBottom: space[32], borderBottomWidth: 1, borderBottomColor: color.line.section },
-  barePhoto: { width: '100%', height: 190, borderRadius: page.tileRadius },
+  // Das Foto behält sein Format 16:9 und wächst mit der Spalte, statt bei fester Höhe zum Streifen zu werden
+  // (Daria, 2026-11-29). In den Apps bleibt die Höhe 190, bis der Eintrag dort geprüft ist: Er rastet ein und ist begrenzt.
+  barePhoto: Platform.OS === 'web' ? { width: '100%', aspectRatio: 16 / 9, borderRadius: page.tileRadius } : { width: '100%', height: 190, borderRadius: page.tileRadius },
   bareHead: { flexDirection: 'row', alignItems: 'flex-start', gap: space[12], marginTop: 13 },
   bareTitle: { ...text.entryTitle, color: color.text.primary },
   bareMeta: { ...text.bodySm, color: color.text.secondary, marginTop: space[6] },
