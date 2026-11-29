@@ -18,6 +18,12 @@ import { styles as routineStyles } from './styles';
 
 /** Kreis des Tages in der breiten Ansicht, fest statt anteilig */
 const DAY = 44;
+/**
+ * Innenabstand der Tageskarte, auf allen vier Seiten gleich (Daria, 2026-11-30: „Scheinbar fehlt der Karte links
+ * Padding“). Die Fläche beim Zeigen reicht bis an die Kante der Zelle, Kreis, Ring um „heute“ und Text bleiben innen.
+ * Wochentage und Legende stehen in derselben Flucht wie die Kreise.
+ */
+const PAD = space[12];
 
 /**
  * Desktop: Monat über die ganze Breite (Daria, 2026-11-29: „Das ist die raumeffiziente Ansicht“). Sieben Spalten, je
@@ -167,20 +173,18 @@ export function DayMonthSwitch({ value }: { value: 'day' | 'month' }) {
 
 const styles = StyleSheet.create({
   wrap: { gap: space[16] },
-  legend: { marginTop: 0 },
+  legend: { marginTop: 0, paddingLeft: PAD },
   head: { flexDirection: 'row', alignItems: 'center', gap: space[16] },
   month: { ...text.pageTitle, color: color.text.primary },
   // Wie die Pfeile über dem Tag (routine/styles.ts, arrowWide)
   arrow: { width: 40, height: 40, borderRadius: 999, alignItems: 'center', justifyContent: 'center', borderWidth: isKlartext ? stroke.primary : stroke.thin, borderColor: isKlartext ? color.text.primary : color.line.hairline },
   flex: { flex: 1 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 0 },
-  weekday: { width: `${100 / 7}%`, ...text.meta, color: color.text.secondary, paddingBottom: space[8] },
+  weekday: { width: `${100 / 7}%`, ...text.meta, color: color.text.secondary, paddingLeft: PAD, paddingBottom: space[8] },
   cell: {
     width: `${100 / 7}%`,
     minHeight: 104,
-    paddingTop: space[8],
-    paddingRight: space[12],
-    paddingBottom: space[8],
+    padding: PAD,
     gap: space[4],
     borderTopWidth: stroke.thin,
     borderTopColor: color.line.hairline,
