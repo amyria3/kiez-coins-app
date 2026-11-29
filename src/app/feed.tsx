@@ -1038,6 +1038,18 @@ export default function FeedScreen() {
 
   // Desktop (Daria, 2026-11-28): rechte Spalte mit der Zusammenfassung zum gewählten Feed, ab 1200 px
   const asideOn = wideNav && !composing && !routineActive && !searching;
+  /**
+   * Einstellungen der Seite als schwebende Pille (Daria, 2026-11-29). Kalender in der Routine, Weiterposten in den
+   * öffentlichen Feeds. Mit rechter Spalte sitzt sie an deren unterer Kante, auf einer Linie mit „Etwas posten“ links
+   * (Daria, 2026-11-29: Pille „mitten über den Karten statt an einer Kante“).
+   */
+  const settingsPill = (dock: boolean) =>
+    wideNav && !composing && routineShown && calendarOn ? (
+      <FloatingPill dock={dock} icon="settings" label={t('Kalender')} onPress={() => router.push({ pathname: '/account/features', params: { abschnitt: 'kalender' } })} />
+    ) : wideNav && !composing && !routineShown && crosspostOn && (tab === 'nearby' || tab === 'everywhere') ? (
+      // Zahnrad wie beim Kalender: Die Pille öffnet Einstellungen, der Flieger steht fürs Senden
+      <FloatingPill dock={dock} icon="settings" label={t('Weiterposten')} onPress={() => router.push({ pathname: '/account/features', params: { abschnitt: 'weiterposten' } })} />
+    ) : null;
   const summaryScope = useMemo<FeedScope | null>(
     () =>
       tab === 'nearby'
@@ -1333,13 +1345,8 @@ export default function FeedScreen() {
         </Animated.View>
         {/* Desktop: Einstellungen der Seite als schwebende Pille unten rechts (Daria, 2026-11-29). Kalender in der
             Routine, Weiterposten in den öffentlichen Feeds, in denen Posts weitergehen können. */}
-        {wideNav && !composing && routineShown && calendarOn ? (
-          <FloatingPill icon="settings" label={t('Kalender')} onPress={() => router.push({ pathname: '/account/features', params: { abschnitt: 'kalender' } })} />
-        ) : wideNav && !composing && !routineShown && crosspostOn && (tab === 'nearby' || tab === 'everywhere') ? (
-          // Zahnrad wie beim Kalender: Die Pille öffnet Einstellungen, der Flieger steht fürs Senden (Daria, 2026-11-29:
-          // „Der Button führt zu Einstellungen“)
-          <FloatingPill icon="settings" label={t('Weiterposten')} onPress={() => router.push({ pathname: '/account/features', params: { abschnitt: 'weiterposten' } })} />
-        ) : null}
+        {/* Ohne rechte Spalte schwebt die Pille unten rechts über dem Inhalt; mit ihr sitzt sie an deren Kante (unten) */}
+        {asideOn ? null : settingsPill(false)}
         {composing ? (
           <Animated.View
             style={[
@@ -1388,6 +1395,7 @@ export default function FeedScreen() {
             onChallenge={openChallenge}
             onOwn={openRoutine}
           />
+          {settingsPill(true)}
         </DesktopAside>
       ) : null}
     </View>

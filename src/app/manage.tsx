@@ -773,7 +773,7 @@ function GroupDoneCard({
                     .join(' · ')}
                 </Text>
               </View>
-              <Icon name="chevron-right" size={size.icon} color={color.text.secondary} />
+              <Icon name="chevron-right" size={size.icon} color={color.icon.trail ?? color.text.secondary} />
             </Pressable>
           );
         })}
@@ -830,7 +830,7 @@ function DeletedCard({
                   </Text>
                 </View>
                 <View style={open ? styles.chevronUp : styles.chevronDown}>
-                  <Icon name="chevron-right" size={size.icon} color={color.text.secondary} />
+                  <Icon name="chevron-right" size={size.icon} color={color.icon.trail ?? color.text.secondary} />
                 </View>
               </Pressable>
               {open ? (

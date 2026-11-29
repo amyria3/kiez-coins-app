@@ -431,7 +431,7 @@ export function DayStack({ cards, enter = 0 }: { cards: ReactElement[]; enter?: 
             style={({ pressed }) => [styles.toggle, pressed && styles.pressed]}
           >
             <View style={{ transform: [{ rotate: open ? '-90deg' : '90deg' }] }}>
-              <Icon name="chevron-right" size={16} color={color.text.secondary} />
+              <Icon name="chevron-right" size={16} color={color.icon.trail ?? color.text.secondary} />
             </View>
             <Text style={styles.toggleText}>{open ? 'Zusammenschieben' : 'Auffächern'}</Text>
           </Pressable>

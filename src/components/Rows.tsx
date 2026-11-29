@@ -130,7 +130,7 @@ export function NavRow({ label, value, tone = 'default', iconEnd = 'chevron-righ
     >
       <Text style={[styles.value, styles.flex, tone === 'danger' && { color: color.accent.signal }]}>{label}</Text>
       {value ? <Text style={styles.label}>{value}</Text> : null}
-      <Icon name={iconEnd} size={size.icon} color={color.text.secondary} />
+      <Icon name={iconEnd} size={size.icon} color={color.icon.trail ?? color.text.secondary} />
     </Pressable>
   );
 }
@@ -211,7 +211,7 @@ export function NavGroupRow({
           </Text>
         ) : null}
       </View>
-      <Icon name="chevron-right" size={size.icon} color={color.text.secondary} />
+      <Icon name="chevron-right" size={size.icon} color={color.icon.trail ?? color.text.secondary} />
     </Pressable>
   );
 }
