@@ -21,3 +21,6 @@ create policy "Geschickte private Posts lesen" on public.challenges for select t
          and m.sender_id = challenges.author_id
     )
   );
+
+-- Schnell finden, wem ein Post geschickt wurde
+create index if not exists messages_challenge_idx on public.messages (challenge_id, recipient_id) where challenge_id is not null;
