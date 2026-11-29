@@ -28,6 +28,7 @@ import { journeyEntries, journeyMood, journeyMoodText, type JourneyEntry } from 
 import { useStore } from '../data/store';
 import { color, page, radius, size, space, text } from '../theme/tokens';
 import { usePageGutter, useColumnGap, useDesktop } from '../theme/layout';
+import { isKlartext } from '../theme/look';
 import { ShipWaves } from '../components/ShipWaves';
 import { getLanguage, t } from '../data/texts';
 import { useGoBack } from '../lib/goBack';
@@ -294,7 +295,8 @@ const styles = StyleSheet.create({
     borderBottomRightRadius: page.heroRadius,
     overflow: 'hidden',
   },
-  community: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: 3, rowGap: space[8] },
+  // Klartext: Icons stehen mit einem Wortabstand zum Text, nie eingeklemmt (Daria, 2026-11-29)
+  community: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: isKlartext ? space[6] : 3, rowGap: space[8] },
   communityIcons: { flexDirection: 'row', alignItems: 'center', gap: space[6] },
   communityText: { ...text.label, color: COMMUNITY },
   task: {
