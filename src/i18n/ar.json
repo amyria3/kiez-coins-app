@@ -1480,5 +1480,8 @@
   "Mein Profil": "ملفي الشخصي",
   "Digitale Visitenkarte": "بطاقة العمل الرقمية",
   "Tag und Uhrzeit zeigen": "عرض اليوم والوقت",
-  "Nur Uhrzeit zeigen": "عرض الوقت فقط"
+  "Nur Uhrzeit zeigen": "عرض الوقت فقط",
+  "{n, plural, one {Heute steht bei Dir # Termin an, um {zeit}.} other {Heute stehen bei Dir # Termine an, der nächste um {zeit}.}}": "{n, plural, one {لديك اليوم موعد واحد، الساعة {zeit}.} two {لديك اليوم موعدان، التالي الساعة {zeit}.} few {لديك اليوم # مواعيد، التالي الساعة {zeit}.} many {لديك اليوم # موعدًا، التالي الساعة {zeit}.} other {لديك اليوم # موعد، التالي الساعة {zeit}.}}",
+  "{n, plural, one {Heute steht bei Dir # Termin an.} other {Heute stehen bei Dir # Termine an.}}": "{n, plural, one {لديك اليوم موعد واحد.} two {لديك اليوم موعدان.} few {لديك اليوم # مواعيد.} many {لديك اليوم # موعدًا.} other {لديك اليوم # موعد.}}",
+  "{n, plural, one {und # weitere} other {und # weitere}}": "{n, plural, one {وواحد آخر} two {واثنان آخران} other {و# أخرى}}"
 }

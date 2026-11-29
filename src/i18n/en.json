@@ -1959,5 +1959,8 @@
   "So sehen Dich andere": "How others see you",
   "Mein Profil": "My profile",
   "Tag und Uhrzeit zeigen": "Show day and time",
-  "Nur Uhrzeit zeigen": "Show time only"
+  "Nur Uhrzeit zeigen": "Show time only",
+  "{n, plural, one {Heute steht bei Dir # Termin an, um {zeit}.} other {Heute stehen bei Dir # Termine an, der nächste um {zeit}.}}": "{n, plural, one {You have # event today, at {zeit}.} other {You have # events today, the next one at {zeit}.}}",
+  "{n, plural, one {Heute steht bei Dir # Termin an.} other {Heute stehen bei Dir # Termine an.}}": "{n, plural, one {You have # event today.} other {You have # events today.}}",
+  "{n, plural, one {und # weitere} other {und # weitere}}": "{n, plural, one {and # more} other {and # more}}"
 }

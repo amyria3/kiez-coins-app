@@ -1457,5 +1457,8 @@
   "Mein Profil": "Mon profil",
   "Digitale Visitenkarte": "Carte de visite numérique",
   "Tag und Uhrzeit zeigen": "Afficher le jour et l’heure",
-  "Nur Uhrzeit zeigen": "Afficher seulement l’heure"
+  "Nur Uhrzeit zeigen": "Afficher seulement l’heure",
+  "{n, plural, one {Heute steht bei Dir # Termin an, um {zeit}.} other {Heute stehen bei Dir # Termine an, der nächste um {zeit}.}}": "{n, plural, one {Tu as # rendez-vous aujourd’hui, à {zeit}.} other {Tu as # rendez-vous aujourd’hui, le prochain à {zeit}.}}",
+  "{n, plural, one {Heute steht bei Dir # Termin an.} other {Heute stehen bei Dir # Termine an.}}": "{n, plural, one {Tu as # rendez-vous aujourd’hui.} other {Tu as # rendez-vous aujourd’hui.}}",
+  "{n, plural, one {und # weitere} other {und # weitere}}": "{n, plural, one {et # autre} other {et # autres}}"
 }

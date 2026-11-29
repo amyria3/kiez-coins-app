@@ -1459,5 +1459,8 @@
   "Mein Profil": "Мій профіль",
   "Digitale Visitenkarte": "Цифрова візитна картка",
   "Tag und Uhrzeit zeigen": "Показати день і час",
-  "Nur Uhrzeit zeigen": "Показати лише час"
+  "Nur Uhrzeit zeigen": "Показати лише час",
+  "{n, plural, one {Heute steht bei Dir # Termin an, um {zeit}.} other {Heute stehen bei Dir # Termine an, der nächste um {zeit}.}}": "{n, plural, one {Сьогодні в тебе # зустріч, о {zeit}.} few {Сьогодні в тебе # зустрічі, найближча о {zeit}.} many {Сьогодні в тебе # зустрічей, найближча о {zeit}.} other {Сьогодні в тебе # зустрічі, найближча о {zeit}.}}",
+  "{n, plural, one {Heute steht bei Dir # Termin an.} other {Heute stehen bei Dir # Termine an.}}": "{n, plural, one {Сьогодні в тебе # зустріч.} few {Сьогодні в тебе # зустрічі.} many {Сьогодні в тебе # зустрічей.} other {Сьогодні в тебе # зустрічі.}}",
+  "{n, plural, one {und # weitere} other {und # weitere}}": "{n, plural, one {і ще #} few {і ще #} many {і ще #} other {і ще #}}"
 }
