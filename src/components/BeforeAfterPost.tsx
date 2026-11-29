@@ -327,8 +327,9 @@ const styles = StyleSheet.create({
   },
   title: { ...text.cardTitle, color: color.text.onPhoto },
   // Look „Kiez“
-  // Höchstens so breit wie auf dem größten Handy (FEED_POST_MAX_WIDTH), linksbündig mit der Spalte
-  post: { paddingHorizontal: space[16], width: '100%', maxWidth: FEED_POST_MAX_WIDTH },
+  // Höchstens so breit wie auf dem größten Handy (FEED_POST_MAX_WIDTH), mittig in der Spalte wie der Umschalter darüber
+  // (Daria, 2026-11-29: „wieder nicht klar, wie sich Platz rechts und links verteilt“)
+  post: { paddingHorizontal: space[16], width: '100%', maxWidth: FEED_POST_MAX_WIDTH, alignSelf: 'center' },
   actions: { flexDirection: 'row', alignItems: 'center', paddingTop: space[4] },
   // In Mono so groß, dass die Zahl neben den größeren Linien-Icons optisch gleich groß wirkt (Daria, 2026-11-26)
   count: { ...(isMono ? text.countLarge : text.bodyLarge), color: color.text.primary, fontVariant: ['tabular-nums'] },
