@@ -1,4 +1,4 @@
-// Schreibt src/components/icons/kiezSvgs.ts aus kiez.mjs und fit.json: node scripts/icons-kiez/gen.mjs
+// Schreibt scripts/icons-kiez/kiezSvgs.ts aus kiez.mjs und fit.json: node scripts/icons-kiez/gen.mjs
 import fs from 'fs';
 import { motifs } from './kiez.mjs';
 const { fits } = JSON.parse(fs.readFileSync('fit.json'));
@@ -72,5 +72,5 @@ export function kiezSvg(name: KiezName, c: string, px: number, star: boolean, ui
   );
 }
 `;
-fs.writeFileSync(new URL('../../src/components/icons/kiezSvgs.ts', import.meta.url), ts);
+fs.writeFileSync(new URL('./kiezSvgs.ts', import.meta.url), ts);
 console.log('ok');
