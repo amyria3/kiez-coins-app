@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { normalizeLink } from '../lib/places';
 import { supabase } from '../lib/supabase';
+import { pastDayEntries, type PastEntry, type PastRow } from './pastDay';
 import { weekStart, dayStart, isoWeekday, kindOf, localDate, addDays, routineLabel } from './reminderDates';
 export { weekStart, isoWeekday, kindOf, goalOf, plannedGoalOf, canSkip, outOfReachOf, localDate, addDays, dueToday, dueAt, routineLabel, capitalize, TIME, parseDate, parseUntil, dateIssue, datePartial, END_OF_DAY, isRelaxed, slackOf } from './reminderDates';
 export type { ReminderKind } from './reminderDates';
@@ -256,6 +257,28 @@ export async function loadRoutineDays(from: Date, to: Date, now = new Date()): P
     byDay(r.ended_as === 'given_up' ? givenUpBy : event ? calledOffBy : cancelledBy, day, r.want);
   }
   return { done, missed, doneBy: doneNames, missedBy: missedNames, givenUpBy, cancelledBy, calledOffBy, skippedBy };
+}
+
+/**
+ * Rückblick auf einen vergangenen Tag (Daria, 2026-11-29): alle eigenen Erinnerungen mit Erledigungen und Aussetzern
+ * an dem Tag. Die Auswertung macht `pastDayEntries`. `null`, wenn etwas schiefgeht.
+ */
+export async function loadPastDay(day: string): Promise<PastEntry[] | null> {
+  const { data, error } = await supabase
+    .from('reminders')
+    .select('id, want, weekdays, created_at, archived_at, on_date, at_time, until_time, required, ended_as');
+  if (error || !data) return null;
+  const rows = data as PastRow[];
+  if (!rows.length) return [];
+  const [y, m, d] = day.split('-').map(Number);
+  const from = new Date(y, m - 1, d);
+  const ids = rows.map((r) => r.id);
+  const [doneRes, skipRes] = await Promise.all([
+    supabase.from('reminder_done').select('reminder_id, done_at').in('reminder_id', ids).gte('done_at', from.toISOString()).lt('done_at', addDays(1, from).toISOString()),
+    supabase.from('reminder_skipped').select('reminder_id, day').in('reminder_id', ids).eq('day', day),
+  ]);
+  if (doneRes.error) return null;
+  return pastDayEntries(day, rows, (doneRes.data ?? []) as { reminder_id: string; done_at: string }[], (skipRes.data ?? []) as { reminder_id: string; day: string }[]);
 }
 
 /** Ort, Telefon und Link als Spalten; leer bleibt leer */
