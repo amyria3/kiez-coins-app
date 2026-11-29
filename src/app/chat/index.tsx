@@ -11,7 +11,7 @@ import { TAB_BAR_SPACE, TabBar } from '../../components/TabBar';
 import { ChatThreadView } from '../../components/ChatThreadView';
 import { useDesktopContentWidth } from '../../components/DesktopNav';
 import { useDesktop } from '../../theme/layout';
-import { loadConversations, subscribeMessages, type Conversation } from '../../data/chat';
+import { loadConversations, subscribeMessages, type ChatMessage, type Conversation } from '../../data/chat';
 import { formatRelative } from '../../data/format';
 import { acceptFriend, errorDetail, errorText, removeFriend, type FriendLists } from '../../data/remote';
 import { useStore } from '../../data/store';
@@ -24,6 +24,9 @@ import { PageSlideProvider, usePageSlide } from '../../lib/pageSlide';
  * Route `chat` (Tab „Chats“, Sprechblase in der Tab-Leiste): Freundschaftsanfragen oben, darunter alle
  * Freund:innen mit der letzten Nachricht, neueste zuerst. Nachrichten verschwinden nach einem Monat.
  */
+/** Vorschau der letzten Nachricht: ein geschickter Post ohne Notiz heißt „Post geschickt“ (2026-11-29) */
+const previewOf = (m: ChatMessage) => m.body || (m.challengeId ? t('Post geschickt') : '');
+
 /** Desktop: Breite der Seite und der Liste links */
 const CHAT_DESKTOP_WIDTH = 1040;
 const CHAT_LIST_WIDTH = 380;
@@ -177,7 +180,7 @@ export default function Chats() {
                 {last ? <Text style={styles.time}>{formatRelative(last.createdAt)}</Text> : null}
               </View>
               <Text style={[styles.preview, unread ? styles.previewUnread : null]} numberOfLines={1}>
-                {last ? (last.senderId === currentUserId ? t('Du: {body}', { body: last.body }) : last.body) : t('Schreibe die erste Nachricht')}
+                {last ? (last.senderId === currentUserId ? t('Du: {body}', { body: previewOf(last) }) : previewOf(last)) : t('Schreibe die erste Nachricht')}
               </Text>
             </View>
             {unread ? <View style={styles.badge}><Text style={styles.badgeText}>{unread}</Text></View> : null}
