@@ -80,6 +80,8 @@ export const lineSvgs: Partial<Record<IconName, LineSvg>> = {
   behausung: ph('users-three'),
   // Challenge im Kiez: Baum wie in Darias Dorf
   village: ph('tree'),
+  // Digitale Visitenkarte: Ausweiskarte mit Person und Zeilen (2026-11-29)
+  'business-card': ph('identification-card'),
   // We-Challenge: gemeinsam geschafft
   'wir-schaffen-das': ph('hands-clapping'),
   gift: ph('gift'),

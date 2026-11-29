@@ -24,9 +24,10 @@ import { look, lookName } from '../../theme/look';
 import { MODES, useModes, useRoutineShown } from '../../data/features';
 import { useRoutineAvailable } from '../../data/routine';
 import { useGoBack } from '../../lib/goBack';
-import { myShowcases, showcasePublicLink, useShowcaseEnabled, type Showcase } from '../../data/showcase';
+import { showcasePublicLink, useCardShowcase, useShowcaseEnabled } from '../../data/showcase';
 import { installedVersionLabel } from '../../data/appRelease';
 import { PageSlideProvider, usePageSlide } from '../../lib/pageSlide';
+import { useDesktop } from '../../theme/layout';
 
 /** Route `account` (Push, aus dem Burger-Menü im Feed). Figma: `account`, `account--edit-*`. */
 export default function Account() {
@@ -59,20 +60,15 @@ export default function Account() {
       () => {},
     );
   }, [mode, me.id]);
-  // Eigene Digitale Visitenkarte (Daria, 2026-11-28): das erste Schaufenster, das für alle sichtbar und online ist.
-  // Nur dann gibt es die Karte, wie unter schaufenster/index (canShare).
-  const [cardShowcase, setCardShowcase] = useState<Showcase | null>(null);
-  useEffect(() => {
-    if (mode !== 'live' || !showcase) return;
-    let active = true;
-    myShowcases(me.id).then(
-      (list) => active && setCardShowcase(list.find((s) => s.visibility === 'public' && s.switches.online) ?? null),
-      () => {},
-    );
-    return () => {
-      active = false;
-    };
-  }, [mode, showcase, me.id]);
+  // Eigene Digitale Visitenkarte (Daria, 2026-11-28), nur mit einem Schaufenster für alle und online
+  const cardShowcase = useCardShowcase();
+  /**
+   * Am Desktop stehen „Was Du so machst“, Gruppen, Schaufenster und die Digitale Visitenkarte als eigene Einträge in der
+   * Seitenleiste (Daria, 2026-11-29: „Deine Gruppen, Dein Schaufenster und Deine Visitenkarte hätte ich gern auch
+   * hier“). Ein Ziel steht nur an einem Ort, deshalb fallen ihre Zeilen hier am Desktop weg. Am Handy bleibt die
+   * Leiste unten bei ihren fünf Feldern, und die vier Ziele bleiben hier im Menü.
+   */
+  const { desktop } = useDesktop();
   const languageName = getLanguageChoice() === 'auto' ? t('Wie das Handy') : languages.find((l) => l.code === getLanguage())?.name;
   useEffect(() => {
     if (mode === 'live') isModerator().then(setModerator);
@@ -149,7 +145,7 @@ export default function Account() {
       <FieldGroup heading label="So sehen Dich andere">
         <NavList>
           <NavRow label="Mein Profil" onPress={() => router.push({ pathname: '/user/[id]', params: { id: me.id } })} />
-          {cardShowcase ? (
+          {cardShowcase && !desktop ? (
             <NavRow
               label="Digitale Visitenkarte"
               onPress={() => router.push({ pathname: '/schaufenster/[id]/visitenkarte', params: { id: cardShowcase.id } })}
@@ -171,12 +167,12 @@ export default function Account() {
       <FieldGroup heading label="Du on KiezCoins">
         {oneGroup ? (
           <NavGroup>
-            {activityRow}
+            {desktop ? null : activityRow}
             {postsRow}
           </NavGroup>
         ) : (
           <>
-            <NavGroup>{activityRow}</NavGroup>
+            {desktop ? null : <NavGroup>{activityRow}</NavGroup>}
             <NavGroup>{postsRow}</NavGroup>
           </>
         )}
@@ -197,7 +193,7 @@ export default function Account() {
             background={color.accountCards.friendship[0]}
             onPress={() => router.push('/account/friends')}
           />
-          {modes.isVisible('groups') ? (
+          {modes.isVisible('groups') && !desktop ? (
             <NavGroupRow
               title="Meine Gruppen"
               description={groups.length === 0 ? 'Gründen oder beitreten' : groups.length === 1 ? '1 Gruppe' : t('{groups} Gruppen', { groups: groups.length })}
@@ -206,10 +202,10 @@ export default function Account() {
               onPress={() => router.push('/groups')}
             />
           ) : null}
-          {showcase && oneGroup ? showcaseRow : null}
+          {showcase && oneGroup && !desktop ? showcaseRow : null}
         </NavGroup>
         {/* „Schaufenster“, wenn Schaufenster für die Person freigeschaltet ist (Daria, 2026-11-10) */}
-        {showcase && !oneGroup ? <NavGroup>{showcaseRow}</NavGroup> : null}
+        {showcase && !oneGroup && !desktop ? <NavGroup>{showcaseRow}</NavGroup> : null}
       </FieldGroup>
       <FieldGroup heading label="App">
         <NavGroup>
