@@ -367,6 +367,12 @@ const kiezColor = {
   },
   /** Karte „Du bist dran“ in „Was Du so machst“: die eine laute Fläche über den Zielen (Daria, 2026-11-28) */
   turnCard: { bg: swatch.senf, ink: swatch.tinte, inkSoft: withAlpha(swatch.tinte, 0.82) },
+  /**
+   * Fortschritt in „Was Du so machst“ (Balken, nächstes Ziel, offene Abzeichen) in der Farbe des Bereichs statt in Grau
+   * (Designprinzipien 2026-11-29: „Kein Zustand steht nur in Grau“). `fill`: erreicht und als Nächstes, `open`: später,
+   * `track`: Rinne des Balkens. Geholt bleibt Grün.
+   */
+  progress: { fill: swatch.senf, open: withAlpha(swatch.senf, 0.55), track: withAlpha(swatch.senf, 0.2) },
   showcaseCards: {
     /** Infokarten, Services und Termine: eine Kartenfarbe (Daria, 2026-11-17) */
     card: swatch.papier,
@@ -525,6 +531,7 @@ const lightOverrides = {
     pill: light.inkSoft,
   },
   turnCard: { bg: light.senf },
+  progress: { fill: light.senf, open: withAlpha(light.senf, 0.7), track: withAlpha(light.senf, 0.3) },
   system: { bg: light.gruen, text: light.ink, crab: light.tanne },
   kater: { bubbleSolid: light.card, close: light.inkSoft },
   heart: { fill: light.gruen, outline: light.ink },
@@ -659,6 +666,8 @@ const monoOverrides = {
   },
   // Wie die Aufgaben-Karten der Routine: Senf, nur heller, Schwarz darauf
   turnCard: { bg: mono.senfHell, ink: mono.ink, inkSoft: mono.inkSoft },
+  // Mono: Bedeutung über Füllung, gefüllt Schwarz heißt erreicht oder als Nächstes, Kontur heißt offen
+  progress: { fill: mono.ink, open: mono.inkSoft, track: withAlpha(mono.ink, 0.1) },
   system: { bg: mono.surface, text: mono.ink, crab: mono.ink },
   // Der Kater spricht im Gelb seines Kreises, so hebt sich die Blase von den Karten ab (Daria, 2026-11-26)
   kater: { bubble: mono.katerGelb, bubbleSolid: mono.katerGelb, close: mono.inkSoft },
