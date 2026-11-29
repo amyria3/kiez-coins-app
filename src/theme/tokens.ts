@@ -793,7 +793,6 @@ const klartextOverrides = {
     ink: klartext.ink,
     pill: klartext.inkSoft,
     katerRing: klartext.ink,
-    cardLine: klartext.ink,
     day: klartext.white,
     hatch: withAlpha(klartext.ink, 0.28),
     bubble: { event: klartext.bubbleEvent, task: klartext.bubbleTask, saved: klartext.bubbleSaved },
@@ -814,8 +813,11 @@ function override<T>(base: T, patch: unknown): T {
 }
 
 // Theme (semantische Farben, nur diese in Komponenten verwenden)
+// Klartext: kein Verlauf und kein Rand am Gewählten, nur der Marker (2026-11-29). `override` lässt undefined stehen,
+// daher hier ausdrücklich.
+const markerOnly = (c: typeof kiezColor): typeof kiezColor => ({ ...c, nav: { ...c.nav, selectedGradient: undefined, selectedLine: undefined } });
 export const color: typeof kiezColor = isKlartext
-  ? override(override(override(kiezColor, lightOverrides), monoOverrides), klartextOverrides)
+  ? markerOnly(override(override(override(kiezColor, lightOverrides), monoOverrides), klartextOverrides))
   : isMono
   ? override(override(kiezColor, lightOverrides), monoOverrides)
   : isLight
