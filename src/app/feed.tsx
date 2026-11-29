@@ -1220,7 +1220,8 @@ export default function FeedScreen() {
             <RoutineCalendarDesktop list={routineData.list} events={routineData.events} saved={routineData.saved} />
           </DesktopAside>
         ) : (
-          <View style={styles.calendarSlot}>
+          // Desktop: Kalender so breit wie Umschalter und Stapel (Daria, 2026-11-29)
+          <View style={[styles.calendarSlot, desktop && styles.routineDesktop]}>
             <RoutineCalendarStages list={routineData.list} events={routineData.events} saved={routineData.saved} />
           </View>
         )
@@ -1237,8 +1238,8 @@ export default function FeedScreen() {
         <Animated.View style={[styles.flex, { transform: [{ translateX: swipeX }] }]} {...swipe.panHandlers}>
         {routineShown ? (
           <View
-            // Desktop: Die Karten bleiben in Lesebreite, auch wenn der Feed daneben breiter ist
-            style={[styles.flex, wideNav && styles.routineDesktop]}
+            // Desktop: Die Karten bleiben so breit wie die Umschalter, auch wenn der Feed daneben breiter ist
+            style={[styles.flex, desktop && styles.routineDesktop]}
             onTouchStart={onTouchStart}
             onTouchMove={onTouchMove}
             onTouchEnd={() => (pullStart.current = null)}
