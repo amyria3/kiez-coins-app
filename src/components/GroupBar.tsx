@@ -100,7 +100,8 @@ export function GroupBar({ groups, selectedId, onSelect, onOpen, onCreate, compa
             <Icon name="chevron-right" size={size.icon} color={color.text.primary} />
           </View>
         </Pressable>
-        <View style={styles.flex} />
+        {/* Zahnrad direkt neben dem Namen statt am rechten Rand (Daria, 2026-11-29: „muss das so weit
+            auseinanderstehen?“): Was zusammengehört, steht nah beieinander */}
         {compact ? null : (
           <IconButton
             icon="settings"
@@ -108,7 +109,6 @@ export function GroupBar({ groups, selectedId, onSelect, onOpen, onCreate, compa
             iconColor={color.text.primary}
             accessibilityLabel={t('{name} verwalten', { name: selected.name })}
             onPress={() => onOpen(selected.id)}
-            style={summary ? styles.gearFlush : undefined}
           />
         )}
       </View>
@@ -266,7 +266,8 @@ const styles = StyleSheet.create({
   // Das Zahnrad zeichnet größer als iconSize (rund 31 statt 18 pt, nachgemessen)
   gearFlush: { marginRight: -(size.touchTarget - 31) / 2 },
   summary: { gap: space[12], paddingBottom: space[8] },
-  summaryRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[12] },
+  // Avatare und Zählung nebeneinander, nicht auf die Ränder verteilt (Daria, 2026-11-29)
+  summaryRow: { flexDirection: 'row', alignItems: 'center', gap: space[16] },
   avatars: { flexDirection: 'row', alignItems: 'center' },
   avatar: { borderRadius: 999, borderWidth: 2, borderColor: color.bg.screen },
   avatarOverlap: { marginLeft: -8 },
