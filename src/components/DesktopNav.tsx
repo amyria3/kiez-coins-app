@@ -506,7 +506,7 @@ const styles = StyleSheet.create({
   labelCentered: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto' },
   /** Marker wie mit dem Textmarker gezogen: ungleiche Ecken, leicht schräg (Daria, 2026-11-29: „Eckiger“) */
   marker: { position: 'absolute', top: 2, bottom: 2, left: 0, right: 0, backgroundColor: color.nav.selectedFill, ...markerShape },
-  markerHover: { backgroundColor: color.bg.surface },
+  markerHover: { backgroundColor: color.nav.hoverFill ?? color.bg.surface },
   filledHover: { opacity: 0.9 },
   fancy: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, borderRadius: radius.full, overflow: 'hidden' },
   // Klartext: Schrift im Gewicht des Icon-Strichs (Daria, 2026-11-29: „Schrift eventuell in Hinblick auf Stärke

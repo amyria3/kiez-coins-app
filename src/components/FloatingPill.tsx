@@ -35,7 +35,7 @@ export function FloatingPill({ icon, label, onPress, dock }: { icon: IconName; l
     >
       {box.w ? (
         <Svg width={box.w} height={box.h} style={StyleSheet.absoluteFill} pointerEvents="none">
-          <Path d={handShapePath(box.w, box.h, stroke.primary / 2)} fill={hover ? (color.nav.selectedFill ?? color.bg.screen) : color.bg.screen} stroke={color.text.primary} strokeWidth={stroke.primary} />
+          <Path d={handShapePath(box.w, box.h, stroke.primary / 2)} fill={hover ? (color.nav.hoverFill ?? color.nav.selectedFill ?? color.bg.screen) : color.bg.screen} stroke={color.text.primary} strokeWidth={stroke.primary} />
         </Svg>
       ) : null}
       <View style={styles.grip} {...pan.panHandlers} accessibilityLabel={label} accessibilityHint="Ziehen verschiebt die Pille">

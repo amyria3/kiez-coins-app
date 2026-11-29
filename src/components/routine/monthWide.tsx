@@ -114,9 +114,10 @@ function WideDay({
     >
       {({ hovered }: { pressed: boolean; hovered?: boolean }) => (
         <>
-          {/* Hover: der ganze Tag liegt unter dem Marker wie das Gewählte, ohne zusätzlichen Link (Daria, 2026-11-29:
-              „Not neccessary, lass uns die Clickbarkeit anders darstellen“ zu „Tag öffnen ›“) */}
-          {hovered ? <HandFrame fill={color.nav.selectedFill ?? color.text.primary} line={color.nav.selectedFill ?? color.text.primary} seed={date.getDate()} /> : null}
+          {/* Hover: der ganze Tag liegt auf der Fläche des Zeigens, ohne zusätzlichen Link (Daria, 2026-11-29:
+              „Not neccessary, lass uns die Clickbarkeit anders darstellen“ zu „Tag öffnen ›“; „Hover - zwei
+              unterschiedliche Farben. nicht nötig“) */}
+          {hovered ? <HandFrame fill={color.nav.hoverFill ?? color.nav.selectedFill ?? color.text.primary} line={color.nav.hoverFill ?? color.nav.selectedFill ?? color.text.primary} seed={date.getDate()} /> : null}
           <View
             style={[
               routineStyles.calDay,
