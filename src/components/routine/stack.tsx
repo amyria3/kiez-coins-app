@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { Animated, Easing, PanResponder, Platform, Pressable, View, type LayoutChangeEvent, type PanResponderGestureState } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
-import { setFocusCard, useFocusCard } from '../../data/routineView';
+import { setDayHeadHeight, setFocusCard, useComposeDay, useFocusCard } from '../../data/routineView';
 import { t } from '../../data/texts';
 import { markCardSwipe } from '../../lib/cardSwipe';
 import { color } from '../../theme/tokens';
@@ -306,6 +306,20 @@ export function DayStack({ cards, enter = 0 }: { cards: ReactElement[]; enter?: 
   // Stapel, nach oben scrollt die Seite. Aufgefächert scrollt die Seite in beide Richtungen.
   const node = useRef<View>(null);
 
+  // „Neue Erinnerung“ in der Spalte offen (Daria, 2026-11-30: „die Termine aufgefächert“): Der Tag liegt offen da,
+  // schließt sie, fällt der Stapel wieder zu. Die Liste zeigt nur den gewählten Tag, das ist der Tag des Formulars.
+  const composing = !!useComposeDay();
+  const fannedForCompose = useRef(false);
+  useEffect(() => {
+    if (composing && !openRef.current) {
+      fannedForCompose.current = true;
+      setOpen(true);
+    } else if (!composing && fannedForCompose.current) {
+      fannedForCompose.current = false;
+      setOpen(false);
+    }
+  }, [composing, setOpen]);
+
   // Tippen auf einen Termin in der kurzen Liste (Daria, 2026-11-28): Karte nach vorn holen und hinscrollen
   const focus = useFocusCard();
   useEffect(() => {
@@ -498,7 +512,12 @@ export function DayHead({ label, index, count, onDay }: { label: string; index: 
   );
   if (extra) {
     return (
-      <View style={styles.headWide} onStartShouldSetResponderCapture={markCardSwipe} {...pan.panHandlers}>
+      <View
+        style={styles.headWide}
+        onStartShouldSetResponderCapture={markCardSwipe}
+        {...pan.panHandlers}
+        onLayout={(e) => setDayHeadHeight(Math.round(e.nativeEvent.layout.height))}
+      >
         <Text noTranslate style={styles.dayWide} accessibilityRole="header">
           {label}
         </Text>
