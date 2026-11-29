@@ -41,7 +41,9 @@ const SKIP = new Set([
   'Redaction', 'Rubik', 'Barriecito', 'Nothing You Could Do', 'Playwrite', 'Mono',
   'Welcome', 'Greedy', 'Worried', 'Proud', 'Curious', 'Lazy', 'right bottom', 'left bottom',
 ]);
-const isTechnical = (k) => SKIP.has(k) || /^[<(*-]|rgba?\(|\dpx\b|-webkit-|backdrop-filter/.test(k);
+// CSS-Werte: Eigenschaftslisten für Übergänge („background-color, transform“), Kurven, Positionen („top left“)
+const CSS_RE = /^[a-z]+(?:-[a-z]+)+(?:, ?[a-z]+(?:-[a-z]+)*)*$|cubic-bezier\(|^(?:top|bottom|left|right|center)(?: (?:top|bottom|left|right|center))?$/;
+const isTechnical = (k) => SKIP.has(k) || CSS_RE.test(k) || /^[<(*-]|rgba?\(|\dpx\b|-webkit-|backdrop-filter/.test(k);
 
 const norm = (s) => s.replace(/\s+/g, ' ').trim();
 const readJson = (p) => (existsSync(p) ? JSON.parse(readFileSync(p, 'utf8')) : {});
