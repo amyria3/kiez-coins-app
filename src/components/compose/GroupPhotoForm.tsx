@@ -113,7 +113,7 @@ export function useGroupPhotoForm(
   const fields = textOnly ? (
     <>
       <Text style={styles.hint}>Hier ist nichts zu tun, nur Dein Text für Eure Gruppe.</Text>
-      <SheetEditor title={title} onTitleChange={setTitle} pages={pages} onPagesChange={setPages} fontKey={sheetFont} onFontChange={setSheetFont} />
+      <SheetEditor title={title} onTitleChange={setTitle} pages={pages} onPagesChange={setPages} fontKey={sheetFont} onFontChange={setSheetFont} mentions={{ groupId }} />
       {showErrors && missingPhoto ? <Text style={styles.error}>Schreib etwas auf das Blatt.</Text> : null}
       <VeryPrivateSwitch value={veryPrivate} onChange={setVeryPrivate} />
       {place.field}
@@ -143,7 +143,7 @@ export function useGroupPhotoForm(
         />
       ) : null}
       {/* Wie beim Bild im Kiez: #InDiesemMoment fest vorn (Daria, 07.11.2026) */}
-      <TagTextField label="Dein Text" tag={PHOTO_TAG} value={body} onChangeText={setBody} maxLength={500} />
+      <TagTextField label="Dein Text" tag={PHOTO_TAG} value={body} onChangeText={setBody} maxLength={500} mentions={{ groupId }} />
       <VeryPrivateSwitch value={veryPrivate} onChange={setVeryPrivate} />
       {place.field}
       <FieldGroup label="Zeitraum">

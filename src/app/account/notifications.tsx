@@ -30,6 +30,7 @@ const CATEGORIES: { key: PushCategory; label: string; description: string }[] = 
     label: 'Challenges',
     description: 'Angenommen, Mitmachen, Erledigt gemeldet, Bestätigt, Bezahlt',
   },
+  { key: 'mentions', label: 'Erwähnungen', description: 'Jemand nennt Dich mit @ in einem Post oder Kommentar' },
   { key: 'friends', label: 'Freundschaften und Einladungen', description: 'Freundschaftsanfragen, angenommene Einladungen' },
   { key: 'showcase', label: 'Schaufenster', description: 'Neue Follower:innen, neue Fragen zu Deinen Posts' },
 ];

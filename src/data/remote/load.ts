@@ -183,15 +183,17 @@ export async function loadLiveData(userId: string): Promise<LiveData> {
   const names = new Map((namesRes.data ?? []).map((n) => [n.challenge_id as string, n.name as string]));
   const shares = new Map<string, ShareRow[]>();
   for (const s of (sharesRes.data ?? []) as ShareRow[]) shares.set(s.challenge_id, [...(shares.get(s.challenge_id) ?? []), s]);
-  const [participants, payoutLines, likeCounts, commentLikes] = await Promise.all([
+  const [participants, payoutLines, likeCounts, commentLikes, mentioned] = await Promise.all([
     loadParticipants(rows.filter((r) => r.type === 'individual').map((r) => r.id)),
     loadPayoutLines(rows.filter((r) => r.bounty_amount && PAYMENT_STATUSES.has(r.status)).map((r) => r.id)),
     loadLikeCounts(rows.map((r) => r.id)),
     loadCommentLikes(rows.flatMap((r) => (r.comments ?? []).map((c) => c.id)), userId, blocked),
+    loadMentionedIds(rows.map((r) => r.id), blocked),
     signChallengePhotos(rows),
   ]);
 
-  const ids = new Set<string>([userId]);
+  // Erwähnte Personen mitladen, damit ihr @Name im Text verlinkt ist
+  const ids = new Set<string>([userId, ...mentioned]);
   for (const r of rows) {
     ids.add(r.author_id);
     if (r.assignee_id) ids.add(r.assignee_id);
@@ -229,6 +231,17 @@ export async function loadLiveData(userId: string): Promise<LiveData> {
   };
 }
 
+/**
+ * Wer in diesen Posts oder ihren Kommentaren erwähnt ist (Migration 20261129000100_erwaehnungen).
+ * Leer bei einem Fehler, etwa solange die Tabelle noch fehlt: Dann bleiben die Namen nur farbig.
+ */
+async function loadMentionedIds(challengeIds: string[], blocked: Set<string>): Promise<string[]> {
+  if (!challengeIds.length) return [];
+  const { data, error } = await supabase.from('mentions').select('user_id').in('challenge_id', challengeIds);
+  if (error || !data) return [];
+  return [...new Set((data as { user_id: string }[]).map((r) => r.user_id))].filter((id) => !blocked.has(id));
+}
+
 /** Lädt eine einzelne Challenge neu, z. B. nach einem Statuswechsel, samt der beteiligten Profile. */
 export async function loadChallenge(
   id: string,
@@ -252,6 +265,7 @@ export async function loadChallenge(
   const payouts =
     row.bounty_amount && PAYMENT_STATUSES.has(row.status) ? (await loadPayoutLines([row.id])).get(row.id) : undefined;
   const ids = new Set([
+    ...(await loadMentionedIds([row.id], blocked)),
     row.author_id,
     ...(row.assignee_id ? [row.assignee_id] : []),
     ...row.comments.map((c) => c.author_id),
