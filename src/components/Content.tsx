@@ -676,8 +676,9 @@ export function KaterCard({
     <View style={styles.katerRow}>
       <KaterCircle size={KATER_AVATAR} pulse={isMono ? breath : undefined} />
       <Pressable accessibilityRole={role} accessibilityHint={accessibilityHint} onPress={onPress} disabled={!onPress} style={[styles.katerBubble, floating && styles.katerBubbleSolid, isMono && styles.katerBubbleGradient, isKlartext && styles.katerBubbleDrawn]}>
-        {/* Klartext: Blase mit gezeichneter Linie wie die Hinweise (Daria, 2026-11-29: „Bewusste abweichung, dass diese Sprechblase keinen Rand hat?“) */}
-        {isKlartext ? <HandFrame fill={floating ? KATER_BUBBLE_SOLID : KATER_BUBBLE} line={color.text.primary} seed={1} tail /> : null}
+        {/* Klartext: Blase mit gezeichneter Linie wie die Hinweise (Daria, 2026-11-29: „Bewusste abweichung, dass diese Sprechblase keinen Rand hat?“).
+            Weiß statt Gelb: Gelb mit Linie wirkte wie ein Klebezettel neben dem lila Kater („nicht zufrieden, irgendwie“) */}
+        {isKlartext ? <HandFrame fill={color.bg.screen} line={color.text.primary} seed={1} tail /> : null}
         {isMono ? (
           <>
             <Image source={CIRCLE_BACKDROP} style={StyleSheet.absoluteFill} contentFit="fill" />
