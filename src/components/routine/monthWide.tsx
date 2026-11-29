@@ -6,6 +6,8 @@ import { weekdayShort } from '../../data/katerRoutine';
 import { addDays, capitalize, isoWeekday, loadRoutineDays, localDate, type Reminder, type RoutineDays } from '../../data/reminders';
 import { setRoutineDay, setRoutineDesktopView } from '../../data/routineView';
 import { localeTag, t } from '../../data/texts';
+import { HandFrame } from '../HandFrame';
+import { isKlartext } from '../../theme/look';
 import { color, font, space, stroke, text } from '../../theme/tokens';
 import { Icon } from '../icons/Icon';
 import { Text } from '../T';
@@ -108,10 +110,13 @@ function WideDay({
       onPress={() => onOpen(d)}
       accessibilityRole="button"
       accessibilityLabel={`${date.getDate()}, ${t('Tag öffnen')}`}
-      style={({ hovered }: { pressed: boolean; hovered?: boolean }) => [styles.cell, hovered && styles.cellHover]}
+      style={styles.cell}
     >
       {({ hovered }: { pressed: boolean; hovered?: boolean }) => (
         <>
+          {/* Hover: der ganze Tag liegt unter dem Marker wie das Gewählte, ohne zusätzlichen Link (Daria, 2026-11-29:
+              „Not neccessary, lass uns die Clickbarkeit anders darstellen“ zu „Tag öffnen ›“) */}
+          {hovered ? <HandFrame fill={color.nav.selectedFill ?? color.text.primary} line={color.nav.selectedFill ?? color.text.primary} seed={date.getDate()} /> : null}
           <View
             style={[
               routineStyles.calDay,
@@ -140,7 +145,6 @@ function WideDay({
               {h}
             </Text>
           ))}
-          {hovered ? <Text style={styles.open} numberOfLines={1}>{t('Tag öffnen ›')}</Text> : null}
         </>
       )}
     </Pressable>
@@ -165,7 +169,8 @@ const styles = StyleSheet.create({
   legend: { marginTop: 0 },
   head: { flexDirection: 'row', alignItems: 'center', gap: space[16] },
   month: { ...text.pageTitle, color: color.text.primary },
-  arrow: { width: 40, height: 40, borderRadius: 999, alignItems: 'center', justifyContent: 'center', borderWidth: stroke.thin, borderColor: color.line.hairline },
+  // Wie die Pfeile über dem Tag (routine/styles.ts, arrowWide)
+  arrow: { width: 40, height: 40, borderRadius: 999, alignItems: 'center', justifyContent: 'center', borderWidth: isKlartext ? stroke.primary : stroke.thin, borderColor: isKlartext ? color.text.primary : color.line.hairline },
   flex: { flex: 1 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 0 },
   weekday: { width: `${100 / 7}%`, ...text.meta, color: color.text.secondary, paddingBottom: space[8] },
@@ -180,11 +185,9 @@ const styles = StyleSheet.create({
     borderTopColor: color.line.hairline,
     cursor: 'pointer',
   } as object,
-  cellHover: { borderTopWidth: stroke.primary, borderTopColor: INK },
   day: { width: DAY, height: DAY, marginBottom: space[2] },
   line: { ...text.small, color: color.text.primary },
   habit: { color: color.text.secondary },
-  open: { ...text.small, fontFamily: font.medium, color: color.text.primary, textDecorationLine: 'underline' },
   switch: { flexDirection: 'row', gap: space[20] },
   tab: { ...text.body, color: color.text.secondary, paddingBottom: space[4] },
   tabOn: { color: color.text.primary, fontFamily: font.medium, borderBottomWidth: 2, borderBottomColor: INK },

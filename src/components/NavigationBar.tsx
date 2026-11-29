@@ -8,7 +8,7 @@ import { IconButton } from './IconButton';
 import { t } from '../data/texts';
 import { SectionIndexAside, SectionIndexButton, SectionIndexMenu, useSectionIndex } from './SectionIndex';
 import { DesktopAside } from './DesktopAside';
-import { useDesktop } from '../theme/layout';
+import { useDesktop, usePageGutter } from '../theme/layout';
 
 type NavigationBarProps =
   | {
@@ -38,6 +38,7 @@ export function NavigationBar({ title, subtitle, variant, onLeadingPress, traili
   const found = useSectionIndex();
   // Ab 1200 px: Kopf in Zeile 1 des Rasters, Titel links, die Abschnitte stehen fest in der rechten Spalte
   const { wideNav } = useDesktop();
+  const gutter = usePageGutter();
   const sections = wideNav ? null : found;
   const bar = useRef<View>(null);
   const [menuTop, setMenuTop] = useState<number | null>(null);
@@ -46,7 +47,7 @@ export function NavigationBar({ title, subtitle, variant, onLeadingPress, traili
   if (variant === 'feed') {
     return (
       <Pressable
-        style={styles.bar}
+        style={[styles.bar, { paddingHorizontal: gutter }]}
         onPress={onLeadingPress}
         accessibilityRole="link"
         accessibilityLabel={t('Zum Feed')}
@@ -75,11 +76,12 @@ export function NavigationBar({ title, subtitle, variant, onLeadingPress, traili
     </>
   );
   return (
-    <View ref={bar} style={[styles.bar, wideNav && styles.barWide]} collapsable={false}>
+    <View ref={bar} style={[styles.bar, wideNav && styles.barWide, { paddingHorizontal: gutter }]} collapsable={false}>
       <IconButton
         icon={variant === 'back' ? 'chevron-left' : 'close'}
         accessibilityLabel={variant === 'back' ? t('Zurück') : t('Schließen')}
         onPress={onLeadingPress}
+        style={styles.leading}
       />
       {sections ? (
         <Pressable
@@ -95,7 +97,15 @@ export function NavigationBar({ title, subtitle, variant, onLeadingPress, traili
           {titleContent}
         </View>
       )}
-      {trailing ?? (sections ? <SectionIndexButton onPress={openSections} /> : <View style={styles.trailingSpace} />)}
+      {trailing ? (
+        <View style={styles.trailingText}>{trailing}</View>
+      ) : sections ? (
+        <View style={styles.trailingIcon}>
+          <SectionIndexButton onPress={openSections} />
+        </View>
+      ) : (
+        <View style={[styles.trailingSpace, styles.trailingIcon]} />
+      )}
       {wideNav && found ? (
         <DesktopAside>
           <SectionIndexAside entries={found} />
@@ -109,21 +119,31 @@ export function NavigationBar({ title, subtitle, variant, onLeadingPress, traili
 }
 
 const styles = StyleSheet.create({
+  /**
+   * Kopfzeile auf den Kanten des Inhalts (Daria, 2026-11-29: „Again - grid“): Die Leiste rückt so weit ein wie der
+   * Inhalt darunter (`usePageGutter`). Die Spitze des Pfeils steht auf der linken Kante, ein Textknopf rechts wie
+   * „Verwalten“ endet auf der rechten Kante. Die Tippfläche ragt dafür über die Kante hinaus.
+   */
   bar: {
     minHeight: 52,
-    padding: space[4],
+    paddingVertical: space[4],
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: color.bg.screen,
   },
   titleBlock: { flex: 1, alignItems: 'center' },
   // Zeile 1 des Desktop-Rasters: 48 px hoch ab 28 px, darunter 48 px bis zum Inhalt (ROW_TWO in DesktopNav.tsx)
-  barWide: { minHeight: space[48], height: space[48], padding: 0, marginTop: space[24] + space[4], marginBottom: space[32], paddingHorizontal: space[4] },
+  barWide: { minHeight: space[48], height: space[48], padding: 0, marginTop: space[24] + space[4], marginBottom: space[32] },
   titleWide: { alignItems: 'flex-start', paddingLeft: space[4] },
   titlePress: { minHeight: size.touchTarget, justifyContent: 'center' },
   pressed: { opacity: 0.6 },
   title: { ...text.title, color: color.text.primary, textAlign: 'center' },
   subtitle: { ...text.caption, color: color.text.secondary, textAlign: 'center' },
+  // Tippfläche 44, Icon 24 mittig (10), Spitze des Pfeils 8,8 im Icon: 18 nach links, dann steht die Spitze auf der Kante
+  leading: { marginLeft: -18 },
+  // Icon rechts: sichtbare Linie des Icons auf der Kante (gemessen am Listen-Icon); Textknopf: sein Innenabstand von 12 ragt über die Kante
+  trailingIcon: { marginRight: -4 },
+  trailingText: { marginRight: -space[12] },
   trailingSpace: { width: size.touchTarget, height: size.touchTarget },
   center: { alignItems: 'center', justifyContent: 'center' },
   feedLabel: { ...text.buttonDarkOnLight, color: color.text.primary, textAlign: 'center' },

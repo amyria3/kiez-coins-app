@@ -229,10 +229,10 @@ export default function CreatePreview() {
         )}
       </View>
       {participation && participationText(participation.max, participation.mode) ? (
-        <Text style={styles.caption}>{participationText(participation.max, participation.mode)}</Text>
+        <Text style={styles.note}>{participationText(participation.max, participation.mode)}</Text>
       ) : null}
       {participation && sharedBountyText(bountyAmount, participation.max) ? (
-        <Text style={styles.caption}>{sharedBountyText(bountyAmount, participation.max)}</Text>
+        <Text style={styles.note}>{sharedBountyText(bountyAmount, participation.max)}</Text>
       ) : null}
     </>
   );
@@ -361,6 +361,8 @@ const styles = StyleSheet.create({
   },
   statusRow: { flexDirection: 'row', alignItems: 'center', gap: space[8] },
   caption: { ...text.meta, color: color.text.secondary },
+  // Sätze stehen in der Schrift des Texts, Mono nur für Angaben wie Zeit, Ort und Zählung (Daria, 2026-11-29)
+  note: { ...text.caption, color: color.text.secondary },
   headline: { ...text.headline, color: color.text.primary },
   metrics: { flexDirection: 'row', flexWrap: 'wrap', gap: space[8] },
   metric: {

@@ -73,7 +73,7 @@ export const CoinsIcon = memo(function CoinsIcon({ height = 22 }: { height?: num
   // Klartext: Münzen als Linie in der Farbe des Betrags, Strich 1,5 pt (Daria, 2026-11-29)
   if (isKlartext) {
     const c = klartextSvgs.coins;
-    return <SvgXml xml={c.svg(color.accent.signal, (1.5 * c.height) / height)} width={(c.width / c.height) * height} height={height} />;
+    return <SvgXml xml={c.svg(color.accent.signal, (1.5 * c.height) / height, (1.5 * c.height) / height)} width={(c.width / c.height) * height + 3} height={height + 3} style={{ margin: -1.5 }} />;
   }
 
   return <SvgXml xml={coinsSvg} width={(30 / 35) * height} height={height} />;
@@ -99,7 +99,7 @@ export const CrownIcon = memo(function CrownIcon({ height = 40, fill }: { height
   // Klartext (2026-11-29): Darias Krone als Linie, Strich 1,5 pt
   if (isKlartext) {
     const c = klartextSvgs.crown;
-    return <SvgXml xml={c.svg(fill ?? color.text.primary, (1.5 * c.height) / height)} width={(c.width / c.height) * height} height={height} />;
+    return <SvgXml xml={c.svg(fill ?? color.text.primary, (1.5 * c.height) / height, (1.5 * c.height) / height)} width={(c.width / c.height) * height + 3} height={height + 3} style={{ margin: -1.5 }} />;
   }
   return (
     <SvgXml

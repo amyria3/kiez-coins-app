@@ -3,6 +3,7 @@ import { GalleryWall } from '../components/feed/GalleryFrame';
 import { RoutineCalendarDesktop, RoutineCalendarStages } from '../components/RoutineList';
 import { getCalendarLevel, setCalendarLevel, useCalendarLevel, useRoutineData, useRoutineDesktopView } from '../data/routineView';
 import { DayMonthSwitch, RoutineMonthWide } from '../components/routine/monthWide';
+import { DayHeadExtra } from '../components/routine/stack';
 import { FloatingPill } from '../components/FloatingPill';
 import { useCrosspostEnabled } from '../data/crosspost';
 import { RoutineContent } from '../components/RoutineContent';
@@ -37,7 +38,7 @@ import { takeComposeDone } from '../components/compose/compose';
 import { IconButton } from '../components/IconButton';
 import { Text } from '../components/T';
 import { t } from '../data/texts';
-import { FEED_WALL_FROM, FEED_WALL_WIDTH, useAppDimensions, useDesktop, usePageGutter } from '../theme/layout';
+import { DESKTOP_FRAME_MAX, DESKTOP_SWITCH_WIDTH, FEED_WALL_FROM, FEED_WALL_WIDTH, useAppDimensions, useDesktop, usePageGutter } from '../theme/layout';
 import { DesktopAside } from '../components/DesktopAside';
 import { useDesktopContentWidth } from '../components/DesktopNav';
 import { FeedAside } from '../components/FeedAside';
@@ -827,7 +828,11 @@ export default function FeedScreen() {
   // Desktop (Daria, 2026-11-28): ab 1200 px ist der Feed breiter als die Lesebreite, die Posts stehen als Wand
   const { desktop, wideNav } = useDesktop();
   const gutter = usePageGutter();
-  useDesktopContentWidth(wideNav ? FEED_WALL_WIDTH : undefined);
+  // Die mittlere Spalte so breit wie ihr Inhalt (Daria, 2026-11-29: „Der leere Space ist doof“): die Wand mit zwei
+  // Spalten Posts, der Tag der Routine nur so breit wie Umschalter und Stapel, der Monat so breit wie möglich
+  useDesktopContentWidth(
+    wideNav ? (routineShown ? (routineView === 'month' ? DESKTOP_FRAME_MAX : DESKTOP_SWITCH_WIDTH + 2 * gutter) : FEED_WALL_WIDTH) : undefined,
+  );
   const [listWidth, setListWidth] = useState(0);
   const wall = wideNav && listWidth >= FEED_WALL_FROM;
   // Suchfeld unter den Schaltern (Kiez und Überall)
@@ -1249,7 +1254,12 @@ export default function FeedScreen() {
         <Animated.View style={[styles.flex, { transform: [{ translateX: swipeX }] }]} {...swipe.panHandlers}>
         {routineShown && wideNav && routineView === 'month' && routineData ? (
           // Desktop: Monat über die ganze Breite (Daria, 2026-11-29: „die raumeffiziente Ansicht“)
-          <ScrollView style={styles.flex} contentContainerStyle={{ paddingTop: space[40], paddingBottom: space[48] + 48 }}>
+          <ScrollView
+            style={styles.flex}
+            // Rand rechts wie links: Alles im Feed bringt 16 px mit, der Monat auch, sonst stößt er an die Scrollleiste
+            // (Daria, 2026-11-29: „Wieder kein Space zur Scrolleiste“)
+            contentContainerStyle={{ paddingTop: space[40], paddingBottom: space[48] + 48, paddingHorizontal: space[16] }}
+          >
             <RoutineMonthWide list={routineData.list} events={routineData.events} saved={routineData.saved} />
           </ScrollView>
         ) : routineShown ? (
@@ -1260,15 +1270,12 @@ export default function FeedScreen() {
             onTouchMove={onTouchMove}
             onTouchEnd={() => (pullStart.current = null)}
           >
-            {wideNav ? (
-              // „Tag | Monat“ auch über dem Tag, an derselben Stelle wie im Monat (Daria, 2026-11-29)
-              <View style={{ alignItems: 'flex-end', paddingTop: space[16] }}>
-                <DayMonthSwitch value="day" />
-              </View>
-            ) : null}
+            {/* „Tag | Monat“ steht in der Kopfzeile des Tages rechts, wie im Monat: Datum, Pfeile, Umschalter in einer
+                Zeile auf der linken Kante (Daria, 2026-11-29: „Sehr seltsames Layout“) */}
+            <DayHeadExtra.Provider value={wideNav ? <DayMonthSwitch value="day" /> : null}>
             <RoutineContent
               // Desktop-Raster: Der Tag beginnt 48 px unter den Schaltern, auf der Linie von „Posten“ und rechter Spalte
-              topPad={wideNav ? space[16] : space[8]}
+              topPad={wideNav ? space[40] : space[8]}
               bottomPad={insets.bottom + TAB_BAR_SPACE}
               floatBottom={tabBarBottom(insets.bottom) + TAB_BAR_HEIGHT + space[8]}
               calendarInList={false}
@@ -1278,6 +1285,7 @@ export default function FeedScreen() {
                 lastY.current = y;
               }}
             />
+            </DayHeadExtra.Provider>
           </View>
         ) : (
         <FlatList
@@ -1328,7 +1336,9 @@ export default function FeedScreen() {
         {wideNav && !composing && routineShown && calendarOn ? (
           <FloatingPill icon="settings" label={t('Kalender')} onPress={() => router.push({ pathname: '/account/features', params: { abschnitt: 'kalender' } })} />
         ) : wideNav && !composing && !routineShown && crosspostOn && (tab === 'nearby' || tab === 'everywhere') ? (
-          <FloatingPill icon="send" label={t('Weiterposten')} onPress={() => router.push({ pathname: '/account/features', params: { abschnitt: 'weiterposten' } })} />
+          // Zahnrad wie beim Kalender: Die Pille öffnet Einstellungen, der Flieger steht fürs Senden (Daria, 2026-11-29:
+          // „Der Button führt zu Einstellungen“)
+          <FloatingPill icon="settings" label={t('Weiterposten')} onPress={() => router.push({ pathname: '/account/features', params: { abschnitt: 'weiterposten' } })} />
         ) : null}
         {composing ? (
           <Animated.View

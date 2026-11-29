@@ -159,7 +159,7 @@ export default function GroupDetail() {
           })}
         </View>
       </FieldGroup>
-      <Text style={styles.meta}>
+      <Text style={styles.note}>
         {isFounder
           ? 'Tippe ein Mitglied an, um sein Profil zu sehen, es zu entfernen oder ihm Deine Rolle zu geben.'
           : 'Tippe ein Mitglied an, um sein Profil zu sehen und es als Freund:in anzufragen.'}
@@ -230,4 +230,6 @@ const styles = StyleSheet.create({
   flex: { flex: 1, gap: space[2] },
   name: { ...text.bodyStrong, color: color.text.primary },
   meta: { ...text.meta, color: color.text.secondary },
+  // Sätze stehen in der Schrift des Texts, Mono nur für Angaben wie Zeit, Ort und Zählung (Daria, 2026-11-29)
+  note: { ...text.caption, color: color.text.secondary },
 });

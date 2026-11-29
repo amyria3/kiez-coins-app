@@ -518,7 +518,7 @@ export default function ChallengeDetail() {
       </View>
       ) : null}
       {sharedBounty ? (
-        <Text style={styles.caption}>
+        <Text style={styles.note}>
           {takingPart
             ? t('Die Coins werden geteilt. Dein Anteil: {share}.', { share: formatCents(shareCentsOf(challenge, currentUserId)) })
             : sharedBountyText(challenge.bountyAmount, maxParticipants(challenge))}
@@ -785,6 +785,8 @@ const styles = StyleSheet.create({
   menuDivider: { borderBottomWidth: stroke.ultraThin, borderBottomColor: color.line.hairline },
   menuText: { ...text.bodyLarge, color: color.text.primary },
   caption: { ...text.meta, color: color.text.secondary },
+  // Sätze stehen in der Schrift des Texts, Mono nur für Angaben wie Zeit, Ort und Zählung (Daria, 2026-11-29)
+  note: { ...text.caption, color: color.text.secondary },
   headline: { ...text.headline, color: color.text.primary },
   metrics: { flexDirection: 'row', flexWrap: 'wrap', gap: space[8] },
   // Icon, Bezeichnung und Wert in einer Zeile

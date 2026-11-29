@@ -2,7 +2,8 @@ import { createContext, useContext, useState, type ReactNode } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 
 import { color, size, space } from '../../theme/tokens';
-import { isLight } from '../../theme/look';
+import { isKlartext, isLight } from '../../theme/look';
+import { HandFrame } from '../HandFrame';
 import { SHEET_RATIO } from '../TextSheets';
 
 /**
@@ -16,11 +17,18 @@ import { SHEET_RATIO } from '../TextSheets';
  */
 const Wall = createContext(0);
 
+/**
+ * Klartext (Daria, 2026-11-29: „mehr Flair von nem Instafoto“, „viele Elemente erst auf Hover“): Der Rahmen gilt auch
+ * hier, als Sofortbild. Weißes Papier mit gezeichneter Linie statt Schatten, unten der breitere Rand mit den Knöpfen,
+ * die erst beim Zeigen erscheinen. Vorher galt der Rahmen nur auf der dunklen Wand, deshalb fehlte er im hellen Klartext.
+ */
+const framedLook = !isLight || isKlartext;
+
 /** Die Feed-Wand schaltet den Rahmen ein und nennt die Breite eines Bildes samt Rahmen. 0: kein Rahmen. */
 export const GalleryWall = Wall.Provider;
 
 /** Hängt der Post gerade gerahmt in der Wand? Dann sind seine Bilder eckig. */
-export const useGalleryFramed = () => useContext(Wall) > 0 && !isLight;
+export const useGalleryFramed = () => useContext(Wall) > 0 && framedLook;
 
 /** Tinte auf dem Papier des Rahmens */
 const INK = '#161616';
@@ -42,15 +50,15 @@ const iconFor = (width: number) => Math.max(16, Math.min(size.icon, Math.round(w
  */
 export function useGalleryPhotoHeight(fallback: number): number {
   const width = useContext(Wall);
-  if (!width || isLight) return fallback;
+  if (!width || !framedLook) return fallback;
   return Math.round((width - 2 * FRAME) * SHEET_RATIO);
 }
 
 /** Für die Knopfzeile: Farbe und Icon-Größe im Rahmen, sonst `null` */
 export function useGalleryActions(): { ink: string; icon: number } | null {
   const width = useContext(Wall);
-  if (!width || isLight) return null;
-  return { ink: INK, icon: iconFor(width) };
+  if (!width || !framedLook) return null;
+  return { ink: isKlartext ? color.text.primary : INK, icon: iconFor(width) };
 }
 
 /** Umschließt das Bild eines Posts, `footer` ist die Knopfzeile. Außerhalb der Wand ändert sich nichts. */
@@ -81,12 +89,13 @@ function Framed({ children, footer }: { children: ReactNode; footer?: ReactNode 
   const shown = !CAN_HOVER || hover || focus;
   return (
     <View
-      style={styles.frame}
+      style={[styles.frame, isKlartext && styles.frameDrawn]}
       onPointerEnter={() => setHover(true)}
       onPointerLeave={() => setHover(false)}
       onFocus={() => setFocus(true)}
       onBlur={() => setFocus(false)}
     >
+      {isKlartext ? <HandFrame fill={color.bg.screen} line={color.text.primary} seed={3} /> : null}
       {children}
       {footer ? <View style={[styles.footer, styles.fade, !shown && styles.hidden]}>{footer}</View> : null}
     </View>
@@ -101,6 +110,7 @@ const styles = StyleSheet.create({
     // Luft zum Text unter dem Bild
     marginBottom: space[16],
   },
+  frameDrawn: { backgroundColor: 'transparent', boxShadow: 'none' } as object,
   // Unterer Rand des Passepartouts: mehr Luft über den Knöpfen als am Bildrand
   footer: { paddingTop: space[16], paddingBottom: space[4], paddingHorizontal: space[8] },
   fade: Platform.OS === 'web' ? ({ transitionProperty: 'opacity', transitionDuration: '160ms' } as object) : {},

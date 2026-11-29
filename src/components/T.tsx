@@ -97,10 +97,30 @@ export const Text = forwardRef<RNText, Props>(function Text({ children, accessib
       ]}
       {...props}
     >
-      <InText.Provider value>{noTranslate ? children : translateChildren(children)}</InText.Provider>
+      <InText.Provider value>{mapStrings(noTranslate ? children : translateChildren(children), protectSpaces)}</InText.Provider>
     </RNText>
   );
 });
+
+const NBSP = '\u00A0';
+/**
+ * Geschützte Leerzeichen für die ganze App (Daria, 2026-11-29: „geschützte Leerzeichen nutzen“): Zahl und Wort bleiben
+ * in einer Zeile („12 geschafft“, „5 km“, „15 €“), ebenso ein kurzes Wort vor einer Zahl („um 17:00“, „Sa, 12.12.“)
+ * und der Punkt als Trenner („Peter J. · vor 1 Std.“) bleibt am Wort davor. Kurz heißt höchstens drei Buchstaben,
+ * damit keine langen Ketten entstehen, die nicht mehr umbrechen können.
+ */
+export function protectSpaces(value: string): string {
+  return value
+    .replace(/(\d) (?=[\p{L}€%°])/gu, `$1${NBSP}`)
+    .replace(/(^|[\s(])(\p{L}{1,3}\.?,?) (?=\d)/gu, `$1$2${NBSP}`)
+    .replace(/ ·/g, `${NBSP}·`);
+}
+
+function mapStrings(children: ReactNode, fn: (s: string) => string): ReactNode {
+  if (typeof children === 'string') return fn(children);
+  if (Array.isArray(children)) return Children.map(children, (child) => (typeof child === 'string' ? fn(child) : child));
+  return children;
+}
 
 function translateChildren(children: ReactNode): ReactNode {
   if (typeof children === 'string') return tPadded(children);
