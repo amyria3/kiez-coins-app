@@ -243,7 +243,7 @@ function PostDemo() {
       <Demo cue="Foto und Titel sind schon da. Veröffentliche die We-Challenge">
         <Pad>
           <DemoPhoto photo={c.image} title={c.title} />
-          <TagTextField label="Beschreibung" tag="#vorher" value={c.text} onChangeText={noop} maxLength={500} />
+          <TagTextField label="Beschreibung" tag="#vorher" value={c.text} onChangeText={noop} maxLength={500} mentions={false} />
           <NextStep on>
             <Button label="Veröffentlichen" onPress={() => setStep(2)} />
           </NextStep>

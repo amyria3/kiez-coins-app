@@ -15,6 +15,7 @@ import { useNudge } from '../Nudge';
 import { useComposeContent, type ComposeContent } from './compose';
 import { Text } from '../T';
 import { useTagColor } from '../WithMentions';
+import { MentionSuggestions, useMentionCandidates, useMentionField } from '../Mentions';
 
 /** Fortschritt „1 Vorher, 2 Einstellungen, 3 Nachher“ (Schritt 2 hieß bis 2026-11-02 „Timer“) */
 export function BeforeAfterSteps({ at }: { at: 0 | 1 | 2 }) {
@@ -56,6 +57,7 @@ export function TagTextField({
   placeholder,
   tooLong,
   maxLength = BEFORE_AFTER_TEXT_MAX,
+  mentions: mentionScope,
 }: {
   label: string;
   tag: string;
@@ -65,11 +67,15 @@ export function TagTextField({
   /** Zu langer Text (aus einem anderen Formular übernommen): Rand und Zähler in der Fehlerfarbe */
   tooLong?: boolean;
   maxLength?: number;
+  /** Wen das Feld mit @ vorschlägt: in einer Gruppe nur ihre Mitglieder, `false` keine (Post nur für mich, Rundgang) */
+  mentions?: { groupId?: string; first?: string[] } | false;
 }) {
   const [focused, setFocused] = useState(false);
   const accent = useFocusColor();
   const tagColor = useTagColor();
   const inputRef = useRef<TextInput>(null);
+  const candidates = useMentionCandidates(mentionScope === false ? { off: true } : mentionScope);
+  const mentions = useMentionField(value, onChangeText, candidates);
   return (
     <View style={styles.field}>
       <Text style={styles.label}>{t(label)}</Text>
@@ -83,7 +89,9 @@ export function TagTextField({
         <TextInput
           ref={inputRef}
           value={value}
-          onChangeText={onChangeText}
+          onChangeText={mentions.input.onChangeText}
+          selection={mentions.input.selection}
+          onSelectionChange={mentions.input.onSelectionChange}
           maxLength={maxLength}
           multiline
           scrollEnabled={false}
@@ -91,11 +99,24 @@ export function TagTextField({
           placeholderTextColor={color.text.placeholder}
           selectionColor={accent}
           accessibilityLabel={t('{label}, beginnt mit {tag}', { label: t(label), tag })}
-          onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
+          onFocus={() => {
+            setFocused(true);
+            mentions.input.onFocus();
+          }}
+          onBlur={() => {
+            setFocused(false);
+            mentions.input.onBlur();
+          }}
           style={[styles.input, Platform.OS === 'web' ? styles.inputWeb : null]}
         />
       </View>
+      <MentionSuggestions
+        suggestions={mentions.suggestions}
+        onPick={(user) => {
+          mentions.pick(user);
+          inputRef.current?.focus();
+        }}
+      />
       <View style={styles.help}>
         <Text style={[styles.helpText, tooLong ? { color: color.accent.error } : null]}>{`${value.length} / ${maxLength}`}</Text>
       </View>
@@ -174,6 +195,7 @@ export function useBeforeAfterStartForm(
         onChangeText={setBeforeText}
         placeholder="Was ist die Aufgabe oder die Ausgangslage? Erkläre kurz, worin die Me-Challenge besteht."
         tooLong={showErrors && textTooLong}
+        mentions={isPrivate ? false : { groupId }}
       />
       {!groupId && !isPrivate ? (
         <SwitchRow

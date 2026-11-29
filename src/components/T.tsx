@@ -1,4 +1,4 @@
-import { forwardRef, Children, useCallback, type ReactNode } from 'react';
+import { createContext, forwardRef, Children, useCallback, useContext, type ReactNode } from 'react';
 import { Alert, Platform, StyleSheet, Text as RNText, type TextProps } from 'react-native';
 
 import { tPadded, t, useTexts } from '../data/texts';
@@ -47,6 +47,13 @@ const WRAP_WEB_NAMES = { hyphens: 'manual', overflowWrap: 'break-word', textWrap
 const ONE_LINE_WEB = { hyphens: 'manual', overflowWrap: 'break-word' } as object;
 const wrapStyle = (noTranslate?: boolean, oneLine?: boolean) =>
   Platform.OS === 'web' ? (oneLine ? ONE_LINE_WEB : noTranslate ? WRAP_WEB_NAMES : WRAP_WEB) : null;
+/**
+ * Text in einem Text (Name, Marke, Link im Fließtext) erbt den Umbruch vom äußeren Text und setzt nur das Trennen
+ * aus. Mit eigenem `text-wrap` hob er das `nowrap` einer einzeiligen Vorschau auf, und der Rest lief unter der
+ * gekürzten Zeile weiter (2026-11-29, verlinkte @Namen im Feed am Desktop).
+ */
+const NESTED_NAME_WEB = { hyphens: 'manual' } as object;
+const InText = createContext(false);
 
 /**
  * Schrift im Ton des Themes (Daria, 2026-11-24: „eine weniger rosa Farbe, … konsistent mit gelben Buttons“): Haupt- und
@@ -64,6 +71,7 @@ function toneColor(style: TextProps['style'], tone: { primary: string; secondary
 export const Text = forwardRef<RNText, Props>(function Text({ children, accessibilityLabel, noTranslate, style, ...props }, ref) {
   useTexts();
   const tone = useSpaceText();
+  const nested = useContext(InText);
   const setRef = useCallback(
     (node: RNText | null) => {
       if (noTranslate && Platform.OS === 'web' && node) {
@@ -81,10 +89,13 @@ export const Text = forwardRef<RNText, Props>(function Text({ children, accessib
       ref={setRef}
       accessibilityLabel={accessibilityLabel ? t(accessibilityLabel) : accessibilityLabel}
       android_hyphenationFrequency={noTranslate ? 'none' : 'normal'}
-      style={[wrapStyle(noTranslate, props.numberOfLines === 1), toneColor(withKarlaSpacing(style), tone)]}
+      style={[
+        nested ? (Platform.OS === 'web' && noTranslate ? NESTED_NAME_WEB : null) : wrapStyle(noTranslate, props.numberOfLines === 1),
+        toneColor(withKarlaSpacing(style), tone),
+      ]}
       {...props}
     >
-      {noTranslate ? children : translateChildren(children)}
+      <InText.Provider value>{noTranslate ? children : translateChildren(children)}</InText.Provider>
     </RNText>
   );
 });
