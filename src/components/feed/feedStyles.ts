@@ -31,6 +31,7 @@ export const styles = StyleSheet.create({
   // Zeile der Umschalter (Daria, 2026-11-29: „breite angleichen und mittig stellen“)
   routineDesktop: { width: '100%', maxWidth: DESKTOP_SWITCH_WIDTH + 2 * space[16] },
   clip: { overflow: 'hidden' },
+  centered: { alignSelf: 'center' },
   // Etwas mehr Abstand zwischen den Posts (Daria, 2026-11-09)
   list: { gap: space[32] },
   listTop: { paddingTop: space[8] },
