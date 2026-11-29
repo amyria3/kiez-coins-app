@@ -822,6 +822,8 @@ export default function FeedScreen() {
   useDesktopContentWidth(wideNav ? FEED_WALL_WIDTH : undefined);
   const [listWidth, setListWidth] = useState(0);
   const wall = wideNav && listWidth >= FEED_WALL_FROM;
+  // Suchfeld unter den Schaltern (Kiez und Überall)
+  const searchShown = searchOn && searchTab && !composing && !routineActive;
 
   // Verschobener Post: Hinweis statt Post, solange er in diesen Reiter nicht mehr gehört
   const postItem = (challenge: Challenge): FeedItem =>
@@ -1173,7 +1175,7 @@ export default function FeedScreen() {
         </View>
       </Animated.View>
       ) : null}
-      {searchOn && searchTab && !composing && !routineActive ? (
+      {searchShown ? (
         <Animated.View
           style={[
             styles.clip,
@@ -1286,9 +1288,10 @@ export default function FeedScreen() {
           scrollEventThrottle={16}
           // Wand: Abstand als Trenner statt als `gap`, sonst schiebt der leere Listenkopf die erste Reihe aus dem Raster
           ItemSeparatorComponent={wall ? WallGap : undefined}
-          contentContainerStyle={[wall ? null : styles.list, styles.listTop, wall && styles.listTopWall, emptyItem && styles.listGrow, { paddingBottom: insets.bottom + TAB_BAR_SPACE }]}
+          contentContainerStyle={[wall ? null : styles.list, styles.listTop, wall && styles.listTopWall, wall && searchShown && styles.listTopWallSearch, emptyItem && styles.listGrow, { paddingBottom: insets.bottom + TAB_BAR_SPACE }]}
           // Kater erinnert an fällige Erinnerungen, vorerst nur mit Routine (Daria, 2026-11-10)
-          ListHeaderComponent={routineOn ? <RoutineNudge enabled onOpen={routineOn && !composing && true ? openRoutine : undefined} /> : null}
+          // In der Wand steht unter der Blase dieselbe Fuge wie zwischen den Reihen (Daria, 2026-11-29: „Padding?“)
+          ListHeaderComponent={routineOn ? <RoutineNudge enabled style={wall ? styles.wallHead : undefined} onOpen={routineOn && !composing && true ? openRoutine : undefined} /> : null}
           ListFooterComponent={emptyItem ? renderItem({ item: emptyItem }) : null}
           ListFooterComponentStyle={emptyItem ? styles.emptyFooter : undefined}
           refreshControl={
