@@ -6,6 +6,7 @@ import Svg, { Path } from 'react-native-svg';
 import { color, font, markerShape, radius, size, space, stroke, text, withAlpha } from '../theme/tokens';
 import { isKlartext, isMono, look } from '../theme/look';
 import { handShapePath } from './handShape';
+import { FancyFill } from './FancyFill';
 import { DESKTOP_ASIDE_WIDTH, DESKTOP_CONTENT_WIDTH, DESKTOP_FRAME_MAX, useDesktop } from '../theme/layout';
 import { gapsFor } from '../theme/gap';
 import { t } from '../data/texts';
@@ -313,7 +314,7 @@ function NavItem({
       style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
         styles.item,
         wide ? styles.itemWide : styles.itemRail,
-        filled && !drawnFill && { backgroundColor: role },
+        filled && !drawnFill && !isMono && { backgroundColor: role },
         drawnFill && wide && styles.itemCentered,
         isKlartext && !filled && wide && styles.itemHug,
         hovered && !selected && !filled && !isKlartext && styles.itemHover,
@@ -322,6 +323,8 @@ function NavItem({
         pressed && styles.pressed,
       ]}
     >
+      {/* Mono: Hauptaktion im Verlauf für Aufmerksamkeit (FancyFill.tsx) */}
+      {filled && isMono ? <View style={styles.fancy} pointerEvents="none"><FancyFill /></View> : null}
       {drawnFill && box.w ? (
         <Svg width={box.w} height={box.h} style={StyleSheet.absoluteFill} pointerEvents="none">
           <Path d={handShapePath(box.w, box.h)} fill={role} />
@@ -420,17 +423,22 @@ const styles = StyleSheet.create({
   itemHover: { backgroundColor: color.bg.surface },
   itemCentered: { justifyContent: 'center' },
   /** Klartext: Eintrag so breit wie Icon und Text, damit der Marker nur darunter liegt */
-  itemHug: { alignSelf: 'flex-start', paddingRight: space[16] },
+  // Links und rechts dieselbe Luft (Daria, 2026-11-29: „Wieso rechts so viel mehr Platz als links?“). Die Form lebt
+  // von den ungleichen Ecken des Markers, nicht von ungleichem Abstand.
+  itemHug: { alignSelf: 'flex-start', paddingHorizontal: space[8] },
   labelCentered: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto' },
   /** Marker wie mit dem Textmarker gezogen: ungleiche Ecken, leicht schräg (Daria, 2026-11-29: „Eckiger“) */
   marker: { position: 'absolute', top: 2, bottom: 2, left: 0, right: 0, backgroundColor: color.nav.selectedFill, ...markerShape },
   markerHover: { backgroundColor: color.bg.surface },
   filledHover: { opacity: 0.9 },
+  fancy: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, borderRadius: radius.full, overflow: 'hidden' },
   // Klartext: Schrift im Gewicht des Icon-Strichs (Daria, 2026-11-29: „Schrift eventuell in Hinblick auf Stärke
   // anpassen“). Strich 1,5 pt neben 16 bis 18 px Schrift: Space Grotesk Medium, SemiBold wirkte schwerer als das Icon.
   label: { ...text.bodyStrong, ...(isKlartext ? { fontFamily: font.medium } : null), flex: 1 },
   pressed: { opacity: 0.6 },
-  iconBox: { width: ICON_BOX, alignItems: 'center', justifyContent: 'center' },
+  // Klartext: Das Icon steht hinter dem Text und braucht keine feste Breite für bündige Namen; mit fester Breite
+  // blieb rechts neben schmalen Icons Luft im Marker
+  iconBox: { ...(isKlartext ? null : { width: ICON_BOX }), alignItems: 'center', justifyContent: 'center' },
   dot: {
     position: 'absolute',
     top: -2,
