@@ -12,7 +12,11 @@ import { Text } from './T';
  * rechts“): führt zu den Einstellungen der Seite, z. B. Kalender in der Routine, Weiterposten im Feed. An den Punkten
  * links lässt sie sich verschieben, damit sie nichts verdeckt. Tippen auf den Rest öffnet das Ziel.
  */
-export function FloatingPill({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
+/**
+ * `dock`: in der rechten Spalte am Desktop, links an ihrer Kante und unten auf der Linie von „Etwas posten“ in der
+ * Seitenleiste (DesktopNav, `side`: 28 pt Rand unten).
+ */
+export function FloatingPill({ icon, label, onPress, dock }: { icon: IconName; label: string; onPress: () => void; dock?: boolean }) {
   const pos = useRef(new Animated.ValueXY()).current;
   const [box, setBox] = useState({ w: 0, h: 0 });
   const [hover, setHover] = useState(false);
@@ -26,7 +30,7 @@ export function FloatingPill({ icon, label, onPress }: { icon: IconName; label: 
   ).current;
   return (
     <Animated.View
-      style={[styles.wrap, { transform: pos.getTranslateTransform() }]}
+      style={[styles.wrap, dock && styles.dock, { transform: pos.getTranslateTransform() }]}
       onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
     >
       {box.w ? (
@@ -59,6 +63,7 @@ export function FloatingPill({ icon, label, onPress }: { icon: IconName; label: 
 
 const styles = StyleSheet.create({
   wrap: { position: 'absolute', right: space[40], bottom: space[32], flexDirection: 'row', alignItems: 'center', height: 48, zIndex: 20 },
+  dock: { right: undefined, left: space[24], bottom: space[24] + space[4] },
   grip: { height: '100%', justifyContent: 'center', paddingLeft: space[20], paddingRight: space[8], cursor: 'grab' } as object,
   body: { flexDirection: 'row', alignItems: 'center', gap: space[8], height: '100%', paddingRight: space[24] },
   label: { ...text.label, color: color.text.primary },

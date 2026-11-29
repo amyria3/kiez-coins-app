@@ -78,7 +78,7 @@ export function DraftStrip({ target, onClose }: Props) {
           style={styles.toggleText}
         >{`${t("Deine Entwürfe")} · ${drafts.length}`}</Text>
         <View style={open ? styles.chevronUp : styles.chevronDown}>
-          <Icon name="chevron-right" size={14} color={color.text.secondary} />
+          <Icon name="chevron-right" size={14} color={color.icon.trail ?? color.text.secondary} />
         </View>
       </Pressable>
       {open ? (

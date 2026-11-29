@@ -184,6 +184,8 @@ const kiezColor = {
      * die großen bleiben Beige. Kein Lila, das steckt schon im Schriftzug (Daria, 2026-11-17). Reihenfolge wie in gearsSvgs: oben rechts, unten Mitte, unten rechts.
      */
     startGears: { 3: palette.pink, 4: swatch.senf, 5: palette.green } as Record<number, string>,
+    /** Pfeil am Ende einer Zeile (›, ↗). Ohne Wert: Nebenschrift. Klartext: Tinte wie alle Linien (Daria, 2026-11-29: „icon“) */
+    trail: undefined as string | undefined,
   },
   /**
    * Startanimation (StartKater): in jedem Look der dunkle Grund und die Zahnräder des Kiez-Looks (Daria, 2026-11-28:
@@ -784,7 +786,7 @@ const klartextOverrides = {
     placeholder: withAlpha(klartext.inkSoft, 0.7),
     mention: klartext.ink,
   },
-  icon: { large: klartext.ink, startGears: { 3: klartext.ink, 4: klartext.ink, 5: klartext.ink } as Record<number, string> },
+  icon: { large: klartext.ink, trail: klartext.ink, startGears: { 3: klartext.ink, 4: klartext.ink, 5: klartext.ink } as Record<number, string> },
   nav: {
     bar: withAlpha(klartext.white, 0.96),
     icon: klartext.ink,
