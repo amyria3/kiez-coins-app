@@ -1,4 +1,4 @@
-import { memo, useId } from 'react';
+import { memo } from 'react';
 import { View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 
@@ -6,7 +6,6 @@ import { isRtl } from '../../data/texts';
 
 import { isMono } from '../../theme/look';
 import { color as themeColor } from '../../theme/tokens';
-import { isKiezName, kiezSvg } from './kiezSvgs';
 import { lineSvgs } from './lineSvgs';
 import { iconSvgs, type IconName } from './svgs';
 
@@ -17,8 +16,6 @@ type IconProps = {
   size?: number;
   /** Waagerecht gespiegelt, z. B. die Hand „this-way“ als Zurück (Daria, 27.10.2026). In Arabisch und Hebräisch zeigt sie dann wieder nach rechts. */
   flip?: boolean;
-  /** Kiez-Leiste: Der Stern im Icon leuchtet, wo etwas an ist (gewählter Tab, Hauptaktion). Sonst bleibt die Form ohne Stern. */
-  star?: boolean;
 };
 
 /** Alle Icons etwas größer als angegeben (Daria, 21.10.2026), die Kamera nur leicht */
@@ -35,17 +32,10 @@ const MIRRORED = new Set<IconName>(['chevron-left', 'chevron-right', 'external',
  * Pfeile, Plus, Minus und Schließen bleiben in Textfarbe, ebenso alle Icons mit eigener Farbe.
  */
 const LARGE_MIN = 18;
-/**
- * Kiez-Icons der Leiste (Daria, 2026-11-29, kiezSvgs.ts): quadratisches Feld, doppelt so groß wie `size`, das Motiv
- * füllt davon höchstens 75 %. Bei size.icon (20) ist das Feld 40 und die Form bis 30 hoch, wie Darias Icons mit ×1,5.
- * Alle sechs haben dieselbe Tintenmenge, daher ohne optischen Ausgleich.
- */
-export const KIEZ_FIELD = 2;
 const GLYPHS = new Set<IconName>(['chevron-left', 'chevron-right', 'external', 'plus', 'minus', 'close']);
 
-export const Icon = memo(function Icon({ name, color = themeColor.text.primary, size, flip, star = false }: IconProps) {
+export const Icon = memo(function Icon({ name, color = themeColor.text.primary, size, flip }: IconProps) {
   const mirror = (MIRRORED.has(name) && isRtl()) !== !!flip;
-  const uid = useId().replace(/[^a-zA-Z0-9]/g, '');
   // Mono (2026-11-25): Linien-Icons, quadratisch, so hoch wie Darias Icons in derselben Größe. Das Herz ist gefüllt,
   // sobald es in der Herzfarbe erscheint (gefällt mir).
   const line = isMono ? lineSvgs[name] : undefined;
@@ -54,11 +44,6 @@ export const Icon = memo(function Icon({ name, color = themeColor.text.primary, 
     const el = <SvgXml xml={line(color, name === 'heart' && color === themeColor.accent.affection)} width={h} height={h} />;
     if (mirror) return <View style={{ transform: [{ scaleX: -1 }] }}>{el}</View>;
     return el;
-  }
-  if (!isMono && isKiezName(name)) {
-    const field = Math.round((size ?? 20) * KIEZ_FIELD);
-    const c = color === themeColor.text.primary ? themeColor.icon.large : color;
-    return <SvgXml xml={kiezSvg(name, c, field, star, uid)} width={field} height={field} />;
   }
   const icon = iconSvgs[name];
   if (color === themeColor.text.primary && !GLYPHS.has(name) && (size ?? icon.height) >= LARGE_MIN) {
