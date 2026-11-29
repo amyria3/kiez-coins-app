@@ -1164,6 +1164,11 @@ export const cardState = {
   hover: (isKlartext ? klartext.surfaceHover : color.bg.surface) as string,
   pressed: (isKlartext ? klartext.surfacePressed : color.bg.surface) as string,
   focusRing: color.text.primary,
+  /**
+   * Beim Zeigen hebt sich der Abzug um so viele Punkt (Entwurf, Daria, 2026-11-29: „leichte Bewegung up, ganz minimal“).
+   * Nur mit Maus, nicht beim Berühren und nicht bei „Bewegung reduzieren“. 0 schaltet es ab.
+   */
+  lift: 2,
 };
 
 /**

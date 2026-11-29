@@ -90,6 +90,14 @@ export function GalleryFrame({ children, footer }: { children: ReactNode; footer
 const CAN_HOVER =
   Platform.OS === 'web' && typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia('(hover: hover)').matches;
 
+/** „Bewegung reduzieren“ im System: Dann hebt sich nichts, die Helligkeit allein antwortet */
+const REDUCED_MOTION =
+  Platform.OS === 'web' &&
+  typeof window !== 'undefined' &&
+  !!window.matchMedia &&
+  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const LIFT = CAN_HOVER && !REDUCED_MOTION ? cardState.lift : 0;
+
 /** Fokus von der Tastatur, nicht vom Klick: Nur dann zeigt der Abzug seinen Fokusrahmen */
 const keyboardFocus = (target: unknown) => {
   const el = target as { matches?: (selector: string) => boolean } | null;
@@ -117,6 +125,8 @@ function Framed({ children, footer }: { children: ReactNode; footer?: ReactNode 
   const shown = !CAN_HOVER || hover || focus;
   const states = cardState.on;
   const fill = !states ? null : down ? cardState.pressed : hover || keyFocus ? cardState.hover : null;
+  // Zeigen hebt den Abzug leicht an, Drücken setzt ihn wieder ab
+  const lifted = states && LIFT > 0 && hover && !down;
   return (
     <View
       style={[
@@ -125,6 +135,7 @@ function Framed({ children, footer }: { children: ReactNode; footer?: ReactNode 
         states && styles.fill,
         fill ? { backgroundColor: fill } : null,
         states && keyFocus ? styles.focusRing : null,
+        lifted ? { transform: [{ translateY: -LIFT }] } : null,
       ]}
       onPointerEnter={() => setHover(true)}
       onPointerLeave={() => {
@@ -166,6 +177,9 @@ const styles = StyleSheet.create({
   fade: Platform.OS === 'web' ? ({ transitionProperty: 'opacity', transitionDuration: '160ms' } as object) : {},
   hidden: { opacity: 0 },
   // Helligkeit gleitet wie die Knöpfe
-  fill: Platform.OS === 'web' ? ({ transitionProperty: 'background-color', transitionDuration: '160ms' } as object) : {},
+  fill:
+    Platform.OS === 'web'
+      ? ({ transitionProperty: 'background-color, transform', transitionDuration: '160ms', transitionTimingFunction: 'ease-out' } as object)
+      : {},
   focusRing: { outlineWidth: 2, outlineStyle: 'solid', outlineColor: cardState.focusRing, outlineOffset: 2 } as object,
 });
