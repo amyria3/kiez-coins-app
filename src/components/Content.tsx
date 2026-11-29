@@ -338,7 +338,7 @@ const KRABBE_PIXEL = (() => {
   return { w, h, pixels };
 })();
 /**
- * Klartext: Kante als gezeichnete Linie statt Pixeltreppe, innen bleiben die Pixel (Daria, 2026-11-29: „Variante der
+ * Klartext: Kante als gezeichnete Linie statt Pixeltreppe, innen bleiben die Pixel (R = 1: Einbuchtungen deutlicher, Daria, 2026-11-29: „einbuchtung bisschen mehr“; vorher Daria, 2026-11-29: „Variante der
  * Krabbe mit gezeichnetem (leicht unregelmäßigen) Rand, innendrin weiter Pixel“). Die äußere Kante der Pixel wird
  * abgefahren und geglättet, eine langsame Welle macht sie leicht unregelmäßig, damit die Linie wie von Hand wirkt.
  */
@@ -371,7 +371,7 @@ const KRABBE_RAND = (() => {
   }
   // Treppen glätten: jeder Punkt wird zum Mittel seiner Nachbarn auf der Kante, danach eine langsame Welle
   const n = loop.length;
-  const R = 3;
+  const R = 1;
   const smooth = loop.map((_, i) => {
     let sx = 0;
     let sy = 0;

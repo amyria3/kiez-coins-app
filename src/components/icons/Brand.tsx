@@ -70,6 +70,11 @@ export const Wordmark = memo(function Wordmark() {
 /** Zwei Münzen hintereinander: vorn ein ganzer Kreis, hinten nur der Bogen, der hervorschaut */
 /** icon/coins mit Verlauf, Standardgröße wie im BountyBadge (19×22) */
 export const CoinsIcon = memo(function CoinsIcon({ height = 22 }: { height?: number }) {
+  // Klartext: Münzen als Linie in der Farbe des Betrags, Strich 1,5 pt (Daria, 2026-11-29)
+  if (isKlartext) {
+    const c = klartextSvgs.coins;
+    return <SvgXml xml={c.svg(color.accent.signal, (1.5 * c.height) / height)} width={(c.width / c.height) * height} height={height} />;
+  }
 
   return <SvgXml xml={coinsSvg} width={(30 / 35) * height} height={height} />;
 });
