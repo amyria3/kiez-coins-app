@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import {
   Pressable,
   ScrollView,
@@ -8,10 +8,8 @@ import {
   type NativeSyntheticEvent,
   type TextInputKeyPressEventData,
 } from 'react-native';
-import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useStore } from '../data/store';
 import {
   SHEET_FONTS,
   SHEET_SIZE_MAX,
@@ -26,6 +24,9 @@ import { color, font, space, text, typeScale } from '../theme/tokens';
 import { Text } from './T';
 import { t } from '../data/texts';
 import { openLink } from '../lib/places';
+import type { User } from '../data/types';
+import { activeMention, insertMention, mentionSuggestions } from '../lib/mentions';
+import { MentionSuggestions, MentionText, useMentionCandidates } from './Mentions';
 
 /**
  * Posts nur mit Text (Daria, 07.11.2026): Text auf Blättern in unserem gelblichen Weiß, im Format 4:5 wie
@@ -85,47 +86,29 @@ export const pagesText = (pages: string[]) => pages.join(' ').replace(/\s+/g, ' 
 export const RICH = /(https?:\/\/[^\s]+|www\.[^\s]+|@[\p{L}\p{N}_]+)/u;
 const TRAILING = /[.,!?;:)\]»“"']+$/;
 
+// Nur Links; @Namen erkennt `MentionText` wie in Kommentaren, auch mit Leerzeichen
+const LINKS = /(https?:\/\/[^\s]+|www\.[^\s]+)/u;
+
 /** Text eines Blatts: Links öffnen sich, @Namen führen zum Profil, wenn es die Person gibt. */
 export function RichSheetText({ value, linkStyle }: { value: string; linkStyle?: object }) {
-  const router = useRouter();
-  const { users } = useStore();
-  const parts = value.split(RICH);
-  return (
-    <>
-      {parts.map((part, i) => {
+  const renderLinks = (plain: string, key: number) => (
+    <Fragment key={key}>
+      {plain.split(LINKS).map((part, i) => {
         if (i % 2 === 0) return part;
-        if (part.startsWith('@')) {
-          const name = part.slice(1).toLowerCase();
-          const user = users.find((u) => u.name.toLowerCase() === name);
-          return (
-            <Text
-              key={i}
-              noTranslate
-              style={[styles.mention, linkStyle]}
-              onPress={user ? () => router.push({ pathname: '/user/[id]', params: { id: user.id } }) : undefined}
-            >
-              {part}
-            </Text>
-          );
-        }
         const rest = part.match(TRAILING)?.[0] ?? '';
         const link = rest ? part.slice(0, -rest.length) : part;
         return (
           <Text key={i} noTranslate>
-            <Text
-              noTranslate
-              style={[styles.link, linkStyle]}
-              accessibilityRole="link"
-              onPress={() => openLink(link)}
-            >
+            <Text noTranslate style={[styles.link, linkStyle]} accessibilityRole="link" onPress={() => openLink(link)}>
               {link}
             </Text>
             {rest}
           </Text>
         );
       })}
-    </>
+    </Fragment>
   );
+  return <MentionText value={value} linkStyle={[styles.mention, linkStyle]} renderPlain={renderLinks} />;
 }
 
 /** Ein Blatt zum Ansehen. Der Titel steht nur auf dem ersten. */
@@ -260,6 +243,7 @@ export function SheetEditor({
   placeholder = 'Was möchtest Du erzählen?',
   fontKey,
   onFontChange,
+  mentions: mentionScope,
 }: {
   title: string;
   onTitleChange: (title: string) => void;
@@ -269,8 +253,13 @@ export function SheetEditor({
   fontKey?: string;
   /** Neue Schrift, Größe oder Ausrichtung, zusammen als ein Wert (data/sheetFonts.ts) */
   onFontChange?: (font: string) => void;
+  /** Wen die Blätter mit @ vorschlagen, wie bei `TagTextField`; `false` keine */
+  mentions?: { groupId?: string } | false;
 }) {
   const fontsReady = useSheetFonts();
+  const candidates = useMentionCandidates(mentionScope === false ? { off: true } : mentionScope);
+  // Cursor für die @-Vorschläge; `focus` oben ist ein Ref und löst kein neues Rendern aus
+  const [caret, setCaret] = useState<Selection | null>(null);
   const style = parseSheetStyle(fontKey);
   const [width, setWidth] = useState(0);
   const m = sheetMetrics(width || 320, fontKey);
@@ -390,6 +379,23 @@ export function SheetEditor({
     update(next);
   };
 
+  // @-Erwähnung am Cursor: Vorschläge unter den Blättern (Daria, 2026-11-29)
+  const mention = caret && candidates.length ? activeMention(list[caret.page] ?? '', caret.pos) : null;
+  const found = mention ? mentionSuggestions(candidates, mention.query) : [];
+  const suggestions = found.length === 1 && found[0].name.toLocaleLowerCase() === mention?.query.toLocaleLowerCase() ? [] : found;
+  const pickMention = (user: User) => {
+    if (!caret || !mention) return;
+    const k = caret.page;
+    const next = insertMention(list[k] ?? '', mention.start, caret.pos, user.name);
+    const pages = [...list];
+    pages[k] = next.text;
+    noPull.current.delete(k);
+    update(pages);
+    focus.current = { page: k, pos: next.cursor };
+    setCaret({ page: k, pos: next.cursor });
+    placeCursor(inputs.current[k], next.cursor);
+  };
+
   const onKeyPress = (k: number) => (e: NativeSyntheticEvent<TextInputKeyPressEventData>) => {
     if (e.nativeEvent.key !== 'Backspace' || k === 0) return;
     const f = focus.current;
@@ -489,12 +495,16 @@ export function SheetEditor({
                     setCurrent(k);
                     if (redirect.current?.to === k) redirect.current = null;
                     if (focus.current?.page !== k) focus.current = { page: k, pos: value.length };
+                    setCaret(focus.current);
                   }}
                   onSelectionChange={(e) => {
                     focus.current = { page: k, pos: e.nativeEvent.selection.end };
+                    setCaret({ page: k, pos: e.nativeEvent.selection.end });
                   }}
                   onBlur={() => {
                     if (focus.current?.page === k) focus.current = null;
+                    // Später, damit ein Tipp auf einen Vorschlag noch ankommt
+                    setTimeout(() => setCaret((c) => (c?.page === k && focus.current?.page !== k ? null : c)), 200);
                   }}
                   placeholder={k === 0 ? t(placeholder) : undefined}
                   placeholderTextColor={INK_MUTED}
@@ -523,6 +533,7 @@ export function SheetEditor({
           })}
         </ScrollView>
       ) : null}
+      <MentionSuggestions suggestions={suggestions} onPick={pickMention} />
       {width && list.length > 1 ? (
         <View style={styles.dots}>
           {list.map((_, i) => (
