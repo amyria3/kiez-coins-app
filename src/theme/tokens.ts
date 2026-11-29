@@ -2,8 +2,9 @@
 // Die Namen folgen den Figma-Variablen: `color/bg/screen` → `color.bg.screen`.
 // Nach Änderungen in Figma hier abgleichen (siehe README, Abschnitt „Figma abgleichen“).
 
-import type { TextStyle } from 'react-native';
+import { Platform, type TextStyle } from 'react-native';
 
+import { WIDE_FROM } from './gap';
 import { isLight, isMono } from './look';
 
 /** Für BlurView, Systemglas und Statusleiste: dunkel im Kiez-Look, hell im Light-Modus (seit 2026-11-25) */
@@ -889,6 +890,18 @@ export const typeScale = {
 } as const;
 
 // Text Styles
+/**
+ * Lesegrößen am Desktop eine Stufe höher (Daria, 2026-11-29, Audit A3): Fließtext 16/21, Lesetext 16/24, Hilfstext 13.
+ * Am Desktop sitzt die Leserin weiter weg, 16 px ist dort der Standard im Web. Titel, Abschnitte, Kennzahlen, Knöpfe
+ * und Schrift auf Fotos bleiben: Sie sind Gestaltung, kein Lesetext, und ein Foto ist am Desktop nicht größer als am
+ * Handy. Die Stufe steht wie der Look beim Laden fest (Fensterbreite ab `WIDE_FROM`), nicht bei jeder Größenänderung,
+ * weil die Rollen in `StyleSheet.create` fest stehen.
+ */
+const DESKTOP_TYPE = Platform.OS === 'web' && typeof window !== 'undefined' && window.innerWidth >= WIDE_FROM;
+/** Eine Lesegröße: am Desktop 1 px größer mit der Zeilenhöhe `desk`, sonst `fontSize` mit `lineHeight` */
+const read = (fontSize: number, lineHeight: number, desk: number): { fontSize: number; lineHeight: number } =>
+  DESKTOP_TYPE ? { fontSize: fontSize + 1, lineHeight: desk } : { fontSize, lineHeight };
+
 export const text = {
   /**
    * Große Überschrift, z. B. „Chats“, „Was Du so machst“. Im Kiez-Look in der Unbounded wie die Begrüßung im Feed
@@ -906,45 +919,45 @@ export const text = {
   title: { fontFamily: font.regular, fontSize: typeScale.section, lineHeight: 24 },
   /** Abschnittsüberschrift auf Einstellungsseiten aus mehreren Abschnitten, z. B. Funktionen (Daria, 2026-11-10) */
   settingsHeading: isLight ? { fontFamily: font.semiBold, fontSize: typeScale.section, lineHeight: 26 } : { fontFamily: font.onPhoto, fontSize: typeScale.section, lineHeight: 26 },
-  body: { fontFamily: font.text, fontSize: typeScale.body, lineHeight: 19 },
+  body: { fontFamily: font.text, ...read(typeScale.body, 19, 21) },
   /**
    * `text/body/dark-on-color`: Fließtext dunkel auf farbiger Fläche, z. B. grüne Antworten und lila Fragen in den
    * Erklär-Blasen. Karla Regular statt Light, minimal kräftiger (Daria, 2026-11-17). Helle Schrift auf dunklem Grund
    * bleibt bei `body`.
    */
-  bodyDarkOnColor: { fontFamily: font.regular, fontSize: typeScale.body, lineHeight: 19 },
+  bodyDarkOnColor: { fontFamily: font.regular, ...read(typeScale.body, 19, 21) },
   /** Fließtext halbfett, z. B. Name im Post, Text auf kleinen Buttons */
-  bodyStrong: { fontFamily: font.semiBold, fontSize: typeScale.body, lineHeight: 19 },
+  bodyStrong: { fontFamily: font.semiBold, ...read(typeScale.body, 19, 21) },
   /** Größerer Fließtext, z. B. Menüeinträge, Zähler unter Posts */
-  bodyLarge: { fontFamily: font.regular, fontSize: typeScale.lead, lineHeight: 21 },
+  bodyLarge: { fontFamily: font.regular, ...read(typeScale.lead, 21, 23) },
   /** Zahlen neben den größeren Linien-Icons in Mono (Likes, Kommentare), Daria, 2026-11-26 */
   countLarge: { fontFamily: font.regular, fontSize: typeScale.section, lineHeight: 24 },
   /** Hinweise und Fehlermeldungen unter Formularfeldern, in beiden Looks Light (Daria, 2026-11-09) */
-  hint: { fontFamily: font.light, fontSize: typeScale.body, lineHeight: 19 },
+  hint: { fontFamily: font.light, ...read(typeScale.body, 19, 21) },
   /** Name im Chat und kleine Titel in Sprechblasen */
   cardTitleCompact: { fontFamily: font.display, fontSize: typeScale.lead, lineHeight: 22, letterSpacing: -0.2 },
   /** Zeile unter Posts, Gruppen und Kennzahl-Beschriftungen (Daria 2026-11-10) */
-  meta: { fontFamily: font.regular, fontSize: typeScale.small, lineHeight: 16 },
+  meta: { fontFamily: font.regular, ...read(typeScale.small, 16, 17) },
   /** Kleine Zusatzzeile, z. B. Ort, Untertitel, Abzeichen-Name */
-  small: { fontFamily: font.regular, fontSize: typeScale.small, lineHeight: 16 },
-  caption: { fontFamily: font.regular, fontSize: typeScale.caption, lineHeight: 15 },
+  small: { fontFamily: font.regular, ...read(typeScale.small, 16, 17) },
+  caption: { fontFamily: font.regular, ...read(typeScale.caption, 15, 16) },
   labelXs: { fontFamily: font.text, fontSize: typeScale.micro, lineHeight: 12 },
   // Ab hier: Rollen aus „Typografie sauber binden“ (Daria, 2026-11-13). Jeder Text nimmt eine Rolle.
   // Im Code danach nur noch Farbe, Ausrichtung und Hervorhebung über font.* (fett im Fließtext, ausgewählt).
   /** Beschriftung halbfett-leicht, z. B. Zustand auf Karten, Zähler, Links in Listen */
-  label: { fontFamily: font.medium, fontSize: typeScale.body, lineHeight: 20 },
+  label: { fontFamily: font.medium, ...read(typeScale.body, 20, 21) },
   /** Kleine Beschriftung, z. B. Zeile unter Erinnerungen, gewählter Reiter im Umschalter, Pillen */
-  labelSm: { fontFamily: font.medium, fontSize: typeScale.small, lineHeight: 17 },
+  labelSm: { fontFamily: font.medium, ...read(typeScale.small, 17, 18) },
   /** Kleiner Fließtext, z. B. Untertitel, Reiter im Umschalter, Bildunterschrift */
-  bodySm: { fontFamily: font.regular, fontSize: typeScale.small, lineHeight: 17 },
+  bodySm: { fontFamily: font.regular, ...read(typeScale.small, 17, 18) },
   /** Kleine Überzeile und Chips, z. B. „Termin“, „Aufgabe“ */
-  captionStrong: { fontFamily: font.medium, fontSize: typeScale.caption, lineHeight: 15 },
+  captionStrong: { fontFamily: font.medium, ...read(typeScale.caption, 15, 16) },
   /** Kleinste Marke: Zähler in Abzeichen, Tags, Schrittnummern */
   tag: { fontFamily: font.semiBold, fontSize: typeScale.caption, lineHeight: 15 },
   /** Lesetext mit mehr Zeilenabstand, z. B. Beschreibungen, Sprechblasen */
-  reading: { fontFamily: font.text, fontSize: typeScale.body, lineHeight: 22 },
+  reading: { fontFamily: font.text, ...read(typeScale.body, 22, 24) },
   /** Größerer Lesetext, z. B. Tour, Willkommen, Kater */
-  readingLarge: { fontFamily: font.text, fontSize: typeScale.lead, lineHeight: 24 },
+  readingLarge: { fontFamily: font.text, ...read(typeScale.lead, 24, 26) },
   /** Großer Name in der Leiste, z. B. Gruppe oben */
   titleLarge: { fontFamily: font.regular, fontSize: typeScale.section, lineHeight: 26 },
   /** Titel auf Erinnerungskarten */
