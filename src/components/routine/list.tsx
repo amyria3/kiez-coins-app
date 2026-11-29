@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
+import { memo, useContext, useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import { View } from 'react-native';
 
 import { eventDate, type CalendarEvent } from '../../data/calendar';
@@ -14,7 +14,7 @@ import { CalendarCard, EventCard, SavedCard, TaskCard } from './cards';
 import { MUSTARD, OLIVE, POWDER, SHOWCASE } from './constants';
 import { PastDay } from './pastDay';
 import { Motion, PageLock, Saved, noLock, useLater, useNow } from './shared';
-import { DayHead, DayStack, SortButton } from './stack';
+import { DayHead, DayHeadExtra, DayStack, SortButton } from './stack';
 import { stackStyles, styles } from './styles';
 import { setKaterLine, setRoutineDay, useRoutineDay } from '../../data/routineView';
 import { Text } from '../T';
@@ -201,6 +201,7 @@ export const RoutineList = memo(function RoutineList({
     setKaterLine(katerText);
   }, [katerText]);
   const [byType, setByType] = useState(false);
+  const dayExtra = useContext(DayHeadExtra);
   const shownGroups = groups.filter((g) => g.cards.length);
   // Der Knopf lohnt sich erst, wenn mehr als eine Art Karten am Tag liegt
   const canSort = shownGroups.length > 1;
@@ -237,6 +238,12 @@ export const RoutineList = memo(function RoutineList({
           ) : (
             <Text style={styles.dayBar}>{t('Noch nichts an diesem Tag.')}</Text>
           )}
+        </View>
+      ) : dayExtra ? (
+        // Ohne Tageskopf steht „Tag | Monat“ trotzdem an seiner Stelle rechts
+        <View style={stackStyles.headWide}>
+          <View style={stackStyles.flex} />
+          {dayExtra}
         </View>
       ) : null}
     </PageLock.Provider>

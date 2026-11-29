@@ -36,5 +36,6 @@ export function GroupInvite({ group }: { group: Group }) {
 }
 
 const styles = StyleSheet.create({
-  meta: { ...text.meta, color: color.text.secondary },
+  // Sätze stehen in der Schrift des Texts, Mono nur für Angaben wie Zeit, Ort und Zählung (Daria, 2026-11-29)
+  meta: { ...text.caption, color: color.text.secondary },
 });

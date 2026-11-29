@@ -732,7 +732,9 @@ const styles = StyleSheet.create({
   pageHeadTitleVeryLong: { ...text.pageTitleVeryLong },
   pageHeadNote: { ...text.label, color: color.text.secondary, marginTop: space[8] },
   // Ohne Bild im Kopf braucht er keine Höhe für das Bild, nur Luft über der Überschrift, wie der Kopf in Mono
-  pageHeadNoArt: { minHeight: 0, paddingTop: space[32] },
+  // Ab 1200 px steht die Überschrift auf Zeile 2 des Rasters, oben bündig mit dem ersten Eintrag der Seitenleiste und
+  // „Auf dieser Seite“ rechts (Daria, 2026-11-29: „Grid?“). Gemessen: Kopfleiste bis 124 px, mit 32 stand sie 17 px tiefer.
+  pageHeadNoArt: { minHeight: 0, paddingTop: 15 },
   pageHeadFixed: { marginHorizontal: 0, marginTop: 0, marginBottom: 0 },
   // Sehr lange Zeilen: Der Kater steht kleiner und bleibt erkennbar
   pageHeadCatSmall: { right: -36, bottom: space[16] },

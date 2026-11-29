@@ -16,7 +16,8 @@ import { color, radius, size, space, stroke, text } from '../theme/tokens';
 import { localeTag, t } from '../data/texts';
 import { useGoBack } from '../lib/goBack';
 import { KeyboardArea } from './Keyboard';
-import { isMono } from '../theme/look';
+import { isKlartext, isMono } from '../theme/look';
+import { HandFrame } from './HandFrame';
 
 /**
  * Unterhaltung mit einer Freund:in (Route `chat/[id]`). Eigene Nachrichten rechts in Lila, die der anderen links.
@@ -158,8 +159,13 @@ export function ChatThreadView({ id, name, embedded = false, onRead }: { id: str
                   onPress={() => toggleDate(item.id)}
                   accessibilityRole="button"
                   accessibilityHint={open ? t('Nur Uhrzeit zeigen') : t('Tag und Uhrzeit zeigen')}
-                  style={[styles.bubble, mine ? styles.bubbleMine : styles.bubbleTheirs, item.challengeId ? styles.bubblePost : null]}
+                  style={[styles.bubble, mine ? styles.bubbleMine : styles.bubbleTheirs, item.challengeId ? styles.bubblePost : null, isKlartext && styles.bubbleDrawn]}
                 >
+                  {/* Klartext: dieselbe gezeichnete Blase wie Frage und Antwort (Daria, 2026-11-29: „Wieder nicht einheitlich“).
+                      Eigene in Tinte, Spitze rechts; fremde weiß mit Linie, Spitze links. */}
+                  {isKlartext ? (
+                    <HandFrame fill={mine ? color.text.primary : color.bg.screen} line={color.text.primary} seed={item.id.length} tail={mine ? 'right' : true} />
+                  ) : null}
                   {item.challengeId ? <PostCard id={item.challengeId} mine={mine} /> : null}
                   {item.body ? (
                     <Text style={[styles.body, mine ? styles.bodyMine : null, item.challengeId ? styles.inset : null]} selectable>
@@ -268,6 +274,7 @@ const styles = StyleSheet.create({
   bubble: { maxWidth: '80%', paddingVertical: space[8], paddingHorizontal: space[12], borderRadius: radius.xl, gap: space[2] },
   bubbleMine: { backgroundColor: color.accent.primary, borderBottomRightRadius: space[4] },
   bubbleTheirs: { backgroundColor: color.bg.surface, borderBottomLeftRadius: space[4] },
+  bubbleDrawn: { backgroundColor: 'transparent' },
   body: { ...text.body, color: color.text.primary },
   bodyMine: { color: color.text.onAccent },
   time: { ...text.caption, color: color.text.secondary, alignSelf: 'flex-end' },

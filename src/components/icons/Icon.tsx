@@ -53,8 +53,15 @@ export const Icon = memo(function Icon({ name, color = themeColor.text.primary, 
   if (drawn) {
     const h = Math.round((size ?? icon.height) * (name === 'camera' ? CAMERA_SCALE : ICON_SCALE) * (OPTICAL[name] ?? 1));
     const w = (drawn.width / drawn.height) * h;
-    // Strich 1,5 pt in jeder Größe: in Einheiten der viewBox umgerechnet
-    const el = <SvgXml xml={drawn.svg(color, (1.5 * drawn.height) / h)} width={w} height={h} />;
+    // Strich 1,5 pt in jeder Größe: in Einheiten der viewBox umgerechnet. Rundum 1,5 pt Luft, damit keine Linie den
+    // Rand berührt (Daria, 2026-11-29: „Icons nie abschneiden“). Die Luft ragt über den Platz des Icons hinaus, die
+    // Zeichnung und der Platz im Layout bleiben gleich groß.
+    const unit = drawn.height / h;
+    const pad = 1.5 * unit;
+    const out = 1.5;
+    const el = (
+      <SvgXml xml={drawn.svg(color, 1.5 * unit, pad)} width={w + 2 * out} height={h + 2 * out} style={{ margin: -out }} />
+    );
     if (mirror) return <View style={{ transform: [{ scaleX: -1 }] }}>{el}</View>;
     return el;
   }
