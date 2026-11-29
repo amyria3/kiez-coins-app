@@ -110,11 +110,13 @@ export function DayStack({ cards, enter = 0 }: { cards: ReactElement[]; enter?: 
       const cy = pos === 0 ? 0 : Math.max(depth * PEEK, frontH - h(k) + depth * PEEK);
       if (pos <= PEEK_MAX) closedH = Math.max(closedH, cy + h(k) * (1 - depth * 0.035));
       const closed = { x: pos === 0 ? 0 : shiftOf(k), y: cy, r: pos === 0 ? 0 : tiltOf(k) * 0.6, s: 1 - depth * 0.035, o: pos > PEEK_MAX ? 0 : 1 };
-      // Offen: gerafter Bogen, in der Mitte am weitesten zur Seite, oben leicht nach links, unten nach rechts geneigt
+      // Offen: gerafter Bogen, in der Mitte am weitesten zur Seite, oben leicht nach links, unten nach rechts geneigt.
+      // Alle Karten in voller Breite: Gleiche Bausteine sind gleich breit (Designprinzipien 2026-11-29, Abweichung 5).
+      // Nur zu, im Stapel, werden die hinteren kleiner, damit man die Tiefe sieht.
       const k2 = rows.indexOf(k);
       const u = n > 1 ? k2 / (n - 1) : 1;
       const bow = Math.sin(u * Math.PI);
-      const fanned = { x: bow * ARC + shiftOf(k) * 0.6, y: fanY.get(k) ?? 0, r: (u - 0.5) * 4 - bow + tiltOf(k) * 0.3, s: 1 - (1 - u) * 0.03, o: 1 };
+      const fanned = { x: bow * ARC + shiftOf(k) * 0.6, y: fanY.get(k) ?? 0, r: (u - 0.5) * 4 - bow + tiltOf(k) * 0.3, s: 1, o: 1 };
       const mix = (a: number, b: number) => a + (b - a) * fan;
       out.set(k, { x: mix(closed.x, fanned.x), y: mix(closed.y, fanned.y), r: mix(closed.r, fanned.r), s: mix(closed.s, fanned.s), o: mix(closed.o, fanned.o) });
     });
