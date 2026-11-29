@@ -1,6 +1,8 @@
 import { useLayoutEffect, useSyncExternalStore } from 'react';
 import { Platform, useWindowDimensions } from 'react-native';
 
+import { BROAD_FROM, WIDE_FROM, gapsFor, widthClassOf, type Gaps } from './gap';
+
 /**
  * Größte Breite der App im Browser. Breitere Fenster zeigen die App mittig in dieser Breite,
  * wie auf einem Telefon. Muss zu `max-width` von `#root` in `public/index.html` passen.
@@ -50,8 +52,8 @@ export function useWideWeb() {
  * `DESKTOP_CONTENT_WIDTH`. Ab `DESKTOP_WIDE_FROM` gibt es die rechte Spalte, ab `DESKTOP_LABELS_FROM` zeigt die Seitenleiste die Namen neben den Icons. Breite öffentliche
  * Seiten (`useWideWeb`) haben ihren eigenen Aufbau und keine Seitenleiste.
  */
-export const DESKTOP_FROM = 680;
-export const DESKTOP_WIDE_FROM = 1200;
+export const DESKTOP_FROM = WIDE_FROM;
+export const DESKTOP_WIDE_FROM = BROAD_FROM;
 /** Ab hier zeigt die Seitenleiste die Namen: sobald sie neben die Lesebreite passt (Daria, 2026-11-28: „Hier ist ja noch Platz für die Seitenleiste“). */
 export const DESKTOP_LABELS_FROM = 880;
 /** Ab hier stehen zwei Flächen nebeneinander (Chats, Post-Detail) */
@@ -103,4 +105,14 @@ export function useAppDimensions() {
   if (Platform.OS !== 'web') return window;
   const max = isWideWeb() ? WEB_WIDE_MAX_WIDTH : isDesktopWidth(window.width) ? DESKTOP_CONTENT_WIDTH : WEB_MAX_WIDTH;
   return { ...window, width: Math.min(window.width, max) };
+}
+
+/**
+ * Abstandsrollen zur aktuellen Breite (`src/theme/gap.ts`, Designprinzipien 2026-11-29). Handy und Apps bekommen
+ * immer die Werte der kleinsten Klasse, da die Desktop-Fassung nur im Browser greift.
+ */
+export function useGap(): Gaps {
+  const { width } = useWindowDimensions();
+  const { desktop } = useDesktop();
+  return gapsFor(widthClassOf(width, desktop));
 }
