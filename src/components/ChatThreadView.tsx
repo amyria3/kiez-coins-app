@@ -140,6 +140,7 @@ export function ChatThreadView({ id, name, embedded = false, onRead }: { id: str
           ref={listRef}
           inverted
           data={items}
+          extraData={dated}
           keyExtractor={(m) => m.id}
           contentContainerStyle={styles.list}
           keyboardDismissMode="interactive"
@@ -155,6 +156,7 @@ export function ChatThreadView({ id, name, embedded = false, onRead }: { id: str
               <View style={[styles.bubbleRow, mine ? styles.right : styles.left]}>
                 <Pressable
                   onPress={() => toggleDate(item.id)}
+                  accessibilityRole="button"
                   accessibilityHint={open ? t('Nur Uhrzeit zeigen') : t('Tag und Uhrzeit zeigen')}
                   style={[styles.bubble, mine ? styles.bubbleMine : styles.bubbleTheirs]}
                 >
