@@ -1,0 +1,185 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+
+import type { CalendarEvent } from '../../data/calendar';
+import { weekdayShort } from '../../data/katerRoutine';
+import { addDays, capitalize, isoWeekday, loadRoutineDays, localDate, type Reminder, type RoutineDays } from '../../data/reminders';
+import { setRoutineDay, setRoutineDesktopView } from '../../data/routineView';
+import { localeTag, t } from '../../data/texts';
+import { color, font, space, stroke, text } from '../../theme/tokens';
+import { Icon } from '../icons/Icon';
+import { Text } from '../T';
+import { Bubbles, kindsOf, shortItems } from './calendar';
+import { INK } from './constants';
+import type { Saved } from './shared';
+import { styles as routineStyles } from './styles';
+
+/** Kreis des Tages in der breiten Ansicht, fest statt anteilig */
+const DAY = 44;
+
+/**
+ * Desktop: Monat über die ganze Breite (Daria, 2026-11-29: „Das ist die raumeffiziente Ansicht“). Sieben Spalten, je
+ * Tag der Kreis wie im kleinen Kalender (geschafft in Tinte, Blasen je Art), darunter die Einträge als Text: Termine
+ * mit Uhrzeit, geschaffte Gewohnheiten mit Haken. Termine bleiben auch rückblickend sichtbar (Daria, 2026-11-29). Ein
+ * Klick auf einen Tag öffnet seinen Stapel, am Desktop zeigt der Hover das an.
+ */
+export function RoutineMonthWide({ list, events, saved }: { list: Reminder[]; events: CalendarEvent[]; saved: Saved[] }) {
+  const [shift, setShift] = useState(0);
+  const now = new Date();
+  const monthStart = new Date(now.getFullYear(), now.getMonth() + shift, 1);
+  const monthEnd = new Date(monthStart.getFullYear(), monthStart.getMonth() + 1, 0);
+  const [days, setDays] = useState<RoutineDays | null>(null);
+  const key = `${localDate(monthStart)} ${list.map((r) => `${r.id}:${r.doneThisWeek}`).join(',')}`;
+  useEffect(() => {
+    loadRoutineDays(monthStart, monthEnd).then(setDays, () => setDays(null));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+  const today = localDate(now);
+  const cells = useMemo(() => {
+    const out: (Date | null)[] = [
+      ...Array.from({ length: isoWeekday(monthStart) - 1 }, () => null),
+      ...Array.from({ length: monthEnd.getDate() }, (_, i) => addDays(i, monthStart)),
+    ];
+    while (out.length % 7) out.push(null);
+    return out;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key]);
+  const month = new Intl.DateTimeFormat(localeTag(), monthStart.getFullYear() === now.getFullYear() ? { month: 'long' } : { month: 'long', year: 'numeric' }).format(monthStart);
+  const open = (day: string) => {
+    setRoutineDay(day === today ? null : day);
+    setRoutineDesktopView('day');
+  };
+  return (
+    <View style={styles.wrap}>
+      <View style={styles.head}>
+        <Text noTranslate style={styles.month} accessibilityRole="header">
+          {month}
+        </Text>
+        <Pressable onPress={() => setShift((s) => s - 1)} accessibilityRole="button" accessibilityLabel={t('Voriger Monat')} style={styles.arrow}>
+          <Icon name="chevron-left" size={14} color={color.text.primary} />
+        </Pressable>
+        <Pressable onPress={() => setShift((s) => s + 1)} accessibilityRole="button" accessibilityLabel={t('Nächster Monat')} style={styles.arrow}>
+          <Icon name="chevron-right" size={14} color={color.text.primary} />
+        </Pressable>
+        <View style={styles.flex} />
+        <DayMonthSwitch value="month" />
+      </View>
+      <View style={styles.grid}>
+        {[1, 2, 3, 4, 5, 6, 7].map((d) => (
+          <Text key={`h${d}`} noTranslate style={styles.weekday}>
+            {weekdayShort(d)}
+          </Text>
+        ))}
+        {cells.map((d, i) => (d ? <WideDay key={localDate(d)} date={d} today={today} days={days} list={list} events={events} saved={saved} onOpen={open} /> : <View key={`e${i}`} style={styles.cell} />))}
+      </View>
+    </View>
+  );
+}
+
+function WideDay({
+  date,
+  today,
+  days,
+  list,
+  events,
+  saved,
+  onOpen,
+}: {
+  date: Date;
+  today: string;
+  days: RoutineDays | null;
+  list: Reminder[];
+  events: CalendarEvent[];
+  saved: Saved[];
+  onOpen: (day: string) => void;
+}) {
+  const d = localDate(date);
+  const done = days?.done.has(d);
+  const missed = !done && days?.missed.has(d);
+  const isToday = d === today;
+  const kinds = kindsOf(d, today, list, events, saved);
+  const items = shortItems(d, today, list, events, saved);
+  const habits = (days?.doneBy.get(d) ?? []).map((n) => `${capitalize(n)} ✓`);
+  return (
+    <Pressable
+      onPress={() => onOpen(d)}
+      accessibilityRole="button"
+      accessibilityLabel={`${date.getDate()}, ${t('Tag öffnen')}`}
+      style={({ hovered }: { pressed: boolean; hovered?: boolean }) => [styles.cell, hovered && styles.cellHover]}
+    >
+      {({ hovered }: { pressed: boolean; hovered?: boolean }) => (
+        <>
+          <View
+            style={[
+              routineStyles.calDay,
+              styles.day,
+              done && routineStyles.calDayDone,
+              missed && routineStyles.calDayMissed,
+              (isToday || (!done && !missed && kinds.length > 0)) && !done && routineStyles.calDayToday,
+              isToday && routineStyles.calDayTodayDone,
+              routineStyles.calDayClip,
+            ]}
+          >
+            {kinds.length ? <Bubbles day={d} kinds={kinds} size={DAY} /> : null}
+            <Text noTranslate style={[routineStyles.calNum, done && routineStyles.calNumDone, missed && routineStyles.calNumMissed]}>
+              {date.getDate()}
+            </Text>
+          </View>
+          {items.map((it) => (
+            <Text key={it.key} noTranslate style={styles.line} numberOfLines={1}>
+              {it.text}
+            </Text>
+          ))}
+          {habits.map((h) => (
+            <Text key={h} noTranslate style={[styles.line, styles.habit]} numberOfLines={1}>
+              {h}
+            </Text>
+          ))}
+          {hovered ? <Text style={styles.open} numberOfLines={1}>{t('Tag öffnen ›')}</Text> : null}
+        </>
+      )}
+    </Pressable>
+  );
+}
+
+/** „Tag | Monat“ am Desktop: leichte Textreiter, der gewählte unterstrichen (Daria, 2026-11-29: „Sehr sweet“) */
+export function DayMonthSwitch({ value }: { value: 'day' | 'month' }) {
+  return (
+    <View style={styles.switch} accessibilityRole="tablist">
+      {(['day', 'month'] as const).map((v) => (
+        <Pressable key={v} onPress={() => setRoutineDesktopView(v)} accessibilityRole="tab" accessibilityState={{ selected: value === v }}>
+          <Text style={[styles.tab, value === v && styles.tabOn]}>{t(v === 'day' ? 'Tag' : 'Monat')}</Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  wrap: { gap: space[16] },
+  head: { flexDirection: 'row', alignItems: 'center', gap: space[16] },
+  month: { ...text.pageTitle, color: color.text.primary },
+  arrow: { width: 40, height: 40, borderRadius: 999, alignItems: 'center', justifyContent: 'center', borderWidth: stroke.thin, borderColor: color.line.hairline },
+  flex: { flex: 1 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 0 },
+  weekday: { width: `${100 / 7}%`, ...text.meta, color: color.text.secondary, paddingBottom: space[8] },
+  cell: {
+    width: `${100 / 7}%`,
+    minHeight: 104,
+    paddingTop: space[8],
+    paddingRight: space[12],
+    paddingBottom: space[8],
+    gap: space[4],
+    borderTopWidth: stroke.thin,
+    borderTopColor: color.line.hairline,
+    cursor: 'pointer',
+  } as object,
+  cellHover: { borderTopWidth: stroke.primary, borderTopColor: INK },
+  day: { width: DAY, height: DAY, marginBottom: space[2] },
+  line: { ...text.small, color: color.text.primary },
+  habit: { color: color.text.secondary },
+  open: { ...text.small, fontFamily: font.medium, color: color.text.primary, textDecorationLine: 'underline' },
+  switch: { flexDirection: 'row', gap: space[20] },
+  tab: { ...text.body, color: color.text.secondary, paddingBottom: space[4] },
+  tabOn: { color: color.text.primary, fontFamily: font.medium, borderBottomWidth: 2, borderBottomColor: INK },
+});

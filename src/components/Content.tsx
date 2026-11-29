@@ -4,16 +4,17 @@ import { Image } from 'expo-image';
 import { Text } from './T';
 
 import { color, radius, space, stroke, text, withAlpha } from '../theme/tokens';
-import { isLight, isMono } from '../theme/look';
+import { isKlartext, isLight, isMono } from '../theme/look';
 import { useColumnGap } from '../theme/layout';
 import { isRtl, t as translate, useTexts } from '../data/texts';
 import { openLink } from '../lib/places';
 import { type CatMood } from './icons/Brand';
 import { Icon, type IconName } from './icons/Icon';
-import Svg, { Rect, SvgXml } from 'react-native-svg';
+import Svg, { Path, Rect, SvgXml } from 'react-native-svg';
 import { KATER_AVATAR_YELLOW, katerAvatarSvg, katerHeartsSvg, katerRingOnlySvg } from './icons/katerAvatarSvg';
 import { IconButton } from './IconButton';
 import { useSectionHeading } from './SectionIndex';
+import { HandFrame } from './HandFrame';
 
 // Systemmeldungen als hellblaue Chatblase der App, wie die Antworten auf die Fragen; Icon dunkel wie der Text, nur bei Warnungen (Daria, 2026-11-09)
 const SKY_TEXT = color.system.text;
@@ -336,6 +337,70 @@ const KRABBE_PIXEL = (() => {
   g.forEach((row, y) => row.forEach((v, x) => v && pixels.push({ x, y, v })));
   return { w, h, pixels };
 })();
+/**
+ * Klartext: Kante als gezeichnete Linie statt Pixeltreppe, innen bleiben die Pixel (R = 1: Einbuchtungen deutlicher, Daria, 2026-11-29: „einbuchtung bisschen mehr“; vorher Daria, 2026-11-29: „Variante der
+ * Krabbe mit gezeichnetem (leicht unregelmäßigen) Rand, innendrin weiter Pixel“). Die äußere Kante der Pixel wird
+ * abgefahren und geglättet, eine langsame Welle macht sie leicht unregelmäßig, damit die Linie wie von Hand wirkt.
+ */
+const KRABBE_RAND = (() => {
+  const { pixels } = KRABBE_PIXEL;
+  const filled = new Set(pixels.map(({ x, y }) => `${x},${y}`));
+  const on = (x: number, y: number) => filled.has(`${x},${y}`);
+  const next = new Map<string, [number, number]>();
+  pixels.forEach(({ x, y }) => {
+    // Kanten im Uhrzeigersinn, nur wo der Nachbar leer ist
+    if (!on(x, y - 1)) next.set(`${x},${y}`, [x + 1, y]);
+    if (!on(x + 1, y)) next.set(`${x + 1},${y}`, [x + 1, y + 1]);
+    if (!on(x, y + 1)) next.set(`${x + 1},${y + 1}`, [x, y + 1]);
+    if (!on(x - 1, y)) next.set(`${x},${y + 1}`, [x, y]);
+  });
+  // Oberster linker Punkt liegt sicher auf der Außenkante
+  const startKey = [...next.keys()].sort((a, b) => {
+    const [ax, ay] = a.split(',').map(Number);
+    const [bx, by] = b.split(',').map(Number);
+    return ay - by || ax - bx;
+  })[0];
+  let loop: [number, number][] = [];
+  let key = startKey;
+  for (let n = 0; n < next.size + 1; n++) {
+    const p = next.get(key);
+    if (!p) break;
+    loop.push(p);
+    key = `${p[0]},${p[1]}`;
+    if (key === startKey) break;
+  }
+  // Treppen glätten: jeder Punkt wird zum Mittel seiner Nachbarn auf der Kante, danach eine langsame Welle
+  const n = loop.length;
+  const R = 1;
+  const smooth = loop.map((_, i) => {
+    let sx = 0;
+    let sy = 0;
+    for (let k = -R; k <= R; k++) {
+      const [x, y] = loop[(i + k + n) % n];
+      sx += x;
+      sy += y;
+    }
+    return [sx / (2 * R + 1), sy / (2 * R + 1)] as [number, number];
+  });
+  // Linie nach außen schieben, die Welle nur nach außen: Sie schneidet nie in die weiße Kante um die Pixel
+  // (Daria, 2026-11-29: „cool nur bitte nicht abschneiden“)
+  const out = (i: number) => 0.45 + 0.12 * (1 + Math.sin((i / n) * Math.PI * 2 * 3));
+  return (
+    smooth
+      .map(([x, y], i) => {
+        const [ax, ay] = smooth[(i - 1 + n) % n];
+        const [bx, by] = smooth[(i + 1) % n];
+        const dx = bx - ax;
+        const dy = by - ay;
+        const len = Math.hypot(dx, dy) || 1;
+        // Kante läuft im Uhrzeigersinn, außen liegt rechts davon: (dy, -dx)
+        const px = x + (dy / len) * out(i);
+        const py = y + (-dx / len) * out(i);
+        return `${i ? 'L' : 'M'}${px.toFixed(2)} ${py.toFixed(2)}`;
+      })
+      .join('') + 'Z'
+  );
+})();
 /** Etwas kleiner als ein Profilbild (Daria, 2026-11-10) */
 const KRABBE_WIDTH = 28;
 /**
@@ -353,11 +418,25 @@ export function SystemAvatar() {
   const { w, h, pixels } = KRABBE_PIXEL;
   return (
     <View style={styles.systemAvatar} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-      <Svg width={KRABBE_WIDTH} height={(KRABBE_WIDTH * h) / w} viewBox={`0 0 ${w} ${h}`}>
-        {pixels.map(({ x, y, v }) => (
-          // etwas überlappend, damit beim Skalieren keine Haarlinien zwischen den Pixeln entstehen
-          <Rect key={`${x}-${y}`} x={x} y={y} width={1.04} height={1.04} fill={KRABBE_COLOR[v]} />
-        ))}
+      {/* Klartext: ein Pixel Rand rundum, damit die nach außen geschobene Linie nicht abgeschnitten wird. Die Krabbe
+          bleibt gleich groß, der Rand ragt über den Platz hinaus. */}
+      <Svg
+        width={isKlartext ? (KRABBE_WIDTH * (w + 2)) / w : KRABBE_WIDTH}
+        height={isKlartext ? (KRABBE_WIDTH * (h + 2)) / w : (KRABBE_WIDTH * h) / w}
+        viewBox={isKlartext ? `-1 -1 ${w + 2} ${h + 2}` : `0 0 ${w} ${h}`}
+        style={isKlartext ? { margin: -KRABBE_WIDTH / w } : undefined}
+      >
+        {isKlartext ? <Path d={KRABBE_RAND} fill={color.bg.screen} /> : null}
+        {pixels.map(({ x, y, v }) =>
+          // Klartext: die äußere Pixelkante ersetzt die gezeichnete Linie
+          isKlartext && v === 1 ? null : (
+            // etwas überlappend, damit beim Skalieren keine Haarlinien zwischen den Pixeln entstehen
+            <Rect key={`${x}-${y}`} x={x} y={y} width={1.04} height={1.04} fill={KRABBE_COLOR[v]} />
+          ),
+        )}
+        {isKlartext ? (
+          <Path d={KRABBE_RAND} fill="none" stroke={color.text.primary} strokeWidth={(stroke.primary * w) / KRABBE_WIDTH} strokeLinejoin="round" />
+        ) : null}
       </Svg>
     </View>
   );
@@ -412,10 +491,12 @@ export function Notice({
       style={[
         styles.notice,
         styles.noticeSky,
-        { backgroundColor: sky.backgroundColor, transform: [{ scale: sky.scale }] },
+        { backgroundColor: isKlartext ? 'transparent' : sky.backgroundColor, transform: [{ scale: sky.scale }] },
       ]}
       accessibilityRole={variant === 'warning' ? 'alert' : undefined}
     >
+      {/* Klartext: Blase als gezeichnete Linie, weiß auf Weiß war sie unsichtbar (Daria, 2026-11-29: „seltsames Layout, vlt Blase als Linie“) */}
+      {isKlartext ? <HandFrame fill={color.bg.screen} line={ink} seed={message.length} tail /> : null}
       {/* Kiez-Look: Icon nur bei Warnungen, sonst sähen Warnung und Info gleich aus (Daria, 2026-11-09).
           Feste Größe, sonst schrumpft das Icon neben langem Text. */}
       {variant === 'warning' ? (
@@ -615,7 +696,10 @@ export function KaterCard({
   return (
     <View style={styles.katerRow}>
       <KaterCircle size={KATER_AVATAR} pulse={isMono ? breath : undefined} />
-      <Pressable accessibilityRole={role} accessibilityHint={accessibilityHint} onPress={onPress} disabled={!onPress} style={[styles.katerBubble, floating && styles.katerBubbleSolid, isMono && styles.katerBubbleGradient]}>
+      <Pressable accessibilityRole={role} accessibilityHint={accessibilityHint} onPress={onPress} disabled={!onPress} style={[styles.katerBubble, floating && styles.katerBubbleSolid, isMono && styles.katerBubbleGradient, isKlartext && styles.katerBubbleDrawn]}>
+        {/* Klartext: Blase mit gezeichneter Linie wie die Hinweise (Daria, 2026-11-29: „Bewusste abweichung, dass diese Sprechblase keinen Rand hat?“).
+            Weiß statt Gelb: Gelb mit Linie wirkte wie ein Klebezettel neben dem lila Kater („nicht zufrieden, irgendwie“) */}
+        {isKlartext ? <HandFrame fill={color.bg.screen} line={color.text.primary} seed={1} tail /> : null}
         {isMono ? (
           <>
             <Image source={CIRCLE_BACKDROP} style={StyleSheet.absoluteFill} contentFit="fill" />
@@ -976,6 +1060,7 @@ const styles = StyleSheet.create({
   },
   // Größer als der Fließtext, der Kater spricht laut (Daria, 2026-11-11)
   katerBubbleSolid: { backgroundColor: KATER_BUBBLE_SOLID },
+  katerBubbleDrawn: { backgroundColor: 'transparent', borderWidth: 0 },
   katerBubbleGradient: { overflow: 'hidden' },
   katerText: { ...text.readingLarge, color: color.kater.bubbleText ?? color.text.primary, flexShrink: 1 },
   // Kreuz ragt in den Innenabstand, damit die Blase nicht höher wird als der Text

@@ -5,7 +5,7 @@
 import { Platform, type TextStyle } from 'react-native';
 
 import { WIDE_FROM } from './gap';
-import { isLight, isMono } from './look';
+import { isKlartext, isLight, isMono } from './look';
 
 /** Für BlurView, Systemglas und Statusleiste: dunkel im Kiez-Look, hell im Light-Modus (seit 2026-11-25) */
 export const scheme: 'dark' | 'light' = isLight ? 'light' : 'dark';
@@ -289,6 +289,8 @@ const kiezColor = {
     katerRing: undefined as string | undefined,
     /** Karten in Routine mit leichtem Schatten, z. B. weiße Karte auf getöntem Grund */
     cardRaised: false,
+    /** Blasen im Tageskreis je Art: nur Klartext (2026-11-29), sonst keine */
+    bubble: undefined as { event: string; task: string; saved: string } | undefined,
   },
   /** Systemmeldungen und Antworten (Frage und Krabbe): grüne Fläche mit dunkler Schrift, Grün des Systems (Daria, 2026-11-17) */
   system: {
@@ -723,6 +725,87 @@ const monoOverrides = {
   toggle: { off: mono.aus, offFunctional: mono.aus, offPrivate: mono.aus, offShowcase: mono.aus },
 };
 
+
+/**
+ * Kiez in der Fassung Klartext (Daria, 2026-11-29: „Klartext ist eine Weiterentwicklung von Kiez“). Baut auf Mono
+ * auf: weißer Grund, Tinte als einzige Bedienfarbe, Flächen ohne Grau. Anders als Mono bleiben die Formen von Hand
+ * gezeichnet, Knöpfe sind gefüllte Tinte, Karten gezeichnete Rahmen. Senf markiert das Gewählte wie ein Textmarker.
+ * Farbe tragen die Blasen im Tageskreis (je Typ eine) und die hellen Karten der Routine.
+ */
+const klartext = {
+  white: '#FFFFFF',
+  /** Tinte: Schrift, Linien, Knöpfe, 19,1 : 1 auf Weiß */
+  ink: '#0D0E19',
+  /** Nebenschrift: 6,4 : 1 auf Weiß */
+  inkSoft: '#5C5F70',
+  /** Feine Trennlinie */
+  hairline: '#E2E2EA',
+  /** Marker unter dem Gewählten (Leiste, Seitenleiste, kurze Liste), Tinte darauf 13,2 : 1 */
+  marker: '#F0D266',
+  /** Blasen im Tageskreis: Termin, Erinnerung, Gespeichertes */
+  bubbleEvent: '#C9D88F',
+  bubbleTask: '#F0D266',
+  bubbleSaved: '#EFCBA6',
+} as const;
+
+const klartextOverrides = {
+  segmentSelected: klartext.ink,
+  bg: { surface: klartext.white },
+  line: {
+    hairline: klartext.hairline,
+    raised: klartext.hairline,
+    row: klartext.hairline,
+    section: withAlpha(klartext.ink, 0.28),
+  },
+  text: {
+    primary: klartext.ink,
+    secondary: klartext.inkSoft,
+    placeholder: withAlpha(klartext.inkSoft, 0.7),
+    mention: klartext.ink,
+  },
+  icon: { large: klartext.ink, startGears: { 3: klartext.ink, 4: klartext.ink, 5: klartext.ink } as Record<number, string> },
+  nav: {
+    bar: withAlpha(klartext.white, 0.96),
+    icon: klartext.ink,
+    // Gewählt: Senf wie ein Textmarker unter dem Icon (Daria, 2026-11-29: „Highlight statt Pille“)
+    bubble: klartext.marker,
+    selectedFill: klartext.marker,
+    selectedGradient: undefined,
+    selectedLine: undefined,
+    calendar: klartext.ink,
+    feed: klartext.ink,
+    chat: klartext.ink,
+    menu: klartext.ink,
+    // Hauptknopf in Tinte, Schrift und Icon weiß (Daria, 2026-11-29: „Schwarz wäre eventuell doch besser“)
+    create: klartext.ink,
+    onCreate: klartext.white,
+  },
+  brand: { signature: klartext.ink, wordmark: klartext.ink },
+  accent: {
+    primary: klartext.ink,
+    outline: klartext.ink,
+    private: klartext.ink,
+    turn: klartext.ink,
+    confirmation: klartext.ink,
+    focus: klartext.ink,
+    functional: klartext.ink,
+    showcase: klartext.ink,
+  },
+  routine: {
+    ink: klartext.ink,
+    pill: klartext.inkSoft,
+    katerRing: klartext.ink,
+    day: klartext.white,
+    hatch: withAlpha(klartext.ink, 0.28),
+    bubble: { event: klartext.bubbleEvent, task: klartext.bubbleTask, saved: klartext.bubbleSaved },
+  },
+  progress: { fill: klartext.ink, open: klartext.inkSoft, track: klartext.hairline },
+  system: { bg: klartext.white, text: klartext.ink, crab: klartext.ink },
+  showcaseCards: { card: klartext.white, event: klartext.white, band: klartext.white, highlight: klartext.marker },
+  accountCards: { divider: klartext.hairline },
+  toggle: { off: klartext.white, offFunctional: klartext.white, offPrivate: klartext.white, offShowcase: klartext.white },
+};
+
 /** Überschreibt Blätter eines verschachtelten Objekts, Arrays als Ganzes */
 function override<T>(base: T, patch: unknown): T {
   if (!patch || typeof patch !== 'object' || Array.isArray(patch)) return (patch ?? base) as T;
@@ -732,7 +815,12 @@ function override<T>(base: T, patch: unknown): T {
 }
 
 // Theme (semantische Farben, nur diese in Komponenten verwenden)
-export const color: typeof kiezColor = isMono
+// Klartext: kein Verlauf und kein Rand am Gewählten, nur der Marker (2026-11-29). `override` lässt undefined stehen,
+// daher hier ausdrücklich.
+const markerOnly = (c: typeof kiezColor): typeof kiezColor => ({ ...c, nav: { ...c.nav, selectedGradient: undefined, selectedLine: undefined } });
+export const color: typeof kiezColor = isKlartext
+  ? markerOnly(override(override(override(kiezColor, lightOverrides), monoOverrides), klartextOverrides))
+  : isMono
   ? override(override(kiezColor, lightOverrides), monoOverrides)
   : isLight
     ? override(kiezColor, lightOverrides)
@@ -811,7 +899,9 @@ const monoPage = {
   row: { minHeight: 60, leadingWidth: space[32], leadingAlign: 'flex-start' },
   route: { strokeWidth: 2, wobble: 0 },
 };
-export const page: typeof kiezPage = isMono ? override(kiezPage, monoPage) : kiezPage;
+// Klartext: Kopf ohne große Illustration wie Mono, Zeilen und Weg aber von Hand (2026-11-29)
+const klartextPage = { ...monoPage, route: kiezPage.route };
+export const page: typeof kiezPage = isKlartext ? override(kiezPage, klartextPage) : isMono ? override(kiezPage, monoPage) : kiezPage;
 
 // Size (Safe Areas und Bildschirmgröße kommen im Code aus useSafeAreaInsets)
 export const size = {
@@ -842,7 +932,7 @@ export const stroke = {
 // Schriften (Inter, Karla, Inter Tight, Unbounded, geladen in src/app/_layout.tsx)
 // Kiez-Look: Karla statt Inter für Fließtext und Oberfläche (Daria, 2026-11-11), Fließtext in Light.
 // Die Inter wirkte leblos und technisch. Den engeren Buchstabenabstand der Karla setzt `Text` (components/T.tsx).
-export const font = {
+const kiezFont = {
   light: 'Karla_300Light',
   /** Fließtext: Kiez-Look Karla Light (Daria, 2026-11-11), Fashionable Inter Light */
   text: 'Karla_300Light',
@@ -854,7 +944,25 @@ export const font = {
   /** Text über dem Foto: breite Unbounded als Kontrast zur Inter der Oberfläche (Daria, 2026-11-07) */
   onPhoto: 'Unbounded_500Medium',
   onPhotoLight: 'Unbounded_300Light',
-} as const;
+  /** Angaben am Rand (Ort, Zeit, Zählung): im Kiez-Look dieselbe Schrift wie der Text */
+  meta: 'Karla_400Regular',
+};
+/**
+ * Klartext (2026-11-29): Space Grotesk für alles Gelesene, Space Mono für Angaben am Rand (Ort, Zeit, Wochentage).
+ * Große Überschriften stehen in Regular mit enger Laufweite, Hervorhebung über Medium.
+ */
+const klartextFont: typeof kiezFont = {
+  light: 'SpaceGrotesk_300Light',
+  text: 'SpaceGrotesk_400Regular',
+  regular: 'SpaceGrotesk_400Regular',
+  medium: 'SpaceGrotesk_500Medium',
+  semiBold: 'SpaceGrotesk_600SemiBold',
+  display: 'SpaceGrotesk_500Medium',
+  onPhoto: 'SpaceGrotesk_400Regular',
+  onPhotoLight: 'SpaceMono_400Regular',
+  meta: 'SpaceMono_400Regular',
+};
+export const font = isKlartext ? klartextFont : kiezFont;
 
 // Schriftskala
 /**
@@ -934,7 +1042,7 @@ export const text = {
   /** Name im Chat und kleine Titel in Sprechblasen */
   cardTitleCompact: { fontFamily: font.display, fontSize: typeScale.lead, lineHeight: 22, letterSpacing: -0.2 },
   /** Zeile unter Posts, Gruppen und Kennzahl-Beschriftungen (Daria 2026-11-10) */
-  meta: { fontFamily: font.regular, ...read(typeScale.small, 16, 17) },
+  meta: { fontFamily: font.meta, ...read(typeScale.small, 16, 17) },
   /** Kleine Zusatzzeile, z. B. Ort, Untertitel, Abzeichen-Name */
   small: { fontFamily: font.regular, ...read(typeScale.small, 16, 17) },
   caption: { fontFamily: font.regular, ...read(typeScale.caption, 15, 16) },

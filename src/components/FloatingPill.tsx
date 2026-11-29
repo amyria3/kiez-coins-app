@@ -1,0 +1,56 @@
+import { useRef, useState } from 'react';
+import { Animated, PanResponder, Pressable, StyleSheet, View } from 'react-native';
+import Svg, { Circle, Path } from 'react-native-svg';
+
+import { color, space, stroke, text } from '../theme/tokens';
+import { handShapePath } from './handShape';
+import { Icon, type IconName } from './icons/Icon';
+import { Text } from './T';
+
+/**
+ * Schwebende Pille unten rechts am Desktop (Daria, 2026-11-29: „eher als schwebende und bewegliche Pille hier unten
+ * rechts“): führt zu den Einstellungen der Seite, z. B. Kalender in der Routine, Weiterposten im Feed. An den Punkten
+ * links lässt sie sich verschieben, damit sie nichts verdeckt. Tippen auf den Rest öffnet das Ziel.
+ */
+export function FloatingPill({ icon, label, onPress }: { icon: IconName; label: string; onPress: () => void }) {
+  const pos = useRef(new Animated.ValueXY()).current;
+  const [box, setBox] = useState({ w: 0, h: 0 });
+  const pan = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onPanResponderGrant: () => pos.extractOffset(),
+      onPanResponderMove: Animated.event([null, { dx: pos.x, dy: pos.y }], { useNativeDriver: false }),
+      onPanResponderRelease: () => pos.flattenOffset(),
+    }),
+  ).current;
+  return (
+    <Animated.View
+      style={[styles.wrap, { transform: pos.getTranslateTransform() }]}
+      onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
+    >
+      {box.w ? (
+        <Svg width={box.w} height={box.h} style={StyleSheet.absoluteFill} pointerEvents="none">
+          <Path d={handShapePath(box.w, box.h, stroke.primary / 2)} fill={color.bg.screen} stroke={color.text.primary} strokeWidth={stroke.primary} />
+        </Svg>
+      ) : null}
+      <View style={styles.grip} {...pan.panHandlers} accessibilityLabel={label} accessibilityHint="Ziehen verschiebt die Pille">
+        <Svg width={10} height={16}>
+          {[2, 8].flatMap((x) => [2, 8, 14].map((y) => <Circle key={`${x}${y}`} cx={x} cy={y} r={1.4} fill={color.text.primary} />))}
+        </Svg>
+      </View>
+      <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => [styles.body, pressed && styles.pressed]}>
+        {/* Icon zuletzt, wie im Panel links (Daria, 2026-11-29: „Icon vlt zuletzt, auch im Panel links?“) */}
+        <Text style={styles.label}>{label}</Text>
+        <Icon name={icon} size={14} color={color.text.primary} />
+      </Pressable>
+    </Animated.View>
+  );
+}
+
+const styles = StyleSheet.create({
+  wrap: { position: 'absolute', right: space[40], bottom: space[32], flexDirection: 'row', alignItems: 'center', height: 48, zIndex: 20 },
+  grip: { height: '100%', justifyContent: 'center', paddingLeft: space[20], paddingRight: space[8], cursor: 'grab' } as object,
+  body: { flexDirection: 'row', alignItems: 'center', gap: space[8], height: '100%', paddingRight: space[24] },
+  label: { ...text.label, color: color.text.primary },
+  pressed: { opacity: 0.6 },
+});

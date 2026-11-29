@@ -7,7 +7,7 @@ import { fitShape, SWITCH_KNOB, SWITCH_TRACK } from './handSwitch';
 import { Image } from 'expo-image';
 
 import type { Challenge } from '../data/types';
-import { handDrawn } from '../theme/look';
+import { handDrawn, isKlartext } from '../theme/look';
 import { useDesktop } from '../theme/layout';
 import { color, font, motion, radius, size, space, stroke, text } from '../theme/tokens';
 import { useAccentColor, usePrivateSignal } from '../theme/signal';
@@ -417,6 +417,26 @@ function PillSegments<K extends string>({ tabs, selectedKey, onChange, progress,
       ) : null}
       {/* Zwischen den Spuren liegt der Bildschirm-Hintergrund wie Papier über dem Knopf */}
       {main && leadBox && rowWidth ? <Paper lead={leadBox} main={main} width={rowWidth} /> : null}
+      {/* Klartext: Spuren als gezeichnete Linie in Tinte wie im Entwurf, weiß auf Weiß wären sie unsichtbar
+          (Daria, 2026-11-29: „Wo ist die Linie der Pille?“). Liegt über Papier und Knopf, damit nichts sie verdeckt. */}
+      {isKlartext && main && rowWidth ? (
+        <View pointerEvents="none" style={styles.physical}>
+          <Svg width={rowWidth} height={barHeight}>
+            {[leadBox, main].map((box, n) =>
+              box ? (
+                <G key={n} transform={`translate(${box.x + stroke.primary / 2} ${stroke.primary / 2})`}>
+                  <Path
+                    d={fitShape(SWITCH_TRACK, box.width - stroke.primary, box.height - stroke.primary)}
+                    fill="none"
+                    stroke={color.text.primary}
+                    strokeWidth={stroke.primary}
+                  />
+                </G>
+              ) : null,
+            )}
+          </Svg>
+        </View>
+      ) : null}
       {lead ? (
         <Pressable
           accessibilityRole="tab"

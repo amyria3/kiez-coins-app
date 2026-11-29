@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useSyncExternalStore, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useFocusEffect, usePathname, useRouter } from 'expo-router';
 import Svg, { Path } from 'react-native-svg';
 
 import { color, radius, size, space, stroke, text, withAlpha } from '../theme/tokens';
-import { isMono, look } from '../theme/look';
+import { isKlartext, isMono, look } from '../theme/look';
+import { handShapePath } from './handShape';
 import { DESKTOP_ASIDE_WIDTH, DESKTOP_CONTENT_WIDTH, DESKTOP_FRAME_MAX, useDesktop } from '../theme/layout';
 import { gapsFor } from '../theme/gap';
 import { t } from '../data/texts';
@@ -244,7 +245,7 @@ function Sidebar({ wide }: { wide: boolean }) {
       {/* Sektor 3, Handlung: „Posten“ steht für sich unten, getrennt vom Menü (Daria, 2026-11-28: „Wieso ist nicht
           eindeutig klar, wo das Menu anfängt?“) */}
       <View style={styles.spring} />
-      <NavItem wide={wide} filled icon="camera" label={t('Posten')} accessibilityLabel={t('Challenge erstellen')} role={color.nav.create} selected={false} onPress={create} />
+      <NavItem wide={wide} filled icon="camera" label={t('Etwas posten')} accessibilityLabel={t('Challenge erstellen')} role={color.nav.create} selected={false} onPress={create} />
     </View>
   );
 }
@@ -276,8 +277,17 @@ function NavItem({
 }) {
   const tint = filled ? color.nav.onCreate : selected ? (isMono ? color.text.primary : role) : color.nav.icon;
   const ink = filled ? color.nav.onCreate : selected ? (isMono ? color.text.primary : role) : color.text.primary;
+  // Klartext (Daria, 2026-11-29): Hauptknopf in der gezeichneten Form, Gewähltes mit einem Marker unter Icon und Text
+  const [box, setBox] = useState({ w: 0, h: 0 });
+  const drawnFill = isKlartext && filled;
+  const labelText = (
+    <Text style={[styles.label, isKlartext && styles.labelCentered, { color: ink }]} numberOfLines={1}>
+      {label}
+    </Text>
+  );
   return (
     <Pressable
+      onLayout={drawnFill ? (e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height }) : undefined}
       accessibilityRole={filled ? 'button' : 'tab'}
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={filled ? undefined : { selected }}
@@ -285,23 +295,30 @@ function NavItem({
       style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
         styles.item,
         wide ? styles.itemWide : styles.itemRail,
-        filled && { backgroundColor: role },
+        filled && !drawnFill && { backgroundColor: role },
+        drawnFill && wide && styles.itemCentered,
+        isKlartext && !filled && wide && styles.itemHug,
         hovered && !selected && !filled && styles.itemHover,
         hovered && filled && styles.filledHover,
-        selected && { backgroundColor: color.nav.selectedFill ?? withAlpha(role, 0.16), borderColor: color.nav.selectedLine ?? 'transparent' },
+        selected && !isKlartext && { backgroundColor: color.nav.selectedFill ?? withAlpha(role, 0.16), borderColor: color.nav.selectedLine ?? 'transparent' },
         pressed && styles.pressed,
       ]}
     >
+      {drawnFill && box.w ? (
+        <Svg width={box.w} height={box.h} style={StyleSheet.absoluteFill} pointerEvents="none">
+          <Path d={handShapePath(box.w, box.h)} fill={role} />
+        </Svg>
+      ) : null}
+      {isKlartext && selected ? <View style={styles.marker} pointerEvents="none" /> : null}
+      {/* Klartext: Text zuerst, Icon zuletzt (Daria, 2026-11-29: „Icon vlt zuletzt, auch im Panel links?“).
+          Die Namen stehen so links bündig, die Icons folgen ihnen. */}
+      {wide && isKlartext ? labelText : null}
       {/* Feste Breite für jedes Icon, damit die Namen bündig stehen: Die Kiez-Icons sind unterschiedlich breit */}
       <View style={styles.iconBox}>
         {glyph ? glyph(tint) : icon ? <Icon name={icon} size={size.icon} color={tint} /> : null}
         {dot ? <View style={styles.dot} /> : null}
       </View>
-      {wide ? (
-        <Text style={[styles.label, { color: ink }]} numberOfLines={1}>
-          {label}
-        </Text>
-      ) : null}
+      {wide && !isKlartext ? labelText : null}
     </Pressable>
   );
 }
@@ -380,6 +397,24 @@ const styles = StyleSheet.create({
   itemWide: { gap: space[8], paddingHorizontal: space[8] },
   itemRail: { width: ITEM, justifyContent: 'center' },
   itemHover: { backgroundColor: color.bg.surface },
+  itemCentered: { justifyContent: 'center' },
+  /** Klartext: Eintrag so breit wie Icon und Text, damit der Marker nur darunter liegt */
+  itemHug: { alignSelf: 'flex-start', paddingRight: space[16] },
+  labelCentered: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto' },
+  /** Marker wie mit dem Textmarker gezogen: ungleiche Ecken, leicht schräg (Daria, 2026-11-29: „Eckiger“) */
+  marker: {
+    position: 'absolute',
+    top: 2,
+    bottom: 2,
+    left: 0,
+    right: 0,
+    backgroundColor: color.nav.selectedFill,
+    borderTopLeftRadius: 3,
+    borderTopRightRadius: 6,
+    borderBottomRightRadius: 2,
+    borderBottomLeftRadius: 5,
+    transform: [{ rotate: '-1deg' }],
+  },
   filledHover: { opacity: 0.9 },
   label: { ...text.bodyStrong, flex: 1 },
   pressed: { opacity: 0.6 },

@@ -1,6 +1,6 @@
 import { StyleSheet } from 'react-native';
 
-import { handDrawn } from '../../theme/look';
+import { handDrawn, isKlartext } from '../../theme/look';
 import { color, emphasis, font, radius, space, stroke, text, withAlpha } from '../../theme/tokens';
 import { DAY, INK, INK_SOFT, INK_TRACK, MUSTARD } from './constants';
 
@@ -165,15 +165,24 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  calDayDone: { backgroundColor: MUSTARD },
+  // Klartext (2026-11-29): Geschafft ist ein Kreis in Tinte, die Zahl weiß. Darin liegen die Einträge als Blasen.
+  calDayDone: { backgroundColor: isKlartext ? INK : MUSTARD },
   calDayPicked: { borderWidth: 2, borderColor: color.accent.primary },
   calDayToday: { borderWidth: 1.5, borderColor: color.text.primary },
+  /** Klartext: heute und geschafft, ein Ring mit weißem Abstand um den Kreis */
+  calDayTodayDone: { outlineWidth: 1.5, outlineStyle: 'solid', outlineColor: INK, outlineOffset: 2 } as object,
+  /** Klartext: Einträge des Tages als Blasen am Rand, dort abgeschnitten */
+  calDayClip: { overflow: 'hidden' },
+  calBubble: { position: 'absolute', borderRadius: 999 },
   calNum: {
     ...text.bodyLarge,
     color: color.text.primary,
   },
-  calNumDone: { color: INK, fontFamily: font.medium },
-  calNumMissed: { color: color.text.secondary, opacity: 0.6 },
+  calNumDone: { color: isKlartext ? color.bg.screen : INK, fontFamily: font.medium },
+  // Klartext: Ausgefallen bleibt lesbar und wirkt nicht abgeschaltet (Daria, 2026-11-29: „wirkt so als könnte man das
+  // nicht drücken“): Zahl in Tinte, Ring 1,5, Schraffur deutlich
+  calNumMissed: isKlartext ? { color: INK, fontFamily: font.medium } : { color: color.text.secondary, opacity: 0.6 },
+  calDayMissed: isKlartext ? { borderWidth: 1.5, borderColor: INK } : {},
   // Kalender in Stufen (Daria, 2026-11-28)
   growBox: { overflow: 'hidden' },
   // Desktop: Kater, Monat und nächste Tage untereinander in der rechten Spalte
@@ -183,7 +192,12 @@ export const styles = StyleSheet.create({
   // Kater über dem Kalender in den Stufen: Luft bis zur Woche
   stageKater: { marginBottom: space[16] },
   shortRow: { backgroundColor: DAY, borderRadius: radius.md, paddingHorizontal: space[12], paddingVertical: 10 },
-  shortRowOn: { borderWidth: 1.5, borderColor: color.text.primary, paddingHorizontal: space[12] - 1.5, paddingVertical: 10 - 1.5 },
+  // Klartext: Tage ohne Marker rücken zusammen, ohne Fläche wirkte der Abstand zu groß (Daria, 2026-11-29: „etwas mehr zusammenrücken“)
+  shortRowOff: isKlartext ? { paddingVertical: space[4] } : {},
+  // Klartext: Marker unter dem gewählten Tag statt Rahmen (Daria, 2026-11-29: „Highlight statt Pille“), so breit wie der Text
+  shortRowOn: isKlartext
+    ? { alignSelf: 'flex-start', maxWidth: '100%', backgroundColor: color.nav.selectedFill, borderTopLeftRadius: 3, borderTopRightRadius: 6, borderBottomRightRadius: 4, borderBottomLeftRadius: 7 }
+    : { borderWidth: 1.5, borderColor: color.text.primary, paddingHorizontal: space[12] - 1.5, paddingVertical: 10 - 1.5 },
   shortText: { marginTop: 0, color: color.text.primary },
   // Pille zum Schieben: breite Fläche zum Greifen, im Browser ohne Textauswahl und ohne Scrollen
   // Pille zum Schieben: breite Fläche zum Greifen, im Browser ohne Textauswahl und ohne Scrollen. Sie liegt auf einer
@@ -222,7 +236,10 @@ export const stackStyles = StyleSheet.create({
     borderRadius: radius.md,
     userSelect: 'none',
     // Auf hellem Grund feine Linie statt Schatten (Daria, 2026-11-28: „Alternative zum Schatten?“)
-    ...(handDrawn
+    // Klartext: ohne Schatten und ohne Rand, die Karte zeichnet ihren Rahmen selbst (2026-11-29)
+    ...(isKlartext
+      ? null
+      : handDrawn
       ? { shadowColor: '#000', shadowOpacity: 0.42, shadowRadius: 14, shadowOffset: { width: 0, height: 8 } }
       : { borderWidth: stroke.thin, borderColor: color.text.primary }),
   },

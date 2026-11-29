@@ -3,7 +3,8 @@ import { AccessibilityInfo, Animated, Easing, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 
 import { color } from '../../theme/tokens';
-import { isMono } from '../../theme/look';
+import { isKlartext, isMono } from '../../theme/look';
+import { klartextSvgs } from './klartextSvgs';
 import { phXml } from './phosphor';
 import { coinsSvg, wordmarkSvg, type CatMood } from './brandSvgs';
 import { brandArt } from './brandArt';
@@ -69,6 +70,11 @@ export const Wordmark = memo(function Wordmark() {
 /** Zwei Münzen hintereinander: vorn ein ganzer Kreis, hinten nur der Bogen, der hervorschaut */
 /** icon/coins mit Verlauf, Standardgröße wie im BountyBadge (19×22) */
 export const CoinsIcon = memo(function CoinsIcon({ height = 22 }: { height?: number }) {
+  // Klartext: Münzen als Linie in der Farbe des Betrags, Strich 1,5 pt (Daria, 2026-11-29)
+  if (isKlartext) {
+    const c = klartextSvgs.coins;
+    return <SvgXml xml={c.svg(color.accent.signal, (1.5 * c.height) / height)} width={(c.width / c.height) * height} height={height} />;
+  }
 
   return <SvgXml xml={coinsSvg} width={(30 / 35) * height} height={height} />;
 });
@@ -90,6 +96,11 @@ export const DiamondIcon = memo(function DiamondIcon({
 export const CrownIcon = memo(function CrownIcon({ height = 40, fill }: { height?: number; fill?: string }) {
   // Mono: Linien-Krone aus Phosphor wie die übrigen Icons (Daria, 2026-11-28: „Gesucht: Icon im passenden Stil“)
   if (isMono) return <SvgXml xml={phXml('crown-simple', fill ?? color.text.primary)} width={height} height={height} />;
+  // Klartext (2026-11-29): Darias Krone als Linie, Strich 1,5 pt
+  if (isKlartext) {
+    const c = klartextSvgs.crown;
+    return <SvgXml xml={c.svg(fill ?? color.text.primary, (1.5 * c.height) / height)} width={(c.width / c.height) * height} height={height} />;
+  }
   return (
     <SvgXml
       // Große Icons im Kiez-Look in color.icon.large (Daria, 2026-11-05: Krone im Konto); `fill` setzt eine eigene Farbe

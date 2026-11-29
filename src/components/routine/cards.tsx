@@ -13,6 +13,8 @@ import { asSingleEvent, eventWhen, saveEvent } from '../../data/showcase';
 import { t, useTexts } from '../../data/texts';
 import { color } from '../../theme/tokens';
 import { handShapePath } from '../handShape';
+import { HandFrame } from '../HandFrame';
+import { isKlartext } from '../../theme/look';
 import { Icon, type IconName } from '../icons/Icon';
 import { ClampText, FullCard } from '../ClampText';
 import { ReminderExtrasRow } from '../ReminderExtras';
@@ -134,6 +136,13 @@ function useLiftDrag(actions: DragActions) {
   return { on, pos, lift, lifted, pressIn, pressOut, press, touchEnd, handlers: pan.panHandlers };
 }
 
+/** Feste Fassung des gezeichneten Rahmens je Karte */
+function seedOf(key: string): number {
+  let h = 0;
+  for (const c of key) h = (h * 31 + c.charCodeAt(0)) | 0;
+  return Math.abs(h);
+}
+
 function Card({
   bg,
   head,
@@ -237,8 +246,10 @@ function Card({
         .filter(Boolean)
         .join('. ')}
       accessibilityState={expandable ? { expanded: !!open } : undefined}
-      style={[styles.card, open && styles.cardOpen, drag.lifted && styles.cardLifted, { backgroundColor: bg }]}
+      style={[styles.card, open && styles.cardOpen, drag.lifted && styles.cardLifted, { backgroundColor: isKlartext ? 'transparent' : bg }]}
     >
+      {/* Klartext: gezeichneter Rahmen in Tinte, die Kartenfarbe liegt darin (2026-11-29) */}
+      {isKlartext ? <HandFrame fill={bg} line={color.text.primary} seed={seedOf(tiltKey)} /> : null}
       {/* Kater nicht mehr auf der Karte, er spricht über dem Stapel (Daria, 2026-11-28: „Wir nehmen den Kater erstmal
           raus aus der Karte“) */}
       <FullCard.Provider value={fullCard}>
