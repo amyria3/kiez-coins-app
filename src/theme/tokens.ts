@@ -209,6 +209,8 @@ const kiezColor = {
     bubble: palette.graphite,
     /** Fläche des ausgewählten Tabs in Mono. Ohne Wert: seine Farbe mit 16 % Deckkraft (TabBar) */
     selectedFill: undefined as string | undefined,
+    /** Fläche beim Zeigen mit der Maus. Ohne Wert: kein eigener Ton */
+    hoverFill: undefined as string | undefined,
     /** Verlauf statt Fläche unter dem ausgewählten Tab, von links nach rechts */
     selectedGradient: undefined as readonly [string, string] | undefined,
     /** Rand des ausgewählten Tabs, nur in Mono */
@@ -798,6 +800,9 @@ const klartextOverrides = {
     // Gewählt: Senf wie ein Textmarker unter dem Icon (Daria, 2026-11-29: „Highlight statt Pille“)
     bubble: klartext.marker,
     selectedFill: klartext.marker,
+    // Zeigen: ein Ton in der ganzen App, die helle Fläche (Daria, 2026-11-29: „Hover - zwei unterschiedliche Farben.
+    // nicht nötig“). Senf bleibt Gewählt.
+    hoverFill: klartext.white,
     selectedGradient: undefined,
     selectedLine: undefined,
     calendar: klartext.ink,
