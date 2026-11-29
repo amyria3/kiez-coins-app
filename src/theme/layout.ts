@@ -128,3 +128,11 @@ export function useColumnGap(): Gaps {
   const { desktop } = useDesktop();
   return gapsFor(Math.min(widthClassOf(width, desktop), 1) as WidthClass);
 }
+
+/**
+ * Seitenrand: eine linke Linie für alle Seiten (Designprinzipien 2026-11-29, Grundsatz 2). Am Handy 16, am Desktop 24.
+ * Seiten nehmen ihn hier statt eigener 20 oder 24 px. Flächen, die bis an den Rand reichen, rücken um ihn hinaus.
+ */
+export function usePageGutter(): number {
+  return useColumnGap().gutter;
+}
