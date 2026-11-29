@@ -38,7 +38,7 @@ export default function Account() {
   const modes = useModes();
   // „Schaufenster“ unter Meine Gruppen (nicht „Mein“, es gehört zur Gruppe, Daria, 2026-11-12), wenn Schaufenster für die Person freigeschaltet ist (Daria, 2026-11-10)
   const showcase = useShowcaseEnabled();
-  // Zählung unter „Meine Features“: alles, was sich unter „Feeds & Modi“ als Ganzes ein- und ausblenden lässt, also
+  // Zählung unter „Funktionen“: alles, was sich unter „Feeds & Modi“ als Ganzes ein- und ausblenden lässt, also
   // die Routine (wenn freigeschaltet) und die vier Modi. Einstellungen darin wie „Bewegte Karten“ oder die Schalter
   // für Bilder und Textposts zählen nicht mit. Vorher fehlte die Routine (Daria, 2026-11-29).
   const routineAvailable = useRoutineAvailable();
@@ -213,9 +213,9 @@ export default function Account() {
       </FieldGroup>
       <FieldGroup heading label="App">
         <NavGroup>
-          {/* Funktionen an- und abschalten (Daria, 24.10.2026), einzeilig als Zahl (Daria, 2026-11-17) */}
+          {/* Funktionen an- und abschalten (Daria, 24.10.2026), einzeilig als Zahl (Daria, 2026-11-17); Name wie die Seite „Funktionen“ statt „Meine Features“ (2026-11-29) */}
           <NavGroupRow
-            title="Meine Features"
+            title="Funktionen"
             description={t('{on} von {all} an', { on: featuresOn, all: featuresAll })}
             leading={<Icon name="switch" size={ROW_ICON} color={color.accountCards.ink} />}
             background={color.accountCards.functional[0]}
