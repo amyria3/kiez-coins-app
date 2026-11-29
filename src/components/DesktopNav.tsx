@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useSyncExternalStore, type ReactNode } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useFocusEffect, usePathname, useRouter } from 'expo-router';
-import Svg, { Path } from 'react-native-svg';
+import Svg, { Path, SvgXml } from 'react-native-svg';
 
 import { color, radius, size, space, stroke, text, withAlpha } from '../theme/tokens';
 import { isMono, look } from '../theme/look';
@@ -11,7 +11,8 @@ import { useStore } from '../data/store';
 import { useFriendRequests, useUnreadMessages } from '../data/chat';
 import { useRoutineEnabled } from '../data/routine';
 import { countButton } from '../data/remote';
-import { Icon, LINE_SCALE, type IconName } from './icons/Icon';
+import { Icon, KIEZ_FIELD, LINE_SCALE, type IconName } from './icons/Icon';
+import { kiezSvg } from './icons/kiezSvgs';
 import { CrownIcon } from './icons/Brand';
 import { WORDMARK_BOTTOM, WORDMARK_LEFT, WORDMARK_LETTERS, WORDMARK_RIGHT, WORDMARK_TOP } from './icons/wordmarkLetters';
 import { Text } from './T';
@@ -228,7 +229,14 @@ function Sidebar({ wide }: { wide: boolean }) {
       {/* „Was Du so machst“: am Handy führt das Logo über dem Feed dorthin, hier steht es in der Leiste */}
       <NavItem
         wide={wide}
-        glyph={(tint) => <CrownIcon height={isMono ? Math.round(size.icon * LINE_SCALE) : 30} fill={tint} />}
+        glyph={(tint) =>
+          isMono ? (
+            <CrownIcon height={Math.round(size.icon * LINE_SCALE)} fill={tint} />
+          ) : (
+            // Kiez (Daria, 2026-11-29): die Krone aus dem Satz der Leiste, Stern an, wenn die Seite offen ist
+            <SvgXml xml={kiezSvg('crown', tint, CROWN_FIELD, active === 'reise', 'crown')} width={CROWN_FIELD} height={CROWN_FIELD} />
+          )
+        }
         label={t('Was Du so machst')}
         role={color.nav.calendar}
         selected={active === 'reise'}
@@ -288,7 +296,7 @@ function NavItem({
     >
       {/* Feste Breite für jedes Icon, damit die Namen bündig stehen: Die Kiez-Icons sind unterschiedlich breit */}
       <View style={styles.iconBox}>
-        {glyph ? glyph(tint) : icon ? <Icon name={icon} size={size.icon} color={tint} /> : null}
+        {glyph ? glyph(tint) : icon ? <Icon name={icon} size={size.icon} color={tint} star={selected || filled} /> : null}
         {dot ? <View style={styles.dot} /> : null}
       </View>
       {wide ? (
@@ -329,6 +337,8 @@ const SIDE_RAIL = 80;
 const ITEM = 48;
 /** Breite des Icon-Felds: Platz für das breiteste Kiez-Icon */
 const ICON_BOX = 40;
+/** Feld der Kiez-Krone, wie bei den Icons der Leiste (Icon.tsx, KIEZ_FIELD) */
+const CROWN_FIELD = Math.round(size.icon * KIEZ_FIELD);
 
 /** Abstand im Desktop-Raster: zwischen Seitenleiste, Spalten, rechter Spalte und Fensterrand */
 export const GRID = space[48];
