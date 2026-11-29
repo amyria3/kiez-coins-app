@@ -119,6 +119,7 @@ export function Sheet({
   index,
   count,
   fontKey,
+  paper,
 }: {
   text: string;
   title?: string;
@@ -126,11 +127,13 @@ export function Sheet({
   index: number;
   count: number;
   fontKey?: string;
+  /** Andere Papierfarbe als `PAPER`, z. B. die Fläche der Post-Karte im Feed */
+  paper?: string;
 }) {
   useSheetFonts();
   const m = sheetMetrics(width, fontKey);
   return (
-    <View style={[styles.sheet, { width, height: Math.round(width * SHEET_RATIO), paddingHorizontal: m.pad, paddingVertical: m.padY }]}>
+    <View style={[styles.sheet, paper ? { backgroundColor: paper } : null, { width, height: Math.round(width * SHEET_RATIO), paddingHorizontal: m.pad, paddingVertical: m.padY }]}>
       {index === 0 && title?.trim() ? (
         <Text noTranslate style={[m.title, { marginBottom: m.titleGap }]}>
           {title.trim()}
@@ -155,16 +158,19 @@ export function SheetPager({
   width,
   dots = true,
   fontKey,
+  paper,
 }: {
   pages: string[];
   title?: string;
   width: number;
   dots?: boolean;
   fontKey?: string;
+  /** Papierfarbe aller Blätter, siehe `Sheet` */
+  paper?: string;
 }) {
   const [page, setPage] = useState(0);
   if (!width) return null;
-  if (pages.length === 1) return <Sheet text={pages[0]} title={title} width={width} index={0} count={1} fontKey={fontKey} />;
+  if (pages.length === 1) return <Sheet text={pages[0]} title={title} width={width} index={0} count={1} fontKey={fontKey} paper={paper} />;
   return (
     <View>
       <ScrollView
@@ -176,7 +182,7 @@ export function SheetPager({
         style={{ width }}
       >
         {pages.map((p, i) => (
-          <Sheet key={i} text={p} title={title} width={width} index={i} count={pages.length} fontKey={fontKey} />
+          <Sheet key={i} text={p} title={title} width={width} index={i} count={pages.length} fontKey={fontKey} paper={paper} />
         ))}
       </ScrollView>
       {dots ? (

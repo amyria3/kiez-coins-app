@@ -65,6 +65,13 @@ export const FEED_WALL_WIDTH = 900;
 export const DESKTOP_SWITCH_WIDTH = 460;
 export const FEED_WALL_FROM = 620;
 /**
+ * Größte Breite eines Posts samt Rand (Daria, 2026-11-29: „Der Post darf auf diesem Format etwas kleiner sein“). Ein
+ * Textblatt setzt Schrift und Ränder im Verhältnis zu seiner Breite, damit es überall gleich umbricht. In der einen
+ * Spalte zwischen Handy und Wand wuchs es deshalb auf fast 600 px mit sehr großer Schrift. So steht ein Post auf jeder
+ * Breite höchstens so groß wie auf dem größten Handy und wie in der Wand.
+ */
+export const FEED_POST_MAX_WIDTH = 452;
+/**
  * Größte Breite der Desktop-Fassung ab `DESKTOP_WIDE_FROM`: Seitenleiste, Inhalt und rechte Spalte. Breitere Fenster
  * zeigen das Raster mittig (Designprinzipien 2026-11-29). Bei 1440 px hat der Feed zwei Spalten Posts von je 358 px.
  */

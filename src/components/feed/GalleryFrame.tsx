@@ -1,9 +1,8 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 
-import { color, size, space } from '../../theme/tokens';
+import { cardState, color, radius, size, space } from '../../theme/tokens';
 import { isKlartext, isLight } from '../../theme/look';
-import { HandFrame } from '../HandFrame';
 import { SHEET_RATIO } from '../TextSheets';
 
 /**
@@ -19,23 +18,33 @@ const Wall = createContext(0);
 
 /**
  * Klartext (Daria, 2026-11-29: „mehr Flair von nem Instafoto“, „viele Elemente erst auf Hover“): Der Rahmen gilt auch
- * hier, als Sofortbild. Weißes Papier mit gezeichneter Linie statt Schatten, unten der breitere Rand mit den Knöpfen,
- * die erst beim Zeigen erscheinen. Vorher galt der Rahmen nur auf der dunklen Wand, deshalb fehlte er im hellen Klartext.
+ * hier, als Sofortbild. Unten der breitere Rand mit den Knöpfen, die erst beim Zeigen erscheinen. Der Abzug ist eine
+ * Fläche im hellen Weißton ohne Linie auf dem dunkleren Grund (Daria, 2026-11-29: „mit den beiden Farben … und ohne
+ * Linie“, „Objekte immer TICK heller als der Hintergrund“). Ein Objekt trägt Ton oder Linie, nie beides.
  */
 const framedLook = !isLight || isKlartext;
 
 /** Die Feed-Wand schaltet den Rahmen ein und nennt die Breite eines Bildes samt Rahmen. 0: kein Rahmen. */
 export const GalleryWall = Wall.Provider;
 
-/** Hängt der Post gerade gerahmt in der Wand? Dann sind seine Bilder eckig. */
-export const useGalleryFramed = () => useContext(Wall) > 0 && framedLook;
+/**
+ * In Klartext ist jeder Post ein Abzug, auf jeder Breite (Daria, 2026-11-29: „Hier ist die Insta-Foto Ästhetik
+ * verloren“ zum Foto ohne Rahmen am Handy). In den anderen Looks nur in der Wand am Desktop.
+ */
+const alwaysFramed = isKlartext;
+
+/** Steht der Post gerade gerahmt? Dann sind seine Bilder eckig. */
+export const useGalleryFramed = () => alwaysFramed || (useContext(Wall) > 0 && framedLook);
 
 /** Tinte auf dem Papier des Rahmens */
 const INK = '#161616';
-/** Papierweiß des Rahmens: dasselbe Weiß wie alle hellen Flächen im Kiez-Look (`color.paper`) */
-const PAPER = color.paper;
-/** Breite des Papierrands um das Bild */
-const FRAME = space[12];
+/** Papier des Rahmens: auf der dunklen Wand Papierweiß (`color.paper`), in Klartext die Fläche (`color.bg.surface`) */
+const PAPER = isKlartext ? color.bg.surface : color.paper;
+/**
+ * Rand des Abzugs um das Bild, für alle Bild- und Textposts gleich (Daria, 2026-11-29: „Slightly mehr Rand wäre hier vlt
+ * cool“): 16 an den Seiten und oben. Unten wird er mit der Knopfzeile breiter wie bei einem Sofortbild.
+ */
+const FRAME = space[16];
 
 /**
  * Größe der Icons im Rahmen wächst mit dem Bild (Daria, 2026-11-28: „im Verhältnis etwas kleiner, bitte dynamisches
@@ -50,6 +59,7 @@ const iconFor = (width: number) => Math.max(16, Math.min(size.icon, Math.round(w
  */
 export function useGalleryPhotoHeight(fallback: number): number {
   const width = useContext(Wall);
+  // Außerhalb der Wand (Handy) bleibt die übliche Höhe: Die Breite kennt erst das Layout
   if (!width || !framedLook) return fallback;
   return Math.round((width - 2 * FRAME) * SHEET_RATIO);
 }
@@ -57,6 +67,7 @@ export function useGalleryPhotoHeight(fallback: number): number {
 /** Für die Knopfzeile: Farbe und Icon-Größe im Rahmen, sonst `null` */
 export function useGalleryActions(): { ink: string; icon: number } | null {
   const width = useContext(Wall);
+  if (alwaysFramed && !width) return { ink: color.text.primary, icon: size.icon };
   if (!width || !framedLook) return null;
   return { ink: isKlartext ? color.text.primary : INK, icon: iconFor(width) };
 }
@@ -79,23 +90,59 @@ export function GalleryFrame({ children, footer }: { children: ReactNode; footer
 const CAN_HOVER =
   Platform.OS === 'web' && typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia('(hover: hover)').matches;
 
+/** Fokus von der Tastatur, nicht vom Klick: Nur dann zeigt der Abzug seinen Fokusrahmen */
+const keyboardFocus = (target: unknown) => {
+  const el = target as { matches?: (selector: string) => boolean } | null;
+  try {
+    return !!el?.matches?.(':focus-visible');
+  } catch {
+    return false;
+  }
+};
+
 /**
  * Die Knöpfe erscheinen erst, wenn die Maus auf dem Bild steht oder die Tastatur hineinspringt
  * (Daria, 2026-11-28: „Icons nur auf Hover einblenden“). Der Rand des Papiers bleibt, damit nichts springt.
+ *
+ * Mit `cardState` antwortet der Abzug über die Helligkeit (Daria, 2026-11-29: „noch einen Vorschlag bei dem der Post
+ * sich bei hover / focus / touch über die Helligkeit absetzt“): Zeigen und Fokus eine Stufe, Berühren und Drücken eine
+ * zweite. Der Tastaturfokus trägt dazu einen Rahmen in Tinte, denn eine Helligkeitsstufe allein ist für die Tastatur
+ * zu schwach (WCAG 2.4.7).
  */
 function Framed({ children, footer }: { children: ReactNode; footer?: ReactNode }) {
   const [hover, setHover] = useState(false);
   const [focus, setFocus] = useState(false);
+  const [keyFocus, setKeyFocus] = useState(false);
+  const [down, setDown] = useState(false);
   const shown = !CAN_HOVER || hover || focus;
+  const states = cardState.on;
+  const fill = !states ? null : down ? cardState.pressed : hover || keyFocus ? cardState.hover : null;
   return (
     <View
-      style={[styles.frame, isKlartext && styles.frameDrawn]}
+      style={[
+        styles.frame,
+        isKlartext && styles.frameFlat,
+        states && styles.fill,
+        fill ? { backgroundColor: fill } : null,
+        states && keyFocus ? styles.focusRing : null,
+      ]}
       onPointerEnter={() => setHover(true)}
-      onPointerLeave={() => setHover(false)}
-      onFocus={() => setFocus(true)}
-      onBlur={() => setFocus(false)}
+      onPointerLeave={() => {
+        setHover(false);
+        setDown(false);
+      }}
+      onPointerDown={states ? () => setDown(true) : undefined}
+      onPointerUp={states ? () => setDown(false) : undefined}
+      onPointerCancel={states ? () => setDown(false) : undefined}
+      onFocus={(e) => {
+        setFocus(true);
+        setKeyFocus(keyboardFocus(e.target));
+      }}
+      onBlur={() => {
+        setFocus(false);
+        setKeyFocus(false);
+      }}
     >
-      {isKlartext ? <HandFrame fill={color.bg.screen} line={color.text.primary} seed={3} /> : null}
       {children}
       {footer ? <View style={[styles.footer, styles.fade, !shown && styles.hidden]}>{footer}</View> : null}
     </View>
@@ -110,9 +157,15 @@ const styles = StyleSheet.create({
     // Luft zum Text unter dem Bild
     marginBottom: space[16],
   },
-  frameDrawn: { backgroundColor: 'transparent', boxShadow: 'none' } as object,
+  // Klartext: Fläche ohne Schatten, kleine Rundung wie alle Posts
+  frameFlat: { boxShadow: 'none', borderRadius: radius.post } as object,
   // Unterer Rand des Passepartouts: mehr Luft über den Knöpfen als am Bildrand
-  footer: { paddingTop: space[16], paddingBottom: space[4], paddingHorizontal: space[8] },
+  // Seitlich ohne eigenen Abstand: Die Tippflächen der Knöpfe bringen ihn mit, das letzte Icon schließt so mit der
+  // Bildkante ab (Rasterlinien 2026-11-29)
+  footer: { paddingTop: space[16], paddingBottom: space[4] },
   fade: Platform.OS === 'web' ? ({ transitionProperty: 'opacity', transitionDuration: '160ms' } as object) : {},
   hidden: { opacity: 0 },
+  // Helligkeit gleitet wie die Knöpfe
+  fill: Platform.OS === 'web' ? ({ transitionProperty: 'background-color', transitionDuration: '160ms' } as object) : {},
+  focusRing: { outlineWidth: 2, outlineStyle: 'solid', outlineColor: cardState.focusRing, outlineOffset: 2 } as object,
 });
