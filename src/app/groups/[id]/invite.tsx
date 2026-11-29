@@ -13,7 +13,7 @@ import { useGoBack } from '../../../lib/goBack';
 export default function GroupInviteScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const goBack = useGoBack();
-  const { groups } = useStore();
+  const { allGroups: groups } = useStore();
   const group = groups.find((g) => g.id === id);
 
   return (

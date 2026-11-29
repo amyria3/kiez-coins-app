@@ -58,7 +58,7 @@ export default function ShowcaseScreen() {
   const { session } = useAuth();
   const goBack = useGoBack();
   const gutter = usePageGutter();
-  const { currentUserId, groups } = useStore();
+  const { currentUserId, allGroups } = useStore();
   const [data, setData] = useState<{ showcase: Showcase; access: ShowcaseAccess } | null | undefined>(undefined);
   const [entries, setEntries] = useState<ShowcaseEntry[]>([]);
   const [busy, setBusy] = useState(false);
@@ -191,7 +191,7 @@ export default function ShowcaseScreen() {
       ]
     : [];
   // Fürs Team „<Gruppenname> Schaufenster“ statt „Dein Schaufenster“: Es gehört zur Gruppe, nicht zur Person (Daria, 2026-11-12)
-  const groupName = groups.find((g) => g.id === s.groupId)?.name;
+  const groupName = allGroups.find((g) => g.id === s.groupId)?.name;
   const title = access.team && groupName ? t('{group} Schaufenster', { group: groupName }) : 'Schaufenster';
 
   // Termine als eigene Reihe, Posts unten im grauen Feed (Daria, 2026-11-17)

@@ -231,6 +231,11 @@ export type Group = {
   showLeaderboard: boolean;
   /** Eine Zeile unter dem Namen, höchstens 80 Zeichen (Daria, 2026-11-17, Migration 20261117000100) */
   motto?: string;
+  /**
+   * Beim Anlegen eines Schaufensters entstanden (Migration 20261129000400). Solange die Gründer:in darin allein ist,
+   * ist sie keine Gruppe, sondern nur ihr Schaufenster (isListedGroup).
+   */
+  forShowcase?: boolean;
   members: GroupMember[];
   createdAt: string;
 };
