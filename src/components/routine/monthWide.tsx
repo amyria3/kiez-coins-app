@@ -9,7 +9,7 @@ import { localeTag, t } from '../../data/texts';
 import { color, font, space, stroke, text } from '../../theme/tokens';
 import { Icon } from '../icons/Icon';
 import { Text } from '../T';
-import { Bubbles, kindsOf, shortItems } from './calendar';
+import { Bubbles, DayCount, Hatch, kindsOf, shortItems } from './calendar';
 import { INK } from './constants';
 import type { Saved } from './shared';
 import { styles as routineStyles } from './styles';
@@ -44,6 +44,7 @@ export function RoutineMonthWide({ list, events, saved }: { list: Reminder[]; ev
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key]);
+  const inMonth = (d: string) => d.slice(0, 7) === localDate(monthStart).slice(0, 7);
   const month = new Intl.DateTimeFormat(localeTag(), monthStart.getFullYear() === now.getFullYear() ? { month: 'long' } : { month: 'long', year: 'numeric' }).format(monthStart);
   const open = (day: string) => {
     setRoutineDay(day === today ? null : day);
@@ -72,6 +73,8 @@ export function RoutineMonthWide({ list, events, saved }: { list: Reminder[]; ev
         ))}
         {cells.map((d, i) => (d ? <WideDay key={localDate(d)} date={d} today={today} days={days} list={list} events={events} saved={saved} onOpen={open} /> : <View key={`e${i}`} style={styles.cell} />))}
       </View>
+      {/* Legende wie im kleinen Monat (Daria, 2026-11-29: „was bedeutet schwarz hier?“), im Abstand der Spalte */}
+      <DayCount done={days ? [...days.done].filter(inMonth).length : 0} missed={days ? [...days.missed].filter(inMonth).length : 0} style={styles.legend} />
     </View>
   );
 }
@@ -121,6 +124,8 @@ function WideDay({
             ]}
           >
             {kinds.length ? <Bubbles day={d} kinds={kinds} size={DAY} /> : null}
+            {/* Schraffur wie im kleinen Monat und in der Legende darunter */}
+            {missed ? <Hatch id={`wide${d}`} size={DAY} /> : null}
             <Text noTranslate style={[routineStyles.calNum, done && routineStyles.calNumDone, missed && routineStyles.calNumMissed]}>
               {date.getDate()}
             </Text>
@@ -157,6 +162,7 @@ export function DayMonthSwitch({ value }: { value: 'day' | 'month' }) {
 
 const styles = StyleSheet.create({
   wrap: { gap: space[16] },
+  legend: { marginTop: 0 },
   head: { flexDirection: 'row', alignItems: 'center', gap: space[16] },
   month: { ...text.pageTitle, color: color.text.primary },
   arrow: { width: 40, height: 40, borderRadius: 999, alignItems: 'center', justifyContent: 'center', borderWidth: stroke.thin, borderColor: color.line.hairline },
