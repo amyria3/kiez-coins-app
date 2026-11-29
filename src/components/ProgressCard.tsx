@@ -1,12 +1,9 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { isKlartext } from '../theme/look';
+import { t } from '../data/texts';
 import { useColumnGap } from '../theme/layout';
-import { color, page, size, space, text } from '../theme/tokens';
-import { isRtl, t } from '../data/texts';
-import { Icon } from './icons/Icon';
-import { HandFrame } from './HandFrame';
+import { color, page, space, text } from '../theme/tokens';
 import { Text } from './T';
 
 /**
@@ -18,9 +15,8 @@ import { Text } from './T';
  * - Bild links, Text rechts daneben: Name, Regel und Balken teilen sich eine linke Kante.
  * - Die Zählung steht am Ende des Balkens, zu dem sie gehört, nicht oben rechts in der Ecke. Alle Zählungen einer
  *   Liste sind gleich breit (`ProgressCardList`), so enden alle Balken an derselben Linie.
- * - Jede Karte hat eine eigene Fläche: in Klartext den gezeichneten Rahmen wie die Karten der Routine.
- * - Rechts der Pfeil wie bei den Zeilen in „Dein Konto“: Ein Tipp öffnet das Detail. Ohne ihn sah die Karte nicht
- *   antippbar aus.
+ * - Jede Karte hat eine eigene Fläche ohne Rahmen (`bg.surface`, in Klartext der dunklere Weißton): Eine Linie steht
+ *   für Bedienbares wie Knöpfe und Felder, die Fläche für Karten (Designsystem, 2026-11-29).
  */
 
 /** Gemeinsame Breite der Zählung in einer Liste, damit alle Balken an derselben Linie enden */
@@ -74,7 +70,6 @@ export function ProgressCard({
   title,
   rule,
   steps,
-  seed = 0,
   onPress,
   id,
 }: {
@@ -83,8 +78,6 @@ export function ProgressCard({
   title: string;
   rule: string;
   steps: { have: number; need: number } | null;
-  /** Fassung des gezeichneten Rahmens, damit nebeneinander keine zwei gleich sind */
-  seed?: number;
   onPress?: () => void;
   id: string;
 }) {
@@ -95,8 +88,7 @@ export function ProgressCard({
       onPress={onPress}
       style={({ pressed }) => [styles.card, { padding: g.inset, gap: g.item }, pressed && styles.pressed]}
     >
-      {isKlartext ? <HandFrame fill={color.bg.surface} line={color.text.primary} seed={seed} /> : null}
-      <View style={styles.image}>{image}</View>
+      {image}
       <View style={[styles.body, { gap: g.item }]}>
         <View style={styles.texts}>
           <Text style={styles.title}>{title}</Text>
@@ -104,25 +96,14 @@ export function ProgressCard({
         </View>
         {steps ? <ProgressBar have={steps.have} need={steps.need} id={id} /> : null}
       </View>
-      {/* In einer View: Im Web malt der Browser den absolut gesetzten Rahmen sonst über das nackte SVG */}
-      {onPress ? (
-        <View>
-          <Icon name="chevron-right" size={size.icon} color={color.text.primary} flip={isRtl()} />
-        </View>
-      ) : null}
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  // Klartext: ohne Fläche und Radius, der Rahmen ist gezeichnet. Andere Looks: Kachel wie bisher.
-  // Pfeil mittig in der Höhe wie in den Zeilen im Konto, Bild und Text oben
-  card: isKlartext
-    ? { flexDirection: 'row', alignItems: 'center' }
-    : { flexDirection: 'row', alignItems: 'center', borderRadius: page.tileRadius, backgroundColor: color.bg.surface },
+  card: { flexDirection: 'row', alignItems: 'flex-start', borderRadius: page.tileRadius, backgroundColor: color.bg.surface },
   pressed: { opacity: 0.8 },
-  image: { alignSelf: 'flex-start' },
-  body: { flex: 1, minWidth: 0, alignSelf: 'flex-start' },
+  body: { flex: 1, minWidth: 0 },
   // Name und Regel sind ein Element: Abstand `tight`, die Zeilenhöhe des Lesetexts gibt die übrige Luft
   texts: { gap: space[4] },
   title: { ...text.cardTitle, color: color.text.primary },

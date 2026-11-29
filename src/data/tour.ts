@@ -101,12 +101,12 @@ export const tourSteps: TourStep[] = [
     text: 'Im Schaufenster zeigen Läden, Vereine und Gruppen ihre neuesten Posts und Termine. Speichere einen Termin, dann steht er in Deiner Routine. Du findest die Schaufenster in Deinem Konto.',
   },
   // Am Schluss (Daria, 2026-11-13): Bilder und Textposts und die Routine sind an und lassen sich hier ausschalten.
-  // Dazu der Hinweis auf Dein Konto › Meine Features. Titel und Text von Claude
+  // Dazu der Hinweis auf Dein Konto › Funktionen. Titel und Text von Claude
   {
     key: 'funktionen',
     kind: 'features',
     title: 'Nutze KiezCoins so, wie es für Dich passt',
-    text: 'Beides ist an. Brauchst Du etwas nicht, schalte es hier aus. Einschalten kannst Du es jederzeit wieder unter Dein Konto › Meine Features. Dort gibt es noch mehr: Weiterposten einrichten, Termine aus anderen Kalendern importieren und Feeds ein- und ausschalten.',
+    text: 'Beides ist an. Brauchst Du etwas nicht, schalte es hier aus. Einschalten kannst Du es jederzeit wieder unter Dein Konto › Funktionen. Dort gibt es noch mehr: Weiterposten einrichten, Termine aus anderen Kalendern importieren und Feeds ein- und ausschalten.',
   },
   // Frage und Antworten von Daria
   {
