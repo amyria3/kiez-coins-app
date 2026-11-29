@@ -118,6 +118,41 @@ const SAVE_FAILED = 'Das hat nicht geklappt. Bitte versuch es noch einmal.';
  * Gruppen (Daria, 2026-11-14): oben ein Schalter für alle Kalender eines Dienstes, darunter je Kalender eine Zeile mit
  * Name, Zustand, „Trennen“ und eigenem Schalter fürs Anzeigen. Ein Tipp auf den Namen öffnet das Umbenennen. Routine als Ganzes schaltet der Schalter „Routine“ oben unter Funktionen.
  */
+/**
+ * Schalter unter „Kalender“ für die Zählung unter Dein Konto › Funktionen (Daria, 2026-11-30: „Alle Funktionen
+ * zählen“): Export, je Dienst und „andere Kalender“ der Schalter der Gruppe (an, wenn einer ihrer Kalender angezeigt
+ * wird), dazu die Kalender des Handys, sobald der Zugriff erlaubt ist. Die einzelnen Kalender in einer aufgeklappten
+ * Gruppe zählen nicht extra, ihr Schalter steht schon für sie. `null`, bis alles geladen ist.
+ */
+export function useCalendarSwitchCount(): { on: number; all: number } | null {
+  const [saved, setSaved] = useState<{ exported: boolean; linked: LinkedCalendar[]; device: DeviceCalendar[]; chosen: string[] } | null>(null);
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      Promise.all([
+        feedExported(),
+        loadLinkedCalendars().then((l) => l ?? []),
+        deviceCalendarsSupported ? deviceCalendars(false).then((d) => d ?? []) : Promise.resolve([]),
+        deviceCalendarsSupported ? chosenDeviceCalendars() : Promise.resolve([]),
+      ]).then(([exported, linked, device, chosen]) => {
+        if (active) setSaved({ exported, linked, device, chosen });
+      });
+      return () => {
+        active = false;
+      };
+    }, []),
+  );
+  if (!saved) return null;
+  const groupOn = (source: Source | null) => saved.linked.some((c) => sourceOf(c.url) === source && c.shown);
+  const rows = [
+    saved.exported,
+    ...SOURCES.map((s) => groupOn(s.key)),
+    ...saved.device.map((c) => saved.chosen.includes(c.id)),
+    groupOn(null),
+  ];
+  return { on: rows.filter(Boolean).length, all: rows.length };
+}
+
 export function CalendarSettings() {
   const [feed, setFeed] = useState<{ https: string; webcal: string } | null | undefined>(undefined);
   const [exported, setExported] = useState(true);

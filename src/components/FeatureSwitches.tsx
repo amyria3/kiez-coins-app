@@ -16,7 +16,8 @@ import {
   type Mode,
   type PostFeed,
 } from '../data/features';
-import { useRoutineAvailable, useRoutineIsStandard } from '../data/routine';
+import { useCrosspostEnabled } from '../data/crosspost';
+import { useCalendarAvailable, useRoutineAvailable, useRoutineIsStandard } from '../data/routine';
 import { useStore } from '../data/store';
 import { t } from '../data/texts';
 import { PrivateSignalProvider } from '../theme/signal';
@@ -24,6 +25,8 @@ import { color, space, text } from '../theme/tokens';
 import { FieldGroup } from './Content';
 import { MODE_OF_TAB, Segments, TAB_OF_MODE, TabsNavigation } from './FeedHeader';
 import { ME_TABS } from './feed/feedConstants';
+import { useCalendarSwitchCount } from './CalendarSettings';
+import { useCrosspostSwitchCount } from './CrosspostSwitches';
 import { Toggle } from './Form';
 import { Text } from './T';
 
@@ -43,6 +46,34 @@ const POST_SWITCHES: { feed: PostFeed; label: string; off: string }[] = [
   { feed: 'kiez', label: 'Bilder und Textposts im Kiez-Feed anzeigen', off: 'Geht nur, wenn „Dein Kiez“ an ist.' },
   { feed: 'everywhere', label: 'Bilder und Textposts im „Überall“-Feed anzeigen', off: 'Geht nur, wenn „Überall“ an ist.' },
 ];
+/**
+ * Zählung „5 von 12 an“ unter Dein Konto › Funktionen (Daria, 2026-11-30: „Alle Funktionen zählen“): jeder Schalter,
+ * der auf der Seite steht. Hier Feeds & Modi und Arten von Content, dazu Weiterposten und Kalender, wenn die Seite sie
+ * zeigt. Ein ausgegrauter Schalter zählt als aus. `null`, bis Weiterposten und Kalender geladen sind.
+ */
+export function useFunctionCount(): { on: number; all: number } | null {
+  const modes = useModes();
+  const postsShown = usePostsShown();
+  const routineAvailable = useRoutineAvailable();
+  const routineShown = useRoutineShown();
+  const cardMotion = useCardMotion();
+  const crosspostOn = useCrosspostEnabled();
+  const calendarOn = useCalendarAvailable();
+  const crosspost = useCrosspostSwitchCount();
+  const calendar = useCalendarSwitchCount();
+  if ((crosspostOn && !crosspost) || (calendarOn && !calendar)) return null;
+  const rows = [
+    ...(routineAvailable ? [routineShown, routineShown && cardMotion] : []),
+    ...MODES.map((m) => modes.isVisible(m.key)),
+    ...POST_SWITCHES.map((p) => modes.isVisible(p.feed) && postsShown[p.feed]),
+  ];
+  const sections = [crosspostOn ? crosspost : null, calendarOn ? calendar : null];
+  return sections.reduce<{ on: number; all: number }>(
+    (sum, s) => (s ? { on: sum.on + s.on, all: sum.all + s.all } : sum),
+    { on: rows.filter(Boolean).length, all: rows.length },
+  );
+}
+
 /** `children`: weitere Abschnitte im selben Abstand, z. B. Weiterposten unter Dein Konto › Funktionen */
 export function FeatureSwitches({ children }: { children?: ReactNode } = {}) {
   const { currentUserId } = useStore();

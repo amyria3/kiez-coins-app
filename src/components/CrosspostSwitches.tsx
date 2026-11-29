@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
-import { useLocalSearchParams } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 
 import { Button } from './Button';
 import { AskedQuestion, CHAT_GAP_CHANGE, CHAT_GAP_SAME, ChatReply, Notice, QuestionHint } from './Content';
@@ -95,6 +95,34 @@ const TELEGRAM_POLL_MAX = 200;
  * BlueSky mit Handle und App-Passwort, Mastodon mit Instanz und Zugangs-Token, Instagram mit Zugangs-Token,
  * Facebook mit dem Zugangs-Token einer Seite. X kommt später.
  */
+/**
+ * Schalter unter „Weiterposten“ für die Zählung unter Dein Konto › Funktionen (Daria, 2026-11-30: „Alle Funktionen
+ * zählen“): je Plattform einer (an, wenn verbunden und gewählt), dazu „Mit Rahmen und Namen“ und, solange es dasteht,
+ * „KiezCoins-Logo im Rahmen“. X ohne Schalter („Kommt bald“) zählt nicht. `null`, bis alles geladen ist.
+ */
+export function useCrosspostSwitchCount(): { on: number; all: number } | null {
+  const canFrame = useFeature('weiterposten_rahmen');
+  const canRemoveLogo = useFeature('weiterposten_ohne_logo');
+  const [saved, setSaved] = useState<{ accounts: CrosspostAccount[]; selected: LivePlatform[]; look: CrosspostLook } | null>(null);
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      Promise.all([loadCrosspostAccounts(), loadCrosspostSelection(), loadCrosspostLook()]).then(([accounts, selected, look]) => {
+        if (active) setSaved({ accounts, selected, look });
+      });
+      return () => {
+        active = false;
+      };
+    }, []),
+  );
+  if (!saved) return null;
+  const platforms = CROSSPOST_PLATFORMS.filter((p) => isLivePlatform(p.key)).map((p) => p.key as LivePlatform);
+  const rows = platforms.map((p) => saved.accounts.some((a) => a.platform === p) && saved.selected.includes(p));
+  if (canFrame) rows.push(saved.look.frame);
+  if (canFrame && saved.look.frame && canRemoveLogo) rows.push(saved.look.watermark);
+  return { on: rows.filter(Boolean).length, all: rows.length };
+}
+
 export function CrosspostSwitches() {
   const [accounts, setAccounts] = useState<CrosspostAccount[]>([]);
   const [counted, count] = useCrosspostInterest();
