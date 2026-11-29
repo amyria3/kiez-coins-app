@@ -18,6 +18,10 @@ export const styles = StyleSheet.create({
   wallGap: { height: space[48] },
   // Erste Reihe 48 px unter den Schaltern, auf einer Linie mit „Posten“ links und dem Kater rechts
   listTopWall: { paddingTop: space[40] },
+  // Mit Suchfeld darüber: Das Feld bringt 16 px Abstand mit, zusammen wieder 48
+  listTopWallSearch: { paddingTop: space[32] },
+  // Blase des Katers über der Wand: darunter die Fuge des Rasters
+  wallHead: { marginBottom: space[48] },
   pairCell: { flex: 1, minWidth: 0 },
   routineDesktop: { maxWidth: 620 },
   clip: { overflow: 'hidden' },
