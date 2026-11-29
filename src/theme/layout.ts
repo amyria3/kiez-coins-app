@@ -69,8 +69,14 @@ export const FEED_WALL_FROM = 620;
  * zeigen das Raster mittig (Designprinzipien 2026-11-29). Bei 1440 px hat der Feed zwei Spalten Posts von je 358 px.
  */
 export const DESKTOP_FRAME_MAX = 1440;
-/** Rechte Spalte der Desktop-Fassung, ab `DESKTOP_WIDE_FROM` */
-export const DESKTOP_ASIDE_WIDTH = 300;
+/**
+ * Außenleisten gleich breit (Daria, 2026-11-29: „wäre es nicht logisch, die Außenleisten (ganz links und ganz rechts)
+ * gleich groß zu machen?“): Seitenleiste links und rechte Spalte samt ihren Rändern sind je 336 px breit. Die Mitte
+ * nimmt den Rest und zieht sich zusammen, wenn Platz fehlt.
+ */
+export const DESKTOP_SIDE_WIDTH = 336;
+/** Rechte Spalte: Inhalt ohne den Abstand zur Mitte (24) und den Rand zum Fenster (48), ab `DESKTOP_WIDE_FROM` */
+export const DESKTOP_ASIDE_WIDTH = DESKTOP_SIDE_WIDTH - 24 - 48;
 /** Muss zu `max-width` von `#root` in `public/index.html` passen: ab hier hat die App die volle Fensterbreite */
 const isDesktopWidth = (width: number) => Platform.OS === 'web' && width >= DESKTOP_FROM;
 

@@ -67,7 +67,7 @@ export function ShowcaseLink({ group, isFounder }: { group: Group; isFounder: bo
               {!showcase.switches.online ? 'Offline' : showcase.visibility === 'public' ? 'Öffentlich' : 'Nur für Eingeladene'}
             </Text>
           </View>
-          <Icon name="chevron-right" size={20} color={color.text.secondary} />
+          <Icon name="chevron-right" size={20} color={color.icon.trail ?? color.text.secondary} />
         </Pressable>
       </FieldGroup>
     );

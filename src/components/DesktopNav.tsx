@@ -7,7 +7,7 @@ import { color, font, markerShape, radius, size, space, stroke, text, withAlpha 
 import { isKlartext, isMono, look } from '../theme/look';
 import { handShapePath } from './handShape';
 import { FancyFill } from './FancyFill';
-import { DESKTOP_ASIDE_WIDTH, DESKTOP_CONTENT_WIDTH, DESKTOP_FRAME_MAX, useDesktop } from '../theme/layout';
+import { DESKTOP_ASIDE_WIDTH, DESKTOP_CONTENT_WIDTH, DESKTOP_FRAME_MAX, DESKTOP_SIDE_WIDTH, useDesktop } from '../theme/layout';
 import { gapsFor } from '../theme/gap';
 import { t } from '../data/texts';
 import { useStore } from '../data/store';
@@ -370,7 +370,7 @@ function Wordmark({ initial }: { initial: boolean }) {
 const WORDMARK_INK = '#7E94FF';
 const WORDMARK_HEIGHT = 30;
 
-const SIDE_WIDE = 232;
+const SIDE_WIDE = DESKTOP_SIDE_WIDTH;
 const SIDE_RAIL = 80;
 /** Höhe jedes Eintrags, schmal zugleich seine Breite */
 const ITEM = 48;
