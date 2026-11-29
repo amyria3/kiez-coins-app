@@ -21,7 +21,7 @@ export default function OAuthConsent() {
   const { authorization_id: param } = useLocalSearchParams<{ authorization_id?: string }>();
   const authorizationId = typeof param === 'string' ? param : '';
   const { session, loading } = useAuth();
-  const [client, setClient] = useState<string | null>(null);
+  const [client, setClient] = useState<{ name: string; host: string } | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   const [busy, setBusy] = useState<'approve' | 'deny' | null>(null);
 
@@ -46,7 +46,14 @@ export default function OAuthConsent() {
         leave(data.redirect_url);
         return;
       }
-      setClient(data.client.name || 'Eine KI');
+      // Ziel der Weiterleitung zeigen: Mit freier Registrierung kann sich jeder Client einen Namen geben
+      let host = '';
+      try {
+        host = new URL(data.redirect_uri).host;
+      } catch {
+        host = data.redirect_uri;
+      }
+      setClient({ name: data.client.name || 'Eine KI', host });
     });
   }, [authorizationId, session, loading]);
 
@@ -78,13 +85,14 @@ export default function OAuthConsent() {
       ) : client ? (
         <>
           <Explanation
-            question={t('{name} möchte mit Deinem Konto arbeiten', { name: client })}
+            question={t('{name} möchte mit Deinem Konto arbeiten', { name: client.name })}
             answer="Die KI darf in Deinem Namen Posts anlegen, als Entwurf speichern und auf Deine verbundenen Plattformen weiterposten. Sie sieht, welche Plattformen verbunden sind. Chats, Coins und Zahlungen erreicht sie nicht."
           />
           <Explanation
             question="Wohin gehen die Daten?"
             answer="Was die KI anlegt oder liest, geht an den Anbieter Deiner KI, zum Beispiel Anthropic oder OpenAI. Die Verbindung trennst Du jederzeit in der KI."
           />
+          <Notice message={t('Nach dem Erlauben geht es weiter zu {host}. Erlaube nur, wenn Du die Verbindung gerade selbst gestartet hast.', { host: client.host })} />
         </>
       ) : (
         <Notice message="Ich schau nach, wer sich verbinden möchte …" />
