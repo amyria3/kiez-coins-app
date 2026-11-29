@@ -92,7 +92,7 @@ function Journey() {
             der Kiez-Look aus (Daria, 2026-11-28). Tipp auf den Satz: zur Seite des Katers mit Sprüchen. */}
         <View style={styles.hero}>
           <View style={styles.headBleed}>
-            <PageHead motif={{ icon: 'crown', tint: color.accountCards.activity }} title={t('Was Du so machst')} />
+            <PageHead inset={space[20]} motif={{ icon: 'crown', tint: color.accountCards.activity }} title={t('Was Du so machst')} />
           </View>
           <Pressable accessibilityRole="button" accessibilityLabel={t('Cat The Käptn Hallo sagen')} onPress={() => router.push('/cat')}>
             <Text style={styles.saying}>{journeyMoodText(mood, salutation(profile))}</Text>
@@ -246,7 +246,7 @@ const styles = StyleSheet.create({
   journeyHead: { gap: space[8] },
   flex: { flex: 1, gap: space[2] },
   pressed: { opacity: 0.8 },
-  // Der Kopf rechnet mit 16 Rand, diese Seite hat 20
+  // Der Kopf reicht bis an den Rand (Ränder der Vorlage 16, diese Seite hat 20), die Überschrift steht über `inset` auf der Linie des Inhalts
   headBleed: { marginHorizontal: -space[4], marginTop: -space[8] },
   saying: { ...text.saying, color: color.text.primary },
   // Kiez: Kopf und Spruch auf einer leicht gehobenen Fläche, unten rund, darunter beginnt der Inhalt (Daria, 2026-11-28)

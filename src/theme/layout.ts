@@ -1,6 +1,8 @@
 import { useLayoutEffect, useSyncExternalStore } from 'react';
 import { Platform, useWindowDimensions } from 'react-native';
 
+import { BROAD_FROM, WIDE_FROM, gapsFor, widthClassOf, type Gaps } from './gap';
+
 /**
  * Größte Breite der App im Browser. Breitere Fenster zeigen die App mittig in dieser Breite,
  * wie auf einem Telefon. Muss zu `max-width` von `#root` in `public/index.html` passen.
@@ -50,8 +52,8 @@ export function useWideWeb() {
  * `DESKTOP_CONTENT_WIDTH`. Ab `DESKTOP_WIDE_FROM` gibt es die rechte Spalte, ab `DESKTOP_LABELS_FROM` zeigt die Seitenleiste die Namen neben den Icons. Breite öffentliche
  * Seiten (`useWideWeb`) haben ihren eigenen Aufbau und keine Seitenleiste.
  */
-export const DESKTOP_FROM = 680;
-export const DESKTOP_WIDE_FROM = 1200;
+export const DESKTOP_FROM = WIDE_FROM;
+export const DESKTOP_WIDE_FROM = BROAD_FROM;
 /** Ab hier zeigt die Seitenleiste die Namen: sobald sie neben die Lesebreite passt (Daria, 2026-11-28: „Hier ist ja noch Platz für die Seitenleiste“). */
 export const DESKTOP_LABELS_FROM = 880;
 /** Ab hier stehen zwei Flächen nebeneinander (Chats, Post-Detail) */
@@ -59,6 +61,8 @@ export const DESKTOP_TWO_PANE_FROM = 1000;
 export const DESKTOP_CONTENT_WIDTH = 620;
 /** Breite des Feeds ab `DESKTOP_WIDE_FROM`: Platz für zwei Spalten Posts. Ab `FEED_WALL_FROM` gemessener Breite stehen sie nebeneinander. */
 export const FEED_WALL_WIDTH = 900;
+/** Desktop: Breite der Umschalter oben im Feed. Der Tagesstapel darunter ist genauso breit (Daria, 2026-11-29: „breite angleichen“). */
+export const DESKTOP_SWITCH_WIDTH = 460;
 export const FEED_WALL_FROM = 620;
 /** Rechte Spalte der Desktop-Fassung, ab `DESKTOP_WIDE_FROM` */
 export const DESKTOP_ASIDE_WIDTH = 300;
@@ -80,6 +84,19 @@ export function useDesktop() {
 }
 
 /**
+ * Reicht die Seite bis an den rechten Rand des Fensters? Nur dort darf eine Illustration angeschnitten sein (Daria,
+ * 2026-11-29: Kater im Kopf der Visitenkarte). In den Apps immer. Im Browser endet die Seite sonst an einer Kante mitten
+ * im Fenster: in der Desktop-Fassung an der Spalte, im schmalen Rahmen bei `WEB_MAX_WIDTH`, auf breiten Seiten ab
+ * `WEB_WIDE_FROM` am Innenrand.
+ */
+export function useReachesEdge() {
+  const { width } = useWindowDimensions();
+  const wide = useSyncExternalStore(subscribeWide, isWideWeb, () => false);
+  if (Platform.OS !== 'web') return true;
+  return wide ? width < WEB_WIDE_FROM : width <= WEB_MAX_WIDTH;
+}
+
+/**
  * Wie `useWindowDimensions`, im Browser aber höchstens `WEB_MAX_WIDTH` breit (auf breiten Seiten `WEB_WIDE_MAX_WIDTH`,
  * in der Desktop-Fassung `DESKTOP_CONTENT_WIDTH`).
  */
@@ -88,4 +105,14 @@ export function useAppDimensions() {
   if (Platform.OS !== 'web') return window;
   const max = isWideWeb() ? WEB_WIDE_MAX_WIDTH : isDesktopWidth(window.width) ? DESKTOP_CONTENT_WIDTH : WEB_MAX_WIDTH;
   return { ...window, width: Math.min(window.width, max) };
+}
+
+/**
+ * Abstandsrollen zur aktuellen Breite (`src/theme/gap.ts`, Designprinzipien 2026-11-29). Handy und Apps bekommen
+ * immer die Werte der kleinsten Klasse, da die Desktop-Fassung nur im Browser greift.
+ */
+export function useGap(): Gaps {
+  const { width } = useWindowDimensions();
+  const { desktop } = useDesktop();
+  return gapsFor(widthClassOf(width, desktop));
 }
