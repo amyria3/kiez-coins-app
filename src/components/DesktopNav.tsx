@@ -280,6 +280,11 @@ function NavItem({
   // Klartext (Daria, 2026-11-29): Hauptknopf in der gezeichneten Form, Gewähltes mit einem Marker unter Icon und Text
   const [box, setBox] = useState({ w: 0, h: 0 });
   const drawnFill = isKlartext && filled;
+  const labelText = (
+    <Text style={[styles.label, isKlartext && styles.labelCentered, { color: ink }]} numberOfLines={1}>
+      {label}
+    </Text>
+  );
   return (
     <Pressable
       onLayout={drawnFill ? (e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height }) : undefined}
@@ -305,16 +310,15 @@ function NavItem({
         </Svg>
       ) : null}
       {isKlartext && selected ? <View style={styles.marker} pointerEvents="none" /> : null}
+      {/* Klartext: Text zuerst, Icon zuletzt (Daria, 2026-11-29: „Icon vlt zuletzt, auch im Panel links?“).
+          Die Namen stehen so links bündig, die Icons folgen ihnen. */}
+      {wide && isKlartext ? labelText : null}
       {/* Feste Breite für jedes Icon, damit die Namen bündig stehen: Die Kiez-Icons sind unterschiedlich breit */}
       <View style={styles.iconBox}>
         {glyph ? glyph(tint) : icon ? <Icon name={icon} size={size.icon} color={tint} /> : null}
         {dot ? <View style={styles.dot} /> : null}
       </View>
-      {wide ? (
-        <Text style={[styles.label, isKlartext && styles.labelCentered, { color: ink }]} numberOfLines={1}>
-          {label}
-        </Text>
-      ) : null}
+      {wide && !isKlartext ? labelText : null}
     </Pressable>
   );
 }

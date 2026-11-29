@@ -39,8 +39,9 @@ export function FloatingPill({ icon, label, onPress }: { icon: IconName; label: 
         </Svg>
       </View>
       <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => [styles.body, pressed && styles.pressed]}>
-        <Icon name={icon} size={14} color={color.text.primary} />
+        {/* Icon zuletzt, wie im Panel links (Daria, 2026-11-29: „Icon vlt zuletzt, auch im Panel links?“) */}
         <Text style={styles.label}>{label}</Text>
+        <Icon name={icon} size={14} color={color.text.primary} />
       </Pressable>
     </Animated.View>
   );
