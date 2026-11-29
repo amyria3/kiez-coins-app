@@ -30,13 +30,19 @@ export default function OAuthConsent() {
     else Linking.openURL(url).catch(() => undefined);
   };
 
+  const userId = session?.user.id;
   useEffect(() => {
     if (loading || !authorizationId) return;
-    if (!session) {
+    if (!userId) {
       rememberConsent(authorizationId).then(() => router.replace('/onboarding/welcome'));
       return;
     }
+    // Nur das Ergebnis des letzten Abrufs zählt (2026-11-29: ein später ankommender Fehler einer abgelaufenen
+    // Anfrage verdeckte die Knöpfe)
+    let current = true;
+    setFailed(null);
     supabase.auth.oauth.getAuthorizationDetails(authorizationId).then(({ data, error }) => {
+      if (!current) return;
       if (error || !data) {
         setFailed(error?.message ?? 'unbekannt');
         return;
@@ -55,7 +61,11 @@ export default function OAuthConsent() {
       }
       setClient({ name: data.client.name || 'Eine KI', host });
     });
-  }, [authorizationId, session, loading]);
+    return () => {
+      current = false;
+    };
+    // Erneuerte Tokens ändern `session`, nicht die Person: deshalb nur userId als Abhängigkeit
+  }, [authorizationId, userId, loading]);
 
   const decide = async (approve: boolean) => {
     setBusy(approve ? 'approve' : 'deny');
@@ -80,8 +90,6 @@ export default function OAuthConsent() {
     <SubScreen title="KI verbinden" navigation="close" onLeadingPress={() => router.replace('/feed')} actions={actions}>
       {!authorizationId ? (
         <Notice variant="warning" message="Dieser Link ist unvollständig. Starte die Verbindung in Deiner KI noch einmal." />
-      ) : failed ? (
-        <Notice variant="warning" message={t('Das hat nicht geklappt ({grund}). Starte die Verbindung in Deiner KI noch einmal.', { grund: failed })} />
       ) : client ? (
         <>
           <Explanation
@@ -93,7 +101,12 @@ export default function OAuthConsent() {
             answer="Was die KI anlegt oder liest, geht an den Anbieter Deiner KI, zum Beispiel Anthropic oder OpenAI. Die Verbindung trennst Du jederzeit in der KI."
           />
           <Notice message={t('Nach dem Erlauben geht es weiter zu {host}. Erlaube nur, wenn Du die Verbindung gerade selbst gestartet hast.', { host: client.host })} />
+          {failed ? (
+            <Notice variant="warning" message={t('Das hat nicht geklappt ({grund}). Starte die Verbindung in Deiner KI noch einmal.', { grund: failed })} />
+          ) : null}
         </>
+      ) : failed ? (
+        <Notice variant="warning" message={t('Das hat nicht geklappt ({grund}). Starte die Verbindung in Deiner KI noch einmal.', { grund: failed })} />
       ) : (
         <Notice message="Ich schau nach, wer sich verbinden möchte …" />
       )}
