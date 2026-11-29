@@ -1,0 +1,117 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Animated, Easing, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+
+import { bumpRoutine, setComposeDay, useComposeDay, useDayHeadHeight } from '../../data/routineView';
+import { t } from '../../data/texts';
+import { color, space } from '../../theme/tokens';
+import { Icon } from '../icons/Icon';
+import { Text } from '../T';
+import { ReminderForm } from './ReminderForm';
+import { useReduceMotion } from './shared';
+import { styles as routineStyles } from './styles';
+
+/** Ganze Bewegung; Kater, Kalender und Formular laufen versetzt darin */
+const SLIDE_MS = 620;
+/** So weit fällt der Kalender nach unten hinaus */
+const DROP = 520;
+
+/**
+ * Rechte Spalte am Desktop mit „Neue Erinnerung“ (Daria, 2026-11-30): Ein Tipp auf einen Tag im Monat schiebt den
+ * Kater nach oben weg, der Kalender gleitet nach unten hinaus, und von außen (rechts) schiebt sich das Formular in die
+ * Spalte. Gleichzeitig zeigt die Mitte den Tag mit aufgefächerten Karten. Schließen spielt dieselbe Bewegung zurück.
+ * Ein Tipp auf einen anderen Tag, während das Formular offen ist, gibt es nicht: Der Kalender ist dann weg; den Tag
+ * wechselt man im Formular unter „Wann?“.
+ */
+export function ComposeSlide({ kater, calendar }: { kater: ReactNode; calendar: ReactNode }) {
+  const day = useComposeDay();
+  const reduce = useReduceMotion();
+  const p = useRef(new Animated.Value(day ? 1 : 0)).current;
+  // Formular bleibt beim Zurückgleiten stehen, bis es draußen ist
+  const [shownDay, setShownDay] = useState(day);
+  const [width, setWidth] = useState(0);
+  // Verlässt man die Seite oder schaltet auf den Monat, ist das Formular beim Zurückkommen zu
+  useEffect(() => () => setComposeDay(null), []);
+  useEffect(() => {
+    if (day) setShownDay(day);
+    const anim = Animated.timing(p, {
+      toValue: day ? 1 : 0,
+      duration: reduce ? 0 : SLIDE_MS,
+      easing: Easing.inOut(Easing.cubic),
+      useNativeDriver: false,
+    });
+    anim.start(({ finished }) => finished && !day && setShownDay(null));
+    return () => anim.stop();
+  }, [day, p, reduce]);
+
+  // Versetzt: erst der Kater, dann der Kalender, zuletzt kommt das Formular herein
+  const katerStyle = {
+    opacity: p.interpolate({ inputRange: [0, 0.45], outputRange: [1, 0], extrapolate: 'clamp' }),
+    transform: [{ translateY: p.interpolate({ inputRange: [0, 0.45], outputRange: [0, -48], extrapolate: 'clamp' }) }],
+  };
+  const calendarStyle = {
+    opacity: p.interpolate({ inputRange: [0.1, 0.7], outputRange: [1, 0], extrapolate: 'clamp' }),
+    transform: [{ translateY: p.interpolate({ inputRange: [0.1, 0.7], outputRange: [0, DROP], extrapolate: 'clamp' }) }],
+  };
+  const formStyle = {
+    opacity: p.interpolate({ inputRange: [0.35, 0.7], outputRange: [0, 1], extrapolate: 'clamp' }),
+    transform: [{ translateX: p.interpolate({ inputRange: [0.35, 1], outputRange: [width + space[48], 0], extrapolate: 'clamp' }) }],
+  };
+
+  return (
+    <View style={styles.root} onLayout={(e) => setWidth(Math.round(e.nativeEvent.layout.width))}>
+      <View style={routineStyles.desktopColumn} pointerEvents={day ? 'none' : 'auto'} accessibilityElementsHidden={!!day} importantForAccessibility={day ? 'no-hide-descendants' : 'auto'}>
+        {kater ? <Animated.View style={katerStyle}>{kater}</Animated.View> : null}
+        <Animated.View style={[routineStyles.desktopColumn, calendarStyle]}>{calendar}</Animated.View>
+      </View>
+      {shownDay ? (
+        <Animated.View style={[styles.form, formStyle]} pointerEvents={day ? 'auto' : 'none'}>
+          <ComposeForm key={shownDay} day={shownDay} />
+        </Animated.View>
+      ) : null}
+    </View>
+  );
+}
+
+function ComposeForm({ day }: { day: string }) {
+  const close = () => setComposeDay(null);
+  // Kopf so hoch wie der Kopf des Tages daneben: Titel und „Tag | Monat“ auf einer Mittellinie
+  const headHeight = useDayHeadHeight();
+  return (
+    <ReminderForm
+      day={day}
+      onSaved={() => {
+        bumpRoutine();
+        close();
+      }}
+      shell={({ fields, save }) => (
+        <ScrollView style={styles.flex} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+          <View style={[styles.head, headHeight ? { minHeight: headHeight } : null]} accessibilityRole="header">
+            <Text style={[routineStyles.groupTitle, styles.lift]}>{t('Neue Erinnerung')}</Text>
+            <Pressable onPress={close} hitSlop={12} accessibilityRole="button" accessibilityLabel={t('Schließen')} style={({ pressed }) => [styles.close, styles.lift, pressed && styles.pressed]}>
+              <Icon name="close" size={18} color={color.text.primary} />
+            </Pressable>
+          </View>
+          {fields}
+          <View style={styles.save}>{save}</View>
+        </ScrollView>
+      )}
+    />
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1 },
+  flex: { flex: 1 },
+  // Liegt über der Spalte, so hoch wie das Fenster; das Formular scrollt in sich
+  form: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
+  // Gleiche Abstände wie das Formular als Seite (SubScreen)
+  content: { gap: space[16], paddingBottom: space[48] },
+  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 },
+  // Grundlinie wie „Tag | Monat“ daneben (monthWide.tsx): Unterstrich unter dem Reiter (4 + 2) plus die halbe
+  // Differenz der Zeilenhöhen (26 − 19) / 2
+  // Gilt für Titel und X, so steht das X mittig zum Titel
+  lift: { marginBottom: space[4] + 2 + (26 - 19) / 2 },
+  close: { width: 44, height: 44, alignItems: 'flex-end', justifyContent: 'center' },
+  pressed: { opacity: 0.6 },
+  save: { flexDirection: 'row', justifyContent: 'flex-end' },
+});
