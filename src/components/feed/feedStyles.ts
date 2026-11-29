@@ -15,10 +15,11 @@ export const styles = StyleSheet.create({
   tabsRowCentered: { justifyContent: 'center' },
   desktopSwitch: { flexGrow: 0, flexBasis: 'auto', width: '100%', maxWidth: DESKTOP_SWITCH_WIDTH },
   // Desktop: Wand aus Posts, zwei nebeneinander, oben bündig (Daria, 2026-11-28)
-  // Mehr Luft zwischen den Posts, Bilder dürfen dafür kleiner sein (Daria, 2026-11-28). Ein Raster: 48 px zwischen den
-  // Bildern (Karten bringen je 16 px Rand mit) und 48 px zwischen den Reihen, wie im Desktop-Rahmen (`GRID`).
-  pair: { flexDirection: 'row', alignItems: 'flex-start', gap: space[16] },
-  wallGap: { height: space[48] },
+  // Geschwister rücken enger als Bereiche (Daria, 2026-11-30: „genau GLEICHE abstände, obwohl die karten gleiche ITEMS
+  // derselben Hierarchie sind, aber links und rechts befinden sich komplett andere … Komponenten“): 32 px zwischen zwei
+  // Posts (Karten bringen je 16 px Rand mit) und zwischen den Reihen, 48 px bis zur Seitenleiste und zur rechten Spalte.
+  pair: { flexDirection: 'row', alignItems: 'flex-start' },
+  wallGap: { height: space[32] },
   // Erste Reihe 48 px unter den Schaltern, auf einer Linie mit „Posten“ links und dem Kater rechts
   listTopWall: { paddingTop: space[40] },
   // Mit Suchfeld darüber: Das Feld bringt 16 px Abstand mit, zusammen wieder 48
