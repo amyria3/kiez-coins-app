@@ -38,7 +38,7 @@ export type SharePrepared = {
   photos?: { raw: File[]; author?: SheetAuthor };
   /**
    * Post, den man an Freund:innen in KiezCoins schicken darf (Daria, 2026-11-29). Nur bei Posts, die alle sehen
-   * (`canSendToFriends` in shareChallenge.ts). Dann zeigt der Dialog oben die Freunde-Reihe, auch auf dem Handy.
+   * (`canSendToFriends` in shareChallenge.ts), private nur von der Ersteller:in. Dann zeigt der Dialog oben die Freunde-Reihe, auch auf dem Handy.
    */
   challengeId?: string;
 };
