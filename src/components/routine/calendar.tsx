@@ -296,10 +296,10 @@ function jitterOf(d: string, range: number): number {
   return Math.abs(h) % range;
 }
 
-type BubbleKind = 'event' | 'task' | 'saved';
+export type BubbleKind = 'event' | 'task' | 'saved';
 
 /** Arten der Einträge eines Tages, wie in der kurzen Liste gezählt; höchstens vier Blasen */
-function kindsOf(day: string, today: string, list: Reminder[], events: CalendarEvent[], saved: Saved[]): BubbleKind[] {
+export function kindsOf(day: string, today: string, list: Reminder[], events: CalendarEvent[], saved: Saved[]): BubbleKind[] {
   const dayOf = (date?: string) => (!date || date < today ? today : date);
   const kinds: BubbleKind[] = [
     ...events.filter((e) => eventDate(e) === day).map(() => 'event' as const),
@@ -314,7 +314,7 @@ function kindsOf(day: string, today: string, list: Reminder[], events: CalendarE
  * Tageskreis, je Art eine Farbe, ohne Linie. Sie liegen am Rand, ragen darüber und sind dort abgeschnitten. Die Mitte
  * bleibt frei für die Zahl. Lage und Größe hängen fest am Tag, damit nichts springt.
  */
-function Bubbles({ day, kinds, size }: { day: string; kinds: BubbleKind[]; size: number }) {
+export function Bubbles({ day, kinds, size }: { day: string; kinds: BubbleKind[]; size: number }) {
   const tone = color.routine.bubble;
   if (!tone) return null;
   const start = jitterOf(day, 360);
@@ -677,7 +677,7 @@ const shortDay = (day: string) => {
  * Was an einem Tag im Stapel liegt, mit dem Schlüssel der Karte (wie in `RoutineList`): mit Uhrzeit zuerst, nach Zeit
  * sortiert. Wiederkehrendes und Überfälliges liegt heute.
  */
-function shortItems(day: string, today: string, list: Reminder[], events: CalendarEvent[], saved: Saved[]) {
+export function shortItems(day: string, today: string, list: Reminder[], events: CalendarEvent[], saved: Saved[]) {
   const dayOf = (date?: string) => (!date || date < today ? today : date);
   const items: { key: string; time: string; text: string }[] = [
     ...list.filter((r) => dayOf(r.onDate) === day).map((r) => ({ key: `r:${r.id}`, time: r.atTime ?? r.untilTime ?? '', text: capitalize(r.want) })),
