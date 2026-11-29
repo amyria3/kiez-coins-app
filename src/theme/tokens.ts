@@ -800,6 +800,9 @@ const klartextOverrides = {
     bubble: { event: klartext.bubbleEvent, task: klartext.bubbleTask, saved: klartext.bubbleSaved },
   },
   progress: { fill: klartext.ink, open: klartext.inkSoft, track: klartext.hairline },
+  // Offene Abzeichen: Darias helle Fassung auf Nebenschrift-Grau statt #B8B8B8, Weiß darauf 6,4 : 1 statt 1,9 : 1
+  // (2026-11-29, Karten „Das gibt es zu gewinnen“: zu kontrastarm)
+  badgeMuted: klartext.inkSoft,
   system: { bg: klartext.white, text: klartext.ink, crab: klartext.ink },
   showcaseCards: { card: klartext.white, event: klartext.white, band: klartext.white, highlight: klartext.marker },
   accountCards: { divider: klartext.hairline },
