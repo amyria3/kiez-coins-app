@@ -3,14 +3,16 @@ import { View } from 'react-native';
 
 import { eventDate, type CalendarEvent } from '../../data/calendar';
 import { daySummary } from '../../data/daySummary';
+import type { PastEntry } from '../../data/pastDay';
 import { useCardMotion } from '../../data/features';
 import { allDoneLine, dayName } from '../../data/katerRoutine';
-import { addDays, capitalize, kindOf, loadRoutineDays, localDate, type Reminder, type ReminderEnd } from '../../data/reminders';
+import { addDays, capitalize, kindOf, loadPastDay, localDate, type Reminder, type ReminderEnd } from '../../data/reminders';
 import { localeTag, t } from '../../data/texts';
 import { eventOver, isUrgent, restingOf, sortAgenda, sortByUrgency } from '../../data/urgency';
 import { RoutineCalendarStages } from './calendar';
 import { CalendarCard, EventCard, SavedCard, TaskCard } from './cards';
 import { MUSTARD, OLIVE, POWDER, SHOWCASE } from './constants';
+import { PastDay } from './pastDay';
 import { Motion, PageLock, Saved, noLock, useLater, useNow } from './shared';
 import { DayHead, DayStack, SortButton } from './stack';
 import { stackStyles, styles } from './styles';
@@ -127,24 +129,25 @@ export const RoutineList = memo(function RoutineList({
   }, [date]);
   const isToday = date === today;
   const isPast = date < today;
-  // Vergangener Tag: was geschafft wurde und was ausfiel, wie im Kalender (Daria, 2026-11-28: „If nothing is scheduled
-  // why is the circle yellow“). Gelb im Kalender heißt geschafft; der Kater sagt jetzt auch, was.
-  const [past, setPast] = useState<{ day: string; done: string[]; missed: string[] } | null>(null);
+  // Vergangener Tag (Daria, 2026-11-29: „Wieso sehe ich vergangene Tage nicht?“): Statt des leeren Stapels steht da,
+  // was anstand und was daraus wurde (`PastDay`). Der Kater sagt dazu, was geschafft wurde und was ausfiel.
+  const [past, setPast] = useState<{ day: string; entries: PastEntry[] } | null>(null);
   useEffect(() => {
     if (!isPast) return;
     let live = true;
-    const [y, m, d] = date.split('-').map(Number);
-    const at = new Date(y, m - 1, d);
-    loadRoutineDays(at, at, now).then(
-      (days) => live && setPast({ day: date, done: (days.doneBy.get(date) ?? []).map(capitalize), missed: (days.missedBy.get(date) ?? []).map(capitalize) }),
-      () => live && setPast({ day: date, done: [], missed: [] }),
+    loadPastDay(date).then(
+      (entries) => live && setPast({ day: date, entries: entries ?? [] }),
+      () => live && setPast({ day: date, entries: [] }),
     );
     return () => {
       live = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [date, isPast]);
-  const pastOfDay = isPast && past?.day === date ? past : undefined;
+  const pastEntries = isPast && past?.day === date ? past.entries : undefined;
+  const pastOfDay = pastEntries && {
+    done: pastEntries.filter((e) => e.state === 'done').map((e) => capitalize(e.want)),
+    missed: pastEntries.filter((e) => e.state === 'missed').map((e) => capitalize(e.want)),
+  };
 
   const taskCard = (r: Reminder) => (
     <TaskCard key={`r:${r.id}`} reminder={r} onDone={() => onDone(r)} onGiveUp={() => onEnd(r, 'given_up')} onCancel={() => onEnd(r, 'cancelled')} onEdit={() => onEdit(r)} onCopy={() => onCopy(r)} onDelete={() => onEnd(r, 'deleted')} onLater={() => snooze(r.id)} urgent={urgentOf(r)} onDragCancel={() => onEnd(r, 'cancelled', false)} onDragDelete={() => onEnd(r, 'deleted', false)} onUndo={() => onUndo(r)} onSkip={onSkip && (() => onSkip(r))} onUndoSkip={onUndoSkip && (() => onUndoSkip(r))} onPostpone={onPostpone && (() => onPostpone(r))} onUndoPostpone={onUndoPostpone && (() => onUndoPostpone(r))} />
@@ -228,8 +231,11 @@ export const RoutineList = memo(function RoutineList({
             ))
           ) : cards.length ? (
             <DayStack key={date} cards={cards} enter={enter} />
+          ) : isPast ? (
+            // Erst zeigen, wenn geladen ist: Ein kurzes „nichts“ vor dem Rückblick wäre falsch
+            pastEntries ? <PastDay key={date} entries={pastEntries} /> : null
           ) : (
-            <Text style={styles.dayBar}>{t(isPast ? 'Keine Karten mehr für diesen Tag.' : 'Noch nichts an diesem Tag.')}</Text>
+            <Text style={styles.dayBar}>{t('Noch nichts an diesem Tag.')}</Text>
           )}
         </View>
       ) : null}
