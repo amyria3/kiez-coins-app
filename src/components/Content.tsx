@@ -187,10 +187,15 @@ function UserBubble({
  * Überschrift eines Abschnitts (Daria, 2026-11-10): feierlich statt technisch, daher im Kiez-Look in der Unbounded
  * der großen Überschriften, 18 pt, hell. Steht 12 über dem Inhalt (`SectionBlock`).
  */
-/** Eine Linie trennt den Abschnitt vom vorigen. `first`: erster Abschnitt unter einem Seitenkopf mit eigener Fläche, ohne Linie */
+/**
+ * Eine Linie trennt den Abschnitt vom vorigen. `first`: erster Abschnitt unter einem Seitenkopf mit eigener Fläche, ohne Linie.
+ * Meldet sich wie `FieldGroup heading` für den Schnellsprung an (SectionIndex.tsx): Ab 1200 px stehen die Abschnitte
+ * von „Was Du so machst“ als „Auf dieser Seite“ in der rechten Spalte (2026-11-29).
+ */
 export function SectionLabel({ children, first }: { children: string; first?: boolean }) {
+  const ref = useSectionHeading(children, true);
   return (
-    <Text style={[styles.sectionLabel, !first && styles.sectionLine]} accessibilityRole="header">
+    <Text ref={ref} style={[styles.sectionLabel, !first && styles.sectionLine]} accessibilityRole="header">
       {children}
     </Text>
   );
@@ -996,5 +1001,7 @@ const styles = StyleSheet.create({
   groupLabelLarge: { ...text.label, marginBottom: space[4] },
   // 20 mehr Luft darüber: mit dem Abstand von 40 zwischen den Abschnitten 60, also 50 % mehr (Daria, 2026-11-10)
   // Kiez: Unbounded in Hauptschrift wie die Abschnitte in „Was Du so machst“ (Daria, 2026-11-28)
-  groupHeading: { ...text.settingsHeading, ...(isLight ? null : { color: color.text.primary }), marginTop: space[20], marginBottom: space[4] },
+  // Immer in Textfarbe, auch in Light und Mono (Audit A2, 2026-11-29): Die Überschrift war in Grau das schwächste
+  // Element ihres Abschnitts, die Zeilen darunter standen in Schwarz. Nebenschrift bleibt für Nebensachen.
+  groupHeading: { ...text.settingsHeading, color: color.text.primary, marginTop: space[20], marginBottom: space[4] },
 });
