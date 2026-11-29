@@ -3,7 +3,7 @@ import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { useFocusEffect, usePathname, useRouter } from 'expo-router';
 import Svg, { Path } from 'react-native-svg';
 
-import { color, font, radius, size, space, stroke, text, withAlpha } from '../theme/tokens';
+import { color, font, markerShape, radius, size, space, stroke, text, withAlpha } from '../theme/tokens';
 import { isKlartext, isMono, look } from '../theme/look';
 import { handShapePath } from './handShape';
 import { DESKTOP_ASIDE_WIDTH, DESKTOP_CONTENT_WIDTH, DESKTOP_FRAME_MAX, useDesktop } from '../theme/layout';
@@ -294,6 +294,7 @@ function NavItem({
   const ink = filled ? color.nav.onCreate : selected ? (isMono ? color.text.primary : role) : color.text.primary;
   // Klartext (Daria, 2026-11-29): Hauptknopf in der gezeichneten Form, Gewähltes mit einem Marker unter Icon und Text
   const [box, setBox] = useState({ w: 0, h: 0 });
+  const [hover, setHover] = useState(false);
   const drawnFill = isKlartext && filled;
   const labelText = (
     <Text style={[styles.label, isKlartext && styles.labelCentered, { color: ink }]} numberOfLines={1}>
@@ -307,13 +308,15 @@ function NavItem({
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={filled ? undefined : { selected }}
       onPress={onPress}
+      onHoverIn={isKlartext ? () => setHover(true) : undefined}
+      onHoverOut={isKlartext ? () => setHover(false) : undefined}
       style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
         styles.item,
         wide ? styles.itemWide : styles.itemRail,
         filled && !drawnFill && { backgroundColor: role },
         drawnFill && wide && styles.itemCentered,
         isKlartext && !filled && wide && styles.itemHug,
-        hovered && !selected && !filled && styles.itemHover,
+        hovered && !selected && !filled && !isKlartext && styles.itemHover,
         hovered && filled && styles.filledHover,
         selected && !isKlartext && { backgroundColor: color.nav.selectedFill ?? withAlpha(role, 0.16), borderColor: color.nav.selectedLine ?? 'transparent' },
         pressed && styles.pressed,
@@ -324,7 +327,10 @@ function NavItem({
           <Path d={handShapePath(box.w, box.h)} fill={role} />
         </Svg>
       ) : null}
-      {isKlartext && selected ? <View style={styles.marker} pointerEvents="none" /> : null}
+      {/* Gewählt und Hover in einer Form, dem Markerstrich (Daria, 2026-11-29: „Why round again“) */}
+      {isKlartext && !filled && (selected || hover) ? (
+        <View style={[styles.marker, !selected && styles.markerHover]} pointerEvents="none" />
+      ) : null}
       {/* Klartext: Text zuerst, Icon zuletzt (Daria, 2026-11-29: „Icon vlt zuletzt, auch im Panel links?“).
           Die Namen stehen so links bündig, die Icons folgen ihnen. */}
       {wide && isKlartext ? labelText : null}
@@ -417,19 +423,8 @@ const styles = StyleSheet.create({
   itemHug: { alignSelf: 'flex-start', paddingRight: space[16] },
   labelCentered: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto' },
   /** Marker wie mit dem Textmarker gezogen: ungleiche Ecken, leicht schräg (Daria, 2026-11-29: „Eckiger“) */
-  marker: {
-    position: 'absolute',
-    top: 2,
-    bottom: 2,
-    left: 0,
-    right: 0,
-    backgroundColor: color.nav.selectedFill,
-    borderTopLeftRadius: 3,
-    borderTopRightRadius: 6,
-    borderBottomRightRadius: 2,
-    borderBottomLeftRadius: 5,
-    transform: [{ rotate: '-1deg' }],
-  },
+  marker: { position: 'absolute', top: 2, bottom: 2, left: 0, right: 0, backgroundColor: color.nav.selectedFill, ...markerShape },
+  markerHover: { backgroundColor: color.bg.surface },
   filledHover: { opacity: 0.9 },
   // Klartext: Schrift im Gewicht des Icon-Strichs (Daria, 2026-11-29: „Schrift eventuell in Hinblick auf Stärke
   // anpassen“). Strich 1,5 pt neben 16 bis 18 px Schrift: Space Grotesk Medium, SemiBold wirkte schwerer als das Icon.

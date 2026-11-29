@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { useFrontSpace } from '../theme/signal';
-import { color, radius, size, space, stroke, text, withAlpha } from '../theme/tokens';
+import { color, markerShape, radius, size, space, stroke, text, withAlpha } from '../theme/tokens';
 
 import { Icon, type IconName } from './icons/Icon';
 import { Text } from './T';
@@ -15,7 +15,7 @@ import { refreshUnread, useFriendRequests, useUnreadMessages } from '../data/cha
 import { useStore } from '../data/store';
 
 import { countButton } from '../data/remote';
-import { isMono, look } from '../theme/look';
+import { isKlartext, isMono, look } from '../theme/look';
 import { useRoutineEnabled } from '../data/routine';
 import { usePageLeave } from '../lib/pageSlide';
 import { useDesktop } from '../theme/layout';
@@ -557,7 +557,8 @@ const styles = StyleSheet.create({
   // Kiez: Quick Button in der Routine Senf wie Kalender und Me & Myself (Daria, 2026-11-23)
   plus: { backgroundColor: color.nav.calendar },
   // Kiez: aktive Seite auf grauer Blase #303034 (Daria, 2026-11-12)
-  itemActive: { backgroundColor: color.nav.bubble },
+  // Klartext: Ecken des Markerstrichs ohne Schräge, sonst kippt das Icon mit
+  itemActive: { backgroundColor: color.nav.bubble, ...(isKlartext ? { ...markerShape, transform: undefined } : null) },
   // Mono: ausgewählter Tab mit Namen: so breit wie Icon und Name (Daria, 2026-11-27)
   itemLabeled: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto', flexDirection: 'row', height: ITEM_H, paddingStart: space[8], paddingEnd: space[12], gap: space[6] },
   // Kalender in der Routine: Platz für das Icon, rechts davon liegt das Plus auf derselben Pille
@@ -565,7 +566,8 @@ const styles = StyleSheet.create({
   label: text.bodyStrong,
   // Ausgewählter Tab samt Hauptaktion: die Tönung liegt dahinter, die Hauptaktion obenauf
   group: { flexDirection: 'row', alignItems: 'center', height: ITEM_H },
-  tint: { position: 'absolute', left: 0, right: 0, borderRadius: radius.full },
+  // Klartext: Markerstrich statt Pille, wie in der Seitenleiste (tokens.ts, markerShape)
+  tint: { position: 'absolute', left: 0, right: 0, ...(isKlartext ? markerShape : { borderRadius: radius.full }) },
   tintClip: { overflow: 'hidden' },
   // Hauptaktion als volle Pille mit leichtem Schatten, damit sie sichtbar auf der Tönung liegt (Daria, 2026-11-27)
   primary: {
