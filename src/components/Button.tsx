@@ -11,6 +11,7 @@ import { GearsLoader, SMALL_GEARS } from './GearsLoader';
 import { Icon } from './icons/Icon';
 import { useSubmitTarget } from './Nudge';
 import { useAccentColor } from '../theme/signal';
+import { useDesktop } from '../theme/layout';
 import type { IconName } from './icons/svgs';
 
 // Figma „Button“ (Primary, Secondary). Die übrigen Varianten sind Überschreibungen in Screens:
@@ -53,6 +54,7 @@ export function Button({ label: original, onPress: press, onPressIn, variant = '
   const onPress = explains ? whyDisabled : press;
   // Unter „Privat“ / „Me & Myself“ gelb statt lila (Daria, 2026-11-12)
   const accent = useAccentColor();
+  const { desktop } = useDesktop();
   const v = recolor(variants[variant], accent);
   // Größe für die handgezeichnete Form, siehe HandShape
   const [box, setBox] = useState<{ w: number; h: number } | null>(null);
@@ -107,7 +109,7 @@ export function Button({ label: original, onPress: press, onPressIn, variant = '
       onPress={onPress}
       onPressIn={onPressIn}
       onLayout={onLayout}
-      style={({ pressed }) => [styles.base, pressed && styles.pressed, off && !busy && styles.disabled, style]}
+      style={({ pressed }) => [styles.base, desktop && styles.desk, pressed && styles.pressed, off && !busy && styles.disabled, style]}
     >
       {box && (v.fill || v.line) ? <HandShape w={box.w} h={box.h} fill={v.fill} line={v.line} /> : null}
       <View style={styles.row}>
@@ -187,6 +189,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: space[8] },
+  /**
+   * Am Desktop haben Knöpfe eine feste Breite statt der ganzen Spalte (Designprinzipien 2026-11-29, Abweichung 8 und 9):
+   * In einer Spalte stehen sie 320 breit an der linken Linie, in einer Reihe nach ihrer Beschriftung, mindestens 200.
+   * Die gezeichnete Form verzerrt so nicht mehr. `style` der Seite geht vor.
+   */
+  desk: { minWidth: 200, maxWidth: 320 },
   pressed: { opacity: 0.8 },
   disabled: { opacity: 0.5 },
 });
