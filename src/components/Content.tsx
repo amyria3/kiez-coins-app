@@ -5,6 +5,7 @@ import { Text } from './T';
 
 import { color, radius, space, stroke, text, withAlpha } from '../theme/tokens';
 import { isLight, isMono } from '../theme/look';
+import { useColumnGap } from '../theme/layout';
 import { isRtl, t as translate, useTexts } from '../data/texts';
 import { openLink } from '../lib/places';
 import { type CatMood } from './icons/Brand';
@@ -197,8 +198,10 @@ export function SectionLabel({ children, first }: { children: string; first?: bo
 
 /** Abschnitt mit Überschrift, 8 Abstand darunter */
 export function SectionBlock({ label, children, first }: { label: string; children: ReactNode; first?: boolean }) {
+  // Abstand zwischen Überschrift und Inhalt aus der Rolle `item` (Designprinzipien 2026-11-29)
+  const g = useColumnGap();
   return (
-    <View style={styles.sectionBlock}>
+    <View style={[styles.sectionBlock, { gap: g.item }]}>
       <SectionLabel first={first}>{label}</SectionLabel>
       {children}
     </View>
@@ -845,7 +848,7 @@ export function FieldGroup({
 const styles = StyleSheet.create({
   sectionLabel: { ...text.displaySm, color: color.text.primary, marginTop: space[16] },
   sectionLine: { borderTopWidth: 1, borderTopColor: color.line.section, paddingTop: space[24], marginTop: space[8] },
-  sectionBlock: { gap: space[12] },
+  sectionBlock: {},
   collapseHead: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: space[12] },
   collapseIcon: { paddingBottom: space[2] },
   arrowDown: { transform: [{ rotate: '90deg' }] },

@@ -33,7 +33,7 @@ import { takeComposeDone } from '../components/compose/compose';
 import { IconButton } from '../components/IconButton';
 import { Text } from '../components/T';
 import { t } from '../data/texts';
-import { FEED_WALL_FROM, FEED_WALL_WIDTH, useAppDimensions, useDesktop } from '../theme/layout';
+import { FEED_WALL_FROM, FEED_WALL_WIDTH, useAppDimensions, useDesktop, usePageGutter } from '../theme/layout';
 import { DesktopAside } from '../components/DesktopAside';
 import { useDesktopContentWidth } from '../components/DesktopNav';
 import { FeedAside } from '../components/FeedAside';
@@ -819,6 +819,7 @@ export default function FeedScreen() {
 
   // Desktop (Daria, 2026-11-28): ab 1200 px ist der Feed breiter als die Lesebreite, die Posts stehen als Wand
   const { desktop, wideNav } = useDesktop();
+  const gutter = usePageGutter();
   useDesktopContentWidth(wideNav ? FEED_WALL_WIDTH : undefined);
   const [listWidth, setListWidth] = useState(0);
   const wall = wideNav && listWidth >= FEED_WALL_FROM;
@@ -1110,7 +1111,9 @@ export default function FeedScreen() {
 
   return (
     <View
-      style={[styles.screen, { paddingTop: insets.top }]}
+      // Desktop: Alles im Feed bringt 16 px Rand mit, die Seite steht mit `usePageGutter` (24) an der linken Linie
+      // aller Seiten und endet 48 vor der rechten Spalte (Designprinzipien 2026-11-29). Hier der Rest dazwischen.
+      style={[styles.screen, { paddingTop: insets.top }, desktop && { paddingHorizontal: gutter - space[16] }]}
       // In der App gibt es keine Zuhörer am Dokument; Berührungen melden für `whenUntouched` (lib/touching.ts)
       onTouchStart={Platform.OS === 'web' ? undefined : touchStarted}
       onTouchEnd={Platform.OS === 'web' ? undefined : touchEnded}
