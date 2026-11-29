@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { StyleSheet, View, type StyleProp, type TextStyle } from 'react-native';
 
 import type { Challenge } from '../data/types';
@@ -7,6 +7,7 @@ import { color, font, typeScale } from '../theme/tokens';
 import { isMono } from '../theme/look';
 import { Text } from './T';
 import { usePrivateSignal } from '../theme/signal';
+import { MentionText } from './Mentions';
 
 /**
  * Feste Marke vor jedem Beitrag „Bild“ (Daria, 27.10.2026). Wie #vorher und #nachher in allen Sprachen gleich.
@@ -36,13 +37,17 @@ export function postText(challenge: Challenge): string {
 
 const TAGS = ['#vorher', '#nachher', PHOTO_TAG];
 
-/** @-Namen in color/text/mention; die Marken #vorher/#nachher in color/accent/primary, #InDiesemMoment in color/accent/affection hervorheben (verschachteltes Text). */
+/**
+ * Text eines Posts mit Hervorhebungen (verschachteltes Text):
+ * - @-Namen bekannter Personen in color/text/mention, ein Tipp öffnet das Profil (Daria, 2026-11-29, wie in Kommentaren).
+ *   Ein @-Wort, dessen Person die App nicht kennt, bleibt farbig, aber ohne Link.
+ * - Die Marken #vorher/#nachher in color/accent/primary, #InDiesemMoment in color/accent/affection.
+ */
 export function WithMentions({ value }: { value: string }) {
   const tagColor = useTagColor();
-  const parts = value.split(/(@[\p{L}\p{N}_]+|#vorher\b|#nachher\b|#InDiesemMoment\b)/u);
-  return (
-    <>
-      {parts.map((part, i) =>
+  const renderPlain = (plain: string, key: number) => (
+    <Fragment key={key}>
+      {plain.split(/(@[\p{L}\p{N}_]+|#vorher\b|#nachher\b|#InDiesemMoment\b)/u).map((part, i) =>
         part.startsWith('@') ? (
           <Text key={i} style={{ color: color.text.mention }}>
             {part}
@@ -56,8 +61,9 @@ export function WithMentions({ value }: { value: string }) {
           part
         ),
       )}
-    </>
+    </Fragment>
   );
+  return <MentionText value={value} renderPlain={renderPlain} />;
 }
 
 /** Höchstens so viele Zeilen Text unter einer Me- oder We-Challenge im Feed, #vorher und #nachher zusammen (Daria, 2026-11-09) */

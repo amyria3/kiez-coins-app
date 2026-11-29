@@ -124,7 +124,7 @@ export function usePublicComposeForm(
   const fields = textOnly ? (
     <>
       <Text style={styles.hint}>Hier ist nichts zu tun, nur Dein Text. Ist ein Blatt voll, geht es auf dem nächsten weiter.</Text>
-      <SheetEditor title={title} onTitleChange={setTitle} pages={pages} onPagesChange={setPages} fontKey={sheetFont} onFontChange={setSheetFont} />
+      <SheetEditor title={title} onTitleChange={setTitle} pages={pages} onPagesChange={setPages} fontKey={sheetFont} onFontChange={setSheetFont} mentions={isPrivate ? false : undefined} />
       {showErrors && missingText ? <Text style={styles.error}>Schreib etwas auf das Blatt.</Text> : null}
       <VeryPrivateSwitch value={veryPrivate} onChange={setVeryPrivate} />
     </>
@@ -155,9 +155,9 @@ export function usePublicComposeForm(
       ) : null}
       {/* We-Challenge: Die Beschreibung ist das Vorher (Daria, 27.10.2026) */}
       {isChallenge ? (
-        <TagTextField label="Beschreibung" tag="#vorher" placeholder="Was ist hier zu tun?" value={text} onChangeText={setText} maxLength={500} />
+        <TagTextField label="Beschreibung" tag="#vorher" placeholder="Was ist hier zu tun?" value={text} onChangeText={setText} maxLength={500} mentions={isPrivate ? false : undefined} />
       ) : (
-        <TagTextField label="Dein Text" tag={PHOTO_TAG} value={text} onChangeText={setText} maxLength={500} />
+        <TagTextField label="Dein Text" tag={PHOTO_TAG} value={text} onChangeText={setText} maxLength={500} mentions={isPrivate ? false : undefined} />
       )}
       {/* Weiterposten auf andere Plattformen, nur öffentliche Posts (Daria, 05.11.2026), je Plattform abwählbar (13.11.2026) */}
       <VeryPrivateSwitch value={veryPrivate} onChange={setVeryPrivate} />
