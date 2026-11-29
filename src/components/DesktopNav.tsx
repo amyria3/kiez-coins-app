@@ -121,6 +121,9 @@ export function useDesktopContentWidth(width: number | undefined) {
   );
 }
 
+/** Höchstens so weit darf eine Rollfläche vor der rechten Kante der Spalte enden, damit ihr Balken an den Fensterrand rückt */
+const EDGE_SLACK = 16;
+
 /** Rahmen der App: auf dem Desktop Seitenleiste links und Inhalt in Lesebreite, sonst nur der Inhalt */
 export function DesktopFrame({ children }: { children: ReactNode }) {
   const { desktop, wideNav, labels } = useDesktop();
@@ -158,15 +161,20 @@ export function DesktopFrame({ children }: { children: ReactNode }) {
       col.querySelectorAll<HTMLElement>('div').forEach((el) => {
         const marked = el.dataset.kcEdge === '1';
         if (!marked) {
-          if (Math.abs(el.getBoundingClientRect().right - colRect.right) > 2) return;
+          // Auch Rollflächen, die ein paar Pixel vor der Kante enden, weil die Seite einen eigenen Rand mitbringt (Routine:
+          // 8 px; Daria, 2026-11-30: „Again Layout“). Die Lücke kommt zur Strecke bis zum Fensterrand hinzu.
+          const gap = Math.round(colRect.right - el.getBoundingClientRect().right);
+          if (gap < -2 || gap > EDGE_SLACK) return;
           const cs = getComputedStyle(el);
           if (cs.overflowY !== 'auto' && cs.overflowY !== 'scroll') return;
           el.dataset.kcEdge = '1';
           el.dataset.kcPad = String(parseFloat(cs.paddingRight) || 0);
+          el.dataset.kcGap = String(Math.max(0, gap));
         }
         const pad = Number(el.dataset.kcPad) || 0;
-        el.style.marginRight = reach ? `${-reach}px` : '';
-        el.style.paddingRight = reach ? `${pad + reach}px` : '';
+        const far = reach + (Number(el.dataset.kcGap) || 0);
+        el.style.marginRight = far ? `${-far}px` : '';
+        el.style.paddingRight = far ? `${pad + far}px` : '';
       });
     };
     const schedule = () => {
