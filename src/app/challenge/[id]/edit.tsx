@@ -286,7 +286,7 @@ function EditChallengeForm() {
     >
       {isGroup ? null : <TypeSwitch options={audiences} value={audience} onChange={setAudience} turn={false} />}
       {isText ? (
-        <SheetEditor title={title} onTitleChange={setTitle} pages={pages ?? ['']} onPagesChange={setPages} fontKey={sheetFont} onFontChange={setSheetFont} />
+        <SheetEditor title={title} onTitleChange={setTitle} pages={pages ?? ['']} onPagesChange={setPages} fontKey={sheetFont} onFontChange={setSheetFont} mentions={isPrivate ? false : { groupId: challenge.groupId }} />
       ) : null}
       {/* Foto ändern oder hinzufügen, Titel direkt auf dem Foto wie beim Erstellen */}
       {isText ? null : (
@@ -298,9 +298,9 @@ function EditChallengeForm() {
       />
       )}
       {isText ? null : challenge.type === 'individual' ? (
-        <TagTextField label="Beschreibung" tag="#vorher" placeholder="Was ist hier zu tun?" value={body} onChangeText={setBody} maxLength={500} />
+        <TagTextField label="Beschreibung" tag="#vorher" placeholder="Was ist hier zu tun?" value={body} onChangeText={setBody} maxLength={500} mentions={{ groupId: challenge.groupId }} />
       ) : challenge.type === 'photo' ? (
-        <TagTextField label="Dein Text" tag={PHOTO_TAG} value={body} onChangeText={setBody} maxLength={500} />
+        <TagTextField label="Dein Text" tag={PHOTO_TAG} value={body} onChangeText={setBody} maxLength={500} mentions={isPrivate ? false : { groupId: challenge.groupId }} />
       ) : (
         <TextField label="Beschreibung" value={body} onChangeText={setBody} maxLength={500} multiline />
       )}

@@ -84,6 +84,7 @@ export default function CreateStep1() {
           onPagesChange={(pages) => setDraft((d) => ({ ...d, pages }))}
           fontKey={draft.sheetFont}
           onFontChange={(sheetFont) => setDraft((d) => ({ ...d, sheetFont }))}
+          mentions={draft.private ? false : undefined}
         />
         {showErrors && missingPhoto ? <Text style={styles.error}>Schreib etwas auf das Blatt.</Text> : null}
         <VeryPrivateSwitch value={!!draft.veryPrivate} onChange={(veryPrivate) => setDraft((d) => ({ ...d, veryPrivate }))} />
@@ -152,6 +153,7 @@ export default function CreateStep1() {
         value={draft.text}
         onChangeText={(text) => setDraft((d) => ({ ...d, text }))}
         maxLength={500}
+        mentions={draft.private ? false : undefined}
       />
       <VeryPrivateSwitch value={!!draft.veryPrivate} onChange={(veryPrivate) => setDraft((d) => ({ ...d, veryPrivate }))} />
     </SubScreen>
