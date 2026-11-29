@@ -388,16 +388,17 @@ function PillSegments<K extends string>({ tabs, selectedKey, onChange, progress,
       }}
     >
       {/* Spur und Knopf aus Darias Icon „Switch“, der Knopf 2° im Uhrzeigersinn geneigt (Daria, 08.11.2026) */}
+      {/* Klartext: Spur mit Linie liegt im Weiß des Grunds, die dunklere Fläche gilt nur für randlose Flächen (2026-11-29) */}
       {main && rowWidth ? (
         <View pointerEvents="none" style={styles.physical}>
           <Svg width={rowWidth} height={barHeight}>
             {leadBox ? (
               <G transform={`translate(${leadBox.x} 0)`}>
-                <Path d={fitShape(SWITCH_TRACK, leadBox.width, leadBox.height)} fill={color.bg.surface} />
+                <Path d={fitShape(SWITCH_TRACK, leadBox.width, leadBox.height)} fill={isKlartext ? color.bg.screen : color.bg.surface} />
               </G>
             ) : null}
             <G transform={`translate(${main.x} 0)`}>
-              <Path d={fitShape(SWITCH_TRACK, main.width, main.height)} fill={color.bg.surface} />
+              <Path d={fitShape(SWITCH_TRACK, main.width, main.height)} fill={isKlartext ? color.bg.screen : color.bg.surface} />
             </G>
           </Svg>
         </View>
