@@ -742,6 +742,12 @@ const klartext = {
    */
   ground: '#EDEBE2',
   white: '#F8F7F3',
+  /**
+   * Post-Karte beim Zeigen und mit Tastaturfokus, eine Stufe heller als `white` (Vorschlag B, Daria, 2026-11-29: „über
+   * die Helligkeit absetzt“). Beim Berühren und Drücken noch eine Stufe: reines Weiß.
+   */
+  surfaceHover: '#FCFBF8',
+  surfacePressed: '#FFFFFF',
   /** Tinte: Schrift, Linien, Knöpfe, 16,1 : 1 auf dem Grund, 17,9 : 1 auf Weiß */
   ink: '#0D0E19',
   /** Nebenschrift: 5,3 : 1 auf dem Grund, 5,9 : 1 auf Weiß */
@@ -1142,6 +1148,43 @@ export const text = {
   /** `text/button/light-on-dark`: helle Schrift auf dunkler Fläche (Secondary) */
   buttonLightOnDark: { fontFamily: font.regular, fontSize: typeScale.lead, lineHeight: 20 },
 } satisfies Record<string, TextStyle>;
+
+/**
+ * Karten, die über die Helligkeit auf Zeigen, Fokus und Berühren antworten (Vorschlag B, Daria, 2026-11-29). `hover`
+ * gilt für Zeigen und Tastaturfokus, `pressed` für Berühren und Drücken. Der Tastaturfokus trägt zusätzlich einen
+ * Rahmen in Tinte (`focusRing`, 2 pt, 2 pt Abstand).
+ */
+export const cardState = {
+  on: false as boolean,
+  hover: (isKlartext ? klartext.surfaceHover : color.bg.surface) as string,
+  pressed: (isKlartext ? klartext.surfacePressed : color.bg.surface) as string,
+  focusRing: color.text.primary,
+};
+
+/**
+ * Marken auf Fotos: „Vorher“, „Nachher“, „Wave“, „Geschlossen“, die Dauer an der Naht und die Belohnung. Eine Form für
+ * alle. Klartext (Daria, 2026-11-29: „Scharfe Ecken, kein Stroke, hellere Farbe“): ein Zettel auf dem Foto, eckig, ohne
+ * Linie, im hellen Weißton wie jedes aufliegende Objekt (`bg.surface`, Tinte darauf 17,9 : 1), Schrift Space Mono wie
+ * alle Angaben am Rand. So sieht die Marke auf jedem Foto gleich aus. Die anderen Looks behalten ihre dunkle Pille.
+ */
+export const photoTag = isKlartext
+  ? {
+      box: { borderRadius: 0, paddingTop: space[4], paddingBottom: space[4], paddingHorizontal: space[8], backgroundColor: color.bg.surface },
+      label: { fontFamily: font.meta, fontSize: typeScale.caption, lineHeight: 16, color: color.text.primary },
+      blur: false,
+      /** Dauer an der Naht: dieselbe Marke, halb über beiden Fotos */
+      duration: { borderRadius: 0, height: 24, marginTop: -12, paddingHorizontal: space[8], backgroundColor: color.bg.surface },
+      durationLabel: { fontFamily: font.meta, fontSize: typeScale.caption, lineHeight: 16, color: color.text.primary },
+      durationInk: color.text.primary,
+    }
+  : {
+      box: { paddingTop: space[4], paddingBottom: space[6], paddingHorizontal: space[8], borderRadius: radius.full, backgroundColor: color.overlay.heavy },
+      label: { ...text.tag, letterSpacing: 0.4, color: color.text.onPhoto },
+      blur: true,
+      duration: { height: 26, marginTop: -13, paddingLeft: space[8], paddingRight: space[12], borderRadius: radius.full, backgroundColor: color.bg.screen },
+      durationLabel: { ...text.captionStrong, color: color.text.primary },
+      durationInk: color.text.primary,
+    };
 
 // Bewegung „Schranke“: holt am Anfang langsam und leicht federnd aus, kippt dann zügig und schwingt kurz nach.
 // Wie eine locker baumelnde Schranke. Werte unter 0 und über 1 sind gewollt (Ausholen und Nachschwingen).
