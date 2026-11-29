@@ -404,8 +404,9 @@ function TextCard({
 const FADE = !!color.overlay.fade;
 
 const styles = StyleSheet.create({
-  // Höchstens so breit wie auf dem größten Handy (FEED_POST_MAX_WIDTH), linksbündig mit der Spalte
-  post: { paddingHorizontal: space[16], width: '100%', maxWidth: FEED_POST_MAX_WIDTH },
+  // Höchstens so breit wie auf dem größten Handy (FEED_POST_MAX_WIDTH), mittig in der Spalte wie der Umschalter darüber
+  // (Daria, 2026-11-29: „wieder nicht klar, wie sich Platz rechts und links verteilt“)
+  post: { paddingHorizontal: space[16], width: '100%', maxWidth: FEED_POST_MAX_WIDTH, alignSelf: 'center' },
   // Blätter und Karten mit kleiner Rundung (Daria, 07.11.2026)
   textCard: { borderRadius: radius.post, overflow: 'hidden' },
   // Im Galerie-Rahmen der Desktop-Wand sind die Bilder eckig

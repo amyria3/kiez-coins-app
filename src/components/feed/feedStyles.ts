@@ -10,7 +10,9 @@ export const styles = StyleSheet.create({
   loading: { alignItems: 'center', paddingVertical: space[48] },
   screen: { flex: 1, backgroundColor: color.bg.screen },
   flex: { flex: 1 },
-  // Desktop: Umschalter schmaler als die Lesebreite, links bündig (Daria, 2026-11-28)
+  // Desktop: Umschalter schmaler als die Lesebreite, mittig über dem Inhalt darunter (Daria, 2026-11-29: „wieder
+  // nicht klar, wie sich Platz rechts und links verteilt“)
+  tabsRowCentered: { justifyContent: 'center' },
   desktopSwitch: { flexGrow: 0, flexBasis: 'auto', width: '100%', maxWidth: DESKTOP_SWITCH_WIDTH },
   // Desktop: Wand aus Posts, zwei nebeneinander, oben bündig (Daria, 2026-11-28)
   // Mehr Luft zwischen den Posts, Bilder dürfen dafür kleiner sein (Daria, 2026-11-28). Ein Raster: 48 px zwischen den
