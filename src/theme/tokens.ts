@@ -352,7 +352,7 @@ const kiezColor = {
   /**
    * Karten auf „Dein Konto“ (Daria, 2026-11-17): Papier mit Schrift und Icon in Tinte, der Kreis hinter dem Icon trägt die
    * Farbe der Karte. Jede Farbe zeigt auf dieselbe Grundfarbe wie ihre Rolle: Me Senf, Schaufenster Gelbgrün (Theme
-   * Schaufenster), Meine Features und Sprache Grün (Theme Functional), Gruppen, Kontakte und Tour Lila, Meine Posts Rosa,
+   * Schaufenster), Funktionen und Sprache Grün (Theme Functional), Gruppen, Kontakte und Tour Lila, Meine Posts Rosa,
    * Kater Weiß.
    */
   /**
