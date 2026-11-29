@@ -117,7 +117,7 @@ export function useGroupTaskForm(
         onChange={setPhoto}
         title={{ value: title, onChange: setTitle, nudge: titleField }}
       />
-      <TagTextField label="Beschreibung" tag="#vorher" placeholder="Was ist hier zu tun?" value={body} onChangeText={setBody} maxLength={500} />
+      <TagTextField label="Beschreibung" tag="#vorher" placeholder="Was ist hier zu tun?" value={body} onChangeText={setBody} maxLength={500} mentions={{ groupId }} />
       <VeryPrivateSwitch value={veryPrivate} onChange={setVeryPrivate} />
       {place.field}
       <FieldGroup label="Edensteine">
