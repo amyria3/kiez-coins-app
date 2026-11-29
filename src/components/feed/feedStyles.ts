@@ -1,6 +1,7 @@
 // Styles des Feeds (aus src/app/feed.tsx, 2026-11-15).
 import { Platform, StyleSheet } from 'react-native';
 import { color, space, text } from '../../theme/tokens';
+import { DESKTOP_SWITCH_WIDTH } from '../../theme/layout';
 import { COMPOSE_HEADER } from './feedConstants';
 
 export const styles = StyleSheet.create({
@@ -10,7 +11,7 @@ export const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.bg.screen },
   flex: { flex: 1 },
   // Desktop: Umschalter schmaler als die Lesebreite, links bündig (Daria, 2026-11-28)
-  desktopSwitch: { flexGrow: 0, flexBasis: 'auto', width: '100%', maxWidth: 460 },
+  desktopSwitch: { flexGrow: 0, flexBasis: 'auto', width: '100%', maxWidth: DESKTOP_SWITCH_WIDTH },
   // Desktop: Wand aus Posts, zwei nebeneinander, oben bündig (Daria, 2026-11-28)
   // Mehr Luft zwischen den Posts, Bilder dürfen dafür kleiner sein (Daria, 2026-11-28). Ein Raster: 48 px zwischen den
   // Bildern (Karten bringen je 16 px Rand mit) und 48 px zwischen den Reihen, wie im Desktop-Rahmen (`GRID`).
@@ -19,7 +20,9 @@ export const styles = StyleSheet.create({
   // Erste Reihe 48 px unter den Schaltern, auf einer Linie mit „Posten“ links und dem Kater rechts
   listTopWall: { paddingTop: space[40] },
   pairCell: { flex: 1, minWidth: 0 },
-  routineDesktop: { maxWidth: 620 },
+  // Desktop: Tageskopf und Stapel so breit wie die Umschalter darüber und auf derselben Achse, Ränder je 16 wie die
+  // Zeile der Umschalter (Daria, 2026-11-29: „breite angleichen und mittig stellen“)
+  routineDesktop: { width: '100%', maxWidth: DESKTOP_SWITCH_WIDTH + 2 * space[16] },
   clip: { overflow: 'hidden' },
   // Etwas mehr Abstand zwischen den Posts (Daria, 2026-11-09)
   list: { gap: space[32] },
@@ -38,7 +41,7 @@ export const styles = StyleSheet.create({
   headerLayer: { zIndex: 10, elevation: 10 },
   monthLayer: { position: 'absolute', left: 0, right: 0, height: 0 },
   // Unten 24 plus 8 Abstand der Liste: 32 bis zur ersten Kartenreihe, wie zwischen den Gruppen (Daria, 2026-11-14)
-  calendarSlot: { paddingHorizontal: space[20], paddingTop: space[4], paddingBottom: space[24], backgroundColor: color.bg.screen },
+  calendarSlot: { paddingHorizontal: space[16], paddingTop: space[4], paddingBottom: space[24], backgroundColor: color.bg.screen },
   tabsRow: {
     flexDirection: 'row',
     alignItems: 'center',
