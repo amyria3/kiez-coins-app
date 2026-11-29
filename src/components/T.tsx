@@ -31,14 +31,16 @@ function withKarlaSpacing(style: TextProps['style']): TextProps['style'] {
  * und zentral steuern“). Vorher brach der Browser zu lange Wörter an beliebiger Stelle ohne Trennstrich
  * („Öffnungsze|iten“, „Teeprob|e“), weil react-native-web `word-wrap: break-word` setzt.
  * - Web: Silbentrennung nach den Regeln der Sprache (`hyphens: auto`, Sprache aus `<html lang>`, gesetzt in
- *   data/texts.ts), nur bei Wörtern ab 8 Zeichen und mit mindestens 4 Zeichen vor und nach dem Strich. Erst wenn ein
- *   Wort auch so nicht passt, bricht es hart um (`overflow-wrap: break-word`). `text-wrap: pretty` vermeidet einzelne
+ *   data/texts.ts), nur bei Wörtern ab 10 Zeichen und mit mindestens 5 Zeichen vor und nach dem Strich (Audit A4,
+ *   2026-11-29: Mit 8 und 4 trennte der Browser „Me-Chal-lenge“ in der rechten Spalte; kurze Wörter der Oberfläche
+ *   bleiben jetzt ganz, lange Lesewörter trennen weiter). Erst wenn ein Wort auch so nicht passt, bricht es hart um
+ *   (`overflow-wrap: break-word`). `text-wrap: pretty` vermeidet einzelne
  *   Wörter allein in der letzten Zeile. Browser ohne diese Angaben ignorieren sie.
  * - Android: Silbentrennung des Systems (`android_hyphenationFrequency`).
  * - Namen, Adressen, Mail und Links (`noTranslate`) werden nie getrennt, nur im Notfall umgebrochen.
  * Die Layouts geben Text trotzdem genug Breite (UX-Regeln, „So brechen Texte um“).
  */
-const WRAP_WEB = { hyphens: 'auto', hyphenateLimitChars: '8 4 4', WebkitHyphenateLimitBefore: 4, WebkitHyphenateLimitAfter: 4, overflowWrap: 'break-word', textWrap: 'pretty' } as object;
+const WRAP_WEB = { hyphens: 'auto', hyphenateLimitChars: '10 5 5', WebkitHyphenateLimitBefore: 5, WebkitHyphenateLimitAfter: 5, overflowWrap: 'break-word', textWrap: 'pretty' } as object;
 const WRAP_WEB_NAMES = { hyphens: 'manual', overflowWrap: 'break-word', textWrap: 'pretty' } as object;
 /**
  * Eine Zeile: ohne `textWrap`. Im Browser setzt `text-wrap: pretty` auch den Umbruch wieder an und hebt das `nowrap`
