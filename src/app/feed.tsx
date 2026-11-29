@@ -1,7 +1,10 @@
 import { RoutineNudge } from '../components/RoutineNudge';
 import { GalleryWall } from '../components/feed/GalleryFrame';
 import { RoutineCalendarDesktop, RoutineCalendarStages } from '../components/RoutineList';
-import { getCalendarLevel, setCalendarLevel, useCalendarLevel, useRoutineData } from '../data/routineView';
+import { getCalendarLevel, setCalendarLevel, useCalendarLevel, useRoutineData, useRoutineDesktopView } from '../data/routineView';
+import { DayMonthSwitch, RoutineMonthWide } from '../components/routine/monthWide';
+import { FloatingPill } from '../components/FloatingPill';
+import { useCrosspostEnabled } from '../data/crosspost';
 import { RoutineContent } from '../components/RoutineContent';
 import { clearRoutinePost } from '../data/reminders';
 import { clearShowcasePost, peekShowcasePost, SEARCH_MIN, searchShowcases, type ShowcaseHit } from '../data/showcase';
@@ -18,6 +21,7 @@ import {
   PanResponder,
   Platform,
   RefreshControl,
+  ScrollView,
   View,
   type GestureResponderEvent,
   type NativeScrollEvent,
@@ -45,7 +49,7 @@ import { AudienceHint, useAudienceHint } from '../components/AudienceHint';
 import { GearsLoader } from '../components/GearsLoader';
 import { SurveyOverlay, useSurveyPrompt } from '../components/SurveyOverlay';
 import { TAB_BAR_HEIGHT, TAB_BAR_SPACE, TabBar, tabBarBottom } from '../components/TabBar';
-import { useRoutineEnabled, useRoutineIsStandard } from '../data/routine';
+import { useCalendarAvailable, useRoutineEnabled, useRoutineIsStandard } from '../data/routine';
 import { useRequireKiez } from '../data/kiez';
 import { challengeTypes, isTypeActive, useModes, usePostsShown } from '../data/features';
 import { salutation } from '../data/format';
@@ -192,6 +196,9 @@ export default function FeedScreen() {
   // Kalender als Teil der Seite in Stufen (Daria, 2026-11-28); Wischen über den Umschaltern und Ziehen oben gehen
   // weiter eine Stufe auf bzw. ganz zu
   const routineData = useRoutineData();
+  const routineView = useRoutineDesktopView();
+  const crosspostOn = useCrosspostEnabled();
+  const calendarOn = useCalendarAvailable();
   const calendarStep = () => setCalendarLevel(getCalendarLevel() + 1);
   const calendarBack = () => setCalendarLevel(0);
   const showCalendar = (show: boolean) => setCalendarLevel(show ? Math.max(1, getCalendarLevel()) : 0);
@@ -1218,8 +1225,9 @@ export default function FeedScreen() {
       {/* Kalender als Teil der Seite, darunter die Pille zum Schieben (Daria, 2026-11-28) */}
       {routineActive && !composing && routineData ? (
         wideNav ? (
-          // Desktop ab 1200 px: Der Monat steht fest in der rechten Spalte (Daria, 2026-11-28, Entwurf B)
-          <DesktopAside>
+          // Desktop ab 1200 px: Der Monat steht fest in der rechten Spalte (Daria, 2026-11-28, Entwurf B). In der
+          // Monatsansicht über die ganze Breite entfällt die Spalte (Daria, 2026-11-29).
+          routineView === 'month' ? null : <DesktopAside>
             <RoutineCalendarDesktop list={routineData.list} events={routineData.events} saved={routineData.saved} />
           </DesktopAside>
         ) : (
@@ -1239,7 +1247,12 @@ export default function FeedScreen() {
       <>
       <View style={styles.flex} onLayout={(e) => { const w = Math.round(e.nativeEvent.layout.width); setListWidth((x) => (x === w ? x : w)); }}>
         <Animated.View style={[styles.flex, { transform: [{ translateX: swipeX }] }]} {...swipe.panHandlers}>
-        {routineShown ? (
+        {routineShown && wideNav && routineView === 'month' && routineData ? (
+          // Desktop: Monat über die ganze Breite (Daria, 2026-11-29: „die raumeffiziente Ansicht“)
+          <ScrollView style={styles.flex} contentContainerStyle={{ paddingTop: space[40], paddingBottom: space[48] + 48 }}>
+            <RoutineMonthWide list={routineData.list} events={routineData.events} saved={routineData.saved} />
+          </ScrollView>
+        ) : routineShown ? (
           <View
             // Desktop: Die Karten bleiben so breit wie die Umschalter, auch wenn der Feed daneben breiter ist
             style={[styles.flex, desktop && styles.routineDesktop]}
@@ -1247,9 +1260,15 @@ export default function FeedScreen() {
             onTouchMove={onTouchMove}
             onTouchEnd={() => (pullStart.current = null)}
           >
+            {wideNav ? (
+              // „Tag | Monat“ auch über dem Tag, an derselben Stelle wie im Monat (Daria, 2026-11-29)
+              <View style={{ alignItems: 'flex-end', paddingTop: space[16] }}>
+                <DayMonthSwitch value="day" />
+              </View>
+            ) : null}
             <RoutineContent
               // Desktop-Raster: Der Tag beginnt 48 px unter den Schaltern, auf der Linie von „Posten“ und rechter Spalte
-              topPad={wideNav ? space[40] : space[8]}
+              topPad={wideNav ? space[16] : space[8]}
               bottomPad={insets.bottom + TAB_BAR_SPACE}
               floatBottom={tabBarBottom(insets.bottom) + TAB_BAR_HEIGHT + space[8]}
               calendarInList={false}
@@ -1304,6 +1323,13 @@ export default function FeedScreen() {
         />
         )}
         </Animated.View>
+        {/* Desktop: Einstellungen der Seite als schwebende Pille unten rechts (Daria, 2026-11-29). Kalender in der
+            Routine, Weiterposten in den öffentlichen Feeds, in denen Posts weitergehen können. */}
+        {wideNav && !composing && routineShown && calendarOn ? (
+          <FloatingPill icon="settings" label={t('Kalender')} onPress={() => router.push({ pathname: '/account/features', params: { abschnitt: 'kalender' } })} />
+        ) : wideNav && !composing && !routineShown && crosspostOn && (tab === 'nearby' || tab === 'everywhere') ? (
+          <FloatingPill icon="send" label={t('Weiterposten')} onPress={() => router.push({ pathname: '/account/features', params: { abschnitt: 'weiterposten' } })} />
+        ) : null}
         {composing ? (
           <Animated.View
             style={[
