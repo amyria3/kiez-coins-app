@@ -305,6 +305,9 @@ function KiezPost({
           </View>
         </View>
       ) : (
+        // Die Karte ist die Fläche; tippbar ist der Inhalt. Name und Knöpfe liegen daneben, nicht in der Taste: Im Web
+        // darf ein <button> keinen zweiten enthalten (Designprinzipien 2026-11-29, Abweichung 17).
+        <View style={[styles.card, framed && styles.squareCard, framed && image ? { height: photoHeight } : null, !image && styles.cardNoPhoto]}>
         <Pressable
           onPress={tap}
           onLongPress={open}
@@ -314,7 +317,7 @@ function KiezPost({
           accessibilityHint={t('Tippe einmal, um den Namen anzuzeigen, oder zweimal oder lange, um den Post zu öffnen.')}
           accessibilityActions={[{ name: 'activate' }]}
           onAccessibilityAction={open}
-          style={({ pressed }) => [styles.card, framed && styles.squareCard, framed && image ? { height: photoHeight } : null, !image && styles.cardNoPhoto, pressed && styles.pressed]}
+          style={({ pressed }) => [styles.cardPress, !image && styles.cardPressNoPhoto, inCard && styles.cardPressWithActions, pressed && styles.pressed]}
         >
           {image ? <Image source={image} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
           {image && challenge.type === 'photo' ? <PhotoTextOverlay value={challenge.photoText} /> : null}
@@ -329,52 +332,6 @@ function KiezPost({
               <Text style={styles.waveText}>Wave</Text>
             </View>
           ) : null}
-          {/* Wer hat gepostet: nach dem ersten Tippen oben links, Bild und Name wie bei großen Foto-Apps */}
-          {/* Im Web liegt keine Deckkraft über dem Blur: Safari zeichnet backdrop-filter unter einer
-              blendenden Deckkraft nicht und lässt die Fläche beim Erscheinen flackern. Dort blendet nur
-              der Inhalt, der Blur kommt per CSS-Übergang (Daria, 2026-11-08). */}
-          <Animated.View
-            pointerEvents={who ? 'box-none' : 'none'}
-            style={[
-              styles.who,
-              rewardsTop ? styles.whoBesideRewards : null,
-              {
-                opacity: isWeb ? 1 : whoAnim,
-                transform: [{ translateY: whoAnim.interpolate({ inputRange: [0, 1], outputRange: [-12, 0] }) }],
-              },
-            ]}
-          >
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={t('Profil von {name}', { name: author.name })}
-              onPress={() => {
-                setWho(false);
-                router.push({ pathname: '/user/[id]', params: { id: author.id, challengeId: challenge.id } });
-              }}
-              style={({ pressed }) => [styles.whoBox, isWeb ? (who ? styles.whoBoxWebShown : styles.whoBoxWebHidden) : null, pressed && !isWeb && styles.pressed]}
-            >
-              {({ pressed }) => (
-                <>
-                  {/* Abgerundete Fläche nur mit Blur, ohne Farbe (Daria, 2026-11-07) */}
-                  {isWeb ? null : <BlurView intensity={30} tint="default" style={StyleSheet.absoluteFill} />}
-                  <Animated.View style={[styles.whoRow, isWeb ? { opacity: pressed ? 0.9 : whoAnim } : null]}>
-                    <Avatar user={author} diameter={48} />
-                    <View style={styles.whoTexts}>
-                      <NameWithTestMark test={author.test}>
-                        <Text noTranslate style={[styles.whoName, hideName ? hiddenText : null]} numberOfLines={1}>
-                          {author.name}
-                        </Text>
-                      </NameWithTestMark>
-                      {/* Zu lang für eine Zeile: Umbruch nur nach einem Punkt, nie mitten in „vor 4 Std.“ (Daria, 2026-11-08) */}
-                      <Text style={styles.whoMeta} numberOfLines={2}>
-                        {whoMeta}
-                      </Text>
-                    </View>
-                  </Animated.View>
-                </>
-              )}
-            </Pressable>
-          </Animated.View>
           {image && placeTop ? (
             // Ort probeweise oben rechts, solange dort keine Belohnung liegt (Daria, 2026-11-07)
             <Animated.View
@@ -469,8 +426,55 @@ function KiezPost({
               <View style={styles.plainRewards}>{rewards}</View>
             </View>
           )}
-          {inCard ? actionsBar : null}
         </Pressable>
+          {/* Wer hat gepostet: nach dem ersten Tippen oben links, Bild und Name wie bei großen Foto-Apps */}
+          {/* Im Web liegt keine Deckkraft über dem Blur: Safari zeichnet backdrop-filter unter einer
+              blendenden Deckkraft nicht und lässt die Fläche beim Erscheinen flackern. Dort blendet nur
+              der Inhalt, der Blur kommt per CSS-Übergang (Daria, 2026-11-08). */}
+          <Animated.View
+            pointerEvents={who ? 'box-none' : 'none'}
+            style={[
+              styles.who,
+              rewardsTop ? styles.whoBesideRewards : null,
+              {
+                opacity: isWeb ? 1 : whoAnim,
+                transform: [{ translateY: whoAnim.interpolate({ inputRange: [0, 1], outputRange: [-12, 0] }) }],
+              },
+            ]}
+          >
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('Profil von {name}', { name: author.name })}
+              onPress={() => {
+                setWho(false);
+                router.push({ pathname: '/user/[id]', params: { id: author.id, challengeId: challenge.id } });
+              }}
+              style={({ pressed }) => [styles.whoBox, isWeb ? (who ? styles.whoBoxWebShown : styles.whoBoxWebHidden) : null, pressed && !isWeb && styles.pressed]}
+            >
+              {({ pressed }) => (
+                <>
+                  {/* Abgerundete Fläche nur mit Blur, ohne Farbe (Daria, 2026-11-07) */}
+                  {isWeb ? null : <BlurView intensity={30} tint="default" style={StyleSheet.absoluteFill} />}
+                  <Animated.View style={[styles.whoRow, isWeb ? { opacity: pressed ? 0.9 : whoAnim } : null]}>
+                    <Avatar user={author} diameter={48} />
+                    <View style={styles.whoTexts}>
+                      <NameWithTestMark test={author.test}>
+                        <Text noTranslate style={[styles.whoName, hideName ? hiddenText : null]} numberOfLines={1}>
+                          {author.name}
+                        </Text>
+                      </NameWithTestMark>
+                      {/* Zu lang für eine Zeile: Umbruch nur nach einem Punkt, nie mitten in „vor 4 Std.“ (Daria, 2026-11-08) */}
+                      <Text style={styles.whoMeta} numberOfLines={2}>
+                        {whoMeta}
+                      </Text>
+                    </View>
+                  </Animated.View>
+                </>
+              )}
+            </Pressable>
+          </Animated.View>
+          {inCard ? <View style={styles.cardActions}>{actionsBar}</View> : null}
+        </View>
       )}
       </GalleryFrame>
       {framed && textPages ? <View style={styles.textBlock}>{textPostWho}</View> : null}
@@ -547,10 +551,12 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     backgroundColor: color.bg.surface,
     // Ohne Rand um die Karte, nur die Rundung bleibt (Daria, 2026-11-07)
-    justifyContent: 'flex-end',
-    // Glasleiste mit Abstand zum Kartenrand (Daria, 22.10.2026)
-    padding: space[12],
   },
+  // Glasleiste mit Abstand zum Kartenrand (Daria, 22.10.2026)
+  cardPress: { flexGrow: 1, justifyContent: 'flex-end', padding: space[12] },
+  cardPressNoPhoto: { justifyContent: 'center' },
+  cardPressWithActions: { paddingBottom: 0 },
+  cardActions: { paddingHorizontal: space[12], paddingBottom: space[12] },
   // Ohne Foto: so hoch wie der Inhalt (Daria, 30.10.2026)
   cardNoPhoto: { height: 'auto', justifyContent: 'center' },
   plainRow: { flexDirection: 'row', alignItems: 'center', gap: space[12] },
