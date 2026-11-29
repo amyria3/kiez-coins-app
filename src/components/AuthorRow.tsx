@@ -7,7 +7,7 @@ import { Image } from 'expo-image';
 
 import { useStore } from '../data/store';
 import type { User } from '../data/types';
-import { color, font, radius, size, space, text } from '../theme/tokens';
+import { color, font, radius, size, space, text, typeScale } from '../theme/tokens';
 import { Icon } from './icons/Icon';
 
 /**
@@ -150,9 +150,8 @@ export function AuthorRow({ user, location, trailing, onPress }: AuthorRowProps)
 const styles = StyleSheet.create({
   avatar: { width: size.avatar, height: size.avatar, borderRadius: radius.full },
   fallback: { backgroundColor: color.accent.primary, alignItems: 'center', justifyContent: 'center' },
-  // Ausnahme: Initialen passen sich der Größe des Kreises an, keine Textrolle
-  // eslint-disable-next-line no-restricted-syntax
-  initials: { fontFamily: font.semiBold, fontSize: 14, color: color.text.onAccent },
+  // Initialen passen sich der Größe des Kreises an, keine Textrolle. Der Wert hier gilt nur ohne Größenangabe.
+  initials: { fontFamily: font.semiBold, fontSize: typeScale.small, color: color.text.onAccent },
   row: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -3,7 +3,7 @@ import { StyleSheet, View, type StyleProp, type TextStyle } from 'react-native';
 
 import type { Challenge } from '../data/types';
 import { weChallengeText } from '../data/weChallenge';
-import { color, font } from '../theme/tokens';
+import { color, font, typeScale } from '../theme/tokens';
 import { isMono } from '../theme/look';
 import { Text } from './T';
 import { usePrivateSignal } from '../theme/signal';
@@ -81,7 +81,7 @@ export function BeforeAfterText({ value, style }: { value: string; style: StyleP
     );
   }
   // Grobe Schätzung der Zeilen für den Vorher-Text: Zeichen pro Zeile aus Breite und Schriftgröße
-  const fontSize = StyleSheet.flatten(style)?.fontSize ?? 14;
+  const fontSize = StyleSheet.flatten(style)?.fontSize ?? typeScale.body;
   const perLine = textWidth ? Math.max(10, Math.floor(textWidth / (fontSize * 0.52))) : 40;
   const beforeLines = before ? Math.min(BEFORE_AFTER_LINES - 1, Math.max(1, Math.ceil(before.length / perLine))) : 0;
   return (
