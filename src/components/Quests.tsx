@@ -5,6 +5,7 @@ import Svg, { Path, SvgXml } from 'react-native-svg';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { color, page, space, text } from '../theme/tokens';
+import { useColumnGap } from '../theme/layout';
 import { iconSvgs } from './icons/svgs';
 import { Text } from './T';
 import { t } from '../data/texts';
@@ -122,8 +123,9 @@ function QuestRoute({ quests }: { quests: Quest[] }) {
   const stops = route ? row.map((_, i) => pointAt(route, row.length > 1 ? 0.03 + (0.955 * i) / (row.length - 1) : 0.5)) : [];
   const steps = { have: Math.min(selected.value, selected.goal), need: selected.goal };
   const share = Math.min(1, selected.value / selected.goal);
+  const g = useColumnGap();
   return (
-    <View style={styles.route}>
+    <View style={[styles.route, { gap: g.item }]}>
       <View style={styles.routeMap} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
         {route ? (
           <Svg width={width} height={ROUTE_H} style={styles.routeLine} pointerEvents="none">
@@ -376,9 +378,9 @@ function Gift({ open, seenKey, share, index, replay = 0, tint }: { open: boolean
 }
 
 const styles = StyleSheet.create({
-  bar: { height: 6, borderRadius: 3, backgroundColor: color.progress.track, overflow: 'hidden' },
-  fill: { height: 6, borderRadius: 3, backgroundColor: color.progress.fill },
-  route: { gap: space[12] },
+  bar: { height: 8, borderRadius: 4, backgroundColor: color.progress.track, overflow: 'hidden' },
+  fill: { height: 8, borderRadius: 4, backgroundColor: color.progress.fill },
+  route: {},
   // Oben Luft für die Deckel, die aufspringen, und für das große nächste Geschenk
   routeMap: { height: ROUTE_H },
   routeLine: { position: 'absolute', left: 0, top: 0 },
@@ -389,12 +391,13 @@ const styles = StyleSheet.create({
   routeMark: { position: 'absolute', bottom: -space[8], alignSelf: 'center', width: 6, height: 6, borderRadius: 3, backgroundColor: color.text.primary },
   routeDetail: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: space[12] },
   routeTexts: { flex: 1, gap: space[2] },
-  routeKicker: { ...text.captionStrong, color: color.text.secondary },
+  // Hierarchie wie auf der ganzen Seite (2026-11-29): Vorzeile `label`, Titel `cardTitle`, Zählung `metricSm`
+  routeKicker: { ...text.label, color: color.text.secondary },
   routeKickerDone: { color: color.accent.confirmation },
   routeKickerNext: { color: color.progress.fill },
-  routeTitle: { ...text.cardTitleCompact, color: color.text.primary },
-  routeCount: { ...text.label, color: color.text.primary },
-  routeSum: { ...text.small, color: color.text.secondary },
+  routeTitle: { ...text.cardTitle, color: color.text.primary },
+  routeCount: { ...text.metricSm, color: color.text.primary },
+  routeSum: { ...text.body, color: color.text.secondary },
   gift: { width: GIFT_W + 8, height: GIFT_H, alignItems: 'center' },
   part: { position: 'absolute', left: 4, width: GIFT_W, overflow: 'hidden' },
   heart: { position: 'absolute', top: GIFT_H * 0.3, left: GIFT_W / 2 - 4 },

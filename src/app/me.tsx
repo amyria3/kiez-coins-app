@@ -25,7 +25,7 @@ import { useFriends } from '../data/friends';
 import { journeyEntries, journeyMood, journeyMoodText, type JourneyEntry } from '../data/journey';
 import { useStore } from '../data/store';
 import { color, page, radius, size, space, text } from '../theme/tokens';
-import { usePageGutter } from '../theme/layout';
+import { usePageGutter, useColumnGap, useDesktop } from '../theme/layout';
 import { ShipWaves } from '../components/ShipWaves';
 import { getLanguage, t } from '../data/texts';
 import { useGoBack } from '../lib/goBack';
@@ -54,6 +54,9 @@ function Journey() {
   const goBack = useGoBack();
   const insets = useSafeAreaInsets();
   const gutter = usePageGutter();
+  const { desktop } = useDesktop();
+  // Abstände nach Rolle (Designprinzipien 2026-11-29): Abschnitte `block`, Kacheln `item`
+  const g = useColumnGap();
   const { challenges, currentUserId, profile, groups } = useStore();
   const entries = useMemo(() => journeyEntries(challenges, currentUserId), [challenges, currentUserId]);
   const mood = journeyMood(entries);
@@ -89,10 +92,11 @@ function Journey() {
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
-      <ScrollView contentContainerStyle={[styles.content, { paddingHorizontal: gutter, paddingBottom: insets.bottom + TAB_BAR_SPACE }]}>
+      <ScrollView contentContainerStyle={[styles.content, { paddingHorizontal: gutter, gap: g.block, paddingBottom: insets.bottom + TAB_BAR_SPACE }]}>
         {/* Kopf wie auf allen Unterseiten, auf einer gehobenen Fläche; darunter spricht der Kater. Die Krone bildet nur
             der Kiez-Look aus (Daria, 2026-11-28). Tipp auf den Satz: zur Seite des Katers mit Sprüchen. */}
-        <View style={[styles.hero, { marginHorizontal: -gutter, paddingHorizontal: gutter }]}>
+        {/* Desktop: Die Überschrift steht auf der Höhe des Schriftzugs in der Seitenleiste, Zeile 1 des Rasters */}
+        <View style={[styles.hero, { marginHorizontal: -gutter, paddingHorizontal: gutter }, desktop && styles.heroDesk]}>
           <View style={styles.headBleed}>
             <PageHead motif={{ icon: 'crown', tint: color.accountCards.activity }} title={t('Was Du so machst')} />
           </View>
@@ -111,7 +115,7 @@ function Journey() {
             accessibilityRole="button"
             accessibilityLabel={t('Du bist dran: {entry}, {label}', { entry: taskLabel(entry), label: entry.label })}
             onPress={() => router.push(entry.href)}
-            style={({ pressed }) => [styles.task, pressed && styles.pressed]}
+            style={({ pressed }) => [styles.task, { padding: g.item }, pressed && styles.pressed]}
           >
             <Thumb entry={entry} size={64} />
             <View style={styles.flex}>
@@ -242,15 +246,16 @@ const styles = StyleSheet.create({
   // GroupBar und GroupsEmpty bringen 16 pt Rand mit; hier steht schon der Rand der Seite
   bleed: { marginHorizontal: -space[16] },
   screen: { flex: 1, backgroundColor: color.bg.screen },
-  // Mehr Luft zwischen den Abschnitten (Daria, 29.10.2026)
+  // Abstand zwischen den Abschnitten aus der Rolle `block` (Daria, 2026-11-29: „immer noch nicht genug space“),
   // Seitenrand aus `usePageGutter()`, wie auf allen Seiten
-  content: { paddingTop: space[24], gap: space[24] },
+  content: { paddingTop: space[24] },
   tasks: { gap: space[8] },
   journeyHead: { gap: space[8] },
   flex: { flex: 1, gap: space[2] },
   pressed: { opacity: 0.8 },
   headBleed: { marginTop: -space[8] },
   saying: { ...text.saying, color: color.text.primary },
+  heroDesk: { paddingTop: space[48] },
   // Kiez: Kopf und Spruch auf einer leicht gehobenen Fläche, unten rund, darunter beginnt der Inhalt (Daria, 2026-11-28)
   hero: {
     marginTop: -space[24],
@@ -268,12 +273,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: space[12],
-    padding: space[12],
     // Die eine Aufgabe als Papierstück in Senf, die einzige laute Fläche über den Zielen (Daria, 2026-11-28)
     borderRadius: page.tileRadius,
     backgroundColor: color.turnCard.bg,
   },
-  taskTitle: { ...text.cardTitleCompact, color: color.turnCard.ink },
-  sub: { ...text.small, color: color.turnCard.inkSoft },
+  // Eine Hierarchie auf der ganzen Seite (2026-11-29): Kartentitel `cardTitle`, Nebenzeile `body`
+  taskTitle: { ...text.cardTitle, color: color.turnCard.ink },
+  sub: { ...text.body, color: color.turnCard.inkSoft },
   thumbFallback: { backgroundColor: color.bg.screen, alignItems: 'center', justifyContent: 'center' },
 });
