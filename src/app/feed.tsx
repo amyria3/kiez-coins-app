@@ -409,8 +409,16 @@ export default function FeedScreen() {
   );
 
   const openChallenge = useCallback((id: string) => router.push(`/challenge/${id}`), [router]);
-  // Zahnrad am eigenen Post: „Meine Posts“ mit dieser Karte im Fokus (Daria, 2026-11-16)
-  const openManage = useCallback((id: string) => router.push({ pathname: '/manage', params: { fokus: id } }), [router]);
+  // Zahnrad am eigenen Post: die Einstellungen genau dieses Posts (Daria, 2026-11-29: „nicht zu einem anderen Feed mit
+  // weiteren Bildern“). Bearbeiten geht, solange niemand angenommen hat (challenge/[id]/edit). Danach bleibt
+  // „Meine Posts“ mit dieser Karte im Fokus, dort stehen Ansehen und Löschen.
+  const openManage = useCallback(
+    (c: Challenge) =>
+      c.status === 'open' && !c.assigneeId
+        ? router.push(`/challenge/${c.id}/edit`)
+        : router.push({ pathname: '/manage', params: { fokus: c.id } }),
+    [router],
+  );
 
   // Schaufenster-Suche (Daria, 2026-11-13): Im Kiez- und Überall-Feed steht unter dem Umschalter ein Suchfeld, solange
   // der Kopf aufgeklappt ist. Mit einer Suche gehen Kopf und Umschalter weg, das Feld bleibt, darunter die Treffer
@@ -1006,7 +1014,7 @@ export default function FeedScreen() {
             onPress={() => openChallenge(item.challenge.id)}
             onCommentPress={() => router.push({ pathname: '/challenge/[id]', params: { id: item.challenge.id, kommentare: '1' } })}
             onLike={() => dispatch({ type: 'toggleLike', id: item.challenge.id })}
-            onManage={item.challenge.authorId === currentUserId ? () => openManage(item.challenge.id) : undefined}
+            onManage={item.challenge.authorId === currentUserId ? () => openManage(item.challenge) : undefined}
           />
         );
       }
