@@ -430,7 +430,9 @@ function NavItem({
         isKlartext && !filled && wide && styles.itemHug,
         isKlartext && !filled && styles.itemMarker,
         hovered && !selected && !filled && !isKlartext && styles.itemHover,
-        hovered && filled && styles.filledHover,
+        // Mono: „Etwas posten“ im Verlauf zeigt beim Zeigen eine Linie (Daria, 2026-11-30: „On Hover hier was machen, am
+        // Besten einfach Stroke?“)
+        hovered && filled && (isMono ? styles.filledHoverLine : styles.filledHover),
         selected && !isKlartext && { backgroundColor: color.nav.selectedFill ?? withAlpha(role, 0.16), borderColor: color.nav.selectedLine ?? 'transparent' },
         pressed && styles.pressed,
       ]}
@@ -444,7 +446,7 @@ function NavItem({
       ) : null}
       {/* Gewählt und Hover in einer Form, dem Markerstrich (Daria, 2026-11-29: „Why round again“) */}
       {isKlartext && !filled && (selected || hover) ? (
-        <View style={[styles.marker, !selected && styles.markerHover]} pointerEvents="none" />
+        <View style={[styles.marker, selected && markerOf(icon) ? { backgroundColor: markerOf(icon) } : null, !selected && styles.markerHover]} pointerEvents="none" />
       ) : null}
       {/* Klartext: Text zuerst, Icon zuletzt (Daria, 2026-11-29: „Icon vlt zuletzt, auch im Panel links?“).
           Die Namen stehen so links bündig, die Icons folgen ihnen. */}
@@ -478,6 +480,8 @@ function Wordmark({ initial }: { initial: boolean }) {
     </Svg>
   );
 }
+/** Farbcode des Markers je Bereich (tokens.ts, `nav.markerFeed`, `nav.markerChat`), sonst Senf */
+const markerOf = (icon?: IconName) => (icon === 'feed' ? color.nav.markerFeed : icon === 'message' ? color.nav.markerChat : undefined);
 /** Schriftfarbe wie in assets/marke/wortbildmarke.svg, wenn der Look keine eigene setzt */
 const WORDMARK_INK = '#7E94FF';
 const WORDMARK_HEIGHT = 30;
@@ -563,6 +567,7 @@ const styles = StyleSheet.create({
   marker: { position: 'absolute', top: 2, bottom: 2, left: 0, right: 0, backgroundColor: color.nav.selectedFill, ...markerShape },
   markerHover: { backgroundColor: color.nav.hoverFill ?? color.bg.surface },
   filledHover: { opacity: 0.9 },
+  filledHoverLine: { borderColor: color.text.primary },
   fancy: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, borderRadius: radius.full, overflow: 'hidden' },
   // Klartext: Schrift im Gewicht des Icon-Strichs (Daria, 2026-11-29: „Schrift eventuell in Hinblick auf Stärke
   // anpassen“). Strich 1,5 pt neben 16 bis 18 px Schrift: Space Grotesk Medium, SemiBold wirkte schwerer als das Icon.
