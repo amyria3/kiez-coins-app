@@ -69,9 +69,10 @@
         /* Luft, falls Safari das Feld beim Antippen selbst ins Bild schiebt. Danach rückt revealFocused (Nudge.tsx) es genau hin. */
         scroll-margin: 24px;
       }
-      /* Tastatur-Fokus auf Buttons und Links in der App-Farbe */
+      /* Tastatur-Fokus auf Buttons und Links: Linie in der Tinte des Looks (--kc-focus, look.ts), sonst App-Farbe.
+         Die Linie folgt der Form des Elements, in der Navigation der Markerform (Daria, 2026-11-29). */
       :focus-visible {
-        outline: 2px solid #8f90fa;
+        outline: 2px solid var(--kc-focus, #8f90fa);
         outline-offset: 2px;
       }
       #root {

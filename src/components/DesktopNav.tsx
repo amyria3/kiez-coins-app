@@ -376,6 +376,7 @@ function NavItem({
         filled && !drawnFill && !isMono && { backgroundColor: role },
         drawnFill && wide && styles.itemCentered,
         isKlartext && !filled && wide && styles.itemHug,
+        isKlartext && !filled && styles.itemMarker,
         hovered && !selected && !filled && !isKlartext && styles.itemHover,
         hovered && filled && styles.filledHover,
         selected && !isKlartext && { backgroundColor: color.nav.selectedFill ?? withAlpha(role, 0.16), borderColor: color.nav.selectedLine ?? 'transparent' },
@@ -489,6 +490,14 @@ const styles = StyleSheet.create({
   itemWide: { gap: space[8], paddingHorizontal: space[8] },
   itemRail: { width: ITEM, justifyContent: 'center' },
   itemHover: { backgroundColor: color.bg.surface },
+  // Klartext: Der Eintrag hat die Ecken des Markers, damit der Tastatur-Fokus (Linie in Tinte, public/index.html) dieselbe
+  // Form zeigt wie Gewählt und Hover (Daria, 2026-11-29: „Form bitte an die organische Hover- und Selectedform anpassen“)
+  itemMarker: {
+    borderTopLeftRadius: markerShape.borderTopLeftRadius,
+    borderTopRightRadius: markerShape.borderTopRightRadius,
+    borderBottomRightRadius: markerShape.borderBottomRightRadius,
+    borderBottomLeftRadius: markerShape.borderBottomLeftRadius,
+  },
   itemCentered: { justifyContent: 'center' },
   /** Klartext: Eintrag so breit wie Icon und Text, damit der Marker nur darunter liegt */
   // Links und rechts dieselbe Luft (Daria, 2026-11-29: „Wieso rechts so viel mehr Platz als links?“). Die Form lebt
