@@ -275,7 +275,14 @@ export const rpc = async (fn: string, args: Record<string, unknown>) => {
 
 /** Gruppen (Migration 20261021000100). Gründen und Beitreten geben die id der Gruppe zurück. */
 export const groupActions = {
-  create: async (name: string) => check(await supabase.rpc('create_group', { p_name: name })).data as string,
+  create: async (name: string, options?: { forShowcase?: boolean }) => {
+    if (options?.forShowcase) {
+      const { data, error } = await supabase.rpc('create_showcase_group', { p_name: name });
+      // Solange Migration 20261129000400 aussteht, gibt es die Funktion nicht: dann wie bisher
+      if (error?.code !== 'PGRST202') return check({ data, error }).data as string;
+    }
+    return check(await supabase.rpc('create_group', { p_name: name })).data as string;
+  },
   join: async (code: string) => check(await supabase.rpc('join_group', { p_code: code })).data as string,
   leave: (groupId: string) => rpc('leave_group', { p_group_id: groupId }),
   removeMember: (groupId: string, userId: string) =>
