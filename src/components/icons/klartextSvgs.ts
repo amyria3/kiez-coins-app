@@ -42,3 +42,11 @@ export const klartextSvgs: Record<string, LineIcon> = {
 };
 // Kommentar mit Zahl: in Klartext dieselbe Linie wie der Kommentar (Entwurf 2026-11-29)
 klartextSvgs['comment-filled'] = klartextSvgs.comment;
+// Zeichen aus Darias Uhrzeigern als eine Linie (Daria, 2026-11-29: „Dieses Icon muss upgedatet werden“). Leicht
+// unregelmäßig wie von Hand, im Raster 24 × 24 wie die gefüllten.
+klartextSvgs['chevron-right'] = make('0 0 24 24', '<path d="M9.1 5.6C11.3 7.7 13.4 9.8 15.2 11.9C13.5 14.1 11.4 16.3 9.3 18.5"/>');
+klartextSvgs['chevron-left'] = make('0 0 24 24', '<path d="M14.9 5.5C12.8 7.8 10.6 9.9 8.8 12.1C10.6 14.2 12.7 16.4 14.7 18.4"/>');
+klartextSvgs.close = make('0 0 24 24', '<path d="M6.4 6.2C10.2 10.1 13.9 13.8 17.7 17.6"/><path d="M17.5 6.3C13.7 10.2 10.1 13.9 6.3 17.8"/>');
+klartextSvgs.check = make('0 0 24 24', '<path d="M5.6 12.6C7.4 14.2 9 15.7 10.6 17.3C13.2 13.4 15.9 9.6 18.6 6.1"/>');
+klartextSvgs.plus = make('0 0 24 24', '<path d="M12.1 5.4C11.9 9.6 12 14 11.9 18.6"/><path d="M5.4 12.1C9.7 11.9 14.1 12.1 18.6 11.9"/>');
+klartextSvgs.minus = make('0 0 24 24', '<path d="M5.4 12.1C9.7 11.9 14.1 12.1 18.6 11.9"/>');
