@@ -10,6 +10,7 @@ import * as ImagePicker from 'expo-image-picker';
 
 import type { ImageSource } from '../data/types';
 import { color, radius, scheme, space, stroke, text, withAlpha } from '../theme/tokens';
+import { isKlartext } from '../theme/look';
 import { useAccentColor, useFocusColor, useSpaceText, useToggleOffColor } from '../theme/signal';
 import { BlurView } from 'expo-blur';
 import { Glass, glassControls } from './Glass';
@@ -315,6 +316,8 @@ const HAND_KW = Math.round(HAND_KH * ((SWITCH_KNOB.x1 - SWITCH_KNOB.x0) / (SWITC
 const HAND_INSET = Math.round(HAND_H * 0.13);
 const HAND_TRACK = fitShape(SWITCH_TRACK, HAND_W, HAND_H);
 const HAND_KNOB = fitShape(SWITCH_KNOB, HAND_KW, HAND_KH);
+const HAND_TRACK_LINE = fitShape(SWITCH_TRACK, HAND_W - stroke.primary, HAND_H - stroke.primary);
+const HAND_KNOB_LINE = fitShape(SWITCH_KNOB, HAND_KW - stroke.primary, HAND_KH - stroke.primary);
 
 function HandSwitch({ label, value, onValueChange }: { label: string; value: boolean; onValueChange: (v: boolean) => void }) {
   // An: Akzent des Themes (Daria, 2026-11-13)
@@ -337,6 +340,13 @@ function HandSwitch({ label, value, onValueChange }: { label: string; value: boo
       <Svg width={HAND_W} height={HAND_H} style={StyleSheet.absoluteFill}>
         <Path d={HAND_TRACK} fill={off} />
       </Svg>
+      {/* Klartext: Spur mit gezeichneter Linie in Tinte, aus wäre sie weiß auf Weiß unsichtbar (Daria, 2026-11-29:
+          „Switches nicht sichtbar“). Liegt über der Füllung, damit sie auch an bleibt. */}
+      {isKlartext ? (
+        <Svg width={HAND_W} height={HAND_H} style={StyleSheet.absoluteFill} pointerEvents="none">
+          <Path d={HAND_TRACK_LINE} transform={`translate(${stroke.primary / 2} ${stroke.primary / 2})`} fill="none" stroke={color.text.primary} strokeWidth={stroke.primary} />
+        </Svg>
+      ) : null}
       <Animated.View style={[StyleSheet.absoluteFill, { opacity: x }]} pointerEvents="none">
         <Svg width={HAND_W} height={HAND_H}>
           <Path d={HAND_TRACK} fill={on} />
@@ -352,6 +362,10 @@ function HandSwitch({ label, value, onValueChange }: { label: string; value: boo
         <Svg width={HAND_KW} height={HAND_KH}>
           {/* Dunkler Knopf in der Farbe des Hintergrunds (Daria, 2026-11-13) */}
           <Path d={HAND_KNOB} fill={color.bg.screen} />
+          {/* Klartext: Knopf mit Linie, damit er auch auf der weißen Spur steht */}
+          {isKlartext ? (
+            <Path d={HAND_KNOB_LINE} transform={`translate(${stroke.primary / 2} ${stroke.primary / 2})`} fill="none" stroke={color.text.primary} strokeWidth={stroke.primary} />
+          ) : null}
         </Svg>
       </Animated.View>
     </Pressable>

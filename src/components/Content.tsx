@@ -169,8 +169,12 @@ function UserBubble({
         styles.question,
         on && styles.questionOpen,
         on && { backgroundColor: glow.backgroundColor, transform: [{ scale: glow.scale }] },
+        isKlartext && styles.bubbleDrawn,
       ]}
     >
+      {/* Klartext: jede Blase in derselben gezeichneten Form (Daria, 2026-11-29: „Wieder nicht einheitlich. Das nervt.“).
+          Frage weiß mit Linie, gestellt in Tinte gefüllt wie eine eigene Nachricht im Chat. Spitze rechts. */}
+      {isKlartext ? <HandFrame fill={on ? color.text.primary : color.bg.screen} line={color.text.primary} seed={children.length} tail="right" /> : null}
       <Pressable
         accessibilityRole="button"
         accessibilityState={accessibilityState}
@@ -578,8 +582,10 @@ function SkyAnswer({ answer }: { answer: string }) {
   return (
     <FromSystem style={styles.afterChange} opacity={sky.opacity}>
       <Animated.View
-        style={[styles.answer, styles.answerSky, { backgroundColor: sky.backgroundColor, transform: [{ scale: sky.scale }] }]}
+        style={[styles.answer, styles.answerSky, { backgroundColor: sky.backgroundColor, transform: [{ scale: sky.scale }] }, isKlartext && styles.bubbleDrawn]}
       >
+        {/* Klartext: Antwort der Krabbe wie jede Systemblase, weiß mit gezeichneter Linie (Daria, 2026-11-29) */}
+        {isKlartext ? <HandFrame fill={color.bg.screen} line={color.text.primary} seed={answer.length} tail /> : null}
         <LinkedText style={[styles.answerText, styles.answerTextSky]} value={answer} />
       </Animated.View>
     </FromSystem>
@@ -1061,6 +1067,8 @@ const styles = StyleSheet.create({
   // Größer als der Fließtext, der Kater spricht laut (Daria, 2026-11-11)
   katerBubbleSolid: { backgroundColor: KATER_BUBBLE_SOLID },
   katerBubbleDrawn: { backgroundColor: 'transparent', borderWidth: 0 },
+  /** Klartext: Fläche und Rand zeichnet `HandFrame` */
+  bubbleDrawn: { backgroundColor: 'transparent', borderWidth: 0 },
   katerBubbleGradient: { overflow: 'hidden' },
   katerText: { ...text.readingLarge, color: color.kater.bubbleText ?? color.text.primary, flexShrink: 1 },
   // Kreuz ragt in den Innenabstand, damit die Blase nicht höher wird als der Text
