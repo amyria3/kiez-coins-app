@@ -289,6 +289,8 @@ const kiezColor = {
     katerRing: undefined as string | undefined,
     /** Karten in Routine mit leichtem Schatten, z. B. weiße Karte auf getöntem Grund */
     cardRaised: false,
+    /** Blasen im Tageskreis je Art: nur Klartext (2026-11-29), sonst keine */
+    bubble: undefined as { event: string; task: string; saved: string } | undefined,
   },
   /** Systemmeldungen und Antworten (Frage und Krabbe): grüne Fläche mit dunkler Schrift, Grün des Systems (Daria, 2026-11-17) */
   system: {

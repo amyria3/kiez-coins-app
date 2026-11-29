@@ -9,6 +9,7 @@ import { addDays, capitalize, isoWeekday, loadRoutineDays, localDate, weekStart,
 import { CALENDAR_TOP, setCalendarLevel, setCalendarMonth, setFocusCard, setRoutineDay, useCalendarLevel, useCalendarMonth, useExpandedCard, useKaterLine, useRoutineDay, type CalendarLevel } from '../../data/routineView';
 import { localeTag, t } from '../../data/texts';
 import { color } from '../../theme/tokens';
+import { isKlartext } from '../../theme/look';
 import { KaterCard } from '../Content';
 import { Text } from '../T';
 import { HATCH } from './constants';
@@ -238,6 +239,7 @@ export function RoutineCalendar({
                   <CalDay
                     key={localDate(d)}
                     date={d}
+                    kinds={isKlartext ? kindsOf(localDate(d), today, list, events, saved) : undefined}
                     col={j}
                     today={today}
                     days={days}
@@ -294,6 +296,42 @@ function jitterOf(d: string, range: number): number {
   return Math.abs(h) % range;
 }
 
+type BubbleKind = 'event' | 'task' | 'saved';
+
+/** Arten der Einträge eines Tages, wie in der kurzen Liste gezählt; höchstens vier Blasen */
+function kindsOf(day: string, today: string, list: Reminder[], events: CalendarEvent[], saved: Saved[]): BubbleKind[] {
+  const dayOf = (date?: string) => (!date || date < today ? today : date);
+  const kinds: BubbleKind[] = [
+    ...events.filter((e) => eventDate(e) === day).map(() => 'event' as const),
+    ...list.filter((r) => r.onDate && dayOf(r.onDate) === day).map(() => 'task' as const),
+    ...saved.filter((e) => dayOf(localDate(new Date(e.startsAt))) === day).map(() => 'saved' as const),
+  ];
+  return kinds.slice(0, 4);
+}
+
+/**
+ * Klartext (2026-11-29, Darias frühere Lösung neu gezeichnet): Die Einträge des Tages schwirren als Blasen im
+ * Tageskreis, je Art eine Farbe, ohne Linie. Sie liegen am Rand, ragen darüber und sind dort abgeschnitten. Die Mitte
+ * bleibt frei für die Zahl. Lage und Größe hängen fest am Tag, damit nichts springt.
+ */
+function Bubbles({ day, kinds, size }: { day: string; kinds: BubbleKind[]; size: number }) {
+  const tone = color.routine.bubble;
+  if (!tone) return null;
+  const start = jitterOf(day, 360);
+  return (
+    <>
+      {kinds.map((k, i) => {
+        const angle = ((start + (i * 360) / kinds.length + jitterOf(`${day}${i}`, 40) - 20) * Math.PI) / 180;
+        const d = size * (0.3 + jitterOf(`${day}d${i}`, 16) / 100);
+        const r = size / 2 + d * (0.05 + jitterOf(`${day}r${i}`, 15) / 100) - d / 2;
+        const cx = size / 2 + Math.cos(angle) * r;
+        const cy = size / 2 + Math.sin(angle) * r;
+        return <View key={i} pointerEvents="none" style={[styles.calBubble, { width: d, height: d, left: cx - d / 2, top: cy - d / 2, backgroundColor: tone[k] }]} />;
+      })}
+    </>
+  );
+}
+
 /** Eine Kalenderzeile, die herausfallen (enter) oder einklappen (leave) kann */
 function CalRow({
   mode,
@@ -347,8 +385,11 @@ function CalDay({
   days,
   picked,
   onPress,
+  kinds,
 }: {
   date: Date;
+  /** Klartext: Arten der Einträge an dem Tag, je eine Blase */
+  kinds?: BubbleKind[];
   col?: number;
   today: string;
   days: RoutineDays | null;
@@ -408,8 +449,21 @@ function CalDay({
     <Pressable style={styles.calCell} onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: picked }} accessibilityLabel={label}>
       <Animated.View
         onLayout={(e) => setSize(e.nativeEvent.layout.width)}
-        style={[styles.calDay, done && styles.calDayDone, isToday && !done && styles.calDayToday, picked && styles.calDayPicked, fallStyle]}
+        style={[
+          styles.calDay,
+          done && styles.calDayDone,
+          missed && styles.calDayMissed,
+          isToday && !done && styles.calDayToday,
+          // Klartext: heute mit zweitem Ring im Abstand, so hebt es sich von Tagen mit Einträgen ab
+          isKlartext && isToday && styles.calDayTodayDone,
+          // Klartext: Tag mit Einträgen, noch nicht geschafft: Ring in Tinte, damit die Blasen einen Rand haben
+          isKlartext && !done && !missed && !!kinds?.length && styles.calDayToday,
+          picked && styles.calDayPicked,
+          isKlartext && styles.calDayClip,
+          fallStyle,
+        ]}
       >
+        {kinds?.length && size ? <Bubbles day={d} kinds={kinds} size={size} /> : null}
         {missed && size ? (
           <Svg width={size} height={size} style={StyleSheet.absoluteFill} pointerEvents="none">
             <Defs>

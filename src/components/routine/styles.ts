@@ -165,15 +165,24 @@ export const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  calDayDone: { backgroundColor: MUSTARD },
+  // Klartext (2026-11-29): Geschafft ist ein Kreis in Tinte, die Zahl weiß. Darin liegen die Einträge als Blasen.
+  calDayDone: { backgroundColor: isKlartext ? INK : MUSTARD },
   calDayPicked: { borderWidth: 2, borderColor: color.accent.primary },
   calDayToday: { borderWidth: 1.5, borderColor: color.text.primary },
+  /** Klartext: heute und geschafft, ein Ring mit weißem Abstand um den Kreis */
+  calDayTodayDone: { outlineWidth: 1.5, outlineStyle: 'solid', outlineColor: INK, outlineOffset: 2 } as object,
+  /** Klartext: Einträge des Tages als Blasen am Rand, dort abgeschnitten */
+  calDayClip: { overflow: 'hidden' },
+  calBubble: { position: 'absolute', borderRadius: 999 },
   calNum: {
     ...text.bodyLarge,
     color: color.text.primary,
   },
-  calNumDone: { color: INK, fontFamily: font.medium },
-  calNumMissed: { color: color.text.secondary, opacity: 0.6 },
+  calNumDone: { color: isKlartext ? color.bg.screen : INK, fontFamily: font.medium },
+  // Klartext: Ausgefallen bleibt lesbar und wirkt nicht abgeschaltet (Daria, 2026-11-29: „wirkt so als könnte man das
+  // nicht drücken“): Zahl in Tinte, Ring 1,5, Schraffur deutlich
+  calNumMissed: isKlartext ? { color: INK, fontFamily: font.medium } : { color: color.text.secondary, opacity: 0.6 },
+  calDayMissed: isKlartext ? { borderWidth: 1.5, borderColor: INK } : {},
   // Kalender in Stufen (Daria, 2026-11-28)
   growBox: { overflow: 'hidden' },
   // Desktop: Kater, Monat und nächste Tage untereinander in der rechten Spalte
