@@ -17,7 +17,20 @@ import { color, radius, space, stroke, text } from '../theme/tokens';
  *   übernimmt ihn als Text (Daria, 2026-11-16: „Enter tippen oder verlassen“). Ohne Treffer bleibt der getippte Text.
  * - Optik wie das Feld: Rahmen in der Fokusfarbe, Hintergrund wie die Seite, kein Grau.
  */
-export function PlaceField({ value, onChange }: { value: string; onChange: (place: string) => void }) {
+export function PlaceField({
+  value,
+  onChange,
+  onFocus,
+  onBlur,
+  truncate,
+}: {
+  value: string;
+  onChange: (place: string) => void;
+  onFocus?: () => void;
+  onBlur?: () => void;
+  /** Ohne Fokus zu langen Text mit „…“ kürzen (TextField) */
+  truncate?: boolean;
+}) {
   const { profile } = useStore();
   const accent = useFocusColor();
   const [typed, setTyped] = useState(false);
@@ -63,7 +76,10 @@ export function PlaceField({ value, onChange }: { value: string; onChange: (plac
           onChange(place);
         }}
         onSubmitEditing={() => (shown ? pick(hits[0]) : undefined)}
+        onFocus={onFocus}
+        truncate={truncate}
         onBlur={() => {
+          onBlur?.();
           if (!shown) return;
           clearTimeout(blurTimer.current);
           blurTimer.current = setTimeout(() => {
