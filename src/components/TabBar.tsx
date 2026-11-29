@@ -285,6 +285,20 @@ function KiezTabBar({ active, onFeedPress, onMenuPress, onCreatePress, routineAc
       <Animated.View style={[styles.fill, { transform: [{ scale: iconScale }] }]}>{child}</Animated.View>
     </Animated.View>
   );
+  /**
+   * Klartext: Der Marker liegt unter der ganzen Gruppe des gewählten Bereichs, auch unter Plus und Kamera (Daria,
+   * 2026-11-29: „Can yellow mark go under the plus and same with feed and kamera?“). Die Hauptaktion behält ihre
+   * dunkle Fläche und liegt auf dem Marker.
+   */
+  const group = (on: boolean, children: ReactNode) =>
+    isKlartext ? (
+      <View style={styles.markGroup}>
+        {on ? <View style={styles.groupMarker} pointerEvents="none" /> : null}
+        {children}
+      </View>
+    ) : (
+      <>{children}</>
+    );
   const keyboard = useKeyboardHeight();
   if (keyboard > 0) return null;
   return (
@@ -294,7 +308,7 @@ function KiezTabBar({ active, onFeedPress, onMenuPress, onCreatePress, routineAc
     >
       <View style={styles.bar} accessibilityRole="tablist">
         {/* Kalender ganz links öffnet die Routine (Daria, 2026-11-12). Nur, wenn die Routine eingeschaltet ist. */}
-        {routineOn ? slot(
+        {routineOn ? group(routineActive, <>{slot(
           <Pressable
             accessibilityRole="tab"
             accessibilityLabel={t('Routine')}
@@ -304,13 +318,13 @@ function KiezTabBar({ active, onFeedPress, onMenuPress, onCreatePress, routineAc
               if (onRoutinePress) onRoutinePress();
               else leave(-1, () => router.dismissTo({ pathname: '/feed', params: { reiter: 'routine' } }));
             }}
-            style={({ pressed }) => [styles.item, routineActive && styles.itemActive, pressed && styles.pressed]}
+            style={({ pressed }) => [styles.item, routineActive && !isKlartext && styles.itemActive, pressed && styles.pressed]}
           >
             <Icon name="calendar" size={navSize(size.icon, routineActive)} color={routineActive ? color.nav.calendar : color.nav.icon} />
           </Pressable>,
-        ) : null}
+        )}
         {/* Quick Button: neue Erinnerung für heute (Daria, 2026-11-23). Senf wie der Kalender, als volle Pille. */}
-        {routineOn ? (
+        {(
           <Animated.View
             style={{ width: plusW, height: ITEM_H, marginLeft: plusGap, opacity: open, transform: [{ scale: plusScale }] }}
             pointerEvents={plusOn ? 'auto' : 'none'}
@@ -329,11 +343,11 @@ function KiezTabBar({ active, onFeedPress, onMenuPress, onCreatePress, routineAc
               <Icon name="plus" size={PLUS_ICON} color={color.nav.onCreate} />
             </Pressable>
           </Animated.View>
-        ) : null}
+        )}</>) : null}
         {/* Kamera auch in der Leiste (Daria, 30.10.2026). Im Feed als lila Pille, dort etwas größer; in der Routine klein und schlicht (Daria, 2026-11-12). In Nachrichten und „Was Du so machst“ schlicht wie Feed und Menü daneben:
             ohne Fläche, gleich breit, gedämpfte Farbe (Daria, 10.11.2026).
             Sitzt rechts neben dem Kalender, das Herz (Feed) kommt danach (Daria, 2026-11-12) */}
-        {slot(
+        {group(feedOn, <>{slot(
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t('Challenge erstellen')}
@@ -357,11 +371,11 @@ function KiezTabBar({ active, onFeedPress, onMenuPress, onCreatePress, routineAc
           accessibilityLabel={t('Feed')}
           accessibilityState={{ selected: feedOn }}
           onPress={() => (awayFromFeed ? leave(-1, onFeedPress) : onFeedPress())}
-          style={({ pressed }) => [styles.item, feedOn && styles.itemActive, pressed && styles.pressed]}
+          style={({ pressed }) => [styles.item, feedOn && !isKlartext && styles.itemActive, pressed && styles.pressed]}
         >
           <Icon name="feed" size={navSize(size.icon, feedOn)} color={feedOn ? color.nav.feed : color.nav.icon} />
         </Pressable>,
-        )}
+        )}</>)}
         {/* Chat und Freund:innen (Daria, 22.10.2026) */}
         {slot(
         <Pressable
@@ -557,6 +571,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   fill: { flex: 1 },
+  markGroup: { flexDirection: 'row', alignItems: 'center', gap: space[6] },
+  // Klartext: Marker unter der ganzen Gruppe, Ecken ohne Schräge wie beim einzelnen Eintrag
+  groupMarker: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, backgroundColor: color.nav.bubble, ...markerShape, transform: undefined },
   // Kiez: Quick Button in der Routine Senf wie Kalender und Me & Myself (Daria, 2026-11-23)
   plus: { backgroundColor: color.nav.calendar },
   // Kiez: aktive Seite auf grauer Blase #303034 (Daria, 2026-11-12)
