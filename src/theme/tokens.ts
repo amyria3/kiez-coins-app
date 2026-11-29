@@ -1152,10 +1152,10 @@ export const text = {
 /**
  * Karten, die über die Helligkeit auf Zeigen, Fokus und Berühren antworten (Vorschlag B, Daria, 2026-11-29). `hover`
  * gilt für Zeigen und Tastaturfokus, `pressed` für Berühren und Drücken. Der Tastaturfokus trägt zusätzlich einen
- * Rahmen in Tinte (`focusRing`, 2 pt, 2 pt Abstand).
+ * Rahmen in Tinte (`focusRing`, 2 pt, 2 pt Abstand). Eingeschaltet (Daria, 2026-11-29: „B einschalten“).
  */
 export const cardState = {
-  on: false as boolean,
+  on: true as boolean,
   hover: (isKlartext ? klartext.surfaceHover : color.bg.surface) as string,
   pressed: (isKlartext ? klartext.surfacePressed : color.bg.surface) as string,
   focusRing: color.text.primary,

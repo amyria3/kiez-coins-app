@@ -1,7 +1,7 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 
-import { cardState, color, radius, size, space } from '../../theme/tokens';
+import { cardState, color, size, space } from '../../theme/tokens';
 import { isKlartext, isLight } from '../../theme/look';
 import { SHEET_RATIO } from '../TextSheets';
 
@@ -157,8 +157,8 @@ const styles = StyleSheet.create({
     // Luft zum Text unter dem Bild
     marginBottom: space[16],
   },
-  // Klartext: Fläche ohne Schatten, kleine Rundung wie alle Posts
-  frameFlat: { boxShadow: 'none', borderRadius: radius.post } as object,
+  // Klartext: Fläche ohne Schatten, scharfe Ecken wie ein Abzug (Daria, 2026-11-29: „Bitte bei den Posts scharfe Ecken“)
+  frameFlat: { boxShadow: 'none', borderRadius: 0 } as object,
   // Unterer Rand des Passepartouts: mehr Luft über den Knöpfen als am Bildrand
   // Seitlich ohne eigenen Abstand: Die Tippflächen der Knöpfe bringen ihn mit, das letzte Icon schließt so mit der
   // Bildkante ab (Rasterlinien 2026-11-29)
