@@ -18,7 +18,9 @@ import { useRequireKiez } from '../data/kiez';
 import { isGroupDone } from '../data/journey';
 import { useStore } from '../data/store';
 import { SHOW_OPERATION_NAME, type Challenge, type User } from '../data/types';
-import { useAppDimensions } from '../theme/layout';
+import { FEED_WALL_WIDTH, useAppDimensions, useDesktop, useGap } from '../theme/layout';
+import type { Gaps } from '../theme/gap';
+import { useDesktopContentWidth } from '../components/DesktopNav';
 import { color, page, radius, size, space, stroke, text, withAlpha } from '../theme/tokens';
 import { askCrosspost, restoreWithChoice } from '../components/CrosspostDialog';
 import { crosspostTargets, loadOwnCrossposts, platformLabel, type CrosspostState } from '../data/crosspost';
@@ -81,6 +83,15 @@ export default function ManageChallenges() {
   const [archive, setArchive] = useState(false);
   const archiveRef = useRef(false);
   const { width } = useAppDimensions();
+  // Desktop (Designprinzipien, Daria 2026-11-29: „How is this best practice?“): kein Blättern und Einrasten, die Seite
+  // rollt als Ganzes. Ab 680 px stehen die Einträge als Zeilen mit Bild links, ab 1200 px als Raster zu zweit.
+  // Die Hauptaktion steht neben dem Umschalter statt als Leiste quer über der Liste.
+  const { desktop, wideNav } = useDesktop();
+  useDesktopContentWidth(desktop && wideNav ? FEED_WALL_WIDTH : undefined);
+  const g = useGap();
+  const deskScroll = useRef<ScrollView>(null);
+  const deskListY = useRef(0);
+  const deskRowY = useRef<Record<string, number>>({});
   const pager = useRef<ScrollView>(null);
   const scrollX = useRef(new Animated.Value(0)).current;
   const progress = useMemo(
@@ -106,12 +117,17 @@ export default function ManageChallenges() {
     pager.current?.scrollTo({ x: key === 'archive' ? width : 0, animated: true });
   const openedArchive = useRef(false);
   useEffect(() => {
+    if (archiveParam === '1' && desktop && !openedArchive.current) {
+      openedArchive.current = true;
+      setArchive(true);
+      return;
+    }
     if (archiveParam !== '1' || openedArchive.current || !pageHeight || !width) return;
     openedArchive.current = true;
     pager.current?.scrollTo({ x: width, animated: false });
     archiveRef.current = true;
     setArchive(true);
-  }, [archiveParam, pageHeight, width]);
+  }, [archiveParam, pageHeight, width, desktop]);
 
   const { activePages, archivePages } = useMemo(() => {
     // „Meine Posts“ zeigt alle eigenen Beiträge: Challenges und Bilder (Daria, 2026-11-02)
@@ -141,6 +157,22 @@ export default function ManageChallenges() {
   // Fokus: Reiter wählen, zur Karte scrollen (noch einmal, wenn die Höhen gemessen sind), Rahmen nach 2,5 s weg
   const focusDone = useRef(false);
   useEffect(() => {
+    if (desktop) {
+      if (!fokus || focusDone.current) return;
+      const inArchive = archivePages.some((p) => p.kind === 'challenge' && p.challenge.id === fokus);
+      if (inArchive) setArchive(true);
+      focusDone.current = true;
+      const go = () => {
+        const y = deskRowY.current[fokus];
+        if (y !== undefined) deskScroll.current?.scrollTo({ y: deskListY.current + y - space[16], animated: true });
+      };
+      const first = setTimeout(go, 300);
+      const off = setTimeout(() => setFocused(undefined), 2500);
+      return () => {
+        clearTimeout(first);
+        clearTimeout(off);
+      };
+    }
     if (!fokus || focusDone.current || !pageHeight || !width) return;
     const inActive = activePages.findIndex((p) => p.kind === 'challenge' && p.challenge.id === fokus);
     const inArchive = archivePages.findIndex((p) => p.kind === 'challenge' && p.challenge.id === fokus);
@@ -162,7 +194,7 @@ export default function ManageChallenges() {
       clearTimeout(again);
       clearTimeout(off);
     };
-  }, [fokus, pageHeight, width, activePages, archivePages]);
+  }, [fokus, pageHeight, width, activePages, archivePages, desktop]);
 
   // Neu erstellen: dasselbe Blatt wie über dem Feed, mit allen Arten und Post vorausgewählt (Daria, 07.11.2026)
   const create = () => router.dismissTo({ pathname: '/feed', params: { erstellen: '1' } });
@@ -357,6 +389,119 @@ export default function ManageChallenges() {
   const pages = archive ? archivePages : activePages;
   const current = Math.min(index[archive ? 'archive' : 'active'], Math.max(pages.length - 1, 0));
 
+  const renderEntry = (p: Page, layout: EntryLayout) => {
+    if (p.kind === 'groupDone') {
+      return (
+        <GroupDoneCard
+          challenges={p.challenges}
+          userId={currentUserId}
+          groupName={(id) => groups.find((x) => x.id === id)?.name}
+          onOpen={(c) => router.push(`/challenge/${c.id}`)}
+          fill={false}
+        />
+      );
+    }
+    if (p.kind === 'deleted') {
+      return (
+        <DeletedCard
+          challenges={p.challenges}
+          onOpen={(c) => router.push(`/challenge/${c.id}`)}
+          onEdit={(c) => requireKiez() && router.push(`/challenge/${c.id}/edit`)}
+          onRestore={(c) => (c.groupId || requireKiez()) && restoreWithChoice(c.id).then((crosspost) => crosspost && dispatch({ type: 'restore', id: c.id, crosspost }))}
+          onPurge={purge}
+          fill={false}
+        />
+      );
+    }
+    const item = p.challenge;
+    return (
+      <ChallengeCard
+        challenge={item}
+        assignee={users.find((u) => u.id === item.assigneeId)}
+        onOpen={() => (item.status === 'draft' ? openDraft(item) : router.push(`/challenge/${item.id}`))}
+        onEdit={() => (item.status === 'draft' || meInProgress(item) ? openDraft(item) : router.push(`/challenge/${item.id}/edit`))}
+        onClose={() => close(item)}
+        onCopy={() => copy(item)}
+        onDelete={() => remove(item)}
+        onComments={() => router.push({ pathname: '/challenge/[id]', params: { id: item.id, kommentare: '1' } })}
+        hasNext={false}
+        crossposts={crossposts.get(item.id)}
+        layout={layout}
+        g={g}
+      />
+    );
+  };
+
+  if (desktop) {
+    const layout: EntryLayout = wideNav ? 'tile' : 'row';
+    // Sammelseiten des Archivs (erledigte We-Challenges, Gelöschte) stehen über die ganze Breite, Posts im Raster
+    const rows: Page[][] = [];
+    for (const p of pages) {
+      const last = rows[rows.length - 1];
+      if (layout === 'tile' && p.kind === 'challenge' && last && last.length === 1 && last[0].kind === 'challenge') last.push(p);
+      else rows.push([p]);
+    }
+    return (
+      <View style={[styles.screen, { paddingTop: insets.top }]}>
+        <NavigationBar title="" variant="back" onLeadingPress={() => goBack()} />
+        <ScrollView ref={deskScroll} style={styles.flex} contentContainerStyle={[styles.deskContent, { paddingBottom: g.block }]}>
+          <PageHead
+            motif={{ icon: 'ship', tint: color.accountCards.posts }}
+            title={t('Meine Posts')}
+            note={activePages.length ? t('{count} aktuell', { count: activePages.length }) : undefined}
+          />
+          <View style={[styles.deskTools, { gap: g.item, marginTop: g.item, marginBottom: g.block }]}>
+            <View style={styles.deskSwitch}>
+              <Segments
+                tabs={[
+                  { key: 'active', label: 'Aktuell' },
+                  { key: 'archive', label: 'Archiv' },
+                ]}
+                selectedKey={archive ? 'archive' : 'active'}
+                onChange={(key) => setArchive(key === 'archive')}
+                accent
+              />
+            </View>
+            {/* Hauptaktion am rechten Rand der Spalte, auf einer Linie mit dem Umschalter */}
+            {archive ? null : <Button label="Neue Challenge" onPress={create} style={styles.deskCreate} />}
+          </View>
+          {pages.length === 0 ? (
+            archive ? (
+              <Explanation question="Was liegt im Archiv?" answer="Hier liegen später Deine geschlossenen und gelöschten Challenges und erledigte We-Challenges aus Deinen Gruppen." />
+            ) : (
+              <Explanation question="Wie starte ich eine Challenge?" answer="Du hast noch keine laufende Challenge. Fange mit einem Foto an." />
+            )
+          ) : (
+            <View onLayout={(e) => (deskListY.current = e.nativeEvent.layout.y)}>
+              {rows.map((row, r) => (
+                <View
+                  key={row.map(keyOf).join('+')}
+                  style={[
+                    styles.deskRow,
+                    { gap: g.gutter, paddingBottom: g.block / 2, marginBottom: r < rows.length - 1 ? g.block / 2 : 0 },
+                    r < rows.length - 1 && styles.deskRowLine,
+                  ]}
+                  onLayout={(e) => row.forEach((p) => (deskRowY.current[keyOf(p)] = e.nativeEvent.layout.y))}
+                >
+                  {row.map((p) => (
+                    <View key={keyOf(p)} style={[styles.flex, layout === 'tile' && p.kind === 'challenge' && styles.deskTile]}>
+                      {p.kind === 'challenge' && focused === p.challenge.id ? (
+                        <View pointerEvents="none" style={[styles.deskFocus, { borderColor: focusColor, margin: -g.inner }]} />
+                      ) : null}
+                      {renderEntry(p, layout)}
+                    </View>
+                  ))}
+                  {/* Ein einzelner Post in der letzten Reihe behält die halbe Breite */}
+                  {layout === 'tile' && row.length === 1 && row[0].kind === 'challenge' ? <View style={styles.flex} /> : null}
+                </View>
+              ))}
+            </View>
+          )}
+        </ScrollView>
+      </View>
+    );
+  }
+
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
       <NavigationBar
@@ -428,9 +573,15 @@ type CardProps = {
   hasNext: boolean;
   /** Weiterposts dieses Posts (Daria, 15.11.2026) */
   crossposts?: CrosspostState[];
+  /** `stack` am Handy, `row` ab 680 px (Bild links), `tile` im Raster ab 1200 px */
+  layout?: EntryLayout;
+  /** Abstandsrollen zur Breite, nur am Desktop */
+  g?: Gaps;
 };
 
-function ChallengeCard({ challenge: c, assignee, onOpen, onEdit, onClose, onCopy, onDelete, onComments, hasNext, crossposts }: CardProps) {
+type EntryLayout = 'stack' | 'row' | 'tile';
+
+function ChallengeCard({ challenge: c, assignee, onOpen, onEdit, onClose, onCopy, onDelete, onComments, hasNext, crossposts, layout = 'stack', g }: CardProps) {
   const router = useRouter();
   const isDraft = c.status === 'draft';
   // Vorher-Nachher hat nach dem Posten nichts zu bearbeiten oder zu schließen
@@ -468,22 +619,35 @@ function ChallengeCard({ challenge: c, assignee, onOpen, onEdit, onClose, onCopy
   const hasStats = (c.views ?? 0) > 0 || (!isDraft && (c.likeCount ?? 0) > 0) || c.comments.length > 0 || !(showTimeBar || isDraft || isPost);
   // Ohne Karte (Daria, 2026-11-28). Foto groß, Titel in der Unbounded, Status als leise Zeile, Zahlen nur, wenn
   // es etwas zu zählen gibt. Rangfolge der Aktionen über die Form: Umriss für die Aufgabe des Eintrags, Text für den Rest.
+  // Desktop: Abstände aus den Rollen (Designprinzipien). Titel und Nebenzeile `inner`, Teile des Eintrags `item`.
+  // Die Linie zwischen den Einträgen zieht die Liste, nicht der Eintrag. Knöpfe behalten ihre eigene Breite.
+  const desk = layout !== 'stack' && g ? g : undefined;
+  const buttonStyle = desk ? undefined : styles.flex;
+  const photoEl = photo ? (
+    <Image source={photo} style={desk ? (layout === 'row' ? styles.rowPhoto : styles.tilePhoto) : styles.barePhoto} contentFit="cover" />
+  ) : null;
   return (
-    <View style={styles.bare}>
+    <View style={desk ? [layout === 'row' && styles.deskEntryRow, { gap: layout === 'row' ? desk.gutter : desk.item }] : styles.bare}>
+      {desk && layout === 'row' && photo ? (
+        <Pressable accessibilityRole="button" accessibilityLabel={t('{title} öffnen', { title: t(cardTitle(c)) })} onPress={onOpen} style={({ pressed }) => [pressed && styles.pressed]}>
+          {photoEl}
+        </Pressable>
+      ) : null}
+      <View style={desk ? [styles.flex, { gap: desk.item }] : styles.bareInner}>
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={t('{title} öffnen', { title: t(cardTitle(c)) })}
         onPress={onOpen}
         style={({ pressed }) => [pressed && styles.pressed]}
       >
-        {photo ? <Image source={photo} style={styles.barePhoto} contentFit="cover" /> : null}
-        <View style={styles.bareHead}>
+        {desk && layout === 'row' ? null : photoEl}
+        <View style={[styles.bareHead, desk && { marginTop: layout === 'tile' && photo ? desk.item : 0 }]}>
           <Text style={[styles.bareTitle, styles.flex]} numberOfLines={2}>
             {cardTitle(c)}
           </Text>
           {c.bountyAmount ? <BountyBadge amount={c.bountyAmount} /> : null}
         </View>
-        <Text style={styles.bareMeta} numberOfLines={1}>
+        <Text style={[styles.bareMeta, desk && { marginTop: desk.inner }]} numberOfLines={1}>
           {[t(state.value), state.hint ? t(state.hint) : null, c.veryPrivate ? t('Sehr privat') : t('Link an')].filter(Boolean).join('  ·  ')}
         </Text>
         {crossposts?.length ? (
@@ -515,22 +679,23 @@ function ChallengeCard({ challenge: c, assignee, onOpen, onEdit, onClose, onCopy
           {showTimeBar || isDraft || isPost ? null : <IconStat icon="clock-filled" value={formatDurationSince(c.createdAt)} label="online" />}
         </View>
       ) : null}
-      <View style={styles.bareActions}>
+      <View style={[styles.bareActions, desk && styles.deskActions]}>
         {isDraft ? (
-          <Button label="Weiter bearbeiten" onPress={onEdit} style={styles.flex} />
+          <Button label="Weiter bearbeiten" onPress={onEdit} style={buttonStyle} />
         ) : meInProgress(c) ? (
-          <Button icon="camera" label="Nachher aufnehmen" onPress={onEdit} style={styles.flex} />
+          <Button icon="camera" label="Nachher aufnehmen" onPress={onEdit} style={buttonStyle} />
         ) : c.status === 'closed' ? (
-          <Button label="Kopie erstellen" onPress={onCopy} style={styles.flex} />
+          <Button label="Kopie erstellen" onPress={onCopy} style={buttonStyle} />
         ) : isOpen ? (
-          <Button label="Bearbeiten" variant="secondary" onPress={onEdit} style={styles.flex} />
+          <Button label="Bearbeiten" variant="secondary" onPress={onEdit} style={buttonStyle} />
         ) : (
-          <Button label="Ansehen" variant="secondary" onPress={onOpen} style={styles.flex} />
+          <Button label="Ansehen" variant="secondary" onPress={onOpen} style={buttonStyle} />
         )}
         {isOpen && !isPost ? <TextAction label="Schließen" onPress={onClose} /> : null}
         {(meInProgress(c) || c.status === 'closed') && !isDraft ? <TextAction label="Ansehen" onPress={onOpen} /> : null}
         {/* Löschen bleibt ausgegraut tippbar: Die Meldung erklärt, warum es nicht geht */}
         <TextAction label="Löschen" danger muted={!canDelete} onPress={onDelete} />
+      </View>
       </View>
     </View>
   );
@@ -562,14 +727,17 @@ function GroupDoneCard({
   userId,
   groupName,
   onOpen,
+  fill = true,
 }: {
   challenges: Challenge[];
   userId: string;
   groupName: (id: string) => string | undefined;
   onOpen: (c: Challenge) => void;
+  /** Füllt die Seite beim Blättern; am Desktop so hoch wie der Inhalt */
+  fill?: boolean;
 }) {
   return (
-    <View style={[styles.card, styles.flex]}>
+    <View style={[styles.card, fill ? styles.flex : styles.cardFree]}>
       <View style={styles.badges}>
         <StatusBadge status="confirmed" />
         <Text style={styles.caption}>
@@ -619,6 +787,7 @@ function DeletedCard({
   onEdit,
   onRestore,
   onPurge,
+  fill = true,
 }: {
   challenges: Challenge[];
   onOpen: (c: Challenge) => void;
@@ -626,11 +795,12 @@ function DeletedCard({
   /** Posts samt Likes und Kommentaren zurückholen (Daria, 2026-11-01) */
   onRestore: (c: Challenge) => void;
   onPurge: (c: Challenge) => void;
+  fill?: boolean;
 }) {
   const [expanded, setExpanded] = useState<string>();
 
   return (
-    <View style={[styles.card, styles.flex]}>
+    <View style={[styles.card, fill ? styles.flex : styles.cardFree]}>
       <View style={styles.badges}>
         <StatusBadge status="deleted" />
         <Text style={styles.caption}>{t('{challenges}, nur für Dich sichtbar', { challenges: challenges.length === 1 ? t('1 Challenge') : t('{challenges} Challenges', { challenges: challenges.length }) })}</Text>
@@ -761,6 +931,8 @@ const styles = StyleSheet.create({
     borderRadius: radius.md + stroke.focus * 2,
     zIndex: 1,
   },
+  // Am Desktop zieht die Liste die Linie, die Sammelseite steht ohne eigene
+  cardFree: { paddingBottom: 0, borderBottomWidth: 0 },
   // Weniger Rundung, kein Rand (Daria, 2026-11-09): Die Karte hebt sich nur durch ihre Fläche ab
   card: {
     gap: space[16],
@@ -773,6 +945,23 @@ const styles = StyleSheet.create({
     borderBottomColor: color.line.section,
   },
   bare: { gap: space[16], paddingBottom: space[32], borderBottomWidth: 1, borderBottomColor: color.line.section },
+  bareInner: { gap: space[16] },
+  // Desktop (Designprinzipien 2026-11-29): Die Seite rollt als Ganzes, Abstände aus den Rollen (useGap)
+  deskContent: { paddingTop: space[16], paddingHorizontal: space[16] },
+  deskTools: { flexDirection: 'row', alignItems: 'center' },
+  // Höchstens 460 px wie die Schalter im Feed (Daria, 2026-11-28: „Viel zu breite switch bei kleiner schrift“)
+  deskSwitch: { flex: 1, maxWidth: 460 },
+  deskCreate: { marginLeft: 'auto' },
+  deskRow: { flexDirection: 'row', alignItems: 'flex-start' },
+  deskRowLine: { borderBottomWidth: 1, borderBottomColor: color.line.section },
+  deskTile: { minWidth: 0 },
+  deskFocus: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, borderWidth: stroke.focus, borderRadius: radius.md, zIndex: 1 },
+  deskEntryRow: { flexDirection: 'row', alignItems: 'flex-start' },
+  deskActions: { marginTop: 0 },
+  // Zeile: Bild im Format der Posts (4:5), fest breit, damit alle Texte auf derselben Linie beginnen
+  rowPhoto: { width: 176, aspectRatio: 4 / 5, borderRadius: page.tileRadius },
+  // Raster: Bild 16:9 über dem Text, wächst mit der Spalte
+  tilePhoto: { width: '100%', aspectRatio: 16 / 9, borderRadius: page.tileRadius },
   // Das Foto behält sein Format 16:9 und wächst mit der Spalte, statt bei fester Höhe zum Streifen zu werden
   // (Daria, 2026-11-29). In den Apps bleibt die Höhe 190, bis der Eintrag dort geprüft ist: Er rastet ein und ist begrenzt.
   barePhoto: Platform.OS === 'web' ? { width: '100%', aspectRatio: 16 / 9, borderRadius: page.tileRadius } : { width: '100%', height: 190, borderRadius: page.tileRadius },
