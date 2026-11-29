@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useFocusEffect, usePathname, useRouter } from 'expo-router';
 import Svg, { Path } from 'react-native-svg';
@@ -138,6 +138,54 @@ export function DesktopFrame({ children }: { children: ReactNode }) {
       root.removeProperty('scrollbar-color');
     };
   }, [desktop]);
+  // Rollbalken am Fensterrand (Daria, 2026-11-30: „rechts zur Scrolleiste viel weniger platz als links“): Jede Seite
+  // rollt in ihrer eigenen Fläche, der Balken saß deshalb im rechten Rand der Spalte, 24 px neben dem Inhalt, während
+  // links Leiste und Fensterrand Luft gaben. Rollflächen, die an der rechten Kante der Spalte enden, reichen jetzt bis
+  // zum Fensterrand und rücken ihren Inhalt um dieselbe Strecke zurück: Der Balken steht am Fensterrand, der Inhalt
+  // bleibt, wo er ist, und die Luft bis zum Balken ist so groß wie links. Mit rechter Spalte bleibt alles, wie es ist.
+  const columnRef = useRef<View>(null);
+  const asideRef = useRef(false);
+  asideRef.current = wideNav && asideUsed;
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof document === 'undefined' || !desktop) return;
+    const col = columnRef.current as unknown as HTMLElement | null;
+    if (!col || typeof col.getBoundingClientRect !== 'function') return;
+    let frame = 0;
+    const apply = () => {
+      frame = 0;
+      const colRect = col.getBoundingClientRect();
+      const reach = asideRef.current ? 0 : Math.max(0, Math.round(document.documentElement.clientWidth - colRect.right));
+      col.querySelectorAll<HTMLElement>('div').forEach((el) => {
+        const marked = el.dataset.kcEdge === '1';
+        if (!marked) {
+          if (Math.abs(el.getBoundingClientRect().right - colRect.right) > 2) return;
+          const cs = getComputedStyle(el);
+          if (cs.overflowY !== 'auto' && cs.overflowY !== 'scroll') return;
+          el.dataset.kcEdge = '1';
+          el.dataset.kcPad = String(parseFloat(cs.paddingRight) || 0);
+        }
+        const pad = Number(el.dataset.kcPad) || 0;
+        el.style.marginRight = reach ? `${-reach}px` : '';
+        el.style.paddingRight = reach ? `${pad + reach}px` : '';
+      });
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(apply);
+    };
+    schedule();
+    const watch = new MutationObserver(schedule);
+    watch.observe(col, { childList: true, subtree: true });
+    window.addEventListener('resize', schedule);
+    // Das Raster gleitet beim Seitenwechsel auf die neue Breite, die Spalte meldet jede Änderung ihrer Größe
+    const size = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(schedule);
+    size?.observe(col);
+    return () => {
+      watch.disconnect();
+      size?.disconnect();
+      window.removeEventListener('resize', schedule);
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, [desktop]);
   if (!desktop) return <>{children}</>;
   // Ohne Konto (Anmeldung, Einstieg) gibt es nichts zu navigieren: nur die Lesebreite
   const nav = !!currentUserId && !pathname.startsWith('/onboarding');
@@ -168,7 +216,7 @@ export function DesktopFrame({ children }: { children: ReactNode }) {
           und rechter Spalte kein leerer Streifen bleibt (Daria, 2026-11-29). Breiter als `DESKTOP_FRAME_MAX` wächst
           nur der Rand links und rechts vom Ganzen. */}
       <View style={[styles.stage, nav && styles.stageGrid, nav && { paddingLeft: lead }]}>
-        <View style={[styles.column, { maxWidth: width }]}>{children}</View>
+        <View ref={columnRef} style={[styles.column, { maxWidth: width }]}>{children}</View>
         {/* Rechte Spalte ab 1200 px. Sie nimmt nur Platz ein, wenn die Seite vorn etwas hineinlegt. */}
         {/* Ohne rechte Spalte derselbe Rand rechts wie links: 48 px bis zum Rand (Daria, 2026-11-29: „Wieder kein Space zur Scrolleiste“) */}
         {nav && wideNav ? <View ref={setAsideHost} style={asideUsed ? styles.aside : { width: tail }} /> : nav ? <View style={{ width: tail }} /> : null}
