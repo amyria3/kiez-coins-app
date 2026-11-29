@@ -28,7 +28,7 @@ export default function GroupDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const goBack = useGoBack();
-  const { groups, users, currentUserId, groupApi } = useStore();
+  const { allGroups: groups, users, currentUserId, groupApi } = useStore();
   const group = groups.find((g) => g.id === id);
 
   if (!group) {

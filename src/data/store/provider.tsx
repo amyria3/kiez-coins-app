@@ -8,9 +8,14 @@ import { sampleProfile } from '../sample';
 import { clearStartCache, saveCachedFeed } from '../startCache';
 import { setGender } from '../texts';
 import { type Challenge, type Group, type User } from '../types';
+import { isListedGroup } from '../groups';
 import { Action, emptyLive, persist, reducer, State } from './reducer';
 
-type Store = State & {
+type Store = Omit<State, 'groups'> & {
+  /** Gruppen für Listen, Auswahl und Zähler: ohne Schaufenster, in denen man allein ist (isListedGroup) */
+  groups: Group[];
+  /** Alle Gruppen, in denen man Mitglied ist, auch die eines Schaufensters ohne Team. Für Schaufenster und Gruppenseiten. */
+  allGroups: Group[];
   /** Ergebnis: true, wenn die Änderung gespeichert ist (Demo: sofort), false bei Fehler */
   dispatch: (action: Action) => Promise<boolean>;
   /** Alles aus Supabase neu laden (live). */
@@ -48,7 +53,8 @@ export function beforeAfterBody(c: Pick<Challenge, 'beforeText' | 'afterText' | 
 }
 
 type GroupApi = {
-  create: (name: string) => Promise<string>;
+  /** `forShowcase`: Gruppe eines neuen Schaufensters (Migration 20261129000400), ohne Grenze von 10 Gruppen */
+  create: (name: string, options?: { forShowcase?: boolean }) => Promise<string>;
   join: (code: string) => Promise<string>;
   leave: (groupId: string) => Promise<void>;
   removeMember: (groupId: string, userId: string) => Promise<void>;
@@ -292,14 +298,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const isDemo = () => stateRef.current.mode === 'demo';
     const me = () => stateRef.current.currentUserId;
     return {
-      create: async (name) => {
-        if (!isDemo()) return live(() => remote.groupActions.create(name));
+      create: async (name, options) => {
+        if (!isDemo()) return live(() => remote.groupActions.create(name, options));
         const group: Group = {
           id: `group-${Date.now()}`,
           name: name.trim(),
           founderId: me(),
           inviteCode: demoCode(),
           showLeaderboard: true,
+          forShowcase: options?.forShowcase || undefined,
           createdAt: new Date().toISOString(),
           members: [{ userId: me(), role: 'founder', joinedAt: new Date().toISOString() }],
         };
@@ -514,7 +521,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [localDispatch]);
 
   const value = useMemo(
-    () => ({ ...state, dispatch, load, createChallenge, saveDraft, publishDraft, groupApi, unblock, beforeAfter }),
+    () => ({ ...state, groups: state.groups.filter(isListedGroup), allGroups: state.groups, dispatch, load, createChallenge, saveDraft, publishDraft, groupApi, unblock, beforeAfter }),
     [state, dispatch, load, createChallenge, saveDraft, publishDraft, groupApi, unblock, beforeAfter],
   );
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;

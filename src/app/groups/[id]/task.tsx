@@ -36,7 +36,7 @@ function NewGroupTaskForm() {
   const { id, copyOf, draftId } = useLocalSearchParams<{ id: string; copyOf?: string; draftId?: string }>();
   const router = useRouter();
   const goBack = useGoBack();
-  const { groups, challenges } = useStore();
+  const { allGroups: groups, challenges } = useStore();
   const group = groups.find((g) => g.id === id);
   const draft = draftId ? challenges.find((c) => c.id === draftId && c.status === 'draft') : undefined;
   const original = draft ?? (copyOf ? challenges.find((c) => c.id === copyOf) : undefined);
