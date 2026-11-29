@@ -1,0 +1,94 @@
+import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { Linking, Platform, View } from 'react-native';
+
+import { Button } from '../../components/Button';
+import { Explanation, Notice } from '../../components/Content';
+import { SubScreen } from '../../components/Screen';
+import { useAuth } from '../../data/auth';
+import { rememberConsent } from '../../data/pendingConsent';
+import { t } from '../../data/texts';
+import { supabase } from '../../lib/supabase';
+
+/**
+ * Route `oauth/consent` (Daria, 2026-11-29): Zustimmung, wenn eine KI (Claude, ChatGPT) sich mit dem KiezCoins-Konto
+ * verbinden will. Supabase Auth (OAuth-2.1-Server) schickt die Person mit `authorization_id` hierher; die Adresse
+ * steht in Supabase unter Authentication › OAuth Server › Authorization Path. Ohne Anmeldung merkt sich die App
+ * die Anfrage und kommt nach dem Anmelden zurück (pendingConsent.ts).
+ * Was die KI darf, legt die Edge Function `ki` fest; dieser Text muss dazu passen.
+ */
+export default function OAuthConsent() {
+  const { authorization_id: param } = useLocalSearchParams<{ authorization_id?: string }>();
+  const authorizationId = typeof param === 'string' ? param : '';
+  const { session, loading } = useAuth();
+  const [client, setClient] = useState<string | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
+  const [busy, setBusy] = useState<'approve' | 'deny' | null>(null);
+
+  const leave = (url: string) => {
+    if (Platform.OS === 'web') globalThis.location.assign(url);
+    else Linking.openURL(url).catch(() => undefined);
+  };
+
+  useEffect(() => {
+    if (loading || !authorizationId) return;
+    if (!session) {
+      rememberConsent(authorizationId).then(() => router.replace('/onboarding/welcome'));
+      return;
+    }
+    supabase.auth.oauth.getAuthorizationDetails(authorizationId).then(({ data, error }) => {
+      if (error || !data) {
+        setFailed(error?.message ?? 'unbekannt');
+        return;
+      }
+      // Schon früher zugestimmt: direkt zurück zur KI
+      if (!('authorization_id' in data)) {
+        leave(data.redirect_url);
+        return;
+      }
+      setClient(data.client.name || 'Eine KI');
+    });
+  }, [authorizationId, session, loading]);
+
+  const decide = async (approve: boolean) => {
+    setBusy(approve ? 'approve' : 'deny');
+    const call = approve ? supabase.auth.oauth.approveAuthorization : supabase.auth.oauth.denyAuthorization;
+    const { data, error } = await call.call(supabase.auth.oauth, authorizationId, { skipBrowserRedirect: true });
+    if (error || !data) {
+      setBusy(null);
+      setFailed(error?.message ?? 'unbekannt');
+      return;
+    }
+    leave(data.redirect_url);
+  };
+
+  const actions = client ? (
+    <View style={{ gap: 8 }}>
+      <Button label="Erlauben" onPress={() => decide(true)} busy={busy === 'approve'} disabled={!!busy} />
+      <Button label="Ablehnen" variant="secondary" onPress={() => decide(false)} busy={busy === 'deny'} disabled={!!busy} />
+    </View>
+  ) : null;
+
+  return (
+    <SubScreen title="KI verbinden" navigation="close" onLeadingPress={() => router.replace('/feed')} actions={actions}>
+      {!authorizationId ? (
+        <Notice variant="warning" message="Dieser Link ist unvollständig. Starte die Verbindung in Deiner KI noch einmal." />
+      ) : failed ? (
+        <Notice variant="warning" message={t('Das hat nicht geklappt ({grund}). Starte die Verbindung in Deiner KI noch einmal.', { grund: failed })} />
+      ) : client ? (
+        <>
+          <Explanation
+            question={t('{name} möchte mit Deinem Konto arbeiten', { name: client })}
+            answer="Die KI darf in Deinem Namen Posts anlegen, als Entwurf speichern und auf Deine verbundenen Plattformen weiterposten. Sie sieht, welche Plattformen verbunden sind. Chats, Coins und Zahlungen erreicht sie nicht."
+          />
+          <Explanation
+            question="Wohin gehen die Daten?"
+            answer="Was die KI anlegt oder liest, geht an den Anbieter Deiner KI, zum Beispiel Anthropic oder OpenAI. Die Verbindung trennst Du jederzeit in der KI."
+          />
+        </>
+      ) : (
+        <Notice message="Ich schau nach, wer sich verbinden möchte …" />
+      )}
+    </SubScreen>
+  );
+}
