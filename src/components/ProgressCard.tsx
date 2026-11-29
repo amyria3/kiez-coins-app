@@ -3,7 +3,9 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { t } from '../data/texts';
 import { useColumnGap } from '../theme/layout';
+import { isKlartext } from '../theme/look';
 import { color, page, space, text } from '../theme/tokens';
+import { HandFrame } from './HandFrame';
 import { Text } from './T';
 
 /**
@@ -15,8 +17,9 @@ import { Text } from './T';
  * - Bild links, Text rechts daneben: Name, Regel und Balken teilen sich eine linke Kante.
  * - Die Zählung steht am Ende des Balkens, zu dem sie gehört, nicht oben rechts in der Ecke. Alle Zählungen einer
  *   Liste sind gleich breit (`ProgressCardList`), so enden alle Balken an derselben Linie.
- * - Jede Karte hat eine eigene Fläche ohne Rahmen (`bg.surface`, in Klartext der dunklere Weißton): Eine Linie steht
- *   für Bedienbares wie Knöpfe und Felder, die Fläche für Karten (Designsystem, 2026-11-29).
+ * - Jede Karte hat ein eigenes Feld: in Klartext ein gezeichneter Rahmen, gestrichelt, denn was sie zeigt, ist noch
+ *   offen (Daria, 2026-11-29: „Gestrichelte Linie passt“), ohne graue Fläche („Keine grauen Objekte“). In den
+ *   anderen Looks die Kachel in `bg.surface`.
  */
 
 /** Gemeinsame Breite der Zählung in einer Liste, damit alle Balken an derselben Linie enden */
@@ -72,6 +75,7 @@ export function ProgressCard({
   steps,
   onPress,
   id,
+  seed = 0,
 }: {
   /** Bild links, z. B. das Abzeichen in 56 pt */
   image: ReactNode;
@@ -80,6 +84,8 @@ export function ProgressCard({
   steps: { have: number; need: number } | null;
   onPress?: () => void;
   id: string;
+  /** Fassung des gezeichneten Rahmens, damit nebeneinander keine zwei gleich sind */
+  seed?: number;
 }) {
   const g = useColumnGap();
   return (
@@ -88,6 +94,7 @@ export function ProgressCard({
       onPress={onPress}
       style={({ pressed }) => [styles.card, { padding: g.inset, gap: g.item }, pressed && styles.pressed]}
     >
+      {isKlartext ? <HandFrame fill={color.bg.screen} line={color.text.primary} seed={seed} dashed /> : null}
       {image}
       <View style={[styles.body, { gap: g.item }]}>
         <View style={styles.texts}>
@@ -101,7 +108,9 @@ export function ProgressCard({
 }
 
 const styles = StyleSheet.create({
-  card: { flexDirection: 'row', alignItems: 'flex-start', borderRadius: page.tileRadius, backgroundColor: color.bg.surface },
+  card: isKlartext
+    ? { flexDirection: 'row', alignItems: 'flex-start' }
+    : { flexDirection: 'row', alignItems: 'flex-start', borderRadius: page.tileRadius, backgroundColor: color.bg.surface },
   pressed: { opacity: 0.8 },
   body: { flex: 1, minWidth: 0 },
   // Name und Regel sind ein Element: Abstand `tight`, die Zeilenhöhe des Lesetexts gibt die übrige Luft
