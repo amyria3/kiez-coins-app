@@ -22,7 +22,7 @@ import { KaterCircle } from '../Content';
 import { ManageButton } from '../ShowcaseManage';
 import { Text } from '../T';
 import { DRAG_AT, INK, INK_SOFT, LIFT_MS, MUSTARD, OLIVE, SHOWCASE, UP_FACTOR, UP_ROOM } from './constants';
-import { CardHumble, DragLock, Motion, Saved, StackHead, tiltOf, useReduceMotion } from './shared';
+import { CardHumble, CardVeil, DragLock, Motion, Saved, StackHead, tiltOf, useReduceMotion } from './shared';
 import { styles } from './styles';
 
 type DragActions = { right?: () => void; left?: () => void; up?: () => void };
@@ -226,6 +226,7 @@ function Card({
   const expandable = open !== undefined;
   const fullCard = useMemo(() => ({ full: full || !!open, report }), [full, open, report]);
   const humble = useContext(CardHumble);
+  const veil = useContext(CardVeil);
   const canGrow = cuts.size > 0 && !expandable;
   const tap = expandable ? onPress : full ? () => setFull(false) : canGrow ? () => setFull(true) : onPress;
   const card = (
@@ -246,17 +247,19 @@ function Card({
         .filter(Boolean)
         .join('. ')}
       accessibilityState={expandable ? { expanded: !!open } : undefined}
-      style={[styles.card, open && styles.cardOpen, drag.lifted && styles.cardLifted, { backgroundColor: isKlartext ? 'transparent' : bg }]}
+      // Im Stapel zugeklappt ist eine hintere Karte ein leeres Blatt, so hoch wie die vordere: Fläche und Rahmen enden
+      // dort (Hülle unten mit `maxHeight`), der Inhalt darüber hinaus ist ausgeblendet
+      style={[styles.card, open && styles.cardOpen, drag.lifted && styles.cardLifted, { backgroundColor: isKlartext ? 'transparent' : bg }, veil && { flexShrink: 1 }]}
     >
       {/* Klartext: gezeichneter Rahmen in Tinte, die Kartenfarbe liegt darin (2026-11-29) */}
       {isKlartext ? <HandFrame fill={bg} line={color.text.primary} seed={seedOf(tiltKey)} edge /> : null}
       {/* Kater nicht mehr auf der Karte, er spricht über dem Stapel (Daria, 2026-11-28: „Wir nehmen den Kater erstmal
           raus aus der Karte“) */}
       <FullCard.Provider value={fullCard}>
-      <View style={[styles.cardBody, humble && styles.cardHumble]}>
+      <Animated.View style={[styles.cardBody, humble && styles.cardHumble, veil ? { opacity: humble ? Animated.multiply(veil.veil, styles.cardHumble.opacity) : veil.veil } : null]}>
         <View style={styles.head}>{head}</View>
         {children ? <View style={styles.cardRest}>{children}</View> : null}
-      </View>
+      </Animated.View>
       </FullCard.Provider>
       {/* Beim Ziehen zeigt die Karte selbst, was das Loslassen auslöst (Daria, 2026-11-13: keine Rückfrage, die Karte
           ändert sich). Bis zur Schwelle schimmert die Farbe nur, ab der Schwelle deckt sie und das Wort wird größer. */}
@@ -283,7 +286,7 @@ function Card({
   return (
     <View style={[styles.swipe, drag.lifted && styles.swipeLifted]} onTouchEnd={drag.touchEnd} onTouchCancel={drag.touchEnd}>
       <Animated.View
-        style={[styles.swipe, { transform }]}
+        style={[styles.swipe, { transform }, veil && { maxHeight: veil.clip }]}
         {...drag.handlers}
       >
         {card}

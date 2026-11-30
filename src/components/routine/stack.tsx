@@ -1,16 +1,17 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from 'react';
-import { Animated, Easing, PanResponder, Platform, Pressable, View, type LayoutChangeEvent, type PanResponderGestureState } from 'react-native';
+import { Animated, Easing, PanResponder, Platform, Pressable, StyleSheet, View, type LayoutChangeEvent, type PanResponderGestureState } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { setDayHeadHeight, setFocusCard, useComposeDay, useFocusCard } from '../../data/routineView';
 import { t } from '../../data/texts';
 import { markCardSwipe } from '../../lib/cardSwipe';
-import { color } from '../../theme/tokens';
+import { color, space } from '../../theme/tokens';
+import { useDesktop } from '../../theme/layout';
 import { handDrawn } from '../../theme/look';
 import { Icon } from '../icons/Icon';
 import { Text } from '../T';
 import { HandButton } from './cards';
-import { CardHumble, DragLock, Motion, PageLock, ScrollToView, StackHead, shiftOf, tiltOf, useReduceMotion } from './shared';
+import { CardHumble, CardVeil, DragLock, Motion, PageLock, ScrollToView, StackHead, shiftOf, tiltOf, useReduceMotion } from './shared';
 import { stackStyles as styles } from './styles';
 
 /**
@@ -25,10 +26,12 @@ import { stackStyles as styles } from './styles';
 /** So weit schauen die hinteren Karten zugeklappt unten hervor, höchstens drei */
 /** Wie weit sich eine Karte beim Zeigen aus dem Stapel hochschiebt */
 const LIFT = 12;
-const PEEK = 9;
+const PEEK = 8;
 const PEEK_MAX = 3;
 /** Aufgefächert: Abstand unter Zeit und Titel bis zur nächsten Karte */
 const ROW_PAD = 14 + 8;
+/** Aufgefächert mit Platz (Desktop): Abstand zwischen zwei ganzen Karten */
+const ROOMY_GAP = space[16];
 /** Wie weit der Bogen zur Seite ausschlägt */
 const ARC = 12;
 /** Ab hier löst seitliches Wischen aus (oder schnell genug) */
@@ -40,9 +43,14 @@ const FAN_PULL = 220;
 const SPRING = { stiffness: 240, damping: 22, mass: 1 };
 /** Die Karte ist hinausgeflogen, jetzt wechselt sie die Lage */
 const SWAP_MS = 170;
+/** Höhe ohne Grenze für die vordere und für aufgefächerte Karten */
+const OPEN_H = 10000;
+/** Rand des Fachs oben und unten zusammen (Mono): Die Karte darin ist um so viel niedriger als das Fach */
+const SLOT_EDGE = 2 * (((StyleSheet.flatten(styles.slot) as { borderWidth?: number }).borderWidth) ?? 0);
 
-type Vals = { x: Animated.Value; y: Animated.Value; r: Animated.Value; s: Animated.Value; o: Animated.Value };
-type Target = { x: number; y: number; r: number; s: number; o: number };
+/** `c`: größte Höhe der Karte (zugeklappt so hoch wie die vordere), `f`: Sichtbarkeit ihres Inhalts */
+type Vals = { x: Animated.Value; y: Animated.Value; r: Animated.Value; s: Animated.Value; o: Animated.Value; c: Animated.Value; f: Animated.Value };
+type Target = { x: number; y: number; r: number; s: number; o: number; c: number; f: number };
 
 const keyOf = (c: ReactElement) => String(c.key);
 
@@ -65,6 +73,9 @@ export function DayStack({ cards, enter = 0 }: { cards: ReactElement[]; enter?: 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sequence]);
   const [open, setOpenState] = useState(false);
+  const { desktop } = useDesktop();
+  const roomyRef = useRef(desktop);
+  roomyRef.current = desktop;
   const openRef = useRef(0);
 
   const width = useRef(360);
@@ -81,12 +92,26 @@ export function DayStack({ cards, enter = 0 }: { cards: ReactElement[]; enter?: 
         r: new Animated.Value(from * 8),
         s: new Animated.Value(1),
         o: new Animated.Value(1),
+        c: new Animated.Value(OPEN_H),
+        f: new Animated.Value(1),
       };
       vals.current.set(key, v);
     }
     return v;
   };
   const stackH = useRef(new Animated.Value(0)).current;
+  /** Zuletzt gesetzte Höhengrenze je Karte */
+  const clipOf = useRef(new Map<string, number>());
+  /** Fester Wert je Karte für CardVeil, damit die Karte nicht bei jedem Zeichnen neu rendert */
+  const veils = useRef(new Map<string, { veil: Animated.Value; clip: Animated.Value }>());
+  const veilOf = (key: string, v: Vals) => {
+    let x = veils.current.get(key);
+    if (!x) {
+      x = { veil: v.f, clip: v.c };
+      veils.current.set(key, x);
+    }
+    return x;
+  };
 
   /** Ziel jeder Karte bei Auffächer-Grad `t` (0 zu, 1 offen) */
   const targets = useCallback((fan: number) => {
@@ -94,7 +119,10 @@ export function DayStack({ cards, enter = 0 }: { cards: ReactElement[]; enter?: 
     const n = keys.length;
     const h = (k: string) => heights.current.get(k) ?? 0;
     const frontH = n ? h(keys[0]) : 0;
-    const row = (k: string) => (heads.current.get(k) ?? 48) + ROW_PAD;
+    // Am Desktop ist Platz (Daria, 2026-11-30: „Da grad viel Platz, gern etwas luftiger“): aufgefächert liegen die
+    // Karten ganz nebeneinander untereinander, mit `ROOMY_GAP` dazwischen. Am Handy bleibt der geraffte Bogen.
+    const roomy = roomyRef.current;
+    const row = (k: string) => (roomy ? h(k) + ROOMY_GAP : (heads.current.get(k) ?? 48) + ROW_PAD);
     const out = new Map<string, Target>();
     // Aufgefächert: hintere Karten oben in ihrer Reihenfolge, die vordere unten ganz sichtbar
     const rows = [...keys.slice(1), keys[0]];
@@ -108,19 +136,38 @@ export function DayStack({ cards, enter = 0 }: { cards: ReactElement[]; enter?: 
     let closedH = frontH;
     keys.forEach((k, pos) => {
       const depth = Math.min(pos, PEEK_MAX);
-      // Zu: hintere Karten unten bündig, je etwas tiefer, kleiner, versetzt und geneigt. Höhere Karten ragen unten weiter heraus.
-      const cy = pos === 0 ? 0 : Math.max(depth * PEEK, frontH - h(k) + depth * PEEK);
-      if (pos <= PEEK_MAX) closedH = Math.max(closedH, cy + h(k) * (1 - depth * 0.035));
-      const closed = { x: pos === 0 ? 0 : shiftOf(k), y: cy, r: pos === 0 ? 0 : tiltOf(k) * 0.6, s: 1 - depth * 0.035, o: pos > PEEK_MAX ? 0 : 1 };
+      // Zu: Hintere Karten sind leere Blätter, höchstens so hoch wie die vordere, unten bündig, je eine Stufe tiefer und
+      // kleiner (Daria, 2026-11-30: „Hier again ein Alignment Problem“). Vorher ragte eine höhere Karte samt Inhalt unten
+      // heraus, ihr Text stand durch die Verkleinerung eingerückt.
+      // Jede Stufe genau `PEEK` tiefer: Die Karte schrumpft um ihre Mitte, deshalb rechnet die Lage die Verkleinerung ein.
+      const sc = 1 - depth * 0.035;
+      const vis = pos === 0 ? h(k) : Math.min(h(k), frontH);
+      const ch = pos === 0 || !h(k) ? OPEN_H : vis;
+      const cy = pos === 0 ? 0 : frontH + depth * PEEK - (vis * (1 + sc)) / 2;
+      if (pos <= PEEK_MAX && pos > 0) closedH = Math.max(closedH, frontH + depth * PEEK);
+      const closed = { x: pos === 0 ? 0 : shiftOf(k), y: cy, r: pos === 0 ? 0 : tiltOf(k) * 0.6, s: sc, o: pos > PEEK_MAX ? 0 : 1, c: ch, f: pos === 0 ? 1 : 0 };
       // Offen: gerafter Bogen, in der Mitte am weitesten zur Seite, oben leicht nach links, unten nach rechts geneigt.
       // Alle Karten in voller Breite: Gleiche Bausteine sind gleich breit (Designprinzipien 2026-11-29, Abweichung 5).
       // Nur zu, im Stapel, werden die hinteren kleiner, damit man die Tiefe sieht.
       const k2 = rows.indexOf(k);
       const u = n > 1 ? k2 / (n - 1) : 1;
       const bow = Math.sin(u * Math.PI);
-      const fanned = { x: bow * ARC + shiftOf(k) * 0.6, y: fanY.get(k) ?? 0, r: (u - 0.5) * 4 - bow + tiltOf(k) * 0.3, s: 1, o: 1 };
+      // Mit Platz ohne Bogen: Alle Karten stehen auf derselben linken und rechten Kante, nur die eigene leichte Neigung bleibt
+      const fanned = roomy
+        ? { x: 0, y: fanY.get(k) ?? 0, r: tiltOf(k) * 0.3, s: 1, o: 1, c: pos === 0 || !h(k) ? OPEN_H : h(k), f: 1 }
+        : { x: bow * ARC + shiftOf(k) * 0.6, y: fanY.get(k) ?? 0, r: (u - 0.5) * 4 - bow + tiltOf(k) * 0.3, s: 1, o: 1, c: pos === 0 || !h(k) ? OPEN_H : h(k), f: 1 };
       const mix = (a: number, b: number) => a + (b - a) * fan;
-      out.set(k, { x: mix(closed.x, fanned.x), y: mix(closed.y, fanned.y), r: mix(closed.r, fanned.r), s: mix(closed.s, fanned.s), o: mix(closed.o, fanned.o) });
+      out.set(k, {
+        x: mix(closed.x, fanned.x),
+        y: mix(closed.y, fanned.y),
+        r: mix(closed.r, fanned.r),
+        s: mix(closed.s, fanned.s),
+        o: mix(closed.o, fanned.o),
+        // Ganz offen ohne Grenze, damit eine Karte, die man aufklappt, nicht abgeschnitten wird
+        c: fan >= 1 ? OPEN_H : mix(closed.c, fanned.c),
+        // Der Inhalt erscheint erst in der zweiten Hälfte des Auffächerns
+        f: Math.max(closed.f, Math.min(1, Math.max(0, (fan - 0.35) / 0.5))),
+      });
     });
     return { out, height: closedH + (fannedH - closedH) * fan + PEEK };
   }, []);
@@ -144,12 +191,25 @@ export function DayStack({ cards, enter = 0 }: { cards: ReactElement[]; enter?: 
           v.r.setValue(to.r);
           v.s.setValue(to.s);
           v.o.setValue(to.o);
+          v.c.setValue(to.c);
+          v.f.setValue(to.f);
+          clipOf.current.set(k, to.c);
           return;
         }
         // Gestaffelt, damit sich der Stapel wie Papier bewegt und nicht wie ein Block
         const delay = (fan > 0.5 ? pos : keys.length - pos) * 22;
         anims.push(spring(v.x, to.x, delay), spring(v.y, to.y, delay), spring(v.r, to.r, delay), spring(v.s, to.s, delay));
         v.o.setValue(to.o);
+        // Höhe und Inhalt ohne Nachschwingen: Ein Blatt, das über seine Höhe hinausfedert, zeigte kurz zu viel
+        const ease = { duration: 260, easing: Easing.out(Easing.cubic), useNativeDriver: false };
+        // Ohne Grenze startet das Schließen bei der wirklichen Höhe der Karte, sonst schrumpfte es unsichtbar von 10000
+        if (to.c >= OPEN_H) v.c.setValue(OPEN_H);
+        else {
+          if ((clipOf.current.get(k) ?? OPEN_H) >= OPEN_H) v.c.setValue(heights.current.get(k) ?? to.c);
+          anims.push(Animated.sequence([Animated.delay(delay), Animated.timing(v.c, { toValue: to.c, ...ease })]));
+        }
+        clipOf.current.set(k, to.c);
+        anims.push(Animated.sequence([Animated.delay(delay), Animated.timing(v.f, { toValue: to.f, ...ease })]));
       });
       if (animate && movingRef.current) anims.push(Animated.spring(stackH, { toValue: height, ...SPRING, useNativeDriver: false }));
       else stackH.setValue(height);
@@ -158,6 +218,10 @@ export function DayStack({ cards, enter = 0 }: { cards: ReactElement[]; enter?: 
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [targets, stackH],
   );
+  // Wechselt das Fenster zwischen Handy und Desktop, legen sich die Karten neu
+  useEffect(() => {
+    place(openRef.current, true);
+  }, [desktop, place]);
 
   // Aufgefächert darf der Stapel den ganzen Bildschirm füllen. Danach scrollt die Seite sanft nach unten, bis
   // „Zusammenschieben“ zu sehen ist (Daria, 2026-11-28: „behutsam ganz nach unten gescrollt werden“).
@@ -405,6 +469,8 @@ export function DayStack({ cards, enter = 0 }: { cards: ReactElement[]; enter?: 
                       zIndex: z,
                       elevation: handDrawn ? z / 10 : 0,
                       opacity: v.o,
+                      // Grenze gilt für die Karte, das Fach hat zusätzlich seinen Rand (Mono)
+                      maxHeight: SLOT_EDGE ? Animated.add(v.c, SLOT_EDGE) : v.c,
                       transform: [
                         { translateX: v.x },
                         { translateY: lifted ? Animated.add(v.y, lift) : v.y },
@@ -413,16 +479,22 @@ export function DayStack({ cards, enter = 0 }: { cards: ReactElement[]; enter?: 
                       ],
                     },
                   ]}
-                  onLayout={(e: LayoutChangeEvent) => {
-                    const h = e.nativeEvent.layout.height;
-                    if (Math.abs((heights.current.get(key) ?? 0) - h) > 0.5) {
-                      heights.current.set(key, h);
-                      measured();
-                    }
-                  }}
                   accessibilityElementsHidden={!open && pos > 0}
                   importantForAccessibility={!open && pos > 0 ? 'no-hide-descendants' : 'auto'}
                 >
+                  {/* Gemessen wird der Inhalt, nicht das Fach: Zugeklappt ist das Fach höchstens so hoch wie die vordere Karte */}
+                  <View
+                    onLayout={(e: LayoutChangeEvent) => {
+                      const h = e.nativeEvent.layout.height;
+                      // Gekappt gemessen zählt nicht: Die Karte ist dann nur so hoch wie ihre Grenze
+                      const clip = clipOf.current.get(key) ?? OPEN_H;
+                      if (clip < OPEN_H && h >= clip - 0.5) return;
+                      if (Math.abs((heights.current.get(key) ?? 0) - h) > 0.5) {
+                        heights.current.set(key, h);
+                        measured();
+                      }
+                    }}
+                  >
                   <HeadReport
                     onHead={(h) => {
                       if (Math.abs((heads.current.get(key) ?? 0) - h) > 0.5) {
@@ -431,8 +503,11 @@ export function DayStack({ cards, enter = 0 }: { cards: ReactElement[]; enter?: 
                       }
                     }}
                   >
-                    <CardHumble.Provider value={!handDrawn && pos > 0}>{card}</CardHumble.Provider>
+                    <CardVeil.Provider value={pos > 0 ? veilOf(key, v) : null}>
+                      <CardHumble.Provider value={!handDrawn && pos > 0}>{card}</CardHumble.Provider>
+                    </CardVeil.Provider>
                   </HeadReport>
+                  </View>
                   {/* Hintere Karten: Tippen fächert auf, aufgefächert holt Tippen die Karte nach vorn */}
                   {pos > 0 ? (
                     <Pressable
