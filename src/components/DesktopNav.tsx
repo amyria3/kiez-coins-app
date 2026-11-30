@@ -121,6 +121,24 @@ export function useDesktopContentWidth(width: number | undefined) {
   );
 }
 
+/**
+ * Zusätzliche Breite der rechten Spalte, die die Mitte abgibt (Daria, 2026-11-30: „Die Spalte mit dem Tag kann locker
+ * 40% schmaler werden“): Solange „Neue Erinnerung“ neben dem Tag steht, wird die Mitte schmaler und die Spalte um
+ * genau so viel breiter. Das Ganze bleibt gleich breit und steht still (`frameMax` rechnet ohne), nur die Grenze
+ * dazwischen gleitet: Die Mitte füllt mit `flex: 1`, was neben der Spalte bleibt.
+ */
+let asideExtra = 0;
+const extraListeners = new Set<() => void>();
+const subscribeExtra = (l: () => void) => {
+  extraListeners.add(l);
+  return () => extraListeners.delete(l);
+};
+export function setAsideExtra(px: number) {
+  if (px === asideExtra) return;
+  asideExtra = px;
+  extraListeners.forEach((l) => l());
+}
+
 /** Höchstens so weit darf eine Rollfläche vor der rechten Kante der Spalte enden, damit ihr Balken an den Fensterrand rückt */
 const EDGE_SLACK = 16;
 
@@ -131,6 +149,7 @@ export function DesktopFrame({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const width = useSyncExternalStore(subscribeWidth, () => contentWidth, () => DESKTOP_CONTENT_WIDTH);
   const asideUsed = useSyncExternalStore(subscribeAside, readAsideUsed, () => false);
+  const extra = useSyncExternalStore(subscribeExtra, () => asideExtra, () => 0);
   // Rollbalken in der Farbe des Looks statt im Grau des Browsers (Daria, 2026-11-28: „Wieder ein Grauton“).
   // `scrollbar-color` vererbt sich, deshalb reicht die Angabe an <html>.
   useEffect(() => {
@@ -227,7 +246,7 @@ export function DesktopFrame({ children }: { children: ReactNode }) {
         <View ref={columnRef} style={[styles.column, { maxWidth: width }]}>{children}</View>
         {/* Rechte Spalte ab 1200 px. Sie nimmt nur Platz ein, wenn die Seite vorn etwas hineinlegt. */}
         {/* Ohne rechte Spalte derselbe Rand rechts wie links: 48 px bis zum Rand (Daria, 2026-11-29: „Wieder kein Space zur Scrolleiste“) */}
-        {nav && wideNav ? <View ref={setAsideHost} style={asideUsed ? styles.aside : { width: tail }} /> : nav ? <View style={{ width: tail }} /> : null}
+        {nav && wideNav ? <View ref={setAsideHost} style={asideUsed ? [styles.aside, extra ? { width: DESKTOP_ASIDE_WIDTH + extra + GRID - PAGE_GUTTER_DESK } : null] : { width: tail }} /> : nav ? <View style={{ width: tail }} /> : null}
       </View>
     </View>
     </View>
@@ -523,7 +542,15 @@ const styles = StyleSheet.create({
   // überall 48 px auseinander, auch zum Fensterrand. Seiten bringen ihren Rand selbst mit (`usePageGutter`, am
   // Desktop 24), deshalb hier 24.
   stageGrid: { justifyContent: 'flex-start' },
-  aside: { width: DESKTOP_ASIDE_WIDTH + GRID - PAGE_GUTTER_DESK, marginLeft: 'auto', paddingLeft: GRID - PAGE_GUTTER_DESK, marginRight: GRID, paddingTop: ROW_TWO },
+  aside: {
+    width: DESKTOP_ASIDE_WIDTH + GRID - PAGE_GUTTER_DESK,
+    marginLeft: 'auto',
+    paddingLeft: GRID - PAGE_GUTTER_DESK,
+    marginRight: GRID,
+    paddingTop: ROW_TWO,
+    // Gleitet wie das Raster, wenn die Mitte Platz abgibt (setAsideExtra)
+    ...(Platform.OS === 'web' ? ({ transitionProperty: 'width', transitionDuration: '320ms', transitionTimingFunction: 'cubic-bezier(0.2, 0, 0, 1)' } as object) : null),
+  },
   side: {
     flexGrow: 0,
     flexShrink: 0,

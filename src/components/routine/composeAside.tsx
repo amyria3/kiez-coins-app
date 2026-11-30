@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Easing, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
+import { setAsideExtra } from '../DesktopNav';
+import { DESKTOP_ASIDE_WIDTH, DESKTOP_SWITCH_WIDTH } from '../../theme/layout';
 import { bumpRoutine, setComposeDay, useComposeDay, useDayHeadHeight } from '../../data/routineView';
 import { t } from '../../data/texts';
 import { color, space } from '../../theme/tokens';
@@ -12,6 +14,8 @@ import { styles as routineStyles } from './styles';
 
 /** Ganze Bewegung; Kater, Kalender und Formular laufen versetzt darin */
 const SLIDE_MS = 620;
+/** So viel schmaler wird der Tag in der Mitte, solange das Formular offen ist */
+const DAY_SHRINK = 0.4;
 /** So weit fällt der Kalender nach unten hinaus */
 const DROP = 520;
 
@@ -29,8 +33,15 @@ export function ComposeSlide({ kater, calendar }: { kater: ReactNode; calendar: 
   // Formular bleibt beim Zurückgleiten stehen, bis es draußen ist
   const [shownDay, setShownDay] = useState(day);
   const [width, setWidth] = useState(0);
+  const formRef = useRef<View>(null);
   // Verlässt man die Seite oder schaltet auf den Monat, ist das Formular beim Zurückkommen zu
   useEffect(() => () => setComposeDay(null), []);
+  // Die Mitte gibt 40 % ihrer Breite an das Formular ab (Daria, 2026-11-30: „Die Spalte mit dem Tag kann locker 40%
+  // schmaler werden“)
+  useEffect(() => {
+    setAsideExtra(day ? Math.round(DESKTOP_SWITCH_WIDTH * DAY_SHRINK) : 0);
+  }, [day]);
+  useEffect(() => () => setAsideExtra(0), []);
   useEffect(() => {
     if (day) setShownDay(day);
     const anim = Animated.timing(p, {
@@ -39,7 +50,13 @@ export function ComposeSlide({ kater, calendar }: { kater: ReactNode; calendar: 
       easing: Easing.inOut(Easing.cubic),
       useNativeDriver: false,
     });
-    anim.start(({ finished }) => finished && !day && setShownDay(null));
+    anim.start(({ finished }) => {
+      if (!finished) return;
+      if (!day) setShownDay(null);
+      // Fokus erst, wenn das Formular angekommen ist: Ein Feld, das noch rechts außerhalb liegt, ließ den Browser die
+      // ganze Seite seitlich verschieben, um es zu zeigen
+      else (formRef.current as unknown as HTMLElement | null)?.querySelector?.('input')?.focus({ preventScroll: true });
+    });
     return () => anim.stop();
   }, [day, p, reduce]);
 
@@ -59,12 +76,12 @@ export function ComposeSlide({ kater, calendar }: { kater: ReactNode; calendar: 
 
   return (
     <View style={styles.root} onLayout={(e) => setWidth(Math.round(e.nativeEvent.layout.width))}>
-      <View style={routineStyles.desktopColumn} pointerEvents={day ? 'none' : 'auto'} accessibilityElementsHidden={!!day} importantForAccessibility={day ? 'no-hide-descendants' : 'auto'}>
+      <View style={[routineStyles.desktopColumn, styles.base]} pointerEvents={day ? 'none' : 'auto'} accessibilityElementsHidden={!!day} importantForAccessibility={day ? 'no-hide-descendants' : 'auto'}>
         {kater ? <Animated.View style={katerStyle}>{kater}</Animated.View> : null}
         <Animated.View style={[routineStyles.desktopColumn, calendarStyle]}>{calendar}</Animated.View>
       </View>
       {shownDay ? (
-        <Animated.View style={[styles.form, formStyle]} pointerEvents={day ? 'auto' : 'none'}>
+        <Animated.View ref={formRef} style={[styles.form, formStyle]} pointerEvents={day ? 'auto' : 'none'}>
           <ComposeForm key={shownDay} day={shownDay} />
         </Animated.View>
       ) : null}
@@ -79,6 +96,7 @@ function ComposeForm({ day }: { day: string }) {
   return (
     <ReminderForm
       day={day}
+      autoFocus={false}
       onSaved={() => {
         bumpRoutine();
         close();
@@ -101,6 +119,9 @@ function ComposeForm({ day }: { day: string }) {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
+  // Kater und Kalender behalten ihre Breite und ihre rechte Kante, während die Spalte für das Formular breiter wird:
+  // Sie gleiten hinaus, ohne vorher größer umzubrechen
+  base: { width: DESKTOP_ASIDE_WIDTH, alignSelf: 'flex-end' },
   flex: { flex: 1 },
   // Liegt über der Spalte, so hoch wie das Fenster; das Formular scrollt in sich
   form: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
