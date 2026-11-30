@@ -34,7 +34,10 @@ export const GalleryWall = Wall.Provider;
 const alwaysFramed = isKlartext;
 
 /** Steht der Post gerade gerahmt? Dann sind seine Bilder eckig. */
-export const useGalleryFramed = () => alwaysFramed || (useContext(Wall) > 0 && framedLook);
+export function useGalleryFramed() {
+  const wall = useContext(Wall);
+  return alwaysFramed || (wall > 0 && framedLook);
+}
 
 /** Tinte auf dem Papier des Rahmens */
 const INK = '#161616';
