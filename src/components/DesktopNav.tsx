@@ -553,6 +553,9 @@ const styles = StyleSheet.create({
   // Desktop 24), deshalb hier 24.
   stageGrid: { justifyContent: 'flex-start', ...(Platform.OS === 'web' ? ({ transitionProperty: 'max-width', transitionDuration: '320ms', transitionTimingFunction: 'cubic-bezier(0.2, 0, 0, 1)' } as object) : null) },
   aside: {
+    // Über der Rollfläche der Mitte, die für den Rollbalken bis zum Fensterrand unter der Spalte hindurchreicht: Ohne
+    // eigene Ebene fing sie Tipps auf die Spalte ab (Daria, 2026-11-30: leere Tage rechts ließen sich nicht antippen)
+    zIndex: 1,
     width: DESKTOP_ASIDE_WIDTH + GRID - PAGE_GUTTER_DESK,
     marginLeft: 'auto',
     paddingLeft: GRID - PAGE_GUTTER_DESK,
