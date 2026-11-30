@@ -270,6 +270,8 @@ export const stackStyles = StyleSheet.create({
   // Karten, die nicht oben liegen, pauschal auf 85 % setzen“). Nur ohne Handzeichnung angewendet, siehe stack.tsx
   slotBehind: { borderColor: withAlpha(color.text.primary, emphasis.humble) },
   foot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[8] },
+  // Leerer Tag: Satz und darunter der Knopf zum Anlegen, linksbündig
+  empty: { alignItems: 'flex-start', gap: space[16] },
   toggle: { flexDirection: 'row', alignItems: 'center', gap: space[6], paddingVertical: space[6] },
   toggleText: { ...text.bodySm, color: color.text.secondary },
   count: { ...text.bodySm, color: color.text.secondary, fontVariant: ['tabular-nums'] },
