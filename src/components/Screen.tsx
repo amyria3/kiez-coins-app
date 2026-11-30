@@ -189,15 +189,26 @@ type ResultScreenProps = {
 /** Abschluss-Screens (`…/success`): Kater, Status, Titel und Text mittig, Buttons unten. */
 export function ResultScreen({ mood = 'default', badge, title, message, onFeedPress, children, actions }: ResultScreenProps) {
   const insets = useSafeAreaInsets();
+  // Desktop (Daria, 2026-11-30: „Aufbau Flex etc“): Kater, Text und Knöpfe als eine Säule oben unter der Kopfzeile,
+  // wie „Erledigt“ in der Routine. Die Knöpfe stehen gleich breit untereinander unter dem Text statt unten am Fensterrand.
+  const { desktop } = useDesktop();
+  const inline = desktop && !!actions;
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
       {onFeedPress ? <NavigationBar variant="feed" onLeadingPress={onFeedPress} /> : null}
-      <ScrollView style={styles.flex} contentContainerStyle={[styles.resultContent, children ? styles.resultTop : null]}>
+      <ScrollView style={styles.flex} contentContainerStyle={[styles.resultContent, children ? styles.resultTop : null, desktop && styles.resultDesk]}>
         {/* Dieselbe Komponente wie im leeren Feed, nur andere Argumente (Daria, 2026-11-09) */}
-        <KaterMessage style={styles.resultHead} mood={mood} badge={badge} title={title} body={message} />
+        <KaterMessage
+          style={desktop ? null : styles.resultHead}
+          mood={mood}
+          badge={badge}
+          title={title}
+          body={message}
+          action={inline ? <View style={styles.resultActions}>{actions}</View> : undefined}
+        />
         {children ? <View style={styles.resultChildren}>{children}</View> : null}
       </ScrollView>
-      {actions ? <ActionBar>{actions}</ActionBar> : <View style={{ height: insets.bottom }} />}
+      {actions && !inline ? <ActionBar>{actions}</ActionBar> : <View style={{ height: insets.bottom }} />}
     </View>
   );
 }
@@ -760,6 +771,8 @@ const styles = StyleSheet.create({
   // Der Inhalt hat schon 24 seitlich, zusammen 48 wie im leeren Feed
   resultHead: { paddingHorizontal: space[24], alignSelf: 'stretch' },
   resultChildren: { gap: space[12], alignSelf: 'stretch' },
+  resultDesk: { justifyContent: 'flex-start', paddingTop: space[48] },
+  resultActions: { alignSelf: 'stretch', gap: space[8] },
   hero: { backgroundColor: color.bg.surface },
   heroCustom: { backgroundColor: color.bg.screen, ...groundStyle },
   heroOverlay: { position: 'absolute', left: space[16], bottom: space[48] },

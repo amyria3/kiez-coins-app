@@ -263,14 +263,25 @@ export function RoutineCalendar({
       {isKlartext && head ? <DayCount {...counts} /> : null}
       {/* Ohne Textzeile auch in der Woche ohne Zählung, aus demselben Grund */}
       {(dayBar || monthMode) && (givenUpCount || cancelledCount || calledOffCount) ? (
-        <Text style={styles.calEnded}>
-          {[
-            givenUpCount || cancelledCount ? t('{givenUp} aufgegeben · {cancelled} abgebrochen', { givenUp: givenUpCount, cancelled: cancelledCount }) : '',
-            calledOffCount ? t('{n} abgesagt', { n: calledOffCount }) : '',
-          ]
-            .filter(Boolean)
-            .join(' · ')}
-        </Text>
+        // Ein Tipp öffnet den Eimer mit den beendeten Karten (Daria, 2026-11-30: „Wo sind die aufgegebenen Karten, wie
+        // wäre es mit nem kleinen Button mit nem Eimer“): Die Zahlen sind der Knopf, der Eimer davor zeigt, wohin er führt.
+        <Pressable
+          onPress={() => router.push('/routine/eimer')}
+          accessibilityRole="button"
+          accessibilityHint={t('Öffnet den Eimer, dort holst Du Karten zurück')}
+          hitSlop={8}
+          style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [styles.calEndedRow, hovered && styles.calEndedHover, pressed && styles.pressed]}
+        >
+          <BucketGlyph ink={color.text.secondary} />
+          <Text style={styles.calEnded}>
+            {[
+              givenUpCount || cancelledCount ? t('{givenUp} aufgegeben · {cancelled} abgebrochen', { givenUp: givenUpCount, cancelled: cancelledCount }) : '',
+              calledOffCount ? t('{n} abgesagt', { n: calledOffCount }) : '',
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+          </Text>
+        </Pressable>
       ) : null}
       {/* Neu anfangen unter dem Monat, wo man sieht, wie es lief. Ein schräger Knopf wie „Nach Typ sortieren“, der
           schwebt (Daria, 2026-11-30: „einer dieser runden schrägen, die rumschweben, auf Mobil weiter außerhalb des
@@ -558,10 +569,9 @@ export function DayArc({ size, share, line = ARC_LINE }: { size: number; share: 
  * ausgefallen (Daria, 2026-11-30).
  */
 export function DayCount({ done, partial = 0, missed, style }: { done: number; partial?: number; missed: number; style?: object }) {
-  if (!isKlartext)
-    return <Text style={styles.groupCount}>{t('{done} geschafft · {partial} teilweise · {missed} ausgefallen', { done, partial, missed })}</Text>;
+  if (!isKlartext) return <CountLine parts={[`${done} ${t('geschafft')}`, `${partial} ${t('teilweise')}`, `${missed} ${t('ausgefallen')}`]} />;
   return (
-    <View style={[styles.legend, style]}>
+    <WrapOrStack style={[styles.legend, style]} line={LEGEND_ROW}>
       <View style={styles.legendItem}>
         <View style={[styles.legendDay, styles.calDayDone]} />
         <Text style={styles.legendText}>{`${done} ${t('geschafft')}`}</Text>
@@ -579,7 +589,59 @@ export function DayCount({ done, partial = 0, missed, style }: { done: number; p
         </View>
         <Text style={styles.legendText}>{`${missed} ${t('ausgefallen')}`}</Text>
       </View>
+    </WrapOrStack>
+  );
+}
+
+/**
+ * Zählung neben dem Monat ohne Kreise (Daria, 2026-11-30: „Aufbau“, „teil-weise“ brach mitten im Wort um): jede Angabe
+ * bleibt ganz. Passen alle drei in eine Zeile, stehen sie dort mit Punkt dazwischen, sonst gleichmäßig untereinander.
+ */
+function CountLine({ parts }: { parts: string[] }) {
+  return (
+    <WrapOrStack style={styles.countLine} line={COUNT_LINE} render={(stacked) =>
+      parts.map((p, i) => (
+        <Text key={i} noTranslate style={styles.groupCount} numberOfLines={1}>
+          {!stacked && i > 0 ? `· ${p}` : p}
+        </Text>
+      ))
+    } />
+  );
+}
+
+/**
+ * Angaben nebeneinander, solange sie in eine Zeile passen, sonst gleichmäßig untereinander (Daria, 2026-11-30: „Aufbau“):
+ * nie zwei oben und eine allein darunter. `line`: Höhe einer Zeile, höher heißt umgebrochen.
+ */
+function WrapOrStack({ style, line, children, render }: { style: object | object[]; line: number; children?: ReactNode; render?: (stacked: boolean) => ReactNode }) {
+  // Breite, bei der die Zeile zuletzt nicht passte: Erst wenn mehr Platz da ist, wird es wieder versucht
+  const [stackedAt, setStackedAt] = useState<number | null>(null);
+  const [width, setWidth] = useState(0);
+  const stacked = stackedAt !== null && width <= stackedAt;
+  return (
+    <View
+      style={[style, stacked && styles.countStacked]}
+      onLayout={(e) => {
+        const { width: w, height: h } = e.nativeEvent.layout;
+        setWidth(w);
+        if (!stacked && h > line * 1.5) setStackedAt(w);
+      }}
+    >
+      {render ? render(stacked) : children}
     </View>
+  );
+}
+const COUNT_LINE = (StyleSheet.flatten(styles.groupCount).lineHeight as number | undefined) ?? 24;
+/** Höhe einer Zeile der Legende: Text oder Kreis, je nachdem, was höher ist */
+const LEGEND_ROW = Math.max((StyleSheet.flatten(styles.legendText).lineHeight as number | undefined) ?? 20, LEGEND_DAY);
+
+/** Kleiner Eimer vor der Zählung beendeter Karten, in der Strichstärke der Icons */
+function BucketGlyph({ ink, size = 16 }: { ink: string; size?: number }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 16 16" fill="none" accessibilityElementsHidden importantForAccessibility="no">
+      <Path d="M2.5 5.5h11l-1.3 8.2a1 1 0 0 1-1 .8H4.8a1 1 0 0 1-1-.8L2.5 5.5z" stroke={ink} strokeWidth={1.4} strokeLinejoin="round" />
+      <Path d="M4 5.5C4 3 5.8 1.5 8 1.5s4 1.5 4 4" stroke={ink} strokeWidth={1.4} strokeLinecap="round" />
+    </Svg>
   );
 }
 

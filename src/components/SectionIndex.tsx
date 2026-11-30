@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { AccessibilityInfo, Animated, Easing, Modal, Pressable, StyleSheet, View, type Text as RNText } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, Modal, Platform, Pressable, StyleSheet, View, type Text as RNText } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 
 import { color, radius, size, space, text } from '../theme/tokens';
@@ -9,6 +9,8 @@ import { Frost } from './Glass';
 import { phXml } from './icons/phosphor';
 import { scrollIntoView } from './Nudge';
 import { Text } from './T';
+import { setAsideFit } from './DesktopNav';
+import { DESKTOP_ASIDE_WIDTH } from '../theme/layout';
 
 /**
  * Schnellsprung zu den Abschnitten einer Seite (Daria, 2026-11-18): Rechts im Kopf sitzt ein kleines Listen-Icon,
@@ -216,8 +218,10 @@ export function SectionIndexAside({ entries }: { entries: Entry[] }) {
       alive = false;
     };
   }, [entries]);
+  // Die Spalte nimmt die Breite der Liste an, damit das Ganze mittig steht (DesktopNav, setAsideFit)
+  useEffect(() => () => setAsideFit(0), []);
   return (
-    <View style={styles.aside}>
+    <View style={styles.aside} onLayout={(e) => setAsideFit(e.nativeEvent.layout.width)}>
       <Text style={styles.caption}>Auf dieser Seite</Text>
       <View accessibilityRole="menu">
         {(items ?? []).map(({ entry }) => (
@@ -256,7 +260,14 @@ const styles = StyleSheet.create({
   caption: { ...text.captionStrong, color: color.text.secondary },
   item: { flexDirection: 'row', alignItems: 'center', minHeight: size.touchTarget, gap: space[12] },
   rail: { alignSelf: 'stretch', width: 2, borderRadius: 1, backgroundColor: color.line.hairline },
-  aside: { gap: space[8] },
+  // Hug: so breit wie der längste Eintrag, unabhängig von der Spalte (sonst schrumpft sie sich beim Messen selbst
+  // zusammen), höchstens so breit wie die volle Spalte. Die Spalte richtet sich danach.
+  aside: {
+    gap: space[8],
+    alignSelf: 'flex-start',
+    maxWidth: DESKTOP_ASIDE_WIDTH,
+    ...(Platform.OS === 'web' ? ({ width: 'max-content' } as object) : null),
+  },
   asideItem: { minHeight: 36, justifyContent: 'center' },
   itemText: { ...text.bodySm, color: color.text.primary, flexShrink: 1, paddingVertical: space[6] },
 });
