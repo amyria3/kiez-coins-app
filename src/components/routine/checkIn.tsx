@@ -33,7 +33,7 @@ import { CHAT_GAP_CHANGE, CHAT_GAP_SAME, ChatReply, KaterCard } from '../Content
  * 1. Ein Termin der letzten Woche ist vorbei und weder abgehakt noch abgesagt: „Warst Du da?“ Ein Termin gilt bis zur
  *    Antwort als offen, nie als ausgefallen. „War da“ hakt ihn an seinem Tag ab, „Verschoben“ öffnet ihn zum
  *    Umplanen, „Hat nicht geklappt“ beendet ihn, ohne dass er als ausgefallen zählt.
- * 2. „Wie geht's Dir heute?“ Die Antwort steht in der Statistik (`routine_moods`, Daria, 2026-11-30) und passt den
+ * 2. „Moin! Wie geht’s?“ Die Antwort steht in der Statistik (`routine_moods`, Daria, 2026-11-30) und passt den
  *    Tag an:
  *    - „Bin krank“: Alle Aufgaben von heute ruhen (`sickPlan`), das zählt nicht als ausgefallen.
  *    - „Geht so“: Der Kater bietet an, alles außer dem Nötigsten auf morgen zu schieben (`easyPlan`).
@@ -190,7 +190,8 @@ export function KaterCheckIn({ line, list }: { line: string; list: Reminder[] })
       } else if (m === 'exzellent') setSaid(t('Exzellent! Dann los.'));
       else if (m === 'gut') setSaid(null);
     };
-    return <Ask question={t('Moin! Wie geht’s Dir heute?')} replies={MOODS} onPick={pick} />;
+    // Kurz und locker (Daria, 2026-11-30: „Dir heute“ gestrichen)
+    return <Ask question={t('Moin! Wie geht’s?')} replies={MOODS} onPick={pick} />;
   }
 
   if (mood === 'geht-so' || mood === 'krank') {
