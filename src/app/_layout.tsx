@@ -26,6 +26,7 @@ import { SpaceMono_400Regular } from '@expo-google-fonts/space-mono/400Regular';
 import { WebAlertHost } from '../components/WebAlert';
 import { ShareDialogHost } from '../components/ShareDialog';
 import { CrosspostDialogHost } from '../components/CrosspostDialog';
+import { StackDialogHost } from '../components/routine/stacks';
 import { TourOffer } from '../components/TourOffer';
 import { AuthProvider, useAuth } from '../data/auth';
 import { StoreProvider } from '../data/store';
@@ -250,6 +251,7 @@ function RootStack() {
             <ShareDialogHost />
             <WebAlertHost />
             <CrosspostDialogHost />
+            <StackDialogHost />
           </FrontSpaceProvider>
           {intro ? null : <TourOffer />}
           <HeartBurst />

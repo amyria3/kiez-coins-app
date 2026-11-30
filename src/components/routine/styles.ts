@@ -43,6 +43,8 @@ export const styles = themed(() => StyleSheet.create({
     ...text.labelSm,
     color: color.routine.inkSoft,
   },
+  // Name des Stapels vor der Zeit (Daria, 2026-11-30): gleiche Schrift, in voller Tinte
+  metaStack: { color: color.routine.ink },
   title: {
     ...text.listTitle,
     color: color.routine.ink,

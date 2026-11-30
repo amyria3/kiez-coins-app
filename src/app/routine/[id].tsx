@@ -1,12 +1,13 @@
-import { useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Animated, AppState, Easing, StyleSheet, View } from 'react-native';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '../../components/Button';
 import { KaterMessage } from '../../components/KaterMessage';
 import { NavigationBar } from '../../components/NavigationBar';
 import { Notice } from '../../components/Content';
+import { AUTO_CHECK_MS, clearAutoCheck, isAutoCheckArmed } from '../../data/autoCheck';
 import { capitalize, finishStartedPost, goalOf, loadReminders, markReminderDone, setRoutinePost, type Reminder } from '../../data/reminders';
 import { t } from '../../data/texts';
 import { useGoBack } from '../../lib/goBack';
@@ -19,6 +20,8 @@ import { useLook } from '../../theme/look';
  * Seit 2026-11-16 (Daria): „Starten (mit Post)“ postet das Vorher einer Me-Challenge mit Titel und Beschreibung,
  * ohne abzuhaken. Danach steht hier „Fertig – mit Post“: Es hakt ab, hängt die Erledigung an die Me-Challenge und
  * öffnet das Nachher. „Nur abhaken“ geht immer. Den Strich für die Woche gibt es erst mit Fertig oder Abhaken.
+ * Seit 2026-11-30 (Daria): Wer ohne Post fertig ist, muss nicht noch einmal tippen. Kommt man frisch von „Erledigt“ auf
+ * der Karte, läuft „Nur abhaken“ in `AUTO_CHECK_MS` voll und hakt dann von selbst ab (siehe `useAutoCheck`).
  */
 /** Gehört zu „Me & Myself“: gelb wie die Routine (Daria, 2026-11-13) */
 export default function ReminderDoneScreen() {
@@ -37,24 +40,36 @@ function ReminderDone() {
   const [busy, setBusy] = useState<'start' | 'post' | 'check' | null>(null);
   const [failed, setFailed] = useState(false);
 
+  // Beim Öffnen: kam man gerade über „Erledigt“ auf der Karte hierher? (src/data/autoCheck.ts)
+  const [armed] = useState(() => isAutoCheckArmed(id));
+
   useEffect(() => {
     loadReminders().then((all) => setReminder(all?.find((r) => r.id === id) ?? null), () => setReminder(null));
   }, [id]);
 
+  // Nicht nach „Starten (mit Post)“: Wer schon ein Vorher gepostet hat, will das Nachher zeigen
+  const auto = useAutoCheck(armed && !!reminder && !reminder.startedChallengeId && !failed, () => finish(false));
+
   // Starten: Vorher posten, noch nicht abhaken. Das Erstellen-Blatt öffnet sich als Me-Challenge.
   const start = () => {
     if (!reminder) return;
+    auto.stop();
     setBusy('start');
     setRoutinePost({ startReminderId: reminder.id, label: '', title: capitalize(reminder.want), text: reminder.description ?? '' });
     router.dismissTo({ pathname: '/feed', params: { erstellen: '1' } });
   };
 
-  const finish = async (post: boolean) => {
-    if (!reminder) return;
+  // Ein Abhaken je Besuch: Knopf und Wartezeit können nicht beide zählen
+  const sent = useRef(false);
+  async function finish(post: boolean) {
+    if (!reminder || sent.current) return;
+    sent.current = true;
+    auto.stop();
     setBusy(post ? 'post' : 'check');
     setFailed(false);
     const doneId = await markReminderDone(reminder.id);
     if (!doneId) {
+      sent.current = false;
       setBusy(null);
       return setFailed(true);
     }
@@ -65,7 +80,7 @@ function ReminderDone() {
     await finishStartedPost(reminder, doneId);
     setBusy(null);
     router.replace({ pathname: '/before-after/[id]', params: { id: reminder.startedChallengeId, schritt: 'nachher' } });
-  };
+  }
 
   const goal = reminder ? goalOf(reminder) : 0;
   const after = reminder ? Math.min(reminder.doneThisWeek + 1, goal) : 0;
@@ -101,7 +116,10 @@ function ReminderDone() {
                 ) : (
                   <Button label="Starten (mit Post)" icon="camera" busy={busy === 'start'} disabled={!!busy} onPress={start} />
                 )}
-                <Button label="Nur abhaken" variant="secondary" busy={busy === 'check'} disabled={!!busy} onPress={() => finish(false)} />
+                <Button label="Nur abhaken" variant="secondary" busy={busy === 'check'} disabled={!!busy} onPress={() => finish(false)} progress={auto.running ? auto.progress : undefined} />
+                {auto.running ? (
+                  <Notice message={t('Ohne Post wird es in {n} Sekunden abgehakt.', { n: AUTO_CHECK_MS / 1000 })} action={{ label: 'Anhalten', onPress: auto.stop }} />
+                ) : null}
                 {failed ? <Notice variant="warning" message="Abhaken hat nicht geklappt. Versuch es bitte noch einmal." /> : null}
               </View>
             }
@@ -110,6 +128,58 @@ function ReminderDone() {
       )}
     </View>
   );
+}
+
+/**
+ * Wartezeit bis zum Abhaken von selbst (Daria, 2026-11-30). Sie läuft nur, solange die Seite vorn und die App offen ist:
+ * Wechselt man in eine andere App, schließt sie oder geht zurück, wird nichts abgehakt. Kommt man zurück auf die Seite,
+ * beginnt sie von vorn. `stop` hält sie für diesen Besuch ganz an („Anhalten“ oder ein Knopf).
+ */
+function useAutoCheck(enabled: boolean, onDone: () => void) {
+  const progress = useRef(new Animated.Value(0)).current;
+  const [stopped, setStopped] = useState(false);
+  const [active, setActive] = useState(AppState.currentState === 'active');
+  const [focused, setFocused] = useState(true);
+  const done = useRef(onDone);
+  done.current = onDone;
+
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (s) => setActive(s === 'active'));
+    return () => sub.remove();
+  }, []);
+  useFocusEffect(
+    useCallback(() => {
+      setFocused(true);
+      return () => setFocused(false);
+    }, []),
+  );
+
+  const running = enabled && !stopped && active && focused;
+  useEffect(() => {
+    progress.setValue(0);
+    if (!running) return;
+    const anim = Animated.timing(progress, { toValue: 1, duration: AUTO_CHECK_MS, easing: Easing.linear, useNativeDriver: false });
+    anim.start();
+    // Der Zeitgeber entscheidet, nicht das Ende der Animation: Die läuft bei „weniger Bewegung“ oder im Hintergrund
+    // nicht verlässlich zu Ende.
+    const id = setTimeout(() => {
+      clearAutoCheck();
+      done.current();
+    }, AUTO_CHECK_MS);
+    return () => {
+      clearTimeout(id);
+      anim.stop();
+    };
+  }, [running, progress]);
+
+  // Verlassen der Seite verbraucht die Marke: Vor und Zurück im Browser starten keine zweite Wartezeit
+  useEffect(() => clearAutoCheck, []);
+
+  const stop = useCallback(() => {
+    clearAutoCheck();
+    setStopped(true);
+  }, []);
+  return { running, progress, stop };
 }
 
 const styles = themed(() => StyleSheet.create({
