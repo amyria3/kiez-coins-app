@@ -7,7 +7,7 @@ import { Text } from './T';
 import { formatRelative } from '../data/format';
 import type { Comment as CommentData, ImageSource, User } from '../data/types';
 import { useAccentColor, useFocusColor } from '../theme/signal';
-import { color, radius, size, space, stroke, text } from '../theme/tokens';
+import { color, radius, size, space, stroke, text, withAlpha } from '../theme/tokens';
 import { Avatar, hiddenText, useHideName } from './AuthorRow';
 import { FloatingMenu, type Rect } from './FloatingMenu';
 import { IconButton } from './IconButton';
@@ -152,7 +152,7 @@ function CommentImage({ image, authorName }: { image: ImageSource; authorName: s
           <Image source={image} style={StyleSheet.absoluteFill} contentFit="contain" />
         </Pressable>
         <View style={styles.viewerClose}>
-          <IconButton icon="close" iconColor="#fff" accessibilityLabel={t('Bild schließen')} onPress={() => setOpen(false)} />
+          <IconButton icon="close" iconColor={color.shade.white} accessibilityLabel={t('Bild schließen')} onPress={() => setOpen(false)} />
         </View>
       </Modal>
     </>
@@ -302,7 +302,7 @@ export function CommentComposer({ placeholder, onSend, allowImage, replyTo, onCa
         <View style={styles.draftImage}>
           <Image source={photo} style={StyleSheet.absoluteFill} contentFit="cover" />
           <View style={styles.draftImageRemove}>
-            <IconButton icon="close" iconSize={14} iconColor="#fff" accessibilityLabel={t('Bild entfernen')} onPress={() => setPhoto(undefined)} />
+            <IconButton icon="close" iconSize={14} iconColor={color.shade.white} accessibilityLabel={t('Bild entfernen')} onPress={() => setPhoto(undefined)} />
           </View>
         </View>
       ) : null}
@@ -500,10 +500,10 @@ const styles = StyleSheet.create({
   error: { color: color.accent.error },
   composerBlock: { gap: space[6] },
   imageBox: { width: 200, height: 150, marginTop: space[4], borderRadius: radius.md, overflow: 'hidden', backgroundColor: color.bg.surface },
-  viewer: { flex: 1, backgroundColor: 'rgba(0,0,0,0.92)' },
-  viewerClose: { position: 'absolute', top: space[16] + 24, right: space[16], borderRadius: radius.full, backgroundColor: 'rgba(0,0,0,0.4)' },
+  viewer: { flex: 1, backgroundColor: withAlpha(color.shade.black, 0.92) },
+  viewerClose: { position: 'absolute', top: space[16] + 24, right: space[16], borderRadius: radius.full, backgroundColor: withAlpha(color.shade.black, 0.4) },
   draftImage: { width: 96, height: 96, marginLeft: space[16], borderRadius: radius.md, overflow: 'hidden', backgroundColor: color.bg.surface },
-  draftImageRemove: { position: 'absolute', top: 2, right: 2, borderRadius: radius.full, backgroundColor: 'rgba(0,0,0,0.5)' },
+  draftImageRemove: { position: 'absolute', top: 2, right: 2, borderRadius: radius.full, backgroundColor: withAlpha(color.shade.black, 0.5) },
   replyBar: {
     flexDirection: 'row',
     alignItems: 'center',

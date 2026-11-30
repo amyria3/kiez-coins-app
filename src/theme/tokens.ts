@@ -119,6 +119,8 @@ const swatch = {
   blattTinte: '#232326',
   blattTinteMatt: '#AB7C8A',
   blattLink: '#E8590C',
+  /** Schriftfarbe der Wortbildmarke, wie in assets/marke/wortbildmarke.svg */
+  markenLila: '#7E94FF',
   /** Platzhalter-Schaufenster: Kater-Maske und schwarzer Kreis dahinter */
   maske: '#F0F0F0',
   schwarz: '#000000',
@@ -196,6 +198,8 @@ const kiezColor = {
     ground: palette.black,
     gear: swatch.beige,
     gears: { 3: palette.pink, 4: swatch.senf, 5: palette.green } as Record<number, string>,
+    /** Buchstaben der Wortbildmarke in der Startanimation */
+    wordmark: swatch.markenLila,
   },
   /**
    * Untere Leiste im Kiez-Look (Daria, 2026-11-12): Aubergine statt Grau, Icons in Beige. Jede Seite hat ihre Farbe:
@@ -234,6 +238,8 @@ const kiezColor = {
     signature: palette.purple,
     /** Schriftzug im Logo: im Kiez-Look und Light-Modus wie in der Marke (undefined), in Mono Schwarz */
     wordmark: undefined as string | undefined,
+    /** Schriftzug, wo er einfarbig gezeichnet wird (Seitenleiste am Desktop) und der Look keinen eigenen setzt */
+    wordmarkOriginal: swatch.markenLila,
   },
   accent: {
     primary: palette.purple,
@@ -447,6 +453,14 @@ const kiezColor = {
     heavy: withAlpha(kiezPalette.black, 0.72),
     /** Verlauf am unteren Fotorand statt Glasleiste (`PhotoFade`); ohne Wert bleibt die Glasleiste */
     fade: undefined as string | undefined,
+  },
+  /**
+   * Schatten und Licht über Fotos und Bildern (2026-11-30): reines Schwarz und Weiß, in jedem Look gleich, da sie auf
+   * dem Bild liegen und nicht auf dem Grund. Die Deckkraft setzt die Stelle mit `withAlpha`.
+   */
+  shade: {
+    black: swatch.schwarz,
+    white: swatch.weiss,
   },
 } as const;
 

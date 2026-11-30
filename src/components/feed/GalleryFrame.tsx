@@ -1,7 +1,7 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 
-import { cardState, color, size, space } from '../../theme/tokens';
+import { cardState, color, size, space, withAlpha } from '../../theme/tokens';
 import { isKlartext, isLight } from '../../theme/look';
 import { SHEET_RATIO } from '../TextSheets';
 
@@ -164,7 +164,7 @@ const styles = StyleSheet.create({
   frame: {
     padding: FRAME,
     backgroundColor: PAPER,
-    boxShadow: '0 18px 40px rgba(0, 0, 0, 0.45)',
+    boxShadow: `0 18px 40px ${withAlpha(color.shade.black, 0.45)}`,
     // Luft zum Text unter dem Bild
     marginBottom: space[16],
   },
