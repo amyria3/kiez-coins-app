@@ -47,7 +47,6 @@ module.exports = defineConfig([
       'src/components/BeforeAfterPost.tsx',
       'src/components/ChallengePost.tsx',
       'src/components/ChatThreadView.tsx',
-      'src/components/Content.tsx',
       'src/components/Form.tsx',
       'src/components/KaterStage.tsx',
       'src/components/ProgressCard.tsx',
