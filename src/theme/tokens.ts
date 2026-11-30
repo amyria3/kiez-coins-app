@@ -965,8 +965,9 @@ const nacht = {
   showcase: '#D2D982',
   /** Spur eines ausgeschalteten Schalters: 3,5 : 1 auf dem Grund, der Knopf im Grundton steht darauf (Prüfung 2026-11-30) */
   switchOff: '#8C887E',
-  /** Fläche im Kater-Ring: Grün-Gelb aus Darias Mesh-Verlauf (Punkt p31, 0,5 / 0,7 / 0,35) */
-  katerFill: '#80B259',
+  /** Fläche im Kater-Ring: das Gelbgrün aus dem Logo-Kreis (#F0FFA6), für den dunklen Grund eingestellt wie die Marker
+   *  (OKLCH L 0,85, Buntheit 80 %). Daria, 2026-11-30: „Eine Farbe aus dem Verlauf aus dem Logo […] Keine komplett neue Farbe“ */
+  katerFill: '#CAD691',
   /** Herz und Fehler, auf Dunkel aufgehellt: 5,3 : 1 und 5,7 : 1 auf dem Grund */
   herz: '#F58A8B',
   fehler: '#F29A7E',
@@ -1051,8 +1052,8 @@ const nachtOverrides = {
   progress: { fill: nacht.ink, open: nacht.inkSoft, track: withAlpha(nacht.ink, 0.12) },
   badgeMuted: nacht.ink,
   system: { bg: nacht.surface, text: nacht.ink, crab: nacht.ink },
-  // Kater im Ring: Ring in der Farbe der Schrift (Daria, 2026-11-30: „Farbe des Rands passt nicht zur Schrift“), innen ein
-  // Grün-Gelb aus ihrem Verlauf („besser einen grün-gelb Ton aus dem original Farbübergang“)
+  // Kater im Ring: Ring in der Farbe der Schrift (Daria, 2026-11-30: „Farbe des Rands passt nicht zur Schrift“), innen das
+  // Gelbgrün des Logos, für die Nacht eingestellt („gelblicher“, „Keine komplett neue Farbe“)
   kater: { bubble: nacht.surface, bubbleSolid: nacht.surface, close: nacht.inkSoft, ring: nacht.ink, ringFill: nacht.katerFill },
   heart: { fill: nacht.herz, outline: nacht.ground },
   financeDotInactive: nacht.hairline,
