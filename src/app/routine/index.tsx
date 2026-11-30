@@ -7,7 +7,8 @@ import { NavigationBar } from '../../components/NavigationBar';
 import { RoutineContent } from '../../components/RoutineContent';
 import { useRoutineEnabled } from '../../data/routine';
 import { useGoBack } from '../../lib/goBack';
-import { color, space, groundStyle } from '../../theme/tokens';
+import { themed, color, space, groundStyle } from '../../theme/tokens';
+import { useLook } from '../../theme/look';
 
 /**
  * Route `routine`. Die Routine ist ein Reiter im Feed (Daria, 2026-11-11): Oben steht der Umschalter, keine eigene
@@ -15,6 +16,7 @@ import { color, space, groundStyle } from '../../theme/tokens';
  * Nur wo der Feed keinen Reiter „Routine“ hat (Look „Fashionable“), bleibt sie eine eigene Seite.
  */
 export default function Routine() {
+  useLook();
   const goBack = useGoBack();
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -32,6 +34,6 @@ export default function Routine() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.bg.screen, ...groundStyle },
-});
+}));

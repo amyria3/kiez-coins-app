@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View, type LayoutChangeEvent, type StyleProp, ty
 import Svg, { Path } from 'react-native-svg';
 import { Text } from './T';
 
-import { color, radius, space, stroke, text, shapes } from '../theme/tokens';
+import { themed, color, radius, space, stroke, text, shapes } from '../theme/tokens';
 import { useTexts } from '../data/texts';
 import { Glass, glassControls } from './Glass';
 import { handShapePath } from './handShape';
@@ -125,7 +125,7 @@ export function Button({ label: original, onPress: press, onPressIn, variant = '
  * Kiez-Look: handgezeichnete Form statt Pille (Daria, 2026-11-11). Gefüllte Varianten als Fläche,
  * die übrigen als Kontur derselben Form. Ghost bleibt reiner Text.
  */
-const variants: Record<ButtonVariant, { fill?: string; line?: string; label: string; filled?: boolean }> = {
+const variants: Record<ButtonVariant, { fill?: string; line?: string; label: string; filled?: boolean }> = themed(() => ({
   // Light-Modus: Fläche mit Rand in Tinte (`accent.primaryLine`, Daria, 2026-11-25); im Kiez-Look ohne Rand
   primary: { fill: color.accent.primary, line: color.accent.primaryLine, label: color.text.onAccent, filled: true },
   // Secondary und Ghost in Lila (Daria, 2026-11-11)
@@ -136,7 +136,7 @@ const variants: Record<ButtonVariant, { fill?: string; line?: string; label: str
   signal: { fill: color.accent.signal, label: color.bg.screen, filled: true },
   signalOutline: { line: color.accent.signal, label: color.accent.signal },
   danger: { line: color.accent.error, label: color.accent.error },
-};
+}));
 
 /** Ersetzt Lila durch die Akzentfarbe an dieser Stelle */
 function recolor<T extends Record<string, string | boolean | undefined>>(v: T, accent: string): T {
@@ -165,15 +165,15 @@ function HandShape({ w, h, fill: ownFill, line: ownLine }: { w: number; h: numbe
 }
 
 /** Glas-Buttons: Tönung statt Fläche, kein Rahmen. Die Kante zeichnet das Glas selbst. */
-const glassVariants: Record<Exclude<ButtonVariant, 'ghost'>, { tint?: string; label: string }> = {
+const glassVariants: Record<Exclude<ButtonVariant, 'ghost'>, { tint?: string; label: string }> = themed(() => ({
   primary: { tint: color.accent.primary, label: color.text.onAccent },
   secondary: { label: color.text.primary },
   signal: { tint: color.accent.signal, label: color.bg.screen },
   signalOutline: { label: color.accent.signal },
   danger: { label: color.accent.error },
-};
+}));
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   glass: { minHeight: 52, borderRadius: radius.full },
   glassInner: {
     flex: 1,
@@ -205,4 +205,4 @@ const styles = StyleSheet.create({
   desk: { minWidth: 200, maxWidth: 320 },
   pressed: { opacity: 0.8 },
   disabled: { opacity: 0.5 },
-});
+}));

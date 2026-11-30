@@ -16,9 +16,10 @@ import { formatRelative } from '../../data/format';
 import { acceptFriend, errorDetail, errorText, removeFriend, type FriendLists } from '../../data/remote';
 import { useStore } from '../../data/store';
 import type { User } from '../../data/types';
-import { color, font, radius, space, text, groundStyle } from '../../theme/tokens';
+import { themed, color, font, radius, space, text, groundStyle } from '../../theme/tokens';
 import { t } from '../../data/texts';
 import { PageSlideProvider, usePageSlide } from '../../lib/pageSlide';
+import { useLook } from '../../theme/look';
 
 /**
  * Route `chat` (Tab „Chats“, Sprechblase in der Tab-Leiste): Freundschaftsanfragen oben, darunter alle
@@ -32,6 +33,7 @@ const CHAT_DESKTOP_WIDTH = 1040;
 const CHAT_LIST_WIDTH = 380;
 
 export default function Chats() {
+  useLook();
   const gutter = usePageGutter();
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -215,7 +217,7 @@ export default function Chats() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.bg.screen, ...groundStyle },
   slide: { flex: 1 },
   // Desktop: Liste links in fester Breite, Verlauf rechts
@@ -254,4 +256,4 @@ const styles = StyleSheet.create({
   },
   badgeText: { ...text.tag, color: color.text.onAccent },
   hint: { ...text.caption, color: color.text.secondary, textAlign: 'center' },
-});
+}));

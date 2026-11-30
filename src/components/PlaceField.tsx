@@ -8,7 +8,7 @@ import { searchPlaces } from '../data/placeSearch';
 import { useStore } from '../data/store';
 import { t } from '../data/texts';
 import { useFocusColor } from '../theme/signal';
-import { color, radius, space, stroke, text, groundStyle } from '../theme/tokens';
+import { themed, color, radius, space, stroke, text, groundStyle } from '../theme/tokens';
 
 /**
  * Ort mit Vorschlägen beim Tippen (Daria, 2026-11-16). Vorschläge kommen erst, wenn man selbst tippt, nicht beim
@@ -124,7 +124,7 @@ export function PlaceField({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   wrap: { gap: space[4] },
   list: { borderWidth: stroke.focus, borderRadius: radius.sm, overflow: 'hidden', backgroundColor: color.bg.screen, ...groundStyle },
   item: { flexDirection: 'row', alignItems: 'center', gap: space[8], paddingVertical: space[12], paddingHorizontal: space[16] },
@@ -133,4 +133,4 @@ const styles = StyleSheet.create({
   name: { ...text.body, color: color.text.primary, flex: 1 },
   nameChosen: { color: color.text.onAccent },
   source: { ...text.caption, color: color.text.secondary, paddingHorizontal: space[16], paddingVertical: space[8] },
-});
+}));

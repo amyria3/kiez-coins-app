@@ -22,8 +22,9 @@ import { useStore } from '../data/store';
 import { t } from '../data/texts';
 import { TOUR_FEEDBACK_OTHER_MAX, TOUR_SEEN_KEY, tourFeedbackOptions, tourSteps as allTourSteps, type TourStep } from '../data/tour';
 import { useAppDimensions } from '../theme/layout';
-import { color, radius, size, space, text, groundStyle } from '../theme/tokens';
+import { themed, color, radius, size, space, text, groundStyle } from '../theme/tokens';
 import { KeyboardArea } from '../components/Keyboard';
+import { useLook } from '../theme/look';
 
 /**
  * Route `tour` („Wie geht KiezCoins“): Beispiele zum Ausprobieren für die Hauptfunktionen (Daria, 22./31.10.2026).
@@ -33,6 +34,7 @@ import { KeyboardArea } from '../components/Keyboard';
  * „Nächste Frage“ oben rechts blättert weiter, auch auf Seiten, die auf eine Aktion warten (Daria, 27.11.2026).
  */
 export default function Tour() {
+  useLook();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { next } = useLocalSearchParams<{ next?: string }>();
@@ -422,7 +424,7 @@ function TourVideo({ source, active }: { source: number | string; active: boolea
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.bg.screen, ...groundStyle },
   // X links, Zähler in der Mitte, „Nächste Frage“ rechts
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: space[4] },
@@ -473,4 +475,4 @@ const styles = StyleSheet.create({
   dots: { flexDirection: 'row', justifyContent: 'center', gap: space[8], paddingVertical: space[12] },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: color.line.hairline },
   dotActive: { width: 18, backgroundColor: color.accent.primary },
-});
+}));

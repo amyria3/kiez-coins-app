@@ -12,11 +12,11 @@ import { errorText } from '../data/remote';
 import { useChallenge, useStore } from '../data/store';
 import type { User } from '../data/types';
 import { useFocusColor } from '../theme/signal';
-import { color, radius, size, space, stroke, text, groundStyle } from '../theme/tokens';
+import { themed, color, radius, size, space, stroke, text, groundStyle } from '../theme/tokens';
 import { localeTag, t } from '../data/texts';
 import { useGoBack } from '../lib/goBack';
 import { KeyboardArea } from './Keyboard';
-import { isKlartext, isMono } from '../theme/look';
+import { appLook } from '../theme/look';
 import { HandFrame } from './HandFrame';
 
 /**
@@ -159,11 +159,11 @@ export function ChatThreadView({ id, name, embedded = false, onRead }: { id: str
                   onPress={() => toggleDate(item.id)}
                   accessibilityRole="button"
                   accessibilityHint={open ? t('Nur Uhrzeit zeigen') : t('Tag und Uhrzeit zeigen')}
-                  style={[styles.bubble, mine ? styles.bubbleMine : styles.bubbleTheirs, item.challengeId ? styles.bubblePost : null, isKlartext && styles.bubbleDrawn]}
+                  style={[styles.bubble, mine ? styles.bubbleMine : styles.bubbleTheirs, item.challengeId ? styles.bubblePost : null, appLook.isKlartext && styles.bubbleDrawn]}
                 >
                   {/* Klartext: dieselbe gezeichnete Blase wie Frage und Antwort (Daria, 2026-11-29: „Wieder nicht einheitlich“).
                       Eigene in Tinte, Spitze rechts; fremde weiß mit Linie, Spitze links. */}
-                  {isKlartext ? (
+                  {appLook.isKlartext ? (
                     <HandFrame fill={mine ? color.text.primary : color.bg.screen} line={color.text.primary} seed={item.id.length} tail={mine ? 'right' : true} />
                   ) : null}
                   {item.challengeId ? <PostCard id={item.challengeId} mine={mine} /> : null}
@@ -181,7 +181,7 @@ export function ChatThreadView({ id, name, embedded = false, onRead }: { id: str
           }}
         />
         {/* Aktives Feld mit lila Rand wie alle Eingabefelder (Daria, 2026-11-09) */}
-        <View style={[styles.composer, isMono && styles.composerMono, focused && { borderColor: focusColor }, { marginBottom: Math.max(insets.bottom, space[12]) }]}>
+        <View style={[styles.composer, appLook.isMono && styles.composerMono, focused && { borderColor: focusColor }, { marginBottom: Math.max(insets.bottom, space[12]) }]}>
           <TextInput
             style={styles.input}
             value={draft}
@@ -200,9 +200,9 @@ export function ChatThreadView({ id, name, embedded = false, onRead }: { id: str
             accessibilityLabel={t('Senden')}
             onPress={send}
             disabled={!draft.trim() || sending}
-            style={({ pressed }) => [styles.send, (!draft.trim() || sending) && (isMono ? styles.sendOffMono : styles.sendOff), pressed && styles.pressed]}
+            style={({ pressed }) => [styles.send, (!draft.trim() || sending) && (appLook.isMono ? styles.sendOffMono : styles.sendOff), pressed && styles.pressed]}
           >
-            <Icon name="send" size={size.icon * 0.8} color={isMono && (!draft.trim() || sending) ? color.text.primary : color.text.onAccent} />
+            <Icon name="send" size={size.icon * 0.8} color={appLook.isMono && (!draft.trim() || sending) ? color.text.primary : color.text.onAccent} />
           </Pressable>
         </View>
       </KeyboardArea>
@@ -247,7 +247,7 @@ function PostCard({ id, mine }: { id: string; mine: boolean }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   bubblePost: { width: 260, maxWidth: '80%', paddingTop: space[6], paddingHorizontal: space[6] },
   post: { borderRadius: radius.md, overflow: 'hidden', backgroundColor: color.bg.surface, marginBottom: space[2] },
   // Eigene Blase ist Lila: Karte auf dem Grund der Seite, damit Foto und Schrift ruhig stehen
@@ -310,4 +310,4 @@ const styles = StyleSheet.create({
    */
   composerMono: { backgroundColor: color.bg.screen, ...groundStyle, borderColor: color.text.primary, borderWidth: stroke.primary, paddingVertical: space[4] - stroke.primary, paddingLeft: space[16] - stroke.primary, paddingRight: space[4] - stroke.primary },
   sendOffMono: { backgroundColor: 'transparent', borderWidth: stroke.primary, borderColor: color.text.primary },
-});
+}));

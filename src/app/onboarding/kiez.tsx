@@ -11,10 +11,11 @@ import { salutation } from '../../data/format';
 import { findPlace, LocationDenied, postalCodeOf } from '../../data/location';
 import { POSTAL_CODE_REQUIRED } from '../../data/testPhase';
 import { useStore } from '../../data/store';
-import { color, text } from '../../theme/tokens';
+import { themed, color, text } from '../../theme/tokens';
 import { t } from '../../data/texts';
 import { useNudge } from '../../components/Nudge';
 import { useGoBack } from '../../lib/goBack';
+import { useLook } from '../../theme/look';
 
 type Step = 'start' | 'searching' | 'found' | 'manual';
 
@@ -24,6 +25,7 @@ type Step = 'start' | 'searching' | 'found' | 'manual';
  * Gespeichert wird nur dieser Kiez. Aus dem Konto (`from=app`) lässt er sich jederzeit neu bestimmen.
  */
 export default function Kiez() {
+  useLook();
   const router = useRouter();
   const goBack = useGoBack();
   /** `from=app`: aus der App heraus aufgerufen, danach zurück statt weiter im Onboarding */
@@ -133,6 +135,6 @@ export default function Kiez() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   problem: { ...text.body, color: color.accent.signal },
-});
+}));

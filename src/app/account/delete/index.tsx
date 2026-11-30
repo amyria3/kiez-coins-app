@@ -13,12 +13,14 @@ import { useStore } from '../../../data/store';
 import { t } from '../../../data/texts';
 import { useNudge } from '../../../components/Nudge';
 import { useGoBack } from '../../../lib/goBack';
+import { useLook } from '../../../theme/look';
 
 /**
  * Route `account/delete`. Figma: `account/delete`. Löscht Fotos, Profil, Challenges, Kommentare
  * und Zahlungsdaten (Apple-Pflicht, DSGVO) über die Datenbankfunktion `delete_my_account`.
  */
 export default function DeleteAccount() {
+  useLook();
   const router = useRouter();
   const goBack = useGoBack();
   const { profile, challenges, currentUserId, mode } = useStore();

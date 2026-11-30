@@ -4,9 +4,11 @@ import { ResultScreen } from '../../../components/Screen';
 import { salutation } from '../../../data/format';
 import { useStore } from '../../../data/store';
 import { t } from '../../../data/texts';
+import { useLook } from '../../../theme/look';
 
 /** Route `account/support/success`. Figma: `account/support/success`. */
 export default function SupportSuccess() {
+  useLook();
   const router = useRouter();
   const { profile } = useStore();
   return (

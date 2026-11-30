@@ -3,18 +3,15 @@ import { Image } from 'expo-image';
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 
 import type { ImageSource } from '../data/types';
-import { isMono } from '../theme/look';
+import { appLook } from '../theme/look';
 import { serviceItems } from '../data/digitalCard.mjs';
-import { color, radius, space, text } from '../theme/tokens';
+import { themed, color, radius, space, text } from '../theme/tokens';
 import { Text } from './T';
 
 /**
  * Platzhalter für ein leeres Schaufenster (Daria, 2026-11-11): Verlauf statt Titelbild, schwarzer Kreis mit dem
  * Kater als Logo, ein erster Post zum Ansehen. Die öffentliche Seite (api/s.mjs) zeigt dasselbe.
  */
-
-/** Verlauf aus den Markenfarben Lila, Rosa, Pfirsich, wie auf kiezcoins.de/s/<kurzname> */
-export const COVER_GRADIENT = color.showcasePlaceholder.cover;
 
 /** Darias Kater-Maske (Cat-Avatar-Mask.svg), 35 × 31 */
 export const KATER_MASK =
@@ -36,9 +33,10 @@ function Gradient({ id }: { id: string }) {
     <Svg width="100%" height="100%" preserveAspectRatio="none" viewBox="0 0 160 90" style={StyleSheet.absoluteFill}>
       <Defs>
         <LinearGradient id={id} x1="0" y1="0" x2="1" y2="1">
-          <Stop offset="0" stopColor={COVER_GRADIENT[0]} />
-          <Stop offset="0.55" stopColor={COVER_GRADIENT[1]} />
-          <Stop offset="1" stopColor={COVER_GRADIENT[2]} />
+          {/* Verlauf aus den Markenfarben Lila, Rosa, Pfirsich, wie auf kiezcoins.de/s/<kurzname> */}
+          <Stop offset="0" stopColor={color.showcasePlaceholder.cover[0]} />
+          <Stop offset="0.55" stopColor={color.showcasePlaceholder.cover[1]} />
+          <Stop offset="1" stopColor={color.showcasePlaceholder.cover[2]} />
         </LinearGradient>
       </Defs>
       <Rect x="0" y="0" width="160" height="90" fill={`url(#${id})`} />
@@ -75,7 +73,7 @@ export function ShowcaseLogo({
   const ink = tone?.mask ?? color.showcasePlaceholder.mask;
   // Mono: der Strich-Kater aus dem Fashionable-Logo (assets/brand/logo-mono.svg im Tag fashionable-archiv),
   // Daria, 2026-11-28: „Bitte das Katzenbild nehmen, das wir ursprünglich als Logo für Fashionable entwickelt haben“
-  if (isMono) {
+  if (appLook.isMono) {
     return (
       <View
         style={[round, style, styles.katerCircle, tone && { backgroundColor: tone.circle }]}
@@ -175,7 +173,7 @@ export function PlaceholderText({ children }: { children: string }) {
   return <Text style={styles.empty}>{children}</Text>;
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   clip: { overflow: 'hidden' },
   // Schwarz in beiden Looks (Daria, 2026-11-11)
   katerCircle: { backgroundColor: color.showcasePlaceholder.circle, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
@@ -200,4 +198,4 @@ const styles = StyleSheet.create({
   posterNumber: { ...text.caption, fontVariant: ['tabular-nums'] },
   posterItem: { ...text.metricSm, flex: 1 },
   empty: { ...text.caption, color: color.text.secondary, fontStyle: 'italic' },
-});
+}));

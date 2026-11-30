@@ -19,7 +19,7 @@ import {
   type ShowcaseEvent,
 } from '../data/showcase';
 import { t } from '../data/texts';
-import { color, radius, size, space, text } from '../theme/tokens';
+import { themed, color, radius, size, space, text } from '../theme/tokens';
 
 /**
  * Termin aus einem Schaufenster (Daria, 2026-11-10): „Speichern“ legt ihn in Routine ab, „In meine anderen Kalender“
@@ -217,7 +217,7 @@ export function ShowcaseEventCard({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   // Wenig Rundung wie die Posts im Feed (Daria, 2026-11-10)
   card: { borderRadius: radius.post, backgroundColor: color.bg.surface, overflow: 'hidden' },
   image: { width: '100%', aspectRatio: 16 / 9 },
@@ -249,4 +249,4 @@ const styles = StyleSheet.create({
   compactActions: { flexDirection: 'row', alignItems: 'center', gap: space[16], marginTop: space[6] },
   compactLinks: { flexDirection: 'row', gap: space[16], marginTop: space[2] },
   compactLink: { ...text.caption, color: color.showcaseCards.inkSoft, textDecorationLine: 'underline', textDecorationColor: color.showcaseCards.underlineOnCard },
-});
+}));

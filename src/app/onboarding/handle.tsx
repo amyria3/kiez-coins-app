@@ -12,10 +12,11 @@ import { SubScreen } from '../../components/Screen';
 import { useAuth } from '../../data/auth';
 import { saveHandle, takenHandles } from '../../data/remote';
 import { useStore } from '../../data/store';
-import { color, text } from '../../theme/tokens';
+import { themed, color, text } from '../../theme/tokens';
 import { useNudge } from '../../components/Nudge';
 import { useGoBack } from '../../lib/goBack';
 import { t } from '../../data/texts';
+import { useLook } from '../../theme/look';
 
 // Kater-Vorschläge aus zwei Wortlisten. Die App schlägt nur Namen vor, die noch frei sind (Daria, 28.10.2026).
 const NAMES = [
@@ -36,6 +37,7 @@ function candidates(count: number): string[] {
  * Seit 28.10.2026 (Daria) auch das grammatische Geschlecht auf dieser Seite; der Schritt „Ansprache“ entfällt.
  */
 export default function Handle() {
+  useLook();
   const router = useRouter();
   const goBack = useGoBack();
   const { profile, mode, dispatch } = useStore();
@@ -123,6 +125,6 @@ export default function Handle() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   label: { ...text.caption, color: color.text.secondary },
-});
+}));

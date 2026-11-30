@@ -15,7 +15,7 @@ import { ScrollToView } from './routine/shared';
 import { publishRoutineData, useRoutineVersion } from '../data/routineView';
 import { addDays, archiveReminder, capitalize, kindOf, loadReminders, localDate, postponeReminder, skipReminderToday, undoPostpone, undoReminderDone, undoReminderSkip, type Reminder, type ReminderEnd } from '../data/reminders';
 import { t } from '../data/texts';
-import { color, space, groundStyle } from '../theme/tokens';
+import { themed, color, space, groundStyle } from '../theme/tokens';
 
 /**
  * Inhalt der Routine (Daria, 2026-11-09/10): Deine Erinnerungen mit Fortschritt der Woche, oben der Kater.
@@ -249,7 +249,7 @@ export function RoutineContent({
 /** Platz über dem Stapel, damit der Tageskopf beim Springen zu sehen bleiben */
 const STACK_HEAD_ROOM = 72;
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.bg.screen, ...groundStyle },
   center: { flex: 1, justifyContent: 'center' },
   centerScroll: { flexGrow: 1, justifyContent: 'center' },
@@ -257,4 +257,4 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: space[16], paddingTop: space[16], gap: space[24] },
   /** Mehr Luft zwischen Kalender und Gruppen */
   contentFlat: { gap: space[32] },
-});
+}));

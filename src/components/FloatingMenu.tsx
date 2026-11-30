@@ -4,7 +4,8 @@ import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { placeMenu, type Rect } from '../lib/menuPlacement';
-import { color, radius, scheme, space, stroke } from '../theme/tokens';
+import { themed, color, radius, space, stroke } from '../theme/tokens';
+import { appLook } from '../theme/look';
 
 export type { Rect } from '../lib/menuPlacement';
 
@@ -61,7 +62,7 @@ export function FloatingMenu({
       accessibilityRole="menu"
       onLayout={(e) => report(e.nativeEvent.layout.width)}
     >
-      <BlurView intensity={40} tint={scheme} style={StyleSheet.absoluteFill} pointerEvents="none" />
+      <BlurView intensity={40} tint={appLook.scheme} style={StyleSheet.absoluteFill} pointerEvents="none" />
       <View style={[StyleSheet.absoluteFill, styles.tint]} pointerEvents="none" />
       <ScrollView
         style={styles.scroll}
@@ -78,7 +79,7 @@ export function FloatingMenu({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   menu: {
     position: 'absolute',
     zIndex: 100,
@@ -96,4 +97,4 @@ const styles = StyleSheet.create({
   tint: { backgroundColor: color.bg.menu },
   // Eigene Ebene: Sonst liegen Blur und Tönung im Web über den Einträgen
   scroll: { position: 'relative', flexGrow: 0, flexShrink: 1 },
-});
+}));

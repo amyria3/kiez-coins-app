@@ -11,8 +11,8 @@ import { errorText } from '../data/remote';
 import { useStore } from '../data/store';
 import type { User } from '../data/types';
 import { useAccentColor, useFocusColor } from '../theme/signal';
-import { isMono } from '../theme/look';
-import { color, radius, space, stroke, text, groundStyle } from '../theme/tokens';
+import { appLook } from '../theme/look';
+import { themed, color, radius, space, stroke, text, groundStyle } from '../theme/tokens';
 import { Avatar } from './AuthorRow';
 import { Button } from './Button';
 import { Dialog } from './Dialog';
@@ -372,7 +372,7 @@ function NoteField({ value, onChange }: { value: string; onChange: (v: string) =
       multiline
       numberOfLines={1}
       accessibilityLabel={t('Notiz zum Post')}
-      style={[text.body, styles.note, isMono && styles.noteMono, focused && { borderColor: focusColor }]}
+      style={[text.body, styles.note, appLook.isMono && styles.noteMono, focused && { borderColor: focusColor }]}
     />
   );
 }
@@ -423,7 +423,7 @@ function AllFriends({ friends, selected, onToggle, onDone }: { friends: User[]; 
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   message: { color: color.text.secondary },
   spinner: { alignSelf: 'flex-start' },
   pressed: { opacity: 0.7 },
@@ -488,4 +488,4 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-});
+}));

@@ -2,7 +2,7 @@ import type { ComponentProps, ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { t } from '../../data/texts';
-import { color, space, text } from '../../theme/tokens';
+import { themed, color, space, text } from '../../theme/tokens';
 import { Text } from '../T';
 import { CardActions } from './CardActions';
 import { DigitalCard } from './DigitalCard';
@@ -50,11 +50,11 @@ export function BusinessCard({ notice, wide, ...actions }: Props) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   page: { gap: space[24] },
   // Spaltenbreiten wie die Desktop-Fassung der App und kiezcoins.de/s/<kurzname> (WEB_WIDE_MAX_WIDTH)
   wide: { flexDirection: 'row', alignItems: 'flex-start', gap: space[40] },
   wideCard: { flex: 1, maxWidth: 620 },
   wideSide: { width: 340, gap: space[24] },
   body: { ...text.body, color: color.text.primary },
-});
+}));

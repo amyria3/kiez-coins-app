@@ -4,7 +4,7 @@ import { AccessibilityInfo, Animated, Easing, Platform, Pressable, StyleSheet, V
 import Svg, { Path, SvgXml } from 'react-native-svg';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { color, page, space, text, groundStyle } from '../theme/tokens';
+import { themed, color, page, space, text, groundStyle } from '../theme/tokens';
 import { useColumnGap } from '../theme/layout';
 import { iconSvgs } from './icons/svgs';
 import { Text } from './T';
@@ -210,7 +210,7 @@ function QuestRoute({ quests }: { quests: Quest[] }) {
 }
 
 /** Herz ohne die Striche an der Seite: nur der Umriss, erster Teilpfad (Daria, 2026-11-28) */
-const PLAIN_HEART = iconSvgs.heart.svg(color.accent.affection).replace(/Z M[^"]*"/, 'Z"');
+const plainHeart = () => iconSvgs.heart.svg(color.accent.affection).replace(/Z M[^"]*"/, 'Z"');
 
 const HEARTS = [
   { x: -18, delay: 120, size: 14 },
@@ -343,7 +343,7 @@ function Gift({ open, seenKey, share, index, replay = 0, tint }: { open: boolean
                 },
               ]}
             >
-              <SvgXml xml={PLAIN_HEART} width={(heartIcon.width / heartIcon.height) * h.size} height={h.size} />
+              <SvgXml xml={plainHeart()} width={(heartIcon.width / heartIcon.height) * h.size} height={h.size} />
             </Animated.View>
           ))
         : null}
@@ -377,7 +377,7 @@ function Gift({ open, seenKey, share, index, replay = 0, tint }: { open: boolean
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   bar: { height: 8, borderRadius: 4, backgroundColor: color.progress.track, overflow: 'hidden' },
   fill: { height: 8, borderRadius: 4, backgroundColor: color.progress.fill },
   route: {},
@@ -401,4 +401,4 @@ const styles = StyleSheet.create({
   gift: { width: GIFT_W + 8, height: GIFT_H, alignItems: 'center' },
   part: { position: 'absolute', left: 4, width: GIFT_W, overflow: 'hidden' },
   heart: { position: 'absolute', top: GIFT_H * 0.3, left: GIFT_W / 2 - 4 },
-});
+}));

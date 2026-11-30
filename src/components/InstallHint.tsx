@@ -8,7 +8,7 @@ import { Text } from './T';
 import { t } from '../data/texts';
 
 import { Icon } from './icons/Icon';
-import { color, radius, space, text } from '../theme/tokens';
+import { themed, color, radius, space, text } from '../theme/tokens';
 import { Button } from './Button';
 import { KaterCircle } from './Content';
 
@@ -95,7 +95,7 @@ export function InstallHint() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   wrap: { position: 'absolute', left: space[16], right: space[16], zIndex: 20 },
   card: {
     borderRadius: radius.lg,
@@ -108,4 +108,4 @@ const styles = StyleSheet.create({
   steps: { ...text.body, color: color.text.secondary },
   // Der Hauptknopf der App (Button), links unter dem Text (2026-11-30)
   button: { alignSelf: 'flex-start', marginTop: space[4] },
-});
+}));

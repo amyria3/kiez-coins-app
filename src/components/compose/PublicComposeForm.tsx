@@ -16,7 +16,7 @@ import { VeryPrivateSwitch } from './VeryPrivateSwitch';
 import { CrosspostRow } from './CrosspostRow';
 import { nothingToSave } from '../Nudge';
 import { useComposeContent, type ComposeContent } from './compose';
-import { color, text } from '../../theme/tokens';
+import { themed, color, text } from '../../theme/tokens';
 
 const uriOf = (photo?: ImageSource) =>
   typeof photo === 'object' && photo && 'uri' in photo && typeof photo.uri === 'string' ? photo.uri : undefined;
@@ -188,7 +188,7 @@ export function usePublicComposeForm(
   return { fields, buttons };
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   hint: { ...text.hint, color: color.text.secondary },
   error: { ...text.hint, color: color.accent.error },
-});
+}));

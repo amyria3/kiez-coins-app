@@ -9,7 +9,7 @@ import { IconButton } from './IconButton';
 import { Text } from './T';
 import { t } from '../data/texts';
 import { useAppDimensions } from '../theme/layout';
-import { color, space, text, withAlpha, groundStyle } from '../theme/tokens';
+import { themed, color, space, text, withAlpha, groundStyle } from '../theme/tokens';
 
 /**
  * Profilbild zuschneiden (Daria, 29.10.2026): Foto im Kreis verschieben und zoomen, dann „Übernehmen“.
@@ -188,7 +188,7 @@ export function AvatarCropper({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.bg.screen, ...groundStyle, alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: space[24] },
   head: { alignSelf: 'stretch', gap: space[8] },
   title: { ...text.headline, color: color.text.primary },
@@ -199,4 +199,4 @@ const styles = StyleSheet.create({
   zoomRow: { flexDirection: 'row', alignItems: 'center', gap: space[16] },
   zoomText: { ...text.caption, color: color.text.secondary, minWidth: 48, textAlign: 'center' },
   actions: { alignSelf: 'stretch', gap: space[8] },
-});
+}));

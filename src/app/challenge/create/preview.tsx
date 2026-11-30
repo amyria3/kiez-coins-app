@@ -17,7 +17,7 @@ import { CoinsIcon, LivingCrystal } from '../../../components/icons/Brand';
 import { HeroScreen } from '../../../components/Screen';
 import { formatBountyShort } from '../../../data/format';
 import { useCurrentUser, useStore } from '../../../data/store';
-import { color, motion, radius, size, space, stroke, text, groundStyle } from '../../../theme/tokens';
+import { themed, color, motion, radius, size, space, stroke, text, groundStyle } from '../../../theme/tokens';
 import { useAppDimensions } from '../../../theme/layout';
 import { photoTextInput, useDraft } from './_layout';
 import { useGoBack } from '../../../lib/goBack';
@@ -27,6 +27,7 @@ import { participationText } from '../../../data/weChallenge';
 import { sharedBountyText } from '../../../data/coins';
 import { crosspostChallenge, loadCrosspostSelection, useCrosspostEnabled } from '../../../data/crosspost';
 import { t } from '../../../data/texts';
+import { useLook } from '../../../theme/look';
 
 /** Breite des ausgeblurrten Rands links und rechts (schmal, Daria 22.10.2026) */
 const EDGE = space[8];
@@ -52,6 +53,7 @@ const BAR = 52 + space[12];
  * „Bearbeiten“ zurück zu Schritt 2.
  */
 export default function CreatePreview() {
+  useLook();
   const router = useRouter();
   const goBack = useGoBack();
   const insets = useSafeAreaInsets();
@@ -343,7 +345,7 @@ export default function CreatePreview() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.bg.screen, ...groundStyle },
   flex: { flex: 1 },
   window: { position: 'absolute', borderRadius: WINDOW_RADIUS, overflow: 'hidden' },
@@ -381,4 +383,4 @@ const styles = StyleSheet.create({
   eden: { color: color.accent.confirmation },
   description: { ...text.reading, color: color.text.secondary },
   authorBlock: { borderTopWidth: stroke.ultraThin, borderTopColor: color.line.hairline },
-});
+}));

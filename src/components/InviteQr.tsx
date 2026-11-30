@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 
-import { radius, space } from '../theme/tokens';
+import { themed, radius, space } from '../theme/tokens';
 import { t } from '../data/texts';
 
 /**
@@ -18,11 +18,11 @@ export function InviteQr({ value, label = t('Instant-Verbindung zum Scannen'), s
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   tile: {
     alignSelf: 'center',
     padding: space[16],
     borderRadius: radius.md,
     backgroundColor: '#FFFFFF',
   },
-});
+}));

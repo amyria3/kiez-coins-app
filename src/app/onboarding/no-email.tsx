@@ -11,11 +11,12 @@ import { MIN_PASSWORD, useAuth } from '../../data/auth';
 import { loadOwnProfile } from '../../data/remote';
 import { useStore } from '../../data/store';
 import { supabase } from '../../lib/supabase';
-import { space } from '../../theme/tokens';
+import { themed, space } from '../../theme/tokens';
 import { useNudge } from '../../components/Nudge';
 import { t } from '../../data/texts';
 import { homeAfterOnboarding } from '../../data/pendingInvite';
 import { useGoBack } from '../../lib/goBack';
+import { useLook } from '../../theme/look';
 
 const isEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 
@@ -27,6 +28,7 @@ const isEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim(
  * (der Deckname steht ja schon).
  */
 export default function NoEmail() {
+  useLook();
   const router = useRouter();
   const goBack = useGoBack();
   const { dispatch } = useStore();
@@ -140,6 +142,6 @@ export default function NoEmail() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   fields: { gap: space[8] },
-});
+}));

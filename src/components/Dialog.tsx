@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { t } from '../data/texts';
-import { color, radius, space, stroke, text } from '../theme/tokens';
+import { themed, color, radius, space, stroke, text } from '../theme/tokens';
 import { Frost } from './Glass';
 import { KeyboardArea } from './Keyboard';
 import { Text } from './T';
@@ -49,7 +49,7 @@ export function Dialog({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   backdrop: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, zIndex: 1000 },
   fill: { flex: 1 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: space[24] },
@@ -59,4 +59,4 @@ const styles = StyleSheet.create({
   title: { ...text.title, color: color.text.primary },
   message: { ...text.body, color: color.text.secondary },
   buttons: { marginTop: space[16], gap: space[8] },
-});
+}));

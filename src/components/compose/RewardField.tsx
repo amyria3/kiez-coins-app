@@ -4,7 +4,7 @@ import { StyleSheet } from 'react-native';
 import { bountyPresets, bountyRange, COINS_MAX_PER_PERSON, COINS_MIN_PER_PERSON, sharedBountyText } from '../../data/coins';
 import { formatEuro } from '../../data/format';
 import { t } from '../../data/texts';
-import { color, text } from '../../theme/tokens';
+import { themed, color, text } from '../../theme/tokens';
 import { FieldGroup, Notice } from '../Content';
 import { Chip, ChipGroup, SwitchRow, TextField } from '../Form';
 import type { Nudge } from '../Nudge';
@@ -179,6 +179,6 @@ export function RewardField({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   secondary: { ...text.caption, color: color.text.secondary },
-});
+}));

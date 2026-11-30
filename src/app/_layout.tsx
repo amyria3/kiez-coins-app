@@ -42,12 +42,12 @@ import { KeyboardProvider } from '../components/Keyboard';
 import { FriendInviteNotice } from '../components/FriendInviteNotice';
 import { BadgeNotice } from '../components/BadgeNotice';
 import { UpdateHint } from '../components/UpdateHint';
-import { color, grain, groundStyle, scheme } from '../theme/tokens';
+import { color, grain, groundStyle } from '../theme/tokens';
 import { ErrorScreen } from '../components/ErrorScreen';
 import { setLastScreen } from '../lib/errorReport';
 import { HeartBurst } from '../components/HeartBurst';
 import { markIntroDone } from '../lib/intro';
-import { paintLookPage } from '../theme/look';
+import { appLook, paintLookPage, useLook } from '../theme/look';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -141,6 +141,8 @@ export default function RootLayout() {
 
 function RootStack() {
   const { loading } = useAuth();
+  // Look gewechselt: Leiste, Grund der Seite und Navigator neu zeichnen; die Seiten selbst rufen useLook ebenfalls
+  const lookChanges = useLook();
   // Neue Sprache: Navigation neu aufbauen, damit jeder Screen die neuen Texte zeigt. Nur bei einem Wechsel durch
   // Dich, nicht beim Laden der gespeicherten Sprache (getLanguageChanges, Daria, 2026-11-13).
   useTexts();
@@ -153,13 +155,13 @@ function RootStack() {
   useEffect(() => {
     if (intro) return;
     markIntroDone();
-    paintLookPage({ ground: color.bg.screen, ink: color.text.primary, scheme, grain });
+    paintLookPage({ ground: color.bg.screen, ink: color.text.primary, scheme: appLook.scheme, grain: grain() });
     // Zahnräder aus public/index.html; sonst räumt sie StartKater weg
     if (Platform.OS === 'web' && typeof document !== 'undefined') {
       document.getElementById('boot')?.remove();
       document.getElementById('boot-moment')?.remove();
     }
-  }, [intro]);
+  }, [intro, lookChanges]);
   useEffect(() => setLastScreen(pathname), [pathname]);
   // Android-App: Tippen auf eine Push-Nachricht öffnet ihre Seite (Daria, 2026-11-16; Web macht das der Service Worker)
   const router = useRouter();
@@ -174,7 +176,7 @@ function RootStack() {
       {loading ? null : (
         <>
         {/* Während der Startanimation helle Statusleiste: ihr Grund ist in jedem Look dunkel (Daria, 2026-11-28) */}
-        <StatusBar style={intro || scheme === 'dark' ? 'light' : 'dark'} />
+        <StatusBar style={intro || appLook.scheme === 'dark' ? 'light' : 'dark'} />
         {/* Hinweise erst nach dem Startbildschirm, sonst liegen sie über ihm oder laufen ungesehen darunter ab */}
         {intro ? null : <BadgeNotice />}
         {/* Desktop-Fassung ab 680 px (`DESKTOP_FROM`): Seitenleiste links, Inhalt in Lesebreite (Daria, 2026-11-28, components/DesktopNav.tsx) */}

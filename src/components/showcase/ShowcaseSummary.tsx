@@ -5,7 +5,7 @@ import { useFocusEffect } from 'expo-router';
 
 import { loadShowcaseSummary, type ShowcaseSummary as Summary } from '../../data/showcaseCard';
 import { localeTag, t } from '../../data/texts';
-import { color, radius, space, text } from '../../theme/tokens';
+import { themed, color, radius, space, text } from '../../theme/tokens';
 import { FieldGroup } from '../Content';
 import { Text } from '../T';
 
@@ -113,7 +113,7 @@ function Tile({ value, label, detail }: { value: number; label: string; detail: 
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   // Zwei Kacheln nebeneinander, auf schmalen Geräten untereinander
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space[8] },
   tile: {
@@ -131,4 +131,4 @@ const styles = StyleSheet.create({
   label: { ...text.bodyStrong, color: color.text.primary },
   detail: { ...text.caption, color: color.text.secondary },
   meta: { ...text.caption, color: color.text.secondary },
-});
+}));

@@ -9,6 +9,7 @@ import { useAuth, visibleEmail } from '../../data/auth';
 import { t } from '../../data/texts';
 import { useNudge } from '../../components/Nudge';
 import { useGoBack } from '../../lib/goBack';
+import { useLook } from '../../theme/look';
 
 const isEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 const MIN_DIGITS = 6;
@@ -19,6 +20,7 @@ const MAX_DIGITS = 8;
  * Supabase schickt einen Code an die neue Adresse (Vorlage „Change Email Address“ mit `{{ .Token }}`).
  */
 export default function ChangeEmail() {
+  useLook();
   const goBack = useGoBack();
   const { session, requestEmailChange, confirmEmailChange } = useAuth();
   const [email, setEmail] = useState('');

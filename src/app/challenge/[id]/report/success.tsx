@@ -1,9 +1,11 @@
 import { useRouter } from 'expo-router';
 
 import { ResultScreen } from '../../../../components/Screen';
+import { useLook } from '../../../../theme/look';
 
 /** Route `challenge/[id]/report/success`. */
 export default function ChallengeFlagSuccess() {
+  useLook();
   const router = useRouter();
   return (
     <ResultScreen

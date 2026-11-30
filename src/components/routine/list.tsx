@@ -11,13 +11,14 @@ import { localeTag, t } from '../../data/texts';
 import { eventOver, isUrgent, restingOf, sortAgenda, sortByUrgency } from '../../data/urgency';
 import { RoutineCalendarStages } from './calendar';
 import { CalendarCard, EventCard, SavedCard, TaskCard } from './cards';
-import { MUSTARD, OLIVE, POWDER, SHOWCASE } from './constants';
 import { PastDay } from './pastDay';
 import { Motion, PageLock, Saved, noLock, useLater, useNow } from './shared';
 import { DayHead, DayHeadExtra, DayStack, SortButton } from './stack';
 import { stackStyles, styles } from './styles';
 import { setKaterLine, setRoutineDay, useRoutineDay } from '../../data/routineView';
 import { Text } from '../T';
+import { color } from '../../theme/tokens';
+import { useLook } from '../../theme/look';
 
 type DayCards = { tasks: Reminder[]; fixed: Reminder[]; events: CalendarEvent[]; optional: Reminder[]; saved: Saved[] };
 
@@ -73,6 +74,7 @@ export const RoutineList = memo(function RoutineList({
   /** Kalender in der Liste; im Feed liegt er hinter den Umschaltern (Daria, 2026-11-14) */
   showCalendar?: boolean;
 }) {
+  useLook();
   const motion = useCardMotion();
   const now = useNow();
   const { later, snooze } = useLater();
@@ -167,19 +169,19 @@ export const RoutineList = memo(function RoutineList({
     const openAgenda = agenda.filter((i) => i.kind === 'event' || !restingOf(i.reminder));
     const doneAgenda = agenda.filter((i) => i.kind === 'reminder' && restingOf(i.reminder));
     const agendaCard = (i: (typeof agenda)[number]) =>
-      i.kind === 'event' ? <CalendarCard key={`e:${i.event.id}`} event={i.event} /> : eventCard(i.reminder, OLIVE);
+      i.kind === 'event' ? <CalendarCard key={`e:${i.event.id}`} event={i.event} /> : eventCard(i.reminder, color.routine.fixed);
     cards.push(
       ...openAgenda.map(agendaCard),
       ...d.tasks.filter((r) => !restingOf(r)).map(taskCard),
-      ...d.optional.map((r) => eventCard(r, POWDER)),
+      ...d.optional.map((r) => eventCard(r, color.routine.saved)),
       ...d.saved.map((e) => <SavedCard key={`s:${e.id}`} event={e} onChanged={onChanged} />),
       ...d.tasks.filter(restingOf).map(taskCard),
       ...doneAgenda.map(agendaCard),
     );
     groups.push(
-      { key: 'termine', name: 'Termine', dot: OLIVE, cards: [...openAgenda.map(agendaCard), ...d.optional.map((r) => eventCard(r, POWDER)), ...doneAgenda.map(agendaCard)] },
-      { key: 'erinnerungen', name: 'Erinnerungen', dot: MUSTARD, cards: [...d.tasks.filter((r) => !restingOf(r)).map(taskCard), ...d.tasks.filter(restingOf).map(taskCard)] },
-      { key: 'gespeichert', name: 'Gespeichert', dot: SHOWCASE, cards: d.saved.map((e) => <SavedCard key={`s:${e.id}`} event={e} onChanged={onChanged} />) },
+      { key: 'termine', name: 'Termine', dot: color.routine.fixed, cards: [...openAgenda.map(agendaCard), ...d.optional.map((r) => eventCard(r, color.routine.saved)), ...doneAgenda.map(agendaCard)] },
+      { key: 'erinnerungen', name: 'Erinnerungen', dot: color.routine.task, cards: [...d.tasks.filter((r) => !restingOf(r)).map(taskCard), ...d.tasks.filter(restingOf).map(taskCard)] },
+      { key: 'gespeichert', name: 'Gespeichert', dot: color.routine.showcase, cards: d.saved.map((e) => <SavedCard key={`s:${e.id}`} event={e} onChanged={onChanged} />) },
     );
     // Pille oben (Daria, 2026-11-28): „Du hast Dir vorgenommen: … Du hast heute außerdem ganze 3 Termine. WTF.“
     // Heute spricht der Kater nach Tageszeit (Daria, 2026-11-30), die Uhrzeit läuft mit `now` jede Minute mit

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { color, space, groundStyle } from '../theme/tokens';
+import { themed, color, space, groundStyle } from '../theme/tokens';
 import { useDesktop, usePageGutter } from '../theme/layout';
 import { FixedBarContext } from './Nudge';
 
@@ -25,7 +25,7 @@ export function ActionBar({ children, inline }: { children: ReactNode; inline?: 
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   bar: {
     backgroundColor: color.bg.screen, ...groundStyle,
     paddingTop: space[12],
@@ -34,4 +34,4 @@ const styles = StyleSheet.create({
   barDesk: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[12] },
   // Abstand zum Inhalt darüber wie zwischen zwei Abschnitten
   inline: { marginTop: space[24] },
-});
+}));

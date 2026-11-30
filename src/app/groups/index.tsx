@@ -11,13 +11,15 @@ import { FEED_WALL_WIDTH, useDesktop } from '../../theme/layout';
 import { SubScreen } from '../../components/Screen';
 import { MAX_GROUPS } from '../../data/groups';
 import { useStore } from '../../data/store';
-import { color, radius, space, stroke, text } from '../../theme/tokens';
+import { themed, color, radius, space, stroke, text } from '../../theme/tokens';
 import { explain } from '../../components/Nudge';
 import { t } from '../../data/texts';
 import { useGoBack } from '../../lib/goBack';
+import { useLook } from '../../theme/look';
 
 /** Route `groups` („Deine Gruppen“): Liste, Gründen, Beitreten. Erreichbar aus dem Feed-Reiter und aus dem Konto. */
 export default function Groups() {
+  useLook();
   const router = useRouter();
   const goBack = useGoBack();
   const { groups } = useStore();
@@ -66,8 +68,8 @@ export default function Groups() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   // Register: Die Zeilen tragen ihre Linie oben, die letzte schließt unten ab
   list: { borderBottomWidth: 1, borderBottomColor: color.line.hairline },
   meta: { ...text.caption, color: color.text.secondary },
-});
+}));

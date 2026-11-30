@@ -24,7 +24,7 @@ import { useCalendarAvailable, useRoutineAvailable, useRoutineIsStandard } from 
 import { useStore } from '../data/store';
 import { t } from '../data/texts';
 import { PrivateSignalProvider } from '../theme/signal';
-import { color, space, text } from '../theme/tokens';
+import { themed, color, space, text } from '../theme/tokens';
 import { FieldGroup } from './Content';
 import { MODE_OF_TAB, Segments, TAB_OF_MODE, TabsNavigation } from './FeedHeader';
 import { ME_TABS } from './feed/feedConstants';
@@ -240,7 +240,7 @@ export function FeatureSwitches({ children }: { children?: ReactNode } = {}) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   // Mehr Luft vor jedem Abschnitt, damit sie sich trennen (Daria, 2026-11-09)
   wrap: { gap: space[32] + space[8] },
   row: { flexDirection: 'row', alignItems: 'center', gap: space[12], paddingVertical: space[4] },
@@ -248,4 +248,4 @@ const styles = StyleSheet.create({
   dim: { opacity: 0.5 },
   // Letzter sichtbarer Modus: bleibt an
   locked: { opacity: 0.5 },
-});
+}));

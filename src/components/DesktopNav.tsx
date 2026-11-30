@@ -3,8 +3,8 @@ import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { useFocusEffect, usePathname, useRouter } from 'expo-router';
 import Svg, { Path } from 'react-native-svg';
 
-import { color, font, markerShape, radius, sideNav, size, space, stroke, text, withAlpha, groundStyle } from '../theme/tokens';
-import { look } from '../theme/look';
+import { themed, color, font, markerShape, radius, sideNav, size, space, stroke, text, withAlpha, groundStyle } from '../theme/tokens';
+import { appLook } from '../theme/look';
 import { handShapePath } from './handShape';
 import { FancyFill } from './FancyFill';
 import { DESKTOP_ASIDE_WIDTH, DESKTOP_CONTENT_WIDTH, DESKTOP_FRAME_MAX, useDesktop } from '../theme/layout';
@@ -326,7 +326,7 @@ function Sidebar({ wide }: { wide: boolean }) {
   const toCard = () =>
     !card || active === 'card' ? undefined : router.push({ pathname: '/schaufenster/[id]/visitenkarte', params: { id: card.id } });
   const create = () => {
-    countButton('kamera-seitenleiste', look);
+    countButton('kamera-seitenleiste', appLook.look);
     (state?.onCreatePress ?? (() => router.dismissTo({ pathname: '/feed', params: { erstellen: '1' } })))();
   };
 
@@ -403,7 +403,7 @@ function Sidebar({ wide }: { wide: boolean }) {
           role={color.nav.create}
           selected={false}
           onPress={() => {
-            countButton('plus-seitenleiste', look);
+            countButton('plus-seitenleiste', appLook.look);
             router.push('/routine/new');
           }}
         />
@@ -539,7 +539,7 @@ export const GRID = space[48];
 const PAGE_GUTTER_DESK = gapsFor(1).gutter;
 const ROW_TWO = space[24] + space[4] + space[48] + GRID;
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   window: { flex: 1, backgroundColor: color.bg.screen, ...groundStyle },
   frame: { flex: 1, flexDirection: 'row', backgroundColor: color.bg.screen, ...groundStyle },
   // Sehr breite Fenster: Das Raster bleibt gleich, das Ganze steht mittig (wie bei großen Netzwerken üblich)
@@ -635,4 +635,4 @@ const styles = StyleSheet.create({
     borderWidth: stroke.thin,
     borderColor: color.bg.screen,
   },
-});
+}));

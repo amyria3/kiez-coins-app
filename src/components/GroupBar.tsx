@@ -7,7 +7,7 @@ import type { Challenge, Group, User } from '../data/types';
 import { joinedIds } from '../data/weChallenge';
 import { showcaseOfGroup, useShowcaseEnabled } from '../data/showcase';
 import { Avatar } from './AuthorRow';
-import { color, font, radius, size, space, stroke, text } from '../theme/tokens';
+import { themed, color, font, radius, size, space, stroke, text } from '../theme/tokens';
 import { FeedStateMessage } from './FeedStateMessage';
 import { Chip } from './Form';
 import { IconButton } from './IconButton';
@@ -248,7 +248,7 @@ export function GroupsEmpty({ onCreate, onJoin }: { onCreate: () => void; onJoin
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   wrap: { gap: space[8], paddingHorizontal: space[16] },
   // Name und Pfeil auf einer Linie mit dem Text im Hinweis darüber und in der Liste darunter (Daria, 30.10.2026)
   here: { flexDirection: 'row', alignItems: 'center', gap: space[4], paddingTop: space[4], paddingBottom: space[4], paddingHorizontal: space[16] },
@@ -281,4 +281,4 @@ const styles = StyleSheet.create({
   optionNameActive: { fontFamily: font.medium },
   flex: { flex: 1 },
   pressed: { opacity: 0.7 },
-});
+}));

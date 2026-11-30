@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 
-import { color, size } from '../theme/tokens';
+import { themed, color, size } from '../theme/tokens';
 import { Icon, type IconName } from './icons/Icon';
 
 type IconButtonProps = {
@@ -30,7 +30,7 @@ export function IconButton({ icon, accessibilityLabel, onPress, active, iconColo
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   base: {
     minWidth: size.touchTarget,
     minHeight: size.touchTarget,
@@ -38,4 +38,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   pressed: { opacity: 0.6 },
-});
+}));

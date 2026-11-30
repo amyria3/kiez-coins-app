@@ -7,7 +7,7 @@ import { sendCardMail, type CardMailResult, type Showcase } from '../data/showca
 import { useStore } from '../data/store';
 import { visibleEmail } from '../data/auth';
 import { t } from '../data/texts';
-import { color, radius, space, text } from '../theme/tokens';
+import { themed, color, radius, space, text } from '../theme/tokens';
 import { Button } from './Button';
 import { Notice } from './Content';
 import { EMAIL_FIELD, GIVEN_NAME_FIELD, NAME_FIELD, TextField } from './Form';
@@ -253,10 +253,10 @@ export function CardMailButton({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   wrap: { gap: space[16] },
   form: { gap: space[16] },
   panel: { padding: space[16], borderRadius: radius.md, backgroundColor: color.bg.surface },
   meta: { ...text.caption, color: color.text.secondary },
   body: { ...text.body, color: color.text.primary },
-});
+}));

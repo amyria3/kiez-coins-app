@@ -4,7 +4,7 @@ import { Platform } from 'react-native';
 import * as Linking from 'expo-linking';
 
 import { supabase } from '../lib/supabase';
-import { look } from '../theme/look';
+import { appLook } from '../theme/look';
 import { useFeature } from './unlock';
 import { loadCrosspostLook } from './crosspostLook';
 import { countButton } from './remote';
@@ -55,7 +55,7 @@ export function useCrosspostInterest(): [boolean, () => void] {
   const count = () => {
     if (counted) return;
     setCounted(true);
-    countButton(CROSSPOST_INTEREST_BUTTON, look);
+    countButton(CROSSPOST_INTEREST_BUTTON, appLook.look);
     AsyncStorage.setItem(INTEREST_KEY, '1').catch(() => undefined);
   };
   return [counted, count];

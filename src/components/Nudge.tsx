@@ -3,7 +3,7 @@ import { AccessibilityInfo, Alert, Dimensions, Platform, ScrollView, StyleSheet,
 import { Text } from './T';
 
 import { revealDelta, revealInBrowser, visibleSpan } from '../data/reveal.mjs';
-import { color, radius, space, stroke, text } from '../theme/tokens';
+import { themed, color, radius, space, stroke, text } from '../theme/tokens';
 import { keyboardMetrics } from './keyboardMetrics';
 
 /**
@@ -341,12 +341,12 @@ export function NudgeArea({ nudge, children }: { nudge: Nudge; children: ReactNo
 }
 
 // Fehlende Pflichtangaben in der Fehlerfarbe (Daria, 2026-11-12 und 13.11.: „Fehlermeldung“), nicht mehr im Lila
-export const nudgeStyles = StyleSheet.create({
+export const nudgeStyles = themed(() => StyleSheet.create({
   hint: { ...text.caption, color: color.accent.error },
-});
+}));
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   area: { gap: space[8], borderRadius: radius.md, borderWidth: stroke.thin, borderColor: 'transparent', margin: -space[8], padding: space[8] },
   areaActive: { borderColor: color.accent.error },
   hint: nudgeStyles.hint,
-});
+}));

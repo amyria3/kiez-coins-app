@@ -9,12 +9,14 @@ import { useStore } from '../../data/store';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { TOUR_OFFER_DELAY_MS, TOUR_OFFER_KEY } from '../../data/tour';
 import { useGoBack } from '../../lib/goBack';
+import { useLook } from '../../theme/look';
 
 /**
  * Route `onboarding/features`, Schritt 6 nach dem Kodex und letzter Schritt: Modi Privat, Gruppe und Kiez verbergen und den
  * Standard wählen (Daria, 27.10.2026), später in „Dein Konto › Funktionen“.
  */
 export default function OnboardingFeatures() {
+  useLook();
   const router = useRouter();
   const goBack = useGoBack();
   const { dispatch } = useStore();

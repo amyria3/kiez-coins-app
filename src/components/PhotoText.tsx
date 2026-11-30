@@ -3,7 +3,7 @@ import { PanResponder, Platform, StyleSheet, TextInput, View } from 'react-nativ
 
 import type { PhotoText as PhotoTextValue } from '../data/types';
 import { t } from '../data/texts';
-import { color, radius, space, text, withAlpha } from '../theme/tokens';
+import { themed, color, radius, space, text, withAlpha } from '../theme/tokens';
 import { Text } from './T';
 
 /**
@@ -34,7 +34,7 @@ export function PhotoTextOverlay({ value, size = 'feed' }: { value?: PhotoTextVa
 
 const clamp = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   label: {
     position: 'absolute',
     paddingHorizontal: space[8],
@@ -55,7 +55,7 @@ const styles = StyleSheet.create({
   layer: Platform.OS === 'web' ? ({ cursor: 'text', userSelect: 'none', touchAction: 'pan-y' } as object) : {},
   labelGrab: Platform.OS === 'web' ? ({ cursor: 'grab', touchAction: 'none' } as object) : {},
   input: { padding: 0, minWidth: 40, outlineStyle: 'none', caretColor: color.photoText } as never,
-});
+}));
 
 /**
  * Text direkt auf dem Foto schreiben (Daria, 30.10.2026): Tippen aufs Foto setzt den Text an diese Stelle und
