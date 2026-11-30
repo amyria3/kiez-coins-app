@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useFocusEffect, usePathname, useRouter } from 'expo-router';
 import Svg, { Path } from 'react-native-svg';
 
@@ -167,6 +167,22 @@ export function setAsideFit(px: number) {
   fitListeners.forEach((l) => l());
 }
 
+/**
+ * Innere Luft wächst mit dem Fenster (Daria, 2026-12-01: „Kann dieser padding mit der Erhöhung von vw ein bisschen
+ * dynamisch wachsen? Nicht so stark im Verhältnis zum padding außen … in einer mathematischen Kurve, die garantiert
+ * dass es ausgehend vom breiten-Minimum wenig wächst. Dann aber immer stärker“): Zu den 48 px zwischen Leiste, Mitte
+ * und rechter Spalte kommt `INNER_GROW · t²` dazu, mit t von 0 bei 1200 px (ab da gibt es alle drei Spalten) bis 1 bei
+ * 1920 px. Die Parabel steigt am Anfang kaum (1280: +1, 1440: +7, 1512: +12) und dann immer steiler (1728: +34,
+ * 1920: +64). Darüber bleibt es bei 112. Die Luft außen wächst schneller: Sie bekommt alles, was übrig bleibt.
+ */
+const INNER_GROW = space[32] + space[32];
+const INNER_FROM = 1200;
+const INNER_TO = 1920;
+export function innerGrow(windowWidth: number) {
+  const t = Math.min(1, Math.max(0, (windowWidth - INNER_FROM) / (INNER_TO - INNER_FROM)));
+  return Math.round(INNER_GROW * t * t);
+}
+
 /** Höchstens so weit darf eine Rollfläche vor der rechten Kante der Spalte enden, damit ihr Balken an den Fensterrand rückt */
 const EDGE_SLACK = 16;
 
@@ -179,6 +195,7 @@ export function DesktopFrame({ children }: { children: ReactNode }) {
   const asideUsed = useSyncExternalStore(subscribeAside, readAsideUsed, () => false);
   const extra = useSyncExternalStore(subscribeExtra, () => asideExtra, () => 0);
   const fit = useSyncExternalStore(subscribeFit, () => asideFit, () => 0);
+  const { width: windowWidth } = useWindowDimensions();
   // Rollbalken in der Farbe des Looks statt im Grau des Browsers (Daria, 2026-11-28: „Wieder ein Grauton“).
   // `scrollbar-color` vererbt sich, deshalb reicht die Angabe an <html>.
   useEffect(() => {
@@ -264,11 +281,12 @@ export function DesktopFrame({ children }: { children: ReactNode }) {
   const tail = air - PAGE_GUTTER_DESK;
   const asideOn = wideNav && asideUsed;
   const asideW = fit || DESKTOP_ASIDE_WIDTH;
-  const stageMax = width + (asideOn ? asideW + 2 * GRID - PAGE_GUTTER_DESK : tail);
+  const grow = labels ? innerGrow(windowWidth) : 0;
+  const stageMax = width + (asideOn ? asideW + 2 * GRID - PAGE_GUTTER_DESK + grow : tail);
   return (
     <View style={styles.window}>
-    <View style={[styles.frame, nav && styles.frameGrid]}>
-      {nav ? <Sidebar wide={labels} /> : null}
+    <View style={[styles.frame, nav && styles.frameGrid, nav && grow ? { maxWidth: DESKTOP_FRAME_MAX + 2 * grow } : null]}>
+      {nav ? <Sidebar wide={labels} grow={grow} /> : null}
       {/* Ab 1200 px ein festes Raster (Designprinzipien 2026-11-29): Seitenleiste, Inhalt und rechte Spalte liegen je
           48 px auseinander. Hat die Seite rechts etwas, füllt der Inhalt den Platz bis dorthin, damit zwischen Inhalt
           und rechter Spalte kein leerer Streifen bleibt (Daria, 2026-11-29). Breiter als `DESKTOP_FRAME_MAX` wächst
@@ -277,7 +295,7 @@ export function DesktopFrame({ children }: { children: ReactNode }) {
         <View ref={columnRef} style={[styles.column, { maxWidth: width }]}>{children}</View>
         {/* Rechte Spalte ab 1200 px. Sie nimmt nur Platz ein, wenn die Seite vorn etwas hineinlegt. */}
         {/* Ohne rechte Spalte derselbe Rand rechts wie links: 48 px bis zum Rand (Daria, 2026-11-29: „Wieder kein Space zur Scrolleiste“) */}
-        {nav && wideNav ? <View ref={setAsideHost} style={asideUsed ? [styles.aside, extra || fit ? { width: asideW + extra + GRID - PAGE_GUTTER_DESK } : null] : { width: tail }} /> : nav ? <View style={{ width: tail }} /> : null}
+        {nav && wideNav ? <View ref={setAsideHost} style={asideUsed ? [styles.aside, extra || fit || grow ? { width: asideW + extra + GRID - PAGE_GUTTER_DESK + grow, paddingLeft: GRID - PAGE_GUTTER_DESK + grow } : null] : { width: tail }} /> : nav ? <View style={{ width: tail }} /> : null}
       </View>
     </View>
     </View>
@@ -311,7 +329,7 @@ function sideAreaOf(pathname: string, cardId: string | undefined): SideArea | nu
   return 'showcase';
 }
 
-function Sidebar({ wide }: { wide: boolean }) {
+function Sidebar({ wide, grow = 0 }: { wide: boolean; grow?: number }) {
   const router = useRouter();
   const state = useSyncExternalStore(subscribe, read, read);
   const routineOn = useRoutineEnabled();
@@ -355,7 +373,7 @@ function Sidebar({ wide }: { wide: boolean }) {
     // Rollt, wenn das Fenster niedriger ist als die Leiste: „Posten“ bleibt dann unten erreichbar
     <ScrollView
       style={[styles.side, wide ? styles.sideWide : styles.sideRail]}
-      contentContainerStyle={[styles.sideContent, wide ? styles.sideContentWide : styles.sideContentRail]}
+      contentContainerStyle={[styles.sideContent, wide ? styles.sideContentWide : styles.sideContentRail, wide && grow ? { paddingRight: GRID - PAGE_GUTTER_DESK + grow } : null]}
       showsVerticalScrollIndicator={false}
       accessibilityRole="tablist"
     >
