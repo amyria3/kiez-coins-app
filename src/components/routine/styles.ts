@@ -159,7 +159,11 @@ export const styles = StyleSheet.create({
   },
   // Legende unter dem Monat (Klartext): Kreis und Wort dicht, zwischen den Paaren mehr Luft. 12 pt bis zu den Kreisen
   // darüber (6 pt Zeilenabstand plus 6 pt)
-  legend: { flexDirection: 'row', alignItems: 'center', gap: space[16], marginTop: space[6] },
+  // Drei Paare (2026-11-30): In der schmalen rechten Spalte bricht das dritte in die nächste Zeile
+  legend: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space[16], rowGap: space[4], marginTop: space[6] },
+  // Neu anfangen unter der Legende, bündig mit der linken Linie des Monats
+  // „Neu anfangen“ schwebt rechts unter dem Monat wie „Nach Typ sortieren“ (Daria, 2026-11-30)
+  restart: { alignSelf: 'flex-end', marginTop: space[8], opacity: 0.85 },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: space[6] },
   // Wie die Textzeile zum Tag darunter: beide zusammen erklären, was im Monat steht
   legendText: { ...text.bodySm, color: color.text.secondary },

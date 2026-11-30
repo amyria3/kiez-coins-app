@@ -1,20 +1,23 @@
 import { useRouter } from 'expo-router';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Animated, Easing, PanResponder, Platform, Pressable, Text as InlineText, StyleSheet, View } from 'react-native';
-import Svg, { Defs, Line, Pattern, Rect } from 'react-native-svg';
+import Svg, { Circle, Defs, Line, Path, Pattern, Rect } from 'react-native-svg';
 
 import { eventDate, eventTime, type CalendarEvent } from '../../data/calendar';
 import { weekdayShort } from '../../data/katerRoutine';
-import { addDays, capitalize, isoWeekday, loadRoutineDays, localDate, weekStart, type Reminder, type RoutineDays } from '../../data/reminders';
+import { addDays, capitalize, dayState, isoWeekday, loadRoutineDays, localDate, weekStart, type Reminder, type RoutineDays } from '../../data/reminders';
 import { CALENDAR_TOP, setCalendarLevel, setCalendarMonth, setComposeDay, setFocusCard, setRoutineDay, useCalendarLevel, useCalendarMonth, useExpandedCard, useKaterLine, useRoutineDay, type CalendarLevel } from '../../data/routineView';
 import { localeTag, t } from '../../data/texts';
-import { color } from '../../theme/tokens';
+import { color, space } from '../../theme/tokens';
+import { useDesktop, usePageGutter } from '../../theme/layout';
 import { isKlartext } from '../../theme/look';
-import { KaterCard } from '../Content';
 import { Text } from '../T';
+import { KaterCheckIn } from './checkIn';
+import { HandButton } from './cards';
 import { ComposeSlide } from './composeAside';
 import { HATCH, LEGEND_DAY } from './constants';
 import { Saved } from './shared';
+import { Drifting } from './stack';
 import { styles } from './styles';
 
 export function RoutineCalendar({
@@ -60,6 +63,10 @@ export function RoutineCalendar({
   // „Hatten wir nicht darüber gesprochen, dass ein Tipp auf den Tag das Erstellen eines neuen Termins öffnet?“).
   // Ohne gewählten Tag ist heute zu sehen.
   const router = useRouter();
+  // Am Desktop bleibt „Neu anfangen“ in der Spalte, am Handy schwebt es über den Rand
+  const desktop = useDesktop();
+  const wide = variant === 'month' || desktop;
+  const gutter = usePageGutter();
   const tapDay = (day: string) => {
     // Desktop, rechte Spalte: ein Tipp zeigt den Tag und schiebt „Neue Erinnerung“ in die Spalte (Daria, 2026-11-30)
     if (variant === 'month') {
@@ -143,8 +150,7 @@ export function RoutineCalendar({
   const today = localDate(now);
   const shownMonth = localDate(monthStart).slice(0, 7);
   const inMonth = (d: string) => d.slice(0, 7) === shownMonth;
-  const doneCount = days ? [...days.done].filter(inMonth).length : 0;
-  const missedCount = days ? [...days.missed].filter(inMonth).length : 0;
+  const counts = countDays(days, inMonth);
   // Aufgegeben und abgebrochen zählen wie geschafft (Daria, 2026-11-13)
   const countIn = (by?: Map<string, string[]>) => (by ? [...by].filter(([d]) => inMonth(d)).reduce((n, [, names]) => n + names.length, 0) : 0);
   const givenUpCount = countIn(days?.givenUpBy);
@@ -174,7 +180,7 @@ export function RoutineCalendar({
         <Text noTranslate style={styles.groupTitle}>
           {month}
         </Text>
-        {isKlartext ? null : <DayCount done={doneCount} missed={missedCount} />}
+        {isKlartext ? null : <DayCount {...counts} />}
       </View>
       ) : head ? (
       <Pressable
@@ -188,7 +194,7 @@ export function RoutineCalendar({
         <Text noTranslate style={styles.groupTitle}>
           {`${month} ${open ? '▴' : '▾'}`}
         </Text>
-        {isKlartext ? null : <DayCount done={doneCount} missed={missedCount} />}
+        {isKlartext ? null : <DayCount {...counts} />}
       </Pressable>
       ) : null}
       <Animated.View
@@ -254,7 +260,7 @@ export function RoutineCalendar({
       </Animated.View>
       {/* Klartext: Zählung als Legende unter dem Monat, wo man die Kreise liest. Im Kopf neben dem Monat reicht der
           Platz am Handy für Kreise und Wörter nicht. */}
-      {isKlartext && head ? <DayCount done={doneCount} missed={missedCount} /> : null}
+      {isKlartext && head ? <DayCount {...counts} /> : null}
       {/* Ohne Textzeile auch in der Woche ohne Zählung, aus demselben Grund */}
       {(dayBar || monthMode) && (givenUpCount || cancelledCount || calledOffCount) ? (
         <Text style={styles.calEnded}>
@@ -265,6 +271,15 @@ export function RoutineCalendar({
             .filter(Boolean)
             .join(' · ')}
         </Text>
+      ) : null}
+      {/* Neu anfangen unter dem Monat, wo man sieht, wie es lief. Ein schräger Knopf wie „Nach Typ sortieren“, der
+          schwebt (Daria, 2026-11-30: „einer dieser runden schrägen, die rumschweben, auf Mobil weiter außerhalb des
+          Bildschirms“): am Handy ragt sein rundes Ende über den rechten Rand, er kippt zur anderen Seite und schwirrt
+          versetzt, damit er neben dem Sortierknopf eigenständig wirkt. */}
+      {monthMode && head ? (
+        <Drifting angles={['4deg', '4deg']} reach={wide ? 1 : 2} phase={2} style={[styles.restart, { marginRight: wide ? -space[8] : -(gutter + space[12]) }]}>
+          <HandButton label={t('Neu anfangen')} onPress={() => router.push('/routine/neustart')} tone={color.text.primary} glyph={(ink) => <RestartGlyph ink={ink} />} />
+        </Drifting>
       ) : null}
       {dayBar ? <DayBar day={shownDay} today={today} days={days} list={list} events={events} saved={saved} /> : null}
     </View>
@@ -459,10 +474,13 @@ function CalDay({
           },
     [row.mode, row.index, fall, tilt],
   );
-  const done = days?.done.has(d);
-  const missed = !done && days?.missed.has(d);
+  const st = stateOf(days, d);
+  // Ganz gefüllt nur, wenn alles geschafft ist (Daria, 2026-11-30); teilweise zeigt ein Bogen den Anteil
+  const done = st.state === 'all';
+  const partial = st.state === 'partial';
+  const missed = st.state === 'missed';
   const isToday = d === today;
-  const label = `${date.getDate()}${done ? `, ${t('geschafft')}` : missed ? `, ${t('ausgefallen')}` : ''}${isToday ? `, ${t('heute')}` : ''}`;
+  const label = `${date.getDate()}${done ? `, ${t('alles geschafft')}` : partial ? `, ${t('teilweise geschafft')}` : missed ? `, ${t('ausgefallen')}` : ''}${isToday ? `, ${t('heute')}` : ''}`;
   return (
     <Pressable style={styles.calCell} onPress={onPress} accessibilityRole="button" accessibilityState={{ selected: picked }} accessibilityLabel={label}>
       <Animated.View
@@ -475,7 +493,7 @@ function CalDay({
           // Klartext: heute mit zweitem Ring im Abstand, so hebt es sich von Tagen mit Einträgen ab
           isKlartext && isToday && styles.calDayTodayDone,
           // Klartext: Tag mit Einträgen, noch nicht geschafft: Ring in Tinte, damit die Blasen einen Rand haben
-          isKlartext && !done && !missed && !!kinds?.length && styles.calDayToday,
+          isKlartext && !done && !missed && !partial && !!kinds?.length && styles.calDayToday,
           !isKlartext && picked && styles.calDayPicked,
           // Klartext: Der gewählte Tag ist ein Kreis in Senf, kein Rechteck unter der Zahl (Daria, 2026-11-30: „Was macht
           // das Rechteck hier?“). Geschafft bleibt die Tinte, dann zeigt ein Ring in Senf die Wahl.
@@ -486,7 +504,8 @@ function CalDay({
       >
         {kinds?.length && size ? <Bubbles day={d} kinds={kinds} size={size} /> : null}
         {missed && size ? <Hatch id={d} size={size} /> : null}
-        <Text noTranslate style={[styles.calNum, done && styles.calNumDone, missed && styles.calNumMissed, isKlartext && picked && !done && styles.calNumPicked]}>
+        {partial && size ? <DayArc size={size} share={st.share} /> : null}
+        <Text noTranslate style={[styles.calNum, done && styles.calNumDone, (missed || (partial && isKlartext)) && styles.calNumMissed, isKlartext && picked && !done && styles.calNumPicked]}>
           {date.getDate()}
         </Text>
       </Animated.View>
@@ -494,18 +513,64 @@ function CalDay({
   );
 }
 
+/** Zustand eines Tages aus den geladenen Tagen, je Eintrag gezählt */
+export function stateOf(days: RoutineDays | null, d: string) {
+  if (!days) return dayState(0, 0);
+  // Ohne Namen (Erinnerung gelöscht) zählt ein geschaffter Tag als ein Eintrag
+  const done = days.doneBy.get(d)?.length ?? (days.done.has(d) ? 1 : 0);
+  return dayState(done, days.missed.has(d) ? (days.missedBy.get(d)?.length ?? 1) : 0);
+}
+
+/** Tage des gezeigten Monats je Zustand, für die Legende */
+export function countDays(days: RoutineDays | null, inMonth: (d: string) => boolean) {
+  const all = days ? [...new Set([...days.done, ...days.missed])].filter(inMonth).map((d) => stateOf(days, d).state) : [];
+  return { done: all.filter((s) => s === 'all').length, partial: all.filter((s) => s === 'partial').length, missed: all.filter((s) => s === 'missed').length };
+}
+
+/**
+ * Farbe des Bogens: die Rolle Fortschritt (Designprinzipien, `color.progress`), in Klartext und Mono Tinte. Der helle
+ * Senf der geschafften Tage in Mono trägt als schmaler Bogen auf dem grauen Kreis nicht.
+ */
+const ARC = color.progress.fill;
+/** Strich des Bogens; der Ring darunter hat die Stärke des Rings ausgefallener Tage */
+const ARC_LINE = 4;
+const ARC_RING = 1.5;
+
+/**
+ * Teilweise geschafft (Daria, 2026-11-30): ein Bogen von oben im Uhrzeigersinn, so lang wie der geschaffte Anteil.
+ * Ganz herum heißt alles geschafft, dann füllt sich der Kreis. Muster der Aktivitätsringe: Ein offener Ring lädt zum
+ * Schließen ein und tadelt nicht.
+ */
+export function DayArc({ size, share, line = ARC_LINE }: { size: number; share: number; line?: number }) {
+  const r = (size - line) / 2;
+  const round = 2 * Math.PI * r;
+  return (
+    <Svg width={size} height={size} style={[StyleSheet.absoluteFill, { transform: [{ rotate: '-90deg' }] }]} pointerEvents="none">
+      <Circle cx={size / 2} cy={size / 2} r={(size - ARC_RING) / 2} stroke={ARC} strokeWidth={ARC_RING} fill="none" />
+      <Circle cx={size / 2} cy={size / 2} r={r} stroke={ARC} strokeWidth={line} fill="none" strokeLinecap="round" strokeDasharray={`${round * share} ${round}`} />
+    </Svg>
+  );
+}
+
 /**
  * Zählung der Tage im gezeigten Monat. In Klartext zugleich die Legende unter dem Monat (Daria, 2026-11-29: „was bedeutet schwarz hier?“): vor
- * jeder Zahl der Kreis, so wie er im Monat steht. Gefüllt in Tinte heißt geschafft, schraffiert heißt ausgefallen.
+ * jeder Zahl der Kreis, so wie er im Monat steht. Gefüllt heißt alles geschafft, der Bogen teilweise, schraffiert
+ * ausgefallen (Daria, 2026-11-30).
  */
-export function DayCount({ done, missed, style }: { done: number; missed: number; style?: object }) {
+export function DayCount({ done, partial = 0, missed, style }: { done: number; partial?: number; missed: number; style?: object }) {
   if (!isKlartext)
-    return <Text style={styles.groupCount}>{t('{done} geschafft · {missed} ausgefallen', { done, missed })}</Text>;
+    return <Text style={styles.groupCount}>{t('{done} geschafft · {partial} teilweise · {missed} ausgefallen', { done, partial, missed })}</Text>;
   return (
     <View style={[styles.legend, style]}>
       <View style={styles.legendItem}>
         <View style={[styles.legendDay, styles.calDayDone]} />
         <Text style={styles.legendText}>{`${done} ${t('geschafft')}`}</Text>
+      </View>
+      <View style={styles.legendItem}>
+        <View style={styles.legendDay}>
+          <DayArc size={LEGEND_DAY} share={0.5} line={2} />
+        </View>
+        <Text style={styles.legendText}>{`${partial} ${t('teilweise')}`}</Text>
       </View>
       <View style={styles.legendItem}>
         <View style={[styles.legendDay, styles.calDayMissed, styles.calDayClip]}>
@@ -616,9 +681,9 @@ export function RoutineCalendarStages({ list, events, saved }: { list: Reminder[
     <View>
       <GrowBox>
         {/* Reihenfolge (Daria, 2026-11-28): zu, Kater, Woche, kurze Liste, Monat. Der Kater bleibt über dem Kalender. */}
-        {level >= 1 && katerLine && !cardOpen ? (
+        {level >= 1 && !cardOpen ? (
           <View style={level >= 2 && styles.stageKater}>
-            <KaterCard>{katerLine}</KaterCard>
+            <KaterCheckIn line={katerLine} list={list} />
           </View>
         ) : null}
         {level === 3 ? (
@@ -644,7 +709,7 @@ export function RoutineCalendarDesktop({ list, events, saved }: { list: Reminder
   // Tipp auf einen Tag: Kater und Kalender gleiten hinaus, „Neue Erinnerung“ kommt herein (Daria, 2026-11-30)
   return (
     <ComposeSlide
-      kater={katerLine && !cardOpen ? <KaterCard>{katerLine}</KaterCard> : null}
+      kater={!cardOpen ? <KaterCheckIn line={katerLine} list={list} /> : null}
       calendar={
         <>
           <RoutineCalendar list={list} events={events} saved={saved} variant="month" dayBar={false} head />
@@ -794,5 +859,17 @@ function CalendarHandle({ level }: { level: CalendarLevel }) {
         <View style={[styles.handleBar, held && styles.handleBarHeld]} />
       </View>
     </View>
+  );
+}
+
+/**
+ * Zeichen in „Neu anfangen“, gezeichnet wie das Zeichen in „Nach Typ sortieren“ (1,6 Strich, runde Enden): ein Kreis,
+ * der oben offen ist und mit einem Pfeil von vorn beginnt.
+ */
+function RestartGlyph({ ink }: { ink: string }) {
+  return (
+    <Svg width={16} height={16} viewBox="0 0 16 16" fill="none">
+      <Path d="M12.6 4.4A6 6 0 1 0 14 8.4M12.9 1.4v3.2H9.7" stroke={ink} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" />
+    </Svg>
   );
 }

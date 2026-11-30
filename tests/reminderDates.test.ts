@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
-import { describe, it } from 'node:test';
+import { describe, it, test } from 'node:test';
 
-import { addDays, canPostpone, canSkip, outOfReachOf, capitalize, dueAt, dueToday, goalOf, plannedGoalOf, isoWeekday, kindOf, localDate, parseDate, parseUntil, routineLabel, weekStart } from '../src/data/reminderDates';
+import { addDays, canPostpone, canSkip, dayState, outOfReachOf, capitalize, dueAt, dueToday, goalOf, plannedGoalOf, isoWeekday, kindOf, localDate, parseDate, parseUntil, routineLabel, weekStart } from '../src/data/reminderDates';
 import type { Reminder } from '../src/data/reminders';
 
 // Mittwoch, 2026-11-18, 10:00 Ortszeit
@@ -171,4 +171,11 @@ describe('Nicht mehr zu schaffen', () => {
     assert.equal(outOfReachOf(reminder({ weekdays: [1, 3, 5], skippedToday: true, skippedThisWeek: 1 }), NOW), 1);
   });
   it('einmalige nie', () => assert.equal(outOfReachOf(reminder({ onDate: '2026-11-18' }), NOW), 0));
+});
+
+test('dayState: ganz, teilweise, ausgefallen', () => {
+  assert.deepEqual(dayState(3, 0), { state: 'all', share: 1 });
+  assert.deepEqual(dayState(1, 3), { state: 'partial', share: 0.25 });
+  assert.deepEqual(dayState(0, 2), { state: 'missed', share: 0 });
+  assert.deepEqual(dayState(0, 0), { state: 'none', share: 0 });
 });
