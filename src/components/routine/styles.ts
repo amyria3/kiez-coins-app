@@ -6,7 +6,7 @@ import { LEGEND_DAY } from './constants';
 
 export const styles = themed(() => StyleSheet.create({
   calEnded: { ...text.bodySm, color: color.text.secondary, textAlign: 'right' },
-  // Zählung beendeter Karten als Knopf zum Eimer, rechtsbündig wie bisher
+  // Zählung beendeter Karten als Knopf zum Papierkorb, rechtsbündig wie bisher
   calEndedRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', alignSelf: 'flex-end', gap: space[6], borderRadius: radius.sm, paddingHorizontal: space[4], marginRight: -space[4] },
   calEndedHover: { backgroundColor: color.bg.surface },
   dayBar: { ...text.bodySm, marginTop: space[4], color: color.text.secondary },

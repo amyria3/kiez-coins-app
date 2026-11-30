@@ -10,13 +10,14 @@ import { capitalize, loadEnded, restoreReminder, type EndedReminder } from '../.
 import { localeTag, t } from '../../data/texts';
 import { useGoBack } from '../../lib/goBack';
 import { color, space, text } from '../../theme/tokens';
-import { useColumnGap } from '../../theme/layout';
+import { DESKTOP_DAY_WIDTH, useColumnGap, useDesktop, usePageGutter } from '../../theme/layout';
+import { useDesktopContentWidth } from '../../components/DesktopNav';
 
 /**
- * Route `routine/eimer` (Daria, 2026-11-30: „Wo sind die aufgegebenen Karten, wie wäre es mit nem kleinen Button mit
+ * Route `routine/papierkorb`, erst „Eimer“, dann „Papierkorb“ (Daria, 2026-11-30: „Wo sind die aufgegebenen Karten, wie wäre es mit nem kleinen Button mit
  * nem Eimer und da drin liegen die“). Unter dem Monat steht, wie viel aufgegeben, abgebrochen und abgesagt wurde; ein
  * Tipp darauf führt hierher. Jede Karte lässt sich zurückholen und läuft dann weiter, als wäre sie nie beendet worden.
- * Ein einmaliger Termin, dessen Tag vorbei ist, bleibt im Eimer: Zurückgeholt stünde er nur als überfällig da.
+ * Ein einmaliger Termin, dessen Tag vorbei ist, bleibt im Papierkorb: Zurückgeholt stünde er nur als überfällig da.
  */
 const GROUPS: { how: EndedReminder['how']; label: string }[] = [
   { how: 'aufgegeben', label: 'Aufgegeben' },
@@ -24,9 +25,14 @@ const GROUPS: { how: EndedReminder['how']; label: string }[] = [
   { how: 'abgesagt', label: 'Abgesagt' },
 ];
 
-export default function Eimer() {
+export default function Papierkorb() {
   const goBack = useGoBack();
   const g = useColumnGap();
+  const gutter = usePageGutter();
+  const { desktop } = useDesktop();
+  // Schmale Vorlage wie der Tag (Daria, 2026-11-30: „Hier schmales Layout“): Name und „Zurückholen“ stehen nah
+  // beieinander statt 400 px auseinander, die Luft geht nach außen
+  useDesktopContentWidth(desktop ? DESKTOP_DAY_WIDTH + 2 * gutter : undefined);
   const [items, setItems] = useState<EndedReminder[] | null | undefined>(undefined);
   const [busy, setBusy] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
@@ -50,10 +56,10 @@ export default function Eimer() {
   };
 
   return (
-    <SubScreen title="Eimer" navigation="back" onLeadingPress={goBack}>
+    <SubScreen title="Papierkorb" navigation="back" onLeadingPress={goBack}>
       <View style={{ gap: g.block }}>
-        {items === null ? <Notice variant="warning" message="Der Eimer lässt sich gerade nicht öffnen. Versuch es bitte gleich noch einmal." /> : null}
-        {items && !items.length ? <Notice message="Der Eimer ist leer." /> : null}
+        {items === null ? <Notice variant="warning" message="Der Papierkorb lässt sich gerade nicht öffnen. Versuch es bitte gleich noch einmal." /> : null}
+        {items && !items.length ? <Notice message="Der Papierkorb ist leer." /> : null}
         {GROUPS.map(({ how, label }) => {
           const list = items?.filter((r) => r.how === how) ?? [];
           if (!list.length) return null;
