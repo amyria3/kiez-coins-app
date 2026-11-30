@@ -438,7 +438,7 @@ export async function archiveReminder(id: string, how: ReminderEnd = 'cancelled'
   return !error;
 }
 
-/** Eine beendete Erinnerung im Eimer (Daria, 2026-11-30: „Wo sind die aufgegebenen Karten … Button mit nem Eimer“) */
+/** Eine beendete Erinnerung im Papierkorb (Daria, 2026-11-30: „Wo sind die aufgegebenen Karten … Button mit nem Eimer“) */
 export type EndedReminder = {
   id: string;
   want: string;
@@ -474,7 +474,7 @@ export async function loadEnded(): Promise<EndedReminder[] | null> {
   });
 }
 
-/** Aus dem Eimer zurückholen: Die Erinnerung läuft weiter, als wäre sie nie beendet worden */
+/** Aus dem Papierkorb zurückholen: Die Erinnerung läuft weiter, als wäre sie nie beendet worden */
 export async function restoreReminder(id: string): Promise<boolean> {
   const { error } = await supabase.from('reminders').update({ archived_at: null, ended_as: null }).eq('id', id);
   return !error;

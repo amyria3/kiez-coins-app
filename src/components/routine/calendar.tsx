@@ -263,16 +263,16 @@ export function RoutineCalendar({
       {appLook.isKlartext && head ? <DayCount {...counts} /> : null}
       {/* Ohne Textzeile auch in der Woche ohne Zählung, aus demselben Grund */}
       {(dayBar || monthMode) && (givenUpCount || cancelledCount || calledOffCount) ? (
-        // Ein Tipp öffnet den Eimer mit den beendeten Karten (Daria, 2026-11-30: „Wo sind die aufgegebenen Karten, wie
-        // wäre es mit nem kleinen Button mit nem Eimer“): Die Zahlen sind der Knopf, der Eimer davor zeigt, wohin er führt.
+        // Ein Tipp öffnet den Papierkorb (erst „Eimer“, Daria 2026-11-30: „Papierkorb“) mit den beendeten Karten (Daria, 2026-11-30: „Wo sind die aufgegebenen Karten, wie
+        // wäre es mit nem kleinen Button mit nem Eimer“): Die Zahlen sind der Knopf, der Papierkorb davor zeigt, wohin er führt.
         <Pressable
-          onPress={() => router.push('/routine/eimer')}
+          onPress={() => router.push('/routine/papierkorb')}
           accessibilityRole="button"
-          accessibilityHint={t('Öffnet den Eimer, dort holst Du Karten zurück')}
+          accessibilityHint={t('Öffnet den Papierkorb, dort holst Du Karten zurück')}
           hitSlop={8}
           style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [styles.calEndedRow, hovered && styles.calEndedHover, pressed && styles.pressed]}
         >
-          <BucketGlyph ink={color.text.secondary} />
+          <BinGlyph ink={color.text.secondary} />
           <Text style={styles.calEnded}>
             {[
               givenUpCount || cancelledCount ? t('{givenUp} aufgegeben · {cancelled} abgebrochen', { givenUp: givenUpCount, cancelled: cancelledCount }) : '',
@@ -635,12 +635,13 @@ const COUNT_LINE = (StyleSheet.flatten(styles.groupCount).lineHeight as number |
 /** Höhe einer Zeile der Legende: Text oder Kreis, je nachdem, was höher ist */
 const LEGEND_ROW = Math.max((StyleSheet.flatten(styles.legendText).lineHeight as number | undefined) ?? 20, LEGEND_DAY);
 
-/** Kleiner Eimer vor der Zählung beendeter Karten, in der Strichstärke der Icons */
-function BucketGlyph({ ink, size = 16 }: { ink: string; size?: number }) {
+/** Kleiner Papierkorb vor der Zählung beendeter Karten, in der Strichstärke der Icons: offener Korb mit Rand und Rillen */
+function BinGlyph({ ink, size = 16 }: { ink: string; size?: number }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 16 16" fill="none" accessibilityElementsHidden importantForAccessibility="no">
-      <Path d="M2.5 5.5h11l-1.3 8.2a1 1 0 0 1-1 .8H4.8a1 1 0 0 1-1-.8L2.5 5.5z" stroke={ink} strokeWidth={1.4} strokeLinejoin="round" />
-      <Path d="M4 5.5C4 3 5.8 1.5 8 1.5s4 1.5 4 4" stroke={ink} strokeWidth={1.4} strokeLinecap="round" />
+      <Path d="M2 3.5h12" stroke={ink} strokeWidth={1.4} strokeLinecap="round" />
+      <Path d="M3.3 3.5l1 10.2a.9.9 0 0 0 .9.8h5.6a.9.9 0 0 0 .9-.8l1-10.2" stroke={ink} strokeWidth={1.4} strokeLinejoin="round" />
+      <Path d="M6.4 6v6M9.6 6v6" stroke={ink} strokeWidth={1.2} strokeLinecap="round" />
     </Svg>
   );
 }
