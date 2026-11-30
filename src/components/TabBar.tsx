@@ -280,6 +280,8 @@ function KiezTabBar({ active, onFeedPress, onMenuPress, onCreatePress, routineAc
   // Ohne Plus fällt auch sein Abstand weg, sonst springt die Leiste beim Auftauchen um diesen Abstand
   const plusGap = open.interpolate({ inputRange: [0, 1], outputRange: [-space[6], 0] });
   const plusScale = open.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1] });
+  // Marker unter Kalender und Plus endet in der Mitte des Plus und wächst mit ihm
+  const plusUnder = open.interpolate({ inputRange: [0, 1], outputRange: [0, PLUS_W / 2] });
   const slot = (child: ReactNode, width: Animated.AnimatedInterpolation<number> | number = itemW) => (
     <Animated.View style={{ width, height: itemH }}>
       <Animated.View style={[styles.fill, { transform: [{ scale: iconScale }] }]}>{child}</Animated.View>
@@ -293,10 +295,11 @@ function KiezTabBar({ active, onFeedPress, onMenuPress, onCreatePress, routineAc
   // `under`: so weit liegt die Hauptaktion über dem Anfang des Markers. Dort beginnt er erst in ihrer Mitte, damit er
   // nicht an ihren Rundungen hervorschaut (Daria, 2026-11-30: „Bitte Kamera hier größer (Button) damit rosa Markierung
   // darunter verschwindet“).
-  const group = (on: boolean, children: ReactNode, tone?: string, under = 0) =>
+  // `end`: Die Hauptaktion steht am Ende der Gruppe (Plus in der Routine), der Marker endet dann in ihrer Mitte.
+  const group = (on: boolean, children: ReactNode, tone?: string, under: number | Animated.AnimatedInterpolation<number> = 0, end = false) =>
     isKlartext ? (
       <View style={styles.markGroup}>
-        {on ? <View style={[styles.groupMarker, tone ? { backgroundColor: tone } : null, under ? { left: under } : null]} pointerEvents="none" /> : null}
+        {on ? <Animated.View style={[styles.groupMarker, tone ? { backgroundColor: tone } : null, under ? (end ? { right: under } : { left: under }) : null]} pointerEvents="none" /> : null}
         {children}
       </View>
     ) : (
@@ -341,12 +344,12 @@ function KiezTabBar({ active, onFeedPress, onMenuPress, onCreatePress, routineAc
                 countButton('plus-leiste', look);
                 router.push('/routine/new');
               }}
-              style={({ pressed }) => [styles.item, styles.plus, pressed && styles.pressed]}
+              style={({ pressed }) => [styles.item, styles.plus, styles.mainAction, pressed && styles.pressed]}
             >
               <Icon name="plus" size={PLUS_ICON} color={color.nav.onCreate} />
             </Pressable>
           </Animated.View>
-        )}</>) : null}
+        )}</>, undefined, plusUnder, true) : null}
         {/* Kamera auch in der Leiste (Daria, 30.10.2026). Im Feed als lila Pille, dort etwas größer; in der Routine klein und schlicht (Daria, 2026-11-12). In Nachrichten und „Was Du so machst“ schlicht wie Feed und Menü daneben:
             ohne Fläche, gleich breit, gedämpfte Farbe (Daria, 10.11.2026).
             Sitzt rechts neben dem Kalender, das Herz (Feed) kommt danach (Daria, 2026-11-12) */}
@@ -358,7 +361,7 @@ function KiezTabBar({ active, onFeedPress, onMenuPress, onCreatePress, routineAc
             countButton('kamera-leiste', look);
             (onCreatePress ?? (() => router.dismissTo({ pathname: '/feed', params: { erstellen: '1' } })))();
           }}
-          style={({ pressed }) => [styles.item, cameraPill && { backgroundColor: cameraFill }, cameraPill && isKlartext && styles.cameraOver, pressed && styles.pressed]}
+          style={({ pressed }) => [styles.item, cameraPill && { backgroundColor: cameraFill }, cameraPill && styles.mainAction, pressed && styles.pressed]}
         >
           <Icon
             name="camera"
@@ -526,9 +529,13 @@ function SelectedGroup({ role, inset, children }: { role: string; inset: Animate
 }
 /** Hauptaktion (Kamera im Feed, Plus in der Routine): breiter als die Nachbarn und volle Höhe */
 const PRIMARY_W = 64;
-/** Kiez: Plus so breit wie die Hauptaktion in Mono, Kamera im Feed als breitere lila Pille */
-const PLUS_W = PRIMARY_W;
+/**
+ * Kiez: Plus in der Routine und Kamera im Feed sind dieselbe Hauptaktion und haben dieselbe Form (Daria, 2026-11-30:
+ * „Plus Button im Kalender hätte dieselbe Klasse bekommen müssen wie Kamera im Feed“): gleich breit, gleich hoch
+ * (`styles.mainAction`), der Marker darunter beginnt oder endet in ihrer Mitte. Nur Farbe und Icon unterscheiden sich.
+ */
 const CAMERA_PILL_W = 72;
+const PLUS_W = CAMERA_PILL_W;
 const PLUS_ICON = 26;
 /**
  * Nicht gewählte Icons kleiner, das gewählte behält die volle Höhe (Daria, 2026-11-13). In Mono wirken die Linien
@@ -575,8 +582,9 @@ const styles = StyleSheet.create({
   },
   fill: { flex: 1 },
   markGroup: { flexDirection: 'row', alignItems: 'center', gap: space[6] },
-  // Klartext: Die Kamera im Feed ist oben und unten 3 größer als der Marker und deckt seinen Anfang ganz
-  cameraOver: { marginVertical: -3 },
+  // Hauptaktion der Leiste (Kamera im Feed, Plus in der Routine). Klartext: oben und unten 3 größer als der Marker,
+  // so deckt sie sein Ende ganz
+  mainAction: isKlartext ? { marginVertical: -3 } : {},
   // Klartext: Marker unter der ganzen Gruppe, Ecken ohne Schräge wie beim einzelnen Eintrag
   groupMarker: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, backgroundColor: color.nav.bubble, ...markerShape, transform: undefined },
   // Kiez: Quick Button in der Routine Senf wie Kalender und Me & Myself (Daria, 2026-11-23)
