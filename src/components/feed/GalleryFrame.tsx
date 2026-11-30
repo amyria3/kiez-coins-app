@@ -1,7 +1,7 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 
-import { cardState, color, size, space, withAlpha } from '../../theme/tokens';
+import { cardState, color, print, size, space, withAlpha } from '../../theme/tokens';
 import { isKlartext, isLight } from '../../theme/look';
 import { SHEET_RATIO } from '../TextSheets';
 
@@ -39,10 +39,9 @@ export function useGalleryFramed() {
   return alwaysFramed || (wall > 0 && framedLook);
 }
 
-/** Tinte auf dem Papier des Rahmens */
-const INK = '#161616';
-/** Papier des Rahmens: auf der dunklen Wand Papierweiß (`color.paper`), in Klartext die Fläche (`color.bg.surface`) */
-const PAPER = isKlartext ? color.bg.surface : color.paper;
+/** Papier und Tinte des Rahmens: hell, auch bei Nacht (`print`) */
+const PAPER = print.paper;
+const INK = print.ink;
 /**
  * Rand des Abzugs um das Bild, für alle Bild- und Textposts gleich (Daria, 2026-11-29: „Slightly mehr Rand wäre hier vlt
  * cool“): 16 an den Seiten und oben. Unten wird er mit der Knopfzeile breiter wie bei einem Sofortbild.
@@ -70,9 +69,9 @@ export function useGalleryPhotoHeight(fallback: number): number {
 /** Für die Knopfzeile: Farbe und Icon-Größe im Rahmen, sonst `null` */
 export function useGalleryActions(): { ink: string; icon: number } | null {
   const width = useContext(Wall);
-  if (alwaysFramed && !width) return { ink: color.text.primary, icon: size.icon };
+  if (alwaysFramed && !width) return { ink: INK, icon: size.icon };
   if (!width || !framedLook) return null;
-  return { ink: isKlartext ? color.text.primary : INK, icon: iconFor(width) };
+  return { ink: INK, icon: iconFor(width) };
 }
 
 /** Umschließt das Bild eines Posts, `footer` ist die Knopfzeile. Außerhalb der Wand ändert sich nichts. */
