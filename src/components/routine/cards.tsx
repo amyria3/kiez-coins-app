@@ -249,7 +249,7 @@ function Card({
       style={[styles.card, open && styles.cardOpen, drag.lifted && styles.cardLifted, { backgroundColor: isKlartext ? 'transparent' : bg }]}
     >
       {/* Klartext: gezeichneter Rahmen in Tinte, die Kartenfarbe liegt darin (2026-11-29) */}
-      {isKlartext ? <HandFrame fill={bg} line={color.text.primary} seed={seedOf(tiltKey)} /> : null}
+      {isKlartext ? <HandFrame fill={bg} line={color.text.primary} seed={seedOf(tiltKey)} edge /> : null}
       {/* Kater nicht mehr auf der Karte, er spricht über dem Stapel (Daria, 2026-11-28: „Wir nehmen den Kater erstmal
           raus aus der Karte“) */}
       <FullCard.Provider value={fullCard}>

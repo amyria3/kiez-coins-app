@@ -1085,6 +1085,12 @@ export const shapes = {
    * gern anpassen“). Bei Nacht liegt das Abzeichen deshalb ohne Ring auf.
    */
   cutout: !isDark,
+  /**
+   * Kante um Karten, die als Fläche stehen (`outlined: false`), z. B. Zettel im Stapel der Routine: dünn, gestrichelt,
+   * damit gleichfarbige Karten im Stapel nicht ineinander verschwimmen (Daria, 2026-11-30: „Dünne gestrichelte Linien
+   * um die Karten täten dem ganzen Vlt gut“). `undefined`: ohne Kante.
+   */
+  cardEdge: (isDark ? { color: nacht.dark, width: 1, dash: [4, 4] } : undefined) as { color: string; width: number; dash: number[] } | undefined,
   /** Hervorgehobene Fläche statt Rahmen, z. B. die eigene Zeile in einer Liste: eine Stufe heller als `fill` */
   strong: (isDark ? nacht.surfacePressed : color.bg.surface) as string,
   /** Gezeichnete Dinge stehen leicht schräg, z. B. Segmente und Karten im Schaufenster; Mono steht gerade */

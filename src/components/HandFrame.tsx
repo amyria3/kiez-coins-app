@@ -45,6 +45,7 @@ export const HandFrame = memo(function HandFrame({
   seed = 0,
   tail = false,
   dashed = false,
+  edge = false,
 }: {
   fill: string;
   line: string;
@@ -53,11 +54,14 @@ export const HandFrame = memo(function HandFrame({
   tail?: boolean | 'right';
   /** Gestrichelt: noch offen, z. B. ein Abzeichen, das noch nicht gewonnen ist (Daria, 2026-11-29: „Gestrichelte Linie passt“) */
   dashed?: boolean;
+  /** Karte: als Fläche mit der Kante aus `shapes.cardEdge`, wo der Look eine hat */
+  edge?: boolean;
 }) {
   const [box, setBox] = useState({ w: 0, h: 0 });
   // Bei Nacht als Fläche ohne Linie (`shapes`); was im Ton des Grunds läge, hebt sich eine Stufe heller ab
   const area = !shapes.outlined && !dashed;
   const paint = area && fill === color.bg.screen ? shapes.fill : fill;
+  const cardEdge = area && edge ? shapes.cardEdge : undefined;
   return (
     <View
       style={StyleSheet.absoluteFill}
@@ -69,7 +73,7 @@ export const HandFrame = memo(function HandFrame({
     >
       {box.w ? (
         <Svg width={box.w} height={box.h} style={tail === 'right' ? styles.mirror : undefined}>
-          <Path d={handRectPath(box.w, box.h, seed, 0.75, !!tail)} fill={paint} stroke={area ? undefined : line} strokeWidth={area ? 0 : strokeWidth.primary} strokeDasharray={dashed ? DASH : undefined} strokeLinecap={dashed ? 'round' : undefined} />
+          <Path d={handRectPath(box.w, box.h, seed, 0.75, !!tail)} fill={paint} stroke={cardEdge ? cardEdge.color : area ? undefined : line} strokeWidth={cardEdge ? cardEdge.width : area ? 0 : strokeWidth.primary} strokeDasharray={cardEdge ? cardEdge.dash : dashed ? DASH : undefined} strokeLinecap={dashed || cardEdge ? 'round' : undefined} />
         </Svg>
       ) : null}
     </View>
