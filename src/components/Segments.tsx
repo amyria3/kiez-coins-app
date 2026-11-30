@@ -6,7 +6,6 @@ import { Text } from './T';
 import { fitShape, SWITCH_KNOB, SWITCH_TRACK } from './handSwitch';
 import { isRtl, t } from '../data/texts';
 import { labelCap, restLayouts, segmentPad, tracksOf, type SegmentMetrics, type SegmentSpace } from '../lib/segmentTracks';
-import { handDrawn } from '../theme/look';
 import { useDesktop } from '../theme/layout';
 import { useAccentColor, usePrivateSignal } from '../theme/signal';
 import { color, motion, radius, space, stroke, text, shapes } from '../theme/tokens';
@@ -431,7 +430,7 @@ function HandKnob({
     <View pointerEvents="none" style={{ position: 'absolute', left: left - m, top: BAR_PAD - m }}>
       <Svg width={width + 2 * m} height={height + 2 * m}>
         {/* Knopf 2° im Uhrzeigersinn geneigt (Daria, 08.11.2026) */}
-        <G transform={`translate(${m} ${m}) rotate(${handDrawn ? 2 : 0} ${width / 2} ${height / 2})`}>
+        <G transform={`translate(${m} ${m}) rotate(${shapes.tilted ? 2 : 0} ${width / 2} ${height / 2})`}>
           <Path d={d} fill={shown} />
         </G>
       </Svg>
