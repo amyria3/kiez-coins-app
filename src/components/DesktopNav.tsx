@@ -3,8 +3,8 @@ import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { useFocusEffect, usePathname, useRouter } from 'expo-router';
 import Svg, { Path } from 'react-native-svg';
 
-import { color, font, markerShape, radius, size, space, stroke, text, withAlpha } from '../theme/tokens';
-import { isKlartext, isMono, look } from '../theme/look';
+import { color, font, markerShape, radius, sideNav, size, space, stroke, text, withAlpha } from '../theme/tokens';
+import { look } from '../theme/look';
 import { handShapePath } from './handShape';
 import { FancyFill } from './FancyFill';
 import { DESKTOP_ASIDE_WIDTH, DESKTOP_CONTENT_WIDTH, DESKTOP_FRAME_MAX, DESKTOP_SIDE_WIDTH, useDesktop } from '../theme/layout';
@@ -353,7 +353,7 @@ function Sidebar({ wide }: { wide: boolean }) {
       {/* „Was Du so machst“: am Handy führt das Logo über dem Feed dorthin, hier steht es in der Leiste */}
       <NavItem
         wide={wide}
-        glyph={(tint) => <CrownIcon height={isMono ? Math.round(size.icon * LINE_SCALE) : 30} fill={tint} />}
+        glyph={(tint) => <CrownIcon height={sideNav.crown === 'line' ? Math.round(size.icon * LINE_SCALE) : 30} fill={tint} />}
         label={t('Was Du so machst')}
         role={color.nav.calendar}
         selected={active === 'reise'}
@@ -429,14 +429,15 @@ function NavItem({
   dot?: boolean;
   onPress: () => void;
 }) {
-  const tint = filled ? color.nav.onCreate : selected ? (isMono ? color.text.primary : role) : color.nav.icon;
-  const ink = filled ? color.nav.onCreate : selected ? (isMono ? color.text.primary : role) : color.text.primary;
+  const tint = filled ? color.nav.onCreate : selected ? (sideNav.selectedInRole ? role : color.text.primary) : color.nav.icon;
+  const ink = filled ? color.nav.onCreate : selected ? (sideNav.selectedInRole ? role : color.text.primary) : color.text.primary;
+  const marked = sideNav.selection === 'marker';
   // Klartext (Daria, 2026-11-29): Hauptknopf in der gezeichneten Form, Gewähltes mit einem Marker unter Icon und Text
   const [box, setBox] = useState({ w: 0, h: 0 });
   const [hover, setHover] = useState(false);
-  const drawnFill = isKlartext && filled;
+  const drawnFill = sideNav.main === 'drawn' && filled;
   const labelText = (
-    <Text style={[styles.label, isKlartext && styles.labelCentered, { color: ink }]} numberOfLines={1}>
+    <Text style={[styles.label, sideNav.labelFirst && styles.labelCentered, { color: ink }]} numberOfLines={1}>
       {label}
     </Text>
   );
@@ -447,43 +448,43 @@ function NavItem({
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={filled ? undefined : { selected }}
       onPress={onPress}
-      onHoverIn={isKlartext ? () => setHover(true) : undefined}
-      onHoverOut={isKlartext ? () => setHover(false) : undefined}
+      onHoverIn={marked ? () => setHover(true) : undefined}
+      onHoverOut={marked ? () => setHover(false) : undefined}
       style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
         styles.item,
         wide ? styles.itemWide : styles.itemRail,
-        filled && !drawnFill && !isMono && { backgroundColor: role },
+        filled && sideNav.main === 'solid' && { backgroundColor: role },
         drawnFill && wide && styles.itemCentered,
-        isKlartext && !filled && wide && styles.itemHug,
-        isKlartext && !filled && styles.itemMarker,
-        hovered && !selected && !filled && !isKlartext && styles.itemHover,
+        marked && !filled && wide && styles.itemHug,
+        marked && !filled && styles.itemMarker,
+        hovered && !selected && !filled && !marked && styles.itemHover,
         // Mono: „Etwas posten“ im Verlauf zeigt beim Zeigen eine Linie (Daria, 2026-11-30: „On Hover hier was machen, am
         // Besten einfach Stroke?“)
-        hovered && filled && (isMono ? styles.filledHoverLine : styles.filledHover),
-        selected && !isKlartext && { backgroundColor: color.nav.selectedFill ?? withAlpha(role, 0.16), borderColor: color.nav.selectedLine ?? 'transparent' },
+        hovered && filled && (sideNav.main === 'fancy' ? styles.filledHoverLine : styles.filledHover),
+        selected && !marked && { backgroundColor: color.nav.selectedFill ?? withAlpha(role, 0.16), borderColor: color.nav.selectedLine ?? 'transparent' },
         pressed && styles.pressed,
       ]}
     >
       {/* Mono: Hauptaktion im Verlauf für Aufmerksamkeit (FancyFill.tsx) */}
-      {filled && isMono ? <View style={styles.fancy} pointerEvents="none"><FancyFill /></View> : null}
+      {filled && sideNav.main === 'fancy' ? <View style={styles.fancy} pointerEvents="none"><FancyFill /></View> : null}
       {drawnFill && box.w ? (
         <Svg width={box.w} height={box.h} style={StyleSheet.absoluteFill} pointerEvents="none">
           <Path d={handShapePath(box.w, box.h)} fill={role} />
         </Svg>
       ) : null}
       {/* Gewählt und Hover in einer Form, dem Markerstrich (Daria, 2026-11-29: „Why round again“) */}
-      {isKlartext && !filled && (selected || hover) ? (
+      {marked && !filled && (selected || hover) ? (
         <View style={[styles.marker, selected && markerOf(icon) ? { backgroundColor: markerOf(icon) } : null, !selected && styles.markerHover]} pointerEvents="none" />
       ) : null}
       {/* Klartext: Text zuerst, Icon zuletzt (Daria, 2026-11-29: „Icon vlt zuletzt, auch im Panel links?“).
           Die Namen stehen so links bündig, die Icons folgen ihnen. */}
-      {wide && isKlartext ? labelText : null}
+      {wide && sideNav.labelFirst ? labelText : null}
       {/* Feste Breite für jedes Icon, damit die Namen bündig stehen: Die Kiez-Icons sind unterschiedlich breit */}
       <View style={styles.iconBox}>
         {glyph ? glyph(tint) : icon ? <Icon name={icon} size={size.icon} color={tint} /> : null}
         {dot ? <View style={styles.dot} /> : null}
       </View>
-      {wide && !isKlartext ? labelText : null}
+      {wide && !sideNav.labelFirst ? labelText : null}
     </Pressable>
   );
 }
@@ -605,11 +606,11 @@ const styles = StyleSheet.create({
   fancy: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, borderRadius: radius.full, overflow: 'hidden' },
   // Klartext: Schrift im Gewicht des Icon-Strichs (Daria, 2026-11-29: „Schrift eventuell in Hinblick auf Stärke
   // anpassen“). Strich 1,5 pt neben 16 bis 18 px Schrift: Space Grotesk Medium, SemiBold wirkte schwerer als das Icon.
-  label: { ...text.bodyStrong, ...(isKlartext ? { fontFamily: font.medium } : null), flex: 1 },
+  label: { ...text.bodyStrong, ...(sideNav.labelMedium ? { fontFamily: font.medium } : null), flex: 1 },
   pressed: { opacity: 0.6 },
   // Klartext: Das Icon steht hinter dem Text und braucht keine feste Breite für bündige Namen; mit fester Breite
   // blieb rechts neben schmalen Icons Luft im Marker
-  iconBox: { ...(isKlartext ? null : { width: ICON_BOX }), alignItems: 'center', justifyContent: 'center' },
+  iconBox: { ...(sideNav.labelFirst ? null : { width: ICON_BOX }), alignItems: 'center', justifyContent: 'center' },
   dot: {
     position: 'absolute',
     top: -2,
