@@ -36,14 +36,14 @@ import { CHAT_GAP_CHANGE, CHAT_GAP_SAME, ChatReply, KaterCard } from '../Content
  * 2. „Moin! Wie geht’s?“ Die Antwort steht in der Statistik (`routine_moods`, Daria, 2026-11-30) und passt den
  *    Tag an:
  *    - „Bin krank“: Alle Aufgaben von heute ruhen (`sickPlan`), das zählt nicht als ausgefallen.
- *    - „Geht so“: Der Kater bietet an, alles außer dem Nötigsten auf morgen zu schieben (`easyPlan`).
- *    - Bei beiden fragt er danach je Termin von heute: durchziehen oder absagen (Daria, 2026-11-30: „ob die Person
- *      Termine durchziehen oder absagen will“).
+ *    - „Geht so“: Je Termin von heute fragt er „Durchziehen oder verschieben?“, danach nennt er die Vorhaben von
+ *      heute und verschiebt nichts (`easyPlan`). Was nicht geht, setzt Du selbst aus.
+ *    - „Bin krank“: Je Termin von heute fragt er „Ziehst Du das durch?“ mit Durchziehen oder Absagen (Daria,
+ *      2026-11-30: „ob die Person Termine durchziehen oder absagen will“).
  * Danach spricht der Kater wie bisher (`line`). Er lobt, wenn Du da warst, und mahnt nie.
  */
 type Attended = 'da' | 'verschoben' | 'nicht';
-type Go = 'hin' | 'absagen';
-type Rest = 'ja' | 'nein';
+type Go = 'hin' | 'absagen' | 'verschieben';
 
 /** Was heute schon beantwortet ist, je Gerät: Termine von heute und das Angebot, zu schieben */
 const ANSWERED_KEY = 'routine-kater-antworten';
@@ -59,15 +59,16 @@ const ATTENDED: { key: Attended; label: string }[] = [
   { key: 'verschoben', label: 'Verschoben' },
   { key: 'nicht', label: 'Hat nicht geklappt' },
 ];
-const GO: { key: Go; label: string }[] = [
-  // „Durchziehen“ statt „Ich gehe hin“ (Daria, 2026-11-30)
+// „Durchziehen“ statt „Ich gehe hin“ (Daria, 2026-11-30)
+const GO_SICK: { key: Go; label: string }[] = [
   { key: 'hin', label: 'Durchziehen' },
   { key: 'absagen', label: 'Absagen' },
 ];
-const REST: { key: Rest; label: string }[] = [
-  { key: 'ja', label: 'Ja, schieben' },
-  { key: 'nein', label: 'Geht schon' },
+const GO_EASY: { key: Go; label: string }[] = [
+  { key: 'hin', label: 'Durchziehen' },
+  { key: 'verschieben', label: 'Verschieben' },
 ];
+const OKAY: { key: 'ok'; label: string }[] = [{ key: 'ok', label: 'Okay' }];
 
 /** Offene Termine der letzten sieben Tage, der jüngste zuerst */
 function useOpenAppointments(): OpenAppointment[] | undefined {
@@ -135,6 +136,7 @@ function whenOf(day: string): string {
 
 /** „Klavier spielen und 5 min Joga“, „A, B und C“ */
 function names(list: Reminder[]): string {
+  // Nur bis zwei Namen; bei mehr nennt der Kater die Zahl
   const all = list.map((r) => r.want);
   return all.length < 2 ? (all[0] ?? '') : t('{first} und {last}', { first: all.slice(0, -1).join(', '), last: all[all.length - 1] });
 }
@@ -195,13 +197,19 @@ export function KaterCheckIn({ line, list }: { line: string; list: Reminder[] })
   }
 
   if (mood === 'geht-so' || mood === 'krank') {
-    // 3. Termine von heute: hingehen oder absagen
+    // 3. Termine von heute, einer nach dem anderen. Krank: durchziehen oder absagen. Geht so: durchziehen oder
+    // verschieben, ein mittelmäßiger Tag sagt nichts ab (Daria, 2026-11-30: „,Geht so‘ ist kein Krankenhausaufenthalt“)
     const termin = sickPlan(list).termine.find((r) => !answered.has(r.id));
     if (termin) {
+      const sick = mood === 'krank';
       const pick = async (g: Go) => {
         answer(termin.id);
         if (g === 'hin') {
           setSaid(t('Stark. Ich drücke Dir die Daumen.'));
+          return;
+        }
+        if (g === 'verschieben') {
+          router.push({ pathname: '/routine/bearbeiten', params: { id: termin.id } });
           return;
         }
         setSaid(t('Abgesagt. Denk daran, auch dort Bescheid zu geben.'));
@@ -209,23 +217,26 @@ export function KaterCheckIn({ line, list }: { line: string; list: Reminder[] })
         bumpRoutine();
       };
       const at = termin.atTime ? t('heute um {time}', { time: termin.atTime }) : t('heute');
-      return <Ask question={t('{want} {when}: Ziehst Du das durch?', { want: capitalize(termin.want), when: at })} replies={GO} onPick={pick} />;
+      return (
+        <Ask
+          question={sick ? t('{want} {when}: Ziehst Du das durch?', { want: capitalize(termin.want), when: at }) : t('{want} {when}: Durchziehen oder verschieben?', { want: capitalize(termin.want), when: at })}
+          replies={sick ? GO_SICK : GO_EASY}
+          onPick={pick}
+        />
+      );
     }
-    // 4. Geht so: den Rest auf morgen?
-    const plan = easyPlan(list);
-    const rest = [...plan.postpone, ...plan.skip];
-    if (mood === 'geht-so' && rest.length && !answered.has('rest')) {
-      const pick = async (r: Rest) => {
-        answer('rest');
-        if (r === 'nein') {
-          setSaid(t('Gut, dann Schritt für Schritt.'));
-          return;
-        }
-        await Promise.all([...plan.postpone.map(postponeReminder), ...plan.skip.map((x) => skipReminderToday(x.id))]);
-        setSaid(t('Erledigt. Heute zählt nur das Nötigste.'));
-        bumpRoutine();
-      };
-      return <Ask question={t('Soll ich {names} auf morgen schieben?', { names: names(rest) })} replies={REST} onPick={pick} />;
+    // 4. Geht so: Der Kater nennt die Vorhaben von heute und verschiebt nichts. Was nicht geht, setzt Du selbst auf der
+    // Karte aus (Daria, 2026-11-30: „Vorhaben sollte der Kater nennen und wenn ich einige davon skippen will ok“)
+    const vorhaben = easyPlan(list);
+    if (mood === 'geht-so' && vorhaben.length && !answered.has('vorhaben')) {
+      const what = vorhaben.length > 2 ? t('{n} Vorhaben', { n: vorhaben.length }) : names(vorhaben);
+      return (
+        <Ask
+          question={t('Dann ruhig angehen. Heute stehen {what} an. Was nicht geht, setzt Du auf der Karte aus.', { what })}
+          replies={OKAY}
+          onPick={() => answer('vorhaben')}
+        />
+      );
     }
   }
   return plain;
