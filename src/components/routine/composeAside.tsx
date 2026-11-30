@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Easing, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { setAsideExtra } from '../DesktopNav';
-import { DESKTOP_ASIDE_WIDTH, DESKTOP_SWITCH_WIDTH } from '../../theme/layout';
+import { DESKTOP_ASIDE_WIDTH, DESKTOP_DAY_COMPOSE_WIDTH, DESKTOP_DAY_WIDTH } from '../../theme/layout';
 import { bumpRoutine, setComposeDay, useComposeDay, useDayHeadHeight } from '../../data/routineView';
 import { t } from '../../data/texts';
 import { color, space } from '../../theme/tokens';
@@ -14,8 +14,6 @@ import { styles as routineStyles } from './styles';
 
 /** Ganze Bewegung; Kater, Kalender und Formular laufen versetzt darin */
 const SLIDE_MS = 620;
-/** So viel schmaler wird der Tag in der Mitte, solange das Formular offen ist */
-const DAY_SHRINK = 0.4;
 /** So weit fällt der Kalender nach unten hinaus */
 const DROP = 520;
 
@@ -36,10 +34,10 @@ export function ComposeSlide({ kater, calendar }: { kater: ReactNode; calendar: 
   const formRef = useRef<View>(null);
   // Verlässt man die Seite oder schaltet auf den Monat, ist das Formular beim Zurückkommen zu
   useEffect(() => () => setComposeDay(null), []);
-  // Die Mitte gibt 40 % ihrer Breite an das Formular ab (Daria, 2026-11-30: „Die Spalte mit dem Tag kann locker 40%
-  // schmaler werden“)
+  // Die Mitte gibt Breite an das Formular ab (Daria, 2026-11-30: „Die Spalte mit dem Tag kann locker 40% schmaler
+  // werden“): vom Tag (`DESKTOP_DAY_WIDTH`) auf die Breite beim Anlegen (`DESKTOP_DAY_COMPOSE_WIDTH`)
   useEffect(() => {
-    setAsideExtra(day ? Math.round(DESKTOP_SWITCH_WIDTH * DAY_SHRINK) : 0);
+    setAsideExtra(day ? DESKTOP_DAY_WIDTH - DESKTOP_DAY_COMPOSE_WIDTH : 0);
   }, [day]);
   useEffect(() => () => setAsideExtra(0), []);
   useEffect(() => {
