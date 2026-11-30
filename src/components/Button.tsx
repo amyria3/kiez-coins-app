@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View, type LayoutChangeEvent, type StyleProp, ty
 import Svg, { Path } from 'react-native-svg';
 import { Text } from './T';
 
-import { color, radius, space, stroke, text } from '../theme/tokens';
+import { color, radius, space, stroke, text, shapes } from '../theme/tokens';
 import { useTexts } from '../data/texts';
 import { Glass, glassControls } from './Glass';
 import { handShapePath } from './handShape';
@@ -150,7 +150,10 @@ function recolor<T extends Record<string, string | boolean | undefined>>(v: T, a
 const SHAPE_LINE = 1.5;
 
 /** Die Form liegt hinter der Beschriftung und füllt den Button ganz aus. */
-function HandShape({ w, h, fill, line }: { w: number; h: number; fill?: string; line?: string }) {
+function HandShape({ w, h, fill: ownFill, line: ownLine }: { w: number; h: number; fill?: string; line?: string }) {
+  // Bei Nacht steht die Kontur als Fläche (`shapes`, Daria, 2026-11-30)
+  const fill = !shapes.outlined && ownLine && !ownFill ? shapes.fill : ownFill;
+  const line = shapes.outlined ? ownLine : undefined;
   // Fläche mit Rand (Primary im Light-Modus) rückt wie die Kontur um die halbe Linie ein
   const width = fill && line ? stroke.primary : SHAPE_LINE;
   const d = handShapePath(w, h, line ? width / 2 : 0);

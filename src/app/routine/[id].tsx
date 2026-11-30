@@ -10,7 +10,7 @@ import { Notice } from '../../components/Content';
 import { capitalize, finishStartedPost, goalOf, loadReminders, markReminderDone, setRoutinePost, type Reminder } from '../../data/reminders';
 import { t } from '../../data/texts';
 import { useGoBack } from '../../lib/goBack';
-import { color, space } from '../../theme/tokens';
+import { color, space, groundStyle } from '../../theme/tokens';
 import { usePageGutter } from '../../theme/layout';
 
 /**
@@ -111,7 +111,7 @@ function ReminderDone() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: color.bg.screen },
+  screen: { flex: 1, backgroundColor: color.bg.screen, ...groundStyle },
   center: { flex: 1, justifyContent: 'center' },
   content: { paddingTop: space[16] },
   buttons: { alignSelf: 'stretch', gap: space[8] },

@@ -9,7 +9,7 @@ import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 
 import type { ImageSource } from '../data/types';
-import { color, radius, scheme, size, space, stroke, text, withAlpha } from '../theme/tokens';
+import { color, radius, scheme, size, space, stroke, text, withAlpha, shapes } from '../theme/tokens';
 import { isKlartext } from '../theme/look';
 import { useAccentColor, useFocusColor, useSpaceText, useToggleOffColor } from '../theme/signal';
 import { BlurView } from 'expo-blur';
@@ -87,7 +87,8 @@ export function TextField({
   const accent = useFocusColor();
   // Schrift, Rand und Platzhalter im Ton des Themes (Daria, 2026-11-24), in Friendship Puder
   const tone = useSpaceText();
-  const borderColor = error || hinted ? color.accent.error : focused ? accent : isKlartext ? color.text.primary : tone.secondary;
+  // Bei Nacht steht das Feld als Fläche, die Linie zeigt nur Fokus und Fehler (`shapes`, 2026-11-30)
+  const borderColor = error || hinted ? color.accent.error : focused ? accent : !shapes.outlined ? 'transparent' : isKlartext ? color.text.primary : tone.secondary;
   const helper = error ?? nudge?.hint ?? helperText;
   const showEnd = !multiline && (showEndProp ?? inputProps.keyboardType === 'url');
   const value = inputProps.value ?? '';
@@ -390,7 +391,7 @@ function HandSwitch({ label, value, onValueChange }: { label: string; value: boo
       </Svg>
       {/* Klartext: Spur mit gezeichneter Linie in Tinte, aus wäre sie weiß auf Weiß unsichtbar (Daria, 2026-11-29:
           „Switches nicht sichtbar“). Liegt über der Füllung, damit sie auch an bleibt. */}
-      {isKlartext ? (
+      {shapes.inkOutline ? (
         <Svg width={HAND_W} height={HAND_H} style={StyleSheet.absoluteFill} pointerEvents="none">
           <Path d={HAND_TRACK_LINE} transform={`translate(${stroke.primary / 2} ${stroke.primary / 2})`} fill="none" stroke={color.text.primary} strokeWidth={stroke.primary} />
         </Svg>
@@ -411,7 +412,7 @@ function HandSwitch({ label, value, onValueChange }: { label: string; value: boo
           {/* Dunkler Knopf in der Farbe des Hintergrunds (Daria, 2026-11-13) */}
           <Path d={HAND_KNOB} fill={color.bg.screen} />
           {/* Klartext: Knopf mit Linie, damit er auch auf der weißen Spur steht */}
-          {isKlartext ? (
+          {shapes.inkOutline ? (
             <Path d={HAND_KNOB_LINE} transform={`translate(${stroke.primary / 2} ${stroke.primary / 2})`} fill="none" stroke={color.text.primary} strokeWidth={stroke.primary} />
           ) : null}
         </Svg>
@@ -467,7 +468,7 @@ export function RadioOption({ label, selected, onPress }: { label: string; selec
       accessibilityRole="radio"
       accessibilityState={{ selected }}
       onPress={onPress}
-      style={[styles.radioOption, selected && { borderColor: accent }]}
+      style={[styles.radioOption, selected && (shapes.outlined ? { borderColor: accent } : { backgroundColor: shapes.fill })]}
     >
       <View style={[styles.radio, line, selected && { borderColor: accent }]}>{selected ? <View style={[styles.dot, { backgroundColor: accent }]} /> : null}</View>
       <Text style={[text.body, styles.flex, { color: color.text.primary }]}>{label}</Text>
@@ -499,7 +500,7 @@ export function CheckOption({
       accessibilityState={{ checked: selected, disabled: !!disabled }}
       onPress={onPress}
       disabled={disabled}
-      style={[styles.radioOption, selected && { borderColor: accent }, disabled && styles.switchDisabled]}
+      style={[styles.radioOption, selected && (shapes.outlined ? { borderColor: accent } : { backgroundColor: shapes.fill }), disabled && styles.switchDisabled]}
     >
       <View style={[styles.checkbox, line, selected && { borderColor: accent, backgroundColor: accent }]}>
         {selected ? <Icon name="check" size={14} color={color.bg.screen} /> : null}
@@ -832,6 +833,7 @@ const styles = StyleSheet.create({
     paddingVertical: space[12],
     borderWidth: OUTLINE,
     borderRadius: radius.sm,
+    ...(shapes.outlined ? null : { backgroundColor: shapes.fill }),
   },
   inputMultiline: { minHeight: 88, textAlignVertical: 'top' },
   fill: { flex: 1 },
@@ -877,6 +879,7 @@ const styles = StyleSheet.create({
     borderRadius: radius.full,
     borderWidth: OUTLINE,
     borderColor: isKlartext ? color.text.primary : color.text.secondary,
+    ...(shapes.outlined ? null : { borderColor: 'transparent', backgroundColor: shapes.fill }),
     justifyContent: 'center',
   },
   chipPressed: { opacity: 0.7 },

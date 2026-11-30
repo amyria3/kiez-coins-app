@@ -9,7 +9,7 @@ import { Button } from '../../components/Button';
 import { KaterStage } from '../../components/KaterStage';
 import { useKater } from '../../components/useKater';
 import { useAuth } from '../../data/auth';
-import { color, radius, space, stroke, text } from '../../theme/tokens';
+import { color, radius, space, stroke, text, groundStyle } from '../../theme/tokens';
 import { useAppDimensions } from '../../theme/layout';
 
 /** Route `onboarding/welcome`. Figma: `onboarding/welcome`, Upgrade „Nachtschicht“. */
@@ -79,7 +79,7 @@ export default function Welcome() {
 
 const styles = StyleSheet.create({
   testHint: { ...text.caption, color: color.text.secondary, textAlign: 'center' },
-  screen: { flex: 1, backgroundColor: color.bg.screen },
+  screen: { flex: 1, backgroundColor: color.bg.screen, ...groundStyle },
   content: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: space[20], paddingVertical: space[24], gap: space[24] },
   tile: {
     width: 180,

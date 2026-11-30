@@ -6,7 +6,7 @@ import type { ShowcaseHit } from '../data/showcase';
 import { t } from '../data/texts';
 import { isMono } from '../theme/look';
 import { useFocusColor } from '../theme/signal';
-import { color, emphasis, radius, space, stroke, text } from '../theme/tokens';
+import { color, emphasis, radius, space, stroke, text, groundStyle } from '../theme/tokens';
 import { IconButton } from './IconButton';
 import { phXml } from './icons/phosphor';
 import { ShowcaseLogo } from './ShowcasePlaceholder';
@@ -130,7 +130,7 @@ const styles = StyleSheet.create({
   // Mono: kein graues Feld, sondern eine feine schwarze Linie auf Weiß wie die Knöpfe; aktiv wird die Linie dicker
   // (Daria, 2026-11-28: „grau hervorgehobenen Bereich anders hervorheben“)
   fieldMono: {
-    backgroundColor: color.bg.screen,
+    backgroundColor: color.bg.screen, ...groundStyle,
     borderWidth: stroke.thin,
     borderColor: color.text.primary,
     paddingLeft: space[12] - stroke.thin,
@@ -150,7 +150,7 @@ const styles = StyleSheet.create({
     borderWidth: stroke.thin,
     borderColor: color.text.primary,
     borderRadius: radius.md,
-    backgroundColor: color.bg.screen,
+    backgroundColor: color.bg.screen, ...groundStyle,
   },
   pressed: { opacity: 0.6 },
   head: { flexDirection: 'row', alignItems: 'center', gap: space[12] },

@@ -7,7 +7,7 @@ import { useRequireKiez } from "../../data/kiez";
 import { useStore } from "../../data/store";
 import { t } from "../../data/texts";
 import type { Challenge } from "../../data/types";
-import { color, radius, size, space, text } from "../../theme/tokens";
+import { color, radius, size, space, text, groundStyle } from "../../theme/tokens";
 import { Icon } from "../icons/Icon";
 import { Text } from "../T";
 
@@ -160,7 +160,7 @@ const styles = StyleSheet.create({
   thumbEmpty: {
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: color.bg.screen,
+    backgroundColor: color.bg.screen, ...groundStyle,
   },
   title: { ...text.body, color: color.text.primary, flex: 1 },
 });

@@ -234,7 +234,7 @@ function MobileTabBar({ active, onFeedPress, onMenuPress, onCreatePress, routine
           countButton('plus-leiste', look);
           router.push('/routine/new');
         }}
-        style={({ pressed }) => [mainStyle(color.nav.calendar), pressed && styles.pressed]}
+        style={({ pressed }) => [mainStyle(color.nav.plus ?? color.nav.calendar), pressed && styles.pressed]}
       >
         {fancy}
         {/* Eigene Ebene, sonst liegt der Verlauf (absolut) über dem Icon */}

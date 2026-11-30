@@ -7,7 +7,7 @@ import { NavigationBar } from '../../components/NavigationBar';
 import { RoutineContent } from '../../components/RoutineContent';
 import { useRoutineEnabled } from '../../data/routine';
 import { useGoBack } from '../../lib/goBack';
-import { color, space } from '../../theme/tokens';
+import { color, space, groundStyle } from '../../theme/tokens';
 
 /**
  * Route `routine`. Die Routine ist ein Reiter im Feed (Daria, 2026-11-11): Oben steht der Umschalter, keine eigene
@@ -33,5 +33,5 @@ export default function Routine() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: color.bg.screen },
+  screen: { flex: 1, backgroundColor: color.bg.screen, ...groundStyle },
 });

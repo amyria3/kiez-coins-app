@@ -4,7 +4,7 @@ import { AccessibilityInfo, Animated, Easing, Platform, Pressable, StyleSheet, V
 import Svg, { Path, SvgXml } from 'react-native-svg';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { color, page, space, text } from '../theme/tokens';
+import { color, page, space, text, groundStyle } from '../theme/tokens';
 import { useColumnGap } from '../theme/layout';
 import { iconSvgs } from './icons/svgs';
 import { Text } from './T';
@@ -386,7 +386,7 @@ const styles = StyleSheet.create({
   routeLine: { position: 'absolute', left: 0, top: 0 },
   routeStop: { position: 'absolute' },
   routeGift: { width: GIFT_BOX, height: GIFT_H, transformOrigin: 'top left' },
-  routeRing: { width: RING, height: RING, borderRadius: RING / 2, borderWidth: 2, borderColor: color.progress.open, backgroundColor: color.bg.screen },
+  routeRing: { width: RING, height: RING, borderRadius: RING / 2, borderWidth: 2, borderColor: color.progress.open, backgroundColor: color.bg.screen, ...groundStyle },
   routeRingOn: { borderColor: color.progress.fill },
   routeMark: { position: 'absolute', bottom: -space[8], alignSelf: 'center', width: 6, height: 6, borderRadius: 3, backgroundColor: color.text.primary },
   routeDetail: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: space[12] },

@@ -2,7 +2,7 @@ import { useRef, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from './T';
 
-import { color, size, space, text } from '../theme/tokens';
+import { color, size, space, text, groundStyle } from '../theme/tokens';
 import { Icon } from './icons/Icon';
 import { IconButton } from './IconButton';
 import { t } from '../data/texts';
@@ -129,7 +129,7 @@ const styles = StyleSheet.create({
     paddingVertical: space[4],
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: color.bg.screen,
+    backgroundColor: color.bg.screen, ...groundStyle,
   },
   titleBlock: { flex: 1, alignItems: 'center' },
   // Zeile 1 des Desktop-Rasters: 48 px hoch ab 28 px, darunter 48 px bis zum Inhalt (ROW_TWO in DesktopNav.tsx)

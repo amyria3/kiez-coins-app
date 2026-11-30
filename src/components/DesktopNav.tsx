@@ -3,7 +3,7 @@ import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { useFocusEffect, usePathname, useRouter } from 'expo-router';
 import Svg, { Path } from 'react-native-svg';
 
-import { color, font, markerShape, radius, sideNav, size, space, stroke, text, withAlpha } from '../theme/tokens';
+import { color, font, markerShape, radius, sideNav, size, space, stroke, text, withAlpha, groundStyle } from '../theme/tokens';
 import { look } from '../theme/look';
 import { handShapePath } from './handShape';
 import { FancyFill } from './FancyFill';
@@ -531,8 +531,8 @@ const PAGE_GUTTER_DESK = gapsFor(1).gutter;
 const ROW_TWO = space[24] + space[4] + space[48] + GRID;
 
 const styles = StyleSheet.create({
-  window: { flex: 1, backgroundColor: color.bg.screen },
-  frame: { flex: 1, flexDirection: 'row', backgroundColor: color.bg.screen },
+  window: { flex: 1, backgroundColor: color.bg.screen, ...groundStyle },
+  frame: { flex: 1, flexDirection: 'row', backgroundColor: color.bg.screen, ...groundStyle },
   // Sehr breite Fenster: Das Raster bleibt gleich, das Ganze steht mittig (wie bei großen Netzwerken üblich)
   frameGrid: { width: '100%', maxWidth: DESKTOP_FRAME_MAX, alignSelf: 'center', justifyContent: 'center' },
   stage: { flex: 1, flexDirection: 'row', justifyContent: 'center' },

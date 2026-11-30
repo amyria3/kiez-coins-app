@@ -22,7 +22,7 @@ import { useStore } from '../data/store';
 import { t } from '../data/texts';
 import { TOUR_FEEDBACK_OTHER_MAX, TOUR_SEEN_KEY, tourFeedbackOptions, tourSteps as allTourSteps, type TourStep } from '../data/tour';
 import { useAppDimensions } from '../theme/layout';
-import { color, radius, size, space, text } from '../theme/tokens';
+import { color, radius, size, space, text, groundStyle } from '../theme/tokens';
 import { KeyboardArea } from '../components/Keyboard';
 
 /**
@@ -423,7 +423,7 @@ function TourVideo({ source, active }: { source: number | string; active: boolea
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: color.bg.screen },
+  screen: { flex: 1, backgroundColor: color.bg.screen, ...groundStyle },
   // X links, Zähler in der Mitte, „Nächste Frage“ rechts
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: space[4] },
   // Mittig über die ganze Breite, unabhängig von der Breite der Knöpfe links und rechts

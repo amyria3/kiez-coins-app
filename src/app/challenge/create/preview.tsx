@@ -17,7 +17,7 @@ import { CoinsIcon, LivingCrystal } from '../../../components/icons/Brand';
 import { HeroScreen } from '../../../components/Screen';
 import { formatBountyShort } from '../../../data/format';
 import { useCurrentUser, useStore } from '../../../data/store';
-import { color, motion, radius, size, space, stroke, text } from '../../../theme/tokens';
+import { color, motion, radius, size, space, stroke, text, groundStyle } from '../../../theme/tokens';
 import { useAppDimensions } from '../../../theme/layout';
 import { photoTextInput, useDraft } from './_layout';
 import { useGoBack } from '../../../lib/goBack';
@@ -344,7 +344,7 @@ export default function CreatePreview() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: color.bg.screen },
+  screen: { flex: 1, backgroundColor: color.bg.screen, ...groundStyle },
   flex: { flex: 1 },
   window: { position: 'absolute', borderRadius: WINDOW_RADIUS, overflow: 'hidden' },
   // Rechts oben über der Vorschau, links bleibt der Zurück-Knopf frei

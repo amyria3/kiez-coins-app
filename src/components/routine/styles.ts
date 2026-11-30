@@ -1,7 +1,7 @@
 import { StyleSheet } from 'react-native';
 
 import { handDrawn, isKlartext } from '../../theme/look';
-import { color, emphasis, font, radius, space, stroke, text, withAlpha } from '../../theme/tokens';
+import { color, emphasis, font, radius, space, stroke, text, withAlpha, groundStyle, shapes } from '../../theme/tokens';
 import { DAY, INK, INK_SOFT, INK_TRACK, LEGEND_DAY, MUSTARD } from './constants';
 
 export const styles = StyleSheet.create({
@@ -137,7 +137,7 @@ export const styles = StyleSheet.create({
     paddingHorizontal: space[20],
     paddingTop: space[4],
     paddingBottom: space[16],
-    backgroundColor: color.bg.screen,
+    backgroundColor: color.bg.screen, ...groundStyle,
     borderBottomLeftRadius: radius.xl,
     borderBottomRightRadius: radius.xl,
     shadowColor: color.shade.black,
@@ -226,7 +226,7 @@ export const styles = StyleSheet.create({
   // gestrichelten Linie über die ganze Breite statt über vier Punkten (Daria, 2026-11-28)
   handle: { justifyContent: 'center', paddingTop: space[16], paddingBottom: space[12], userSelect: 'none', touchAction: 'none', cursor: 'grab' } as object,
   handleLine: { alignSelf: 'stretch' },
-  handleBarGap: { position: 'absolute', alignSelf: 'center', paddingHorizontal: space[8], backgroundColor: color.bg.screen },
+  handleBarGap: { position: 'absolute', alignSelf: 'center', paddingHorizontal: space[8], backgroundColor: color.bg.screen, ...groundStyle },
   // In Schriftfarbe (Daria, 2026-11-28: „Schiebepille in schwarz, also in Font Color“)
   handleBar: { width: 44, height: 5, borderRadius: 3, backgroundColor: color.text.primary },
   handleBarHeld: { width: 48, height: 7, borderRadius: 4 },
@@ -284,10 +284,10 @@ export const stackStyles = StyleSheet.create({
   headWide: { flexDirection: 'row', alignItems: 'center', gap: space[16] },
   dayWide: { ...text.pageTitle, color: color.text.primary },
   // Eine Linie für alles Umrandete: in Klartext 1,5 pt in Tinte wie Knöpfe und Felder (Daria, 2026-11-29)
-  arrowWide: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', borderWidth: isKlartext ? stroke.primary : stroke.thin, borderColor: isKlartext ? color.text.primary : color.line.hairline },
+  arrowWide: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', borderWidth: isKlartext ? stroke.primary : stroke.thin, borderColor: isKlartext ? color.text.primary : color.line.hairline, ...(shapes.outlined ? null : { borderWidth: 0, backgroundColor: shapes.fill }) },
   flex: { flex: 1 },
   dots: { flexDirection: 'row', justifyContent: 'center', gap: space[6] },
   // Klartext: Punkte mit Linie, sonst stünde auf Weiß nur der eine schwarze Balken (Daria, 2026-11-29)
-  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: color.bg.surface, ...(isKlartext ? { borderWidth: stroke.primary, borderColor: color.text.primary, backgroundColor: 'transparent' } : null) },
+  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: color.bg.surface, ...(shapes.inkOutline ? { borderWidth: stroke.primary, borderColor: color.text.primary, backgroundColor: 'transparent' } : null) },
   dotOn: { width: 20, backgroundColor: color.text.primary },
 });

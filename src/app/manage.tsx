@@ -21,7 +21,7 @@ import { SHOW_OPERATION_NAME, type Challenge, type User } from '../data/types';
 import { FEED_WALL_WIDTH, useAppDimensions, useDesktop, useGap, usePageGutter } from '../theme/layout';
 import type { Gaps } from '../theme/gap';
 import { useDesktopContentWidth } from '../components/DesktopNav';
-import { color, page, radius, size, space, stroke, text, withAlpha } from '../theme/tokens';
+import { color, page, radius, size, space, stroke, text, withAlpha, groundStyle } from '../theme/tokens';
 import { askCrosspost, restoreWithChoice } from '../components/CrosspostDialog';
 import { crosspostTargets, loadOwnCrossposts, platformLabel, type CrosspostState } from '../data/crosspost';
 import { t } from '../data/texts';
@@ -916,7 +916,7 @@ function IconStat({ icon, value, label, onPress }: { icon: 'eye-filled' | 'heart
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: color.bg.screen },
+  screen: { flex: 1, backgroundColor: color.bg.screen, ...groundStyle },
   flex: { flex: 1 },
   empty: { padding: space[16] },
   switch: { paddingHorizontal: space[16], paddingBottom: space[8] },
@@ -993,7 +993,7 @@ const styles = StyleSheet.create({
     gap: space[12],
     padding: space[12],
     borderRadius: radius.md,
-    backgroundColor: color.bg.screen,
+    backgroundColor: color.bg.screen, ...groundStyle,
   },
   deletedTitle: { ...text.body, color: color.text.primary },
   deletedBody: { gap: space[12] },
