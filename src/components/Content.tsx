@@ -844,7 +844,7 @@ export function KaterCircle({ size = CIRCLE_SIZE, bg, pulse: shared, glass }: { 
       {/* Im Ring: innen immer das Grundweiß, damit der lila Kater auch auf Senf, Olive oder Puder trägt (Daria,
           2026-11-29: „Avatar nehmen, das kontrasttechnisch funktioniert“). Sonst die Bildmarke mit ihrem Grund. */}
       {bg || tone.ringed ? (
-        <View style={[StyleSheet.absoluteFill, { backgroundColor: bg ?? color.bg.screen }]} />
+        <View style={[StyleSheet.absoluteFill, { backgroundColor: bg ?? color.kater.ringFill ?? color.bg.screen }]} />
       ) : (
         <>
           <Image source={CIRCLE_BACKDROP} style={StyleSheet.absoluteFill} contentFit="cover" />
@@ -868,7 +868,7 @@ export function KaterCircle({ size = CIRCLE_SIZE, bg, pulse: shared, glass }: { 
       {/* Klartext und Light: dicker Ring statt gelbgrünem Kreis, wie bildmarke-ring-dick (Daria, 2026-11-28) */}
       {tone.ringed ? (
         <View style={StyleSheet.absoluteFill} pointerEvents="none">
-          <SvgXml xml={katerRingOnlySvg()} width={size} height={size} />
+          <SvgXml xml={katerRingOnlySvg(color.kater.ring)} width={size} height={size} />
         </View>
       ) : null}
     </View>

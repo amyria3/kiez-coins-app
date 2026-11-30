@@ -2,7 +2,8 @@ import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { BlurView } from 'expo-blur';
 
 import { t } from '../data/texts';
-import { photoTag } from '../theme/tokens';
+import { photoTag, themed } from '../theme/tokens';
+import { useLook } from '../theme/look';
 import { Text } from './T';
 
 /**
@@ -11,6 +12,7 @@ import { Text } from './T';
  * (Daria, 2026-11-30: „Hier fehlt eine Kennzeichnung von Davor / Danach“). Die Lage gibt der Ort vor, an dem sie liegt.
  */
 export function PhotoTag({ label, style }: { label: string; style?: StyleProp<ViewStyle> }) {
+  useLook();
   return (
     <View style={[styles.tag, style]} pointerEvents="none">
       {photoTag.blur ? <BlurView intensity={30} tint="dark" style={StyleSheet.absoluteFill} /> : null}
@@ -19,6 +21,9 @@ export function PhotoTag({ label, style }: { label: string; style?: StyleProp<Vi
   );
 }
 
-const styles = StyleSheet.create({
-  tag: { ...photoTag.box, position: 'absolute', overflow: 'hidden' },
-});
+// Im Stylesheet des Looks, damit die Marke beim Wechsel von Hell auf Dunkel ohne Neuladen mitzieht
+const styles = themed(() =>
+  StyleSheet.create({
+    tag: { ...photoTag.box, position: 'absolute', overflow: 'hidden' },
+  }),
+);

@@ -364,6 +364,10 @@ const kiezColor = {
     bubbleLine: undefined as string | undefined,
     /** Schrift in der Blase; ohne Wert die Textfarbe */
     bubbleText: undefined as string | undefined,
+    /** Ring um den runden Kater (Klartext und Light), wie in `bildmarke-ring-dick` */
+    ring: '#000027' as string,
+    /** Fläche im Ring; ohne Wert der Grund */
+    ringFill: undefined as string | undefined,
   },
   /** Helle Fläche auf dunklem Grund: Rahmen der Feed-Wand, Kacheln, Karten. Siehe `swatch.papier`. */
   paper: swatch.papier,
@@ -944,12 +948,12 @@ const nacht = {
   dark: '#0D0E19',
   /**
    * Marker für Gewähltes: Mint (Daria, 2026-11-30: „Eine der Apps, die wir als Vorlage nutzten, hatte ja grün“, Vorlage
-   * Shoeciety #A8E4B4), für den dunklen Grund tiefer und bunter (L 0,80, C 0,10, 155°). Rosa für den Feed und Lila für
-   * Chats und Gruppen bleiben (L 0,77 / 0,745). Tinte darauf 10,7 : 1.
+   * Shoeciety #A8E4B4), für den dunklen Grund tiefer (L 0,78). Rosa für den Feed und Lila für Chats und Gruppen bleiben
+   * (L 0,75 / 0,725). Alle drei um ein Drittel gedämpft (Daria, 2026-11-30: „Farbe etwas abdämpfen“). Tinte darauf über 7,5 : 1.
    */
-  marker: '#88D1A2',
-  markerRosa: '#E798BE',
-  markerLila: '#A2A2F6',
+  marker: '#97C4A5',
+  markerRosa: '#CF9CB5',
+  markerLila: '#9EA0D6',
   /** Blasen im Tageskreis: Termin, Erinnerung, Gemerktes */
   bubbleEvent: '#A8C765',
   bubbleTask: '#DBBB56',
@@ -1045,7 +1049,9 @@ const nachtOverrides = {
   progress: { fill: nacht.ink, open: nacht.inkSoft, track: withAlpha(nacht.ink, 0.12) },
   badgeMuted: nacht.ink,
   system: { bg: nacht.surface, text: nacht.ink, crab: nacht.ink },
-  kater: { bubble: nacht.surface, bubbleSolid: nacht.surface, close: nacht.inkSoft },
+  // Kater im Ring wie die Blase daneben: Fläche statt Loch im Grund, Ring in der Farbe der Schrift (Daria, 2026-11-30:
+  // „Farbe des Rands passt nicht zur Schrift“)
+  kater: { bubble: nacht.surface, bubbleSolid: nacht.surface, close: nacht.inkSoft, ring: nacht.ink, ringFill: nacht.surface },
   heart: { fill: nacht.herz, outline: nacht.ground },
   financeDotInactive: nacht.hairline,
   showcasePlaceholder: { cover: [nacht.surface, nacht.surfaceHover, nacht.surfacePressed] },
@@ -1083,7 +1089,7 @@ const nachtOverrides = {
  */
 const GRAIN_SVG =
   "<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='k' color-interpolation-filters='sRGB'>" +
-  "<feTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/>" +
+  "<feTurbulence type='fractalNoise' baseFrequency='1.3' numOctaves='3' stitchTiles='stitch'/>" +
   "<feColorMatrix values='3 0 0 0 -1 3 0 0 0 -1 3 0 0 0 -1 3 0 0 0 -1'/>" +
   "<feComponentTransfer><feFuncR type='discrete' tableValues='0.06 0.74'/><feFuncG type='discrete' tableValues='0.055 0.71'/>" +
   "<feFuncB type='discrete' tableValues='0.04 0.64'/><feFuncA type='table' tableValues='0.32 0 0.06'/></feComponentTransfer>" +
