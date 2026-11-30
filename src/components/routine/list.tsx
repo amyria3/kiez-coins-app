@@ -6,7 +6,9 @@ import { daySummary } from '../../data/daySummary';
 import type { PastEntry } from '../../data/pastDay';
 import { useCardMotion } from '../../data/features';
 import { allDoneLine, dayName } from '../../data/katerRoutine';
-import { addDays, capitalize, kindOf, loadPastDay, localDate, type Reminder, type ReminderEnd } from '../../data/reminders';
+import { addDays, capitalize, isOnce, kindOf, loadPastDay, localDate, onlyOnStack, type Reminder, type ReminderEnd } from '../../data/reminders';
+import type { Stack } from '../../data/stacks';
+import { stackNameOf, stackShelf } from '../../data/stackView';
 import { localeTag, t } from '../../data/texts';
 import { eventOver, isUrgent, restingOf, sortAgenda, sortByUrgency } from '../../data/urgency';
 import { RoutineCalendarStages } from './calendar';
@@ -14,6 +16,7 @@ import { CalendarCard, EventCard, SavedCard, TaskCard } from './cards';
 import { PastDay } from './pastDay';
 import { Motion, PageLock, Saved, noLock, useLater, useNow } from './shared';
 import { DayHead, DayHeadExtra, DayStack, SortButton } from './stack';
+import { StackShelf, type StackActions } from './stacks';
 import { stackStyles, styles } from './styles';
 import { setKaterLine, setRoutineDay, useRoutineDay } from '../../data/routineView';
 import { Text } from '../T';
@@ -48,6 +51,9 @@ export const RoutineList = memo(function RoutineList({
   onChanged,
   onDragLock,
   showCalendar = true,
+  stacks,
+  onStack,
+  stackActions,
 }: {
   list: Reminder[];
   events: CalendarEvent[];
@@ -73,13 +79,20 @@ export const RoutineList = memo(function RoutineList({
   onDragLock?: (on: boolean) => void;
   /** Kalender in der Liste; im Feed liegt er hinter den Umschaltern (Daria, 2026-11-14) */
   showCalendar?: boolean;
+  /** Stapel (Daria, 2026-11-30); `null` ohne Migration, dann gibt es keine */
+  stacks?: Stack[] | null;
+  /** „Auf Stapel legen“ im Kartenmenü */
+  onStack?: (r: Reminder) => void;
+  stackActions?: Omit<StackActions, 'cardOf'>;
 }) {
   useLook();
   const motion = useCardMotion();
   const now = useNow();
   const { later, snooze } = useLater();
+  // Ohne Datum auf einem Stapel liegt nur dort, nicht im Tag (Daria, 2026-11-30)
+  const dayList = useMemo(() => list.filter((r) => !onlyOnStack(r)), [list]);
   // Sortiert nach Dringlichkeit (Daria, 2026-11-13): fällige nach Uhrzeit, dann ohne Uhrzeit, dann „später“, Erledigte zuletzt
-  const sorted = sortByUrgency(list, now, later);
+  const sorted = sortByUrgency(dayList, now, later);
   const urgentOf = (r: Reminder) => isUrgent(r, now, later);
 
   // Ein Tag = ein Stapel (Daria, 2026-11-28), heute und die nächsten 6 Tage. Wiederkehrende Aufgaben liegen heute,
@@ -151,11 +164,16 @@ export const RoutineList = memo(function RoutineList({
     missed: pastEntries.filter((e) => e.state === 'missed').map((e) => capitalize(e.want)),
   };
 
-  const taskCard = (r: Reminder) => (
-    <TaskCard key={`r:${r.id}`} reminder={r} onDone={() => onDone(r)} onGiveUp={() => onEnd(r, 'given_up')} onCancel={() => onEnd(r, 'cancelled')} onEdit={() => onEdit(r)} onCopy={() => onCopy(r)} onDelete={() => onEnd(r, 'deleted')} onLater={() => snooze(r.id)} urgent={urgentOf(r)} onDragCancel={() => onEnd(r, 'cancelled', false)} onDragDelete={() => onEnd(r, 'deleted', false)} onUndo={() => onUndo(r)} onSkip={onSkip && (() => onSkip(r))} onUndoSkip={onUndoSkip && (() => onUndoSkip(r))} onPostpone={onPostpone && (() => onPostpone(r))} onUndoPostpone={onUndoPostpone && (() => onUndoPostpone(r))} />
+  // Im Tag steht der Name des Stapels in der Kopfzeile, auf dem Stapel selbst nicht (`onShelf`)
+  const stackProps = (r: Reminder, onShelf: boolean) => ({
+    stack: onShelf ? undefined : stackNameOf(r, stacks),
+    onStack: stacks && onStack && isOnce(r) ? () => onStack(r) : undefined,
+  });
+  const taskCard = (r: Reminder, onShelf = false) => (
+    <TaskCard key={`r:${r.id}`} reminder={r} {...stackProps(r, onShelf)} onDone={() => onDone(r)} onGiveUp={() => onEnd(r, 'given_up')} onCancel={() => onEnd(r, 'cancelled')} onEdit={() => onEdit(r)} onCopy={() => onCopy(r)} onDelete={() => onEnd(r, 'deleted')} onLater={() => snooze(r.id)} urgent={urgentOf(r)} onDragCancel={() => onEnd(r, 'cancelled', false)} onDragDelete={() => onEnd(r, 'deleted', false)} onUndo={() => onUndo(r)} onSkip={onSkip && (() => onSkip(r))} onUndoSkip={onUndoSkip && (() => onUndoSkip(r))} onPostpone={onPostpone && (() => onPostpone(r))} onUndoPostpone={onUndoPostpone && (() => onUndoPostpone(r))} />
   );
-  const eventCard = (r: Reminder, bg: string) => (
-    <EventCard key={`r:${r.id}`} reminder={r} bg={bg} onDone={() => onDone(r)} onEnd={() => onEnd(r, 'cancelled')} onEdit={() => onEdit(r)} onCopy={() => onCopy(r)} onDelete={() => onEnd(r, 'deleted')} onLater={() => snooze(r.id)} urgent={urgentOf(r)} onDragCancel={() => onEnd(r, 'cancelled', false)} onDragDelete={() => onEnd(r, 'deleted', false)} onUndo={() => onUndo(r)} />
+  const eventCard = (r: Reminder, bg: string, onShelf = false) => (
+    <EventCard key={`r:${r.id}`} reminder={r} bg={bg} {...stackProps(r, onShelf)} onDone={() => onDone(r)} onEnd={() => onEnd(r, 'cancelled')} onEdit={() => onEdit(r)} onCopy={() => onCopy(r)} onDelete={() => onEnd(r, 'deleted')} onLater={() => snooze(r.id)} urgent={urgentOf(r)} onDragCancel={() => onEnd(r, 'cancelled', false)} onDragDelete={() => onEnd(r, 'deleted', false)} onUndo={() => onUndo(r)} />
   );
   // Reihenfolge im Stapel: offene Termine nach Uhrzeit, offene Aufgaben, Vorgemerktes, zuletzt Erledigtes
   const cards: ReactElement[] = [];
@@ -172,15 +190,15 @@ export const RoutineList = memo(function RoutineList({
       i.kind === 'event' ? <CalendarCard key={`e:${i.event.id}`} event={i.event} /> : eventCard(i.reminder, color.routine.fixed);
     cards.push(
       ...openAgenda.map(agendaCard),
-      ...d.tasks.filter((r) => !restingOf(r)).map(taskCard),
+      ...d.tasks.filter((r) => !restingOf(r)).map((r) => taskCard(r)),
       ...d.optional.map((r) => eventCard(r, color.routine.saved)),
       ...d.saved.map((e) => <SavedCard key={`s:${e.id}`} event={e} onChanged={onChanged} />),
-      ...d.tasks.filter(restingOf).map(taskCard),
+      ...d.tasks.filter(restingOf).map((r) => taskCard(r)),
       ...doneAgenda.map(agendaCard),
     );
     groups.push(
       { key: 'termine', name: 'Termine', dot: color.routine.fixed, cards: [...openAgenda.map(agendaCard), ...d.optional.map((r) => eventCard(r, color.routine.saved)), ...doneAgenda.map(agendaCard)] },
-      { key: 'erinnerungen', name: 'Erinnerungen', dot: color.routine.task, cards: [...d.tasks.filter((r) => !restingOf(r)).map(taskCard), ...d.tasks.filter(restingOf).map(taskCard)] },
+      { key: 'erinnerungen', name: 'Erinnerungen', dot: color.routine.task, cards: [...d.tasks.filter((r) => !restingOf(r)).map((r) => taskCard(r)), ...d.tasks.filter(restingOf).map((r) => taskCard(r))] },
       { key: 'gespeichert', name: 'Gespeichert', dot: color.routine.showcase, cards: d.saved.map((e) => <SavedCard key={`s:${e.id}`} event={e} onChanged={onChanged} />) },
     );
     // Pille oben (Daria, 2026-11-28): „Du hast Dir vorgenommen: … Du hast heute außerdem ganze 3 Termine. WTF.“
@@ -199,7 +217,7 @@ export const RoutineList = memo(function RoutineList({
     );
   }
   // Heute nichts Offenes, aber Routinen da: alles erledigt (Daria, 2026-11-15)
-  const katerText = summary || (isToday && list.length ? allDoneLine() : '');
+  const katerText = summary || (isToday && dayList.length ? allDoneLine() : '');
   // Der Kater spricht in der ersten Stufe über dem Kalender (Daria, 2026-11-28), nicht mehr hier in der Liste
   useEffect(() => {
     setKaterLine(katerText);
@@ -215,7 +233,7 @@ export const RoutineList = memo(function RoutineList({
   return (
     <Motion.Provider value={motion}>
     <PageLock.Provider value={onDragLock ?? noLock}>
-      {showCalendar ? <RoutineCalendarStages list={list} events={events} saved={saved} /> : null}
+      {showCalendar ? <RoutineCalendarStages list={dayList} events={events} saved={saved} /> : null}
       {cards.length || cardDays.length > 1 || pickedDay ? (
         <View style={stackStyles.dayWrap}>
           <DayHead label={dayLabel} index={index} count={cardDays.length} onDay={(i) => setRoutineDay(cardDays[i][0] === today ? null : cardDays[i][0])} />
@@ -249,6 +267,16 @@ export const RoutineList = memo(function RoutineList({
           <View style={stackStyles.flex} />
           {dayExtra}
         </View>
+      ) : null}
+      {/* Deine Stapel unter dem Tag (Daria, 2026-11-30), nur mit Migration */}
+      {stacks && stackActions ? (
+        <StackShelf
+          shelf={stackShelf(list, stacks, now)}
+          actions={{
+            ...stackActions,
+            cardOf: (r) => (kindOf(r) === 'termin' ? eventCard(r, r.required === false ? color.routine.saved : color.routine.fixed, true) : taskCard(r, true)),
+          }}
+        />
       ) : null}
     </PageLock.Provider>
     </Motion.Provider>

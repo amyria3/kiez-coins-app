@@ -6,7 +6,7 @@ import { calCancelUrl, canCancel, minutesUntil, shortNoticeKind } from '../../da
 import { addToMyCalendar, eventDate, eventTime, type CalendarEvent } from '../../data/calendar';
 import { hideEvent } from '../../data/hiddenEvents';
 import { dayName, goalText, katerLine, weekdayShort, whenText } from '../../data/katerRoutine';
-import { canPostpone, canSkip, capitalize, goalOf, loadReminderWeek, outOfReachOf, plannedGoalOf, type Reminder } from '../../data/reminders';
+import { canPostpone, canSkip, capitalize, goalOf, isOnce, loadReminderWeek, outOfReachOf, plannedGoalOf, type Reminder } from '../../data/reminders';
 import { weekBreakdown, type WeekDayState } from '../../data/reminderDates';
 import { getExpandedCard, setExpandedCard, useExpandedCard } from '../../data/routineView';
 import { asSingleEvent, eventWhen, saveEvent } from '../../data/showcase';
@@ -360,6 +360,8 @@ export function TaskCard({
   onUndoSkip,
   onPostpone,
   onUndoPostpone,
+  onStack,
+  stack,
 }: {
   reminder: Reminder;
   onDone: () => void;
@@ -381,6 +383,10 @@ export function TaskCard({
   /** Auf morgen schieben und zurückholen (Daria, 2026-11-29) */
   onPostpone?: () => void;
   onUndoPostpone?: () => void;
+  /** Auf einen Stapel legen oder ihn wechseln (Daria, 2026-11-30), nur bei einmaligen */
+  onStack?: () => void;
+  /** Name des Stapels in der Kopfzeile; auf dem Stapel selbst steht er nicht */
+  stack?: string;
 }) {
   const goal = goalOf(r);
   const planned = plannedGoalOf(r);
@@ -405,11 +411,12 @@ export function TaskCard({
       </>
     ) : null;
   // Einmalig und erledigt: kommt nicht wieder, also löschen statt abbrechen oder aufgeben (Daria, 2026-11-13)
-  const finished = resting && !!r.onDate;
+  const finished = resting && isOnce(r);
   const menu = useRef<(() => void) | null>(null);
   const items = menuItems({
     edit: onEdit,
     copy: onCopy,
+    stack: onStack && isOnce(r) ? { label: r.stackId ? 'Stapel wechseln' : 'Auf Stapel legen', run: onStack } : undefined,
     undo: r.doneToday ? onUndo : undefined,
     undoSkip: r.skippedToday ? onUndoSkip : undefined,
     undoPostpone: r.postponedToday ? onUndoPostpone : undefined,
@@ -434,7 +441,7 @@ export function TaskCard({
       onDragUp={resting ? undefined : onLater}
       head={
         <>
-          <CardHead meta={r.onDate ? whenText(r) : goalText(r)} title={capitalize(r.want)} />
+          <CardHead meta={r.onDate ? whenText(r) : goalText(r)} stack={stack} title={capitalize(r.want)} />
           {progress}
         </>
       }
@@ -480,6 +487,8 @@ export function EventCard({
   onDragCancel,
   onDragDelete,
   onUndo,
+  onStack,
+  stack,
 }: {
   reminder: Reminder;
   bg: string;
@@ -495,12 +504,16 @@ export function EventCard({
   onDragDelete?: () => void;
   /** Haken von heute zurücknehmen (Daria, 2026-11-18) */
   onUndo?: () => void;
+  /** Auf einen Stapel legen oder ihn wechseln (Daria, 2026-11-30) */
+  onStack?: () => void;
+  stack?: string;
 }) {
   // Jede Karte mit „•••“ (Daria, 2026-11-13); dasselbe Menü öffnet ein Tippen auf die Karte
   const menu = useRef<(() => void) | null>(null);
   const items = menuItems({
     edit: onEdit,
     copy: onCopy,
+    stack: onStack ? { label: r.stackId ? 'Stapel wechseln' : 'Auf Stapel legen', run: onStack } : undefined,
     undo: r.doneToday ? onUndo : undefined,
     later: r.doneToday ? undefined : onLater,
     end: r.doneToday ? undefined : { label: 'Absagen', run: onEnd },
@@ -521,7 +534,7 @@ export function EventCard({
       leftLabel={r.doneToday ? 'Löschen' : 'Absagen'}
       leftTone={r.doneToday ? 'delete' : 'end'}
       onDragUp={r.doneToday ? undefined : onLater}
-      head={<CardHead meta={whenText(r)} title={capitalize(r.want)} />}>
+      head={<CardHead meta={whenText(r)} stack={stack} title={capitalize(r.want)} />}>
       <ReminderExtrasRow place={r.place} phone={r.phone} link={r.link} ink={color.routine.ink} />
       {open ? <EventDetail r={r} onEdit={onEdit} /> : null}
       {r.doneToday ? (
@@ -561,14 +574,15 @@ function useExpanded(key: string): boolean {
 function TaskDetail({ r }: { r: Reminder }) {
   const [week, setWeek] = useState<{ done: Set<string>; skipped: Set<string> } | null>(null);
   useEffect(() => {
-    if (r.onDate) return;
+    if (isOnce(r)) return;
     let live = true;
     loadReminderWeek(r.id).then((w) => live && setWeek(w), () => {});
     return () => {
       live = false;
     };
-  }, [r.id, r.onDate, r.doneThisWeek, r.skippedThisWeek]);
-  const days = r.onDate ? [] : weekBreakdown(r, week?.done ?? new Set(), week?.skipped ?? new Set());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [r.id, r.onDate, r.perWeek, r.weekdays, r.doneThisWeek, r.skippedThisWeek]);
+  const days = isOnce(r) ? [] : weekBreakdown(r, week?.done ?? new Set(), week?.skipped ?? new Set());
   const count = (s: WeekDayState) => days.filter((d) => d.state === s).length;
   const goal = goalOf(r);
   const done = Math.min(r.doneThisWeek, goal);
@@ -687,6 +701,7 @@ function Segment({ state }: { state: 'open' | 'done' | 'greyed' }) {
 function menuItems(a: {
   edit?: () => void;
   copy?: () => void;
+  stack?: { label: string; run: () => void };
   undo?: () => void;
   undoSkip?: () => void;
   undoPostpone?: () => void;
@@ -699,6 +714,7 @@ function menuItems(a: {
   return [
     a.edit && { label: 'Bearbeiten', onPress: a.edit },
     a.copy && { label: 'Kopie erstellen', onPress: a.copy },
+    a.stack && { label: a.stack.label, onPress: a.stack.run },
     a.undo && { label: 'Haken zurücknehmen', onPress: a.undo },
     a.undoSkip && { label: 'Aussetzen zurücknehmen', onPress: a.undoSkip },
     a.undoPostpone && { label: 'Zurück auf heute', onPress: a.undoPostpone },
@@ -729,11 +745,20 @@ function DoneState({ label, hint: hintText = 'Tippen nimmt den Haken zurück', o
  * Titel; Tippen öffnet das Menü, dort steht „Bearbeiten“.
  */
 /** Zeit und Titel. Meldet seine Höhe an den Stapel: So weit schaut die Karte aufgefächert heraus (Daria, 2026-11-28) */
-function CardHead({ meta, title, struck = false }: { meta: string; title: string; struck?: boolean }) {
+/** `stack`: Name des Stapels vor Zeit und Frist (Daria, 2026-11-30), in Karten des Tages */
+function CardHead({ meta, title, struck = false, stack }: { meta: string; title: string; struck?: boolean; stack?: string }) {
   const report = useContext(StackHead);
   return (
     <View style={styles.head} onLayout={(e) => report?.(e.nativeEvent.layout.height)}>
-      <Text style={styles.meta}>{meta}</Text>
+      {stack ? (
+        <Text style={styles.meta} numberOfLines={1}>
+          <Text noTranslate style={styles.metaStack}>{stack}</Text>
+          {' · '}
+          {meta}
+        </Text>
+      ) : (
+        <Text style={styles.meta}>{meta}</Text>
+      )}
       <ClampText noTranslate style={[styles.title, struck && styles.struck]} lines={2} balance>
         {title}
       </ClampText>

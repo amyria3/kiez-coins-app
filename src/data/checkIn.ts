@@ -1,6 +1,6 @@
 // Reine Logik zu „Neu anfangen“ und zur Frage des Katers (Daria, 2026-11-30), ohne Speicher und Netz.
 // Getestet in tests/checkIn.test.ts.
-import { dueToday, kindOf } from './reminderDates';
+import { dueToday, isOnce, kindOf } from './reminderDates';
 import type { Mood, Reminder } from './reminders';
 
 /**
@@ -28,7 +28,8 @@ export function sickPlan(list: Reminder[], now = new Date()): { skip: Reminder[]
   const due = list.filter((r) => dueToday(r, now));
   const tasks = due.filter((r) => kindOf(r) !== 'termin');
   return {
-    skip: tasks.filter((r) => !r.onDate),
+    // Ohne Datum lässt sich weder aussetzen noch schieben (Daria, 2026-11-30)
+    skip: tasks.filter((r) => !isOnce(r)),
     postpone: tasks.filter((r) => !!r.onDate),
     termine: due.filter((r) => kindOf(r) === 'termin'),
   };
