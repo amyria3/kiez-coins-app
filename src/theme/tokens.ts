@@ -863,7 +863,8 @@ const klartextOverrides = {
  * Kiez bei Nacht (Entwurf, Daria, 2026-11-30: „dark mode in Kiez“, „Hintergrund darf etwas grainy sein“). Klartext auf
  * dunklem Grund, mit denselben Regeln: zwei Töne, Objekte einen Tick heller als der Grund, eine Bedienfarbe, Marker
  * für Gewähltes. Der Grund ist ein dunkles Grau mit organischem Grünstich (Daria, 2026-11-30: „andere dunkle Töne,
- * in diese Richtung [dark mode green organic with grains], nur mehr grau / dunkel“): OKLCH L 0,205, C 0,010, 150°.
+ * in diese Richtung [dark mode green organic with grains], nur mehr grau / dunkel“, dann „stärker Richtung grün“, eine
+ * Stufe heller als zuerst): OKLCH L 0,25, C 0,022, 152°.
  * Schrift und Linien kommen aus dem Papier (95°). Keine Fassung ist ein abgedunkeltes Hell:
  * - Tiefe über Helligkeit statt Schatten: Grund, Fläche, Zeigen, Drücken in Stufen von OKLCH L 0,03.
  * - Schrift nicht reinweiß: Papier bei L 0,925 blendet auf Dunkel nicht und läuft nicht aus.
@@ -871,20 +872,21 @@ const klartextOverrides = {
  *   (Helmholtz-Kohlrausch), Lila am stärksten zurückgenommen, damit Senf, Rosa und Lila gleich laut stehen.
  * - Zettel bleiben Papier: Routine-Karten und Textblätter stehen hell mit Tinte darauf, gedämpft auf L 0,83 bis 0,88.
  * - Korn nur auf dem Grund (`grain`), Flächen bleiben glatt und heben sich so zusätzlich ab.
- * Kontraste (WCAG): Schrift 14,4 : 1 auf dem Grund, Nebenschrift 6,7 : 1, Tinte auf jedem Marker über 8 : 1.
+ * Kontraste (WCAG): Schrift 12,7 : 1 auf dem Grund, Nebenschrift 5,9 : 1 (5,2 : 1 auf Karten), Tinte auf jedem Marker über 8 : 1.
  */
 const nacht = {
-  /** Grund: dunkles Grau mit Grünstich (Moos), L 0,205 */
-  ground: '#141815',
+  /** Grund: dunkles Moosgrün, grau gebrochen, L 0,25. Heller geht bis etwa L 0,28, dann fällt die Nebenschrift auf
+   *  Karten unter 4,5 : 1 (gemessen 2026-11-30) */
+  ground: '#1A251C',
   /** Aufliegende Fläche: Karten, Abzüge, Leisten, Menüs */
-  surface: '#1D221D',
-  surfaceHover: '#232A24',
-  surfacePressed: '#29302A',
+  surface: '#222F25',
+  surfaceHover: '#2A372D',
+  surfacePressed: '#303D33',
   /** Feine Trennlinie */
-  hairline: '#2F3530',
-  /** Schrift und Linien: Papier, 14,4 : 1 auf dem Grund */
+  hairline: '#354137',
+  /** Schrift und Linien: Papier, 12,7 : 1 auf dem Grund */
   ink: '#E9E6DD',
-  /** Nebenschrift: Papier gedämpft, 6,7 : 1 auf dem Grund, 6,0 : 1 auf der Fläche */
+  /** Nebenschrift: Papier gedämpft, 5,9 : 1 auf dem Grund, 5,2 : 1 auf der Fläche */
   inkSoft: '#A29E93',
   /** Tinte auf hellen Flächen: Marker, Zettel, Blätter */
   dark: '#0D0E19',
@@ -907,7 +909,7 @@ const nacht = {
   showcase: '#D2D982',
   /** Textblätter: Papier, gedämpft */
   paper: '#DAD7CF',
-  /** Herz und Fehler, auf Dunkel aufgehellt: 5,7 : 1 und 6,9 : 1 auf dem Grund */
+  /** Herz und Fehler, auf Dunkel aufgehellt: 5,1 : 1 und 6,1 : 1 auf dem Grund */
   herz: '#EF6567',
   fehler: '#EE8361',
 } as const;
@@ -1023,8 +1025,8 @@ const GRAIN_SVG =
   "<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='k' color-interpolation-filters='sRGB'>" +
   "<feTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/>" +
   "<feColorMatrix values='3 0 0 0 -1 3 0 0 0 -1 3 0 0 0 -1 3 0 0 0 -1'/>" +
-  "<feComponentTransfer><feFuncR type='discrete' tableValues='0.02 0.72'/><feFuncG type='discrete' tableValues='0.03 0.76'/>" +
-  "<feFuncB type='discrete' tableValues='0.02 0.70'/><feFuncA type='table' tableValues='0.6 0 0.08'/></feComponentTransfer>" +
+  "<feComponentTransfer><feFuncR type='discrete' tableValues='0.03 0.70'/><feFuncG type='discrete' tableValues='0.06 0.80'/>" +
+  "<feFuncB type='discrete' tableValues='0.03 0.68'/><feFuncA type='table' tableValues='0.55 0 0.07'/></feComponentTransfer>" +
   "</filter><rect width='100%' height='100%' filter='url(%23k)'/></svg>";
 export const grain: string | undefined =
   isDark && Platform.OS === 'web' ? `url("data:image/svg+xml;utf8,${GRAIN_SVG}")` : undefined;
