@@ -545,7 +545,9 @@ const styles = StyleSheet.create({
   // Sehr breite Fenster: Das Raster bleibt gleich, das Ganze steht mittig (wie bei großen Netzwerken üblich)
   frameGrid: { width: '100%', maxWidth: DESKTOP_FRAME_MAX, alignSelf: 'center', justifyContent: 'center' },
   stage: { flex: 1, flexDirection: 'row', justifyContent: 'center' },
-  column: { flex: 1 },
+  // Über der rechten Spalte: Was aus dem Inhalt herausragt, z. B. die verschobene Pille „Kalender“, liegt darüber und
+  // bleibt greifbar (Daria, 2026-11-30: „lässt sich grad net schieben, z Index?“). Die Spalten selbst überlappen sich nicht.
+  column: { flex: 1, zIndex: 1 },
   // Ein Raster (Daria, 2026-11-28: „Kein richtiges / stimmiges Grid“): Seitenleiste, Spalten und rechte Spalte liegen
   // überall 48 px auseinander, auch zum Fensterrand. Seiten bringen ihren Rand selbst mit (`usePageGutter`, am
   // Desktop 24), deshalb hier 24.
