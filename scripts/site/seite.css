@@ -12,7 +12,9 @@
   --text: #0D0E19; --muted: #5C5F70; --line: #E2E2EA; --line-grund: rgba(13,14,25,.28); --on-accent: #F8F7F3;
   /* Farbcode der App in der Helligkeit des Markers, Tinte darauf über 10 : 1: Senf für Routine und alles Übrige,
      Rosa für den Feed, Lila für Gruppen und Chats. Grün und Apricot aus den Blasen im Tageskreis. */
-  --senf: #F0D266; --rosa: #F7B5D6; --lila: #BBBCFF; --gruen: #C0DE71; --apricot: #F9A782;
+  --senf: #F0D266; --rosa: #F7B5D6;
+  /* Rosa als große Fläche eine Stufe leichter, das volle Rosa war zu viel (Daria, 2026-11-30: „too much Rosa“) */
+  --rosa-flaeche: #F8D9E6; --lila: #BBBCFF; --gruen: #C0DE71; --apricot: #F9A782;
   /* Rollen, die der Prototyp und ältere Teile lesen: Bedienfarbe Tinte, Fehler Orange wie in der App */
   --purple: var(--text); --orange: #C93A1E; --green: var(--text); --red: #C93A1E; --pink: #E5484D;
   --schatten: rgba(13,14,25,.18);
@@ -26,16 +28,21 @@
   --hand-knopf-hell: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='197' height='46' viewBox='0 0 197 46' preserveAspectRatio='none'%3E%3Cpath d='M25.781 1.04927C28.1162 0.315975 28.1492 0.578472 29.5 0.526138L167.887 0.00481166C169.381 0.0569534 169.418 -0.204578 172 0.526022C172.944 0.793505 180.004 1.10211 184.903 4.35789C185.302 4.6227 185.288 4.62517 185.684 4.90209C185.886 5.06693 185.909 5.02567 186.113 5.19298C186.171 5.23999 186.165 5.23875 186.805 5.81416C188.308 7.30102 188.348 7.24189 189.965 8.60025C190.947 9.63713 190.899 9.65868 191.677 10.831C192.985 12.6548 193.267 12.5197 193.922 14.638C194.638 16.955 195.081 16.7972 195.752 19.1368C196.087 20.31 196.714 20.4766 196.51 26.8227C196.303 33.2538 191.765 37.2002 191.172 37.8577C190.272 38.9455 190.328 38.9806 189.241 39.9111C189.123 40.0117 189.103 39.9856 187.64 41.0274C184.504 43.0148 180 44.969 173.627 44.969C172 45.1324 171.249 45.1274 170.946 45.1324C168.908 45.165 167.771 45.3999 167.5 45.4559H20.4975C20.2524 45.3997 17.5 45.5261 17.5 45.5261C17.5 45.5261 16.2798 45.2993 14.9575 44.9672C10.7193 43.9021 10.8917 43.4371 8.05629 41.4424C6.7332 40.3968 6.7154 40.4229 6.60882 40.322C5.62597 39.388 5.67627 39.3528 4.86306 38.261C4.32686 37.601 0.222947 33.6401 0.0360885 27.1852C-0.148255 20.8157 0.418509 20.6484 0.721816 19.4709C1.32785 17.1226 1.72923 17.2811 2.37627 14.9555C2.96837 12.8293 3.2239 12.9649 4.40656 11.1345C5.10989 9.95776 5.06579 9.93613 5.95443 8.89542C7.41583 7.53204 7.452 7.59139 8.81107 6.09904C9.39022 5.5215 9.3848 5.52274 9.43683 5.47556C9.62118 5.30763 9.64265 5.34905 9.82467 5.1836C10.1831 4.90565 10.1703 4.90317 10.5307 4.63738C14.9604 1.36957 24.928 1.31775 25.781 1.04927Z' fill='%23F8F7F3'/%3E%3C/svg%3E");
   --hand-knopf-linie: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='199' height='48' viewBox='-1 -1 199 48' preserveAspectRatio='none'%3E%3Cpath d='M25.781 1.04927C28.1162 0.315975 28.1492 0.578472 29.5 0.526138L167.887 0.00481166C169.381 0.0569534 169.418 -0.204578 172 0.526022C172.944 0.793505 180.004 1.10211 184.903 4.35789C185.302 4.6227 185.288 4.62517 185.684 4.90209C185.886 5.06693 185.909 5.02567 186.113 5.19298C186.171 5.23999 186.165 5.23875 186.805 5.81416C188.308 7.30102 188.348 7.24189 189.965 8.60025C190.947 9.63713 190.899 9.65868 191.677 10.831C192.985 12.6548 193.267 12.5197 193.922 14.638C194.638 16.955 195.081 16.7972 195.752 19.1368C196.087 20.31 196.714 20.4766 196.51 26.8227C196.303 33.2538 191.765 37.2002 191.172 37.8577C190.272 38.9455 190.328 38.9806 189.241 39.9111C189.123 40.0117 189.103 39.9856 187.64 41.0274C184.504 43.0148 180 44.969 173.627 44.969C172 45.1324 171.249 45.1274 170.946 45.1324C168.908 45.165 167.771 45.3999 167.5 45.4559H20.4975C20.2524 45.3997 17.5 45.5261 17.5 45.5261C17.5 45.5261 16.2798 45.2993 14.9575 44.9672C10.7193 43.9021 10.8917 43.4371 8.05629 41.4424C6.7332 40.3968 6.7154 40.4229 6.60882 40.322C5.62597 39.388 5.67627 39.3528 4.86306 38.261C4.32686 37.601 0.222947 33.6401 0.0360885 27.1852C-0.148255 20.8157 0.418509 20.6484 0.721816 19.4709C1.32785 17.1226 1.72923 17.2811 2.37627 14.9555C2.96837 12.8293 3.2239 12.9649 4.40656 11.1345C5.10989 9.95776 5.06579 9.93613 5.95443 8.89542C7.41583 7.53204 7.452 7.59139 8.81107 6.09904C9.39022 5.5215 9.3848 5.52274 9.43683 5.47556C9.62118 5.30763 9.64265 5.34905 9.82467 5.1836C10.1831 4.90565 10.1703 4.90317 10.5307 4.63738C14.9604 1.36957 24.928 1.31775 25.781 1.04927Z' fill='none' stroke='%230D0E19' stroke-width='1.5'/%3E%3C/svg%3E");
   --hand-knopf-linie-hell: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='199' height='48' viewBox='-1 -1 199 48' preserveAspectRatio='none'%3E%3Cpath d='M25.781 1.04927C28.1162 0.315975 28.1492 0.578472 29.5 0.526138L167.887 0.00481166C169.381 0.0569534 169.418 -0.204578 172 0.526022C172.944 0.793505 180.004 1.10211 184.903 4.35789C185.302 4.6227 185.288 4.62517 185.684 4.90209C185.886 5.06693 185.909 5.02567 186.113 5.19298C186.171 5.23999 186.165 5.23875 186.805 5.81416C188.308 7.30102 188.348 7.24189 189.965 8.60025C190.947 9.63713 190.899 9.65868 191.677 10.831C192.985 12.6548 193.267 12.5197 193.922 14.638C194.638 16.955 195.081 16.7972 195.752 19.1368C196.087 20.31 196.714 20.4766 196.51 26.8227C196.303 33.2538 191.765 37.2002 191.172 37.8577C190.272 38.9455 190.328 38.9806 189.241 39.9111C189.123 40.0117 189.103 39.9856 187.64 41.0274C184.504 43.0148 180 44.969 173.627 44.969C172 45.1324 171.249 45.1274 170.946 45.1324C168.908 45.165 167.771 45.3999 167.5 45.4559H20.4975C20.2524 45.3997 17.5 45.5261 17.5 45.5261C17.5 45.5261 16.2798 45.2993 14.9575 44.9672C10.7193 43.9021 10.8917 43.4371 8.05629 41.4424C6.7332 40.3968 6.7154 40.4229 6.60882 40.322C5.62597 39.388 5.67627 39.3528 4.86306 38.261C4.32686 37.601 0.222947 33.6401 0.0360885 27.1852C-0.148255 20.8157 0.418509 20.6484 0.721816 19.4709C1.32785 17.1226 1.72923 17.2811 2.37627 14.9555C2.96837 12.8293 3.2239 12.9649 4.40656 11.1345C5.10989 9.95776 5.06579 9.93613 5.95443 8.89542C7.41583 7.53204 7.452 7.59139 8.81107 6.09904C9.39022 5.5215 9.3848 5.52274 9.43683 5.47556C9.62118 5.30763 9.64265 5.34905 9.82467 5.1836C10.1831 4.90565 10.1703 4.90317 10.5307 4.63738C14.9604 1.36957 24.928 1.31775 25.781 1.04927Z' fill='%23FCFBF8' stroke='%230D0E19' stroke-width='1.5'/%3E%3C/svg%3E");
+  --hand-knopf-linie-papier: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='199' height='48' viewBox='-1 -1 199 48' preserveAspectRatio='none'%3E%3Cpath d='M25.781 1.04927C28.1162 0.315975 28.1492 0.578472 29.5 0.526138L167.887 0.00481166C169.381 0.0569534 169.418 -0.204578 172 0.526022C172.944 0.793505 180.004 1.10211 184.903 4.35789C185.302 4.6227 185.288 4.62517 185.684 4.90209C185.886 5.06693 185.909 5.02567 186.113 5.19298C186.171 5.23999 186.165 5.23875 186.805 5.81416C188.308 7.30102 188.348 7.24189 189.965 8.60025C190.947 9.63713 190.899 9.65868 191.677 10.831C192.985 12.6548 193.267 12.5197 193.922 14.638C194.638 16.955 195.081 16.7972 195.752 19.1368C196.087 20.31 196.714 20.4766 196.51 26.8227C196.303 33.2538 191.765 37.2002 191.172 37.8577C190.272 38.9455 190.328 38.9806 189.241 39.9111C189.123 40.0117 189.103 39.9856 187.64 41.0274C184.504 43.0148 180 44.969 173.627 44.969C172 45.1324 171.249 45.1274 170.946 45.1324C168.908 45.165 167.771 45.3999 167.5 45.4559H20.4975C20.2524 45.3997 17.5 45.5261 17.5 45.5261C17.5 45.5261 16.2798 45.2993 14.9575 44.9672C10.7193 43.9021 10.8917 43.4371 8.05629 41.4424C6.7332 40.3968 6.7154 40.4229 6.60882 40.322C5.62597 39.388 5.67627 39.3528 4.86306 38.261C4.32686 37.601 0.222947 33.6401 0.0360885 27.1852C-0.148255 20.8157 0.418509 20.6484 0.721816 19.4709C1.32785 17.1226 1.72923 17.2811 2.37627 14.9555C2.96837 12.8293 3.2239 12.9649 4.40656 11.1345C5.10989 9.95776 5.06579 9.93613 5.95443 8.89542C7.41583 7.53204 7.452 7.59139 8.81107 6.09904C9.39022 5.5215 9.3848 5.52274 9.43683 5.47556C9.62118 5.30763 9.64265 5.34905 9.82467 5.1836C10.1831 4.90565 10.1703 4.90317 10.5307 4.63738C14.9604 1.36957 24.928 1.31775 25.781 1.04927Z' fill='none' stroke='%23F8F7F3' stroke-width='1.5'/%3E%3C/svg%3E");
   --hand-rahmen-1: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='160' viewBox='0 0 240 160' preserveAspectRatio='none'%3E%3Cpath d='M8.75 1.05C84.22 2.15 155.78 0.19 226.25 0.75C234.05 0.65 239.45 6.60 239.25 13.75C238.25 56.22 239.75 111.70 239.05 153.25C239.15 157.15 236.25 159.45 233.25 159.25C143.85 160.45 72.30 158.65 11.75 158.95C5.15 159.05 0.55 153.75 0.75 148.25C-0.15 95.85 1.20 48.30 0.95 8.75C0.85 3.95 4.35 0.95 8.75 1.05Z' fill='none' stroke='%230D0E19' stroke-width='1.5' /%3E%3C/svg%3E");
   --hand-rahmen-2: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='160' viewBox='0 0 240 160' preserveAspectRatio='none'%3E%3Cpath d='M12.75 1.05C84.22 -0.25 155.78 1.15 233.25 0.75C236.85 0.65 239.45 3.45 239.25 6.75C240.45 56.22 238.65 111.70 239.05 146.25C239.15 154.70 232.75 159.45 226.25 159.25C143.85 158.35 72.30 159.70 8.75 158.95C3.95 159.05 0.55 155.25 0.75 151.25C2.15 95.85 0.05 48.30 0.95 12.75C0.85 5.55 6.15 0.95 12.75 1.05Z' fill='none' stroke='%230D0E19' stroke-width='1.5' /%3E%3C/svg%3E");
   --hand-rahmen-3: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='160' viewBox='0 0 240 160' preserveAspectRatio='none'%3E%3Cpath d='M6.75 1.05C84.22 1.85 155.78 0.31 227.25 0.75C234.45 0.65 239.45 6.15 239.25 12.75C240.15 56.22 238.80 111.70 239.05 150.25C239.15 156.10 234.75 159.45 230.25 159.25C143.85 157.95 72.30 159.90 7.75 158.95C3.55 159.05 0.55 155.75 0.75 152.25C-0.25 95.85 1.25 48.30 0.95 6.75C0.85 3.15 3.45 0.95 6.75 1.05Z' fill='none' stroke='%230D0E19' stroke-width='1.5' /%3E%3C/svg%3E");
+  --hand-flaeche-senf: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='160' viewBox='0 0 240 160' preserveAspectRatio='none'%3E%3Cpath d='M8.75 1.05C84.22 2.15 155.78 0.19 226.25 0.75C234.05 0.65 239.45 6.60 239.25 13.75C238.25 56.22 239.75 111.70 239.05 153.25C239.15 157.15 236.25 159.45 233.25 159.25C143.85 160.45 72.30 158.65 11.75 158.95C5.15 159.05 0.55 153.75 0.75 148.25C-0.15 95.85 1.20 48.30 0.95 8.75C0.85 3.95 4.35 0.95 8.75 1.05Z' fill='%23F0D266'  /%3E%3C/svg%3E");
   --hand-flaeche-1: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='160' viewBox='0 0 240 160' preserveAspectRatio='none'%3E%3Cpath d='M8.75 1.05C84.22 2.15 155.78 0.19 226.25 0.75C234.05 0.65 239.45 6.60 239.25 13.75C238.25 56.22 239.75 111.70 239.05 153.25C239.15 157.15 236.25 159.45 233.25 159.25C143.85 160.45 72.30 158.65 11.75 158.95C5.15 159.05 0.55 153.75 0.75 148.25C-0.15 95.85 1.20 48.30 0.95 8.75C0.85 3.95 4.35 0.95 8.75 1.05Z' fill='%23F8F7F3'  /%3E%3C/svg%3E");
   --hand-flaeche-2: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='160' viewBox='0 0 240 160' preserveAspectRatio='none'%3E%3Cpath d='M12.75 1.05C84.22 -0.25 155.78 1.15 233.25 0.75C236.85 0.65 239.45 3.45 239.25 6.75C240.45 56.22 238.65 111.70 239.05 146.25C239.15 154.70 232.75 159.45 226.25 159.25C143.85 158.35 72.30 159.70 8.75 158.95C3.95 159.05 0.55 155.25 0.75 151.25C2.15 95.85 0.05 48.30 0.95 12.75C0.85 5.55 6.15 0.95 12.75 1.05Z' fill='%23F8F7F3'  /%3E%3C/svg%3E");
   --hand-flaeche-3: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='160' viewBox='0 0 240 160' preserveAspectRatio='none'%3E%3Cpath d='M6.75 1.05C84.22 1.85 155.78 0.31 227.25 0.75C234.45 0.65 239.45 6.15 239.25 12.75C240.15 56.22 238.80 111.70 239.05 150.25C239.15 156.10 234.75 159.45 230.25 159.25C143.85 157.95 72.30 159.90 7.75 158.95C3.55 159.05 0.55 155.75 0.75 152.25C-0.25 95.85 1.25 48.30 0.95 6.75C0.85 3.15 3.45 0.95 6.75 1.05Z' fill='%23F8F7F3'  /%3E%3C/svg%3E");
 }
-/* Dunkle Farben für den Kater-Dialog */
-.kater { --bg: #1F2123; --surface: #2B2D31; --glass: rgba(31,33,35,.82); --text: #F0F0F0; --muted: #A0A0A0;
-  --purple: #7E94FF; --red: #FF7E8B; --line: rgba(240,240,240,.12); --on-accent: #1F2123; color: var(--text); }
+/* Kater-Dialog auf dunklem Schleier: Knöpfe wie bei Nacht in der App, Hauptaktion Papier mit Tinte, zweite Aktion Linie in Papier */
+.kater { --text: #F8F7F3; --muted: #C9C7BE; color: var(--text); }
+.kater .kater-wege button { border-image: var(--hand-knopf-linie-papier) 0 30 fill / 0 var(--ende) !important; color: #F8F7F3 !important; }
+.kater .kater-wege button:last-of-type { border-image: var(--hand-knopf-hell) 0 30 fill / 0 var(--ende) !important; color: #0D0E19 !important; }
+.kater .blase { color: #0D0E19; }
+@media (hover: hover) { .kater .kater-wege button:hover { opacity: .85; } }
 /* Telefon im Look Kiez (Klartext), Werte wie `klartext` in src/theme/tokens.ts: Grund und Weiß, Tinte als einzige
    Bedienfarbe. Aufgaben in Lila, Termine in Grün, der Kater spricht in Senf wie die Blasen im Tageskreis. Farbe trägt
    sonst nur das Herz (--pink) und Fehler (--orange). Auf Fotos bleibt die Schrift hell (--foto-*). */
@@ -67,7 +74,7 @@ button { font: inherit; color: inherit; }
 .kater-wege button:last-of-type, .kater-knoepfe .kater-hallo {
   border-image: var(--hand-knopf) 0 30 fill / 0 var(--ende) !important; color: var(--on-accent) !important; }
 @media (hover: hover) {
-  .top-link:not(.is-haupt):hover, .card .button-zweit:hover, .sprachwahl summary:hover, .kater-wege button:not(:last-of-type):hover {
+  .top-link:not(.is-haupt):hover, .card .button-zweit:hover, .sprachwahl summary:hover {
     border-image: var(--hand-knopf-linie-hell) 0 30 fill / 0 var(--ende) !important; }
   .top-link.is-haupt:hover, .card .button:not(.button-zweit):hover, .mehr-aktion:hover, .testen-schwebend:hover, .laden-werben .button:hover { opacity: .85; }
 }
@@ -174,13 +181,13 @@ button { font: inherit; color: inherit; }
 .p-greet p { margin: 0; color: var(--muted); font-size: 11px; }
 
 /* Umschalter ohne graue Spur: feiner Rand, die gewählte Pille schwarz (kein graues Pillen-Muster, Daria, 2026-11-25) */
-.p-seg { position: relative; display: flex; margin: 0 12px 12px; padding: 3px; border-radius: 999px; background: var(--bg); box-shadow: inset 0 0 0 1px var(--line); }
+.p-seg { position: relative; display: flex; margin: 0 12px 12px; padding: 3px; border: 1px solid transparent; border-image: var(--hand-knopf-hell) 0 30 fill / 0 22px; }
 .p-seg button { position: relative; z-index: 1; flex: 1; padding: 7px 0; font-size: 11.5px; color: var(--muted); transition: color 300ms; }
-.p-seg button[aria-selected="true"] { color: var(--bg); font-weight: 500; }
+.p-seg button[aria-selected="true"] { color: var(--on-accent); font-weight: 500; }
 /* Gewählter Reiter immer ganz lesbar, die anderen kürzen mit … (Daria, 29.10.2026; auf Englisch ist „Neighborhood“ lang) */
 .p-seg button { flex: 1 1 auto; min-width: 0; padding: 7px 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .p-seg button[aria-selected="true"] { flex: 1 0 auto; padding-inline: 10px; }
-.p-seg-pill { position: absolute; z-index: 0; left: 0; top: 3px; bottom: 3px; border-radius: 999px; background: var(--text);
+.p-seg-pill { position: absolute; z-index: 0; left: 0; top: 3px; bottom: 3px; border: 1px solid transparent; border-image: var(--hand-knopf) 0 30 fill / 0 18px;
   transition: transform 620ms var(--barrier), width 620ms var(--barrier); }
 .p-flip { animation: p-flip 620ms var(--barrier); }
 @keyframes p-flip { from { opacity: .2; transform: scale(.96); } }
@@ -191,10 +198,10 @@ button { font: inherit; color: inherit; }
 /* Karten */
 .p-list { display: grid; gap: 4px; }
 .p-post { padding: 0 12px; }
-.p-card { position: relative; display: flex; flex-direction: column; justify-content: flex-end; width: 100%; height: 270px; border-radius: 22px;
+.p-card { position: relative; display: flex; flex-direction: column; justify-content: flex-end; width: 100%; height: 270px; border-radius: 6px;
   overflow: hidden; background: var(--surface); padding: 10px; text-align: start; transition: transform 200ms; color: var(--foto-text); --muted: var(--foto-muted); }
 /* Karte ohne Foto: weiß mit feiner Linie, dunkle Schrift */
-.p-card-text { color: var(--text); --muted: #6B6B6B; box-shadow: inset 0 0 0 1px var(--line); }
+.p-card-text { color: var(--text); --muted: #5C5F70; box-shadow: inset 0 0 0 1px var(--line); }
 .p-card:active { transform: scale(.985); }
 /* .p-screen button setzt padding auf 0 und ist spezifischer als .p-card. Ohne diese Zeile klebt der Titelkasten am Rand. */
 .p-screen .p-card { padding: 10px; }
@@ -296,26 +303,27 @@ button { font: inherit; color: inherit; }
 .p-done { display: flex; align-items: center; gap: 4px; color: var(--green); font-size: 11px; }
 
 /* Knöpfe */
-.p-btn { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; height: 44px; border-radius: 999px !important;
-  background: var(--purple) !important; color: var(--bg) !important; font: 500 14px/1 var(--sans) !important; transition: transform 200ms, opacity 200ms; }
+.p-btn { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; height: 44px; border-radius: 0 !important;
+  border: 1px solid transparent !important; background: none !important; border-image: var(--hand-knopf) 0 30 fill / 0 28px !important; color: var(--on-accent) !important; font: 500 14px/1 var(--sans) !important; transition: transform 200ms, opacity 200ms; }
 .p-btn:active { transform: scale(.97); }
 .p-btn:disabled { opacity: .35; cursor: default; }
 .p-btn { transition: opacity 300ms; }
 .p-btn.p-ready { animation: p-ready 700ms var(--barrier); }
 @keyframes p-ready { 40% { transform: scale(1.04); } }
 /* Zweite Aktion nur umrandet, Hauptaktion schwarz gefüllt mit weißer Schrift (Daria, 2026-11-25) */
-.p-btn-secondary { background: none !important; color: var(--text) !important; border: 1px solid var(--text) !important; margin-top: 12px; }
-.p-btn-wait:disabled { opacity: 1; background: var(--bg) !important; color: var(--text) !important; border: 1px solid var(--line) !important; }
-.p-btn-ok:disabled { opacity: 1; background: var(--green) !important; }
-.p-btn-small { width: auto; height: 32px; padding: 0 14px !important; font-size: 12px !important; }
+.p-btn-secondary { border-image-source: var(--hand-knopf-linie) !important; color: var(--text) !important; margin-top: 12px; }
+.p-btn-wait:disabled { opacity: 1; border-image-source: var(--hand-knopf-linie) !important; color: var(--muted) !important; }
+.p-btn-ok:disabled { opacity: 1; }
+.p-btn-small { width: auto; height: 32px; padding: 0 18px !important; font-size: 12px !important; border-image-width: 0 21px !important; }
 
 /* Tab-Leiste und Kamera */
-.p-tabbar { position: absolute; z-index: 10; bottom: 16px; left: 50%; transform: translateX(-50%); display: flex; gap: 4px; padding: 5px; border-radius: 999px;
-  background: var(--glass); border: .5px solid var(--line); box-shadow: 0 4px 16px rgba(17,17,17,.08); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); }
+.p-tabbar { position: absolute; z-index: 10; bottom: 16px; left: 50%; transform: translateX(-50%); display: flex; gap: 4px; padding: 5px 14px;
+  border: 1px solid transparent; border-image: var(--hand-knopf-hell) 0 30 fill / 0 32px; filter: drop-shadow(0 4px 10px rgba(13,14,25,.1)); }
 .p-tabbar button { width: 52px; height: 40px; display: grid; place-items: center; border-radius: 999px; transition: background 300ms; }
-.p-tabbar button.is-on { background: #F2F2F2; }
+/* Gewählt wie in der Leiste der App: Markerstrich mit ungleichen Ecken, im Feed Rosa */
+.p-tabbar button.is-on { background: var(--rosa); border-radius: 4px 9px 5px 10px; }
 .p-camera { position: absolute !important; z-index: 10; top: 52px; inset-inline-end: 12px; width: 52px; height: 34px; display: grid; place-items: center;
-  border-radius: 999px !important; background: var(--purple) !important; }
+  border-radius: 0 !important; border: 1px solid transparent !important; background: none !important; border-image: var(--hand-knopf) 0 30 fill / 0 22px !important; }
 
 /* Ebenen */
 .p-scrim { position: absolute; inset: 0; z-index: 15; background: rgba(17,17,17,.14); opacity: 0; transition: opacity 400ms; }
@@ -416,7 +424,7 @@ button { font: inherit; color: inherit; }
 
 /* Leute */
 /* Abschnitte liegen als Bögen Papier im Farbcode der App übereinander (Daria, 2026-11-30: „mehr farbliche Akzente“):
-   Lila für Gruppen und Freunde, Rosa für die Nachbarschaft im Feed, Senf für alles Übrige. Darauf weiße Zettel. */
+   Lila für Gruppen und Freunde, helles Rosa für die Nachbarschaft im Feed, Senf für alles Übrige. Darauf weiße Zettel. */
 .mehr { padding: 64px 0; background: var(--lila); }
 .mehr-karten { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
 .mehr-karte { display: grid; grid-template-rows: auto auto 1fr auto; gap: 14px; text-align: start; padding: 24px;
@@ -458,7 +466,7 @@ button { font: inherit; color: inherit; }
 .mehr-rang li.is-ich { background: var(--senf); }
 @media (max-width: 760px) { .mehr-karten { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { .mehr-flug, .mehr-blase { animation: none; } }
-.leute { padding: 64px 0 40px; background: var(--rosa); }
+.leute { padding: 64px 0 40px; background: var(--rosa-flaeche); }
 .mehr h2, .leute h2, .wechsel h2, .download h2 { font: 400 clamp(34px, 3.6vw, 44px)/1.05 var(--display); letter-spacing: -.035em; margin: 0 0 16px; max-width: 18ch; }
 .mehr > .wrap > p, .leute > .wrap > p, .download > .wrap > p { color: var(--text); opacity: .85; font-size: 20px; margin: 0 0 40px; max-width: 46ch; }
 .szene { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; row-gap: 48px; padding-top: 40px; }
@@ -676,8 +684,9 @@ footer a { color: var(--muted); }
 
 /* Spendenaktion der Testphase (Daria, 2026-10-23) */
 /* Helles Papier, damit der helle Freistellrand der Blumen verschwindet */
-.spenden { --papier: #FFFFFF; --text: #1F2123; --muted: #5C5D60; --gruen: #2E9E57;
-  background: var(--papier); color: var(--text); border-radius: 28px; overflow: hidden; margin: 8px 0 48px; display: grid; grid-template-columns: 1.1fr 1fr; align-items: center; }
+/* Weißes Papier bleibt, damit der helle Freistellrand der Blumen verschwindet. Schrift und Formen wie Kiez (2026-11-30). */
+.spenden { --papier: #FFFFFF;
+  background: var(--papier); color: var(--text); border-radius: 10px; overflow: hidden; margin: 8px 0 48px; display: grid; grid-template-columns: 1.1fr 1fr; align-items: center; }
 .spenden-blumen { position: relative; width: 100%; aspect-ratio: 1200 / 669; }
 .spenden-blumen img { position: absolute; height: auto; display: block; transform-origin: 50% 100%; }
 .spenden-blumen.is-bereit img { opacity: 0; }
@@ -689,16 +698,17 @@ footer a { color: var(--muted); }
   100% { opacity: 1; transform: none; }
 }
 .spenden-text { padding: 32px; }
-.spenden h2 { font: 500 clamp(28px, 4vw, 42px)/1.05 var(--display); letter-spacing: -.025em; margin: 0 0 14px; }
+.spenden h2 { font: 400 clamp(34px, 3.6vw, 44px)/1.05 var(--display); letter-spacing: -.035em; margin: 0 0 14px; }
 .spenden-text > p { color: var(--muted); margin: 0 0 14px; max-width: 46ch; }
 .spenden .spenden-claim { color: var(--text); font-size: 18px; }
 .zaehler { display: flex; align-items: baseline; gap: 10px; margin: 22px 0 12px; }
-.zaehler b { font: 500 56px/1 var(--display); letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.zaehler b { font: 400 57px/1 var(--display); letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
 .zaehler span { color: var(--muted); }
-.balken { height: 10px; border-radius: 999px; background: rgba(31,33,35,.1); overflow: hidden; margin-bottom: 24px; }
-.balken span { display: block; height: 100%; width: 0; border-radius: 999px; background: var(--gruen); transition: width 900ms var(--barrier); }
-.spenden .button { display: inline-block; text-align: center; text-decoration: none; font: 500 16px/1 var(--sans); color: var(--papier); background: var(--text); border-radius: 999px; padding: 16px 24px; }
-.spenden.is-geschafft h2::after { content: ' Geschafft!'; color: var(--gruen); }
+.balken { height: 10px; border-radius: 999px; background: rgba(13,14,25,.1); overflow: hidden; margin-bottom: 24px; }
+.balken span { display: block; height: 100%; width: 0; border-radius: 999px; background: var(--text); transition: width 900ms var(--barrier); }
+.spenden .button { --ende: 31px; display: inline-block; text-align: center; text-decoration: none; font: 500 16px/1 var(--sans); color: var(--on-accent); padding: 16px 32px;
+  border: 1px solid transparent; border-image: var(--hand-knopf) 0 30 fill / 0 var(--ende); }
+.spenden.is-geschafft h2::after { content: ' Geschafft!'; background: linear-gradient(transparent 55%, var(--gruen) 55%, var(--gruen) 92%, transparent 92%); }
 @media (max-width: 760px) { .spenden { grid-template-columns: 1fr; } .spenden-text { padding: 22px; } .spenden .button { display: block; } }
 
 /* Me-Challenge (Daria, 25.10.2026): Vorher-Nachher-Karte wie BeforeAfterPost in der App.
@@ -798,7 +808,7 @@ footer a { color: var(--muted); }
 /* C: Farbverlauf oben zeigt, wie weit man gescrollt hat */
 .fx-spur { display: none; }
 .fx-c .fx-spur { display: block; position: fixed; z-index: 800; inset: 0 0 auto 0; height: 4px; pointer-events: none; }
-.fx-c .fx-spur::before { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, var(--purple), var(--pink), var(--orange));
+.fx-c .fx-spur::before { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, var(--lila), var(--rosa), var(--senf));
   transform: scaleX(var(--p, 0)); transform-origin: left; border-radius: 0 4px 4px 0; }
 [dir="rtl"].fx-c .fx-spur::before { transform-origin: right; background: linear-gradient(-90deg, var(--purple), var(--pink), var(--orange)); }
 /* D: Kartenstapel. Jeder Abschnitt scrollt ganz durch, bleibt dann stehen, und der nächste schiebt sich mit runden Ecken darüber. */
@@ -809,7 +819,7 @@ footer a { color: var(--muted); }
 /* Feste Deckkraft wie bisher im Ruhezustand; sie wechselt nicht mehr beim Scrollen (Daria, 29.10.2026) */
 /* Deckende Bögen: Was darunter liegt, verschwindet unter dem Papier */
 .fx-d .mehr { background: var(--lila); }
-.fx-d .leute { background: var(--rosa); }
+.fx-d .leute { background: var(--rosa-flaeche); }
 .fx-d .wechsel { background: var(--senf); }
 .fx-d .download { background: var(--bg); }
 /* Telefon und Tablet: ohne Unschärfe und fast deckend, sonst stockt das Scrollen (Daria, 29.10.2026) */

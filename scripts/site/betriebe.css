@@ -1,47 +1,54 @@
-/* Seite /betriebe (Daria, 18.11.2026). Grundlage ist seite.css der Startseite: Farben, Schriften, Kopf und Telefon. */
+/* Seite /betriebe (Daria, 18.11.2026). Grundlage ist seite.css der Startseite: Farben, Schriften, Formen, Kopf und Telefon,
+   seit 2026-11-30 im Look Kiez. */
 .b-hero { padding: 32px 0 40px; max-width: 924px; margin: 0 auto; }
-.b-hero h1 { font: 600 clamp(35px, 5.12vw, 60px)/1 var(--display); letter-spacing: -.035em; margin: 0 0 20px; max-width: 16ch; }
+.b-hero h1 { font: 400 clamp(34px, 4.6vw, 57px)/1.02 var(--display); letter-spacing: -.04em; margin: 0 0 20px; max-width: 16ch; }
 .b-hero .lede { margin-bottom: 0; }
-.b-zurueck { max-width: 924px; margin: 0 auto; font-size: 14px; }
+.b-zurueck { max-width: 924px; margin: 0 auto; font: 400 12px/1.5 var(--mono); }
 .b-zurueck a { color: var(--muted); text-decoration: none; }
 .b-zurueck a:hover { color: var(--text); text-decoration: underline; }
 
 /* Liste links, Telefon rechts; das Telefon bleibt beim Scrollen der Liste stehen */
 .b-bereich { display: grid; grid-template-columns: minmax(0, 540px) 320px; justify-content: center; column-gap: 64px; padding-bottom: 72px; }
 .b-liste { display: grid; gap: 12px; align-content: start; margin: 0; padding: 0; list-style: none; }
-.b-funktion { display: grid; gap: 8px; width: 100%; text-align: start; padding: 18px 20px; border-radius: 24px; cursor: pointer;
-  background: var(--surface); border: 1.5px solid var(--line); transition: border-color 200ms, box-shadow 200ms, transform 200ms; }
-.b-funktion:hover { border-color: var(--muted); }
+.b-funktion { display: grid; gap: 8px; width: 100%; text-align: start; padding: 20px 22px; cursor: pointer; color: var(--text); font: inherit;
+  background: none; border: 1px solid transparent; border-image: var(--hand-flaeche-1) 16 fill / 16px; transition: transform 200ms; }
+.b-liste li:nth-child(3n+2) .b-funktion { border-image-source: var(--hand-flaeche-2); }
+.b-liste li:nth-child(3n) .b-funktion { border-image-source: var(--hand-flaeche-3); }
+.b-funktion:hover { transform: rotate(-.4deg); }
 .b-funktion:active { transform: scale(.99); }
-.b-funktion[aria-pressed="true"] { border-color: var(--purple); box-shadow: 0 12px 30px -18px var(--schatten); }
-.b-funktion b { font: 600 20px/1.2 var(--display); letter-spacing: -.01em; }
+/* Gewählt wie in der App: Senf als Marker */
+.b-funktion[aria-pressed="true"] { border-image-source: var(--hand-flaeche-senf) !important; }
+.b-funktion b { font: 500 20px/1.2 var(--display); letter-spacing: -.01em; }
 .b-funktion > span { color: var(--muted); font-size: 15px; line-height: 1.45; }
 /* Angaben, keine Knöpfe: klein, ohne Rand und ohne Druckfläche (UX/UI-Regeln, Bedeutung und Erkennbarkeit) */
 .b-angaben { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 2px 0 0; font-size: 13px; color: var(--text); }
 .b-angaben dt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .b-angaben dd { margin: 0; display: inline-flex; align-items: center; gap: 6px; }
 .b-angaben dd::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--c, var(--muted)); flex: none; }
-.b-angaben .b-zeit { --c: var(--purple); }
-.b-angaben .b-kosten { --c: #3E9E52; }
-.b-angaben .b-stand { --c: #C98A2E; color: var(--muted); }
-.b-angaben .b-stand.is-app { --c: #3E9E52; color: var(--text); }
+/* Punkte in den Farben der Blasen der App, mit Tintenrand: Zeit Tinte, kostenlos und fertig Grün, in Vorbereitung Apricot */
+.b-angaben dd::before { width: 9px; height: 9px; box-shadow: inset 0 0 0 1.5px var(--text); }
+.b-angaben .b-zeit { --c: var(--text); }
+.b-angaben .b-kosten { --c: var(--gruen); }
+.b-angaben .b-stand { --c: var(--apricot); color: var(--muted); }
+.b-angaben .b-stand.is-app { --c: var(--gruen); color: var(--text); }
 
 .b-spalte { position: sticky; top: 24px; align-self: start; display: grid; gap: 14px; justify-items: center; }
 .b-anleitung { width: 320px; min-height: 116px; display: grid; align-content: end; gap: 4px; }
 /* „Noch einmal ansehen“ steht neben dem Zähler, damit das Telefon beim letzten Schritt nicht springt */
 .b-zeile-oben { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
-.b-zaehler { font-size: 13px; color: var(--muted); min-height: 1.4em; }
+.b-zaehler { font: 400 12px/1.5 var(--mono); color: var(--muted); min-height: 1.4em; }
 .b-hinweis { margin: 0; font-size: 16px; line-height: 1.4; }
-.b-nochmal { padding: 8px 16px; border: 1px solid var(--text); border-radius: 999px; background: none; cursor: pointer;
-  font: 500 15px/1 Inter, sans-serif; color: var(--text); min-height: 44px; }
-.b-nochmal:hover { background: var(--text); color: var(--bg); }
+.b-nochmal { --ende: 29px; padding: 8px 22px; border: 1px solid transparent; border-image: var(--hand-knopf-linie) 0 30 fill / 0 var(--ende); background: none; cursor: pointer;
+  font: 500 15px/1 var(--sans); color: var(--text); min-height: 44px; }
+@media (hover: hover) { .b-nochmal:hover { border-image-source: var(--hand-knopf-linie-hell); } }
 
 .b-weiter { text-align: center; padding: 56px 0 24px; max-width: 560px; margin: 0 auto; }
-.b-weiter h2 { font: 600 28px/1.15 var(--display); letter-spacing: -.02em; margin: 0 0 12px; }
+.b-weiter h2 { font: 400 34px/1.1 var(--display); letter-spacing: -.035em; margin: 0 0 12px; }
 .b-weiter p { color: var(--muted); margin: 0 0 24px; }
-.b-weiter .button { display: inline-block; padding: 16px 28px; border-radius: 999px; background: var(--purple); color: #FFFFFF; text-decoration: none; font-weight: 500; }
+.b-weiter .button { --ende: 31px; display: inline-block; padding: 16px 32px; border: 1px solid transparent; border-image: var(--hand-knopf) 0 30 fill / 0 var(--ende); color: var(--on-accent); text-decoration: none; font-weight: 500; }
+@media (hover: hover) { .b-weiter .button:hover { opacity: .85; } }
 .b-fuss { max-width: 924px; margin: 0 auto; }
-.b-fuss footer { display: flex; flex-wrap: wrap; gap: 16px; font-size: 13px; margin: 40px 0 32px; padding-top: 16px; border-top: 1px solid var(--line); }
+.b-fuss footer { display: flex; flex-wrap: wrap; gap: 16px; font: 400 12px/1.5 var(--mono); margin: 40px 0 32px; padding-top: 16px; border-top: 1px solid var(--line-grund); }
 .b-fuss footer a { color: var(--muted); }
 
 @media (max-width: 900px) {
@@ -50,16 +57,16 @@
 }
 @media (max-width: 360px) { .b-spalte .phone { transform: scale(.9); transform-origin: top center; margin-bottom: -66px; } .b-anleitung { width: 100%; } }
 
-/* ---------- Bildschirme im Telefon im Look Mono wie der Prototyp der Startseite (Daria, 2026-11-27, Tokens aus .phone in seite.css):
-   weißer Grund, Schwarz als Bedienfarbe, Flächen weiß mit feinem Rand statt Grau. Bunt bleiben nur die Marke des Betriebs
+/* ---------- Bildschirme im Telefon im Look Kiez wie der Prototyp der Startseite (2026-11-30, Tokens aus .phone in seite.css):
+   Grund und Weiß, Tinte als Bedienfarbe, Flächen weiß mit feinem Rand. Bunt bleiben nur die Marke des Betriebs
    (Titelbild, Logo, Signalfarbe seiner Seite) und fremde Seiten (Google, Cal.com, Kalender). ---------- */
 .b-bild { height: 100%; }
 .b-screen { position: absolute; inset: 0; overflow: hidden; padding: 48px 14px 20px; display: flex; flex-direction: column; gap: 10px;
   animation: b-rein 260ms ease-out; }
 @keyframes b-rein { from { opacity: 0; transform: translateX(14px); } }
-.b-screen h4 { margin: 6px 2px 0; font: 600 15px/1.2 var(--display); }
+.b-screen h4 { margin: 6px 2px 0; font: 500 15px/1.2 var(--display); }
 .b-kopf { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; margin: 0 -6px; }
-.b-kopf b { text-align: center; font: 600 15px/1.2 var(--display); }
+.b-kopf b { text-align: center; font: 500 15px/1.2 var(--display); }
 .b-icon { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; }
 .b-icon svg { width: 22px; height: 22px; }
 .b-cover { position: relative; height: 92px; border-radius: 16px; overflow: hidden;
@@ -68,9 +75,9 @@
   background: repeating-linear-gradient(90deg, #F0FFA6 0 14px, #EFEEEA 14px 28px); border-radius: 0 0 6px 6px; }
 .b-wer { display: flex; align-items: center; gap: 10px; margin-top: -26px; padding: 0 8px; position: relative; }
 .b-logo { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: #F0FFA6; color: #1A1A1A;
-  font: 600 20px/1 var(--display); border: 3px solid var(--bg); flex: none; }
+  font: 500 20px/1 var(--display); border: 3px solid var(--bg); flex: none; }
 .b-wer div { display: grid; gap: 2px; padding-top: 22px; }
-.b-wer b { font: 600 16px/1.15 var(--display); }
+.b-wer b { font: 500 16px/1.15 var(--display); }
 .b-wer small, .b-leer { color: var(--muted); font-size: 11.5px; }
 .b-leer { margin: 0 2px; }
 .b-folgen { align-self: flex-start; padding: 8px 16px; border-radius: 999px; border: 1px solid #F0FFA6; color: #F0FFA6; font-weight: 500; font-size: 12px; }
@@ -86,31 +93,31 @@
 .b-chips i.an { background: var(--text); color: var(--bg); border-color: var(--text); }
 .b-tippt { overflow: hidden; white-space: nowrap; animation: b-tippen 900ms steps(18) both; }
 @keyframes b-tippen { from { max-width: 0; } to { max-width: 100%; } }
-.b-knopf { display: grid; place-items: center; min-height: 44px; margin-top: auto; border-radius: 999px; background: var(--purple); color: var(--on-accent); font-weight: 500; }
+.b-knopf { display: grid; place-items: center; min-height: 44px; margin-top: auto; padding: 0 20px; border: 1px solid transparent; border-image: var(--hand-knopf) 0 30 fill / 0 28px; color: var(--on-accent); font-weight: 500; }
 .b-karte { display: grid; gap: 6px; padding: 14px; border-radius: 18px; background: var(--termin); color: var(--text); }
-.b-karte b { font: 600 16px/1.2 var(--display); }
+.b-karte b { font: 500 16px/1.2 var(--display); }
 .b-art { font-size: 11px; color: var(--muted); font-weight: 500; }
 /* Datum ohne Textmarker: in Mono trägt Farbe nur das Herz */
 .b-datum { justify-self: start; font-size: 12px; font-weight: 500; }
 .b-karte .b-knopf { margin-top: 4px; }
-.b-knopf-zweit { margin-top: 0; background: none; border: 1px solid var(--text); color: var(--text); }
+.b-knopf-zweit { margin-top: 0; border-image-source: var(--hand-knopf-linie); color: var(--text); }
 .b-knopf-hell { margin-top: 0; }
-.b-knopf-karte { margin-top: 6px; background: var(--purple); color: var(--on-accent); }
-.b-knopf-google { margin-top: 8px; background: #1A73E8; color: #FFFFFF; }
-.b-knopf-stripe { margin-top: 8px; background: #635BFF; color: #FFFFFF; }
+.b-knopf-karte { margin-top: 6px; }
+.b-knopf-google { margin-top: 8px; border: 0; border-image: none; border-radius: 999px; background: #1A73E8; color: #FFFFFF; }
+.b-knopf-stripe { margin-top: 8px; border: 0; border-image: none; border-radius: 999px; background: #635BFF; color: #FFFFFF; }
 .b-adresse { margin: -4px -2px 2px; padding: 8px 12px; border-radius: 12px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); color: var(--muted); font-size: 11.5px; text-align: center; }
 .b-reihe { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
-.b-knopf-hell { margin: 0; padding: 0 16px; background: #F0FFA6; color: #1A1A1A; }
+.b-knopf-hell { margin: 0; padding: 0 16px; border: 0; border-image: none; border-radius: 999px; background: #F0FFA6; color: #1A1A1A; }
 .b-link { justify-self: center; display: grid; place-items: center; min-height: 40px; padding: 0 12px; border-radius: 999px; font-size: 13px; font-weight: 500; }
 .b-kal { position: absolute; inset: 44px 0 0; background: #FFFFFF; color: #1A1A1A; padding: 10px 0 0; animation: b-rein 260ms ease-out; }
 .b-kal-kopf { display: flex; align-items: center; gap: 4px; padding: 0 12px 8px; border-bottom: 1px solid rgba(0,0,0,.08); }
-.b-kal-kopf b { font: 600 15px/1.2 var(--display); }
+.b-kal-kopf b { font: 500 15px/1.2 var(--display); }
 .b-kal-stunde { height: 52px; border-bottom: 1px solid rgba(0,0,0,.06); padding: 2px 12px; }
 .b-kal-stunde small { color: #6B6B6B; font-size: 10.5px; }
 .b-kal-termin { position: absolute; top: calc(10px + 41px + 2 * 52px + 4px); left: 56px; right: 12px; height: calc(4 * 52px - 8px);
   display: grid; align-content: start; gap: 4px; padding: 10px; border-radius: 10px; background: #DCE1FF; border-left: 4px solid #5260E0;
   animation: b-landen 600ms var(--barrier) both 200ms; }
-.b-kal-termin b { font: 600 14px/1.2 var(--display); }
+.b-kal-termin b { font: 500 14px/1.2 var(--display); }
 .b-kal-termin small { font-size: 11.5px; color: #4A465E; }
 @keyframes b-landen { from { opacity: 0; transform: translateY(-24px) scale(.94); } }
 .b-bald { justify-content: center; align-items: center; text-align: center; color: var(--muted); padding: 40px; }
@@ -137,21 +144,21 @@
 .b-fremd { position: absolute; inset: 44px 0 0; display: flex; flex-direction: column; gap: 10px; padding: 8px 14px; background: #FFFFFF; color: #1A1A1A; }
 .b-fremd .b-adresse { background: #F1F1F1; box-shadow: none; color: #5F5F5F; margin: 0 -4px; }
 .b-fremd small { color: #5F5F5F; font-size: 12px; }
-.b-fremd-titel { font: 600 18px/1.2 var(--display); }
+.b-fremd-titel { font: 500 18px/1.2 var(--display); }
 .b-feld-hell { background: #F4F4F4; color: #1A1A1A; }
 .b-feld-hell small { color: #5F5F5F; }
 .b-gruen { color: #188038 !important; }
 .b-pille { padding: 8px 14px; border-radius: 999px; border: 1px solid #DADCE0; color: #1A73E8; font-weight: 500; font-size: 12px; }
 /* Erklärung im Chat-Stil: Frage rechts in Lila, Antwort links */
 .b-chat { display: grid; gap: 6px; }
-.b-frage { justify-self: end; max-width: 85%; padding: 8px 12px; border-radius: 14px 14px 4px 14px; background: var(--purple); color: var(--on-accent); font-size: 12px; }
+.b-frage { justify-self: end; max-width: 85%; padding: 8px 12px; border-radius: 12px 12px 2px 12px; background: var(--lila); color: var(--text); font-size: 12px; }
 .b-antwort { justify-self: start; max-width: 90%; padding: 8px 12px; border-radius: 14px 14px 14px 4px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); font-size: 12px; }
 .b-schalter-zeile { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 12px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
 .b-schalter-zeile small { color: var(--muted); margin-inline-start: auto; }
 .b-schalter { position: relative; width: 40px; height: 24px; margin-inline-start: auto; border-radius: 999px; background: #D4D4D4; flex: none; }
 .b-schalter-zeile small + .b-schalter { margin-inline-start: 0; }
 .b-schalter::after { content: ''; position: absolute; top: 3px; inset-inline-start: 3px; width: 18px; height: 18px; border-radius: 50%; background: #FFFFFF; }
-.b-schalter.an { background: var(--purple); }
+.b-schalter.an { background: var(--text); }
 .b-schalter.an::after { inset-inline-start: 19px; }
 .b-post { display: flex; align-items: center; gap: 10px; }
 .b-post div { display: grid; }
@@ -164,7 +171,7 @@
 .b-slots { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .b-slots span { display: grid; place-items: center; min-height: 40px; border-radius: 10px; border: 1px solid #DADCE0; font-weight: 500; }
 .b-fertig { display: grid; justify-items: center; gap: 6px; margin-top: 80px; text-align: center; }
-.b-fertig b { font: 600 20px/1.2 var(--display); }
+.b-fertig b { font: 500 20px/1.2 var(--display); }
 .b-haken { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: #C8F2D0; animation: b-landen 600ms var(--barrier) both; }
 .b-haken svg { width: 26px; height: 26px; }
 @media (prefers-reduced-motion: reduce) {
@@ -175,22 +182,22 @@
 [dir="rtl"] .b-kopf > .b-icon:first-child svg { transform: scaleX(-1); }
 
 /* ---------- Themen-Umschalter über der Liste (Daria, 2026-11-29), wie der Umschalter .rolle der Startseite:
-   Pille mit feinem Rand, das gewählte Thema schwarz gefüllt. Auf schmalen Bildschirmen scrollt die Leiste seitlich. ---------- */
+   gezeichnete Pille in Weiß, das gewählte Thema in Tinte. Auf schmalen Bildschirmen scrollt die Leiste seitlich. ---------- */
 .b-themen-rahmen { max-width: 924px; margin: 0 auto 24px; }
-.b-themen { display: flex; gap: 4px; width: max-content; max-width: 100%; padding: 3px; border-radius: 999px; border: 1px solid var(--line);
-  background: var(--surface); overflow-x: auto; scrollbar-width: none; scroll-behavior: smooth; }
+.b-themen { display: flex; gap: 4px; width: max-content; max-width: 100%; padding: 4px 10px; border: 1px solid transparent;
+  border-image: var(--hand-knopf-hell) 0 30 fill / 0 34px; overflow-x: auto; scrollbar-width: none; scroll-behavior: smooth; }
 .b-themen::-webkit-scrollbar { display: none; }
-.b-themen button { flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px; border: 0; border-radius: 999px;
-  background: none; color: var(--text); font: 500 15px/1 Inter, sans-serif; cursor: pointer; white-space: nowrap; transition: background-color 200ms, color 200ms; }
-.b-themen button:hover { background: rgba(17,17,17,.05); }
-.b-themen button[aria-selected="true"] { background: var(--text); color: var(--bg); }
-.b-themen button:focus-visible { outline: 2px solid var(--purple); outline-offset: 2px; }
+.b-themen button { flex: none; display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 18px; border: 1px solid transparent; border-radius: 0;
+  background: none; color: var(--text); font: 500 15px/1 var(--sans); cursor: pointer; white-space: nowrap; transition: background-color 200ms, color 200ms; }
+@media (hover: hover) { .b-themen button:hover { border-image: var(--hand-knopf-linie-hell) 0 30 fill / 0 29px; } }
+.b-themen button[aria-selected="true"] { border-image: var(--hand-knopf) 0 30 fill / 0 29px; color: var(--on-accent); }
+.b-themen button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 .b-anzahl { font-size: 12px; font-weight: 400; color: var(--muted); }
 .b-themen button[aria-selected="true"] .b-anzahl { color: inherit; opacity: .7; }
 @media (max-width: 900px) {
   /* Die Leiste reicht bis an den Rand, damit klar ist, dass sie weitergeht */
   .b-themen-rahmen { margin-inline: -16px; padding-inline: 16px; overflow: hidden; }
-  .b-themen { max-width: none; width: auto; border-radius: 999px; }
+  .b-themen { max-width: none; width: auto; }
 }
 @media (max-width: 480px) { .b-themen button { padding: 0 14px; font-size: 14px; } }
 
@@ -202,7 +209,7 @@
 .b-icon-klein svg { width: 16px; height: 16px; }
 [dir="rtl"] .b-icon-klein svg { transform: scaleX(-1); }
 .b-vkarte { display: grid; justify-items: center; gap: 6px; padding: 18px 14px; border-radius: 18px; box-shadow: inset 0 0 0 1px var(--line); text-align: center; }
-.b-vkarte b { font: 600 17px/1.2 var(--display); }
+.b-vkarte b { font: 500 17px/1.2 var(--display); }
 .b-vkarte small { color: var(--muted); font-size: 11.5px; }
 .b-vkarte .b-logo { border: 0; }
 .b-bildfeld { align-content: start; }
@@ -212,12 +219,12 @@
 .b-text { margin: 0 2px; font-size: 13px; }
 .b-treffer { display: grid; gap: 4px; padding: 8px 0; }
 .b-treffer small { color: #4D5156; font-size: 11.5px; }
-.b-treffer b { color: #1A0DAB; font: 500 16px/1.25 Inter, sans-serif; }
+.b-treffer b { color: #1A0DAB; font: 500 16px/1.25 var(--sans); }
 .b-treffer span { color: #4D5156; font-size: 12.5px; }
 .b-druck { display: flex; align-items: center; gap: 12px; aspect-ratio: 85 / 55; padding: 16px; border-radius: 10px; background: #FFFFFF;
   box-shadow: inset 0 0 0 1px var(--line), 0 10px 24px -14px rgba(17,17,17,.35); }
 .b-druck div { display: grid; gap: 2px; }
-.b-druck b { font: 600 15px/1.2 var(--display); }
+.b-druck b { font: 500 15px/1.2 var(--display); }
 .b-druck small { color: var(--muted); font-size: 11px; }
 .b-druck-hinten { justify-content: center; flex-direction: column; gap: 8px; }
 .b-qr { width: 72px; height: 72px; background:
@@ -228,6 +235,6 @@
 .b-haken-zeile i.an { background: var(--text) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='white' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 14px no-repeat; }
 .b-kacheln { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .b-kacheln div { display: grid; gap: 2px; padding: 12px; border-radius: 16px; box-shadow: inset 0 0 0 1px var(--line); }
-.b-kacheln b { font: 600 24px/1.1 var(--display); }
+.b-kacheln b { font: 500 24px/1.1 var(--display); }
 .b-kacheln small { color: var(--muted); font-size: 11px; }
 .b-logo-person { background: #EFEFFD; }

@@ -143,7 +143,7 @@ const icon = (name, c) => ({ w: iconSvgs[name].width, h: iconSvgs[name].height, 
 // Der Prototyp zeigt den Look Mono, Richtung C „Zarte Tönung“ (Daria, 2026-11-26): weißer Grund, Schwarz als
 // Bedienfarbe, Linien-Icons aus Phosphor wie in der App (src/components/icons/lineSvgs.ts). Farbe trägt nur das Herz.
 // Werte wie `mono` in src/theme/tokens.ts.
-const M = { ink: '#111111', soft: '#6B6B6B', herz: '#E5484D', white: '#FFFFFF' };
+const M = { ink: '#0D0E19', soft: '#5C5F70', herz: '#E5484D', white: '#F8F7F3' };
 const { phosphorRegular, phosphorFill } = await loadTs('src/components/icons/phosphorSvgs.ts');
 const ph = (name, c, filled = false) => {
   const d = (filled && phosphorFill[name]) || phosphorRegular[name];
@@ -165,27 +165,36 @@ const doubleHeart = (c, id) => {
       `<path d="${line}" transform="translate(31 16) scale(0.88)" fill="${c}"/></svg>`,
   };
 };
+// Darias Icons als Linie wie im Look Kiez (src/components/icons/klartextSvgs.ts, Daria, 2026-11-30: „alte Icons gern
+// ersetzen“). Strich 1,5 px in jeder Größe über vector-effect, rundum etwas Luft, damit keine Linie abgeschnitten wird.
+const { klartextSvgs } = await loadTs('src/components/icons/klartextSvgs.ts');
+const kt = (name, c) => {
+  const d = klartextSvgs[name];
+  const pad = d.height * 0.06;
+  const svg = d.svg(c, 1.5, pad).replace('<svg ', `<svg width="${d.width + 2 * pad}" height="${d.height + 2 * pad}" `).replace(/<path /g, '<path vector-effect="non-scaling-stroke" ');
+  return { w: d.width + 2 * pad, h: d.height + 2 * pad, svg };
+};
 const kcSvg = {
-  heart: ph('heart', M.ink),
+  heart: kt('heart', M.ink),
   heartOn: ph('heart', M.herz, true),
-  gear: ph('gear', M.ink),
+  gear: kt('settings', M.ink),
   // Uhr auf Fotos (Frist, Dauer): hell
   clock: ph('clock', M.white),
-  comment: ph('chat-circle', M.ink),
-  send: ph('paper-plane-tilt', M.ink),
-  camera: ph('camera', M.soft),
-  pin: ph('map-pin', M.ink),
+  comment: kt('comment', M.ink),
+  send: kt('send', M.ink),
+  camera: kt('camera', M.ink),
+  pin: kt('map-pin', M.ink),
   // Doppelherz = Feed (Daria, 26.10.2026), in Rot für die Herz-Animation nach dem Posten
-  feed: doubleHeart(M.ink, 'kc-feed'),
+  feed: kt('feed', M.ink),
   feedOn: doubleHeart(M.herz, 'kc-feed-on'),
-  burger: ph('list', M.ink),
+  burger: kt('burger', M.ink),
   close: ph('x', M.ink),
   // Haken und Hände auf dem schwarzen Hauptknopf
   check: ph('check', M.white),
   hands: ph('hands-clapping', M.white),
   checkGreen: ph('check', M.ink),
   // Deine Challenges in der Leiste: Raster wie `ship` in lineSvgs.ts
-  challenges: ph('squares-four', M.ink),
+  challenges: kt('ship', M.ink),
   wordmark: { w: 132, h: 25, svg: brand.wordmarkSvg(M.ink) },
   // Kater und Logo von Daria (assets/brand/, übernommen mit scripts/brand-import.mjs)
   cat: art('kater-normal'),
@@ -193,11 +202,11 @@ const kcSvg = {
   catMoney: art('kater-money'),
   logo: art('wortbildmarke'),
   coins: { w: 30, h: 35, svg: brand.coinsSvg },
-  crown: { w: crownSvg.width, h: crownSvg.height, svg: crownSvg.svg(M.ink) },
+  crown: kt('crown', M.ink),
   diamond: { w: diamondSvgs[1].width, h: diamondSvgs[1].height, svg: diamondSvgs[1].svg(M.ink) },
   diamond2: { w: diamondSvgs[2].width, h: diamondSvgs[2].height, svg: diamondSvgs[2].svg(M.ink) },
   diamond3: { w: diamondSvgs[3].width, h: diamondSvgs[3].height, svg: diamondSvgs[3].svg(M.ink) },
-  cameraDark: ph('camera', M.white),
+  cameraDark: kt('camera', M.white),
   // Kater in der Blase: die aktuelle Bildmarke mit dunklem Ring (katerRingSvg), gebaut für hellen Grund. Der gelbgrüne
   // Kreis der Bildmarke verschwände auf dem Gelb der Blase, der Ring hebt sich deutlich ab (Daria, 2026-11-26).
   katerRing: { w: 2204, h: 2204, svg: katerRingSvg().replace('<svg ', '<svg width="2204" height="2204" ') },
@@ -417,7 +426,7 @@ ${filterDefs}
     <p>${t('Klar. Tipp auf eine Karte und probier es aus.', 'Sure. Tap a card and try it out.')}</p>
     <div class="mehr-karten">
       <div class="mehr-karte mehr-karte-fest" data-mehr="rangliste" style="--c:var(--lila)">
-        <span class="mehr-icon">${sized({ ...kcSvg.crown, svg: crownSvg.svg(C.dark) }, 26)}</span>
+        <span class="mehr-icon">${sized(kt('crown', M.ink), 26)}</span>
         <b>${t('Rangliste in der Gruppe', 'Leaderboard in your group')}</b>
         <ol class="mehr-buehne mehr-rang" aria-hidden="true">
           <li data-rang="peter" style="--a:#FFAD7E"><span class="mehr-avatar">P</span><span>Peter</span><b>18</b></li>
@@ -428,7 +437,7 @@ ${filterDefs}
         <span class="mehr-status" aria-live="polite">${t('Du magst es kompetitiv? Jede erledigte Aufgabe bringt Dich nach oben.', 'Like it competitive? Every task you get done moves you up.')}</span>
       </div>
       <button type="button" class="mehr-karte" data-mehr="freunde" style="--c:var(--lila)">
-        <span class="mehr-icon">${sized(icon('friends', C.dark), 30)}</span>
+        <span class="mehr-icon">${sized(kt('friends', M.ink), 28)}</span>
         <b>${t('Freunde hinzufügen', 'Add friends')}</b>
         <span class="mehr-buehne mehr-freunde" aria-hidden="true">
           <span class="mehr-avatar" style="--a:#FFB2E5">L</span><span class="mehr-avatar" style="--a:#FFAD7E">P</span><span class="mehr-avatar" style="--a:#93F4A7">M</span>
@@ -436,7 +445,7 @@ ${filterDefs}
         <span class="mehr-status" aria-live="polite">${t('Tipp und füg Lena hinzu.', 'Tap to add Lena.')}</span>
       </button>
       <button type="button" class="mehr-karte" data-mehr="nachrichten" style="--c:var(--lila)">
-        <span class="mehr-icon">${sized(icon('message', C.dark), 30)}</span>
+        <span class="mehr-icon">${sized(kt('message', M.ink), 26)}</span>
         <b>${t('Nachrichten an Freunde senden', 'Send messages to friends')}</b>
         <span class="mehr-buehne mehr-chat" aria-hidden="true"></span>
         <span class="mehr-status" aria-live="polite">${t('Tipp und schreib Lena.', 'Tap to text Lena.')}</span>
@@ -878,7 +887,7 @@ const teilenVorlage = `<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#FAFBEF">
+<meta name="theme-color" content="#EDEBE2">
 <!--KOPF-->
 <link rel="icon" href="/favicon.png">
 <link rel="stylesheet" href="/seite.css?v=${version(seiteCss)}">
@@ -930,7 +939,7 @@ const einladung = `<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#FAFBEF">
+<meta name="theme-color" content="#EDEBE2">
 <title>Einladung – KiezCoins</title>
 <link rel="icon" href="/favicon.png">
 <link rel="stylesheet" href="/seite.css?v=${version(seiteCss)}">
@@ -998,7 +1007,7 @@ const ladenSeite = `<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#FAFBEF">
+<meta name="theme-color" content="#EDEBE2">
 <title>KiezCoins laden</title>
 <meta name="description" content="KiezCoins auf Dein Telefon holen: Android lädt die App, das iPhone legt die Web-App auf den Home-Bildschirm.">
 <link rel="icon" href="/favicon.png">
@@ -1011,21 +1020,21 @@ const ladenSeite = `<!doctype html>
   .laden.ohne-js [data-geraet] { display: block; }
   .laden .steps li strong { white-space: nowrap; }
   .teilen-symbol { vertical-align: -3px; margin: 0 2px; }
-  .laden .qr { width: 200px; max-width: 60vw; margin: 8px 0 4px; background: #fff; border-radius: 16px; padding: 8px; }
+  .laden .qr { width: 200px; max-width: 60vw; margin: 8px 0 4px; background: var(--surface); border-radius: 6px; padding: 8px; }
   .laden .qr svg { display: block; width: 100%; height: auto; }
   /* Kleines Fenster unten: Download startet in 30 Sekunden, abbrechbar (Daria, 29.10.2026) */
   .countdown { position: fixed; z-index: 900; left: 16px; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); max-width: 420px; margin: 0 auto;
-    display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 22px; background: var(--text); color: var(--bg);
-    box-shadow: 0 14px 36px -12px rgba(20, 16, 50, .45); transition: opacity 250ms, translate 350ms cubic-bezier(.2, .7, .2, 1); }
+    display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 10px; background: var(--text); color: var(--on-accent);
+    box-shadow: 0 14px 36px -12px var(--schatten); transition: opacity 250ms, translate 350ms cubic-bezier(.2, .7, .2, 1); }
   .countdown[hidden] { display: flex; opacity: 0; translate: 0 24px; pointer-events: none; }
   .countdown .ring { position: relative; flex: none; width: 44px; height: 44px; }
   .countdown .ring svg { width: 44px; height: 44px; rotate: -90deg; }
   .countdown .ring circle { fill: none; stroke-width: 4; }
   .countdown .ring .spur { stroke: rgba(255, 255, 255, .18); }
-  .countdown .ring .lauf { stroke: var(--purple); stroke-linecap: round; transition: stroke-dashoffset 1s linear; }
-  .countdown .ring b { position: absolute; inset: 0; display: grid; place-items: center; font: 600 15px/1 Inter, sans-serif; }
+  .countdown .ring .lauf { stroke: var(--senf); stroke-linecap: round; transition: stroke-dashoffset 1s linear; }
+  .countdown .ring b { position: absolute; inset: 0; display: grid; place-items: center; font: 400 14px/1 var(--mono); }
   .countdown p { flex: 1; margin: 0; font-size: 15px; line-height: 1.3; color: inherit; }
-  .countdown button { flex: none; font: 500 14px/1 Inter, sans-serif; color: inherit; background: none; border: 1px solid rgba(255, 255, 255, .35);
+  .countdown button { flex: none; font: 500 14px/1 var(--sans); color: inherit; background: none; border: 1.5px solid var(--on-accent);
     border-radius: 999px; padding: 10px 14px; cursor: pointer; }
   @media (prefers-reduced-motion: reduce) { .countdown, .countdown .ring .lauf { transition: none; } }
 </style>
@@ -1171,11 +1180,13 @@ const qrSeite = `<!doctype html>
 <meta name="theme-color" content="#FFFFFF">
 <title>KiezCoins Instant-Verbindung</title>
 <link rel="icon" href="/favicon.png">
-<link rel="preload" href="/fonts/InterTight_600SemiBold.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="/fonts/SpaceGrotesk_500Medium.ttf" as="font" type="font/ttf" crossorigin>
 <style>
-  @font-face { font-family: 'Inter Tight'; src: url(/fonts/InterTight_600SemiBold.ttf) format('truetype'); font-weight: 600; }
+  @font-face { font-family: 'Space Grotesk'; src: url(/fonts/SpaceGrotesk_400Regular.ttf) format('truetype'); font-weight: 400; }
+  @font-face { font-family: 'Space Grotesk'; src: url(/fonts/SpaceGrotesk_500Medium.ttf) format('truetype'); font-weight: 500; }
+  @font-face { font-family: 'Space Mono'; src: url(/fonts/SpaceMono_400Regular.ttf) format('truetype'); font-weight: 400; }
   * { box-sizing: border-box; }
-  html, body { margin: 0; height: 100%; background: #fff; color: #1F2123; font-family: Inter, system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: #fff; color: #0D0E19; font-family: 'Space Grotesk', system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
   body { display: flex; flex-direction: column; align-items: center; padding: max(16px, env(safe-area-inset-top)) 12px max(16px, env(safe-area-inset-bottom)); gap: 16px; }
   /* Beide Codes mit flex-wrap (Daria, 29.10.2026): hochkant übereinander, quer und auf breiten Bildschirmen nebeneinander.
      Abstand mindestens vier Kästchen breit, sonst liest die Kamera beide auf einmal. */
@@ -1184,14 +1195,14 @@ const qrSeite = `<!doctype html>
   @media (orientation: landscape) { .codes { --q: min(40vw, calc(100svh - 190px), 520px); } }
   /* Die Überschrift bricht innerhalb der Code-Breite um, damit quer beide nebeneinander bleiben */
   .code { width: max(var(--q), 160px); align-self: stretch; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 10px; text-align: center; }
-  .code h1 { margin: 0; font: 600 clamp(16px, 1.6vw + 1.2vh, 36px)/1.15 'Inter Tight', Inter, sans-serif; text-wrap: balance; }
+  .code h1 { margin: 0; font: 500 clamp(16px, 1.6vw + 1.2vh, 36px)/1.15 'Space Grotesk', sans-serif; letter-spacing: -.02em; text-wrap: balance; }
   .code .q { width: var(--q); aspect-ratio: 1; }
   .code .q svg { width: 100%; height: 100%; display: block; }
-  .code p { margin: 0; color: #666; font-size: clamp(11px, 1.2vw + 0.8vh, 16px); white-space: nowrap; }
+  .code p { margin: 0; color: #5C5F70; font-family: 'Space Mono', monospace; font-size: clamp(11px, 1.2vw + 0.8vh, 16px); white-space: nowrap; }
   .codes:fullscreen { padding: 24px; }
-  .knopf { width: 100%; max-width: 420px; border: 0; border-radius: 999px; padding: 16px; font: 500 17px/1 Inter, sans-serif; background: #5161DB; color: #fff; }
+  .knopf { width: 100%; max-width: 420px; border: 0; border-radius: 999px; padding: 16px; font: 500 17px/1 'Space Grotesk', sans-serif; background: #0D0E19; color: #F8F7F3; }
   .an { font-size: 13px; color: #2E9E4F; min-height: 1em; margin: 0; }
-  .tipp { font-size: 13px; color: #666; margin: 0; text-align: center; max-width: 420px; }
+  .tipp { font-size: 13px; color: #5C5F70; margin: 0; text-align: center; max-width: 420px; }
   video.film { position: fixed; width: 1px; height: 1px; opacity: 0; pointer-events: none; left: 0; top: 0; }
 </style>
 </head>
@@ -1254,11 +1265,11 @@ const spendenSeite = `<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#FAFBEF">
+<meta name="theme-color" content="#EDEBE2">
 <title>Spendenaktion – KiezCoins</title>
 <meta name="description" content="Damit Leipzig blüht, spende ich ${donation} € an den Ökolöwen, wenn ${goal} Menschen KiezCoins testen und bewerten.">
 <link rel="icon" href="/favicon.png">
-<link rel="preload" href="/fonts/InterTight_600SemiBold.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="/fonts/SpaceGrotesk_400Regular.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="stylesheet" href="/seite.css?v=${version(seiteCss)}">
 </head>
 <body>
@@ -1318,7 +1329,7 @@ const katerSeite = `<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#FAFBEF">
+<meta name="theme-color" content="#EDEBE2">
 <title>Hallo, Cat The Käptn – KiezCoins</title>
 <link rel="icon" href="/favicon.png">
 <link rel="stylesheet" href="/seite.css?v=${version(seiteCss)}">
@@ -1622,7 +1633,7 @@ for (const [pkg, file] of [
   ['space-grotesk/400Regular', 'SpaceGrotesk_400Regular'],
   ['space-grotesk/500Medium', 'SpaceGrotesk_500Medium'],
   ['space-mono/400Regular', 'SpaceMono_400Regular'],
-  // Rechtstexte, Einladung und Spenden nutzen bis zur Umstellung noch Inter
+  // Inter: öffentliche Schaufenster-Seite (api/s.mjs) und Umzugsseite der alten App (app-umzug.html)
   ['inter/300Light', 'Inter_300Light'],
   ['inter/400Regular', 'Inter_400Regular'],
   ['inter/500Medium', 'Inter_500Medium'],
