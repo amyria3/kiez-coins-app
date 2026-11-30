@@ -1079,6 +1079,12 @@ export const shapes = {
   /** Linie in Tinte um gezeichnete Formen: nur Klartext hell. Komponenten fragen das hier ab, nicht den Look. */
   inkOutline: isKlartext && !isDark,
   fill: color.bg.surface,
+  /**
+   * Ausgeschnittener Ring im Grundton um ein Abzeichen, das auf einem Avatar liegt. Auf hellem Grund eine Lücke, auf
+   * dunklem ein schwarzer Strich um das helle Avatar (Daria, 2026-11-30: „Schwarzer Strich um avater im dark Mode -
+   * gern anpassen“). Bei Nacht liegt das Abzeichen deshalb ohne Ring auf.
+   */
+  cutout: !isDark,
   /** Hervorgehobene Fläche statt Rahmen, z. B. die eigene Zeile in einer Liste: eine Stufe heller als `fill` */
   strong: (isDark ? nacht.surfacePressed : color.bg.surface) as string,
   /** Gezeichnete Dinge stehen leicht schräg, z. B. Segmente und Karten im Schaufenster; Mono steht gerade */
