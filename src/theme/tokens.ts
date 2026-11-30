@@ -5,7 +5,7 @@
 import { Platform, type TextStyle } from 'react-native';
 
 import { WIDE_FROM } from './gap';
-import { isDark, isKlartext, isLight, isMono } from './look';
+import { handDrawn, isDark, isKlartext, isLight, isMono } from './look';
 
 /** Für BlurView, Systemglas und Statusleiste: dunkel im Kiez-Look, hell im Light-Modus (seit 2026-11-25) */
 export const scheme: 'dark' | 'light' = isLight && !isDark ? 'light' : 'dark';
@@ -1081,6 +1081,8 @@ export const shapes = {
   fill: color.bg.surface,
   /** Hervorgehobene Fläche statt Rahmen, z. B. die eigene Zeile in einer Liste: eine Stufe heller als `fill` */
   strong: (isDark ? nacht.surfacePressed : color.bg.surface) as string,
+  /** Gezeichnete Dinge stehen leicht schräg, z. B. Segmente und Karten im Schaufenster; Mono steht gerade */
+  tilted: handDrawn as boolean,
 };
 
 // Spacing
@@ -1321,6 +1323,22 @@ const kiezFont = {
   /** Angaben am Rand (Ort, Zeit, Zählung): im Kiez-Look dieselbe Schrift wie der Text */
   meta: 'Karla_400Regular',
 };
+
+// Felder und Auswahlknöpfe
+/**
+ * Eine Linie für alles Umrandete (Daria, 2026-11-29: „Vlt macht gleicher stroke Sinn“): Felder, Auswahlknöpfe und
+ * Fotofelder tragen in Klartext dieselbe Linie wie Knöpfe und Pillen, 1,5 pt in Tinte. Form liest nur diese Werte.
+ */
+const kiezFields = {
+  /** Linie in Tinte statt in der zurückgenommenen Farbe */
+  inkLine: false as boolean,
+  /** Stärke der Linie um Felder und Fotofelder */
+  line: stroke.thin as number,
+  /** Stärke der Linie um Radio und Checkbox */
+  controlLine: 2 as number,
+};
+const klartextFields = { inkLine: true, line: stroke.primary, controlLine: stroke.primary };
+export const fields: typeof kiezFields = isKlartext ? override(kiezFields, klartextFields) : kiezFields;
 /**
  * Klartext (2026-11-29): Space Grotesk für alles Gelesene, Space Mono für Angaben am Rand (Ort, Zeit, Wochentage).
  * Große Überschriften stehen in Regular mit enger Laufweite, Hervorhebung über Medium.

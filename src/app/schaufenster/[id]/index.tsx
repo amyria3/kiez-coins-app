@@ -43,8 +43,7 @@ import { t } from '../../../data/texts';
 import { useGoBack } from '../../../lib/goBack';
 import { openInMaps, openLink, sharePlace } from '../../../lib/places';
 import { shareLink } from '../../../lib/share';
-import { handDrawn } from '../../../theme/look';
-import { color, radius, size, space, text } from '../../../theme/tokens';
+import { color, radius, shapes, size, space, text } from '../../../theme/tokens';
 import { usePageGutter } from '../../../theme/layout';
 
 /**
@@ -501,7 +500,7 @@ function CardRow({ title, count, children }: { title: string; count: number; chi
         >
           {items.map((c, i) => (
             // Leicht schräg wie die Karten in Routine, abwechselnd
-            <View key={i} style={[styles.slot, { width: cardWidth, transform: [{ rotate: handDrawn ? (i % 2 ? '0.7deg' : '-0.7deg') : '0deg' }] }]}>
+            <View key={i} style={[styles.slot, { width: cardWidth, transform: [{ rotate: shapes.tilted ? (i % 2 ? '0.7deg' : '-0.7deg') : '0deg' }] }]}>
               {c}
             </View>
           ))}

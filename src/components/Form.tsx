@@ -9,8 +9,7 @@ import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 
 import type { ImageSource } from '../data/types';
-import { color, radius, scheme, size, space, stroke, text, withAlpha, shapes } from '../theme/tokens';
-import { isKlartext } from '../theme/look';
+import { color, radius, scheme, size, space, stroke, text, withAlpha, shapes, fields } from '../theme/tokens';
 import { useAccentColor, useFocusColor, useSpaceText, useToggleOffColor } from '../theme/signal';
 import { BlurView } from 'expo-blur';
 import { Glass, glassControls } from './Glass';
@@ -88,7 +87,7 @@ export function TextField({
   // Schrift, Rand und Platzhalter im Ton des Themes (Daria, 2026-11-24), in Friendship Puder
   const tone = useSpaceText();
   // Bei Nacht steht das Feld als Fläche, die Linie zeigt nur Fokus und Fehler (`shapes`, 2026-11-30)
-  const borderColor = error || hinted ? color.accent.error : focused ? accent : !shapes.outlined ? 'transparent' : isKlartext ? color.text.primary : tone.secondary;
+  const borderColor = error || hinted ? color.accent.error : focused ? accent : !shapes.outlined ? 'transparent' : fields.inkLine ? color.text.primary : tone.secondary;
   const helper = error ?? nudge?.hint ?? helperText;
   const showEnd = !multiline && (showEndProp ?? inputProps.keyboardType === 'url');
   const value = inputProps.value ?? '';
@@ -353,7 +352,7 @@ export function Toggle({ label, value, onValueChange }: { label: string; value: 
  * Fotofelder tragen in Klartext dieselbe Linie wie Knöpfe und Pillen, 1,5 pt in Tinte. Einzige Abstufung: Das aktive
  * Feld trägt die kräftigere Fokuslinie, damit klar ist, wo die Eingabe landet.
  */
-const OUTLINE = isKlartext ? stroke.primary : stroke.thin;
+const OUTLINE = fields.line;
 
 const HAND_W = 56;
 const HAND_H = 32;
@@ -853,7 +852,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderWidth: OUTLINE,
     borderStyle: 'dashed',
-    borderColor: isKlartext ? color.text.primary : color.text.secondary,
+    borderColor: fields.inkLine ? color.text.primary : color.text.secondary,
   },
   extraRemove: {
     position: 'absolute',
@@ -878,7 +877,7 @@ const styles = StyleSheet.create({
     paddingVertical: space[12],
     borderRadius: radius.full,
     borderWidth: OUTLINE,
-    borderColor: isKlartext ? color.text.primary : color.text.secondary,
+    borderColor: fields.inkLine ? color.text.primary : color.text.secondary,
     ...(shapes.outlined ? null : { borderColor: 'transparent', backgroundColor: shapes.fill }),
     justifyContent: 'center',
   },
@@ -904,7 +903,7 @@ const styles = StyleSheet.create({
     width: 20,
     height: 20,
     borderRadius: radius.full,
-    borderWidth: isKlartext ? OUTLINE : 2,
+    borderWidth: fields.controlLine,
     borderColor: color.text.primary,
     alignItems: 'center',
     justifyContent: 'center',
@@ -914,7 +913,7 @@ const styles = StyleSheet.create({
     width: 20,
     height: 20,
     borderRadius: radius.sm,
-    borderWidth: isKlartext ? OUTLINE : 2,
+    borderWidth: fields.controlLine,
     borderColor: color.text.primary,
     alignItems: 'center',
     justifyContent: 'center',
@@ -937,7 +936,7 @@ const styles = StyleSheet.create({
     gap: space[8],
     overflow: 'hidden',
   },
-  photoPickerEmpty: { borderWidth: OUTLINE, borderStyle: 'dashed', borderColor: isKlartext ? color.text.primary : color.text.secondary },
+  photoPickerEmpty: { borderWidth: OUTLINE, borderStyle: 'dashed', borderColor: fields.inkLine ? color.text.primary : color.text.secondary },
   // Fehler: durchgezogener, kräftiger Rand wie beim aktiven Feld, nur in der Fehlerfarbe (Daria, 2026-11-12)
   photoPickerError: { borderWidth: stroke.focus, borderStyle: 'solid', borderColor: color.accent.error },
   // Gedrückt: durchgezogener, kräftiger lila Rand; das Innere rückt um die Differenz ein, damit nichts springt
