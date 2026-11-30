@@ -952,32 +952,35 @@ const nacht = {
   /** Tinte auf hellen Flächen: Marker, Zettel, Blätter */
   dark: '#0D0E19',
   /**
-   * Marker für Gewähltes: Mint (Daria, 2026-11-30: „Eine der Apps, die wir als Vorlage nutzten, hatte ja grün“, Vorlage
-   * Shoeciety #A8E4B4), für den dunklen Grund tiefer (L 0,78). Rosa für den Feed und Lila für Chats und Gruppen bleiben
-   * (L 0,75 / 0,725). Alle drei um ein Drittel gedämpft (Daria, 2026-11-30: „Farbe etwas abdämpfen“). Tinte darauf über 7,5 : 1.
+   * Marker für Gewähltes: dieselben Farbcodes wie hell, Senf, Rosa für den Feed, Lila für Chats und Gruppen. Jeder Ton
+   * behält seinen Farbton (OKLCH H) und wird für den dunklen Grund nur dunkler und ruhiger: L 0,78 / 0,75 / 0,72, Buntheit
+   * um ein Fünftel gesenkt (Daria, 2026-11-30: „Keep Color Codes consistent across different Modes, adjusting saturation
+   * and lightness, not replacing one color by another“; davor Mint). Tinte darauf über 7,5 : 1.
    */
-  marker: '#97C4A5',
+  marker: '#CDB665',
   markerRosa: '#CF9CB5',
-  markerLila: '#9EA0D6',
-  /** Blasen im Tageskreis: Termin, Erinnerung, Gemerktes */
-  bubbleEvent: '#A8C765',
-  bubbleTask: '#DBBB56',
+  markerLila: '#9FA0D6',
+  /** Blasen im Tageskreis: Termin, Erinnerung, Gemerktes. Farbton wie hell, dunkler (L 0,75 bis 0,80) */
+  bubbleEvent: '#ABC663',
+  bubbleTask: '#D8BC56',
   bubbleSaved: '#E69671',
-  /** Zettel der Routine: Aufgabe, fester Termin, Gemerktes, aus einem Schaufenster */
-  task: '#E1C981',
-  /** Aufgaben auf einem Stapel: Flieder, gedämpft wie die anderen Zettel */
+  /** Zettel der Routine: Aufgabe, fester Termin, Gemerktes, aus einem Schaufenster. Farbton wie hell, gedämpft */
+  task: '#DDCB82',
+  /** Aufgaben auf einem Stapel: Flieder wie hell, gedämpft wie die anderen Zettel */
   stack: '#C4C3E6',
-  fixed: '#C2CF94',
-  saved: '#DDC2A5',
-  showcase: '#D2D982',
+  fixed: '#C4CF93',
+  saved: '#DAC3A4',
+  showcase: '#CDDB85',
   /** Spur eines ausgeschalteten Schalters: 3,5 : 1 auf dem Grund, der Knopf im Grundton steht darauf (Prüfung 2026-11-30) */
   switchOff: '#8C887E',
   /** Fläche im Kater-Ring: das Gelbgrün aus dem Logo-Kreis (#F0FFA6), für den dunklen Grund eingestellt wie die Marker
    *  (OKLCH L 0,85, Buntheit 80 %). Daria, 2026-11-30: „Eine Farbe aus dem Verlauf aus dem Logo […] Keine komplett neue Farbe“ */
   katerFill: '#CAD691',
-  /** Herz und Fehler, auf Dunkel aufgehellt: 5,3 : 1 und 5,7 : 1 auf dem Grund */
-  herz: '#F58A8B',
-  fehler: '#F29A7E',
+  /** Herz (Rosa wie hell) und Fehler (Orange wie hell), dunkler gestellt: 5,3 : 1 und 5,8 : 1 auf dem Grund */
+  herz: '#DC92C4',
+  /** Herz-Symbol (Likes): Grün wie hell (#7EE798), dunkler gestellt, 6,5 : 1 auf dem Grund */
+  herzGruen: '#6ED087',
+  fehler: '#EE9E70',
 } as const;
 
 const nachtOverrides = {
@@ -1063,7 +1066,7 @@ const nachtOverrides = {
   // Kater im Ring: Ring in der Farbe der Schrift (Daria, 2026-11-30: „Farbe des Rands passt nicht zur Schrift“), innen das
   // Gelbgrün des Logos, für die Nacht eingestellt („gelblicher“, „Keine komplett neue Farbe“)
   kater: { bubble: nacht.surface, bubbleSolid: nacht.surface, close: nacht.inkSoft, ring: nacht.ink, ringFill: nacht.katerFill },
-  heart: { fill: nacht.herz, outline: nacht.ground },
+  heart: { fill: nacht.herzGruen, outline: nacht.ground },
   financeDotInactive: nacht.hairline,
   showcasePlaceholder: { cover: [nacht.surface, nacht.surfaceHover, nacht.surfacePressed] },
   accountCards: { ink: nacht.ink, inkSoft: nacht.inkSoft, divider: nacht.hairline, cat: nacht.surface, catInk: nacht.ink, catInkSoft: nacht.inkSoft },
