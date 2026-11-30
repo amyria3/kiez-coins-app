@@ -921,8 +921,6 @@ const nacht = {
   fixed: '#C2CF94',
   saved: '#DDC2A5',
   showcase: '#D2D982',
-  /** Textblätter: Papier, gedämpft */
-  paper: '#DAD7CF',
   /** Herz und Fehler, auf Dunkel aufgehellt: 5,1 : 1 und 6,1 : 1 auf dem Grund */
   herz: '#EF6567',
   fehler: '#EE8361',
@@ -931,7 +929,8 @@ const nacht = {
 const nachtOverrides = {
   paper: nacht.surface,
   segmentSelected: nacht.ink,
-  sheet: { paper: nacht.paper, ink: nacht.dark },
+  // Papier bleibt weiß wie am Tag (Daria, 2026-11-30: „Bilderrahmen und Papier weiterhin weiß“)
+  sheet: { paper: klartext.white, ink: nacht.dark },
   bg: {
     screen: nacht.ground,
     surface: nacht.surface,
@@ -1516,14 +1515,26 @@ export const text = {
  */
 export const cardState = {
   on: true as boolean,
-  hover: (isDark ? nacht.surfaceHover : isKlartext ? klartext.surfaceHover : color.bg.surface) as string,
-  pressed: (isDark ? nacht.surfacePressed : isKlartext ? klartext.surfacePressed : color.bg.surface) as string,
+  // Der Abzug ist auch bei Nacht weiß (`print`), er wird also wie am Tag heller
+  hover: (isKlartext ? klartext.surfaceHover : color.bg.surface) as string,
+  pressed: (isKlartext ? klartext.surfacePressed : color.bg.surface) as string,
   focusRing: color.text.primary,
   /**
    * Beim Zeigen hebt sich der Abzug um so viele Punkt (Entwurf, Daria, 2026-11-29: „leichte Bewegung up, ganz minimal“).
    * Nur mit Maus, nicht beim Berühren und nicht bei „Bewegung reduzieren“. 0 schaltet es ab.
    */
   lift: 2,
+};
+
+/**
+ * Abzug: Papier und Tinte des Rahmens um jeden Post (GalleryFrame). In Klartext der helle Weißton mit Tinte, auch bei
+ * Nacht (Daria, 2026-11-30: „Bilderrahmen und Papier weiterhin weiß“). Der Abzug liegt dann hell auf dem dunklen Grund,
+ * Text und Knöpfe darauf stehen in dunkler Tinte (17,9 : 1). In den anderen Looks Papierweiß mit fast schwarzer Tinte,
+ * nur in der Wand am Desktop.
+ */
+export const print = {
+  paper: (isKlartext ? klartext.white : color.paper) as string,
+  ink: (isKlartext ? klartext.ink : '#161616') as string,
 };
 
 /**
