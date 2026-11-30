@@ -264,6 +264,10 @@ const styles = themed(() => StyleSheet.create({
   // zusammen), höchstens so breit wie die volle Spalte. Die Spalte richtet sich danach.
   aside: {
     gap: space[8],
+    // Grundlinie von „Auf dieser Seite“ auf der Grundlinie des Seitentitels (Daria, 2026-12-01, Linie vom Titel zur
+    // Liste): Die Spalte beginnt oben bündig mit dem Titelkasten, gemessen lag die Grundlinie der Beschriftung dann
+    // 18 px über der des Titels (34/38 gegen 13/16)
+    marginTop: 18,
     alignSelf: 'flex-start',
     maxWidth: DESKTOP_ASIDE_WIDTH,
     ...(Platform.OS === 'web' ? ({ width: 'max-content' } as object) : null),
