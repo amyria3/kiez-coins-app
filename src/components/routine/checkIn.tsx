@@ -33,11 +33,11 @@ import { CHAT_GAP_CHANGE, CHAT_GAP_SAME, ChatReply, KaterCard } from '../Content
  * 1. Ein Termin der letzten Woche ist vorbei und weder abgehakt noch abgesagt: „Warst Du da?“ Ein Termin gilt bis zur
  *    Antwort als offen, nie als ausgefallen. „War da“ hakt ihn an seinem Tag ab, „Verschoben“ öffnet ihn zum
  *    Umplanen, „Hat nicht geklappt“ beendet ihn, ohne dass er als ausgefallen zählt.
- * 2. „Wie geht's Dir heute?“ Die Antwort steht in der Statistik (`routine_moods`, Daria, 2026-11-30) und passt den
+ * 2. „Moin! Wie geht’s?“ Die Antwort steht in der Statistik (`routine_moods`, Daria, 2026-11-30) und passt den
  *    Tag an:
  *    - „Bin krank“: Alle Aufgaben von heute ruhen (`sickPlan`), das zählt nicht als ausgefallen.
  *    - „Geht so“: Der Kater bietet an, alles außer dem Nötigsten auf morgen zu schieben (`easyPlan`).
- *    - Bei beiden fragt er danach je Termin von heute: hingehen oder absagen (Daria, 2026-11-30: „ob die Person
+ *    - Bei beiden fragt er danach je Termin von heute: durchziehen oder absagen (Daria, 2026-11-30: „ob die Person
  *      Termine durchziehen oder absagen will“).
  * Danach spricht der Kater wie bisher (`line`). Er lobt, wenn Du da warst, und mahnt nie.
  */
@@ -60,7 +60,8 @@ const ATTENDED: { key: Attended; label: string }[] = [
   { key: 'nicht', label: 'Hat nicht geklappt' },
 ];
 const GO: { key: Go; label: string }[] = [
-  { key: 'hin', label: 'Ich gehe hin' },
+  // „Durchziehen“ statt „Ich gehe hin“ (Daria, 2026-11-30)
+  { key: 'hin', label: 'Durchziehen' },
   { key: 'absagen', label: 'Absagen' },
 ];
 const REST: { key: Rest; label: string }[] = [
@@ -175,7 +176,7 @@ export function KaterCheckIn({ line, list }: { line: string; list: Reminder[] })
     return <Ask question={t('{want} {when}: Warst Du da?', { when: whenOf(appointment.day), want: capitalize(appointment.want) })} replies={ATTENDED} onPick={pick} />;
   }
 
-  // 2. Wie geht's Dir heute?
+  // 2. Wie geht’s?
   if (!mood) {
     const pick = async (m: Mood) => {
       pickMood(m);
@@ -189,7 +190,8 @@ export function KaterCheckIn({ line, list }: { line: string; list: Reminder[] })
       } else if (m === 'exzellent') setSaid(t('Exzellent! Dann los.'));
       else if (m === 'gut') setSaid(null);
     };
-    return <Ask question={t('Moin! Wie geht’s Dir heute?')} replies={MOODS} onPick={pick} />;
+    // Kurz und locker (Daria, 2026-11-30: „Dir heute“ gestrichen)
+    return <Ask question={t('Moin! Wie geht’s?')} replies={MOODS} onPick={pick} />;
   }
 
   if (mood === 'geht-so' || mood === 'krank') {
