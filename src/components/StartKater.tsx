@@ -129,8 +129,9 @@ export function StartKater({ loaded, onDone }: { loaded: boolean; onDone: () => 
   // Rollen: So weit, wie der Kreis rollt, dreht er sich (Umfang = π × Durchmesser)
   const rollIn = screenWidth / 2 + logoWidth / 2;
   const rollOut = screenWidth;
-  const turnsIn = rollIn / (Math.PI * catSize);
-  const turnsOut = rollOut / (Math.PI * catSize);
+  // Fenster ohne Größe (verstecktes Browser-Fenster beim Laden): 0 / 0 gäbe „NaNdeg“ und die App stürzte ab
+  const turnsIn = catSize > 0 ? rollIn / (Math.PI * catSize) : 0;
+  const turnsOut = catSize > 0 ? rollOut / (Math.PI * catSize) : 0;
 
   return (
     <Animated.View style={[StyleSheet.absoluteFill, styles.screen, { opacity: screen }]}>
