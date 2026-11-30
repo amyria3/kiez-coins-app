@@ -13,7 +13,9 @@ import { useStore } from '../data/store';
 import { RoutineList } from './RoutineList';
 import { ScrollToView } from './routine/shared';
 import { publishRoutineData, useRoutineVersion } from '../data/routineView';
-import { addDays, archiveReminder, capitalize, kindOf, loadReminders, localDate, postponeReminder, skipReminderToday, undoPostpone, undoReminderDone, undoReminderSkip, type Reminder, type ReminderEnd } from '../data/reminders';
+import { addDays, archiveReminder, capitalize, kindOf, loadReminders, localDate, onlyOnStack, postponeReminder, skipReminderToday, undoPostpone, undoReminderDone, undoReminderSkip, type Reminder, type ReminderEnd } from '../data/reminders';
+import { deleteStack, createStack, loadStacks, moveToStack, renameStack, type Stack } from '../data/stacks';
+import { askStack, askStackName, stackIdOf } from './routine/stacks';
 import { t } from '../data/texts';
 import { themed, color, space, groundStyle } from '../theme/tokens';
 
@@ -43,6 +45,8 @@ export function RoutineContent({
 }) {
   const router = useRouter();
   const [list, setList] = useState<Reminder[] | null | undefined>(undefined);
+  // Stapel (Daria, 2026-11-30); `null` ohne Migration oder Netz, dann zeigt die Routine keine
+  const [stacks, setStacks] = useState<Stack[] | null>(null);
   // Termine aus verbundenen Kalendern, als Termine angezeigt (Daria, 2026-11-10)
   const [allEvents, setEvents] = useState<CalendarEvent[]>([]);
   // Einzeln ausgeblendete Termine fehlen in der Liste und im Kalender oben (Daria, 2026-11-14)
@@ -65,11 +69,13 @@ export function RoutineContent({
 
   // Für den Kalender im Feed-Kopf melden, was die Routine zeigt
   useEffect(() => {
-    publishRoutineData(list ? { list, events, saved } : null);
+    // Ohne Datum auf einem Stapel gehört nicht in die Tage des Kalenders (Daria, 2026-11-30)
+    publishRoutineData(list ? { list: list.filter((r) => !onlyOnStack(r)), events, saved } : null);
   }, [list, events, saved]);
 
   const reload = useCallback(() => {
     loadReminders().then(setList, () => setList(null));
+    loadStacks().then(setStacks, () => setStacks(null));
     // 60 Tage (Daria, 2026-11-14: Termin am 5. Dezember fehlte), so viel liefert die Edge Function höchstens.
     // Der Kalender zeigt alle, die Liste nur die nächsten 7 Tage.
     if (calendarOn) upcomingCalendarEvents(60).then(setEvents, () => setEvents([]));
@@ -153,6 +159,53 @@ export function RoutineContent({
     undoPostpone(r.id).then(reload, reload);
   }, [reload]);
 
+  // Stapel (Daria, 2026-11-30). Klappt etwas nicht, sagt es ein Hinweis, und der Stand kommt neu vom Server.
+  const failed = useCallback(() => Alert.alert(t('Hat nicht geklappt'), t('Der Stapel ließ sich gerade nicht speichern.')), []);
+  const onStack = useCallback(
+    async (r: Reminder) => {
+      if (!stacks) return;
+      const pick = await askStack(stacks, r.stackId ?? null);
+      if (!pick) return;
+      const id = await stackIdOf(pick);
+      if (id === false || !(await moveToStack(r.id, id))) failed();
+      reload();
+    },
+    [stacks, reload, failed],
+  );
+  const stackActions = useMemo(
+    () => ({
+      onNew: async () => {
+        const name = await askStackName('Neuer Stapel', 'Anlegen');
+        if (!name) return;
+        if (!(await createStack(name))) failed();
+        reload();
+      },
+      // Neue Aufgabe gleich auf diesem Stapel, ohne Datum vorgewählt
+      onAdd: (s: Stack) => router.push({ pathname: '/routine/new', params: { stapel: s.id } }),
+      onRename: async (s: Stack) => {
+        const name = await askStackName('Stapel umbenennen', 'Speichern', s.name);
+        if (!name || name === s.name) return;
+        if (!(await renameStack(s.id, name))) failed();
+        reload();
+      },
+      onDelete: (s: Stack) =>
+        Alert.alert(t('Stapel löschen?'), t('„{name}“ verschwindet. Die Aufgaben darauf bleiben als einzelne Karten.', { name: s.name }), [
+          { text: t('Zurück'), style: 'cancel' },
+          {
+            text: t('Löschen'),
+            style: 'destructive',
+            onPress: () => {
+              deleteStack(s.id).then((ok) => {
+                if (!ok) failed();
+                reload();
+              }, reload);
+            },
+          },
+        ]),
+    }),
+    [router, reload, failed],
+  );
+
   // Großer Knopf „Neue Erinnerung“ über der Leiste vorerst raus (Daria, 2026-11-28: „Let's de-launch this button for now
   // and store it in a separate branch“). Gesichert im Branch `archiv/neue-erinnerung-knopf`; neu anlegen geht über das
   // Plus in der Leiste und „+ Erinnerung“ am Tag.
@@ -180,7 +233,7 @@ export function RoutineContent({
     offset.current = e.nativeEvent.contentOffset.y;
     onScroll?.(e);
   };
-  const empty = !!list && list.length === 0 && events.length === 0 && saved.length === 0;
+  const empty = !!list && list.length === 0 && events.length === 0 && saved.length === 0 && !stacks?.length;
   // Nur der leere Zustand hat einen eigenen Knopf; sonst übernimmt das Plus in der Leiste
   const newShown = empty;
   useEffect(() => {
@@ -198,7 +251,7 @@ export function RoutineContent({
         <View style={[styles.content, { paddingTop: topPad }]}>
           <Notice variant="warning" message="Erinnerungen laden gerade nicht. Versuche es gleich noch mal." />
         </View>
-      ) : list.length === 0 && events.length === 0 && saved.length === 0 ? (
+      ) : empty ? (
         // Scrollbar, damit „Neue Erinnerung“ auf kleinen Bildschirmen nicht hinter der Leiste liegt (Daria, 2026-11-13)
         <ScrollView onScroll={onScroll} scrollEventThrottle={16} contentContainerStyle={[styles.centerScroll, { paddingTop: topPad, paddingBottom: bottomPad }]}>
           <KaterMessage
@@ -235,6 +288,9 @@ export function RoutineContent({
             onChanged={reload}
             onDragLock={lockPage}
             showCalendar={calendarInList}
+            stacks={stacks}
+            onStack={onStack}
+            stackActions={stackActions}
           />
           {/* Platz unter „Neue Erinnerung“ als eigenes Element statt Polsterung: Safari ließ die Polsterung unten in
               der scrollbaren Fläche weg, der Button lag hinter der Leiste (Daria, 2026-11-13) */}

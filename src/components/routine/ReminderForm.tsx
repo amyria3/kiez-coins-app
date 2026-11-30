@@ -8,9 +8,11 @@ import { NudgeArea, useNudge } from '../Nudge';
 import { ReminderExtrasFields, type Extras } from '../ReminderExtras';
 import { kindOfTimes, TimeChoice, timesOf, timesReady, type TimeKind } from './TimeChoice';
 import { WEEKDAYS, weekdayShort } from '../../data/katerRoutine';
-import { addDays, createReminder, dateIssue, datePartial, END_OF_DAY, loadReminders, localDate, parseDate, parseUntil, replaceReminder, TIME } from '../../data/reminders';
+import { addDays, createReminder, dateIssue, datePartial, END_OF_DAY, isUndated, loadReminders, localDate, parseDate, parseUntil, replaceReminder, TIME } from '../../data/reminders';
+import { loadStacks, type Stack } from '../../data/stacks';
 import { useDayAgendaText } from './dayAgendaText';
 import { useReduceMotion } from './shared';
+import { noStack, pickOf, pickReady, StackChoice, stackIdOf, type StackPick } from './stacks';
 import { themed, space } from '../../theme/tokens';
 
 /**
@@ -21,6 +23,7 @@ export function ReminderForm({
   editId,
   copyOf,
   day: tag,
+  stack: stackParam,
   onSaved,
   shell,
   autoFocus = true,
@@ -30,6 +33,8 @@ export function ReminderForm({
   copyOf?: string;
   /** Aus dem Kalender: einmal an diesem Tag (`YYYY-MM-DD`) */
   day?: string;
+  /** „Aufgabe hinzufügen“ auf einem Stapel (Daria, 2026-11-30): dieser Stapel, ohne Datum vorgewählt */
+  stack?: string;
   onSaved: () => void;
   /** „Ich will …“ beim Öffnen im Fokus. Die Spalte am Desktop setzt ihn selbst, wenn das Formular angekommen ist. */
   autoFocus?: boolean;
@@ -42,7 +47,11 @@ export function ReminderForm({
   // Ort, Telefon, Link (Daria, 2026-11-13)
   const [extras, setExtras] = useState<Extras>({ place: '', phone: '', link: '' });
   const [mode, setMode] = useState<'once' | 'week' | 'days'>('once');
-  const [day, setDay] = useState<'today' | 'tomorrow' | 'other'>('today');
+  // „Irgendwann“: einmalig ohne Datum (Daria, 2026-11-30: „To-dos mit Fälligkeit oder ohne“)
+  const [day, setDay] = useState<'today' | 'tomorrow' | 'other' | 'someday'>('today');
+  // Stapel (Daria, 2026-11-30). `null`: Es gibt keine (ohne Migration), dann fehlen Zeile und „Irgendwann“.
+  const [stacks, setStacks] = useState<Stack[] | null>(null);
+  const [pick, setPick] = useState<StackPick>(noStack);
   const [date, setDate] = useState('');
   const [dateFocused, setDateFocused] = useState(false);
   // Standard: ohne Uhrzeit (Daria, 2026-11-14). Gilt für einmalige und feste Tage (Daria, 2026-11-16).
@@ -63,6 +72,20 @@ export function ReminderForm({
   const fromField = useNudge();
   const untilField = useNudge();
   const daysField = useNudge();
+
+  useEffect(() => {
+    let live = true;
+    loadStacks().then((s) => live && setStacks(s), () => {});
+    return () => {
+      live = false;
+    };
+  }, []);
+  useEffect(() => {
+    if (!stackParam) return;
+    setMode('once');
+    setDay('someday');
+    setPick(pickOf(stackParam));
+  }, [stackParam]);
 
   // Kopie einer Karte (Daria, 2026-11-13): `von` ist die id; das Formular übernimmt Titel, Beschreibung, Zeit,
   // Ort, Telefon und Link. Liegt der Tag in der Vergangenheit, steht „Heute“ da.
@@ -92,8 +115,12 @@ export function ReminderForm({
       setTimeKind(kindOfTimes(r.atTime, r.untilTime));
       setFrom(r.atTime ?? '');
       setUntil(r.untilTime ?? '');
-      // Frist bis zu einem Tag: steht als Tag im Feld „Bis“
-      if (r.onDate && !r.atTime && r.untilTime === END_OF_DAY) {
+      setPick(pickOf(r.stackId));
+      if (isUndated(r)) {
+        setMode('once');
+        setDay('someday');
+      } else if (r.onDate && !r.atTime && r.untilTime === END_OF_DAY) {
+        // Frist bis zu einem Tag: steht als Tag im Feld „Bis“
         const [, m, d] = r.onDate.split('-');
         setMode('once');
         setDay('today');
@@ -127,7 +154,8 @@ export function ReminderForm({
   }, [source, editId]);
 
   // „Bis“ mit Tag (Daria, 2026-11-16): Der Tag dort ist die Frist, „Wann?“ zählt dann nicht.
-  const untilParts = mode === 'once' && timeKind === 'until' ? parseUntil(until) : null;
+  const someday = mode === 'once' && day === 'someday';
+  const untilParts = mode === 'once' && !someday && timeKind === 'until' ? parseUntil(until) : null;
   const onDate =
     untilParts?.date ?? (day === 'today' ? localDate() : day === 'tomorrow' ? localDate(addDays(1)) : parseDate(date));
   // Was am gewählten Datum schon ansteht (Daria, 2026-11-26), nur beim Feld „Datum“
@@ -142,17 +170,30 @@ export function ReminderForm({
         : 'Das Datum verstehe ich nicht. Bitte so: 2.12. oder 2.12.2026';
   const timeReady = timesReady(timeKind, from, until, mode === 'once');
   const ready =
-    want.trim().length > 0 && (mode === 'once' ? !!onDate && timeReady : mode === 'week' || (days.length > 0 && timeReady));
+    want.trim().length > 0 &&
+    pickReady(pick) &&
+    (someday || (mode === 'once' ? !!onDate && timeReady : mode === 'week' || (days.length > 0 && timeReady)));
 
   const save = async () => {
     setBusy(true);
     setFailed(false);
+    // Stapel nur bei einmaligen; ein neuer entsteht erst beim Speichern. Ohne Stapel-Tabelle bleibt die Spalte unberührt.
+    const stackId = stacks && mode === 'once' ? await stackIdOf(pick) : stacks ? null : undefined;
+    if (stackId === false) {
+      setBusy(false);
+      setFailed(true);
+      return;
+    }
+    // Neu angelegt: Beim nächsten Versuch nicht noch einmal anlegen
+    if (stackId && pick.creating) setPick(pickOf(stackId));
     const input = {
       want: want.trim().replace(/^ich will\s+/i, ''),
       description,
       ...extras,
-      onDate: mode === 'once' ? onDate ?? undefined : undefined,
-      ...(mode === 'week'
+      undated: someday,
+      stackId,
+      onDate: mode === 'once' && !someday ? onDate ?? undefined : undefined,
+      ...(mode === 'week' || someday
         ? {}
         : untilParts
           ? { atTime: undefined, untilTime: (untilParts.time ?? END_OF_DAY).padStart(5, '0') }
@@ -171,6 +212,7 @@ export function ReminderForm({
   const whyDisabled = () => {
     if (busy) return;
     if (!want.trim()) return wantField.nudge('Schreib, was Du vorhast.');
+    if (someday) return;
     if (mode === 'once' && !onDate) return dateField.nudge('Gib ein Datum ein, z. B. 24.12.');
     if (mode === 'days' && !days.length) return daysField.nudge('Wähl mindestens einen Tag.');
     if (mode !== 'week') {
@@ -217,6 +259,8 @@ export function ReminderForm({
               <Chip label="Morgen" selected={day === 'tomorrow'} onPress={() => setDay('tomorrow')} />
               {/* „Oder an einem bestimmten Datum“ (Daria, 2026-11-10) */}
               <Chip label="Datum" selected={day === 'other'} onPress={() => setDay('other')} />
+              {/* Ohne Datum (Daria, 2026-11-30), nur mit Stapel-Tabelle: Davor kannte die Datenbank das nicht */}
+              {stacks ? <Chip label="Irgendwann" selected={day === 'someday'} onPress={() => setDay('someday')} /> : null}
             </ChipGroup>
           </FieldGroup>
           {day === 'other' ? (
@@ -234,23 +278,34 @@ export function ReminderForm({
               helperText={dayText}
             />
           ) : null}
-          <TimeChoice
-            kind={timeKind}
-            onKind={setTimeKind}
-            from={from}
-            onFrom={setFrom}
-            until={until}
-            onUntil={setUntil}
-            fromNudge={fromField}
-            untilNudge={untilField}
-            withDate
-          />
-          <FieldGroup label="Wie verbindlich?">
-            <ChipGroup>
-              <Chip label="Pflicht" selected={required} onPress={() => setRequired(true)} />
-              <Chip label="Optional" selected={!required} onPress={() => setRequired(false)} />
-            </ChipGroup>
-          </FieldGroup>
+          {/* Irgendwann: ohne Uhrzeit und ohne Verbindlichkeit, es gibt keinen Zeitpunkt, an dem sie fällig wäre */}
+          {someday ? null : (
+            <>
+              <TimeChoice
+                kind={timeKind}
+                onKind={setTimeKind}
+                from={from}
+                onFrom={setFrom}
+                until={until}
+                onUntil={setUntil}
+                fromNudge={fromField}
+                untilNudge={untilField}
+                withDate
+              />
+              <FieldGroup label="Wie verbindlich?">
+                <ChipGroup>
+                  <Chip label="Pflicht" selected={required} onPress={() => setRequired(true)} />
+                  <Chip label="Optional" selected={!required} onPress={() => setRequired(false)} />
+                </ChipGroup>
+              </FieldGroup>
+            </>
+          )}
+          {/* Stapel (Daria, 2026-11-30): nur einmalige, freiwillig */}
+          {stacks ? (
+            <FieldGroup label="Stapel (optional)">
+              <StackChoice stacks={stacks} value={pick} onChange={setPick} />
+            </FieldGroup>
+          ) : null}
         </>
       ) : mode === 'week' ? (
         <>
