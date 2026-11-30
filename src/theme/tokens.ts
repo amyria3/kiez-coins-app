@@ -915,32 +915,31 @@ const klartextOverrides = {
 /**
  * Kiez bei Nacht (Entwurf, Daria, 2026-11-30: „dark mode in Kiez“, „Hintergrund darf etwas grainy sein“). Klartext auf
  * dunklem Grund, mit denselben Regeln: zwei Töne, Objekte einen Tick heller als der Grund, eine Bedienfarbe, Marker
- * für Gewähltes. Der Grund ist ein dunkles Grau mit organischem Grünstich (Daria, 2026-11-30: „andere dunkle Töne,
- * in diese Richtung [dark mode green organic with grains], nur mehr grau / dunkel“, dann „stärker Richtung grün“, eine
- * Stufe heller als zuerst): OKLCH L 0,25, C 0,022, 152°.
+ * für Gewähltes. Der Grund ist ein warmes Dunkelgrau, Karten und Leisten eine deutliche Stufe heller (Daria, 2026-11-30,
+ * als Bild). Davor stand ein Grau-Grün, OKLCH L 0,25.
  * Schrift und Linien kommen aus dem Papier (95°). Keine Fassung ist ein abgedunkeltes Hell:
- * - Tiefe über Helligkeit statt Schatten: Grund, Fläche, Zeigen, Drücken in Stufen von OKLCH L 0,03.
+ * - Tiefe über Helligkeit statt Schatten: Grund, Fläche, Zeigen, Drücken werden Stufe um Stufe heller.
  * - Schrift nicht reinweiß: Papier bei L 0,925 blendet auf Dunkel nicht und läuft nicht aus.
  * - Marker und Blasen dunkler und bunter als hell. Auf dunklem Grund wirken bunte Töne heller, als sie sind
  *   (Helmholtz-Kohlrausch), Lila am stärksten zurückgenommen, damit Senf, Rosa und Lila gleich laut stehen.
  * - Zettel bleiben Papier: Routine-Karten und Textblätter stehen hell mit Tinte darauf, gedämpft auf L 0,83 bis 0,88.
  * - Korn nur auf dem Grund (`grain`), Flächen bleiben glatt und heben sich so zusätzlich ab.
- * Kontraste (WCAG): Schrift 12,8 : 1 auf dem Grund, Nebenschrift 6,0 : 1 (5,3 : 1 auf Karten), Tinte auf jedem Marker über 8 : 1.
+ * Kontraste (WCAG): Schrift 10,0 : 1 auf dem Grund (7,1 : 1 auf Karten), Nebenschrift 6,5 : 1 (4,6 : 1 auf Karten), Tinte auf
+ * jedem Marker über 8 : 1.
  */
 const nacht = {
-  /** Grund: Grau-Grün, L 0,25, C 0,011 (Daria 2026-11-30: „Grau grün“). Heller geht bis etwa L 0,28, dann fällt die Nebenschrift auf
-   *  Karten unter 4,5 : 1 (gemessen 2026-11-30) */
-  ground: '#1E231F',
-  /** Aufliegende Fläche: Karten, Abzüge, Leisten, Menüs */
-  surface: '#272D28',
-  surfaceHover: '#2E352F',
-  surfacePressed: '#353B36',
+  /** Grund: warmes Dunkelgrau (Daria 2026-11-30, Vorlage als Bild: #37342C, Leiste #636057 halb deckend). Davor Grau-Grün #1E231F */
+  ground: '#37342C',
+  /** Aufliegende Fläche: Karten, Leisten, Menüs. Darias Leiste (#636057 zu 50 % auf dem Grund) */
+  surface: '#4D4A42',
+  surfaceHover: '#56534B',
+  surfacePressed: '#605D55',
   /** Feine Trennlinie */
-  hairline: '#393F3A',
-  /** Schrift und Linien: Papier, 12,8 : 1 auf dem Grund */
+  hairline: '#636058',
+  /** Schrift und Linien: Papier, 10,0 : 1 auf dem Grund, 7,1 : 1 auf der Fläche */
   ink: '#E9E6DD',
-  /** Nebenschrift: Papier gedämpft, 6,0 : 1 auf dem Grund, 5,3 : 1 auf der Fläche */
-  inkSoft: '#A29E93',
+  /** Nebenschrift: Papier gedämpft, 6,5 : 1 auf dem Grund, 4,6 : 1 auf der Fläche */
+  inkSoft: '#BEBBB1',
   /** Tinte auf hellen Flächen: Marker, Zettel, Blätter */
   dark: '#0D0E19',
   /**
@@ -960,12 +959,11 @@ const nacht = {
   fixed: '#C2CF94',
   saved: '#DDC2A5',
   showcase: '#D2D982',
-  /** Spur eines ausgeschalteten Schalters: 3,1 : 1 auf dem Grund, der Knopf im Grundton steht darauf. Die Fläche allein
-   *  (`surface`) war kaum zu sehen (Prüfung 2026-11-30) */
-  switchOff: '#6B6F67',
-  /** Herz und Fehler, auf Dunkel aufgehellt: 5,1 : 1 und 6,1 : 1 auf dem Grund */
-  herz: '#EF6567',
-  fehler: '#EE8361',
+  /** Spur eines ausgeschalteten Schalters: 3,5 : 1 auf dem Grund, der Knopf im Grundton steht darauf (Prüfung 2026-11-30) */
+  switchOff: '#8C887E',
+  /** Herz und Fehler, auf Dunkel aufgehellt: 5,3 : 1 und 5,7 : 1 auf dem Grund */
+  herz: '#F58A8B',
+  fehler: '#F29A7E',
 } as const;
 
 const nachtOverrides = {
@@ -992,7 +990,7 @@ const nachtOverrides = {
   text: {
     primary: nacht.ink,
     secondary: nacht.inkSoft,
-    placeholder: withAlpha(nacht.inkSoft, 0.7),
+    placeholder: withAlpha(nacht.inkSoft, 0.8),
     onAccent: nacht.ground,
     mention: nacht.ink,
   },
@@ -1079,16 +1077,16 @@ const nachtOverrides = {
 
 /**
  * Korn auf dem Grund (Daria, 2026-11-30: „Hintergrund darf etwas grainy sein“): feines Rauschen als CSS-Hintergrund,
- * nur im Web und nur bei Nacht, Kachel 160 px. Helle und dunkle Körner im Grünton des Grunds, so abgewogen, dass der
+ * nur im Web und nur bei Nacht, Kachel 160 px. Helle und dunkle Körner im warmen Ton des Grunds, so abgewogen, dass der
  * Grund im Mittel seine Farbe behält (gemessen: ±1 von 255). Leisten und Blasen im Ton des Grunds stehen deshalb
- * nahtlos darauf. Abweichung je Pixel etwa 7 von 255. Flächen decken das Korn ab und bleiben glatt.
+ * nahtlos darauf. Abweichung je Pixel etwa 6 von 255. Flächen decken das Korn ab und bleiben glatt.
  */
 const GRAIN_SVG =
   "<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='k' color-interpolation-filters='sRGB'>" +
   "<feTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/>" +
   "<feColorMatrix values='3 0 0 0 -1 3 0 0 0 -1 3 0 0 0 -1 3 0 0 0 -1'/>" +
-  "<feComponentTransfer><feFuncR type='discrete' tableValues='0.03 0.70'/><feFuncG type='discrete' tableValues='0.04 0.74'/>" +
-  "<feFuncB type='discrete' tableValues='0.03 0.69'/><feFuncA type='table' tableValues='0.55 0 0.07'/></feComponentTransfer>" +
+  "<feComponentTransfer><feFuncR type='discrete' tableValues='0.06 0.74'/><feFuncG type='discrete' tableValues='0.055 0.71'/>" +
+  "<feFuncB type='discrete' tableValues='0.04 0.64'/><feFuncA type='table' tableValues='0.32 0 0.06'/></feComponentTransfer>" +
   "</filter><rect width='100%' height='100%' filter='url(%23k)'/></svg>";
 const GRAIN = Platform.OS === 'web' ? `url("data:image/svg+xml;utf8,${GRAIN_SVG}")` : undefined;
 /** Korn als CSS-Hintergrund, nur bei Nacht im Web; sonst `undefined` */
