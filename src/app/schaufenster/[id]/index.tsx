@@ -44,7 +44,7 @@ import { useGoBack } from '../../../lib/goBack';
 import { openInMaps, openLink, sharePlace } from '../../../lib/places';
 import { shareLink } from '../../../lib/share';
 import { handDrawn } from '../../../theme/look';
-import { color, radius, space, text } from '../../../theme/tokens';
+import { color, radius, size, space, text } from '../../../theme/tokens';
 import { usePageGutter } from '../../../theme/layout';
 
 /**
@@ -739,7 +739,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: space[6],
-    minHeight: 40,
+    // Höhe der Chips in der ganzen App (2026-11-30)
+    minHeight: size.touchTarget,
     paddingHorizontal: space[16],
     borderRadius: radius.full,
   },
