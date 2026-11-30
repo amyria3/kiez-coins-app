@@ -39,6 +39,9 @@ export const styles = themed(() => StyleSheet.create({
       : null),
   },
   cardBody: { gap: space[6] },
+  // Entwurf Desktop (Daria, 2026-11-30: „So viel Platz!“): mehr Innenraum und ein größerer Titel, die Karte steht ruhiger
+  cardRoomy: { padding: space[20], gap: space[8] },
+  titleRoomy: { fontSize: 24, lineHeight: 30, letterSpacing: -0.3 },
   // Nur der Inhalt, die Kartenfarbe bleibt (Daria, 2026-11-28: „Gelb sollte gleich bleiben“)
   cardHumble: { opacity: emphasis.humble },
   // Aufgeklappt unten nach den Knöpfen etwas mehr Luft (Daria, 2026-11-28: „mehr Gap … das beim Antippen“)

@@ -22,6 +22,7 @@ import { KaterCircle } from '../Content';
 import { ManageButton } from '../ShowcaseManage';
 import { Text } from '../T';
 import { DRAG_AT, LIFT_MS, UP_FACTOR, UP_ROOM } from './constants';
+import { useDesktop } from '../../theme/layout';
 import { CardHumble, CardVeil, DragLock, Motion, Saved, StackHead, tiltOf, useReduceMotion } from './shared';
 import { styles } from './styles';
 
@@ -224,6 +225,7 @@ function Card({
     });
   }, []);
   const expandable = open !== undefined;
+  const { desktop: roomy } = useDesktop();
   const fullCard = useMemo(() => ({ full: full || !!open, report }), [full, open, report]);
   const humble = useContext(CardHumble);
   const veil = useContext(CardVeil);
@@ -249,7 +251,7 @@ function Card({
       accessibilityState={expandable ? { expanded: !!open } : undefined}
       // Im Stapel zugeklappt ist eine hintere Karte ein leeres Blatt, so hoch wie die vordere: Fläche und Rahmen enden
       // dort (Hülle unten mit `maxHeight`), der Inhalt darüber hinaus ist ausgeblendet
-      style={[styles.card, open && styles.cardOpen, drag.lifted && styles.cardLifted, { backgroundColor: appLook.isKlartext ? 'transparent' : bg }, veil && { flexShrink: 1 }]}
+      style={[styles.card, roomy && styles.cardRoomy, open && styles.cardOpen, drag.lifted && styles.cardLifted, { backgroundColor: appLook.isKlartext ? 'transparent' : bg }, veil && { flexShrink: 1 }]}
     >
       {/* Klartext: gezeichneter Rahmen in Tinte, die Kartenfarbe liegt darin (2026-11-29) */}
       {appLook.isKlartext ? <HandFrame fill={bg} line={color.text.primary} seed={seedOf(tiltKey)} edge /> : null}
@@ -751,6 +753,7 @@ function DoneState({ label, hint: hintText = 'Tippen nimmt den Haken zurück', o
 /** `stack`: Name des Stapels vor Zeit und Frist (Daria, 2026-11-30), in Karten des Tages */
 function CardHead({ meta, title, struck = false, stack }: { meta: string; title: string; struck?: boolean; stack?: string }) {
   const report = useContext(StackHead);
+  const { desktop: roomy } = useDesktop();
   return (
     <View style={styles.head} onLayout={(e) => report?.(e.nativeEvent.layout.height)}>
       {stack ? (
@@ -762,7 +765,7 @@ function CardHead({ meta, title, struck = false, stack }: { meta: string; title:
       ) : (
         <Text style={styles.meta}>{meta}</Text>
       )}
-      <ClampText noTranslate style={[styles.title, struck && styles.struck]} lines={2} balance>
+      <ClampText noTranslate style={[styles.title, roomy && styles.titleRoomy, struck && styles.struck]} lines={2} balance>
         {title}
       </ClampText>
     </View>
