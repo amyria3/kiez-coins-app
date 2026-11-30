@@ -1,8 +1,10 @@
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Alert } from 'react-native';
 import type { AuthError, Session } from '@supabase/supabase-js';
 
-import { supabase } from '../lib/supabase';
+import { refreshStoredSession, supabase } from '../lib/supabase';
+import { MAX_ACCOUNTS, readAccounts, removeAccount, subscribeAccounts, upsertAccount, type StoredAccount } from '../lib/accountVault';
+import { leavePushOnThisDevice } from './push';
 import { ensureOwnProfile, errorText, loadOwnProfile, saveOwnProfile } from './remote';
 import { useStore } from './store';
 import { readStartCache, saveCachedProfile } from './startCache';
@@ -64,10 +66,32 @@ type Auth = {
   requestEmailChange: (email: string) => Promise<string | null>;
   /** Prüft den Code der neuen Adresse und schließt den Wechsel ab. */
   confirmEmailChange: (email: string, code: string) => Promise<string | null>;
-  signOut: () => Promise<void>;
+  /**
+   * Meldet das aktive Konto auf diesem Gerät ab und entfernt es aus der Kontenliste. Gibt es weitere Konten,
+   * wechselt die App zum zuletzt genutzten; dann ist das Ergebnis `true`.
+   */
+  signOut: () => Promise<boolean>;
+  /** Konten auf diesem Gerät, das aktive zuerst (src/lib/accountVault.ts) */
+  accounts: StoredAccount[];
+  /** true, wenn noch ein Konto dazukommen darf: höchstens 5, nicht aus einem Testkonto heraus */
+  canAddAccount: boolean;
+  /** Zu einem gespeicherten Konto wechseln, ohne Passwort. Gibt eine Fehlermeldung zurück oder null. */
+  switchAccount: (userId: string) => Promise<string | null>;
 };
 
 const SKIP_ONCE = 'skip-once';
+
+/** Sitzung in die Kontenliste schreiben. Testkonten nicht: Sie verschwinden beim Abmelden ohnehin. */
+function remember(next: Session, active: boolean) {
+  if (next.user.is_anonymous) return;
+  upsertAccount({
+    userId: next.user.id,
+    accessToken: next.access_token,
+    refreshToken: next.refresh_token,
+    expiresAt: next.expires_at,
+    ...(active ? { usedAt: Date.now() } : {}),
+  });
+}
 
 export type HandleResult = { error: string | null; created?: boolean; copySent?: boolean };
 
@@ -121,6 +145,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const appliedUserId = useRef<string | null>(null);
   /** true, sobald getSession die gespeicherte Sitzung übernommen hat. Vorher kümmert sich nur getSession ums Laden. */
   const started = useRef(false);
+  /** Laden für eine Sitzung (im Effekt unten gesetzt), damit der Kontowechsel nach einem Fehler zurück kann */
+  const applyRef = useRef<(next: Session | null) => Promise<void>>(async () => undefined);
+  const [accounts, setAccounts] = useState<StoredAccount[]>([]);
+
+  useEffect(() => {
+    readAccounts().then(setAccounts);
+    return subscribeAccounts(setAccounts);
+  }, []);
 
   useEffect(() => {
     /**
@@ -128,11 +160,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
      * sofort, sonst nach dem Profil. Der Feed lädt danach weiter und zeigt bis dahin seinen eigenen Ladezustand.
      */
     const apply = async (next: Session | null, onReady?: () => void) => {
+      // Anderes Konto als bisher (Konto hinzugefügt oder gewechselt): Stand des alten Kontos zuerst leeren, sonst
+      // mischen sich Profil und Feed beider Konten (2026-11-30)
+      if (appliedUserId.current && next && appliedUserId.current !== next.user.id) {
+        profileLoaded.current = false;
+        lastSynced.current = '';
+        dispatch({ type: 'signOut' });
+      }
       setSession(next);
       appliedUserId.current = next?.user.id ?? null;
       profileLoaded.current = false;
       if (!next) return;
       const userId = next.user.id;
+      remember(next, true);
       const cached = await readStartCache(userId);
       if (cached?.profile) {
         dispatch({ type: 'updateProfile', patch: cached.profile });
@@ -154,6 +194,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         dispatch({ type: 'updateProfile', patch });
         lastSynced.current = SKIP_ONCE;
         if (fromDb) saveCachedProfile(userId, patch);
+        if (fromDb?.handle && !next.user.is_anonymous) upsertAccount({ userId, name: fromDb.handle });
       } catch {
         // Ohne Verbindung bleibt der lokale Stand; der Feed zeigt dann „offline“.
       }
@@ -161,6 +202,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       onReady?.();
       await feed;
     };
+
+    applyRef.current = (next) => apply(next);
 
     supabase.auth.getSession().then(async ({ data }) => {
       started.current = true;
@@ -181,7 +224,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Dieselbe Sitzung mit demselben Token behält ihr Objekt (Daria, 2026-11-13). Sonst liefen bei jedem
       // Zurückwechseln alle Effekte neu, die an `session` hängen, und Seiten luden ihre Daten neu.
       else setSession((prev) => (prev && next && prev.user.id === next.user.id && prev.access_token === next.access_token ? prev : next));
+      // Jede neue Sitzung (auch die erneuerte) in die Kontenliste, sonst wäre beim Wechsel das Token veraltet
+      if (next && started.current) remember(next, false);
       if (event === 'SIGNED_OUT') {
+        // Auch wenn Supabase selbst abmeldet (Sitzung beendet): Das Konto verlässt die Liste
+        if (appliedUserId.current) removeAccount(appliedUserId.current);
         appliedUserId.current = null;
         dispatch({ type: 'signOut' });
       }
@@ -189,6 +236,48 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => data.subscription.unsubscribe();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  /**
+   * Zu einem gespeicherten Konto wechseln (Daria, 2026-11-30). Erst erneuert ein eigener Client die gespeicherte
+   * Sitzung; nur wenn das klappt, übernimmt die App sie. So bleibt man bei einem Fehler im aktuellen Konto.
+   */
+  const switchTo = useCallback(async (userId: string): Promise<string | null> => {
+    const target = (await readAccounts()).find((a) => a.userId === userId);
+    if (!target) return t('Dieses Konto ist auf diesem Gerät nicht mehr angemeldet.');
+    if (userId === appliedUserId.current) return null;
+    const { data, error } = await refreshStoredSession(target.refreshToken);
+    if (error || !data.session) {
+      // Sitzung beendet (z. B. Passwort geändert, anderswo abgemeldet): Konto verlässt die Liste, neu anmelden
+      if (error && !/fetch|network/i.test(error.message)) {
+        await removeAccount(userId);
+        return t('Melde Dich bei {name} bitte neu an.', { name: target.name || t('diesem Konto') });
+      }
+      return t('Keine Verbindung. Prüfe Dein Internet und versuche es noch mal.');
+    }
+    await upsertAccount({
+      userId,
+      accessToken: data.session.access_token,
+      refreshToken: data.session.refresh_token,
+      expiresAt: data.session.expires_at,
+      usedAt: Date.now(),
+    });
+    // Erst nichts mehr speichern, dann den Stand leeren: Sonst schriebe der Abgleich das leere Profil ins alte Konto
+    profileLoaded.current = false;
+    lastSynced.current = '';
+    dispatch({ type: 'signOut' });
+    const { error: setError } = await supabase.auth.setSession({
+      access_token: data.session.access_token,
+      refresh_token: data.session.refresh_token,
+    });
+    if (setError) {
+      // Zurück ins bisherige Konto
+      appliedUserId.current = null;
+      const { data: current } = await supabase.auth.getSession();
+      await applyRef.current(current.session);
+      return authErrorText(setError);
+    }
+    return null;
+  }, [dispatch]);
 
   // Profiländerungen (Deckname, Ansprache, Kiez, Kodex, Push, Pause, Onboarding fertig) speichern.
   useEffect(() => {
@@ -331,12 +420,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return null;
       },
       signOut: async () => {
+        const userId = session?.user.id;
+        // Push für dieses Konto auf diesem Gerät abmelden, solange die Sitzung noch gilt
+        await leavePushOnThisDevice();
+        if (userId) await removeAccount(userId);
         // Nur dieses Gerät abmelden. Klappt auch, wenn das Konto gerade gelöscht wurde.
         await supabase.auth.signOut({ scope: 'local' });
         dispatch({ type: 'signOut' });
+        // Weitere Konten auf dem Gerät: zum zuletzt genutzten wechseln
+        for (const other of await readAccounts()) {
+          if (other.userId === userId) continue;
+          if (!(await switchTo(other.userId))) return true;
+        }
+        return false;
       },
+      accounts,
+      canAddAccount: !session?.user.is_anonymous && accounts.length < MAX_ACCOUNTS,
+      switchAccount: (userId) => switchTo(userId),
     }),
-    [session, loading, dispatch],
+    [session, loading, dispatch, accounts, switchTo],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Animated, Linking, StyleSheet, View } from 'react-native';
+import { Alert, Animated, Linking, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SvgXml } from 'react-native-svg';
 
@@ -16,6 +16,7 @@ import { SurveyOverlay } from '../../components/SurveyOverlay';
 import { salutation } from '../../data/format';
 import { katerSaying } from '../../data/kater';
 import { useAuth } from '../../data/auth';
+import { upsertAccount } from '../../lib/accountVault';
 import { isModerator, loadFriends } from '../../data/remote';
 import { useCurrentUser, useStore } from '../../data/store';
 import { color, space, text } from '../../theme/tokens';
@@ -36,7 +37,7 @@ export default function Account() {
   const goBack = useGoBack();
   const { profile, groups, mode, blockedIds } = useStore();
   const me = useCurrentUser();
-  const { signOut, hasPassword } = useAuth();
+  const { signOut, hasPassword, session, accounts, canAddAccount, switchAccount } = useAuth();
   const modes = useModes();
   // „Schaufenster“ unter Meine Gruppen (nicht „Mein“, es gehört zur Gruppe, Daria, 2026-11-12), wenn Schaufenster für die Person freigeschaltet ist (Daria, 2026-11-10)
   const showcase = useShowcaseEnabled();
@@ -70,15 +71,35 @@ export default function Account() {
     if (mode === 'live') isModerator().then(setModerator);
   }, [mode]);
 
+  // Konten auf diesem Gerät (Daria, 2026-11-30): Wechsel ohne Passwort. Das aktive Konto steht oben im Kopf,
+  // die anderen direkt darunter; „Konto hinzufügen“ steht bei den übrigen Kontozeilen.
+  const otherAccounts = accounts.filter((a) => a.userId !== session?.user.id);
+  const [switching, setSwitching] = useState<string | null>(null);
+  const switchTo = async (userId: string) => {
+    if (switching) return;
+    setSwitching(userId);
+    const failure = await switchAccount(userId);
+    setSwitching(null);
+    if (failure) Alert.alert(t('Wechsel klappt gerade nicht'), failure);
+  };
+  // Name und Bild des aktiven Kontos für die Liste aktuell halten
+  const avatarUri = typeof me.avatar === 'object' && me.avatar && 'uri' in me.avatar ? (me.avatar.uri as string | undefined) : undefined;
+  useEffect(() => {
+    const userId = session?.user.id;
+    if (!userId || !profile.handle || session?.user.is_anonymous) return;
+    upsertAccount({ userId, name: profile.handle, avatarUrl: avatarUri });
+  }, [session?.user.id, session?.user.is_anonymous, profile.handle, avatarUri]);
+
   const payoutValue = me.payout?.iban ? 'IBAN hinterlegt' : me.payout?.paypal ? 'PayPal hinterlegt' : 'Nicht hinterlegt';
 
   // Wischen nach rechts zu den Nachrichten, wie zwischen den Reitern im Feed (lib/pageSlide, Daria, 2026-11-17)
   const slide = usePageSlide({ prev: () => router.dismissTo('/chat') });
 
   const toStart = async () => {
-    await signOut();
+    // Weiteres Konto auf dem Gerät: Die App wechselt dorthin (2026-11-30)
+    const switched = await signOut();
     router.dismissAll();
-    router.replace('/onboarding/welcome');
+    router.replace(switched ? '/feed' : '/onboarding/welcome');
   };
 
   // Kiez: eigene Karten für Aktivität, Posts und Schaufenster. Mono: jeder Bereich eine Gruppe, Zeilen durch
@@ -133,6 +154,29 @@ export default function Account() {
         details={[salutation(profile), profile.kiez ?? 'Kiez noch nicht festgelegt']}
         onPress={() => router.push('/account/profile')}
       />
+      {/* Weitere Konten auf diesem Gerät: ein Tippen wechselt ohne Passwort (Daria, 2026-11-30) */}
+      {otherAccounts.length ? (
+        <FieldGroup heading label="Konto wechseln">
+          <NavList>
+            {otherAccounts.map((a) => (
+              <NavRow
+                key={a.userId}
+                label={a.name || t('Weiteres Konto')}
+                value={switching === a.userId ? t('Wechselt …') : undefined}
+                muted={!!switching && switching !== a.userId}
+                leading={
+                  <Avatar
+                    user={{ id: a.userId, name: a.name || '?', firstName: a.name || '?', avatar: a.avatarUrl ? { uri: a.avatarUrl } : undefined }}
+                    diameter={ROW_ICON * 1.5}
+                    badge={false}
+                  />
+                }
+                onPress={() => switchTo(a.userId)}
+              />
+            ))}
+          </NavList>
+        </FieldGroup>
+      ) : null}
       {/* Der Kater spricht oben wie in „Was Du so machst“, ein Tipp führt zu seinen Sprüchen (Daria, 2026-11-28).
           Mono behält die Zeile „Auf eine Frotzerei“ weiter unten. */}
       {!oneGroup && catSaying ? <Text style={styles.saying} onPress={() => router.push('/cat')}>{catSaying}</Text> : null}
@@ -297,6 +341,10 @@ export default function Account() {
             value={hasPassword ? 'E-Mail und Passwort' : 'Passwort fehlt noch'}
             onPress={() => router.push('/account/credentials')}
           />
+          {/* Weiteres Konto anmelden, danach Wechsel ohne Passwort (Daria, 2026-11-30) */}
+          {canAddAccount ? (
+            <NavRow label="Konto hinzufügen" value="Wechsel ohne Passwort" onPress={() => router.push({ pathname: '/onboarding/email', params: { konto: 'neu' } })} />
+          ) : null}
           <NavRow label="Abmelden" onPress={toStart} />
           <NavRow label="Konto 3 Monate pausieren" onPress={() => router.push('/account/pause')} />
           <NavRow label="Konto löschen" tone="danger" onPress={() => router.push('/account/delete')} />

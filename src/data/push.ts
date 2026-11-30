@@ -1,6 +1,7 @@
 import { Platform } from 'react-native';
 
 import { SUPABASE_URL, supabase } from '../lib/supabase';
+import { readAccounts } from '../lib/accountVault';
 import { disableNativePush, enableNativePush, nativePushDenied, nativePushOn } from './pushNative';
 
 /**
@@ -42,7 +43,11 @@ export async function pushState(): Promise<PushState> {
   if (Notification.permission === 'denied') return 'denied';
   const reg = await navigator.serviceWorker.getRegistration('/');
   const sub = await reg?.pushManager.getSubscription();
-  return sub && Notification.permission === 'granted' ? 'on' : 'off';
+  if (!sub || Notification.permission !== 'granted') return 'off';
+  // Mehrere Konten auf einem Gerät (2026-11-30): Das Abo des Browsers gilt für alle, „an“ ist es nur für ein Konto
+  // mit eigener Zeile. Die Zugriffsregel zeigt nur eigene Zeilen.
+  const { data, error } = await supabase.from('push_subscriptions').select('id').eq('endpoint', sub.endpoint).limit(1);
+  return error || data?.length ? 'on' : 'off';
 }
 
 const toKey = (base64url: string) => {
@@ -89,9 +94,30 @@ export async function disablePush(): Promise<PushState> {
   const sub = await reg?.pushManager.getSubscription();
   if (sub) {
     await supabase.rpc('remove_push_subscription', { p_endpoint: sub.endpoint });
-    await sub.unsubscribe().catch(() => undefined);
+    // Das Abo des Browsers bleibt, solange ein anderes Konto auf diesem Gerät es nutzt (2026-11-30)
+    if ((await readAccounts()).length <= 1) await sub.unsubscribe().catch(() => undefined);
   }
   return pushState();
+}
+
+/**
+ * Beim Abmelden eines Kontos: Seine Zeile für dieses Gerät entfernen, damit seine Nachrichten nicht mehr hier ankommen.
+ * Andere Konten auf dem Gerät behalten ihre. Ohne Verbindung bleibt die Zeile; der Server räumt sie weg, sobald der
+ * Push-Dienst das Gerät als abgemeldet meldet.
+ */
+export async function leavePushOnThisDevice(): Promise<void> {
+  try {
+    if (Platform.OS !== 'web') {
+      await disableNativePush();
+      return;
+    }
+    if (!webPushSupported()) return;
+    const reg = await navigator.serviceWorker.getRegistration('/');
+    const sub = await reg?.pushManager.getSubscription();
+    if (sub) await supabase.rpc('remove_push_subscription', { p_endpoint: sub.endpoint });
+  } catch {
+    // Abmelden geht trotzdem weiter
+  }
 }
 
 const COLUMNS: Record<PushCategory, string> = {

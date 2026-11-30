@@ -29,3 +29,16 @@ if (Platform.OS !== 'web') {
     else supabase.auth.stopAutoRefresh();
   });
 }
+
+/**
+ * Zweiter Client nur für den Kontowechsel (src/lib/accountVault.ts): erneuert die gespeicherte Sitzung eines anderen
+ * Kontos, ohne die aktive anzufassen. Schlägt die Erneuerung fehl (Passwort anderswo geändert, Konto abgemeldet), bleibt
+ * man im aktuellen Konto angemeldet. Ohne eigenen Speicher, ohne automatische Erneuerung.
+ */
+let switchClient: ReturnType<typeof createClient> | null = null;
+export async function refreshStoredSession(refreshToken: string) {
+  switchClient ??= createClient(supabaseUrl, supabaseKey, {
+    auth: { storageKey: 'kiezcoins-kontowechsel', persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+  });
+  return switchClient.auth.refreshSession({ refresh_token: refreshToken });
+}
