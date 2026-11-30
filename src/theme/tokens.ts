@@ -1048,6 +1048,32 @@ const monoNavBar = {
 const klartextNavBar = { selection: 'marker', main: { overhang: 3 } };
 export const navBar: typeof kiezNavBar = isKlartext ? override(kiezNavBar, klartextNavBar) : isMono ? override(kiezNavBar, monoNavBar) : kiezNavBar;
 
+// Seitenleiste am Desktop
+/**
+ * Eine Seitenleiste für alle Looks (2026-11-30), wie `navBar` für die Leiste am Handy. DesktopNav liest nur diese
+ * Werte und fragt nie nach dem Look.
+ */
+const kiezSideNav = {
+  /** Gewählt: `tint` Fläche in der Farbe des Bereichs, `marker` Markerstrich unter Text und Icon (Klartext) */
+  selection: 'tint' as 'tint' | 'marker',
+  /** Gewähltes in der Farbe seines Bereichs; ohne: in der Schriftfarbe (Mono) */
+  selectedInRole: true as boolean,
+  /** Hauptaktion („Etwas posten“, „Neue Erinnerung“): `solid` Fläche, `drawn` gezeichnete Form (Klartext), `fancy` Verlauf mit Linie beim Zeigen (Mono) */
+  main: 'solid' as 'solid' | 'drawn' | 'fancy',
+  /**
+   * Text zuerst, Icon dahinter, Eintrag so breit wie beide (Klartext, Daria, 2026-11-29: „Icon vlt zuletzt, auch im
+   * Panel links?“). Sonst Icon in fester Breite vorn, damit die Namen bündig stehen.
+   */
+  labelFirst: false as boolean,
+  /** Schrift im Gewicht des Icon-Strichs: Medium statt SemiBold (Klartext, Daria, 2026-11-29) */
+  labelMedium: false as boolean,
+  /** Krone für „Was Du so machst“: gezeichnet (30 hoch) oder als Linie in der Höhe der Linien-Icons (Mono) */
+  crown: 'drawn' as 'drawn' | 'line',
+};
+const monoSideNav = { selectedInRole: false, main: 'fancy', crown: 'line' };
+const klartextSideNav = { selection: 'marker', main: 'drawn', labelFirst: true, labelMedium: true };
+export const sideNav: typeof kiezSideNav = isKlartext ? override(kiezSideNav, klartextSideNav) : isMono ? override(kiezSideNav, monoSideNav) : kiezSideNav;
+
 // Stroke
 /**
  * Zurückgenommene Tinte als eigene Stufe (Daria, 2026-11-28: „eine 2. semantische Variable, font humble oder so“):
