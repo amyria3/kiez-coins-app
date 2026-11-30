@@ -102,6 +102,18 @@ export function DayStack({
   const stackH = useRef(new Animated.Value(0)).current;
 
   /** Ziel jeder Karte bei Auffächer-Grad `t` (0 zu, 1 offen) */
+  // Reihen des aufgefächerten Stapels, von oben nach unten. Leer: beim nächsten Öffnen neu aus der Reihenfolge.
+  const rowsRef = useRef<string[]>([]);
+  const rowsOf = (keys: string[]) => {
+    const kept = rowsRef.current.filter((k) => keys.includes(k));
+    if (!kept.length) {
+      rowsRef.current = keys.length ? [...keys.slice(1), keys[0]] : [];
+      return rowsRef.current;
+    }
+    // Neue Karten (z. B. gerade angelegt) kommen oben dazu, wie hintere Karten
+    rowsRef.current = [...keys.filter((k) => !kept.includes(k)), ...kept];
+    return rowsRef.current;
+  };
   const targets = useCallback((fan: number) => {
     const keys = orderRef.current;
     const n = keys.length;
@@ -109,15 +121,19 @@ export function DayStack({
     const frontH = n ? h(keys[0]) : 0;
     const row = (k: string) => (heads.current.get(k) ?? 48) + ROW_PAD;
     const out = new Map<string, Target>();
-    // Aufgefächert: hintere Karten oben in ihrer Reihenfolge, die vordere unten ganz sichtbar
-    const rows = [...keys.slice(1), keys[0]];
+    // Aufgefächert: beim Öffnen hintere Karten oben in ihrer Reihenfolge, die vordere unten. Diese Reihen bleiben, solange
+    // der Stapel offen ist: Eine angetippte Karte kommt an ihrem Platz nach vorn und klappt dort ganz auf, die Karten
+    // darunter rücken nach unten (Daria, 2026-11-30: „dort nach vorn kommen wo die ist, also war sie in der Mitte dann
+    // mittig“, „nichts gegen das vollständige Ausklappen im selben Zug“).
+    const rows = rowsOf(keys);
     let top = 0;
     const fanY = new Map<string, number>();
     rows.forEach((k) => {
       fanY.set(k, top);
-      top += row(k);
+      top += k === keys[0] && k !== rows[rows.length - 1] ? h(k) + ROW_PAD : row(k);
     });
-    const fannedH = n ? (fanY.get(keys[0]) ?? 0) + frontH : 0;
+    const last = rows[rows.length - 1];
+    const fannedH = n ? (fanY.get(last) ?? 0) + h(last) : 0;
     let closedH = frontH;
     keys.forEach((k, pos) => {
       const depth = Math.min(pos, PEEK_MAX);
@@ -176,6 +192,8 @@ export function DayStack({
   // „Zusammenschieben“ zu sehen ist (Daria, 2026-11-28: „behutsam ganz nach unten gescrollt werden“).
   const scrollTo = useContext(ScrollToView);
   const foot = useRef<View>(null);
+  // Karten des Stapels, zum Hinscrollen nach dem Antippen
+  const slots = useRef(new Map<string, View>());
   const footTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const revealFoot = useCallback(() => {
     if (footTimer.current) clearTimeout(footTimer.current);
@@ -192,6 +210,8 @@ export function DayStack({
 
   const setOpen = useCallback(
     (on: boolean) => {
+      // Zu und wieder auf: Reihen neu aus der Reihenfolge, die vordere unten
+      if (!on || !openRef.current) rowsRef.current = [];
       openRef.current = on ? 1 : 0;
       setOpenState(on);
       place(openRef.current, true);
@@ -219,11 +239,30 @@ export function DayStack({
   };
   /** `keepOpen`: aufgefächert bleibt der Stapel offen (Daria, 2026-11-28: „Karte nach oben holen, aber nicht komplett einklappen“) */
   const bringToFront = (key: string, keepOpen = false) => {
-    reorder([key, ...orderRef.current.filter((k) => k !== key)]);
+    const next = [key, ...orderRef.current.filter((k) => k !== key)];
     if (keepOpen) {
-      revealFoot();
+      // Offen: Die Karte gleitet unter den anderen ein Stück zur Seite heraus, kommt nach vorn und legt sich an ihrem
+      // Platz ganz aufgeklappt hin. Danach nur so weit scrollen, dass ihr Ende zu sehen ist.
+      const reveal = () => {
+        if (footTimer.current) clearTimeout(footTimer.current);
+        footTimer.current = setTimeout(() => {
+          const slot = slots.current.get(key);
+          if (slot) scrollTo?.(slot, 'bottom');
+        }, movingRef.current ? 420 : 30);
+      };
+      if (!movingRef.current) {
+        reorder(next);
+        reveal();
+        return;
+      }
+      const v = valsOf(key);
+      Animated.timing(v.x, { toValue: (width.current + 40) * 0.12, duration: 140, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start(() => {
+        reorder(next);
+        reveal();
+      });
       return;
     }
+    reorder(next);
     openRef.current = 0;
     setOpenState(false);
   };
@@ -428,10 +467,15 @@ export function DayStack({
               const v = valsOf(key);
               // Zu: vorn oben. Offen: von oben nach unten übereinander, die vordere unten und ganz oben drauf.
               const lifted = open && hovered === key;
-              const z = lifted ? 200 : open ? (pos === 0 ? 100 : 10 + pos) : 100 - pos;
+              // Offen: weiter unten liegt oben drauf, die vordere über allen
+              const z = lifted ? 200 : open ? (pos === 0 ? 100 : 10 + Math.max(0, rowsRef.current.indexOf(key))) : 100 - pos;
               return (
                 <Animated.View
                   key={key}
+                  ref={(r: View | null) => {
+                    if (r) slots.current.set(key, r);
+                    else slots.current.delete(key);
+                  }}
                   style={[
                     styles.slot,
                     !appLook.handDrawn && pos > 0 && styles.slotBehind,
