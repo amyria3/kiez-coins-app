@@ -7,7 +7,7 @@ import { color, font, markerShape, radius, sideNav, size, space, stroke, text, w
 import { look } from '../theme/look';
 import { handShapePath } from './handShape';
 import { FancyFill } from './FancyFill';
-import { DESKTOP_ASIDE_WIDTH, DESKTOP_CONTENT_WIDTH, DESKTOP_FRAME_MAX, DESKTOP_SIDE_WIDTH, useDesktop } from '../theme/layout';
+import { DESKTOP_ASIDE_WIDTH, DESKTOP_CONTENT_WIDTH, DESKTOP_FRAME_MAX, useDesktop } from '../theme/layout';
 import { gapsFor } from '../theme/gap';
 import { t } from '../data/texts';
 import { useStore } from '../data/store';
@@ -124,7 +124,7 @@ export function useDesktopContentWidth(width: number | undefined) {
 /**
  * Zusätzliche Breite der rechten Spalte, die die Mitte abgibt (Daria, 2026-11-30: „Die Spalte mit dem Tag kann locker
  * 40% schmaler werden“): Solange „Neue Erinnerung“ neben dem Tag steht, wird die Mitte schmaler und die Spalte um
- * genau so viel breiter. Das Ganze bleibt gleich breit und steht still (`frameMax` rechnet ohne), nur die Grenze
+ * genau so viel breiter. Das Ganze bleibt gleich breit und steht still (`stageMax` rechnet ohne), nur die Grenze
  * dazwischen gleitet: Die Mitte füllt mit `flex: 1`, was neben der Spalte bleibt.
  */
 let asideExtra = 0;
@@ -227,22 +227,23 @@ export function DesktopFrame({ children }: { children: ReactNode }) {
   // letzten Inhalt bis zum rechten Fensterrand, bei jeder Breite. Das Ganze steht mittig, `air` ist der Abstand innen.
   // Mit Namen 48, als schmale Icon-Leiste 24 (Einträge 48 breit, mittig in 96).
   const air = labels ? GRID : (SIDE_RAIL - ITEM) / 2;
-  const lead = labels ? GRID - PAGE_GUTTER_DESK : 0;
+  // Leiste so breit wie ihr breitester Eintrag (Daria, 2026-11-30: „Links massig Platz … durch den insgesamt
+  // vorhandenen Platz in der linken Leiste kippt alles nach rechts“): Mit fester Breite von 336 px endeten die Einträge
+  // gut 100 px vor der Trennlinie, vom Menü bis zum Inhalt lag fast dreimal so viel Luft wie vom Inhalt bis zur rechten
+  // Spalte. Jetzt liegen zwischen Eintrag und Inhalt wie zwischen Inhalt und rechter Spalte 48 px (24 bis zur Linie,
+  // 24 Seitenrand). Leiste und Bühne stehen zusammen mittig, die Luft zum Fensterrand bleibt links und rechts gleich.
   const tail = air - PAGE_GUTTER_DESK;
   const asideOn = wideNav && asideUsed;
-  const frameMax = Math.min(
-    DESKTOP_FRAME_MAX,
-    (labels ? SIDE_WIDE : SIDE_RAIL) + lead + width + (asideOn ? DESKTOP_ASIDE_WIDTH + 2 * GRID - PAGE_GUTTER_DESK : tail),
-  );
+  const stageMax = width + (asideOn ? DESKTOP_ASIDE_WIDTH + 2 * GRID - PAGE_GUTTER_DESK : tail);
   return (
     <View style={styles.window}>
-    <View style={[styles.frame, nav && styles.frameGrid, nav && { maxWidth: frameMax }]}>
+    <View style={[styles.frame, nav && styles.frameGrid]}>
       {nav ? <Sidebar wide={labels} /> : null}
       {/* Ab 1200 px ein festes Raster (Designprinzipien 2026-11-29): Seitenleiste, Inhalt und rechte Spalte liegen je
           48 px auseinander. Hat die Seite rechts etwas, füllt der Inhalt den Platz bis dorthin, damit zwischen Inhalt
           und rechter Spalte kein leerer Streifen bleibt (Daria, 2026-11-29). Breiter als `DESKTOP_FRAME_MAX` wächst
           nur der Rand links und rechts vom Ganzen. */}
-      <View style={[styles.stage, nav && styles.stageGrid, nav && { paddingLeft: lead }]}>
+      <View style={[styles.stage, nav && styles.stageGrid, nav && { maxWidth: stageMax }]}>
         <View ref={columnRef} style={[styles.column, { maxWidth: width }]}>{children}</View>
         {/* Rechte Spalte ab 1200 px. Sie nimmt nur Platz ein, wenn die Seite vorn etwas hineinlegt. */}
         {/* Ohne rechte Spalte derselbe Rand rechts wie links: 48 px bis zum Rand (Daria, 2026-11-29: „Wieder kein Space zur Scrolleiste“) */}
@@ -515,7 +516,6 @@ const WORDMARK_HEIGHT = 30;
 /** Kater der Wortbildmarke: so hoch wie ein Eintrag ohne Rand */
 const BRAND_CAT = 44;
 
-const SIDE_WIDE = DESKTOP_SIDE_WIDTH;
 /** Schmale Icon-Leiste: Einträge 48 breit, je 24 Luft zum Fensterrand und zur Mitte */
 const SIDE_RAIL = 96;
 /** Höhe jedes Eintrags, schmal zugleich seine Breite */
@@ -534,13 +534,13 @@ const styles = StyleSheet.create({
   window: { flex: 1, backgroundColor: color.bg.screen },
   frame: { flex: 1, flexDirection: 'row', backgroundColor: color.bg.screen },
   // Sehr breite Fenster: Das Raster bleibt gleich, das Ganze steht mittig (wie bei großen Netzwerken üblich)
-  frameGrid: { width: '100%', maxWidth: DESKTOP_FRAME_MAX, alignSelf: 'center', ...(Platform.OS === 'web' ? ({ transitionProperty: 'max-width', transitionDuration: '320ms', transitionTimingFunction: 'cubic-bezier(0.2, 0, 0, 1)' } as object) : null) },
+  frameGrid: { width: '100%', maxWidth: DESKTOP_FRAME_MAX, alignSelf: 'center', justifyContent: 'center' },
   stage: { flex: 1, flexDirection: 'row', justifyContent: 'center' },
   column: { flex: 1 },
   // Ein Raster (Daria, 2026-11-28: „Kein richtiges / stimmiges Grid“): Seitenleiste, Spalten und rechte Spalte liegen
   // überall 48 px auseinander, auch zum Fensterrand. Seiten bringen ihren Rand selbst mit (`usePageGutter`, am
   // Desktop 24), deshalb hier 24.
-  stageGrid: { justifyContent: 'flex-start' },
+  stageGrid: { justifyContent: 'flex-start', ...(Platform.OS === 'web' ? ({ transitionProperty: 'max-width', transitionDuration: '320ms', transitionTimingFunction: 'cubic-bezier(0.2, 0, 0, 1)' } as object) : null) },
   aside: {
     width: DESKTOP_ASIDE_WIDTH + GRID - PAGE_GUTTER_DESK,
     marginLeft: 'auto',
@@ -564,9 +564,11 @@ const styles = StyleSheet.create({
   },
   // Spiegelbild der rechten Spalte (Daria, 2026-11-29: „Huch das Layout ist ja wieder kaputt“): Marker und „Posten“
   // 48 px vom Fensterrand, wie rechts der Kasten des Katers.
-  sideContentWide: { paddingLeft: GRID, paddingRight: GRID - PAGE_GUTTER_DESK - space[8] },
+  // Rechts 24 bis zur Trennlinie, dahinter 24 Seitenrand: 48 vom breitesten Eintrag bis zum Inhalt
+  sideContentWide: { paddingLeft: GRID, paddingRight: GRID - PAGE_GUTTER_DESK },
   sideContentRail: { alignItems: 'center' },
-  sideWide: { width: SIDE_WIDE },
+  // Keine feste Breite: Die Leiste nimmt die Breite ihres breitesten Eintrags (siehe DesktopFrame)
+  sideWide: {},
   sideRail: { width: SIDE_RAIL },
   // Zeile 1 des Rasters: Logo auf der Höhe der Schalter. Darunter 48 px, dann beginnt mit „Posten“ Zeile 2,
   // auf einer Linie mit der ersten Reihe Posts und dem Kater rechts (Daria, 2026-11-28).
