@@ -1088,15 +1088,28 @@ const GRAIN_SVG =
   "<feComponentTransfer><feFuncR type='discrete' tableValues='0.06 0.74'/><feFuncG type='discrete' tableValues='0.055 0.71'/>" +
   "<feFuncB type='discrete' tableValues='0.04 0.64'/><feFuncA type='table' tableValues='0.32 0 0.06'/></feComponentTransfer>" +
   "</filter><rect width='100%' height='100%' filter='url(%23k)'/></svg>";
-const GRAIN = Platform.OS === 'web' ? `url("data:image/svg+xml;utf8,${GRAIN_SVG}")` : undefined;
-/** Korn als CSS-Hintergrund, nur bei Nacht im Web; sonst `undefined` */
+/**
+ * Verlauf unter dem Korn (Daria, 2026-11-30, Figma „Frame 16“): ein bunter Mesh-Verlauf unter #37342C zu 96 %. Es scheinen
+ * 4 % durch, oben warm rötlich (#3F3A2E), unten leicht grün (#353831). Als 5 × 7 Pixel aus Darias Rahmen gemessen, der
+ * Browser zieht sie weich auf die ganze Seite. Nur im Web, wie das Korn.
+ */
+const MESH_PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAUAAAAHCAIAAABPxRC5AAAAPUlEQVR42i3MsQ3AMBDDwJPhfVKmy/5TvVLYJQmQ+d7HagJllbgw7R4ZphB246jWkjVSCkZ2o3LF+Z3yXH8ULhiqIXMbYQAAAABJRU5ErkJggg==';
+const GRAIN =
+  Platform.OS === 'web' ? `url("data:image/svg+xml;utf8,${GRAIN_SVG}"), url("data:image/png;base64,${MESH_PNG}")` : undefined;
+/** Größen der beiden Ebenen: Korn als Kachel, Verlauf über die ganze Seite */
+const GRAIN_SIZE = '160px 160px, 100% 100%';
+/** Korn und Verlauf als CSS-Hintergrund, nur bei Nacht im Web; sonst `undefined` */
 export const grain = () => (appLook.isDark ? GRAIN : undefined);
+/** Größe der Ebenen zu `grain()` */
+export const grainSize = () => (appLook.isDark ? GRAIN_SIZE : undefined);
 /**
  * Grund mit Korn für Flächen, die den Grund der Seite malen (Seite, Rahmen, Navigator). Ohne Korn setzt es den
  * Hintergrund ausdrücklich zurück, damit ein Wechsel von Nacht auf Tag das Korn entfernt.
  */
 export const groundStyle = live(() =>
-  GRAIN ? ({ backgroundImage: appLook.isDark ? GRAIN : 'none', backgroundAttachment: 'fixed' } as object) : ({} as object),
+  GRAIN
+    ? ({ backgroundImage: appLook.isDark ? GRAIN : 'none', backgroundSize: appLook.isDark ? GRAIN_SIZE : 'auto', backgroundAttachment: 'fixed' } as object)
+    : ({} as object),
 );
 
 /** Überschreibt Blätter eines verschachtelten Objekts, Arrays als Ganzes */

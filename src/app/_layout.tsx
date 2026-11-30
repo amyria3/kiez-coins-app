@@ -42,7 +42,7 @@ import { KeyboardProvider } from '../components/Keyboard';
 import { FriendInviteNotice } from '../components/FriendInviteNotice';
 import { BadgeNotice } from '../components/BadgeNotice';
 import { UpdateHint } from '../components/UpdateHint';
-import { color, grain, groundStyle } from '../theme/tokens';
+import { color, grain, grainSize, groundStyle } from '../theme/tokens';
 import { ErrorScreen } from '../components/ErrorScreen';
 import { setLastScreen } from '../lib/errorReport';
 import { HeartBurst } from '../components/HeartBurst';
@@ -173,7 +173,7 @@ function RootStack() {
   useEffect(() => {
     if (intro) return;
     markIntroDone();
-    paintLookPage({ ground: color.bg.screen, ink: color.text.primary, scheme: appLook.scheme, grain: grain() });
+    paintLookPage({ ground: color.bg.screen, ink: color.text.primary, scheme: appLook.scheme, grain: grain(), grainSize: grainSize() });
     // Zahnräder aus public/index.html; sonst räumt sie StartKater weg
     if (Platform.OS === 'web' && typeof document !== 'undefined') {
       document.getElementById('boot')?.remove();
