@@ -37,7 +37,7 @@ import { CHAT_GAP_CHANGE, CHAT_GAP_SAME, ChatReply, KaterCard } from '../Content
  *    Tag an:
  *    - „Bin krank“: Alle Aufgaben von heute ruhen (`sickPlan`), das zählt nicht als ausgefallen.
  *    - „Geht so“: Der Kater bietet an, alles außer dem Nötigsten auf morgen zu schieben (`easyPlan`).
- *    - Bei beiden fragt er danach je Termin von heute: hingehen oder absagen (Daria, 2026-11-30: „ob die Person
+ *    - Bei beiden fragt er danach je Termin von heute: durchziehen oder absagen (Daria, 2026-11-30: „ob die Person
  *      Termine durchziehen oder absagen will“).
  * Danach spricht der Kater wie bisher (`line`). Er lobt, wenn Du da warst, und mahnt nie.
  */
@@ -60,7 +60,8 @@ const ATTENDED: { key: Attended; label: string }[] = [
   { key: 'nicht', label: 'Hat nicht geklappt' },
 ];
 const GO: { key: Go; label: string }[] = [
-  { key: 'hin', label: 'Ich gehe hin' },
+  // „Durchziehen“ statt „Ich gehe hin“ (Daria, 2026-11-30)
+  { key: 'hin', label: 'Durchziehen' },
   { key: 'absagen', label: 'Absagen' },
 ];
 const REST: { key: Rest; label: string }[] = [
