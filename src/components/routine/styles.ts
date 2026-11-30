@@ -113,6 +113,9 @@ export const styles = themed(() => StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: space[16],
   },
+  // Klein: gleiche Form, eine Stufe kleiner, in der Höhe der Zeile (Daria, 2026-11-30: „Form / stroke um + Task“)
+  handSmall: { height: 28, minWidth: 0, paddingHorizontal: space[12] },
+  handLabelSmall: { ...text.labelSm },
   // Schmaler als vorher (124), damit die drei Punkte daneben passen
   handFilled: { minWidth: 108 },
   // Mittig, auch zweizeilig (Daria, 2026-11-29: „gern zentriert“)
