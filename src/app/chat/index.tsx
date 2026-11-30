@@ -16,7 +16,7 @@ import { formatRelative } from '../../data/format';
 import { acceptFriend, errorDetail, errorText, removeFriend, type FriendLists } from '../../data/remote';
 import { useStore } from '../../data/store';
 import type { User } from '../../data/types';
-import { color, font, radius, space, text } from '../../theme/tokens';
+import { color, font, radius, space, text, groundStyle } from '../../theme/tokens';
 import { t } from '../../data/texts';
 import { PageSlideProvider, usePageSlide } from '../../lib/pageSlide';
 
@@ -216,7 +216,7 @@ export default function Chats() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: color.bg.screen },
+  screen: { flex: 1, backgroundColor: color.bg.screen, ...groundStyle },
   slide: { flex: 1 },
   // Desktop: Liste links in fester Breite, Verlauf rechts
   panes: { flexDirection: 'row' },

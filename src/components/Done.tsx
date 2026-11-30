@@ -10,7 +10,7 @@ import { loadPraise } from '../data/remote';
 import { useStore } from '../data/store';
 import { t } from '../data/texts';
 import { useAppDimensions } from '../theme/layout';
-import { color, page, space, stroke, text } from '../theme/tokens';
+import { color, page, space, stroke, text, groundStyle } from '../theme/tokens';
 import { Avatar } from './AuthorRow';
 import { Cat } from './icons/Brand';
 import { Text } from './T';
@@ -158,5 +158,5 @@ const styles = StyleSheet.create({
   empty: { ...text.body, color: color.text.secondary },
   wall: { flexDirection: 'row', flexWrap: 'wrap', gap: space[4] },
   tile: { borderRadius: page.tileRadius, overflow: 'hidden', backgroundColor: color.bg.surface },
-  fallback: { backgroundColor: color.bg.screen, alignItems: 'center', justifyContent: 'center' },
+  fallback: { backgroundColor: color.bg.screen, ...groundStyle, alignItems: 'center', justifyContent: 'center' },
 });

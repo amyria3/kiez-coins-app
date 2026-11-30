@@ -12,7 +12,7 @@ import { useStore } from '../data/store';
 import type { User } from '../data/types';
 import { useAccentColor, useFocusColor } from '../theme/signal';
 import { isMono } from '../theme/look';
-import { color, radius, space, stroke, text } from '../theme/tokens';
+import { color, radius, space, stroke, text, groundStyle } from '../theme/tokens';
 import { Avatar } from './AuthorRow';
 import { Button } from './Button';
 import { Frost } from './Glass';
@@ -482,7 +482,7 @@ const styles = StyleSheet.create({
     minHeight: 44,
     maxHeight: 120,
   },
-  noteMono: { backgroundColor: color.bg.screen, borderColor: color.text.primary, borderWidth: stroke.primary },
+  noteMono: { backgroundColor: color.bg.screen, ...groundStyle, borderColor: color.text.primary, borderWidth: stroke.primary },
   divider: { flexDirection: 'row', alignItems: 'center', gap: space[8], marginTop: space[8] },
   dividerLine: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: color.line.section },
   dividerText: { color: color.text.secondary },

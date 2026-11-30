@@ -2,7 +2,7 @@ import { memo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
-import { stroke as strokeWidth } from '../theme/tokens';
+import { color, shapes, stroke as strokeWidth } from '../theme/tokens';
 
 /**
  * Karte als gezeichnetes Rechteck in derselben Hand wie die Knöpfe (Daria, 2026-11-29: „Möglich, Rechtecke ähnlich zu
@@ -55,6 +55,9 @@ export const HandFrame = memo(function HandFrame({
   dashed?: boolean;
 }) {
   const [box, setBox] = useState({ w: 0, h: 0 });
+  // Bei Nacht als Fläche ohne Linie (`shapes`); was im Ton des Grunds läge, hebt sich eine Stufe heller ab
+  const area = !shapes.outlined && !dashed;
+  const paint = area && fill === color.bg.screen ? shapes.fill : fill;
   return (
     <View
       style={StyleSheet.absoluteFill}
@@ -66,7 +69,7 @@ export const HandFrame = memo(function HandFrame({
     >
       {box.w ? (
         <Svg width={box.w} height={box.h} style={tail === 'right' ? styles.mirror : undefined}>
-          <Path d={handRectPath(box.w, box.h, seed, 0.75, !!tail)} fill={fill} stroke={line} strokeWidth={strokeWidth.primary} strokeDasharray={dashed ? DASH : undefined} strokeLinecap={dashed ? 'round' : undefined} />
+          <Path d={handRectPath(box.w, box.h, seed, 0.75, !!tail)} fill={paint} stroke={area ? undefined : line} strokeWidth={area ? 0 : strokeWidth.primary} strokeDasharray={dashed ? DASH : undefined} strokeLinecap={dashed ? 'round' : undefined} />
         </Svg>
       ) : null}
     </View>

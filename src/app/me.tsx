@@ -26,7 +26,7 @@ import { BadgeOverview } from '../components/BadgeOverview';
 import { useFriends } from '../data/friends';
 import { journeyEntries, journeyMood, journeyMoodText, type JourneyEntry } from '../data/journey';
 import { useStore } from '../data/store';
-import { color, page, radius, size, space, text } from '../theme/tokens';
+import { color, page, radius, size, space, text, groundStyle, shapes } from '../theme/tokens';
 import { usePageGutter, useColumnGap, useDesktop } from '../theme/layout';
 import { isKlartext } from '../theme/look';
 import { ShipWaves } from '../components/ShipWaves';
@@ -272,7 +272,7 @@ const COMMUNITY = color.icon.large;
 const styles = StyleSheet.create({
   // GroupBar und GroupsEmpty bringen 16 pt Rand mit; hier steht schon der Rand der Seite
   bleed: { marginHorizontal: -space[16] },
-  screen: { flex: 1, backgroundColor: color.bg.screen },
+  screen: { flex: 1, backgroundColor: color.bg.screen, ...groundStyle },
   // Abstand zwischen den Abschnitten aus der Rolle `block` (Daria, 2026-11-29: „immer noch nicht genug space“),
   // Seitenrand aus `usePageGutter()`, wie auf allen Seiten
   content: { paddingTop: space[24] },
@@ -302,11 +302,11 @@ const styles = StyleSheet.create({
     // über die ganze Breite, obwohl nur Bild, zwei Zeilen und Pfeil darin stehen (Daria, 2026-11-30: „Diese Farbe und
     // dieses Prinzip stören hier, auch ist die zuu laaaang“)
     ...(isKlartext
-      ? { alignSelf: 'flex-start', maxWidth: '100%', backgroundColor: 'transparent', borderWidth: 1, borderColor: color.text.primary, gap: space[16] }
+      ? { alignSelf: 'flex-start', maxWidth: '100%', backgroundColor: 'transparent', borderWidth: 1, borderColor: color.text.primary, gap: space[16], ...(shapes.outlined ? null : { borderWidth: 0, backgroundColor: shapes.fill }) }
       : null),
   },
   // Eine Hierarchie auf der ganzen Seite (2026-11-29): Kartentitel `cardTitle`, Nebenzeile `body`
   taskTitle: { ...text.cardTitle, color: color.turnCard.ink },
   sub: { ...text.body, color: color.turnCard.inkSoft },
-  thumbFallback: { backgroundColor: color.bg.screen, alignItems: 'center', justifyContent: 'center' },
+  thumbFallback: { backgroundColor: color.bg.screen, ...groundStyle, alignItems: 'center', justifyContent: 'center' },
 });

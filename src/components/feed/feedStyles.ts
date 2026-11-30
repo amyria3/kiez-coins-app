@@ -1,6 +1,6 @@
 // Styles des Feeds (aus src/app/feed.tsx, 2026-11-15).
 import { Platform, StyleSheet } from 'react-native';
-import { color, space, text } from '../../theme/tokens';
+import { color, space, text, groundStyle } from '../../theme/tokens';
 import { DESKTOP_SWITCH_WIDTH } from '../../theme/layout';
 import { COMPOSE_HEADER } from './feedConstants';
 
@@ -8,7 +8,7 @@ export const styles = StyleSheet.create({
   // Hinweis „Dein Post wurde verschoben.“ an der Stelle des Posts (Daria, 2026-11-16)
   movedNotice: { paddingHorizontal: space[16], paddingVertical: space[8] },
   loading: { alignItems: 'center', paddingVertical: space[48] },
-  screen: { flex: 1, backgroundColor: color.bg.screen },
+  screen: { flex: 1, backgroundColor: color.bg.screen, ...groundStyle },
   flex: { flex: 1 },
   // Desktop: Umschalter schmaler als die Lesebreite, mittig über dem Inhalt darunter (Daria, 2026-11-29: „wieder
   // nicht klar, wie sich Platz rechts und links verteilt“)
@@ -49,12 +49,12 @@ export const styles = StyleSheet.create({
   headerLayer: { zIndex: 10, elevation: 10 },
   monthLayer: { position: 'absolute', left: 0, right: 0, height: 0 },
   // Unten 24 plus 8 Abstand der Liste: 32 bis zur ersten Kartenreihe, wie zwischen den Gruppen (Daria, 2026-11-14)
-  calendarSlot: { paddingHorizontal: space[16], paddingTop: space[4], paddingBottom: space[24], backgroundColor: color.bg.screen },
+  calendarSlot: { paddingHorizontal: space[16], paddingTop: space[4], paddingBottom: space[24], backgroundColor: color.bg.screen, ...groundStyle },
   tabsRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: space[8],
-    backgroundColor: color.bg.screen,
+    backgroundColor: color.bg.screen, ...groundStyle,
     paddingTop: space[8],
     paddingBottom: space[8],
     paddingLeft: space[16],

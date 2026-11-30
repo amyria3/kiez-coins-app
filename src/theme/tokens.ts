@@ -5,10 +5,10 @@
 import { Platform, type TextStyle } from 'react-native';
 
 import { WIDE_FROM } from './gap';
-import { isKlartext, isLight, isMono } from './look';
+import { isDark, isKlartext, isLight, isMono } from './look';
 
 /** Für BlurView, Systemglas und Statusleiste: dunkel im Kiez-Look, hell im Light-Modus (seit 2026-11-25) */
-export const scheme: 'dark' | 'light' = isLight ? 'light' : 'dark';
+export const scheme: 'dark' | 'light' = isLight && !isDark ? 'light' : 'dark';
 
 // Primitives
 // Kiez-Look „Warm und tief“ (Daria, 2026-11-01): fast schwarzer Grund und Flächen mit warmem Unterton,
@@ -228,6 +228,9 @@ const kiezColor = {
     menu: palette.green,
     create: palette.purple,
     onCreate: palette.black,
+    /** Plus („Neue Erinnerung“) in der Leiste. Ohne Wert die Farbe des Kalenders; bei Nacht trägt der Kalender die
+     *  dunkle Tinte für den Marker, das Plus bleibt der helle Hauptknopf wie „Etwas posten“ */
+    plus: undefined as string | undefined,
   },
   /** Signaturfarbe für Logo und Kater. Fashionable Look vorerst Schwarz: Das Violett #7B2FF7 hat Daria verworfen (23.10.2026), die neue Farbe steht noch aus. */
   brand: {
@@ -856,6 +859,178 @@ const klartextOverrides = {
   toggle: { off: klartext.white, offFunctional: klartext.white, offPrivate: klartext.white, offShowcase: klartext.white },
 };
 
+/**
+ * Kiez bei Nacht (Entwurf, Daria, 2026-11-30: „dark mode in Kiez“, „Hintergrund darf etwas grainy sein“). Klartext auf
+ * dunklem Grund, mit denselben Regeln: zwei Töne, Objekte einen Tick heller als der Grund, eine Bedienfarbe, Marker
+ * für Gewähltes. Der Grund ist ein dunkles Grau mit organischem Grünstich (Daria, 2026-11-30: „andere dunkle Töne,
+ * in diese Richtung [dark mode green organic with grains], nur mehr grau / dunkel“): OKLCH L 0,205, C 0,010, 150°.
+ * Schrift und Linien kommen aus dem Papier (95°). Keine Fassung ist ein abgedunkeltes Hell:
+ * - Tiefe über Helligkeit statt Schatten: Grund, Fläche, Zeigen, Drücken in Stufen von OKLCH L 0,03.
+ * - Schrift nicht reinweiß: Papier bei L 0,925 blendet auf Dunkel nicht und läuft nicht aus.
+ * - Marker und Blasen dunkler und bunter als hell. Auf dunklem Grund wirken bunte Töne heller, als sie sind
+ *   (Helmholtz-Kohlrausch), Lila am stärksten zurückgenommen, damit Senf, Rosa und Lila gleich laut stehen.
+ * - Zettel bleiben Papier: Routine-Karten und Textblätter stehen hell mit Tinte darauf, gedämpft auf L 0,83 bis 0,88.
+ * - Korn nur auf dem Grund (`grain`), Flächen bleiben glatt und heben sich so zusätzlich ab.
+ * Kontraste (WCAG): Schrift 14,4 : 1 auf dem Grund, Nebenschrift 6,7 : 1, Tinte auf jedem Marker über 8 : 1.
+ */
+const nacht = {
+  /** Grund: dunkles Grau mit Grünstich (Moos), L 0,205 */
+  ground: '#141815',
+  /** Aufliegende Fläche: Karten, Abzüge, Leisten, Menüs */
+  surface: '#1D221D',
+  surfaceHover: '#232A24',
+  surfacePressed: '#29302A',
+  /** Feine Trennlinie */
+  hairline: '#2F3530',
+  /** Schrift und Linien: Papier, 14,4 : 1 auf dem Grund */
+  ink: '#E9E6DD',
+  /** Nebenschrift: Papier gedämpft, 6,7 : 1 auf dem Grund, 6,0 : 1 auf der Fläche */
+  inkSoft: '#A29E93',
+  /** Tinte auf hellen Flächen: Marker, Zettel, Blätter */
+  dark: '#0D0E19',
+  /**
+   * Marker für Gewähltes: Mint (Daria, 2026-11-30: „Eine der Apps, die wir als Vorlage nutzten, hatte ja grün“, Vorlage
+   * Shoeciety #A8E4B4), für den dunklen Grund tiefer und bunter (L 0,80, C 0,10, 155°). Rosa für den Feed und Lila für
+   * Chats und Gruppen bleiben (L 0,77 / 0,745). Tinte darauf 10,7 : 1.
+   */
+  marker: '#88D1A2',
+  markerRosa: '#E798BE',
+  markerLila: '#A2A2F6',
+  /** Blasen im Tageskreis: Termin, Erinnerung, Gemerktes */
+  bubbleEvent: '#A8C765',
+  bubbleTask: '#DBBB56',
+  bubbleSaved: '#E69671',
+  /** Zettel der Routine: Aufgabe, fester Termin, Gemerktes, aus einem Schaufenster */
+  task: '#E1C981',
+  fixed: '#C2CF94',
+  saved: '#DDC2A5',
+  showcase: '#D2D982',
+  /** Textblätter: Papier, gedämpft */
+  paper: '#DAD7CF',
+  /** Herz und Fehler, auf Dunkel aufgehellt: 5,7 : 1 und 6,9 : 1 auf dem Grund */
+  herz: '#EF6567',
+  fehler: '#EE8361',
+} as const;
+
+const nachtOverrides = {
+  paper: nacht.surface,
+  segmentSelected: nacht.ink,
+  sheet: { paper: nacht.paper, ink: nacht.dark },
+  bg: {
+    screen: nacht.ground,
+    surface: nacht.surface,
+    glass: withAlpha(nacht.ground, 0.92),
+    sheet: withAlpha(nacht.ground, 0.7),
+    frost: withAlpha(nacht.ground, 0.82),
+    scrim: withAlpha('#000000', 0.5),
+    menu: withAlpha(nacht.surface, 0.96),
+  },
+  line: {
+    hairline: nacht.hairline,
+    raised: nacht.hairline,
+    confirmation: withAlpha(nacht.ink, 0.15),
+    row: nacht.hairline,
+    section: withAlpha(nacht.ink, 0.28),
+  },
+  text: {
+    primary: nacht.ink,
+    secondary: nacht.inkSoft,
+    placeholder: withAlpha(nacht.inkSoft, 0.7),
+    onAccent: nacht.ground,
+    mention: nacht.ink,
+  },
+  icon: { large: nacht.ink, trail: nacht.ink, startGears: { 3: nacht.ink, 4: nacht.ink, 5: nacht.ink } as Record<number, string> },
+  nav: {
+    bar: withAlpha(nacht.surface, 0.96),
+    icon: nacht.ink,
+    bubble: nacht.marker,
+    selectedFill: nacht.marker,
+    hoverFill: nacht.surface,
+    markerFeed: nacht.markerRosa,
+    markerChat: nacht.markerLila,
+    markerGroups: nacht.markerLila,
+    // Gewählte Icons liegen auf dem Marker und stehen deshalb in dunkler Tinte, wie in Klartext hell
+    calendar: nacht.dark,
+    feed: nacht.dark,
+    chat: nacht.dark,
+    menu: nacht.dark,
+    create: nacht.ink,
+    onCreate: nacht.ground,
+    plus: nacht.ink,
+  },
+  brand: { signature: nacht.ink, wordmark: nacht.ink },
+  accent: {
+    primary: nacht.ink,
+    outline: nacht.ink,
+    affection: nacht.herz,
+    private: nacht.ink,
+    turn: nacht.ink,
+    confirmation: nacht.ink,
+    focus: nacht.ink,
+    functional: nacht.ink,
+    showcase: nacht.ink,
+    signal: nacht.fehler,
+    error: nacht.fehler,
+  },
+  routine: {
+    task: nacht.task,
+    fixed: nacht.fixed,
+    saved: nacht.saved,
+    showcase: nacht.showcase,
+    ink: nacht.dark,
+    pill: nacht.inkSoft,
+    katerRing: nacht.ink,
+    day: nacht.surface,
+    hatch: withAlpha(nacht.ink, 0.28),
+    bubble: { event: nacht.bubbleEvent, task: nacht.bubbleTask, saved: nacht.bubbleSaved },
+  },
+  turnCard: { bg: nacht.surface, ink: nacht.ink, inkSoft: nacht.inkSoft },
+  progress: { fill: nacht.ink, open: nacht.inkSoft, track: withAlpha(nacht.ink, 0.12) },
+  badgeMuted: nacht.ink,
+  system: { bg: nacht.surface, text: nacht.ink, crab: nacht.ink },
+  kater: { bubble: nacht.surface, bubbleSolid: nacht.surface, close: nacht.inkSoft },
+  heart: { fill: nacht.herz, outline: nacht.ground },
+  financeDotInactive: nacht.hairline,
+  showcasePlaceholder: { cover: [nacht.surface, nacht.surfaceHover, nacht.surfacePressed] },
+  accountCards: { ink: nacht.ink, inkSoft: nacht.inkSoft, divider: nacht.hairline, cat: nacht.surface, catInk: nacht.ink, catInkSoft: nacht.inkSoft },
+  showcaseCards: {
+    card: nacht.surface,
+    event: nacht.surface,
+    band: nacht.surface,
+    post: nacht.surface,
+    highlight: nacht.marker,
+    secondaryOnDark: nacht.ink,
+    secondaryOnCard: nacht.ink,
+    action: nacht.ink,
+    onAction: nacht.ground,
+    underlineOnCard: withAlpha(nacht.ink, 0.5),
+  },
+  textTone: {
+    showcase: { primary: nacht.ink, secondary: nacht.inkSoft },
+    me: { primary: nacht.ink, secondary: nacht.inkSoft },
+    functional: { primary: nacht.ink, secondary: nacht.inkSoft },
+  },
+  toggle: { off: nacht.surface, offFunctional: nacht.surface, offPrivate: nacht.surface, offShowcase: nacht.surface },
+};
+
+/**
+ * Korn auf dem Grund (Daria, 2026-11-30: „Hintergrund darf etwas grainy sein“): feines Rauschen als CSS-Hintergrund,
+ * nur im Web und nur bei Nacht, Kachel 160 px. Helle und dunkle Körner im Grünton des Grunds, so abgewogen, dass der
+ * Grund im Mittel seine Farbe behält (gemessen: ±1 von 255). Leisten und Blasen im Ton des Grunds stehen deshalb
+ * nahtlos darauf. Abweichung je Pixel etwa 7 von 255. Flächen decken das Korn ab und bleiben glatt.
+ */
+const GRAIN_SVG =
+  "<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='k' color-interpolation-filters='sRGB'>" +
+  "<feTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/>" +
+  "<feColorMatrix values='3 0 0 0 -1 3 0 0 0 -1 3 0 0 0 -1 3 0 0 0 -1'/>" +
+  "<feComponentTransfer><feFuncR type='discrete' tableValues='0.02 0.72'/><feFuncG type='discrete' tableValues='0.03 0.76'/>" +
+  "<feFuncB type='discrete' tableValues='0.02 0.70'/><feFuncA type='table' tableValues='0.6 0 0.08'/></feComponentTransfer>" +
+  "</filter><rect width='100%' height='100%' filter='url(%23k)'/></svg>";
+export const grain: string | undefined =
+  isDark && Platform.OS === 'web' ? `url("data:image/svg+xml;utf8,${GRAIN_SVG}")` : undefined;
+/** Grund mit Korn für Flächen, die den Grund der Seite malen (Seite, Rahmen, Navigator) */
+export const groundStyle = grain ? ({ backgroundImage: grain, backgroundAttachment: 'fixed' } as object) : {};
+
 /** Überschreibt Blätter eines verschachtelten Objekts, Arrays als Ganzes */
 function override<T>(base: T, patch: unknown): T {
   if (!patch || typeof patch !== 'object' || Array.isArray(patch)) return (patch ?? base) as T;
@@ -868,13 +1043,27 @@ function override<T>(base: T, patch: unknown): T {
 // Klartext: kein Verlauf und kein Rand am Gewählten, nur der Marker (2026-11-29). `override` lässt undefined stehen,
 // daher hier ausdrücklich.
 const markerOnly = (c: typeof kiezColor): typeof kiezColor => ({ ...c, nav: { ...c.nav, selectedGradient: undefined, selectedLine: undefined } });
+const klartextColor = override(override(override(kiezColor, lightOverrides), monoOverrides), klartextOverrides);
 export const color: typeof kiezColor = isKlartext
-  ? markerOnly(override(override(override(kiezColor, lightOverrides), monoOverrides), klartextOverrides))
+  ? markerOnly(isDark ? override(klartextColor, nachtOverrides) : klartextColor)
   : isMono
   ? override(override(kiezColor, lightOverrides), monoOverrides)
   : isLight
     ? override(kiezColor, lightOverrides)
     : kiezColor;
+
+/**
+ * Gezeichnete Formen (Knöpfe, Felder, Blasen, Spuren der Umschalter): mit Linie in Tinte (Klartext hell) oder als
+ * Fläche (Kiez bei Nacht, Daria, 2026-11-30: „eher über Flächen denn über Linien, Linien nur für Text und gezeichnete
+ * Icons“). `outlined: false` heißt: Die Form steht als Fläche `fill`, eine Stufe heller als der Grund, ohne Linie.
+ * Gestrichelte Rahmen (noch offen) und der Fokus behalten ihre Linie, sie tragen einen Zustand.
+ */
+export const shapes = {
+  outlined: !isDark,
+  fill: color.bg.surface,
+  /** Hervorgehobene Fläche statt Rahmen, z. B. die eigene Zeile in einer Liste: eine Stufe heller als `fill` */
+  strong: (isDark ? nacht.surfacePressed : color.bg.surface) as string,
+};
 
 // Spacing
 export const space = {
@@ -1175,8 +1364,8 @@ export const text = {
  */
 export const cardState = {
   on: true as boolean,
-  hover: (isKlartext ? klartext.surfaceHover : color.bg.surface) as string,
-  pressed: (isKlartext ? klartext.surfacePressed : color.bg.surface) as string,
+  hover: (isDark ? nacht.surfaceHover : isKlartext ? klartext.surfaceHover : color.bg.surface) as string,
+  pressed: (isDark ? nacht.surfacePressed : isKlartext ? klartext.surfacePressed : color.bg.surface) as string,
   focusRing: color.text.primary,
   /**
    * Beim Zeigen hebt sich der Abzug um so viele Punkt (Entwurf, Daria, 2026-11-29: „leichte Bewegung up, ganz minimal“).

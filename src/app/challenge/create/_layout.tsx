@@ -8,7 +8,7 @@ import type { Challenge, ExtraPhoto, ImageSource, PhotoText } from '../../../dat
 import type { Participation } from '../../../data/remote';
 import { LIVE_PLATFORMS, type LivePlatform } from '../../../data/crosspost';
 import { useSpaceOverride } from '../../../theme/signal';
-import { color } from '../../../theme/tokens';
+import { color, groundStyle } from '../../../theme/tokens';
 import { WaitForData } from '../../../components/WaitForData';
 
 // Entwurf einer neuen Challenge über beide Schritte und die Vorschau hinweg.
@@ -258,7 +258,7 @@ function CreateFlow() {
   useSpaceOverride(draft[0].private ? 'me' : undefined);
   return (
     <DraftContext.Provider value={draft}>
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.bg.screen } }}>
+      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.bg.screen, ...groundStyle } }}>
         <Stack.Screen name="success" options={{ gestureEnabled: false }} />
         {/* Kein Zurückwischen: seitlich ziehen gehört in der Vorschau den Fotos. Zurück über „Bearbeiten“. */}
         <Stack.Screen name="preview" options={{ gestureEnabled: false }} />

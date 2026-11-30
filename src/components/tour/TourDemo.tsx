@@ -19,7 +19,7 @@ import { sampleChallenges, sampleUsers } from '../../data/sample';
 import { t } from '../../data/texts';
 import type { Challenge } from '../../data/types';
 import type { Reminder } from '../../data/reminders';
-import { color, radius, space, text } from '../../theme/tokens';
+import { color, radius, space, text, groundStyle } from '../../theme/tokens';
 
 /**
  * Beispiele der Tour zum Ausprobieren (Daria, 31.10.2026): Jede Seite zeigt echte Elemente der App mit Beispieldaten.
@@ -554,7 +554,7 @@ const styles = StyleSheet.create({
   shopName: { ...text.headline, color: color.text.primary },
   shopSub: { ...text.caption, color: color.text.secondary },
   shopTitle: { ...text.cardTitle, color: color.text.primary },
-  shopEvent: { gap: space[8], padding: space[16], borderRadius: radius.lg, backgroundColor: color.bg.screen },
+  shopEvent: { gap: space[8], padding: space[16], borderRadius: radius.lg, backgroundColor: color.bg.screen, ...groundStyle },
   ring: {
     position: 'absolute',
     top: -5,

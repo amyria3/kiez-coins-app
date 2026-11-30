@@ -8,7 +8,7 @@ import * as Updates from 'expo-updates';
 
 import { webBase } from '../lib/webBase';
 import { buildErrorReport, mailErrorReport, sendErrorReport } from '../lib/errorReport';
-import { color, radius, space, text } from '../theme/tokens';
+import { color, radius, space, text, groundStyle } from '../theme/tokens';
 
 type Props = { error: unknown; retry: () => void | Promise<void> };
 
@@ -175,7 +175,7 @@ function ErrorContent({ error, retry }: Props) {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: color.bg.screen },
+  screen: { flex: 1, backgroundColor: color.bg.screen, ...groundStyle },
   content: { paddingHorizontal: space[24], gap: space[12], width: '100%', maxWidth: 480, alignSelf: 'center' },
   title: { ...text.headline, color: color.text.primary },
   body: { ...text.body, color: color.text.secondary },

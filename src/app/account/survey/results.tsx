@@ -9,7 +9,7 @@ import { CROSSPOST_INTEREST_BUTTON } from '../../../data/crosspost';
 import { surveyQuestions, type SurveyResults } from '../../../data/survey';
 import { formatRelative } from '../../../data/format';
 import { t } from '../../../data/texts';
-import { color, radius, space, text } from '../../../theme/tokens';
+import { color, radius, space, text, groundStyle } from '../../../theme/tokens';
 import { useAccentColor } from '../../../theme/signal';
 import { useGoBack } from '../../../lib/goBack';
 
@@ -167,6 +167,6 @@ const styles = StyleSheet.create({
   row: { gap: space[4] },
   comment: { gap: space[4], paddingTop: space[12], borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line.hairline },
   rowText: { flexDirection: 'row', gap: space[8], alignItems: 'baseline' },
-  track: { height: 6, borderRadius: radius.full, backgroundColor: color.bg.screen, overflow: 'hidden' },
+  track: { height: 6, borderRadius: radius.full, backgroundColor: color.bg.screen, ...groundStyle, overflow: 'hidden' },
   bar: { height: 6, borderRadius: radius.full },
 });

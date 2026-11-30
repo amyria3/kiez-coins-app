@@ -12,7 +12,7 @@ import { errorText } from '../data/remote';
 import { useChallenge, useStore } from '../data/store';
 import type { User } from '../data/types';
 import { useFocusColor } from '../theme/signal';
-import { color, radius, size, space, stroke, text } from '../theme/tokens';
+import { color, radius, size, space, stroke, text, groundStyle } from '../theme/tokens';
 import { localeTag, t } from '../data/texts';
 import { useGoBack } from '../lib/goBack';
 import { KeyboardArea } from './Keyboard';
@@ -251,7 +251,7 @@ const styles = StyleSheet.create({
   bubblePost: { width: 260, maxWidth: '80%', paddingTop: space[6], paddingHorizontal: space[6] },
   post: { borderRadius: radius.md, overflow: 'hidden', backgroundColor: color.bg.surface, marginBottom: space[2] },
   // Eigene Blase ist Lila: Karte auf dem Grund der Seite, damit Foto und Schrift ruhig stehen
-  postMine: { backgroundColor: color.bg.screen },
+  postMine: { backgroundColor: color.bg.screen, ...groundStyle },
   postPhoto: { width: '100%', height: 180 },
   postText: { paddingHorizontal: space[12], paddingVertical: space[8], gap: space[2] },
   postTitle: { ...text.cardTitleCompact, color: color.text.primary },
@@ -259,7 +259,7 @@ const styles = StyleSheet.create({
   postGone: { paddingHorizontal: space[12], paddingVertical: space[12] },
   /** Text unter der Karte: wieder so weit eingerückt wie in einer normalen Blase */
   inset: { paddingHorizontal: space[6] },
-  screen: { flex: 1, backgroundColor: color.bg.screen },
+  screen: { flex: 1, backgroundColor: color.bg.screen, ...groundStyle },
   flex: { flex: 1 },
   headerEmbedded: { paddingHorizontal: space[16], paddingTop: space[16], borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.line.hairline },
   header: { flexDirection: 'row', alignItems: 'center', gap: space[4], paddingHorizontal: space[8], paddingVertical: space[8] },
@@ -308,6 +308,6 @@ const styles = StyleSheet.create({
    * Mono (Daria, 2026-11-28: „This looks inactive“): Feld weiß mit Rand statt grau, Senden ohne Text als Umriss statt
    * blass. Mit Text wird der Knopf voll schwarz.
    */
-  composerMono: { backgroundColor: color.bg.screen, borderColor: color.text.primary, borderWidth: stroke.primary, paddingVertical: space[4] - stroke.primary, paddingLeft: space[16] - stroke.primary, paddingRight: space[4] - stroke.primary },
+  composerMono: { backgroundColor: color.bg.screen, ...groundStyle, borderColor: color.text.primary, borderWidth: stroke.primary, paddingVertical: space[4] - stroke.primary, paddingLeft: space[16] - stroke.primary, paddingRight: space[4] - stroke.primary },
   sendOffMono: { backgroundColor: 'transparent', borderWidth: stroke.primary, borderColor: color.text.primary },
 });

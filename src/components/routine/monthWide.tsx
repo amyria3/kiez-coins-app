@@ -8,7 +8,7 @@ import { setRoutineDay, setRoutineDesktopView, useComposeDay } from '../../data/
 import { localeTag, t } from '../../data/texts';
 import { HandFrame } from '../HandFrame';
 import { isKlartext } from '../../theme/look';
-import { color, font, space, stroke, text } from '../../theme/tokens';
+import { color, font, space, stroke, text, shapes } from '../../theme/tokens';
 import { Icon } from '../icons/Icon';
 import { Text } from '../T';
 import { Bubbles, DayCount, Hatch, kindsOf, shortItems } from './calendar';
@@ -180,7 +180,7 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: space[16] },
   month: { ...text.pageTitle, color: color.text.primary },
   // Wie die Pfeile über dem Tag (routine/styles.ts, arrowWide)
-  arrow: { width: 40, height: 40, borderRadius: 999, alignItems: 'center', justifyContent: 'center', borderWidth: isKlartext ? stroke.primary : stroke.thin, borderColor: isKlartext ? color.text.primary : color.line.hairline },
+  arrow: { width: 40, height: 40, borderRadius: 999, alignItems: 'center', justifyContent: 'center', borderWidth: isKlartext ? stroke.primary : stroke.thin, borderColor: isKlartext ? color.text.primary : color.line.hairline, ...(shapes.outlined ? null : { borderWidth: 0, backgroundColor: shapes.fill }) },
   flex: { flex: 1 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 0 },
   weekday: { width: `${100 / 7}%`, ...text.meta, color: color.text.secondary, paddingLeft: PAD, paddingBottom: space[8] },

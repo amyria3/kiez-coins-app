@@ -9,7 +9,7 @@ import { t } from '../data/texts';
 import type { ImageSource } from '../data/types';
 import { useCanShare, useShareChallenge } from '../data/shareChallenge';
 
-import { color, font, motion, photoTag, radius, size, space, stroke, text } from '../theme/tokens';
+import { color, font, motion, photoTag, radius, size, space, stroke, text, groundStyle } from '../theme/tokens';
 import type { ChallengePostProps } from './ChallengePost';
 import { Icon } from './icons/Icon';
 import { IconButton } from './IconButton';
@@ -293,7 +293,7 @@ const styles = StyleSheet.create({
   face: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, justifyContent: 'center', paddingHorizontal: space[24], paddingTop: space[48], paddingBottom: space[24] },
   faceText: { ...text.cardTitle, color: color.text.onAccent },
   dim: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: 'rgba(0, 0, 0, 0.25)' },
-  seam: { position: 'absolute', left: 0, right: 0, height: 2, marginTop: -1, backgroundColor: color.bg.screen },
+  seam: { position: 'absolute', left: 0, right: 0, height: 2, marginTop: -1, backgroundColor: color.bg.screen, ...groundStyle },
   // Marke auf dem Foto: Form, Fläche und Schrift aus `photoTag` (2026-11-29)
   tag: { ...photoTag.box, position: 'absolute', top: space[12], left: space[12], overflow: 'hidden' },
   tagText: photoTag.label,

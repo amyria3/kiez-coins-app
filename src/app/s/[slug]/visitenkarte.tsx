@@ -10,7 +10,7 @@ import { cardOrigin } from '../../../data/cardActions.mjs';
 import { acceptsFriends, loadPublicShowcase, showcasePublicLink, type Showcase } from '../../../data/showcase';
 import { countShowcaseVisit } from '../../../data/showcaseCard';
 import { useWideWeb, WEB_WIDE_FROM, WEB_WIDE_MAX_WIDTH } from '../../../theme/layout';
-import { color, space } from '../../../theme/tokens';
+import { color, space, groundStyle } from '../../../theme/tokens';
 
 /**
  * Route `s/[slug]/visitenkarte`: die Digitale Visitenkarte für alle, auch ohne Anmeldung (Daria, 2026-11-23: eine
@@ -105,7 +105,7 @@ export default function PublicBusinessCard() {
 }
 
 const styles = StyleSheet.create({
-  outer: { flex: 1, backgroundColor: color.bg.screen, alignItems: 'center' },
+  outer: { flex: 1, backgroundColor: color.bg.screen, ...groundStyle, alignItems: 'center' },
   inner: { flex: 1, width: '100%', maxWidth: WEB_WIDE_MAX_WIDTH },
   // Außen 40 px, dazu 16 px Innenabstand von SubScreen: Inhalt 1000 px breit wie kiezcoins.de/s/<kurzname>
   innerWide: { paddingHorizontal: space[40] - space[16] },

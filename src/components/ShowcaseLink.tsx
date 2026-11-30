@@ -11,7 +11,7 @@ import { Text } from './T';
 import { createShowcase, groupShowcaseOn, showcaseOfGroup, useShowcaseEnabled, type Showcase } from '../data/showcase';
 import type { Group } from '../data/types';
 import { t } from '../data/texts';
-import { color, radius, space, text } from '../theme/tokens';
+import { color, radius, space, text, groundStyle } from '../theme/tokens';
 
 /**
  * Schaufenster auf der Gruppenseite (Daria, 2026-11-10): Die Gründer:in legt es an, alle Mitglieder öffnen es.
@@ -115,7 +115,7 @@ const styles = StyleSheet.create({
   },
   pressed: { opacity: 0.7 },
   logo: { width: 40, height: 40, borderRadius: 20 },
-  logoEmpty: { backgroundColor: color.bg.screen },
+  logoEmpty: { backgroundColor: color.bg.screen, ...groundStyle },
   flex: { flex: 1, gap: space[2] },
   name: { ...text.bodyLarge, color: color.text.primary },
   meta: { ...text.caption, color: color.text.secondary },

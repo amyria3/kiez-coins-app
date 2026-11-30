@@ -10,7 +10,7 @@ import { Icon } from './icons/Icon';
 import { apkDownloadUrl, fetchRelease, installedVersionCode } from '../data/appRelease';
 import { useAuth } from '../data/auth';
 import { useStore } from '../data/store';
-import { color, radius, space, text } from '../theme/tokens';
+import { color, radius, space, text, groundStyle } from '../theme/tokens';
 import { KaterCircle } from './Content';
 
 /**
@@ -119,7 +119,7 @@ const styles = StyleSheet.create({
     left: 0,
     zIndex: 30,
     paddingHorizontal: space[16],
-    backgroundColor: color.bg.screen,
+    backgroundColor: color.bg.screen, ...groundStyle,
   },
   card: {
     flexDirection: 'row',

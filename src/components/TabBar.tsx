@@ -580,7 +580,7 @@ const styles = StyleSheet.create({
   // Klartext: Marker unter der ganzen Gruppe, Ecken ohne Schräge wie beim einzelnen Eintrag
   groupMarker: { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, backgroundColor: color.nav.bubble, ...markerShape, transform: undefined },
   // Kiez: Quick Button in der Routine Senf wie Kalender und Me & Myself (Daria, 2026-11-23)
-  plus: { backgroundColor: color.nav.calendar },
+  plus: { backgroundColor: color.nav.plus ?? color.nav.calendar },
   // Kiez: aktive Seite auf grauer Blase #303034 (Daria, 2026-11-12)
   // Klartext: Ecken des Markerstrichs ohne Schräge, sonst kippt das Icon mit
   itemActive: { backgroundColor: color.nav.bubble, ...(isKlartext ? { ...markerShape, transform: undefined } : null) },

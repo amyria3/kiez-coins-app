@@ -6,7 +6,7 @@ import { KaterStage } from '../components/KaterStage';
 import { NavigationBar } from '../components/NavigationBar';
 import { useKater } from '../components/useKater';
 import { useAppDimensions } from '../theme/layout';
-import { color, space } from '../theme/tokens';
+import { color, space, groundStyle } from '../theme/tokens';
 import { useGoBack } from '../lib/goBack';
 
 /** Route `cat`: dem Kater Hallo sagen. Er fegt, winkt, schiebt die Brille runter und klopft Sprüche. */
@@ -35,7 +35,7 @@ export default function Kater() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: color.bg.screen },
+  screen: { flex: 1, backgroundColor: color.bg.screen, ...groundStyle },
   content: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: space[24], paddingHorizontal: space[20] },
   buttons: { alignSelf: 'stretch', gap: space[8] },
 });
