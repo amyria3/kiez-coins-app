@@ -5,9 +5,10 @@ import type {
   Challenge,
   ImageSource,
 } from '../types';
-import { loadChallenge } from './load';
-import { check } from './mapping';
-import { isPrivateAudience, isPrivateChallenge } from './photos';
+import { CHALLENGE_COLUMNS } from './load';
+import { check, toChallenge } from './mapping';
+import { isPrivateAudience, isPrivateChallenge, signChallengePhotos } from './photos';
+import type { ChallengeRow } from './rows';
 import { rpc, uploadPhoto } from './write';
 
 // ---------------------------------------------------------------------------
@@ -54,20 +55,22 @@ export async function startBeforeAfter(userId: string, input: NewBeforeAfter): P
       p_image_before_path: path,
     }),
   );
-  // Privat: Der Entwurf bekommt die Sichtbarkeit gleich nach dem Anlegen (Policy „Eigenen Entwurf bearbeiten“)
-  if (input.private && !input.groupId) {
-    check(await supabase.from('challenges').update({ visibility: 'private' }).eq('id', data as string).eq('status', 'draft'));
-  } else if (input.localOnly && !input.groupId) {
-    check(await supabase.from('challenges').update({ local_only: true }).eq('id', data as string).eq('status', 'draft'));
-  }
-  if (input.veryPrivate) {
-    check(await supabase.from('challenges').update({ very_private: true }).eq('id', data as string).eq('status', 'draft'));
+  // Privat: Der Entwurf bekommt die Sichtbarkeit gleich nach dem Anlegen (Policy „Eigenen Entwurf bearbeiten“).
+  // Sichtbarkeit und „Sehr privat“ in einem Schritt statt in zweien (2026-11-30, „Posten hängt“).
+  const audience = {
+    ...(input.private && !input.groupId ? { visibility: 'private' } : input.localOnly && !input.groupId ? { local_only: true } : {}),
+    ...(input.veryPrivate ? { very_private: true } : {}),
+  };
+  if (Object.keys(audience).length) {
+    check(await supabase.from('challenges').update(audience).eq('id', data as string).eq('status', 'draft'));
   }
   // Gleich offen im Feed statt Entwurf (Daria, 2026-11-09)
   await supabase.rpc('open_before_after', { p_challenge_id: data as string });
-  const { challenge } = await loadChallenge(data as string, userId);
-  if (!challenge) throw new Error(t('Der Entwurf ist nicht angekommen. Versuche es bitte noch mal.'));
-  return challenge;
+  // Nur die eigene Zeile: Ein neuer Beitrag hat noch keine Likes, Kommentare oder Beteiligten (2026-11-30)
+  const { data: row } = check(await supabase.from('challenges').select(CHALLENGE_COLUMNS).eq('id', data as string).maybeSingle());
+  if (!row) throw new Error(t('Der Entwurf ist nicht angekommen. Versuche es bitte noch mal.'));
+  await signChallengePhotos([row as unknown as ChallengeRow]);
+  return toChallenge(row as unknown as ChallengeRow, { liked: false });
 }
 
 /** 2. Timer starten. Gibt den Startzeitpunkt vom Server zurück. */
@@ -82,8 +85,10 @@ export const stopBeforeAfterTimer = (id: string) => rpc('stop_before_after_timer
 /** 3. Entwurf ändern: neue Fotos hochladen, Texte setzen. Nicht übergebene Werte bleiben. */
 export async function updateBeforeAfter(userId: string, id: string, edit: BeforeAfterEdit): Promise<void> {
   const isPrivate = edit.beforePhoto || edit.afterPhoto ? await isPrivateChallenge(id) : false;
-  const before = edit.beforePhoto ? await uploadPhoto(userId, edit.beforePhoto, isPrivate) : null;
-  const after = edit.afterPhoto ? await uploadPhoto(userId, edit.afterPhoto, isPrivate) : null;
+  const [before, after] = await Promise.all([
+    edit.beforePhoto ? uploadPhoto(userId, edit.beforePhoto, isPrivate) : null,
+    edit.afterPhoto ? uploadPhoto(userId, edit.afterPhoto, isPrivate) : null,
+  ]);
   await rpc('update_before_after', {
     p_challenge_id: id,
     p_title: edit.title ?? null,
