@@ -2006,5 +2006,22 @@
   "Hell oder dunkel": "Light or dark",
   "Hell": "Light",
   "Dunkel": "Dark",
-  "Wie das Gerät": "Like your device"
+  "Wie das Gerät": "Like your device",
+  "Auf einen Stapel legen": "Add to a batch",
+  "Deine Stapel": "Your batches",
+  "Der Stapel ließ sich gerade nicht speichern.": "The batch couldn’t be saved just now.",
+  "Ein Tipp auf den gewählten Stapel nimmt die Karte herunter.": "Tap the selected batch to take the card off it.",
+  "Für To-dos, die zusammengehören, z. B. alles für einen Umzug. Mit Frist oder ohne. Was eine Frist hat, liegt an seinem Tag zusätzlich im Tagesstapel.": "For to-dos that belong together, e.g. everything for a move. With or without a deadline. Anything with a deadline also shows up in the day’s stack on that day.",
+  "Mehr zu diesem Stapel": "More about this batch",
+  "Name des Stapels": "Batch name",
+  "Neuer Stapel": "New batch",
+  "Neuen Stapel anlegen": "Create new batch",
+  "Noch nichts auf diesem Stapel.": "Nothing in this batch yet.",
+  "Stapel (optional)": "Batch (optional)",
+  "Stapel löschen?": "Delete batch?",
+  "Stapel umbenennen": "Rename batch",
+  "Stapel wechseln": "Change batch",
+  "Vom Stapel entfernen": "Remove from batch",
+  "Wofür sind Stapel?": "What are batches for?",
+  "„{name}“ verschwindet. Die Aufgaben darauf bleiben als einzelne Karten.": "“{name}” will be removed. Its tasks stay as single cards."
 }

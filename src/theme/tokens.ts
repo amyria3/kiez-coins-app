@@ -327,6 +327,9 @@ const kiezColor = {
   /** Routine-Karten (Daria, 2026-11-12): eigene Kartenfarben, Lila und Gelbgrün bleiben der Bedienung vorbehalten */
   routine: {
     task: swatch.senfRuhig,
+    /** Aufgaben auf einem Stapel: Flieder, so heben sie sich von den übrigen Aufgaben ab (Daria, 2026-11-30: „Find another
+     *  Color for batch Task“) */
+    stack: swatch.flieder,
     fixed: swatch.olive,
     saved: swatch.puder,
     /** Gemerkte Termine aus einem Schaufenster: Signalfarbe des Schaufensters, so sieht man die Herkunft (Daria, 2026-11-17) */
@@ -741,6 +744,8 @@ const monoOverrides = {
   // Kartenfarben wie im Kiez-Look, nur heller (Daria, 2026-11-28). Schwarz darauf über 14 : 1.
   routine: {
     task: mono.senfHell,
+    // Stapel: das zarte Lila des gewählten Reiters
+    stack: mono.lila,
     fixed: mono.oliveHell,
     saved: mono.puderHell,
     showcase: mono.gelbgruenHell,
@@ -960,6 +965,8 @@ const nacht = {
   bubbleSaved: '#E69671',
   /** Zettel der Routine: Aufgabe, fester Termin, Gemerktes, aus einem Schaufenster */
   task: '#E1C981',
+  /** Aufgaben auf einem Stapel: Flieder, gedämpft wie die anderen Zettel */
+  stack: '#C4C3E6',
   fixed: '#C2CF94',
   saved: '#DDC2A5',
   showcase: '#D2D982',
@@ -1038,6 +1045,7 @@ const nachtOverrides = {
   },
   routine: {
     task: nacht.task,
+    stack: nacht.stack,
     fixed: nacht.fixed,
     saved: nacht.saved,
     showcase: nacht.showcase,

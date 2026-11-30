@@ -416,7 +416,7 @@ export function TaskCard({
   const items = menuItems({
     edit: onEdit,
     copy: onCopy,
-    stack: onStack && isOnce(r) ? { label: r.stackId ? 'Stapel wechseln' : 'Auf Stapel legen', run: onStack } : undefined,
+    stack: onStack && isOnce(r) ? { label: r.stackId ? 'Stapel wechseln' : 'Auf einen Stapel legen', run: onStack } : undefined,
     undo: r.doneToday ? onUndo : undefined,
     undoSkip: r.skippedToday ? onUndoSkip : undefined,
     undoPostpone: r.postponedToday ? onUndoPostpone : undefined,
@@ -427,9 +427,11 @@ export function TaskCard({
     remove: resting ? onDelete : undefined,
   });
   const open = useExpanded(r.id);
+  // Aufgaben auf einem Stapel in eigener Farbe, auch im Tag (Daria, 2026-11-30)
+  const tone = r.stackId ? color.routine.stack : color.routine.task;
   return (
     <Card
-      bg={color.routine.task}
+      bg={tone}
       onPress={() => setExpandedCard(open ? null : r.id)}
       open={open}
       tiltKey={r.id}
@@ -466,7 +468,7 @@ export function TaskCard({
       ) : (
         <View style={styles.actions}>
           {skip ? <HandButton label="Aussetzen" onPress={skip} /> : <HandButton label="Aufgeben" onPress={onGiveUp} />}
-          <HandButton label="Erledigt" onPress={onDone} filled bg={color.routine.task} />
+          <HandButton label="Erledigt" onPress={onDone} filled bg={tone} />
           <ManageButton dots={color.routine.ink} style={styles.more} label="Mehr zu dieser Aufgabe" openRef={menu} items={items} />
         </View>
       )}
@@ -513,7 +515,7 @@ export function EventCard({
   const items = menuItems({
     edit: onEdit,
     copy: onCopy,
-    stack: onStack ? { label: r.stackId ? 'Stapel wechseln' : 'Auf Stapel legen', run: onStack } : undefined,
+    stack: onStack ? { label: r.stackId ? 'Stapel wechseln' : 'Auf einen Stapel legen', run: onStack } : undefined,
     undo: r.doneToday ? onUndo : undefined,
     later: r.doneToday ? undefined : onLater,
     end: r.doneToday ? undefined : { label: 'Absagen', run: onEnd },

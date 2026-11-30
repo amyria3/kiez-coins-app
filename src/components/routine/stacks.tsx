@@ -23,7 +23,7 @@ import { stackStyles, styles as routineStyles } from './styles';
  * - `StackShelf`: „Deine Stapel“ unter dem Tag. Jeder Stapel sieht aus wie ein Stapel bei „Nach Typ sortieren“:
  *   Punkt, Name, Anzahl, darunter derselbe Kartenstapel (`DayStack`). Eine zweite Darstellung gibt es nicht.
  * - `StackChoice`: Auswahl in Formular und Dialog, vorhandene Stapel als Chips und „Neuer Stapel“ mit Namensfeld.
- * - `StackDialogHost`: „Auf Stapel legen“ aus dem Kartenmenü und der Name beim Anlegen und Umbenennen.
+ * - `StackDialogHost`: „Auf einen Stapel legen“ aus dem Kartenmenü und der Name beim Anlegen und Umbenennen.
  */
 
 /** Gewählter Stapel: vorhandener (`id`), keiner (`null`) oder neu mit Namen (`creating`) */
@@ -97,13 +97,13 @@ export function StackShelf({ shelf, actions }: { shelf: ShelfStack[]; actions: S
         <Text style={[routineStyles.groupTitle, styles.flex]} accessibilityRole="header">
           Deine Stapel
         </Text>
-        <HandButton label="Neuer Stapel" icon="plus" tone={color.text.primary} onPress={actions.onNew} />
+        <HandButton label="Neuen Stapel anlegen" icon="plus" tone={color.text.primary} onPress={actions.onNew} />
       </View>
       {shelf.length ? (
         shelf.map(({ stack, cards }) => (
           <View key={stack.id} style={stackStyles.group}>
             <View style={stackStyles.groupHead}>
-              <View style={[stackStyles.groupDot, { backgroundColor: color.routine.task }]} />
+              <View style={[stackStyles.groupDot, { backgroundColor: color.routine.stack }]} />
               <Text noTranslate style={[stackStyles.groupName, styles.name]} numberOfLines={1}>
                 {stack.name}
               </Text>
@@ -147,11 +147,11 @@ type Request =
 
 let show: ((r: Request) => void) | undefined;
 
-/** „Auf Stapel legen“: gibt die Wahl zurück, `null` bei „Abbrechen“ */
+/** „Auf einen Stapel legen“: gibt die Wahl zurück, `null` bei „Abbrechen“ */
 export function askStack(stacks: Stack[], current: string | null): Promise<StackPick | null> {
   return new Promise((resolve) => {
     if (!show) return resolve(null);
-    show({ kind: 'pick', title: current ? 'Stapel wechseln' : 'Auf Stapel legen', stacks, current, resolve });
+    show({ kind: 'pick', title: current ? 'Stapel wechseln' : 'Auf einen Stapel legen', stacks, current, resolve });
   });
 }
 
@@ -221,7 +221,7 @@ export function StackDialogHost() {
       avoidKeyboard
       buttons={
         <>
-          <Button label={request.current && !pick.creating && !pick.id ? 'Vom Stapel nehmen' : 'Speichern'} onPress={save} disabled={!changed || !pickReady(pick)} />
+          <Button label={request.current && !pick.creating && !pick.id ? 'Vom Stapel entfernen' : 'Speichern'} onPress={save} disabled={!changed || !pickReady(pick)} />
           <Button label="Abbrechen" variant="ghost" onPress={cancel} />
         </>
       }
