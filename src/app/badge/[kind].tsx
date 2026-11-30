@@ -10,7 +10,8 @@ import { SubScreen } from '../../components/Screen';
 import { Text } from '../../components/T';
 import { BADGES, badgeMeta, badgeTitle, useMyBadges, type BadgeKind } from '../../data/badges';
 import { useGoBack } from '../../lib/goBack';
-import { color, radius, space, text } from '../../theme/tokens';
+import { themed, color, radius, space, text } from '../../theme/tokens';
+import { useLook } from '../../theme/look';
 
 // Darias Entwürfe (design/abzeichen/hinweis, 01.11.2026): Lots:in und Anführer:in zeigen die Karte,
 // in die die Szene hineinragt; die übrigen zeigen die Szene mit der Kater-Sprechblase.
@@ -25,6 +26,7 @@ const CARD: Partial<Record<BadgeKind, string[]>> = {
  * Beim Öffnen gilt das Abzeichen als gesehen. Im Kiez-Look mit Darias animierter Szene (02.11.2026).
  */
 export default function NewBadgeScreen() {
+  useLook();
   const goBack = useGoBack();
   const { kind: raw } = useLocalSearchParams<{ kind: string }>();
   const kind = (BADGES.some((b) => b.kind === raw) ? raw : 'pionier') as BadgeKind;
@@ -105,7 +107,7 @@ export default function NewBadgeScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   hero: { alignItems: 'center', gap: space[16], paddingTop: space[24], paddingBottom: space[8] },
   name: { ...text.display, color: color.text.primary, textAlign: 'center' },
   scene: { width: '100%', aspectRatio: 1, alignItems: 'center', justifyContent: 'center' },
@@ -119,4 +121,4 @@ const styles = StyleSheet.create({
   about: { ...text.body, color: color.text.secondary, textAlign: 'center', marginTop: space[8] },
   cardName: { ...text.headline, color: color.text.primary, textAlign: 'center' },
   cardText: { ...text.reading, color: color.text.primary, textAlign: 'center', opacity: 0.85 },
-});
+}));

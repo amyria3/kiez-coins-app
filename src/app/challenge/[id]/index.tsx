@@ -36,12 +36,13 @@ import { useFeature } from '../../../data/unlock';
 import { coordsIfAllowed, distanceMeters, KIEZ_RADIUS_METERS, type Coords } from '../../../data/location';
 import { useChallenge, useStore } from '../../../data/store';
 import { isPostOnly, SHOW_OPERATION_NAME, type ChallengeStatus } from '../../../data/types';
-import { color, radius, size, space, stroke, text } from '../../../theme/tokens';
+import { themed, color, radius, size, space, stroke, text } from '../../../theme/tokens';
 import { askCrosspost, restoreWithChoice } from '../../../components/CrosspostDialog';
 import { crosspostTargets } from '../../../data/crosspost';
 import { t, tAbout } from '../../../data/texts';
 import { rememberMove, type MoveTarget } from '../../../data/movedPosts';
 import { useGoBack } from '../../../lib/goBack';
+import { useLook } from '../../../theme/look';
 
 const REWARD_DONE = new Set(['confirmed', 'payment_open', 'paid_marked', 'paid']);
 
@@ -58,6 +59,7 @@ const RUNNING = new Set<ChallengeStatus>(['open', 'accepted', 'reported', 'rejec
 
 /** Bereich (unter „Privat“ gelb) setzt RouteSpace zentral aus dem Post (Daria, 2026-11-15) */
 export default function ChallengeDetail() {
+  useLook();
   // `kommentare`: aus Feed oder „Deine Challenges“ direkt zu den Kommentaren
   const { id, kommentare: commentsParam } = useLocalSearchParams<{ id: string; kommentare?: string }>();
   const router = useRouter();
@@ -163,6 +165,14 @@ export default function ChallengeDetail() {
     : weAfter
       ? [weAfter, ...(extras ?? [])]
       : extras;
+  // Marken auf den Fotos wie im Feed: Me-Challenge und erledigte We-Challenge zeigen Vorher und Nachher (Daria, 2026-11-30)
+  const imageTags = isBeforeAfter
+    ? challenge.imageBefore || !challenge.imageAfter
+      ? ['Vorher', 'Nachher']
+      : ['Nachher']
+    : weAfter
+      ? ['Vorher', 'Nachher']
+      : undefined;
   const baDuration = isBeforeAfter ? beforeAfterDuration(challenge) : undefined;
   // Post nur mit Text: Blätter an der Stelle des Fotos (Daria, 07.11.2026)
   const textPages = isTextPost(challenge) ? challenge.pages : undefined;
@@ -727,6 +737,7 @@ export default function ChallengeDetail() {
       hero={textPages ? <TextHero pages={textPages} title={challenge.title} fontKey={challenge.sheetFont} /> : undefined}
       moreImages={moreImages}
       imageLabel={challenge.title.trim() || t('Foto')}
+      imageTags={textPages ? undefined : imageTags}
       photoText={challenge.type === 'photo' && image === challenge.image ? challenge.photoText : undefined}
       onBackPress={() => goBack()}
       onSharePress={canShare(challenge, currentUserId) ? () => share(challenge) : undefined}
@@ -774,7 +785,7 @@ function MenuItem({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   statusWrap: { zIndex: 10 },
   statusRow: { flexDirection: 'row', alignItems: 'center', gap: space[8] },
   flex: { flex: 1 },
@@ -815,4 +826,4 @@ const styles = StyleSheet.create({
   questions: { gap: CHAT_GAP_SAME },
   secondary: { ...text.body, color: color.text.secondary },
   naming: { gap: space[12] },
-});
+}));

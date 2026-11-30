@@ -1,9 +1,11 @@
 import { useRouter } from 'expo-router';
 
 import { ResultScreen } from '../../../../components/Screen';
+import { useLook } from '../../../../theme/look';
 
 /** Route `user/[id]/report/success`. Figma: `user/report/success`. */
 export default function UserReportSuccess() {
+  useLook();
   const router = useRouter();
   return (
     <ResultScreen

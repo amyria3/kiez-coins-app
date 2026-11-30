@@ -3,7 +3,7 @@ import { Animated, Easing, StyleSheet, View } from 'react-native';
 import { Text } from './T';
 import { SvgXml } from 'react-native-svg';
 
-import { color, space, text, groundStyle } from '../theme/tokens';
+import { themed, color, space, text, groundStyle } from '../theme/tokens';
 import { GEARS_DURATION, GEARS_VIEWBOX, gears } from './icons/gearsSvgs';
 import { t } from '../data/texts';
 
@@ -125,7 +125,7 @@ export function LoadingScreen({ label }: { label?: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   screen: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space[16], backgroundColor: color.bg.screen, ...groundStyle },
   label: { ...text.caption, color: color.text.secondary },
-});
+}));

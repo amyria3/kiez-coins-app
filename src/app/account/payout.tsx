@@ -9,12 +9,14 @@ import { SubScreen } from '../../components/Screen';
 import { isValidIban } from '../../data/format';
 import { useCurrentUser, useStore } from '../../data/store';
 import type { PayoutMethod } from '../../data/types';
-import { color, space, text } from '../../theme/tokens';
+import { themed, color, space, text } from '../../theme/tokens';
 import { useGoBack } from '../../lib/goBack';
 import { WaitForData } from '../../components/WaitForData';
+import { useLook } from '../../theme/look';
 
 /** Route `account/payout` (Push). Figma: `settings/payout`, Flow „Bounty auf Vertrauen“. */
 export default function PayoutSettings() {
+  useLook();
   return (
     <WaitForData title="Zahlungsdaten" navigation="back">
       <PayoutForm />
@@ -119,8 +121,8 @@ function PayoutForm() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   section: { gap: space[12] },
   title: { ...text.title, color: color.text.primary },
   caption: { ...text.caption, color: color.text.secondary },
-});
+}));

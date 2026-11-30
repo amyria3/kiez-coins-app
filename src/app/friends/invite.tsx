@@ -14,6 +14,7 @@ import { acceptFriendInvite, errorText, loadFriends } from '../../data/remote';
 import { useStore } from '../../data/store';
 import { t } from '../../data/texts';
 import { useGoBack } from '../../lib/goBack';
+import { useLook } from '../../theme/look';
 
 /**
  * Route `friends/invite`: Freundschaftseinladung annehmen.
@@ -23,6 +24,7 @@ import { useGoBack } from '../../lib/goBack';
  * Sind beide schon befreundet, meldet die App das (Daria, 25.10.2026).
  */
 export default function AcceptFriendInvite() {
+  useLook();
   const router = useRouter();
   const goBack = useGoBack();
   const { session } = useAuth();

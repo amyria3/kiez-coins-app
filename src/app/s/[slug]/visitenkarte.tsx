@@ -10,7 +10,8 @@ import { cardOrigin } from '../../../data/cardActions.mjs';
 import { acceptsFriends, loadPublicShowcase, showcasePublicLink, type Showcase } from '../../../data/showcase';
 import { countShowcaseVisit } from '../../../data/showcaseCard';
 import { useWideWeb, WEB_WIDE_FROM, WEB_WIDE_MAX_WIDTH } from '../../../theme/layout';
-import { color, space, groundStyle } from '../../../theme/tokens';
+import { themed, color, space, groundStyle } from '../../../theme/tokens';
+import { useLook } from '../../../theme/look';
 
 /**
  * Route `s/[slug]/visitenkarte`: die Digitale Visitenkarte für alle, auch ohne Anmeldung (Daria, 2026-11-23: eine
@@ -22,6 +23,7 @@ import { color, space, groundStyle } from '../../../theme/tokens';
  *   Die Kennung ist kein Schutz: Wer sie von Hand anhängt, sieht nur die Knöpfe zum Weitergeben.
  */
 export default function PublicBusinessCard() {
+  useLook();
   const { slug, von, via, als } = useLocalSearchParams<{ slug: string; von?: string; via?: string; als?: string }>();
   const router = useRouter();
   const { session } = useAuth();
@@ -104,9 +106,9 @@ export default function PublicBusinessCard() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   outer: { flex: 1, backgroundColor: color.bg.screen, ...groundStyle, alignItems: 'center' },
   inner: { flex: 1, width: '100%', maxWidth: WEB_WIDE_MAX_WIDTH },
   // Außen 40 px, dazu 16 px Innenabstand von SubScreen: Inhalt 1000 px breit wie kiezcoins.de/s/<kurzname>
   innerWide: { paddingHorizontal: space[40] - space[16] },
-});
+}));

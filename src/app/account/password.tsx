@@ -9,6 +9,7 @@ import { MIN_PASSWORD, useAuth } from '../../data/auth';
 import { useNudge } from '../../components/Nudge';
 import { t } from '../../data/texts';
 import { useGoBack } from '../../lib/goBack';
+import { useLook } from '../../theme/look';
 
 
 /**
@@ -16,6 +17,7 @@ import { useGoBack } from '../../lib/goBack';
  * Auch der Weg bei vergessenem Passwort: per Code anmelden, dann hier ein neues festlegen.
  */
 export default function Password() {
+  useLook();
   const goBack = useGoBack();
   const { setPassword, hasPassword } = useAuth();
   const [password, setValue] = useState('');

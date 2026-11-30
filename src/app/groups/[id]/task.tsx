@@ -11,6 +11,7 @@ import { SubScreen } from '../../../components/Screen';
 import { useStore } from '../../../data/store';
 import { useGoBack } from '../../../lib/goBack';
 import { WaitForData } from '../../../components/WaitForData';
+import { useLook } from '../../../theme/look';
 
 // Zurück führt hier dorthin, wo das Formular geöffnet wurde (meist die Gruppe), daher ohne Ziel im Knopf
 const LEAVE = 'Nichts posten und zurück';
@@ -23,6 +24,7 @@ const LEAVE = 'Nichts posten und zurück';
  * Dann gibt es nur We-Challenge und Bild: Vorher-Nachher hat einen eigenen Entwurf mit Timer.
  */
 export default function NewGroupTask() {
+  useLook();
   const { copyOf, draftId } = useLocalSearchParams<{ copyOf?: string; draftId?: string }>();
   // Nur Entwurf oder Kopie brauchen geladene Daten, eine neue Aufgabe nicht
   return (

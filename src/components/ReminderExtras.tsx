@@ -6,7 +6,7 @@ import { ClampText } from './ClampText';
 import { PlaceField } from './PlaceField';
 import { t } from '../data/texts';
 import { callPhone, openInMaps, openLink, shortLinkText } from '../lib/places';
-import { space, text } from '../theme/tokens';
+import { themed, space, text } from '../theme/tokens';
 
 export type Extras = { place: string; phone: string; link: string };
 
@@ -99,10 +99,10 @@ export function ReminderExtrasRow({ place, phone, link, ink }: { place?: string;
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   row: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space[16], rowGap: space[4] },
   item: { flexDirection: 'row', alignItems: 'center', gap: space[4], maxWidth: '100%', flexShrink: 1 },
   text: { ...text.labelSm, flexShrink: 1 },
   underline: { textDecorationLine: 'underline' },
   pressed: { opacity: 0.6 },
-});
+}));

@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { AccessibilityInfo, Animated, Easing, Modal, Platform, Pressable, StyleSheet, View, type Text as RNText } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 
-import { color, radius, size, space, text } from '../theme/tokens';
+import { themed, color, radius, size, space, text } from '../theme/tokens';
 import { useAccentColor } from '../theme/signal';
 import { isRtl, t } from '../data/texts';
 import { Frost } from './Glass';
@@ -245,7 +245,7 @@ const ICON = 22;
 /** Bis hierhin unter dem Kopf gilt ein Abschnitt als der, in dem man gerade ist */
 const CURRENT_ZONE = 160;
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   button: { width: size.touchTarget, height: size.touchTarget, alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: 0.6 },
   wrap: { position: 'absolute' },
@@ -270,4 +270,4 @@ const styles = StyleSheet.create({
   },
   asideItem: { minHeight: 36, justifyContent: 'center' },
   itemText: { ...text.bodySm, color: color.text.primary, flexShrink: 1, paddingVertical: space[6] },
-});
+}));

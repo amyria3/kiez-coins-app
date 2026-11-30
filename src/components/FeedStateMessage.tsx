@@ -2,7 +2,7 @@ import { StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 import { Text } from './T';
 
 import type { FeedState } from '../data/types';
-import { color, space, text } from '../theme/tokens';
+import { themed, color, space, text } from '../theme/tokens';
 import { Button } from './Button';
 import { KATER_MESSAGE_GAP, KaterMessage } from './KaterMessage';
 
@@ -75,9 +75,9 @@ export function FeedStateMessage({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   // Allein (z. B. in „Was Du so machst“) mit Luft oben; im Feed setzt die Liste den Zustand mittig
   top: { paddingTop: space[48] },
   hint: { ...text.body, color: color.text.secondary, textAlign: 'center' },
   button: { minWidth: 220 },
-});
+}));

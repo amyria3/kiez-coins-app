@@ -10,12 +10,12 @@ import { CALENDAR_TOP, setCalendarLevel, setCalendarMonth, setComposeDay, setFoc
 import { localeTag, t } from '../../data/texts';
 import { color, space } from '../../theme/tokens';
 import { useDesktop, usePageGutter } from '../../theme/layout';
-import { isKlartext } from '../../theme/look';
+import { appLook } from '../../theme/look';
 import { Text } from '../T';
 import { KaterCheckIn } from './checkIn';
 import { HandButton } from './cards';
 import { ComposeSlide } from './composeAside';
-import { HATCH, LEGEND_DAY } from './constants';
+import { LEGEND_DAY } from './constants';
 import { Saved } from './shared';
 import { Drifting } from './stack';
 import { styles } from './styles';
@@ -180,7 +180,7 @@ export function RoutineCalendar({
         <Text noTranslate style={styles.groupTitle}>
           {month}
         </Text>
-        {isKlartext ? null : <DayCount {...counts} />}
+        {appLook.isKlartext ? null : <DayCount {...counts} />}
       </View>
       ) : head ? (
       <Pressable
@@ -194,7 +194,7 @@ export function RoutineCalendar({
         <Text noTranslate style={styles.groupTitle}>
           {`${month} ${open ? '▴' : '▾'}`}
         </Text>
-        {isKlartext ? null : <DayCount {...counts} />}
+        {appLook.isKlartext ? null : <DayCount {...counts} />}
       </Pressable>
       ) : null}
       <Animated.View
@@ -243,7 +243,7 @@ export function RoutineCalendar({
                   <CalDay
                     key={localDate(d)}
                     date={d}
-                    kinds={isKlartext ? kindsOf(localDate(d), today, list, events, saved) : undefined}
+                    kinds={appLook.isKlartext ? kindsOf(localDate(d), today, list, events, saved) : undefined}
                     col={j}
                     today={today}
                     days={days}
@@ -260,7 +260,7 @@ export function RoutineCalendar({
       </Animated.View>
       {/* Klartext: Zählung als Legende unter dem Monat, wo man die Kreise liest. Im Kopf neben dem Monat reicht der
           Platz am Handy für Kreise und Wörter nicht. */}
-      {isKlartext && head ? <DayCount {...counts} /> : null}
+      {appLook.isKlartext && head ? <DayCount {...counts} /> : null}
       {/* Ohne Textzeile auch in der Woche ohne Zählung, aus demselben Grund */}
       {(dayBar || monthMode) && (givenUpCount || cancelledCount || calledOffCount) ? (
         // Ein Tipp öffnet den Eimer mit den beendeten Karten (Daria, 2026-11-30: „Wo sind die aufgegebenen Karten, wie
@@ -502,21 +502,21 @@ function CalDay({
           missed && styles.calDayMissed,
           isToday && !done && styles.calDayToday,
           // Klartext: heute mit zweitem Ring im Abstand, so hebt es sich von Tagen mit Einträgen ab
-          isKlartext && isToday && styles.calDayTodayDone,
+          appLook.isKlartext && isToday && styles.calDayTodayDone,
           // Klartext: Tag mit Einträgen, noch nicht geschafft: Ring in Tinte, damit die Blasen einen Rand haben
-          isKlartext && !done && !missed && !partial && !!kinds?.length && styles.calDayToday,
-          !isKlartext && picked && styles.calDayPicked,
+          appLook.isKlartext && !done && !missed && !partial && !!kinds?.length && styles.calDayToday,
+          !appLook.isKlartext && picked && styles.calDayPicked,
           // Klartext: Der gewählte Tag ist ein Kreis in Senf, kein Rechteck unter der Zahl (Daria, 2026-11-30: „Was macht
           // das Rechteck hier?“). Geschafft bleibt die Tinte, dann zeigt ein Ring in Senf die Wahl.
-          isKlartext && picked && (done ? styles.calDayPickedDone : styles.calDayPickedOn),
-          isKlartext && styles.calDayClip,
+          appLook.isKlartext && picked && (done ? styles.calDayPickedDone : styles.calDayPickedOn),
+          appLook.isKlartext && styles.calDayClip,
           fallStyle,
         ]}
       >
         {kinds?.length && size ? <Bubbles day={d} kinds={kinds} size={size} /> : null}
         {missed && size ? <Hatch id={d} size={size} /> : null}
         {partial && size ? <DayArc size={size} share={st.share} /> : null}
-        <Text noTranslate style={[styles.calNum, done && styles.calNumDone, (missed || (partial && isKlartext)) && styles.calNumMissed, isKlartext && picked && !done && styles.calNumPicked]}>
+        <Text noTranslate style={[styles.calNum, done && styles.calNumDone, (missed || (partial && appLook.isKlartext)) && styles.calNumMissed, appLook.isKlartext && picked && !done && styles.calNumPicked]}>
           {date.getDate()}
         </Text>
       </Animated.View>
@@ -540,9 +540,9 @@ export function countDays(days: RoutineDays | null, inMonth: (d: string) => bool
 
 /**
  * Farbe des Bogens: die Rolle Fortschritt (Designprinzipien, `color.progress`), in Klartext und Mono Tinte. Der helle
- * Senf der geschafften Tage in Mono trägt als schmaler Bogen auf dem grauen Kreis nicht.
+ * Senf der geschafften Tage in Mono trägt als schmaler Bogen auf dem grauen Kreis nicht. Beim Zeichnen gelesen, damit
+ * sie einem Wechsel des Looks folgt.
  */
-const ARC = color.progress.fill;
 /** Strich des Bogens; der Ring darunter hat die Stärke des Rings ausgefallener Tage */
 const ARC_LINE = 4;
 const ARC_RING = 1.5;
@@ -557,8 +557,8 @@ export function DayArc({ size, share, line = ARC_LINE }: { size: number; share: 
   const round = 2 * Math.PI * r;
   return (
     <Svg width={size} height={size} style={[StyleSheet.absoluteFill, { transform: [{ rotate: '-90deg' }] }]} pointerEvents="none">
-      <Circle cx={size / 2} cy={size / 2} r={(size - ARC_RING) / 2} stroke={ARC} strokeWidth={ARC_RING} fill="none" />
-      <Circle cx={size / 2} cy={size / 2} r={r} stroke={ARC} strokeWidth={line} fill="none" strokeLinecap="round" strokeDasharray={`${round * share} ${round}`} />
+      <Circle cx={size / 2} cy={size / 2} r={(size - ARC_RING) / 2} stroke={color.progress.fill} strokeWidth={ARC_RING} fill="none" />
+      <Circle cx={size / 2} cy={size / 2} r={r} stroke={color.progress.fill} strokeWidth={line} fill="none" strokeLinecap="round" strokeDasharray={`${round * share} ${round}`} />
     </Svg>
   );
 }
@@ -569,7 +569,7 @@ export function DayArc({ size, share, line = ARC_LINE }: { size: number; share: 
  * ausgefallen (Daria, 2026-11-30).
  */
 export function DayCount({ done, partial = 0, missed, style }: { done: number; partial?: number; missed: number; style?: object }) {
-  if (!isKlartext) return <CountLine parts={[`${done} ${t('geschafft')}`, `${partial} ${t('teilweise')}`, `${missed} ${t('ausgefallen')}`]} />;
+  if (!appLook.isKlartext) return <CountLine parts={[`${done} ${t('geschafft')}`, `${partial} ${t('teilweise')}`, `${missed} ${t('ausgefallen')}`]} />;
   return (
     <WrapOrStack style={[styles.legend, style]} line={LEGEND_ROW}>
       <View style={styles.legendItem}>
@@ -651,7 +651,7 @@ export function Hatch({ id, size, step = 6, line = 2 }: { id: string; size: numb
     <Svg width={size} height={size} style={StyleSheet.absoluteFill} pointerEvents="none">
       <Defs>
         <Pattern id={`hatch${id}`} width={step} height={step} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-          <Line x1={0} y1={0} x2={0} y2={step} stroke={HATCH} strokeWidth={line} />
+          <Line x1={0} y1={0} x2={0} y2={step} stroke={color.routine.hatch} strokeWidth={line} />
         </Pattern>
       </Defs>
       <Rect width={size} height={size} rx={size / 2} fill={`url(#hatch${id})`} />

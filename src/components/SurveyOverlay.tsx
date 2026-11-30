@@ -18,11 +18,12 @@ import {
   type SurveySnooze,
 } from '../data/survey';
 import { t } from '../data/texts';
-import { color, radius, space, stroke, text, scheme } from '../theme/tokens';
+import { themed, color, radius, space, stroke, text } from '../theme/tokens';
 import { Button } from './Button';
 import { CheckOption, RadioOption, TextField } from './Form';
 import { Text } from './T';
 import { KeyboardArea } from './Keyboard';
+import { appLook } from '../theme/look';
 
 type Draft = Partial<Record<SurveyQuestion['key'], string[]>>;
 
@@ -115,7 +116,7 @@ export function SurveyOverlay({ visible, onClose }: { visible: boolean; onClose:
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={() => snooze('tomorrow')}>
-      <BlurView intensity={18} tint={scheme} style={StyleSheet.absoluteFill} />
+      <BlurView intensity={18} tint={appLook.scheme} style={StyleSheet.absoluteFill} />
       <KeyboardArea overlay style={styles.flex}>
       <View style={[styles.backdrop, { paddingTop: insets.top + space[16], paddingBottom: insets.bottom + space[16] }]}>
         <View style={styles.card} accessibilityViewIsModal>
@@ -242,7 +243,7 @@ export function useSurveyPrompt(): [boolean, () => void] {
   return [visible, () => setVisible(false)];
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   flex: { flex: 1 },
   backdrop: {
     flex: 1,
@@ -277,4 +278,4 @@ const styles = StyleSheet.create({
   actions: { gap: space[8] },
   snooze: { alignItems: 'center', gap: space[12] },
   snoozeLabel: { ...text.body, color: color.text.primary, textDecorationLine: 'underline' },
-});
+}));

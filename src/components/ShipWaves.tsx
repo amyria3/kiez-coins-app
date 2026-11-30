@@ -5,7 +5,7 @@ import Svg, { Path, SvgXml } from 'react-native-svg';
 import { iconSvgs } from './icons/svgs';
 import { klartextSvgs } from './icons/klartextSvgs';
 import { ICON_AIR } from './icons/Icon';
-import { isKlartext } from '../theme/look';
+import { appLook } from '../theme/look';
 import { color } from '../theme/tokens';
 
 const B = 42; // Breite der Fläche
@@ -34,7 +34,7 @@ function Wave({ y, a, ms, strokeOpacity, still, tint }: { y: number; a: number; 
   return (
     <Animated.View style={{ position: 'absolute', left: 0, top: 0, transform: [{ translateX: x }] }}>
       <Svg width={B * 2 + PERIOD} height={HEIGHT}>
-        <Path d={wave(y, a)} stroke={tint} strokeWidth={isKlartext ? 1.5 : 2} strokeLinecap="round" fill="none" opacity={strokeOpacity} />
+        <Path d={wave(y, a)} stroke={tint} strokeWidth={appLook.isKlartext ? 1.5 : 2} strokeLinecap="round" fill="none" opacity={strokeOpacity} />
       </Svg>
     </Animated.View>
   );
@@ -78,7 +78,7 @@ export function ShipWaves({ tint = color.text.primary }: { tint?: string }) {
         }}
       >
         {/* Klartext: Schiff als Linie wie alle Icons, Strich 1,5 pt (Daria, 2026-11-29: „??“ zum Schiff als Fläche) */}
-        {isKlartext ? (
+        {appLook.isKlartext ? (
           <SvgXml
             xml={klartextSvgs.ship.svg(tint, (1.5 * klartextSvgs.ship.height) / SHIP_H, (ICON_AIR * klartextSvgs.ship.height) / SHIP_H)}
             width={(klartextSvgs.ship.width / klartextSvgs.ship.height) * SHIP_H + 2 * ICON_AIR}

@@ -7,12 +7,14 @@ import { Button } from '../../../../components/Button';
 import { TextField } from '../../../../components/Form';
 import { SubScreen } from '../../../../components/Screen';
 import { useChallenge, useStore } from '../../../../data/store';
-import { color, text } from '../../../../theme/tokens';
+import { themed, color, text } from '../../../../theme/tokens';
 import { useGoBack } from '../../../../lib/goBack';
 import { tAbout } from '../../../../data/texts';
+import { useLook } from '../../../../theme/look';
 
 /** Route `challenge/[id]/review/reject` (Modal). Figma: `challenge/review/reject`. */
 export default function RejectScreen() {
+  useLook();
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const goBack = useGoBack();
@@ -69,6 +71,6 @@ export default function RejectScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   title: { ...text.title, color: color.text.primary },
-});
+}));

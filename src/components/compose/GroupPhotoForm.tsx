@@ -3,7 +3,7 @@ import { Alert, StyleSheet } from 'react-native';
 
 import { useStore } from '../../data/store';
 import type { Challenge, ExtraPhoto } from '../../data/types';
-import { color, text } from '../../theme/tokens';
+import { themed, color, text } from '../../theme/tokens';
 import { Button } from '../Button';
 import { FieldGroup } from '../Content';
 import { Chip, ChipGroup, ExtraPhotos, PhotoPicker } from '../Form';
@@ -174,7 +174,7 @@ export function useGroupPhotoForm(
   return { fields, button };
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   hint: { ...text.hint, color: color.text.secondary },
   error: { ...text.hint, color: color.accent.error },
-});
+}));

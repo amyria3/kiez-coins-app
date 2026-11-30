@@ -24,10 +24,11 @@ import {
   type ProfileExtras,
 } from '../../../data/remote';
 import { useStore } from '../../../data/store';
-import { color, space, text } from '../../../theme/tokens';
+import { themed, color, space, text } from '../../../theme/tokens';
 import { t, tAbout } from '../../../data/texts';
 import { useGoBack } from '../../../lib/goBack';
 import { openLink } from '../../../lib/places';
+import { useLook } from '../../../theme/look';
 
 /**
  * Route `user/[id]` (Push). Einfache Ansicht einer anderen Person: Foto, Name, Kiez, Lob.
@@ -35,6 +36,7 @@ import { openLink } from '../../../lib/places';
  * `challengeId` gibt die Challenge an die Meldung weiter.
  */
 export default function UserProfile() {
+  useLook();
   const params = useLocalSearchParams<{ id: string; challengeId?: string }>();
   const router = useRouter();
   const goBack = useGoBack();
@@ -254,7 +256,7 @@ export default function UserProfile() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   head: { alignItems: 'center', gap: space[20], paddingTop: space[8], paddingBottom: space[16] },
   identity: { alignItems: 'center', gap: space[8] },
   name: { ...text.headline, color: color.text.primary, textAlign: 'center', marginTop: space[4] },
@@ -269,4 +271,4 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   // Deutlich abgesetzt von den Knöpfen darüber (Daria, 22.10.2026)
   list: { gap: space[8], marginTop: space[32] },
-});
+}));

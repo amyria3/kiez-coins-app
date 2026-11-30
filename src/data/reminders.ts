@@ -4,7 +4,7 @@ import { normalizeLink } from '../lib/places';
 import { supabase } from '../lib/supabase';
 import { pastDayEntries, type PastEntry, type PastRow } from './pastDay';
 import { weekStart, dayStart, isoWeekday, kindOf, localDate, addDays, routineLabel } from './reminderDates';
-export { weekStart, isoWeekday, kindOf, dayState, goalOf, plannedGoalOf, canSkip, canPostpone, outOfReachOf, localDate, addDays, dueToday, dueAt, routineLabel, capitalize, TIME, parseDate, parseUntil, dateIssue, datePartial, END_OF_DAY, isRelaxed, slackOf } from './reminderDates';
+export { weekStart, isoWeekday, kindOf, isUndated, isOnce, onlyOnStack, dayState, goalOf, plannedGoalOf, canSkip, canPostpone, outOfReachOf, localDate, addDays, dueToday, dueAt, routineLabel, capitalize, TIME, parseDate, parseUntil, dateIssue, datePartial, END_OF_DAY, isRelaxed, slackOf } from './reminderDates';
 export type { ReminderKind } from './reminderDates';
 
 /**
@@ -48,6 +48,8 @@ export type Reminder = {
   skippedToday?: boolean;
   /** Auf morgen geschoben (Daria, 2026-11-29): heute ruht sie, morgen ist sie wieder da. Nur „x-mal pro Woche“. */
   postponedToday?: boolean;
+  /** Stapel, auf dem sie liegt (Daria, 2026-11-30, Migration 20261130000300) */
+  stackId?: string;
 };
 
 export type ReminderInput = {
@@ -63,6 +65,10 @@ export type ReminderInput = {
   place?: string;
   phone?: string;
   link?: string;
+  /** Einmalig ohne Datum (Daria, 2026-11-30): `onDate` bleibt leer, ohne Uhrzeit */
+  undated?: boolean;
+  /** Stapel; `null` nimmt sie vom Stapel, fehlt das Feld, bleibt die Spalte unberührt (ohne Migration gibt es sie nicht) */
+  stackId?: string | null;
 };
 
 type Row = {
@@ -81,6 +87,7 @@ type Row = {
   phone?: string | null;
   link?: string | null;
   started_challenge_id?: string | null;
+  stack_id?: string | null;
 };
 
 /** Lädt die eigenen Erinnerungen. `null`, wenn etwas schiefgeht. */
@@ -93,9 +100,16 @@ export async function loadReminders(): Promise<Reminder[] | null> {
   if (error || !data) return null;
   // Einmalige von gestern und früher fallen aus der Liste
   const today0 = localDate();
-  const rows = (data as Row[]).filter((r) => !r.on_date || r.on_date >= today0);
-  const since = weekStart();
   const today = dayStart();
+  const dated = (data as Row[]).filter((r) => !r.on_date || r.on_date >= today0);
+  // Ohne Datum (Daria, 2026-11-30): erledigt an einem früheren Tag, fällt sie aus der Liste wie eine einmalige von gestern
+  const undatedIds = dated.filter((r) => !r.on_date && !r.per_week && !r.weekdays?.length).map((r) => r.id);
+  const { data: doneBefore } = undatedIds.length
+    ? await supabase.from('reminder_done').select('reminder_id').in('reminder_id', undatedIds).lt('done_at', today.toISOString())
+    : { data: [] as { reminder_id: string }[] };
+  const finished = new Set(((doneBefore ?? []) as { reminder_id: string }[]).map((d) => d.reminder_id));
+  const rows = dated.filter((r) => !finished.has(r.id));
+  const since = weekStart();
   const { data: done } = rows.length
     ? await supabase
         .from('reminder_done')
@@ -140,6 +154,7 @@ export async function loadReminders(): Promise<Reminder[] | null> {
       skippedThisWeek: mySkips.length,
       skippedToday: mySkips.some((d) => d.day === today0),
       postponedToday: !r.on_date && !!r.per_week && postponed[r.id] === today0,
+      stackId: r.stack_id ?? undefined,
     };
   });
 }
@@ -339,11 +354,16 @@ const extrasOf = (input: Pick<ReminderInput, 'place' | 'phone' | 'link'>) => ({
 
 export async function createReminder(input: ReminderInput): Promise<boolean> {
   const base = { want: input.want.trim(), description: input.description?.trim() || null };
-  const { error } = await supabase.from('reminders').insert({ ...rowOf(input, base), ...extrasOf(input) });
+  const { error } = await supabase.from('reminders').insert({ ...rowOf(input, base), ...extrasOf(input), ...stackOf(input) });
   return !error;
 }
 
+/** Spalte `stack_id` nur, wenn das Formular Stapel kennt: Ohne Migration fehlt sie, das Speichern klappt trotzdem */
+const stackOf = (input: Pick<ReminderInput, 'stackId'>) => (input.stackId === undefined ? {} : { stack_id: input.stackId });
+
 function rowOf(input: ReminderInput, base: { want: string; description: string | null }) {
+  // Ohne Datum: keine Art gesetzt, keine Uhrzeit (Constraint `reminders_ohne_datum_ohne_zeit`)
+  if (input.undated) return { ...base, on_date: null, at_time: null, until_time: null, required: true };
   return (
     input.onDate
       ? {
@@ -372,7 +392,7 @@ function rowOf(input: ReminderInput, base: { want: string; description: string |
 export async function replaceReminder(id: string, input: ReminderInput): Promise<boolean> {
   const base = { want: input.want.trim(), description: input.description?.trim() || null };
   const empty = { per_week: null, preferred_day: null, weekdays: null, on_date: null, at_time: null, until_time: null };
-  const { error } = await supabase.from('reminders').update({ ...empty, ...rowOf(input, base), ...extrasOf(input) }).eq('id', id);
+  const { error } = await supabase.from('reminders').update({ ...empty, ...rowOf(input, base), ...extrasOf(input), ...stackOf(input) }).eq('id', id);
   return !error;
 }
 
@@ -502,17 +522,19 @@ export function callOffToday(r: Reminder): Promise<boolean> {
 
 /**
  * Befinden des Tages (Daria, 2026-11-30: „die Angabe gern auch in der Statistik speichern“), eine Antwort je Tag in
- * `routine_moods`. Nur Du liest und schreibst sie.
+ * `routine_moods`, dazu die Antworten auf die Fragen danach (`answers`). Nur Du liest und schreibst sie.
  */
 export type Mood = 'exzellent' | 'gut' | 'geht-so' | 'krank';
-export async function saveMood(mood: Mood): Promise<boolean> {
-  const { error } = await supabase.from('routine_moods').upsert({ day: localDate(), mood }, { onConflict: 'user_id,day' });
+export async function saveCheckIn(day: string, mood: Mood, answers: string[]): Promise<boolean> {
+  const { error } = await supabase.from('routine_moods').upsert({ day, mood, answers }, { onConflict: 'user_id,day' });
   return !error;
 }
-export async function loadMood(): Promise<Mood | null | undefined> {
-  const { data, error } = await supabase.from('routine_moods').select('mood').eq('day', localDate()).maybeSingle();
+/** Befinden und Antworten eines Tages; `undefined`, wenn der Server nicht antwortet */
+export async function loadCheckIn(day: string): Promise<{ mood: Mood; answers: string[] } | null | undefined> {
+  const { data, error } = await supabase.from('routine_moods').select('mood, answers').eq('day', day).maybeSingle();
   if (error) return undefined;
-  return ((data as { mood: Mood } | null)?.mood ?? null) as Mood | null;
+  const row = data as { mood: Mood; answers: string[] | null } | null;
+  return row ? { mood: row.mood, answers: row.answers ?? [] } : null;
 }
 
 /**

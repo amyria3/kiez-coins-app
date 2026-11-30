@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
 
-import { easyPlan, ratingOf, sickPlan } from '../src/data/checkIn';
+import { easyPlan, mergeCheckIn, ratingOf, sickPlan } from '../src/data/checkIn';
 import type { Reminder } from '../src/data/reminders';
 
 // Montag, 2026-11-30, 9:40 Ortszeit
@@ -35,5 +35,32 @@ describe('sickPlan', () => {
 describe('easyPlan', () => {
   it('nennt die Vorhaben von heute ohne Termine und verschiebt nichts', () => {
     assert.deepEqual(easyPlan([joga, klavier, zahnarzt, altglas], NOW).map((x) => x.want), ['Joga', 'Klavier']);
+  });
+});
+
+describe('mergeCheckIn', () => {
+  const today = '2026-11-30';
+  it('nimmt das Befinden vom Server, wenn das Gerät nichts weiß (anderes Gerät)', () => {
+    const { day, push } = mergeCheckIn(null, { mood: 'gut', answers: ['a'] }, today);
+    assert.deepEqual(day, { day: today, mood: 'gut', answers: ['a'] });
+    assert.equal(push, false);
+  });
+  it('speichert nach, was auf dem Gerät steht und auf dem Server fehlt', () => {
+    const local = { day: today, mood: 'krank' as const, answers: ['zahnarzt'] };
+    assert.equal(mergeCheckIn(local, null, today).push, true);
+    assert.equal(mergeCheckIn(local, { mood: 'krank', answers: [] }, today).push, true);
+    assert.equal(mergeCheckIn(local, { mood: 'krank', answers: ['zahnarzt'] }, today).push, false);
+  });
+  it('hält sich ohne Server an das Gerät und speichert dann nichts', () => {
+    const { day, push } = mergeCheckIn({ day: today, mood: 'gut', answers: [] }, undefined, today);
+    assert.equal(day.mood, 'gut');
+    assert.equal(push, false);
+  });
+  it('vergisst Antworten von gestern', () => {
+    const { day } = mergeCheckIn({ day: '2026-11-29', mood: 'gut', answers: ['x'] }, null, today);
+    assert.deepEqual(day, { day: today, mood: null, answers: [] });
+  });
+  it('fragt wieder, wenn niemand geantwortet hat', () => {
+    assert.equal(mergeCheckIn(null, null, today).day.mood, null);
   });
 });

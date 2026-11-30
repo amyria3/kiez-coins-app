@@ -1,7 +1,7 @@
 import { Animated, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
-import { color, space, text } from '../theme/tokens';
+import { themed, color, space, text } from '../theme/tokens';
 import { t } from '../data/texts';
 import type { Challenge, User } from '../data/types';
 import { hiddenText, useHideName } from './AuthorRow';
@@ -96,7 +96,7 @@ export function PostMeta({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   // Bündig mit dem Text darunter; Abstand zur Karte gibt die Karte, zum Text darunter diese Zeile
   row: { paddingHorizontal: space[4], paddingBottom: space[8] },
   layer: { position: 'absolute', top: 0, left: space[4], right: space[4] },
@@ -104,4 +104,4 @@ const styles = StyleSheet.create({
   layerFlush: { left: 0, right: 0 },
   line: { ...text.meta, color: color.text.secondary },
   name: { ...text.meta, color: color.text.primary },
-});
+}));

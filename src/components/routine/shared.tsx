@@ -7,7 +7,7 @@ import { localDate } from '../../data/reminders';
 import { useCalendarShown } from '../../data/routineView';
 import { type ShowcaseEvent } from '../../data/showcase';
 import { styles } from './styles';
-import { handDrawn } from '../../theme/look';
+import { appLook } from '../../theme/look';
 
 /**
  * Routine im Kiez-Look (Daria, 2026-11-12), nach der Vorlage „ListEasy“: oben der Kalender, darunter drei Gruppen
@@ -116,7 +116,7 @@ export const PageLock = createContext<(on: boolean) => void>(() => {});
 const TILTS = [-1.4, 0.9, -0.5, 1.6, -1.1, 0.4, 1.2, -0.8];
 export function tiltOf(key: string): number {
   // Mono: Karten liegen gerade (Daria, 2026-11-25: „ohne handgezeichnete Elemente“)
-  if (!handDrawn) return 0;
+  if (!appLook.handDrawn) return 0;
   let h = 0;
   for (const c of key) h = (h * 31 + c.charCodeAt(0)) | 0;
   return TILTS[Math.abs(h) % TILTS.length];
@@ -125,7 +125,7 @@ export function tiltOf(key: string): number {
 /** Leichter, fester Versatz nach links oder rechts je Karte im Stapel (Daria, 2026-11-28: „links und rechts verschieben“) */
 const SHIFTS = [-5, 4, -2, 6, -4, 2, 5, -6];
 export function shiftOf(key: string): number {
-  if (!handDrawn) return 0;
+  if (!appLook.handDrawn) return 0;
   let h = 0;
   for (const c of key) h = (h * 31 + c.charCodeAt(0)) | 0;
   return SHIFTS[(Math.abs(h) >> 3) % SHIFTS.length];

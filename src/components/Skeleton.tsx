@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, StyleSheet, View } from 'react-native';
 
-import { color, radius, size, space } from '../theme/tokens';
+import { themed, color, radius, size, space } from '../theme/tokens';
 
 /** Sanftes Pulsieren der Deckkraft (0,5 ↔ 1, 1 s). Bei „Bewegung reduzieren“ ohne Animation. */
 function usePulse() {
@@ -59,7 +59,7 @@ export function SkeletonTopItem() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   post: { padding: space[12], gap: space[12] },
   authorRow: { flexDirection: 'row', alignItems: 'center', gap: space[8] },
   avatar: { width: size.avatar, height: size.avatar, borderRadius: radius.full, backgroundColor: color.bg.surface },
@@ -68,4 +68,4 @@ const styles = StyleSheet.create({
   media: { width: '100%', aspectRatio: 1, borderRadius: radius.md, backgroundColor: color.bg.surface },
   topItem: { width: size.thumbnail, alignItems: 'center', gap: space[4] },
   thumbnail: { width: size.thumbnail, height: size.thumbnail, borderRadius: radius.full, backgroundColor: color.bg.surface },
-});
+}));

@@ -14,6 +14,7 @@ import { useNudge } from '../../components/Nudge';
 import { t } from '../../data/texts';
 import { homeAfterOnboarding } from '../../data/pendingInvite';
 import { useGoBack } from '../../lib/goBack';
+import { useLook } from '../../theme/look';
 
 /** Supabase verschickt je nach Projekteinstellung 6 bis 8 Ziffern (Standard: 6). */
 const MIN_DIGITS = 6;
@@ -24,6 +25,7 @@ const MAX_DIGITS = 8;
  * Danach: bekanntes Konto mit fertigem Onboarding direkt in den Feed, sonst weiter zum Deckname.
  */
 export default function Code() {
+  useLook();
   const router = useRouter();
   const goBack = useGoBack();
   const { existing } = useLocalSearchParams<{ existing?: string }>();

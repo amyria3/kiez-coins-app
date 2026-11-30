@@ -8,7 +8,7 @@ import { isRtl, t } from '../data/texts';
 import { labelCap, restLayouts, segmentPad, tracksOf, type SegmentMetrics, type SegmentSpace } from '../lib/segmentTracks';
 import { useDesktop } from '../theme/layout';
 import { useAccentColor, usePrivateSignal } from '../theme/signal';
-import { color, motion, radius, space, stroke, text, shapes } from '../theme/tokens';
+import { themed, color, motion, radius, space, stroke, text, shapes } from '../theme/tokens';
 
 /**
  * Der eine Umschalter der App (2026-11-30, Daria: „zentral klären, nicht random an dieser einen Stelle“).
@@ -460,7 +460,7 @@ const labelColor = (pos: Pos, i: number, on: string) =>
     extrapolate: 'clamp',
   });
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'stretch', gap: space[8], width: '100%' },
   // Ebene für Spur, Knopf und Strich: Lagen zählen von links, auch bei Rechts nach links
   // iOS/Android tauschen sonst links und rechts; im Browser zählt `left` ohnehin von links
@@ -481,4 +481,4 @@ const styles = StyleSheet.create({
   noShrink: { flexShrink: 0 },
   measure: { position: 'absolute', left: 0, top: 0, opacity: 0, flexDirection: 'row' },
   planned: { opacity: 0.6 },
-});
+}));

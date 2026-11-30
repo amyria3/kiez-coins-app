@@ -5,7 +5,7 @@ import { myEdensteine } from '../data/groups';
 import { useStore } from '../data/store';
 import type { Group } from '../data/types';
 import { t } from '../data/texts';
-import { color, markerShape, size, space, text, withAlpha } from '../theme/tokens';
+import { themed, color, markerShape, size, space, text, withAlpha } from '../theme/tokens';
 import { LivingCrystal } from './icons/Brand';
 import { Icon } from './icons/Icon';
 
@@ -15,9 +15,6 @@ import { Icon } from './icons/Icon';
  * statt Kästen, feine Mono-Beschriftungen, viel Luft. Schmal steht jede Gruppe als Zeile im Register (`GroupRow`),
  * breit links das Verzeichnis und rechts eine Gruppe groß (`GroupIndex`).
  */
-
-/** Feine Linie zwischen Zeilen und Feldern, auf dem Grund sichtbar */
-const RULE = withAlpha(color.text.primary, 0.16);
 
 /** Laufende Nummer „01“ */
 const nr = (i: number) => String(i + 1).padStart(2, '0');
@@ -172,7 +169,10 @@ export function GroupIndex({ groups, picked, onPick, onFeed, onManage }: IndexPr
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => {
+  /** Feine Linie zwischen Zeilen und Feldern, auf dem Grund sichtbar */
+  const rule = withAlpha(color.text.primary, 0.16);
+  return StyleSheet.create({
   pressed: { opacity: 0.7 },
   flex: { flex: 1, gap: space[8] },
   nr: { ...text.meta, color: color.text.secondary, width: 32 },
@@ -181,7 +181,7 @@ const styles = StyleSheet.create({
   eden: { flexDirection: 'row', alignItems: 'center', gap: space[8], minHeight: 40 },
   edenValue: { ...text.metricSm, color: color.text.primary },
   // A: Zeilen mit einer Linie darüber, innen eng (8 bis 16), zwischen zwei Gruppen 24 oben und unten
-  row: { flexDirection: 'row', alignItems: 'flex-start', paddingVertical: space[24], borderTopWidth: 1, borderTopColor: RULE },
+  row: { flexDirection: 'row', alignItems: 'flex-start', paddingVertical: space[24], borderTopWidth: 1, borderTopColor: rule },
   rowMain: { flex: 1, gap: space[12] },
   rowHead: { flexDirection: 'row', alignItems: 'flex-start', gap: space[16] },
   links: { flexDirection: 'row', alignItems: 'center', gap: space[32] },
@@ -194,25 +194,26 @@ const styles = StyleSheet.create({
   index: { flexDirection: 'row', alignItems: 'stretch', gap: space[48] },
   indexList: { width: 260, gap: space[24] },
   indexHead: { ...text.meta, color: color.text.secondary, paddingBottom: space[12], borderBottomWidth: 1, borderBottomColor: color.text.primary },
-  indexItem: { flexDirection: 'row', alignItems: 'center', minHeight: 52, borderBottomWidth: 1, borderBottomColor: RULE },
+  indexItem: { flexDirection: 'row', alignItems: 'center', minHeight: 52, borderBottomWidth: 1, borderBottomColor: rule },
   indexItemHover: { opacity: 0.75 },
   indexName: { flexShrink: 1, paddingHorizontal: space[8], paddingVertical: space[4], marginLeft: -space[8], ...markerShape },
   indexNameOn: { backgroundColor: color.nav.markerGroups ?? color.nav.selectedFill },
   indexTextOn: { color: color.nav.onMarker ?? color.text.primary },
   indexText: { ...text.bodyLarge, color: color.text.primary },
-  focus: { flex: 1, minWidth: 0, gap: space[32], paddingLeft: space[48], borderLeftWidth: 1, borderLeftColor: RULE },
+  focus: { flex: 1, minWidth: 0, gap: space[32], paddingLeft: space[48], borderLeftWidth: 1, borderLeftColor: rule },
   focusHead: { gap: space[12] },
   focusName: { fontFamily: text.headline.fontFamily, fontSize: 44, lineHeight: 48, letterSpacing: -1, color: color.text.primary },
   facts: { flexDirection: 'row', borderTopWidth: 1, borderTopColor: color.text.primary },
-  fact: { flex: 1, gap: space[8], paddingVertical: space[16], paddingHorizontal: space[16], borderRightWidth: 1, borderRightColor: RULE },
+  fact: { flex: 1, gap: space[8], paddingVertical: space[16], paddingHorizontal: space[16], borderRightWidth: 1, borderRightColor: rule },
   factFirst: { paddingLeft: 0 },
   factLast: { borderRightWidth: 0 },
   factValue: { ...text.metric, fontSize: 32, lineHeight: 40, color: color.text.primary },
   factText: { ...text.bodyLarge, color: color.text.primary, paddingTop: space[8] },
-  ways: { borderTopWidth: 1, borderTopColor: RULE },
-  way: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 64, borderBottomWidth: 1, borderBottomColor: RULE },
+  ways: { borderTopWidth: 1, borderTopColor: rule },
+  way: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 64, borderBottomWidth: 1, borderBottomColor: rule },
   wayLabel: { flexDirection: 'row', alignItems: 'center', gap: space[16] },
   // Beide Wörter beginnen auf einer Kante, auch wenn das Zeichen davor breiter ist
   wayIcon: { width: 72 },
   wayText: { ...text.bodyLarge, color: color.text.primary },
+});
 });

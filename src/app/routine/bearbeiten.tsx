@@ -1,6 +1,7 @@
 import { useLocalSearchParams } from 'expo-router';
 
 import { NewReminder } from './new';
+import { useLook } from '../../theme/look';
 
 /**
  * Route `routine/bearbeiten?id=…` (Daria, 2026-11-13): Erinnerung bearbeiten. Öffnet über das Menü der Karte („•••“
@@ -10,6 +11,7 @@ import { NewReminder } from './new';
  */
 /** Gehört zu „Me & Myself“: gelb wie die Routine (Daria, 2026-11-13). Theme kommt zentral über die Route. */
 export default function EditReminderScreen() {
+  useLook();
   const { id } = useLocalSearchParams<{ id: string }>();
   return <NewReminder editId={id} />;
 }

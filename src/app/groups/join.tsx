@@ -15,6 +15,7 @@ import { useStore } from '../../data/store';
 import { t } from '../../data/texts';
 import { useNudge } from '../../components/Nudge';
 import { useGoBack } from '../../lib/goBack';
+import { useLook } from '../../theme/look';
 
 /**
  * Route `groups/join`: Passcode eingeben.
@@ -23,6 +24,7 @@ import { useGoBack } from '../../lib/goBack';
  * Ist die Person schon Mitglied, meldet die App das und öffnet die Gruppe (Daria, 25.10.2026).
  */
 export default function JoinGroup() {
+  useLook();
   const router = useRouter();
   const goBack = useGoBack();
   const { session } = useAuth();

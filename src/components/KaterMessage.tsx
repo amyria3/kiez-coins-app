@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Text } from './T';
 
-import { color, space, text } from '../theme/tokens';
+import { themed, color, space, text } from '../theme/tokens';
 import { useDesktop } from '../theme/layout';
 import { KaterCircle } from './Content';
 import { type CatMood } from './icons/Brand';
@@ -65,7 +65,7 @@ const DESK_COLUMN = 320;
 /** Abstand zwischen Text und Knopf in einer Gruppe, für Inhalte in `more` */
 export const KATER_MESSAGE_GAP = space[16];
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   container: { alignItems: 'center', paddingHorizontal: space[48] },
   // Desktop (Daria, 2026-11-30: „Aufbau Flex etc“): eine Säule so breit wie ein Knopf am Desktop (`Button`, höchstens
   // 320), mittig. Text und Knöpfe stehen so auf derselben Achse wie Kater und Überschrift.
@@ -79,4 +79,4 @@ const styles = StyleSheet.create({
   title: { ...text.displaySm, color: color.text.primary, textAlign: 'center' },
   body: { ...text.body, color: color.text.secondary, textAlign: 'center' },
   detail: { ...text.caption, color: color.text.secondary, textAlign: 'center' },
-});
+}));

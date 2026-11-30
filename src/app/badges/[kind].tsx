@@ -9,7 +9,8 @@ import { SubScreen } from '../../components/Screen';
 import { Text } from '../../components/T';
 import { BADGES, badgeMeta, badgeSteps, badgeTitle, useMyBadges, type BadgeKind } from '../../data/badges';
 import { useGoBack } from '../../lib/goBack';
-import { color, space, text } from '../../theme/tokens';
+import { themed, color, space, text } from '../../theme/tokens';
+import { useLook } from '../../theme/look';
 
 /**
  * Route `badges/[kind]`: ein Abzeichen im Detail, aus „Me“ (Daria, 2026-11-02).
@@ -17,6 +18,7 @@ import { color, space, text } from '../../theme/tokens';
  * Darunter, warum die Aufgabe wichtig ist.
  */
 export default function BadgeDetailScreen() {
+  useLook();
   const goBack = useGoBack();
   const router = useRouter();
   const { kind: raw } = useLocalSearchParams<{ kind: string }>();
@@ -73,7 +75,7 @@ export default function BadgeDetailScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   icon: { alignItems: 'center', paddingVertical: space[24] },
   scene: { width: '100%', aspectRatio: 1, alignItems: 'center', justifyContent: 'center' },
   block: { gap: space[8] },
@@ -81,4 +83,4 @@ const styles = StyleSheet.create({
   hint: { ...text.captionStrong, color: color.text.secondary },
   label: { ...text.caption, letterSpacing: 1, textTransform: 'uppercase', color: color.text.secondary },
   why: { ...text.reading, color: color.text.primary },
-});
+}));

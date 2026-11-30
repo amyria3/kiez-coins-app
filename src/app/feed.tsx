@@ -70,6 +70,7 @@ import { useIntroDone } from '../lib/intro';
 import { PageSlideProvider, slideNext, takeSlide, type SlideDir } from '../lib/pageSlide';
 import { TAB_OF_PARAM, matchesTab, touchPoint, STORIES, HEADER_HIDE_MS, SEARCH_FADE_MS, PULL_SEARCH, PULL_HEADER, COMPOSE_HEADER, TAB_ORDER, ME_TABS, SWIPE_DISTANCE, EMPTY_KINDS, FeedItem } from '../components/feed/feedConstants';
 import { styles } from '../components/feed/feedStyles';
+import { useLook } from '../theme/look';
 
 /** Beim Start schon entschieden, ob die Routine aufgeht; gilt einmal pro App-Start */
 let startChecked = false;
@@ -78,6 +79,7 @@ let startChecked = false;
 const WallGap = () => <View style={styles.wallGap} />;
 
 export default function FeedScreen() {
+  useLook();
   const router = useRouter();
   const routineOn = useRoutineEnabled();
   const routineStandard = useRoutineIsStandard();

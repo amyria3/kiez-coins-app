@@ -7,7 +7,7 @@ import { t } from '../../data/texts';
 import { markCardSwipe } from '../../lib/cardSwipe';
 import { color, space } from '../../theme/tokens';
 import { useDesktop } from '../../theme/layout';
-import { handDrawn } from '../../theme/look';
+import { appLook } from '../../theme/look';
 import { Icon } from '../icons/Icon';
 import { Text } from '../T';
 import { HandButton } from './cards';
@@ -464,10 +464,10 @@ export function DayStack({ cards, enter = 0 }: { cards: ReactElement[]; enter?: 
                   key={key}
                   style={[
                     styles.slot,
-                    !handDrawn && pos > 0 && styles.slotBehind,
+                    !appLook.handDrawn && pos > 0 && styles.slotBehind,
                     {
                       zIndex: z,
-                      elevation: handDrawn ? z / 10 : 0,
+                      elevation: appLook.handDrawn ? z / 10 : 0,
                       opacity: v.o,
                       // Grenze gilt für die Karte, das Fach hat zusätzlich seinen Rand (Mono)
                       maxHeight: SLOT_EDGE ? Animated.add(v.c, SLOT_EDGE) : v.c,
@@ -504,7 +504,7 @@ export function DayStack({ cards, enter = 0 }: { cards: ReactElement[]; enter?: 
                     }}
                   >
                     <CardVeil.Provider value={pos > 0 ? veilOf(key, v) : null}>
-                      <CardHumble.Provider value={!handDrawn && pos > 0}>{card}</CardHumble.Provider>
+                      <CardHumble.Provider value={!appLook.handDrawn && pos > 0}>{card}</CardHumble.Provider>
                     </CardVeil.Provider>
                   </HeadReport>
                   </View>

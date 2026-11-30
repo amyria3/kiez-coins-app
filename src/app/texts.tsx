@@ -8,13 +8,14 @@ import { GearsLoader } from '../components/GearsLoader';
 import { SubScreen } from '../components/Screen';
 import { errorText, loadAppTexts, saveAppText, type AppTextLang, type AppTextRow } from '../data/remote';
 import { bundledTranslation, languages, loadAllLanguagePacks, loadTexts, normalizeText, t, type Lang } from '../data/texts';
-import { color, radius, space, stroke, text } from '../theme/tokens';
+import { themed, color, radius, space, stroke, text } from '../theme/tokens';
 import { useAccentColor } from '../theme/signal';
 
 // Seiten der App (Daria, 22.10.2026). Zuordnung: src/data/textSeiten.json, erzeugt von scripts/text-pages.mjs.
 // Texte, die auf mehreren Seiten stehen, haben eine eigene Gruppe: Eine Änderung gilt dann überall.
 import seitenJson from '../data/textSeiten.json';
 import { useGoBack } from '../lib/goBack';
+import { useLook } from '../theme/look';
 
 type Page =
   | 'mehrere'
@@ -82,6 +83,7 @@ const shortPlace = (place: string | null) =>
  * Tippen öffnet den Text zum Bearbeiten.
  */
 export default function Texts() {
+  useLook();
   const goBack = useGoBack();
   const [rows, setRows] = useState<AppTextRow[]>();
   const [area, setArea] = useState<Area>('alle');
@@ -261,7 +263,7 @@ export default function Texts() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   loading: { alignItems: 'center', paddingVertical: space[48] },
   section: { gap: space[8], marginTop: space[8] },
   sectionTitle: { ...text.title, color: color.text.primary },
@@ -276,4 +278,4 @@ const styles = StyleSheet.create({
   value: { ...text.body, color: color.text.primary },
   meta: { ...text.caption, color: color.text.secondary, marginTop: space[4] },
   editor: { gap: space[12], paddingTop: space[8] },
-});
+}));

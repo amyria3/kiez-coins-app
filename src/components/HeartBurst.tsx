@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, Platform, StyleSheet, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 
-import { color } from '../theme/tokens';
+import { themed, color } from '../theme/tokens';
 import { iconSvgs } from './icons/svgs';
 
 /**
@@ -118,8 +118,8 @@ export function HeartBurst() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   // Mitte der Ebene bei einem Viertel der Höhe, über dem Kater der Erfolgsseite
   layer: { position: 'absolute', top: 0, left: 0, right: 0, bottom: '50%', alignItems: 'center', justifyContent: 'center', zIndex: 1000 },
   small: { position: 'absolute' },
-});
+}));

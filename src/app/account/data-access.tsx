@@ -9,14 +9,16 @@ import { formatDateLong } from '../../data/format';
 import { errorText } from '../../data/remote';
 import { useStore } from '../../data/store';
 import { localeTag, t } from '../../data/texts';
-import { color, radius, space, text } from '../../theme/tokens';
+import { themed, color, radius, space, text } from '../../theme/tokens';
 import { useGoBack } from '../../lib/goBack';
+import { useLook } from '../../theme/look';
 
 /**
  * Route `account/data-access` (Push aus „Dein Konto“): ob jemand aus dem Team Deine Daten abgerufen hat
  * (Daria, 27.10.2026). Gezielte Abrufe stehen einzeln da, automatische Vorgänge getrennt darunter.
  */
 export default function DataAccessScreen() {
+  useLook();
   const goBack = useGoBack();
   const { mode } = useStore();
   const [entries, setEntries] = useState<DataAccess[] | null>(null);
@@ -84,7 +86,7 @@ function Entry({ entry }: { entry: DataAccess }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   entry: {
     gap: space[4],
     padding: space[12],
@@ -94,4 +96,4 @@ const styles = StyleSheet.create({
   label: { ...text.caption, color: color.text.secondary },
   body: { ...text.body, color: color.text.primary },
   secondary: { ...text.body, color: color.text.secondary },
-});
+}));

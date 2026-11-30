@@ -1,9 +1,9 @@
 // Dringlichkeit und Reihenfolge der Routine-Karten, ohne Bedienung und Speicher (aus RoutineList, 2026-11-15).
 import type { Reminder } from './reminders';
-import { addDays, dayStart, dueAt, dueToday, goalOf, isoWeekday, isRelaxed, localDate, slackOf } from './reminderDates';
+import { addDays, dayStart, dueAt, dueToday, goalOf, isOnce, isoWeekday, isRelaxed, localDate, slackOf } from './reminderDates';
 
 /** Ruht: heute erledigt, heute ausgesetzt, auf morgen geschoben oder das Wochenziel erreicht */
-export const restingOf = (r: Reminder) => r.doneToday || !!r.skippedToday || !!r.postponedToday || (!r.onDate && r.doneThisWeek >= goalOf(r));
+export const restingOf = (r: Reminder) => r.doneToday || !!r.skippedToday || !!r.postponedToday || (!isOnce(r) && r.doneThisWeek >= goalOf(r));
 export const isLater = (r: Reminder, now: Date, later: Record<string, number>) => (later[r.id] ?? 0) > now.getTime();
 
 /** Dringend (Daria, 2026-11-13): offen, nicht „später“ und in höchstens einer Stunde fällig oder schon vorbei */

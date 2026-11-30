@@ -5,7 +5,7 @@ import { setAsideExtra } from '../DesktopNav';
 import { DESKTOP_ASIDE_WIDTH, DESKTOP_DAY_COMPOSE_WIDTH, DESKTOP_DAY_WIDTH } from '../../theme/layout';
 import { bumpRoutine, setComposeDay, useComposeDay, useDayHeadHeight } from '../../data/routineView';
 import { t } from '../../data/texts';
-import { color, space } from '../../theme/tokens';
+import { themed, color, space } from '../../theme/tokens';
 import { Icon } from '../icons/Icon';
 import { Text } from '../T';
 import { ReminderForm } from './ReminderForm';
@@ -126,7 +126,7 @@ function ComposeForm({ day }: { day: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   root: { flex: 1 },
   // Kater und Kalender behalten ihre Breite und ihre rechte Kante, während die Spalte für das Formular breiter wird:
   // Sie gleiten hinaus, ohne vorher größer umzubrechen
@@ -148,4 +148,4 @@ const styles = StyleSheet.create({
   close: { width: 44, height: 44, alignItems: 'flex-end', justifyContent: 'center' },
   pressed: { opacity: 0.6 },
   save: { flexDirection: 'row', justifyContent: 'flex-end' },
-});
+}));

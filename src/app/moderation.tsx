@@ -10,9 +10,10 @@ import { SubScreen } from '../components/Screen';
 import { formatRelative } from '../data/format';
 import { errorText, loadModerationReports, setReportStatus } from '../data/remote';
 import type { ModerationReport, User } from '../data/types';
-import { color, radius, space, text } from '../theme/tokens';
+import { themed, color, radius, space, text } from '../theme/tokens';
 import { t } from '../data/texts';
 import { useGoBack } from '../lib/goBack';
+import { useLook } from '../theme/look';
 
 const reasonLabels: Record<string, string> = {
   discrimination: 'Diskriminierung',
@@ -37,6 +38,7 @@ const statusLabels: Record<ModerationReport['status'], string> = {
  * Zeigt alle Meldungen zu Personen und Challenges. Sperren und Löschen laufen im Supabase-Dashboard.
  */
 export default function Moderation() {
+  useLook();
   const router = useRouter();
   const goBack = useGoBack();
   const [data, setData] = useState<{ reports: ModerationReport[]; users: User[]; titles: Record<string, string> }>();
@@ -109,7 +111,7 @@ export default function Moderation() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   card: { gap: space[8], padding: space[16], borderRadius: radius.lg, backgroundColor: color.bg.surface },
   caption: { ...text.caption, color: color.text.secondary },
   title: { ...text.title, color: color.text.primary },
@@ -117,4 +119,4 @@ const styles = StyleSheet.create({
   description: { ...text.body, color: color.text.secondary },
   secondary: { ...text.body, color: color.text.secondary },
   actions: { gap: space[8] },
-});
+}));

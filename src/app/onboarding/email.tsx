@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { Alert, Animated, Easing, StyleSheet, View } from 'react-native';
 import { Text } from '../../components/T';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import { Button } from '../../components/Button';
 import { Explanation } from '../../components/Content';
@@ -12,12 +12,13 @@ import { MIN_PASSWORD, useAuth } from '../../data/auth';
 import { loadOwnProfile } from '../../data/remote';
 import { useStore } from '../../data/store';
 import { supabase } from '../../lib/supabase';
-import { color, motion, space, text } from '../../theme/tokens';
+import { themed, color, motion, space, text } from '../../theme/tokens';
 import { useAppDimensions } from '../../theme/layout';
 import { useNudge } from '../../components/Nudge';
 import { t } from '../../data/texts';
 import { homeAfterOnboarding } from '../../data/pendingInvite';
 import { useGoBack } from '../../lib/goBack';
+import { useLook } from '../../theme/look';
 
 const isEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 /** Supabase verschickt je nach Projekteinstellung 6 bis 8 Ziffern (Standard: 6). */
@@ -38,12 +39,16 @@ type Mode = 'choose' | 'code' | 'password';
  * Danach: bekanntes Konto mit fertigem Onboarding direkt in den Feed, sonst weiter zum Deckname.
  */
 export default function Email() {
+  useLook();
   const router = useRouter();
   const goBack = useGoBack();
   const { width } = useAppDimensions();
   const { profile, dispatch } = useStore();
   const { signInOrUpWithPassword, sendCode, verifyCode } = useAuth();
-  const [email, setEmail] = useState(profile.email);
+  // `?konto=neu`: weiteres Konto auf diesem Gerät anmelden (Dein Konto › Konto hinzufügen, 2026-11-30). Das Feld
+  // startet leer statt mit der Adresse des angemeldeten Kontos.
+  const adding = useLocalSearchParams<{ konto?: string }>().konto === 'neu';
+  const [email, setEmail] = useState(adding ? '' : profile.email);
   const [password, setPassword] = useState('');
   const [code, setCode] = useState('');
   const [mode, setMode] = useState<Mode>('choose');
@@ -180,7 +185,7 @@ export default function Email() {
   };
 
   return (
-    <SubScreen title="Anmelden" subtitle="Schritt 1 von 5" navigation="back" onLeadingPress={goBack}>
+    <SubScreen title={adding ? 'Konto hinzufügen' : 'Anmelden'} subtitle="Schritt 1 von 5" navigation="back" onLeadingPress={goBack}>
       <Explanation
         question="Wie melde ich mich an?"
         answer="Zuerst Deine E-Mail-Adresse. Du bekommst einen Code und legst Dein Passwort fest."
@@ -316,7 +321,7 @@ export default function Email() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   choices: { gap: space[8] },
   note: { ...text.body, color: color.text.secondary },
-});
+}));

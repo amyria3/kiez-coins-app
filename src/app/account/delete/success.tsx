@@ -6,9 +6,11 @@ import { salutation } from '../../../data/format';
 import { useAuth } from '../../../data/auth';
 import { useStore } from '../../../data/store';
 import { t } from '../../../data/texts';
+import { useLook } from '../../../theme/look';
 
 /** Route `account/delete/success`. Figma: `account/delete/success`. */
 export default function DeleteSuccess() {
+  useLook();
   const router = useRouter();
   const { profile, dispatch } = useStore();
   const { signOut } = useAuth();
@@ -21,9 +23,10 @@ export default function DeleteSuccess() {
           label="Zum Start"
           onPress={async () => {
             dispatch({ type: 'deleteAccount' });
-            await signOut();
+            // Weiteres Konto auf dem Gerät: Die App wechselt dorthin (2026-11-30)
+            const switched = await signOut();
             router.dismissAll();
-            router.replace('/onboarding/welcome');
+            router.replace(switched ? '/feed' : '/onboarding/welcome');
           }}
         />
       }

@@ -7,7 +7,7 @@ import { Text } from './T';
 import { formatRelative } from '../data/format';
 import type { Comment as CommentData, ImageSource, User } from '../data/types';
 import { useAccentColor, useFocusColor } from '../theme/signal';
-import { color, radius, size, space, stroke, text, withAlpha } from '../theme/tokens';
+import { themed, color, radius, size, space, stroke, text, withAlpha } from '../theme/tokens';
 import { Avatar, hiddenText, useHideName } from './AuthorRow';
 import { FloatingMenu, type Rect } from './FloatingMenu';
 import { IconButton } from './IconButton';
@@ -485,7 +485,7 @@ export function CommentSection({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   section: { gap: space[12] },
   intro: { gap: space[2], marginBottom: space[12] },
   thread: { gap: space[8] },
@@ -535,4 +535,4 @@ const styles = StyleSheet.create({
     borderColor: 'transparent',
   },
   input: { ...text.body, flex: 1, color: color.text.primary, paddingVertical: space[8], maxHeight: 120 },
-});
+}));
