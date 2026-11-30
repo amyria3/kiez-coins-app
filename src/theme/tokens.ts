@@ -875,15 +875,15 @@ const klartextOverrides = {
  * Kontraste (WCAG): Schrift 12,7 : 1 auf dem Grund, Nebenschrift 5,9 : 1 (5,2 : 1 auf Karten), Tinte auf jedem Marker über 8 : 1.
  */
 const nacht = {
-  /** Grund: dunkles Moosgrün, grau gebrochen, L 0,25. Heller geht bis etwa L 0,28, dann fällt die Nebenschrift auf
+  /** Grund: Grau-Grün, L 0,25, C 0,011 (Daria 2026-11-30: „Grau grün“). Heller geht bis etwa L 0,28, dann fällt die Nebenschrift auf
    *  Karten unter 4,5 : 1 (gemessen 2026-11-30) */
-  ground: '#1A251C',
+  ground: '#1E231F',
   /** Aufliegende Fläche: Karten, Abzüge, Leisten, Menüs */
-  surface: '#222F25',
-  surfaceHover: '#2A372D',
-  surfacePressed: '#303D33',
+  surface: '#272D28',
+  surfaceHover: '#2E352F',
+  surfacePressed: '#353B36',
   /** Feine Trennlinie */
-  hairline: '#354137',
+  hairline: '#393F3A',
   /** Schrift und Linien: Papier, 12,7 : 1 auf dem Grund */
   ink: '#E9E6DD',
   /** Nebenschrift: Papier gedämpft, 5,9 : 1 auf dem Grund, 5,2 : 1 auf der Fläche */
@@ -1025,8 +1025,8 @@ const GRAIN_SVG =
   "<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='k' color-interpolation-filters='sRGB'>" +
   "<feTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/>" +
   "<feColorMatrix values='3 0 0 0 -1 3 0 0 0 -1 3 0 0 0 -1 3 0 0 0 -1'/>" +
-  "<feComponentTransfer><feFuncR type='discrete' tableValues='0.03 0.70'/><feFuncG type='discrete' tableValues='0.06 0.80'/>" +
-  "<feFuncB type='discrete' tableValues='0.03 0.68'/><feFuncA type='table' tableValues='0.55 0 0.07'/></feComponentTransfer>" +
+  "<feComponentTransfer><feFuncR type='discrete' tableValues='0.03 0.70'/><feFuncG type='discrete' tableValues='0.04 0.74'/>" +
+  "<feFuncB type='discrete' tableValues='0.03 0.69'/><feFuncA type='table' tableValues='0.55 0 0.07'/></feComponentTransfer>" +
   "</filter><rect width='100%' height='100%' filter='url(%23k)'/></svg>";
 export const grain: string | undefined =
   isDark && Platform.OS === 'web' ? `url("data:image/svg+xml;utf8,${GRAIN_SVG}")` : undefined;
