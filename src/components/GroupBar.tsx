@@ -9,6 +9,7 @@ import { showcaseOfGroup, useShowcaseEnabled } from '../data/showcase';
 import { Avatar } from './AuthorRow';
 import { color, font, radius, size, space, stroke, text } from '../theme/tokens';
 import { FeedStateMessage } from './FeedStateMessage';
+import { Chip } from './Form';
 import { IconButton } from './IconButton';
 import { Icon } from './icons/Icon';
 import { isRtl, t } from '../data/texts';
@@ -223,14 +224,7 @@ function GroupSummary({
             </Pressable>
           ) : null}
           {showcaseId ? (
-            <Pressable
-              accessibilityRole="link"
-              onPress={() => onShowcase(showcaseId)}
-              style={({ pressed }) => [styles.chip, pressed && styles.pressed]}
-            >
-              <Text style={styles.chipText}>Schaufenster</Text>
-              <Icon name="chevron-right" size={14} color={color.text.primary} />
-            </Pressable>
+            <Chip label="Schaufenster" iconEnd="chevron-right" link onPress={() => onShowcase(showcaseId)} />
           ) : null}
         </View>
       ) : null}
@@ -273,22 +267,11 @@ const styles = StyleSheet.create({
   avatarOverlap: { marginLeft: -8 },
   more: { ...text.bodySm, color: color.text.secondary, marginLeft: space[6] },
   meta: { ...text.bodyLarge, color: color.text.secondary, flexShrink: 1 },
-  waiting: { alignSelf: 'flex-start', borderRadius: radius.full, backgroundColor: color.routine.task, paddingVertical: space[6], paddingHorizontal: space[12] },
+  // So hoch wie der Chip daneben (size.touchTarget, 2026-11-30)
+  waiting: { minHeight: size.touchTarget, justifyContent: 'center', borderRadius: radius.full, backgroundColor: color.routine.task, paddingHorizontal: space[16] },
   waitingText: { ...text.bodySm, color: color.routine.ink },
   motto: { ...text.bodyLarge, color: color.text.primary, marginTop: -space[8] },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space[8] },
-  chip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space[4],
-    borderRadius: radius.full,
-    borderWidth: stroke.thin,
-    borderColor: color.text.secondary,
-    paddingVertical: space[6] - 1,
-    paddingLeft: space[12],
-    paddingRight: space[8],
-  },
-  chipText: { ...text.bodySm, color: color.text.primary },
   compact: { paddingHorizontal: 0 },
   compactName: { ...text.bodyStrong, color: color.text.primary, flexShrink: 1 },
   menu: { borderRadius: radius.md, backgroundColor: color.bg.surface, overflow: 'hidden' },

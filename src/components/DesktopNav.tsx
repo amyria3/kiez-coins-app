@@ -498,7 +498,7 @@ function Wordmark({ initial }: { initial: boolean }) {
   const left = initial ? letters[0].x0 : WORDMARK_LEFT;
   const w = (initial ? letters[0].x1 : WORDMARK_RIGHT) - left;
   const h = WORDMARK_BOTTOM - WORDMARK_TOP;
-  const fill = color.brand.wordmark ?? WORDMARK_INK;
+  const fill = color.brand.wordmark ?? color.brand.wordmarkOriginal;
   return (
     <Svg width={(WORDMARK_HEIGHT * w) / h} height={WORDMARK_HEIGHT} viewBox={`${left} ${WORDMARK_TOP} ${w} ${h}`}>
       {letters.map((l, i) => (
@@ -510,8 +510,6 @@ function Wordmark({ initial }: { initial: boolean }) {
 /** Farbcode des Markers je Bereich (tokens.ts, `nav.markerFeed`, `nav.markerChat`, `nav.markerGroups`), sonst Senf */
 const markerOf = (icon?: IconName) =>
   icon === 'feed' ? color.nav.markerFeed : icon === 'message' ? color.nav.markerChat : icon === 'behausung' ? color.nav.markerGroups : undefined;
-/** Schriftfarbe wie in assets/marke/wortbildmarke.svg, wenn der Look keine eigene setzt */
-const WORDMARK_INK = '#7E94FF';
 const WORDMARK_HEIGHT = 30;
 /** Kater der Wortbildmarke: so hoch wie ein Eintrag ohne Rand */
 const BRAND_CAT = 44;

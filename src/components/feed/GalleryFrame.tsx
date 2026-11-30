@@ -1,7 +1,7 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 
-import { cardState, color, size, space } from '../../theme/tokens';
+import { cardState, color, size, space, withAlpha } from '../../theme/tokens';
 import { isKlartext, isLight } from '../../theme/look';
 import { SHEET_RATIO } from '../TextSheets';
 
@@ -34,7 +34,10 @@ export const GalleryWall = Wall.Provider;
 const alwaysFramed = isKlartext;
 
 /** Steht der Post gerade gerahmt? Dann sind seine Bilder eckig. */
-export const useGalleryFramed = () => alwaysFramed || (useContext(Wall) > 0 && framedLook);
+export function useGalleryFramed() {
+  const wall = useContext(Wall);
+  return alwaysFramed || (wall > 0 && framedLook);
+}
 
 /** Tinte auf dem Papier des Rahmens */
 const INK = '#161616';
@@ -164,7 +167,7 @@ const styles = StyleSheet.create({
   frame: {
     padding: FRAME,
     backgroundColor: PAPER,
-    boxShadow: '0 18px 40px rgba(0, 0, 0, 0.45)',
+    boxShadow: `0 18px 40px ${withAlpha(color.shade.black, 0.45)}`,
     // Luft zum Text unter dem Bild
     marginBottom: space[16],
   },

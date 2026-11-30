@@ -11,6 +11,7 @@ import { apkDownloadUrl, fetchRelease, installedVersionCode } from '../data/appR
 import { useAuth } from '../data/auth';
 import { useStore } from '../data/store';
 import { color, radius, space, text } from '../theme/tokens';
+import { Button } from './Button';
 import { KaterCircle } from './Content';
 
 /**
@@ -95,9 +96,7 @@ export function UpdateHint() {
         <View style={styles.body}>
           <Text style={styles.title}>{hint.required ? 'Diese Version ist zu alt.' : 'Jo, meine Friends haben eine neue Version für Dich!'}</Text>
           <Text style={styles.steps}>Lade sie herunter und installiere sie über die alte. Deine Daten bleiben.</Text>
-          <Pressable onPress={download} disabled={busy} style={[styles.button, busy && styles.busy]} accessibilityRole="button">
-            <Text style={styles.buttonText}>Herunterladen</Text>
-          </Pressable>
+          <Button label="Herunterladen" onPress={download} busy={busy} style={styles.button} />
         </View>
         {hint.required ? null : (
           <Pressable onPress={close} hitSlop={12} accessibilityRole="button" accessibilityLabel={t('Hinweis schließen')}>
@@ -134,14 +133,6 @@ const styles = StyleSheet.create({
   body: { flex: 1, gap: space[6] },
   title: { ...text.cardTitleCompact, color: color.text.primary },
   steps: { ...text.body, color: color.text.secondary },
-  button: {
-    alignSelf: 'flex-start',
-    marginTop: space[4],
-    backgroundColor: color.accent.primary,
-    borderRadius: radius.md,
-    paddingVertical: space[8],
-    paddingHorizontal: space[16],
-  },
-  busy: { opacity: 0.6 },
-  buttonText: { ...text.buttonDarkOnLight, color: color.text.onAccent },
+  // Der Hauptknopf der App (Button), links unter dem Text (2026-11-30)
+  button: { alignSelf: 'flex-start', marginTop: space[4] },
 });

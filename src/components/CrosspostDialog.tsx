@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { CROSSPOST_PLATFORMS, crosspostTargets, type LivePlatform } from '../data/crosspost';
 import { t } from '../data/texts';
-import { color, radius, space, text } from '../theme/tokens';
+import { color, space, text } from '../theme/tokens';
 import { Button } from './Button';
 import { Toggle } from './Form';
-import { Frost } from './Glass';
+import { Dialog } from './Dialog';
 import { Text } from './T';
 
 /**
@@ -72,12 +72,22 @@ export function CrosspostDialogHost() {
       : t('Die Challenge kommt zurück in den Feed, nur in KiezCoins.');
 
   return (
-    <Frost scrim style={styles.backdrop} contentStyle={styles.center}>
-      <Pressable style={StyleSheet.absoluteFill} accessibilityLabel={t('Schließen')} onPress={() => close(null)} />
-      <Frost style={styles.card} contentStyle={styles.inner}>
-        <View accessibilityRole="alert" accessibilityViewIsModal style={styles.alert}>
-          <Text style={[text.title, styles.title]}>{isDelete ? 'Challenge löschen?' : 'Challenge wiederherstellen?'}</Text>
-          <Text noTranslate style={[text.body, styles.message]}>{message}</Text>
+    <Dialog
+      title={isDelete ? 'Challenge löschen?' : 'Challenge wiederherstellen?'}
+      message={message}
+      messageNoTranslate
+      onDismiss={() => close(null)}
+      buttons={
+        <>
+          <Button
+            label={isDelete ? 'Löschen' : 'Wiederherstellen'}
+            variant={isDelete ? 'danger' : 'primary'}
+            onPress={() => close(selected)}
+          />
+          <Button label="Abbrechen" variant="ghost" onPress={() => close(null)} />
+        </>
+      }
+    >
           <Text style={[text.caption, styles.message, styles.section]}>
             {isDelete ? 'Auch löschen auf' : 'Wieder posten auf'}
           </Text>
@@ -91,30 +101,14 @@ export function CrosspostDialogHost() {
               />
             </View>
           ))}
-          <View style={styles.buttons}>
-            <Button
-              label={isDelete ? 'Löschen' : 'Wiederherstellen'}
-              variant={isDelete ? 'danger' : 'primary'}
-              onPress={() => close(selected)}
-            />
-            <Button label="Abbrechen" variant="ghost" onPress={() => close(null)} />
-          </View>
-        </View>
-      </Frost>
-    </Frost>
+    </Dialog>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, zIndex: 1000 },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: space[24] },
-  card: { width: '100%', maxWidth: 360, borderRadius: radius.xl, borderWidth: 1, borderColor: color.line.hairline },
-  inner: { padding: space[24] },
-  alert: { gap: space[8] },
   title: { color: color.text.primary },
   message: { color: color.text.secondary },
   section: { marginTop: space[8] },
   row: { flexDirection: 'row', alignItems: 'center', gap: space[12] },
   flex: { flex: 1 },
-  buttons: { marginTop: space[16], gap: space[8] },
 });
