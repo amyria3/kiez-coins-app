@@ -453,7 +453,9 @@ function NavItem({
   );
   return (
     <Pressable
-      onLayout={drawnFill ? (e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height }) : undefined}
+      // Immer messen, auch wenn der Look gerade keine gezeichnete Form will: Beim Wechsel ohne Neuladen (Mono → Kiez) fehlte
+      // sonst die Größe, und „Etwas posten“ stand weiß ohne Fläche da (Daria, 2026-11-30: „Uuups“)
+      onLayout={filled ? (e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height }) : undefined}
       accessibilityRole={filled ? 'button' : 'tab'}
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityState={filled ? undefined : { selected }}
