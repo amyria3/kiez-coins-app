@@ -460,17 +460,19 @@ export function callOffToday(r: Reminder): Promise<boolean> {
 
 /**
  * Befinden des Tages (Daria, 2026-11-30: „die Angabe gern auch in der Statistik speichern“), eine Antwort je Tag in
- * `routine_moods`. Nur Du liest und schreibst sie.
+ * `routine_moods`, dazu die Antworten auf die Fragen danach (`answers`). Nur Du liest und schreibst sie.
  */
 export type Mood = 'exzellent' | 'gut' | 'geht-so' | 'krank';
-export async function saveMood(mood: Mood): Promise<boolean> {
-  const { error } = await supabase.from('routine_moods').upsert({ day: localDate(), mood }, { onConflict: 'user_id,day' });
+export async function saveCheckIn(day: string, mood: Mood, answers: string[]): Promise<boolean> {
+  const { error } = await supabase.from('routine_moods').upsert({ day, mood, answers }, { onConflict: 'user_id,day' });
   return !error;
 }
-export async function loadMood(): Promise<Mood | null | undefined> {
-  const { data, error } = await supabase.from('routine_moods').select('mood').eq('day', localDate()).maybeSingle();
+/** Befinden und Antworten eines Tages; `undefined`, wenn der Server nicht antwortet */
+export async function loadCheckIn(day: string): Promise<{ mood: Mood; answers: string[] } | null | undefined> {
+  const { data, error } = await supabase.from('routine_moods').select('mood, answers').eq('day', day).maybeSingle();
   if (error) return undefined;
-  return ((data as { mood: Mood } | null)?.mood ?? null) as Mood | null;
+  const row = data as { mood: Mood; answers: string[] | null } | null;
+  return row ? { mood: row.mood, answers: row.answers ?? [] } : null;
 }
 
 /**
