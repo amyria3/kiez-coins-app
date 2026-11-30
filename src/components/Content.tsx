@@ -3,8 +3,7 @@ import { AccessibilityInfo, Animated, Easing, Platform, Pressable, StyleSheet, V
 import { Image } from 'expo-image';
 import { Text } from './T';
 
-import { color, radius, space, stroke, text, withAlpha } from '../theme/tokens';
-import { isKlartext, isLight, isMono } from '../theme/look';
+import { bubbles, color, radius, space, stroke, text, withAlpha } from '../theme/tokens';
 import { useColumnGap } from '../theme/layout';
 import { isRtl, t as translate, useTexts } from '../data/texts';
 import { openLink } from '../lib/places';
@@ -16,6 +15,9 @@ import { IconButton } from './IconButton';
 import { useSectionHeading } from './SectionIndex';
 import { HandFrame } from './HandFrame';
 import { FANCY_BACKDROP, FancyFill, useKaterBreath } from './FancyFill';
+
+/** Jede Blase in gezeichneter Form (`bubbles.frame`) */
+const drawn = bubbles.frame === 'drawn';
 
 // Systemmeldungen als hellblaue Chatblase der App, wie die Antworten auf die Fragen; Icon dunkel wie der Text, nur bei Warnungen (Daria, 2026-11-09)
 const SKY_TEXT = color.system.text;
@@ -170,12 +172,12 @@ function UserBubble({
         styles.question,
         on && styles.questionOpen,
         on && { backgroundColor: glow.backgroundColor, transform: [{ scale: glow.scale }] },
-        isKlartext && styles.bubbleDrawn,
+        drawn && styles.bubbleDrawn,
       ]}
     >
       {/* Klartext: jede Blase in derselben gezeichneten Form (Daria, 2026-11-29: „Wieder nicht einheitlich. Das nervt.“).
           Frage weiß mit Linie, gestellt in Tinte gefüllt wie eine eigene Nachricht im Chat. Spitze rechts. */}
-      {isKlartext ? <HandFrame fill={on ? color.text.primary : color.bg.screen} line={color.text.primary} seed={children.length} tail="right" /> : null}
+      {drawn ? <HandFrame fill={on ? color.text.primary : color.bg.screen} line={color.text.primary} seed={children.length} tail="right" /> : null}
       <Pressable
         accessibilityRole="button"
         accessibilityState={accessibilityState}
@@ -426,20 +428,20 @@ export function SystemAvatar() {
       {/* Klartext: ein Pixel Rand rundum, damit die nach außen geschobene Linie nicht abgeschnitten wird. Die Krabbe
           bleibt gleich groß, der Rand ragt über den Platz hinaus. */}
       <Svg
-        width={isKlartext ? (KRABBE_WIDTH * (w + 2)) / w : KRABBE_WIDTH}
-        height={isKlartext ? (KRABBE_WIDTH * (h + 2)) / w : (KRABBE_WIDTH * h) / w}
-        viewBox={isKlartext ? `-1 -1 ${w + 2} ${h + 2}` : `0 0 ${w} ${h}`}
-        style={isKlartext ? { margin: -KRABBE_WIDTH / w } : undefined}
+        width={bubbles.crabOutline ? (KRABBE_WIDTH * (w + 2)) / w : KRABBE_WIDTH}
+        height={bubbles.crabOutline ? (KRABBE_WIDTH * (h + 2)) / w : (KRABBE_WIDTH * h) / w}
+        viewBox={bubbles.crabOutline ? `-1 -1 ${w + 2} ${h + 2}` : `0 0 ${w} ${h}`}
+        style={bubbles.crabOutline ? { margin: -KRABBE_WIDTH / w } : undefined}
       >
-        {isKlartext ? <Path d={KRABBE_RAND} fill={color.bg.screen} /> : null}
+        {bubbles.crabOutline ? <Path d={KRABBE_RAND} fill={color.bg.screen} /> : null}
         {pixels.map(({ x, y, v }) =>
           // Klartext: die äußere Pixelkante ersetzt die gezeichnete Linie
-          isKlartext && v === 1 ? null : (
+          bubbles.crabOutline && v === 1 ? null : (
             // etwas überlappend, damit beim Skalieren keine Haarlinien zwischen den Pixeln entstehen
             <Rect key={`${x}-${y}`} x={x} y={y} width={1.04} height={1.04} fill={KRABBE_COLOR[v]} />
           ),
         )}
-        {isKlartext ? (
+        {bubbles.crabOutline ? (
           <Path d={KRABBE_RAND} fill="none" stroke={color.text.primary} strokeWidth={(stroke.primary * w) / KRABBE_WIDTH} strokeLinejoin="round" />
         ) : null}
       </Svg>
@@ -496,12 +498,12 @@ export function Notice({
       style={[
         styles.notice,
         styles.noticeSky,
-        { backgroundColor: isKlartext ? 'transparent' : sky.backgroundColor, transform: [{ scale: sky.scale }] },
+        { backgroundColor: drawn ? 'transparent' : sky.backgroundColor, transform: [{ scale: sky.scale }] },
       ]}
       accessibilityRole={variant === 'warning' ? 'alert' : undefined}
     >
       {/* Klartext: Blase als gezeichnete Linie, weiß auf Weiß war sie unsichtbar (Daria, 2026-11-29: „seltsames Layout, vlt Blase als Linie“) */}
-      {isKlartext ? <HandFrame fill={color.bg.screen} line={ink} seed={message.length} tail /> : null}
+      {drawn ? <HandFrame fill={color.bg.screen} line={ink} seed={message.length} tail /> : null}
       {/* Kiez-Look: Icon nur bei Warnungen, sonst sähen Warnung und Info gleich aus (Daria, 2026-11-09).
           Feste Größe, sonst schrumpft das Icon neben langem Text. */}
       {variant === 'warning' ? (
@@ -583,10 +585,10 @@ function SkyAnswer({ answer }: { answer: string }) {
   return (
     <FromSystem style={styles.afterChange} opacity={sky.opacity}>
       <Animated.View
-        style={[styles.answer, styles.answerSky, { backgroundColor: sky.backgroundColor, transform: [{ scale: sky.scale }] }, isKlartext && styles.bubbleDrawn]}
+        style={[styles.answer, styles.answerSky, { backgroundColor: sky.backgroundColor, transform: [{ scale: sky.scale }] }, drawn && styles.bubbleDrawn]}
       >
         {/* Klartext: Antwort der Krabbe wie jede Systemblase, weiß mit gezeichneter Linie (Daria, 2026-11-29) */}
-        {isKlartext ? <HandFrame fill={color.bg.screen} line={color.text.primary} seed={answer.length} tail /> : null}
+        {drawn ? <HandFrame fill={color.bg.screen} line={color.text.primary} seed={answer.length} tail /> : null}
         <LinkedText style={[styles.answerText, styles.answerTextSky]} value={answer} />
       </Animated.View>
     </FromSystem>
@@ -704,13 +706,14 @@ export function KaterCard({
   const role = onPress ? ('button' as const) : undefined;
   // Mono (Daria, 2026-11-28: „Same moving gradient for bubble and icon? Otherwise it's same color like calendar card“):
   // Die Blase bekommt den Verlauf des Kater-Kreises und atmet im selben Takt mit ihm
-  const breath = useKaterBreath(isMono);
+  const katerFancy = bubbles.kater === 'fancy';
+  const breath = useKaterBreath(katerFancy);
   const bubble = (content: ReactNode, opts: { title?: string; close?: boolean; tail: boolean; seed: number; wide: boolean }) => (
-    <Pressable accessibilityRole={role} accessibilityHint={accessibilityHint} onPress={onPress} disabled={!onPress} style={[styles.katerBubble, opts.wide && styles.katerBubbleInColumn, floating && styles.katerBubbleSolid, isMono && styles.katerBubbleGradient, isKlartext && styles.katerBubbleDrawn]}>
+    <Pressable accessibilityRole={role} accessibilityHint={accessibilityHint} onPress={onPress} disabled={!onPress} style={[styles.katerBubble, opts.wide && styles.katerBubbleInColumn, floating && styles.katerBubbleSolid, katerFancy && styles.katerBubbleGradient, drawn && styles.katerBubbleDrawn]}>
       {/* Klartext: Blase mit gezeichneter Linie wie die Hinweise (Daria, 2026-11-29: „Bewusste abweichung, dass diese Sprechblase keinen Rand hat?“).
           Weiß statt Gelb: Gelb mit Linie wirkte wie ein Klebezettel neben dem lila Kater („nicht zufrieden, irgendwie“) */}
-      {isKlartext ? <HandFrame fill={color.bg.screen} line={color.text.primary} seed={opts.seed} tail={opts.tail} /> : null}
-      {isMono ? <FancyFill pulse={breath} /> : null}
+      {drawn ? <HandFrame fill={color.bg.screen} line={color.text.primary} seed={opts.seed} tail={opts.tail} /> : null}
+      {katerFancy ? <FancyFill pulse={breath} /> : null}
       <View style={styles.speechTexts}>
         {opts.title ? <Text style={styles.speechTitle}>{opts.title}</Text> : null}
         <Text style={styles.katerText}>{content}</Text>
@@ -731,14 +734,14 @@ export function KaterCard({
   if (!then?.length) {
     return (
       <View style={styles.katerRow}>
-        <KaterCircle size={KATER_AVATAR} pulse={isMono ? breath : undefined} />
+        <KaterCircle size={KATER_AVATAR} pulse={katerFancy ? breath : undefined} />
         {bubble(children, { title, close: true, tail: true, seed: 1, wide: false })}
       </View>
     );
   }
   return (
     <View style={styles.katerRow}>
-      <KaterCircle size={KATER_AVATAR} pulse={isMono ? breath : undefined} />
+      <KaterCircle size={KATER_AVATAR} pulse={katerFancy ? breath : undefined} />
       <View style={styles.katerColumn}>
         {bubble(children, { title, close: true, tail: false, seed: 1, wide: true })}
         {then.map((line, i) => (
@@ -777,8 +780,8 @@ const randomBetween = (a: number, b: number) => a + Math.random() * (b - a);
 /** Kater im Ring (heller Grund): Größe und Versatz nach unten, damit die Ohren im Ring bleiben */
 const RING_SCALE = 0.86;
 const RING_SHIFT = (1 - RING_SCALE) / 2;
-/** Kater im Ring nur in Klartext und Light; Mono und Nacht tragen die Bildmarke mit ihrem Grund */
-const RINGED = isLight && !isMono;
+/** Kater im Ring auf hellem Grund (`bubbles.katerRing`) */
+const RINGED = bubbles.katerRing;
 
 export function KaterCircle({ size = CIRCLE_SIZE, bg, pulse: shared, glass }: { size?: number; bg?: string; pulse?: Animated.Value; glass?: string } = {}) {
   const [still, setStill] = useState<boolean | null>(null);
