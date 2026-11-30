@@ -176,7 +176,7 @@ export function KaterCheckIn({ line, list }: { line: string; list: Reminder[] })
     return <Ask question={t('{want} {when}: Warst Du da?', { when: whenOf(appointment.day), want: capitalize(appointment.want) })} replies={ATTENDED} onPick={pick} />;
   }
 
-  // 2. Wie geht's Dir heute?
+  // 2. Wie geht’s?
   if (!mood) {
     const pick = async (m: Mood) => {
       pickMood(m);
