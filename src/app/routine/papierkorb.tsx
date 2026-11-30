@@ -32,7 +32,10 @@ export default function Papierkorb() {
   const { desktop } = useDesktop();
   // Schmale Vorlage wie der Tag (Daria, 2026-11-30: „Hier schmales Layout“): Name und „Zurückholen“ stehen nah
   // beieinander statt 400 px auseinander, die Luft geht nach außen
-  useDesktopContentWidth(desktop ? DESKTOP_DAY_WIDTH + 2 * gutter : undefined);
+  // Seit 2026-12-01 („Immer noch zu viel Platz, brauchen wir ein weiteres Layout?“): Keine neue Vorlage, die Mitte
+  // nimmt die gemessene Breite der Liste an, höchstens die des Tages, mindestens die Säule der Abschlussseiten (320)
+  const [listW, setListW] = useState(0);
+  useDesktopContentWidth(desktop ? Math.min(DESKTOP_DAY_WIDTH, Math.max(MIN_COLUMN, Math.ceil(listW))) + 2 * gutter : undefined);
   const [items, setItems] = useState<EndedReminder[] | null | undefined>(undefined);
   const [busy, setBusy] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
@@ -57,7 +60,7 @@ export default function Papierkorb() {
 
   return (
     <SubScreen title="Papierkorb" navigation="back" onLeadingPress={goBack}>
-      <View style={{ gap: g.block }}>
+      <View style={[{ gap: g.block }, desktop && styles.hug]} onLayout={desktop ? (e) => setListW(e.nativeEvent.layout.width) : undefined}>
         {items === null ? <Notice variant="warning" message="Der Papierkorb lässt sich gerade nicht öffnen. Versuch es bitte gleich noch einmal." /> : null}
         {items && !items.length ? <Notice message="Der Papierkorb ist leer." /> : null}
         {GROUPS.map(({ how, label }) => {
@@ -85,9 +88,14 @@ export default function Papierkorb() {
   );
 }
 
+const MIN_COLUMN = 320;
+
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: space[16], paddingVertical: space[8] },
-  texts: { flex: 1, gap: space[2] },
+  // Desktop: Die Liste ist so breit wie ihre längste Zeile (Daria, 2026-12-01: „Immer noch zu viel Platz“). Die Knöpfe
+  // stehen untereinander in einer Flucht, 32 px hinter dem längsten Namen, statt am Rand der Spalte.
+  hug: { alignSelf: 'flex-start', maxWidth: '100%' },
+  texts: { flexGrow: 1, flexShrink: 1, flexBasis: 'auto', gap: space[2], marginRight: space[16] },
   name: { ...text.body, color: color.text.primary },
   when: { ...text.bodySm, color: color.text.secondary },
 });
