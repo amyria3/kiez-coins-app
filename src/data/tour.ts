@@ -41,11 +41,16 @@ export const tourSteps: TourStep[] = [
     title: 'Was ist eine Me-Challenge?',
     text: 'Du packst gern an, gehst mit gutem Beispiel voran oder teilst Life-Hacks und Rezepte? Dann ist das Vorher-Nachher-Format wahrscheinlich genau das Richtige für Dich.\nZeige die Ausgangslage – schieß ein Foto von vorher und starte den Timer. Wenn Du fertig bist, folgt das „Nachher“-Foto. Dein Post zeigt beides.',
   },
-  // Titel und Text von Daria (31.10.2026)
+  // Zwei Seiten zur We-Challenge, Erstellen und Annehmen, mit wenig Text (Daria, 01.12.2026). Texte von Claude
   {
     key: 'we-challenge',
-    title: 'Was ist eine We-Challenge?',
-    text: 'Hier gibt es etwas zu tun, und andere helfen mit. Du zeigst die Ausgangslage und setzt damit einen Impuls. Hier bei KiezCoins heißt das „We-Challenge“: Andere Nutzer:innen können die Challenge annehmen. Wenn sie erfolgreich sind, dokumentieren sie das Ergebnis ebenfalls mit einem Bild.',
+    title: 'Eine We-Challenge erstellen',
+    text: 'Im Kiez gibt es etwas zu tun? Fotografiere die Ausgangslage und poste sie als We-Challenge. Dann können andere mit anpacken.',
+  },
+  {
+    key: 'annehmen',
+    title: 'Eine We-Challenge annehmen',
+    text: 'Du willst mit anpacken? Nimm eine We-Challenge in Deiner Nähe an. Ist es geschafft, zeigst Du das Ergebnis mit einem Foto.',
   },
   // Nach der We-Challenge (Daria, 31.10.2026)
   // Ergänzt von Daria (29.10.2026). Titel von Claude, Text von Daria
@@ -53,13 +58,6 @@ export const tourSteps: TourStep[] = [
     key: 'bild',
     title: 'Einfach ein schönes Bild',
     text: 'Ist Dir das alles ein wenig zu viel und zu kompliziert für den Anfang? Dann poste doch einfach ein nettes Bild oder Deine Lieblingsstelle im Wald. Share the Moment (aber nur, wenn Dir danach ist).',
-  },
-  {
-    key: 'annehmen',
-    // Erst mal raus (Daria, 2026-10-31)
-    hidden: true,
-    title: 'Annehmen und anpacken',
-    text: 'Nimm eine Challenge in Deiner Nähe an, erledige sie und zeige das Ergebnis mit einem Foto. Die Person bestätigt, dann ist es geschafft.',
   },
   {
     key: 'coins',
@@ -74,18 +72,20 @@ export const tourSteps: TourStep[] = [
     title: 'Gruppen: ein Feed für Deine WG, Deine Familie oder Deinen Verein',
     text: 'Verteilt We-Challenges unter Euch und sammelt Edensteine. May the best one win!',
   },
-  // Titel von Daria, Text von Claude
+  // Titel von Daria, Text von Claude. Gestrichen (Daria, 01.12.2026)
   {
     key: 'sichtbarkeit',
+    hidden: true,
     title: 'Die Sichtbarkeit Deiner öffentlichen Posts kannst Du begrenzen',
     text: 'Schalte beim Posten „Auf einen Umkreis von 5 km begrenzen“ ein. So sehen nur Menschen in Deinem Kiez den Beitrag, nicht in „Überall“. Ändern kannst Du das später im Menü des Beitrags.',
   },
-  // Titel und Text von Claude
+  // Alle Optionen des Umschalters, beginnt mit „Du wählst:“ (Daria, 01.12.2026). Texte von Claude.
+  // Gruppen haben eine eigene Seite davor.
   {
     key: 'privat',
     mode: 'private',
-    title: 'Privat: nur für Dich',
-    text: 'Im Modus „Privat“ siehst nur Du, was Du postest. Halte fest, was Dir gefällt, ganz ohne Publikum. Du findest den Modus oben im Umschalter.',
+    title: 'Privat, Kiez oder Überall',
+    text: 'Du wählst:\n„Privat“: Das siehst nur Du.\n„Kiez“: Das sehen alle im Umkreis von 5 km.\n„Überall“: Das sehen alle, die KiezCoins nutzen.\nDen Umschalter findest Du oben im Feed.',
   },
   // Kalender und Schaufenster (Daria, 2026-11-13). Titel und Texte von Claude
   {

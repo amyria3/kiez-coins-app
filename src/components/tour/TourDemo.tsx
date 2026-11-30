@@ -10,6 +10,7 @@ import { Segments } from '../FeedHeader';
 import { PhotoPicker, SwitchRow } from '../Form';
 import { RunningBeforeAfter } from '../BeforeAfterTimer';
 import { TagTextField } from '../compose/BeforeAfterForm';
+import { TypeSwitch } from '../compose/TypeSwitch';
 import { Cat } from '../icons/Brand';
 import { CameraButton } from '../TabBar';
 import { RewardField, type RewardValue } from '../compose/RewardField';
@@ -37,7 +38,7 @@ export function TourDemo({ stepKey }: { stepKey: string }) {
     case 'me-challenge':
       return <MeDemo />;
     case 'we-challenge':
-      return <AcceptDemo sampleId="igelnest" />;
+      return <CreateDemo />;
     case 'annehmen':
       return <AcceptDemo sampleId="gruenstreifen-malibu" />;
     case 'coins':
@@ -259,6 +260,50 @@ function PostDemo() {
   );
 }
 
+/** Beitragstypen wie beim Erstellen im Kiez (ComposeSheet) */
+const TYPE_OPTIONS = [
+  { key: 'text', label: 'Text' },
+  { key: 'photo', label: 'Bild' },
+  { key: 'before_after', label: 'Me-Challenge' },
+  { key: 'individual', label: 'We-Challenge' },
+] as const;
+
+/**
+ * We-Challenge erstellen (Daria, 01.12.2026): Typ „We-Challenge“ wählen, Fotofeld mit Titel und #vorher,
+ * „Veröffentlichen“, Beitrag. Annehmen zeigt die Seite danach (`AcceptDemo`).
+ */
+function CreateDemo() {
+  const [step, setStep] = useState(0);
+  const c = sample('garten-kuf', { bountyAmount: undefined });
+  if (!c) return null;
+  if (step < 2) {
+    return (
+      <Demo cue={step === 0 ? 'Wähle „We-Challenge“' : 'Foto und Titel sind schon da. Veröffentliche die We-Challenge'}>
+        <Pad>
+          <NextStep on={step === 0}>
+            <TypeSwitch options={TYPE_OPTIONS} value={step === 0 ? 'photo' : 'individual'} onChange={(k) => k === 'individual' && setStep(1)} />
+          </NextStep>
+          {step === 1 ? (
+            <>
+              <DemoPhoto photo={c.image} title={c.title} />
+              <TagTextField label="Beschreibung" tag="#vorher" value={c.text} onChangeText={noop} maxLength={500} mentions={false} />
+              <NextStep on>
+                <Button label="Veröffentlichen" onPress={() => setStep(2)} />
+              </NextStep>
+            </>
+          ) : null}
+        </Pad>
+      </Demo>
+    );
+  }
+  return (
+    <Demo cue="So sieht Dein Kiez die We-Challenge">
+      <Post challenge={c} />
+      <Done onAgain={() => setStep(0)}>Gepostet! Jetzt können andere mit anpacken.</Done>
+    </Demo>
+  );
+}
+
 /** Me-Challenge wie in der App: Vorher-Foto, „Vorher posten“, „Timer starten“, „Nachher aufnehmen“, „Abschließen und posten“. */
 function MeDemo() {
   const [step, setStep] = useState(0);
@@ -456,21 +501,25 @@ const MODE_TABS = [
 ] as const;
 type Mode = (typeof MODE_TABS)[number]['key'];
 
-/** Privat: Umschalter wie im Feed, der Hinweis darunter wechselt mit. Der Ring zeigt auf den Umschalter, bis „Privat“ gewählt ist. */
+/**
+ * Umschalter wie im Feed, der Hinweis darunter wechselt mit (Daria, 01.12.2026: alle Optionen zeigen).
+ * Der Ring bleibt am Umschalter, bis jede Option einmal gewählt ist.
+ */
 function PrivateDemo() {
   const [mode, setMode] = useState<Mode>('kiez');
-  const [seen, setSeen] = useState(false);
+  const [seen, setSeen] = useState<Mode[]>(['kiez']);
+  const all = MODE_TABS.every((m) => seen.includes(m.key));
   const c = sample('privat-garten', mode === 'private' ? {} : { private: undefined, text: '' });
   return (
-    <Demo cue={seen ? 'Diesen Beitrag siehst nur Du' : 'Tippe auf „Privat“'}>
+    <Demo cue={all ? 'Du wählst, wer Deine Posts sieht' : 'Tippe auf jede Option'}>
       <Pad>
-        <NextStep on={!seen}>
+        <NextStep on={!all}>
           <Segments
             tabs={[...MODE_TABS]}
             selectedKey={mode}
             onChange={(k) => {
               setMode(k as Mode);
-              if (k === 'private') setSeen(true);
+              setSeen((s) => (s.includes(k as Mode) ? s : [...s, k as Mode]));
             }}
           />
         </NextStep>
