@@ -18,7 +18,8 @@ import { useStore } from '../../../data/store';
 import { t } from '../../../data/texts';
 import type { ImageSource } from '../../../data/types';
 import { useGoBack } from '../../../lib/goBack';
-import { color, radius, space, text } from '../../../theme/tokens';
+import { themed, color, radius, space, text } from '../../../theme/tokens';
+import { useLook } from '../../../theme/look';
 
 /** „2026-11-12“ und „19:00“ → Date in Ortszeit */
 const at = (date: string, time: string) => {
@@ -32,6 +33,7 @@ const at = (date: string, time: string) => {
  * Datum wie bei Erinnerungen: Heute, Morgen oder ein Datum.
  */
 export default function NewShowcaseEvent() {
+  useLook();
   const { id } = useLocalSearchParams<{ id: string }>();
   const goBack = useGoBack();
   const { currentUserId } = useStore();
@@ -164,7 +166,7 @@ export default function NewShowcaseEvent() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   image: {
     width: '100%',
     aspectRatio: 16 / 9,
@@ -178,4 +180,4 @@ const styles = StyleSheet.create({
   meta: { ...text.caption, color: color.text.secondary },
   times: { flexDirection: 'row', gap: space[12] },
   flex: { flex: 1 },
-});
+}));

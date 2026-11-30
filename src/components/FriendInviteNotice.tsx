@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { KaterCard } from './Content';
 import { TAB_BAR_HEIGHT, tabBarBottom } from './TabBar';
-import { space } from '../theme/tokens';
+import { themed, space } from '../theme/tokens';
 
 import { useAuth } from '../data/auth';
 import { takeNewInviteFriends } from '../data/remote';
@@ -70,6 +70,6 @@ export function FriendInviteNotice() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   wrap: { position: 'absolute', left: space[16], right: space[16], zIndex: 20 },
-});
+}));

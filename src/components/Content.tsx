@@ -3,7 +3,7 @@ import { AccessibilityInfo, Animated, Easing, Platform, Pressable, StyleSheet, V
 import { Image } from 'expo-image';
 import { Text } from './T';
 
-import { bubbles, color, radius, space, stroke, text, withAlpha } from '../theme/tokens';
+import { themed, bubbles, color, radius, space, stroke, text, withAlpha } from '../theme/tokens';
 import { useColumnGap } from '../theme/layout';
 import { isRtl, t as translate, useTexts } from '../data/texts';
 import { openLink } from '../lib/places';
@@ -16,19 +16,37 @@ import { useSectionHeading } from './SectionIndex';
 import { HandFrame } from './HandFrame';
 import { FANCY_BACKDROP, FancyFill, useKaterBreath } from './FancyFill';
 
-/** Jede Blase in gezeichneter Form (`bubbles.frame`) */
-const drawn = bubbles.frame === 'drawn';
-
-// Systemmeldungen als hellblaue Chatblase der App, wie die Antworten auf die Fragen; Icon dunkel wie der Text, nur bei Warnungen (Daria, 2026-11-09)
-const SKY_TEXT = color.system.text;
-/** Fläche der Systemmeldungen im Kiez-Look: Grün des Systems wie die Herzen in der Brille des Katers (Daria, 2026-11-17; vorher Gelbgrün, davor Himmelblau) */
-const SKY_BG = color.system.bg;
 /**
- * Nur Hinweise im Feed: grau in der Kartenfarbe, ohne Rand, helle Schrift (Daria, 2026-11-12). Das Gelbgrün mit 80 %
- * wurde dort neben dem hellen Switch zu Olive. Alle übrigen Systemblasen haben die Farbe des Systems.
+ * Farben und Formen der Blasen aus dem Look. In `themed`, damit sie einem Wechsel des Looks folgen (2026-11-30);
+ * gelesen wird beim Zeichnen, z. B. `tone.drawn`.
  */
-const FEED_TEXT = color.text.primary;
-const FEED_BG = color.bg.surface;
+const tone = themed(() => ({
+  /** Jede Blase in gezeichneter Form (`bubbles.frame`) */
+  drawn: bubbles.frame === 'drawn',
+  // Systemmeldungen als hellblaue Chatblase der App, wie die Antworten auf die Fragen; Icon dunkel wie der Text, nur bei Warnungen (Daria, 2026-11-09)
+  skyText: color.system.text,
+  /** Fläche der Systemmeldungen im Kiez-Look: Grün des Systems wie die Herzen in der Brille des Katers (Daria, 2026-11-17; vorher Gelbgrün, davor Himmelblau) */
+  skyBg: color.system.bg,
+  /**
+   * Nur Hinweise im Feed: grau in der Kartenfarbe, ohne Rand, helle Schrift (Daria, 2026-11-12). Das Gelbgrün mit 80 %
+   * wurde dort neben dem hellen Switch zu Olive. Alle übrigen Systemblasen haben die Farbe des Systems.
+   */
+  feedText: color.text.primary,
+  feedBg: color.bg.surface,
+  // Aus dem Token statt fest eingetragen: Vorher stand hier das Gelbgrün, die Blasen blieben nach dem Wechsel aufs
+  // Grün des Systems gelbgrün bzw. oliv (Daria, 2026-11-17: „Theming funktioniert offenbar immer noch nicht“)
+  skyRgb: rgbOf(color.system.bg),
+  feedRgb: rgbOf(color.bg.surface),
+  /** Eigene Nachricht wird lila (gefragt, „Ja, los!“): leuchtet wie die Systemblasen auf, 70 → 100 → 80 % (Daria, 2026-11-09) */
+  accentRgb: rgbOf(color.accent.primary),
+  /** Lila hell in der Farbe des Katers, nicht grün wie die Systemblasen der Krabbe (Daria, 2026-11-11) */
+  katerBubble: color.kater.bubble ?? withAlpha(color.accent.primary, 0.22),
+  /** Derselbe Ton deckend, für Blasen, die über anderem Inhalt schweben (lila hell auf dem Grund #232326) */
+  katerBubbleSolid: color.kater.bubbleSolid,
+  katerClose: color.kater.close,
+  /** Kater im Ring auf hellem Grund (`bubbles.katerRing`) */
+  ringed: bubbles.katerRing,
+}));
 
 /**
  * Einblenden der Nachrichten im Kiez-Look (Daria, 2026-11-09). Erscheinen mehrere zugleich, kommen sie nacheinander
@@ -36,14 +54,10 @@ const FEED_BG = color.bg.surface;
  * bei 80 %, die grauen im Feed bleiben bei 100 %. Dabei wachsen sie aus der Ecke beim Avatar. Bei „Bewegung reduzieren“ steht alles sofort im Endzustand.
  */
 /** „r, g, b“ aus einer Hex-Farbe, für die Deckkraft-Animation */
-const rgbOf = (hexColor: string) => {
+function rgbOf(hexColor: string) {
   const hex = hexColor.replace('#', '');
   return [0, 2, 4].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ');
-};
-// Aus dem Token statt fest eingetragen: Vorher stand hier das Gelbgrün, die Blasen blieben nach dem Wechsel aufs
-// Grün des Systems gelbgrün bzw. oliv (Daria, 2026-11-17: „Theming funktioniert offenbar immer noch nicht“)
-const SKY_RGB = rgbOf(SKY_BG);
-const FEED_RGB = rgbOf(FEED_BG);
+}
 const MESSAGE_STAGGER = 320;
 let nextMessageAt = 0;
 /** Reserviert den nächsten freien Zeitpunkt und gibt die Wartezeit bis dahin zurück */
@@ -99,15 +113,14 @@ function useMessageIn(feed = false) {
     backgroundColor: t.interpolate({
       inputRange: [0, 1, 2],
       outputRange: feed
-        ? [`rgba(${FEED_RGB}, 0.7)`, `rgba(${FEED_RGB}, 1)`, `rgba(${FEED_RGB}, 1)`]
-        : [`rgba(${SKY_RGB}, 0.7)`, `rgba(${SKY_RGB}, 1)`, `rgba(${SKY_RGB}, 0.8)`],
+        ? [`rgba(${tone.feedRgb}, 0.7)`, `rgba(${tone.feedRgb}, 1)`, `rgba(${tone.feedRgb}, 1)`]
+        : [`rgba(${tone.skyRgb}, 0.7)`, `rgba(${tone.skyRgb}, 1)`, `rgba(${tone.skyRgb}, 0.8)`],
     }),
     scale: t.interpolate({ inputRange: [0, 1, 2], outputRange: [0.9, 1.04, 1] }),
   };
 }
 
 /** Eigene Nachricht wird lila (gefragt, „Ja, los!“): leuchtet wie die Systemblasen auf, 70 → 100 → 80 % (Daria, 2026-11-09) */
-const ACCENT_RGB = rgbOf(color.accent.primary);
 function useSentGlow(on: boolean) {
   const t = useRef(new Animated.Value(on ? 2 : 0)).current;
   const was = useRef(on);
@@ -140,7 +153,7 @@ function useSentGlow(on: boolean) {
   return {
     backgroundColor: t.interpolate({
       inputRange: [0, 1, 2],
-      outputRange: [`rgba(${ACCENT_RGB}, 0.7)`, `rgba(${ACCENT_RGB}, 1)`, `rgba(${ACCENT_RGB}, 0.8)`],
+      outputRange: [`rgba(${tone.accentRgb}, 0.7)`, `rgba(${tone.accentRgb}, 1)`, `rgba(${tone.accentRgb}, 0.8)`],
     }),
     scale: t.interpolate({ inputRange: [0, 1, 2], outputRange: [0.9, 1.04, 1] }),
   };
@@ -172,12 +185,12 @@ function UserBubble({
         styles.question,
         on && styles.questionOpen,
         on && { backgroundColor: glow.backgroundColor, transform: [{ scale: glow.scale }] },
-        drawn && styles.bubbleDrawn,
+        tone.drawn && styles.bubbleDrawn,
       ]}
     >
       {/* Klartext: jede Blase in derselben gezeichneten Form (Daria, 2026-11-29: „Wieder nicht einheitlich. Das nervt.“).
           Frage weiß mit Linie, gestellt in Tinte gefüllt wie eine eigene Nachricht im Chat. Spitze rechts. */}
-      {drawn ? <HandFrame fill={on ? color.text.primary : color.bg.screen} line={color.text.primary} seed={children.length} tail="right" /> : null}
+      {tone.drawn ? <HandFrame fill={on ? color.text.primary : color.bg.screen} line={color.text.primary} seed={children.length} tail="right" /> : null}
       <Pressable
         accessibilityRole="button"
         accessibilityState={accessibilityState}
@@ -414,12 +427,11 @@ const KRABBE_WIDTH = 28;
  * Grüner Körper statt Lila (Daria, 2026-11-11): Lila tragen die eigenen Nachrichten, die Krabbe hebt sich davon ab.
  * Seit 2026-11-17 dasselbe Grün wie die Systemblase: eine Farbe fürs ganze System (Daria).
  */
-const KRABBE_GRUEN = color.system.crab;
-const KRABBE_COLOR: Record<number, string> = {
+const KRABBE_COLOR: Record<number, string> = themed(() => ({
   1: color.text.primary,
   2: color.bg.screen,
-  3: KRABBE_GRUEN,
-};
+  3: color.system.crab,
+}));
 
 export function SystemAvatar() {
   const { w, h, pixels } = KRABBE_PIXEL;
@@ -491,19 +503,19 @@ export function Notice({
 }) {
   const t = useTexts();
   const sky = useMessageIn(feed);
-  const ink = feed ? FEED_TEXT : SKY_TEXT;
+  const ink = feed ? tone.feedText : tone.skyText;
   return (
     <FromSystem opacity={sky.opacity}>
     <Animated.View
       style={[
         styles.notice,
         styles.noticeSky,
-        { backgroundColor: drawn ? 'transparent' : sky.backgroundColor, transform: [{ scale: sky.scale }] },
+        { backgroundColor: tone.drawn ? 'transparent' : sky.backgroundColor, transform: [{ scale: sky.scale }] },
       ]}
       accessibilityRole={variant === 'warning' ? 'alert' : undefined}
     >
       {/* Klartext: Blase als gezeichnete Linie, weiß auf Weiß war sie unsichtbar (Daria, 2026-11-29: „seltsames Layout, vlt Blase als Linie“) */}
-      {drawn ? <HandFrame fill={color.bg.screen} line={ink} seed={message.length} tail /> : null}
+      {tone.drawn ? <HandFrame fill={color.bg.screen} line={ink} seed={message.length} tail /> : null}
       {/* Kiez-Look: Icon nur bei Warnungen, sonst sähen Warnung und Info gleich aus (Daria, 2026-11-09).
           Feste Größe, sonst schrumpft das Icon neben langem Text. */}
       {variant === 'warning' ? (
@@ -585,10 +597,10 @@ function SkyAnswer({ answer }: { answer: string }) {
   return (
     <FromSystem style={styles.afterChange} opacity={sky.opacity}>
       <Animated.View
-        style={[styles.answer, styles.answerSky, { backgroundColor: sky.backgroundColor, transform: [{ scale: sky.scale }] }, drawn && styles.bubbleDrawn]}
+        style={[styles.answer, styles.answerSky, { backgroundColor: sky.backgroundColor, transform: [{ scale: sky.scale }] }, tone.drawn && styles.bubbleDrawn]}
       >
         {/* Klartext: Antwort der Krabbe wie jede Systemblase, weiß mit gezeichneter Linie (Daria, 2026-11-29) */}
-        {drawn ? <HandFrame fill={color.bg.screen} line={color.text.primary} seed={answer.length} tail /> : null}
+        {tone.drawn ? <HandFrame fill={color.bg.screen} line={color.text.primary} seed={answer.length} tail /> : null}
         <LinkedText style={[styles.answerText, styles.answerTextSky]} value={answer} />
       </Animated.View>
     </FromSystem>
@@ -658,11 +670,6 @@ export function InfoRow({ icon, value, placeholder }: { icon: IconName; value: s
   );
 }
 
-/** Lila hell in der Farbe des Katers, nicht grün wie die Systemblasen der Krabbe (Daria, 2026-11-11) */
-const KATER_BUBBLE = color.kater.bubble ?? withAlpha(color.accent.primary, 0.22);
-/** Derselbe Ton deckend, für Blasen, die über anderem Inhalt schweben (lila hell auf dem Grund #232326) */
-const KATER_BUBBLE_SOLID = color.kater.bubbleSolid;
-const KATER_CLOSE = color.kater.close;
 /** Etwas größer als ein Profilbild in der Liste (Daria, 2026-11-11) */
 const KATER_AVATAR = 44;
 
@@ -709,10 +716,10 @@ export function KaterCard({
   const katerFancy = bubbles.kater === 'fancy';
   const breath = useKaterBreath(katerFancy);
   const bubble = (content: ReactNode, opts: { title?: string; close?: boolean; tail: boolean; seed: number; wide: boolean }) => (
-    <Pressable accessibilityRole={role} accessibilityHint={accessibilityHint} onPress={onPress} disabled={!onPress} style={[styles.katerBubble, opts.wide && styles.katerBubbleInColumn, floating && styles.katerBubbleSolid, katerFancy && styles.katerBubbleGradient, drawn && styles.katerBubbleDrawn]}>
+    <Pressable accessibilityRole={role} accessibilityHint={accessibilityHint} onPress={onPress} disabled={!onPress} style={[styles.katerBubble, opts.wide && styles.katerBubbleInColumn, floating && styles.katerBubbleSolid, katerFancy && styles.katerBubbleGradient, tone.drawn && styles.katerBubbleDrawn]}>
       {/* Klartext: Blase mit gezeichneter Linie wie die Hinweise (Daria, 2026-11-29: „Bewusste abweichung, dass diese Sprechblase keinen Rand hat?“).
           Weiß statt Gelb: Gelb mit Linie wirkte wie ein Klebezettel neben dem lila Kater („nicht zufrieden, irgendwie“) */}
-      {drawn ? <HandFrame fill={color.bg.screen} line={color.text.primary} seed={opts.seed} tail={opts.tail} /> : null}
+      {tone.drawn ? <HandFrame fill={color.bg.screen} line={color.text.primary} seed={opts.seed} tail={opts.tail} /> : null}
       {katerFancy ? <FancyFill pulse={breath} /> : null}
       <View style={styles.speechTexts}>
         {opts.title ? <Text style={styles.speechTitle}>{opts.title}</Text> : null}
@@ -722,7 +729,7 @@ export function KaterCard({
         <IconButton
           icon="close"
           iconSize={14}
-          iconColor={KATER_CLOSE}
+          iconColor={tone.katerClose}
           accessibilityLabel={tx('Hinweis schließen')}
           onPress={onClose}
           style={styles.katerClose}
@@ -780,8 +787,6 @@ const randomBetween = (a: number, b: number) => a + Math.random() * (b - a);
 /** Kater im Ring (heller Grund): Größe und Versatz nach unten, damit die Ohren im Ring bleiben */
 const RING_SCALE = 0.86;
 const RING_SHIFT = (1 - RING_SCALE) / 2;
-/** Kater im Ring auf hellem Grund (`bubbles.katerRing`) */
-const RINGED = bubbles.katerRing;
 
 export function KaterCircle({ size = CIRCLE_SIZE, bg, pulse: shared, glass }: { size?: number; bg?: string; pulse?: Animated.Value; glass?: string } = {}) {
   const [still, setStill] = useState<boolean | null>(null);
@@ -838,7 +843,7 @@ export function KaterCircle({ size = CIRCLE_SIZE, bg, pulse: shared, glass }: { 
     >
       {/* Im Ring: innen immer das Grundweiß, damit der lila Kater auch auf Senf, Olive oder Puder trägt (Daria,
           2026-11-29: „Avatar nehmen, das kontrasttechnisch funktioniert“). Sonst die Bildmarke mit ihrem Grund. */}
-      {bg || RINGED ? (
+      {bg || tone.ringed ? (
         <View style={[StyleSheet.absoluteFill, { backgroundColor: bg ?? color.bg.screen }]} />
       ) : (
         <>
@@ -853,7 +858,7 @@ export function KaterCircle({ size = CIRCLE_SIZE, bg, pulse: shared, glass }: { 
         }}
       >
         {/* Im Ring etwas kleiner und unten bündig: Die Ohren bleiben ganz, der Ring schneidet sie nicht an (2026-11-29) */}
-        <View style={RINGED ? { transform: [{ translateY: size * RING_SHIFT }, { scale: RING_SCALE }] } : undefined}>
+        <View style={tone.ringed ? { transform: [{ translateY: size * RING_SHIFT }, { scale: RING_SCALE }] } : undefined}>
           <SvgXml xml={katerAvatarSvg({ hearts: false, glass })} width={size} height={size} />
           <Animated.View style={[StyleSheet.absoluteFill, { opacity: hearts }]}>
             <SvgXml xml={katerHeartsSvg()} width={size} height={size} />
@@ -861,7 +866,7 @@ export function KaterCircle({ size = CIRCLE_SIZE, bg, pulse: shared, glass }: { 
         </View>
       </Animated.View>
       {/* Klartext und Light: dicker Ring statt gelbgrünem Kreis, wie bildmarke-ring-dick (Daria, 2026-11-28) */}
-      {RINGED ? (
+      {tone.ringed ? (
         <View style={StyleSheet.absoluteFill} pointerEvents="none">
           <SvgXml xml={katerRingOnlySvg()} width={size} height={size} />
         </View>
@@ -942,7 +947,7 @@ export function FieldGroup({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   sectionLabel: { ...text.displaySm, color: color.text.primary, marginTop: space[16] },
   sectionLine: { borderTopWidth: 1, borderTopColor: color.line.section, paddingTop: space[24], marginTop: space[8] },
   sectionBlock: {},
@@ -991,7 +996,7 @@ const styles = StyleSheet.create({
   // Gestellte Frage lila wie eine eigene Nachricht, die Antwort der App helles Himmelblau (Daria, 2026-11-09)
   questionOpen: { backgroundColor: color.accent.primary, borderColor: color.accent.primary },
   questionTextOpen: { ...text.bodyDarkOnColor, color: color.text.onAccent },
-  answerSky: { backgroundColor: SKY_BG, flexShrink: 1, transformOrigin: 'left bottom' },
+  answerSky: { backgroundColor: tone.skyBg, flexShrink: 1, transformOrigin: 'left bottom' },
   noticeSky: {
     alignSelf: 'flex-start',
     transformOrigin: 'left bottom',
@@ -1002,7 +1007,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     borderRadius: CHAT_RADIUS,
     borderBottomLeftRadius: space[4],
-    backgroundColor: SKY_BG,
+    backgroundColor: tone.skyBg,
   },
   // Avatar unten bündig mit der Blase, die Blase schrumpft um seine Breite
   systemRow: { flexDirection: 'row', alignItems: 'flex-end', gap: space[8] },
@@ -1013,10 +1018,10 @@ const styles = StyleSheet.create({
   noticeClose: { marginVertical: -10, marginRight: -10, marginLeft: -4 },
   noticeWithAction: { flexShrink: 1, gap: space[2] },
   noticeAction: { textDecorationLine: 'underline' },
-  noticeTextSky: { ...text.bodyDarkOnColor, color: SKY_TEXT, flexGrow: 0, flexShrink: 1, flexBasis: 'auto' },
+  noticeTextSky: { ...text.bodyDarkOnColor, color: tone.skyText, flexGrow: 0, flexShrink: 1, flexBasis: 'auto' },
   /** Hinweise im Feed: helle Schrift auf Grau, daher wieder der leichte Fließtext */
-  noticeTextFeed: { fontFamily: text.body.fontFamily, color: FEED_TEXT },
-  answerTextSky: { ...text.bodyDarkOnColor, color: SKY_TEXT },
+  noticeTextFeed: { fontFamily: text.body.fontFamily, color: tone.feedText },
+  answerTextSky: { ...text.bodyDarkOnColor, color: tone.skyText },
   infoRow: { flexDirection: 'row', alignItems: 'center', gap: space[8], minHeight: 24 },
   iconBox: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   // Lange Links ohne Leerzeichen brechen um, statt das Icon aus der Spalte zu schieben (Daria, 2026-11-17)
@@ -1066,11 +1071,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     borderRadius: CHAT_RADIUS,
     borderBottomLeftRadius: space[4],
-    backgroundColor: KATER_BUBBLE,
+    backgroundColor: tone.katerBubble,
     ...(color.kater.bubbleLine ? { borderWidth: 1.5, borderColor: color.kater.bubbleLine } : null),
   },
   // Größer als der Fließtext, der Kater spricht laut (Daria, 2026-11-11)
-  katerBubbleSolid: { backgroundColor: KATER_BUBBLE_SOLID },
+  katerBubbleSolid: { backgroundColor: tone.katerBubbleSolid },
   katerBubbleDrawn: { backgroundColor: 'transparent', borderWidth: 0 },
   /** Klartext: Fläche und Rand zeichnet `HandFrame` */
   bubbleDrawn: { backgroundColor: 'transparent', borderWidth: 0 },
@@ -1102,4 +1107,4 @@ const styles = StyleSheet.create({
   // Immer in Textfarbe, auch in Light und Mono (Audit A2, 2026-11-29): Die Überschrift war in Grau das schwächste
   // Element ihres Abschnitts, die Zeilen darunter standen in Schwarz. Nebenschrift bleibt für Nebensachen.
   groupHeading: { ...text.settingsHeading, color: color.text.primary, marginTop: space[20], marginBottom: space[4] },
-});
+}));

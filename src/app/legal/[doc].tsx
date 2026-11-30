@@ -7,8 +7,9 @@ import { SubScreen } from '../../components/Screen';
 import { getLanguage, useTexts } from '../../data/texts';
 import { QuestionHint } from '../../components/Content';
 import { LEGAL_STAND, legalDocIds, legalDocs, type LegalDocId } from '../../data/legal';
-import { color, space, text } from '../../theme/tokens';
+import { themed, color, space, text } from '../../theme/tokens';
 import { useGoBack } from '../../lib/goBack';
+import { useLook } from '../../theme/look';
 
 /**
  * Route `legal/[doc]` mit `impressum`, `datenschutz` oder `bedingungen`.
@@ -16,6 +17,7 @@ import { useGoBack } from '../../lib/goBack';
  * Daria ändert sie über das Texte-CMS (Tabelle `app_texts`, Ort „Rechtstexte“).
  */
 export default function LegalScreen() {
+  useLook();
   const router = useRouter();
   const goBack = useGoBack();
   const { doc } = useLocalSearchParams<{ doc: string }>();
@@ -52,10 +54,10 @@ export default function LegalScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   intro: { ...text.body, color: color.text.primary },
   section: { gap: space[8] },
   heading: { ...text.title, color: color.text.primary },
   paragraph: { ...text.body, color: color.text.secondary },
   more: { gap: space[8], paddingTop: space[16] },
-});
+}));

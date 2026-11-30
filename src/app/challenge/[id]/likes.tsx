@@ -9,9 +9,10 @@ import { Text } from '../../../components/T';
 import * as remote from '../../../data/remote';
 import { useChallenge, useStore } from '../../../data/store';
 import type { User } from '../../../data/types';
-import { color, space, text } from '../../../theme/tokens';
+import { themed, color, space, text } from '../../../theme/tokens';
 import { t } from '../../../data/texts';
 import { useGoBack } from '../../../lib/goBack';
+import { useLook } from '../../../theme/look';
 
 /**
  * Route `challenge/[id]/likes`: wer den Post geliked hat, neueste zuerst. Sichtbar für alle, die den Post
@@ -19,6 +20,7 @@ import { useGoBack } from '../../../lib/goBack';
  * Mit `?kommentar=<id>`: wer diesen Kommentar geliked hat (Daria, 2026-11-08).
  */
 export default function LikesScreen() {
+  useLook();
   const { id, kommentar: commentParam } = useLocalSearchParams<{ id: string; kommentar?: string }>();
   const router = useRouter();
   const goBack = useGoBack();
@@ -69,8 +71,8 @@ export default function LikesScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   list: { gap: space[16] },
   count: { ...text.caption, color: color.text.secondary },
   empty: { ...text.body, color: color.text.secondary },
-});
+}));

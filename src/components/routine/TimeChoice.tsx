@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 
 import { parseUntil, TIME } from '../../data/reminders';
-import { space } from '../../theme/tokens';
+import { themed, space } from '../../theme/tokens';
 import { Chip, ChipGroup, TextField } from '../Form';
 import { type Nudge } from '../Nudge';
 
@@ -103,7 +103,7 @@ export function TimeChoice({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   times: { flexDirection: 'row', gap: space[12] },
   time: { flex: 1 },
-});
+}));

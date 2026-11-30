@@ -9,7 +9,7 @@ import { financeLinkCode, loadFinanceStand, type FinanceStand } from '../data/re
 import { useStore } from '../data/store';
 import { t } from '../data/texts';
 import type { User } from '../data/types';
-import { color, radius, space, text, groundStyle } from '../theme/tokens';
+import { themed, color, radius, space, text, groundStyle } from '../theme/tokens';
 
 /**
  * „Modell KiezCoins“ unten auf „Me“ (Daria, 08.11.2026; Überschrift seit 2026-11-09): knapper Text, Balken 30/70 und die Community
@@ -20,11 +20,6 @@ import { color, radius, space, text, groundStyle } from '../theme/tokens';
 // Knopf aus Darias Icon „Switch“, auf -1 … 1 normiert (wie website/finanzierung.html)
 const BUTTON =
   'M -.708 -.591 L -.669 -.623 L -.666 -.625 C -.608 -.671 -.607 -.672 -.553 -.723 C -.534 -.737 -.457 -.794 -.291 -.861 C -.159 -.901 -.154 -.902 .057 -.934 L .082 -.937 L .082 -.937 C .111 -.939 .248 -.945 .404 -.897 C .414 -.894 .425 -.891 .435 -.886 C .446 -.883 .458 -.879 .468 -.874 C .481 -.869 .493 -.864 .505 -.858 C .509 -.856 .514 -.854 .518 -.853 C .542 -.843 .573 -.833 .664 -.757 C .815 -.633 .820 -.625 .871 -.549 L .879 -.537 L .907 -.498 L .913 -.485 C .940 -.434 .943 -.430 .965 -.368 L .986 -.295 C .987 -.288 1.000 -.068 .999 -.055 C .998 -.031 .997 -.012 .996 .003 C .994 .057 .994 .075 .971 .154 C .945 .245 .934 .266 .906 .318 L .906 .318 C .897 .336 .885 .358 .871 .386 C .804 .494 .770 .521 .731 .552 C .713 .567 .693 .583 .667 .609 C .612 .665 .585 .681 .550 .703 C .527 .717 .501 .733 .460 .764 C .378 .828 .356 .832 .317 .839 C .307 .841 .295 .843 .282 .847 C .045 .935 -.088 .945 -.324 .918 C -.385 .904 -.427 .897 -.460 .892 C -.529 .881 -.559 .876 -.636 .830 C -.655 .819 -.670 .812 -.681 .805 L -.681 .805 C -.713 .787 -.727 .780 -.774 .744 C -.815 .711 -.828 .693 -.835 .682 C -.838 .678 -.840 .675 -.842 .672 L -.843 .672 C -.848 .662 -.874 .620 -.900 .580 C -.996 .360 -1.000 .349 -.984 .061 C -.978 .022 -.975 -.005 -.972 -.025 C -.966 -.070 -.964 -.080 -.955 -.116 C -.953 -.127 -.949 -.138 -.945 -.149 C -.938 -.172 -.928 -.199 -.920 -.252 C -.912 -.302 -.905 -.316 -.892 -.342 C -.885 -.353 -.878 -.368 -.868 -.389 C -.858 -.411 -.852 -.428 -.847 -.443 C -.833 -.484 -.826 -.501 -.766 -.542 C -.759 -.548 -.756 -.550 -.739 -.565 L -.708 -.591 Z';
-
-// Farben wie auf kiezcoins…/finanzierung, kein Grau (Daria, 08.11.2026): Aktive blasses Lila, nur Angemeldete gedecktes Grün
-// Aktive im normalen Lila wie auf der Finanzierungsseite (Daria, 2026-11-13)
-const DOT_ACTIVE = color.accent.primary;
-const DOT_INACTIVE = color.financeDotInactive;
 
 /** Höchstens so viele Punkte; darüber steht ein Punkt für mehrere Personen */
 const MAX_DOTS = 600;
@@ -148,7 +143,9 @@ function Dots({ chartWidth, active, inactive, stand, me }: { chartWidth: number;
             <Path
               key={i}
               d={BUTTON}
-              fill={p.aktiv ? DOT_ACTIVE : DOT_INACTIVE}
+              // Farben wie auf kiezcoins…/finanzierung, kein Grau (Daria, 08.11.2026): Aktive im normalen Lila wie auf der
+              // Finanzierungsseite (Daria, 2026-11-13), nur Angemeldete gedecktes Grün
+              fill={p.aktiv ? color.accent.primary : color.financeDotInactive}
               transform={`translate(${p.x} ${p.y}) rotate(${p.dreh}) scale(${p.r * p.spiegel} ${p.r})`}
             />
           ),
@@ -167,7 +164,7 @@ function Dots({ chartWidth, active, inactive, stand, me }: { chartWidth: number;
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   // Ohne Karte: Die Überschrift „Modell KiezCoins“ steht wie bei den anderen Abschnitten darüber (Daria, 2026-11-10)
   box: { gap: space[12] },
   body: { ...text.body, color: color.text.secondary },
@@ -182,4 +179,4 @@ const styles = StyleSheet.create({
   linkRow: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: space[4] },
   link: { ...text.label, color: color.text.primary, textDecorationLine: 'underline' },
   du: { position: 'absolute', padding: space[2], backgroundColor: color.bg.screen, ...groundStyle },
-});
+}));

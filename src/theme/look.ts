@@ -10,12 +10,14 @@
 // Light-Modus vorerst ausgeblendet (Daria, 2026-11-25: „Light theme out for now, doesn't rly work, but don't delete
 // the Code“): nicht in der Auswahl, eine gespeicherte Wahl fällt auf Kiez zurück. Der Link `?look=light` zeigt ihn zum
 // Testen weiter, aber nur für diesen Aufruf. Wieder anbieten: `offered` in `looks` auf true setzen.
-// Die Tokens lesen den Look einmal beim Start, da StyleSheet.create die Farben beim Laden festschreibt. Ein Wechsel
-// startet die App deshalb neu. Gespeichert im Web in localStorage (Link `?look=light|mono|kiez` wählt vor), auf iOS
-// und Android in SecureStore, das sich beim Start synchron lesen lässt.
-import { Appearance, DevSettings, Platform } from 'react-native';
+// Wechsel ohne Neustart (Daria, 2026-11-30: „nicht komplett neu lädt sondern vlt Elemente einzeln“): Look und
+// Erscheinungsbild stehen in `appLook`, das beim Wechsel an Ort und Stelle neu gefüllt wird. tokens.ts füllt dann seine
+// Farben und Rollen neu, `themed` (tokens.ts) baut die Stylesheets beim nächsten Lesen neu, und `useLook` zeichnet jede
+// Seite neu. Scrollstand, Entwürfe und offene Ansichten bleiben. Gespeichert im Web in localStorage (Link
+// `?look=light|mono|kiez` wählt vor), auf iOS und Android in SecureStore, das sich beim Start synchron lesen lässt.
+import { useSyncExternalStore } from 'react';
+import { Appearance, Platform } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
-import * as Updates from 'expo-updates';
 
 export type Look = 'kiez' | 'light' | 'mono';
 
@@ -55,16 +57,10 @@ function readLook(): Look {
   return 'kiez';
 }
 
-export const look: Look = readLook();
-
-/** Kiez in der Fassung Klartext (Daria, 2026-11-29) */
-export const isKlartext = look === 'kiez';
-/** Heller Grund: alle Looks, seit Klartext auch Kiez (2026-11-29) */
-export const isLight = look === 'light' || look === 'mono' || isKlartext;
 /**
  * Erscheinungsbild von Kiez: hell oder dunkel (Entwurf „Kiez bei Nacht“, Daria, 2026-11-30: „dark mode in Kiez“,
- * „Hintergrund darf etwas grainy sein“). Wie der Look beim Start gelesen, ein Wechsel startet die App neu. Im Web
- * wählt der Link `?erscheinung=dunkel|hell|system` vor und wird gespeichert; `system` folgt dem Gerät.
+ * „Hintergrund darf etwas grainy sein“). Im Web wählt der Link `?erscheinung=dunkel|hell|system` vor und wird
+ * gespeichert; `system` folgt dem Gerät, auch wenn es während der Nutzung umschaltet.
  */
 export type Shade = 'hell' | 'dunkel' | 'system';
 const SHADE_KEY = 'kiez-erscheinung';
@@ -91,24 +87,103 @@ function readShade(): Shade {
   return 'hell';
 }
 
-export const shade: Shade = readShade();
 /** Auswahl unter Dein Konto › Look, nur für Kiez */
 export const shades: { code: Shade; name: string }[] = [
   { code: 'hell', name: 'Hell' },
   { code: 'dunkel', name: 'Dunkel' },
   { code: 'system', name: 'Wie das Gerät' },
 ];
-/** Kiez bei Nacht: Klartext auf dunklem Grund. Nur Kiez hat eine dunkle Fassung. */
-export const isDark =
-  isKlartext && (shade === 'dunkel' || (shade === 'system' && Appearance.getColorScheme() === 'dark'));
+/** Der gewählte Look und was daraus folgt */
+type ActiveLook = {
+  look: Look;
+  shade: Shade;
+  /** Kiez in der Fassung Klartext (Daria, 2026-11-29) */
+  isKlartext: boolean;
+  /** Heller Grund: alle Looks, seit Klartext auch Kiez (2026-11-29) */
+  isLight: boolean;
+  /** Kiez bei Nacht: Klartext auf dunklem Grund. Nur Kiez hat eine dunkle Fassung. */
+  isDark: boolean;
+  /** Mono: schwarz-weiß mit Linien-Icons */
+  isMono: boolean;
+  /**
+   * Handgezeichnete Formen (Knöpfe, Schalter, Reiter) und schräge Karten. In Mono glatt und gerade (Daria, 2026-11-25:
+   * „bitte ohne handgezeichnete Elemente“).
+   */
+  handDrawn: boolean;
+  /** Für BlurView, Systemglas und Statusleiste: hell auf hellem Grund, dunkel bei Nacht */
+  scheme: 'dark' | 'light';
+};
 
-/** Mono: schwarz-weiß mit Linien-Icons */
-export const isMono = look === 'mono';
+function derive(look: Look, shade: Shade): ActiveLook {
+  const isKlartext = look === 'kiez';
+  const isLight = look === 'light' || look === 'mono' || isKlartext;
+  const isDark = isKlartext && (shade === 'dunkel' || (shade === 'system' && Appearance.getColorScheme() === 'dark'));
+  const isMono = look === 'mono';
+  return { look, shade, isKlartext, isLight, isDark, isMono, handDrawn: !isMono, scheme: isLight && !isDark ? 'light' : 'dark' };
+}
+
 /**
- * Handgezeichnete Formen (Knöpfe, Schalter, Reiter) und schräge Karten. In Mono glatt und gerade (Daria, 2026-11-25:
- * „bitte ohne handgezeichnete Elemente“).
+ * Der aktive Look. Ein Objekt, das beim Wechsel an Ort und Stelle neu gefüllt wird: Werte nie beim Laden eines Moduls
+ * herauskopieren, sondern beim Zeichnen lesen (`appLook.isMono`), sonst bleiben sie auf dem alten Look stehen.
  */
-export const handDrawn = !isMono;
+export const appLook: ActiveLook = derive(readLook(), readShade());
+
+// Wechsel: erst füllen die Tokens ihre Werte neu (`beforeChange`), dann zeichnen die Seiten neu (`listeners`)
+let version = 0;
+const beforeChange: (() => void)[] = [];
+const listeners = new Set<() => void>();
+/** Zählt die Wechsel. Stylesheets und Zwischenspeicher bauen neu, sobald sich die Zahl ändert. */
+export const lookVersion = () => version;
+/** tokens.ts füllt hier seine Farben neu, bevor eine Seite neu zeichnet */
+export function onLookChange(refill: () => void) {
+  beforeChange.push(refill);
+}
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+/**
+ * Zeichnet die Komponente neu, wenn der Look wechselt. Jede Seite (Route) ruft es auf, ebenso Komponenten mit `memo`
+ * und solche, die Farben in `useMemo` oder `useRef` halten. Gibt die Zahl der Wechsel zurück, z. B. für `extraData`
+ * einer Liste oder als Abhängigkeit von `useMemo`.
+ */
+export function useLook() {
+  return useSyncExternalStore(subscribe, lookVersion, lookVersion);
+}
+
+function apply(next: ActiveLook) {
+  const same = (Object.keys(next) as (keyof ActiveLook)[]).every((k) => next[k] === appLook[k]);
+  if (same) return;
+  const change = () => {
+    Object.assign(appLook, next);
+    for (const refill of beforeChange) refill();
+    version += 1;
+    for (const listener of listeners) listener();
+  };
+  // Im Web blendet der Browser ruhig vom alten zum neuen Bild über (View Transitions, Dauer in public/index.html).
+  // Ohne Unterstützung oder bei „Bewegung reduzieren“ wechselt es sofort.
+  const doc = typeof document !== 'undefined' ? (document as Document & { startViewTransition?: (cb: () => Promise<void>) => unknown }) : undefined;
+  const calm = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  if (Platform.OS === 'web' && doc?.startViewTransition && !calm) {
+    doc.startViewTransition(
+      () =>
+        new Promise<void>((done) => {
+          change();
+          // React zeichnet den Wechsel noch in dieser Aufgabe (synchrone Spur von useSyncExternalStore), samt Effekten.
+          // Danach steht das neue Bild. Kein requestAnimationFrame: Der Browser hält Frames an, bis das hier fertig ist.
+          setTimeout(done, 0);
+        }),
+    );
+    return;
+  }
+  change();
+}
+
+// „Wie das Gerät“ folgt dem Gerät auch während der Nutzung
+Appearance.addChangeListener(() => {
+  if (appLook.shade === 'system') apply(derive(appLook.look, appLook.shade));
+});
 
 /** Glatte Pille für Breite × Höhe, ab `inset` nach innen gerückt: Ersatz für die gezeichneten Formen in Mono */
 export function pillPath(width: number, height: number, inset = 0): string {
@@ -124,7 +199,7 @@ export function pillPath(width: number, height: number, inset = 0): string {
 // Erst nach der Startanimation, deren Grund in jedem Look dunkel ist (Daria, 2026-11-28); _layout.tsx ruft das mit
 // den Tokens auf (`page` in tokens.ts), damit die Farben nur an einer Stelle stehen.
 export function paintLookPage(page: { ground: string; ink: string; scheme: 'light' | 'dark'; grain?: string }) {
-  if (!isLight || typeof document === 'undefined') return;
+  if (!appLook.isLight || typeof document === 'undefined') return;
   const root = document.documentElement.style;
   root.backgroundColor = page.ground;
   root.colorScheme = page.scheme;
@@ -133,7 +208,7 @@ export function paintLookPage(page: { ground: string; ink: string; scheme: 'ligh
   root.setProperty('--kc-focus', page.ink);
   if (document.body) {
     document.body.style.backgroundColor = page.ground;
-    if (page.grain) document.body.style.backgroundImage = page.grain;
+    document.body.style.backgroundImage = page.grain ?? '';
   }
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', page.ground);
   document
@@ -141,27 +216,29 @@ export function paintLookPage(page: { ground: string; ink: string; scheme: 'ligh
     ?.setAttribute('content', page.scheme === 'dark' ? 'black' : 'default');
 }
 
-/** Look speichern und die App neu starten. Im Web fällt der Parameter `look` im Link dabei weg. */
-export const setLook = (next: Look) => saveAndRestart(KEY, next, 'look');
-/** Erscheinungsbild speichern und die App neu starten, wie beim Look */
-export const setShade = (next: Shade) => saveAndRestart(SHADE_KEY, next, 'erscheinung');
+/** Look speichern und sofort anwenden. Im Web fällt der Parameter `look` im Link dabei weg. */
+export function setLook(next: Look) {
+  save(KEY, next, 'look');
+  apply(derive(next, appLook.shade));
+}
+/** Erscheinungsbild speichern und sofort anwenden, wie beim Look */
+export function setShade(next: Shade) {
+  save(SHADE_KEY, next, 'erscheinung');
+  apply(derive(appLook.look, next));
+}
 
-async function saveAndRestart(key: string, value: string, param: string) {
+function save(key: string, value: string, param: string) {
   if (Platform.OS === 'web') {
     if (typeof window === 'undefined') return;
     try {
       window.localStorage.setItem(key, value);
+      const url = new URL(window.location.href);
+      if (url.searchParams.has(param)) {
+        url.searchParams.delete(param);
+        window.history.replaceState(window.history.state, '', url.toString());
+      }
     } catch {}
-    const url = new URL(window.location.href);
-    url.searchParams.delete(param);
-    window.location.replace(url.toString());
     return;
   }
-  await SecureStore.setItemAsync(key, value);
-  try {
-    await Updates.reloadAsync();
-  } catch {
-    // Entwicklung ohne expo-updates
-    if (__DEV__) DevSettings.reload();
-  }
+  SecureStore.setItemAsync(key, value).catch(() => {});
 }

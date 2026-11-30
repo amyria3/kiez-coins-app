@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import type { PastEntry, PastState } from '../../data/pastDay';
 import { capitalize } from '../../data/reminders';
 import { t } from '../../data/texts';
-import { color, space, stroke, text } from '../../theme/tokens';
+import { themed, color, space, stroke, text } from '../../theme/tokens';
 import { Text } from '../T';
 
 /** Wörter wie im Kalender (Daria, 2026-11-13 und 2026-11-27) */
@@ -77,7 +77,7 @@ export function PastDay({ entries }: { entries: PastEntry[] }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   empty: { ...text.bodySm, marginTop: space[4], color: color.text.secondary },
   row: {
     flexDirection: 'row',
@@ -93,4 +93,4 @@ const styles = StyleSheet.create({
   ended: { textDecorationLine: 'line-through' },
   state: { ...text.meta, color: color.text.secondary },
   stateInk: { color: color.text.primary },
-});
+}));

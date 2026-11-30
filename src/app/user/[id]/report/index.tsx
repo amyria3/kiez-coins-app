@@ -12,10 +12,11 @@ import { nameInText } from '../../../../data/format';
 import { errorText, reportUser } from '../../../../data/remote';
 import { useChallenge, useStore } from '../../../../data/store';
 import type { UserReportReason } from '../../../../data/types';
-import { color, space, text } from '../../../../theme/tokens';
+import { themed, color, space, text } from '../../../../theme/tokens';
 import { NudgeArea, useNudge } from '../../../../components/Nudge';
 import { t } from '../../../../data/texts';
 import { useGoBack } from '../../../../lib/goBack';
+import { useLook } from '../../../../theme/look';
 
 const reasons: { key: UserReportReason; label: string }[] = [
   { key: 'discrimination', label: 'Sexismus, Rassismus, Antisemitismus oder andere Diskriminierung' },
@@ -32,6 +33,7 @@ const reasons: { key: UserReportReason; label: string }[] = [
  * Gründe nach den Community-Regeln (`rechtliches/regeln`), Migration 20261021000700.
  */
 export default function UserReportScreen() {
+  useLook();
   const params = useLocalSearchParams<{ id: string; challengeId?: string; reason?: UserReportReason }>();
   const router = useRouter();
   const goBack = useGoBack();
@@ -117,8 +119,8 @@ export default function UserReportScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   group: { gap: space[8] },
   title: { ...text.title, color: color.text.primary },
   hint: { ...text.caption, color: color.text.secondary, textDecorationLine: 'underline' },
-});
+}));

@@ -2,7 +2,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { Icon } from './icons/Icon';
 import { Text } from './T';
-import { color, radius, space, withAlpha, text } from '../theme/tokens';
+import { themed, color, radius, space, withAlpha, text } from '../theme/tokens';
 
 /**
  * Markierung eines Posts aus einer Erinnerung (Daria, 2026-11-10): Pille mit Zeichen, Text und Fortschritt,
@@ -11,7 +11,7 @@ import { color, radius, space, withAlpha, text } from '../theme/tokens';
 export function RoutinePill({ label }: { label: string }) {
   return (
     <View style={styles.pill} accessible accessibilityLabel={label}>
-      <Icon name="clock-filled" size={14} color={TINT} />
+      <Icon name="clock-filled" size={14} color={color.routine.pill} />
       <Text noTranslate style={styles.text} numberOfLines={1}>
         {label}
       </Text>
@@ -19,9 +19,7 @@ export function RoutinePill({ label }: { label: string }) {
   );
 }
 
-const TINT = color.routine.pill;
-
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   pill: {
     alignSelf: 'flex-start',
     flexDirection: 'row',
@@ -32,5 +30,5 @@ const styles = StyleSheet.create({
     borderRadius: radius.full,
     backgroundColor: withAlpha(color.accent.primary, 0.18),
   },
-  text: { ...text.labelSm, color: TINT },
-});
+  text: { ...text.labelSm, color: color.routine.pill },
+}));

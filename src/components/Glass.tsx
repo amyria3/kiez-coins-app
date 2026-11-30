@@ -3,9 +3,10 @@ import { Platform, StyleSheet, View, type StyleProp, type ViewStyle } from 'reac
 import { BlurView } from 'expo-blur';
 import { GlassView, isGlassEffectAPIAvailable, isLiquidGlassAvailable } from 'expo-glass-effect';
 
-import { color, radius, size, scheme } from '../theme/tokens';
+import { themed, color, radius, size } from '../theme/tokens';
 import { IconButton } from './IconButton';
 import type { IconName } from './icons/Icon';
+import { appLook } from '../theme/look';
 
 /**
  * Liquid Glass von iOS 26 (expo-glass-effect, in Expo Go enthalten). Einmal beim Start geprüft:
@@ -38,7 +39,7 @@ export function Glass({ children, style, variant = 'clear', tint, interactive }:
     return (
       <GlassView
         glassEffectStyle={variant}
-        colorScheme={scheme}
+        colorScheme={appLook.scheme}
         tintColor={tint}
         isInteractive={interactive}
         style={[styles.clip, style]}
@@ -98,7 +99,7 @@ export function Frost({
 }) {
   return (
     <View style={[styles.frost, style]}>
-      <BlurView intensity={scrim ? 18 : 30} tint={scheme} style={StyleSheet.absoluteFill} />
+      <BlurView intensity={scrim ? 18 : 30} tint={appLook.scheme} style={StyleSheet.absoluteFill} />
       <View style={[StyleSheet.absoluteFill, { backgroundColor: scrim ? color.bg.scrim : color.bg.frost }]} pointerEvents="none" />
       {/* Eigene Ebene: Sonst liegen Blur und Stich im Web über dem Inhalt und machen ihn unscharf */}
       <View style={[styles.frostContent, contentStyle]}>{children}</View>
@@ -106,10 +107,10 @@ export function Frost({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   frost: { overflow: 'hidden' },
   frostContent: { position: 'relative', flexGrow: 1 },
   clip: { overflow: 'hidden', borderRadius: radius.full },
   fallback: { backgroundColor: color.bg.glass },
   fill: { flex: 1, alignSelf: 'stretch' },
-});
+}));

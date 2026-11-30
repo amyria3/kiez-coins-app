@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { PAYMENT_AMOUNT_MAX, PAYMENT_LINKS_MAX, PAYMENT_TITLE_MAX, paymentLinkProblem } from '../../data/paymentLinks.mjs';
 import { t } from '../../data/texts';
-import { color, space, text } from '../../theme/tokens';
+import { themed, color, space, text } from '../../theme/tokens';
 import { Button } from '../Button';
 import { TextField } from '../Form';
 import { Text } from '../T';
@@ -67,9 +67,9 @@ export function PaymentLinksEditor({ value, onChange }: { value: PaymentDraft[];
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   list: { gap: space[12] },
   item: { gap: space[12], paddingBottom: space[12], borderBottomWidth: 1, borderBottomColor: color.line.hairline },
   remove: { alignSelf: 'flex-end' },
   removeText: { ...text.caption, color: color.text.secondary, textDecorationLine: 'underline' },
-});
+}));

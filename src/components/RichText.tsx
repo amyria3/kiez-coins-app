@@ -5,7 +5,7 @@ import { TextField } from './Form';
 import { Text } from './T';
 import { parseRich, toggleBullets, wrapSelection, type Inline } from '../data/richText';
 import { t } from '../data/texts';
-import { color, font, radius, space, text } from '../theme/tokens';
+import { themed, color, font, radius, space, text } from '../theme/tokens';
 
 function Spans({ parts }: { parts: Inline[] }) {
   return (
@@ -95,7 +95,7 @@ export function RichTextField({ label, value, onChange, maxLength }: { label: st
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   blocks: { gap: space[12] },
   body: { ...text.body, color: color.text.primary },
   bold: { fontFamily: font.semiBold },
@@ -110,4 +110,4 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.6 },
   preview: { gap: space[8], padding: space[12], borderRadius: radius.md, borderWidth: 1, borderColor: color.bg.surface },
   previewLabel: { ...text.caption, color: color.text.secondary },
-});
+}));

@@ -14,14 +14,14 @@ import { t, useTexts } from '../../data/texts';
 import { color } from '../../theme/tokens';
 import { handShapePath } from '../handShape';
 import { HandFrame } from '../HandFrame';
-import { isKlartext } from '../../theme/look';
+import { appLook } from '../../theme/look';
 import { Icon, type IconName } from '../icons/Icon';
 import { ClampText, FullCard } from '../ClampText';
 import { ReminderExtrasRow } from '../ReminderExtras';
 import { KaterCircle } from '../Content';
 import { ManageButton } from '../ShowcaseManage';
 import { Text } from '../T';
-import { DRAG_AT, INK, INK_SOFT, LIFT_MS, MUSTARD, OLIVE, SHOWCASE, UP_FACTOR, UP_ROOM } from './constants';
+import { DRAG_AT, LIFT_MS, UP_FACTOR, UP_ROOM } from './constants';
 import { CardHumble, DragLock, Motion, Saved, StackHead, tiltOf, useReduceMotion } from './shared';
 import { styles } from './styles';
 
@@ -246,10 +246,10 @@ function Card({
         .filter(Boolean)
         .join('. ')}
       accessibilityState={expandable ? { expanded: !!open } : undefined}
-      style={[styles.card, open && styles.cardOpen, drag.lifted && styles.cardLifted, { backgroundColor: isKlartext ? 'transparent' : bg }]}
+      style={[styles.card, open && styles.cardOpen, drag.lifted && styles.cardLifted, { backgroundColor: appLook.isKlartext ? 'transparent' : bg }]}
     >
       {/* Klartext: gezeichneter Rahmen in Tinte, die Kartenfarbe liegt darin (2026-11-29) */}
-      {isKlartext ? <HandFrame fill={bg} line={color.text.primary} seed={seedOf(tiltKey)} edge /> : null}
+      {appLook.isKlartext ? <HandFrame fill={bg} line={color.text.primary} seed={seedOf(tiltKey)} edge /> : null}
       {/* Kater nicht mehr auf der Karte, er spricht über dem Stapel (Daria, 2026-11-28: „Wir nehmen den Kater erstmal
           raus aus der Karte“) */}
       <FullCard.Provider value={fullCard}>
@@ -262,20 +262,20 @@ function Card({
           ändert sich). Bis zur Schwelle schimmert die Farbe nur, ab der Schwelle deckt sie und das Wort wird größer. */}
       {drag.on ? (
         <View style={styles.dragFace} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          {drag.on && onDragRight ? <DragFace value={drag.pos.x} sign={1} at={DRAG_AT} bg={color.accent.confirmation} ink={INK} icon="check" label="Erledigt" align="flex-start" /> : null}
+          {drag.on && onDragRight ? <DragFace value={drag.pos.x} sign={1} at={DRAG_AT} bg={color.accent.confirmation} ink={color.routine.ink} icon="check" label="Erledigt" align="flex-start" /> : null}
           {drag.on && onDragLeft ? (
             <DragFace
               value={drag.pos.x}
               sign={-1}
               at={DRAG_AT}
-              bg={leftTone === 'delete' ? color.accent.error : INK}
-              ink={leftTone === 'delete' ? INK : color.text.primary}
+              bg={leftTone === 'delete' ? color.accent.error : color.routine.ink}
+              ink={leftTone === 'delete' ? color.routine.ink : color.text.primary}
               icon="close"
               label={leftLabel}
               align="flex-end"
             />
           ) : null}
-          {drag.on && onDragUp ? <DragFace value={drag.pos.y} sign={-1} at={DRAG_AT * UP_FACTOR} bg={INK_SOFT} ink={color.text.primary} icon="clock-filled" label="Später" align="center" /> : null}
+          {drag.on && onDragUp ? <DragFace value={drag.pos.y} sign={-1} at={DRAG_AT * UP_FACTOR} bg={color.routine.inkSoft} ink={color.text.primary} icon="clock-filled" label="Später" align="center" /> : null}
         </View>
       ) : null}
     </Pressable>
@@ -422,7 +422,7 @@ export function TaskCard({
   const open = useExpanded(r.id);
   return (
     <Card
-      bg={MUSTARD}
+      bg={color.routine.task}
       onPress={() => setExpandedCard(open ? null : r.id)}
       open={open}
       tiltKey={r.id}
@@ -440,7 +440,7 @@ export function TaskCard({
       }
     >
       {open ? <TaskDetail r={r} /> : null}
-      <ReminderExtrasRow place={r.place} phone={r.phone} link={r.link} ink={INK} />
+      <ReminderExtrasRow place={r.place} phone={r.phone} link={r.link} ink={color.routine.ink} />
       {/* Erledigt, Aussetzen bzw. Aufgeben und im Menü „Das hier abbrechen“ (Daria, 2026-11-13, Aussetzen 2026-11-27).
           Buttons mit festem Abstand beieinander, nur „•••“ rechts (Daria, 2026-11-13) */}
       {resting ? (
@@ -454,13 +454,13 @@ export function TaskCard({
           ) : (
             <Text style={styles.state}>{goal === 0 ? 'Diese Woche ausgesetzt' : 'Ziel erreicht'}</Text>
           )}
-          <ManageButton dots={INK} style={styles.more} label="Mehr zu dieser Aufgabe" openRef={menu} items={items} />
+          <ManageButton dots={color.routine.ink} style={styles.more} label="Mehr zu dieser Aufgabe" openRef={menu} items={items} />
         </View>
       ) : (
         <View style={styles.actions}>
           {skip ? <HandButton label="Aussetzen" onPress={skip} /> : <HandButton label="Aufgeben" onPress={onGiveUp} />}
-          <HandButton label="Erledigt" onPress={onDone} filled bg={MUSTARD} />
-          <ManageButton dots={INK} style={styles.more} label="Mehr zu dieser Aufgabe" openRef={menu} items={items} />
+          <HandButton label="Erledigt" onPress={onDone} filled bg={color.routine.task} />
+          <ManageButton dots={color.routine.ink} style={styles.more} label="Mehr zu dieser Aufgabe" openRef={menu} items={items} />
         </View>
       )}
     </Card>
@@ -506,7 +506,7 @@ export function EventCard({
     end: r.doneToday ? undefined : { label: 'Absagen', run: onEnd },
     remove: r.doneToday ? onDelete : undefined,
   });
-  const more = <ManageButton dots={INK} style={styles.more} label="Mehr zu diesem Termin" openRef={menu} items={items} />;
+  const more = <ManageButton dots={color.routine.ink} style={styles.more} label="Mehr zu diesem Termin" openRef={menu} items={items} />;
   const open = useExpanded(r.id);
   return (
     <Card
@@ -522,7 +522,7 @@ export function EventCard({
       leftTone={r.doneToday ? 'delete' : 'end'}
       onDragUp={r.doneToday ? undefined : onLater}
       head={<CardHead meta={whenText(r)} title={capitalize(r.want)} />}>
-      <ReminderExtrasRow place={r.place} phone={r.phone} link={r.link} ink={INK} />
+      <ReminderExtrasRow place={r.place} phone={r.phone} link={r.link} ink={color.routine.ink} />
       {open ? <EventDetail r={r} onEdit={onEdit} /> : null}
       {r.doneToday ? (
         <View style={styles.actions}>
@@ -622,7 +622,7 @@ function WeekDot({ state }: { state: WeekDayState }) {
         state === 'free' && styles.weekDotFree,
       ]}
     >
-      {icon ? <Icon name={icon} size={12} color={state === 'done' ? MUSTARD : INK_SOFT} /> : null}
+      {icon ? <Icon name={icon} size={12} color={state === 'done' ? color.routine.task : color.routine.inkSoft} /> : null}
       {state === 'skipped' ? <View style={styles.weekSkip} /> : null}
     </View>
   );
@@ -757,7 +757,7 @@ export function CalendarCard({ event: e }: { event: CalendarEvent }) {
   const items = [...(booking ? [{ label: 'Absagen', onPress: cancel }] : []), { label: 'Ausblenden', onPress: hide }];
   return (
     <Card
-      bg={OLIVE}
+      bg={color.routine.fixed}
       tiltKey={e.id}
       onPress={() => menu.current?.()}
       onDragLeft={hide}
@@ -769,7 +769,7 @@ export function CalendarCard({ event: e }: { event: CalendarEvent }) {
         <Text noTranslate style={[styles.state, styles.stateQuiet]}>
           {e.calendar || t('Aus Deinem Kalender')}
         </Text>
-        <ManageButton dots={INK} style={styles.more} label="Mehr zu diesem Termin" openRef={menu} items={items} />
+        <ManageButton dots={color.routine.ink} style={styles.more} label="Mehr zu diesem Termin" openRef={menu} items={items} />
       </View>
     </Card>
   );
@@ -820,7 +820,7 @@ export function SavedCard({ event: e, onChanged }: { event: Saved; onChanged: ()
   };
   return (
     <Card
-      bg={SHOWCASE}
+      bg={color.routine.showcase}
       tiltKey={`s${e.id}`}
       head={<CardHead meta={e.cancelled ? t('Abgesagt') : eventWhen(e)} title={e.title} struck={e.cancelled} />}
     >
@@ -831,7 +831,7 @@ export function SavedCard({ event: e, onChanged }: { event: Saved; onChanged: ()
         <HandButton label="Entfernen" onPress={remove} disabled={busy} />
         {/* Genau sagen, was passiert (Daria, 2026-11-13): im Browser eine Kalenderdatei, in der
             Android-App der Kalender des Handys */}
-        {e.cancelled ? null : <HandButton label={Platform.OS === 'web' ? 'ICS exportieren' : 'In Handykalender'} onPress={toCalendar} filled bg={SHOWCASE} />}
+        {e.cancelled ? null : <HandButton label={Platform.OS === 'web' ? 'ICS exportieren' : 'In Handykalender'} onPress={toCalendar} filled bg={color.routine.showcase} />}
       </View>
     </Card>
   );
@@ -881,16 +881,16 @@ export function HandButton({
         <Svg width={box.w} height={box.h} style={StyleSheet.absoluteFill} pointerEvents="none">
           <Path
             d={handShapePath(box.w, box.h, filled ? 0 : 1)}
-            fill={filled ? INK : 'none'}
-            stroke={filled ? undefined : (tone ?? INK)}
+            fill={filled ? color.routine.ink : 'none'}
+            stroke={filled ? undefined : (tone ?? color.routine.ink)}
             strokeWidth={filled ? 0 : 1.4}
           />
         </Svg>
       ) : null}
       <View style={styles.handRow}>
-        {icon ? <Icon name={icon} size={14} color={filled ? bg : (tone ?? INK)} /> : null}
-        {glyph ? glyph(filled ? (bg ?? INK) : (tone ?? INK)) : null}
-        <Text noTranslate style={[styles.handLabel, { color: filled ? bg : (tone ?? INK) }]}>
+        {icon ? <Icon name={icon} size={14} color={filled ? bg : (tone ?? color.routine.ink)} /> : null}
+        {glyph ? glyph(filled ? (bg ?? color.routine.ink) : (tone ?? color.routine.ink)) : null}
+        <Text noTranslate style={[styles.handLabel, { color: filled ? bg : (tone ?? color.routine.ink) }]}>
           {label}
         </Text>
       </View>

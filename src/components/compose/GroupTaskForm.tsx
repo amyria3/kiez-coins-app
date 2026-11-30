@@ -3,7 +3,7 @@ import { Alert, StyleSheet } from 'react-native';
 
 import { useStore } from '../../data/store';
 import type { Challenge, ImageSource } from '../../data/types';
-import { color, text } from '../../theme/tokens';
+import { themed, color, text } from '../../theme/tokens';
 import { Button } from '../Button';
 import { FieldGroup } from '../Content';
 import { Chip, ChipGroup, PhotoPicker } from '../Form';
@@ -172,6 +172,6 @@ export function GroupDraftButton({ busy, disabled, onPress, onLeave, leaveLabel 
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   hint: { ...text.caption, color: color.text.secondary },
-});
+}));

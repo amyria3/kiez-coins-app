@@ -15,7 +15,7 @@ import { useStore } from '../data/store';
 import { t } from '../data/texts';
 import type { User } from '../data/types';
 import { activeMention, insertMention, mentionSuggestions, splitMentions } from '../lib/mentions';
-import { color, radius, space, text } from '../theme/tokens';
+import { themed, color, radius, space, text } from '../theme/tokens';
 import { Avatar } from './AuthorRow';
 import { scrollIntoView } from './Nudge';
 import { Text } from './T';
@@ -174,7 +174,7 @@ export function MentionText({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   suggestions: {
     paddingVertical: space[4],
     borderRadius: radius.lg,
@@ -184,4 +184,4 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.6 },
   suggestionName: { ...text.body, color: color.text.primary, flex: 1 },
   mention: { color: color.text.mention },
-});
+}));

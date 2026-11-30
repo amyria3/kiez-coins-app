@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { CROSSPOST_PLATFORMS, crosspostTargets, type LivePlatform } from '../data/crosspost';
 import { t } from '../data/texts';
-import { color, space, text } from '../theme/tokens';
+import { themed, color, space, text } from '../theme/tokens';
 import { Button } from './Button';
 import { Toggle } from './Form';
 import { Dialog } from './Dialog';
@@ -105,10 +105,10 @@ export function CrosspostDialogHost() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   title: { color: color.text.primary },
   message: { color: color.text.secondary },
   section: { marginTop: space[8] },
   row: { flexDirection: 'row', alignItems: 'center', gap: space[12] },
   flex: { flex: 1 },
-});
+}));

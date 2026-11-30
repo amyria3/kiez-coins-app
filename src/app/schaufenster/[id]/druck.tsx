@@ -16,7 +16,8 @@ import { useStore } from '../../../data/store';
 import { t } from '../../../data/texts';
 import { CARD_H, CARD_W, cardData, downloadCard, drawBusinessCard, printCard, printLink, servicesPlain, type CardSides } from '../../../lib/businessCard';
 import { useGoBack } from '../../../lib/goBack';
-import { color, radius, space, text } from '../../../theme/tokens';
+import { themed, color, radius, space, text } from '../../../theme/tokens';
+import { useLook } from '../../../theme/look';
 
 const web = Platform.OS === 'web';
 
@@ -33,6 +34,7 @@ const web = Platform.OS === 'web';
  * Auswahl trotzdem nicht ganz (lange Einträge brauchen zwei Zeilen), sagt der Bildschirm, was fehlt.
  */
 export default function PrintableBusinessCard() {
+  useLook();
   const { id } = useLocalSearchParams<{ id: string }>();
   const goBack = useGoBack();
   const { currentUserId } = useStore();
@@ -326,7 +328,7 @@ function missingText(links: number, services: number): string {
 // Im Browser: Hand als Mauszeiger, und Ziehen am Handy scrollt nicht die Seite (Web-CSS, das StyleSheet nicht kennt)
 const HANDLE_WEB = { cursor: 'grab', touchAction: 'none', userSelect: 'none' } as object;
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   page: { gap: space[24] },
   sides: { gap: space[8] },
   label: { ...text.caption, color: color.text.secondary },
@@ -338,4 +340,4 @@ const styles = StyleSheet.create({
   dragging: { zIndex: 1, opacity: 0.9 },
   // Bis an den Rand der Zeile, damit die Fläche zum Greifen groß bleibt
   handle: { width: 40, height: 40, marginVertical: -space[8], marginRight: -space[8], alignItems: 'center', justifyContent: 'center' },
-});
+}));

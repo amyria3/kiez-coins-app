@@ -10,8 +10,9 @@ import { Notice } from '../../components/Content';
 import { capitalize, finishStartedPost, goalOf, loadReminders, markReminderDone, setRoutinePost, type Reminder } from '../../data/reminders';
 import { t } from '../../data/texts';
 import { useGoBack } from '../../lib/goBack';
-import { color, space, groundStyle } from '../../theme/tokens';
+import { themed, color, space, groundStyle } from '../../theme/tokens';
 import { usePageGutter } from '../../theme/layout';
+import { useLook } from '../../theme/look';
 
 /**
  * Route `routine/[id]` (Daria, 2026-11-10): Erledigt melden.
@@ -21,6 +22,7 @@ import { usePageGutter } from '../../theme/layout';
  */
 /** Gehört zu „Me & Myself“: gelb wie die Routine (Daria, 2026-11-13) */
 export default function ReminderDoneScreen() {
+  useLook();
   // Theme Happy kommt zentral über die Route (RouteSpace)
   return <ReminderDone />;
 }
@@ -110,9 +112,9 @@ function ReminderDone() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.bg.screen, ...groundStyle },
   center: { flex: 1, justifyContent: 'center' },
   content: { paddingTop: space[16] },
   buttons: { alignSelf: 'stretch', gap: space[8] },
-});
+}));

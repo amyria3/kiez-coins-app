@@ -2,7 +2,8 @@ import { memo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
-import { color, shapes, stroke as strokeWidth } from '../theme/tokens';
+import { themed, color, shapes, stroke as strokeWidth } from '../theme/tokens';
+import { useLook } from '../theme/look';
 
 /**
  * Karte als gezeichnetes Rechteck in derselben Hand wie die Knöpfe (Daria, 2026-11-29: „Möglich, Rechtecke ähnlich zu
@@ -57,6 +58,7 @@ export const HandFrame = memo(function HandFrame({
   /** Karte: als Fläche mit der Kante aus `shapes.cardEdge`, wo der Look eine hat */
   edge?: boolean;
 }) {
+  useLook();
   const [box, setBox] = useState({ w: 0, h: 0 });
   // Bei Nacht als Fläche ohne Linie (`shapes`); was im Ton des Grunds läge, hebt sich eine Stufe heller ab
   const area = !shapes.outlined && !dashed;
@@ -80,4 +82,4 @@ export const HandFrame = memo(function HandFrame({
   );
 });
 
-const styles = StyleSheet.create({ mirror: { transform: [{ scaleX: -1 }] } });
+const styles = themed(() => StyleSheet.create({ mirror: { transform: [{ scaleX: -1 }] } }));

@@ -9,9 +9,10 @@ import { CROSSPOST_INTEREST_BUTTON } from '../../../data/crosspost';
 import { surveyQuestions, type SurveyResults } from '../../../data/survey';
 import { formatRelative } from '../../../data/format';
 import { t } from '../../../data/texts';
-import { color, radius, space, text, groundStyle } from '../../../theme/tokens';
+import { themed, color, radius, space, text, groundStyle } from '../../../theme/tokens';
 import { useAccentColor } from '../../../theme/signal';
 import { useGoBack } from '../../../lib/goBack';
+import { useLook } from '../../../theme/look';
 
 /**
  * Route `account/survey/results` (Push aus „Dein Konto“, nur für die Moderation).
@@ -19,6 +20,7 @@ import { useGoBack } from '../../../lib/goBack';
  * Einzelne Antworten und Namen bleiben verborgen.
  */
 export default function SurveyResultsScreen() {
+  useLook();
   const goBack = useGoBack();
   const [data, setData] = useState<SurveyResults>();
   // Akzent des Themes (Daria, 2026-11-14)
@@ -159,7 +161,7 @@ const CAMERA_BUTTONS = [
   { key: 'kamera-leiste', label: 'Unten in der Leiste' },
 ];
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   card: { gap: space[12], padding: space[16], borderRadius: radius.lg, backgroundColor: color.bg.surface },
   title: { ...text.title, color: color.text.primary },
   body: { ...text.body, color: color.text.primary, flex: 1 },
@@ -169,4 +171,4 @@ const styles = StyleSheet.create({
   rowText: { flexDirection: 'row', gap: space[8], alignItems: 'baseline' },
   track: { height: 6, borderRadius: radius.full, backgroundColor: color.bg.screen, ...groundStyle, overflow: 'hidden' },
   bar: { height: 6, borderRadius: radius.full },
-});
+}));

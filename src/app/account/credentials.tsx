@@ -5,11 +5,13 @@ import { Explanation } from '../../components/Content';
 import { NavRow } from '../../components/Rows';
 import { SubScreen } from '../../components/Screen';
 import { useAuth } from '../../data/auth';
-import { space } from '../../theme/tokens';
+import { themed, space } from '../../theme/tokens';
 import { useGoBack } from '../../lib/goBack';
+import { useLook } from '../../theme/look';
 
 /** Route `account/credentials` (Push aus „Dein Konto“): Zugangsdaten, also E-Mail und Passwort. */
 export default function Credentials() {
+  useLook();
   const router = useRouter();
   const goBack = useGoBack();
   const { session, hasPassword, noEmail, isTest } = useAuth();
@@ -38,6 +40,6 @@ export default function Credentials() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   list: { gap: space[8] },
-});
+}));

@@ -7,12 +7,14 @@ import { ResultScreen } from '../../../../components/Screen';
 import { formatEuro, nameInText } from '../../../../data/format';
 import { useChallenge, useStore } from '../../../../data/store';
 import { t } from '../../../../data/texts';
+import { useLook } from '../../../../theme/look';
 
 /**
  * Route `challenge/[id]/review/success`. Figma: `challenge/review/success`.
  * Status confirmed, danach payment_open. Die freigegebenen Zahlungsdaten stehen direkt hier.
  */
 export default function ReviewSuccess() {
+  useLook();
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const { dispatch } = useStore();

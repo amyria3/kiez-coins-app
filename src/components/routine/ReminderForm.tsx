@@ -11,7 +11,7 @@ import { WEEKDAYS, weekdayShort } from '../../data/katerRoutine';
 import { addDays, createReminder, dateIssue, datePartial, END_OF_DAY, loadReminders, localDate, parseDate, parseUntil, replaceReminder, TIME } from '../../data/reminders';
 import { useDayAgendaText } from './dayAgendaText';
 import { useReduceMotion } from './shared';
-import { space } from '../../theme/tokens';
+import { themed, space } from '../../theme/tokens';
 
 /**
  * Formular für neue und bestehende Erinnerungen. Mit `editId` lädt es die Erinnerung und speichert sie über
@@ -363,8 +363,8 @@ function TextBlock({ left, right }: { left: (field: FieldHooks) => ReactNode; ri
   );
 }
 
-const blockStyles = StyleSheet.create({
+const blockStyles = themed(() => StyleSheet.create({
   row: { flexDirection: 'row', gap: space[12] },
   // Breite nur aus dem Anteil, nie aus dem Inhalt: Lange Eingaben schieben die Spalte nicht auf
   col: { flexBasis: 0, flexShrink: 1, minWidth: 0, gap: space[12] },
-});
+}));

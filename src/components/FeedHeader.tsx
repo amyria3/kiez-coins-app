@@ -6,7 +6,7 @@ import { Image } from 'expo-image';
 
 import type { Challenge } from '../data/types';
 import { useDesktop } from '../theme/layout';
-import { color, font, radius, size, space, stroke, text } from '../theme/tokens';
+import { themed, color, font, radius, size, space, stroke, text } from '../theme/tokens';
 import { Notice } from './Content';
 import { Logo } from './icons/Brand';
 import { Segments, type SegmentLead } from './Segments';
@@ -225,7 +225,7 @@ export function PlannedHint({ title, message }: { title: string; message: string
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   row: { flexDirection: 'row' },
   noGrow: { flexGrow: 0, flexShrink: 0 },
   // Logo rechts (Daria, 2026-11-15, vorher links)
@@ -257,4 +257,4 @@ const styles = StyleSheet.create({
   },
   topTitle: { ...text.labelXs, color: color.accent.signal, textAlign: 'center', alignSelf: 'stretch' },
   hint: { paddingHorizontal: space[16] },
-});
+}));

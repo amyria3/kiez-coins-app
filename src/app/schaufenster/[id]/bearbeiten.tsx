@@ -42,8 +42,9 @@ import { t } from '../../../data/texts';
 import type { ImageSource } from '../../../data/types';
 import { useGoBack } from '../../../lib/goBack';
 import { shareText } from '../../../lib/share';
-import { color, font, radius, space, text } from '../../../theme/tokens';
+import { themed, color, font, radius, space, text } from '../../../theme/tokens';
 import { useAccentColor } from '../../../theme/signal';
+import { useLook } from '../../../theme/look';
 
 /** Titel je Bereich; ohne Bereich die Inhalte */
 const TITLES: Record<SettingsArea, string> = {
@@ -64,6 +65,7 @@ const TITLES: Record<SettingsArea, string> = {
  * älterer Stand die Schalter nicht zurückdreht.
  */
 export default function EditShowcase() {
+  useLook();
   const { id, bereich } = useLocalSearchParams<{ id: string; bereich?: string }>();
   const area = bereich && bereich in TITLES ? (bereich as SettingsArea) : undefined;
   const title = area ? TITLES[area] : 'Inhalte bearbeiten';
@@ -665,7 +667,7 @@ function AddressCheck({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   linkItem: { gap: space[6] },
   linkOrder: { flexDirection: 'row', justifyContent: 'flex-end', gap: space[16] },
   linkOrderText: { ...text.caption, color: color.text.secondary, textDecorationLine: 'underline' },
@@ -703,4 +705,4 @@ const styles = StyleSheet.create({
   searchUrl: { ...text.caption, color: color.text.secondary },
   searchTitle: { ...text.bodyStrong, color: color.accent.primary },
   searchText: { ...text.caption, color: color.text.primary },
-});
+}));

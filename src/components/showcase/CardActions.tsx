@@ -14,7 +14,7 @@ import { showcaseVcard } from '../../data/vcard.mjs';
 import { contactFileName, contactVcard } from '../../lib/contactCard';
 import { saveVcard } from '../../lib/saveVcard';
 import { shareLink } from '../../lib/share';
-import { color, radius, space, text } from '../../theme/tokens';
+import { themed, color, radius, space, text } from '../../theme/tokens';
 import { Button } from '../Button';
 import { Notice, QuestionHint } from '../Content';
 import { CheckOption, EMAIL_FIELD, NAME_FIELD, PHONE_FIELD, TextField } from '../Form';
@@ -387,11 +387,11 @@ function SaveContact({ showcase: s, met, onCancel }: { showcase: Showcase; met: 
 }
 
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   list: { gap: space[12] },
   item: { gap: space[12] },
   panel: { gap: space[16], padding: space[16], borderRadius: radius.md, backgroundColor: color.bg.surface },
   body: { ...text.body, color: color.text.primary },
   link: { ...text.caption, color: color.text.primary, textDecorationLine: 'underline' },
   meta: { ...text.caption, color: color.text.secondary },
-});
+}));

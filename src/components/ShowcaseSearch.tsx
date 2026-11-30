@@ -4,9 +4,9 @@ import { SvgXml } from 'react-native-svg';
 
 import type { ShowcaseHit } from '../data/showcase';
 import { t } from '../data/texts';
-import { isMono } from '../theme/look';
+import { appLook } from '../theme/look';
 import { useFocusColor } from '../theme/signal';
-import { color, emphasis, radius, space, stroke, text, groundStyle } from '../theme/tokens';
+import { themed, color, emphasis, radius, space, stroke, text, groundStyle } from '../theme/tokens';
 import { IconButton } from './IconButton';
 import { phXml } from './icons/phosphor';
 import { ShowcaseLogo } from './ShowcasePlaceholder';
@@ -32,7 +32,7 @@ export function ShowcaseSearchField({
   // Fokus wie in allen Eingabefeldern (useFocusColor), nicht die Akzentfarbe (Daria, 2026-11-13)
   const accent = useFocusColor();
   return (
-    <View style={[styles.field, isMono && styles.fieldMono, focused && { borderColor: accent }, isMono && focused && styles.fieldMonoFocused]}>
+    <View style={[styles.field, appLook.isMono && styles.fieldMono, focused && { borderColor: accent }, appLook.isMono && focused && styles.fieldMonoFocused]}>
       <SvgXml xml={phXml('magnifying-glass', color.text.secondary)} width={SEARCH_ICON} height={SEARCH_ICON} accessible={false} />
       <TextInput
         value={value}
@@ -107,7 +107,7 @@ function ShowcaseHitCard({ hit, onPress }: { hit: ShowcaseHit; onPress: () => vo
 
 const SEARCH_ICON = 18;
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   field: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -158,4 +158,4 @@ const styles = StyleSheet.create({
   name: { ...text.cardTitle, color: color.text.primary },
   meta: { ...text.small, color: color.text.secondary },
   about: { ...text.bodySm, color: color.text.primary, opacity: emphasis.humble },
-});
+}));

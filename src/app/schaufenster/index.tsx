@@ -21,8 +21,9 @@ import { createShowcase, handleFromShowcase, myShowcases, showcasePublicLink, ty
 import { useStore } from '../../data/store';
 import { t } from '../../data/texts';
 import { supabase } from '../../lib/supabase';
-import { color, radius, space, text } from '../../theme/tokens';
+import { themed, color, radius, space, text } from '../../theme/tokens';
 import { usePageGutter } from '../../theme/layout';
+import { useLook } from '../../theme/look';
 
 const isEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 
@@ -44,6 +45,7 @@ function useBack() {
  * Das Schaufenster gehört intern zu einer Gruppe, die beim Anlegen mit entsteht.
  */
 export default function ShowcaseHub() {
+  useLook();
   const back = useBack();
   const { session } = useAuth();
   const [consented, setConsented] = useState<boolean | undefined>(undefined);
@@ -456,7 +458,7 @@ function ShowcaseHints({ showcase: s }: { showcase: Showcase }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   header: { paddingTop: space[16], paddingBottom: space[8] },
   headline: { ...text.display, color: color.text.primary },
   headerCompact: { paddingTop: space[4] },
@@ -470,4 +472,4 @@ const styles = StyleSheet.create({
   cover: { width: '100%', aspectRatio: 16 / 9, borderRadius: radius.md },
   list: { gap: space[8] },
   footer: { gap: space[8], marginTop: space[16] },
-});
+}));

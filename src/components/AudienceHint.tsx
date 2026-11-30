@@ -5,7 +5,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { CHAT_GAP_SAME, Notice } from './Content';
 
-import { color, radius, space, text } from '../theme/tokens';
+import { themed, color, radius, space, text } from '../theme/tokens';
 
 /**
  * Hinweis unter dem Umschalter „Privat / Gruppe / Kiez“ (UX-Audit, Daria, 27.10.2026): wer sieht, was Du hier postest.
@@ -118,7 +118,7 @@ export function AudienceHint({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   wrap: { paddingHorizontal: space[16], paddingVertical: 0 },
   // Zwei Nachrichten derselben Seite: kleiner Abstand (Daria, 2026-11-09)
   bubbles: { gap: CHAT_GAP_SAME },
@@ -135,4 +135,4 @@ const styles = StyleSheet.create({
   },
   texts: { flex: 1, paddingVertical: space[4] },
   text: { ...text.caption, color: color.text.primary },
-});
+}));

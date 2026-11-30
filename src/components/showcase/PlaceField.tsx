@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { findPlace } from '../../data/location';
 import { t } from '../../data/texts';
-import { color, space, text } from '../../theme/tokens';
+import { themed, color, space, text } from '../../theme/tokens';
 import { TextField } from '../Form';
 import { Text } from '../T';
 
@@ -38,9 +38,9 @@ export function PlaceField({ value, onChange, autoFocus }: { value: string; onCh
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   place: { gap: space[8] },
   link: { ...text.caption, color: color.text.primary, textDecorationLine: 'underline' },
   meta: { ...text.caption, color: color.text.secondary },
   dim: { opacity: 0.5 },
-});
+}));

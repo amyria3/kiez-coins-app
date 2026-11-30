@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { color, radius, space } from '../theme/tokens';
+import { themed, color, radius, space } from '../theme/tokens';
 import { Icon } from './icons/Icon';
 
 /**
@@ -55,7 +55,7 @@ export function Stepper({
 /** Plus und Minus kleiner als die Hauptsymbole (Daria, 24.10.2026) */
 const STEP_ICON = 14;
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   stepper: { flexDirection: 'row', alignItems: 'center', gap: space[16] },
   stepButton: {
     width: 40,
@@ -67,4 +67,4 @@ const styles = StyleSheet.create({
   },
   disabled: { opacity: 0.4 },
   value: { flex: 1 },
-});
+}));

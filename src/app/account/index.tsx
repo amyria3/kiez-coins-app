@@ -19,10 +19,10 @@ import { useAuth } from '../../data/auth';
 import { upsertAccount } from '../../lib/accountVault';
 import { isModerator, loadFriends } from '../../data/remote';
 import { useCurrentUser, useStore } from '../../data/store';
-import { color, space, text } from '../../theme/tokens';
+import { themed, color, space, text } from '../../theme/tokens';
 import { Text } from '../../components/T';
 import { getLanguage, getLanguageChoice, languages, t } from '../../data/texts';
-import { look, lookName } from '../../theme/look';
+import { useLook, appLook, lookName } from '../../theme/look';
 import { useModes } from '../../data/features';
 import { useFunctionCount } from '../../components/FeatureSwitches';
 import { useGoBack } from '../../lib/goBack';
@@ -33,6 +33,7 @@ import { useDesktop } from '../../theme/layout';
 
 /** Route `account` (Push, aus dem Burger-Menü im Feed). Figma: `account`, `account--edit-*`. */
 export default function Account() {
+  useLook();
   const router = useRouter();
   const goBack = useGoBack();
   const { profile, groups, mode, blockedIds } = useStore();
@@ -279,7 +280,7 @@ export default function Account() {
           {/* Look wählen: Kiez, Light-Modus, Mono (Daria, 2026-11-25) */}
           <NavGroupRow
             title="Look"
-            description={lookName(look)}
+            description={lookName(appLook.look)}
             leading={<Icon name="look" size={ROW_ICON} color={color.accountCards.ink} />}
             background={color.accountCards.functional[2]}
             onPress={() => router.push('/account/look')}
@@ -367,7 +368,7 @@ export default function Account() {
 /** Icons in den Zeilen der Kontoseite, 24 pt hoch */
 const ROW_ICON = 16;
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   saying: { ...text.saying, color: color.text.primary },
   // Derselbe Abstand wie im Inhalt von SubScreen, die Hülle für das Wischen nimmt ihn sonst weg
   slide: { gap: space[16] },
@@ -376,4 +377,4 @@ const styles = StyleSheet.create({
   catBleed: { marginBottom: -10 },
   // Etwas Abstand nach oben, der Kater steht allein
   catGap: { marginTop: space[8] },
-});
+}));

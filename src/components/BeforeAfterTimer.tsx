@@ -7,7 +7,7 @@ import { formatClock } from '../data/format';
 import { BEFORE_AFTER_MAX_MS } from '../data/remote';
 import { t } from '../data/texts';
 import type { Challenge } from '../data/types';
-import { color, radius, space, stroke, text } from '../theme/tokens';
+import { themed, color, radius, space, stroke, text } from '../theme/tokens';
 import { Text } from './T';
 
 /** Aktuelle Zeit, jede `everyMs` neu. Ohne `active` steht die Uhr. */
@@ -106,7 +106,7 @@ export function RunningBeforeAfter({ challenge, onPress }: { challenge: Challeng
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   rotate: { transform: [{ rotate: '-90deg' }] },
   center: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: 0.8 },
@@ -125,4 +125,4 @@ const styles = StyleSheet.create({
   texts: { flex: 1, gap: space[2] },
   line1: { ...text.labelSm, color: color.text.primary },
   line2: { ...text.small, color: color.text.secondary, fontVariant: ['tabular-nums'] },
-});
+}));

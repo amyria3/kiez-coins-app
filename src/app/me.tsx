@@ -26,9 +26,9 @@ import { BadgeOverview } from '../components/BadgeOverview';
 import { useFriends } from '../data/friends';
 import { journeyEntries, journeyMood, journeyMoodText, type JourneyEntry } from '../data/journey';
 import { useStore } from '../data/store';
-import { color, page, radius, size, space, text, groundStyle, shapes } from '../theme/tokens';
+import { themed, color, page, radius, size, space, text, groundStyle, shapes } from '../theme/tokens';
 import { usePageGutter, useColumnGap, useDesktop } from '../theme/layout';
-import { isKlartext } from '../theme/look';
+import { useLook, appLook } from '../theme/look';
 import { ShipWaves } from '../components/ShipWaves';
 import { getLanguage, t } from '../data/texts';
 import { useGoBack } from '../lib/goBack';
@@ -49,6 +49,7 @@ function taskLabel({ challenge, role }: JourneyEntry): string {
  * Dein Platz in der Rangliste und der Verlauf der gewählten Gruppe.
  */
 export default function JourneyRoute() {
+  useLook();
   return (
     // Die Abschnittsüberschriften melden sich für „Auf dieser Seite“ in der rechten Spalte an (SectionIndex.tsx)
     <SectionIndexProvider>
@@ -145,7 +146,7 @@ function Journey() {
             style={({ pressed }) => [styles.task, { padding: g.item }, pressed && styles.pressed]}
           >
             <Thumb entry={entry} size={64} />
-            <View style={isKlartext ? styles.shrink : styles.flex}>
+            <View style={appLook.isKlartext ? styles.shrink : styles.flex}>
               <Text style={styles.taskTitle} numberOfLines={1}>
                 {taskLabel(entry)}
               </Text>
@@ -172,21 +173,21 @@ function Journey() {
         {getLanguage() === 'de' ? (
           <View style={styles.community} accessible accessibilityLabel="Diese Community braucht Dich">
             {/* Jedes Wort und Icon einzeln: Die Zeile bricht erst um, wenn wirklich kein Platz mehr ist (Daria, 08.11.2026) */}
-            <Icon name="heart" size={18} color={COMMUNITY} />
+            <Icon name="heart" size={18} color={color.icon.large} />
             <Text noTranslate style={styles.communityText}>Diese</Text>
             <Text noTranslate style={styles.communityText}>Community</Text>
-            <Icon name="thumbs-up" size={18} color={COMMUNITY} />
+            <Icon name="thumbs-up" size={18} color={color.icon.large} />
             <Text noTranslate style={styles.communityText}>braucht</Text>
-            <ShipWaves tint={COMMUNITY} />
+            <ShipWaves tint={color.icon.large} />
             <Text noTranslate style={styles.communityText}>Dich</Text>
             <CrownIcon height={21} />
           </View>
         ) : (
           <View style={styles.community}>
             <View style={styles.communityIcons}>
-              <Icon name="heart" size={18} color={COMMUNITY} />
-              <Icon name="thumbs-up" size={18} color={COMMUNITY} />
-              <ShipWaves tint={COMMUNITY} />
+              <Icon name="heart" size={18} color={color.icon.large} />
+              <Icon name="thumbs-up" size={18} color={color.icon.large} />
+              <ShipWaves tint={color.icon.large} />
               <CrownIcon height={21} />
             </View>
             <Text style={styles.communityText}>Diese Community braucht Dich</Text>
@@ -266,10 +267,7 @@ function Thumb({ entry, size: side }: { entry: JourneyEntry; size: number }) {
   );
 }
 
-/** „Diese Community braucht Dich“ in einer Farbe, Text wie Icons (Daria, 08.11.2026) */
-const COMMUNITY = color.icon.large;
-
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   // GroupBar und GroupsEmpty bringen 16 pt Rand mit; hier steht schon der Rand der Seite
   bleed: { marginHorizontal: -space[16] },
   screen: { flex: 1, backgroundColor: color.bg.screen, ...groundStyle },
@@ -287,9 +285,10 @@ const styles = StyleSheet.create({
   // Desktop: Überschrift in Zeile 2 des Rasters wie auf allen Seiten, auf der Höhe von „Auf dieser Seite“ (2026-11-29)
   heroDesk: { paddingTop: 2 * space[48] + space[12] },
   // Klartext: Icons stehen mit einem Wortabstand zum Text, nie eingeklemmt (Daria, 2026-11-29)
-  community: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: isKlartext ? space[6] : 3, rowGap: space[8] },
+  community: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: appLook.isKlartext ? space[6] : 3, rowGap: space[8] },
   communityIcons: { flexDirection: 'row', alignItems: 'center', gap: space[6] },
-  communityText: { ...text.label, color: COMMUNITY },
+  // „Diese Community braucht Dich“ in einer Farbe, Text wie Icons (Daria, 08.11.2026)
+  communityText: { ...text.label, color: color.icon.large },
   shrink: { flexShrink: 1 },
   task: {
     flexDirection: 'row',
@@ -301,7 +300,7 @@ const styles = StyleSheet.create({
     // Klartext: so breit wie der Inhalt, ohne Senf, eine feine Linie in Tinte. Senf heißt gewählt, und die Karte stand
     // über die ganze Breite, obwohl nur Bild, zwei Zeilen und Pfeil darin stehen (Daria, 2026-11-30: „Diese Farbe und
     // dieses Prinzip stören hier, auch ist die zuu laaaang“)
-    ...(isKlartext
+    ...(appLook.isKlartext
       ? { alignSelf: 'flex-start', maxWidth: '100%', backgroundColor: 'transparent', borderWidth: 1, borderColor: color.text.primary, gap: space[16], ...(shapes.outlined ? null : { borderWidth: 0, backgroundColor: shapes.fill }) }
       : null),
   },
@@ -309,4 +308,4 @@ const styles = StyleSheet.create({
   taskTitle: { ...text.cardTitle, color: color.turnCard.ink },
   sub: { ...text.body, color: color.turnCard.inkSoft },
   thumbFallback: { backgroundColor: color.bg.screen, ...groundStyle, alignItems: 'center', justifyContent: 'center' },
-});
+}));

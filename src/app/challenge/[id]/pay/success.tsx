@@ -6,11 +6,13 @@ import { ResultScreen } from '../../../../components/Screen';
 import { nameInText } from '../../../../data/format';
 import { useChallenge, useStore } from '../../../../data/store';
 import { t } from '../../../../data/texts';
+import { useLook } from '../../../../theme/look';
 
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** Route `challenge/[id]/pay/success`. Figma: `challenge/pay/success`. Status paid_marked. */
 export default function PaySuccess() {
+  useLook();
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const { dispatch } = useStore();

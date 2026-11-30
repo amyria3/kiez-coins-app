@@ -26,6 +26,7 @@ import { bumpRoutine, useRoutineVersion } from '../../data/routineView';
 import { t } from '../../data/texts';
 import { playKaterSound } from '../../lib/katerSound';
 import { CHAT_GAP_CHANGE, CHAT_GAP_SAME, ChatReply, KaterCard } from '../Content';
+import { themed } from '../../theme/tokens';
 
 /**
  * Der Kater fragt nach (Daria, 2026-11-30: „wie kann die App Verbindlichkeit belohnen, aber unangenehmen Druck
@@ -280,8 +281,8 @@ function Ask<K extends string>({ question, replies, onPick }: { question: string
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   // Antworten untereinander und rechtsbündig wie eigene Nachrichten im Chat: zwischen ihnen der kleine Abstand
   // derselben Seite, zur Frage der Abstand beim Wechsel
   replies: { gap: CHAT_GAP_SAME, marginTop: CHAT_GAP_CHANGE },
-});
+}));

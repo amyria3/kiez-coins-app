@@ -9,7 +9,7 @@ import { inviteLink, inviteMessage, MAX_MEMBERS } from '../data/groups';
 import type { Group } from '../data/types';
 import { t } from '../data/texts';
 import { shareText } from '../lib/share';
-import { color, text } from '../theme/tokens';
+import { themed, color, text } from '../theme/tokens';
 
 /**
  * Gruppeneinladung in zwei Wegen (Daria, 08.11.2026): Instant-Einladung (QR-Code) zum Scannen vor Ort, darunter Link und Passcode
@@ -35,7 +35,7 @@ export function GroupInvite({ group }: { group: Group }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   // Sätze stehen in der Schrift des Texts, Mono nur für Angaben wie Zeit, Ort und Zählung (Daria, 2026-11-29)
   meta: { ...text.caption, color: color.text.secondary },
-});
+}));

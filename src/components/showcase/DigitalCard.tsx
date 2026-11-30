@@ -6,7 +6,7 @@ import { contactGroups, placeLine, serviceItems, socialLink, telLink } from '../
 import { shortLink, type Showcase } from '../../data/showcase';
 import { t } from '../../data/texts';
 import { openLink } from '../../lib/places';
-import { font, radius, space, text } from '../../theme/tokens';
+import { themed, font, radius, space, text } from '../../theme/tokens';
 import { ShowcaseLogo } from '../ShowcasePlaceholder';
 import { katerRingSvg } from '../icons/katerAvatarSvg';
 import { Text } from '../T';
@@ -113,7 +113,7 @@ function Row({ label, value }: { label: string; value: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   card: { gap: space[16], padding: space[20], borderRadius: radius.md, backgroundColor: CARD },
   cardMedium: { gap: space[20], padding: space[32] },
   cardWide: { gap: space[24], paddingHorizontal: space[48], paddingVertical: space[48] },
@@ -140,4 +140,4 @@ const styles = StyleSheet.create({
   foot: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', alignItems: 'center', gap: space[8], marginTop: space[4] },
   brand: { ...text.bodyStrong, fontFamily: font.onPhoto, color: INK },
   kind: { ...text.caption, color: INK },
-});
+}));

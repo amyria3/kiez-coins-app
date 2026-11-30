@@ -6,9 +6,11 @@ import { formatDateLong } from '../../../data/format';
 import { useAuth } from '../../../data/auth';
 import { useStore } from '../../../data/store';
 import { t } from '../../../data/texts';
+import { useLook } from '../../../theme/look';
 
 /** Route `account/pause/success`. Figma: `account/pause/success`. */
 export default function PauseSuccess() {
+  useLook();
   const router = useRouter();
   const { profile } = useStore();
   const { signOut } = useAuth();

@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 
 import { badgeTitle, useUserBadges } from '../data/badges';
-import { color, space, text } from '../theme/tokens';
+import { themed, color, space, text } from '../theme/tokens';
 import { BadgeIcon } from './BadgeIcon';
 import { Text } from './T';
 
@@ -26,9 +26,9 @@ export function BadgeStrip({ userId, align = 'center' }: { userId: string; align
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   wrap: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space[16] },
   start: { justifyContent: 'flex-start' },
   item: { width: 80, alignItems: 'center', gap: space[4] },
   name: { ...text.small, color: color.text.secondary, textAlign: 'center' },
-});
+}));
