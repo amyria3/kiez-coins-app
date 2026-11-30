@@ -418,6 +418,48 @@ export async function archiveReminder(id: string, how: ReminderEnd = 'cancelled'
   return !error;
 }
 
+/** Eine beendete Erinnerung im Eimer (Daria, 2026-11-30: „Wo sind die aufgegebenen Karten … Button mit nem Eimer“) */
+export type EndedReminder = {
+  id: string;
+  want: string;
+  /** Wie im Kalender gezählt: aufgegeben, abgebrochen oder (Termin) abgesagt */
+  how: 'aufgegeben' | 'abgebrochen' | 'abgesagt';
+  /** Tag, an dem sie beendet wurde */
+  endedOn: string;
+  /** Einmaliger Termin oder Aufgabe, deren Tag vorbei ist: lässt sich nicht mehr sinnvoll zurückholen */
+  over: boolean;
+};
+
+/** Aufgegebene, abgebrochene und abgesagte Erinnerungen, die neuesten zuerst. `null`, wenn etwas schiefgeht. */
+export async function loadEnded(): Promise<EndedReminder[] | null> {
+  const { data, error } = await supabase
+    .from('reminders')
+    .select('id, want, archived_at, ended_as, on_date, at_time, until_time')
+    .not('archived_at', 'is', null)
+    .in('ended_as', ['given_up', 'cancelled'])
+    .order('archived_at', { ascending: false })
+    .limit(200);
+  if (error || !data) return null;
+  const today = localDate(new Date());
+  type Row = { id: string; want: string; archived_at: string; ended_as: string; on_date: string | null; at_time: string | null; until_time: string | null };
+  return (data as Row[]).map((r) => {
+    const termin = kindOf({ onDate: r.on_date ?? undefined, atTime: r.at_time ?? undefined, untilTime: r.until_time ?? undefined }) === 'termin';
+    return {
+      id: r.id,
+      want: r.want,
+      how: r.ended_as === 'given_up' ? 'aufgegeben' : termin ? 'abgesagt' : 'abgebrochen',
+      endedOn: localDate(new Date(r.archived_at)),
+      over: !!r.on_date && r.on_date < today,
+    };
+  });
+}
+
+/** Aus dem Eimer zurückholen: Die Erinnerung läuft weiter, als wäre sie nie beendet worden */
+export async function restoreReminder(id: string): Promise<boolean> {
+  const { error } = await supabase.from('reminders').update({ archived_at: null, ended_as: null }).eq('id', id);
+  return !error;
+}
+
 /**
  * Einmal aussetzen (Daria, 2026-11-27, „Skip one“): heute zählt weder als erledigt noch als verpasst. Bei „x-mal pro
  * Woche“ sinkt das Wochenziel dieser Woche um eins. Die Karte bietet es nur an, wenn `canSkip` stimmt.

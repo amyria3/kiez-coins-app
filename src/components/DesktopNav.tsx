@@ -148,6 +148,25 @@ export function setAsideExtra(px: number) {
   extraListeners.forEach((l) => l());
 }
 
+/**
+ * Rechte Spalte so breit wie ihr Inhalt (Daria, 2026-11-30: „den ganzen Stapel mittig setzen“, als Layout-Prinzip):
+ * Eine kurze Liste wie „Auf dieser Seite“ ließ in der festen Spalte rechts rund 120 px leer, das Ganze kippte nach
+ * links. Meldet der Inhalt seine Breite, wird die Spalte genau so breit, und Leiste, Inhalt und Spalte stehen als
+ * Block mittig. 0 heißt feste Breite (z. B. „Neue Erinnerung“).
+ */
+let asideFit = 0;
+const fitListeners = new Set<() => void>();
+const subscribeFit = (l: () => void) => {
+  fitListeners.add(l);
+  return () => fitListeners.delete(l);
+};
+export function setAsideFit(px: number) {
+  const next = Math.min(Math.ceil(px), DESKTOP_ASIDE_WIDTH);
+  if (next === asideFit) return;
+  asideFit = next;
+  fitListeners.forEach((l) => l());
+}
+
 /** Höchstens so weit darf eine Rollfläche vor der rechten Kante der Spalte enden, damit ihr Balken an den Fensterrand rückt */
 const EDGE_SLACK = 16;
 
@@ -159,6 +178,7 @@ export function DesktopFrame({ children }: { children: ReactNode }) {
   const width = useSyncExternalStore(subscribeWidth, () => contentWidth, () => DESKTOP_CONTENT_WIDTH);
   const asideUsed = useSyncExternalStore(subscribeAside, readAsideUsed, () => false);
   const extra = useSyncExternalStore(subscribeExtra, () => asideExtra, () => 0);
+  const fit = useSyncExternalStore(subscribeFit, () => asideFit, () => 0);
   // Rollbalken in der Farbe des Looks statt im Grau des Browsers (Daria, 2026-11-28: „Wieder ein Grauton“).
   // `scrollbar-color` vererbt sich, deshalb reicht die Angabe an <html>.
   useEffect(() => {
@@ -243,7 +263,8 @@ export function DesktopFrame({ children }: { children: ReactNode }) {
   // 24 Seitenrand). Leiste und Bühne stehen zusammen mittig, die Luft zum Fensterrand bleibt links und rechts gleich.
   const tail = air - PAGE_GUTTER_DESK;
   const asideOn = wideNav && asideUsed;
-  const stageMax = width + (asideOn ? DESKTOP_ASIDE_WIDTH + 2 * GRID - PAGE_GUTTER_DESK : tail);
+  const asideW = fit || DESKTOP_ASIDE_WIDTH;
+  const stageMax = width + (asideOn ? asideW + 2 * GRID - PAGE_GUTTER_DESK : tail);
   return (
     <View style={styles.window}>
     <View style={[styles.frame, nav && styles.frameGrid]}>
@@ -256,7 +277,7 @@ export function DesktopFrame({ children }: { children: ReactNode }) {
         <View ref={columnRef} style={[styles.column, { maxWidth: width }]}>{children}</View>
         {/* Rechte Spalte ab 1200 px. Sie nimmt nur Platz ein, wenn die Seite vorn etwas hineinlegt. */}
         {/* Ohne rechte Spalte derselbe Rand rechts wie links: 48 px bis zum Rand (Daria, 2026-11-29: „Wieder kein Space zur Scrolleiste“) */}
-        {nav && wideNav ? <View ref={setAsideHost} style={asideUsed ? [styles.aside, extra ? { width: DESKTOP_ASIDE_WIDTH + extra + GRID - PAGE_GUTTER_DESK } : null] : { width: tail }} /> : nav ? <View style={{ width: tail }} /> : null}
+        {nav && wideNav ? <View ref={setAsideHost} style={asideUsed ? [styles.aside, extra || fit ? { width: asideW + extra + GRID - PAGE_GUTTER_DESK } : null] : { width: tail }} /> : nav ? <View style={{ width: tail }} /> : null}
       </View>
     </View>
     </View>

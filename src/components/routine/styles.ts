@@ -6,6 +6,9 @@ import { DAY, INK, INK_SOFT, INK_TRACK, LEGEND_DAY, MUSTARD } from './constants'
 
 export const styles = StyleSheet.create({
   calEnded: { ...text.bodySm, color: color.text.secondary, textAlign: 'right' },
+  // Zählung beendeter Karten als Knopf zum Eimer, rechtsbündig wie bisher
+  calEndedRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', alignSelf: 'flex-end', gap: space[6], borderRadius: radius.sm, paddingHorizontal: space[4], marginRight: -space[4] },
+  calEndedHover: { backgroundColor: color.bg.surface },
   dayBar: { ...text.bodySm, marginTop: space[4], color: color.text.secondary },
   group: { gap: space[12] },
   groupHead: {
@@ -22,6 +25,9 @@ export const styles = StyleSheet.create({
     ...text.bodyLarge,
     color: color.text.secondary,
   },
+  // Zählung neben dem Monat: eine Zeile mit Abstand vor jedem Punkt, sonst untereinander (CountLine)
+  countLine: { flexShrink: 1, flexDirection: 'row', flexWrap: 'wrap', columnGap: space[4] },
+  countStacked: { flexDirection: 'column', alignItems: 'flex-start' },
   card: {
     // Weniger rund (Daria, 2026-11-12): vorher 30, dann 16, jetzt Maß aller Karten (2026-11-13)
     borderRadius: radius.md,
