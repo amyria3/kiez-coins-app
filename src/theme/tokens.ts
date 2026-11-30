@@ -989,6 +989,65 @@ export const size = {
   icon: 20,
 } as const;
 
+// Leiste unten am Handy
+/**
+ * Eine Leiste für alle Looks (2026-11-30, Daria: „Kiez und Mono teilen sich Layout und Spacing, Abweichungen erfolgen
+ * über das Theme“). Aufbau, Abstände und Bewegung sind gleich; diese Werte bestimmen, wie der Look das Gewählte und die
+ * Hauptaktion (Kamera im Feed, Plus in der Routine) ausbildet. TabBar liest nur sie und fragt nie nach dem Look.
+ */
+const kiezNavBar = {
+  /**
+   * Gewählter Bereich: `bubble` Fläche hinter dem Icon (Kiez dunkel, Light-Modus), `marker` Markerstrich unter der
+   * ganzen Gruppe samt Hauptaktion (Klartext), `tint` Tönung mit Namen, die zum neuen Tab gleitet (Mono)
+   */
+  selection: 'bubble' as 'bubble' | 'marker' | 'tint',
+  /** Abstand zwischen Hauptaktion und Tab in der gewählten Gruppe */
+  groupGap: space[6] as number,
+  /** Die übrigen Knöpfe werden schon bei der Kamera im Feed kleiner, nicht erst beim Plus in der Routine */
+  compactWithCamera: false as boolean,
+  main: {
+    /** Breite der Hauptaktion */
+    width: 72 as number,
+    /** So weit ragt sie oben und unten über den Marker, damit er an ihren Rundungen nicht hervorschaut */
+    overhang: 0 as number,
+    /** Verlauf aus dem Kreis des Katers (FancyFill) mit leichtem Schatten statt einer Fläche */
+    fancy: false as boolean,
+    /** Abstand des Plus zum Kalender in der gewählten Gruppe */
+    plusGap: 0 as number,
+  },
+  icon: {
+    /** Nicht gewählte Icons kleiner, das gewählte voll (Daria, 2026-11-13) */
+    idle: 0.8 as number,
+    selected: 1 as number,
+    /**
+     * Sprechblase und drei Striche gleich hoch wie Kalender und Herz, gemessen an der sichtbaren Form (Daria,
+     * 2026-11-13): Die Blase füllt 30,3 von 35, die Striche 21,5 von 35
+     */
+    message: Math.round(((size.icon * 35) / 30.3) * 10) / 10,
+    burger: Math.round(((size.icon * 35) / 21.5) * 10) / 10,
+    /** Kamera ohne Pille, mit eigenem Maßstab in Icon.tsx (CAMERA_SCALE 1,2) so hoch wie die anderen */
+    camera: 25 as number,
+    /** So klein werden die nicht gewählten Icons, wenn die Hauptaktion steht */
+    compact: 0.88 as number,
+  },
+};
+/**
+ * Mono (Daria, 2026-11-27): Gewählt mit Namen auf gleitender Tönung, Hauptaktion im Verlauf. Phosphor-Linien haben
+ * überall dieselbe Strichstärke: kein Höhenausgleich, alle Icons gleich groß (2026-11-27: „weirdly small“, 2026-11-28:
+ * „ungleiche Strichdicke“).
+ */
+const monoNavBar = {
+  selection: 'tint',
+  groupGap: 0,
+  compactWithCamera: true,
+  main: { width: 64, fancy: true, plusGap: space[4] },
+  // Kleiner neben der Hauptaktion als in Kiez: 0,88 × 0,88, so stand es seit 2026-11-27 in der Mono-Leiste
+  icon: { idle: 1.05, selected: 1.05, message: size.icon, burger: size.icon, camera: size.icon, compact: 0.88 * 0.88 },
+};
+/** Klartext (2026-11-29): Markerstrich unter der Gruppe, die Hauptaktion deckt sein Ende */
+const klartextNavBar = { selection: 'marker', main: { overhang: 3 } };
+export const navBar: typeof kiezNavBar = isKlartext ? override(kiezNavBar, klartextNavBar) : isMono ? override(kiezNavBar, monoNavBar) : kiezNavBar;
+
 // Stroke
 /**
  * Zurückgenommene Tinte als eigene Stufe (Daria, 2026-11-28: „eine 2. semantische Variable, font humble oder so“):
