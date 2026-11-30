@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
+import { Animated, Pressable, StyleSheet, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { Text } from './T';
 
@@ -45,9 +45,14 @@ type ButtonProps = {
   style?: StyleProp<ViewStyle>;
   /** Fokus beim Erscheinen auf diesen Button (Tastatur und Screenreader), z. B. „Weiter“ in der Tour */
   autoFocus?: boolean;
+  /**
+   * Der Knopf drückt sich gleich von selbst (Daria, 2026-11-30, „Nur abhaken“): Seine Form läuft von 0 bis 1 von links
+   * blass voll, wie ein Strich im Wochenbalken. Nur für Konturknöpfe.
+   */
+  progress?: Animated.Value;
 };
 
-export function Button({ label: original, onPress: press, onPressIn, variant = 'primary', disabled: off, whyDisabled, busy, icon, iconFlip, iconEnd, style, autoFocus }: ButtonProps) {
+export function Button({ label: original, onPress: press, onPressIn, variant = 'primary', disabled: off, whyDisabled, busy, icon, iconFlip, iconEnd, style, autoFocus, progress }: ButtonProps) {
   // Mit Erklärung bleibt der Button tippbar, sieht aber deaktiviert aus
   const explains = !!off && !!whyDisabled;
   const disabled = (off && !explains) || !!busy;
@@ -112,6 +117,7 @@ export function Button({ label: original, onPress: press, onPressIn, variant = '
       style={({ pressed }) => [styles.base, desktop && styles.desk, pressed && styles.pressed, off && !busy && styles.disabled, style]}
     >
       {box && (v.fill || v.line) ? <HandShape w={box.w} h={box.h} fill={v.fill} line={v.line} /> : null}
+      {box && progress && !v.fill ? <ShapeFill w={box.w} h={box.h} color={v.label} progress={progress} /> : null}
       <View style={styles.row}>
         {busy ? <GearsLoader size={22} tint={v.label} only={SMALL_GEARS} /> : icon ? <Icon name={icon} size={22} color={v.label} flip={iconFlip} /> : null}
         <Text style={[v.filled ? text.buttonDarkOnLight : text.buttonLightOnDark, styles.label, { color: v.label }]}>{label}</Text>
@@ -164,6 +170,22 @@ function HandShape({ w, h, fill: ownFill, line: ownLine }: { w: number; h: numbe
   );
 }
 
+/**
+ * Blasse Füllung in der Form des Knopfs, von links bis `progress` (0 bis 1). Die Form bleibt ganz, nur ihr Ausschnitt
+ * wächst, so folgt die Füllung der gezeichneten Kante.
+ */
+function ShapeFill({ w, h, color: ink, progress }: { w: number; h: number; color: string; progress: Animated.Value }) {
+  const d = handShapePath(w, h, SHAPE_LINE / 2);
+  const width = progress.interpolate({ inputRange: [0, 1], outputRange: [0, w], extrapolate: 'clamp' });
+  return (
+    <Animated.View pointerEvents="none" style={[styles.shapeFill, { width, height: h }]}>
+      <Svg width={w} height={h}>
+        <Path d={d} fill={ink} opacity={0.16} />
+      </Svg>
+    </Animated.View>
+  );
+}
+
 /** Glas-Buttons: Tönung statt Fläche, kein Rahmen. Die Kante zeichnet das Glas selbst. */
 const glassVariants: Record<Exclude<ButtonVariant, 'ghost'>, { tint?: string; label: string }> = themed(() => ({
   primary: { tint: color.accent.primary, label: color.text.onAccent },
@@ -192,6 +214,7 @@ const styles = themed(() => StyleSheet.create({
     justifyContent: 'center',
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: space[8] },
+  shapeFill: { position: 'absolute', left: 0, top: 0, overflow: 'hidden' },
   /**
    * Beschriftung steht mittig, waagerecht und senkrecht, auch wenn sie zweizeilig umbricht
    * (Daria, 2026-11-29: „gern zentriert“). `flexShrink` lässt sie innerhalb der Form umbrechen statt herauszuragen.

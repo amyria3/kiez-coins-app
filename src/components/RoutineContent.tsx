@@ -10,6 +10,7 @@ import { useHiddenEvents } from '../data/hiddenEvents';
 import { savedEvents, type ShowcaseEvent } from '../data/showcase';
 import { useCalendarEnabled } from '../data/routine';
 import { useStore } from '../data/store';
+import { armAutoCheck } from '../data/autoCheck';
 import { RoutineList } from './RoutineList';
 import { ScrollToView } from './routine/shared';
 import { publishRoutineData, useRoutineVersion } from '../data/routineView';
@@ -117,7 +118,11 @@ export function RoutineContent({
     );
   }, [reload]);
   // Gleichbleibende Funktionen, damit RoutineList (memo) beim Sperren der Seite nicht neu rendert
-  const onDone = useCallback((r: Reminder) => router.push({ pathname: '/routine/[id]', params: { id: r.id } }), [router]);
+  // Von hier aus darf die Seite „Erledigt“ von selbst abhaken (Daria, 2026-11-30, src/data/autoCheck.ts)
+  const onDone = useCallback((r: Reminder) => {
+    armAutoCheck(r.id);
+    router.push({ pathname: '/routine/[id]', params: { id: r.id } });
+  }, [router]);
   const onEdit = useCallback((r: Reminder) => router.push({ pathname: '/routine/bearbeiten', params: { id: r.id } }), [router]);
   const onCopy = useCallback((r: Reminder) => router.push({ pathname: '/routine/new', params: { von: r.id } }), [router]);
   // Haken zurücknehmen (Daria, 2026-11-18, „Untick“): ohne Rückfrage, neu abhaken geht jederzeit
