@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactElement } from 'react';
+import { useEffect, useState, type ReactElement, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { createStack, STACK_NAME_MAX, type Stack } from '../../data/stacks';
@@ -10,7 +10,6 @@ import { useColumnGap } from '../../theme/layout';
 import { Button } from '../Button';
 import { QuestionHint } from '../Content';
 import { Dialog } from '../Dialog';
-import { Icon } from '../icons/Icon';
 import { Chip, ChipGroup, TextField } from '../Form';
 import { ManageButton } from '../ShowcaseManage';
 import { Text } from '../T';
@@ -101,27 +100,32 @@ export function StackShelf({ shelf, actions }: { shelf: ShelfStack[]; actions: S
         <HandButton label="Neuen Stapel anlegen" icon="plus" tone={color.text.primary} onPress={actions.onNew} />
       </View>
       {shelf.length ? (
-        shelf.map(({ stack, cards }) => (
-          <View key={stack.id} style={stackStyles.group}>
+        shelf.map(({ stack, cards }) => {
+          // Kopf: Name mit Anzahl in Klammern, „+ Aufgabe“ und „Auffächern“ als kleine Formen, rechts „•••“
+          // (Daria, 2026-11-30: „Hier kleiner Button ‚+ Task‘“, „Form / stroke um + Task“, „App (7) Fan out Button“)
+          const head = (fan: ReactNode, toggle?: () => void, open?: boolean) => (
             <View style={stackStyles.groupHead}>
               <View style={[stackStyles.groupDot, { backgroundColor: color.routine.stack }]} />
-              <Text noTranslate style={[stackStyles.groupName, styles.name]} numberOfLines={1}>
-                {stack.name}
-              </Text>
-              <Text noTranslate style={stackStyles.count}>
-                {cards.length}
-              </Text>
-              {/* Kleiner Knopf direkt neben Name und Anzahl (Daria, 2026-11-30: „Hier kleiner Button ‚+ Task‘“) */}
+              {/* Lange Namen kürzen, die Anzahl bleibt stehen */}
+              {/* Ein Tipp auf Name und Anzahl fächert ebenfalls auf (Daria, 2026-11-30) */}
               <Pressable
-                onPress={() => actions.onAdd(stack)}
-                accessibilityRole="button"
-                accessibilityLabel={t('Aufgabe hinzufügen')}
+                onPress={toggle}
+                disabled={!toggle}
+                accessibilityRole={toggle ? 'button' : undefined}
+                accessibilityState={toggle ? { expanded: !!open } : undefined}
+                accessibilityHint={toggle ? t(open ? 'Zusammenschieben' : 'Auffächern') : undefined}
                 hitSlop={8}
-                style={({ pressed }) => [stackStyles.toggle, styles.add, pressed && stackStyles.pressed]}
+                style={({ pressed }) => [styles.title, pressed && stackStyles.pressed]}
               >
-                <Icon name="plus" size={16} color={color.text.secondary} />
-                <Text style={stackStyles.toggleText}>Aufgabe</Text>
+                <Text noTranslate style={[stackStyles.groupName, styles.name]} numberOfLines={1}>
+                  {stack.name}
+                </Text>
+                <Text noTranslate style={stackStyles.count}>{`(${cards.length})`}</Text>
               </Pressable>
+              <View style={styles.tools}>
+                <HandButton small label="Aufgabe" icon="plus" tone={color.text.primary} accessibilityLabel="Aufgabe hinzufügen" onPress={() => actions.onAdd(stack)} />
+                {fan}
+              </View>
               <View style={styles.flex} />
               <ManageButton
                 dots={color.text.primary}
@@ -133,14 +137,21 @@ export function StackShelf({ shelf, actions }: { shelf: ShelfStack[]; actions: S
                 ]}
               />
             </View>
-            {cards.length ? (
-              <DayStack key={stack.id} cards={cards.map(actions.cardOf)} />
-            ) : (
-              // Hinzufügen steht im Kopf, hier nur der Hinweis
-              <Text style={routineStyles.dayBar}>{t('Noch nichts auf diesem Stapel.')}</Text>
-            )}
-          </View>
-        ))
+          );
+          return (
+            <View key={stack.id} style={stackStyles.group}>
+              {cards.length ? (
+                <DayStack key={stack.id} cards={cards.map(actions.cardOf)} head={head} />
+              ) : (
+                <>
+                  {head(null)}
+                  {/* Hinzufügen steht im Kopf, hier nur der Hinweis */}
+                  <Text style={routineStyles.dayBar}>{t('Noch nichts auf diesem Stapel.')}</Text>
+                </>
+              )}
+            </View>
+          );
+        })
       ) : (
         <QuestionHint
           question="Wofür sind Stapel?"
@@ -247,9 +258,10 @@ const styles = themed(() => StyleSheet.create({
   shelf: {},
   head: { flexDirection: 'row', alignItems: 'center', gap: space[16] },
   flex: { flex: 1 },
-  // Lange Namen kürzen, Anzahl und „•••“ bleiben stehen
+  // Lange Namen kürzen, Anzahl, Knöpfe und „•••“ bleiben stehen
+  title: { flexDirection: 'row', alignItems: 'baseline', gap: space[4], flexShrink: 1, minWidth: 64 },
   name: { flexShrink: 1 },
-  // Etwas Abstand zur Anzahl, damit „+ Aufgabe“ nicht wie Teil der Zahl liest
-  add: { marginLeft: space[8] },
+  // Kleine Formen im Kopf, mit etwas Abstand zum Namen
+  tools: { flexDirection: 'row', alignItems: 'center', gap: space[8], marginLeft: space[4], flexShrink: 0 },
   dialogBody: { marginTop: space[8], gap: space[12] },
 }));

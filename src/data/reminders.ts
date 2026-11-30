@@ -432,6 +432,16 @@ export async function loadResting(): Promise<{ id: string; want: string; perWeek
   }));
 }
 
+/**
+ * Endgültig löschen (Daria, 2026-11-30: „Completely Delete, No entry in and Statistik“): Die Erinnerung verschwindet ganz,
+ * mit ihren Erledigungen und ausgesetzten Tagen (`on delete cascade`). Kein Eintrag im Kalender, nichts in der Statistik.
+ * Posts, die beim Erledigen entstanden sind, bleiben. Anders als `archiveReminder` nicht rückgängig zu machen.
+ */
+export async function eraseReminder(id: string): Promise<boolean> {
+  const { error } = await supabase.from('reminders').delete().eq('id', id);
+  return !error;
+}
+
 /** Erinnerung beenden: Sie verschwindet aus der Liste, Erledigungen bleiben erhalten. `how` steht in `ended_as`. */
 export async function archiveReminder(id: string, how: ReminderEnd = 'cancelled'): Promise<boolean> {
   const { error } = await supabase.from('reminders').update({ archived_at: new Date().toISOString(), ended_as: how }).eq('id', id);
