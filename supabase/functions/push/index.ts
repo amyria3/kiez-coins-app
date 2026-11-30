@@ -65,10 +65,32 @@ Deno.serve(async (req) => {
       .eq('user_id', row.user_id);
     const errors: string[] = [];
     const payload = { title: row.title, body: row.body, url: row.url, tag: `${row.category}-${row.id}` };
-    for (const d of (devices ?? []) as Device[]) {
+    // Mehrere Konten auf einem Gerät (Migration 20261130000200): Dort nennt der Titel das Konto, und der Link wechselt
+    // beim Tippen in dieses Konto (`?konto=`, src/app/_layout.tsx).
+    const list = (devices ?? []) as Device[];
+    const { data: shared } = list.length
+      ? await admin
+          .from('push_subscriptions')
+          .select('endpoint')
+          .in('endpoint', list.map((d) => d.endpoint))
+          .neq('user_id', row.user_id)
+      : { data: [] };
+    const sharedEndpoints = new Set(((shared ?? []) as { endpoint: string }[]).map((s) => s.endpoint));
+    let handle = '';
+    if (sharedEndpoints.size) {
+      const { data: profile } = await admin.from('profiles').select('handle').eq('id', row.user_id).maybeSingle();
+      handle = ((profile as { handle?: string | null } | null)?.handle ?? '').trim();
+    }
+    const forAccount = (p: Payload): Payload => ({
+      ...p,
+      title: handle ? `${handle} · ${p.title}`.slice(0, 160) : p.title,
+      url: `${p.url}${p.url.includes('?') ? '&' : '?'}konto=${row.user_id}`,
+    });
+    for (const d of list) {
+      const out = sharedEndpoints.has(d.endpoint) ? forAccount(payload) : payload;
       try {
-        if (d.kind === 'web') await sendWeb(d, payload);
-        else await sendExpo(d, payload);
+        if (d.kind === 'web') await sendWeb(d, out);
+        else await sendExpo(d, out);
         await admin.from('push_subscriptions').update({ last_ok_at: new Date().toISOString() }).eq('id', d.id);
         sent++;
       } catch (e) {

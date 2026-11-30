@@ -21,9 +21,10 @@ export default function PauseSuccess() {
         <Button
           label="Zum Start"
           onPress={async () => {
-            await signOut();
+            // Weiteres Konto auf dem Gerät: Die App wechselt dorthin (2026-11-30)
+            const switched = await signOut();
             router.dismissAll();
-            router.replace('/onboarding/welcome');
+            router.replace(switched ? '/feed' : '/onboarding/welcome');
           }}
         />
       }
