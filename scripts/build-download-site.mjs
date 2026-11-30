@@ -1276,7 +1276,7 @@ const spendenSeite = `<!doctype html>
 <div class="wrap">
 <header class="top">
   <a class="brand" href="/" aria-label="KiezCoins, Startseite">${sized(logoSeite, 48)}<span class="marke" lang="en">The Truly Prosocial App</span></a>
-  <a class="top-link is-haupt" href="/#download">Testversion laden</a>
+  <nav class="top-links"><a class="top-link is-haupt" href="/#download"><span class="lang">Testversion laden</span><span class="kurz">Testen</span></a></nav>
 </header>
 <main>
 ${spenden}
@@ -1338,7 +1338,7 @@ const katerSeite = `<!doctype html>
 <div class="wrap">
 <header class="top">
   <a class="brand" href="/" aria-label="KiezCoins, Startseite">${sized(logoSeite, 48)}<span class="marke" lang="en">The Truly Prosocial App</span></a>
-  <a class="top-link is-haupt" href="/#download">Testversion laden</a>
+  <nav class="top-links"><a class="top-link is-haupt" href="/#download"><span class="lang">Testversion laden</span><span class="kurz">Testen</span></a></nav>
 </header>
 <main class="kater-buehne-seite">
   <p class="blase kater-spruch" id="spruch" aria-live="polite">Psst. Sage mal Hallo.</p>
