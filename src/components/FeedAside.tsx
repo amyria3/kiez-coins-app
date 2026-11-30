@@ -6,7 +6,7 @@ import { eventTime } from '../data/calendar';
 import { formatEuro, formatRemainingShort } from '../data/format';
 import { t } from '../data/texts';
 import type { Challenge } from '../data/types';
-import { color, radius, size, space, text } from '../theme/tokens';
+import { themed, color, radius, size, space, text } from '../theme/tokens';
 import { KaterCard } from './Content';
 import { Icon } from './icons/Icon';
 import { Text } from './T';
@@ -126,7 +126,7 @@ function Row({ onPress, children }: { onPress: () => void; children: React.React
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   wrap: { gap: space[12] },
   own: {
     flexDirection: 'row',
@@ -153,4 +153,4 @@ const styles = StyleSheet.create({
   reward: { ...text.bodyStrong, color: color.text.primary },
   meta: { ...text.small, color: color.text.secondary },
   empty: { ...text.body, color: color.text.secondary },
-});
+}));

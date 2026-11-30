@@ -7,6 +7,7 @@ import { SubScreen } from '../../components/Screen';
 import { useCrosspostEnabled } from '../../data/crosspost';
 import { useCalendarAvailable } from '../../data/routine';
 import { useGoBack } from '../../lib/goBack';
+import { useLook } from '../../theme/look';
 
 /**
  * Route `account/features` (Dein Konto › Funktionen): Modi Privat, Gruppe und Kiez verbergen und einen
@@ -15,6 +16,7 @@ import { useGoBack } from '../../lib/goBack';
  * Sprungziele `?abschnitt=weiterposten` und `?abschnitt=kalender` (Section.tsx).
  */
 export default function FeaturesScreen() {
+  useLook();
   const goBack = useGoBack();
   // Weiterposten: für alle erst nach Freigabe, für Moderatorinnen schon zum Testen (Daria, 05.11.2026)
   const crosspost = useCrosspostEnabled();

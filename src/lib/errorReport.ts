@@ -3,7 +3,7 @@ import Constants from 'expo-constants';
 
 import { supabase } from './supabase';
 import { OPERATOR } from '../data/legal';
-import { look } from '../theme/look';
+import { appLook } from '../theme/look';
 
 /**
  * Fehlerbericht für den Fehler-Screen (src/components/ErrorScreen.tsx).
@@ -46,7 +46,7 @@ export function buildErrorReport(error: unknown, comment = ''): ErrorReport {
     screen: currentScreen().slice(0, 300),
     platform: platformInfo().slice(0, 300),
     app_version: String(Constants.expoConfig?.version ?? '').slice(0, 50),
-    look: String(look).slice(0, 30),
+    look: String(appLook.look).slice(0, 30),
     start_info: String(start ?? '').slice(0, 300),
   };
 }

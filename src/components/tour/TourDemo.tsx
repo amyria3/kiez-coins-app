@@ -19,7 +19,7 @@ import { sampleChallenges, sampleUsers } from '../../data/sample';
 import { t } from '../../data/texts';
 import type { Challenge } from '../../data/types';
 import type { Reminder } from '../../data/reminders';
-import { color, radius, space, text, groundStyle } from '../../theme/tokens';
+import { themed, color, radius, space, text, groundStyle } from '../../theme/tokens';
 
 /**
  * Beispiele der Tour zum Ausprobieren (Daria, 31.10.2026): Jede Seite zeigt echte Elemente der App mit Beispieldaten.
@@ -549,7 +549,7 @@ function ShowcaseDemo() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   shop: { gap: space[4] },
   shopName: { ...text.headline, color: color.text.primary },
   shopSub: { ...text.caption, color: color.text.secondary },
@@ -573,4 +573,4 @@ const styles = StyleSheet.create({
   pad: { paddingHorizontal: space[16], gap: space[12] },
   cue: { ...text.body, color: color.text.secondary, textAlign: 'center', paddingHorizontal: space[16] },
   reward: { gap: space[12] },
-});
+}));

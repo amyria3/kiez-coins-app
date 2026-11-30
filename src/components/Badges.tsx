@@ -6,11 +6,9 @@ import { formatBountyShort, formatRemainingShort } from '../data/format';
 import { Icon } from './icons/Icon';
 import type { Challenge, ChallengeStatus } from '../data/types';
 import { useStore } from '../data/store';
-import { color, font, radius, space, stroke, text } from '../theme/tokens';
-import { isLight, isMono } from '../theme/look';
+import { themed, color, font, radius, space, stroke, text } from '../theme/tokens';
+import { appLook } from '../theme/look';
 
-// Posts ohne Aufgabe: Herzfarbe im Kiez-Look, in Mono Tinte, weil Rot dort wie ein Fehler wirkt (Daria, 2026-11-28)
-const POST_TINT = isMono ? color.text.primary : color.accent.affection;
 import { CoinsIcon } from './icons/Brand';
 import { t, tAbout } from '../data/texts';
 
@@ -20,7 +18,7 @@ import { t, tAbout } from '../data/texts';
  * `filled` ist damit nur noch Doku, welche Status gerade etwas laufen haben.
  * Im Fashionable Look bleibt die getönte Fläche.
  */
-const statusStyles: Record<ChallengeStatus, { label: string; tint: string; filled?: boolean }> = {
+const statusStyles: Record<ChallengeStatus, { label: string; tint: string; filled?: boolean }> = themed(() => ({
   draft: { label: 'Entwurf', tint: color.text.secondary },
   open: { label: 'Offen', tint: color.accent.confirmation },
   accepted: { label: 'Angenommen', tint: color.accent.primary, filled: true },
@@ -32,7 +30,10 @@ const statusStyles: Record<ChallengeStatus, { label: string; tint: string; fille
   paid: { label: 'Bezahlt', tint: color.accent.confirmation },
   closed: { label: 'Geschlossen', tint: color.text.secondary },
   deleted: { label: 'Gelöscht', tint: color.accent.signal },
-};
+}));
+
+// Posts ohne Aufgabe: Herzfarbe im Kiez-Look, in Mono Tinte, weil Rot dort wie ein Fehler wirkt (Daria, 2026-11-28)
+const postTint = () => (appLook.isMono ? color.text.primary : color.accent.affection);
 
 /** Deckende Mischung zweier Farben „#RRGGBB“: `share` Anteil von `a` auf `b` */
 function mixHex(a: string, b: string, share: number): string {
@@ -47,7 +48,7 @@ function badgeLook(tint: string) {
   // Getönt (Daria, 2026-11-05, Variante B): zarte Fläche in der Statusfarbe, Schrift in der vollen Farbe, kein Rand.
   // Kiez: deckend aus Statusfarbe und Grund gemischt. Durchscheinend mischte sich die Farbe mit der Karte darunter
   // und wurde trüb (Daria, 2026-11-28: „ein bisschen schmutzig“).
-  if (!isLight) return { box: { backgroundColor: mixHex(tint, color.bg.screen, 0.24), borderColor: 'transparent' }, ink: tint };
+  if (!appLook.isLight) return { box: { backgroundColor: mixHex(tint, color.bg.screen, 0.24), borderColor: 'transparent' }, ink: tint };
   return { box: { backgroundColor: `${tint}29`, borderColor: 'transparent' }, ink: tint };
 }
 
@@ -91,7 +92,7 @@ export function StatusBadge({
   // Nur ein Bild oder Vorher-Nachher, keine Aufgabe: eigenes Badge, solange es online ist
   const postOnly = (photo || beforeAfter) && (status === 'open' || status === 'draft');
   const { label, tint } = postOnly
-    ? { label: beforeAfter ? 'Me-Challenge' : textOnly ? 'Nur Text' : 'Nur ein Bild', tint: POST_TINT }
+    ? { label: beforeAfter ? 'Me-Challenge' : textOnly ? 'Nur Text' : 'Nur ein Bild', tint: postTint() }
     : statusStyles[status];
   const look = badgeLook(tint);
   const { users } = useStore();
@@ -207,7 +208,7 @@ export function NameWithTestMark({ test, children }: { test?: boolean; children:
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   test: { alignSelf: 'auto', flexShrink: 0 },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: space[6] },
   nameShrink: { flexShrink: 1, minWidth: 0 },
@@ -232,4 +233,4 @@ const styles = StyleSheet.create({
   done: { flexDirection: 'row', alignItems: 'center', gap: space[4] },
   doneLabel: { ...text.meta, color: color.text.secondary },
   doneText: { ...text.metricXs, color: color.text.primary, fontVariant: ['tabular-nums'] },
-});
+}));

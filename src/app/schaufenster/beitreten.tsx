@@ -8,12 +8,14 @@ import { SubScreen } from '../../components/Screen';
 import { useAuth } from '../../data/auth';
 import { joinShowcase } from '../../data/showcase';
 import { useGoBack } from '../../lib/goBack';
+import { useLook } from '../../theme/look';
 
 /**
  * Route `schaufenster/beitreten` (Daria, 2026-11-10): Code für ein Schaufenster „nur für Eingeladene“.
  * Der Einladungslink öffnet die Seite mit `?code=…`.
  */
 export default function JoinShowcase() {
+  useLook();
   const router = useRouter();
   const goBack = useGoBack();
   const { session } = useAuth();

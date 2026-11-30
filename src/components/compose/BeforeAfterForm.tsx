@@ -4,7 +4,7 @@ import { Alert, Platform, StyleSheet, TextInput, View } from 'react-native';
 import { BEFORE_AFTER_TEXT_MAX } from '../../data/remote';
 import { useStore } from '../../data/store';
 import { t } from '../../data/texts';
-import { color, radius, space, stroke, text } from '../../theme/tokens';
+import { themed, color, radius, space, stroke, text } from '../../theme/tokens';
 import { useAccentColor, useFocusColor } from '../../theme/signal';
 import { Button } from '../Button';
 import { PhotoPicker, SwitchRow } from '../Form';
@@ -228,7 +228,7 @@ export function useBeforeAfterStartForm(
   return { fields, button };
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   flex: { flex: 1 },
   hint: { ...text.hint, color: color.text.secondary },
   steps: { flexDirection: 'row', alignItems: 'center' },
@@ -274,4 +274,4 @@ const styles = StyleSheet.create({
   inputWeb: { outlineStyle: 'none' } as object,
   help: { flexDirection: 'row', justifyContent: 'flex-end', gap: space[8] },
   helpText: { ...text.caption, color: color.text.secondary, fontVariant: ['tabular-nums'] },
-});
+}));

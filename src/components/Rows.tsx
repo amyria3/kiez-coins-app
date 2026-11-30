@@ -4,7 +4,7 @@ import { Text } from './T';
 
 import type { User } from '../data/types';
 import { useFocusColor } from '../theme/signal';
-import { color, page, size, space, stroke, text } from '../theme/tokens';
+import { themed, color, page, size, space, stroke, text } from '../theme/tokens';
 import { Avatar } from './AuthorRow';
 import { Icon } from './icons/Icon';
 import { IconButton } from './IconButton';
@@ -219,7 +219,7 @@ export function NavGroupRow({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   saveText: { ...text.bodyStrong, color: color.accent.primary },
   // Zeile ohne Kasten: steht auf der Linie der Überschrift und schließt mit einer feinen Linie (Daria, 2026-11-28)
   row: {
@@ -258,4 +258,4 @@ const styles = StyleSheet.create({
   label: { ...text.caption, color: color.text.secondary },
   value: { ...text.body, color: color.text.primary },
   input: { padding: 0 },
-});
+}));

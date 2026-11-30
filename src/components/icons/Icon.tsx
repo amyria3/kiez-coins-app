@@ -4,7 +4,7 @@ import { SvgXml } from 'react-native-svg';
 
 import { isRtl } from '../../data/texts';
 
-import { isKlartext, isMono } from '../../theme/look';
+import { useLook, appLook } from '../../theme/look';
 import { color as themeColor } from '../../theme/tokens';
 import { klartextSvgs } from './klartextSvgs';
 import { lineSvgs } from './lineSvgs';
@@ -40,10 +40,11 @@ const GLYPHS = new Set<IconName>(['chevron-left', 'chevron-right', 'external', '
 const GLYPH_TIGHT = 13.2 / 24;
 
 export const Icon = memo(function Icon({ name, color = themeColor.text.primary, size, flip }: IconProps) {
+  useLook();
   const mirror = (MIRRORED.has(name) && isRtl()) !== !!flip;
   // Mono (2026-11-25): Linien-Icons, quadratisch, so hoch wie Darias Icons in derselben Größe. Das Herz ist gefüllt,
   // sobald es in der Herzfarbe erscheint (gefällt mir).
-  const line = isMono ? lineSvgs[name] : undefined;
+  const line = appLook.isMono ? lineSvgs[name] : undefined;
   if (line) {
     const h = Math.round((size ?? 20) * LINE_SCALE);
     const el = <SvgXml xml={line(color, name === 'heart' && color === themeColor.accent.affection)} width={h} height={h} />;
@@ -53,7 +54,7 @@ export const Icon = memo(function Icon({ name, color = themeColor.text.primary, 
   const icon = iconSvgs[name];
   // Klartext (2026-11-29): Darias Icons als Linie, gleich hoch wie gefüllt. Das Herz bleibt gefüllt, sobald es in der
   // Herzfarbe erscheint (gefällt mir). Icons ohne Linienfassung (Pfeile, Plus, Schließen) bleiben, wie sie sind.
-  const drawn = isKlartext && !(name === 'heart' && color === themeColor.accent.affection) ? klartextSvgs[name] : undefined;
+  const drawn = appLook.isKlartext && !(name === 'heart' && color === themeColor.accent.affection) ? klartextSvgs[name] : undefined;
   if (drawn) {
     const h = Math.round((size ?? icon.height) * (name === 'camera' ? CAMERA_SCALE : ICON_SCALE) * (OPTICAL[name] ?? 1) * (GLYPHS.has(name) ? GLYPH_TIGHT : 1));
     const w = (drawn.width / drawn.height) * h;

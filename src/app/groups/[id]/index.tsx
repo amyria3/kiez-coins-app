@@ -13,10 +13,11 @@ import { ShowcaseLink } from '../../../components/ShowcaseLink';
 import { MAX_MEMBERS } from '../../../data/groups';
 import { useStore } from '../../../data/store';
 import type { User } from '../../../data/types';
-import { color, radius, space, text, shapes } from '../../../theme/tokens';
+import { themed, color, radius, space, text, shapes } from '../../../theme/tokens';
 import { t, tAbout } from '../../../data/texts';
 import { useGoBack } from '../../../lib/goBack';
 import { turnOnGroups } from '../../../data/features';
+import { useLook } from '../../../theme/look';
 
 /**
  * Route `groups/[id]`: Mitglieder, Einladung per QR-Code oder Link und Passcode, unten „Zurück zum Feed“.
@@ -25,6 +26,7 @@ import { turnOnGroups } from '../../../data/features';
  * „Was Du so machst“ unter „In Gruppen“ (UX-Audit, Daria, 27.10.2026); hier stehen die Mitglieder nach Beitritt.
  */
 export default function GroupDetail() {
+  useLook();
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const goBack = useGoBack();
@@ -214,7 +216,7 @@ function MottoField({ value, onSave }: { value: string; onSave: (motto: string) 
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   list: { gap: space[8] },
   row: {
     flexDirection: 'row',
@@ -233,4 +235,4 @@ const styles = StyleSheet.create({
   meta: { ...text.meta, color: color.text.secondary },
   // Sätze stehen in der Schrift des Texts, Mono nur für Angaben wie Zeit, Ort und Zählung (Daria, 2026-11-29)
   note: { ...text.caption, color: color.text.secondary },
-});
+}));

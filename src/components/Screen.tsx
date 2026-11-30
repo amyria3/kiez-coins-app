@@ -6,8 +6,8 @@ import { Image } from 'expo-image';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { color, motion, page, radius, size, space, text, scheme, withAlpha, groundStyle } from '../theme/tokens';
-import { isMono } from '../theme/look';
+import { themed, color, motion, page, radius, size, space, text, withAlpha, groundStyle } from '../theme/tokens';
+import { appLook } from '../theme/look';
 import { useAppDimensions, useDesktop, usePageGutter, useReachesEdge } from '../theme/layout';
 import { useDesktopContentWidth } from './DesktopNav';
 import { ActionBar } from './ActionBar';
@@ -482,7 +482,7 @@ export function HeroScreen({
           </Pressable>
           <Animated.View style={[styles.sheet, homeInset ? { paddingBottom: space[16] + homeInset } : null, collapsed && styles.sheetGlass, glassOffset, chromeStyle]} pointerEvents={chromeTouch}>
             {collapsed ? (
-              <BlurView intensity={40} tint={scheme} style={StyleSheet.absoluteFill} />
+              <BlurView intensity={40} tint={appLook.scheme} style={StyleSheet.absoluteFill} />
             ) : null}
             {/* Über den Details, damit ein aufgeklapptes Menü (z. B. Zahnrad) nicht von ihnen überdeckt wird */}
             <View style={[styles.sheetHead, styles.sheetHeadAbove]} onLayout={(e) => setHeadHeight(e.nativeEvent.layout.height)}>
@@ -649,7 +649,7 @@ function HeroDesktop({
         ) : null}
       </View>
       <View style={styles.desktopPanel}>
-        <View style={[styles.desktopBar, isMono && styles.desktopBarBare]}>
+        <View style={[styles.desktopBar, appLook.isMono && styles.desktopBarBare]}>
           {onBackPress ? <GlassIconButton diameter={space[48]} icon="close" accessibilityLabel={t('Schließen')} onPress={onBackPress} /> : <View />}
           {onSharePress ? <GlassIconButton diameter={space[48]} icon="send" accessibilityLabel={t('Teilen')} onPress={onSharePress} /> : null}
         </View>
@@ -705,7 +705,7 @@ const SHEET_PADDING = space[8] + space[16];
 /** Mindestweg in Punkten, ab dem ein Wischen die Details auf- oder zuklappt */
 const SWIPE = 48;
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   dots: {
     position: 'absolute',
     bottom: space[48],
@@ -811,4 +811,4 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
   },
-});
+}));

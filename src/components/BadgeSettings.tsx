@@ -6,7 +6,7 @@ import { FieldGroup } from './Content';
 import { RadioOption, SwitchRow } from './Form';
 import { Text } from './T';
 import { BADGES, badgeTitle, useMyBadges } from '../data/badges';
-import { color, space, stroke, text } from '../theme/tokens';
+import { themed, color, space, stroke, text } from '../theme/tokens';
 
 /**
  * Abzeichen in Dein Konto › Persönliche Angaben (Daria, 2026-11-01). Zwei Einstellungen, je mit dem passenden
@@ -79,10 +79,10 @@ export function BadgeSettings() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   list: {},
   row: { flexDirection: 'row', alignItems: 'center', gap: space[12], paddingVertical: space[8] },
   divider: { borderTopWidth: stroke.ultraThin, borderTopColor: color.line.hairline },
   flex: { flex: 1 },
   empty: { ...text.body, color: color.text.secondary },
-});
+}));

@@ -4,14 +4,14 @@ import { Animated, Pressable, StyleSheet, View } from 'react-native';
 import { useCanShare, useShareChallenge } from '../data/shareChallenge';
 import { Text } from './T';
 import { FEED_POST_MAX_WIDTH } from '../theme/layout';
-import { isMono } from '../theme/look';
+import { useLook, appLook } from '../theme/look';
 import { LikeCount } from './LikeCount';
 import { Image } from 'expo-image';
 import { BlurView } from 'expo-blur';
 
 import { formatBountyShort, formatRelative, formatRemainingShort } from '../data/format';
 import { isPostOnly, type Challenge, type User } from '../data/types';
-import { color, photoTag, radius, size, space, stroke, text, withAlpha } from '../theme/tokens';
+import { themed, color, photoTag, radius, size, space, stroke, text, withAlpha } from '../theme/tokens';
 import { BeforeAfterPair, BeforeAfterPost } from './BeforeAfterPost';
 import { weChallengeAfter, joinedIds, maxParticipants, participationText } from '../data/weChallenge';
 
@@ -48,6 +48,7 @@ export type ChallengePostProps = {
  * Foto als Karte, Bounty oben rechts, Titel und Autor auf einer Glasleiste unten im Foto.
  */
 export const ChallengePost = memo(function ChallengePost(props: ChallengePostProps) {
+  useLook();
   if (props.challenge.type === 'before_after') return <BeforeAfterPost {...props} />;
   return <KiezPost {...props} />;
 });
@@ -263,9 +264,9 @@ function KiezPost({
                 onPress={open}
                 accessibilityRole="button"
                 accessibilityLabel={t('{title} öffnen', { title: challenge.title.trim() || t('Foto') })}
-                style={[styles.info, FADE ? styles.infoFaded : styles.infoOnPhoto]}
+                style={[styles.info, color.overlay.fade ? styles.infoFaded : styles.infoOnPhoto]}
               >
-                {FADE ? null : <BlurView intensity={50} tint="dark" style={StyleSheet.absoluteFill} />}
+                {color.overlay.fade ? null : <BlurView intensity={50} tint="dark" style={StyleSheet.absoluteFill} />}
                 {infoBar}
               </Pressable>
             }
@@ -400,10 +401,7 @@ function TextCard({
   );
 }
 
-/** Mono: Verlauf statt Glasleiste über dem Foto (Daria, 2026-11-25) */
-const FADE = !!color.overlay.fade;
-
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   // Höchstens so breit wie auf dem größten Handy (FEED_POST_MAX_WIDTH), mittig in der Spalte wie der Umschalter darüber
   // (Daria, 2026-11-29: „wieder nicht klar, wie sich Platz rechts und links verteilt“)
   post: { paddingHorizontal: space[16], width: '100%', maxWidth: FEED_POST_MAX_WIDTH, alignSelf: 'center' },
@@ -518,7 +516,7 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingTop: space[4] },
   actionsButtons: { flexDirection: 'row', alignItems: 'center', flexShrink: 1 },
   // In Mono so groß, dass die Zahl neben den größeren Linien-Icons optisch gleich groß wirkt (Daria, 2026-11-26)
-  count: { ...(isMono ? text.countLarge : text.bodyLarge), color: color.text.primary, fontVariant: ['tabular-nums'] },
+  count: { ...(appLook.isMono ? text.countLarge : text.bodyLarge), color: color.text.primary, fontVariant: ['tabular-nums'] },
   // Zahl der Likes dicht am Herz wie die Zahl am Kommentar; die Tippfläche des Herzens bleibt 44 breit (Daria, 2026-11-26)
   likeCount: { marginLeft: -space[8] },
   countAction: {
@@ -535,4 +533,4 @@ const styles = StyleSheet.create({
   // Unter der grauen Karte mit den Knöpfen: Abstand wie sonst unter der Knopfzeile
   textBelowCard: { paddingTop: space[12] },
   body: { ...text.body, color: color.text.secondary },
-});
+}));

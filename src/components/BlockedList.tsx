@@ -6,7 +6,7 @@ import { errorText, loadBlockedUsers } from '../data/remote';
 import { useStore } from '../data/store';
 import { t } from '../data/texts';
 import type { User } from '../data/types';
-import { color, space, text } from '../theme/tokens';
+import { themed, color, space, text } from '../theme/tokens';
 import { AuthorRow } from './AuthorRow';
 import { Button } from './Button';
 import { QuestionHint } from './Content';
@@ -66,7 +66,7 @@ export function BlockedList() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   item: { gap: space[4] },
   secondary: { ...text.body, color: color.text.secondary },
-});
+}));

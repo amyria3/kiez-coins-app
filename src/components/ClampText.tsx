@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useState, type ComponentProps } f
 import { Platform, StyleSheet, View, type NativeSyntheticEvent, type TextLayoutEventData } from 'react-native';
 
 import { Text } from './T';
+import { themed } from '../theme/tokens';
 
 /**
  * Gekürzte Texte auf einer Karte (Daria, 2026-11-27: „Auf Tipp sollte ich die Karte in der Höhe vollständig sehen, mit
@@ -95,7 +96,7 @@ export function ClampText({ lines, style, children, balance, ...props }: Props) 
   );
 }
 
-const measure = StyleSheet.create({
+const measure = themed(() => StyleSheet.create({
   wrap: { flexShrink: 1 },
   box: { position: 'absolute', top: 0, left: 0, right: 0, opacity: 0 },
-});
+}));

@@ -2,7 +2,7 @@ import { StyleSheet } from 'react-native';
 
 import type { Participation } from '../../data/remote';
 import { t } from '../../data/texts';
-import { color, text } from '../../theme/tokens';
+import { themed, color, text } from '../../theme/tokens';
 import { FieldGroup } from '../Content';
 import { Chip, ChipGroup } from '../Form';
 import { Stepper } from '../Stepper';
@@ -71,7 +71,7 @@ export function ParticipantsField({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   valueText: { ...text.body, textAlign: 'center', color: color.text.primary },
   secondary: { ...text.caption, color: color.text.secondary },
-});
+}));

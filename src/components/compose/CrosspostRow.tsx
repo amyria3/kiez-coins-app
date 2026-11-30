@@ -11,7 +11,7 @@ import {
   type CrosspostAccount,
   type LivePlatform,
 } from '../../data/crosspost';
-import { color, radius, space, stroke, text } from '../../theme/tokens';
+import { themed, color, radius, space, stroke, text } from '../../theme/tokens';
 import { Toggle } from '../Form';
 import { Text } from '../T';
 
@@ -101,7 +101,7 @@ export function CrosspostRow({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   card: {
     paddingHorizontal: space[16],
     paddingTop: space[12],
@@ -119,4 +119,4 @@ const styles = StyleSheet.create({
   texts: { flex: 1, gap: space[2] },
   label: { ...text.body, color: color.text.primary },
   caption: { ...text.caption, color: color.text.secondary },
-});
+}));

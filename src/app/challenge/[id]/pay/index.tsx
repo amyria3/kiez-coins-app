@@ -10,8 +10,9 @@ import { SubScreen } from '../../../../components/Screen';
 import { Text } from '../../../../components/T';
 import { useChallenge, useStore } from '../../../../data/store';
 import { t, tAbout } from '../../../../data/texts';
-import { color, space, text } from '../../../../theme/tokens';
+import { themed, color, space, text } from '../../../../theme/tokens';
 import { useGoBack } from '../../../../lib/goBack';
+import { useLook } from '../../../../theme/look';
 
 /**
  * Route `challenge/[id]/pay` (Push, nur Ersteller:in, nach confirmed). Figma: `challenge/pay`,
@@ -19,6 +20,7 @@ import { useGoBack } from '../../../../lib/goBack';
  * Mehrere Personen (Daria, 28.10.2026): jede Person mit ihrem Anteil, als bezahlt markieren je Person.
  */
 export default function PayScreen() {
+  useLook();
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const goBack = useGoBack();
@@ -103,7 +105,7 @@ export default function PayScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   secondary: { ...text.body, color: color.text.secondary },
   person: {
     gap: space[12],
@@ -111,4 +113,4 @@ const styles = StyleSheet.create({
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderBottomColor: color.line.hairline,
   },
-});
+}));

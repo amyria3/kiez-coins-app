@@ -9,6 +9,7 @@ import { useAuth } from '../../data/auth';
 import { rememberConsent } from '../../data/pendingConsent';
 import { t } from '../../data/texts';
 import { supabase } from '../../lib/supabase';
+import { useLook } from '../../theme/look';
 
 /**
  * Route `oauth/consent` (Daria, 2026-11-29): Zustimmung, wenn eine KI (Claude, ChatGPT) sich mit dem KiezCoins-Konto
@@ -18,6 +19,7 @@ import { supabase } from '../../lib/supabase';
  * Was die KI darf, legt die Edge Function `ki` fest; dieser Text muss dazu passen.
  */
 export default function OAuthConsent() {
+  useLook();
   const { authorization_id: param } = useLocalSearchParams<{ authorization_id?: string }>();
   const authorizationId = typeof param === 'string' ? param : '';
   const { session, loading } = useAuth();

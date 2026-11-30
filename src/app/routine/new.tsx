@@ -3,6 +3,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ReminderForm } from '../../components/routine/ReminderForm';
 import { SubScreen } from '../../components/Screen';
 import { useGoBack } from '../../lib/goBack';
+import { useLook } from '../../theme/look';
 
 /**
  * Route `routine/new` (Daria, 2026-11-10): Erinnerung anlegen. Titel nach „Ich will …“, damit der Kater ihn in
@@ -13,6 +14,7 @@ import { useGoBack } from '../../lib/goBack';
  */
 /** Gehört zu „Me & Myself“: gelb wie die Routine (Daria, 2026-11-13) */
 export default function NewReminderScreen() {
+  useLook();
   // Theme Happy kommt zentral über die Route (RouteSpace)
   return <NewReminder />;
 }

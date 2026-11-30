@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { Animated, PanResponder, Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 
-import { color, space, stroke, text, shapes } from '../theme/tokens';
+import { themed, color, space, stroke, text, shapes } from '../theme/tokens';
 import { handShapePath } from './handShape';
 import { Icon, type IconName } from './icons/Icon';
 import { Text } from './T';
@@ -61,11 +61,11 @@ export function FloatingPill({ icon, label, onPress, dock }: { icon: IconName; l
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   wrap: { position: 'absolute', right: space[40], bottom: space[32], flexDirection: 'row', alignItems: 'center', height: 48, zIndex: 20 },
   dock: { right: undefined, left: space[24], bottom: space[24] + space[4] },
   grip: { height: '100%', justifyContent: 'center', paddingLeft: space[20], paddingRight: space[8], cursor: 'grab' } as object,
   body: { flexDirection: 'row', alignItems: 'center', gap: space[8], height: '100%', paddingRight: space[24] },
   label: { ...text.label, color: color.text.primary },
   pressed: { opacity: 0.6 },
-});
+}));

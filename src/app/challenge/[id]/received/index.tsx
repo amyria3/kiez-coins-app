@@ -10,12 +10,14 @@ import { SubScreen } from '../../../../components/Screen';
 import { formatCents, formatDayMonth, formatEuro } from '../../../../data/format';
 import { payoutOf } from '../../../../data/coins';
 import { useChallenge, useStore } from '../../../../data/store';
-import { color, space, text } from '../../../../theme/tokens';
+import { themed, color, space, text } from '../../../../theme/tokens';
 import { tAbout } from '../../../../data/texts';
 import { useGoBack } from '../../../../lib/goBack';
+import { useLook } from '../../../../theme/look';
 
 /** Route `challenge/[id]/received` (Push). Figma: `challenge/payment`, Empfang der Coins bestätigen. */
 export default function PaymentScreen() {
+  useLook();
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const goBack = useGoBack();
@@ -63,8 +65,8 @@ export default function PaymentScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   block: { gap: space[8] },
   title: { ...text.title, color: color.text.primary },
   secondary: { ...text.body, color: color.text.secondary },
-});
+}));

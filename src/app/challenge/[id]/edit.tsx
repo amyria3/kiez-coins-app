@@ -14,7 +14,7 @@ import { SubScreen } from '../../../components/Screen';
 import { formatDayMonthShort, formatRemainingShort } from '../../../data/format';
 import { useChallenge, useStore } from '../../../data/store';
 import { useSpaceOverride } from '../../../theme/signal';
-import { color, text } from '../../../theme/tokens';
+import { themed, color, text } from '../../../theme/tokens';
 import { useNudge } from '../../../components/Nudge';
 import { t, tAbout } from '../../../data/texts';
 import { useGoBack } from '../../../lib/goBack';
@@ -28,6 +28,7 @@ import { SheetEditor, pagesText } from '../../../components/TextSheets';
 import { TypeSwitch } from '../../../components/compose/TypeSwitch';
 import { VeryPrivateSwitch } from '../../../components/compose/VeryPrivateSwitch';
 import { WaitForData } from '../../../components/WaitForData';
+import { useLook } from '../../../theme/look';
 
 /** Wer den Beitrag sieht, wie die Reiter im Feed (Daria, 07.11.2026) */
 type Audience = 'private' | 'nearby' | 'everywhere';
@@ -57,6 +58,7 @@ const DAY = 24 * 60 * 60 * 1000;
  * zurück, „Nicht veröffentlichen, Entwurf“ speichert nur die Änderungen.
  */
 export default function EditChallenge() {
+  useLook();
   return (
     <WaitForData title="Bearbeiten">
       <EditChallengeForm />
@@ -340,6 +342,6 @@ function EditChallengeForm() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   secondary: { ...text.caption, color: color.text.secondary },
-});
+}));

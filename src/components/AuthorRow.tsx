@@ -7,7 +7,7 @@ import { Image } from 'expo-image';
 
 import { useStore } from '../data/store';
 import type { User } from '../data/types';
-import { color, font, radius, size, space, text, typeScale } from '../theme/tokens';
+import { themed, color, font, radius, size, space, text, typeScale } from '../theme/tokens';
 import { Icon } from './icons/Icon';
 
 /**
@@ -147,7 +147,7 @@ export function AuthorRow({ user, location, trailing, onPress }: AuthorRowProps)
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   avatar: { width: size.avatar, height: size.avatar, borderRadius: radius.full },
   fallback: { backgroundColor: color.accent.primary, alignItems: 'center', justifyContent: 'center' },
   // Initialen passen sich der Größe des Kreises an, keine Textrolle. Der Wert hier gilt nur ohne Größenangabe.
@@ -163,4 +163,4 @@ const styles = StyleSheet.create({
   name: { ...text.bodyStrong, color: color.text.primary },
   locationRow: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
   location: { ...text.caption, color: color.text.secondary, flex: 1 },
-});
+}));

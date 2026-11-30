@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
 
 import { t } from '../data/texts';
-import { color, size, space, text } from '../theme/tokens';
+import { themed, color, size, space, text } from '../theme/tokens';
 import { FloatingMenu, type Rect } from './FloatingMenu';
 import { Icon } from './icons/Icon';
 import { Text } from './T';
@@ -72,7 +72,7 @@ export function ManageButton({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   button: {
     minHeight: size.touchTarget,
     justifyContent: 'center',
@@ -83,4 +83,4 @@ const styles = StyleSheet.create({
   pressed: { opacity: 0.6 },
   menuItem: { position: 'relative', minHeight: size.touchTarget, justifyContent: 'center', paddingHorizontal: space[16] },
   menuText: { ...text.bodyLarge, color: color.text.primary },
-});
+}));

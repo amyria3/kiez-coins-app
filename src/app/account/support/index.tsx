@@ -10,12 +10,14 @@ import { errorText, sendSupportRequest } from '../../../data/remote';
 import { useStore } from '../../../data/store';
 import { useNudge } from '../../../components/Nudge';
 import { useGoBack } from '../../../lib/goBack';
+import { useLook } from '../../../theme/look';
 
 /**
  * Route `account/support` (Push aus „Dein Konto“): Support-Anfrage schreiben.
  * `text` füllt das Feld vor, zum Beispiel aus „Deine Challenges“, wenn Löschen nicht mehr geht.
  */
 export default function Support() {
+  useLook();
   const router = useRouter();
   const goBack = useGoBack();
   const { text: preset } = useLocalSearchParams<{ text?: string }>();

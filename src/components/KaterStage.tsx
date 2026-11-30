@@ -7,9 +7,9 @@ import { Text } from './T';
 
 import type { KaterAction, KaterSaying } from '../data/kater';
 import { t } from '../data/texts';
-import { handDrawn, isKlartext } from '../theme/look';
+import { useLook, appLook } from '../theme/look';
 import { HandFrame } from './HandFrame';
-import { color, motion, radius, space, text } from '../theme/tokens';
+import { themed, color, motion, radius, space, text } from '../theme/tokens';
 
 // Ebenen aus Darias Figma-Kater, alle auf derselben Fläche 1300 × 1696 (Ausschnitt wie design/kater/KiezCoins Cat2.svg). Gebaut mit scripts/kater-ebenen.py (02.11.2026).
 // `oben` (Schürze, Kopf) hat an den Gläsern eine Aussparung: Darunter läuft das Video der schimmernden Gläser.
@@ -87,6 +87,7 @@ type Props = {
  * `herzen` lässt Herzen in den Gläsern pochen wie in alten Zeichentrickfilmen, dabei lächelt er.
  */
 export const KaterStage = memo(function KaterStage({ width, saying, take = 0, onPress, withoutBubble, hearts = 0, peekAfter }: Props) {
+  useLook();
   const s = width / W;
   const height = H * s;
   const [still, setStill] = useState(false);
@@ -373,23 +374,23 @@ export function KaterBubble({ text, visible }: { text?: string; visible: Animate
     <Animated.View
       style={[
         styles.bubble,
-        isKlartext && styles.bubbleDrawn,
+        appLook.isKlartext && styles.bubbleDrawn,
         {
           opacity: visible,
-          transform: [{ scale: visible.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1] }) }, { rotate: handDrawn ? '-2deg' : '0deg' }],
+          transform: [{ scale: visible.interpolate({ inputRange: [0, 1], outputRange: [0.7, 1] }) }, { rotate: appLook.handDrawn ? '-2deg' : '0deg' }],
         },
       ]}
       accessibilityLiveRegion="polite"
     >
       {/* Klartext: weiß mit gezeichneter Linie wie jede Blase (Daria, 2026-11-29: „Wieder nicht einheitlich“) */}
-      {isKlartext ? <HandFrame fill={color.bg.screen} line={color.text.primary} seed={2} /> : null}
-      <Text style={[styles.bubbleText, isKlartext && styles.bubbleTextDrawn]}>{text ? t(text) : ' '}</Text>
-      {isKlartext ? null : <View style={styles.tail} />}
+      {appLook.isKlartext ? <HandFrame fill={color.bg.screen} line={color.text.primary} seed={2} /> : null}
+      <Text style={[styles.bubbleText, appLook.isKlartext && styles.bubbleTextDrawn]}>{text ? t(text) : ' '}</Text>
+      {appLook.isKlartext ? null : <View style={styles.tail} />}
     </Animated.View>
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   wrap: { alignItems: 'center', gap: space[12] },
   video: { position: 'absolute' },
   bubble: {
@@ -414,4 +415,4 @@ const styles = StyleSheet.create({
     borderRadius: 3,
     zIndex: -1,
   },
-});
+}));

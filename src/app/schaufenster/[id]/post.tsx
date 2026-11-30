@@ -11,6 +11,7 @@ import { clearShowcasePost, loadShowcase, setShowcasePost, type Showcase } from 
 import { useStore } from '../../../data/store';
 import type { ImageSource } from '../../../data/types';
 import { useGoBack } from '../../../lib/goBack';
+import { useLook } from '../../../theme/look';
 
 /** Posts im Schaufenster bleiben 30 Tage offen, wie ein Bild im Kiez */
 const DAYS = 30;
@@ -22,6 +23,7 @@ const DAYS = 30;
  * sind; abwählen gilt nur für diesen Post. Nach dem Posten geht er im Hintergrund weiter.
  */
 export default function NewShowcasePost() {
+  useLook();
   const { id } = useLocalSearchParams<{ id: string }>();
   const goBack = useGoBack();
   const { currentUserId, createChallenge } = useStore();

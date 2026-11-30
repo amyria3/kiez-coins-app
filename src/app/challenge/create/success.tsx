@@ -3,9 +3,11 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Button } from '../../../components/Button';
 import { ResultScreen } from '../../../components/Screen';
 import { useStore } from '../../../data/store';
+import { useLook } from '../../../theme/look';
 
 /** Route `challenge/create/success`. Figma: `challenge/create/success`. Texte nach Art des Beitrags (Daria, 30.10.2026). */
 export default function CreateSuccess() {
+  useLook();
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const { challenges } = useStore();

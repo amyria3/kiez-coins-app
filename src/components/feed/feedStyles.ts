@@ -1,10 +1,10 @@
 // Styles des Feeds (aus src/app/feed.tsx, 2026-11-15).
 import { Platform, StyleSheet } from 'react-native';
-import { color, space, text, groundStyle } from '../../theme/tokens';
+import { themed, color, space, text, groundStyle } from '../../theme/tokens';
 import { DESKTOP_SWITCH_WIDTH } from '../../theme/layout';
 import { COMPOSE_HEADER } from './feedConstants';
 
-export const styles = StyleSheet.create({
+export const styles = themed(() => StyleSheet.create({
   // Hinweis „Dein Post wurde verschoben.“ an der Stelle des Posts (Daria, 2026-11-16)
   movedNotice: { paddingHorizontal: space[16], paddingVertical: space[8] },
   loading: { alignItems: 'center', paddingVertical: space[48] },
@@ -59,4 +59,4 @@ export const styles = StyleSheet.create({
     paddingBottom: space[8],
     paddingLeft: space[16],
   },
-});
+}));

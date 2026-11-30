@@ -3,8 +3,8 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { t } from '../data/texts';
 import { useColumnGap } from '../theme/layout';
-import { isKlartext } from '../theme/look';
-import { color, page, space, text } from '../theme/tokens';
+import { appLook } from '../theme/look';
+import { themed, color, page, space, text } from '../theme/tokens';
 import { HandFrame } from './HandFrame';
 import { Text } from './T';
 
@@ -94,7 +94,7 @@ export function ProgressCard({
       onPress={onPress}
       style={({ pressed }) => [styles.card, { padding: g.inset, gap: g.item }, pressed && styles.pressed]}
     >
-      {isKlartext ? <HandFrame fill={color.bg.screen} line={color.text.primary} seed={seed} dashed /> : null}
+      {appLook.isKlartext ? <HandFrame fill={color.bg.screen} line={color.text.primary} seed={seed} dashed /> : null}
       {image}
       <View style={[styles.body, { gap: g.item }]}>
         <View style={styles.texts}>
@@ -107,8 +107,8 @@ export function ProgressCard({
   );
 }
 
-const styles = StyleSheet.create({
-  card: isKlartext
+const styles = themed(() => StyleSheet.create({
+  card: appLook.isKlartext
     ? { flexDirection: 'row', alignItems: 'flex-start' }
     : { flexDirection: 'row', alignItems: 'flex-start', borderRadius: page.tileRadius, backgroundColor: color.bg.surface },
   pressed: { opacity: 0.8 },
@@ -121,4 +121,4 @@ const styles = StyleSheet.create({
   track: { flex: 1, height: 8, borderRadius: 4, backgroundColor: color.progress.track, overflow: 'hidden' },
   fill: { height: 8, borderRadius: 4, backgroundColor: color.progress.fill },
   count: { ...text.label, color: color.text.primary, alignSelf: 'flex-end', fontVariant: ['tabular-nums'] },
-});
+}));
