@@ -43,36 +43,54 @@ const open = JSON.stringify(legalDocs).match(/\[offen:[^\]]*\]/g);
 if (open) console.warn(`Achtung, noch offen: ${[...new Set(open)].join(', ')}`);
 
 const css = `
-:root { --bg:#FAFBEF; --surface:#FFFFFF; --text:#26233A; --muted:#4A465E; --accent:#5260E0; --error:#D6334A; --line:rgba(38,35,58,.10); }
+/* Rechtstexte und kleine Unterseiten im Look Kiez (Klartext) wie die Startseite (scripts/site/seite.css) */
+@font-face { font-family:'Space Grotesk'; font-weight:400; font-display:swap; src:url(/fonts/SpaceGrotesk_400Regular.ttf) format('truetype'); }
+@font-face { font-family:'Space Grotesk'; font-weight:500; font-display:swap; src:url(/fonts/SpaceGrotesk_500Medium.ttf) format('truetype'); }
+@font-face { font-family:'Space Mono'; font-weight:400; font-display:swap; src:url(/fonts/SpaceMono_400Regular.ttf) format('truetype'); }
+:root { --bg:#EDEBE2; --surface:#F8F7F3; --text:#0D0E19; --muted:#5C5F70; --error:#C93A1E; --line:#E2E2EA; --line-grund:rgba(13,14,25,.28); --senf:#F0D266;
+  --sans:'Space Grotesk', system-ui, -apple-system, "Segoe UI", sans-serif; --mono:'Space Mono', ui-monospace, Menlo, monospace;
+  --hand-knopf: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='197' height='46' viewBox='0 0 197 46' preserveAspectRatio='none'%3E%3Cpath d='M25.781 1.04927C28.1162 0.315975 28.1492 0.578472 29.5 0.526138L167.887 0.00481166C169.381 0.0569534 169.418 -0.204578 172 0.526022C172.944 0.793505 180.004 1.10211 184.903 4.35789C185.302 4.6227 185.288 4.62517 185.684 4.90209C185.886 5.06693 185.909 5.02567 186.113 5.19298C186.171 5.23999 186.165 5.23875 186.805 5.81416C188.308 7.30102 188.348 7.24189 189.965 8.60025C190.947 9.63713 190.899 9.65868 191.677 10.831C192.985 12.6548 193.267 12.5197 193.922 14.638C194.638 16.955 195.081 16.7972 195.752 19.1368C196.087 20.31 196.714 20.4766 196.51 26.8227C196.303 33.2538 191.765 37.2002 191.172 37.8577C190.272 38.9455 190.328 38.9806 189.241 39.9111C189.123 40.0117 189.103 39.9856 187.64 41.0274C184.504 43.0148 180 44.969 173.627 44.969C172 45.1324 171.249 45.1274 170.946 45.1324C168.908 45.165 167.771 45.3999 167.5 45.4559H20.4975C20.2524 45.3997 17.5 45.5261 17.5 45.5261C17.5 45.5261 16.2798 45.2993 14.9575 44.9672C10.7193 43.9021 10.8917 43.4371 8.05629 41.4424C6.7332 40.3968 6.7154 40.4229 6.60882 40.322C5.62597 39.388 5.67627 39.3528 4.86306 38.261C4.32686 37.601 0.222947 33.6401 0.0360885 27.1852C-0.148255 20.8157 0.418509 20.6484 0.721816 19.4709C1.32785 17.1226 1.72923 17.2811 2.37627 14.9555C2.96837 12.8293 3.2239 12.9649 4.40656 11.1345C5.10989 9.95776 5.06579 9.93613 5.95443 8.89542C7.41583 7.53204 7.452 7.59139 8.81107 6.09904C9.39022 5.5215 9.3848 5.52274 9.43683 5.47556C9.62118 5.30763 9.64265 5.34905 9.82467 5.1836C10.1831 4.90565 10.1703 4.90317 10.5307 4.63738C14.9604 1.36957 24.928 1.31775 25.781 1.04927Z' fill='%230D0E19'/%3E%3C/svg%3E");
+  --hand-knopf-linie: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='199' height='48' viewBox='-1 -1 199 48' preserveAspectRatio='none'%3E%3Cpath d='M25.781 1.04927C28.1162 0.315975 28.1492 0.578472 29.5 0.526138L167.887 0.00481166C169.381 0.0569534 169.418 -0.204578 172 0.526022C172.944 0.793505 180.004 1.10211 184.903 4.35789C185.302 4.6227 185.288 4.62517 185.684 4.90209C185.886 5.06693 185.909 5.02567 186.113 5.19298C186.171 5.23999 186.165 5.23875 186.805 5.81416C188.308 7.30102 188.348 7.24189 189.965 8.60025C190.947 9.63713 190.899 9.65868 191.677 10.831C192.985 12.6548 193.267 12.5197 193.922 14.638C194.638 16.955 195.081 16.7972 195.752 19.1368C196.087 20.31 196.714 20.4766 196.51 26.8227C196.303 33.2538 191.765 37.2002 191.172 37.8577C190.272 38.9455 190.328 38.9806 189.241 39.9111C189.123 40.0117 189.103 39.9856 187.64 41.0274C184.504 43.0148 180 44.969 173.627 44.969C172 45.1324 171.249 45.1274 170.946 45.1324C168.908 45.165 167.771 45.3999 167.5 45.4559H20.4975C20.2524 45.3997 17.5 45.5261 17.5 45.5261C17.5 45.5261 16.2798 45.2993 14.9575 44.9672C10.7193 43.9021 10.8917 43.4371 8.05629 41.4424C6.7332 40.3968 6.7154 40.4229 6.60882 40.322C5.62597 39.388 5.67627 39.3528 4.86306 38.261C4.32686 37.601 0.222947 33.6401 0.0360885 27.1852C-0.148255 20.8157 0.418509 20.6484 0.721816 19.4709C1.32785 17.1226 1.72923 17.2811 2.37627 14.9555C2.96837 12.8293 3.2239 12.9649 4.40656 11.1345C5.10989 9.95776 5.06579 9.93613 5.95443 8.89542C7.41583 7.53204 7.452 7.59139 8.81107 6.09904C9.39022 5.5215 9.3848 5.52274 9.43683 5.47556C9.62118 5.30763 9.64265 5.34905 9.82467 5.1836C10.1831 4.90565 10.1703 4.90317 10.5307 4.63738C14.9604 1.36957 24.928 1.31775 25.781 1.04927Z' fill='none' stroke='%230D0E19' stroke-width='1.5'/%3E%3C/svg%3E");
+  --hand-rahmen-1: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='160' viewBox='0 0 240 160' preserveAspectRatio='none'%3E%3Cpath d='M8.75 1.05C84.22 2.15 155.78 0.19 226.25 0.75C234.05 0.65 239.45 6.60 239.25 13.75C238.25 56.22 239.75 111.70 239.05 153.25C239.15 157.15 236.25 159.45 233.25 159.25C143.85 160.45 72.30 158.65 11.75 158.95C5.15 159.05 0.55 153.75 0.75 148.25C-0.15 95.85 1.20 48.30 0.95 8.75C0.85 3.95 4.35 0.95 8.75 1.05Z' fill='none' stroke='%230D0E19' stroke-width='1.5' /%3E%3C/svg%3E"); }
 * { box-sizing:border-box; }
-html { background:var(--bg); color:var(--text); }
-body { margin:0; font:300 16px/1.5 Inter, system-ui, -apple-system, "Segoe UI", sans-serif; }
-main { max-width:560px; margin:0 auto; padding:48px 16px 32px; }
-h1 { font-size:40px; line-height:1.1; letter-spacing:-.02em; margin:24px 0 12px; font-weight:600; }
-h2 { font-size:20px; margin:32px 0 8px; font-weight:500; }
+html { background:var(--bg); color:var(--text); -webkit-text-size-adjust:100%; }
+body { margin:0; font:400 16px/1.6 var(--sans); }
+b, strong { font-weight:500; }
+main { max-width:620px; margin:0 auto; padding:48px 20px 32px; }
+h1 { font:400 44px/1.05 var(--sans); letter-spacing:-.035em; margin:24px 0 12px; }
+h2 { font:500 20px/1.25 var(--sans); letter-spacing:-.01em; margin:40px 0 8px; }
+h3 { font:500 17px/1.3 var(--sans); margin:24px 0 6px; }
 p { color:var(--muted); margin:0 0 12px; }
 a { color:var(--text); }
-.logo { width:96px; height:96px; border-radius:28px; background:var(--surface); border:1px solid var(--line); display:grid; place-items:center; }
+::selection { background:var(--senf); color:var(--text); }
+:focus-visible { outline:2px solid var(--text); outline-offset:3px; border-radius:4px; }
+.logo { width:96px; height:96px; border-radius:10px; background:var(--surface); display:grid; place-items:center; }
 .logo img { width:48px; height:56px; }
-.card { background:var(--surface); border-radius:20px; padding:20px; margin:24px 0; }
+.card { border:1px solid transparent; border-image:var(--hand-rahmen-1) 16 / 16px; padding:24px; margin:24px 0; }
 label { display:block; font-size:14px; color:var(--muted); margin-bottom:6px; }
-input { width:100%; font:inherit; color:var(--text); background:var(--bg); border:1px solid var(--line); border-radius:12px; padding:12px 14px; }
-button, .button { display:block; text-align:center; text-decoration:none; box-sizing:border-box; width:100%; margin-top:12px; font:500 16px/1 Inter, system-ui, sans-serif; color:#FFFFFF; background:var(--accent); border:0; border-radius:999px; padding:16px; cursor:pointer; }
+input { width:100%; font:inherit; color:var(--text); background:var(--surface); border:1.5px solid var(--text); border-radius:8px; padding:12px 14px; }
+button, .button { display:flex; align-items:center; justify-content:center; min-height:48px; text-align:center; text-decoration:none; box-sizing:border-box; width:100%; margin-top:12px;
+  font:500 16px/1.2 var(--sans); color:var(--surface); background:none; padding:8px 24px; cursor:pointer;
+  border:1px solid transparent; border-image:var(--hand-knopf) 0 30 fill / 0 31px; }
+.button-zweit { color:var(--text); border-image-source:var(--hand-knopf-linie); }
+@media (hover:hover) { button:hover, .button:hover { opacity:.85; } }
 .error { color:var(--error); font-size:14px; margin:8px 0 0; }
 .steps { padding-left:20px; color:var(--muted); margin:0; }
 .steps li { margin-bottom:6px; }
-footer { display:flex; flex-wrap:wrap; gap:16px; font-size:13px; margin-top:40px; padding-top:16px; border-top:1px solid var(--line); }
+.steps li::marker { font:400 13px var(--mono); color:var(--text); }
+/* Angaben am Rand in Space Mono wie Ort und Zeit in der App */
+footer { display:flex; flex-wrap:wrap; gap:16px; font:400 12px/1.5 var(--mono); margin-top:56px; padding-top:16px; border-top:1px solid var(--line-grund); }
 footer a { color:var(--muted); }
-.updated { font-size:13px; }
-.zurueck { margin:0 0 24px; font-size:14px; }
+.updated { font:400 12px/1.5 var(--mono); }
+.zurueck { margin:0 0 24px; font:400 12px/1.5 var(--mono); }
 .zurueck a { color:var(--muted); text-decoration:none; }
 .zurueck a:hover { color:var(--text); text-decoration:underline; }
-h3 { font-size:16px; margin:20px 0 6px; font-weight:500; }
 .stelle-ul { padding-left:20px; color:var(--muted); margin:0 0 12px; }
 .stelle-ul li { margin-bottom:6px; }
 .stelle-dl { margin:0; color:var(--muted); }
 .stelle-dl dt { font-weight:500; color:var(--text); margin-top:12px; }
 .stelle-dl dd { margin:2px 0 0; }
+@media (max-width:640px) { h1 { font-size:34px; } main { padding:32px 16px 24px; } }
 `;
 
 const footer = `<footer>
@@ -193,7 +211,7 @@ kcSvg.logoMono = { ...kcSvg.logo, svg: nurSchriftIn(kcSvg.logo.svg, M.ink) };
 // Logo für den Seitenkopf: die Wortbildmarke wie in der App (assets/marke/wortbildmarke.svg, Daria 2026-11-15), 48 hoch.
 // Nur der Schriftzug kommt ins dunklere Lila der Website (--purple in seite.css), damit er auf Flieder lesbar ist.
 // Der Kater bleibt hell mit dunkler Brille im gelbgrünen Kreis (Daria, 2026-11-15: sonst zu wenig Kontrast).
-const SEITEN_LILA = '#5260E0';
+const SEITEN_LILA = '#0D0E19';
 const nurSchrift = (svg) => {
   const i = svg.toUpperCase().lastIndexOf('#7E94FF');
   return i < 0 ? svg : svg.slice(0, i) + SEITEN_LILA + svg.slice(i + 7);
@@ -339,12 +357,12 @@ const startseite = (L) => {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#DCE1FF">
+<meta name="theme-color" content="#EDEBE2">
 <title>KiezCoins – ${t('Kleine Challenges für mehr echte Gemeinschaft', 'Small challenges for more real community')}</title>
 <meta name="description" content="${t('Kennst Du das? Irgendwas muss erledigt werden, doch wer in Gottes Namen soll das machen? KiezCoins bietet ein Interface, um Arbeit besser zu verteilen - zu Hause oder im Kiez. Zusammen sind wir stärker, gesünder, glücklicher, wohlhabender und bekommen sogar mehr gebacken!', 'Sound familiar? Something needs doing, but who on earth is going to do it? KiezCoins gives you an interface to share work better – at home or in your neighborhood. Together we’re stronger, healthier, happier, wealthier and we even get more done!')}">
 <link rel="icon" href="${P}favicon.png">
 ${sprachen.map((l) => `<link rel="alternate" hreflang="${l.code}" href="${pfad(l.code)}">`).join('\n')}
-<link rel="preload" href="${P}fonts/InterTight_600SemiBold.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="${P}fonts/SpaceGrotesk_400Regular.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="stylesheet" href="${P}seite.css?v=${version(seiteCss)}">
 <script>document.documentElement.classList.add('js')</script>
 </head>
@@ -354,7 +372,7 @@ ${filterDefs}
 <div class="wrap">
 <header class="top">
   <a class="brand" href="${L === 'de' ? './' : pfad(L)}" aria-label="${t('KiezCoins, Startseite', 'KiezCoins, home')}">${sized(logoSeite, 48)}<span class="marke" lang="en">The Truly Prosocial App</span></a>
-  <nav class="top-links"><a class="top-link" href="#download"><span class="lang">${t('Testversion laden', 'Get the beta')}</span><span class="kurz">${t('Testen', 'Try it')}</span></a>${sprachwahl(L)}</nav>
+  <nav class="top-links"><a class="top-link is-haupt" href="#download"><span class="lang">${t('Testversion laden', 'Get the beta')}</span><span class="kurz">${t('Testen', 'Try it')}</span></a>${sprachwahl(L)}</nav>
 </header>
 
 <main>
@@ -398,7 +416,7 @@ ${filterDefs}
     <h2 id="mehr-titel">${t('Kann die App noch mehr?', 'Can the app do more?')}</h2>
     <p>${t('Klar. Tipp auf eine Karte und probier es aus.', 'Sure. Tap a card and try it out.')}</p>
     <div class="mehr-karten">
-      <div class="mehr-karte mehr-karte-fest" data-mehr="rangliste" style="--c:${C.pink}">
+      <div class="mehr-karte mehr-karte-fest" data-mehr="rangliste" style="--c:var(--lila)">
         <span class="mehr-icon">${sized({ ...kcSvg.crown, svg: crownSvg.svg(C.dark) }, 26)}</span>
         <b>${t('Rangliste in der Gruppe', 'Leaderboard in your group')}</b>
         <ol class="mehr-buehne mehr-rang" aria-hidden="true">
@@ -409,7 +427,7 @@ ${filterDefs}
         <button type="button" class="mehr-aktion">${t('Aufgabe erledigt?', 'Task done?')}</button>
         <span class="mehr-status" aria-live="polite">${t('Du magst es kompetitiv? Jede erledigte Aufgabe bringt Dich nach oben.', 'Like it competitive? Every task you get done moves you up.')}</span>
       </div>
-      <button type="button" class="mehr-karte" data-mehr="freunde" style="--c:${C.green}">
+      <button type="button" class="mehr-karte" data-mehr="freunde" style="--c:var(--lila)">
         <span class="mehr-icon">${sized(icon('friends', C.dark), 30)}</span>
         <b>${t('Freunde hinzufügen', 'Add friends')}</b>
         <span class="mehr-buehne mehr-freunde" aria-hidden="true">
@@ -417,7 +435,7 @@ ${filterDefs}
         </span>
         <span class="mehr-status" aria-live="polite">${t('Tipp und füg Lena hinzu.', 'Tap to add Lena.')}</span>
       </button>
-      <button type="button" class="mehr-karte" data-mehr="nachrichten" style="--c:${C.purple}">
+      <button type="button" class="mehr-karte" data-mehr="nachrichten" style="--c:var(--lila)">
         <span class="mehr-icon">${sized(icon('message', C.dark), 30)}</span>
         <b>${t('Nachrichten an Freunde senden', 'Send messages to friends')}</b>
         <span class="mehr-buehne mehr-chat" aria-hidden="true"></span>
@@ -1247,7 +1265,7 @@ const spendenSeite = `<!doctype html>
 <div class="wrap">
 <header class="top">
   <a class="brand" href="/" aria-label="KiezCoins, Startseite">${sized(logoSeite, 48)}<span class="marke" lang="en">The Truly Prosocial App</span></a>
-  <a class="top-link" href="/#download">Testversion laden</a>
+  <a class="top-link is-haupt" href="/#download">Testversion laden</a>
 </header>
 <main>
 ${spenden}
@@ -1309,7 +1327,7 @@ const katerSeite = `<!doctype html>
 <div class="wrap">
 <header class="top">
   <a class="brand" href="/" aria-label="KiezCoins, Startseite">${sized(logoSeite, 48)}<span class="marke" lang="en">The Truly Prosocial App</span></a>
-  <a class="top-link" href="/#download">Testversion laden</a>
+  <a class="top-link is-haupt" href="/#download">Testversion laden</a>
 </header>
 <main class="kater-buehne-seite">
   <p class="blase kater-spruch" id="spruch" aria-live="polite">Psst. Sage mal Hallo.</p>
@@ -1475,12 +1493,12 @@ const betriebeSeite = (L) => {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#DCE1FF">
+<meta name="theme-color" content="#EDEBE2">
 <title>${esc(titel)}</title>
 <meta name="description" content="${esc(t('Funktionen für Läden, Cafés und Vereine: was sie tun, wie lange das Einrichten dauert und wo Du dafür tippst.', 'Features for shops, cafés and clubs: what they do, how long setup takes and where you tap.'))}">
 <link rel="icon" href="/favicon.png">
 ${sprachen.map((l) => `<link rel="alternate" hreflang="${l.code}" href="${pfad(l.code)}betriebe">`).join('\n')}
-<link rel="preload" href="/fonts/InterTight_600SemiBold.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="/fonts/SpaceGrotesk_400Regular.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="stylesheet" href="/seite.css?v=${version(seiteCss)}">
 <link rel="stylesheet" href="/betriebe.css?v=${version(betriebeCss)}">
 </head>
@@ -1488,7 +1506,7 @@ ${sprachen.map((l) => `<link rel="alternate" hreflang="${l.code}" href="${pfad(l
 <div class="wrap">
 <header class="top b-zurueck-kopf" style="max-width:924px;margin-inline:auto">
   <a class="brand" href="${pfad(L)}" aria-label="${t('KiezCoins, Startseite', 'KiezCoins, home')}">${sized(logoSeite, 48)}<span class="marke" lang="en">The Truly Prosocial App</span></a>
-  <nav class="top-links"><a class="top-link" href="${APP_URL}/schaufenster${spracheParam(L)}"><span class="lang">${t('Schaufenster anlegen', 'Create a shop window')}</span><span class="kurz">${t('Anlegen', 'Create')}</span></a>${sprachwahl(L, 'betriebe')}</nav>
+  <nav class="top-links"><a class="top-link is-haupt" href="${APP_URL}/schaufenster${spracheParam(L)}"><span class="lang">${t('Schaufenster anlegen', 'Create a shop window')}</span><span class="kurz">${t('Anlegen', 'Create')}</span></a>${sprachwahl(L, 'betriebe')}</nav>
 </header>
 <nav class="b-zurueck"><a href="${pfad(L)}">← ${t('Zurück zur Startseite', 'Back to the home page')}</a></nav>
 <main>
@@ -1600,6 +1618,11 @@ mkdirSync(join(out, 'leute'), { recursive: true });
 for (const f of readdirSync(join(siteDir, 'leute'))) copyFileSync(join(siteDir, 'leute', f), join(out, 'leute', f));
 mkdirSync(join(out, 'fonts'), { recursive: true });
 for (const [pkg, file] of [
+  // Schriften des Looks Kiez (Klartext), wie in der App
+  ['space-grotesk/400Regular', 'SpaceGrotesk_400Regular'],
+  ['space-grotesk/500Medium', 'SpaceGrotesk_500Medium'],
+  ['space-mono/400Regular', 'SpaceMono_400Regular'],
+  // Rechtstexte, Einladung und Spenden nutzen bis zur Umstellung noch Inter
   ['inter/300Light', 'Inter_300Light'],
   ['inter/400Regular', 'Inter_400Regular'],
   ['inter/500Medium', 'Inter_500Medium'],
