@@ -17,7 +17,7 @@ import QRCode from 'qrcode';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const out = join(root, 'website');
 // TypeScript-Dateien ohne Importe (legal.ts, Icons) nach JS übersetzen und laden. `ersatz` ersetzt einzelne Importe
-// durch feste Werte, z. B. den Look der App, den es beim Bauen der Website nicht gibt: { '../../theme/look': 'const isLight = true;' }
+// durch feste Werte, z. B. den Look der App, den es beim Bauen der Website nicht gibt: { '../../theme/look': 'const appLook = { isLight: true };' }
 const ts = (await import('typescript')).default;
 async function loadTs(rel, ersatz = {}) {
   let js = ts.transpileModule(readFileSync(join(root, rel), 'utf8'), {
@@ -130,9 +130,9 @@ const brand = await loadTs('src/components/icons/brandSvgs.ts');
 const { crownSvg } = await loadTs('src/components/icons/crownSvg.ts');
 const { diamondSvgs } = await loadTs('src/components/icons/diamondSvgs.ts');
 const { brandArt } = await loadTs('src/components/icons/brandArt.ts');
-// Kater wie bis 2026-11-28 im Lila der Bildmarke: isLight = true lässt die Farbe unverändert (katerAvatarSvg.ts)
+// Kater wie bis 2026-11-28 im Lila der Bildmarke: appLook.isLight = true lässt die Farbe unverändert (katerAvatarSvg.ts)
 const { katerRingSvg } = await loadTs('src/components/icons/katerAvatarSvg.ts', {
-  '../../theme/look': 'const isLight = true;',
+  '../../theme/look': 'const appLook = { isLight: true };',
   '../../theme/tokens': 'const palette = {};',
 });
 const art = (name) => ({ w: brandArt[name].width, h: brandArt[name].height, svg: brandArt[name].svg });
@@ -450,6 +450,40 @@ ${filterDefs}
         <span class="mehr-buehne mehr-chat" aria-hidden="true"></span>
         <span class="mehr-status" aria-live="polite">${t('Tipp und schreib Lena.', 'Tap to text Lena.')}</span>
       </button>
+      <!-- Zweite Reihe (Daria, 2026-11-30: „Dann sollten wir das auf der Seite eintragen“): Stapel in der Routine (#666) mit
+           Abhaken nach 8 Sekunden (#669), Konten wechseln (#663), Kiez bei Nacht (#650). Senf wie Routine in der Leiste. -->
+      <button type="button" class="mehr-karte" data-mehr="stapel" style="--c:var(--senf)">
+        <span class="mehr-icon">${sized(kt('calendar', M.ink), 26)}</span>
+        <b>${t('To-dos im Stapel', 'To-dos in batches')}</b>
+        <span class="mehr-buehne mehr-stapel" aria-hidden="true">
+          <span class="mehr-stapel-kopf"><i></i>${t('Umzug', 'Moving')}<small>3</small></span>
+          <span class="mehr-zettel" data-z="0"><small>${t('Morgen bis 18:00', 'Tomorrow by 6 pm')}</small>${t('Strom ummelden', 'Transfer electricity')}<span class="mehr-zettel-spur"></span></span>
+          <span class="mehr-zettel" data-z="1"><small>${t('Irgendwann', 'Someday')}</small>${t('Kartons besorgen', 'Get boxes')}<span class="mehr-zettel-spur"></span></span>
+          <span class="mehr-zettel" data-z="2"><small>${t('Do. um 10:00', 'Thu at 10 am')}</small>${t('Schlüssel übergeben', 'Hand over keys')}<span class="mehr-zettel-spur"></span></span>
+        </span>
+        <span class="mehr-status" aria-live="polite">${t('Einmalige Aufgaben, mit Frist oder für irgendwann. Tipp, wenn eine erledigt ist.', 'One-off tasks, with a deadline or for someday. Tap when one is done.')}</span>
+      </button>
+      <button type="button" class="mehr-karte" data-mehr="konten" style="--c:var(--senf)">
+        <span class="mehr-icon mehr-icon-konten"><span style="--a:#BBBCFF">D</span><span style="--a:#C0DE71">H</span></span>
+        <b>${t('Zwischen Konten wechseln', 'Switch between accounts')}</b>
+        <span class="mehr-buehne mehr-konten" aria-hidden="true">
+          <span class="mehr-push"><b>${t('Du, privat', 'You, personal')}:</b> ${t('Lena hat geantwortet.', 'Lena replied.')}</span>
+          <ol class="mehr-rang">
+            <li data-konto="du" class="is-ich"><span class="mehr-avatar" style="--a:#BBBCFF">${t('D', 'Y')}</span><span>${t('Du, privat', 'You, personal')}</span></li>
+            <li data-konto="hof"><span class="mehr-avatar" style="--a:#C0DE71">H</span><span>${t('Hofgarten e. V.', 'Courtyard Garden Club')}</span></li>
+          </ol>
+        </span>
+        <span class="mehr-status" aria-live="polite">${t('Privat und Verein auf einem Gerät. Tipp zum Wechseln.', 'Personal and club on one device. Tap to switch.')}</span>
+      </button>
+      <button type="button" class="mehr-karte" data-mehr="nacht" style="--c:var(--senf)">
+        <span class="mehr-icon">${sized(kt('look', M.ink), 26)}</span>
+        <b>${t('Hell oder dunkel', 'Light or dark')}</b>
+        <span class="mehr-buehne mehr-nacht" aria-hidden="true">
+          <span class="mehr-schalter"><i class="is-an">${t('Hell', 'Light')}</i><i>${t('Dunkel', 'Dark')}</i><i>${t('Wie das Gerät', 'Like the device')}</i></span>
+          <span class="mehr-zettel"><small>${t('Sa., 12.12.', 'Sat, Dec 12')}</small>${t('Plätzchen backen', 'Bake cookies')}</span>
+        </span>
+        <span class="mehr-status" aria-live="polite">${t('Kiez gibt es jetzt auch bei Nacht. Tipp und mach das Licht aus.', 'Kiez now comes in a night version too. Tap to turn off the lights.')}</span>
+      </button>
     </div>
   </div>
 </section>
@@ -692,7 +726,8 @@ ${woerter[L] ? `<script>window.KC_T = ${JSON.stringify(woerter[L]).replace(/</g,
   }
   rufTimer = setTimeout(rufen, 1200);
   // Kann die App noch mehr? Jede Karte spielt bei jedem Tipp einen kleinen Schritt vor.
-  var mehr = { rangliste: 0, freunde: 0, nachrichten: 0 };
+  var mehr = { rangliste: 0, freunde: 0, nachrichten: 0, stapel: 0, konten: 0, nacht: 0 };
+  var stapelLaeuft = false;
   var freunde = ['Lena', 'Peter', 'Mo'];
   var chat = [
     ['${t('Kommst Du Samstag mit in den Garten?', 'Coming to the garden on Saturday?')}', '${t('Klar! Ich bring Kaffee mit.', 'Sure! I’ll bring coffee.')}'],
@@ -710,8 +745,62 @@ ${woerter[L] ? `<script>window.KC_T = ${JSON.stringify(woerter[L]).replace(/</g,
     var k = e.target.closest('[data-mehr]');
     if (!k) return;
     if (k.dataset.mehr === 'rangliste' && !e.target.closest('.mehr-aktion')) return;
+    if (k.dataset.mehr === 'stapel' && stapelLaeuft) return;
     var art = k.dataset.mehr, n = ++mehr[art], buehne = k.querySelector('.mehr-buehne'), status = k.querySelector('.mehr-status');
-    if (art === 'rangliste') {
+    if (art === 'stapel') {
+      // Wie in der App: Ohne Foto läuft „Nur abhaken“ voll und hakt von selbst ab (dort 8 s, hier kürzer), dann rückt
+      // der nächste Zettel nach. Nach dem letzten liegt der Stapel wieder da.
+      var zettel = buehne.querySelectorAll('.mehr-zettel'), zahl = buehne.querySelector('.mehr-stapel-kopf small');
+      if (n > zettel.length) {
+        mehr.stapel = 0;
+        zettel.forEach(function (z) { z.classList.remove('is-weg', 'is-laeuft'); });
+        buehne.style.setProperty('--weg', 0); zahl.textContent = zettel.length;
+        status.textContent = '${t('Einmalige Aufgaben, mit Frist oder für irgendwann. Tipp, wenn eine erledigt ist.', 'One-off tasks, with a deadline or for someday. Tap when one is done.')}';
+        return;
+      }
+      var oben = zettel[n - 1];
+      stapelLaeuft = true;
+      oben.classList.add('is-laeuft');
+      status.textContent = '${t('Kein Foto dazu? Dann hakt die App nach 8 Sekunden von selbst ab.', 'No photo? Then the app checks it off by itself after 8 seconds.')}';
+      setTimeout(function () {
+        oben.classList.add('is-weg');
+        buehne.style.setProperty('--weg', n); zahl.textContent = zettel.length - n;
+        status.textContent = n < zettel.length ? '${t('Abgehakt. Tipp für die nächste.', 'Checked off. Tap for the next one.')}' : '${t('Stapel leer. Feierabend!', 'Stack empty. Time to call it a day!')}';
+        stapelLaeuft = false;
+      }, matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1800);
+    } else if (art === 'konten') {
+      // Wechsel ohne Passwort, danach ein Push für das andere Konto: Ein Tipp darauf wechselt zurück (FLIP wie die Rangliste)
+      var reihe = buehne.querySelector('.mehr-rang'), push = buehne.querySelector('.mehr-push');
+      var wechseln = function () {
+        var zeilen = Array.prototype.slice.call(reihe.children), oben = {};
+        zeilen.forEach(function (li) { oben[li.dataset.konto] = li.getBoundingClientRect().top; });
+        zeilen.forEach(function (li) { li.classList.toggle('is-ich'); });
+        reihe.appendChild(zeilen[0]);
+        zeilen.forEach(function (li) {
+          var dy = oben[li.dataset.konto] - li.getBoundingClientRect().top;
+          li.style.transition = 'none'; li.style.transform = 'translateY(' + dy + 'px)';
+          li.offsetWidth; li.style.transition = ''; li.style.transform = '';
+        });
+      };
+      if (n === 1) {
+        wechseln();
+        status.textContent = '${t('Gewechselt, ganz ohne Passwort.', 'Switched, no password needed.')}';
+      } else if (n === 2) {
+        push.classList.add('is-da');
+        status.textContent = '${t('Push gibt es für jedes Konto. Tipp drauf …', 'Push notifications for every account. Tap one …')}';
+      } else {
+        mehr.konten = 0;
+        push.classList.remove('is-da');
+        wechseln();
+        status.textContent = '${t('… und Du bist im richtigen Konto.', '… and you’re in the right account.')}';
+      }
+    } else if (art === 'nacht') {
+      // Kiez bei Nacht: Grund, Fläche und Zettel in den Farben der App (src/theme/tokens.ts, nacht)
+      var dunkel = n % 2 === 1, wahl = buehne.querySelectorAll('.mehr-schalter i');
+      buehne.classList.toggle('is-dunkel', dunkel);
+      wahl[0].classList.toggle('is-an', !dunkel); wahl[1].classList.toggle('is-an', dunkel);
+      status.textContent = dunkel ? '${t('Dunkel, mit etwas Korn. Oder wie das Gerät, dann wechselt es von selbst.', 'Dark, with a little grain. Or like the device, then it switches by itself.')}' : '${t('Und wieder hell.', 'And light again.')}';
+    } else if (art === 'rangliste') {
       // Jeder Tipp bringt Dir Edensteine; die Liste ordnet sich neu (FLIP). Nach Platz 1 startet sie neu.
       var liste = buehne, du = liste.querySelector('[data-rang="du"]'), punkte = du.querySelector('b');
       var reihen = Array.prototype.slice.call(liste.children);
@@ -1663,7 +1752,7 @@ await (await import('esbuild')).build({
       setup(b) {
         b.onResolve({ filter: /\/theme\/(look|tokens)$/ }, (a) => ({ path: a.path, namespace: 'ohne-app-look' }));
         b.onLoad({ filter: /.*/, namespace: 'ohne-app-look' }, (a) => ({
-          contents: a.path.endsWith('look') ? 'export const isLight = true;' : 'export const palette = {};',
+          contents: a.path.endsWith('look') ? 'export const appLook = { isLight: true };' : 'export const palette = {};',
           loader: 'js',
         }));
       },
