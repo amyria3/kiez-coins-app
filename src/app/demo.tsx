@@ -9,8 +9,9 @@ import { SubScreen } from '../components/Screen';
 import { useAuth } from '../data/auth';
 import { useStore } from '../data/store';
 import type { FeedState } from '../data/types';
-import { color, space, text } from '../theme/tokens';
+import { themed, color, space, text } from '../theme/tokens';
 import { useGoBack } from '../lib/goBack';
+import { useLook } from '../theme/look';
 
 // prototyp-only: Nicht Teil des Figma-Designs. Ersetzt Push-Benachrichtigungen und zeigt auf Wunsch
 // Beispieldaten (nur auf diesem Gerät), mit Rollenwechsel. Öffnen: Logo im Feed lange drücken.
@@ -24,6 +25,7 @@ const feedStates: { key: FeedState; label: string }[] = [
 ];
 
 export default function DemoMenu() {
+  useLook();
   const router = useRouter();
   const goBack = useGoBack();
   const { users, challenges, currentUserId, feedState, mode, dispatch, load } = useStore();
@@ -125,7 +127,7 @@ export default function DemoMenu() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   list: { gap: space[8] },
   empty: { ...text.body, color: color.text.secondary },
-});
+}));

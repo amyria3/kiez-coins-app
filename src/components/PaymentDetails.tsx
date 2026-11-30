@@ -3,7 +3,7 @@ import { Text } from './T';
 
 import { formatCents, formatEuroCents } from '../data/format';
 import type { Challenge, PayoutShare, User } from '../data/types';
-import { color, space, text } from '../theme/tokens';
+import { themed, color, space, text } from '../theme/tokens';
 import { Notice, QuestionHint } from './Content';
 import { CopyField } from './Form';
 import { t, tAbout } from '../data/texts';
@@ -55,9 +55,9 @@ export function PaymentDetails({ challenge, recipient, noticeFirst, amountCents,
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   list: { gap: space[12] },
   amount: { gap: space[4] },
   caption: { ...text.caption, color: color.text.secondary },
   amountValue: { ...text.title, color: color.text.primary },
-});
+}));

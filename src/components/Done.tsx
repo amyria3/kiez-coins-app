@@ -10,7 +10,7 @@ import { loadPraise } from '../data/remote';
 import { useStore } from '../data/store';
 import { t } from '../data/texts';
 import { useAppDimensions } from '../theme/layout';
-import { color, page, space, stroke, text, groundStyle } from '../theme/tokens';
+import { themed, color, page, space, stroke, text, groundStyle } from '../theme/tokens';
 import { Avatar } from './AuthorRow';
 import { Cat } from './icons/Brand';
 import { Text } from './T';
@@ -141,7 +141,7 @@ function Stat({ value, label, signal }: { value: string; label: string; signal?:
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   flex: { flex: 1, gap: space[2] },
   pressed: { opacity: 0.8 },
   sub: { ...text.small, color: color.text.secondary },
@@ -159,4 +159,4 @@ const styles = StyleSheet.create({
   wall: { flexDirection: 'row', flexWrap: 'wrap', gap: space[4] },
   tile: { borderRadius: page.tileRadius, overflow: 'hidden', backgroundColor: color.bg.surface },
   fallback: { backgroundColor: color.bg.screen, ...groundStyle, alignItems: 'center', justifyContent: 'center' },
-});
+}));

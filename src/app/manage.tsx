@@ -21,13 +21,14 @@ import { SHOW_OPERATION_NAME, type Challenge, type User } from '../data/types';
 import { FEED_WALL_WIDTH, useAppDimensions, useDesktop, useGap, usePageGutter } from '../theme/layout';
 import type { Gaps } from '../theme/gap';
 import { useDesktopContentWidth } from '../components/DesktopNav';
-import { color, page, radius, size, space, stroke, text, withAlpha, groundStyle } from '../theme/tokens';
+import { themed, color, page, radius, size, space, stroke, text, withAlpha, groundStyle } from '../theme/tokens';
 import { askCrosspost, restoreWithChoice } from '../components/CrosspostDialog';
 import { crosspostTargets, loadOwnCrossposts, platformLabel, type CrosspostState } from '../data/crosspost';
 import { t } from '../data/texts';
 import { useGoBack } from '../lib/goBack';
 import { useFocusColor } from '../theme/signal';
 import { isParticipant } from '../data/weChallenge';
+import { useLook } from '../theme/look';
 
 /** Reihenfolge: zuerst, was noch änderbar ist, dann was läuft, dann Entwürfe, dann Erledigtes */
 const ORDER: Record<string, number> = {
@@ -59,6 +60,7 @@ const deletable = (c: Challenge) =>
  * Der Switch oben zeigt statt der laufenden die geschlossenen und gelöschten Challenges, dort ohne „Neue Challenge“.
  */
 export default function ManageChallenges() {
+  useLook();
   const router = useRouter();
   const goBack = useGoBack();
   const insets = useSafeAreaInsets();
@@ -915,7 +917,7 @@ function IconStat({ icon, value, label, onPress }: { icon: 'eye-filled' | 'heart
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.bg.screen, ...groundStyle },
   flex: { flex: 1 },
   empty: { padding: space[16] },
@@ -1001,4 +1003,4 @@ const styles = StyleSheet.create({
   dimmed: { opacity: 0.5 },
   chevronDown: { transform: [{ rotate: '90deg' }] },
   chevronUp: { transform: [{ rotate: '-90deg' }] },
-});
+}));

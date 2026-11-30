@@ -1,7 +1,7 @@
 // Reine Logik zu „Neu anfangen“ und zur Frage des Katers (Daria, 2026-11-30), ohne Speicher und Netz.
 // Getestet in tests/checkIn.test.ts.
-import { dueToday, kindOf } from './reminderDates';
-import type { Reminder } from './reminders';
+import { dueToday, isOnce, kindOf } from './reminderDates';
+import type { Mood, Reminder } from './reminders';
 
 /**
  * Wie der Kater den Stand seit dem letzten Neustart bewertet (Daria, 2026-11-30: „nicht schlecht, wow, stark oder
@@ -28,7 +28,8 @@ export function sickPlan(list: Reminder[], now = new Date()): { skip: Reminder[]
   const due = list.filter((r) => dueToday(r, now));
   const tasks = due.filter((r) => kindOf(r) !== 'termin');
   return {
-    skip: tasks.filter((r) => !r.onDate),
+    // Ohne Datum lässt sich weder aussetzen noch schieben (Daria, 2026-11-30)
+    skip: tasks.filter((r) => !isOnce(r)),
     postpone: tasks.filter((r) => !!r.onDate),
     termine: due.filter((r) => kindOf(r) === 'termin'),
   };
@@ -40,4 +41,26 @@ export function sickPlan(list: Reminder[], now = new Date()): { skip: Reminder[]
  */
 export function easyPlan(list: Reminder[], now = new Date()): Reminder[] {
   return list.filter((r) => dueToday(r, now) && kindOf(r) !== 'termin');
+}
+
+/**
+ * Was am Tag schon beantwortet ist: das Befinden und die Fragen danach (Termine, „Okay“ zu den Vorhaben). Es steht auf
+ * dem Gerät und in `routine_moods`, damit eine beantwortete Frage auch nach Neuladen und auf anderen Geräten nicht
+ * wieder kommt (Daria, 2026-11-30: „Wenn ich heut schon geantwortet hab dann ist es doof wenn die Frage da noch hängt“).
+ */
+export type CheckInDay = { day: string; mood: Mood | null; answers: string[] };
+export type SavedCheckIn = { mood: Mood; answers: string[] };
+
+/**
+ * Stand des Geräts und des Servers zusammenführen. `server` ist `undefined`, wenn er nicht erreichbar war, und `null`,
+ * wenn heute noch nichts gespeichert ist. Das Befinden vom Server gilt vor dem des Geräts, Antworten zählen von beiden.
+ * `push` heißt: Das Gerät weiß mehr als der Server, etwa weil das Speichern ohne Netz fehlschlug. Dann holt das
+ * nächste Laden es nach.
+ */
+export function mergeCheckIn(local: CheckInDay | null, server: SavedCheckIn | null | undefined, today: string): { day: CheckInDay; push: boolean } {
+  const mine = local?.day === today ? local : null;
+  const mood = server?.mood ?? mine?.mood ?? null;
+  const answers = [...new Set([...(server?.answers ?? []), ...(mine?.answers ?? [])])];
+  const push = server !== undefined && mood !== null && (!server || answers.length > server.answers.length);
+  return { day: { day: today, mood, answers }, push };
 }

@@ -20,7 +20,8 @@ import {
 import { useStore } from '../../data/store';
 import { errorText } from '../../data/remote';
 import { useGoBack } from '../../lib/goBack';
-import { color, space, text } from '../../theme/tokens';
+import { themed, color, space, text } from '../../theme/tokens';
+import { useLook } from '../../theme/look';
 
 /** Arten mit eigenem Schalter (Daria, 2026-11-16), passend zu den Ereignissen in Migration 20261116000300_push */
 const CATEGORIES: { key: PushCategory; label: string; description: string }[] = [
@@ -50,6 +51,7 @@ const STATE_HINT: Record<PushState, string | null> = {
  * diesem Gerät und je Art ein Schalter. Der Hauptschalter (`push` in profile_settings) gilt für alle Geräte.
  */
 export default function Notifications() {
+  useLook();
   const goBack = useGoBack();
   const { profile, dispatch, currentUserId, mode } = useStore();
   const [state, setState] = useState<PushState | null>(null);
@@ -121,8 +123,8 @@ export default function Notifications() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   list: { gap: space[12] },
   hint: { ...text.hint, color: color.text.secondary },
   error: { ...text.hint, color: color.accent.error },
-});
+}));

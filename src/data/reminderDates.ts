@@ -25,6 +25,16 @@ export type ReminderKind = 'termin' | 'aufgabe';
 export const kindOf = (r: Pick<Reminder, 'onDate' | 'atTime' | 'untilTime'>): ReminderKind | undefined =>
   !r.onDate ? undefined : r.atTime && !r.untilTime ? 'termin' : 'aufgabe';
 
+/**
+ * Einmalig ohne Datum (Daria, 2026-11-30: „To-dos mit Fälligkeit oder ohne“): weder Tag noch Wochenziel noch feste Tage.
+ * Ohne Stapel liegt sie heute, bis sie erledigt ist. Auf einem Stapel liegt sie nur dort.
+ */
+export const isUndated = (r: Pick<Reminder, 'onDate' | 'perWeek' | 'weekdays'>) => !r.onDate && !r.perWeek && !r.weekdays?.length;
+/** Einmalig: mit Tag oder ohne Datum */
+export const isOnce = (r: Pick<Reminder, 'onDate' | 'perWeek' | 'weekdays'>) => !!r.onDate || isUndated(r);
+/** Gehört nicht in die Tage, nur auf ihren Stapel: ohne Datum und auf einem Stapel */
+export const onlyOnStack = (r: Pick<Reminder, 'onDate' | 'perWeek' | 'weekdays' | 'stackId'>) => !!r.stackId && isUndated(r);
+
 /** Vorgenommen pro Woche, ohne Aussetzer: so viele Striche hat der Balken */
 export const plannedGoalOf = (r: Pick<Reminder, 'perWeek' | 'weekdays' | 'onDate'>) => (r.onDate ? 1 : r.perWeek ?? r.weekdays?.length ?? 1);
 
@@ -37,7 +47,7 @@ export const goalOf = (r: Pick<Reminder, 'perWeek' | 'weekdays' | 'onDate' | 'sk
  * Ein Tag zählt höchstens einmal; heute nur, solange sie heute weder erledigt noch ausgesetzt ist.
  */
 export function outOfReachOf(r: Reminder, now = new Date()): number {
-  if (r.onDate) return 0;
+  if (isOnce(r)) return 0;
   const left = Math.max(0, goalOf(r) - r.doneThisWeek);
   const today = isoWeekday(now);
   const todayOpen = !r.doneToday && !r.skippedToday && !r.postponedToday;
@@ -55,7 +65,7 @@ export const SKIPS_PER_WEEK = 1;
  * höchstens `SKIPS_PER_WEEK` Mal pro Woche.
  */
 export function canSkip(r: Reminder, now = new Date()): boolean {
-  if (r.onDate || r.doneToday || r.skippedToday || r.postponedToday) return false;
+  if (isOnce(r) || r.doneToday || r.skippedToday || r.postponedToday) return false;
   if ((r.skippedThisWeek ?? 0) >= SKIPS_PER_WEEK || r.doneThisWeek >= goalOf(r)) return false;
   return !r.weekdays?.length || r.weekdays.includes(isoWeekday(now));
 }

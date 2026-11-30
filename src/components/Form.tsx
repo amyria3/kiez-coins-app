@@ -9,7 +9,7 @@ import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 
 import type { ImageSource } from '../data/types';
-import { color, radius, scheme, size, space, stroke, text, withAlpha, shapes, fields } from '../theme/tokens';
+import { themed, color, radius, size, space, stroke, text, withAlpha, shapes, fields } from '../theme/tokens';
 import { useAccentColor, useFocusColor, useSpaceText, useToggleOffColor } from '../theme/signal';
 import { BlurView } from 'expo-blur';
 import { Glass, glassControls } from './Glass';
@@ -18,6 +18,7 @@ import { nudgeStyles, useNextField, type Nudge } from './Nudge';
 import { Icon, type IconName } from './icons/Icon';
 import { IconButton } from './IconButton';
 import { t } from '../data/texts';
+import { appLook } from '../theme/look';
 
 type TextFieldProps = Omit<TextInputProps, 'style'> & {
   label: string;
@@ -347,13 +348,6 @@ export function Toggle({ label, value, onValueChange }: { label: string; value: 
  * Schalter im Kiez-Look aus Darias Icon „Switch“ (Daria, 08.11.2026): gezeichnete Spur 56 × 32, aus dunkles Lila,
  * an Lila; der gezeichnete Knopf gleitet federnd hinüber.
  */
-/**
- * Eine Linie für alles Umrandete (Daria, 2026-11-29: „Vlt macht gleicher stroke Sinn“): Felder, Auswahlknöpfe und
- * Fotofelder tragen in Klartext dieselbe Linie wie Knöpfe und Pillen, 1,5 pt in Tinte. Einzige Abstufung: Das aktive
- * Feld trägt die kräftigere Fokuslinie, damit klar ist, wo die Eingabe landet.
- */
-const OUTLINE = fields.line;
-
 const HAND_W = 56;
 const HAND_H = 32;
 // Knopf mit gleichem Abstand oben, unten, links und rechts, an beiden Enden gleich (Daria, 2026-11-29: „Padding links
@@ -751,7 +745,7 @@ export function PhotoPicker({
             onPress={choose}
             style={({ pressed }) => [styles.photoChange, pressed && styles.photoChangePressed]}
           >
-            {Platform.OS === 'web' ? null : <BlurView intensity={30} tint={scheme} style={StyleSheet.absoluteFill} />}
+            {Platform.OS === 'web' ? null : <BlurView intensity={30} tint={appLook.scheme} style={StyleSheet.absoluteFill} />}
             <View style={styles.overBlur}>
               <Icon name="camera" size={18} />
             </View>
@@ -775,7 +769,7 @@ export function PhotoPicker({
             }}
           >
             {/* Blur macht nur das Foto dahinter unscharf: im Browser per backdrop-filter am Feld selbst, sonst BlurView darunter */}
-            {photo && Platform.OS !== 'web' ? <BlurView intensity={30} tint={scheme} style={StyleSheet.absoluteFill} /> : null}
+            {photo && Platform.OS !== 'web' ? <BlurView intensity={30} tint={appLook.scheme} style={StyleSheet.absoluteFill} /> : null}
             <TextInput
               ref={titleInputRef}
               value={title.value}
@@ -811,7 +805,7 @@ export function PhotoPicker({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   // Inhalt eines eingeschalteten Schalters: gleicher Abstand wie zwischen Zeilen, Unter-Schalter leicht eingerückt
   switchWithContent: { gap: space[12] },
   switchContent: { gap: space[12] },
@@ -830,7 +824,7 @@ const styles = StyleSheet.create({
     minHeight: 44,
     paddingHorizontal: space[12],
     paddingVertical: space[12],
-    borderWidth: OUTLINE,
+    borderWidth: fields.line,
     borderRadius: radius.sm,
     ...(shapes.outlined ? null : { backgroundColor: shapes.fill }),
   },
@@ -840,8 +834,8 @@ const styles = StyleSheet.create({
   truncate: Platform.OS === 'web' ? ({ textOverflow: 'ellipsis' } as object) : {},
   inputFocused: {
     borderWidth: stroke.focus,
-    paddingHorizontal: space[12] - (stroke.focus - OUTLINE),
-    paddingVertical: space[12] - (stroke.focus - OUTLINE),
+    paddingHorizontal: space[12] - (stroke.focus - fields.line),
+    paddingVertical: space[12] - (stroke.focus - fields.line),
   },
   // Fehler: Feld hebt sich mit heller Fläche ab, der Text bleibt gut lesbar
   inputError: { backgroundColor: color.bg.surface },
@@ -850,7 +844,7 @@ const styles = StyleSheet.create({
   extraAdd: {
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: OUTLINE,
+    borderWidth: fields.line,
     borderStyle: 'dashed',
     borderColor: fields.inkLine ? color.text.primary : color.text.secondary,
   },
@@ -876,7 +870,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: space[16],
     paddingVertical: space[12],
     borderRadius: radius.full,
-    borderWidth: OUTLINE,
+    borderWidth: fields.line,
     borderColor: fields.inkLine ? color.text.primary : color.text.secondary,
     ...(shapes.outlined ? null : { borderColor: 'transparent', backgroundColor: shapes.fill }),
     justifyContent: 'center',
@@ -894,7 +888,7 @@ const styles = StyleSheet.create({
     minHeight: 48,
     padding: space[12],
     borderRadius: radius.md,
-    borderWidth: OUTLINE,
+    borderWidth: fields.line,
     borderColor: 'transparent',
     // Ohne Kasten, die gewählte Option trägt ihren Rahmen
     backgroundColor: 'transparent',
@@ -936,14 +930,14 @@ const styles = StyleSheet.create({
     gap: space[8],
     overflow: 'hidden',
   },
-  photoPickerEmpty: { borderWidth: OUTLINE, borderStyle: 'dashed', borderColor: fields.inkLine ? color.text.primary : color.text.secondary },
+  photoPickerEmpty: { borderWidth: fields.line, borderStyle: 'dashed', borderColor: fields.inkLine ? color.text.primary : color.text.secondary },
   // Fehler: durchgezogener, kräftiger Rand wie beim aktiven Feld, nur in der Fehlerfarbe (Daria, 2026-11-12)
   photoPickerError: { borderWidth: stroke.focus, borderStyle: 'solid', borderColor: color.accent.error },
   // Gedrückt: durchgezogener, kräftiger lila Rand; das Innere rückt um die Differenz ein, damit nichts springt
   photoPickerPressed: { borderWidth: stroke.focus, borderStyle: 'solid', borderColor: color.accent.focus },
   photoPickerTitledEmptyPressed: {
-    padding: space[12] - (stroke.focus - OUTLINE),
-    paddingTop: space[24] - (stroke.focus - OUTLINE),
+    padding: space[12] - (stroke.focus - fields.line),
+    paddingTop: space[24] - (stroke.focus - fields.line),
   },
   photoPickerTitled: { height: 300, justifyContent: 'flex-end', alignItems: 'stretch', padding: space[12] },
   photoEmptyText: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 72, alignItems: 'center', justifyContent: 'center', gap: space[8] },
@@ -985,4 +979,4 @@ const styles = StyleSheet.create({
   // Über dem Blur: absolut liegende Flächen malen sonst über den Inhalt
   overBlur: { position: 'relative', zIndex: 1 },
   photoTitleInput: { ...text.cardTitle, color: color.text.primary, padding: 0, textAlign: 'center', outlineStyle: 'none', overflow: 'hidden' } as never,
-});
+}));

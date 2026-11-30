@@ -1,5 +1,5 @@
 import { getLanguage, localeTag, t } from './texts';
-import { addDays, capitalize, dueToday, END_OF_DAY, goalOf, isoWeekday, isRelaxed, localDate, weekStart, type Reminder } from './reminders';
+import { addDays, capitalize, dueToday, END_OF_DAY, goalOf, isoWeekday, isRelaxed, isUndated, localDate, weekStart, type Reminder } from './reminders';
 
 /**
  * Was der Kater zu einer Erinnerung sagt (Daria, 2026-11-10): lustig wie bei Duolingo, nicht zu sachlich.
@@ -27,6 +27,11 @@ export function katerLine(r: Reminder, now = new Date()): string {
       ? t('Miau! {when} wolltest Du {want}. Das ist Pflicht, ich sitze hier und schaue auf die Uhr.', { when, want })
       : t('{when} willst Du {want}. Pflichttermin, ich stell schon mal den Wecker.', { when, want });
   }
+  // Ohne Datum (Daria, 2026-11-30): kein Termin, also kein Druck
+  if (isUndated(r))
+    return done
+      ? t('Erledigt: {want}. Ich hab es mir aufgeschrieben, mit Sternchen.', { want })
+      : t('Irgendwann willst Du {want}. Kein Termin, kein Druck. Ich behalte es trotzdem im Auge.', { want });
   // Ausgesetzt (Daria, 2026-11-27): kein Vorwurf, der Kater nimmt es locker
   if (r.skippedToday) return t('Heute ausgesetzt: {want}. Ich halte Dir den Platz warm.', { want });
   // Auf morgen geschoben (Daria, 2026-11-29): ebenso locker
@@ -92,6 +97,7 @@ export function dayName(date: string, now = new Date()): string {
 
 /** „4× pro Woche“, „Mo, Mi, Fr · 18:00“, „Mo, Mi bis 10:00“ oder „Morgen um 9:00“ */
 export function goalText(r: Reminder): string {
+  if (isUndated(r)) return t('Irgendwann');
   if (r.onDate) return `${whenText(r)} · ${r.required === false ? t('Optional') : t('Pflicht')}`;
   if (r.perWeek)
     return r.preferredDay
@@ -179,6 +185,8 @@ export function katerMood(r: Reminder, now = new Date()): KaterMood {
     if (left <= 180) return 'ungeduldig';
     return 'entspannt';
   }
+
+  if (isUndated(r)) return 'entspannt';
 
   // Wiederkehrend: erst ab Anlegen zählen
   const week0 = weekStart(now);

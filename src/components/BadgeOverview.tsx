@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
 import { BADGES, badgeSteps, badgeTitle, useMyBadges } from '../data/badges';
-import { color, space, text } from '../theme/tokens';
+import { themed, color, space, text } from '../theme/tokens';
 import { useColumnGap } from '../theme/layout';
 import { BadgeIcon } from './BadgeIcon';
 import { ProgressBar, ProgressCard, ProgressCardList } from './ProgressCard';
@@ -75,7 +75,7 @@ export function BadgeOverview({ gutter = 0, part }: { gutter?: number; part?: 'e
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   wrap: {},
   block: {},
   sub: { ...text.reading, color: color.text.secondary },
@@ -84,4 +84,4 @@ const styles = StyleSheet.create({
   medals: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space[16], rowGap: space[16] },
   medal: { width: 104, alignItems: 'center', gap: space[8] },
   medalName: { ...text.label, color: color.text.primary, textAlign: 'center' },
-});
+}));

@@ -2,7 +2,7 @@ import { useRef, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from './T';
 
-import { color, size, space, text, groundStyle } from '../theme/tokens';
+import { themed, color, size, space, text, groundStyle } from '../theme/tokens';
 import { Icon } from './icons/Icon';
 import { IconButton } from './IconButton';
 import { t } from '../data/texts';
@@ -118,7 +118,7 @@ export function NavigationBar({ title, subtitle, variant, onLeadingPress, traili
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   /**
    * Kopfzeile auf den Kanten des Inhalts (Daria, 2026-11-29: „Again - grid“): Die Leiste rückt so weit ein wie der
    * Inhalt darunter (`usePageGutter`). Die Spitze des Pfeils steht auf der linken Kante, ein Textknopf rechts wie
@@ -147,4 +147,4 @@ const styles = StyleSheet.create({
   trailingSpace: { width: size.touchTarget, height: size.touchTarget },
   center: { alignItems: 'center', justifyContent: 'center' },
   feedLabel: { ...text.buttonDarkOnLight, color: color.text.primary, textAlign: 'center' },
-});
+}));

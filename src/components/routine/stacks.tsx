@@ -1,0 +1,244 @@
+import { useEffect, useState, type ReactElement } from 'react';
+import { StyleSheet, View } from 'react-native';
+
+import { createStack, STACK_NAME_MAX, type Stack } from '../../data/stacks';
+import type { ShelfStack } from '../../data/stackView';
+import type { Reminder } from '../../data/reminders';
+import { t } from '../../data/texts';
+import { themed, color, space } from '../../theme/tokens';
+import { useColumnGap } from '../../theme/layout';
+import { Button } from '../Button';
+import { QuestionHint } from '../Content';
+import { Dialog } from '../Dialog';
+import { Chip, ChipGroup, TextField } from '../Form';
+import { ManageButton } from '../ShowcaseManage';
+import { Text } from '../T';
+import { HandButton } from './cards';
+import { DayStack } from './stack';
+import { stackStyles, styles as routineStyles } from './styles';
+
+/**
+ * Stapel (Daria, 2026-11-30: „Ich möchte Erinnerungen an mich, To-dos mit Fälligkeit oder ohne, einmalige Aufgaben in
+ * Stapeln ablegen“). Hier stehen die Bausteine dafür:
+ * - `StackShelf`: „Deine Stapel“ unter dem Tag. Jeder Stapel sieht aus wie ein Stapel bei „Nach Typ sortieren“:
+ *   Punkt, Name, Anzahl, darunter derselbe Kartenstapel (`DayStack`). Eine zweite Darstellung gibt es nicht.
+ * - `StackChoice`: Auswahl in Formular und Dialog, vorhandene Stapel als Chips und „Neuer Stapel“ mit Namensfeld.
+ * - `StackDialogHost`: „Auf Stapel legen“ aus dem Kartenmenü und der Name beim Anlegen und Umbenennen.
+ */
+
+/** Gewählter Stapel: vorhandener (`id`), keiner (`null`) oder neu mit Namen (`creating`) */
+export type StackPick = { id: string | null; creating: boolean; name: string };
+export const noStack: StackPick = { id: null, creating: false, name: '' };
+export const pickOf = (id: string | null | undefined): StackPick => ({ id: id ?? null, creating: false, name: '' });
+/** Neu ohne Namen ist noch keine Wahl */
+export const pickReady = (p: StackPick) => !p.creating || p.name.trim().length > 0;
+
+/**
+ * Macht aus der Wahl die id des Stapels und legt einen neuen dafür an. `null`: kein Stapel. `false`: Anlegen ging schief.
+ */
+export async function stackIdOf(p: StackPick): Promise<string | null | false> {
+  if (!p.creating) return p.id;
+  const made = await createStack(p.name);
+  return made ? made.id : false;
+}
+
+/**
+ * Chips der vorhandenen Stapel und „Neuer Stapel“. Ein Tipp auf den gewählten nimmt ihn weg, wie beim Lieblingstag
+ * (Daria, 2026-11-16). „Neuer Stapel“ öffnet darunter das Feld für den Namen.
+ */
+export function StackChoice({ stacks, value, onChange, autoFocus }: { stacks: Stack[]; value: StackPick; onChange: (p: StackPick) => void; autoFocus?: boolean }) {
+  return (
+    <>
+      <ChipGroup>
+        {stacks.map((s) => (
+          <Chip
+            key={s.id}
+            label={s.name}
+            noTranslate
+            selected={!value.creating && value.id === s.id}
+            onPress={() => onChange(!value.creating && value.id === s.id ? noStack : pickOf(s.id))}
+          />
+        ))}
+        <Chip label="Neuer Stapel" selected={value.creating} onPress={() => onChange(value.creating ? noStack : { id: null, creating: true, name: '' })} />
+      </ChipGroup>
+      {value.creating ? (
+        <TextField
+          label="Name des Stapels"
+          placeholder="z. B. Umzug"
+          value={value.name}
+          onChangeText={(name) => onChange({ ...value, name })}
+          maxLength={STACK_NAME_MAX}
+          autoFocus={autoFocus}
+        />
+      ) : null}
+    </>
+  );
+}
+
+/** Was der Kartenstapel zeigen soll und was die Knöpfe tun */
+export type StackActions = {
+  /** Karte einer Erinnerung, ohne Namen des Stapels in der Kopfzeile */
+  cardOf: (r: Reminder) => ReactElement;
+  onNew: () => void;
+  onAdd: (s: Stack) => void;
+  onRename: (s: Stack) => void;
+  onDelete: (s: Stack) => void;
+};
+
+/**
+ * „Deine Stapel“ unter dem Tag. Überschrift mit „Neuer Stapel“ rechts. Ohne Stapel erklärt eine Frage, wofür sie sind.
+ * Jeder Stapel: Kopf wie bei „Nach Typ“ mit „•••“ (Aufgabe hinzufügen, Umbenennen, Löschen), darunter seine Karten.
+ */
+export function StackShelf({ shelf, actions }: { shelf: ShelfStack[]; actions: StackActions }) {
+  const g = useColumnGap();
+  return (
+    <View style={[styles.shelf, { gap: g.item }]}>
+      <View style={styles.head}>
+        <Text style={[routineStyles.groupTitle, styles.flex]} accessibilityRole="header">
+          Deine Stapel
+        </Text>
+        <HandButton label="Neuer Stapel" icon="plus" tone={color.text.primary} onPress={actions.onNew} />
+      </View>
+      {shelf.length ? (
+        shelf.map(({ stack, cards }) => (
+          <View key={stack.id} style={stackStyles.group}>
+            <View style={stackStyles.groupHead}>
+              <View style={[stackStyles.groupDot, { backgroundColor: color.routine.task }]} />
+              <Text noTranslate style={[stackStyles.groupName, styles.name]} numberOfLines={1}>
+                {stack.name}
+              </Text>
+              <Text noTranslate style={stackStyles.count}>
+                {cards.length}
+              </Text>
+              <View style={styles.flex} />
+              <ManageButton
+                dots={color.text.primary}
+                label="Mehr zu diesem Stapel"
+                items={[
+                  { label: 'Aufgabe hinzufügen', onPress: () => actions.onAdd(stack) },
+                  { label: 'Umbenennen', onPress: () => actions.onRename(stack) },
+                  { label: 'Löschen', onPress: () => actions.onDelete(stack) },
+                ]}
+              />
+            </View>
+            {cards.length ? (
+              <DayStack key={stack.id} cards={cards.map(actions.cardOf)} />
+            ) : (
+              <View style={styles.empty}>
+                <Text style={routineStyles.dayBar}>{t('Noch nichts auf diesem Stapel.')}</Text>
+                <HandButton label="Aufgabe hinzufügen" icon="plus" tone={color.text.primary} onPress={() => actions.onAdd(stack)} />
+              </View>
+            )}
+          </View>
+        ))
+      ) : (
+        <QuestionHint
+          question="Wofür sind Stapel?"
+          answer="Für To-dos, die zusammengehören, z. B. alles für einen Umzug. Mit Frist oder ohne. Was eine Frist hat, liegt an seinem Tag zusätzlich im Tagesstapel."
+        />
+      )}
+    </View>
+  );
+}
+
+type Request =
+  | { kind: 'pick'; title: string; stacks: Stack[]; current: string | null; resolve: (p: StackPick | null) => void }
+  | { kind: 'name'; title: string; action: string; initial: string; resolve: (name: string | null) => void };
+
+let show: ((r: Request) => void) | undefined;
+
+/** „Auf Stapel legen“: gibt die Wahl zurück, `null` bei „Abbrechen“ */
+export function askStack(stacks: Stack[], current: string | null): Promise<StackPick | null> {
+  return new Promise((resolve) => {
+    if (!show) return resolve(null);
+    show({ kind: 'pick', title: current ? 'Stapel wechseln' : 'Auf Stapel legen', stacks, current, resolve });
+  });
+}
+
+/** Name eines neuen Stapels oder neuer Name, `null` bei „Abbrechen“ */
+export function askStackName(title: string, action: string, initial = ''): Promise<string | null> {
+  return new Promise((resolve) => {
+    if (!show) return resolve(null);
+    show({ kind: 'name', title, action, initial, resolve });
+  });
+}
+
+/** Einmal im Root-Layout einbinden. */
+export function StackDialogHost() {
+  const [request, setRequest] = useState<Request>();
+  const [pick, setPick] = useState<StackPick>(noStack);
+  const [name, setName] = useState('');
+  useEffect(() => {
+    show = (r) => {
+      if (r.kind === 'pick') setPick(pickOf(r.current));
+      else setName(r.initial);
+      setRequest(r);
+    };
+    return () => {
+      show = undefined;
+    };
+  }, []);
+  if (!request) return null;
+  const cancel = () => {
+    setRequest(undefined);
+    request.resolve(null);
+  };
+  if (request.kind === 'name') {
+    const ready = name.trim().length > 0;
+    const save = () => {
+      if (!ready) return;
+      setRequest(undefined);
+      request.resolve(name.trim());
+    };
+    return (
+      <Dialog
+        title={request.title}
+        onDismiss={cancel}
+        avoidKeyboard
+        buttons={
+          <>
+            <Button label={request.action} onPress={save} disabled={!ready} />
+            <Button label="Abbrechen" variant="ghost" onPress={cancel} />
+          </>
+        }
+      >
+        <View style={styles.dialogBody}>
+          <TextField label="Name des Stapels" placeholder="z. B. Umzug" value={name} onChangeText={setName} onSubmitEditing={save} maxLength={STACK_NAME_MAX} autoFocus />
+        </View>
+      </Dialog>
+    );
+  }
+  const changed = pick.creating || pick.id !== request.current;
+  const save = () => {
+    setRequest(undefined);
+    request.resolve(pick);
+  };
+  return (
+    <Dialog
+      title={request.title}
+      message={request.current ? 'Ein Tipp auf den gewählten Stapel nimmt die Karte herunter.' : undefined}
+      onDismiss={cancel}
+      avoidKeyboard
+      buttons={
+        <>
+          <Button label={request.current && !pick.creating && !pick.id ? 'Vom Stapel nehmen' : 'Speichern'} onPress={save} disabled={!changed || !pickReady(pick)} />
+          <Button label="Abbrechen" variant="ghost" onPress={cancel} />
+        </>
+      }
+    >
+      <View style={styles.dialogBody}>
+        <StackChoice stacks={request.stacks} value={pick} onChange={setPick} autoFocus />
+      </View>
+    </Dialog>
+  );
+}
+
+const styles = themed(() => StyleSheet.create({
+  shelf: {},
+  head: { flexDirection: 'row', alignItems: 'center', gap: space[16] },
+  flex: { flex: 1 },
+  // Lange Namen kürzen, Anzahl und „•••“ bleiben stehen
+  name: { flexShrink: 1 },
+  empty: { alignItems: 'flex-start', gap: space[12] },
+  dialogBody: { marginTop: space[8], gap: space[12] },
+}));

@@ -20,7 +20,7 @@ import {
 } from '../../data/showcase';
 import { paymentLinkProblem } from '../../data/paymentLinks.mjs';
 import { useFeature } from '../../data/unlock';
-import { space } from '../../theme/tokens';
+import { themed, space } from '../../theme/tokens';
 import { Button } from '../Button';
 import { FieldGroup, Notice, QuestionHint } from '../Content';
 import { SwitchRow, TextField } from '../Form';
@@ -332,6 +332,6 @@ export function ShowcaseFunctions({ showcase: s, onOpenInvite, onChanged }: { sh
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   list: { gap: space[12] },
-});
+}));

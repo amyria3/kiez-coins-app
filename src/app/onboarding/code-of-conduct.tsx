@@ -9,12 +9,14 @@ import { useStore } from '../../data/store';
 import { NudgeArea, useNudge } from '../../components/Nudge';
 import { t } from '../../data/texts';
 import { useGoBack } from '../../lib/goBack';
+import { useLook } from '../../theme/look';
 
 /**
  * Route `onboarding/code-of-conduct`. Figma: `onboarding/kodex`. Speichert die drei Zeitstempel der Zustimmung.
  * Die Texte stehen unter `rechtliches/bedingungen`, `rechtliches/regeln` und `rechtliches/datenschutz` (Stand in `data/legal.ts`).
  */
 export default function CodeOfConduct() {
+  useLook();
   const router = useRouter();
   const goBack = useGoBack();
   const { dispatch } = useStore();

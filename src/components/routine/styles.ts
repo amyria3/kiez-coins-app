@@ -1,10 +1,10 @@
 import { StyleSheet } from 'react-native';
 
-import { handDrawn, isKlartext } from '../../theme/look';
-import { color, emphasis, font, radius, space, stroke, text, withAlpha, groundStyle, shapes } from '../../theme/tokens';
-import { DAY, INK, INK_SOFT, INK_TRACK, LEGEND_DAY, MUSTARD } from './constants';
+import { appLook } from '../../theme/look';
+import { themed, color, emphasis, font, radius, space, stroke, text, withAlpha, groundStyle, shapes } from '../../theme/tokens';
+import { LEGEND_DAY } from './constants';
 
-export const styles = StyleSheet.create({
+export const styles = themed(() => StyleSheet.create({
   calEnded: { ...text.bodySm, color: color.text.secondary, textAlign: 'right' },
   // Zählung beendeter Karten als Knopf zum Eimer, rechtsbündig wie bisher
   calEndedRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', alignSelf: 'flex-end', gap: space[6], borderRadius: radius.sm, paddingHorizontal: space[4], marginRight: -space[4] },
@@ -47,44 +47,46 @@ export const styles = StyleSheet.create({
   head: { gap: space[2] },
   meta: {
     ...text.labelSm,
-    color: INK_SOFT,
+    color: color.routine.inkSoft,
   },
+  // Name des Stapels vor der Zeit (Daria, 2026-11-30): gleiche Schrift, in voller Tinte
+  metaStack: { color: color.routine.ink },
   title: {
     ...text.listTitle,
-    color: INK,
+    color: color.routine.ink,
   },
   struck: { textDecorationLine: 'line-through' },
   sub: {
     ...text.bodySm,
-    color: INK_SOFT,
+    color: color.routine.inkSoft,
   },
   state: {
     ...text.label,
-    color: INK_SOFT,
+    color: color.routine.inkSoft,
     paddingVertical: 11,
   },
   stateQuiet: { paddingVertical: 0 },
   bar: { flexDirection: 'row', gap: space[4], marginTop: space[4] },
   // Offen als Umriss, erledigt gefüllt, ausgesetzt oder nicht mehr zu schaffen grau (Daria, 2026-11-27)
-  segment: { flex: 1, flexBasis: 0, height: 4, borderRadius: 2, borderWidth: 1, borderColor: INK, overflow: 'hidden' },
-  segmentFill: { height: '100%', backgroundColor: INK },
-  segmentGreyed: { borderWidth: 0, backgroundColor: INK_TRACK },
+  segment: { flex: 1, flexBasis: 0, height: 4, borderRadius: 2, borderWidth: 1, borderColor: color.routine.ink, overflow: 'hidden' },
+  segmentFill: { height: '100%', backgroundColor: color.routine.ink },
+  segmentGreyed: { borderWidth: 0, backgroundColor: color.routine.inkTrack },
   // Ausgeklappte Karte (Daria, 2026-11-28): Kater auf der Karte und die Woche Tag für Tag
   // Spürbar Luft zwischen den Gruppen: Kopf mit Balken, Kater, Woche, Knöpfe (Daria, 2026-11-28: „mehr Gap“)
   detail: { gap: space[16], marginTop: space[12], marginBottom: space[8] },
   detailWeek: { gap: space[8] },
   detailKater: { flexDirection: 'row', alignItems: 'flex-end', gap: space[8] },
-  detailKaterText: { ...text.bodySm, color: INK, flex: 1 },
-  detailText: { ...text.bodySm, color: INK },
+  detailKaterText: { ...text.bodySm, color: color.routine.ink, flex: 1 },
+  detailText: { ...text.bodySm, color: color.routine.ink },
   week: { flexDirection: 'row', justifyContent: 'space-between' },
   weekDay: { alignItems: 'center', gap: space[4], flex: 1 },
-  weekLabel: { ...text.small, color: INK_SOFT },
-  weekDot: { width: 26, height: 26, borderRadius: 13, borderWidth: 1.2, borderColor: INK, alignItems: 'center', justifyContent: 'center' },
-  weekDotDone: { backgroundColor: INK },
-  weekDotGrey: { borderWidth: 0, backgroundColor: INK_TRACK },
+  weekLabel: { ...text.small, color: color.routine.inkSoft },
+  weekDot: { width: 26, height: 26, borderRadius: 13, borderWidth: 1.2, borderColor: color.routine.ink, alignItems: 'center', justifyContent: 'center' },
+  weekDotDone: { backgroundColor: color.routine.ink },
+  weekDotGrey: { borderWidth: 0, backgroundColor: color.routine.inkTrack },
   weekDotToday: { borderWidth: 2.5 },
-  weekDotFree: { borderColor: INK_TRACK },
-  weekSkip: { width: 10, height: 1.5, borderRadius: 1, backgroundColor: INK_SOFT },
+  weekDotFree: { borderColor: color.routine.inkTrack },
+  weekSkip: { width: 10, height: 1.5, borderRadius: 1, backgroundColor: color.routine.inkSoft },
   // Buttons mit festem Abstand beieinander; nur „•••“ rückt nach rechts (Daria, 2026-11-13)
   actions: {
     flexDirection: 'row',
@@ -174,22 +176,22 @@ export const styles = StyleSheet.create({
   // Wie die Textzeile zum Tag darunter: beide zusammen erklären, was im Monat steht
   legendText: { ...text.bodySm, color: color.text.secondary },
   // 1 pt tiefer: so steht der Kreis mittig zu den Ziffern daneben, nicht zur Zeilenhöhe (Raster, 2026-11-29)
-  legendDay: { width: LEGEND_DAY, height: LEGEND_DAY, borderRadius: 999, backgroundColor: DAY, marginTop: 1 },
+  legendDay: { width: LEGEND_DAY, height: LEGEND_DAY, borderRadius: 999, backgroundColor: color.routine.day, marginTop: 1 },
   calCell: { width: `${100 / 7}%`, alignItems: 'center' },
   calDay: {
     width: '88%',
     aspectRatio: 1,
     borderRadius: 999,
-    backgroundColor: DAY,
+    backgroundColor: color.routine.day,
     alignItems: 'center',
     justifyContent: 'center',
   },
   // Klartext (2026-11-29): Geschafft ist ein Kreis in Tinte, die Zahl weiß. Darin liegen die Einträge als Blasen.
-  calDayDone: { backgroundColor: isKlartext ? INK : MUSTARD },
+  calDayDone: { backgroundColor: appLook.isKlartext ? color.routine.ink : color.routine.task },
   calDayPicked: { borderWidth: 2, borderColor: color.accent.primary },
   calDayToday: { borderWidth: 1.5, borderColor: color.text.primary },
   /** Klartext: heute und geschafft, ein Ring mit weißem Abstand um den Kreis */
-  calDayTodayDone: { outlineWidth: 1.5, outlineStyle: 'solid', outlineColor: INK, outlineOffset: 2 } as object,
+  calDayTodayDone: { outlineWidth: 1.5, outlineStyle: 'solid', outlineColor: color.routine.ink, outlineOffset: 2 } as object,
   /** Klartext: Einträge des Tages als Blasen am Rand, dort abgeschnitten */
   calDayClip: { overflow: 'hidden' },
   calBubble: { position: 'absolute', borderRadius: 999 },
@@ -198,32 +200,32 @@ export const styles = StyleSheet.create({
     color: color.text.primary,
   },
   /** Klartext: gewählter Tag, der Kreis in Senf (2026-11-30) */
-  calDayPickedOn: { backgroundColor: color.nav.selectedFill ?? DAY },
+  calDayPickedOn: { backgroundColor: color.nav.selectedFill ?? color.routine.day },
   /** Klartext: gewählt und geschafft, die Tinte bleibt, ein Ring in Senf zeigt die Wahl */
-  calDayPickedDone: { borderWidth: 3, borderColor: color.nav.selectedFill ?? INK },
+  calDayPickedDone: { borderWidth: 3, borderColor: color.nav.selectedFill ?? color.routine.ink },
   /** Auf dem Marker steht die Zahl in Tinte, auch im geschafften Kreis */
-  calNumPicked: { color: INK },
-  calNumDone: { color: isKlartext ? color.bg.screen : INK, fontFamily: font.medium },
+  calNumPicked: { color: color.routine.ink },
+  calNumDone: { color: appLook.isKlartext ? color.bg.screen : color.routine.ink, fontFamily: font.medium },
   // Klartext: Ausgefallen bleibt lesbar und wirkt nicht abgeschaltet (Daria, 2026-11-29: „wirkt so als könnte man das
   // nicht drücken“): Zahl in Tinte, Ring 1,5, Schraffur deutlich
-  calNumMissed: isKlartext ? { color: INK, fontFamily: font.medium } : { color: color.text.secondary, opacity: 0.6 },
-  calDayMissed: isKlartext ? { borderWidth: 1.5, borderColor: INK } : {},
+  calNumMissed: appLook.isKlartext ? { color: color.routine.ink, fontFamily: font.medium } : { color: color.text.secondary, opacity: 0.6 },
+  calDayMissed: appLook.isKlartext ? { borderWidth: 1.5, borderColor: color.routine.ink } : {},
   // Kalender in Stufen (Daria, 2026-11-28)
   growBox: { overflow: 'hidden' },
   // Desktop: Kater, Monat und nächste Tage untereinander in der rechten Spalte
   desktopColumn: { gap: space[16] },
   growInner: { position: 'absolute', top: 0, left: 0, right: 0 },
   // Klartext: Tage untereinander mit 8 Luft, nach der Legende 16 (Daria, 2026-11-30: „nicht genug space“)
-  short: isKlartext ? { gap: space[8], marginTop: space[8] } : { gap: space[6] },
+  short: appLook.isKlartext ? { gap: space[8], marginTop: space[8] } : { gap: space[6] },
   // Kater über dem Kalender in den Stufen: Luft bis zur Woche
   stageKater: { marginBottom: space[16] },
-  shortRow: { backgroundColor: DAY, borderRadius: radius.md, paddingHorizontal: space[12], paddingVertical: 10 },
+  shortRow: { backgroundColor: color.routine.day, borderRadius: radius.md, paddingHorizontal: space[12], paddingVertical: 10 },
   // Klartext: Tage ohne Marker rücken zusammen, ohne Fläche wirkte der Abstand zu groß (Daria, 2026-11-29: „etwas mehr zusammenrücken“)
   // Klartext: Tage ohne Wahl ohne Fläche (Daria, 2026-11-30: „wieso die untere Pille weiß unterlegt?“), Innenabstand
   // wie der gewählte, damit beide dieselbe Form haben und die Schrift auf einer Kante steht
-  shortRowOff: isKlartext ? { backgroundColor: 'transparent', paddingVertical: space[6] } : {},
+  shortRowOff: appLook.isKlartext ? { backgroundColor: 'transparent', paddingVertical: space[6] } : {},
   // Klartext: Marker unter dem gewählten Tag statt Rahmen (Daria, 2026-11-29: „Highlight statt Pille“), so breit wie der Text
-  shortRowOn: isKlartext
+  shortRowOn: appLook.isKlartext
     ? { alignSelf: 'flex-start', maxWidth: '100%', paddingVertical: space[6], backgroundColor: color.nav.selectedFill, borderTopLeftRadius: 3, borderTopRightRadius: 6, borderBottomRightRadius: 4, borderBottomLeftRadius: 7 }
     : { borderWidth: 1.5, borderColor: color.text.primary, paddingHorizontal: space[12] - 1.5, paddingVertical: 10 - 1.5 },
   shortText: { marginTop: 0, color: color.text.primary },
@@ -236,10 +238,10 @@ export const styles = StyleSheet.create({
   // In Schriftfarbe (Daria, 2026-11-28: „Schiebepille in schwarz, also in Font Color“)
   handleBar: { width: 44, height: 5, borderRadius: 3, backgroundColor: color.text.primary },
   handleBarHeld: { width: 48, height: 7, borderRadius: 4 },
-});
+}));
 
 /** Tagesstapel (Daria, 2026-11-28) */
-export const stackStyles = StyleSheet.create({
+export const stackStyles = themed(() => StyleSheet.create({
   wrap: { gap: space[8] },
   // Tageszeile mit Punkten und Stapel: etwas mehr Luft (Daria, 2026-11-28: „Slightly more space would be nice“)
   dayWrap: { gap: space[16] },
@@ -265,9 +267,9 @@ export const stackStyles = StyleSheet.create({
     userSelect: 'none',
     // Auf hellem Grund feine Linie statt Schatten (Daria, 2026-11-28: „Alternative zum Schatten?“)
     // Klartext: ohne Schatten und ohne Rand, die Karte zeichnet ihren Rahmen selbst (2026-11-29)
-    ...(isKlartext
+    ...(appLook.isKlartext
       ? null
-      : handDrawn
+      : appLook.handDrawn
       ? { shadowColor: color.shade.black, shadowOpacity: 0.42, shadowRadius: 14, shadowOffset: { width: 0, height: 8 } }
       : { borderWidth: stroke.thin, borderColor: color.text.primary }),
   },
@@ -292,10 +294,10 @@ export const stackStyles = StyleSheet.create({
   headWide: { flexDirection: 'row', alignItems: 'center', gap: space[16] },
   dayWide: { ...text.pageTitle, color: color.text.primary },
   // Eine Linie für alles Umrandete: in Klartext 1,5 pt in Tinte wie Knöpfe und Felder (Daria, 2026-11-29)
-  arrowWide: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', borderWidth: isKlartext ? stroke.primary : stroke.thin, borderColor: isKlartext ? color.text.primary : color.line.hairline, ...(shapes.outlined ? null : { borderWidth: 0, backgroundColor: shapes.fill }) },
+  arrowWide: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center', borderWidth: appLook.isKlartext ? stroke.primary : stroke.thin, borderColor: appLook.isKlartext ? color.text.primary : color.line.hairline, ...(shapes.outlined ? null : { borderWidth: 0, backgroundColor: shapes.fill }) },
   flex: { flex: 1 },
   dots: { flexDirection: 'row', justifyContent: 'center', gap: space[6] },
   // Klartext: Punkte mit Linie, sonst stünde auf Weiß nur der eine schwarze Balken (Daria, 2026-11-29)
   dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: color.bg.surface, ...(shapes.inkOutline ? { borderWidth: stroke.primary, borderColor: color.text.primary, backgroundColor: 'transparent' } : null) },
   dotOn: { width: 20, backgroundColor: color.text.primary },
-});
+}));

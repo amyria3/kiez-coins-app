@@ -20,6 +20,7 @@ import { useStore } from '../../../data/store';
 import { t } from '../../../data/texts';
 import { useGoBack } from '../../../lib/goBack';
 import { color } from '../../../theme/tokens';
+import { useLook } from '../../../theme/look';
 
 /**
  * Route `schaufenster/[id]/visitenkarte`: die Digitale Visitenkarte in der App (2026-11-23). Oben dieselbe Vorschau
@@ -32,6 +33,7 @@ import { color } from '../../../theme/tokens';
  * Die Druckbare Visitenkarte hat ihren eigenen Bildschirm (`schaufenster/[id]/druck`).
  */
 export default function ShowcaseBusinessCard() {
+  useLook();
   const { id, von, via } = useLocalSearchParams<{ id: string; von?: string; via?: string }>();
   const router = useRouter();
   const goBack = useGoBack();

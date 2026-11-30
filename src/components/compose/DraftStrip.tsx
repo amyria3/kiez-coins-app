@@ -7,7 +7,7 @@ import { useRequireKiez } from "../../data/kiez";
 import { useStore } from "../../data/store";
 import { t } from "../../data/texts";
 import type { Challenge } from "../../data/types";
-import { color, radius, size, space, text, groundStyle } from "../../theme/tokens";
+import { themed, color, radius, size, space, text, groundStyle } from "../../theme/tokens";
 import { Icon } from "../icons/Icon";
 import { Text } from "../T";
 
@@ -132,7 +132,7 @@ export function DraftStrip({ target, onClose }: Props) {
 
 const THUMB = 44;
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   toggle: {
     flexDirection: "row",
     alignItems: "center",
@@ -163,4 +163,4 @@ const styles = StyleSheet.create({
     backgroundColor: color.bg.screen, ...groundStyle,
   },
   title: { ...text.body, color: color.text.primary, flex: 1 },
-});
+}));

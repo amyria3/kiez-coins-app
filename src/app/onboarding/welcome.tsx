@@ -9,11 +9,13 @@ import { Button } from '../../components/Button';
 import { KaterStage } from '../../components/KaterStage';
 import { useKater } from '../../components/useKater';
 import { useAuth } from '../../data/auth';
-import { color, radius, space, stroke, text, groundStyle } from '../../theme/tokens';
+import { themed, color, radius, space, stroke, text, groundStyle } from '../../theme/tokens';
 import { useAppDimensions } from '../../theme/layout';
+import { useLook } from '../../theme/look';
 
 /** Route `onboarding/welcome`. Figma: `onboarding/welcome`, Upgrade „Nachtschicht“. */
 export default function Welcome() {
+  useLook();
   const router = useRouter();
   const insets = useSafeAreaInsets();
   // Kleine Android-Handys (z. B. 360 × 740): Kater und Überschrift kleiner, damit der Text ohne Scrollen sichtbar ist (29.10.2026)
@@ -77,7 +79,7 @@ export default function Welcome() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   testHint: { ...text.caption, color: color.text.secondary, textAlign: 'center' },
   screen: { flex: 1, backgroundColor: color.bg.screen, ...groundStyle },
   content: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: space[20], paddingVertical: space[24], gap: space[24] },
@@ -99,4 +101,4 @@ const styles = StyleSheet.create({
   body: { ...text.readingLarge, color: color.text.secondary },
   legal: { ...text.caption, color: color.text.secondary },
   link: { textDecorationLine: 'underline' },
-});
+}));

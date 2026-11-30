@@ -9,17 +9,18 @@ import { t } from '../data/texts';
 import type { ImageSource } from '../data/types';
 import { useCanShare, useShareChallenge } from '../data/shareChallenge';
 
-import { color, font, motion, photoTag, radius, size, space, stroke, text, withAlpha, groundStyle } from '../theme/tokens';
+import { themed, color, font, motion, photoTag, radius, size, space, stroke, text, withAlpha, groundStyle } from '../theme/tokens';
 import type { ChallengePostProps } from './ChallengePost';
 import { Icon } from './icons/Icon';
 import { IconButton } from './IconButton';
 import { Text } from './T';
 import { FEED_POST_MAX_WIDTH } from '../theme/layout';
-import { isMono } from '../theme/look';
+import { appLook } from '../theme/look';
 import { useAccentColor } from '../theme/signal';
 import { LikeCount } from './LikeCount';
 import { BeforeAfterText } from './WithMentions';
 import { PhotoFade } from './PhotoFade';
+import { PhotoTag } from './PhotoTag';
 import { PostMeta, postPlace } from './PostMeta';
 
 /** Anteil des Vorher-Fotos an der Höhe: im Ruhezustand 1/3, vergrößert 5/6 (Daria, 23.10.2026) */
@@ -86,7 +87,7 @@ export function BeforeAfterPair({ before, after, beforeText, afterText, height, 
         >
           {before ? <Image source={before} style={StyleSheet.absoluteFill} contentFit="cover" /> : <TextFace value={beforeText} />}
           {dimBefore ? <View style={styles.dim} /> : null}
-          <Tag label="Vorher" />
+          <PhotoTag label="Vorher" style={styles.tag} />
         </Pressable>
       </Animated.View>
       {hasAfter ? (
@@ -102,7 +103,7 @@ export function BeforeAfterPair({ before, after, beforeText, afterText, height, 
           >
             {after ? <Image source={after} style={StyleSheet.absoluteFill} contentFit="cover" /> : <TextFace value={afterText} />}
             {dimAfter ? <View style={styles.dim} /> : null}
-            <Tag label="Nachher" />
+            <PhotoTag label="Nachher" style={styles.tag} />
           </Pressable>
         </Animated.View>
       ) : null}
@@ -119,8 +120,8 @@ export function BeforeAfterPair({ before, after, beforeText, afterText, height, 
         </Animated.View>
       ) : null}
       {overlay ? (
-        <View pointerEvents={focus === 'before' ? 'none' : 'box-none'} style={[styles.overlay, FADE && styles.overlayFaded, focus === 'before' && styles.hidden]}>
-          {FADE ? <PhotoFade style={styles.fadeUp} /> : null}
+        <View pointerEvents={focus === 'before' ? 'none' : 'box-none'} style={[styles.overlay, !!color.overlay.fade && styles.overlayFaded, focus === 'before' && styles.hidden]}>
+          {color.overlay.fade ? <PhotoFade style={styles.fadeUp} /> : null}
           {overlay}
         </View>
       ) : null}
@@ -138,15 +139,6 @@ function TextFace({ value }: { value?: string }) {
           {value}
         </Text>
       ) : null}
-    </View>
-  );
-}
-
-function Tag({ label }: { label: string }) {
-  return (
-    <View style={styles.tag}>
-      {photoTag.blur ? <BlurView intensity={30} tint="dark" style={StyleSheet.absoluteFill} /> : null}
-      <Text style={styles.tagText}>{t(label)}</Text>
     </View>
   );
 }
@@ -235,9 +227,9 @@ function KiezBeforeAfter(props: ChallengePostProps) {
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={t('{title} öffnen', { title: challenge.title })}
-      style={[styles.info, FADE && styles.infoFaded]}
+      style={[styles.info, !!color.overlay.fade && styles.infoFaded]}
     >
-      {FADE ? null : <BlurView intensity={50} tint="dark" style={StyleSheet.absoluteFill} />}
+      {color.overlay.fade ? null : <BlurView intensity={50} tint="dark" style={StyleSheet.absoluteFill} />}
       <Text style={styles.title} numberOfLines={2}>
         {challenge.title}
       </Text>
@@ -280,10 +272,7 @@ function KiezBeforeAfter(props: ChallengePostProps) {
 /** Höhe der Karte im Look „Kiez“, wie die anderen Beiträge */
 const KIEZ_HEIGHT = 360;
 
-/** Mono: Verlauf statt Glasleiste (Daria, 2026-11-25) */
-const FADE = !!color.overlay.fade;
-
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   flex: { flex: 1 },
   pressed: { opacity: 0.9 },
   hidden: { opacity: 0 },
@@ -294,9 +283,8 @@ const styles = StyleSheet.create({
   faceText: { ...text.cardTitle, color: color.text.onAccent },
   dim: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: withAlpha(color.shade.black, 0.25) },
   seam: { position: 'absolute', left: 0, right: 0, height: 2, marginTop: -1, backgroundColor: color.bg.screen, ...groundStyle },
-  // Marke auf dem Foto: Form, Fläche und Schrift aus `photoTag` (2026-11-29)
-  tag: { ...photoTag.box, position: 'absolute', top: space[12], left: space[12], overflow: 'hidden' },
-  tagText: photoTag.label,
+  // Marke auf dem Foto (PhotoTag) oben links
+  tag: { top: space[12], left: space[12] },
   // Dauer an der Naht, rechts, halb über beiden Fotos
   duration: {
     ...photoTag.duration,
@@ -332,7 +320,7 @@ const styles = StyleSheet.create({
   post: { paddingHorizontal: space[16], width: '100%', maxWidth: FEED_POST_MAX_WIDTH, alignSelf: 'center' },
   actions: { flexDirection: 'row', alignItems: 'center', paddingTop: space[4] },
   // In Mono so groß, dass die Zahl neben den größeren Linien-Icons optisch gleich groß wirkt (Daria, 2026-11-26)
-  count: { ...(isMono ? text.countLarge : text.bodyLarge), color: color.text.primary, fontVariant: ['tabular-nums'] },
+  count: { ...(appLook.isMono ? text.countLarge : text.bodyLarge), color: color.text.primary, fontVariant: ['tabular-nums'] },
   // Zahl der Likes dicht am Herz wie die Zahl am Kommentar; die Tippfläche des Herzens bleibt 44 breit (Daria, 2026-11-26)
   likeCount: { marginLeft: -space[8] },
   countAction: {
@@ -364,4 +352,4 @@ const styles = StyleSheet.create({
   captionText: { ...text.bodySm, color: color.text.primary },
   captionTitle: { fontFamily: font.semiBold },
   time: { ...text.caption, color: color.text.secondary },
-});
+}));

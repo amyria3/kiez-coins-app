@@ -13,9 +13,10 @@ import { SubScreen } from '../../../../components/Screen';
 import { formatCents, formatEuro, isValidIban, isValidPaypal, maskIbanShort } from '../../../../data/format';
 import { useChallenge, useCurrentUser, useStore } from '../../../../data/store';
 import type { PayoutMethod } from '../../../../data/types';
-import { color, space, text } from '../../../../theme/tokens';
+import { themed, color, space, text } from '../../../../theme/tokens';
 import { t, tAbout } from '../../../../data/texts';
 import { useNudge } from '../../../../components/Nudge';
+import { useLook } from '../../../../theme/look';
 
 /**
  * Route `challenge/[id]/complete/payout` (Modal, direkt nach „Erledigung senden“, nur mit Bounty).
@@ -25,6 +26,7 @@ import { useNudge } from '../../../../components/Nudge';
  * Danach geht es zurück statt zur Erfolgsseite.
  */
 export default function PayoutShareScreen() {
+  useLook();
   const { id, nur: only } = useLocalSearchParams<{ id: string; nur?: string }>();
   const router = useRouter();
   const goBack = useGoBack();
@@ -163,7 +165,7 @@ export default function PayoutShareScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   group: { gap: space[8] },
   label: { ...text.caption, color: color.text.secondary },
-});
+}));

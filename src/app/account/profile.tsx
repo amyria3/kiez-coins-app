@@ -18,14 +18,16 @@ import { genderLabel } from '../../data/format';
 import { errorText, loadProfileExtras, normalizeWebsite, saveAvatar, saveHandle, saveProfileExtras, type ProfileExtras } from '../../data/remote';
 import { useCurrentUser, useStore } from '../../data/store';
 import type { ImageSource } from '../../data/types';
-import { color, radius, space, text } from '../../theme/tokens';
+import { themed, color, radius, space, text } from '../../theme/tokens';
 import { t } from '../../data/texts';
 import { useGoBack } from '../../lib/goBack';
+import { useLook } from '../../theme/look';
 
 const AVATAR = 112;
 
 /** Route `account/profile` (Push aus der Profilkarte in „Dein Konto“): persönliche Angaben ändern. */
 export default function PersonalDetails() {
+  useLook();
   const router = useRouter();
   const goBack = useGoBack();
   const { profile, mode, dispatch } = useStore();
@@ -176,7 +178,7 @@ export default function PersonalDetails() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   secondary: { ...text.body, color: color.text.secondary },
   avatarBlock: { alignItems: 'center', gap: space[16], paddingVertical: space[8] },
   pressed: { opacity: 0.8 },
@@ -201,4 +203,4 @@ const styles = StyleSheet.create({
     backgroundColor: color.bg.surface,
   },
   avatarLabel: { ...text.body, color: color.text.primary },
-});
+}));

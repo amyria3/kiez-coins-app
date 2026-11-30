@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 
 import { t } from '../../data/texts';
-import { color, space, text } from '../../theme/tokens';
+import { themed, color, space, text } from '../../theme/tokens';
 import { LivingCrystal } from '../icons/Brand';
 import { Stepper } from '../Stepper';
 import { Text } from '../T';
@@ -36,10 +36,10 @@ export function EdensteinStepper({ value, onChange, seed }: { value: number; onC
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   crystal: { width: 30, height: 30, alignItems: 'center' },
   crystalFloat: { position: 'absolute', top: (30 - 48) / 2 },
   value: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space[8] },
   // Zahl in Textfarbe, damit sie neben dem bunten Stein ruhig bleibt (Daria, 24.10.2026)
   valueText: { ...text.metric, color: color.text.primary },
-});
+}));

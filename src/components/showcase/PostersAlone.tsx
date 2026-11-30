@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 
 import { CHAT_GAP_CHANGE, CHAT_GAP_SAME, ChatReply, Notice } from '../Content';
+import { themed } from '../../theme/tokens';
 
 /**
  * „Wer darf posten?“, solange niemand sonst in der Gruppe des Schaufensters ist (Daria, 2026-11-23): zwei Nachrichten
@@ -39,7 +40,7 @@ export function PostersAlone({ groupId }: { groupId?: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   same: { gap: CHAT_GAP_SAME },
   change: { marginTop: CHAT_GAP_CHANGE },
-});
+}));

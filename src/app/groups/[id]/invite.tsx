@@ -5,12 +5,14 @@ import { GroupInvite } from '../../../components/GroupInvite';
 import { SubScreen } from '../../../components/Screen';
 import { useStore } from '../../../data/store';
 import { useGoBack } from '../../../lib/goBack';
+import { useLook } from '../../../theme/look';
 
 /**
  * Route `groups/[id]/invite`: „Freunde und Familie einladen“ aus dem leeren Gruppenfeed (Daria, 08.11.2026).
  * Instant-Einladung oder Einladung per Link und Passcode.
  */
 export default function GroupInviteScreen() {
+  useLook();
   const { id } = useLocalSearchParams<{ id: string }>();
   const goBack = useGoBack();
   const { allGroups: groups } = useStore();

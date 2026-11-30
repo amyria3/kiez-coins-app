@@ -11,11 +11,12 @@ import { TypeSwitch } from '../../../components/compose/TypeSwitch';
 import { PhotoTextOnPhoto } from '../../../components/PhotoText';
 import { Text } from '../../../components/T';
 import { SheetEditor, pagesText } from '../../../components/TextSheets';
-import { color, text } from '../../../theme/tokens';
+import { themed, color, text } from '../../../theme/tokens';
 import { SubScreen } from '../../../components/Screen';
 import { hasContent, useDraft, useSaveDraft } from './_layout';
 import { nothingToSave } from '../../../components/Nudge';
 import { useGoBack } from '../../../lib/goBack';
+import { useLook } from '../../../theme/look';
 
 /** Entwürfe aus „Deine Challenges“: Challenge oder Bild. Vorher-Nachher hat einen eigenen Ablauf. */
 const TYPES = [
@@ -25,6 +26,7 @@ const TYPES = [
 
 /** Route `challenge/create/step-1`. Figma: `challenge/create/step-1`. */
 export default function CreateStep1() {
+  useLook();
   const router = useRouter();
   const goBack = useGoBack();
   const [draft, setDraft] = useDraft();
@@ -160,8 +162,8 @@ export default function CreateStep1() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   photoTextHint: { ...text.hint, color: color.text.secondary },
   hint: { ...text.hint, color: color.text.secondary },
   error: { ...text.hint, color: color.accent.error },
-});
+}));

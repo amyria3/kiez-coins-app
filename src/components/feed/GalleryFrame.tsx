@@ -1,8 +1,8 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 
-import { cardState, color, print, size, space, withAlpha } from '../../theme/tokens';
-import { isKlartext, isLight } from '../../theme/look';
+import { themed, cardState, color, print, size, space, withAlpha } from '../../theme/tokens';
+import { appLook } from '../../theme/look';
 import { SHEET_RATIO } from '../TextSheets';
 
 /**
@@ -22,8 +22,7 @@ const Wall = createContext(0);
  * Fläche im hellen Weißton ohne Linie auf dem dunkleren Grund (Daria, 2026-11-29: „mit den beiden Farben … und ohne
  * Linie“, „Objekte immer TICK heller als der Hintergrund“). Ein Objekt trägt Ton oder Linie, nie beides.
  */
-const framedLook = !isLight || isKlartext;
-
+const framedLook = () => !appLook.isLight || appLook.isKlartext;
 /** Die Feed-Wand schaltet den Rahmen ein und nennt die Breite eines Bildes samt Rahmen. 0: kein Rahmen. */
 export const GalleryWall = Wall.Provider;
 
@@ -31,17 +30,13 @@ export const GalleryWall = Wall.Provider;
  * In Klartext ist jeder Post ein Abzug, auf jeder Breite (Daria, 2026-11-29: „Hier ist die Insta-Foto Ästhetik
  * verloren“ zum Foto ohne Rahmen am Handy). In den anderen Looks nur in der Wand am Desktop.
  */
-const alwaysFramed = isKlartext;
-
+const alwaysFramed = () => appLook.isKlartext;
 /** Steht der Post gerade gerahmt? Dann sind seine Bilder eckig. */
 export function useGalleryFramed() {
   const wall = useContext(Wall);
-  return alwaysFramed || (wall > 0 && framedLook);
+  return alwaysFramed() || (wall > 0 && framedLook());
 }
 
-/** Papier und Tinte des Rahmens: hell, auch bei Nacht (`print`) */
-const PAPER = print.paper;
-const INK = print.ink;
 /**
  * Rand des Abzugs um das Bild, für alle Bild- und Textposts gleich (Daria, 2026-11-29: „Slightly mehr Rand wäre hier vlt
  * cool“): 16 an den Seiten und oben. Unten wird er mit der Knopfzeile breiter wie bei einem Sofortbild.
@@ -62,16 +57,16 @@ const iconFor = (width: number) => Math.max(16, Math.min(size.icon, Math.round(w
 export function useGalleryPhotoHeight(fallback: number): number {
   const width = useContext(Wall);
   // Außerhalb der Wand (Handy) bleibt die übliche Höhe: Die Breite kennt erst das Layout
-  if (!width || !framedLook) return fallback;
+  if (!width || !framedLook()) return fallback;
   return Math.round((width - 2 * FRAME) * SHEET_RATIO);
 }
 
 /** Für die Knopfzeile: Farbe und Icon-Größe im Rahmen, sonst `null` */
 export function useGalleryActions(): { ink: string; icon: number } | null {
   const width = useContext(Wall);
-  if (alwaysFramed && !width) return { ink: INK, icon: size.icon };
-  if (!width || !framedLook) return null;
-  return { ink: INK, icon: iconFor(width) };
+  if (alwaysFramed() && !width) return { ink: print.ink, icon: size.icon };
+  if (!width || !framedLook()) return null;
+  return { ink: print.ink, icon: iconFor(width) };
 }
 
 /** Umschließt das Bild eines Posts, `footer` ist die Knopfzeile. Außerhalb der Wand ändert sich nichts. */
@@ -133,7 +128,7 @@ function Framed({ children, footer }: { children: ReactNode; footer?: ReactNode 
     <View
       style={[
         styles.frame,
-        isKlartext && styles.frameFlat,
+        appLook.isKlartext && styles.frameFlat,
         states && styles.fill,
         fill ? { backgroundColor: fill } : null,
         states && keyFocus ? styles.focusRing : null,
@@ -162,10 +157,10 @@ function Framed({ children, footer }: { children: ReactNode; footer?: ReactNode 
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   frame: {
     padding: FRAME,
-    backgroundColor: PAPER,
+    backgroundColor: print.paper,
     boxShadow: `0 18px 40px ${withAlpha(color.shade.black, 0.45)}`,
     // Luft zum Text unter dem Bild
     marginBottom: space[16],
@@ -184,4 +179,4 @@ const styles = StyleSheet.create({
       ? ({ transitionProperty: 'background-color, transform', transitionDuration: '160ms', transitionTimingFunction: 'ease-out' } as object)
       : {},
   focusRing: { outlineWidth: 2, outlineStyle: 'solid', outlineColor: cardState.focusRing, outlineOffset: 2 } as object,
-});
+}));

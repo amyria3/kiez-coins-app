@@ -9,11 +9,12 @@ import { stateOf } from '../../components/routine/calendar';
 import { SubScreen } from '../../components/Screen';
 import { ratingOf, type Rating } from '../../data/checkIn';
 import { goalText } from '../../data/katerRoutine';
-import { addDays, capitalize, loadReminders, loadResetDay, loadResting, loadRoutineDays, localDate, resetRoutine, type Reminder } from '../../data/reminders';
+import { addDays, capitalize, isOnce, loadReminders, loadResetDay, loadResting, loadRoutineDays, localDate, resetRoutine, type Reminder } from '../../data/reminders';
 import { localeTag, t } from '../../data/texts';
 import { useGoBack } from '../../lib/goBack';
-import { color } from '../../theme/tokens';
+import { themed, color } from '../../theme/tokens';
 import { useColumnGap } from '../../theme/layout';
+import { useLook } from '../../theme/look';
 
 /**
  * Route `routine/neustart` (Daria, 2026-11-30: „eine neue Ansicht, genannt Reset oder sowas, auf der ich alle meine
@@ -42,6 +43,7 @@ const ratingLine = (r: Rating) =>
   })[r]();
 
 export default function RestartScreen() {
+  useLook();
   const goBack = useGoBack();
   const router = useRouter();
   const g = useColumnGap();
@@ -56,7 +58,7 @@ export default function RestartScreen() {
 
   useEffect(() => {
     // Nur Wiederkehrendes ist ein Vorhaben; einzelne Termine bleiben, wie sie sind
-    const recurring = (r: Reminder) => !r.onDate;
+    const recurring = (r: Reminder) => !isOnce(r);
     loadReminders().then((all) => {
       const list = (all ?? []).filter(recurring).map((r) => ({ id: r.id, want: r.want, goal: goalText(r) }));
       setActive(list);
@@ -144,7 +146,7 @@ export default function RestartScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   // Zwei Fragen untereinander wie im Chat: kleiner Abstand zwischen eigenen Nachrichten
   next: { marginTop: CHAT_GAP_SAME },
-});
+}));

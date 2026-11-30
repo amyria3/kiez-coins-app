@@ -11,7 +11,7 @@ import { Text } from './T';
 import { createShowcase, groupShowcaseOn, showcaseOfGroup, useShowcaseEnabled, type Showcase } from '../data/showcase';
 import type { Group } from '../data/types';
 import { t } from '../data/texts';
-import { color, radius, space, text, groundStyle } from '../theme/tokens';
+import { themed, color, radius, space, text, groundStyle } from '../theme/tokens';
 
 /**
  * Schaufenster auf der Gruppenseite (Daria, 2026-11-10): Die Gründer:in legt es an, alle Mitglieder öffnen es.
@@ -103,7 +103,7 @@ export function ShowcaseLink({ group, isFounder }: { group: Group; isFounder: bo
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   form: { gap: space[16], marginTop: space[16] },
   row: {
     flexDirection: 'row',
@@ -119,4 +119,4 @@ const styles = StyleSheet.create({
   flex: { flex: 1, gap: space[2] },
   name: { ...text.bodyLarge, color: color.text.primary },
   meta: { ...text.caption, color: color.text.secondary },
-});
+}));

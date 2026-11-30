@@ -10,9 +10,10 @@ import { SubScreen } from '../../../../components/Screen';
 import { errorText, reportChallenge } from '../../../../data/remote';
 import { useChallenge, useStore } from '../../../../data/store';
 import type { ChallengeReportReason } from '../../../../data/types';
-import { color, space, text } from '../../../../theme/tokens';
+import { themed, color, space, text } from '../../../../theme/tokens';
 import { NudgeArea, useNudge } from '../../../../components/Nudge';
 import { useGoBack } from '../../../../lib/goBack';
+import { useLook } from '../../../../theme/look';
 
 const reasons: { key: ChallengeReportReason; label: string }[] = [
   { key: 'discrimination', label: 'Sexismus, Rassismus, Antisemitismus oder andere Diskriminierung' },
@@ -29,6 +30,7 @@ const reasons: { key: ChallengeReportReason; label: string }[] = [
  * Die Meldung landet in `challenge_reports` (Migration 20261021000700) und in der Moderation.
  */
 export default function ChallengeFlagScreen() {
+  useLook();
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const goBack = useGoBack();
@@ -100,9 +102,9 @@ export default function ChallengeFlagScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   challenge: { ...text.cardTitle, color: color.text.primary },
   group: { gap: space[8] },
   title: { ...text.title, color: color.text.primary },
   hint: { ...text.caption, color: color.text.secondary, textDecorationLine: 'underline' },
-});
+}));

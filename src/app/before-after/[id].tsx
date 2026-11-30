@@ -18,11 +18,12 @@ import { beforeAfterBody, useChallenge, useStore } from '../../data/store';
 import { localeTag, t } from '../../data/texts';
 import type { ImageSource } from '../../data/types';
 import { useGoBack } from '../../lib/goBack';
-import { color, radius, space, text } from '../../theme/tokens';
+import { themed, color, radius, space, text } from '../../theme/tokens';
 import { celebratePost } from '../../components/HeartBurst';
 import { WaitForData } from '../../components/WaitForData';
 import { CrosspostRow } from '../../components/compose/CrosspostRow';
 import { crosspostMeChallenge, loadMeCrosspostOff, type LivePlatform } from '../../data/crosspost';
+import { useLook } from '../../theme/look';
 
 const clock = (iso: string) =>
   new Date(iso).toLocaleTimeString(localeTag(), { hour: '2-digit', minute: '2-digit' });
@@ -35,6 +36,7 @@ const dayClock = (ms: number) =>
  */
 // Me-Challenge unter „Privat“: gelb wie „Me & Myself“, gesetzt zentral über den Post (RouteSpace)
 export default function BeforeAfterScreen() {
+  useLook();
   return (
     <WaitForData title="Me-Challenge">
       <BeforeAfterForm />
@@ -326,7 +328,7 @@ function BeforeAfterForm() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   ringWrap: { alignItems: 'center', paddingVertical: space[8] },
   big: { ...text.metricHero, color: color.text.primary, fontVariant: ['tabular-nums'] },
   of: { ...text.small, color: color.text.secondary },
@@ -348,4 +350,4 @@ const styles = StyleSheet.create({
   previewWrap: { gap: space[6] },
   preview: { borderLeftWidth: 2, borderLeftColor: color.line.hairline, paddingLeft: space[12], paddingVertical: space[2] },
   previewText: { ...text.body, color: color.text.primary },
-});
+}));

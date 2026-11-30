@@ -8,6 +8,7 @@ import { SubScreen } from '../../components/Screen';
 import { useStore } from '../../data/store';
 import { homeAfterOnboarding } from '../../data/pendingInvite';
 import { useGoBack } from '../../lib/goBack';
+import { useLook } from '../../theme/look';
 
 /**
  * Route `onboarding/push`. Figma: `onboarding/push`. Optional.
@@ -16,6 +17,7 @@ import { useGoBack } from '../../lib/goBack';
  * Später: Systemdialog von expo-notifications erst nach „Erlauben“.
  */
 export default function Push() {
+  useLook();
   const router = useRouter();
   const goBack = useGoBack();
   const { dispatch } = useStore();

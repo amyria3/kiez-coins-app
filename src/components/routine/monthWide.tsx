@@ -7,12 +7,11 @@ import { addDays, capitalize, isoWeekday, loadRoutineDays, localDate, type Remin
 import { setRoutineDay, setRoutineDesktopView, useComposeDay } from '../../data/routineView';
 import { localeTag, t } from '../../data/texts';
 import { HandFrame } from '../HandFrame';
-import { isKlartext } from '../../theme/look';
-import { color, font, space, stroke, text, shapes } from '../../theme/tokens';
+import { appLook } from '../../theme/look';
+import { themed, color, font, space, stroke, text, shapes } from '../../theme/tokens';
 import { Icon } from '../icons/Icon';
 import { Text } from '../T';
 import { Bubbles, countDays, DayArc, DayCount, Hatch, kindsOf, shortItems, stateOf } from './calendar';
-import { INK } from './constants';
 import type { Saved } from './shared';
 import { styles as routineStyles } from './styles';
 
@@ -141,7 +140,7 @@ function WideDay({
             {/* Schraffur wie im kleinen Monat und in der Legende darunter */}
             {missed ? <Hatch id={`wide${d}`} size={DAY} /> : null}
             {partial ? <DayArc size={DAY} share={st.share} /> : null}
-            <Text noTranslate style={[routineStyles.calNum, done && routineStyles.calNumDone, (missed || (partial && isKlartext)) && routineStyles.calNumMissed]}>
+            <Text noTranslate style={[routineStyles.calNum, done && routineStyles.calNumDone, (missed || (partial && appLook.isKlartext)) && routineStyles.calNumMissed]}>
               {date.getDate()}
             </Text>
           </View>
@@ -177,13 +176,13 @@ export function DayMonthSwitch({ value }: { value: 'day' | 'month' }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   wrap: { gap: space[16] },
   legend: { marginTop: 0, paddingLeft: PAD },
   head: { flexDirection: 'row', alignItems: 'center', gap: space[16] },
   month: { ...text.pageTitle, color: color.text.primary },
   // Wie die Pfeile über dem Tag (routine/styles.ts, arrowWide)
-  arrow: { width: 40, height: 40, borderRadius: 999, alignItems: 'center', justifyContent: 'center', borderWidth: isKlartext ? stroke.primary : stroke.thin, borderColor: isKlartext ? color.text.primary : color.line.hairline, ...(shapes.outlined ? null : { borderWidth: 0, backgroundColor: shapes.fill }) },
+  arrow: { width: 40, height: 40, borderRadius: 999, alignItems: 'center', justifyContent: 'center', borderWidth: appLook.isKlartext ? stroke.primary : stroke.thin, borderColor: appLook.isKlartext ? color.text.primary : color.line.hairline, ...(shapes.outlined ? null : { borderWidth: 0, backgroundColor: shapes.fill }) },
   flex: { flex: 1 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 0 },
   weekday: { width: `${100 / 7}%`, ...text.meta, color: color.text.secondary, paddingLeft: PAD, paddingBottom: space[8] },
@@ -201,5 +200,5 @@ const styles = StyleSheet.create({
   habit: { color: color.text.secondary },
   switch: { flexDirection: 'row', gap: space[20] },
   tab: { ...text.body, color: color.text.secondary, paddingBottom: space[4] },
-  tabOn: { color: color.text.primary, fontFamily: font.medium, borderBottomWidth: 2, borderBottomColor: INK },
-});
+  tabOn: { color: color.text.primary, fontFamily: font.medium, borderBottomWidth: 2, borderBottomColor: color.routine.ink },
+}));

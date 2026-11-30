@@ -5,9 +5,11 @@ import { ResultScreen } from '../../../../components/Screen';
 import { formatEuro } from '../../../../data/format';
 import { useChallenge } from '../../../../data/store';
 import { tAbout } from '../../../../data/texts';
+import { useLook } from '../../../../theme/look';
 
 /** Route `challenge/[id]/complete/success`. Figma: `challenge/report/success`. */
 export default function ReportSuccess() {
+  useLook();
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const { challenge, author } = useChallenge(id);
