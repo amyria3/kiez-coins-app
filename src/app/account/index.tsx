@@ -8,6 +8,7 @@ import { CrownIcon } from '../../components/icons/Brand';
 import { Icon } from '../../components/icons/Icon';
 
 import { NavGroup, NavGroupRow, NavList, NavRow, ProfileHeader } from '../../components/Rows';
+import { Avatar } from '../../components/AuthorRow';
 import { KATER_AVATAR_YELLOW, katerAvatarSvg } from '../../components/icons/katerAvatarSvg';
 import { SubScreen } from '../../components/Screen';
 import { TabBar } from '../../components/TabBar';
@@ -139,19 +140,31 @@ export default function Account() {
           es sehen; das Schaufenster wie unter schaufenster/index. */}
       <FieldGroup heading label="So sehen Dich andere">
         <NavList>
-          <NavRow label="Mein Profil" onPress={() => router.push({ pathname: '/user/[id]', params: { id: me.id } })} />
+          {/* Icons wie in den Gruppenzeilen (Daria, 2026-11-30). „Mein Profil“ trägt das eigene Profilbild: Das ist nach dem
+              Icon-Regelwerk das Zeichen für „Dein Profil“, ein gezeichnetes Icon dafür gibt es nicht. */}
+          <NavRow
+            label="Mein Profil"
+            leading={<Avatar user={{ ...me, name: profile.handle || me.name }} diameter={ROW_ICON * 1.5} />}
+            onPress={() => router.push({ pathname: '/user/[id]', params: { id: me.id } })}
+          />
           {cardShowcase && !desktop ? (
             <NavRow
               label="Digitale Visitenkarte"
+              leading={<Icon name="business-card" size={ROW_ICON} />}
               onPress={() => router.push({ pathname: '/schaufenster/[id]/visitenkarte', params: { id: cardShowcase.id } })}
             />
           ) : null}
           {cardShowcase ? (
-            <NavRow label="Schaufenster in der App" onPress={() => router.push({ pathname: '/schaufenster/[id]', params: { id: cardShowcase.id } })} />
+            <NavRow
+              label="Schaufenster in der App"
+              leading={<Icon name="village" size={ROW_ICON} />}
+              onPress={() => router.push({ pathname: '/schaufenster/[id]', params: { id: cardShowcase.id } })}
+            />
           ) : null}
           {cardShowcase ? (
             <NavRow
               label="Schaufenster im Web"
+              leading={<Icon name="village" size={ROW_ICON} />}
               iconEnd="external"
               onPress={() => Linking.openURL(`${showcasePublicLink(cardShowcase.slug)}?als=team`)}
             />

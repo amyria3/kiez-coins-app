@@ -111,6 +111,8 @@ type NavRowProps = {
   iconEnd?: 'chevron-right' | 'external';
   /** Ausgegraut, bleibt tippbar: `onPress` erklärt dann, warum es gerade nicht geht */
   muted?: boolean;
+  /** Icon oder Avatar vor dem Namen, in der Breite der Gruppenzeilen (Daria, 2026-11-30: „auch hier dürfen Icons hin“) */
+  leading?: ReactNode;
   onPress: () => void;
 };
 
@@ -120,7 +122,7 @@ export function NavList({ children }: { children: ReactNode }) {
 }
 
 /** Figma „NavRow“ (Default, Danger): Zeile, die zu einem anderen Screen führt. */
-export function NavRow({ label, value, tone = 'default', iconEnd = 'chevron-right', muted, onPress }: NavRowProps) {
+export function NavRow({ label, value, tone = 'default', iconEnd = 'chevron-right', muted, leading, onPress }: NavRowProps) {
   return (
     <Pressable
       style={({ pressed }) => [styles.row, styles.navRow, muted && styles.muted, pressed && styles.pressed]}
@@ -128,6 +130,7 @@ export function NavRow({ label, value, tone = 'default', iconEnd = 'chevron-righ
       accessibilityLabel={value ? `${label}, ${value}` : label}
       onPress={onPress}
     >
+      {leading ? <View style={styles.groupLeading}>{leading}</View> : null}
       <Text style={[styles.value, styles.flex, tone === 'danger' && { color: color.accent.signal }]}>{label}</Text>
       {value ? <Text style={styles.label}>{value}</Text> : null}
       <Icon name={iconEnd} size={size.icon} color={color.icon.trail ?? color.text.secondary} />
