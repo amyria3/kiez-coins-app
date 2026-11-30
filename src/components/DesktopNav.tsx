@@ -60,8 +60,17 @@ export function useDesktopNavState(state: DesktopNavState, enabled: boolean) {
   useFocusEffect(
     useCallback(() => {
       if (!enabled) return;
-      current = { active, routineActive, onFeedPress, onMenuPress, onCreatePress, onRoutinePress };
+      const mine = { active, routineActive, onFeedPress, onMenuPress, onCreatePress, onRoutinePress };
+      current = mine;
       listeners.forEach((l) => l());
+      // Verliert die Seite den Fokus, gilt ihr Stand nicht mehr (Daria, 2026-11-30: „Klick bringt mich nicht hin“): Lag
+      // eine Seite ohne Tab-Leiste vorn, etwa Gruppen oder Schaufenster, rief „Routine“ noch den Knopf des Feeds
+      // darunter auf und schaltete dort unsichtbar um. Ohne Stand nimmt die Leiste den Weg über die Adresse.
+      return () => {
+        if (current !== mine) return;
+        current = null;
+        listeners.forEach((l) => l());
+      };
     }, [enabled, active, routineActive, onFeedPress, onMenuPress, onCreatePress, onRoutinePress]),
   );
 }
