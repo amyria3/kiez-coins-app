@@ -140,7 +140,9 @@ export default function Friends() {
         );
       }
       setCode('');
-      await refresh();
+      // Angenommen ist sie schon: Die Liste lädt im Hintergrund, der Knopf wartet nicht darauf, und ein Fehler beim
+      // Laden meldet kein „hat nicht geklappt“ (2026-11-30, „Knopf hängt“)
+      refresh().catch(() => undefined);
     } catch (error) {
       Alert.alert('Annehmen hat nicht geklappt', errorText(error));
     } finally {
