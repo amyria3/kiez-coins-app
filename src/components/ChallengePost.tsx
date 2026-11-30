@@ -11,7 +11,7 @@ import { BlurView } from 'expo-blur';
 
 import { formatBountyShort, formatRelative, formatRemainingShort } from '../data/format';
 import { isPostOnly, type Challenge, type User } from '../data/types';
-import { color, photoTag, radius, size, space, stroke, text } from '../theme/tokens';
+import { color, photoTag, radius, size, space, stroke, text, withAlpha } from '../theme/tokens';
 import { BeforeAfterPair, BeforeAfterPost } from './BeforeAfterPost';
 import { weChallengeAfter, joinedIds, maxParticipants, participationText } from '../data/weChallenge';
 
@@ -501,7 +501,7 @@ const styles = StyleSheet.create({
     ...text.photoLabel,
     flexShrink: 1,
     color: tagColor(PHOTO_TAG),
-    textShadowColor: 'rgba(0,0,0,0.55)',
+    textShadowColor: withAlpha(color.shade.black, 0.55),
     textShadowOffset: { width: 0, height: 0 },
     textShadowRadius: 8,
   },
@@ -510,7 +510,7 @@ const styles = StyleSheet.create({
   titlePlainOnPhoto: {
     ...text.photoTitle,
     color: color.text.onPhoto,
-    textShadowColor: 'rgba(0,0,0,0.55)',
+    textShadowColor: withAlpha(color.shade.black, 0.55),
     textShadowOffset: { width: 0, height: 0 },
     textShadowRadius: 10,
   },
