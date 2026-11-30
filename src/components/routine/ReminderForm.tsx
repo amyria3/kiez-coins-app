@@ -23,6 +23,7 @@ export function ReminderForm({
   day: tag,
   onSaved,
   shell,
+  autoFocus = true,
 }: {
   editId?: string;
   /** Kopie einer Karte (Daria, 2026-11-13): id der Karte, das Formular übernimmt ihre Angaben */
@@ -30,6 +31,8 @@ export function ReminderForm({
   /** Aus dem Kalender: einmal an diesem Tag (`YYYY-MM-DD`) */
   day?: string;
   onSaved: () => void;
+  /** „Ich will …“ beim Öffnen im Fokus. Die Spalte am Desktop setzt ihn selbst, wenn das Formular angekommen ist. */
+  autoFocus?: boolean;
   /** Rahmen um das Formular: Seite mit Leiste unten oder Spalte am Desktop */
   shell: (parts: { fields: ReactNode; save: ReactNode }) => ReactNode;
 }) {
@@ -188,7 +191,7 @@ export function ReminderForm({
       <TextBlock
         left={(field) => (
           <>
-            <TextField label="Ich will …" placeholder="joggen gehen" value={want} onChangeText={setWant} maxLength={60} required autoFocus={!editId} nudge={wantField} {...field} />
+            <TextField label="Ich will …" placeholder="joggen gehen" value={want} onChangeText={setWant} maxLength={60} required autoFocus={autoFocus && !editId} nudge={wantField} {...field} />
             <ReminderExtrasFields value={extras} onChange={setExtras} field={field} />
           </>
         )}
