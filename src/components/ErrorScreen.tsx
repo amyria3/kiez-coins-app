@@ -194,6 +194,8 @@ const styles = StyleSheet.create({
   },
   // Kräftigerer Rand; das Innere rückt um die Differenz ein, damit nichts springt
   fieldFocused: { borderWidth: 2, borderColor: color.accent.focus, padding: space[12] - 1 },
+  // Eigene Knöpfe statt Button (2026-11-30): Die Fehlerseite muss auch stehen, wenn Store, Texte oder Bereiche
+  // abgestürzt sind. Button hängt an all dem.
   button: { borderRadius: radius.md, paddingVertical: space[12], paddingHorizontal: space[20], alignItems: 'center' },
   primary: { backgroundColor: color.accent.primary },
   busy: { opacity: 0.6 },
