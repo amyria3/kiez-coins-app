@@ -6,9 +6,10 @@ import type { ReminderEnd } from './reminders';
 /**
  * Was aus einem Eintrag an dem Tag wurde. Dieselben Wörter wie im Kalender: geschafft, ausgefallen, ausgesetzt,
  * aufgegeben, abgebrochen, abgesagt. „Ausgelassen“ heißt ein vorgemerkter Termin (nicht Pflicht), der nicht abgehakt
- * wurde: Er ist nichts, was ausgefallen wäre.
+ * wurde: Er ist nichts, was ausgefallen wäre. Ein Termin (Pflicht) ohne Haken ist „offen“, bis Du dem Kater sagst, was
+ * daraus wurde; „Hat nicht geklappt“ heißt danach „nicht geklappt“ (Daria, 2026-11-30: Termine nie als ausgefallen).
  */
-export type PastState = 'done' | 'missed' | 'passed' | 'skipped' | 'givenUp' | 'cancelled' | 'calledOff';
+export type PastState = 'done' | 'missed' | 'open' | 'passed' | 'skipped' | 'notAttended' | 'givenUp' | 'cancelled' | 'calledOff';
 
 export type PastEntry = {
   id: string;
@@ -75,6 +76,10 @@ export function pastDayEntries(day: string, rows: PastRow[], doneAt: { reminder_
     }
     if (r.ended_as === 'deleted') continue;
     const endedOn = r.archived_at ? localDate(new Date(r.archived_at)) : undefined;
+    if (endedOn === day && r.ended_as === 'not_attended') {
+      out.push({ ...base, state: 'notAttended' });
+      continue;
+    }
     if (endedOn === day && r.ended_as && r.ended_as !== 'rested') {
       const termin = kindOf({ onDate: r.on_date ?? undefined, atTime: r.at_time ?? undefined, untilTime: r.until_time ?? undefined }) === 'termin';
       out.push({ ...base, state: r.ended_as === 'given_up' ? 'givenUp' : termin ? 'calledOff' : 'cancelled' });
@@ -91,9 +96,11 @@ export function pastDayEntries(day: string, rows: PastRow[], doneAt: { reminder_
       if (r.weekdays.includes(weekday)) out.push({ ...base, state: 'missed' });
       continue;
     }
-    if (r.on_date === day) out.push({ ...base, state: r.required === false ? 'passed' : 'missed' });
+    if (r.on_date !== day) continue;
+    const termin = kindOf({ onDate: r.on_date, atTime: r.at_time ?? undefined, untilTime: r.until_time ?? undefined }) === 'termin';
+    out.push({ ...base, state: r.required === false ? 'passed' : termin ? 'open' : 'missed' });
   }
-  const order: PastState[] = ['done', 'missed', 'passed', 'skipped', 'givenUp', 'cancelled', 'calledOff'];
+  const order: PastState[] = ['done', 'missed', 'open', 'passed', 'skipped', 'notAttended', 'givenUp', 'cancelled', 'calledOff'];
   return out.sort((a, b) => {
     if (a.time && b.time) return a.time.localeCompare(b.time) || a.want.localeCompare(b.want);
     if (a.time || b.time) return a.time ? -1 : 1;

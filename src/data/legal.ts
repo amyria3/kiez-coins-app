@@ -7,7 +7,7 @@
  */
 
 /** Stand aller Texte (TT.MM.JJJJ). */
-export const LEGAL_STAND = '23.11.2026';
+export const LEGAL_STAND = '30.11.2026';
 
 /** Angaben zur Anbieterin. Leere Felder erscheinen in der App als „[offen: …]“. */
 export const OPERATOR = {
@@ -118,6 +118,7 @@ export const legalDocs: Record<LegalDocId, LegalDoc> = {
           'Für Erinnerungen und Termine in Routine speichern wir Titel, Beschreibung, Tag, Uhrzeit, Ort, Telefon und Link, soweit Du sie einträgst, und wann Du etwas erledigt, abgesagt oder gelöscht hast. Nur Du siehst sie.',
           'Was Du auf „später“ schiebst und welche importierten Termine Du ausblendest, merkt sich nur Dein Gerät.',
           'Rechtsgrundlage ist die Erfüllung des Nutzungsvertrags (Art. 6 Abs. 1 lit. b DSGVO).',
+          'Fragt Dich der Kater, wie es Dir heute geht, speichern wir Deine Antwort mit dem Tag in Deiner Statistik. „Bin krank“ ist eine Angabe zu Deiner Gesundheit. Du gibst sie freiwillig und ausdrücklich, indem Du die Antwort antippst (Art. 9 Abs. 2 lit. a DSGVO). Nur Du siehst sie, und sie verschwindet mit Deinem Konto. Du kannst die Frage auch einfach unbeantwortet lassen.',
         ],
       },
       {

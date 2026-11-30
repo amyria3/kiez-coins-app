@@ -57,7 +57,7 @@ describe('Rückblick auf einen vergangenen Tag (2026-11-29)', () => {
     const e = pastDayEntries(DAY, rows, [{ reminder_id: 'geschafft', done_at: '2026-11-18T09:00:00Z' }], []);
     assert.deepEqual(states(e), ['geschafft:done']);
   });
-  it('einmalig: Pflicht ausgefallen, vorgemerkt ausgelassen, an anderen Tagen nichts', () => {
+  it('einmalig: Termin offen, Aufgabe ausgefallen, vorgemerkt ausgelassen, an anderen Tagen nichts', () => {
     const rows = [
       row('matratze', { on_date: DAY, at_time: '13:00:00' }),
       row('konzert', { on_date: DAY, at_time: '20:00:00', required: false }),
@@ -65,8 +65,12 @@ describe('Rückblick auf einen vergangenen Tag (2026-11-29)', () => {
       row('morgen', { on_date: '2026-11-19', at_time: '09:00:00' }),
     ];
     const e = pastDayEntries(DAY, rows, [], []);
-    assert.deepEqual(states(e), ['matratze:missed', 'steuer:missed', 'konzert:passed']);
+    assert.deepEqual(states(e), ['matratze:open', 'steuer:missed', 'konzert:passed']);
     assert.equal(e[1].until, true);
+  });
+  it('Termin, der nicht geklappt hat: weder ausgefallen noch abgesagt', () => {
+    const rows = [row('physio', { on_date: DAY, at_time: '10:00:00', archived_at: `${DAY}T11:00:00Z`, ended_as: 'not_attended' })];
+    assert.deepEqual(states(pastDayEntries(DAY, rows, [], [])), ['physio:notAttended']);
   });
   it('vorher erledigt: ohne Uhrzeit des späteren Tags', () => {
     const e = pastDayEntries(DAY, [row('arzt', { on_date: '2026-11-20', at_time: '10:00:00' })], [{ reminder_id: 'arzt', done_at: '2026-11-18T09:00:00Z' }], []);

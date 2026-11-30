@@ -1,22 +1,24 @@
 import { useRouter } from 'expo-router';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Animated, Easing, PanResponder, Platform, Pressable, Text as InlineText, StyleSheet, View } from 'react-native';
-import Svg, { Circle, Defs, Line, Pattern, Rect } from 'react-native-svg';
+import Svg, { Circle, Defs, Line, Path, Pattern, Rect } from 'react-native-svg';
 
 import { eventDate, eventTime, type CalendarEvent } from '../../data/calendar';
 import { weekdayShort } from '../../data/katerRoutine';
 import { addDays, capitalize, dayState, isoWeekday, loadRoutineDays, localDate, weekStart, type Reminder, type RoutineDays } from '../../data/reminders';
 import { CALENDAR_TOP, setCalendarLevel, setCalendarMonth, setComposeDay, setFocusCard, setRoutineDay, useCalendarLevel, useCalendarMonth, useExpandedCard, useKaterLine, useRoutineDay, type CalendarLevel } from '../../data/routineView';
 import { localeTag, t } from '../../data/texts';
-import { color } from '../../theme/tokens';
+import { color, space } from '../../theme/tokens';
+import { useDesktop, usePageGutter } from '../../theme/layout';
 import { isKlartext } from '../../theme/look';
 import { Text } from '../T';
-import { Icon } from '../icons/Icon';
 import { KaterCheckIn } from './checkIn';
+import { HandButton } from './cards';
 import { ComposeSlide } from './composeAside';
 import { HATCH, LEGEND_DAY } from './constants';
 import { Saved } from './shared';
-import { stackStyles, styles } from './styles';
+import { Drifting } from './stack';
+import { styles } from './styles';
 
 export function RoutineCalendar({
   list,
@@ -61,6 +63,10 @@ export function RoutineCalendar({
   // „Hatten wir nicht darüber gesprochen, dass ein Tipp auf den Tag das Erstellen eines neuen Termins öffnet?“).
   // Ohne gewählten Tag ist heute zu sehen.
   const router = useRouter();
+  // Am Desktop bleibt „Neu anfangen“ in der Spalte, am Handy schwebt es über den Rand
+  const desktop = useDesktop();
+  const wide = variant === 'month' || desktop;
+  const gutter = usePageGutter();
   const tapDay = (day: string) => {
     // Desktop, rechte Spalte: ein Tipp zeigt den Tag und schiebt „Neue Erinnerung“ in die Spalte (Daria, 2026-11-30)
     if (variant === 'month') {
@@ -266,12 +272,14 @@ export function RoutineCalendar({
             .join(' · ')}
         </Text>
       ) : null}
-      {/* Neu anfangen (Daria, 2026-11-30): leise unter dem Monat, wo man sieht, wie es lief */}
+      {/* Neu anfangen unter dem Monat, wo man sieht, wie es lief. Ein schräger Knopf wie „Nach Typ sortieren“, der
+          schwebt (Daria, 2026-11-30: „einer dieser runden schrägen, die rumschweben, auf Mobil weiter außerhalb des
+          Bildschirms“): am Handy ragt sein rundes Ende über den rechten Rand, er kippt zur anderen Seite und schwirrt
+          versetzt, damit er neben dem Sortierknopf eigenständig wirkt. */}
       {monthMode && head ? (
-        <Pressable onPress={() => router.push('/routine/neustart')} accessibilityRole="link" hitSlop={8} style={({ pressed }) => [stackStyles.toggle, styles.restart, pressed && styles.pressed]}>
-          <Text style={stackStyles.toggleText}>{t('Neu anfangen')}</Text>
-          <Icon name="chevron-right" size={16} color={color.icon.trail ?? color.text.secondary} />
-        </Pressable>
+        <Drifting angles={['4deg', '4deg']} reach={wide ? 1 : 2} phase={2} style={[styles.restart, { marginRight: wide ? -space[8] : -(gutter + space[12]) }]}>
+          <HandButton label={t('Neu anfangen')} onPress={() => router.push('/routine/neustart')} tone={color.text.primary} glyph={(ink) => <RestartGlyph ink={ink} />} />
+        </Drifting>
       ) : null}
       {dayBar ? <DayBar day={shownDay} today={today} days={days} list={list} events={events} saved={saved} /> : null}
     </View>
@@ -675,7 +683,7 @@ export function RoutineCalendarStages({ list, events, saved }: { list: Reminder[
         {/* Reihenfolge (Daria, 2026-11-28): zu, Kater, Woche, kurze Liste, Monat. Der Kater bleibt über dem Kalender. */}
         {level >= 1 && !cardOpen ? (
           <View style={level >= 2 && styles.stageKater}>
-            <KaterCheckIn line={katerLine} />
+            <KaterCheckIn line={katerLine} list={list} />
           </View>
         ) : null}
         {level === 3 ? (
@@ -701,7 +709,7 @@ export function RoutineCalendarDesktop({ list, events, saved }: { list: Reminder
   // Tipp auf einen Tag: Kater und Kalender gleiten hinaus, „Neue Erinnerung“ kommt herein (Daria, 2026-11-30)
   return (
     <ComposeSlide
-      kater={!cardOpen ? <KaterCheckIn line={katerLine} /> : null}
+      kater={!cardOpen ? <KaterCheckIn line={katerLine} list={list} /> : null}
       calendar={
         <>
           <RoutineCalendar list={list} events={events} saved={saved} variant="month" dayBar={false} head />
@@ -851,5 +859,17 @@ function CalendarHandle({ level }: { level: CalendarLevel }) {
         <View style={[styles.handleBar, held && styles.handleBarHeld]} />
       </View>
     </View>
+  );
+}
+
+/**
+ * Zeichen in „Neu anfangen“, gezeichnet wie das Zeichen in „Nach Typ sortieren“ (1,6 Strich, runde Enden): ein Kreis,
+ * der oben offen ist und mit einem Pfeil von vorn beginnt.
+ */
+function RestartGlyph({ ink }: { ink: string }) {
+  return (
+    <Svg width={16} height={16} viewBox="0 0 16 16" fill="none">
+      <Path d="M12.6 4.4A6 6 0 1 0 14 8.4M12.9 1.4v3.2H9.7" stroke={ink} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" />
+    </Svg>
   );
 }
