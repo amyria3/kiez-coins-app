@@ -75,7 +75,7 @@ export function pastDayEntries(day: string, rows: PastRow[], doneAt: { reminder_
     }
     if (r.ended_as === 'deleted') continue;
     const endedOn = r.archived_at ? localDate(new Date(r.archived_at)) : undefined;
-    if (endedOn === day && r.ended_as) {
+    if (endedOn === day && r.ended_as && r.ended_as !== 'rested') {
       const termin = kindOf({ onDate: r.on_date ?? undefined, atTime: r.at_time ?? undefined, untilTime: r.until_time ?? undefined }) === 'termin';
       out.push({ ...base, state: r.ended_as === 'given_up' ? 'givenUp' : termin ? 'calledOff' : 'cancelled' });
       continue;

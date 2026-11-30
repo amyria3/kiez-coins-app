@@ -97,7 +97,8 @@ export function goalText(r: Reminder): string {
     return r.preferredDay
       ? t('{n}× pro Woche · am liebsten {day}', { n: r.perWeek, day: weekdayShort(r.preferredDay) })
       : t('{n}× pro Woche', { n: r.perWeek });
-  const days = (r.weekdays ?? []).map(weekdayShort).join(', ');
+  // Alle sieben Tage heißen „Jeden Tag“ statt einer Liste (2026-11-30)
+  const days = r.weekdays?.length === 7 ? t('Jeden Tag') : (r.weekdays ?? []).map(weekdayShort).join(', ');
   if (r.atTime && r.untilTime) return t('{day} von {from} bis {until}', { day: days, from: r.atTime, until: r.untilTime });
   if (r.untilTime) return t('{day} bis {until}', { day: days, until: r.untilTime });
   return r.atTime ? `${days} · ${r.atTime}` : days;
