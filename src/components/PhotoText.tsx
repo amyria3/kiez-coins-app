@@ -3,7 +3,7 @@ import { PanResponder, Platform, StyleSheet, TextInput, View } from 'react-nativ
 
 import type { PhotoText as PhotoTextValue } from '../data/types';
 import { t } from '../data/texts';
-import { color, radius, space, text } from '../theme/tokens';
+import { color, radius, space, text, withAlpha } from '../theme/tokens';
 import { Text } from './T';
 
 /**
@@ -40,13 +40,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: space[8],
     paddingVertical: space[4],
     borderRadius: radius.md,
-    backgroundColor: 'rgba(0,0,0,0.35)',
+    backgroundColor: withAlpha(color.shade.black, 0.35),
   },
   text: {
     ...text.photoText,
     color: color.photoText,
     textAlign: 'center',
-    textShadowColor: 'rgba(0,0,0,0.5)',
+    textShadowColor: withAlpha(color.shade.black, 0.5),
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 4,
   },
@@ -154,7 +154,7 @@ export function PhotoTextOnPhoto({
               blurOnSubmit
               maxLength={PHOTO_TEXT_MAX}
               placeholder={t('Text')}
-              placeholderTextColor="rgba(255,255,255,0.7)"
+              placeholderTextColor={withAlpha(color.shade.white, 0.7)}
               selectionColor={color.photoText}
               accessibilityLabel={t('Text auf dem Foto')}
               style={[styles.text, styles.input]}

@@ -5,7 +5,7 @@ import * as Clipboard from 'expo-clipboard';
 
 import { Button } from './Button';
 import { Notice, QuestionHint } from './Content';
-import { TextField, Toggle } from './Form';
+import { Chip, TextField, Toggle } from './Form';
 import { SetupSteps } from './SetupSteps';
 import { Text } from './T';
 import {
@@ -29,7 +29,7 @@ import {
 } from '../data/calendar';
 import { showHiddenEvents, useHiddenEvents } from '../data/hiddenEvents';
 import { t } from '../data/texts';
-import { color, radius, space, stroke, text } from '../theme/tokens';
+import { color, space, text } from '../theme/tokens';
 
 /**
  * Anleitung zum Abonnieren (Daria, 2026-11-10): erst die Frage (2026-11-11), dann Anzahl der Schritte und
@@ -364,9 +364,7 @@ export function CalendarSettings() {
               <Text style={styles.caption}>{c.shown ? 'Verbunden' : 'Verbunden, ausgeblendet'}</Text>
             </View>
           </Pressable>
-          <Pressable accessibilityRole="button" onPress={() => disconnect(c)} style={({ pressed }) => [styles.chip, pressed && styles.pressed]}>
-            <Text style={styles.chipText}>Trennen</Text>
-          </Pressable>
+          <Chip label="Trennen" onPress={() => disconnect(c)} />
           <Toggle label={c.name} value={c.shown} onValueChange={(v) => showLinked(c, v)} />
         </View>
         {open ? (
@@ -598,9 +596,7 @@ function Status({ label, action, onPress }: { label: string; action: string; onP
     <View style={styles.connected}>
       <View style={styles.dot} />
       <Text style={[styles.connectedText, styles.flex]}>{label}</Text>
-      <Pressable accessibilityRole="button" onPress={onPress} style={({ pressed }) => [styles.chip, pressed && styles.pressed]}>
-        <Text style={styles.chipText}>{action}</Text>
-      </Pressable>
+      <Chip label={action} onPress={onPress} />
     </View>
   );
 }
@@ -621,14 +617,5 @@ const styles = StyleSheet.create({
   dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: color.accent.confirmation },
   connectedText: { ...text.body, color: color.text.primary },
   flex: { flex: 1 },
-  chip: {
-    minHeight: 32,
-    justifyContent: 'center',
-    paddingHorizontal: space[12],
-    borderRadius: radius.full,
-    borderWidth: stroke.thin,
-    borderColor: color.text.secondary,
-  },
-  chipText: { ...text.caption, color: color.text.primary },
   pressed: { opacity: 0.7 },
 });

@@ -9,6 +9,7 @@ import { t } from '../data/texts';
 
 import { Icon } from './icons/Icon';
 import { color, radius, space, text } from '../theme/tokens';
+import { Button } from './Button';
 import { KaterCircle } from './Content';
 
 /**
@@ -83,9 +84,7 @@ export function InstallHint() {
           {mode === 'ios' ? (
             <Text style={styles.steps}>Tippe in Safari auf Teilen (zuerst auf „…“, falls Du es nicht siehst) und dann auf „Zum Home-Bildschirm“.</Text>
           ) : (
-            <Pressable onPress={install} style={styles.button} accessibilityRole="button">
-              <Text style={styles.buttonText}>Installieren</Text>
-            </Pressable>
+            <Button label="Installieren" onPress={install} style={styles.button} />
           )}
         </View>
         <Pressable onPress={close} hitSlop={12} accessibilityRole="button" accessibilityLabel={t('Hinweis schließen')}>
@@ -107,13 +106,6 @@ const styles = StyleSheet.create({
   body: { flex: 1, gap: space[6] },
   title: { ...text.cardTitleCompact, color: color.text.primary },
   steps: { ...text.body, color: color.text.secondary },
-  button: {
-    alignSelf: 'flex-start',
-    marginTop: space[4],
-    backgroundColor: color.accent.primary,
-    borderRadius: radius.md,
-    paddingVertical: space[8],
-    paddingHorizontal: space[16],
-  },
-  buttonText: { ...text.buttonDarkOnLight, color: color.text.onAccent },
+  // Der Hauptknopf der App (Button), links unter dem Text (2026-11-30)
+  button: { alignSelf: 'flex-start', marginTop: space[4] },
 });

@@ -6,7 +6,7 @@ import { Text } from './T';
 import { fitShape, SWITCH_KNOB, SWITCH_TRACK } from './handSwitch';
 import { isRtl, t } from '../data/texts';
 import { labelCap, restLayouts, segmentPad, tracksOf, type SegmentMetrics, type SegmentSpace } from '../lib/segmentTracks';
-import { handDrawn, isKlartext } from '../theme/look';
+import { handDrawn } from '../theme/look';
 import { useDesktop } from '../theme/layout';
 import { useAccentColor, usePrivateSignal } from '../theme/signal';
 import { color, motion, radius, space, stroke, text, shapes } from '../theme/tokens';
@@ -195,7 +195,7 @@ export function Segments<K extends string>({ tabs, selectedKey, onChange, progre
    */
   const fill = privateOn ? color.accent.private : accent ? spaceAccent : color.segmentSelected;
   // Klartext: Spur mit Linie liegt im Weiß des Grunds, die dunklere Fläche gilt nur für randlose Flächen (2026-11-29)
-  const trackFill = isKlartext && shapes.outlined ? color.bg.screen : color.bg.surface;
+  const trackFill = shapes.inkOutline ? color.bg.screen : color.bg.surface;
   const barHeight = trackBoxes[0]?.height ?? 0;
 
   const press = (entry: Entry) => (entry.lead ? lead!.onPress() : onChange(entry.key as K));
@@ -230,7 +230,7 @@ export function Segments<K extends string>({ tabs, selectedKey, onChange, progre
       {ready && tracks.length > 1 ? <Paper id={maskId} boxes={trackBoxes as Box[]} width={rowWidth} height={barHeight} /> : null}
       {/* Klartext: Spuren als gezeichnete Linie in Tinte, weiß auf Weiß wären sie unsichtbar (Daria, 2026-11-29).
           Liegt über Papier und Knopf, damit nichts sie verdeckt. */}
-      {isKlartext && shapes.outlined && ready ? (
+      {shapes.inkOutline && ready ? (
         <View pointerEvents="none" style={styles.physical}>
           <Svg width={rowWidth} height={barHeight}>
             {trackBoxes.map((box, n) => (

@@ -9,7 +9,7 @@ import { IconButton } from './IconButton';
 import { Text } from './T';
 import { t } from '../data/texts';
 import { useAppDimensions } from '../theme/layout';
-import { color, space, text, groundStyle } from '../theme/tokens';
+import { color, space, text, withAlpha, groundStyle } from '../theme/tokens';
 
 /**
  * Profilbild zuschneiden (Daria, 29.10.2026): Foto im Kreis verschieben und zoomen, dann „Übernehmen“.
@@ -170,7 +170,7 @@ export function AvatarCropper({
           <View style={StyleSheet.absoluteFill} />
           {/* Außerhalb des Kreises abgedunkelt, damit man sieht, was im Profilbild landet */}
           <Svg width={frame} height={frame} style={StyleSheet.absoluteFill} pointerEvents="none">
-            <Path d={ring} fillRule="evenodd" fill="rgba(0,0,0,0.55)" />
+            <Path d={ring} fillRule="evenodd" fill={withAlpha(color.shade.black, 0.55)} />
           </Svg>
           <View style={[styles.circle, { width: frame, height: frame, borderRadius: frame / 2 }]} pointerEvents="none" />
         </View>
@@ -195,7 +195,7 @@ const styles = StyleSheet.create({
   hint: { ...text.body, color: color.text.secondary },
   frame: { overflow: 'hidden', backgroundColor: color.bg.surface },
   webFrame: { touchAction: 'none', userSelect: 'none' } as object,
-  circle: { position: 'absolute', left: 0, top: 0, borderWidth: 2, borderColor: 'rgba(255,255,255,0.8)' },
+  circle: { position: 'absolute', left: 0, top: 0, borderWidth: 2, borderColor: withAlpha(color.shade.white, 0.8) },
   zoomRow: { flexDirection: 'row', alignItems: 'center', gap: space[16] },
   zoomText: { ...text.caption, color: color.text.secondary, minWidth: 48, textAlign: 'center' },
   actions: { alignSelf: 'stretch', gap: space[8] },

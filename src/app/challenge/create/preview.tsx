@@ -304,7 +304,7 @@ export default function CreatePreview() {
             maskElement={
               // Nur die Deckkraft zählt: deckend = Unschärfe, Loch = scharfes Fenster
               <Svg width={screenW} height={screenH}>
-                <Path d={frame} fillRule="evenodd" fill="#000" />
+                <Path d={frame} fillRule="evenodd" fill={color.shade.black} />
               </Svg>
             }
           >

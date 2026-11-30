@@ -15,9 +15,8 @@ import { isMono } from '../theme/look';
 import { color, radius, space, stroke, text, groundStyle } from '../theme/tokens';
 import { Avatar } from './AuthorRow';
 import { Button } from './Button';
-import { Frost } from './Glass';
+import { Dialog } from './Dialog';
 import { Icon } from './icons/Icon';
-import { KeyboardArea } from './Keyboard';
 import { Text } from './T';
 
 /**
@@ -307,19 +306,8 @@ export function ShareDialogHost() {
   }
 
   return (
-    <Frost scrim style={styles.backdrop} contentStyle={styles.fill}>
-      <Pressable style={StyleSheet.absoluteFill} accessibilityLabel={t('Schließen')} onPress={close} />
-      {/* Notizfeld: Auf dem Handy rückt der Dialog über die Tastatur */}
-      <KeyboardArea style={styles.center}>
-        <Frost style={styles.card} contentStyle={styles.inner}>
-          <View accessibilityRole="alert" accessibilityViewIsModal style={styles.alert}>
-            <Text style={[text.title, styles.title]}>{title}</Text>
-            {message ? <Text style={[text.body, styles.message]}>{message}</Text> : null}
-            <View style={styles.buttons}>{body}</View>
-          </View>
-        </Frost>
-      </KeyboardArea>
-    </Frost>
+    // Notizfeld: Auf dem Handy rückt der Dialog über die Tastatur
+    <Dialog title={title} message={message} onDismiss={close} avoidKeyboard buttons={body} />
   );
 }
 
@@ -436,15 +424,7 @@ function AllFriends({ friends, selected, onToggle, onDone }: { friends: User[]; 
 }
 
 const styles = StyleSheet.create({
-  backdrop: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, zIndex: 1000 },
-  fill: { flex: 1 },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: space[24] },
-  card: { width: '100%', maxWidth: 360, borderRadius: radius.xl, borderWidth: 1, borderColor: color.line.hairline },
-  inner: { padding: space[24] },
-  alert: { gap: space[8] },
-  title: { color: color.text.primary },
   message: { color: color.text.secondary },
-  buttons: { marginTop: space[16], gap: space[8] },
   spinner: { alignSelf: 'flex-start' },
   pressed: { opacity: 0.7 },
   label: { color: color.text.secondary, marginBottom: space[4] },

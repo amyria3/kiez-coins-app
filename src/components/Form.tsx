@@ -9,14 +9,14 @@ import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 
 import type { ImageSource } from '../data/types';
-import { color, radius, scheme, space, stroke, text, withAlpha, shapes } from '../theme/tokens';
+import { color, radius, scheme, size, space, stroke, text, withAlpha, shapes } from '../theme/tokens';
 import { isKlartext } from '../theme/look';
 import { useAccentColor, useFocusColor, useSpaceText, useToggleOffColor } from '../theme/signal';
 import { BlurView } from 'expo-blur';
 import { Glass, glassControls } from './Glass';
 import { fitShape, SWITCH_KNOB, SWITCH_TRACK } from './handSwitch';
 import { nudgeStyles, useNextField, type Nudge } from './Nudge';
-import { Icon } from './icons/Icon';
+import { Icon, type IconName } from './icons/Icon';
 import { IconButton } from './IconButton';
 import { t } from '../data/texts';
 
@@ -176,19 +176,45 @@ export function TextField({
   );
 }
 
-/** Figma „Chip“ (Selected?) */
-export function Chip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
+/**
+ * Figma „Chip“ (Selected?). Ein Chip für die ganze App (Daria, 2026-11-30: „Ja“ zu einer gemeinsamen Höhe): 44 hoch wie
+ * `size.touchTarget`, damit jeder Chip ohne Zielhilfe sicher zu treffen ist.
+ * Mit `selected` eine Auswahl (Radio), ohne `selected` ein kleiner Knopf, z. B. „Trennen“ neben „Verbunden“.
+ * `active`: Knopf hervorgehoben in der Akzentfarbe, z. B. offene Einrichtung beim Weiterposten.
+ * `iconEnd`: Pfeil hinter der Beschriftung, wenn der Chip weiterführt.
+ */
+export function Chip({
+  label,
+  selected,
+  active,
+  iconEnd,
+  link,
+  noTranslate,
+  onPress,
+}: {
+  label: string;
+  selected?: boolean;
+  active?: boolean;
+  iconEnd?: IconName;
+  link?: boolean;
+  noTranslate?: boolean;
+  onPress: () => void;
+}) {
   // Gewählt in der Akzentfarbe des Bereichs: lila, in „Me & Myself“ gelb (Daria, 2026-11-13)
   const accent = useAccentColor();
   const line = useSpaceText().primary;
+  const choice = selected !== undefined;
+  const on = choice ? selected : !!active;
+  const ink = on ? color.bg.screen : color.text.primary;
   return (
     <Pressable
-      accessibilityRole="radio"
-      accessibilityState={{ selected }}
+      accessibilityRole={choice ? 'radio' : link ? 'link' : 'button'}
+      accessibilityState={choice ? { selected } : undefined}
       onPress={onPress}
-      style={[styles.chip, { borderColor: line }, selected && { backgroundColor: accent, borderColor: accent }]}
+      style={({ pressed }) => [styles.chip, { borderColor: line }, on && { backgroundColor: accent, borderColor: accent }, !choice && pressed && styles.chipPressed]}
     >
-      <Text style={[text.body, { color: selected ? color.bg.screen : color.text.primary }]}>{label}</Text>
+      <Text noTranslate={noTranslate} style={[text.body, { color: ink }]}>{label}</Text>
+      {iconEnd ? <Icon name={iconEnd} size={14} color={ink} /> : null}
     </Pressable>
   );
 }
@@ -365,7 +391,7 @@ function HandSwitch({ label, value, onValueChange }: { label: string; value: boo
       </Svg>
       {/* Klartext: Spur mit gezeichneter Linie in Tinte, aus wäre sie weiß auf Weiß unsichtbar (Daria, 2026-11-29:
           „Switches nicht sichtbar“). Liegt über der Füllung, damit sie auch an bleibt. */}
-      {isKlartext && shapes.outlined ? (
+      {shapes.inkOutline ? (
         <Svg width={HAND_W} height={HAND_H} style={StyleSheet.absoluteFill} pointerEvents="none">
           <Path d={HAND_TRACK_LINE} transform={`translate(${stroke.primary / 2} ${stroke.primary / 2})`} fill="none" stroke={color.text.primary} strokeWidth={stroke.primary} />
         </Svg>
@@ -386,7 +412,7 @@ function HandSwitch({ label, value, onValueChange }: { label: string; value: boo
           {/* Dunkler Knopf in der Farbe des Hintergrunds (Daria, 2026-11-13) */}
           <Path d={HAND_KNOB} fill={color.bg.screen} />
           {/* Klartext: Knopf mit Linie, damit er auch auf der weißen Spur steht */}
-          {isKlartext && shapes.outlined ? (
+          {shapes.inkOutline ? (
             <Path d={HAND_KNOB_LINE} transform={`translate(${stroke.primary / 2} ${stroke.primary / 2})`} fill="none" stroke={color.text.primary} strokeWidth={stroke.primary} />
           ) : null}
         </Svg>
@@ -844,7 +870,10 @@ const styles = StyleSheet.create({
   helperError: { color: color.accent.error },
   chipGroup: { flexDirection: 'row', flexWrap: 'wrap', gap: space[8] },
   chip: {
-    minHeight: 44,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[4],
+    minHeight: size.touchTarget,
     paddingHorizontal: space[16],
     paddingVertical: space[12],
     borderRadius: radius.full,
@@ -853,6 +882,7 @@ const styles = StyleSheet.create({
     ...(shapes.outlined ? null : { borderColor: 'transparent', backgroundColor: shapes.fill }),
     justifyContent: 'center',
   },
+  chipPressed: { opacity: 0.7 },
   glassTrack: { width: SWITCH_W, height: SWITCH_H, borderRadius: SWITCH_H / 2, justifyContent: 'center' },
   glassKnobWrap: { position: 'absolute', left: 3, top: (SWITCH_H - KNOB) / 2 },
   glassKnob: { width: KNOB, height: KNOB, borderRadius: KNOB / 2 },
