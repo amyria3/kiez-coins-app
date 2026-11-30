@@ -92,6 +92,12 @@ function readShade(): Shade {
 }
 
 export const shade: Shade = readShade();
+/** Auswahl unter Dein Konto › Look, nur für Kiez */
+export const shades: { code: Shade; name: string }[] = [
+  { code: 'hell', name: 'Hell' },
+  { code: 'dunkel', name: 'Dunkel' },
+  { code: 'system', name: 'Wie das Gerät' },
+];
 /** Kiez bei Nacht: Klartext auf dunklem Grund. Nur Kiez hat eine dunkle Fassung. */
 export const isDark =
   isKlartext && (shade === 'dunkel' || (shade === 'system' && Appearance.getColorScheme() === 'dark'));
@@ -136,18 +142,22 @@ export function paintLookPage(page: { ground: string; ink: string; scheme: 'ligh
 }
 
 /** Look speichern und die App neu starten. Im Web fällt der Parameter `look` im Link dabei weg. */
-export async function setLook(next: Look) {
+export const setLook = (next: Look) => saveAndRestart(KEY, next, 'look');
+/** Erscheinungsbild speichern und die App neu starten, wie beim Look */
+export const setShade = (next: Shade) => saveAndRestart(SHADE_KEY, next, 'erscheinung');
+
+async function saveAndRestart(key: string, value: string, param: string) {
   if (Platform.OS === 'web') {
     if (typeof window === 'undefined') return;
     try {
-      window.localStorage.setItem(KEY, next);
+      window.localStorage.setItem(key, value);
     } catch {}
     const url = new URL(window.location.href);
-    url.searchParams.delete('look');
+    url.searchParams.delete(param);
     window.location.replace(url.toString());
     return;
   }
-  await SecureStore.setItemAsync(KEY, next);
+  await SecureStore.setItemAsync(key, value);
   try {
     await Updates.reloadAsync();
   } catch {

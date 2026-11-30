@@ -886,7 +886,7 @@ const klartextOverrides = {
  *   (Helmholtz-Kohlrausch), Lila am stärksten zurückgenommen, damit Senf, Rosa und Lila gleich laut stehen.
  * - Zettel bleiben Papier: Routine-Karten und Textblätter stehen hell mit Tinte darauf, gedämpft auf L 0,83 bis 0,88.
  * - Korn nur auf dem Grund (`grain`), Flächen bleiben glatt und heben sich so zusätzlich ab.
- * Kontraste (WCAG): Schrift 12,7 : 1 auf dem Grund, Nebenschrift 5,9 : 1 (5,2 : 1 auf Karten), Tinte auf jedem Marker über 8 : 1.
+ * Kontraste (WCAG): Schrift 12,8 : 1 auf dem Grund, Nebenschrift 6,0 : 1 (5,3 : 1 auf Karten), Tinte auf jedem Marker über 8 : 1.
  */
 const nacht = {
   /** Grund: Grau-Grün, L 0,25, C 0,011 (Daria 2026-11-30: „Grau grün“). Heller geht bis etwa L 0,28, dann fällt die Nebenschrift auf
@@ -898,9 +898,9 @@ const nacht = {
   surfacePressed: '#353B36',
   /** Feine Trennlinie */
   hairline: '#393F3A',
-  /** Schrift und Linien: Papier, 12,7 : 1 auf dem Grund */
+  /** Schrift und Linien: Papier, 12,8 : 1 auf dem Grund */
   ink: '#E9E6DD',
-  /** Nebenschrift: Papier gedämpft, 5,9 : 1 auf dem Grund, 5,2 : 1 auf der Fläche */
+  /** Nebenschrift: Papier gedämpft, 6,0 : 1 auf dem Grund, 5,3 : 1 auf der Fläche */
   inkSoft: '#A29E93',
   /** Tinte auf hellen Flächen: Marker, Zettel, Blätter */
   dark: '#0D0E19',

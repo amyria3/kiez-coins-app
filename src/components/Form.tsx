@@ -468,7 +468,7 @@ export function RadioOption({ label, selected, onPress }: { label: string; selec
       accessibilityRole="radio"
       accessibilityState={{ selected }}
       onPress={onPress}
-      style={[styles.radioOption, selected && { borderColor: accent }]}
+      style={[styles.radioOption, selected && (shapes.outlined ? { borderColor: accent } : { backgroundColor: shapes.fill })]}
     >
       <View style={[styles.radio, line, selected && { borderColor: accent }]}>{selected ? <View style={[styles.dot, { backgroundColor: accent }]} /> : null}</View>
       <Text style={[text.body, styles.flex, { color: color.text.primary }]}>{label}</Text>
@@ -500,7 +500,7 @@ export function CheckOption({
       accessibilityState={{ checked: selected, disabled: !!disabled }}
       onPress={onPress}
       disabled={disabled}
-      style={[styles.radioOption, selected && { borderColor: accent }, disabled && styles.switchDisabled]}
+      style={[styles.radioOption, selected && (shapes.outlined ? { borderColor: accent } : { backgroundColor: shapes.fill }), disabled && styles.switchDisabled]}
     >
       <View style={[styles.checkbox, line, selected && { borderColor: accent, backgroundColor: accent }]}>
         {selected ? <Icon name="check" size={14} color={color.bg.screen} /> : null}
