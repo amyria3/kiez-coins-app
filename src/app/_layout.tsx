@@ -1,8 +1,8 @@
 import { DesktopFrame } from '../components/DesktopNav';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AppState, Platform } from 'react-native';
 import { useFonts } from 'expo-font';
-import { SplashScreen, Stack, usePathname, useRouter, type Href } from 'expo-router';
+import { SplashScreen, Stack, useGlobalSearchParams, usePathname, useRouter, type Href } from 'expo-router';
 import { onPushOpen } from '../data/pushNative';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -139,6 +139,24 @@ export default function RootLayout() {
   );
 }
 
+/**
+ * Push für ein anderes Konto auf diesem Gerät (2026-11-30, Edge Function `push`): Der Link trägt `?konto=<id>`. Ist das
+ * Konto auf diesem Gerät angemeldet, wechselt die App dorthin. Nur zwischen Konten, die hier schon angemeldet sind;
+ * je Link ein Versuch.
+ */
+function useAccountFromLink() {
+  const { konto } = useGlobalSearchParams<{ konto?: string }>();
+  const { session, accounts, switchAccount } = useAuth();
+  const tried = useRef<string | null>(null);
+  const userId = session?.user.id;
+  useEffect(() => {
+    if (typeof konto !== 'string' || !userId || konto === userId || tried.current === konto) return;
+    if (!accounts.some((a) => a.userId === konto)) return;
+    tried.current = konto;
+    switchAccount(konto);
+  }, [konto, userId, accounts, switchAccount]);
+}
+
 function RootStack() {
   const { loading } = useAuth();
   // Neue Sprache: Navigation neu aufbauen, damit jeder Screen die neuen Texte zeigt. Nur bei einem Wechsel durch
@@ -164,6 +182,7 @@ function RootStack() {
   // Android-App: Tippen auf eine Push-Nachricht öffnet ihre Seite (Daria, 2026-11-16; Web macht das der Service Worker)
   const router = useRouter();
   useEffect(() => onPushOpen((url) => router.push(url as Href)), [router]);
+  useAccountFromLink();
   // Erst rendern, wenn die gespeicherte Sitzung gelesen ist, sonst springt der Start kurz ins Onboarding.
   setStartInfo(loading ? 'Anmeldung lädt' : 'App gerendert');
   if (loading && !intro) return <LoadingScreen />;
