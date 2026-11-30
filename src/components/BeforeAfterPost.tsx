@@ -20,6 +20,7 @@ import { useAccentColor } from '../theme/signal';
 import { LikeCount } from './LikeCount';
 import { BeforeAfterText } from './WithMentions';
 import { PhotoFade } from './PhotoFade';
+import { PhotoTag } from './PhotoTag';
 import { PostMeta, postPlace } from './PostMeta';
 
 /** Anteil des Vorher-Fotos an der Höhe: im Ruhezustand 1/3, vergrößert 5/6 (Daria, 23.10.2026) */
@@ -86,7 +87,7 @@ export function BeforeAfterPair({ before, after, beforeText, afterText, height, 
         >
           {before ? <Image source={before} style={StyleSheet.absoluteFill} contentFit="cover" /> : <TextFace value={beforeText} />}
           {dimBefore ? <View style={styles.dim} /> : null}
-          <Tag label="Vorher" />
+          <PhotoTag label="Vorher" style={styles.tag} />
         </Pressable>
       </Animated.View>
       {hasAfter ? (
@@ -102,7 +103,7 @@ export function BeforeAfterPair({ before, after, beforeText, afterText, height, 
           >
             {after ? <Image source={after} style={StyleSheet.absoluteFill} contentFit="cover" /> : <TextFace value={afterText} />}
             {dimAfter ? <View style={styles.dim} /> : null}
-            <Tag label="Nachher" />
+            <PhotoTag label="Nachher" style={styles.tag} />
           </Pressable>
         </Animated.View>
       ) : null}
@@ -138,15 +139,6 @@ function TextFace({ value }: { value?: string }) {
           {value}
         </Text>
       ) : null}
-    </View>
-  );
-}
-
-function Tag({ label }: { label: string }) {
-  return (
-    <View style={styles.tag}>
-      {photoTag.blur ? <BlurView intensity={30} tint="dark" style={StyleSheet.absoluteFill} /> : null}
-      <Text style={styles.tagText}>{t(label)}</Text>
     </View>
   );
 }
@@ -294,9 +286,8 @@ const styles = StyleSheet.create({
   faceText: { ...text.cardTitle, color: color.text.onAccent },
   dim: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: withAlpha(color.shade.black, 0.25) },
   seam: { position: 'absolute', left: 0, right: 0, height: 2, marginTop: -1, backgroundColor: color.bg.screen, ...groundStyle },
-  // Marke auf dem Foto: Form, Fläche und Schrift aus `photoTag` (2026-11-29)
-  tag: { ...photoTag.box, position: 'absolute', top: space[12], left: space[12], overflow: 'hidden' },
-  tagText: photoTag.label,
+  // Marke auf dem Foto (PhotoTag) oben links
+  tag: { top: space[12], left: space[12] },
   // Dauer an der Naht, rechts, halb über beiden Fotos
   duration: {
     ...photoTag.duration,
