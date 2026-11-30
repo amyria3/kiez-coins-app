@@ -122,6 +122,24 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [localDispatch]);
   loadRef.current = load;
 
+  /**
+   * Einen Beitrag im Hintergrund frisch laden (2026-11-30, „Knopf hängt“): Ist eine Änderung gespeichert, zeigt die App
+   * sie gleich, der Knopf ist fertig und Likes, Namen und Bildadressen kommen kurz danach nach. Pro Beitrag zählt nur
+   * das zuletzt begonnene Laden, damit ein älteres Ergebnis keinen neueren Stand überschreibt.
+   */
+  const refreshSeq = useRef(new Map<string, number>());
+  const refreshChallenge = useCallback(
+    async (id: string) => {
+      const mine = (refreshSeq.current.get(id) ?? 0) + 1;
+      refreshSeq.current.set(id, mine);
+      const gen = generation.current;
+      const { challenge, users } = await remote.loadChallenge(id, stateRef.current.currentUserId);
+      if (gen !== generation.current || refreshSeq.current.get(id) !== mine) return;
+      localDispatch({ type: 'challengeLoaded', id, challenge, users });
+    },
+    [localDispatch],
+  );
+
   const dispatch = useCallback(
     (action: Action) => {
       const before = stateRef.current;
@@ -272,17 +290,21 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       }
       try {
         await remote.publishDraft(id, deadline);
-        const { challenge, users } = await remote.loadChallenge(id, s.currentUserId);
-        localDispatch({ type: 'challengeLoaded', id, challenge, users });
-        return id;
       } catch (error) {
         throw new remote.ShownError(remote.errorText(error));
       }
+      // Veröffentlicht ist er jetzt. Gleich so zeigen, die Einzelheiten lädt die App im Hintergrund (2026-11-30).
+      const saved = stateRef.current.challenges.find((c) => c.id === id);
+      if (saved) localDispatch({ type: 'challengeLoaded', id, challenge: { ...saved, status: 'open', deadline, createdAt: new Date().toISOString() }, users: [] });
+      void refreshChallenge(id).catch(() => undefined);
+      return id;
     },
-    [saveDraft, localDispatch],
+    [saveDraft, localDispatch, refreshChallenge],
   );
 
   const groupApi = useMemo<GroupApi>(() => {
+    const setGroups = (change: (groups: Group[]) => Group[]) =>
+      localDispatch({ type: 'setGroups', groups: change(stateRef.current.groups) });
     // Live: Funktion in Supabase, danach alles neu laden. Demo: nur lokal.
     const live = async <T,>(run: () => Promise<T>): Promise<T> => {
       try {
@@ -293,8 +315,23 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         throw new remote.ShownError(remote.errorText(error));
       }
     };
-    const setGroups = (change: (groups: Group[]) => Group[]) =>
-      localDispatch({ type: 'setGroups', groups: change(stateRef.current.groups) });
+    /**
+     * Live, wenn die Seite schon weiß, wie es danach aussieht (2026-11-30, „Knopf hängt“): `change` zeigt die Änderung,
+     * das Neuladen läuft im Hintergrund. `first`: sofort zeigen und bei einem Fehler zurücknehmen (Schalter, Motto);
+     * sonst erst, wenn die Datenbank es bestätigt hat (Verlassen, Entfernen, Rolle übertragen).
+     */
+    const liveShown = async (run: () => Promise<void>, change: (groups: Group[]) => Group[], first = false) => {
+      const before = stateRef.current.groups;
+      if (first) setGroups(change);
+      try {
+        await run();
+      } catch (error) {
+        if (first) setGroups(() => before);
+        throw new remote.ShownError(remote.errorText(error));
+      }
+      if (!first) setGroups(change);
+      void load(stateRef.current.currentUserId);
+    };
     const isDemo = () => stateRef.current.mode === 'demo';
     const me = () => stateRef.current.currentUserId;
     return {
@@ -320,36 +357,39 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         return group.id;
       },
       leave: async (groupId) => {
-        if (!isDemo()) return live(() => remote.groupActions.leave(groupId));
-        setGroups((groups) => groups.filter((g) => g.id !== groupId));
+        const change = (groups: Group[]) => groups.filter((g) => g.id !== groupId);
+        if (!isDemo()) return liveShown(() => remote.groupActions.leave(groupId), change);
+        setGroups(change);
       },
       removeMember: async (groupId, userId) => {
-        if (!isDemo()) return live(() => remote.groupActions.removeMember(groupId, userId));
-        setGroups((groups) =>
-          groups.map((g) => (g.id === groupId ? { ...g, members: g.members.filter((m) => m.userId !== userId) } : g)),
-        );
+        const change = (groups: Group[]) =>
+          groups.map((g) => (g.id === groupId ? { ...g, members: g.members.filter((m) => m.userId !== userId) } : g));
+        if (!isDemo()) return liveShown(() => remote.groupActions.removeMember(groupId, userId), change);
+        setGroups(change);
       },
       transferFounder: async (groupId, userId) => {
-        if (!isDemo()) return live(() => remote.groupActions.transferFounder(groupId, userId));
-        setGroups((groups) =>
+        const change = (groups: Group[]) =>
           groups.map((g) =>
             g.id === groupId
               ? {
                   ...g,
                   founderId: userId,
-                  members: g.members.map((m) => ({ ...m, role: m.userId === userId ? 'founder' : 'member' })),
+                  members: g.members.map((m) => ({ ...m, role: m.userId === userId ? ('founder' as const) : ('member' as const) })),
                 }
               : g,
-          ),
-        );
+          );
+        if (!isDemo()) return liveShown(() => remote.groupActions.transferFounder(groupId, userId), change);
+        setGroups(change);
       },
       setLeaderboard: async (groupId, show) => {
-        if (!isDemo()) return live(() => remote.groupActions.setLeaderboard(groupId, show));
-        setGroups((groups) => groups.map((g) => (g.id === groupId ? { ...g, showLeaderboard: show } : g)));
+        const change = (groups: Group[]) => groups.map((g) => (g.id === groupId ? { ...g, showLeaderboard: show } : g));
+        if (!isDemo()) return liveShown(() => remote.groupActions.setLeaderboard(groupId, show), change, true);
+        setGroups(change);
       },
       setMotto: async (groupId, motto) => {
-        if (!isDemo()) return live(() => remote.groupActions.setMotto(groupId, motto));
-        setGroups((groups) => groups.map((g) => (g.id === groupId ? { ...g, motto: motto.trim() || undefined } : g)));
+        const change = (groups: Group[]) => groups.map((g) => (g.id === groupId ? { ...g, motto: motto.trim() || undefined } : g));
+        if (!isDemo()) return liveShown(() => remote.groupActions.setMotto(groupId, motto), change, true);
+        setGroups(change);
       },
       createTask: async (task) => {
         const s = stateRef.current;
@@ -413,18 +453,28 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     const isDemo = () => stateRef.current.mode === 'demo';
     const find = (id: string) => stateRef.current.challenges.find((c) => c.id === id);
     const put = (challenge: Challenge) => localDispatch({ type: 'challengeLoaded', id: challenge.id, challenge, users: [] });
-    // Live: Funktion in Supabase, danach den Beitrag neu laden
-    const live = async (id: string, run: () => Promise<unknown>) => {
-      const s = stateRef.current;
+    /**
+     * Live: Funktion in Supabase. Danach zeigt die App gleich den Stand, den die Datenbank jetzt hat (`local`, wie in der
+     * Demo), und lädt den Beitrag im Hintergrund nach (2026-11-30, „Knopf hängt“). Vorher wartete jeder Knopf auch auf das
+     * Neuladen. Fehlt der Beitrag lokal, wartet der Knopf wie bisher auf das Laden.
+     */
+    const live = async (id: string, run: () => Promise<unknown>, local: (c: Challenge) => Challenge) => {
       try {
         await run();
-        const { challenge, users } = await remote.loadChallenge(id, s.currentUserId);
-        localDispatch({ type: 'challengeLoaded', id, challenge, users });
       } catch (error) {
         throw new remote.ShownError(remote.errorText(error));
       }
+      const c = find(id);
+      if (!c) {
+        await refreshChallenge(id).catch((error) => {
+          throw new remote.ShownError(remote.errorText(error));
+        });
+        return;
+      }
+      put(local(c));
+      void refreshChallenge(id).catch(() => undefined);
     };
-    const editDemo = (c: Challenge, edit: remote.BeforeAfterEdit): Challenge => ({
+    const editLocal = (c: Challenge, edit: remote.BeforeAfterEdit): Challenge => ({
       ...c,
       title: edit.title === undefined ? c.title : edit.title.trim().slice(0, 60),
       beforeText: edit.beforeText === undefined ? c.beforeText : edit.beforeText.trim() || undefined,
@@ -433,19 +483,48 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       imageAfter: edit.afterPhoto ?? c.imageAfter,
       image: edit.beforePhoto ?? c.imageBefore,
     });
+    const startTimerLocal = (c: Challenge): Challenge => {
+      if (c.timerStartedAt) return c;
+      const start = new Date();
+      return { ...c, timerStartedAt: start.toISOString(), ...(c.status === 'open' ? { deadline: new Date(start.getTime() + remote.BEFORE_AFTER_MAX_MS).toISOString() } : null) };
+    };
+    const stopTimerLocal = (c: Challenge): Challenge => ({
+      ...c,
+      timerStartedAt: undefined,
+      ...(c.status === 'open' ? { deadline: new Date(Math.max(Date.parse(c.createdAt) + 7 * 24 * 3600_000, Date.now())).toISOString() } : null),
+    });
+    const finishLocal = (found: Challenge, edit?: remote.BeforeAfterEdit): Challenge => {
+      const c = edit ? editLocal(found, edit) : found;
+      const now = Date.now();
+      const end = c.timerStartedAt ? Math.min(now, Date.parse(c.timerStartedAt) + remote.BEFORE_AFTER_MAX_MS) : now;
+      return {
+        ...c,
+        status: 'open',
+        title: c.title.trim() || 'Me-Challenge',
+        text: beforeAfterBody(c),
+        image: c.imageAfter ?? c.imageBefore,
+        finishedAt: new Date(end).toISOString(),
+        // Offene Me-Challenge behält ihre Zeit, ein alter Entwurf bekommt die des Postens
+        createdAt: c.status === 'draft' ? new Date(now).toISOString() : c.createdAt,
+        deadline: new Date(now).toISOString(),
+      };
+    };
     return {
       start: async (input) => {
         const s = stateRef.current;
         if (!isDemo()) {
+          let challenge: Challenge;
           try {
-            const challenge = await remote.startBeforeAfter(s.currentUserId, input);
-            localDispatch({ type: 'create', challenge });
-            void attachRoutinePost(challenge.id);
-            void attachShowcasePost(challenge.id);
-            return challenge.id;
+            challenge = await remote.startBeforeAfter(s.currentUserId, input);
           } catch (error) {
             throw new remote.ShownError(remote.errorText(error));
           }
+          localDispatch({ type: 'create', challenge });
+          void attachRoutinePost(challenge.id);
+          void attachShowcasePost(challenge.id);
+          // Namen erwähnter Personen kommen im Hintergrund dazu
+          void refreshChallenge(challenge.id).catch(() => undefined);
+          return challenge.id;
         }
         const challenge: Challenge = {
           id: `vorher-nachher-${Date.now()}`,
@@ -471,54 +550,36 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         return challenge.id;
       },
       startTimer: async (id) => {
-        if (!isDemo()) return live(id, () => remote.startBeforeAfterTimer(id));
+        if (!isDemo()) return live(id, () => remote.startBeforeAfterTimer(id), startTimerLocal);
         const c = find(id);
-        if (c && !c.timerStartedAt) {
-          const start = new Date();
-          put({ ...c, timerStartedAt: start.toISOString(), ...(c.status === 'open' ? { deadline: new Date(start.getTime() + remote.BEFORE_AFTER_MAX_MS).toISOString() } : null) });
-        }
+        if (c) put(startTimerLocal(c));
       },
       stopTimer: async (id) => {
-        if (!isDemo()) return live(id, () => remote.stopBeforeAfterTimer(id));
+        if (!isDemo()) return live(id, () => remote.stopBeforeAfterTimer(id), stopTimerLocal);
         const c = find(id);
-        if (c)
-          put({
-            ...c,
-            timerStartedAt: undefined,
-            ...(c.status === 'open' ? { deadline: new Date(Math.max(Date.parse(c.createdAt) + 7 * 24 * 3600_000, Date.now())).toISOString() } : null),
-          });
+        if (c) put(stopTimerLocal(c));
       },
       update: async (id, edit) => {
-        if (!isDemo()) return live(id, () => remote.updateBeforeAfter(stateRef.current.currentUserId, id, edit));
+        if (!isDemo()) return live(id, () => remote.updateBeforeAfter(stateRef.current.currentUserId, id, edit), (c) => editLocal(c, edit));
         const c = find(id);
-        if (c) put(editDemo(c, edit));
+        if (c) put(editLocal(c, edit));
       },
       finish: async (id, edit) => {
         if (!isDemo()) {
-          return live(id, async () => {
-            if (edit) await remote.updateBeforeAfter(stateRef.current.currentUserId, id, edit);
-            await remote.finishBeforeAfter(id);
-          });
+          return live(
+            id,
+            async () => {
+              if (edit) await remote.updateBeforeAfter(stateRef.current.currentUserId, id, edit);
+              await remote.finishBeforeAfter(id);
+            },
+            (c) => finishLocal(c, edit),
+          );
         }
         const found = find(id);
-        if (!found) return;
-        const c = edit ? editDemo(found, edit) : found;
-        const now = Date.now();
-        const end = c.timerStartedAt ? Math.min(now, Date.parse(c.timerStartedAt) + remote.BEFORE_AFTER_MAX_MS) : now;
-        put({
-          ...c,
-          status: 'open',
-          title: c.title.trim() || 'Me-Challenge',
-          text: beforeAfterBody(c),
-          image: c.imageAfter ?? c.imageBefore,
-          finishedAt: new Date(end).toISOString(),
-          // Offene Me-Challenge behält ihre Zeit, ein alter Entwurf bekommt die des Postens
-          createdAt: c.status === 'draft' ? new Date(now).toISOString() : c.createdAt,
-          deadline: new Date(now).toISOString(),
-        });
+        if (found) put(finishLocal(found, edit));
       },
     };
-  }, [localDispatch]);
+  }, [localDispatch, refreshChallenge]);
 
   const value = useMemo(
     () => ({ ...state, groups: state.groups.filter(isListedGroup), allGroups: state.groups, dispatch, load, createChallenge, saveDraft, publishDraft, groupApi, unblock, beforeAfter }),
