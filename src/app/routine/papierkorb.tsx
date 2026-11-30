@@ -33,9 +33,10 @@ export default function Papierkorb() {
   // Schmale Vorlage wie der Tag (Daria, 2026-11-30: „Hier schmales Layout“): Name und „Zurückholen“ stehen nah
   // beieinander statt 400 px auseinander, die Luft geht nach außen
   // Seit 2026-12-01 („Immer noch zu viel Platz, brauchen wir ein weiteres Layout?“): Keine neue Vorlage, die Mitte
-  // nimmt die gemessene Breite der Liste an, höchstens die des Tages, mindestens die Säule der Abschlussseiten (320)
+  // nimmt die gemessene Breite der Liste an, höchstens die des Tages. Ohne Mindestbreite (bis 2026-12-01 320): Die Liste ist schmaler, rechts lagen sonst 48 px
+  // mehr Luft als links (Daria: „Trügt der Schein?“)
   const [listW, setListW] = useState(0);
-  useDesktopContentWidth(desktop ? Math.min(DESKTOP_DAY_WIDTH, Math.max(MIN_COLUMN, Math.ceil(listW))) + 2 * gutter : undefined);
+  useDesktopContentWidth(desktop ? Math.min(DESKTOP_DAY_WIDTH, Math.ceil(listW) || DESKTOP_DAY_WIDTH) + 2 * gutter : undefined);
   const [items, setItems] = useState<EndedReminder[] | null | undefined>(undefined);
   const [busy, setBusy] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
@@ -87,8 +88,6 @@ export default function Papierkorb() {
     </SubScreen>
   );
 }
-
-const MIN_COLUMN = 320;
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: space[16], paddingVertical: space[8] },
