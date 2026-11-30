@@ -29,7 +29,7 @@ export const styles = StyleSheet.create({
     gap: space[6],
     ...(color.routine.cardLine ? { borderWidth: 1, borderColor: color.routine.cardLine } : null),
     ...(color.routine.cardRaised
-      ? { shadowColor: '#000', shadowOpacity: 0.06, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 1 }
+      ? { shadowColor: color.shade.black, shadowOpacity: 0.06, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 1 }
       : null),
   },
   cardBody: { gap: space[6] },
@@ -97,7 +97,7 @@ export const styles = StyleSheet.create({
   dragFaceLabel: { alignItems: 'center', gap: space[4] },
   dragFaceText: { ...text.listTitle },
   cardLifted: {
-    shadowColor: '#000',
+    shadowColor: color.shade.black,
     shadowOpacity: 0.35,
     shadowRadius: 14,
     shadowOffset: { width: 0, height: 10 },
@@ -140,7 +140,7 @@ export const styles = StyleSheet.create({
     backgroundColor: color.bg.screen,
     borderBottomLeftRadius: radius.xl,
     borderBottomRightRadius: radius.xl,
-    shadowColor: '#000',
+    shadowColor: color.shade.black,
     shadowOpacity: 0.45,
     shadowRadius: 18,
     shadowOffset: { width: 0, height: 12 },
@@ -262,7 +262,7 @@ export const stackStyles = StyleSheet.create({
     ...(isKlartext
       ? null
       : handDrawn
-      ? { shadowColor: '#000', shadowOpacity: 0.42, shadowRadius: 14, shadowOffset: { width: 0, height: 8 } }
+      ? { shadowColor: color.shade.black, shadowOpacity: 0.42, shadowRadius: 14, shadowOffset: { width: 0, height: 8 } }
       : { borderWidth: stroke.thin, borderColor: color.text.primary }),
   },
   cover: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: radius.md },

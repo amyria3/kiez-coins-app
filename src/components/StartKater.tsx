@@ -12,8 +12,6 @@ import { BILDMARKE_SVG, WORDMARK_LETTERS } from './icons/wordmarkLetters';
 const MARK_W = 105;
 const MARK_H = 24;
 const CAT = { x: 0, y: 1, size: 22 };
-/** Schriftfarbe wie in assets/marke/wortbildmarke.svg */
-const INK = '#7E94FF';
 
 const CAT_IN_MS = 750;
 /** Buchstaben starten, wenn der Kater fast da ist */
@@ -186,7 +184,7 @@ export function StartKater({ loaded, onDone }: { loaded: boolean; onDone: () => 
                 ]}
               >
                 <Svg width={w} height={logoHeight} viewBox={`${l.x0} 0 ${l.x1 - l.x0} ${MARK_H}`}>
-                  <Path d={l.d} fill={INK} />
+                  <Path d={l.d} fill={color.start.wordmark} />
                 </Svg>
               </Animated.View>
             );

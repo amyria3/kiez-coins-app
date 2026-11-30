@@ -6,7 +6,7 @@ import { Image } from 'expo-image';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { color, motion, page, radius, size, space, text, scheme } from '../theme/tokens';
+import { color, motion, page, radius, size, space, text, scheme, withAlpha } from '../theme/tokens';
 import { isMono } from '../theme/look';
 import { useAppDimensions, useDesktop, usePageGutter, useReachesEdge } from '../theme/layout';
 import { useDesktopContentWidth } from './DesktopNav';
@@ -717,8 +717,8 @@ const styles = StyleSheet.create({
   dotActive: { backgroundColor: color.text.primary, width: 16 },
   screen: { flex: 1, backgroundColor: color.bg.screen },
   // Kante links, wenn die Seite über dem Feed zur Seite gleitet
-  screenEdge: { boxShadow: '-8px 0 24px rgba(0,0,0,0.35)' },
-  underDim: { backgroundColor: '#000' },
+  screenEdge: { boxShadow: `-8px 0 24px ${withAlpha(color.shade.black, 0.35)}` },
+  underDim: { backgroundColor: color.shade.black },
   flex: { flex: 1 },
   // Platz unter der schwebenden Leiste, wie TAB_BAR_SPACE in TabBar.tsx plus Home-Balken
   pageHead: { minHeight: page.head.minHeight, paddingTop: page.head.paddingTop, marginTop: -space[16], marginBottom: space[8], justifyContent: 'flex-end', paddingBottom: space[16], overflow: 'hidden' },

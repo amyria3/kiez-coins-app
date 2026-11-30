@@ -34,4 +34,56 @@ module.exports = defineConfig([
       ],
     },
   },
+  {
+    // Looks über Tokens (Daria, 2026-11-30: „Kiez und Mono teilen sich Layout und Spacing, Abweichungen erfolgen über das
+    // Theme“): Komponenten lesen Werte aus src/theme/tokens.ts und fragen nie nach dem Look. Die Liste unten sind die
+    // Dateien, die das noch tun; sie wird mit jedem Umbauschritt kürzer und kommt nie dazu.
+    files: ['src/**/*.{ts,tsx}'],
+    ignores: [
+      'src/theme/**',
+      'src/app/me.tsx',
+      'src/app/schaufenster/[id]/index.tsx',
+      'src/components/Badges.tsx',
+      'src/components/BeforeAfterPost.tsx',
+      'src/components/ChallengePost.tsx',
+      'src/components/ChatThreadView.tsx',
+      'src/components/Content.tsx',
+      'src/components/Form.tsx',
+      'src/components/KaterStage.tsx',
+      'src/components/ProgressCard.tsx',
+      'src/components/Screen.tsx',
+      'src/components/Segments.tsx',
+      'src/components/ShareDialog.tsx',
+      'src/components/ShipWaves.tsx',
+      'src/components/ShowcasePlaceholder.tsx',
+      'src/components/ShowcaseSearch.tsx',
+      'src/components/WithMentions.tsx',
+      'src/components/feed/GalleryFrame.tsx',
+      'src/components/handShape.ts',
+      'src/components/handSwitch.ts',
+      'src/components/icons/Brand.tsx',
+      'src/components/icons/Icon.tsx',
+      'src/components/icons/katerAvatarSvg.ts',
+      'src/components/routine/calendar.tsx',
+      'src/components/routine/cards.tsx',
+      'src/components/routine/monthWide.tsx',
+      'src/components/routine/shared.tsx',
+      'src/components/routine/stack.tsx',
+      'src/components/routine/styles.ts',
+    ],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['**/theme/look'],
+              importNames: ['isMono', 'isKlartext', 'isLight', 'handDrawn'],
+              message: 'Nicht nach dem Look fragen: Wert als Token in src/theme/tokens.ts anlegen (z. B. `navBar`, `page`).',
+            },
+          ],
+        },
+      ],
+    },
+  },
 ]);

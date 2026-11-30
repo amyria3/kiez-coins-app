@@ -87,7 +87,7 @@ const styles = StyleSheet.create({
     borderColor: color.line.hairline,
     overflow: 'hidden',
     elevation: 24,
-    shadowColor: '#000',
+    shadowColor: color.shade.black,
     shadowOpacity: 0.4,
     shadowRadius: 16,
     shadowOffset: { width: 0, height: 8 },
