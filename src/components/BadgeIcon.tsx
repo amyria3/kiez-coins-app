@@ -2,7 +2,7 @@ import { View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 
 import { badgeMeta, badgeTitle, type BadgeKind } from '../data/badges';
-import { color } from '../theme/tokens';
+import { color, shapes } from '../theme/tokens';
 import { KIEZ_BADGE_SVGS } from './icons/badgeSvgs';
 
 /**
@@ -99,7 +99,7 @@ export function BadgeIcon({
         accessibilityLabel={badgeTitle(kind, number)}
         style={{ width: size, height: size }}
       >
-        {ring && size < 80 ? (
+        {ring && shapes.cutout && size < 80 ? (
           // Farbkreis in Small je Abzeichen aus badgeSvgs (Raster, Daria 2026-11-27)
           <View
             style={{
