@@ -1,6 +1,6 @@
 // Reine Logik zu „Neu anfangen“ und zur Frage des Katers (Daria, 2026-11-30), ohne Speicher und Netz.
 // Getestet in tests/checkIn.test.ts.
-import { canPostpone, canSkip, dueToday, kindOf } from './reminderDates';
+import { dueToday, kindOf } from './reminderDates';
 import type { Reminder } from './reminders';
 
 /**
@@ -35,18 +35,9 @@ export function sickPlan(list: Reminder[], now = new Date()): { skip: Reminder[]
 }
 
 /**
- * „Geht so“: Das Nötigste bleibt, der Rest geht auf morgen. Das Nötigste sind die Termine von heute, ohne Termine
- * die erste offene Aufgabe. Was sich schieben lässt, wandert auf morgen; feste Wochentage setzen stattdessen einmal
- * aus, wenn sie dürfen.
+ * „Geht so“ (Daria, 2026-11-30: „Alles zu verschieben ist doof“, „,Geht so‘ ist kein Krankenhausaufenthalt“): Der
+ * Kater verschiebt nichts. Er nennt die Vorhaben, die heute noch anstehen, ohne Termine; nach denen fragt er einzeln.
  */
-export function easyPlan(list: Reminder[], now = new Date()): { keep: Reminder[]; postpone: Reminder[]; skip: Reminder[] } {
-  const due = list.filter((r) => dueToday(r, now));
-  const termine = due.filter((r) => kindOf(r) === 'termin');
-  const keep = termine.length ? termine : due.slice(0, 1);
-  const rest = due.filter((r) => !keep.includes(r));
-  return {
-    keep,
-    postpone: rest.filter((r) => canPostpone(r, now)),
-    skip: rest.filter((r) => !canPostpone(r, now) && canSkip(r, now)),
-  };
+export function easyPlan(list: Reminder[], now = new Date()): Reminder[] {
+  return list.filter((r) => dueToday(r, now) && kindOf(r) !== 'termin');
 }

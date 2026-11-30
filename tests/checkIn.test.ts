@@ -33,14 +33,7 @@ describe('sickPlan', () => {
 });
 
 describe('easyPlan', () => {
-  it('behält Termine, schiebt und setzt den Rest aus', () => {
-    const plan = easyPlan([joga, klavier, zahnarzt], NOW);
-    assert.deepEqual(plan.keep.map((x) => x.want), ['Zahnarzt']);
-    assert.deepEqual(plan.postpone.map((x) => x.want), ['Klavier']);
-    assert.deepEqual(plan.skip.map((x) => x.want), ['Joga']);
-  });
-  it('ohne Termin bleibt die erste Aufgabe', () => {
-    const plan = easyPlan([joga, klavier], NOW);
-    assert.deepEqual(plan.keep.map((x) => x.want), ['Joga']);
+  it('nennt die Vorhaben von heute ohne Termine und verschiebt nichts', () => {
+    assert.deepEqual(easyPlan([joga, klavier, zahnarzt, altglas], NOW).map((x) => x.want), ['Joga', 'Klavier']);
   });
 });
