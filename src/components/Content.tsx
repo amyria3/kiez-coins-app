@@ -682,6 +682,7 @@ export function KaterCard({
   onClose,
   accessibilityHint,
   floating,
+  then,
 }: {
   children: ReactNode;
   title?: string;
@@ -691,6 +692,11 @@ export function KaterCard({
   accessibilityHint?: string;
   /** Schwebt über anderem Inhalt: Blase deckend statt durchscheinend */
   floating?: boolean;
+  /**
+   * Weitere Nachrichten des Katers, je eine eigene Blase darunter, die nacheinander erscheinen wie im Chat. Der Kater
+   * sitzt einmal neben der letzten (Daria, 2026-11-30: „3 Nachrichten“ auf „Neu anfangen“).
+   */
+  then?: string[];
 }) {
   // Texte aus dem CMS (Tabelle app_texts). Nur reiner Text lässt sich ersetzen; Texte mit Namen
   // setzen die Screens selbst über t() mit Platzhaltern zusammen.
@@ -702,32 +708,54 @@ export function KaterCard({
   // Die Blase bekommt den Verlauf des Kater-Kreises und atmet im selben Takt mit ihm
   const katerFancy = bubbles.kater === 'fancy';
   const breath = useKaterBreath(katerFancy);
+  const bubble = (content: ReactNode, opts: { title?: string; close?: boolean; tail: boolean; seed: number; wide: boolean }) => (
+    <Pressable accessibilityRole={role} accessibilityHint={accessibilityHint} onPress={onPress} disabled={!onPress} style={[styles.katerBubble, opts.wide && styles.katerBubbleInColumn, floating && styles.katerBubbleSolid, katerFancy && styles.katerBubbleGradient, drawn && styles.katerBubbleDrawn]}>
+      {/* Klartext: Blase mit gezeichneter Linie wie die Hinweise (Daria, 2026-11-29: „Bewusste abweichung, dass diese Sprechblase keinen Rand hat?“).
+          Weiß statt Gelb: Gelb mit Linie wirkte wie ein Klebezettel neben dem lila Kater („nicht zufrieden, irgendwie“) */}
+      {drawn ? <HandFrame fill={color.bg.screen} line={color.text.primary} seed={opts.seed} tail={opts.tail} /> : null}
+      {katerFancy ? <FancyFill pulse={breath} /> : null}
+      <View style={styles.speechTexts}>
+        {opts.title ? <Text style={styles.speechTitle}>{opts.title}</Text> : null}
+        <Text style={styles.katerText}>{content}</Text>
+      </View>
+      {opts.close && onClose ? (
+        <IconButton
+          icon="close"
+          iconSize={14}
+          iconColor={KATER_CLOSE}
+          accessibilityLabel={tx('Hinweis schließen')}
+          onPress={onClose}
+          style={styles.katerClose}
+        />
+      ) : null}
+    </Pressable>
+  );
 
+  if (!then?.length) {
+    return (
+      <View style={styles.katerRow}>
+        <KaterCircle size={KATER_AVATAR} pulse={katerFancy ? breath : undefined} />
+        {bubble(children, { title, close: true, tail: true, seed: 1, wide: false })}
+      </View>
+    );
+  }
   return (
     <View style={styles.katerRow}>
       <KaterCircle size={KATER_AVATAR} pulse={katerFancy ? breath : undefined} />
-      <Pressable accessibilityRole={role} accessibilityHint={accessibilityHint} onPress={onPress} disabled={!onPress} style={[styles.katerBubble, floating && styles.katerBubbleSolid, katerFancy && styles.katerBubbleGradient, drawn && styles.katerBubbleDrawn]}>
-        {/* Klartext: Blase mit gezeichneter Linie wie die Hinweise (Daria, 2026-11-29: „Bewusste abweichung, dass diese Sprechblase keinen Rand hat?“).
-            Weiß statt Gelb: Gelb mit Linie wirkte wie ein Klebezettel neben dem lila Kater („nicht zufrieden, irgendwie“) */}
-        {drawn ? <HandFrame fill={color.bg.screen} line={color.text.primary} seed={1} tail /> : null}
-        {katerFancy ? <FancyFill pulse={breath} /> : null}
-        <View style={styles.speechTexts}>
-          {title ? <Text style={styles.speechTitle}>{title}</Text> : null}
-          <Text style={styles.katerText}>{children}</Text>
-        </View>
-        {onClose ? (
-          <IconButton
-            icon="close"
-            iconSize={14}
-            iconColor={KATER_CLOSE}
-            accessibilityLabel={tx('Hinweis schließen')}
-            onPress={onClose}
-            style={styles.katerClose}
-          />
-        ) : null}
-      </Pressable>
+      <View style={styles.katerColumn}>
+        {bubble(children, { title, close: true, tail: false, seed: 1, wide: true })}
+        {then.map((line, i) => (
+          <KaterLaterIn key={i}>{bubble(tx(line), { tail: i === then.length - 1, seed: i + 2, wide: true })}</KaterLaterIn>
+        ))}
+      </View>
     </View>
   );
+}
+
+/** Nächste Nachricht des Katers: erscheint nach der davor (useMessageIn) */
+function KaterLaterIn({ children }: { children: ReactNode }) {
+  const { opacity } = useMessageIn();
+  return <Animated.View style={{ opacity, alignSelf: 'flex-start', maxWidth: '100%' }}>{children}</Animated.View>;
 }
 
 /**
@@ -1026,6 +1054,9 @@ const styles = StyleSheet.create({
   },
   speechTexts: { flex: 1, gap: space[4] },
   katerRow: { flexDirection: 'row', alignItems: 'flex-end', gap: space[8] },
+  // Mehrere Nachrichten: Spalte statt Blase nimmt die 88 %, dazwischen der kleine Abstand derselben Seite
+  katerColumn: { flexShrink: 1, maxWidth: '88%', gap: CHAT_GAP_SAME, alignItems: 'flex-start' },
+  katerBubbleInColumn: { maxWidth: '100%' },
   katerBubble: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -594,29 +594,55 @@ export function DayHead({ label, index, count, onDay }: { label: string; index: 
  * und kippt zur anderen Seite.
  */
 export function SortButton({ on, onPress }: { on: boolean; onPress: () => void }) {
+  return (
+    <Drifting tilt={on ? 1 : 0} angles={['-5deg', '4deg']} style={styles.sort}>
+      <HandButton label={on ? 'Alles zusammen' : 'Nach Typ sortieren'} onPress={onPress} tone={color.text.primary} glyph={(ink) => <SortGlyph up={on} ink={ink} />} />
+    </Drifting>
+  );
+}
+
+/**
+ * Schräger Knopf, der langsam ein paar Punkte hin und her schwirrt (Daria, 2026-11-28, für „Nach Typ sortieren“; seit
+ * 2026-11-30 auch „Neu anfangen“: „einer dieser runden schrägen, die rumschweben“). `tilt` 0 oder 1 wählt die Neigung
+ * aus `angles` und federt dazwischen. `reach` vergrößert den Weg, z. B. für einen Knopf, der am Handy über den Rand
+ * hinausschwebt. `phase` versetzt den Weg, damit zwei Knöpfe auf einer Seite nicht im Gleichschritt schwirren. Mit
+ * „Bewegung reduzieren“ steht er still.
+ */
+export function Drifting({
+  tilt: tiltTo = 0,
+  angles,
+  reach = 1,
+  phase = 0,
+  style,
+  children,
+}: {
+  tilt?: number;
+  angles: [string, string];
+  reach?: number;
+  phase?: number;
+  style?: object;
+  children: ReactNode;
+}) {
   const reduce = useReduceMotion();
   const drift = useRef(new Animated.Value(0)).current;
-  const tilt = useRef(new Animated.Value(on ? 1 : 0)).current;
+  const tilt = useRef(new Animated.Value(tiltTo)).current;
   useEffect(() => {
     if (reduce) return;
     const step = (to: number, ms: number) => Animated.timing(drift, { toValue: to, duration: ms, useNativeDriver: Platform.OS !== 'web' });
-    const loop = Animated.loop(Animated.sequence([step(1, 1600), step(-0.6, 1400), step(0.4, 1300), step(0, 1500)]));
+    const steps = [step(1, 1600), step(-0.6, 1400), step(0.4, 1300), step(0, 1500)];
+    const loop = Animated.loop(Animated.sequence([...steps.slice(phase), ...steps.slice(0, phase)]));
     loop.start();
     return () => loop.stop();
-  }, [reduce, drift]);
+  }, [reduce, drift, phase]);
   useEffect(() => {
-    Animated.spring(tilt, { toValue: on ? 1 : 0, ...SPRING, useNativeDriver: Platform.OS !== 'web' }).start();
-  }, [on, tilt]);
+    Animated.spring(tilt, { toValue: tiltTo, ...SPRING, useNativeDriver: Platform.OS !== 'web' }).start();
+  }, [tiltTo, tilt]);
   const transform = [
-    { translateX: drift.interpolate({ inputRange: [-1, 1], outputRange: [-3, 3] }) },
-    { translateY: drift.interpolate({ inputRange: [-1, 1], outputRange: [2, -3] }) },
-    { rotate: tilt.interpolate({ inputRange: [0, 1], outputRange: ['-5deg', '4deg'] }) },
+    { translateX: drift.interpolate({ inputRange: [-1, 1], outputRange: [-3 * reach, 3 * reach] }) },
+    { translateY: drift.interpolate({ inputRange: [-1, 1], outputRange: [2 * reach, -3 * reach] }) },
+    { rotate: tilt.interpolate({ inputRange: [0, 1], outputRange: angles }) },
   ];
-  return (
-    <Animated.View style={[styles.sort, { transform }]}>
-      <HandButton label={on ? 'Alles zusammen' : 'Nach Typ sortieren'} onPress={onPress} tone={color.text.primary} glyph={(ink) => <SortGlyph up={on} ink={ink} />} />
-    </Animated.View>
-  );
+  return <Animated.View style={[style, { transform }]}>{children}</Animated.View>;
 }
 
 /**
