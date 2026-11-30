@@ -219,6 +219,8 @@ const kiezColor = {
     markerFeed: undefined as string | undefined,
     markerChat: undefined as string | undefined,
     markerGroups: undefined as string | undefined,
+    /** Schrift auf einem Marker (gewählte Gruppe in der Liste); ohne Wert `text.primary` */
+    onMarker: undefined as string | undefined,
     /** Verlauf statt Fläche unter dem ausgewählten Tab, von links nach rechts */
     selectedGradient: undefined as readonly [string, string] | undefined,
     /** Rand des ausgewählten Tabs, nur in Mono */
@@ -921,6 +923,9 @@ const nacht = {
   fixed: '#C2CF94',
   saved: '#DDC2A5',
   showcase: '#D2D982',
+  /** Spur eines ausgeschalteten Schalters: 3,1 : 1 auf dem Grund, der Knopf im Grundton steht darauf. Die Fläche allein
+   *  (`surface`) war kaum zu sehen (Prüfung 2026-11-30) */
+  switchOff: '#6B6F67',
   /** Herz und Fehler, auf Dunkel aufgehellt: 5,1 : 1 und 6,1 : 1 auf dem Grund */
   herz: '#EF6567',
   fehler: '#EE8361',
@@ -964,6 +969,8 @@ const nachtOverrides = {
     markerFeed: nacht.markerRosa,
     markerChat: nacht.markerLila,
     markerGroups: nacht.markerLila,
+    // Auf dem hellen Marker steht Tinte, nicht die helle Schrift der Nacht
+    onMarker: nacht.dark,
     // Gewählte Icons liegen auf dem Marker und stehen deshalb in dunkler Tinte, wie in Klartext hell
     calendar: nacht.dark,
     feed: nacht.dark,
@@ -1008,24 +1015,29 @@ const nachtOverrides = {
   financeDotInactive: nacht.hairline,
   showcasePlaceholder: { cover: [nacht.surface, nacht.surfaceHover, nacht.surfacePressed] },
   accountCards: { ink: nacht.ink, inkSoft: nacht.inkSoft, divider: nacht.hairline, cat: nacht.surface, catInk: nacht.ink, catInkSoft: nacht.inkSoft },
+  // Karten im Schaufenster sind Papier wie am Tag: heller Weißton, Tinte darauf (Daria, 2026-11-30: „Bilderrahmen und
+  // Papier weiterhin weiß“, zur dunklen Termin-Karte „Suboptimal“). Das Band und die Posts darauf bleiben Fläche mit
+  // heller Schrift wie im Feed.
   showcaseCards: {
-    card: nacht.surface,
-    event: nacht.surface,
+    card: klartext.white,
+    event: klartext.white,
     band: nacht.surface,
     post: nacht.surface,
     highlight: nacht.marker,
     secondaryOnDark: nacht.ink,
-    secondaryOnCard: nacht.ink,
+    secondaryOnCard: klartext.ink,
     action: nacht.ink,
     onAction: nacht.ground,
-    underlineOnCard: withAlpha(nacht.ink, 0.5),
+    underlineOnCard: withAlpha(klartext.ink, 0.5),
+    ink: klartext.ink,
+    inkSoft: klartext.inkSoft,
   },
   textTone: {
     showcase: { primary: nacht.ink, secondary: nacht.inkSoft },
     me: { primary: nacht.ink, secondary: nacht.inkSoft },
     functional: { primary: nacht.ink, secondary: nacht.inkSoft },
   },
-  toggle: { off: nacht.surface, offFunctional: nacht.surface, offPrivate: nacht.surface, offShowcase: nacht.surface },
+  toggle: { off: nacht.switchOff, offFunctional: nacht.switchOff, offPrivate: nacht.switchOff, offShowcase: nacht.switchOff },
 };
 
 /**
