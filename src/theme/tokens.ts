@@ -1074,6 +1074,25 @@ const monoSideNav = { selectedInRole: false, main: 'fancy', crown: 'line' };
 const klartextSideNav = { selection: 'marker', main: 'drawn', labelFirst: true, labelMedium: true };
 export const sideNav: typeof kiezSideNav = isKlartext ? override(kiezSideNav, klartextSideNav) : isMono ? override(kiezSideNav, monoSideNav) : kiezSideNav;
 
+// Blasen im Inhalt
+/**
+ * Fragen, Antworten, Hinweise und die Kater-Blase für alle Looks (2026-11-30), wie `navBar` und `sideNav`. Content liest
+ * nur diese Werte und fragt nie nach dem Look.
+ */
+const kiezBubbles = {
+  /** Umriss jeder Blase: `plain` Fläche wie bisher, `drawn` weiß mit gezeichneter Linie und Spitze (Klartext, Daria, 2026-11-29) */
+  frame: 'plain' as 'plain' | 'drawn',
+  /** Kater-Blase: `plain` Fläche, `fancy` Verlauf des Kater-Kreises, atmet im selben Takt (Mono, Daria, 2026-11-28) */
+  kater: 'plain' as 'plain' | 'fancy',
+  /** Kater im Ring auf hellem Grund; Mono und Nacht tragen die Bildmarke mit ihrem Grund */
+  katerRing: isLight as boolean,
+  /** Krabbe mit gezeichneter Außenlinie statt der äußeren Pixelkante (Klartext) */
+  crabOutline: false as boolean,
+};
+const monoBubbles = { kater: 'fancy', katerRing: false };
+const klartextBubbles = { frame: 'drawn', crabOutline: true };
+export const bubbles: typeof kiezBubbles = isKlartext ? override(kiezBubbles, klartextBubbles) : isMono ? override(kiezBubbles, monoBubbles) : kiezBubbles;
+
 // Stroke
 /**
  * Zurückgenommene Tinte als eigene Stufe (Daria, 2026-11-28: „eine 2. semantische Variable, font humble oder so“):
