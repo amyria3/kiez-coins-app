@@ -1,4 +1,5 @@
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
+import { Image } from 'react-native';
 import { supabase } from '../../lib/supabase';
 
 import { bountyFits } from '../coins';
@@ -93,13 +94,36 @@ export async function uploadPhoto(userId: string, photo: ImageSource, isPrivate 
   return path;
 }
 
+/**
+ * Ein Durchgang statt zwei (2026-11-30, „Posten hängt“): Die Größe kommt vorher aus dem Bildkopf, so wird das Foto
+ * nur einmal umgerechnet. Vorher wurde jedes große Foto erst in voller Größe zu JPEG und danach noch einmal verkleinert.
+ * Ist die Größe nicht lesbar oder stimmt sie wegen der Drehung nicht, passt ein zweiter Durchgang das Ergebnis an.
+ */
 async function toJpeg(uri: string): Promise<string> {
-  const first = await manipulateAsync(uri, [], { format: SaveFormat.JPEG, compress: 0.85 });
-  const longest = Math.max(first.width, first.height);
-  if (longest <= MAX_EDGE) return first.uri;
-  const resize = first.width >= first.height ? { width: MAX_EDGE } : { height: MAX_EDGE };
-  const small = await manipulateAsync(uri, [{ resize }], { format: SaveFormat.JPEG, compress: 0.85 });
+  const save = { format: SaveFormat.JPEG, compress: 0.85 };
+  const known = await imageSize(uri);
+  const fit = (w: number, h: number) => (w >= h ? { width: MAX_EDGE } : { height: MAX_EDGE });
+  const first = await manipulateAsync(
+    uri,
+    known && Math.max(known.width, known.height) > MAX_EDGE ? [{ resize: fit(known.width, known.height) }] : [],
+    save,
+  );
+  if (Math.max(first.width, first.height) <= MAX_EDGE) return first.uri;
+  // Selten: Die Kopfgröße war ungedreht. Dann reicht es, das schon verkleinerte Bild noch einmal anzupassen.
+  const small = await manipulateAsync(first.uri, [{ resize: fit(first.width, first.height) }], save);
   return small.uri;
+}
+
+/** Breite und Höhe aus dem Bildkopf, ohne das Foto umzurechnen. null, wenn es nicht klappt oder länger als 2 s dauert. */
+function imageSize(uri: string): Promise<{ width: number; height: number } | null> {
+  return new Promise((resolve) => {
+    setTimeout(() => resolve(null), 2000);
+    try {
+      Image.getSize(uri, (width, height) => resolve(width && height ? { width, height } : null), () => resolve(null));
+    } catch {
+      resolve(null);
+    }
+  });
 }
 
 /**
@@ -202,9 +226,8 @@ const coordFields = (coords?: { latitude: number; longitude: number }) =>
 /** Weitere Fotos hochladen, soweit sie noch keinen Pfad haben. Gibt alle Pfade zurück. */
 async function uploadExtras(userId: string, extras: ExtraPhoto[] | undefined, isPrivate: boolean): Promise<string[] | undefined> {
   if (!extras) return undefined;
-  const paths: string[] = [];
-  for (const extra of extras.slice(0, 2)) paths.push(extra.path ?? (await uploadPhoto(userId, extra.photo, isPrivate)));
-  return paths;
+  // Gleichzeitig statt nacheinander (2026-11-30); die Reihenfolge der Pfade bleibt
+  return Promise.all(extras.slice(0, 2).map((extra) => extra.path ?? uploadPhoto(userId, extra.photo, isPrivate)));
 }
 
 /** Punkt und weitere Fotos, soweit vorhanden */
@@ -239,8 +262,10 @@ const edenField = (edensteine?: number) => (edensteine ? { edensteine } : {});
 /** Neue Challenge anlegen. Gibt die gespeicherte Challenge zurück. */
 export async function createChallenge(userId: string, draft: NewChallenge): Promise<Challenge> {
   const isPrivate = isPrivateAudience(draft);
-  const imagePath = draft.photo ? await uploadPhoto(userId, draft.photo, isPrivate) : null;
-  const extraPaths = draft.photo ? await uploadExtras(userId, draft.extras, isPrivate) : undefined;
+  // Hauptfoto und weitere Fotos gleichzeitig hochladen (2026-11-30)
+  const [imagePath, extraPaths] = draft.photo
+    ? await Promise.all([uploadPhoto(userId, draft.photo, isPrivate), uploadExtras(userId, draft.extras, isPrivate)])
+    : [null, undefined];
   const { data } = check(
       await supabase
         .from('challenges')
@@ -321,8 +346,10 @@ export type NewGroupTask = {
 /** Gruppenaufgabe oder Gruppenbild direkt veröffentlichen (ohne Entwurf). Ort nur in öffentlichen Gruppen. */
 export async function createGroupTask(userId: string, task: NewGroupTask): Promise<Challenge> {
   const isPhoto = task.type === 'photo';
-  const imagePath = task.photo ? await uploadPhoto(userId, task.photo, true) : null;
-  const extraPaths = isPhoto ? await uploadExtras(userId, task.extras, true) : undefined;
+  const [imagePath, extraPaths] = await Promise.all([
+    task.photo ? uploadPhoto(userId, task.photo, true) : null,
+    isPhoto ? uploadExtras(userId, task.extras, true) : undefined,
+  ]);
   const { data } = check(
     await supabase
       .from('challenges')
@@ -481,8 +508,10 @@ export type DraftInput = {
 /** Entwurf anlegen (ohne id) oder aktualisieren. Lädt ein neues Foto hoch. Gibt den gespeicherten Entwurf zurück. */
 export async function saveDraft(userId: string, id: string | undefined, draft: DraftInput): Promise<Challenge> {
   const isPrivate = (id ? await isPrivateChallenge(id) : isPrivateAudience(draft)) || !!draft.veryPrivate;
-  const imagePath = draft.imagePath ?? (draft.photo ? await uploadPhoto(userId, draft.photo, isPrivate) : null);
-  const extraPaths = await uploadExtras(userId, draft.extras, isPrivate);
+  const [imagePath, extraPaths] = await Promise.all([
+    draft.imagePath ?? (draft.photo ? uploadPhoto(userId, draft.photo, isPrivate) : null),
+    uploadExtras(userId, draft.extras, isPrivate),
+  ]);
   const fields = {
     type: draft.type ?? 'individual',
     title: draft.title.trim(),
