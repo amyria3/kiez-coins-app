@@ -12,8 +12,10 @@ const wordOf = (state: PastState) =>
   ({
     done: t('geschafft'),
     missed: t('ausgefallen'),
+    open: t('offen'),
     passed: t('ausgelassen'),
     skipped: t('ausgesetzt'),
+    notAttended: t('nicht geklappt'),
     givenUp: t('aufgegeben'),
     cancelled: t('abgebrochen'),
     calledOff: t('abgesagt'),
@@ -21,7 +23,7 @@ const wordOf = (state: PastState) =>
 /** Beendet: steht durchgestrichen, wie eine Zeile, die man auf dem Zettel streicht */
 const ENDED: PastState[] = ['givenUp', 'cancelled', 'calledOff'];
 /** Zurückgenommen: nicht geschafft, aber auch nichts, was fehlt */
-const QUIET: PastState[] = ['passed', 'skipped', ...ENDED];
+const QUIET: PastState[] = ['passed', 'skipped', 'notAttended', ...ENDED];
 
 /**
  * Vergangener Tag (Daria, 2026-11-29: „Wieso sehe ich vergangene Tage nicht?“): Statt eines leeren Stapels steht da,

@@ -7,6 +7,7 @@ import { CHAT_GAP_SAME, FieldGroup, KaterCard, Notice, QuestionHint } from '../.
 import { SwitchRow } from '../../components/Form';
 import { stateOf } from '../../components/routine/calendar';
 import { SubScreen } from '../../components/Screen';
+import { ratingOf, type Rating } from '../../data/checkIn';
 import { goalText } from '../../data/katerRoutine';
 import { addDays, capitalize, loadReminders, loadResetDay, loadResting, loadRoutineDays, localDate, resetRoutine, type Reminder } from '../../data/reminders';
 import { localeTag, t } from '../../data/texts';
@@ -17,7 +18,7 @@ import { useColumnGap } from '../../theme/layout';
 /**
  * Route `routine/neustart` (Daria, 2026-11-30: „eine neue Ansicht, genannt Reset oder sowas, auf der ich alle meine
  * wöchentlichen Vorhaben zurücksetze und neu starte“). Neu anfangen heißt:
- * - Was Du geschafft hast, bleibt. Der Kater nennt es zuerst.
+ * - Was Du geschafft hast, bleibt. Der Kater nennt es zuerst, bewertet es und fragt: „Bock auf Neustart?“
  * - Vor dem Neustart fällt nichts mehr aus: Die schraffierten Tage verschwinden aus dem Kalender (`routine_resets`).
  * - Jedes Vorhaben läuft weiter oder ruht. Ruhen zählt nicht als aufgegeben, und beim nächsten Neustart lässt es
  *   sich wieder einschalten.
@@ -27,6 +28,19 @@ import { useColumnGap } from '../../theme/layout';
  */
 type Vorhaben = { id: string; want: string; goal: string };
 
+/**
+ * Bewertung des Katers (Daria, 2026-11-30: „sowas wie nicht schlecht, wow, stark oder naja“). Bewusst einfach: Einen
+ * Vergleich mit anderen, mit der eigenen Geschichte, mit Schlaf und Freizeit gibt es erst mit einer KI. Jede Stufe
+ * ermutigt, keine mahnt.
+ */
+const ratingLine = (r: Rating) =>
+  ({
+    stark: () => t('Stark! Ich bin beeindruckt.'),
+    wow: () => t('Wow, das kann sich sehen lassen.'),
+    nichtSchlecht: () => t('Nicht schlecht. Darauf lässt sich aufbauen.'),
+    naja: () => t('Naja. Da war wohl einiges los.'),
+  })[r]();
+
 export default function RestartScreen() {
   const goBack = useGoBack();
   const router = useRouter();
@@ -35,7 +49,8 @@ export default function RestartScreen() {
   const [resting, setResting] = useState<Vorhaben[]>([]);
   // An: läuft weiter. Aus: ruht. Neu Aufgenommene sind die ruhenden, die hier eingeschaltet werden.
   const [on, setOn] = useState<Record<string, boolean>>({});
-  const [summary, setSummary] = useState<string | null>(null);
+  // Drei Nachrichten des Katers (Daria, 2026-11-30): der Stand, seine Bewertung, die Frage
+  const [summary, setSummary] = useState<string[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
 
@@ -59,17 +74,17 @@ export default function RestartScreen() {
       const days = await loadRoutineDays(from, addDays(-1, now));
       const shown = [...new Set([...days.done, ...days.missed])].filter((d) => d < localDate(now));
       const some = shown.filter((d) => days.done.has(d)).length;
-      const all = shown.filter((d) => stateOf(days, d).state === 'all').length;
-      const first = [...days.done].sort()[0];
-      if (!some || !first) return setSummary(t('Ein frischer Anfang. Was ab heute gilt, entscheidest Du hier.'));
+      const count = (state: string) => shown.filter((d) => stateOf(days, d).state === state).length;
+      const all = count('all');
+      // Ab dem ersten Tag, an dem etwas anstand: So passen Datum, Zahlen und Bewertung zusammen
+      const first = [...shown].sort()[0];
+      if (!some || !first) return setSummary([t('Ein frischer Anfang.'), t('Bock auf Neustart?')]);
       const date = new Intl.DateTimeFormat(localeTag(), { day: 'numeric', month: 'long' }).format(new Date(`${first}T12:00:00`));
-      setSummary(
-        t('Seit dem {date} hast Du an {some} Tagen etwas geschafft, an {all} davon alles. Das bleibt. Was ab heute gilt, entscheidest Du hier.', {
-          date,
-          some,
-          all,
-        }),
-      );
+      setSummary([
+        t('Seit dem {date} hast Du an {some} Tagen etwas geschafft, an {all} davon alles.', { date, some, all }),
+        ratingLine(ratingOf(all, count('partial'), count('missed'))),
+        t('Bock auf Neustart?'),
+      ]);
     }, () => setSummary(null));
   }, []);
 
@@ -93,7 +108,11 @@ export default function RestartScreen() {
       actions={<Button label="Neu anfangen" busy={busy} disabled={!active} onPress={start} />}
     >
       <View style={{ gap: g.block }}>
-        {summary ? <KaterCard mood="high">{summary}</KaterCard> : null}
+        {summary ? (
+          <KaterCard mood="high" then={summary.slice(1)}>
+            {summary[0]}
+          </KaterCard>
+        ) : null}
         <FieldGroup heading label="Deine Vorhaben">
           {(active ?? []).map((v) => (
             <SwitchRow key={v.id} label={capitalize(v.want)} description={on[v.id] ? v.goal : t('Ruht ab heute')} value={!!on[v.id]} onValueChange={(x) => setOn((o) => ({ ...o, [v.id]: x }))} />
