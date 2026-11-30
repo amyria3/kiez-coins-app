@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import type { CalendarEvent } from '../../data/calendar';
 import { weekdayShort } from '../../data/katerRoutine';
 import { addDays, capitalize, isoWeekday, loadRoutineDays, localDate, type Reminder, type RoutineDays } from '../../data/reminders';
-import { setRoutineDay, setRoutineDesktopView } from '../../data/routineView';
+import { setRoutineDay, setRoutineDesktopView, useComposeDay } from '../../data/routineView';
 import { localeTag, t } from '../../data/texts';
 import { HandFrame } from '../HandFrame';
 import { isKlartext } from '../../theme/look';
@@ -160,6 +160,9 @@ function WideDay({
 
 /** „Tag | Monat“ am Desktop: leichte Textreiter, der gewählte unterstrichen (Daria, 2026-11-29: „Sehr sweet“) */
 export function DayMonthSwitch({ value }: { value: 'day' | 'month' }) {
+  // Steht „Neue Erinnerung“ neben dem Tag, gibt die Mitte Breite ab; der Kopf des Formulars steht an dieser Stelle,
+  // „Tag | Monat“ kommt mit dem Schließen zurück (Daria, 2026-11-30)
+  if (useComposeDay() && value === 'day') return null;
   return (
     <View style={styles.switch} accessibilityRole="tablist">
       {(['day', 'month'] as const).map((v) => (
