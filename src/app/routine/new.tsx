@@ -23,13 +23,14 @@ export default function NewReminderScreen() {
 export function NewReminder({ editId }: { editId?: string } = {}) {
   const goBack = useGoBack();
   const router = useRouter();
-  // Kopie einer Karte (`von`) oder Tag aus dem Kalender (`tag`, Daria, 2026-11-14)
-  const { von, tag } = useLocalSearchParams<{ von?: string; tag?: string }>();
+  // Kopie einer Karte (`von`), Tag aus dem Kalender (`tag`, Daria, 2026-11-14) oder Stapel (`stapel`, Daria, 2026-11-30)
+  const { von, tag, stapel } = useLocalSearchParams<{ von?: string; tag?: string; stapel?: string }>();
   return (
     <ReminderForm
       editId={editId}
       copyOf={von}
       day={tag}
+      stack={stapel}
       onSaved={() => router.back()}
       shell={({ fields, save }) => (
         <SubScreen title={editId ? 'Erinnerung bearbeiten' : 'Neue Erinnerung'} navigation="close" onLeadingPress={goBack} actions={save}>
