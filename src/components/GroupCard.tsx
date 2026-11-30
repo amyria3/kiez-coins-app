@@ -5,101 +5,213 @@ import { myEdensteine } from '../data/groups';
 import { useStore } from '../data/store';
 import type { Group } from '../data/types';
 import { t } from '../data/texts';
-import { color, radius, size, space, text } from '../theme/tokens';
+import { color, markerShape, size, space, text, withAlpha } from '../theme/tokens';
 import { LivingCrystal } from './icons/Brand';
 import { Icon } from './icons/Icon';
 
-type GroupCardProps = {
-  group: Group;
-  /** Zeile unter dem Namen; ohne Angabe Mitglieder und, ob Du sie gegründet hast */
-  meta?: string;
-  onFeed: () => void;
-  onManage: () => void;
+/**
+ * „Deine Gruppen“ als Register und als Index mit Fokus (Daria, 2026-11-30: „Den dritten finde ich am besten wo der
+ * Platz reicht davor wahrscheinlich den ersten“). Vorbild ist die Referenz des Designers: ruhiges Raster, Trennlinien
+ * statt Kästen, feine Mono-Beschriftungen, viel Luft. Schmal steht jede Gruppe als Zeile im Register (`GroupRow`),
+ * breit links das Verzeichnis und rechts eine Gruppe groß (`GroupIndex`).
+ */
+
+/** Feine Linie zwischen Zeilen und Feldern, auf dem Grund sichtbar */
+const RULE = withAlpha(color.text.primary, 0.16);
+
+/** Laufende Nummer „01“ */
+const nr = (i: number) => String(i + 1).padStart(2, '0');
+
+function useMembersLine(group: Group) {
+  const { currentUserId } = useStore();
+  const members = group.members.length === 1 ? t('1 Mitglied') : t('{members} Mitglieder', { members: group.members.length });
+  return { members, founder: group.founderId === currentUserId };
+}
+
+/** Herz und Haus als ein Zeichen für den Feed der Gruppe (Daria, 2026-11-30: „1 Zeichen ist für 1 Sache“) */
+function FeedSign() {
+  return (
+    <View style={styles.feedIcons}>
+      <Icon name="feed" size={size.icon} color={color.text.primary} />
+      <View style={styles.feedHouse}>
+        <Icon name="behausung" size={size.icon} color={color.text.primary} />
+      </View>
+    </View>
+  );
+}
+
+/** Edenstein der Gruppe mit Deinem Stand */
+function Eden({ group, height = 40, big = false }: { group: Group; height?: number; big?: boolean }) {
+  const { challenges, currentUserId } = useStore();
+  const value = myEdensteine(group, challenges, currentUserId);
+  return (
+    <View style={styles.eden} accessible accessibilityLabel={t('Du, {edensteine} Edensteine', { edensteine: value })}>
+      <LivingCrystal height={height} seed={group.id} />
+      <Text style={big ? styles.factValue : styles.edenValue}>{value}</Text>
+    </View>
+  );
+}
+
+type RowProps = { group: Group; index: number; onFeed: () => void; onManage: () => void };
+
+/** Entwurf A „Register“: eine Gruppe als Zeile, getrennt durch eine Linie */
+export function GroupRow({ group, index, onFeed, onManage }: RowProps) {
+  const { members, founder } = useMembersLine(group);
+  return (
+    <View style={styles.row}>
+      <Text style={styles.nr}>{nr(index)}</Text>
+      <View style={styles.rowMain}>
+        <Pressable accessibilityRole="button" accessibilityLabel={t('Feed von {name}', { name: group.name })} onPress={onFeed} style={({ pressed }) => [styles.rowHead, pressed && styles.pressed]}>
+          <View style={styles.flex}>
+            <Text noTranslate style={styles.name} numberOfLines={2}>
+              {group.name}
+            </Text>
+            <Text style={styles.meta} numberOfLines={2}>
+              {founder ? `${members} · ${t('Du hast sie gegründet')}` : members}
+            </Text>
+          </View>
+          <Eden group={group} />
+        </Pressable>
+        <View style={styles.links}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('Feed von {name}', { name: group.name })} onPress={onFeed} style={({ pressed }) => [styles.link, pressed && styles.pressed]}>
+            <FeedSign />
+            <Text style={styles.linkText}>Feed</Text>
+          </Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('{name} verwalten', { name: group.name })} onPress={onManage} style={({ pressed }) => [styles.link, pressed && styles.pressed]}>
+            <Icon name="settings" size={size.icon} color={color.text.primary} />
+            <Text style={styles.linkText}>Verwalten</Text>
+          </Pressable>
+        </View>
+      </View>
+    </View>
+  );
+}
+
+type IndexProps = {
+  groups: Group[];
+  picked: string;
+  onPick: (id: string) => void;
+  onFeed: (id: string) => void;
+  onManage: (id: string) => void;
 };
 
-/**
- * Eine Gruppe, überall gleich (Daria, 22.10.2026): oben Name, Zeile darunter und rechts der eigene Edenstein-Stand,
- * unten zwei Wege: Feed (Doppelherz und Haus nebeneinander, Daria, 27.10.2026) und Verwalten (Zahnrad).
- */
-export function GroupCard({ group, meta, onFeed, onManage }: GroupCardProps) {
-  const { challenges, currentUserId } = useStore();
-  const members = group.members.length === 1 ? t('1 Mitglied') : t('{members} Mitglieder', { members: group.members.length });
-  const line = meta ?? (group.founderId === currentUserId ? `${members} · ${t('Du hast sie gegründet')}` : members);
+/** Entwurf C „Index und Fokus“: links das Verzeichnis, die gewählte Gruppe auf Lila, rechts sie groß */
+export function GroupIndex({ groups, picked, onPick, onFeed, onManage }: IndexProps) {
+  const at = Math.max(0, groups.findIndex((g) => g.id === picked));
+  const group = groups[at];
+  const { founder } = useMembersLine(group);
   return (
-    <View style={styles.card}>
-      {/* Tipp auf Name und Zeile öffnet den Feed der Gruppe (Daria, 24.10.2026) */}
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={t('Feed von {name}', { name: group.name })}
-        onPress={onFeed}
-        style={({ pressed }) => [styles.top, pressed && styles.pressed]}
-      >
-        <View style={styles.flex}>
-          <Text noTranslate style={styles.name} numberOfLines={1}>
+    <View style={styles.index}>
+      <View style={styles.indexList} accessibilityRole="tablist">
+        <Text style={styles.indexHead}>{`— ${groups.length === 1 ? t('1 Gruppe') : t('{n} Gruppen', { n: groups.length })}`}</Text>
+        <View>
+          {groups.map((g, i) => {
+            const on = g.id === group.id;
+            return (
+              <Pressable
+                key={g.id}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: on }}
+                onPress={() => onPick(g.id)}
+                style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [styles.indexItem, pressed && styles.pressed, hovered && !on && styles.indexItemHover]}
+              >
+                <Text style={styles.nr}>{nr(i)}</Text>
+                <View style={[styles.indexName, on && styles.indexNameOn]}>
+                  <Text noTranslate style={styles.indexText} numberOfLines={1}>
+                    {g.name}
+                  </Text>
+                </View>
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
+      <View style={styles.focus}>
+        <View style={styles.focusHead}>
+          <Text style={styles.meta}>{`— ${t('Gruppe')} ${nr(at)}`}</Text>
+          <Text noTranslate style={styles.focusName}>
             {group.name}
           </Text>
-          <Text style={styles.meta} numberOfLines={1}>
-            {line}
-          </Text>
         </View>
-        <View style={styles.eden} accessible accessibilityLabel={t('Du, {edensteine} Edensteine', { edensteine: myEdensteine(group, challenges, currentUserId) })}>
-          <View style={styles.crystal}>
-            <View style={styles.crystalFloat}>
-              <LivingCrystal height={52} seed={group.id} />
-            </View>
+        <View style={styles.facts}>
+          <View style={[styles.fact, styles.factFirst]}>
+            <Text style={styles.meta}>{t('Mitglieder')}</Text>
+            <Text style={styles.factValue}>{String(group.members.length)}</Text>
           </View>
-          <Text style={styles.edenValue}>{myEdensteine(group, challenges, currentUserId)}</Text>
+          <View style={styles.fact}>
+            <Text style={styles.meta}>{t('Deine Edensteine')}</Text>
+            <Eden group={group} height={40} big />
+          </View>
+          <View style={[styles.fact, styles.factLast]}>
+            <Text style={styles.meta}>{t('Rolle')}</Text>
+            <Text style={styles.factText}>{founder ? t('Gegründet von Dir') : t('Mitglied')}</Text>
+          </View>
         </View>
-      </Pressable>
-      <View style={styles.links}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('Feed von {name}', { name: group.name })}
-          onPress={onFeed}
-          style={({ pressed }) => [styles.link, pressed && styles.pressed]}
-        >
-          <View style={styles.feedIcons}>
-            <Icon name="feed" size={size.icon} color={color.text.primary} />
-            <View style={styles.feedHouse}>
-              <Icon name="behausung" size={size.icon} color={color.text.primary} />
+        <View style={styles.ways}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('Feed von {name}', { name: group.name })} onPress={() => onFeed(group.id)} style={({ pressed }) => [styles.way, pressed && styles.pressed]}>
+            <View style={styles.wayLabel}>
+              <View style={styles.wayIcon}>
+                <FeedSign />
+              </View>
+              <Text style={styles.wayText}>{t('Feed der Gruppe')}</Text>
             </View>
-          </View>
-          <Text style={styles.linkText}>Feed</Text>
-        </Pressable>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('{name} verwalten', { name: group.name })}
-          onPress={onManage}
-          style={({ pressed }) => [styles.link, pressed && styles.pressed]}
-        >
-          <Icon name="settings" size={size.icon} color={color.text.primary} />
-          <Text style={styles.linkText}>Verwalten</Text>
-        </Pressable>
+            <Icon name="chevron-right" size={size.icon} color={color.text.primary} />
+          </Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel={t('{name} verwalten', { name: group.name })} onPress={() => onManage(group.id)} style={({ pressed }) => [styles.way, pressed && styles.pressed]}>
+            <View style={styles.wayLabel}>
+              <View style={styles.wayIcon}>
+                <Icon name="settings" size={size.icon} color={color.text.primary} />
+              </View>
+              <Text style={styles.wayText}>Verwalten</Text>
+            </View>
+            <Icon name="chevron-right" size={size.icon} color={color.text.primary} />
+          </Pressable>
+        </View>
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  // Nähe zeigt Zugehörigkeit (Daria, 2026-11-29: „Vertikal weniger platz zwischen getrennten absvhnitten als
-  // vorizontal zwischen abschnitten der selben karte“): Jede Gruppe ist ein Objekt, heller als der Grund, ohne Linie.
-  // Innen eng (4 bis 12), zwischen zwei Gruppen 32 (groups/index.tsx).
-  card: { backgroundColor: color.bg.surface, borderRadius: radius.sm, padding: space[16], gap: space[12] },
-  top: { flexDirection: 'row', alignItems: 'center', gap: space[12] },
-  flex: { flex: 1, gap: space[4] },
+  pressed: { opacity: 0.7 },
+  flex: { flex: 1, gap: space[8] },
+  nr: { ...text.meta, color: color.text.secondary, width: 32 },
   name: { ...text.cardTitle, color: color.text.primary },
   meta: { ...text.meta, color: color.text.secondary },
-  eden: { flexDirection: 'row', alignItems: 'center', gap: space[6] },
-  crystal: { width: 30, height: 24, alignItems: 'center' },
-  crystalFloat: { position: 'absolute', top: (24 - 52) / 2 },
+  eden: { flexDirection: 'row', alignItems: 'center', gap: space[8], minHeight: 40 },
   edenValue: { ...text.metricSm, color: color.text.primary },
-  // Wege direkt darunter, links bündig mit dem Namen, ohne Trennlinie
-  links: { flexDirection: 'row', alignItems: 'center', gap: space[24] },
+  // A: Zeilen mit einer Linie darüber, innen eng (8 bis 16), zwischen zwei Gruppen 24 oben und unten
+  row: { flexDirection: 'row', alignItems: 'flex-start', paddingVertical: space[24], borderTopWidth: 1, borderTopColor: RULE },
+  rowMain: { flex: 1, gap: space[12] },
+  rowHead: { flexDirection: 'row', alignItems: 'flex-start', gap: space[16] },
+  links: { flexDirection: 'row', alignItems: 'center', gap: space[32] },
   link: { flexDirection: 'row', alignItems: 'center', gap: space[12], minHeight: size.touchTarget },
-  // Herz und Haus sind ein Zeichen für eine Sache, den Feed der Gruppe: Sie rücken zusammen, das Wort steht deutlich
-  // weiter weg (Daria, 2026-11-30: „Näher zusammen damit klar ist, dass das 1 Zeichen ist für 1 Sache“)
+  linkText: { ...text.body, color: color.text.primary },
+  // Herz und Haus rücken zusammen, das Wort steht deutlich weiter weg
   feedIcons: { flexDirection: 'row', alignItems: 'center' },
   feedHouse: { marginLeft: -space[4] },
-  linkText: { ...text.body, color: color.text.primary },
-  pressed: { opacity: 0.7 },
+  // C: zwei Spalten, getrennt durch eine Linie
+  index: { flexDirection: 'row', alignItems: 'stretch', gap: space[48] },
+  indexList: { width: 260, gap: space[24] },
+  indexHead: { ...text.meta, color: color.text.secondary, paddingBottom: space[12], borderBottomWidth: 1, borderBottomColor: color.text.primary },
+  indexItem: { flexDirection: 'row', alignItems: 'center', minHeight: 52, borderBottomWidth: 1, borderBottomColor: RULE },
+  indexItemHover: { opacity: 0.75 },
+  indexName: { flexShrink: 1, paddingHorizontal: space[8], paddingVertical: space[4], marginLeft: -space[8], ...markerShape },
+  indexNameOn: { backgroundColor: color.nav.markerGroups ?? color.nav.selectedFill },
+  indexText: { ...text.bodyLarge, color: color.text.primary },
+  focus: { flex: 1, minWidth: 0, gap: space[32], paddingLeft: space[48], borderLeftWidth: 1, borderLeftColor: RULE },
+  focusHead: { gap: space[12] },
+  focusName: { fontFamily: text.headline.fontFamily, fontSize: 44, lineHeight: 48, letterSpacing: -1, color: color.text.primary },
+  facts: { flexDirection: 'row', borderTopWidth: 1, borderTopColor: color.text.primary },
+  fact: { flex: 1, gap: space[8], paddingVertical: space[16], paddingHorizontal: space[16], borderRightWidth: 1, borderRightColor: RULE },
+  factFirst: { paddingLeft: 0 },
+  factLast: { borderRightWidth: 0 },
+  factValue: { ...text.metric, fontSize: 32, lineHeight: 40, color: color.text.primary },
+  factText: { ...text.bodyLarge, color: color.text.primary, paddingTop: space[8] },
+  ways: { borderTopWidth: 1, borderTopColor: RULE },
+  way: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 64, borderBottomWidth: 1, borderBottomColor: RULE },
+  wayLabel: { flexDirection: 'row', alignItems: 'center', gap: space[16] },
+  // Beide Wörter beginnen auf einer Kante, auch wenn das Zeichen davor breiter ist
+  wayIcon: { width: 72 },
+  wayText: { ...text.bodyLarge, color: color.text.primary },
 });
