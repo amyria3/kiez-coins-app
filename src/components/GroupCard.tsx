@@ -117,7 +117,7 @@ export function GroupIndex({ groups, picked, onPick, onFeed, onManage }: IndexPr
               >
                 <Text style={styles.nr}>{nr(i)}</Text>
                 <View style={[styles.indexName, on && styles.indexNameOn]}>
-                  <Text noTranslate style={styles.indexText} numberOfLines={1}>
+                  <Text noTranslate style={[styles.indexText, on && styles.indexTextOn]} numberOfLines={1}>
                     {g.name}
                   </Text>
                 </View>
@@ -198,6 +198,7 @@ const styles = StyleSheet.create({
   indexItemHover: { opacity: 0.75 },
   indexName: { flexShrink: 1, paddingHorizontal: space[8], paddingVertical: space[4], marginLeft: -space[8], ...markerShape },
   indexNameOn: { backgroundColor: color.nav.markerGroups ?? color.nav.selectedFill },
+  indexTextOn: { color: color.nav.onMarker ?? color.text.primary },
   indexText: { ...text.bodyLarge, color: color.text.primary },
   focus: { flex: 1, minWidth: 0, gap: space[32], paddingLeft: space[48], borderLeftWidth: 1, borderLeftColor: RULE },
   focusHead: { gap: space[12] },
