@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { Animated, PanResponder, Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 
-import { color, space, stroke, text } from '../theme/tokens';
+import { color, space, stroke, text, shapes } from '../theme/tokens';
 import { handShapePath } from './handShape';
 import { Icon, type IconName } from './icons/Icon';
 import { Text } from './T';
@@ -35,7 +35,7 @@ export function FloatingPill({ icon, label, onPress, dock }: { icon: IconName; l
     >
       {box.w ? (
         <Svg width={box.w} height={box.h} style={StyleSheet.absoluteFill} pointerEvents="none">
-          <Path d={handShapePath(box.w, box.h, stroke.primary / 2)} fill={hover ? (color.nav.hoverFill ?? color.nav.selectedFill ?? color.bg.screen) : color.bg.screen} stroke={color.text.primary} strokeWidth={stroke.primary} />
+          <Path d={handShapePath(box.w, box.h, stroke.primary / 2)} fill={hover ? (color.nav.hoverFill ?? color.nav.selectedFill ?? color.bg.screen) : shapes.outlined ? color.bg.screen : shapes.fill} stroke={shapes.outlined ? color.text.primary : undefined} strokeWidth={shapes.outlined ? stroke.primary : 0} />
         </Svg>
       ) : null}
       <View style={styles.grip} {...pan.panHandlers} accessibilityLabel={label} accessibilityHint="Ziehen verschiebt die Pille">

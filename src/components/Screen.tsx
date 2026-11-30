@@ -6,7 +6,7 @@ import { Image } from 'expo-image';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { color, motion, page, radius, size, space, text, scheme, withAlpha } from '../theme/tokens';
+import { color, motion, page, radius, size, space, text, scheme, withAlpha, groundStyle } from '../theme/tokens';
 import { isMono } from '../theme/look';
 import { useAppDimensions, useDesktop, usePageGutter, useReachesEdge } from '../theme/layout';
 import { useDesktopContentWidth } from './DesktopNav';
@@ -715,7 +715,7 @@ const styles = StyleSheet.create({
   },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: 'rgba(240,240,240,0.45)' },
   dotActive: { backgroundColor: color.text.primary, width: 16 },
-  screen: { flex: 1, backgroundColor: color.bg.screen },
+  screen: { flex: 1, backgroundColor: color.bg.screen, ...groundStyle },
   // Kante links, wenn die Seite über dem Feed zur Seite gleitet
   screenEdge: { boxShadow: `-8px 0 24px ${withAlpha(color.shade.black, 0.35)}` },
   underDim: { backgroundColor: color.shade.black },
@@ -761,7 +761,7 @@ const styles = StyleSheet.create({
   resultHead: { paddingHorizontal: space[24], alignSelf: 'stretch' },
   resultChildren: { gap: space[12], alignSelf: 'stretch' },
   hero: { backgroundColor: color.bg.surface },
-  heroCustom: { backgroundColor: color.bg.screen },
+  heroCustom: { backgroundColor: color.bg.screen, ...groundStyle },
   heroOverlay: { position: 'absolute', left: space[16], bottom: space[48] },
   // Unten liegt das Blatt 32 px über dem Foto
   heroText: { position: 'absolute', left: 0, right: 0, top: 0, bottom: space[32] },
@@ -769,7 +769,7 @@ const styles = StyleSheet.create({
     marginTop: -space[32],
     borderTopLeftRadius: radius.xl,
     borderTopRightRadius: radius.xl,
-    backgroundColor: color.bg.screen,
+    backgroundColor: color.bg.screen, ...groundStyle,
     paddingTop: space[8],
     // Mehr Luft links und rechts (Daria, 2026-11-09)
     paddingHorizontal: space[24],
@@ -780,7 +780,7 @@ const styles = StyleSheet.create({
   sheetHeadAbove: { zIndex: 10 },
   // Desktop: Foto als hohe Karte links, Spalte mit Text und Knöpfen rechts
   // Foto und Spalte sind gleich hoch: oben und unten dieselbe Linie, rechts die Linie der rechten Spalte
-  desktop: { flex: 1, flexDirection: 'row', backgroundColor: color.bg.screen, paddingRight: HERO_DESKTOP_GAP, paddingBottom: HERO_DESKTOP_EDGE },
+  desktop: { flex: 1, flexDirection: 'row', backgroundColor: color.bg.screen, ...groundStyle, paddingRight: HERO_DESKTOP_GAP, paddingBottom: HERO_DESKTOP_EDGE },
   // Foto an der linken Linie des Rasters und an der Linie von Zeile 1, die Spalte direkt daneben
   desktopStage: { paddingLeft: space[16], paddingTop: HERO_DESKTOP_EDGE, marginRight: HERO_DESKTOP_GAP },
   desktopCard: { borderRadius: radius.xl, overflow: 'hidden', backgroundColor: color.bg.surface },

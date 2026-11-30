@@ -42,7 +42,7 @@ import { KeyboardProvider } from '../components/Keyboard';
 import { FriendInviteNotice } from '../components/FriendInviteNotice';
 import { BadgeNotice } from '../components/BadgeNotice';
 import { UpdateHint } from '../components/UpdateHint';
-import { color, scheme } from '../theme/tokens';
+import { color, grain, groundStyle, scheme } from '../theme/tokens';
 import { ErrorScreen } from '../components/ErrorScreen';
 import { setLastScreen } from '../lib/errorReport';
 import { HeartBurst } from '../components/HeartBurst';
@@ -153,7 +153,7 @@ function RootStack() {
   useEffect(() => {
     if (intro) return;
     markIntroDone();
-    paintLookPage();
+    paintLookPage({ ground: color.bg.screen, ink: color.text.primary, scheme, grain });
     // Zahnräder aus public/index.html; sonst räumt sie StartKater weg
     if (Platform.OS === 'web' && typeof document !== 'undefined') {
       document.getElementById('boot')?.remove();
@@ -181,7 +181,7 @@ function RootStack() {
         <DesktopFrame>
         <Stack
           key={languageChanges}
-          screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.bg.screen } }}
+          screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.bg.screen, ...groundStyle } }}
           // Bereich (Theme) jeder Seite an einer Stelle: aus Route und Post (Daria, 2026-11-15, components/RouteSpace.tsx)
           screenLayout={({ route, children }) => <RouteSpace route={route}>{children}</RouteSpace>}
         >

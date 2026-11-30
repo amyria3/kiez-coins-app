@@ -9,7 +9,7 @@ import { financeLinkCode, loadFinanceStand, type FinanceStand } from '../data/re
 import { useStore } from '../data/store';
 import { t } from '../data/texts';
 import type { User } from '../data/types';
-import { color, radius, space, text } from '../theme/tokens';
+import { color, radius, space, text, groundStyle } from '../theme/tokens';
 
 /**
  * „Modell KiezCoins“ unten auf „Me“ (Daria, 08.11.2026; Überschrift seit 2026-11-09): knapper Text, Balken 30/70 und die Community
@@ -181,5 +181,5 @@ const styles = StyleSheet.create({
   caption: { ...text.caption, color: color.text.secondary },
   linkRow: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: space[4] },
   link: { ...text.label, color: color.text.primary, textDecorationLine: 'underline' },
-  du: { position: 'absolute', padding: space[2], backgroundColor: color.bg.screen },
+  du: { position: 'absolute', padding: space[2], backgroundColor: color.bg.screen, ...groundStyle },
 });

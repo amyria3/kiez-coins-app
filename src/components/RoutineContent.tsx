@@ -15,7 +15,7 @@ import { ScrollToView } from './routine/shared';
 import { publishRoutineData, useRoutineVersion } from '../data/routineView';
 import { addDays, archiveReminder, capitalize, kindOf, loadReminders, localDate, postponeReminder, skipReminderToday, undoPostpone, undoReminderDone, undoReminderSkip, type Reminder, type ReminderEnd } from '../data/reminders';
 import { t } from '../data/texts';
-import { color, space } from '../theme/tokens';
+import { color, space, groundStyle } from '../theme/tokens';
 
 /**
  * Inhalt der Routine (Daria, 2026-11-09/10): Deine Erinnerungen mit Fortschritt der Woche, oben der Kater.
@@ -250,7 +250,7 @@ export function RoutineContent({
 const STACK_HEAD_ROOM = 72;
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: color.bg.screen },
+  screen: { flex: 1, backgroundColor: color.bg.screen, ...groundStyle },
   center: { flex: 1, justifyContent: 'center' },
   centerScroll: { flexGrow: 1, justifyContent: 'center' },
   // Rand 16 wie die Zeile der Umschalter, damit Stapel und Schalter auf jeder Breite bündig sind (Daria, 2026-11-29)

@@ -13,7 +13,7 @@ import { ShowcaseLink } from '../../../components/ShowcaseLink';
 import { MAX_MEMBERS } from '../../../data/groups';
 import { useStore } from '../../../data/store';
 import type { User } from '../../../data/types';
-import { color, radius, space, text } from '../../../theme/tokens';
+import { color, radius, space, text, shapes } from '../../../theme/tokens';
 import { t, tAbout } from '../../../data/texts';
 import { useGoBack } from '../../../lib/goBack';
 import { turnOnGroups } from '../../../data/features';
@@ -225,7 +225,8 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     backgroundColor: color.bg.surface,
   },
-  rowMe: { borderWidth: 1, borderColor: color.accent.confirmation },
+  // Bei Nacht als hellere Fläche statt Rahmen (`shapes`, 2026-11-30)
+  rowMe: shapes.outlined ? { borderWidth: 1, borderColor: color.accent.confirmation } : { backgroundColor: shapes.strong },
   pressed: { opacity: 0.7 },
   flex: { flex: 1, gap: space[2] },
   name: { ...text.bodyStrong, color: color.text.primary },

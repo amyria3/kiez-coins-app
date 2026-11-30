@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
-import { color, radius, space } from '../../theme/tokens';
+import { color, radius, space, groundStyle } from '../../theme/tokens';
 import { ActionBar } from '../ActionBar';
 import { GroupBar, GroupsEmpty } from '../GroupBar';
 import type { Group } from '../../data/types';
@@ -210,7 +210,7 @@ function NoGroup() {
 const styles = StyleSheet.create({
   sheet: {
     flex: 1,
-    backgroundColor: color.bg.screen,
+    backgroundColor: color.bg.screen, ...groundStyle,
     borderTopLeftRadius: radius.xl,
     borderTopRightRadius: radius.xl,
     overflow: 'hidden',
