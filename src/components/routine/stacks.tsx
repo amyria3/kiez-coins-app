@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactElement } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { createStack, STACK_NAME_MAX, type Stack } from '../../data/stacks';
 import type { ShelfStack } from '../../data/stackView';
@@ -10,6 +10,7 @@ import { useColumnGap } from '../../theme/layout';
 import { Button } from '../Button';
 import { QuestionHint } from '../Content';
 import { Dialog } from '../Dialog';
+import { Icon } from '../icons/Icon';
 import { Chip, ChipGroup, TextField } from '../Form';
 import { ManageButton } from '../ShowcaseManage';
 import { Text } from '../T';
@@ -87,7 +88,7 @@ export type StackActions = {
 
 /**
  * „Deine Stapel“ unter dem Tag. Überschrift mit „Neuer Stapel“ rechts. Ohne Stapel erklärt eine Frage, wofür sie sind.
- * Jeder Stapel: Kopf wie bei „Nach Typ“ mit „•••“ (Aufgabe hinzufügen, Umbenennen, Löschen), darunter seine Karten.
+ * Jeder Stapel: Kopf wie bei „Nach Typ“ mit „+ Aufgabe“ und „•••“ (Aufgabe hinzufügen, Umbenennen, Löschen), darunter seine Karten.
  */
 export function StackShelf({ shelf, actions }: { shelf: ShelfStack[]; actions: StackActions }) {
   const g = useColumnGap();
@@ -110,6 +111,17 @@ export function StackShelf({ shelf, actions }: { shelf: ShelfStack[]; actions: S
               <Text noTranslate style={stackStyles.count}>
                 {cards.length}
               </Text>
+              {/* Kleiner Knopf direkt neben Name und Anzahl (Daria, 2026-11-30: „Hier kleiner Button ‚+ Task‘“) */}
+              <Pressable
+                onPress={() => actions.onAdd(stack)}
+                accessibilityRole="button"
+                accessibilityLabel={t('Aufgabe hinzufügen')}
+                hitSlop={8}
+                style={({ pressed }) => [stackStyles.toggle, styles.add, pressed && stackStyles.pressed]}
+              >
+                <Icon name="plus" size={16} color={color.text.secondary} />
+                <Text style={stackStyles.toggleText}>Aufgabe</Text>
+              </Pressable>
               <View style={styles.flex} />
               <ManageButton
                 dots={color.text.primary}
@@ -124,10 +136,8 @@ export function StackShelf({ shelf, actions }: { shelf: ShelfStack[]; actions: S
             {cards.length ? (
               <DayStack key={stack.id} cards={cards.map(actions.cardOf)} />
             ) : (
-              <View style={styles.empty}>
-                <Text style={routineStyles.dayBar}>{t('Noch nichts auf diesem Stapel.')}</Text>
-                <HandButton label="Aufgabe hinzufügen" icon="plus" tone={color.text.primary} onPress={() => actions.onAdd(stack)} />
-              </View>
+              // Hinzufügen steht im Kopf, hier nur der Hinweis
+              <Text style={routineStyles.dayBar}>{t('Noch nichts auf diesem Stapel.')}</Text>
             )}
           </View>
         ))
@@ -239,6 +249,7 @@ const styles = themed(() => StyleSheet.create({
   flex: { flex: 1 },
   // Lange Namen kürzen, Anzahl und „•••“ bleiben stehen
   name: { flexShrink: 1 },
-  empty: { alignItems: 'flex-start', gap: space[12] },
+  // Etwas Abstand zur Anzahl, damit „+ Aufgabe“ nicht wie Teil der Zahl liest
+  add: { marginLeft: space[8] },
   dialogBody: { marginTop: space[8], gap: space[12] },
 }));
