@@ -4,7 +4,7 @@ import { normalizeLink } from '../lib/places';
 import { supabase } from '../lib/supabase';
 import { pastDayEntries, type PastEntry, type PastRow } from './pastDay';
 import { weekStart, dayStart, isoWeekday, kindOf, localDate, addDays, routineLabel } from './reminderDates';
-export { weekStart, isoWeekday, kindOf, goalOf, plannedGoalOf, canSkip, canPostpone, outOfReachOf, localDate, addDays, dueToday, dueAt, routineLabel, capitalize, TIME, parseDate, parseUntil, dateIssue, datePartial, END_OF_DAY, isRelaxed, slackOf } from './reminderDates';
+export { weekStart, isoWeekday, kindOf, dayState, goalOf, plannedGoalOf, canSkip, canPostpone, outOfReachOf, localDate, addDays, dueToday, dueAt, routineLabel, capitalize, TIME, parseDate, parseUntil, dateIssue, datePartial, END_OF_DAY, isRelaxed, slackOf } from './reminderDates';
 export type { ReminderKind } from './reminderDates';
 
 /**
@@ -150,6 +150,9 @@ export async function loadReminders(): Promise<Reminder[] | null> {
  * Zählt erst ab dem Tag, an dem die Erinnerung angelegt wurde, und nur bis sie beendet wurde.
  */
 /** `doneBy`/`missedBy`: je Tag die Namen („want“) der Erinnerungen */
+/** Vergangener Termin ohne Haken und ohne Antwort (Daria, 2026-11-30) */
+export type OpenAppointment = { id: string; day: string; want: string; atTime?: string };
+
 export type RoutineDays = {
   done: Set<string>;
   missed: Set<string>;
@@ -162,7 +165,24 @@ export type RoutineDays = {
   calledOffBy: Map<string, string[]>;
   /** Je Tag die Namen der ausgesetzten Erinnerungen (Daria, 2026-11-27); sie zählen nicht als verpasst */
   skippedBy: Map<string, string[]>;
+  /**
+   * Termine, die vorbei sind und weder abgehakt noch abgesagt (Daria, 2026-11-30): Sie gelten als offen, nicht als
+   * ausgefallen. Der Kater fragt nach, ob Du da warst. Ein Termin färbt einen Tag nie schraffiert: Wer Termine wegen
+   * Krankheit verpasst oder verschiebt, soll im Kalender kein Versagen sehen.
+   */
+  openBy: Map<string, string[]>;
+  /** Dieselben offenen Termine einzeln, für die Frage des Katers */
+  open: OpenAppointment[];
+  /** Tag des letzten Neustarts (`routine_resets`): Davor fällt nichts mehr aus, Geschafftes bleibt (Daria, 2026-11-30) */
+  resetDay?: string;
 };
+
+/** Tag des letzten Neustarts. Ohne Tabelle oder Netz keiner. */
+export async function loadResetDay(): Promise<string | undefined> {
+  const { data, error } = await supabase.from('routine_resets').select('day').order('day', { ascending: false }).limit(1);
+  if (error || !data?.length) return undefined;
+  return (data as { day: string }[])[0].day;
+}
 /**
  * Erledigte und ausgesetzte Tage einer Aufgabe in dieser Woche, für die ausgeklappte Karte (Daria, 2026-11-28).
  * Ohne Netz bleiben beide leer, die Karte zeigt dann nur heute.
@@ -181,7 +201,10 @@ export async function loadReminderWeek(id: string, now = new Date()): Promise<{ 
 }
 
 export async function loadRoutineDays(from: Date, to: Date, now = new Date()): Promise<RoutineDays> {
-  const empty: RoutineDays = { done: new Set(), missed: new Set(), doneBy: new Map(), missedBy: new Map(), givenUpBy: new Map(), cancelledBy: new Map(), calledOffBy: new Map(), skippedBy: new Map() };
+  const empty: RoutineDays = { done: new Set(), missed: new Set(), doneBy: new Map(), missedBy: new Map(), givenUpBy: new Map(), cancelledBy: new Map(), calledOffBy: new Map(), skippedBy: new Map(), openBy: new Map(), open: [] };
+  const resetDay = await loadResetDay();
+  // Vor dem Neustart fällt nichts aus (Daria, 2026-11-30)
+  const forgiven = (day: string) => !!resetDay && day < resetDay;
   const { data, error } = await supabase
     .from('reminders')
     .select('id, want, weekdays, created_at, archived_at, on_date, at_time, until_time, required, ended_as');
@@ -241,7 +264,7 @@ export async function loadRoutineDays(from: Date, to: Date, now = new Date()): P
     const last = r.archived_at ? localDate(new Date(r.archived_at)) : today;
     for (let d = dayStart(from); d < end; d = addDays(1, d)) {
       const day = localDate(d);
-      if (day < first || day >= last || day >= today) continue;
+      if (day < first || day >= last || day >= today || forgiven(day)) continue;
       if (r.weekdays.includes(isoWeekday(d)) && !doneBy.has(`${r.id} ${day}`) && !skippedOn.has(`${r.id} ${day}`)) {
         missed.add(day);
         byDay(missedNames, day, r.want);
@@ -250,6 +273,9 @@ export async function loadRoutineDays(from: Date, to: Date, now = new Date()): P
   }
   // Einmalige Pflicht, an ihrem Tag weder abgehakt noch ausgesetzt noch vorher beendet: ausgefallen wie ein fester
   // Wochentag (2026-11-29, gleiche Regel wie die Rückschau in pastDay.ts). Vorgemerkte (nicht Pflicht) fallen nicht aus.
+  // Termine bleiben offen, bis Du sagst, was daraus wurde (Daria, 2026-11-30).
+  const openBy = new Map<string, string[]>();
+  const open: OpenAppointment[] = [];
   for (const r of rows) {
     const day = r.on_date;
     if (!day || r.weekdays?.length || r.required === false || r.ended_as === 'deleted') continue;
@@ -257,6 +283,12 @@ export async function loadRoutineDays(from: Date, to: Date, now = new Date()): P
     if (localDate(new Date(r.created_at)) > day) continue;
     if (r.archived_at && localDate(new Date(r.archived_at)) <= day) continue;
     if (doneBy.has(`${r.id} ${day}`) || skippedOn.has(`${r.id} ${day}`)) continue;
+    if (kindOf({ onDate: day, atTime: r.at_time ?? undefined, untilTime: r.until_time ?? undefined }) === 'termin') {
+      byDay(openBy, day, r.want);
+      open.push({ id: r.id, day, want: r.want, atTime: r.at_time ? r.at_time.slice(0, 5) : undefined });
+      continue;
+    }
+    if (forgiven(day)) continue;
     missed.add(day);
     byDay(missedNames, day, r.want);
   }
@@ -267,13 +299,13 @@ export async function loadRoutineDays(from: Date, to: Date, now = new Date()): P
   const first = localDate(dayStart(from));
   const last = localDate(dayStart(to));
   for (const r of rows) {
-    if (!r.archived_at || !r.ended_as || r.ended_as === 'deleted') continue;
+    if (!r.archived_at || !r.ended_as || r.ended_as === 'deleted' || r.ended_as === 'rested' || r.ended_as === 'not_attended') continue;
     const day = localDate(new Date(r.archived_at));
     if (day < first || day > last) continue;
     const event = kindOf({ onDate: r.on_date ?? undefined, atTime: r.at_time ?? undefined, untilTime: r.until_time ?? undefined }) === 'termin';
     byDay(r.ended_as === 'given_up' ? givenUpBy : event ? calledOffBy : cancelledBy, day, r.want);
   }
-  return { done, missed, doneBy: doneNames, missedBy: missedNames, givenUpBy, cancelledBy, calledOffBy, skippedBy };
+  return { done, missed, doneBy: doneNames, missedBy: missedNames, givenUpBy, cancelledBy, calledOffBy, skippedBy, openBy, open, resetDay };
 }
 
 /**
@@ -349,7 +381,36 @@ export async function replaceReminder(id: string, input: ReminderInput): Promise
  * Erledigt steht in `reminder_done`. Alle drei zählen im Kalender der Routine.
  * Gelöscht (Daria, 2026-11-13): verschwindet aus der Liste, zählt nicht; Erledigtes bleibt.
  */
-export type ReminderEnd = 'given_up' | 'cancelled' | 'deleted';
+export type ReminderEnd = 'given_up' | 'cancelled' | 'deleted' | 'rested' | 'not_attended';
+
+/**
+ * Neu anfangen (Daria, 2026-11-30): Der Tag des Neustarts kommt in `routine_resets`, davor fällt nichts mehr aus.
+ * Vorhaben in `rest` ruhen (`ended_as = 'rested'`): Sie verschwinden aus dem Tag, ohne als aufgegeben oder
+ * abgebrochen zu zählen, und lassen sich beim nächsten Neustart wieder aufnehmen. Vorhaben in `wake` kommen zurück.
+ */
+export async function resetRoutine(rest: string[], wake: string[]): Promise<boolean> {
+  const { error } = await supabase.from('routine_resets').insert({ day: localDate() });
+  if (error) return false;
+  const now = new Date().toISOString();
+  const results = await Promise.all([
+    ...rest.map((id) => supabase.from('reminders').update({ archived_at: now, ended_as: 'rested' }).eq('id', id)),
+    ...wake.map((id) => supabase.from('reminders').update({ archived_at: null, ended_as: null }).eq('id', id)),
+  ]);
+  return results.every((r) => !r.error);
+}
+
+/** Ruhende Vorhaben, zum Wiederaufnehmen beim Neustart */
+export async function loadResting(): Promise<{ id: string; want: string; perWeek?: number; weekdays?: number[]; atTime?: string }[]> {
+  const { data, error } = await supabase.from('reminders').select('id, want, per_week, weekdays, at_time').eq('ended_as', 'rested').order('created_at');
+  if (error || !data) return [];
+  return (data as { id: string; want: string; per_week: number | null; weekdays: number[] | null; at_time: string | null }[]).map((r) => ({
+    id: r.id,
+    want: r.want,
+    perWeek: r.per_week ?? undefined,
+    weekdays: r.weekdays ?? undefined,
+    atTime: r.at_time ? r.at_time.slice(0, 5) : undefined,
+  }));
+}
 
 /** Erinnerung beenden: Sie verschwindet aus der Liste, Erledigungen bleiben erhalten. `how` steht in `ended_as`. */
 export async function archiveReminder(id: string, how: ReminderEnd = 'cancelled'): Promise<boolean> {
@@ -370,6 +431,46 @@ export async function skipReminderToday(id: string): Promise<boolean> {
 export async function undoReminderSkip(id: string): Promise<boolean> {
   const { error } = await supabase.from('reminder_skipped').delete().eq('reminder_id', id).eq('day', localDate());
   return !error;
+}
+
+/**
+ * Antworten auf die Fragen des Katers (Daria, 2026-11-30). Ein vergangener Termin ohne Haken bleibt offen, bis Du sagst,
+ * was daraus wurde:
+ * - „War da“: erledigt an seinem Tag, zur Uhrzeit des Termins (sonst mittags).
+ * - „Hat nicht geklappt“: endet an seinem Tag als `not_attended`. Er zählt weder als ausgefallen noch als abgesagt.
+ */
+export async function attendAppointment(a: OpenAppointment): Promise<boolean> {
+  const at = new Date(`${a.day}T${a.atTime ?? '12:00'}:00`);
+  const { error } = await supabase.from('reminder_done').insert({ reminder_id: a.id, done_at: at.toISOString() });
+  return !error;
+}
+export async function missAppointment(a: OpenAppointment): Promise<boolean> {
+  const at = new Date(`${a.day}T12:00:00`);
+  const { error } = await supabase.from('reminders').update({ archived_at: at.toISOString(), ended_as: 'not_attended' }).eq('id', a.id);
+  return !error;
+}
+
+/**
+ * Termin von heute absagen, aus der Frage des Katers nach „Geht so“ oder „Bin krank“: Ein einmaliger Termin endet wie
+ * mit „Absagen“ auf der Karte, ein wiederkehrender setzt nur heute aus.
+ */
+export function callOffToday(r: Reminder): Promise<boolean> {
+  return r.onDate ? archiveReminder(r.id, 'cancelled') : skipReminderToday(r.id);
+}
+
+/**
+ * Befinden des Tages (Daria, 2026-11-30: „die Angabe gern auch in der Statistik speichern“), eine Antwort je Tag in
+ * `routine_moods`. Nur Du liest und schreibst sie.
+ */
+export type Mood = 'exzellent' | 'gut' | 'geht-so' | 'krank';
+export async function saveMood(mood: Mood): Promise<boolean> {
+  const { error } = await supabase.from('routine_moods').upsert({ day: localDate(), mood }, { onConflict: 'user_id,day' });
+  return !error;
+}
+export async function loadMood(): Promise<Mood | null | undefined> {
+  const { data, error } = await supabase.from('routine_moods').select('mood').eq('day', localDate()).maybeSingle();
+  if (error) return undefined;
+  return ((data as { mood: Mood } | null)?.mood ?? null) as Mood | null;
 }
 
 /**

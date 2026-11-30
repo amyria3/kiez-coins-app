@@ -239,3 +239,18 @@ export function weekBreakdown(
     return { day, weekday, state };
   });
 }
+
+/**
+ * Wie ein vergangener Tag im Kalender steht (Daria, 2026-11-30: „Tage sehen, an denen ich alles erledigt habe“):
+ * - `all`: etwas geschafft und nichts ausgefallen. Nur dieser Tag ist ganz gefüllt.
+ * - `partial`: geschafft und ausgefallen am selben Tag. Ein Bogen zeigt den Anteil `share` des Geschafften.
+ * - `missed`: nur ausgefallen, schraffiert wie bisher.
+ * Gezählt wird je Eintrag. Termine fallen nie aus (`RoutineDays.openBy`), Ausgesetztes zählt nicht.
+ */
+export type DayState = { state: 'all' | 'partial' | 'missed' | 'none'; share: number };
+export function dayState(done: number, missed: number): DayState {
+  if (done && !missed) return { state: 'all', share: 1 };
+  if (done) return { state: 'partial', share: done / (done + missed) };
+  if (missed) return { state: 'missed', share: 0 };
+  return { state: 'none', share: 0 };
+}
