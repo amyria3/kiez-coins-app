@@ -81,7 +81,7 @@ export const RoutineList = memo(function RoutineList({
   showCalendar?: boolean;
   /** Stapel (Daria, 2026-11-30); `null` ohne Migration, dann gibt es keine */
   stacks?: Stack[] | null;
-  /** „Auf Stapel legen“ im Kartenmenü */
+  /** „Auf einen Stapel legen“ im Kartenmenü */
   onStack?: (r: Reminder) => void;
   stackActions?: Omit<StackActions, 'cardOf'>;
 }) {
