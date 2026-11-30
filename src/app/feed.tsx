@@ -38,7 +38,7 @@ import { takeComposeDone } from '../components/compose/compose';
 import { IconButton } from '../components/IconButton';
 import { Text } from '../components/T';
 import { t } from '../data/texts';
-import { DESKTOP_FRAME_MAX, DESKTOP_SWITCH_WIDTH, FEED_WALL_FROM, FEED_WALL_WIDTH, useAppDimensions, useDesktop, usePageGutter } from '../theme/layout';
+import { DESKTOP_DAY_WIDTH, DESKTOP_FRAME_MAX, FEED_WALL_FROM, FEED_WALL_WIDTH, useAppDimensions, useDesktop, usePageGutter } from '../theme/layout';
 import { DesktopAside } from '../components/DesktopAside';
 import { useDesktopContentWidth } from '../components/DesktopNav';
 import { FeedAside } from '../components/FeedAside';
@@ -834,7 +834,7 @@ export default function FeedScreen() {
     // Auch unter 1200 px: Die Spalte der Routine so breit wie Umschalter und Stapel, sonst bleibt rechts mehr Luft als
     // links (Daria, 2026-11-30: „Again Layout“)
     routineShown && desktop
-      ? wideNav && routineView === 'month' ? DESKTOP_FRAME_MAX : DESKTOP_SWITCH_WIDTH + 2 * gutter
+      ? wideNav && routineView === 'month' ? DESKTOP_FRAME_MAX : DESKTOP_DAY_WIDTH + 2 * gutter
       : wideNav ? FEED_WALL_WIDTH : undefined,
   );
   const [listWidth, setListWidth] = useState(0);

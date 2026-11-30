@@ -61,6 +61,15 @@ export const DESKTOP_CONTENT_WIDTH = 620;
 export const FEED_WALL_WIDTH = 900;
 /** Desktop: Breite der Umschalter oben im Feed. Der Tagesstapel darunter ist genauso breit (Daria, 2026-11-29: „breite angleichen“). */
 export const DESKTOP_SWITCH_WIDTH = 460;
+/**
+ * Desktop: Breite des Tages in der Routine, samt Umschalter darüber (Daria, 2026-11-30: „Die Spalte mit dem Tag kann
+ * locker 40% schmaler werden“, ohne offenes Formular „mind. bisschen“): so schmal, wie die Kopfzeile des Tages es
+ * zulässt. Datum in zwei Zeilen, beide Pfeile und „Tag | Monat“ brauchen knapp 392 px; 400 liegt im 8er-Raster, gut
+ * 13 % weniger als die Umschalter im Feed. Schmaler bräche „Monat“ ab.
+ */
+export const DESKTOP_DAY_WIDTH = 400;
+/** Desktop: Breite des Tages, solange „Neue Erinnerung“ daneben steht: 40 % schmaler als die Umschalter im Feed */
+export const DESKTOP_DAY_COMPOSE_WIDTH = Math.round(DESKTOP_SWITCH_WIDTH * 0.6);
 export const FEED_WALL_FROM = 620;
 /**
  * Größte Breite eines Posts samt Rand (Daria, 2026-11-29: „Der Post darf auf diesem Format etwas kleiner sein“). Ein
