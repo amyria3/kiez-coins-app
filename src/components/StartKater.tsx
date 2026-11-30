@@ -3,7 +3,7 @@ import { AccessibilityInfo, Animated, Easing, Pressable, StyleSheet, useWindowDi
 import Svg, { Path, SvgXml } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { color, space } from '../theme/tokens';
+import { themed, color, space } from '../theme/tokens';
 import { t } from '../data/texts';
 import { GearsLoader } from './GearsLoader';
 import { BILDMARKE_SVG, WORDMARK_LETTERS } from './icons/wordmarkLetters';
@@ -198,9 +198,9 @@ export function StartKater({ loaded, onDone }: { loaded: boolean; onDone: () => 
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   screen: { backgroundColor: color.start.ground, zIndex: 10 },
   area: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   part: { position: 'absolute' },
   gears: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
-});
+}));

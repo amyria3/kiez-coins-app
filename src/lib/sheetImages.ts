@@ -1,9 +1,10 @@
 import { Platform } from 'react-native';
 
-import { INK, INK_LINK, PAPER, RICH, SHEET_RATIO, sheetMetrics } from '../components/TextSheets';
+import { RICH, SHEET_RATIO, sheetMetrics } from '../components/TextSheets';
 import { brandArt } from '../components/icons/brandArt';
 import { tintWordmark } from '../components/icons/Brand';
-import { font } from '../theme/tokens';
+import { color, font } from '../theme/tokens';
+import { onLookChange } from '../theme/look';
 
 /**
  * Blätter eines Text-Posts als Bilder (Daria, 07.11.2026: „Slides verschicken, nicht raw Text“). Nur im Browser:
@@ -27,9 +28,20 @@ function svgImage(xml: string): HTMLImageElement | null {
 
 /** Wortbildmarke (Daria, 2026-11-15): Schriftzug in der Farbe des Namens, Kater mit dunkler Brille wie in der Marke */
 const LOGO = brandArt.wortbildmarke;
-const logoImage = svgImage(
-  tintWordmark(LOGO.svg, INK).replace(/width="[^"]*" height="[^"]*"/, `width="${LOGO.width * 8}" height="${LOGO.height * 8}"`),
-);
+/** Je Tinte einmal vorgeladen: beim Start und gleich nach einem Wechsel des Looks, damit sie beim Zeichnen bereitsteht */
+const logoImages = new Map<string, HTMLImageElement | null>();
+function logoImage() {
+  const ink = color.sheet.ink;
+  if (!logoImages.has(ink)) {
+    logoImages.set(
+      ink,
+      svgImage(tintWordmark(LOGO.svg, ink).replace(/width="[^"]*" height="[^"]*"/, `width="${LOGO.width * 8}" height="${LOGO.height * 8}"`)),
+    );
+  }
+  return logoImages.get(ink) ?? null;
+}
+logoImage();
+onLookChange(logoImage);
 
 /** Wer den Post geschrieben hat: oben über dem Titel, Profilbild und Name (Daria, 07.11.2026) */
 export type SheetAuthor = { name: string; avatarUri?: string };
@@ -118,7 +130,7 @@ function drawLine(ctx: Ctx, line: string, x: number, y: number, align: 'left' | 
   parts.forEach((part, i) => {
     if (!part) return;
     const rich = i % 2 === 1;
-    ctx.fillStyle = rich ? INK_LINK : INK;
+    ctx.fillStyle = rich ? color.sheet.link : color.sheet.ink;
     ctx.fillText(part, cx, y);
     const w = ctx.measureText(part).width;
     if (rich && !part.startsWith('@')) ctx.fillRect(cx, y + size * 0.42, w, Math.max(2, size * 0.06));
@@ -145,7 +157,7 @@ function drawAuthorRow(
   const x = align === 'center' ? Math.round((W - rowWidth) / 2) : pad;
   drawAvatar(ctx, avatar, name, x, top, d);
   ctx.font = `600 ${nameSize}px "${font.regular}"`;
-  ctx.fillStyle = INK;
+  ctx.fillStyle = color.sheet.ink;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
   ctx.fillText(name, x + d + Math.round(nameSize * 0.6), top + d / 2, nameWidth);
@@ -161,9 +173,10 @@ function drawFooter(ctx: Ctx, bottom: number, pad: number, index: number, count:
   const markSize = SLIDE_WIDTH * 0.03;
   // So hoch wie vorher der Kater neben „KiezCoins“
   const logoH = Math.round(SLIDE_WIDTH * 0.034 * 1.7);
-  if (logo && logoImage?.complete && logoImage.naturalWidth) {
+  const logoImg = logoImage();
+  if (logo && logoImg?.complete && logoImg.naturalWidth) {
     const lw = Math.round((logoH * LOGO.width) / LOGO.height);
-    ctx.drawImage(logoImage, W - pad - lw, bottom - logoH, lw, logoH);
+    ctx.drawImage(logoImg, W - pad - lw, bottom - logoH, lw, logoH);
   }
   if (count > 1) {
     ctx.font = `${markSize}px "${font.regular}"`;
@@ -190,7 +203,7 @@ function drawSheet(
   canvas.width = W;
   canvas.height = H;
   const ctx = canvas.getContext('2d')!;
-  ctx.fillStyle = PAPER;
+  ctx.fillStyle = color.sheet.paper;
   ctx.fillRect(0, 0, W, H);
   ctx.textAlign = 'left';
   const align = m.body.textAlign === 'center' ? 'center' : 'left';
@@ -300,7 +313,7 @@ export async function framePhotoFiles(files: File[], author?: SheetAuthor, look:
       canvas.width = W;
       canvas.height = headH + ph + footH;
       const ctx = canvas.getContext('2d')!;
-      ctx.fillStyle = PAPER;
+      ctx.fillStyle = color.sheet.paper;
       ctx.fillRect(0, 0, W, canvas.height);
       if (name) {
         const d = Math.round(W * 0.085);

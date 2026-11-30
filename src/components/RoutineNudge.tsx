@@ -9,7 +9,7 @@ import { katerSoundsNow } from '../data/features';
 import { playKaterSound } from '../lib/katerSound';
 import { dueToday, loadReminders, nudgeAllowed } from '../data/reminders';
 import { t } from '../data/texts';
-import { space } from '../theme/tokens';
+import { themed, space } from '../theme/tokens';
 
 /**
  * Kater erinnert im Feed (Daria, 2026-11-10): vorerst nur in der App, zwischen 8 und 20 Uhr höchstens dreimal am Tag
@@ -51,6 +51,6 @@ export function RoutineNudge({ enabled, onOpen, style }: { enabled: boolean; onO
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   wrap: { paddingHorizontal: space[16] },
-});
+}));

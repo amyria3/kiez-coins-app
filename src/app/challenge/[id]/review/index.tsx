@@ -14,14 +14,16 @@ import { SubScreen } from '../../../../components/Screen';
 import { formatCents, formatEuro, nameInText } from '../../../../data/format';
 import { useChallenge, useStore } from '../../../../data/store';
 import type { ImageSource } from '../../../../data/types';
-import { color, radius, space, text } from '../../../../theme/tokens';
+import { themed, color, radius, space, text } from '../../../../theme/tokens';
 import { t } from '../../../../data/texts';
 import { useGoBack } from '../../../../lib/goBack';
 import { WithMentions } from '../../../../components/WithMentions';
 import { joinedIds } from '../../../../data/weChallenge';
+import { useLook } from '../../../../theme/look';
 
 /** Route `challenge/[id]/review` (Push). Figma: `challenge/review`, Flow „Erledigung bestätigen“. Nur für die Ersteller:in. */
 export default function ReviewScreen() {
+  useLook();
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const goBack = useGoBack();
@@ -135,7 +137,7 @@ function Photo({ label, source }: { label: string; source: ImageSource }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   title: { ...text.title, color: color.text.primary },
   body: { ...text.body, color: color.text.primary },
   caption: { ...text.caption, color: color.text.secondary },
@@ -143,4 +145,4 @@ const styles = StyleSheet.create({
   photo: { flex: 1, gap: space[4] },
   photoImage: { width: '100%', aspectRatio: 176.5 / 220, borderRadius: radius.md },
   note: { gap: space[4] },
-});
+}));

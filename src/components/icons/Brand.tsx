@@ -3,7 +3,7 @@ import { AccessibilityInfo, Animated, Easing, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 
 import { color } from '../../theme/tokens';
-import { isKlartext, isMono } from '../../theme/look';
+import { useLook, appLook } from '../../theme/look';
 import { klartextSvgs } from './klartextSvgs';
 import { phXml } from './phosphor';
 import { coinsSvg, wordmarkSvg, type CatMood } from './brandSvgs';
@@ -30,6 +30,7 @@ type CatProps = {
  */
 const CAT_ART: Partial<Record<CatMood, string>> = { high: 'kater-high' };
 export const Cat = memo(function Cat({ mood = 'default', height = 39, tint }: CatProps) {
+  useLook();
 
   const art = CAT_ART[mood] ? brandArt[CAT_ART[mood]!] : undefined;
   if (!art) {
@@ -56,6 +57,7 @@ export function tintWordmark(svg: string, ink: string): string {
  * Daria 2026-11-15), in allen Looks. `tint`: eigene Farbe nur für den Schriftzug, z. B. auf hellem Grund.
  */
 export const Logo = memo(function Logo({ height = 24, tint }: { height?: number; tint?: string }) {
+  useLook();
   const art = brandArt.wortbildmarke;
   const ink = tint ?? color.brand.wordmark;
   const xml = ink ? tintWordmark(art.svg, ink) : art.svg;
@@ -64,14 +66,16 @@ export const Logo = memo(function Logo({ height = 24, tint }: { height?: number;
 
 /** Schriftzug „KIEZ COINS“ (alt, für Stellen ohne Kater) */
 export const Wordmark = memo(function Wordmark() {
+  useLook();
   return <SvgXml xml={wordmarkSvg(color.brand.signature)} width={131.7} height={24.8} />;
 });
 
 /** Zwei Münzen hintereinander: vorn ein ganzer Kreis, hinten nur der Bogen, der hervorschaut */
 /** icon/coins mit Verlauf, Standardgröße wie im BountyBadge (19×22) */
 export const CoinsIcon = memo(function CoinsIcon({ height = 22 }: { height?: number }) {
+  useLook();
   // Klartext: Münzen als Linie in der Farbe des Betrags, Strich 1,5 pt (Daria, 2026-11-29)
-  if (isKlartext) {
+  if (appLook.isKlartext) {
     const c = klartextSvgs.coins;
     return <SvgXml xml={c.svg(color.accent.signal, (1.5 * c.height) / height, (2 * c.height) / height)} width={(c.width / c.height) * height + 4} height={height + 4} />;
   }
@@ -87,6 +91,7 @@ export const DiamondIcon = memo(function DiamondIcon({
   variant?: DiamondVariant;
   height?: number;
 }) {
+  useLook();
 
   const d = diamondSvgs[variant];
   return <SvgXml xml={d.svg(color.text.primary)} width={(d.width / d.height) * height} height={height} />;
@@ -94,10 +99,11 @@ export const DiamondIcon = memo(function DiamondIcon({
 
 /** Krone aus Figma (icon/crown) mit Verlauf. Export 43 × 40, Striche daneben in Textfarbe. */
 export const CrownIcon = memo(function CrownIcon({ height = 40, fill }: { height?: number; fill?: string }) {
+  useLook();
   // Mono: Linien-Krone aus Phosphor wie die übrigen Icons (Daria, 2026-11-28: „Gesucht: Icon im passenden Stil“)
-  if (isMono) return <SvgXml xml={phXml('crown-simple', fill ?? color.text.primary)} width={height} height={height} />;
+  if (appLook.isMono) return <SvgXml xml={phXml('crown-simple', fill ?? color.text.primary)} width={height} height={height} />;
   // Klartext (2026-11-29): Darias Krone als Linie, Strich 1,5 pt
-  if (isKlartext) {
+  if (appLook.isKlartext) {
     const c = klartextSvgs.crown;
     return <SvgXml xml={c.svg(fill ?? color.text.primary, (1.5 * c.height) / height, (2 * c.height) / height)} width={(c.width / c.height) * height + 4} height={height + 4} />;
   }
@@ -157,6 +163,7 @@ const PILE: { x: number; y: number; z: number; rot: number; scale: number; type:
  * Mehr als 10 zeigt den vollen Haufen. `height` ist die Höhe eines Kristalls.
  */
 export const EdensteinPile = memo(function EdensteinPile({ amount, height = 24 }: { amount: number; height?: number }) {
+  useLook();
   const n = Math.max(1, Math.min(10, Math.round(amount)));
   const w = height * 0.58;
   const used = PILE.slice(0, n);
@@ -203,6 +210,7 @@ const diamondFor = (amount?: number): DiamondVariant => (!amount || amount <= 3 
  * die angegebene Höhe (ICON_SCALE), damit er neben Text so kräftig wirkt wie die übrigen Icons.
  */
 export const EdensteinIcon = memo(function EdensteinIcon({ height = 18, amount }: { height?: number; amount?: number }) {
+  useLook();
   return <DiamondIcon variant={diamondFor(amount)} height={Math.round(height * ICON_SCALE)} />;
 });
 
@@ -288,6 +296,7 @@ function hashSeed(seed: string) {
  */
 /** `calm`: ruht, ohne Bewegung und Funkeln (z. B. wenn es nichts zu holen gibt) */
 export const LivingCrystal = memo(function LivingCrystal(props: { height?: number; amount?: number; seed?: string; calm?: boolean }) {
+  useLook();
   return <KiezCrystal {...props} />;
 });
 
@@ -301,6 +310,7 @@ const KiezCrystal = memo(function KiezCrystal({
   seed?: string;
   calm?: boolean;
 }) {
+  useLook();
   const [reduced, setStill] = useState(false);
   const still = reduced || !!calm;
   useEffect(() => {

@@ -29,7 +29,7 @@ import {
 } from '../data/calendar';
 import { showHiddenEvents, useHiddenEvents } from '../data/hiddenEvents';
 import { t } from '../data/texts';
-import { color, space, text } from '../theme/tokens';
+import { themed, color, space, text } from '../theme/tokens';
 
 /**
  * Anleitung zum Abonnieren (Daria, 2026-11-10): erst die Frage (2026-11-11), dann Anzahl der Schritte und
@@ -602,7 +602,7 @@ function Status({ label, action, onPress }: { label: string; action: string; onP
 }
 
 // Abstände und Zeilen wie in CrosspostSwitches
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   list: { gap: space[8] },
   row: { flexDirection: 'row', alignItems: 'center', gap: space[12], paddingVertical: space[4] },
   // Einzelne Kalender unter dem Schalter ihrer Gruppe, eingerückt
@@ -618,4 +618,4 @@ const styles = StyleSheet.create({
   connectedText: { ...text.body, color: color.text.primary },
   flex: { flex: 1 },
   pressed: { opacity: 0.7 },
-});
+}));

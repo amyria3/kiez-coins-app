@@ -20,7 +20,7 @@ import {
   useSheetFonts,
   type SheetAlign,
 } from '../data/sheetFonts';
-import { color, font, space, text, typeScale } from '../theme/tokens';
+import { themed, color, font, space, text, typeScale } from '../theme/tokens';
 import { Text } from './T';
 import { t } from '../data/texts';
 import { openLink } from '../lib/places';
@@ -36,13 +36,7 @@ import { MentionSuggestions, MentionText, useMentionCandidates } from './Mention
 export const MAX_PAGES = 10;
 /** Höhe zu Breite */
 export const SHEET_RATIO = 5 / 4;
-/** Blatt: reines Weiß (Daria, 07.11.2026) */
-export const PAPER = color.sheet.paper;
-export const INK = color.sheet.ink;
-/** Gedämpfte Schrift auf dem Blatt (Seitenzahl, Platzhalter): dunkles Puder, Farbton 342° wie die Schrift der App, kein Grau (Daria, 2026-11-11). */
-export const INK_MUTED = color.sheet.inkMuted;
-/** Links und @Namen: kräftiges Orange ohne Braunstich (Daria, 07.11.2026) */
-export const INK_LINK = color.sheet.link;
+// Farben des Blatts: `color.sheet` in tokens.ts (Papier, Tinte, gedämpfte Schrift, Links)
 
 export function sheetMetrics(width: number, fontKey?: string) {
   // fontKey: Schrift, dazu wahlweise Größe und Ausrichtung (data/sheetFonts.ts)
@@ -61,12 +55,12 @@ export function sheetMetrics(width: number, fontKey?: string) {
     padY,
     innerWidth: width - 2 * pad,
     innerHeight: Math.round(width * SHEET_RATIO) - 2 * padY,
-    body: { fontFamily: f.body, fontSize, lineHeight, color: INK, textAlign: style.align },
+    body: { fontFamily: f.body, fontSize, lineHeight, color: color.sheet.ink, textAlign: style.align },
     title: {
       fontFamily: f.title,
       fontSize: titleSize,
       lineHeight: titleLineHeight,
-      color: INK,
+      color: color.sheet.ink,
       letterSpacing: f.key === 'inter' ? -0.3 : 0,
       textAlign: style.align,
     },
@@ -471,7 +465,7 @@ export function SheetEditor({
                       value={title}
                       onChangeText={onTitleChange}
                       placeholder={t('Titel (freiwillig)')}
-                      placeholderTextColor={INK_MUTED}
+                      placeholderTextColor={color.sheet.inkMuted}
                       maxLength={60}
                       multiline
                       scrollEnabled={false}
@@ -513,7 +507,7 @@ export function SheetEditor({
                     setTimeout(() => setCaret((c) => (c?.page === k && focus.current?.page !== k ? null : c)), 200);
                   }}
                   placeholder={k === 0 ? t(placeholder) : undefined}
-                  placeholderTextColor={INK_MUTED}
+                  placeholderTextColor={color.sheet.inkMuted}
                   multiline
                   scrollEnabled={false}
                   textAlignVertical="top"
@@ -581,7 +575,7 @@ function AlignChoice({ value, onChange }: { value: SheetAlign; onChange: (align:
                 style={[
                   styles.alignLine,
                   { width: w, alignSelf: a === 'left' ? 'flex-start' : 'center' },
-                  { backgroundColor: selected ? INK : color.text.primary },
+                  { backgroundColor: selected ? color.sheet.ink : color.text.primary },
                 ]}
               />
             ))}
@@ -638,7 +632,7 @@ function SizeSlider({ value, onChange }: { value: number; onChange: (size: numbe
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   editor: { gap: space[12] },
   fonts: { gap: space[8] },
   fontChip: {
@@ -666,19 +660,19 @@ const styles = StyleSheet.create({
   sizeA: { fontFamily: font.regular, color: color.text.secondary },
   track: { flex: 1, height: 36, justifyContent: 'center', cursor: 'pointer' } as object,
   trackLine: { height: 2, borderRadius: 1, backgroundColor: color.line.hairline },
-  knob: { position: 'absolute', top: 7, backgroundColor: PAPER },
-  fontChipSelected: { backgroundColor: PAPER, borderColor: PAPER },
+  knob: { position: 'absolute', top: 7, backgroundColor: color.sheet.paper },
+  fontChipSelected: { backgroundColor: color.sheet.paper, borderColor: color.sheet.paper },
   fontChipText: { ...text.body, color: color.text.primary },
-  fontChipTextSelected: { color: INK },
+  fontChipTextSelected: { color: color.sheet.ink },
   hero: { alignItems: 'center', justifyContent: 'center' },
-  sheet: { backgroundColor: PAPER, borderRadius: 6, overflow: 'hidden' },
+  sheet: { backgroundColor: color.sheet.paper, borderRadius: 6, overflow: 'hidden' },
   input: { padding: 0, margin: 0, borderWidth: 0, outlineStyle: 'none' } as object,
   measure: { position: 'absolute', opacity: 0, left: -10000, top: 0 },
-  mention: { color: INK_LINK },
-  link: { color: INK_LINK, textDecorationLine: 'underline' },
-  pageNo: { position: 'absolute', fontFamily: font.regular, color: INK_MUTED },
+  mention: { color: color.sheet.link },
+  link: { color: color.sheet.link, textDecorationLine: 'underline' },
+  pageNo: { position: 'absolute', fontFamily: font.regular, color: color.sheet.inkMuted },
   dots: { flexDirection: 'row', justifyContent: 'center', gap: space[6], paddingTop: space[8] },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: color.text.secondary, opacity: 0.4 },
   dotActive: { backgroundColor: color.text.primary },
   full: { ...text.bodySm, color: color.accent.error },
-});
+}));

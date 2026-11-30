@@ -6,7 +6,7 @@ import { setDayHeadHeight, setFocusCard, useComposeDay, useFocusCard } from '../
 import { t } from '../../data/texts';
 import { markCardSwipe } from '../../lib/cardSwipe';
 import { color } from '../../theme/tokens';
-import { handDrawn } from '../../theme/look';
+import { appLook } from '../../theme/look';
 import { Icon } from '../icons/Icon';
 import { Text } from '../T';
 import { HandButton } from './cards';
@@ -400,10 +400,10 @@ export function DayStack({ cards, enter = 0 }: { cards: ReactElement[]; enter?: 
                   key={key}
                   style={[
                     styles.slot,
-                    !handDrawn && pos > 0 && styles.slotBehind,
+                    !appLook.handDrawn && pos > 0 && styles.slotBehind,
                     {
                       zIndex: z,
-                      elevation: handDrawn ? z / 10 : 0,
+                      elevation: appLook.handDrawn ? z / 10 : 0,
                       opacity: v.o,
                       transform: [
                         { translateX: v.x },
@@ -431,7 +431,7 @@ export function DayStack({ cards, enter = 0 }: { cards: ReactElement[]; enter?: 
                       }
                     }}
                   >
-                    <CardHumble.Provider value={!handDrawn && pos > 0}>{card}</CardHumble.Provider>
+                    <CardHumble.Provider value={!appLook.handDrawn && pos > 0}>{card}</CardHumble.Provider>
                   </HeadReport>
                   {/* Hintere Karten: Tippen fächert auf, aufgefächert holt Tippen die Karte nach vorn */}
                   {pos > 0 ? (

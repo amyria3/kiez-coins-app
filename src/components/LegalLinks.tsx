@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from './T';
 import { useRouter } from 'expo-router';
 
-import { color, space, text } from '../theme/tokens';
+import { themed, color, space, text } from '../theme/tokens';
 
 const LINKS = [
   { doc: 'bedingungen', label: 'Nutzungsbedingungen' },
@@ -30,7 +30,7 @@ export function LegalLinks() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: space[16] },
   link: { ...text.caption, color: color.text.secondary, textDecorationLine: 'underline' },
-});
+}));

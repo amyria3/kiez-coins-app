@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { AskedQuestion, CHAT_GAP_CHANGE, CHAT_GAP_SAME, ChatReply, Notice } from './Content';
-import { space } from '../theme/tokens';
+import { themed, space } from '../theme/tokens';
 
 /**
  * Anleitung im Chat, nach den Regeln vom Weiterposten (Daria, 2026-11-09): Die erste Nachricht nennt die Anzahl der
@@ -56,7 +56,7 @@ export function SetupSteps({
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   setup: { gap: space[12] },
   // Wechsel von der Frage zur Antwort der App wie im Chat
   answer: { marginTop: CHAT_GAP_CHANGE - space[12] },
@@ -65,4 +65,4 @@ const styles = StyleSheet.create({
   reply: { marginTop: CHAT_GAP_CHANGE - space[12] },
   afterReply: { marginTop: CHAT_GAP_CHANGE - space[12] },
   replyInGroup: { marginTop: CHAT_GAP_CHANGE },
-});
+}));

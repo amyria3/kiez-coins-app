@@ -3,7 +3,7 @@ import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import { t, tAbout } from '../data/texts';
 import type { Challenge, User } from '../data/types';
 import { joinedIds, joinRequests, participantsOpen, participationText, maxParticipants } from '../data/weChallenge';
-import { color, space, stroke, text } from '../theme/tokens';
+import { themed, color, space, stroke, text } from '../theme/tokens';
 import { AuthorRow } from './AuthorRow';
 import { Text } from './T';
 
@@ -102,7 +102,7 @@ function SmallAction({ label, tone, onPress }: { label: string; tone: 'error' | 
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   section: { gap: space[4], borderTopWidth: stroke.ultraThin, borderTopColor: color.line.hairline, paddingTop: space[12] },
   header: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: space[8] },
   title: { ...text.body, color: color.text.primary },
@@ -115,4 +115,4 @@ const styles = StyleSheet.create({
   error: { color: color.accent.error },
   confirm: { color: color.accent.confirmation },
   pressed: { opacity: 0.7 },
-});
+}));

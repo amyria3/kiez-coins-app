@@ -12,8 +12,9 @@ import { goalText } from '../../data/katerRoutine';
 import { addDays, capitalize, loadReminders, loadResetDay, loadResting, loadRoutineDays, localDate, resetRoutine, type Reminder } from '../../data/reminders';
 import { localeTag, t } from '../../data/texts';
 import { useGoBack } from '../../lib/goBack';
-import { color } from '../../theme/tokens';
+import { themed, color } from '../../theme/tokens';
 import { useColumnGap } from '../../theme/layout';
+import { useLook } from '../../theme/look';
 
 /**
  * Route `routine/neustart` (Daria, 2026-11-30: „eine neue Ansicht, genannt Reset oder sowas, auf der ich alle meine
@@ -42,6 +43,7 @@ const ratingLine = (r: Rating) =>
   })[r]();
 
 export default function RestartScreen() {
+  useLook();
   const goBack = useGoBack();
   const router = useRouter();
   const g = useColumnGap();
@@ -144,7 +146,7 @@ export default function RestartScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   // Zwei Fragen untereinander wie im Chat: kleiner Abstand zwischen eigenen Nachrichten
   next: { marginTop: CHAT_GAP_SAME },
-});
+}));

@@ -2,13 +2,50 @@
 // Die Namen folgen den Figma-Variablen: `color/bg/screen` → `color.bg.screen`.
 // Nach Änderungen in Figma hier abgleichen (siehe README, Abschnitt „Figma abgleichen“).
 
-import { Platform, type TextStyle } from 'react-native';
+import { Platform, type TextStyle, type ViewStyle } from 'react-native';
 
 import { WIDE_FROM } from './gap';
-import { handDrawn, isDark, isKlartext, isLight, isMono } from './look';
+import { appLook, lookVersion, onLookChange } from './look';
+import { copy, refillInPlace } from './refill';
 
-/** Für BlurView, Systemglas und Statusleiste: dunkel im Kiez-Look, hell im Light-Modus (seit 2026-11-25) */
-export const scheme: 'dark' | 'light' = isLight && !isDark ? 'light' : 'dark';
+// Wechsel des Looks ohne Neustart (Daria, 2026-11-30): Alles, was vom Look abhängt, steht in einem Objekt aus `live`.
+// Beim Wechsel füllt `live` es an Ort und Stelle neu, in der Reihenfolge dieser Datei, so dass z. B. `text` schon die
+// neue `font` liest. Komponenten halten deshalb nie eine Kopie, sondern lesen `color.…` beim Zeichnen.
+const refills: (() => void)[] = [];
+onLookChange(() => refills.forEach((refill) => refill()));
+
+/** Werte, die vom Look abhängen: einmal gebaut, beim Wechsel an Ort und Stelle neu gefüllt */
+function live<T extends object>(make: () => T): T {
+  const value = copy(make());
+  refills.push(() => refillInPlace(value as Record<string, unknown>, copy(make()) as Record<string, unknown>));
+  return value;
+}
+
+/**
+ * Stylesheet, das dem Look folgt: `themed(() => StyleSheet.create({ … }))` statt `StyleSheet.create({ … })` auf
+ * oberster Ebene eines Moduls. Es baut beim ersten Lesen und nach jedem Wechsel des Looks neu, `styles.x` liest wie
+ * gewohnt. Taugt auch für andere Werte, die beim Laden aus den Tokens berechnet werden (Farbtabellen, Varianten).
+ */
+export function themed<T extends object>(make: () => T): T {
+  let built: T | undefined;
+  let at = -1;
+  const current = (): T => {
+    if (at !== lookVersion() || !built) {
+      built = make();
+      at = lookVersion();
+    }
+    return built;
+  };
+  return new Proxy({} as T, {
+    get: (_, key) => Reflect.get(current(), key),
+    has: (_, key) => Reflect.has(current(), key),
+    ownKeys: () => Reflect.ownKeys(current()),
+    getOwnPropertyDescriptor: (_, key) => {
+      const d = Reflect.getOwnPropertyDescriptor(current(), key);
+      return d ? { ...d, configurable: true } : undefined;
+    },
+  });
+}
 
 // Primitives
 // Kiez-Look „Warm und tief“ (Daria, 2026-11-01): fast schwarzer Grund und Flächen mit warmem Unterton,
@@ -1053,10 +1090,16 @@ const GRAIN_SVG =
   "<feComponentTransfer><feFuncR type='discrete' tableValues='0.03 0.70'/><feFuncG type='discrete' tableValues='0.04 0.74'/>" +
   "<feFuncB type='discrete' tableValues='0.03 0.69'/><feFuncA type='table' tableValues='0.55 0 0.07'/></feComponentTransfer>" +
   "</filter><rect width='100%' height='100%' filter='url(%23k)'/></svg>";
-export const grain: string | undefined =
-  isDark && Platform.OS === 'web' ? `url("data:image/svg+xml;utf8,${GRAIN_SVG}")` : undefined;
-/** Grund mit Korn für Flächen, die den Grund der Seite malen (Seite, Rahmen, Navigator) */
-export const groundStyle = grain ? ({ backgroundImage: grain, backgroundAttachment: 'fixed' } as object) : {};
+const GRAIN = Platform.OS === 'web' ? `url("data:image/svg+xml;utf8,${GRAIN_SVG}")` : undefined;
+/** Korn als CSS-Hintergrund, nur bei Nacht im Web; sonst `undefined` */
+export const grain = () => (appLook.isDark ? GRAIN : undefined);
+/**
+ * Grund mit Korn für Flächen, die den Grund der Seite malen (Seite, Rahmen, Navigator). Ohne Korn setzt es den
+ * Hintergrund ausdrücklich zurück, damit ein Wechsel von Nacht auf Tag das Korn entfernt.
+ */
+export const groundStyle = live(() =>
+  GRAIN ? ({ backgroundImage: appLook.isDark ? GRAIN : 'none', backgroundAttachment: 'fixed' } as object) : ({} as object),
+);
 
 /** Überschreibt Blätter eines verschachtelten Objekts, Arrays als Ganzes */
 function override<T>(base: T, patch: unknown): T {
@@ -1071,13 +1114,15 @@ function override<T>(base: T, patch: unknown): T {
 // daher hier ausdrücklich.
 const markerOnly = (c: typeof kiezColor): typeof kiezColor => ({ ...c, nav: { ...c.nav, selectedGradient: undefined, selectedLine: undefined } });
 const klartextColor = override(override(override(kiezColor, lightOverrides), monoOverrides), klartextOverrides);
-export const color: typeof kiezColor = isKlartext
-  ? markerOnly(isDark ? override(klartextColor, nachtOverrides) : klartextColor)
-  : isMono
-  ? override(override(kiezColor, lightOverrides), monoOverrides)
-  : isLight
-    ? override(kiezColor, lightOverrides)
-    : kiezColor;
+export const color: typeof kiezColor = live(() =>
+  appLook.isKlartext
+    ? markerOnly(appLook.isDark ? override(klartextColor, nachtOverrides) : klartextColor)
+    : appLook.isMono
+      ? override(override(kiezColor, lightOverrides), monoOverrides)
+      : appLook.isLight
+        ? override(kiezColor, lightOverrides)
+        : kiezColor,
+);
 
 /**
  * Gezeichnete Formen (Knöpfe, Felder, Blasen, Spuren der Umschalter): mit Linie in Tinte (Klartext hell) oder als
@@ -1085,28 +1130,28 @@ export const color: typeof kiezColor = isKlartext
  * Icons“). `outlined: false` heißt: Die Form steht als Fläche `fill`, eine Stufe heller als der Grund, ohne Linie.
  * Gestrichelte Rahmen (noch offen) und der Fokus behalten ihre Linie, sie tragen einen Zustand.
  */
-export const shapes = {
-  outlined: !isDark,
+export const shapes = live(() => ({
+  outlined: !appLook.isDark,
   /** Linie in Tinte um gezeichnete Formen: nur Klartext hell. Komponenten fragen das hier ab, nicht den Look. */
-  inkOutline: isKlartext && !isDark,
+  inkOutline: appLook.isKlartext && !appLook.isDark,
   fill: color.bg.surface,
   /**
    * Ausgeschnittener Ring im Grundton um ein Abzeichen, das auf einem Avatar liegt. Auf hellem Grund eine Lücke, auf
    * dunklem ein schwarzer Strich um das helle Avatar (Daria, 2026-11-30: „Schwarzer Strich um avater im dark Mode -
    * gern anpassen“). Bei Nacht liegt das Abzeichen deshalb ohne Ring auf.
    */
-  cutout: !isDark,
+  cutout: !appLook.isDark,
   /**
    * Kante um Karten, die als Fläche stehen (`outlined: false`), z. B. Zettel im Stapel der Routine: dünn, gestrichelt,
    * damit gleichfarbige Karten im Stapel nicht ineinander verschwimmen (Daria, 2026-11-30: „Dünne gestrichelte Linien
    * um die Karten täten dem ganzen Vlt gut“). `undefined`: ohne Kante.
    */
-  cardEdge: (isDark ? { color: nacht.dark, width: 1, dash: [4, 4] } : undefined) as { color: string; width: number; dash: number[] } | undefined,
+  cardEdge: (appLook.isDark ? { color: nacht.dark, width: 1, dash: [4, 4] } : undefined) as { color: string; width: number; dash: number[] } | undefined,
   /** Hervorgehobene Fläche statt Rahmen, z. B. die eigene Zeile in einer Liste: eine Stufe heller als `fill` */
-  strong: (isDark ? nacht.surfacePressed : color.bg.surface) as string,
+  strong: (appLook.isDark ? nacht.surfacePressed : color.bg.surface) as string,
   /** Gezeichnete Dinge stehen leicht schräg, z. B. Segmente und Karten im Schaufenster; Mono steht gerade */
-  tilted: handDrawn as boolean,
-};
+  tilted: appLook.handDrawn as boolean,
+}));
 
 // Spacing
 export const space = {
@@ -1196,7 +1241,9 @@ const monoPage = {
 };
 // Klartext: Kopf ohne große Illustration wie Mono, Zeilen und Weg aber von Hand (2026-11-29)
 const klartextPage = { ...monoPage, route: kiezPage.route };
-export const page: typeof kiezPage = isKlartext ? override(kiezPage, klartextPage) : isMono ? override(kiezPage, monoPage) : kiezPage;
+export const page: typeof kiezPage = live(() =>
+  appLook.isKlartext ? override(kiezPage, klartextPage) : appLook.isMono ? override(kiezPage, monoPage) : kiezPage,
+);
 
 // Size (Safe Areas und Bildschirmgröße kommen im Code aus useSafeAreaInsets)
 export const size = {
@@ -1264,7 +1311,9 @@ const monoNavBar = {
 };
 /** Klartext (2026-11-29): Markerstrich unter der Gruppe, die Hauptaktion deckt sein Ende */
 const klartextNavBar = { selection: 'marker', main: { overhang: 3 } };
-export const navBar: typeof kiezNavBar = isKlartext ? override(kiezNavBar, klartextNavBar) : isMono ? override(kiezNavBar, monoNavBar) : kiezNavBar;
+export const navBar: typeof kiezNavBar = live(() =>
+  appLook.isKlartext ? override(kiezNavBar, klartextNavBar) : appLook.isMono ? override(kiezNavBar, monoNavBar) : kiezNavBar,
+);
 
 // Seitenleiste am Desktop
 /**
@@ -1290,26 +1339,31 @@ const kiezSideNav = {
 };
 const monoSideNav = { selectedInRole: false, main: 'fancy', crown: 'line' };
 const klartextSideNav = { selection: 'marker', main: 'drawn', labelFirst: true, labelMedium: true };
-export const sideNav: typeof kiezSideNav = isKlartext ? override(kiezSideNav, klartextSideNav) : isMono ? override(kiezSideNav, monoSideNav) : kiezSideNav;
+export const sideNav: typeof kiezSideNav = live(() =>
+  appLook.isKlartext ? override(kiezSideNav, klartextSideNav) : appLook.isMono ? override(kiezSideNav, monoSideNav) : kiezSideNav,
+);
 
 // Blasen im Inhalt
 /**
  * Fragen, Antworten, Hinweise und die Kater-Blase für alle Looks (2026-11-30), wie `navBar` und `sideNav`. Content liest
  * nur diese Werte und fragt nie nach dem Look.
  */
-const kiezBubbles = {
+const kiezBubbles = () => ({
   /** Umriss jeder Blase: `plain` Fläche wie bisher, `drawn` weiß mit gezeichneter Linie und Spitze (Klartext, Daria, 2026-11-29) */
   frame: 'plain' as 'plain' | 'drawn',
   /** Kater-Blase: `plain` Fläche, `fancy` Verlauf des Kater-Kreises, atmet im selben Takt (Mono, Daria, 2026-11-28) */
   kater: 'plain' as 'plain' | 'fancy',
   /** Kater im Ring auf hellem Grund; Mono und Nacht tragen die Bildmarke mit ihrem Grund */
-  katerRing: isLight as boolean,
+  katerRing: appLook.isLight as boolean,
   /** Krabbe mit gezeichneter Außenlinie statt der äußeren Pixelkante (Klartext) */
   crabOutline: false as boolean,
-};
+});
+type KiezBubbles = ReturnType<typeof kiezBubbles>;
 const monoBubbles = { kater: 'fancy', katerRing: false };
 const klartextBubbles = { frame: 'drawn', crabOutline: true };
-export const bubbles: typeof kiezBubbles = isKlartext ? override(kiezBubbles, klartextBubbles) : isMono ? override(kiezBubbles, monoBubbles) : kiezBubbles;
+export const bubbles: KiezBubbles = live(() =>
+  appLook.isKlartext ? override(kiezBubbles(), klartextBubbles) : appLook.isMono ? override(kiezBubbles(), monoBubbles) : kiezBubbles(),
+);
 
 // Stroke
 /**
@@ -1318,15 +1372,15 @@ export const bubbles: typeof kiezBubbles = isKlartext ? override(kiezBubbles, kl
  */
 export const emphasis = { humble: 0.85 };
 
-export const stroke = {
+export const stroke = live(() => ({
   ultraThin: 0.5,
   thin: 1,
   /** Rand um ein aktives Eingabefeld (Daria, 27.10.2026). Im Light-Modus deutlich dicker (Daria, 2026-11-25), da die hellen Akzente auf Papier schwächer wirken. */
-  focus: isLight ? 3 : 2,
+  focus: appLook.isLight ? 3 : 2,
   /** Rand um den Primary-Button im Light-Modus (Daria, 2026-11-25: „Primary Button mit Stroke“) */
   primary: 1.5,
   ring: 3,
-} as const;
+}));
 
 // Schriften (Inter, Karla, Inter Tight, Unbounded, geladen in src/app/_layout.tsx)
 // Kiez-Look: Karla statt Inter für Fließtext und Oberfläche (Daria, 2026-11-11), Fließtext in Light.
@@ -1361,7 +1415,9 @@ const kiezFields = {
   controlLine: 2 as number,
 };
 const klartextFields = { inkLine: true, line: stroke.primary, controlLine: stroke.primary };
-export const fields: typeof kiezFields = isKlartext ? override(kiezFields, klartextFields) : kiezFields;
+export const fields: typeof kiezFields = live(() =>
+  appLook.isKlartext ? override(kiezFields, klartextFields) : kiezFields,
+);
 /**
  * Klartext (2026-11-29): Space Grotesk für alles Gelesene, Space Mono für Angaben am Rand (Ort, Zeit, Wochentage).
  * Große Überschriften stehen in Regular mit enger Laufweite, Hervorhebung über Medium.
@@ -1377,7 +1433,7 @@ const klartextFont: typeof kiezFont = {
   onPhotoLight: 'SpaceMono_400Regular',
   meta: 'SpaceMono_400Regular',
 };
-export const font = isKlartext ? klartextFont : kiezFont;
+export const font: typeof kiezFont = live(() => (appLook.isKlartext ? klartextFont : kiezFont));
 
 // Schriftskala
 /**
@@ -1422,7 +1478,7 @@ const DESKTOP_TYPE = Platform.OS === 'web' && typeof window !== 'undefined' && w
 const read = (fontSize: number, lineHeight: number, desk: number): { fontSize: number; lineHeight: number } =>
   DESKTOP_TYPE ? { fontSize: fontSize + 1, lineHeight: desk } : { fontSize, lineHeight };
 
-export const text = {
+export const text = live(() => ({
   /**
    * Große Überschrift, z. B. „Chats“, „Was Du so machst“. Im Kiez-Look in der Unbounded wie die Begrüßung im Feed
    * (Daria, 2026-11-10).
@@ -1438,7 +1494,7 @@ export const text = {
   metricSm: { fontFamily: font.display, fontSize: typeScale.lead, lineHeight: 21 },
   title: { fontFamily: font.regular, fontSize: typeScale.section, lineHeight: 24 },
   /** Abschnittsüberschrift auf Einstellungsseiten aus mehreren Abschnitten, z. B. Funktionen (Daria, 2026-11-10) */
-  settingsHeading: isLight ? { fontFamily: font.semiBold, fontSize: typeScale.section, lineHeight: 26 } : { fontFamily: font.onPhoto, fontSize: typeScale.section, lineHeight: 26 },
+  settingsHeading: appLook.isLight ? { fontFamily: font.semiBold, fontSize: typeScale.section, lineHeight: 26 } : { fontFamily: font.onPhoto, fontSize: typeScale.section, lineHeight: 26 },
   body: { fontFamily: font.text, ...read(typeScale.body, 19, 21) },
   /**
    * `text/body/dark-on-color`: Fließtext dunkel auf farbiger Fläche, z. B. grüne Antworten und lila Fragen in den
@@ -1518,25 +1574,25 @@ export const text = {
   buttonDarkOnLight: { fontFamily: font.medium, fontSize: typeScale.lead, lineHeight: 20 },
   /** `text/button/light-on-dark`: helle Schrift auf dunkler Fläche (Secondary) */
   buttonLightOnDark: { fontFamily: font.regular, fontSize: typeScale.lead, lineHeight: 20 },
-} satisfies Record<string, TextStyle>;
+}) satisfies Record<string, TextStyle>);
 
 /**
  * Karten, die über die Helligkeit auf Zeigen, Fokus und Berühren antworten (Vorschlag B, Daria, 2026-11-29). `hover`
  * gilt für Zeigen und Tastaturfokus, `pressed` für Berühren und Drücken. Der Tastaturfokus trägt zusätzlich einen
  * Rahmen in Tinte (`focusRing`, 2 pt, 2 pt Abstand). Eingeschaltet (Daria, 2026-11-29: „B einschalten“).
  */
-export const cardState = {
+export const cardState = live(() => ({
   on: true as boolean,
   // Der Abzug ist auch bei Nacht weiß (`print`), er wird also wie am Tag heller
-  hover: (isKlartext ? klartext.surfaceHover : color.bg.surface) as string,
-  pressed: (isKlartext ? klartext.surfacePressed : color.bg.surface) as string,
+  hover: (appLook.isKlartext ? klartext.surfaceHover : color.bg.surface) as string,
+  pressed: (appLook.isKlartext ? klartext.surfacePressed : color.bg.surface) as string,
   focusRing: color.text.primary,
   /**
    * Beim Zeigen hebt sich der Abzug um so viele Punkt (Entwurf, Daria, 2026-11-29: „leichte Bewegung up, ganz minimal“).
    * Nur mit Maus, nicht beim Berühren und nicht bei „Bewegung reduzieren“. 0 schaltet es ab.
    */
   lift: 2,
-};
+}));
 
 /**
  * Abzug: Papier und Tinte des Rahmens um jeden Post (GalleryFrame). In Klartext der helle Weißton mit Tinte, auch bei
@@ -1544,10 +1600,10 @@ export const cardState = {
  * Text und Knöpfe darauf stehen in dunkler Tinte (17,9 : 1). In den anderen Looks Papierweiß mit fast schwarzer Tinte,
  * nur in der Wand am Desktop.
  */
-export const print = {
-  paper: (isKlartext ? klartext.white : color.paper) as string,
-  ink: (isKlartext ? klartext.ink : '#161616') as string,
-};
+export const print = live(() => ({
+  paper: (appLook.isKlartext ? klartext.white : color.paper) as string,
+  ink: (appLook.isKlartext ? klartext.ink : '#161616') as string,
+}));
 
 /**
  * Marken auf Fotos: „Vorher“, „Nachher“, „Wave“, „Geschlossen“, die Dauer an der Naht und die Belohnung. Eine Form für
@@ -1555,7 +1611,15 @@ export const print = {
  * Linie, im hellen Weißton wie jedes aufliegende Objekt (`bg.surface`, Tinte darauf 17,9 : 1), Schrift Space Mono wie
  * alle Angaben am Rand. So sieht die Marke auf jedem Foto gleich aus. Die anderen Looks behalten ihre dunkle Pille.
  */
-export const photoTag = isKlartext
+type PhotoTag = {
+  box: ViewStyle & { backgroundColor: string };
+  label: TextStyle;
+  blur: boolean;
+  duration: ViewStyle & { backgroundColor: string };
+  durationLabel: TextStyle;
+  durationInk: string;
+};
+export const photoTag: PhotoTag = live((): PhotoTag => appLook.isKlartext
   ? {
       box: { borderRadius: 0, paddingTop: space[4], paddingBottom: space[4], paddingHorizontal: space[8], backgroundColor: color.bg.surface },
       label: { fontFamily: font.meta, fontSize: typeScale.caption, lineHeight: 16, color: color.text.primary },
@@ -1572,7 +1636,7 @@ export const photoTag = isKlartext
       duration: { height: 26, marginTop: -13, paddingLeft: space[8], paddingRight: space[12], borderRadius: radius.full, backgroundColor: color.bg.screen },
       durationLabel: { ...text.captionStrong, color: color.text.primary },
       durationInk: color.text.primary,
-    };
+    });
 
 // Bewegung „Schranke“: holt am Anfang langsam und leicht federnd aus, kippt dann zügig und schwingt kurz nach.
 // Wie eine locker baumelnde Schranke. Werte unter 0 und über 1 sind gewollt (Ausholen und Nachschwingen).

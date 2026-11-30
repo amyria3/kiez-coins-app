@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { useFrontSpace } from '../theme/signal';
-import { color, markerShape, navBar, radius, size, space, stroke, text, withAlpha } from '../theme/tokens';
+import { themed, color, markerShape, navBar, radius, size, space, stroke, text, withAlpha } from '../theme/tokens';
 
 import { Icon, type IconName } from './icons/Icon';
 import { FancyFill } from './FancyFill';
@@ -16,7 +16,7 @@ import { refreshUnread, useFriendRequests, useUnreadMessages } from '../data/cha
 import { useStore } from '../data/store';
 
 import { countButton } from '../data/remote';
-import { look } from '../theme/look';
+import { appLook } from '../theme/look';
 import { useRoutineEnabled } from '../data/routine';
 import { usePageLeave } from '../lib/pageSlide';
 import { useDesktop } from '../theme/layout';
@@ -231,7 +231,7 @@ function MobileTabBar({ active, onFeedPress, onMenuPress, onCreatePress, routine
         accessibilityElementsHidden={!plusOn}
         importantForAccessibility={plusOn ? 'auto' : 'no-hide-descendants'}
         onPress={() => {
-          countButton('plus-leiste', look);
+          countButton('plus-leiste', appLook.look);
           router.push('/routine/new');
         }}
         style={({ pressed }) => [mainStyle(color.nav.plus ?? color.nav.calendar), pressed && styles.pressed]}
@@ -243,7 +243,7 @@ function MobileTabBar({ active, onFeedPress, onMenuPress, onCreatePress, routine
     </Animated.View>
   );
   const createPress = () => {
-    countButton('kamera-leiste', look);
+    countButton('kamera-leiste', appLook.look);
     (onCreatePress ?? (() => router.dismissTo({ pathname: '/feed', params: { erstellen: '1' } })))();
   };
   // Kamera auch in der Leiste (Daria, 30.10.2026): im Feed Hauptaktion, sonst schlicht wie die Nachbarn
@@ -326,7 +326,7 @@ export function CameraButton({ onPress, inline = false }: { onPress: () => void;
       accessibilityRole="button"
       accessibilityLabel={t('Challenge erstellen')}
       onPress={() => {
-        if (!inline) countButton('kamera-oben', look);
+        if (!inline) countButton('kamera-oben', appLook.look);
         onPress();
       }}
       hitSlop={4}
@@ -426,7 +426,7 @@ export const TAB_BAR_HEIGHT = 48 + 2 * space[6] + 2;
 /** Breite der Kamera oben rechts; feed.tsx rückt die Pille um so viel ein */
 export const CAMERA_W = 76;
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   wrap: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
   bar: {
     flexDirection: 'row',
@@ -498,7 +498,7 @@ const styles = StyleSheet.create({
     borderWidth: stroke.thin,
     borderColor: color.nav.bar,
   },
-});
+}));
 
 /** Verlauf unter dem ausgewählten Tab (Mono, Daria, 2026-11-28) */
 function TintGradient({ colors }: { colors: readonly [string, string] }) {

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Text } from './T';
 
-import { color, space, text } from '../theme/tokens';
+import { themed, color, space, text } from '../theme/tokens';
 import { KaterCircle } from './Content';
 import { type CatMood } from './icons/Brand';
 
@@ -60,7 +60,7 @@ export function KaterMessage({
 /** Abstand zwischen Text und Knopf in einer Gruppe, für Inhalte in `more` */
 export const KATER_MESSAGE_GAP = space[16];
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   container: { alignItems: 'center', paddingHorizontal: space[48] },
   stretch: { alignSelf: 'stretch', alignItems: 'center' },
   afterCat: { marginTop: space[8] },
@@ -71,4 +71,4 @@ const styles = StyleSheet.create({
   title: { ...text.displaySm, color: color.text.primary, textAlign: 'center' },
   body: { ...text.body, color: color.text.secondary, textAlign: 'center' },
   detail: { ...text.caption, color: color.text.secondary, textAlign: 'center' },
-});
+}));

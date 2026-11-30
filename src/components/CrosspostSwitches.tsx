@@ -30,7 +30,7 @@ import { FULL_CROSSPOST_LOOK, loadCrosspostLook, saveCrosspostLook, type Crosspo
 import { useFeature } from '../data/unlock';
 import { errorText } from '../data/remote';
 import { t } from '../data/texts';
-import { color, space, stroke, text } from '../theme/tokens';
+import { themed, color, space, stroke, text } from '../theme/tokens';
 
 const HOW_TO: Record<LivePlatform, string> = {
   bluesky:
@@ -520,7 +520,7 @@ function TelegramChats() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   list: { gap: space[8] },
   // Rahmen und Logo gelten für alle Plattformen: abgesetzt unter den Plattformen
   look: { gap: space[8], paddingTop: space[8], borderTopWidth: stroke.thin, borderTopColor: color.line.hairline },
@@ -541,4 +541,4 @@ const styles = StyleSheet.create({
   afterReply: { marginTop: CHAT_GAP_CHANGE - space[12] },
   replyInGroup: { marginTop: CHAT_GAP_CHANGE },
   thanks: { ...text.body, color: color.accent.confirmation, textAlign: 'center' },
-});
+}));

@@ -15,6 +15,7 @@ import { customAmountError, RewardField, rewardOf, type RewardValue } from '../.
 import { bountyFits, bountyPresets, clampBounty } from '../../../data/coins';
 import { DEFAULT_PARTICIPATION, ParticipantsField } from '../../../components/compose/ParticipantsField';
 import type { Participation } from '../../../data/remote';
+import { useLook } from '../../../theme/look';
 
 const durations = [
   { days: 1, label: '1 Tag' },
@@ -28,6 +29,7 @@ const durations = [
  * Belohnung optional: Edensteine oder Coins („Das ist mir bares Geld wert“), nie beides. Weiter zur Vorschau.
  */
 export default function CreateStep2() {
+  useLook();
   const router = useRouter();
   const goBack = useGoBack();
   const { from } = useGlobalSearchParams<{ from?: string }>();

@@ -10,6 +10,7 @@ import { LIVE_PLATFORMS, type LivePlatform } from '../../../data/crosspost';
 import { useSpaceOverride } from '../../../theme/signal';
 import { color, groundStyle } from '../../../theme/tokens';
 import { WaitForData } from '../../../components/WaitForData';
+import { useLook } from '../../../theme/look';
 
 // Entwurf einer neuen Challenge über beide Schritte und die Vorschau hinweg.
 // Mit `draftId` (z. B. aus „Deine Challenges“) startet der Flow mit einem gespeicherten Entwurf.
@@ -153,6 +154,7 @@ export const unstable_settings = { initialRouteName: 'step-1' };
 
 /** Flow „Challenge erstellen“: als Modal geöffnet, darin Schritte als Push. */
 export default function CreateLayout() {
+  useLook();
   const { draftId, copyOf } = useGlobalSearchParams<{ draftId?: string; copyOf?: string }>();
   // Nur Entwurf oder Kopie brauchen geladene Daten, sonst startete ein Entwurf leer und Speichern legte ihn doppelt an
   return (

@@ -7,7 +7,7 @@ import { leaderboard } from '../data/groups';
 import { useStore } from '../data/store';
 import type { Group, User } from '../data/types';
 import { t } from '../data/texts';
-import { color, radius, space, text } from '../theme/tokens';
+import { themed, color, radius, space, text } from '../theme/tokens';
 
 /**
  * Dein Platz in der Rangliste einer Gruppe, in „Was Du so machst“ unter „In Gruppen“ (UX-Audit, Daria, 27.10.2026).
@@ -70,7 +70,7 @@ export function GroupRanking({ group }: { group: Group }) {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   block: { gap: space[8] },
   sectionLabel: { ...text.caption, letterSpacing: 1, textTransform: 'uppercase', color: color.text.secondary },
   place: { ...text.title, color: color.text.primary },
@@ -92,4 +92,4 @@ const styles = StyleSheet.create({
   crystal: { width: 24, height: 22, alignItems: 'center' },
   crystalFloat: { position: 'absolute', top: (22 - 36) / 2 },
   eden: { ...text.metricSm, color: color.accent.confirmation, minWidth: 24, textAlign: 'right' },
-});
+}));

@@ -4,7 +4,7 @@ import { StyleSheet, View, type StyleProp, type TextStyle } from 'react-native';
 import type { Challenge } from '../data/types';
 import { weChallengeText } from '../data/weChallenge';
 import { color, font, typeScale } from '../theme/tokens';
-import { isMono } from '../theme/look';
+import { appLook } from '../theme/look';
 import { Text } from './T';
 import { usePrivateSignal } from '../theme/signal';
 import { MentionText } from './Mentions';
@@ -16,7 +16,7 @@ import { MentionText } from './Mentions';
 export const PHOTO_TAG = '#InDiesemMoment';
 /** #InDiesemMoment in Rosa, #vorher und #nachher bleiben lila (Daria, 2026-11-09) */
 // Mono: Tinte statt Herzrot, Rot wirkt dort wie ein Fehler (Daria, 2026-11-28: „Rot wirkt wie error“)
-export const tagColor = (tag: string) => (tag === PHOTO_TAG && !isMono ? color.accent.affection : color.accent.primary);
+export const tagColor = (tag: string) => (tag === PHOTO_TAG && !appLook.isMono ? color.accent.affection : color.accent.primary);
 /** Wie `tagColor`, unter „Privat“ / „Me & Myself“ aber alle Marken gelb (Daria, 2026-11-13) */
 export function useTagColor(): (tag: string) => string {
   const signal = usePrivateSignal();

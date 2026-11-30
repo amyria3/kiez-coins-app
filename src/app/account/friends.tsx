@@ -14,12 +14,13 @@ import { FRIEND_CODE_LENGTH, friendInviteLink, friendInviteMessage, parseFriendC
 import { acceptFriend, acceptFriendInvite, errorDetail, errorText, loadFriends, myFriendInvite, removeFriend, requestFriend, type FriendLists } from '../../data/remote';
 import { useStore } from '../../data/store';
 import type { User } from '../../data/types';
-import { color, space, text } from '../../theme/tokens';
+import { themed, color, space, text } from '../../theme/tokens';
 import { t } from '../../data/texts';
 import { useGoBack } from '../../lib/goBack';
 import { shareText } from '../../lib/share';
 import { BlockedList } from '../../components/BlockedList';
 import { Segments } from '../../components/FeedHeader';
+import { useLook } from '../../theme/look';
 
 type ContactTab = 'invite' | 'friends' | 'groups' | 'blocked';
 
@@ -34,6 +35,7 @@ const DEMO_INVITE_CODE = 'K7M2QXA';
  * Einladen per Link, QR-Code oder Code (Daria, 24.10.2026): Wer die Einladung annimmt, ist sofort befreundet.
  */
 export default function Friends() {
+  useLook();
   // Kontakte mit Umschalter Einladen | Freund:innen | Gesperrt (Daria, 2026-11-17). `reiter` wählt ihn beim Öffnen,
   // z. B. `einladen` aus den Nachrichten, `gesperrt` aus „Blockierte Personen“. `einladen=1` gilt weiter.
   const { einladen, reiter } = useLocalSearchParams<{ einladen?: string; reiter?: string }>();
@@ -298,10 +300,10 @@ export default function Friends() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   item: { gap: space[8] },
   list: { gap: space[16] },
   buttons: { flexDirection: 'row', gap: space[8] },
   flex: { flex: 1 },
   secondary: { ...text.body, color: color.text.secondary },
-});
+}));

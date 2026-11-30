@@ -43,8 +43,9 @@ import { t } from '../../../data/texts';
 import { useGoBack } from '../../../lib/goBack';
 import { openInMaps, openLink, sharePlace } from '../../../lib/places';
 import { shareLink } from '../../../lib/share';
-import { color, radius, shapes, size, space, text } from '../../../theme/tokens';
+import { themed, color, radius, shapes, size, space, text } from '../../../theme/tokens';
 import { usePageGutter } from '../../../theme/layout';
+import { useLook } from '../../../theme/look';
 
 /**
  * Route `schaufenster/[id]` (Daria, 2026-11-10): Kopf mit Titelbild, Logo und Angaben, darunter die 10 neuesten Posts
@@ -52,6 +53,7 @@ import { usePageGutter } from '../../../theme/layout';
  * andere nur den Kopf und können anfragen oder einen Code eingeben.
  */
 export default function ShowcaseScreen() {
+  useLook();
   const { id, folgen, anfreunden } = useLocalSearchParams<{ id: string; folgen?: string; anfreunden?: string }>();
   const router = useRouter();
   const { session } = useAuth();
@@ -632,7 +634,7 @@ function Pill({
       onPress={onPress}
       style={({ pressed }) => [styles.pill, filled ? styles.pillFilled : styles.pillOutline, pressed && styles.pressed]}
     >
-      {check ? <Icon name="check" size={16} color={filled ? (color.showcaseCards.onAction ?? ink) : color.showcaseCards.ink} /> : null}
+      {check ? <Icon name="check" size={16} color={filled ? (color.showcaseCards.onAction ?? color.showcaseCards.ink) : color.showcaseCards.ink} /> : null}
       {before ? <Text style={textStyle}>{before}</Text> : null}
       {name ? (
         <Text noTranslate numberOfLines={1} style={[textStyle, styles.pillName]}>
@@ -708,10 +710,7 @@ function PostCard({ post: p, onPress }: { post: ShowcasePost; onPress: () => voi
   );
 }
 
-
-const ink = color.showcaseCards.ink;
-
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   // Mehr Luft zwischen den Abschnitten (Daria, 2026-11-11)
   page: { gap: space[32] },
   // Kopf ohne Kasten wie auf der Webseite (Daria, 2026-11-17)
@@ -748,7 +747,7 @@ const styles = StyleSheet.create({
   // Zweitrangig: Rand und Schrift in der Signalfarbe (Daria, 2026-11-17)
   pillOutline: { borderWidth: 1.5, borderColor: color.showcaseCards.secondaryOnDark },
   pillText: { ...text.label, color: color.showcaseCards.secondaryOnDark },
-  pillTextFilled: { color: color.showcaseCards.onAction ?? ink },
+  pillTextFilled: { color: color.showcaseCards.onAction ?? color.showcaseCards.ink },
   buttons: { gap: space[8] },
   // Höhe nach Inhalt wie die Karten in Routine (Daria, 2026-11-17)
   // Kartenreihen wie im Kalender: über die Seitenränder hinaus wischbar, Rand aus `usePageGutter()`
@@ -768,7 +767,7 @@ const styles = StyleSheet.create({
   posterActions: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space[16], rowGap: space[4], paddingTop: space[4] },
   posterAction: { ...text.label, color: color.showcasePlaceholder.posterInk, textDecorationLine: 'underline' },
   card: { gap: space[12], padding: space[20], borderRadius: radius.md, backgroundColor: color.showcaseCards.card },
-  cardInk: { ...text.bodyLarge, color: ink },
+  cardInk: { ...text.bodyLarge, color: color.showcaseCards.ink },
   cardActions: { flexDirection: 'row', flexWrap: 'wrap', gap: space[8], paddingTop: space[8] },
   // Feed auf Grau bis an den Rand, wie die anderen Feeds (Daria, 2026-11-17)
   band: {
@@ -796,4 +795,4 @@ const styles = StyleSheet.create({
   kicker: { ...text.captionStrong, color: color.accent.signal },
   title: { ...text.cardTitle, color: color.text.primary },
   sub: { ...text.caption, color: color.text.secondary },
-});
+}));

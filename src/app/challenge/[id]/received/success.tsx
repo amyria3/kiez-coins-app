@@ -5,9 +5,11 @@ import { ResultScreen } from '../../../../components/Screen';
 import { salutation } from '../../../../data/format';
 import { useStore } from '../../../../data/store';
 import { t } from '../../../../data/texts';
+import { useLook } from '../../../../theme/look';
 
 /** Route `challenge/[id]/received/success`. Figma: `challenge/payment/success`. Status paid. */
 export default function PaymentSuccess() {
+  useLook();
   const router = useRouter();
   const { profile } = useStore();
   return (

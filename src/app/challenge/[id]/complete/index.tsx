@@ -9,16 +9,18 @@ import { TagTextField } from '../../../../components/compose/BeforeAfterForm';
 import { SubScreen } from '../../../../components/Screen';
 import { useChallenge, useStore } from '../../../../data/store';
 import type { ImageSource } from '../../../../data/types';
-import { color, text } from '../../../../theme/tokens';
+import { themed, color, text } from '../../../../theme/tokens';
 import { NudgeArea, useNudge } from '../../../../components/Nudge';
 import { t } from '../../../../data/texts';
 import { useGoBack } from '../../../../lib/goBack';
+import { useLook } from '../../../../theme/look';
 
 /**
  * Route `challenge/[id]/complete` (Modal). Figma: `challenge/report`, Flow „Challenge erfüllen“.
  * Bei Bounty-Challenges folgt direkt `report/payout` (Zahlungsdaten freigeben).
  */
 export default function ReportScreen() {
+  useLook();
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const goBack = useGoBack();
@@ -63,6 +65,6 @@ export default function ReportScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   secondary: { ...text.body, color: color.text.secondary },
-});
+}));
