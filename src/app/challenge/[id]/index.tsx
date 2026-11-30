@@ -163,6 +163,14 @@ export default function ChallengeDetail() {
     : weAfter
       ? [weAfter, ...(extras ?? [])]
       : extras;
+  // Marken auf den Fotos wie im Feed: Me-Challenge und erledigte We-Challenge zeigen Vorher und Nachher (Daria, 2026-11-30)
+  const imageTags = isBeforeAfter
+    ? challenge.imageBefore || !challenge.imageAfter
+      ? ['Vorher', 'Nachher']
+      : ['Nachher']
+    : weAfter
+      ? ['Vorher', 'Nachher']
+      : undefined;
   const baDuration = isBeforeAfter ? beforeAfterDuration(challenge) : undefined;
   // Post nur mit Text: Blätter an der Stelle des Fotos (Daria, 07.11.2026)
   const textPages = isTextPost(challenge) ? challenge.pages : undefined;
@@ -727,6 +735,7 @@ export default function ChallengeDetail() {
       hero={textPages ? <TextHero pages={textPages} title={challenge.title} fontKey={challenge.sheetFont} /> : undefined}
       moreImages={moreImages}
       imageLabel={challenge.title.trim() || t('Foto')}
+      imageTags={textPages ? undefined : imageTags}
       photoText={challenge.type === 'photo' && image === challenge.image ? challenge.photoText : undefined}
       onBackPress={() => goBack()}
       onSharePress={canShare(challenge, currentUserId) ? () => share(challenge) : undefined}

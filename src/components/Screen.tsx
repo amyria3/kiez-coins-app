@@ -25,6 +25,7 @@ import { SectionIndexProvider } from './SectionIndex';
 import { t } from '../data/texts';
 import type { PhotoText as PhotoTextValue } from '../data/types';
 import { PhotoTextOverlay } from './PhotoText';
+import { PhotoTag } from './PhotoTag';
 
 type SubScreenProps = {
   title: string;
@@ -210,6 +211,11 @@ type HeroScreenProps = {
   /** Weitere Fotos: Mit mehr als einem Foto lässt sich das Foto seitlich wischen. */
   moreImages?: ImageSourcePropType[];
   imageLabel?: string;
+  /**
+   * Marke je Foto in der Reihenfolge der Fotos, z. B. „Vorher“ und „Nachher“ (PhotoTag). Oben links wie im Feed
+   * (Daria, 2026-11-30: „Hier fehlt eine Kennzeichnung von Davor / Danach“).
+   */
+  imageTags?: (string | undefined)[];
   /** Ohne: kein Zurück-Knopf, z. B. in der Vorschau beim Erstellen (dort zurück über „Bearbeiten“) */
   onBackPress?: () => void;
   onSharePress?: () => void;
@@ -238,6 +244,7 @@ export function HeroScreen({
   hero,
   moreImages,
   imageLabel,
+  imageTags,
   onBackPress,
   onSharePress,
   actions,
@@ -294,6 +301,9 @@ export function HeroScreen({
     showChrome(chromeHidden);
   };
   const chromeStyle = { opacity: chrome };
+  // Marke auf dem Foto: an der linken Kante der Knöpfe, mit 12 Abstand darunter
+  const tagAt = { top: insets.top + space[8] + HERO_BUTTON + space[12], left: space[16] };
+  const tagFor = (i: number) => (!hero && imageTags?.[i] ? <PhotoTag label={imageTags[i]!} style={tagAt} /> : null);
   const chromeTouch = chromeHidden ? 'none' : 'box-none';
   const setRef = useRef(setCollapsedAnimated);
   setRef.current = setCollapsedAnimated;
@@ -371,6 +381,7 @@ export function HeroScreen({
         images={images}
         hero={hero}
         imageLabel={imageLabel}
+        imageTags={hero ? undefined : imageTags}
         photoText={photoText}
         imageOverlay={imageOverlay}
         onBackPress={onBackPress}
@@ -452,6 +463,7 @@ export function HeroScreen({
                           <PhotoTextOverlay value={photoText} size="hero" />
                         </View>
                       ) : null}
+                      {tagFor(i)}
                     </View>
                   ))}
                 </ScrollView>
@@ -469,6 +481,7 @@ export function HeroScreen({
                 accessibilityLabel={imageLabel}
               />
             )}
+            {images.length === 1 ? tagFor(0) : null}
             {images.length === 1 && photoText ? (
               <View style={styles.heroText} pointerEvents="none">
                 <PhotoTextOverlay value={photoText} size="hero" />
@@ -543,6 +556,7 @@ function HeroDesktop({
   images,
   hero,
   imageLabel,
+  imageTags,
   photoText,
   imageOverlay,
   onBackPress,
@@ -555,6 +569,7 @@ function HeroDesktop({
   images: ImageSourcePropType[];
   hero?: ReactNode;
   imageLabel?: string;
+  imageTags?: (string | undefined)[];
   photoText?: PhotoTextValue;
   imageOverlay?: ReactNode;
   onBackPress?: () => void;
@@ -625,6 +640,7 @@ function HeroDesktop({
                 <PhotoTextOverlay value={photoText} size="hero" />
               </View>
             ) : null}
+            {imageTags?.[page] ? <PhotoTag label={imageTags[page]!} style={styles.desktopTag} /> : null}
             {imageOverlay ? <View style={styles.desktopOverlay}>{imageOverlay}</View> : null}
             {count > 1 ? (
               <>
@@ -698,6 +714,8 @@ function inScrolledRow(target: unknown): boolean {
 }
 
 const HERO_HEIGHT = 340;
+/** Zurück und Teilen über dem Foto: Durchmesser von GlassIconButton */
+const HERO_BUTTON = 52;
 /** Anteil der Bildschirmhöhe, den das Foto ausgeklappt mindestens einnimmt */
 const HERO_SHARE = 0.6;
 /** Innenabstand des Blatts oben und unten */
@@ -785,6 +803,8 @@ const styles = StyleSheet.create({
   desktopStage: { paddingLeft: space[16], paddingTop: HERO_DESKTOP_EDGE, marginRight: HERO_DESKTOP_GAP },
   desktopCard: { borderRadius: radius.xl, overflow: 'hidden', backgroundColor: color.bg.surface },
   desktopOverlay: { position: 'absolute', left: space[16], bottom: space[16] },
+  // Marke auf dem Foto oben links, auf derselben Linie wie Etikett und Punkte unten (16)
+  desktopTag: { top: space[16], left: space[16] },
   desktopDots: { position: 'absolute', bottom: space[16], alignSelf: 'center', flexDirection: 'row', gap: space[6] },
   desktopArrow: { position: 'absolute', top: '50%', marginTop: -24 },
   desktopArrowLeft: { left: space[12] },
