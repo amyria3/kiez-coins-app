@@ -1518,5 +1518,6 @@
   "Noch {n} Vorhaben offen. Du schaffst das.": "لا تزال {n, plural, few {# مهام} many {# مهمة} other {# مهمة}} مفتوحة. كلها ممكنة.",
   "Noch {n} Vorhaben offen, dazu {what}. Du schaffst das.": "لا تزال {n, plural, few {# مهام} many {# مهمة} other {# مهمة}} مفتوحة، وأيضًا {what}. كلها ممكنة.",
   "Noch {n} Vorhaben offen. Was heute nicht mehr klappt, darf auf morgen.": "لا تزال {n, plural, few {# مهام} many {# مهمة} other {# مهمة}} مفتوحة. ما لا يتسع له اليوم يمكن تأجيله إلى الغد.",
-  "Noch {n} Vorhaben offen, dazu {what}. Was heute nicht mehr klappt, darf auf morgen.": "لا تزال {n, plural, few {# مهام} many {# مهمة} other {# مهمة}} مفتوحة، وأيضًا {what}. ما لا يتسع له اليوم يمكن تأجيله إلى الغد."
+  "Noch {n} Vorhaben offen, dazu {what}. Was heute nicht mehr klappt, darf auf morgen.": "لا تزال {n, plural, few {# مهام} many {# مهمة} other {# مهمة}} مفتوحة، وأيضًا {what}. ما لا يتسع له اليوم يمكن تأجيله إلى الغد.",
+  "Vom Stapel entfernen": "إزالة من المجموعة"
 }

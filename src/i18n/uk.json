@@ -1497,5 +1497,6 @@
   "Noch {n} Vorhaben offen. Du schaffst das.": "Ще {n, plural, one {# справа} few {# справи} many {# справ} other {# справи}} попереду. Ти впораєшся.",
   "Noch {n} Vorhaben offen, dazu {what}. Du schaffst das.": "Ще {n, plural, one {# справа} few {# справи} many {# справ} other {# справи}} попереду, а ще {what}. Ти впораєшся.",
   "Noch {n} Vorhaben offen. Was heute nicht mehr klappt, darf auf morgen.": "Ще {n, plural, one {# справа} few {# справи} many {# справ} other {# справи}} попереду. Що сьогодні не вийде, можна на завтра.",
-  "Noch {n} Vorhaben offen, dazu {what}. Was heute nicht mehr klappt, darf auf morgen.": "Ще {n, plural, one {# справа} few {# справи} many {# справ} other {# справи}} попереду, а ще {what}. Що сьогодні не вийде, можна на завтра."
+  "Noch {n} Vorhaben offen, dazu {what}. Was heute nicht mehr klappt, darf auf morgen.": "Ще {n, plural, one {# справа} few {# справи} many {# справ} other {# справи}} попереду, а ще {what}. Що сьогодні не вийде, можна на завтра.",
+  "Vom Stapel entfernen": "Зняти зі стосу"
 }
