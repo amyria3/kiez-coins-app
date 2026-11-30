@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { Animated, Easing, PanResponder, Platform, Pressable, StyleSheet, View, type LayoutChangeEvent, type PanResponderGestureState } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
-import { setDayHeadHeight, setFocusCard, useComposeDay, useFocusCard } from '../../data/routineView';
+import { getExpandedCard, setDayHeadHeight, setExpandedCard, setFocusCard, useComposeDay, useFocusCard } from '../../data/routineView';
 import { t } from '../../data/texts';
 import { markCardSwipe } from '../../lib/cardSwipe';
 import { color, space } from '../../theme/tokens';
@@ -64,6 +64,18 @@ export function DayStack({ cards, enter = 0 }: { cards: ReactElement[]; enter?: 
 
   const incoming = cards.map(keyOf);
   const sequence = incoming.join('|');
+  // Entwurf (Daria, 2026-11-30: „So viel Platz! Hätte viel mehr vertragen“): Steht am Desktop nur eine Erinnerung am
+  // Tag, liegt sie gleich ausgeklappt da, mit Kater und Woche, statt als kurzer Streifen über einer leeren halben Seite.
+  // Einmal je Tag und Karte: Klappt man sie zu, bleibt sie zu.
+  const { desktop: roomyDay } = useDesktop();
+  const autoOpened = useRef<string | null>(null);
+  useEffect(() => {
+    const only = incoming.length === 1 ? incoming[0] : null;
+    if (!roomyDay || !only || !only.startsWith('r:') || autoOpened.current === only) return;
+    autoOpened.current = only;
+    if (getExpandedCard() === null) setExpandedCard(only.slice(2));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sequence, roomyDay]);
   // Reihenfolge des Stapels, order[0] liegt vorn. Ändert sich der Tag (Karte erledigt, neue Karte), fängt er neu an.
   const [order, setOrder] = useState(incoming);
   const orderRef = useRef(order);
