@@ -14,7 +14,7 @@ import { armAutoCheck } from '../data/autoCheck';
 import { RoutineList } from './RoutineList';
 import { ScrollToView } from './routine/shared';
 import { publishRoutineData, useRoutineVersion } from '../data/routineView';
-import { addDays, archiveReminder, capitalize, kindOf, loadReminders, localDate, onlyOnStack, postponeReminder, skipReminderToday, undoPostpone, undoReminderDone, undoReminderSkip, type Reminder, type ReminderEnd } from '../data/reminders';
+import { addDays, archiveReminder, capitalize, eraseReminder, kindOf, loadReminders, localDate, onlyOnStack, postponeReminder, skipReminderToday, undoPostpone, undoReminderDone, undoReminderSkip, type Reminder, type ReminderEnd } from '../data/reminders';
 import { deleteStack, createStack, loadStacks, moveToStack, renameStack, type Stack } from '../data/stacks';
 import { askStack, askStackName, stackIdOf } from './routine/stacks';
 import { t } from '../data/texts';
@@ -120,6 +120,19 @@ export function RoutineContent({
           style: 'destructive',
           onPress: () => archiveReminder(r.id, how).then(reload),
         },
+      ],
+    );
+  }, [reload]);
+  // Endgültig löschen (Daria, 2026-11-30: „Completely Delete, No entry in and Statistik“): immer mit Rückfrage, auch der
+  // rote Knopf nennt es „Endgültig löschen“. Nicht rückgängig zu machen, daher kein Wischen dafür.
+  const erase = useCallback((r: Reminder) => {
+    const name = kindOf(r) === 'termin' ? capitalize(r.want) : t('Ich will {want}', { want: r.want });
+    Alert.alert(
+      t('Endgültig löschen?'),
+      t('„{name}“ verschwindet ganz, auch aus Kalender und Statistik. Das lässt sich nicht rückgängig machen.', { name }),
+      [
+        { text: t('Zurück'), style: 'cancel' },
+        { text: t('Endgültig löschen'), style: 'destructive', onPress: () => eraseReminder(r.id).then(reload) },
       ],
     );
   }, [reload]);
@@ -283,6 +296,7 @@ export function RoutineContent({
             saved={saved}
             onDone={onDone}
             onEnd={end}
+            onErase={erase}
             onEdit={onEdit}
             onCopy={onCopy}
             onUndo={onUndo}

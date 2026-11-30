@@ -46,7 +46,20 @@ type Target = { x: number; y: number; r: number; s: number; o: number };
 
 const keyOf = (c: ReactElement) => String(c.key);
 
-export function DayStack({ cards, enter = 0 }: { cards: ReactElement[]; enter?: -1 | 0 | 1 }) {
+export function DayStack({
+  cards,
+  enter = 0,
+  head,
+}: {
+  cards: ReactElement[];
+  enter?: -1 | 0 | 1;
+  /**
+   * Eigene Kopfzeile über dem Stapel (Stapel unter „Deine Stapel“, Daria, 2026-11-30: „App (7) Fan out Button“). Bekommt
+   * den Knopf zum Auffächern als kleine Form und `toggle` für den Namen („When I press on App (7) it should fan out
+   * too“); beides fehlt bei nur einer Karte. Mit Kopf entfällt die Zeile unter dem Stapel.
+   */
+  head?: (fan: ReactNode, toggle?: () => void, open?: boolean) => ReactNode;
+}) {
   const motion = useContext(Motion);
   const reduce = useReduceMotion();
   const page = useContext(PageLock);
@@ -167,7 +180,11 @@ export function DayStack({ cards, enter = 0 }: { cards: ReactElement[]; enter?: 
   const revealFoot = useCallback(() => {
     if (footTimer.current) clearTimeout(footTimer.current);
     // Warten, bis die Karten fast liegen und die Seite lang genug ist
-    footTimer.current = setTimeout(() => foot.current && scrollTo?.(foot.current, 'bottom'), movingRef.current ? 380 : 30);
+    footTimer.current = setTimeout(() => {
+      // Ohne Fußzeile (eigene Kopfzeile): bis zum Ende des Stapels selbst
+      const end = foot.current ?? node.current;
+      if (end) scrollTo?.(end, 'bottom');
+    }, movingRef.current ? 380 : 30);
   }, [scrollTo]);
   useEffect(() => () => {
     if (footTimer.current) clearTimeout(footTimer.current);
@@ -376,8 +393,25 @@ export function DayStack({ cards, enter = 0 }: { cards: ReactElement[]; enter?: 
   };
   const n = order.length;
   const frontIndex = n ? incoming.indexOf(order[0]) + 1 : 0;
+  const fan =
+    n > 1 ? (
+      <HandButton
+        small
+        // Kürzer als unten am Tagesstapel: Die Zeile trägt auch Name und „+ Aufgabe“
+        label={open ? 'Zuklappen' : 'Auffächern'}
+        accessibilityLabel={open ? 'Zusammenschieben' : 'Auffächern'}
+        tone={color.text.primary}
+        glyph={(ink) => (
+          <View style={{ transform: [{ rotate: open ? '-90deg' : '90deg' }] }}>
+            <Icon name="chevron-right" size={12} color={ink} />
+          </View>
+        )}
+        onPress={() => setOpen(!open)}
+      />
+    ) : null;
   return (
     <View style={styles.wrap}>
+      {head ? head(fan, n > 1 ? () => setOpen(!open) : undefined, open) : null}
       <View
         ref={node}
         onStartShouldSetResponderCapture={markCardSwipe}
@@ -450,7 +484,7 @@ export function DayStack({ cards, enter = 0 }: { cards: ReactElement[]; enter?: 
           </Animated.View>
         </DragLock.Provider>
       </View>
-      {n > 1 ? (
+      {n > 1 && !head ? (
         <View ref={foot} style={styles.foot}>
           <Pressable
             onPress={() => setOpen(!open)}
