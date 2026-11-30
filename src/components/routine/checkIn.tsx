@@ -1,9 +1,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { AppState, StyleSheet, View } from 'react-native';
 
-import { easyPlan, sickPlan } from '../../data/checkIn';
+import { easyPlan, mergeCheckIn, sickPlan, type CheckInDay } from '../../data/checkIn';
 import { weekdayLong } from '../../data/katerRoutine';
 import {
   addDays,
@@ -11,12 +11,12 @@ import {
   callOffToday,
   capitalize,
   isoWeekday,
-  loadMood,
+  loadCheckIn,
   loadRoutineDays,
   localDate,
   missAppointment,
   postponeReminder,
-  saveMood,
+  saveCheckIn,
   skipReminderToday,
   type Mood,
   type OpenAppointment,
@@ -45,7 +45,7 @@ import { CHAT_GAP_CHANGE, CHAT_GAP_SAME, ChatReply, KaterCard } from '../Content
 type Attended = 'da' | 'verschoben' | 'nicht';
 type Go = 'hin' | 'absagen' | 'verschieben';
 
-/** Was heute schon beantwortet ist, je Gerät: Termine von heute und das Angebot, zu schieben */
+/** Was heute nach dem Befinden schon beantwortet ist: Termine und das „Okay“ zu den Vorhaben */
 const ANSWERED_KEY = 'routine-kater-antworten';
 
 const MOODS: { key: Mood; label: string }[] = [
@@ -84,46 +84,69 @@ function useOpenAppointments(): OpenAppointment[] | undefined {
   return open;
 }
 
-/** Befinden von heute: zuerst vom Gerät, sonst aus der Statistik (anderes Gerät) */
-function useMood(today: string): [Mood | null | undefined, (m: Mood) => void] {
-  const [mood, setMood] = useState<Mood | null | undefined>(undefined);
-  const key = 'routine-befinden';
-  useEffect(() => {
-    AsyncStorage.getItem(key)
-      .catch(() => null)
-      .then(async (v) => {
-        if (v?.startsWith(today)) return setMood(v.slice(11) as Mood);
-        const saved = await loadMood();
-        setMood(saved ?? null);
-      });
-  }, [today]);
-  const pick = (m: Mood) => {
-    setMood(m);
-    AsyncStorage.setItem(key, `${today} ${m}`).catch(() => {});
-    saveMood(m);
-  };
-  return [mood, pick];
+/** Antworten des Tages auf dem Gerät: Befinden als „2026-11-30 gut“, Antworten danach als `{ day, ids }` */
+const MOOD_KEY = 'routine-befinden';
+async function loadLocal(): Promise<CheckInDay | null> {
+  try {
+    const [m, a] = await Promise.all([AsyncStorage.getItem(MOOD_KEY), AsyncStorage.getItem(ANSWERED_KEY)]);
+    const day = m?.slice(0, 10) ?? null;
+    const answered = a ? (JSON.parse(a) as { day: string; ids: string[] }) : null;
+    const today = localDate();
+    return {
+      day: today,
+      mood: day === today ? (m!.slice(11) as Mood) : null,
+      answers: answered?.day === today ? answered.ids : [],
+    };
+  } catch {
+    return null;
+  }
+}
+function saveLocal(d: CheckInDay) {
+  if (d.mood) AsyncStorage.setItem(MOOD_KEY, `${d.day} ${d.mood}`).catch(() => {});
+  AsyncStorage.setItem(ANSWERED_KEY, JSON.stringify({ day: d.day, ids: d.answers })).catch(() => {});
 }
 
-/** Antworten von heute auf diesem Gerät */
-function useAnswered(today: string): [Set<string> | undefined, (id: string) => void] {
-  const [answered, setAnswered] = useState<Set<string> | undefined>(undefined);
+/**
+ * Befinden und Antworten von heute, vom Gerät und vom Server (anderes Gerät). Lädt neu, wenn die App wieder nach vorn
+ * kommt, damit eine auf dem Handy beantwortete Frage auch im offenen Browser verschwindet. Was das Gerät dem Server
+ * voraushat, etwa weil das Speichern ohne Netz fehlschlug, speichert es dabei nach.
+ */
+function useCheckInDay(today: string): [CheckInDay | undefined, (m: Mood) => void, (id: string) => void] {
+  const [state, setState] = useState<CheckInDay | undefined>(undefined);
+  const current = useRef<CheckInDay | undefined>(undefined);
+  const set = (next: CheckInDay) => {
+    current.current = next;
+    setState(next);
+    saveLocal(next);
+  };
   useEffect(() => {
-    AsyncStorage.getItem(ANSWERED_KEY)
-      .catch(() => null)
-      .then((v) => {
-        const saved = v ? (JSON.parse(v) as { day: string; ids: string[] }) : null;
-        setAnswered(new Set(saved?.day === today ? saved.ids : []));
-      });
+    let live = true;
+    const sync = async () => {
+      const [local, server] = await Promise.all([loadLocal(), loadCheckIn(today)]);
+      if (!live) return;
+      const { day, push } = mergeCheckIn(local, server, today);
+      // Was hier inzwischen angetippt wurde, bleibt
+      const prev = current.current?.day === today ? current.current : null;
+      const next = prev ? { day: today, mood: prev.mood ?? day.mood, answers: [...new Set([...day.answers, ...prev.answers])] } : day;
+      set(next);
+      if (push && next.mood) saveCheckIn(today, next.mood, next.answers);
+    };
+    sync();
+    const sub = AppState.addEventListener('change', (s) => s === 'active' && sync());
+    return () => {
+      live = false;
+      sub.remove();
+    };
   }, [today]);
-  const add = (id: string) =>
-    setAnswered((a) => {
-      const next = new Set(a);
-      next.add(id);
-      AsyncStorage.setItem(ANSWERED_KEY, JSON.stringify({ day: today, ids: [...next] })).catch(() => {});
-      return next;
-    });
-  return [answered, add];
+  const update = (change: (d: CheckInDay) => CheckInDay) => {
+    const prev = current.current?.day === today ? current.current : { day: today, mood: null, answers: [] };
+    const next = change(prev);
+    set(next);
+    if (next.mood) saveCheckIn(today, next.mood, next.answers);
+  };
+  const pickMood = (m: Mood) => update((d) => ({ ...d, mood: m }));
+  const answer = (id: string) => update((d) => (d.answers.includes(id) ? d : { ...d, answers: [...d.answers, id] }));
+  return [state, pickMood, answer];
 }
 
 /** „am Donnerstag“ für die letzten Tage, „gestern“ für gestern */
@@ -145,8 +168,9 @@ export function KaterCheckIn({ line, list }: { line: string; list: Reminder[] })
   const router = useRouter();
   const today = localDate();
   const open = useOpenAppointments();
-  const [mood, pickMood] = useMood(today);
-  const [answered, answer] = useAnswered(today);
+  const [day, pickMood, answer] = useCheckInDay(today);
+  const mood = day?.mood;
+  const answered = day ? new Set(day.answers) : undefined;
   // Was der Kater nach einer Antwort sagt, bis die nächste Frage kommt oder der Tag weiterläuft
   const [said, setSaid] = useState<string | null>(null);
   // Nach ein paar Sekunden spricht der Kater wieder über den Tag
@@ -156,7 +180,7 @@ export function KaterCheckIn({ line, list }: { line: string; list: Reminder[] })
     return () => clearTimeout(timer);
   }, [said]);
   const plain = line ? <KaterCard>{said ?? line}</KaterCard> : said ? <KaterCard>{said}</KaterCard> : null;
-  if (mood === undefined || open === undefined || answered === undefined) return plain;
+  if (!day || open === undefined || !answered) return plain;
 
   // 1. Offene Termine der letzten Woche, einer nach dem anderen
   const appointment = open.find((a) => !answered.has(`${a.id} ${a.day}`));
