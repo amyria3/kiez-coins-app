@@ -191,6 +191,11 @@ export default function ShowcaseScreen() {
         { label: 'Druckbare Visitenkarte (PDF)', onPress: () => router.push({ pathname: '/schaufenster/[id]/druck', params: { id: s.id } }) },
       ]
     : [];
+  // Drei Punkte an den einzelnen Teilen (Daria, 01.12.2026): Bearbeitet wird dort, wo etwas steht. „Ändern“ öffnet
+  // „Inhalte bearbeiten“ am passenden Feld; Inhalte bearbeitet nur die Gründer:in, Termine das ganze Team.
+  const editAt = (feld: 'services' | 'angaben') => [
+    { label: 'Ändern', onPress: () => router.push({ pathname: '/schaufenster/[id]/bearbeiten', params: { id: s.id, feld } }) },
+  ];
   // Fürs Team „<Gruppenname> Schaufenster“ statt „Dein Schaufenster“: Es gehört zur Gruppe, nicht zur Person (Daria, 2026-11-12)
   const groupName = allGroups.find((g) => g.id === s.groupId)?.name;
   const title = access.team && groupName ? t('{group} Schaufenster', { group: groupName }) : 'Schaufenster';
@@ -299,22 +304,35 @@ export default function ShowcaseScreen() {
         {/* Services vor „Gut zu wissen“ (Daria, 2026-11-29). Ohne Posts als Plakat, sonst als Abschnitt. Ohne Services
             fehlt beides, auch fürs Team (Daria, 2026-11-18: „Leere Karten noch sichtbar“) */}
         {servicesOnPoster ? (
-          <ServicesPoster services={s.services} />
+          <PosterMenu items={access.founder ? editAt('services') : []} label="Mehr zu den Services">
+            <ServicesPoster services={s.services} />
+          </PosterMenu>
         ) : s.services ? (
           <View style={routine.group}>
-            <SectionHead title="Services" />
+            <SectionHead title="Services" menu={access.founder ? editAt('services') : undefined} menuLabel="Mehr zu den Services" />
             <ServicesCard services={s.services} collapsed={s.servicesCollapsed} />
           </View>
         ) : null}
 
         {/* Angaben als ein weißes Plakat wie die Services (Daria, 2026-11-29: „Klasse!“). Vorher je Angabe eine Karte
             (2026-11-17 bis 2026-11-29) */}
-        {cards.length ? <InfoPoster cards={cards} name={s.name} /> : null}
+        {cards.length ? (
+          <PosterMenu items={access.founder ? editAt('angaben') : []} label="Mehr zu „Gut zu wissen“">
+            <InfoPoster cards={cards} name={s.name} />
+          </PosterMenu>
+        ) : null}
 
         {access.canSee && events.length ? (
           <CardRow title="Termine" count={events.length}>
             {events.map((e) => (
-              <ShowcaseEventCard key={e.id} event={e} team={access.team} onChanged={reload} compact />
+              <ShowcaseEventCard
+                key={e.id}
+                event={e}
+                team={access.team}
+                onChanged={reload}
+                onEdit={() => router.push({ pathname: '/schaufenster/[id]/termin', params: { id: s.id, termin: e.id } })}
+                compact
+              />
             ))}
           </CardRow>
         ) : null}
@@ -457,8 +475,8 @@ function GuestRedirect({ id }: { id: string }) {
   );
 }
 
-/** Überschrift wie die Gruppen im Kalender, optional mit Anzahl */
-function SectionHead({ title, count }: { title: string; count?: number }) {
+/** Überschrift wie die Gruppen im Kalender, optional mit Anzahl oder drei Punkten fürs Team */
+function SectionHead({ title, count, menu, menuLabel }: { title: string; count?: number; menu?: ManageItem[]; menuLabel?: string }) {
   return (
     <View style={routine.groupHead}>
       <Text style={routine.groupTitle} accessibilityRole="header">
@@ -469,6 +487,21 @@ function SectionHead({ title, count }: { title: string; count?: number }) {
           {count}
         </Text>
       )}
+      {menu?.length ? <ManageButton dots={color.text.primary} items={menu} label={menuLabel} style={styles.headMore} /> : null}
+    </View>
+  );
+}
+
+/**
+ * Drei Punkte oben rechts auf einem Plakat (Services, Gut zu wissen), auf der Zeile der kleinen Überschrift. Ohne
+ * Einträge steht nur das Plakat.
+ */
+function PosterMenu({ items, label, children }: { items: ManageItem[]; label: string; children: ReactNode }) {
+  if (!items.length) return <>{children}</>;
+  return (
+    <View>
+      {children}
+      <ManageButton dots={color.showcasePlaceholder.posterInk} items={items} label={label} style={styles.posterMore} />
     </View>
   );
 }
@@ -755,6 +788,10 @@ const styles = themed(() => StyleSheet.create({
   slot: { flexDirection: 'column' },
   slotAlone: { alignSelf: 'stretch', maxWidth: 560 },
   // Plakat „Gut zu wissen“ (2026-11-29), Maße wie die Plakate in ShowcasePlaceholder
+  // 34-px-Fläche der Punkte: Mitte auf der Kicker-Zeile (16 px) bei 24 px Innenabstand, Punkte bündig mit dem Rand
+  posterMore: { position: 'absolute', top: space[24] - 9, right: space[24] - 10 },
+  // In der Überschriftenzeile: ohne die Zeile höher zu machen, Punkte bündig mit dem Seitenrand
+  headMore: { alignSelf: 'center', marginLeft: 'auto', marginVertical: -space[4], marginRight: -10 },
   poster: { padding: space[24], borderRadius: radius.post, gap: space[20], backgroundColor: color.showcasePlaceholder.posterPaper },
   posterKicker: { ...text.captionStrong, letterSpacing: 0.4, textTransform: 'uppercase', color: color.showcasePlaceholder.posterInk },
   posterRow: { flexDirection: 'row', gap: space[16], paddingVertical: space[12], borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.showcasePlaceholder.posterRule },
