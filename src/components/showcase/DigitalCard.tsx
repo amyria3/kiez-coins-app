@@ -4,6 +4,7 @@ import { SvgXml } from 'react-native-svg';
 
 import { contactGroups, placeLine, serviceItems, socialLink, telLink } from '../../data/digitalCard.mjs';
 import { shortLink, type Showcase } from '../../data/showcase';
+import { cardContact } from '../../data/teamCard.mjs';
 import { t } from '../../data/texts';
 import { openLink } from '../../lib/places';
 import { themed, font, radius, space, text } from '../../theme/tokens';
@@ -31,8 +32,10 @@ const COLUMNS_FROM = 560;
 export function DigitalCard({ showcase: s, onPress }: { showcase: Showcase; onPress?: () => void }) {
   const place = placeLine({ kiez: s.kiez, address: s.address });
   const services = serviceItems(s.services);
+  // Personenkarte (Daria, 2026-12-01): Mail und Telefon der Person, sonst die des Schaufensters; ihre Links zuerst
+  const person = s.person;
   // Kontakt, Webseiten und soziale Netzwerke getrennt wie auf der Schaufenster-Seite (Daria, 2026-11-23)
-  const { email, phone, websites, social } = contactGroups(s);
+  const { email, phone, websites, social } = contactGroups(person ? cardContact(s, person) : s);
   // Mehr Innenabstand, je breiter die Karte (Daria, 2026-11-28: „Bei dieser Größe kann das Ganze etwas mehr Padding
   // vertragen“). Am Handy (Karte unter 400 px) bleibt es bei 20, in der Web-App (480 px) 32, ab 600 px 48. Die
   // Desktop-Fassung der öffentlichen Karte ist 620 px breit (Daria, 2026-11-28), deshalb greifen die 48 dort schon.
@@ -146,12 +149,22 @@ export function DigitalCard({ showcase: s, onPress }: { showcase: Showcase; onPr
   const card = (
     <View style={[styles.card, roomy, columns && styles.cardColumns]} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
       <View style={styles.head}>
-        <ShowcaseLogo image={s.logo} size={64} tone={{ circle: INK, mask: CARD }} />
+        <ShowcaseLogo image={person?.photo ?? s.logo} size={64} tone={{ circle: INK, mask: CARD }} />
+        {/* Personenkarte: Name und Rolle der Person, darunter das Schaufenster mit Ort */}
         <View style={styles.flex}>
           <Text noTranslate style={styles.name}>
-            {s.name}
+            {person ? person.name : s.name}
           </Text>
-          {place ? (
+          {person?.role ? (
+            <Text noTranslate style={styles.place}>
+              {person.role}
+            </Text>
+          ) : null}
+          {person ? (
+            <Text noTranslate style={styles.place}>
+              {place ? `${s.name}, ${place}` : s.name}
+            </Text>
+          ) : place ? (
             <Text noTranslate style={styles.place}>
               {place}
             </Text>

@@ -7,12 +7,12 @@ import { AvatarCropper } from '../../../components/AvatarCropper';
 import { Button } from '../../../components/Button';
 import { FieldGroup, Notice, QuestionHint } from '../../../components/Content';
 import { choosePhoto, CopyField, PHONE_FIELD, SwitchRow, TextField } from '../../../components/Form';
-import { DropRing, useImageDrop } from '../../../components/ImageDrop';
 import { usePhotoCrop } from '../../../components/PhotoCropper';
 import { PHONE_PATTERN } from '../../../data/digitalCard.mjs';
 import { ColorWheel } from '../../../components/ColorWheel';
 import { scrollIntoView } from '../../../components/Nudge';
 import { PostersAlone } from '../../../components/showcase/PostersAlone';
+import { ImageSlot } from '../../../components/showcase/ImageSlot';
 import { InviteToGroup } from '../../../components/showcase/InviteToGroup';
 import type { SettingsArea } from '../../../components/showcase/ShowcaseSettingsRows';
 import { RichTextField } from '../../../components/RichText';
@@ -21,6 +21,7 @@ import { SubScreen } from '../../../components/Screen';
 import { Text } from '../../../components/T';
 import {
   answerRequest,
+  cardLinks,
   loadShowcase,
   openRequests,
   setShowcasePoster,
@@ -41,9 +42,13 @@ import {
   SLUG_MAX,
   slugStatus,
   updateShowcase,
+  type CardOnlyField,
   type Showcase,
   type SlugStatus,
 } from '../../../data/showcase';
+import { cardOnlyLinkList } from '../../../data/cardOnly.mjs';
+import { CardOnlyHint } from '../../../components/showcase/CardOnlyHint';
+import { NfcSticker } from '../../../components/showcase/NfcSticker';
 import { lookupAddress, type AddressLookup, type Coords } from '../../../data/location';
 import { useStore } from '../../../data/store';
 import { t } from '../../../data/texts';
@@ -60,6 +65,7 @@ const TITLES: Record<SettingsArea, string> = {
   posten: 'Wer darf posten?',
   aussehen: 'Aussehen',
   adresse: 'Adresse und Suchmaschinen',
+  nfc: 'NFC-Sticker',
 };
 
 /**
@@ -93,6 +99,9 @@ export default function EditShowcase() {
   const aboutRef = useRef<View>(null);
   // Mehrere Links (Daria, 2026-11-10); immer mindestens ein Feld
   const [links, setLinks] = useState<string[]>(['']);
+  // Nur auf der Visitenkarte (Daria, 2026-12-01): Adresse, Mail, Telefon, und je Link ein Schalter in derselben Reihenfolge
+  const [cardOnly, setCardOnly] = useState<CardOnlyField[]>([]);
+  const [linkCardOnly, setLinkCardOnly] = useState<boolean[]>([false]);
   const [servicesCollapsed, setServicesCollapsed] = useState(false);
   // Hintergrund der öffentlichen Seite (Daria, 2026-11-10); leer = Standard
   const [bgColor, setBgColor] = useState('');
@@ -144,6 +153,8 @@ export default function EditShowcase() {
         terms: s.terms ?? '',
       });
       setLinks(s.links.length ? s.links : ['']);
+      setCardOnly(s.cardOnly);
+      setLinkCardOnly(s.links.length ? s.links.map((l) => s.cardOnlyLinks.includes(l)) : [false]);
       setServicesCollapsed(s.servicesCollapsed);
       setBgColor(s.bgColor ?? '');
       setSlug(s.slug);
@@ -215,7 +226,7 @@ export default function EditShowcase() {
   const bgOk = !bgColor.trim() || HEX.test(bgColor.trim());
   const setLink = (i: number) => (value: string) => setLinks((all) => all.map((l, j) => (j === i ? value : l)));
   // Link eine Stelle nach oben (-1) oder unten (+1) schieben
-  const moveLink = (i: number, by: -1 | 1) =>
+  const moveLink = (i: number, by: -1 | 1) => {
     setLinks((all) => {
       const j = i + by;
       if (j < 0 || j >= all.length) return all;
@@ -223,6 +234,15 @@ export default function EditShowcase() {
       [next[i], next[j]] = [next[j], next[i]];
       return next;
     });
+    // Die Wahl „Nur auf Deiner Visitenkarte“ wandert mit dem Link
+    setLinkCardOnly((all) => {
+      const j = i + by;
+      if (j < 0 || j >= links.length) return all;
+      const next = links.map((_, k) => !!all[k]);
+      [next[i], next[j]] = [next[j], next[i]];
+      return next;
+    });
+  };
   const slugChanged = showcase.seoReady && slug !== showcase.slug;
   const slugOk = !slugChanged || slugState === 'frei' || slugState === 'eigen';
   const slugMessage =
@@ -269,7 +289,10 @@ export default function EditShowcase() {
         slug: slugChanged ? slug : undefined,
         seoTitle: showcase.seoReady ? seoTitle : undefined,
         seoDescription: showcase.seoReady ? seoDescription : undefined,
-        links, servicesCollapsed, bgColor, logo, cover });
+        links, servicesCollapsed, bgColor, logo, cover,
+        // Nur auf der Visitenkarte: nur speichern, wenn geladen (Migration 20261201000700 ausgeführt)
+        cardOnly: showcase.cardReady ? cardOnly : undefined,
+        cardOnlyLinks: showcase.cardReady ? cardOnlyLinkList(links, linkCardOnly) : undefined });
       // Die Gruppe heißt mit (Migration 20261201000200): Gruppenliste neu laden, damit dort der neue Name steht
       if (form.name.trim() !== showcase.name.trim()) load(currentUserId);
       if (showcase.visibility === 'public') notifySearchEngines(showcase.seoReady ? slug : showcase.slug);
@@ -314,6 +337,39 @@ export default function EditShowcase() {
     : showcase.visibility === 'public'
       ? { open: everyone, contact: everyone }
       : { open: t('Für alle in KiezCoins sichtbar, nicht im Web'), contact: t('Nur für Dein Team und Deine Follower:innen sichtbar') };
+  // „Nur auf Deiner Visitenkarte“ (Daria, 2026-12-01): Die Karte gibt es nur, wenn das Schaufenster für alle sichtbar und
+  // online ist; sonst sieht die Angabe gerade nur das Team. Ohne geladene Wahl (cardReady) bleibt der Hinweis Text.
+  const cardReach =
+    showcase.switches.online && showcase.visibility === 'public'
+      ? t('Nur für Menschen, denen Du Deine Visitenkarte gibst')
+      : t('Nur auf Deiner Visitenkarte, gerade nur für Dein Team sichtbar');
+  const fieldHint = (field: CardOnlyField, note?: string) =>
+    showcase.cardReady
+      ? {
+          helper: (
+            <CardOnlyHint
+              cardOnly={cardOnly.includes(field)}
+              reach={reach.contact}
+              cardReach={cardReach}
+              note={note}
+              onChange={(on) => setCardOnly((all) => (on ? [...all.filter((f) => f !== field), field] : all.filter((f) => f !== field)))}
+            />
+          ),
+        }
+      : { helperText: note ? `${reach.contact}. ${note}` : reach.contact };
+  const linkHint = (i: number) =>
+    showcase.cardReady
+      ? {
+          helper: (
+            <CardOnlyHint
+              cardOnly={!!linkCardOnly[i]}
+              reach={reach.contact}
+              cardReach={cardReach}
+              onChange={(on) => setLinkCardOnly((all) => links.map((_, k) => (k === i ? on : !!all[k])))}
+            />
+          ),
+        }
+      : { helperText: reach.contact };
 
   return (
     <SubScreen
@@ -321,8 +377,8 @@ export default function EditShowcase() {
       navigation="back"
       onLeadingPress={goBack}
       actions={
-        // „Wer darf posten?“ speichert jeden Schalter sofort, „Leute einladen“ hat nichts zu speichern
-        area === 'posten' || area === 'sichtbarkeit' ? undefined : (
+        // „Wer darf posten?“ speichert jeden Schalter sofort, „Leute einladen“ und „NFC-Sticker“ haben nichts zu speichern
+        area === 'posten' || area === 'sichtbarkeit' || area === 'nfc' ? undefined : (
           <Button label="Speichern" busy={busy} disabled={!form.name.trim() || !linksOk || !emailOk || !phoneOk || !bgOk || !slugOk} onPress={() => save()} />
         )
       }
@@ -362,11 +418,12 @@ export default function EditShowcase() {
             value={form.address}
             onChangeText={setAddress}
             maxLength={160}
-            helperText={
+            {...fieldHint(
+              'address',
               !addressCheck && form.address.trim() && form.address.trim() === (showcase.address ?? '').trim() && !showcase.coords
-                ? `${reach.contact}. ${t('Ohne Ort auf der Landkarte gespeichert: Deine Seite zeigt die Adresse als Text, ohne Kartenausschnitt, Kartenlink und Anfahrt.')}`
-                : reach.contact
-            }
+                ? t('Ohne Ort auf der Landkarte gespeichert: Deine Seite zeigt die Adresse als Text, ohne Kartenausschnitt, Kartenlink und Anfahrt.')
+                : undefined,
+            )}
           />
           {addressCheck ? (
             <AddressCheck check={addressCheck} busy={busy} onSave={(coords) => save({ coords })} onRetry={() => save()} onClose={() => setAddressCheck(null)} />
@@ -382,7 +439,7 @@ export default function EditShowcase() {
           autoCorrect={false}
           keyboardType="email-address"
           placeholder="hallo@kiezblick.de"
-          helperText={reach.contact}
+          {...fieldHint('email')}
           error={emailOk ? undefined : 'Bitte eine E-Mail-Adresse wie hallo@kiezblick.de eintragen'}
         />
         {/* Telefon (Daria, 2026-11-24): steht mit der Mail in der Karte „Kontakt“, zum Antippen */}
@@ -391,7 +448,7 @@ export default function EditShowcase() {
           value={form.phone}
           onChangeText={set('phone')}
           maxLength={30}
-          helperText={reach.contact}
+          {...fieldHint('phone')}
           placeholder="0341 123456"
           {...PHONE_FIELD}
           error={phoneOk ? undefined : 'Bitte nur Ziffern, Leerzeichen und + ( ) / - eintragen'}
@@ -413,7 +470,7 @@ export default function EditShowcase() {
               autoCorrect={false}
               keyboardType="url"
               placeholder={i === 0 ? 'https://kiezblick.de' : 'https://instagram.com/kiezblick'}
-              helperText={reach.contact}
+              {...linkHint(i)}
               error={linkOk(l) ? undefined : 'Der Link beginnt mit https://'}
             />
             {links.length > 1 ? (
@@ -433,7 +490,10 @@ export default function EditShowcase() {
           </View>
         ))}
         {links.length < MAX_LINKS ? (
-          <Button label="Weiteren Link hinzufügen" icon="plus" variant="ghost" style={styles.addLink} onPress={() => setLinks((all) => [...all, ''])} />
+          <Button label="Weiteren Link hinzufügen" icon="plus" variant="ghost" style={styles.addLink} onPress={() => {
+            setLinkCardOnly((all) => [...links.map((_, k) => !!all[k]), false]);
+            setLinks((all) => [...all, '']);
+          }} />
         ) : null}
         </View>
         {/* Hinweis zur Schreibweise (Daria, 2026-11-18: Google Business Profile): so übernimmt Google die Zeiten von der
@@ -658,6 +718,16 @@ export default function EditShowcase() {
       ) : null}
       {area === 'posten' && group && postersLevel !== 'founder' ? <InviteToGroup group={group} /> : null}
 
+      {/* NFC-Sticker (Daria, 2026-12-01): derselbe Link wie im QR-Code der Visitenkarte, nur bei „Alle“ und online */}
+      {area === 'nfc' && !(showcase.visibility === 'public' && showcase.switches.online) ? (
+        <Notice message="Einen NFC-Sticker gibt es, sobald Dein Schaufenster online ist und auf der Seite „Schaufenster“ der Schalter „Für alle sichtbar, auch im Web“ an ist." />
+      ) : null}
+      {area === 'nfc' && showcase.visibility === 'public' && showcase.switches.online ? (
+        <FieldGroup label="Digitale Visitenkarte">
+          <NfcSticker link={cardLinks(showcase).codeLink} ready={!!showcase.cardKey} />
+        </FieldGroup>
+      ) : null}
+
       {failed ? <Notice variant="warning" message={failed} /> : null}
     </SubScreen>
   );
@@ -725,33 +795,6 @@ function PagePreview({ bg, name, about, kiez, cover, logo }: { bg: string; name:
   );
 }
 
-function ImageSlot({
-  label,
-  image,
-  round,
-  onPress,
-  onDrop,
-}: {
-  label: string;
-  image?: ImageSource;
-  round?: boolean;
-  onPress: () => void;
-  /** Browser: Bild hierher ziehen (ImageDrop.tsx) */
-  onDrop: (photo: ImageSource) => void;
-}) {
-  const drop = useImageDrop((dropped) => onDrop(dropped[0]));
-  const box = round ? styles.slotRound : styles.slotWide;
-  return (
-    <Pressable ref={drop.dropRef} onPress={onPress} accessibilityRole="button" accessibilityLabel={t('{label} wählen', { label: t(label) })} style={styles.slot}>
-      <View style={[box, styles.slotBox]}>
-        {image ? <Image source={image} style={StyleSheet.absoluteFill} contentFit="cover" /> : <Text style={styles.plus}>+</Text>}
-        {drop.dragging ? <DropRing radius={box.borderRadius as number} /> : null}
-      </View>
-      <Text style={styles.meta}>{label}</Text>
-    </Pressable>
-  );
-}
-
 /**
  * Ergebnis der Kartensuche unter dem Feld „Adresse“ (2026-11-23). Gefunden: Die Person sieht, welchen Ort die Karte
  * meint, und bestätigt ihn, denn die Suche trifft manchmal daneben. Sonst bleibt „als Text speichern“: Die Seite zeigt
@@ -803,11 +846,6 @@ const styles = themed(() => StyleSheet.create({
   addressBlock: { gap: space[12] },
   addressCheck: { gap: space[8] },
   pictures: { flexDirection: 'row', alignItems: 'flex-start', gap: space[16] },
-  slot: { alignItems: 'center', gap: space[4] },
-  slotBox: { overflow: 'hidden', backgroundColor: color.bg.surface, alignItems: 'center', justifyContent: 'center' },
-  slotRound: { width: 80, height: 80, borderRadius: 40 },
-  slotWide: { width: 160, height: 90, borderRadius: radius.md },
-  plus: { ...text.title, color: color.text.secondary },
   meta: { ...text.caption, color: color.text.secondary },
   row: { flexDirection: 'row', alignItems: 'center', gap: space[12] },
   name: { ...text.body, flex: 1, color: color.text.primary },

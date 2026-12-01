@@ -38,6 +38,7 @@ import {
   type ShowcasePost,
 } from '../../../data/showcase';
 import { contactGroups, serviceItems, socialLink, telLink } from '../../../data/digitalCard.mjs';
+import { pageFields } from '../../../data/cardOnly.mjs';
 import { countShowcaseVisit } from '../../../data/showcaseCard';
 import { useAuth } from '../../../data/auth';
 import { rememberInvite } from '../../../data/pendingInvite';
@@ -281,26 +282,13 @@ export default function ShowcaseScreen() {
               </View>
             </>
           )}
-          {/* Mehrere eigene Schaufenster: Wechsel direkt unter dem Namen, wie die Gruppenauswahl im Feed (Daria, 01.12.2026) */}
-          {access.team ? <ShowcaseSwitch list={mine ?? []} currentId={s.id} onSelect={(next) => router.replace({ pathname: '/schaufenster/[id]', params: { id: next } })} /> : null}
-          {/* Kurztext mit drei Punkten rechts wie Services und „Gut zu wissen“ (Daria, 01.12.2026: „hier fehlt die
-              Möglichkeit der Schnellbearbeitung“) */}
-          {/* Auf einer Fläche wie „Gut zu wissen“, damit der Text als ein Block zusammensteht (Daria, 01.12.2026: „Diesen
-              Brocken ebenfalls auf eine Farbfläche gruppieren“). */}
-          {s.about || access.team ? (
-            <View style={[styles.aboutRow, styles.aboutPaper]}>
-              {s.about ? (
-                // Markieren und kopieren (Daria, 2026-11-17)
-                <Text noTranslate selectable style={[styles.about, styles.flex]}>
-                  {s.about}
-                </Text>
-              ) : (
-                <Text style={[styles.aboutEmpty, styles.flex]}>Noch keine Beschreibung</Text>
-              )}
-              {access.founder ? <Actions ink={color.text.primary} items={editAt('kurztext')} label="Mehr zum Kurztext" editLabel="Kurztext bearbeiten" style={styles.aboutMore} /> : null}
-            </View>
-          ) : null}
-          <View style={styles.pills}>
+          {/* Eine Reihe unter dem Namen (Daria, 01.12.2026: „Still random Position“): Wechsel zu anderen eigenen
+              Schaufenstern, Folgen, Teilen, Digitale Visitenkarte. Vorher stand Teilen allein unter dem Kurztext. */}
+          <ShowcaseSwitch
+            list={access.team ? (mine ?? []) : []}
+            currentId={s.id}
+            onSelect={(next) => router.replace({ pathname: '/schaufenster/[id]', params: { id: next } })}
+          >
             {/* Weitergeben und Ansehen, für alle gleich gebaut; Verwalten steht nur oben rechts und unten auf der Seite
                 (Daria, 01.12.2026: „Verwalten und Teilen sind zwei verschiedene Tätigkeiten“). „Zur Gruppe“ steht im
                 Menü „Verwalten“ (siehe `manage`). */}
@@ -326,7 +314,24 @@ export default function ShowcaseScreen() {
                 onPress={() => router.push({ pathname: '/schaufenster/[id]/visitenkarte', params: { id: s.id, von: access.team ? 'verwaltung' : 'schaufenster' } })}
               />
             ) : null}
-          </View>
+          </ShowcaseSwitch>
+          {/* Kurztext mit drei Punkten rechts wie Services und „Gut zu wissen“ (Daria, 01.12.2026: „hier fehlt die
+              Möglichkeit der Schnellbearbeitung“) */}
+          {/* Auf einer Fläche wie „Gut zu wissen“, damit der Text als ein Block zusammensteht (Daria, 01.12.2026: „Diesen
+              Brocken ebenfalls auf eine Farbfläche gruppieren“). */}
+          {s.about || access.team ? (
+            <View style={[styles.aboutRow, styles.aboutPaper]}>
+              {s.about ? (
+                // Markieren und kopieren (Daria, 2026-11-17)
+                <Text noTranslate selectable style={[styles.about, styles.flex]}>
+                  {s.about}
+                </Text>
+              ) : (
+                <Text style={[styles.aboutEmpty, styles.flex]}>Noch keine Beschreibung</Text>
+              )}
+              {access.founder ? <Actions ink={color.text.primary} items={editAt('kurztext')} label="Mehr zum Kurztext" editLabel="Kurztext bearbeiten" style={styles.aboutMore} /> : null}
+            </View>
+          ) : null}
         </View>
 
         {justFollowed ? <Notice message={t('Du folgst jetzt {name}.', { name: s.name })} /> : null}
@@ -488,7 +493,10 @@ type InfoCardData = {
  * Karten für „Gut zu wissen“: Ort, Öffnungszeiten, Termin buchen, Bezahlen, Kontakt, Webseiten, Soziale Netzwerke. Leere Angaben fehlen ganz, auch fürs Team
  * (Daria, 2026-11-18: „Leere Karten noch sichtbar“). Ausfüllen geht über „Verwalten“. Nur Leerzeichen zählt als leer.
  */
-function infoCards(s: Showcase): InfoCardData[] {
+function infoCards(full: Showcase): InfoCardData[] {
+  // Angaben nur für die Visitenkarte fehlen auf der Seite, auch fürs Team: Es sieht seine Seite wie alle anderen
+  // (Daria, 2026-12-01, data/cardOnly.mjs)
+  const s = pageFields(full);
   const cards: InfoCardData[] = [];
   const address = s.address?.trim();
   if (address) {
@@ -860,7 +868,8 @@ const styles = themed(() => StyleSheet.create({
   page: { gap: space[32] },
   // Kopf ohne Kasten wie auf der Webseite (Daria, 2026-11-17)
   head: { gap: space[16] },
-  manageBottom: { alignSelf: 'center' },
+  // Rechtsbündig: Verwalten steht rechts am Ding (Daria, 01.12.2026: „Kann das bitte rechtsbündig stehen“)
+  manageBottom: { alignSelf: 'flex-end' },
   cover: { width: '100%', aspectRatio: 16 / 9, borderRadius: radius.md },
   // Logo rechtsbündig im Ausschnitt des Titelbilds wie im Web (Daria, 2026-11-17)
   logo: {
@@ -898,7 +907,6 @@ const styles = themed(() => StyleSheet.create({
   flex: { flex: 1 },
   // Punkte mittig auf der ersten Zeile, Rand der Punkte bündig mit dem Seitenrand wie bei den Abschnitten
   aboutMore: { marginTop: -space[6], marginRight: -10 },
-  pills: { flexDirection: 'row', flexWrap: 'wrap', gap: space[8], marginTop: space[4] },
   pill: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -924,8 +932,9 @@ const styles = themed(() => StyleSheet.create({
   slotAlone: { alignSelf: 'stretch', maxWidth: 560 },
   // Stift und Punkte nebeneinander, Flächen ohne Abstand: Die Zeichen stehen so 20 px auseinander
   actions: { flexDirection: 'row', alignItems: 'center' },
-  // Kopf: Die Kopfzeile rückt Knöpfe rechts schon bündig, kein eigener Versatz
-  headActions: {},
+  // Kopf: Die Kopfzeile lässt einen Textknopf 12 über die Kante ragen; die Punkte füllen ihr Feld fast ganz, also 4
+  // zurück, damit ihr rechter Punkt auf der Kante steht (Daria, 01.12.2026: „nicht bündig“)
+  headActions: { marginRight: space[4] },
   gridDesk: { gap: space[16], paddingTop: space[6] },
   gridRow: { flexDirection: 'row', alignItems: 'stretch', gap: space[16] },
   gridCell: { flex: 1, minWidth: 0 },

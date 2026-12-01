@@ -26,6 +26,11 @@ import { FEED_POST_MAX_WIDTH } from '../theme/layout';
 type TextFieldProps = Omit<TextInputProps, 'style'> & {
   label: string;
   helperText?: string;
+  /**
+   * Hinweis als eigenes Element statt `helperText`, z. B. ein Hinweis, der zugleich eine Wahl ist (CardOnlyHint,
+   * 2026-12-01). Fehler und Nudge-Hinweis ersetzen ihn wie den Hilfetext.
+   */
+  helper?: ReactNode;
   /** Zustand „Error“: Rahmen und Hilfetext in color/accent/error. Der Fehlertext ersetzt den Hilfetext. */
   error?: string;
   /** Ziel für einen deaktivierten Button: hervorgehoben mit Hinweis, sobald etwas fehlt (Nudge.tsx) */
@@ -63,6 +68,7 @@ export const PHONE_FIELD = { keyboardType: 'phone-pad', inputMode: 'tel', autoCo
 export function TextField({
   label,
   helperText,
+  helper: helperNode,
   error,
   multiline,
   onFocus,
@@ -191,7 +197,9 @@ export function TextField({
       />
       {helper ? (
         <Text style={[styles.helper, error ? styles.helperError : hinted ? nudgeStyles.hint : null]}>{helper}</Text>
-      ) : null}
+      ) : (
+        helperNode ?? null
+      )}
     </View>
   );
 }

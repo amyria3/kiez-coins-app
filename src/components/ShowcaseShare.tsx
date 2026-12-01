@@ -164,7 +164,7 @@ export function CardMailButton({
     setResult(null);
     if (!(await repeat.check(to))) return;
     setBusy(true);
-    const r = await sendCardMail(showcase.slug, to, team || self ? undefined : from, team ? { name, place, message } : undefined, self);
+    const r = await sendCardMail(showcase.slug, to, team || self ? undefined : from, team ? { name, place, message } : undefined, self, showcase.cardKey);
     setBusy(false);
     if (r === 'ok') {
       // Erfolg (Daria, 2026-11-23: „Where is success message?“): Das Formular klappt zu, die Meldung steht direkt unter
