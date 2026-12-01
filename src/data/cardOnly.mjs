@@ -1,10 +1,11 @@
 // Angaben nur auf der Digitalen Visitenkarte (Daria, 2026-12-01, Migration 20261201000700_nur_visitenkarte). Reine
 // Logik für App (src/data/showcase.ts) und Webseite (api/s.mjs), geprüft in tests/cardOnly.test.ts.
 //
-// Adresse, E-Mail, Telefon und jeder Link können auf „Nur auf Deiner Visitenkarte“ stehen. Die Datenbank gibt sie
-// dann nur dem Team und, mit dem geheimen Schlüssel der Karte (`?k=`), über showcase_card_fields heraus.
+// Adresse, E-Mail, Telefon und jeder Link haben einen Schalter „Für alle sichtbar, auch im Web“. Ist er aus, gibt die
+// Datenbank die Angabe nur Team und Follower:innen (Migration 20261201000800) und, mit dem geheimen Schlüssel der
+// Karte (`?k=`), über showcase_card_fields auf der Visitenkarte heraus.
 
-/** Angaben, die einzeln nur auf der Karte stehen können (showcases.card_only); Links stehen in card_only_links */
+/** Angaben mit eigenem Schalter „Für alle sichtbar, auch im Web“ (aus: in showcases.card_only); Links in card_only_links */
 export const CARD_ONLY_FIELDS = /** @type {const} */ (['address', 'email', 'phone']);
 
 /** Schlüssel der Karte: 16 Zeichen 0–9 und a–f (Standardwert der Spalte showcases.card_key) */
@@ -30,26 +31,6 @@ export function withCardKey(url, key) {
   const k = cleanCardKey(key);
   if (!k) return url;
   return `${url}${url.includes('?') ? '&' : '?'}k=${k}`;
-}
-
-/**
- * Was die Schaufenster-Seite zeigt: ohne die Angaben, die nur auf der Karte stehen. Das Team bekommt alle Angaben
- * aus der Datenbank, sieht auf seiner Seite aber dasselbe wie alle anderen.
- * @template {{ address?: string; email?: string; phone?: string; coords?: unknown; links: string[]; cardOnly?: readonly string[]; cardOnlyLinks?: readonly string[] }} T
- * @param {T} s
- * @returns {T}
- */
-export function pageFields(s) {
-  const only = s.cardOnly ?? [];
-  const onlyLinks = s.cardOnlyLinks ?? [];
-  if (!only.length && !onlyLinks.length) return s;
-  return {
-    ...s,
-    ...(only.includes('address') ? { address: undefined, coords: undefined } : {}),
-    ...(only.includes('email') ? { email: undefined } : {}),
-    ...(only.includes('phone') ? { phone: undefined } : {}),
-    links: s.links.filter((l) => !onlyLinks.includes(l)),
-  };
 }
 
 /**
