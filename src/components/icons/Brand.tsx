@@ -11,7 +11,8 @@ import { brandArt } from './brandArt';
 import { iconSvgs } from './svgs';
 import { crownSvg } from './crownSvg';
 import { diamondSvgs, type DiamondVariant } from './diamondSvgs';
-import { ICON_SCALE } from './Icon';
+import { edensteinLine } from './edensteinLine';
+import { ICON_SCALE, ICON_AIR } from './Icon';
 // Edenstein: Phosphor hat keinen Edelstein, daher bleibt Font Awesome Free „gem“ (CC BY 4.0)
 
 import { t } from '../../data/texts';
@@ -93,9 +94,29 @@ export const DiamondIcon = memo(function DiamondIcon({
 }) {
   useLook();
 
+  if (appLook.isKlartext) {
+    const l = lineStone(variant, height);
+    return <SvgXml xml={l.xml} width={l.width} height={l.height} />;
+  }
   const d = diamondSvgs[variant];
   return <SvgXml xml={d.svg(color.text.primary)} width={(d.width / d.height) * height} height={height} />;
 });
+
+/**
+ * Edenstein als Linie im Kiez-Look Klartext (Daria, 2026-12-01: „schwarzer Hintergrund und weiche Linie drum rum wie
+ * bei anderen Icons“): keine Fläche, nur die Linie in der Textfarbe, 1,5 pt in jeder Größe wie in Icon.tsx. Rundum
+ * ICON_AIR pt Luft, damit keine Fläche mit `overflow: hidden` den Strich kappt. `height` ist die Höhe des Steins.
+ */
+function lineStone(variant: DiamondVariant, height: number, col: string = color.text.primary) {
+  const d = edensteinLine[variant];
+  const unit = d.height / height;
+  return {
+    xml: d.svg(col, 1.5 * unit, ICON_AIR * unit),
+    width: (d.width / d.height) * height + 2 * ICON_AIR,
+    height: height + 2 * ICON_AIR,
+    ratio: d.width / d.height,
+  };
+}
 
 /** Krone aus Figma (icon/crown) mit Verlauf. Export 43 × 40, Striche daneben in Textfarbe. */
 export const CrownIcon = memo(function CrownIcon({ height = 40, fill }: { height?: number; fill?: string }) {
@@ -179,9 +200,10 @@ export const EdensteinPile = memo(function EdensteinPile({ amount, height = 24 }
       accessibilityLabel={t('{amount} Edensteine', { amount })}
     >
       {order.map((p) => {
-        const crystal = stoneOf(p.type);
         const h = height * p.scale;
-        const cw = h * crystal.ratio;
+        const lined = appLook.isKlartext ? lineStone((p.type + 1) as DiamondVariant, h) : undefined;
+        const crystal = stoneOf(p.type);
+        const cw = h * (lined ? lined.ratio : crystal.ratio);
         return (
           <View
             key={p.i}
@@ -194,7 +216,7 @@ export const EdensteinPile = memo(function EdensteinPile({ amount, height = 24 }
               transform: [{ rotate: `${p.rot}deg` }],
             }}
           >
-            <SvgXml xml={crystal.svg} width={cw} height={h} />
+            {lined ? <SvgXml xml={lined.xml} width={lined.width} height={lined.height} /> : <SvgXml xml={crystal.svg} width={cw} height={h} />}
           </View>
         );
       })}
@@ -336,13 +358,15 @@ const KiezCrystal = memo(function KiezCrystal({
     return () => clearTimeout(timer);
   }, [flash, still]);
   const crystal = stoneOf(look % 3);
+  // Klartext: derselbe Stein als Linie, ohne Fläche (Daria, 2026-12-01)
+  const lined = appLook.isKlartext ? lineStone(((look % 3) + 1) as DiamondVariant, height) : undefined;
   // Glatter Stein: nie gespiegelt oder schief, er schwebt nur und funkelt
   const mirror = (look >> 3) % 2 === 1;
   const lean = (((look >> 5) % 13) - 6) * 1.5;
   const tiltRange = ['-22deg', '22deg'];
   // Glatter Stein ist breiter als hoch: auf 55 % der Höhe gezeichnet, damit er so breit ist wie der Kristall
   const gemH = height;
-  const w = gemH * crystal.ratio;
+  const w = gemH * (lined ? lined.ratio : crystal.ratio);
   const star = height * 0.42;
   return (
     <Animated.View
@@ -371,7 +395,13 @@ const KiezCrystal = memo(function KiezCrystal({
         ],
       }}
     >
-      <SvgXml xml={crystal.svg} width={w} height={gemH} />
+      {lined ? (
+        <View style={{ marginHorizontal: -ICON_AIR, marginVertical: -ICON_AIR }}>
+          <SvgXml xml={lined.xml} width={lined.width} height={lined.height} />
+        </View>
+      ) : (
+        <SvgXml xml={crystal.svg} width={w} height={gemH} />
+      )}
       <Animated.View
         pointerEvents="none"
         style={{
@@ -387,7 +417,7 @@ const KiezCrystal = memo(function KiezCrystal({
           ],
         }}
       >
-        <SvgXml xml={SPARKLE} width={star} height={star} />
+        <SvgXml xml={lined ? SPARKLE.replace('#FFFFFF', color.text.primary) : SPARKLE} width={star} height={star} />
       </Animated.View>
     </Animated.View>
   );
