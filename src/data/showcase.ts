@@ -968,13 +968,17 @@ export const peekShowcasePost = () => pendingShowcase;
 export const clearShowcasePost = () => {
   pendingShowcase = null;
 };
+/**
+ * Nur noch für Vorher/Nachher: Der Entwurf entsteht per RPC und ist bis zum Posten unsichtbar. Scheitert das Zuordnen,
+ * gibt es einen Fehler statt eines stillen öffentlichen Posts (Daria, 2026-12-01). Normale Posts bekommen das
+ * Schaufenster schon beim Anlegen (NewChallenge.showcaseId).
+ */
 export async function attachShowcasePost(challengeId: string): Promise<void> {
   const target = pendingShowcase;
   pendingShowcase = null;
   if (!target) return;
-  await supabase
-    .rpc('attach_showcase_post', { p_challenge_id: challengeId, p_showcase_id: target.id })
-    .then(() => undefined, () => undefined);
+  const { error } = await supabase.rpc('attach_showcase_post', { p_challenge_id: challengeId, p_showcase_id: target.id });
+  if (error) throw error;
 }
 
 /** „Do, 12.11. um 19:00“, „Heute von 19:00 bis 22:00“ (mehrtägig: „… bis Fr, 13.11. 02:00“) */

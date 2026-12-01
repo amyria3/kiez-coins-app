@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, type ReactNode } from 'react';
 import { Alert } from 'react-native';
 import { attachRoutinePost } from '../reminders';
-import { attachShowcasePost, peekShowcasePost } from '../showcase';
+import { attachShowcasePost, clearShowcasePost, peekShowcasePost } from '../showcase';
 
 import * as remote from '../remote';
 import { sampleProfile } from '../sample';
@@ -209,12 +209,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       return challenge.id;
     }
     try {
-      const challenge = withShowcase(await remote.createChallenge(s.currentUserId, draft));
+      // Post aus einem Schaufenster: in einem Schritt angelegt (data/showcase.ts, 2026-12-01)
+      const target = peekShowcasePost();
+      const challenge = withShowcase(await remote.createChallenge(s.currentUserId, target ? { ...draft, showcaseId: target.id } : draft));
+      clearShowcasePost();
       localDispatch({ type: 'create', challenge });
       // Post aus einer Erinnerung: Markierung setzen (data/reminders.ts)
       void attachRoutinePost(challenge.id);
-      // Post aus einem Schaufenster (data/showcase.ts)
-      void attachShowcasePost(challenge.id);
       return challenge.id;
     } catch (error) {
       throw new remote.ShownError(remote.errorText(error));
@@ -524,12 +525,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           let challenge: Challenge;
           try {
             challenge = withShowcase(await remote.startBeforeAfter(s.currentUserId, input));
+            // Noch ein Entwurf: Scheitert das Zuordnen, zeigt die App den Fehler, statt später öffentlich zu posten
+            await attachShowcasePost(challenge.id);
           } catch (error) {
             throw new remote.ShownError(remote.errorText(error));
           }
           localDispatch({ type: 'create', challenge });
           void attachRoutinePost(challenge.id);
-          void attachShowcasePost(challenge.id);
           // Namen erwähnter Personen kommen im Hintergrund dazu
           void refreshChallenge(challenge.id).catch(() => undefined);
           return challenge.id;
