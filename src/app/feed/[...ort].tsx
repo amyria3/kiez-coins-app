@@ -769,14 +769,25 @@ export default function FeedScreen() {
   // Ebenso die Routine, bis die Funktionen geladen sind
   const waitingForGroup =
     (!!place.group && !groupsKnown && !findGroup(place.group, groups)) || (!!place.routine && !routineActive && !modes.ready);
+  // Neuer Ort von außen: erst übernehmen (Effekt unten), dann im nächsten Durchgang die Adresse angleichen, falls er
+  // nicht ging (unbekannte Gruppe, verborgener Reiter)
+  const [recheck, setRecheck] = useState(0);
+  const seenPlaceRef = useRef(placeKey);
   useEffect(() => {
+    if (placeKey !== seenPlaceRef.current) {
+      seenPlaceRef.current = placeKey;
+      if (placeKey !== writtenRef.current) {
+        setRecheck((n) => n + 1);
+        return;
+      }
+    }
     if (!shownKey || waitingForGroup) return;
     rememberFeedPlace(shownParts);
     writtenRef.current = shownKey;
     if (sameParts(ort, shownParts)) return;
     navigation.setParams({ ort: shownParts } as never);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [shownKey, waitingForGroup, navigation]);
+  }, [shownKey, waitingForGroup, placeKey, recheck, navigation]);
   // Ort von außen: Neuladen, Link mit Ort, Rückkehr über `dismissTo` mit anderem Ort
   useEffect(() => {
     if (!placeKey || placeKey === writtenRef.current) return;
