@@ -8,7 +8,6 @@ import { AuthorRow } from '../../../components/AuthorRow';
 import { DeadlineBadge, DoneReward, StatusBadge } from '../../../components/Badges';
 import { CoinsIcon, LivingCrystal } from '../../../components/icons/Brand';
 import { FloatingMenu, type Rect } from '../../../components/FloatingMenu';
-import { GlassIconButton } from '../../../components/Glass';
 import { IconButton } from '../../../components/IconButton';
 import { Button } from '../../../components/Button';
 import { CommentSection } from '../../../components/Comments';
@@ -92,7 +91,7 @@ export default function ChallengeDetail() {
       active = false;
     };
   }, []);
-  // Tipp irgendwo außerhalb schließt das Zahnrad-Menü (Daria, 22.10.2026). Der Tipp selbst geht normal weiter.
+  // Tipp irgendwo außerhalb schließt das Menü (Daria, 22.10.2026). Der Tipp selbst geht normal weiter.
   const menuClosedAt = useRef(0);
   const menuRect = useRef<Rect | undefined>(undefined);
   // Lage von Knopf und Ansicht im Fenster, gemessen beim Öffnen
@@ -367,7 +366,7 @@ export default function ChallengeDetail() {
   // Belohnung: offen mit Kristall und Münzen, erledigt mit Haken, geschlossen gar nicht (wie im Feed)
   const rewardsDone = REWARD_DONE.has(challenge.status);
   const rewardsShown = challenge.status !== 'closed';
-  // Zahnrad-Menü (eigene Challenge) bzw. „Weitere Aktionen“: liegt über der ganzen Ansicht, damit es nirgends
+  // Menü „Weitere Aktionen“ (eigene Challenge: Verwalten, fremde: Melden): liegt über der ganzen Ansicht, damit es nirgends
   // abgeschnitten wird, und klappt dahin auf, wo Platz ist (Daria, 2026-11-25)
   const menu =
     menuOpen && menuAnchor ? (
@@ -459,22 +458,16 @@ export default function ChallengeDetail() {
           <StatusBadge status={challenge.status} challenge={challenge} photo={isPhoto && !isBeforeAfter} beforeAfter={isBeforeAfter} textOnly={!!textPages} />
           <Text style={[styles.caption, styles.flex]}>{running ? formatRelative(challenge.createdAt) : ''}</Text>
           <View ref={menuButtonRef} collapsable={false}>
-            {isAuthor ? (
-              <GlassIconButton
-                icon="settings"
-                variant="regular"
-                accessibilityLabel={t('Challenge verwalten')}
-                onPress={toggleMenu}
-                style={[styles.gear, menuOpen && styles.gearOpen]}
-              />
-            ) : challenge.status !== 'draft' && challenge.status !== 'deleted' ? (
-              // Melden versteckt hinter drei Punkten (Daria, 22.10.2026)
+            {isAuthor || (challenge.status !== 'draft' && challenge.status !== 'deleted') ? (
+              // Drei Punkte für die eigene wie für eine fremde Challenge (Daria, 01.12.2026): Das Zahnrad steht nur dort,
+              // wo es eine eigene Seite öffnet, das Menü an Ort und Stelle tragen drei Punkte. Fremd steht dort nur „Melden“.
               <IconButton
                 icon="more"
                 iconSize={size.icon}
                 iconColor={color.text.secondary}
                 accessibilityLabel={t('Weitere Aktionen')}
                 onPress={toggleMenu}
+                style={menuOpen ? styles.moreOpen : undefined}
               />
             ) : null}
           </View>
@@ -710,7 +703,7 @@ export default function ChallengeDetail() {
     </>
   );
 
-  // Ohne Bild (z. B. Gruppenaufgabe): Auch hier schließt ein Tipp außerhalb das Zahnrad-Menü
+  // Ohne Bild (z. B. Gruppenaufgabe): Auch hier schließt ein Tipp außerhalb das Menü
   if (!image && !textPages) {
     return (
       <View ref={rootRef} collapsable={false} style={styles.flex} onStartShouldSetResponderCapture={closeMenuOnTouch}>
@@ -752,7 +745,7 @@ export default function ChallengeDetail() {
   );
 }
 
-/** Eintrag im Zahnrad-Menü der eigenen Challenge */
+/** Eintrag im Menü „Weitere Aktionen“ */
 function MenuItem({
   label,
   onPress,
@@ -789,8 +782,7 @@ const styles = themed(() => StyleSheet.create({
   statusWrap: { zIndex: 10 },
   statusRow: { flexDirection: 'row', alignItems: 'center', gap: space[8] },
   flex: { flex: 1 },
-  gear: { marginRight: -space[4] },
-  gearOpen: { opacity: 0.7 },
+  moreOpen: { opacity: 0.7 },
   // Eigene Ebene: Sonst liegen Blur und Tönung im Web über den Einträgen
   menuItem: { position: 'relative', minHeight: size.touchTarget, justifyContent: 'center', paddingHorizontal: space[16] },
   menuDivider: { borderBottomWidth: stroke.ultraThin, borderBottomColor: color.line.hairline },

@@ -191,10 +191,10 @@ export default function ShowcaseScreen() {
         { label: 'Druckbare Visitenkarte (PDF)', onPress: () => router.push({ pathname: '/schaufenster/[id]/druck', params: { id: s.id } }) },
       ]
     : [];
-  // Drei Punkte an den einzelnen Teilen (Daria, 01.12.2026): Bearbeitet wird dort, wo etwas steht. „Ändern“ öffnet
+  // Drei Punkte an den einzelnen Teilen (Daria, 01.12.2026): Bearbeitet wird dort, wo etwas steht. „Bearbeiten“ öffnet
   // „Inhalte bearbeiten“ am passenden Feld; Inhalte bearbeitet nur die Gründer:in, Termine das ganze Team.
   const editAt = (feld: 'services' | 'angaben') => [
-    { label: 'Ändern', onPress: () => router.push({ pathname: '/schaufenster/[id]/bearbeiten', params: { id: s.id, feld } }) },
+    { label: 'Bearbeiten', onPress: () => router.push({ pathname: '/schaufenster/[id]/bearbeiten', params: { id: s.id, feld } }) },
   ];
   // Fürs Team „<Gruppenname> Schaufenster“ statt „Dein Schaufenster“: Es gehört zur Gruppe, nicht zur Person (Daria, 2026-11-12)
   const groupName = allGroups.find((g) => g.id === s.groupId)?.name;

@@ -497,7 +497,7 @@ export function HeroScreen({
             {collapsed ? (
               <BlurView intensity={40} tint={appLook.scheme} style={StyleSheet.absoluteFill} />
             ) : null}
-            {/* Über den Details, damit ein aufgeklapptes Menü (z. B. Zahnrad) nicht von ihnen überdeckt wird */}
+            {/* Über den Details, damit ein aufgeklapptes Menü (z. B. drei Punkte) nicht von ihnen überdeckt wird */}
             <View style={[styles.sheetHead, styles.sheetHeadAbove]} onLayout={(e) => setHeadHeight(e.nativeEvent.layout.height)}>
             <Pressable
               onPress={toggle}
