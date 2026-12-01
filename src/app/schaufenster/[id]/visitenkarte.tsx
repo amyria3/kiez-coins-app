@@ -6,6 +6,7 @@ import { Notice } from '../../../components/Content';
 import { ActionSet, resolveActions } from '../../../components/ActionMenu';
 import { digitalCardHead } from '../../../data/actions';
 import { SubScreen } from '../../../components/Screen';
+import { PageTabBar } from '../../../components/TabBar';
 import { BusinessCard } from '../../../components/showcase/BusinessCard';
 import { cardOrigin } from '../../../data/cardActions.mjs';
 import { cleanCardKey } from '../../../data/cardOnly.mjs';
@@ -164,6 +165,8 @@ function ShowcaseBusinessCard() {
       title="Digitale Visitenkarte"
       navigation="back"
       onLeadingPress={goBack}
+      // Untere Leiste bleibt (Daria, 01.12.2026: „Schnellmenu nicht komplett ausblenden“)
+      tabBar={<PageTabBar here={{ kind: 'card', id: s.id }} />}
       trailing={
         manage.length ? (
           <ActionSet ink={color.text.primary} items={manage} label="Visitenkarte verwalten" editLabel="Alle Inhalte bearbeiten" style={styles.head} />
