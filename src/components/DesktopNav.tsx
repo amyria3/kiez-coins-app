@@ -15,7 +15,7 @@ import { useFriendRequests, useUnreadMessages } from '../data/chat';
 import { useRoutineEnabled } from '../data/routine';
 import { countButton } from '../data/remote';
 import { useModes } from '../data/features';
-import { cardShowcaseOf, useMyShowcases, useShowcaseOffered } from '../data/showcase';
+import { cardShowcaseOf, currentOwnShowcaseOf, useMyShowcases, useShowcaseOffered } from '../data/showcase';
 import { Icon, LINE_SCALE, type IconName } from './icons/Icon';
 import { CrownIcon } from './icons/Brand';
 import { WORDMARK_BOTTOM, WORDMARK_LEFT, WORDMARK_LETTERS, WORDMARK_RIGHT, WORDMARK_TOP } from './icons/wordmarkLetters';
@@ -306,7 +306,7 @@ function Sidebar({ wide }: { wide: boolean }) {
   // Nach dem Bearbeiten eines Schaufensters neu fragen, ob es die Digitale Visitenkarte gibt
   const showcases = useMyShowcases(under(pathname, ['/schaufenster']) ? pathname : '');
   const card = cardShowcaseOf(showcases);
-  const ownShowcase = showcases?.[0];
+  const ownShowcase = currentOwnShowcaseOf(showcases);
   const side = sideAreaOf(pathname, showcases?.map((s) => s.id) ?? [], card?.id);
   const active = side ?? state?.active ?? areaOf(pathname);
   const routineActive = !side && (state?.routineActive ?? pathname.startsWith('/routine'));
