@@ -9,7 +9,7 @@ import { useDesktopContentWidth } from '../../components/DesktopNav';
 import { GroupIndex, GroupRow } from '../../components/GroupCard';
 import { FEED_WALL_WIDTH, useDesktop } from '../../theme/layout';
 import { SubScreen } from '../../components/Screen';
-import { MAX_GROUPS } from '../../data/groups';
+import { countsTowardLimit, MAX_GROUPS } from '../../data/groups';
 import { useStore } from '../../data/store';
 import { themed, color, radius, space, stroke, text } from '../../theme/tokens';
 import { explain } from '../../components/Nudge';
@@ -23,7 +23,7 @@ export default function Groups() {
   const router = useRouter();
   const goBack = useGoBack();
   const { groups } = useStore();
-  const full = groups.length >= MAX_GROUPS;
+  const full = groups.filter(countsTowardLimit).length >= MAX_GROUPS;
   // Breit Index und Fokus, schmal das Register (Daria, 2026-11-30: „Den dritten finde ich am besten wo der Platz reicht
   // davor wahrscheinlich den ersten“). Breit braucht die Seite mehr als die Lesebreite.
   const { wideNav } = useDesktop();
