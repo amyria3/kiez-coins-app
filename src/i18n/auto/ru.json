@@ -306,6 +306,7 @@
   "Das hier abbrechen?": "Прервать это?",
   "Das ist eine Entwicklungs-Version. Updates gibt es hier nicht.": "Это тестовая версия. Обновлений здесь нет.",
   "Das ließ sich gerade nicht öffnen.": "Сейчас не удалось открыть.",
+  "Das sind alle Deine Termine in den nächsten {n} Tagen.": "Это все твои встречи на ближайшие {n} дня.",
   "Datenschutz-Aufsichtsbehörde": "Надзорный орган по защите данных",
   "Datum": "Дата",
   "Datum im Format 01.01. oder 01.01.2001": "Дата в формате 01.01. или 01.01.2001",
@@ -1802,6 +1803,5 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "«{title}» исчезнет из витрины и у всех, кто его сохранил.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "«{want}» исчезает из списка и считается отменённым.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "«{want}» исчезает из списка. В календаре он остаётся отмеченным как выполненное.",
-  "• Liste": "• Список",
-  "Das sind alle Deine Termine in den nächsten {n} Tagen.": "Это все твои встречи на ближайшие {n} дня."
+  "• Liste": "• Список"
 }

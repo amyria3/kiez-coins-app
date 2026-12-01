@@ -305,6 +305,7 @@
   "Das hier abbrechen?": "Припинити це?",
   "Das ist eine Entwicklungs-Version. Updates gibt es hier nicht.": "Це тестова версія. Оновлення тут не передбачені.",
   "Das ließ sich gerade nicht öffnen.": "Зараз не вдалося відкрити.",
+  "Das sind alle Deine Termine in den nächsten {n} Tagen.": "Це всі твої зустрічі на найближчі {n} дні.",
   "Datenschutz-Aufsichtsbehörde": "Орган з нагляду за захистом даних",
   "Datum": "Дата",
   "Datum im Format 01.01. oder 01.01.2001": "Дата у форматі 01.01. або 01.01.2001",
@@ -1788,6 +1789,5 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "«{title}» зникає з вітрини та у всіх, хто його зберіг.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "«{want}» зникає зі списку і вважається скасованим.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "«{want}» зникає зі списку. У календарі він залишається позначеним як виконаний.",
-  "• Liste": "• Список",
-  "Das sind alle Deine Termine in den nächsten {n} Tagen.": "Це всі твої зустрічі на найближчі {n} дні."
+  "• Liste": "• Список"
 }
