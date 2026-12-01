@@ -15,7 +15,7 @@ import { useFriendRequests, useUnreadMessages } from '../data/chat';
 import { useRoutineEnabled } from '../data/routine';
 import { countButton } from '../data/remote';
 import { useModes } from '../data/features';
-import { useCardShowcase, useShowcaseOffered } from '../data/showcase';
+import { cardShowcaseOf, useMyShowcases, useShowcaseOffered } from '../data/showcase';
 import { Icon, LINE_SCALE, type IconName } from './icons/Icon';
 import { CrownIcon } from './icons/Brand';
 import { WORDMARK_BOTTOM, WORDMARK_LEFT, WORDMARK_LETTERS, WORDMARK_RIGHT, WORDMARK_TOP } from './icons/wordmarkLetters';
@@ -278,15 +278,16 @@ function areaOf(pathname: string): TabKey {
  * Einträge, die es nur in der Seitenleiste gibt (Daria, 2026-11-29: „Deine Gruppen, Dein Schaufenster und Deine
  * Visitenkarte hätte ich gern auch hier“). Ihre Seiten haben keine Tab-Leiste und melden keinen Stand, deshalb sagt die
  * Adresse, welcher davon vorn ist. Ein einzelnes fremdes Schaufenster öffnet man aus dem Feed, es bleibt beim Feed.
+ * Das eigene Schaufenster in der App, seine Verwaltung (`/schaufenster`) und ihre Unterseiten gehören zu „Schaufenster“.
  */
 type SideArea = 'groups' | 'showcase' | 'card';
-const SHOWCASE_OWN = /^\/schaufenster\/([^/]+)\/(bearbeiten|einstellungen|druck|visitenkarte)$/;
-function sideAreaOf(pathname: string, cardId: string | undefined): SideArea | null {
+const SHOWCASE_PAGE = /^\/schaufenster\/([^/]+)(?:\/(bearbeiten|einstellungen|druck|visitenkarte|post|termin))?$/;
+function sideAreaOf(pathname: string, ownIds: string[], cardId: string | undefined): SideArea | null {
   if (under(pathname, ['/groups'])) return 'groups';
   if (pathname === '/schaufenster' || pathname === '/schaufenster/beitreten') return 'showcase';
-  const own = SHOWCASE_OWN.exec(pathname);
-  if (!own) return null;
-  if (own[2] === 'visitenkarte') return own[1] === cardId ? 'card' : null;
+  const page = SHOWCASE_PAGE.exec(pathname);
+  if (!page || !ownIds.includes(page[1])) return null;
+  if (page[2] === 'visitenkarte') return page[1] === cardId ? 'card' : 'showcase';
   return 'showcase';
 }
 
@@ -303,8 +304,10 @@ function Sidebar({ wide }: { wide: boolean }) {
   // Ohne „Nein“ zum eigenen Schaufenster in der Einführung (Daria, 01.12.2026)
   const showcaseOn = useShowcaseOffered();
   // Nach dem Bearbeiten eines Schaufensters neu fragen, ob es die Digitale Visitenkarte gibt
-  const card = useCardShowcase(under(pathname, ['/schaufenster']) ? pathname : '');
-  const side = sideAreaOf(pathname, card?.id);
+  const showcases = useMyShowcases(under(pathname, ['/schaufenster']) ? pathname : '');
+  const card = cardShowcaseOf(showcases);
+  const ownShowcase = showcases?.[0];
+  const side = sideAreaOf(pathname, showcases?.map((s) => s.id) ?? [], card?.id);
   const active = side ?? state?.active ?? areaOf(pathname);
   const routineActive = !side && (state?.routineActive ?? pathname.startsWith('/routine'));
   const feedOn = active === 'feed' && !routineActive;
@@ -323,7 +326,15 @@ function Sidebar({ wide }: { wide: boolean }) {
   const toMenu = () => (active === 'menu' ? undefined : state ? state.onMenuPress() : router.push('/account'));
   const toMe = () => (active === 'reise' ? undefined : router.push('/me'));
   const toGroups = () => (pathname === '/groups' ? undefined : router.push('/groups'));
-  const toShowcase = () => (pathname === '/schaufenster' ? undefined : router.push('/schaufenster'));
+  // „Schaufenster“ zeigt das eigene Schaufenster in der App, so wie andere es sehen (Daria, 01.12.2026). Die Verwaltung
+  // bleibt über das Menü (Dein Konto) und „Verwalten“ auf dem Schaufenster erreichbar. Ohne eigenes Schaufenster führt
+  // der Eintrag zum Anlegen.
+  const toShowcase = () => {
+    const target = ownShowcase ? `/schaufenster/${ownShowcase.id}` : '/schaufenster';
+    if (pathname === target) return;
+    if (ownShowcase) router.push({ pathname: '/schaufenster/[id]', params: { id: ownShowcase.id } });
+    else router.push('/schaufenster');
+  };
   const toCard = () =>
     !card || active === 'card' ? undefined : router.push({ pathname: '/schaufenster/[id]/visitenkarte', params: { id: card.id } });
   const create = () => {
