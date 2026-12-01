@@ -62,7 +62,7 @@ type GroupRow = {
 async function loadGroups(): Promise<Group[]> {
   const [{ data, error }, order] = await Promise.all([
     supabase.from('groups').select('*, group_members(*)').order('created_at'),
-    // Eigene Reihenfolge (Migration 20261201000700). Fehlt die Tabelle noch, bleibt es beim Gründungsdatum.
+    // Eigene Reihenfolge (Migration 20261201000900). Fehlt die Tabelle noch, bleibt es beim Gründungsdatum.
     supabase.from('group_order').select('group_id, position'),
   ]);
   if (error) return [];
