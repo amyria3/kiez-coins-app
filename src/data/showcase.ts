@@ -491,12 +491,14 @@ export async function loadShowcase(id: string, userId: string): Promise<{ showca
   await loadPrivate(showcase);
   showcase.switches = await showcaseSwitches(id);
   await Promise.all([loadDetails(showcase), loadSeo(showcase)]);
-  const [member, group, guest, follow, see] = await Promise.all([
+  const [member, group, guest, follow, see, post] = await Promise.all([
     supabase.from('group_members').select('role, can_post_showcase').eq('group_id', showcase.groupId).eq('user_id', userId).maybeSingle(),
     supabase.from('groups').select('founder_id').eq('id', showcase.groupId).maybeSingle(),
     supabase.from('showcase_guests').select('status').eq('showcase_id', id).eq('user_id', userId).maybeSingle(),
     supabase.from('showcase_follows').select('showcase_id').eq('showcase_id', id).eq('user_id', userId).maybeSingle(),
     supabase.rpc('can_see_showcase', { p_showcase: id }),
+    // Wer posten darf, entscheidet die Datenbank (Stufe „Wer darf posten?“, Migration 20261201000500)
+    supabase.rpc('can_post_showcase', { p_showcase: id }),
   ]);
   const m = member.data as { role: string; can_post_showcase: boolean } | null;
   const founder = (group.data as { founder_id: string } | null)?.founder_id === userId;
@@ -507,7 +509,7 @@ export async function loadShowcase(id: string, userId: string): Promise<{ showca
     showcase,
     access: {
       founder,
-      team: founder || !!m?.can_post_showcase || m?.role === 'founder',
+      team: founder || m?.role === 'founder' || (post.error ? !!m?.can_post_showcase : post.data === true),
       canSee: see.data === true,
       following: !!follow.data,
       request: (guest.data as { status: 'requested' | 'accepted' } | null)?.status,
@@ -696,6 +698,24 @@ export async function showcasePosters(groupId: string): Promise<Record<string, b
     ((data ?? []) as { user_id: string; role: string; can_post_showcase: boolean }[]).map((m) => [m.user_id, m.role === 'founder' || m.can_post_showcase]),
   );
 }
+/**
+ * „Wer darf posten?“ in drei Stufen (Daria, 2026-12-01, Migration 20261201000500): nur die Gründer:in, das Team
+ * (Schalter je Mitglied) oder alle in der Gruppe. Gäste und Folgende posten nie.
+ */
+export type ShowcasePosters = 'founder' | 'team' | 'group';
+
+/** `undefined`, solange die Spalte fehlt; dann bleibt es bei den Schaltern je Mitglied */
+export async function loadShowcasePosters(id: string): Promise<ShowcasePosters | undefined> {
+  const { data, error } = await supabase.from('showcases').select('posters').eq('id', id).maybeSingle();
+  if (error || !data) return undefined;
+  return (data as { posters: ShowcasePosters }).posters;
+}
+
+export async function setShowcasePosters(id: string, posters: ShowcasePosters): Promise<boolean> {
+  const { error } = await supabase.rpc('set_showcase_posters', { p_showcase: id, p_posters: posters });
+  return !error;
+}
+
 export async function setShowcasePoster(groupId: string, userId: string, allow: boolean): Promise<boolean> {
   const { error } = await supabase.rpc('set_showcase_poster', { p_group_id: groupId, p_user_id: userId, p_allow: allow });
   return !error;
