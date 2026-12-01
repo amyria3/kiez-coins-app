@@ -265,6 +265,7 @@ const styles = themed(() => StyleSheet.create({
   compactActions: { flexDirection: 'row', alignItems: 'center', gap: space[16], marginTop: space[6] },
   // Punkte rechts auf der Zeile des Datums: Mitte der 34-px-Fläche auf der Mitte der Zeile (21 px), Punkte bündig mit dem Rand
   compactMore: { position: 'absolute', zIndex: 1, top: space[20] - 7, right: space[20] - 10 },
-  compactLinks: { flexDirection: 'row', gap: space[16], marginTop: space[2] },
+  // Umbruch statt Abschneiden, wenn die Karte schmal ist (Desktop: zwei Spalten, 01.12.2026)
+  compactLinks: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space[16], rowGap: space[4], marginTop: space[2] },
   compactLink: { ...text.caption, color: color.showcaseCards.inkSoft, textDecorationLine: 'underline', textDecorationColor: color.showcaseCards.underlineOnCard },
 }));
