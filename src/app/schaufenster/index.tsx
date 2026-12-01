@@ -360,9 +360,10 @@ function Mine({ header, compactHeader }: { header: React.ReactNode; compactHeade
               Funktionen und Einstellungen. */}
           {s.switches.posten ? (
             <FieldGroup heading label="Posten">
+              {/* Beide Knöpfe legen etwas Neues an, beide tragen das Plus (Daria, 01.12.2026: „Logik :)))“) */}
               <View style={styles.list}>
                 <Button label="Post erstellen" icon="plus" onPress={() => router.push({ pathname: '/schaufenster/[id]/post', params: { id: s.id } })} />
-                <Button label="Termin erstellen" variant="secondary" onPress={() => router.push({ pathname: '/schaufenster/[id]/termin', params: { id: s.id } })} />
+                <Button label="Termin erstellen" variant="secondary" icon="plus" onPress={() => router.push({ pathname: '/schaufenster/[id]/termin', params: { id: s.id } })} />
               </View>
             </FieldGroup>
           ) : null}
