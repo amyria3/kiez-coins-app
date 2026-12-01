@@ -35,7 +35,7 @@ export function ShowcaseSettingsRows({ showcase: s, onOpen, onDeleted }: { showc
       <NavRow label="Aussehen" value={t('Farbe, Services')} onPress={() => onOpen('aussehen')} />
       <NavRow label="Adresse und Suchmaschinen" value={`kiezcoins.de/s/${s.slug}`} onPress={() => onOpen('adresse')} />
       {/* NFC-Sticker der Digitalen Visitenkarte (Daria, 2026-12-01: in die Einstellungen statt zu den Knöpfen der Karte) */}
-      <NavRow label="NFC-Sticker" value={t('Visitenkarte zum Antippen')} onPress={() => onOpen('nfc')} />
+      <NavRow label="NFC-Sticker Anleitung" value={t('Visitenkarte zum Antippen')} onPress={() => onOpen('nfc')} />
       <NavRow label="Schaufenster löschen" tone="danger" onPress={remove} />
     </FieldGroup>
   );
