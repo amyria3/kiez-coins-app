@@ -430,6 +430,16 @@ export function useCardShowcase(refresh?: unknown): Showcase | null {
   return cardShowcaseOf(useMyShowcases(refresh));
 }
 
+/**
+ * Zuletzt angesehenes eigenes Schaufenster in dieser Sitzung. Bei mehreren führt „Schaufenster“ in der Seitenleiste
+ * dorthin zurück statt immer zum ersten (Daria, 01.12.2026). Ohne Wahl das erste.
+ */
+let lastOwnShowcase: string | null = null;
+export const rememberOwnShowcase = (id: string) => {
+  lastOwnShowcase = id;
+};
+export const currentOwnShowcaseOf = (list: Showcase[] | null): Showcase | undefined => list?.find((s) => s.id === lastOwnShowcase) ?? list?.[0];
+
 export const cardShowcaseOf = (list: Showcase[] | null): Showcase | null =>
   list?.find((s) => s.visibility === 'public' && s.switches.online) ?? null;
 
