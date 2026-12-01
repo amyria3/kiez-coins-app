@@ -12,7 +12,7 @@ import { iconSvgs } from './svgs';
 import { crownSvg } from './crownSvg';
 import { diamondSvgs, type DiamondVariant } from './diamondSvgs';
 import { edensteinLine } from './edensteinLine';
-import { ICON_SCALE, ICON_AIR } from './Icon';
+import { ICON_SCALE } from './Icon';
 // Edenstein: Phosphor hat keinen Edelstein, daher bleibt Font Awesome Free „gem“ (CC BY 4.0)
 
 import { t } from '../../data/texts';
@@ -95,7 +95,7 @@ export const DiamondIcon = memo(function DiamondIcon({
   useLook();
 
   if (appLook.isKlartext) {
-    const l = lineStone(variant, height);
+    const l = inkStone(variant, height);
     return <SvgXml xml={l.xml} width={l.width} height={l.height} />;
   }
   const d = diamondSvgs[variant];
@@ -103,19 +103,37 @@ export const DiamondIcon = memo(function DiamondIcon({
 });
 
 /**
- * Edenstein als Linie im Kiez-Look Klartext (Daria, 2026-12-01: „schwarzer Hintergrund und weiche Linie drum rum wie
- * bei anderen Icons“): keine Fläche, nur die Linie in der Textfarbe, 1,5 pt in jeder Größe wie in Icon.tsx. Rundum
- * ICON_AIR pt Luft, damit keine Fläche mit `overflow: hidden` den Strich kappt. `height` ist die Höhe des Steins.
+ * Edenstein im Kiez-Look (Daria, 2026-12-01: „Linie UND die Farbe, plus Tinte als Hintergrund INNERHALB des Icons,
+ * damit die hellen Farben mehr strahlen“, und zu den Linien-Steinen: „wunderschöne Objekte“). Darias Linie trägt:
+ * 1. die Außenkante aus edensteinLine.ts als Strich in Textfarbe, 1,5 pt in jeder Größe wie in Icon.tsx,
+ * 2. darin der Verlauf des Figma-Steins als Füllung,
+ * 3. Tinte als schmaler Rand innen an der Linie und als Facettenlinien.
+ * Rundum Luft (Rand + Linie + 1), damit keine Fläche mit `overflow: hidden` den Strich kappt. `height` ist die Höhe
+ * des Steins ohne Luft; `width`/`height` im Ergebnis sind die Maße mit Luft, `air` die Luft in pt.
  */
-function lineStone(variant: DiamondVariant, height: number, col: string = color.text.primary) {
+const INK_RIM = 0.75;
+function inkStone(variant: DiamondVariant, height: number, lineCol: string = color.text.primary) {
   const d = edensteinLine[variant];
+  const [outer, ...facets] = [...d.svg('X', 1).matchAll(/<path d="([^"]+)"\/>/g)].map((m) => m[1]);
+  // Verlauf des Figma-Steins, auf die Zeichenfläche 20 × 35 gelegt: von unten links nach oben rechts
+  const defs = (diamondSvgs[variant].svg('X').match(/<defs>.*<\/defs>/)?.[0] ?? '').replace(
+    /x1="[^"]*" y1="[^"]*" x2="[^"]*" y2="[^"]*"/,
+    'x1="8" y1="38" x2="14" y2="-2"',
+  );
   const unit = d.height / height;
-  return {
-    xml: d.svg(col, 1.5 * unit, ICON_AIR * unit),
-    width: (d.width / d.height) * height + 2 * ICON_AIR,
-    height: height + 2 * ICON_AIR,
-    ratio: d.width / d.height,
-  };
+  const line = 1.5 * unit;
+  const pad = INK_RIM + line + 1;
+  const outerH = height + (2 * pad) / unit;
+  const outerW = ((d.width + 2 * pad) / (d.height + 2 * pad)) * outerH;
+  // Rand und Facetten in der Linienfarbe (Daria, 2026-12-01: „entweder Hintergrund und Linie weiß oder Hintergrund und Linie schwarz, aber nicht mischen“)
+  const ink = lineCol;
+  const xml =
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-pad} ${-pad} ${d.width + 2 * pad} ${d.height + 2 * pad}" fill="none">${defs}` +
+    `<path d="${outer}" stroke="${lineCol}" stroke-width="${2 * (INK_RIM + line)}" stroke-linejoin="round"/>` +
+    `<path d="${outer}" fill="url(#d${variant})"/>` +
+    `<path d="${outer}" stroke="${ink}" stroke-width="${2 * INK_RIM}" stroke-linejoin="round"/>` +
+    `<g stroke="${ink}" stroke-width="${line}" stroke-linecap="round" stroke-linejoin="round">${facets.map((f) => `<path d="${f}"/>`).join('')}</g></svg>`;
+  return { xml, width: outerW, height: outerH, ratio: d.width / d.height, air: pad / unit };
 }
 
 /** Krone aus Figma (icon/crown) mit Verlauf. Export 43 × 40, Striche daneben in Textfarbe. */
@@ -201,7 +219,7 @@ export const EdensteinPile = memo(function EdensteinPile({ amount, height = 24 }
     >
       {order.map((p) => {
         const h = height * p.scale;
-        const lined = appLook.isKlartext ? lineStone((p.type + 1) as DiamondVariant, h) : undefined;
+        const lined = appLook.isKlartext ? inkStone((p.type + 1) as DiamondVariant, h) : undefined;
         const crystal = stoneOf(p.type);
         const cw = h * (lined ? lined.ratio : crystal.ratio);
         return (
@@ -358,8 +376,8 @@ const KiezCrystal = memo(function KiezCrystal({
     return () => clearTimeout(timer);
   }, [flash, still]);
   const crystal = stoneOf(look % 3);
-  // Klartext: derselbe Stein als Linie, ohne Fläche (Daria, 2026-12-01)
-  const lined = appLook.isKlartext ? lineStone(((look % 3) + 1) as DiamondVariant, height) : undefined;
+  // Kiez-Look: derselbe Stein mit Linie, Tinte innen und Verlauf (Daria, 2026-12-01)
+  const lined = appLook.isKlartext ? inkStone(((look % 3) + 1) as DiamondVariant, height) : undefined;
   // Glatter Stein: nie gespiegelt oder schief, er schwebt nur und funkelt
   const mirror = (look >> 3) % 2 === 1;
   const lean = (((look >> 5) % 13) - 6) * 1.5;
@@ -396,7 +414,7 @@ const KiezCrystal = memo(function KiezCrystal({
       }}
     >
       {lined ? (
-        <View style={{ marginHorizontal: -ICON_AIR, marginVertical: -ICON_AIR }}>
+        <View style={{ marginHorizontal: -lined.air, marginVertical: -lined.air }}>
           <SvgXml xml={lined.xml} width={lined.width} height={lined.height} />
         </View>
       ) : (
@@ -417,7 +435,7 @@ const KiezCrystal = memo(function KiezCrystal({
           ],
         }}
       >
-        <SvgXml xml={lined ? SPARKLE.replace('#FFFFFF', color.text.primary) : SPARKLE} width={star} height={star} />
+        <SvgXml xml={SPARKLE} width={star} height={star} />
       </Animated.View>
     </Animated.View>
   );

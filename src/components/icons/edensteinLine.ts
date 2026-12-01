@@ -1,4 +1,4 @@
-// Edenstein als Linie für den Kiez-Look Klartext (Daria, 2026-12-01: „schwarzer Hintergrund und weiche Linie drum rum
+// Edenstein als Linie für den Kiez-Look (Daria, 2026-12-01: „schwarzer Hintergrund und weiche Linie drum rum
 // wie bei anderen Icons“). Drei Steine nach den Figma-Diamanten 1–3: Außenkante eine geschlossene Linie, zwei
 // Facettenlinien, die mit Luft vor der Außenkante enden. Ungleiche Griffe, je Seite eine Abweichung, Ecken eng
 // gerundet (Icons_zeichnen.md). Zeichenfläche 20 × 35, Strich in jeder Größe 1,5 pt (Brand.tsx rechnet ihn um).
