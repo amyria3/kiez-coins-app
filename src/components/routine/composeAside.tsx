@@ -14,6 +14,8 @@ import { styles as routineStyles } from './styles';
 
 /** Ganze Bewegung; Kater, Kalender und Formular laufen versetzt darin */
 const SLIDE_MS = 620;
+/** Luft der Rollfläche über die Spalte hinaus, für Schräges und Schatten */
+const BLEED = space[16];
 /** So weit fällt der Kalender nach unten hinaus */
 const DROP = 520;
 
@@ -74,10 +76,19 @@ export function ComposeSlide({ kater, calendar }: { kater: ReactNode; calendar: 
 
   return (
     <View style={styles.root} onLayout={(e) => setWidth(Math.round(e.nativeEvent.layout.width))}>
-      <View style={[routineStyles.desktopColumn, styles.base]} pointerEvents={day ? 'none' : 'auto'} accessibilityElementsHidden={!!day} importantForAccessibility={day ? 'no-hide-descendants' : 'auto'}>
+      {/* Rollt in sich, wenn die Spalte höher ist als das Fenster, mit Luft unter dem letzten Eintrag (Daria, 2026-11-30:
+          „Padding unten, Scrollbarkeit“). Ohne eigenen Balken: Er stünde mitten im Raster neben dem Balken der Mitte. */}
+      <ScrollView
+        style={styles.base}
+        contentContainerStyle={[routineStyles.desktopColumn, styles.baseContent]}
+        showsVerticalScrollIndicator={false}
+        pointerEvents={day ? 'none' : 'auto'}
+        accessibilityElementsHidden={!!day}
+        importantForAccessibility={day ? 'no-hide-descendants' : 'auto'}
+      >
         {kater ? <Animated.View style={katerStyle}>{kater}</Animated.View> : null}
         <Animated.View style={[routineStyles.desktopColumn, calendarStyle]}>{calendar}</Animated.View>
-      </View>
+      </ScrollView>
       {shownDay ? (
         <Animated.View ref={formRef} style={[styles.form, formStyle]} pointerEvents={day ? 'auto' : 'none'}>
           <ComposeForm key={shownDay} day={shownDay} />
@@ -119,7 +130,11 @@ const styles = themed(() => StyleSheet.create({
   root: { flex: 1 },
   // Kater und Kalender behalten ihre Breite und ihre rechte Kante, während die Spalte für das Formular breiter wird:
   // Sie gleiten hinaus, ohne vorher größer umzubrechen
-  base: { width: DESKTOP_ASIDE_WIDTH, alignSelf: 'flex-end' },
+  // Rollfläche um `BLEED` breiter als die Spalte: Der schräge „Neu anfangen“ und die Schatten ragen über die Kante,
+  // eine Rollfläche schneidet alles darüber hinaus ab
+  base: { width: DESKTOP_ASIDE_WIDTH + 2 * BLEED, marginHorizontal: -BLEED, alignSelf: 'flex-end', flex: 1 },
+  // Unten so viel Luft wie unter „Neue Erinnerung“ in der Seitenleiste
+  baseContent: { paddingBottom: space[24] + space[4], paddingHorizontal: BLEED, paddingTop: BLEED, marginTop: -BLEED },
   flex: { flex: 1 },
   // Liegt über der Spalte, so hoch wie das Fenster; das Formular scrollt in sich
   form: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },

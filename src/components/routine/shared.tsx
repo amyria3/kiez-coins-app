@@ -105,6 +105,11 @@ export const DragLock = createContext<(on: boolean) => void>(() => {});
 export const Motion = createContext(true);
 /** Karte liegt im Stapel nicht oben: Inhalt in zurückgenommener Tinte (emphasis.humble, Daria, 2026-11-28) */
 export const CardHumble = createContext(false);
+/**
+ * Sichtbarkeit des Inhalts einer Karte im Stapel, 0 bis 1 (Daria, 2026-11-30: „Hier again ein Alignment Problem“):
+ * Zugeklappt sind die hinteren Karten leere Blätter, so hoch wie die vordere. Erst beim Auffächern erscheint ihr Inhalt.
+ */
+export const CardVeil = createContext<{ veil: Animated.Value; clip: Animated.Value } | null>(null);
 export const PageLock = createContext<(on: boolean) => void>(() => {});
 
 /** Leichte, unregelmäßige Schräge je Karte (Daria, 2026-11-13); fest an der id, damit nichts springt */

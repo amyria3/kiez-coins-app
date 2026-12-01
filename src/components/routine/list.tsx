@@ -12,15 +12,17 @@ import { stackNameOf, stackShelf } from '../../data/stackView';
 import { localeTag, t } from '../../data/texts';
 import { eventOver, isUrgent, restingOf, sortAgenda, sortByUrgency } from '../../data/urgency';
 import { RoutineCalendarStages } from './calendar';
-import { CalendarCard, EventCard, SavedCard, TaskCard } from './cards';
+import { CalendarCard, EventCard, HandButton, SavedCard, TaskCard } from './cards';
 import { PastDay } from './pastDay';
 import { Motion, PageLock, Saved, noLock, useLater, useNow } from './shared';
 import { DayHead, DayHeadExtra, DayStack, SortButton } from './stack';
 import { StackShelf, type StackActions } from './stacks';
 import { stackStyles, styles } from './styles';
-import { setKaterLine, setRoutineDay, useRoutineDay } from '../../data/routineView';
-import { Text } from '../T';
+import { setComposeDay, setKaterLine, setRoutineDay, useRoutineDay } from '../../data/routineView';
+import { useRouter } from 'expo-router';
 import { color } from '../../theme/tokens';
+import { useDesktop } from '../../theme/layout';
+import { Text } from '../T';
 import { useLook } from '../../theme/look';
 
 type DayCards = { tasks: Reminder[]; fixed: Reminder[]; events: CalendarEvent[]; optional: Reminder[]; saved: Saved[] };
@@ -102,10 +104,13 @@ export const RoutineList = memo(function RoutineList({
   // alles mit Datum an seinem Tag; Überfälliges liegt heute. Vergangene Kalendertermine fallen weg.
   const today = localDate(now);
   const lastDay = localDate(addDays(6, now));
-  const dayOf = (date?: string) => (!date || date < today ? today : date);
-  const inRange = (date: string) => date <= lastDay;
   // Gewählter Tag, geteilt mit dem Kalender (Daria, 2026-11-28: „Click auf den Tag öffnet den Tag“)
   const pickedDay = useRoutineDay();
+  const router = useRouter();
+  const { wideNav } = useDesktop();
+  const dayOf = (date?: string) => (!date || date < today ? today : date);
+  // Der gewählte Tag zeigt seine Karten auch jenseits der Woche
+  const inRange = (date: string) => date <= lastDay || date === pickedDay;
   const cardDays = useMemo(() => {
     const days = new Map<string, DayCards>();
     const at = (date: string) => {
@@ -239,7 +244,12 @@ export const RoutineList = memo(function RoutineList({
       {showCalendar ? <RoutineCalendarStages list={dayList} events={events} saved={saved} /> : null}
       {cards.length || cardDays.length > 1 || pickedDay ? (
         <View style={stackStyles.dayWrap}>
-          <DayHead label={dayLabel} index={index} count={cardDays.length} onDay={(i) => setRoutineDay(cardDays[i][0] === today ? null : cardDays[i][0])} />
+          {/* Die Pfeile gehen Tag für Tag, auch über leere Tage (Daria, 2026-11-30: „an empty day still can be shown in the
+              day Ansicht … the day still does exist“). Vorher sprangen sie nur zwischen Tagen mit Karten. */}
+          <DayHead label={dayLabel} index={1} count={3} onDay={(_, dir) => {
+            const next = shiftDay(date, dir);
+            setRoutineDay(next === today ? null : next);
+          }} />
           {/* „+ Erinnerung für heute“ über dem Stapel raus (Daria, 2026-11-28: „Raus“), neu anlegen über das Plus in der Leiste */}
           {canSort ? <SortButton on={split} onPress={() => setByType(!split)} /> : null}
           {cards.length && split ? (
@@ -261,7 +271,17 @@ export const RoutineList = memo(function RoutineList({
             // Erst zeigen, wenn geladen ist: Ein kurzes „nichts“ vor dem Rückblick wäre falsch
             pastEntries ? <PastDay key={date} entries={pastEntries} /> : null
           ) : (
-            <Text style={styles.dayBar}>{t('Noch nichts an diesem Tag.')}</Text>
+            // Leerer Tag bleibt ein Tag (Daria, 2026-11-30: „the day still does exist“): ruhig, mit einem Weg, etwas
+            // anzulegen. Am Desktop schiebt sich „Neue Erinnerung“ in die rechte Spalte, am Handy öffnet das Formular.
+            <View style={stackStyles.empty}>
+              <Text style={styles.dayBar}>{t('Noch nichts an diesem Tag.')}</Text>
+              <HandButton
+                label="Etwas anlegen"
+                icon="plus"
+                tone={color.text.primary}
+                onPress={() => (wideNav ? setComposeDay(date) : router.push({ pathname: '/routine/new', params: { tag: date } }))}
+              />
+            </View>
           )}
         </View>
       ) : dayExtra ? (
@@ -286,3 +306,9 @@ export const RoutineList = memo(function RoutineList({
   );
 });
 
+
+/** Tag `day` (JJJJ-MM-TT) um `n` Tage verschoben */
+function shiftDay(day: string, n: number): string {
+  const [y, m, d] = day.split('-').map(Number);
+  return localDate(new Date(y, m - 1, d + n));
+}

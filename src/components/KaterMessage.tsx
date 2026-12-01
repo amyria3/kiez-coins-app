@@ -3,6 +3,7 @@ import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Text } from './T';
 
 import { themed, color, space, text } from '../theme/tokens';
+import { useDesktop } from '../theme/layout';
 import { KaterCircle } from './Content';
 import { type CatMood } from './icons/Brand';
 
@@ -37,8 +38,9 @@ export function KaterMessage({
   more?: ReactNode;
   style?: StyleProp<ViewStyle>;
 }) {
+  const { desktop } = useDesktop();
   return (
-    <View style={[styles.container, style]}>
+    <View style={[styles.container, desktop && styles.desk, style]}>
       {/* Kiez-Look: Kater im Kreis wie in den Nachrichten, fährt von unten herein (Daria, 2026-11-09) */}
       {<KaterCircle size={120} />}
       {badge ? <View style={styles.afterCat}>{badge}</View> : null}
@@ -57,11 +59,17 @@ export function KaterMessage({
   );
 }
 
+/** Breite der Säule am Desktop: so breit wie ein Knopf dort höchstens wird */
+const DESK_COLUMN = 320;
+
 /** Abstand zwischen Text und Knopf in einer Gruppe, für Inhalte in `more` */
 export const KATER_MESSAGE_GAP = space[16];
 
 const styles = themed(() => StyleSheet.create({
   container: { alignItems: 'center', paddingHorizontal: space[48] },
+  // Desktop (Daria, 2026-11-30: „Aufbau Flex etc“): eine Säule so breit wie ein Knopf am Desktop (`Button`, höchstens
+  // 320), mittig. Text und Knöpfe stehen so auf derselben Achse wie Kater und Überschrift.
+  desk: { width: '100%', maxWidth: DESK_COLUMN + 2 * space[48], alignSelf: 'center' },
   stretch: { alignSelf: 'stretch', alignItems: 'center' },
   afterCat: { marginTop: space[8] },
   afterTitle: { marginTop: space[8] },

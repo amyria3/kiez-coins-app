@@ -6,6 +6,9 @@ import { LEGEND_DAY } from './constants';
 
 export const styles = themed(() => StyleSheet.create({
   calEnded: { ...text.bodySm, color: color.text.secondary, textAlign: 'right' },
+  // Zählung beendeter Karten als Knopf zum Papierkorb, rechtsbündig wie bisher
+  calEndedRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', alignSelf: 'flex-end', gap: space[6], borderRadius: radius.sm, paddingHorizontal: space[4], marginRight: -space[4] },
+  calEndedHover: { backgroundColor: color.bg.surface },
   dayBar: { ...text.bodySm, marginTop: space[4], color: color.text.secondary },
   group: { gap: space[12] },
   groupHead: {
@@ -22,6 +25,9 @@ export const styles = themed(() => StyleSheet.create({
     ...text.bodyLarge,
     color: color.text.secondary,
   },
+  // Zählung neben dem Monat: eine Zeile mit Abstand vor jedem Punkt, sonst untereinander (CountLine)
+  countLine: { flexShrink: 1, flexDirection: 'row', flexWrap: 'wrap', columnGap: space[4] },
+  countStacked: { flexDirection: 'column', alignItems: 'flex-start' },
   card: {
     // Weniger rund (Daria, 2026-11-12): vorher 30, dann 16, jetzt Maß aller Karten (2026-11-13)
     borderRadius: radius.md,
@@ -33,6 +39,9 @@ export const styles = themed(() => StyleSheet.create({
       : null),
   },
   cardBody: { gap: space[6] },
+  // Entwurf Desktop (Daria, 2026-11-30: „So viel Platz!“): mehr Innenraum und ein größerer Titel, die Karte steht ruhiger
+  cardRoomy: { padding: space[20], gap: space[8] },
+  titleRoomy: { fontSize: 24, lineHeight: 30, letterSpacing: -0.3 },
   // Nur der Inhalt, die Kartenfarbe bleibt (Daria, 2026-11-28: „Gelb sollte gleich bleiben“)
   cardHumble: { opacity: emphasis.humble },
   // Aufgeklappt unten nach den Knöpfen etwas mehr Luft (Daria, 2026-11-28: „mehr Gap … das beim Antippen“)
@@ -277,6 +286,8 @@ export const stackStyles = themed(() => StyleSheet.create({
   // Karten, die nicht oben liegen, pauschal auf 85 % setzen“). Nur ohne Handzeichnung angewendet, siehe stack.tsx
   slotBehind: { borderColor: withAlpha(color.text.primary, emphasis.humble) },
   foot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[8] },
+  // Leerer Tag: Satz und darunter der Knopf zum Anlegen, linksbündig
+  empty: { alignItems: 'flex-start', gap: space[16] },
   toggle: { flexDirection: 'row', alignItems: 'center', gap: space[6], paddingVertical: space[6] },
   toggleText: { ...text.bodySm, color: color.text.secondary },
   count: { ...text.bodySm, color: color.text.secondary, fontVariant: ['tabular-nums'] },
