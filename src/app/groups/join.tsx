@@ -45,7 +45,7 @@ export default function JoinGroup() {
   const showMember = async (group: { id: string; name: string }) => {
     Alert.alert('Schon dabei', t('Du bist schon Mitglied in „{name}“.', { name: group.name }));
     await turnOnGroups(currentUserId);
-    router.replace(`/groups/${group.id}`);
+    router.replace(`/groups/${group.id}?neu=1`);
   };
 
   // Link mit Code: gleich beim Öffnen prüfen
@@ -84,7 +84,7 @@ export default function JoinGroup() {
       const id = await groupApi.join(clean);
       // Nach dem Beitritt ist der Modus Gruppe an, auch wenn er vorher verborgen war (Daria, 07.11.2026)
       await turnOnGroups(currentUserId);
-      router.replace(`/groups/${id}`);
+      router.replace(`/groups/${id}?neu=1`);
     } catch (error) {
       Alert.alert('Beitreten hat nicht geklappt', (error as Error).message);
     } finally {
