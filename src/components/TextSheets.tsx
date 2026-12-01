@@ -9,6 +9,7 @@ import {
   type TextInputKeyPressEventData,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useRouter } from 'expo-router';
 
 import {
   SHEET_FONTS,
@@ -21,19 +22,22 @@ import {
   type SheetAlign,
 } from '../data/sheetFonts';
 import { themed, color, font, space, text, typeScale } from '../theme/tokens';
+import { SHEET_EDITOR_MAX_WIDTH } from '../theme/layout';
+import { MAX_SHEETS, PAGES_PER_POST, endsPart, firstSentence, partOf, sentenceCut, splitParts } from '../data/textParts';
 import { Text } from './T';
 import { t } from '../data/texts';
 import { openLink } from '../lib/places';
-import type { User } from '../data/types';
+import type { TextSeries, User } from '../data/types';
 import { activeMention, insertMention, mentionSuggestions } from '../lib/mentions';
 import { MentionSuggestions, MentionText, useMentionCandidates } from './Mentions';
+import { Notice } from './Content';
 
 /**
  * Posts nur mit Text (Daria, 07.11.2026): Text auf Blättern in unserem gelblichen Weiß, im Format 4:5 wie
  * Instagram-Slides. Wird ein Blatt voll, geht es auf dem nächsten weiter, höchstens 10 Blätter.
  * Schrift und Ränder wachsen mit der Breite des Blatts, damit jedes Blatt überall gleich umbricht.
  */
-export const MAX_PAGES = 10;
+export const MAX_PAGES = PAGES_PER_POST;
 /** Höhe zu Breite */
 export const SHEET_RATIO = 5 / 4;
 // Farben des Blatts: `color.sheet` in tokens.ts (Papier, Tinte, gedämpfte Schrift, Links)
@@ -114,6 +118,7 @@ export function Sheet({
   count,
   fontKey,
   paper,
+  part,
 }: {
   text: string;
   title?: string;
@@ -121,6 +126,8 @@ export function Sheet({
   index: number;
   count: number;
   fontKey?: string;
+  /** Teil eines Textes über mehrere Posts */
+  part?: SheetPart;
   /** Andere Papierfarbe als `PAPER`, z. B. die Fläche der Post-Karte im Feed */
   paper?: string;
 }) {
@@ -136,12 +143,40 @@ export function Sheet({
       <Text noTranslate style={m.body}>
         <RichSheetText value={text} />
       </Text>
-      {count > 1 ? (
-        <Text style={[styles.pageNo, { right: m.pad, bottom: Math.round(m.padY * 0.4), fontSize: width * 0.03 }]}>
-          {`${index + 1}/${count}`}
+      <SheetMarks width={width} m={m} page={index} count={count} part={part} />
+    </View>
+  );
+}
+
+/**
+ * Ränder eines Blatts (2026-12-01): unten rechts die Seitenzahl im Post, bei einem Text über mehrere Posts oben links
+ * „Teil 2 von 3“ und auf dem letzten Blatt unten links „Weiter in Teil 3“. Beides steht im Rand, wie die Seitenzahl,
+ * und nimmt dem Text keinen Platz.
+ */
+export type SheetPart = { index: number; count: number; onNext?: () => void };
+
+function SheetMarks({ width, m, page, count, part }: { width: number; m: ReturnType<typeof sheetMetrics>; page: number; count: number; part?: SheetPart }) {
+  const size = { fontSize: width * 0.03, lineHeight: Math.round(width * 0.03 * 1.4) };
+  const edge = Math.round(m.padY * 0.4);
+  const last = page === count - 1;
+  const next = part && last && part.index < part.count - 1 ? part.index + 2 : 0;
+  return (
+    <>
+      {part ? (
+        <Text style={[styles.pageNo, size, { left: m.pad, top: edge }]}>{t('Teil {teil} von {von}', { teil: part.index + 1, von: part.count })}</Text>
+      ) : null}
+      {next ? (
+        <Text
+          style={[styles.pageNo, styles.nextPart, size, { left: m.pad, bottom: edge }]}
+          onPress={part?.onNext}
+          accessibilityRole={part?.onNext ? 'link' : undefined}
+          suppressHighlighting
+        >
+          {t('Weiter in Teil {teil}', { teil: next })}
         </Text>
       ) : null}
-    </View>
+      {count > 1 ? <Text style={[styles.pageNo, size, { right: m.pad, bottom: edge }]}>{`${page + 1}/${count}`}</Text> : null}
+    </>
   );
 }
 
@@ -153,6 +188,7 @@ export function SheetPager({
   dots = true,
   fontKey,
   paper,
+  series,
 }: {
   pages: string[];
   title?: string;
@@ -161,10 +197,26 @@ export function SheetPager({
   fontKey?: string;
   /** Papierfarbe aller Blätter, siehe `Sheet` */
   paper?: string;
+  /** Teil eines langen Textes: „Teil 2 von 3“, das letzte Blatt führt zum nächsten Teil */
+  series?: TextSeries;
 }) {
   const [page, setPage] = useState(0);
+  const router = useRouter();
   if (!width) return null;
-  if (pages.length === 1) return <Sheet text={pages[0]} title={title} width={width} index={0} count={1} fontKey={fontKey} paper={paper} />;
+  // Vorschau eines langen Textes vor dem Veröffentlichen: alle Teile hintereinander, Seitenzahl und Titel je Teil
+  const parts = !series && pages.length > PAGES_PER_POST ? splitParts(pages) : null;
+  const nextId = series?.nextId;
+  const partOfSheet = (i: number): SheetPart | undefined =>
+    series
+      ? { index: series.part - 1, count: series.count, onNext: nextId ? () => router.push(`/challenge/${nextId}`) : undefined }
+      : parts
+        ? { index: partOf(i).part, count: parts.length }
+        : undefined;
+  const sheetProps = (i: number) =>
+    parts
+      ? { index: partOf(i).page, count: parts[partOf(i).part].length, part: partOfSheet(i) }
+      : { index: i, count: pages.length, part: partOfSheet(i) };
+  if (pages.length === 1) return <Sheet text={pages[0]} title={title} width={width} fontKey={fontKey} paper={paper} {...sheetProps(0)} />;
   return (
     <View>
       <ScrollView
@@ -176,13 +228,19 @@ export function SheetPager({
         style={{ width }}
       >
         {pages.map((p, i) => (
-          <Sheet key={i} text={p} title={title} width={width} index={i} count={pages.length} fontKey={fontKey} paper={paper} />
+          <Sheet key={i} text={p} title={title} width={width} fontKey={fontKey} paper={paper} {...sheetProps(i)} />
         ))}
       </ScrollView>
       {dots ? (
+        // Vorschau eines langen Textes: Punkte je Teil als Gruppe, wie beim Schreiben
         <View style={styles.dots} pointerEvents="none">
-          {pages.map((_, i) => (
-            <View key={i} style={[styles.dot, i === page && styles.dotActive]} />
+          {(parts ?? [pages]).map((part, g) => (
+            <View key={g} style={styles.dotGroup}>
+              {part.map((_, j) => {
+                const i = g * PAGES_PER_POST + j;
+                return <View key={i} style={[styles.dot, i === page && styles.dotActive]} />;
+              })}
+            </View>
           ))}
         </View>
       ) : null}
@@ -194,7 +252,19 @@ export function SheetPager({
  * Blätter an der Stelle des Fotos im Detail und in der Vorschau: so groß, wie der Platz zwischen den Knöpfen oben
  * und dem Glasblatt unten erlaubt, mittig.
  */
-export function TextHero({ pages, title, fontKey, bottom = 120 }: { pages: string[]; title?: string; fontKey?: string; bottom?: number }) {
+export function TextHero({
+  pages,
+  title,
+  fontKey,
+  bottom = 120,
+  series,
+}: {
+  pages: string[];
+  title?: string;
+  fontKey?: string;
+  bottom?: number;
+  series?: TextSeries;
+}) {
   const insets = useSafeAreaInsets();
   const top = insets.top + 64;
   const [size, setSize] = useState({ w: 0, h: 0 });
@@ -204,7 +274,7 @@ export function TextHero({ pages, title, fontKey, bottom = 120 }: { pages: strin
       style={[StyleSheet.absoluteFill, styles.hero, { paddingTop: top, paddingBottom: bottom }]}
       onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
     >
-      {width > 80 ? <SheetPager pages={pages} title={title} width={width} fontKey={fontKey} /> : null}
+      {width > 80 ? <SheetPager pages={pages} title={title} width={width} fontKey={fontKey} series={series} /> : null}
     </View>
   );
 }
@@ -244,6 +314,7 @@ export function SheetEditor({
   fontKey,
   onFontChange,
   mentions: mentionScope,
+  maxSheets = MAX_SHEETS,
 }: {
   title: string;
   onTitleChange: (title: string) => void;
@@ -255,6 +326,8 @@ export function SheetEditor({
   onFontChange?: (font: string) => void;
   /** Wen die Blätter mit @ vorschlagen, wie bei `TagTextField`; `false` keine */
   mentions?: { groupId?: string } | false;
+  /** Höchstens so viele Blätter. Ein veröffentlichter Post bleibt ein Post: `PAGES_PER_POST` */
+  maxSheets?: number;
 }) {
   const fontsReady = useSheetFonts();
   const candidates = useMentionCandidates(mentionScope === false ? { off: true } : mentionScope);
@@ -283,7 +356,9 @@ export function SheetEditor({
     if (width && current < list.length) pager.current?.scrollTo({ x: current * width, animated: true });
   }, [current, width, list.length]);
 
-  const update = (next: string[]) => onPagesChange(next.slice(0, MAX_PAGES));
+  // Über 10 Blätter hinaus geht der Text als nächster Post weiter (data/textParts.ts, 2026-12-01)
+  const update = (next: string[]) => onPagesChange(next.slice(0, maxSheets));
+  const parts = splitParts(list);
 
   // Andere Schrift oder Größe: Wörter dürfen wieder nachrücken. Die Höhen nicht löschen: Bleibt eine Höhe gleich,
   // meldet die Messung sie nicht neu, und die Blätter blieben ungeprüft.
@@ -296,7 +371,8 @@ export function SheetEditor({
     for (let k = 0; k < list.length; k++) {
       const measured = heights[k];
       if (!measured || measured.text !== list[k]) return;
-      const avail = k === 0 ? m.innerHeight - (title.trim() ? titleHeight + m.titleGap : 0) : m.innerHeight;
+      // Der Titel steht auf dem ersten Blatt jedes Posts, auch bei Teil 2 und weiter
+      const avail = partOf(k).page === 0 ? m.innerHeight - (title.trim() ? titleHeight + m.titleGap : 0) : m.innerHeight;
       const text = list[k];
       if (measured.h > avail + 1 && text.length > 1) {
         // Schätzen, wie viel passt, und ab dem letzten Leerzeichen davor abschneiden
@@ -308,12 +384,16 @@ export function SheetEditor({
             break;
           }
         }
-        const keep = cut > 0 ? text.slice(0, cut) : text.slice(0, target);
-        const tail = cut > 0 ? text.slice(cut + 1) : text.slice(target);
+        // Letztes Blatt eines Posts: Der Post endet am Ende eines Satzes oder Absatzes, der Rest beginnt den nächsten
+        const sentence = endsPart(k) && k < maxSheets - 1 ? sentenceCut(text, target) : -1;
+        const keep = sentence > 0 ? text.slice(0, sentence) : cut > 0 ? text.slice(0, cut) : text.slice(0, target);
+        // Wo der Rest im alten Text beginnt
+        const from = sentence > 0 ? sentence + (text.slice(sentence).match(/^\s*/)?.[0].length ?? 0) : cut > 0 ? cut + 1 : target;
+        const tail = text.slice(from);
         const next = [...list];
         next[k] = keep;
         noPull.current.add(k);
-        if (k === MAX_PAGES - 1) {
+        if (k === maxSheets - 1) {
           setFull(true);
           update(next);
           return;
@@ -325,7 +405,7 @@ export function SheetEditor({
         const f = focus.current;
         if (f && f.page === k && f.pos > keep.length) {
           const atEnd = f.pos >= text.length - 1;
-          const pos = atEnd ? tail.length : Math.max(0, Math.min(tail.length, f.pos - (cut > 0 ? cut + 1 : target)));
+          const pos = atEnd ? tail.length : Math.max(0, Math.min(tail.length, f.pos - from));
           focus.current = { page: k + 1, pos };
           setCurrent(k + 1);
           // Was noch auf diesem Blatt ankommt, bevor der Cursor drüben ist, gehört aufs nächste Blatt
@@ -342,7 +422,10 @@ export function SheetEditor({
         return;
       }
       if (measured.h + m.lineHeight <= avail) {
-        const word = following.match(/^\s*\S+/)?.[0];
+        // Am Ende eines Posts rückt nur ein ganzer Satz nach. Passt er nicht, schiebt das Überlaufen ihn zurück.
+        const whole = endsPart(k) && k < maxSheets - 1 ? firstSentence(following) : 0;
+        if (whole < 0) continue;
+        const word = whole ? following.slice(0, whole) : following.match(/^\s*\S+/)?.[0];
         if (!word) continue;
         const sep = /\n/.test(word.match(/^\s*/)?.[0] ?? '') ? '\n' : ' ';
         const next = [...list];
@@ -483,6 +566,11 @@ export function SheetEditor({
                       {`${title}​`}
                     </Text>
                   </>
+                ) : partOf(k).page === 0 && title.trim() ? (
+                  // Teil 2 und weiter: Der Titel steht dort wie später im Feed, schreiben lässt er sich nur auf Blatt 1
+                  <Text noTranslate style={[m.title, { height: titleHeight || m.title.lineHeight, marginBottom: m.titleGap }]}>
+                    {title.trim()}
+                  </Text>
                 ) : null}
                 <TextInput
                   ref={(r) => {
@@ -511,7 +599,7 @@ export function SheetEditor({
                   multiline
                   scrollEnabled={false}
                   textAlignVertical="top"
-                  style={[m.body, styles.input, { height: k === 0 ? firstAvail : m.innerHeight }]}
+                  style={[m.body, styles.input, { height: partOf(k).page === 0 ? firstAvail : m.innerHeight }]}
                   accessibilityLabel={`Blatt ${k + 1}`}
                 />
                 <Text
@@ -525,9 +613,13 @@ export function SheetEditor({
                 >
                   {`${value}​`}
                 </Text>
-                <Text style={[styles.pageNo, { right: m.pad, bottom: Math.round(m.padY * 0.4), fontSize: width * 0.03 }]}>
-                  {`${k + 1}/${list.length}`}
-                </Text>
+                <SheetMarks
+                  width={width}
+                  m={m}
+                  page={partOf(k).page}
+                  count={parts[partOf(k).part].length}
+                  part={parts.length > 1 ? { index: partOf(k).part, count: parts.length } : undefined}
+                />
               </View>
             );
           })}
@@ -535,21 +627,38 @@ export function SheetEditor({
       ) : null}
       <MentionSuggestions suggestions={suggestions} onPick={pickMention} />
       {width && list.length > 1 ? (
+        // Punkte je Post als Gruppe, mit Abstand zwischen den Posts
         <View style={styles.dots}>
-          {list.map((_, i) => (
-            <Pressable
-              key={i}
-              onPress={() => pager.current?.scrollTo({ x: i * width, animated: true })}
-              accessibilityRole="button"
-              accessibilityLabel={`Zu Blatt ${i + 1}`}
-              hitSlop={8}
-            >
-              <View style={[styles.dot, i === shown && styles.dotActive]} />
-            </Pressable>
+          {parts.map((part, p) => (
+            <View key={p} style={styles.dotGroup}>
+              {part.map((_, j) => {
+                const i = p * PAGES_PER_POST + j;
+                return (
+                  <Pressable
+                    key={i}
+                    onPress={() => pager.current?.scrollTo({ x: i * width, animated: true })}
+                    accessibilityRole="button"
+                    accessibilityLabel={parts.length > 1 ? t('Zu Teil {teil}, Blatt {blatt}', { teil: p + 1, blatt: j + 1 }) : `Zu Blatt ${i + 1}`}
+                    hitSlop={8}
+                  >
+                    <View style={[styles.dot, i === shown && styles.dotActive]} />
+                  </Pressable>
+                );
+              })}
+            </View>
           ))}
         </View>
       ) : null}
-      {full ? <Text style={styles.full}>Mehr als 10 Blätter gehen nicht. Der Rest passt nicht mehr drauf.</Text> : null}
+      {parts.length > 1 && !full ? (
+        <Notice message={t('Dein Text wird auf {n} Posts verteilt. Sie erscheinen nacheinander, jeder zeigt auf den nächsten.', { n: parts.length })} />
+      ) : null}
+      {full ? (
+        <Text style={styles.full}>
+          {maxSheets > PAGES_PER_POST
+            ? t('Mehr als {n} Posts gehen nicht. Der Rest passt nicht mehr drauf.', { n: Math.ceil(maxSheets / PAGES_PER_POST) })
+            : 'Mehr als 10 Blätter gehen nicht. Der Rest passt nicht mehr drauf.'}
+        </Text>
+      ) : null}
     </View>
   );
 }
@@ -633,7 +742,8 @@ function SizeSlider({ value, onChange }: { value: number; onChange: (size: numbe
 }
 
 const styles = themed(() => StyleSheet.create({
-  editor: { gap: space[12] },
+  // Höchstens so breit wie das Blatt im Feed, links an der Linie des Formulars (SHEET_EDITOR_MAX_WIDTH)
+  editor: { gap: space[12], width: '100%', maxWidth: SHEET_EDITOR_MAX_WIDTH },
   fonts: { gap: space[8] },
   fontChip: {
     paddingHorizontal: space[12],
@@ -671,7 +781,10 @@ const styles = themed(() => StyleSheet.create({
   mention: { color: color.sheet.link },
   link: { color: color.sheet.link, textDecorationLine: 'underline' },
   pageNo: { position: 'absolute', fontFamily: font.regular, color: color.sheet.inkMuted },
-  dots: { flexDirection: 'row', justifyContent: 'center', gap: space[6], paddingTop: space[8] },
+  nextPart: { color: color.sheet.link },
+  // Zwischen den Posts doppelt so viel Luft wie zwischen den Blättern
+  dots: { flexDirection: 'row', justifyContent: 'center', gap: space[12], paddingTop: space[8] },
+  dotGroup: { flexDirection: 'row', gap: space[6] },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: color.text.secondary, opacity: 0.4 },
   dotActive: { backgroundColor: color.text.primary },
   full: { ...text.bodySm, color: color.accent.error },

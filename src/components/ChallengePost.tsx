@@ -10,7 +10,7 @@ import { Image } from 'expo-image';
 import { BlurView } from 'expo-blur';
 
 import { formatBountyShort, formatRelative, formatRemainingShort } from '../data/format';
-import { editsDirectly, isPostOnly, type Challenge, type User } from '../data/types';
+import { editsDirectly, isPostOnly, type Challenge, type TextSeries, type User } from '../data/types';
 import { themed, color, photoTag, radius, size, space, stroke, text, withAlpha } from '../theme/tokens';
 import { BeforeAfterPair, BeforeAfterPost } from './BeforeAfterPost';
 import { weChallengeAfter, joinedIds, maxParticipants, participationText } from '../data/weChallenge';
@@ -252,7 +252,7 @@ function KiezPost({
       {textPages ? (
         // Post nur mit Text: Blätter zum Wischen. Das erste Tippen zeigt Ort und Zeit unter der Karte, das zweite
         // öffnet den Post (Daria, 2026-11-07)
-        <TextCard pages={textPages} title={challenge.title} fontKey={challenge.sheetFont} onPress={tap} />
+        <TextCard pages={textPages} title={challenge.title} fontKey={challenge.sheetFont} series={challenge.series} onPress={tap} />
       ) : after ? (
         // Erledigte We-Challenge: Bildpaar wie bei der Me-Challenge, Glasleiste unten, Bounty und Edensteine oben rechts
         <View>
@@ -380,12 +380,15 @@ function TextCard({
   fontKey,
   onPress,
   square,
+  series,
 }: {
   pages: string[];
   title?: string;
   fontKey?: string;
   onPress: () => void;
   square?: boolean;
+  /** Teil eines langen Textes (data/textParts.ts) */
+  series?: TextSeries;
 }) {
   const [w, setW] = useState(0);
   const framed = useGalleryFramed();
@@ -400,7 +403,7 @@ function TextCard({
         accessibilityLabel={t('{title} öffnen', { title: title?.trim() || t('Text') })}
         style={({ pressed }) => [square || framed ? null : styles.textCard, pressed && styles.pressed]}
       >
-        {w ? <SheetPager pages={pages} title={title} width={w} fontKey={fontKey} paper={paper} /> : null}
+        {w ? <SheetPager pages={pages} title={title} width={w} fontKey={fontKey} paper={paper} series={series} /> : null}
       </Pressable>
     </View>
   );

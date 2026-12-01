@@ -189,6 +189,8 @@ export type Challenge = {
   pages?: string[];
   /** Schrift der Blätter (data/sheetFonts.ts); ohne Angabe Inter */
   sheetFont?: string;
+  /** Teil eines langen Textes über mehrere Posts (Migration 20261201000300, data/textParts.ts) */
+  series?: TextSeries;
   /** Markierung, wenn der Post aus einer Erinnerung entstand, z. B. „joggen gehen 2/4“ (Migration 20261110000100) */
   routineLabel?: string;
   imageBefore?: ImageSource;
@@ -309,3 +311,6 @@ export type Profile = {
   termsAcceptedAt?: string;
   privacyAcceptedAt?: string;
 };
+
+/** Teil eines langen Textes über mehrere Posts: Nummer ab 1, Zahl der Teile, nächster Teil (Migration 20261201000300) */
+export type TextSeries = { part: number; count: number; nextId?: string };
