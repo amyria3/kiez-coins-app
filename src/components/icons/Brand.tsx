@@ -1,4 +1,4 @@
-import { memo, useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useId, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 
@@ -93,9 +93,11 @@ export const DiamondIcon = memo(function DiamondIcon({
   height?: number;
 }) {
   useLook();
+  // Kennung ohne Sonderzeichen, damit sie als Verlaufs-id in url(#…) taugt
+  const gid = 'g' + useId().replace(/\W/g, '');
 
   if (appLook.isKlartext) {
-    const l = inkStone(variant, height);
+    const l = inkStone(variant, height, gid);
     return <SvgXml xml={l.xml} width={l.width} height={l.height} />;
   }
   const d = diamondSvgs[variant];
@@ -112,11 +114,16 @@ export const DiamondIcon = memo(function DiamondIcon({
  * des Steins ohne Luft; `width`/`height` im Ergebnis sind die Maße mit Luft, `air` die Luft in pt.
  */
 const INK_RIM = 0.75;
-function inkStone(variant: DiamondVariant, height: number, lineCol: string = color.text.primary) {
+/**
+ * `gid`: eigene Kennung des Verlaufs je Stein. Im Web löst der Browser `url(#d1)` auf das erste Element mit dieser id im
+ * ganzen Dokument auf. Liegt das in einem versteckten Tab oder einer Seite im Stapel (display:none), zeichnet er keinen
+ * Verlauf, und der Stein stand als dicker Ring ohne Farbe da (Daria, 2026-12-01: „fast schwarzer Klumpen“).
+ */
+function inkStone(variant: DiamondVariant, height: number, gid: string, lineCol: string = color.text.primary) {
   const d = edensteinLine[variant];
   const [outer, ...facets] = [...d.svg('X', 1).matchAll(/<path d="([^"]+)"\/>/g)].map((m) => m[1]);
   // Verlauf des Figma-Steins, auf die Zeichenfläche 20 × 35 gelegt: von unten links nach oben rechts
-  const defs = (diamondSvgs[variant].svg('X').match(/<defs>.*<\/defs>/)?.[0] ?? '').replace(
+  const defs = (diamondSvgs[variant].svg('X').match(/<defs>.*<\/defs>/)?.[0] ?? '').replace(`id="d${variant}"`, `id="${gid}"`).replace(
     /x1="[^"]*" y1="[^"]*" x2="[^"]*" y2="[^"]*"/,
     'x1="8" y1="38" x2="14" y2="-2"',
   );
@@ -130,7 +137,7 @@ function inkStone(variant: DiamondVariant, height: number, lineCol: string = col
   const xml =
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-pad} ${-pad} ${d.width + 2 * pad} ${d.height + 2 * pad}" fill="none">${defs}` +
     `<path d="${outer}" stroke="${lineCol}" stroke-width="${2 * (INK_RIM + line)}" stroke-linejoin="round"/>` +
-    `<path d="${outer}" fill="url(#d${variant})"/>` +
+    `<path d="${outer}" fill="url(#${gid})"/>` +
     `<path d="${outer}" stroke="${ink}" stroke-width="${2 * INK_RIM}" stroke-linejoin="round"/>` +
     `<g stroke="${ink}" stroke-width="${line}" stroke-linecap="round" stroke-linejoin="round">${facets.map((f) => `<path d="${f}"/>`).join('')}</g></svg>`;
   return { xml, width: outerW, height: outerH, ratio: d.width / d.height, air: pad / unit };
@@ -203,6 +210,7 @@ const PILE: { x: number; y: number; z: number; rot: number; scale: number; type:
  */
 export const EdensteinPile = memo(function EdensteinPile({ amount, height = 24 }: { amount: number; height?: number }) {
   useLook();
+  const gid = 'g' + useId().replace(/\W/g, '');
   const n = Math.max(1, Math.min(10, Math.round(amount)));
   const w = height * 0.58;
   const used = PILE.slice(0, n);
@@ -219,7 +227,7 @@ export const EdensteinPile = memo(function EdensteinPile({ amount, height = 24 }
     >
       {order.map((p) => {
         const h = height * p.scale;
-        const lined = appLook.isKlartext ? inkStone((p.type + 1) as DiamondVariant, h) : undefined;
+        const lined = appLook.isKlartext ? inkStone((p.type + 1) as DiamondVariant, h, `${gid}s${p.i}`) : undefined;
         const crystal = stoneOf(p.type);
         const cw = h * (lined ? lined.ratio : crystal.ratio);
         return (
@@ -351,6 +359,7 @@ const KiezCrystal = memo(function KiezCrystal({
   calm?: boolean;
 }) {
   useLook();
+  const gid = 'g' + useId().replace(/\W/g, '');
   const [reduced, setStill] = useState(false);
   const still = reduced || !!calm;
   useEffect(() => {
@@ -377,7 +386,7 @@ const KiezCrystal = memo(function KiezCrystal({
   }, [flash, still]);
   const crystal = stoneOf(look % 3);
   // Kiez-Look: derselbe Stein mit Linie, Tinte innen und Verlauf (Daria, 2026-12-01)
-  const lined = appLook.isKlartext ? inkStone(((look % 3) + 1) as DiamondVariant, height) : undefined;
+  const lined = appLook.isKlartext ? inkStone(((look % 3) + 1) as DiamondVariant, height, gid) : undefined;
   // Glatter Stein: nie gespiegelt oder schief, er schwebt nur und funkelt
   const mirror = (look >> 3) % 2 === 1;
   const lean = (((look >> 5) % 13) - 6) * 1.5;
