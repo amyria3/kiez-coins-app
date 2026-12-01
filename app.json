@@ -79,7 +79,13 @@
           "color": "#8F90FA"
         }
       ],
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "react-native-nfc-manager",
+        {
+          "nfcPermission": "KiezCoins braucht NFC, damit Du den Link Deiner Digitalen Visitenkarte auf einen NFC-Sticker schreiben kannst."
+        }
+      ]
     ],
     "scheme": "kiezcoins",
     "backgroundColor": "#1F2123",
