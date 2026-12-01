@@ -34,6 +34,8 @@ export function usePublicComposeForm(
   isPrivate = false,
   /** Post nur mit Text: Blätter statt Foto (Daria, 07.11.2026) */
   textOnly = false,
+  /** Aus dem Reiter „Kiez“: nur im Kiez, nicht in „Überall“. Der Reiter bestimmt das Publikum (Daria, 01.12.2026) */
+  localOnly = false,
 ): { fields: ReactNode; buttons: ReactNode } {
   const router = useRouter();
   const { saveDraft } = useStore();
@@ -60,6 +62,7 @@ export function usePublicComposeForm(
   // „Sehr privat“ (Daria, 15.11.2026): kein Teilen, kein Weiterposten
   const [veryPrivate, setVeryPrivate] = useState(false);
   const veryPrivateParam = veryPrivate ? { sehrprivat: '1' } : {};
+  const audienceParam = { ...veryPrivateParam, ...(localOnly && !isPrivate ? { nurkiez: '1' } : {}) };
   const [showErrors, setShowErrors] = useState(false);
   const [busy, setBusy] = useState(false);
   const isChallenge = type !== 'photo';
@@ -77,7 +80,7 @@ export function usePublicComposeForm(
       }
       router.push({
         pathname: isPrivate ? '/challenge/create/preview' : '/challenge/create/step-2',
-        params: { from: 'feed', type: 'photo', title, seiten: JSON.stringify(pages), schrift: sheetFont, ...(isPrivate ? { privat: '1' } : {}), ...veryPrivateParam },
+        params: { from: 'feed', type: 'photo', title, seiten: JSON.stringify(pages), schrift: sheetFont, ...(isPrivate ? { privat: '1' } : {}), ...audienceParam },
       });
       return;
     }
@@ -96,7 +99,7 @@ export function usePublicComposeForm(
         text,
         photo: uriOf(photo) ?? '',
         ...(isPrivate ? { privat: '1' } : {}),
-        ...veryPrivateParam,
+        ...audienceParam,
         ...(extraUris.length ? { extras: JSON.stringify(extraUris) } : {}),
         ...(withPhotoText ? { bildtext: JSON.stringify(withPhotoText) } : {}),
         ...(crosspostOff.length && !isPrivate && !veryPrivate ? { ohne: JSON.stringify(crosspostOff) } : {}),

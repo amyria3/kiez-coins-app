@@ -67,8 +67,9 @@ function BeforeAfterForm() {
   const [title, setTitle] = useState(challenge?.title ?? '');
   const [afterText, setAfterText] = useState(challenge?.afterText ?? '');
   const [showErrors, setShowErrors] = useState(false);
-  // Weiterposten nach dem Nachher (Daria, 2026-11-16): Auswahl vom Vorher, hier noch änderbar
-  const canCrosspost = !!challenge && !challenge.groupId && !challenge.private && !challenge.localOnly && !challenge.veryPrivate;
+  // Weiterposten nach dem Nachher (Daria, 2026-11-16): Auswahl vom Vorher, hier noch änderbar.
+  // Auch Posts nur im Kiez: Die Grenze gilt nur für den Feed „Überall“ (Daria, 01.12.2026)
+  const canCrosspost = !!challenge && !challenge.groupId && !challenge.private && !challenge.veryPrivate;
   const [crosspostOff, setCrosspostOff] = useState<LivePlatform[]>([]);
   useEffect(() => {
     if (id) loadMeCrosspostOff(id).then(setCrosspostOff);

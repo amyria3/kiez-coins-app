@@ -53,8 +53,6 @@ export function TourDemo({ stepKey }: { stepKey: string }) {
       return <AcceptDemo sampleId="gruppe-muell" group />;
     case 'bild':
       return <LikeDemo />;
-    case 'sichtbarkeit':
-      return <RadiusDemo />;
     case 'privat':
       return <PrivateDemo />;
     case 'kalender':
@@ -486,22 +484,6 @@ function LikeDemo() {
           </NextStep>
         )}
       />
-    </Demo>
-  );
-}
-
-/** Sichtbarkeit: Schalter „5 km“ wie beim Erstellen umlegen, der Hinweis sagt, wer den Beitrag sieht. */
-function RadiusDemo() {
-  const [on, setOn] = useState(false);
-  const c = sample('igelnest', { localOnly: on });
-  return (
-    <Demo cue={on ? 'Nur Menschen in Deinem Kiez sehen den Beitrag. In „Überall“ erscheint er nicht.' : 'Alle sehen den Beitrag, auch in „Überall“.'}>
-      <Pad>
-        <NextStep on={!on}>
-          <SwitchRow label="Auf einen Umkreis von 5 km begrenzen" value={on} onValueChange={setOn} />
-        </NextStep>
-      </Pad>
-      {c ? <Post challenge={c} /> : null}
     </Demo>
   );
 }

@@ -54,8 +54,10 @@ export const COMPOSE_TITLE: Record<ComposeKind, string> = {
 type KindProps = { kind: Kind; setKind: (kind: Kind) => void };
 
 type Props = {
-  /** 'private' (Reiter „Privat“), 'public' (Reiter „Kiez“) oder die gewählte Gruppe */
+  /** 'private' (Reiter „Privat“), 'public' (Reiter „Kiez“ oder „Überall“) oder die gewählte Gruppe */
   target: 'private' | 'public' | string | undefined;
+  /** Reiter „Kiez“ statt „Überall“: Der Post erscheint nur im Kiez (Daria, 01.12.2026) */
+  nearby?: boolean;
   onDone: () => void;
   /** Der Ort (Pille darüber) ist bestätigt: Jetzt wird der Typ lila, bis die Person ihn berührt (Daria, 2026-10-31) */
   placeConfirmed?: boolean;
@@ -70,7 +72,7 @@ type Props = {
  * Inhalt des Erstellen-Blatts über dem Feed. Beide Formulare bleiben geladen, damit ein Wechsel der Pille
  * nichts verliert. Die Bewegung (von unten, federnd) macht feed.tsx.
  */
-export function ComposeSheet({ target, onDone, placeConfirmed = true, groups = [], onSelectGroup, onKindChange }: Props) {
+export function ComposeSheet({ target, nearby = false, onDone, placeConfirmed = true, groups = [], onSelectGroup, onKindChange }: Props) {
   // Foto, Titel und Text gelten für alle Formulare im Blatt (Daria, 25.10.2026),
   // seit 07.11.2026 auch Blätter, Zusatzfotos, Text auf dem Foto und die gewählte Art
   // Aus einer Erinnerung: Titel und Beschreibung als Me-Challenge vorbelegt (Daria, 2026-11-10)
@@ -90,7 +92,7 @@ export function ComposeSheet({ target, onDone, placeConfirmed = true, groups = [
         </PrivateSignalProvider>
       </View>
       <View style={[styles.flex, target === 'public' ? null : styles.hidden]}>
-        <PublicBody onDone={onDone} shared={shared} turn={placeConfirmed} kind={kind} setKind={setKind} />
+        <PublicBody onDone={onDone} shared={shared} nearby={nearby} turn={placeConfirmed} kind={kind} setKind={setKind} />
       </View>
       <View style={[styles.flex, target === 'public' || target === 'private' ? styles.hidden : null]}>
         {target && target !== 'public' && target !== 'private' ? (
@@ -135,14 +137,14 @@ function useOpenTimer(onDone: () => void) {
   };
 }
 
-function PublicBody({ onDone, shared, isPrivate = false, turn, kind, setKind }: { onDone: () => void; shared: ComposeContent; isPrivate?: boolean; turn: boolean } & KindProps) {
+function PublicBody({ onDone, shared, isPrivate = false, nearby = false, turn, kind, setKind }: { onDone: () => void; shared: ComposeContent; isPrivate?: boolean; nearby?: boolean; turn: boolean } & KindProps) {
   const options: readonly { key: (typeof PUBLIC_TYPES)[number]['key']; label: string }[] = isPrivate ? PRIVATE_TYPES : PUBLIC_TYPES;
   // Privat gibt es keine We-Challenge: dort zeigt das Blatt das Bild, im Kiez bleibt die We-Challenge gewählt
   const type: (typeof PUBLIC_TYPES)[number]['key'] = kind === 'we' ? (isPrivate ? 'photo' : 'individual') : kind;
   const setType = (key: (typeof PUBLIC_TYPES)[number]['key']) => setKind(key === 'individual' ? 'we' : key);
-  const post = usePublicComposeForm(onDone, type === 'photo' ? 'photo' : 'individual', shared, isPrivate);
-  const textPost = usePublicComposeForm(onDone, 'photo', shared, isPrivate, true);
-  const ba = useBeforeAfterStartForm(undefined, useOpenTimer(onDone), shared, isPrivate);
+  const post = usePublicComposeForm(onDone, type === 'photo' ? 'photo' : 'individual', shared, isPrivate, false, nearby);
+  const textPost = usePublicComposeForm(onDone, 'photo', shared, isPrivate, true, nearby);
+  const ba = useBeforeAfterStartForm(undefined, useOpenTimer(onDone), shared, isPrivate, nearby);
   const isBa = type === 'before_after';
   const form = type === 'text' ? textPost : post;
   return (
