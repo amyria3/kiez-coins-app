@@ -13,15 +13,15 @@ import { Text } from './T';
  * Zahnrad am Namen, und es war nicht klar, worauf sie sich beziehen. Jetzt sagt jede Pille, was sie tut.
  *
  * Form wie `Chip` (Form.tsx), z. B. „Schaufenster ›“ unter dem Gruppennamen: gleiche Höhe, Rand, Schrift und Füllung je
- * Look. Zeichen vor dem Text (Zahnrad), der Pfeil fürs Auf- und Zuklappen dahinter.
+ * Look. Zeichen immer nach dem Text (Daria, 01.12.2026: „Icon immer nach Label“), auch das Zahnrad.
  */
 export function BadgeButton({ label, icon, onPress }: { label: string; icon?: IconName; onPress: () => void }) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={t(label)} onPress={onPress} style={({ pressed }) => [styles.pill, pressed && styles.pressed]}>
-      {icon ? <Icon name={icon} size={12} color={color.text.primary} /> : null}
       <Text style={styles.text} numberOfLines={1}>
         {label}
       </Text>
+      {icon ? <Icon name={icon} size={12} color={color.text.primary} /> : null}
     </Pressable>
   );
 }
