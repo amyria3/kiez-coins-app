@@ -13,7 +13,7 @@ import { PHONE_PATTERN } from '../../../data/digitalCard.mjs';
 import { ColorWheel } from '../../../components/ColorWheel';
 import { scrollIntoView } from '../../../components/Nudge';
 import { PostersAlone } from '../../../components/showcase/PostersAlone';
-import { TeamFromFriends } from '../../../components/showcase/TeamFromFriends';
+import { InviteToGroup } from '../../../components/showcase/InviteToGroup';
 import type { SettingsArea } from '../../../components/showcase/ShowcaseSettingsRows';
 import { RichTextField } from '../../../components/RichText';
 import { Segments } from '../../../components/Segments';
@@ -313,7 +313,7 @@ export default function EditShowcase() {
     ? { open: onlyTeam, contact: onlyTeam }
     : showcase.visibility === 'public'
       ? { open: everyone, contact: everyone }
-      : { open: t('Für alle in KiezCoins sichtbar, nicht im Web'), contact: t('Nur für Dein Team und Deine Gäste sichtbar') };
+      : { open: t('Für alle in KiezCoins sichtbar, nicht im Web'), contact: t('Nur für Dein Team und Deine Follower:innen sichtbar') };
 
   return (
     <SubScreen
@@ -525,11 +525,11 @@ export default function EditShowcase() {
         <Notice message="Dein Schaufenster ist für alle sichtbar. Eine Einladung brauchst Du erst, wenn Du „Für alle sichtbar, auch im Web“ ausschaltest." />
       ) : null}
       {area === 'sichtbarkeit' && showcase.visibility === 'invite' ? (
-        <FieldGroup label="Gäste einladen">
-          {/* „Link für Gäste“ statt „Einladungslink“: Gäste sind keine Gruppenmitglieder, der Link der Gruppe holt dagegen
-              ins Team (Daria, 2026-12-01) */}
-          <Notice message="Auf Anfrage: Name, Logo und Kurztext sehen alle in KiezCoins. Adresse, Angaben, Posts und Termine sehen nur Dein Team und Deine Gäste." />
-          <CopyField label="Link für Gäste" value={link} />
+        <FieldGroup label="Zum Folgen einladen">
+          {/* „Link zum Folgen“ statt „Einladungslink“: Wer folgt, ist kein Gruppenmitglied, der Link der Gruppe holt dagegen
+              in die Gruppe. Früher „Gäste“, seit „Folgen auf Anfrage“ (Daria, 2026-12-01) heißen sie Follower:innen. */}
+          <Notice message="Auf Anfrage: Name, Logo und Kurztext sehen alle in KiezCoins. Adresse, Angaben, Posts und Termine sehen nur Dein Team und Deine Follower:innen." />
+          <CopyField label="Link zum Folgen" value={link} />
           <CopyField label="Code" value={showcase.inviteCode} />
           <Button
             label="Einladung teilen"
@@ -653,10 +653,10 @@ export default function EditShowcase() {
               />
             );
           })}
-          {group && group.members.length <= 1 && (postersLevel ?? 'team') === 'team' ? <PostersAlone groupId={group.id} /> : null}
+          {group && group.members.length <= 1 && (postersLevel ?? 'team') === 'team' ? <PostersAlone /> : null}
         </FieldGroup>
       ) : null}
-      {area === 'posten' && group && postersLevel !== 'founder' ? <TeamFromFriends groupId={group.id} memberIds={group.members.map((m) => m.userId)} /> : null}
+      {area === 'posten' && group && postersLevel !== 'founder' ? <InviteToGroup group={group} /> : null}
 
       {failed ? <Notice variant="warning" message={failed} /> : null}
     </SubScreen>
