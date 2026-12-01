@@ -7,6 +7,7 @@ import { AvatarCropper } from '../../../components/AvatarCropper';
 import { Button } from '../../../components/Button';
 import { FieldGroup, Notice, QuestionHint } from '../../../components/Content';
 import { choosePhoto, CopyField, PHONE_FIELD, SwitchRow, TextField } from '../../../components/Form';
+import { DropRing, useImageDrop } from '../../../components/ImageDrop';
 import { PHONE_PATTERN } from '../../../data/digitalCard.mjs';
 import { ColorWheel } from '../../../components/ColorWheel';
 import { scrollIntoView } from '../../../components/Nudge';
@@ -322,8 +323,8 @@ export default function EditShowcase() {
       />
       <FieldGroup label="Bilder">
         <View style={styles.pictures}>
-          <ImageSlot label="Logo" round image={logo ?? undefined} onPress={pickLogo} />
-          <ImageSlot label="Titelbild" image={cover} onPress={() => choosePhoto(setCover, { title: 'Titelbild' })} />
+          <ImageSlot label="Logo" round image={logo ?? undefined} onPress={pickLogo} onDrop={(p) => setLogoCrop(uriOf(p))} />
+          <ImageSlot label="Titelbild" image={cover} onPress={() => choosePhoto(setCover, { title: 'Titelbild' })} onDrop={setCover} />
         </View>
         <Text style={styles.meta}>{reach.open}</Text>
       </FieldGroup>
@@ -693,11 +694,27 @@ function PagePreview({ bg, name, about, kiez, cover, logo }: { bg: string; name:
   );
 }
 
-function ImageSlot({ label, image, round, onPress }: { label: string; image?: ImageSource; round?: boolean; onPress: () => void }) {
+function ImageSlot({
+  label,
+  image,
+  round,
+  onPress,
+  onDrop,
+}: {
+  label: string;
+  image?: ImageSource;
+  round?: boolean;
+  onPress: () => void;
+  /** Browser: Bild hierher ziehen (ImageDrop.tsx) */
+  onDrop: (photo: ImageSource) => void;
+}) {
+  const drop = useImageDrop((dropped) => onDrop(dropped[0]));
+  const box = round ? styles.slotRound : styles.slotWide;
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={t('{label} wählen', { label: t(label) })} style={styles.slot}>
-      <View style={[round ? styles.slotRound : styles.slotWide, styles.slotBox]}>
+    <Pressable ref={drop.dropRef} onPress={onPress} accessibilityRole="button" accessibilityLabel={t('{label} wählen', { label: t(label) })} style={styles.slot}>
+      <View style={[box, styles.slotBox]}>
         {image ? <Image source={image} style={StyleSheet.absoluteFill} contentFit="cover" /> : <Text style={styles.plus}>+</Text>}
+        {drop.dragging ? <DropRing radius={box.borderRadius as number} /> : null}
       </View>
       <Text style={styles.meta}>{label}</Text>
     </Pressable>
