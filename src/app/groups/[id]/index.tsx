@@ -16,7 +16,8 @@ import type { User } from '../../../data/types';
 import { themed, color, radius, space, text, shapes } from '../../../theme/tokens';
 import { t, tAbout } from '../../../data/texts';
 import { useGoBack } from '../../../lib/goBack';
-import { turnOnGroups } from '../../../data/features';
+import { setQuickAccess, turnOnGroups, useQuickAccess } from '../../../data/features';
+import { quickLabel } from '../../../components/TabBar';
 import { useLook } from '../../../theme/look';
 import { feedHref } from '../../../lib/feedLink';
 
@@ -180,21 +181,25 @@ export default function GroupDetail() {
         </View>
       </FieldGroup>
 
-      {isFounder ? (
-        <FieldGroup label="Gruppeneinstellungen">
-          <MottoField value={group.motto ?? ''} onSave={(motto) => run(() => groupApi.setMotto(group.id, motto), 'Nicht gespeichert')} />
-          <SwitchRow
-            label="Rangliste anzeigen"
-            description={
-              showRanks
-                ? 'Alle in der Gruppe sehen in „Was Du so machst“, wer wie viele Edensteine hat.'
-                : 'Alle in der Gruppe sehen in „Was Du so machst“ nur ihre eigenen Edensteine.'
-            }
-            value={showRanks}
-            onValueChange={(show) => run(() => groupApi.setLeaderboard(group.id, show), 'Nicht gespeichert')}
-          />
-        </FieldGroup>
-      ) : null}
+      {/* Motto und Rangliste nur für die Initiator:in, den Schnellzugriff stellt jedes Mitglied für sich ein */}
+      <FieldGroup label="Gruppeneinstellungen">
+        {isFounder ? (
+          <>
+            <MottoField value={group.motto ?? ''} onSave={(motto) => run(() => groupApi.setMotto(group.id, motto), 'Nicht gespeichert')} />
+            <SwitchRow
+              label="Rangliste anzeigen"
+              description={
+                showRanks
+                  ? 'Alle in der Gruppe sehen in „Was Du so machst“, wer wie viele Edensteine hat.'
+                  : 'Alle in der Gruppe sehen in „Was Du so machst“ nur ihre eigenen Edensteine.'
+              }
+              value={showRanks}
+              onValueChange={(show) => run(() => groupApi.setLeaderboard(group.id, show), 'Nicht gespeichert')}
+            />
+          </>
+        ) : null}
+        <QuickAccessSwitch groupId={group.id} />
+      </FieldGroup>
 
       {/* Schaufenster, erstmal nur für Moderatorinnen (Daria, 2026-11-10) */}
       <ShowcaseLink group={group} isFounder={isFounder} />
@@ -207,6 +212,31 @@ export default function GroupDetail() {
         onPress={leave}
       />
     </SubScreen>
+  );
+}
+
+/**
+ * Gruppe als Schnellzugriff in der Leiste unten (Daria, 01.12.2026: „Das ist meine primäre Gruppe … ich sollte hier
+ * jetzt zum Schnellmenü unten hinzufügen können“). Derselbe eine Platz wie für Schaufenster und Visitenkarte
+ * (QuickAccessChoice): Einschalten ersetzt, was dort lag, und sagt das vorher. Gespeichert auf dem Gerät, pro Konto.
+ */
+function QuickAccessSwitch({ groupId }: { groupId: string }) {
+  const { currentUserId, allGroups } = useStore();
+  const quick = useQuickAccess();
+  if (!currentUserId) return null;
+  const on = quick?.kind === 'group' && quick.id === groupId;
+  const other = quick && !on ? quickLabel(quick, allGroups) : undefined;
+  return (
+    <SwitchRow
+      label={t('Schnellzugriff in der Leiste unten')}
+      description={
+        other
+          ? t('Ein Knopf zwischen Chats und Menü. Er führt mit einem Tipp in diese Gruppe. Er ersetzt „{name}“.', { name: other })
+          : t('Ein Knopf zwischen Chats und Menü. Er führt mit einem Tipp in diese Gruppe.')
+      }
+      value={on}
+      onValueChange={(v) => setQuickAccess(currentUserId, v ? { kind: 'group', id: groupId } : null)}
+    />
   );
 }
 

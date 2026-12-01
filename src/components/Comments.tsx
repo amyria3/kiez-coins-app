@@ -343,13 +343,14 @@ export function CommentComposer({ placeholder, onSend, allowImage, replyTo, onCa
         maxLength={500}
         accessibilityLabel={t('Kommentar schreiben')}
       />
+      {/* Kamera und Senden in derselben Farbe. Die Kamera war vorher Zweitfarbe, im dunklen Kiez-Look wirkte sie grau
+          neben dem fast weißen Flieger (Daria, 2026-12-01: „Wieso unterschiedliche Farben?“). */}
       {allowImage ? (
         <IconButton
           icon="camera"
           accessibilityLabel={photo ? t('Bild ändern') : t('Bild anhängen')}
           onPress={() => choosePhoto(setPhoto, { title: t('Bild anhängen') })}
           iconSize={size.icon}
-          iconColor={color.text.secondary}
         />
       ) : null}
       <IconButton icon="send" accessibilityLabel={t('Kommentar senden')} onPress={send} iconSize={size.icon} />

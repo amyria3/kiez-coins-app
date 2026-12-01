@@ -16,9 +16,10 @@ type Choice = { quick: QuickAccess; label: string };
  * Schnellzugriff in der Leiste unten wählen (Dein Konto › Funktionen › Schaufenster, Daria, 01.12.2026). Angeboten wird
  * nur, was es gibt: das eigene Schaufenster, seine Karte, sobald es öffentlich und online ist, und die eigene Karte im
  * Team. Ist das Gewählte verschwunden, schaltet die Wahl auf „Aus“. Ohne Schaufenster zeigt der Abschnitt nichts.
+ * Eine Gruppe wird auf ihrer Seite eingeschaltet; ist sie gewählt, steht sie hier als erste Wahl mit.
  */
 export function QuickAccessChoice() {
-  const { currentUserId, mode } = useStore();
+  const { currentUserId, mode, groups } = useStore();
   const quick = useQuickAccess();
   const [choices, setChoices] = useState<Choice[] | null>(null);
 
@@ -43,13 +44,16 @@ export function QuickAccessChoice() {
     };
   }, [currentUserId, mode]);
 
-  // Gewähltes gibt es nicht mehr: aus
+  // Gewähltes gibt es nicht mehr: aus. Eine Gruppe (auf ihrer Seite gewählt) prüft die Leiste selbst.
   useEffect(() => {
-    if (!choices || !quick || !currentUserId) return;
+    if (!choices || !quick || quick.kind === 'group' || !currentUserId) return;
     if (!choices.some((c) => c.quick.kind === quick.kind && c.quick.id === quick.id)) setQuickAccess(currentUserId, null);
   }, [choices, quick, currentUserId]);
 
   if (!choices?.length || !currentUserId) return null;
+  // Gruppe als Schnellzugriff (Daria, 01.12.2026): steht hier mit, damit sichtbar ist, was den Platz belegt
+  const group = quick?.kind === 'group' ? groups.find((g) => g.id === quick.id) : undefined;
+  const shown: Choice[] = group ? [{ quick: { kind: 'group', id: group.id }, label: t('Gruppe {name}', { name: group.name }) }, ...choices] : choices;
   const same = (q: QuickAccess) => quick?.kind === q.kind && quick.id === q.id;
   return (
     <View style={styles.block}>
@@ -57,7 +61,7 @@ export function QuickAccessChoice() {
       <Text style={styles.meta}>{t('Ein Knopf zwischen Chats und Menü. Er führt mit einem Tipp dorthin.')}</Text>
       <View style={styles.options}>
         <RadioOption label={t('Aus')} selected={!quick} onPress={() => setQuickAccess(currentUserId, null)} />
-        {choices.map((c) => (
+        {shown.map((c) => (
           <RadioOption key={`${c.quick.kind}-${c.quick.id}`} label={c.label} selected={same(c.quick)} onPress={() => setQuickAccess(currentUserId, c.quick)} />
         ))}
       </View>
