@@ -385,7 +385,7 @@ function Sidebar({ wide, grow = 0 }: { wide: boolean; grow?: number }) {
     // Rollt, wenn das Fenster niedriger ist als die Leiste: „Posten“ bleibt dann unten erreichbar
     <ScrollView
       style={[styles.side, wide ? styles.sideWide : styles.sideRail]}
-      contentContainerStyle={[styles.sideContent, wide ? styles.sideContentWide : styles.sideContentRail, wide && grow ? { paddingRight: GRID - PAGE_GUTTER_DESK + grow } : null]}
+      contentContainerStyle={[styles.sideContent, wide ? styles.sideContentWide : styles.sideContentRail, wide && grow ? { paddingRight: SIDE_RIGHT + grow } : null]}
       showsVerticalScrollIndicator={false}
       accessibilityRole="tablist"
     >
@@ -591,6 +591,12 @@ export const GRID = space[48];
 /** Seitenrand am Desktop (`usePageGutter`, Rolle `gutter` der Klasse Weit) */
 const PAGE_GUTTER_DESK = gapsFor(1).gutter;
 const OPTICAL_SHIFT = space[24];
+/** Innenabstand der Einträge (`itemWide`, `itemHug`): Ihr Rahmen reicht so weit über Icon und Text hinaus */
+const ITEM_PAD = space[8];
+// Rechts in der Leiste 24 bis zur Trennlinie, plus der unsichtbare Rahmen der Einträge als optischer Ausgleich
+// (Daria, 2026-12-01: „die de fakto Breite dieses Buttons … ausgleichen, indem Du dem leeren Space ganz rechts auf der
+// linken Seite diese Länge zusätzlich gibst“)
+const SIDE_RIGHT = GRID - PAGE_GUTTER_DESK + ITEM_PAD;
 const ROW_TWO = space[24] + space[4] + space[48] + GRID;
 
 const styles = themed(() => StyleSheet.create({
@@ -637,7 +643,7 @@ const styles = themed(() => StyleSheet.create({
   // Spiegelbild der rechten Spalte (Daria, 2026-11-29: „Huch das Layout ist ja wieder kaputt“): Marker und „Posten“
   // 48 px vom Fensterrand, wie rechts der Kasten des Katers.
   // Rechts 24 bis zur Trennlinie, dahinter 24 Seitenrand: 48 vom breitesten Eintrag bis zum Inhalt
-  sideContentWide: { paddingLeft: GRID, paddingRight: GRID - PAGE_GUTTER_DESK },
+  sideContentWide: { paddingLeft: GRID, paddingRight: SIDE_RIGHT },
   sideContentRail: { alignItems: 'center' },
   // Keine feste Breite: Die Leiste nimmt die Breite ihres breitesten Eintrags (siehe DesktopFrame)
   sideWide: {},
@@ -655,7 +661,7 @@ const styles = themed(() => StyleSheet.create({
     borderWidth: stroke.thin,
     borderColor: 'transparent',
   },
-  itemWide: { gap: space[8], paddingHorizontal: space[8] },
+  itemWide: { gap: space[8], paddingHorizontal: ITEM_PAD },
   itemRail: { width: ITEM, justifyContent: 'center' },
   itemHover: { backgroundColor: color.bg.surface },
   // Klartext: Der Eintrag hat die Ecken des Markers, damit der Tastatur-Fokus (Linie in Tinte, public/index.html) dieselbe
@@ -670,7 +676,7 @@ const styles = themed(() => StyleSheet.create({
   /** Klartext: Eintrag so breit wie Icon und Text, damit der Marker nur darunter liegt */
   // Links und rechts dieselbe Luft (Daria, 2026-11-29: „Wieso rechts so viel mehr Platz als links?“). Die Form lebt
   // von den ungleichen Ecken des Markers, nicht von ungleichem Abstand.
-  itemHug: { alignSelf: 'flex-start', paddingHorizontal: space[8] },
+  itemHug: { alignSelf: 'flex-start', paddingHorizontal: ITEM_PAD },
   labelCentered: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto' },
   /** Marker wie mit dem Textmarker gezogen: ungleiche Ecken, leicht schräg (Daria, 2026-11-29: „Eckiger“) */
   marker: { position: 'absolute', top: 2, bottom: 2, left: 0, right: 0, backgroundColor: color.nav.selectedFill, ...markerShape },
