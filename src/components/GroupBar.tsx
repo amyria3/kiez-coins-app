@@ -53,9 +53,9 @@ const isWaiting = (c: Challenge, groupId: string) =>
 
 /**
  * Gruppenauswahl unter dem Umschalter „Im Kiez / In Gruppen“, im Feed und in „Was Du so machst“ (UX-Audit, Daria, 27.10.2026):
- * Unter dem Namen der gewählten Gruppe zwei Pillen (Daria, 01.12.2026): „Gruppe verwalten“ mit Zahnrad führt zur
- * Gruppenseite, „Andere Gruppen zeigen“ klappt das Auswahlmenü mit allen Gruppen auf, unmittelbar darunter „Neue Gruppe
- * erstellen“. Edensteine und Anzahl der Mitglieder stehen hier nicht.
+ * Rechts neben dem Namen der gewählten Gruppe „Gruppe verwalten“ mit Zahnrad (führt zur Gruppenseite), darunter
+ * „Andere Gruppen zeigen“: klappt das Auswahlmenü mit allen Gruppen auf, unmittelbar darunter „Neue Gruppe erstellen“
+ * (Daria, 01.12.2026). Verwalten steht rechts oben, Auswählen und Ansehen links darunter. Edensteine und Anzahl der Mitglieder stehen hier nicht.
  */
 export function GroupBar({ groups, selectedId, onSelect, onOpen, onCreate, compact = false, summary }: GroupBarProps) {
   const [open, setOpen] = useState(false);
@@ -75,22 +75,27 @@ export function GroupBar({ groups, selectedId, onSelect, onOpen, onCreate, compa
   };
   return (
     <View style={[styles.wrap, compact && styles.compact]}>
-      {/* Name allein, darunter die Aktionen als Pillen mit Text (Daria, 01.12.2026: „Verwalten bezieht sich auf den
-          Namen, der Pfeil darauf, dass andere Gruppen vorhanden“). Vorher öffnete der Name mit Pfeil das Menü und ein
-          Zahnrad daneben die Gruppe; was welches Zeichen tut, war nicht zu sehen. */}
+      {/* Aktionen als Pillen mit Text (Daria, 01.12.2026: „Verwalten bezieht sich auf den Namen, der Pfeil darauf, dass
+          andere Gruppen vorhanden“): „Gruppe verwalten“ rechts neben dem Namen, „Andere Gruppen zeigen“ darunter. Vorher
+          öffnete der Name mit Pfeil das Menü und ein Zahnrad daneben die Gruppe; was welches Zeichen tut, war nicht zu sehen. */}
       <View style={[styles.here, (compact || summary) && styles.compact]}>
         {compact ? (
           <Text style={styles.compactName} numberOfLines={1}>
             {t('Gruppe: {name}', { name: selected.name })}
           </Text>
         ) : (
-          <Text noTranslate style={styles.hereName} numberOfLines={2} accessibilityRole="header">
-            {selected.name}
-          </Text>
+          <>
+            <Text noTranslate style={[styles.hereName, styles.flex, styles.shrinkName]} numberOfLines={2} accessibilityRole="header">
+              {selected.name}
+            </Text>
+            {/* Verwalten rechts neben dem Namen, getrennt von Auswählen und Ansehen darunter (Daria, 01.12.2026: „Verwalten
+                und Teilen sind zwei verschiedene Tätigkeiten“, „konsistenz across the app“). Neben dem Namen reicht
+                „Verwalten“; so bleibt auch am Handy Platz für lange Namen. */}
+            <BadgeButton icon="settings" label="Verwalten" accessibilityLabel={t('Gruppe verwalten')} onPress={() => onOpen(selected.id)} />
+          </>
         )}
       </View>
       <View style={[styles.badges, (compact || summary) && styles.compact]}>
-        {compact ? null : <BadgeButton icon="settings" label="Gruppe verwalten" onPress={() => onOpen(selected.id)} />}
         <ListToggle
           open={open}
           showLabel={groups.length > 1 ? 'Andere Gruppen zeigen' : 'Liste der Gruppen zeigen'}
@@ -236,7 +241,7 @@ export function GroupsEmpty({ onCreate, onJoin }: { onCreate: () => void; onJoin
 const styles = themed(() => StyleSheet.create({
   wrap: { gap: space[8], paddingHorizontal: space[16] },
   // Name und Pfeil auf einer Linie mit dem Text im Hinweis darüber und in der Liste darunter (Daria, 30.10.2026)
-  here: { flexDirection: 'row', alignItems: 'center', gap: space[4], paddingTop: space[4], paddingBottom: space[4], paddingHorizontal: space[16] },
+  here: { flexDirection: 'row', alignItems: 'center', gap: space[12], paddingTop: space[4], paddingBottom: space[4], paddingHorizontal: space[16] },
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: space[8], paddingHorizontal: space[16] },
   hereName: { ...text.displaySm, color: color.text.primary, flexShrink: 1 },
   summary: { gap: space[12], paddingBottom: space[8] },
@@ -260,5 +265,6 @@ const styles = themed(() => StyleSheet.create({
   optionName: { ...text.body, color: color.text.primary },
   optionNameActive: { fontFamily: font.medium },
   flex: { flex: 1 },
+  shrinkName: { minWidth: 0 },
   pressed: { opacity: 0.7 },
 }));
