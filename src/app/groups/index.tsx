@@ -34,7 +34,8 @@ export default function Groups() {
   const [picked, setPicked] = useState(groups[0]?.id ?? '');
   const toFeed = (id: string) => router.dismissTo({ pathname: '/feed', params: { gruppe: id } });
   const toManage = (id: string) => router.push(`/groups/${id}`);
-  // Reihenfolge ändern (Daria, 2026-12-01): Modus mit kurzen Zeilen und Griffen, „Fertig“ kehrt zurück.
+  // Reihenfolge ändern (Daria, 2026-12-01): schmal ein Modus mit kurzen Zeilen und Griffen, „Fertig“ kehrt zurück;
+  // breit steht der Griff immer an den Zeilen des Index.
   // Jedes Loslassen speichert sofort; die Reihenfolge gilt nur für Dich.
   const [sorting, setSorting] = useState(false);
   const move = (from: number, to: number) => {
@@ -71,8 +72,6 @@ export default function Groups() {
           onPick={setPicked}
           onFeed={toFeed}
           onManage={toManage}
-          sorting={sorting}
-          onSort={() => setSorting(!sorting)}
           onMove={move}
         />
       ) : groups.length ? (
