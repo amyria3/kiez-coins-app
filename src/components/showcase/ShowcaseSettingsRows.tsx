@@ -15,8 +15,10 @@ export type SettingsArea = 'sichtbarkeit' | 'posten' | 'aussehen' | 'adresse';
  * ausgeschalteten Zustand. Löschen ist die letzte Zeile, in Rot.
  */
 export function ShowcaseSettingsRows({ showcase: s, onOpen, onDeleted }: { showcase: Showcase; onOpen: (area: SettingsArea) => void; onDeleted: () => void }) {
+  // Hinweis nennt auch, was bleibt (Daria, 2026-12-01, Vorschlag „Schaufenster, Gruppe, Person“): Das Schaufenster ist
+  // nur das Gesicht der Gruppe. Posts und Termine gehen mit (on delete cascade), die Gruppe mit ihren Mitgliedern bleibt.
   const remove = () =>
-    Alert.alert(t('Schaufenster löschen?'), t('Alle Posts und Termine im Schaufenster verschwinden. Das lässt sich nicht rückgängig machen.'), [
+    Alert.alert(t('Schaufenster löschen?'), t('Alle Posts und Termine im Schaufenster verschwinden. Die Gruppe dahinter bleibt mit allen Mitgliedern. Das lässt sich nicht rückgängig machen.'), [
       { text: t('Abbrechen'), style: 'cancel' },
       {
         text: t('Löschen'),
