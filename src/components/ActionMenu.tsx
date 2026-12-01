@@ -1,12 +1,16 @@
-import { useRef, useState, type ReactNode } from 'react';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Animated, Modal, Pressable, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ACTIONS, actionTone, splitEdit, type ActionId, type ActionTone } from '../data/actions';
 import { t } from '../data/texts';
-import { themed, color, size, space, stroke, text } from '../theme/tokens';
+import { themed, color, size, space, stroke, text, withAlpha } from '../theme/tokens';
+import { usePageGutter } from '../theme/layout';
+import { Button } from './Button';
 import { FloatingMenu, type Rect } from './FloatingMenu';
-import { Icon } from './icons/Icon';
+import { Icon, type IconName } from './icons/Icon';
 import { BadgeButton } from './ListToggle';
+import { TAB_BAR_HEIGHT, tabBarBottom } from './TabBar';
 import { Text } from './T';
 
 /**
@@ -179,7 +183,86 @@ export function ActionSet({
   );
 }
 
+/**
+ * Fächer (Daria, 01.12.2026: „Ich sollte hier unten diesen einen Button sehen, dann aber fächern alle anderen auf, und
+ * unter diesem fixiert ist die normale Nav der App. Dieses Muster müssen wir wiederholen, so oft es geht.“)
+ * Ein Hauptknopf steht fest über der unteren Leiste. Tippen fächert die übrigen Optionen senkrecht darüber auf, der
+ * Hauptknopf wird zu „Schließen“ (Kreuz nach dem Label). Die Seite darunter deckt eine fast deckende Fläche ab, Tippen
+ * daneben schließt. Gehört in den `tabBar`-Platz der Seite, vor die Leiste. Den Platz darunter hält `ACTION_FAN_SPACE`
+ * frei. Was eine Option aufklappt (QR-Code, Formulare), zeigt die Seite selbst im Inhalt.
+ * - `items`: Einträge aus `resolveActions` oder eigene mit `key`, von unten nach oben in der Reihenfolge der Liste.
+ * - `trigger`: Wort des Hauptknopfs. `done` ersetzt es kurz nach einer Handlung (z. B. „Link kopiert“ mit Haken).
+ */
+export type FanItem = { key: string; label: string; onPress: () => void; busy?: boolean };
+
+/** Platz unter dem Inhalt für den festen Hauptknopf */
+export const ACTION_FAN_SPACE = 52 + space[12];
+
+type ActionFanProps = {
+  items: (ActionItem | FanItem)[];
+  trigger: string;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  done?: { label: string; icon?: IconName } | null;
+};
+
+export function ActionFan({ items, trigger, open, onOpenChange, done }: ActionFanProps) {
+  const insets = useSafeAreaInsets();
+  const gutter = usePageGutter();
+  const show = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    Animated.spring(show, { toValue: open ? 1 : 0, damping: 22, stiffness: 260, mass: 0.8, useNativeDriver: true }).start();
+  }, [open, show]);
+  const bottom = tabBarBottom(insets.bottom) + TAB_BAR_HEIGHT + space[12];
+
+  return (
+    <>
+      {open ? (
+        <Animated.View style={[StyleSheet.absoluteFill, styles.fanBackdrop, { opacity: show }]}>
+          <Pressable style={StyleSheet.absoluteFill} accessibilityLabel={t('Optionen schließen')} onPress={() => onOpenChange(false)} />
+        </Animated.View>
+      ) : null}
+      <View style={[styles.fan, { bottom, left: gutter, right: gutter }]} pointerEvents="box-none">
+        {open ? (
+          <View style={styles.fanList}>
+            {items.map((item, i) => (
+              <Animated.View
+                key={'key' in item ? item.key : item.id}
+                style={{
+                  opacity: show,
+                  // Von unten nach oben, der oberste Knopf kommt am weitesten
+                  transform: [{ translateY: show.interpolate({ inputRange: [0, 1], outputRange: [(items.length - i) * 16, 0] }) }],
+                }}
+              >
+                <Button
+                  label={item.label}
+                  variant="secondary"
+                  busy={'busy' in item ? item.busy : undefined}
+                  onPress={() => {
+                    onOpenChange(false);
+                    item.onPress();
+                  }}
+                />
+              </Animated.View>
+            ))}
+          </View>
+        ) : null}
+        <Button
+          label={done ? done.label : open ? t('Schließen') : trigger}
+          icon={done ? done.icon : open ? 'close' : undefined}
+          onPress={() => (done ? undefined : onOpenChange(!open))}
+        />
+      </View>
+    </>
+  );
+}
+
 const styles = themed(() => StyleSheet.create({
+  // Fächer: fester Hauptknopf über der unteren Leiste, Optionen darüber
+  fan: { position: 'absolute', gap: space[12] },
+  fanList: { gap: space[12] },
+  // Fast deckend: Die Optionen haben keine Fläche, die Seite darunter darf nicht durchscheinen
+  fanBackdrop: { backgroundColor: withAlpha(color.bg.screen, 0.96) },
   dots: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: 0.6 },
   // Eigene Ebene: Sonst liegen Blur und Tönung im Web über den Einträgen

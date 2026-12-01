@@ -10,6 +10,8 @@ import { SubScreen } from '../../../components/Screen';
 import { PageTabBar } from '../../../components/TabBar';
 import { EditButton } from '../../../components/ShowcaseManage';
 import { BusinessCard } from '../../../components/showcase/BusinessCard';
+import { CardFanBar, useCardFan } from '../../../components/showcase/CardActions';
+import { useDesktop } from '../../../theme/layout';
 import { ImageSlot } from '../../../components/showcase/ImageSlot';
 import { Text } from '../../../components/T';
 import { PHONE_PATTERN } from '../../../data/digitalCard.mjs';
@@ -49,6 +51,9 @@ function OwnBusinessCard() {
   // undefined: lädt; 'missing': Die Datenbank kennt die Karten noch nicht (Migration 20261201000800 fehlt)
   const [card, setCard] = useState<TeamCardPerson | null | 'missing' | undefined>(undefined);
   const [editing, setEditing] = useState(false);
+  // Fächer am Handy wie auf der Karte des Schaufensters (Daria, 01.12.2026)
+  const fan = useCardFan();
+  const { desktop } = useDesktop();
 
   const reload = useCallback(() => {
     loadShowcase(id, currentUserId).then(
@@ -65,10 +70,10 @@ function OwnBusinessCard() {
   }, [id, currentUserId]);
   useFocusEffect(reload);
 
-  const frame = (children: React.ReactNode, actions?: React.ReactNode, trailing?: React.ReactNode) => (
+  const frame = (children: React.ReactNode, actions?: React.ReactNode, trailing?: React.ReactNode, above?: React.ReactNode) => (
     <SubScreen title={t('Deine Visitenkarte')} navigation="back" onLeadingPress={editing ? () => setEditing(false) : goBack} actions={actions} trailing={trailing}
       // Untere Leiste bleibt, außer im Formular mit „Speichern“ unten (Daria, 01.12.2026)
-      tabBar={actions ? undefined : <PageTabBar here={id ? { kind: 'person', id } : undefined} />}>
+      tabBar={actions ? undefined : <>{above}<PageTabBar here={id ? { kind: 'person', id } : undefined} /></>}>
       {children}
     </SubScreen>
   );
@@ -95,6 +100,7 @@ function OwnBusinessCard() {
           showcase={withPerson(showcase, card)}
           viewer="team"
           origin="manage"
+          fan={desktop || !shareable ? undefined : fan}
           // Ansicht der Karte: nur Karte und Weitergeben (Daria, 01.12.2026). Bearbeiten ist der Stift rechts oben,
           // Löschen steht am Ende des Formulars.
           teamNote={null}
@@ -102,6 +108,7 @@ function OwnBusinessCard() {
       </View>,
       undefined,
       <EditButton ink={color.text.primary} label={t('Visitenkarte bearbeiten')} onPress={() => setEditing(true)} />,
+      desktop || !shareable ? null : <CardFanBar showcase={withPerson(showcase, card)} viewer="team" origin="manage" fan={fan} />,
     );
   }
 

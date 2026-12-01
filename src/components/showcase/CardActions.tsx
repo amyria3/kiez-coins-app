@@ -3,7 +3,7 @@ import { Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { useRouter } from 'expo-router';
 
-import { cardActions, cardActionTemplate, type CardOrigin, type CardViewer } from '../../data/cardActions.mjs';
+import { CARD_ACTION_LABELS, cardActions, cardActionTemplate, cardFan, type CardOrigin, type CardViewer } from '../../data/cardActions.mjs';
 import { visibleEmail } from '../../data/auth';
 import { WEB_APP_URL } from '../../data/groups';
 import { cardLinks, sendCardMail, type Showcase } from '../../data/showcase';
@@ -15,6 +15,7 @@ import { contactFileName, contactVcard } from '../../lib/contactCard';
 import { saveVcard } from '../../lib/saveVcard';
 import { shareLink } from '../../lib/share';
 import { themed, color, radius, space, text } from '../../theme/tokens';
+import { ACTION_FAN_SPACE, ActionFan } from '../ActionMenu';
 import { Button } from '../Button';
 import { Notice, QuestionHint } from '../Content';
 import { CheckOption, EMAIL_FIELD, NAME_FIELD, PHONE_FIELD, TextField } from '../Form';
@@ -184,6 +185,142 @@ export function CardActions({ showcase: s, viewer, origin, canBefriend, followin
             return null;
         }
       })}
+    </View>
+  );
+}
+
+/**
+ * Fächer der Digitalen Visitenkarte am Handy in der App (Daria, 01.12.2026: „Ich sollte hier unten diesen einen Button
+ * sehen, dann aber fächern alle anderen auf, und unter diesem fixiert ist die normale Nav der App“). Welche Knöpfe in
+ * welcher Reihenfolge, sagt `cardFan` in data/cardActions.mjs. Drei Teile teilen sich einen Stand:
+ * - `useCardFan`: offen oder zu, welche Option aufgeklappt ist, „Link kopiert“.
+ * - `CardFanBar`: der feste Knopf über der unteren Leiste und die aufgefächerten Optionen darüber (in `tabBar` der Seite).
+ * - `CardPanel`: was eine Option aufklappt (QR-Code, Formulare), im Inhalt unter der Karte (BusinessCard).
+ */
+export type CardFanState = {
+  open: boolean;
+  setOpen: (open: boolean) => void;
+  panel: Panel | null;
+  setPanel: (panel: Panel | null) => void;
+  copied: boolean;
+  setCopied: (copied: boolean) => void;
+};
+
+export function useCardFan(): CardFanState {
+  const [open, setOpen] = useState(false);
+  const [panel, setPanel] = useState<Panel | null>(null);
+  const [copied, setCopied] = useState(false);
+  return { open, setOpen, panel, setPanel, copied, setCopied };
+}
+
+/** Platz unter dem Inhalt für den festen Knopf über der Leiste */
+export const CARD_FAN_SPACE = ACTION_FAN_SPACE;
+
+type FanProps = Props & { fan: CardFanState };
+
+export function CardFanBar({ fan, showcase: s, viewer, origin, canBefriend, following, busy, onFollow, onBefriend, onShowcase }: FanProps) {
+  const hasContactMail = isEmail(s.email ?? '') || !!s.contactMail;
+  // Personenkarte: ohne die Mails mit der Karte (wie CardActions)
+  const blocked = (id: string) => !!s.person && (id === 'addContact' || id === 'mail' || id === 'mailSelf');
+  const { main, items } = cardFan({ viewer, origin, hasContactMail, canBefriend, following });
+  const list = items.filter((id) => !blocked(id));
+  const cardName = s.person ? s.person.name : s.name;
+  const { link } = cardLinks(s);
+  const label = (id: (typeof list)[number]) =>
+    id === 'shareApps' ? t(CARD_ACTION_LABELS.shareApps) : t(cardActionTemplate(id, { viewer, origin }), { name: s.name });
+  const share = () => shareLink({ title: t('Digitale Visitenkarte von {name}', { name: cardName }), text: t('Digitale Visitenkarte von {name}', { name: cardName }), url: link });
+  const run = (id: (typeof list)[number] | typeof main) => {
+    switch (id) {
+      case 'share':
+      case 'shareApps':
+        return share();
+      case 'copyLink':
+        Clipboard.setStringAsync(link).then(() => {
+          fan.setCopied(true);
+          setTimeout(() => fan.setCopied(false), 1500);
+        });
+        return;
+      case 'saveContact':
+        if (Platform.OS !== 'web') return void Linking.openURL(cardLinks(s).vcf).catch(() => {});
+        return fan.setPanel('saveContact');
+      case 'follow':
+        return onFollow?.();
+      case 'befriend':
+        return onBefriend?.();
+      case 'showcase':
+        return onShowcase?.();
+      default:
+        return fan.setPanel(id);
+    }
+  };
+  return (
+    <ActionFan
+      trigger={label(main)}
+      open={fan.open}
+      onOpenChange={fan.setOpen}
+      done={fan.copied ? { label: t('Link kopiert'), icon: 'check' } : null}
+      items={list.map((id) => ({ key: id, label: label(id), busy: busy && (id === 'follow' || id === 'befriend'), onPress: () => run(id) }))}
+    />
+  );
+}
+
+/** Aufgeklappte Option des Fächers, im Inhalt unter der Karte. Zu, solange keine Option gewählt ist. */
+export function CardPanel({ fan, showcase: s, viewer, origin }: FanProps) {
+  const hasContactMail = isEmail(s.email ?? '') || !!s.contactMail;
+  const { codeLink } = cardLinks(s);
+  const panelRef = useRef<View>(null);
+  const close = () => fan.setPanel(null);
+  useEffect(() => {
+    if (!fan.panel) return;
+    // Immer ab dem Anfang: Unten liegen der feste Knopf und die Leiste über dem Inhalt
+    const timer = setTimeout(() => scrollIntoView(panelRef.current, 'start'), 80);
+    return () => clearTimeout(timer);
+  }, [fan.panel]);
+  const label = (id: Panel) => t(cardActionTemplate(id, { viewer, origin }), { name: s.name });
+  // Mail: Nach dem Senden klappt das Formular zu und die Bestätigung bleibt unter seinem Knopf stehen
+  const [mailOpen, setMailOpen] = useState(true);
+  useEffect(() => setMailOpen(true), [fan.panel]);
+  const body = (() => {
+    switch (fan.panel) {
+      case 'qr':
+        return (
+          <View style={styles.panel}>
+            <Text style={styles.body}>
+              {viewer === 'team' && hasContactMail
+                ? t('Die andere Person scannt den QR-Code mit der Kamera. Sie speichert Eure Digitale Visitenkarte und kann Euch ihren Kontakt senden.')
+                : t('Mit der Kamera scannen, um die Digitale Visitenkarte zu öffnen.')}
+            </Text>
+            <InviteQr value={codeLink} label={t('QR-Code zur Digitalen Visitenkarte')} />
+            <Button label="Schließen" variant="ghost" onPress={close} />
+          </View>
+        );
+      case 'addContact':
+        return <ManualContact showcase={s} onCancel={close} />;
+      case 'saveContact':
+        return <SaveContact showcase={s} met={origin === 'card' && viewer !== 'team'} onCancel={close} />;
+      case 'message':
+        return <MessageForm showcase={s} met={origin === 'card'} onCancel={close} />;
+      case 'mail':
+      case 'mailSelf':
+        return (
+          <CardMailButton
+            showcase={s}
+            label={label(fan.panel)}
+            intro={fan.panel === 'mail' ? 'Sendet Eure Digitale Visitenkarte per Mail an die Adresse, die Du einträgst. Auf diesem Handy wird kein Kontakt gespeichert.' : undefined}
+            open={mailOpen}
+            onOpenChange={setMailOpen}
+            team={fan.panel === 'mail'}
+            self={fan.panel === 'mailSelf'}
+          />
+        );
+      default:
+        return null;
+    }
+  })();
+  if (!body) return null;
+  return (
+    <View ref={panelRef} collapsable={false}>
+      {body}
     </View>
   );
 }

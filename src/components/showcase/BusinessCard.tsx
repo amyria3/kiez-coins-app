@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { t } from '../../data/texts';
 import { themed, color, space, text } from '../../theme/tokens';
 import { Text } from '../T';
-import { CardActions } from './CardActions';
+import { CARD_FAN_SPACE, CardActions, CardPanel, type CardFanState } from './CardActions';
 import { DigitalCard } from './DigitalCard';
 
 type Props = ComponentProps<typeof CardActions> & {
@@ -19,6 +19,11 @@ type Props = ComponentProps<typeof CardActions> & {
   teamNote?: string | null;
   /** Unter den Knöpfen */
   after?: ReactNode;
+  /**
+   * Fächer am Handy (Daria, 01.12.2026): Die Knöpfe stehen dann fest über der unteren Leiste (CardFanBar in `tabBar`
+   * der Seite), hier nur, was eine Option aufklappt, und Platz für den festen Knopf.
+   */
+  fan?: CardFanState;
 };
 
 /**
@@ -27,7 +32,7 @@ type Props = ComponentProps<typeof CardActions> & {
  * Karte, Hinweis fürs Team, Abstände und Knöpfe kommen nur von hier. Welche Knöpfe erscheinen, entscheidet
  * data/cardActions.mjs nach Betrachter:in und Herkunft.
  */
-export function BusinessCard({ notice, wide, teamNote, after, ...actions }: Props) {
+export function BusinessCard({ notice, wide, teamNote, after, fan, ...actions }: Props) {
   const side = (
     <>
       {actions.viewer === 'team' && teamNote !== null ? (
@@ -36,8 +41,9 @@ export function BusinessCard({ notice, wide, teamNote, after, ...actions }: Prop
         </Text>
       ) : null}
       {notice}
-      <CardActions {...actions} />
+      {fan ? <CardPanel {...actions} fan={fan} /> : <CardActions {...actions} />}
       {after}
+      {fan ? <View style={{ height: CARD_FAN_SPACE }} /> : null}
     </>
   );
   if (wide) {

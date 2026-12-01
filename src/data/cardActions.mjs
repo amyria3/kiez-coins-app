@@ -37,6 +37,8 @@ export const CARD_ACTION_LABELS = {
   befriend: 'Mit {name} anfreunden',
   showcase: 'Zum Schaufenster',
   showcaseBack: 'Zurück zum Schaufenster',
+  // Im Fächer (cardFan) öffnet der Hauptknopf die Optionen; das Teilen über das System steht dann als eigene Option
+  shareApps: 'Über andere Apps teilen',
 };
 
 /**
@@ -94,4 +96,20 @@ export function cardActionTemplate(id, { viewer, origin }) {
  */
 export function cardActionLabel(id, context) {
   return cardActionTemplate(id, context).replace('{name}', context.name);
+}
+
+/**
+ * Fächer am Handy in der App (Daria, 01.12.2026: „Ich sollte hier unten diesen einen Button sehen, dann aber fächern
+ * alle anderen auf, und unter diesem fixiert ist die normale Nav der App“). Ein Knopf steht fest über der Leiste und
+ * trägt das Wort des Hauptknopfs; ein Tipp fächert die übrigen Knöpfe in derselben Reihenfolge darüber auf. Das Teilen
+ * über das System steht dann als erste Option, damit es nicht verloren geht.
+ * @param {{ viewer: CardViewer, origin: CardOrigin, hasContactMail?: boolean, canBefriend?: boolean, following?: boolean }} input
+ * @returns {{ main: CardActionId, items: (CardActionId | 'shareApps')[] }}
+ */
+export function cardFan(input) {
+  const list = cardActions(input);
+  const main = list.find((a) => a.primary)?.id ?? 'share';
+  /** @type {(CardActionId | 'shareApps')[]} */
+  const rest = list.filter((a) => a.id !== main).map((a) => a.id);
+  return { main, items: main === 'share' ? ['shareApps', ...rest] : rest };
 }
