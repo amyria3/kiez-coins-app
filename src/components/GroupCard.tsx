@@ -8,6 +8,7 @@ import { t } from '../data/texts';
 import { themed, color, markerShape, size, space, text, withAlpha } from '../theme/tokens';
 import { LivingCrystal } from './icons/Brand';
 import { Icon } from './icons/Icon';
+import { BadgeButton } from './ListToggle';
 
 /**
  * „Deine Gruppen“ als Register und als Index mit Fokus (Daria, 2026-11-30: „Den dritten finde ich am besten wo der
@@ -26,12 +27,12 @@ function useMembersLine(group: Group) {
 }
 
 /** Herz und Haus als ein Zeichen für den Feed der Gruppe (Daria, 2026-11-30: „1 Zeichen ist für 1 Sache“) */
-function FeedSign() {
+function FeedSign({ iconSize = size.icon }: { iconSize?: number }) {
   return (
     <View style={styles.feedIcons}>
-      <Icon name="feed" size={size.icon} color={color.text.primary} />
+      <Icon name="feed" size={iconSize} color={color.text.primary} />
       <View style={styles.feedHouse}>
-        <Icon name="behausung" size={size.icon} color={color.text.primary} />
+        <Icon name="behausung" size={iconSize} color={color.text.primary} />
       </View>
     </View>
   );
@@ -69,15 +70,11 @@ export function GroupRow({ group, index, onFeed, onManage }: RowProps) {
           </View>
           <Eden group={group} />
         </Pressable>
+        {/* Pillen mit Rand, Zeichen nach dem Text, wie „Gruppe verwalten“ im Feed (Daria, 01.12.2026: „immer noch
+            inkonsistenterweise ohne Stroke und ohne Icon“; „Icon immer nach Label“) */}
         <View style={styles.links}>
-          <Pressable accessibilityRole="button" accessibilityLabel={t('Feed von {name}', { name: group.name })} onPress={onFeed} style={({ pressed }) => [styles.link, pressed && styles.pressed]}>
-            <FeedSign />
-            <Text style={styles.linkText}>Feed</Text>
-          </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel={t('{name} verwalten', { name: group.name })} onPress={onManage} style={({ pressed }) => [styles.link, pressed && styles.pressed]}>
-            <Icon name="settings" size={size.icon} color={color.text.primary} />
-            <Text style={styles.linkText}>Verwalten</Text>
-          </Pressable>
+          <BadgeButton label="Feed" glyph={<FeedSign iconSize={14} />} accessibilityLabel={t('Feed von {name}', { name: group.name })} onPress={onFeed} />
+          <BadgeButton label="Verwalten" icon="settings" accessibilityLabel={t('{name} verwalten', { name: group.name })} onPress={onManage} />
         </View>
       </View>
     </View>
@@ -184,9 +181,7 @@ const styles = themed(() => {
   row: { flexDirection: 'row', alignItems: 'flex-start', paddingVertical: space[24], borderTopWidth: 1, borderTopColor: rule },
   rowMain: { flex: 1, gap: space[12] },
   rowHead: { flexDirection: 'row', alignItems: 'flex-start', gap: space[16] },
-  links: { flexDirection: 'row', alignItems: 'center', gap: space[32] },
-  link: { flexDirection: 'row', alignItems: 'center', gap: space[12], minHeight: size.touchTarget },
-  linkText: { ...text.body, color: color.text.primary },
+  links: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[8] },
   // Herz und Haus rücken zusammen, das Wort steht deutlich weiter weg
   feedIcons: { flexDirection: 'row', alignItems: 'center' },
   feedHouse: { marginLeft: -space[4] },

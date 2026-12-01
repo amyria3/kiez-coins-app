@@ -19,6 +19,9 @@ import { Icon, type IconName } from './icons/Icon';
 import { IconButton } from './IconButton';
 import { t } from '../data/texts';
 import { appLook } from '../theme/look';
+import { DropRing, useImageDrop } from './ImageDrop';
+import { usePhotoCrop } from './PhotoCropper';
+import { FEED_POST_MAX_WIDTH } from '../theme/layout';
 
 type TextFieldProps = Omit<TextInputProps, 'style'> & {
   label: string;
@@ -98,6 +101,27 @@ export function TextField({
     const node = inputRef.current as unknown as HTMLInputElement | null;
     if (node && typeof node.scrollLeft === 'number') node.scrollLeft = node.scrollWidth;
   }, [showEnd, focused, value]);
+  // Mehrzeilig im Browser: Höhe in einem Schritt messen. Feld kurz auf 0 setzen, dann ist scrollHeight die Höhe des
+  // Texts samt Innenabstand, dazu der Rand. Die gemeldete contentSize ist nie kleiner als das Feld selbst; nach dem
+  // Ausschneiden eines langen Texts schrumpfte das Feld deshalb in 4-px-Schritten, ein Rendern pro Schritt, bis React
+  // abbrach (Fehler #185, Absturz beim Ausschneiden, Daria 01.12.2026). Gemessen wird auch bei jeder Änderung, weil
+  // contentSize beim Schrumpfen nicht mehr gemeldet wird.
+  const fitHeight = (reported?: number) => {
+    const node = inputRef.current as unknown as HTMLTextAreaElement | null;
+    let next = reported;
+    if (node?.style && typeof node.scrollHeight === 'number') {
+      const { height, minHeight } = node.style;
+      node.style.height = '0px';
+      node.style.minHeight = '0px';
+      next = node.scrollHeight + (node.offsetHeight - node.clientHeight);
+      node.style.height = height;
+      node.style.minHeight = minHeight;
+    }
+    if (next === undefined) return;
+    const h = next;
+    // Hysterese: Rundungsabweichungen der Pixeldichte (±1–2 px) lösen kein neues Rendern aus
+    setContentHeight((prev) => (Math.abs(h - prev) > 2 ? h : prev));
+  };
   return (
     <View style={[styles.field, fill && styles.fill]} ref={viewRef}>
       <Text style={styles.fieldLabel} numberOfLines={truncate ? 1 : undefined}>
@@ -131,18 +155,14 @@ export function TextField({
         scrollEnabled={multiline ? false : undefined}
         onContentSizeChange={
           multiline && Platform.OS === 'web'
-            ? (e) => {
-                // Hysterese: Rundungsabweichungen der Pixeldichte (±1–2 px) lösen kein neues Rendern aus.
-                // So wächst das Feld zeilenweise und gerät nicht in eine Endlosschleife (React-Fehler #185).
-                const next = Math.round(e.nativeEvent.contentSize.height);
-                setContentHeight((prev) => (Math.abs(next - prev) > 2 ? next : prev));
-              }
+            ? (e) => fitHeight(Math.round(e.nativeEvent.contentSize.height) + 2)
             : undefined
         }
         placeholderTextColor={tone.secondary === color.text.secondary ? color.text.placeholder : withAlpha(tone.secondary, 0.45)}
         selectionColor={accent}
         onChangeText={(v) => {
           nudge?.clear();
+          if (multiline && Platform.OS === 'web') fitHeight();
           onChangeText?.(v);
         }}
         onFocus={(e) => {
@@ -158,8 +178,8 @@ export function TextField({
           multiline && styles.inputMultiline,
           multiline && Platform.OS === 'web' && contentHeight
             ? fill
-              ? { minHeight: Math.max(88, contentHeight + 2) }
-              : { height: Math.max(88, contentHeight + 2) }
+              ? { minHeight: Math.max(88, contentHeight) }
+              : { height: Math.max(88, contentHeight) }
             : null,
           fill && styles.fill,
           truncate && !focused ? styles.truncate : null,
@@ -547,6 +567,9 @@ type PhotoPickerProps = {
   onChange: (photo: ImageSource) => void;
 };
 
+/** Seitenverhältnis eines Fotos im Feed: Karte so breit wie ein Post (ohne Rand) und 360 hoch (ChallengePost) */
+export const POST_PHOTO_ASPECT = (FEED_POST_MAX_WIDTH - 2 * space[16]) / 360;
+
 /** Figma „PhotoPicker“ (Empty, Filled). Öffnet Kamera oder Mediathek (expo-image-picker). */
 /**
  * Kamera oder Mediathek öffnen und das gewählte Foto zurückgeben.
@@ -614,6 +637,9 @@ export function ExtraPhotos({
   onRemove: (index: number) => void;
 }) {
   const tone = useSpaceText();
+  const accent = useFocusColor();
+  // Browser: Bilder auf die „+“-Kachel ziehen füllt die freien Plätze (ImageDrop.tsx)
+  const drop = useImageDrop((dropped) => dropped.slice(0, max - photos.length).forEach(onAdd));
   return (
     <View style={styles.field}>
       <Text style={styles.fieldLabel}>{t('Weitere Fotos (optional, bis zu {max})', { max })}</Text>
@@ -634,10 +660,16 @@ export function ExtraPhotos({
         ))}
         {photos.length < max ? (
           <Pressable
+            ref={drop.dropRef}
             accessibilityRole="button"
             accessibilityLabel={t('Weiteres Foto hinzufügen')}
             onPress={() => choosePhoto(onAdd)}
-            style={[styles.extraTile, styles.extraAdd, { borderColor: tone.secondary }]}
+            style={[
+              styles.extraTile,
+              styles.extraAdd,
+              { borderColor: tone.secondary },
+              drop.dragging ? [styles.photoPickerPressed, { borderColor: accent }] : null,
+            ]}
           >
             <Icon name="plus" size={18} color={tone.secondary} />
           </Pressable>
@@ -680,7 +712,9 @@ export function PhotoPicker({
   overlay?: ReactNode;
 }) {
   const tone = useSpaceText();
-  const choose = () => choosePhoto(onChange);
+  // Ausschnitt über „Ausschnitt ändern“ im Menü des Fotos, im Format einer Feed-Karte (Daria, 01.12.2026)
+  const crop = usePhotoCrop(onChange, POST_PHOTO_ASPECT);
+  const choose = () => choosePhoto(crop.picked, { title: photo ? t('Foto ändern') : undefined, extra: crop.cropOption(photo) });
   const [focused, setFocused] = useState(false);
   // Höhe des Titels folgt dem Text (Daria, 30.10.2026); im Browser wäre das Feld sonst zwei Zeilen hoch
   const [titleHeight, setTitleHeight] = useState<number>(TITLE_LINE);
@@ -696,6 +730,10 @@ export function PhotoPicker({
   const titleBorder = title?.error || hinted ? color.accent.error : focused ? accent : 'transparent';
   // Leere Fläche: Solange der Finger drauf ist, lila Rahmen wie ein aktives Feld (Daria, 2026-11-09)
   const [pressing, setPressing] = useState(false);
+  // Browser: Ein Bild auf die Fläche ziehen wählt es wie die Mediathek, auch über einem schon gewählten Foto (ImageDrop.tsx).
+  // Darüber zeigt die leere Fläche denselben Rand wie beim Drücken, das Foto einen Rand gleicher Art.
+  const drop = useImageDrop((dropped) => crop.picked(dropped[0]));
+  const active = pressing || drop.dragging;
   const emptyText = (
     <>
       <Icon name="camera" />
@@ -709,6 +747,7 @@ export function PhotoPicker({
       {/* Das Titelfeld liegt neben der Fläche und nicht in ihr. Auf Android reicht ein Tippen ins Feld
           sonst an die Fläche weiter, und die Bildauswahl geht auf (Daria, 25.10.2026). */}
       <View
+        ref={drop.dropRef}
         style={[
           styles.photoPicker,
           !photo && styles.photoPickerEmpty,
@@ -717,8 +756,8 @@ export function PhotoPicker({
           title ? styles.photoPickerTitled : null,
           title && !photo ? styles.photoPickerTitledEmpty : null,
           !photo && error && title ? styles.photoPickerTitledEmptyPressed : null,
-          !photo && pressing ? [styles.photoPickerPressed, { borderColor: accent }] : null,
-          !photo && pressing && title ? styles.photoPickerTitledEmptyPressed : null,
+          !photo && active ? [styles.photoPickerPressed, { borderColor: accent }] : null,
+          !photo && active && title ? styles.photoPickerTitledEmptyPressed : null,
         ]}
       >
         {/* Mit Foto und Titel: Tippen aufs Foto schreibt den Titel, das Foto ändert der Knopf oben rechts (Daria, 30.10.2026) */}
@@ -799,8 +838,10 @@ export function PhotoPicker({
             />
           </Pressable>
         ) : null}
+        {photo && drop.dragging ? <DropRing radius={radius.md} /> : null}
       </View>
       {titleHelper ? <Text style={[styles.helper, title?.error ? styles.helperError : nudgeStyles.hint]}>{titleHelper}</Text> : null}
+      {crop.cropper}
     </View>
   );
 }

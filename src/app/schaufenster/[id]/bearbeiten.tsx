@@ -7,12 +7,16 @@ import { AvatarCropper } from '../../../components/AvatarCropper';
 import { Button } from '../../../components/Button';
 import { FieldGroup, Notice, QuestionHint } from '../../../components/Content';
 import { choosePhoto, CopyField, PHONE_FIELD, SwitchRow, TextField } from '../../../components/Form';
+import { DropRing, useImageDrop } from '../../../components/ImageDrop';
+import { usePhotoCrop } from '../../../components/PhotoCropper';
 import { PHONE_PATTERN } from '../../../data/digitalCard.mjs';
 import { ColorWheel } from '../../../components/ColorWheel';
 import { scrollIntoView } from '../../../components/Nudge';
 import { PostersAlone } from '../../../components/showcase/PostersAlone';
+import { TeamFromFriends } from '../../../components/showcase/TeamFromFriends';
 import type { SettingsArea } from '../../../components/showcase/ShowcaseSettingsRows';
 import { RichTextField } from '../../../components/RichText';
+import { Segments } from '../../../components/Segments';
 import { SubScreen } from '../../../components/Screen';
 import { Text } from '../../../components/T';
 import {
@@ -31,6 +35,9 @@ import {
   SEO_DESCRIPTION_MAX,
   SEO_TITLE_MAX,
   showcasePosters,
+  loadShowcasePosters,
+  setShowcasePosters,
+  type ShowcasePosters,
   SLUG_MAX,
   slugStatus,
   updateShowcase,
@@ -110,7 +117,10 @@ export default function EditShowcase() {
       extra: uriOf(logo) ? { text: 'Ausschnitt ändern', onPress: () => setLogoCrop(uriOf(logo)) } : undefined,
     });
   const [cover, setCover] = useState<ImageSource | undefined>();
+  // Titelbild: Ausschnitt im Format des Kopfs auf dem Handy (16:9), über „Ausschnitt ändern“ im Menü (Daria, 01.12.2026)
+  const coverCrop = usePhotoCrop(setCover, 16 / 9);
   const [posters, setPosters] = useState<Record<string, boolean>>({});
+  const [postersLevel, setPostersLevel] = useState<ShowcasePosters | undefined>();
   const [requests, setRequests] = useState<{ userId: string; handle: string }[]>([]);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
@@ -142,6 +152,7 @@ export default function EditShowcase() {
       setLogo(s.logo);
       setCover(s.cover);
       showcasePosters(s.groupId).then(setPosters);
+      loadShowcasePosters(s.id).then(setPostersLevel);
     });
   }, [id, currentUserId]);
 
@@ -230,6 +241,11 @@ export default function EditShowcase() {
    * Eine unveränderte Adresse behält ihren Punkt oder bleibt Text; eine leere löscht den Punkt.
    */
   const save = async (choice?: { coords: Coords | null }) => {
+    // Angaben nicht geladen (showcase_details, 2026-12-01): Speichern würde Services, Links und Zeiten leeren
+    if (!showcase.termsReady) {
+      setFailed(t('Die Angaben konnten nicht geladen werden. Bitte öffne die Seite noch einmal.'));
+      return;
+    }
     setBusy(true);
     setFailed(null);
     try {
@@ -265,6 +281,12 @@ export default function EditShowcase() {
     }
   };
 
+  const changePostersLevel = async (next: ShowcasePosters) => {
+    const before = postersLevel;
+    setPostersLevel(next);
+    if (!(await setShowcasePosters(showcase.id, next))) setPostersLevel(before);
+  };
+
   const togglePoster = async (userId: string, allow: boolean) => {
     setPosters((p) => ({ ...p, [userId]: allow }));
     if (!(await setShowcasePoster(showcase.groupId, userId, allow))) setPosters((p) => ({ ...p, [userId]: !allow }));
@@ -278,10 +300,11 @@ export default function EditShowcase() {
   const link = showcaseInviteLink(showcase.inviteCode);
 
   /**
-   * Wer welche Angabe sieht, steht unter jedem Feld (Daria, 01.12.2026). Nach der Datenbank: Name, Bilder, Texte, Links,
-   * Öffnungszeiten, Impressum und AGB lesen alle Angemeldeten, solange das Schaufenster online ist (Policy „Schaufenster
-   * lesen“). Adresse, E-Mail und Telefon gibt `showcase_private` nur an die, die das Schaufenster sehen dürfen
-   * (`can_see_showcase`: Team, bei „Für alle sichtbar“ alle, sonst Eingeladene). Ins Web kommt alles nur bei „Für alle
+   * Wer welche Angabe sieht, steht unter jedem Feld (Daria, 01.12.2026). Nach der Datenbank: Name, Bilder, Kurztext und
+   * Kiez lesen alle Angemeldeten, solange das Schaufenster online ist (Policy „Schaufenster lesen“). Adresse, Kontakt,
+   * Services, Links, Öffnungszeiten, Impressum und AGB geben `showcase_private` und `showcase_details` nur an die, die
+   * das Schaufenster sehen dürfen (`can_see_showcase`: Team, bei „Für alle sichtbar“ alle, sonst Gäste; „Auf Anfrage“,
+   * Daria, 2026-12-01). Ins Web kommt alles nur bei „Für alle
    * sichtbar“ und online (`public_showcase`). Offline sieht nur das Team etwas.
    */
   const onlyTeam = t('Gerade nur für Dein Team sichtbar');
@@ -290,7 +313,7 @@ export default function EditShowcase() {
     ? { open: onlyTeam, contact: onlyTeam }
     : showcase.visibility === 'public'
       ? { open: everyone, contact: everyone }
-      : { open: t('Für alle in KiezCoins sichtbar, nicht im Web'), contact: t('Nur für Dein Team und Eingeladene sichtbar') };
+      : { open: t('Für alle in KiezCoins sichtbar, nicht im Web'), contact: t('Nur für Dein Team und Deine Gäste sichtbar') };
 
   return (
     <SubScreen
@@ -316,8 +339,9 @@ export default function EditShowcase() {
       />
       <FieldGroup label="Bilder">
         <View style={styles.pictures}>
-          <ImageSlot label="Logo" round image={logo ?? undefined} onPress={pickLogo} />
-          <ImageSlot label="Titelbild" image={cover} onPress={() => choosePhoto(setCover, { title: 'Titelbild' })} />
+          <ImageSlot label="Logo" round image={logo ?? undefined} onPress={pickLogo} onDrop={(p) => setLogoCrop(uriOf(p))} />
+          <ImageSlot label="Titelbild" image={cover} onPress={() => choosePhoto(coverCrop.picked, { title: 'Titelbild', extra: coverCrop.cropOption(cover) })} onDrop={coverCrop.picked} />
+          {coverCrop.cropper}
         </View>
         <Text style={styles.meta}>{reach.open}</Text>
       </FieldGroup>
@@ -329,7 +353,7 @@ export default function EditShowcase() {
         </View>
         {/* Services als formatierbarer Text (Daria, 2026-11-10) */}
         <View ref={servicesRef} collapsable={false}>
-          <RichTextField label="Services" value={form.services} onChange={set('services')} maxLength={4000} helperText={reach.open} />
+          <RichTextField label="Services" value={form.services} onChange={set('services')} maxLength={4000} helperText={reach.contact} />
         </View>
         <TextField label="Kiez" value={form.kiez} onChangeText={set('kiez')} maxLength={80} placeholder="Connewitz" helperText={reach.open} />
         <View ref={addressRef} collapsable={false} style={styles.addressBlock}>
@@ -389,7 +413,7 @@ export default function EditShowcase() {
               autoCorrect={false}
               keyboardType="url"
               placeholder={i === 0 ? 'https://kiezblick.de' : 'https://instagram.com/kiezblick'}
-              helperText={reach.open}
+              helperText={reach.contact}
               error={linkOk(l) ? undefined : 'Der Link beginnt mit https://'}
             />
             {links.length > 1 ? (
@@ -421,10 +445,10 @@ export default function EditShowcase() {
           onChangeText={set('openingHours')}
           maxLength={400}
           placeholder="Mo–Fr 9–18 Uhr"
-          helperText={`${reach.open}. ${t('Je Zeile Tage und Uhrzeit, zum Beispiel „Sa 10–14 Uhr“. So übernimmt Google die Zeiten.')}`}
+          helperText={`${reach.contact}. ${t('Je Zeile Tage und Uhrzeit, zum Beispiel „Sa 10–14 Uhr“. So übernimmt Google die Zeiten.')}`}
         />
         <View ref={imprintRef} collapsable={false}>
-          <TextField label="Impressum" multiline value={form.imprint} onChangeText={set('imprint')} maxLength={1000} helperText={reach.open} />
+          <TextField label="Impressum" multiline value={form.imprint} onChangeText={set('imprint')} maxLength={1000} helperText={reach.contact} />
         </View>
         <QuestionHint
           question="Brauche ich ein Impressum?"
@@ -433,7 +457,7 @@ export default function EditShowcase() {
         {/* AGB (Daria, 2026-11-11), freiwillig; Besucher sehen sie eingeklappt */}
         {showcase.termsReady ? (
           <View ref={termsRef} collapsable={false}>
-            <RichTextField label="AGB" value={form.terms} onChange={set('terms')} maxLength={20000} helperText={reach.open} />
+            <RichTextField label="AGB" value={form.terms} onChange={set('terms')} maxLength={20000} helperText={reach.contact} />
           </View>
         ) : null}
       </FieldGroup>
@@ -501,9 +525,11 @@ export default function EditShowcase() {
         <Notice message="Dein Schaufenster ist für alle sichtbar. Eine Einladung brauchst Du erst, wenn Du „Für alle sichtbar, auch im Web“ ausschaltest." />
       ) : null}
       {area === 'sichtbarkeit' && showcase.visibility === 'invite' ? (
-        <FieldGroup label="Einladung">
-          <Notice message="Posts und Termine sehen nur Dein Team und Leute, die Du einlädst. Name, Logo und Angaben sehen alle." />
-          <CopyField label="Einladungslink" value={link} />
+        <FieldGroup label="Gäste einladen">
+          {/* „Link für Gäste“ statt „Einladungslink“: Gäste sind keine Gruppenmitglieder, der Link der Gruppe holt dagegen
+              ins Team (Daria, 2026-12-01) */}
+          <Notice message="Auf Anfrage: Name, Logo und Kurztext sehen alle in KiezCoins. Adresse, Angaben, Posts und Termine sehen nur Dein Team und Deine Gäste." />
+          <CopyField label="Link für Gäste" value={link} />
           <CopyField label="Code" value={showcase.inviteCode} />
           <Button
             label="Einladung teilen"
@@ -602,7 +628,20 @@ export default function EditShowcase() {
         <FieldGroup label="Wer darf posten?">
           {/* Fragen und Erklärungen stehen in der passenden Komponente, nie als grauer Text (Daria, 2026-11-18) */}
           <QuestionHint question="Wer darf Termine erstellen?" answer="Wer posten darf, erstellt auch Termine." />
-          {group?.members.map((m) => {
+          {/* Drei Stufen (Daria, 2026-12-01). Gäste und Folgende posten nie. Schalter je Mitglied nur bei „Team“. */}
+          {postersLevel ? (
+            <Segments
+              tabs={[
+                { key: 'founder', label: 'Nur ich' },
+                { key: 'team', label: 'Team' },
+                { key: 'group', label: 'Alle in der Gruppe' },
+              ]}
+              selectedKey={postersLevel}
+              onChange={changePostersLevel}
+              accent
+            />
+          ) : null}
+          {postersLevel === 'founder' || postersLevel === 'group' ? null : group?.members.map((m) => {
             const me = m.userId === currentUserId;
             const user = users.find((u) => u.id === m.userId);
             return me || m.role === 'founder' ? null : (
@@ -614,9 +653,10 @@ export default function EditShowcase() {
               />
             );
           })}
-          {!group || group.members.length <= 1 ? <PostersAlone groupId={group?.id} /> : null}
+          {group && group.members.length <= 1 && (postersLevel ?? 'team') === 'team' ? <PostersAlone groupId={group.id} /> : null}
         </FieldGroup>
       ) : null}
+      {area === 'posten' && group && postersLevel !== 'founder' ? <TeamFromFriends groupId={group.id} memberIds={group.members.map((m) => m.userId)} /> : null}
 
       {failed ? <Notice variant="warning" message={failed} /> : null}
     </SubScreen>
@@ -685,11 +725,27 @@ function PagePreview({ bg, name, about, kiez, cover, logo }: { bg: string; name:
   );
 }
 
-function ImageSlot({ label, image, round, onPress }: { label: string; image?: ImageSource; round?: boolean; onPress: () => void }) {
+function ImageSlot({
+  label,
+  image,
+  round,
+  onPress,
+  onDrop,
+}: {
+  label: string;
+  image?: ImageSource;
+  round?: boolean;
+  onPress: () => void;
+  /** Browser: Bild hierher ziehen (ImageDrop.tsx) */
+  onDrop: (photo: ImageSource) => void;
+}) {
+  const drop = useImageDrop((dropped) => onDrop(dropped[0]));
+  const box = round ? styles.slotRound : styles.slotWide;
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={t('{label} wählen', { label: t(label) })} style={styles.slot}>
-      <View style={[round ? styles.slotRound : styles.slotWide, styles.slotBox]}>
+    <Pressable ref={drop.dropRef} onPress={onPress} accessibilityRole="button" accessibilityLabel={t('{label} wählen', { label: t(label) })} style={styles.slot}>
+      <View style={[box, styles.slotBox]}>
         {image ? <Image source={image} style={StyleSheet.absoluteFill} contentFit="cover" /> : <Text style={styles.plus}>+</Text>}
+        {drop.dragging ? <DropRing radius={box.borderRadius as number} /> : null}
       </View>
       <Text style={styles.meta}>{label}</Text>
     </Pressable>

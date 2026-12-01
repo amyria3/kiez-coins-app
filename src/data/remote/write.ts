@@ -171,6 +171,9 @@ export type NewChallenge = {
   /** Nur „Nur ein Bild“: Text auf dem Foto (Migration 20261029000200). `null` löscht ihn im Entwurf. */
   photoText?: PhotoText | null;
   participation?: Participation;
+  /** Post fürs Schaufenster: gleich beim Anlegen zugeordnet, nicht erst danach (Daria, 2026-12-01; sonst bliebe er
+   * bei einem Fehler im zweiten Schritt ein öffentlicher Kiez-Post). Die Policy „Schaufenster-Posts anlegen“ prüft das Recht. */
+  showcaseId?: string;
 };
 
 /**
@@ -292,6 +295,7 @@ export async function createChallenge(userId: string, draft: NewChallenge): Prom
           ...seriesFields(draft.series),
           ...(draft.private ? { visibility: 'private' } : {}),
           ...(draft.veryPrivate ? { very_private: true } : {}),
+          ...(draft.showcaseId ? { showcase_id: draft.showcaseId } : {}),
           ...(draft.localOnly && !draft.private ? { local_only: true } : {}),
           ...photoTextFields(draft.type, draft.photoText),
           ...(draft.type === 'photo' ? {} : participationFields(draft.participation)),

@@ -15,7 +15,7 @@ import { useFriendRequests, useUnreadMessages } from '../data/chat';
 import { useRoutineEnabled } from '../data/routine';
 import { countButton } from '../data/remote';
 import { useModes } from '../data/features';
-import { cardShowcaseOf, useMyShowcases, useShowcaseOffered } from '../data/showcase';
+import { cardShowcaseOf, currentOwnShowcaseOf, useMyShowcases, useShowcaseOffered } from '../data/showcase';
 import { Icon, LINE_SCALE, type IconName } from './icons/Icon';
 import { CrownIcon } from './icons/Brand';
 import { WORDMARK_BOTTOM, WORDMARK_LEFT, WORDMARK_LETTERS, WORDMARK_RIGHT, WORDMARK_TOP } from './icons/wordmarkLetters';
@@ -285,7 +285,7 @@ export function DesktopFrame({ children }: { children: ReactNode }) {
   const stageMax = width + (asideOn ? asideW + 2 * GRID - PAGE_GUTTER_DESK + grow : tail);
   return (
     <View style={styles.window}>
-    <View style={[styles.frame, nav && styles.frameGrid, nav && grow ? { maxWidth: DESKTOP_FRAME_MAX + 2 * grow } : null]}>
+    <View style={[styles.frame, nav && styles.frameGrid, nav && grow ? { maxWidth: DESKTOP_FRAME_MAX + 2 * grow } : null, nav && labels && !asideOn && styles.frameNoAside]}>
       {nav ? <Sidebar wide={labels} grow={grow} /> : null}
       {/* Ab 1200 px ein festes Raster (Designprinzipien 2026-11-29): Seitenleiste, Inhalt und rechte Spalte liegen je
           48 px auseinander. Hat die Seite rechts etwas, füllt der Inhalt den Platz bis dorthin, damit zwischen Inhalt
@@ -345,7 +345,7 @@ function Sidebar({ wide, grow = 0 }: { wide: boolean; grow?: number }) {
   // Nach dem Bearbeiten eines Schaufensters neu fragen, ob es die Digitale Visitenkarte gibt
   const showcases = useMyShowcases(under(pathname, ['/schaufenster']) ? pathname : '');
   const card = cardShowcaseOf(showcases);
-  const ownShowcase = showcases?.[0];
+  const ownShowcase = currentOwnShowcaseOf(showcases);
   const side = sideAreaOf(pathname, showcases?.map((s) => s.id) ?? [], card?.id);
   const active = side ?? state?.active ?? areaOf(pathname);
   const routineActive = !side && (state?.routineActive ?? pathname.startsWith('/routine'));
@@ -590,12 +590,17 @@ export const GRID = space[48];
 /** Zeile 2 des Rasters: 28 px Rand, 48 px Schalter, 48 px Abstand. Hier beginnen „Posten“, der Inhalt und die rechte Spalte. */
 /** Seitenrand am Desktop (`usePageGutter`, Rolle `gutter` der Klasse Weit) */
 const PAGE_GUTTER_DESK = gapsFor(1).gutter;
+const OPTICAL_SHIFT = space[24];
 const ROW_TWO = space[24] + space[4] + space[48] + GRID;
 
 const styles = themed(() => StyleSheet.create({
   window: { flex: 1, backgroundColor: color.bg.screen, ...groundStyle },
   frame: { flex: 1, flexDirection: 'row', backgroundColor: color.bg.screen, ...groundStyle },
   // Sehr breite Fenster: Das Raster bleibt gleich, das Ganze steht mittig (wie bei großen Netzwerken üblich)
+  // Ohne rechte Spalte wirkt rechts mehr Luft, obwohl beide Seiten gleich sind (Daria, 2026-12-01: „nur ist rechts mehr
+  // platz als links?“, dann „Ja, gib dieser Layout Vorlage etwas padding“): optischer Ausgleich, das Ganze rückt 24 px
+  // nach rechts (48 links, mittig verteilt)
+  frameNoAside: { paddingLeft: OPTICAL_SHIFT * 2 },
   frameGrid: { width: '100%', maxWidth: DESKTOP_FRAME_MAX, alignSelf: 'center', justifyContent: 'center' },
   stage: { flex: 1, flexDirection: 'row', justifyContent: 'center' },
   // Über der rechten Spalte: Was aus dem Inhalt herausragt, z. B. die verschobene Pille „Kalender“, liegt darüber und

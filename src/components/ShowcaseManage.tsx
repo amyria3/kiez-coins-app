@@ -5,7 +5,7 @@ import { t } from '../data/texts';
 import { themed, color, size, space, text } from '../theme/tokens';
 import { FloatingMenu, type Rect } from './FloatingMenu';
 import { Icon } from './icons/Icon';
-import type { IconName } from './icons/svgs';
+import { BadgeButton } from './ListToggle';
 import { Text } from './T';
 
 export type ManageItem = { label: string; onPress: () => void };
@@ -20,15 +20,12 @@ export function ManageButton({
   items,
   style,
   dots,
-  icon = 'more',
   label = 'Schaufenster verwalten',
   openRef,
 }: {
   items: ManageItem[];
   style?: object;
   dots?: string;
-  /** Zeichen im Knopf statt der drei Punkte, z. B. der Stift für „Verwalten“ im Kopf des Schaufensters (Daria, 01.12.2026) */
-  icon?: IconName;
   label?: string;
   /** Öffnet das Menü von außen, z. B. beim Tippen auf eine erledigte Karte (Daria, 2026-11-13) */
   openRef?: { current: (() => void) | null };
@@ -42,15 +39,21 @@ export function ManageButton({
   return (
     <>
       <View ref={button} collapsable={false} style={style}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t(label)}
-          hitSlop={8}
-          onPress={open}
-          style={({ pressed }) => [dots ? styles.dots : styles.button, pressed && styles.pressed]}
-        >
-          {dots ? <Icon name={icon} color={dots} size={14} /> : <Text style={styles.label}>Verwalten</Text>}
-        </Pressable>
+        {dots ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t(label)}
+            hitSlop={8}
+            onPress={open}
+            style={({ pressed }) => [styles.dots, pressed && styles.pressed]}
+          >
+            <Icon name="more" color={dots} size={14} />
+          </Pressable>
+        ) : (
+          // Pille mit Rand und Zeichen nach dem Text wie „Gruppe verwalten“; drei Punkte, weil sie ein Menü öffnet
+          // (Daria, 01.12.2026: „immer noch inkonsistenterweise ohne Stroke und ohne Icon“)
+          <BadgeButton label="Verwalten" icon="more" accessibilityLabel={t(label)} onPress={open} />
+        )}
       </View>
       <Modal visible={!!anchor} transparent animationType="fade" statusBarTranslucent navigationBarTranslucent onRequestClose={close}>
         <Pressable style={StyleSheet.absoluteFill} onPress={close} accessibilityLabel={t('Menü schließen')} />
@@ -96,13 +99,7 @@ export function EditButton({ ink, label, onPress, style }: { ink: string; label:
 }
 
 const styles = themed(() => StyleSheet.create({
-  button: {
-    minHeight: size.touchTarget,
-    justifyContent: 'center',
-    paddingHorizontal: space[12],
-  },
   dots: { width: 34, height: 34, alignItems: 'center', justifyContent: 'center' },
-  label: { ...text.captionStrong, color: color.text.primary, textDecorationLine: 'underline' },
   pressed: { opacity: 0.6 },
   menuItem: { position: 'relative', minHeight: size.touchTarget, justifyContent: 'center', paddingHorizontal: space[16] },
   menuText: { ...text.bodyLarge, color: color.text.primary },

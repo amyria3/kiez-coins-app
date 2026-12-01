@@ -114,7 +114,9 @@ export function GearsLoader({
         const fall = (box.height - (g.y + g.h - box.y)) * scale + exitFloor;
         const fallRange = [start, start + 0.12, start + 0.22];
         const range = [start + 0.27, start + 0.6];
-        const turns = (dir * exitDistance) / (Math.PI * g.w * scale);
+        // Ohne Fenstergröße (z. B. verborgener Browser-Tab mit 0 × 0) wäre das NaN und `interpolate` bricht die ganze Seite ab
+        const roll = Math.PI * g.w * scale;
+        const turns = roll > 0 && Number.isFinite(exitDistance) ? (dir * exitDistance) / roll : 0;
         return (
           <Animated.View
             key={i}
