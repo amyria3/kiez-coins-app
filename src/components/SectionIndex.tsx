@@ -19,10 +19,14 @@ import { Text } from './T';
  * hier mit ihrem Text an. So zeigt die Liste immer genau die Überschriften, die auf der Seite stehen, in derselben
  * Reihenfolge und Sprache. Abschnitte, die gerade nicht da sind, fehlen auch in der Liste.
  * `SubScreen` (Screen.tsx) stellt das bereit, `NavigationBar` zeigt Icon und Liste ab zwei Abschnitten.
+ *
+ * Wiederholen sich die Abschnitte, weil eine Seite mehrere Dinge gleicher Art zeigt (z. B. zwei eigene Schaufenster),
+ * meldet sich auch der Name jedes Dings als Gruppe an (`group`). Die Liste setzt ihn über seine Abschnitte, sonst stünde
+ * dieselbe Folge zweimal ohne Unterschied da (Daria, 01.12.2026).
  */
 
 /** Die Überschrift selbst ist das Sprungziel */
-type Entry = { key: number; title: string; view: RefObject<RNText | null> };
+type Entry = { key: number; title: string; view: RefObject<RNText | null>; group?: boolean };
 type Registry = { entries: Entry[]; add: (entry: Entry) => () => void; update: (key: number, title: string) => void };
 
 const SectionIndexContext = createContext<Registry | null>(null);
@@ -45,8 +49,11 @@ export function SectionIndexProvider({ children }: { children: ReactNode }) {
 
 let nextKey = 1;
 
-/** Für Abschnittsüberschriften: meldet den Abschnitt mit seinem Titel an und liefert die Ref für den Sprung. */
-export function useSectionHeading(title: string, enabled: boolean): RefObject<RNText | null> {
+/**
+ * Für Abschnittsüberschriften: meldet den Abschnitt mit seinem Titel an und liefert die Ref für den Sprung.
+ * `group`: Name, der mehrere folgende Abschnitte zusammenfasst (siehe oben).
+ */
+export function useSectionHeading(title: string, enabled: boolean, group = false): RefObject<RNText | null> {
   const registry = useContext(SectionIndexContext);
   const view = useRef<RNText>(null);
   const key = useRef(0);
@@ -55,7 +62,7 @@ export function useSectionHeading(title: string, enabled: boolean): RefObject<RN
   useEffect(() => {
     if (!enabled || !add) return;
     key.current = nextKey++;
-    return add({ key: key.current, title, view });
+    return add({ key: key.current, title, view, group });
     // Der Titel ändert sich über `update`, ohne den Abschnitt neu anzumelden
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [enabled, add]);
@@ -179,7 +186,7 @@ export function SectionIndexMenu({
                   style={({ pressed }) => [styles.item, pressed && styles.pressed]}
                 >
                   <View style={[styles.rail, active && { backgroundColor: accent }]} />
-                  <Text style={[styles.itemText, active && { color: accent }]} numberOfLines={2}>
+                  <Text noTranslate={entry.group} style={[entry.group ? styles.groupText : styles.itemText, active && { color: accent }]} numberOfLines={2}>
                     {entry.title}
                   </Text>
                 </Pressable>
@@ -195,8 +202,10 @@ export function SectionIndexMenu({
 /**
  * Am Desktop ab 1200 px steht die Liste fest in der rechten Spalte, ohne Kasten, auf der Linie des Inhalts
  * (Daria, 2026-11-28: „Again weird Raster“). Icon und Menü im Kopf entfallen dort.
+ * `title` benennt darüber, was die Seite ist, z. B. „Schaufenster verwalten“ (Daria, 01.12.2026). Er steht in der
+ * Schrift der Abschnittsüberschriften, auf derselben Linie wie die Überschrift links.
  */
-export function SectionIndexAside({ entries }: { entries: Entry[] }) {
+export function SectionIndexAside({ entries, title }: { entries: Entry[]; title?: string }) {
   const [items, setItems] = useState<Measured[] | null>(null);
   useEffect(() => {
     let alive = true;
@@ -218,16 +227,21 @@ export function SectionIndexAside({ entries }: { entries: Entry[] }) {
   }, [entries]);
   return (
     <View style={styles.aside}>
+      {title ? (
+        <Text style={styles.asideTitle} accessibilityRole="header">
+          {title}
+        </Text>
+      ) : null}
       <Text style={styles.caption}>Auf dieser Seite</Text>
       <View accessibilityRole="menu">
-        {(items ?? []).map(({ entry }) => (
+        {(items ?? []).map(({ entry }, i) => (
           <Pressable
             key={entry.key}
             onPress={() => scrollIntoView(entry.view.current as unknown as View | null)}
             accessibilityRole="menuitem"
-            style={({ pressed }) => [styles.asideItem, pressed && styles.pressed]}
+            style={({ pressed }) => [styles.asideItem, entry.group && i > 0 && styles.groupGap, pressed && styles.pressed]}
           >
-            <Text style={styles.itemText} numberOfLines={2}>
+            <Text noTranslate={entry.group} style={entry.group ? styles.groupText : styles.itemText} numberOfLines={2}>
               {entry.title}
             </Text>
           </Pressable>
@@ -259,4 +273,9 @@ const styles = themed(() => StyleSheet.create({
   aside: { gap: space[8] },
   asideItem: { minHeight: 36, justifyContent: 'center' },
   itemText: { ...text.bodySm, color: color.text.primary, flexShrink: 1, paddingVertical: space[6] },
+  // Name über seinen Abschnitten: dieselbe Größe, halbfett, mit Luft zur vorigen Gruppe
+  groupText: { ...text.labelSm, color: color.text.primary, flexShrink: 1, paddingVertical: space[6] },
+  groupGap: { marginTop: space[12] },
+  // Benennt die Seite über der Liste; der Abstand darunter trennt Titel und Liste deutlicher als die Einträge
+  asideTitle: { ...text.settingsHeading, color: color.text.primary, marginBottom: space[8] },
 }));
