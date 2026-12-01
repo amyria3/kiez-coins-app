@@ -22,7 +22,6 @@ export function ManageButton({
   dots,
   label = 'Schaufenster verwalten',
   openRef,
-  iconSize = 14,
 }: {
   items: ManageItem[];
   style?: object;
@@ -30,8 +29,6 @@ export function ManageButton({
   label?: string;
   /** Öffnet das Menü von außen, z. B. beim Tippen auf eine erledigte Karte (Daria, 2026-11-13) */
   openRef?: { current: (() => void) | null };
-  /** Größe der Punkte; in der Kopfzeile `size.icon` wie die übrigen Kopfzeilen (Post-Ansicht) */
-  iconSize?: number;
 }) {
   const button = useRef<View>(null);
   const [anchor, setAnchor] = useState<Rect | null>(null);
@@ -50,12 +47,15 @@ export function ManageButton({
             onPress={open}
             style={({ pressed }) => [styles.dots, pressed && styles.pressed]}
           >
-            <Icon name="more" color={dots} size={iconSize} />
+            {/* Überall `size.icon` wie Stift und Punkte in der Post-Ansicht (Daria, 01.12.2026: „Punkte kaum sichtbar“, „Der Stift
+                ist etwas klein“); vorher 14 */}
+            <Icon name="more" color={dots} size={size.icon} />
           </Pressable>
         ) : (
           // Pille mit Rand und Zeichen nach dem Text wie „Gruppe verwalten“; drei Punkte, weil sie ein Menü öffnet
-          // (Daria, 01.12.2026: „immer noch inkonsistenterweise ohne Stroke und ohne Icon“)
-          <BadgeButton label="Verwalten" icon="more" accessibilityLabel={t(label)} onPress={open} />
+          // (Daria, 01.12.2026: „immer noch inkonsistenterweise ohne Stroke und ohne Icon“). Die Aufschrift sagt, was
+          // verwaltet wird, z. B. „Schaufenster verwalten“ (Daria, 01.12.2026: „kann hier stehen, was genau verwalten?“)
+          <BadgeButton label={label} icon="more" onPress={open} />
         )}
       </View>
       <Modal visible={!!anchor} transparent animationType="fade" statusBarTranslucent navigationBarTranslucent onRequestClose={close}>
@@ -87,7 +87,7 @@ export function ManageButton({
  * Punkte, damit beide an denselben Stellen sitzen. Regel: Stift = direkt bearbeiten, drei Punkte = Menü mit mehreren
  * Einträgen, Zahnrad = Einstellungen auf eigener Seite.
  */
-export function EditButton({ ink, label, onPress, style, iconSize = 14 }: { ink: string; label: string; onPress: () => void; style?: object; iconSize?: number }) {
+export function EditButton({ ink, label, onPress, style }: { ink: string; label: string; onPress: () => void; style?: object }) {
   return (
     <Pressable
       accessibilityRole="button"
@@ -96,7 +96,7 @@ export function EditButton({ ink, label, onPress, style, iconSize = 14 }: { ink:
       onPress={onPress}
       style={({ pressed }) => [styles.dots, style, pressed && styles.pressed]}
     >
-      <Icon name="pencil" color={ink} size={iconSize} />
+      <Icon name="pencil" color={ink} size={size.icon} />
     </Pressable>
   );
 }

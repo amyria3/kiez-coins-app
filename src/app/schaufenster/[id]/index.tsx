@@ -235,7 +235,7 @@ export default function ShowcaseScreen() {
       navigation="back"
       onLeadingPress={goBack}
       header={
-        <NavigationBar title={title} variant="back" onLeadingPress={goBack} trailing={manage.length ? <Actions ink={color.text.primary} items={manage} label="Schaufenster verwalten" editLabel="Alle Inhalte bearbeiten" style={styles.headActions} iconSize={size.icon} /> : undefined} />
+        <NavigationBar title={title} variant="back" onLeadingPress={goBack} trailing={manage.length ? <Actions ink={color.text.primary} items={manage} label="Schaufenster verwalten" editLabel="Alle Inhalte bearbeiten" style={styles.headActions} /> : undefined} />
       }
     >
       <View style={styles.page}>
@@ -783,27 +783,13 @@ function Pill({
  * Stift und öffnet direkt das Formular. Alles Weitere steht in drei Punkten daneben, „Bearbeiten“ dort nicht noch einmal.
  * Gibt es nur Bearbeiten, steht nur der Stift.
  */
-function Actions({
-  items,
-  ink,
-  label,
-  editLabel,
-  style,
-  iconSize,
-}: {
-  items: ManageItem[];
-  ink: string;
-  label: string;
-  editLabel: string;
-  style?: StyleProp<ViewStyle>;
-  iconSize?: number;
-}) {
+function Actions({ items, ink, label, editLabel, style }: { items: ManageItem[]; ink: string; label: string; editLabel: string; style?: StyleProp<ViewStyle> }) {
   const edit = items.find((i) => EDIT_LABELS.has(i.label));
   const rest = items.filter((i) => i !== edit);
   return (
     <View style={[styles.actions, style]}>
-      {edit ? <EditButton ink={ink} label={editLabel} onPress={edit.onPress} iconSize={iconSize} /> : null}
-      {rest.length ? <ManageButton dots={ink} items={rest} label={label} iconSize={iconSize} /> : null}
+      {edit ? <EditButton ink={ink} label={editLabel} onPress={edit.onPress} /> : null}
+      {rest.length ? <ManageButton dots={ink} items={rest} label={label} /> : null}
     </View>
   );
 }
@@ -882,7 +868,8 @@ const styles = themed(() => StyleSheet.create({
   page: { gap: space[32] },
   // Kopf ohne Kasten wie auf der Webseite (Daria, 2026-11-17)
   head: { gap: space[16] },
-  manageBottom: { alignSelf: 'center' },
+  // Rechtsbündig: Verwalten steht rechts am Ding (Daria, 01.12.2026: „Kann das bitte rechtsbündig stehen“)
+  manageBottom: { alignSelf: 'flex-end' },
   cover: { width: '100%', aspectRatio: 16 / 9, borderRadius: radius.md },
   // Logo rechtsbündig im Ausschnitt des Titelbilds wie im Web (Daria, 2026-11-17)
   logo: {
@@ -945,8 +932,9 @@ const styles = themed(() => StyleSheet.create({
   slotAlone: { alignSelf: 'stretch', maxWidth: 560 },
   // Stift und Punkte nebeneinander, Flächen ohne Abstand: Die Zeichen stehen so 20 px auseinander
   actions: { flexDirection: 'row', alignItems: 'center' },
-  // Kopf: Die Kopfzeile rückt Knöpfe rechts schon bündig, kein eigener Versatz
-  headActions: {},
+  // Kopf: Die Kopfzeile lässt einen Textknopf 12 über die Kante ragen; die Punkte füllen ihr Feld fast ganz, also 4
+  // zurück, damit ihr rechter Punkt auf der Kante steht (Daria, 01.12.2026: „nicht bündig“)
+  headActions: { marginRight: space[4] },
   gridDesk: { gap: space[16], paddingTop: space[6] },
   gridRow: { flexDirection: 'row', alignItems: 'stretch', gap: space[16] },
   gridCell: { flex: 1, minWidth: 0 },
