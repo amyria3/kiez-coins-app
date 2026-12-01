@@ -7,12 +7,12 @@ import { AvatarCropper } from '../../../components/AvatarCropper';
 import { Button } from '../../../components/Button';
 import { FieldGroup, Notice, QuestionHint } from '../../../components/Content';
 import { choosePhoto, CopyField, PHONE_FIELD, SwitchRow, TextField } from '../../../components/Form';
-import { DropRing, useImageDrop } from '../../../components/ImageDrop';
 import { usePhotoCrop } from '../../../components/PhotoCropper';
 import { PHONE_PATTERN } from '../../../data/digitalCard.mjs';
 import { ColorWheel } from '../../../components/ColorWheel';
 import { scrollIntoView } from '../../../components/Nudge';
 import { PostersAlone } from '../../../components/showcase/PostersAlone';
+import { ImageSlot } from '../../../components/showcase/ImageSlot';
 import { InviteToGroup } from '../../../components/showcase/InviteToGroup';
 import type { SettingsArea } from '../../../components/showcase/ShowcaseSettingsRows';
 import { RichTextField } from '../../../components/RichText';
@@ -782,33 +782,6 @@ function PagePreview({ bg, name, about, kiez, cover, logo }: { bg: string; name:
   );
 }
 
-function ImageSlot({
-  label,
-  image,
-  round,
-  onPress,
-  onDrop,
-}: {
-  label: string;
-  image?: ImageSource;
-  round?: boolean;
-  onPress: () => void;
-  /** Browser: Bild hierher ziehen (ImageDrop.tsx) */
-  onDrop: (photo: ImageSource) => void;
-}) {
-  const drop = useImageDrop((dropped) => onDrop(dropped[0]));
-  const box = round ? styles.slotRound : styles.slotWide;
-  return (
-    <Pressable ref={drop.dropRef} onPress={onPress} accessibilityRole="button" accessibilityLabel={t('{label} wählen', { label: t(label) })} style={styles.slot}>
-      <View style={[box, styles.slotBox]}>
-        {image ? <Image source={image} style={StyleSheet.absoluteFill} contentFit="cover" /> : <Text style={styles.plus}>+</Text>}
-        {drop.dragging ? <DropRing radius={box.borderRadius as number} /> : null}
-      </View>
-      <Text style={styles.meta}>{label}</Text>
-    </Pressable>
-  );
-}
-
 /**
  * Ergebnis der Kartensuche unter dem Feld „Adresse“ (2026-11-23). Gefunden: Die Person sieht, welchen Ort die Karte
  * meint, und bestätigt ihn, denn die Suche trifft manchmal daneben. Sonst bleibt „als Text speichern“: Die Seite zeigt
@@ -860,11 +833,6 @@ const styles = themed(() => StyleSheet.create({
   addressBlock: { gap: space[12] },
   addressCheck: { gap: space[8] },
   pictures: { flexDirection: 'row', alignItems: 'flex-start', gap: space[16] },
-  slot: { alignItems: 'center', gap: space[4] },
-  slotBox: { overflow: 'hidden', backgroundColor: color.bg.surface, alignItems: 'center', justifyContent: 'center' },
-  slotRound: { width: 80, height: 80, borderRadius: 40 },
-  slotWide: { width: 160, height: 90, borderRadius: radius.md },
-  plus: { ...text.title, color: color.text.secondary },
   meta: { ...text.caption, color: color.text.secondary },
   row: { flexDirection: 'row', alignItems: 'center', gap: space[12] },
   name: { ...text.body, flex: 1, color: color.text.primary },

@@ -55,7 +55,12 @@ export function CardActions({ showcase: s, viewer, origin, canBefriend, followin
   const [copied, setCopied] = useState(false);
   // Steht die Mail nur auf der Karte, geht „Kontakt schicken“ trotzdem an sie (public_showcase meldet contact_mail)
   const hasContactMail = isEmail(s.email ?? '') || !!s.contactMail;
-  const actions = cardActions({ viewer, origin, hasContactMail, canBefriend, following });
+  // Personenkarte (2026-12-01): Die Mails mit der Karte kennen die Person noch nicht und schicken die Karte des
+  // Schaufensters. Bis sie es tun, fehlen die Knöpfe, die eine Karte per Mail verschicken.
+  const actions = cardActions({ viewer, origin, hasContactMail, canBefriend, following }).filter(
+    (a) => !s.person || (a.id !== 'addContact' && a.id !== 'mail' && a.id !== 'mailSelf'),
+  );
+  const cardName = s.person ? s.person.name : s.name;
   // Mit dem Schlüssel der Karte, sobald er bekannt ist: Nur so stehen auch die Angaben darauf, die nur auf der Karte
   // stehen (Daria, 2026-12-01). Der QR-Code führt zur Ansicht mit Kennung der Begegnung: Wer ihn scannt, hat das Team
   // getroffen.
@@ -88,7 +93,7 @@ export function CardActions({ showcase: s, viewer, origin, canBefriend, followin
                 key={id}
                 label={label(id)}
                 variant={variant}
-                onPress={() => shareLink({ title: t('Digitale Visitenkarte von {name}', { name: s.name }), text: t('Digitale Visitenkarte von {name}', { name: s.name }), url: link })}
+                onPress={() => shareLink({ title: t('Digitale Visitenkarte von {name}', { name: cardName }), text: t('Digitale Visitenkarte von {name}', { name: cardName }), url: link })}
               />
             );
           case 'copyLink':
@@ -487,7 +492,7 @@ function SaveContact({ showcase: s, met, onCancel }: { showcase: Showcase; met: 
   const [done, setDone] = useState(false);
 
   const save = () => {
-    saveVcard(showcaseVcard(s, { place, note }), `${s.slug}.vcf`);
+    saveVcard(showcaseVcard(s, { place, note }), s.person ? `${s.slug}-${s.person.slug}.vcf` : `${s.slug}.vcf`);
     countShowcaseVisit(s.slug, 'save');
     setDone(true);
   };
@@ -502,7 +507,7 @@ function SaveContact({ showcase: s, met, onCancel }: { showcase: Showcase; met: 
       <Text style={styles.meta}>
         {t(met ? 'Das Datum wird automatisch ergänzt. Ort und Notiz stehen nur in Deinem Adressbuch.' : 'Das Datum wird automatisch ergänzt. Die Notiz steht nur in Deinem Adressbuch.')}
       </Text>
-      {done ? <Notice message={t('Dein Handy bietet jetzt an, {name} als neuen Kontakt anzulegen.', { name: s.name })} onClose={() => setDone(false)} /> : null}
+      {done ? <Notice message={t('Dein Handy bietet jetzt an, {name} als neuen Kontakt anzulegen.', { name: s.person ? s.person.name : s.name })} onClose={() => setDone(false)} /> : null}
     </View>
   );
 }

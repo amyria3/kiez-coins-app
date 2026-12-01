@@ -10,6 +10,7 @@ import { cardOrigin } from '../../../data/cardActions.mjs';
 import { cleanCardKey } from '../../../data/cardOnly.mjs';
 import { acceptsFriends, loadPublicShowcase, showcasePublicLink, type Showcase } from '../../../data/showcase';
 import { countShowcaseVisit } from '../../../data/showcaseCard';
+import { loadTeamCardByKey, withPerson } from '../../../data/teamCards';
 import { useWideWeb, WEB_WIDE_FROM, WEB_WIDE_MAX_WIDTH } from '../../../theme/layout';
 import { themed, color, space, groundStyle } from '../../../theme/tokens';
 import { useLook } from '../../../theme/look';
@@ -22,12 +23,14 @@ import { useLook } from '../../../theme/look';
  * - Gast: Kontakt speichern, schicken und tauschen, QR-Code, Mail, folgen über die Anmeldung.
  * - `?k=`: Schlüssel der Karte (Daria, 2026-12-01). Nur damit stehen auch die Angaben darauf, die nur auf der Karte
  *   stehen (Migration 20261201000700). Er geht bei der Weiterleitung für Angemeldete mit.
+ * - `s/[slug]/[person]` ist dieselbe Seite für die Karte einer Person im Team (Daria, 2026-12-01, Migration
+ *   20261201000800). Ohne gültigen Schlüssel zeigt sie nur die Karte des Schaufensters, ohne Angaben der Person.
  * - `?als=team`: Das Team öffnet die Karte aus der App im Browser ohne Anmeldung (Schaufenster › „Im Web ansehen“).
  *   Die Kennung ist kein Schutz: Wer sie von Hand anhängt, sieht nur die Knöpfe zum Weitergeben.
  */
 export default function PublicBusinessCard() {
   useLook();
-  const { slug, von, via, als, k } = useLocalSearchParams<{ slug: string; von?: string; via?: string; als?: string; k?: string }>();
+  const { slug, person, von, via, als, k } = useLocalSearchParams<{ slug: string; person?: string; von?: string; via?: string; als?: string; k?: string }>();
   const key = cleanCardKey(k);
   const router = useRouter();
   const { session } = useAuth();
@@ -42,8 +45,15 @@ export default function PublicBusinessCard() {
 
   useEffect(() => {
     if (!slug) return;
-    loadPublicShowcase(String(slug).toLowerCase(), key).then(setShowcase, () => setShowcase(null));
-  }, [slug, key]);
+    const load = async () => {
+      // Personenkarte: Der Schlüssel entscheidet, nicht der Kurzname in der Adresse
+      const card = person ? await loadTeamCardByKey(key) : null;
+      const found = card && 'person' in card ? card : null;
+      const s = await loadPublicShowcase(found ? found.showcaseSlug : String(slug).toLowerCase(), found ? key : person ? undefined : key);
+      return s ? withPerson(s, found?.person) : s;
+    };
+    load().then(setShowcase, () => setShowcase(null));
+  }, [slug, person, key]);
   // „Anfreunden“ kommt nach, damit die Karte nicht darauf wartet
   useEffect(() => {
     if (!showcase || session) return;
@@ -89,7 +99,13 @@ export default function PublicBusinessCard() {
       <Redirect
         href={{
           pathname: '/schaufenster/[id]/visitenkarte',
-          params: { id: s.id, ...(via === 'karte' ? { via } : {}), ...(von === 'schaufenster' ? { von } : {}), ...(key ? { k: key } : {}) },
+          params: {
+            id: s.id,
+            ...(via === 'karte' ? { via } : {}),
+            ...(von === 'schaufenster' ? { von } : {}),
+            ...(key && (!person || s.person) ? { k: key } : {}),
+            ...(s.person ? { person: s.person.slug } : {}),
+          },
         }}
       />
     );

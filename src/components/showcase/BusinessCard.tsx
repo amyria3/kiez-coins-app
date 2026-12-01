@@ -12,6 +12,10 @@ type Props = ComponentProps<typeof CardActions> & {
   notice?: ReactNode;
   /** Desktop (Daria, 2026-11-28): Karte links in 620 px, Hinweis und Knöpfe rechts daneben in 340 px, 40 px Abstand */
   wide?: boolean;
+  /** Hinweis fürs Team über den Knöpfen statt des Standardsatzes, z. B. auf der eigenen Personenkarte */
+  teamNote?: string;
+  /** Unter den Knöpfen, z. B. die eigenen Karten im Team (TeamCards.tsx) */
+  after?: ReactNode;
 };
 
 /**
@@ -20,16 +24,17 @@ type Props = ComponentProps<typeof CardActions> & {
  * Karte, Hinweis fürs Team, Abstände und Knöpfe kommen nur von hier. Welche Knöpfe erscheinen, entscheidet
  * data/cardActions.mjs nach Betrachter:in und Herkunft.
  */
-export function BusinessCard({ notice, wide, ...actions }: Props) {
+export function BusinessCard({ notice, wide, teamNote, after, ...actions }: Props) {
   const side = (
     <>
       {actions.viewer === 'team' ? (
         <Text style={styles.body}>
-          {t('So sieht Eure Digitale Visitenkarte aus. Ändern kannst Du die Angaben unter „Inhalte bearbeiten“.')}
+          {teamNote ?? t('So sieht Eure Digitale Visitenkarte aus. Ändern kannst Du die Angaben unter „Inhalte bearbeiten“.')}
         </Text>
       ) : null}
       {notice}
       <CardActions {...actions} />
+      {after}
     </>
   );
   if (wide) {
