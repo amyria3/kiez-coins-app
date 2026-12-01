@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Pressable, StyleSheet, View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { Text } from './T';
@@ -33,7 +33,10 @@ type ButtonProps = {
   whyDisabled?: () => void;
   /** Läuft gerade: kleine Zahnräder vor der Beschriftung, Tippen ohne Wirkung */
   busy?: boolean;
-  /** Icon vor der Beschriftung, in der Farbe der Beschriftung. Ausnahme `this-way`: steht dahinter (Daria, 01.12.2026) */
+  /**
+   * Icon hinter der Beschriftung, in ihrer Farbe: „Icon immer nach dem Label“ (Daria, 01.12.2026). Ausnahme: das
+   * gespiegelte Icon (`iconFlip`, Hand zurück bei „Zurück zum Feed“) zeigt nach hinten und steht davor.
+   */
   icon?: IconName;
   /** Icon waagerecht spiegeln (Hand nach links für „Zurück zum Feed“) */
   iconFlip?: boolean;
@@ -53,8 +56,8 @@ type ButtonProps = {
 };
 
 export function Button({ label: original, onPress: press, onPressIn, variant = 'primary', disabled: off, whyDisabled, busy, icon, iconFlip, iconEnd, style, autoFocus, progress }: ButtonProps) {
-  // Die Hand nach vorn steht immer hinter der Beschriftung (Daria, 01.12.2026), die gespiegelte („Zurück“) davor
-  const handAfter = icon === 'this-way' && !iconFlip;
+  // Icon immer nach dem Label (Daria, 01.12.2026); nur das gespiegelte („Zurück“) zeigt nach hinten und steht davor
+  const iconAfter = !!icon && !iconFlip;
   // Mit Erklärung bleibt der Button tippbar, sieht aber deaktiviert aus
   const explains = !!off && !!whyDisabled;
   const disabled = (off && !explains) || !!busy;
@@ -121,12 +124,29 @@ export function Button({ label: original, onPress: press, onPressIn, variant = '
       {box && (v.fill || v.line) ? <HandShape w={box.w} h={box.h} fill={v.fill} line={v.line} /> : null}
       {box && progress && !v.fill ? <ShapeFill w={box.w} h={box.h} color={v.label} progress={progress} /> : null}
       <View style={styles.row}>
-        {busy ? <GearsLoader size={22} tint={v.label} only={SMALL_GEARS} /> : icon && !handAfter ? <Icon name={icon} size={22} color={v.label} flip={iconFlip} /> : null}
+        {busy ? (
+          <IconSlot><GearsLoader size={22} tint={v.label} only={SMALL_GEARS} /></IconSlot>
+        ) : icon && !iconAfter ? (
+          <IconSlot><Icon name={icon} size={22} color={v.label} flip={iconFlip} /></IconSlot>
+        ) : null}
         <Text style={[v.filled ? text.buttonDarkOnLight : text.buttonLightOnDark, styles.label, { color: v.label }]}>{label}</Text>
-        {handAfter && !busy ? <Icon name="this-way" size={22} color={v.label} /> : null}
-        {iconEnd ? <Icon name={iconEnd} size={20} color={v.label} /> : null}
+        {iconAfter && !busy ? <IconSlot><Icon name={icon} size={22} color={v.label} /></IconSlot> : null}
+        {iconEnd ? <IconSlot><Icon name={iconEnd} size={20} color={v.label} /></IconSlot> : null}
       </View>
     </Pressable>
+  );
+}
+
+/**
+ * Knöpfe sind immer 52 hoch, mit und ohne Icon (Daria, 01.12.2026, „unklar wieso unterschiedliche Breite“, Höhe
+ * gleich mit angeglichen): Das Icon zählt nicht zur Höhe der Zeile, es steht mittig über ihr und darf in die
+ * Polsterung ragen. Seine Breite bleibt Teil der Zeile.
+ */
+function IconSlot({ children }: { children: ReactNode }) {
+  return (
+    <View style={styles.iconSlot}>
+      <View style={styles.iconKeep}>{children}</View>
+    </View>
   );
 }
 
@@ -217,6 +237,9 @@ const styles = themed(() => StyleSheet.create({
     justifyContent: 'center',
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: space[8] },
+  iconSlot: { height: 0, justifyContent: 'center', overflow: 'visible' },
+  // Sonst schrumpft das Icon in der Zeile ohne Höhe auf null
+  iconKeep: { flexShrink: 0 },
   shapeFill: { position: 'absolute', left: 0, top: 0, overflow: 'hidden' },
   /**
    * Beschriftung steht mittig, waagerecht und senkrecht, auch wenn sie zweizeilig umbricht
