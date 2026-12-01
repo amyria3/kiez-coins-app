@@ -6,15 +6,17 @@ import { loadOwnTeamCard, loadTeamCards, setTeamCardEnabled } from '../../data/t
 import type { TeamCardPerson } from '../../data/showcase';
 import { t } from '../../data/texts';
 import { themed, color, space, text } from '../../theme/tokens';
-import { Button } from '../Button';
 import { FieldGroup, Notice } from '../Content';
 import { SwitchRow } from '../Form';
+import { NavList, NavRow } from '../Rows';
 import { Text } from '../T';
 
 /**
- * Eigene Karten im Team (Daria, 2026-12-01, Migration 20261201000800), unter der Karte des Schaufensters in ihrer
- * Ansicht fürs Team. Jede Person im Team legt dort ihre eigene Karte an oder öffnet sie. Die Gründer:in sieht alle
- * Karten und schaltet einzelne aus; die Angaben ändert nur die Person selbst. Ohne Migration bleibt der Abschnitt leer.
+ * Eigene Karten im Team (Daria, 2026-12-01, Migration 20261201000800). Steht unter „Schaufenster verwalten“, unter der
+ * Digitalen Visitenkarte, nicht in der Ansicht der Karte: Verwalten und Weitergeben sind getrennt (Daria, 01.12.2026:
+ * „Ästhetisch ok und Text ok aber der Ort“). Jede Person im Team legt dort ihre eigene Karte an oder öffnet sie. Die
+ * Gründer:in sieht alle Karten und schaltet einzelne aus; die Angaben ändert nur die Person selbst. Ohne Migration
+ * bleibt der Abschnitt leer.
  */
 export function TeamCards({ showcaseId, userId, founder }: { showcaseId: string; userId: string; founder: boolean }) {
   const router = useRouter();
@@ -45,14 +47,16 @@ export function TeamCards({ showcaseId, userId, founder }: { showcaseId: string;
   const open = () => router.push({ pathname: '/schaufenster/[id]/meine-karte', params: { id: showcaseId } });
 
   return (
-    <FieldGroup label={t('Eigene Karten im Team')}>
+    <FieldGroup heading label={t('Eigene Karten im Team')}>
       <View style={styles.list}>
         <Text style={styles.body}>
           {own
             ? t('Du hast eine eigene Karte mit Deinem Namen und Deinem Kontakt. Adresse, Öffnungszeiten und Logo kommen vom Schaufenster.')
             : t('Jede Person im Team kann eine eigene Karte haben, mit Namen, Rolle und eigenem Kontakt. Adresse, Öffnungszeiten und Logo kommen vom Schaufenster.')}
         </Text>
-        <Button label={own ? t('Deine Visitenkarte') : t('Eigene Visitenkarte anlegen')} variant="secondary" onPress={open} />
+        <NavList>
+          <NavRow label={own ? t('Deine Visitenkarte') : t('Eigene Visitenkarte anlegen')} onPress={open} />
+        </NavList>
         {own && !own.enabled ? <Notice variant="warning" message={t('Deine Karte ist ausgeschaltet. Wer ihren Link öffnet, sieht die Karte des Schaufensters.')} /> : null}
         {founder && others.length ? (
           <View style={styles.rows}>
