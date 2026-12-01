@@ -7,6 +7,7 @@ import { Button } from '../../components/Button';
 import { Explanation } from '../../components/Content';
 import { useDesktopContentWidth } from '../../components/DesktopNav';
 import { GroupIndex, GroupRow } from '../../components/GroupCard';
+import { GroupInvites } from '../../components/GroupInvites';
 import { FEED_WALL_WIDTH, useDesktop } from '../../theme/layout';
 import { SubScreen } from '../../components/Screen';
 import { countsTowardLimit, MAX_GROUPS } from '../../data/groups';
@@ -48,6 +49,7 @@ export default function Groups() {
         </>
       }
     >
+      <GroupInvites />
       {groups.length === 0 ? (
         <Explanation
           question="Wozu sind Gruppen?"

@@ -12,6 +12,7 @@ import { PHONE_PATTERN } from '../../../data/digitalCard.mjs';
 import { ColorWheel } from '../../../components/ColorWheel';
 import { scrollIntoView } from '../../../components/Nudge';
 import { PostersAlone } from '../../../components/showcase/PostersAlone';
+import { TeamFromFriends } from '../../../components/showcase/TeamFromFriends';
 import type { SettingsArea } from '../../../components/showcase/ShowcaseSettingsRows';
 import { RichTextField } from '../../../components/RichText';
 import { SubScreen } from '../../../components/Screen';
@@ -623,9 +624,10 @@ export default function EditShowcase() {
               />
             );
           })}
-          {!group || group.members.length <= 1 ? <PostersAlone groupId={group?.id} /> : null}
+          {group && group.members.length <= 1 ? <PostersAlone groupId={group.id} /> : null}
         </FieldGroup>
       ) : null}
+      {area === 'posten' && group ? <TeamFromFriends groupId={group.id} memberIds={group.members.map((m) => m.userId)} /> : null}
 
       {failed ? <Notice variant="warning" message={failed} /> : null}
     </SubScreen>
