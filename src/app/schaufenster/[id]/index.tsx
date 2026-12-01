@@ -50,8 +50,8 @@ import { useLook } from '../../../theme/look';
 
 /**
  * Route `schaufenster/[id]` (Daria, 2026-11-10): Kopf mit Titelbild, Logo und Angaben, darunter die 10 neuesten Posts
- * und Termine. Das Team postet und legt Termine an, die Gründer:in bearbeitet. Bei „nur für Eingeladene“ sehen
- * andere nur den Kopf und können anfragen oder einen Code eingeben.
+ * und Termine. Das Team postet und legt Termine an, die Gründer:in bearbeitet. Bei „Auf Anfrage“ sehen
+ * andere nur den Kopf (Name, Logo, Kurztext) und können anfragen oder einen Code eingeben (Daria, 2026-12-01).
  */
 export default function ShowcaseScreen() {
   useLook();
@@ -320,7 +320,7 @@ export default function ShowcaseScreen() {
 
         {access.team || access.canSee ? null : (
           <View style={styles.buttons}>
-            <Notice message="Dieses Schaufenster ist nur für eingeladene Personen. Du möchtest up to date bleiben? Frag einen Zugang für Dich an." />
+            <Notice message="Dieses Schaufenster ist auf Anfrage. Adresse, Angaben, Posts und Termine siehst Du, sobald das Team Deine Anfrage annimmt." />
             {access.request === 'requested' ? (
               <Text style={styles.meta}>Deine Anfrage ist unterwegs. Das Team meldet sich.</Text>
             ) : (
@@ -494,7 +494,7 @@ function infoCards(s: Showcase): InfoCardData[] {
 
 /**
  * Gäste ohne Anmeldung (Daria, 2026-11-24): Ist das Schaufenster öffentlich, geht es im Browser zur öffentlichen Seite
- * kiezcoins.de/s/<kurzname>. Sonst (nur für Eingeladene, offline oder in der App) sagt die Seite, dass man sich
+ * kiezcoins.de/s/<kurzname>. Sonst (auf Anfrage, offline oder in der App) sagt die Seite, dass man sich
  * anmelden muss, statt „gibt es nicht mehr“.
  */
 function GuestRedirect({ id }: { id: string }) {
