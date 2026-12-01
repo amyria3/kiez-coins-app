@@ -8,6 +8,8 @@ import { digitalCardHead } from '../../../data/actions';
 import { SubScreen } from '../../../components/Screen';
 import { PageTabBar } from '../../../components/TabBar';
 import { BusinessCard } from '../../../components/showcase/BusinessCard';
+import { CardFanBar, useCardFan } from '../../../components/showcase/CardActions';
+import { useDesktop } from '../../../theme/layout';
 import { cardOrigin } from '../../../data/cardActions.mjs';
 import { cleanCardKey } from '../../../data/cardOnly.mjs';
 import {
@@ -57,6 +59,9 @@ function ShowcaseBusinessCard() {
   const [friendable, setFriendable] = useState(false);
   const [friendResult, setFriendResult] = useState<ShowcaseFriendResult | null>(null);
   const [notice, setNotice] = useState<{ ok: boolean; message: string } | null>(null);
+  // Fächer am Handy: ein Knopf fest über der Leiste, die übrigen fächern auf (Daria, 01.12.2026)
+  const fan = useCardFan();
+  const { desktop } = useDesktop();
   // Eigene Karte im Team: entscheidet im Menü „Visitenkarte verwalten“ zwischen Öffnen und Anlegen
   const [ownCard, setOwnCard] = useState<boolean | undefined>(undefined);
   useEffect(() => {
@@ -160,13 +165,30 @@ function ShowcaseBusinessCard() {
         })
       : [];
 
+  const cardProps = {
+    showcase: s,
+    viewer: team ? ('team' as const) : ('member' as const),
+    origin,
+    following: access.following,
+    canBefriend: friendable && !access.founder && friendResult === null,
+    busy,
+    onFollow: toggleFollow,
+    onBefriend: befriend,
+    onShowcase: toShowcase,
+  };
+
   return (
     <SubScreen
       title="Digitale Visitenkarte"
       navigation="back"
       onLeadingPress={goBack}
       // Untere Leiste bleibt (Daria, 01.12.2026: „Schnellmenu nicht komplett ausblenden“)
-      tabBar={<PageTabBar here={{ kind: 'card', id: s.id }} />}
+      tabBar={
+        <>
+          {desktop ? null : <CardFanBar {...cardProps} fan={fan} />}
+          <PageTabBar here={{ kind: 'card', id: s.id }} />
+        </>
+      }
       trailing={
         manage.length ? (
           <ActionSet ink={color.text.primary} items={manage} label="Visitenkarte verwalten" editLabel="Alle Inhalte bearbeiten" style={styles.head} />
@@ -174,15 +196,8 @@ function ShowcaseBusinessCard() {
       }
     >
       <BusinessCard
-        showcase={s}
-        viewer={team ? 'team' : 'member'}
-        origin={origin}
-        following={access.following}
-        canBefriend={friendable && !access.founder && friendResult === null}
-        busy={busy}
-        onFollow={toggleFollow}
-        onBefriend={befriend}
-        onShowcase={toShowcase}
+        {...cardProps}
+        fan={desktop ? undefined : fan}
         notice={notice ? <Notice variant={notice.ok ? undefined : 'warning'} message={notice.message} onClose={() => setNotice(null)} /> : null}
         // Ansicht der Karte: nur Karte und Weitergeben, das Verwalten steht rechts oben (Daria, 01.12.2026)
         teamNote={null}
