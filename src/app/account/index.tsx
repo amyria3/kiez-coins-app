@@ -30,6 +30,7 @@ import { showcasePublicLink, useCardShowcase, useShowcaseOffered } from '../../d
 import { installedVersionLabel } from '../../data/appRelease';
 import { PageSlideProvider, usePageSlide } from '../../lib/pageSlide';
 import { useDesktop } from '../../theme/layout';
+import { feedHref } from '../../lib/feedLink';
 
 /** Route `account` (Push, aus dem Burger-Menü im Feed). Figma: `account`, `account--edit-*`. */
 export default function Account() {
@@ -144,7 +145,7 @@ export default function Account() {
       // Untere Leiste bleibt sichtbar, das Menü ist markiert (Daria, 2026-11-11)
       tabBar={
         <PageSlideProvider value={slide.leave}>
-          <TabBar active="menu" onFeedPress={() => router.dismissTo({ pathname: '/feed', params: { reiter: 'standard' } })} onMenuPress={() => {}} />
+          <TabBar active="menu" onFeedPress={() => router.dismissTo(feedHref({ reiter: 'standard' }))} onMenuPress={() => {}} />
         </PageSlideProvider>
       }
     >

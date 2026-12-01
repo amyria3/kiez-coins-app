@@ -6,6 +6,7 @@ import { formatEuro } from '../../../../data/format';
 import { useChallenge } from '../../../../data/store';
 import { tAbout } from '../../../../data/texts';
 import { useLook } from '../../../../theme/look';
+import { feedHref } from '../../../../lib/feedLink';
 
 /** Route `challenge/[id]/complete/success`. Figma: `challenge/report/success`. */
 export default function ReportSuccess() {
@@ -30,7 +31,7 @@ export default function ReportSuccess() {
       badge={<StatusBadge status="reported" />}
       title="Gemeldet!"
       message={message}
-      onFeedPress={() => router.dismissTo('/feed')}
+      onFeedPress={() => router.dismissTo(feedHref())}
     />
   );
 }

@@ -13,6 +13,7 @@ import { t, tAbout } from '../../../../data/texts';
 import { themed, color, space, text } from '../../../../theme/tokens';
 import { useGoBack } from '../../../../lib/goBack';
 import { useLook } from '../../../../theme/look';
+import { feedHref } from '../../../../lib/feedLink';
 
 /**
  * Route `challenge/[id]/pay` (Push, nur Ersteller:in, nach confirmed). Figma: `challenge/pay`,
@@ -46,7 +47,7 @@ export default function PayScreen() {
         actions={
           <>
             <Button label="Als bezahlt markieren" onPress={markPaid} />
-            <Button label="Muss ich noch machen" variant="signal" onPress={() => router.dismissTo('/feed')} />
+            <Button label="Muss ich noch machen" variant="signal" onPress={() => router.dismissTo(feedHref())} />
           </>
         }
       >
@@ -62,7 +63,7 @@ export default function PayScreen() {
       title="Coins bezahlen"
       navigation="back"
       onLeadingPress={goBack}
-      actions={<Button label={open ? 'Muss ich noch machen' : 'Fertig'} variant={open ? 'signal' : 'primary'} onPress={() => router.dismissTo('/feed')} />}
+      actions={<Button label={open ? 'Muss ich noch machen' : 'Fertig'} variant={open ? 'signal' : 'primary'} onPress={() => router.dismissTo(feedHref())} />}
     >
       <Text style={styles.secondary}>
         {t('Die Coins werden geteilt. Zahle jeder Person ihren Anteil direkt und markiere ihn als bezahlt. Noch offen: {open} von {n}.', { open, n: lines.length })}

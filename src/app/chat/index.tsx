@@ -20,6 +20,7 @@ import { themed, color, font, radius, space, text, groundStyle } from '../../the
 import { t } from '../../data/texts';
 import { PageSlideProvider, usePageSlide } from '../../lib/pageSlide';
 import { useLook } from '../../theme/look';
+import { feedHref } from '../../lib/feedLink';
 
 /**
  * Route `chat` (Tab „Chats“, Sprechblase in der Tab-Leiste): Freundschaftsanfragen oben, darunter alle
@@ -92,10 +93,10 @@ export default function Chats() {
 
   // Feed in der Leiste: zum Standard-Reiter, nicht in die Routine, in der man vorher war (Daria, 2026-11-17: Bug
   // „Nachrichten, dann Feed öffnet Kalender“)
-  const toFeed = () => router.dismissTo({ pathname: '/feed', params: { reiter: 'standard' } });
+  const toFeed = () => router.dismissTo(feedHref({ reiter: 'standard' }));
   // Wischen wie zwischen den Reitern: rechts zum letzten Reiter im Feed, links zum Konto (lib/pageSlide)
   const slide = usePageSlide({
-    prev: () => router.dismissTo({ pathname: '/feed', params: { reiter: 'letzter' } }),
+    prev: () => router.dismissTo(feedHref({ reiter: 'letzter' })),
     next: () => router.push('/account'),
   });
   // Desktop (Daria, 2026-11-28): Liste links, der gewählte Verlauf rechts daneben, ohne Seitenwechsel

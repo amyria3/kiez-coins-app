@@ -4,6 +4,7 @@ import { Button } from '../../../components/Button';
 import { ResultScreen } from '../../../components/Screen';
 import { useStore } from '../../../data/store';
 import { useLook } from '../../../theme/look';
+import { feedHref } from '../../../lib/feedLink';
 
 /** Route `challenge/create/success`. Figma: `challenge/create/success`. Texte nach Art des Beitrags (Daria, 30.10.2026). */
 export default function CreateSuccess() {
@@ -34,20 +35,19 @@ export default function CreateSuccess() {
       mood="high"
       title={title}
       message={message}
-      onFeedPress={() => router.dismissTo('/feed')}
+      onFeedPress={() => router.dismissTo(feedHref())}
       actions={
         // In den Feed, in den Reiter mit dem neuen Post (Daria, 07.11.2026), nicht in die Einzelansicht
         <Button
           label="Im Feed ansehen"
           onPress={() =>
-            router.dismissTo({
-              pathname: '/feed',
-              params: {
+            router.dismissTo(
+              feedHref({
                 reiter: post?.private ? 'privat' : post?.groupId ? 'gruppen' : 'kiez',
                 ...(post?.groupId ? { gruppe: post.groupId } : {}),
                 neu: id,
-              },
-            })
+              }),
+            )
           }
         />
       }

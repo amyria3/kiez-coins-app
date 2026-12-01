@@ -29,6 +29,7 @@ import { TypeSwitch } from '../../../components/compose/TypeSwitch';
 import { VeryPrivateSwitch } from '../../../components/compose/VeryPrivateSwitch';
 import { WaitForData } from '../../../components/WaitForData';
 import { useLook } from '../../../theme/look';
+import { feedHref } from '../../../lib/feedLink';
 
 /** Wer den Beitrag sieht, wie die Reiter im Feed (Daria, 07.11.2026) */
 type Audience = 'private' | 'nearby' | 'everywhere';
@@ -189,7 +190,7 @@ function EditChallengeForm() {
     !!photo;
   const bountyBlocked = reward === 'euro' && !!bounty && bounty > (challenge.bountyAmount ?? 0) && !canOfferBounties;
   const backToManage = () => {
-    router.dismissTo('/feed');
+    router.dismissTo(feedHref());
     router.push('/manage');
   };
 

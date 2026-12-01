@@ -18,6 +18,7 @@ import { explain } from '../../components/Nudge';
 import { t } from '../../data/texts';
 import { useGoBack } from '../../lib/goBack';
 import { useLook } from '../../theme/look';
+import { feedHref, groupFeedHref } from '../../lib/feedLink';
 
 const TITLE = 'Deine Gruppen';
 
@@ -34,7 +35,12 @@ export default function Groups() {
   const indexed = wideNav && groups.length > 0;
   useDesktopContentWidth(indexed ? FEED_WALL_WIDTH : undefined);
   const [picked, setPicked] = useState(groups[0]?.id ?? '');
-  const toFeed = (id: string) => router.dismissTo({ pathname: '/feed', params: { gruppe: id } });
+  // Als neuer Schritt: Zurück führt wieder hierher (Daria, 01.12.2026)
+  const toFeed = (id: string) => {
+    const group = groups.find((g) => g.id === id);
+    if (group) router.push(groupFeedHref(group, groups));
+    else router.dismissTo(feedHref({ gruppe: id }));
+  };
   const toManage = (id: string) => router.push(`/groups/${id}`);
   // Reihenfolge ändern (Daria, 2026-12-01): schmal ein Modus mit kurzen Zeilen und Griffen, „Fertig“ kehrt zurück;
   // breit steht der Griff immer an den Zeilen des Index.

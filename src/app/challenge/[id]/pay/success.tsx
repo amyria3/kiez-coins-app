@@ -7,6 +7,7 @@ import { nameInText } from '../../../../data/format';
 import { useChallenge, useStore } from '../../../../data/store';
 import { t } from '../../../../data/texts';
 import { useLook } from '../../../../theme/look';
+import { feedHref } from '../../../../lib/feedLink';
 
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -27,7 +28,7 @@ export default function PaySuccess() {
           ? t(assignee.group ? '{assignee} bestätigen jetzt noch, dass das Geld angekommen ist.' : '{assignee} bestätigt jetzt noch, dass das Geld angekommen ist.', { assignee: capitalize(nameInText(assignee)) })
           : ''
       }
-      onFeedPress={() => router.dismissTo('/feed')}
+      onFeedPress={() => router.dismissTo(feedHref())}
       actions={
         <Button
           label="Als unbezahlt markieren"

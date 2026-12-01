@@ -24,6 +24,7 @@ import { WaitForData } from '../../components/WaitForData';
 import { CrosspostRow } from '../../components/compose/CrosspostRow';
 import { crosspostMeChallenge, loadMeCrosspostOff, type LivePlatform } from '../../data/crosspost';
 import { useLook } from '../../theme/look';
+import { feedHref } from '../../lib/feedLink';
 
 const clock = (iso: string) =>
   new Date(iso).toLocaleTimeString(localeTag(), { hour: '2-digit', minute: '2-digit' });
@@ -103,7 +104,7 @@ function BeforeAfterForm() {
   const fail = (title: string) => (error: unknown) => Alert.alert(title, (error as Error).message);
 
   // Schließen blockiert nichts: Der Entwurf bleibt, ein laufender Timer steht oben im Feed (Daria, 26.10.2026).
-  const close = () => router.dismissTo('/feed');
+  const close = () => router.dismissTo(feedHref());
 
   const start = async () => {
     if (!armed) return;
@@ -144,7 +145,7 @@ function BeforeAfterForm() {
           style: 'destructive',
           onPress: () => {
             dispatch(isOpen ? { type: 'delete', id: challenge.id } : { type: 'deleteDraft', id: challenge.id });
-            router.dismissTo('/feed');
+            router.dismissTo(feedHref());
           },
         },
       ],
@@ -187,7 +188,7 @@ function BeforeAfterForm() {
       }
       setBusy(null);
     }
-    router.dismissTo('/feed');
+    router.dismissTo(feedHref());
   };
 
   // Nachher auch ohne laufenden Timer (Timer optional, Daria, 2026-10-31)
