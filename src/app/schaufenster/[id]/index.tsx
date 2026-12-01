@@ -11,6 +11,7 @@ import { SubScreen } from '../../../components/Screen';
 import { AddSlot } from '../../../components/AddSlot';
 import { ShowcaseSwitch } from '../../../components/showcase/ShowcaseSwitch';
 import { EditButton, ManageButton, type ManageItem } from '../../../components/ShowcaseManage';
+import { HandOutline } from '../../../components/HandOutline';
 import { ShowcaseEventCard } from '../../../components/ShowcaseEventCard';
 import { PlaceholderText, ServicesPoster, ShowcaseCover, ShowcaseLogo, StandardPosts } from '../../../components/ShowcasePlaceholder';
 import { Text } from '../../../components/T';
@@ -764,8 +765,14 @@ function Pill({
       accessibilityState={{ disabled, selected: check }}
       disabled={disabled}
       onPress={onPress}
-      style={({ pressed }) => [styles.pill, filled ? styles.pillFilled : styles.pillOutline, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.pill, filled && styles.pillFilled, pressed && styles.pressed]}
     >
+      {/* Gezeichnete Form wie alle Pillen (HandOutline, Daria, 01.12.2026: „In diesem Look bitte konsistent die gezeichnete Form nehmen“) */}
+      {filled ? (
+        <HandOutline fill={color.showcaseCards.action ?? color.showcaseCards.event} width={0} />
+      ) : (
+        <HandOutline line={color.showcaseCards.secondaryOnDark} width={fields.line} />
+      )}
       {check ? <Icon name="check" size={16} color={filled ? (color.showcaseCards.onAction ?? color.showcaseCards.ink) : color.showcaseCards.ink} /> : null}
       {before ? <Text style={textStyle}>{before}</Text> : null}
       {name ? (
@@ -914,14 +921,12 @@ const styles = themed(() => StyleSheet.create({
     // Höhe der Chips in der ganzen App (2026-11-30)
     minHeight: size.touchTarget,
     paddingHorizontal: space[16],
-    borderRadius: radius.full,
   },
-  pillFilled: { backgroundColor: color.showcaseCards.action ?? color.showcaseCards.event, maxWidth: '100%' },
+  pillFilled: { maxWidth: '100%' },
   pillName: { flexShrink: 1 },
   // Zweitrangig: Rand und Schrift in der Signalfarbe (Daria, 2026-11-17)
   // Form wie die Pillen „Andere Schaufenster zeigen“ und „Gruppe verwalten“ (BadgeButton): gleiche Linie und Schrift.
   // Vorher fetter und mit dickerem Rand (Daria, 01.12.2026: „wieso diese Button-Form? Inkonsistent?“)
-  pillOutline: { borderWidth: fields.line, borderColor: color.showcaseCards.secondaryOnDark },
   pillText: { ...text.body, color: color.showcaseCards.secondaryOnDark },
   pillTextFilled: { color: color.showcaseCards.onAction ?? color.showcaseCards.ink },
   buttons: { gap: space[8] },
