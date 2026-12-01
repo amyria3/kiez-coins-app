@@ -23,7 +23,7 @@ import { useStore } from '../../data/store';
 import { t } from '../../data/texts';
 import { supabase } from '../../lib/supabase';
 import { themed, color, radius, space, text } from '../../theme/tokens';
-import { usePageGutter } from '../../theme/layout';
+import { useDesktop, usePageGutter } from '../../theme/layout';
 import { useLook } from '../../theme/look';
 
 const isEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
@@ -300,12 +300,17 @@ function Mine({ header, compactHeader }: { header: React.ReactNode; compactHeade
   // Nur wer die Seite direkt über kiezcoins.de/schaufenster öffnet (ohne Verlauf), braucht den Weg in die App und
   // das Abmelden, z. B. am Rechner im Laden. Aus der App heraus hätte „Abmelden“ die ganze App abgemeldet
   // (Daria, 2026-11-12: „Wieso Log Out?“).
-  const footer = router.canGoBack() ? null : (
-    <View style={styles.footer}>
+  // Am Desktop stehen die beiden wie jede Aktion in einer Reihe an der linken Linie (ActionBar), beim Anlegen direkt
+  // hinter dem Haupt-Button statt zwischen Formular und Knopf (Daria, 01.12.2026). Am Handy bleiben sie im Inhalt,
+  // damit die feste Leiste unten nur den Haupt-Button trägt.
+  const { desktop } = useDesktop();
+  const links = router.canGoBack() ? null : (
+    <>
       <Button label="Zur KiezCoins App" variant="ghost" onPress={() => router.push('/')} />
       <Button label="Abmelden" variant="ghost" onPress={() => signOut()} />
-    </View>
+    </>
   );
+  const footer = links ? <View style={[styles.footer, desktop && styles.footerDesk]}>{links}</View> : null;
 
   if (list === undefined) {
     return (
@@ -322,14 +327,19 @@ function Mine({ header, compactHeader }: { header: React.ReactNode; compactHeade
         navigation="back"
         onLeadingPress={back}
         header={header}
-        actions={<Button label="Schaufenster anlegen" busy={busy} disabled={!name.trim()} onPress={create} />}
+        actions={
+          <>
+            <Button label="Schaufenster anlegen" busy={busy} disabled={!name.trim()} onPress={create} />
+            {desktop ? links : null}
+          </>
+        }
       >
         <Notice message="Wie heißt Dein Laden, Verein oder Club?" />
         <TextField label="Name" required value={name} onChangeText={setName} maxLength={40} placeholder="Café Kiezblick" />
         <TextField label="Kiez" value={kiez} onChangeText={setKiez} maxLength={80} placeholder="Connewitz" />
         <Text style={styles.meta}>Bilder, Adresse, Öffnungszeiten und Links ergänzt Du im nächsten Schritt.</Text>
         {failed ? <Notice variant="warning" message={failed} /> : null}
-        {footer}
+        {desktop ? null : footer}
       </SubScreen>
     );
   }
@@ -491,4 +501,6 @@ const styles = themed(() => StyleSheet.create({
   cover: { width: '100%', aspectRatio: 16 / 9, borderRadius: radius.md },
   list: { gap: space[8] },
   footer: { gap: space[8], marginTop: space[16] },
+  // Wie ActionBar am Desktop: eine Reihe, Abstand wie dort; die Beschriftung des ersten Links steht auf der linken Linie
+  footerDesk: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[12], marginTop: space[24], marginLeft: -space[12] },
 }));

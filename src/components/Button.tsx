@@ -116,7 +116,7 @@ export function Button({ label: original, onPress: press, onPressIn, variant = '
       onPress={onPress}
       onPressIn={onPressIn}
       onLayout={onLayout}
-      style={({ pressed }) => [styles.base, desktop && styles.desk, pressed && styles.pressed, off && !busy && styles.disabled, style]}
+      style={({ pressed }) => [styles.base, desktop && (variant === 'ghost' ? styles.deskGhost : styles.desk), pressed && styles.pressed, off && !busy && styles.disabled, style]}
     >
       {box && (v.fill || v.line) ? <HandShape w={box.w} h={box.h} fill={v.fill} line={v.line} /> : null}
       {box && progress && !v.fill ? <ShapeFill w={box.w} h={box.h} color={v.label} progress={progress} /> : null}
@@ -229,6 +229,13 @@ const styles = themed(() => StyleSheet.create({
    * Die gezeichnete Form verzerrt so nicht mehr. `style` der Seite geht vor.
    */
   desk: { minWidth: 200, maxWidth: 320 },
+  /**
+   * Ghost ist reiner Text ohne Form. Am Desktop so breit wie die Beschriftung, wie ein Textlink: In einer festen
+   * Mindestbreite stand das Wort mittig in einer unsichtbaren Fläche und schwebte neben der linken Linie
+   * (Daria, 01.12.2026, „Zur KiezCoins App“ und „Abmelden“). Die halbe Polsterung gibt in einer Reihe zusammen mit
+   * der Lücke den Abstand einer Form; in einer Spalte rückt die Seite den Knopf um sie nach links (`ghostLine`).
+   */
+  deskGhost: { maxWidth: 320, paddingHorizontal: space[12] },
   pressed: { opacity: 0.8 },
   disabled: { opacity: 0.5 },
 }));
