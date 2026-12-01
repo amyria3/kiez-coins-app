@@ -19,6 +19,8 @@ import { t } from '../../data/texts';
 import { useGoBack } from '../../lib/goBack';
 import { useLook } from '../../theme/look';
 
+const TITLE = 'Deine Gruppen';
+
 /** Route `groups` („Deine Gruppen“): Liste, Gründen, Beitreten. Erreichbar aus dem Feed-Reiter und aus dem Konto. */
 export default function Groups() {
   useLook();
@@ -42,13 +44,15 @@ export default function Groups() {
     if (from === to) return;
     groupApi.setOrder(moved(groups, from, to).map((g) => g.id)).catch((e: Error) => explain('Nicht gespeichert', e.message));
   };
+  const motif = { icon: 'behausung' as const, tint: color.accountCards.friendship[0] };
   const tooMany = () =>
     explain('Gruppen voll', t('Du bist bereits in {MAX_GROUPS} Gruppen. Verlasse eine Gruppe, um einer neuen beizutreten oder eine neue zu gründen.', { MAX_GROUPS }));
 
   return (
     <SubScreen
-      title="Deine Gruppen"
-      motif={{ icon: 'behausung', tint: color.accountCards.friendship[0] }}
+      // Breit steht der Titel im Index über dem Verzeichnis (GroupIndex), damit „— Gruppe 01“ auf seiner Linie beginnt
+      title={indexed ? '' : TITLE}
+      motif={indexed ? undefined : motif}
       navigation="back"
       onLeadingPress={() => (goBack())}
       actions={
@@ -58,7 +62,7 @@ export default function Groups() {
         </>
       }
     >
-      <GroupInvites />
+      {indexed ? null : <GroupInvites />}
       {groups.length === 0 ? (
         <Explanation
           question="Wozu sind Gruppen?"
@@ -67,6 +71,8 @@ export default function Groups() {
       ) : null}
       {indexed ? (
         <GroupIndex
+          title={TITLE}
+          motif={motif}
           groups={groups}
           picked={picked}
           onPick={setPicked}
@@ -88,6 +94,7 @@ export default function Groups() {
           )}
         </View>
       ) : null}
+      {indexed ? <GroupInvites /> : null}
       {full ? <Text style={styles.meta}>{t('Du bist in {MAX_GROUPS} Gruppen. Mehr geht nicht.', { MAX_GROUPS })}</Text> : null}
     </SubScreen>
   );

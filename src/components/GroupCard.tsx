@@ -8,6 +8,7 @@ import type { Group } from '../data/types';
 import { t } from '../data/texts';
 import { themed, color, markerShape, size, space, text, withAlpha } from '../theme/tokens';
 import { LivingCrystal } from './icons/Brand';
+import { PageHead, type PageMotif } from './Screen';
 import { Icon } from './icons/Icon';
 import { SvgXml } from 'react-native-svg';
 import { phXml } from './icons/phosphor';
@@ -20,6 +21,12 @@ import { SortableList } from './SortableList';
  * statt Kästen, feine Mono-Beschriftungen, viel Luft. Schmal steht jede Gruppe als Zeile im Register (`GroupRow`),
  * breit links das Verzeichnis und rechts eine Gruppe groß (`GroupIndex`).
  */
+
+/**
+ * Abstand von oben für „— Gruppe 01“, damit es mittig auf der ersten Zeile des Titels steht. Breit beginnt der Titel
+ * eine Spur über der Spalte (PageHead: marginTop −16, paddingTop 15 ohne Bild).
+ */
+const besideTitle = () => -1 + (text.pageTitle.lineHeight - text.meta.lineHeight) / 2;
 
 /** Laufende Nummer „01“ */
 const nr = (i: number) => String(i + 1).padStart(2, '0');
@@ -42,14 +49,15 @@ function FeedSign({ iconSize = size.icon }: { iconSize?: number }) {
   );
 }
 
-/** Edenstein der Gruppe mit Deinem Stand */
+/** Dein Stand an Edensteinen in der Gruppe, danach ihr Stein */
 function Eden({ group, height = 40, big = false }: { group: Group; height?: number; big?: boolean }) {
   const { challenges, currentUserId } = useStore();
   const value = myEdensteine(group, challenges, currentUserId);
   return (
     <View style={styles.eden} accessible accessibilityLabel={t('Du, {edensteine} Edensteine', { edensteine: value })}>
-      <LivingCrystal height={height} seed={group.id} />
+      {/* Zahl zuerst, der Stein danach (Daria, 2026-12-01: „Zahl zuerst“) */}
       <Text style={big ? styles.factValue : styles.edenValue}>{value}</Text>
+      <LivingCrystal height={height} seed={group.id} />
     </View>
   );
 }
@@ -144,6 +152,9 @@ export function GroupSortList({ groups, onMove }: SortProps) {
 }
 
 type IndexProps = {
+  /** Seitentitel, steht hier statt im Kopf von SubScreen */
+  title: string;
+  motif?: PageMotif;
   groups: Group[];
   picked: string;
   onPick: (id: string) => void;
@@ -154,7 +165,7 @@ type IndexProps = {
 };
 
 /** Entwurf C „Index und Fokus“: links das Verzeichnis, die gewählte Gruppe auf Lila, rechts sie groß */
-export function GroupIndex({ groups, picked, onPick, onFeed, onManage, onMove }: IndexProps) {
+export function GroupIndex({ title, motif, groups, picked, onPick, onFeed, onManage, onMove }: IndexProps) {
   const at = Math.max(0, groups.findIndex((g) => g.id === picked));
   const group = groups[at];
   const { founder } = useMembersLine(group);
@@ -177,6 +188,10 @@ export function GroupIndex({ groups, picked, onPick, onFeed, onManage, onMove }:
   };
   return (
     <View style={styles.index}>
+      {/* Der Titel steht links über dem Verzeichnis, damit rechts „— Gruppe 01“ auf seiner Linie beginnt (Daria,
+          2026-12-01: „Titel und Gruppe 01 horizontal bündig“) */}
+      <View style={styles.indexSide}>
+      <PageHead title={t(title)} motif={motif} inset={0} />
       <View style={styles.indexList} accessibilityRole="tablist">
         {/* Breit ist die Zeile schon kurz: Der Griff steht immer da, ohne eigenen Modus (Daria, 2026-12-01: „Hier könnte
             man wohl mit Hilfe von drei Strichen die Reihenfolge der Gruppen ändern“) */}
@@ -190,9 +205,10 @@ export function GroupIndex({ groups, picked, onPick, onFeed, onManage, onMove }:
           renderItem={(pos, handle) => item(groups[pos], pos, handle)}
         />
       </View>
+      </View>
       <View style={styles.focus}>
         <View style={styles.focusHead}>
-          <Text style={styles.meta}>{`— ${t('Gruppe')} ${nr(at)}`}</Text>
+          <Text style={[styles.meta, { marginTop: besideTitle() }]}>{`— ${t('Gruppe')} ${nr(at)}`}</Text>
           <Text noTranslate style={styles.focusName}>
             {group.name}
           </Text>
@@ -258,7 +274,9 @@ const styles = themed(() => {
   feedHouse: { marginLeft: -space[4] },
   // C: zwei Spalten, getrennt durch eine Linie
   index: { flexDirection: 'row', alignItems: 'stretch', gap: space[48] },
-  indexList: { width: 260, gap: space[24] },
+  indexSide: { width: 260 },
+  // Abstand unter dem Titel wie sonst im Kopf von SubScreen (16 zum Inhalt)
+  indexList: { marginTop: space[16], gap: space[24] },
   // Kopf mit schwarzer Linie; die erste Zeile darunter braucht keine eigene
   indexHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[16], paddingBottom: space[12], borderBottomWidth: 1, borderBottomColor: color.text.primary },
   indexHeadText: { ...text.meta, color: color.text.secondary, flexShrink: 1 },
