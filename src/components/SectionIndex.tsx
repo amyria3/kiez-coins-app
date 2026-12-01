@@ -207,7 +207,12 @@ export function SectionIndexMenu({
  * `title` benennt darüber, was die Seite ist, z. B. „Schaufenster verwalten“ (Daria, 01.12.2026). Er steht in der
  * Schrift der Abschnittsüberschriften, auf derselben Linie wie die Überschrift links.
  */
-export function SectionIndexAside({ entries, title }: { entries: Entry[]; title?: string }) {
+/**
+ * `atBar`: Die Seite hat keinen großen Titel im Inhalt, nur die Kopfzeile (NavigationBar). Dann beginnt die Spalte auf
+ * der Linie, an der der Rollbereich unter der Kopfzeile anfängt (Daria, 01.12.2026: „Kann das Menu auf einer Linie mit
+ * dem scrollbaren Bereich sein?“). Ohne `atBar` gilt die Grundlinie des Seitentitels.
+ */
+export function SectionIndexAside({ entries, title, atBar = false }: { entries: Entry[]; title?: string; atBar?: boolean }) {
   const [items, setItems] = useState<Measured[] | null>(null);
   useEffect(() => {
     let alive = true;
@@ -230,7 +235,7 @@ export function SectionIndexAside({ entries, title }: { entries: Entry[]; title?
   // Die Spalte nimmt die Breite der Liste an, damit das Ganze mittig steht (DesktopNav, setAsideFit)
   useEffect(() => () => setAsideFit(0), []);
   return (
-    <View style={styles.aside} onLayout={(e) => setAsideFit(e.nativeEvent.layout.width)}>
+    <View style={[styles.aside, atBar && styles.asideAtBar]} onLayout={(e) => setAsideFit(e.nativeEvent.layout.width)}>
       {title ? (
         <Text style={styles.asideTitle} accessibilityRole="header">
           {title}
@@ -286,6 +291,10 @@ const styles = themed(() => StyleSheet.create({
     maxWidth: DESKTOP_ASIDE_WIDTH,
     ...(Platform.OS === 'web' ? ({ width: 'max-content' } as object) : null),
   },
+  // Rollbereich unter der Kopfzeile: gemessen beginnt er bei 109 (28 Rand + 48 Kopfzeile + 32 darunter + 1 Linie); die
+  // Spalte beginnt bei ROW_TWO = 124 (DesktopNav.tsx), also 15 höher. Dann steht die Oberkante der Überschrift auf
+  // der Linie des Rollbereichs.
+  asideAtBar: { marginTop: -15 },
   asideItem: { minHeight: 36, justifyContent: 'center' },
   itemText: { ...text.bodySm, color: color.text.primary, flexShrink: 1, paddingVertical: space[6] },
   // Name über seinen Abschnitten: dieselbe Größe, halbfett, mit Luft zur vorigen Gruppe
