@@ -11,7 +11,7 @@
 /** @typedef {'team' | 'member' | 'guest'} CardViewer */
 /** @typedef {'card' | 'link' | 'showcase' | 'manage'} CardOrigin */
 /**
- * @typedef {'share' | 'copyLink' | 'saveContact' | 'message' | 'addContact' | 'qr' | 'nfc' | 'mail' | 'mailSelf' | 'follow' | 'befriend' | 'showcase'} CardActionId
+ * @typedef {'share' | 'copyLink' | 'saveContact' | 'message' | 'addContact' | 'qr' | 'mail' | 'mailSelf' | 'follow' | 'befriend' | 'showcase'} CardActionId
  */
 /** @typedef {{ id: CardActionId, primary: boolean }} CardAction */
 
@@ -29,8 +29,6 @@ export const CARD_ACTION_LABELS = {
   // Kontakt speichern und Mail senden sind fast dasselbe, die Namen zeigen es (Daria, 2026-11-23)
   addContact: 'Kontakt speichern und per Mail senden',
   qr: 'QR-Code zeigen',
-  // Anleitung und Link für einen handelsüblichen NFC-Sticker, nur fürs Team (Daria, 2026-12-01)
-  nfc: 'Auf NFC-Sticker schreiben',
   mail: 'Nur per Mail senden',
   // Fremde senden die Karte sich selbst, ohne Kontakt aufzunehmen (Daria, 2026-11-24: „eine andere User Persona“)
   mailSelf: 'An mich per Mail senden',
@@ -56,7 +54,7 @@ export function cardOrigin({ via, von }) {
 
 /**
  * Knöpfe der Digitalen Visitenkarte in ihrer Reihenfolge.
- * - Team (2026-11-23): Teilen als Hauptknopf zuerst, QR-Code, NFC-Sticker (2026-12-01), „Kontakt speichern und per Mail senden“ und
+ * - Team (2026-11-23): Teilen als Hauptknopf zuerst, QR-Code, „Kontakt speichern und per Mail senden“ und
  *   „Nur per Mail senden“ hintereinander, zuletzt „Link kopieren“.
  * - Fremde (Daria, 2026-11-24): Was die Beziehung knüpft, steht vorn, was die Karte nur behält oder weitergibt, hinten.
  *   Angemeldet: Folgen, Anfreunden, Zum Schaufenster, Nachricht oder Frage, An mich per Mail, In Kontakte speichern,
@@ -71,7 +69,7 @@ export function cardActions({ viewer, hasContactMail = false, canBefriend = fals
   /** @type {(CardActionId | false)[]} */
   const list =
     viewer === 'team'
-      ? ['share', 'qr', 'nfc', 'addContact', 'mail', 'copyLink']
+      ? ['share', 'qr', 'addContact', 'mail', 'copyLink']
       : viewer === 'member'
         ? [!following && 'follow', canBefriend && 'befriend', 'showcase', hasContactMail && 'message', 'mailSelf', 'saveContact', 'qr', 'share']
         : [hasContactMail && 'message', 'follow', canBefriend && 'befriend', 'showcase', 'mailSelf', 'saveContact', 'qr', 'share'];
