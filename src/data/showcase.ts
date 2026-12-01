@@ -127,7 +127,11 @@ export type TeamCardPerson = {
  * `posten` (Feature `schaufenster_posten`): Posts und Termine anlegen.
  * `mehr` (Feature `schaufenster_mehr`): alle Einträge statt der 30 neuesten.
  */
-export type ShowcaseSwitches = { online: boolean; posten: boolean; mehr: boolean };
+/**
+ * `karte`: Digitale Visitenkarte an (Daria, 2026-12-01: „Nicht jede Gruppe braucht eine digitale Visitenkarte“,
+ * Migration 20261201001000). Fehlt, solange die Migration aussteht; dann gibt es die Karte wie bisher und keinen Schalter.
+ */
+export type ShowcaseSwitches = { online: boolean; posten: boolean; mehr: boolean; karte?: boolean };
 const ALL_ON: ShowcaseSwitches = { online: true, posten: true, mehr: true };
 
 export type ShowcaseAccess = {
@@ -381,7 +385,7 @@ export async function loadPublicShowcase(slug: string, key?: string): Promise<Sh
   }
   if (!data) return null;
   const r = data as Omit<Row, 'group_id' | 'visibility' | 'plan_until'> &
-    Pick<DetailsRow, 'services' | 'website' | 'links' | 'opening_hours' | 'imprint'> & { address: string | null; email: string | null; phone?: string | null; contact_mail?: boolean };
+    Pick<DetailsRow, 'services' | 'website' | 'links' | 'opening_hours' | 'imprint'> & { address: string | null; email: string | null; phone?: string | null; contact_mail?: boolean; card_enabled?: boolean };
   return addCardFields({
     ...toShowcase({ ...r, group_id: '', visibility: 'public', plan_until: null }),
     services: r.services ?? undefined,
@@ -392,6 +396,8 @@ export async function loadPublicShowcase(slug: string, key?: string): Promise<Sh
     email: r.email ?? undefined,
     phone: r.phone ?? undefined,
     contactMail: r.contact_mail ?? !!r.email,
+    // Karte an oder aus (Migration 20261201001000); fehlt der Wert, gibt es die Karte
+    switches: { ...ALL_ON, karte: r.card_enabled !== false },
   }, key);
 }
 
@@ -495,8 +501,20 @@ export const rememberOwnShowcase = (id: string) => {
 };
 export const currentOwnShowcaseOf = (list: Showcase[] | null): Showcase | undefined => list?.find((s) => s.id === lastOwnShowcase) ?? list?.[0];
 
-export const cardShowcaseOf = (list: Showcase[] | null): Showcase | null =>
-  list?.find((s) => s.visibility === 'public' && s.switches.online) ?? null;
+export const cardShowcaseOf = (list: Showcase[] | null): Showcase | null => list?.find(hasDigitalCard) ?? null;
+
+/**
+ * Gibt es zu diesem Schaufenster eine Digitale Visitenkarte? Nur bei „Für alle sichtbar, auch im Web“, online und
+ * eingeschalteter Karte (Funktionen › „Digitale Visitenkarte“, 2026-12-01). Eine Stelle für Pille, Verwaltung,
+ * Schnellzugriff und NFC-Sticker.
+ */
+export const hasDigitalCard = (s: Showcase): boolean => s.visibility === 'public' && s.switches.online && s.switches.karte !== false;
+
+/** Digitale Visitenkarte an oder aus (nur Gründer:in); false bei einem Fehler */
+export async function setShowcaseCard(id: string, on: boolean): Promise<boolean> {
+  const { error } = await supabase.from('showcases').update({ card_enabled: on }).eq('id', id);
+  return !error;
+}
 
 /** „Café Kiezblick“ → „cafe-kiezblick“ */
 export function slugify(name: string): string {

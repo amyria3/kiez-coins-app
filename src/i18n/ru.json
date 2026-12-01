@@ -1477,5 +1477,15 @@
   "Eine Zeile unter dem Namen der Gruppe, für alle in der Gruppe sichtbar.": "Строка под названием группы, её видят все в группе.",
   "Nur für die Mitglieder sichtbar": "Видят только участники",
   "Sichtbarkeit": "Видимость",
-  "Name, Motto, Mitglieder, Rangliste, Aufgaben und Posts der Gruppe sehen nur die Mitglieder. Wer eine Einladung bekommt, sieht vorher den Namen. Mit Code, Link oder QR-Code tritt man ohne Anfrage bei.": "Название, девиз, участников, рейтинг, задания и посты группы видят только участники. Кто получает приглашение, сначала видит название. С кодом, ссылкой или QR-кодом вступают без запроса."
+  "Name, Motto, Mitglieder, Rangliste, Aufgaben und Posts der Gruppe sehen nur die Mitglieder. Wer eine Einladung bekommt, sieht vorher den Namen. Mit Code, Link oder QR-Code tritt man ohne Anfrage bei.": "Название, девиз, участников, рейтинг, задания и посты группы видят только участники. Кто получает приглашение, сначала видит название. С кодом, ссылкой или QR-кодом вступают без запроса.",
+  "Ausschalten": "Выключить",
+  "Die Digitale Visitenkarte ist ausgeschaltet. Einschalten kannst Du sie auf der Seite „Schaufenster“ unter „Funktionen“.": "Цифровая визитка выключена. Включить её можно на странице «Витрина» в разделе «Функции».",
+  "Die Gruppe kann ein Schaufenster haben. Wer es sieht, stellst Du im Schaufenster ein.": "У группы может быть витрина. Кто её видит, ты решаешь в самой витрине.",
+  "Ein bestehendes Schaufenster geht sofort offline, nur die Mitglieder sehen es noch. Bleibt es {days} Tage aus, wird es mit allen Posts und Terminen gelöscht. Die Gruppe bleibt.": "Существующая витрина сразу уходит офлайн, её видят только участники. Если она останется выключенной {days} дней, её удалят со всеми постами и событиями. Группа останется.",
+  "Einen NFC-Sticker gibt es, sobald Dein Schaufenster online ist und auf der Seite „Schaufenster“ die Schalter „Für alle sichtbar, auch im Web“ und „Digitale Visitenkarte“ an sind.": "NFC-наклейка доступна, как только твоя витрина онлайн и на странице «Витрина» включены переключатели «Видно всем, также в вебе» и «Цифровая визитка».",
+  "Im Kopf Deines Schaufensters steht „Digitale Visitenkarte“. Die Karte gibt es in der App und im Web, auch für Dein Team.": "В шапке твоей витрины есть «Цифровая визитка». Карточка есть в приложении и в вебе, также для твоей команды.",
+  "Kein Schaufenster. Ein bestehendes ist offline, nur die Mitglieder sehen es noch. Am {date} wird es mit allen Posts und Terminen gelöscht, außer Du schaltest es vorher wieder ein.": "Без витрины. Существующая витрина офлайн, её видят только участники. {date} её удалят со всеми постами и событиями, если ты не включишь её раньше.",
+  "Kein Schaufenster. Ein bestehendes ist offline, nur die Mitglieder sehen es noch. Nach {days} Tagen wird es mit allen Posts und Terminen gelöscht.": "Без витрины. Существующая витрина офлайн, её видят только участники. Через {days} дней её удалят со всеми постами и событиями.",
+  "Keine Digitale Visitenkarte, weder in der App noch im Web. Links und QR-Codes zur Karte führen auf Deine Seite und gelten wieder, sobald Du sie einschaltest.": "Без цифровой визитки, ни в приложении, ни в вебе. Ссылки и QR-коды карточки ведут на твою страницу и снова заработают, как только ты её включишь.",
+  "Schaufenster ausschalten?": "Выключить витрину?"
 }

@@ -32,16 +32,17 @@ export function ShowcaseLink({ group, isFounder }: { group: Group; isFounder: bo
 
   useFocusEffect(
     useCallback(() => {
-      if (!enabled) return;
+      if (!enabled || group.showcaseOn === false) return;
       Promise.all([showcaseOfGroup(group.id), groupShowcaseOn(group.id)]).then(([s, on]) => {
         setShowcase(s);
         setGroupOn(on);
         setLoaded(true);
       });
-    }, [enabled, group.id]),
+    }, [enabled, group.id, group.showcaseOn]),
   );
 
-  if (!enabled || !loaded) return null;
+  // Schaufenster der Gruppe ausgeschaltet (Gruppeneinstellungen, Migration 20261201001000): kein Abschnitt
+  if (group.showcaseOn === false || !enabled || !loaded) return null;
   if (showcase === null) {
     return (
       <FieldGroup label="Schaufenster">

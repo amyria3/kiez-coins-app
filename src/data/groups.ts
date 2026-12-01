@@ -4,6 +4,9 @@ import { joinedIds } from './weChallenge';
 
 // Gruppen: Rangliste und Grenzen (wie in Migration 20261021000100).
 
+/** Tage, die ein ausgeschaltetes Schaufenster gespeichert bleibt (Daria, 2026-12-01, Migration 20261201001000) */
+export const SHOWCASE_KEEP_DAYS = 120;
+
 export const MAX_MEMBERS = 13;
 export const MAX_GROUPS = 10;
 

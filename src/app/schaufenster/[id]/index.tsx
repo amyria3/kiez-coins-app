@@ -19,6 +19,7 @@ import { Icon } from '../../../components/icons/Icon';
 import { HandButton } from '../../../components/routine/cards';
 import { styles as routine } from '../../../components/routine/styles';
 import {
+  hasDigitalCard,
   BOOKING_PATTERN,
   follow,
   isShowcaseId,
@@ -316,7 +317,8 @@ function ShowcaseScreen() {
             {link ? <Pill label="Teilen" onPress={() => shareLink({ title: s.name, text: s.name, url: link })} /> : null}
             {/* Digitale Visitenkarte (2026-11-23): Besucher speichern oder schicken den Kontakt, das Team gibt sie weiter.
                 Fürs Team stand sie im Menü „Verwalten“; Weitergeben gehört aber in diese Reihe (Daria, 01.12.2026) */}
-            {link ? (
+            {/* Nur mit eingeschalteter Karte (Funktionen › „Digitale Visitenkarte“, Daria, 2026-12-01) */}
+            {hasDigitalCard(s) ? (
               <Pill
                 label="Digitale Visitenkarte"
                 onPress={() => router.push({ pathname: '/schaufenster/[id]/visitenkarte', params: { id: s.id, von: access.team ? 'verwaltung' : 'schaufenster' } })}
