@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { Children, Fragment, isValidElement, type ReactElement, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -6,7 +6,7 @@ import { themed, color, space, groundStyle } from '../theme/tokens';
 import { useDesktop, usePageGutter } from '../theme/layout';
 import { FixedBarContext } from './Nudge';
 
-/** Figma „ActionBar“: feste Button-Leiste unten, am Handy Buttons volle Breite, Haupt-Button oben; am Desktop eine Reihe. */
+/** Figma „ActionBar“: feste Button-Leiste unten, am Handy Buttons volle Breite, Haupt-Button oben; am Desktop eine Reihe, ein einzelner Knopf in Spaltenbreite. */
 /** `inline`: am Desktop unter dem Inhalt statt als feste Leiste, ohne eigene Fläche und Rand */
 export function ActionBar({ children, inline }: { children: ReactNode; inline?: boolean }) {
   const insets = useSafeAreaInsets();
@@ -14,14 +14,26 @@ export function ActionBar({ children, inline }: { children: ReactNode; inline?: 
   // Muster für den Daumen nur am Handy: Am Desktop stehen die Knöpfe in einer Reihe an der linken Linie, die
   // Hauptaktion vorn (Designprinzipien 2026-11-29)
   const { desktop } = useDesktop();
+  // Breitenregel am Desktop (Daria, 01.12.2026, „unklar wieso unterschiedliche Breite“): Knöpfe übereinander sind
+  // gleich breit (320, siehe Button `desk`), nur mehrere nebeneinander richten sich nach ihrer Beschriftung. Ein
+  // einzelner Knopf steht in der Spalte der Knöpfe darüber und bekommt deren Breite. Ghost bleibt Textlink.
+  const items = buttons(children);
+  const lone = items.length === 1 && (items[0].props as { variant?: string }).variant !== 'ghost';
   return (
     <FixedBarContext.Provider value>
       <View
-        style={inline ? [styles.barDesk, styles.inline] : [styles.bar, { paddingHorizontal: gutter, paddingBottom: Math.max(insets.bottom, space[16]) }, desktop && styles.barDesk]}
+        style={inline ? [styles.barDesk, lone && styles.column, styles.inline] : [styles.bar, { paddingHorizontal: gutter, paddingBottom: Math.max(insets.bottom, space[16]) }, desktop && styles.barDesk, desktop && lone && styles.column]}
       >
         {children}
       </View>
     </FixedBarContext.Provider>
+  );
+}
+
+/** Die Knöpfe der Leiste, auch wenn die Seite sie in ein Fragment legt */
+function buttons(nodes: ReactNode): ReactElement[] {
+  return Children.toArray(nodes).flatMap((n) =>
+    !isValidElement(n) ? [] : n.type === Fragment ? buttons((n.props as { children?: ReactNode }).children) : [n],
   );
 }
 
@@ -32,6 +44,8 @@ const styles = themed(() => StyleSheet.create({
     gap: space[8],
   },
   barDesk: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[12] },
+  // Ohne Umbruch: Mit `flexWrap` dehnt `stretch` den Knopf nur auf die Breite seiner Zeile
+  column: { flexDirection: 'column', flexWrap: 'nowrap', alignItems: 'stretch' },
   // Abstand zum Inhalt darüber wie zwischen zwei Abschnitten
   inline: { marginTop: space[24] },
 }));
