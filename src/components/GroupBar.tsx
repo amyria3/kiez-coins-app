@@ -9,7 +9,6 @@ import { showcaseOfGroup, useShowcaseEnabled } from '../data/showcase';
 import { Avatar } from './AuthorRow';
 import { themed, color, font, radius, size, space, stroke, text } from '../theme/tokens';
 import { FeedStateMessage } from './FeedStateMessage';
-import { Chip } from './Form';
 import { BadgeButton, ListToggle } from './ListToggle';
 import { Icon } from './icons/Icon';
 import { t } from '../data/texts';
@@ -54,12 +53,14 @@ const isWaiting = (c: Challenge, groupId: string) =>
 /**
  * Gruppenauswahl unter dem Umschalter „Im Kiez / In Gruppen“, im Feed und in „Was Du so machst“ (UX-Audit, Daria, 27.10.2026):
  * Rechts neben dem Namen der gewählten Gruppe „Gruppe verwalten“ mit Zahnrad (führt zur Gruppenseite), darunter
- * „Andere Gruppen zeigen“: klappt das Auswahlmenü mit allen Gruppen auf, unmittelbar darunter „Neue Gruppe erstellen“
- * (Daria, 01.12.2026). Verwalten steht rechts oben, Auswählen und Ansehen links darunter. Edensteine und Anzahl der Mitglieder stehen hier nicht.
+ * eine Reihe zum Wechseln und Ansehen: „Andere Gruppen zeigen“ klappt das Auswahlmenü mit allen Gruppen auf, unmittelbar
+ * darunter „Neue Gruppe erstellen“; „Schaufenster“ führt zum Schaufenster der Gruppe. Dann Kurztext und Mitglieder.
+ * Dieselbe Ordnung wie der Kopf des Schaufensters (Daria, 01.12.2026: „Layout macht nicht klar, was wozu gehört“).
  */
 export function GroupBar({ groups, selectedId, onSelect, onOpen, onCreate, compact = false, summary }: GroupBarProps) {
   const [open, setOpen] = useState(false);
   const selected = groups.find((g) => g.id === selectedId) ?? groups[0];
+  const showcaseId = useGroupShowcase(summary && !compact ? selected?.id : undefined);
   if (!selected) return null;
   const toggle = () => setOpen((o) => !o);
   const create = () => {
@@ -89,9 +90,9 @@ export function GroupBar({ groups, selectedId, onSelect, onOpen, onCreate, compa
               {selected.name}
             </Text>
             {/* Verwalten rechts neben dem Namen, getrennt von Auswählen und Ansehen darunter (Daria, 01.12.2026: „Verwalten
-                und Teilen sind zwei verschiedene Tätigkeiten“, „konsistenz across the app“). Neben dem Namen reicht
-                „Verwalten“; so bleibt auch am Handy Platz für lange Namen. */}
-            <BadgeButton icon="settings" label="Verwalten" accessibilityLabel={t('Gruppe verwalten')} onPress={() => onOpen(selected.id)} />
+                und Teilen sind zwei verschiedene Tätigkeiten“, „konsistenz across the app“). Die Aufschrift sagt, was
+                verwaltet wird (Daria, 01.12.2026: „kann hier stehen, was genau verwalten?“). */}
+            <BadgeButton icon="settings" label="Gruppe verwalten" onPress={() => onOpen(selected.id)} />
           </>
         )}
       </View>
@@ -102,6 +103,8 @@ export function GroupBar({ groups, selectedId, onSelect, onOpen, onCreate, compa
           closeLabel="Liste der Gruppen schließen"
           onPress={toggle}
         />
+        {/* Schaufenster der Gruppe in derselben Reihe und Form, statt allein unter den Mitgliedern (Daria, 01.12.2026) */}
+        {showcaseId && summary ? <BadgeButton label="Schaufenster" icon="chevron-right" onPress={() => summary.onShowcase(showcaseId)} /> : null}
       </View>
       {summary && !compact && !open ? <GroupSummary group={selected} {...summary} /> : null}
       {open ? (
@@ -141,6 +144,21 @@ export function GroupBar({ groups, selectedId, onSelect, onOpen, onCreate, compa
   );
 }
 
+/** Schaufenster der Gruppe, für den Wechsel dorthin (Daria, 2026-11-17); ohne Gruppe nichts */
+function useGroupShowcase(groupId: string | undefined): string | undefined {
+  const showcaseOn = useShowcaseEnabled(groupId);
+  const [showcaseId, setShowcaseId] = useState<string>();
+  useEffect(() => {
+    let live = true;
+    setShowcaseId(undefined);
+    if (groupId && showcaseOn) showcaseOfGroup(groupId).then((s) => live && setShowcaseId(s?.id ?? undefined));
+    return () => {
+      live = false;
+    };
+  }, [groupId, showcaseOn]);
+  return showcaseId;
+}
+
 /** Avatare, Zusammenfassung und wartende Aufgabe unter dem Namen (Daria, 2026-11-16) */
 function GroupSummary({
   group,
@@ -149,19 +167,7 @@ function GroupSummary({
   currentUserId,
   onMembers,
   onWaiting,
-  onShowcase,
 }: { group: Group } & NonNullable<GroupBarProps['summary']>) {
-  // Schaufenster der Gruppe, für den Wechsel dorthin (Daria, 2026-11-17)
-  const showcaseOn = useShowcaseEnabled(group.id);
-  const [showcaseId, setShowcaseId] = useState<string>();
-  useEffect(() => {
-    let live = true;
-    setShowcaseId(undefined);
-    if (showcaseOn) showcaseOfGroup(group.id).then((s) => live && setShowcaseId(s?.id ?? undefined));
-    return () => {
-      live = false;
-    };
-  }, [group.id, showcaseOn]);
   const userOf = (id: string): User => users.find((u) => u.id === id) ?? { id, name: '?', firstName: '?' };
   // Du zuletzt, damit die anderen vorn stehen
   const members = [...group.members].sort((a, b) => Number(a.userId === currentUserId) - Number(b.userId === currentUserId));
@@ -200,7 +206,7 @@ function GroupSummary({
           {meta}
         </Text>
       </View>
-      {waiting.length || showcaseId ? (
+      {waiting.length ? (
         <View style={styles.chips}>
           {waiting.length ? (
             <Pressable
@@ -212,9 +218,6 @@ function GroupSummary({
                 {waiting.length === 1 ? t('1 Aufgabe wartet') : t('{n} Aufgaben warten', { n: waiting.length })}
               </Text>
             </Pressable>
-          ) : null}
-          {showcaseId ? (
-            <Chip label="Schaufenster" iconEnd="chevron-right" link onPress={() => onShowcase(showcaseId)} />
           ) : null}
         </View>
       ) : null}
@@ -255,7 +258,8 @@ const styles = themed(() => StyleSheet.create({
   // So hoch wie der Chip daneben (size.touchTarget, 2026-11-30)
   waiting: { minHeight: size.touchTarget, justifyContent: 'center', borderRadius: radius.full, backgroundColor: color.routine.task, paddingHorizontal: space[16] },
   waitingText: { ...text.bodySm, color: color.routine.ink },
-  motto: { ...text.bodyLarge, color: color.text.primary, marginTop: -space[8] },
+  // Der Kurztext steht jetzt nach der Reihe der Pillen: 16 Abstand wie im Schaufenster-Kopf (8 aus wrap + 8)
+  motto: { ...text.bodyLarge, color: color.text.primary, marginTop: space[8] },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space[8] },
   compact: { paddingHorizontal: 0 },
   compactName: { ...text.bodyStrong, color: color.text.primary, flexShrink: 1 },
