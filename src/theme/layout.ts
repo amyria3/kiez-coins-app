@@ -79,6 +79,12 @@ export const FEED_WALL_FROM = 620;
  */
 export const FEED_POST_MAX_WIDTH = 452;
 /**
+ * Größte Breite eines Textblatts im Schreibfeld (2026-12-01): so breit wie das Blatt im größten Post, ohne den Rand
+ * von 2 × 16 px. Am Desktop wuchs das Blatt sonst auf die ganze Spalte, mit über 30 px Schrift, und ragte unten aus
+ * dem Fenster. Schrift und Ränder wachsen mit der Breite, das Blatt bricht also genau wie später im Feed um.
+ */
+export const SHEET_EDITOR_MAX_WIDTH = FEED_POST_MAX_WIDTH - 32;
+/**
  * Größte Breite der Desktop-Fassung ab `DESKTOP_WIDE_FROM`: Seitenleiste, Inhalt und rechte Spalte. Breitere Fenster
  * zeigen das Raster mittig (Designprinzipien 2026-11-29). Bei 1440 px hat der Feed zwei Spalten Posts von je 358 px.
  */
