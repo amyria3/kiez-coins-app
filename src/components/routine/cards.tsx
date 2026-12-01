@@ -19,7 +19,8 @@ import { Icon, type IconName } from '../icons/Icon';
 import { ClampText, FullCard } from '../ClampText';
 import { ReminderExtrasRow } from '../ReminderExtras';
 import { KaterCircle } from '../Content';
-import { ManageButton } from '../ShowcaseManage';
+import { ManageButton, resolveActions } from '../ActionMenu';
+import { appointmentMenu, calendarEventMenu, taskMenu } from '../../data/actions';
 import { Text } from '../T';
 import { DRAG_AT, LIFT_MS, UP_FACTOR, UP_ROOM } from './constants';
 import { useDesktop } from '../../theme/layout';
@@ -421,20 +422,34 @@ export function TaskCard({
   // Einmalig und erledigt: kommt nicht wieder, also löschen statt abbrechen oder aufgeben (Daria, 2026-11-13)
   const finished = resting && isOnce(r);
   const menu = useRef<(() => void) | null>(null);
-  const items = menuItems({
-    edit: onEdit,
-    copy: onCopy,
-    stack: onStack && isOnce(r) ? { label: r.stackId ? 'Stapel wechseln' : 'Auf einen Stapel legen', run: onStack } : undefined,
-    undo: r.doneToday ? onUndo : undefined,
-    undoSkip: r.skippedToday ? onUndoSkip : undefined,
-    undoPostpone: r.postponedToday ? onUndoPostpone : undefined,
-    later: resting ? undefined : onLater,
-    tomorrow: !resting && canPostpone(r) ? onPostpone : undefined,
-    giveUp: (resting || skip) && !finished ? onGiveUp : undefined,
-    end: finished ? undefined : { label: 'Das hier abbrechen', run: onCancel },
-    remove: resting ? onDelete : undefined,
-    erase: onErase,
-  });
+  // Welche Einträge in welcher Reihenfolge, sagt data/actions.ts (taskMenu); hier steht nur, was sie tun
+  const items = resolveActions(
+    taskMenu({
+      once: isOnce(r),
+      stacked: !!r.stackId,
+      doneToday: r.doneToday,
+      skippedToday: !!r.skippedToday,
+      postponedToday: !!r.postponedToday,
+      resting,
+      canPostpone: canPostpone(r),
+      skipShown: !!skip,
+    }),
+    {
+      edit: onEdit,
+      copy: onCopy,
+      putOnStack: onStack,
+      changeStack: onStack,
+      undo: onUndo,
+      undoSkip: onUndoSkip,
+      undoPostpone: onUndoPostpone,
+      later: onLater,
+      tomorrow: onPostpone,
+      giveUp: onGiveUp,
+      abort: onCancel,
+      delete: onDelete,
+      erase: onErase,
+    },
+  );
   const open = useExpanded(r.id);
   // Aufgaben auf einem Stapel in eigener Farbe, auch im Tag (Daria, 2026-11-30)
   const tone = r.stackId ? color.routine.stack : color.routine.task;
@@ -524,14 +539,15 @@ export function EventCard({
 }) {
   // Jede Karte mit „•••“ (Daria, 2026-11-13); dasselbe Menü öffnet ein Tippen auf die Karte
   const menu = useRef<(() => void) | null>(null);
-  const items = menuItems({
+  const items = resolveActions(appointmentMenu({ stacked: !!r.stackId, doneToday: r.doneToday }), {
     edit: onEdit,
     copy: onCopy,
-    stack: onStack ? { label: r.stackId ? 'Stapel wechseln' : 'Auf einen Stapel legen', run: onStack } : undefined,
-    undo: r.doneToday ? onUndo : undefined,
-    later: r.doneToday ? undefined : onLater,
-    end: r.doneToday ? undefined : { label: 'Absagen', run: onEnd },
-    remove: r.doneToday ? onDelete : undefined,
+    putOnStack: onStack,
+    changeStack: onStack,
+    undo: onUndo,
+    later: onLater,
+    cancel: onEnd,
+    delete: onDelete,
     erase: onErase,
   });
   const more = <ManageButton dots={color.routine.ink} style={styles.more} label="Mehr zu diesem Termin" openRef={menu} items={items} />;
@@ -706,45 +722,6 @@ function Segment({ state }: { state: 'open' | 'done' | 'greyed' }) {
 }
 
 /**
- * Menü jeder eigenen Karte in fester Reihenfolge (Daria, 2026-11-13, „Check consistency“): Bearbeiten, Kopie
- * erstellen, Haken bzw. Aussetzen zurücknehmen oder Später, Auf morgen, Aufgeben, Abbrechen bzw. Absagen, Löschen. Es steht
- * nur, was zum Zustand passt: Später nur offen, Haken zurücknehmen und Löschen nur erledigt (seit 2026-11-18), Aufgeben im
- * Menü, sobald der Knopf „Aussetzen“ heißt oder die Karte ruht (seit 2026-11-27). „Auf morgen“ steht direkt unter
- * „Später“ und nur, wenn `canPostpone` stimmt (Daria, 2026-11-29): Beide schieben die Karte nach hinten, das eine für eine
- * Stunde, das andere bis morgen. Ein dritter Knopf auf der Karte wäre zu viel.
- */
-function menuItems(a: {
-  edit?: () => void;
-  copy?: () => void;
-  stack?: { label: string; run: () => void };
-  undo?: () => void;
-  undoSkip?: () => void;
-  undoPostpone?: () => void;
-  later?: () => void;
-  tomorrow?: () => void;
-  giveUp?: () => void;
-  end?: { label: string; run: () => void };
-  remove?: () => void;
-  erase?: () => void;
-}) {
-  return [
-    a.edit && { label: 'Bearbeiten', onPress: a.edit },
-    a.copy && { label: 'Kopie erstellen', onPress: a.copy },
-    a.stack && { label: a.stack.label, onPress: a.stack.run },
-    a.undo && { label: 'Haken zurücknehmen', onPress: a.undo },
-    a.undoSkip && { label: 'Aussetzen zurücknehmen', onPress: a.undoSkip },
-    a.undoPostpone && { label: 'Zurück auf heute', onPress: a.undoPostpone },
-    a.later && { label: 'Später', onPress: a.later },
-    a.tomorrow && { label: 'Auf morgen', onPress: a.tomorrow },
-    a.giveUp && { label: 'Aufgeben', onPress: a.giveUp },
-    a.end && { label: a.end.label, onPress: a.end.run },
-    a.remove && { label: 'Löschen', onPress: a.remove },
-    // Ganz unten, nach allem, was die Karte nur beendet
-    a.erase && { label: 'Endgültig löschen', onPress: a.erase },
-  ].filter((x): x is { label: string; onPress: () => void } => !!x);
-}
-
-/**
  * „Heute erledigt“ bzw. „Erledigt“ (Daria, 2026-11-18, „Untick“): Sieht aus wie bisher, ein Tippen nimmt den Haken von
  * heute zurück. Für Vertipper; dasselbe steht im Menü als „Haken zurücknehmen“.
  */
@@ -798,7 +775,7 @@ export function CalendarCard({ event: e }: { event: CalendarEvent }) {
   const hide = () => hideEvent(e);
   const booking = e.calBooking && canCancel(e) ? e.calBooking : undefined;
   const cancel = () => booking && confirmCalCancel(e, booking);
-  const items = [...(booking ? [{ label: 'Absagen', onPress: cancel }] : []), { label: 'Ausblenden', onPress: hide }];
+  const items = resolveActions(calendarEventMenu({ cancellable: !!booking }), { cancel, hide });
   return (
     <Card
       bg={color.routine.fixed}

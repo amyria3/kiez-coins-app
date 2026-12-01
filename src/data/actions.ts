@@ -1,0 +1,216 @@
+/**
+ * Katalog der Handlungen (Daria, 01.12.2026: „Menüs wiederverwendbar und mit Enums steuern“). Jede Handlung, die in
+ * einem Menü, als Pille oder als Knopf steht, ist hier einmal festgelegt: Kennung, Wort und Rolle. Welche Handlungen
+ * ein Objekt zeigt und in welcher Reihenfolge, sagen die Funktionen darunter. Wie die Liste aussieht (Menü hinter drei
+ * Punkten, Stift, Pillen, Knopfspalte), entscheidet das Bauteil, das sie zeigt (`components/ActionMenu.tsx`).
+ *
+ * Vorbild ist `data/cardActions.mjs` für die Digitale Visitenkarte. Reine Logik ohne React Native, getestet in
+ * `tests/actions.test.ts`.
+ */
+
+/**
+ * Rolle einer Handlung. Sie entscheidet die Darstellung, nicht der Wortlaut:
+ * - `edit`: den Inhalt dieses Elements bearbeiten. Steht als Stift neben den drei Punkten, nie im Menü.
+ * - `pass`: weitergeben (Teilen, Visitenkarte). Steht als Pille unter dem Namen, nie in „Verwalten“ (Daria, 01.12.2026).
+ * - `manage`: Verwaltung und Einstellungen des Ganzen.
+ * - `navigate`: woandershin springen.
+ * - `create`: etwas Neues anlegen.
+ * - `state`: den Zustand ändern (Später, Absagen, Ausblenden …).
+ * - `destructive`, `report`: Löschen und Melden, in jedem Menü rot (Daria, 01.12.2026).
+ */
+export type ActionRole = 'edit' | 'pass' | 'manage' | 'navigate' | 'create' | 'state' | 'destructive' | 'report';
+
+/** Farbe eines Eintrags: `danger` rot (`accent.error`), `signal` in der Signalfarbe, sonst Textfarbe */
+export type ActionTone = 'default' | 'danger' | 'signal';
+
+type ActionDef = { label: string; role: ActionRole; tone?: ActionTone };
+
+/**
+ * Alle Handlungen. Die Wörter sind deutsch wie überall, übersetzt wird beim Zeigen mit t(label, params).
+ * `{group}` setzt den Gruppennamen ein.
+ */
+export const ACTIONS = {
+  // Bearbeiten (Stift)
+  edit: { label: 'Bearbeiten', role: 'edit' },
+  editAll: { label: 'Alle Inhalte bearbeiten', role: 'edit' },
+  // Weitergeben
+  share: { label: 'Teilen', role: 'pass' },
+  digitalCard: { label: 'Digitale Visitenkarte', role: 'pass' },
+  // Verwalten
+  settings: { label: 'Einstellungen', role: 'manage' },
+  manageAll: { label: 'Alle verwalten', role: 'manage' },
+  rename: { label: 'Umbenennen', role: 'manage' },
+  ownCard: { label: 'Deine Visitenkarte', role: 'manage' },
+  createOwnCard: { label: 'Eigene Visitenkarte anlegen', role: 'manage' },
+  printCard: { label: 'Druckbare Visitenkarte', role: 'manage' },
+  // Springen
+  toGroup: { label: 'Zur Gruppe {group}', role: 'navigate' },
+  // Anlegen
+  copy: { label: 'Kopie erstellen', role: 'create' },
+  addTask: { label: 'Aufgabe hinzufügen', role: 'create' },
+  // Zustand
+  // „Schließen“ in der Signalfarbe: beendet die Challenge mit Abrechnung (Post-Ansicht)
+  close: { label: 'Schließen', role: 'state', tone: 'signal' },
+  move: { label: 'Verschieben …', role: 'state' },
+  limitLocal: { label: 'Auf 5 km begrenzen', role: 'state' },
+  showEverywhere: { label: 'Auch in „Überall“ zeigen', role: 'state' },
+  restore: { label: 'Wiederherstellen', role: 'state' },
+  putOnStack: { label: 'Auf einen Stapel legen', role: 'state' },
+  changeStack: { label: 'Stapel wechseln', role: 'state' },
+  undo: { label: 'Haken zurücknehmen', role: 'state' },
+  undoSkip: { label: 'Aussetzen zurücknehmen', role: 'state' },
+  undoPostpone: { label: 'Zurück auf heute', role: 'state' },
+  later: { label: 'Später', role: 'state' },
+  tomorrow: { label: 'Auf morgen', role: 'state' },
+  giveUp: { label: 'Aufgeben', role: 'state' },
+  abort: { label: 'Das hier abbrechen', role: 'state' },
+  cancel: { label: 'Absagen', role: 'state' },
+  hide: { label: 'Ausblenden', role: 'state' },
+  // Zerstörerisch und Melden, rot
+  delete: { label: 'Löschen', role: 'destructive' },
+  erase: { label: 'Endgültig löschen', role: 'destructive' },
+  report: { label: 'Melden', role: 'report' },
+} as const satisfies Record<string, ActionDef>;
+
+export type ActionId = keyof typeof ACTIONS;
+
+/** Farbe aus der Rolle: Löschen und Melden rot, sonst wie im Katalog angegeben */
+export function actionTone(id: ActionId): ActionTone {
+  const a: ActionDef = ACTIONS[id];
+  if (a.role === 'destructive' || a.role === 'report') return 'danger';
+  return a.tone ?? 'default';
+}
+
+export function actionRole(id: ActionId): ActionRole {
+  return ACTIONS[id].role;
+}
+
+/**
+ * Regel für Stift und drei Punkte (Daria, 01.12.2026): Bearbeiten steht als Stift, alles Weitere im Menü daneben,
+ * „Bearbeiten“ dort nicht noch einmal. Gibt es nur Bearbeiten, steht nur der Stift.
+ */
+export function splitEdit<T extends { id: ActionId }>(items: T[]): { edit?: T; menu: T[] } {
+  const edit = items.find((i) => actionRole(i.id) === 'edit');
+  return { edit, menu: items.filter((i) => i !== edit) };
+}
+
+/** Nur die Kennungen, deren Bedingung stimmt, in der angegebenen Reihenfolge */
+function when(list: (ActionId | false | undefined | null)[]): ActionId[] {
+  return list.filter((id): id is ActionId => !!id);
+}
+
+// ── Welche Handlungen ein Objekt zeigt ────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Menü in der Post-Ansicht. Eigene Challenge: Schließen, Verschieben, Umkreis, Löschen bzw. Wiederherstellen, Alle
+ * verwalten. Fremde: nur Melden (Daria, 22.10.2026). „Bearbeiten“ ist der Stift daneben.
+ */
+export function postMenu(p: {
+  isAuthor: boolean;
+  canManage: boolean;
+  canMove: boolean;
+  /** Umkreis lässt sich ändern (nicht in einer Gruppe, nicht privat, nicht gelöscht) */
+  canLimit: boolean;
+  localOnly: boolean;
+  deleted: boolean;
+}): ActionId[] {
+  if (!p.isAuthor) return ['report'];
+  return when([
+    p.canManage && 'close',
+    p.canMove && 'move',
+    p.canLimit && (p.localOnly ? 'showEverywhere' : 'limitLocal'),
+    p.deleted ? 'restore' : 'delete',
+    'manageAll',
+  ]);
+}
+
+/** Kommentar: Löschen für die eigene, Melden für fremde (wer was darf, sagen die übergebenen Handlungen) */
+export const COMMENT_MENU: ActionId[] = ['delete', 'report'];
+
+/** Stapel in der Routine (Daria, 2026-11-30) */
+export const STACK_MENU: ActionId[] = ['addTask', 'rename', 'delete'];
+
+/**
+ * Menü einer Aufgabe in der Routine: Bearbeiten, Kopie erstellen, Stapel, Haken bzw. Aussetzen zurücknehmen oder
+ * Später, Auf morgen, Aufgeben, Abbrechen, Löschen. Es steht nur, was zum Zustand passt: Später nur offen, Haken
+ * zurücknehmen und Löschen nur erledigt (seit 2026-11-18), Aufgeben im Menü, sobald der Knopf „Aussetzen“ heißt oder
+ * die Karte ruht (seit 2026-11-27). „Auf morgen“ direkt unter „Später“, nur wenn es geht (Daria, 2026-11-29).
+ * Einmalig und erledigt: kommt nicht wieder, also Löschen statt Abbrechen oder Aufgeben (Daria, 2026-11-13).
+ * „Endgültig löschen“ ganz unten, nach allem, was die Karte nur beendet.
+ */
+export function taskMenu(r: {
+  once: boolean;
+  stacked: boolean;
+  doneToday: boolean;
+  skippedToday: boolean;
+  postponedToday: boolean;
+  /** erledigt, ausgesetzt, verschoben oder Wochenziel erreicht */
+  resting: boolean;
+  canPostpone: boolean;
+  /** Auf der Karte steht „Aussetzen“ statt „Aufgeben“ */
+  skipShown: boolean;
+}): ActionId[] {
+  const finished = r.resting && r.once;
+  return when([
+    'edit',
+    'copy',
+    r.once && (r.stacked ? 'changeStack' : 'putOnStack'),
+    r.doneToday && 'undo',
+    r.skippedToday && 'undoSkip',
+    r.postponedToday && 'undoPostpone',
+    !r.resting && 'later',
+    !r.resting && r.canPostpone && 'tomorrow',
+    (r.resting || r.skipShown) && !finished && 'giveUp',
+    !finished && 'abort',
+    r.resting && 'delete',
+    'erase',
+  ]);
+}
+
+/** Menü eines Termins in der Routine: wie die Aufgabe, mit „Absagen“ statt Abbrechen */
+export function appointmentMenu(r: { stacked: boolean; doneToday: boolean }): ActionId[] {
+  return when([
+    'edit',
+    'copy',
+    r.stacked ? 'changeStack' : 'putOnStack',
+    r.doneToday && 'undo',
+    !r.doneToday && 'later',
+    !r.doneToday && 'cancel',
+    r.doneToday && 'delete',
+    'erase',
+  ]);
+}
+
+/** Termin aus dem eigenen Kalender: Absagen nur bei Buchungen aus Cal.com, die noch nicht vorbei sind (2026-11-25) */
+export function calendarEventMenu(e: { cancellable: boolean }): ActionId[] {
+  return when([e.cancellable && 'cancel', 'hide']);
+}
+
+/** Termin im Schaufenster, fürs Team: Absagen, solange er weder abgesagt noch vorbei ist, dann Löschen */
+export function showcaseEventMenu(e: { cancelled: boolean; past: boolean }): ActionId[] {
+  return when([!e.cancelled && !e.past && 'cancel', 'delete']);
+}
+
+/**
+ * Kopf des Schaufensters (Daria, 01.12.2026): Verwalten rechts oben (Stift für alle Inhalte, drei Punkte für den Rest),
+ * Weitergeben als Pillen unter dem Namen, für alle gleich. Teilen steht nie in Verwalten.
+ */
+export function showcaseHead(s: { team: boolean; founder: boolean; inListedGroup: boolean; hasLink: boolean; hasCard: boolean }): {
+  manage: ActionId[];
+  pass: ActionId[];
+} {
+  return {
+    manage: s.team ? when([s.inListedGroup && 'toGroup', s.founder && 'editAll', s.founder && 'settings']) : [],
+    pass: when([s.hasLink && 'share', s.hasCard && 'digitalCard']),
+  };
+}
+
+/** Kopf der Digitalen Visitenkarte im Team: Stift für alle Inhalte, im Menü eigene Karte, Druck, Einstellungen */
+export function digitalCardHead(c: { founder: boolean; ownCard?: boolean }): ActionId[] {
+  return when([
+    c.founder && 'editAll',
+    c.ownCard === undefined ? false : c.ownCard ? 'ownCard' : 'createOwnCard',
+    'printCard',
+    c.founder && 'settings',
+  ]);
+}
