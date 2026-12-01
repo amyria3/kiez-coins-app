@@ -42,7 +42,8 @@ export type IconName =
   | 'language'
   | 'calendar'
   | 'business-card'
-  | 'pencil';
+  | 'pencil'
+  | 'submit';
 
 type SvgFactory = (c: string) => string;
 
@@ -327,6 +328,15 @@ export const iconSvgs: Record<IconName, { width: number; height: number; svg: Sv
     height: 35,
     svg: (c) =>
       `<svg width="35" height="35" viewBox="0 0 35 35" fill="none" xmlns="http://www.w3.org/2000/svg"><g transform="translate(-1.15 1.15)" stroke="${c}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.19 25.34C9.6 23.82 9.89 22.81 10.59 20.3C10.69 19.94 10.99 19.41 11.25 19.15C16.66 13.75 15.56 15.2 18.94 11.83C21.01 9.75 21.74 8.66 23.36 7.04C23.62 6.78 24.06 6.78 24.34 7.04C25.43 8.12 26.88 9.57 27.96 10.66C28.22 10.94 28.22 11.38 27.96 11.64C26.26 13.34 25.78 14.11 23.86 16.01C20.32 19.56 21.9 17.7 15.85 23.75C15.59 24.01 15.06 24.31 14.7 24.41C12.19 25.11 11.18 25.4 9.66 25.81C9.3 25.91 9.09 25.7 9.19 25.34Z"/><path d="M11.74 20.25C12.48 21.12 13.55 22.35 14.52 23.48"/></g></svg>`,
+  },
+  // Abschicken (Daria, 2026-12-01: „damit es sich vom anderen ‚Post weiterschicken‘ unterscheidet“): Flieger steigt
+  // senkrecht auf, Startschleife unter dem Heck. Dieselbe Linie wie in klartextSvgs, Strich 2,2 im Feld 35. Gezeichnet
+  // mit scripts/icons-kiez/flieger.mjs. `send` bleibt der schräge Flieger für Teilen und Weiterschicken.
+  submit: {
+    width: 35,
+    height: 35,
+    svg: (c) =>
+      `<svg width="35" height="35" viewBox="0 0 35 35" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke="${c}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18.38 1.68C21.8 7.56 22.11 8.53 25.32 14.05C27.95 18.56 26.68 15.94 31.35 23.97C31.49 24.21 31.39 24.32 31.13 24.22C24.75 21.78 22.2 20.81 18.37 19.34C18.17 19.26 17.83 19.26 17.62 19.32C13.23 20.77 8.84 22.21 5.08 23.44C4.81 23.53 4.72 23.41 4.86 23.17C9 16.29 7.54 18.34 9.87 14.47C13.37 8.66 14.08 7.86 17.82 1.67C17.97 1.41 18.22 1.41 18.38 1.68Z"/><path d="M18 3.6C17.57 5.8 17.45 7.28 17.4 11C17.3 12.94 17.4 14.22 17.9 17.4"/><path d="M20.4 27.2C21.9 29.4 19.6 32.4 16.6 31.6C13.4 30.7 14.3 27.2 17.2 28.1C19.4 28.8 18.6 32.6 12.2 33.4"/></g></svg>`,
   },
   'business-card': {
     width: 46,
