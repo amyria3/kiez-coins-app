@@ -226,6 +226,8 @@ export const styles = themed(() => StyleSheet.create({
     ? { alignSelf: 'flex-start', maxWidth: '100%', paddingVertical: space[6], backgroundColor: color.nav.selectedFill, borderTopLeftRadius: 3, borderTopRightRadius: 6, borderBottomRightRadius: 4, borderBottomLeftRadius: 7 }
     : { borderWidth: 1.5, borderColor: color.text.primary, paddingHorizontal: space[12] - 1.5, paddingVertical: 10 - 1.5 },
   shortText: { marginTop: 0, color: color.text.primary },
+  // Auf dem Marker steht Tinte, auch bei Nacht (Daria, 2026-12-01: „Gern schwarze Schrift“)
+  shortTextOn: { color: color.nav.onMarker ?? color.text.primary },
   // Pille zum Schieben: breite Fläche zum Greifen, im Browser ohne Textauswahl und ohne Scrollen
   // Pille zum Schieben: breite Fläche zum Greifen, im Browser ohne Textauswahl und ohne Scrollen. Sie liegt auf einer
   // gestrichelten Linie über die ganze Breite statt über vier Punkten (Daria, 2026-11-28)
