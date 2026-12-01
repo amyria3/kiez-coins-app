@@ -193,11 +193,13 @@ export const styles = themed(() => StyleSheet.create({
     justifyContent: 'center',
   },
   // Klartext (2026-11-29): Geschafft ist ein Kreis in Tinte, die Zahl weiß. Darin liegen die Einträge als Blasen.
-  calDayDone: { backgroundColor: appLook.isKlartext ? color.routine.ink : color.routine.task },
+  // Tinte heißt hier die Schrift auf dem Grund (`text.primary`), nicht `routine.ink`: Die ist bei Nacht dunkel für helle
+  // Flächen wie den Marker, Kreis und Zahl verschwanden dann auf dem dunklen Grund (Daria, 2026-12-01: „Kontrast / Design“).
+  calDayDone: { backgroundColor: appLook.isKlartext ? color.text.primary : color.routine.task },
   calDayPicked: { borderWidth: 2, borderColor: color.accent.primary },
   calDayToday: { borderWidth: 1.5, borderColor: color.text.primary },
   /** Klartext: heute und geschafft, ein Ring mit weißem Abstand um den Kreis */
-  calDayTodayDone: { outlineWidth: 1.5, outlineStyle: 'solid', outlineColor: color.routine.ink, outlineOffset: 2 } as object,
+  calDayTodayDone: { outlineWidth: 1.5, outlineStyle: 'solid', outlineColor: color.text.primary, outlineOffset: 2 } as object,
   /** Klartext: Einträge des Tages als Blasen am Rand, dort abgeschnitten */
   calDayClip: { overflow: 'hidden' },
   calBubble: { position: 'absolute', borderRadius: 999 },
@@ -214,8 +216,8 @@ export const styles = themed(() => StyleSheet.create({
   calNumDone: { color: appLook.isKlartext ? color.bg.screen : color.routine.ink, fontFamily: font.medium },
   // Klartext: Ausgefallen bleibt lesbar und wirkt nicht abgeschaltet (Daria, 2026-11-29: „wirkt so als könnte man das
   // nicht drücken“): Zahl in Tinte, Ring 1,5, Schraffur deutlich
-  calNumMissed: appLook.isKlartext ? { color: color.routine.ink, fontFamily: font.medium } : { color: color.text.secondary, opacity: 0.6 },
-  calDayMissed: appLook.isKlartext ? { borderWidth: 1.5, borderColor: color.routine.ink } : {},
+  calNumMissed: appLook.isKlartext ? { color: color.text.primary, fontFamily: font.medium } : { color: color.text.secondary, opacity: 0.6 },
+  calDayMissed: appLook.isKlartext ? { borderWidth: 1.5, borderColor: color.text.primary } : {},
   // Kalender in Stufen (Daria, 2026-11-28)
   growBox: { overflow: 'hidden' },
   // Desktop: Kater, Monat und nächste Tage untereinander in der rechten Spalte
