@@ -6,8 +6,10 @@ import { Notice } from '../../../components/Content';
 import { SubScreen } from '../../../components/Screen';
 import { BusinessCard } from '../../../components/showcase/BusinessCard';
 import { cardOrigin } from '../../../data/cardActions.mjs';
+import { cleanCardKey } from '../../../data/cardOnly.mjs';
 import {
   acceptsFriends,
+  addCardFields,
   follow,
   loadShowcase,
   requestShowcaseFriend,
@@ -16,6 +18,8 @@ import {
   type ShowcaseFriendResult,
 } from '../../../data/showcase';
 import { countShowcaseVisit } from '../../../data/showcaseCard';
+import { loadTeamCardByKey, withPerson } from '../../../data/teamCards';
+import { TeamCards } from '../../../components/showcase/TeamCards';
 import { useStore } from '../../../data/store';
 import { t } from '../../../data/texts';
 import { useGoBack } from '../../../lib/goBack';
@@ -29,12 +33,14 @@ import { useLook } from '../../../theme/look';
  * - Team: weitergeben (Teilen, Link kopieren, QR-Code, Mail) und Kontakte von Hand eintragen.
  * - Mitglieder: Kontakt speichern, Kontakt schicken oder tauschen (Name und Mail aus dem Profil), folgen, anfreunden.
  * `?von=schaufenster` heißt: aus dem Schaufenster gekommen, dann führt der letzte Knopf dorthin zurück. `?via=karte`
- * heißt: über den QR-Code der Karte gekommen. Gäste ohne Anmeldung sehen dieselbe Karte unter `s/[slug]/visitenkarte`.
+ * heißt: über den QR-Code der Karte gekommen. `?k=` ist der Schlüssel der Karte: Damit sehen auch Angemeldete außerhalb des
+ * Teams die Angaben, die nur auf der Karte stehen (Daria, 2026-12-01, Migration 20261201000700). Gäste ohne Anmeldung sehen dieselbe Karte unter `s/[slug]/visitenkarte`.
  * Die Druckbare Visitenkarte hat ihren eigenen Bildschirm (`schaufenster/[id]/druck`).
  */
 export default function ShowcaseBusinessCard() {
   useLook();
-  const { id, von, via } = useLocalSearchParams<{ id: string; von?: string; via?: string }>();
+  const { id, von, via, k, person } = useLocalSearchParams<{ id: string; von?: string; via?: string; k?: string; person?: string }>();
+  const key = cleanCardKey(k);
   const router = useRouter();
   const goBack = useGoBack();
   const { currentUserId } = useStore();
@@ -45,8 +51,17 @@ export default function ShowcaseBusinessCard() {
   const [notice, setNotice] = useState<{ ok: boolean; message: string } | null>(null);
 
   const reload = useCallback(() => {
-    loadShowcase(id, currentUserId).then(setData, () => setData(null));
-  }, [id, currentUserId]);
+    const load = async () => {
+      const d = await loadShowcase(id, currentUserId);
+      if (!d) return d;
+      // Personenkarte (Daria, 2026-12-01): Der Schlüssel entscheidet; er muss zu diesem Schaufenster gehören
+      const card = person && key ? await loadTeamCardByKey(key) : null;
+      const found = card && 'person' in card && card.showcaseSlug === d.showcase.slug ? card.person : null;
+      const showcase = key && !d.access.team && (!person || found) ? await addCardFields(d.showcase, key) : d.showcase;
+      return { ...d, showcase: withPerson(showcase, found) };
+    };
+    load().then(setData, () => setData(null));
+  }, [id, currentUserId, key, person]);
   useFocusEffect(reload);
 
   useEffect(() => {
@@ -127,6 +142,8 @@ export default function ShowcaseBusinessCard() {
         onBefriend={befriend}
         onShowcase={toShowcase}
         notice={notice ? <Notice variant={notice.ok ? undefined : 'warning'} message={notice.message} onClose={() => setNotice(null)} /> : null}
+        teamNote={s.person ? t('So sieht die Visitenkarte von {name} aus.', { name: s.person.name }) : undefined}
+        after={team && !s.person ? <TeamCards showcaseId={s.id} userId={currentUserId} founder={access.founder} /> : null}
       />
     </SubScreen>
   );

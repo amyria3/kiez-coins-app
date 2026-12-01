@@ -13,7 +13,9 @@
 // laufen über dasselbe Konto; sie sollen nie wegen Visitenkarten ausfallen.
 // Ein verstecktes Feld „website“ fängt einfache Bots ab.
 //
-// Anfrage: POST { slug, to, from?, an?, ort?, selbst?, website? }  Antwort: { ok: true } oder { error }
+// Anfrage: POST { slug, to, from?, an?, ort?, selbst?, k?, website? }  Antwort: { ok: true } oder { error }
+// `k`: Schlüssel der Karte (Migration 20261201000700_nur_visitenkarte). Nur mit dem richtigen Schlüssel stehen in der
+// Mail auch Adresse, Mail, Telefon und Links, die nur auf der Visitenkarte stehen; sonst dasselbe wie auf der Seite.
 // `selbst`: Die Person sendet sich die Karte selbst („An mich per Mail senden“, Daria, 2026-11-24).
 // `an` (Name der Person), `ort` (Ort der Begegnung) und `nachricht` zählen nur, wenn ein Mitglied des Teams angemeldet schickt
 // (Daria, 2026-11-24: dieselben Felder wie „Kontakt speichern und per Mail schicken“).
@@ -113,7 +115,16 @@ Deno.serve(async (req) => {
   const db = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
   const { data: s } = await db.rpc('public_showcase', { p_slug: slug });
   if (!s) return reply({ error: 'not_found' }, 404);
-  const teamMail = typeof s.email === 'string' ? s.email.trim() : '';
+  // Angaben nur für die Karte (Daria, 2026-12-01): mit dem richtigen Schlüssel dazu
+  const cardKey = typeof input.k === 'string' && /^[0-9a-f]{16}$/.test(input.k) ? input.k : '';
+  if (cardKey) {
+    const { data: extra } = await db.rpc('showcase_card_fields', { p_slug: slug, p_key: cardKey });
+    if (extra) Object.assign(s, extra);
+  }
+  // Kontakte gehen an die Kontakt-Mail, auch wenn sie nur auf der Karte steht (sie steht dann nicht in der Mail an die
+  // Person). Vor der Migration gibt es public_showcase_full noch nicht: dann die Mail aus public_showcase.
+  const { data: full } = await db.rpc('public_showcase_full', { p_slug: slug });
+  const teamMail = typeof (full ?? s).email === 'string' ? String((full ?? s).email).trim() : '';
   if (contact && !isEmail(teamMail)) return reply({ error: 'no_contact' }, 404);
 
   const ip = (req.headers.get('x-forwarded-for') ?? '').split(',')[0].trim() || req.headers.get('x-real-ip') || 'unbekannt';

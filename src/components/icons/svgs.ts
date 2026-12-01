@@ -320,11 +320,13 @@ export const iconSvgs: Record<IconName, { width: number; height: number; svg: Sv
   // Digitale Visitenkarte (2026-11-29): Karte mit Person und zwei Zeilen, gefüllt mit Aussparungen. Die Linienfassung
   // für Klartext steht in klartextSvgs.ts.
   // Stift als Linie (Daria, 2026-12-01), dieselbe Zeichnung wie in klartextSvgs, Strich 2,2 im Feld 35
+  // Um 1,15 nach links unten verschoben, damit der Stift in der Mitte seines Feldes steht wie die drei Punkte daneben
+  // (Daria, 01.12.2026: „nicht bündig“, der Stift stand höher)
   pencil: {
     width: 35,
     height: 35,
     svg: (c) =>
-      `<svg width="35" height="35" viewBox="0 0 35 35" fill="none" xmlns="http://www.w3.org/2000/svg"><g stroke="${c}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.19 25.34C9.6 23.82 9.89 22.81 10.59 20.3C10.69 19.94 10.99 19.41 11.25 19.15C16.66 13.75 15.56 15.2 18.94 11.83C21.01 9.75 21.74 8.66 23.36 7.04C23.62 6.78 24.06 6.78 24.34 7.04C25.43 8.12 26.88 9.57 27.96 10.66C28.22 10.94 28.22 11.38 27.96 11.64C26.26 13.34 25.78 14.11 23.86 16.01C20.32 19.56 21.9 17.7 15.85 23.75C15.59 24.01 15.06 24.31 14.7 24.41C12.19 25.11 11.18 25.4 9.66 25.81C9.3 25.91 9.09 25.7 9.19 25.34Z"/><path d="M11.74 20.25C12.48 21.12 13.55 22.35 14.52 23.48"/></g></svg>`,
+      `<svg width="35" height="35" viewBox="0 0 35 35" fill="none" xmlns="http://www.w3.org/2000/svg"><g transform="translate(-1.15 1.15)" stroke="${c}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.19 25.34C9.6 23.82 9.89 22.81 10.59 20.3C10.69 19.94 10.99 19.41 11.25 19.15C16.66 13.75 15.56 15.2 18.94 11.83C21.01 9.75 21.74 8.66 23.36 7.04C23.62 6.78 24.06 6.78 24.34 7.04C25.43 8.12 26.88 9.57 27.96 10.66C28.22 10.94 28.22 11.38 27.96 11.64C26.26 13.34 25.78 14.11 23.86 16.01C20.32 19.56 21.9 17.7 15.85 23.75C15.59 24.01 15.06 24.31 14.7 24.41C12.19 25.11 11.18 25.4 9.66 25.81C9.3 25.91 9.09 25.7 9.19 25.34Z"/><path d="M11.74 20.25C12.48 21.12 13.55 22.35 14.52 23.48"/></g></svg>`,
   },
   'business-card': {
     width: 46,

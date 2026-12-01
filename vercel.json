@@ -107,6 +107,14 @@
       "destination": "/api/s?slug=:slug&format=vcf"
     },
     {
+      "source": "/s/:slug/:person/kontakt.vcf",
+      "destination": "/api/s?slug=:slug&person=:person&format=vcf"
+    },
+    {
+      "source": "/s/:slug/:person",
+      "destination": "/api/s?slug=:slug&person=:person"
+    },
+    {
       "source": "/s/:slug",
       "destination": "/api/s?slug=:slug"
     },

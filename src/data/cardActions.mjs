@@ -54,7 +54,7 @@ export function cardOrigin({ via, von }) {
 
 /**
  * Knöpfe der Digitalen Visitenkarte in ihrer Reihenfolge.
- * - Team (unverändert, 2026-11-23): Teilen als Hauptknopf zuerst, QR-Code, „Kontakt speichern und per Mail senden“ und
+ * - Team (2026-11-23): Teilen als Hauptknopf zuerst, QR-Code, „Kontakt speichern und per Mail senden“ und
  *   „Nur per Mail senden“ hintereinander, zuletzt „Link kopieren“.
  * - Fremde (Daria, 2026-11-24): Was die Beziehung knüpft, steht vorn, was die Karte nur behält oder weitergibt, hinten.
  *   Angemeldet: Folgen, Anfreunden, Zum Schaufenster, Nachricht oder Frage, An mich per Mail, In Kontakte speichern,

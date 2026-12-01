@@ -78,7 +78,7 @@ export function GroupRow({ group, index, onFeed, onManage }: RowProps) {
             inkonsistenterweise ohne Stroke und ohne Icon“; „Icon immer nach Label“) */}
         <View style={styles.links}>
           <BadgeButton label="Feed" glyph={<FeedSign iconSize={14} />} accessibilityLabel={t('Feed von {name}', { name: group.name })} onPress={onFeed} />
-          <BadgeButton label="Verwalten" icon="settings" accessibilityLabel={t('{name} verwalten', { name: group.name })} onPress={onManage} />
+          <BadgeButton label="Gruppe verwalten" icon="settings" accessibilityLabel={t('{name} verwalten', { name: group.name })} onPress={onManage} />
         </View>
       </View>
     </View>

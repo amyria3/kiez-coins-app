@@ -1,0 +1,79 @@
+import { strict as assert } from 'node:assert';
+import { describe, it } from 'node:test';
+
+import { cardContact, isPersonSlug, personCardLinks, splitName, suggestPersonSlug } from '../src/data/teamCard.mjs';
+import { showcaseVcard } from '../src/data/vcard.mjs';
+
+const KEY = '0123456789abcdef';
+
+describe('Visitenkarte pro Person', () => {
+  it('schlägt den Vornamen als Kurznamen vor', () => {
+    assert.equal(suggestPersonSlug('Mia Muster'), 'mia');
+    assert.equal(suggestPersonSlug('Jürgen Groß'), 'juergen');
+    assert.equal(suggestPersonSlug('  Zoë  '), 'zoe');
+    assert.equal(suggestPersonSlug('Anne-Marie Weiß'), 'anne-marie');
+    // Zu kurz oder belegt: der ganze Name
+    assert.equal(suggestPersonSlug('J Doe'), 'j-doe');
+    assert.equal(suggestPersonSlug('Karte Blanche'), 'karte-blanche');
+    assert.equal(suggestPersonSlug(''), '');
+    assert.ok(suggestPersonSlug('Maximiliane-Friederike Sonnenschein').length <= 20);
+  });
+
+  it('nimmt nur freie, gültige Kurznamen', () => {
+    assert.ok(isPersonSlug('mia'));
+    assert.ok(isPersonSlug('mia-2'));
+    assert.ok(!isPersonSlug('m'));
+    assert.ok(!isPersonSlug('-mia'));
+    assert.ok(!isPersonSlug('Mia'));
+    assert.ok(!isPersonSlug('visitenkarte'));
+    assert.ok(!isPersonSlug('x-0123456789ab'));
+    assert.ok(!isPersonSlug('a'.repeat(21)));
+  });
+
+  it('baut die Adressen mit Schlüssel', () => {
+    const l = personCardLinks('lindenhof', { slug: 'mia', cardKey: KEY });
+    assert.equal(l.link, `https://kiezcoins.de/s/lindenhof/mia?k=${KEY}`);
+    assert.equal(l.codeLink, `https://kiezcoins.de/s/lindenhof/mia?via=karte&k=${KEY}`);
+    assert.equal(l.vcf, `https://kiezcoins.de/s/lindenhof/mia/kontakt.vcf?k=${KEY}`);
+    // Längster Link: Kurzname 40, Person 20 Zeichen, 113 Zeichen. Passt auf einen NFC-Sticker NTAG213 (144 Byte,
+    // „https://“ kürzt NDEF auf 1 Byte) und bleibt ein kleiner QR-Code.
+    assert.ok(personCardLinks('a'.repeat(40), { slug: 'b'.repeat(20), cardKey: KEY }).codeLink.length <= 120);
+  });
+
+  it('nimmt Kontakt der Person, sonst den des Schaufensters', () => {
+    const shop = { email: 'hallo@shop.example', phone: '0341 1', links: ['https://shop.example', 'https://li.example/mia'] };
+    assert.deepEqual(cardContact(shop, { email: ' mia@shop.example ', phone: '', links: ['https://li.example/mia'] }), {
+      email: 'mia@shop.example',
+      phone: '0341 1',
+      links: ['https://li.example/mia', 'https://shop.example'],
+    });
+    assert.deepEqual(cardContact(shop, null), { email: shop.email, phone: shop.phone, links: shop.links });
+  });
+
+  it('teilt den Namen für die vCard', () => {
+    assert.deepEqual(splitName('Mia Luise Muster'), { given: 'Mia Luise', family: 'Muster' });
+    assert.deepEqual(splitName('Mia'), { given: 'Mia', family: '' });
+  });
+
+  it('schreibt die vCard auf die Person, mit dem Schaufenster als Firma', () => {
+    const v = showcaseVcard(
+      {
+        name: 'Lindenhof Werkstatt',
+        slug: 'lindenhof',
+        email: 'hallo@lindenhof.example',
+        links: ['https://lindenhof.example'],
+        person: { slug: 'mia', cardKey: KEY, name: 'Mia Muster', role: 'Inhaberin', email: 'mia@lindenhof.example', links: [] },
+      },
+      {},
+      new Date('2026-12-01T10:00:00Z'),
+    );
+    assert.match(v, /\r\nN:Muster;Mia;;;\r\n/);
+    assert.match(v, /\r\nFN:Mia Muster\r\n/);
+    assert.match(v, /\r\nORG:Lindenhof Werkstatt\r\n/);
+    assert.match(v, /\r\nTITLE:Inhaberin\r\n/);
+    assert.match(v, /mia@lindenhof\.example/);
+    assert.ok(!v.includes('hallo@lindenhof.example'));
+    assert.ok(!v.includes('X-ABShowAs'));
+    assert.ok(v.replace(/\r\n /g, '').includes(`https://kiezcoins.de/s/lindenhof/mia?k=${KEY}`));
+  });
+});

@@ -47,12 +47,15 @@ export function ManageButton({
             onPress={open}
             style={({ pressed }) => [styles.dots, pressed && styles.pressed]}
           >
-            <Icon name="more" color={dots} size={14} />
+            {/* Überall `size.icon` wie Stift und Punkte in der Post-Ansicht (Daria, 01.12.2026: „Punkte kaum sichtbar“, „Der Stift
+                ist etwas klein“); vorher 14 */}
+            <Icon name="more" color={dots} size={size.icon} />
           </Pressable>
         ) : (
           // Pille mit Rand und Zeichen nach dem Text wie „Gruppe verwalten“; drei Punkte, weil sie ein Menü öffnet
-          // (Daria, 01.12.2026: „immer noch inkonsistenterweise ohne Stroke und ohne Icon“)
-          <BadgeButton label="Verwalten" icon="more" accessibilityLabel={t(label)} onPress={open} />
+          // (Daria, 01.12.2026: „immer noch inkonsistenterweise ohne Stroke und ohne Icon“). Die Aufschrift sagt, was
+          // verwaltet wird, z. B. „Schaufenster verwalten“ (Daria, 01.12.2026: „kann hier stehen, was genau verwalten?“)
+          <BadgeButton label={label} icon="more" onPress={open} />
         )}
       </View>
       <Modal visible={!!anchor} transparent animationType="fade" statusBarTranslucent navigationBarTranslucent onRequestClose={close}>
@@ -93,7 +96,7 @@ export function EditButton({ ink, label, onPress, style }: { ink: string; label:
       onPress={onPress}
       style={({ pressed }) => [styles.dots, style, pressed && styles.pressed]}
     >
-      <Icon name="pencil" color={ink} size={14} />
+      <Icon name="pencil" color={ink} size={size.icon} />
     </Pressable>
   );
 }

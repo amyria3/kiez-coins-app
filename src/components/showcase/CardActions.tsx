@@ -6,7 +6,7 @@ import { useRouter } from 'expo-router';
 import { cardActions, cardActionTemplate, type CardOrigin, type CardViewer } from '../../data/cardActions.mjs';
 import { visibleEmail } from '../../data/auth';
 import { WEB_APP_URL } from '../../data/groups';
-import { sendCardMail, showcasePublicLink, type Showcase } from '../../data/showcase';
+import { cardLinks, sendCardMail, type Showcase } from '../../data/showcase';
 import { countShowcaseVisit, sendContactToShowcase, type ContactResult } from '../../data/showcaseCard';
 import { useStore } from '../../data/store';
 import { t } from '../../data/texts';
@@ -51,11 +51,18 @@ type Props = {
 export function CardActions({ showcase: s, viewer, origin, canBefriend, following, busy, onFollow, onBefriend, onShowcase }: Props) {
   const [panel, setPanel] = useState<Panel | null>(null);
   const [copied, setCopied] = useState(false);
-  const hasContactMail = isEmail(s.email ?? '');
-  const actions = cardActions({ viewer, origin, hasContactMail, canBefriend, following });
-  const link = `${showcasePublicLink(s.slug)}/visitenkarte`;
-  // Der QR-Code führt zur Ansicht mit Kennung der Begegnung: Wer ihn scannt, hat das Team getroffen
-  const codeLink = `${link}?via=karte`;
+  // Steht die Mail nur auf der Karte, geht „Kontakt schicken“ trotzdem an sie (public_showcase meldet contact_mail)
+  const hasContactMail = isEmail(s.email ?? '') || !!s.contactMail;
+  // Personenkarte (2026-12-01): Die Mails mit der Karte kennen die Person noch nicht und schicken die Karte des
+  // Schaufensters. Bis sie es tun, fehlen die Knöpfe, die eine Karte per Mail verschicken.
+  const actions = cardActions({ viewer, origin, hasContactMail, canBefriend, following }).filter(
+    (a) => !s.person || (a.id !== 'addContact' && a.id !== 'mail' && a.id !== 'mailSelf'),
+  );
+  const cardName = s.person ? s.person.name : s.name;
+  // Mit dem Schlüssel der Karte, sobald er bekannt ist: Nur so stehen auch die Angaben darauf, die nur auf der Karte
+  // stehen (Daria, 2026-12-01). Der QR-Code führt zur Ansicht mit Kennung der Begegnung: Wer ihn scannt, hat das Team
+  // getroffen.
+  const { link, codeLink, vcf } = cardLinks(s);
   const label = (id: (typeof actions)[number]['id']) => t(cardActionTemplate(id, { viewer, origin }), { name: s.name });
   const toggle = (p: Panel) => setPanel((cur) => (cur === p ? null : p));
   const close = () => setPanel(null);
@@ -84,7 +91,7 @@ export function CardActions({ showcase: s, viewer, origin, canBefriend, followin
                 key={id}
                 label={label(id)}
                 variant={variant}
-                onPress={() => shareLink({ title: t('Digitale Visitenkarte von {name}', { name: s.name }), text: t('Digitale Visitenkarte von {name}', { name: s.name }), url: link })}
+                onPress={() => shareLink({ title: t('Digitale Visitenkarte von {name}', { name: cardName }), text: t('Digitale Visitenkarte von {name}', { name: cardName }), url: link })}
               />
             );
           case 'copyLink':
@@ -99,7 +106,7 @@ export function CardActions({ showcase: s, viewer, origin, canBefriend, followin
                   key={id}
                   label={label(id)}
                   variant={variant}
-                  onPress={() => Linking.openURL(`${showcasePublicLink(s.slug)}/kontakt.vcf`).catch(() => {})}
+                  onPress={() => Linking.openURL(vcf).catch(() => {})}
                 />
               );
             }
@@ -302,7 +309,7 @@ function ManualContact({ showcase, onCancel }: { showcase: Showcase; onCancel: (
     let ok = true;
     if (mailNow) {
       // Name und Ort auch in die Mail: Anrede und Ort der Begegnung, wie bei „Nur per Mail schicken“ (2026-11-24)
-      const r = await sendCardMail(showcase.slug, email, undefined, { name, place, message });
+      const r = await sendCardMail(showcase.slug, email, undefined, { name, place, message }, undefined, showcase.cardKey);
       ok = r === 'ok';
       message = ok
         ? t('Der Kontakt ist gespeichert. Die Digitale Visitenkarte ist unterwegs an {to}.', { to: email.trim() })
@@ -366,7 +373,7 @@ function SaveContact({ showcase: s, met, onCancel }: { showcase: Showcase; met: 
   const [done, setDone] = useState(false);
 
   const save = () => {
-    saveVcard(showcaseVcard(s, { place, note }), `${s.slug}.vcf`);
+    saveVcard(showcaseVcard(s, { place, note }), s.person ? `${s.slug}-${s.person.slug}.vcf` : `${s.slug}.vcf`);
     countShowcaseVisit(s.slug, 'save');
     setDone(true);
   };
@@ -381,7 +388,7 @@ function SaveContact({ showcase: s, met, onCancel }: { showcase: Showcase; met: 
       <Text style={styles.meta}>
         {t(met ? 'Das Datum wird automatisch ergänzt. Ort und Notiz stehen nur in Deinem Adressbuch.' : 'Das Datum wird automatisch ergänzt. Die Notiz steht nur in Deinem Adressbuch.')}
       </Text>
-      {done ? <Notice message={t('Dein Handy bietet jetzt an, {name} als neuen Kontakt anzulegen.', { name: s.name })} onClose={() => setDone(false)} /> : null}
+      {done ? <Notice message={t('Dein Handy bietet jetzt an, {name} als neuen Kontakt anzulegen.', { name: s.person ? s.person.name : s.name })} onClose={() => setDone(false)} /> : null}
     </View>
   );
 }

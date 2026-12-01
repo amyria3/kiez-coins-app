@@ -614,6 +614,9 @@ const CARD_SAMPLE: Showcase = {
   paid: false,
   switches: { online: true, posten: true, mehr: true },
   inviteCode: '',
+  cardOnly: [],
+  cardOnlyLinks: [],
+  cardReady: false,
 };
 
 /** Visitenkarte (Daria, 01.12.2026): die echte Karte (DigitalCard) mit Beispieldaten, darunter der Hauptknopf wie in CardActions. */
