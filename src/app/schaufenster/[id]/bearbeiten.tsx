@@ -21,6 +21,7 @@ import { SubScreen } from '../../../components/Screen';
 import { Text } from '../../../components/T';
 import {
   answerRequest,
+  cardLinks,
   loadShowcase,
   openRequests,
   setShowcasePoster,
@@ -47,6 +48,7 @@ import {
 } from '../../../data/showcase';
 import { cardOnlyLinkList } from '../../../data/cardOnly.mjs';
 import { CardOnlyHint } from '../../../components/showcase/CardOnlyHint';
+import { NfcSticker } from '../../../components/showcase/NfcSticker';
 import { lookupAddress, type AddressLookup, type Coords } from '../../../data/location';
 import { useStore } from '../../../data/store';
 import { t } from '../../../data/texts';
@@ -63,6 +65,7 @@ const TITLES: Record<SettingsArea, string> = {
   posten: 'Wer darf posten?',
   aussehen: 'Aussehen',
   adresse: 'Adresse und Suchmaschinen',
+  nfc: 'NFC-Sticker',
 };
 
 /**
@@ -374,8 +377,8 @@ export default function EditShowcase() {
       navigation="back"
       onLeadingPress={goBack}
       actions={
-        // „Wer darf posten?“ speichert jeden Schalter sofort, „Leute einladen“ hat nichts zu speichern
-        area === 'posten' || area === 'sichtbarkeit' ? undefined : (
+        // „Wer darf posten?“ speichert jeden Schalter sofort, „Leute einladen“ und „NFC-Sticker“ haben nichts zu speichern
+        area === 'posten' || area === 'sichtbarkeit' || area === 'nfc' ? undefined : (
           <Button label="Speichern" busy={busy} disabled={!form.name.trim() || !linksOk || !emailOk || !phoneOk || !bgOk || !slugOk} onPress={() => save()} />
         )
       }
@@ -714,6 +717,16 @@ export default function EditShowcase() {
         </FieldGroup>
       ) : null}
       {area === 'posten' && group && postersLevel !== 'founder' ? <InviteToGroup group={group} /> : null}
+
+      {/* NFC-Sticker (Daria, 2026-12-01): derselbe Link wie im QR-Code der Visitenkarte, nur bei „Alle“ und online */}
+      {area === 'nfc' && !(showcase.visibility === 'public' && showcase.switches.online) ? (
+        <Notice message="Einen NFC-Sticker gibt es, sobald Dein Schaufenster online ist und auf der Seite „Schaufenster“ der Schalter „Für alle sichtbar, auch im Web“ an ist." />
+      ) : null}
+      {area === 'nfc' && showcase.visibility === 'public' && showcase.switches.online ? (
+        <FieldGroup label="Digitale Visitenkarte">
+          <NfcSticker link={cardLinks(showcase).codeLink} ready={!!showcase.cardKey} />
+        </FieldGroup>
+      ) : null}
 
       {failed ? <Notice variant="warning" message={failed} /> : null}
     </SubScreen>
