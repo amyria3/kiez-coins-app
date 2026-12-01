@@ -106,7 +106,7 @@ type Saved = {
  * Funktionen, nach denen die Einführung direkt vor ihrer Seite fragt (Daria, 01.12.2026). „Nein, danke“ blendet die
  * Seite und die Funktion aus; unter Dein Konto › Funktionen lässt sie sich wieder einschalten. Standard: an.
  */
-export type Extra = 'weiterposten' | 'kalender';
+export type Extra = 'schaufenster' | 'weiterposten' | 'kalender';
 
 /** Feeds, in denen sich Bilder und Textposts abschalten lassen */
 export type PostFeed = 'kiez' | 'everywhere';
@@ -287,7 +287,8 @@ export function setExtraShown(userId: string, key: Extra, show: boolean) {
 /** Ob eine Funktion aus der Einführung an ist (nicht mit „Nein, danke“ abgelehnt) */
 export function useExtrasShown(): Record<Extra, boolean> {
   useModes();
-  return { weiterposten: !saved.extrasOff?.weiterposten, kalender: !saved.extrasOff?.kalender };
+  const off = saved.extrasOff ?? {};
+  return { schaufenster: !off.schaufenster, weiterposten: !off.weiterposten, kalender: !off.kalender };
 }
 
 export function useRoutineShown(): boolean {

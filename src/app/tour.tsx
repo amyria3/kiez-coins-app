@@ -58,8 +58,8 @@ export default function Tour() {
   // Fragen vor Visitenkarte, Weiterposten und Kalender (Daria, 01.12.2026): Die Antwort steht hier, bei Weiterposten
   // und Kalender zugleich im Konto (setExtraShown). „Nein“ blendet die Seite nach der Frage aus.
   const extrasShown = useExtrasShown();
-  const [answers, setAnswers] = useState<Partial<Record<TourExtra, boolean>>>({});
-  const extraOn = (e: TourExtra) => answers[e] ?? (e === 'visitenkarte' ? true : extrasShown[e]);
+  const [answers, setAnswers] = useState<Partial<Record<Extra, boolean>>>({});
+  const extraOn = (e: Extra) => answers[e] ?? extrasShown[e];
   const tourSteps = allTourSteps.filter(
     (s) =>
       !s.hidden &&
@@ -115,9 +115,9 @@ export default function Tour() {
   };
 
   /** Antwort auf eine Frage: speichern und weiter, bei „Nein“ fällt die nächste Seite weg (erst nach dem Neuzeichnen blättern) */
-  const answer = (e: TourExtra, yes: boolean) => {
+  const answer = (e: Extra, yes: boolean) => {
     setAnswers((a) => ({ ...a, [e]: yes }));
-    if (e !== 'visitenkarte' && currentUserId) setExtraShown(currentUserId, e, yes);
+    if (currentUserId) setExtraShown(currentUserId, e, yes);
     const target = page + 1;
     setTimeout(() => goTo(target), 0);
   };
@@ -225,6 +225,7 @@ export default function Tour() {
                   />
                 ) : null}
                 <Text style={styles.body}>{step.text}</Text>
+                <Button label="Zu den Funktionen" variant="secondary" onPress={() => router.push('/account/features')} />
               </ScrollView>
             ) : (
               <>
@@ -257,8 +258,8 @@ export default function Tour() {
           />
         ) : question?.extra ? (
           <>
-            <Button label={question.extra === 'visitenkarte' ? 'Ja, zeig mir wie' : 'Ja, einschalten'} onPress={() => answer(question.extra!, true)} />
-            <Button label={question.extra === 'visitenkarte' ? 'Nein, danke' : 'Nein, ausschalten'} variant="secondary" onPress={() => answer(question.extra!, false)} />
+            <Button label="Ja, einschalten" onPress={() => answer(question.extra!, true)} />
+            <Button label="Nein, ausschalten" variant="secondary" onPress={() => answer(question.extra!, false)} />
           </>
         ) : (
           <Button autoFocus label={last ? 'Los geht’s' : 'Weiter'} icon="this-way" onPress={() => (last ? finish() : goTo(page + 1))} />
@@ -268,13 +269,9 @@ export default function Tour() {
   );
 }
 
-type TourExtra = 'visitenkarte' | Extra;
-
 /** Was die Antwort bewirkt hat, sichtbar auf der Frage (Daria, 01.12.2026: „Sichtbar für den Nutzer muss sein, dass wir diese Funktion ab- oder einschalten“) */
-function answerNotice(e: TourExtra, yes: boolean): string {
-  if (e === 'visitenkarte')
-    return yes ? 'Auf der nächsten Seite siehst Du die Visitenkarte.' : 'Ein Schaufenster mit Visitenkarte kannst Du jederzeit in Deinem Konto anlegen.';
-  const name = e === 'weiterposten' ? t('Weiterposten') : t('Kalender');
+function answerNotice(e: Extra, yes: boolean): string {
+  const name = e === 'schaufenster' ? t('Dein eigenes Schaufenster') : e === 'weiterposten' ? t('Weiterposten') : t('Kalender');
   return yes
     ? t('{name} ist eingeschaltet. Ausschalten kannst Du es unter Dein Konto › Funktionen.', { name })
     : t('{name} ist ausgeschaltet. Einschalten kannst Du es jederzeit unter Dein Konto › Funktionen.', { name });
