@@ -10,9 +10,9 @@ import { RichText } from '../../../components/RichText';
 import { SubScreen } from '../../../components/Screen';
 import { AddSlot } from '../../../components/AddSlot';
 import { ShowcaseSwitch } from '../../../components/showcase/ShowcaseSwitch';
+import { Pill } from '../../../components/Pill';
 import { ActionSet, ManageButton, resolveActions, type ActionItem } from '../../../components/ActionMenu';
 import { showcaseHead } from '../../../data/actions';
-import { HandOutline } from '../../../components/HandOutline';
 import { ShowcaseEventCard } from '../../../components/ShowcaseEventCard';
 import { PlaceholderText, ServicesPoster, ShowcaseCover, ShowcaseLogo, StandardPosts } from '../../../components/ShowcasePlaceholder';
 import { Text } from '../../../components/T';
@@ -51,7 +51,7 @@ import { t } from '../../../data/texts';
 import { useGoBack } from '../../../lib/goBack';
 import { openInMaps, openLink, sharePlace } from '../../../lib/places';
 import { shareLink } from '../../../lib/share';
-import { themed, color, fields, radius, shapes, size, space, text } from '../../../theme/tokens';
+import { themed, color, radius, shapes, space, text } from '../../../theme/tokens';
 import { FEED_WALL_WIDTH, useDesktop, usePageGutter } from '../../../theme/layout';
 import { useDesktopContentWidth } from '../../../components/DesktopNav';
 import { useLook } from '../../../theme/look';
@@ -304,8 +304,9 @@ function ShowcaseScreen() {
             {access.team ? null : access.canSee ? (
               // „<Name> folgen“, ein langer Name wird gekürzt (Daria, 2026-11-17)
               <Pill
+                variant="signal"
                 filled
-                check={access.following}
+                selected={access.following}
                 disabled={busy}
                 label={access.following ? t('Du folgst') : t('{name} folgen')}
                 name={access.following ? undefined : s.name}
@@ -317,7 +318,7 @@ function ShowcaseScreen() {
             {/* Teilen und Digitale Visitenkarte (nur mit eingeschalteter Karte, Funktionen › „Digitale Visitenkarte“,
                 Daria, 2026-12-01): Wörter und Reihenfolge aus data/actions.ts (showcaseHead), für alle gleich */}
             {pass.map((a) => (
-              <Pill key={a.id} label={a.label} onPress={a.onPress} />
+              <Pill key={a.id} variant="signal" label={a.label} onPress={a.onPress} />
             ))}
           </ShowcaseSwitch>
           {/* Kurztext mit drei Punkten rechts wie Services und „Gut zu wissen“ (Daria, 01.12.2026: „hier fehlt die
@@ -742,54 +743,6 @@ function linkParts(link: string): { label: string; sub: string } {
   return social ? { label: social.network, sub: social.handle } : { label: shortLink(link), sub: '' };
 }
 
-/**
- * Runde Knöpfe im Kopf: gefüllt in der Signalfarbe oder mit Rand in der Signalfarbe. Mit `name` steht im Text `{name}`; nur der Name wird
- * gekürzt, der Rest des Satzes bleibt in jeder Sprache stehen.
- */
-function Pill({
-  label,
-  name,
-  onPress,
-  filled,
-  check,
-  disabled,
-}: {
-  label: string;
-  name?: string;
-  onPress: () => void;
-  filled?: boolean;
-  check?: boolean;
-  disabled?: boolean;
-}) {
-  // Abstand kommt aus `gap`, daher ohne Leerzeichen an den Rändern
-  const [before, after = ''] = (name ? label.split('{name}') : [label]).map((p) => p.trim());
-  const textStyle = [styles.pillText, filled && styles.pillTextFilled];
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityState={{ disabled, selected: check }}
-      disabled={disabled}
-      onPress={onPress}
-      style={({ pressed }) => [styles.pill, filled && styles.pillFilled, pressed && styles.pressed]}
-    >
-      {/* Gezeichnete Form wie alle Pillen (HandOutline, Daria, 01.12.2026: „In diesem Look bitte konsistent die gezeichnete Form nehmen“) */}
-      {filled ? (
-        <HandOutline fill={color.showcaseCards.action ?? color.showcaseCards.event} width={0} />
-      ) : (
-        <HandOutline line={color.showcaseCards.secondaryOnDark} width={fields.line} />
-      )}
-      {check ? <Icon name="check" size={16} color={filled ? (color.showcaseCards.onAction ?? color.showcaseCards.ink) : color.showcaseCards.ink} /> : null}
-      {before ? <Text style={textStyle}>{before}</Text> : null}
-      {name ? (
-        <Text noTranslate numberOfLines={1} style={[textStyle, styles.pillName]}>
-          {name}
-        </Text>
-      ) : null}
-      {after ? <Text style={textStyle}>{after}</Text> : null}
-    </Pressable>
-  );
-}
-
 /** AGB und Impressum als schlichte Zeilen, ein Tipp klappt sie auf */
 function FootRow({ label, children, menu }: { label: string; children: ReactNode; menu?: ActionItem[] }) {
   const [open, setOpen] = useState(false);
@@ -902,21 +855,6 @@ const styles = themed(() => StyleSheet.create({
   flex: { flex: 1 },
   // Punkte mittig auf der ersten Zeile, Rand der Punkte bündig mit dem Seitenrand wie bei den Abschnitten
   aboutMore: { marginTop: -space[6], marginRight: -10 },
-  pill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space[6],
-    // Höhe der Chips in der ganzen App (2026-11-30)
-    minHeight: size.touchTarget,
-    paddingHorizontal: space[16],
-  },
-  pillFilled: { maxWidth: '100%' },
-  pillName: { flexShrink: 1 },
-  // Zweitrangig: Rand und Schrift in der Signalfarbe (Daria, 2026-11-17)
-  // Form wie die Pillen „Andere Schaufenster zeigen“ und „Gruppe verwalten“ (BadgeButton): gleiche Linie und Schrift.
-  // Vorher fetter und mit dickerem Rand (Daria, 01.12.2026: „wieso diese Button-Form? Inkonsistent?“)
-  pillText: { ...text.body, color: color.showcaseCards.secondaryOnDark },
-  pillTextFilled: { color: color.showcaseCards.onAction ?? color.showcaseCards.ink },
   buttons: { gap: space[8] },
   // Höhe nach Inhalt wie die Karten in Routine (Daria, 2026-11-17)
   // Kartenreihen wie im Kalender: über die Seitenränder hinaus wischbar, Rand aus `usePageGutter()`
