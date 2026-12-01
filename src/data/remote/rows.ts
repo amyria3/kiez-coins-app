@@ -117,7 +117,7 @@ export type ChallengeRow = {
   paid_marked_at: string | null;
   comments: CommentRow[];
   /** Schaufenster des Posts (CHALLENGE_COLUMNS), sonst null */
-  showcase?: { id: string; name: string; logo_path: string | null } | null;
+  showcase?: { id: string; name: string; logo_path: string | null; group_id?: string } | null;
 };
 
 export type ParticipantRow = {

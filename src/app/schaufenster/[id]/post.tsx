@@ -46,7 +46,7 @@ export default function NewShowcasePost() {
     if (!showcase || !photo) return;
     setBusy(true);
     setFailed(null);
-    setShowcasePost({ id: showcase.id, name: showcase.name });
+    setShowcasePost({ id: showcase.id, name: showcase.name, groupId: showcase.groupId });
     try {
       const postId = await createChallenge({
         type: 'photo',
