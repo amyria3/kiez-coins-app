@@ -6,7 +6,7 @@ import { useRouter } from 'expo-router';
 import { cardActions, cardActionTemplate, type CardOrigin, type CardViewer } from '../../data/cardActions.mjs';
 import { visibleEmail } from '../../data/auth';
 import { WEB_APP_URL } from '../../data/groups';
-import { sendCardMail, showcasePublicLink, type Showcase } from '../../data/showcase';
+import { cardLinks, sendCardMail, type Showcase } from '../../data/showcase';
 import { countShowcaseVisit, sendContactToShowcase, type ContactResult } from '../../data/showcaseCard';
 import { useStore } from '../../data/store';
 import { t } from '../../data/texts';
@@ -51,11 +51,13 @@ type Props = {
 export function CardActions({ showcase: s, viewer, origin, canBefriend, following, busy, onFollow, onBefriend, onShowcase }: Props) {
   const [panel, setPanel] = useState<Panel | null>(null);
   const [copied, setCopied] = useState(false);
-  const hasContactMail = isEmail(s.email ?? '');
+  // Steht die Mail nur auf der Karte, geht „Kontakt schicken“ trotzdem an sie (public_showcase meldet contact_mail)
+  const hasContactMail = isEmail(s.email ?? '') || !!s.contactMail;
   const actions = cardActions({ viewer, origin, hasContactMail, canBefriend, following });
-  const link = `${showcasePublicLink(s.slug)}/visitenkarte`;
-  // Der QR-Code führt zur Ansicht mit Kennung der Begegnung: Wer ihn scannt, hat das Team getroffen
-  const codeLink = `${link}?via=karte`;
+  // Mit dem Schlüssel der Karte, sobald er bekannt ist: Nur so stehen auch die Angaben darauf, die nur auf der Karte
+  // stehen (Daria, 2026-12-01). Der QR-Code führt zur Ansicht mit Kennung der Begegnung: Wer ihn scannt, hat das Team
+  // getroffen.
+  const { link, codeLink, vcf } = cardLinks(s);
   const label = (id: (typeof actions)[number]['id']) => t(cardActionTemplate(id, { viewer, origin }), { name: s.name });
   const toggle = (p: Panel) => setPanel((cur) => (cur === p ? null : p));
   const close = () => setPanel(null);
@@ -99,7 +101,7 @@ export function CardActions({ showcase: s, viewer, origin, canBefriend, followin
                   key={id}
                   label={label(id)}
                   variant={variant}
-                  onPress={() => Linking.openURL(`${showcasePublicLink(s.slug)}/kontakt.vcf`).catch(() => {})}
+                  onPress={() => Linking.openURL(vcf).catch(() => {})}
                 />
               );
             }
@@ -302,7 +304,7 @@ function ManualContact({ showcase, onCancel }: { showcase: Showcase; onCancel: (
     let ok = true;
     if (mailNow) {
       // Name und Ort auch in die Mail: Anrede und Ort der Begegnung, wie bei „Nur per Mail schicken“ (2026-11-24)
-      const r = await sendCardMail(showcase.slug, email, undefined, { name, place, message });
+      const r = await sendCardMail(showcase.slug, email, undefined, { name, place, message }, undefined, showcase.cardKey);
       ok = r === 'ok';
       message = ok
         ? t('Der Kontakt ist gespeichert. Die Digitale Visitenkarte ist unterwegs an {to}.', { to: email.trim() })

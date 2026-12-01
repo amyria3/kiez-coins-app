@@ -3,6 +3,7 @@
 // (api/s.mjs, aus der Android- und iPhone-App). Reines JavaScript ohne Abhängigkeiten wie data/cardActions.mjs: Metro
 // lädt .mjs, die Vercel-Funktion importiert die Datei relativ, die Tests bündeln sie mit esbuild.
 
+import { withCardKey } from './cardOnly.mjs';
 import { serviceItems } from './digitalCard.mjs';
 
 const SITE = 'https://kiezcoins.de';
@@ -41,13 +42,18 @@ export function cleanText(value, max) {
 export const contactDate = (now) =>
   new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', day: '2-digit', month: '2-digit', year: 'numeric' }).format(now);
 
-/** Ansicht der Digitalen Visitenkarte auf kiezcoins.de */
-export const cardLink = (slug) => `${SITE}/s/${slug}/visitenkarte`;
+/**
+ * Ansicht der Digitalen Visitenkarte auf kiezcoins.de, mit Schlüssel, wenn bekannt (Angaben nur für die Karte,
+ * 2026-12-01)
+ * @param {string} slug
+ * @param {string | null} [key]
+ */
+export const cardLink = (slug, key) => withCardKey(`${SITE}/s/${slug}/visitenkarte`, key);
 
 /**
  * vCard 3.0 des Schaufensters. Die Notiz beginnt mit dem Datum und, wenn angegeben, dem Ort der Begegnung, danach
  * folgen die eigene Notiz, Kompetenzen & Services und Öffnungszeiten.
- * @param {{ name: string, slug: string, address?: string | null, email?: string | null, phone?: string | null, links?: string[] | null, website?: string | null, services?: string | null, openingHours?: string | null }} s
+ * @param {{ name: string, slug: string, address?: string | null, email?: string | null, phone?: string | null, links?: string[] | null, website?: string | null, services?: string | null, openingHours?: string | null, cardKey?: string | null, card_key?: string | null }} s
  * @param {{ place?: string, note?: string }} [input]
  * @param {Date} [now]
  */
@@ -76,7 +82,7 @@ export function showcaseVcard(s, { place = '', note = '' } = {}, now = new Date(
     s.email?.trim() ? `EMAIL;TYPE=WORK:${icsText(s.email.trim())}` : '',
     s.phone?.trim() ? `TEL;TYPE=WORK,VOICE:${icsText(s.phone.trim())}` : '',
     website ? `URL;TYPE=WORK:${icsText(website)}` : '',
-    `item1.URL:${icsText(cardLink(s.slug))}`,
+    `item1.URL:${icsText(cardLink(s.slug, s.cardKey ?? s.card_key))}`,
     'item1.X-ABLabel:KiezCoins',
     `NOTE:${icsText(noteText)}`,
     'END:VCARD',
