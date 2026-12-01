@@ -44,8 +44,9 @@ import { t } from '../../../data/texts';
 import { useGoBack } from '../../../lib/goBack';
 import { openInMaps, openLink, sharePlace } from '../../../lib/places';
 import { shareLink } from '../../../lib/share';
-import { themed, color, radius, shapes, size, space, text, withAlpha } from '../../../theme/tokens';
-import { useDesktop, usePageGutter } from '../../../theme/layout';
+import { themed, color, radius, shapes, size, space, text } from '../../../theme/tokens';
+import { FEED_WALL_WIDTH, useDesktop, usePageGutter } from '../../../theme/layout';
+import { useDesktopContentWidth } from '../../../components/DesktopNav';
 import { useLook } from '../../../theme/look';
 
 /**
@@ -61,7 +62,11 @@ export default function ShowcaseScreen() {
   const goBack = useGoBack();
   const gutter = usePageGutter();
   const { currentUserId, allGroups, groups } = useStore();
-  const { desktop } = useDesktop();
+  const { desktop, wideNav } = useDesktop();
+  // Ab 1200 px die Vorlage „Wand“ wie die Liste der Einträge (manage.tsx): Mitte 900 statt 620, damit Plakate und
+  // Termine zu zweit Platz haben, statt dass ihr Innenabstand den Inhalt drückt (Daria, 01.12.2026: „Karte könnte
+  // wachsen“; Rahmenregeln aus dem Desktop-Layout-Thread)
+  useDesktopContentWidth(desktop && wideNav ? FEED_WALL_WIDTH : undefined);
   const [data, setData] = useState<{ showcase: Showcase; access: ShowcaseAccess } | null | undefined>(undefined);
   const [entries, setEntries] = useState<ShowcaseEntry[]>([]);
   const [busy, setBusy] = useState(false);
@@ -272,7 +277,7 @@ export default function ShowcaseScreen() {
           {/* Kurztext mit drei Punkten rechts wie Services und „Gut zu wissen“ (Daria, 01.12.2026: „hier fehlt die
               Möglichkeit der Schnellbearbeitung“) */}
           {/* Auf einer Fläche wie „Gut zu wissen“, damit der Text als ein Block zusammensteht (Daria, 01.12.2026: „Diesen
-              Brocken ebenfalls auf eine Farbfläche gruppieren“). Tinte fest wie auf den Plakaten, auch bei Nacht. */}
+              Brocken ebenfalls auf eine Farbfläche gruppieren“). */}
           {s.about || access.team ? (
             <View style={[styles.aboutRow, styles.aboutPaper]}>
               {s.about ? (
@@ -283,7 +288,7 @@ export default function ShowcaseScreen() {
               ) : (
                 <Text style={[styles.aboutEmpty, styles.flex]}>Noch keine Beschreibung</Text>
               )}
-              {access.founder ? <ManageButton dots={color.showcasePlaceholder.posterInk} items={editAt('kurztext')} label="Mehr zum Kurztext" style={styles.aboutMore} /> : null}
+              {access.founder ? <ManageButton dots={color.text.primary} items={editAt('kurztext')} label="Mehr zum Kurztext" style={styles.aboutMore} /> : null}
             </View>
           ) : null}
           <View style={styles.pills}>
@@ -571,13 +576,30 @@ function CardRow({ title, count, lead, children }: { title: string; count: numbe
   const gutter = usePageGutter();
   const edge = { marginHorizontal: -gutter, paddingHorizontal: gutter };
   const edgeScroll = { marginHorizontal: -gutter };
+  const { desktop } = useDesktop();
+  // Desktop: zwei Spalten statt Wischreihe, bündig mit den Plakaten darüber und 16 px Abstand wie sie. Die Reihe schnitt
+  // dort die zweite Karte an der Spaltenkante ab (Daria, 01.12.2026: „wieso abschneiden?“). Gleich hoch je Zeile.
+  const pairs = desktop ? items.reduce<ReactNode[][]>((rows, c, i) => (i % 2 ? rows[rows.length - 1].push(c) : rows.push([c]), rows), []) : [];
   return (
     <View style={routine.group}>
       <SectionHead title={title} count={count} />
       {/* Fürs Team das gestrichelte Feld „Termin hinzufügen“ unter der Überschrift, wie „Post hinzufügen“ über den Posts.
           Am Ende der Reihe läge es am Desktop außer Sicht. */}
       {lead}
-      {items.length === 1 ? (
+      {desktop && items.length > 1 ? (
+        <View style={styles.gridDesk}>
+          {pairs.map((pair, r) => (
+            <View key={r} style={styles.gridRow}>
+              {pair.map((c, i) => (
+                <View key={i} style={styles.gridCell}>
+                  {c}
+                </View>
+              ))}
+              {pair.length === 1 ? <View style={styles.gridCell} /> : null}
+            </View>
+          ))}
+        </View>
+      ) : items.length === 1 ? (
         // Eine einzelne Karte nimmt die ganze Breite ein, statt mit leerem Rand rechts zu stehen (Daria, 2026-11-18:
         // „wie die Karussell-Reihe aussieht, wenn nur noch eine Karte übrig ist“)
         <View style={[styles.row, edge]}>
@@ -839,10 +861,11 @@ const styles = themed(() => StyleSheet.create({
   name: { ...text.display, color: color.text.primary },
   kiez: { ...text.bodySm, color: color.text.secondary },
   // Etwas größere Schrift und mehr Luft (Daria, 2026-11-17)
-  about: { ...text.bodyLarge, color: color.showcasePlaceholder.posterInk },
-  aboutEmpty: { ...text.bodyLarge, color: withAlpha(color.showcasePlaceholder.posterInk, 0.6), fontStyle: 'italic' },
-  // Fläche wie das Plakat „Gut zu wissen“: Weiß, gleicher Radius und Innenabstand
-  aboutPaper: { padding: space[24], borderRadius: radius.post, backgroundColor: color.showcasePlaceholder.posterPaper },
+  about: { ...text.bodyLarge, color: color.text.primary },
+  aboutEmpty: { ...text.bodyLarge, color: color.text.secondary, fontStyle: 'italic' },
+  // Leise Fläche wie die graue Fläche unter den Posts, nicht so hell wie das Plakat (Daria, 01.12.2026: „Farbe
+  // schwächer?“). Radius und Innenabstand wie die Plakate.
+  aboutPaper: { padding: space[24], borderRadius: radius.post, backgroundColor: color.showcaseCards.band },
   aboutRow: { flexDirection: 'row', alignItems: 'flex-start', gap: space[8] },
   flex: { flex: 1 },
   // Punkte mittig auf der ersten Zeile, Rand der Punkte bündig mit dem Seitenrand wie bei den Abschnitten
@@ -869,6 +892,9 @@ const styles = themed(() => StyleSheet.create({
   row: { paddingVertical: space[6], gap: space[12], alignItems: 'flex-start' },
   slot: { flexDirection: 'column' },
   slotAlone: { alignSelf: 'stretch', maxWidth: 560 },
+  gridDesk: { gap: space[16], paddingTop: space[6] },
+  gridRow: { flexDirection: 'row', alignItems: 'stretch', gap: space[16] },
+  gridCell: { flex: 1, minWidth: 0 },
   // Plakat „Gut zu wissen“ (2026-11-29), Maße wie die Plakate in ShowcasePlaceholder
   // 34-px-Fläche der Punkte: Mitte auf der Kicker-Zeile (16 px) bei 24 px Innenabstand, Punkte bündig mit dem Rand
   posterMore: { position: 'absolute', top: space[24] - 9, right: space[24] - 10 },
