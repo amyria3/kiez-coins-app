@@ -9,20 +9,20 @@ import { ActionBar } from '../components/ActionBar';
 import { Button } from '../components/Button';
 import { IconButton } from '../components/IconButton';
 
-import { KaterCard, KaterCircle, Notice } from '../components/Content';
+import { KaterCard, KaterCircle } from '../components/Content';
 import { CheckOption, SwitchRow, TextField } from '../components/Form';
 import { explain } from '../components/Nudge';
 import { iconSvgs } from '../components/icons/svgs';
 import { errorText, saveTourFeedback, type TourFeedbackChoice } from '../data/remote';
 import { Text } from '../components/T';
 import { DemoCue, DemoFocus, TourDemo } from '../components/tour/TourDemo';
-import { setExtraShown, setPostsShown, setRoutineShown, useExtrasShown, useModes, usePostsShown, useRoutineShown, type Extra } from '../data/features';
+import { setExtraShown, setPostsShown, setRoutineShown, useExtrasShown, useModes, usePostsShown, useRoutineShown } from '../data/features';
 import { useFeature } from '../data/unlock';
 import { useCrosspostAvailable } from '../data/crosspost';
 import { useCalendarAvailable } from '../data/routine';
 import { useStore } from '../data/store';
 import { t } from '../data/texts';
-import { TOUR_FEEDBACK_OTHER_MAX, TOUR_SEEN_KEY, tourFeedbackOptions, tourSteps as allTourSteps, type TourStep } from '../data/tour';
+import { TOUR_FEEDBACK_OTHER_MAX, TOUR_SEEN_KEY, tourFeedbackOptions, tourSteps as allTourSteps, type TourChoice, type TourStep } from '../data/tour';
 import { useAppDimensions } from '../theme/layout';
 import { themed, color, radius, size, space, text, groundStyle } from '../theme/tokens';
 import { KeyboardArea } from '../components/Keyboard';
@@ -55,11 +55,12 @@ export default function Tour() {
     weiterposten: useCrosspostAvailable(),
     kalender: useCalendarAvailable(),
   };
-  // Fragen vor Visitenkarte, Weiterposten und Kalender (Daria, 01.12.2026): Die Antwort steht hier, bei Weiterposten
-  // und Kalender zugleich im Konto (setExtraShown). „Nein“ blendet die Seite nach der Frage aus.
+  // Fragen vor Routine, Visitenkarte, Weiterposten und Kalender (Daria, 01.12.2026): Die Antwort steht hier und
+  // zugleich im Konto (setExtraShown, setRoutineShown). „Nein“ blendet die Seite nach der Frage aus.
   const extrasShown = useExtrasShown();
-  const [answers, setAnswers] = useState<Partial<Record<Extra, boolean>>>({});
-  const extraOn = (e: Extra) => answers[e] ?? extrasShown[e];
+  const routineShown = useRoutineShown();
+  const [answers, setAnswers] = useState<Partial<Record<TourChoice, boolean>>>({});
+  const extraOn = (e: TourChoice) => answers[e] ?? (e === 'routine' ? routineShown : extrasShown[e]);
   const tourSteps = allTourSteps.filter(
     (s) =>
       !s.hidden &&
@@ -70,7 +71,6 @@ export default function Tour() {
   );
   // Schalter am Schluss (Daria, 2026-11-13): derselbe Stand wie unter Dein Konto › Funktionen
   const postsShown = usePostsShown();
-  const routineShown = useRoutineShown();
   // Höhe des Blätterbereichs: Jede Seite füllt sie, damit die Fläche oben den Rest neben Titel und Text nimmt
   const [pagerH, setPagerH] = useState(0);
   const last = page === tourSteps.length - 1;
@@ -114,14 +114,13 @@ export default function Tour() {
     setPage(i);
   };
 
-  /** Antwort auf eine Frage: speichern und weiter, bei „Nein“ fällt die nächste Seite weg (erst nach dem Neuzeichnen blättern) */
-  const answer = (e: Extra, yes: boolean) => {
+  /** Schalter auf einer Frage (Daria, 01.12.2026: „interaktiv mit Switch“): sofort an oder aus, aus blendet die Seite danach aus */
+  const answer = (e: TourChoice, yes: boolean) => {
     setAnswers((a) => ({ ...a, [e]: yes }));
-    if (currentUserId) setExtraShown(currentUserId, e, yes);
-    const target = page + 1;
-    setTimeout(() => goTo(target), 0);
+    if (!currentUserId) return;
+    if (e === 'routine') setRoutineShown(currentUserId, yes);
+    else setExtraShown(currentUserId, e, yes);
   };
-  const question = tourSteps[page]?.kind === 'question' ? tourSteps[page] : undefined;
 
   // Im Browser blättern die Pfeiltasten vor und zurück; der Fokus bleibt auf „Weiter“ (Daria, 28.10.2026).
   // Escape beendet die Tour wie das X (Daria, 27.11.2026).
@@ -198,7 +197,12 @@ export default function Tour() {
                   {step.title}
                 </Text>
                 <Text style={styles.body}>{step.text}</Text>
-                {answers[step.extra] !== undefined ? <Notice message={answerNotice(step.extra, answers[step.extra] === true)} /> : null}
+                <SwitchRow
+                  label={choiceName(step.extra)}
+                  description="Auch später unter Dein Konto › Funktionen."
+                  value={extraOn(step.extra)}
+                  onValueChange={(on) => answer(step.extra!, on)}
+                />
               </ScrollView>
             ) : step.kind === 'features' ? (
               <ScrollView style={styles.flex} contentContainerStyle={styles.feedback}>
@@ -224,8 +228,7 @@ export default function Tour() {
                     onValueChange={(v) => currentUserId && setRoutineShown(currentUserId, v)}
                   />
                 ) : null}
-                <Text style={styles.body}>{step.text}</Text>
-                <Button label="Zu den Funktionen" variant="secondary" onPress={() => router.push('/account/features')} />
+                <BodyWithLink step={step} onLink={(href) => router.push(href as never)} />
               </ScrollView>
             ) : (
               <>
@@ -256,11 +259,6 @@ export default function Tour() {
             whyDisabled={() => !sending && explain('Noch keine Antwort', 'Wähle eine Antwort oder schreib etwas unter „Anderes“. Oder beende die Tour oben mit dem X.')}
             onPress={send}
           />
-        ) : question?.extra ? (
-          <>
-            <Button label="Ja, einschalten" onPress={() => answer(question.extra!, true)} />
-            <Button label="Nein, ausschalten" variant="secondary" onPress={() => answer(question.extra!, false)} />
-          </>
         ) : (
           <Button autoFocus label={last ? 'Los geht’s' : 'Weiter'} icon="this-way" onPress={() => (last ? finish() : goTo(page + 1))} />
         )}
@@ -269,12 +267,27 @@ export default function Tour() {
   );
 }
 
-/** Was die Antwort bewirkt hat, sichtbar auf der Frage (Daria, 01.12.2026: „Sichtbar für den Nutzer muss sein, dass wir diese Funktion ab- oder einschalten“) */
-function answerNotice(e: Extra, yes: boolean): string {
-  const name = e === 'schaufenster' ? t('Dein eigenes Schaufenster') : e === 'weiterposten' ? t('Weiterposten') : t('Kalender');
-  return yes
-    ? t('{name} ist eingeschaltet. Ausschalten kannst Du es unter Dein Konto › Funktionen.', { name })
-    : t('{name} ist ausgeschaltet. Einschalten kannst Du es jederzeit unter Dein Konto › Funktionen.', { name });
+/** Text mit einem Link mitten im Satz (Daria, 01.12.2026: „Schau Dich um“ statt Knopf „Zu den Funktionen“) */
+function BodyWithLink({ step, onLink }: { step: TourStep; onLink: (href: string) => void }) {
+  const whole = t(step.text);
+  const label = step.link ? t(step.link.label) : '';
+  const at = label ? whole.indexOf(label) : -1;
+  if (!step.link || at < 0) return <Text style={styles.body}>{step.text}</Text>;
+  const href = step.link.href;
+  return (
+    <Text style={styles.body} noTranslate>
+      {whole.slice(0, at)}
+      <Text noTranslate accessibilityRole="link" style={styles.bodyLink} onPress={() => onLink(href)}>
+        {label}
+      </Text>
+      {whole.slice(at + label.length)}
+    </Text>
+  );
+}
+
+/** Name der Funktion am Schalter einer Frage */
+function choiceName(e: TourChoice): string {
+  return e === 'schaufenster' ? 'Dein eigenes Schaufenster' : e === 'weiterposten' ? 'Weiterposten' : e === 'routine' ? 'Routine' : 'Kalender';
 }
 
 /**
@@ -521,6 +534,7 @@ const styles = themed(() => StyleSheet.create({
   liked: { ...text.caption, color: color.accent.affection, paddingRight: space[4] },
   title: { ...text.headline, color: color.text.primary },
   body: { ...text.readingLarge, color: color.text.secondary },
+  bodyLink: { color: color.text.primary, textDecorationLine: 'underline' },
   dots: { flexDirection: 'row', justifyContent: 'center', gap: space[8], paddingVertical: space[12] },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: color.line.hairline },
   dotActive: { width: 18, backgroundColor: color.accent.primary },
