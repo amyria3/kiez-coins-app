@@ -10,9 +10,9 @@ import { Avatar } from './AuthorRow';
 import { themed, color, font, radius, size, space, stroke, text } from '../theme/tokens';
 import { FeedStateMessage } from './FeedStateMessage';
 import { Chip } from './Form';
-import { IconButton } from './IconButton';
+import { BadgeButton, ListToggle } from './ListToggle';
 import { Icon } from './icons/Icon';
-import { isRtl, t } from '../data/texts';
+import { t } from '../data/texts';
 
 type GroupBarProps = {
   groups: Group[];
@@ -53,15 +53,14 @@ const isWaiting = (c: Challenge, groupId: string) =>
 
 /**
  * Gruppenauswahl unter dem Umschalter „Im Kiez / In Gruppen“, im Feed und in „Was Du so machst“ (UX-Audit, Daria, 27.10.2026):
- * Der Name der gewählten Gruppe öffnet das Auswahlmenü mit allen Gruppen, unmittelbar darunter „Neue Gruppe erstellen“.
- * Das Zahnrad führt zur Gruppenseite. Edensteine und Anzahl der Mitglieder stehen hier nicht.
+ * Unter dem Namen der gewählten Gruppe zwei Pillen (Daria, 01.12.2026): „Gruppe verwalten“ mit Zahnrad führt zur
+ * Gruppenseite, „Andere Gruppen zeigen“ klappt das Auswahlmenü mit allen Gruppen auf, unmittelbar darunter „Neue Gruppe
+ * erstellen“. Edensteine und Anzahl der Mitglieder stehen hier nicht.
  */
 export function GroupBar({ groups, selectedId, onSelect, onOpen, onCreate, compact = false, summary }: GroupBarProps) {
   const [open, setOpen] = useState(false);
   const selected = groups.find((g) => g.id === selectedId) ?? groups[0];
   if (!selected) return null;
-  // Pfeil zeigt nach unten, offen nach oben; in Arabisch und Hebräisch ist chevron-right gespiegelt
-  const turn = (open ? -90 : 90) * (isRtl() ? -1 : 1);
   const toggle = () => setOpen((o) => !o);
   const create = () => {
     setOpen(false);
@@ -76,42 +75,28 @@ export function GroupBar({ groups, selectedId, onSelect, onOpen, onCreate, compa
   };
   return (
     <View style={[styles.wrap, compact && styles.compact]}>
+      {/* Name allein, darunter die Aktionen als Pillen mit Text (Daria, 01.12.2026: „Verwalten bezieht sich auf den
+          Namen, der Pfeil darauf, dass andere Gruppen vorhanden“). Vorher öffnete der Name mit Pfeil das Menü und ein
+          Zahnrad daneben die Gruppe; was welches Zeichen tut, war nicht zu sehen. */}
       <View style={[styles.here, (compact || summary) && styles.compact]}>
-        {/* Name bündig links, Zahnrad direkt rechts daneben, Pfeil bündig rechts (Daria, 27.10.2026).
-            Name, Freiraum und Pfeil öffnen das Menü. */}
-        {/* Name mit Pfeil direkt dahinter öffnet das Menü, Zahnrad bündig rechts (Daria, 2026-11-16, Mockup: wie der
-            Kopf des Kalenders, Name in der Schrift der Fototitel) */}
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('Gruppe wählen, gewählt: {name}', { name: selected.name })}
-          accessibilityState={{ expanded: open }}
-          onPress={toggle}
-          style={({ pressed }) => [styles.name, pressed && styles.pressed]}
-        >
-          {compact ? (
-            <Text style={styles.compactName} numberOfLines={1}>
-              {t('Gruppe: {name}', { name: selected.name })}
-            </Text>
-          ) : (
-            <Text noTranslate style={styles.hereName} numberOfLines={1} accessibilityRole="header">
-              {selected.name}
-            </Text>
-          )}
-          <View style={[styles.caret, { transform: [{ rotate: `${turn}deg` }] }]}>
-            <Icon name="chevron-right" size={size.icon} color={color.text.primary} />
-          </View>
-        </Pressable>
-        {/* Zahnrad direkt neben dem Namen statt am rechten Rand (Daria, 2026-11-29: „muss das so weit
-            auseinanderstehen?“): Was zusammengehört, steht nah beieinander */}
-        {compact ? null : (
-          <IconButton
-            icon="settings"
-            iconSize={18}
-            iconColor={color.text.primary}
-            accessibilityLabel={t('{name} verwalten', { name: selected.name })}
-            onPress={() => onOpen(selected.id)}
-          />
+        {compact ? (
+          <Text style={styles.compactName} numberOfLines={1}>
+            {t('Gruppe: {name}', { name: selected.name })}
+          </Text>
+        ) : (
+          <Text noTranslate style={styles.hereName} numberOfLines={2} accessibilityRole="header">
+            {selected.name}
+          </Text>
         )}
+      </View>
+      <View style={[styles.badges, (compact || summary) && styles.compact]}>
+        {compact ? null : <BadgeButton icon="settings" label="Gruppe verwalten" onPress={() => onOpen(selected.id)} />}
+        <ListToggle
+          open={open}
+          showLabel={groups.length > 1 ? 'Andere Gruppen zeigen' : 'Liste der Gruppen zeigen'}
+          closeLabel="Liste der Gruppen schließen"
+          onPress={toggle}
+        />
       </View>
       {summary && !compact && !open ? <GroupSummary group={selected} {...summary} /> : null}
       {open ? (
@@ -252,13 +237,8 @@ const styles = themed(() => StyleSheet.create({
   wrap: { gap: space[8], paddingHorizontal: space[16] },
   // Name und Pfeil auf einer Linie mit dem Text im Hinweis darüber und in der Liste darunter (Daria, 30.10.2026)
   here: { flexDirection: 'row', alignItems: 'center', gap: space[4], paddingTop: space[4], paddingBottom: space[4], paddingHorizontal: space[16] },
-  name: { flexShrink: 1, minHeight: size.touchTarget, flexDirection: 'row', alignItems: 'center', gap: space[4] },
-  caret: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
+  badges: { flexDirection: 'row', flexWrap: 'wrap', gap: space[8], paddingHorizontal: space[16] },
   hereName: { ...text.displaySm, color: color.text.primary, flexShrink: 1 },
-  // Im Feed bündig mit den Karten darunter (Daria, 2026-11-17: „Padding seltsam“): kein eigener Rand, Zahnrad-Symbol
-  // rechts auf der Kante der Karten statt mitten in seiner Tippfläche
-  // Das Zahnrad zeichnet größer als iconSize (rund 31 statt 18 pt, nachgemessen)
-  gearFlush: { marginRight: -(size.touchTarget - 31) / 2 },
   summary: { gap: space[12], paddingBottom: space[8] },
   // Avatare und Zählung nebeneinander, nicht auf die Ränder verteilt (Daria, 2026-11-29)
   summaryRow: { flexDirection: 'row', alignItems: 'center', gap: space[16] },

@@ -6,7 +6,7 @@ import { Button } from './Button';
 import { Icon } from './icons/Icon';
 import { Text } from './T';
 import { HandButton } from './routine/cards';
-import { ManageButton } from './ShowcaseManage';
+import { EditButton, ManageButton } from './ShowcaseManage';
 import { addToMyCalendar } from '../data/calendar';
 import {
   asSingleEvent,
@@ -109,13 +109,8 @@ export function ShowcaseEventCard({
   // Drei Punkte an der Karte (Daria, 01.12.2026): Bearbeitet wird dort, wo der Termin steht
   // Absagen gehört zum Team wie Bearbeiten und Löschen, deshalb ins Menü statt als Link unter die Karte, wo es wie
   // eine Aktion für alle aussah (Daria, 01.12.2026: „Bin ich Autorin oder wieso kann ich den absagen?“)
-  const menu = team
-    ? [
-        ...(onEdit ? [{ label: 'Bearbeiten', onPress: onEdit }] : []),
-        ...(!e.cancelled && !past ? [{ label: 'Absagen', onPress: cancel }] : []),
-        { label: 'Löschen', onPress: remove },
-      ]
-    : [];
+  // Bearbeiten ist der Stift daneben, nicht noch einmal im Menü (Regel für Stift und Punkte, Daria, 01.12.2026)
+  const menu = team ? [...(!e.cancelled && !past ? [{ label: 'Absagen', onPress: cancel }] : []), { label: 'Löschen', onPress: remove }] : [];
 
   // Innenabstand wächst mit der Karte: 20 bis 280 px Breite, 24 ab 400 px, dazwischen gleitend. Am Desktop stehen die
   // Karten zu zweit gut 400 px breit (Daria, 01.12.2026: „Bisschen Padding“; Regel aus dem Desktop-Layout-Thread:
@@ -137,57 +132,70 @@ export function ShowcaseEventCard({
       <View style={[styles.compact, e.cancelled && styles.compactCancelled]} onLayout={(ev) => setCardWidth(ev.nativeEvent.layout.width)}>
         {e.image ? <Image source={e.image} style={styles.compactImage} contentFit="cover" /> : null}
         <View style={[styles.compactBody, { padding: pad }]}>
-          {/* Kopfzeile: Datum links, „Merken“ rechts daneben (Daria, 01.12.2026: „wäre es nicht sinnvoll ‚merken‘ hier
-              zu platzieren?“): Gemerkt wird das Datum, und die Karte wird kürzer. Fürs Team danach die drei Punkte. */}
-          <View style={styles.compactHead}>
-            <View style={styles.compactDate}>
-              <View style={styles.datePill}>
-                <Text style={styles.dateText}>{e.cancelled ? t('Abgesagt') : when}</Text>
+          {/* Drei Gruppen mit 16 px Abstand (Daria, 01.12.2026: „fehlende Gaps, fehlende Gruppierung“): wann, was und wo;
+              die Beschreibung; was man mit dem Termin tun kann. Innerhalb einer Gruppe stehen die Zeilen enger. */}
+          <View style={styles.compactGroup}>
+            {/* Kopfzeile: Datum links, „Merken“ rechts daneben (Daria, 01.12.2026: „wäre es nicht sinnvoll ‚merken‘ hier
+                zu platzieren?“): Gemerkt wird das Datum, und die Karte wird kürzer. Fürs Team danach die drei Punkte. */}
+            <View style={styles.compactHead}>
+              <View style={styles.compactDate}>
+                <View style={styles.datePill}>
+                  <Text style={styles.dateText}>{e.cancelled ? t('Abgesagt') : when}</Text>
+                </View>
               </View>
+              {saveOnTop ? saveButton : null}
+              {team && (onEdit || menu.length) ? (
+                <View style={styles.compactTools}>
+                  {onEdit ? <EditButton ink={color.showcaseCards.ink} label="Termin bearbeiten" onPress={onEdit} /> : null}
+                  {menu.length ? <ManageButton dots={color.showcaseCards.ink} items={menu} label="Mehr zu diesem Termin" /> : null}
+                </View>
+              ) : null}
             </View>
-            {saveOnTop ? saveButton : null}
-            {menu.length ? <ManageButton dots={color.showcaseCards.ink} items={menu} label="Mehr zu diesem Termin" style={styles.compactMore} /> : null}
+            <View style={styles.compactWhat}>
+              <Text noTranslate style={[styles.compactTitle, e.cancelled && styles.struck]} numberOfLines={3}>
+                {e.title}
+              </Text>
+              {e.location ? (
+                <Text noTranslate selectable style={styles.compactSub}>
+                  {e.location}
+                </Text>
+              ) : null}
+            </View>
           </View>
-          <Text noTranslate style={[styles.compactTitle, e.cancelled && styles.struck]} numberOfLines={3}>
-            {e.title}
-          </Text>
-          {e.location ? (
-            <Text noTranslate selectable style={styles.compactSub}>
-              {e.location}
-            </Text>
-          ) : null}
           {e.body ? (
             <Text noTranslate style={styles.compactText} numberOfLines={4}>
               {e.body}
             </Text>
           ) : null}
-          {team && count !== null ? (
-            <Text style={styles.compactSub}>
-              {count === 1 ? t('1 Mensch hat den Termin gespeichert.') : t('{n} Menschen haben den Termin gespeichert.', { n: count })}
-            </Text>
-          ) : null}
-          <View style={styles.compactActions}>
-            {saveOnTop ? null : saveButton}
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ selected: liked, disabled: e.cancelled }}
-              accessibilityLabel={likes ? t('Gefällt mir, {likeCount} Likes', { likeCount: likes }) : t('Gefällt mir')}
-              disabled={e.cancelled}
-              onPress={like}
-              hitSlop={8}
-              style={({ pressed }) => [styles.like, pressed && styles.pressed]}
-            >
-              <Icon name="heart" size={size.icon} color={liked ? color.accent.affection : ink} />
-              {likes > 0 ? <Text style={[styles.likeCount, { color: ink }]}>{likes}</Text> : null}
-            </Pressable>
-          </View>
-          {!e.cancelled && !past ? (
-            <View style={styles.compactLinks}>
-              <Pressable onPress={toCalendar} hitSlop={6} accessibilityRole="button">
-                <Text style={styles.compactLink}>In meine anderen Kalender</Text>
+          <View style={styles.compactGroup}>
+            {team && count !== null ? (
+              <Text style={styles.compactSub}>
+                {count === 1 ? t('1 Mensch hat den Termin gespeichert.') : t('{n} Menschen haben den Termin gespeichert.', { n: count })}
+              </Text>
+            ) : null}
+            <View style={styles.compactActions}>
+              {saveOnTop ? null : saveButton}
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ selected: liked, disabled: e.cancelled }}
+                accessibilityLabel={likes ? t('Gefällt mir, {likeCount} Likes', { likeCount: likes }) : t('Gefällt mir')}
+                disabled={e.cancelled}
+                onPress={like}
+                hitSlop={8}
+                style={({ pressed }) => [styles.like, pressed && styles.pressed]}
+              >
+                <Icon name="heart" size={size.icon} color={liked ? color.accent.affection : ink} />
+                {likes > 0 ? <Text style={[styles.likeCount, { color: ink }]}>{likes}</Text> : null}
               </Pressable>
             </View>
-          ) : null}
+            {!e.cancelled && !past ? (
+              <View style={styles.compactLinks}>
+                <Pressable onPress={toCalendar} hitSlop={6} accessibilityRole="button">
+                  <Text style={styles.compactLink}>In meine anderen Kalender</Text>
+                </Pressable>
+              </View>
+            ) : null}
+          </View>
         </View>
       </View>
     );
@@ -267,21 +275,24 @@ const styles = themed(() => StyleSheet.create({
   compactCancelled: { opacity: 0.7 },
   compactImage: { width: '100%', aspectRatio: 16 / 9 },
   // Mehr Luft und etwas größere Schrift (Daria, 2026-11-17)
-  compactBody: { gap: space[8], padding: space[20] },
+  compactBody: { gap: space[16], padding: space[20] },
+  compactGroup: { gap: space[8] },
+  // Titel und Ort gehören zusammen: enger als die Gruppe
+  compactWhat: { gap: space[2] },
   // Datum wie mit Textmarker hervorgehoben, nicht als Knopf (Daria, 2026-11-17)
   datePill: { alignSelf: 'flex-start', borderRadius: 2, backgroundColor: color.showcaseCards.highlight, paddingHorizontal: space[4] },
   dateText: { ...text.body, color: color.showcaseCards.ink },
   compactTitle: { ...text.cardTitle, color: color.showcaseCards.ink },
   compactSub: { ...text.body, color: color.showcaseCards.inkSoft },
   compactText: { ...text.bodyLarge, color: color.showcaseCards.ink },
-  compactActions: { flexDirection: 'row', alignItems: 'center', gap: space[16], marginTop: space[6] },
+  compactActions: { flexDirection: 'row', alignItems: 'center', gap: space[16] },
   // Punkte rechts auf der Zeile des Datums: Mitte der 34-px-Fläche auf der Mitte der Zeile (21 px), Punkte bündig mit dem Rand
   // Datum, Merken und Punkte auf einer Linie, mittig zueinander. Die Punkte rücken um ihren Rand nach rechts, damit sie
   // bündig mit dem Innenabstand stehen.
   compactHead: { flexDirection: 'row', alignItems: 'center', gap: space[8] },
   compactDate: { flex: 1, minWidth: 0, alignItems: 'flex-start' },
-  compactMore: { marginRight: -10, marginLeft: -4 },
+  compactTools: { flexDirection: 'row', alignItems: 'center', marginRight: -10, marginLeft: -4 },
   // Umbruch statt Abschneiden, wenn die Karte schmal ist (Desktop: zwei Spalten, 01.12.2026)
-  compactLinks: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space[16], rowGap: space[4], marginTop: space[2] },
+  compactLinks: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space[16], rowGap: space[4] },
   compactLink: { ...text.caption, color: color.showcaseCards.inkSoft, textDecorationLine: 'underline', textDecorationColor: color.showcaseCards.underlineOnCard },
 }));
