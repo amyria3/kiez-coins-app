@@ -13,6 +13,7 @@ import { t } from '../../data/texts';
 import { showcaseVcard } from '../../data/vcard.mjs';
 import { contactFileName, contactVcard } from '../../lib/contactCard';
 import { saveVcard } from '../../lib/saveVcard';
+import { cancelSticker, openStickerSettings, stickerWritable, writeSticker, type StickerResult } from '../../lib/nfcSticker';
 import { shareLink } from '../../lib/share';
 import { themed, color, radius, space, text } from '../../theme/tokens';
 import { Button } from '../Button';
@@ -201,38 +202,96 @@ const NFC_STEPS = [
   '2. Tippe auf „Schreiben“, dann auf „Datensatz hinzufügen“ und wähle „URL / URI“. Füge den Link ein und bestätige.',
   '3. Tippe noch einmal auf „Schreiben“ und halte das Handy an den Sticker: das iPhone mit der Oberkante, Android meist mit der Mitte der Rückseite. Halte zum Test ein anderes Handy daran, dann öffnet sich die Visitenkarte.',
 ];
+const STICKER_MESSAGES: Record<Exclude<StickerResult, 'cancel' | 'unsupported'>, string> = {
+  ok: 'Der Sticker ist beschrieben. Halte zum Test ein anderes Handy daran.',
+  off: 'NFC ist auf Deinem Handy ausgeschaltet.',
+  readOnly: 'Dieser Sticker ist gesperrt und lässt sich nicht mehr beschreiben.',
+  notNdef: 'Dieser Sticker passt nicht. Nimm einen mit dem Chip NTAG213, NTAG215 oder NTAG216.',
+  tooSmall: 'Auf diesen Sticker passt der Link nicht. Nimm einen mit dem Chip NTAG213 oder größer.',
+  error: 'Das hat nicht geklappt. Halte das Handy ruhig an den Sticker und versuch es noch einmal.',
+};
 
 /**
- * „Auf NFC-Sticker schreiben“ fürs Team (2026-12-01, To-do 7 der Visitenkarten-Liste): Link kopieren und Anleitung für
- * NFC Tools (wakdev), als Chat-Anleitung wie das Kalender-Abo (SetupSteps). Auf den Sticker kommt derselbe Link wie in
- * den QR-Code (`codeLink`, mit `via=karte`): Wer den Sticker antippt, hat das Team getroffen. Der Link passt auf einen
- * NTAG213 (gut 130 Zeichen). Beschreiben direkt aus der App braucht ein natives Modul und ist nicht gebaut.
+ * „Auf NFC-Sticker schreiben“ fürs Team (2026-12-01, To-do 7 der Visitenkarten-Liste). Auf den Sticker kommt derselbe
+ * Link wie in den QR-Code (`codeLink`, mit `via=karte` und Schlüssel): Wer den Sticker antippt, hat das Team getroffen.
+ * Ein Sticker gehört zu genau einer Karte; die Texte sagen „diese Karte“, damit sie auch für Karten einzelner Personen
+ * stimmen. Kann das Gerät Sticker beschreiben (App mit NFC, Chrome auf Android), schreibt der Knopf den Link direkt
+ * (lib/nfcSticker). Sonst: Link kopieren und Anleitung für NFC Tools als Chat wie beim Kalender-Abo (SetupSteps).
  */
 function NfcSticker({ link, onClose }: { link: string; onClose: () => void }) {
   const [copied, setCopied] = useState(false);
+  const [writable, setWritable] = useState<boolean | undefined>(undefined);
+  const [waiting, setWaiting] = useState(false);
+  const [result, setResult] = useState<keyof typeof STICKER_MESSAGES | null>(null);
+  useEffect(() => {
+    stickerWritable().then(setWritable, () => setWritable(false));
+    return () => {
+      cancelSticker();
+    };
+  }, []);
   const copy = async () => {
     await Clipboard.setStringAsync(link);
     setCopied(true);
     setTimeout(() => setCopied(false), 1500);
   };
+  const write = async () => {
+    setResult(null);
+    setWaiting(true);
+    const r = await writeSticker(link, {
+      hold: t('Halte die Oberkante Deines iPhones an den Sticker.'),
+      done: t('Der Sticker ist beschrieben.'),
+      failed: t('Das hat nicht geklappt.'),
+    });
+    setWaiting(false);
+    if (r === 'unsupported') setWritable(false);
+    else if (r !== 'cancel') setResult(r);
+  };
+  const stop = () => {
+    cancelSticker();
+    setWaiting(false);
+  };
+  if (writable === undefined) return null;
   return (
     <View style={styles.panel}>
-      <Text style={styles.body}>{t('Ein NFC-Sticker öffnet Eure Digitale Visitenkarte, sobald jemand ein Handy daranhält. Du beschreibst ihn einmal, eine App braucht danach niemand.')}</Text>
-      <Button label={copied ? 'Link kopiert' : 'Link für den Sticker kopieren'} variant="secondary" iconEnd={copied ? 'check' : undefined} onPress={copy} />
-      <SetupSteps question={NFC_QUESTION} intro={NFC_INTRO} steps={NFC_STEPS} />
+      <Text style={styles.body}>{t('Ein NFC-Sticker öffnet diese Digitale Visitenkarte, sobald jemand ein Handy daranhält. Ein Sticker gehört zu genau einer Karte.')}</Text>
+      {writable ? (
+        <>
+          <Button label="Jetzt auf Sticker schreiben" busy={waiting} onPress={write} />
+          {/* Das iPhone zeigt sein eigenes Fenster mit Abbrechen; Android und Chrome warten still, darum der Hinweis */}
+          {waiting && Platform.OS !== 'ios' ? (
+            <>
+              <Notice message={t('Halte den Sticker jetzt an die Rückseite Deines Handys, meist an die Mitte.')} />
+              <Button label="Abbrechen" variant="ghost" onPress={stop} />
+            </>
+          ) : null}
+          {result ? (
+            <Notice
+              variant={result === 'ok' ? undefined : 'warning'}
+              message={t(STICKER_MESSAGES[result])}
+              onClose={() => setResult(null)}
+              action={result === 'off' && Platform.OS === 'android' ? { label: t('NFC einschalten'), onPress: () => openStickerSettings() } : undefined}
+            />
+          ) : null}
+        </>
+      ) : (
+        <>
+          <Button label={copied ? 'Link kopiert' : 'Link für den Sticker kopieren'} variant="secondary" iconEnd={copied ? 'check' : undefined} onPress={copy} />
+          <SetupSteps question={NFC_QUESTION} intro={NFC_INTRO} steps={NFC_STEPS} />
+        </>
+      )}
       <QuestionHint
         question={t('Welcher Sticker passt?')}
         answer={t('Jeder NFC-Sticker mit dem Chip NTAG213, NTAG215 oder NTAG216. NTAG213 reicht für den Link. Auf Metall liest sich nur ein Anti-Metall-Sticker.')}
       />
       <QuestionHint
         question={t('Kann jemand anderes den Sticker überschreiben?')}
-        answer={t('Ja, solange er nicht geschützt ist. NFC Tools kann ihn mit einem Passwort schützen. Sperren geht auch, ist aber endgültig: Danach lässt sich der Sticker nie wieder beschreiben.')}
+        answer={t('Ja, solange er nicht geschützt ist. Mit der kostenlosen App NFC Tools schützt Du ihn mit einem Passwort. Sperren geht auch, ist aber endgültig: Danach lässt sich der Sticker nie wieder beschreiben.')}
       />
       <QuestionHint
         question={t('Welche Handys öffnen den Sticker?')}
         answer={t('Android-Handys mit eingeschaltetem NFC und iPhones ab XS und XR, ohne App. Ältere iPhones brauchen dafür eine App.')}
       />
-      <Button label="Schließen" variant="ghost" onPress={onClose} />
+      {waiting ? null : <Button label="Schließen" variant="ghost" onPress={onClose} />}
     </View>
   );
 }
