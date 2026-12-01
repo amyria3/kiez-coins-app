@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { type LayoutChangeEvent, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { type LayoutChangeEvent, Pressable, StyleSheet, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 
 import { contactGroups, placeLine, serviceItems, socialLink, telLink } from '../../data/digitalCard.mjs';
@@ -104,7 +104,7 @@ export function DigitalCard({ showcase: s, onPress }: { showcase: Showcase; onPr
   const columns = width >= COLUMNS_FROM && !!reach && !!online;
   // Fußzeile rechtsbündig: KiezCoins, Bildmarke mit dickem Ring, Digitale Visitenkarte (Daria, 2026-11-24). Der
   // gelbgrüne Kreis der Bildmarke verschwände auf der gelbgrünen Karte, der Ring passt zum Rand der Pillen. In zwei
-  // Spalten steht sie unter den Links der rechten Spalte, bündig mit ihnen und nicht breiter als die Spalte (Daria,
+  // Spalten steht sie unter den Links der rechten Spalte, rechtsbündig mit dem längsten und nicht breiter als er (Daria,
   // 2026-12-01: „sollte nicht länger sein als der längste Link rechts“), mit mehr Abstand darüber.
   // Sichtbare Breite der rechten Spalte: der längste Link, so wie er umbricht. Eine Zeile, die nicht passt, bricht
   // zwischen Netzwerk und Kennung um; dann zählt der längere der beiden Teile. Der Kasten der Spalte selbst ist breiter.
@@ -123,10 +123,10 @@ export function DigitalCard({ showcase: s, onPress }: { showcase: Showcase; onPr
         )
       : 0;
   const foot = (inColumn: boolean) => (
-    <View style={inColumn ? [styles.footColumn, longest ? { maxWidth: longest } : styles.footHidden] : styles.foot}>
+    <View style={inColumn ? [styles.footColumn, longest ? { width: longest } : styles.footHidden] : styles.foot}>
       <Text style={styles.brand}>KiezCoins</Text>
       <SvgXml xml={katerRingSvg()} width={26} height={26} />
-      <Text style={[styles.kind, inColumn && styles.kindColumn]}>{t('Digitale Visitenkarte')}</Text>
+      <Text style={styles.kind}>{t('Digitale Visitenkarte')}</Text>
     </View>
   );
   const card = (
@@ -235,12 +235,21 @@ const styles = themed(() => StyleSheet.create({
   linkParts: { ...text.body, color: INK },
   underline: { textDecorationLine: 'underline' },
   foot: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', alignItems: 'center', gap: space[8], marginTop: space[4] },
-  // In der Spalte: 40 Abstand zu den Links (24 + 16), bündig mit ihnen und höchstens so breit wie der längste Link.
-  // Reicht der Platz nicht, bricht „Digitale Visitenkarte“ um. Bis die Breite gemessen ist, bleibt sie unsichtbar.
-  footColumn: { flexDirection: 'row', alignSelf: 'flex-start', alignItems: 'center', gap: space[8], marginTop: space[16] },
+  // In der Spalte: 40 Abstand zu den Links (24 + 16), rechtsbündig wie sonst auch. Sie endet, wo der längste Link endet
+  // (Daria, 2026-12-01: reicht die Spalte bis zum Innenabstand, hören beide dort auf), und ist nie breiter als er.
+  // Reicht der Platz nicht, rückt „Digitale Visitenkarte“ als Ganzes in eine zweite Zeile, ebenfalls rechtsbündig. Bis
+  // die Breite gemessen ist, bleibt sie unsichtbar.
+  footColumn: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignSelf: 'flex-start',
+    justifyContent: 'flex-end',
+    alignItems: 'center',
+    columnGap: space[8],
+    rowGap: space[4],
+    marginTop: space[16],
+  },
   footHidden: { opacity: 0 },
-  // Bricht sie um, dann in zwei ähnlich lange Zeilen („Digitale / Visitenkarte“), nicht mit einem Wort allein
-  kindColumn: { flexShrink: 1, ...(Platform.OS === 'web' ? ({ textWrap: 'balance' } as object) : null) },
   brand: { ...text.bodyStrong, fontFamily: font.onPhoto, color: INK },
   kind: { ...text.caption, color: INK },
 }));
