@@ -22,6 +22,7 @@ import { BeforeAfterText } from './WithMentions';
 import { PhotoFade } from './PhotoFade';
 import { PhotoTag } from './PhotoTag';
 import { PostMeta, postPlace } from './PostMeta';
+import { PostPressArea } from './feed/PostPressArea';
 
 /** Anteil des Vorher-Fotos an der Höhe: im Ruhezustand 1/3, vergrößert 5/6 (Daria, 23.10.2026) */
 const SPLIT = { none: 1 / 3, before: 5 / 6, after: 1 / 6 } as const;
@@ -237,6 +238,8 @@ function KiezBeforeAfter(props: ChallengePostProps) {
   );
   return (
     <View style={styles.post}>
+      {/* Die ganze Karte öffnet den Post, Knöpfe und Name behalten ihre Aktion (Daria, 2026-12-01) */}
+      <PostPressArea onPress={onPress}>
       <GalleryFrame footer={<Actions {...props} />}>
       <BeforeAfterPair
         before={before}
@@ -265,6 +268,7 @@ function KiezBeforeAfter(props: ChallengePostProps) {
           <BeforeAfterText value={challenge.text} style={styles.body} />
         </Pressable>
       ) : null}
+      </PostPressArea>
     </View>
   );
 }
