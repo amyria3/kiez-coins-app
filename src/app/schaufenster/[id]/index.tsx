@@ -38,6 +38,7 @@ import {
   type ShowcasePost,
 } from '../../../data/showcase';
 import { contactGroups, serviceItems, socialLink, telLink } from '../../../data/digitalCard.mjs';
+import { pageFields } from '../../../data/cardOnly.mjs';
 import { countShowcaseVisit } from '../../../data/showcaseCard';
 import { useAuth } from '../../../data/auth';
 import { rememberInvite } from '../../../data/pendingInvite';
@@ -488,7 +489,10 @@ type InfoCardData = {
  * Karten für „Gut zu wissen“: Ort, Öffnungszeiten, Termin buchen, Bezahlen, Kontakt, Webseiten, Soziale Netzwerke. Leere Angaben fehlen ganz, auch fürs Team
  * (Daria, 2026-11-18: „Leere Karten noch sichtbar“). Ausfüllen geht über „Verwalten“. Nur Leerzeichen zählt als leer.
  */
-function infoCards(s: Showcase): InfoCardData[] {
+function infoCards(full: Showcase): InfoCardData[] {
+  // Angaben nur für die Visitenkarte fehlen auf der Seite, auch fürs Team: Es sieht seine Seite wie alle anderen
+  // (Daria, 2026-12-01, data/cardOnly.mjs)
+  const s = pageFields(full);
   const cards: InfoCardData[] = [];
   const address = s.address?.trim();
   if (address) {

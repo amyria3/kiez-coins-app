@@ -6,8 +6,10 @@ import { Notice } from '../../../components/Content';
 import { SubScreen } from '../../../components/Screen';
 import { BusinessCard } from '../../../components/showcase/BusinessCard';
 import { cardOrigin } from '../../../data/cardActions.mjs';
+import { cleanCardKey } from '../../../data/cardOnly.mjs';
 import {
   acceptsFriends,
+  addCardFields,
   follow,
   loadShowcase,
   requestShowcaseFriend,
@@ -29,12 +31,14 @@ import { useLook } from '../../../theme/look';
  * - Team: weitergeben (Teilen, Link kopieren, QR-Code, Mail) und Kontakte von Hand eintragen.
  * - Mitglieder: Kontakt speichern, Kontakt schicken oder tauschen (Name und Mail aus dem Profil), folgen, anfreunden.
  * `?von=schaufenster` heißt: aus dem Schaufenster gekommen, dann führt der letzte Knopf dorthin zurück. `?via=karte`
- * heißt: über den QR-Code der Karte gekommen. Gäste ohne Anmeldung sehen dieselbe Karte unter `s/[slug]/visitenkarte`.
+ * heißt: über den QR-Code der Karte gekommen. `?k=` ist der Schlüssel der Karte: Damit sehen auch Angemeldete außerhalb des
+ * Teams die Angaben, die nur auf der Karte stehen (Daria, 2026-12-01, Migration 20261201000700). Gäste ohne Anmeldung sehen dieselbe Karte unter `s/[slug]/visitenkarte`.
  * Die Druckbare Visitenkarte hat ihren eigenen Bildschirm (`schaufenster/[id]/druck`).
  */
 export default function ShowcaseBusinessCard() {
   useLook();
-  const { id, von, via } = useLocalSearchParams<{ id: string; von?: string; via?: string }>();
+  const { id, von, via, k } = useLocalSearchParams<{ id: string; von?: string; via?: string; k?: string }>();
+  const key = cleanCardKey(k);
   const router = useRouter();
   const goBack = useGoBack();
   const { currentUserId } = useStore();
@@ -45,8 +49,11 @@ export default function ShowcaseBusinessCard() {
   const [notice, setNotice] = useState<{ ok: boolean; message: string } | null>(null);
 
   const reload = useCallback(() => {
-    loadShowcase(id, currentUserId).then(setData, () => setData(null));
-  }, [id, currentUserId]);
+    loadShowcase(id, currentUserId).then(
+      async (d) => setData(d && key && !d.access.team ? { ...d, showcase: await addCardFields(d.showcase, key) } : d),
+      () => setData(null),
+    );
+  }, [id, currentUserId, key]);
   useFocusEffect(reload);
 
   useEffect(() => {

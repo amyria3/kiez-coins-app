@@ -12,6 +12,7 @@
 // Hier bleibt nur, was der Server braucht: die vCard für /s/<kurzname>/kontakt.vcf (aus der App auf dem Handy) und die
 // Adressen für den QR-Code.
 
+import { cleanCardKey } from '../src/data/cardOnly.mjs';
 import { showcaseVcard } from '../src/data/vcard.mjs';
 import { placeLine as ortZeile, serviceItems as serviceListe } from '../src/data/digitalCard.mjs';
 
@@ -41,13 +42,15 @@ export function vcard(s, { ort = '', notiz = '' } = {}, jetzt = new Date()) {
 /**
  * Ziel der Weiterleitung in der App. Nur bekannte Werte gehen mit.
  * @param {string} slug
- * @param {{ via?: string, von?: string, team?: boolean }} [herkunft]
+ * @param {{ via?: string, von?: string, team?: boolean, key?: string }} [herkunft]
  */
-export function appVisitenkarte(slug, { via, von, team = false } = {}) {
+export function appVisitenkarte(slug, { via, von, team = false, key } = {}) {
   const q = new URLSearchParams();
   if (via === 'karte') q.set('via', 'karte');
   if (von === 'schaufenster') q.set('von', 'schaufenster');
   if (team) q.set('als', 'team');
+  // Schlüssel der Karte (Angaben nur für die Karte, 2026-12-01)
+  if (cleanCardKey(key)) q.set('k', cleanCardKey(key));
   const query = q.toString();
   return `${APP}/s/${encodeURIComponent(slug)}/visitenkarte${query ? `?${query}` : ''}`;
 }

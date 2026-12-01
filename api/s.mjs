@@ -9,6 +9,7 @@ import { hatTermine, schaufensterKalender } from './_kalender.mjs';
 import { buchungsLink } from './_buchung.mjs';
 import { contactGroups, shortUrl, socialLink, telLink } from '../src/data/digitalCard.mjs';
 import { cleanPaymentLinks } from '../src/data/paymentLinks.mjs';
+import { cleanCardKey } from '../src/data/cardOnly.mjs';
 import { anfahrtLink, hatPunkt, KARTE_B, KARTE_H, karteGross, kartenKacheln } from './_karte.mjs';
 import { oeffnungszeiten } from './_oeffnungszeiten.mjs';
 import { appVisitenkarte, serviceListe, teamHinweis, vcard, vorschauSeite } from './_visitenkarte.mjs';
@@ -120,6 +121,24 @@ async function ladeSchaufenster(slug) {
   const s = await res.json();
   if (s?.id) s.freunde = await nimmtFreunde(s.id);
   return s;
+}
+
+// Angaben nur für die Visitenkarte (Daria, 2026-12-01, Migration 20261201000700): Mit dem Schlüssel der Karte (?k=)
+// kommen Adresse, Mail, Telefon und Links dazu, die auf der Seite fehlen. Nur für die Karte und die vCard, nie für die
+// Seite selbst. Falscher Schlüssel oder Fehler: alles bleibt, wie es ist.
+async function mitKartenfeldern(s, slug, key) {
+  if (!s || !key) return s;
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/showcase_card_fields`, {
+      method: 'POST',
+      headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_slug: slug, p_key: key }),
+    });
+    const extra = res.ok ? await res.json() : null;
+    return extra && typeof extra === 'object' ? { ...s, ...extra } : s;
+  } catch {
+    return s;
+  }
 }
 
 // Knopf „Mit … anfreunden“ (Daria, 2026-11-17: „mit der Person gleich nach dem Scannen anfreunden“): nur bei
@@ -993,6 +1012,7 @@ export async function GET(request) {
       const weiter = new URLSearchParams();
       if (url.searchParams.get('via') === 'karte') weiter.set('via', 'karte');
       if (url.searchParams.get('von') === 'schaufenster') weiter.set('von', 'schaufenster');
+      if (cleanCardKey(url.searchParams.get('k'))) weiter.set('k', cleanCardKey(url.searchParams.get('k')));
       const query = weiter.toString() ? `?${weiter}` : '';
       return Response.redirect(new URL(`/s/${neu}${rest}${query}`, url.origin), 301);
     }
@@ -1014,7 +1034,8 @@ export async function GET(request) {
 
   // Kontakt als vCard: /s/<kurzname>/kontakt.vcf (Daria, 2026-11-23), ohne Notiz. Die App auf dem Handy öffnet sie; im
   // Browser entsteht die vCard mit Ort und Notiz auf dem Gerät (src/data/vcard.mjs, dieselbe Vorlage).
-  if (url.searchParams.get('format') === 'vcf') return kontaktDatei(s, slug, {}, request);
+  const key = cleanCardKey(url.searchParams.get('k'));
+  if (url.searchParams.get('format') === 'vcf') return kontaktDatei(await mitKartenfeldern(s, slug, key), slug, {}, request);
   if (url.searchParams.get('format') === 'png') return visitenkarteBild(s, url.origin);
   if (url.searchParams.get('format') === 'karte') return kartenBild(s);
 
@@ -1027,7 +1048,7 @@ export async function GET(request) {
   // Digitale Visitenkarte: eine Komponente in der App, auch für Gäste (Daria, 2026-11-23). Menschen gehen direkt zur
   // Karte in der Web-App, Linkvorschauen bekommen Titel und Vorschaubild. Gezählt wird in der App.
   if (ansicht && s) {
-    const ziel = appVisitenkarte(s.slug, { via, von, team });
+    const ziel = appVisitenkarte(s.slug, { via, von, team, key });
     if (!BOT.test(request.headers.get('user-agent') ?? '')) {
       return new Response(null, { status: 302, headers: { Location: ziel, 'Cache-Control': 'no-store' } });
     }
