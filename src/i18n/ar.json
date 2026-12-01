@@ -1515,5 +1515,15 @@
   "Eine Zeile unter dem Namen der Gruppe, für alle in der Gruppe sichtbar.": "سطر تحت اسم المجموعة، يراه كل من في المجموعة.",
   "Nur für die Mitglieder sichtbar": "مرئية للأعضاء فقط",
   "Sichtbarkeit": "الظهور",
-  "Name, Motto, Mitglieder, Rangliste, Aufgaben und Posts der Gruppe sehen nur die Mitglieder. Wer eine Einladung bekommt, sieht vorher den Namen. Mit Code, Link oder QR-Code tritt man ohne Anfrage bei.": "لا يرى اسم المجموعة وشعارها وأعضاءها وترتيبها ومهامها ومنشوراتها إلا الأعضاء. من تصله دعوة يرى الاسم أولًا. بالرمز أو الرابط أو رمز QR ينضم المرء دون طلب."
+  "Name, Motto, Mitglieder, Rangliste, Aufgaben und Posts der Gruppe sehen nur die Mitglieder. Wer eine Einladung bekommt, sieht vorher den Namen. Mit Code, Link oder QR-Code tritt man ohne Anfrage bei.": "لا يرى اسم المجموعة وشعارها وأعضاءها وترتيبها ومهامها ومنشوراتها إلا الأعضاء. من تصله دعوة يرى الاسم أولًا. بالرمز أو الرابط أو رمز QR ينضم المرء دون طلب.",
+  "Ausschalten": "إيقاف",
+  "Die Digitale Visitenkarte ist ausgeschaltet. Einschalten kannst Du sie auf der Seite „Schaufenster“ unter „Funktionen“.": "بطاقة العمل الرقمية متوقفة. يمكنك تشغيلها في صفحة «واجهة العرض» تحت «الميزات».",
+  "Die Gruppe kann ein Schaufenster haben. Wer es sieht, stellst Du im Schaufenster ein.": "يمكن للمجموعة أن تملك واجهة. أنت تحدد في الواجهة من يراها.",
+  "Ein bestehendes Schaufenster geht sofort offline, nur die Mitglieder sehen es noch. Bleibt es {days} Tage aus, wird es mit allen Posts und Terminen gelöscht. Die Gruppe bleibt.": "تصبح الواجهة الموجودة غير متصلة فورًا، ولا يراها إلا الأعضاء. إذا بقيت متوقفة {days} يومًا، تُحذف مع كل المنشورات والمواعيد. تبقى المجموعة.",
+  "Einen NFC-Sticker gibt es, sobald Dein Schaufenster online ist und auf der Seite „Schaufenster“ die Schalter „Für alle sichtbar, auch im Web“ und „Digitale Visitenkarte“ an sind.": "يتوفر ملصق NFC عندما تكون واجهتك متصلة ويكون مفتاحا «مرئية للجميع، أيضًا على الويب» و«بطاقة العمل الرقمية» مفعّلين في صفحة «واجهة العرض».",
+  "Im Kopf Deines Schaufensters steht „Digitale Visitenkarte“. Die Karte gibt es in der App und im Web, auch für Dein Team.": "يظهر في رأس واجهتك «بطاقة العمل الرقمية». البطاقة متاحة في التطبيق وعلى الويب، ولفريقك أيضًا.",
+  "Kein Schaufenster. Ein bestehendes ist offline, nur die Mitglieder sehen es noch. Am {date} wird es mit allen Posts und Terminen gelöscht, außer Du schaltest es vorher wieder ein.": "لا واجهة. الواجهة الموجودة غير متصلة، ولا يراها إلا الأعضاء. في {date} ستُحذف مع كل المنشورات والمواعيد، إلا إذا شغّلتها قبل ذلك.",
+  "Kein Schaufenster. Ein bestehendes ist offline, nur die Mitglieder sehen es noch. Nach {days} Tagen wird es mit allen Posts und Terminen gelöscht.": "لا واجهة. الواجهة الموجودة غير متصلة، ولا يراها إلا الأعضاء. بعد {days} يومًا تُحذف مع كل المنشورات والمواعيد.",
+  "Keine Digitale Visitenkarte, weder in der App noch im Web. Links und QR-Codes zur Karte führen auf Deine Seite und gelten wieder, sobald Du sie einschaltest.": "لا بطاقة عمل رقمية، لا في التطبيق ولا على الويب. روابط البطاقة ورموز QR تقود إلى صفحتك وتعمل مجددًا عند تشغيلها.",
+  "Schaufenster ausschalten?": "إيقاف الواجهة؟"
 }

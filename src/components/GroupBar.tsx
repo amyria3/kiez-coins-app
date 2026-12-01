@@ -60,7 +60,8 @@ const isWaiting = (c: Challenge, groupId: string) =>
 export function GroupBar({ groups, selectedId, onSelect, onOpen, onCreate, compact = false, summary }: GroupBarProps) {
   const [open, setOpen] = useState(false);
   const selected = groups.find((g) => g.id === selectedId) ?? groups[0];
-  const showcaseId = useGroupShowcase(summary && !compact ? selected?.id : undefined);
+  // Schaufenster der Gruppe ausgeschaltet (Gruppeneinstellungen, 2026-12-01): keine Pille „Schaufenster“
+  const showcaseId = useGroupShowcase(summary && !compact && selected?.showcaseOn !== false ? selected?.id : undefined);
   if (!selected) return null;
   const toggle = () => setOpen((o) => !o);
   const create = () => {

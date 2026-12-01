@@ -11,7 +11,7 @@ import { BusinessCard } from '../../../components/showcase/BusinessCard';
 import { ImageSlot } from '../../../components/showcase/ImageSlot';
 import { Text } from '../../../components/T';
 import { PHONE_PATTERN } from '../../../data/digitalCard.mjs';
-import { loadShowcase, type Showcase, type TeamCardPerson } from '../../../data/showcase';
+import { hasDigitalCard, loadShowcase, type Showcase, type TeamCardPerson } from '../../../data/showcase';
 import { useStore } from '../../../data/store';
 import { isPersonSlug, PERSON_LINKS_MAX, suggestPersonSlug } from '../../../data/teamCard.mjs';
 import { deleteTeamCard, loadOwnTeamCard, saveTeamCard, withPerson } from '../../../data/teamCards';
@@ -76,7 +76,7 @@ function OwnBusinessCard() {
   if (card === 'missing') {
     return frame(<Notice message={t('Eigene Visitenkarten gibt es hier noch nicht. Versuch es bitte später noch einmal.')} />);
   }
-  const shareable = showcase.visibility === 'public' && showcase.switches.online;
+  const shareable = hasDigitalCard(showcase);
 
   if (card && !editing) {
     return frame(

@@ -21,6 +21,7 @@ import { SubScreen } from '../../../components/Screen';
 import { Text } from '../../../components/T';
 import { SortableList } from '../../../components/SortableList';
 import {
+  hasDigitalCard,
   answerRequest,
   cardLinks,
   loadShowcase,
@@ -731,10 +732,10 @@ function EditShowcase() {
       {area === 'posten' && group && postersLevel !== 'founder' ? <InviteToGroup group={group} /> : null}
 
       {/* NFC-Sticker (Daria, 2026-12-01): derselbe Link wie im QR-Code der Visitenkarte, nur bei „Alle“ und online */}
-      {area === 'nfc' && !(showcase.visibility === 'public' && showcase.switches.online) ? (
-        <Notice message="Einen NFC-Sticker gibt es, sobald Dein Schaufenster online ist und auf der Seite „Schaufenster“ der Schalter „Für alle sichtbar, auch im Web“ an ist." />
+      {area === 'nfc' && !hasDigitalCard(showcase) ? (
+        <Notice message="Einen NFC-Sticker gibt es, sobald Dein Schaufenster online ist und auf der Seite „Schaufenster“ die Schalter „Für alle sichtbar, auch im Web“ und „Digitale Visitenkarte“ an sind." />
       ) : null}
-      {area === 'nfc' && showcase.visibility === 'public' && showcase.switches.online ? (
+      {area === 'nfc' && hasDigitalCard(showcase) ? (
         <FieldGroup label="Digitale Visitenkarte">
           <NfcSticker link={cardLinks(showcase).codeLink} ready={!!showcase.cardKey} />
         </FieldGroup>

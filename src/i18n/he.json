@@ -1490,5 +1490,15 @@
   "Eine Zeile unter dem Namen der Gruppe, für alle in der Gruppe sichtbar.": "שורה מתחת לשם הקבוצה, גלויה לכל מי שבקבוצה.",
   "Nur für die Mitglieder sichtbar": "גלויה לחברים בלבד",
   "Sichtbarkeit": "נראות",
-  "Name, Motto, Mitglieder, Rangliste, Aufgaben und Posts der Gruppe sehen nur die Mitglieder. Wer eine Einladung bekommt, sieht vorher den Namen. Mit Code, Link oder QR-Code tritt man ohne Anfrage bei.": "רק החברים רואים את השם, המוטו, החברים, הדירוג, המשימות והפוסטים של הקבוצה. מי שמקבל הזמנה רואה קודם את השם. עם הקוד, הקישור או קוד ה-QR מצטרפים בלי בקשה."
+  "Name, Motto, Mitglieder, Rangliste, Aufgaben und Posts der Gruppe sehen nur die Mitglieder. Wer eine Einladung bekommt, sieht vorher den Namen. Mit Code, Link oder QR-Code tritt man ohne Anfrage bei.": "רק החברים רואים את השם, המוטו, החברים, הדירוג, המשימות והפוסטים של הקבוצה. מי שמקבל הזמנה רואה קודם את השם. עם הקוד, הקישור או קוד ה-QR מצטרפים בלי בקשה.",
+  "Ausschalten": "לכבות",
+  "Die Digitale Visitenkarte ist ausgeschaltet. Einschalten kannst Du sie auf der Seite „Schaufenster“ unter „Funktionen“.": "כרטיס הביקור הדיגיטלי כבוי. אפשר להפעיל אותו בעמוד „חלון ראווה“ תחת „תכונות“.",
+  "Die Gruppe kann ein Schaufenster haben. Wer es sieht, stellst Du im Schaufenster ein.": "לקבוצה יכול להיות חלון ראווה. מי רואה אותו, את/ה קובע/ת בחלון הראווה.",
+  "Ein bestehendes Schaufenster geht sofort offline, nur die Mitglieder sehen es noch. Bleibt es {days} Tage aus, wird es mit allen Posts und Terminen gelöscht. Die Gruppe bleibt.": "חלון ראווה קיים יורד מיד מהרשת, ורק החברים רואים אותו. אם הוא נשאר כבוי {days} ימים, הוא יימחק עם כל הפוסטים והאירועים. הקבוצה נשארת.",
+  "Einen NFC-Sticker gibt es, sobald Dein Schaufenster online ist und auf der Seite „Schaufenster“ die Schalter „Für alle sichtbar, auch im Web“ und „Digitale Visitenkarte“ an sind.": "מדבקת NFC זמינה ברגע שחלון הראווה שלך מקוון והמתגים „גלוי לכולם, גם ברשת“ ו„כרטיס ביקור דיגיטלי“ פועלים בעמוד „חלון ראווה“.",
+  "Im Kopf Deines Schaufensters steht „Digitale Visitenkarte“. Die Karte gibt es in der App und im Web, auch für Dein Team.": "בראש חלון הראווה שלך מופיע „כרטיס ביקור דיגיטלי“. הכרטיס זמין באפליקציה וברשת, גם לצוות שלך.",
+  "Kein Schaufenster. Ein bestehendes ist offline, nur die Mitglieder sehen es noch. Am {date} wird es mit allen Posts und Terminen gelöscht, außer Du schaltest es vorher wieder ein.": "אין חלון ראווה. חלון קיים אינו מקוון, ורק החברים רואים אותו. ב-{date} הוא יימחק עם כל הפוסטים והאירועים, אלא אם תפעיל/י אותו קודם.",
+  "Kein Schaufenster. Ein bestehendes ist offline, nur die Mitglieder sehen es noch. Nach {days} Tagen wird es mit allen Posts und Terminen gelöscht.": "אין חלון ראווה. חלון קיים אינו מקוון, ורק החברים רואים אותו. אחרי {days} ימים הוא יימחק עם כל הפוסטים והאירועים.",
+  "Keine Digitale Visitenkarte, weder in der App noch im Web. Links und QR-Codes zur Karte führen auf Deine Seite und gelten wieder, sobald Du sie einschaltest.": "אין כרטיס ביקור דיגיטלי, לא באפליקציה ולא ברשת. קישורים וקודי QR של הכרטיס מובילים לעמוד שלך ויעבדו שוב ברגע שתפעיל/י אותו.",
+  "Schaufenster ausschalten?": "לכבות את חלון הראווה?"
 }
