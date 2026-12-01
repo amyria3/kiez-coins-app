@@ -20,7 +20,7 @@ export type TourStep = {
    */
   kind?: 'feedback' | 'features';
   /** Seite erscheint nur, wenn dieses Feature freigeschaltet ist (unlock.ts) */
-  feature?: 'routine' | 'schaufenster';
+  feature?: 'routine' | 'schaufenster' | 'weiterposten' | 'kalender';
   /** Seite erscheint nur, wenn dieser Modus sichtbar ist (Dein Konto › Funktionen) */
   mode?: Mode;
   /** Ausgeblendet: Die Seite bleibt hier stehen, die Tour zeigt sie nicht */
@@ -85,20 +85,40 @@ export const tourSteps: TourStep[] = [
     key: 'privat',
     mode: 'private',
     title: 'Privat, Kiez oder Überall',
-    text: 'Du wählst:\n„Privat“: Das siehst nur Du.\n„Kiez“: Das sehen alle im Umkreis von 5 km.\n„Überall“: Das sehen alle, die KiezCoins nutzen.\nDen Umschalter findest Du oben im Feed.',
+    text: 'Du wählst, wer Deine Posts sieht:\nPrivat: nur Du.\nKiez: alle im Umkreis von 5 km.\nÜberall: alle, die KiezCoins nutzen.',
   },
-  // Kalender und Schaufenster (Daria, 2026-11-13). Titel und Texte von Claude
+  // Kalender und Schaufenster (Daria, 2026-11-13). Titel und Texte von Claude.
+  // Reihenfolge ab hier (Daria, 01.12.2026): Schaufenster, Routine, Visitenkarte, Weiterposten, Kalender, Funktionen
+  {
+    key: 'schaufenster',
+    feature: 'schaufenster',
+    title: 'Schaufenster: Läden, Vereine und Gruppen aus Deinem Kiez',
+    text: 'Im Schaufenster zeigen Läden, Vereine und Gruppen ihre neuesten Posts und Termine. Speichere einen Termin, dann steht er in Deiner Routine. Du findest die Schaufenster in Deinem Konto.',
+  },
   {
     key: 'kalender',
     feature: 'routine',
     title: 'Routine: Dein Kalender mit Aufgaben und Terminen',
     text: 'Trag ein, was Du vorhast, einmalig oder jede Woche. Der Kater erinnert Dich. Geschafft? Tippe auf „Erledigt“ oder halte die Karte und zieh sie nach rechts. Klappt es nicht, tippe auf „Aufgeben“. Nach links ziehen bricht ab, nach oben schiebt sie auf später. Alles zählt im Kalender. Du findest die Routine links im Umschalter unter „Me & Myself“.',
   },
+  // Visitenkarte, Weiterposten und Kalender (Daria, 01.12.2026). Titel und Texte von Claude
   {
-    key: 'schaufenster',
+    key: 'visitenkarte',
     feature: 'schaufenster',
-    title: 'Schaufenster: Läden, Vereine und Gruppen aus Deinem Kiez',
-    text: 'Im Schaufenster zeigen Läden, Vereine und Gruppen ihre neuesten Posts und Termine. Speichere einen Termin, dann steht er in Deiner Routine. Du findest die Schaufenster in Deinem Konto.',
+    title: 'Deine digitale Visitenkarte',
+    text: 'Mit einem Schaufenster bekommst Du eine digitale Visitenkarte: Logo, Öffnungszeiten, Kontakt und Links auf einer Seite. Teile sie per Link oder QR-Code.',
+  },
+  {
+    key: 'weiterposten',
+    feature: 'weiterposten',
+    title: 'Weiterposten: ein Post, mehrere Netzwerke',
+    text: 'Verbinde Deine Konten, zum Beispiel BlueSky oder Instagram. Dann geht jeder öffentliche Post auch dorthin. Beim Posten kannst Du einzelne abwählen.',
+  },
+  {
+    key: 'kalender-abo',
+    feature: 'kalender',
+    title: 'Kalender: alle Termine an einem Ort',
+    text: 'Hol Deine Termine aus Google, iCloud oder Outlook in die Routine. Oder abonniere Deine Termine aus KiezCoins in Deinem Kalender.',
   },
   // Am Schluss (Daria, 2026-11-13): Bilder und Textposts und die Routine sind an und lassen sich hier ausschalten.
   // Dazu der Hinweis auf Dein Konto › Funktionen. Titel und Text von Claude

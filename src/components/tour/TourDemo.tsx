@@ -15,11 +15,13 @@ import { Cat } from '../icons/Brand';
 import { CameraButton } from '../TabBar';
 import { RewardField, type RewardValue } from '../compose/RewardField';
 import { DemoTaskCard } from '../RoutineList';
+import { DigitalCard } from '../showcase/DigitalCard';
 import { Text } from '../T';
 import { sampleChallenges, sampleUsers } from '../../data/sample';
 import { t } from '../../data/texts';
 import type { Challenge } from '../../data/types';
 import type { Reminder } from '../../data/reminders';
+import type { Showcase } from '../../data/showcase';
 import { themed, color, radius, space, text, groundStyle } from '../../theme/tokens';
 
 /**
@@ -55,6 +57,12 @@ export function TourDemo({ stepKey }: { stepKey: string }) {
       return <RoutineDemo />;
     case 'schaufenster':
       return <ShowcaseDemo />;
+    case 'visitenkarte':
+      return <CardDemo />;
+    case 'weiterposten':
+      return <CrosspostDemo />;
+    case 'kalender-abo':
+      return <CalendarDemo />;
     default:
       return <Cat mood="high" height={120} />;
   }
@@ -511,7 +519,7 @@ function PrivateDemo() {
   const all = MODE_TABS.every((m) => seen.includes(m.key));
   const c = sample('privat-garten', mode === 'private' ? {} : { private: undefined, text: '' });
   return (
-    <Demo cue={all ? 'Du wählst, wer Deine Posts sieht' : 'Tippe auf jede Option'}>
+    <Demo cue={all ? 'Jetzt kennst Du alle drei' : 'Tippe auf jede Option'}>
       <Pad>
         <NextStep on={!all}>
           <Segments
@@ -598,6 +606,89 @@ function ShowcaseDemo() {
   );
 }
 
+/** Beispiel-Schaufenster für die Visitenkarte, dasselbe Café wie auf der Seite Schaufenster */
+const CARD_SAMPLE: Showcase = {
+  id: 'demo-kiezblick',
+  groupId: 'demo',
+  name: 'Café Kiezblick',
+  slug: 'kiezblick',
+  services: 'Kaffee, Kuchen und Kiezgespräche',
+  servicesCollapsed: false,
+  kiez: 'Schönefeld, Leipzig',
+  address: 'Radebergerstr. 12, 04188 Leipzig',
+  email: 'hallo@kiezblick.de',
+  links: ['https://kiezblick.de', 'https://instagram.com/kiezblick'],
+  openingHours: 'Di bis So 9 bis 18 Uhr',
+  termsReady: false,
+  seoReady: false,
+  bookingReady: false,
+  paymentLinks: [],
+  paymentReady: false,
+  visibility: 'public',
+  paid: false,
+  switches: { online: true, posten: true, mehr: true },
+  inviteCode: '',
+};
+
+/** Visitenkarte (Daria, 01.12.2026): die echte Karte (DigitalCard) mit Beispieldaten, darunter der Hauptknopf wie in CardActions. */
+function CardDemo() {
+  const [shared, setShared] = useState(false);
+  return (
+    <Demo cue={shared ? 'Geteilt' : 'Teile Deine Karte'}>
+      <Pad>
+        <DigitalCard showcase={CARD_SAMPLE} onPress={noop} />
+      </Pad>
+      {shared ? (
+        <Done onAgain={() => setShared(false)}>Wer den Link oder den QR-Code hat, sieht Deine Karte.</Done>
+      ) : (
+        <Pad>
+          <NextStep on>
+            <Button label="Digitale Visitenkarte teilen" onPress={() => setShared(true)} />
+          </NextStep>
+        </Pad>
+      )}
+    </Demo>
+  );
+}
+
+/** Weiterposten (Daria, 01.12.2026): Schalter je Plattform wie unter Dein Konto › Funktionen. Nichts wird verbunden. */
+function CrosspostDemo() {
+  const [on, setOn] = useState<string[]>([]);
+  const toggle = (k: string, v: boolean) => setOn((s) => (v ? [...s, k] : s.filter((x) => x !== k)));
+  return (
+    <Demo cue={on.length ? 'Ab jetzt gehen Deine öffentlichen Posts auch dorthin' : 'Schalte ein Netzwerk ein'}>
+      <Pad>
+        <NextStep on={!on.length}>
+          <View style={styles.rows}>
+            {['BlueSky', 'Mastodon', 'Instagram'].map((k) => (
+              <SwitchRow key={k} label={k} value={on.includes(k)} onValueChange={(v) => toggle(k, v)} />
+            ))}
+          </View>
+        </NextStep>
+      </Pad>
+    </Demo>
+  );
+}
+
+/** Kalender (Daria, 01.12.2026): Kalender verbinden wie unter Dein Konto › Funktionen. Nichts wird verbunden. */
+function CalendarDemo() {
+  const [on, setOn] = useState<string[]>([]);
+  const toggle = (k: string, v: boolean) => setOn((s) => (v ? [...s, k] : s.filter((x) => x !== k)));
+  return (
+    <Demo cue={on.length ? 'Verbunden. Die Termine stehen jetzt in Deiner Routine.' : 'Verbinde einen Kalender'}>
+      <Pad>
+        <NextStep on={!on.length}>
+          <View style={styles.rows}>
+            {['Google', 'iCloud', 'Outlook'].map((k) => (
+              <SwitchRow key={k} label={k} value={on.includes(k)} onValueChange={(v) => toggle(k, v)} />
+            ))}
+          </View>
+        </NextStep>
+      </Pad>
+    </Demo>
+  );
+}
+
 const styles = themed(() => StyleSheet.create({
   shop: { gap: space[4] },
   shopName: { ...text.headline, color: color.text.primary },
@@ -619,6 +710,8 @@ const styles = themed(() => StyleSheet.create({
   ringPost: { left: space[16] - 5, right: space[16] - 5 },
   demo: { gap: space[16], width: '100%' },
   center: { alignItems: 'center', paddingVertical: space[24] },
+  // Schalterliste im Ring: Abstand nach innen, damit Name und Schalter den Ring nicht berühren
+  rows: { paddingHorizontal: space[12] },
   pad: { paddingHorizontal: space[16], gap: space[12] },
   cue: { ...text.body, color: color.text.secondary, textAlign: 'center', paddingHorizontal: space[16] },
   reward: { gap: space[12] },
