@@ -22,6 +22,7 @@ export function BadgeButton({
   glyph,
   accessibilityLabel,
   onPress,
+  small,
 }: {
   label: string;
   icon?: IconName;
@@ -30,15 +31,22 @@ export function BadgeButton({
   /** Vorgelesener Text, wenn die Aufschrift allein zu knapp ist, z. B. mit dem Namen der Gruppe */
   accessibilityLabel?: string;
   onPress: () => void;
+  /**
+   * Eine Stufe kleiner, so groß wie die kleinen Knöpfe in „Struktur“ (HandButton `small`: 28 hoch, Rand 12, Schrift
+   * klein), für Zeilen in Listen (Daria, 01.12.2026: „ungefähr dieselbe Größenordnung wie die kleinen Pillen in
+   * Struktur“). Die Tippfläche bleibt mit hitSlop 44 hoch.
+   */
+  small?: boolean;
 }) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? t(label)}
       onPress={onPress}
-      style={({ pressed }) => [styles.pill, pressed && styles.pressed]}
+      hitSlop={small ? 8 : undefined}
+      style={({ pressed }) => [styles.pill, small && styles.pillSmall, pressed && styles.pressed]}
     >
-      <Text style={styles.text} numberOfLines={1}>
+      <Text style={[styles.text, small && styles.textSmall]} numberOfLines={1}>
         {label}
       </Text>
       {glyph ?? (icon ? <Icon name={icon} size={12} color={color.text.primary} /> : null)}
@@ -83,6 +91,8 @@ const styles = themed(() => StyleSheet.create({
     borderColor: fields.inkLine || !shapes.outlined ? color.text.primary : color.text.secondary,
     maxWidth: '100%',
   },
+  pillSmall: { minHeight: 28, paddingHorizontal: space[12] },
   text: { ...text.body, color: color.text.primary, flexShrink: 1 },
+  textSmall: { ...text.bodySm },
   pressed: { opacity: 0.7 },
 }));
