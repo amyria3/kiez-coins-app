@@ -14,8 +14,11 @@ import { showcaseVcard } from '../../data/vcard.mjs';
 import { contactFileName, contactVcard } from '../../lib/contactCard';
 import { saveVcard } from '../../lib/saveVcard';
 import { shareLink } from '../../lib/share';
-import { themed, color, radius, space, text } from '../../theme/tokens';
-import { ACTION_FAN_SPACE, ActionFan } from '../ActionMenu';
+import { themed, color, radius, size, space, text, withAlpha } from '../../theme/tokens';
+import { usePageGutter } from '../../theme/layout';
+import { TAB_BAR_HEIGHT, tabBarBottom } from '../TabBar';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Fan } from '../Fan';
 import { Button } from '../Button';
 import { Notice, QuestionHint } from '../Content';
 import { CheckOption, EMAIL_FIELD, NAME_FIELD, PHONE_FIELD, TextField } from '../Form';
@@ -214,11 +217,13 @@ export function useCardFan(): CardFanState {
 }
 
 /** Platz unter dem Inhalt für den festen Knopf über der Leiste */
-export const CARD_FAN_SPACE = ACTION_FAN_SPACE;
+export const CARD_FAN_SPACE = size.touchTarget + space[12];
 
 type FanProps = Props & { fan: CardFanState };
 
 export function CardFanBar({ fan, showcase: s, viewer, origin, canBefriend, following, busy, onFollow, onBefriend, onShowcase }: FanProps) {
+  const insets = useSafeAreaInsets();
+  const gutter = usePageGutter();
   const hasContactMail = isEmail(s.email ?? '') || !!s.contactMail;
   // Personenkarte: ohne die Mails mit der Karte (wie CardActions)
   const blocked = (id: string) => !!s.person && (id === 'addContact' || id === 'mail' || id === 'mailSelf');
@@ -253,14 +258,31 @@ export function CardFanBar({ fan, showcase: s, viewer, origin, canBefriend, foll
         return fan.setPanel(id);
     }
   };
+  const bottom = tabBarBottom(insets.bottom) + TAB_BAR_HEIGHT + space[12];
+  const close = () => fan.setOpen(false);
+  const now = fan.copied ? t('Link kopiert') : label(main);
   return (
-    <ActionFan
-      trigger={label(main)}
-      open={fan.open}
-      onOpenChange={fan.setOpen}
-      done={fan.copied ? { label: t('Link kopiert'), icon: 'check' } : null}
-      items={list.map((id) => ({ key: id, label: label(id), busy: busy && (id === 'follow' || id === 'befriend'), onPress: () => run(id) }))}
-    />
+    <>
+      {fan.open ? <Pressable style={[StyleSheet.absoluteFill, styles.backdrop]} accessibilityLabel={t('Optionen schließen')} onPress={close} /> : null}
+      <View style={[styles.fan, { bottom, left: gutter, right: gutter }]} pointerEvents="box-none">
+        <Fan
+          direction="up"
+          open={fan.open}
+          onToggle={() => (fan.copied ? undefined : fan.setOpen(!fan.open))}
+          showLabel={now}
+          closeLabel={now}
+          options={list.map((id) => ({
+            key: id,
+            label: label(id),
+            busy: busy && (id === 'follow' || id === 'befriend'),
+            onPress: () => {
+              close();
+              run(id);
+            },
+          }))}
+        />
+      </View>
+    </>
   );
 }
 
@@ -533,6 +555,10 @@ function SaveContact({ showcase: s, met, onCancel }: { showcase: Showcase; met: 
 
 const styles = themed(() => StyleSheet.create({
   list: { gap: space[12] },
+  // Fester Knopf über der unteren Leiste, die Einträge fächern nach oben auf
+  fan: { position: 'absolute' },
+  // Fast deckend: Die Seite darunter darf nicht durch die Form scheinen
+  backdrop: { backgroundColor: withAlpha(color.bg.screen, 0.96) },
   item: { gap: space[12] },
   panel: { gap: space[16], padding: space[16], borderRadius: radius.md, backgroundColor: color.bg.surface },
   body: { ...text.body, color: color.text.primary },
