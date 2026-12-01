@@ -22,7 +22,7 @@ import { useRoutineEnabled } from '../data/routine';
 import { usePageLeave } from '../lib/pageSlide';
 import { useDesktop } from '../theme/layout';
 import { useDesktopNavState } from './DesktopNav';
-import { feedHref } from '../lib/feedLink';
+import { feedHref, groupFeedHref } from '../lib/feedLink';
 
 /** `menu`: Dein Konto, dort ist der Burger markiert (Daria, 2026-11-11) */
 export type TabKey = 'feed' | 'reise' | 'chat' | 'menu';
@@ -73,7 +73,7 @@ export function TabBar(props: TabBarProps) {
 function MobileTabBar({ active, onFeedPress, onMenuPress, onCreatePress, routineActive = false, onRoutinePress, hidePlus = false }: TabBarProps) {
   const insets = useSafeAreaInsets();
   const router = useRouter();
-  const { mode, currentUserId } = useStore();
+  const { mode, currentUserId, groups } = useStore();
   const routineOn = useRoutineEnabled();
   const feedOn = active === 'feed' && !routineActive;
   const chatOn = active === 'chat';
@@ -91,7 +91,10 @@ function MobileTabBar({ active, onFeedPress, onMenuPress, onCreatePress, routine
 
   const plusOn = routineOn && routineActive && !hidePlus;
   // Schnellzugriff (Daria, 01.12.2026): sechster Platz, dafür rücken die Knöpfe zusammen wie neben Plus und Kamera
-  const quick = useQuickAccess();
+  // Eine Gruppe nur, solange es sie gibt und Du dabei bist (Daria, 01.12.2026)
+  const chosen = useQuickAccess();
+  const quickGroup = chosen?.kind === 'group' ? groups.find((g) => g.id === chosen.id) : undefined;
+  const quick = chosen?.kind === 'group' && !quickGroup ? null : chosen;
   const compact = plusOn || (navBar.compactWithCamera && feedOn) || !!quick;
   // Namen wie „Feed“ oder „Menü“ nur, wenn der Platz reicht (Daria, 01.12.2026). Gemessen, nicht nach fester Breite:
   // Die Leiste merkt sich je Aufbau ihre Breite mit Namen und lässt sie weg, solange diese breiter ist als der Platz.
@@ -313,15 +316,20 @@ function MobileTabBar({ active, onFeedPress, onMenuPress, onCreatePress, routine
   const quickTab = quick
     ? tab({
         key: 'quick',
-        icon: quick.kind === 'showcase' ? 'village' : 'business-card',
+        icon: quick.kind === 'showcase' ? 'village' : quick.kind === 'group' ? 'behausung' : 'business-card',
         base: size.icon,
         role: color.nav.icon,
         selected: false,
         accessibilityRole: 'button',
-        accessibilityLabel: quickLabel(quick),
+        accessibilityLabel: quickLabel(quick, groups),
         onPress: () => {
           countButton(`schnellzugriff-${quick.kind}`, appLook.look);
-          router.push(quickTarget(quick));
+          // Gruppe: in den Feed wie das Herz, ohne zweiten Feed im Verlauf; der Feed übernimmt den Ort aus der Adresse
+          if (quickGroup) {
+            const go = () => router.dismissTo(groupFeedHref(quickGroup, groups));
+            if (awayFromFeed) leave(-1, go);
+            else go();
+          } else router.push(quickTarget(quick));
         },
       })
     : null;
@@ -341,15 +349,17 @@ function MobileTabBar({ active, onFeedPress, onMenuPress, onCreatePress, routine
   );
 }
 
-/** Ziel und Name des Schnellzugriffs */
+/** Ziel und Name des Schnellzugriffs (ohne Gruppe, die führt in ihren Feed) */
 const quickTarget = (q: QuickAccess) =>
   q.kind === 'showcase'
     ? { pathname: '/schaufenster/[id]' as const, params: { id: q.id } }
     : q.kind === 'card'
       ? { pathname: '/schaufenster/[id]/visitenkarte' as const, params: { id: q.id } }
       : { pathname: '/schaufenster/[id]/meine-karte' as const, params: { id: q.id } };
-const quickLabel = (q: QuickAccess) =>
-  q.kind === 'showcase' ? t('Dein Schaufenster') : q.kind === 'card' ? t('Digitale Visitenkarte') : t('Deine Visitenkarte');
+export const quickLabel = (q: QuickAccess, groups: readonly { id: string; name: string }[] = []) => {
+  if (q.kind === 'group') return t('Gruppe {name}', { name: groups.find((g) => g.id === q.id)?.name ?? '' });
+  return q.kind === 'showcase' ? t('Dein Schaufenster') : q.kind === 'card' ? t('Digitale Visitenkarte') : t('Deine Visitenkarte');
+};
 
 /**
  * Passen die Namen in die Leiste? `key` beschreibt den Aufbau (gewählter Tab, Plus, Schnellzugriff, Look). Gemessen
