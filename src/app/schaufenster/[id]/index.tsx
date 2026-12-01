@@ -6,6 +6,7 @@ import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-
 import { Button } from '../../../components/Button';
 import { Notice } from '../../../components/Content';
 import { NavigationBar } from '../../../components/NavigationBar';
+import { PageTabBar } from '../../../components/TabBar';
 import { RichText } from '../../../components/RichText';
 import { SubScreen } from '../../../components/Screen';
 import { AddSlot } from '../../../components/AddSlot';
@@ -243,6 +244,8 @@ function ShowcaseScreen() {
       title={title}
       navigation="back"
       onLeadingPress={goBack}
+      // Untere Leiste bleibt (Daria, 01.12.2026: „Schnellmenu nicht komplett ausblenden“)
+      tabBar={<PageTabBar here={{ kind: 'showcase', id: s.id }} />}
       header={
         <NavigationBar title={title} variant="back" onLeadingPress={goBack} trailing={manage.length ? <ActionSet ink={color.text.primary} items={manage} label="Schaufenster verwalten" editLabel="Alle Inhalte bearbeiten" style={styles.headActions} /> : undefined} />
       }

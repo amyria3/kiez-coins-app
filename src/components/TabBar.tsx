@@ -70,7 +70,14 @@ export function TabBar(props: TabBarProps) {
  *   Daria, 2026-11-23). Beide haben dieselbe Form (Daria, 2026-11-30: „Plus Button im Kalender hätte dieselbe Klasse
  *   bekommen müssen wie Kamera im Feed“). Die anderen Knöpfe werden dafür etwas kleiner und rutschen zusammen.
  */
-function MobileTabBar({ active, onFeedPress, onMenuPress, onCreatePress, routineActive = false, onRoutinePress, hidePlus = false }: TabBarProps) {
+type MobileProps = Omit<TabBarProps, 'active'> & {
+  /** `none`: Seite außerhalb der Reiter, z. B. Schaufenster oder Visitenkarte (PageTabBar) */
+  active: TabKey | 'none';
+  /** Die Seite ist das Ziel des Schnellzugriffs: Dann ist sein Platz gewählt */
+  here?: QuickAccess;
+};
+
+function MobileTabBar({ active, onFeedPress, onMenuPress, onCreatePress, routineActive = false, onRoutinePress, hidePlus = false, here }: MobileProps) {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { mode, currentUserId, groups } = useStore();
@@ -80,7 +87,7 @@ function MobileTabBar({ active, onFeedPress, onMenuPress, onCreatePress, routine
   const menuOn = active === 'menu';
   // Wechsel wie zwischen den Reitern im Feed: Seite gleitet hinaus, die neue kommt von ihrer Seite der Leiste (lib/pageSlide)
   const leave = usePageLeave();
-  const awayFromFeed = active === 'chat' || active === 'menu';
+  const awayFromFeed = active !== 'feed';
   // In „Me & Myself“ erstellt die Kamera einen privaten Post: Pille gelb statt lila (Daria, 2026-11-15)
   const cameraFill = useFrontSpace() === 'me' ? color.accent.private : color.nav.create;
   const unread = useUnreadMessages();
@@ -96,6 +103,7 @@ function MobileTabBar({ active, onFeedPress, onMenuPress, onCreatePress, routine
   const quickGroup = chosen?.kind === 'group' ? groups.find((g) => g.id === chosen.id) : undefined;
   const quick = chosen?.kind === 'group' && !quickGroup ? null : chosen;
   const compact = plusOn || (navBar.compactWithCamera && feedOn) || !!quick;
+  const quickOn = !!quick && !!here && quick.kind === here.kind && quick.id === here.id;
   // Namen wie „Feed“ oder „Menü“ nur, wenn der Platz reicht (Daria, 01.12.2026). Gemessen, nicht nach fester Breite:
   // Die Leiste merkt sich je Aufbau ihre Breite mit Namen und lässt sie weg, solange diese breiter ist als der Platz.
   const { fits, onWrapLayout, onBarLayout } = useNameRoom(`${active}|${routineActive}|${plusOn}|${routineOn}|${quick?.kind ?? ''}|${appLook.look}`);
@@ -318,11 +326,13 @@ function MobileTabBar({ active, onFeedPress, onMenuPress, onCreatePress, routine
         key: 'quick',
         icon: quick.kind === 'showcase' ? 'village' : quick.kind === 'group' ? 'behausung' : 'business-card',
         base: size.icon,
-        role: color.nav.icon,
-        selected: false,
-        accessibilityRole: 'button',
+        role: color.nav.menu,
+        selected: quickOn,
+        name: quickName(quick),
+        accessibilityRole: quickOn ? 'tab' : 'button',
         accessibilityLabel: quickLabel(quick, groups),
         onPress: () => {
+          if (quickOn) return;
           countButton(`schnellzugriff-${quick.kind}`, appLook.look);
           // Gruppe: in den Feed wie das Herz, ohne zweiten Feed im Verlauf; der Feed übernimmt den Ort aus der Adresse
           if (quickGroup) {
@@ -342,10 +352,32 @@ function MobileTabBar({ active, onFeedPress, onMenuPress, onCreatePress, routine
         {/* Kamera rechts neben dem Kalender, das Herz (Feed) danach (Daria, 2026-11-12) */}
         {group(feedOn, color.nav.feed, <>{camera}{feed}</>, color.nav.markerFeed, feedOn ? navBar.main.width / 2 : 0)}
         {group(chatOn, color.nav.chat, chat, color.nav.markerChat)}
-        {quickTab}
+        {quickTab ? group(quickOn, color.nav.menu, quickTab) : null}
         {group(menuOn, color.nav.menu, menu)}
       </View>
     </View>
+  );
+}
+
+/** Kurzer Name des Schnellzugriffs, wenn er gewählt ist und der Platz reicht */
+const quickName = (q: QuickAccess) => (q.kind === 'showcase' ? t('Schaufenster') : q.kind === 'group' ? t('Gruppe') : t('Visitenkarte'));
+
+/**
+ * Untere Leiste auf Seiten außerhalb der Reiter (Daria, 01.12.2026: „Schnellmenu nicht komplett ausblenden pls“):
+ * Schaufenster, Digitale Visitenkarte, eigene Karte. Kein Reiter ist gewählt, außer die Seite ist das Ziel des
+ * Schnellzugriffs. Nur am Handy; am Desktop zeigt die Seitenleiste den Stand über die Adresse.
+ */
+export function PageTabBar({ here }: { here?: QuickAccess }) {
+  const { desktop } = useDesktop();
+  const router = useRouter();
+  if (desktop) return null;
+  return (
+    <MobileTabBar
+      active="none"
+      here={here}
+      onFeedPress={() => router.dismissTo(feedHref({ reiter: 'standard' }))}
+      onMenuPress={() => router.push('/account')}
+    />
   );
 }
 
