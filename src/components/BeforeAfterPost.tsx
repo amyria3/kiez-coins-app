@@ -265,6 +265,7 @@ function KiezBeforeAfter(props: ChallengePostProps) {
       <PostMeta
         author={author}
         challengeId={challenge.id}
+        showcase={challenge.showcase}
         place={postPlace(challenge)}
         time={formatRelative(challenge.createdAt)}
         extra={[distance]}

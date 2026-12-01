@@ -166,6 +166,11 @@ export type Challenge = {
   imagePath?: string;
   /** Nur Gruppenaufgaben: Gruppe und Edensteine (1 bis 10) statt Bounty */
   groupId?: string;
+  /**
+   * Post im Schaufenster: erscheint unter Name und Logo des Schaufensters, die Person steht als „von …“ dabei
+   * (Daria, 2026-12-01, Vorschlag „Schaufenster, Gruppe, Person“)
+   */
+  showcase?: { id: string; name: string; logo?: ImageSource };
   edensteine?: number;
   /** Modus „Privat“: nur die Ersteller:in sieht den Beitrag (Migration 20261028000100) */
   private?: boolean;

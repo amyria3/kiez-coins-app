@@ -17,7 +17,6 @@ import { Icon } from '../../../components/icons/Icon';
 import { HandButton } from '../../../components/routine/cards';
 import { styles as routine } from '../../../components/routine/styles';
 import {
-  acceptsFriends,
   BOOKING_PATTERN,
   follow,
   loadEntries,
@@ -106,17 +105,12 @@ export default function ShowcaseScreen() {
     });
   }, [folgen, data, router, reload]);
 
-  // Anfreunden nach dem Scan (Daria, 2026-11-17: „mit der Person gleich nach dem Scannen anfreunden“): Der Knopf
-  // erscheint, wenn die Gründer:in den Schalter in „Bearbeiten“ anlässt. Von der Webseite (?anfreunden=1) schickt die
-  // App die Anfrage nach der Anmeldung einmal von selbst, wie beim Folgen.
-  const [friendable, setFriendable] = useState(false);
+  // Anfreunden nach dem Scan der Visitenkarte (Daria, 2026-11-17: „mit der Person gleich nach dem Scannen anfreunden“):
+  // Von der Webseite (?anfreunden=1) schickt die App die Anfrage nach der Anmeldung einmal von selbst, wie beim Folgen.
+  // Einen Knopf dafür hat das Schaufenster nicht mehr (Daria, 2026-12-01).
   const [friendResult, setFriendResult] = useState<ShowcaseFriendResult | null>(null);
   const [friendError, setFriendError] = useState<string | null>(null);
   const befriended = useRef(false);
-  useEffect(() => {
-    if (!session || !id) return;
-    acceptsFriends(id).then(setFriendable, () => setFriendable(false));
-  }, [session, id]);
   const befriend = useCallback(async () => {
     setFriendError(null);
     setBusy(true);
@@ -304,15 +298,8 @@ export default function ShowcaseScreen() {
                 onPress={toggleFollow}
               />
             ) : null}
-            {friendable && !access.founder && friendResult !== 'friends' ? (
-              <Pill
-                check={friendResult === 'sent'}
-                disabled={busy || friendResult === 'sent'}
-                label={friendResult === 'sent' ? t('Anfrage gesendet') : t('Mit {name} anfreunden')}
-                name={friendResult === 'sent' ? undefined : s.name}
-                onPress={befriend}
-              />
-            ) : null}
+            {/* Kein „Mit {Schaufenster} anfreunden“ mehr: Freundschaft gehört zur Person, über ihr Profil (Daria,
+                2026-12-01). Nach dem Scan der Visitenkarte (?anfreunden=1) geht die Anfrage weiter an die Gründer:in. */}
             {link ? <Pill label="Teilen" onPress={() => shareLink({ title: s.name, text: s.name, url: link })} /> : null}
             {/* Digitale Visitenkarte für alle außerhalb des Teams (2026-11-23): Kontakt speichern, Kontakt schicken */}
             {link && !access.team ? (

@@ -637,7 +637,16 @@ export default function ChallengeDetail() {
       ) : null}
       {/* Erst die Person, dann ihr Text in Textfarbe, ohne Trennlinie (Daria, 2026-11-09, Versuch 2 von 3) */}
       <View style={styles.authorAndText}>
-        <AuthorRow user={author} location={authorLocation} onPress={() => openProfile(author.id)} />
+        <AuthorRow
+          user={author}
+          location={authorLocation}
+          onPress={() => openProfile(author.id)}
+          showcase={
+            challenge.showcase
+              ? { ...challenge.showcase, onPress: () => router.push({ pathname: '/schaufenster/[id]', params: { id: challenge.showcase!.id } }) }
+              : undefined
+          }
+        />
         {descriptionText}
       </View>
       {challenge.type === 'individual' && (multi || challenge.joinMode === 'approval' || joinRequests(challenge).length > 0 || (challenge.participants ?? []).length > 1) ? (
