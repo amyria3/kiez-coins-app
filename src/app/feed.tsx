@@ -1182,7 +1182,9 @@ export default function FeedScreen() {
       </Animated.View>
       {/* Im Browser zieht ein Wischen hier sonst die ganze Seite mit und federt zurück (Daria, 2026-11-14) */}
       <View style={[styles.noBrowserPan, styles.headerLayer]} {...switchPan.panHandlers}>
-      {bigSwitchShown && !searching ? (
+      {/* Post für ein Schaufenster: keine Reiter, es gibt nichts zu wählen (Daria, 2026-12-01). Ziel bleibt der Reiter,
+          mit dem das Schaufenster das Erstellen öffnet (Kiez). */}
+      {bigSwitchShown && !searching && !showcasePost ? (
       <Animated.View style={[styles.tabsRow, { paddingRight: tabsPaddingRight }, desktop && styles.tabsRowCentered]}>
         {/* Desktop: Umschalter nur so breit, wie die Schrift es braucht (Daria, 2026-11-28: „viel zu breite Switch bei kleiner Schrift“) */}
         <View style={[styles.flex, desktop && styles.desktopSwitch]}>
@@ -1193,14 +1195,7 @@ export default function FeedScreen() {
             switchTab(key);
           }}
           // „Privat“ steckt in „Me & Myself“ (Daria, 2026-11-12); beim Erstellen bleibt es als Ziel wählbar
-          // Für ein Schaufenster nur Kiez und Überall (2026-12-01)
-          visible={
-            showcasePost
-              ? modes.visible.filter((m) => m !== 'private' && m !== 'groups')
-              : meOn
-                ? modes.visible.filter((m) => m !== 'private')
-                : modes.visible
-          }
+          visible={meOn ? modes.visible.filter((m) => m !== 'private') : modes.visible}
           // Im Feed gewählt papierweiß, beim Tippen kurz lila (Daria, 2026-11-13); „Me & Myself“ / „Private“ gelb.
           // Beim Erstellen immer in der Akzentfarbe, ohne Wechsel nach dem Berühren (Daria, 2026-11-15)
           accent={composing}
