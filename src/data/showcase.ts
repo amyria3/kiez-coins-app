@@ -9,6 +9,7 @@ import type { Coords } from './location';
 import { noteCardMail } from './cardMailLog';
 import { cleanPaymentLinks } from './paymentLinks.mjs';
 import { CARD_ONLY_FIELDS, cleanCardKey, withCardKey } from './cardOnly.mjs';
+import { personCardLinks } from './teamCard.mjs';
 import { localDate } from './reminders';
 import { useExtrasShown } from './features';
 import { useFeature } from './unlock';
@@ -92,9 +93,33 @@ export type Showcase = {
   cardKey?: string;
   /** Es gibt eine Kontakt-Mail, auch wenn sie nur auf der Karte steht („Kontakt schicken“ geht trotzdem an sie) */
   contactMail?: boolean;
+  /**
+   * Personenkarte (Daria, 2026-12-01, Migration 20261201000800): Die Karte zeigt diese Person mit dem Schaufenster als
+   * Rahmen. Ohne: die Karte des Schaufensters. Gesetzt von data/teamCards.ts.
+   */
+  person?: TeamCardPerson;
 };
 
 export type CardOnlyField = (typeof CARD_ONLY_FIELDS)[number];
+
+/** Eine Personenkarte (team_cards, Migration 20261201000800): was die Person selbst einträgt */
+export type TeamCardPerson = {
+  id: string;
+  /** Kurzname der Person in der Adresse /s/<kurzname>/<person> */
+  slug: string;
+  /** Geheimer Schlüssel der Personenkarte (`?k=`) */
+  cardKey: string;
+  name: string;
+  role?: string;
+  photo?: ImageSource;
+  /** Pfad des Fotos im Speicher, zum Speichern ohne neues Hochladen */
+  photoPath?: string;
+  email?: string;
+  phone?: string;
+  links: string[];
+  /** Die Gründer:in hat die Karte ausgeschaltet */
+  enabled: boolean;
+};
 
 /**
  * Drei Schalter pro Gruppe (Daria, 2026-11-10), über die Feature-Freischaltung:
@@ -557,7 +582,9 @@ export async function addCardFields(showcase: Showcase, key: string | undefined)
  * (`codeLink`, mit Herkunft „Karte“). Mit Schlüssel, sobald er bekannt ist: Nur so stehen auch die Angaben darauf, die
  * nur auf der Karte stehen.
  */
-export function cardLinks(s: Pick<Showcase, 'slug' | 'cardKey'>): { link: string; codeLink: string; vcf: string } {
+export function cardLinks(s: Pick<Showcase, 'slug' | 'cardKey' | 'person'>): { link: string; codeLink: string; vcf: string } {
+  // Personenkarte: eigene Adresse mit eigenem Schlüssel (data/teamCard.mjs)
+  if (s.person) return personCardLinks(s.slug, s.person);
   const base = `${showcasePublicLink(s.slug)}/visitenkarte`;
   return {
     link: withCardKey(base, s.cardKey),

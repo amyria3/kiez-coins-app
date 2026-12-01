@@ -20,6 +20,7 @@ const SUPABASE_KEY = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? 'sb_pub
 const SLUG = /^[a-z0-9][a-z0-9-]{2,39}$/;
 // Feste Adresse für Suchmaschinen (canonical, JSON-LD), auch wenn die Seite über kiezcoins.vercel.app aufgerufen wird
 const SITE = 'https://kiezcoins.de';
+const APP_URL = 'https://app.kiezcoins.de';
 
 // Lange Wörter im Namen („Sachsenbrücke“) passten neben dem Logo nicht in die Zeile und liefen links aus dem Bild
 // (Daria, 2026-11-17). Die Schrift wird nach dem längsten Wort kleiner, höchstens 32 px, mindestens 20 px.
@@ -984,23 +985,98 @@ async function kartenBild(s) {
   });
 }
 
-async function kontaktDatei(s, slug, felder, request) {
+async function kontaktDatei(s, slug, felder, request, datei = slug) {
   if (!s) return new Response('Nicht gefunden', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
   // „In Kontakte speichern“ zählt fürs Team (2026-11-23)
   await zaehlen(slug, 'save', request);
   return new Response(vcard(s, felder), {
     headers: {
       'Content-Type': 'text/vcard; charset=utf-8',
-      'Content-Disposition': `attachment; filename="${slug}.vcf"`,
+      'Content-Disposition': `attachment; filename="${datei}.vcf"`,
       // Enthält die eigene Notiz: nirgends zwischenspeichern
       'Cache-Control': 'no-store',
     },
   });
 }
 
+// Personenkarte über ihren Schlüssel (Migration 20261201000800): { card } oder { moved_to }, sonst null
+async function ladePersonenkarte(key) {
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/public_team_card`, {
+      method: 'POST',
+      headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_key: key }),
+    });
+    const r = res.ok ? await res.json() : null;
+    return r && typeof r === 'object' && (r.card || r.moved_to) ? r : null;
+  } catch {
+    return null;
+  }
+}
+
+function kopfPersonenkarte(s, c) {
+  const url = `${SITE}/s/${s.slug}/${c.slug}`;
+  const titel = `${c.name} · ${s.name}`;
+  const text = [c.role, `Digitale Visitenkarte bei ${s.name}`].filter(Boolean).join(' · ');
+  const bild = `${SITE}/s/${s.slug}/visitenkarte.png`;
+  return [
+    `<title>${esc(`${titel} – KiezCoins`)}</title>`,
+    `<meta name="description" content="${esc(text)}">`,
+    '<meta property="og:site_name" content="KiezCoins">',
+    '<meta property="og:type" content="profile">',
+    '<meta property="og:locale" content="de_DE">',
+    `<meta property="og:title" content="${esc(titel)}">`,
+    `<meta property="og:description" content="${esc(text)}">`,
+    `<meta property="og:url" content="${esc(url)}">`,
+    `<meta property="og:image" content="${esc(bild)}">`,
+    `<meta property="og:image:width" content="${BILD_B}">`,
+    `<meta property="og:image:height" content="${BILD_H}">`,
+    `<meta property="og:image:alt" content="${esc(`Digitale Visitenkarte von ${s.name}`)}">`,
+    '<meta name="twitter:card" content="summary_large_image">',
+  ].join('\n');
+}
+
+/**
+ * Personenkarte: /s/<kurzname>/<person>?k=<schlüssel> und …/kontakt.vcf (Daria, 2026-12-01). Ohne gültigen Schlüssel
+ * geht es zur Seite des Schaufensters, ohne zu verraten, ob es die Person gibt. Der Schlüssel allein findet die Karte:
+ * Nach einem neuen Kurznamen leitet die Seite dauerhaft um. Eine verlassene oder ausgeschaltete Karte führt zur Karte
+ * des Schaufensters, ohne Angaben der Person. Menschen gehen zur Karte in der Web-App, Linkvorschauen bekommen Titel
+ * und Vorschaubild. Gezählt wird beim Schaufenster, wie bei seiner Karte.
+ */
+async function personenkarte(url, request, slug, person) {
+  const key = cleanCardKey(url.searchParams.get('k'));
+  const via = url.searchParams.get('via') === 'karte';
+  const vcf = url.searchParams.get('format') === 'vcf';
+  const weiter = (ziel) => new Response(null, { status: 302, headers: { Location: new URL(ziel, url.origin).toString(), 'Cache-Control': 'no-store' } });
+  const r = key ? await ladePersonenkarte(key) : null;
+  if (!r) return weiter(SLUG.test(slug) ? `/s/${slug}` : '/');
+  if (!r.card) return weiter(`/s/${r.moved_to}/visitenkarte${via ? '?via=karte' : ''}`);
+  const c = r.card;
+  const q = new URLSearchParams();
+  if (via) q.set('via', 'karte');
+  q.set('k', key);
+  if (c.showcase_slug !== slug || c.slug !== person) {
+    return Response.redirect(new URL(`/s/${c.showcase_slug}/${c.slug}${vcf ? '/kontakt.vcf' : ''}?${q}`, url.origin), 301);
+  }
+  const s = await mitKartenfeldern(await ladeSchaufenster(slug), slug, key);
+  if (!s) return weiter('/');
+  if (vcf) {
+    const p = { slug: c.slug, cardKey: c.card_key, name: c.name, role: c.role, email: c.email, phone: c.phone, links: c.links ?? [] };
+    return kontaktDatei({ ...s, person: p }, slug, {}, request, `${slug}-${c.slug}`);
+  }
+  const ziel = `${APP_URL}/s/${encodeURIComponent(slug)}/${encodeURIComponent(c.slug)}?${q}`;
+  if (!BOT.test(request.headers.get('user-agent') ?? '')) return weiter(ziel);
+  return new Response(vorschauSeite(s, kopfPersonenkarte(s, c), ziel), {
+    // Enthält den Namen der Person: nicht im CDN zwischenspeichern
+    headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'private, no-store' },
+  });
+}
+
 export async function GET(request) {
   const url = new URL(request.url);
   const slug = (url.searchParams.get('slug') ?? '').toLowerCase();
+  const person = url.searchParams.get('person');
+  if (person !== null) return personenkarte(url, request, slug, person.toLowerCase());
   const s = SLUG.test(slug) ? await ladeSchaufenster(slug) : null;
 
   // Die Gründer:in hat die Adresse geändert: dauerhaft auf die neue weiterleiten, damit alte Links und QR-Codes
