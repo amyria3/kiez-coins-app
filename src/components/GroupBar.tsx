@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from './T';
 
-import { leaderboard, MAX_GROUPS } from '../data/groups';
+import { countsTowardLimit, leaderboard, MAX_GROUPS } from '../data/groups';
 import type { Challenge, Group, User } from '../data/types';
 import { joinedIds } from '../data/weChallenge';
 import { showcaseOfGroup, useShowcaseEnabled } from '../data/showcase';
@@ -65,7 +65,7 @@ export function GroupBar({ groups, selectedId, onSelect, onOpen, onCreate, compa
   const toggle = () => setOpen((o) => !o);
   const create = () => {
     setOpen(false);
-    if (groups.length >= MAX_GROUPS) {
+    if (groups.filter(countsTowardLimit).length >= MAX_GROUPS) {
       Alert.alert(
         t('Gruppen voll'),
         t('Du bist bereits in {MAX_GROUPS} Gruppen. Verlasse eine Gruppe, um einer neuen beizutreten oder eine neue zu gründen.', { MAX_GROUPS }),

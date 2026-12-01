@@ -8,11 +8,12 @@ export const MAX_MEMBERS = 13;
 export const MAX_GROUPS = 10;
 
 /**
- * Gehört in Gruppenlisten, Gruppenzahl und Grenze: alle Gruppen außer der eines Schaufensters, solange niemand dem
- * Team beigetreten ist. Dann ist sie nur das Schaufenster (Daria, 2026-11-29: „Maria Arkadieff“ stand zwischen den
- * Gruppen). Mit Team ist sie eine Gruppe wie jede andere, das Team postet auch untereinander.
+ * Zählt zur Grenze von MAX_GROUPS: alle Gruppen außer der eines Schaufensters, solange die Gründer:in darin allein ist
+ * (wie check_group_slot, Migration 20261129000400; Daria, 2026-12-01: „Ja“, die Ausnahme bleibt). In den Listen steht
+ * jede Gruppe, auch diese: Sie ist das Team des Schaufensters (Daria, 2026-12-01, Vorschlag „Schaufenster, Gruppe,
+ * Person“).
  */
-export const isListedGroup = (group: Group) => !group.forShowcase || group.members.length > 1;
+export const countsTowardLimit = (group: Group) => !group.forShowcase || group.members.length > 1;
 
 export type RankEntry = { userId: string; edensteine: number; done: number };
 
