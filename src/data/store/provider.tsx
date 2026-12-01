@@ -69,6 +69,8 @@ type GroupApi = {
   /** Rangliste ein- oder ausschalten (nur Gründerin) */
   setLeaderboard: (groupId: string, show: boolean) => Promise<void>;
   setMotto: (groupId: string, motto: string) => Promise<void>;
+  /** Schaufenster der Gruppe an oder aus (nur Gründerin), aus = offline, nichts wird gelöscht */
+  setShowcaseOn: (groupId: string, on: boolean) => Promise<void>;
   /** Eigene Reihenfolge der Gruppen, ids von oben nach unten; gilt nur für die Person selbst */
   setOrder: (ids: string[]) => Promise<void>;
   createTask: (task: remote.NewGroupTask) => Promise<string>;
@@ -442,6 +444,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setMotto: async (groupId, motto) => {
         const change = (groups: Group[]) => groups.map((g) => (g.id === groupId ? { ...g, motto: motto.trim() || undefined } : g));
         if (!isDemo()) return liveShown(() => remote.groupActions.setMotto(groupId, motto), change, true);
+        setGroups(change);
+      },
+      setShowcaseOn: async (groupId, on) => {
+        const change = (groups: Group[]) => groups.map((g) => (g.id === groupId ? { ...g, showcaseOn: on, showcaseOffAt: on ? undefined : (g.showcaseOffAt ?? new Date().toISOString()) } : g));
+        if (!isDemo()) return liveShown(() => remote.groupActions.setShowcaseOn(groupId, on), change, true);
         setGroups(change);
       },
       setOrder: async (ids) => {

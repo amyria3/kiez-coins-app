@@ -283,6 +283,8 @@ function eintrag(x) {
 // (api/_visitenkarte.mjs). `von=schaufenster` sagt ihr, dass die Person von hier kommt. Kam sie über den QR-Code der Karte (?via=karte), geht
 // die Kennung mit.
 function visitenkarte(s, via, team, fassung) {
+  // Karte ausgeschaltet (Funktionen › „Digitale Visitenkarte“, Migration 20261201001000): kein Abschnitt
+  if (s.card_enabled === false) return '';
   // height: auto und object-fit: contain (2026-11-24, Bildschirmfoto von Daria): Das Bild hat width und height als
   // Attribute. Ohne height: auto galten die 630 px Höhe bei voller Breite, und `.geteilt img` (Fotos der Posts, cover)
   // schnitt die Karte riesig vergrößert zu.
@@ -1112,7 +1114,13 @@ export async function GET(request) {
   // Browser entsteht die vCard mit Ort und Notiz auf dem Gerät (src/data/vcard.mjs, dieselbe Vorlage).
   const key = cleanCardKey(url.searchParams.get('k'));
   if (url.searchParams.get('format') === 'vcf') return kontaktDatei(await mitKartenfeldern(s, slug, key), slug, {}, request);
-  if (url.searchParams.get('format') === 'png') return visitenkarteBild(s, url.origin);
+  // Karte ausgeschaltet (Migration 20261201001000): kein Vorschaubild der Karte, /visitenkarte führt auf die Seite.
+  // Wieder eingeschaltet gelten dieselben Links und QR-Codes.
+  const ohneKarte = !!s && s.card_enabled === false;
+  if (url.searchParams.get('format') === 'png') {
+    if (ohneKarte) return new Response('Nicht gefunden', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+    return visitenkarteBild(s, url.origin);
+  }
   if (url.searchParams.get('format') === 'karte') return kartenBild(s);
 
   const via = url.searchParams.get('via') === 'karte' ? 'karte' : undefined;
@@ -1123,6 +1131,9 @@ export async function GET(request) {
 
   // Digitale Visitenkarte: eine Komponente in der App, auch für Gäste (Daria, 2026-11-23). Menschen gehen direkt zur
   // Karte in der Web-App, Linkvorschauen bekommen Titel und Vorschaubild. Gezählt wird in der App.
+  if (ansicht && ohneKarte) {
+    return new Response(null, { status: 302, headers: { Location: `/s/${s.slug}`, 'Cache-Control': 'no-store' } });
+  }
   if (ansicht && s) {
     const ziel = appVisitenkarte(s.slug, { via, von, team, key });
     if (!BOT.test(request.headers.get('user-agent') ?? '')) {

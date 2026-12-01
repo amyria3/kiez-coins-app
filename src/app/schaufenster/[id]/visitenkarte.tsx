@@ -8,6 +8,7 @@ import { BusinessCard } from '../../../components/showcase/BusinessCard';
 import { cardOrigin } from '../../../data/cardActions.mjs';
 import { cleanCardKey } from '../../../data/cardOnly.mjs';
 import {
+  hasDigitalCard,
   acceptsFriends,
   addCardFields,
   follow,
@@ -89,13 +90,15 @@ function ShowcaseBusinessCard() {
       </SubScreen>
     );
   }
-  const shareable = !!data && data.showcase.visibility === 'public' && data.showcase.switches.online;
+  const shareable = !!data && hasDigitalCard(data.showcase);
   if (!data || !shareable) {
     return (
       <SubScreen title="Digitale Visitenkarte" navigation="back" onLeadingPress={goBack}>
         <Notice
           message={
-            data?.access.team
+            data?.access.team && data.showcase.switches.karte === false
+              ? 'Die Digitale Visitenkarte ist ausgeschaltet. Einschalten kannst Du sie auf der Seite „Schaufenster“ unter „Funktionen“.'
+              : data?.access.team
               ? 'Die Digitale Visitenkarte gibt es, sobald Dein Schaufenster öffentlich und online ist. Öffentlich wird es auf der Seite „Schaufenster“ mit dem Schalter „Für alle sichtbar, auch im Web“.'
               : 'Zu diesem Schaufenster gibt es gerade keine Digitale Visitenkarte.'
           }

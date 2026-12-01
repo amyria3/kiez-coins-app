@@ -90,7 +90,8 @@ export default function PublicBusinessCard() {
   if (showcase === undefined) {
     return frame(<ActivityIndicator color={color.text.secondary} />);
   }
-  if (!showcase) {
+  // Karte ausgeschaltet (Funktionen › „Digitale Visitenkarte“, Migration 20261201001000): wie ohne Schaufenster
+  if (!showcase || showcase.switches.karte === false) {
     return frame(<Notice message="Zu diesem Schaufenster gibt es gerade keine Digitale Visitenkarte." />);
   }
   const s = showcase;

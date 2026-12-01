@@ -330,6 +330,8 @@ export const groupActions = {
   setLeaderboard: (groupId: string, show: boolean) =>
     rpc('set_group_leaderboard', { p_group_id: groupId, p_show: show }),
   setMotto: (groupId: string, motto: string) => rpc('set_group_motto', { p_group_id: groupId, p_motto: motto }),
+  /** Schaufenster der Gruppe an oder aus (Migration 20261201001000) */
+  setShowcaseOn: (groupId: string, on: boolean) => rpc('set_group_showcase', { p_group_id: groupId, p_on: on }),
   /** Eigene Reihenfolge, ids von oben nach unten (Migration 20261201000900) */
   setOrder: (ids: string[]) => rpc('set_group_order', { p_ids: ids }),
 };
