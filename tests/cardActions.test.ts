@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
 
-import { cardActionLabel, cardActions, cardOrigin } from '../src/data/cardActions.mjs';
+import { cardActionLabel, cardActions, cardFan, cardOrigin } from '../src/data/cardActions.mjs';
 
 const ids = (input: Parameters<typeof cardActions>[0]) => cardActions(input).map((a) => a.id);
 const primary = (input: Parameters<typeof cardActions>[0]) => cardActions(input).find((a) => a.primary)?.id;
@@ -93,5 +93,20 @@ describe('Knöpfe der Visitenkarte', () => {
     assert.equal(cardActionLabel('showcase', { name: 'X', viewer: 'guest', origin: 'showcase' }), 'Zurück zum Schaufenster');
     assert.equal(cardActionLabel('showcase', { name: 'X', viewer: 'guest', origin: 'link' }), 'Zum Schaufenster');
     assert.equal(cardActionLabel('qr', { name: 'X', viewer: 'team', origin: 'manage' }), 'QR-Code zeigen');
+  });
+});
+
+describe('Fächer der Visitenkarte am Handy', () => {
+  it('Team: Teilen fest, darüber über andere Apps teilen und die übrigen Knöpfe in derselben Reihenfolge', () => {
+    assert.deepEqual(cardFan({ viewer: 'team', origin: 'manage' }), {
+      main: 'share',
+      items: ['shareApps', 'qr', 'addContact', 'mail', 'copyLink'],
+    });
+  });
+  it('Mitglied: Folgen, Anfreunden und Schaufenster bleiben im Fächer', () => {
+    const f = cardFan({ viewer: 'member', origin: 'link', canBefriend: true });
+    assert.equal(f.main, 'share');
+    assert.deepEqual(f.items.slice(0, 3), ['shareApps', 'follow', 'befriend']);
+    assert.ok(!f.items.includes('share'));
   });
 });
