@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { type LayoutChangeEvent, Pressable, StyleSheet, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 
 import { contactGroups, placeLine, serviceItems, socialLink, telLink } from '../../data/digitalCard.mjs';
@@ -88,12 +88,49 @@ export function DigitalCard({ showcase: s, onPress }: { showcase: Showcase; onPr
       }),
     ),
   ].filter(Boolean);
+  // Zeilen der rechten Spalte zum Messen: Webseiten, und je Netzwerk die ganze Zeile sowie Netzwerk und Kennung einzeln
+  const onlineLines = [
+    ...websites.map((l) => ({ full: shortLink(l), parts: null as [string, string] | null })),
+    ...social.map((l) => {
+      const n = socialLink(l);
+      if (!n) return { full: shortLink(l), parts: null };
+      const handle = n.handle.replace(/-/g, '-\u2060');
+      return { full: `${n.network} ${handle}`, parts: [n.network, handle] as [string, string] };
+    }),
+  ];
   const reach = reachRows.length ? reachRows : null;
   const online = onlineRows.length ? onlineRows : null;
   // Zwei Spalten nur, wenn beide Gruppen etwas zeigen und die Karte breit genug ist (COLUMNS_FROM)
   const columns = width >= COLUMNS_FROM && !!reach && !!online;
+  // Fußzeile rechtsbündig: KiezCoins, Bildmarke mit dickem Ring, Digitale Visitenkarte (Daria, 2026-11-24). Der
+  // gelbgrüne Kreis der Bildmarke verschwände auf der gelbgrünen Karte, der Ring passt zum Rand der Pillen. In zwei
+  // Spalten steht sie unter den Links der rechten Spalte, rechtsbündig mit dem längsten und nicht breiter als er (Daria,
+  // 2026-12-01: „sollte nicht länger sein als der längste Link rechts“), mit mehr Abstand darüber.
+  // Sichtbare Breite der rechten Spalte: der längste Link, so wie er umbricht. Eine Zeile, die nicht passt, bricht
+  // zwischen Netzwerk und Kennung um; dann zählt der längere der beiden Teile. Der Kasten der Spalte selbst ist breiter.
+  const [measured, setMeasured] = useState<Record<string, number>>({});
+  const [onlineWidth, setOnlineWidth] = useState(0);
+  const measure = (line: string) => (e: LayoutChangeEvent) => {
+    const w = Math.ceil(e.nativeEvent.layout.width);
+    setMeasured((m) => (m[line] === w ? m : { ...m, [line]: w }));
+  };
+  const toMeasure = [...new Set(onlineLines.flatMap((l) => [l.full, ...(l.parts ?? [])]))];
+  const longest =
+    onlineWidth && toMeasure.every((l) => measured[l])
+      ? Math.min(
+          onlineWidth,
+          Math.max(...onlineLines.map((l) => (measured[l.full] <= onlineWidth || !l.parts ? measured[l.full] : Math.max(...l.parts.map((p) => measured[p]))))),
+        )
+      : 0;
+  const foot = (inColumn: boolean) => (
+    <View style={inColumn ? [styles.footColumn, longest ? { width: longest } : styles.footHidden] : styles.foot}>
+      <Text style={styles.brand}>KiezCoins</Text>
+      <SvgXml xml={katerRingSvg()} width={26} height={26} />
+      <Text style={styles.kind}>{t('Digitale Visitenkarte')}</Text>
+    </View>
+  );
   const card = (
-    <View style={[styles.card, roomy]} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
+    <View style={[styles.card, roomy, columns && styles.cardColumns]} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
       <View style={styles.head}>
         <ShowcaseLogo image={s.logo} size={64} tone={{ circle: INK, mask: CARD }} />
         <View style={styles.flex}>
@@ -117,23 +154,28 @@ export function DigitalCard({ showcase: s, onPress }: { showcase: Showcase; onPr
         </View>
       ) : null}
       {columns ? (
-        <View style={[styles.columns, wide && styles.columnsWide]}>
-          <View style={[styles.column, wide && styles.columnWide]}>{reach}</View>
-          <View style={[styles.column, wide && styles.columnWide]}>{online}</View>
+        <View style={styles.columns}>
+          <View style={[styles.column, styles.columnReach]}>{reach}</View>
+          <View style={[styles.column, styles.columnOnline]} onLayout={(e) => setOnlineWidth(Math.floor(e.nativeEvent.layout.width))}>
+            {online}
+            {foot(true)}
+          </View>
+          {/* Unsichtbar: jede Zeile in ihrer natürlichen Breite, ohne Umbruch */}
+          <View style={styles.measure} pointerEvents="none" aria-hidden>
+            {toMeasure.map((l) => (
+              <Text key={l} noTranslate style={[styles.value, styles.measureLine]} numberOfLines={1} onLayout={measure(l)}>
+                {l}
+              </Text>
+            ))}
+          </View>
         </View>
       ) : (
         <>
           {reach}
           {online}
+          {foot(false)}
         </>
       )}
-      {/* Fußzeile rechtsbündig: KiezCoins, Bildmarke mit dickem Ring, Digitale Visitenkarte (Daria, 2026-11-24). Der
-          gelbgrüne Kreis der Bildmarke verschwände auf der gelbgrünen Karte, der Ring passt zum Rand der Pillen. */}
-      <View style={styles.foot}>
-        <Text style={styles.brand}>KiezCoins</Text>
-        <SvgXml xml={katerRingSvg()} width={26} height={26} />
-        <Text style={styles.kind}>{t('Digitale Visitenkarte')}</Text>
-      </View>
     </View>
   );
   if (!onPress) return card;
@@ -175,12 +217,17 @@ const styles = themed(() => StyleSheet.create({
     paddingVertical: space[4],
     overflow: 'hidden',
   },
-  // Zwei gleich breite Spalten, oben bündig. Spaltenabstand wie der Innenabstand der Karte (32, ab 600 px 48), Abstand
-  // der Blöcke in einer Spalte wie auf der Karte (20, ab 600 px 24). So ist jede Spalte bei 572 und 620 px 238 px breit.
-  columns: { flexDirection: 'row', alignItems: 'flex-start', gap: space[32] },
-  columnsWide: { gap: space[48] },
-  column: { flex: 1, minWidth: 0, gap: space[20] },
-  columnWide: { gap: space[24] },
+  // Zwei Spalten (Daria, 2026-12-01: „mehr Space und sauberes Grid-ing“, „Dieser freie Space sollte nicht unendlich
+  // breit sein“). Seitlich 48 Innenabstand. Die linke Spalte ist so breit wie ihr längster Eintrag, höchstens 40 %;
+  // längere Adressen und Öffnungszeiten brechen dort um. Dann folgt ein fester Abstand von 48 und die rechte Spalte
+  // mit dem übrigen Platz, damit Links und Kennungen ganz bleiben.
+  cardColumns: { paddingHorizontal: space[48] },
+  columns: { flexDirection: 'row', alignItems: 'flex-start', gap: space[48] },
+  column: { minWidth: 0, gap: space[24] },
+  columnReach: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto', maxWidth: '40%' },
+  columnOnline: { flex: 1 },
+  measure: { position: 'absolute', left: 0, top: 0, width: 4000, height: 0, overflow: 'hidden', opacity: 0 },
+  measureLine: { alignSelf: 'flex-start' },
   row: { gap: space[2] },
   label: { ...text.caption, fontFamily: font.semiBold, color: INK_SOFT },
   value: { ...text.body, color: INK },
@@ -188,6 +235,21 @@ const styles = themed(() => StyleSheet.create({
   linkParts: { ...text.body, color: INK },
   underline: { textDecorationLine: 'underline' },
   foot: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', alignItems: 'center', gap: space[8], marginTop: space[4] },
+  // In der Spalte: 40 Abstand zu den Links (24 + 16), rechtsbündig wie sonst auch. Sie endet, wo der längste Link endet
+  // (Daria, 2026-12-01: reicht die Spalte bis zum Innenabstand, hören beide dort auf), und ist nie breiter als er.
+  // Reicht der Platz nicht, rückt „Digitale Visitenkarte“ als Ganzes in eine zweite Zeile, ebenfalls rechtsbündig. Bis
+  // die Breite gemessen ist, bleibt sie unsichtbar.
+  footColumn: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignSelf: 'flex-start',
+    justifyContent: 'flex-end',
+    alignItems: 'center',
+    columnGap: space[8],
+    rowGap: space[4],
+    marginTop: space[16],
+  },
+  footHidden: { opacity: 0 },
   brand: { ...text.bodyStrong, fontFamily: font.onPhoto, color: INK },
   kind: { ...text.caption, color: INK },
 }));

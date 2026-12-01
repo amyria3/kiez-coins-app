@@ -12,6 +12,8 @@ const regular = [
   'arrow-square-out', 'calendar-blank', 'tree', 'hands-clapping', 'crown-simple',
   // Digitale Visitenkarte in der Seitenleiste (2026-11-29)
   'identification-card',
+  // Stift: Bearbeiten (2026-12-01)
+  'pencil-simple',
 ];
 const fill = ['heart'];
 
