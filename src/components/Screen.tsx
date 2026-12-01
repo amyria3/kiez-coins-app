@@ -38,6 +38,8 @@ type SubScreenProps = {
   children: ReactNode;
   /** Eigener Kopf statt NavigationBar, z. B. ein eigener Kopf */
   header?: ReactNode;
+  /** Rechts in der Kopfzeile, z. B. „Visitenkarte verwalten“; der Seitentitel bleibt */
+  trailing?: ReactNode;
   /** Schwebende untere Leiste (TabBar), z. B. auf „Dein Konto“. Der Inhalt bekommt unten Platz dafür. */
   tabBar?: ReactNode;
   /** Eigenes Motiv im Seitenkopf statt des Katers, nur in Looks mit Illustration im Kopf */
@@ -130,7 +132,7 @@ export function PageHead({ title, note, fixed, motif, inset: insetProp }: { titl
   );
 }
 
-export function SubScreen({ title, subtitle, navigation, onLeadingPress, actions, children, header, tabBar, motif }: SubScreenProps) {
+export function SubScreen({ title, subtitle, navigation, onLeadingPress, actions, children, header, trailing, tabBar, motif }: SubScreenProps) {
   const insets = useSafeAreaInsets();
   const gutter = usePageGutter();
   const { desktop: deskActions } = useDesktop();
@@ -143,7 +145,7 @@ export function SubScreen({ title, subtitle, navigation, onLeadingPress, actions
     // Abschnittsüberschriften im Inhalt melden sich für den Schnellsprung im Kopf an (SectionIndex.tsx)
     <SectionIndexProvider>
     <View style={[styles.screen, { paddingTop: insets.top }]}>
-      {header ?? <NavigationBar title="" variant={navigation} onLeadingPress={onLeadingPress} />}
+      {header ?? <NavigationBar title="" variant={navigation} onLeadingPress={onLeadingPress} trailing={trailing} />}
       <View style={[styles.barLine, scrolled && styles.barLineOn]} />
       <KeyboardArea style={styles.flex}>
         <NudgeScrollProvider value={nudgeScroll}>

@@ -7,6 +7,7 @@ import { Button } from '../../../components/Button';
 import { FieldGroup, Notice } from '../../../components/Content';
 import { choosePhoto, EMAIL_FIELD, NAME_FIELD, PHONE_FIELD, TextField } from '../../../components/Form';
 import { SubScreen } from '../../../components/Screen';
+import { EditButton } from '../../../components/ShowcaseManage';
 import { BusinessCard } from '../../../components/showcase/BusinessCard';
 import { ImageSlot } from '../../../components/showcase/ImageSlot';
 import { Text } from '../../../components/T';
@@ -63,8 +64,8 @@ function OwnBusinessCard() {
   }, [id, currentUserId]);
   useFocusEffect(reload);
 
-  const frame = (children: React.ReactNode, actions?: React.ReactNode) => (
-    <SubScreen title={t('Deine Visitenkarte')} navigation="back" onLeadingPress={editing ? () => setEditing(false) : goBack} actions={actions}>
+  const frame = (children: React.ReactNode, actions?: React.ReactNode, trailing?: React.ReactNode) => (
+    <SubScreen title={t('Deine Visitenkarte')} navigation="back" onLeadingPress={editing ? () => setEditing(false) : goBack} actions={actions} trailing={trailing}>
       {children}
     </SubScreen>
   );
@@ -91,15 +92,13 @@ function OwnBusinessCard() {
           showcase={withPerson(showcase, card)}
           viewer="team"
           origin="manage"
-          teamNote={t('So sieht Deine Visitenkarte aus. Adresse, Öffnungszeiten und Logo kommen vom Schaufenster {name}.', { name: showcase.name })}
-          after={
-            <View style={styles.more}>
-              <Button label={t('Angaben ändern')} variant="secondary" onPress={() => setEditing(true)} />
-              <DeleteCard showcaseId={showcase.id} onDeleted={() => setCard(null)} />
-            </View>
-          }
+          // Ansicht der Karte: nur Karte und Weitergeben (Daria, 01.12.2026). Bearbeiten ist der Stift rechts oben,
+          // Löschen steht am Ende des Formulars.
+          teamNote={null}
         />
       </View>,
+      undefined,
+      <EditButton ink={color.text.primary} label={t('Visitenkarte bearbeiten')} onPress={() => setEditing(true)} />,
     );
   }
 
@@ -113,6 +112,10 @@ function OwnBusinessCard() {
         setCard(saved);
         setEditing(false);
       }}
+      onDeleted={() => {
+        setCard(null);
+        setEditing(false);
+      }}
     />
   );
 }
@@ -123,12 +126,14 @@ function CardForm({
   userId,
   frame,
   onSaved,
+  onDeleted,
 }: {
   showcase: Showcase;
   card: TeamCardPerson | null;
   userId: string;
-  frame: (children: React.ReactNode, actions?: React.ReactNode) => React.ReactElement;
+  frame: (children: React.ReactNode, actions?: React.ReactNode, trailing?: React.ReactNode) => React.ReactElement;
   onSaved: (card: TeamCardPerson) => void;
+  onDeleted: () => void;
 }) {
   const [form, setForm] = useState<Form>({
     name: card?.name ?? '',
@@ -278,6 +283,7 @@ function CardForm({
         />
       </FieldGroup>
       {failed ? <Notice variant="warning" message={failed} onClose={() => setFailed(null)} /> : null}
+      {card ? <DeleteCard showcaseId={showcase.id} onDeleted={onDeleted} /> : null}
     </View>,
     <Button label={card ? t('Speichern') : t('Karte anlegen')} busy={busy} disabled={!nameOk || !slugOk || !emailOk || !phoneOk || !linksOk} onPress={save} />,
   );
@@ -308,7 +314,6 @@ function DeleteCard({ showcaseId, onDeleted }: { showcaseId: string; onDeleted: 
 
 const styles = themed(() => StyleSheet.create({
   page: { gap: space[24] },
-  more: { gap: space[16] },
   form: { gap: space[24] },
   fields: { gap: space[16] },
   links: { gap: space[8] },
