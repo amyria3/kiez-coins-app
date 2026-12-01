@@ -25,6 +25,7 @@ import { t } from '../../../data/texts';
 import { useGoBack } from '../../../lib/goBack';
 import { color } from '../../../theme/tokens';
 import { useLook } from '../../../theme/look';
+import { useShowcaseRouteId, withShowcaseRoute } from '../../../components/showcase/ShowcaseRoute';
 
 /**
  * Route `schaufenster/[id]/visitenkarte`: die Digitale Visitenkarte in der App (2026-11-23). Oben dieselbe Vorschau
@@ -37,9 +38,13 @@ import { useLook } from '../../../theme/look';
  * Teams die Angaben, die nur auf der Karte stehen (Daria, 2026-12-01, Migration 20261201000700). Gäste ohne Anmeldung sehen dieselbe Karte unter `s/[slug]/visitenkarte`.
  * Die Druckbare Visitenkarte hat ihren eigenen Bildschirm (`schaufenster/[id]/druck`).
  */
-export default function ShowcaseBusinessCard() {
+export default withShowcaseRoute(ShowcaseBusinessCard);
+
+function ShowcaseBusinessCard() {
   useLook();
-  const { id, von, via, k, person } = useLocalSearchParams<{ id: string; von?: string; via?: string; k?: string; person?: string }>();
+  const { von, via, k, person } = useLocalSearchParams<{ von?: string; via?: string; k?: string; person?: string }>();
+  // Id auch unter `/schaufenster/<kurzname>` (components/showcase/ShowcaseRoute.tsx)
+  const id = useShowcaseRouteId();
   const key = cleanCardKey(k);
   const router = useRouter();
   const goBack = useGoBack();
