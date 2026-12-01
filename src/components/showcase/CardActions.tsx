@@ -162,7 +162,7 @@ export function CardActions({ showcase: s, viewer, origin, canBefriend, followin
                 <Button label={label(id)} variant={variant} onPress={() => toggle(id)} />
                 {panel === id ? (
                   <View ref={panelRef} collapsable={false}>
-                    <NfcSticker link={codeLink} onClose={close} />
+                    <NfcSticker link={codeLink} ready={!!s.cardKey} onClose={close} />
                   </View>
                 ) : null}
               </View>
@@ -219,8 +219,10 @@ const STICKER_MESSAGES: Record<Exclude<StickerResult, 'cancel' | 'unsupported'>,
  * Ein Sticker gehört zu genau einer Karte; die Texte sagen „diese Karte“, damit sie auch für Karten einzelner Personen
  * stimmen. Kann das Gerät Sticker beschreiben (App mit NFC, Chrome auf Android), schreibt der Knopf den Link direkt
  * (lib/nfcSticker). Sonst: Link kopieren und Anleitung für NFC Tools als Chat wie beim Kalender-Abo (SetupSteps).
+ * Ohne Schlüssel (`ready` false, etwa vor Migration 20261201000700) gibt es weder Knopf noch Link: Ein Sticker bleibt
+ * lange hängen, und ohne Schlüssel fehlten darauf die Angaben, die nur auf der Karte stehen.
  */
-function NfcSticker({ link, onClose }: { link: string; onClose: () => void }) {
+function NfcSticker({ link, ready, onClose }: { link: string; ready: boolean; onClose: () => void }) {
   const [copied, setCopied] = useState(false);
   const [writable, setWritable] = useState<boolean | undefined>(undefined);
   const [waiting, setWaiting] = useState(false);
@@ -256,7 +258,9 @@ function NfcSticker({ link, onClose }: { link: string; onClose: () => void }) {
   return (
     <View style={styles.panel}>
       <Text style={styles.body}>{t('Ein NFC-Sticker öffnet diese Digitale Visitenkarte, sobald jemand ein Handy daranhält. Ein Sticker gehört zu genau einer Karte.')}</Text>
-      {writable ? (
+      {!ready ? (
+        <Notice variant="warning" message={t('Der Link für Sticker ist noch nicht fertig. Probier es später noch einmal.')} />
+      ) : writable ? (
         <>
           <Button label="Jetzt auf Sticker schreiben" busy={waiting} onPress={write} />
           {/* Das iPhone zeigt sein eigenes Fenster mit Abbrechen; Android und Chrome warten still, darum der Hinweis */}
