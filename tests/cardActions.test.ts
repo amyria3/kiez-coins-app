@@ -22,6 +22,7 @@ describe('Knöpfe der Visitenkarte', () => {
     assert.deepEqual(ids({ viewer: 'team', origin: 'manage', hasContactMail: true, canBefriend: true }), [
       'share',
       'qr',
+      'nfc',
       'addContact',
       'mail',
       'copyLink',
