@@ -11,7 +11,7 @@ import { Text } from '../T';
  * be able to turn them to only visible via direct contact share / digital Business Card“). Er nennt, wer die Angabe
  * sieht, dahinter steht „ändern“ als unterstrichener Textlink (Daria, 2026-12-01: „ändern als Inline Link, also
  * underlines. Clicke ich auf Telefon zum bearbeiten oder auf ‚ändern‘, öffnet eine Switch“). Ein Tipp auf „ändern“ oder
- * ins Feld (`reveal`) öffnet darunter den Schalter „Nur auf Deiner Visitenkarte“. Er bleibt offen, auch wenn das Feld
+ * auf den Hinweis selbst oder ins Feld (`reveal`) öffnet darunter den Schalter „Nur auf Deiner Visitenkarte“. Er bleibt offen, auch wenn das Feld
  * den Fokus verliert, sonst verschwände er beim Antippen unter dem Finger.
  * `reach` ist der Satz für Seite und Karte (je nach Sichtbarkeit des Schaufensters), `cardReach` der für „nur Karte“.
  * `note` steht als eigener Satz dahinter (z. B. Adresse ohne Ort auf der Landkarte).
@@ -38,7 +38,7 @@ export function CardOnlyHint({
   }, [reveal]);
   return (
     <View style={styles.wrap}>
-      <Text style={styles.hint}>
+      <Text style={styles.hint} onPress={open ? undefined : () => setOpen(true)} suppressHighlighting>
         {cardOnly ? cardReach : reach}
         {open ? null : (
           <>
