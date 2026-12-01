@@ -54,11 +54,11 @@ export function DayStack({
   cards: ReactElement[];
   enter?: -1 | 0 | 1;
   /**
-   * Eigene Kopfzeile über dem Stapel (Stapel unter „Deine Stapel“, Daria, 2026-11-30: „App (7) Fan out Button“). Bekommt
-   * den Knopf zum Auffächern als kleine Form und `toggle` für den Namen („When I press on App (7) it should fan out
-   * too“); beides fehlt bei nur einer Karte. Mit Kopf entfällt die Zeile unter dem Stapel.
+   * Eigene Kopfzeile über dem Stapel (Stapel unter „Deine Stapel“, Daria, 2026-11-30). Bekommt `toggle` zum Auffächern
+   * und Zuklappen, bei nur einer Karte keins. Mit Kopf steht unter dem Stapel nur aufgefächert „Zuklappen“ mit Pfeil
+   * nach oben (Daria, 2026-12-01: „Collapse ergänzend unten neben dem Pfeil nach oben“).
    */
-  head?: (fan: ReactNode, toggle?: () => void, open?: boolean) => ReactNode;
+  head?: (toggle: (() => void) | undefined, open: boolean) => ReactNode;
 }) {
   const motion = useContext(Motion);
   const reduce = useReduceMotion();
@@ -432,25 +432,9 @@ export function DayStack({
   };
   const n = order.length;
   const frontIndex = n ? incoming.indexOf(order[0]) + 1 : 0;
-  const fan =
-    n > 1 ? (
-      <HandButton
-        small
-        // Kürzer als unten am Tagesstapel: Die Zeile trägt auch Name und „+ Aufgabe“
-        label={open ? 'Zuklappen' : 'Auffächern'}
-        accessibilityLabel={open ? 'Zusammenschieben' : 'Auffächern'}
-        tone={color.text.primary}
-        glyph={(ink) => (
-          <View style={{ transform: [{ rotate: open ? '-90deg' : '90deg' }] }}>
-            <Icon name="chevron-right" size={12} color={ink} />
-          </View>
-        )}
-        onPress={() => setOpen(!open)}
-      />
-    ) : null;
   return (
     <View style={styles.wrap}>
-      {head ? head(fan, n > 1 ? () => setOpen(!open) : undefined, open) : null}
+      {head ? head(n > 1 ? () => setOpen(!open) : undefined, open) : null}
       <View
         ref={node}
         onStartShouldSetResponderCapture={markCardSwipe}
@@ -528,6 +512,22 @@ export function DayStack({
           </Animated.View>
         </DragLock.Provider>
       </View>
+      {head && open && n > 1 ? (
+        <View ref={foot} style={styles.foot}>
+          <Pressable
+            onPress={() => setOpen(false)}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: true }}
+            hitSlop={8}
+            style={({ pressed }) => [styles.toggle, pressed && styles.pressed]}
+          >
+            <View style={{ transform: [{ rotate: '-90deg' }] }}>
+              <Icon name="chevron-right" size={16} color={color.icon.trail ?? color.text.secondary} />
+            </View>
+            <Text style={styles.toggleText}>Zuklappen</Text>
+          </Pressable>
+        </View>
+      ) : null}
       {n > 1 && !head ? (
         <View ref={foot} style={styles.foot}>
           <Pressable
