@@ -6,7 +6,7 @@ import { Button } from './Button';
 import { Icon } from './icons/Icon';
 import { Text } from './T';
 import { HandButton } from './routine/cards';
-import { ManageButton } from './ShowcaseManage';
+import { EditButton, ManageButton } from './ShowcaseManage';
 import { addToMyCalendar } from '../data/calendar';
 import {
   asSingleEvent,
@@ -109,13 +109,8 @@ export function ShowcaseEventCard({
   // Drei Punkte an der Karte (Daria, 01.12.2026): Bearbeitet wird dort, wo der Termin steht
   // Absagen gehört zum Team wie Bearbeiten und Löschen, deshalb ins Menü statt als Link unter die Karte, wo es wie
   // eine Aktion für alle aussah (Daria, 01.12.2026: „Bin ich Autorin oder wieso kann ich den absagen?“)
-  const menu = team
-    ? [
-        ...(onEdit ? [{ label: 'Bearbeiten', onPress: onEdit }] : []),
-        ...(!e.cancelled && !past ? [{ label: 'Absagen', onPress: cancel }] : []),
-        { label: 'Löschen', onPress: remove },
-      ]
-    : [];
+  // Bearbeiten ist der Stift daneben, nicht noch einmal im Menü (Regel für Stift und Punkte, Daria, 01.12.2026)
+  const menu = team ? [...(!e.cancelled && !past ? [{ label: 'Absagen', onPress: cancel }] : []), { label: 'Löschen', onPress: remove }] : [];
 
   // Innenabstand wächst mit der Karte: 20 bis 280 px Breite, 24 ab 400 px, dazwischen gleitend. Am Desktop stehen die
   // Karten zu zweit gut 400 px breit (Daria, 01.12.2026: „Bisschen Padding“; Regel aus dem Desktop-Layout-Thread:
@@ -146,7 +141,12 @@ export function ShowcaseEventCard({
               </View>
             </View>
             {saveOnTop ? saveButton : null}
-            {menu.length ? <ManageButton dots={color.showcaseCards.ink} items={menu} label="Mehr zu diesem Termin" style={styles.compactMore} /> : null}
+            {team && (onEdit || menu.length) ? (
+              <View style={styles.compactTools}>
+                {onEdit ? <EditButton ink={color.showcaseCards.ink} label="Termin bearbeiten" onPress={onEdit} /> : null}
+                {menu.length ? <ManageButton dots={color.showcaseCards.ink} items={menu} label="Mehr zu diesem Termin" /> : null}
+              </View>
+            ) : null}
           </View>
           <Text noTranslate style={[styles.compactTitle, e.cancelled && styles.struck]} numberOfLines={3}>
             {e.title}
@@ -280,7 +280,7 @@ const styles = themed(() => StyleSheet.create({
   // bündig mit dem Innenabstand stehen.
   compactHead: { flexDirection: 'row', alignItems: 'center', gap: space[8] },
   compactDate: { flex: 1, minWidth: 0, alignItems: 'flex-start' },
-  compactMore: { marginRight: -10, marginLeft: -4 },
+  compactTools: { flexDirection: 'row', alignItems: 'center', marginRight: -10, marginLeft: -4 },
   // Umbruch statt Abschneiden, wenn die Karte schmal ist (Desktop: zwei Spalten, 01.12.2026)
   compactLinks: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space[16], rowGap: space[4], marginTop: space[2] },
   compactLink: { ...text.caption, color: color.showcaseCards.inkSoft, textDecorationLine: 'underline', textDecorationColor: color.showcaseCards.underlineOnCard },
