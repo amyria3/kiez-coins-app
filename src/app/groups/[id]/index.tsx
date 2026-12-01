@@ -30,7 +30,10 @@ import { feedHref } from '../../../lib/feedLink';
  */
 export default function GroupDetail() {
   useLook();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, neu } = useLocalSearchParams<{ id: string; neu?: string }>();
+  // Gerade beigetreten oder gegründet (Code, Einladungslink, neue Gruppe): Es gibt kein Zurück, der Knopf führt nach
+  // vorn in den Feed der Gruppe (Daria, 01.12.2026: „I should be able to go forward to this groups feed“)
+  const fresh = neu === '1';
   const router = useRouter();
   const goBack = useGoBack();
   const { allGroups: groups, users, currentUserId, groupApi } = useStore();
@@ -137,10 +140,10 @@ export default function GroupDetail() {
       // Daria, 07.11.2026: „Zurück zum Feed“ öffnet den Reiter Gruppen mit dieser Gruppe
       actions={
         <Button
-          label="Zurück zum Feed"
+          label={fresh ? 'Zum Feed der Gruppe' : 'Zurück zum Feed'}
           variant="secondary"
           icon="this-way"
-          iconFlip
+          iconFlip={!fresh}
           onPress={async () => {
             await turnOnGroups(currentUserId);
             router.dismissTo(feedHref({ gruppe: group.id }));

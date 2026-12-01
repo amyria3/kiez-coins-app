@@ -29,7 +29,7 @@ export default function NewGroup() {
     try {
       const id = await groupApi.create(name.trim());
       await turnOnGroups(currentUserId);
-      router.replace(`/groups/${id}`);
+      router.replace(`/groups/${id}?neu=1`);
     } catch (error) {
       Alert.alert('Gruppe nicht gegründet', (error as Error).message);
     } finally {
