@@ -761,7 +761,7 @@ export function ShortList({ list, events, saved }: { list: Reminder[]; events: C
             accessibilityState={{ selected: on }}
             style={({ pressed }) => [styles.shortRow, on ? styles.shortRowOn : styles.shortRowOff, pressed && styles.pressed]}
           >
-            <Text noTranslate style={[styles.dayBar, styles.shortText]} numberOfLines={1}>
+            <Text noTranslate style={[styles.dayBar, styles.shortText, on && appLook.isKlartext && styles.shortTextOn]} numberOfLines={1}>
               {label}
               {items.length
                 ? items.map((item) => (
