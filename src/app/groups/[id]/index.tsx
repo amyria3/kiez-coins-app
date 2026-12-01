@@ -18,6 +18,7 @@ import { t, tAbout } from '../../../data/texts';
 import { useGoBack } from '../../../lib/goBack';
 import { turnOnGroups } from '../../../data/features';
 import { useLook } from '../../../theme/look';
+import { feedHref } from '../../../lib/feedLink';
 
 /**
  * Route `groups/[id]`: Mitglieder, Einladung per QR-Code oder Link und Passcode, unten „Zurück zum Feed“.
@@ -126,7 +127,7 @@ export default function GroupDetail() {
           iconFlip
           onPress={async () => {
             await turnOnGroups(currentUserId);
-            router.dismissTo({ pathname: '/feed', params: { gruppe: group.id } });
+            router.dismissTo(feedHref({ gruppe: group.id }));
           }}
         />
       }

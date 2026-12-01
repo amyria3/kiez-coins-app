@@ -22,6 +22,7 @@ import { WORDMARK_BOTTOM, WORDMARK_LEFT, WORDMARK_LETTERS, WORDMARK_RIGHT, WORDM
 import { Text } from './T';
 import { KaterCircle } from './Content';
 import type { TabKey } from './TabBar';
+import { feedHref } from '../lib/feedLink';
 
 /**
  * Desktop-Fassung, Schritt 1 (Daria, 2026-11-28, Variante B aus dem Entwurf „KiezCoins am Desktop“): Ab 680 px
@@ -321,12 +322,12 @@ function areaOf(pathname: string): TabKey {
  */
 type SideArea = 'groups' | 'showcase' | 'card';
 const SHOWCASE_PAGE = /^\/schaufenster\/([^/]+)(?:\/(bearbeiten|einstellungen|druck|visitenkarte|post|termin))?$/;
-function sideAreaOf(pathname: string, ownIds: string[], cardId: string | undefined): SideArea | null {
+function sideAreaOf(pathname: string, ownIds: string[], cardIds: string[]): SideArea | null {
   if (under(pathname, ['/groups'])) return 'groups';
   if (pathname === '/schaufenster' || pathname === '/schaufenster/beitreten') return 'showcase';
   const page = SHOWCASE_PAGE.exec(pathname);
   if (!page || !ownIds.includes(page[1])) return null;
-  if (page[2] === 'visitenkarte') return page[1] === cardId ? 'card' : 'showcase';
+  if (page[2] === 'visitenkarte') return cardIds.includes(page[1]) ? 'card' : 'showcase';
   return 'showcase';
 }
 
@@ -346,7 +347,8 @@ function Sidebar({ wide, grow = 0 }: { wide: boolean; grow?: number }) {
   const showcases = useMyShowcases(under(pathname, ['/schaufenster']) ? pathname : '');
   const card = cardShowcaseOf(showcases);
   const ownShowcase = currentOwnShowcaseOf(showcases);
-  const side = sideAreaOf(pathname, showcases?.map((s) => s.id) ?? [], card?.id);
+  // Die Adresse trägt den Kurznamen, alte Links noch die Id (Daria, 01.12.2026)
+  const side = sideAreaOf(pathname, showcases?.flatMap((s) => [s.id, s.slug]) ?? [], card ? [card.id, card.slug] : []);
   const active = side ?? state?.active ?? areaOf(pathname);
   const routineActive = !side && (state?.routineActive ?? pathname.startsWith('/routine'));
   const feedOn = active === 'feed' && !routineActive;
@@ -354,9 +356,9 @@ function Sidebar({ wide, grow = 0 }: { wide: boolean; grow?: number }) {
   const toRoutine = () => {
     if (routineActive) return;
     if (state?.onRoutinePress) state.onRoutinePress();
-    else router.dismissTo({ pathname: '/feed', params: { reiter: 'routine' } });
+    else router.dismissTo(feedHref({ reiter: 'routine' }));
   };
-  const toFeed = () => (state ? state.onFeedPress() : router.dismissTo('/feed'));
+  const toFeed = () => (state ? state.onFeedPress() : router.dismissTo(feedHref()));
   const toChat = () => {
     if (active === 'chat') return;
     if (active === 'menu') router.dismissTo('/chat');
@@ -369,16 +371,16 @@ function Sidebar({ wide, grow = 0 }: { wide: boolean; grow?: number }) {
   // bleibt über das Menü (Dein Konto) und „Verwalten“ auf dem Schaufenster erreichbar. Ohne eigenes Schaufenster führt
   // der Eintrag zum Anlegen.
   const toShowcase = () => {
-    const target = ownShowcase ? `/schaufenster/${ownShowcase.id}` : '/schaufenster';
-    if (pathname === target) return;
-    if (ownShowcase) router.push({ pathname: '/schaufenster/[id]', params: { id: ownShowcase.id } });
+    const target = ownShowcase ? `/schaufenster/${ownShowcase.slug}` : '/schaufenster';
+    if (pathname === target || (ownShowcase && pathname === `/schaufenster/${ownShowcase.id}`)) return;
+    if (ownShowcase) router.push({ pathname: '/schaufenster/[id]', params: { id: ownShowcase.slug } });
     else router.push('/schaufenster');
   };
   const toCard = () =>
-    !card || active === 'card' ? undefined : router.push({ pathname: '/schaufenster/[id]/visitenkarte', params: { id: card.id } });
+    !card || active === 'card' ? undefined : router.push({ pathname: '/schaufenster/[id]/visitenkarte', params: { id: card.slug } });
   const create = () => {
     countButton('kamera-seitenleiste', appLook.look);
-    (state?.onCreatePress ?? (() => router.dismissTo({ pathname: '/feed', params: { erstellen: '1' } })))();
+    (state?.onCreatePress ?? (() => router.dismissTo(feedHref({ erstellen: '1' }))))();
   };
 
   return (

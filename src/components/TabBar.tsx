@@ -22,6 +22,7 @@ import { useRoutineEnabled } from '../data/routine';
 import { usePageLeave } from '../lib/pageSlide';
 import { useDesktop } from '../theme/layout';
 import { useDesktopNavState } from './DesktopNav';
+import { feedHref } from '../lib/feedLink';
 
 /** `menu`: Dein Konto, dort ist der Burger markiert (Daria, 2026-11-11) */
 export type TabKey = 'feed' | 'reise' | 'chat' | 'menu';
@@ -221,7 +222,7 @@ function MobileTabBar({ active, onFeedPress, onMenuPress, onCreatePress, routine
     onPress: () => {
       if (routineActive) return;
       if (onRoutinePress) onRoutinePress();
-      else leave(-1, () => router.dismissTo({ pathname: '/feed', params: { reiter: 'routine' } }));
+      else leave(-1, () => router.dismissTo(feedHref({ reiter: 'routine' })));
     },
   });
   // Quick Button: neue Erinnerung für heute (Daria, 2026-11-23)
@@ -250,7 +251,7 @@ function MobileTabBar({ active, onFeedPress, onMenuPress, onCreatePress, routine
   );
   const createPress = () => {
     countButton('kamera-leiste', appLook.look);
-    (onCreatePress ?? (() => router.dismissTo({ pathname: '/feed', params: { erstellen: '1' } })))();
+    (onCreatePress ?? (() => router.dismissTo(feedHref({ erstellen: '1' }))))();
   };
   // Kamera auch in der Leiste (Daria, 30.10.2026): im Feed Hauptaktion, sonst schlicht wie die Nachbarn
   const camera = feedOn ? (

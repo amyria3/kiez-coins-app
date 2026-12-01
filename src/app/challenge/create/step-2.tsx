@@ -16,6 +16,7 @@ import { bountyFits, bountyPresets, clampBounty } from '../../../data/coins';
 import { DEFAULT_PARTICIPATION, ParticipantsField } from '../../../components/compose/ParticipantsField';
 import type { Participation } from '../../../data/remote';
 import { useLook } from '../../../theme/look';
+import { feedHref } from '../../../lib/feedLink';
 
 const durations = [
   { days: 1, label: '1 Tag' },
@@ -103,7 +104,7 @@ export default function CreateStep2() {
       subtitle="Schritt 2 von 2"
       navigation="back"
       // Aus dem Blatt über dem Feed: zurück ins Blatt, das noch offen ist
-      onLeadingPress={() => (from === 'feed' ? router.dismissTo('/feed') : goBack())}
+      onLeadingPress={() => (from === 'feed' ? router.dismissTo(feedHref()) : goBack())}
       actions={
         <>
           <Button label="Vorschau" onPress={preview} disabled={!canPublish || saving}

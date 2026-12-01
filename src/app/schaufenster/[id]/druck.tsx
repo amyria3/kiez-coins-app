@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Linking, Platform, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
-import { useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 
 import { Button } from '../../../components/Button';
 import { Explanation, FieldGroup, Notice, QuestionHint } from '../../../components/Content';
@@ -17,6 +17,7 @@ import { CARD_H, CARD_W, cardData, downloadCard, drawBusinessCard, printCard, pr
 import { useGoBack } from '../../../lib/goBack';
 import { themed, color, radius, space, text } from '../../../theme/tokens';
 import { useLook } from '../../../theme/look';
+import { useShowcaseRouteId, withShowcaseRoute } from '../../../components/showcase/ShowcaseRoute';
 
 const web = Platform.OS === 'web';
 
@@ -32,9 +33,12 @@ const web = Platform.OS === 'web';
  * umsortieren (2026-11-28). Ist eine Seite voll, sind weitere Häkchen gesperrt, und eine Frage erklärt warum. Passt eine
  * Auswahl trotzdem nicht ganz (lange Einträge brauchen zwei Zeilen), sagt der Bildschirm, was fehlt.
  */
-export default function PrintableBusinessCard() {
+export default withShowcaseRoute(PrintableBusinessCard);
+
+function PrintableBusinessCard() {
   useLook();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  // Id auch unter `/schaufenster/<kurzname>` (components/showcase/ShowcaseRoute.tsx)
+  const id = useShowcaseRouteId();
   const goBack = useGoBack();
   const { currentUserId } = useStore();
   const [showcase, setShowcase] = useState<Showcase | null | undefined>(undefined);

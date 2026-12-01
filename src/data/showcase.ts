@@ -1215,3 +1215,28 @@ export async function sendCardMail(
     return 'error';
   }
 }
+
+/**
+ * Sprechende Adressen (Daria, 01.12.2026): In der App steht ein Schaufenster unter `/schaufenster/<kurzname>`, wie
+ * öffentlich unter kiezcoins.de/s/<kurzname>. Die Id geht weiter, auch für alte Links; die Seiten rechnen intern mit ihr.
+ */
+const SHOWCASE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const isShowcaseId = (value: string) => SHOWCASE_ID.test(value);
+const refs = new Map<string, { id: string; slug: string }>();
+
+/** Id und Kurzname zu einem Teil der Adresse, schon bekannt oder `undefined` */
+export const knownShowcaseRef = (idOrSlug: string) => refs.get(idOrSlug.toLowerCase());
+
+/** Id und Kurzname zu einem Teil der Adresse; `null`, wenn es das Schaufenster nicht gibt oder man es nicht lesen darf */
+export async function showcaseRef(idOrSlug: string): Promise<{ id: string; slug: string } | null> {
+  const key = idOrSlug.toLowerCase();
+  const known = refs.get(key);
+  if (known) return known;
+  const query = supabase.from('showcases').select('id, slug');
+  const { data, error } = await (isShowcaseId(key) ? query.eq('id', key) : query.eq('slug', key)).maybeSingle();
+  if (error || !data) return null;
+  const ref = data as { id: string; slug: string };
+  refs.set(ref.id, ref);
+  refs.set(ref.slug.toLowerCase(), ref);
+  return ref;
+}

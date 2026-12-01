@@ -11,6 +11,7 @@ import { useSpaceOverride } from '../../../theme/signal';
 import { color, groundStyle } from '../../../theme/tokens';
 import { WaitForData } from '../../../components/WaitForData';
 import { useLook } from '../../../theme/look';
+import { feedHref } from '../../../lib/feedLink';
 
 // Entwurf einer neuen Challenge über beide Schritte und die Vorschau hinweg.
 // Mit `draftId` (z. B. aus „Deine Challenges“) startet der Flow mit einem gespeicherten Entwurf.
@@ -131,7 +132,7 @@ export function useSaveDraft() {
         sheetFont: draft.sheetFont,
       });
       setDraft((d) => ({ ...d, id: saved.id, hadPhotoText: !!saved.photoText, imagePath: saved.imagePath, extras: saved.extraImages?.length ? saved.extraImages : d.extras }));
-      router.dismissTo('/feed');
+      router.dismissTo(feedHref());
       router.push('/manage');
     } catch (error) {
       Alert.alert('Entwurf nicht gespeichert', (error as Error).message);

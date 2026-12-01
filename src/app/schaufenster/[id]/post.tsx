@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { useLocalSearchParams } from 'expo-router';
 
 import { Button } from '../../../components/Button';
 import { Notice } from '../../../components/Content';
@@ -12,6 +11,7 @@ import { useStore } from '../../../data/store';
 import type { ImageSource } from '../../../data/types';
 import { useGoBack } from '../../../lib/goBack';
 import { useLook } from '../../../theme/look';
+import { useShowcaseRouteId, withShowcaseRoute } from '../../../components/showcase/ShowcaseRoute';
 
 /** Posts im Schaufenster bleiben 30 Tage offen, wie ein Bild im Kiez */
 const DAYS = 30;
@@ -22,9 +22,12 @@ const DAYS = 30;
  * Weiterposten wie im Erstellen-Blatt (Daria, 2026-11-13): Die Karte zeigt die Plattformen, die unter Funktionen an
  * sind; abwählen gilt nur für diesen Post. Nach dem Posten geht er im Hintergrund weiter.
  */
-export default function NewShowcasePost() {
+export default withShowcaseRoute(NewShowcasePost);
+
+function NewShowcasePost() {
   useLook();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  // Id auch unter `/schaufenster/<kurzname>` (components/showcase/ShowcaseRoute.tsx)
+  const id = useShowcaseRouteId();
   const goBack = useGoBack();
   const { currentUserId, createChallenge } = useStore();
   const [showcase, setShowcase] = useState<Showcase | null>(null);

@@ -11,6 +11,7 @@ import { themed, color, text } from '../../../../theme/tokens';
 import { useGoBack } from '../../../../lib/goBack';
 import { tAbout } from '../../../../data/texts';
 import { useLook } from '../../../../theme/look';
+import { feedHref } from '../../../../lib/feedLink';
 
 /** Route `challenge/[id]/review/reject` (Modal). Figma: `challenge/review/reject`. */
 export default function RejectScreen() {
@@ -28,7 +29,7 @@ export default function RejectScreen() {
   const confirmAnyway = () => {
     dispatch({ type: 'confirm', id: challenge.id });
     if (challenge.bountyAmount) router.replace(`/challenge/${challenge.id}/review/success`);
-    else router.dismissTo('/feed');
+    else router.dismissTo(feedHref());
   };
 
   const sendBack = () => {
@@ -37,7 +38,7 @@ export default function RejectScreen() {
       return;
     }
     dispatch({ type: 'reject', id: challenge.id, reason: reason.trim() });
-    router.dismissTo('/feed');
+    router.dismissTo(feedHref());
   };
 
   return (

@@ -9,6 +9,7 @@ import { useRoutineEnabled } from '../../data/routine';
 import { useGoBack } from '../../lib/goBack';
 import { themed, color, space, groundStyle } from '../../theme/tokens';
 import { useLook } from '../../theme/look';
+import { feedHref } from '../../lib/feedLink';
 
 /**
  * Route `routine`. Die Routine ist ein Reiter im Feed (Daria, 2026-11-11): Oben steht der Umschalter, keine eigene
@@ -22,7 +23,7 @@ export default function Routine() {
   const insets = useSafeAreaInsets();
   const inFeed = useRoutineEnabled() && true;
   useEffect(() => {
-    if (inFeed) router.dismissTo({ pathname: '/feed', params: { reiter: 'routine' } });
+    if (inFeed) router.dismissTo(feedHref({ reiter: 'routine' }));
   }, [inFeed, router]);
   if (inFeed) return <View style={styles.screen} />;
   // Theme Happy wie die Routine im Feed (Daria, 2026-11-14), gesetzt zentral über die Route (RouteSpace)
