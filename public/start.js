@@ -4,6 +4,16 @@
 // Volle Breite für die Digitale Visitenkarte für Gäste, bevor die App lädt (Daria, 2026-11-28). Danach hält
 // useWideWeb in src/theme/layout.ts die Klasse; html.kc-breit #root in index.html hebt die 480 px auf.
 if (/^\/s\/[^/]+\/visitenkarte\/?$/.test(location.pathname)) document.documentElement.classList.add('kc-breit');
+// Neu geladen nach einem Deploy (01.12.2026, src/components/ErrorScreen.tsx): Den Merker `_v` aus der Adresse nehmen,
+// bevor die App sie liest, damit niemand die Adresse so teilt.
+(function () {
+  try {
+    var url = new URL(location.href);
+    if (!url.searchParams.has('_v')) return;
+    url.searchParams.delete('_v');
+    history.replaceState(history.state, '', url.toString());
+  } catch (e) {}
+})();
 // Safari kennt requestIdleCallback nicht. Expo Router ruft es an einer Stelle ohne Prüfung auf.
 // Trigger Deployment
 if (!window.requestIdleCallback) {

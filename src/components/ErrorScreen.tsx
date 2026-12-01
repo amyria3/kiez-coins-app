@@ -49,11 +49,31 @@ async function goToStart(retry: Props['retry']) {
 const STALE_WEB_BUILD = /Requiring unknown module|Loading module .* failed/;
 const RELOAD_KEY = 'kiez-neu-geladen';
 
-/** Höchstens einmal pro Minute neu laden, damit ein echter Fehler nicht in einer Schleife endet. */
-function shouldReload(error: unknown): boolean {
+/**
+ * Neu laden mit frischer Startseite (01.12.2026, Visitenkarte am iPhone nach einem Deploy, zwei Fehlerberichte mit
+ * demselben alten Bündel). Ein Zusatz `_v` in der Adresse umgeht eine zwischengespeicherte Startseite;
+ * public/start.js nimmt ihn beim Start wieder weg. Dazu liefert web-app/vercel.json die Startseite mit `no-cache`.
+ */
+const RELOAD_PARAM = '_v';
+function reloadFresh() {
+  const url = new URL(window.location.href);
+  url.searchParams.set(RELOAD_PARAM, String(Date.now()));
+  window.location.replace(url.toString());
+}
+
+/** Fehler einer veralteten Web-Version: Ein Teil der App liegt nach einem Deploy nicht mehr auf dem Server */
+function isStaleBuild(error: unknown): boolean {
   if (Platform.OS !== 'web' || typeof window === 'undefined') return false;
   const message = error instanceof Error ? error.message : String(error);
-  if (!STALE_WEB_BUILD.test(message)) return false;
+  return STALE_WEB_BUILD.test(message);
+}
+
+/**
+ * Höchstens einmal pro Minute neu laden, damit ein echter Fehler nicht in einer Schleife endet. Läuft im Effekt, nicht
+ * beim Rendern (01.12.2026): React rendert die Fehlerseite teils zweimal und verwirft das erste Mal. Der Merker aus dem
+ * verworfenen Rendern sperrte dann das Neuladen, und die Fehlerseite blieb stehen.
+ */
+function mayReload(): boolean {
   try {
     const last = Number(window.sessionStorage.getItem(RELOAD_KEY) ?? 0);
     if (Date.now() - last < 60_000) return false;
@@ -107,10 +127,13 @@ function ErrorContent({ error, retry, onBack }: Props) {
   const [state, setState] = useState<SendState>('idle');
   const [details, setDetails] = useState(false);
   const [focused, setFocused] = useState(false);
-  const [reloading] = useState(() => shouldReload(error));
+  const stale = isStaleBuild(error);
+  const [reloading, setReloading] = useState(stale);
   useEffect(() => {
-    if (reloading) window.location.reload();
-  }, [reloading]);
+    if (!stale) return;
+    if (mayReload()) reloadFresh();
+    else setReloading(false);
+  }, [stale]);
   // Ganze App abgestürzt (01.12.2026): Der Zurück-Knopf des Browsers ändert nur die Adresse, die Fehlerseite bliebe
   // stehen. Bei einem Schritt im Verlauf rendert die App die neue Adresse noch einmal.
   useEffect(() => {
