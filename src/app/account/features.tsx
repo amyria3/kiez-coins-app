@@ -3,6 +3,7 @@ import { Explanation, FieldGroup } from '../../components/Content';
 import { CalendarSettings } from '../../components/CalendarSettings';
 import { CrosspostSwitches } from '../../components/CrosspostSwitches';
 import { FeatureSwitches } from '../../components/FeatureSwitches';
+import { QuickAccessChoice } from '../../components/QuickAccessChoice';
 import { SubScreen } from '../../components/Screen';
 import { SwitchRow } from '../../components/Form';
 import { useCrosspostAvailable, useCrosspostEnabled } from '../../data/crosspost';
@@ -50,6 +51,7 @@ export default function FeaturesScreen() {
                 value={showcaseWanted}
                 onValueChange={(v) => currentUserId && setExtraShown(currentUserId, 'schaufenster', v)}
               />
+              {showcaseWanted ? <QuickAccessChoice /> : null}
             </FieldGroup>
           </Section>
         ) : null}
