@@ -11,17 +11,21 @@ import { PhotoPicker, SwitchRow } from '../Form';
 import { RunningBeforeAfter } from '../BeforeAfterTimer';
 import { TagTextField } from '../compose/BeforeAfterForm';
 import { TypeSwitch } from '../compose/TypeSwitch';
+import { CrosspostCard } from '../compose/CrosspostRow';
 import { Cat } from '../icons/Brand';
 import { CameraButton } from '../TabBar';
 import { RewardField, type RewardValue } from '../compose/RewardField';
 import { DemoTaskCard } from '../RoutineList';
 import { DigitalCard } from '../showcase/DigitalCard';
+import { RoutineCalendar, ShortList } from '../routine/calendar';
 import { Text } from '../T';
 import { sampleChallenges, sampleUsers } from '../../data/sample';
 import { t } from '../../data/texts';
 import type { Challenge } from '../../data/types';
-import type { Reminder } from '../../data/reminders';
+import { addDays, localDate, type Reminder } from '../../data/reminders';
+import type { CalendarEvent } from '../../data/calendar';
 import type { Showcase } from '../../data/showcase';
+import type { LivePlatform } from '../../data/crosspost';
 import { themed, color, radius, space, text, groundStyle } from '../../theme/tokens';
 
 /**
@@ -651,39 +655,79 @@ function CardDemo() {
   );
 }
 
-/** Weiterposten (Daria, 01.12.2026): Schalter je Plattform wie unter Dein Konto › Funktionen. Nichts wird verbunden. */
+/**
+ * Weiterposten als Ablauf (Daria, 01.12.2026: „weniger Einstellungen als den Prozess des Crosspostens“): Post mit
+ * der Karte „Weiterposten“ aus dem Erstellen-Blatt, eine Plattform lässt sich für diesen Post abwählen,
+ * „Veröffentlichen“, dann der Post und wohin er gegangen ist. Nichts wird gesendet.
+ */
+const CROSSPOST_SAMPLE: { key: LivePlatform; label: string; handle: string }[] = [
+  { key: 'bluesky', label: 'BlueSky', handle: '@kiezblick.bsky.social' },
+  { key: 'mastodon', label: 'Mastodon', handle: '@kiezblick@mastodon.social' },
+];
 function CrosspostDemo() {
-  const [on, setOn] = useState<string[]>([]);
-  const toggle = (k: string, v: boolean) => setOn((s) => (v ? [...s, k] : s.filter((x) => x !== k)));
+  const [off, setOff] = useState<LivePlatform[]>([]);
+  const [posted, setPosted] = useState(false);
+  const c = sample('igelnest');
+  if (!c) return null;
+  const to = CROSSPOST_SAMPLE.filter((p) => !off.includes(p.key)).map((p) => p.label);
+  if (posted) {
+    return (
+      <Demo cue="Gepostet">
+        <Post challenge={c} />
+        <Done
+          onAgain={() => {
+            setOff([]);
+            setPosted(false);
+          }}
+        >
+          {to.length ? t('Dein Post steht jetzt auch bei {to}.', { to: to.join(` ${t('und')} `) }) : 'Dein Post steht nur in KiezCoins.'}
+        </Done>
+      </Demo>
+    );
+  }
   return (
-    <Demo cue={on.length ? 'Ab jetzt gehen Deine öffentlichen Posts auch dorthin' : 'Schalte ein Netzwerk ein'}>
+    <Demo cue="Dein Post geht auch an diese Netzwerke. Veröffentliche ihn">
       <Pad>
-        <NextStep on={!on.length}>
-          <View style={styles.rows}>
-            {['BlueSky', 'Mastodon', 'Instagram'].map((k) => (
-              <SwitchRow key={k} label={k} value={on.includes(k)} onValueChange={(v) => toggle(k, v)} />
-            ))}
-          </View>
+        <DemoPhoto photo={c.image} title={c.title} />
+        <CrosspostCard platforms={CROSSPOST_SAMPLE} off={off} onChange={setOff} />
+        <NextStep on>
+          <Button label="Veröffentlichen" onPress={() => setPosted(true)} />
         </NextStep>
       </Pad>
     </Demo>
   );
 }
 
-/** Kalender (Daria, 01.12.2026): Kalender verbinden wie unter Dein Konto › Funktionen. Nichts wird verbunden. */
+/**
+ * Kalender (Daria, 01.12.2026: „Hier will ich sehen, wie der Kalender aussieht“): der echte Monat der Routine und
+ * die nächsten drei Tage, erst nur mit einer Aufgabe. Schaltet man Google ein, kommen die Termine dazu. Nur zum
+ * Ansehen: Tippen auf Tage ändert hier nichts, denn der gewählte Tag gilt sonst auch im Feed.
+ */
+const CALENDAR_TASK: Reminder[] = [{ id: 'tour-kalender', want: 'Larisa anrufen', perWeek: 1, doneThisWeek: 0, doneToday: false }];
+function calendarEvents(): CalendarEvent[] {
+  const at = (days: number, time: string) => `${localDate(addDays(days, new Date()))}T${time}:00`;
+  return [
+    { id: 'tour-1', title: 'Zahnarzt', start: at(0, '16:30'), allDay: false, calendar: 'Google' },
+    { id: 'tour-2', title: 'Chorprobe', start: at(1, '19:00'), allDay: false, calendar: 'Google' },
+    { id: 'tour-3', title: 'Geburtstag Mia', start: localDate(addDays(2, new Date())), allDay: true, calendar: 'Google' },
+    { id: 'tour-4', title: 'Elternabend', start: at(6, '18:00'), allDay: false, calendar: 'Google' },
+  ];
+}
 function CalendarDemo() {
-  const [on, setOn] = useState<string[]>([]);
-  const toggle = (k: string, v: boolean) => setOn((s) => (v ? [...s, k] : s.filter((x) => x !== k)));
+  const [google, setGoogle] = useState(false);
+  const events = google ? calendarEvents() : [];
   return (
-    <Demo cue={on.length ? 'Verbunden. Die Termine stehen jetzt in Deiner Routine.' : 'Verbinde einen Kalender'}>
+    <Demo cue={google ? 'Deine Google-Termine stehen jetzt in Deiner Routine' : 'Schalte Google ein'}>
       <Pad>
-        <NextStep on={!on.length}>
+        <NextStep on={!google}>
           <View style={styles.rows}>
-            {['Google', 'iCloud', 'Outlook'].map((k) => (
-              <SwitchRow key={k} label={k} value={on.includes(k)} onValueChange={(v) => toggle(k, v)} />
-            ))}
+            <SwitchRow label="Google" value={google} onValueChange={setGoogle} />
           </View>
         </NextStep>
+        <View pointerEvents="none">
+          <RoutineCalendar list={CALENDAR_TASK} events={events} saved={[]} variant="month" dayBar={false} head />
+          <ShortList list={CALENDAR_TASK} events={events} saved={[]} />
+        </View>
       </Pad>
     </Demo>
   );

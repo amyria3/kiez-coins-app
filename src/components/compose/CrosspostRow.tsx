@@ -73,30 +73,51 @@ export function CrosspostRow({
     );
   }
 
-  const toggle = (p: LivePlatform, on: boolean) => onChange(on ? off.filter((x) => x !== p) : [...off.filter((x) => x !== p), p]);
+  return (
+    <CrosspostCard
+      platforms={active.map((p) => ({ key: p.key as LivePlatform, label: p.label, handle: accounts.find((a) => a.platform === p.key)?.handle }))}
+      off={off}
+      onChange={onChange}
+      caption={exclusive ? 'Exklusives Schaufenster: nur Telegram, mit Link in die App. Den Post sehen dort nur Eingeladene.' : caption}
+    />
+  );
+}
 
+/**
+ * Die Karte „Weiterposten“ mit einem Schalter je Plattform, ohne Laden. Auch für das Beispiel in der Einführung
+ * (Daria, 01.12.2026: „weniger Einstellungen als den Prozess des Crosspostens“).
+ */
+export function CrosspostCard({
+  platforms,
+  off,
+  onChange,
+  caption = 'Dein Post erscheint auch hier. Abwählen gilt nur für diesen Post.',
+}: {
+  platforms: { key: LivePlatform; label: string; handle?: string }[];
+  off: LivePlatform[];
+  onChange: (off: LivePlatform[]) => void;
+  caption?: string;
+}) {
+  const toggle = (p: LivePlatform, on: boolean) => onChange(on ? off.filter((x) => x !== p) : [...off.filter((x) => x !== p), p]);
   return (
     <View style={styles.card}>
       <View style={styles.head}>
         <Text style={styles.title}>Weiterposten</Text>
-        <Text style={styles.caption}>
-          {exclusive ? 'Exklusives Schaufenster: nur Telegram, mit Link in die App. Den Post sehen dort nur Eingeladene.' : caption}
-        </Text>
+        <Text style={styles.caption}>{caption}</Text>
       </View>
-      {active.map((p) => {
-        const key = p.key as LivePlatform;
-        return (
-          <View key={key} style={[styles.row, styles.divider]}>
-            <View style={styles.texts}>
-              <Text noTranslate style={styles.label}>{p.label}</Text>
+      {platforms.map((p) => (
+        <View key={p.key} style={[styles.row, styles.divider]}>
+          <View style={styles.texts}>
+            <Text noTranslate style={styles.label}>{p.label}</Text>
+            {p.handle ? (
               <Text noTranslate style={styles.caption}>
-                {accounts.find((a) => a.platform === key)?.handle}
+                {p.handle}
               </Text>
-            </View>
-            <Toggle label={p.label} value={!off.includes(key)} onValueChange={(on) => toggle(key, on)} />
+            ) : null}
           </View>
-        );
-      })}
+          <Toggle label={p.label} value={!off.includes(p.key)} onValueChange={(on) => toggle(p.key, on)} />
+        </View>
+      ))}
     </View>
   );
 }

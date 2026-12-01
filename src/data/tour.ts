@@ -6,7 +6,7 @@
  * Alternativ eine öffentliche Adresse, z. B. aus dem Supabase-Storage: `video: 'https://…/posten.mp4'`.
  * Ohne Video zeigt die Seite den Kater.
  */
-import type { Mode } from './features';
+import type { Extra, Mode } from './features';
 
 export type TourStep = {
   key: string;
@@ -18,7 +18,12 @@ export type TourStep = {
    * `feedback`: letzte Seite mit der Frage, wie die Erklärung war (Daria, 29.10.2026).
    * `features`: Seite davor mit Schaltern für Bilder und Textposts und die Routine (Daria, 2026-11-13).
    */
-  kind?: 'feedback' | 'features';
+  kind?: 'feedback' | 'features' | 'question';
+  /**
+   * Frage direkt vor der Seite einer Funktion (Daria, 01.12.2026): `kind: 'question'` fragt, die Seite danach trägt
+   * dasselbe `extra`. „Nein, danke“ blendet die Seite aus, bei Weiterposten und Kalender auch die Funktion selbst.
+   */
+  extra?: 'visitenkarte' | Extra;
   /** Seite erscheint nur, wenn dieses Feature freigeschaltet ist (unlock.ts) */
   feature?: 'routine' | 'schaufenster' | 'weiterposten' | 'kalender';
   /** Seite erscheint nur, wenn dieser Modus sichtbar ist (Dein Konto › Funktionen) */
@@ -102,20 +107,48 @@ export const tourSteps: TourStep[] = [
     text: 'Trag ein, was Du vorhast, einmalig oder jede Woche. Der Kater erinnert Dich. Geschafft? Tippe auf „Erledigt“ oder halte die Karte und zieh sie nach rechts. Klappt es nicht, tippe auf „Aufgeben“. Nach links ziehen bricht ab, nach oben schiebt sie auf später. Alles zählt im Kalender. Du findest die Routine links im Umschalter unter „Me & Myself“.',
   },
   // Visitenkarte, Weiterposten und Kalender (Daria, 01.12.2026). Titel und Texte von Claude
+  // Fragen vor Visitenkarte, Weiterposten und Kalender (Daria, 01.12.2026: „Bitte frage vor dem Slide“). Texte von Claude
+  {
+    key: 'frage-visitenkarte',
+    kind: 'question',
+    extra: 'visitenkarte',
+    feature: 'schaufenster',
+    title: 'Möchtest Du einen öffentlichen Feed mit Visitenkarte?',
+    text: 'Mit einem Schaufenster zeigst Du Deinem Kiez Posts und Termine, dazu Deine digitale Visitenkarte. Das passt für Läden, Vereine und Gruppen.',
+  },
   {
     key: 'visitenkarte',
+    extra: 'visitenkarte',
     feature: 'schaufenster',
     title: 'Deine digitale Visitenkarte',
     text: 'Mit einem Schaufenster bekommst Du eine digitale Visitenkarte: Logo, Öffnungszeiten, Kontakt und Links auf einer Seite. Teile sie per Link oder QR-Code.',
   },
   {
+    key: 'frage-weiterposten',
+    kind: 'question',
+    extra: 'weiterposten',
+    feature: 'weiterposten',
+    title: 'Möchtest Du auch auf anderen Plattformen posten?',
+    text: 'KiezCoins gibt Deine öffentlichen Posts auf Wunsch an BlueSky, Mastodon, Instagram und andere Netzwerke weiter.',
+  },
+  {
     key: 'weiterposten',
+    extra: 'weiterposten',
     feature: 'weiterposten',
     title: 'Weiterposten: ein Post, mehrere Netzwerke',
     text: 'Verbinde Deine Konten, zum Beispiel BlueSky oder Instagram. Dann geht jeder öffentliche Post auch dorthin. Beim Posten kannst Du einzelne abwählen.',
   },
   {
+    key: 'frage-kalender',
+    kind: 'question',
+    extra: 'kalender',
+    feature: 'kalender',
+    title: 'Möchtest Du den Kalender ausprobieren?',
+    text: 'Termine aus Google, iCloud oder Outlook landen in Deiner Routine, und Deine Termine aus KiezCoins in Deinem Kalender.',
+  },
+  {
     key: 'kalender-abo',
+    extra: 'kalender',
     feature: 'kalender',
     title: 'Kalender: alle Termine an einem Ort',
     text: 'Hol Deine Termine aus Google, iCloud oder Outlook in die Routine. Oder abonniere Deine Termine aus KiezCoins in Deinem Kalender.',
