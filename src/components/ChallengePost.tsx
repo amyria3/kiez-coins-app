@@ -24,6 +24,7 @@ import { t } from '../data/texts';
 import { PhotoTextOverlay } from './PhotoText';
 import { PostMeta, postPlace } from './PostMeta';
 import { SheetPager, isTextPost } from './TextSheets';
+import { PostPressArea } from './feed/PostPressArea';
 import { GalleryFrame, useGalleryActions, useGalleryFramed, useGalleryPhotoHeight } from './feed/GalleryFrame';
 
 const COMPLETED = new Set(['confirmed', 'payment_open', 'paid_marked', 'paid']);
@@ -242,8 +243,10 @@ function KiezPost({
     </View>
   );
 
+  // Die ganze Karte öffnet den Post wie das Bild, Knöpfe und Name behalten ihre Aktion (Daria, 2026-12-01)
   return (
     <View style={styles.post}>
+      <PostPressArea onPress={tap}>
       <GalleryFrame footer={inCard ? null : actionsBar}>
       {textPages ? (
         // Post nur mit Text: Blätter zum Wischen. Das erste Tippen zeigt Ort und Zeit unter der Karte, das zweite
@@ -358,6 +361,7 @@ function KiezPost({
           <RoutinePill label={challenge.routineLabel} />
         </View>
       ) : null}
+      </PostPressArea>
     </View>
   );
 }
