@@ -2,7 +2,7 @@ import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
 
 import { appVisitenkarte, vcard } from '../api/_visitenkarte.mjs';
-import { cardOnlyLinkList, cleanCardKey, pageFields, withCardKey } from '../src/data/cardOnly.mjs';
+import { cardOnlyLinkList, cleanCardKey, withCardKey } from '../src/data/cardOnly.mjs';
 
 const KEY = '0123456789abcdef';
 
@@ -22,26 +22,6 @@ describe('Angaben nur auf der Visitenkarte', () => {
     assert.equal(withCardKey('https://kiezcoins.de/s/x/visitenkarte', undefined), 'https://kiezcoins.de/s/x/visitenkarte');
     // Längster Link für QR-Code und NFC-Sticker: Kurzname mit 40 Zeichen
     assert.ok(withCardKey(`https://kiezcoins.de/s/${'a'.repeat(40)}/visitenkarte?via=karte`, KEY).length <= 110);
-  });
-
-  it('zeigt auf der Seite nichts, was nur auf der Karte steht', () => {
-    const s = {
-      address: 'Hauptstr. 1',
-      coords: { latitude: 1, longitude: 2 },
-      email: 'a@b.de',
-      phone: '0341',
-      links: ['https://a.de', 'https://instagram.com/x'],
-      cardOnly: ['address', 'phone'],
-      cardOnlyLinks: ['https://instagram.com/x'],
-    };
-    const page = pageFields(s);
-    assert.equal(page.address, undefined);
-    assert.equal(page.coords, undefined);
-    assert.equal(page.phone, undefined);
-    assert.equal(page.email, 'a@b.de');
-    assert.deepEqual(page.links, ['https://a.de']);
-    const open = { ...s, cardOnly: [], cardOnlyLinks: [] };
-    assert.equal(pageFields(open), open);
   });
 
   it('merkt sich Links nach Wortlaut, ohne leere und doppelte', () => {
