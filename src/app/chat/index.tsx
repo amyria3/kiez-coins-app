@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, Animated, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../../components/T';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect, useNavigation, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Avatar } from '../../components/AuthorRow';
@@ -33,7 +33,14 @@ const previewOf = (m: ChatMessage) => m.body || (m.challengeId ? t('Post geschic
 const CHAT_DESKTOP_WIDTH = 1040;
 const CHAT_LIST_WIDTH = 380;
 
-export default function Chats() {
+/** Zuletzt geladene Liste: Beim Wechsel von `/chat` auf `/chat/<id>` am Desktop steht sie gleich wieder da */
+let lastData: { userId: string; data: { conversations: Conversation[]; lists: FriendLists } } | undefined;
+
+/**
+ * Route `chat`. Am Desktop zeigt dieselbe Seite auch `chat/[id]`: Liste links, gewählter Verlauf rechts, und die Adresse
+ * sagt, welcher (Daria, 01.12.2026). `chosenId` kommt dann aus der Adresse.
+ */
+export default function Chats({ chosenId }: { chosenId?: string }) {
   useLook();
   const gutter = usePageGutter();
   const router = useRouter();
@@ -41,7 +48,16 @@ export default function Chats() {
   const { mode, users, currentUserId } = useStore();
   const live = mode === 'live';
   // undefined: lädt, null: Datenbank-Update fehlt
-  const [data, setData] = useState<{ conversations: Conversation[]; lists: FriendLists } | null | undefined>(undefined);
+  const [data, setDataState] = useState<{ conversations: Conversation[]; lists: FriendLists } | null | undefined>(() =>
+    lastData && lastData.userId === (currentUserId || 'ich') ? lastData.data : undefined,
+  );
+  const setData = useCallback(
+    (next: { conversations: Conversation[]; lists: FriendLists } | null) => {
+      if (next) lastData = { userId: currentUserId || 'ich', data: next };
+      setDataState(next);
+    },
+    [currentUserId],
+  );
   // Grund, wenn das Laden scheitert. Nur fehlende Tabellen heißen „Update fehlt“ (Daria, 30.10.2026).
   const [loadError, setLoadError] = useState<{ missing: boolean; detail: string } | null>(null);
 
@@ -57,7 +73,7 @@ export default function Chats() {
       setLoadError({ missing: code === '42P01' || code === 'PGRST205', detail: errorDetail(error) });
       setData(null);
     }
-  }, [currentUserId, live, users]);
+  }, [currentUserId, live, users, setData]);
 
   useEffect(() => {
     refresh();
@@ -102,10 +118,15 @@ export default function Chats() {
   // Desktop (Daria, 2026-11-28): Liste links, der gewählte Verlauf rechts daneben, ohne Seitenwechsel
   const { twoPane: desktop } = useDesktop();
   useDesktopContentWidth(desktop ? CHAT_DESKTOP_WIDTH : undefined);
-  const [chosen, setChosen] = useState<string | null>(null);
-  const shown = desktop ? (data?.conversations.find((c) => c.friend.id === chosen) ?? data?.conversations[0]) : undefined;
-  const open = (friend: User) =>
-    desktop ? setChosen(friend.id) : router.push({ pathname: '/chat/[id]', params: { id: friend.id, name: friend.name } });
+  // Gewählte Unterhaltung steht in der Adresse, `/chat/<id>`, am Desktop wie am Handy (Daria, 01.12.2026). Am Desktop
+  // ersetzt ein Wechsel die Adresse, ohne neuen Schritt im Verlauf; ohne Wahl steht die neueste da.
+  const navigation = useNavigation();
+  const shown = desktop ? (data?.conversations.find((c) => c.friend.id === chosenId) ?? data?.conversations[0]) : undefined;
+  const open = (friend: User) => {
+    if (!desktop) router.push({ pathname: '/chat/[id]', params: { id: friend.id, name: friend.name } });
+    else if (chosenId) navigation.setParams({ id: friend.id, name: undefined } as never);
+    else router.replace({ pathname: '/chat/[id]', params: { id: friend.id } });
+  };
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top }, desktop && styles.panes]}>
