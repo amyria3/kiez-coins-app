@@ -29,6 +29,7 @@ import { t, tAbout } from '../../../data/texts';
 import { useGoBack } from '../../../lib/goBack';
 import { openLink } from '../../../lib/places';
 import { useLook } from '../../../theme/look';
+import { feedHref } from '../../../lib/feedLink';
 
 /**
  * Route `user/[id]` (Push). Einfache Ansicht einer anderen Person: Foto, Name, Kiez, Lob.
@@ -126,7 +127,7 @@ export default function UserProfile() {
           style: 'destructive',
           onPress: () => {
             dispatch({ type: 'block', userId: user.id });
-            router.dismissTo('/feed');
+            router.dismissTo(feedHref());
           },
         },
       ],

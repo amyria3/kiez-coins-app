@@ -2,6 +2,7 @@ import { useRouter } from 'expo-router';
 
 import { ResultScreen } from '../../../../components/Screen';
 import { useLook } from '../../../../theme/look';
+import { feedHref } from '../../../../lib/feedLink';
 
 /** Route `challenge/[id]/report/success`. */
 export default function ChallengeFlagSuccess() {
@@ -11,7 +12,7 @@ export default function ChallengeFlagSuccess() {
     <ResultScreen
       title="Danke, wir kümmern uns"
       message="Die Moderation prüft diese Challenge. Wenn sie gegen die Community-Regeln verstößt, verschwindet sie aus dem Feed."
-      onFeedPress={() => router.dismissTo('/feed')}
+      onFeedPress={() => router.dismissTo(feedHref())}
     />
   );
 }

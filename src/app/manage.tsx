@@ -29,6 +29,7 @@ import { useGoBack } from '../lib/goBack';
 import { useFocusColor } from '../theme/signal';
 import { isParticipant } from '../data/weChallenge';
 import { useLook } from '../theme/look';
+import { feedHref } from '../lib/feedLink';
 
 /** Reihenfolge: zuerst, was noch änderbar ist, dann was läuft, dann Entwürfe, dann Erledigtes */
 const ORDER: Record<string, number> = {
@@ -200,7 +201,7 @@ export default function ManageChallenges() {
   }, [fokus, pageHeight, width, activePages, archivePages, desktop]);
 
   // Neu erstellen: dasselbe Blatt wie über dem Feed, mit allen Arten und Post vorausgewählt (Daria, 07.11.2026)
-  const create = () => router.dismissTo({ pathname: '/feed', params: { erstellen: '1' } });
+  const create = () => router.dismissTo(feedHref({ erstellen: '1' }));
   // Vorher-Nachher: zurück zum Timer bzw. Nachher (Route vorher-nachher/[id])
   // Entwurf in einer Gruppe: im Formular der Gruppe (Daria, 30.10.2026)
   const openDraft = (c: Challenge) =>

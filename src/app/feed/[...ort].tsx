@@ -1,17 +1,17 @@
-import { RoutineNudge } from '../components/RoutineNudge';
-import { GalleryWall } from '../components/feed/GalleryFrame';
-import { RoutineCalendarDesktop, RoutineCalendarStages } from '../components/RoutineList';
-import { getCalendarLevel, setCalendarLevel, useCalendarLevel, useRoutineData, useRoutineDesktopView } from '../data/routineView';
-import { DayMonthSwitch, RoutineMonthWide } from '../components/routine/monthWide';
-import { DayHeadExtra } from '../components/routine/stack';
-import { FloatingPill } from '../components/FloatingPill';
-import { useCrosspostEnabled } from '../data/crosspost';
-import { RoutineContent } from '../components/RoutineContent';
-import { clearRoutinePost } from '../data/reminders';
-import { clearShowcasePost, peekShowcasePost, SEARCH_MIN, searchShowcases, type ShowcaseHit } from '../data/showcase';
-import { useFeature } from '../data/unlock';
-import { ShowcaseHitList, ShowcaseSearchField } from '../components/ShowcaseSearch';
-import { nudgeCrystals } from '../components/icons/Brand';
+import { RoutineNudge } from '../../components/RoutineNudge';
+import { GalleryWall } from '../../components/feed/GalleryFrame';
+import { RoutineCalendarDesktop, RoutineCalendarStages } from '../../components/RoutineList';
+import { getCalendarLevel, setCalendarLevel, useCalendarLevel, useRoutineData, useRoutineDesktopView } from '../../data/routineView';
+import { DayMonthSwitch, RoutineMonthWide } from '../../components/routine/monthWide';
+import { DayHeadExtra } from '../../components/routine/stack';
+import { FloatingPill } from '../../components/FloatingPill';
+import { useCrosspostEnabled } from '../../data/crosspost';
+import { RoutineContent } from '../../components/RoutineContent';
+import { clearRoutinePost } from '../../data/reminders';
+import { clearShowcasePost, peekShowcasePost, SEARCH_MIN, searchShowcases, type ShowcaseHit } from '../../data/showcase';
+import { useFeature } from '../../data/unlock';
+import { ShowcaseHitList, ShowcaseSearchField } from '../../components/ShowcaseSearch';
+import { nudgeCrystals } from '../../components/icons/Brand';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
@@ -28,49 +28,51 @@ import {
   type NativeScrollEvent,
   type NativeSyntheticEvent,
 } from 'react-native';
-import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ChallengePost } from '../components/ChallengePost';
-import { COMPOSE_TITLE, ComposeSheet, type ComposeKind } from '../components/compose/ComposeSheet';
-import { PrivateSignalProvider, useSpaceOverride, type Space } from '../theme/signal';
-import { takeComposeDone } from '../components/compose/compose';
-import { IconButton } from '../components/IconButton';
-import { Text } from '../components/T';
-import { t } from '../data/texts';
-import { DESKTOP_DAY_WIDTH, DESKTOP_FRAME_MAX, FEED_WALL_FROM, FEED_WALL_WIDTH, useAppDimensions, useDesktop, usePageGutter } from '../theme/layout';
-import { DesktopAside } from '../components/DesktopAside';
-import { useDesktopContentWidth } from '../components/DesktopNav';
-import { FeedAside } from '../components/FeedAside';
-import { useFeedEvents, useOwnToday, type FeedScope } from '../data/feedSummary';
-import { AppHeader, FeedGreeting, greetingParts, MODE_OF_TAB, PlannedHint, Segments, TAB_OF_MODE, TabsNavigation, TopChallengeBar, type FeedTab } from '../components/FeedHeader';
-import { FeedStateMessage } from '../components/FeedStateMessage';
-import { GroupBar } from '../components/GroupBar';
-import { AudienceHint, useAudienceHint } from '../components/AudienceHint';
-import { GearsLoader } from '../components/GearsLoader';
-import { SurveyOverlay, useSurveyPrompt } from '../components/SurveyOverlay';
-import { TAB_BAR_HEIGHT, TAB_BAR_SPACE, TabBar, tabBarBottom } from '../components/TabBar';
-import { useCalendarOn, useRoutineEnabled, useRoutineIsStandard } from '../data/routine';
-import { useRequireKiez } from '../data/kiez';
-import { challengeTypes, isTypeActive, useModes, usePostsShown } from '../data/features';
-import { salutation } from '../data/format';
-import { coordsIfAllowed, distanceMeters, formatDistance, KIEZ_RADIUS_METERS, sameKiez, type Coords } from '../data/location';
-import { journeyEntries } from '../data/journey';
-import { isModerator } from '../data/remote';
-import { runningBeforeAfter, topChallenges as pickTopChallenges, useStore } from '../data/store';
-import { RunningBeforeAfter } from '../components/BeforeAfterTimer';
-import { useFeedViews } from '../data/seen';
-import { editsDirectly, type Challenge } from '../data/types';
-import { forgetMove, MOVE_LINK, useMovedPosts } from '../data/movedPosts';
-import { Notice } from '../components/Content';
-import { color, motion, space } from '../theme/tokens';
-import { cardSwipe, resetCardSwipe } from '../lib/cardSwipe';
-import { touchEnded, touchStarted, whenUntouched } from '../lib/touching';
-import { useIntroDone } from '../lib/intro';
-import { PageSlideProvider, slideNext, takeSlide, type SlideDir } from '../lib/pageSlide';
-import { TAB_OF_PARAM, matchesTab, touchPoint, STORIES, HEADER_HIDE_MS, SEARCH_FADE_MS, PULL_SEARCH, PULL_HEADER, COMPOSE_HEADER, TAB_ORDER, ME_TABS, SWIPE_DISTANCE, EMPTY_KINDS, FeedItem } from '../components/feed/feedConstants';
-import { styles } from '../components/feed/feedStyles';
-import { useLook } from '../theme/look';
+import { ChallengePost } from '../../components/ChallengePost';
+import { COMPOSE_TITLE, ComposeSheet, type ComposeKind } from '../../components/compose/ComposeSheet';
+import { PrivateSignalProvider, useSpaceOverride, type Space } from '../../theme/signal';
+import { takeComposeDone } from '../../components/compose/compose';
+import { IconButton } from '../../components/IconButton';
+import { Text } from '../../components/T';
+import { t } from '../../data/texts';
+import { DESKTOP_DAY_WIDTH, DESKTOP_FRAME_MAX, FEED_WALL_FROM, FEED_WALL_WIDTH, useAppDimensions, useDesktop, usePageGutter } from '../../theme/layout';
+import { DesktopAside } from '../../components/DesktopAside';
+import { useDesktopContentWidth } from '../../components/DesktopNav';
+import { FeedAside } from '../../components/FeedAside';
+import { useFeedEvents, useOwnToday, type FeedScope } from '../../data/feedSummary';
+import { AppHeader, FeedGreeting, greetingParts, MODE_OF_TAB, PlannedHint, Segments, TAB_OF_MODE, TabsNavigation, TopChallengeBar, type FeedTab } from '../../components/FeedHeader';
+import { FeedStateMessage } from '../../components/FeedStateMessage';
+import { GroupBar } from '../../components/GroupBar';
+import { AudienceHint, useAudienceHint } from '../../components/AudienceHint';
+import { GearsLoader } from '../../components/GearsLoader';
+import { SurveyOverlay, useSurveyPrompt } from '../../components/SurveyOverlay';
+import { TAB_BAR_HEIGHT, TAB_BAR_SPACE, TabBar, tabBarBottom } from '../../components/TabBar';
+import { useCalendarOn, useRoutineEnabled, useRoutineIsStandard } from '../../data/routine';
+import { useRequireKiez } from '../../data/kiez';
+import { challengeTypes, isTypeActive, useModes, usePostsShown } from '../../data/features';
+import { salutation } from '../../data/format';
+import { coordsIfAllowed, distanceMeters, formatDistance, KIEZ_RADIUS_METERS, sameKiez, type Coords } from '../../data/location';
+import { journeyEntries } from '../../data/journey';
+import { isModerator } from '../../data/remote';
+import { runningBeforeAfter, topChallenges as pickTopChallenges, useStore } from '../../data/store';
+import { RunningBeforeAfter } from '../../components/BeforeAfterTimer';
+import { useFeedViews } from '../../data/seen';
+import { editsDirectly, type Challenge } from '../../data/types';
+import { forgetMove, MOVE_LINK, useMovedPosts } from '../../data/movedPosts';
+import { Notice } from '../../components/Content';
+import { color, motion, space } from '../../theme/tokens';
+import { cardSwipe, resetCardSwipe } from '../../lib/cardSwipe';
+import { touchEnded, touchStarted, whenUntouched } from '../../lib/touching';
+import { useIntroDone } from '../../lib/intro';
+import { PageSlideProvider, slideNext, takeSlide, type SlideDir } from '../../lib/pageSlide';
+import { TAB_OF_PARAM, matchesTab, touchPoint, STORIES, HEADER_HIDE_MS, SEARCH_FADE_MS, PULL_SEARCH, PULL_HEADER, COMPOSE_HEADER, TAB_ORDER, ME_TABS, SWIPE_DISTANCE, EMPTY_KINDS, FeedItem } from '../../components/feed/feedConstants';
+import { styles } from '../../components/feed/feedStyles';
+import { useLook } from '../../theme/look';
+import { findGroup, groupSegment, placeParts, readPlace, sameParts } from '../../lib/appPlace';
+import { rememberFeedPlace } from '../../lib/feedLink';
 
 /** Beim Start schon entschieden, ob die Routine aufgeht; gilt einmal pro App-Start */
 let startChecked = false;
@@ -89,13 +91,20 @@ export default function FeedScreen() {
   const [surveyVisible, closeSurvey] = useSurveyPrompt();
   // `gruppe`: aus der Gruppenseite („Aufgaben ansehen“) direkt in den Reiter „Gruppen“
   // `reiter` und `neu`: nach dem Posten in den passenden Reiter (`neu` ist die Id des Posts, damit es jedes Mal greift)
-  const { gruppe: groupParam, reiter: tabParam, erstellen: create, neu: isNew } = useLocalSearchParams<{
+  // `ort`: der Ort in der Adresse, z. B. `/feed/gruppen/party-party` (lib/places.ts, Daria, 01.12.2026). Er gilt in
+  // beide Richtungen: Wechsel von Reiter oder Gruppe schreiben ihn, Zurück, Vor und Neuladen lesen ihn.
+  const { ort, gruppe: groupParam, reiter: tabParam, erstellen: create, neu: isNew } = useLocalSearchParams<{
+    ort?: string | string[];
     gruppe?: string;
     reiter?: string;
     erstellen?: string;
     neu?: string;
   }>();
-  const [chosenTab, setTab] = useState<FeedTab | undefined>(groupParam || tabParam === 'gruppen' ? 'groups' : undefined);
+  const place = readPlace(ort);
+  const placeKey = placeParts(place).join('/');
+  const [chosenTab, setTab] = useState<FeedTab | undefined>(
+    groupParam || tabParam === 'gruppen' ? 'groups' : place.mode ? TAB_OF_MODE[place.mode] : undefined,
+  );
   // Modi Privat, Gruppe, Kiez (Dein Konto › Funktionen, Daria, 27.10.2026): verborgene haben keinen Reiter,
   // ohne eigene Wahl gilt der Standard
   const modes = useModes();
@@ -107,7 +116,7 @@ export default function FeedScreen() {
   // „Me & Myself“ aktiv, für die Kamera (createChallenge)
   const meActiveRef = useRef(false);
   tabOrderRef.current = tabOrder;
-  const [groupChoice, setGroupChoice] = useState<string | undefined>(groupParam);
+  const [groupChoice, setGroupChoice] = useState<string | undefined>(groupParam ?? findGroup(place.group, groups)?.id);
   // Gewählte Art im Erstellen-Blatt, für die Überschrift (Daria, 2026-11-14)
   const [composeKind, setComposeKind] = useState<ComposeKind>('photo');
   const groupId = groups.find((g) => g.id === groupChoice)?.id ?? groups[0]?.id;
@@ -120,7 +129,10 @@ export default function FeedScreen() {
     if (mode === 'live') isModerator().then(setModerator).catch(() => undefined);
   }, [mode]);
   // Beim ersten Öffnen mit Ziel startet die Routine nicht von selbst, auch wenn die Parameter schon geleert sind
-  const openedWithTarget = useRef(!!(groupParam || tabParam || create || isNew)).current;
+  // Ein Ort in der Adresse zählt als Ziel, außer er ist der Standard-Reiter (so leitet `/feed` beim App-Start weiter)
+  const openedWithTarget = useRef(
+    !!(groupParam || tabParam || create || isNew || place.routine || place.group || (place.mode && TAB_OF_MODE[place.mode] !== standardTab)),
+  ).current;
   useEffect(() => {
     if (!groupParam) return;
     leaveRoutineRef.current();
@@ -631,8 +643,9 @@ export default function FeedScreen() {
   };
   // Routine ist ein Reiter links neben den anderen (Daria, 2026-11-11): dieselbe Bewegung wie zwischen den Reitern.
   // `routineActive`: Der helle Knopf steht auf „Routine“. `routineShown`: Der Inhalt zeigt die Routine.
-  const [routineActive, setRoutineActive] = useState(false);
-  const [routineShown, setRoutineShown] = useState(false);
+  // `/feed/routine` öffnet gleich die Routine, ohne Bewegung
+  const [routineActive, setRoutineActive] = useState(() => !!place.routine && routineOn);
+  const [routineShown, setRoutineShown] = useState(() => !!place.routine && routineOn);
   const routineShownRef = useRef(false);
   routineShownRef.current = routineShown;
   leaveRoutineRef.current = () => {
@@ -740,6 +753,66 @@ export default function FeedScreen() {
     setRoutineActive(true);
     setRoutineShown(true);
   }, [tabParam, router, routineOn, swipeX]);
+  // Ort in der Adresse (Daria, 01.12.2026): Reiter, Gruppe oder Routine stehen oben, z. B. `/feed/gruppen/party-party`.
+  // Ein Wechsel ersetzt die Adresse, ohne neuen Schritt im Verlauf: Zurück verlässt den Feed wie bisher.
+  const navigation = useNavigation();
+  const writtenRef = useRef<string | undefined>(undefined);
+  const groupsKnown = feedState !== 'loading';
+  const shownTab = switchingTo ?? tab;
+  const shownMode = MODE_OF_TAB[shownTab];
+  const shownGroup = shownTab === 'groups' ? groups.find((g) => g.id === groupId) : undefined;
+  const shownParts = routineActive
+    ? placeParts({ routine: true })
+    : placeParts({ mode: shownMode, group: shownGroup ? groupSegment(shownGroup, groups) : undefined });
+  const shownKey = shownParts.join('/');
+  // Gruppe aus der Adresse noch nicht geladen: Adresse stehen lassen, sonst ginge der Name verloren
+  // Ebenso die Routine, bis die Funktionen geladen sind
+  const waitingForGroup =
+    (!!place.group && !groupsKnown && !findGroup(place.group, groups)) || (!!place.routine && !routineActive && !modes.ready);
+  // Neuer Ort von außen: erst übernehmen (Effekt unten), dann im nächsten Durchgang die Adresse angleichen, falls er
+  // nicht ging (unbekannte Gruppe, verborgener Reiter)
+  const [recheck, setRecheck] = useState(0);
+  const seenPlaceRef = useRef(placeKey);
+  useEffect(() => {
+    if (placeKey !== seenPlaceRef.current) {
+      seenPlaceRef.current = placeKey;
+      if (placeKey !== writtenRef.current) {
+        setRecheck((n) => n + 1);
+        return;
+      }
+    }
+    if (!shownKey || waitingForGroup) return;
+    rememberFeedPlace(shownParts);
+    writtenRef.current = shownKey;
+    if (sameParts(ort, shownParts)) return;
+    navigation.setParams({ ort: shownParts } as never);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shownKey, waitingForGroup, placeKey, recheck, navigation]);
+  // Ort von außen: Neuladen, Link mit Ort, Rückkehr über `dismissTo` mit anderem Ort
+  useEffect(() => {
+    if (!placeKey || placeKey === writtenRef.current) return;
+    if (place.routine) {
+      if (!routineOn || routineActiveRef.current) return;
+      swipeX.setValue(0);
+      lastY.current = 0;
+      setRoutineActive(true);
+      setRoutineShown(true);
+      return;
+    }
+    if (!place.mode) return;
+    leaveRoutineRef.current();
+    setTab(TAB_OF_MODE[place.mode]);
+    const g = findGroup(place.group, groups);
+    if (g) setGroupChoice(g.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [placeKey, routineOn]);
+  // Gruppe aus der Adresse, sobald die Gruppen geladen sind. Unbekannt (z. B. umbenannt): die erste Gruppe.
+  useEffect(() => {
+    if (!groupsKnown || !place.group || placeKey === writtenRef.current) return;
+    const g = findGroup(place.group, groups);
+    if (g) setGroupChoice(g.id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [groupsKnown]);
   const routineLeftRef = useRef(false);
   routineLeftRef.current = routineOn && !composing && true;
 

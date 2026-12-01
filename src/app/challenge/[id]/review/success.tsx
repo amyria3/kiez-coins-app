@@ -8,6 +8,7 @@ import { formatEuro, nameInText } from '../../../../data/format';
 import { useChallenge, useStore } from '../../../../data/store';
 import { t } from '../../../../data/texts';
 import { useLook } from '../../../../theme/look';
+import { feedHref } from '../../../../lib/feedLink';
 
 /**
  * Route `challenge/[id]/review/success`. Figma: `challenge/review/success`.
@@ -38,7 +39,7 @@ export default function ReviewSuccess() {
       badge={<StatusBadge status="payment_open" />}
       title="Bestätigt!"
       message={t(message, { amount, assignee: nameInText(assignee) })}
-      onFeedPress={() => router.dismissTo('/feed')}
+      onFeedPress={() => router.dismissTo(feedHref())}
       actions={
         <>
           <Button

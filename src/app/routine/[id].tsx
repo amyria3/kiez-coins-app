@@ -15,6 +15,7 @@ import { useGoBack } from '../../lib/goBack';
 import { themed, color, space, groundStyle } from '../../theme/tokens';
 import { useDesktop, usePageGutter } from '../../theme/layout';
 import { useLook } from '../../theme/look';
+import { feedHref } from '../../lib/feedLink';
 
 /**
  * Route `routine/[id]` (Daria, 2026-11-10): Erledigt melden.
@@ -59,7 +60,7 @@ function ReminderDone() {
     auto.stop();
     setBusy('start');
     setRoutinePost({ startReminderId: reminder.id, label: '', title: capitalize(reminder.want), text: reminder.description ?? '' });
-    router.dismissTo({ pathname: '/feed', params: { erstellen: '1' } });
+    router.dismissTo(feedHref({ erstellen: '1' }));
   };
 
   // Ein Abhaken je Besuch: Knopf und Wartezeit können nicht beide zählen

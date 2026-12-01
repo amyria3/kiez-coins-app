@@ -1,38 +1,40 @@
-import { isInKiez, useHere } from '../data/nearby';
-import { useMemo, useState } from 'react';
+import { isInKiez, useHere } from '../../data/nearby';
+import { useEffect, useMemo } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { Text } from '../components/T';
+import { Text } from '../../components/T';
 import { Image } from 'expo-image';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { SectionBlock, SectionLabel } from '../components/Content';
-import { DesktopAside } from '../components/DesktopAside';
-import { SectionIndexAside, SectionIndexProvider, useSectionIndex } from '../components/SectionIndex';
-import { PageHead } from '../components/Screen';
-import { Cat, CrownIcon } from '../components/icons/Brand';
-import { Icon } from '../components/icons/Icon';
-import { Button } from '../components/Button';
-import { Segments } from '../components/FeedHeader';
-import { GroupBar, GroupsEmpty } from '../components/GroupBar';
-import { GroupRanking } from '../components/GroupRanking';
-import { useModes, type Mode } from '../data/features';
-import { TAB_BAR_SPACE, TabBar } from '../components/TabBar';
-import { salutation } from '../data/format';
-import { groupProgress, quests } from '../data/achievements';
-import { Done, usePraise } from '../components/Done';
-import { Quests } from '../components/Quests';
-import { BadgeOverview } from '../components/BadgeOverview';
-import { useFriends } from '../data/friends';
-import { journeyEntries, journeyMood, journeyMoodText, type JourneyEntry } from '../data/journey';
-import { useStore } from '../data/store';
-import { themed, color, page, radius, size, space, text, groundStyle, shapes } from '../theme/tokens';
-import { usePageGutter, useColumnGap, useDesktop } from '../theme/layout';
-import { useLook, appLook } from '../theme/look';
-import { ShipWaves } from '../components/ShipWaves';
-import { getLanguage, t } from '../data/texts';
-import { useGoBack } from '../lib/goBack';
-import { FinanceOverview } from '../components/FinanceOverview';
+import { SectionBlock, SectionLabel } from '../../components/Content';
+import { DesktopAside } from '../../components/DesktopAside';
+import { SectionIndexAside, SectionIndexProvider, useSectionIndex } from '../../components/SectionIndex';
+import { PageHead } from '../../components/Screen';
+import { Cat, CrownIcon } from '../../components/icons/Brand';
+import { Icon } from '../../components/icons/Icon';
+import { Button } from '../../components/Button';
+import { Segments } from '../../components/FeedHeader';
+import { GroupBar, GroupsEmpty } from '../../components/GroupBar';
+import { GroupRanking } from '../../components/GroupRanking';
+import { useModes, type Mode } from '../../data/features';
+import { TAB_BAR_SPACE, TabBar } from '../../components/TabBar';
+import { salutation } from '../../data/format';
+import { groupProgress, quests } from '../../data/achievements';
+import { Done, usePraise } from '../../components/Done';
+import { Quests } from '../../components/Quests';
+import { BadgeOverview } from '../../components/BadgeOverview';
+import { useFriends } from '../../data/friends';
+import { journeyEntries, journeyMood, journeyMoodText, type JourneyEntry } from '../../data/journey';
+import { useStore } from '../../data/store';
+import { themed, color, page, radius, size, space, text, groundStyle, shapes } from '../../theme/tokens';
+import { usePageGutter, useColumnGap, useDesktop } from '../../theme/layout';
+import { useLook, appLook } from '../../theme/look';
+import { ShipWaves } from '../../components/ShipWaves';
+import { getLanguage, t } from '../../data/texts';
+import { useGoBack } from '../../lib/goBack';
+import { FinanceOverview } from '../../components/FinanceOverview';
+import { groupFeedHref } from '../../lib/feedLink';
+import { findGroup, groupSegment, placeParts, readPlace, sameParts } from '../../lib/appPlace';
 
 /** Was in der Karte „Du bist dran“ als Aufgabe steht. */
 function taskLabel({ challenge, role }: JourneyEntry): string {
@@ -85,7 +87,7 @@ function Journey() {
   const { desktop } = useDesktop();
   // Abstände nach Rolle (Designprinzipien 2026-11-29): Abschnitte `block`, Kacheln `item`
   const g = useColumnGap();
-  const { challenges, currentUserId, profile, groups } = useStore();
+  const { challenges, currentUserId, profile, groups, feedState } = useStore();
   const entries = useMemo(() => journeyEntries(challenges, currentUserId), [challenges, currentUserId]);
   const mood = journeyMood(entries);
   const tasks = entries.filter((e) => e.needsAction);
@@ -93,12 +95,28 @@ function Journey() {
   const here = useHere();
   // Modi wie im Feed: Privat, Gruppe, Kiez, Überall, ohne eigene Wahl der Standard (Daria, 27.10.2026)
   const modes = useModes();
-  const [chosenTab, setTab] = useState<Mode>();
+  // Reiter und Gruppe stehen in der Adresse, z. B. `/me/gruppen/party-party` (Daria, 01.12.2026, lib/appPlace.ts).
+  // Ein Wechsel ersetzt die Adresse, ohne neuen Schritt im Verlauf.
+  const { ort } = useLocalSearchParams<{ ort?: string | string[] }>();
+  const navigation = useNavigation();
+  const place = readPlace(ort);
+  const chosenTab: Mode | undefined = place.mode;
   const tab: Mode = chosenTab && modes.isVisible(chosenTab) ? chosenTab : modes.standard;
   const journeyTabs = JOURNEY_TABS.filter((r) => modes.isVisible(r.key));
   // Kein Hinweis unter dem Umschalter (Daria, 2026-11-01)
-  const [groupChoice, setGroupChoice] = useState<string>();
-  const group = groups.find((g) => g.id === groupChoice) ?? groups[0];
+  const group = findGroup(place.group, groups) ?? groups[0];
+  const go = (mode: Mode, g?: { id: string; name: string }) =>
+    navigation.setParams({ ort: placeParts({ mode, group: mode === 'groups' && g ? groupSegment(g, groups) : undefined }) } as never);
+  const setTab = (mode: Mode) => go(mode, group);
+  const setGroupChoice = (id: string) => go('groups', groups.find((g) => g.id === id));
+  // Adresse auf den gezeigten Ort bringen: unbekannter oder verborgener Reiter, umbenannte Gruppe
+  const shownParts = placeParts({ mode: tab, group: tab === 'groups' && group ? groupSegment(group, groups) : undefined });
+  const groupsLoading = feedState === 'loading';
+  useEffect(() => {
+    if (!modes.ready || groupsLoading || sameParts(ort, shownParts)) return;
+    navigation.setParams({ ort: shownParts } as never);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shownParts.join('/'), modes.ready, groupsLoading]);
   const privateEntries = entries.filter((e) => !!e.challenge.private);
   const publicEntries = entries.filter(
     (e) =>
@@ -224,7 +242,7 @@ function Journey() {
             <Button
               label="Feed ansehen"
               variant="secondary"
-              onPress={() => router.dismissTo({ pathname: '/feed', params: { gruppe: group.id } })}
+              onPress={() => router.push(groupFeedHref(group, groups))}
             />
           </>
         ) : (

@@ -6,6 +6,7 @@ import { salutation } from '../../../../data/format';
 import { useStore } from '../../../../data/store';
 import { t } from '../../../../data/texts';
 import { useLook } from '../../../../theme/look';
+import { feedHref } from '../../../../lib/feedLink';
 
 /** Route `challenge/[id]/received/success`. Figma: `challenge/payment/success`. Status paid. */
 export default function PaymentSuccess() {
@@ -17,7 +18,7 @@ export default function PaymentSuccess() {
       badge={<StatusBadge status="paid" />}
       title="Super, alles erledigt!"
       message={t('Die Coins sind angekommen. Danke, {anrede}!', { anrede: salutation(profile) })}
-      onFeedPress={() => router.dismissTo('/feed')}
+      onFeedPress={() => router.dismissTo(feedHref())}
     />
   );
 }

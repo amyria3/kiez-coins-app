@@ -17,6 +17,7 @@ import { themed, color, space, text } from '../../../../theme/tokens';
 import { t, tAbout } from '../../../../data/texts';
 import { useNudge } from '../../../../components/Nudge';
 import { useLook } from '../../../../theme/look';
+import { feedHref } from '../../../../lib/feedLink';
 
 /**
  * Route `challenge/[id]/complete/payout` (Modal, direkt nach „Erledigung senden“, nur mit Bounty).
@@ -74,7 +75,7 @@ export default function PayoutShareScreen() {
     <SubScreen
       title="Zahlungsdaten freigeben"
       navigation="close"
-      onLeadingPress={() => (onlyShare ? goBack() : router.dismissTo('/feed'))}
+      onLeadingPress={() => (onlyShare ? goBack() : router.dismissTo(feedHref()))}
       actions={<Button label={t('Für {name} freigeben', { name })} onPress={share} disabled={!canShare}
           whyDisabled={() => ibanField.nudge('Gib Deine IBAN mit Kontoinhaber:in oder Deine PayPal-Adresse an.')}
         />}

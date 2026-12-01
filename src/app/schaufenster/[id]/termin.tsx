@@ -22,6 +22,7 @@ import type { ImageSource } from '../../../data/types';
 import { useGoBack } from '../../../lib/goBack';
 import { themed, color, radius, space, text } from '../../../theme/tokens';
 import { useLook } from '../../../theme/look';
+import { useShowcaseRouteId, withShowcaseRoute } from '../../../components/showcase/ShowcaseRoute';
 
 /** „2026-11-12“ und „19:00“ → Date in Ortszeit */
 const at = (date: string, time: string) => {
@@ -40,9 +41,13 @@ const timeText = (d: Date) => `${String(d.getHours()).padStart(2, '0')}:${String
  * Mit `?termin=<id>` ändert sie einen bestehenden Termin, aus dem Menü an der Karte im Schaufenster (Daria, 01.12.2026).
  * Dann ohne Weiterposten: Der Termin ist schon unterwegs.
  */
-export default function NewShowcaseEvent() {
+export default withShowcaseRoute(NewShowcaseEvent);
+
+function NewShowcaseEvent() {
   useLook();
-  const { id, termin } = useLocalSearchParams<{ id: string; termin?: string }>();
+  const { termin } = useLocalSearchParams<{ termin?: string }>();
+  // Id auch unter `/schaufenster/<kurzname>` (components/showcase/ShowcaseRoute.tsx)
+  const id = useShowcaseRouteId();
   const editing = !!termin;
   const goBack = useGoBack();
   const { currentUserId } = useStore();

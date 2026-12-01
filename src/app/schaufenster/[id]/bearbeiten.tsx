@@ -58,6 +58,7 @@ import { shareText } from '../../../lib/share';
 import { themed, color, font, radius, space, text } from '../../../theme/tokens';
 import { useAccentColor } from '../../../theme/signal';
 import { useLook } from '../../../theme/look';
+import { useShowcaseRouteId, withShowcaseRoute } from '../../../components/showcase/ShowcaseRoute';
 
 /** Titel je Bereich; ohne Bereich die Inhalte */
 const TITLES: Record<SettingsArea, string> = {
@@ -78,10 +79,14 @@ const TITLES: Record<SettingsArea, string> = {
  * Speichern schickt die Angaben dieses Bildschirms; Sichtbarkeit und Buchungslink schickt es nicht mit, damit ein
  * älterer Stand die Schalter nicht zurückdreht.
  */
-export default function EditShowcase() {
+export default withShowcaseRoute(EditShowcase);
+
+function EditShowcase() {
   useLook();
   // `feld`: aus dem Menü an einem Teil des Schaufensters, die Seite springt zu diesem Feld (Daria, 01.12.2026)
-  const { id, bereich, feld } = useLocalSearchParams<{ id: string; bereich?: string; feld?: string }>();
+  const { bereich, feld } = useLocalSearchParams<{ bereich?: string; feld?: string }>();
+  // Id auch unter `/schaufenster/<kurzname>` (components/showcase/ShowcaseRoute.tsx)
+  const id = useShowcaseRouteId();
   const area = bereich && bereich in TITLES ? (bereich as SettingsArea) : undefined;
   const title = area ? TITLES[area] : 'Inhalte bearbeiten';
   const goBack = useGoBack();
