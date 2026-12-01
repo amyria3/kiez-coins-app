@@ -62,7 +62,7 @@ export default function NewShowcaseEvent() {
   useEffect(() => {
     loadShowcase(id, currentUserId).then((d) => setExclusive(d?.showcase.visibility === 'invite'));
   }, [id, currentUserId]);
-  // Beim Ändern die Felder mit dem Termin füllen
+  // Beim Bearbeiten die Felder mit dem Termin füllen
   const [loaded, setLoaded] = useState(!editing);
   useEffect(() => {
     if (!termin) return;
@@ -137,7 +137,7 @@ export default function NewShowcaseEvent() {
 
   return (
     <SubScreen
-      title={editing ? 'Termin ändern' : 'Termin erstellen'}
+      title={editing ? 'Termin bearbeiten' : 'Termin erstellen'}
       navigation="back"
       onLeadingPress={goBack}
       actions={<Button label={editing ? 'Speichern' : 'Termin erstellen'} busy={busy} disabled={!ready} whyDisabled={whyDisabled} onPress={save} />}
