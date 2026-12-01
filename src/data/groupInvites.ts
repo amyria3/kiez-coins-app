@@ -1,10 +1,12 @@
 import { supabase } from '../lib/supabase';
 import { photoUrl } from './remote';
-import type { ImageSource } from './types';
+import { toUser } from './remote/mapping';
+import { selectProfiles, type ProfileRow } from './remote/rows';
+import type { ImageSource, User } from './types';
 
 /**
- * Team-Einladung (Daria, 2026-12-01, Migration 20261201000400): Die Gründer:in lädt Freund:innen unter „Wer darf
- * posten?“ in die Gruppe des Schaufensters ein. Die Eingeladenen nehmen unter „Deine Gruppen“ an und dürfen dann gleich
+ * Einladung in die Gruppe (Daria, 2026-12-01, Migrationen 20261201000400 und 600): Die Gründer:in lädt unter „Wer darf
+ * posten?“ alle ein, die sie schon kennt. Die Eingeladenen nehmen unter „Deine Gruppen“ an und dürfen dann gleich
  * posten. Fehlt die Migration noch, liefern die Lesefunktionen leere Listen und die App zeigt nichts davon.
  */
 export type GroupInvite = {
@@ -57,4 +59,18 @@ export async function withdrawGroupInvite(groupId: string, userId: string): Prom
 export async function acceptGroupInvite(groupId: string): Promise<void> {
   const { error } = await supabase.rpc('accept_group_invite', { p_group_id: groupId });
   if (error) throw new Error(error.message);
+}
+
+/**
+ * Wen die Gründer:in schon kennt und einladen kann (Migration 20261201000600): Freund:innen, angenommene
+ * Follower:innen des Schaufensters, Mitglieder ihrer anderen Gruppen. `null` solange die Migration fehlt.
+ */
+export async function groupInviteCandidates(groupId: string): Promise<User[] | null> {
+  const { data, error } = await supabase.rpc('group_invite_candidates', { p_group: groupId });
+  if (error) return null;
+  const ids = (data ?? []) as string[];
+  if (!ids.length) return [];
+  const res = await selectProfiles(ids);
+  if (res.error) return null;
+  return ((res.data ?? []) as ProfileRow[]).map((p) => toUser(p)).sort((a, b) => a.name.localeCompare(b.name));
 }

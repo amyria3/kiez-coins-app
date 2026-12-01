@@ -212,7 +212,7 @@ export function ShowcaseFunctions({ showcase: s, onOpenInvite, onChanged }: { sh
           description={
             isPublic
               ? 'Alle sehen Deine Posts und Termine, in der App und auf Deiner Seite im Web.'
-              : 'Auf Anfrage: Name, Logo und Kurztext sehen alle in KiezCoins. Adresse, Angaben, Posts und Termine sehen nur Dein Team und Deine Gäste.'
+              : 'Auf Anfrage: Name, Logo und Kurztext sehen alle in KiezCoins. Adresse, Angaben, Posts und Termine sehen nur Dein Team und Deine Follower:innen.'
           }
           value={isPublic}
           onValueChange={toggleVisibility}

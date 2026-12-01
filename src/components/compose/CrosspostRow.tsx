@@ -78,7 +78,7 @@ export function CrosspostRow({
       platforms={active.map((p) => ({ key: p.key as LivePlatform, label: p.label, handle: accounts.find((a) => a.platform === p.key)?.handle }))}
       off={off}
       onChange={onChange}
-      caption={exclusive ? 'Exklusives Schaufenster: nur Telegram, mit Link in die App. Den Post sehen dort nur Team und Gäste.' : caption}
+      caption={exclusive ? 'Exklusives Schaufenster: nur Telegram, mit Link in die App. Den Post sehen dort nur Team und Follower:innen.' : caption}
     />
   );
 }

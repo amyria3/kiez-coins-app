@@ -332,11 +332,13 @@ export default function ShowcaseScreen() {
 
         {access.team || access.canSee ? null : (
           <View style={styles.buttons}>
-            <Notice message="Dieses Schaufenster ist auf Anfrage. Adresse, Angaben, Posts und Termine siehst Du, sobald das Team Deine Anfrage annimmt." />
+            {/* „Folgen auf Anfrage“ (Daria, 2026-12-01: „Diesem Schaufenster folgen, Anfragen“). Angenommen heißt folgen,
+                Migration 20261201000600. Vorher hieß das „Zugang anfragen“ und die Person „Gast“. */}
+            <Notice message="Diesem Schaufenster folgst Du auf Anfrage. Adresse, Angaben, Posts und Termine siehst Du, sobald das Team annimmt." />
             {access.request === 'requested' ? (
               <Text style={styles.meta}>Deine Anfrage ist unterwegs. Das Team meldet sich.</Text>
             ) : (
-              <Button label="Zugang anfragen" variant="secondary" busy={busy} onPress={ask} />
+              <Button label="Anfragen" variant="secondary" busy={busy} onPress={ask} />
             )}
             <Button label="Ich habe einen Code" variant="ghost" onPress={() => router.push('/schaufenster/beitreten')} />
           </View>
