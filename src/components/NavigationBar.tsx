@@ -111,7 +111,7 @@ export function NavigationBar({ title, subtitle, variant, onLeadingPress, traili
       )}
       {wideNav && found ? (
         <DesktopAside>
-          <SectionIndexAside entries={found} title={asideTitle ? t(asideTitle) : undefined} />
+          <SectionIndexAside atBar entries={found} title={asideTitle ? t(asideTitle) : undefined} />
         </DesktopAside>
       ) : null}
       {sections && menuTop != null ? (
