@@ -538,8 +538,8 @@ export type ShowcaseInput = {
   seoDescription?: string;
   /** Ohne Angabe bleibt die Sichtbarkeit, wie sie ist */
   visibility?: Visibility;
-  /** Neues Bild (lokal) oder unverändert */
-  logo?: ImageSource;
+  /** Neues Bild (lokal), unverändert, oder `null` zum Entfernen (Logo wie das Profilbild, Daria, 01.12.2026) */
+  logo?: ImageSource | null;
   cover?: ImageSource;
 };
 
@@ -619,7 +619,8 @@ export async function updateShowcase(id: string, userId: string, input: Showcase
   if (input.slug !== undefined) fields.slug = input.slug.trim().toLowerCase();
   if (input.seoTitle !== undefined) fields.seo_title = nullIfEmpty(input.seoTitle);
   if (input.seoDescription !== undefined) fields.seo_description = nullIfEmpty(input.seoDescription);
-  if (isLocal(input.logo)) fields.logo_path = await uploadPhoto(userId, input.logo!);
+  if (input.logo === null) fields.logo_path = null;
+  else if (isLocal(input.logo)) fields.logo_path = await uploadPhoto(userId, input.logo!);
   if (isLocal(input.cover)) fields.cover_path = await uploadPhoto(userId, input.cover!);
   const { error } = await supabase.from('showcases').update(fields).eq('id', id);
   if (error) throw new Error(slugError(error) ?? error.message);
