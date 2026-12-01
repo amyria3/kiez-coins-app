@@ -44,7 +44,7 @@ import { FriendInviteNotice } from '../components/FriendInviteNotice';
 import { BadgeNotice } from '../components/BadgeNotice';
 import { UpdateHint } from '../components/UpdateHint';
 import { color, grain, grainSize, groundStyle } from '../theme/tokens';
-import { ErrorScreen } from '../components/ErrorScreen';
+import { ErrorScreen, ScreenError } from '../components/ErrorScreen';
 import { setLastScreen } from '../lib/errorReport';
 import { HeartBurst } from '../components/HeartBurst';
 import { markIntroDone } from '../lib/intro';
@@ -206,6 +206,8 @@ function RootStack() {
           screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.bg.screen, ...groundStyle } }}
           // Bereich (Theme) jeder Seite an einer Stelle: aus Route und Post (Daria, 2026-11-15, components/RouteSpace.tsx)
           screenLayout={({ route, children }) => <RouteSpace route={route}>{children}</RouteSpace>}
+          // Jede Seite fängt ihren eigenen Absturz ab, Seitenleiste und Zurück bleiben (Daria, 01.12.2026)
+          unstable_screenErrorBoundary={ScreenError}
         >
           {/* Vollbild ohne Wegwischen: Schließen nur über das X, damit die Frage nach dem Entwurf kommt
               und die Vorschau nicht wie ein Overlay wirkt, dessen Wischen mit den Gesten der Vorschau konkurriert */}

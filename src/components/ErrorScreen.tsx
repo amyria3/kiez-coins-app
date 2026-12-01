@@ -1,16 +1,22 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { Text } from './T';
 import { t } from '../data/texts';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { router } from 'expo-router';
+import { router, usePathname } from 'expo-router';
 import * as Updates from 'expo-updates';
 
 import { webBase } from '../lib/webBase';
+import { useGoBack } from '../lib/goBack';
 import { buildErrorReport, mailErrorReport, sendErrorReport } from '../lib/errorReport';
 import { themed, color, radius, space, text, groundStyle } from '../theme/tokens';
 
-type Props = { error: unknown; retry: () => void | Promise<void> };
+type Props = {
+  error: unknown;
+  retry: () => void | Promise<void>;
+  /** Nur bei einer einzelnen Seite: „Zurück“ statt „Zurück zum Start“ (ScreenError) */
+  onBack?: () => void;
+};
 
 type SendState = 'idle' | 'sending' | 'sent' | 'failed';
 
@@ -59,13 +65,34 @@ function shouldReload(error: unknown): boolean {
 }
 
 /**
+ * Absturz einer einzelnen Seite (Daria, 01.12.2026: „kommt error und was noch nerviger ist, ich kann nicht zurück“).
+ * Der Stack in src/app/_layout.tsx fängt jeden Screen einzeln ab (`unstable_screenErrorBoundary`). So bleiben
+ * Seitenleiste und Verlauf stehen: „Zurück“ und der Zurück-Knopf des Browsers führen auf die Seite davor.
+ */
+export function ScreenError(props: Omit<Props, 'onBack'>) {
+  const goBack = useGoBack();
+  // Dieselbe Seite mit anderer Adresse (z. B. der nächste Post): neu versuchen statt die alte Fehlerseite zu zeigen
+  const pathname = usePathname();
+  const crashedAt = useRef(pathname);
+  const { retry } = props;
+  useEffect(() => {
+    if (pathname !== crashedAt.current) void retry();
+  }, [pathname, retry]);
+  return (
+    <SafeAreaProvider>
+      <ErrorContent {...props} onBack={goBack} />
+    </SafeAreaProvider>
+  );
+}
+
+/**
  * Fehler-Screen mit Fehlerbericht (Daria, 2026-10-25). Expo Router zeigt ihn über `ErrorBoundary`
  * in src/app/_layout.tsx, wenn ein Screen beim Rendern abstürzt.
  *
  * Der Screen nutzt nur React-Native-Bausteine und Tokens, keine App-Komponenten und keinen Store,
  * da der Fehler auch aus diesen kommen kann. So bleibt er selbst dann stehen.
  */
-export function ErrorScreen(props: Props) {
+export function ErrorScreen(props: Omit<Props, 'onBack'>) {
   // Eigener Provider, da die ErrorBoundary über dem SafeAreaProvider des Layouts liegt
   return (
     <SafeAreaProvider>
@@ -74,7 +101,7 @@ export function ErrorScreen(props: Props) {
   );
 }
 
-function ErrorContent({ error, retry }: Props) {
+function ErrorContent({ error, retry, onBack }: Props) {
   const insets = useSafeAreaInsets();
   const [comment, setComment] = useState('');
   const [state, setState] = useState<SendState>('idle');
@@ -84,6 +111,14 @@ function ErrorContent({ error, retry }: Props) {
   useEffect(() => {
     if (reloading) window.location.reload();
   }, [reloading]);
+  // Ganze App abgestürzt (01.12.2026): Der Zurück-Knopf des Browsers ändert nur die Adresse, die Fehlerseite bliebe
+  // stehen. Bei einem Schritt im Verlauf rendert die App die neue Adresse noch einmal.
+  useEffect(() => {
+    if (onBack || Platform.OS !== 'web' || typeof window === 'undefined') return;
+    const again = () => void retry();
+    window.addEventListener('popstate', again);
+    return () => window.removeEventListener('popstate', again);
+  }, [onBack, retry]);
   const report = () => buildErrorReport(error, comment);
 
   const send = async () => {
@@ -155,8 +190,8 @@ function ErrorContent({ error, retry }: Props) {
         </>
       )}
 
-      <Pressable style={[styles.button, styles.secondary]} onPress={() => goToStart(retry)} accessibilityRole="button">
-        <Text style={styles.secondaryText}>Zurück zum Start</Text>
+      <Pressable style={[styles.button, styles.secondary]} onPress={onBack ?? (() => goToStart(retry))} accessibilityRole="button">
+        <Text style={styles.secondaryText}>{onBack ? 'Zurück' : 'Zurück zum Start'}</Text>
       </Pressable>
       <Pressable style={styles.link} onPress={() => retry()} accessibilityRole="button">
         <Text style={styles.linkText}>Noch mal versuchen</Text>
