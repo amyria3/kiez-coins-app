@@ -9,15 +9,17 @@ import { ActionBar } from '../components/ActionBar';
 import { Button } from '../components/Button';
 import { IconButton } from '../components/IconButton';
 
-import { KaterCard, KaterCircle } from '../components/Content';
+import { KaterCard, KaterCircle, Notice } from '../components/Content';
 import { CheckOption, SwitchRow, TextField } from '../components/Form';
 import { explain } from '../components/Nudge';
 import { iconSvgs } from '../components/icons/svgs';
 import { errorText, saveTourFeedback, type TourFeedbackChoice } from '../data/remote';
 import { Text } from '../components/T';
 import { DemoCue, DemoFocus, TourDemo } from '../components/tour/TourDemo';
-import { setPostsShown, setRoutineShown, useModes, usePostsShown, useRoutineShown } from '../data/features';
+import { setExtraShown, setPostsShown, setRoutineShown, useExtrasShown, useModes, usePostsShown, useRoutineShown, type Extra } from '../data/features';
 import { useFeature } from '../data/unlock';
+import { useCrosspostAvailable } from '../data/crosspost';
+import { useCalendarAvailable } from '../data/routine';
 import { useStore } from '../data/store';
 import { t } from '../data/texts';
 import { TOUR_FEEDBACK_OTHER_MAX, TOUR_SEEN_KEY, tourFeedbackOptions, tourSteps as allTourSteps, type TourStep } from '../data/tour';
@@ -47,9 +49,24 @@ export default function Tour() {
   const modes = useModes();
   // Kalender und Schaufenster nur, wenn sie freigeschaltet sind; die Schalter am Schluss brauchen ein Konto
   const { currentUserId } = useStore();
-  const available = { routine: useFeature('routine'), schaufenster: useFeature('schaufenster') };
+  const available = {
+    routine: useFeature('routine'),
+    schaufenster: useFeature('schaufenster'),
+    weiterposten: useCrosspostAvailable(),
+    kalender: useCalendarAvailable(),
+  };
+  // Fragen vor Visitenkarte, Weiterposten und Kalender (Daria, 01.12.2026): Die Antwort steht hier, bei Weiterposten
+  // und Kalender zugleich im Konto (setExtraShown). „Nein“ blendet die Seite nach der Frage aus.
+  const extrasShown = useExtrasShown();
+  const [answers, setAnswers] = useState<Partial<Record<TourExtra, boolean>>>({});
+  const extraOn = (e: TourExtra) => answers[e] ?? (e === 'visitenkarte' ? true : extrasShown[e]);
   const tourSteps = allTourSteps.filter(
-    (s) => !s.hidden && (!s.mode || modes.isVisible(s.mode)) && (!s.feature || available[s.feature]) && (s.kind !== 'features' || !!currentUserId),
+    (s) =>
+      !s.hidden &&
+      (!s.mode || modes.isVisible(s.mode)) &&
+      (!s.feature || available[s.feature]) &&
+      (s.kind !== 'features' || !!currentUserId) &&
+      (s.kind === 'question' || !s.extra || extraOn(s.extra)),
   );
   // Schalter am Schluss (Daria, 2026-11-13): derselbe Stand wie unter Dein Konto › Funktionen
   const postsShown = usePostsShown();
@@ -96,6 +113,15 @@ export default function Tour() {
     pager.current?.scrollTo({ x: i * width, animated: true });
     setPage(i);
   };
+
+  /** Antwort auf eine Frage: speichern und weiter, bei „Nein“ fällt die nächste Seite weg (erst nach dem Neuzeichnen blättern) */
+  const answer = (e: TourExtra, yes: boolean) => {
+    setAnswers((a) => ({ ...a, [e]: yes }));
+    if (e !== 'visitenkarte' && currentUserId) setExtraShown(currentUserId, e, yes);
+    const target = page + 1;
+    setTimeout(() => goTo(target), 0);
+  };
+  const question = tourSteps[page]?.kind === 'question' ? tourSteps[page] : undefined;
 
   // Im Browser blättern die Pfeiltasten vor und zurück; der Fokus bleibt auf „Weiter“ (Daria, 28.10.2026).
   // Escape beendet die Tour wie das X (Daria, 27.11.2026).
@@ -165,6 +191,15 @@ export default function Tour() {
                   />
                 </ScrollView>
               )
+            ) : step.kind === 'question' && step.extra ? (
+              <ScrollView style={styles.flex} contentContainerStyle={styles.feedback}>
+                {<KaterCircle size={64} />}
+                <Text style={styles.title} accessibilityRole="header">
+                  {step.title}
+                </Text>
+                <Text style={styles.body}>{step.text}</Text>
+                {answers[step.extra] !== undefined ? <Notice message={answerNotice(step.extra, answers[step.extra] === true)} /> : null}
+              </ScrollView>
             ) : step.kind === 'features' ? (
               <ScrollView style={styles.flex} contentContainerStyle={styles.feedback}>
                 {<KaterCircle size={64} />}
@@ -220,12 +255,29 @@ export default function Tour() {
             whyDisabled={() => !sending && explain('Noch keine Antwort', 'Wähle eine Antwort oder schreib etwas unter „Anderes“. Oder beende die Tour oben mit dem X.')}
             onPress={send}
           />
+        ) : question?.extra ? (
+          <>
+            <Button label={question.extra === 'visitenkarte' ? 'Ja, zeig mir wie' : 'Ja, einschalten'} onPress={() => answer(question.extra!, true)} />
+            <Button label={question.extra === 'visitenkarte' ? 'Nein, danke' : 'Nein, ausschalten'} variant="secondary" onPress={() => answer(question.extra!, false)} />
+          </>
         ) : (
           <Button autoFocus label={last ? 'Los geht’s' : 'Weiter'} icon="this-way" onPress={() => (last ? finish() : goTo(page + 1))} />
         )}
       </ActionBar>
     </KeyboardArea>
   );
+}
+
+type TourExtra = 'visitenkarte' | Extra;
+
+/** Was die Antwort bewirkt hat, sichtbar auf der Frage (Daria, 01.12.2026: „Sichtbar für den Nutzer muss sein, dass wir diese Funktion ab- oder einschalten“) */
+function answerNotice(e: TourExtra, yes: boolean): string {
+  if (e === 'visitenkarte')
+    return yes ? 'Auf der nächsten Seite siehst Du die Visitenkarte.' : 'Ein Schaufenster mit Visitenkarte kannst Du jederzeit in Deinem Konto anlegen.';
+  const name = e === 'weiterposten' ? t('Weiterposten') : t('Kalender');
+  return yes
+    ? t('{name} ist eingeschaltet. Ausschalten kannst Du es unter Dein Konto › Funktionen.', { name })
+    : t('{name} ist ausgeschaltet. Einschalten kannst Du es jederzeit unter Dein Konto › Funktionen.', { name });
 }
 
 /**

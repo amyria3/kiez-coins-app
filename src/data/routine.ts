@@ -1,4 +1,4 @@
-import { useRoutineShown, useRoutineStandardSaved } from './features';
+import { useExtrasShown, useRoutineShown, useRoutineStandardSaved } from './features';
 import { useFeature } from './unlock';
 import { useStore } from './store';
 
@@ -37,11 +37,19 @@ export function useCalendarAvailable(): boolean {
 }
 
 /**
- * Kalender an: verfügbar und Routine nicht ausgeblendet. Seit 2026-11-13 hat jeder Kalender und der Export einen
- * eigenen Schalter unter Funktionen › Kalender (Daria); einen Schalter für den ganzen Kalender gibt es nicht mehr.
+ * Kalender eingeschaltet: verfügbar und in der Einführung nicht mit „Nein, danke“ abgelehnt (Daria, 01.12.2026).
+ * Dafür gibt es unter Funktionen › Kalender wieder einen Schalter für den ganzen Kalender; darunter hat jeder
+ * Kalender und der Export seinen eigenen (Daria, 2026-11-13).
  */
-export function useCalendarEnabled(): boolean {
+export function useCalendarOn(): boolean {
   const available = useCalendarAvailable();
+  const shown = useExtrasShown().kalender;
+  return available && shown;
+}
+
+/** Kalender an: eingeschaltet und Routine nicht ausgeblendet */
+export function useCalendarEnabled(): boolean {
+  const on = useCalendarOn();
   const routine = useRoutineShown();
-  return available && routine;
+  return on && routine;
 }

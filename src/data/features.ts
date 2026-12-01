@@ -98,7 +98,15 @@ type Saved = {
   katerSounds?: Partial<KaterSounds>;
   /** Bis 2026-11-13: Kalender ausgeschaltet. Ersetzt durch einen Schalter je Kalender und für den Export (Server). */
   calendarHidden?: boolean;
+  /** Mit „Nein, danke“ in der Einführung abgelehnte Funktionen (Daria, 01.12.2026), einschaltbar unter Funktionen */
+  extrasOff?: Partial<Record<Extra, boolean>>;
 };
+
+/**
+ * Funktionen, nach denen die Einführung direkt vor ihrer Seite fragt (Daria, 01.12.2026). „Nein, danke“ blendet die
+ * Seite und die Funktion aus; unter Dein Konto › Funktionen lässt sie sich wieder einschalten. Standard: an.
+ */
+export type Extra = 'weiterposten' | 'kalender';
 
 /** Feeds, in denen sich Bilder und Textposts abschalten lassen */
 export type PostFeed = 'kiez' | 'everywhere';
@@ -271,6 +279,16 @@ export function useKaterSounds(): KaterSounds {
 }
 /** Für Stellen außerhalb von React, z. B. einen Laut aus einem Timer */
 export const katerSoundsNow = (): KaterSounds => katerSoundsOf(saved);
+
+export function setExtraShown(userId: string, key: Extra, show: boolean) {
+  store(userId, { ...saved, extrasOff: { ...saved.extrasOff, [key]: !show } });
+}
+
+/** Ob eine Funktion aus der Einführung an ist (nicht mit „Nein, danke“ abgelehnt) */
+export function useExtrasShown(): Record<Extra, boolean> {
+  useModes();
+  return { weiterposten: !saved.extrasOff?.weiterposten, kalender: !saved.extrasOff?.kalender };
+}
 
 export function useRoutineShown(): boolean {
   useModes();

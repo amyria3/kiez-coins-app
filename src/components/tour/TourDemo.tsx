@@ -10,15 +10,22 @@ import { Segments } from '../FeedHeader';
 import { PhotoPicker, SwitchRow } from '../Form';
 import { RunningBeforeAfter } from '../BeforeAfterTimer';
 import { TagTextField } from '../compose/BeforeAfterForm';
+import { TypeSwitch } from '../compose/TypeSwitch';
+import { CrosspostCard } from '../compose/CrosspostRow';
 import { Cat } from '../icons/Brand';
 import { CameraButton } from '../TabBar';
 import { RewardField, type RewardValue } from '../compose/RewardField';
 import { DemoTaskCard } from '../RoutineList';
+import { DigitalCard } from '../showcase/DigitalCard';
+import { RoutineCalendar, ShortList } from '../routine/calendar';
 import { Text } from '../T';
 import { sampleChallenges, sampleUsers } from '../../data/sample';
 import { t } from '../../data/texts';
 import type { Challenge } from '../../data/types';
-import type { Reminder } from '../../data/reminders';
+import { addDays, localDate, type Reminder } from '../../data/reminders';
+import type { CalendarEvent } from '../../data/calendar';
+import type { Showcase } from '../../data/showcase';
+import type { LivePlatform } from '../../data/crosspost';
 import { themed, color, radius, space, text, groundStyle } from '../../theme/tokens';
 
 /**
@@ -37,7 +44,7 @@ export function TourDemo({ stepKey }: { stepKey: string }) {
     case 'me-challenge':
       return <MeDemo />;
     case 'we-challenge':
-      return <AcceptDemo sampleId="igelnest" />;
+      return <CreateDemo />;
     case 'annehmen':
       return <AcceptDemo sampleId="gruenstreifen-malibu" />;
     case 'coins':
@@ -54,6 +61,12 @@ export function TourDemo({ stepKey }: { stepKey: string }) {
       return <RoutineDemo />;
     case 'schaufenster':
       return <ShowcaseDemo />;
+    case 'visitenkarte':
+      return <CardDemo />;
+    case 'weiterposten':
+      return <CrosspostDemo />;
+    case 'kalender-abo':
+      return <CalendarDemo />;
     default:
       return <Cat mood="high" height={120} />;
   }
@@ -259,6 +272,50 @@ function PostDemo() {
   );
 }
 
+/** Beitragstypen wie beim Erstellen im Kiez (ComposeSheet) */
+const TYPE_OPTIONS = [
+  { key: 'text', label: 'Text' },
+  { key: 'photo', label: 'Bild' },
+  { key: 'before_after', label: 'Me-Challenge' },
+  { key: 'individual', label: 'We-Challenge' },
+] as const;
+
+/**
+ * We-Challenge erstellen (Daria, 01.12.2026): Typ „We-Challenge“ wählen, Fotofeld mit Titel und #vorher,
+ * „Veröffentlichen“, Beitrag. Annehmen zeigt die Seite danach (`AcceptDemo`).
+ */
+function CreateDemo() {
+  const [step, setStep] = useState(0);
+  const c = sample('garten-kuf', { bountyAmount: undefined });
+  if (!c) return null;
+  if (step < 2) {
+    return (
+      <Demo cue={step === 0 ? 'Wähle „We-Challenge“' : 'Foto und Titel sind schon da. Veröffentliche die We-Challenge'}>
+        <Pad>
+          <NextStep on={step === 0}>
+            <TypeSwitch options={TYPE_OPTIONS} value={step === 0 ? 'photo' : 'individual'} onChange={(k) => k === 'individual' && setStep(1)} />
+          </NextStep>
+          {step === 1 ? (
+            <>
+              <DemoPhoto photo={c.image} title={c.title} />
+              <TagTextField label="Beschreibung" tag="#vorher" value={c.text} onChangeText={noop} maxLength={500} mentions={false} />
+              <NextStep on>
+                <Button label="Veröffentlichen" onPress={() => setStep(2)} />
+              </NextStep>
+            </>
+          ) : null}
+        </Pad>
+      </Demo>
+    );
+  }
+  return (
+    <Demo cue="So sieht Dein Kiez die We-Challenge">
+      <Post challenge={c} />
+      <Done onAgain={() => setStep(0)}>Gepostet! Jetzt können andere mit anpacken.</Done>
+    </Demo>
+  );
+}
+
 /** Me-Challenge wie in der App: Vorher-Foto, „Vorher posten“, „Timer starten“, „Nachher aufnehmen“, „Abschließen und posten“. */
 function MeDemo() {
   const [step, setStep] = useState(0);
@@ -456,21 +513,25 @@ const MODE_TABS = [
 ] as const;
 type Mode = (typeof MODE_TABS)[number]['key'];
 
-/** Privat: Umschalter wie im Feed, der Hinweis darunter wechselt mit. Der Ring zeigt auf den Umschalter, bis „Privat“ gewählt ist. */
+/**
+ * Umschalter wie im Feed, der Hinweis darunter wechselt mit (Daria, 01.12.2026: alle Optionen zeigen).
+ * Der Ring bleibt am Umschalter, bis jede Option einmal gewählt ist.
+ */
 function PrivateDemo() {
   const [mode, setMode] = useState<Mode>('kiez');
-  const [seen, setSeen] = useState(false);
+  const [seen, setSeen] = useState<Mode[]>(['kiez']);
+  const all = MODE_TABS.every((m) => seen.includes(m.key));
   const c = sample('privat-garten', mode === 'private' ? {} : { private: undefined, text: '' });
   return (
-    <Demo cue={seen ? 'Diesen Beitrag siehst nur Du' : 'Tippe auf „Privat“'}>
+    <Demo cue={all ? 'Jetzt kennst Du alle drei' : 'Tippe auf jede Option'}>
       <Pad>
-        <NextStep on={!seen}>
+        <NextStep on={!all}>
           <Segments
             tabs={[...MODE_TABS]}
             selectedKey={mode}
             onChange={(k) => {
               setMode(k as Mode);
-              if (k === 'private') setSeen(true);
+              setSeen((s) => (s.includes(k as Mode) ? s : [...s, k as Mode]));
             }}
           />
         </NextStep>
@@ -549,6 +610,129 @@ function ShowcaseDemo() {
   );
 }
 
+/** Beispiel-Schaufenster für die Visitenkarte, dasselbe Café wie auf der Seite Schaufenster */
+const CARD_SAMPLE: Showcase = {
+  id: 'demo-kiezblick',
+  groupId: 'demo',
+  name: 'Café Kiezblick',
+  slug: 'kiezblick',
+  services: 'Kaffee, Kuchen und Kiezgespräche',
+  servicesCollapsed: false,
+  kiez: 'Schönefeld, Leipzig',
+  address: 'Radebergerstr. 12, 04188 Leipzig',
+  email: 'hallo@kiezblick.de',
+  links: ['https://kiezblick.de', 'https://instagram.com/kiezblick'],
+  openingHours: 'Di bis So 9 bis 18 Uhr',
+  termsReady: false,
+  seoReady: false,
+  bookingReady: false,
+  paymentLinks: [],
+  paymentReady: false,
+  visibility: 'public',
+  paid: false,
+  switches: { online: true, posten: true, mehr: true },
+  inviteCode: '',
+};
+
+/** Visitenkarte (Daria, 01.12.2026): die echte Karte (DigitalCard) mit Beispieldaten, darunter der Hauptknopf wie in CardActions. */
+function CardDemo() {
+  const [shared, setShared] = useState(false);
+  return (
+    <Demo cue={shared ? 'Geteilt' : 'Teile Deine Karte'}>
+      <Pad>
+        <DigitalCard showcase={CARD_SAMPLE} onPress={noop} />
+      </Pad>
+      {shared ? (
+        <Done onAgain={() => setShared(false)}>Wer den Link oder den QR-Code hat, sieht Deine Karte.</Done>
+      ) : (
+        <Pad>
+          <NextStep on>
+            <Button label="Digitale Visitenkarte teilen" onPress={() => setShared(true)} />
+          </NextStep>
+        </Pad>
+      )}
+    </Demo>
+  );
+}
+
+/**
+ * Weiterposten als Ablauf (Daria, 01.12.2026: „weniger Einstellungen als den Prozess des Crosspostens“): Post mit
+ * der Karte „Weiterposten“ aus dem Erstellen-Blatt, eine Plattform lässt sich für diesen Post abwählen,
+ * „Veröffentlichen“, dann der Post und wohin er gegangen ist. Nichts wird gesendet.
+ */
+const CROSSPOST_SAMPLE: { key: LivePlatform; label: string; handle: string }[] = [
+  { key: 'bluesky', label: 'BlueSky', handle: '@kiezblick.bsky.social' },
+  { key: 'mastodon', label: 'Mastodon', handle: '@kiezblick@mastodon.social' },
+];
+function CrosspostDemo() {
+  const [off, setOff] = useState<LivePlatform[]>([]);
+  const [posted, setPosted] = useState(false);
+  const c = sample('igelnest');
+  if (!c) return null;
+  const to = CROSSPOST_SAMPLE.filter((p) => !off.includes(p.key)).map((p) => p.label);
+  if (posted) {
+    return (
+      <Demo cue="Gepostet">
+        <Post challenge={c} />
+        <Done
+          onAgain={() => {
+            setOff([]);
+            setPosted(false);
+          }}
+        >
+          {to.length ? t('Dein Post steht jetzt auch bei {to}.', { to: to.join(` ${t('und')} `) }) : 'Dein Post steht nur in KiezCoins.'}
+        </Done>
+      </Demo>
+    );
+  }
+  return (
+    <Demo cue="Dein Post geht auch an diese Netzwerke. Veröffentliche ihn">
+      <Pad>
+        <DemoPhoto photo={c.image} title={c.title} />
+        <CrosspostCard platforms={CROSSPOST_SAMPLE} off={off} onChange={setOff} />
+        <NextStep on>
+          <Button label="Veröffentlichen" onPress={() => setPosted(true)} />
+        </NextStep>
+      </Pad>
+    </Demo>
+  );
+}
+
+/**
+ * Kalender (Daria, 01.12.2026: „Hier will ich sehen, wie der Kalender aussieht“): der echte Monat der Routine und
+ * die nächsten drei Tage, erst nur mit einer Aufgabe. Schaltet man Google ein, kommen die Termine dazu. Nur zum
+ * Ansehen: Tippen auf Tage ändert hier nichts, denn der gewählte Tag gilt sonst auch im Feed.
+ */
+const CALENDAR_TASK: Reminder[] = [{ id: 'tour-kalender', want: 'Larisa anrufen', perWeek: 1, doneThisWeek: 0, doneToday: false }];
+function calendarEvents(): CalendarEvent[] {
+  const at = (days: number, time: string) => `${localDate(addDays(days, new Date()))}T${time}:00`;
+  return [
+    { id: 'tour-1', title: 'Zahnarzt', start: at(0, '16:30'), allDay: false, calendar: 'Google' },
+    { id: 'tour-2', title: 'Chorprobe', start: at(1, '19:00'), allDay: false, calendar: 'Google' },
+    { id: 'tour-3', title: 'Geburtstag Mia', start: localDate(addDays(2, new Date())), allDay: true, calendar: 'Google' },
+    { id: 'tour-4', title: 'Elternabend', start: at(6, '18:00'), allDay: false, calendar: 'Google' },
+  ];
+}
+function CalendarDemo() {
+  const [google, setGoogle] = useState(false);
+  const events = google ? calendarEvents() : [];
+  return (
+    <Demo cue={google ? 'Deine Google-Termine stehen jetzt in Deiner Routine' : 'Schalte Google ein'}>
+      <Pad>
+        <NextStep on={!google}>
+          <View style={styles.rows}>
+            <SwitchRow label="Google" value={google} onValueChange={setGoogle} />
+          </View>
+        </NextStep>
+        <View pointerEvents="none">
+          <RoutineCalendar list={CALENDAR_TASK} events={events} saved={[]} variant="month" dayBar={false} head />
+          <ShortList list={CALENDAR_TASK} events={events} saved={[]} />
+        </View>
+      </Pad>
+    </Demo>
+  );
+}
+
 const styles = themed(() => StyleSheet.create({
   shop: { gap: space[4] },
   shopName: { ...text.headline, color: color.text.primary },
@@ -570,6 +754,8 @@ const styles = themed(() => StyleSheet.create({
   ringPost: { left: space[16] - 5, right: space[16] - 5 },
   demo: { gap: space[16], width: '100%' },
   center: { alignItems: 'center', paddingVertical: space[24] },
+  // Schalterliste im Ring: Abstand nach innen, damit Name und Schalter den Ring nicht berühren
+  rows: { paddingHorizontal: space[12] },
   pad: { paddingHorizontal: space[16], gap: space[12] },
   cue: { ...text.body, color: color.text.secondary, textAlign: 'center', paddingHorizontal: space[16] },
   reward: { gap: space[12] },
