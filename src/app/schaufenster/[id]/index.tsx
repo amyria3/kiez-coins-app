@@ -46,7 +46,7 @@ import { t } from '../../../data/texts';
 import { useGoBack } from '../../../lib/goBack';
 import { openInMaps, openLink, sharePlace } from '../../../lib/places';
 import { shareLink } from '../../../lib/share';
-import { themed, color, radius, shapes, size, space, text } from '../../../theme/tokens';
+import { themed, color, fields, radius, shapes, size, space, text } from '../../../theme/tokens';
 import { FEED_WALL_WIDTH, useDesktop, usePageGutter } from '../../../theme/layout';
 import { useDesktopContentWidth } from '../../../components/DesktopNav';
 import { useLook } from '../../../theme/look';
@@ -202,9 +202,8 @@ export default function ShowcaseScreen() {
               { label: 'Einstellungen', onPress: () => router.push('/schaufenster') },
             ]
           : []),
-        // Das Schaufenster als Digitale Visitenkarte weitergeben. Die Druckbare Visitenkarte steht nur noch auf der
-        // Verwaltungsseite: Hier am Schaufenster erwartet sie niemand (Daria, 01.12.2026).
-        { label: 'Als Digitale Visitenkarte teilen', onPress: () => router.push({ pathname: '/schaufenster/[id]/visitenkarte', params: { id: s.id, von: 'verwaltung' } }) },
+        // „Digitale Visitenkarte“ steht nicht mehr hier, sondern in der Reihe zum Weitergeben unter dem Kurztext:
+        // Verwalten und Weitergeben sind zwei Tätigkeiten (Daria, 01.12.2026)
       ]
     : [];
   // Drei Punkte an den einzelnen Teilen (Daria, 01.12.2026): Bearbeitet wird dort, wo etwas steht. „Bearbeiten“ öffnet
@@ -248,17 +247,21 @@ export default function ShowcaseScreen() {
             // Kiez darunter auf der Linie des Namens. Der Ring von 6 px liegt im Kreis, deshalb rechnen die Abstände ihn ab.
             <View>
               <ShowcaseCover image={s.cover} style={[styles.cover, styles.coverDesk]} />
+              {/* Name und Kiez als ein Block neben dem Teil des Logos unter dem Bild, unten bündig mit dem Logo (Daria,
+                  01.12.2026: „Layout, irgendwie nicht stimmig“; vorher hing der Kiez unter dem Logo) */}
               <View style={styles.whoDesk}>
                 <ShowcaseLogo image={s.logo} size={LOGO_DESK + 2 * RING} style={styles.logoDesk} tone={{ circle: color.showcaseCards.event, mask: color.showcaseCards.ink }} />
-                <Text noTranslate style={[styles.name, styles.nameDesk]}>
-                  {s.name}
-                </Text>
+                <View style={styles.nameDesk}>
+                  <Text noTranslate style={styles.name}>
+                    {s.name}
+                  </Text>
+                  {s.kiez ? (
+                    <Text noTranslate style={styles.kiez}>
+                      {s.kiez}
+                    </Text>
+                  ) : null}
+                </View>
               </View>
-              {s.kiez ? (
-                <Text noTranslate style={[styles.kiez, styles.kiezDesk]}>
-                  {s.kiez}
-                </Text>
-              ) : null}
             </View>
           ) : (
             <>
@@ -298,7 +301,9 @@ export default function ShowcaseScreen() {
             </View>
           ) : null}
           <View style={styles.pills}>
-            {/* Fürs Team kein Knopf hier: „Zur Gruppe“ steht im Menü „Verwalten“ (siehe `manage`) */}
+            {/* Weitergeben und Ansehen, für alle gleich gebaut; Verwalten steht nur oben rechts und unten auf der Seite
+                (Daria, 01.12.2026: „Verwalten und Teilen sind zwei verschiedene Tätigkeiten“). „Zur Gruppe“ steht im
+                Menü „Verwalten“ (siehe `manage`). */}
             {access.team ? null : access.canSee ? (
               // „<Name> folgen“, ein langer Name wird gekürzt (Daria, 2026-11-17)
               <Pill
@@ -313,9 +318,13 @@ export default function ShowcaseScreen() {
             {/* Kein „Mit {Schaufenster} anfreunden“ mehr: Freundschaft gehört zur Person, über ihr Profil (Daria,
                 2026-12-01). Nach dem Scan der Visitenkarte (?anfreunden=1) geht die Anfrage weiter an die Gründer:in. */}
             {link ? <Pill label="Teilen" onPress={() => shareLink({ title: s.name, text: s.name, url: link })} /> : null}
-            {/* Digitale Visitenkarte für alle außerhalb des Teams (2026-11-23): Kontakt speichern, Kontakt schicken */}
-            {link && !access.team ? (
-              <Pill label="Digitale Visitenkarte" onPress={() => router.push({ pathname: '/schaufenster/[id]/visitenkarte', params: { id: s.id, von: 'schaufenster' } })} />
+            {/* Digitale Visitenkarte (2026-11-23): Besucher speichern oder schicken den Kontakt, das Team gibt sie weiter.
+                Fürs Team stand sie im Menü „Verwalten“; Weitergeben gehört aber in diese Reihe (Daria, 01.12.2026) */}
+            {link ? (
+              <Pill
+                label="Digitale Visitenkarte"
+                onPress={() => router.push({ pathname: '/schaufenster/[id]/visitenkarte', params: { id: s.id, von: access.team ? 'verwaltung' : 'schaufenster' } })}
+              />
             ) : null}
           </View>
         </View>
@@ -868,12 +877,13 @@ const styles = themed(() => StyleSheet.create({
   posterFill: { flexGrow: 1 },
   coverDesk: { aspectRatio: undefined, height: 220 },
   // Kreis 40 px im Bild (Oberkante des Rings 46), links 24 px eingerückt, Name 24 px neben dem Kreis
-  whoDesk: { flexDirection: 'row', alignItems: 'flex-end', marginTop: -(40 + RING), paddingLeft: INSET_DESK - RING, gap: space[24] - RING },
+  whoDesk: { flexDirection: 'row', alignItems: 'flex-start', marginTop: -(40 + RING), paddingLeft: INSET_DESK - RING, gap: space[24] - RING },
   logoDesk: { borderWidth: RING, borderColor: color.bg.screen },
   // Unterkante des Namens auf der Unterkante des Kreises, nicht des Rings
-  nameDesk: { flex: 1, minWidth: 0, marginBottom: RING },
+  // Der Block beginnt 12 unter dem Bild; einzeilig endet der Kiez auf der Unterkante des Logos, ein langer Name
+  // wächst nach unten statt ins Bild
+  nameDesk: { flex: 1, minWidth: 0, gap: space[2], paddingTop: 40 + RING + space[12] },
   // Kiez auf der Linie des Namens, 8 px unter dem Kreis
-  kiezDesk: { marginLeft: INSET_DESK + LOGO_DESK + space[24], marginTop: space[8] - RING },
   // Rechts Platz fürs Logo, der Name läuft nie darunter
   nameBlock: { gap: space[2], paddingRight: LOGO + space[12] },
   name: { ...text.display, color: color.text.primary },
@@ -901,8 +911,10 @@ const styles = themed(() => StyleSheet.create({
   pillFilled: { backgroundColor: color.showcaseCards.action ?? color.showcaseCards.event, maxWidth: '100%' },
   pillName: { flexShrink: 1 },
   // Zweitrangig: Rand und Schrift in der Signalfarbe (Daria, 2026-11-17)
-  pillOutline: { borderWidth: 1.5, borderColor: color.showcaseCards.secondaryOnDark },
-  pillText: { ...text.label, color: color.showcaseCards.secondaryOnDark },
+  // Form wie die Pillen „Andere Schaufenster zeigen“ und „Gruppe verwalten“ (BadgeButton): gleiche Linie und Schrift.
+  // Vorher fetter und mit dickerem Rand (Daria, 01.12.2026: „wieso diese Button-Form? Inkonsistent?“)
+  pillOutline: { borderWidth: fields.line, borderColor: color.showcaseCards.secondaryOnDark },
+  pillText: { ...text.body, color: color.showcaseCards.secondaryOnDark },
   pillTextFilled: { color: color.showcaseCards.onAction ?? color.showcaseCards.ink },
   buttons: { gap: space[8] },
   // Höhe nach Inhalt wie die Karten in Routine (Daria, 2026-11-17)
