@@ -6,7 +6,7 @@ import { Image } from 'expo-image';
 
 import { beforeAfterDuration, formatHoursMinutes, formatRelative } from '../data/format';
 import { t } from '../data/texts';
-import type { ImageSource } from '../data/types';
+import { editsDirectly, type ImageSource } from '../data/types';
 import { useCanShare, useShareChallenge } from '../data/shareChallenge';
 
 import { themed, color, font, motion, photoTag, radius, size, space, stroke, text, withAlpha, groundStyle } from '../theme/tokens';
@@ -172,8 +172,16 @@ function Actions({ challenge, onPress, onCommentPress, onLike, onManage, end }: 
   const actIcon = frameActions?.icon ?? size.icon;
   const actInk = frameActions?.ink ?? color.text.primary;
   const countStyle = frameActions ? [styles.count, { color: frameActions.ink }] : styles.count;
-  const manage = onManage && true ? (
-    <IconButton icon="settings" iconSize={actIcon} iconColor={frameActions?.ink} accessibilityLabel={t('Deine Posts verwalten')} onPress={onManage} />
+  // Stift, wenn der Knopf ins Formular führt, sonst Zahnrad zu „Meine Posts“ (Daria, 01.12.2026, editsDirectly)
+  const edit = editsDirectly(challenge);
+  const manage = onManage ? (
+    <IconButton
+      icon={edit ? 'pencil' : 'settings'}
+      iconSize={actIcon}
+      iconColor={frameActions?.ink}
+      accessibilityLabel={edit ? t('Post bearbeiten') : t('Deine Posts verwalten')}
+      onPress={onManage}
+    />
   ) : null;
   return (
     <View style={styles.actions}>

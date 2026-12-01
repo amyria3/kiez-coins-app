@@ -376,13 +376,6 @@ export default function ChallengeDetail() {
             {canManage ? (
               <>
                 <MenuItem
-                  label="Bearbeiten"
-                  onPress={() => {
-                    setMenuOpen(false);
-                    router.push(`/challenge/${challenge.id}/edit`);
-                  }}
-                />
-                <MenuItem
                   label="Schließen"
                   tone="signal"
                   onPress={() => {
@@ -457,6 +450,18 @@ export default function ChallengeDetail() {
         <View style={styles.statusRow}>
           <StatusBadge status={challenge.status} challenge={challenge} photo={isPhoto && !isBeforeAfter} beforeAfter={isBeforeAfter} textOnly={!!textPages} />
           <Text style={[styles.caption, styles.flex]}>{running ? formatRelative(challenge.createdAt) : ''}</Text>
+          {/* Stift für Bearbeiten neben den drei Punkten, solange der Post sich bearbeiten lässt (Daria, 01.12.2026:
+              „Also Stift und die drei Punkte“). „Bearbeiten“ steht dann nicht noch einmal im Menü. */}
+          {canManage ? (
+            <IconButton
+              icon="pencil"
+              iconSize={size.icon}
+              iconColor={color.text.secondary}
+              accessibilityLabel={t('Post bearbeiten')}
+              onPress={() => router.push(`/challenge/${challenge.id}/edit`)}
+              style={styles.edit}
+            />
+          ) : null}
           <View ref={menuButtonRef} collapsable={false}>
             {isAuthor || (challenge.status !== 'draft' && challenge.status !== 'deleted') ? (
               // Drei Punkte für die eigene wie für eine fremde Challenge (Daria, 01.12.2026): Das Zahnrad steht nur dort,
@@ -783,6 +788,8 @@ const styles = themed(() => StyleSheet.create({
   statusRow: { flexDirection: 'row', alignItems: 'center', gap: space[8] },
   flex: { flex: 1 },
   moreOpen: { opacity: 0.7 },
+  // Zwei 44-px-Flächen nebeneinander: etwas zusammenrücken, damit Stift und Punkte als Paar lesen
+  edit: { marginRight: -space[8] },
   // Eigene Ebene: Sonst liegen Blur und Tönung im Web über den Einträgen
   menuItem: { position: 'relative', minHeight: size.touchTarget, justifyContent: 'center', paddingHorizontal: space[16] },
   menuDivider: { borderBottomWidth: stroke.ultraThin, borderBottomColor: color.line.hairline },
