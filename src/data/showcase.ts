@@ -54,7 +54,7 @@ export type Showcase = {
   imprint?: string;
   /** AGB, formatierbarer Text (Migration 20261111000100); nur über loadShowcase geladen */
   terms?: string;
-  /** AGB sind geladen: Nur dann speichert das Formular sie */
+  /** Angaben sind geladen (loadDetails, auch Services, Links, Zeiten, Impressum): Nur dann speichert das Formular */
   termsReady: boolean;
   /** Titel und Beschreibung für Suchmaschinen (Migration 20261111000200); leer erzeugt api/s.mjs beides selbst */
   seoTitle?: string;
@@ -97,7 +97,7 @@ export type ShowcaseAccess = {
   /** Sieht Posts und Termine */
   canSee: boolean;
   following: boolean;
-  /** Eigene Anfrage bei „nur für Eingeladene“ */
+  /** Eigene Anfrage bei „Auf Anfrage“ */
   request?: 'requested' | 'accepted';
 };
 
@@ -133,23 +133,20 @@ type Row = {
   logo_path: string | null;
   cover_path: string | null;
   about: string | null;
-  services: string | null;
   services_collapsed: boolean | null;
   bg_color: string | null;
   kiez: string | null;
-  website: string | null;
-  links: string[] | null;
-  opening_hours: string | null;
-  imprint: string | null;
   visibility: Visibility;
   plan_until: string | null;
 };
 
 /**
  * Lesbare Spalten (Migration 20261110000600): Adresse, Ort und Einladungscode liefert nur showcase_private,
- * damit Menschen ohne Zugang sie nicht sehen.
+ * damit Menschen ohne Zugang sie nicht sehen. Services, Links, Öffnungszeiten, Impressum, AGB, Buchungs- und
+ * Zahlungslinks liefert `showcase_details` (loadDetails), seit „Auf Anfrage“ auch diese Angaben versteckt
+ * (Daria, 2026-12-01, Migration 20261201000300).
  */
-const COLUMNS = 'id, group_id, name, slug, logo_path, cover_path, about, services, services_collapsed, bg_color, kiez, website, links, opening_hours, imprint, visibility, plan_until';
+const COLUMNS = 'id, group_id, name, slug, logo_path, cover_path, about, services_collapsed, bg_color, kiez, visibility, plan_until';
 type Private = { address: string | null; lat: number | null; lng: number | null; email: string | null; phone?: string | null; invite_code: string | null } | null;
 
 const toShowcase = (r: Row): Showcase => ({
@@ -160,13 +157,10 @@ const toShowcase = (r: Row): Showcase => ({
   logo: photoUrl(r.logo_path),
   cover: photoUrl(r.cover_path),
   about: r.about ?? undefined,
-  services: r.services ?? undefined,
   servicesCollapsed: !!r.services_collapsed,
   bgColor: r.bg_color ?? undefined,
   kiez: r.kiez ?? undefined,
-  links: r.links?.length ? r.links : r.website ? [r.website] : [],
-  openingHours: r.opening_hours ?? undefined,
-  imprint: r.imprint ?? undefined,
+  links: [],
   visibility: r.visibility,
   paid: !!r.plan_until && (r.plan_until === 'infinity' || new Date(r.plan_until).getTime() > Date.now()),
   switches: ALL_ON,
@@ -178,12 +172,44 @@ const toShowcase = (r: Row): Showcase => ({
   paymentReady: false,
 });
 
-/** AGB laden; klappt das nicht, bleibt das Schaufenster ohne AGB */
-async function loadTerms(showcase: Showcase): Promise<void> {
-  const { data, error } = await supabase.from('showcases').select('terms').eq('id', showcase.id).maybeSingle();
-  if (error) return;
+type DetailsRow = {
+  services?: string | null;
+  website?: string | null;
+  links?: string[] | null;
+  opening_hours?: string | null;
+  imprint?: string | null;
+  terms?: string | null;
+  booking_url?: string | null;
+  payment_links?: unknown;
+};
+const DETAIL_COLUMNS = 'services, website, links, opening_hours, imprint, terms, booking_url, payment_links';
+
+/**
+ * Angaben laden: Services, Links, Öffnungszeiten, Impressum, AGB, Buchungs- und Zahlungslinks (Daria, 2026-12-01,
+ * „Auf Anfrage“). `showcase_details` gibt sie nur an Team und Gäste, sonst bleibt alles leer. Fehlt die Funktion noch
+ * (Migration 20261201000300), liest die App die Spalten direkt wie bisher. Bei einem Fehler bleiben die Felder
+ * „nicht geladen“, damit das Formular nichts überschreibt.
+ */
+async function fetchDetails(id: string): Promise<DetailsRow | null> {
+  const rpc = await supabase.rpc('showcase_details', { p_showcase: id });
+  if (!rpc.error) return (rpc.data as DetailsRow | null) ?? {};
+  const direct = await supabase.from('showcases').select(DETAIL_COLUMNS).eq('id', id).maybeSingle();
+  return direct.error ? null : ((direct.data as DetailsRow | null) ?? {});
+}
+
+async function loadDetails(showcase: Showcase): Promise<void> {
+  const d = await fetchDetails(showcase.id);
+  if (!d) return;
+  showcase.services = d.services ?? undefined;
+  showcase.links = d.links?.length ? d.links : d.website ? [d.website] : [];
+  showcase.openingHours = d.opening_hours ?? undefined;
+  showcase.imprint = d.imprint ?? undefined;
+  showcase.terms = d.terms ?? undefined;
   showcase.termsReady = true;
-  showcase.terms = (data as { terms: string | null } | null)?.terms ?? undefined;
+  showcase.bookingUrl = d.booking_url ?? undefined;
+  showcase.bookingReady = true;
+  showcase.paymentLinks = cleanPaymentLinks(d.payment_links);
+  showcase.paymentReady = true;
 }
 
 /** Titel und Beschreibung für Suchmaschinen laden; klappt das nicht, bleiben sie unverändert */
@@ -194,28 +220,6 @@ async function loadSeo(showcase: Showcase): Promise<void> {
   showcase.seoReady = true;
   showcase.seoTitle = row?.seo_title ?? undefined;
   showcase.seoDescription = row?.seo_description ?? undefined;
-}
-
-/**
- * Buchungslink laden (Migration 20261118000600). Eigene Abfrage wie die AGB: Fehlt die Spalte noch, lädt das
- * Schaufenster trotzdem, nur ohne Buchungslink.
- */
-async function loadBooking(showcase: Showcase): Promise<void> {
-  const { data, error } = await supabase.from('showcases').select('booking_url').eq('id', showcase.id).maybeSingle();
-  if (error) return;
-  showcase.bookingReady = true;
-  showcase.bookingUrl = (data as { booking_url: string | null } | null)?.booking_url ?? undefined;
-}
-
-/**
- * Zahlungslinks laden (Migration 20261123000300). Eigene Abfrage wie der Buchungslink: Fehlt die Spalte noch, lädt das
- * Schaufenster trotzdem, nur ohne Zahlungslinks.
- */
-async function loadPayments(showcase: Showcase): Promise<void> {
-  const { data, error } = await supabase.from('showcases').select('payment_links').eq('id', showcase.id).maybeSingle();
-  if (error) return;
-  showcase.paymentReady = true;
-  showcase.paymentLinks = cleanPaymentLinks((data as { payment_links: unknown } | null)?.payment_links);
 }
 
 // ---------- Anfreunden über das Schaufenster (Daria, 2026-11-17, Migration 20261117000500) ----------
@@ -259,9 +263,9 @@ export async function setShowcaseFunction(id: string, key: keyof ShowcaseFunctio
  * Spalte fehlt (Migration 20261118000600) oder nichts zurückkommt; dann blendet die App den Schalter aus.
  */
 export async function loadBookingUrl(id: string): Promise<string | null | undefined> {
-  const { data, error } = await supabase.from('showcases').select('booking_url').eq('id', id).maybeSingle();
-  if (error || !data) return undefined;
-  return (data as { booking_url: string | null }).booking_url ?? null;
+  const d = await fetchDetails(id);
+  if (!d || !('booking_url' in d)) return undefined;
+  return d.booking_url ?? null;
 }
 
 /** Buchungslink sofort speichern, `null` entfernt ihn; false bei einem Fehler */
@@ -275,9 +279,9 @@ export async function setBookingUrl(id: string, url: string | null): Promise<boo
  * `undefined` solange die Spalte fehlt (Migration 20261123000300) oder nichts zurückkommt; dann fehlt der Schalter.
  */
 export async function loadPaymentLinks(id: string): Promise<PaymentLink[] | undefined> {
-  const { data, error } = await supabase.from('showcases').select('payment_links').eq('id', id).maybeSingle();
-  if (error || !data) return undefined;
-  return cleanPaymentLinks((data as { payment_links: unknown }).payment_links);
+  const d = await fetchDetails(id);
+  if (!d || !('payment_links' in d)) return undefined;
+  return cleanPaymentLinks(d.payment_links);
 }
 
 /** Zahlungslinks sofort speichern, eine leere Liste entfernt alle; leere Zeilen fallen weg. false bei einem Fehler */
@@ -322,9 +326,14 @@ export async function loadPublicShowcase(slug: string): Promise<Showcase | null>
     data = res.data;
   }
   if (!data) return null;
-  const r = data as Omit<Row, 'group_id' | 'visibility' | 'plan_until'> & { address: string | null; email: string | null; phone?: string | null };
+  const r = data as Omit<Row, 'group_id' | 'visibility' | 'plan_until'> &
+    Pick<DetailsRow, 'services' | 'website' | 'links' | 'opening_hours' | 'imprint'> & { address: string | null; email: string | null; phone?: string | null };
   return {
     ...toShowcase({ ...r, group_id: '', visibility: 'public', plan_until: null }),
+    services: r.services ?? undefined,
+    links: r.links?.length ? r.links : r.website ? [r.website] : [],
+    openingHours: r.opening_hours ?? undefined,
+    imprint: r.imprint ?? undefined,
     address: r.address ?? undefined,
     email: r.email ?? undefined,
     phone: r.phone ?? undefined,
@@ -446,7 +455,7 @@ export async function showcaseOfGroup(groupId: string): Promise<Showcase | undef
   if (error) return null;
   if (!data) return undefined;
   const showcase = toShowcase(data as Row);
-  showcase.switches = await showcaseSwitches(showcase.id);
+  [showcase.switches] = await Promise.all([showcaseSwitches(showcase.id), loadDetails(showcase)]);
   return showcase;
 }
 
@@ -471,7 +480,7 @@ export async function loadShowcase(id: string, userId: string): Promise<{ showca
   const showcase = toShowcase(data as Row);
   await loadPrivate(showcase);
   showcase.switches = await showcaseSwitches(id);
-  await Promise.all([loadTerms(showcase), loadSeo(showcase), loadBooking(showcase), loadPayments(showcase)]);
+  await Promise.all([loadDetails(showcase), loadSeo(showcase)]);
   const [member, group, guest, follow, see] = await Promise.all([
     supabase.from('group_members').select('role, can_post_showcase').eq('group_id', showcase.groupId).eq('user_id', userId).maybeSingle(),
     supabase.from('groups').select('founder_id').eq('id', showcase.groupId).maybeSingle(),
@@ -481,6 +490,9 @@ export async function loadShowcase(id: string, userId: string): Promise<{ showca
   ]);
   const m = member.data as { role: string; can_post_showcase: boolean } | null;
   const founder = (group.data as { founder_id: string } | null)?.founder_id === userId;
+  // „Auf Anfrage“ (Daria, 2026-12-01): ohne Zugang keine Angaben. Die Datenbank gibt sie dann gar nicht heraus; das
+  // hier gilt, solange Migration 20261201000300 fehlt und die App die Spalten noch direkt liest.
+  if (see.data !== true) Object.assign(showcase, { services: undefined, links: [], openingHours: undefined, imprint: undefined, terms: undefined, bookingUrl: undefined, paymentLinks: [] });
   return {
     showcase,
     access: {
@@ -969,7 +981,7 @@ export async function myShowcases(userId: string): Promise<Showcase[]> {
   const { data } = await supabase.from('showcases').select(COLUMNS).in('group_id', ids).order('created_at');
   const founded = new Set(((members ?? []) as { group_id: string; role: string }[]).filter((m) => m.role === 'founder').map((m) => m.group_id));
   const list = ((data ?? []) as unknown as Row[]).map((r) => ({ ...toShowcase(r), founder: founded.has(r.group_id) }));
-  await Promise.all(list.flatMap((s) => [loadPrivate(s), showcaseSwitches(s.id).then((sw) => (s.switches = sw))]));
+  await Promise.all(list.flatMap((s) => [loadPrivate(s), loadDetails(s), showcaseSwitches(s.id).then((sw) => (s.switches = sw))]));
   return list;
 }
 
@@ -1008,7 +1020,10 @@ const toHit = (r: HitRow): ShowcaseHit => ({
 /** Ab so vielen Zeichen sucht der Feed */
 export const SEARCH_MIN = 2;
 
-/** Öffentliche Schaufenster finden (Daria, 2026-11-13): Name, Kiez und „Über uns“, nur `public` und online */
+/**
+ * Schaufenster finden (Daria, 2026-11-13): Name, Kiez und „Über uns“, nur online. Seit 2026-12-01 auch „auf Anfrage“
+ * (Migration 20261201000300), dann ohne Punkt auf der Karte.
+ */
 export async function searchShowcases(query: string): Promise<ShowcaseHit[]> {
   const q = query.trim();
   if (q.length < SEARCH_MIN) return [];
