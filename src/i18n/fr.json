@@ -936,8 +936,6 @@
   "Eigene Antwort": "Ta propre réponse",
   "Eigene Antworten: {title}": "Réponses libres : {title}",
   "Noch keine eigenen Antworten.": "Pas encore de réponses libres.",
-  "Alle sehen in „Was Du so machst“, wer wie viele Edensteine hat.": "Dans « Ce que tu fais », tout le monde voit combien de pierres d’Éden chacun·e a.",
-  "Alle sehen in „Was Du so machst“ nur ihre eigenen Edensteine.": "Dans « Ce que tu fais », chacun·e ne voit que ses propres pierres d’Éden.",
   "Gruppe wählen, gewählt: {name}": "Choisir un groupe, choisi : {name}",
   "Neue Gruppe erstellen": "Créer un nouveau groupe",
   "Deine Edensteine": "Tes pierres d’Éden",
@@ -1487,5 +1485,11 @@
   "Noch {n} Vorhaben offen. Du schaffst das.": "Encore {n} choses à faire. Tu vas y arriver.",
   "Noch {n} Vorhaben offen, dazu {what}. Du schaffst das.": "Encore {n} choses à faire, plus {what}. Tu vas y arriver.",
   "Noch {n} Vorhaben offen. Was heute nicht mehr klappt, darf auf morgen.": "Encore {n} choses à faire. Ce qui ne rentre plus aujourd’hui peut passer à demain.",
-  "Noch {n} Vorhaben offen, dazu {what}. Was heute nicht mehr klappt, darf auf morgen.": "Encore {n} choses à faire, plus {what}. Ce qui ne rentre plus aujourd’hui peut passer à demain."
+  "Noch {n} Vorhaben offen, dazu {what}. Was heute nicht mehr klappt, darf auf morgen.": "Encore {n} choses à faire, plus {what}. Ce qui ne rentre plus aujourd’hui peut passer à demain.",
+  "Alle in der Gruppe sehen in „Was Du so machst“, wer wie viele Edensteine hat.": "Dans « Ce que tu fais », tout le groupe voit combien de pierres d’Éden chacun·e a.",
+  "Alle in der Gruppe sehen in „Was Du so machst“ nur ihre eigenen Edensteine.": "Dans « Ce que tu fais », chaque membre du groupe ne voit que ses propres pierres d’Éden.",
+  "Eine Zeile unter dem Namen der Gruppe, für alle in der Gruppe sichtbar.": "Une ligne sous le nom du groupe, visible par tout le groupe.",
+  "Nur für die Mitglieder sichtbar": "Visible uniquement par les membres",
+  "Sichtbarkeit": "Visibilité",
+  "Name, Motto, Mitglieder, Rangliste, Aufgaben und Posts der Gruppe sehen nur die Mitglieder. Wer eine Einladung bekommt, sieht vorher den Namen. Mit Code, Link oder QR-Code tritt man ohne Anfrage bei.": "Seuls les membres voient le nom, la devise, les membres, le classement, les tâches et les posts du groupe. Qui reçoit une invitation voit d’abord le nom. Avec le code, le lien ou le QR code, on rejoint sans demande."
 }

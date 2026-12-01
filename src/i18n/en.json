@@ -932,8 +932,6 @@
   "Eigene Antwort": "Your own answer",
   "Eigene Antworten: {title}": "Own answers: {title}",
   "Noch keine eigenen Antworten.": "No own answers yet.",
-  "Alle sehen in „Was Du so machst“, wer wie viele Edensteine hat.": "Everyone sees in “What you’re up to” how many Eden stones each person has.",
-  "Alle sehen in „Was Du so machst“ nur ihre eigenen Edensteine.": "In “What you’re up to”, everyone only sees their own Eden stones.",
   "Gruppe wählen, gewählt: {name}": "Choose group, selected: {name}",
   "Neue Gruppe erstellen": "Create new group",
   "Deine Edensteine": "Your Eden stones",
@@ -2069,5 +2067,11 @@
   "Dein Text wird auf {n} Posts verteilt. Sie erscheinen nacheinander, jeder zeigt auf den nächsten.": "Your text will be split into {n} posts. They appear one after another, each pointing to the next.",
   "Mehr als {n} Posts gehen nicht. Der Rest passt nicht mehr drauf.": "No more than {n} posts. The rest doesn’t fit.",
   "Reihenfolge ändern": "Reorder",
-  "{name} verschieben": "Move {name}"
+  "{name} verschieben": "Move {name}",
+  "Alle in der Gruppe sehen in „Was Du so machst“, wer wie viele Edensteine hat.": "Everyone in the group sees in “What you’re up to” how many Eden stones each person has.",
+  "Alle in der Gruppe sehen in „Was Du so machst“ nur ihre eigenen Edensteine.": "In “What you’re up to”, everyone in the group only sees their own Eden stones.",
+  "Eine Zeile unter dem Namen der Gruppe, für alle in der Gruppe sichtbar.": "One line below the group’s name, visible to everyone in the group.",
+  "Nur für die Mitglieder sichtbar": "Visible to members only",
+  "Sichtbarkeit": "Visibility",
+  "Name, Motto, Mitglieder, Rangliste, Aufgaben und Posts der Gruppe sehen nur die Mitglieder. Wer eine Einladung bekommt, sieht vorher den Namen. Mit Code, Link oder QR-Code tritt man ohne Anfrage bei.": "Only members see the group’s name, motto, members, ranking, tasks and posts. Anyone who gets an invitation sees the name first. With the code, link or QR code, people join without a request."
 }

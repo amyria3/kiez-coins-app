@@ -920,8 +920,6 @@
   "Jo, meine Friends haben eine neue Version für Dich!": "Йо, у моих друзей для тебя новая версия!",
   "Lade sie herunter und installiere sie über die alte. Deine Daten bleiben.": "Скачай её и установи поверх старой. Твои данные останутся.",
   "Herunterladen": "Скачать",
-  "Alle sehen in „Was Du so machst“, wer wie viele Edensteine hat.": "В «Чем ты занимаешься» все видят, сколько камней Эдема у каждого.",
-  "Alle sehen in „Was Du so machst“ nur ihre eigenen Edensteine.": "В «Чем ты занимаешься» каждый видит только свои камни Эдема.",
   "Gruppe wählen, gewählt: {name}": "Выбрать группу, выбрано: {name}",
   "Neue Gruppe erstellen": "Создать новую группу",
   "Deine Edensteine": "Твои камни Эдема",
@@ -1473,5 +1471,11 @@
   "Noch {n} Vorhaben offen. Du schaffst das.": "Ещё {n, plural, one {# дело} few {# дела} many {# дел} other {# дела}} впереди. Ты справишься.",
   "Noch {n} Vorhaben offen, dazu {what}. Du schaffst das.": "Ещё {n, plural, one {# дело} few {# дела} many {# дел} other {# дела}} впереди, плюс {what}. Ты справишься.",
   "Noch {n} Vorhaben offen. Was heute nicht mehr klappt, darf auf morgen.": "Ещё {n, plural, one {# дело} few {# дела} many {# дел} other {# дела}} впереди. Что сегодня не выйдет, можно на завтра.",
-  "Noch {n} Vorhaben offen, dazu {what}. Was heute nicht mehr klappt, darf auf morgen.": "Ещё {n, plural, one {# дело} few {# дела} many {# дел} other {# дела}} впереди, плюс {what}. Что сегодня не выйдет, можно на завтра."
+  "Noch {n} Vorhaben offen, dazu {what}. Was heute nicht mehr klappt, darf auf morgen.": "Ещё {n, plural, one {# дело} few {# дела} many {# дел} other {# дела}} впереди, плюс {what}. Что сегодня не выйдет, можно на завтра.",
+  "Alle in der Gruppe sehen in „Was Du so machst“, wer wie viele Edensteine hat.": "В «Чем ты занимаешься» все в группе видят, сколько камней Эдема у каждого.",
+  "Alle in der Gruppe sehen in „Was Du so machst“ nur ihre eigenen Edensteine.": "В «Чем ты занимаешься» каждый в группе видит только свои камни Эдема.",
+  "Eine Zeile unter dem Namen der Gruppe, für alle in der Gruppe sichtbar.": "Строка под названием группы, её видят все в группе.",
+  "Nur für die Mitglieder sichtbar": "Видят только участники",
+  "Sichtbarkeit": "Видимость",
+  "Name, Motto, Mitglieder, Rangliste, Aufgaben und Posts der Gruppe sehen nur die Mitglieder. Wer eine Einladung bekommt, sieht vorher den Namen. Mit Code, Link oder QR-Code tritt man ohne Anfrage bei.": "Название, девиз, участников, рейтинг, задания и посты группы видят только участники. Кто получает приглашение, сначала видит название. С кодом, ссылкой или QR-кодом вступают без запроса."
 }
