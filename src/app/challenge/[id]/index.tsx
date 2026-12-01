@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Pressable, StyleSheet, View, type GestureResponderEvent } from 'react-native';
+import { Alert, StyleSheet, View, type GestureResponderEvent } from 'react-native';
 import { canShare, useShareChallenge } from '../../../data/shareChallenge';
 import { Text } from '../../../components/T';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -8,6 +8,8 @@ import { AuthorRow } from '../../../components/AuthorRow';
 import { DeadlineBadge, DoneReward, StatusBadge } from '../../../components/Badges';
 import { CoinsIcon, LivingCrystal } from '../../../components/icons/Brand';
 import { FloatingMenu, type Rect } from '../../../components/FloatingMenu';
+import { ActionItems, resolveActions } from '../../../components/ActionMenu';
+import { postMenu } from '../../../data/actions';
 import { IconButton } from '../../../components/IconButton';
 import { Button } from '../../../components/Button';
 import { CommentSection } from '../../../components/Comments';
@@ -35,7 +37,7 @@ import { useFeature } from '../../../data/unlock';
 import { coordsIfAllowed, distanceMeters, KIEZ_RADIUS_METERS, type Coords } from '../../../data/location';
 import { useChallenge, useStore } from '../../../data/store';
 import { isPostOnly, SHOW_OPERATION_NAME, type ChallengeStatus } from '../../../data/types';
-import { themed, color, radius, size, space, stroke, text } from '../../../theme/tokens';
+import { themed, color, radius, size, space, text } from '../../../theme/tokens';
 import { askCrosspost, restoreWithChoice } from '../../../components/CrosspostDialog';
 import { crosspostTargets } from '../../../data/crosspost';
 import { t, tAbout } from '../../../data/texts';
@@ -368,80 +370,37 @@ export default function ChallengeDetail() {
   const rewardsShown = challenge.status !== 'closed';
   // Menü „Weitere Aktionen“ (eigene Challenge: Verwalten, fremde: Melden): liegt über der ganzen Ansicht, damit es nirgends
   // abgeschnitten wird, und klappt dahin auf, wo Platz ist (Daria, 2026-11-25)
+  const toggleLocalOnly = () => dispatch({ type: 'setLocalOnly', id: challenge.id, localOnly: !challenge.localOnly });
   const menu =
     menuOpen && menuAnchor ? (
       <FloatingMenu anchor={menuAnchor.anchor} bounds={menuAnchor.bounds} onRect={(r) => (menuRect.current = r)}>
-        {isAuthor ? (
-          <>
-            {canManage ? (
-              <>
-                <MenuItem
-                  label="Schließen"
-                  tone="signal"
-                  onPress={() => {
-                    setMenuOpen(false);
-                    closeChallenge();
-                  }}
-                />
-              </>
-            ) : null}
-            {canMove ? (
-              <MenuItem
-                label="Verschieben …"
-                onPress={() => {
-                  setMenuOpen(false);
-                  askMove();
-                }}
-              />
-            ) : null}
-            {/* Umkreis-Begrenzung nachträglich ändern (Daria, 29.10.2026) */}
-            {!challenge.groupId && !challenge.private && challenge.status !== 'deleted' ? (
-              <MenuItem
-                label={challenge.localOnly ? 'Auch in „Überall“ zeigen' : 'Auf 5 km begrenzen'}
-                onPress={() => {
-                  setMenuOpen(false);
-                  dispatch({ type: 'setLocalOnly', id: challenge.id, localOnly: !challenge.localOnly });
-                }}
-              />
-            ) : null}
-            {challenge.status === 'deleted' ? (
-              <MenuItem
-                label="Wiederherstellen"
-                onPress={() => {
-                  setMenuOpen(false);
-                  restore();
-                }}
-              />
-            ) : (
-              <MenuItem
-                label="Löschen"
-                tone={canDelete ? 'error' : 'muted'}
-                onPress={() => {
-                  setMenuOpen(false);
-                  deleteChallenge();
-                }}
-              />
-            )}
-            <MenuItem
-              label="Alle verwalten"
-              last
-              onPress={() => {
-                setMenuOpen(false);
-                router.push({ pathname: '/manage', params: { fokus: challenge.id } });
-              }}
-            />
-          </>
-        ) : (
-          <MenuItem
-            label="Melden"
-            tone="error"
-            last
-            onPress={() => {
-              setMenuOpen(false);
-              router.push(`/challenge/${challenge.id}/report`);
-            }}
-          />
-        )}
+        {/* Einträge und Reihenfolge aus data/actions.ts (postMenu); Trennlinien wie bisher nur hier */}
+        <ActionItems
+          divided
+          onDone={() => setMenuOpen(false)}
+          items={resolveActions(
+            postMenu({
+              isAuthor,
+              canManage,
+              canMove,
+              // Umkreis-Begrenzung nachträglich ändern (Daria, 29.10.2026)
+              canLimit: !challenge.groupId && !challenge.private && challenge.status !== 'deleted',
+              localOnly: !!challenge.localOnly,
+              deleted: challenge.status === 'deleted',
+            }),
+            {
+              close: closeChallenge,
+              move: askMove,
+              limitLocal: toggleLocalOnly,
+              showEverywhere: toggleLocalOnly,
+              restore,
+              // Ausgegraut, aber tippbar: Die Meldung erklärt, warum es nicht geht
+              delete: { onPress: deleteChallenge, muted: !canDelete },
+              manageAll: () => router.push({ pathname: '/manage', params: { fokus: challenge.id } }),
+              report: () => router.push(`/challenge/${challenge.id}/report`),
+            },
+          )}
+        />
       </FloatingMenu>
     ) : null;
   const summary = (
@@ -759,39 +718,6 @@ export default function ChallengeDetail() {
   );
 }
 
-/** Eintrag im Menü „Weitere Aktionen“ */
-function MenuItem({
-  label,
-  onPress,
-  tone,
-  last,
-}: {
-  label: string;
-  onPress: () => void;
-  /** muted: ausgegraut, aber tippbar (die Meldung erklärt, warum es nicht geht) */
-  tone?: 'signal' | 'error' | 'muted';
-  last?: boolean;
-}) {
-  return (
-    <Pressable
-      accessibilityRole="menuitem"
-      onPress={onPress}
-      style={({ pressed }) => [styles.menuItem, !last && styles.menuDivider, pressed && styles.pressed]}
-    >
-      <Text
-        style={[
-          styles.menuText,
-          tone === 'signal' && styles.signal,
-          tone === 'error' && styles.error,
-          tone === 'muted' && styles.muted,
-        ]}
-      >
-        {label}
-      </Text>
-    </Pressable>
-  );
-}
-
 const styles = themed(() => StyleSheet.create({
   statusWrap: { zIndex: 10 },
   statusRow: { flexDirection: 'row', alignItems: 'center', gap: space[8] },
@@ -799,10 +725,6 @@ const styles = themed(() => StyleSheet.create({
   moreOpen: { opacity: 0.7 },
   // Zwei 44-px-Flächen nebeneinander: etwas zusammenrücken, damit Stift und Punkte als Paar lesen
   edit: { marginRight: -space[8] },
-  // Eigene Ebene: Sonst liegen Blur und Tönung im Web über den Einträgen
-  menuItem: { position: 'relative', minHeight: size.touchTarget, justifyContent: 'center', paddingHorizontal: space[16] },
-  menuDivider: { borderBottomWidth: stroke.ultraThin, borderBottomColor: color.line.hairline },
-  menuText: { ...text.bodyLarge, color: color.text.primary },
   caption: { ...text.meta, color: color.text.secondary },
   // Sätze stehen in der Schrift des Texts, Mono nur für Angaben wie Zeit, Ort und Zählung (Daria, 2026-11-29)
   note: { ...text.caption, color: color.text.secondary },
@@ -823,11 +745,8 @@ const styles = themed(() => StyleSheet.create({
   metricLabel: { ...text.meta, color: color.text.secondary },
   deadline: { justifyContent: 'center', minHeight: size.touchTarget },
   metricValue: { ...text.metricSm, color: color.text.primary },
-  pressed: { opacity: 0.7 },
   signal: { color: color.accent.signal },
   eden: { color: color.accent.confirmation },
-  error: { color: color.accent.error },
-  muted: { color: color.text.secondary, opacity: 0.6 },
   description: { ...text.body, color: color.text.primary },
   authorAndText: { gap: space[12] },
   // Fragen derselben Seite dicht untereinander; offen bringt QuestionHint selbst den größeren Abstand mit (Daria, 2026-11-09)

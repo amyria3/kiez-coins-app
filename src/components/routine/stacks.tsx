@@ -12,7 +12,8 @@ import { QuestionHint } from '../Content';
 import { Dialog } from '../Dialog';
 import { Icon } from '../icons/Icon';
 import { Chip, ChipGroup, TextField } from '../Form';
-import { ManageButton } from '../ShowcaseManage';
+import { ManageButton, resolveActions } from '../ActionMenu';
+import { STACK_MENU } from '../../data/actions';
 import { Text } from '../T';
 import { HandButton } from './cards';
 import { DayStack } from './stack';
@@ -137,11 +138,11 @@ export function StackShelf({ shelf, actions }: { shelf: ShelfStack[]; actions: S
               <ManageButton
                 dots={color.text.primary}
                 label="Mehr zu diesem Stapel"
-                items={[
-                  { label: 'Aufgabe hinzufügen', onPress: () => actions.onAdd(stack) },
-                  { label: 'Umbenennen', onPress: () => actions.onRename(stack) },
-                  { label: 'Löschen', onPress: () => actions.onDelete(stack) },
-                ]}
+                items={resolveActions(STACK_MENU, {
+                  addTask: () => actions.onAdd(stack),
+                  rename: () => actions.onRename(stack),
+                  delete: () => actions.onDelete(stack),
+                })}
               />
             </View>
           );

@@ -9,7 +9,8 @@ import type { Comment as CommentData, ImageSource, User } from '../data/types';
 import { useAccentColor, useFocusColor } from '../theme/signal';
 import { themed, color, radius, size, space, stroke, text, withAlpha } from '../theme/tokens';
 import { Avatar, hiddenText, useHideName } from './AuthorRow';
-import { FloatingMenu, type Rect } from './FloatingMenu';
+import { ManageButton, resolveActions } from './ActionMenu';
+import { COMMENT_MENU } from '../data/actions';
 import { IconButton } from './IconButton';
 import { Icon } from './icons/Icon';
 import { t } from '../data/texts';
@@ -160,57 +161,32 @@ function CommentImage({ image, authorName }: { image: ImageSource; authorName: s
   );
 }
 
-/** Drei senkrechte Punkte mit Menü darunter, wie „Weitere Aktionen“ an der Challenge */
+/** Drei senkrechte Punkte mit Menü darunter, wie „Weitere Aktionen“ an der Challenge. Einträge aus data/actions.ts */
 function CommentMenu({ authorName, onReport, onDelete }: { authorName: string; onReport?: () => void; onDelete?: () => void }) {
-  const button = useRef<View>(null);
-  const [anchor, setAnchor] = useState<Rect | null>(null);
-  const close = () => setAnchor(null);
+  const items = resolveActions(COMMENT_MENU, {
+    delete: onDelete
+      ? () =>
+          Alert.alert(t('Kommentar löschen?'), undefined, [
+            { text: t('Abbrechen'), style: 'cancel' },
+            { text: t('Löschen'), style: 'destructive', onPress: onDelete },
+          ])
+      : undefined,
+    report: onReport,
+  });
   return (
-    <>
-      <View ref={button} collapsable={false}>
+    <ManageButton
+      items={items}
+      minWidth={160}
+      trigger={(open) => (
         <IconButton
           icon="more-vertical"
           iconSize={14}
           iconColor={color.text.secondary}
           accessibilityLabel={t('Weitere Aktionen zum Kommentar von {name}', { name: authorName })}
-          onPress={() => button.current?.measureInWindow((x, y, w, h) => setAnchor({ x, y, w, h }))}
+          onPress={open}
         />
-      </View>
-      <Modal visible={!!anchor} transparent animationType="fade" statusBarTranslucent navigationBarTranslucent onRequestClose={close}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={close} accessibilityLabel={t('Menü schließen')} />
-        {anchor ? (
-          <FloatingMenu anchor={anchor} minWidth={160}>
-            {onDelete ? (
-              <Pressable
-                accessibilityRole="menuitem"
-                onPress={() => {
-                  close();
-                  Alert.alert(t('Kommentar löschen?'), undefined, [
-                    { text: t('Abbrechen'), style: 'cancel' },
-                    { text: t('Löschen'), style: 'destructive', onPress: onDelete },
-                  ]);
-                }}
-                style={({ pressed }) => [styles.menuItem, pressed && styles.pressed]}
-              >
-                <Text style={[styles.menuText, styles.error]}>Löschen</Text>
-              </Pressable>
-            ) : null}
-            {onReport ? (
-              <Pressable
-                accessibilityRole="menuitem"
-                onPress={() => {
-                  close();
-                  onReport();
-                }}
-                style={({ pressed }) => [styles.menuItem, pressed && styles.pressed]}
-              >
-                <Text style={[styles.menuText, styles.error]}>Melden</Text>
-              </Pressable>
-            ) : null}
-          </FloatingMenu>
-        ) : null}
-      </Modal>
-    </>
+      )}
+    />
   );
 }
 
@@ -499,9 +475,6 @@ const styles = themed(() => StyleSheet.create({
   like: { flexDirection: 'row', alignItems: 'center', gap: space[4] },
   pressed: { opacity: 0.6 },
   replyText: { ...text.captionStrong, color: color.text.secondary },
-  menuItem: { position: 'relative', minHeight: size.touchTarget, justifyContent: 'center', paddingHorizontal: space[16] },
-  menuText: { ...text.bodyLarge, color: color.text.primary },
-  error: { color: color.accent.error },
   composerBlock: { gap: space[6] },
   imageBox: { width: 200, height: 150, marginTop: space[4], borderRadius: radius.md, overflow: 'hidden', backgroundColor: color.bg.surface },
   viewer: { flex: 1, backgroundColor: withAlpha(color.shade.black, 0.92) },
