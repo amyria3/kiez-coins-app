@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactElement } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { createStack, STACK_NAME_MAX, type Stack } from '../../data/stacks';
 import type { ShelfStack } from '../../data/stackView';
@@ -10,6 +10,7 @@ import { useColumnGap } from '../../theme/layout';
 import { Button } from '../Button';
 import { QuestionHint } from '../Content';
 import { Dialog } from '../Dialog';
+import { Icon } from '../icons/Icon';
 import { Chip, ChipGroup, TextField } from '../Form';
 import { ManageButton } from '../ShowcaseManage';
 import { Text } from '../T';
@@ -23,7 +24,7 @@ import { stackStyles, styles as routineStyles } from './styles';
  * - `StackShelf`: „Deine Stapel“ unter dem Tag. Jeder Stapel sieht aus wie ein Stapel bei „Nach Typ sortieren“:
  *   Punkt, Name, Anzahl, darunter derselbe Kartenstapel (`DayStack`). Eine zweite Darstellung gibt es nicht.
  * - `StackChoice`: Auswahl in Formular und Dialog, vorhandene Stapel als Chips und „Neuer Stapel“ mit Namensfeld.
- * - `StackDialogHost`: „Auf Stapel legen“ aus dem Kartenmenü und der Name beim Anlegen und Umbenennen.
+ * - `StackDialogHost`: „Auf einen Stapel legen“ aus dem Kartenmenü und der Name beim Anlegen und Umbenennen.
  */
 
 /** Gewählter Stapel: vorhandener (`id`), keiner (`null`) oder neu mit Namen (`creating`) */
@@ -87,7 +88,7 @@ export type StackActions = {
 
 /**
  * „Deine Stapel“ unter dem Tag. Überschrift mit „Neuer Stapel“ rechts. Ohne Stapel erklärt eine Frage, wofür sie sind.
- * Jeder Stapel: Kopf wie bei „Nach Typ“ mit „•••“ (Aufgabe hinzufügen, Umbenennen, Löschen), darunter seine Karten.
+ * Jeder Stapel: Kopf wie bei „Nach Typ“ mit „+ Aufgabe“ und „•••“ (Aufgabe hinzufügen, Umbenennen, Löschen), darunter seine Karten.
  */
 export function StackShelf({ shelf, actions }: { shelf: ShelfStack[]; actions: StackActions }) {
   const g = useColumnGap();
@@ -97,19 +98,41 @@ export function StackShelf({ shelf, actions }: { shelf: ShelfStack[]; actions: S
         <Text style={[routineStyles.groupTitle, styles.flex]} accessibilityRole="header">
           Deine Stapel
         </Text>
-        <HandButton label="Neuer Stapel" icon="plus" tone={color.text.primary} onPress={actions.onNew} />
+        <HandButton label="Neuen Stapel anlegen" icon="plus" tone={color.text.primary} onPress={actions.onNew} />
       </View>
       {shelf.length ? (
-        shelf.map(({ stack, cards }) => (
-          <View key={stack.id} style={stackStyles.group}>
+        shelf.map(({ stack, cards }) => {
+          // Kopf: Name mit Anzahl in Klammern, „+ Aufgabe“ und „Auffächern“ als kleine Formen, rechts „•••“
+          // (Daria, 2026-11-30: „Hier kleiner Button ‚+ Task‘“, „Form / stroke um + Task“, „App (7) Fan out Button“)
+          const head = (toggle: (() => void) | undefined, open: boolean) => (
             <View style={stackStyles.groupHead}>
-              <View style={[stackStyles.groupDot, { backgroundColor: color.routine.task }]} />
-              <Text noTranslate style={[stackStyles.groupName, styles.name]} numberOfLines={1}>
-                {stack.name}
-              </Text>
-              <Text noTranslate style={stackStyles.count}>
-                {cards.length}
-              </Text>
+              <View style={[stackStyles.groupDot, { backgroundColor: color.routine.stack }]} />
+              {/* Lange Namen kürzen, die Anzahl bleibt stehen */}
+              {/* Ein Tipp auf Name und Anzahl fächert ebenfalls auf (Daria, 2026-11-30) */}
+              <Pressable
+                onPress={toggle}
+                disabled={!toggle}
+                accessibilityRole={toggle ? 'button' : undefined}
+                accessibilityState={toggle ? { expanded: !!open } : undefined}
+                accessibilityHint={toggle ? t(open ? 'Zusammenschieben' : 'Auffächern') : undefined}
+                hitSlop={8}
+                style={({ pressed }) => [styles.title, pressed && stackStyles.pressed]}
+              >
+                <Text noTranslate style={[stackStyles.groupName, styles.name]} numberOfLines={1}>
+                  {stack.name}
+                </Text>
+                <Text noTranslate style={stackStyles.count}>{`(${cards.length})`}</Text>
+                {/* Pfeil statt eigenem Knopf (Daria, 2026-12-01: „Button fan out konkurriert hier mit Task, das sollte
+                    wohl der Pfeil sein neben dem Namen des Stapels und der Zahl“) */}
+                {toggle ? (
+                  <View style={[styles.chevron, { transform: [{ rotate: open ? '-90deg' : '90deg' }] }]}>
+                    <Icon name="chevron-right" size={16} color={color.icon.trail ?? color.text.secondary} />
+                  </View>
+                ) : null}
+              </Pressable>
+              <View style={styles.tools}>
+                <HandButton small label="Aufgabe" icon="plus" tone={color.text.primary} accessibilityLabel="Aufgabe hinzufügen" onPress={() => actions.onAdd(stack)} />
+              </View>
               <View style={styles.flex} />
               <ManageButton
                 dots={color.text.primary}
@@ -121,16 +144,21 @@ export function StackShelf({ shelf, actions }: { shelf: ShelfStack[]; actions: S
                 ]}
               />
             </View>
-            {cards.length ? (
-              <DayStack key={stack.id} cards={cards.map(actions.cardOf)} />
-            ) : (
-              <View style={styles.empty}>
-                <Text style={routineStyles.dayBar}>{t('Noch nichts auf diesem Stapel.')}</Text>
-                <HandButton label="Aufgabe hinzufügen" icon="plus" tone={color.text.primary} onPress={() => actions.onAdd(stack)} />
-              </View>
-            )}
-          </View>
-        ))
+          );
+          return (
+            <View key={stack.id} style={[stackStyles.group, styles.group]}>
+              {cards.length ? (
+                <DayStack key={stack.id} cards={cards.map(actions.cardOf)} head={head} />
+              ) : (
+                <>
+                  {head(undefined, false)}
+                  {/* Hinzufügen steht im Kopf, hier nur der Hinweis */}
+                  <Text style={routineStyles.dayBar}>{t('Noch nichts auf diesem Stapel.')}</Text>
+                </>
+              )}
+            </View>
+          );
+        })
       ) : (
         <QuestionHint
           question="Wofür sind Stapel?"
@@ -147,11 +175,11 @@ type Request =
 
 let show: ((r: Request) => void) | undefined;
 
-/** „Auf Stapel legen“: gibt die Wahl zurück, `null` bei „Abbrechen“ */
+/** „Auf einen Stapel legen“: gibt die Wahl zurück, `null` bei „Abbrechen“ */
 export function askStack(stacks: Stack[], current: string | null): Promise<StackPick | null> {
   return new Promise((resolve) => {
     if (!show) return resolve(null);
-    show({ kind: 'pick', title: current ? 'Stapel wechseln' : 'Auf Stapel legen', stacks, current, resolve });
+    show({ kind: 'pick', title: current ? 'Stapel wechseln' : 'Auf einen Stapel legen', stacks, current, resolve });
   });
 }
 
@@ -221,7 +249,7 @@ export function StackDialogHost() {
       avoidKeyboard
       buttons={
         <>
-          <Button label={request.current && !pick.creating && !pick.id ? 'Vom Stapel nehmen' : 'Speichern'} onPress={save} disabled={!changed || !pickReady(pick)} />
+          <Button label={request.current && !pick.creating && !pick.id ? 'Vom Stapel entfernen' : 'Speichern'} onPress={save} disabled={!changed || !pickReady(pick)} />
           <Button label="Abbrechen" variant="ghost" onPress={cancel} />
         </>
       }
@@ -237,8 +265,13 @@ const styles = themed(() => StyleSheet.create({
   shelf: {},
   head: { flexDirection: 'row', alignItems: 'center', gap: space[16] },
   flex: { flex: 1 },
-  // Lange Namen kürzen, Anzahl und „•••“ bleiben stehen
+  // Lange Namen kürzen, Anzahl, Knöpfe und „•••“ bleiben stehen
+  title: { flexDirection: 'row', alignItems: 'center', gap: space[4], flexShrink: 1, minWidth: 64 },
+  chevron: { marginLeft: space[2] },
+  // Mehr Luft zwischen den Stapeln (Daria, 2026-12-01: „Mehr Space“)
+  group: { marginBottom: space[24] },
   name: { flexShrink: 1 },
-  empty: { alignItems: 'flex-start', gap: space[12] },
+  // Kleine Formen im Kopf, mit etwas Abstand zum Namen
+  tools: { flexDirection: 'row', alignItems: 'center', gap: space[8], marginLeft: space[4], flexShrink: 0 },
   dialogBody: { marginTop: space[8], gap: space[12] },
 }));

@@ -9,6 +9,7 @@ import type { Coords } from './location';
 import { noteCardMail } from './cardMailLog';
 import { cleanPaymentLinks } from './paymentLinks.mjs';
 import { localDate } from './reminders';
+import { useExtrasShown } from './features';
 import { useFeature } from './unlock';
 import { photoUrl, uploadPhoto } from './remote';
 import { useStore } from './store';
@@ -363,31 +364,65 @@ export function useShowcaseEnabled(groupId?: string): boolean {
 }
 
 /**
- * Schaufenster hinter der eigenen Digitalen Visitenkarte (Daria, 2026-11-28): das erste eigene Schaufenster, das für
- * alle sichtbar und online ist. Nur dann gibt es die Karte, wie unter schaufenster/index (`canShare`). Dein Konto und
- * die Seitenleiste am Desktop fragen es hier ab. `refresh` lädt neu, wenn sich der Wert ändert, z. B. nach dem
- * Bearbeiten eines Schaufensters.
+ * Eigenes Schaufenster mit Visitenkarte anbieten (Daria, 01.12.2026): Die Einführung fragt nach dem öffentlichen Feed
+ * mit Visitenkarte. „Nein“ blendet den Eintrag „Schaufenster“ in Dein Konto und in der Seitenleiste aus. Wer schon ein
+ * eigenes Schaufenster hat, behält den Eintrag, sonst käme er nicht mehr hin.
  */
-export function useCardShowcase(refresh?: unknown): Showcase | null {
+export function useShowcaseOffered(): boolean {
   const { mode, currentUserId } = useStore();
   const enabled = useShowcaseEnabled();
-  const [card, setCard] = useState<Showcase | null>(null);
+  const wanted = useExtrasShown().schaufenster;
+  const [own, setOwn] = useState(false);
+  useEffect(() => {
+    if (mode !== 'live' || !enabled || wanted || !currentUserId) return;
+    let active = true;
+    myShowcases(currentUserId).then(
+      (list) => active && setOwn(list.length > 0),
+      () => {},
+    );
+    return () => {
+      active = false;
+    };
+  }, [mode, enabled, wanted, currentUserId]);
+  return enabled && (wanted || own);
+}
+
+/**
+ * Eigene Schaufenster (Gründer:in oder Team), `null` solange sie laden oder Schaufenster aus sind. `refresh` lädt neu,
+ * wenn sich der Wert ändert, z. B. nach dem Bearbeiten eines Schaufensters.
+ */
+export function useMyShowcases(refresh?: unknown): Showcase[] | null {
+  const { mode, currentUserId } = useStore();
+  const enabled = useShowcaseEnabled();
+  const [list, setList] = useState<Showcase[] | null>(null);
   useEffect(() => {
     if (mode !== 'live' || !enabled || !currentUserId) {
-      setCard(null);
+      setList(null);
       return;
     }
     let active = true;
     myShowcases(currentUserId).then(
-      (list) => active && setCard(list.find((s) => s.visibility === 'public' && s.switches.online) ?? null),
+      (found) => active && setList(found),
       () => {},
     );
     return () => {
       active = false;
     };
   }, [mode, enabled, currentUserId, refresh]);
-  return card;
+  return list;
 }
+
+/**
+ * Schaufenster hinter der eigenen Digitalen Visitenkarte (Daria, 2026-11-28): das erste eigene Schaufenster, das für
+ * alle sichtbar und online ist. Nur dann gibt es die Karte, wie unter schaufenster/index (`canShare`). Dein Konto und
+ * die Seitenleiste am Desktop fragen es hier ab.
+ */
+export function useCardShowcase(refresh?: unknown): Showcase | null {
+  return cardShowcaseOf(useMyShowcases(refresh));
+}
+
+export const cardShowcaseOf = (list: Showcase[] | null): Showcase | null =>
+  list?.find((s) => s.visibility === 'public' && s.switches.online) ?? null;
 
 /** „Café Kiezblick“ → „cafe-kiezblick“ */
 export function slugify(name: string): string {
@@ -503,8 +538,8 @@ export type ShowcaseInput = {
   seoDescription?: string;
   /** Ohne Angabe bleibt die Sichtbarkeit, wie sie ist */
   visibility?: Visibility;
-  /** Neues Bild (lokal) oder unverändert */
-  logo?: ImageSource;
+  /** Neues Bild (lokal), unverändert, oder `null` zum Entfernen (Logo wie das Profilbild, Daria, 01.12.2026) */
+  logo?: ImageSource | null;
   cover?: ImageSource;
 };
 
@@ -584,7 +619,8 @@ export async function updateShowcase(id: string, userId: string, input: Showcase
   if (input.slug !== undefined) fields.slug = input.slug.trim().toLowerCase();
   if (input.seoTitle !== undefined) fields.seo_title = nullIfEmpty(input.seoTitle);
   if (input.seoDescription !== undefined) fields.seo_description = nullIfEmpty(input.seoDescription);
-  if (isLocal(input.logo)) fields.logo_path = await uploadPhoto(userId, input.logo!);
+  if (input.logo === null) fields.logo_path = null;
+  else if (isLocal(input.logo)) fields.logo_path = await uploadPhoto(userId, input.logo!);
   if (isLocal(input.cover)) fields.cover_path = await uploadPhoto(userId, input.cover!);
   const { error } = await supabase.from('showcases').update(fields).eq('id', id);
   if (error) throw new Error(slugError(error) ?? error.message);
@@ -725,6 +761,42 @@ export async function createEvent(showcaseId: string, userId: string, input: Eve
   }).select('id').single();
   if (error || !data) throw new Error(error?.message ?? 'Termin nicht gespeichert');
   return (data as { id: string }).id;
+}
+
+/** Termin zum Ändern laden (Daria, 01.12.2026) */
+export async function loadEvent(id: string): Promise<{ showcaseId: string; title: string; body?: string; image?: ImageSource; startsAt: string; endsAt?: string; location?: string } | null> {
+  const { data } = await supabase.from('showcase_events').select('showcase_id, title, body, image_path, starts_at, ends_at, location').eq('id', id).maybeSingle();
+  if (!data) return null;
+  const e = data as { showcase_id: string; title: string; body: string | null; image_path: string | null; starts_at: string; ends_at: string | null; location: string | null };
+  return {
+    showcaseId: e.showcase_id,
+    title: e.title,
+    body: e.body ?? undefined,
+    image: photoUrl(e.image_path),
+    startsAt: e.starts_at,
+    endsAt: e.ends_at ?? undefined,
+    location: e.location ?? undefined,
+  };
+}
+
+/** Termin ändern. Ein neues Bild wird hochgeladen, sonst bleibt das alte. */
+export async function updateEvent(id: string, userId: string, input: EventInput): Promise<void> {
+  const patch: Record<string, string | null> = {
+    title: input.title.trim(),
+    body: input.body?.trim() || null,
+    starts_at: input.startsAt.toISOString(),
+    ends_at: input.endsAt ? input.endsAt.toISOString() : null,
+    location: input.location?.trim() || null,
+  };
+  if (isLocal(input.image)) patch.image_path = await uploadPhoto(userId, input.image!);
+  const { error } = await supabase.from('showcase_events').update(patch).eq('id', id);
+  if (error) throw new Error(error.message);
+}
+
+/** Termin ganz entfernen; gespeicherte Kopien in Routine verschwinden mit ihm (Daria, 01.12.2026) */
+export async function deleteEvent(id: string): Promise<boolean> {
+  const { error } = await supabase.from('showcase_events').delete().eq('id', id);
+  return !error;
 }
 
 export async function cancelEvent(id: string): Promise<boolean> {

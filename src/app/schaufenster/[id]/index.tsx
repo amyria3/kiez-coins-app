@@ -1,5 +1,5 @@
 import { Children, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Image } from 'expo-image';
 import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 
@@ -8,6 +8,7 @@ import { Notice } from '../../../components/Content';
 import { NavigationBar } from '../../../components/NavigationBar';
 import { RichText } from '../../../components/RichText';
 import { SubScreen } from '../../../components/Screen';
+import { AddSlot } from '../../../components/AddSlot';
 import { ManageButton, type ManageItem } from '../../../components/ShowcaseManage';
 import { ShowcaseEventCard } from '../../../components/ShowcaseEventCard';
 import { PlaceholderText, ServicesPoster, ShowcaseCover, ShowcaseLogo, StandardPosts } from '../../../components/ShowcasePlaceholder';
@@ -44,7 +45,8 @@ import { useGoBack } from '../../../lib/goBack';
 import { openInMaps, openLink, sharePlace } from '../../../lib/places';
 import { shareLink } from '../../../lib/share';
 import { themed, color, radius, shapes, size, space, text } from '../../../theme/tokens';
-import { usePageGutter } from '../../../theme/layout';
+import { FEED_WALL_WIDTH, useDesktop, usePageGutter } from '../../../theme/layout';
+import { useDesktopContentWidth } from '../../../components/DesktopNav';
 import { useLook } from '../../../theme/look';
 
 /**
@@ -59,7 +61,12 @@ export default function ShowcaseScreen() {
   const { session } = useAuth();
   const goBack = useGoBack();
   const gutter = usePageGutter();
-  const { currentUserId, allGroups } = useStore();
+  const { currentUserId, allGroups, groups } = useStore();
+  const { desktop, wideNav } = useDesktop();
+  // Ab 1200 px die Vorlage „Wand“ wie die Liste der Einträge (manage.tsx): Mitte 900 statt 620, damit Plakate und
+  // Termine zu zweit Platz haben, statt dass ihr Innenabstand den Inhalt drückt (Daria, 01.12.2026: „Karte könnte
+  // wachsen“; Rahmenregeln aus dem Desktop-Layout-Thread)
+  useDesktopContentWidth(desktop && wideNav ? FEED_WALL_WIDTH : undefined);
   const [data, setData] = useState<{ showcase: Showcase; access: ShowcaseAccess } | null | undefined>(undefined);
   const [entries, setEntries] = useState<ShowcaseEntry[]>([]);
   const [busy, setBusy] = useState(false);
@@ -170,27 +177,42 @@ export default function ShowcaseScreen() {
     router.dismissTo({ pathname: '/feed', params: { reiter: 'kiez', erstellen: '1' } });
   };
 
+  // „Zur Gruppe“ (Daria, 01.12.2026): nur, wenn es die Gruppe als Gruppe gibt. Ein Schaufenster, in dessen Gruppe man
+  // allein ist, hat keine sichtbare Gruppe (isListedGroup); der Feed sprang dann in eine andere Gruppe oder einen leeren
+  // Reiter. Steht im Menü „Verwalten“ statt als schwarzer Knopf im Kopf: Der Kopf zeigt, was alle sehen, und die Gruppe
+  // ist nicht offen („Das wirkt so als wäre Gruppe für alle sichtbar“).
+  const listedGroup = groups.find((g) => g.id === s.groupId);
   // Verwalten (Daria, 2026-11-11): Menü rechts in der Kopfzeile und ganz unten, „Post erstellen“ direkt vor dem Feed
   const manage: ManageItem[] = access.team
     ? [
-        ...(s.switches.posten
-          ? [
-              { label: 'Post erstellen', onPress: post },
-              { label: 'Termin erstellen', onPress: () => router.push({ pathname: '/schaufenster/[id]/termin', params: { id: s.id } }) },
-            ]
+        ...(listedGroup
+          ? [{ label: t('Zur Gruppe {group}', { group: listedGroup.name }), onPress: () => router.dismissTo({ pathname: '/feed', params: { gruppe: s.groupId } }) }]
           : []),
+        // Posts und Termine legt das gestrichelte Feld an der Stelle an, wo sie erscheinen (AddSlot, Daria, 01.12.2026:
+        // „Für alle Erstellen-Eigentümer-Aktionen brauchen wir einfach eine andere visuelle Regelung“)
         ...(access.founder
           ? [
               // Inhalte und Einstellungen getrennt (2026-11-23): Einstellungen stehen auf der Seite „Schaufenster“
-              { label: 'Inhalte bearbeiten', onPress: () => router.push({ pathname: '/schaufenster/[id]/bearbeiten', params: { id: s.id } }) },
+              // „Alle“, weil die drei Punkte an den einzelnen Teilen schon je ein Feld bearbeiten (Daria, 01.12.2026)
+              { label: 'Alle Inhalte bearbeiten', onPress: () => router.push({ pathname: '/schaufenster/[id]/bearbeiten', params: { id: s.id } }) },
               { label: 'Einstellungen', onPress: () => router.push('/schaufenster') },
             ]
           : []),
-        // Digitale und Druckbare Visitenkarte getrennt, damit Weitergeben und Drucken nicht verwechselt werden (2026-11-23)
-        { label: 'Digitale Visitenkarte teilen', onPress: () => router.push({ pathname: '/schaufenster/[id]/visitenkarte', params: { id: s.id, von: 'verwaltung' } }) },
-        { label: 'Druckbare Visitenkarte (PDF)', onPress: () => router.push({ pathname: '/schaufenster/[id]/druck', params: { id: s.id } }) },
+        // Das Schaufenster als Digitale Visitenkarte weitergeben. Die Druckbare Visitenkarte steht nur noch auf der
+        // Verwaltungsseite: Hier am Schaufenster erwartet sie niemand (Daria, 01.12.2026).
+        { label: 'Als Digitale Visitenkarte teilen', onPress: () => router.push({ pathname: '/schaufenster/[id]/visitenkarte', params: { id: s.id, von: 'verwaltung' } }) },
       ]
     : [];
+  // Drei Punkte an den einzelnen Teilen (Daria, 01.12.2026): Bearbeitet wird dort, wo etwas steht. „Bearbeiten“ öffnet
+  // „Inhalte bearbeiten“ am passenden Feld; Inhalte bearbeitet nur die Gründer:in, Termine das ganze Team.
+  // Posten (Daria, 01.12.2026: „Statt des primären Buttons könnten drei Punkte rechts oben das Menu öffnen“): Was nur das
+  // Team darf, steht überall gleich hinter drei Punkten, nicht als schwarzer Knopf zwischen den Inhalten
+  // Anlegen: gestricheltes Feld dort, wo das Neue erscheint (AddSlot). Nur wer posten darf, sieht es.
+  const canAdd = access.team && s.switches.posten;
+  const addEvent = () => router.push({ pathname: '/schaufenster/[id]/termin', params: { id: s.id } });
+  const editAt = (feld: 'kurztext' | 'services' | 'angaben' | 'agb' | 'impressum') => [
+    { label: 'Bearbeiten', onPress: () => router.push({ pathname: '/schaufenster/[id]/bearbeiten', params: { id: s.id, feld } }) },
+  ];
   // Fürs Team „<Gruppenname> Schaufenster“ statt „Dein Schaufenster“: Es gehört zur Gruppe, nicht zur Person (Daria, 2026-11-12)
   const groupName = allGroups.find((g) => g.id === s.groupId)?.name;
   const title = access.team && groupName ? t('{group} Schaufenster', { group: groupName }) : 'Schaufenster';
@@ -216,37 +238,62 @@ export default function ShowcaseScreen() {
         {/* Kopf wie auf der Webseite (Daria, 2026-11-17): Logo rechts im Ausschnitt des Titelbilds, Name in Unbounded,
             ohne eigenen Kasten. Die Farbe kommt aus den Karten darunter. */}
         <View style={styles.head}>
-          <View>
-            <ShowcaseCover image={s.cover} style={styles.cover} />
-            <ShowcaseLogo image={s.logo} size={LOGO} style={styles.logo} tone={{ circle: color.showcaseCards.event, mask: color.showcaseCards.ink }} />
-          </View>
-          <View style={styles.nameBlock}>
-            <Text noTranslate style={styles.name}>
-              {s.name}
-            </Text>
-            {s.kiez ? (
-              <Text noTranslate style={styles.kiez}>
-                {s.kiez}
-              </Text>
-            ) : null}
-          </View>
-          {s.about ? (
-            // Markieren und kopieren (Daria, 2026-11-17)
-            <Text noTranslate selectable style={styles.about}>
-              {s.about}
-            </Text>
-          ) : access.team ? (
-            <Text style={styles.aboutEmpty}>Noch keine Beschreibung</Text>
+          {desktop ? (
+            // Desktop wie die Webseite ab 1040 px (Daria, 2026-11-28, „Grid / Layout“ 01.12.2026): Titelbild fest 220 px
+            // hoch statt 16:9 über die ganze Breite, Logo 112 px links halb im Bild, Name daneben auf seiner Unterkante,
+            // Kiez darunter auf der Linie des Namens. Der Ring von 6 px liegt im Kreis, deshalb rechnen die Abstände ihn ab.
+            <View>
+              <ShowcaseCover image={s.cover} style={[styles.cover, styles.coverDesk]} />
+              <View style={styles.whoDesk}>
+                <ShowcaseLogo image={s.logo} size={LOGO_DESK + 2 * RING} style={styles.logoDesk} tone={{ circle: color.showcaseCards.event, mask: color.showcaseCards.ink }} />
+                <Text noTranslate style={[styles.name, styles.nameDesk]}>
+                  {s.name}
+                </Text>
+              </View>
+              {s.kiez ? (
+                <Text noTranslate style={[styles.kiez, styles.kiezDesk]}>
+                  {s.kiez}
+                </Text>
+              ) : null}
+            </View>
+          ) : (
+            <>
+              <View>
+                <ShowcaseCover image={s.cover} style={styles.cover} />
+                <ShowcaseLogo image={s.logo} size={LOGO} style={styles.logo} tone={{ circle: color.showcaseCards.event, mask: color.showcaseCards.ink }} />
+              </View>
+              <View style={styles.nameBlock}>
+                <Text noTranslate style={styles.name}>
+                  {s.name}
+                </Text>
+                {s.kiez ? (
+                  <Text noTranslate style={styles.kiez}>
+                    {s.kiez}
+                  </Text>
+                ) : null}
+              </View>
+            </>
+          )}
+          {/* Kurztext mit drei Punkten rechts wie Services und „Gut zu wissen“ (Daria, 01.12.2026: „hier fehlt die
+              Möglichkeit der Schnellbearbeitung“) */}
+          {/* Auf einer Fläche wie „Gut zu wissen“, damit der Text als ein Block zusammensteht (Daria, 01.12.2026: „Diesen
+              Brocken ebenfalls auf eine Farbfläche gruppieren“). */}
+          {s.about || access.team ? (
+            <View style={[styles.aboutRow, styles.aboutPaper]}>
+              {s.about ? (
+                // Markieren und kopieren (Daria, 2026-11-17)
+                <Text noTranslate selectable style={[styles.about, styles.flex]}>
+                  {s.about}
+                </Text>
+              ) : (
+                <Text style={[styles.aboutEmpty, styles.flex]}>Noch keine Beschreibung</Text>
+              )}
+              {access.founder ? <ManageButton dots={color.text.primary} items={editAt('kurztext')} label="Mehr zum Kurztext" style={styles.aboutMore} /> : null}
+            </View>
           ) : null}
           <View style={styles.pills}>
-            {/* Wechsel zur Gruppe, nur fürs Team (Daria, 2026-11-17: „von Schaufenster zur Gruppe wechseln“) */}
-            {access.team ? (
-              <Pill
-                filled
-                label={groupName ? t('Zur Gruppe {group}', { group: groupName }) : t('Zur Gruppe')}
-                onPress={() => router.dismissTo({ pathname: '/feed', params: { gruppe: s.groupId } })}
-              />
-            ) : access.canSee ? (
+            {/* Fürs Team kein Knopf hier: „Zur Gruppe“ steht im Menü „Verwalten“ (siehe `manage`) */}
+            {access.team ? null : access.canSee ? (
               // „<Name> folgen“, ein langer Name wird gekürzt (Daria, 2026-11-17)
               <Pill
                 filled
@@ -298,34 +345,61 @@ export default function ShowcaseScreen() {
 
         {/* Services vor „Gut zu wissen“ (Daria, 2026-11-29). Ohne Posts als Plakat, sonst als Abschnitt. Ohne Services
             fehlt beides, auch fürs Team (Daria, 2026-11-18: „Leere Karten noch sichtbar“) */}
+        {/* Desktop: Services- und „Gut zu wissen“-Plakat nebeneinander, gleich hoch, 16 px Abstand wie die Kacheln der
+            Webseite (Daria, 01.12.2026: „Grid / Layout“). Am Handy untereinander. */}
+        {servicesOnPoster || s.services || cards.length ? (
+        <View style={desktop && servicesOnPoster && cards.length ? styles.postersDesk : styles.postersStack}>
         {servicesOnPoster ? (
-          <ServicesPoster services={s.services} />
+          <PosterMenu items={access.founder ? editAt('services') : []} label="Mehr zu den Services" style={desktop && cards.length ? styles.posterCol : undefined}>
+            <ServicesPoster services={s.services} style={styles.posterFill} />
+          </PosterMenu>
         ) : s.services ? (
           <View style={routine.group}>
-            <SectionHead title="Services" />
+            <SectionHead title="Services" menu={access.founder ? editAt('services') : undefined} menuLabel="Mehr zu den Services" />
             <ServicesCard services={s.services} collapsed={s.servicesCollapsed} />
           </View>
         ) : null}
 
         {/* Angaben als ein weißes Plakat wie die Services (Daria, 2026-11-29: „Klasse!“). Vorher je Angabe eine Karte
             (2026-11-17 bis 2026-11-29) */}
-        {cards.length ? <InfoPoster cards={cards} name={s.name} /> : null}
+        {cards.length ? (
+          <PosterMenu items={access.founder ? editAt('angaben') : []} label="Mehr zu „Gut zu wissen“" style={desktop && servicesOnPoster ? styles.posterCol : undefined}>
+            <InfoPoster cards={cards} name={s.name} />
+          </PosterMenu>
+        ) : null}
+        </View>
+        ) : null}
 
         {access.canSee && events.length ? (
-          <CardRow title="Termine" count={events.length}>
+          <CardRow title="Termine" count={events.length} lead={canAdd ? <AddSlot label="Termin hinzufügen" onPress={addEvent} seed={2} /> : null}>
             {events.map((e) => (
-              <ShowcaseEventCard key={e.id} event={e} team={access.team} onChanged={reload} compact />
+              <ShowcaseEventCard
+                key={e.id}
+                event={e}
+                team={access.team}
+                onChanged={reload}
+                onEdit={() => router.push({ pathname: '/schaufenster/[id]/termin', params: { id: s.id, termin: e.id } })}
+                compact
+              />
             ))}
           </CardRow>
+        ) : canAdd ? (
+          // Noch keine Termine: fürs Team der Platz, an dem sie erscheinen werden. Andere sehen nichts.
+          <View style={routine.group}>
+            <SectionHead title="Termine" />
+            <AddSlot label="Termin hinzufügen" hint={t('Termine erscheinen hier unter dem Namen „{name}“.', { name: s.name })} onPress={addEvent} />
+          </View>
         ) : null}
 
         {/* Feed auf Grau wie die anderen Feeds (Daria, 2026-11-17), darunter Rechtliches und der Link */}
-        <View style={[styles.band, { marginHorizontal: -gutter, paddingHorizontal: gutter }]}>
-          {access.team && s.switches.posten ? <Button label="Post erstellen" icon="plus" onPress={post} /> : null}
+        {/* Desktop: Die graue Fläche fluchtet mit den Blöcken darüber, statt über sie hinauszuragen (Daria, 01.12.2026:
+            „Layout?“), der Inhalt rückt 24 px ein. Am Handy reicht sie bis an den Fensterrand. */}
+        <View style={[styles.band, desktop ? styles.bandDesk : { marginHorizontal: -gutter, paddingHorizontal: gutter }]}>
           {access.canSee && posts.length ? (
             <View style={routine.group}>
               <SectionHead title="Neu im Schaufenster" />
               <View style={styles.list}>
+                {canAdd ? <AddSlot label="Post hinzufügen" onPress={post} seed={1} /> : null}
                 {posts.map((p) => (
                   <PostCard key={p.id} post={p} onPress={() => router.push({ pathname: '/challenge/[id]', params: { id: p.id } })} />
                 ))}
@@ -338,24 +412,25 @@ export default function ShowcaseScreen() {
             // Ohne Posts die Standard-Posts für alle, nicht nur fürs Team (Daria, 2026-11-28)
             <View style={routine.group}>
               <SectionHead title="Neu im Schaufenster" />
+              {canAdd ? <AddSlot label="Post hinzufügen" hint="Bis zum ersten Post stehen hier für alle diese Plakate." onPress={post} seed={1} /> : null}
               {/* Stehen die Services oben auf dem Plakat, bleibt hier nur „Willkommen“; die Öffnungszeiten stehen in „Gut zu wissen“ */}
-              <StandardPosts name={s.name} kiez={s.kiez} services={servicesOnPoster ? undefined : s.services} openingHours={servicesOnPoster ? undefined : s.openingHours} />
+              <StandardPosts compact={desktop} name={s.name} kiez={s.kiez} services={servicesOnPoster ? undefined : s.services} openingHours={servicesOnPoster ? undefined : s.openingHours} />
             </View>
           ) : null}
 
           <View>
             {/* AGB eingeklappt, sie sind meist lang (Daria, 2026-11-11). Leer nur fürs Team (Daria, 2026-11-17) */}
             {s.terms ? (
-              <FootRow label="AGB">
+              <FootRow label="AGB" menu={access.founder ? editAt('agb') : undefined}>
                 <RichText value={s.terms} />
               </FootRow>
             ) : s.visibility === 'public' && access.team ? (
-              <FootRow label="AGB">
+              <FootRow label="AGB" menu={access.founder ? editAt('agb') : undefined}>
                 <PlaceholderText>AGB noch nicht hinterlegt</PlaceholderText>
               </FootRow>
             ) : null}
             {s.imprint || (s.visibility === 'public' && access.team) ? (
-              <FootRow label="Impressum">
+              <FootRow label="Impressum" menu={access.founder ? editAt('impressum') : undefined}>
                 {s.imprint ? (
                   <Text noTranslate selectable style={styles.meta}>
                     {s.imprint}
@@ -375,6 +450,10 @@ export default function ShowcaseScreen() {
 }
 
 const LOGO = 80;
+/** Desktop: sichtbarer Kreis des Logos wie auf der Webseite, Ring in der Farbe der Seite, Einzug von links */
+const LOGO_DESK = 112;
+const RING = 6;
+const INSET_DESK = space[24];
 
 type InfoCardData = {
   id: string;
@@ -457,8 +536,8 @@ function GuestRedirect({ id }: { id: string }) {
   );
 }
 
-/** Überschrift wie die Gruppen im Kalender, optional mit Anzahl */
-function SectionHead({ title, count }: { title: string; count?: number }) {
+/** Überschrift wie die Gruppen im Kalender, optional mit Anzahl oder drei Punkten fürs Team */
+function SectionHead({ title, count, menu, menuLabel }: { title: string; count?: number; menu?: ManageItem[]; menuLabel?: string }) {
   return (
     <View style={routine.groupHead}>
       <Text style={routine.groupTitle} accessibilityRole="header">
@@ -469,12 +548,27 @@ function SectionHead({ title, count }: { title: string; count?: number }) {
           {count}
         </Text>
       )}
+      {menu?.length ? <ManageButton dots={color.text.primary} items={menu} label={menuLabel} style={styles.headMore} /> : null}
+    </View>
+  );
+}
+
+/**
+ * Drei Punkte oben rechts auf einem Plakat (Services, Gut zu wissen), auf der Zeile der kleinen Überschrift. Ohne
+ * Einträge steht nur das Plakat.
+ */
+function PosterMenu({ items, label, children, style }: { items: ManageItem[]; label: string; children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  if (!items.length) return style ? <View style={style}>{children}</View> : <>{children}</>;
+  return (
+    <View style={style}>
+      {children}
+      <ManageButton dots={color.showcasePlaceholder.posterInk} items={items} label={label} style={styles.posterMore} />
     </View>
   );
 }
 
 /** Reihe mit Überschrift und Anzahl, seitlich wischbar, wie die Gruppen im Kalender (routine/cards) */
-function CardRow({ title, count, children }: { title: string; count: number; children: ReactNode }) {
+function CardRow({ title, count, lead, children }: { title: string; count: number; lead?: ReactNode; children: ReactNode }) {
   const { width } = useWindowDimensions();
   const cardWidth = Math.min(320, Math.max(240, Math.min(width, 480) - 96));
   const items = Children.toArray(children);
@@ -482,10 +576,30 @@ function CardRow({ title, count, children }: { title: string; count: number; chi
   const gutter = usePageGutter();
   const edge = { marginHorizontal: -gutter, paddingHorizontal: gutter };
   const edgeScroll = { marginHorizontal: -gutter };
+  const { desktop } = useDesktop();
+  // Desktop: zwei Spalten statt Wischreihe, bündig mit den Plakaten darüber und 16 px Abstand wie sie. Die Reihe schnitt
+  // dort die zweite Karte an der Spaltenkante ab (Daria, 01.12.2026: „wieso abschneiden?“). Gleich hoch je Zeile.
+  const pairs = desktop ? items.reduce<ReactNode[][]>((rows, c, i) => (i % 2 ? rows[rows.length - 1].push(c) : rows.push([c]), rows), []) : [];
   return (
     <View style={routine.group}>
       <SectionHead title={title} count={count} />
-      {items.length === 1 ? (
+      {/* Fürs Team das gestrichelte Feld „Termin hinzufügen“ unter der Überschrift, wie „Post hinzufügen“ über den Posts.
+          Am Ende der Reihe läge es am Desktop außer Sicht. */}
+      {lead}
+      {desktop && items.length > 1 ? (
+        <View style={styles.gridDesk}>
+          {pairs.map((pair, r) => (
+            <View key={r} style={styles.gridRow}>
+              {pair.map((c, i) => (
+                <View key={i} style={styles.gridCell}>
+                  {c}
+                </View>
+              ))}
+              {pair.length === 1 ? <View style={styles.gridCell} /> : null}
+            </View>
+          ))}
+        </View>
+      ) : items.length === 1 ? (
         // Eine einzelne Karte nimmt die ganze Breite ein, statt mit leerem Rand rechts zu stehen (Daria, 2026-11-18:
         // „wie die Karussell-Reihe aussieht, wenn nur noch eine Karte übrig ist“)
         <View style={[styles.row, edge]}>
@@ -533,7 +647,7 @@ const POSTER_LABEL: Record<string, string> = {
  */
 function InfoPoster({ cards, name }: { cards: InfoCardData[]; name: string }) {
   return (
-    <View style={styles.poster}>
+    <View style={[styles.poster, styles.posterFill]}>
       <Text style={styles.posterKicker}>Gut zu wissen</Text>
       <View>
         {cards.map((c) => {
@@ -647,10 +761,11 @@ function Pill({
 }
 
 /** AGB und Impressum als schlichte Zeilen, ein Tipp klappt sie auf */
-function FootRow({ label, children }: { label: string; children: ReactNode }) {
+function FootRow({ label, children, menu }: { label: string; children: ReactNode; menu?: ManageItem[] }) {
   const [open, setOpen] = useState(false);
   return (
     <View style={styles.footRow}>
+      <View style={styles.footLine}>
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
@@ -662,6 +777,9 @@ function FootRow({ label, children }: { label: string; children: ReactNode }) {
           <Icon name="chevron-right" size={18} color={color.text.primary} />
         </View>
       </Pressable>
+      {/* Drei Punkte rechts wie an den anderen Teilen, für die Gründer:in (Daria, 01.12.2026) */}
+      {menu?.length ? <ManageButton dots={color.text.primary} items={menu} label={t('Mehr zu {label}', { label: t(label) })} style={styles.footMore} /> : null}
+      </View>
       {open ? <View style={styles.footBody}>{children}</View> : null}
     </View>
   );
@@ -725,6 +843,19 @@ const styles = themed(() => StyleSheet.create({
     borderWidth: 6,
     borderColor: color.bg.screen,
   },
+  // Abstand wie zwischen den Abschnitten der Seite (`page`), nebeneinander wie die Kacheln im Web
+  postersStack: { gap: space[32] },
+  postersDesk: { flexDirection: 'row', alignItems: 'stretch', gap: space[16] },
+  posterCol: { flex: 1, minWidth: 0 },
+  posterFill: { flexGrow: 1 },
+  coverDesk: { aspectRatio: undefined, height: 220 },
+  // Kreis 40 px im Bild (Oberkante des Rings 46), links 24 px eingerückt, Name 24 px neben dem Kreis
+  whoDesk: { flexDirection: 'row', alignItems: 'flex-end', marginTop: -(40 + RING), paddingLeft: INSET_DESK - RING, gap: space[24] - RING },
+  logoDesk: { borderWidth: RING, borderColor: color.bg.screen },
+  // Unterkante des Namens auf der Unterkante des Kreises, nicht des Rings
+  nameDesk: { flex: 1, minWidth: 0, marginBottom: RING },
+  // Kiez auf der Linie des Namens, 8 px unter dem Kreis
+  kiezDesk: { marginLeft: INSET_DESK + LOGO_DESK + space[24], marginTop: space[8] - RING },
   // Rechts Platz fürs Logo, der Name läuft nie darunter
   nameBlock: { gap: space[2], paddingRight: LOGO + space[12] },
   name: { ...text.display, color: color.text.primary },
@@ -732,6 +863,13 @@ const styles = themed(() => StyleSheet.create({
   // Etwas größere Schrift und mehr Luft (Daria, 2026-11-17)
   about: { ...text.bodyLarge, color: color.text.primary },
   aboutEmpty: { ...text.bodyLarge, color: color.text.secondary, fontStyle: 'italic' },
+  // Leise Fläche wie die graue Fläche unter den Posts, nicht so hell wie das Plakat (Daria, 01.12.2026: „Farbe
+  // schwächer?“). Radius und Innenabstand wie die Plakate.
+  aboutPaper: { padding: space[24], borderRadius: radius.post, backgroundColor: color.showcaseCards.band },
+  aboutRow: { flexDirection: 'row', alignItems: 'flex-start', gap: space[8] },
+  flex: { flex: 1 },
+  // Punkte mittig auf der ersten Zeile, Rand der Punkte bündig mit dem Seitenrand wie bei den Abschnitten
+  aboutMore: { marginTop: -space[6], marginRight: -10 },
   pills: { flexDirection: 'row', flexWrap: 'wrap', gap: space[8], marginTop: space[4] },
   pill: {
     flexDirection: 'row',
@@ -754,7 +892,14 @@ const styles = themed(() => StyleSheet.create({
   row: { paddingVertical: space[6], gap: space[12], alignItems: 'flex-start' },
   slot: { flexDirection: 'column' },
   slotAlone: { alignSelf: 'stretch', maxWidth: 560 },
+  gridDesk: { gap: space[16], paddingTop: space[6] },
+  gridRow: { flexDirection: 'row', alignItems: 'stretch', gap: space[16] },
+  gridCell: { flex: 1, minWidth: 0 },
   // Plakat „Gut zu wissen“ (2026-11-29), Maße wie die Plakate in ShowcasePlaceholder
+  // 34-px-Fläche der Punkte: Mitte auf der Kicker-Zeile (16 px) bei 24 px Innenabstand, Punkte bündig mit dem Rand
+  posterMore: { position: 'absolute', top: space[24] - 9, right: space[24] - 10 },
+  // In der Überschriftenzeile: ohne die Zeile höher zu machen, Punkte bündig mit dem Seitenrand
+  headMore: { alignSelf: 'center', marginLeft: 'auto', marginVertical: -space[4], marginRight: -10 },
   poster: { padding: space[24], borderRadius: radius.post, gap: space[20], backgroundColor: color.showcasePlaceholder.posterPaper },
   posterKicker: { ...text.captionStrong, letterSpacing: 0.4, textTransform: 'uppercase', color: color.showcasePlaceholder.posterInk },
   posterRow: { flexDirection: 'row', gap: space[16], paddingVertical: space[12], borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.showcasePlaceholder.posterRule },
@@ -780,11 +925,14 @@ const styles = themed(() => StyleSheet.create({
     borderTopRightRadius: 16,
     backgroundColor: color.showcaseCards.band,
   },
+  bandDesk: { paddingHorizontal: space[24], borderBottomLeftRadius: 16, borderBottomRightRadius: 16, marginBottom: 0 },
   // Deutlich Abstand zwischen den Karten (Daria, 2026-11-10)
   list: { gap: space[32] },
   meta: { ...text.caption, color: color.text.secondary },
   footRow: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.text.secondary },
-  footHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 56 },
+  footLine: { flexDirection: 'row', alignItems: 'center', gap: space[8] },
+  footHead: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 56 },
+  footMore: { marginRight: -10 },
   footLabel: { ...text.bodyLarge, color: color.text.primary },
   footBody: { paddingBottom: space[16] },
   // Wenig Rundung wie die Posts im Feed (Daria, 2026-11-10)

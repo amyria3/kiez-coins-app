@@ -19,6 +19,8 @@ type NavigationBarProps =
       onLeadingPress: () => void;
       /** Rechts statt des leeren Platzes, z. B. „Verwalten“ im Schaufenster */
       trailing?: ReactNode;
+      /** Ab 1200 px: Titel über „Auf dieser Seite“ in der rechten Spalte, z. B. „Schaufenster verwalten“ */
+      asideTitle?: string;
     }
   | {
       /** `feed` = Abschluss-Screen: kein Zurück, rechts „Zum Feed“ */
@@ -27,6 +29,7 @@ type NavigationBarProps =
       title?: undefined;
       subtitle?: undefined;
       trailing?: undefined;
+      asideTitle?: undefined;
     };
 
 /**
@@ -34,7 +37,7 @@ type NavigationBarProps =
  * Hat die Seite mindestens zwei Abschnitte, öffnen das Listen-Icon rechts und ein Tipp auf den Titel den
  * Schnellsprung zu den Abschnitten (SectionIndex.tsx, Daria, 2026-11-18). Ein eigenes `trailing` hat Vorrang vor dem Icon.
  */
-export function NavigationBar({ title, subtitle, variant, onLeadingPress, trailing }: NavigationBarProps) {
+export function NavigationBar({ title, subtitle, variant, onLeadingPress, trailing, asideTitle }: NavigationBarProps) {
   const found = useSectionIndex();
   // Ab 1200 px: Kopf in Zeile 1 des Rasters, Titel links, die Abschnitte stehen fest in der rechten Spalte
   const { wideNav } = useDesktop();
@@ -108,7 +111,7 @@ export function NavigationBar({ title, subtitle, variant, onLeadingPress, traili
       )}
       {wideNav && found ? (
         <DesktopAside>
-          <SectionIndexAside entries={found} />
+          <SectionIndexAside entries={found} title={asideTitle ? t(asideTitle) : undefined} />
         </DesktopAside>
       ) : null}
       {sections && menuTop != null ? (

@@ -10,7 +10,7 @@ import { appLook } from '../theme/look';
 export type { Rect } from '../lib/menuPlacement';
 
 /**
- * Aufklappendes Menü neben einem Knopf (Zahnrad, drei Punkte), immer ganz sichtbar (Daria, 2026-11-25):
+ * Aufklappendes Menü neben einem Knopf (drei Punkte), immer ganz sichtbar (Daria, 2026-11-25):
  * klappt nach unten oder oben, je nachdem wo Platz ist, lässt Statusleiste und Home-Balken frei, stößt am Rand an
  * und scrollt in sich, wenn es nirgends ganz passt. Grund: Blur und halbdurchsichtige Kartenfarbe, in jedem Look.
  *

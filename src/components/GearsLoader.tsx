@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
 import { Text } from './T';
 import { SvgXml } from 'react-native-svg';
@@ -8,8 +8,8 @@ import { GEARS_DURATION, GEARS_VIEWBOX, gears } from './icons/gearsSvgs';
 import { t } from '../data/texts';
 
 /**
- * Lade-Animation: sechs ineinandergreifende Zahnräder aus Darias SVG (assets/animations/gears-moving.svg).
- * Jedes Zahnrad dreht sich einzeln um seine Mitte, so wie in der SVG-Animation.
+ * Lade-Animation: sechs ineinandergreifende Zahnräder aus Darias Zeichnung (assets/animations/gears-moving.svg,
+ * gebaut von scripts/gears-svg.mjs). Jedes Zahnrad dreht sich einzeln um seine Mitte, die Zähne greifen ineinander.
  */
 /** Kleine Fassung für Buttons: ein einzelnes Rad (Daria, 22.10.2026) */
 export const SMALL_GEARS = [0];
@@ -23,6 +23,7 @@ export function GearsLoader({
   exit,
   exitDistance = 600,
   exitFloor = 0,
+  phase,
 }: {
   /** Breite in pt */
   size?: number;
@@ -41,14 +42,36 @@ export function GearsLoader({
   exitDistance?: number;
   /** Abstand vom unteren Rand der Räder bis zum Boden (unterer Bildschirmrand), in pt */
   exitFloor?: number;
+  /**
+   * Stand der Drehung beim Start (0 bis 1 eines Durchlaufs), gelesen in dem Moment, in dem die Drehung beginnt.
+   * Der Startbildschirm übernimmt so die Zahnräder aus public/index.html ohne Sprung (Daria, 2026-12-01).
+   */
+  phase?: () => number;
 }) {
   const progress = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
+  // Vor dem ersten Zeichnen, damit schon das erste Bild im übernommenen Stand steht
+  useLayoutEffect(() => {
     const loop = Animated.loop(
       Animated.timing(progress, { toValue: 1, duration: GEARS_DURATION, easing: Easing.linear, useNativeDriver: true }),
     );
-    loop.start();
-    return () => loop.stop();
+    const start = Math.min(Math.max(phase?.() ?? 0, 0), 1);
+    if (start <= 0) {
+      loop.start();
+      return () => loop.stop();
+    }
+    // Erst den angefangenen Durchlauf zu Ende drehen, dann wie gewohnt im Kreis
+    progress.setValue(start);
+    const rest = Animated.timing(progress, { toValue: 1, duration: (1 - start) * GEARS_DURATION, easing: Easing.linear, useNativeDriver: true });
+    rest.start(({ finished }) => {
+      if (!finished) return;
+      progress.setValue(0);
+      loop.start();
+    });
+    return () => {
+      rest.stop();
+      loop.stop();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [progress]);
 
   const indices = only ?? gears.map((_, i) => i);

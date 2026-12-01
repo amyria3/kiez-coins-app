@@ -51,6 +51,6 @@ export function katerRingSvg(): string {
 }
 
 /** Nur der dicke Ring von katerRingSvg, als oberste Ebene über dem beweglichen Kater in KaterCircle */
-export function katerRingOnlySvg(): string {
-  return '<svg viewBox="0 0 2204 2204" fill="none" xmlns="http://www.w3.org/2000/svg">' + RING + '</svg>';
+export function katerRingOnlySvg(ink = '#000027'): string {
+  return '<svg viewBox="0 0 2204 2204" fill="none" xmlns="http://www.w3.org/2000/svg">' + RING.replace('#000027', ink) + '</svg>';
 }

@@ -39,10 +39,12 @@ export function ReminderForm({
   /** „Ich will …“ beim Öffnen im Fokus. Die Spalte am Desktop setzt ihn selbst, wenn das Formular angekommen ist. */
   autoFocus?: boolean;
   /** Rahmen um das Formular: Seite mit Leiste unten oder Spalte am Desktop */
-  shell: (parts: { fields: ReactNode; save: ReactNode }) => ReactNode;
+  shell: (parts: { fields: ReactNode; save: ReactNode; copyOfWant?: string }) => ReactNode;
 }) {
   const [missing, setMissing] = useState(false);
   const [want, setWant] = useState('');
+  // Kopie: Titel der Ursprungskarte für den Seitentitel „Kopie von …“ (Daria, 2026-11-30)
+  const [copyOfWant, setCopyOfWant] = useState<string | undefined>();
   const [description, setDescription] = useState('');
   // Ort, Telefon, Link (Daria, 2026-11-13)
   const [extras, setExtras] = useState<Extras>({ place: '', phone: '', link: '' });
@@ -110,6 +112,7 @@ export function ReminderForm({
       if (live && !r && editId) setMissing(true);
       if (!live || !r) return;
       setWant(r.want);
+      if (!editId) setCopyOfWant(r.want);
       setDescription(r.description ?? '');
       setExtras({ place: r.place ?? '', phone: r.phone ?? '', link: r.link ?? '' });
       setTimeKind(kindOfTimes(r.atTime, r.untilTime));
@@ -361,7 +364,7 @@ export function ReminderForm({
       {failed ? <Notice variant="warning" message="Speichern hat nicht geklappt. Versuch es bitte noch einmal." /> : null}
     </>
   );
-  return shell({ fields, save: <Button label="Speichern" onPress={save} busy={busy} disabled={!ready} whyDisabled={whyDisabled} /> });
+  return shell({ copyOfWant, fields, save: <Button label="Speichern" onPress={save} busy={busy} disabled={!ready} whyDisabled={whyDisabled} /> });
 }
 
 

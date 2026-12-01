@@ -367,6 +367,7 @@ export function TaskCard({
   onUndoPostpone,
   onStack,
   stack,
+  onErase,
 }: {
   reminder: Reminder;
   onDone: () => void;
@@ -392,6 +393,8 @@ export function TaskCard({
   onStack?: () => void;
   /** Name des Stapels in der Kopfzeile; auf dem Stapel selbst steht er nicht */
   stack?: string;
+  /** Endgültig löschen, ohne Spur in Kalender und Statistik (Daria, 2026-11-30), mit Rückfrage */
+  onErase?: () => void;
 }) {
   const goal = goalOf(r);
   const planned = plannedGoalOf(r);
@@ -421,7 +424,7 @@ export function TaskCard({
   const items = menuItems({
     edit: onEdit,
     copy: onCopy,
-    stack: onStack && isOnce(r) ? { label: r.stackId ? 'Stapel wechseln' : 'Auf Stapel legen', run: onStack } : undefined,
+    stack: onStack && isOnce(r) ? { label: r.stackId ? 'Stapel wechseln' : 'Auf einen Stapel legen', run: onStack } : undefined,
     undo: r.doneToday ? onUndo : undefined,
     undoSkip: r.skippedToday ? onUndoSkip : undefined,
     undoPostpone: r.postponedToday ? onUndoPostpone : undefined,
@@ -430,11 +433,14 @@ export function TaskCard({
     giveUp: (resting || skip) && !finished ? onGiveUp : undefined,
     end: finished ? undefined : { label: 'Das hier abbrechen', run: onCancel },
     remove: resting ? onDelete : undefined,
+    erase: onErase,
   });
   const open = useExpanded(r.id);
+  // Aufgaben auf einem Stapel in eigener Farbe, auch im Tag (Daria, 2026-11-30)
+  const tone = r.stackId ? color.routine.stack : color.routine.task;
   return (
     <Card
-      bg={color.routine.task}
+      bg={tone}
       onPress={() => setExpandedCard(open ? null : r.id)}
       open={open}
       tiltKey={r.id}
@@ -471,7 +477,7 @@ export function TaskCard({
       ) : (
         <View style={styles.actions}>
           {skip ? <HandButton label="Aussetzen" onPress={skip} /> : <HandButton label="Aufgeben" onPress={onGiveUp} />}
-          <HandButton label="Erledigt" onPress={onDone} filled bg={color.routine.task} />
+          <HandButton label="Erledigt" onPress={onDone} filled bg={tone} />
           <ManageButton dots={color.routine.ink} style={styles.more} label="Mehr zu dieser Aufgabe" openRef={menu} items={items} />
         </View>
       )}
@@ -494,6 +500,7 @@ export function EventCard({
   onUndo,
   onStack,
   stack,
+  onErase,
 }: {
   reminder: Reminder;
   bg: string;
@@ -512,17 +519,20 @@ export function EventCard({
   /** Auf einen Stapel legen oder ihn wechseln (Daria, 2026-11-30) */
   onStack?: () => void;
   stack?: string;
+  /** Endgültig löschen (Daria, 2026-11-30), mit Rückfrage */
+  onErase?: () => void;
 }) {
   // Jede Karte mit „•••“ (Daria, 2026-11-13); dasselbe Menü öffnet ein Tippen auf die Karte
   const menu = useRef<(() => void) | null>(null);
   const items = menuItems({
     edit: onEdit,
     copy: onCopy,
-    stack: onStack ? { label: r.stackId ? 'Stapel wechseln' : 'Auf Stapel legen', run: onStack } : undefined,
+    stack: onStack ? { label: r.stackId ? 'Stapel wechseln' : 'Auf einen Stapel legen', run: onStack } : undefined,
     undo: r.doneToday ? onUndo : undefined,
     later: r.doneToday ? undefined : onLater,
     end: r.doneToday ? undefined : { label: 'Absagen', run: onEnd },
     remove: r.doneToday ? onDelete : undefined,
+    erase: onErase,
   });
   const more = <ManageButton dots={color.routine.ink} style={styles.more} label="Mehr zu diesem Termin" openRef={menu} items={items} />;
   const open = useExpanded(r.id);
@@ -715,6 +725,7 @@ function menuItems(a: {
   giveUp?: () => void;
   end?: { label: string; run: () => void };
   remove?: () => void;
+  erase?: () => void;
 }) {
   return [
     a.edit && { label: 'Bearbeiten', onPress: a.edit },
@@ -728,6 +739,8 @@ function menuItems(a: {
     a.giveUp && { label: 'Aufgeben', onPress: a.giveUp },
     a.end && { label: a.end.label, onPress: a.end.run },
     a.remove && { label: 'Löschen', onPress: a.remove },
+    // Ganz unten, nach allem, was die Karte nur beendet
+    a.erase && { label: 'Endgültig löschen', onPress: a.erase },
   ].filter((x): x is { label: string; onPress: () => void } => !!x);
 }
 
@@ -879,6 +892,8 @@ export function HandButton({
   icon,
   glyph,
   disabled,
+  small,
+  accessibilityLabel,
 }: {
   label: string;
   onPress: () => void;
@@ -891,8 +906,13 @@ export function HandButton({
   /** Eigenes Zeichen vor dem Text, gezeichnet in der Schriftfarbe (z. B. „Nach Typ sortieren“) */
   glyph?: (ink: string) => ReactNode;
   disabled?: boolean;
+  /** Kleinere Form für Zeilen mit Überschrift, z. B. „+ Aufgabe“ im Kopf eines Stapels (Daria, 2026-11-30) */
+  small?: boolean;
+  /** Vorgelesener Text, wenn die Aufschrift allein zu knapp ist */
+  accessibilityLabel?: string;
 }) {
-  const label = useTexts()(original);
+  const tx = useTexts();
+  const label = tx(original);
   const [box, setBox] = useState<{ w: number; h: number } | null>(null);
   const onLayout = (e: LayoutChangeEvent) => {
     const { width: w, height: h } = e.nativeEvent.layout;
@@ -904,9 +924,10 @@ export function HandButton({
       onLayout={onLayout}
       disabled={disabled}
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel ? tx(accessibilityLabel) : label}
       accessibilityState={{ disabled }}
-      style={({ pressed }) => [styles.hand, filled && styles.handFilled, (pressed || disabled) && styles.pressed]}
+      hitSlop={small ? 6 : undefined}
+      style={({ pressed }) => [styles.hand, small && styles.handSmall, filled && styles.handFilled, (pressed || disabled) && styles.pressed]}
     >
       {box ? (
         <Svg width={box.w} height={box.h} style={StyleSheet.absoluteFill} pointerEvents="none">
@@ -919,9 +940,9 @@ export function HandButton({
         </Svg>
       ) : null}
       <View style={styles.handRow}>
-        {icon ? <Icon name={icon} size={14} color={filled ? bg : (tone ?? color.routine.ink)} /> : null}
+        {icon ? <Icon name={icon} size={small ? 12 : 14} color={filled ? bg : (tone ?? color.routine.ink)} /> : null}
         {glyph ? glyph(filled ? (bg ?? color.routine.ink) : (tone ?? color.routine.ink)) : null}
-        <Text noTranslate style={[styles.handLabel, { color: filled ? bg : (tone ?? color.routine.ink) }]}>
+        <Text noTranslate style={[styles.handLabel, small && styles.handLabelSmall, { color: filled ? bg : (tone ?? color.routine.ink) }]}>
           {label}
         </Text>
       </View>

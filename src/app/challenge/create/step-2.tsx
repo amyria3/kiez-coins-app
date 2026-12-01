@@ -4,7 +4,7 @@ import { useGlobalSearchParams, useRouter } from 'expo-router';
 
 import { Button } from '../../../components/Button';
 import { FieldGroup, QuestionHint } from '../../../components/Content';
-import { Chip, ChipGroup, SwitchRow, TextField } from '../../../components/Form';
+import { Chip, ChipGroup, TextField } from '../../../components/Form';
 import { t } from '../../../data/texts';
 import { SubScreen } from '../../../components/Screen';
 import { findPlace, roundCoords } from '../../../data/location';
@@ -134,13 +134,15 @@ export default function CreateStep2() {
         disabled={locating}
       />
       <QuestionHint question="Welchen Ort gebe ich an?" answer="Einen öffentlichen Ort, den viele kennen, zum Beispiel einen Platz, eine Straßenecke oder ein Geschäft. Gib nie eine Wohnadresse an. Sei sorgsam mit der Sicherheit anderer Menschen." />
-      {/* Nicht in „Überall“, nur im Kiez; ein Link öffnet den Beitrag trotzdem (Daria, 29.10.2026) */}
+      {/* Der Reiter bestimmt das Publikum, der 5-km-Schalter ist weg (Daria, 01.12.2026). Hier steht nur, wer den Post sieht */}
       {draft.private ? null : (
-        <SwitchRow
-          label="Auf einen Umkreis von 5 km begrenzen"
-          description="Dann sehen den Beitrag nur Menschen in Deinem Kiez, nicht in „Überall“. Wer den Link bekommt, kann ihn trotzdem öffnen."
-          value={!!draft.localOnly}
-          onValueChange={(localOnly) => setDraft((d) => ({ ...d, localOnly }))}
+        <QuestionHint
+          question="Wer sieht diesen Post?"
+          answer={
+            draft.localOnly
+              ? 'Alle im Umkreis von 5 km um den Ort des Posts. In „Überall“ steht er nicht. Das kannst Du später im Menü des Posts ändern.'
+              : 'Alle, die KiezCoins nutzen, in „Überall“ und in ihrem Kiez. Das kannst Du später im Menü des Posts ändern.'
+          }
         />
       )}
       {isChallenge ? (

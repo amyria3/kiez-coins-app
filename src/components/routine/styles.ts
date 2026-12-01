@@ -122,6 +122,9 @@ export const styles = themed(() => StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: space[16],
   },
+  // Klein: gleiche Form, eine Stufe kleiner, in der Höhe der Zeile (Daria, 2026-11-30: „Form / stroke um + Task“)
+  handSmall: { height: 28, minWidth: 0, paddingHorizontal: space[12] },
+  handLabelSmall: { ...text.labelSm },
   // Schmaler als vorher (124), damit die drei Punkte daneben passen
   handFilled: { minWidth: 108 },
   // Mittig, auch zweizeilig (Daria, 2026-11-29: „gern zentriert“)
@@ -232,6 +235,8 @@ export const styles = themed(() => StyleSheet.create({
     ? { alignSelf: 'flex-start', maxWidth: '100%', paddingVertical: space[6], backgroundColor: color.nav.selectedFill, borderTopLeftRadius: 3, borderTopRightRadius: 6, borderBottomRightRadius: 4, borderBottomLeftRadius: 7 }
     : { borderWidth: 1.5, borderColor: color.text.primary, paddingHorizontal: space[12] - 1.5, paddingVertical: 10 - 1.5 },
   shortText: { marginTop: 0, color: color.text.primary },
+  // Auf dem Marker steht Tinte, auch bei Nacht (Daria, 2026-12-01: „Gern schwarze Schrift“)
+  shortTextOn: { color: color.nav.onMarker ?? color.text.primary },
   // Pille zum Schieben: breite Fläche zum Greifen, im Browser ohne Textauswahl und ohne Scrollen
   // Pille zum Schieben: breite Fläche zum Greifen, im Browser ohne Textauswahl und ohne Scrollen. Sie liegt auf einer
   // gestrichelten Linie über die ganze Breite statt über vier Punkten (Daria, 2026-11-28)

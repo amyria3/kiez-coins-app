@@ -6,7 +6,10 @@
  * Alternativ eine öffentliche Adresse, z. B. aus dem Supabase-Storage: `video: 'https://…/posten.mp4'`.
  * Ohne Video zeigt die Seite den Kater.
  */
-import type { Mode } from './features';
+import type { Extra, Mode } from './features';
+
+/** Funktionen, nach denen die Einführung fragt (Daria, 01.12.2026) */
+export type TourChoice = Extra | 'routine';
 
 export type TourStep = {
   key: string;
@@ -18,11 +21,19 @@ export type TourStep = {
    * `feedback`: letzte Seite mit der Frage, wie die Erklärung war (Daria, 29.10.2026).
    * `features`: Seite davor mit Schaltern für Bilder und Textposts und die Routine (Daria, 2026-11-13).
    */
-  kind?: 'feedback' | 'features';
+  kind?: 'feedback' | 'features' | 'question';
+  /**
+   * Frage direkt vor der Seite einer Funktion (Daria, 01.12.2026): `kind: 'question'` fragt, die Seite danach trägt
+   * dasselbe `extra`. „Nein, ausschalten“ blendet die Seite und die Funktion aus. `routine`: Routine wie unter
+   * Dein Konto › Funktionen (setRoutineShown).
+   */
+  extra?: TourChoice;
   /** Seite erscheint nur, wenn dieses Feature freigeschaltet ist (unlock.ts) */
-  feature?: 'routine' | 'schaufenster';
+  feature?: 'routine' | 'schaufenster' | 'weiterposten' | 'kalender';
   /** Seite erscheint nur, wenn dieser Modus sichtbar ist (Dein Konto › Funktionen) */
   mode?: Mode;
+  /** Diese Worte im Text werden zum Link in die App (Daria, 01.12.2026: Textlink statt Knopf) */
+  link?: { label: string; href: string };
   /** Ausgeblendet: Die Seite bleibt hier stehen, die Tour zeigt sie nicht */
   hidden?: boolean;
 };
@@ -41,11 +52,16 @@ export const tourSteps: TourStep[] = [
     title: 'Was ist eine Me-Challenge?',
     text: 'Du packst gern an, gehst mit gutem Beispiel voran oder teilst Life-Hacks und Rezepte? Dann ist das Vorher-Nachher-Format wahrscheinlich genau das Richtige für Dich.\nZeige die Ausgangslage – schieß ein Foto von vorher und starte den Timer. Wenn Du fertig bist, folgt das „Nachher“-Foto. Dein Post zeigt beides.',
   },
-  // Titel und Text von Daria (31.10.2026)
+  // Zwei Seiten zur We-Challenge, Erstellen und Annehmen, mit wenig Text (Daria, 01.12.2026). Texte von Claude
   {
     key: 'we-challenge',
-    title: 'Was ist eine We-Challenge?',
-    text: 'Hier gibt es etwas zu tun, und andere helfen mit. Du zeigst die Ausgangslage und setzt damit einen Impuls. Hier bei KiezCoins heißt das „We-Challenge“: Andere Nutzer:innen können die Challenge annehmen. Wenn sie erfolgreich sind, dokumentieren sie das Ergebnis ebenfalls mit einem Bild.',
+    title: 'Eine We-Challenge erstellen',
+    text: 'Im Kiez gibt es etwas zu tun? Fotografiere die Ausgangslage und poste sie als We-Challenge. Dann können andere mit anpacken.',
+  },
+  {
+    key: 'annehmen',
+    title: 'Eine We-Challenge annehmen',
+    text: 'Du willst mit anpacken? Nimm eine We-Challenge in Deiner Nähe an. Ist es geschafft, zeigst Du das Ergebnis mit einem Foto.',
   },
   // Nach der We-Challenge (Daria, 31.10.2026)
   // Ergänzt von Daria (29.10.2026). Titel von Claude, Text von Daria
@@ -53,13 +69,6 @@ export const tourSteps: TourStep[] = [
     key: 'bild',
     title: 'Einfach ein schönes Bild',
     text: 'Ist Dir das alles ein wenig zu viel und zu kompliziert für den Anfang? Dann poste doch einfach ein nettes Bild oder Deine Lieblingsstelle im Wald. Share the Moment (aber nur, wenn Dir danach ist).',
-  },
-  {
-    key: 'annehmen',
-    // Erst mal raus (Daria, 2026-10-31)
-    hidden: true,
-    title: 'Annehmen und anpacken',
-    text: 'Nimm eine Challenge in Deiner Nähe an, erledige sie und zeige das Ergebnis mit einem Foto. Die Person bestätigt, dann ist es geschafft.',
   },
   {
     key: 'coins',
@@ -74,31 +83,87 @@ export const tourSteps: TourStep[] = [
     title: 'Gruppen: ein Feed für Deine WG, Deine Familie oder Deinen Verein',
     text: 'Verteilt We-Challenges unter Euch und sammelt Edensteine. May the best one win!',
   },
-  // Titel von Daria, Text von Claude
-  {
-    key: 'sichtbarkeit',
-    title: 'Die Sichtbarkeit Deiner öffentlichen Posts kannst Du begrenzen',
-    text: 'Schalte beim Posten „Auf einen Umkreis von 5 km begrenzen“ ein. So sehen nur Menschen in Deinem Kiez den Beitrag, nicht in „Überall“. Ändern kannst Du das später im Menü des Beitrags.',
-  },
-  // Titel und Text von Claude
+
+  // Alle Optionen des Umschalters, ohne Einleitung: Der Titel leitet sie ein (Daria, 01.12.2026). Texte von Claude.
+  // Gruppen haben eine eigene Seite davor.
   {
     key: 'privat',
     mode: 'private',
-    title: 'Privat: nur für Dich',
-    text: 'Im Modus „Privat“ siehst nur Du, was Du postest. Halte fest, was Dir gefällt, ganz ohne Publikum. Du findest den Modus oben im Umschalter.',
+    title: 'Privat, Kiez oder Überall',
+    text: 'Privat: nur für Dich.\nKiez: für alle im Umkreis von 5 km.\nÜberall: für alle, die KiezCoins nutzen.',
   },
-  // Kalender und Schaufenster (Daria, 2026-11-13). Titel und Texte von Claude
-  {
-    key: 'kalender',
-    feature: 'routine',
-    title: 'Routine: Dein Kalender mit Aufgaben und Terminen',
-    text: 'Trag ein, was Du vorhast, einmalig oder jede Woche. Der Kater erinnert Dich. Geschafft? Tippe auf „Erledigt“ oder halte die Karte und zieh sie nach rechts. Klappt es nicht, tippe auf „Aufgeben“. Nach links ziehen bricht ab, nach oben schiebt sie auf später. Alles zählt im Kalender. Du findest die Routine links im Umschalter unter „Me & Myself“.',
-  },
+  // Kalender und Schaufenster (Daria, 2026-11-13). Titel und Texte von Claude.
+  // Reihenfolge ab hier (Daria, 01.12.2026): Schaufenster, Routine, Visitenkarte, Weiterposten, Kalender, Funktionen
+  // Gestrichen (Daria, 01.12.2026): Das Schaufenster erklärt die Frage vor der Visitenkarte
   {
     key: 'schaufenster',
+    hidden: true,
     feature: 'schaufenster',
     title: 'Schaufenster: Läden, Vereine und Gruppen aus Deinem Kiez',
     text: 'Im Schaufenster zeigen Läden, Vereine und Gruppen ihre neuesten Posts und Termine. Speichere einen Termin, dann steht er in Deiner Routine. Du findest die Schaufenster in Deinem Konto.',
+  },
+  // Frage auch vor der Routine; nur, was man nicht von allein sieht (Daria, 01.12.2026). Texte von Claude
+  {
+    key: 'frage-routine',
+    kind: 'question',
+    extra: 'routine',
+    feature: 'routine',
+    title: 'Möchtest Du die Routine nutzen?',
+    text: 'Plane Aufgaben und Termine, einmalig oder jede Woche. Der Kater erinnert Dich.',
+  },
+  {
+    key: 'kalender',
+    extra: 'routine',
+    feature: 'routine',
+    title: 'Routine: Dein Kalender mit Aufgaben und Terminen',
+    text: 'Halte eine Karte und zieh sie: nach rechts ist sie erledigt, nach oben verschoben. Die Routine findest Du unter „Me & Myself“.',
+  },
+  // Visitenkarte, Weiterposten und Kalender (Daria, 01.12.2026). Titel und Texte von Claude
+  // Fragen vor Visitenkarte, Weiterposten und Kalender (Daria, 01.12.2026: „Bitte frage vor dem Slide“). Texte von Claude
+  {
+    key: 'frage-visitenkarte',
+    kind: 'question',
+    extra: 'schaufenster',
+    feature: 'schaufenster',
+    title: 'Möchtest Du einen öffentlichen Feed mit Visitenkarte?',
+    text: 'Mit einem Schaufenster zeigst Du Deinem Kiez Posts und Termine, dazu Deine digitale Visitenkarte. Das passt für Läden, Vereine und Gruppen.',
+  },
+  {
+    key: 'visitenkarte',
+    extra: 'schaufenster',
+    feature: 'schaufenster',
+    title: 'Deine digitale Visitenkarte',
+    text: 'Logo, Öffnungszeiten, Kontakt und Links auf einer Seite. Teile sie per Link oder QR-Code.',
+  },
+  {
+    key: 'frage-weiterposten',
+    kind: 'question',
+    extra: 'weiterposten',
+    feature: 'weiterposten',
+    title: 'Möchtest Du auch auf anderen Plattformen posten?',
+    text: 'KiezCoins gibt Deine öffentlichen Posts auf Wunsch an BlueSky, Mastodon, Instagram und andere Netzwerke weiter.',
+  },
+  {
+    key: 'weiterposten',
+    extra: 'weiterposten',
+    feature: 'weiterposten',
+    title: 'Weiterposten: ein Post, mehrere Netzwerke',
+    text: 'Verbinde Deine Konten, zum Beispiel BlueSky oder Instagram. Dann geht jeder öffentliche Post auch dorthin. Beim Posten kannst Du einzelne abwählen.',
+  },
+  {
+    key: 'frage-kalender',
+    kind: 'question',
+    extra: 'kalender',
+    feature: 'kalender',
+    title: 'Möchtest Du den Kalender ausprobieren?',
+    text: 'Termine aus Google, iCloud oder Outlook landen in Deiner Routine, und Deine Termine aus KiezCoins in Deinem Kalender.',
+  },
+  {
+    key: 'kalender-abo',
+    extra: 'kalender',
+    feature: 'kalender',
+    title: 'Kalender: alle Termine an einem Ort',
+    text: 'Schalte einen Kalender ein, dann stehen seine Termine in Deiner Routine.',
   },
   // Am Schluss (Daria, 2026-11-13): Bilder und Textposts und die Routine sind an und lassen sich hier ausschalten.
   // Dazu der Hinweis auf Dein Konto › Funktionen. Titel und Text von Claude
@@ -106,7 +171,9 @@ export const tourSteps: TourStep[] = [
     key: 'funktionen',
     kind: 'features',
     title: 'Nutze KiezCoins so, wie es für Dich passt',
-    text: 'Beides ist an. Brauchst Du etwas nicht, schalte es hier aus. Einschalten kannst Du es jederzeit wieder unter Dein Konto › Funktionen. Dort gibt es noch mehr: Weiterposten einrichten, Termine aus anderen Kalendern importieren und Feeds ein- und ausschalten.',
+    // Allgemeiner, mit Direktlink zu Dein Konto › Funktionen (Daria, 01.12.2026)
+    link: { label: 'Schau Dich um', href: '/account/features' },
+    text: 'Es gibt noch viel mehr Funktionen, zum Beispiel Termine aus anderen Kalendern oder Feeds, die Du ein- und ausschaltest. Schau Dich um oder schalte einfach aus, was Du nicht brauchst. Lust, gleich loszulegen?',
   },
   // Frage und Antworten von Daria
   {

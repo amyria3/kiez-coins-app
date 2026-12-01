@@ -16,11 +16,13 @@ import { iconSvgs } from '../components/icons/svgs';
 import { errorText, saveTourFeedback, type TourFeedbackChoice } from '../data/remote';
 import { Text } from '../components/T';
 import { DemoCue, DemoFocus, TourDemo } from '../components/tour/TourDemo';
-import { setPostsShown, setRoutineShown, useModes, usePostsShown, useRoutineShown } from '../data/features';
+import { setExtraShown, setPostsShown, setRoutineShown, useExtrasShown, useModes, usePostsShown, useRoutineShown } from '../data/features';
 import { useFeature } from '../data/unlock';
+import { useCrosspostAvailable } from '../data/crosspost';
+import { useCalendarAvailable } from '../data/routine';
 import { useStore } from '../data/store';
 import { t } from '../data/texts';
-import { TOUR_FEEDBACK_OTHER_MAX, TOUR_SEEN_KEY, tourFeedbackOptions, tourSteps as allTourSteps, type TourStep } from '../data/tour';
+import { TOUR_FEEDBACK_OTHER_MAX, TOUR_SEEN_KEY, tourFeedbackOptions, tourSteps as allTourSteps, type TourChoice, type TourStep } from '../data/tour';
 import { useAppDimensions } from '../theme/layout';
 import { themed, color, radius, size, space, text, groundStyle } from '../theme/tokens';
 import { KeyboardArea } from '../components/Keyboard';
@@ -47,13 +49,28 @@ export default function Tour() {
   const modes = useModes();
   // Kalender und Schaufenster nur, wenn sie freigeschaltet sind; die Schalter am Schluss brauchen ein Konto
   const { currentUserId } = useStore();
-  const available = { routine: useFeature('routine'), schaufenster: useFeature('schaufenster') };
+  const available = {
+    routine: useFeature('routine'),
+    schaufenster: useFeature('schaufenster'),
+    weiterposten: useCrosspostAvailable(),
+    kalender: useCalendarAvailable(),
+  };
+  // Fragen vor Routine, Visitenkarte, Weiterposten und Kalender (Daria, 01.12.2026): Die Antwort steht hier und
+  // zugleich im Konto (setExtraShown, setRoutineShown). „Nein“ blendet die Seite nach der Frage aus.
+  const extrasShown = useExtrasShown();
+  const routineShown = useRoutineShown();
+  const [answers, setAnswers] = useState<Partial<Record<TourChoice, boolean>>>({});
+  const extraOn = (e: TourChoice) => answers[e] ?? (e === 'routine' ? routineShown : extrasShown[e]);
   const tourSteps = allTourSteps.filter(
-    (s) => !s.hidden && (!s.mode || modes.isVisible(s.mode)) && (!s.feature || available[s.feature]) && (s.kind !== 'features' || !!currentUserId),
+    (s) =>
+      !s.hidden &&
+      (!s.mode || modes.isVisible(s.mode)) &&
+      (!s.feature || available[s.feature]) &&
+      (s.kind !== 'features' || !!currentUserId) &&
+      (s.kind === 'question' || !s.extra || extraOn(s.extra)),
   );
   // Schalter am Schluss (Daria, 2026-11-13): derselbe Stand wie unter Dein Konto › Funktionen
   const postsShown = usePostsShown();
-  const routineShown = useRoutineShown();
   // Höhe des Blätterbereichs: Jede Seite füllt sie, damit die Fläche oben den Rest neben Titel und Text nimmt
   const [pagerH, setPagerH] = useState(0);
   const last = page === tourSteps.length - 1;
@@ -95,6 +112,14 @@ export default function Tour() {
   const goTo = (i: number) => {
     pager.current?.scrollTo({ x: i * width, animated: true });
     setPage(i);
+  };
+
+  /** Schalter auf einer Frage (Daria, 01.12.2026: „interaktiv mit Switch“): sofort an oder aus, aus blendet die Seite danach aus */
+  const answer = (e: TourChoice, yes: boolean) => {
+    setAnswers((a) => ({ ...a, [e]: yes }));
+    if (!currentUserId) return;
+    if (e === 'routine') setRoutineShown(currentUserId, yes);
+    else setExtraShown(currentUserId, e, yes);
   };
 
   // Im Browser blättern die Pfeiltasten vor und zurück; der Fokus bleibt auf „Weiter“ (Daria, 28.10.2026).
@@ -165,6 +190,20 @@ export default function Tour() {
                   />
                 </ScrollView>
               )
+            ) : step.kind === 'question' && step.extra ? (
+              <ScrollView style={styles.flex} contentContainerStyle={styles.feedback}>
+                {<KaterCircle size={64} />}
+                <Text style={styles.title} accessibilityRole="header">
+                  {step.title}
+                </Text>
+                <Text style={styles.body}>{step.text}</Text>
+                <SwitchRow
+                  label={choiceName(step.extra)}
+                  description="Auch später unter Dein Konto › Funktionen."
+                  value={extraOn(step.extra)}
+                  onValueChange={(on) => answer(step.extra!, on)}
+                />
+              </ScrollView>
             ) : step.kind === 'features' ? (
               <ScrollView style={styles.flex} contentContainerStyle={styles.feedback}>
                 {<KaterCircle size={64} />}
@@ -189,7 +228,7 @@ export default function Tour() {
                     onValueChange={(v) => currentUserId && setRoutineShown(currentUserId, v)}
                   />
                 ) : null}
-                <Text style={styles.body}>{step.text}</Text>
+                <BodyWithLink step={step} onLink={(href) => router.push(href as never)} />
               </ScrollView>
             ) : (
               <>
@@ -226,6 +265,29 @@ export default function Tour() {
       </ActionBar>
     </KeyboardArea>
   );
+}
+
+/** Text mit einem Link mitten im Satz (Daria, 01.12.2026: „Schau Dich um“ statt Knopf „Zu den Funktionen“) */
+function BodyWithLink({ step, onLink }: { step: TourStep; onLink: (href: string) => void }) {
+  const whole = t(step.text);
+  const label = step.link ? t(step.link.label) : '';
+  const at = label ? whole.indexOf(label) : -1;
+  if (!step.link || at < 0) return <Text style={styles.body}>{step.text}</Text>;
+  const href = step.link.href;
+  return (
+    <Text style={styles.body} noTranslate>
+      {whole.slice(0, at)}
+      <Text noTranslate accessibilityRole="link" style={styles.bodyLink} onPress={() => onLink(href)}>
+        {label}
+      </Text>
+      {whole.slice(at + label.length)}
+    </Text>
+  );
+}
+
+/** Name der Funktion am Schalter einer Frage */
+function choiceName(e: TourChoice): string {
+  return e === 'schaufenster' ? 'Dein eigenes Schaufenster' : e === 'weiterposten' ? 'Weiterposten' : e === 'routine' ? 'Routine' : 'Kalender';
 }
 
 /**
@@ -472,6 +534,7 @@ const styles = themed(() => StyleSheet.create({
   liked: { ...text.caption, color: color.accent.affection, paddingRight: space[4] },
   title: { ...text.headline, color: color.text.primary },
   body: { ...text.readingLarge, color: color.text.secondary },
+  bodyLink: { color: color.text.primary, textDecorationLine: 'underline' },
   dots: { flexDirection: 'row', justifyContent: 'center', gap: space[8], paddingVertical: space[12] },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: color.line.hairline },
   dotActive: { width: 18, backgroundColor: color.accent.primary },

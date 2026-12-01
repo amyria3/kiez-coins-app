@@ -804,8 +804,8 @@ function GrowBox({ children }: { children: ReactNode }) {
   );
 }
 
-/** Heute, morgen, übermorgen je in einer Zeile; Tippen öffnet den Tag */
-function ShortList({ list, events, saved }: { list: Reminder[]; events: CalendarEvent[]; saved: Saved[] }) {
+/** Heute, morgen, übermorgen je in einer Zeile; Tippen öffnet den Tag. Auch im Beispiel der Einführung (TourDemo). */
+export function ShortList({ list, events, saved }: { list: Reminder[]; events: CalendarEvent[]; saved: Saved[] }) {
   const picked = useRoutineDay();
   const now = new Date();
   const today = localDate(now);
@@ -824,7 +824,7 @@ function ShortList({ list, events, saved }: { list: Reminder[]; events: Calendar
             accessibilityState={{ selected: on }}
             style={({ pressed }) => [styles.shortRow, on ? styles.shortRowOn : styles.shortRowOff, pressed && styles.pressed]}
           >
-            <Text noTranslate style={[styles.dayBar, styles.shortText]} numberOfLines={1}>
+            <Text noTranslate style={[styles.dayBar, styles.shortText, on && appLook.isKlartext && styles.shortTextOn]} numberOfLines={1}>
               {label}
               {items.length
                 ? items.map((item) => (

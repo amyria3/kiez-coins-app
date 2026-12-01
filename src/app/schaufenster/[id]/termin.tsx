@@ -13,7 +13,7 @@ import { Icon } from '../../../components/icons/Icon';
 import { addDays, localDate, parseDate, TIME } from '../../../data/reminders';
 import { CrosspostRow } from '../../../components/compose/CrosspostRow';
 import { crosspostEvent, EXCLUSIVE_PLATFORMS, loadCrosspostSelection, useCrosspostEnabled, type LivePlatform } from '../../../data/crosspost';
-import { createEvent, loadShowcase } from '../../../data/showcase';
+import { createEvent, loadEvent, loadShowcase, updateEvent } from '../../../data/showcase';
 import { useStore } from '../../../data/store';
 import { t } from '../../../data/texts';
 import type { ImageSource } from '../../../data/types';
@@ -28,13 +28,20 @@ const at = (date: string, time: string) => {
   return new Date(y, m - 1, d, h, min);
 };
 
+/** Date → „24.12.2026“ und „19:00“ für die Felder */
+const dateText = (d: Date) => `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()}`;
+const timeText = (d: Date) => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+
 /**
  * Route `schaufenster/[id]/termin` (Daria, 2026-11-10): Termin mit Titel, Bild, Beginn, Ende, Ort und Text.
  * Datum wie bei Erinnerungen: Heute, Morgen oder ein Datum.
+ * Mit `?termin=<id>` ändert sie einen bestehenden Termin, aus dem Menü an der Karte im Schaufenster (Daria, 01.12.2026).
+ * Dann ohne Weiterposten: Der Termin ist schon unterwegs.
  */
 export default function NewShowcaseEvent() {
   useLook();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, termin } = useLocalSearchParams<{ id: string; termin?: string }>();
+  const editing = !!termin;
   const goBack = useGoBack();
   const { currentUserId } = useStore();
   const [title, setTitle] = useState('');
@@ -55,6 +62,25 @@ export default function NewShowcaseEvent() {
   useEffect(() => {
     loadShowcase(id, currentUserId).then((d) => setExclusive(d?.showcase.visibility === 'invite'));
   }, [id, currentUserId]);
+  // Beim Bearbeiten die Felder mit dem Termin füllen
+  const [loaded, setLoaded] = useState(!editing);
+  useEffect(() => {
+    if (!termin) return;
+    loadEvent(termin).then((e) => {
+      if (e) {
+        const start = new Date(e.startsAt);
+        setTitle(e.title);
+        setImage(e.image);
+        setDay('other');
+        setDate(dateText(start));
+        setFrom(timeText(start));
+        setUntil(e.endsAt ? timeText(new Date(e.endsAt)) : '');
+        setLocation(e.location ?? '');
+        setBody(e.body ?? '');
+      } else setFailed(t('Diesen Termin gibt es nicht mehr.'));
+      setLoaded(true);
+    });
+  }, [termin]);
 
   const onDate = day === 'today' ? localDate() : day === 'tomorrow' ? localDate(addDays(1)) : parseDate(date);
   const fromOk = TIME.test(from.trim());
@@ -65,7 +91,7 @@ export default function NewShowcaseEvent() {
     const e = at(onDate!, until.trim());
     return e <= start ? addDays(1, e) : e;
   })() : undefined;
-  const ready = !!title.trim() && !!start && untilOk;
+  const ready = loaded && !!title.trim() && !!start && untilOk;
   // Grauer Button zeigt aufs erste Feld, das noch fehlt (Daria, 2026-11-13)
   const titleField = useNudge();
   const dateField = useNudge();
@@ -84,6 +110,11 @@ export default function NewShowcaseEvent() {
     setBusy(true);
     setFailed(null);
     try {
+      if (termin) {
+        await updateEvent(termin, currentUserId, { title, body, image, startsAt: start, endsAt: end, location });
+        goBack();
+        return;
+      }
       const eventId = await createEvent(id, currentUserId, { title, body, image, startsAt: start, endsAt: end, location });
       // Läuft im Hintergrund; Fehler stehen in crosspost_event_posts und stören das Anlegen nicht
       if (crosspost) {
@@ -105,7 +136,12 @@ export default function NewShowcaseEvent() {
   };
 
   return (
-    <SubScreen title="Termin erstellen" navigation="back" onLeadingPress={goBack} actions={<Button label="Termin erstellen" busy={busy} disabled={!ready} whyDisabled={whyDisabled} onPress={save} />}>
+    <SubScreen
+      title={editing ? 'Termin bearbeiten' : 'Termin erstellen'}
+      navigation="back"
+      onLeadingPress={goBack}
+      actions={<Button label={editing ? 'Speichern' : 'Termin erstellen'} busy={busy} disabled={!ready} whyDisabled={whyDisabled} onPress={save} />}
+    >
       <Pressable onPress={() => choosePhoto(setImage, { title: 'Bild zum Termin' })} accessibilityRole="button" accessibilityLabel={t('Bild wählen')} style={styles.image}>
         {image ? <Image source={image} style={StyleSheet.absoluteFill} contentFit="cover" /> : (
           <>
@@ -160,7 +196,7 @@ export default function NewShowcaseEvent() {
       </FieldGroup>
       <TextField label="Ort" value={location} onChangeText={setLocation} maxLength={160} placeholder="Hinterhof, Karl-Liebknecht-Str. 1" />
       <TextField label="Text" multiline value={body} onChangeText={setBody} maxLength={1000} />
-      <CrosspostRow off={crosspostOff} onChange={setCrosspostOff} exclusive={exclusive} />
+      {editing ? null : <CrosspostRow off={crosspostOff} onChange={setCrosspostOff} exclusive={exclusive} />}
       {failed ? <Notice variant="warning" message={failed} /> : null}
     </SubScreen>
   );
