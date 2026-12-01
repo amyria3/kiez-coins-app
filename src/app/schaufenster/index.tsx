@@ -483,7 +483,7 @@ function ShowcaseHints({ showcase: s }: { showcase: Showcase }) {
           ? 'Hier pflegst Du Deine Seite. Sie ist gerade offline, deshalb sieht nur Deine Gruppe, was Du postest.'
           : status === 'public'
             ? 'Hier pflegst Du Deine Seite. „Für alle sichtbar, auch im Web“ ist an, deshalb sehen alle im Web und in der KiezCoins App, was Du postest.'
-            : 'Hier pflegst Du Deine Seite. „Für alle sichtbar, auch im Web“ ist aus, deshalb ist sie auf Anfrage: Name, Logo und Kurztext sehen alle in KiezCoins, alles andere nur Dein Team und Deine Gäste.'
+            : 'Hier pflegst Du Deine Seite. „Für alle sichtbar, auch im Web“ ist aus, deshalb ist sie auf Anfrage: Name, Logo und Kurztext sehen alle in KiezCoins, alles andere nur Dein Team und Deine Follower:innen.'
       }
       onClose={closeStatus}
     />
