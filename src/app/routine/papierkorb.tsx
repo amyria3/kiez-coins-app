@@ -9,7 +9,8 @@ import { bumpRoutine } from '../../data/routineView';
 import { capitalize, loadEnded, restoreReminder, type EndedReminder } from '../../data/reminders';
 import { localeTag, t } from '../../data/texts';
 import { useGoBack } from '../../lib/goBack';
-import { color, space, text } from '../../theme/tokens';
+import { themed, color, space, text } from '../../theme/tokens';
+import { useLook } from '../../theme/look';
 import { DESKTOP_DAY_WIDTH, useColumnGap, useDesktop, usePageGutter } from '../../theme/layout';
 import { useDesktopContentWidth } from '../../components/DesktopNav';
 
@@ -26,6 +27,8 @@ const GROUPS: { how: EndedReminder['how']; label: string }[] = [
 ];
 
 export default function Papierkorb() {
+  // Neu zeichnen, wenn der Look wechselt (refill.test.ts)
+  useLook();
   const goBack = useGoBack();
   const g = useColumnGap();
   const gutter = usePageGutter();
@@ -89,7 +92,7 @@ export default function Papierkorb() {
   );
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: space[16], paddingVertical: space[8] },
   // Desktop: Die Liste ist so breit wie ihre längste Zeile (Daria, 2026-12-01: „Immer noch zu viel Platz“). Die Knöpfe
   // stehen untereinander in einer Flucht, 32 px hinter dem längsten Namen, statt am Rand der Spalte.
@@ -97,4 +100,4 @@ const styles = StyleSheet.create({
   texts: { flexGrow: 1, flexShrink: 1, flexBasis: 'auto', gap: space[2], marginRight: space[16] },
   name: { ...text.body, color: color.text.primary },
   when: { ...text.bodySm, color: color.text.secondary },
-});
+}));
