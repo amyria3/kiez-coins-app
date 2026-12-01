@@ -9,7 +9,7 @@ import { NavigationBar } from '../../../components/NavigationBar';
 import { RichText } from '../../../components/RichText';
 import { SubScreen } from '../../../components/Screen';
 import { AddSlot } from '../../../components/AddSlot';
-import { ManageButton, type ManageItem } from '../../../components/ShowcaseManage';
+import { EditButton, ManageButton, type ManageItem } from '../../../components/ShowcaseManage';
 import { ShowcaseEventCard } from '../../../components/ShowcaseEventCard';
 import { PlaceholderText, ServicesPoster, ShowcaseCover, ShowcaseLogo, StandardPosts } from '../../../components/ShowcasePlaceholder';
 import { Text } from '../../../components/T';
@@ -231,7 +231,7 @@ export default function ShowcaseScreen() {
       navigation="back"
       onLeadingPress={goBack}
       header={
-        <NavigationBar title={title} variant="back" onLeadingPress={goBack} trailing={manage.length ? <ManageButton items={manage} /> : undefined} />
+        <NavigationBar title={title} variant="back" onLeadingPress={goBack} trailing={manage.length ? <Actions ink={color.text.primary} items={manage} label="Schaufenster verwalten" editLabel="Alle Inhalte bearbeiten" style={styles.headActions} /> : undefined} />
       }
     >
       <View style={styles.page}>
@@ -288,7 +288,7 @@ export default function ShowcaseScreen() {
               ) : (
                 <Text style={[styles.aboutEmpty, styles.flex]}>Noch keine Beschreibung</Text>
               )}
-              {access.founder ? <ManageButton dots={color.text.primary} items={editAt('kurztext')} label="Mehr zum Kurztext" style={styles.aboutMore} /> : null}
+              {access.founder ? <Actions ink={color.text.primary} items={editAt('kurztext')} label="Mehr zum Kurztext" editLabel="Kurztext bearbeiten" style={styles.aboutMore} /> : null}
             </View>
           ) : null}
           <View style={styles.pills}>
@@ -350,12 +350,12 @@ export default function ShowcaseScreen() {
         {servicesOnPoster || s.services || cards.length ? (
         <View style={desktop && servicesOnPoster && cards.length ? styles.postersDesk : styles.postersStack}>
         {servicesOnPoster ? (
-          <PosterMenu items={access.founder ? editAt('services') : []} label="Mehr zu den Services" style={desktop && cards.length ? styles.posterCol : undefined}>
+          <PosterMenu items={access.founder ? editAt('services') : []} label="Mehr zu den Services" editLabel="Services bearbeiten" style={desktop && cards.length ? styles.posterCol : undefined}>
             <ServicesPoster services={s.services} style={styles.posterFill} />
           </PosterMenu>
         ) : s.services ? (
           <View style={routine.group}>
-            <SectionHead title="Services" menu={access.founder ? editAt('services') : undefined} menuLabel="Mehr zu den Services" />
+            <SectionHead title="Services" menu={access.founder ? editAt('services') : undefined} menuLabel="Mehr zu den Services" editLabel="Services bearbeiten" />
             <ServicesCard services={s.services} collapsed={s.servicesCollapsed} />
           </View>
         ) : null}
@@ -363,7 +363,7 @@ export default function ShowcaseScreen() {
         {/* Angaben als ein weißes Plakat wie die Services (Daria, 2026-11-29: „Klasse!“). Vorher je Angabe eine Karte
             (2026-11-17 bis 2026-11-29) */}
         {cards.length ? (
-          <PosterMenu items={access.founder ? editAt('angaben') : []} label="Mehr zu „Gut zu wissen“" style={desktop && servicesOnPoster ? styles.posterCol : undefined}>
+          <PosterMenu items={access.founder ? editAt('angaben') : []} label="Mehr zu „Gut zu wissen“" editLabel="„Gut zu wissen“ bearbeiten" style={desktop && servicesOnPoster ? styles.posterCol : undefined}>
             <InfoPoster cards={cards} name={s.name} />
           </PosterMenu>
         ) : null}
@@ -537,7 +537,7 @@ function GuestRedirect({ id }: { id: string }) {
 }
 
 /** Überschrift wie die Gruppen im Kalender, optional mit Anzahl oder drei Punkten fürs Team */
-function SectionHead({ title, count, menu, menuLabel }: { title: string; count?: number; menu?: ManageItem[]; menuLabel?: string }) {
+function SectionHead({ title, count, menu, menuLabel, editLabel }: { title: string; count?: number; menu?: ManageItem[]; menuLabel?: string; editLabel?: string }) {
   return (
     <View style={routine.groupHead}>
       <Text style={routine.groupTitle} accessibilityRole="header">
@@ -548,7 +548,7 @@ function SectionHead({ title, count, menu, menuLabel }: { title: string; count?:
           {count}
         </Text>
       )}
-      {menu?.length ? <ManageButton dots={color.text.primary} items={menu} label={menuLabel} style={styles.headMore} /> : null}
+      {menu?.length ? <Actions ink={color.text.primary} items={menu} label={menuLabel ?? title} editLabel={editLabel ?? 'Bearbeiten'} style={styles.headMore} /> : null}
     </View>
   );
 }
@@ -557,12 +557,12 @@ function SectionHead({ title, count, menu, menuLabel }: { title: string; count?:
  * Drei Punkte oben rechts auf einem Plakat (Services, Gut zu wissen), auf der Zeile der kleinen Überschrift. Ohne
  * Einträge steht nur das Plakat.
  */
-function PosterMenu({ items, label, children, style }: { items: ManageItem[]; label: string; children: ReactNode; style?: StyleProp<ViewStyle> }) {
+function PosterMenu({ items, label, editLabel, children, style }: { items: ManageItem[]; label: string; editLabel: string; children: ReactNode; style?: StyleProp<ViewStyle> }) {
   if (!items.length) return style ? <View style={style}>{children}</View> : <>{children}</>;
   return (
     <View style={style}>
       {children}
-      <ManageButton dots={color.showcasePlaceholder.posterInk} items={items} label={label} style={styles.posterMore} />
+      <Actions ink={color.showcasePlaceholder.posterInk} items={items} label={label} editLabel={editLabel} style={styles.posterMore} />
     </View>
   );
 }
@@ -760,6 +760,23 @@ function Pill({
   );
 }
 
+/**
+ * Aktionen an einem Teil der Seite nach der Regel für Stift, Punkte und Zahnrad (Daria, 01.12.2026): Bearbeiten ist der
+ * Stift und öffnet direkt das Formular. Alles Weitere steht in drei Punkten daneben, „Bearbeiten“ dort nicht noch einmal.
+ * Gibt es nur Bearbeiten, steht nur der Stift.
+ */
+function Actions({ items, ink, label, editLabel, style }: { items: ManageItem[]; ink: string; label: string; editLabel: string; style?: StyleProp<ViewStyle> }) {
+  const edit = items.find((i) => EDIT_LABELS.has(i.label));
+  const rest = items.filter((i) => i !== edit);
+  return (
+    <View style={[styles.actions, style]}>
+      {edit ? <EditButton ink={ink} label={editLabel} onPress={edit.onPress} /> : null}
+      {rest.length ? <ManageButton dots={ink} items={rest} label={label} /> : null}
+    </View>
+  );
+}
+const EDIT_LABELS = new Set(['Bearbeiten', 'Alle Inhalte bearbeiten']);
+
 /** AGB und Impressum als schlichte Zeilen, ein Tipp klappt sie auf */
 function FootRow({ label, children, menu }: { label: string; children: ReactNode; menu?: ManageItem[] }) {
   const [open, setOpen] = useState(false);
@@ -778,7 +795,7 @@ function FootRow({ label, children, menu }: { label: string; children: ReactNode
         </View>
       </Pressable>
       {/* Drei Punkte rechts wie an den anderen Teilen, für die Gründer:in (Daria, 01.12.2026) */}
-      {menu?.length ? <ManageButton dots={color.text.primary} items={menu} label={t('Mehr zu {label}', { label: t(label) })} style={styles.footMore} /> : null}
+      {menu?.length ? <Actions ink={color.text.primary} items={menu} label={t('Mehr zu {label}', { label: t(label) })} editLabel={t('{label} bearbeiten', { label: t(label) })} style={styles.footMore} /> : null}
       </View>
       {open ? <View style={styles.footBody}>{children}</View> : null}
     </View>
@@ -892,6 +909,10 @@ const styles = themed(() => StyleSheet.create({
   row: { paddingVertical: space[6], gap: space[12], alignItems: 'flex-start' },
   slot: { flexDirection: 'column' },
   slotAlone: { alignSelf: 'stretch', maxWidth: 560 },
+  // Stift und Punkte nebeneinander, Flächen ohne Abstand: Die Zeichen stehen so 20 px auseinander
+  actions: { flexDirection: 'row', alignItems: 'center' },
+  // Kopf: Die Kopfzeile rückt Knöpfe rechts schon bündig, kein eigener Versatz
+  headActions: {},
   gridDesk: { gap: space[16], paddingTop: space[6] },
   gridRow: { flexDirection: 'row', alignItems: 'stretch', gap: space[16] },
   gridCell: { flex: 1, minWidth: 0 },
