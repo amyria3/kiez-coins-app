@@ -100,7 +100,16 @@ type Saved = {
   calendarHidden?: boolean;
   /** Mit „Nein, danke“ in der Einführung abgelehnte Funktionen (Daria, 01.12.2026), einschaltbar unter Funktionen */
   extrasOff?: Partial<Record<Extra, boolean>>;
+  /** Schnellzugriff in der Leiste unten (Daria, 01.12.2026), gewählt unter Funktionen › Schaufenster */
+  quick?: QuickAccess;
 };
+
+/**
+ * Ein Platz in der Leiste unten zwischen Chats und Menü (Daria, 01.12.2026: „nur wenn Visitenkarte vorhanden“, „Also
+ * want to be able to turn on a fast button for my showcase“). Er führt zum eigenen Schaufenster, zu dessen Karte oder
+ * zur eigenen Karte im Team. Angeboten wird nur, was es gibt (account/features.tsx). Gespeichert auf dem Gerät, pro Konto.
+ */
+export type QuickAccess = { kind: 'showcase' | 'card' | 'person'; id: string };
 
 /**
  * Funktionen, nach denen die Einführung direkt vor ihrer Seite fragt (Daria, 01.12.2026). „Nein, danke“ blendet die
@@ -289,6 +298,17 @@ export function useExtrasShown(): Record<Extra, boolean> {
   useModes();
   const off = saved.extrasOff ?? {};
   return { schaufenster: !off.schaufenster, weiterposten: !off.weiterposten, kalender: !off.kalender };
+}
+
+export function setQuickAccess(userId: string, quick: QuickAccess | null) {
+  store(userId, { ...saved, quick: quick ?? undefined });
+}
+/** Gewählter Schnellzugriff; aus, solange das eigene Schaufenster unter Funktionen ausgeschaltet ist */
+export function useQuickAccess(): QuickAccess | null {
+  useModes();
+  const q = saved.quick;
+  if (saved.extrasOff?.schaufenster || !q || !['showcase', 'card', 'person'].includes(q.kind) || !q.id) return null;
+  return q;
 }
 
 export function useRoutineShown(): boolean {
