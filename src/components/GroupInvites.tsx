@@ -60,9 +60,7 @@ export function GroupInvites() {
                 {invite.label}
               </Text>
               <Text style={styles.meta}>
-                {invite.showcaseId
-                  ? t('{name} lädt Dich ins Team ein. Du darfst dann im Schaufenster posten.', { name: invite.invitedByName })
-                  : t('{name} lädt Dich in die Gruppe ein.', { name: invite.invitedByName })}
+                {t('{name} lädt Dich in die Gruppe ein.', { name: invite.invitedByName })}
               </Text>
             </View>
           </View>

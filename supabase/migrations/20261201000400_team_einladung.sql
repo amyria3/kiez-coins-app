@@ -46,7 +46,7 @@ set search_path = ''
 as $$
 begin
   if not exists (select 1 from public.groups g where g.id = p_group_id and g.founder_id = auth.uid()) then
-    perform public.group_error('Nur die Gründer:in lädt ins Team ein.', 'not_founder');
+    perform public.group_error('Nur die Gründer:in lädt in die Gruppe ein.', 'not_founder');
   end if;
   if not exists (
     select 1 from public.friendships f
@@ -64,8 +64,8 @@ begin
   insert into public.group_invites (group_id, user_id, invited_by) values (p_group_id, p_user_id, auth.uid())
     on conflict (group_id, user_id) do nothing;
   if found then
-    perform public.queue_push(p_user_id, 'friends', 'Einladung ins Team',
-      public.push_name(auth.uid()) || ' lädt Dich ins Team von ' || public.group_invite_label(p_group_id) || ' ein.', '/groups');
+    perform public.queue_push(p_user_id, 'friends', 'Einladung in die Gruppe',
+      public.push_name(auth.uid()) || ' lädt Dich in die Gruppe ' || public.group_invite_label(p_group_id) || ' ein.', '/groups');
   end if;
 end;
 $$;
