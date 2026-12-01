@@ -66,7 +66,8 @@ const TITLES: Record<SettingsArea, string> = {
  */
 export default function EditShowcase() {
   useLook();
-  const { id, bereich } = useLocalSearchParams<{ id: string; bereich?: string }>();
+  // `feld`: aus dem Menü an einem Teil des Schaufensters, die Seite springt zu diesem Feld (Daria, 01.12.2026)
+  const { id, bereich, feld } = useLocalSearchParams<{ id: string; bereich?: string; feld?: string }>();
   const area = bereich && bereich in TITLES ? (bereich as SettingsArea) : undefined;
   const title = area ? TITLES[area] : 'Inhalte bearbeiten';
   const goBack = useGoBack();
@@ -78,6 +79,7 @@ export default function EditShowcase() {
   // Gefunden: bestätigen oder als Text speichern. Nicht gefunden oder Suche gestört: als Text speichern.
   const [addressCheck, setAddressCheck] = useState<(AddressLookup & { address: string }) | null>(null);
   const addressRef = useRef<View>(null);
+  const servicesRef = useRef<View>(null);
   // Mehrere Links (Daria, 2026-11-10); immer mindestens ein Feld
   const [links, setLinks] = useState<string[]>(['']);
   const [servicesCollapsed, setServicesCollapsed] = useState(false);
@@ -126,6 +128,16 @@ export default function EditShowcase() {
       showcasePosters(s.groupId).then(setPosters);
     });
   }, [id, currentUserId]);
+
+  // Zum Feld springen, sobald die Angaben stehen; ein Takt Pause, damit die Felder schon gemessen werden können
+  const loaded = !!showcase;
+  useEffect(() => {
+    if (!loaded || area) return;
+    const target = feld === 'services' ? servicesRef : feld === 'angaben' ? addressRef : null;
+    if (!target) return;
+    const timer = setTimeout(() => scrollIntoView(target.current), 50);
+    return () => clearTimeout(timer);
+  }, [loaded, feld, area]);
 
   // Beim Tippen prüfen, ob die Adresse frei ist (kurz warten, bis die Person aufhört zu tippen)
   useEffect(() => {
@@ -272,7 +284,9 @@ export default function EditShowcase() {
         <TextField label="Name" required value={form.name} onChangeText={set('name')} maxLength={60} />
         <TextField label="Kurztext" multiline value={form.about} onChangeText={set('about')} maxLength={1000} placeholder="Wer seid Ihr, was gibt es bei Euch?" />
         {/* Services als formatierbarer Text (Daria, 2026-11-10) */}
-        <RichTextField label="Services" value={form.services} onChange={set('services')} maxLength={4000} />
+        <View ref={servicesRef} collapsable={false}>
+          <RichTextField label="Services" value={form.services} onChange={set('services')} maxLength={4000} />
+        </View>
         <TextField label="Kiez" value={form.kiez} onChangeText={set('kiez')} maxLength={80} placeholder="Connewitz" />
         <View ref={addressRef} collapsable={false} style={styles.addressBlock}>
           <TextField

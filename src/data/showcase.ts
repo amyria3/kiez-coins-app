@@ -762,6 +762,42 @@ export async function createEvent(showcaseId: string, userId: string, input: Eve
   return (data as { id: string }).id;
 }
 
+/** Termin zum Ändern laden (Daria, 01.12.2026) */
+export async function loadEvent(id: string): Promise<{ showcaseId: string; title: string; body?: string; image?: ImageSource; startsAt: string; endsAt?: string; location?: string } | null> {
+  const { data } = await supabase.from('showcase_events').select('showcase_id, title, body, image_path, starts_at, ends_at, location').eq('id', id).maybeSingle();
+  if (!data) return null;
+  const e = data as { showcase_id: string; title: string; body: string | null; image_path: string | null; starts_at: string; ends_at: string | null; location: string | null };
+  return {
+    showcaseId: e.showcase_id,
+    title: e.title,
+    body: e.body ?? undefined,
+    image: photoUrl(e.image_path),
+    startsAt: e.starts_at,
+    endsAt: e.ends_at ?? undefined,
+    location: e.location ?? undefined,
+  };
+}
+
+/** Termin ändern. Ein neues Bild wird hochgeladen, sonst bleibt das alte. */
+export async function updateEvent(id: string, userId: string, input: EventInput): Promise<void> {
+  const patch: Record<string, string | null> = {
+    title: input.title.trim(),
+    body: input.body?.trim() || null,
+    starts_at: input.startsAt.toISOString(),
+    ends_at: input.endsAt ? input.endsAt.toISOString() : null,
+    location: input.location?.trim() || null,
+  };
+  if (isLocal(input.image)) patch.image_path = await uploadPhoto(userId, input.image!);
+  const { error } = await supabase.from('showcase_events').update(patch).eq('id', id);
+  if (error) throw new Error(error.message);
+}
+
+/** Termin ganz entfernen; gespeicherte Kopien in Routine verschwinden mit ihm (Daria, 01.12.2026) */
+export async function deleteEvent(id: string): Promise<boolean> {
+  const { error } = await supabase.from('showcase_events').delete().eq('id', id);
+  return !error;
+}
+
 export async function cancelEvent(id: string): Promise<boolean> {
   const { error } = await supabase.from('showcase_events').update({ cancelled_at: new Date().toISOString() }).eq('id', id);
   return !error;
