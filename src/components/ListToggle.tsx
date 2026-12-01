@@ -78,8 +78,9 @@ const styles = themed(() => StyleSheet.create({
     paddingHorizontal: space[16],
     borderRadius: radius.full,
     borderWidth: fields.line,
-    borderColor: fields.inkLine ? color.text.primary : color.text.secondary,
-    ...(shapes.outlined ? null : { borderColor: 'transparent', backgroundColor: shapes.fill }),
+    // Immer mit Strich, auch bei Nacht statt als Fläche: wie die Knöpfe im Kalender und „Teilen“ im Schaufenster
+    // (Daria, 01.12.2026: „solche Buttons konsistent mit Stroke wie in der Kalenderansicht“)
+    borderColor: fields.inkLine || !shapes.outlined ? color.text.primary : color.text.secondary,
     maxWidth: '100%',
   },
   text: { ...text.body, color: color.text.primary, flexShrink: 1 },
