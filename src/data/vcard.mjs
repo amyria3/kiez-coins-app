@@ -5,6 +5,7 @@
 
 import { withCardKey } from './cardOnly.mjs';
 import { serviceItems } from './digitalCard.mjs';
+import { cardContact, personCardLinks, splitName } from './teamCard.mjs';
 
 const SITE = 'https://kiezcoins.de';
 
@@ -53,7 +54,9 @@ export const cardLink = (slug, key) => withCardKey(`${SITE}/s/${slug}/visitenkar
 /**
  * vCard 3.0 des Schaufensters. Die Notiz beginnt mit dem Datum und, wenn angegeben, dem Ort der Begegnung, danach
  * folgen die eigene Notiz, Kompetenzen & Services und Öffnungszeiten.
- * @param {{ name: string, slug: string, address?: string | null, email?: string | null, phone?: string | null, links?: string[] | null, website?: string | null, services?: string | null, openingHours?: string | null, cardKey?: string | null, card_key?: string | null }} s
+ * Mit `person` (Personenkarte, Daria, 2026-12-01) ist der Eintrag ein Mensch: Name und Rolle der Person, Firma ist
+ * das Schaufenster, Mail und Telefon der Person, sonst die des Schaufensters, Link zur Personenkarte.
+ * @param {{ name: string, slug: string, address?: string | null, email?: string | null, phone?: string | null, links?: string[] | null, website?: string | null, services?: string | null, openingHours?: string | null, cardKey?: string | null, card_key?: string | null, person?: { slug: string, cardKey: string, name: string, role?: string | null, email?: string | null, phone?: string | null, links?: string[] | null } | null }} s
  * @param {{ place?: string, note?: string }} [input]
  * @param {Date} [now]
  */
@@ -69,20 +72,24 @@ export function showcaseVcard(s, { place = '', note = '' } = {}, now = new Date(
   ]
     .filter(Boolean)
     .join('\n');
-  const website = (s.links ?? []).find((l) => /^https:\/\//i.test(l)) ?? (s.website && /^https:\/\//i.test(s.website) ? s.website : '');
+  const p = s.person ?? null;
+  const contact = cardContact(s, p);
+  const website = contact.links.find((l) => /^https:\/\//i.test(l)) ?? (s.website && /^https:\/\//i.test(s.website) ? s.website : '');
+  const name = p ? splitName(p.name) : null;
   const lines = [
     'BEGIN:VCARD',
     'VERSION:3.0',
-    `N:${icsText(s.name)};;;;`,
-    `FN:${icsText(s.name)}`,
+    p && name ? `N:${icsText(name.family)};${icsText(name.given)};;;` : `N:${icsText(s.name)};;;;`,
+    `FN:${icsText(p ? p.name : s.name)}`,
     `ORG:${icsText(s.name)}`,
-    // Apple Kontakte zeigt den Eintrag als Firma statt als Person
-    'X-ABShowAs:COMPANY',
+    p?.role?.trim() ? `TITLE:${icsText(p.role.trim())}` : '',
+    // Apple Kontakte zeigt den Eintrag als Firma statt als Person; die Personenkarte ist ein Mensch
+    p ? '' : 'X-ABShowAs:COMPANY',
     s.address?.trim() ? `ADR;TYPE=WORK:;;${icsText(s.address.trim().replace(/\s*\n\s*/g, ', '))};;;;` : '',
-    s.email?.trim() ? `EMAIL;TYPE=WORK:${icsText(s.email.trim())}` : '',
-    s.phone?.trim() ? `TEL;TYPE=WORK,VOICE:${icsText(s.phone.trim())}` : '',
+    contact.email ? `EMAIL;TYPE=WORK:${icsText(contact.email)}` : '',
+    contact.phone ? `TEL;TYPE=WORK,VOICE:${icsText(contact.phone)}` : '',
     website ? `URL;TYPE=WORK:${icsText(website)}` : '',
-    `item1.URL:${icsText(cardLink(s.slug, s.cardKey ?? s.card_key))}`,
+    `item1.URL:${icsText(p ? personCardLinks(s.slug, p).link : cardLink(s.slug, s.cardKey ?? s.card_key))}`,
     'item1.X-ABLabel:KiezCoins',
     `NOTE:${icsText(noteText)}`,
     'END:VCARD',
