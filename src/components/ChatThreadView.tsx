@@ -202,7 +202,7 @@ export function ChatThreadView({ id, name, embedded = false, onRead }: { id: str
             disabled={!draft.trim() || sending}
             style={({ pressed }) => [styles.send, (!draft.trim() || sending) && (appLook.isMono ? styles.sendOffMono : styles.sendOff), pressed && styles.pressed]}
           >
-            <Icon name="send" size={size.icon * 0.8} color={appLook.isMono && (!draft.trim() || sending) ? color.text.primary : color.text.onAccent} />
+            <Icon name="submit" size={size.icon * 0.8} color={appLook.isMono && (!draft.trim() || sending) ? color.text.primary : color.text.onAccent} />
           </Pressable>
         </View>
       </KeyboardArea>
