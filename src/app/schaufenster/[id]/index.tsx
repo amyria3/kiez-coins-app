@@ -235,7 +235,7 @@ export default function ShowcaseScreen() {
       navigation="back"
       onLeadingPress={goBack}
       header={
-        <NavigationBar title={title} variant="back" onLeadingPress={goBack} trailing={manage.length ? <Actions ink={color.text.primary} items={manage} label="Schaufenster verwalten" editLabel="Alle Inhalte bearbeiten" style={styles.headActions} /> : undefined} />
+        <NavigationBar title={title} variant="back" onLeadingPress={goBack} trailing={manage.length ? <Actions ink={color.text.primary} items={manage} label="Schaufenster verwalten" editLabel="Alle Inhalte bearbeiten" style={styles.headActions} iconSize={size.icon} /> : undefined} />
       }
     >
       <View style={styles.page}>
@@ -282,26 +282,13 @@ export default function ShowcaseScreen() {
               </View>
             </>
           )}
-          {/* Mehrere eigene Schaufenster: Wechsel direkt unter dem Namen, wie die Gruppenauswahl im Feed (Daria, 01.12.2026) */}
-          {access.team ? <ShowcaseSwitch list={mine ?? []} currentId={s.id} onSelect={(next) => router.replace({ pathname: '/schaufenster/[id]', params: { id: next } })} /> : null}
-          {/* Kurztext mit drei Punkten rechts wie Services und „Gut zu wissen“ (Daria, 01.12.2026: „hier fehlt die
-              Möglichkeit der Schnellbearbeitung“) */}
-          {/* Auf einer Fläche wie „Gut zu wissen“, damit der Text als ein Block zusammensteht (Daria, 01.12.2026: „Diesen
-              Brocken ebenfalls auf eine Farbfläche gruppieren“). */}
-          {s.about || access.team ? (
-            <View style={[styles.aboutRow, styles.aboutPaper]}>
-              {s.about ? (
-                // Markieren und kopieren (Daria, 2026-11-17)
-                <Text noTranslate selectable style={[styles.about, styles.flex]}>
-                  {s.about}
-                </Text>
-              ) : (
-                <Text style={[styles.aboutEmpty, styles.flex]}>Noch keine Beschreibung</Text>
-              )}
-              {access.founder ? <Actions ink={color.text.primary} items={editAt('kurztext')} label="Mehr zum Kurztext" editLabel="Kurztext bearbeiten" style={styles.aboutMore} /> : null}
-            </View>
-          ) : null}
-          <View style={styles.pills}>
+          {/* Eine Reihe unter dem Namen (Daria, 01.12.2026: „Still random Position“): Wechsel zu anderen eigenen
+              Schaufenstern, Folgen, Teilen, Digitale Visitenkarte. Vorher stand Teilen allein unter dem Kurztext. */}
+          <ShowcaseSwitch
+            list={access.team ? (mine ?? []) : []}
+            currentId={s.id}
+            onSelect={(next) => router.replace({ pathname: '/schaufenster/[id]', params: { id: next } })}
+          >
             {/* Weitergeben und Ansehen, für alle gleich gebaut; Verwalten steht nur oben rechts und unten auf der Seite
                 (Daria, 01.12.2026: „Verwalten und Teilen sind zwei verschiedene Tätigkeiten“). „Zur Gruppe“ steht im
                 Menü „Verwalten“ (siehe `manage`). */}
@@ -327,7 +314,24 @@ export default function ShowcaseScreen() {
                 onPress={() => router.push({ pathname: '/schaufenster/[id]/visitenkarte', params: { id: s.id, von: access.team ? 'verwaltung' : 'schaufenster' } })}
               />
             ) : null}
-          </View>
+          </ShowcaseSwitch>
+          {/* Kurztext mit drei Punkten rechts wie Services und „Gut zu wissen“ (Daria, 01.12.2026: „hier fehlt die
+              Möglichkeit der Schnellbearbeitung“) */}
+          {/* Auf einer Fläche wie „Gut zu wissen“, damit der Text als ein Block zusammensteht (Daria, 01.12.2026: „Diesen
+              Brocken ebenfalls auf eine Farbfläche gruppieren“). */}
+          {s.about || access.team ? (
+            <View style={[styles.aboutRow, styles.aboutPaper]}>
+              {s.about ? (
+                // Markieren und kopieren (Daria, 2026-11-17)
+                <Text noTranslate selectable style={[styles.about, styles.flex]}>
+                  {s.about}
+                </Text>
+              ) : (
+                <Text style={[styles.aboutEmpty, styles.flex]}>Noch keine Beschreibung</Text>
+              )}
+              {access.founder ? <Actions ink={color.text.primary} items={editAt('kurztext')} label="Mehr zum Kurztext" editLabel="Kurztext bearbeiten" style={styles.aboutMore} /> : null}
+            </View>
+          ) : null}
         </View>
 
         {justFollowed ? <Notice message={t('Du folgst jetzt {name}.', { name: s.name })} /> : null}
@@ -779,13 +783,27 @@ function Pill({
  * Stift und öffnet direkt das Formular. Alles Weitere steht in drei Punkten daneben, „Bearbeiten“ dort nicht noch einmal.
  * Gibt es nur Bearbeiten, steht nur der Stift.
  */
-function Actions({ items, ink, label, editLabel, style }: { items: ManageItem[]; ink: string; label: string; editLabel: string; style?: StyleProp<ViewStyle> }) {
+function Actions({
+  items,
+  ink,
+  label,
+  editLabel,
+  style,
+  iconSize,
+}: {
+  items: ManageItem[];
+  ink: string;
+  label: string;
+  editLabel: string;
+  style?: StyleProp<ViewStyle>;
+  iconSize?: number;
+}) {
   const edit = items.find((i) => EDIT_LABELS.has(i.label));
   const rest = items.filter((i) => i !== edit);
   return (
     <View style={[styles.actions, style]}>
-      {edit ? <EditButton ink={ink} label={editLabel} onPress={edit.onPress} /> : null}
-      {rest.length ? <ManageButton dots={ink} items={rest} label={label} /> : null}
+      {edit ? <EditButton ink={ink} label={editLabel} onPress={edit.onPress} iconSize={iconSize} /> : null}
+      {rest.length ? <ManageButton dots={ink} items={rest} label={label} iconSize={iconSize} /> : null}
     </View>
   );
 }
@@ -902,7 +920,6 @@ const styles = themed(() => StyleSheet.create({
   flex: { flex: 1 },
   // Punkte mittig auf der ersten Zeile, Rand der Punkte bündig mit dem Seitenrand wie bei den Abschnitten
   aboutMore: { marginTop: -space[6], marginRight: -10 },
-  pills: { flexDirection: 'row', flexWrap: 'wrap', gap: space[8], marginTop: space[4] },
   pill: {
     flexDirection: 'row',
     alignItems: 'center',
