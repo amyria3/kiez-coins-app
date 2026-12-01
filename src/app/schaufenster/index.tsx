@@ -125,7 +125,7 @@ function Login({ header }: { header: React.ReactNode }) {
         mode === 'email' ? (
           <Button label="Code per E-Mail" busy={busy} disabled={!isEmail(email)} onPress={() => run(() => sendCode(address, true), () => setMode('code'))} />
         ) : mode === 'code' ? (
-          <Button label="Anmelden" busy={busy} disabled={code.replace(/\D/g, '').length < 6} onPress={() => run(() => verifyCode(address, code.replace(/\D/g, '')))} />
+          <Button label="Anmelden" busy={busy} disabled={code.length < 6} onPress={() => run(() => verifyCode(address, code))} />
         ) : (
           <Button label="Anmelden" busy={busy} disabled={!isEmail(email) || password.length < 8} onPress={() => run(() => signInOrUpWithPassword(address, password))} />
         )
@@ -146,7 +146,16 @@ function Login({ header }: { header: React.ReactNode }) {
         placeholder="hallo@kiezblick.de"
       />
       {mode === 'code' ? (
-        <TextField label="Code aus der E-Mail" value={code} onChangeText={setCode} keyboardType="number-pad" autoComplete="one-time-code" maxLength={8} />
+        // Eingefügter Code mit Leerzeichen oder Text drumherum: Es zählen nur die Ziffern. Kein maxLength,
+        // das schneidet beim Einfügen ab, bevor gesäubert wird (01.12.2026).
+        <TextField
+          label="Code aus der E-Mail"
+          value={code}
+          onChangeText={(v) => setCode(v.replace(/\D/g, '').slice(0, 8))}
+          keyboardType="number-pad"
+          autoComplete="one-time-code"
+          textContentType="oneTimeCode"
+        />
       ) : null}
       {mode === 'password' ? (
         <TextField label="Passwort" value={password} onChangeText={setPassword} secureTextEntry autoComplete="password" helperText="Mindestens 8 Zeichen. Ohne Konto legt KiezCoins eins an." />
