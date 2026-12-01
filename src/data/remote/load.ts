@@ -8,6 +8,7 @@ import type {
   Profile,
   User,
 } from '../types';
+import { inOwnOrder } from '../groupOrder';
 import { signChallengePhotos } from './photos';
 import { check, FALLBACK_NAME, loadPayoutLines, PAYMENT_STATUSES, toChallenge, toPayout, toUser } from './mapping';
 import { ChallengeRow, ParticipantRow, PayoutRow, ProfileRow, selectProfiles, SettingsRow, ShareRow } from './rows';
@@ -59,9 +60,14 @@ type GroupRow = {
 
 /** Eigene Gruppen samt Mitgliedern. Leer bei einem Fehler. */
 async function loadGroups(): Promise<Group[]> {
-  const { data, error } = await supabase.from('groups').select('*, group_members(*)').order('created_at');
+  const [{ data, error }, order] = await Promise.all([
+    supabase.from('groups').select('*, group_members(*)').order('created_at'),
+    // Eigene Reihenfolge (Migration 20261201000900). Fehlt die Tabelle noch, bleibt es beim Gründungsdatum.
+    supabase.from('group_order').select('group_id, position'),
+  ]);
   if (error) return [];
-  return ((data ?? []) as GroupRow[]).map((g) => ({
+  const positions = new Map(((order.error ? [] : order.data) ?? []).map((r: { group_id: string; position: number }) => [r.group_id, r.position]));
+  const groups = ((data ?? []) as GroupRow[]).map((g) => ({
     id: g.id,
     name: g.name,
     founderId: g.founder_id,
@@ -74,6 +80,7 @@ async function loadGroups(): Promise<Group[]> {
       .map((m) => ({ userId: m.user_id, role: m.role, joinedAt: m.joined_at }))
       .sort((a, b) => a.joinedAt.localeCompare(b.joinedAt)),
   }));
+  return inOwnOrder(groups, positions);
 }
 
 /** Teilnehmende und Anfragen je Challenge (Migration 20261028000300). Bei einem Fehler leer. */

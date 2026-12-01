@@ -2067,5 +2067,7 @@
   "Weiter in Teil {teil}": "Continued in part {teil}",
   "Zu Teil {teil}, Blatt {blatt}": "To part {teil}, sheet {blatt}",
   "Dein Text wird auf {n} Posts verteilt. Sie erscheinen nacheinander, jeder zeigt auf den nächsten.": "Your text will be split into {n} posts. They appear one after another, each pointing to the next.",
-  "Mehr als {n} Posts gehen nicht. Der Rest passt nicht mehr drauf.": "No more than {n} posts. The rest doesn’t fit."
+  "Mehr als {n} Posts gehen nicht. Der Rest passt nicht mehr drauf.": "No more than {n} posts. The rest doesn’t fit.",
+  "Reihenfolge ändern": "Reorder",
+  "{name} verschieben": "Move {name}"
 }
