@@ -2,7 +2,8 @@ import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { isRtl, t } from '../data/texts';
-import { themed, color, fields, radius, shapes, size, space, text } from '../theme/tokens';
+import { themed, color, fields, shapes, size, space, text } from '../theme/tokens';
+import { HandOutline } from './HandOutline';
 import { Icon, type IconName } from './icons/Icon';
 import { Text } from './T';
 
@@ -46,6 +47,7 @@ export function BadgeButton({
       hitSlop={small ? 8 : undefined}
       style={({ pressed }) => [styles.pill, small && styles.pillSmall, pressed && styles.pressed]}
     >
+      <HandOutline line={pillLine()} width={fields.line} />
       <Text style={[styles.text, small && styles.textSmall]} numberOfLines={1}>
         {label}
       </Text>
@@ -67,6 +69,7 @@ export function ListToggle({ open, showLabel, closeLabel, onPress }: { open: boo
       onPress={onPress}
       style={({ pressed }) => [styles.pill, pressed && styles.pressed]}
     >
+      <HandOutline line={pillLine()} width={fields.line} />
       <Text style={styles.text} numberOfLines={1}>
         {label}
       </Text>
@@ -77,6 +80,12 @@ export function ListToggle({ open, showLabel, closeLabel, onPress }: { open: boo
   );
 }
 
+/**
+ * Farbe des Rands: immer mit Strich, auch bei Nacht statt als Fläche, wie die Knöpfe im Kalender und „Teilen“ im
+ * Schaufenster (Daria, 01.12.2026: „solche Buttons konsistent mit Stroke wie in der Kalenderansicht“)
+ */
+const pillLine = () => (fields.inkLine || !shapes.outlined ? color.text.primary : color.text.secondary);
+
 const styles = themed(() => StyleSheet.create({
   pill: {
     flexDirection: 'row',
@@ -84,11 +93,7 @@ const styles = themed(() => StyleSheet.create({
     gap: space[6],
     minHeight: size.touchTarget,
     paddingHorizontal: space[16],
-    borderRadius: radius.full,
-    borderWidth: fields.line,
-    // Immer mit Strich, auch bei Nacht statt als Fläche: wie die Knöpfe im Kalender und „Teilen“ im Schaufenster
-    // (Daria, 01.12.2026: „solche Buttons konsistent mit Stroke wie in der Kalenderansicht“)
-    borderColor: fields.inkLine || !shapes.outlined ? color.text.primary : color.text.secondary,
+    // Rand als gezeichnete Form (HandOutline), nicht als CSS-Rand
     maxWidth: '100%',
   },
   pillSmall: { minHeight: 28, paddingHorizontal: space[12] },
