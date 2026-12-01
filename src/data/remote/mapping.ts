@@ -116,7 +116,9 @@ export function toChallenge(
     image: photoUrl(row.image_path),
     imagePath: row.image_path ?? undefined,
     groupId: row.group_id ?? undefined,
-    showcase: row.showcase ? { id: row.showcase.id, name: row.showcase.name, logo: photoUrl(row.showcase.logo_path) } : undefined,
+    showcase: row.showcase
+      ? { id: row.showcase.id, name: row.showcase.name, logo: photoUrl(row.showcase.logo_path), groupId: row.showcase.group_id }
+      : undefined,
     private: row.visibility === 'private' || undefined,
     localOnly: row.local_only || undefined,
     veryPrivate: row.very_private || undefined,

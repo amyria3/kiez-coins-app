@@ -1075,8 +1075,8 @@ export async function answerRequest(showcaseId: string, userId: string, accept: 
  * „Post erstellen“ im Schaufenster öffnet das Erstellen-Blatt über dem Feed. Der nächste Post, der dort entsteht,
  * kommt ins Schaufenster (attach_showcase_post). Schließt das Blatt ohne Post, verfällt der Auftrag.
  */
-let pendingShowcase: { id: string; name: string } | null = null;
-export const setShowcasePost = (s: { id: string; name: string }) => {
+let pendingShowcase: { id: string; name: string; groupId?: string } | null = null;
+export const setShowcasePost = (s: { id: string; name: string; groupId?: string }) => {
   pendingShowcase = s;
 };
 export const peekShowcasePost = () => pendingShowcase;
