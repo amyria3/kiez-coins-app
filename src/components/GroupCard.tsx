@@ -28,6 +28,9 @@ import { SortableList } from './SortableList';
  */
 const besideTitle = () => -1 + (text.pageTitle.lineHeight - text.meta.lineHeight) / 2;
 
+/** Anteile der drei Felder unter dem Namen: Mitglieder, Edensteine, Rolle */
+const FACT_SHARE = { members: 1, eden: 1.2, role: 1.4 };
+
 /** Laufende Nummer „01“ */
 const nr = (i: number) => String(i + 1).padStart(2, '0');
 
@@ -85,8 +88,8 @@ export function GroupRow({ group, index, onFeed, onManage }: RowProps) {
         {/* Pillen mit Rand, Zeichen nach dem Text, wie „Gruppe verwalten“ im Feed (Daria, 01.12.2026: „immer noch
             inkonsistenterweise ohne Stroke und ohne Icon“; „Icon immer nach Label“) */}
         <View style={styles.links}>
-          <BadgeButton label="Feed" glyph={<FeedSign iconSize={14} />} accessibilityLabel={t('Feed von {name}', { name: group.name })} onPress={onFeed} />
-          <BadgeButton label="Gruppe verwalten" icon="settings" accessibilityLabel={t('{name} verwalten', { name: group.name })} onPress={onManage} />
+          <BadgeButton small label="Feed" glyph={<FeedSign iconSize={12} />} accessibilityLabel={t('Feed von {name}', { name: group.name })} onPress={onFeed} />
+          <BadgeButton small label="Gruppe verwalten" icon="settings" accessibilityLabel={t('{name} verwalten', { name: group.name })} onPress={onManage} />
         </View>
       </View>
     </View>
@@ -218,13 +221,15 @@ export function GroupIndex({ title, motif, groups, picked, onPick, onFeed, onMan
             <Text style={styles.meta}>{t('Mitglieder')}</Text>
             <Text style={styles.factValue}>{String(group.members.length)}</Text>
           </View>
-          <View style={styles.fact}>
+          <View style={[styles.fact, styles.factMid]}>
             <Text style={styles.meta}>{t('Deine Edensteine')}</Text>
             <Eden group={group} height={40} big />
           </View>
           <View style={[styles.fact, styles.factLast]}>
             <Text style={styles.meta}>{t('Rolle')}</Text>
-            <Text style={styles.factText}>{founder ? t('Gegründet von Dir') : t('Mitglied')}</Text>
+            <Text style={styles.factText} numberOfLines={1}>
+              {founder ? t('Gegründet von Dir') : t('Mitglied')}
+            </Text>
           </View>
         </View>
         <View style={styles.ways}>
@@ -295,9 +300,13 @@ const styles = themed(() => {
   headTall: { minHeight: size.touchTarget },
   focusName: { fontFamily: text.headline.fontFamily, fontSize: 44, lineHeight: 48, letterSpacing: -1, color: color.text.primary },
   facts: { flexDirection: 'row', borderTopWidth: 1, borderTopColor: color.text.primary },
-  fact: { flex: 1, gap: space[8], paddingVertical: space[16], paddingHorizontal: space[16], borderRightWidth: 1, borderRightColor: rule },
-  factFirst: { paddingLeft: 0 },
-  factLast: { borderRightWidth: 0 },
+  // Feste Anteile, damit die Trennlinien von Gruppe zu Gruppe am selben Platz stehen. Die Rolle bekommt mehr Platz als
+  // eine Zahl, „Gegründet von Dir“ bleibt einzeilig und die Zeile immer gleich hoch (Daria, 2026-12-01: „keinen Grund,
+  // dass die Gruppe ihre Höhe verändert“).
+  fact: { flex: 1, minWidth: 0, gap: space[8], paddingVertical: space[16], paddingHorizontal: space[16], borderRightWidth: 1, borderRightColor: rule },
+  factFirst: { paddingLeft: 0, flex: FACT_SHARE.members },
+  factMid: { flex: FACT_SHARE.eden },
+  factLast: { borderRightWidth: 0, flex: FACT_SHARE.role },
   factValue: { ...text.metric, fontSize: 32, lineHeight: 40, color: color.text.primary },
   factText: { ...text.bodyLarge, color: color.text.primary, paddingTop: space[8] },
   ways: { borderTopWidth: 1, borderTopColor: rule },
