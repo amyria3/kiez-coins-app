@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Animated, Easing, PanResponder, Platform, Pressable, Text as InlineText, StyleSheet, View } from 'react-native';
+import { Animated, Easing, PanResponder, Platform, Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Defs, Line, Path, Pattern, Rect } from 'react-native-svg';
 
 import { eventDate, eventTime, type CalendarEvent } from '../../data/calendar';
@@ -776,7 +776,8 @@ export function RoutineCalendarDesktop({ list, events, saved }: { list: Reminder
       calendar={
         <>
           <RoutineCalendar list={list} events={events} saved={saved} variant="month" dayBar={false} head />
-          <ShortList list={list} events={events} saved={saved} />
+          {/* In der schmalen rechten Spalte untereinander: nebeneinander wurden Namen und Termine abgeschnitten */}
+          <ShortList list={list} events={events} saved={saved} stacked />
         </>
       }
     />
@@ -804,58 +805,96 @@ function GrowBox({ children }: { children: ReactNode }) {
   );
 }
 
-/** Heute, morgen, übermorgen je in einer Zeile; Tippen öffnet den Tag. Auch im Beispiel der Einführung (TourDemo). */
-export function ShortList({ list, events, saved }: { list: Reminder[]; events: CalendarEvent[]; saved: Saved[] }) {
+/**
+ * Heute, morgen, übermorgen als drei Kacheln nebeneinander; Tippen öffnet den Tag. Auch im Beispiel der Einführung
+ * (TourDemo). Nebeneinander statt untereinander (Daria, 2026-12-01: „Liste über der gestrichelten Linie mit Terminen
+ * für die nächsten Tage und Liste von heute … gerade optisch ähnlich. Liste unter der gestrichelten Linie bleibt wie sie
+ * ist, die andere müssen wir anpassen“): Oben der Überblick über drei Tage, unter der Linie die Liste des Tages.
+ */
+export function ShortList({ list, events, saved, stacked = false }: { list: Reminder[]; events: CalendarEvent[]; saved: Saved[]; stacked?: boolean }) {
   const picked = useRoutineDay();
   const now = useToday();
   const today = localDate(now);
   const days = [0, 1, 2].map((i) => localDate(addDays(i, now)));
   return (
-    <View style={styles.short}>
-      {days.map((day) => {
-        const on = (picked ?? today) === day;
-        const items = shortItems(day, today, list, events, saved);
-        // Heute und Morgen mit Datum (Daria, 2026-12-01: „Hier bitte auch das Datum von heute und morgen anzeigen
-        // jedenfalls um Mitternacht“), wie im Kopf des Tages „Heute, Di., 01.12.“
-        const label = day === today ? `${t('Heute')}, ${shortDay(day)}` : day === days[1] ? `${t('Morgen')}, ${shortDay(day)}` : shortDay(day);
-        return (
-          <Pressable
-            key={day}
-            onPress={() => setRoutineDay(day === today ? null : day)}
-            accessibilityRole="button"
-            accessibilityState={{ selected: on }}
-            style={({ pressed }) => [styles.shortRow, on ? styles.shortRowOn : styles.shortRowOff, pressed && styles.pressed]}
-          >
-            <Text noTranslate style={[styles.dayBar, styles.shortText, on && appLook.isKlartext && styles.shortTextOn]} numberOfLines={1}>
-              {label}
-              {items.length
-                ? items.map((item) => (
-                    // Schlichter Text ohne eigenen Umbruch: erbt Schrift und „eine Zeile“ von außen (`T` setzt im
-                    // Browser Umbruch, das hob die eine Zeile auf)
-                    <InlineText
+    <View style={styles.shortBox}>
+      <View style={[styles.short, stacked && styles.shortStacked]}>
+        {days.map((day) => {
+          const on = (picked ?? today) === day;
+          const items = shortItems(day, today, list, events, saved);
+          // Mit Datum, auch bei Heute und Morgen (Daria, 2026-12-01: „Hier bitte auch das Datum von heute und morgen
+          // anzeigen jedenfalls um Mitternacht“)
+          const label = day === today ? t('Heute') : day === days[1] ? t('Morgen') : longWeekday(day);
+          const shown = items.slice(0, SHORT_ITEMS);
+          const more = items.length - shown.length;
+          const quiet = [styles.shortText, styles.shortEmpty, on && styles.shortTextOn];
+          return (
+            <Pressable
+              key={day}
+              onPress={() => setRoutineDay(day === today ? null : day)}
+              accessibilityRole="button"
+              accessibilityState={{ selected: on }}
+              style={({ pressed }) => [styles.shortTile, stacked && styles.shortTileStacked, on ? styles.shortTileOn : styles.shortTileOff, pressed && styles.pressed]}
+            >
+              <View style={stacked && styles.shortHeadStacked}>
+                <Text noTranslate style={[styles.shortLabel, on && styles.shortTextOn]} numberOfLines={1}>
+                  {label}
+                </Text>
+                <Text noTranslate style={[styles.shortDate, on && styles.shortTextOn]} numberOfLines={1}>
+                  {dayMonth(day)}
+                </Text>
+              </View>
+              <View style={styles.shortItems}>
+                {shown.length ? (
+                  shown.map((item) => (
+                    <Text
                       key={item.key}
+                      noTranslate
+                      style={[styles.shortText, on && styles.shortTextOn]}
+                      numberOfLines={1}
                       // Tippen auf einen Termin springt zu seiner Karte und holt sie nach vorn (Daria, 2026-11-28)
                       onPress={() => {
                         setRoutineDay(day === today ? null : day);
                         setFocusCard(item.key);
                       }}
                     >
-                      {` · ${item.text}`}
-                    </InlineText>
+                      {item.text}
+                    </Text>
                   ))
-                : ` · ${t('nichts geplant')}`}
-            </Text>
-          </Pressable>
-        );
-      })}
+                ) : (
+                  <Text noTranslate style={quiet} numberOfLines={2}>
+                    {t('nichts geplant')}
+                  </Text>
+                )}
+                {more > 0 ? (
+                  <Text noTranslate style={quiet} numberOfLines={1}>
+                    {`+${more}`}
+                  </Text>
+                ) : null}
+              </View>
+            </Pressable>
+          );
+        })}
+      </View>
+      {/* Leise Zeile unter der Liste (Daria, 2026-12-01: „Das sind alle deine Termine in den nächsten x Tagen.“) */}
+      <Text style={styles.shortNote}>{t('Das sind alle Deine Termine in den nächsten {n} Tagen.', { n: days.length })}</Text>
     </View>
   );
 }
 
-/** „Mo, 30.11.“ */
-const shortDay = (day: string) => {
+/** Einträge je Kachel, der Rest als „+2“ */
+const SHORT_ITEMS = 2;
+
+/** „Freitag“ */
+const longWeekday = (day: string) => {
   const [y, m, d] = day.split('-').map(Number);
-  return new Intl.DateTimeFormat(localeTag(), { weekday: 'short', day: '2-digit', month: '2-digit' }).format(new Date(y, m - 1, d));
+  return new Intl.DateTimeFormat(localeTag(), { weekday: 'long' }).format(new Date(y, m - 1, d));
+};
+
+/** „04.12.“ */
+const dayMonth = (day: string) => {
+  const [y, m, d] = day.split('-').map(Number);
+  return new Intl.DateTimeFormat(localeTag(), { day: '2-digit', month: '2-digit' }).format(new Date(y, m - 1, d));
 };
 
 /**
