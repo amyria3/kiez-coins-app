@@ -7,6 +7,7 @@ import { Button } from '../../../components/Button';
 import { FieldGroup, Notice } from '../../../components/Content';
 import { choosePhoto, EMAIL_FIELD, NAME_FIELD, PHONE_FIELD, TextField } from '../../../components/Form';
 import { SubScreen } from '../../../components/Screen';
+import { PageTabBar } from '../../../components/TabBar';
 import { EditButton } from '../../../components/ShowcaseManage';
 import { BusinessCard } from '../../../components/showcase/BusinessCard';
 import { ImageSlot } from '../../../components/showcase/ImageSlot';
@@ -65,7 +66,9 @@ function OwnBusinessCard() {
   useFocusEffect(reload);
 
   const frame = (children: React.ReactNode, actions?: React.ReactNode, trailing?: React.ReactNode) => (
-    <SubScreen title={t('Deine Visitenkarte')} navigation="back" onLeadingPress={editing ? () => setEditing(false) : goBack} actions={actions} trailing={trailing}>
+    <SubScreen title={t('Deine Visitenkarte')} navigation="back" onLeadingPress={editing ? () => setEditing(false) : goBack} actions={actions} trailing={trailing}
+      // Untere Leiste bleibt, außer im Formular mit „Speichern“ unten (Daria, 01.12.2026)
+      tabBar={actions ? undefined : <PageTabBar here={id ? { kind: 'person', id } : undefined} />}>
       {children}
     </SubScreen>
   );
