@@ -38,7 +38,7 @@ export type Draft = {
   private?: boolean;
   /** Mehrere Personen (Daria, 27.10.2026). Ohne Angabe eine Person, offen. */
   participation?: Participation;
-  /** „Auf einen Umkreis von 5 km begrenzen“: nicht in „Überall“ (Daria, 29.10.2026) */
+  /** Nur im Kiez, nicht in „Überall“ (Daria, 29.10.2026). Seit 01.12.2026 bestimmt das der Reiter beim Posten, kein Schalter */
   localOnly?: boolean;
   /** „Sehr privat“: kein Teilen, alte Links zu den Fotos gesperrt (Daria, 15.11.2026) */
   veryPrivate?: boolean;
@@ -165,7 +165,7 @@ export default function CreateLayout() {
 }
 
 function CreateFlow() {
-  const { draftId, copyOf: copyId, title, text, photo, type, extras, privat: isPrivate, sehrprivat: veryPrivate, bildtext: imageText, seiten: pageList, schrift: sheetFont, ohne: without } = useGlobalSearchParams<{
+  const { draftId, copyOf: copyId, title, text, photo, type, extras, privat: isPrivate, sehrprivat: veryPrivate, nurkiez: nearbyOnly, bildtext: imageText, seiten: pageList, schrift: sheetFont, ohne: without } = useGlobalSearchParams<{
     draftId?: string;
     copyOf?: string;
     /** Aus dem Erstellen-Blatt über dem Feed mitgebracht (components/compose) */
@@ -179,6 +179,8 @@ function CreateFlow() {
     privat?: string;
     /** `1`: „Sehr privat“ */
     sehrprivat?: string;
+    /** `1`: aus dem Reiter „Kiez“, nicht in „Überall“ (Daria, 01.12.2026) */
+    nurkiez?: string;
     /** JSON: Text auf dem Foto ({ text, x, y }) */
     bildtext?: string;
     /** JSON-Liste: Blätter eines Posts nur mit Text */
@@ -226,6 +228,7 @@ function CreateFlow() {
       type: type === 'photo' || isPrivate === '1' ? 'photo' : 'individual',
       private: isPrivate === '1' || undefined,
       veryPrivate: veryPrivate === '1' || undefined,
+      localOnly: (nearbyOnly === '1' && isPrivate !== '1') || undefined,
       title: title ?? '',
       text: text ?? '',
       ...(photo ? { photo: { uri: photo } } : {}),

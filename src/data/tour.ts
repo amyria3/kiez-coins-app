@@ -83,13 +83,7 @@ export const tourSteps: TourStep[] = [
     title: 'Gruppen: ein Feed für Deine WG, Deine Familie oder Deinen Verein',
     text: 'Verteilt We-Challenges unter Euch und sammelt Edensteine. May the best one win!',
   },
-  // Titel von Daria, Text von Claude. Gestrichen (Daria, 01.12.2026)
-  {
-    key: 'sichtbarkeit',
-    hidden: true,
-    title: 'Die Sichtbarkeit Deiner öffentlichen Posts kannst Du begrenzen',
-    text: 'Schalte beim Posten „Auf einen Umkreis von 5 km begrenzen“ ein. So sehen nur Menschen in Deinem Kiez den Beitrag, nicht in „Überall“. Ändern kannst Du das später im Menü des Beitrags.',
-  },
+
   // Alle Optionen des Umschalters, ohne Einleitung: Der Titel leitet sie ein (Daria, 01.12.2026). Texte von Claude.
   // Gruppen haben eine eigene Seite davor.
   {

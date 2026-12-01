@@ -1365,6 +1365,7 @@ export default function FeedScreen() {
             <ComposeSheet
               key={composeKey}
               target={composeTarget}
+              nearby={tab === 'nearby'}
               onDone={() => closeCompose(true)}
               placeConfirmed={placeTouched || modes.visible.length < 2}
               groups={groups}
