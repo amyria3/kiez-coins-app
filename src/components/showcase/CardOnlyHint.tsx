@@ -7,26 +7,28 @@ import { SwitchRow } from '../Form';
 import { Text } from '../T';
 
 /**
- * Hinweis unter Adresse, E-Mail, Telefon und jedem Link im Formular des Schaufensters (Daria, 2026-12-01: „You should
- * be able to turn them to only visible via direct contact share / digital Business Card“). Er nennt, wer die Angabe
- * sieht, dahinter steht „ändern“ als unterstrichener Textlink (Daria, 2026-12-01: „ändern als Inline Link, also
- * underlines. Clicke ich auf Telefon zum bearbeiten oder auf ‚ändern‘, öffnet eine Switch“). Ein Tipp auf „ändern“ oder
- * auf den Hinweis selbst oder ins Feld (`reveal`) öffnet darunter den Schalter „Nur auf Deiner Visitenkarte“. Er bleibt offen, auch wenn das Feld
- * den Fokus verliert, sonst verschwände er beim Antippen unter dem Finger.
- * `reach` ist der Satz für Seite und Karte (je nach Sichtbarkeit des Schaufensters), `cardReach` der für „nur Karte“.
+ * Hinweis unter Adresse, E-Mail, Telefon und jedem Link im Formular des Schaufensters. Er nennt, wer die Angabe sieht,
+ * dahinter steht „ändern“ als unterstrichener Textlink (Daria, 2026-12-01: „ändern als Inline Link, also underlines.
+ * Clicke ich auf Telefon zum bearbeiten oder auf ‚ändern‘, öffnet eine Switch“). Ein Tipp auf den Hinweis, auf
+ * „ändern“ oder ins Feld (`reveal`) öffnet darunter den Schalter „Für alle sichtbar, auch im Web“. Er bleibt offen,
+ * auch wenn das Feld den Fokus verliert, sonst verschwände er beim Antippen unter dem Finger.
+ *
+ * Die zwei Stufen (Daria, 2026-12-01: „Optionen sind ‚Für alle sichtbar, auch im Web‘ und ‚Nur sichtbar für …‘. Die
+ * Weitergabe der Visitenkarte ist ne andere Nummer“): an heißt `reach`, aus heißt `limitedReach` (Team und
+ * Follower:innen). Gespeichert wird „aus“ als `cardOnly`.
  * `note` steht als eigener Satz dahinter (z. B. Adresse ohne Ort auf der Landkarte).
  */
 export function CardOnlyHint({
   cardOnly,
   reach,
-  cardReach,
+  limitedReach,
   note,
   reveal,
   onChange,
 }: {
   cardOnly: boolean;
   reach: string;
-  cardReach: string;
+  limitedReach: string;
   note?: string;
   /** Das Feld darüber hat den Fokus: Schalter zeigen */
   reveal?: boolean;
@@ -39,14 +41,14 @@ export function CardOnlyHint({
   return (
     <View style={styles.wrap}>
       <Text style={styles.hint} onPress={open ? undefined : () => setOpen(true)} suppressHighlighting>
-        {cardOnly ? cardReach : reach}
+        {cardOnly ? limitedReach : reach}
         {open ? null : (
           <>
             {' '}
             <Text
               style={styles.change}
               accessibilityRole="button"
-              accessibilityLabel={t('Ändern, wo die Angabe steht')}
+              accessibilityLabel={t('Ändern, wer die Angabe sieht')}
               onPress={() => setOpen(true)}
               suppressHighlighting
             >
@@ -56,7 +58,7 @@ export function CardOnlyHint({
         )}
       </Text>
       {note ? <Text style={styles.hint}>{note}</Text> : null}
-      {open ? <SwitchRow label="Nur auf Deiner Visitenkarte" value={cardOnly} onValueChange={onChange} /> : null}
+      {open ? <SwitchRow label="Für alle sichtbar, auch im Web" value={!cardOnly} onValueChange={(on) => onChange(!on)} /> : null}
     </View>
   );
 }

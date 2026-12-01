@@ -105,13 +105,13 @@ function EditShowcase() {
   const aboutRef = useRef<View>(null);
   // Mehrere Links (Daria, 2026-11-10); immer mindestens ein Feld
   const [links, setLinks] = useState<string[]>(['']);
-  // Nur auf der Visitenkarte (Daria, 2026-12-01): Adresse, Mail, Telefon, und je Link ein Schalter in derselben Reihenfolge
+  // Nicht für alle sichtbar (Daria, 2026-12-01): Adresse, Mail, Telefon, und je Link ein Schalter in derselben Reihenfolge
   const [cardOnly, setCardOnly] = useState<CardOnlyField[]>([]);
   const [linkCardOnly, setLinkCardOnly] = useState<boolean[]>([false]);
   // Fester Schlüssel je Link, damit beim Ziehen nichts an der falschen Zeile hängen bleibt (SortableList)
   const linkKeys = useRef<number[]>([]);
   const nextLinkKey = useRef(0);
-  // Feld mit Fokus: Darunter öffnet sich der Schalter „Nur auf Deiner Visitenkarte“ (CardOnlyHint)
+  // Feld mit Fokus: Darunter öffnet sich der Schalter „Für alle sichtbar, auch im Web“ (CardOnlyHint)
   const [focusedField, setFocusedField] = useState<string | null>(null);
   const [servicesCollapsed, setServicesCollapsed] = useState(false);
   // Hintergrund der öffentlichen Seite (Daria, 2026-11-10); leer = Standard
@@ -236,9 +236,8 @@ function EditShowcase() {
   const phoneOk = !form.phone.trim() || PHONE_PATTERN.test(form.phone.trim());
   const bgOk = !bgColor.trim() || HEX.test(bgColor.trim());
   const setLink = (i: number) => (value: string) => setLinks((all) => all.map((l, j) => (j === i ? value : l)));
-  // Link eine Stelle nach oben (-1) oder unten (+1) schieben
-  // Link von Stelle `from` nach `to` schieben (Griff mit drei Strichen, Daria, 2026-12-01). Die Wahl „Nur auf Deiner
-  // Visitenkarte“ und der Schlüssel der Zeile wandern mit.
+  // Link von Stelle `from` nach `to` schieben (Griff mit drei Strichen, Daria, 2026-12-01). Die Wahl „Für alle
+  // sichtbar, auch im Web“ und der Schlüssel der Zeile wandern mit.
   const moveLink = (from: number, to: number) => {
     if (from === to || to < 0 || to >= links.length) return;
     const move = <T,>(all: T[]) => {
@@ -297,7 +296,7 @@ function EditShowcase() {
         seoTitle: showcase.seoReady ? seoTitle : undefined,
         seoDescription: showcase.seoReady ? seoDescription : undefined,
         links, servicesCollapsed, bgColor, logo, cover,
-        // Nur auf der Visitenkarte: nur speichern, wenn geladen (Migration 20261201000700 ausgeführt)
+        // Sichtbarkeit je Angabe: nur speichern, wenn geladen (Migration 20261201000700 ausgeführt)
         cardOnly: showcase.cardReady ? cardOnly : undefined,
         cardOnlyLinks: showcase.cardReady ? cardOnlyLinkList(links, linkCardOnly) : undefined });
       // Die Gruppe heißt mit (Migration 20261201000200): Gruppenliste neu laden, damit dort der neue Name steht
@@ -344,20 +343,20 @@ function EditShowcase() {
     : showcase.visibility === 'public'
       ? { open: everyone, contact: everyone }
       : { open: t('Für alle in KiezCoins sichtbar, nicht im Web'), contact: t('Nur für Dein Team und Deine Follower:innen sichtbar') };
-  // „Nur auf Deiner Visitenkarte“ (Daria, 2026-12-01): Die Karte gibt es nur, wenn das Schaufenster für alle sichtbar und
-  // online ist; sonst sieht die Angabe gerade nur das Team. Ohne geladene Wahl (cardReady) bleibt der Hinweis Text.
-  const cardReach =
-    showcase.switches.online && showcase.visibility === 'public'
-      ? t('Nur für Menschen, denen Du Deine Visitenkarte gibst')
-      : t('Nur auf Deiner Visitenkarte, gerade nur für Dein Team sichtbar');
+  // Je Angabe „Für alle sichtbar, auch im Web“ oder „Nur für Dein Team und Deine Follower:innen“ (Daria, 2026-12-01,
+  // Migration 20261201000800). Die Wahl gibt es nur, wenn das Schaufenster selbst für alle sichtbar ist; bei „Auf
+  // Anfrage“ sehen Angaben ohnehin nur Team und Follower:innen. Ohne geladene Wahl (cardReady) bleibt der Hinweis Text.
+  const followers = t('Nur für Dein Team und Deine Follower:innen sichtbar');
+  const choice = showcase.cardReady && showcase.visibility === 'public';
+  const limitedReach = showcase.switches.online ? followers : onlyTeam;
   const fieldHint = (field: CardOnlyField, note?: string) =>
-    showcase.cardReady
+    choice
       ? {
           helper: (
             <CardOnlyHint
               cardOnly={cardOnly.includes(field)}
               reach={reach.contact}
-              cardReach={cardReach}
+              limitedReach={limitedReach}
               note={note}
               reveal={focusedField === field}
               onChange={(on) => setCardOnly((all) => (on ? [...all.filter((f) => f !== field), field] : all.filter((f) => f !== field)))}
@@ -367,13 +366,13 @@ function EditShowcase() {
         }
       : { helperText: note ? `${reach.contact}. ${note}` : reach.contact };
   const linkHint = (i: number) =>
-    showcase.cardReady
+    choice
       ? {
           helper: (
             <CardOnlyHint
               cardOnly={!!linkCardOnly[i]}
               reach={reach.contact}
-              cardReach={cardReach}
+              limitedReach={limitedReach}
               reveal={focusedField === `link-${i}`}
               onChange={(on) => setLinkCardOnly((all) => links.map((_, k) => (k === i ? on : !!all[k])))}
             />
