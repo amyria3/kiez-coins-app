@@ -20,13 +20,14 @@ import { Notice, QuestionHint } from '../Content';
 import { CheckOption, EMAIL_FIELD, NAME_FIELD, PHONE_FIELD, TextField } from '../Form';
 import { InviteQr } from '../InviteQr';
 import { scrollIntoView } from '../Nudge';
+import { SetupSteps } from '../SetupSteps';
 import { CardMailButton, useRepeatCheck } from '../ShowcaseShare';
 import { PlaceField } from './PlaceField';
 import { Text } from '../T';
 
 const isEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 
-type Panel = 'saveContact' | 'message' | 'addContact' | 'qr' | 'mail' | 'mailSelf';
+type Panel = 'saveContact' | 'message' | 'addContact' | 'qr' | 'nfc' | 'mail' | 'mailSelf';
 
 type Props = {
   showcase: Showcase;
@@ -152,6 +153,17 @@ export function CardActions({ showcase: s, viewer, origin, canBefriend, followin
                 ) : null}
               </View>
             );
+          case 'nfc':
+            return (
+              <View key={id} style={styles.item}>
+                <Button label={label(id)} variant={variant} onPress={() => toggle(id)} />
+                {panel === id ? (
+                  <View ref={panelRef} collapsable={false}>
+                    <NfcSticker link={codeLink} onClose={close} />
+                  </View>
+                ) : null}
+              </View>
+            );
           case 'mail':
           case 'mailSelf':
             return (
@@ -177,6 +189,50 @@ export function CardActions({ showcase: s, viewer, origin, canBefriend, followin
             return null;
         }
       })}
+    </View>
+  );
+}
+
+const NFC_QUESTION = 'Wie kommt die Visitenkarte auf einen NFC-Sticker?';
+const NFC_INTRO =
+  'Das Beschreiben umfasst 3 Schritte und setzt einen NFC-Sticker und die kostenlose App NFC Tools voraus. Sie gibt es für Android und iPhone. Möchtest Du jetzt loslegen?';
+const NFC_STEPS = [
+  '1. Kopiere oben den Link für den Sticker. Lade NFC Tools aus dem Play Store oder App Store und öffne die App.',
+  '2. Tippe auf „Schreiben“, dann auf „Datensatz hinzufügen“ und wähle „URL / URI“. Füge den Link ein und bestätige.',
+  '3. Tippe noch einmal auf „Schreiben“ und halte das Handy an den Sticker: das iPhone mit der Oberkante, Android meist mit der Mitte der Rückseite. Halte zum Test ein anderes Handy daran, dann öffnet sich die Visitenkarte.',
+];
+
+/**
+ * „Auf NFC-Sticker schreiben“ fürs Team (2026-12-01, To-do 7 der Visitenkarten-Liste): Link kopieren und Anleitung für
+ * NFC Tools (wakdev), als Chat-Anleitung wie das Kalender-Abo (SetupSteps). Auf den Sticker kommt derselbe Link wie in
+ * den QR-Code (`codeLink`, mit `via=karte`): Wer den Sticker antippt, hat das Team getroffen. Der Link passt auf einen
+ * NTAG213 (gut 130 Zeichen). Beschreiben direkt aus der App braucht ein natives Modul und ist nicht gebaut.
+ */
+function NfcSticker({ link, onClose }: { link: string; onClose: () => void }) {
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    await Clipboard.setStringAsync(link);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
+  };
+  return (
+    <View style={styles.panel}>
+      <Text style={styles.body}>{t('Ein NFC-Sticker öffnet Eure Digitale Visitenkarte, sobald jemand ein Handy daranhält. Du beschreibst ihn einmal, eine App braucht danach niemand.')}</Text>
+      <Button label={copied ? 'Link kopiert' : 'Link für den Sticker kopieren'} variant="secondary" iconEnd={copied ? 'check' : undefined} onPress={copy} />
+      <SetupSteps question={NFC_QUESTION} intro={NFC_INTRO} steps={NFC_STEPS} />
+      <QuestionHint
+        question={t('Welcher Sticker passt?')}
+        answer={t('Jeder NFC-Sticker mit dem Chip NTAG213, NTAG215 oder NTAG216. NTAG213 reicht für den Link. Auf Metall liest sich nur ein Anti-Metall-Sticker.')}
+      />
+      <QuestionHint
+        question={t('Kann jemand anderes den Sticker überschreiben?')}
+        answer={t('Ja, solange er nicht geschützt ist. NFC Tools kann ihn mit einem Passwort schützen. Sperren geht auch, ist aber endgültig: Danach lässt sich der Sticker nie wieder beschreiben.')}
+      />
+      <QuestionHint
+        question={t('Welche Handys öffnen den Sticker?')}
+        answer={t('Android-Handys mit eingeschaltetem NFC und iPhones ab XS und XR, ohne App. Ältere iPhones brauchen dafür eine App.')}
+      />
+      <Button label="Schließen" variant="ghost" onPress={onClose} />
     </View>
   );
 }
