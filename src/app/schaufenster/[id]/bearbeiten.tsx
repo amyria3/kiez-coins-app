@@ -65,7 +65,7 @@ const TITLES: Record<SettingsArea, string> = {
   posten: 'Wer darf posten?',
   aussehen: 'Aussehen',
   adresse: 'Adresse und Suchmaschinen',
-  nfc: 'NFC-Sticker',
+  nfc: 'NFC-Sticker Anleitung',
 };
 
 /**
