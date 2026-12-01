@@ -175,8 +175,15 @@ export function ShowcaseEventCard({
                 {count === 1 ? t('1 Mensch hat den Termin gespeichert.') : t('{n} Menschen haben den Termin gespeichert.', { n: count })}
               </Text>
             ) : null}
+            {saveOnTop || !saveButton ? null : <View style={styles.compactSave}>{saveButton}</View>}
+            {/* Kalender-Link links, Herz rechts auf derselben Zeile statt allein darunter (Daria, 01.12.2026: „Heart“) */}
             <View style={styles.compactActions}>
-              {saveOnTop ? null : saveButton}
+              {!e.cancelled && !past ? (
+                <Pressable onPress={toCalendar} hitSlop={6} accessibilityRole="button" style={styles.shrink}>
+                  <Text style={styles.compactLink}>In meine anderen Kalender</Text>
+                </Pressable>
+              ) : null}
+              <View style={styles.flex} />
               <Pressable
                 accessibilityRole="button"
                 accessibilityState={{ selected: liked, disabled: e.cancelled }}
@@ -190,13 +197,6 @@ export function ShowcaseEventCard({
                 {likes > 0 ? <Text style={[styles.likeCount, { color: ink }]}>{likes}</Text> : null}
               </Pressable>
             </View>
-            {!e.cancelled && !past ? (
-              <View style={styles.compactLinks}>
-                <Pressable onPress={toCalendar} hitSlop={6} accessibilityRole="button">
-                  <Text style={styles.compactLink}>In meine anderen Kalender</Text>
-                </Pressable>
-              </View>
-            ) : null}
           </View>
         </View>
       </View>
@@ -293,13 +293,14 @@ const styles = themed(() => StyleSheet.create({
   compactSub: { ...text.body, color: color.showcaseCards.inkSoft },
   compactText: { ...text.bodyLarge, color: color.showcaseCards.ink },
   compactActions: { flexDirection: 'row', alignItems: 'center', gap: space[16] },
+  compactSave: { flexDirection: 'row' },
+  flex: { flex: 1 },
+  shrink: { flexShrink: 1 },
   // Punkte rechts auf der Zeile des Datums: Mitte der 34-px-Fläche auf der Mitte der Zeile (21 px), Punkte bündig mit dem Rand
   // Datum, Merken und Punkte auf einer Linie, mittig zueinander. Die Punkte rücken um ihren Rand nach rechts, damit sie
   // bündig mit dem Innenabstand stehen.
   compactHead: { flexDirection: 'row', alignItems: 'center', gap: space[8] },
   compactDate: { flex: 1, minWidth: 0, alignItems: 'flex-start' },
   compactTools: { flexDirection: 'row', alignItems: 'center', marginRight: -10, marginLeft: -4 },
-  // Umbruch statt Abschneiden, wenn die Karte schmal ist (Desktop: zwei Spalten, 01.12.2026)
-  compactLinks: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space[16], rowGap: space[4] },
   compactLink: { ...text.caption, color: color.showcaseCards.inkSoft, textDecorationLine: 'underline', textDecorationColor: color.showcaseCards.underlineOnCard },
 }));
