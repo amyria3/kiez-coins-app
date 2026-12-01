@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, Alert, StyleSheet, View } from 'react-native';
-import { useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useFocusEffect } from 'expo-router';
 
 import { AvatarCropper } from '../../../components/AvatarCropper';
 import { Button } from '../../../components/Button';
@@ -20,6 +20,7 @@ import type { ImageSource } from '../../../data/types';
 import { useGoBack } from '../../../lib/goBack';
 import { useLook } from '../../../theme/look';
 import { themed, color, space, text } from '../../../theme/tokens';
+import { useShowcaseRouteId, withShowcaseRoute } from '../../../components/showcase/ShowcaseRoute';
 
 const isEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 const uriOf = (photo?: ImageSource | null) =>
@@ -33,9 +34,12 @@ type Form = { name: string; role: string; slug: string; email: string; phone: st
  * Schaufensters (BusinessCard). Name, Rolle, Foto, Mail, Telefon und bis zu 5 eigene Links kommen von der Person,
  * alles andere vom Schaufenster. Die Adresse ist kiezcoins.de/s/<kurzname>/<person> mit eigenem Schlüssel.
  */
-export default function OwnBusinessCard() {
+export default withShowcaseRoute(OwnBusinessCard);
+
+function OwnBusinessCard() {
   useLook();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  // Id auch unter `/schaufenster/<kurzname>` (components/showcase/ShowcaseRoute.tsx)
+  const id = useShowcaseRouteId();
   const goBack = useGoBack();
   const { currentUserId } = useStore();
   const [showcase, setShowcase] = useState<Showcase | null | undefined>(undefined);

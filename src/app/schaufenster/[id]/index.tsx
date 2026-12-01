@@ -20,7 +20,9 @@ import { styles as routine } from '../../../components/routine/styles';
 import {
   BOOKING_PATTERN,
   follow,
+  isShowcaseId,
   loadEntries,
+  loadPublicShowcase,
   loadShowcase,
   publicSlugOf,
   requestAccess,
@@ -52,15 +54,20 @@ import { FEED_WALL_WIDTH, useDesktop, usePageGutter } from '../../../theme/layou
 import { useDesktopContentWidth } from '../../../components/DesktopNav';
 import { useLook } from '../../../theme/look';
 import { feedHref } from '../../../lib/feedLink';
+import { useShowcaseRouteId, withShowcaseRoute } from '../../../components/showcase/ShowcaseRoute';
 
 /**
  * Route `schaufenster/[id]` (Daria, 2026-11-10): Kopf mit Titelbild, Logo und Angaben, darunter die 10 neuesten Posts
  * und Termine. Das Team postet und legt Termine an, die Gründer:in bearbeitet. Bei „Auf Anfrage“ sehen
  * andere nur den Kopf (Name, Logo, Kurztext) und können anfragen oder einen Code eingeben (Daria, 2026-12-01).
  */
-export default function ShowcaseScreen() {
+export default withShowcaseRoute(ShowcaseScreen);
+
+function ShowcaseScreen() {
   useLook();
-  const { id, folgen, anfreunden } = useLocalSearchParams<{ id: string; folgen?: string; anfreunden?: string }>();
+  const { folgen, anfreunden } = useLocalSearchParams<{ folgen?: string; anfreunden?: string }>();
+  // Id auch unter `/schaufenster/<kurzname>` (components/showcase/ShowcaseRoute.tsx)
+  const id = useShowcaseRouteId();
   const router = useRouter();
   const { session } = useAuth();
   const goBack = useGoBack();
@@ -534,7 +541,9 @@ function GuestRedirect({ id }: { id: string }) {
   const goBack = useGoBack();
   const [slug, setSlug] = useState<string | null | undefined>(undefined);
   useEffect(() => {
-    publicSlugOf(id).then(setSlug, () => setSlug(null));
+    // Unter `/schaufenster/<kurzname>` steht der Kurzname schon da; öffentlich ist er, wenn die öffentliche Seite lädt
+    const found = isShowcaseId(id) ? publicSlugOf(id) : loadPublicShowcase(id).then((s) => s?.slug ?? null);
+    found.then(setSlug, () => setSlug(null));
   }, [id]);
   useEffect(() => {
     if (slug && Platform.OS === 'web') window.location.replace(showcasePublicLink(slug));
