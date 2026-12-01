@@ -224,19 +224,27 @@ export const styles = themed(() => StyleSheet.create({
   desktopColumn: { gap: space[16] },
   growInner: { position: 'absolute', top: 0, left: 0, right: 0 },
   // Klartext: Tage untereinander mit 8 Luft, nach der Legende 16 (Daria, 2026-11-30: „nicht genug space“)
-  short: appLook.isKlartext ? { gap: space[8], marginTop: space[8] } : { gap: space[6] },
+  // Drei Kacheln nebeneinander, gleich breit (Daria, 2026-12-01: kurze Liste und Liste des Tages sahen sich zu ähnlich)
+  shortBox: { gap: space[8], marginTop: appLook.isKlartext ? space[8] : 0 },
+  short: { flexDirection: 'row', gap: space[8] },
+  shortStacked: { flexDirection: 'column' },
+  shortTileStacked: { flex: 0, flexBasis: 'auto' },
+  shortHeadStacked: { flexDirection: 'row', alignItems: 'baseline', gap: space[8] },
+  shortNote: { ...text.small, color: color.text.secondary },
   // Kater über dem Kalender in den Stufen: Luft bis zur Woche
   stageKater: { marginBottom: space[16] },
-  shortRow: { backgroundColor: color.routine.day, borderRadius: radius.md, paddingHorizontal: space[12], paddingVertical: 10 },
-  // Klartext: Tage ohne Marker rücken zusammen, ohne Fläche wirkte der Abstand zu groß (Daria, 2026-11-29: „etwas mehr zusammenrücken“)
-  // Klartext: Tage ohne Wahl ohne Fläche (Daria, 2026-11-30: „wieso die untere Pille weiß unterlegt?“), Innenabstand
-  // wie der gewählte, damit beide dieselbe Form haben und die Schrift auf einer Kante steht
-  shortRowOff: appLook.isKlartext ? { backgroundColor: 'transparent', paddingVertical: space[6] } : {},
-  // Klartext: Marker unter dem gewählten Tag statt Rahmen (Daria, 2026-11-29: „Highlight statt Pille“), so breit wie der Text
-  shortRowOn: appLook.isKlartext
-    ? { alignSelf: 'flex-start', maxWidth: '100%', paddingVertical: space[6], backgroundColor: color.nav.selectedFill, borderTopLeftRadius: 3, borderTopRightRadius: 6, borderBottomRightRadius: 4, borderBottomLeftRadius: 7 }
-    : { borderWidth: 1.5, borderColor: color.text.primary, paddingHorizontal: space[12] - 1.5, paddingVertical: 10 - 1.5 },
-  shortText: { marginTop: 0, color: color.text.primary },
+  shortTile: { flex: 1, flexBasis: 0, minWidth: 0, borderRadius: radius.md, paddingHorizontal: space[12], paddingVertical: space[12], gap: space[2] },
+  // Klartext: keine grauen Flächen, die Kachel liegt weiß auf dem Grund (Daria, 2026-11-29: „Keine grauen Objekte“)
+  shortTileOff: appLook.isKlartext ? { backgroundColor: color.bg.surface } : { backgroundColor: color.routine.day },
+  // Gewählt: in Klartext der Marker (Daria, 2026-11-29: „Highlight statt Pille“), sonst ein Rahmen in Tinte
+  shortTileOn: appLook.isKlartext
+    ? { backgroundColor: color.nav.selectedFill, borderTopLeftRadius: 3, borderTopRightRadius: 6, borderBottomRightRadius: 4, borderBottomLeftRadius: 7 }
+    : { backgroundColor: color.routine.day, borderWidth: 1.5, borderColor: color.text.primary, paddingHorizontal: space[12] - 1.5, paddingVertical: space[12] - 1.5 },
+  shortLabel: { ...text.label, color: color.text.primary },
+  shortDate: { ...text.small, color: color.text.secondary },
+  shortItems: { marginTop: space[6], gap: space[2] },
+  shortText: { ...text.small, color: color.text.primary },
+  shortEmpty: { color: color.text.secondary },
   // Auf dem Marker steht Tinte, auch bei Nacht (Daria, 2026-12-01: „Gern schwarze Schrift“)
   shortTextOn: { color: color.nav.onMarker ?? color.text.primary },
   // Pille zum Schieben: breite Fläche zum Greifen, im Browser ohne Textauswahl und ohne Scrollen
