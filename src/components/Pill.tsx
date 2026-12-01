@@ -1,0 +1,125 @@
+import type { ReactNode } from 'react';
+import { Pressable, StyleSheet } from 'react-native';
+
+import { t } from '../data/texts';
+import { themed, color, fields, shapes, size, space, text } from '../theme/tokens';
+import { HandOutline } from './HandOutline';
+import { Icon, type IconName } from './icons/Icon';
+import { Text } from './T';
+
+/**
+ * Die eine Pille der App (Daria, 01.12.2026: „Die Pille im Schaufenster hat eine andere Variante, nennen wir sie eben
+ * Signal, die Primitives (Farben) ändern sich“). Form, Höhe, Schrift und Abstände sind überall gleich; die Variante
+ * tauscht nur die Farben.
+ *
+ * - `default`: Rand und Schrift in Textfarbe, z. B. „Gruppe verwalten ⚙“, „Andere Gruppen zeigen ⌄“, „Schaufenster ›“.
+ * - `signal`: Rand und Schrift in der Signalfarbe des Schaufensters, z. B. „Teilen“ und „Digitale Visitenkarte“ im
+ *   Schaufenster-Kopf (Daria, 2026-11-17). Mit `filled` gefüllt, z. B. „<Name> folgen“.
+ *
+ * Rand als gezeichnete Form (HandOutline) im Kiez-Look, glatt im Mono-Look (Daria, 01.12.2026, PR #749). Zeichen
+ * immer nach dem Text (Daria, 01.12.2026: „Icon immer nach Label“), auch der Haken bei „Du folgst“. Mit `name` steht
+ * im Text `{name}`: Nur der Name wird gekürzt, der Rest des Satzes bleibt in jeder Sprache stehen.
+ */
+export type PillVariant = 'default' | 'signal';
+
+export function Pill({
+  label,
+  name,
+  icon,
+  glyph,
+  variant = 'default',
+  filled,
+  selected,
+  expanded,
+  disabled,
+  accessibilityLabel,
+  onPress,
+  small,
+}: {
+  label: string;
+  /** Wird für `{name}` eingesetzt und als einziger Teil gekürzt */
+  name?: string;
+  icon?: IconName;
+  /** Eigenes Zeichen statt `icon`, z. B. Herz und Haus für „Feed“ */
+  glyph?: ReactNode;
+  variant?: PillVariant;
+  /** Gefüllt statt mit Rand (nur `signal`) */
+  filled?: boolean;
+  /** Ausgewählt, z. B. „Du folgst“: Haken nach dem Text */
+  selected?: boolean;
+  /** Klappt etwas auf („Andere Gruppen zeigen“), für Vorlesehilfen */
+  expanded?: boolean;
+  disabled?: boolean;
+  /** Vorgelesener Text, wenn die Aufschrift allein zu knapp ist, z. B. mit dem Namen der Gruppe */
+  accessibilityLabel?: string;
+  onPress: () => void;
+  /**
+   * Eine Stufe kleiner, so groß wie die kleinen Knöpfe in „Struktur“ (28 hoch, Rand 12, Schrift klein), für Zeilen in
+   * Listen (Daria, 01.12.2026). Die Tippfläche bleibt mit hitSlop 44 hoch.
+   */
+  small?: boolean;
+}) {
+  const ink = pillInk(variant, filled);
+  // Abstand kommt aus `gap`, daher ohne Leerzeichen an den Rändern
+  const [before, after = ''] = (name ? label.split('{name}') : [label]).map((p) => p.trim());
+  const textStyle = [styles.text, small && styles.textSmall, { color: ink }];
+  const mark = selected ? <Icon name="check" size={16} color={ink} /> : (glyph ?? (icon ? <Icon name={icon} size={12} color={ink} /> : null));
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? (name ? label.replace('{name}', name) : t(label))}
+      accessibilityState={{ disabled, selected, expanded }}
+      disabled={disabled}
+      onPress={onPress}
+      hitSlop={small ? 8 : undefined}
+      style={({ pressed }) => [styles.pill, small && styles.pillSmall, pressed && styles.pressed]}
+    >
+      {filled ? <HandOutline fill={pillFill()} width={0} /> : <HandOutline line={pillLine(variant)} width={fields.line} />}
+      {before ? (
+        <Text style={textStyle} numberOfLines={name ? undefined : 1}>
+          {before}
+        </Text>
+      ) : null}
+      {name ? (
+        <Text noTranslate numberOfLines={1} style={[textStyle, styles.name]}>
+          {name}
+        </Text>
+      ) : null}
+      {after ? <Text style={textStyle}>{after}</Text> : null}
+      {mark}
+    </Pressable>
+  );
+}
+
+/**
+ * Farbe des Rands. `default`: immer mit Strich, auch bei Nacht statt als Fläche, wie die Knöpfe im Kalender (Daria,
+ * 01.12.2026: „solche Buttons konsistent mit Stroke wie in der Kalenderansicht“). `signal`: Signalfarbe des Schaufensters.
+ */
+function pillLine(variant: PillVariant) {
+  if (variant === 'signal') return color.showcaseCards.secondaryOnDark;
+  return fields.inkLine || !shapes.outlined ? color.text.primary : color.text.secondary;
+}
+
+const pillFill = () => color.showcaseCards.action ?? color.showcaseCards.event;
+
+function pillInk(variant: PillVariant, filled?: boolean) {
+  if (variant === 'default') return color.text.primary;
+  return filled ? (color.showcaseCards.onAction ?? color.showcaseCards.ink) : color.showcaseCards.secondaryOnDark;
+}
+
+const styles = themed(() => StyleSheet.create({
+  pill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[6],
+    // Höhe der Chips in der ganzen App (2026-11-30)
+    minHeight: size.touchTarget,
+    paddingHorizontal: space[16],
+    maxWidth: '100%',
+  },
+  pillSmall: { minHeight: 28, paddingHorizontal: space[12] },
+  text: { ...text.body, flexShrink: 1 },
+  textSmall: { ...text.bodySm },
+  name: { flexShrink: 1 },
+  pressed: { opacity: 0.7 },
+}));
