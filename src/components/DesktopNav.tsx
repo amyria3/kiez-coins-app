@@ -22,6 +22,7 @@ import { WORDMARK_BOTTOM, WORDMARK_LEFT, WORDMARK_LETTERS, WORDMARK_RIGHT, WORDM
 import { Text } from './T';
 import { KaterCircle } from './Content';
 import type { TabKey } from './TabBar';
+import { feedHref } from '../lib/feedLink';
 
 /**
  * Desktop-Fassung, Schritt 1 (Daria, 2026-11-28, Variante B aus dem Entwurf „KiezCoins am Desktop“): Ab 680 px
@@ -354,9 +355,9 @@ function Sidebar({ wide, grow = 0 }: { wide: boolean; grow?: number }) {
   const toRoutine = () => {
     if (routineActive) return;
     if (state?.onRoutinePress) state.onRoutinePress();
-    else router.dismissTo({ pathname: '/feed', params: { reiter: 'routine' } });
+    else router.dismissTo(feedHref({ reiter: 'routine' }));
   };
-  const toFeed = () => (state ? state.onFeedPress() : router.dismissTo('/feed'));
+  const toFeed = () => (state ? state.onFeedPress() : router.dismissTo(feedHref()));
   const toChat = () => {
     if (active === 'chat') return;
     if (active === 'menu') router.dismissTo('/chat');
@@ -378,7 +379,7 @@ function Sidebar({ wide, grow = 0 }: { wide: boolean; grow?: number }) {
     !card || active === 'card' ? undefined : router.push({ pathname: '/schaufenster/[id]/visitenkarte', params: { id: card.id } });
   const create = () => {
     countButton('kamera-seitenleiste', appLook.look);
-    (state?.onCreatePress ?? (() => router.dismissTo({ pathname: '/feed', params: { erstellen: '1' } })))();
+    (state?.onCreatePress ?? (() => router.dismissTo(feedHref({ erstellen: '1' }))))();
   };
 
   return (

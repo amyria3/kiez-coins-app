@@ -51,6 +51,7 @@ import { themed, color, fields, radius, shapes, size, space, text } from '../../
 import { FEED_WALL_WIDTH, useDesktop, usePageGutter } from '../../../theme/layout';
 import { useDesktopContentWidth } from '../../../components/DesktopNav';
 import { useLook } from '../../../theme/look';
+import { feedHref } from '../../../lib/feedLink';
 
 /**
  * Route `schaufenster/[id]` (Daria, 2026-11-10): Kopf mit Titelbild, Logo und Angaben, darunter die 10 neuesten Posts
@@ -179,7 +180,7 @@ export default function ShowcaseScreen() {
   };
   const post = () => {
     setShowcasePost({ id: s.id, name: s.name, groupId: s.groupId });
-    router.dismissTo({ pathname: '/feed', params: { reiter: 'kiez', erstellen: '1' } });
+    router.dismissTo(feedHref({ reiter: 'kiez', erstellen: '1' }));
   };
 
   // „Zur Gruppe“ (Daria, 01.12.2026): nur, wenn es die Gruppe als Gruppe gibt. Ein Schaufenster, in dessen Gruppe man
@@ -191,7 +192,7 @@ export default function ShowcaseScreen() {
   const manage: ManageItem[] = access.team
     ? [
         ...(listedGroup
-          ? [{ label: t('Zur Gruppe {group}', { group: listedGroup.name }), onPress: () => router.dismissTo({ pathname: '/feed', params: { gruppe: s.groupId } }) }]
+          ? [{ label: t('Zur Gruppe {group}', { group: listedGroup.name }), onPress: () => router.dismissTo(feedHref({ gruppe: s.groupId })) }]
           : []),
         // Posts und Termine legt das gestrichelte Feld an der Stelle an, wo sie erscheinen (AddSlot, Daria, 01.12.2026:
         // „Für alle Erstellen-Eigentümer-Aktionen brauchen wir einfach eine andere visuelle Regelung“)

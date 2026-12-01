@@ -14,6 +14,9 @@ const NO_PAGE: Record<string, string> = {
   // Abzeichen (Daria, 10.11.2026): Nach der Anmeldung gibt es keinen Verlauf, „Später“ landete auf der leeren Seite `/badge`
   '/badge': '/feed',
   '/badges': '/me',
+  // Sprechende Adressen (01.12.2026): `/feed/gruppen/<gruppe>` und `/me/gruppen/<gruppe>` haben keine Seite `…/gruppen`
+  '/feed/gruppen': '/feed',
+  '/me/gruppen': '/me',
 };
 
 /** Übergeordnete Seite eines Pfads, z. B. `/account/look` → `/account` */

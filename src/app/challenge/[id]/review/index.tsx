@@ -20,6 +20,7 @@ import { useGoBack } from '../../../../lib/goBack';
 import { WithMentions } from '../../../../components/WithMentions';
 import { joinedIds } from '../../../../data/weChallenge';
 import { useLook } from '../../../../theme/look';
+import { feedHref } from '../../../../lib/feedLink';
 
 /** Route `challenge/[id]/review` (Push). Figma: `challenge/review`, Flow „Erledigung bestätigen“. Nur für die Ersteller:in. */
 export default function ReviewScreen() {
@@ -51,7 +52,7 @@ export default function ReviewScreen() {
     // Mehrere Personen mit Coins oder die erste Person abgewählt: bezahlt wird je Person
     if (challenge.bountyAmount && (people > 1 || selected[0] !== assignee.id)) router.replace(`/challenge/${challenge.id}/pay`);
     else if (challenge.bountyAmount) router.replace(`/challenge/${challenge.id}/review/success`);
-    else router.dismissTo('/feed');
+    else router.dismissTo(feedHref());
   };
   const share = challenge.bountyAmount && people > 1 ? splitCents(challenge.bountyAmount, people) : undefined;
 

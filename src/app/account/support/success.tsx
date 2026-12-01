@@ -5,6 +5,7 @@ import { salutation } from '../../../data/format';
 import { useStore } from '../../../data/store';
 import { t } from '../../../data/texts';
 import { useLook } from '../../../theme/look';
+import { feedHref } from '../../../lib/feedLink';
 
 /** Route `account/support/success`. Figma: `account/support/success`. */
 export default function SupportSuccess() {
@@ -15,7 +16,7 @@ export default function SupportSuccess() {
     <ResultScreen
       title="Anfrage ist raus!"
       message={t('Danke, {anrede}. Wir melden uns per E-Mail bei Dir.', { anrede: salutation(profile) })}
-      onFeedPress={() => router.dismissTo('/feed')}
+      onFeedPress={() => router.dismissTo(feedHref())}
     />
   );
 }
