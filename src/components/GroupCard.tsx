@@ -86,14 +86,16 @@ export function GroupRow({ group, index, onFeed, onManage }: RowProps) {
 }
 
 /**
- * Kopf über der Liste: links „— 3 Gruppen“, rechts „Reihenfolge ändern“ mit den drei Strichen des Griffs, im Modus
- * „Fertig“ mit Haken (Daria, 2026-12-01: „Also want to be able to re-order them“). Erst ab zwei Gruppen gibt es etwas zu sortieren.
+ * Kopf über der Liste: links „— 3 Gruppen“. Schmal rechts „Reihenfolge ändern“ mit den drei Strichen des Griffs, im Modus
+ * „Fertig“ mit Haken (Daria, 2026-12-01: „Also want to be able to re-order them“); breit ohne Knopf, dort steht der Griff
+ * immer an der Zeile. Erst ab zwei Gruppen gibt es etwas zu sortieren.
  */
-export function GroupsHead({ count, sorting, onSort }: { count: number; sorting: boolean; onSort: () => void }) {
+export function GroupsHead({ count, sorting = false, onSort }: { count: number; sorting?: boolean; onSort?: () => void }) {
+  const sortable = count > 1 && onSort;
   return (
-    <View style={[styles.indexHead, count > 1 && styles.headTall]}>
+    <View style={[styles.indexHead, sortable && styles.headTall]}>
       <Text style={styles.indexHeadText}>{`— ${count === 1 ? t('1 Gruppe') : t('{n} Gruppen', { n: count })}`}</Text>
-      {count > 1 ? (
+      {sortable ? (
         sorting ? (
           <BadgeButton label="Fertig" icon="check" onPress={onSort} />
         ) : (
@@ -147,54 +149,50 @@ type IndexProps = {
   onPick: (id: string) => void;
   onFeed: (id: string) => void;
   onManage: (id: string) => void;
-  /** Sortiermodus: Griffe an den Zeilen, „Fertig“ im Kopf */
-  sorting: boolean;
-  onSort: () => void;
+  /** Griff an jeder Zeile: Gruppe von `from` nach `to` verschoben */
   onMove: (from: number, to: number) => void;
 };
 
 /** Entwurf C „Index und Fokus“: links das Verzeichnis, die gewählte Gruppe auf Lila, rechts sie groß */
-export function GroupIndex({ groups, picked, onPick, onFeed, onManage, sorting, onSort, onMove }: IndexProps) {
+export function GroupIndex({ groups, picked, onPick, onFeed, onManage, onMove }: IndexProps) {
   const at = Math.max(0, groups.findIndex((g) => g.id === picked));
   const group = groups[at];
   const { founder } = useMembersLine(group);
+  // Der Griff steht neben der Fläche zum Wählen, nicht darin: Loslassen nach dem Ziehen wählt sonst die Gruppe
   const item = (g: Group, i: number, handle?: ReactNode) => {
     const on = g.id === group.id;
     return (
-      <Pressable
-        key={g.id}
-        accessibilityRole="tab"
-        accessibilityState={{ selected: on }}
-        onPress={() => onPick(g.id)}
-        style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [styles.indexItem, pressed && styles.pressed, hovered && !on && styles.indexItemHover]}
-      >
-        <IndexLine index={i} name={g.name} on={on} handle={handle} />
-      </Pressable>
+      <View key={g.id} style={styles.indexItem}>
+        <Pressable
+          accessibilityRole="tab"
+          accessibilityState={{ selected: on }}
+          onPress={() => onPick(g.id)}
+          style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [styles.indexPick, pressed && styles.pressed, hovered && !on && styles.indexItemHover]}
+        >
+          <IndexLine index={i} name={g.name} on={on} />
+        </Pressable>
+        {handle}
+      </View>
     );
   };
   return (
     <View style={styles.index}>
       <View style={styles.indexList} accessibilityRole="tablist">
-        <GroupsHead count={groups.length} sorting={sorting} onSort={onSort} />
-        {sorting ? (
-          <SortableList
-            count={groups.length}
-            gap={0}
-            itemKey={(pos) => groups[pos].id}
-            onMove={onMove}
-            handleLabel={(pos) => t('{name} verschieben', { name: groups[pos].name })}
-            renderItem={(pos, handle) => item(groups[pos], pos, handle)}
-          />
-        ) : (
-          <View>{groups.map((g, i) => item(g, i))}</View>
-        )}
+        {/* Breit ist die Zeile schon kurz: Der Griff steht immer da, ohne eigenen Modus (Daria, 2026-12-01: „Hier könnte
+            man wohl mit Hilfe von drei Strichen die Reihenfolge der Gruppen ändern“) */}
+        <GroupsHead count={groups.length} />
+        <SortableList
+          count={groups.length}
+          gap={0}
+          itemKey={(pos) => groups[pos].id}
+          onMove={onMove}
+          handleLabel={(pos) => t('{name} verschieben', { name: groups[pos].name })}
+          renderItem={(pos, handle) => item(groups[pos], pos, handle)}
+        />
       </View>
       <View style={styles.focus}>
         <View style={styles.focusHead}>
-          {/* Gleich hoch wie der Kopf links, damit beide Zeilen auf einer Höhe stehen */}
-          <View style={[styles.focusLabel, groups.length > 1 && styles.headTall]}>
-            <Text style={styles.meta}>{`— ${t('Gruppe')} ${nr(at)}`}</Text>
-          </View>
+          <Text style={styles.meta}>{`— ${t('Gruppe')} ${nr(at)}`}</Text>
           <Text noTranslate style={styles.focusName}>
             {group.name}
           </Text>
@@ -266,6 +264,7 @@ const styles = themed(() => {
   indexHeadText: { ...text.meta, color: color.text.secondary, flexShrink: 1 },
   indexItem: { flexDirection: 'row', alignItems: 'center', minHeight: 52, borderBottomWidth: 1, borderBottomColor: rule },
   indexItemHover: { opacity: 0.75 },
+  indexPick: { flex: 1, alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center' },
   indexLine: { flex: 1, flexDirection: 'row', alignItems: 'center' },
   indexNameWrap: { flex: 1, minWidth: 0, alignItems: 'flex-start' },
   indexName: { maxWidth: '100%', paddingHorizontal: space[8], paddingVertical: space[4], marginLeft: -space[8], ...markerShape },
@@ -274,7 +273,6 @@ const styles = themed(() => {
   indexText: { ...text.bodyLarge, color: color.text.primary },
   focus: { flex: 1, minWidth: 0, gap: space[32], paddingLeft: space[48], borderLeftWidth: 1, borderLeftColor: rule },
   focusHead: { gap: space[12] },
-  focusLabel: { justifyContent: 'center' },
   // Kopf mit Knopf: so hoch wie der Knopf
   headTall: { minHeight: size.touchTarget },
   focusName: { fontFamily: text.headline.fontFamily, fontSize: 44, lineHeight: 48, letterSpacing: -1, color: color.text.primary },
