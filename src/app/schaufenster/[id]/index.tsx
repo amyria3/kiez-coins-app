@@ -9,6 +9,7 @@ import { NavigationBar } from '../../../components/NavigationBar';
 import { RichText } from '../../../components/RichText';
 import { SubScreen } from '../../../components/Screen';
 import { AddSlot } from '../../../components/AddSlot';
+import { ShowcaseSwitch } from '../../../components/showcase/ShowcaseSwitch';
 import { EditButton, ManageButton, type ManageItem } from '../../../components/ShowcaseManage';
 import { ShowcaseEventCard } from '../../../components/ShowcaseEventCard';
 import { PlaceholderText, ServicesPoster, ShowcaseCover, ShowcaseLogo, StandardPosts } from '../../../components/ShowcasePlaceholder';
@@ -28,6 +29,8 @@ import {
   setShowcasePost,
   shortLink,
   showcasePublicLink,
+  rememberOwnShowcase,
+  useMyShowcases,
   VISIBLE_ENTRIES,
   type Showcase,
   type ShowcaseAccess,
@@ -67,6 +70,8 @@ export default function ShowcaseScreen() {
   // Termine zu zweit Platz haben, statt dass ihr Innenabstand den Inhalt drückt (Daria, 01.12.2026: „Karte könnte
   // wachsen“; Rahmenregeln aus dem Desktop-Layout-Thread)
   useDesktopContentWidth(desktop && wideNav ? FEED_WALL_WIDTH : undefined);
+  // Eigene Schaufenster für den Wechsel unter dem Namen (ShowcaseSwitch), vor jedem frühen Return
+  const mine = useMyShowcases();
   const [data, setData] = useState<{ showcase: Showcase; access: ShowcaseAccess } | null | undefined>(undefined);
   const [entries, setEntries] = useState<ShowcaseEntry[]>([]);
   const [busy, setBusy] = useState(false);
@@ -85,6 +90,11 @@ export default function ShowcaseScreen() {
     if (!data || counted.current || data.access.team) return;
     counted.current = true;
     countShowcaseVisit(data.showcase.slug, 'page');
+  }, [data]);
+
+  // Die Seitenleiste „Schaufenster“ führt zum zuletzt geöffneten eigenen Schaufenster, nicht immer zum ersten
+  useEffect(() => {
+    if (data?.access.team) rememberOwnShowcase(data.showcase.id);
   }, [data]);
 
   // Von der Webseite „<Name> in KiezCoins folgen“ (Daria, 2026-11-17): Ohne Anmeldung merkt sich die App das
@@ -274,6 +284,8 @@ export default function ShowcaseScreen() {
               </View>
             </>
           )}
+          {/* Mehrere eigene Schaufenster: Wechsel direkt unter dem Namen, wie die Gruppenauswahl im Feed (Daria, 01.12.2026) */}
+          {access.team ? <ShowcaseSwitch list={mine ?? []} currentId={s.id} onSelect={(next) => router.replace({ pathname: '/schaufenster/[id]', params: { id: next } })} /> : null}
           {/* Kurztext mit drei Punkten rechts wie Services und „Gut zu wissen“ (Daria, 01.12.2026: „hier fehlt die
               Möglichkeit der Schnellbearbeitung“) */}
           {/* Auf einer Fläche wie „Gut zu wissen“, damit der Text als ein Block zusammensteht (Daria, 01.12.2026: „Diesen
