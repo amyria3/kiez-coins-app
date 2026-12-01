@@ -2024,7 +2024,20 @@
   "Wähle „We-Challenge“": "Choose “We-Challenge”",
   "Gepostet! Jetzt können andere mit anpacken.": "Posted! Now others can pitch in.",
   "Privat, Kiez oder Überall": "Private, Neighborhood or Everywhere",
-  "Du wählst: „Privat“: Das siehst nur Du. „Kiez“: Das sehen alle im Umkreis von 5 km. „Überall“: Das sehen alle, die KiezCoins nutzen. Den Umschalter findest Du oben im Feed.": "You choose:\n“Private”: only you see it.\n“Neighborhood”: everyone within 5 km sees it.\n“Everywhere”: everyone using KiezCoins sees it.\nYou’ll find the switch at the top of the feed.",
   "Tippe auf jede Option": "Tap each option",
-  "Du wählst, wer Deine Posts sieht": "You choose who sees your posts"
+  "Du wählst, wer Deine Posts sieht: Privat: nur Du. Kiez: alle im Umkreis von 5 km. Überall: alle, die KiezCoins nutzen.": "You choose who sees your posts:\nPrivate: only you.\nNeighborhood: everyone within 5 km.\nEverywhere: everyone using KiezCoins.",
+  "Jetzt kennst Du alle drei": "Now you know all three",
+  "Deine digitale Visitenkarte": "Your digital business card",
+  "Mit einem Schaufenster bekommst Du eine digitale Visitenkarte: Logo, Öffnungszeiten, Kontakt und Links auf einer Seite. Teile sie per Link oder QR-Code.": "With a showcase you get a digital business card: logo, opening hours, contact and links on one page. Share it by link or QR code.",
+  "Weiterposten: ein Post, mehrere Netzwerke": "Crossposting: one post, several networks",
+  "Verbinde Deine Konten, zum Beispiel BlueSky oder Instagram. Dann geht jeder öffentliche Post auch dorthin. Beim Posten kannst Du einzelne abwählen.": "Connect your accounts, for example BlueSky or Instagram. Then every public post goes there too. When you post, you can leave single ones out.",
+  "Kalender: alle Termine an einem Ort": "Calendar: all your dates in one place",
+  "Hol Deine Termine aus Google, iCloud oder Outlook in die Routine. Oder abonniere Deine Termine aus KiezCoins in Deinem Kalender.": "Bring your dates from Google, iCloud or Outlook into your routine. Or subscribe to your KiezCoins dates in your own calendar.",
+  "Geteilt": "Shared",
+  "Teile Deine Karte": "Share your card",
+  "Wer den Link oder den QR-Code hat, sieht Deine Karte.": "Anyone with the link or the QR code can see your card.",
+  "Ab jetzt gehen Deine öffentlichen Posts auch dorthin": "From now on, your public posts go there too",
+  "Schalte ein Netzwerk ein": "Switch on a network",
+  "Verbunden. Die Termine stehen jetzt in Deiner Routine.": "Connected. The dates are now in your routine.",
+  "Verbinde einen Kalender": "Connect a calendar"
 }

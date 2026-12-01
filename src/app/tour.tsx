@@ -18,6 +18,8 @@ import { Text } from '../components/T';
 import { DemoCue, DemoFocus, TourDemo } from '../components/tour/TourDemo';
 import { setPostsShown, setRoutineShown, useModes, usePostsShown, useRoutineShown } from '../data/features';
 import { useFeature } from '../data/unlock';
+import { useCrosspostEnabled } from '../data/crosspost';
+import { useCalendarAvailable } from '../data/routine';
 import { useStore } from '../data/store';
 import { t } from '../data/texts';
 import { TOUR_FEEDBACK_OTHER_MAX, TOUR_SEEN_KEY, tourFeedbackOptions, tourSteps as allTourSteps, type TourStep } from '../data/tour';
@@ -47,7 +49,12 @@ export default function Tour() {
   const modes = useModes();
   // Kalender und Schaufenster nur, wenn sie freigeschaltet sind; die Schalter am Schluss brauchen ein Konto
   const { currentUserId } = useStore();
-  const available = { routine: useFeature('routine'), schaufenster: useFeature('schaufenster') };
+  const available = {
+    routine: useFeature('routine'),
+    schaufenster: useFeature('schaufenster'),
+    weiterposten: useCrosspostEnabled(),
+    kalender: useCalendarAvailable(),
+  };
   const tourSteps = allTourSteps.filter(
     (s) => !s.hidden && (!s.mode || modes.isVisible(s.mode)) && (!s.feature || available[s.feature]) && (s.kind !== 'features' || !!currentUserId),
   );
