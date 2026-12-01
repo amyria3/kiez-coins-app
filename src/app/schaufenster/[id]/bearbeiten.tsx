@@ -8,6 +8,7 @@ import { Button } from '../../../components/Button';
 import { FieldGroup, Notice, QuestionHint } from '../../../components/Content';
 import { choosePhoto, CopyField, PHONE_FIELD, SwitchRow, TextField } from '../../../components/Form';
 import { DropRing, useImageDrop } from '../../../components/ImageDrop';
+import { usePhotoCrop } from '../../../components/PhotoCropper';
 import { PHONE_PATTERN } from '../../../data/digitalCard.mjs';
 import { ColorWheel } from '../../../components/ColorWheel';
 import { scrollIntoView } from '../../../components/Nudge';
@@ -112,6 +113,8 @@ export default function EditShowcase() {
       extra: uriOf(logo) ? { text: 'Ausschnitt ändern', onPress: () => setLogoCrop(uriOf(logo)) } : undefined,
     });
   const [cover, setCover] = useState<ImageSource | undefined>();
+  // Titelbild: Ausschnitt im Format des Kopfs auf dem Handy (16:9), über „Ausschnitt ändern“ im Menü (Daria, 01.12.2026)
+  const coverCrop = usePhotoCrop(setCover, 16 / 9);
   const [posters, setPosters] = useState<Record<string, boolean>>({});
   const [requests, setRequests] = useState<{ userId: string; handle: string }[]>([]);
   const [busy, setBusy] = useState(false);
@@ -325,7 +328,8 @@ export default function EditShowcase() {
       <FieldGroup label="Bilder">
         <View style={styles.pictures}>
           <ImageSlot label="Logo" round image={logo ?? undefined} onPress={pickLogo} onDrop={(p) => setLogoCrop(uriOf(p))} />
-          <ImageSlot label="Titelbild" image={cover} onPress={() => choosePhoto(setCover, { title: 'Titelbild' })} onDrop={setCover} />
+          <ImageSlot label="Titelbild" image={cover} onPress={() => choosePhoto(coverCrop.picked, { title: 'Titelbild', extra: coverCrop.cropOption(cover) })} onDrop={coverCrop.picked} />
+          {coverCrop.cropper}
         </View>
         <Text style={styles.meta}>{reach.open}</Text>
       </FieldGroup>
