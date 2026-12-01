@@ -17,7 +17,8 @@ import { ChallengeRow, ParticipantRow, PayoutRow, ProfileRow, selectProfiles, Se
 // ---------------------------------------------------------------------------
 
 // comments(*): alle Spalten, auch reply_to_id
-export const CHALLENGE_COLUMNS = '*, comments(*)';
+// Schaufenster dazu: Posts im Schaufenster erscheinen unter seinem Namen (Daria, 2026-12-01)
+export const CHALLENGE_COLUMNS = '*, comments(*), showcase:showcases(id, name, logo_path)';
 
 export type LiveData = {
   users: User[];
