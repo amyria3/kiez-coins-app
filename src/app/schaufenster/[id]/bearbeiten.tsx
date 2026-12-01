@@ -81,6 +81,8 @@ export default function EditShowcase() {
   const [addressCheck, setAddressCheck] = useState<(AddressLookup & { address: string }) | null>(null);
   const addressRef = useRef<View>(null);
   const servicesRef = useRef<View>(null);
+  const imprintRef = useRef<View>(null);
+  const termsRef = useRef<View>(null);
   const aboutRef = useRef<View>(null);
   // Mehrere Links (Daria, 2026-11-10); immer mindestens ein Feld
   const [links, setLinks] = useState<string[]>(['']);
@@ -147,7 +149,7 @@ export default function EditShowcase() {
   const loaded = !!showcase;
   useEffect(() => {
     if (!loaded || area) return;
-    const target = feld === 'kurztext' ? aboutRef : feld === 'services' ? servicesRef : feld === 'angaben' ? addressRef : null;
+    const target = feld === 'kurztext' ? aboutRef : feld === 'services' ? servicesRef : feld === 'angaben' ? addressRef : feld === 'impressum' ? imprintRef : feld === 'agb' ? termsRef : null;
     if (!target) return;
     const timer = setTimeout(() => scrollIntoView(target.current), 50);
     return () => clearTimeout(timer);
@@ -419,13 +421,19 @@ export default function EditShowcase() {
           placeholder="Mo–Fr 9–18 Uhr"
           helperText={`${reach.open}. ${t('Je Zeile Tage und Uhrzeit, zum Beispiel „Sa 10–14 Uhr“. So übernimmt Google die Zeiten.')}`}
         />
-        <TextField label="Impressum" multiline value={form.imprint} onChangeText={set('imprint')} maxLength={1000} helperText={reach.open} />
+        <View ref={imprintRef} collapsable={false}>
+          <TextField label="Impressum" multiline value={form.imprint} onChangeText={set('imprint')} maxLength={1000} helperText={reach.open} />
+        </View>
         <QuestionHint
           question="Brauche ich ein Impressum?"
           answer="Ja, wenn Ihr geschäftsmäßig auftretet, zum Beispiel als Laden, Verein oder mit Werbung (§ 5 Digitale-Dienste-Gesetz). Ins Impressum gehören Name, Anschrift und E-Mail-Adresse, dazu Rechtsform, vertretungsberechtigte Person, Registereintrag und Umsatzsteuer-ID, soweit vorhanden. Im Zweifel tragt es ein."
         />
         {/* AGB (Daria, 2026-11-11), freiwillig; Besucher sehen sie eingeklappt */}
-        {showcase.termsReady ? <RichTextField label="AGB" value={form.terms} onChange={set('terms')} maxLength={20000} helperText={reach.open} /> : null}
+        {showcase.termsReady ? (
+          <View ref={termsRef} collapsable={false}>
+            <RichTextField label="AGB" value={form.terms} onChange={set('terms')} maxLength={20000} helperText={reach.open} />
+          </View>
+        ) : null}
       </FieldGroup>
 
       </>
