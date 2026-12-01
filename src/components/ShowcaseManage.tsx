@@ -22,6 +22,7 @@ export function ManageButton({
   dots,
   label = 'Schaufenster verwalten',
   openRef,
+  iconSize = 14,
 }: {
   items: ManageItem[];
   style?: object;
@@ -29,6 +30,8 @@ export function ManageButton({
   label?: string;
   /** Öffnet das Menü von außen, z. B. beim Tippen auf eine erledigte Karte (Daria, 2026-11-13) */
   openRef?: { current: (() => void) | null };
+  /** Größe der Punkte; in der Kopfzeile `size.icon` wie die übrigen Kopfzeilen (Post-Ansicht) */
+  iconSize?: number;
 }) {
   const button = useRef<View>(null);
   const [anchor, setAnchor] = useState<Rect | null>(null);
@@ -47,7 +50,7 @@ export function ManageButton({
             onPress={open}
             style={({ pressed }) => [styles.dots, pressed && styles.pressed]}
           >
-            <Icon name="more" color={dots} size={14} />
+            <Icon name="more" color={dots} size={iconSize} />
           </Pressable>
         ) : (
           // Pille mit Rand und Zeichen nach dem Text wie „Gruppe verwalten“; drei Punkte, weil sie ein Menü öffnet
@@ -84,7 +87,7 @@ export function ManageButton({
  * Punkte, damit beide an denselben Stellen sitzen. Regel: Stift = direkt bearbeiten, drei Punkte = Menü mit mehreren
  * Einträgen, Zahnrad = Einstellungen auf eigener Seite.
  */
-export function EditButton({ ink, label, onPress, style }: { ink: string; label: string; onPress: () => void; style?: object }) {
+export function EditButton({ ink, label, onPress, style, iconSize = 14 }: { ink: string; label: string; onPress: () => void; style?: object; iconSize?: number }) {
   return (
     <Pressable
       accessibilityRole="button"
@@ -93,7 +96,7 @@ export function EditButton({ ink, label, onPress, style }: { ink: string; label:
       onPress={onPress}
       style={({ pressed }) => [styles.dots, style, pressed && styles.pressed]}
     >
-      <Icon name="pencil" color={ink} size={14} />
+      <Icon name="pencil" color={ink} size={iconSize} />
     </Pressable>
   );
 }
