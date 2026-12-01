@@ -231,7 +231,7 @@ export default function ShowcaseScreen() {
       navigation="back"
       onLeadingPress={goBack}
       header={
-        <NavigationBar title={title} variant="back" onLeadingPress={goBack} trailing={manage.length ? <ManageButton items={manage} /> : undefined} />
+        <NavigationBar title={title} variant="back" onLeadingPress={goBack} trailing={manage.length ? <ManageButton items={manage} dots={color.text.primary} icon="pencil" label="Schaufenster verwalten" /> : undefined} />
       }
     >
       <View style={styles.page}>

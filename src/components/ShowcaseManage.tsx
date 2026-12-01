@@ -5,6 +5,7 @@ import { t } from '../data/texts';
 import { themed, color, size, space, text } from '../theme/tokens';
 import { FloatingMenu, type Rect } from './FloatingMenu';
 import { Icon } from './icons/Icon';
+import type { IconName } from './icons/svgs';
 import { Text } from './T';
 
 export type ManageItem = { label: string; onPress: () => void };
@@ -19,12 +20,15 @@ export function ManageButton({
   items,
   style,
   dots,
+  icon = 'more',
   label = 'Schaufenster verwalten',
   openRef,
 }: {
   items: ManageItem[];
   style?: object;
   dots?: string;
+  /** Zeichen im Knopf statt der drei Punkte, z. B. der Stift für „Verwalten“ im Kopf des Schaufensters (Daria, 01.12.2026) */
+  icon?: IconName;
   label?: string;
   /** Öffnet das Menü von außen, z. B. beim Tippen auf eine erledigte Karte (Daria, 2026-11-13) */
   openRef?: { current: (() => void) | null };
@@ -45,7 +49,7 @@ export function ManageButton({
           onPress={open}
           style={({ pressed }) => [dots ? styles.dots : styles.button, pressed && styles.pressed]}
         >
-          {dots ? <Icon name="more" color={dots} size={14} /> : <Text style={styles.label}>Verwalten</Text>}
+          {dots ? <Icon name={icon} color={dots} size={14} /> : <Text style={styles.label}>Verwalten</Text>}
         </Pressable>
       </View>
       <Modal visible={!!anchor} transparent animationType="fade" statusBarTranslucent navigationBarTranslucent onRequestClose={close}>
