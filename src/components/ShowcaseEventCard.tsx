@@ -6,10 +6,12 @@ import { Button } from './Button';
 import { Icon } from './icons/Icon';
 import { Text } from './T';
 import { HandButton } from './routine/cards';
+import { ManageButton } from './ShowcaseManage';
 import { addToMyCalendar } from '../data/calendar';
 import {
   asSingleEvent,
   cancelEvent,
+  deleteEvent,
   eventSaveCount,
   eventWhen,
   likedEvents,
@@ -30,6 +32,7 @@ export function ShowcaseEventCard({
   showcase,
   team = false,
   onChanged,
+  onEdit,
   compact = false,
 }: {
   event: ShowcaseEvent;
@@ -42,6 +45,8 @@ export function ShowcaseEventCard({
   showcase?: string;
   team?: boolean;
   onChanged?: () => void;
+  /** Fürs Team: „Ändern“ im Menü an der Karte (Daria, 01.12.2026) */
+  onEdit?: () => void;
 }) {
   const [saved, setSaved] = useState(e.saved);
   const [busy, setBusy] = useState(false);
@@ -96,12 +101,23 @@ export function ShowcaseEventCard({
       { text: t('Absagen'), style: 'destructive', onPress: () => cancelEvent(e.id).then((ok) => ok && onChanged?.()) },
     ]);
 
+  const remove = () =>
+    Alert.alert(t('Termin löschen?'), t('„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.', { title: e.title }), [
+      { text: t('Abbrechen'), style: 'cancel' },
+      { text: t('Löschen'), style: 'destructive', onPress: () => deleteEvent(e.id).then((ok) => ok && onChanged?.()) },
+    ]);
+  // Drei Punkte an der Karte (Daria, 01.12.2026): Bearbeitet wird dort, wo der Termin steht
+  const menu = team ? [...(onEdit ? [{ label: 'Ändern', onPress: onEdit }] : []), { label: 'Löschen', onPress: remove }] : [];
+
   if (compact) {
     const ink = color.showcaseCards.ink;
     return (
       <View style={[styles.compact, e.cancelled && styles.compactCancelled]}>
         {e.image ? <Image source={e.image} style={styles.compactImage} contentFit="cover" /> : null}
         <View style={styles.compactBody}>
+          {menu.length ? (
+            <ManageButton dots={color.showcaseCards.ink} items={menu} label="Mehr zu diesem Termin" style={styles.compactMore} />
+          ) : null}
           <View style={styles.datePill}>
             <Text style={styles.dateText}>{e.cancelled ? t('Abgesagt') : when}</Text>
           </View>
@@ -247,6 +263,8 @@ const styles = themed(() => StyleSheet.create({
   compactSub: { ...text.body, color: color.showcaseCards.inkSoft },
   compactText: { ...text.bodyLarge, color: color.showcaseCards.ink },
   compactActions: { flexDirection: 'row', alignItems: 'center', gap: space[16], marginTop: space[6] },
+  // Punkte rechts auf der Zeile des Datums: Mitte der 34-px-Fläche auf der Mitte der Zeile (21 px), Punkte bündig mit dem Rand
+  compactMore: { position: 'absolute', zIndex: 1, top: space[20] - 7, right: space[20] - 10 },
   compactLinks: { flexDirection: 'row', gap: space[16], marginTop: space[2] },
   compactLink: { ...text.caption, color: color.showcaseCards.inkSoft, textDecorationLine: 'underline', textDecorationColor: color.showcaseCards.underlineOnCard },
 }));
