@@ -80,6 +80,7 @@ export default function EditShowcase() {
   const [addressCheck, setAddressCheck] = useState<(AddressLookup & { address: string }) | null>(null);
   const addressRef = useRef<View>(null);
   const servicesRef = useRef<View>(null);
+  const aboutRef = useRef<View>(null);
   // Mehrere Links (Daria, 2026-11-10); immer mindestens ein Feld
   const [links, setLinks] = useState<string[]>(['']);
   const [servicesCollapsed, setServicesCollapsed] = useState(false);
@@ -133,7 +134,7 @@ export default function EditShowcase() {
   const loaded = !!showcase;
   useEffect(() => {
     if (!loaded || area) return;
-    const target = feld === 'services' ? servicesRef : feld === 'angaben' ? addressRef : null;
+    const target = feld === 'kurztext' ? aboutRef : feld === 'services' ? servicesRef : feld === 'angaben' ? addressRef : null;
     if (!target) return;
     const timer = setTimeout(() => scrollIntoView(target.current), 50);
     return () => clearTimeout(timer);
@@ -282,7 +283,9 @@ export default function EditShowcase() {
 
       <FieldGroup label="Angaben">
         <TextField label="Name" required value={form.name} onChangeText={set('name')} maxLength={60} />
-        <TextField label="Kurztext" multiline value={form.about} onChangeText={set('about')} maxLength={1000} placeholder="Wer seid Ihr, was gibt es bei Euch?" />
+        <View ref={aboutRef} collapsable={false}>
+          <TextField label="Kurztext" multiline value={form.about} onChangeText={set('about')} maxLength={1000} placeholder="Wer seid Ihr, was gibt es bei Euch?" />
+        </View>
         {/* Services als formatierbarer Text (Daria, 2026-11-10) */}
         <View ref={servicesRef} collapsable={false}>
           <RichTextField label="Services" value={form.services} onChange={set('services')} maxLength={4000} />
