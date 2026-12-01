@@ -8,6 +8,9 @@
  */
 import type { Extra, Mode } from './features';
 
+/** Funktionen, nach denen die Einführung fragt (Daria, 01.12.2026) */
+export type TourChoice = Extra | 'routine';
+
 export type TourStep = {
   key: string;
   title: string;
@@ -21,13 +24,16 @@ export type TourStep = {
   kind?: 'feedback' | 'features' | 'question';
   /**
    * Frage direkt vor der Seite einer Funktion (Daria, 01.12.2026): `kind: 'question'` fragt, die Seite danach trägt
-   * dasselbe `extra`. „Nein, ausschalten“ blendet die Seite und die Funktion aus.
+   * dasselbe `extra`. „Nein, ausschalten“ blendet die Seite und die Funktion aus. `routine`: Routine wie unter
+   * Dein Konto › Funktionen (setRoutineShown).
    */
-  extra?: Extra;
+  extra?: TourChoice;
   /** Seite erscheint nur, wenn dieses Feature freigeschaltet ist (unlock.ts) */
   feature?: 'routine' | 'schaufenster' | 'weiterposten' | 'kalender';
   /** Seite erscheint nur, wenn dieser Modus sichtbar ist (Dein Konto › Funktionen) */
   mode?: Mode;
+  /** Diese Worte im Text werden zum Link in die App (Daria, 01.12.2026: Textlink statt Knopf) */
+  link?: { label: string; href: string };
   /** Ausgeblendet: Die Seite bleibt hier stehen, die Tour zeigt sie nicht */
   hidden?: boolean;
 };
@@ -102,11 +108,21 @@ export const tourSteps: TourStep[] = [
     title: 'Schaufenster: Läden, Vereine und Gruppen aus Deinem Kiez',
     text: 'Im Schaufenster zeigen Läden, Vereine und Gruppen ihre neuesten Posts und Termine. Speichere einen Termin, dann steht er in Deiner Routine. Du findest die Schaufenster in Deinem Konto.',
   },
+  // Frage auch vor der Routine; nur, was man nicht von allein sieht (Daria, 01.12.2026). Texte von Claude
+  {
+    key: 'frage-routine',
+    kind: 'question',
+    extra: 'routine',
+    feature: 'routine',
+    title: 'Möchtest Du die Routine nutzen?',
+    text: 'Plane Aufgaben und Termine, einmalig oder jede Woche. Der Kater erinnert Dich.',
+  },
   {
     key: 'kalender',
+    extra: 'routine',
     feature: 'routine',
     title: 'Routine: Dein Kalender mit Aufgaben und Terminen',
-    text: 'Trag ein, was Du vorhast, einmalig oder jede Woche. Der Kater erinnert Dich. Geschafft? Tippe auf „Erledigt“ oder halte die Karte und zieh sie nach rechts. Klappt es nicht, tippe auf „Aufgeben“. Nach links ziehen bricht ab, nach oben schiebt sie auf später. Alles zählt im Kalender. Du findest die Routine links im Umschalter unter „Me & Myself“.',
+    text: 'Halte eine Karte und zieh sie: nach rechts ist sie erledigt, nach oben verschoben. Die Routine findest Du unter „Me & Myself“.',
   },
   // Visitenkarte, Weiterposten und Kalender (Daria, 01.12.2026). Titel und Texte von Claude
   // Fragen vor Visitenkarte, Weiterposten und Kalender (Daria, 01.12.2026: „Bitte frage vor dem Slide“). Texte von Claude
@@ -123,7 +139,7 @@ export const tourSteps: TourStep[] = [
     extra: 'schaufenster',
     feature: 'schaufenster',
     title: 'Deine digitale Visitenkarte',
-    text: 'Mit einem Schaufenster bekommst Du eine digitale Visitenkarte: Logo, Öffnungszeiten, Kontakt und Links auf einer Seite. Teile sie per Link oder QR-Code.',
+    text: 'Logo, Öffnungszeiten, Kontakt und Links auf einer Seite. Teile sie per Link oder QR-Code.',
   },
   {
     key: 'frage-weiterposten',
@@ -153,7 +169,7 @@ export const tourSteps: TourStep[] = [
     extra: 'kalender',
     feature: 'kalender',
     title: 'Kalender: alle Termine an einem Ort',
-    text: 'Hol Deine Termine aus Google, iCloud oder Outlook in die Routine. Oder abonniere Deine Termine aus KiezCoins in Deinem Kalender.',
+    text: 'Schalte einen Kalender ein, dann stehen seine Termine in Deiner Routine.',
   },
   // Am Schluss (Daria, 2026-11-13): Bilder und Textposts und die Routine sind an und lassen sich hier ausschalten.
   // Dazu der Hinweis auf Dein Konto › Funktionen. Titel und Text von Claude
@@ -162,6 +178,7 @@ export const tourSteps: TourStep[] = [
     kind: 'features',
     title: 'Nutze KiezCoins so, wie es für Dich passt',
     // Allgemeiner, mit Direktlink zu Dein Konto › Funktionen (Daria, 01.12.2026)
+    link: { label: 'Schau Dich um', href: '/account/features' },
     text: 'Es gibt noch viel mehr Funktionen, zum Beispiel Termine aus anderen Kalendern oder Feeds, die Du ein- und ausschaltest. Schau Dich um oder schalte einfach aus, was Du nicht brauchst. Lust, gleich loszulegen?',
   },
   // Frage und Antworten von Daria
