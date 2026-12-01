@@ -98,6 +98,27 @@ export function TextField({
     const node = inputRef.current as unknown as HTMLInputElement | null;
     if (node && typeof node.scrollLeft === 'number') node.scrollLeft = node.scrollWidth;
   }, [showEnd, focused, value]);
+  // Mehrzeilig im Browser: Höhe in einem Schritt messen. Feld kurz auf 0 setzen, dann ist scrollHeight die Höhe des
+  // Texts samt Innenabstand, dazu der Rand. Die gemeldete contentSize ist nie kleiner als das Feld selbst; nach dem
+  // Ausschneiden eines langen Texts schrumpfte das Feld deshalb in 4-px-Schritten, ein Rendern pro Schritt, bis React
+  // abbrach (Fehler #185, Absturz beim Ausschneiden, Daria 01.12.2026). Gemessen wird auch bei jeder Änderung, weil
+  // contentSize beim Schrumpfen nicht mehr gemeldet wird.
+  const fitHeight = (reported?: number) => {
+    const node = inputRef.current as unknown as HTMLTextAreaElement | null;
+    let next = reported;
+    if (node?.style && typeof node.scrollHeight === 'number') {
+      const { height, minHeight } = node.style;
+      node.style.height = '0px';
+      node.style.minHeight = '0px';
+      next = node.scrollHeight + (node.offsetHeight - node.clientHeight);
+      node.style.height = height;
+      node.style.minHeight = minHeight;
+    }
+    if (next === undefined) return;
+    const h = next;
+    // Hysterese: Rundungsabweichungen der Pixeldichte (±1–2 px) lösen kein neues Rendern aus
+    setContentHeight((prev) => (Math.abs(h - prev) > 2 ? h : prev));
+  };
   return (
     <View style={[styles.field, fill && styles.fill]} ref={viewRef}>
       <Text style={styles.fieldLabel} numberOfLines={truncate ? 1 : undefined}>
@@ -131,18 +152,14 @@ export function TextField({
         scrollEnabled={multiline ? false : undefined}
         onContentSizeChange={
           multiline && Platform.OS === 'web'
-            ? (e) => {
-                // Hysterese: Rundungsabweichungen der Pixeldichte (±1–2 px) lösen kein neues Rendern aus.
-                // So wächst das Feld zeilenweise und gerät nicht in eine Endlosschleife (React-Fehler #185).
-                const next = Math.round(e.nativeEvent.contentSize.height);
-                setContentHeight((prev) => (Math.abs(next - prev) > 2 ? next : prev));
-              }
+            ? (e) => fitHeight(Math.round(e.nativeEvent.contentSize.height) + 2)
             : undefined
         }
         placeholderTextColor={tone.secondary === color.text.secondary ? color.text.placeholder : withAlpha(tone.secondary, 0.45)}
         selectionColor={accent}
         onChangeText={(v) => {
           nudge?.clear();
+          if (multiline && Platform.OS === 'web') fitHeight();
           onChangeText?.(v);
         }}
         onFocus={(e) => {
@@ -158,8 +175,8 @@ export function TextField({
           multiline && styles.inputMultiline,
           multiline && Platform.OS === 'web' && contentHeight
             ? fill
-              ? { minHeight: Math.max(88, contentHeight + 2) }
-              : { height: Math.max(88, contentHeight + 2) }
+              ? { minHeight: Math.max(88, contentHeight) }
+              : { height: Math.max(88, contentHeight) }
             : null,
           fill && styles.fill,
           truncate && !focused ? styles.truncate : null,
