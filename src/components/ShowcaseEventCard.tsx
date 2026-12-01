@@ -45,7 +45,7 @@ export function ShowcaseEventCard({
   showcase?: string;
   team?: boolean;
   onChanged?: () => void;
-  /** Fürs Team: „Ändern“ im Menü an der Karte (Daria, 01.12.2026) */
+  /** Fürs Team: „Bearbeiten“ im Menü an der Karte (Daria, 01.12.2026; „Bearbeiten“ wie an Posts und Routine-Karten) */
   onEdit?: () => void;
 }) {
   const [saved, setSaved] = useState(e.saved);
@@ -107,7 +107,7 @@ export function ShowcaseEventCard({
       { text: t('Löschen'), style: 'destructive', onPress: () => deleteEvent(e.id).then((ok) => ok && onChanged?.()) },
     ]);
   // Drei Punkte an der Karte (Daria, 01.12.2026): Bearbeitet wird dort, wo der Termin steht
-  const menu = team ? [...(onEdit ? [{ label: 'Ändern', onPress: onEdit }] : []), { label: 'Löschen', onPress: remove }] : [];
+  const menu = team ? [...(onEdit ? [{ label: 'Bearbeiten', onPress: onEdit }] : []), { label: 'Löschen', onPress: remove }] : [];
 
   if (compact) {
     const ink = color.showcaseCards.ink;
