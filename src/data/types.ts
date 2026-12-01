@@ -238,8 +238,8 @@ export type Group = {
   /** Eine Zeile unter dem Namen, höchstens 80 Zeichen (Daria, 2026-11-17, Migration 20261117000100) */
   motto?: string;
   /**
-   * Beim Anlegen eines Schaufensters entstanden (Migration 20261129000400). Solange die Gründer:in darin allein ist,
-   * ist sie keine Gruppe, sondern nur ihr Schaufenster (isListedGroup).
+   * Beim Anlegen eines Schaufensters entstanden (Migration 20261129000400). Steht in den Listen wie jede Gruppe; solange
+   * die Gründer:in darin allein ist, zählt sie nicht zur Grenze von 10 Gruppen (countsTowardLimit).
    */
   forShowcase?: boolean;
   members: GroupMember[];

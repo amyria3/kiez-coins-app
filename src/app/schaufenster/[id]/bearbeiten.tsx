@@ -72,7 +72,7 @@ export default function EditShowcase() {
   const area = bereich && bereich in TITLES ? (bereich as SettingsArea) : undefined;
   const title = area ? TITLES[area] : 'Inhalte bearbeiten';
   const goBack = useGoBack();
-  const { currentUserId, allGroups, users } = useStore();
+  const { currentUserId, allGroups, users, load } = useStore();
   const [showcase, setShowcase] = useState<Showcase | null | undefined>(undefined);
   const [founder, setFounder] = useState(false);
   const [form, setForm] = useState({ name: '', about: '', services: '', kiez: '', address: '', email: '', phone: '', openingHours: '', imprint: '', terms: '' });
@@ -254,6 +254,8 @@ export default function EditShowcase() {
         seoTitle: showcase.seoReady ? seoTitle : undefined,
         seoDescription: showcase.seoReady ? seoDescription : undefined,
         links, servicesCollapsed, bgColor, logo, cover });
+      // Die Gruppe heißt mit (Migration 20261201000200): Gruppenliste neu laden, damit dort der neue Name steht
+      if (form.name.trim() !== showcase.name.trim()) load(currentUserId);
       if (showcase.visibility === 'public') notifySearchEngines(showcase.seoReady ? slug : showcase.slug);
       goBack();
     } catch (error) {

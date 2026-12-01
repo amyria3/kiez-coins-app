@@ -8,13 +8,12 @@ import { sampleProfile } from '../sample';
 import { clearStartCache, saveCachedFeed } from '../startCache';
 import { setGender } from '../texts';
 import { type Challenge, type Group, type User } from '../types';
-import { isListedGroup } from '../groups';
 import { Action, emptyLive, persist, reducer, State } from './reducer';
 
 type Store = Omit<State, 'groups'> & {
-  /** Gruppen für Listen, Auswahl und Zähler: ohne Schaufenster, in denen man allein ist (isListedGroup) */
+  /** Alle Gruppen, in denen man Mitglied ist, auch die eines Schaufensters ohne weiteres Mitglied (Daria, 2026-12-01) */
   groups: Group[];
-  /** Alle Gruppen, in denen man Mitglied ist, auch die eines Schaufensters ohne Team. Für Schaufenster und Gruppenseiten. */
+  /** Dieselben Gruppen wie `groups`; bleibt für Schaufenster- und Gruppenseiten */
   allGroups: Group[];
   /** Ergebnis: true, wenn die Änderung gespeichert ist (Demo: sofort), false bei Fehler */
   dispatch: (action: Action) => Promise<boolean>;
@@ -582,7 +581,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [localDispatch, refreshChallenge]);
 
   const value = useMemo(
-    () => ({ ...state, groups: state.groups.filter(isListedGroup), allGroups: state.groups, dispatch, load, createChallenge, saveDraft, publishDraft, groupApi, unblock, beforeAfter }),
+    () => ({ ...state, groups: state.groups, allGroups: state.groups, dispatch, load, createChallenge, saveDraft, publishDraft, groupApi, unblock, beforeAfter }),
     [state, dispatch, load, createChallenge, saveDraft, publishDraft, groupApi, unblock, beforeAfter],
   );
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
