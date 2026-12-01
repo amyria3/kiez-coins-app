@@ -94,8 +94,10 @@ export const tourSteps: TourStep[] = [
   },
   // Kalender und Schaufenster (Daria, 2026-11-13). Titel und Texte von Claude.
   // Reihenfolge ab hier (Daria, 01.12.2026): Schaufenster, Routine, Visitenkarte, Weiterposten, Kalender, Funktionen
+  // Gestrichen (Daria, 01.12.2026): Das Schaufenster erklärt die Frage vor der Visitenkarte
   {
     key: 'schaufenster',
+    hidden: true,
     feature: 'schaufenster',
     title: 'Schaufenster: Läden, Vereine und Gruppen aus Deinem Kiez',
     text: 'Im Schaufenster zeigen Läden, Vereine und Gruppen ihre neuesten Posts und Termine. Speichere einen Termin, dann steht er in Deiner Routine. Du findest die Schaufenster in Deinem Konto.',
