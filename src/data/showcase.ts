@@ -81,9 +81,9 @@ export type Showcase = {
   /** Nur für das Team (showcase_private); sonst leer */
   inviteCode: string;
   /**
-   * Angaben nur auf der Digitalen Visitenkarte (Daria, 2026-12-01, Migration 20261201000700): Adresse, Mail, Telefon
-   * (`cardOnly`) und Links (`cardOnlyLinks`, genauer Wortlaut). Nur das Team bekommt beides; die Seite zeigt sie nie
-   * (pageFields in data/cardOnly.mjs).
+   * Angaben, bei denen „Für alle sichtbar, auch im Web“ aus ist (Daria, 2026-12-01, Migrationen 20261201000700 und
+   * 20261201000800): Adresse, Mail, Telefon (`cardOnly`) und Links (`cardOnlyLinks`, genauer Wortlaut). Sie sehen nur
+   * Team und Follower:innen, dazu die Visitenkarte mit Schlüssel. Nur das Team bekommt die Wahl selbst.
    */
   cardOnly: CardOnlyField[];
   cardOnlyLinks: string[];
@@ -537,7 +537,7 @@ async function loadPrivate(showcase: Showcase): Promise<void> {
   const { lat, lng } = (priv as Private) ?? {};
   showcase.coords = typeof lat === 'number' && typeof lng === 'number' ? { latitude: lat, longitude: lng } : undefined;
   showcase.inviteCode = (priv as Private)?.invite_code ?? '';
-  // Nur das Team bekommt die Wahl „Nur auf Deiner Visitenkarte“ und den Schlüssel (Migration 20261201000700)
+  // Nur das Team bekommt die Wahl „Für alle sichtbar, auch im Web“ je Angabe und den Schlüssel (Migration 20261201000700)
   const p = priv as Private;
   showcase.cardReady = Array.isArray(p?.card_only) && Array.isArray(p?.card_only_links);
   showcase.cardOnly = (p?.card_only ?? []).filter((f): f is CardOnlyField => (CARD_ONLY_FIELDS as readonly string[]).includes(f));
