@@ -9,7 +9,8 @@ import { IconButton } from './IconButton';
 import { Text } from './T';
 import { t } from '../data/texts';
 import type { ImageSource } from '../data/types';
-import { FEED_POST_MAX_WIDTH, useAppDimensions } from '../theme/layout';
+import { FEED_POST_MAX_WIDTH, useAppDimensions, useDesktop } from '../theme/layout';
+import { Dialog } from './Dialog';
 import { themed, color, radius, space, text, withAlpha, groundStyle } from '../theme/tokens';
 
 /**
@@ -22,6 +23,10 @@ import { themed, color, radius, space, text, withAlpha, groundStyle } from '../t
  * in der das Foto später steht; die lange Kante wird höchstens 2048 px wie beim Hochladen (`uploadPhoto`).
  */
 const MAX_ZOOM = 4;
+/** Dialogkarte am Desktop: so breit wie jeder Dialog (Dialog.tsx), dann füllen die Knöpfe die Breite wie dort */
+const DIALOG_WIDTH = 360;
+/** Höhe von allem außer dem Rahmen im Dialog samt Abstand zum Fensterrand, grob gemessen */
+const DIALOG_CHROME = 400;
 
 /** Finger statt Maus, gleiche Prüfung wie in `choosePhoto` */
 const coarsePointer = () => typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches;
@@ -45,10 +50,18 @@ export function PhotoCropper({
 }) {
   const insets = useSafeAreaInsets();
   const { width: screenW, height: screenH } = useAppDimensions();
+  // Am Desktop als Dialog wie die übrigen Rückfragen, am Handy ganzer Bildschirm (Daria, 01.12.2026: „Layout nicht
+  // optimal“, vorher standen die Knöpfe am Desktop links unten, weit weg vom Bild)
+  const { desktop } = useDesktop();
   const round = !aspect;
   const ratio = aspect ?? 1;
-  // Kreis wie bisher höchstens 360 breit; ein Rechteck darf so breit werden wie ein Post (FEED_POST_MAX_WIDTH)
-  const frameW = Math.round(Math.min(screenW - 2 * space[24], screenH * 0.5 * ratio, round ? 360 : FEED_POST_MAX_WIDTH));
+  // Handy: so breit wie der Bildschirm abzüglich Rand, Kreis höchstens 360. Desktop: Innenbreite der Dialogkarte,
+  // höchstens so hoch, dass Titel, Hinweis, Zoom und Knöpfe noch daneben passen.
+  const frameW = Math.round(
+    desktop
+      ? Math.min(DIALOG_WIDTH - 2 * space[24], (screenH - DIALOG_CHROME) * ratio)
+      : Math.min(screenW - 2 * space[24], screenH * 0.5 * ratio, round ? 360 : FEED_POST_MAX_WIDTH),
+  );
   const frameH = Math.round(frameW / ratio);
   const [size, setSize] = useState<Size>();
   const [zoom, setZoom] = useState(1);
@@ -176,71 +189,93 @@ export function PhotoCropper({
     return () => node.removeEventListener('wheel', wheel);
   }, [uri]);
 
+  const hint =
+    Platform.OS === 'web' && !coarsePointer()
+      ? 'Verschiebe das Foto mit der Maus, zoome mit dem Mausrad oder mit Minus und Plus.'
+      : 'Verschiebe das Foto mit dem Finger, zoome mit zwei Fingern oder mit Minus und Plus.';
+
+  // Rahmen und Zoom gehören zusammen: Minus und Plus stehen direkt unter dem Bild
+  const editor = (
+    <View style={styles.editor}>
+      <View
+        ref={frameRef}
+        style={[styles.frame, { width: frameW, height: frameH, borderRadius: round ? 0 : radius.md }, Platform.OS === 'web' && (styles.webFrame as object)]}
+        {...pan.panHandlers}
+        accessibilityLabel={round ? t('Ausschnitt des Profilbilds') : t('Ausschnitt des Fotos')}
+      >
+        {uri && size ? (
+          <Image
+            source={{ uri }}
+            style={{
+              position: 'absolute',
+              width: shown.w,
+              height: shown.h,
+              left: (frameW - shown.w) / 2 + offset.x,
+              top: (frameH - shown.h) / 2 + offset.y,
+            }}
+            resizeMode="cover"
+          />
+        ) : null}
+        {/* Fängt den Finger ab; im Browser würde sonst das Bild selbst gezogen */}
+        <View style={StyleSheet.absoluteFill} />
+        {/* Außerhalb des Kreises abgedunkelt, damit man sieht, was im Profilbild landet */}
+        {round ? (
+          <Svg width={frameW} height={frameH} style={StyleSheet.absoluteFill} pointerEvents="none">
+            <Path d={ring} fillRule="evenodd" fill={withAlpha(color.shade.black, 0.55)} />
+          </Svg>
+        ) : null}
+        <View style={[styles.circle, { width: frameW, height: frameH, borderRadius: corner }]} pointerEvents="none" />
+      </View>
+      <View style={styles.zoomRow}>
+        <IconButton icon="minus" accessibilityLabel={t('Kleiner')} onPress={() => zoomBy(1 / 1.2)} />
+        <Text style={styles.zoomText}>{Math.round(zoom * 100)} %</Text>
+        <IconButton icon="plus" accessibilityLabel={t('Größer')} onPress={() => zoomBy(1.2)} />
+      </View>
+    </View>
+  );
+  const buttons = (
+    <>
+      <Button label={busy ? 'Wird zugeschnitten …' : 'Übernehmen'} busy={busy} onPress={confirm} disabled={!size || busy} />
+      <Button label="Abbrechen" variant="ghost" onPress={onCancel} disabled={busy} />
+    </>
+  );
+
   return (
     <Modal visible={!!uri} animationType="fade" onRequestClose={onCancel} transparent>
-      <View style={[styles.screen, { paddingTop: insets.top + space[16], paddingBottom: insets.bottom + space[16] }]}>
-        <View style={styles.head}>
-          <Text style={styles.title} accessibilityRole="header">
-            Ausschnitt wählen
-          </Text>
-          {/* Am Rechner mit Maus statt Finger (2026-12-01) */}
-          <Text style={styles.hint}>
-            {Platform.OS === 'web' && !coarsePointer()
-              ? 'Verschiebe das Foto mit der Maus, zoome mit dem Mausrad oder mit Minus und Plus.'
-              : 'Verschiebe das Foto mit dem Finger, zoome mit zwei Fingern oder mit Minus und Plus.'}
-          </Text>
+      {desktop ? (
+        <Dialog title="Ausschnitt wählen" message={hint} onDismiss={busy ? undefined : onCancel} buttons={buttons}>
+          {editor}
+        </Dialog>
+      ) : (
+        <View style={[styles.screen, { paddingTop: insets.top + space[16], paddingBottom: insets.bottom + space[16] }]}>
+          {/* Bild direkt unter dem Hinweis, die Knöpfe unten in Daumennähe */}
+          <View style={styles.top}>
+            <View style={styles.head}>
+              <Text style={styles.title} accessibilityRole="header">
+                Ausschnitt wählen
+              </Text>
+              <Text style={styles.hint}>{hint}</Text>
+            </View>
+            {editor}
+          </View>
+          <View style={styles.actions}>{buttons}</View>
         </View>
-        <View
-          ref={frameRef}
-          style={[styles.frame, { width: frameW, height: frameH, borderRadius: round ? 0 : radius.md }, Platform.OS === 'web' && (styles.webFrame as object)]}
-          {...pan.panHandlers}
-          accessibilityLabel={round ? t('Ausschnitt des Profilbilds') : t('Ausschnitt des Fotos')}
-        >
-          {uri && size ? (
-            <Image
-              source={{ uri }}
-              style={{
-                position: 'absolute',
-                width: shown.w,
-                height: shown.h,
-                left: (frameW - shown.w) / 2 + offset.x,
-                top: (frameH - shown.h) / 2 + offset.y,
-              }}
-              resizeMode="cover"
-            />
-          ) : null}
-          {/* Fängt den Finger ab; im Browser würde sonst das Bild selbst gezogen */}
-          <View style={StyleSheet.absoluteFill} />
-          {/* Außerhalb des Kreises abgedunkelt, damit man sieht, was im Profilbild landet */}
-          {round ? (
-            <Svg width={frameW} height={frameH} style={StyleSheet.absoluteFill} pointerEvents="none">
-              <Path d={ring} fillRule="evenodd" fill={withAlpha(color.shade.black, 0.55)} />
-            </Svg>
-          ) : null}
-          <View style={[styles.circle, { width: frameW, height: frameH, borderRadius: corner }]} pointerEvents="none" />
-        </View>
-        <View style={styles.zoomRow}>
-          <IconButton icon="minus" accessibilityLabel={t('Kleiner')} onPress={() => zoomBy(1 / 1.2)} />
-          <Text style={styles.zoomText}>{Math.round(zoom * 100)} %</Text>
-          <IconButton icon="plus" accessibilityLabel={t('Größer')} onPress={() => zoomBy(1.2)} />
-        </View>
-        <View style={styles.actions}>
-          <Button label={busy ? 'Wird zugeschnitten …' : 'Übernehmen'} busy={busy} onPress={confirm} disabled={!size || busy} />
-          <Button label="Abbrechen" variant="ghost" onPress={onCancel} disabled={busy} />
-        </View>
-      </View>
+      )}
     </Modal>
   );
 }
 
 const styles = themed(() => StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.bg.screen, ...groundStyle, alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: space[24] },
+  top: { alignSelf: 'stretch', alignItems: 'center', gap: space[24] },
   head: { alignSelf: 'stretch', gap: space[8] },
   title: { ...text.headline, color: color.text.primary },
   hint: { ...text.body, color: color.text.secondary },
   frame: { overflow: 'hidden', backgroundColor: color.bg.surface },
   webFrame: { touchAction: 'none', userSelect: 'none' } as object,
   circle: { position: 'absolute', left: 0, top: 0, borderWidth: 2, borderColor: withAlpha(color.shade.white, 0.8) },
+  // Rahmen und Zoom als ein Block; im Dialog etwas Luft zum Hinweis darüber
+  editor: { alignItems: 'center', gap: space[8], marginTop: space[8] },
   zoomRow: { flexDirection: 'row', alignItems: 'center', gap: space[16] },
   zoomText: { ...text.caption, color: color.text.secondary, minWidth: 48, textAlign: 'center' },
   actions: { alignSelf: 'stretch', gap: space[8] },
