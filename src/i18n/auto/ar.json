@@ -305,6 +305,7 @@
   "Das hier abbrechen?": "هل نوقف هذا الآن؟",
   "Das ist eine Entwicklungs-Version. Updates gibt es hier nicht.": "هذه نسخة تجريبية. لا تتوفر تحديثات لها هنا.",
   "Das ließ sich gerade nicht öffnen.": "تعذّر فتحه الآن.",
+  "Das sind alle Deine Termine in den nächsten {n} Tagen.": "هذه كل مواعيدك في الأيام الـ{n} القادمة.",
   "Datenschutz-Aufsichtsbehörde": "هيئة مراقبة حماية البيانات",
   "Datum": "التاريخ",
   "Datum im Format 01.01. oder 01.01.2001": "التاريخ بالصيغة 01.01. أو 01.01.2001",
@@ -1786,6 +1787,5 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "\"{title}\" يختفي من نافذة العرض ومن أجهزة جميع من قاموا بحفظه.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "يختفي «{want}» من القائمة ويُعتبر ملغىً.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "يختفي «{want}» من القائمة. ويظل في التقويم مُعلَّمًا على أنه تم إنجازه.",
-  "• Liste": "• قائمة",
-  "Das sind alle Deine Termine in den nächsten {n} Tagen.": "هذه كل مواعيدك في الأيام الـ{n} القادمة."
+  "• Liste": "• قائمة"
 }

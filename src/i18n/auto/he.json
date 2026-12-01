@@ -305,6 +305,7 @@
   "Das hier abbrechen?": "להפסיק את זה כאן?",
   "Das ist eine Entwicklungs-Version. Updates gibt es hier nicht.": "זוהי גרסת פיתוח. אין כאן עדכונים.",
   "Das ließ sich gerade nicht öffnen.": "לא ניתן לפתוח את זה כרגע.",
+  "Das sind alle Deine Termine in den nächsten {n} Tagen.": "אלה כל הפגישות שלך ב-{n} הימים הקרובים.",
   "Datenschutz-Aufsichtsbehörde": "הרשות לפיקוח על הגנת המידע",
   "Datum": "תאריך",
   "Datum im Format 01.01. oder 01.01.2001": "תאריך בפורמט 01.01. או 01.01.2001",
@@ -1786,6 +1787,5 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "\"{title}\" נעלם מחלון הראווה ומכל מי ששמר אותו.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "\"{want}\" נעלם מהרשימה ונחשב כמבוטל.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "\"{want}\" נעלם מהרשימה. בלוח השנה הוא נשאר מסומן כ\"הושלם\".",
-  "• Liste": "• רשימה",
-  "Das sind alle Deine Termine in den nächsten {n} Tagen.": "אלה כל הפגישות שלך ב-{n} הימים הקרובים."
+  "• Liste": "• רשימה"
 }

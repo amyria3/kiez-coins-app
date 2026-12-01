@@ -305,6 +305,7 @@
   "Das hier abbrechen?": "On arrête ça là ?",
   "Das ist eine Entwicklungs-Version. Updates gibt es hier nicht.": "C'est une version de développement. Il n'y a pas de mises à jour ici.",
   "Das ließ sich gerade nicht öffnen.": "Impossible de l'ouvrir pour le moment.",
+  "Das sind alle Deine Termine in den nächsten {n} Tagen.": "Voici tous tes rendez-vous des {n} prochains jours.",
   "Datenschutz-Aufsichtsbehörde": "Autorité de contrôle de la protection des données",
   "Datum": "Date",
   "Datum im Format 01.01. oder 01.01.2001": "Date au format 01/01 ou 01/01/2001",
@@ -1787,6 +1788,5 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "« {title} » disparaît de la vitrine et chez tous ceux qui l'ont enregistré.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "« {want} » disparaît de la liste et est considéré comme annulé.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "« {want} » disparaît de la liste. Dans le calendrier, il reste marqué comme terminé.",
-  "• Liste": "• Liste",
-  "Das sind alle Deine Termine in den nächsten {n} Tagen.": "Voici tous tes rendez-vous des {n} prochains jours."
+  "• Liste": "• Liste"
 }
