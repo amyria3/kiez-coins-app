@@ -132,7 +132,7 @@ export function DigitalCard({ showcase: s, onPress }: { showcase: Showcase; onPr
       <View style={[styles.footColumn, { width: longest }]}>
         <View style={styles.footStack}>
           <Text style={styles.brand}>KiezCoins</Text>
-          <Text style={styles.kind}>{t('Digitale Visitenkarte')}</Text>
+          <Text style={[styles.kind, styles.kindStacked]}>{t('Digitale Visitenkarte')}</Text>
         </View>
         <SvgXml xml={katerRingSvg()} width={26} height={26} />
       </View>
@@ -259,6 +259,8 @@ const styles = themed(() => StyleSheet.create({
   // Bis die Breite gemessen ist, bleibt sie unsichtbar.
   footColumn: { flexDirection: 'row', alignSelf: 'flex-start', justifyContent: 'flex-end', alignItems: 'center', gap: space[8], marginTop: space[16] },
   footStack: { alignItems: 'flex-end' },
+  // Gestapelt rückt nur die Zeile „Digitale Visitenkarte“ rechts etwas ein und endet kurz vor KiezCoins (Daria, 2026-12-01)
+  kindStacked: { marginRight: space[4] },
   footHidden: { opacity: 0 },
   brand: { ...text.bodyStrong, fontFamily: font.onPhoto, color: INK },
   kind: { ...text.caption, color: INK },
