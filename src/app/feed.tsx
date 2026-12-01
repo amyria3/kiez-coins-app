@@ -50,7 +50,7 @@ import { AudienceHint, useAudienceHint } from '../components/AudienceHint';
 import { GearsLoader } from '../components/GearsLoader';
 import { SurveyOverlay, useSurveyPrompt } from '../components/SurveyOverlay';
 import { TAB_BAR_HEIGHT, TAB_BAR_SPACE, TabBar, tabBarBottom } from '../components/TabBar';
-import { useCalendarAvailable, useRoutineEnabled, useRoutineIsStandard } from '../data/routine';
+import { useCalendarOn, useRoutineEnabled, useRoutineIsStandard } from '../data/routine';
 import { useRequireKiez } from '../data/kiez';
 import { challengeTypes, isTypeActive, useModes, usePostsShown } from '../data/features';
 import { salutation } from '../data/format';
@@ -201,7 +201,7 @@ export default function FeedScreen() {
   const routineData = useRoutineData();
   const routineView = useRoutineDesktopView();
   const crosspostOn = useCrosspostEnabled();
-  const calendarOn = useCalendarAvailable();
+  const calendarOn = useCalendarOn();
   const calendarStep = () => setCalendarLevel(getCalendarLevel() + 1);
   const calendarBack = () => setCalendarLevel(0);
   const showCalendar = (show: boolean) => setCalendarLevel(show ? Math.max(1, getCalendarLevel()) : 0);
