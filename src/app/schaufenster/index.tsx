@@ -10,6 +10,7 @@ import { SwitchRow, TextField } from '../../components/Form';
 import { NavigationBar } from '../../components/NavigationBar';
 import { NavList, NavRow } from '../../components/Rows';
 import { SubScreen } from '../../components/Screen';
+import { useSectionHeading } from '../../components/SectionIndex';
 import { Text } from '../../components/T';
 import { BusinessCard } from '../../components/showcase/BusinessCard';
 import { ShowcaseSummary } from '../../components/showcase/ShowcaseSummary';
@@ -65,9 +66,10 @@ export default function ShowcaseHub() {
   // der Kopfzeile neben dem Pfeil, wie auf der Seite des Schaufensters selbst (Daria, 2026-11-11). Den Pfeil gibt es
   // auch ohne Verlauf (Daria, 01.12.2026). Ohne Schaufenster (Anmelden, Zustimmung, Anlegen) bleibt es groß.
   const gutter = usePageGutter();
+  // Ab 1200 px benennt die rechte Spalte über den Abschnitten, was die Seite ist (Daria, 01.12.2026)
   const makeHeader = (compact: boolean) =>
     compact ? (
-      <NavigationBar title="Schaufenster" variant="back" onLeadingPress={back} />
+      <NavigationBar title="Schaufenster" variant="back" onLeadingPress={back} asideTitle="Schaufenster verwalten" />
     ) : (
       <View>
         <NavigationBar title="" variant="back" onLeadingPress={back} />
@@ -328,9 +330,7 @@ function Mine({ header, compactHeader }: { header: React.ReactNode; compactHeade
       {list.map((s) => (
         <View key={s.id} style={styles.showcase}>
           {/* Der Name ist der eigentliche Titel: groß, in der Display-Schrift (Daria, 2026-11-11) */}
-          <Text style={styles.showcaseName} accessibilityRole="header" noTranslate>
-            {s.name}
-          </Text>
+          <ShowcaseName name={s.name} inIndex={list.length > 1} />
           {/* Hinweis der Krabbe unter dem Namen, siehe ShowcaseHints */}
           <ShowcaseHints showcase={s} />
           {s.cover ? <Image source={s.cover} style={styles.cover} contentFit="cover" /> : null}
@@ -417,6 +417,19 @@ function Mine({ header, compactHeader }: { header: React.ReactNode; compactHeade
 }
 
 const canShare = (s: Showcase) => s.visibility === 'public' && s.switches.online;
+
+/**
+ * Name des Schaufensters. Bei mehreren eigenen Schaufenstern steht er auch in „Auf dieser Seite“ über seinen
+ * Abschnitten, sonst stünde dort dieselbe Folge zweimal (Daria, 01.12.2026).
+ */
+function ShowcaseName({ name, inIndex }: { name: string; inIndex: boolean }) {
+  const ref = useSectionHeading(name, inIndex, true);
+  return (
+    <Text ref={ref} style={styles.showcaseName} accessibilityRole="header" noTranslate>
+      {name}
+    </Text>
+  );
+}
 
 /** Geschlossene Hinweise bleiben zu, auf diesem Gerät (AsyncStorage) */
 function useClosedHint(key: string): [boolean | undefined, () => void] {

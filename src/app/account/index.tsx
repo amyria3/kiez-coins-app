@@ -256,10 +256,12 @@ export default function Account() {
               onPress={() => router.push('/groups')}
             />
           ) : null}
-          {showcase && oneGroup && !desktop ? showcaseRow : null}
+          {/* Die Verwaltung des Schaufensters steht auch am Desktop im Menü: „Schaufenster“ in der Seitenleiste zeigt das
+              Schaufenster selbst (Daria, 01.12.2026) */}
+          {showcase && oneGroup ? showcaseRow : null}
         </NavGroup>
         {/* „Schaufenster“, wenn Schaufenster für die Person freigeschaltet ist (Daria, 2026-11-10) */}
-        {showcase && !oneGroup && !desktop ? <NavGroup>{showcaseRow}</NavGroup> : null}
+        {showcase && !oneGroup ? <NavGroup>{showcaseRow}</NavGroup> : null}
       </FieldGroup>
       <FieldGroup heading label="App">
         <NavGroup>

@@ -388,31 +388,41 @@ export function useShowcaseOffered(): boolean {
 }
 
 /**
- * Schaufenster hinter der eigenen Digitalen Visitenkarte (Daria, 2026-11-28): das erste eigene Schaufenster, das für
- * alle sichtbar und online ist. Nur dann gibt es die Karte, wie unter schaufenster/index (`canShare`). Dein Konto und
- * die Seitenleiste am Desktop fragen es hier ab. `refresh` lädt neu, wenn sich der Wert ändert, z. B. nach dem
- * Bearbeiten eines Schaufensters.
+ * Eigene Schaufenster (Gründer:in oder Team), `null` solange sie laden oder Schaufenster aus sind. `refresh` lädt neu,
+ * wenn sich der Wert ändert, z. B. nach dem Bearbeiten eines Schaufensters.
  */
-export function useCardShowcase(refresh?: unknown): Showcase | null {
+export function useMyShowcases(refresh?: unknown): Showcase[] | null {
   const { mode, currentUserId } = useStore();
   const enabled = useShowcaseEnabled();
-  const [card, setCard] = useState<Showcase | null>(null);
+  const [list, setList] = useState<Showcase[] | null>(null);
   useEffect(() => {
     if (mode !== 'live' || !enabled || !currentUserId) {
-      setCard(null);
+      setList(null);
       return;
     }
     let active = true;
     myShowcases(currentUserId).then(
-      (list) => active && setCard(list.find((s) => s.visibility === 'public' && s.switches.online) ?? null),
+      (found) => active && setList(found),
       () => {},
     );
     return () => {
       active = false;
     };
   }, [mode, enabled, currentUserId, refresh]);
-  return card;
+  return list;
 }
+
+/**
+ * Schaufenster hinter der eigenen Digitalen Visitenkarte (Daria, 2026-11-28): das erste eigene Schaufenster, das für
+ * alle sichtbar und online ist. Nur dann gibt es die Karte, wie unter schaufenster/index (`canShare`). Dein Konto und
+ * die Seitenleiste am Desktop fragen es hier ab.
+ */
+export function useCardShowcase(refresh?: unknown): Showcase | null {
+  return cardShowcaseOf(useMyShowcases(refresh));
+}
+
+export const cardShowcaseOf = (list: Showcase[] | null): Showcase | null =>
+  list?.find((s) => s.visibility === 'public' && s.switches.online) ?? null;
 
 /** „Café Kiezblick“ → „cafe-kiezblick“ */
 export function slugify(name: string): string {
