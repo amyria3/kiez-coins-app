@@ -16,8 +16,9 @@ export function matchesTab(challenge: Challenge, tab: FeedTab, groupId: string |
   // Privat: nur eigene private Beiträge, und die nur hier (Daria, 27.10.2026)
   if (tab === 'private') return !!challenge.private && challenge.authorId === me;
   if (challenge.private) return false;
-  // Gruppenaufgaben nur im Reiter „Gruppen“, dort nur die der gewählten Gruppe
-  if (tab === 'groups') return !!groupId && challenge.groupId === groupId;
+  // Gruppenaufgaben nur im Reiter „Gruppen“, dort nur die der gewählten Gruppe. Posts des Schaufensters stehen auch
+  // im Feed seiner Gruppe, wie dort rechts schon die Termine (Daria, 2026-12-01: Post fehlte in „Party-Party“).
+  if (tab === 'groups') return !!groupId && (challenge.groupId === groupId || challenge.showcase?.groupId === groupId);
   if (challenge.groupId) return false;
   if (tab === 'wave') return challenge.type === 'wave';
   if (tab === 'completed') return COMPLETED.has(challenge.status);

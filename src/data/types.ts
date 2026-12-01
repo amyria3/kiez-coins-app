@@ -170,7 +170,8 @@ export type Challenge = {
    * Post im Schaufenster: erscheint unter Name und Logo des Schaufensters, die Person steht als „von …“ dabei
    * (Daria, 2026-12-01, Vorschlag „Schaufenster, Gruppe, Person“)
    */
-  showcase?: { id: string; name: string; logo?: ImageSource };
+  /** `groupId`: Gruppe des Schaufensters; der Post steht auch in ihrem Feed (Daria, 2026-12-01) */
+  showcase?: { id: string; name: string; logo?: ImageSource; groupId?: string };
   edensteine?: number;
   /** Modus „Privat“: nur die Ersteller:in sieht den Beitrag (Migration 20261028000100) */
   private?: boolean;

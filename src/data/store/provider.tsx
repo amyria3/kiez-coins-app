@@ -48,7 +48,7 @@ type BeforeAfterApi = {
 /** Post aus einem Schaufenster: gleich unter dessen Namen zeigen, attachShowcasePost ordnet ihn danach zu */
 const withShowcase = (challenge: Challenge): Challenge => {
   const target = peekShowcasePost();
-  return target ? { ...challenge, showcase: { id: target.id, name: target.name } } : challenge;
+  return target ? { ...challenge, showcase: { id: target.id, name: target.name, groupId: target.groupId } } : challenge;
 };
 
 /** Text des fertigen Beitrags, wie ihn die Datenbank beim Posten zusammensetzt */

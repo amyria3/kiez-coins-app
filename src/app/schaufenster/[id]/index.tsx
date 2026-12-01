@@ -178,7 +178,7 @@ export default function ShowcaseScreen() {
     reload();
   };
   const post = () => {
-    setShowcasePost({ id: s.id, name: s.name });
+    setShowcasePost({ id: s.id, name: s.name, groupId: s.groupId });
     router.dismissTo({ pathname: '/feed', params: { reiter: 'kiez', erstellen: '1' } });
   };
 
