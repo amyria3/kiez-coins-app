@@ -7,10 +7,10 @@ import type { Challenge, Group, User } from '../data/types';
 import { joinedIds } from '../data/weChallenge';
 import { showcaseOfGroup, useShowcaseEnabled } from '../data/showcase';
 import { Avatar } from './AuthorRow';
-import { themed, color, font, radius, size, space, stroke, text } from '../theme/tokens';
+import { themed, color, radius, size, space, text } from '../theme/tokens';
 import { FeedStateMessage } from './FeedStateMessage';
-import { BadgeButton, ListToggle } from './ListToggle';
-import { Icon } from './icons/Icon';
+import { Fan } from './Fan';
+import { BadgeButton } from './ListToggle';
 import { t } from '../data/texts';
 
 type GroupBarProps = {
@@ -98,49 +98,32 @@ export function GroupBar({ groups, selectedId, onSelect, onOpen, onCreate, compa
         )}
       </View>
       <View style={[styles.badges, (compact || summary) && styles.compact]}>
-        <ListToggle
+        {/* Die Liste liegt in der aufgeklappten Pille (Fan, Daria, 01.12.2026: „möglich, dass der Button verformt wird,
+            damit die Liste quasi im Button ist?“); „Schaufenster ›“ rückt darunter */}
+        <Fan
           open={open}
+          onToggle={toggle}
           showLabel={groups.length > 1 ? 'Andere Gruppen zeigen' : 'Liste der Gruppen zeigen'}
           closeLabel="Liste der Gruppen schließen"
-          onPress={toggle}
+          options={[
+            ...groups.map((g) => ({
+              key: g.id,
+              label: g.name,
+              noTranslate: true,
+              selected: g.id === selected.id,
+              onPress: () => {
+                setOpen(false);
+                onSelect(g.id);
+              },
+            })),
+            // Regelwerk: Plus heißt nur „Hinzufügen“; steht nach dem Text
+            { key: 'neu', label: 'Neue Gruppe erstellen', icon: 'plus' as const, onPress: create },
+          ]}
         />
         {/* Schaufenster der Gruppe in derselben Reihe und Form, statt allein unter den Mitgliedern (Daria, 01.12.2026) */}
         {showcaseId && summary ? <BadgeButton label="Schaufenster" icon="chevron-right" onPress={() => summary.onShowcase(showcaseId)} /> : null}
       </View>
       {summary && !compact && !open ? <GroupSummary group={selected} {...summary} /> : null}
-      {open ? (
-        <View style={styles.menu} accessibilityRole="menu">
-          {groups.map((g, i) => {
-            const active = g.id === selected.id;
-            return (
-              <Pressable
-                key={g.id}
-                accessibilityRole="menuitem"
-                accessibilityState={{ selected: active }}
-                onPress={() => {
-                  setOpen(false);
-                  onSelect(g.id);
-                }}
-                style={({ pressed }) => [styles.option, i > 0 && styles.optionDivider, pressed && styles.pressed]}
-              >
-                <Text noTranslate style={[styles.optionName, styles.flex, active && styles.optionNameActive]} numberOfLines={1}>
-                  {g.name}
-                </Text>
-                {active ? <Icon name="check" size={size.icon} color={color.accent.confirmation} /> : null}
-              </Pressable>
-            );
-          })}
-          <Pressable
-            accessibilityRole="menuitem"
-            onPress={create}
-            style={({ pressed }) => [styles.option, styles.optionDivider, pressed && styles.pressed]}
-          >
-            {/* Regelwerk: Plus heißt nur „Hinzufügen“ */}
-            <Icon name="plus" size={16} color={color.text.primary} />
-            <Text style={styles.optionName}>Neue Gruppe erstellen</Text>
-          </Pressable>
-        </View>
-      ) : null}
     </View>
   );
 }
@@ -264,11 +247,6 @@ const styles = themed(() => StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space[8] },
   compact: { paddingHorizontal: 0 },
   compactName: { ...text.bodyStrong, color: color.text.primary, flexShrink: 1 },
-  menu: { borderRadius: radius.md, backgroundColor: color.bg.surface, overflow: 'hidden' },
-  option: { flexDirection: 'row', alignItems: 'center', gap: space[12], minHeight: 52, paddingVertical: space[8], paddingHorizontal: space[16] },
-  optionDivider: { borderTopWidth: stroke.ultraThin, borderTopColor: color.line.hairline },
-  optionName: { ...text.body, color: color.text.primary },
-  optionNameActive: { fontFamily: font.medium },
   flex: { flex: 1 },
   shrinkName: { minWidth: 0 },
   pressed: { opacity: 0.7 },

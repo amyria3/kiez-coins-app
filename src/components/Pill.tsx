@@ -95,7 +95,7 @@ export function Pill({
  * Farbe des Rands. `default`: immer mit Strich, auch bei Nacht statt als Fläche, wie die Knöpfe im Kalender (Daria,
  * 01.12.2026: „solche Buttons konsistent mit Stroke wie in der Kalenderansicht“). `signal`: Signalfarbe des Schaufensters.
  */
-function pillLine(variant: PillVariant) {
+export function pillLine(variant: PillVariant = 'default') {
   if (variant === 'signal') return color.showcaseCards.secondaryOnDark;
   return fields.inkLine || !shapes.outlined ? color.text.primary : color.text.secondary;
 }
