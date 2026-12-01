@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react';
-import { Animated, Pressable, StyleSheet, View } from 'react-native';
+import { Animated, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
@@ -72,7 +72,7 @@ function MobileTabBar({ active, onFeedPress, onMenuPress, onCreatePress, routine
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { mode, currentUserId } = useStore();
-  const routineOn = useRoutineEnabled();
+  const routineOn = useRoutineEnabled() || draftFlag('entwurf-routine');
   const feedOn = active === 'feed' && !routineActive;
   const chatOn = active === 'chat';
   const menuOn = active === 'menu';
@@ -88,7 +88,12 @@ function MobileTabBar({ active, onFeedPress, onMenuPress, onCreatePress, routine
   }, [currentUserId, mode]);
 
   const plusOn = routineOn && routineActive && !hidePlus;
-  const compact = plusOn || (navBar.compactWithCamera && feedOn);
+  // ENTWURF Schnellzugriff (nur für Screenshots, nicht mergen)
+  const quick = quickSlotDraft();
+  // Mit sechstem Platz auf schmalen Handys: gewählter Platz ohne Namen, sonst ragt die Leiste über den Rand (Mono, 360 pt)
+  const { width: screenW } = useWindowDimensions();
+  const roomForNames = quick === 'off' || screenW >= 380;
+  const compact = plusOn || (navBar.compactWithCamera && feedOn) || quick !== 'off';
   const open = useRef(new Animated.Value(compact ? 1 : 0)).current;
   const plusOpen = useRef(new Animated.Value(plusOn ? 1 : 0)).current;
   useEffect(() => {
@@ -167,7 +172,7 @@ function MobileTabBar({ active, onFeedPress, onMenuPress, onCreatePress, routine
       ) : (
         symbol
       );
-    const withName = navBar.selection === 'tint' && labeled && !!name;
+    const withName = navBar.selection === 'tint' && labeled && !!name && roomForNames;
     const pressable = (
       <Pressable
         key={key}
@@ -311,10 +316,40 @@ function MobileTabBar({ active, onFeedPress, onMenuPress, onCreatePress, routine
         {/* Kamera rechts neben dem Kalender, das Herz (Feed) danach (Daria, 2026-11-12) */}
         {group(feedOn, color.nav.feed, <>{camera}{feed}</>, color.nav.markerFeed, feedOn ? navBar.main.width / 2 : 0)}
         {group(chatOn, color.nav.chat, chat, color.nav.markerChat)}
+        {quick !== 'off'
+          ? tab({
+              key: 'quick',
+              icon: quick === 'showcase' ? 'village' : 'business-card',
+              base: size.icon,
+              role: color.nav.menu,
+              selected: false,
+              name: quick === 'showcase' ? t('Schaufenster') : t('Visitenkarte'),
+              accessibilityRole: 'button',
+              accessibilityLabel: quick === 'showcase' ? t('Schaufenster') : t('Visitenkarte'),
+              onPress: () => undefined,
+            })
+          : null}
         {group(menuOn, color.nav.menu, menu)}
       </View>
     </View>
   );
+}
+
+function draftFlag(key: string): boolean {
+  try {
+    return globalThis.localStorage?.getItem(key) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function quickSlotDraft(): 'off' | 'showcase' | 'card' {
+  try {
+    const v = globalThis.localStorage?.getItem('entwurf-schnellzugriff');
+    return v === 'showcase' || v === 'card' ? v : 'off';
+  } catch {
+    return 'off';
+  }
 }
 
 /** Kamera oben rechts: bleibt beim Scrollen stehen und erstellt eine Challenge. */
