@@ -6,7 +6,8 @@ import { Button } from './Button';
 import { Icon } from './icons/Icon';
 import { Text } from './T';
 import { HandButton } from './routine/cards';
-import { EditButton, ManageButton } from './ShowcaseManage';
+import { EditButton, ManageButton, resolveActions } from './ActionMenu';
+import { showcaseEventMenu } from '../data/actions';
 import { addToMyCalendar } from '../data/calendar';
 import {
   asSingleEvent,
@@ -110,7 +111,7 @@ export function ShowcaseEventCard({
   // Absagen gehört zum Team wie Bearbeiten und Löschen, deshalb ins Menü statt als Link unter die Karte, wo es wie
   // eine Aktion für alle aussah (Daria, 01.12.2026: „Bin ich Autorin oder wieso kann ich den absagen?“)
   // Bearbeiten ist der Stift daneben, nicht noch einmal im Menü (Regel für Stift und Punkte, Daria, 01.12.2026)
-  const menu = team ? [...(!e.cancelled && !past ? [{ label: 'Absagen', onPress: cancel }] : []), { label: 'Löschen', onPress: remove }] : [];
+  const menu = team ? resolveActions(showcaseEventMenu({ cancelled: !!e.cancelled, past }), { cancel, delete: remove }) : [];
 
   // Innenabstand wächst mit der Karte: 20 bis 280 px Breite, 24 ab 400 px, dazwischen gleitend. Am Desktop stehen die
   // Karten zu zweit gut 400 px breit (Daria, 01.12.2026: „Bisschen Padding“; Regel aus dem Desktop-Layout-Thread:

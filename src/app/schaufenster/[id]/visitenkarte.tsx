@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, StyleSheet } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 
 import { Notice } from '../../../components/Content';
-import { EditButton, ManageButton, type ManageItem } from '../../../components/ShowcaseManage';
+import { ActionSet, resolveActions } from '../../../components/ActionMenu';
+import { digitalCardHead } from '../../../data/actions';
 import { SubScreen } from '../../../components/Screen';
 import { BusinessCard } from '../../../components/showcase/BusinessCard';
 import { cardOrigin } from '../../../data/cardActions.mjs';
@@ -146,16 +147,16 @@ function ShowcaseBusinessCard() {
   // Rechts oben wie am Schaufenster (Daria, 01.12.2026: „Beim Schaufenster oben konnte ich es über den Stift ändern
   // und über Einstellungen einstellen. Hier kann ich nix“): Stift bearbeitet die Inhalte direkt (nur Gründer:in), drei
   // Punkte öffnen das Menü mit dem Rest. Weitergeben steht darunter, getrennt vom Verwalten.
-  const edit = team && !s.person && access.founder ? () => router.push({ pathname: '/schaufenster/[id]/bearbeiten', params: { id: s.id } }) : undefined;
-  const manage: ManageItem[] =
+  // Einträge aus data/actions.ts (digitalCardHead), Stift und Punkte nach der Regel in ActionSet
+  const manage =
     team && !s.person
-      ? [
-          ...(ownCard !== undefined
-            ? [{ label: ownCard ? t('Deine Visitenkarte') : t('Eigene Visitenkarte anlegen'), onPress: () => router.push({ pathname: '/schaufenster/[id]/meine-karte', params: { id: s.id } }) }]
-            : []),
-          { label: t('Druckbare Visitenkarte'), onPress: () => router.push({ pathname: '/schaufenster/[id]/druck', params: { id: s.id } }) },
-          ...(access.founder ? [{ label: t('Einstellungen'), onPress: () => router.push('/schaufenster') }] : []),
-        ]
+      ? resolveActions(digitalCardHead({ founder: access.founder, ownCard }), {
+          editAll: () => router.push({ pathname: '/schaufenster/[id]/bearbeiten', params: { id: s.id } }),
+          ownCard: () => router.push({ pathname: '/schaufenster/[id]/meine-karte', params: { id: s.id } }),
+          createOwnCard: () => router.push({ pathname: '/schaufenster/[id]/meine-karte', params: { id: s.id } }),
+          printCard: () => router.push({ pathname: '/schaufenster/[id]/druck', params: { id: s.id } }),
+          settings: () => router.push('/schaufenster'),
+        })
       : [];
 
   return (
@@ -164,11 +165,8 @@ function ShowcaseBusinessCard() {
       navigation="back"
       onLeadingPress={goBack}
       trailing={
-        edit || manage.length ? (
-          <View style={styles.head}>
-            {edit ? <EditButton ink={color.text.primary} label={t('Alle Inhalte bearbeiten')} onPress={edit} /> : null}
-            <ManageButton dots={color.text.primary} items={manage} label={t('Visitenkarte verwalten')} />
-          </View>
+        manage.length ? (
+          <ActionSet ink={color.text.primary} items={manage} label="Visitenkarte verwalten" editLabel="Alle Inhalte bearbeiten" style={styles.head} />
         ) : undefined
       }
     >
