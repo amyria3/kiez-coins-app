@@ -285,7 +285,7 @@ export function DesktopFrame({ children }: { children: ReactNode }) {
   const stageMax = width + (asideOn ? asideW + 2 * GRID - PAGE_GUTTER_DESK + grow : tail);
   return (
     <View style={styles.window}>
-    <View style={[styles.frame, nav && styles.frameGrid, nav && grow ? { maxWidth: DESKTOP_FRAME_MAX + 2 * grow } : null]}>
+    <View style={[styles.frame, nav && styles.frameGrid, nav && grow ? { maxWidth: DESKTOP_FRAME_MAX + 2 * grow } : null, nav && labels && !asideOn && styles.frameNoAside]}>
       {nav ? <Sidebar wide={labels} grow={grow} /> : null}
       {/* Ab 1200 px ein festes Raster (Designprinzipien 2026-11-29): Seitenleiste, Inhalt und rechte Spalte liegen je
           48 px auseinander. Hat die Seite rechts etwas, füllt der Inhalt den Platz bis dorthin, damit zwischen Inhalt
@@ -590,12 +590,17 @@ export const GRID = space[48];
 /** Zeile 2 des Rasters: 28 px Rand, 48 px Schalter, 48 px Abstand. Hier beginnen „Posten“, der Inhalt und die rechte Spalte. */
 /** Seitenrand am Desktop (`usePageGutter`, Rolle `gutter` der Klasse Weit) */
 const PAGE_GUTTER_DESK = gapsFor(1).gutter;
+const OPTICAL_SHIFT = space[24];
 const ROW_TWO = space[24] + space[4] + space[48] + GRID;
 
 const styles = themed(() => StyleSheet.create({
   window: { flex: 1, backgroundColor: color.bg.screen, ...groundStyle },
   frame: { flex: 1, flexDirection: 'row', backgroundColor: color.bg.screen, ...groundStyle },
   // Sehr breite Fenster: Das Raster bleibt gleich, das Ganze steht mittig (wie bei großen Netzwerken üblich)
+  // Ohne rechte Spalte wirkt rechts mehr Luft, obwohl beide Seiten gleich sind (Daria, 2026-12-01: „nur ist rechts mehr
+  // platz als links?“, dann „Ja, gib dieser Layout Vorlage etwas padding“): optischer Ausgleich, das Ganze rückt 24 px
+  // nach rechts (48 links, mittig verteilt)
+  frameNoAside: { paddingLeft: OPTICAL_SHIFT * 2 },
   frameGrid: { width: '100%', maxWidth: DESKTOP_FRAME_MAX, alignSelf: 'center', justifyContent: 'center' },
   stage: { flex: 1, flexDirection: 'row', justifyContent: 'center' },
   // Über der rechten Spalte: Was aus dem Inhalt herausragt, z. B. die verschobene Pille „Kalender“, liegt darüber und
