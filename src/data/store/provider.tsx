@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, type ReactNode } from 'react';
 import { Alert } from 'react-native';
+import { inOwnOrder } from '../groupOrder';
 import { attachRoutinePost } from '../reminders';
 import { attachShowcasePost, clearShowcasePost, peekShowcasePost } from '../showcase';
 
@@ -68,6 +69,8 @@ type GroupApi = {
   /** Rangliste ein- oder ausschalten (nur Gründerin) */
   setLeaderboard: (groupId: string, show: boolean) => Promise<void>;
   setMotto: (groupId: string, motto: string) => Promise<void>;
+  /** Eigene Reihenfolge der Gruppen, ids von oben nach unten; gilt nur für die Person selbst */
+  setOrder: (ids: string[]) => Promise<void>;
   createTask: (task: remote.NewGroupTask) => Promise<string>;
 };
 
@@ -439,6 +442,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setMotto: async (groupId, motto) => {
         const change = (groups: Group[]) => groups.map((g) => (g.id === groupId ? { ...g, motto: motto.trim() || undefined } : g));
         if (!isDemo()) return liveShown(() => remote.groupActions.setMotto(groupId, motto), change, true);
+        setGroups(change);
+      },
+      setOrder: async (ids) => {
+        const change = (groups: Group[]) => inOwnOrder(groups, new Map(ids.map((id, i) => [id, i])));
+        if (!isDemo()) return liveShown(() => remote.groupActions.setOrder(ids), change, true);
         setGroups(change);
       },
       // Langer Text: mehrere Posts in der Gruppe (data/textParts.ts, 2026-12-01)
