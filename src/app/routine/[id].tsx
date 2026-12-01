@@ -13,7 +13,7 @@ import { bumpRoutine } from '../../data/routineView';
 import { t } from '../../data/texts';
 import { useGoBack } from '../../lib/goBack';
 import { themed, color, space, groundStyle } from '../../theme/tokens';
-import { usePageGutter } from '../../theme/layout';
+import { useDesktop, usePageGutter } from '../../theme/layout';
 import { useLook } from '../../theme/look';
 
 /**
@@ -38,6 +38,7 @@ function ReminderDone() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const gutter = usePageGutter();
+  const { desktop } = useDesktop();
   const [reminder, setReminder] = useState<Reminder | null | undefined>(undefined);
   const [busy, setBusy] = useState<'start' | 'post' | 'check' | null>(null);
   const [failed, setFailed] = useState(false);
@@ -111,7 +112,7 @@ function ReminderDone() {
           <Notice variant="warning" message="Diese Erinnerung gibt es nicht mehr." />
         </View>
       ) : (
-        <View style={[styles.center, { paddingBottom: insets.bottom + space[24] }]}>
+        <View style={[styles.center, desktop && styles.top, { paddingBottom: insets.bottom + space[24] }]}>
           <KaterMessage
             mood="high"
             title={t('{want}: {after} von {goal}!', { want: capitalize(reminder.want), after, goal })}
@@ -217,6 +218,8 @@ function useAutoCheck(enabled: boolean, onDone: () => void, onLeave: () => void)
 const styles = themed(() => StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.bg.screen, ...groundStyle },
   center: { flex: 1, justifyContent: 'center' },
+  // Desktop: oben unter der Kopfzeile statt mitten im hohen Fenster (Daria, 2026-11-30: „Aufbau Flex etc“)
+  top: { justifyContent: 'flex-start', paddingTop: space[48] },
   content: { paddingTop: space[16] },
   buttons: { alignSelf: 'stretch', gap: space[8] },
 }));

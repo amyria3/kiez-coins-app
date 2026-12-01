@@ -22,7 +22,8 @@ import { KaterCircle } from '../Content';
 import { ManageButton } from '../ShowcaseManage';
 import { Text } from '../T';
 import { DRAG_AT, LIFT_MS, UP_FACTOR, UP_ROOM } from './constants';
-import { CardHumble, DragLock, Motion, Saved, StackHead, tiltOf, useReduceMotion } from './shared';
+import { useDesktop } from '../../theme/layout';
+import { CardHumble, CardVeil, DragLock, Motion, Saved, StackHead, tiltOf, useReduceMotion } from './shared';
 import { styles } from './styles';
 
 type DragActions = { right?: () => void; left?: () => void; up?: () => void };
@@ -224,8 +225,10 @@ function Card({
     });
   }, []);
   const expandable = open !== undefined;
+  const { desktop: roomy } = useDesktop();
   const fullCard = useMemo(() => ({ full: full || !!open, report }), [full, open, report]);
   const humble = useContext(CardHumble);
+  const veil = useContext(CardVeil);
   const canGrow = cuts.size > 0 && !expandable;
   const tap = expandable ? onPress : full ? () => setFull(false) : canGrow ? () => setFull(true) : onPress;
   const card = (
@@ -246,17 +249,19 @@ function Card({
         .filter(Boolean)
         .join('. ')}
       accessibilityState={expandable ? { expanded: !!open } : undefined}
-      style={[styles.card, open && styles.cardOpen, drag.lifted && styles.cardLifted, { backgroundColor: appLook.isKlartext ? 'transparent' : bg }]}
+      // Im Stapel zugeklappt ist eine hintere Karte ein leeres Blatt, so hoch wie die vordere: Fläche und Rahmen enden
+      // dort (Hülle unten mit `maxHeight`), der Inhalt darüber hinaus ist ausgeblendet
+      style={[styles.card, roomy && styles.cardRoomy, open && styles.cardOpen, drag.lifted && styles.cardLifted, { backgroundColor: appLook.isKlartext ? 'transparent' : bg }, veil && { flexShrink: 1 }]}
     >
       {/* Klartext: gezeichneter Rahmen in Tinte, die Kartenfarbe liegt darin (2026-11-29) */}
       {appLook.isKlartext ? <HandFrame fill={bg} line={color.text.primary} seed={seedOf(tiltKey)} edge /> : null}
       {/* Kater nicht mehr auf der Karte, er spricht über dem Stapel (Daria, 2026-11-28: „Wir nehmen den Kater erstmal
           raus aus der Karte“) */}
       <FullCard.Provider value={fullCard}>
-      <View style={[styles.cardBody, humble && styles.cardHumble]}>
+      <Animated.View style={[styles.cardBody, humble && styles.cardHumble, veil ? { opacity: humble ? Animated.multiply(veil.veil, styles.cardHumble.opacity) : veil.veil } : null]}>
         <View style={styles.head}>{head}</View>
         {children ? <View style={styles.cardRest}>{children}</View> : null}
-      </View>
+      </Animated.View>
       </FullCard.Provider>
       {/* Beim Ziehen zeigt die Karte selbst, was das Loslassen auslöst (Daria, 2026-11-13: keine Rückfrage, die Karte
           ändert sich). Bis zur Schwelle schimmert die Farbe nur, ab der Schwelle deckt sie und das Wort wird größer. */}
@@ -283,7 +288,7 @@ function Card({
   return (
     <View style={[styles.swipe, drag.lifted && styles.swipeLifted]} onTouchEnd={drag.touchEnd} onTouchCancel={drag.touchEnd}>
       <Animated.View
-        style={[styles.swipe, { transform }]}
+        style={[styles.swipe, { transform }, veil && { maxHeight: veil.clip }]}
         {...drag.handlers}
       >
         {card}
@@ -761,6 +766,7 @@ function DoneState({ label, hint: hintText = 'Tippen nimmt den Haken zurück', o
 /** `stack`: Name des Stapels vor Zeit und Frist (Daria, 2026-11-30), in Karten des Tages */
 function CardHead({ meta, title, struck = false, stack }: { meta: string; title: string; struck?: boolean; stack?: string }) {
   const report = useContext(StackHead);
+  const { desktop: roomy } = useDesktop();
   return (
     <View style={styles.head} onLayout={(e) => report?.(e.nativeEvent.layout.height)}>
       {stack ? (
@@ -772,7 +778,7 @@ function CardHead({ meta, title, struck = false, stack }: { meta: string; title:
       ) : (
         <Text style={styles.meta}>{meta}</Text>
       )}
-      <ClampText noTranslate style={[styles.title, struck && styles.struck]} lines={2} balance>
+      <ClampText noTranslate style={[styles.title, roomy && styles.titleRoomy, struck && styles.struck]} lines={2} balance>
         {title}
       </ClampText>
     </View>

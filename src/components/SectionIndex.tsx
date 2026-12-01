@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { AccessibilityInfo, Animated, Easing, Modal, Pressable, StyleSheet, View, type Text as RNText } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, Modal, Platform, Pressable, StyleSheet, View, type Text as RNText } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 
 import { themed, color, radius, size, space, text } from '../theme/tokens';
@@ -9,6 +9,8 @@ import { Frost } from './Glass';
 import { phXml } from './icons/phosphor';
 import { scrollIntoView } from './Nudge';
 import { Text } from './T';
+import { setAsideFit } from './DesktopNav';
+import { DESKTOP_ASIDE_WIDTH } from '../theme/layout';
 
 /**
  * Schnellsprung zu den Abschnitten einer Seite (Daria, 2026-11-18): Rechts im Kopf sitzt ein kleines Listen-Icon,
@@ -225,8 +227,10 @@ export function SectionIndexAside({ entries, title }: { entries: Entry[]; title?
       alive = false;
     };
   }, [entries]);
+  // Die Spalte nimmt die Breite der Liste an, damit das Ganze mittig steht (DesktopNav, setAsideFit)
+  useEffect(() => () => setAsideFit(0), []);
   return (
-    <View style={styles.aside}>
+    <View style={styles.aside} onLayout={(e) => setAsideFit(e.nativeEvent.layout.width)}>
       {title ? (
         <Text style={styles.asideTitle} accessibilityRole="header">
           {title}
@@ -270,7 +274,18 @@ const styles = themed(() => StyleSheet.create({
   caption: { ...text.captionStrong, color: color.text.secondary },
   item: { flexDirection: 'row', alignItems: 'center', minHeight: size.touchTarget, gap: space[12] },
   rail: { alignSelf: 'stretch', width: 2, borderRadius: 1, backgroundColor: color.line.hairline },
-  aside: { gap: space[8] },
+  // Hug: so breit wie der längste Eintrag, unabhängig von der Spalte (sonst schrumpft sie sich beim Messen selbst
+  // zusammen), höchstens so breit wie die volle Spalte. Die Spalte richtet sich danach.
+  aside: {
+    gap: space[8],
+    // Grundlinie von „Auf dieser Seite“ auf der Grundlinie des Seitentitels (Daria, 2026-12-01, Linie vom Titel zur
+    // Liste): Die Spalte beginnt oben bündig mit dem Titelkasten, gemessen lag die Grundlinie der Beschriftung dann
+    // 18 px über der des Titels (34/38 gegen 13/16)
+    marginTop: 18,
+    alignSelf: 'flex-start',
+    maxWidth: DESKTOP_ASIDE_WIDTH,
+    ...(Platform.OS === 'web' ? ({ width: 'max-content' } as object) : null),
+  },
   asideItem: { minHeight: 36, justifyContent: 'center' },
   itemText: { ...text.bodySm, color: color.text.primary, flexShrink: 1, paddingVertical: space[6] },
   // Name über seinen Abschnitten: dieselbe Größe, halbfett, mit Luft zur vorigen Gruppe
