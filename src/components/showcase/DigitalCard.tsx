@@ -122,13 +122,27 @@ export function DigitalCard({ showcase: s, onPress }: { showcase: Showcase; onPr
           Math.max(...onlineLines.map((l) => (measured[l.full] <= onlineWidth || !l.parts ? measured[l.full] : Math.max(...l.parts.map((p) => measured[p]))))),
         )
       : 0;
-  const foot = (inColumn: boolean) => (
-    <View style={inColumn ? [styles.footColumn, longest ? { width: longest } : styles.footHidden] : styles.foot}>
-      <Text style={styles.brand}>KiezCoins</Text>
-      <SvgXml xml={katerRingSvg()} width={26} height={26} />
-      <Text style={styles.kind}>{t('Digitale Visitenkarte')}</Text>
-    </View>
-  );
+  // Ist die Fußzeile in einer Zeile breiter als der längste Link, stehen KiezCoins und „Digitale Visitenkarte“
+  // rechtsbündig übereinander, die Bildmarke rechts daneben (Daria, 2026-12-01)
+  const [footNatural, setFootNatural] = useState(0);
+  const footReady = !!longest && !!footNatural;
+  const stacked = footReady && footNatural > longest;
+  const foot = (inColumn: boolean) =>
+    inColumn && stacked ? (
+      <View style={[styles.footColumn, { width: longest }]}>
+        <View style={styles.footStack}>
+          <Text style={styles.brand}>KiezCoins</Text>
+          <Text style={[styles.kind, styles.kindStacked]}>{t('Digitale Visitenkarte')}</Text>
+        </View>
+        <SvgXml xml={katerRingSvg()} width={26} height={26} />
+      </View>
+    ) : (
+      <View style={inColumn ? [styles.footColumn, footReady ? { width: longest } : styles.footHidden] : styles.foot}>
+        <Text style={styles.brand}>KiezCoins</Text>
+        <SvgXml xml={katerRingSvg()} width={26} height={26} />
+        <Text style={styles.kind}>{t('Digitale Visitenkarte')}</Text>
+      </View>
+    );
   const card = (
     <View style={[styles.card, roomy, columns && styles.cardColumns]} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
       <View style={styles.head}>
@@ -167,6 +181,11 @@ export function DigitalCard({ showcase: s, onPress }: { showcase: Showcase; onPr
                 {l}
               </Text>
             ))}
+            <View style={[styles.foot, styles.measureLine]} onLayout={(e) => setFootNatural(Math.ceil(e.nativeEvent.layout.width))}>
+              <Text style={styles.brand}>KiezCoins</Text>
+              <SvgXml xml={katerRingSvg()} width={26} height={26} />
+              <Text style={styles.kind}>{t('Digitale Visitenkarte')}</Text>
+            </View>
           </View>
         </View>
       ) : (
@@ -237,18 +256,11 @@ const styles = themed(() => StyleSheet.create({
   foot: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', alignItems: 'center', gap: space[8], marginTop: space[4] },
   // In der Spalte: 40 Abstand zu den Links (24 + 16), rechtsbündig wie sonst auch. Sie endet, wo der längste Link endet
   // (Daria, 2026-12-01: reicht die Spalte bis zum Innenabstand, hören beide dort auf), und ist nie breiter als er.
-  // Reicht der Platz nicht, rückt „Digitale Visitenkarte“ als Ganzes in eine zweite Zeile, ebenfalls rechtsbündig. Bis
-  // die Breite gemessen ist, bleibt sie unsichtbar.
-  footColumn: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignSelf: 'flex-start',
-    justifyContent: 'flex-end',
-    alignItems: 'center',
-    columnGap: space[8],
-    rowGap: space[4],
-    marginTop: space[16],
-  },
+  // Bis die Breite gemessen ist, bleibt sie unsichtbar.
+  footColumn: { flexDirection: 'row', alignSelf: 'flex-start', justifyContent: 'flex-end', alignItems: 'center', gap: space[8], marginTop: space[16] },
+  footStack: { alignItems: 'flex-end' },
+  // Gestapelt rückt nur die Zeile „Digitale Visitenkarte“ rechts etwas ein und endet kurz vor KiezCoins (Daria, 2026-12-01)
+  kindStacked: { marginRight: space[4] },
   footHidden: { opacity: 0 },
   brand: { ...text.bodyStrong, fontFamily: font.onPhoto, color: INK },
   kind: { ...text.caption, color: INK },

@@ -60,7 +60,7 @@ import { isModerator } from '../data/remote';
 import { runningBeforeAfter, topChallenges as pickTopChallenges, useStore } from '../data/store';
 import { RunningBeforeAfter } from '../components/BeforeAfterTimer';
 import { useFeedViews } from '../data/seen';
-import type { Challenge } from '../data/types';
+import { editsDirectly, type Challenge } from '../data/types';
 import { forgetMove, MOVE_LINK, useMovedPosts } from '../data/movedPosts';
 import { Notice } from '../components/Content';
 import { color, motion, space } from '../theme/tokens';
@@ -419,12 +419,12 @@ export default function FeedScreen() {
   );
 
   const openChallenge = useCallback((id: string) => router.push(`/challenge/${id}`), [router]);
-  // Zahnrad am eigenen Post: die Einstellungen genau dieses Posts (Daria, 2026-11-29: „nicht zu einem anderen Feed mit
-  // weiteren Bildern“). Bearbeiten geht, solange niemand angenommen hat (challenge/[id]/edit). Danach bleibt
-  // „Meine Posts“ mit dieser Karte im Fokus, dort stehen Ansehen und Löschen.
+  // Knopf am eigenen Post: genau dieser Post (Daria, 2026-11-29: „nicht zu einem anderen Feed mit weiteren Bildern“).
+  // Stift ins Formular, solange niemand angenommen hat (challenge/[id]/edit). Danach Zahnrad zu „Meine Posts“ mit
+  // dieser Karte im Fokus, dort stehen Ansehen und Löschen (editsDirectly).
   const openManage = useCallback(
     (c: Challenge) =>
-      c.status === 'open' && !c.assigneeId
+      editsDirectly(c)
         ? router.push(`/challenge/${c.id}/edit`)
         : router.push({ pathname: '/manage', params: { fokus: c.id } }),
     [router],
