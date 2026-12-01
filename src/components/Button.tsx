@@ -33,7 +33,7 @@ type ButtonProps = {
   whyDisabled?: () => void;
   /** Läuft gerade: kleine Zahnräder vor der Beschriftung, Tippen ohne Wirkung */
   busy?: boolean;
-  /** Icon vor der Beschriftung, in der Farbe der Beschriftung */
+  /** Icon vor der Beschriftung, in der Farbe der Beschriftung. Ausnahme `this-way`: steht dahinter (Daria, 01.12.2026) */
   icon?: IconName;
   /** Icon waagerecht spiegeln (Hand nach links für „Zurück zum Feed“) */
   iconFlip?: boolean;
@@ -53,6 +53,8 @@ type ButtonProps = {
 };
 
 export function Button({ label: original, onPress: press, onPressIn, variant = 'primary', disabled: off, whyDisabled, busy, icon, iconFlip, iconEnd, style, autoFocus, progress }: ButtonProps) {
+  // Die Hand nach vorn steht immer hinter der Beschriftung (Daria, 01.12.2026), die gespiegelte („Zurück“) davor
+  const handAfter = icon === 'this-way' && !iconFlip;
   // Mit Erklärung bleibt der Button tippbar, sieht aber deaktiviert aus
   const explains = !!off && !!whyDisabled;
   const disabled = (off && !explains) || !!busy;
@@ -119,8 +121,9 @@ export function Button({ label: original, onPress: press, onPressIn, variant = '
       {box && (v.fill || v.line) ? <HandShape w={box.w} h={box.h} fill={v.fill} line={v.line} /> : null}
       {box && progress && !v.fill ? <ShapeFill w={box.w} h={box.h} color={v.label} progress={progress} /> : null}
       <View style={styles.row}>
-        {busy ? <GearsLoader size={22} tint={v.label} only={SMALL_GEARS} /> : icon ? <Icon name={icon} size={22} color={v.label} flip={iconFlip} /> : null}
+        {busy ? <GearsLoader size={22} tint={v.label} only={SMALL_GEARS} /> : icon && !handAfter ? <Icon name={icon} size={22} color={v.label} flip={iconFlip} /> : null}
         <Text style={[v.filled ? text.buttonDarkOnLight : text.buttonLightOnDark, styles.label, { color: v.label }]}>{label}</Text>
+        {handAfter && !busy ? <Icon name="this-way" size={22} color={v.label} /> : null}
         {iconEnd ? <Icon name={iconEnd} size={20} color={v.label} /> : null}
       </View>
     </Pressable>

@@ -13,8 +13,9 @@ import type { Challenge } from './types';
 export const sharePageUrl = (id: string) => `https://kiezcoins.de/c/${id}?von=teilen`;
 
 /**
- * Darf dieser Post eine öffentliche Seite bekommen? Nur eigene, öffentliche Posts ohne Gruppe und ohne
- * 5-km-Grenze (Daria, 03.11.2026). Die Datenbank prüft dasselbe in share_challenge.
+ * Darf dieser Post eine öffentliche Seite bekommen? Nur eigene, öffentliche Posts ohne Gruppe (Daria, 03.11.2026).
+ * Posts nur im Kiez auch: Die Grenze gilt nur für den Feed „Überall“ (Daria, 01.12.2026).
+ * Die Datenbank prüft dasselbe in share_challenge.
  */
 export function canSharePublicly(challenge: Challenge, userId: string | undefined): boolean {
   return (
@@ -23,7 +24,6 @@ export function canSharePublicly(challenge: Challenge, userId: string | undefine
     !challenge.private &&
     !challenge.veryPrivate &&
     !challenge.groupId &&
-    !challenge.localOnly &&
     challenge.status !== 'draft' &&
     challenge.status !== 'deleted'
   );

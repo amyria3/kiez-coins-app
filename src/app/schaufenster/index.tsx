@@ -10,6 +10,7 @@ import { SwitchRow, TextField } from '../../components/Form';
 import { NavigationBar } from '../../components/NavigationBar';
 import { NavList, NavRow } from '../../components/Rows';
 import { SubScreen } from '../../components/Screen';
+import { useSectionHeading } from '../../components/SectionIndex';
 import { Text } from '../../components/T';
 import { BusinessCard } from '../../components/showcase/BusinessCard';
 import { ShowcaseSummary } from '../../components/showcase/ShowcaseSummary';
@@ -28,13 +29,14 @@ import { useLook } from '../../theme/look';
 const isEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 
 /**
- * Pfeil zurück: Aus der App (z. B. „Dein Konto › Schaufenster“) zurück dorthin. Wer die Seite direkt über
- * kiezcoins.de/schaufenster öffnet, hat keinen Verlauf; dann bleibt der Pfeil ohne Wirkung wie vorher.
+ * Pfeil zurück: Aus der App (z. B. „Dein Konto › Schaufenster“) zurück dorthin. Ohne Verlauf (Neuladen, Look-Wechsel,
+ * direkter Link) führt er zu Dein Konto; vorher fehlte er dann ganz und man kam nicht heraus (Daria, 01.12.2026).
  */
 function useBack() {
   const router = useRouter();
   return () => {
     if (router.canGoBack()) router.back();
+    else router.replace('/account');
   };
 }
 
@@ -61,18 +63,18 @@ export default function ShowcaseHub() {
   // Pfeil zurück in die App, wenn es einen Verlauf gibt (z. B. „Dein Konto › Schaufenster“). Der eigene Kopf
   // ersetzt die NavigationBar, deshalb fehlte der Pfeil bisher ganz (Daria, 2026-11-10).
   // Sobald es ein Schaufenster gibt, ist sein Name der Titel. „Schaufenster“ (nicht „Dein“, es gehört zur Gruppe, Daria, 2026-11-12) steht dann aus der App in Inter in
-  // der Kopfzeile neben dem Pfeil, wie auf der Seite des Schaufensters selbst (Daria, 2026-11-11); ohne Verlauf
-  // (direkt über kiezcoins.de) klein darüber. Ohne Schaufenster (Anmelden, Zustimmung, Anlegen) bleibt es groß.
-  const router = useRouter();
+  // der Kopfzeile neben dem Pfeil, wie auf der Seite des Schaufensters selbst (Daria, 2026-11-11). Den Pfeil gibt es
+  // auch ohne Verlauf (Daria, 01.12.2026). Ohne Schaufenster (Anmelden, Zustimmung, Anlegen) bleibt es groß.
   const gutter = usePageGutter();
+  // Ab 1200 px benennt die rechte Spalte über den Abschnitten, was die Seite ist (Daria, 01.12.2026)
   const makeHeader = (compact: boolean) =>
-    compact && router.canGoBack() ? (
-      <NavigationBar title="Schaufenster" variant="back" onLeadingPress={back} />
+    compact ? (
+      <NavigationBar title="Schaufenster" variant="back" onLeadingPress={back} asideTitle="Schaufenster verwalten" />
     ) : (
       <View>
-        {router.canGoBack() ? <NavigationBar title="" variant="back" onLeadingPress={back} /> : null}
-        <View style={[compact ? styles.headerCompact : styles.header, { paddingHorizontal: gutter }]}>
-          <Text style={compact ? styles.kicker : styles.headline}>Schaufenster</Text>
+        <NavigationBar title="" variant="back" onLeadingPress={back} />
+        <View style={[styles.header, { paddingHorizontal: gutter }]}>
+          <Text style={styles.headline}>Schaufenster</Text>
         </View>
       </View>
     );
@@ -123,7 +125,7 @@ function Login({ header }: { header: React.ReactNode }) {
         mode === 'email' ? (
           <Button label="Code per E-Mail" busy={busy} disabled={!isEmail(email)} onPress={() => run(() => sendCode(address, true), () => setMode('code'))} />
         ) : mode === 'code' ? (
-          <Button label="Anmelden" busy={busy} disabled={code.replace(/\D/g, '').length < 6} onPress={() => run(() => verifyCode(address, code.replace(/\D/g, '')))} />
+          <Button label="Anmelden" busy={busy} disabled={code.length < 6} onPress={() => run(() => verifyCode(address, code))} />
         ) : (
           <Button label="Anmelden" busy={busy} disabled={!isEmail(email) || password.length < 8} onPress={() => run(() => signInOrUpWithPassword(address, password))} />
         )
@@ -144,7 +146,16 @@ function Login({ header }: { header: React.ReactNode }) {
         placeholder="hallo@kiezblick.de"
       />
       {mode === 'code' ? (
-        <TextField label="Code aus der E-Mail" value={code} onChangeText={setCode} keyboardType="number-pad" autoComplete="one-time-code" maxLength={8} />
+        // Eingefügter Code mit Leerzeichen oder Text drumherum: Es zählen nur die Ziffern. Kein maxLength,
+        // das schneidet beim Einfügen ab, bevor gesäubert wird (01.12.2026).
+        <TextField
+          label="Code aus der E-Mail"
+          value={code}
+          onChangeText={(v) => setCode(v.replace(/\D/g, '').slice(0, 8))}
+          keyboardType="number-pad"
+          autoComplete="one-time-code"
+          textContentType="oneTimeCode"
+        />
       ) : null}
       {mode === 'password' ? (
         <TextField label="Passwort" value={password} onChangeText={setPassword} secureTextEntry autoComplete="password" helperText="Mindestens 8 Zeichen. Ohne Konto legt KiezCoins eins an." />
@@ -270,8 +281,8 @@ function Mine({ header, compactHeader }: { header: React.ReactNode; compactHeade
       const handle = await handleFromShowcase(currentUserId, name, kiez.trim() || undefined);
       if (!handle) throw new Error(t('Diesen Namen nutzt schon jemand bei KiezCoins. Probier einen anderen, zum Beispiel mit Deinem Kiez dahinter.'));
       dispatch({ type: 'updateProfile', patch: { handle } });
-      // Intern gehört jedes Schaufenster zu einer Gruppe; die Person ist ihre Gründer:in. Sie hält das Team und erscheint
-      // erst unter den Gruppen, wenn jemand beitritt (isListedGroup, Migration 20261129000400)
+      // Jedes Schaufenster gehört zu einer Gruppe; die Person ist ihre Gründer:in. Die Gruppe ist das Team des
+      // Schaufensters und steht von Anfang an unter den Gruppen (Daria, 2026-12-01)
       const groupId = groupRef.current ?? (await groupApi.create(name.trim(), { forShowcase: true }));
       groupRef.current = groupId;
       const id = await createShowcase(groupId, name.trim());
@@ -328,9 +339,7 @@ function Mine({ header, compactHeader }: { header: React.ReactNode; compactHeade
       {list.map((s) => (
         <View key={s.id} style={styles.showcase}>
           {/* Der Name ist der eigentliche Titel: groß, in der Display-Schrift (Daria, 2026-11-11) */}
-          <Text style={[styles.showcaseName, !router.canGoBack() && styles.showcaseNameUnderKicker]} accessibilityRole="header" noTranslate>
-            {s.name}
-          </Text>
+          <ShowcaseName name={s.name} inIndex={list.length > 1} />
           {/* Hinweis der Krabbe unter dem Namen, siehe ShowcaseHints */}
           <ShowcaseHints showcase={s} />
           {s.cover ? <Image source={s.cover} style={styles.cover} contentFit="cover" /> : null}
@@ -418,6 +427,19 @@ function Mine({ header, compactHeader }: { header: React.ReactNode; compactHeade
 
 const canShare = (s: Showcase) => s.visibility === 'public' && s.switches.online;
 
+/**
+ * Name des Schaufensters. Bei mehreren eigenen Schaufenstern steht er auch in „Auf dieser Seite“ über seinen
+ * Abschnitten, sonst stünde dort dieselbe Folge zweimal (Daria, 01.12.2026).
+ */
+function ShowcaseName({ name, inIndex }: { name: string; inIndex: boolean }) {
+  const ref = useSectionHeading(name, inIndex, true);
+  return (
+    <Text ref={ref} style={styles.showcaseName} accessibilityRole="header" noTranslate>
+      {name}
+    </Text>
+  );
+}
+
 /** Geschlossene Hinweise bleiben zu, auf diesem Gerät (AsyncStorage) */
 function useClosedHint(key: string): [boolean | undefined, () => void] {
   const [closed, setClosed] = useState<boolean | undefined>(undefined);
@@ -461,12 +483,9 @@ function ShowcaseHints({ showcase: s }: { showcase: Showcase }) {
 const styles = themed(() => StyleSheet.create({
   header: { paddingTop: space[16], paddingBottom: space[8] },
   headline: { ...text.display, color: color.text.primary },
-  headerCompact: { paddingTop: space[4] },
-  kicker: { ...text.photoLabel, color: color.text.secondary },
   // Abstände wie auf den anderen Seiten (Inhalt hat gap 16), Daria 2026-11-11
   showcase: { gap: space[16] },
   showcaseName: { ...text.display, color: color.text.primary, marginBottom: space[8] },
-  showcaseNameUnderKicker: { marginTop: -space[8] },
   meta: { ...text.caption, color: color.text.secondary },
   link: { ...text.caption, color: color.text.primary, textDecorationLine: 'underline' },
   cover: { width: '100%', aspectRatio: 16 / 9, borderRadius: radius.md },

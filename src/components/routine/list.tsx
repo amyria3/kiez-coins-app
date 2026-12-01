@@ -43,6 +43,7 @@ export const RoutineList = memo(function RoutineList({
   saved,
   onDone,
   onEnd,
+  onErase,
   onEdit,
   onCopy,
   onUndo,
@@ -64,6 +65,8 @@ export const RoutineList = memo(function RoutineList({
   /** Aufgeben oder abbrechen, mit Rückfrage (Daria, 2026-11-13) */
   /** `confirm` false beim Ziehen: Die Karte hat die Bedeutung schon gezeigt (Daria, 2026-11-13) */
   onEnd: (r: Reminder, how: ReminderEnd, confirm?: boolean) => void;
+  /** Endgültig löschen, mit Rückfrage (Daria, 2026-11-30) */
+  onErase: (r: Reminder) => void;
   /** Bearbeiten über das Menü: „•••“ oder Tippen auf die Karte (Daria, 2026-11-13) */
   onEdit: (r: Reminder) => void;
   /** Kopie über „Neue Erinnerung“, vorausgefüllt (Daria, 2026-11-13) */
@@ -83,7 +86,7 @@ export const RoutineList = memo(function RoutineList({
   showCalendar?: boolean;
   /** Stapel (Daria, 2026-11-30); `null` ohne Migration, dann gibt es keine */
   stacks?: Stack[] | null;
-  /** „Auf Stapel legen“ im Kartenmenü */
+  /** „Auf einen Stapel legen“ im Kartenmenü */
   onStack?: (r: Reminder) => void;
   stackActions?: Omit<StackActions, 'cardOf'>;
 }) {
@@ -175,10 +178,10 @@ export const RoutineList = memo(function RoutineList({
     onStack: stacks && onStack && isOnce(r) ? () => onStack(r) : undefined,
   });
   const taskCard = (r: Reminder, onShelf = false) => (
-    <TaskCard key={`r:${r.id}`} reminder={r} {...stackProps(r, onShelf)} onDone={() => onDone(r)} onGiveUp={() => onEnd(r, 'given_up')} onCancel={() => onEnd(r, 'cancelled')} onEdit={() => onEdit(r)} onCopy={() => onCopy(r)} onDelete={() => onEnd(r, 'deleted')} onLater={() => snooze(r.id)} urgent={urgentOf(r)} onDragCancel={() => onEnd(r, 'cancelled', false)} onDragDelete={() => onEnd(r, 'deleted', false)} onUndo={() => onUndo(r)} onSkip={onSkip && (() => onSkip(r))} onUndoSkip={onUndoSkip && (() => onUndoSkip(r))} onPostpone={onPostpone && (() => onPostpone(r))} onUndoPostpone={onUndoPostpone && (() => onUndoPostpone(r))} />
+    <TaskCard key={`r:${r.id}`} reminder={r} {...stackProps(r, onShelf)} onDone={() => onDone(r)} onGiveUp={() => onEnd(r, 'given_up')} onCancel={() => onEnd(r, 'cancelled')} onEdit={() => onEdit(r)} onCopy={() => onCopy(r)} onDelete={() => onEnd(r, 'deleted')} onLater={() => snooze(r.id)} urgent={urgentOf(r)} onDragCancel={() => onEnd(r, 'cancelled', false)} onDragDelete={() => onEnd(r, 'deleted', false)} onErase={() => onErase(r)} onUndo={() => onUndo(r)} onSkip={onSkip && (() => onSkip(r))} onUndoSkip={onUndoSkip && (() => onUndoSkip(r))} onPostpone={onPostpone && (() => onPostpone(r))} onUndoPostpone={onUndoPostpone && (() => onUndoPostpone(r))} />
   );
   const eventCard = (r: Reminder, bg: string, onShelf = false) => (
-    <EventCard key={`r:${r.id}`} reminder={r} bg={bg} {...stackProps(r, onShelf)} onDone={() => onDone(r)} onEnd={() => onEnd(r, 'cancelled')} onEdit={() => onEdit(r)} onCopy={() => onCopy(r)} onDelete={() => onEnd(r, 'deleted')} onLater={() => snooze(r.id)} urgent={urgentOf(r)} onDragCancel={() => onEnd(r, 'cancelled', false)} onDragDelete={() => onEnd(r, 'deleted', false)} onUndo={() => onUndo(r)} />
+    <EventCard key={`r:${r.id}`} reminder={r} bg={bg} {...stackProps(r, onShelf)} onDone={() => onDone(r)} onEnd={() => onEnd(r, 'cancelled')} onEdit={() => onEdit(r)} onCopy={() => onCopy(r)} onDelete={() => onEnd(r, 'deleted')} onLater={() => snooze(r.id)} urgent={urgentOf(r)} onDragCancel={() => onEnd(r, 'cancelled', false)} onDragDelete={() => onEnd(r, 'deleted', false)} onErase={() => onErase(r)} onUndo={() => onUndo(r)} />
   );
   // Reihenfolge im Stapel: offene Termine nach Uhrzeit, offene Aufgaben, Vorgemerktes, zuletzt Erledigtes
   const cards: ReactElement[] = [];

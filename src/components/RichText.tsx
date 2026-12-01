@@ -55,7 +55,7 @@ export function RichText({ value, style }: { value: string; style?: StyleProp<Te
  * Eingabe für formatierbaren Text: Feld mit Knöpfen „Fett“, „Kursiv“ und „Liste“ darüber.
  * Die Knöpfe setzen die Zeichen um die Auswahl; man kann sie auch selbst tippen.
  */
-export function RichTextField({ label, value, onChange, maxLength }: { label: string; value: string; onChange: (v: string) => void; maxLength?: number }) {
+export function RichTextField({ label, value, onChange, maxLength, helperText }: { label: string; value: string; onChange: (v: string) => void; maxLength?: number; helperText?: string }) {
   const [sel, setSel] = useState({ start: value.length, end: value.length });
   const tool = (name: string, run: () => string) => (
     <Pressable
@@ -76,6 +76,7 @@ export function RichTextField({ label, value, onChange, maxLength }: { label: st
         value={value}
         onChangeText={onChange}
         maxLength={maxLength}
+        helperText={helperText}
         onSelectionChange={(e) => setSel(e.nativeEvent.selection)}
       />
       {/* Knöpfe unter dem Feld, zu dem sie gehören; über dem Feld wirkten sie wie ein Teil des Felds davor.

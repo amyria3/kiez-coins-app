@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 
+import { AvatarCropper } from '../../../components/AvatarCropper';
 import { Button } from '../../../components/Button';
 import { FieldGroup, Notice, QuestionHint } from '../../../components/Content';
 import { choosePhoto, CopyField, PHONE_FIELD, SwitchRow, TextField } from '../../../components/Form';
@@ -66,11 +67,12 @@ const TITLES: Record<SettingsArea, string> = {
  */
 export default function EditShowcase() {
   useLook();
-  const { id, bereich } = useLocalSearchParams<{ id: string; bereich?: string }>();
+  // `feld`: aus dem Menü an einem Teil des Schaufensters, die Seite springt zu diesem Feld (Daria, 01.12.2026)
+  const { id, bereich, feld } = useLocalSearchParams<{ id: string; bereich?: string; feld?: string }>();
   const area = bereich && bereich in TITLES ? (bereich as SettingsArea) : undefined;
   const title = area ? TITLES[area] : 'Inhalte bearbeiten';
   const goBack = useGoBack();
-  const { currentUserId, allGroups, users } = useStore();
+  const { currentUserId, allGroups, users, load } = useStore();
   const [showcase, setShowcase] = useState<Showcase | null | undefined>(undefined);
   const [founder, setFounder] = useState(false);
   const [form, setForm] = useState({ name: '', about: '', services: '', kiez: '', address: '', email: '', phone: '', openingHours: '', imprint: '', terms: '' });
@@ -78,6 +80,10 @@ export default function EditShowcase() {
   // Gefunden: bestätigen oder als Text speichern. Nicht gefunden oder Suche gestört: als Text speichern.
   const [addressCheck, setAddressCheck] = useState<(AddressLookup & { address: string }) | null>(null);
   const addressRef = useRef<View>(null);
+  const servicesRef = useRef<View>(null);
+  const imprintRef = useRef<View>(null);
+  const termsRef = useRef<View>(null);
+  const aboutRef = useRef<View>(null);
   // Mehrere Links (Daria, 2026-11-10); immer mindestens ein Feld
   const [links, setLinks] = useState<string[]>(['']);
   const [servicesCollapsed, setServicesCollapsed] = useState(false);
@@ -90,7 +96,19 @@ export default function EditShowcase() {
   const [slugState, setSlugState] = useState<SlugStatus | undefined>();
   const [seoTitle, setSeoTitle] = useState('');
   const [seoDescription, setSeoDescription] = useState('');
-  const [logo, setLogo] = useState<ImageSource | undefined>();
+  // `null`: entfernt, wird beim Speichern gelöscht
+  const [logo, setLogo] = useState<ImageSource | null | undefined>();
+  // Logo wie das Profilbild (Daria, 01.12.2026): wählen, dann im Kreis verschieben und zoomen. Auch das jetzige Logo lässt
+  // sich neu zuschneiden oder entfernen.
+  const [logoCrop, setLogoCrop] = useState<string>();
+  const uriOf = (photo?: ImageSource | null) =>
+    typeof photo === 'object' && photo && 'uri' in photo && typeof photo.uri === 'string' ? photo.uri : undefined;
+  const pickLogo = () =>
+    choosePhoto((photo) => setLogoCrop(uriOf(photo)), {
+      title: logo ? 'Logo ändern' : 'Logo hinzufügen',
+      onRemove: logo ? () => setLogo(null) : undefined,
+      extra: uriOf(logo) ? { text: 'Ausschnitt ändern', onPress: () => setLogoCrop(uriOf(logo)) } : undefined,
+    });
   const [cover, setCover] = useState<ImageSource | undefined>();
   const [posters, setPosters] = useState<Record<string, boolean>>({});
   const [requests, setRequests] = useState<{ userId: string; handle: string }[]>([]);
@@ -126,6 +144,16 @@ export default function EditShowcase() {
       showcasePosters(s.groupId).then(setPosters);
     });
   }, [id, currentUserId]);
+
+  // Zum Feld springen, sobald die Angaben stehen; ein Takt Pause, damit die Felder schon gemessen werden können
+  const loaded = !!showcase;
+  useEffect(() => {
+    if (!loaded || area) return;
+    const target = feld === 'kurztext' ? aboutRef : feld === 'services' ? servicesRef : feld === 'angaben' ? addressRef : feld === 'impressum' ? imprintRef : feld === 'agb' ? termsRef : null;
+    if (!target) return;
+    const timer = setTimeout(() => scrollIntoView(target.current), 50);
+    return () => clearTimeout(timer);
+  }, [loaded, feld, area]);
 
   // Beim Tippen prüfen, ob die Adresse frei ist (kurz warten, bis die Person aufhört zu tippen)
   useEffect(() => {
@@ -226,6 +254,8 @@ export default function EditShowcase() {
         seoTitle: showcase.seoReady ? seoTitle : undefined,
         seoDescription: showcase.seoReady ? seoDescription : undefined,
         links, servicesCollapsed, bgColor, logo, cover });
+      // Die Gruppe heißt mit (Migration 20261201000200): Gruppenliste neu laden, damit dort der neue Name steht
+      if (form.name.trim() !== showcase.name.trim()) load(currentUserId);
       if (showcase.visibility === 'public') notifySearchEngines(showcase.seoReady ? slug : showcase.slug);
       goBack();
     } catch (error) {
@@ -247,6 +277,21 @@ export default function EditShowcase() {
 
   const link = showcaseInviteLink(showcase.inviteCode);
 
+  /**
+   * Wer welche Angabe sieht, steht unter jedem Feld (Daria, 01.12.2026). Nach der Datenbank: Name, Bilder, Texte, Links,
+   * Öffnungszeiten, Impressum und AGB lesen alle Angemeldeten, solange das Schaufenster online ist (Policy „Schaufenster
+   * lesen“). Adresse, E-Mail und Telefon gibt `showcase_private` nur an die, die das Schaufenster sehen dürfen
+   * (`can_see_showcase`: Team, bei „Für alle sichtbar“ alle, sonst Eingeladene). Ins Web kommt alles nur bei „Für alle
+   * sichtbar“ und online (`public_showcase`). Offline sieht nur das Team etwas.
+   */
+  const onlyTeam = t('Gerade nur für Dein Team sichtbar');
+  const everyone = t('Für alle sichtbar, auch im Web');
+  const reach = !showcase.switches.online
+    ? { open: onlyTeam, contact: onlyTeam }
+    : showcase.visibility === 'public'
+      ? { open: everyone, contact: everyone }
+      : { open: t('Für alle in KiezCoins sichtbar, nicht im Web'), contact: t('Nur für Dein Team und Eingeladene sichtbar') };
+
   return (
     <SubScreen
       title={title}
@@ -261,19 +306,32 @@ export default function EditShowcase() {
     >
       {area ? null : (
       <>
+      <AvatarCropper
+        uri={logoCrop}
+        onCancel={() => setLogoCrop(undefined)}
+        onDone={(uri) => {
+          setLogoCrop(undefined);
+          setLogo({ uri });
+        }}
+      />
       <FieldGroup label="Bilder">
         <View style={styles.pictures}>
-          <ImageSlot label="Logo" round image={logo} onPress={() => choosePhoto(setLogo, { square: true, title: 'Logo' })} />
+          <ImageSlot label="Logo" round image={logo ?? undefined} onPress={pickLogo} />
           <ImageSlot label="Titelbild" image={cover} onPress={() => choosePhoto(setCover, { title: 'Titelbild' })} />
         </View>
+        <Text style={styles.meta}>{reach.open}</Text>
       </FieldGroup>
 
       <FieldGroup label="Angaben">
-        <TextField label="Name" required value={form.name} onChangeText={set('name')} maxLength={60} />
-        <TextField label="Kurztext" multiline value={form.about} onChangeText={set('about')} maxLength={1000} placeholder="Wer seid Ihr, was gibt es bei Euch?" />
+        <TextField label="Name" required value={form.name} onChangeText={set('name')} maxLength={60} helperText={reach.open} />
+        <View ref={aboutRef} collapsable={false}>
+          <TextField label="Kurztext" multiline value={form.about} onChangeText={set('about')} maxLength={1000} placeholder="Wer seid Ihr, was gibt es bei Euch?" helperText={reach.open} />
+        </View>
         {/* Services als formatierbarer Text (Daria, 2026-11-10) */}
-        <RichTextField label="Services" value={form.services} onChange={set('services')} maxLength={4000} />
-        <TextField label="Kiez" value={form.kiez} onChangeText={set('kiez')} maxLength={80} placeholder="Connewitz" />
+        <View ref={servicesRef} collapsable={false}>
+          <RichTextField label="Services" value={form.services} onChange={set('services')} maxLength={4000} helperText={reach.open} />
+        </View>
+        <TextField label="Kiez" value={form.kiez} onChangeText={set('kiez')} maxLength={80} placeholder="Connewitz" helperText={reach.open} />
         <View ref={addressRef} collapsable={false} style={styles.addressBlock}>
           <TextField
             label="Adresse"
@@ -282,8 +340,8 @@ export default function EditShowcase() {
             maxLength={160}
             helperText={
               !addressCheck && form.address.trim() && form.address.trim() === (showcase.address ?? '').trim() && !showcase.coords
-                ? 'Ohne Ort auf der Landkarte gespeichert: Deine Seite zeigt die Adresse als Text, ohne Kartenausschnitt, Kartenlink und Anfahrt.'
-                : undefined
+                ? `${reach.contact}. ${t('Ohne Ort auf der Landkarte gespeichert: Deine Seite zeigt die Adresse als Text, ohne Kartenausschnitt, Kartenlink und Anfahrt.')}`
+                : reach.contact
             }
           />
           {addressCheck ? (
@@ -300,6 +358,7 @@ export default function EditShowcase() {
           autoCorrect={false}
           keyboardType="email-address"
           placeholder="hallo@kiezblick.de"
+          helperText={reach.contact}
           error={emailOk ? undefined : 'Bitte eine E-Mail-Adresse wie hallo@kiezblick.de eintragen'}
         />
         {/* Telefon (Daria, 2026-11-24): steht mit der Mail in der Karte „Kontakt“, zum Antippen */}
@@ -308,13 +367,17 @@ export default function EditShowcase() {
           value={form.phone}
           onChangeText={set('phone')}
           maxLength={30}
-          helperText="Optional"
+          helperText={reach.contact}
           placeholder="0341 123456"
           {...PHONE_FIELD}
           error={phoneOk ? undefined : 'Bitte nur Ziffern, Leerzeichen und + ( ) / - eintragen'}
         />
         {/* Reihenfolge der Links (Daria, 2026-11-23): Sie gilt auf der Seite, der Visitenkarte und für die Auswahl der
             druckbaren Karte, die die ersten Links vorauswählt */}
+        {/* Links und „Weiteren Link hinzufügen“ als eine Gruppe (Daria, 01.12.2026: „Knopf gehört zur Liste der Links davor,
+            ist aber optisch näher am Feld danach“). Der Knopf hat 52 px Höhe mit Luft in sich: oben rückt er an die Links,
+            unten hält er Abstand zum nächsten Feld. */}
+        <View style={styles.linkList}>
         {links.map((l, i) => (
           <View key={i} style={styles.linkItem}>
             <TextField
@@ -326,6 +389,7 @@ export default function EditShowcase() {
               autoCorrect={false}
               keyboardType="url"
               placeholder={i === 0 ? 'https://kiezblick.de' : 'https://instagram.com/kiezblick'}
+              helperText={reach.open}
               error={linkOk(l) ? undefined : 'Der Link beginnt mit https://'}
             />
             {links.length > 1 ? (
@@ -345,8 +409,9 @@ export default function EditShowcase() {
           </View>
         ))}
         {links.length < MAX_LINKS ? (
-          <Button label="Weiteren Link hinzufügen" icon="plus" variant="ghost" onPress={() => setLinks((all) => [...all, ''])} />
+          <Button label="Weiteren Link hinzufügen" icon="plus" variant="ghost" style={styles.addLink} onPress={() => setLinks((all) => [...all, ''])} />
         ) : null}
+        </View>
         {/* Hinweis zur Schreibweise (Daria, 2026-11-18: Google Business Profile): so übernimmt Google die Zeiten von der
             öffentlichen Seite (api/_oeffnungszeiten.mjs) */}
         <TextField
@@ -356,15 +421,21 @@ export default function EditShowcase() {
           onChangeText={set('openingHours')}
           maxLength={400}
           placeholder="Mo–Fr 9–18 Uhr"
-          helperText="Je Zeile Tage und Uhrzeit, zum Beispiel „Sa 10–14 Uhr“. So übernimmt Google die Zeiten."
+          helperText={`${reach.open}. ${t('Je Zeile Tage und Uhrzeit, zum Beispiel „Sa 10–14 Uhr“. So übernimmt Google die Zeiten.')}`}
         />
-        <TextField label="Impressum" multiline value={form.imprint} onChangeText={set('imprint')} maxLength={1000} />
+        <View ref={imprintRef} collapsable={false}>
+          <TextField label="Impressum" multiline value={form.imprint} onChangeText={set('imprint')} maxLength={1000} helperText={reach.open} />
+        </View>
         <QuestionHint
           question="Brauche ich ein Impressum?"
           answer="Ja, wenn Ihr geschäftsmäßig auftretet, zum Beispiel als Laden, Verein oder mit Werbung (§ 5 Digitale-Dienste-Gesetz). Ins Impressum gehören Name, Anschrift und E-Mail-Adresse, dazu Rechtsform, vertretungsberechtigte Person, Registereintrag und Umsatzsteuer-ID, soweit vorhanden. Im Zweifel tragt es ein."
         />
         {/* AGB (Daria, 2026-11-11), freiwillig; Besucher sehen sie eingeklappt */}
-        {showcase.termsReady ? <RichTextField label="AGB" value={form.terms} onChange={set('terms')} maxLength={20000} /> : null}
+        {showcase.termsReady ? (
+          <View ref={termsRef} collapsable={false}>
+            <RichTextField label="AGB" value={form.terms} onChange={set('terms')} maxLength={20000} helperText={reach.open} />
+          </View>
+        ) : null}
       </FieldGroup>
 
       </>
@@ -420,7 +491,7 @@ export default function EditShowcase() {
         {/* HSL-Rad und Vorschau (Daria, 2026-11-10) */}
         <ColorWheel value={bgColor || PAGE_DEFAULT} onChange={setBgColor} />
         <Text style={styles.meta}>Vorschau</Text>
-        <PagePreview bg={bgOk && bgColor ? bgColor : PAGE_DEFAULT} name={form.name} about={form.about} kiez={form.kiez} cover={cover} logo={logo} />
+        <PagePreview bg={bgOk && bgColor ? bgColor : PAGE_DEFAULT} name={form.name} about={form.about} kiez={form.kiez} cover={cover} logo={logo ?? undefined} />
       </FieldGroup>
       </>
       ) : null}
@@ -669,6 +740,8 @@ function AddressCheck({
 
 const styles = themed(() => StyleSheet.create({
   linkItem: { gap: space[6] },
+  linkList: { gap: space[8] },
+  addLink: { marginTop: -space[8], marginBottom: space[8] },
   linkOrder: { flexDirection: 'row', justifyContent: 'flex-end', gap: space[16] },
   linkOrderText: { ...text.caption, color: color.text.secondary, textDecorationLine: 'underline' },
   addressBlock: { gap: space[12] },

@@ -10,7 +10,7 @@ import { Image } from 'expo-image';
 import { BlurView } from 'expo-blur';
 
 import { formatBountyShort, formatRelative, formatRemainingShort } from '../data/format';
-import { isPostOnly, type Challenge, type User } from '../data/types';
+import { editsDirectly, isPostOnly, type Challenge, type User } from '../data/types';
 import { themed, color, photoTag, radius, size, space, stroke, text, withAlpha } from '../theme/tokens';
 import { BeforeAfterPair, BeforeAfterPost } from './BeforeAfterPost';
 import { weChallengeAfter, joinedIds, maxParticipants, participationText } from '../data/weChallenge';
@@ -24,6 +24,7 @@ import { t } from '../data/texts';
 import { PhotoTextOverlay } from './PhotoText';
 import { PostMeta, postPlace } from './PostMeta';
 import { SheetPager, isTextPost } from './TextSheets';
+import { PostPressArea } from './feed/PostPressArea';
 import { GalleryFrame, useGalleryActions, useGalleryFramed, useGalleryPhotoHeight } from './feed/GalleryFrame';
 
 const COMPLETED = new Set(['confirmed', 'payment_open', 'paid_marked', 'paid']);
@@ -37,7 +38,7 @@ export type ChallengePostProps = {
   /** Sprechblase: Detail mit den Kommentaren öffnen. Ohne: wie onPress */
   onCommentPress?: () => void;
   onLike: () => void;
-  /** Nur bei eigenen Challenges: führt zu „Deine Challenges“ */
+  /** Nur bei eigenen Posts: ins Formular oder zu „Meine Posts“ (editsDirectly) */
   onManage?: () => void;
   /** Umhüllt das Herz, z. B. mit dem lila Ring der Tour (TourDemo) */
   wrapLike?: (heart: ReactNode) => ReactNode;
@@ -195,12 +196,12 @@ function KiezPost({
     <View style={[styles.actions, inCard && styles.actionsInCard]}>
       <View style={styles.actionsManage}>
         {onManage ? (
-          // Zahnrad statt Text-Button (Daria, 22.10.2026)
+          // Stift, wenn der Knopf ins Formular führt, sonst Zahnrad zu „Meine Posts“ (Daria, 01.12.2026, editsDirectly)
           <IconButton
-            icon="settings"
+            icon={editsDirectly(challenge) ? 'pencil' : 'settings'}
             iconSize={actIcon}
             iconColor={frameActions?.ink}
-            accessibilityLabel={t('Deine Posts verwalten')}
+            accessibilityLabel={editsDirectly(challenge) ? t('Post bearbeiten') : t('Deine Posts verwalten')}
             onPress={onManage}
           />
         ) : null}
@@ -242,8 +243,10 @@ function KiezPost({
     </View>
   );
 
+  // Die ganze Karte öffnet den Post wie das Bild, Knöpfe und Name behalten ihre Aktion (Daria, 2026-12-01)
   return (
     <View style={styles.post}>
+      <PostPressArea onPress={tap}>
       <GalleryFrame footer={inCard ? null : actionsBar}>
       {textPages ? (
         // Post nur mit Text: Blätter zum Wischen. Das erste Tippen zeigt Ort und Zeit unter der Karte, das zweite
@@ -358,6 +361,7 @@ function KiezPost({
           <RoutinePill label={challenge.routineLabel} />
         </View>
       ) : null}
+      </PostPressArea>
     </View>
   );
 }

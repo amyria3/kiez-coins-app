@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Svg, { Path, SvgXml } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { themed, color, space } from '../theme/tokens';
 import { t } from '../data/texts';
 import { GearsLoader } from './GearsLoader';
+import { GEARS_DURATION } from './icons/gearsSvgs';
 import { BILDMARKE_SVG, WORDMARK_LETTERS } from './icons/wordmarkLetters';
 
 /** Wortbildmarke: 105 × 24 Einheiten, Kater im Kreis bei x 0 bis 22, Buchstaben ab x 21,8 */
@@ -28,6 +29,18 @@ const GEARS_OUT_MS = 1800;
 const FADE_MS = 250;
 
 /**
+ * Stand der Zahnräder aus public/index.html (0 bis 1 eines Durchlaufs). Sie drehen per CSS, seit die Seite da ist;
+ * die eigenen Räder setzen genau dort an (Daria, 2026-12-01: „Animation ohne Glitch“). Ohne Web oder ohne
+ * Animationen: 0.
+ */
+function bootPhase() {
+  if (typeof document === 'undefined') return 0;
+  const spin = document.querySelector('#boot .kc-rad') as (Element & { getAnimations?: () => Animation[] }) | null;
+  const time = spin?.getAnimations?.()[0]?.currentTime;
+  return typeof time === 'number' && time > 0 ? (time % GEARS_DURATION) / GEARS_DURATION : 0;
+}
+
+/**
  * Startbildschirm (Daria, 2026-11-16):
  * - Der Kater im Kreis rollt von links ins Bild, die Buchstaben von „KiezCoins“ fallen nacheinander dazu.
  *   Unten drehen die Zahnräder.
@@ -45,7 +58,8 @@ export function StartKater({ loaded, onDone }: { loaded: boolean; onDone: () => 
   const scale = logoWidth / MARK_W;
   const logoHeight = MARK_H * scale;
   const catSize = CAT.size * scale;
-  const gearsSize = Math.round(Math.min(200, height * 0.22));
+  // Ungerundet wie `min(200px, 22dvh)` in public/index.html, damit die Räder beim Übergang nicht um einen halben Punkt springen
+  const gearsSize = Math.min(200, height * 0.22);
 
   const catIn = useRef(new Animated.Value(0)).current;
   const catOut = useRef(new Animated.Value(0)).current;
@@ -58,8 +72,10 @@ export function StartKater({ loaded, onDone }: { loaded: boolean; onDone: () => 
   const [skip, setSkip] = useState(false);
   const leaving = useRef(false);
 
-  // Die Zahnräder aus public/index.html übernehmen: Ab hier drehen die eigenen an derselben Stelle
-  useEffect(() => {
+  // Die Zahnräder aus public/index.html übernehmen: Ab hier drehen die eigenen an derselben Stelle und im selben Stand
+  // (`phase` liest ihn, bevor dieser Effekt sie entfernt: Effekte der Kinder laufen zuerst). Beides vor dem ersten
+  // Zeichnen, sonst stehen für ein Bild beide Räder übereinander.
+  useLayoutEffect(() => {
     if (typeof document === 'undefined') return;
     document.getElementById('boot')?.remove();
     document.getElementById('boot-moment')?.remove();
@@ -193,7 +209,7 @@ export function StartKater({ loaded, onDone }: { loaded: boolean; onDone: () => 
         </View>
       </Pressable>
       <View pointerEvents="none" style={[styles.gears, { bottom: insets.bottom + space[32] }]}>
-        <GearsLoader size={gearsSize} tint={color.start.gear} tints={color.start.gears} exit={gearsOut} exitDistance={screenWidth} exitFloor={insets.bottom + space[32]} />
+        <GearsLoader size={gearsSize} tint={color.start.gear} tints={color.start.gears} exit={gearsOut} exitDistance={screenWidth} exitFloor={insets.bottom + space[32]} phase={bootPhase} />
       </View>
     </Animated.View>
   );

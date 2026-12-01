@@ -10,6 +10,7 @@ import {
   setRoutineShown,
   setRoutineStandard,
   setStandardMode,
+  useExtrasShown,
   useModes,
   usePostsShown,
   useCardMotion,
@@ -19,8 +20,9 @@ import {
   type Mode,
   type PostFeed,
 } from '../data/features';
-import { useCrosspostEnabled } from '../data/crosspost';
-import { useCalendarAvailable, useRoutineAvailable, useRoutineIsStandard } from '../data/routine';
+import { useCrosspostAvailable, useCrosspostEnabled } from '../data/crosspost';
+import { useCalendarAvailable, useCalendarOn, useRoutineAvailable, useRoutineIsStandard } from '../data/routine';
+import { useShowcaseEnabled } from '../data/showcase';
 import { useStore } from '../data/store';
 import { t } from '../data/texts';
 import { PrivateSignalProvider } from '../theme/signal';
@@ -67,18 +69,26 @@ export function useFunctionCount(): { on: number; all: number } | null {
   const routineShown = useRoutineShown();
   const cardMotion = useCardMotion();
   const katerSounds = useKaterSounds();
+  const showcaseAvailable = useShowcaseEnabled();
+  const extras = useExtrasShown();
+  const crosspostAvailable = useCrosspostAvailable();
   const crosspostOn = useCrosspostEnabled();
-  const calendarOn = useCalendarAvailable();
+  const calendarAvailable = useCalendarAvailable();
+  const calendarOn = useCalendarOn();
   const crosspost = useCrosspostSwitchCount();
   const calendar = useCalendarSwitchCount();
   if ((crosspostOn && !crosspost) || (calendarOn && !calendar)) return null;
+  // Je Abschnitt zählt der Schalter für die ganze Funktion mit (Daria, 01.12.2026), aus zählt nur er
+  const section = (available: boolean, on: boolean, inner: { on: number; all: number } | null) =>
+    !available ? null : on && inner ? { on: inner.on + 1, all: inner.all + 1 } : { on: 0, all: 1 };
   const rows = [
+    ...(showcaseAvailable ? [extras.schaufenster] : []),
     ...(routineAvailable ? [routineShown, routineShown && cardMotion] : []),
     ...MODES.map((m) => modes.isVisible(m.key)),
     ...POST_SWITCHES.map((p) => modes.isVisible(p.feed) && postsShown[p.feed]),
     ...KATER_SOUND_SWITCHES.map((k) => katerSounds[k.key] && (k.key !== 'reminders' || (routineAvailable && routineShown))),
   ];
-  const sections = [crosspostOn ? crosspost : null, calendarOn ? calendar : null];
+  const sections = [section(crosspostAvailable, crosspostOn, crosspost), section(calendarAvailable, calendarOn, calendar)];
   return sections.reduce<{ on: number; all: number }>(
     (sum, s) => (s ? { on: sum.on + s.on, all: sum.all + s.all } : sum),
     { on: rows.filter(Boolean).length, all: rows.length },

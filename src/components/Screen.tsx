@@ -26,6 +26,7 @@ import { t } from '../data/texts';
 import type { PhotoText as PhotoTextValue } from '../data/types';
 import { PhotoTextOverlay } from './PhotoText';
 import { PhotoTag } from './PhotoTag';
+import { PAPER_FRAME, PaperFrame, paperFrameOn } from './feed/GalleryFrame';
 
 type SubScreenProps = {
   title: string;
@@ -508,7 +509,7 @@ export function HeroScreen({
             {collapsed ? (
               <BlurView intensity={40} tint={appLook.scheme} style={StyleSheet.absoluteFill} />
             ) : null}
-            {/* Über den Details, damit ein aufgeklapptes Menü (z. B. Zahnrad) nicht von ihnen überdeckt wird */}
+            {/* Über den Details, damit ein aufgeklapptes Menü (z. B. drei Punkte) nicht von ihnen überdeckt wird */}
             <View style={[styles.sheetHead, styles.sheetHeadAbove]} onLayout={(e) => setHeadHeight(e.nativeEvent.layout.height)}>
             <Pressable
               onPress={toggle}
@@ -558,6 +559,11 @@ const HERO_DESKTOP_GAP = space[48];
 /** Seitenverhältnis der Fotokarte, wie die Posts im Feed (4:5) */
 const HERO_DESKTOP_RATIO = 4 / 5;
 
+/** Abzug um die Fotokarte, wenn der Look ihn hat */
+function Frame({ on, children }: { on: boolean; children: ReactNode }) {
+  return on ? <PaperFrame>{children}</PaperFrame> : <>{children}</>;
+}
+
 /**
  * Detailseite am Desktop (Daria, 2026-11-28): Das Foto steht links als hohe Karte im Format der Posts, rechts daneben
  * steht alles, was am Handy im Blatt liegt, immer aufgeklappt. Pfeile und Pfeiltasten blättern durch mehrere Fotos,
@@ -602,9 +608,12 @@ function HeroDesktop({
   // Karte so groß, wie sie ins Fenster passt: Höhe aus dem Fenster, nicht aus der Fläche. Die Fläche wuchs mit der
   // Karte, das Foto lief oben und unten aus dem Fenster (Daria, 2026-11-28).
   const { height: windowHeight } = useAppDimensions();
+  // Weißer Rahmen wie im Feed, ohne Antwort aufs Zeigen (Daria, 2026-12-01). Abzug samt Rand nimmt den Platz der Karte ein.
+  const framed = paperFrameOn();
+  const edge = framed ? 2 * PAPER_FRAME : 0;
   const cardHeight = Math.max(
     0,
-    Math.min(windowHeight - 2 * HERO_DESKTOP_EDGE, (stage.width - HERO_DESKTOP_PANEL - 2 * HERO_DESKTOP_GAP - space[16]) / HERO_DESKTOP_RATIO),
+    Math.min(windowHeight - 2 * HERO_DESKTOP_EDGE, (stage.width - HERO_DESKTOP_PANEL - 2 * HERO_DESKTOP_GAP - space[16] - edge) / HERO_DESKTOP_RATIO + edge) - edge,
   );
   const cardWidth = cardHeight * HERO_DESKTOP_RATIO;
   const count = images.length;
@@ -635,7 +644,8 @@ function HeroDesktop({
     >
       <View style={styles.desktopStage}>
         {cardHeight > 0 ? (
-          <View style={[styles.desktopCard, { width: cardWidth, height: cardHeight }]}>
+          <Frame on={framed}>
+          <View style={[styles.desktopCard, framed && styles.desktopCardFramed, { width: cardWidth, height: cardHeight }]}>
             {hero ? (
               <View style={[StyleSheet.absoluteFill, styles.heroCustom]}>{hero}</View>
             ) : count ? (
@@ -673,6 +683,7 @@ function HeroDesktop({
               </>
             ) : null}
           </View>
+          </Frame>
         ) : null}
       </View>
       <View style={styles.desktopPanel}>
@@ -815,6 +826,8 @@ const styles = themed(() => StyleSheet.create({
   // Foto an der linken Linie des Rasters und an der Linie von Zeile 1, die Spalte direkt daneben
   desktopStage: { paddingLeft: space[16], paddingTop: HERO_DESKTOP_EDGE, marginRight: HERO_DESKTOP_GAP },
   desktopCard: { borderRadius: radius.xl, overflow: 'hidden', backgroundColor: color.bg.surface },
+  // Im Abzug eckig wie die Bilder in der Wand
+  desktopCardFramed: { borderRadius: 0 },
   desktopOverlay: { position: 'absolute', left: space[16], bottom: space[16] },
   // Marke auf dem Foto oben links, auf derselben Linie wie Etikett und Punkte unten (16)
   desktopTag: { top: space[16], left: space[16] },

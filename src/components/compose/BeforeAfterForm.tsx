@@ -7,7 +7,7 @@ import { t } from '../../data/texts';
 import { themed, color, radius, space, stroke, text } from '../../theme/tokens';
 import { useAccentColor, useFocusColor } from '../../theme/signal';
 import { Button } from '../Button';
-import { PhotoPicker, SwitchRow } from '../Form';
+import { PhotoPicker } from '../Form';
 import { VeryPrivateSwitch } from './VeryPrivateSwitch';
 import { CrosspostRow } from './CrosspostRow';
 import { rememberMeCrosspostOff, type LivePlatform } from '../../data/crosspost';
@@ -135,19 +135,20 @@ export function useBeforeAfterStartForm(
   shared?: ComposeContent,
   /** Modus „Privat“, nur ohne Gruppe (Daria, 27.10.2026) */
   isPrivate = false,
+  /** Aus dem Reiter „Kiez“: nur im Kiez, nicht in „Überall“. Der Reiter bestimmt das Publikum, der 5-km-Schalter ist weg (Daria, 01.12.2026) */
+  localOnly = false,
 ): { fields: ReactNode; button: ReactNode } {
   const { beforeAfter } = useStore();
   const own = useComposeContent();
   const { photo, setPhoto, title, setTitle, text: beforeText, setText: setBeforeText } = shared ?? own;
   const [showErrors, setShowErrors] = useState(false);
   const [busy, setBusy] = useState(false);
-  // Nur im Kiez, nicht in „Überall“ (Daria, 29.10.2026)
-  const [localOnly, setLocalOnly] = useState(false);
   // „Sehr privat“ (Daria, 15.11.2026)
   const [veryPrivate, setVeryPrivate] = useState(false);
-  // Weiterposten nach dem Nachher (Daria, 2026-11-16); nur öffentlich, ohne 5-km-Grenze, nicht „Sehr privat“
+  // Weiterposten nach dem Nachher (Daria, 2026-11-16); nur öffentlich, nicht „Sehr privat“.
+  // Auch aus dem Kiez: Die Grenze gilt nur für den Feed „Überall“ (Daria, 01.12.2026)
   const [crosspostOff, setCrosspostOff] = useState<LivePlatform[]>([]);
-  const canCrosspost = !groupId && !isPrivate && !localOnly && !veryPrivate;
+  const canCrosspost = !groupId && !isPrivate && !veryPrivate;
   const titleField = useNudge();
   // Foto oder Überschrift, mindestens eins (Daria, 2026-11-16)
   const missingBoth = !photo && !title.trim();
@@ -197,14 +198,6 @@ export function useBeforeAfterStartForm(
         tooLong={showErrors && textTooLong}
         mentions={isPrivate ? false : { groupId }}
       />
-      {!groupId && !isPrivate ? (
-        <SwitchRow
-          label="Auf einen Umkreis von 5 km begrenzen"
-          description="Dann sehen den Beitrag nur Menschen in Deinem Kiez, nicht in „Überall“. Wer den Link bekommt, kann ihn trotzdem öffnen."
-          value={localOnly}
-          onValueChange={setLocalOnly}
-        />
-      ) : null}
       <VeryPrivateSwitch value={veryPrivate} onChange={setVeryPrivate} />
       {canCrosspost ? (
         <CrosspostRow

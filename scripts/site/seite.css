@@ -430,8 +430,8 @@ button { font: inherit; color: inherit; }
 .mehr-karte { display: grid; grid-template-rows: auto auto 1fr auto; gap: 14px; text-align: start; padding: 24px;
   border: 1px solid transparent; border-image: var(--hand-flaeche-1) 16 fill / 16px; background: none; color: var(--text); font: inherit; cursor: pointer;
   transition: transform 560ms var(--barrier); }
-.mehr-karte:nth-child(2) { border-image-source: var(--hand-flaeche-2); }
-.mehr-karte:nth-child(3) { border-image-source: var(--hand-flaeche-3); }
+.mehr-karte:nth-child(3n+2) { border-image-source: var(--hand-flaeche-2); }
+.mehr-karte:nth-child(3n) { border-image-source: var(--hand-flaeche-3); }
 .mehr-karte:hover, .mehr-karte:focus-visible { transform: rotate(-.6deg); }
 .mehr-karte:active { transform: scale(.98); }
 .mehr-karte > b { font: 500 20px/1.2 var(--display); letter-spacing: -.01em; }
@@ -464,6 +464,62 @@ button { font: inherit; color: inherit; }
 .mehr-rang li > b { font-variant-numeric: tabular-nums; }
 .mehr-rang .mehr-avatar { width: 28px; height: 28px; font-size: 13px; border: 0; background: var(--a); color: var(--text); }
 .mehr-rang li.is-ich { background: var(--senf); }
+/* Zweite Reihe (2026-11-30): Stapel, Konten, Hell oder dunkel. Zettel in den Farben der Routine im Look Kiez
+   (src/theme/tokens.ts): Aufgabe #FFF1B8 mit Tinte als Kante, bei Nacht #DDCB82 auf Grund #37342C mit gestrichelter Kante.
+   Aufgaben auf einem Stapel in Flieder #C9C9FF (routine.stack, #675) */
+.mehr-zettel { position: absolute; left: 12px; right: 12px; display: flex; flex-direction: column; gap: 2px; padding: 9px 12px 14px;
+  background: #FFF1B8; border: 1px solid var(--text); border-radius: 4px; color: var(--text); font: 500 15px/1.25 var(--display); }
+.mehr-zettel small { color: #4A4B57; font: 400 12px/1.3 var(--sans); }
+.mehr-stapel { padding: 10px 12px; }
+.mehr-stapel .mehr-zettel { background: #C9C9FF; }
+.mehr-stapel-kopf { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 500; line-height: 20px; }
+.mehr-stapel-kopf i { width: 8px; height: 8px; border-radius: 50%; background: #C9C9FF; }
+.mehr-stapel-kopf small { color: var(--muted); font-size: 13px; font-weight: 400; font-variant-numeric: tabular-nums; }
+/* --d: Platz im Stapel (0 oben). Darunter liegende Zettel schauen unten heraus, leicht gedreht wie in der App */
+.mehr-stapel .mehr-zettel { --d: calc(var(--z) - var(--weg, 0)); top: 40px; z-index: calc(10 - var(--z));
+  transform: translateY(calc(var(--d) * 10px)) scale(calc(1 - var(--d) * .035)) rotate(calc(var(--d) * .9deg - .4deg));
+  transition: transform 560ms var(--barrier), opacity 300ms; }
+.mehr-stapel .mehr-zettel[data-z="0"] { --z: 0; } .mehr-stapel .mehr-zettel[data-z="1"] { --z: 1; } .mehr-stapel .mehr-zettel[data-z="2"] { --z: 2; }
+.mehr-stapel .mehr-zettel.is-weg { transform: translate(115%, -6px) rotate(9deg); opacity: 0; }
+/* „Nur abhaken“ läuft voll: Spur in Tinte zu 12 %, Füllung in Tinte, danach der Haken */
+.mehr-zettel-spur { position: absolute; inset-inline: 12px 44px; bottom: 7px; height: 3px; border-radius: 2px; background: rgba(13,14,25,.12); overflow: hidden; opacity: 0; transition: opacity 200ms; }
+.mehr-zettel-spur::after { content: ''; position: absolute; inset: 0; background: var(--text); transform: scaleX(0); transform-origin: left; }
+[dir="rtl"] .mehr-zettel-spur::after { transform-origin: right; }
+.mehr-zettel.is-laeuft .mehr-zettel-spur { opacity: 1; }
+.mehr-zettel.is-laeuft .mehr-zettel-spur::after { transform: scaleX(1); transition: transform 1500ms linear; }
+.mehr-zettel::after { content: '✓'; position: absolute; inset-inline-end: 10px; bottom: 6px; width: 22px; height: 22px; border-radius: 50%;
+  background: var(--text); color: var(--on-accent); font: 500 13px/22px var(--sans); text-align: center; transform: scale(0); }
+.mehr-zettel.is-laeuft::after { transform: scale(1); transition: transform 300ms var(--barrier) 1500ms; }
+.mehr-nacht .mehr-zettel::after { content: none; }
+.mehr-icon-konten span { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--a);
+  border: 1.5px solid var(--text); font: 500 12px/1 var(--display); color: var(--text); }
+.mehr-icon-konten { grid-auto-flow: column; }
+.mehr-icon-konten span + span { margin-inline-start: -9px; }
+.mehr-konten { display: flex; flex-direction: column; justify-content: center; gap: 6px; padding: 10px 12px; }
+.mehr-konten .mehr-rang { padding: 0; }
+.mehr-konten .mehr-rang li { min-height: 38px; }
+/* Push von oben: nimmt erst Platz ein, wenn er da ist, damit er keine Zeile verdeckt */
+.mehr-push { display: block; flex-shrink: 0; max-height: 0; white-space: nowrap; text-overflow: ellipsis; margin-bottom: -6px; padding: 0 12px; overflow: hidden; border: 1px solid transparent; border-radius: 10px;
+  background: var(--surface-hover); font-size: 13px; line-height: 1.3; opacity: 0; transform: translateY(-12px);
+  transition: max-height 400ms var(--barrier), padding 400ms var(--barrier), margin 400ms var(--barrier), opacity 250ms, transform 400ms var(--barrier); }
+.mehr-push b { font-weight: 500; }
+.mehr-push.is-da { max-height: 34px; margin-bottom: 0; padding: 7px 12px; border-color: var(--line); opacity: 1; transform: none; box-shadow: 0 6px 14px -8px var(--schatten); }
+.mehr-nacht { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; padding: 14px 12px;
+  transition: background-color 400ms, border-color 400ms; }
+.mehr-nacht .mehr-zettel { position: relative; left: auto; right: auto; align-self: stretch; transform: rotate(-.4deg); transition: background-color 400ms, border-color 400ms; }
+.mehr-schalter { display: inline-flex; padding: 3px; border: 1px solid var(--text); border-radius: 999px; transition: border-color 400ms; }
+.mehr-schalter i { padding: 5px 11px; white-space: nowrap; border-radius: 999px; font: 400 12px/1.2 var(--sans); color: var(--muted); transition: background-color 400ms, color 400ms; }
+.mehr-schalter i.is-an { background: var(--text); color: var(--on-accent); font-weight: 500; }
+/* Kiez bei Nacht: Grund #37342C mit etwas Korn, Schrift #E9E6DD, Zettel #DDCB82 */
+.mehr-nacht.is-dunkel { background-color: #37342C; border-color: #636058;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='k'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23k)'/%3E%3C/svg%3E"); }
+.mehr-nacht.is-dunkel .mehr-schalter { border-color: #E9E6DD; }
+.mehr-nacht.is-dunkel .mehr-schalter i { color: #BEBBB1; }
+.mehr-nacht.is-dunkel .mehr-schalter i.is-an { background: #E9E6DD; color: #0D0E19; }
+.mehr-nacht.is-dunkel .mehr-zettel { background: #DDCB82; border-style: dashed; }
+@media (prefers-reduced-motion: reduce) { .mehr-stapel .mehr-zettel, .mehr-zettel-spur::after, .mehr-zettel::after, .mehr-push, .mehr-nacht, .mehr-nacht * { transition: none !important; } }
+/* Zwischen Handy und Desktop zwei Spalten: Bei drei waren die Karten zu schmal für die Bühnen (2026-11-30) */
+@media (max-width: 1040px) { .mehr-karten { grid-template-columns: repeat(2, 1fr); } }
 @media (max-width: 760px) { .mehr-karten { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { .mehr-flug, .mehr-blase { animation: none; } }
 .leute { padding: 64px 0 40px; background: var(--rosa-flaeche); }

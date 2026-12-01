@@ -9,6 +9,7 @@ import { NavigationBar } from '../../components/NavigationBar';
 import { Notice } from '../../components/Content';
 import { AUTO_CHECK_MS, clearAutoCheck, isAutoCheckArmed } from '../../data/autoCheck';
 import { capitalize, finishStartedPost, goalOf, loadReminders, markReminderDone, setRoutinePost, type Reminder } from '../../data/reminders';
+import { bumpRoutine } from '../../data/routineView';
 import { t } from '../../data/texts';
 import { useGoBack } from '../../lib/goBack';
 import { themed, color, space, groundStyle } from '../../theme/tokens';
@@ -21,7 +22,8 @@ import { useLook } from '../../theme/look';
  * ohne abzuhaken. Danach steht hier „Fertig – mit Post“: Es hakt ab, hängt die Erledigung an die Me-Challenge und
  * öffnet das Nachher. „Nur abhaken“ geht immer. Den Strich für die Woche gibt es erst mit Fertig oder Abhaken.
  * Seit 2026-11-30 (Daria): Wer ohne Post fertig ist, muss nicht noch einmal tippen. Kommt man frisch von „Erledigt“ auf
- * der Karte, läuft „Nur abhaken“ in `AUTO_CHECK_MS` voll und hakt dann von selbst ab (siehe `useAutoCheck`).
+ * der Karte, läuft „Nur abhaken“ in `AUTO_CHECK_MS` voll und hakt dann von selbst ab (siehe `useAutoCheck`). Seit
+ * 2026-12-01 hakt auch das Verlassen der Seite in dieser Zeit ab; „Doch nicht, ist noch offen“ lässt die Aufgabe offen.
  */
 /** Gehört zu „Me & Myself“: gelb wie die Routine (Daria, 2026-11-13) */
 export default function ReminderDoneScreen() {
@@ -49,7 +51,7 @@ function ReminderDone() {
   }, [id]);
 
   // Nicht nach „Starten (mit Post)“: Wer schon ein Vorher gepostet hat, will das Nachher zeigen
-  const auto = useAutoCheck(armed && !!reminder && !reminder.startedChallengeId && !failed, () => finish(false));
+  const auto = useAutoCheck(armed && !!reminder && !reminder.startedChallengeId && !failed, () => finish(false), checkOnLeave);
 
   // Starten: Vorher posten, noch nicht abhaken. Das Erstellen-Blatt öffnet sich als Me-Challenge.
   const start = () => {
@@ -62,6 +64,18 @@ function ReminderDone() {
 
   // Ein Abhaken je Besuch: Knopf und Wartezeit können nicht beide zählen
   const sent = useRef(false);
+  // Seite verlassen, während die Wartezeit läuft (Daria, 2026-12-01): nur speichern, die Seite ist schon weg
+  function checkOnLeave() {
+    if (!reminder || sent.current) return;
+    sent.current = true;
+    // Die Liste lädt beim Zurückkommen oft schneller, als gespeichert ist: danach noch einmal auf Zuruf
+    void markReminderDone(reminder.id).then(bumpRoutine);
+  }
+  // „Doch nicht, ist noch offen“ (Daria, 2026-12-01): kein Haken, zurück zur Liste
+  const keepOpen = () => {
+    auto.stop();
+    goBack();
+  };
   async function finish(post: boolean) {
     if (!reminder || sent.current) return;
     sent.current = true;
@@ -118,8 +132,10 @@ function ReminderDone() {
                   <Button label="Starten (mit Post)" icon="camera" busy={busy === 'start'} disabled={!!busy} onPress={start} />
                 )}
                 <Button label="Nur abhaken" variant="secondary" busy={busy === 'check'} disabled={!!busy} onPress={() => finish(false)} progress={auto.running ? auto.progress : undefined} />
+                {/* Leise wie ein Nebenweg (Daria, 2026-12-01, „leiser Button“) */}
+                {auto.running ? <Button label="Doch nicht, ist noch offen" variant="ghost" onPress={keepOpen} /> : null}
                 {auto.running ? (
-                  <Notice message={t('Ohne Post wird es in {n} Sekunden abgehakt.', { n: AUTO_CHECK_MS / 1000 })} action={{ label: 'Anhalten', onPress: auto.stop }} />
+                  <Notice message={t('Ohne Post wird es in {n} Sekunden abgehakt, auch wenn Du die Seite verlässt.', { n: AUTO_CHECK_MS / 1000 })} />
                 ) : null}
                 {failed ? <Notice variant="warning" message="Abhaken hat nicht geklappt. Versuch es bitte noch einmal." /> : null}
               </View>
@@ -132,30 +148,30 @@ function ReminderDone() {
 }
 
 /**
- * Wartezeit bis zum Abhaken von selbst (Daria, 2026-11-30). Sie läuft nur, solange die Seite vorn und die App offen ist:
- * Wechselt man in eine andere App, schließt sie oder geht zurück, wird nichts abgehakt. Kommt man zurück auf die Seite,
- * beginnt sie von vorn. `stop` hält sie für diesen Besuch ganz an („Anhalten“ oder ein Knopf).
+ * Wartezeit bis zum Abhaken von selbst (Daria, 2026-11-30). Wer die Seite verlässt, während sie läuft, hat den Haken
+ * trotzdem (Daria, 2026-12-01): Zurück, eine andere Seite, eine andere App oder die App schließen hakt sofort ab
+ * (`onLeave`). Nur `stop` („Doch nicht, ist noch offen“, „Starten (mit Post)“ oder ein Knopf) beendet sie ohne Haken.
  */
-function useAutoCheck(enabled: boolean, onDone: () => void) {
+function useAutoCheck(enabled: boolean, onDone: () => void, onLeave: () => void) {
   const progress = useRef(new Animated.Value(0)).current;
   const [stopped, setStopped] = useState(false);
-  const [active, setActive] = useState(AppState.currentState === 'active');
-  const [focused, setFocused] = useState(true);
   const done = useRef(onDone);
   done.current = onDone;
+  const leave = useRef(onLeave);
+  leave.current = onLeave;
 
-  useEffect(() => {
-    const sub = AppState.addEventListener('change', (s) => setActive(s === 'active'));
-    return () => sub.remove();
+  const running = enabled && !stopped;
+  // Für das Verlassen zählt der Stand ohne Umweg über React: `stop` gilt sofort, auch wenn gleich danach navigiert wird
+  const live = useRef(false);
+  live.current = running;
+  const stoppedNow = useRef(false);
+  const leaveNow = useCallback(() => {
+    if (!live.current || stoppedNow.current) return;
+    stoppedNow.current = true;
+    clearAutoCheck();
+    leave.current();
   }, []);
-  useFocusEffect(
-    useCallback(() => {
-      setFocused(true);
-      return () => setFocused(false);
-    }, []),
-  );
 
-  const running = enabled && !stopped && active && focused;
   useEffect(() => {
     progress.setValue(0);
     if (!running) return;
@@ -164,6 +180,8 @@ function useAutoCheck(enabled: boolean, onDone: () => void) {
     // Der Zeitgeber entscheidet, nicht das Ende der Animation: Die läuft bei „weniger Bewegung“ oder im Hintergrund
     // nicht verlässlich zu Ende.
     const id = setTimeout(() => {
+      if (stoppedNow.current) return;
+      stoppedNow.current = true;
       clearAutoCheck();
       done.current();
     }, AUTO_CHECK_MS);
@@ -173,10 +191,24 @@ function useAutoCheck(enabled: boolean, onDone: () => void) {
     };
   }, [running, progress]);
 
-  // Verlassen der Seite verbraucht die Marke: Vor und Zurück im Browser starten keine zweite Wartezeit
-  useEffect(() => clearAutoCheck, []);
+  // Andere App oder App schließen: Das Betriebssystem meldet vorher „Hintergrund“
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (s) => s === 'background' && leaveNow());
+    return () => sub.remove();
+  }, [leaveNow]);
+  // Andere Seite davor oder zurück
+  useFocusEffect(useCallback(() => leaveNow, [leaveNow]));
+  // Verlassen verbraucht die Marke: Vor und Zurück im Browser starten keine zweite Wartezeit
+  useEffect(
+    () => () => {
+      leaveNow();
+      clearAutoCheck();
+    },
+    [leaveNow],
+  );
 
   const stop = useCallback(() => {
+    stoppedNow.current = true;
     clearAutoCheck();
     setStopped(true);
   }, []);

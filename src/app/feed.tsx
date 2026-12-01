@@ -50,7 +50,7 @@ import { AudienceHint, useAudienceHint } from '../components/AudienceHint';
 import { GearsLoader } from '../components/GearsLoader';
 import { SurveyOverlay, useSurveyPrompt } from '../components/SurveyOverlay';
 import { TAB_BAR_HEIGHT, TAB_BAR_SPACE, TabBar, tabBarBottom } from '../components/TabBar';
-import { useCalendarAvailable, useRoutineEnabled, useRoutineIsStandard } from '../data/routine';
+import { useCalendarOn, useRoutineEnabled, useRoutineIsStandard } from '../data/routine';
 import { useRequireKiez } from '../data/kiez';
 import { challengeTypes, isTypeActive, useModes, usePostsShown } from '../data/features';
 import { salutation } from '../data/format';
@@ -60,7 +60,7 @@ import { isModerator } from '../data/remote';
 import { runningBeforeAfter, topChallenges as pickTopChallenges, useStore } from '../data/store';
 import { RunningBeforeAfter } from '../components/BeforeAfterTimer';
 import { useFeedViews } from '../data/seen';
-import type { Challenge } from '../data/types';
+import { editsDirectly, type Challenge } from '../data/types';
 import { forgetMove, MOVE_LINK, useMovedPosts } from '../data/movedPosts';
 import { Notice } from '../components/Content';
 import { color, motion, space } from '../theme/tokens';
@@ -201,7 +201,7 @@ export default function FeedScreen() {
   const routineData = useRoutineData();
   const routineView = useRoutineDesktopView();
   const crosspostOn = useCrosspostEnabled();
-  const calendarOn = useCalendarAvailable();
+  const calendarOn = useCalendarOn();
   const calendarStep = () => setCalendarLevel(getCalendarLevel() + 1);
   const calendarBack = () => setCalendarLevel(0);
   const showCalendar = (show: boolean) => setCalendarLevel(show ? Math.max(1, getCalendarLevel()) : 0);
@@ -419,12 +419,12 @@ export default function FeedScreen() {
   );
 
   const openChallenge = useCallback((id: string) => router.push(`/challenge/${id}`), [router]);
-  // Zahnrad am eigenen Post: die Einstellungen genau dieses Posts (Daria, 2026-11-29: „nicht zu einem anderen Feed mit
-  // weiteren Bildern“). Bearbeiten geht, solange niemand angenommen hat (challenge/[id]/edit). Danach bleibt
-  // „Meine Posts“ mit dieser Karte im Fokus, dort stehen Ansehen und Löschen.
+  // Knopf am eigenen Post: genau dieser Post (Daria, 2026-11-29: „nicht zu einem anderen Feed mit weiteren Bildern“).
+  // Stift ins Formular, solange niemand angenommen hat (challenge/[id]/edit). Danach Zahnrad zu „Meine Posts“ mit
+  // dieser Karte im Fokus, dort stehen Ansehen und Löschen (editsDirectly).
   const openManage = useCallback(
     (c: Challenge) =>
-      c.status === 'open' && !c.assigneeId
+      editsDirectly(c)
         ? router.push(`/challenge/${c.id}/edit`)
         : router.push({ pathname: '/manage', params: { fokus: c.id } }),
     [router],
@@ -1365,6 +1365,7 @@ export default function FeedScreen() {
             <ComposeSheet
               key={composeKey}
               target={composeTarget}
+              nearby={tab === 'nearby'}
               onDone={() => closeCompose(true)}
               placeConfirmed={placeTouched || modes.visible.length < 2}
               groups={groups}

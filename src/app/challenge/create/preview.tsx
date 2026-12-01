@@ -176,10 +176,10 @@ export default function CreatePreview() {
             veryPrivate: draft.veryPrivate,
             photoText: photoTextInput(draft) ?? undefined,
           });
-      // Weiterposten (Daria, 05.11.2026): nur öffentliche Posts ohne 5-km-Grenze, im Hintergrund.
+      // Weiterposten (Daria, 05.11.2026): nur öffentliche Posts, im Hintergrund. Auch Posts nur im Kiez (Daria, 01.12.2026).
       // Fehler stehen in crosspost_posts und stören das Veröffentlichen nicht.
       // Text-Posts gehen noch nicht weiter (Export kommt in Teil 2)
-      if (crosspost && !draft.private && !draft.veryPrivate && !draft.localOnly && !isText) {
+      if (crosspost && !draft.private && !draft.veryPrivate && !isText) {
         loadCrosspostSelection()
           // Im Erstellen-Blatt abgewählte Plattformen bleiben bei diesem Post aus (Daria, 13.11.2026)
           .then((platforms) => crosspostChallenge(id, platforms.filter((p) => !draft.crosspostOff?.includes(p))))

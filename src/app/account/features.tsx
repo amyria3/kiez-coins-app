@@ -4,8 +4,12 @@ import { CalendarSettings } from '../../components/CalendarSettings';
 import { CrosspostSwitches } from '../../components/CrosspostSwitches';
 import { FeatureSwitches } from '../../components/FeatureSwitches';
 import { SubScreen } from '../../components/Screen';
-import { useCrosspostEnabled } from '../../data/crosspost';
-import { useCalendarAvailable } from '../../data/routine';
+import { SwitchRow } from '../../components/Form';
+import { useCrosspostAvailable, useCrosspostEnabled } from '../../data/crosspost';
+import { setExtraShown, useExtrasShown } from '../../data/features';
+import { useCalendarAvailable, useCalendarOn } from '../../data/routine';
+import { useShowcaseEnabled } from '../../data/showcase';
+import { useStore } from '../../data/store';
 import { useGoBack } from '../../lib/goBack';
 import { useLook } from '../../theme/look';
 
@@ -18,10 +22,16 @@ import { useLook } from '../../theme/look';
 export default function FeaturesScreen() {
   useLook();
   const goBack = useGoBack();
+  const { currentUserId } = useStore();
   // Weiterposten: für alle erst nach Freigabe, für Moderatorinnen schon zum Testen (Daria, 05.11.2026)
+  const crosspostAvailable = useCrosspostAvailable();
   const crosspost = useCrosspostEnabled();
   // Feature `kalender`
-  const calendar = useCalendarAvailable();
+  const calendarAvailable = useCalendarAvailable();
+  const calendar = useCalendarOn();
+  // Eigenes Schaufenster mit Visitenkarte (Daria, 01.12.2026): dieselbe Frage wie in der Einführung
+  const showcaseAvailable = useShowcaseEnabled();
+  const showcaseWanted = useExtrasShown().schaufenster;
   return (
     <SubScreen title="Funktionen" navigation="back" onLeadingPress={goBack}>
       <Explanation
@@ -30,17 +40,40 @@ export default function FeaturesScreen() {
       />
       <FeatureSwitches>
         {/* Jede Plattform mit eigenem Schalter, die Einrichtung öffnet sich darunter (Daria, 2026-11-09) */}
-        {crosspost ? (
-          <Section id="weiterposten">
-            <FieldGroup heading label="Weiterposten">
-              <CrosspostSwitches />
+        {/* Schalter für die ganze Funktion (Daria, 01.12.2026): Wer in der Einführung „Nein, danke“ sagt, schaltet sie hier wieder ein */}
+        {showcaseAvailable ? (
+          <Section id="schaufenster">
+            <FieldGroup heading label="Schaufenster">
+              <SwitchRow
+                label="Eigenes Schaufenster"
+                description="Öffentlicher Feed mit digitaler Visitenkarte, für Laden, Verein oder Club."
+                value={showcaseWanted}
+                onValueChange={(v) => currentUserId && setExtraShown(currentUserId, 'schaufenster', v)}
+              />
             </FieldGroup>
           </Section>
         ) : null}
-        {calendar ? (
+        {crosspostAvailable ? (
+          <Section id="weiterposten">
+            <FieldGroup heading label="Weiterposten">
+              <SwitchRow
+                label="Weiterposten nutzen"
+                value={crosspost}
+                onValueChange={(v) => currentUserId && setExtraShown(currentUserId, 'weiterposten', v)}
+              />
+              {crosspost ? <CrosspostSwitches /> : null}
+            </FieldGroup>
+          </Section>
+        ) : null}
+        {calendarAvailable ? (
           <Section id="kalender">
             <FieldGroup heading label="Kalender">
-              <CalendarSettings />
+              <SwitchRow
+                label="Kalender nutzen"
+                value={calendar}
+                onValueChange={(v) => currentUserId && setExtraShown(currentUserId, 'kalender', v)}
+              />
+              {calendar ? <CalendarSettings /> : null}
             </FieldGroup>
           </Section>
         ) : null}

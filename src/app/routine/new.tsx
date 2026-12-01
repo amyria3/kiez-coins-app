@@ -2,6 +2,8 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import { ReminderForm } from '../../components/routine/ReminderForm';
 import { SubScreen } from '../../components/Screen';
+import { capitalize } from '../../data/reminders';
+import { t } from '../../data/texts';
 import { useGoBack } from '../../lib/goBack';
 import { useLook } from '../../theme/look';
 
@@ -32,8 +34,10 @@ export function NewReminder({ editId }: { editId?: string } = {}) {
       day={tag}
       stack={stapel}
       onSaved={() => router.back()}
-      shell={({ fields, save }) => (
-        <SubScreen title={editId ? 'Erinnerung bearbeiten' : 'Neue Erinnerung'} navigation="close" onLeadingPress={goBack} actions={save}>
+      shell={({ fields, save, copyOfWant }) => (
+        // Kopie (Daria, 2026-11-30): Der Titel sagt, wovon. Das Feld „Ich will …“ bleibt der Titel der Karte, der
+        // Kater baut ihn in seine Sätze ein.
+        <SubScreen title={editId ? 'Erinnerung bearbeiten' : copyOfWant ? t('Kopie von „{want}“', { want: capitalize(copyOfWant) }) : 'Neue Erinnerung'} navigation="close" onLeadingPress={goBack} actions={save}>
           {fields}
         </SubScreen>
       )}

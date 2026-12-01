@@ -198,7 +198,7 @@ export function pillPath(width: number, height: number, inset = 0): string {
 // Seite hinter der App und Statusleiste der PWA in den Farben des Looks (public/index.html setzt das Kiez-Grau).
 // Erst nach der Startanimation, deren Grund in jedem Look dunkel ist (Daria, 2026-11-28); _layout.tsx ruft das mit
 // den Tokens auf (`page` in tokens.ts), damit die Farben nur an einer Stelle stehen.
-export function paintLookPage(page: { ground: string; ink: string; scheme: 'light' | 'dark'; grain?: string }) {
+export function paintLookPage(page: { ground: string; ink: string; scheme: 'light' | 'dark'; grain?: string; grainSize?: string }) {
   if (!appLook.isLight || typeof document === 'undefined') return;
   const root = document.documentElement.style;
   root.backgroundColor = page.ground;
@@ -209,6 +209,8 @@ export function paintLookPage(page: { ground: string; ink: string; scheme: 'ligh
   if (document.body) {
     document.body.style.backgroundColor = page.ground;
     document.body.style.backgroundImage = page.grain ?? '';
+    document.body.style.backgroundSize = page.grainSize ?? '';
+    document.body.style.backgroundAttachment = page.grain ? 'fixed' : '';
   }
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', page.ground);
   document
