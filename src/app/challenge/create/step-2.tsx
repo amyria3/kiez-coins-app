@@ -140,7 +140,7 @@ export default function CreateStep2() {
           question="Wer sieht diesen Post?"
           answer={
             draft.localOnly
-              ? 'Alle in Deinem Kiez, im Umkreis von 5 km. In „Überall“ steht er nicht. Das kannst Du später im Menü des Posts ändern.'
+              ? 'Alle im Umkreis von 5 km um den Ort des Posts. In „Überall“ steht er nicht. Das kannst Du später im Menü des Posts ändern.'
               : 'Alle, die KiezCoins nutzen, in „Überall“ und in ihrem Kiez. Das kannst Du später im Menü des Posts ändern.'
           }
         />
