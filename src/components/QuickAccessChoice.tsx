@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { setQuickAccess, useQuickAccess, type QuickAccess } from '../data/features';
-import { myShowcases } from '../data/showcase';
+import { hasDigitalCard, myShowcases } from '../data/showcase';
 import { useStore } from '../data/store';
 import { loadOwnTeamCard } from '../data/teamCards';
 import { t } from '../data/texts';
@@ -33,8 +33,9 @@ export function QuickAccessChoice() {
       const out: Choice[] = list.flatMap((s, i) => {
         const of = many ? ` (${s.name})` : '';
         const items: Choice[] = [{ quick: { kind: 'showcase', id: s.id }, label: many ? t('Schaufenster {name}', { name: s.name }) : t('Dein Schaufenster') }];
-        if (s.visibility === 'public' && s.switches.online) items.push({ quick: { kind: 'card', id: s.id }, label: t('Digitale Visitenkarte') + of });
-        if (cards[i]) items.push({ quick: { kind: 'person', id: s.id }, label: t('Deine Visitenkarte') + of });
+        // Karten nur, wenn es sie gibt (hasDigitalCard: öffentlich, online, Karte an)
+        if (hasDigitalCard(s)) items.push({ quick: { kind: 'card', id: s.id }, label: t('Digitale Visitenkarte') + of });
+        if (cards[i] && hasDigitalCard(s)) items.push({ quick: { kind: 'person', id: s.id }, label: t('Deine Visitenkarte') + of });
         return items;
       });
       if (alive) setChoices(out);

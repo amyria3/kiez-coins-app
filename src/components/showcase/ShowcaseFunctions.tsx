@@ -11,6 +11,7 @@ import {
   setBookingUrl,
   setFriendRequestsSwitch,
   setPaymentLinks,
+  setShowcaseCard,
   setShowcaseFunction,
   setShowcaseVisibility,
   type Showcase,
@@ -94,11 +95,14 @@ export function ShowcaseFunctions({ showcase: s, onOpenInvite, onChanged }: { sh
   const [paymentSetup, setPaymentSetup] = useState(false);
   const [savingPayments, setSavingPayments] = useState(false);
   const [failed, setFailed] = useState(false);
+  // Digitale Visitenkarte an (Migration 20261201001000); undefined, solange die Migration fehlt: dann kein Schalter
+  const [card, setCard] = useState<boolean | undefined>(s.switches.karte);
   const visibilityRow = useRef<View>(null);
   const online = s.switches.online;
   const isPublic = visibility === 'public';
 
   useEffect(() => setVisibility(s.visibility), [s.visibility]);
+  useEffect(() => setCard(s.switches.karte), [s.switches.karte]);
   useFocusEffect(
     useCallback(() => {
       loadShowcaseFunctions(s.id).then(setFn, () => setFn(null));
@@ -143,6 +147,10 @@ export function ShowcaseFunctions({ showcase: s, onOpenInvite, onChanged }: { sh
   };
   const toggle = (key: keyof Functions, on: boolean) =>
     fn && attempt(() => setFn({ ...fn, [key]: on }), () => setFn((cur) => (cur ? { ...cur, [key]: !on } : cur)), () => setShowcaseFunction(s.id, key, on));
+  // Karte an oder aus: danach lädt die Seite neu, damit die Abschnitte zur Visitenkarte erscheinen oder verschwinden
+  const toggleCard = async (on: boolean) => {
+    if (await attempt(() => setCard(on), () => setCard(!on), () => setShowcaseCard(s.id, on))) onChanged();
+  };
   const toggleFriends = (on: boolean) => attempt(() => setFriends(on), () => setFriends(!on), () => setFriendRequestsSwitch(s.id, on));
   // Ein Schalter mit Einrichtung ist erst an, wenn sie fertig ist (Daria, 2026-11-24, wie beim Weiterposten).
   // Einschalten öffnet die Einrichtung, Ausschalten schließt sie.
@@ -256,6 +264,23 @@ export function ShowcaseFunctions({ showcase: s, onOpenInvite, onChanged }: { sh
                   answer="Auf Deiner Seite im Web steht bei den Terminen „Kalender abonnieren“. Wer abonniert, bekommt jeden neuen Termin von selbst in den eigenen Kalender. Schaltest Du das Abo aus, verschwindet der Knopf, und auch bestehende Abos bekommen keine neuen Termine mehr."
                 />
               </SwitchRow>
+              {/* Digitale Visitenkarte an oder aus (Daria, 2026-12-01: „Nicht jede Gruppe braucht eine digitale
+                  Visitenkarte“). Wie Google und Kalender-Abo nur mit „Für alle sichtbar“, sonst gibt es keine Karte. */}
+              {card !== undefined ? (
+                <SwitchRow
+                  label="Digitale Visitenkarte"
+                  description={
+                    !online
+                      ? 'Geht nur, solange Dein Schaufenster online ist.'
+                      : card
+                        ? 'Im Kopf Deines Schaufensters steht „Digitale Visitenkarte“. Die Karte gibt es in der App und im Web, auch für Dein Team.'
+                        : 'Keine Digitale Visitenkarte, weder in der App noch im Web. Links und QR-Codes zur Karte führen auf Deine Seite und gelten wieder, sobald Du sie einschaltest.'
+                  }
+                  value={card}
+                  onValueChange={toggleCard}
+                  disabled={!online}
+                />
+              ) : null}
             </>
           ) : null}
         </SwitchRow>

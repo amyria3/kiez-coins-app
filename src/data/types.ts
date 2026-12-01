@@ -246,6 +246,14 @@ export type Group = {
   /** Eine Zeile unter dem Namen, höchstens 80 Zeichen (Daria, 2026-11-17, Migration 20261117000100) */
   motto?: string;
   /**
+   * Schaufenster an (Daria, 2026-12-01: „Nicht jede Gruppe braucht ein Schaufenster“, Migration 20261201001000). Aus: Die
+   * Gruppe legt keins an, ein bestehendes ist offline und steht nicht mehr auf der Gruppenseite. Nichts wird gelöscht.
+   * Fehlt, solange die Migration aussteht; dann gibt es den Schalter nicht.
+   */
+  showcaseOn?: boolean;
+  /** Seit wann aus; nach 120 Tagen löscht die Datenbank das Schaufenster samt Posts und Terminen (SHOWCASE_KEEP_DAYS) */
+  showcaseOffAt?: string;
+  /**
    * Beim Anlegen eines Schaufensters entstanden (Migration 20261129000400). Steht in den Listen wie jede Gruppe; solange
    * die Gründer:in darin allein ist, zählt sie nicht zur Grenze von 10 Gruppen (countsTowardLimit).
    */

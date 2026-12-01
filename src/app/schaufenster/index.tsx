@@ -18,7 +18,7 @@ import { ShowcaseFunctions } from '../../components/showcase/ShowcaseFunctions';
 import { ShowcaseSettingsRows, type SettingsArea } from '../../components/showcase/ShowcaseSettingsRows';
 import { useAuth } from '../../data/auth';
 import { loadOwnProfile } from '../../data/remote';
-import { createShowcase, handleFromShowcase, myShowcases, showcasePublicLink, type Showcase } from '../../data/showcase';
+import { createShowcase, handleFromShowcase, hasDigitalCard, myShowcases, showcasePublicLink, type Showcase } from '../../data/showcase';
 import { useStore } from '../../data/store';
 import { t } from '../../data/texts';
 import { supabase } from '../../lib/supabase';
@@ -399,7 +399,7 @@ function Mine({ header, compactHeader }: { header: React.ReactNode; compactHeade
           {/* Digitale Visitenkarte: dieselbe Komponente wie unter schaufenster/[id]/visitenkarte, mit Adresse, Mail und
               allen Knöpfen fürs Team (Daria, 2026-11-23: „Still not the same component“). Nur bei „Alle“ und online,
               sonst gibt es die Seite im Web nicht. */}
-          {canShare(s) ? (
+          {hasDigitalCard(s) ? (
             <FieldGroup heading label="Digitale Visitenkarte">
               <BusinessCard showcase={s} viewer="team" origin="manage" />
             </FieldGroup>
@@ -409,7 +409,7 @@ function Mine({ header, compactHeader }: { header: React.ReactNode; compactHeade
           {/* Druckbare Visitenkarte (2026-11-23): eigener Abschnitt und eigener Bildschirm, damit sie nicht mit dem
               Weitergeben der digitalen Karte verwechselt wird. Auch am Handy. Der QR-Code darauf führt zur digitalen
               Karte, deshalb wie sie nur bei „Alle“ und online. */}
-          {canShare(s) ? (
+          {hasDigitalCard(s) ? (
             <FieldGroup heading label="Druckbare Visitenkarte">
               <View style={styles.list}>
                 <Explanation

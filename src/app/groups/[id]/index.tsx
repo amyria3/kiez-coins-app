@@ -10,7 +10,8 @@ import { useState } from 'react';
 import { GroupInvite } from '../../../components/GroupInvite';
 import { SubScreen } from '../../../components/Screen';
 import { ShowcaseLink } from '../../../components/ShowcaseLink';
-import { MAX_MEMBERS } from '../../../data/groups';
+import { MAX_MEMBERS, SHOWCASE_KEEP_DAYS } from '../../../data/groups';
+import { formatDateLong } from '../../../data/format';
 import { useStore } from '../../../data/store';
 import type { User } from '../../../data/types';
 import { themed, color, radius, space, text, shapes } from '../../../theme/tokens';
@@ -54,6 +55,20 @@ export default function GroupDetail() {
     } catch (error) {
       Alert.alert(failTitle, (error as Error).message);
     }
+  };
+
+  // Schaufenster ausschalten (Daria, 2026-12-01): sofort offline, nach 120 Tagen gelöscht. Weil am Ende Inhalte
+  // verschwinden, fragt die App vorher; Einschalten geht ohne Frage.
+  const switchShowcase = (on: boolean) => {
+    if (on) return run(() => groupApi.setShowcaseOn(group.id, true), 'Nicht gespeichert');
+    Alert.alert(
+      t('Schaufenster ausschalten?'),
+      t('Ein bestehendes Schaufenster geht sofort offline, nur die Mitglieder sehen es noch. Bleibt es {days} Tage aus, wird es mit allen Posts und Terminen gelöscht. Die Gruppe bleibt.', { days: SHOWCASE_KEEP_DAYS }),
+      [
+        { text: t('Abbrechen'), style: 'cancel' },
+        { text: t('Ausschalten'), style: 'destructive', onPress: () => run(() => groupApi.setShowcaseOn(group.id, false), 'Nicht gespeichert') },
+      ],
+    );
   };
 
   // Tippen auf ein Mitglied führt zum Profil, dort geht die Freundschaftsanfrage (Daria, 2026-11-16).
@@ -196,6 +211,24 @@ export default function GroupDetail() {
               value={showRanks}
               onValueChange={(show) => run(() => groupApi.setLeaderboard(group.id, show), 'Nicht gespeichert')}
             />
+            {/* Schaufenster an oder aus (Daria, 2026-12-01: „Nicht jede Gruppe braucht ein Schaufenster“). Aus heißt
+                offline, nicht gelöscht: Löschen steht weiter im Schaufenster unter „Einstellungen“. */}
+            {group.showcaseOn !== undefined ? (
+              <SwitchRow
+                label="Schaufenster"
+                description={
+                  group.showcaseOn
+                    ? 'Die Gruppe kann ein Schaufenster haben. Wer es sieht, stellst Du im Schaufenster ein.'
+                    : group.showcaseOffAt
+                      ? t('Kein Schaufenster. Ein bestehendes ist offline, nur die Mitglieder sehen es noch. Am {date} wird es mit allen Posts und Terminen gelöscht, außer Du schaltest es vorher wieder ein.', {
+                          date: formatDateLong(new Date(new Date(group.showcaseOffAt).getTime() + SHOWCASE_KEEP_DAYS * 86_400_000).toISOString()),
+                        })
+                      : t('Kein Schaufenster. Ein bestehendes ist offline, nur die Mitglieder sehen es noch. Nach {days} Tagen wird es mit allen Posts und Terminen gelöscht.', { days: SHOWCASE_KEEP_DAYS })
+                }
+                value={group.showcaseOn}
+                onValueChange={switchShowcase}
+              />
+            ) : null}
           </>
         ) : null}
         <QuickAccessSwitch groupId={group.id} />
