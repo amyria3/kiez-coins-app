@@ -113,33 +113,38 @@ export const DiamondIcon = memo(function DiamondIcon({
  * Rundum Luft (Rand + Linie + 1), damit keine Fläche mit `overflow: hidden` den Strich kappt. `height` ist die Höhe
  * des Steins ohne Luft; `width`/`height` im Ergebnis sind die Maße mit Luft, `air` die Luft in pt.
  */
-const INK_RIM = 0.75;
 /**
- * `gid`: eigene Kennung des Verlaufs je Stein. Im Web löst der Browser `url(#d1)` auf das erste Element mit dieser id im
- * ganzen Dokument auf. Liegt das in einem versteckten Tab oder einer Seite im Stapel (display:none), zeichnet er keinen
- * Verlauf, und der Stein stand als dicker Ring ohne Farbe da (Daria, 2026-12-01: „fast schwarzer Klumpen“).
+ * Edenstein im Kiez-Look (Daria, 2026-12-01: „leg mein Icon UND deine Zeichnung einfach übereinander“): Darias
+ * Figma-Stein mit seinem Verlauf und seinen Facetten bleibt, wie er ist. Darüber liegt nur die gezeichnete Außenlinie
+ * aus edensteinLine, 1,5 pt wie jedes Icon. Der Stein wird auf die Zeichenfläche der Linie (20 × 35) gelegt und an
+ * ihr beschnitten, damit nichts über die Linie hinausragt. Keine Tinte dahinter (Daria: „Tinte dahinter lassen wir
+ * jetzt erstmal“).
+ *
+ * `gid`: eigene Kennung für Verlauf und Beschnitt je Stein. Im Web löst der Browser `url(#d1)` auf das erste Element
+ * mit dieser id im ganzen Dokument auf. Liegt das in einem versteckten Tab oder einer Seite im Stapel (display:none),
+ * zeichnet er keinen Verlauf, und der Stein stand als Ring ohne Farbe da („fast schwarzer Klumpen“).
  */
 function inkStone(variant: DiamondVariant, height: number, gid: string, lineCol: string = color.text.primary) {
   const d = edensteinLine[variant];
-  const [outer, ...facets] = [...d.svg('X', 1).matchAll(/<path d="([^"]+)"\/>/g)].map((m) => m[1]);
-  // Verlauf des Figma-Steins, auf die Zeichenfläche 20 × 35 gelegt: von unten links nach oben rechts
-  const defs = (diamondSvgs[variant].svg('X').match(/<defs>.*<\/defs>/)?.[0] ?? '').replace(`id="d${variant}"`, `id="${gid}"`).replace(
-    /x1="[^"]*" y1="[^"]*" x2="[^"]*" y2="[^"]*"/,
-    'x1="8" y1="38" x2="14" y2="-2"',
-  );
+  const outer = d.svg('X', 1).match(/<path d="([^"]+)"\/>/)?.[1] ?? '';
+  // Figma-Stein ohne die Striche daneben, Verlauf und Facetten unverändert, nur die Kennung des Verlaufs eigen
+  const src = diamondSvgs[variant].svg('STRICH').replace(/<path[^>]*fill="STRICH"[^>]*\/>/g, '');
+  const defs = (src.match(/<defs>.*<\/defs>/)?.[0] ?? '').replace(`id="d${variant}"`, `id="${gid}"`);
+  const stone = src
+    .replace(/<defs>.*<\/defs>/, '')
+    .replace(/<\/?svg[^>]*>/g, '')
+    .replace(new RegExp(`url\\(#d${variant}\\)`, 'g'), `url(#${gid})`);
+  const c = CRYSTAL_CROP[variant];
   const unit = d.height / height;
   const line = 1.5 * unit;
-  const pad = INK_RIM + line + 1;
+  const pad = line + 1;
   const outerH = height + (2 * pad) / unit;
   const outerW = ((d.width + 2 * pad) / (d.height + 2 * pad)) * outerH;
-  // Rand und Facetten in der Linienfarbe (Daria, 2026-12-01: „entweder Hintergrund und Linie weiß oder Hintergrund und Linie schwarz, aber nicht mischen“)
-  const ink = lineCol;
   const xml =
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-pad} ${-pad} ${d.width + 2 * pad} ${d.height + 2 * pad}" fill="none">${defs}` +
-    `<path d="${outer}" stroke="${lineCol}" stroke-width="${2 * (INK_RIM + line)}" stroke-linejoin="round"/>` +
-    `<path d="${outer}" fill="url(#${gid})"/>` +
-    `<path d="${outer}" stroke="${ink}" stroke-width="${2 * INK_RIM}" stroke-linejoin="round"/>` +
-    `<g stroke="${ink}" stroke-width="${line}" stroke-linecap="round" stroke-linejoin="round">${facets.map((f) => `<path d="${f}"/>`).join('')}</g></svg>`;
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-pad} ${-pad} ${d.width + 2 * pad} ${d.height + 2 * pad}" fill="none">` +
+    `${defs}<clipPath id="${gid}c"><path d="${outer}"/></clipPath>` +
+    `<g clip-path="url(#${gid}c)"><g transform="scale(${d.width / c.w} ${d.height / c.h}) translate(${-c.x} ${-c.y})">${stone}</g></g>` +
+    `<path d="${outer}" stroke="${lineCol}" stroke-width="${line}" stroke-linejoin="round"/></svg>`;
   return { xml, width: outerW, height: outerH, ratio: d.width / d.height, air: pad / unit };
 }
 
