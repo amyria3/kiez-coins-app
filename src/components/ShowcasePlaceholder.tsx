@@ -114,7 +114,10 @@ export function StandardPosts({
   kiez,
   services,
   openingHours,
+  compact = false,
 }: {
+  /** Desktop: Plakate nebeneinander und niedriger, sonst steht ein einzelnes 300 px hoch über die ganze Breite (Daria, 01.12.2026) */
+  compact?: boolean;
   name: string;
   kiez?: string;
   services?: string;
@@ -128,15 +131,15 @@ export function StandardPosts({
     .slice(0, 5);
   const rows = list.length ? list : hours;
   return (
-    <View style={styles.posters}>
-      <View style={[styles.poster, styles.posterInk]}>
+    <View style={[styles.posters, compact && styles.postersRow]}>
+      <View style={[styles.poster, styles.posterInk, compact && styles.posterCompact]}>
         <Text style={[styles.posterKicker, styles.onInk]}>Willkommen</Text>
         <Text noTranslate style={[styles.posterTitle, styles.onInk]}>
           {kiez?.trim() ? `Neu in ${kiez.trim()}.` : 'Neu im Kiez.'}
         </Text>
         <Text style={[styles.posterFoot, styles.onInk]}>{`${name} hat jetzt ein Schaufenster. Neues erscheint hier.`}</Text>
       </View>
-      {rows.length ? <ListPoster kicker={list.length ? 'Services' : 'Geöffnet'} rows={rows} numbered={!!list.length} /> : null}
+      {rows.length ? <ListPoster kicker={list.length ? 'Services' : 'Geöffnet'} rows={rows} numbered={!!list.length} style={compact && styles.posterCompact} /> : null}
     </View>
   );
 }
@@ -145,14 +148,14 @@ export function StandardPosts({
  * Die Services als gelbgrünes Plakat (Daria, 2026-11-29): Ohne Posts steht es am Handy ganz oben, vor „Gut zu wissen“,
  * statt als zweites Standard-Post weiter unten.
  */
-export function ServicesPoster({ services }: { services?: string }) {
+export function ServicesPoster({ services, style }: { services?: string; style?: StyleProp<ViewStyle> }) {
   const list: string[] = serviceItems(services ?? '');
-  return list.length ? <ListPoster kicker="Services" rows={list} numbered /> : null;
+  return list.length ? <ListPoster kicker="Services" rows={list} numbered style={style} /> : null;
 }
 
-function ListPoster({ kicker, rows, numbered }: { kicker: string; rows: string[]; numbered: boolean }) {
+function ListPoster({ kicker, rows, numbered, style }: { kicker: string; rows: string[]; numbered: boolean; style?: StyleProp<ViewStyle> }) {
   return (
-    <View style={[styles.poster, styles.posterLime]}>
+    <View style={[styles.poster, styles.posterLime, style]}>
       <Text style={[styles.posterKicker, styles.onLime]}>{kicker}</Text>
       <View style={styles.posterList}>
         {rows.map((x, i) => (
@@ -178,6 +181,8 @@ const styles = themed(() => StyleSheet.create({
   // Schwarz in beiden Looks (Daria, 2026-11-11)
   katerCircle: { backgroundColor: color.showcasePlaceholder.circle, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   posters: { gap: space[16] },
+  postersRow: { flexDirection: 'row', alignItems: 'stretch' },
+  posterCompact: { flex: 1, minWidth: 0, minHeight: 220 },
   poster: { minHeight: 300, padding: space[24], borderRadius: radius.post, gap: space[20], justifyContent: 'space-between' },
   posterInk: { backgroundColor: color.showcasePlaceholder.posterInk },
   posterLime: { backgroundColor: color.showcasePlaceholder.posterLime },
