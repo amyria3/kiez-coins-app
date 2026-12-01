@@ -936,8 +936,6 @@
   "Eigene Antwort": "Власна відповідь",
   "Eigene Antworten: {title}": "Власні відповіді: {title}",
   "Noch keine eigenen Antworten.": "Власних відповідей ще немає.",
-  "Alle sehen in „Was Du so machst“, wer wie viele Edensteine hat.": "У «Чим ти займаєшся» усі бачать, скільки каменів Едему в кожного.",
-  "Alle sehen in „Was Du so machst“ nur ihre eigenen Edensteine.": "У «Чим ти займаєшся» кожен бачить лише свої камені Едему.",
   "Gruppe wählen, gewählt: {name}": "Вибрати групу, вибрано: {name}",
   "Neue Gruppe erstellen": "Створити нову групу",
   "Deine Edensteine": "Твої камені Едему",
@@ -1490,5 +1488,11 @@
   "Noch {n} Vorhaben offen, dazu {what}. Du schaffst das.": "Ще {n, plural, one {# справа} few {# справи} many {# справ} other {# справи}} попереду, а ще {what}. Ти впораєшся.",
   "Noch {n} Vorhaben offen. Was heute nicht mehr klappt, darf auf morgen.": "Ще {n, plural, one {# справа} few {# справи} many {# справ} other {# справи}} попереду. Що сьогодні не вийде, можна на завтра.",
   "Noch {n} Vorhaben offen, dazu {what}. Was heute nicht mehr klappt, darf auf morgen.": "Ще {n, plural, one {# справа} few {# справи} many {# справ} other {# справи}} попереду, а ще {what}. Що сьогодні не вийде, можна на завтра.",
-  "Vom Stapel entfernen": "Зняти зі стосу"
+  "Vom Stapel entfernen": "Зняти зі стосу",
+  "Alle in der Gruppe sehen in „Was Du so machst“, wer wie viele Edensteine hat.": "У «Чим ти займаєшся» усі в групі бачать, скільки каменів Едему в кожного.",
+  "Alle in der Gruppe sehen in „Was Du so machst“ nur ihre eigenen Edensteine.": "У «Чим ти займаєшся» кожен у групі бачить лише свої камені Едему.",
+  "Eine Zeile unter dem Namen der Gruppe, für alle in der Gruppe sichtbar.": "Рядок під назвою групи, його бачать усі в групі.",
+  "Nur für die Mitglieder sichtbar": "Бачать лише учасники",
+  "Sichtbarkeit": "Видимість",
+  "Name, Motto, Mitglieder, Rangliste, Aufgaben und Posts der Gruppe sehen nur die Mitglieder. Wer eine Einladung bekommt, sieht vorher den Namen. Mit Code, Link oder QR-Code tritt man ohne Anfrage bei.": "Назву, девіз, учасників, рейтинг, завдання й дописи групи бачать лише учасники. Хто отримує запрошення, спершу бачить назву. З кодом, посиланням або QR-кодом приєднуються без запиту."
 }

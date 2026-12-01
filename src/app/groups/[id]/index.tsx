@@ -169,6 +169,18 @@ export default function GroupDetail() {
           : 'Tippe ein Mitglied an, um sein Profil zu sehen und es als Freund:in anzufragen.'}
       </Text>
 
+      {/* Sichtbarkeit (Daria, 2026-12-01: „kann nicht mal den Status einsehen“): Eine Gruppe ist immer geschlossen, die
+          Datenbank lässt nur Mitglieder lesen (Policy „Eigene Gruppen lesen“, 20261021000100). Es gibt nichts zu wählen,
+          deshalb steht hier der Stand ohne Schalter, für alle Mitglieder. Das Schaufenster hat seine eigene Einstellung. */}
+      <FieldGroup label="Sichtbarkeit">
+        <View style={styles.status}>
+          <Text style={styles.statusLabel}>Nur für die Mitglieder sichtbar</Text>
+          <Text style={styles.note}>
+            Name, Motto, Mitglieder, Rangliste, Aufgaben und Posts der Gruppe sehen nur die Mitglieder. Wer eine Einladung bekommt, sieht vorher den Namen. Mit Code, Link oder QR-Code tritt man ohne Anfrage bei.
+          </Text>
+        </View>
+      </FieldGroup>
+
       {/* Motto und Rangliste nur für die Initiator:in, den Schnellzugriff stellt jedes Mitglied für sich ein */}
       <FieldGroup label="Gruppeneinstellungen">
         {isFounder ? (
@@ -178,8 +190,8 @@ export default function GroupDetail() {
               label="Rangliste anzeigen"
               description={
                 showRanks
-                  ? 'Alle sehen in „Was Du so machst“, wer wie viele Edensteine hat.'
-                  : 'Alle sehen in „Was Du so machst“ nur ihre eigenen Edensteine.'
+                  ? 'Alle in der Gruppe sehen in „Was Du so machst“, wer wie viele Edensteine hat.'
+                  : 'Alle in der Gruppe sehen in „Was Du so machst“ nur ihre eigenen Edensteine.'
               }
               value={showRanks}
               onValueChange={(show) => run(() => groupApi.setLeaderboard(group.id, show), 'Nicht gespeichert')}
@@ -234,7 +246,7 @@ function MottoField({ value, onSave }: { value: string; onSave: (motto: string) 
   return (
     <TextField
       label="Motto"
-      helperText="Eine Zeile unter dem Namen der Gruppe, für alle sichtbar."
+      helperText="Eine Zeile unter dem Namen der Gruppe, für alle in der Gruppe sichtbar."
       placeholder="z. B. Gemeinsam wird der Keller leer"
       value={motto}
       onChangeText={setMotto}
@@ -266,4 +278,8 @@ const styles = themed(() => StyleSheet.create({
   meta: { ...text.meta, color: color.text.secondary },
   // Sätze stehen in der Schrift des Texts, Mono nur für Angaben wie Zeit, Ort und Zählung (Daria, 2026-11-29)
   note: { ...text.caption, color: color.text.secondary },
+  // Stand ohne Schalter: Bezeichnung und Beschreibung wie eine Schalterzeile (SwitchRow in Form.tsx), damit er in
+  // derselben Schrift- und Raumsprache steht wie „Rangliste anzeigen“
+  status: { gap: space[2], paddingVertical: space[12] },
+  statusLabel: { ...text.body, color: color.text.primary },
 }));

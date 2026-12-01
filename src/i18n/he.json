@@ -936,8 +936,6 @@
   "Eigene Antwort": "תשובה משלך",
   "Eigene Antworten: {title}": "תשובות חופשיות: {title}",
   "Noch keine eigenen Antworten.": "עדיין אין תשובות חופשיות.",
-  "Alle sehen in „Was Du so machst“, wer wie viele Edensteine hat.": "כולם רואים ב„מה אתה עושה“ כמה אבני עדן יש לכל אחד.",
-  "Alle sehen in „Was Du so machst“ nur ihre eigenen Edensteine.": "ב„מה אתה עושה“ כל אחד רואה רק את אבני העדן שלו.",
   "Gruppe wählen, gewählt: {name}": "בחירת קבוצה, נבחרה: {name}",
   "Neue Gruppe erstellen": "יצירת קבוצה חדשה",
   "Deine Edensteine": "אבני העדן שלך",
@@ -1486,5 +1484,11 @@
   "Noch {n} Vorhaben offen. Du schaffst das.": "עוד {n} משימות פתוחות. זה בכיס.",
   "Noch {n} Vorhaben offen, dazu {what}. Du schaffst das.": "עוד {n} משימות פתוחות, ועוד {what}. זה בכיס.",
   "Noch {n} Vorhaben offen. Was heute nicht mehr klappt, darf auf morgen.": "עוד {n} משימות פתוחות. מה שלא יסתדר היום יכול לחכות למחר.",
-  "Noch {n} Vorhaben offen, dazu {what}. Was heute nicht mehr klappt, darf auf morgen.": "עוד {n} משימות פתוחות, ועוד {what}. מה שלא יסתדר היום יכול לחכות למחר."
+  "Noch {n} Vorhaben offen, dazu {what}. Was heute nicht mehr klappt, darf auf morgen.": "עוד {n} משימות פתוחות, ועוד {what}. מה שלא יסתדר היום יכול לחכות למחר.",
+  "Alle in der Gruppe sehen in „Was Du so machst“, wer wie viele Edensteine hat.": "כל מי שבקבוצה רואה ב„מה אתה עושה“ כמה אבני עדן יש לכל אחד.",
+  "Alle in der Gruppe sehen in „Was Du so machst“ nur ihre eigenen Edensteine.": "ב„מה אתה עושה“ כל מי שבקבוצה רואה רק את אבני העדן שלו.",
+  "Eine Zeile unter dem Namen der Gruppe, für alle in der Gruppe sichtbar.": "שורה מתחת לשם הקבוצה, גלויה לכל מי שבקבוצה.",
+  "Nur für die Mitglieder sichtbar": "גלויה לחברים בלבד",
+  "Sichtbarkeit": "נראות",
+  "Name, Motto, Mitglieder, Rangliste, Aufgaben und Posts der Gruppe sehen nur die Mitglieder. Wer eine Einladung bekommt, sieht vorher den Namen. Mit Code, Link oder QR-Code tritt man ohne Anfrage bei.": "רק החברים רואים את השם, המוטו, החברים, הדירוג, המשימות והפוסטים של הקבוצה. מי שמקבל הזמנה רואה קודם את השם. עם הקוד, הקישור או קוד ה-QR מצטרפים בלי בקשה."
 }
