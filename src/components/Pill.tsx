@@ -30,6 +30,7 @@ export function Pill({
   variant = 'default',
   filled,
   selected,
+  expanded,
   disabled,
   accessibilityLabel,
   onPress,
@@ -46,6 +47,8 @@ export function Pill({
   filled?: boolean;
   /** Ausgewählt, z. B. „Du folgst“: Haken nach dem Text */
   selected?: boolean;
+  /** Klappt etwas auf („Andere Gruppen zeigen“), für Vorlesehilfen */
+  expanded?: boolean;
   disabled?: boolean;
   /** Vorgelesener Text, wenn die Aufschrift allein zu knapp ist, z. B. mit dem Namen der Gruppe */
   accessibilityLabel?: string;
@@ -65,7 +68,7 @@ export function Pill({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? (name ? label.replace('{name}', name) : t(label))}
-      accessibilityState={{ disabled, selected }}
+      accessibilityState={{ disabled, selected, expanded }}
       disabled={disabled}
       onPress={onPress}
       hitSlop={small ? 8 : undefined}
