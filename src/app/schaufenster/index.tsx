@@ -28,13 +28,14 @@ import { useLook } from '../../theme/look';
 const isEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 
 /**
- * Pfeil zurück: Aus der App (z. B. „Dein Konto › Schaufenster“) zurück dorthin. Wer die Seite direkt über
- * kiezcoins.de/schaufenster öffnet, hat keinen Verlauf; dann bleibt der Pfeil ohne Wirkung wie vorher.
+ * Pfeil zurück: Aus der App (z. B. „Dein Konto › Schaufenster“) zurück dorthin. Ohne Verlauf (Neuladen, Look-Wechsel,
+ * direkter Link) führt er zu Dein Konto; vorher fehlte er dann ganz und man kam nicht heraus (Daria, 01.12.2026).
  */
 function useBack() {
   const router = useRouter();
   return () => {
     if (router.canGoBack()) router.back();
+    else router.replace('/account');
   };
 }
 
@@ -61,18 +62,17 @@ export default function ShowcaseHub() {
   // Pfeil zurück in die App, wenn es einen Verlauf gibt (z. B. „Dein Konto › Schaufenster“). Der eigene Kopf
   // ersetzt die NavigationBar, deshalb fehlte der Pfeil bisher ganz (Daria, 2026-11-10).
   // Sobald es ein Schaufenster gibt, ist sein Name der Titel. „Schaufenster“ (nicht „Dein“, es gehört zur Gruppe, Daria, 2026-11-12) steht dann aus der App in Inter in
-  // der Kopfzeile neben dem Pfeil, wie auf der Seite des Schaufensters selbst (Daria, 2026-11-11); ohne Verlauf
-  // (direkt über kiezcoins.de) klein darüber. Ohne Schaufenster (Anmelden, Zustimmung, Anlegen) bleibt es groß.
-  const router = useRouter();
+  // der Kopfzeile neben dem Pfeil, wie auf der Seite des Schaufensters selbst (Daria, 2026-11-11). Den Pfeil gibt es
+  // auch ohne Verlauf (Daria, 01.12.2026). Ohne Schaufenster (Anmelden, Zustimmung, Anlegen) bleibt es groß.
   const gutter = usePageGutter();
   const makeHeader = (compact: boolean) =>
-    compact && router.canGoBack() ? (
+    compact ? (
       <NavigationBar title="Schaufenster" variant="back" onLeadingPress={back} />
     ) : (
       <View>
-        {router.canGoBack() ? <NavigationBar title="" variant="back" onLeadingPress={back} /> : null}
-        <View style={[compact ? styles.headerCompact : styles.header, { paddingHorizontal: gutter }]}>
-          <Text style={compact ? styles.kicker : styles.headline}>Schaufenster</Text>
+        <NavigationBar title="" variant="back" onLeadingPress={back} />
+        <View style={[styles.header, { paddingHorizontal: gutter }]}>
+          <Text style={styles.headline}>Schaufenster</Text>
         </View>
       </View>
     );
@@ -328,7 +328,7 @@ function Mine({ header, compactHeader }: { header: React.ReactNode; compactHeade
       {list.map((s) => (
         <View key={s.id} style={styles.showcase}>
           {/* Der Name ist der eigentliche Titel: groß, in der Display-Schrift (Daria, 2026-11-11) */}
-          <Text style={[styles.showcaseName, !router.canGoBack() && styles.showcaseNameUnderKicker]} accessibilityRole="header" noTranslate>
+          <Text style={styles.showcaseName} accessibilityRole="header" noTranslate>
             {s.name}
           </Text>
           {/* Hinweis der Krabbe unter dem Namen, siehe ShowcaseHints */}
@@ -461,12 +461,9 @@ function ShowcaseHints({ showcase: s }: { showcase: Showcase }) {
 const styles = themed(() => StyleSheet.create({
   header: { paddingTop: space[16], paddingBottom: space[8] },
   headline: { ...text.display, color: color.text.primary },
-  headerCompact: { paddingTop: space[4] },
-  kicker: { ...text.photoLabel, color: color.text.secondary },
   // Abstände wie auf den anderen Seiten (Inhalt hat gap 16), Daria 2026-11-11
   showcase: { gap: space[16] },
   showcaseName: { ...text.display, color: color.text.primary, marginBottom: space[8] },
-  showcaseNameUnderKicker: { marginTop: -space[8] },
   meta: { ...text.caption, color: color.text.secondary },
   link: { ...text.caption, color: color.text.primary, textDecorationLine: 'underline' },
   cover: { width: '100%', aspectRatio: 16 / 9, borderRadius: radius.md },
