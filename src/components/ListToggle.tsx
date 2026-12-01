@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { isRtl, t } from '../data/texts';
@@ -15,13 +16,32 @@ import { Text } from './T';
  * Form wie `Chip` (Form.tsx), z. B. „Schaufenster ›“ unter dem Gruppennamen: gleiche Höhe, Rand, Schrift und Füllung je
  * Look. Zeichen immer nach dem Text (Daria, 01.12.2026: „Icon immer nach Label“), auch das Zahnrad.
  */
-export function BadgeButton({ label, icon, onPress }: { label: string; icon?: IconName; onPress: () => void }) {
+export function BadgeButton({
+  label,
+  icon,
+  glyph,
+  accessibilityLabel,
+  onPress,
+}: {
+  label: string;
+  icon?: IconName;
+  /** Eigenes Zeichen statt `icon`, z. B. Herz und Haus für „Feed“ */
+  glyph?: ReactNode;
+  /** Vorgelesener Text, wenn die Aufschrift allein zu knapp ist, z. B. mit dem Namen der Gruppe */
+  accessibilityLabel?: string;
+  onPress: () => void;
+}) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={t(label)} onPress={onPress} style={({ pressed }) => [styles.pill, pressed && styles.pressed]}>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel ?? t(label)}
+      onPress={onPress}
+      style={({ pressed }) => [styles.pill, pressed && styles.pressed]}
+    >
       <Text style={styles.text} numberOfLines={1}>
         {label}
       </Text>
-      {icon ? <Icon name={icon} size={12} color={color.text.primary} /> : null}
+      {glyph ?? (icon ? <Icon name={icon} size={12} color={color.text.primary} /> : null)}
     </Pressable>
   );
 }
