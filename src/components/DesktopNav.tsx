@@ -574,8 +574,16 @@ function Wordmark({ initial }: { initial: boolean }) {
   );
 }
 /** Farbcode des Markers je Bereich (tokens.ts, `nav.markerFeed`, `nav.markerChat`, `nav.markerGroups`), sonst Senf */
+// Schaufenster und Digitale Visitenkarte tragen Lila wie Gruppen und Chats: Sie gehören zu Friendship (Designsystem,
+// „Drei Themes“). Senf hinter der Visitenkarte las Daria als Signalfarbe (2026-12-01: „Signalfarbe 🙂“).
 const markerOf = (icon?: IconName) =>
-  icon === 'feed' ? color.nav.markerFeed : icon === 'message' ? color.nav.markerChat : icon === 'behausung' ? color.nav.markerGroups : undefined;
+  icon === 'feed'
+    ? color.nav.markerFeed
+    : icon === 'message'
+      ? color.nav.markerChat
+      : icon === 'behausung' || icon === 'village' || icon === 'business-card'
+        ? color.nav.markerGroups
+        : undefined;
 const WORDMARK_HEIGHT = 30;
 /** Kater der Wortbildmarke: so hoch wie ein Eintrag ohne Rand */
 const BRAND_CAT = 44;
