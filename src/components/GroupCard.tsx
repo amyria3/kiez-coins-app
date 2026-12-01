@@ -88,8 +88,8 @@ export function GroupRow({ group, index, onFeed, onManage }: RowProps) {
         {/* Pillen mit Rand, Zeichen nach dem Text, wie „Gruppe verwalten“ im Feed (Daria, 01.12.2026: „immer noch
             inkonsistenterweise ohne Stroke und ohne Icon“; „Icon immer nach Label“) */}
         <View style={styles.links}>
-          <BadgeButton label="Feed" glyph={<FeedSign iconSize={14} />} accessibilityLabel={t('Feed von {name}', { name: group.name })} onPress={onFeed} />
-          <BadgeButton label="Gruppe verwalten" icon="settings" accessibilityLabel={t('{name} verwalten', { name: group.name })} onPress={onManage} />
+          <BadgeButton small label="Feed" glyph={<FeedSign iconSize={12} />} accessibilityLabel={t('Feed von {name}', { name: group.name })} onPress={onFeed} />
+          <BadgeButton small label="Gruppe verwalten" icon="settings" accessibilityLabel={t('{name} verwalten', { name: group.name })} onPress={onManage} />
         </View>
       </View>
     </View>
