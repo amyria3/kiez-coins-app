@@ -20,6 +20,9 @@ export const postPlace = (c: Challenge) => (c.groupId && c.location.trim() ? c.l
  * - Posts zeigen die Zeile immer ganz. Challenges blenden den Namen aus und beginnen beim Ort, weil dort der Ort im
  *   Vordergrund steht (Daria, 2026-11-29). Das erste Tippen auf die Karte (`reveal` 0 → 1) blendet den Namen ein.
  * - Der Name führt zum Profil.
+ * - Post im Schaufenster: vorn der Name des Schaufensters (führt zum Schaufenster), „von {Person}“ (führt zum
+ *   Profil) ganz hinten. So spricht der Post als Schaufenster, Ort und Zeit bleiben vorn, und die Person bleibt
+ *   erreichbar (Daria, 2026-12-01).
  *
  * Bei Challenges liegen zwei Fassungen übereinander und blenden ineinander. Die volle steht im Fluss und gibt die Höhe
  * vor, so springt beim Tippen nichts.
@@ -27,6 +30,7 @@ export const postPlace = (c: Challenge) => (c.groupId && c.location.trim() ? c.l
 export function PostMeta({
   author,
   challengeId,
+  showcase,
   place,
   time,
   extra = [],
@@ -36,6 +40,8 @@ export function PostMeta({
 }: {
   author: User;
   challengeId: string;
+  /** Post im Schaufenster */
+  showcase?: Challenge['showcase'];
   place?: string;
   time?: string;
   /** Angaben nach der Zeit, z. B. Entfernung und Plätze */
@@ -58,7 +64,7 @@ export function PostMeta({
     .map((p) => p!.replace(/ /g, ' '));
   const tail = rest.join(' · ');
   const openProfile = () => router.push({ pathname: '/user/[id]', params: { id: author.id, challengeId } });
-  const name = (
+  const person = (
     <Text
       noTranslate
       style={[styles.name, hideName ? hiddenText : null]}
@@ -69,10 +75,30 @@ export function PostMeta({
       {author.name}
     </Text>
   );
+  const name = showcase ? (
+    <Text
+      noTranslate
+      style={styles.name}
+      onPress={() => router.push({ pathname: '/schaufenster/[id]', params: { id: showcase.id } })}
+      accessibilityRole="link"
+      accessibilityLabel={t('Schaufenster {name}', { name: showcase.name })}
+    >
+      {showcase.name}
+    </Text>
+  ) : (
+    person
+  );
+  const by = showcase ? (
+    <>
+      {` · ${t('von')} `}
+      {person}
+    </>
+  ) : null;
   const full = (
     <Text style={styles.line} numberOfLines={1}>
       {name}
       {tail ? ` · ${tail}` : null}
+      {by}
     </Text>
   );
   if (nameAtRest || !reveal) return <View style={[styles.row, flush]}>{full}</View>;

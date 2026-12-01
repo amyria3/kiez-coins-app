@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, type ReactNode } from 'react';
 import { Alert } from 'react-native';
 import { attachRoutinePost } from '../reminders';
-import { attachShowcasePost } from '../showcase';
+import { attachShowcasePost, peekShowcasePost } from '../showcase';
 
 import * as remote from '../remote';
 import { sampleProfile } from '../sample';
@@ -45,6 +45,12 @@ type BeforeAfterApi = {
 };
 
 /** Text des fertigen Beitrags, wie ihn die Datenbank beim Posten zusammensetzt */
+/** Post aus einem Schaufenster: gleich unter dessen Namen zeigen, attachShowcasePost ordnet ihn danach zu */
+const withShowcase = (challenge: Challenge): Challenge => {
+  const target = peekShowcasePost();
+  return target ? { ...challenge, showcase: { id: target.id, name: target.name } } : challenge;
+};
+
 export function beforeAfterBody(c: Pick<Challenge, 'beforeText' | 'afterText' | 'imageAfter'>): string {
   const lines = [`#vorher${c.beforeText ? ` ${c.beforeText}` : ''}`];
   if (c.imageAfter || c.afterText) lines.push(`#nachher${c.afterText ? ` ${c.afterText}` : ''}`);
@@ -200,7 +206,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       return challenge.id;
     }
     try {
-      const challenge = await remote.createChallenge(s.currentUserId, draft);
+      const challenge = withShowcase(await remote.createChallenge(s.currentUserId, draft));
       localDispatch({ type: 'create', challenge });
       // Post aus einer Erinnerung: Markierung setzen (data/reminders.ts)
       void attachRoutinePost(challenge.id);
@@ -514,7 +520,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         if (!isDemo()) {
           let challenge: Challenge;
           try {
-            challenge = await remote.startBeforeAfter(s.currentUserId, input);
+            challenge = withShowcase(await remote.startBeforeAfter(s.currentUserId, input));
           } catch (error) {
             throw new remote.ShownError(remote.errorText(error));
           }

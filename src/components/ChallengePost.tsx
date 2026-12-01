@@ -174,6 +174,7 @@ function KiezPost({
     <PostMeta
       author={author}
       challengeId={challenge.id}
+      showcase={challenge.showcase}
       place={postPlace(challenge)}
       time={state}
       extra={[distance, spotsText(challenge, active)]}

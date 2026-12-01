@@ -6,9 +6,11 @@ import { Text } from './T';
 import { Image } from 'expo-image';
 
 import { useStore } from '../data/store';
-import type { User } from '../data/types';
+import type { ImageSource, User } from '../data/types';
 import { themed, color, font, radius, size, space, text, typeScale } from '../theme/tokens';
 import { Icon } from './icons/Icon';
+import { ShowcaseLogo } from './ShowcasePlaceholder';
+import { t } from '../data/texts';
 
 /**
  * Ohne Kiez (keine grobe Verortung) bleiben Namen und Profilbilder anderer Personen verdeckt.
@@ -110,11 +112,43 @@ type AuthorRowProps = {
   trailing?: ReactNode;
   /** Öffnet das Profil der Person (`user/[id]`) */
   onPress?: () => void;
+  /**
+   * Post im Schaufenster (Daria, 2026-12-01): Logo und Name des Schaufensters vorn, die Person als „von …“ darunter.
+   * Die Zeile öffnet das Schaufenster, der Name der Person ihr Profil (`onPress`).
+   */
+  showcase?: { name: string; logo?: ImageSource; onPress: () => void };
 };
 
 /** Figma „AuthorRow“: Profilbild, Name und Ort, rechts optional Badge. */
-export function AuthorRow({ user, location, trailing, onPress }: AuthorRowProps) {
+export function AuthorRow({ user, location, trailing, onPress, showcase }: AuthorRowProps) {
   const hidden = useHideName(user);
+  if (showcase) {
+    return (
+      <Pressable style={styles.row} onPress={showcase.onPress} accessibilityRole="button" accessibilityHint="Schaufenster öffnen">
+        <ShowcaseLogo image={showcase.logo} size={size.avatar} />
+        <View style={styles.info}>
+          <Text noTranslate style={styles.name} numberOfLines={1}>
+            {showcase.name}
+          </Text>
+          <Text style={styles.location} numberOfLines={1}>
+            {`${t('von')} `}
+            <Text
+              noTranslate
+              style={[styles.location, styles.person, hidden && hiddenText]}
+              onPress={onPress}
+              accessibilityRole="link"
+              accessibilityElementsHidden={hidden}
+              importantForAccessibility={hidden ? 'no-hide-descendants' : 'auto'}
+            >
+              {user.name}
+            </Text>
+            {location ? ` · ${location}` : null}
+          </Text>
+        </View>
+        {trailing}
+      </Pressable>
+    );
+  }
   const Row = onPress ? Pressable : View;
   return (
     <Row
@@ -163,4 +197,5 @@ const styles = themed(() => StyleSheet.create({
   name: { ...text.bodyStrong, color: color.text.primary },
   locationRow: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
   location: { ...text.caption, color: color.text.secondary, flex: 1 },
+  person: { color: color.text.primary },
 }));
