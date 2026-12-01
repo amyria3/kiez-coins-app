@@ -1,5 +1,5 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react';
-import { Animated, Pressable, StyleSheet, View } from 'react-native';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { Animated, Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
@@ -14,6 +14,7 @@ import { useKeyboardHeight } from './Keyboard';
 import { t } from '../data/texts';
 import { refreshUnread, useFriendRequests, useUnreadMessages } from '../data/chat';
 import { useStore } from '../data/store';
+import { useQuickAccess, type QuickAccess } from '../data/features';
 
 import { countButton } from '../data/remote';
 import { appLook } from '../theme/look';
@@ -88,7 +89,12 @@ function MobileTabBar({ active, onFeedPress, onMenuPress, onCreatePress, routine
   }, [currentUserId, mode]);
 
   const plusOn = routineOn && routineActive && !hidePlus;
-  const compact = plusOn || (navBar.compactWithCamera && feedOn);
+  // Schnellzugriff (Daria, 01.12.2026): sechster Platz, dafür rücken die Knöpfe zusammen wie neben Plus und Kamera
+  const quick = useQuickAccess();
+  const compact = plusOn || (navBar.compactWithCamera && feedOn) || !!quick;
+  // Namen wie „Feed“ oder „Menü“ nur, wenn der Platz reicht (Daria, 01.12.2026). Gemessen, nicht nach fester Breite:
+  // Die Leiste merkt sich je Aufbau ihre Breite mit Namen und lässt sie weg, solange diese breiter ist als der Platz.
+  const { fits, onWrapLayout, onBarLayout } = useNameRoom(`${active}|${routineActive}|${plusOn}|${routineOn}|${quick?.kind ?? ''}|${appLook.look}`);
   const open = useRef(new Animated.Value(compact ? 1 : 0)).current;
   const plusOpen = useRef(new Animated.Value(plusOn ? 1 : 0)).current;
   useEffect(() => {
@@ -167,7 +173,7 @@ function MobileTabBar({ active, onFeedPress, onMenuPress, onCreatePress, routine
       ) : (
         symbol
       );
-    const withName = navBar.selection === 'tint' && labeled && !!name;
+    const withName = navBar.selection === 'tint' && labeled && !!name && fits;
     const pressable = (
       <Pressable
         key={key}
@@ -303,18 +309,70 @@ function MobileTabBar({ active, onFeedPress, onMenuPress, onCreatePress, routine
     onPress: () => !menuOn && leave(1, onMenuPress),
   });
 
+  const quickTab = quick
+    ? tab({
+        key: 'quick',
+        icon: quick.kind === 'showcase' ? 'village' : 'business-card',
+        base: size.icon,
+        role: color.nav.icon,
+        selected: false,
+        accessibilityRole: 'button',
+        accessibilityLabel: quickLabel(quick),
+        onPress: () => {
+          countButton(`schnellzugriff-${quick.kind}`, appLook.look);
+          router.push(quickTarget(quick));
+        },
+      })
+    : null;
+
   return (
-    <View style={[styles.wrap, { bottom: tabBarBottom(insets.bottom) }]} pointerEvents="box-none">
-      <View style={styles.bar} accessibilityRole="tablist">
+    <View style={[styles.wrap, { bottom: tabBarBottom(insets.bottom) }]} pointerEvents="box-none" onLayout={onWrapLayout}>
+      <View style={styles.bar} accessibilityRole="tablist" onLayout={onBarLayout}>
         {/* Kalender ganz links öffnet die Routine (Daria, 2026-11-12). Nur, wenn die Routine eingeschaltet ist. */}
         {routineOn ? group(routineActive, color.nav.calendar, <>{calendar}{plus}</>, undefined, plusUnder, true) : null}
         {/* Kamera rechts neben dem Kalender, das Herz (Feed) danach (Daria, 2026-11-12) */}
         {group(feedOn, color.nav.feed, <>{camera}{feed}</>, color.nav.markerFeed, feedOn ? navBar.main.width / 2 : 0)}
         {group(chatOn, color.nav.chat, chat, color.nav.markerChat)}
+        {quickTab}
         {group(menuOn, color.nav.menu, menu)}
       </View>
     </View>
   );
+}
+
+/** Ziel und Name des Schnellzugriffs */
+const quickTarget = (q: QuickAccess) =>
+  q.kind === 'showcase'
+    ? { pathname: '/schaufenster/[id]' as const, params: { id: q.id } }
+    : q.kind === 'card'
+      ? { pathname: '/schaufenster/[id]/visitenkarte' as const, params: { id: q.id } }
+      : { pathname: '/schaufenster/[id]/meine-karte' as const, params: { id: q.id } };
+const quickLabel = (q: QuickAccess) =>
+  q.kind === 'showcase' ? t('Dein Schaufenster') : q.kind === 'card' ? t('Digitale Visitenkarte') : t('Deine Visitenkarte');
+
+/**
+ * Passen die Namen in die Leiste? `key` beschreibt den Aufbau (gewählter Tab, Plus, Schnellzugriff, Look). Gemessen
+ * wird die Leiste mit Namen, erst wenn sie 300 ms lang still steht, damit ein Zwischenstand der Federn nicht zählt.
+ * Ohne Messung zeigt die Leiste die Namen. Platz ist die Breite des Bildschirms ohne die Ränder von 16 px.
+ */
+function useNameRoom(key: string) {
+  const [room, setRoom] = useState(0);
+  const [needs, setNeeds] = useState<Record<string, number>>({});
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const need = needs[key];
+  const fits = !room || need === undefined || need <= room + 0.5;
+  const onWrapLayout = (e: LayoutChangeEvent) => {
+    const w = Math.round(e.nativeEvent.layout.width - 2 * space[16]);
+    if (w > 0 && w !== room) setRoom(w);
+  };
+  const onBarLayout = (e: LayoutChangeEvent) => {
+    if (!fits) return;
+    const w = Math.ceil(e.nativeEvent.layout.width);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => setNeeds((n) => (n[key] === w ? n : { ...n, [key]: w })), 300);
+  };
+  return { fits, onWrapLayout, onBarLayout };
 }
 
 /** Kamera oben rechts: bleibt beim Scrollen stehen und erstellt eine Challenge. */
