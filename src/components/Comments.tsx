@@ -14,6 +14,7 @@ import { IconButton } from './IconButton';
 import { Icon } from './icons/Icon';
 import { t } from '../data/texts';
 import { choosePhoto } from './Form';
+import { useImageDrop } from './ImageDrop';
 import { splitMentions } from '../lib/mentions';
 import { MentionSuggestions, useMentionField } from './Mentions';
 
@@ -278,6 +279,8 @@ export function CommentComposer({ placeholder, onSend, allowImage, replyTo, onCa
   if (sendRef) sendRef.current = send;
   // Beim Tippen ins Feld: sobald die Tastatur steht, das Feld ins Bild scrollen (Daria, 22.10.2026)
   const boxRef = useRef<View>(null);
+  // Browser: Ein Bild aufs Feld ziehen hängt es an (ImageDrop.tsx); darüber zeigt das Feld den Rand wie beim Schreiben
+  const drop = useImageDrop(allowImage ? (dropped) => setPhoto(dropped[0]) : undefined);
   // Akzent des Bereichs, unter „Privat“ gelb (Daria, 2026-11-15)
   const accent = useAccentColor();
   const reveal = () => {
@@ -307,7 +310,7 @@ export function CommentComposer({ placeholder, onSend, allowImage, replyTo, onCa
         </View>
       ) : null}
     {/* Aktives Feld mit lila Rand wie alle Eingabefelder (Daria, 2026-11-09) */}
-    <View style={[styles.composer, focused && { borderColor: focusColor }]}>
+    <View ref={drop.dropRef} style={[styles.composer, (focused || drop.dragging) && { borderColor: focusColor }]}>
       <TextInput
         ref={inputRef}
         style={[styles.input, Platform.OS === 'web' && webHeight ? { height: Math.min(120, webHeight) } : null]}
