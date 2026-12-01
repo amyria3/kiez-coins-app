@@ -7,6 +7,7 @@ import { SubScreen } from '../../../components/Screen';
 import { BusinessCard } from '../../../components/showcase/BusinessCard';
 import { useAuth } from '../../../data/auth';
 import { cardOrigin } from '../../../data/cardActions.mjs';
+import { cleanCardKey } from '../../../data/cardOnly.mjs';
 import { acceptsFriends, loadPublicShowcase, showcasePublicLink, type Showcase } from '../../../data/showcase';
 import { countShowcaseVisit } from '../../../data/showcaseCard';
 import { useWideWeb, WEB_WIDE_FROM, WEB_WIDE_MAX_WIDTH } from '../../../theme/layout';
@@ -19,12 +20,15 @@ import { useLook } from '../../../theme/look';
  * Karte also auch. Karte und Knöpfe sind dieselben wie in `schaufenster/[id]/visitenkarte`.
  * - Angemeldet: weiter zu `schaufenster/[id]/visitenkarte`, dort erkennt die App Team und Mitglieder.
  * - Gast: Kontakt speichern, schicken und tauschen, QR-Code, Mail, folgen über die Anmeldung.
+ * - `?k=`: Schlüssel der Karte (Daria, 2026-12-01). Nur damit stehen auch die Angaben darauf, die nur auf der Karte
+ *   stehen (Migration 20261201000700). Er geht bei der Weiterleitung für Angemeldete mit.
  * - `?als=team`: Das Team öffnet die Karte aus der App im Browser ohne Anmeldung (Schaufenster › „Im Web ansehen“).
  *   Die Kennung ist kein Schutz: Wer sie von Hand anhängt, sieht nur die Knöpfe zum Weitergeben.
  */
 export default function PublicBusinessCard() {
   useLook();
-  const { slug, von, via, als } = useLocalSearchParams<{ slug: string; von?: string; via?: string; als?: string }>();
+  const { slug, von, via, als, k } = useLocalSearchParams<{ slug: string; von?: string; via?: string; als?: string; k?: string }>();
+  const key = cleanCardKey(k);
   const router = useRouter();
   const { session } = useAuth();
   const [showcase, setShowcase] = useState<Showcase | null | undefined>(undefined);
@@ -38,8 +42,8 @@ export default function PublicBusinessCard() {
 
   useEffect(() => {
     if (!slug) return;
-    loadPublicShowcase(String(slug).toLowerCase()).then(setShowcase, () => setShowcase(null));
-  }, [slug]);
+    loadPublicShowcase(String(slug).toLowerCase(), key).then(setShowcase, () => setShowcase(null));
+  }, [slug, key]);
   // „Anfreunden“ kommt nach, damit die Karte nicht darauf wartet
   useEffect(() => {
     if (!showcase || session) return;
@@ -85,7 +89,7 @@ export default function PublicBusinessCard() {
       <Redirect
         href={{
           pathname: '/schaufenster/[id]/visitenkarte',
-          params: { id: s.id, ...(via === 'karte' ? { via } : {}), ...(von === 'schaufenster' ? { von } : {}) },
+          params: { id: s.id, ...(via === 'karte' ? { via } : {}), ...(von === 'schaufenster' ? { von } : {}), ...(key ? { k: key } : {}) },
         }}
       />
     );
