@@ -26,7 +26,7 @@ import { useLook, appLook, lookName } from '../../theme/look';
 import { useModes } from '../../data/features';
 import { useFunctionCount } from '../../components/FeatureSwitches';
 import { useGoBack } from '../../lib/goBack';
-import { showcasePublicLink, useCardShowcase, useShowcaseEnabled } from '../../data/showcase';
+import { showcasePublicLink, useCardShowcase, useShowcaseOffered } from '../../data/showcase';
 import { installedVersionLabel } from '../../data/appRelease';
 import { PageSlideProvider, usePageSlide } from '../../lib/pageSlide';
 import { useDesktop } from '../../theme/layout';
@@ -40,8 +40,9 @@ export default function Account() {
   const me = useCurrentUser();
   const { signOut, hasPassword, session, accounts, canAddAccount, switchAccount } = useAuth();
   const modes = useModes();
-  // „Schaufenster“ unter Meine Gruppen (nicht „Mein“, es gehört zur Gruppe, Daria, 2026-11-12), wenn Schaufenster für die Person freigeschaltet ist (Daria, 2026-11-10)
-  const showcase = useShowcaseEnabled();
+  // „Schaufenster“ unter Meine Gruppen (nicht „Mein“, es gehört zur Gruppe, Daria, 2026-11-12), wenn Schaufenster für die
+  // Person freigeschaltet ist (Daria, 2026-11-10) und sie es in der Einführung nicht abgelehnt hat (Daria, 01.12.2026)
+  const showcase = useShowcaseOffered();
   // Zählung unter „Funktionen“: jeder Schalter auf der Seite (FeatureSwitches.tsx)
   const functions = useFunctionCount();
   // „Moderation“ nur für Personen in der Tabelle `moderators`

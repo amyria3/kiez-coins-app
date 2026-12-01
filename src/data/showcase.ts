@@ -9,6 +9,7 @@ import type { Coords } from './location';
 import { noteCardMail } from './cardMailLog';
 import { cleanPaymentLinks } from './paymentLinks.mjs';
 import { localDate } from './reminders';
+import { useExtrasShown } from './features';
 import { useFeature } from './unlock';
 import { photoUrl, uploadPhoto } from './remote';
 import { useStore } from './store';
@@ -360,6 +361,30 @@ export function useShowcaseEnabled(groupId?: string): boolean {
   const { mode } = useStore();
   const on = useFeature('schaufenster', groupId);
   return mode === 'live' && on;
+}
+
+/**
+ * Eigenes Schaufenster mit Visitenkarte anbieten (Daria, 01.12.2026): Die Einführung fragt nach dem öffentlichen Feed
+ * mit Visitenkarte. „Nein“ blendet den Eintrag „Schaufenster“ in Dein Konto und in der Seitenleiste aus. Wer schon ein
+ * eigenes Schaufenster hat, behält den Eintrag, sonst käme er nicht mehr hin.
+ */
+export function useShowcaseOffered(): boolean {
+  const { mode, currentUserId } = useStore();
+  const enabled = useShowcaseEnabled();
+  const wanted = useExtrasShown().schaufenster;
+  const [own, setOwn] = useState(false);
+  useEffect(() => {
+    if (mode !== 'live' || !enabled || wanted || !currentUserId) return;
+    let active = true;
+    myShowcases(currentUserId).then(
+      (list) => active && setOwn(list.length > 0),
+      () => {},
+    );
+    return () => {
+      active = false;
+    };
+  }, [mode, enabled, wanted, currentUserId]);
+  return enabled && (wanted || own);
 }
 
 /**

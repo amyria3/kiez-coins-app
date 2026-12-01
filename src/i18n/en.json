@@ -2025,7 +2025,6 @@
   "Gepostet! Jetzt können andere mit anpacken.": "Posted! Now others can pitch in.",
   "Privat, Kiez oder Überall": "Private, Neighborhood or Everywhere",
   "Tippe auf jede Option": "Tap each option",
-  "Du wählst, wer Deine Posts sieht: Privat: nur Du. Kiez: alle im Umkreis von 5 km. Überall: alle, die KiezCoins nutzen.": "You choose who sees your posts:\nPrivate: only you.\nNeighborhood: everyone within 5 km.\nEverywhere: everyone using KiezCoins.",
   "Jetzt kennst Du alle drei": "Now you know all three",
   "Deine digitale Visitenkarte": "Your digital business card",
   "Mit einem Schaufenster bekommst Du eine digitale Visitenkarte: Logo, Öffnungszeiten, Kontakt und Links auf einer Seite. Teile sie per Link oder QR-Code.": "With a showcase you get a digital business card: logo, opening hours, contact and links on one page. Share it by link or QR code.",
@@ -2057,5 +2056,9 @@
   "Dein Post steht jetzt auch bei {to}.": "Your post is now on {to} too.",
   "Dein Post steht nur in KiezCoins.": "Your post is only on KiezCoins.",
   "Deine Google-Termine stehen jetzt in Deiner Routine": "Your Google dates are now in your routine",
-  "Schalte Google ein": "Switch on Google"
+  "Schalte Google ein": "Switch on Google",
+  "Es gibt noch viel mehr Funktionen, zum Beispiel Termine aus anderen Kalendern oder Feeds, die Du ein- und ausschaltest. Schau Dich um oder schalte einfach aus, was Du nicht brauchst. Lust, gleich loszulegen?": "There are many more features, for example events from other calendars, or feeds you can turn on and off. Have a look around, or just switch off whatever you don’t need. Want to try it right away?",
+  "Zu den Funktionen": "Go to features",
+  "Dein eigenes Schaufenster": "Your own showcase",
+  "Privat: nur für Dich. Kiez: für alle im Umkreis von 5 km. Überall: für alle, die KiezCoins nutzen.": "Private: just for you.\nNeighborhood: for everyone within 5 km.\nEverywhere: for everyone using KiezCoins."
 }

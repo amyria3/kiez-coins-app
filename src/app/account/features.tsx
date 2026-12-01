@@ -6,8 +6,9 @@ import { FeatureSwitches } from '../../components/FeatureSwitches';
 import { SubScreen } from '../../components/Screen';
 import { SwitchRow } from '../../components/Form';
 import { useCrosspostAvailable, useCrosspostEnabled } from '../../data/crosspost';
-import { setExtraShown } from '../../data/features';
+import { setExtraShown, useExtrasShown } from '../../data/features';
 import { useCalendarAvailable, useCalendarOn } from '../../data/routine';
+import { useShowcaseEnabled } from '../../data/showcase';
 import { useStore } from '../../data/store';
 import { useGoBack } from '../../lib/goBack';
 import { useLook } from '../../theme/look';
@@ -28,6 +29,9 @@ export default function FeaturesScreen() {
   // Feature `kalender`
   const calendarAvailable = useCalendarAvailable();
   const calendar = useCalendarOn();
+  // Eigenes Schaufenster mit Visitenkarte (Daria, 01.12.2026): dieselbe Frage wie in der Einführung
+  const showcaseAvailable = useShowcaseEnabled();
+  const showcaseWanted = useExtrasShown().schaufenster;
   return (
     <SubScreen title="Funktionen" navigation="back" onLeadingPress={goBack}>
       <Explanation
@@ -37,6 +41,18 @@ export default function FeaturesScreen() {
       <FeatureSwitches>
         {/* Jede Plattform mit eigenem Schalter, die Einrichtung öffnet sich darunter (Daria, 2026-11-09) */}
         {/* Schalter für die ganze Funktion (Daria, 01.12.2026): Wer in der Einführung „Nein, danke“ sagt, schaltet sie hier wieder ein */}
+        {showcaseAvailable ? (
+          <Section id="schaufenster">
+            <FieldGroup heading label="Schaufenster">
+              <SwitchRow
+                label="Eigenes Schaufenster"
+                description="Öffentlicher Feed mit digitaler Visitenkarte, für Laden, Verein oder Club."
+                value={showcaseWanted}
+                onValueChange={(v) => currentUserId && setExtraShown(currentUserId, 'schaufenster', v)}
+              />
+            </FieldGroup>
+          </Section>
+        ) : null}
         {crosspostAvailable ? (
           <Section id="weiterposten">
             <FieldGroup heading label="Weiterposten">
