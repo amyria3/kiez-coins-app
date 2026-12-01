@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { AccessibilityInfo, Animated, Easing, View } from 'react-native';
+import { AccessibilityInfo, Animated, AppState, Easing, View } from 'react-native';
 import { whenUntouched } from '../../lib/touching';
 
 import { localDate } from '../../data/reminders';
@@ -52,6 +52,31 @@ export function AsideWhenCalendar({ children }: { children: ReactNode }) {
       <View onLayout={(e) => setHeight((h) => (h === e.nativeEvent.layout.height ? h : e.nativeEvent.layout.height))}>{children}</View>
     </Animated.View>
   );
+}
+
+/**
+ * Datum von heute, das um Mitternacht weiterspringt: auch wenn die Seite offen bleibt und auch nach dem Aufwachen des
+ * Geräts, wo ein Zeitgeber über Mitternacht hinweg ausfallen kann (Daria, 2026-12-01, Bilder von 23:57 bis 0:00)
+ */
+export function useToday(): Date {
+  const [now, setNow] = useState(() => new Date());
+  const day = now.toDateString();
+  useEffect(() => {
+    const check = () => setNow((prev) => (new Date().toDateString() === prev.toDateString() ? prev : new Date()));
+    const next = new Date(now);
+    next.setHours(24, 0, 1, 0);
+    const id = setTimeout(check, next.getTime() - Date.now());
+    const app = AppState.addEventListener('change', (s) => s === 'active' && check());
+    const onVisible = () => typeof document !== 'undefined' && document.visibilityState === 'visible' && check();
+    if (typeof document !== 'undefined') document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      clearTimeout(id);
+      app.remove();
+      if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', onVisible);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [day]);
+  return now;
 }
 
 /** Uhrzeit für Dringlichkeit und Sortierung; jede Minute neu */

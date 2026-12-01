@@ -16,7 +16,7 @@ import { KaterCheckIn } from './checkIn';
 import { HandButton } from './cards';
 import { ComposeSlide } from './composeAside';
 import { LEGEND_DAY } from './constants';
-import { Saved } from './shared';
+import { Saved, useToday } from './shared';
 import { Drifting } from './stack';
 import { styles } from './styles';
 
@@ -807,7 +807,7 @@ function GrowBox({ children }: { children: ReactNode }) {
 /** Heute, morgen, übermorgen je in einer Zeile; Tippen öffnet den Tag. Auch im Beispiel der Einführung (TourDemo). */
 export function ShortList({ list, events, saved }: { list: Reminder[]; events: CalendarEvent[]; saved: Saved[] }) {
   const picked = useRoutineDay();
-  const now = new Date();
+  const now = useToday();
   const today = localDate(now);
   const days = [0, 1, 2].map((i) => localDate(addDays(i, now)));
   return (
@@ -815,7 +815,9 @@ export function ShortList({ list, events, saved }: { list: Reminder[]; events: C
       {days.map((day) => {
         const on = (picked ?? today) === day;
         const items = shortItems(day, today, list, events, saved);
-        const label = day === today ? t('Heute') : day === days[1] ? t('Morgen') : shortDay(day);
+        // Heute und Morgen mit Datum (Daria, 2026-12-01: „Hier bitte auch das Datum von heute und morgen anzeigen
+        // jedenfalls um Mitternacht“), wie im Kopf des Tages „Heute, Di., 01.12.“
+        const label = day === today ? `${t('Heute')}, ${shortDay(day)}` : day === days[1] ? `${t('Morgen')}, ${shortDay(day)}` : shortDay(day);
         return (
           <Pressable
             key={day}
