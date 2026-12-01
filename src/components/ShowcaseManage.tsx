@@ -72,6 +72,25 @@ export function ManageButton({
   );
 }
 
+/**
+ * Stift für genau eine Aktion: dieses Element bearbeiten (Daria, 01.12.2026). Gleiche Fläche und Größe wie die drei
+ * Punkte, damit beide an denselben Stellen sitzen. Regel: Stift = direkt bearbeiten, drei Punkte = Menü mit mehreren
+ * Einträgen, Zahnrad = Einstellungen auf eigener Seite.
+ */
+export function EditButton({ ink, label, onPress, style }: { ink: string; label: string; onPress: () => void; style?: object }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={t(label)}
+      hitSlop={8}
+      onPress={onPress}
+      style={({ pressed }) => [styles.dots, style, pressed && styles.pressed]}
+    >
+      <Icon name="pencil" color={ink} size={14} />
+    </Pressable>
+  );
+}
+
 const styles = themed(() => StyleSheet.create({
   button: {
     minHeight: size.touchTarget,
