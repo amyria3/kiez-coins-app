@@ -125,7 +125,8 @@ function inkStone(variant: DiamondVariant, height: number, lineCol: string = col
   const pad = INK_RIM + line + 1;
   const outerH = height + (2 * pad) / unit;
   const outerW = ((d.width + 2 * pad) / (d.height + 2 * pad)) * outerH;
-  const ink = color.routine.ink;
+  // Rand und Facetten in der Linienfarbe (Daria, 2026-12-01: „entweder Hintergrund und Linie weiß oder Hintergrund und Linie schwarz, aber nicht mischen“)
+  const ink = lineCol;
   const xml =
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-pad} ${-pad} ${d.width + 2 * pad} ${d.height + 2 * pad}" fill="none">${defs}` +
     `<path d="${outer}" stroke="${lineCol}" stroke-width="${2 * (INK_RIM + line)}" stroke-linejoin="round"/>` +
