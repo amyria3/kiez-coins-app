@@ -19,6 +19,7 @@ import { RichTextField } from '../../../components/RichText';
 import { Segments } from '../../../components/Segments';
 import { SubScreen } from '../../../components/Screen';
 import { Text } from '../../../components/T';
+import { SortableList } from '../../../components/SortableList';
 import {
   answerRequest,
   cardLinks,
@@ -102,6 +103,11 @@ export default function EditShowcase() {
   // Nur auf der Visitenkarte (Daria, 2026-12-01): Adresse, Mail, Telefon, und je Link ein Schalter in derselben Reihenfolge
   const [cardOnly, setCardOnly] = useState<CardOnlyField[]>([]);
   const [linkCardOnly, setLinkCardOnly] = useState<boolean[]>([false]);
+  // Fester Schlüssel je Link, damit beim Ziehen nichts an der falschen Zeile hängen bleibt (SortableList)
+  const linkKeys = useRef<number[]>([]);
+  const nextLinkKey = useRef(0);
+  // Feld mit Fokus: Darunter öffnet sich der Schalter „Nur auf Deiner Visitenkarte“ (CardOnlyHint)
+  const [focusedField, setFocusedField] = useState<string | null>(null);
   const [servicesCollapsed, setServicesCollapsed] = useState(false);
   // Hintergrund der öffentlichen Seite (Daria, 2026-11-10); leer = Standard
   const [bgColor, setBgColor] = useState('');
@@ -226,22 +232,18 @@ export default function EditShowcase() {
   const bgOk = !bgColor.trim() || HEX.test(bgColor.trim());
   const setLink = (i: number) => (value: string) => setLinks((all) => all.map((l, j) => (j === i ? value : l)));
   // Link eine Stelle nach oben (-1) oder unten (+1) schieben
-  const moveLink = (i: number, by: -1 | 1) => {
-    setLinks((all) => {
-      const j = i + by;
-      if (j < 0 || j >= all.length) return all;
+  // Link von Stelle `from` nach `to` schieben (Griff mit drei Strichen, Daria, 2026-12-01). Die Wahl „Nur auf Deiner
+  // Visitenkarte“ und der Schlüssel der Zeile wandern mit.
+  const moveLink = (from: number, to: number) => {
+    if (from === to || to < 0 || to >= links.length) return;
+    const move = <T,>(all: T[]) => {
       const next = [...all];
-      [next[i], next[j]] = [next[j], next[i]];
+      next.splice(to, 0, next.splice(from, 1)[0]);
       return next;
-    });
-    // Die Wahl „Nur auf Deiner Visitenkarte“ wandert mit dem Link
-    setLinkCardOnly((all) => {
-      const j = i + by;
-      if (j < 0 || j >= links.length) return all;
-      const next = links.map((_, k) => !!all[k]);
-      [next[i], next[j]] = [next[j], next[i]];
-      return next;
-    });
+    };
+    linkKeys.current = move(links.map((_, k) => linkKeys.current[k] ?? nextLinkKey.current++));
+    setLinks(move(links));
+    setLinkCardOnly(move(links.map((_, k) => !!linkCardOnly[k])));
   };
   const slugChanged = showcase.seoReady && slug !== showcase.slug;
   const slugOk = !slugChanged || slugState === 'frei' || slugState === 'eigen';
@@ -352,9 +354,11 @@ export default function EditShowcase() {
               reach={reach.contact}
               cardReach={cardReach}
               note={note}
+              reveal={focusedField === field}
               onChange={(on) => setCardOnly((all) => (on ? [...all.filter((f) => f !== field), field] : all.filter((f) => f !== field)))}
             />
           ),
+          onFocus: () => setFocusedField(field),
         }
       : { helperText: note ? `${reach.contact}. ${note}` : reach.contact };
   const linkHint = (i: number) =>
@@ -365,9 +369,11 @@ export default function EditShowcase() {
               cardOnly={!!linkCardOnly[i]}
               reach={reach.contact}
               cardReach={cardReach}
+              reveal={focusedField === `link-${i}`}
               onChange={(on) => setLinkCardOnly((all) => links.map((_, k) => (k === i ? on : !!all[k])))}
             />
           ),
+          onFocus: () => setFocusedField(`link-${i}`),
         }
       : { helperText: reach.contact };
 
@@ -458,9 +464,20 @@ export default function EditShowcase() {
         {/* Links und „Weiteren Link hinzufügen“ als eine Gruppe (Daria, 01.12.2026: „Knopf gehört zur Liste der Links davor,
             ist aber optisch näher am Feld danach“). Der Knopf hat 52 px Höhe mit Luft in sich: oben rückt er an die Links,
             unten hält er Abstand zum nächsten Feld. */}
+        {/* Umsortieren mit dem Griff wie in der Druckbaren Visitenkarte und bei den Gruppen (Daria, 2026-12-01: „Wieso
+            nicht die drei Linien, die wir auch sonst verwenden?“), statt der Textlinks „Nach oben“ und „Nach unten“. Die
+            beiden Wege gibt es weiter für Screenreader und Pfeiltasten am Griff (SortableList). */}
         <View style={styles.linkList}>
-        {links.map((l, i) => (
-          <View key={i} style={styles.linkItem}>
+        <SortableList
+          count={links.length}
+          itemKey={(i) => `link-${(linkKeys.current[i] ??= nextLinkKey.current++)}`}
+          onMove={moveLink}
+          handleLabel={(i) => t('Link {n} verschieben', { n: i + 1 })}
+          renderItem={(i, handle) => {
+            const l = links[i];
+            return (
+          <View style={styles.linkItem}>
+            <View style={styles.linkField}>
             <TextField
               label={links.length > 1 ? t('Link {n}', { n: i + 1 }) : t('Link')}
               value={l}
@@ -473,24 +490,15 @@ export default function EditShowcase() {
               {...linkHint(i)}
               error={linkOk(l) ? undefined : 'Der Link beginnt mit https://'}
             />
-            {links.length > 1 ? (
-              <View style={styles.linkOrder}>
-                {i > 0 ? (
-                  <Pressable accessibilityRole="button" accessibilityLabel={t('Link {n} nach oben', { n: i + 1 })} hitSlop={8} onPress={() => moveLink(i, -1)}>
-                    <Text style={styles.linkOrderText}>Nach oben</Text>
-                  </Pressable>
-                ) : null}
-                {i < links.length - 1 ? (
-                  <Pressable accessibilityRole="button" accessibilityLabel={t('Link {n} nach unten', { n: i + 1 })} hitSlop={8} onPress={() => moveLink(i, 1)}>
-                    <Text style={styles.linkOrderText}>Nach unten</Text>
-                  </Pressable>
-                ) : null}
-              </View>
-            ) : null}
+            </View>
+            {handle ? <View style={styles.linkHandle}>{handle}</View> : null}
           </View>
-        ))}
+            );
+          }}
+        />
         {links.length < MAX_LINKS ? (
           <Button label="Weiteren Link hinzufügen" icon="plus" variant="ghost" style={styles.addLink} onPress={() => {
+            linkKeys.current = [...links.map((_, k) => linkKeys.current[k] ?? nextLinkKey.current++), nextLinkKey.current++];
             setLinkCardOnly((all) => [...links.map((_, k) => !!all[k]), false]);
             setLinks((all) => [...all, '']);
           }} />
@@ -760,6 +768,9 @@ function SearchPreview({ slug, title, description }: { slug: string; title: stri
 }
 
 /** Standard-Hintergrund der öffentlichen Seite (website/seite.css, --bg) */
+/** Abstand des Griffs von oben: Bezeichnung des Felds und halbe Differenz zwischen Feld und Griff (siehe Screenshot 2026-12-01) */
+const LINK_HANDLE_TOP = 27;
+
 const PAGE_DEFAULT = '#FAFBEF';
 
 /** Verkleinerte öffentliche Seite mit der gewählten Farbe; Schrift wie dort hell oder dunkel */
@@ -838,11 +849,12 @@ function AddressCheck({
 }
 
 const styles = themed(() => StyleSheet.create({
-  linkItem: { gap: space[6] },
+  // Feld und Griff nebeneinander; der Griff steht auf Höhe des Eingabefelds, unter der Bezeichnung
+  linkItem: { flexDirection: 'row', alignItems: 'flex-start', gap: space[8] },
+  linkField: { flex: 1 },
+  linkHandle: { paddingTop: LINK_HANDLE_TOP },
   linkList: { gap: space[8] },
   addLink: { marginTop: -space[8], marginBottom: space[8] },
-  linkOrder: { flexDirection: 'row', justifyContent: 'flex-end', gap: space[16] },
-  linkOrderText: { ...text.caption, color: color.text.secondary, textDecorationLine: 'underline' },
   addressBlock: { gap: space[12] },
   addressCheck: { gap: space[8] },
   pictures: { flexDirection: 'row', alignItems: 'flex-start', gap: space[16] },
