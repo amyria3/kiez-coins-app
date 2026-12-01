@@ -6,11 +6,12 @@ import { useRouter } from 'expo-router';
 import { Button } from '../../components/Button';
 import { Explanation } from '../../components/Content';
 import { useDesktopContentWidth } from '../../components/DesktopNav';
-import { GroupIndex, GroupRow } from '../../components/GroupCard';
+import { GroupIndex, GroupRow, GroupSortList, GroupsHead } from '../../components/GroupCard';
 import { GroupInvites } from '../../components/GroupInvites';
 import { FEED_WALL_WIDTH, useDesktop } from '../../theme/layout';
 import { SubScreen } from '../../components/Screen';
 import { countsTowardLimit, MAX_GROUPS } from '../../data/groups';
+import { moved } from '../../data/groupOrder';
 import { useStore } from '../../data/store';
 import { themed, color, radius, space, stroke, text } from '../../theme/tokens';
 import { explain } from '../../components/Nudge';
@@ -23,7 +24,7 @@ export default function Groups() {
   useLook();
   const router = useRouter();
   const goBack = useGoBack();
-  const { groups } = useStore();
+  const { groups, groupApi } = useStore();
   const full = groups.filter(countsTowardLimit).length >= MAX_GROUPS;
   // Breit Index und Fokus, schmal das Register (Daria, 2026-11-30: „Den dritten finde ich am besten wo der Platz reicht
   // davor wahrscheinlich den ersten“). Breit braucht die Seite mehr als die Lesebreite.
@@ -33,6 +34,13 @@ export default function Groups() {
   const [picked, setPicked] = useState(groups[0]?.id ?? '');
   const toFeed = (id: string) => router.dismissTo({ pathname: '/feed', params: { gruppe: id } });
   const toManage = (id: string) => router.push(`/groups/${id}`);
+  // Reihenfolge ändern (Daria, 2026-12-01): Modus mit kurzen Zeilen und Griffen, „Fertig“ kehrt zurück.
+  // Jedes Loslassen speichert sofort; die Reihenfolge gilt nur für Dich.
+  const [sorting, setSorting] = useState(false);
+  const move = (from: number, to: number) => {
+    if (from === to) return;
+    groupApi.setOrder(moved(groups, from, to).map((g) => g.id)).catch((e: Error) => explain('Nicht gespeichert', e.message));
+  };
   const tooMany = () =>
     explain('Gruppen voll', t('Du bist bereits in {MAX_GROUPS} Gruppen. Verlasse eine Gruppe, um einer neuen beizutreten oder eine neue zu gründen.', { MAX_GROUPS }));
 
@@ -57,14 +65,30 @@ export default function Groups() {
         />
       ) : null}
       {indexed ? (
-        <GroupIndex groups={groups} picked={picked} onPick={setPicked} onFeed={toFeed} onManage={toManage} />
-      ) : (
-        <View style={styles.list}>
-          {groups.map((g, i) => (
-            <GroupRow key={g.id} group={g} index={i} onFeed={() => toFeed(g.id)} onManage={() => toManage(g.id)} />
-          ))}
+        <GroupIndex
+          groups={groups}
+          picked={picked}
+          onPick={setPicked}
+          onFeed={toFeed}
+          onManage={toManage}
+          sorting={sorting}
+          onSort={() => setSorting(!sorting)}
+          onMove={move}
+        />
+      ) : groups.length ? (
+        <View style={sorting && styles.sorting}>
+          <GroupsHead count={groups.length} sorting={sorting} onSort={() => setSorting(!sorting)} />
+          {sorting ? (
+            <GroupSortList groups={groups} onMove={move} />
+          ) : (
+            <View style={styles.list}>
+              {groups.map((g, i) => (
+                <GroupRow key={g.id} group={g} index={i} onFeed={() => toFeed(g.id)} onManage={() => toManage(g.id)} />
+              ))}
+            </View>
+          )}
         </View>
-      )}
+      ) : null}
       {full ? <Text style={styles.meta}>{t('Du bist in {MAX_GROUPS} Gruppen. Mehr geht nicht.', { MAX_GROUPS })}</Text> : null}
     </SubScreen>
   );
@@ -73,5 +97,7 @@ export default function Groups() {
 const styles = themed(() => StyleSheet.create({
   // Register: Die Zeilen tragen ihre Linie oben, die letzte schließt unten ab
   list: { borderBottomWidth: 1, borderBottomColor: color.line.hairline },
+  // Sortieren: Abstand unter dem Kopf wie im Index am Desktop
+  sorting: { gap: space[24] },
   meta: { ...text.caption, color: color.text.secondary },
 }));
