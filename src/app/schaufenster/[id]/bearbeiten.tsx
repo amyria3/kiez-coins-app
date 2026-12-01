@@ -230,6 +230,11 @@ export default function EditShowcase() {
    * Eine unveränderte Adresse behält ihren Punkt oder bleibt Text; eine leere löscht den Punkt.
    */
   const save = async (choice?: { coords: Coords | null }) => {
+    // Angaben nicht geladen (showcase_details, 2026-12-01): Speichern würde Services, Links und Zeiten leeren
+    if (!showcase.termsReady) {
+      setFailed(t('Die Angaben konnten nicht geladen werden. Bitte öffne die Seite noch einmal.'));
+      return;
+    }
     setBusy(true);
     setFailed(null);
     try {
@@ -278,10 +283,11 @@ export default function EditShowcase() {
   const link = showcaseInviteLink(showcase.inviteCode);
 
   /**
-   * Wer welche Angabe sieht, steht unter jedem Feld (Daria, 01.12.2026). Nach der Datenbank: Name, Bilder, Texte, Links,
-   * Öffnungszeiten, Impressum und AGB lesen alle Angemeldeten, solange das Schaufenster online ist (Policy „Schaufenster
-   * lesen“). Adresse, E-Mail und Telefon gibt `showcase_private` nur an die, die das Schaufenster sehen dürfen
-   * (`can_see_showcase`: Team, bei „Für alle sichtbar“ alle, sonst Eingeladene). Ins Web kommt alles nur bei „Für alle
+   * Wer welche Angabe sieht, steht unter jedem Feld (Daria, 01.12.2026). Nach der Datenbank: Name, Bilder, Kurztext und
+   * Kiez lesen alle Angemeldeten, solange das Schaufenster online ist (Policy „Schaufenster lesen“). Adresse, Kontakt,
+   * Services, Links, Öffnungszeiten, Impressum und AGB geben `showcase_private` und `showcase_details` nur an die, die
+   * das Schaufenster sehen dürfen (`can_see_showcase`: Team, bei „Für alle sichtbar“ alle, sonst Gäste; „Auf Anfrage“,
+   * Daria, 2026-12-01). Ins Web kommt alles nur bei „Für alle
    * sichtbar“ und online (`public_showcase`). Offline sieht nur das Team etwas.
    */
   const onlyTeam = t('Gerade nur für Dein Team sichtbar');
@@ -290,7 +296,7 @@ export default function EditShowcase() {
     ? { open: onlyTeam, contact: onlyTeam }
     : showcase.visibility === 'public'
       ? { open: everyone, contact: everyone }
-      : { open: t('Für alle in KiezCoins sichtbar, nicht im Web'), contact: t('Nur für Dein Team und Eingeladene sichtbar') };
+      : { open: t('Für alle in KiezCoins sichtbar, nicht im Web'), contact: t('Nur für Dein Team und Deine Gäste sichtbar') };
 
   return (
     <SubScreen
@@ -329,7 +335,7 @@ export default function EditShowcase() {
         </View>
         {/* Services als formatierbarer Text (Daria, 2026-11-10) */}
         <View ref={servicesRef} collapsable={false}>
-          <RichTextField label="Services" value={form.services} onChange={set('services')} maxLength={4000} helperText={reach.open} />
+          <RichTextField label="Services" value={form.services} onChange={set('services')} maxLength={4000} helperText={reach.contact} />
         </View>
         <TextField label="Kiez" value={form.kiez} onChangeText={set('kiez')} maxLength={80} placeholder="Connewitz" helperText={reach.open} />
         <View ref={addressRef} collapsable={false} style={styles.addressBlock}>
@@ -389,7 +395,7 @@ export default function EditShowcase() {
               autoCorrect={false}
               keyboardType="url"
               placeholder={i === 0 ? 'https://kiezblick.de' : 'https://instagram.com/kiezblick'}
-              helperText={reach.open}
+              helperText={reach.contact}
               error={linkOk(l) ? undefined : 'Der Link beginnt mit https://'}
             />
             {links.length > 1 ? (
@@ -421,10 +427,10 @@ export default function EditShowcase() {
           onChangeText={set('openingHours')}
           maxLength={400}
           placeholder="Mo–Fr 9–18 Uhr"
-          helperText={`${reach.open}. ${t('Je Zeile Tage und Uhrzeit, zum Beispiel „Sa 10–14 Uhr“. So übernimmt Google die Zeiten.')}`}
+          helperText={`${reach.contact}. ${t('Je Zeile Tage und Uhrzeit, zum Beispiel „Sa 10–14 Uhr“. So übernimmt Google die Zeiten.')}`}
         />
         <View ref={imprintRef} collapsable={false}>
-          <TextField label="Impressum" multiline value={form.imprint} onChangeText={set('imprint')} maxLength={1000} helperText={reach.open} />
+          <TextField label="Impressum" multiline value={form.imprint} onChangeText={set('imprint')} maxLength={1000} helperText={reach.contact} />
         </View>
         <QuestionHint
           question="Brauche ich ein Impressum?"
@@ -433,7 +439,7 @@ export default function EditShowcase() {
         {/* AGB (Daria, 2026-11-11), freiwillig; Besucher sehen sie eingeklappt */}
         {showcase.termsReady ? (
           <View ref={termsRef} collapsable={false}>
-            <RichTextField label="AGB" value={form.terms} onChange={set('terms')} maxLength={20000} helperText={reach.open} />
+            <RichTextField label="AGB" value={form.terms} onChange={set('terms')} maxLength={20000} helperText={reach.contact} />
           </View>
         ) : null}
       </FieldGroup>
@@ -501,9 +507,11 @@ export default function EditShowcase() {
         <Notice message="Dein Schaufenster ist für alle sichtbar. Eine Einladung brauchst Du erst, wenn Du „Für alle sichtbar, auch im Web“ ausschaltest." />
       ) : null}
       {area === 'sichtbarkeit' && showcase.visibility === 'invite' ? (
-        <FieldGroup label="Einladung">
-          <Notice message="Posts und Termine sehen nur Dein Team und Leute, die Du einlädst. Name, Logo und Angaben sehen alle." />
-          <CopyField label="Einladungslink" value={link} />
+        <FieldGroup label="Gäste einladen">
+          {/* „Link für Gäste“ statt „Einladungslink“: Gäste sind keine Gruppenmitglieder, der Link der Gruppe holt dagegen
+              ins Team (Daria, 2026-12-01) */}
+          <Notice message="Auf Anfrage: Name, Logo und Kurztext sehen alle in KiezCoins. Adresse, Angaben, Posts und Termine sehen nur Dein Team und Deine Gäste." />
+          <CopyField label="Link für Gäste" value={link} />
           <CopyField label="Code" value={showcase.inviteCode} />
           <Button
             label="Einladung teilen"

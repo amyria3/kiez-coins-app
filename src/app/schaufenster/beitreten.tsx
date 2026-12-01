@@ -11,7 +11,7 @@ import { useGoBack } from '../../lib/goBack';
 import { useLook } from '../../theme/look';
 
 /**
- * Route `schaufenster/beitreten` (Daria, 2026-11-10): Code für ein Schaufenster „nur für Eingeladene“.
+ * Route `schaufenster/beitreten` (Daria, 2026-11-10): Code für ein Schaufenster „auf Anfrage“.
  * Der Einladungslink öffnet die Seite mit `?code=…`.
  */
 export default function JoinShowcase() {
