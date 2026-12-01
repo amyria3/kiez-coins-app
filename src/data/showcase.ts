@@ -926,13 +926,16 @@ export const peekShowcasePost = () => pendingShowcase;
 export const clearShowcasePost = () => {
   pendingShowcase = null;
 };
-export async function attachShowcasePost(challengeId: string): Promise<void> {
+export async function attachShowcasePost(challengeId: string | string[]): Promise<void> {
   const target = pendingShowcase;
   pendingShowcase = null;
   if (!target) return;
-  await supabase
-    .rpc('attach_showcase_post', { p_challenge_id: challengeId, p_showcase_id: target.id })
-    .then(() => undefined, () => undefined);
+  // Ein langer Text über mehrere Posts: Alle Teile gehören ins Schaufenster (data/textParts.ts, 2026-12-01)
+  for (const id of Array.isArray(challengeId) ? challengeId : [challengeId]) {
+    await supabase
+      .rpc('attach_showcase_post', { p_challenge_id: id, p_showcase_id: target.id })
+      .then(() => undefined, () => undefined);
+  }
 }
 
 /** „Do, 12.11. um 19:00“, „Heute von 19:00 bis 22:00“ (mehrtägig: „… bis Fr, 13.11. 02:00“) */

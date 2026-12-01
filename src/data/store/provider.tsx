@@ -8,6 +8,7 @@ import { sampleProfile } from '../sample';
 import { clearStartCache, saveCachedFeed } from '../startCache';
 import { setGender } from '../texts';
 import { type Challenge, type Group, type User } from '../types';
+import { MAX_SHEETS, createInParts } from '../textParts';
 import { Action, emptyLive, persist, reducer, State } from './reducer';
 
 type Store = Omit<State, 'groups'> & {
@@ -174,11 +175,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     [load, localDispatch],
   );
 
-  const createChallenge = useCallback(async (draft: remote.NewChallenge) => {
+  const createOneChallenge = useCallback(async (draft: remote.NewChallenge) => {
     const s = stateRef.current;
     if (s.mode === 'demo') {
       const challenge: Challenge = {
-        id: `challenge-${Date.now()}`,
+        id: `challenge-${Date.now()}${draft.series ? `-${draft.series.part}` : ''}`,
         type: draft.type ?? 'individual',
         title: draft.title,
         text: draft.text,
@@ -201,6 +202,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         photoText: draft.photoText ?? undefined,
         pages: draft.pages?.length ? remote.cleanPages(draft.pages) : undefined,
         sheetFont: draft.sheetFont,
+        series: draft.series,
       };
       localDispatch({ type: 'create', challenge });
       return challenge.id;
@@ -208,15 +210,31 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     try {
       const challenge = withShowcase(await remote.createChallenge(s.currentUserId, draft));
       localDispatch({ type: 'create', challenge });
-      // Post aus einer Erinnerung: Markierung setzen (data/reminders.ts)
-      void attachRoutinePost(challenge.id);
-      // Post aus einem Schaufenster (data/showcase.ts)
-      void attachShowcasePost(challenge.id);
       return challenge.id;
     } catch (error) {
       throw new remote.ShownError(remote.errorText(error));
     }
   }, [localDispatch]);
+
+  // Langer Text: mehrere Posts (data/textParts.ts, 2026-12-01)
+  const createChallenge = useCallback(
+    async (draft: remote.NewChallenge) => {
+      const ids: string[] = [];
+      const first = await createInParts(draft.pages, async (pages, series) => {
+        const id = await createOneChallenge({ ...draft, pages, series });
+        ids.push(id);
+        return id;
+      });
+      if (stateRef.current.mode !== 'demo') {
+        // Post aus einer Erinnerung: Markierung an Teil 1 (data/reminders.ts)
+        void attachRoutinePost(first);
+        // Post aus einem Schaufenster: alle Teile (data/showcase.ts)
+        void attachShowcasePost(ids);
+      }
+      return first;
+    },
+    [createOneChallenge],
+  );
 
   const saveDraft = useCallback(async (id: string | undefined, draft: remote.DraftInput) => {
     const s = stateRef.current;
@@ -244,8 +262,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         private: existing ? existing.private : draft.private,
         groupId: existing ? existing.groupId : draft.groupId,
         photoText: draft.photoText === undefined ? existing?.photoText : (draft.photoText ?? undefined),
-        pages: draft.pages?.length ? remote.cleanPages(draft.pages) : existing?.pages,
+        pages: draft.pages?.length ? remote.cleanPages(draft.pages, MAX_SHEETS) : existing?.pages,
         sheetFont: draft.sheetFont ?? existing?.sheetFont,
+        series: draft.series ?? existing?.series,
       };
       localDispatch(existing ? { type: 'challengeLoaded', id: challenge.id, challenge, users: [] } : { type: 'create', challenge });
       return challenge;
@@ -259,7 +278,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     }
   }, [localDispatch]);
 
-  const publishDraft = useCallback(
+  const publishOneDraft = useCallback(
     async (id: string, draft: remote.DraftInput, deadline: string) => {
       await saveDraft(id, draft);
       const s = stateRef.current;
@@ -288,7 +307,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           groupId: existing?.groupId,
           photoText: draft.photoText === undefined ? existing?.photoText : (draft.photoText ?? undefined),
           pages: draft.pages?.length ? remote.cleanPages(draft.pages) : existing?.pages,
-        sheetFont: draft.sheetFont ?? existing?.sheetFont,
+          sheetFont: draft.sheetFont ?? existing?.sheetFont,
+          series: draft.series,
         };
         localDispatch({ type: 'challengeLoaded', id, challenge, users: [] });
         return id;
@@ -305,6 +325,30 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       return id;
     },
     [saveDraft, localDispatch, refreshChallenge],
+  );
+
+  /**
+   * Entwurf veröffentlichen. Ein langer Text (über 10 Blätter) wird zu mehreren Posts (data/textParts.ts, 2026-12-01):
+   * Die Teile ab 2 entstehen als neue Entwürfe in derselben Gruppe und demselben Publikum, der Entwurf selbst wird Teil 1.
+   */
+  const publishDraft = useCallback(
+    (id: string, draft: remote.DraftInput, deadline: string) => {
+      const existing = stateRef.current.challenges.find((c) => c.id === id);
+      return createInParts(draft.type === 'photo' ? draft.pages : undefined, async (pages, series) => {
+        if (!series || series.part === 1) return publishOneDraft(id, { ...draft, ...(pages ? { pages } : {}), series }, deadline);
+        const part = await saveDraft(undefined, {
+          ...draft,
+          pages,
+          series,
+          groupId: existing?.groupId,
+          private: existing?.private,
+          imagePath: undefined,
+          photo: undefined,
+        });
+        return publishOneDraft(part.id, { ...draft, pages, series, imagePath: undefined, photo: undefined }, deadline);
+      });
+    },
+    [saveDraft, publishOneDraft],
   );
 
   const groupApi = useMemo<GroupApi>(() => {
@@ -396,7 +440,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         if (!isDemo()) return liveShown(() => remote.groupActions.setMotto(groupId, motto), change, true);
         setGroups(change);
       },
-      createTask: async (task) => {
+      // Langer Text: mehrere Posts in der Gruppe (data/textParts.ts, 2026-12-01)
+      createTask: (whole) => createInParts(whole.type === 'photo' ? whole.pages : undefined, async (pages, series) => {
+        const task = { ...whole, ...(pages ? { pages } : {}), series };
         const s = stateRef.current;
         if (!isDemo()) {
           try {
@@ -408,7 +454,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           }
         }
         const challenge: Challenge = {
-          id: `task-${Date.now()}`,
+          id: `task-${Date.now()}${task.series ? `-${task.series.part}` : ''}`,
           type: task.type ?? 'individual',
           groupId: task.groupId,
           edensteine: task.type === 'photo' ? undefined : task.edensteine,
@@ -424,6 +470,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           image: task.photo,
           pages: task.type === 'photo' && task.pages?.length ? remote.cleanPages(task.pages) : undefined,
           sheetFont: task.sheetFont,
+          series: task.series,
           likedByMe: false,
           comments: [],
           createdAt: new Date().toISOString(),
@@ -431,7 +478,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         };
         localDispatch({ type: 'create', challenge });
         return challenge.id;
-      },
+      }),
     };
   }, [load, localDispatch]);
 

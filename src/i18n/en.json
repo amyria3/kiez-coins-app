@@ -2059,5 +2059,10 @@
   "Schau Dich um": "Have a look around",
   "Es gibt noch viel mehr Funktionen, zum Beispiel Termine aus anderen Kalendern oder Feeds, die Du ein- und ausschaltest. Schau Dich um oder schalte einfach aus, was Du nicht brauchst. Lust, gleich loszulegen?": "There are many more features, for example events from other calendars, or feeds you can turn on and off. Have a look around, or just switch off whatever you don’t need. Want to try it right away?",
   "Dein eigenes Schaufenster": "Your own showcase",
-  "Privat: nur für Dich. Kiez: für alle im Umkreis von 5 km. Überall: für alle, die KiezCoins nutzen.": "Private: just for you.\nNeighborhood: for everyone within 5 km.\nEverywhere: for everyone using KiezCoins."
+  "Privat: nur für Dich. Kiez: für alle im Umkreis von 5 km. Überall: für alle, die KiezCoins nutzen.": "Private: just for you.\nNeighborhood: for everyone within 5 km.\nEverywhere: for everyone using KiezCoins.",
+  "Teil {teil} von {von}": "Part {teil} of {von}",
+  "Weiter in Teil {teil}": "Continued in part {teil}",
+  "Zu Teil {teil}, Blatt {blatt}": "To part {teil}, sheet {blatt}",
+  "Dein Text wird auf {n} Posts verteilt. Sie erscheinen nacheinander, jeder zeigt auf den nächsten.": "Your text will be split into {n} posts. They appear one after another, each pointing to the next.",
+  "Mehr als {n} Posts gehen nicht. Der Rest passt nicht mehr drauf.": "No more than {n} posts. The rest doesn’t fit."
 }

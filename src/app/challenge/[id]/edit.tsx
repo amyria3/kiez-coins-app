@@ -24,7 +24,7 @@ import { ParticipantsField } from '../../../components/compose/ParticipantsField
 import { MAX_MEMBERS } from '../../../data/groups';
 import type { Participation } from '../../../data/remote';
 import { cleanPages } from '../../../data/remote';
-import { SheetEditor, pagesText } from '../../../components/TextSheets';
+import { MAX_PAGES, SheetEditor, pagesText } from '../../../components/TextSheets';
 import { TypeSwitch } from '../../../components/compose/TypeSwitch';
 import { VeryPrivateSwitch } from '../../../components/compose/VeryPrivateSwitch';
 import { WaitForData } from '../../../components/WaitForData';
@@ -288,7 +288,7 @@ function EditChallengeForm() {
     >
       {isGroup ? null : <TypeSwitch options={audiences} value={audience} onChange={setAudience} turn={false} />}
       {isText ? (
-        <SheetEditor title={title} onTitleChange={setTitle} pages={pages ?? ['']} onPagesChange={setPages} fontKey={sheetFont} onFontChange={setSheetFont} mentions={isPrivate ? false : { groupId: challenge.groupId }} />
+        <SheetEditor title={title} onTitleChange={setTitle} pages={pages ?? ['']} onPagesChange={setPages} fontKey={sheetFont} onFontChange={setSheetFont} mentions={isPrivate ? false : { groupId: challenge.groupId }} maxSheets={MAX_PAGES} />
       ) : null}
       {/* Foto ändern oder hinzufügen, Titel direkt auf dem Foto wie beim Erstellen */}
       {isText ? null : (

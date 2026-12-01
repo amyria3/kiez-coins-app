@@ -741,7 +741,7 @@ export default function ChallengeDetail() {
       scrollToEndOnOpen={!!commentsParam}
       slideIn
       image={image}
-      hero={textPages ? <TextHero pages={textPages} title={challenge.title} fontKey={challenge.sheetFont} /> : undefined}
+      hero={textPages ? <TextHero pages={textPages} title={challenge.title} fontKey={challenge.sheetFont} series={challenge.series} /> : undefined}
       moreImages={moreImages}
       imageLabel={challenge.title.trim() || t('Foto')}
       imageTags={textPages ? undefined : imageTags}

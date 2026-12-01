@@ -47,3 +47,29 @@ export function firstSentence(text: string): number {
   }
   return -1;
 }
+
+/** Teile eines Textes zum Veröffentlichen; `null`, wenn er in einen Post passt. Leere Blätter am Ende fallen weg. */
+export function partsToPublish(pages?: string[]): string[][] | null {
+  if (!pages) return null;
+  const all = pages.slice(0, MAX_SHEETS);
+  while (all.length > 1 && !all[all.length - 1].trim()) all.pop();
+  return all.length > PAGES_PER_POST ? splitParts(all) : null;
+}
+
+export type PartInfo = { part: number; count: number; nextId?: string };
+
+/**
+ * Legt einen langen Text als mehrere Posts an, vom letzten Teil zum ersten: So kennt jeder Teil den nächsten, und
+ * Teil 1 ist der neueste und steht im Feed oben. `create` legt einen Teil an und gibt seine id zurück. Passt der Text
+ * in einen Post, legt es einen gewöhnlichen Post an. Gibt die id von Teil 1 zurück.
+ */
+export async function createInParts(
+  pages: string[] | undefined,
+  create: (pages: string[] | undefined, series?: PartInfo) => Promise<string>,
+): Promise<string> {
+  const parts = partsToPublish(pages);
+  if (!parts) return create(pages);
+  let nextId: string | undefined;
+  for (let i = parts.length - 1; i >= 0; i--) nextId = await create(parts[i], { part: i + 1, count: parts.length, nextId });
+  return nextId!;
+}
