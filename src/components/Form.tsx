@@ -20,7 +20,7 @@ import { IconButton } from './IconButton';
 import { t } from '../data/texts';
 import { appLook } from '../theme/look';
 import { DropRing, useImageDrop } from './ImageDrop';
-import { PhotoCropper } from './PhotoCropper';
+import { usePhotoCrop } from './PhotoCropper';
 import { FEED_POST_MAX_WIDTH } from '../theme/layout';
 
 type TextFieldProps = Omit<TextInputProps, 'style'> & {
@@ -553,9 +553,6 @@ type PhotoPickerProps = {
 /** Seitenverhältnis eines Fotos im Feed: Karte so breit wie ein Post (ohne Rand) und 360 hoch (ChallengePost) */
 export const POST_PHOTO_ASPECT = (FEED_POST_MAX_WIDTH - 2 * space[16]) / 360;
 
-const uriOf = (photo?: ImageSource | null) =>
-  typeof photo === 'object' && photo && 'uri' in photo && typeof photo.uri === 'string' ? photo.uri : undefined;
-
 /** Figma „PhotoPicker“ (Empty, Filled). Öffnet Kamera oder Mediathek (expo-image-picker). */
 /**
  * Kamera oder Mediathek öffnen und das gewählte Foto zurückgeben.
@@ -698,19 +695,9 @@ export function PhotoPicker({
   overlay?: ReactNode;
 }) {
   const tone = useSpaceText();
-  // Ausschnitt (Daria, 01.12.2026): Nach der Wahl steht das ganze Foto im Feld. „Ausschnitt ändern“ im Menü des Fotos
-  // öffnet den Zuschneider wie beim Profilbild, immer mit dem Original, damit Zuschneiden nichts endgültig wegnimmt.
-  const original = useRef<string | undefined>(undefined);
-  const [cropUri, setCropUri] = useState<string>();
-  const picked = (next: ImageSource) => {
-    original.current = uriOf(next);
-    onChange(next);
-  };
-  const choose = () =>
-    choosePhoto(picked, {
-      title: photo ? t('Foto ändern') : undefined,
-      extra: photo ? { text: t('Ausschnitt ändern'), onPress: () => setCropUri(original.current ?? uriOf(photo)) } : undefined,
-    });
+  // Ausschnitt über „Ausschnitt ändern“ im Menü des Fotos, im Format einer Feed-Karte (Daria, 01.12.2026)
+  const crop = usePhotoCrop(onChange, POST_PHOTO_ASPECT);
+  const choose = () => choosePhoto(crop.picked, { title: photo ? t('Foto ändern') : undefined, extra: crop.cropOption(photo) });
   const [focused, setFocused] = useState(false);
   // Höhe des Titels folgt dem Text (Daria, 30.10.2026); im Browser wäre das Feld sonst zwei Zeilen hoch
   const [titleHeight, setTitleHeight] = useState<number>(TITLE_LINE);
@@ -728,7 +715,7 @@ export function PhotoPicker({
   const [pressing, setPressing] = useState(false);
   // Browser: Ein Bild auf die Fläche ziehen wählt es wie die Mediathek, auch über einem schon gewählten Foto (ImageDrop.tsx).
   // Darüber zeigt die leere Fläche denselben Rand wie beim Drücken, das Foto einen Rand gleicher Art.
-  const drop = useImageDrop((dropped) => picked(dropped[0]));
+  const drop = useImageDrop((dropped) => crop.picked(dropped[0]));
   const active = pressing || drop.dragging;
   const emptyText = (
     <>
@@ -837,15 +824,7 @@ export function PhotoPicker({
         {photo && drop.dragging ? <DropRing radius={radius.md} /> : null}
       </View>
       {titleHelper ? <Text style={[styles.helper, title?.error ? styles.helperError : nudgeStyles.hint]}>{titleHelper}</Text> : null}
-      <PhotoCropper
-        uri={cropUri}
-        aspect={POST_PHOTO_ASPECT}
-        onCancel={() => setCropUri(undefined)}
-        onDone={(uri) => {
-          setCropUri(undefined);
-          onChange({ uri });
-        }}
-      />
+      {crop.cropper}
     </View>
   );
 }

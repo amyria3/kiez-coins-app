@@ -8,6 +8,7 @@ import { Button } from './Button';
 import { IconButton } from './IconButton';
 import { Text } from './T';
 import { t } from '../data/texts';
+import type { ImageSource } from '../data/types';
 import { FEED_POST_MAX_WIDTH, useAppDimensions } from '../theme/layout';
 import { themed, color, radius, space, text, withAlpha, groundStyle } from '../theme/tokens';
 
@@ -21,6 +22,9 @@ import { themed, color, radius, space, text, withAlpha, groundStyle } from '../t
  * in der das Foto später steht; die lange Kante wird höchstens 2048 px wie beim Hochladen (`uploadPhoto`).
  */
 const MAX_ZOOM = 4;
+
+/** Finger statt Maus, gleiche Prüfung wie in `choosePhoto` */
+const coarsePointer = () => typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches;
 const OUT_ROUND = 640;
 const OUT_MAX = 2048;
 
@@ -179,7 +183,12 @@ export function PhotoCropper({
           <Text style={styles.title} accessibilityRole="header">
             Ausschnitt wählen
           </Text>
-          <Text style={styles.hint}>Verschiebe das Foto mit dem Finger, zoome mit zwei Fingern oder mit Minus und Plus.</Text>
+          {/* Am Rechner mit Maus statt Finger (2026-12-01) */}
+          <Text style={styles.hint}>
+            {Platform.OS === 'web' && !coarsePointer()
+              ? 'Verschiebe das Foto mit der Maus, zoome mit dem Mausrad oder mit Minus und Plus.'
+              : 'Verschiebe das Foto mit dem Finger, zoome mit zwei Fingern oder mit Minus und Plus.'}
+          </Text>
         </View>
         <View
           ref={frameRef}
@@ -236,6 +245,40 @@ const styles = themed(() => StyleSheet.create({
   zoomText: { ...text.caption, color: color.text.secondary, minWidth: 48, textAlign: 'center' },
   actions: { alignSelf: 'stretch', gap: space[8] },
 }));
+
+const uriOf = (photo?: ImageSource | null) =>
+  typeof photo === 'object' && photo && 'uri' in photo && typeof photo.uri === 'string' ? photo.uri : undefined;
+
+/**
+ * Ausschnitt für eine Fotofläche (Daria, 01.12.2026): Nach der Wahl steht das ganze Foto da. „Ausschnitt ändern“ im
+ * Menü des Fotos (`cropOption` als `extra` an `choosePhoto`) öffnet den Zuschneider, nie von selbst, damit Posten
+ * so schnell bleibt. Zugeschnitten wird immer vom zuletzt gewählten Original, so nimmt ein zweiter Schnitt nichts weg.
+ * `picked` statt `onChange` an `choosePhoto` und `useImageDrop` geben, `cropper` irgendwo in die Fläche rendern.
+ */
+export function usePhotoCrop(onChange: (photo: ImageSource) => void, aspect: number) {
+  const original = useRef<string | undefined>(undefined);
+  const [cropUri, setCropUri] = useState<string>();
+  const picked = (photo: ImageSource) => {
+    original.current = uriOf(photo);
+    onChange(photo);
+  };
+  const cropOption = (photo?: ImageSource) => {
+    const uri = original.current ?? uriOf(photo);
+    return photo && uri ? { text: t('Ausschnitt ändern'), onPress: () => setCropUri(uri) } : undefined;
+  };
+  const cropper = (
+    <PhotoCropper
+      uri={cropUri}
+      aspect={aspect}
+      onCancel={() => setCropUri(undefined)}
+      onDone={(uri) => {
+        setCropUri(undefined);
+        onChange({ uri });
+      }}
+    />
+  );
+  return { picked, cropOption, cropper };
+}
 
 /** Profilbild und Logo: runder Ausschnitt */
 export function AvatarCropper(props: { uri?: string; onDone: (uri: string) => void; onCancel: () => void }) {
