@@ -69,6 +69,7 @@ export const lineSvgs: Partial<Record<IconName, LineSvg>> = {
   minus: ph('minus'),
   more: ph('dots-three'),
   'more-vertical': ph('dots-three-vertical'),
+  pencil: ph('pencil-simple'),
   'clock-filled': ph('clock'),
   'info-filled': ph('info'),
   copy: ph('copy'),
