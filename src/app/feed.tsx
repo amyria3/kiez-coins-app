@@ -1112,7 +1112,10 @@ export default function FeedScreen() {
     opacity: composeAnim.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 0, 1] }),
     transform: [{ translateY: composeAnim.interpolate({ inputRange: [0, 1], outputRange: [-16, 0] }) }],
   };
-  const composeTarget = tab === 'groups' ? groupId : tab === 'private' ? 'private' : 'public';
+  // Post für ein Schaufenster (Daria, 2026-12-01): nie privat und nie in eine Gruppe. „Privat“ hieß dann „nur ich“, der
+  // Post hing trotzdem am Schaufenster und stand unter dessen Namen in My Feed, im Schaufenster sah ihn niemand.
+  const showcasePost = composing ? peekShowcasePost() : null;
+  const composeTarget = showcasePost ? 'public' : tab === 'groups' ? groupId : tab === 'private' ? 'private' : 'public';
   // Ein Bereich für alle Farben (theme/signal.tsx, Daria, 2026-11-13). Beim Erstellen zählt das Ziel des Posts.
   const area: Space = composing
     ? composeTarget === 'private'
@@ -1129,7 +1132,6 @@ export default function FeedScreen() {
   useSpaceOverride(area);
   // Kurz und gleich für jede Gruppe (Daria, 24.10.2026)
   // Post für ein Schaufenster: Der Kopf nennt es (Daria, 2026-11-10)
-  const showcasePost = composing ? peekShowcasePost() : null;
   // Überschrift folgt der gewählten Art (Daria, 2026-11-14)
   const composeLine = showcasePost ? t('Post für {name}', { name: showcasePost.name }) : t(COMPOSE_TITLE[composeKind]);
   const storiesStyle = {
@@ -1180,7 +1182,9 @@ export default function FeedScreen() {
       </Animated.View>
       {/* Im Browser zieht ein Wischen hier sonst die ganze Seite mit und federt zurück (Daria, 2026-11-14) */}
       <View style={[styles.noBrowserPan, styles.headerLayer]} {...switchPan.panHandlers}>
-      {bigSwitchShown && !searching ? (
+      {/* Post für ein Schaufenster: keine Reiter, es gibt nichts zu wählen (Daria, 2026-12-01). Ziel bleibt der Reiter,
+          mit dem das Schaufenster das Erstellen öffnet (Kiez). */}
+      {bigSwitchShown && !searching && !showcasePost ? (
       <Animated.View style={[styles.tabsRow, { paddingRight: tabsPaddingRight }, desktop && styles.tabsRowCentered]}>
         {/* Desktop: Umschalter nur so breit, wie die Schrift es braucht (Daria, 2026-11-28: „viel zu breite Switch bei kleiner Schrift“) */}
         <View style={[styles.flex, desktop && styles.desktopSwitch]}>

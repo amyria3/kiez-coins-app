@@ -6,7 +6,7 @@ import { attachShowcasePost, peekShowcasePost } from '../showcase';
 import * as remote from '../remote';
 import { sampleProfile } from '../sample';
 import { clearStartCache, saveCachedFeed } from '../startCache';
-import { setGender } from '../texts';
+import { setGender, t } from '../texts';
 import { type Challenge, type Group, type User } from '../types';
 import { Action, emptyLive, persist, reducer, State } from './reducer';
 
@@ -44,13 +44,13 @@ type BeforeAfterApi = {
   finish: (id: string, edit?: remote.BeforeAfterEdit) => Promise<void>;
 };
 
-/** Text des fertigen Beitrags, wie ihn die Datenbank beim Posten zusammensetzt */
 /** Post aus einem Schaufenster: gleich unter dessen Namen zeigen, attachShowcasePost ordnet ihn danach zu */
 const withShowcase = (challenge: Challenge): Challenge => {
   const target = peekShowcasePost();
   return target ? { ...challenge, showcase: { id: target.id, name: target.name } } : challenge;
 };
 
+/** Text des fertigen Beitrags, wie ihn die Datenbank beim Posten zusammensetzt */
 export function beforeAfterBody(c: Pick<Challenge, 'beforeText' | 'afterText' | 'imageAfter'>): string {
   const lines = [`#vorher${c.beforeText ? ` ${c.beforeText}` : ''}`];
   if (c.imageAfter || c.afterText) lines.push(`#nachher${c.afterText ? ` ${c.afterText}` : ''}`);
@@ -175,6 +175,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   );
 
   const createChallenge = useCallback(async (draft: remote.NewChallenge) => {
+    // Ein Post fürs Schaufenster ist nie privat (Daria, 2026-12-01: „Privat bedeutet immer MEIN Feed“). Der Feed bietet
+    // „Privat“ dann gar nicht an; das hier fängt alle anderen Wege ab.
+    if (draft.private && peekShowcasePost()) throw new Error(t('Ein Post für ein Schaufenster kann nicht privat sein.'));
     const s = stateRef.current;
     if (s.mode === 'demo') {
       const challenge: Challenge = {
