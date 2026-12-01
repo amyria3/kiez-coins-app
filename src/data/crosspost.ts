@@ -8,6 +8,7 @@ import { appLook } from '../theme/look';
 import { useFeature } from './unlock';
 import { loadCrosspostLook } from './crosspostLook';
 import { countButton } from './remote';
+import { useExtrasShown } from './features';
 import { useStore } from './store';
 
 /**
@@ -78,11 +79,18 @@ export const tokenOnly = (p: LivePlatform) => p === 'instagram' || p === 'facebo
 /** LinkedIn verbindet per Anmeldung bei LinkedIn, Telegram per „Starten“ im Chat mit dem Bot, beide ohne Felder */
 export const viaLogin = (p: LivePlatform) => p === 'linkedin' || p === 'telegram';
 
-/** Echte Schalter sichtbar? Feature `weiterposten` (unlock.ts), nur mit echten Daten. */
-export function useCrosspostEnabled(): boolean {
+/** Darf die Person weiterposten? Feature `weiterposten` (unlock.ts), nur mit echten Daten. */
+export function useCrosspostAvailable(): boolean {
   const { mode } = useStore();
   const on = useFeature('weiterposten');
   return mode === 'live' && on;
+}
+
+/** Weiterposten an: verfügbar und in der Einführung nicht abgelehnt (Daria, 01.12.2026) */
+export function useCrosspostEnabled(): boolean {
+  const available = useCrosspostAvailable();
+  const shown = useExtrasShown().weiterposten;
+  return available && shown;
 }
 
 /** expires_at: Ablauf des Zugangs, nur bei LinkedIn (60 Tage) */
