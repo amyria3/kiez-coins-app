@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactElement, type ReactNode } from 'react';
+import { useEffect, useState, type ReactElement } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { createStack, STACK_NAME_MAX, type Stack } from '../../data/stacks';
@@ -10,6 +10,7 @@ import { useColumnGap } from '../../theme/layout';
 import { Button } from '../Button';
 import { QuestionHint } from '../Content';
 import { Dialog } from '../Dialog';
+import { Icon } from '../icons/Icon';
 import { Chip, ChipGroup, TextField } from '../Form';
 import { ManageButton } from '../ShowcaseManage';
 import { Text } from '../T';
@@ -103,7 +104,7 @@ export function StackShelf({ shelf, actions }: { shelf: ShelfStack[]; actions: S
         shelf.map(({ stack, cards }) => {
           // Kopf: Name mit Anzahl in Klammern, „+ Aufgabe“ und „Auffächern“ als kleine Formen, rechts „•••“
           // (Daria, 2026-11-30: „Hier kleiner Button ‚+ Task‘“, „Form / stroke um + Task“, „App (7) Fan out Button“)
-          const head = (fan: ReactNode, toggle?: () => void, open?: boolean) => (
+          const head = (toggle: (() => void) | undefined, open: boolean) => (
             <View style={stackStyles.groupHead}>
               <View style={[stackStyles.groupDot, { backgroundColor: color.routine.stack }]} />
               {/* Lange Namen kürzen, die Anzahl bleibt stehen */}
@@ -121,10 +122,16 @@ export function StackShelf({ shelf, actions }: { shelf: ShelfStack[]; actions: S
                   {stack.name}
                 </Text>
                 <Text noTranslate style={stackStyles.count}>{`(${cards.length})`}</Text>
+                {/* Pfeil statt eigenem Knopf (Daria, 2026-12-01: „Button fan out konkurriert hier mit Task, das sollte
+                    wohl der Pfeil sein neben dem Namen des Stapels und der Zahl“) */}
+                {toggle ? (
+                  <View style={[styles.chevron, { transform: [{ rotate: open ? '-90deg' : '90deg' }] }]}>
+                    <Icon name="chevron-right" size={16} color={color.icon.trail ?? color.text.secondary} />
+                  </View>
+                ) : null}
               </Pressable>
               <View style={styles.tools}>
                 <HandButton small label="Aufgabe" icon="plus" tone={color.text.primary} accessibilityLabel="Aufgabe hinzufügen" onPress={() => actions.onAdd(stack)} />
-                {fan}
               </View>
               <View style={styles.flex} />
               <ManageButton
@@ -139,12 +146,12 @@ export function StackShelf({ shelf, actions }: { shelf: ShelfStack[]; actions: S
             </View>
           );
           return (
-            <View key={stack.id} style={stackStyles.group}>
+            <View key={stack.id} style={[stackStyles.group, styles.group]}>
               {cards.length ? (
                 <DayStack key={stack.id} cards={cards.map(actions.cardOf)} head={head} />
               ) : (
                 <>
-                  {head(null)}
+                  {head(undefined, false)}
                   {/* Hinzufügen steht im Kopf, hier nur der Hinweis */}
                   <Text style={routineStyles.dayBar}>{t('Noch nichts auf diesem Stapel.')}</Text>
                 </>
@@ -259,7 +266,10 @@ const styles = themed(() => StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: space[16] },
   flex: { flex: 1 },
   // Lange Namen kürzen, Anzahl, Knöpfe und „•••“ bleiben stehen
-  title: { flexDirection: 'row', alignItems: 'baseline', gap: space[4], flexShrink: 1, minWidth: 64 },
+  title: { flexDirection: 'row', alignItems: 'center', gap: space[4], flexShrink: 1, minWidth: 64 },
+  chevron: { marginLeft: space[2] },
+  // Mehr Luft zwischen den Stapeln (Daria, 2026-12-01: „Mehr Space“)
+  group: { marginBottom: space[24] },
   name: { flexShrink: 1 },
   // Kleine Formen im Kopf, mit etwas Abstand zum Namen
   tools: { flexDirection: 'row', alignItems: 'center', gap: space[8], marginLeft: space[4], flexShrink: 0 },
