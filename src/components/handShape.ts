@@ -58,3 +58,28 @@ export function handShapePath(width: number, height: number, inset = 0): string 
   };
   return SEGS.map((seg) => seg.cmd + seg.pts.map(map).join(' ')).join('');
 }
+
+/**
+ * Dieselbe Form als Kasten, der unten weiterwächst: eine Pille, die aufklappt und die Einträge in sich trägt
+ * (Daria, 01.12.2026: „möglich, dass der Button verformt wird, damit die Liste quasi im Button ist?“). Die Ecken
+ * behalten Größe und Strich der Pille in Höhe `pillHeight`; Punkte rechts der Mitte rücken um die Mehrbreite nach
+ * rechts, Punkte unter der Mitte um die Mehrhöhe nach unten. Ohne Handzeichnung (Mono) ein glatter Kasten mit den
+ * Rundungen der Pille.
+ */
+export function handBoxPath(width: number, height: number, pillHeight: number, inset = 0): string {
+  if (height <= pillHeight + 0.5) return handShapePath(width, height, inset);
+  const ph = Math.max(1, pillHeight - 2 * inset);
+  const w = Math.max(1, width - 2 * inset);
+  const h = Math.max(1, height - 2 * inset);
+  if (!appLook.handDrawn) {
+    const rr = Math.min(ph / 2, w / 2);
+    const x = inset;
+    const y = inset;
+    return `M${r(x + rr)} ${r(y)}H${r(x + w - rr)}A${r(rr)} ${r(rr)} 0 0 1 ${r(x + w)} ${r(y + rr)}V${r(y + h - rr)}A${r(rr)} ${r(rr)} 0 0 1 ${r(x + w - rr)} ${r(y + h)}H${r(x + rr)}A${r(rr)} ${r(rr)} 0 0 1 ${r(x)} ${r(y + h - rr)}V${r(y + rr)}A${r(rr)} ${r(rr)} 0 0 1 ${r(x + rr)} ${r(y)}Z`;
+  }
+  const s = ph / H;
+  const extraX = Math.max(0, w - W * s);
+  const extraY = h - ph;
+  const map = ([x, y]: [number, number]) => `${r(x * s + (x > W / 2 ? extraX : 0) + inset)} ${r(y * s + (y > H / 2 ? extraY : 0) + inset)}`;
+  return SEGS.map((seg) => seg.cmd + seg.pts.map(map).join(' ')).join('');
+}
