@@ -83,6 +83,20 @@ export function GalleryFrame({ children, footer }: { children: ReactNode; footer
   return <Framed footer={footer}>{children}</Framed>;
 }
 
+/**
+ * Derselbe Abzug ohne Antwort auf Zeigen, Fokus und Drücken, z. B. um das Foto der geöffneten Post-Ansicht am Desktop
+ * (Daria, 2026-12-01: „Der weiße Rahmen darf hier auch bleiben, nur ohne Hoveraktion“). Dort gibt es nichts mehr zu
+ * öffnen. Rand rundum gleich, denn darunter stehen keine Knöpfe.
+ */
+export function PaperFrame({ children }: { children: ReactNode }) {
+  return <View style={[styles.frame, styles.still, appLook.isKlartext && styles.frameFlat]}>{children}</View>;
+}
+
+/** Steht der Abzug in diesem Look? Wie in der Wand: in den dunklen Looks und in Klartext. */
+export const paperFrameOn = framedLook;
+/** Rand des Abzugs, damit Seiten das Bild darin passend verkleinern */
+export const PAPER_FRAME = FRAME;
+
 /** Geräte ohne Maus (Touch) können nicht hovern: Dort bleiben die Knöpfe immer sichtbar. */
 const CAN_HOVER =
   Platform.OS === 'web' && typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia('(hover: hover)').matches;
@@ -165,6 +179,8 @@ const styles = themed(() => StyleSheet.create({
     // Luft zum Text unter dem Bild
     marginBottom: space[16],
   },
+  // Ruhender Abzug: ohne den Abstand zum Text darunter, der Platz gehört der Seite
+  still: { marginBottom: 0 },
   // Klartext: Fläche ohne Schatten, scharfe Ecken wie ein Abzug (Daria, 2026-11-29: „Bitte bei den Posts scharfe Ecken“)
   frameFlat: { boxShadow: 'none', borderRadius: 0 } as object,
   // Unterer Rand des Passepartouts: mehr Luft über den Knöpfen als am Bildrand
