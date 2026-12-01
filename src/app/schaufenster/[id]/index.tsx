@@ -10,7 +10,8 @@ import { RichText } from '../../../components/RichText';
 import { SubScreen } from '../../../components/Screen';
 import { AddSlot } from '../../../components/AddSlot';
 import { ShowcaseSwitch } from '../../../components/showcase/ShowcaseSwitch';
-import { EditButton, ManageButton, type ManageItem } from '../../../components/ShowcaseManage';
+import { ActionSet, ManageButton, resolveActions, type ActionItem } from '../../../components/ActionMenu';
+import { showcaseHead } from '../../../data/actions';
 import { HandOutline } from '../../../components/HandOutline';
 import { ShowcaseEventCard } from '../../../components/ShowcaseEventCard';
 import { PlaceholderText, ServicesPoster, ShowcaseCover, ShowcaseLogo, StandardPosts } from '../../../components/ShowcasePlaceholder';
@@ -197,25 +198,26 @@ function ShowcaseScreen() {
   // ist nicht offen („Das wirkt so als wäre Gruppe für alle sichtbar“).
   const listedGroup = groups.find((g) => g.id === s.groupId);
   // Verwalten (Daria, 2026-11-11): Menü rechts in der Kopfzeile und ganz unten, „Post erstellen“ direkt vor dem Feed
-  const manage: ManageItem[] = access.team
-    ? [
-        ...(listedGroup
-          ? [{ label: t('Zur Gruppe {group}', { group: listedGroup.name }), onPress: () => router.dismissTo(feedHref({ gruppe: s.groupId })) }]
-          : []),
-        // Posts und Termine legt das gestrichelte Feld an der Stelle an, wo sie erscheinen (AddSlot, Daria, 01.12.2026:
-        // „Für alle Erstellen-Eigentümer-Aktionen brauchen wir einfach eine andere visuelle Regelung“)
-        ...(access.founder
-          ? [
-              // Inhalte und Einstellungen getrennt (2026-11-23): Einstellungen stehen auf der Seite „Schaufenster“
-              // „Alle“, weil die drei Punkte an den einzelnen Teilen schon je ein Feld bearbeiten (Daria, 01.12.2026)
-              { label: 'Alle Inhalte bearbeiten', onPress: () => router.push({ pathname: '/schaufenster/[id]/bearbeiten', params: { id: s.id } }) },
-              { label: 'Einstellungen', onPress: () => router.push('/schaufenster') },
-            ]
-          : []),
-        // „Digitale Visitenkarte“ steht nicht mehr hier, sondern in der Reihe zum Weitergeben unter dem Kurztext:
-        // Verwalten und Weitergeben sind zwei Tätigkeiten (Daria, 01.12.2026)
-      ]
-    : [];
+  // Welche Einträge, sagt data/actions.ts (showcaseHead): „Zur Gruppe“, „Alle Inhalte bearbeiten“ (Stift) und
+  // „Einstellungen“ fürs Team. „Alle“, weil die drei Punkte an den einzelnen Teilen schon je ein Feld bearbeiten. Posts
+  // und Termine legt das gestrichelte Feld an der Stelle an, wo sie erscheinen (AddSlot). Weitergeben (Teilen, Digitale
+  // Visitenkarte) steht nie hier, sondern als Pillen unter dem Namen (Daria, 01.12.2026)
+  const link = s.visibility === 'public' && s.switches.online ? showcasePublicLink(s.slug) : undefined;
+  const head = showcaseHead({ team: access.team, founder: access.founder, inListedGroup: !!listedGroup, hasLink: !!link, hasCard: hasDigitalCard(s) });
+  const manage = resolveActions(
+    head.manage,
+    {
+      toGroup: () => router.dismissTo(feedHref({ gruppe: s.groupId })),
+      editAll: () => router.push({ pathname: '/schaufenster/[id]/bearbeiten', params: { id: s.id } }),
+      // Inhalte und Einstellungen getrennt (2026-11-23): Einstellungen stehen auf der Seite „Schaufenster“
+      settings: () => router.push('/schaufenster'),
+    },
+    { group: listedGroup?.name ?? '' },
+  );
+  const pass = resolveActions(head.pass, {
+    share: () => link && shareLink({ title: s.name, text: s.name, url: link }),
+    digitalCard: () => router.push({ pathname: '/schaufenster/[id]/visitenkarte', params: { id: s.id, von: access.team ? 'verwaltung' : 'schaufenster' } }),
+  });
   // Drei Punkte an den einzelnen Teilen (Daria, 01.12.2026): Bearbeitet wird dort, wo etwas steht. „Bearbeiten“ öffnet
   // „Inhalte bearbeiten“ am passenden Feld; Inhalte bearbeitet nur die Gründer:in, Termine das ganze Team.
   // Posten (Daria, 01.12.2026: „Statt des primären Buttons könnten drei Punkte rechts oben das Menu öffnen“): Was nur das
@@ -223,9 +225,8 @@ function ShowcaseScreen() {
   // Anlegen: gestricheltes Feld dort, wo das Neue erscheint (AddSlot). Nur wer posten darf, sieht es.
   const canAdd = access.team && s.switches.posten;
   const addEvent = () => router.push({ pathname: '/schaufenster/[id]/termin', params: { id: s.id } });
-  const editAt = (feld: 'kurztext' | 'services' | 'angaben' | 'agb' | 'impressum') => [
-    { label: 'Bearbeiten', onPress: () => router.push({ pathname: '/schaufenster/[id]/bearbeiten', params: { id: s.id, feld } }) },
-  ];
+  const editAt = (feld: 'kurztext' | 'services' | 'angaben' | 'agb' | 'impressum') =>
+    resolveActions(['edit'], { edit: () => router.push({ pathname: '/schaufenster/[id]/bearbeiten', params: { id: s.id, feld } }) });
   // Fürs Team „<Gruppenname> Schaufenster“ statt „Dein Schaufenster“: Es gehört zur Gruppe, nicht zur Person (Daria, 2026-11-12)
   const groupName = allGroups.find((g) => g.id === s.groupId)?.name;
   const title = access.team && groupName ? t('{group} Schaufenster', { group: groupName }) : 'Schaufenster';
@@ -233,7 +234,6 @@ function ShowcaseScreen() {
   // Termine als eigene Reihe, Posts unten im grauen Feed (Daria, 2026-11-17)
   const events = entries.flatMap((e) => (e.kind === 'event' ? [e.event] : []));
   const posts = entries.flatMap((e) => (e.kind === 'post' ? [e.post] : []));
-  const link = s.visibility === 'public' && s.switches.online ? showcasePublicLink(s.slug) : undefined;
   const cards = infoCards(s);
   // Ohne Posts stehen die Services als Plakat oben (Daria, 2026-11-28/29), sonst als eigener Abschnitt
   const servicesOnPoster = access.canSee && !posts.length && serviceItems(s.services).length > 0;
@@ -244,7 +244,7 @@ function ShowcaseScreen() {
       navigation="back"
       onLeadingPress={goBack}
       header={
-        <NavigationBar title={title} variant="back" onLeadingPress={goBack} trailing={manage.length ? <Actions ink={color.text.primary} items={manage} label="Schaufenster verwalten" editLabel="Alle Inhalte bearbeiten" style={styles.headActions} /> : undefined} />
+        <NavigationBar title={title} variant="back" onLeadingPress={goBack} trailing={manage.length ? <ActionSet ink={color.text.primary} items={manage} label="Schaufenster verwalten" editLabel="Alle Inhalte bearbeiten" style={styles.headActions} /> : undefined} />
       }
     >
       <View style={styles.page}>
@@ -314,16 +314,11 @@ function ShowcaseScreen() {
             ) : null}
             {/* Kein „Mit {Schaufenster} anfreunden“ mehr: Freundschaft gehört zur Person, über ihr Profil (Daria,
                 2026-12-01). Nach dem Scan der Visitenkarte (?anfreunden=1) geht die Anfrage weiter an die Gründer:in. */}
-            {link ? <Pill label="Teilen" onPress={() => shareLink({ title: s.name, text: s.name, url: link })} /> : null}
-            {/* Digitale Visitenkarte (2026-11-23): Besucher speichern oder schicken den Kontakt, das Team gibt sie weiter.
-                Fürs Team stand sie im Menü „Verwalten“; Weitergeben gehört aber in diese Reihe (Daria, 01.12.2026) */}
-            {/* Nur mit eingeschalteter Karte (Funktionen › „Digitale Visitenkarte“, Daria, 2026-12-01) */}
-            {hasDigitalCard(s) ? (
-              <Pill
-                label="Digitale Visitenkarte"
-                onPress={() => router.push({ pathname: '/schaufenster/[id]/visitenkarte', params: { id: s.id, von: access.team ? 'verwaltung' : 'schaufenster' } })}
-              />
-            ) : null}
+            {/* Teilen und Digitale Visitenkarte (nur mit eingeschalteter Karte, Funktionen › „Digitale Visitenkarte“,
+                Daria, 2026-12-01): Wörter und Reihenfolge aus data/actions.ts (showcaseHead), für alle gleich */}
+            {pass.map((a) => (
+              <Pill key={a.id} label={a.label} onPress={a.onPress} />
+            ))}
           </ShowcaseSwitch>
           {/* Kurztext mit drei Punkten rechts wie Services und „Gut zu wissen“ (Daria, 01.12.2026: „hier fehlt die
               Möglichkeit der Schnellbearbeitung“) */}
@@ -339,7 +334,7 @@ function ShowcaseScreen() {
               ) : (
                 <Text style={[styles.aboutEmpty, styles.flex]}>Noch keine Beschreibung</Text>
               )}
-              {access.founder ? <Actions ink={color.text.primary} items={editAt('kurztext')} label="Mehr zum Kurztext" editLabel="Kurztext bearbeiten" style={styles.aboutMore} /> : null}
+              {access.founder ? <ActionSet ink={color.text.primary} items={editAt('kurztext')} label="Mehr zum Kurztext" editLabel="Kurztext bearbeiten" style={styles.aboutMore} /> : null}
             </View>
           ) : null}
         </View>
@@ -566,7 +561,7 @@ function GuestRedirect({ id }: { id: string }) {
 }
 
 /** Überschrift wie die Gruppen im Kalender, optional mit Anzahl oder drei Punkten fürs Team */
-function SectionHead({ title, count, menu, menuLabel, editLabel }: { title: string; count?: number; menu?: ManageItem[]; menuLabel?: string; editLabel?: string }) {
+function SectionHead({ title, count, menu, menuLabel, editLabel }: { title: string; count?: number; menu?: ActionItem[]; menuLabel?: string; editLabel?: string }) {
   return (
     <View style={routine.groupHead}>
       <Text style={routine.groupTitle} accessibilityRole="header">
@@ -577,7 +572,7 @@ function SectionHead({ title, count, menu, menuLabel, editLabel }: { title: stri
           {count}
         </Text>
       )}
-      {menu?.length ? <Actions ink={color.text.primary} items={menu} label={menuLabel ?? title} editLabel={editLabel ?? 'Bearbeiten'} style={styles.headMore} /> : null}
+      {menu?.length ? <ActionSet ink={color.text.primary} items={menu} label={menuLabel ?? title} editLabel={editLabel ?? 'Bearbeiten'} style={styles.headMore} /> : null}
     </View>
   );
 }
@@ -586,12 +581,12 @@ function SectionHead({ title, count, menu, menuLabel, editLabel }: { title: stri
  * Drei Punkte oben rechts auf einem Plakat (Services, Gut zu wissen), auf der Zeile der kleinen Überschrift. Ohne
  * Einträge steht nur das Plakat.
  */
-function PosterMenu({ items, label, editLabel, children, style }: { items: ManageItem[]; label: string; editLabel: string; children: ReactNode; style?: StyleProp<ViewStyle> }) {
+function PosterMenu({ items, label, editLabel, children, style }: { items: ActionItem[]; label: string; editLabel: string; children: ReactNode; style?: StyleProp<ViewStyle> }) {
   if (!items.length) return style ? <View style={style}>{children}</View> : <>{children}</>;
   return (
     <View style={style}>
       {children}
-      <Actions ink={color.showcasePlaceholder.posterInk} items={items} label={label} editLabel={editLabel} style={styles.posterMore} />
+      <ActionSet ink={color.showcasePlaceholder.posterInk} items={items} label={label} editLabel={editLabel} style={styles.posterMore} />
     </View>
   );
 }
@@ -795,25 +790,8 @@ function Pill({
   );
 }
 
-/**
- * Aktionen an einem Teil der Seite nach der Regel für Stift, Punkte und Zahnrad (Daria, 01.12.2026): Bearbeiten ist der
- * Stift und öffnet direkt das Formular. Alles Weitere steht in drei Punkten daneben, „Bearbeiten“ dort nicht noch einmal.
- * Gibt es nur Bearbeiten, steht nur der Stift.
- */
-function Actions({ items, ink, label, editLabel, style }: { items: ManageItem[]; ink: string; label: string; editLabel: string; style?: StyleProp<ViewStyle> }) {
-  const edit = items.find((i) => EDIT_LABELS.has(i.label));
-  const rest = items.filter((i) => i !== edit);
-  return (
-    <View style={[styles.actions, style]}>
-      {edit ? <EditButton ink={ink} label={editLabel} onPress={edit.onPress} /> : null}
-      {rest.length ? <ManageButton dots={ink} items={rest} label={label} /> : null}
-    </View>
-  );
-}
-const EDIT_LABELS = new Set(['Bearbeiten', 'Alle Inhalte bearbeiten']);
-
 /** AGB und Impressum als schlichte Zeilen, ein Tipp klappt sie auf */
-function FootRow({ label, children, menu }: { label: string; children: ReactNode; menu?: ManageItem[] }) {
+function FootRow({ label, children, menu }: { label: string; children: ReactNode; menu?: ActionItem[] }) {
   const [open, setOpen] = useState(false);
   return (
     <View style={styles.footRow}>
@@ -830,7 +808,7 @@ function FootRow({ label, children, menu }: { label: string; children: ReactNode
         </View>
       </Pressable>
       {/* Drei Punkte rechts wie an den anderen Teilen, für die Gründer:in (Daria, 01.12.2026) */}
-      {menu?.length ? <Actions ink={color.text.primary} items={menu} label={t('Mehr zu {label}', { label: t(label) })} editLabel={t('{label} bearbeiten', { label: t(label) })} style={styles.footMore} /> : null}
+      {menu?.length ? <ActionSet ink={color.text.primary} items={menu} label={t('Mehr zu {label}', { label: t(label) })} editLabel={t('{label} bearbeiten', { label: t(label) })} style={styles.footMore} /> : null}
       </View>
       {open ? <View style={styles.footBody}>{children}</View> : null}
     </View>
@@ -945,8 +923,6 @@ const styles = themed(() => StyleSheet.create({
   row: { paddingVertical: space[6], gap: space[12], alignItems: 'flex-start' },
   slot: { flexDirection: 'column' },
   slotAlone: { alignSelf: 'stretch', maxWidth: 560 },
-  // Stift und Punkte nebeneinander, Flächen ohne Abstand: Die Zeichen stehen so 20 px auseinander
-  actions: { flexDirection: 'row', alignItems: 'center' },
   // Kopf: Die Kopfzeile lässt einen Textknopf 12 über die Kante ragen; die Punkte füllen ihr Feld fast ganz, also 4
   // zurück, damit ihr rechter Punkt auf der Kante steht (Daria, 01.12.2026: „nicht bündig“)
   headActions: { marginRight: space[4] },
