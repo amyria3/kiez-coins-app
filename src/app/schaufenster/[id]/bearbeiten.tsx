@@ -16,6 +16,7 @@ import { PostersAlone } from '../../../components/showcase/PostersAlone';
 import { TeamFromFriends } from '../../../components/showcase/TeamFromFriends';
 import type { SettingsArea } from '../../../components/showcase/ShowcaseSettingsRows';
 import { RichTextField } from '../../../components/RichText';
+import { Segments } from '../../../components/Segments';
 import { SubScreen } from '../../../components/Screen';
 import { Text } from '../../../components/T';
 import {
@@ -34,6 +35,9 @@ import {
   SEO_DESCRIPTION_MAX,
   SEO_TITLE_MAX,
   showcasePosters,
+  loadShowcasePosters,
+  setShowcasePosters,
+  type ShowcasePosters,
   SLUG_MAX,
   slugStatus,
   updateShowcase,
@@ -116,6 +120,7 @@ export default function EditShowcase() {
   // Titelbild: Ausschnitt im Format des Kopfs auf dem Handy (16:9), über „Ausschnitt ändern“ im Menü (Daria, 01.12.2026)
   const coverCrop = usePhotoCrop(setCover, 16 / 9);
   const [posters, setPosters] = useState<Record<string, boolean>>({});
+  const [postersLevel, setPostersLevel] = useState<ShowcasePosters | undefined>();
   const [requests, setRequests] = useState<{ userId: string; handle: string }[]>([]);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
@@ -147,6 +152,7 @@ export default function EditShowcase() {
       setLogo(s.logo);
       setCover(s.cover);
       showcasePosters(s.groupId).then(setPosters);
+      loadShowcasePosters(s.id).then(setPostersLevel);
     });
   }, [id, currentUserId]);
 
@@ -273,6 +279,12 @@ export default function EditShowcase() {
     } finally {
       setBusy(false);
     }
+  };
+
+  const changePostersLevel = async (next: ShowcasePosters) => {
+    const before = postersLevel;
+    setPostersLevel(next);
+    if (!(await setShowcasePosters(showcase.id, next))) setPostersLevel(before);
   };
 
   const togglePoster = async (userId: string, allow: boolean) => {
@@ -616,7 +628,20 @@ export default function EditShowcase() {
         <FieldGroup label="Wer darf posten?">
           {/* Fragen und Erklärungen stehen in der passenden Komponente, nie als grauer Text (Daria, 2026-11-18) */}
           <QuestionHint question="Wer darf Termine erstellen?" answer="Wer posten darf, erstellt auch Termine." />
-          {group?.members.map((m) => {
+          {/* Drei Stufen (Daria, 2026-12-01). Gäste und Folgende posten nie. Schalter je Mitglied nur bei „Team“. */}
+          {postersLevel ? (
+            <Segments
+              tabs={[
+                { key: 'founder', label: 'Nur ich' },
+                { key: 'team', label: 'Team' },
+                { key: 'group', label: 'Alle in der Gruppe' },
+              ]}
+              selectedKey={postersLevel}
+              onChange={changePostersLevel}
+              accent
+            />
+          ) : null}
+          {postersLevel === 'founder' || postersLevel === 'group' ? null : group?.members.map((m) => {
             const me = m.userId === currentUserId;
             const user = users.find((u) => u.id === m.userId);
             return me || m.role === 'founder' ? null : (
@@ -628,10 +653,10 @@ export default function EditShowcase() {
               />
             );
           })}
-          {group && group.members.length <= 1 ? <PostersAlone groupId={group.id} /> : null}
+          {group && group.members.length <= 1 && (postersLevel ?? 'team') === 'team' ? <PostersAlone groupId={group.id} /> : null}
         </FieldGroup>
       ) : null}
-      {area === 'posten' && group ? <TeamFromFriends groupId={group.id} memberIds={group.members.map((m) => m.userId)} /> : null}
+      {area === 'posten' && group && postersLevel !== 'founder' ? <TeamFromFriends groupId={group.id} memberIds={group.members.map((m) => m.userId)} /> : null}
 
       {failed ? <Notice variant="warning" message={failed} /> : null}
     </SubScreen>
