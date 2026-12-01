@@ -936,8 +936,6 @@
   "Eigene Antwort": "إجابتك الخاصة",
   "Eigene Antworten: {title}": "إجابات خاصة: {title}",
   "Noch keine eigenen Antworten.": "لا توجد إجابات خاصة بعد.",
-  "Alle sehen in „Was Du so machst“, wer wie viele Edensteine hat.": "يرى الجميع في «ما تفعله» عدد أحجار عدن لدى كل شخص.",
-  "Alle sehen in „Was Du so machst“ nur ihre eigenen Edensteine.": "في «ما تفعله» يرى كل شخص أحجار عدن الخاصة به فقط.",
   "Gruppe wählen, gewählt: {name}": "اختر مجموعة، المختارة: {name}",
   "Neue Gruppe erstellen": "إنشاء مجموعة جديدة",
   "Deine Edensteine": "أحجار عدن الخاصة بك",
@@ -1511,5 +1509,11 @@
   "Noch {n} Vorhaben offen, dazu {what}. Du schaffst das.": "لا تزال {n, plural, few {# مهام} many {# مهمة} other {# مهمة}} مفتوحة، وأيضًا {what}. كلها ممكنة.",
   "Noch {n} Vorhaben offen. Was heute nicht mehr klappt, darf auf morgen.": "لا تزال {n, plural, few {# مهام} many {# مهمة} other {# مهمة}} مفتوحة. ما لا يتسع له اليوم يمكن تأجيله إلى الغد.",
   "Noch {n} Vorhaben offen, dazu {what}. Was heute nicht mehr klappt, darf auf morgen.": "لا تزال {n, plural, few {# مهام} many {# مهمة} other {# مهمة}} مفتوحة، وأيضًا {what}. ما لا يتسع له اليوم يمكن تأجيله إلى الغد.",
-  "Vom Stapel entfernen": "إزالة من المجموعة"
+  "Vom Stapel entfernen": "إزالة من المجموعة",
+  "Alle in der Gruppe sehen in „Was Du so machst“, wer wie viele Edensteine hat.": "يرى كل من في المجموعة في «ما تفعله» عدد أحجار عدن لدى كل شخص.",
+  "Alle in der Gruppe sehen in „Was Du so machst“ nur ihre eigenen Edensteine.": "في «ما تفعله» يرى كل من في المجموعة أحجار عدن الخاصة به فقط.",
+  "Eine Zeile unter dem Namen der Gruppe, für alle in der Gruppe sichtbar.": "سطر تحت اسم المجموعة، يراه كل من في المجموعة.",
+  "Nur für die Mitglieder sichtbar": "مرئية للأعضاء فقط",
+  "Sichtbarkeit": "الظهور",
+  "Name, Motto, Mitglieder, Rangliste, Aufgaben und Posts der Gruppe sehen nur die Mitglieder. Wer eine Einladung bekommt, sieht vorher den Namen. Mit Code, Link oder QR-Code tritt man ohne Anfrage bei.": "لا يرى اسم المجموعة وشعارها وأعضاءها وترتيبها ومهامها ومنشوراتها إلا الأعضاء. من تصله دعوة يرى الاسم أولًا. بالرمز أو الرابط أو رمز QR ينضم المرء دون طلب."
 }
