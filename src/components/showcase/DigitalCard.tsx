@@ -260,7 +260,8 @@ const styles = themed(() => StyleSheet.create({
   footColumn: { flexDirection: 'row', alignSelf: 'flex-start', justifyContent: 'flex-end', alignItems: 'center', gap: space[8], marginTop: space[16] },
   footStack: { alignItems: 'flex-end' },
   // Gestapelt rückt nur die Zeile „Digitale Visitenkarte“ rechts etwas ein und endet kurz vor KiezCoins (Daria, 2026-12-01)
-  kindStacked: { marginRight: space[4] },
+  // Dazu etwas näher an KiezCoins heran (Daria, 2026-12-01: „etwas weniger gap vertikal“, „etwas mehr margin“)
+  kindStacked: { marginRight: space[8], marginTop: -space[2] },
   footHidden: { opacity: 0 },
   brand: { ...text.bodyStrong, fontFamily: font.onPhoto, color: INK },
   kind: { ...text.caption, color: INK },
