@@ -1,6 +1,6 @@
 import { Platform } from 'react-native';
 
-import { showcasePublicLink, type Showcase } from '../data/showcase';
+import { cardLinks, showcasePublicLink, type Showcase } from '../data/showcase';
 import { t } from '../data/texts';
 import { setCardTranslator, type CardData } from './businessCardCanvas';
 
@@ -22,8 +22,9 @@ export function cardData(s: Showcase): CardData {
     services: s.services,
     links: s.links,
     url: showcasePublicLink(s.slug),
-    // Der QR-Code führt zur Visitenkarten-Ansicht mit Kennung der Begegnung (api/_visitenkarte.mjs, Daria, 2026-11-23)
-    qrUrl: `${showcasePublicLink(s.slug)}/visitenkarte?via=karte`,
+    // Der QR-Code führt zur Visitenkarten-Ansicht mit Kennung der Begegnung (api/_visitenkarte.mjs, Daria, 2026-11-23),
+    // mit dem Schlüssel der Karte: Dann stehen auch die Angaben darauf, die nur auf der Karte stehen (2026-12-01)
+    qrUrl: cardLinks(s).codeLink,
     logoUri: typeof s.logo === 'object' && s.logo && 'uri' in s.logo ? (s.logo as { uri?: string }).uri : undefined,
   };
 }

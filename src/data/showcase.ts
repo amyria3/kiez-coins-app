@@ -8,6 +8,7 @@ import { dayName } from './katerRoutine';
 import type { Coords } from './location';
 import { noteCardMail } from './cardMailLog';
 import { cleanPaymentLinks } from './paymentLinks.mjs';
+import { CARD_ONLY_FIELDS, cleanCardKey, withCardKey } from './cardOnly.mjs';
 import { localDate } from './reminders';
 import { useExtrasShown } from './features';
 import { useFeature } from './unlock';
@@ -78,7 +79,22 @@ export type Showcase = {
   switches: ShowcaseSwitches;
   /** Nur für das Team (showcase_private); sonst leer */
   inviteCode: string;
+  /**
+   * Angaben nur auf der Digitalen Visitenkarte (Daria, 2026-12-01, Migration 20261201000700): Adresse, Mail, Telefon
+   * (`cardOnly`) und Links (`cardOnlyLinks`, genauer Wortlaut). Nur das Team bekommt beides; die Seite zeigt sie nie
+   * (pageFields in data/cardOnly.mjs).
+   */
+  cardOnly: CardOnlyField[];
+  cardOnlyLinks: string[];
+  /** Beides ist geladen (Migration ausgeführt, Team): Nur dann zeigt das Formular die Wahl und speichert sie */
+  cardReady: boolean;
+  /** Geheimer Schlüssel der Karte (`?k=`); das Team hat ihn, Gäste, wenn sie die Karte damit geöffnet haben */
+  cardKey?: string;
+  /** Es gibt eine Kontakt-Mail, auch wenn sie nur auf der Karte steht („Kontakt schicken“ geht trotzdem an sie) */
+  contactMail?: boolean;
 };
+
+export type CardOnlyField = (typeof CARD_ONLY_FIELDS)[number];
 
 /**
  * Drei Schalter pro Gruppe (Daria, 2026-11-10), über die Feature-Freischaltung:
@@ -147,7 +163,17 @@ type Row = {
  * (Daria, 2026-12-01, Migration 20261201000300).
  */
 const COLUMNS = 'id, group_id, name, slug, logo_path, cover_path, about, services_collapsed, bg_color, kiez, visibility, plan_until';
-type Private = { address: string | null; lat: number | null; lng: number | null; email: string | null; phone?: string | null; invite_code: string | null } | null;
+type Private = {
+  address: string | null;
+  lat: number | null;
+  lng: number | null;
+  email: string | null;
+  phone?: string | null;
+  invite_code: string | null;
+  card_only?: string[];
+  card_only_links?: string[];
+  card_key?: string;
+} | null;
 
 const toShowcase = (r: Row): Showcase => ({
   id: r.id,
@@ -170,6 +196,9 @@ const toShowcase = (r: Row): Showcase => ({
   bookingReady: false,
   paymentLinks: [],
   paymentReady: false,
+  cardOnly: [],
+  cardOnlyLinks: [],
+  cardReady: false,
 });
 
 type DetailsRow = {
@@ -313,7 +342,7 @@ export async function acceptsFriends(id: string): Promise<boolean> {
  * Mitglieder (Daria, 2026-11-23: eine Komponente für App und Web). Ohne Treffer null.
  * Im Web hat public/start.js die Daten schon beim Start angefragt; die Antwort gilt einmal.
  */
-export async function loadPublicShowcase(slug: string): Promise<Showcase | null> {
+export async function loadPublicShowcase(slug: string, key?: string): Promise<Showcase | null> {
   let data: unknown = null;
   const early = typeof window !== 'undefined' ? (window as { __kiezCard?: { slug: string; data: Promise<unknown> } }).__kiezCard : undefined;
   if (early?.slug === slug) {
@@ -327,8 +356,8 @@ export async function loadPublicShowcase(slug: string): Promise<Showcase | null>
   }
   if (!data) return null;
   const r = data as Omit<Row, 'group_id' | 'visibility' | 'plan_until'> &
-    Pick<DetailsRow, 'services' | 'website' | 'links' | 'opening_hours' | 'imprint'> & { address: string | null; email: string | null; phone?: string | null };
-  return {
+    Pick<DetailsRow, 'services' | 'website' | 'links' | 'opening_hours' | 'imprint'> & { address: string | null; email: string | null; phone?: string | null; contact_mail?: boolean };
+  return addCardFields({
     ...toShowcase({ ...r, group_id: '', visibility: 'public', plan_until: null }),
     services: r.services ?? undefined,
     links: r.links?.length ? r.links : r.website ? [r.website] : [],
@@ -337,7 +366,8 @@ export async function loadPublicShowcase(slug: string): Promise<Showcase | null>
     address: r.address ?? undefined,
     email: r.email ?? undefined,
     phone: r.phone ?? undefined,
-  };
+    contactMail: r.contact_mail ?? !!r.email,
+  }, key);
 }
 
 export type ShowcaseFriendResult = 'sent' | 'friends' | 'own';
@@ -482,6 +512,58 @@ async function loadPrivate(showcase: Showcase): Promise<void> {
   const { lat, lng } = (priv as Private) ?? {};
   showcase.coords = typeof lat === 'number' && typeof lng === 'number' ? { latitude: lat, longitude: lng } : undefined;
   showcase.inviteCode = (priv as Private)?.invite_code ?? '';
+  // Nur das Team bekommt die Wahl „Nur auf Deiner Visitenkarte“ und den Schlüssel (Migration 20261201000700)
+  const p = priv as Private;
+  showcase.cardReady = Array.isArray(p?.card_only) && Array.isArray(p?.card_only_links);
+  showcase.cardOnly = (p?.card_only ?? []).filter((f): f is CardOnlyField => (CARD_ONLY_FIELDS as readonly string[]).includes(f));
+  showcase.cardOnlyLinks = p?.card_only_links ?? [];
+  showcase.cardKey = cleanCardKey(p?.card_key);
+}
+
+type CardFieldsRow = {
+  address: string | null;
+  lat: number | null;
+  lng: number | null;
+  email: string | null;
+  phone: string | null;
+  links: string[] | null;
+  website: string | null;
+  card_key: string;
+};
+
+/**
+ * Mit dem Schlüssel der Karte (`?k=`): alle Kontaktangaben, auch die nur für die Karte (showcase_card_fields,
+ * Migration 20261201000700). Falscher Schlüssel, Fehler oder ältere Datenbank: Die Karte bleibt, wie sie ist.
+ */
+export async function addCardFields(showcase: Showcase, key: string | undefined): Promise<Showcase> {
+  const k = cleanCardKey(key);
+  if (!k) return showcase;
+  const { data, error } = await supabase.rpc('showcase_card_fields', { p_slug: showcase.slug, p_key: k });
+  const r = data as CardFieldsRow | null;
+  if (error || !r) return showcase;
+  return {
+    ...showcase,
+    address: r.address ?? undefined,
+    coords: typeof r.lat === 'number' && typeof r.lng === 'number' ? { latitude: r.lat, longitude: r.lng } : undefined,
+    email: r.email ?? undefined,
+    phone: r.phone ?? undefined,
+    links: r.links?.length ? r.links : r.website ? [r.website] : [],
+    cardKey: k,
+  };
+}
+
+/**
+ * Adressen der Digitalen Visitenkarte zum Weitergeben (Teilen, Link kopieren, Mail) und für QR-Code und NFC-Sticker
+ * (`codeLink`, mit Herkunft „Karte“). Mit Schlüssel, sobald er bekannt ist: Nur so stehen auch die Angaben darauf, die
+ * nur auf der Karte stehen.
+ */
+export function cardLinks(s: Pick<Showcase, 'slug' | 'cardKey'>): { link: string; codeLink: string; vcf: string } {
+  const base = `${showcasePublicLink(s.slug)}/visitenkarte`;
+  return {
+    link: withCardKey(base, s.cardKey),
+    codeLink: withCardKey(`${base}?via=karte`, s.cardKey),
+    vcf: withCardKey(`${showcasePublicLink(s.slug)}/kontakt.vcf`, s.cardKey),
+  };
 }
 
 export async function loadShowcase(id: string, userId: string): Promise<{ showcase: Showcase; access: ShowcaseAccess } | null> {
@@ -565,6 +647,9 @@ export type ShowcaseInput = {
   /** Neues Bild (lokal), unverändert, oder `null` zum Entfernen (Logo wie das Profilbild, Daria, 01.12.2026) */
   logo?: ImageSource | null;
   cover?: ImageSource;
+  /** Nur mitschicken, wenn geladen (Showcase.cardReady) */
+  cardOnly?: CardOnlyField[];
+  cardOnlyLinks?: string[];
 };
 
 const isLocal = (img?: ImageSource) =>
@@ -640,6 +725,9 @@ export async function updateShowcase(id: string, userId: string, input: Showcase
     fields.lat = input.coords?.latitude ?? null;
     fields.lng = input.coords?.longitude ?? null;
   }
+  // Nur auf der Visitenkarte (Migration 20261201000700): nur mitschicken, wenn geladen (Showcase.cardReady)
+  if (input.cardOnly !== undefined) fields.card_only = input.cardOnly;
+  if (input.cardOnlyLinks !== undefined) fields.card_only_links = input.cardOnlyLinks.slice(0, MAX_LINKS);
   if (input.slug !== undefined) fields.slug = input.slug.trim().toLowerCase();
   if (input.seoTitle !== undefined) fields.seo_title = nullIfEmpty(input.seoTitle);
   if (input.seoDescription !== undefined) fields.seo_description = nullIfEmpty(input.seoDescription);
@@ -1081,10 +1169,12 @@ export async function sendCardMail(
   meeting?: { name?: string; place?: string; message?: string },
   /** „An mich per Mail senden“: Die Person sendet sich die Karte selbst (Daria, 2026-11-24) */
   self?: boolean,
+  /** Schlüssel der Karte (Migration 20261201000700): Dann stehen in der Mail auch die Angaben nur für die Karte */
+  key?: string,
 ): Promise<CardMailResult> {
   try {
     const { data, error } = await supabase.functions.invoke<{ ok?: boolean; error?: string }>('visitenkarte-mail', {
-      body: { slug, to: to.trim(), from: from?.trim() || undefined, an: meeting?.name?.trim() || undefined, ort: meeting?.place?.trim() || undefined, nachricht: meeting?.message?.trim() || undefined, selbst: self || undefined },
+      body: { slug, to: to.trim(), from: from?.trim() || undefined, an: meeting?.name?.trim() || undefined, ort: meeting?.place?.trim() || undefined, nachricht: meeting?.message?.trim() || undefined, selbst: self || undefined, k: cleanCardKey(key) },
     });
     if (data?.ok) {
       await noteCardMail(slug, to);
