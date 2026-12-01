@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
 
-import { endsPart, firstSentence, partOf, sentenceCut, splitParts } from '../src/data/textParts';
+import { createInParts, endsPart, firstSentence, partOf, partsToPublish, sentenceCut, splitParts } from '../src/data/textParts';
 
 describe('Lange Texte auf mehrere Posts (2026-12-01)', () => {
   it('teilt nach je 10 Blättern', () => {
@@ -48,5 +48,37 @@ describe('Lange Texte auf mehrere Posts (2026-12-01)', () => {
     const text = 'Kurz. Dann mehr Text';
     assert.equal(text.slice(0, firstSentence(text)), 'Kurz.');
     assert.equal(firstSentence('noch kein Ende'), -1);
+  });
+
+  it('veröffentlicht erst ab 11 Blättern in Teilen, leere Blätter am Ende zählen nicht', () => {
+    assert.equal(partsToPublish(['a', 'b']), null);
+    assert.equal(partsToPublish([...Array(10).fill('a'), '', ' ']), null);
+    assert.deepEqual(partsToPublish(Array(12).fill('a'))?.map((p) => p.length), [10, 2]);
+  });
+
+  it('legt die Teile vom letzten zum ersten an, jeder kennt den nächsten', async () => {
+    const made: { pages?: string[]; series?: { part: number; count: number; nextId?: string } }[] = [];
+    const first = await createInParts(Array.from({ length: 23 }, (_, i) => `${i + 1}`), async (pages, series) => {
+      made.push({ pages, series });
+      return `id-${series?.part}`;
+    });
+    assert.equal(first, 'id-1');
+    assert.deepEqual(made.map((m) => m.series), [
+      { part: 3, count: 3, nextId: undefined },
+      { part: 2, count: 3, nextId: 'id-3' },
+      { part: 1, count: 3, nextId: 'id-2' },
+    ]);
+    assert.equal(made[2].pages?.[0], '1');
+    assert.equal(made[0].pages?.[0], '21');
+  });
+
+  it('ein kurzer Text wird ein gewöhnlicher Post', async () => {
+    let calls = 0;
+    await createInParts(['kurz'], async (_, series) => {
+      calls++;
+      assert.equal(series, undefined);
+      return 'x';
+    });
+    assert.equal(calls, 1);
   });
 });

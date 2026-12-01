@@ -9,6 +9,7 @@ import {
   type TextInputKeyPressEventData,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useRouter } from 'expo-router';
 
 import {
   SHEET_FONTS,
@@ -26,7 +27,7 @@ import { MAX_SHEETS, PAGES_PER_POST, endsPart, firstSentence, partOf, sentenceCu
 import { Text } from './T';
 import { t } from '../data/texts';
 import { openLink } from '../lib/places';
-import type { User } from '../data/types';
+import type { TextSeries, User } from '../data/types';
 import { activeMention, insertMention, mentionSuggestions } from '../lib/mentions';
 import { MentionSuggestions, MentionText, useMentionCandidates } from './Mentions';
 import { Notice } from './Content';
@@ -187,6 +188,7 @@ export function SheetPager({
   dots = true,
   fontKey,
   paper,
+  series,
 }: {
   pages: string[];
   title?: string;
@@ -195,10 +197,26 @@ export function SheetPager({
   fontKey?: string;
   /** Papierfarbe aller Blätter, siehe `Sheet` */
   paper?: string;
+  /** Teil eines langen Textes: „Teil 2 von 3“, das letzte Blatt führt zum nächsten Teil */
+  series?: TextSeries;
 }) {
   const [page, setPage] = useState(0);
+  const router = useRouter();
   if (!width) return null;
-  if (pages.length === 1) return <Sheet text={pages[0]} title={title} width={width} index={0} count={1} fontKey={fontKey} paper={paper} />;
+  // Vorschau eines langen Textes vor dem Veröffentlichen: alle Teile hintereinander, Seitenzahl und Titel je Teil
+  const parts = !series && pages.length > PAGES_PER_POST ? splitParts(pages) : null;
+  const nextId = series?.nextId;
+  const partOfSheet = (i: number): SheetPart | undefined =>
+    series
+      ? { index: series.part - 1, count: series.count, onNext: nextId ? () => router.push(`/challenge/${nextId}`) : undefined }
+      : parts
+        ? { index: partOf(i).part, count: parts.length }
+        : undefined;
+  const sheetProps = (i: number) =>
+    parts
+      ? { index: partOf(i).page, count: parts[partOf(i).part].length, part: partOfSheet(i) }
+      : { index: i, count: pages.length, part: partOfSheet(i) };
+  if (pages.length === 1) return <Sheet text={pages[0]} title={title} width={width} fontKey={fontKey} paper={paper} {...sheetProps(0)} />;
   return (
     <View>
       <ScrollView
@@ -210,13 +228,19 @@ export function SheetPager({
         style={{ width }}
       >
         {pages.map((p, i) => (
-          <Sheet key={i} text={p} title={title} width={width} index={i} count={pages.length} fontKey={fontKey} paper={paper} />
+          <Sheet key={i} text={p} title={title} width={width} fontKey={fontKey} paper={paper} {...sheetProps(i)} />
         ))}
       </ScrollView>
       {dots ? (
+        // Vorschau eines langen Textes: Punkte je Teil als Gruppe, wie beim Schreiben
         <View style={styles.dots} pointerEvents="none">
-          {pages.map((_, i) => (
-            <View key={i} style={[styles.dot, i === page && styles.dotActive]} />
+          {(parts ?? [pages]).map((part, g) => (
+            <View key={g} style={styles.dotGroup}>
+              {part.map((_, j) => {
+                const i = g * PAGES_PER_POST + j;
+                return <View key={i} style={[styles.dot, i === page && styles.dotActive]} />;
+              })}
+            </View>
           ))}
         </View>
       ) : null}
@@ -228,7 +252,19 @@ export function SheetPager({
  * Blätter an der Stelle des Fotos im Detail und in der Vorschau: so groß, wie der Platz zwischen den Knöpfen oben
  * und dem Glasblatt unten erlaubt, mittig.
  */
-export function TextHero({ pages, title, fontKey, bottom = 120 }: { pages: string[]; title?: string; fontKey?: string; bottom?: number }) {
+export function TextHero({
+  pages,
+  title,
+  fontKey,
+  bottom = 120,
+  series,
+}: {
+  pages: string[];
+  title?: string;
+  fontKey?: string;
+  bottom?: number;
+  series?: TextSeries;
+}) {
   const insets = useSafeAreaInsets();
   const top = insets.top + 64;
   const [size, setSize] = useState({ w: 0, h: 0 });
@@ -238,7 +274,7 @@ export function TextHero({ pages, title, fontKey, bottom = 120 }: { pages: strin
       style={[StyleSheet.absoluteFill, styles.hero, { paddingTop: top, paddingBottom: bottom }]}
       onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
     >
-      {width > 80 ? <SheetPager pages={pages} title={title} width={width} fontKey={fontKey} /> : null}
+      {width > 80 ? <SheetPager pages={pages} title={title} width={width} fontKey={fontKey} series={series} /> : null}
     </View>
   );
 }
@@ -278,6 +314,7 @@ export function SheetEditor({
   fontKey,
   onFontChange,
   mentions: mentionScope,
+  maxSheets = MAX_SHEETS,
 }: {
   title: string;
   onTitleChange: (title: string) => void;
@@ -289,6 +326,8 @@ export function SheetEditor({
   onFontChange?: (font: string) => void;
   /** Wen die Blätter mit @ vorschlagen, wie bei `TagTextField`; `false` keine */
   mentions?: { groupId?: string } | false;
+  /** Höchstens so viele Blätter. Ein veröffentlichter Post bleibt ein Post: `PAGES_PER_POST` */
+  maxSheets?: number;
 }) {
   const fontsReady = useSheetFonts();
   const candidates = useMentionCandidates(mentionScope === false ? { off: true } : mentionScope);
@@ -318,7 +357,7 @@ export function SheetEditor({
   }, [current, width, list.length]);
 
   // Über 10 Blätter hinaus geht der Text als nächster Post weiter (data/textParts.ts, 2026-12-01)
-  const update = (next: string[]) => onPagesChange(next.slice(0, MAX_SHEETS));
+  const update = (next: string[]) => onPagesChange(next.slice(0, maxSheets));
   const parts = splitParts(list);
 
   // Andere Schrift oder Größe: Wörter dürfen wieder nachrücken. Die Höhen nicht löschen: Bleibt eine Höhe gleich,
@@ -332,7 +371,8 @@ export function SheetEditor({
     for (let k = 0; k < list.length; k++) {
       const measured = heights[k];
       if (!measured || measured.text !== list[k]) return;
-      const avail = k === 0 ? m.innerHeight - (title.trim() ? titleHeight + m.titleGap : 0) : m.innerHeight;
+      // Der Titel steht auf dem ersten Blatt jedes Posts, auch bei Teil 2 und weiter
+      const avail = partOf(k).page === 0 ? m.innerHeight - (title.trim() ? titleHeight + m.titleGap : 0) : m.innerHeight;
       const text = list[k];
       if (measured.h > avail + 1 && text.length > 1) {
         // Schätzen, wie viel passt, und ab dem letzten Leerzeichen davor abschneiden
@@ -345,7 +385,7 @@ export function SheetEditor({
           }
         }
         // Letztes Blatt eines Posts: Der Post endet am Ende eines Satzes oder Absatzes, der Rest beginnt den nächsten
-        const sentence = endsPart(k) ? sentenceCut(text, target) : -1;
+        const sentence = endsPart(k) && k < maxSheets - 1 ? sentenceCut(text, target) : -1;
         const keep = sentence > 0 ? text.slice(0, sentence) : cut > 0 ? text.slice(0, cut) : text.slice(0, target);
         // Wo der Rest im alten Text beginnt
         const from = sentence > 0 ? sentence + (text.slice(sentence).match(/^\s*/)?.[0].length ?? 0) : cut > 0 ? cut + 1 : target;
@@ -353,7 +393,7 @@ export function SheetEditor({
         const next = [...list];
         next[k] = keep;
         noPull.current.add(k);
-        if (k === MAX_SHEETS - 1) {
+        if (k === maxSheets - 1) {
           setFull(true);
           update(next);
           return;
@@ -383,7 +423,7 @@ export function SheetEditor({
       }
       if (measured.h + m.lineHeight <= avail) {
         // Am Ende eines Posts rückt nur ein ganzer Satz nach. Passt er nicht, schiebt das Überlaufen ihn zurück.
-        const whole = endsPart(k) ? firstSentence(following) : 0;
+        const whole = endsPart(k) && k < maxSheets - 1 ? firstSentence(following) : 0;
         if (whole < 0) continue;
         const word = whole ? following.slice(0, whole) : following.match(/^\s*\S+/)?.[0];
         if (!word) continue;
@@ -526,6 +566,11 @@ export function SheetEditor({
                       {`${title}​`}
                     </Text>
                   </>
+                ) : partOf(k).page === 0 && title.trim() ? (
+                  // Teil 2 und weiter: Der Titel steht dort wie später im Feed, schreiben lässt er sich nur auf Blatt 1
+                  <Text noTranslate style={[m.title, { height: titleHeight || m.title.lineHeight, marginBottom: m.titleGap }]}>
+                    {title.trim()}
+                  </Text>
                 ) : null}
                 <TextInput
                   ref={(r) => {
@@ -554,7 +599,7 @@ export function SheetEditor({
                   multiline
                   scrollEnabled={false}
                   textAlignVertical="top"
-                  style={[m.body, styles.input, { height: k === 0 ? firstAvail : m.innerHeight }]}
+                  style={[m.body, styles.input, { height: partOf(k).page === 0 ? firstAvail : m.innerHeight }]}
                   accessibilityLabel={`Blatt ${k + 1}`}
                 />
                 <Text
@@ -607,7 +652,13 @@ export function SheetEditor({
       {parts.length > 1 && !full ? (
         <Notice message={t('Dein Text wird auf {n} Posts verteilt. Sie erscheinen nacheinander, jeder zeigt auf den nächsten.', { n: parts.length })} />
       ) : null}
-      {full ? <Text style={styles.full}>Mehr als 5 Posts gehen nicht. Der Rest passt nicht mehr drauf.</Text> : null}
+      {full ? (
+        <Text style={styles.full}>
+          {maxSheets > PAGES_PER_POST
+            ? t('Mehr als {n} Posts gehen nicht. Der Rest passt nicht mehr drauf.', { n: Math.ceil(maxSheets / PAGES_PER_POST) })
+            : 'Mehr als 10 Blätter gehen nicht. Der Rest passt nicht mehr drauf.'}
+        </Text>
+      ) : null}
     </View>
   );
 }

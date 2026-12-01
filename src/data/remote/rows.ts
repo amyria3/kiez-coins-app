@@ -92,6 +92,10 @@ export type ChallengeRow = {
   /** Post nur mit Text (Migration 20261107000100) */
   pages?: string[] | null;
   sheet_font?: string | null;
+  /** Langer Text über mehrere Posts (Migration 20261201000300) */
+  series_part?: number | null;
+  series_count?: number | null;
+  next_part_id?: string | null;
   /** Markierung aus einer Erinnerung (Migration 20261110000100) */
   routine_label?: string | null;
   image_before_path: string | null;

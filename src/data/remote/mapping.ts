@@ -126,6 +126,10 @@ export function toChallenge(
     edensteine: row.edensteine ?? undefined,
     pages: row.pages?.length ? row.pages : undefined,
     sheetFont: row.pages?.length ? (row.sheet_font ?? undefined) : undefined,
+    series:
+      row.pages?.length && row.series_part && row.series_count
+        ? { part: row.series_part, count: row.series_count, nextId: row.next_part_id ?? undefined }
+        : undefined,
     routineLabel: row.routine_label ?? undefined,
     extraImages: (row.extra_image_paths ?? []).flatMap((path) => {
       const photo = photoUrl(path);

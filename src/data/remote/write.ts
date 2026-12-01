@@ -12,8 +12,10 @@ import type {
   JoinMode,
   PhotoText,
   Profile,
+  TextSeries,
 } from '../types';
 import { CHALLENGE_COLUMNS } from './load';
+import { MAX_SHEETS, PAGES_PER_POST } from '../textParts';
 import { check, errorText, photoUrl, toChallenge } from './mapping';
 import { bucketOf, isPrivateAudience, isPrivateChallenge, newPhotoPath, removePhotos, signChallengePhotos } from './photos';
 import { ChallengeRow } from './rows';
@@ -158,6 +160,8 @@ export type NewChallenge = {
   /** Post nur mit Text: Blätter statt Foto (Migration 20261107000100) */
   pages?: string[];
   sheetFont?: string;
+  /** Teil eines langen Textes (Migration 20261201000300) */
+  series?: TextSeries;
   /** Modus „Privat“: nur Bild, ohne Coins (Migration 20261028000100) */
   private?: boolean;
   /** Nur im Umkreis von 5 km, nicht in „Überall“ (Migration 20261029000100) */
@@ -245,13 +249,17 @@ function photoTextFields(type: ChallengeType | undefined, value: PhotoText | nul
   return { photo_text: text.slice(0, 80), photo_text_x: round(value!.x), photo_text_y: round(value!.y) };
 }
 
-/** Blätter nur mitschicken, wenn es welche gibt */
-const pagesField = (pages?: string[], font?: string) =>
-  pages?.length ? { pages: cleanPages(pages), ...(font && font !== 'inter' ? { sheet_font: font } : { sheet_font: null }) } : {};
+/** Blätter nur mitschicken, wenn es welche gibt. Ein Entwurf hält den ganzen Text, bis zu `MAX_SHEETS` Blätter. */
+const pagesField = (pages?: string[], font?: string, max = PAGES_PER_POST) =>
+  pages?.length ? { pages: cleanPages(pages, max), ...(font && font !== 'inter' ? { sheet_font: font } : { sheet_font: null }) } : {};
 
-/** Höchstens 10 Blätter, leere am Ende fallen weg, ein Blatt bleibt immer. */
-export function cleanPages(pages: string[]): string[] {
-  const all = pages.slice(0, 10).map((p) => p.replace(/\s+$/, ''));
+/** Teil eines langen Textes, nur mitschicken, wenn angegeben (Migration 20261201000300) */
+const seriesFields = (series?: TextSeries) =>
+  series ? { series_part: series.part, series_count: series.count, next_part_id: series.nextId ?? null } : {};
+
+/** Höchstens 10 Blätter (im Entwurf `max`), leere am Ende fallen weg, ein Blatt bleibt immer. */
+export function cleanPages(pages: string[], max = PAGES_PER_POST): string[] {
+  const all = pages.slice(0, max).map((p) => p.replace(/\s+$/, ''));
   while (all.length > 1 && !all[all.length - 1].trim()) all.pop();
   return all;
 }
@@ -281,6 +289,7 @@ export async function createChallenge(userId: string, draft: NewChallenge): Prom
           deadline: draft.deadline,
           image_path: imagePath,
           ...pagesField(draft.pages, draft.sheetFont),
+          ...seriesFields(draft.series),
           ...(draft.private ? { visibility: 'private' } : {}),
           ...(draft.veryPrivate ? { very_private: true } : {}),
           ...(draft.localOnly && !draft.private ? { local_only: true } : {}),
@@ -334,6 +343,8 @@ export type NewGroupTask = {
   /** Post nur mit Text (Migration 20261107000100) */
   pages?: string[];
   sheetFont?: string;
+  /** Teil eines langen Textes (Migration 20261201000300) */
+  series?: TextSeries;
   /** Nur bei Aufgaben */
   participation?: Participation;
   /** Nur in öffentlichen Gruppen (GroupPlaceField), freiwillig */
@@ -368,6 +379,7 @@ export async function createGroupTask(userId: string, task: NewGroupTask): Promi
         image_path: imagePath,
         ...(task.veryPrivate ? { very_private: true } : {}),
         ...(isPhoto ? pagesField(task.pages, task.sheetFont) : {}),
+        ...(isPhoto ? seriesFields(task.series) : {}),
       })
       .select(CHALLENGE_COLUMNS)
       .single(),
@@ -499,9 +511,11 @@ export type DraftInput = {
   veryPrivate?: boolean;
   /** Nur „Nur ein Bild“: Text auf dem Foto (Migration 20261029000200). `null` löscht ihn im Entwurf. */
   photoText?: PhotoText | null;
-  /** Post nur mit Text (Migration 20261107000100) */
+  /** Post nur mit Text (Migration 20261107000100). Im Entwurf der ganze Text, auch über 10 Blätter. */
   pages?: string[];
   sheetFont?: string;
+  /** Teil eines langen Textes, gesetzt erst beim Veröffentlichen (Migration 20261201000300) */
+  series?: TextSeries;
   participation?: Participation;
 };
 
@@ -531,7 +545,8 @@ export async function saveDraft(userId: string, id: string | undefined, draft: D
       ...(draft.localOnly !== undefined && !draft.private ? { local_only: draft.localOnly } : {}),
       ...(draft.veryPrivate !== undefined ? { very_private: draft.veryPrivate } : {}),
       ...photoTextFields(draft.type, draft.photoText),
-      ...(draft.type === 'photo' ? pagesField(draft.pages, draft.sheetFont) : {}),
+      ...(draft.type === 'photo' ? pagesField(draft.pages, draft.sheetFont, MAX_SHEETS) : {}),
+      ...(draft.type === 'photo' ? seriesFields(draft.series) : {}),
     };
     const query = id
       ? supabase.from('challenges').update(all).eq('id', id).eq('status', 'draft')
