@@ -6,6 +6,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { Button } from '../../../components/Button';
 import { FieldGroup, Notice } from '../../../components/Content';
 import { Chip, ChipGroup, choosePhoto, TextField } from '../../../components/Form';
+import { DropRing, useImageDrop } from '../../../components/ImageDrop';
 import { useNudge } from '../../../components/Nudge';
 import { SubScreen } from '../../../components/Screen';
 import { Text } from '../../../components/T';
@@ -46,6 +47,8 @@ export default function NewShowcaseEvent() {
   const { currentUserId } = useStore();
   const [title, setTitle] = useState('');
   const [image, setImage] = useState<ImageSource | undefined>();
+  // Browser: Bild hierher ziehen (ImageDrop.tsx)
+  const drop = useImageDrop((dropped) => setImage(dropped[0]));
   const [day, setDay] = useState<'today' | 'tomorrow' | 'other'>('other');
   const [date, setDate] = useState('');
   const [from, setFrom] = useState('');
@@ -142,13 +145,14 @@ export default function NewShowcaseEvent() {
       onLeadingPress={goBack}
       actions={<Button label={editing ? 'Speichern' : 'Termin erstellen'} busy={busy} disabled={!ready} whyDisabled={whyDisabled} onPress={save} />}
     >
-      <Pressable onPress={() => choosePhoto(setImage, { title: 'Bild zum Termin' })} accessibilityRole="button" accessibilityLabel={t('Bild wählen')} style={styles.image}>
+      <Pressable ref={drop.dropRef} onPress={() => choosePhoto(setImage, { title: 'Bild zum Termin' })} accessibilityRole="button" accessibilityLabel={t('Bild wählen')} style={styles.image}>
         {image ? <Image source={image} style={StyleSheet.absoluteFill} contentFit="cover" /> : (
           <>
             <Icon name="camera" />
             <Text style={styles.meta}>Bild hinzufügen (optional)</Text>
           </>
         )}
+        {drop.dragging ? <DropRing radius={radius.md} /> : null}
       </Pressable>
       <TextField label="Titel" required value={title} onChangeText={setTitle} maxLength={80} placeholder="Flohmarkt im Hof" nudge={titleField} />
       <FieldGroup label="Wann?">

@@ -19,6 +19,7 @@ import { Icon, type IconName } from './icons/Icon';
 import { IconButton } from './IconButton';
 import { t } from '../data/texts';
 import { appLook } from '../theme/look';
+import { DropRing, useImageDrop } from './ImageDrop';
 
 type TextFieldProps = Omit<TextInputProps, 'style'> & {
   label: string;
@@ -614,6 +615,9 @@ export function ExtraPhotos({
   onRemove: (index: number) => void;
 }) {
   const tone = useSpaceText();
+  const accent = useFocusColor();
+  // Browser: Bilder auf die „+“-Kachel ziehen füllt die freien Plätze (ImageDrop.tsx)
+  const drop = useImageDrop((dropped) => dropped.slice(0, max - photos.length).forEach(onAdd));
   return (
     <View style={styles.field}>
       <Text style={styles.fieldLabel}>{t('Weitere Fotos (optional, bis zu {max})', { max })}</Text>
@@ -634,10 +638,16 @@ export function ExtraPhotos({
         ))}
         {photos.length < max ? (
           <Pressable
+            ref={drop.dropRef}
             accessibilityRole="button"
             accessibilityLabel={t('Weiteres Foto hinzufügen')}
             onPress={() => choosePhoto(onAdd)}
-            style={[styles.extraTile, styles.extraAdd, { borderColor: tone.secondary }]}
+            style={[
+              styles.extraTile,
+              styles.extraAdd,
+              { borderColor: tone.secondary },
+              drop.dragging ? [styles.photoPickerPressed, { borderColor: accent }] : null,
+            ]}
           >
             <Icon name="plus" size={18} color={tone.secondary} />
           </Pressable>
@@ -696,6 +706,10 @@ export function PhotoPicker({
   const titleBorder = title?.error || hinted ? color.accent.error : focused ? accent : 'transparent';
   // Leere Fläche: Solange der Finger drauf ist, lila Rahmen wie ein aktives Feld (Daria, 2026-11-09)
   const [pressing, setPressing] = useState(false);
+  // Browser: Ein Bild auf die Fläche ziehen wählt es wie die Mediathek, auch über einem schon gewählten Foto (ImageDrop.tsx).
+  // Darüber zeigt die leere Fläche denselben Rand wie beim Drücken, das Foto einen Rand gleicher Art.
+  const drop = useImageDrop((dropped) => onChange(dropped[0]));
+  const active = pressing || drop.dragging;
   const emptyText = (
     <>
       <Icon name="camera" />
@@ -709,6 +723,7 @@ export function PhotoPicker({
       {/* Das Titelfeld liegt neben der Fläche und nicht in ihr. Auf Android reicht ein Tippen ins Feld
           sonst an die Fläche weiter, und die Bildauswahl geht auf (Daria, 25.10.2026). */}
       <View
+        ref={drop.dropRef}
         style={[
           styles.photoPicker,
           !photo && styles.photoPickerEmpty,
@@ -717,8 +732,8 @@ export function PhotoPicker({
           title ? styles.photoPickerTitled : null,
           title && !photo ? styles.photoPickerTitledEmpty : null,
           !photo && error && title ? styles.photoPickerTitledEmptyPressed : null,
-          !photo && pressing ? [styles.photoPickerPressed, { borderColor: accent }] : null,
-          !photo && pressing && title ? styles.photoPickerTitledEmptyPressed : null,
+          !photo && active ? [styles.photoPickerPressed, { borderColor: accent }] : null,
+          !photo && active && title ? styles.photoPickerTitledEmptyPressed : null,
         ]}
       >
         {/* Mit Foto und Titel: Tippen aufs Foto schreibt den Titel, das Foto ändert der Knopf oben rechts (Daria, 30.10.2026) */}
@@ -799,6 +814,7 @@ export function PhotoPicker({
             />
           </Pressable>
         ) : null}
+        {photo && drop.dragging ? <DropRing radius={radius.md} /> : null}
       </View>
       {titleHelper ? <Text style={[styles.helper, title?.error ? styles.helperError : nudgeStyles.hint]}>{titleHelper}</Text> : null}
     </View>

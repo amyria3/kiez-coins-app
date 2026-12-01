@@ -8,6 +8,7 @@ import { AvatarCropper } from '../../components/AvatarCropper';
 import { Section } from '../../components/Section';
 import { BadgeSettings } from '../../components/BadgeSettings';
 import { choosePhoto } from '../../components/Form';
+import { DropRing, useImageDrop } from '../../components/ImageDrop';
 import { GearsLoader, SMALL_GEARS } from '../../components/GearsLoader';
 import { Icon } from '../../components/icons/Icon';
 import { FieldGroup } from '../../components/Content';
@@ -85,6 +86,9 @@ export default function PersonalDetails() {
       extra: uriOf(me.avatar) ? { text: 'Ausschnitt ändern', onPress: () => setCropUri(uriOf(me.avatar)) } : undefined,
     });
 
+  // Browser: Ein Bild aufs Profilbild ziehen geht wie „Foto auswählen“ in den Kreis zum Zuschneiden (ImageDrop.tsx)
+  const drop = useImageDrop(uploading ? undefined : (dropped) => setCropUri(uriOf(dropped[0])));
+
   const saveHandleName = async (handle: string) => {
     if (live) {
       const failure = await saveHandle(session.user.id, handle);
@@ -100,6 +104,7 @@ export default function PersonalDetails() {
   return (
     <SubScreen title="Persönliche Angaben" navigation="back" onLeadingPress={goBack}>
       <Pressable
+        ref={drop.dropRef}
         onPress={pickAvatar}
         disabled={uploading}
         accessibilityRole="button"
@@ -114,6 +119,7 @@ export default function PersonalDetails() {
               <GearsLoader size={40} only={SMALL_GEARS} />
             </View>
           ) : null}
+          {drop.dragging ? <DropRing radius={AVATAR / 2} /> : null}
         </View>
         {/* Kamera und Text als dezente Pille unter dem Bild (Daria, 2026-11-01) */}
         <View style={styles.avatarPill}>
