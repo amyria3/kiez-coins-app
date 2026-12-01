@@ -38,6 +38,12 @@ export type ChallengeType = 'individual' | 'wave' | 'photo' | 'before_after';
 /** Beiträge ohne Aufgabe: nichts anzunehmen, keine Frist, keine Coins */
 export const isPostOnly = (type: ChallengeType) => type === 'photo' || type === 'before_after';
 
+/**
+ * Der eigene Post lässt sich direkt bearbeiten: offen und noch ohne Zuständige. Dann führt der Knopf an der Feed-Karte
+ * ins Formular (Stift), sonst zu „Alle verwalten“ (Zahnrad). Regel der Zeichen: Daria, 01.12.2026.
+ */
+export const editsDirectly = (c: Pick<Challenge, 'status' | 'assigneeId'>) => c.status === 'open' && !c.assigneeId;
+
 export type ImageSource = ImageSourcePropType;
 
 /** Weiteres Foto einer Challenge. `path` ist gesetzt, sobald es in Supabase liegt. */
