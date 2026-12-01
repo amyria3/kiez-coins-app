@@ -6,9 +6,8 @@ import { hasDigitalCard, myShowcases } from '../data/showcase';
 import { useStore } from '../data/store';
 import { loadOwnTeamCard } from '../data/teamCards';
 import { t } from '../data/texts';
-import { themed, color, space, text } from '../theme/tokens';
-import { RadioOption } from './Form';
-import { Text } from './T';
+import { themed, space } from '../theme/tokens';
+import { RadioOption, SwitchRow } from './Form';
 
 type Choice = { quick: QuickAccess; label: string };
 
@@ -17,6 +16,8 @@ type Choice = { quick: QuickAccess; label: string };
  * nur, was es gibt: das eigene Schaufenster, seine Karte, sobald es öffentlich und online ist, und die eigene Karte im
  * Team. Ist das Gewählte verschwunden, schaltet die Wahl auf „Aus“. Ohne Schaufenster zeigt der Abschnitt nichts.
  * Eine Gruppe wird auf ihrer Seite eingeschaltet; ist sie gewählt, steht sie hier als erste Wahl mit.
+ * Zwei Schritte (Daria, 01.12.2026: „Switch und Auswahl wenn an“): erst der Schalter, und nur wenn er an ist, die
+ * Auswahl darunter. Einschalten legt die erste Wahl in die Leiste, so ist „an“ nie ohne Ziel.
  */
 export function QuickAccessChoice() {
   const { currentUserId, mode, groups } = useStore();
@@ -57,22 +58,21 @@ export function QuickAccessChoice() {
   const shown: Choice[] = group ? [{ quick: { kind: 'group', id: group.id }, label: t('Gruppe {name}', { name: group.name }) }, ...choices] : choices;
   const same = (q: QuickAccess) => quick?.kind === q.kind && quick.id === q.id;
   return (
-    <View style={styles.block}>
-      <Text style={styles.label}>{t('Schnellzugriff in der Leiste unten')}</Text>
-      <Text style={styles.meta}>{t('Ein Knopf zwischen Chats und Menü. Er führt mit einem Tipp dorthin.')}</Text>
+    <SwitchRow
+      label={t('Schnellzugriff in der Leiste unten')}
+      description={t('Ein Knopf zwischen Chats und Menü. Er führt mit einem Tipp dorthin.')}
+      value={!!quick}
+      onValueChange={(on) => setQuickAccess(currentUserId, on ? shown[0].quick : null)}
+    >
       <View style={styles.options}>
-        <RadioOption label={t('Aus')} selected={!quick} onPress={() => setQuickAccess(currentUserId, null)} />
         {shown.map((c) => (
           <RadioOption key={`${c.quick.kind}-${c.quick.id}`} label={c.label} selected={same(c.quick)} onPress={() => setQuickAccess(currentUserId, c.quick)} />
         ))}
       </View>
-    </View>
+    </SwitchRow>
   );
 }
 
 const styles = themed(() => StyleSheet.create({
-  block: { gap: space[8] },
-  options: { gap: space[8], marginTop: space[8] },
-  label: { ...text.bodyStrong, color: color.text.primary },
-  meta: { ...text.caption, color: color.text.secondary },
+  options: { gap: space[8] },
 }));
