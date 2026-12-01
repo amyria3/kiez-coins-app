@@ -3,7 +3,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 
 const regular = [
-  'house', 'camera', 'chats', 'chat-circle', 'paper-plane-tilt', 'map-pin', 'list', 'link', 'gear',
+  'house', 'camera', 'chats', 'chat-circle', 'paper-plane-tilt', 'paper-plane', 'map-pin', 'list', 'link', 'gear',
   'caret-left', 'caret-right', 'x', 'check', 'plus', 'minus', 'dots-three', 'clock', 'info', 'flag',
   'copy', 'eye', 'squares-four', 'check-circle', 'users-three', 'handshake', 'translate', 'palette',
   'gift', 'thumbs-up', 'heart', 'coins', 'toggle-right', 'text-aa',

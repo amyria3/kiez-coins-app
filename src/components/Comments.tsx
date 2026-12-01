@@ -353,7 +353,7 @@ export function CommentComposer({ placeholder, onSend, allowImage, replyTo, onCa
           iconSize={size.icon}
         />
       ) : null}
-      <IconButton icon="send" accessibilityLabel={t('Kommentar senden')} onPress={send} iconSize={size.icon} />
+      <IconButton icon="submit" accessibilityLabel={t('Kommentar senden')} onPress={send} iconSize={size.icon} />
     </View>
     </View>
   );
