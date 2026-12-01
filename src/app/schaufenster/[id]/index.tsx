@@ -193,7 +193,7 @@ export default function ShowcaseScreen() {
     : [];
   // Drei Punkte an den einzelnen Teilen (Daria, 01.12.2026): Bearbeitet wird dort, wo etwas steht. „Bearbeiten“ öffnet
   // „Inhalte bearbeiten“ am passenden Feld; Inhalte bearbeitet nur die Gründer:in, Termine das ganze Team.
-  const editAt = (feld: 'services' | 'angaben') => [
+  const editAt = (feld: 'kurztext' | 'services' | 'angaben') => [
     { label: 'Bearbeiten', onPress: () => router.push({ pathname: '/schaufenster/[id]/bearbeiten', params: { id: s.id, feld } }) },
   ];
   // Fürs Team „<Gruppenname> Schaufenster“ statt „Dein Schaufenster“: Es gehört zur Gruppe, nicht zur Person (Daria, 2026-11-12)
@@ -235,13 +235,20 @@ export default function ShowcaseScreen() {
               </Text>
             ) : null}
           </View>
-          {s.about ? (
-            // Markieren und kopieren (Daria, 2026-11-17)
-            <Text noTranslate selectable style={styles.about}>
-              {s.about}
-            </Text>
-          ) : access.team ? (
-            <Text style={styles.aboutEmpty}>Noch keine Beschreibung</Text>
+          {/* Kurztext mit drei Punkten rechts wie Services und „Gut zu wissen“ (Daria, 01.12.2026: „hier fehlt die
+              Möglichkeit der Schnellbearbeitung“) */}
+          {s.about || access.team ? (
+            <View style={styles.aboutRow}>
+              {s.about ? (
+                // Markieren und kopieren (Daria, 2026-11-17)
+                <Text noTranslate selectable style={[styles.about, styles.flex]}>
+                  {s.about}
+                </Text>
+              ) : (
+                <Text style={[styles.aboutEmpty, styles.flex]}>Noch keine Beschreibung</Text>
+              )}
+              {access.founder ? <ManageButton dots={color.text.primary} items={editAt('kurztext')} label="Mehr zum Kurztext" style={styles.aboutMore} /> : null}
+            </View>
           ) : null}
           <View style={styles.pills}>
             {/* Wechsel zur Gruppe, nur fürs Team (Daria, 2026-11-17: „von Schaufenster zur Gruppe wechseln“) */}
@@ -765,6 +772,10 @@ const styles = themed(() => StyleSheet.create({
   // Etwas größere Schrift und mehr Luft (Daria, 2026-11-17)
   about: { ...text.bodyLarge, color: color.text.primary },
   aboutEmpty: { ...text.bodyLarge, color: color.text.secondary, fontStyle: 'italic' },
+  aboutRow: { flexDirection: 'row', alignItems: 'flex-start', gap: space[8] },
+  flex: { flex: 1 },
+  // Punkte mittig auf der ersten Zeile, Rand der Punkte bündig mit dem Seitenrand wie bei den Abschnitten
+  aboutMore: { marginTop: -space[6], marginRight: -10 },
   pills: { flexDirection: 'row', flexWrap: 'wrap', gap: space[8], marginTop: space[4] },
   pill: {
     flexDirection: 'row',
