@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
 
 import { Button } from './Button';
@@ -139,9 +139,11 @@ export function ShowcaseEventCard({
                 zu platzieren?“): Gemerkt wird das Datum, und die Karte wird kürzer. Fürs Team danach die drei Punkte. */}
             <View style={styles.compactHead}>
               <View style={styles.compactDate}>
-                <View style={styles.datePill}>
-                  <Text style={styles.dateText}>{e.cancelled ? t('Abgesagt') : when}</Text>
-                </View>
+                {/* Hervorgehoben wird der Text, nicht der Kasten: Bricht das Datum um, liegt der Marker je Zeile nur hinter
+                    den Wörtern (Daria, 01.12.2026: „Text highlighten, nicht die Box!“) */}
+                <Text style={styles.dateText}>
+                  <Text style={styles.dateMark}>{e.cancelled ? t('Abgesagt') : when}</Text>
+                </Text>
               </View>
               {saveOnTop ? saveButton : null}
               {team && (onEdit || menu.length) ? (
@@ -280,8 +282,13 @@ const styles = themed(() => StyleSheet.create({
   // Titel und Ort gehören zusammen: enger als die Gruppe
   compactWhat: { gap: space[2] },
   // Datum wie mit Textmarker hervorgehoben, nicht als Knopf (Daria, 2026-11-17)
-  datePill: { alignSelf: 'flex-start', borderRadius: 2, backgroundColor: color.showcaseCards.highlight, paddingHorizontal: space[4] },
   dateText: { ...text.body, color: color.showcaseCards.ink },
+  // Im Browser trägt jede Zeile ihren eigenen Rand und ihre Ecken (box-decoration-break), in der App liegt die Farbe
+  // ohne Rand hinter den Wörtern
+  dateMark: {
+    backgroundColor: color.showcaseCards.highlight,
+    ...(Platform.OS === 'web' ? ({ paddingHorizontal: space[4], borderRadius: 2, boxDecorationBreak: 'clone', WebkitBoxDecorationBreak: 'clone' } as object) : null),
+  },
   compactTitle: { ...text.cardTitle, color: color.showcaseCards.ink },
   compactSub: { ...text.body, color: color.showcaseCards.inkSoft },
   compactText: { ...text.bodyLarge, color: color.showcaseCards.ink },
