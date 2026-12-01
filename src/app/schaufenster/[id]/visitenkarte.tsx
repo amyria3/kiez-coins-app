@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 
 import { Notice } from '../../../components/Content';
+import { EditButton, ManageButton, type ManageItem } from '../../../components/ShowcaseManage';
 import { SubScreen } from '../../../components/Screen';
 import { BusinessCard } from '../../../components/showcase/BusinessCard';
 import { cardOrigin } from '../../../data/cardActions.mjs';
@@ -18,12 +19,11 @@ import {
   type ShowcaseFriendResult,
 } from '../../../data/showcase';
 import { countShowcaseVisit } from '../../../data/showcaseCard';
-import { loadTeamCardByKey, withPerson } from '../../../data/teamCards';
-import { TeamCards } from '../../../components/showcase/TeamCards';
+import { loadOwnTeamCard, loadTeamCardByKey, withPerson } from '../../../data/teamCards';
 import { useStore } from '../../../data/store';
 import { t } from '../../../data/texts';
 import { useGoBack } from '../../../lib/goBack';
-import { color } from '../../../theme/tokens';
+import { color, space, themed } from '../../../theme/tokens';
 import { useLook } from '../../../theme/look';
 import { useShowcaseRouteId, withShowcaseRoute } from '../../../components/showcase/ShowcaseRoute';
 
@@ -54,6 +54,12 @@ function ShowcaseBusinessCard() {
   const [friendable, setFriendable] = useState(false);
   const [friendResult, setFriendResult] = useState<ShowcaseFriendResult | null>(null);
   const [notice, setNotice] = useState<{ ok: boolean; message: string } | null>(null);
+  // Eigene Karte im Team: entscheidet im Menü „Visitenkarte verwalten“ zwischen Öffnen und Anlegen
+  const [ownCard, setOwnCard] = useState<boolean | undefined>(undefined);
+  useEffect(() => {
+    if (!data?.access.team || !currentUserId) return;
+    loadOwnTeamCard(data.showcase.id, currentUserId).then((c) => setOwnCard(c === undefined ? undefined : !!c), () => setOwnCard(undefined));
+  }, [data, currentUserId]);
 
   const reload = useCallback(() => {
     const load = async () => {
@@ -134,8 +140,35 @@ function ShowcaseBusinessCard() {
     else router.push({ pathname: '/schaufenster/[id]', params: { id: s.id } });
   };
 
+  // Rechts oben wie am Schaufenster (Daria, 01.12.2026: „Beim Schaufenster oben konnte ich es über den Stift ändern
+  // und über Einstellungen einstellen. Hier kann ich nix“): Stift bearbeitet die Inhalte direkt (nur Gründer:in), drei
+  // Punkte öffnen das Menü mit dem Rest. Weitergeben steht darunter, getrennt vom Verwalten.
+  const edit = team && !s.person && access.founder ? () => router.push({ pathname: '/schaufenster/[id]/bearbeiten', params: { id: s.id } }) : undefined;
+  const manage: ManageItem[] =
+    team && !s.person
+      ? [
+          ...(ownCard !== undefined
+            ? [{ label: ownCard ? t('Deine Visitenkarte') : t('Eigene Visitenkarte anlegen'), onPress: () => router.push({ pathname: '/schaufenster/[id]/meine-karte', params: { id: s.id } }) }]
+            : []),
+          { label: t('Druckbare Visitenkarte'), onPress: () => router.push({ pathname: '/schaufenster/[id]/druck', params: { id: s.id } }) },
+          ...(access.founder ? [{ label: t('Einstellungen'), onPress: () => router.push('/schaufenster') }] : []),
+        ]
+      : [];
+
   return (
-    <SubScreen title="Digitale Visitenkarte" navigation="back" onLeadingPress={goBack}>
+    <SubScreen
+      title="Digitale Visitenkarte"
+      navigation="back"
+      onLeadingPress={goBack}
+      trailing={
+        edit || manage.length ? (
+          <View style={styles.head}>
+            {edit ? <EditButton ink={color.text.primary} label={t('Alle Inhalte bearbeiten')} onPress={edit} /> : null}
+            <ManageButton dots={color.text.primary} items={manage} label={t('Visitenkarte verwalten')} />
+          </View>
+        ) : undefined
+      }
+    >
       <BusinessCard
         showcase={s}
         viewer={team ? 'team' : 'member'}
@@ -147,10 +180,14 @@ function ShowcaseBusinessCard() {
         onBefriend={befriend}
         onShowcase={toShowcase}
         notice={notice ? <Notice variant={notice.ok ? undefined : 'warning'} message={notice.message} onClose={() => setNotice(null)} /> : null}
-        teamNote={s.person ? t('So sieht die Visitenkarte von {name} aus.', { name: s.person.name }) : undefined}
-        after={team && !s.person ? <TeamCards showcaseId={s.id} userId={currentUserId} founder={access.founder} /> : null}
+        // Ansicht der Karte: nur Karte und Weitergeben, das Verwalten steht rechts oben (Daria, 01.12.2026)
+        teamNote={null}
       />
     </SubScreen>
   );
 }
 
+// Wie die Kopfzeile des Schaufensters (schaufenster/[id]/index.tsx, `headActions`)
+const styles = themed(() => StyleSheet.create({
+  head: { flexDirection: 'row', alignItems: 'center', marginRight: space[4] },
+}));

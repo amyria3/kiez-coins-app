@@ -14,6 +14,7 @@ import { useSectionHeading } from '../../components/SectionIndex';
 import { Text } from '../../components/T';
 import { BusinessCard } from '../../components/showcase/BusinessCard';
 import { ShowcaseSummary } from '../../components/showcase/ShowcaseSummary';
+import { TeamCards } from '../../components/showcase/TeamCards';
 import { ShowcaseFunctions } from '../../components/showcase/ShowcaseFunctions';
 import { ShowcaseSettingsRows, type SettingsArea } from '../../components/showcase/ShowcaseSettingsRows';
 import { useAuth } from '../../data/auth';
@@ -404,6 +405,8 @@ function Mine({ header, compactHeader }: { header: React.ReactNode; compactHeade
               <BusinessCard showcase={s} viewer="team" origin="manage" />
             </FieldGroup>
           ) : null}
+          {/* Eigene Karten im Team (Daria, 01.12.2026): verwalten hier, nicht in der Ansicht der Karte */}
+          {canShare(s) && currentUserId ? <TeamCards showcaseId={s.id} userId={currentUserId} founder={!!s.founder} /> : null}
           {/* Statistik unter der Digitalen Visitenkarte (Daria, 2026-11-28), in beiden Looks gleich */}
           <ShowcaseSummary showcaseId={s.id} />
           {/* Druckbare Visitenkarte (2026-11-23): eigener Abschnitt und eigener Bildschirm, damit sie nicht mit dem
