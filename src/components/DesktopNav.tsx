@@ -15,7 +15,7 @@ import { useFriendRequests, useUnreadMessages } from '../data/chat';
 import { useRoutineEnabled } from '../data/routine';
 import { countButton } from '../data/remote';
 import { useModes } from '../data/features';
-import { useCardShowcase, useShowcaseEnabled } from '../data/showcase';
+import { useCardShowcase, useShowcaseOffered } from '../data/showcase';
 import { Icon, LINE_SCALE, type IconName } from './icons/Icon';
 import { CrownIcon } from './icons/Brand';
 import { WORDMARK_BOTTOM, WORDMARK_LEFT, WORDMARK_LETTERS, WORDMARK_RIGHT, WORDMARK_TOP } from './icons/wordmarkLetters';
@@ -300,7 +300,8 @@ function Sidebar({ wide }: { wide: boolean }) {
   // Vorher war dann immer „Feed“ markiert.
   const pathname = usePathname();
   const groupsOn = useModes().isVisible('groups');
-  const showcaseOn = useShowcaseEnabled();
+  // Ohne „Nein“ zum eigenen Schaufenster in der Einführung (Daria, 01.12.2026)
+  const showcaseOn = useShowcaseOffered();
   // Nach dem Bearbeiten eines Schaufensters neu fragen, ob es die Digitale Visitenkarte gibt
   const card = useCardShowcase(under(pathname, ['/schaufenster']) ? pathname : '');
   const side = sideAreaOf(pathname, card?.id);

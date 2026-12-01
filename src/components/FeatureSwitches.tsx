@@ -10,6 +10,7 @@ import {
   setRoutineShown,
   setRoutineStandard,
   setStandardMode,
+  useExtrasShown,
   useModes,
   usePostsShown,
   useCardMotion,
@@ -21,6 +22,7 @@ import {
 } from '../data/features';
 import { useCrosspostAvailable, useCrosspostEnabled } from '../data/crosspost';
 import { useCalendarAvailable, useCalendarOn, useRoutineAvailable, useRoutineIsStandard } from '../data/routine';
+import { useShowcaseEnabled } from '../data/showcase';
 import { useStore } from '../data/store';
 import { t } from '../data/texts';
 import { PrivateSignalProvider } from '../theme/signal';
@@ -67,6 +69,8 @@ export function useFunctionCount(): { on: number; all: number } | null {
   const routineShown = useRoutineShown();
   const cardMotion = useCardMotion();
   const katerSounds = useKaterSounds();
+  const showcaseAvailable = useShowcaseEnabled();
+  const extras = useExtrasShown();
   const crosspostAvailable = useCrosspostAvailable();
   const crosspostOn = useCrosspostEnabled();
   const calendarAvailable = useCalendarAvailable();
@@ -78,6 +82,7 @@ export function useFunctionCount(): { on: number; all: number } | null {
   const section = (available: boolean, on: boolean, inner: { on: number; all: number } | null) =>
     !available ? null : on && inner ? { on: inner.on + 1, all: inner.all + 1 } : { on: 0, all: 1 };
   const rows = [
+    ...(showcaseAvailable ? [extras.schaufenster] : []),
     ...(routineAvailable ? [routineShown, routineShown && cardMotion] : []),
     ...MODES.map((m) => modes.isVisible(m.key)),
     ...POST_SWITCHES.map((p) => modes.isVisible(p.feed) && postsShown[p.feed]),

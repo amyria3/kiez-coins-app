@@ -21,9 +21,9 @@ export type TourStep = {
   kind?: 'feedback' | 'features' | 'question';
   /**
    * Frage direkt vor der Seite einer Funktion (Daria, 01.12.2026): `kind: 'question'` fragt, die Seite danach trägt
-   * dasselbe `extra`. „Nein, danke“ blendet die Seite aus, bei Weiterposten und Kalender auch die Funktion selbst.
+   * dasselbe `extra`. „Nein, ausschalten“ blendet die Seite und die Funktion aus.
    */
-  extra?: 'visitenkarte' | Extra;
+  extra?: Extra;
   /** Seite erscheint nur, wenn dieses Feature freigeschaltet ist (unlock.ts) */
   feature?: 'routine' | 'schaufenster' | 'weiterposten' | 'kalender';
   /** Seite erscheint nur, wenn dieser Modus sichtbar ist (Dein Konto › Funktionen) */
@@ -84,13 +84,13 @@ export const tourSteps: TourStep[] = [
     title: 'Die Sichtbarkeit Deiner öffentlichen Posts kannst Du begrenzen',
     text: 'Schalte beim Posten „Auf einen Umkreis von 5 km begrenzen“ ein. So sehen nur Menschen in Deinem Kiez den Beitrag, nicht in „Überall“. Ändern kannst Du das später im Menü des Beitrags.',
   },
-  // Alle Optionen des Umschalters, beginnt mit „Du wählst:“ (Daria, 01.12.2026). Texte von Claude.
+  // Alle Optionen des Umschalters, ohne Einleitung: Der Titel leitet sie ein (Daria, 01.12.2026). Texte von Claude.
   // Gruppen haben eine eigene Seite davor.
   {
     key: 'privat',
     mode: 'private',
     title: 'Privat, Kiez oder Überall',
-    text: 'Du wählst, wer Deine Posts sieht:\nPrivat: nur Du.\nKiez: alle im Umkreis von 5 km.\nÜberall: alle, die KiezCoins nutzen.',
+    text: 'Privat: nur für Dich.\nKiez: für alle im Umkreis von 5 km.\nÜberall: für alle, die KiezCoins nutzen.',
   },
   // Kalender und Schaufenster (Daria, 2026-11-13). Titel und Texte von Claude.
   // Reihenfolge ab hier (Daria, 01.12.2026): Schaufenster, Routine, Visitenkarte, Weiterposten, Kalender, Funktionen
@@ -111,14 +111,14 @@ export const tourSteps: TourStep[] = [
   {
     key: 'frage-visitenkarte',
     kind: 'question',
-    extra: 'visitenkarte',
+    extra: 'schaufenster',
     feature: 'schaufenster',
     title: 'Möchtest Du einen öffentlichen Feed mit Visitenkarte?',
     text: 'Mit einem Schaufenster zeigst Du Deinem Kiez Posts und Termine, dazu Deine digitale Visitenkarte. Das passt für Läden, Vereine und Gruppen.',
   },
   {
     key: 'visitenkarte',
-    extra: 'visitenkarte',
+    extra: 'schaufenster',
     feature: 'schaufenster',
     title: 'Deine digitale Visitenkarte',
     text: 'Mit einem Schaufenster bekommst Du eine digitale Visitenkarte: Logo, Öffnungszeiten, Kontakt und Links auf einer Seite. Teile sie per Link oder QR-Code.',
@@ -159,7 +159,8 @@ export const tourSteps: TourStep[] = [
     key: 'funktionen',
     kind: 'features',
     title: 'Nutze KiezCoins so, wie es für Dich passt',
-    text: 'Beides ist an. Brauchst Du etwas nicht, schalte es hier aus. Einschalten kannst Du es jederzeit wieder unter Dein Konto › Funktionen. Dort gibt es noch mehr: Weiterposten einrichten, Termine aus anderen Kalendern importieren und Feeds ein- und ausschalten.',
+    // Allgemeiner, mit Direktlink zu Dein Konto › Funktionen (Daria, 01.12.2026)
+    text: 'Es gibt noch viel mehr Funktionen, zum Beispiel Termine aus anderen Kalendern oder Feeds, die Du ein- und ausschaltest. Schau Dich um oder schalte einfach aus, was Du nicht brauchst. Lust, gleich loszulegen?',
   },
   // Frage und Antworten von Daria
   {
