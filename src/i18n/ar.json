@@ -57,6 +57,7 @@
   "{groups} Gruppen": "{groups, plural, zero {لا مجموعات} one {مجموعة واحدة} two {مجموعتان} few {# مجموعات} many {# مجموعة} other {# مجموعة}}",
   "Einstellungen": "الإعدادات",
   "Sprache": "اللغة",
+  "Sprache & Look": "اللغة والمظهر",
   "Benachrichtigungen": "الإشعارات",
   "Push an": "الإشعارات مفعّلة",
   "Push aus": "الإشعارات متوقفة",
