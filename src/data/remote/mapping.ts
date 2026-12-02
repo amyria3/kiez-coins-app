@@ -117,7 +117,8 @@ export function toChallenge(
     imagePath: row.image_path ?? undefined,
     groupId: row.group_id ?? undefined,
     showcase: row.showcase
-      ? { id: row.showcase.id, name: row.showcase.name, logo: photoUrl(row.showcase.logo_path), groupId: row.showcase.group_id }
+      ? { id: row.showcase.id, name: row.showcase.name, logo: photoUrl(row.showcase.logo_path), // Im Feed der Gruppe nur mit „Auch in unserer Gruppe posten“ (S10); ohne Migration wie bisher immer
+          groupId: row.in_group === false ? undefined : row.showcase.group_id }
       : undefined,
     private: row.visibility === 'private' || undefined,
     localOnly: row.local_only || undefined,

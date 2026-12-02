@@ -71,7 +71,7 @@ function NewShowcaseEvent() {
   // Exklusives Schaufenster: Weiterposten nur nach Telegram (Daria, 2026-11-28)
   const [exclusive, setExclusive] = useState(false);
   useEffect(() => {
-    loadShowcase(id, currentUserId).then((d) => setExclusive(d?.showcase.visibility === 'invite'));
+    loadShowcase(id, currentUserId).then((d) => setExclusive(!!d && d.showcase.visibility !== 'public'));
   }, [id, currentUserId]);
   // Beim Bearbeiten die Felder mit dem Termin füllen
   const [loaded, setLoaded] = useState(!editing);

@@ -11,7 +11,7 @@ import { BadgeButton } from '../../components/ListToggle';
 import { SubScreen } from '../../components/Screen';
 import { ShowcaseLogo } from '../../components/ShowcasePlaceholder';
 import { ActivityIndicator } from 'react-native';
-import { rememberOwnShowcase, useMyShowcases } from '../../data/showcase';
+import { rememberOwnShowcase, useMyShowcases, VISIBILITY_LABELS, type Visibility } from '../../data/showcase';
 import { useStore } from '../../data/store';
 import { t } from '../../data/texts';
 import { feedHref } from '../../lib/feedLink';
@@ -40,7 +40,7 @@ export default function ShowcaseList() {
   useDesktopContentWidth(indexed ? FEED_WALL_WIDTH : undefined);
   const [picked, setPicked] = useState('');
   const noun = { one: '1 Schaufenster', many: '{n} Schaufenster' };
-  const seen = (s: { visibility: string }) => (s.visibility === 'public' ? t('Öffentlich') : t('Auf Anfrage'));
+  const seen = (s: { visibility: Visibility }) => t(VISIBILITY_LABELS[s.visibility]);
   const open = (id: string) => router.push({ pathname: '/schaufenster/[id]', params: { id } });
   // Daria, 02.12.2026: Eine Gruppe hat keine Visitenkarte, nur Du als Mitglied eine Karte ZU dieser Gruppe
   const card = (id: string) => router.push({ pathname: '/schaufenster/[id]/meine-karte', params: { id } });

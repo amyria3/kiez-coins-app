@@ -118,6 +118,8 @@ export type ChallengeRow = {
   comments: CommentRow[];
   /** Schaufenster des Posts (CHALLENGE_COLUMNS), sonst null */
   showcase?: { id: string; name: string; logo_path: string | null; group_id?: string } | null;
+  /** Auch im Feed der Gruppe des Schaufensters (Migration 20261202000500); fehlt ohne Migration */
+  in_group?: boolean;
 };
 
 export type ParticipantRow = {
