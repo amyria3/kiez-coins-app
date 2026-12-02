@@ -1,52 +1,37 @@
-import { useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
+import { useRouter } from 'expo-router';
 
-import type { Showcase } from '../../data/showcase';
 import { themed, space } from '../../theme/tokens';
-import { Dropdown } from '../Dropdown';
+import { BadgeButton } from '../ListToggle';
 
 /**
- * Wechsel zwischen den eigenen Schaufenstern (Daria, 01.12.2026: „Ich habe mehrere Schaufenster, da mehrere Gruppen,
- * sehe hier aber nur eins, und es ist null klar, dass ich auch andere habe“). Dasselbe Muster wie die Gruppenauswahl
- * (GroupBar): eine Pille „Andere Schaufenster zeigen“ mit Pfeil klappt die Liste auf, das gewählte trägt einen Haken.
- * Nur wer mehr als ein eigenes Schaufenster hat, sieht sie.
+ * Reihe unter dem Namen eines eigenen Schaufensters oder einer Visitenkarte: vorn der Weg zur Liste, dahinter die
+ * übrigen Pillen (Folgen, Teilen, Digitale Visitenkarte) in derselben Reihe (Daria, 01.12.2026: „Still random Position“).
  *
- * `children`: die übrigen Pillen unter dem Namen (Folgen, Teilen, Digitale Visitenkarte). Sie stehen in derselben Reihe
- * wie der Wechsel; offen zieht sich die Pille über die Breite und trägt die Liste (Daria, 01.12.2026: „Still random Position“).
+ * Seit 02.12.2026 kein Wechsel per Liste mehr in der Pille: Mit den Listen „Deine Schaufenster“ und „Deine digitalen
+ * Visitenkarten“ geht es zur Übersicht zurück (Daria: „Statt dieser beiden geht es dann wohl zurück zur neuen
+ * Übersichtsseite“). Den alten Wechsel mit Dropdown wollte Daria aufheben: `git show 5638594`.
  */
 export function ShowcaseSwitch({
-  list,
-  currentId,
-  onSelect,
+  own,
+  to = 'showcases',
   children,
 }: {
-  list: Showcase[];
-  currentId: string;
-  onSelect: (id: string) => void;
+  /** Nur bei eigenen Schaufenstern steht der Weg zur Liste */
+  own: boolean;
+  to?: 'showcases' | 'cards';
   children?: ReactNode;
 }) {
-  const [open, setOpen] = useState(false);
-  const switchable = list.length > 1 && list.some((s) => s.id === currentId);
-  if (!switchable && !children) return null;
+  const router = useRouter();
+  if (!own && !children) return null;
   return (
     <View style={styles.row}>
-      {switchable ? (
-        // Die Liste liegt in der aufgeklappten Pille (Dropdown), die übrigen Pillen rücken darunter (Daria, 01.12.2026)
-        <Dropdown
-          open={open}
-          onToggle={() => setOpen((o) => !o)}
-          showLabel="Andere Schaufenster zeigen"
-          closeLabel="Liste der Schaufenster schließen"
-          options={list.map((item) => ({
-            key: item.id,
-            label: item.name,
-            noTranslate: true,
-            selected: item.id === currentId,
-            onPress: () => {
-              setOpen(false);
-              if (item.id !== currentId) onSelect(item.id);
-            },
-          }))}
+      {own ? (
+        <BadgeButton
+          label={to === 'cards' ? 'Deine digitalen Visitenkarten' : 'Deine Schaufenster'}
+          icon="chevron-right"
+          onPress={() => router.push(to === 'cards' ? '/visitenkarten' : '/schaufenster/alle')}
         />
       ) : null}
       {children}
