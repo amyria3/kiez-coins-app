@@ -4,7 +4,7 @@ import Svg, { Path } from 'react-native-svg';
 import { Text } from './T';
 
 import { themed, color, radius, space, stroke, text, shapes } from '../theme/tokens';
-import { isRtl, useTexts } from '../data/texts';
+import { useTexts } from '../data/texts';
 import { Glass, glassControls } from './Glass';
 import { handShapePath } from './handShape';
 import { GearsLoader, SMALL_GEARS } from './GearsLoader';
@@ -40,8 +40,6 @@ type ButtonProps = {
   icon?: IconName;
   /** Icon waagerecht spiegeln (Hand nach links für „Zurück zum Feed“) */
   iconFlip?: boolean;
-  /** Icon um eine Vierteldrehung nach unten: `chevron-right` zeigt dann nach unten, auch in Arabisch und Hebräisch („Zuklappen“ im Fan) */
-  iconDown?: boolean;
   /** Für Screenreader: Der Knopf klappt etwas auf oder zu und es ist gerade offen (true) oder zu (false) */
   expanded?: boolean;
   /**
@@ -59,7 +57,7 @@ type ButtonProps = {
   progress?: Animated.Value;
 };
 
-export function Button({ label: original, onPress: press, onPressIn, variant = 'primary', disabled: off, whyDisabled, busy, icon, iconFlip, iconDown, expanded, iconEnd, style, autoFocus, progress }: ButtonProps) {
+export function Button({ label: original, onPress: press, onPressIn, variant = 'primary', disabled: off, whyDisabled, busy, icon, iconFlip, expanded, iconEnd, style, autoFocus, progress }: ButtonProps) {
   // Icon immer nach dem Label (Daria, 01.12.2026); nur das gespiegelte („Zurück“) zeigt nach hinten und steht davor
   const iconAfter = !!icon && !iconFlip;
   // Mit Erklärung bleibt der Button tippbar, sieht aber deaktiviert aus
@@ -134,16 +132,7 @@ export function Button({ label: original, onPress: press, onPressIn, variant = '
           <IconSlot><Icon name={icon} size={22} color={v.label} flip={iconFlip} /></IconSlot>
         ) : null}
         <Text style={[v.filled ? text.buttonDarkOnLight : text.buttonLightOnDark, styles.label, { color: v.label }]}>{label}</Text>
-        {iconAfter && !busy ? (
-          <IconSlot>
-            {iconDown ? (
-              // Gedreht statt gespiegelt: Die Drehung hebt die Spiegelung für Rechts-nach-links auf, sonst zeigte der Pfeil nach oben
-              <View style={styles.turnDown}><Icon name={icon} size={22} color={v.label} flip={isRtl()} /></View>
-            ) : (
-              <Icon name={icon} size={22} color={v.label} />
-            )}
-          </IconSlot>
-        ) : null}
+        {iconAfter && !busy ? <IconSlot><Icon name={icon} size={22} color={v.label} /></IconSlot> : null}
         {iconEnd ? <IconSlot><Icon name={iconEnd} size={20} color={v.label} /></IconSlot> : null}
       </View>
     </Pressable>
@@ -250,7 +239,6 @@ const styles = themed(() => StyleSheet.create({
     justifyContent: 'center',
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: space[8] },
-  turnDown: { transform: [{ rotate: '90deg' }] },
   iconSlot: { height: 0, justifyContent: 'center', overflow: 'visible' },
   // Sonst schrumpft das Icon in der Zeile ohne Höhe auf null
   iconKeep: { flexShrink: 0 },

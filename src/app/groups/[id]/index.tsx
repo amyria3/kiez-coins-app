@@ -260,10 +260,13 @@ export default function GroupDetail() {
         <InviteFan group={group} inColumn />
       </FieldGroup>
 
+      {/* Eigener Abschnitt mit Abstand wie zwischen den Abschnitten: Direkt unter dem Fan sähe er aus wie dessen
+          nächster Knopf (Daria, 02.12.2026: „gehört's jetzt zum Fan oder nicht – unklar“) */}
       <Button
         label={isFounder && group.members.length === 1 ? 'Gruppe auflösen' : 'Gruppe verlassen'}
         variant="danger"
         onPress={leave}
+        style={styles.leave}
       />
     </SubScreen>
   );
@@ -358,6 +361,7 @@ function MottoField({ value, onSave }: { value: string; onSave: (motto: string) 
 
 const styles = themed(() => StyleSheet.create({
   list: { gap: space[8] },
+  leave: { marginTop: space[24] },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
