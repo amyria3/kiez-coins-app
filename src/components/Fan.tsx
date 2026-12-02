@@ -16,7 +16,7 @@ import { Text } from './T';
  * Zu: nur der gefüllte Hauptknopf mit dem Namen der Handlung und drei Punkten danach (drei Punkte = es gibt mehr an
  * Ort und Stelle). Ein Tipp fährt die übrigen Knöpfe aus: Sie kommen hinter dem Hauptknopf hervor und stellen sich
  * darüber auf, als Spalte zweitrangiger Knöpfe (übereinander, gleiche Breite und Höhe wie der Hauptknopf). Ein zweiter
- * Tipp auf den Hauptknopf fährt sie wieder ein.
+ * Tipp auf den Hauptknopf fährt sie wieder ein. Solange sie stehen, ist der Hauptknopf zweitrangig und heißt „Auswahl zumachen“.
  *
  * Anders als `Dropdown` (Auswahl, Liste in der aufgeklappten Pille): Der Fan sind Handlungen als Knöpfe, eher selten
  * (Daria, 02.12.2026: „die Auswahl ist im Grunde ein Drop-down-Menü, Fan ne andere UI-Sache, relativ selten“).
@@ -98,8 +98,15 @@ export function Fan({
           })
         : null}
       {/* Zuletzt gezeichnet: liegt über den eingefahrenen Knöpfen */}
+      {/* Aufgefächert wird der Hauptknopf zweitrangig und heißt „Auswahl zumachen“ mit Kreuz (Daria, 02.12.2026: „sonst
+          könnte es sein, dass eine Person zum zweiten Mal drauf drückt“, „Auswahl zumachen mit Kreuz“). Zu und mit
+          aufgeklapptem Kasten trägt er den Namen der Handlung. */}
       <View style={styles.main}>
-        <Button label={label} icon="more" onPress={onToggle} style={size} />
+        {open && !panel ? (
+          <Button label={t('Auswahl zumachen')} variant="secondary" icon="close" expanded onPress={onToggle} style={size} />
+        ) : (
+          <Button label={label} icon="more" expanded={false} onPress={onToggle} style={size} />
+        )}
       </View>
     </View>
   );

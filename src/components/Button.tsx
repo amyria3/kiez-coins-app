@@ -40,6 +40,8 @@ type ButtonProps = {
   icon?: IconName;
   /** Icon waagerecht spiegeln (Hand nach links für „Zurück zum Feed“) */
   iconFlip?: boolean;
+  /** Für Screenreader: Der Knopf klappt etwas auf oder zu und es ist gerade offen (true) oder zu (false) */
+  expanded?: boolean;
   /**
    * Icon hinter der Beschriftung (2026-11-23): zeigt, dass der Knopf weiterführt. `chevron-right` bleibt in der App,
    * `external` öffnet den Browser.
@@ -55,7 +57,7 @@ type ButtonProps = {
   progress?: Animated.Value;
 };
 
-export function Button({ label: original, onPress: press, onPressIn, variant = 'primary', disabled: off, whyDisabled, busy, icon, iconFlip, iconEnd, style, autoFocus, progress }: ButtonProps) {
+export function Button({ label: original, onPress: press, onPressIn, variant = 'primary', disabled: off, whyDisabled, busy, icon, iconFlip, expanded, iconEnd, style, autoFocus, progress }: ButtonProps) {
   // Icon immer nach dem Label (Daria, 01.12.2026); nur das gespiegelte („Zurück“) zeigt nach hinten und steht davor
   const iconAfter = !!icon && !iconFlip;
   // Mit Erklärung bleibt der Button tippbar, sieht aber deaktiviert aus
@@ -114,7 +116,7 @@ export function Button({ label: original, onPress: press, onPressIn, variant = '
     <Pressable
       ref={ref}
       accessibilityRole="button"
-      accessibilityState={{ disabled: off, busy }}
+      accessibilityState={{ disabled: off, busy, expanded }}
       disabled={disabled}
       onPress={onPress}
       onPressIn={onPressIn}

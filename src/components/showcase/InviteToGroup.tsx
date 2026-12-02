@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Button } from '../Button';
 import { FieldGroup, Notice, QuestionHint } from '../Content';
 import { TextField } from '../Form';
-import { GroupInvite } from '../GroupInvite';
+import { InviteFan } from '../InviteFan';
 import { Text } from '../T';
 import { groupInviteCandidates, inviteToGroup, pendingGroupInvites, withdrawGroupInvite } from '../../data/groupInvites';
 import { useStore } from '../../data/store';
@@ -19,8 +19,8 @@ const MAX_HITS = 8;
  * besteht aus Gruppenmitgliedern, eingeladen wird in die Gruppe.
  * - Suche nach Namen unter allen, die die Gründer:in schon kennt (Entscheidung „Alle, die Du schon kennst“), dann
  *   „Einladen“: Die Person bekommt eine Push-Nachricht und nimmt unter „Deine Gruppen“ an. Fremde findet die Suche nicht.
- * - Darunter dieselben Wege wie überall für Gruppen (GroupInvite): Instant-Einladung per QR-Code, Link und Passcode,
- *   „Einladung teilen“ (Mail, Messenger). Keine neuen Wege (Daria: „Alles was Sinn ergibt und konsistent ist“).
+ * - Darunter dieselben Wege wie überall für Gruppen, als Fan „Einladen“ (InviteFan): teilen, QR-Code, Passcode, Link.
+ *   Keine neuen Wege (Daria: „Alles was Sinn ergibt und konsistent ist“).
  * Ohne Feld steht die Liste der offenen Einladungen da. Zeilen wie die „Anfragen“ unter „Sichtbarkeit“.
  * Ohne Migration 20261201000600 fehlt die Suche, Link und QR-Code bleiben. Im Beispielmodus nur Link und QR-Code.
  */
@@ -87,7 +87,10 @@ export function InviteToGroup({ group }: { group: Group }) {
           {failed ? <Notice variant="warning" message={failed} /> : null}
         </FieldGroup>
       ) : null}
-      <GroupInvite heading group={group} />
+      {/* Dieselben Wege wie auf der Gruppenseite, als Fan unter derselben Überschrift */}
+      <FieldGroup heading label="Freunde und Familie einladen">
+        <InviteFan group={group} inColumn />
+      </FieldGroup>
     </>
   );
 }
