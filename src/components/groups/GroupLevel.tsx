@@ -4,8 +4,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 
 import { Button } from '../Button';
 import { FieldGroup, Notice } from '../Content';
-import { Dropdown } from '../Dropdown';
-import { ChoiceRow, SWITCH_ROW_PADDING } from '../Form';
+import { RadioGroup, RadioOption, SWITCH_ROW_PADDING } from '../Form';
 import { SubScreen } from '../Screen';
 import { Text } from '../T';
 import { MAX_MEMBERS } from '../../data/groups';
@@ -22,7 +21,7 @@ import { color, space, text, themed } from '../../theme/tokens';
 /**
  * Stufen der Gruppe (Daria, 02.12.2026, Regel-Dokument S4, Migration 20261202000600). Dieselben Namen wie im
  * Schaufenster (VISIBILITY_LABELS), damit ein Wort überall dasselbe heißt. „Demokratisch“ gibt es für Gruppen nicht.
- * Der voreingestellte Eintrag „Konspirativ“ steht oben, damit die Liste beim Öffnen nicht springt.
+ * Der voreingestellte Eintrag „Konspirativ“ steht oben. Auswahl als Radiobutton-Gruppe mit Erklärsatz je Stufe.
  */
 const LEVELS: GroupVisibility[] = ['hidden', 'invite'];
 const LEVEL_TEXT: Record<GroupVisibility, string> = {
@@ -37,7 +36,6 @@ const LEVEL_TEXT: Record<GroupVisibility, string> = {
  */
 export function GroupLevelSection({ group, isFounder }: { group: Group; isFounder: boolean }) {
   const { groupApi } = useStore();
-  const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [requests, setRequests] = useState<JoinRequest[]>([]);
   const level = group.visibility ?? 'hidden';
@@ -62,7 +60,6 @@ export function GroupLevelSection({ group, isFounder }: { group: Group; isFounde
   useFocusEffect(reload);
 
   const choose = async (next: GroupVisibility) => {
-    setOpen(false);
     if (next === level) return;
     setError(null);
     try {
@@ -86,19 +83,15 @@ export function GroupLevelSection({ group, isFounder }: { group: Group; isFounde
       <FieldGroup heading label="Sichtbarkeit">
         {/* Ohne Migration 20261202000600 fehlt die Stufe: dann steht der Stand wie bisher ohne Auswahl da */}
         {isFounder && group.visibility ? (
-          <ChoiceRow
-            label="Stufe"
-            choice={
-              <Dropdown
-                open={open}
-                onToggle={() => setOpen(!open)}
-                showLabel={VISIBILITY_LABELS[level]}
-                closeLabel={VISIBILITY_LABELS[level]}
-                options={LEVELS.map((v) => ({ key: v, label: VISIBILITY_LABELS[v], selected: v === level, onPress: () => choose(v) }))}
-              />
-            }
-            description={LEVEL_TEXT[level] + cardHint}
-          />
+          // Radiobutton-Gruppe wie im Schaufenster (Daria, 02.12.2026: „eher Radiobuttongruppe“); der Hinweis zur
+          // eigenen Visitenkarte steht unter der gewählten Stufe
+          <RadioGroup>
+            {LEVELS.map((v) => (
+              <RadioOption key={v} label={VISIBILITY_LABELS[v]} description={LEVEL_TEXT[v]} selected={v === level} onPress={() => choose(v)}>
+                {cardHint ? <Text style={styles.note}>{cardHint.trim()}</Text> : null}
+              </RadioOption>
+            ))}
+          </RadioGroup>
         ) : (
           <View style={styles.status}>
             <Text style={styles.statusLabel}>{VISIBILITY_LABELS[level]}</Text>
