@@ -229,7 +229,7 @@ export const styles = themed(() => StyleSheet.create({
   short: { flexDirection: 'row', gap: space[8] },
   shortStacked: { flexDirection: 'column' },
   shortTileStacked: { flex: 0, flexBasis: 'auto' },
-  shortHeadStacked: { flexDirection: 'row', alignItems: 'baseline', gap: space[8] },
+  shortHead: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: space[6] },
   shortNote: { ...text.small, color: color.text.secondary },
   // Kater über dem Kalender in den Stufen: Luft bis zur Woche
   stageKater: { marginBottom: space[16] },
@@ -241,6 +241,8 @@ export const styles = themed(() => StyleSheet.create({
     ? { backgroundColor: color.nav.selectedFill, borderTopLeftRadius: 3, borderTopRightRadius: 6, borderBottomRightRadius: 4, borderBottomLeftRadius: 7 }
     : { backgroundColor: color.routine.day, borderWidth: 1.5, borderColor: color.text.primary, paddingHorizontal: space[12] - 1.5, paddingVertical: space[12] - 1.5 },
   shortLabel: { ...text.label, color: color.text.primary },
+  // In der Kachel eine Stufe kleiner, damit das Datum in derselben Zeile steht
+  shortLabelTile: { ...text.bodySm, fontFamily: font.medium },
   shortDate: { ...text.small, color: color.text.secondary },
   shortItems: { marginTop: space[6], gap: space[2] },
   shortText: { ...text.small, color: color.text.primary },
