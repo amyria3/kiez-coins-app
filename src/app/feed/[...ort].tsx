@@ -45,6 +45,7 @@ import { FeedAside } from '../../components/FeedAside';
 import { useFeedEvents, useOwnToday, type FeedScope } from '../../data/feedSummary';
 import { AppHeader, FeedGreeting, greetingParts, MODE_OF_TAB, PlannedHint, Segments, TAB_OF_MODE, TabsNavigation, TopChallengeBar, type FeedTab } from '../../components/FeedHeader';
 import { FeedStateMessage } from '../../components/FeedStateMessage';
+import { InviteFan } from '../../components/InviteFan';
 import { GroupBar } from '../../components/GroupBar';
 import { AudienceHint, useAudienceHint } from '../../components/AudienceHint';
 import { GearsLoader } from '../../components/GearsLoader';
@@ -1014,7 +1015,7 @@ export default function FeedScreen() {
           />
         );
       case 'groupNoTasks': {
-        // Zweiter Knopf lädt in die leere Gruppe ein: QR-Code oder Link und Passcode (Daria, 08.11.2026)
+        // Darunter lädt der Fan „Einladen“ in die leere Gruppe ein: teilen, QR-Code, Passcode, Link (Daria, 02.12.2026)
         const group = groups.find((g) => g.id === groupId);
         return (
           <FeedStateMessage
@@ -1024,7 +1025,7 @@ export default function FeedScreen() {
             onAction={createChallenge}
             secondary={
               group
-                ? { hint: 'Einsam hier? Lade Freunde und Familie zu Deiner Gruppe ein.', label: 'Einladen', onPress: () => router.push(`/groups/${group.id}/invite`) }
+                ? { hint: 'Einsam hier? Lade Freunde und Familie zu Deiner Gruppe ein.', content: <InviteFan group={group} /> }
                 : undefined
             }
           />
