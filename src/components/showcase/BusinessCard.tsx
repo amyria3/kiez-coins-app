@@ -1,14 +1,14 @@
-import type { ComponentProps, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { t } from '../../data/texts';
 import { themed, color, space, text } from '../../theme/tokens';
 import { Text } from '../T';
 import { useDesktop } from '../../theme/layout';
-import { CARD_FAN_SPACE, CardActions, CardFanInline, useCardFan, type CardFanState } from './CardActions';
+import { CARD_FAN_SPACE, CardFanInline, useCardFan, type CardActionsProps, type CardFanState } from './CardActions';
 import { DigitalCard } from './DigitalCard';
 
-type Props = ComponentProps<typeof CardActions> & {
+type Props = CardActionsProps & {
   /** Hinweis unter der Karte, z. B. nach „Folgen“ */
   notice?: ReactNode;
   /** Desktop (Daria, 2026-11-28): Karte links in 620 px, Hinweis und Knöpfe rechts daneben in 340 px, 40 px Abstand */
@@ -35,11 +35,10 @@ type Props = ComponentProps<typeof CardActions> & {
  */
 export function BusinessCard({ notice, wide, teamNote, after, fan, ...actions }: Props) {
   const { desktop } = useDesktop();
-  // Ohne festen Fan der Seite am Handy: eigener Fan hier in der Seite statt der Knopfliste (Daria, 02.12.2026: „Alte
-  // Buttons?“ unter „Schaufenster verwalten“; „dieses Muster müssen wir wiederholen, so oft es geht“). Am Desktop
-  // und nebeneinander (`wide`) bleibt die Knopfliste: Dort ist Platz für alle Möglichkeiten auf einen Blick.
-  const ownFan = useCardFan();
-  const inPage = !fan && !desktop && !wide;
+  // Weitergeben ist überall derselbe Fan, am Handy wie am Desktop und auf der Gästeseite (Daria, 02.12.2026: „Es soll
+  // nicht 2 oder mehr Elemente mit ähnlicher Funktion oder Aufbau geben“). Ohne festen Fan der Seite steht er hier in
+  // der Seite. Am Desktop beim Öffnen schon aufgefächert: Dort ist Platz, alle Möglichkeiten auf einen Blick zu zeigen.
+  const ownFan = useCardFan(desktop);
   const side = (
     <>
       {actions.viewer === 'team' && teamNote !== null ? (
@@ -49,7 +48,17 @@ export function BusinessCard({ notice, wide, teamNote, after, fan, ...actions }:
       ) : null}
       {notice}
       {/* Mit Fan: die gewählte Option samt Hauptknopf hier in der Seite, sonst nur der feste Knopf (CardFanBar) */}
-      {fan ? <CardFanInline {...actions} fan={fan} /> : inPage ? <CardFanInline {...actions} fan={ownFan} always /> : <CardActions {...actions} />}
+      {fan ? (
+        <CardFanInline {...actions} fan={fan} />
+      ) : desktop && !wide ? (
+        // Am Desktop unter der Karte: 320 breit und mittig zur Karte, nicht an deren linker Kante (Daria, 02.12.2026:
+        // „Buttons eher zentrieren“)
+        <View style={styles.column}>
+          <CardFanInline {...actions} fan={ownFan} always />
+        </View>
+      ) : (
+        <CardFanInline {...actions} fan={ownFan} always />
+      )}
       {after}
       {fan && !fan.panel ? <View style={{ height: CARD_FAN_SPACE }} /> : null}
     </>
@@ -78,5 +87,6 @@ const styles = themed(() => StyleSheet.create({
   wide: { flexDirection: 'row', alignItems: 'flex-start', gap: space[40] },
   wideCard: { flex: 1, maxWidth: 620 },
   wideSide: { width: 340, gap: space[24] },
+  column: { width: 320, maxWidth: '100%', alignSelf: 'center' },
   body: { ...text.body, color: color.text.primary },
 }));

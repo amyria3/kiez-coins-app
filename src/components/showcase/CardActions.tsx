@@ -1,9 +1,9 @@
-import { createContext, useContext, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Linking, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { useRouter } from 'expo-router';
 
-import { CARD_ACTION_LABELS, cardActions, cardActionTemplate, cardFan, type CardOrigin, type CardViewer } from '../../data/cardActions.mjs';
+import { CARD_ACTION_LABELS, cardActionTemplate, cardFan, type CardOrigin, type CardViewer } from '../../data/cardActions.mjs';
 import { visibleEmail } from '../../data/auth';
 import { WEB_APP_URL } from '../../data/groups';
 import { cardLinks, sendCardMail, type Showcase } from '../../data/showcase';
@@ -14,7 +14,7 @@ import { showcaseVcard } from '../../data/vcard.mjs';
 import { contactFileName, contactVcard } from '../../lib/contactCard';
 import { saveVcard } from '../../lib/saveVcard';
 import { shareLink } from '../../lib/share';
-import { themed, color, radius, space, text, withAlpha } from '../../theme/tokens';
+import { themed, color, space, text, withAlpha } from '../../theme/tokens';
 import { usePageGutter } from '../../theme/layout';
 import { TAB_BAR_HEIGHT, tabBarBottom, useTabBarWidth } from '../TabBar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -30,16 +30,9 @@ import { Text } from '../T';
 
 const isEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 
-/**
- * Im Fan steht der Inhalt einer Option schon im Kasten des Knopfs (Fan.tsx). Die Formulare lassen dort ihren eigenen
- * grauen Rahmen weg, sonst stünde ein Kasten im Kasten.
- */
-const InFan = createContext(false);
-const usePanelBox = () => (useContext(InFan) ? styles.inFan : styles.panel);
-
 type Panel = 'saveContact' | 'message' | 'addContact' | 'qr' | 'mail' | 'mailSelf';
 
-type Props = {
+export type CardActionsProps = {
   showcase: Showcase;
   viewer: CardViewer;
   origin: CardOrigin;
@@ -51,153 +44,6 @@ type Props = {
   onBefriend?: () => void;
   onShowcase?: () => void;
 };
-
-/**
- * Weiterleitungsoptionen der Digitalen Visitenkarte (2026-11-23), für Team, Mitglieder und Gäste. Welche Knöpfe in
- * welcher Reihenfolge erscheinen, entscheidet src/data/cardActions.mjs. Gäste sehen dieselbe Komponente unter
- * app.kiezcoins.de/s/<kurzname>/visitenkarte; kiezcoins.de/s/<kurzname>/visitenkarte leitet dorthin (Daria,
- * 2026-11-23: eine Komponente statt zweier Fassungen). Ist eine Option aufgeklappt, tritt der Hauptknopf als
- * Secondary-Knopf zurück.
- */
-export function CardActions({ showcase: s, viewer, origin, canBefriend, following, busy, onFollow, onBefriend, onShowcase }: Props) {
-  const [panel, setPanel] = useState<Panel | null>(null);
-  const [copied, setCopied] = useState(false);
-  // Steht die Mail nur auf der Karte, geht „Kontakt schicken“ trotzdem an sie (public_showcase meldet contact_mail)
-  const hasContactMail = isEmail(s.email ?? '') || !!s.contactMail;
-  // Personenkarte (2026-12-01): Die Mails mit der Karte kennen die Person noch nicht und schicken die Karte des
-  // Schaufensters. Bis sie es tun, fehlen die Knöpfe, die eine Karte per Mail verschicken.
-  const actions = cardActions({ viewer, origin, hasContactMail, canBefriend, following }).filter(
-    (a) => !s.person || (a.id !== 'addContact' && a.id !== 'mail' && a.id !== 'mailSelf'),
-  );
-  const cardName = s.person ? s.person.name : s.name;
-  // Mit dem Schlüssel der Karte, sobald er bekannt ist: Nur so stehen auch die Angaben darauf, die nur auf der Karte
-  // stehen (Daria, 2026-12-01). Der QR-Code führt zur Ansicht mit Kennung der Begegnung: Wer ihn scannt, hat das Team
-  // getroffen.
-  const { link, codeLink, vcf } = cardLinks(s);
-  const label = (id: (typeof actions)[number]['id']) => t(cardActionTemplate(id, { viewer, origin }), { name: s.name });
-  const toggle = (p: Panel) => setPanel((cur) => (cur === p ? null : p));
-  const close = () => setPanel(null);
-  // Aufgeklapptes ganz ins Bild holen (UX-Regeln, 2026-11-23): den QR-Code bis zum unteren Rand, Formulare ab ihrem Anfang
-  const panelRef = useRef<View>(null);
-  useEffect(() => {
-    if (!panel) return;
-    const timer = setTimeout(() => scrollIntoView(panelRef.current, panel === 'qr' ? 'end' : 'start'), 80);
-    return () => clearTimeout(timer);
-  }, [panel]);
-
-  const copy = async () => {
-    await Clipboard.setStringAsync(link);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1500);
-  };
-
-  return (
-    <View style={styles.list}>
-      {actions.map(({ id, primary }) => {
-        const variant = primary && !panel ? 'primary' : 'secondary';
-        switch (id) {
-          case 'share':
-            return (
-              <Button
-                key={id}
-                label={label(id)}
-                variant={variant}
-                onPress={() => shareLink({ title: t('Digitale Visitenkarte von {name}', { name: cardName }), text: t('Digitale Visitenkarte von {name}', { name: cardName }), url: link })}
-              />
-            );
-          case 'copyLink':
-            return <Button key={id} label={copied ? 'Link kopiert' : label(id)} variant={variant} icon={copied ? 'check' : undefined} onPress={copy} />;
-          case 'saveContact':
-            // Im Browser fragt ein Formular nach Notiz und, nach dem QR-Code der Karte, nach dem Ort der Begegnung; die
-            // vCard entsteht auf dem Gerät. In der App auf dem Handy liefert kiezcoins.de die vCard ohne Notiz.
-            // iPhone und Android bieten „Neuer Kontakt“ an; beides zählt beim Team als gespeichert.
-            if (Platform.OS !== 'web') {
-              return (
-                <Button
-                  key={id}
-                  label={label(id)}
-                  variant={variant}
-                  onPress={() => Linking.openURL(vcf).catch(() => {})}
-                />
-              );
-            }
-            return (
-              <View key={id} style={styles.item}>
-                <Button label={label(id)} variant={variant} onPress={() => toggle(id)} />
-                {panel === id ? (
-                  <View ref={panelRef} collapsable={false}>
-                    <SaveContact showcase={s} met={origin === 'card' && viewer !== 'team'} onCancel={close} />
-                  </View>
-                ) : null}
-              </View>
-            );
-          case 'message':
-            return (
-              <View key={id} style={styles.item}>
-                <Button label={label(id)} variant={variant} onPress={() => toggle(id)} />
-                {panel === id ? (
-                  <View ref={panelRef} collapsable={false}>
-                    <MessageForm showcase={s} met={origin === 'card'} onCancel={close} />
-                  </View>
-                ) : null}
-              </View>
-            );
-          case 'addContact':
-            return (
-              <View key={id} style={styles.item}>
-                <Button label={label(id)} variant={variant} onPress={() => toggle(id)} />
-                {panel === id ? (
-                  <View ref={panelRef} collapsable={false}>
-                    <ManualContact showcase={s} onCancel={close} />
-                  </View>
-                ) : null}
-              </View>
-            );
-          case 'qr':
-            return (
-              <View key={id} style={styles.item}>
-                <Button label={label(id)} variant={variant} onPress={() => toggle(id)} />
-                {panel === id ? (
-                  <View ref={panelRef} collapsable={false} style={styles.panel}>
-                    <Text style={styles.body}>
-                      {viewer === 'team' && hasContactMail
-                        ? t('Die andere Person scannt den QR-Code mit der Kamera. Sie speichert Eure Digitale Visitenkarte und kann Euch ihren Kontakt senden.')
-                        : t('Mit der Kamera scannen, um die Digitale Visitenkarte zu öffnen.')}
-                    </Text>
-                    <InviteQr value={codeLink} label={t('QR-Code zur Digitalen Visitenkarte')} />
-                    <Button label="Schließen" variant="ghost" onPress={close} />
-                  </View>
-                ) : null}
-              </View>
-            );
-          case 'mail':
-          case 'mailSelf':
-            return (
-              <View key={id} ref={panel === id ? panelRef : undefined} collapsable={false}>
-                <CardMailButton
-                  showcase={s}
-                  label={label(id)}
-                  intro={id === 'mail' ? 'Sendet Eure Digitale Visitenkarte per Mail an die Adresse, die Du einträgst. Auf diesem Handy wird kein Kontakt gespeichert.' : undefined}
-                  open={panel === id}
-                  onOpenChange={(o) => setPanel(o ? id : null)}
-                  team={id === 'mail'}
-                  self={id === 'mailSelf'}
-                />
-              </View>
-            );
-          case 'follow':
-            return <Button key={id} label={label(id)} variant={variant} busy={busy} onPress={onFollow} />;
-          case 'befriend':
-            return <Button key={id} label={label(id)} variant={variant} busy={busy} onPress={onBefriend} />;
-          case 'showcase':
-            return <Button key={id} label={label(id)} variant={variant} onPress={onShowcase} />;
-          default:
-            return null;
-        }
-      })}
-    </View>
-  );
-}
 
 /**
  * Fächer der Digitalen Visitenkarte am Handy in der App (Daria, 01.12.2026: „Ich sollte hier unten diesen einen Button
@@ -219,8 +65,9 @@ export type CardFanState = {
   setCopied: (copied: boolean) => void;
 };
 
-export function useCardFan(): CardFanState {
-  const [open, setOpen] = useState(false);
+/** `startOpen`: aufgefächert beim Öffnen der Seite, z. B. am Desktop, wo Platz für alle Möglichkeiten ist */
+export function useCardFan(startOpen = false): CardFanState {
+  const [open, setOpen] = useState(startOpen);
   const [panel, setPanel] = useState<Panel | null>(null);
   const [copied, setCopied] = useState(false);
   return { open, setOpen, panel, setPanel, copied, setCopied };
@@ -235,12 +82,12 @@ const DOCK_GAP = space[8];
 /** Platz unter dem Inhalt für den festen Knopf über der Leiste */
 export const CARD_FAN_SPACE = TAB_BAR_HEIGHT + DOCK_GAP;
 
-type FanProps = Props & { fan: CardFanState };
+type FanProps = CardActionsProps & { fan: CardFanState };
 
 /** Knöpfe des Fächers und was sie tun, für den festen Fan und den in der Seite gleich */
 function useCardFanItems({ fan, showcase: s, viewer, origin, canBefriend, following, busy, onFollow, onBefriend, onShowcase }: FanProps) {
   const hasContactMail = isEmail(s.email ?? '') || !!s.contactMail;
-  // Personenkarte: ohne die Mails mit der Karte (wie CardActions)
+  // Personenkarte (2026-12-01): ohne die Mails mit der Karte, die kennen die Person noch nicht
   const blocked = (id: string) => !!s.person && (id === 'addContact' || id === 'mail' || id === 'mailSelf');
   const { main, items } = cardFan({ viewer, origin, hasContactMail, canBefriend, following });
   const list = items.filter((id) => !blocked(id));
@@ -387,7 +234,7 @@ function useCardPanel({ fan, showcase: s, viewer, origin }: Omit<FanProps, 'canB
     }
   })();
   if (!fan.panel || !body) return null;
-  return { key: fan.panel, label: label(fan.panel), content: <InFan.Provider value>{body}</InFan.Provider>, onClose: close };
+  return { key: fan.panel, label: label(fan.panel), content: body, onClose: close };
 }
 
 const CONTACT_MESSAGES: Record<Exclude<ContactResult, 'ok' | 'card_failed'>, string> = {
@@ -408,7 +255,6 @@ const CONTACT_MESSAGES: Record<Exclude<ContactResult, 'ok' | 'card_failed'>, str
  * Nach dem QR-Code der Karte fragt das Formular zusätzlich nach dem Ort der Begegnung.
  */
 function MessageForm({ showcase: s, met, onCancel }: { showcase: Showcase; met: boolean; onCancel: () => void }) {
-  const box = usePanelBox();
   const router = useRouter();
   const { profile } = useStore();
   const [name, setName] = useState(profile.handle ?? '');
@@ -444,7 +290,7 @@ function MessageForm({ showcase: s, met, onCancel }: { showcase: Showcase; met: 
   };
 
   return (
-    <View style={box}>
+    <View style={styles.inFan}>
       <Text style={styles.body}>{t('{name} erhält Deine Nachricht per Mail und kann Dir antworten. Du erhältst eine Kopie mit der Digitalen Visitenkarte.', { name: s.name })}</Text>
       <TextField label="Name" value={name} onChangeText={setName} maxLength={80} autoFocus {...NAME_FIELD} />
       <TextField label="Mail-Adresse" value={email} onChangeText={setEmail} maxLength={254} {...EMAIL_FIELD} />
@@ -474,7 +320,6 @@ function MessageForm({ showcase: s, met, onCancel }: { showcase: Showcase; met: 
  * Wessen Kontakt gemeint ist, sagt ein Satz oben und die Frage unten (Daria, 2026-11-23: „wessen Kontakt?“).
  */
 function ManualContact({ showcase, onCancel }: { showcase: Showcase; onCancel: () => void }) {
-  const box = usePanelBox();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [place, setPlace] = useState('');
@@ -491,7 +336,7 @@ function ManualContact({ showcase, onCancel }: { showcase: Showcase; onCancel: (
 
   if (Platform.OS !== 'web') {
     return (
-      <View style={box}>
+      <View style={styles.inFan}>
         <Button
           label="Im Browser öffnen"
           variant="secondary"
@@ -532,7 +377,7 @@ function ManualContact({ showcase, onCancel }: { showcase: Showcase; onCancel: (
   };
 
   return (
-    <View style={box}>
+    <View style={styles.inFan}>
       <Text style={styles.body}>{t('Speichert den Kontakt der Person auf diesem Handy und sendet ihr Eure Digitale Visitenkarte per Mail. Gut, wenn jemand ohne Handy vor Dir steht.')}</Text>
       <TextField label="Name" value={name} onChangeText={setName} maxLength={80} autoFocus {...NAME_FIELD} />
       <TextField label="Mail-Adresse" value={email} onChangeText={setEmail} maxLength={254} {...EMAIL_FIELD} />
@@ -572,7 +417,6 @@ function ManualContact({ showcase, onCancel }: { showcase: Showcase; onCancel: (
  * in die vCard des Schaufensters (data/vcard.mjs). Die Datei entsteht auf dem Gerät, KiezCoins speichert nichts davon.
  */
 function SaveContact({ showcase: s, met, onCancel }: { showcase: Showcase; met: boolean; onCancel: () => void }) {
-  const box = usePanelBox();
   const [place, setPlace] = useState('');
   const [note, setNote] = useState('');
   const [done, setDone] = useState(false);
@@ -584,7 +428,7 @@ function SaveContact({ showcase: s, met, onCancel }: { showcase: Showcase; met: 
   };
 
   return (
-    <View style={box}>
+    <View style={styles.inFan}>
       <Text style={styles.body}>{t(met ? 'Ort und Notiz werden im Kontakt gespeichert.' : 'Die Notiz wird im Kontakt gespeichert.')}</Text>
       {met ? <PlaceField value={place} onChange={setPlace} autoFocus /> : null}
       <TextField label="Notiz für Dich" value={note} onChangeText={setNote} multiline maxLength={500} helperText="Optional" autoFocus={!met} />
@@ -600,15 +444,12 @@ function SaveContact({ showcase: s, met, onCancel }: { showcase: Showcase; met: 
 
 
 const styles = themed(() => StyleSheet.create({
-  list: { gap: space[12] },
   // Fester Knopf über der unteren Leiste, die Einträge fächern nach oben auf
   fan: { position: 'absolute' },
   fanFull: { alignSelf: 'stretch' },
   fanPanel: { flex: 1 },
   // Fast deckend: Die Seite darunter darf nicht durch die Form scheinen
   backdrop: { backgroundColor: withAlpha(color.bg.screen, 0.96) },
-  item: { gap: space[12] },
-  panel: { gap: space[16], padding: space[16], borderRadius: radius.md, backgroundColor: color.bg.surface },
   // Im Kasten des Fans: ohne eigenen Rahmen, der Kasten gibt Rand und Abstand
   inFan: { gap: space[16] },
   body: { ...text.body, color: color.text.primary },
