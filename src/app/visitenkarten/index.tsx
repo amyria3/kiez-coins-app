@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 
 import { Button } from '../../components/Button';
 import { Explanation } from '../../components/Content';
@@ -11,9 +11,9 @@ import { BadgeButton } from '../../components/ListToggle';
 import { explain } from '../../components/Nudge';
 import { SubScreen } from '../../components/Screen';
 import { ShowcaseLogo } from '../../components/ShowcasePlaceholder';
-import { hasDigitalCard, rememberOwnShowcase, useMyShowcases, type Showcase, type TeamCardPerson } from '../../data/showcase';
+import { cardShareable, rememberOwnShowcase, useMyShowcases, type Showcase, type TeamCardPerson } from '../../data/showcase';
 import { useStore } from '../../data/store';
-import { loadOwnTeamCard } from '../../data/teamCards';
+import { loadMyCards, withPerson } from '../../data/teamCards';
 import { t } from '../../data/texts';
 import { feedHref } from '../../lib/feedLink';
 import { useGoBack } from '../../lib/goBack';
@@ -21,63 +21,50 @@ import { themed, color } from '../../theme/tokens';
 import { useLook } from '../../theme/look';
 
 /**
- * Eine Karte: die eigene Personenkarte im Team (`person`) oder, ohne sie, die Karte des Schaufensters selbst, die die
- * Gründer:in über „Digitale Visitenkarte“ einschaltet. Die zweite fehlte hier bis 02.12.2026, die Liste war für
- * Gründer:innen leer (Daria: „Meine Visitenkarten kommen wieder oder?“).
+ * Eine Karte: eine eigene Personenkarte (`person`, mit dem Schaufenster ihrer Gruppe als Rahmen, wenn es eines gibt)
+ * oder die eigene Karte eines Schaufensters, das Du mit pflegst (Regel-Doc O1 und S12, Daria, 02.12.2026).
  */
-type Entry = { showcase: Showcase; person?: TeamCardPerson };
-const entryId = (e: Entry) => e.person?.id ?? e.showcase.id;
-const entryName = (e: Entry) => e.person?.name ?? e.showcase.name;
+type Entry = { person?: TeamCardPerson; showcase?: Showcase };
+const entryId = (e: Entry) => e.person?.id ?? e.showcase?.id ?? '';
+const entryName = (e: Entry) => e.person?.name ?? e.showcase?.name ?? '';
 const entryOn = (e: Entry) => (e.person ? e.person.enabled : true);
 /**
- * Weitergeben lässt sich eine Karte nur, solange das Schaufenster öffentlich und online ist (`hasDigitalCard`). Die Liste
- * zeigt aber jede eigene Karte, auch die eines Schaufensters „auf Anfrage“. Sonst verschwand sie ganz, obwohl alle
- * Angaben noch da waren (Daria, 02.12.2026: „Ich hatte noch eine individuelle Visitenkarte“).
+ * Weitergeben lässt sich eine Karte mit Schaufenster nur, solange es öffentlich und online ist (`cardShareable`). Die
+ * Liste zeigt aber jede eigene Karte (Daria, 02.12.2026: „Ich hatte noch eine individuelle Visitenkarte“).
  */
-const entryShared = (e: Entry) => hasDigitalCard(e.showcase);
+const entryShared = (e: Entry) => (e.showcase ? cardShareable(withPerson(e.showcase, e.person)) : true);
 const entryStatus = (e: Entry) => (!entryOn(e) ? t('ausgeschaltet') : entryShared(e) ? '' : t('nicht öffentlich'));
 
-/**
- * „Deine Visitenkarten“ (Entwurf, Daria 02.12.2026): Register wie „Deine Gruppen“. Bis die Karte von der Gruppe
- * entkoppelt ist, kommen die Karten aus den eigenen Schaufenstern (eine Personenkarte je Schaufenster).
- */
 // Derselbe Name wie in der Seitenleiste (Daria, 02.12.2026: ein Name an jeder Stelle)
 const TITLE = 'Deine Visitenkarten';
 
+/**
+ * „Deine Visitenkarten“ (Daria, 02.12.2026): Register wie „Deine Gruppen“. Erst die eigenen Karten (ohne Bezug oder zu
+ * einer Gruppe), dann die Karten der Schaufenster, die Du mit pflegst und deren Karte eingeschaltet ist.
+ */
 export default function CardList() {
   useLook();
   const router = useRouter();
   const goBack = useGoBack();
   const { currentUserId, groups } = useStore();
   const showcases = useMyShowcases();
-  const [cards, setCards] = useState<Entry[] | null>(null);
+  // undefined: lädt; 'missing': Migration 20261202000300 fehlt
+  const [own, setOwn] = useState<TeamCardPerson[] | 'missing' | undefined>(undefined);
 
-  /**
-   * Nur eigene Karten (Daria, 02.12.2026: „fremde Visitenkarten hier erstmal nicht anzeigen, nur meine eigenen“): die
-   * eigene Personenkarte oder die Karte eines Schaufensters, in dessen Gruppe Du allein bist. Die Karte einer Gruppe
-   * mit weiteren Mitgliedern gehört der Gruppe, nicht Dir; zu ihr legst Du eine eigene Karte an. Das Schaufenster
-   * bleibt als Weg in der Spalte („Aber Schaufenster schon hier anzeigen“).
-   */
-  const alone = (s: Showcase) => (groups.find((g) => g.id === s.groupId)?.members.length ?? 2) <= 1;
-  const groupsKey = groups.map((g) => `${g.id}:${g.members.length}`).join(',');
+  const reload = useCallback(() => {
+    if (!currentUserId) return;
+    loadMyCards(currentUserId).then((all) => setOwn(all ?? 'missing'), () => setOwn('missing'));
+  }, [currentUserId]);
+  useFocusEffect(reload);
 
-  useEffect(() => {
-    if (!showcases || !currentUserId) return;
-    let live = true;
-    Promise.all(
-      showcases.map((s) =>
-        loadOwnTeamCard(s.id, currentUserId).then((p): Entry | null =>
-          p ? { showcase: s, person: p } : s.founder && s.switches.karte !== false && alone(s) ? { showcase: s } : null,
-        ),
-      ),
-    ).then(
-      (all) => live && setCards(all.filter((x): x is Entry => !!x)),
-    );
-    return () => {
-      live = false;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `alone` liest groups, groupsKey steht dafür
-  }, [showcases, currentUserId, groupsKey]);
+  const cards: Entry[] | null =
+    own === undefined || !showcases
+      ? null
+      : [
+          ...(Array.isArray(own) ? own.map((p) => ({ person: p, showcase: showcases.find((s) => s.id === p.showcaseId) })) : []),
+          ...showcases.filter((s) => s.switches.karte !== false).map((s) => ({ showcase: s })),
+        ];
+  const groupOf = (e: Entry) => groups.find((g) => g.id === (e.person ? e.person.groupId : e.showcase?.groupId));
 
   const { wideNav } = useDesktop();
   const indexed = wideNav && !!cards?.length;
@@ -86,29 +73,35 @@ export default function CardList() {
   const noun = { one: '1 Visitenkarte', many: '{n} Visitenkarten' };
 
   const open = (e: Entry) =>
-    router.push({
-      pathname: '/schaufenster/[id]/visitenkarte',
-      params: e.person ? { id: e.showcase.slug, person: e.person.slug, k: e.person.cardKey } : { id: e.showcase.slug },
-    });
-  const manage = (id: string) => router.push({ pathname: '/schaufenster/[id]/meine-karte', params: { id } });
-  // Die Karte des Schaufensters pflegt man im Schaufenster selbst. Das leere Formular der Personenkarte sah aus, als
-  // seien ihre Angaben weg (Daria, 02.12.2026).
+    e.person
+      ? router.push({ pathname: '/visitenkarten/[id]', params: { id: e.person.id } })
+      : router.push({ pathname: '/schaufenster/[id]/visitenkarte', params: { id: e.showcase!.slug } });
+  // Die Karte des Schaufensters pflegt man im Schaufenster selbst (Daria, 02.12.2026)
   const manageEntry = (e: Entry) => {
-    if (e.person) return manage(e.showcase.id);
-    rememberOwnShowcase(e.showcase.id);
+    if (e.person) return router.push({ pathname: '/visitenkarten/[id]', params: { id: e.person.id, bearbeiten: '1' } });
+    rememberOwnShowcase(e.showcase!.id);
     router.push('/schaufenster');
   };
-  // Neue Karte: zur ersten eigenen Gruppe, zu der Du noch keine Karte hast (bis die Karte ohne Gruppe kommt)
-  const free = cards && showcases ? showcases.find((s) => !cards.some((e) => e.showcase.id === s.id)) : undefined;
+  // Neue Karte (V3): höchstens eine ohne Bezug und eine je Gruppe
+  const taken = Array.isArray(own) ? new Set(own.map((p) => p.groupId ?? '')) : null;
+  const free = !!taken && (!taken.has('') || groups.some((g) => !taken.has(g.id)));
 
   const create = cards ? (
     <Button
       label="Neue Visitenkarte anlegen"
       disabled={!free}
-      whyDisabled={() => explain('Schon zu jeder Gruppe', t('Eine Visitenkarte gehört bisher zu einer Deiner Gruppen. Zu jeder hast Du schon eine.'))}
-      onPress={() => free && manage(free.id)}
+      whyDisabled={() =>
+        explain(
+          'Schon zu jeder Gruppe',
+          own === 'missing'
+            ? t('Visitenkarten ohne Schaufenster gibt es hier noch nicht, unserer Datenbank fehlt dafür ein Schritt. Das liegt bei uns, nicht an Dir.')
+            : t('Du hast schon eine Karte ohne Bezug und eine zu jeder Deiner Gruppen.'),
+        )
+      }
+      onPress={() => router.push({ pathname: '/visitenkarten/[id]', params: { id: 'neu' } })}
     />
   ) : undefined;
+  const bezug = (e: Entry) => (e.showcase ? e.showcase.name : groupOf(e)?.name ?? t('Ohne Bezug'));
 
   return (
     <SubScreen
@@ -134,17 +127,19 @@ export default function CardList() {
           onOpen={(id) => { const e = cards.find((x) => entryId(x) === id); if (e) open(e); }}
           facts={(at) => [
             { label: 'Rolle', value: cards[at].person?.role ?? '–', share: 1.2 },
-            { label: 'Schaufenster', value: cards[at].showcase.name, share: 1.4 },
+            { label: 'Bezug', value: bezug(cards[at]), share: 1.4 },
             { label: 'Status', value: !entryOn(cards[at]) ? t('Aus') : entryShared(cards[at]) ? t('An') : t('Nicht öffentlich'), share: 1 },
           ]}
           // Name in jeder Zeile, Schaufenster und Gruppe der Karte mit darin (kinWays, Daria, 02.12.2026: „Auch hier, same“)
           ways={(at) => {
             const e = cards[at];
             const name = entryName(e);
+            const g = groupOf(e);
+            const sc = e.showcase;
             return kinWays({
               kind: 'card',
-              showcase: { name: e.showcase.name, onPress: () => router.push({ pathname: '/schaufenster/[id]', params: { id: e.showcase.id } }) },
-              group: { name: groups.find((g) => g.id === e.showcase.groupId)?.name ?? e.showcase.name, onPress: () => router.dismissTo(feedHref({ gruppe: e.showcase.groupId })) },
+              showcase: sc ? { name: sc.name, onPress: () => router.push({ pathname: '/schaufenster/[id]', params: { id: sc.id } }) } : undefined,
+              group: g ? { name: g.name, onPress: () => router.dismissTo(feedHref({ gruppe: g.id })) } : undefined,
               card: { name, onPress: () => open(e) },
               manage: { name, onPress: () => manageEntry(e) },
             });
@@ -159,10 +154,10 @@ export default function CardList() {
                 key={entryId(e)}
                 index={i}
                 name={entryName(e)}
-                meta={[e.person?.role, e.person ? t('bei {name}', { name: e.showcase.name }) : t('Karte des Schaufensters'), entryStatus(e)]
+                meta={[e.person?.role, e.person ? (e.showcase ? t('bei {name}', { name: e.showcase.name }) : bezug(e)) : t('Karte des Schaufensters'), entryStatus(e)]
                   .filter(Boolean)
                   .join(' · ')}
-                side={<ShowcaseLogo image={e.person?.photo ?? e.showcase.logo} size={40} />}
+                side={<ShowcaseLogo image={e.person?.photo ?? e.showcase?.logo} size={40} />}
                 openLabel={t('Visitenkarte von {name} ansehen', { name: entryName(e) })}
                 onOpen={() => open(e)}
                 links={

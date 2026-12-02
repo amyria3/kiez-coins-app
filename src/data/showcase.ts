@@ -98,6 +98,11 @@ export type Showcase = {
    * Rahmen. Ohne: die Karte des Schaufensters. Gesetzt von data/teamCards.ts.
    */
   person?: TeamCardPerson;
+  /**
+   * Karte ohne Schaufenster (Daria, 02.12.2026, V2): nur die Person, kein Rahmen, nichts zu folgen. Dann ist dies eine
+   * Hülle aus `personShell` (data/teamCards.ts), id und Kurzname sind leer.
+   */
+  standalone?: boolean;
 };
 
 export type CardOnlyField = (typeof CARD_ONLY_FIELDS)[number];
@@ -124,6 +129,10 @@ export type TeamCardPerson = {
    * vom Schaufenster, Mail, Telefon, Foto und eigene Links bleiben leer, die Karte zeigt dafür die des Schaufensters.
    */
   fromShowcase?: boolean;
+  /** Bezug der Karte (Daria, 02.12.2026, V2): Gruppe, deren Mitglied die Person ist; ohne: Karte ohne Bezug */
+  groupId?: string;
+  /** Schaufenster dieser Gruppe, wenn es eines gibt; es gibt der Karte den Rahmen */
+  showcaseId?: string;
 };
 
 /**
@@ -137,7 +146,7 @@ export type TeamCardPerson = {
  * Migration 20261201001000). Fehlt, solange die Migration aussteht; dann gibt es die Karte wie bisher und keinen Schalter.
  */
 export type ShowcaseSwitches = { online: boolean; posten: boolean; mehr: boolean; karte?: boolean };
-const ALL_ON: ShowcaseSwitches = { online: true, posten: true, mehr: true };
+export const ALL_ON: ShowcaseSwitches = { online: true, posten: true, mehr: true };
 
 export type ShowcaseAccess = {
   /** Gründer:in der Gruppe */
@@ -514,6 +523,12 @@ export const cardShowcaseOf = (list: Showcase[] | null): Showcase | null => list
  * Schnellzugriff und NFC-Sticker.
  */
 export const hasDigitalCard = (s: Showcase): boolean => s.visibility === 'public' && s.switches.online && s.switches.karte !== false;
+/**
+ * Lässt sich diese Karte weitergeben? Eine Personenkarte hängt nicht am Schalter der Karte des Schaufensters (Regel-Doc
+ * O5, 02.12.2026: der Schalter gilt nur für dessen eigene Karte), nur daran, dass ihr Rahmen öffentlich und online ist.
+ */
+export const cardShareable = (s: Showcase): boolean =>
+  s.standalone ? true : s.person ? s.visibility === 'public' && s.switches.online : hasDigitalCard(s);
 
 /** Digitale Visitenkarte an oder aus (nur Gründer:in); false bei einem Fehler */
 export async function setShowcaseCard(id: string, on: boolean): Promise<boolean> {
@@ -608,7 +623,7 @@ export async function addCardFields(showcase: Showcase, key: string | undefined)
  */
 export function cardLinks(s: Pick<Showcase, 'slug' | 'cardKey' | 'person'>): { link: string; codeLink: string; vcf: string } {
   // Personenkarte: eigene Adresse mit eigenem Schlüssel (data/teamCard.mjs)
-  if (s.person) return personCardLinks(s.slug, s.person);
+  if (s.person) return personCardLinks(s.person);
   const base = `${showcasePublicLink(s.slug)}/visitenkarte`;
   return {
     link: withCardKey(base, s.cardKey),

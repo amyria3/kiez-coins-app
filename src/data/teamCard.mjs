@@ -3,9 +3,8 @@
 // tests/teamCard.test.ts.
 //
 // Die Person bringt Name, Rolle, Foto, Mail, Telefon und eigene Links mit; Logo, Adresse, Öffnungszeiten, Services
-// und die übrigen Links kommen vom Schaufenster. Adresse: kiezcoins.de/s/<kurzname>/<person>?k=<schlüssel>.
-
-import { withCardKey } from './cardOnly.mjs';
+// und die übrigen Links kommen vom Schaufenster. Adresse: kiezcoins.de/k/<schlüssel> (Daria, 02.12.2026, X1: Die Karte
+// gehört der Person, nicht dem Schaufenster; alte Links /s/<kurzname>/<person>?k= leiten dorthin um).
 
 const SITE = 'https://kiezcoins.de';
 
@@ -52,18 +51,15 @@ export function suggestPersonSlug(name) {
 }
 
 /**
- * Adressen der Personenkarte: Ansicht, QR-Code und NFC (mit Herkunft „Karte“) und vCard, alle mit Schlüssel.
- * @param {string} showcaseSlug
- * @param {{ slug: string, cardKey: string }} person
+ * Adressen der Personenkarte: Ansicht, QR-Code und NFC (mit Herkunft „Karte“) und vCard. Der Schlüssel ist die Adresse
+ * (Daria, 02.12.2026, X1): kiezcoins.de/k/<schlüssel>, mit oder ohne Schaufenster. 47 Zeichen mit „?via=karte“, passt
+ * auf jeden NFC-Sticker.
+ * @param {{ cardKey: string }} person
  * @returns {{ link: string, codeLink: string, vcf: string }}
  */
-export function personCardLinks(showcaseSlug, person) {
-  const base = `${SITE}/s/${showcaseSlug}/${person.slug}`;
-  return {
-    link: withCardKey(base, person.cardKey),
-    codeLink: withCardKey(`${base}?via=karte`, person.cardKey),
-    vcf: withCardKey(`${base}/kontakt.vcf`, person.cardKey),
-  };
+export function personCardLinks(person) {
+  const base = `${SITE}/k/${encodeURIComponent(person.cardKey)}`;
+  return { link: base, codeLink: `${base}?via=karte`, vcf: `${base}/kontakt.vcf` };
 }
 
 /**

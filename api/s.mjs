@@ -989,8 +989,8 @@ async function kartenBild(s) {
 
 async function kontaktDatei(s, slug, felder, request, datei = slug) {
   if (!s) return new Response('Nicht gefunden', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
-  // „In Kontakte speichern“ zählt fürs Team (2026-11-23)
-  await zaehlen(slug, 'save', request);
+  // „In Kontakte speichern“ zählt fürs Team (2026-11-23); eine Karte ohne Schaufenster zählt nichts
+  if (slug) await zaehlen(slug, 'save', request);
   return new Response(vcard(s, felder), {
     headers: {
       'Content-Type': 'text/vcard; charset=utf-8',
@@ -1001,7 +1001,7 @@ async function kontaktDatei(s, slug, felder, request, datei = slug) {
   });
 }
 
-// Personenkarte über ihren Schlüssel (Migration 20261201000800): { card } oder { moved_to }, sonst null
+// Personenkarte über ihren Schlüssel (Migration 20261202000300): { card }, { moved_to } oder { gone }, sonst null
 async function ladePersonenkarte(key) {
   try {
     const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/public_team_card`, {
@@ -1010,17 +1010,17 @@ async function ladePersonenkarte(key) {
       body: JSON.stringify({ p_key: key }),
     });
     const r = res.ok ? await res.json() : null;
-    return r && typeof r === 'object' && (r.card || r.moved_to) ? r : null;
+    return r && typeof r === 'object' && (r.card || r.moved_to || r.gone) ? r : null;
   } catch {
     return null;
   }
 }
 
-function kopfPersonenkarte(s, c) {
-  const url = `${SITE}/s/${s.slug}/${c.slug}`;
-  const titel = `${c.name} · ${s.name}`;
-  const text = [c.role, `Digitale Visitenkarte bei ${s.name}`].filter(Boolean).join(' · ');
-  const bild = `${SITE}/s/${s.slug}/visitenkarte.png`;
+// Kopf für Linkvorschauen der Personenkarte. Ohne Schaufenster (`s` null) nur Name und Rolle, ohne Vorschaubild.
+function kopfPersonenkarte(s, c, key) {
+  const url = `${SITE}/k/${key}`;
+  const titel = s ? `${c.name} · ${s.name}` : c.name;
+  const text = [c.role, s ? `Digitale Visitenkarte bei ${s.name}` : 'Digitale Visitenkarte'].filter(Boolean).join(' · ');
   return [
     `<title>${esc(`${titel} – KiezCoins`)}</title>`,
     `<meta name="description" content="${esc(text)}">`,
@@ -1030,55 +1030,74 @@ function kopfPersonenkarte(s, c) {
     `<meta property="og:title" content="${esc(titel)}">`,
     `<meta property="og:description" content="${esc(text)}">`,
     `<meta property="og:url" content="${esc(url)}">`,
-    `<meta property="og:image" content="${esc(bild)}">`,
-    `<meta property="og:image:width" content="${BILD_B}">`,
-    `<meta property="og:image:height" content="${BILD_H}">`,
-    `<meta property="og:image:alt" content="${esc(`Digitale Visitenkarte von ${s.name}`)}">`,
-    '<meta name="twitter:card" content="summary_large_image">',
+    ...(s
+      ? [
+          `<meta property="og:image" content="${esc(`${SITE}/s/${s.slug}/visitenkarte.png`)}">`,
+          `<meta property="og:image:width" content="${BILD_B}">`,
+          `<meta property="og:image:height" content="${BILD_H}">`,
+          `<meta property="og:image:alt" content="${esc(`Digitale Visitenkarte von ${s.name}`)}">`,
+          '<meta name="twitter:card" content="summary_large_image">',
+        ]
+      : ['<meta name="twitter:card" content="summary">']),
   ].join('\n');
 }
 
+const weiterZu = (url, ziel) => new Response(null, { status: 302, headers: { Location: new URL(ziel, url.origin).toString(), 'Cache-Control': 'no-store' } });
+
 /**
- * Personenkarte: /s/<kurzname>/<person>?k=<schlüssel> und …/kontakt.vcf (Daria, 2026-12-01). Ohne gültigen Schlüssel
- * geht es zur Seite des Schaufensters, ohne zu verraten, ob es die Person gibt. Der Schlüssel allein findet die Karte:
- * Nach einem neuen Kurznamen leitet die Seite dauerhaft um. Eine verlassene oder ausgeschaltete Karte führt zur Karte
- * des Schaufensters, ohne Angaben der Person. Menschen gehen zur Karte in der Web-App, Linkvorschauen bekommen Titel
- * und Vorschaubild. Gezählt wird beim Schaufenster, wie bei seiner Karte.
+ * Personenkarte: kiezcoins.de/k/<schlüssel> und …/kontakt.vcf (Daria, 02.12.2026, Regel-Doc X1). Der Schlüssel ist die
+ * Adresse, mit oder ohne Schaufenster. Menschen gehen zur Karte in der Web-App (k/[key]), Linkvorschauen bekommen Titel
+ * und, mit Schaufenster, dessen Vorschaubild. Karte weg: mit Schaufenster dessen Karte (V9), sonst zeigt die App
+ * „Diese Karte gibt es nicht mehr“ (V9a).
  */
-async function personenkarte(url, request, slug, person) {
-  const key = cleanCardKey(url.searchParams.get('k'));
+async function kartenlink(url, request, roh) {
+  const key = cleanCardKey(roh);
   const via = url.searchParams.get('via') === 'karte';
   const vcf = url.searchParams.get('format') === 'vcf';
-  const weiter = (ziel) => new Response(null, { status: 302, headers: { Location: new URL(ziel, url.origin).toString(), 'Cache-Control': 'no-store' } });
-  const r = key ? await ladePersonenkarte(key) : null;
-  if (!r) return weiter(SLUG.test(slug) ? `/s/${slug}` : '/');
-  if (!r.card) return weiter(`/s/${r.moved_to}/visitenkarte${via ? '?via=karte' : ''}`);
-  const c = r.card;
-  const q = new URLSearchParams();
-  if (via) q.set('via', 'karte');
-  q.set('k', key);
-  if (c.showcase_slug !== slug || c.slug !== person) {
-    return Response.redirect(new URL(`/s/${c.showcase_slug}/${c.slug}${vcf ? '/kontakt.vcf' : ''}?${q}`, url.origin), 301);
+  if (!key) return weiterZu(url, '/');
+  const app = `${APP_URL}/k/${key}${via ? '?via=karte' : ''}`;
+  const r = await ladePersonenkarte(key);
+  if (r?.moved_to) return weiterZu(url, `/s/${r.moved_to}/visitenkarte${via ? '?via=karte' : ''}`);
+  if (!r?.card) {
+    if (vcf) return new Response('Nicht gefunden', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+    return weiterZu(url, app);
   }
-  const s = await mitKartenfeldern(await ladeSchaufenster(slug), slug, key);
-  if (!s) return weiter('/');
+  const c = r.card;
+  const slug = c.showcase_slug ?? '';
+  const s = slug ? await mitKartenfeldern(await ladeSchaufenster(slug), slug, key) : null;
+  if (slug && !s) return weiterZu(url, app);
   if (vcf) {
     const p = { slug: c.slug, cardKey: c.card_key, name: c.name, role: c.role, email: c.email, phone: c.phone, links: c.links ?? [] };
-    return kontaktDatei({ ...s, person: p }, slug, {}, request, `${slug}-${c.slug}`);
+    const basis = s ?? { name: c.name, slug: '', standalone: true, links: [] };
+    return kontaktDatei({ ...basis, person: p }, slug, {}, request, slug ? `${slug}-${c.slug}` : `karte-${c.slug}`);
   }
-  const ziel = `${APP_URL}/s/${encodeURIComponent(slug)}/${encodeURIComponent(c.slug)}?${q}`;
-  if (!BOT.test(request.headers.get('user-agent') ?? '')) return weiter(ziel);
-  return new Response(vorschauSeite(s, kopfPersonenkarte(s, c), ziel), {
+  if (!BOT.test(request.headers.get('user-agent') ?? '')) return weiterZu(url, app);
+  return new Response(vorschauSeite(s ?? { name: c.name, slug: '' }, kopfPersonenkarte(s, c, key), app), {
     // Enthält den Namen der Person: nicht im CDN zwischenspeichern
     headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'private, no-store' },
   });
 }
 
+/**
+ * Frühere Adresse der Personenkarte /s/<kurzname>/<person>?k=<schlüssel> (Daria, 2026-12-01): dauerhaft zu
+ * /k/<schlüssel>, damit gedruckte QR-Codes und NFC-Sticker weiter funktionieren. Ohne Schlüssel zur Seite des
+ * Schaufensters, ohne zu verraten, ob es die Person gibt.
+ */
+function personenkarte(url, slug) {
+  const key = cleanCardKey(url.searchParams.get('k'));
+  if (!key) return weiterZu(url, SLUG.test(slug) ? `/s/${slug}` : '/');
+  const vcf = url.searchParams.get('format') === 'vcf';
+  const via = url.searchParams.get('via') === 'karte';
+  return Response.redirect(new URL(`/k/${key}${vcf ? '/kontakt.vcf' : ''}${via ? '?via=karte' : ''}`, url.origin), 301);
+}
+
 export async function GET(request) {
   const url = new URL(request.url);
   const slug = (url.searchParams.get('slug') ?? '').toLowerCase();
+  const karte = url.searchParams.get('karte');
+  if (karte !== null) return kartenlink(url, request, karte);
   const person = url.searchParams.get('person');
-  if (person !== null) return personenkarte(url, request, slug, person.toLowerCase());
+  if (person !== null) return personenkarte(url, slug);
   const s = SLUG.test(slug) ? await ladeSchaufenster(slug) : null;
 
   // Die Gründer:in hat die Adresse geändert: dauerhaft auf die neue weiterleiten, damit alte Links und QR-Codes
@@ -1132,6 +1151,9 @@ export async function GET(request) {
   // Digitale Visitenkarte: eine Komponente in der App, auch für Gäste (Daria, 2026-11-23). Menschen gehen direkt zur
   // Karte in der Web-App, Linkvorschauen bekommen Titel und Vorschaubild. Gezählt wird in der App.
   if (ansicht && ohneKarte) {
+    // Der Schlüssel gehört inzwischen einer Personenkarte (Marias frühere Schaufensterkarte, Migration 20261202000300)
+    const r = key ? await ladePersonenkarte(key) : null;
+    if (r?.card) return weiterZu(url, `/k/${key}${via ? '?via=karte' : ''}`);
     return new Response(null, { status: 302, headers: { Location: `/s/${s.slug}`, 'Cache-Control': 'no-store' } });
   }
   if (ansicht && s) {

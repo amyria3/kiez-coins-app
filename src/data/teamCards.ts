@@ -1,13 +1,14 @@
 import { supabase } from '../lib/supabase';
 import { cleanCardKey } from './cardOnly.mjs';
 import { errorText, photoUrl, uploadPhoto } from './remote';
-import type { Showcase, TeamCardPerson } from './showcase';
+import { ALL_ON, type Showcase, type TeamCardPerson } from './showcase';
 import type { ImageSource } from './types';
 
 /**
- * Eigene Digitale Visitenkarte für jede Person im Team (Daria, 2026-12-01, Migration 20261201000800). Lesen, Anlegen,
- * Ändern und Löschen der eigenen Karte, die Liste fürs Team und das Einhängen der Person in die Karte des
- * Schaufensters. Reine Regeln (Kurzname, Adressen, Angaben) stehen in data/teamCard.mjs.
+ * Eigene Digitale Visitenkarten (Daria, 2026-12-01, Migration 20261201000800). Seit 02.12.2026 gehört die Karte der
+ * Person (Migration 20261202000300, Regel-Doc V1 bis V4): ohne Bezug oder zu einer Gruppe, in der sie Mitglied ist,
+ * höchstens eine ohne Bezug und eine je Gruppe. Hat die Gruppe ein Schaufenster, gibt es der Karte den Rahmen.
+ * Reine Regeln (Adressen, Angaben) stehen in data/teamCard.mjs.
  */
 
 type Row = {
@@ -23,12 +24,16 @@ type Row = {
   enabled?: boolean;
   from_showcase?: boolean;
   user_id?: string | null;
-  showcase_slug?: string;
+  showcase_slug?: string | null;
+  group_id?: string | null;
+  showcase_id?: string | null;
 };
 
-const BASE_COLUMNS = 'id, slug, card_key, name, role, photo_path, email, phone, links, enabled, user_id';
+const BASE_COLUMNS = 'id, slug, card_key, name, role, photo_path, email, phone, links, enabled, user_id, showcase_id';
 // Ohne Migration 20261202000200 fehlt die Spalte: dann ohne sie lesen, statt die Karte als fehlend zu zeigen
 const COLUMNS = `${BASE_COLUMNS}, from_showcase`;
+// Bezug zur Gruppe (Migration 20261202000300)
+const OWN_COLUMNS = `${COLUMNS}, group_id`;
 
 function toPerson(r: Row): TeamCardPerson {
   return {
@@ -44,28 +49,75 @@ function toPerson(r: Row): TeamCardPerson {
     links: r.links ?? [],
     enabled: r.enabled ?? true,
     fromShowcase: r.from_showcase ?? false,
+    groupId: r.group_id ?? undefined,
+    showcaseId: r.showcase_id ?? undefined,
+  };
+}
+
+/**
+ * Karte ohne Schaufenster (Daria, 02.12.2026, V2): Karte, Knöpfe und vCard sind für ein Schaufenster gebaut. Diese
+ * Hülle trägt nur die Person; leere Angaben des Schaufensters fallen auf der Karte ohnehin weg.
+ */
+export function personShell(person: TeamCardPerson): Showcase {
+  return {
+    id: '',
+    groupId: person.groupId ?? '',
+    name: person.name,
+    slug: '',
+    servicesCollapsed: false,
+    links: [],
+    termsReady: false,
+    seoReady: false,
+    bookingReady: false,
+    paymentLinks: [],
+    paymentReady: false,
+    visibility: 'public',
+    paid: false,
+    switches: ALL_ON,
+    inviteCode: '',
+    cardOnly: [],
+    cardOnlyLinks: [],
+    cardReady: false,
+    person,
+    standalone: true,
   };
 }
 
 /** Die Karte des Schaufensters als Personenkarte zeigen */
 export const withPerson = (s: Showcase, person: TeamCardPerson | null | undefined): Showcase => (person ? { ...s, person } : s);
 
+/** Antwort zu einem Kartenschlüssel, siehe loadTeamCardByKey */
+export type CardByKey = { person: TeamCardPerson; showcaseSlug: string | null } | { moved: string } | { gone: true };
+
 /**
- * Personenkarte über ihren Schlüssel, auch ohne Anmeldung (public_team_card). `moved`: Die Karte gibt es nicht mehr
- * (Person ausgetreten, Karte gelöscht oder ausgeschaltet), weiter geht es zur Karte des Schaufensters.
- * null: falscher Schlüssel, Schaufenster nicht öffentlich oder ältere Datenbank.
+ * Personenkarte über ihren Schlüssel, auch ohne Anmeldung (public_team_card). `showcaseSlug` null: Karte ohne
+ * Schaufenster. `moved`: Die Karte gibt es nicht mehr, ihr Schaufenster schon (weiter zu dessen Karte). `gone`: Die
+ * Karte gibt es nicht mehr (Regel-Doc V9a). null: falscher Schlüssel oder ältere Datenbank.
  */
-export async function loadTeamCardByKey(
-  key: string | undefined,
-): Promise<{ person: TeamCardPerson; showcaseSlug: string } | { moved: string } | null> {
+export async function loadTeamCardByKey(key: string | undefined): Promise<CardByKey | null> {
   const k = cleanCardKey(key);
   if (!k) return null;
   const { data, error } = await supabase.rpc('public_team_card', { p_key: k });
   if (error || !data) return null;
-  const r = data as { card?: Row & { showcase_slug: string }; moved_to?: string };
-  if (r.card) return { person: toPerson(r.card), showcaseSlug: r.card.showcase_slug };
+  const r = data as { card?: Row; moved_to?: string; gone?: boolean };
+  if (r.card) return { person: toPerson(r.card), showcaseSlug: r.card.showcase_slug ?? null };
   if (r.moved_to) return { moved: r.moved_to };
+  if (r.gone) return { gone: true };
   return null;
+}
+
+/** Alle eigenen Karten. undefined: nicht ladbar (Migration 20261202000300 fehlt) */
+export async function loadMyCards(userId: string): Promise<TeamCardPerson[] | undefined> {
+  const { data, error } = await supabase.from('team_cards').select(OWN_COLUMNS).eq('user_id', userId).order('created_at');
+  if (error || !data) return undefined;
+  return (data as unknown as Row[]).map(toPerson);
+}
+
+/** Eine eigene Karte. null: keine (gelöscht oder fremd); undefined: nicht ladbar */
+export async function loadMyCard(cardId: string, userId: string): Promise<TeamCardPerson | null | undefined> {
+  const { data, error } = await supabase.from('team_cards').select(OWN_COLUMNS).eq('id', cardId).eq('user_id', userId).maybeSingle();
+  if (error) return undefined;
+  return data ? toPerson(data as unknown as Row) : null;
 }
 
 /** Eigene Karte bei diesem Schaufenster. null: keine; undefined: nicht ladbar (z. B. Migration fehlt). */
@@ -87,7 +139,6 @@ export async function loadTeamCards(showcaseId: string): Promise<TeamCardPerson[
 }
 
 export type TeamCardInput = {
-  slug: string;
   name: string;
   role: string;
   photo?: ImageSource;
@@ -101,13 +152,16 @@ export type TeamCardInput = {
 const isLocal = (img?: ImageSource) =>
   !!img && typeof img === 'object' && 'uri' in img && typeof img.uri === 'string' && !img.uri.startsWith('http');
 
-/** Eigene Karte anlegen oder ändern. Wirft mit lesbarer Meldung (Fehler der Datenbank, z. B. „Diese Adresse hat schon jemand im Team.“). */
-export async function saveTeamCard(showcaseId: string, userId: string, input: TeamCardInput): Promise<TeamCardPerson> {
+/**
+ * Karte anlegen (`cardId` null, mit Bezug `groupId` oder ohne) oder ändern. Wirft mit lesbarer Meldung der Datenbank,
+ * z. B. „Zu dieser Gruppe hast Du schon eine Karte.“
+ */
+export async function savePersonCard(cardId: string | null, groupId: string | null, userId: string, input: TeamCardInput): Promise<TeamCardPerson> {
   let photoPath: string | null = input.photo === undefined ? null : (input.photoPath ?? null);
   if (isLocal(input.photo)) photoPath = await uploadPhoto(userId, input.photo!);
-  const { data, error } = await supabase.rpc('save_team_card', {
-    p_showcase: showcaseId,
-    p_slug: input.slug,
+  const { data, error } = await supabase.rpc('save_person_card', {
+    p_card: cardId,
+    p_group: groupId,
     p_name: input.name,
     p_role: input.role,
     p_photo_path: photoPath,
@@ -115,31 +169,29 @@ export async function saveTeamCard(showcaseId: string, userId: string, input: Te
     p_phone: input.phone,
     p_links: input.links,
   });
-  if (error) throw new Error(errorText(error));
+  if (error) throw new Error(missing(error) ? MISSING : errorText(error));
   return toPerson(data as Row);
 }
 
 /**
- * Angaben aus dem Schaufenster übernehmen und abgleichen, oder den Abgleich ausschalten (Migration 20261202000200).
+ * „Angaben aus ‹Schaufenster› übernehmen“ (Regel-Doc V5/V6): nur bei einer Karte zu einer Gruppe mit Schaufenster.
  * Aus: Mail und Telefon des Schaufensters bleiben als eigene Angaben stehen. Wirft mit lesbarer Meldung.
  */
-export async function setTeamCardFromShowcase(showcaseId: string, on: boolean): Promise<TeamCardPerson> {
-  const { data, error } = await supabase.rpc('set_team_card_from_showcase', { p_showcase: showcaseId, p_on: on });
-  if (error) {
-    // Ohne Migration kennt die Datenbank den Schalter nicht: den Grund nennen statt „noch einmal versuchen“
-    if (error.code === 'PGRST202' || /set_team_card_from_showcase/.test(error.message)) {
-      throw new Error('Das Übernehmen aus dem Schaufenster ist in der Datenbank noch nicht eingerichtet (Migration 20261202000200).');
-    }
-    throw new Error(errorText(error));
-  }
+export async function setCardFromShowcase(cardId: string, on: boolean): Promise<TeamCardPerson> {
+  const { data, error } = await supabase.rpc('set_person_card_from_showcase', { p_card: cardId, p_on: on });
+  if (error) throw new Error(missing(error) ? MISSING : errorText(error));
   return toPerson(data as Row);
 }
 
-/** Eigene Karte löschen. Die Angaben verschwinden, alte Links führen zur Karte des Schaufensters. */
-export async function deleteTeamCard(showcaseId: string): Promise<void> {
-  const { error } = await supabase.rpc('delete_team_card', { p_showcase: showcaseId });
-  if (error) throw new Error(errorText(error));
+/** Karte löschen. Die Angaben verschwinden; ihr Link zeigt danach „Diese Karte gibt es nicht mehr“. */
+export async function deleteCard(cardId: string): Promise<void> {
+  const { error } = await supabase.rpc('delete_person_card', { p_card: cardId });
+  if (error) throw new Error(missing(error) ? MISSING : errorText(error));
 }
+
+// Ohne Migration kennt die Datenbank die Aufrufe nicht: den Grund nennen statt „noch einmal versuchen“ (Daria, 02.12.2026)
+const MISSING = 'Visitenkarten ohne Schaufenster sind in der Datenbank noch nicht eingerichtet (Migration 20261202000300). Das liegt bei uns, nicht an Dir.';
+const missing = (error: { code?: string; message: string }) => error.code === 'PGRST202' || /person_card/.test(error.message);
 
 /** Gründer:in schaltet eine Karte des Teams aus oder ein */
 export async function setTeamCardEnabled(cardId: string, enabled: boolean): Promise<void> {
