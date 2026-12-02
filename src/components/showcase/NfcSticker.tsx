@@ -74,7 +74,7 @@ export function NfcSticker({ link, ready }: { link: string; ready: boolean }) {
     <View style={styles.list}>
       <Text style={styles.body}>{t('Ein NFC-Sticker öffnet diese Digitale Visitenkarte, sobald jemand ein Handy daranhält. Ein Sticker gehört zu genau einer Karte.')}</Text>
       {!ready ? (
-        <Notice variant="warning" message={t('Der Link für Sticker ist noch nicht fertig. Probier es später noch einmal.')} />
+        <Notice variant="warning" message={t('Den Link für Sticker gibt es noch nicht, unserer Datenbank fehlt dafür ein Schritt. Das liegt bei uns, nicht an Dir.')} />
       ) : writable ? (
         <>
           <Button label="Jetzt auf Sticker schreiben" busy={waiting} onPress={write} />

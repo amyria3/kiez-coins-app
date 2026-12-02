@@ -4,7 +4,7 @@ import { useFocusEffect } from 'expo-router';
 
 import { AvatarCropper } from '../../../components/AvatarCropper';
 import { Button } from '../../../components/Button';
-import { FieldGroup, Notice } from '../../../components/Content';
+import { FieldGroup, Notice, SettingsSections } from '../../../components/Content';
 import { choosePhoto, EMAIL_FIELD, NAME_FIELD, PHONE_FIELD, TextField } from '../../../components/Form';
 import { SubScreen } from '../../../components/Screen';
 import { PageTabBar } from '../../../components/TabBar';
@@ -83,7 +83,7 @@ function OwnBusinessCard() {
     return frame(<Notice message={t('Eine eigene Visitenkarte haben nur Menschen im Team dieses Schaufensters.')} />);
   }
   if (card === 'missing') {
-    return frame(<Notice message={t('Eigene Visitenkarten gibt es hier noch nicht. Versuch es bitte später noch einmal.')} />);
+    return frame(<Notice message={t('Eigene Visitenkarten gibt es hier noch nicht, unserer Datenbank fehlt dafür ein Schritt. Das liegt bei uns, nicht an Dir.')} />);
   }
   const shareable = hasDigitalCard(showcase);
 
@@ -215,7 +215,9 @@ function CardForm({
       <Text style={styles.body}>
         {t('Deine Karte zeigt Dich mit {name} als Rahmen. Adresse, Öffnungszeiten, Services und Logo kommen vom Schaufenster.', { name: showcase.name })}
       </Text>
-      <FieldGroup label={t('Du')}>
+      {/* Abschnitte wie auf „Funktionen“ und „Inhalte bearbeiten“ (SettingsSections, Daria, 2026-12-02) */}
+      <SettingsSections>
+      <FieldGroup heading label={t('Du')}>
         <View style={styles.fields}>
           <ImageSlot label={t('Foto')} round image={photo ?? undefined} onPress={pickPhoto} onDrop={(p) => setPhotoCrop(uriOf(p))} />
           <Text style={styles.meta}>{t('Ohne Foto steht das Logo des Schaufensters auf der Karte.')}</Text>
@@ -232,7 +234,7 @@ function CardForm({
           <TextField label={t('Rolle')} value={form.role} onChangeText={set('role')} maxLength={60} placeholder={t('Inhaberin, Barista, Vorstand …')} />
         </View>
       </FieldGroup>
-      <FieldGroup label={t('Kontakt')}>
+      <FieldGroup heading label={t('Kontakt')}>
         <View style={styles.fields}>
           <TextField
             label={t('E-Mail')}
@@ -276,7 +278,7 @@ function CardForm({
           </View>
         </View>
       </FieldGroup>
-      <FieldGroup label={t('Adresse der Karte')}>
+      <FieldGroup heading label={t('Adresse der Karte')}>
         <TextField
           label={t('Kurzname')}
           required
@@ -292,6 +294,7 @@ function CardForm({
           error={!form.slug || slugOk ? undefined : t('2 bis 20 Zeichen: Kleinbuchstaben, Ziffern und Bindestrich')}
         />
       </FieldGroup>
+      </SettingsSections>
       {failed ? <Notice variant="warning" message={failed} onClose={() => setFailed(null)} /> : null}
       {card ? <DeleteCard showcaseId={showcase.id} onDeleted={onDeleted} /> : null}
     </View>,

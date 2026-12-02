@@ -11,7 +11,7 @@ import { choosePhoto } from '../../components/Form';
 import { DropRing, useImageDrop } from '../../components/ImageDrop';
 import { GearsLoader, SMALL_GEARS } from '../../components/GearsLoader';
 import { Icon } from '../../components/icons/Icon';
-import { FieldGroup } from '../../components/Content';
+import { FieldGroup, SettingsSections } from '../../components/Content';
 import { EditableRow, NavRow } from '../../components/Rows';
 import { SubScreen } from '../../components/Screen';
 import { useAuth } from '../../data/auth';
@@ -127,6 +127,8 @@ export default function PersonalDetails() {
           <Text style={styles.avatarLabel}>{me.avatar ? 'Profilbild ändern' : 'Profilbild hinzufügen'}</Text>
         </View>
       </Pressable>
+      {/* Abschnitte wie auf „Funktionen“ (SettingsSections, Daria, 2026-12-02) */}
+      <SettingsSections>
       <FieldGroup heading label="Profil">
         <EditableRow label="Deckname (Nickname)" value={profile.handle || me.name} maxLength={30} onSave={saveHandleName} />
         {/* Ansprache ausgeblendet (Daria, 29.10.2026). Gespeicherte Werte bleiben und gelten weiter, sonst „Pirat:in“. */}
@@ -172,6 +174,7 @@ export default function PersonalDetails() {
           <Text style={styles.secondary}>{profile.email}</Text>
         </FieldGroup>
       ) : null}
+      </SettingsSections>
       <AvatarCropper
         uri={cropUri}
         onCancel={() => setCropUri(undefined)}

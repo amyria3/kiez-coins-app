@@ -70,7 +70,7 @@ export async function recordViews(challengeIds: string[]) {
 /** Gelöschte Challenge endgültig löschen (Migration 20261021000400). */
 export async function purgeChallenge(id: string) {
   const res = check(await supabase.from('challenges').delete().eq('id', id).eq('status', 'deleted').select('id'));
-  if (!res.data?.length) throw new Error(t('Da ist etwas schiefgegangen. Versuche es bitte noch mal.'));
+  if (!res.data?.length) throw new Error(t('Nicht endgültig gelöscht. Das liegt bei uns, nicht an Dir.'));
 }
 
 export async function deleteDraft(id: string) {

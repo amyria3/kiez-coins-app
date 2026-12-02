@@ -2,8 +2,9 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
 
 import { t } from '../data/texts';
+import { useDesktop } from '../theme/layout';
 import { themed, color, shapes, space, stroke, text } from '../theme/tokens';
-import { Button } from './Button';
+import { Button, COLUMN_WIDTH } from './Button';
 import { HandOutline } from './HandOutline';
 import { Icon } from './icons/Icon';
 import { Text } from './T';
@@ -41,14 +42,24 @@ export type FanItem = { key: string; label: string; onPress: () => void; busy?: 
 const BUTTON_H = 52;
 const GAP = space[8];
 
-export function Fan({
-  label,
-  open,
-  onToggle,
-  items,
-  panel,
-  height = BUTTON_H,
-}: {
+/**
+ * Breite und Lage regelt der Fan selbst, keine Seite setzt sie (Daria, 02.12.2026: „Wenn ein Objekt deutlich schmaler
+ * sein MUSS als seine Umgebung, dann bekommt ein span die max-w, Inhalte sind ansonsten zentriert, außer es ist eine
+ * bewusste Abweichung … mit align-left“). Am Handy füllt er die Breite (Knopfregel), am Desktop steht er in einer
+ * Hülle mit höchstens `COLUMN_WIDTH`, mittig. `align="start"` nur als bewusste Abweichung, mit Begründung an der Stelle.
+ * `width="fill"`: Die Umgebung gibt die Breite schon vor, z. B. die Leiste unten (CardFanBar).
+ */
+export function Fan({ width = 'column', align = 'center', ...props }: FanProps & { width?: 'column' | 'fill'; align?: 'center' | 'start' }) {
+  const { desktop } = useDesktop();
+  const frame = width === 'fill' || !desktop ? styles.fill : [styles.column, align === 'start' && styles.start];
+  return (
+    <View style={frame}>
+      <FanBody {...props} />
+    </View>
+  );
+}
+
+type FanProps = {
   /** Name der Handlung, z. B. „Digitale Visitenkarte teilen“; kurz auch eine Rückmeldung wie „Link kopiert“ */
   label: string;
   open: boolean;
@@ -62,7 +73,9 @@ export function Fan({
    * breit wie sie (Daria, 02.12.2026: „Button und Menu gleich hoch und gleich breit“). Sonst 52 nach der Knopfregel.
    */
   height?: number;
-}) {
+};
+
+function FanBody({ label, open, onToggle, items, panel, height = BUTTON_H }: FanProps) {
   const size = height === BUTTON_H ? undefined : { minHeight: height };
   const progress = useRef(new Animated.Value(open ? 1 : 0)).current;
   // Knöpfe bleiben stehen, bis sie ganz eingefahren sind
@@ -188,6 +201,10 @@ const CLOSE = 28;
 const BOX_LINE = 1.5;
 
 const styles = themed(() => StyleSheet.create({
+  // Hülle des Fans: am Handy volle Breite, am Desktop eine Spalte von COLUMN_WIDTH, mittig oder bewusst links
+  fill: { alignSelf: 'stretch' },
+  column: { width: '100%', maxWidth: COLUMN_WIDTH, alignSelf: 'center' },
+  start: { alignSelf: 'flex-start' },
   stack: { gap: GAP },
   list: { paddingTop: space[4] },
   flip: { transform: [{ scaleY: -1 }] },

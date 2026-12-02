@@ -138,7 +138,7 @@ function ReminderDone() {
                 {auto.running ? (
                   <Notice message={t('Ohne Post wird es in {n} Sekunden abgehakt, auch wenn Du die Seite verlässt.', { n: AUTO_CHECK_MS / 1000 })} />
                 ) : null}
-                {failed ? <Notice variant="warning" message="Abhaken hat nicht geklappt. Versuch es bitte noch einmal." /> : null}
+                {failed ? <Notice variant="warning" message="Nicht abgehakt. Das liegt bei uns, nicht an Dir." /> : null}
               </View>
             }
           />

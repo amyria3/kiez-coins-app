@@ -140,7 +140,7 @@ export default function RestartScreen() {
             />
           </View>
         </View>
-        {failed ? <Notice variant="warning" message="Neu anfangen hat nicht geklappt. Versuch es bitte noch einmal." /> : null}
+        {failed ? <Notice variant="warning" message="Neu anfangen ging nicht. Das liegt bei uns, nicht an Dir." /> : null}
       </View>
     </SubScreen>
   );

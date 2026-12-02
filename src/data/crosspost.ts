@@ -143,7 +143,7 @@ export async function connectCrosspost(
     );
   }
   if (reason === 'input') throw new Error(tokenOnly(platform) ? 'Bitte trage den Zugangs-Token ein.' : 'Bitte fülle beide Felder aus.');
-  throw new Error('Da ist etwas schiefgegangen. Versuche es bitte noch mal.');
+  throw new Error('Die Verbindung kam nicht zustande. Das liegt bei uns, nicht an Dir.');
 }
 
 /** Zugang abgelaufen oder läuft in den nächsten 7 Tagen ab: Die App bietet „Neu verbinden“ an */
@@ -172,8 +172,8 @@ export async function startLinkedin(): Promise<void> {
   const reason = await reasonOf(error, data);
   throw new Error(
     reason === 'not_configured'
-      ? 'LinkedIn ist bei KiezCoins noch nicht eingerichtet. Versuche es bitte später noch mal.'
-      : 'Da ist etwas schiefgegangen. Versuche es bitte noch mal.',
+      ? 'LinkedIn ist bei KiezCoins noch nicht eingerichtet. Das liegt bei uns, nicht an Dir.'
+      : 'Die Verbindung kam nicht zustande. Das liegt bei uns, nicht an Dir.',
   );
 }
 
@@ -195,8 +195,8 @@ export async function startTelegram(): Promise<void> {
   const reason = await reasonOf(error, data);
   throw new Error(
     reason === 'not_configured'
-      ? 'Telegram ist bei KiezCoins noch nicht eingerichtet. Versuche es bitte später noch mal.'
-      : 'Da ist etwas schiefgegangen. Versuche es bitte noch mal.',
+      ? 'Telegram ist bei KiezCoins noch nicht eingerichtet. Das liegt bei uns, nicht an Dir.'
+      : 'Die Verbindung kam nicht zustande. Das liegt bei uns, nicht an Dir.',
   );
 }
 
@@ -217,7 +217,7 @@ export async function removeTelegramChat(chatId: number): Promise<TelegramChat[]
   const { data, error } = await supabase.functions.invoke<{ chats?: TelegramChat[] }>('weiterposten', {
     body: { action: 'telegram_remove', chatId },
   });
-  if (error || !data?.chats) throw new Error('Da ist etwas schiefgegangen. Versuche es bitte noch mal.');
+  if (error || !data?.chats) throw new Error('Der Kanal ließ sich nicht entfernen. Das liegt bei uns, nicht an Dir.');
   return data.chats;
 }
 

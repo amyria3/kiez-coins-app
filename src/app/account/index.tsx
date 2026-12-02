@@ -3,7 +3,7 @@ import { Alert, Animated, Linking, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { SvgXml } from 'react-native-svg';
 
-import { FieldGroup } from '../../components/Content';
+import { FieldGroup, SettingsSections } from '../../components/Content';
 import { CrownIcon } from '../../components/icons/Brand';
 import { Icon } from '../../components/icons/Icon';
 
@@ -157,6 +157,8 @@ export default function Account() {
         details={[salutation(profile), profile.kiez ?? 'Kiez noch nicht festgelegt']}
         onPress={() => router.push('/account/profile')}
       />
+      {/* Abschnitte wie auf „Funktionen“: ein Rahmen für alle Einstellungsseiten (SettingsSections, Daria, 2026-12-02) */}
+      <SettingsSections>
       {/* Weitere Konten auf diesem Gerät: ein Tippen wechselt ohne Passwort (Daria, 2026-11-30) */}
       {otherAccounts.length ? (
         <FieldGroup heading label="Konto wechseln">
@@ -365,6 +367,7 @@ export default function Account() {
           <NavRow label="Nutzungsbedingungen" value="Testphase" onPress={() => router.push('/legal/bedingungen')} />
         </NavList>
       </FieldGroup>
+      </SettingsSections>
       </Animated.View>
       <SurveyOverlay visible={survey} onClose={() => setSurvey(false)} />
     </SubScreen>

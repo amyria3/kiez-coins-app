@@ -1072,7 +1072,7 @@ export default function FeedScreen() {
         return (
           <Text style={styles.searchNote}>
             {item.kind === 'searchError'
-              ? t('Die Suche hat gerade nicht geklappt. Versuch es gleich noch einmal.')
+              ? t('Die Suche antwortet nicht. Das liegt bei uns, nicht an Dir.')
               : tab === 'nearby'
                 ? t('Kein öffentliches Schaufenster in Deinem Kiez passt dazu. Im Überall-Feed suchst Du überall.')
                 : t('Kein öffentliches Schaufenster passt dazu.')}

@@ -1359,17 +1359,18 @@ const kiezSideNav = {
   /** Hauptaktion („Etwas posten“, „Neue Erinnerung“): `solid` Fläche, `drawn` gezeichnete Form (Klartext), `fancy` Verlauf mit Linie beim Zeigen (Mono) */
   main: 'solid' as 'solid' | 'drawn' | 'fancy',
   /**
-   * Text zuerst, Icon dahinter, Eintrag so breit wie beide (Klartext, Daria, 2026-11-29: „Icon vlt zuletzt, auch im
-   * Panel links?“). Sonst Icon in fester Breite vorn, damit die Namen bündig stehen.
+   * Text zuerst, Icon dahinter, in allen Looks (Daria, 2026-11-29 für Klartext, 2026-12-02 für alle: „konsistent hinten
+   * außer es ist ein Button ‚zurück zu‘, dann steht der Pfeil nach links links“). `false` stellte das Icon in fester
+   * Breite vor den Namen.
    */
-  labelFirst: false as boolean,
+  labelFirst: true as boolean,
   /** Schrift im Gewicht des Icon-Strichs: Medium statt SemiBold (Klartext, Daria, 2026-11-29) */
   labelMedium: false as boolean,
   /** Krone für „Was Du so machst“: gezeichnet (30 hoch) oder als Linie in der Höhe der Linien-Icons (Mono) */
   crown: 'drawn' as 'drawn' | 'line',
 };
 const monoSideNav = { selectedInRole: false, main: 'fancy', crown: 'line' };
-const klartextSideNav = { selection: 'marker', main: 'drawn', labelFirst: true, labelMedium: true };
+const klartextSideNav = { selection: 'marker', main: 'drawn', labelMedium: true };
 export const sideNav: typeof kiezSideNav = live(() =>
   appLook.isKlartext ? override(kiezSideNav, klartextSideNav) : appLook.isMono ? override(kiezSideNav, monoSideNav) : kiezSideNav,
 );

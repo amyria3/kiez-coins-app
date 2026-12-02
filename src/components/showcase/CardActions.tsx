@@ -65,9 +65,9 @@ export type CardFanState = {
   setCopied: (copied: boolean) => void;
 };
 
-/** `startOpen`: aufgefächert beim Öffnen der Seite, z. B. am Desktop, wo Platz für alle Möglichkeiten ist */
-export function useCardFan(startOpen = false): CardFanState {
-  const [open, setOpen] = useState(startOpen);
+/** Zustand des Fans; zu als Ausgangszustand, überall (Daria, 02.12.2026) */
+export function useCardFan(): CardFanState {
+  const [open, setOpen] = useState(false);
   const [panel, setPanel] = useState<Panel | null>(null);
   const [copied, setCopied] = useState(false);
   return { open, setOpen, panel, setPanel, copied, setCopied };
@@ -155,7 +155,7 @@ export function CardFanBar(props: FanProps) {
         {/* Mindestens so breit wie die Leiste. Braucht eine Beschriftung mehr, wird der Fan breiter, statt umzubrechen:
             Der Inhalt gibt zuletzt nach (Raumregel, 2026-12-02). */}
         <View style={barWidth > 0 ? { minWidth: barWidth, maxWidth: width - 2 * gutter } : styles.fanFull} pointerEvents="box-none">
-          <Fan label={label} open={fan.open} onToggle={onToggle} items={items} height={TAB_BAR_HEIGHT} />
+          <Fan label={label} open={fan.open} onToggle={onToggle} items={items} height={TAB_BAR_HEIGHT} width="fill" />
         </View>
       </View>
     </>
@@ -244,7 +244,7 @@ const CONTACT_MESSAGES: Record<Exclude<ContactResult, 'ok' | 'card_failed'>, str
   consent: 'Bitte bestätige die Einwilligung.',
   limit: 'Für heute sind genug Nachrichten gesendet. Probier es morgen wieder.',
   no_contact: 'Dieses Schaufenster hat keine Kontakt-Mail.',
-  error: 'Das hat nicht geklappt. Probier es gleich nochmal.',
+  error: 'Die Nachricht ging nicht raus. Das liegt bei uns, nicht an Dir.',
 };
 
 /**

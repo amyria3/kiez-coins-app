@@ -337,7 +337,7 @@ export function ShowcaseFunctions({ showcase: s, onOpenInvite, onChanged }: { sh
             />
           </SwitchRow>
         ) : null}
-        {failed ? <Notice variant="warning" message="Das hat nicht geklappt. Probier es gleich noch mal." onClose={() => setFailed(false)} /> : null}
+        {failed ? <Notice variant="warning" message="Nicht gespeichert. Das liegt bei uns, nicht an Dir." onClose={() => setFailed(false)} /> : null}
       </View>
     </FieldGroup>
   );

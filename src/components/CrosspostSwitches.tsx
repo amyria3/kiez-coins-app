@@ -156,7 +156,7 @@ export function CrosspostSwitches() {
         saveCrosspostSelection(next);
       });
     } else if (linkedin === 'fehler') {
-      Alert.alert(t('LinkedIn verbinden hat nicht geklappt'), t('Versuche es bitte noch mal.'));
+      Alert.alert(t('LinkedIn verbinden hat nicht geklappt'), t('LinkedIn hat die Verbindung nicht bestätigt. Das liegt nicht an Dir. Schreib uns, wenn es beim zweiten Mal wieder passiert.'));
     }
   }, [linkedin]);
   const enable = (platform: LivePlatform, on: boolean) => {

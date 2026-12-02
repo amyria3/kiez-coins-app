@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '../../components/T';
 
-import { FieldGroup, Notice, QuestionHint } from '../../components/Content';
+import { FieldGroup, Notice, QuestionHint, SettingsSections } from '../../components/Content';
 import { SubScreen } from '../../components/Screen';
 import { loadMyDataAccess, type DataAccess } from '../../data/dataAccess';
 import { formatDateLong } from '../../data/format';
@@ -50,6 +50,8 @@ export default function DataAccessScreen() {
         question="Kann das Team meine Nachrichten lesen?"
         answer="Ja, das Team kann Deine Nachrichten abrufen. Jeden Abruf siehst Du hier. Geplant ist eine Ende-zu-Ende-Verschlüsselung: Dann lesen nur Du und die Person, mit der Du schreibst, Eure Nachrichten."
       />
+      {/* Abschnitte wie auf „Funktionen“ (SettingsSections, Daria, 2026-12-02) */}
+      <SettingsSections>
       <FieldGroup heading label="Vom Team abgerufen">
         {entries && byTeam.length === 0 ? <Text style={styles.secondary}>Niemand aus dem Team hat Deine Chats abgerufen.</Text> : null}
         {byTeam.map((e) => (
@@ -61,6 +63,7 @@ export default function DataAccessScreen() {
           <Entry entry={automatic} />
         </FieldGroup>
       ) : null}
+      </SettingsSections>
     </SubScreen>
   );
 }
