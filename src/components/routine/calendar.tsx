@@ -839,10 +839,10 @@ export function ShortList({ list, events, saved, stacked = false }: { list: Remi
             >
               {/* Datum neben dem Namen des Tages (Daria, 2026-12-02: „datum neben heute“) */}
               <View style={styles.shortHead}>
-                <Text noTranslate style={[styles.shortLabel, !stacked && styles.shortLabelTile, on && styles.shortTextOn]} numberOfLines={1}>
+                <Text noTranslate style={[styles.shortLabel, !stacked && styles.shortLabelTile, styles.shortHeadName, on && styles.shortTextOn]} numberOfLines={1}>
                   {label}
                 </Text>
-                <Text noTranslate style={[styles.shortDate, on && styles.shortTextOn]} numberOfLines={1}>
+                <Text noTranslate style={[styles.shortDate, styles.shortHeadDate, on && styles.shortTextOn]} numberOfLines={1}>
                   {dayMonth(day)}
                 </Text>
               </View>
@@ -869,8 +869,9 @@ export function ShortList({ list, events, saved, stacked = false }: { list: Remi
                   </Text>
                 )}
                 {more > 0 ? (
-                  <Text noTranslate style={quiet} numberOfLines={1}>
-                    {`+${more}`}
+                  <Text noTranslate style={quiet} numberOfLines={2}>
+                    {/* Ausgeschrieben statt „+2“ (Daria, 2026-12-02: „2 andere Termine“) */}
+                    {more === 1 ? t('1 anderer Termin') : t('{n} andere Termine', { n: more })}
                   </Text>
                 ) : null}
               </View>
@@ -884,7 +885,7 @@ export function ShortList({ list, events, saved, stacked = false }: { list: Remi
   );
 }
 
-/** Einträge je Kachel, der Rest als „+2“ */
+/** Einträge je Kachel, der Rest als „2 andere Termine“ */
 const SHORT_ITEMS = 2;
 
 /** „Freitag“ */
