@@ -1,8 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, StyleSheet, View } from 'react-native';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
 
-import { themed, space } from '../theme/tokens';
+import { t } from '../data/texts';
+import { themed, color, shapes, space, text } from '../theme/tokens';
 import { Button } from './Button';
+import { HandOutline } from './HandOutline';
+import { Icon } from './icons/Icon';
+import { Text } from './T';
 
 /**
  * Hauptknopf mit verborgenen Knöpfen dahinter (Daria, 02.12.2026: „Primary Button mit der Aktionsbezeichnung, die
@@ -16,9 +20,17 @@ import { Button } from './Button';
  *
  * Anders als `Dropdown` (Auswahl, Liste in der aufgeklappten Pille): Der Fan sind Handlungen als Knöpfe, eher selten
  * (Daria, 02.12.2026: „die Auswahl ist im Grunde ein Drop-down-Menü, Fan ne andere UI-Sache, relativ selten“).
- * Was ein Knopf aufklappt (QR-Code, Formulare), zeigt die Seite selbst; der Fan schließt nur, wenn die Seite
- * `open` auf false setzt.
+ * Der Fan schließt nur, wenn die Seite `open` auf false setzt.
+ *
+ * Was ein Knopf aufklappt (QR-Code, Formulare), steht im Fan selbst, nicht in einer anderen Ebene der Seite (Daria,
+ * 02.12.2026: „die Option selbst erscheint in einem anderen Layer, das ist doof“): Mit `panel` fahren die übrigen
+ * Knöpfe ein, der gewählte wächst über dem Hauptknopf zu einem Kasten mit seiner Aufschrift oben und dem Inhalt
+ * darunter, wie die Liste im `Dropdown` in ihrer Pille steht. Das X oben rechts schließt ihn, der Hauptknopf
+ * darunter fächert die Knöpfe wieder auf. Die Seite stellt den Fan dann nicht mehr fest über ihren Inhalt, sondern fügt ihn in den Inhalt ein
+ * (Daria, 02.12.2026: „ursprünglich überlagert der Button den Screen, fügt sich dann aber auf Tap ein“): Die Seite
+ * scrollt wie gewohnt, auch mit Tastatur, und nichts liegt über dem Kasten.
  */
+export type FanPanel = { key: string; label: string; content: ReactNode; onClose: () => void };
 export type FanItem = { key: string; label: string; onPress: () => void; busy?: boolean };
 
 /** Höhe eines Knopfs und Abstand in der Spalte (Knopfregel: 52 hoch, übereinander) */
@@ -30,6 +42,7 @@ export function Fan({
   open,
   onToggle,
   items,
+  panel,
 }: {
   /** Name der Handlung, z. B. „Digitale Visitenkarte teilen“; kurz auch eine Rückmeldung wie „Link kopiert“ */
   label: string;
@@ -37,6 +50,8 @@ export function Fan({
   onToggle: () => void;
   /** Von unten nach oben: der erste steht direkt über dem Hauptknopf */
   items: FanItem[];
+  /** Aufgeklappte Option, im Fan über dem Hauptknopf */
+  panel?: FanPanel | null;
 }) {
   const progress = useRef(new Animated.Value(open ? 1 : 0)).current;
   // Knöpfe bleiben stehen, bis sie ganz eingefahren sind
@@ -55,7 +70,8 @@ export function Fan({
 
   return (
     <View style={styles.stack} pointerEvents="box-none">
-      {shown
+      {panel ? <FanBox key={panel.key} panel={panel} /> : null}
+      {shown && !panel
         ? // Oberster zuerst, damit die Spalte von oben nach unten liest; jeder fährt aus der Lage des Hauptknopfs aus
           [...items].reverse().map((item, r) => {
             const k = items.length - 1 - r;
@@ -82,7 +98,76 @@ export function Fan({
   );
 }
 
+/**
+ * Der gewählte Knopf als Kasten: dieselbe Form und Kontur wie ein zweitrangiger Knopf, nach oben zum Kasten
+ * gestreckt (`HandOutline` mit `pillHeight`: oben die Ecken der Pille, um die Aufschrift). Oben die Aufschrift des
+ * Knopfs und das X, darunter der Inhalt.
+ */
+function FanBox({ panel }: { panel: FanPanel }) {
+  const appear = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const run = Animated.timing(appear, { toValue: 1, duration: 220, easing: Easing.out(Easing.cubic), useNativeDriver: true });
+    run.start();
+    return () => run.stop();
+  }, [appear]);
+  return (
+    <Animated.View
+      style={[
+        styles.box,
+        { opacity: appear, transform: [{ translateY: appear.interpolate({ inputRange: [0, 1], outputRange: [BUTTON_H, 0] }) }] },
+      ]}
+    >
+      <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+        {/* Kontur wie ein zweitrangiger Knopf, Grund der Seite darin, damit sie nicht durchscheint. Bei Nacht stehen
+            Knöpfe als Fläche, Felder aber auch: Auf einer Fläche verschwänden sie. Dort deshalb die Fläche als Kontur. */}
+        <HandOutline line={shapes.outlined ? color.accent.outline : shapes.fill} fill={color.bg.screen} width={BOX_LINE} pillHeight={BUTTON_H} />
+      </View>
+      {/* Aufschrift als Überschrift des Kastens; das X oben rechts schließt ihn (Daria, 02.12.2026: „gib bitte dem
+          Kasten mit Optionen trotzdem ein X zum Schließen“). Beidseits gleich eingerückt, damit die Aufschrift mittig
+          bleibt. */}
+      <View style={styles.head}>
+        <Text style={styles.headText} numberOfLines={2} accessibilityRole="header">
+          {panel.label}
+        </Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('Schließen')}
+          hitSlop={8}
+          onPress={panel.onClose}
+          style={({ pressed }) => [styles.close, pressed && styles.pressed]}
+        >
+          <Icon name="close" size={18} color={color.accent.outline} />
+        </Pressable>
+      </View>
+      <View style={styles.content}>{panel.content}</View>
+    </Animated.View>
+  );
+}
+
+/** Fläche des X oben rechts im Kasten, mit hitSlop 44 tippbar */
+const CLOSE = 28;
+
+/** Kontur wie die Knöpfe (Button.tsx, SHAPE_LINE) */
+const BOX_LINE = 1.5;
+
 const styles = themed(() => StyleSheet.create({
   stack: { gap: GAP },
   main: { zIndex: 1 },
+  box: { minHeight: BUTTON_H },
+  // Aufschrift wie im Knopf: gleiche Höhe, Schrift und Farbe, mittig
+  head: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: space[8],
+    minHeight: BUTTON_H,
+    // Platz für das X auf beiden Seiten, die Aufschrift bleibt mittig
+    paddingHorizontal: space[16] + CLOSE + space[8],
+    // Lange Aufschriften brechen um, dann mit Luft zur Kante wie im Knopf (paddingVertical dort ebenso 12)
+    paddingVertical: space[12],
+  },
+  close: { position: 'absolute', right: space[16], top: (BUTTON_H - CLOSE) / 2, width: CLOSE, height: CLOSE, alignItems: 'center', justifyContent: 'center' },
+  headText: { ...text.buttonLightOnDark, color: color.accent.outline, textAlign: 'center', flexShrink: 1 },
+  content: { gap: space[16], paddingHorizontal: space[16], paddingBottom: space[24] },
+  pressed: { opacity: 0.7 },
 }));

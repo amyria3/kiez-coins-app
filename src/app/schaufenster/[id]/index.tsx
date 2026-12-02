@@ -12,7 +12,7 @@ import { SubScreen } from '../../../components/Screen';
 import { AddSlot } from '../../../components/AddSlot';
 import { ShowcaseSwitch } from '../../../components/showcase/ShowcaseSwitch';
 import { Pill } from '../../../components/Pill';
-import { ActionSet, ManageButton, resolveActions, type ActionItem } from '../../../components/ActionMenu';
+import { ActionSet, resolveActions, type ActionItem } from '../../../components/ActionMenu';
 import { showcaseHead } from '../../../data/actions';
 import { ShowcaseEventCard } from '../../../components/ShowcaseEventCard';
 import { PlaceholderText, ServicesPoster, ShowcaseCover, ShowcaseLogo, StandardPosts } from '../../../components/ShowcasePlaceholder';

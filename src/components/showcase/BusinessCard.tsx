@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { t } from '../../data/texts';
 import { themed, color, space, text } from '../../theme/tokens';
 import { Text } from '../T';
-import { CARD_FAN_SPACE, CardActions, CardPanel, type CardFanState } from './CardActions';
+import { CARD_FAN_SPACE, CardActions, CardFanInline, type CardFanState } from './CardActions';
 import { DigitalCard } from './DigitalCard';
 
 type Props = ComponentProps<typeof CardActions> & {
@@ -41,9 +41,10 @@ export function BusinessCard({ notice, wide, teamNote, after, fan, ...actions }:
         </Text>
       ) : null}
       {notice}
-      {fan ? <CardPanel {...actions} fan={fan} /> : <CardActions {...actions} />}
+      {/* Mit Fan: die gewählte Option samt Hauptknopf hier in der Seite, sonst nur der feste Knopf (CardFanBar) */}
+      {fan ? <CardFanInline {...actions} fan={fan} /> : <CardActions {...actions} />}
       {after}
-      {fan ? <View style={{ height: CARD_FAN_SPACE }} /> : null}
+      {fan && !fan.panel ? <View style={{ height: CARD_FAN_SPACE }} /> : null}
     </>
   );
   if (wide) {

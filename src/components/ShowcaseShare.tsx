@@ -98,6 +98,8 @@ export function CardMailButton({
   team = false,
   self = false,
   intro,
+  inBox = false,
+  onCancel,
 }: {
   showcase: Showcase;
   label: string;
@@ -119,6 +121,12 @@ export function CardMailButton({
    * Karte selbst. Ein Feld „Deine Mail-Adresse“, bei Angemeldeten aus dem Profil; kein Vorname.
    */
   self?: boolean;
+  /**
+   * Steht schon im Kasten seines Knopfs (Fan der Visitenkarte, Daria, 02.12.2026): ohne eigenen Knopf und ohne grauen
+   * Rahmen. „Abbrechen“ und das Schließen der Bestätigung klappen über `onCancel` den Kasten zu.
+   */
+  inBox?: boolean;
+  onCancel?: () => void;
 }) {
   const [openState, setOpenState] = useState(false);
   const controlled = openProp !== undefined;
@@ -138,6 +146,7 @@ export function CardMailButton({
     setMessage('');
     setResult(null);
     repeat.clear();
+    onCancel?.();
   };
   const [to, setTo] = useState(ownMail);
   const [from, setFrom] = useState('');
@@ -184,7 +193,7 @@ export function CardMailButton({
 
   return (
     <View style={styles.wrap}>
-      {controlled ? (
+      {controlled && !inBox ? (
         <Button
           label={label}
           variant="secondary"
@@ -195,10 +204,10 @@ export function CardMailButton({
           }}
         />
       ) : null}
-      {result?.ok && !open ? <Notice message={result.message} onClose={() => setResult(null)} /> : null}
+      {result?.ok && !open ? <Notice message={result.message} onClose={inBox ? cancel : () => setResult(null)} /> : null}
       {open ? (
         // Grauer Rahmen wie die anderen aufgeklappten Optionen der Visitenkarte (UX-Regeln, ähnliche Formulare gleich)
-        <View style={[styles.form, styles.panel]}>
+        <View style={[styles.form, !inBox && styles.panel]}>
           {intro ? <Text style={styles.body}>{t(intro)}</Text> : null}
           {team ? (
             <TextField label="Name" value={name} onChangeText={setName} maxLength={80} helperText="Optional" autoFocus {...NAME_FIELD} {...focusProps} />
