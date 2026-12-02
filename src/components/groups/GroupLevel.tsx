@@ -11,6 +11,7 @@ import { Text } from '../T';
 import { MAX_MEMBERS } from '../../data/groups';
 import { answerJoin, loadJoinRequests, loadPublicGroup, requestJoin, withdrawJoin, type JoinRequest, type PublicGroup } from '../../data/groupRequests';
 import { errorText } from '../../data/remote';
+import { loadMyCards } from '../../data/teamCards';
 import { VISIBILITY_LABELS } from '../../data/showcase';
 import { useStore } from '../../data/store';
 import { t } from '../../data/texts';
@@ -40,6 +41,18 @@ export function GroupLevelSection({ group, isFounder }: { group: Group; isFounde
   const [error, setError] = useState<string | null>(null);
   const [requests, setRequests] = useState<JoinRequest[]>([]);
   const level = group.visibility ?? 'hidden';
+  // Eigene Visitenkarte mit Bezug zu dieser Gruppe? Dann der kleine Hinweis, was „Konspirativ“ für sie heißt (Daria,
+  // 02.12.2026: „und das nur, wenn man eine Visitenkarte hat“)
+  const { currentUserId } = useStore();
+  const [hasCard, setHasCard] = useState(false);
+  useEffect(() => {
+    loadMyCards(currentUserId).then((cards) => setHasCard(!!cards?.some((c) => c.groupId === group.id)), () => setHasCard(false));
+  }, [currentUserId, group.id]);
+  const cardHint = !hasCard
+    ? ''
+    : level === 'hidden'
+      ? ' ' + t('Deine Visitenkarte zu dieser Gruppe ist nicht erreichbar, solange die Gruppe konspirativ ist.')
+      : ' ' + t('Bei „Konspirativ“ wäre Deine Visitenkarte zu dieser Gruppe nicht mehr erreichbar.');
 
   const reload = useCallback(() => {
     if (isFounder && level === 'invite') loadJoinRequests(group.id).then(setRequests);
@@ -83,12 +96,12 @@ export function GroupLevelSection({ group, isFounder }: { group: Group; isFounde
                 options={LEVELS.map((v) => ({ key: v, label: VISIBILITY_LABELS[v], selected: v === level, onPress: () => choose(v) }))}
               />
             }
-            description={LEVEL_TEXT[level]}
+            description={LEVEL_TEXT[level] + cardHint}
           />
         ) : (
           <View style={styles.status}>
             <Text style={styles.statusLabel}>{VISIBILITY_LABELS[level]}</Text>
-            <Text style={styles.note}>{LEVEL_TEXT[level]}</Text>
+            <Text style={styles.note}>{LEVEL_TEXT[level] + cardHint}</Text>
           </View>
         )}
         {error ? <Notice variant="warning" message={error} onClose={() => setError(null)} /> : null}

@@ -6,8 +6,9 @@
 -- * „Etwas exklusiver“ ('invite'): auffindbar. Name, Motto und Zahl der Mitglieder sehen alle in KiezCoins, beitreten
 --   geht auf Anfrage. Die Gründer:in nimmt an oder lehnt ab. Code und Einladung gehen weiter ohne Anfrage.
 -- * K5 (Daria, 02.12.2026: „Familie, WG und so weiter, das bleiben konspirative Gruppen“): Eine Visitenkarte bezieht
---   sich nur auf eine Gruppe mit „Etwas exklusiver“. Zurück auf „Konspirativ“ geht, solange keine Karte die Gruppe als
---   Bezug hat; was dann mit den Karten passiert, entscheidet Daria noch.
+--   sich nur auf eine Gruppe mit „Etwas exklusiver“. Geht die Gruppe zurück auf „Konspirativ“, bleiben die Karten, sind
+--   aber nicht mehr erreichbar, bis die Gruppe wieder „Etwas exklusiver“ ist (Daria, 02.12.2026: „ein kleiner Hinweis
+--   wie ‚Deine Visitenkarte wäre dann nicht mehr erreichbar‘, und das nur, wenn man eine Visitenkarte hat“).
 --
 -- Voraussetzung: 20261202000300. Läuft auch ein zweites Mal ohne Fehler.
 
@@ -150,8 +151,6 @@ grant execute on function public.answer_group_join(uuid, uuid, boolean) to authe
 
 create or replace function public.set_group_visibility(p_group uuid, p_visibility text)
 returns void language plpgsql security definer set search_path = '' as $$
-declare
-  v_cards integer;
 begin
   if p_visibility not in ('hidden', 'invite') then
     perform public.group_error('Unbekannte Stufe.', 'level_unknown');
@@ -160,10 +159,6 @@ begin
     perform public.group_error('Die Stufe ändert nur die Gründer:in.', 'not_founder');
   end if;
   if p_visibility = 'hidden' then
-    select count(*) into v_cards from public.team_cards c where c.group_id = p_group and c.user_id is not null;
-    if v_cards > 0 then
-      perform public.group_error(format('%s Visitenkarten beziehen sich auf diese Gruppe. Konspirativ geht erst, wenn sie keinen Bezug mehr zur Gruppe haben.', v_cards), 'cards_exist');
-    end if;
     -- Konspirativ: offene Anfragen fallen weg, es gibt dort keine
     delete from public.group_join_requests r where r.group_id = p_group;
   end if;
@@ -190,3 +185,22 @@ $$;
 drop trigger if exists team_cards_k5 on public.team_cards;
 create trigger team_cards_k5 before insert or update of group_id on public.team_cards
   for each row execute function public.team_cards_k5();
+
+-- Karten zu einer konspirativen Gruppe sind nicht erreichbar (wie „gone“). Sonst wie in 20261202000300.
+create or replace function public.public_team_card(p_key text)
+returns jsonb language sql stable security definer set search_path = '' as $$
+  select case
+    when c.user_id is not null and c.enabled
+         and (c.group_id is null or exists (select 1 from public.groups g where g.id = c.group_id and g.visibility = 'invite'))
+         and (c.showcase_id is null or (s.visibility = 'public' and public.showcase_online(s.id)))
+      then jsonb_build_object('card', jsonb_build_object(
+        'id', c.id, 'slug', c.slug, 'showcase_slug', s.slug, 'card_key', c.card_key, 'name', c.name, 'role', c.role,
+        'photo_path', c.photo_path, 'email', c.email, 'phone', c.phone, 'links', to_jsonb(c.links)))
+    when s.id is not null and s.visibility = 'public' and public.showcase_online(s.id)
+      then jsonb_build_object('moved_to', s.slug)
+    else jsonb_build_object('gone', true)
+  end
+  from public.team_cards c
+  left join public.showcases s on s.id = c.showcase_id
+  where p_key ~ '^[0-9a-f]{16}$' and c.card_key = p_key;
+$$;

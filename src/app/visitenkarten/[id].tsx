@@ -154,6 +154,10 @@ export default function OwnCardPage() {
         {!shareable ? (
           <Notice message={t('Deine Karte ist angelegt. Weitergeben kannst Du sie, sobald das Schaufenster öffentlich und online ist.')} />
         ) : null}
+        {/* Gruppe konspirativ: Die Karte bleibt, ihr Link zeigt sie nicht (Daria, 02.12.2026) */}
+        {group?.visibility === 'hidden' ? (
+          <Notice variant="warning" message={t('Deine Visitenkarte ist nicht erreichbar, solange die Gruppe {name} konspirativ ist.', { name: group.name })} />
+        ) : null}
         {!card.enabled ? (
           <Notice variant="warning" message={t('Die Gründer:in hat Deine Karte ausgeschaltet. Wer ihren Link öffnet, sieht Deine Angaben nicht.')} />
         ) : null}
