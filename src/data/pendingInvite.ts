@@ -17,6 +17,11 @@ export async function rememberInvite(code: string, kind: InviteKind = 'group') {
   await AsyncStorage.setItem(KEY, JSON.stringify(value)).catch(() => undefined);
 }
 
+/** Vergisst die gemerkte Einladung, z. B. wenn es den Code nicht gibt (Daria, 02.12.2026). */
+export async function forgetInvite() {
+  await AsyncStorage.removeItem(KEY).catch(() => undefined);
+}
+
 /** Liest die gemerkte Einladung und löscht sie. Ältere Einträge ohne Art sind Gruppencodes. */
 export async function takeInvite(): Promise<PendingInvite | null> {
   const raw = await AsyncStorage.getItem(KEY).catch(() => null);
@@ -46,5 +51,7 @@ export async function homeAfterOnboarding(): Promise<string> {
   if (invite.kind === 'showcase') return `/schaufenster/${code}?folgen=1`;
   // „Mit … anfreunden“ auf der Webseite (Daria, 2026-11-17)
   if (invite.kind === 'showcase_friend') return `/schaufenster/${code}?anfreunden=1`;
-  return invite.kind === 'friend' ? `/friends/invite?code=${code}` : `/groups/join?code=${code}`;
+  if (invite.kind === 'friend') return `/friends/invite?code=${code}`;
+  // Wer die Einladung auf der Startseite gesehen und sich angemeldet hat, tritt gleich bei (Daria, 02.12.2026)
+  return `/groups/join?code=${code}&beitreten=1`;
 }

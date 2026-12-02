@@ -34,7 +34,7 @@ import { feedHref } from '../../../lib/feedLink';
  */
 export default function GroupDetail() {
   useLook();
-  const { id, neu } = useLocalSearchParams<{ id: string; neu?: string }>();
+  const { id, neu, beigetreten } = useLocalSearchParams<{ id: string; neu?: string; beigetreten?: string }>();
   // Gerade beigetreten oder gegründet (Code, Einladungslink, neue Gruppe): Es gibt kein Zurück, der Knopf führt nach
   // vorn in den Feed der Gruppe (Daria, 01.12.2026: „I should be able to go forward to this groups feed“)
   const fresh = neu === '1';
@@ -155,6 +155,9 @@ export default function GroupDetail() {
         />
       }
     >
+      {/* Gerade per Code oder Link beigetreten: Bestätigung vom System, knapp und sachlich (Daria, 02.12.2026: „eine
+          Systemmeldung nach der Anmeldung, wie ‚Du bist der Gruppe … beigetreten‘“). Der Weg weiter steht im Knopf unten. */}
+      {fresh && beigetreten === '1' ? <Notice message={t('Du bist der Gruppe „{name}“ beigetreten.', { name: group.name })} /> : null}
       {isFounder ? <MottoField value={group.motto ?? ''} onSave={(motto) => run(() => groupApi.setMotto(group.id, motto), 'Nicht gespeichert')} /> : null}
 
       {/* Abschnitte wie auf „Funktionen“: große Überschriften, 40 dazwischen (SettingsSections, Daria, 2026-12-02) */}
