@@ -30,7 +30,7 @@ import { FULL_CROSSPOST_LOOK, loadCrosspostLook, saveCrosspostLook, type Crosspo
 import { useFeature } from '../data/unlock';
 import { errorText } from '../data/remote';
 import { t } from '../data/texts';
-import { themed, color, space, stroke, text } from '../theme/tokens';
+import { themed, color, shapes, space, stroke, text } from '../theme/tokens';
 
 const HOW_TO: Record<LivePlatform, string> = {
   bluesky:
@@ -530,7 +530,8 @@ const styles = themed(() => StyleSheet.create({
   caption: { ...text.caption, color: color.text.secondary },
   connected: { flexDirection: 'row', alignItems: 'center', gap: space[8] },
   // Grüner Punkt: Konto verbunden
-  dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: color.accent.confirmation },
+  // Klartext: Farbpunkt mit Linie in Tinte wie die Icons (Daria, 02.12.2026: „need black stroke“)
+  dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: color.accent.confirmation, ...(shapes.inkOutline ? { borderWidth: stroke.primary, borderColor: color.text.primary } : null) },
   connectedText: { ...text.body, color: color.text.primary },
   flex: { flex: 1 },
   pressed: { opacity: 0.7 },

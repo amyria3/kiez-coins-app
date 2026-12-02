@@ -29,7 +29,7 @@ import {
 } from '../data/calendar';
 import { showHiddenEvents, useHiddenEvents } from '../data/hiddenEvents';
 import { t } from '../data/texts';
-import { themed, color, space, text } from '../theme/tokens';
+import { themed, color, shapes, space, stroke, text } from '../theme/tokens';
 
 /**
  * Anleitung zum Abonnieren (Daria, 2026-11-10): erst die Frage (2026-11-11), dann Anzahl der Schritte und
@@ -614,7 +614,8 @@ const styles = themed(() => StyleSheet.create({
   setup: { gap: space[12], paddingTop: space[8], paddingBottom: space[16] },
   connected: { flexDirection: 'row', alignItems: 'center', gap: space[8] },
   // Grüner Punkt: eingerichtet
-  dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: color.accent.confirmation },
+  // Klartext: Farbpunkt mit Linie in Tinte wie die Icons (Daria, 02.12.2026: „need black stroke“)
+  dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: color.accent.confirmation, ...(shapes.inkOutline ? { borderWidth: stroke.primary, borderColor: color.text.primary } : null) },
   connectedText: { ...text.body, color: color.text.primary },
   flex: { flex: 1 },
   pressed: { opacity: 0.7 },
