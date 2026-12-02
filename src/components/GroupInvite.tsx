@@ -13,7 +13,7 @@ import { themed, color, text } from '../theme/tokens';
 
 /**
  * Gruppeneinladung in zwei Wegen (Daria, 08.11.2026): Instant-Einladung (QR-Code) zum Scannen vor Ort, darunter Link und Passcode
- * zum Verschicken. Steht auf der Gruppenseite und auf `groups/[id]/invite` (Knopf „Freunde und Familie einladen“ im leeren Gruppenfeed).
+ * zum Verschicken. Steht auf der Gruppenseite und unter „In die Gruppe einladen“ im Schaufenster. Im leeren Gruppenfeed stehen dieselben Wege als Fan (InviteFan).
  */
 export function GroupInvite({ group }: { group: Group }) {
   if (group.members.length >= MAX_MEMBERS) {
