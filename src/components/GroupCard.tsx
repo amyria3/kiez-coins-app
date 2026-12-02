@@ -41,7 +41,8 @@ const HEAD_BELOW = space[12] + 1;
  * und wie weit ist die Unterzeile über ihr. Der Text im Kopf steht mittig über seinem Polster.
  */
 function indexGrid(top: number, height: number) {
-  const ruleY = top + height;
+  // Die Linie links ist der untere Rand des Kopfs, liegt also im letzten Pixel seiner Höhe
+  const ruleY = top + height - 1;
   const kickerTop = top + (height - HEAD_BELOW - text.meta.lineHeight) / 2;
   return { ruleY, kickerToRule: ruleY - kickerTop - text.meta.lineHeight };
 }
@@ -333,7 +334,7 @@ export function RegisterIndex({ title, motif, head, noun, items, picked, onPick,
             Positionierung der leisen Unterüberschrift“): Der große Name steht auf der Grundlinie der letzten Titelzeile,
             „— Gruppe 04“ auf der Höhe von „— 4 Gruppen“ und die Linie darunter auf der Höhe der Linie links. Ist der Name
             länger als der Platz, schiebt er Unterzeile und Linie nach unten. */}
-        <View style={[styles.focusHead, grid ? { minHeight: grid.ruleY, paddingBottom: grid.kickerToRule, marginBottom: grid.kickerToRule - FOCUS_GAP } : null]}>
+        <View style={[styles.focusHead, grid ? { minHeight: grid.ruleY, paddingBottom: grid.kickerToRule, marginBottom: -FOCUS_GAP } : null]}>
           <Text noTranslate style={[styles.focusName, titleBottom !== undefined ? { marginTop: nameAt(titleBottom) } : null]}>
             {current.name}
           </Text>
