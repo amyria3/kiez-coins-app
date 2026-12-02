@@ -235,6 +235,9 @@ export type Challenge = {
 export type GroupMember = { userId: string; role: 'founder' | 'member'; joinedAt: string };
 
 /** Gruppe mit 2 bis 13 Mitgliedern, eigene Aufgaben mit Edensteinen (Migration 20261021000100) */
+/** Stufen einer Gruppe; eine Gruppe ist nie „Demokratisch“ (Regel-Dokument S4) */
+export type GroupVisibility = 'hidden' | 'invite';
+
 export type Group = {
   id: string;
   name: string;
@@ -258,6 +261,11 @@ export type Group = {
    * die Gründer:in darin allein ist, zählt sie nicht zur Grenze von 10 Gruppen (countsTowardLimit).
    */
   forShowcase?: boolean;
+  /**
+   * Stufe (Daria, 02.12.2026, Migration 20261202000600): „Konspirativ“ ('hidden', Standard) oder „Etwas exklusiver“
+   * ('invite': auffindbar, Beitritt auf Anfrage). Fehlt, solange die Migration aussteht; dann gibt es keine Auswahl.
+   */
+  visibility?: GroupVisibility;
   members: GroupMember[];
   createdAt: string;
 };

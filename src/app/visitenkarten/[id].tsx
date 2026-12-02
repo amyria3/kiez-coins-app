@@ -80,7 +80,9 @@ export default function OwnCardPage() {
   const free = useMemo(() => {
     if (!Array.isArray(mine)) return null;
     const taken = new Set(mine.map((c) => c.groupId ?? NONE));
-    return [...(taken.has(NONE) ? [] : [NONE]), ...groups.filter((g) => !taken.has(g.id)).map((g) => g.id)];
+    // K5 (Daria, 02.12.2026): nur Gruppen mit „Etwas exklusiver“. Familie, WG und so weiter bleiben konspirativ und
+    // stehen hier nie. Ohne Migration 20261202000600 fehlt die Stufe, dann wie bisher alle Gruppen.
+    return [...(taken.has(NONE) ? [] : [NONE]), ...groups.filter((g) => !taken.has(g.id) && g.visibility !== 'hidden').map((g) => g.id)];
   }, [mine, groups]);
   useEffect(() => {
     // Vorgewählt: die Gruppe aus der Adresse, sonst der erste freie Bezug
@@ -151,6 +153,10 @@ export default function OwnCardPage() {
       <View style={styles.page}>
         {!shareable ? (
           <Notice message={t('Deine Karte ist angelegt. Weitergeben kannst Du sie, sobald das Schaufenster öffentlich und online ist.')} />
+        ) : null}
+        {/* Gruppe konspirativ: Die Karte bleibt, ihr Link zeigt sie nicht (Daria, 02.12.2026) */}
+        {group?.visibility === 'hidden' ? (
+          <Notice variant="warning" message={t('Deine Visitenkarte ist nicht erreichbar, solange die Gruppe {name} konspirativ ist.', { name: group.name })} />
         ) : null}
         {!card.enabled ? (
           <Notice variant="warning" message={t('Die Gründer:in hat Deine Karte ausgeschaltet. Wer ihren Link öffnet, sieht Deine Angaben nicht.')} />
@@ -226,7 +232,7 @@ function BezugPicker({ value, options, onChange }: { value: string; options: { k
         }))}
       />
       <Text style={styles.meta}>
-        {t('Mit Bezug steht die Karte im Rahmen des Schaufensters der Gruppe. Verlässt Du die Gruppe, ist diese Karte weg.')}
+        {t('Mit Bezug steht die Karte im Rahmen des Schaufensters der Gruppe. Verlässt Du die Gruppe, ist diese Karte weg. Zur Auswahl stehen Gruppen mit der Stufe „Etwas exklusiver“.')}
       </Text>
     </View>
   );

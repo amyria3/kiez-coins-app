@@ -8,7 +8,7 @@ import * as remote from '../remote';
 import { sampleProfile } from '../sample';
 import { clearStartCache, saveCachedFeed } from '../startCache';
 import { setGender, t } from '../texts';
-import { type Challenge, type Group, type User } from '../types';
+import { type Challenge, type Group, type GroupVisibility, type User } from '../types';
 import { MAX_SHEETS, createInParts } from '../textParts';
 import { Action, emptyLive, persist, reducer, State } from './reducer';
 
@@ -72,6 +72,8 @@ type GroupApi = {
   setName: (groupId: string, name: string) => Promise<void>;
   /** Schaufenster der Gruppe an oder aus (nur Gründerin), aus = offline, nichts wird gelöscht */
   setShowcaseOn: (groupId: string, on: boolean) => Promise<void>;
+  /** Stufe der Gruppe (nur Gründerin): „Konspirativ“ oder „Etwas exklusiver“ */
+  setVisibility: (groupId: string, visibility: GroupVisibility) => Promise<void>;
   /** Eigene Reihenfolge der Gruppen, ids von oben nach unten; gilt nur für die Person selbst */
   setOrder: (ids: string[]) => Promise<void>;
   createTask: (task: remote.NewGroupTask) => Promise<string>;
@@ -455,6 +457,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setShowcaseOn: async (groupId, on) => {
         const change = (groups: Group[]) => groups.map((g) => (g.id === groupId ? { ...g, showcaseOn: on, showcaseOffAt: on ? undefined : (g.showcaseOffAt ?? new Date().toISOString()) } : g));
         if (!isDemo()) return liveShown(() => remote.groupActions.setShowcaseOn(groupId, on), change, true);
+        setGroups(change);
+      },
+      setVisibility: async (groupId, visibility) => {
+        const change = (groups: Group[]) => groups.map((g) => (g.id === groupId ? { ...g, visibility } : g));
+        if (!isDemo()) return liveShown(() => remote.groupActions.setVisibility(groupId, visibility), change, true);
         setGroups(change);
       },
       setOrder: async (ids) => {
