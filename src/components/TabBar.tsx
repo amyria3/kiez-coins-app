@@ -23,6 +23,7 @@ import { usePageLeave } from '../lib/pageSlide';
 import { useDesktop } from '../theme/layout';
 import { useDesktopNavState } from './DesktopNav';
 import { feedHref, groupFeedHref } from '../lib/feedLink';
+import { labeledAt, namesWidth, navRoom, type NavChip, type NavLevel } from '../lib/navRoom';
 
 /** `menu`: Dein Konto, dort ist der Burger markiert (Daria, 2026-11-11) */
 export type TabKey = 'feed' | 'reise' | 'chat' | 'menu';
@@ -103,22 +104,32 @@ function MobileTabBar({ active, onFeedPress, onMenuPress, onCreatePress, routine
   const quickGroup = chosen?.kind === 'group' ? groups.find((g) => g.id === chosen.id) : undefined;
   const quick = chosen?.kind === 'group' && !quickGroup ? null : chosen;
   const quickOn = !!quick && !!here && quick.kind === here.kind && quick.id === here.id;
-  // Namen wie „Feed“ oder „Menü“ nur, wenn der Platz reicht (Daria, 01.12.2026). Gemessen, nicht nach fester Breite:
-  // Die Leiste merkt sich je Aufbau ihre Breite mit Namen und lässt sie weg, solange diese breiter ist als der Platz.
-  // Reicht der Platz auch ohne Namen nicht, wird sie eng (`tight`, Daria, 02.12.2026: „nicht auf jedem Handy genug
-  // Platz“, am Platz der beiden ausgewählten Icons sparen): Plus und Kamera so breit wie hoch, die Knöpfe 44 breit
-  // (Mindestgröße zum Tippen), engere Abstände, die Leiste darf bis 8 an den Rand.
-  // Gespart wird in Stufen, nur so viel wie fehlt (Daria, 02.12.2026: „Hier wäre ja noch Platz, Kamera ist viel zu
-  // gedrängt“): erst wird die Hauptaktion (Plus oder Kamera) schmaler, bis sie so breit wie hoch ist. Fehlt dann noch
-  // Platz, wird die ganze Leiste eng.
-  const { over, onWrapLayout, onBarLayout } = useNameRoom(`${active}|${routineActive}|${plusOn}|${routineOn}|${quick?.kind ?? ''}|${appLook.look}`);
+  // Volle Breite, Namen wie „Feed“ oder „Menü“ nur, wenn der Platz reicht (Daria, 01.12.2026 und 02.12.2026: „Volle
+  // Breite, wenn Platz dann mit Beschriftung“). Gemessen, nicht nach fester Breite, in Stufen (lib/navRoom.ts): Namen
+  // an allen Icons, nur am gewählten, keine. Der Rest verteilt sich auf die Abstände.
+  // Reicht der Platz auch ohne Namen nicht, wird gespart, nur so viel wie fehlt (Daria, 02.12.2026: „Hier wäre ja
+  // noch Platz, Kamera ist viel zu gedrängt“, „nicht auf jedem Handy genug Platz“): erst wird die Hauptaktion (Plus
+  // oder Kamera) schmaler, bis sie so breit wie hoch ist. Fehlt dann noch Platz, wird die ganze Leiste eng (`tight`):
+  // Knöpfe 44 breit (Mindestgröße zum Tippen), engere Abstände.
+  const compactBase = plusOn || (navBar.compactWithCamera && feedOn) || !!quick;
+  const restW = compactBase ? ITEM_W_SMALL : ITEM_W;
+  const named: NamedTab[] = [
+    ...(routineOn ? [{ key: 'calendar', name: t('Routine'), base: size.icon, selected: routineActive, can: !plusOn }] : []),
+    { key: 'feed', name: t('Feed'), base: size.icon, selected: feedOn, can: true },
+    { key: 'chat', name: t('Chats'), base: navBar.icon.message, selected: chatOn, can: true },
+    ...(quick ? [{ key: 'quick', name: quickName(quick), base: size.icon, selected: quickOn, can: true }] : []),
+    { key: 'menu', name: t('Menü'), base: navBar.icon.burger, selected: menuOn, can: true },
+  ];
+  const gaps = named.length - 1;
+  const room = useNavRoom(`${active}|${routineActive}|${plusOn}|${routineOn}|${quick?.kind ?? ''}|${appLook.look}`, named, restW, gaps);
+  const { over, level, spread } = room;
   const fits = over === undefined;
   const mainShown = plusOn || feedOn;
   const mainSave = mainShown ? navBar.main.width - ITEM_H : 0;
   const tight = over !== undefined && over > mainSave;
   const mainW = tight ? ITEM_H : over !== undefined && mainShown ? navBar.main.width - over : navBar.main.width;
-  const compact = plusOn || (navBar.compactWithCamera && feedOn) || !!quick || tight;
-  const barGap = tight ? TIGHT_GAP : BAR_GAP;
+  const compact = compactBase || tight;
+  const barGap = (tight ? TIGHT_GAP : BAR_GAP) + (fits ? spread : 0);
   const open = useRef(new Animated.Value(compact ? 1 : 0)).current;
   const plusOpen = useRef(new Animated.Value(plusOn ? 1 : 0)).current;
   useEffect(() => {
@@ -171,7 +182,7 @@ function MobileTabBar({ active, onFeedPress, onMenuPress, onCreatePress, routine
     role,
     selected,
     name,
-    labeled = selected,
+    labeled = true,
     ...a11y
   }: {
     key: string;
@@ -197,7 +208,8 @@ function MobileTabBar({ active, onFeedPress, onMenuPress, onCreatePress, routine
       ) : (
         symbol
       );
-    const withName = navBar.selection === 'tint' && labeled && !!name && fits;
+    // Name auf dieser Stufe der Raumregel; `labeled` = false: dieser Knopf trägt gerade nie einen Namen
+    const withName = !!name && fits && labeledAt(level, { selected, can: labeled });
     const pressable = (
       <Pressable
         key={key}
@@ -213,7 +225,7 @@ function MobileTabBar({ active, onFeedPress, onMenuPress, onCreatePress, routine
         ]}
       >
         {withName ? <Animated.View style={{ transform: [{ scale: selectedScale }] }}>{glyph}</Animated.View> : glyph}
-        {withName ? <Text style={[styles.label, { color: role }]}>{name}</Text> : null}
+        {withName ? <Text style={[styles.label, { color: selected ? role : color.nav.icon }]}>{name}</Text> : null}
       </Pressable>
     );
     if (withName) return pressable;
@@ -239,7 +251,7 @@ function MobileTabBar({ active, onFeedPress, onMenuPress, onCreatePress, routine
     selected: routineActive,
     name: t('Routine'),
     // Mit Plus daneben ohne Namen
-    labeled: routineActive && !plusOn,
+    labeled: !plusOn,
     accessibilityRole: 'tab',
     accessibilityLabel: t('Routine'),
     onPress: () => {
@@ -357,8 +369,9 @@ function MobileTabBar({ active, onFeedPress, onMenuPress, onCreatePress, routine
     : null;
 
   return (
-    <View style={[styles.wrap, { bottom: tabBarBottom(insets.bottom) }]} pointerEvents="box-none" onLayout={onWrapLayout}>
-      <View style={[styles.bar, tight && styles.barTight]} accessibilityRole="tablist" onLayout={onBarLayout}>
+    <View style={[styles.wrap, { bottom: tabBarBottom(insets.bottom) }]} pointerEvents="box-none" onLayout={room.onWrapLayout}>
+      <View style={[styles.bar, tight && styles.barTight]} onLayout={(e) => setBarWidth(e.nativeEvent.layout.width)}>
+        <View style={[styles.row, { gap: barGap }]} accessibilityRole="tablist" onLayout={room.onRowLayout(tight ? space[4] : space[6])}>
         {/* Kalender ganz links öffnet die Routine (Daria, 2026-11-12). Nur, wenn die Routine eingeschaltet ist. */}
         {routineOn ? group(routineActive, color.nav.calendar, <>{calendar}{plus}</>, undefined, plusUnder, true) : null}
         {/* Kamera rechts neben dem Kalender, das Herz (Feed) danach (Daria, 2026-11-12) */}
@@ -366,7 +379,17 @@ function MobileTabBar({ active, onFeedPress, onMenuPress, onCreatePress, routine
         {group(chatOn, color.nav.chat, chat, color.nav.markerChat)}
         {quickTab ? group(quickOn, color.nav.menu, quickTab) : null}
         {group(menuOn, color.nav.menu, menu)}
+        </View>
       </View>
+      {/* Unsichtbar: jeder Knopf mit Namen, so breit, wie er mit Namen wäre. Daraus rechnet die Raumregel. */}
+      {named.map((n) => (
+        <View key={n.key} style={styles.measure} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" onLayout={room.onChipLayout(n)}>
+          <View style={[styles.item, styles.itemLabeled]}>
+            <Icon name="feed" size={navSize(n.base, n.selected)} color="transparent" />
+            <Text style={styles.label}>{n.name}</Text>
+          </View>
+        </View>
+      ))}
     </View>
   );
 }
@@ -405,48 +428,66 @@ export const quickLabel = (q: QuickAccess, groups: readonly { id: string; name: 
   return q.kind === 'showcase' ? t('Dein Schaufenster') : q.kind === 'card' ? t('Digitale Visitenkarte') : t('Deine Visitenkarte');
 };
 
+/** Knopf der Leiste, der einen Namen tragen kann */
+type NamedTab = { key: string; name: string; base: number; selected: boolean; can: boolean };
+
 /**
- * Passen die Namen in die Leiste? `key` beschreibt den Aufbau (gewählter Tab, Plus, Schnellzugriff, Look). Gemessen
- * wird die Leiste mit Namen, erst wenn sie 300 ms lang still steht, damit ein Zwischenstand der Federn nicht zählt.
- * Ohne Messung zeigt die Leiste die Namen. Platz ist die Breite des Bildschirms ohne die Ränder von 16 px.
- * Passt sie ohne Namen immer noch nicht, sagt `over`, wie viel fehlt (ganze Punkte). Gemessen wird ohne Namen nur
- * einmal je Aufbau, sonst misst die Leiste ihre eigene Einsparung nach und schwankt.
+ * Gemessenes über Aufbauten und Seiten hinweg (2026-12-02): Jede Seite hat ihre eigene Leiste. Ohne Gedächtnis
+ * zeigte jede neue Seite die Leiste erst ohne Namen und dann mit.
  */
-function useNameRoom(key: string) {
-  const [room, setRoom] = useState(0);
-  const [needs, setNeeds] = useState<Record<string, number>>({});
-  const [plainNeeds, setPlainNeeds] = useState<Record<string, number>>({});
+const plainCache = new Map<string, number>();
+const chipCache = new Map<string, number>();
+let roomCache = 0;
+const chipKey = (n: NamedTab) => `${appLook.look}|${n.key}|${n.selected}|${n.name}`;
+
+/**
+ * Raumregel der Leiste (lib/navRoom.ts). `key` beschreibt den Aufbau (gewählter Tab, Plus, Schnellzugriff, Look).
+ * Gemessen wird die Reihe der Knöpfe, erst wenn sie 300 ms lang still steht, damit ein Zwischenstand der Federn nicht
+ * zählt. Daraus wird die Breite ohne Namen und ohne verteilten Platz (`plain`) zurückgerechnet; so misst die Leiste
+ * ihre eigene Verteilung nicht nach. Solange gespart wird (`over`), wird nicht neu gemessen: Die Hauptaktion ist dann
+ * schmaler, und die Leiste würde ihre eigene Einsparung nachmessen. Die Knöpfe mit Namen misst je ein unsichtbares
+ * Abbild. Platz ist die Breite des Bildschirms ohne die Ränder von 16 px.
+ */
+function useNavRoom(key: string, named: NamedTab[], restW: number, gaps: number) {
+  const [, rerender] = useState(0);
+  const bump = () => rerender((n) => n + 1);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
-  const need = needs[key];
-  const fits = !room || need === undefined || need <= room + 0.5;
-  const plain = plainNeeds[key];
-  const over = !fits && plain !== undefined && plain > room + 0.5 ? Math.ceil(plain - room) : undefined;
+  const widths = named.map((n) => chipCache.get(chipKey(n)));
+  const chips: NavChip[] = named.map((n, i) => ({ selected: n.selected, can: n.can, delta: (widths[i] ?? restW) - restW }));
+  const plain = plainCache.get(key);
+  const ready = plain !== undefined && roomCache > 0 && widths.every((w) => w !== undefined);
+  const result = ready ? navRoom(plain, roomCache, chips, gaps) : { level: 'none' as NavLevel, spread: 0, over: undefined };
+  // Was gerade gezeichnet ist, um aus der Messung `plain` zurückzurechnen
+  const applied = useRef(result);
+  applied.current = result;
   const onWrapLayout = (e: LayoutChangeEvent) => {
     const w = Math.round(e.nativeEvent.layout.width - 2 * space[16]);
-    if (w > 0 && w !== room) setRoom(w);
+    if (w > 0 && w !== roomCache) {
+      roomCache = w;
+      bump();
+    }
   };
-  // Letzte gemessene Breite: Ohne Namen ändert sich die Breite oft nicht, dann meldet onLayout nichts Neues
-  const width = useRef(0);
-  const onBarLayout = (e: LayoutChangeEvent) => {
-    width.current = Math.ceil(e.nativeEvent.layout.width);
-    setBarWidth(e.nativeEvent.layout.width);
-    if (!fits && plain !== undefined) return;
-    const w = width.current;
-    const save = fits ? setNeeds : setPlainNeeds;
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => save((n) => (n[key] === w ? n : { ...n, [key]: w })), 300);
-  };
-  // Namen gerade weggefallen: die Breite ohne Namen messen, auch wenn die Leiste gleich breit bleibt
-  useEffect(() => {
-    if (fits || plain !== undefined) return;
+  const onRowLayout = (padH: number) => (e: LayoutChangeEvent) => {
+    const rowW = e.nativeEvent.layout.width;
     clearTimeout(timer.current);
     timer.current = setTimeout(() => {
-      const w = width.current;
-      if (w > 0) setPlainNeeds((n) => (n[key] === undefined ? { ...n, [key]: w } : n));
+      const a = applied.current;
+      if (a.over !== undefined) return;
+      const w = Math.ceil(rowW - a.spread * gaps - namesWidth(a.level, chips) + 2 * padH + 2 * stroke.ultraThin);
+      if (Math.abs((plainCache.get(key) ?? -1) - w) < 1) return;
+      plainCache.set(key, w);
+      bump();
     }, 300);
-  }, [fits, plain, key]);
-  return { over: fits ? undefined : (over ?? 0), onWrapLayout, onBarLayout };
+  };
+  const onChipLayout = (n: NamedTab) => (e: LayoutChangeEvent) => {
+    const w = Math.ceil(e.nativeEvent.layout.width);
+    const k = chipKey(n);
+    if (chipCache.get(k) === w) return;
+    chipCache.set(k, w);
+    bump();
+  };
+  return { ...result, onWrapLayout, onRowLayout, onChipLayout };
 }
 
 /** Kamera oben rechts: bleibt beim Scrollen stehen und erstellt eine Challenge. */
@@ -582,11 +623,12 @@ export const TAB_BAR_HEIGHT = 48 + 2 * space[6] + 2;
 export const CAMERA_W = 76;
 
 const styles = themed(() => StyleSheet.create({
-  wrap: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
+  // Am Handy volle Breite mit 16 Rand (Daria, 2026-12-02)
+  wrap: { position: 'absolute', left: 0, right: 0, paddingHorizontal: space[16] },
   bar: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: BAR_GAP,
+    justifyContent: 'center',
     padding: space[6],
     borderRadius: radius.full,
     // Aubergine statt Grau (Daria, 2026-11-12)
@@ -594,7 +636,11 @@ const styles = themed(() => StyleSheet.create({
     borderWidth: stroke.ultraThin,
     borderColor: color.line.hairline,
   },
-  barTight: { gap: TIGHT_GAP, paddingHorizontal: space[4] },
+  barTight: { paddingHorizontal: space[4] },
+  // Knöpfe in einer Reihe, mittig in der Leiste; Abstand aus der Raumregel
+  row: { flexDirection: 'row', alignItems: 'center', flexShrink: 0 },
+  // Unsichtbares Abbild eines Knopfs mit Namen
+  measure: { position: 'absolute', left: 0, top: 0, opacity: 0, flexDirection: 'row' },
   item: {
     flex: 1,
     borderRadius: radius.full,
