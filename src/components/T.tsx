@@ -18,12 +18,16 @@ type Props = TextProps & {
   noTranslate?: boolean;
 };
 
-/** Karla läuft enger (Daria, 2026-11-11): −0,4 als Standard, wenn der Stil keinen eigenen Abstand setzt */
+/**
+ * Karla läuft enger (Daria, 2026-11-11): −0,4 als Standard, wenn der Stil keinen eigenen Abstand setzt. Auch für
+ * `Animated.Text`, das nicht über `Text` läuft (2026-12-02: Im Umschalter war die gemessene Breite sonst schmaler als
+ * die gezeichnete, und in Mono wurde der gewählte Reiter gekürzt).
+ */
 const KARLA_SPACING = -0.4;
-function withKarlaSpacing(style: TextProps['style']): TextProps['style'] {
-  const flat = StyleSheet.flatten(style);
+export function withKarlaSpacing<S>(style: S): S {
+  const flat = StyleSheet.flatten(style as TextProps['style']);
   if (!flat?.fontFamily?.startsWith('Karla') || flat.letterSpacing != null) return style;
-  return [style, { letterSpacing: KARLA_SPACING }];
+  return [style, { letterSpacing: KARLA_SPACING }] as S;
 }
 
 /**
