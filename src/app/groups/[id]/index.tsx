@@ -7,7 +7,7 @@ import { Button } from '../../../components/Button';
 import { FieldGroup, Notice, SettingsSections } from '../../../components/Content';
 import { SWITCH_ROW_PADDING, SwitchRow, TextField } from '../../../components/Form';
 import { useCallback, useState } from 'react';
-import { GroupInvite } from '../../../components/GroupInvite';
+import { InviteFan } from '../../../components/InviteFan';
 import { SubScreen } from '../../../components/Screen';
 import { ShowcaseLink } from '../../../components/ShowcaseLink';
 import { ShowcaseCardSwitch } from '../../../components/showcase/ShowcaseFunctions';
@@ -253,8 +253,13 @@ export default function GroupDetail() {
       {/* Schaufenster, erstmal nur für Moderatorinnen (Daria, 2026-11-10) */}
       <ShowcaseLink group={group} isFounder={isFounder} />
 
-      <GroupInvite heading group={group} />
+      {/* Einladen als Fan wie im leeren Gruppenfeed, mit der Überschrift der früheren Einladungsseite (Daria, 02.12.2026) */}
+      <FieldGroup heading label="Freunde und Familie einladen">
+        <InviteFan group={group} inColumn />
+      </FieldGroup>
 
+      {/* Eigener Abschnitt, 40 Abstand wie zwischen allen Abschnitten (SettingsSections): Direkt unter dem Fan sähe er
+          aus wie dessen nächster Knopf (Daria, 02.12.2026: „gehört's jetzt zum Fan oder nicht – unklar“) */}
       <Button
         label={isFounder && group.members.length === 1 ? 'Gruppe auflösen' : 'Gruppe verlassen'}
         variant="danger"

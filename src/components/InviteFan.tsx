@@ -6,7 +6,7 @@ import { inviteLink, inviteMessage, MAX_MEMBERS } from '../data/groups';
 import type { Group } from '../data/types';
 import { t } from '../data/texts';
 import { shareText } from '../lib/share';
-import { themed, color, space, text } from '../theme/tokens';
+import { themed, color, text } from '../theme/tokens';
 import { useDesktop } from '../theme/layout';
 import { Fan, type FanPanel } from './Fan';
 import { CopyField } from './Form';
@@ -20,9 +20,12 @@ type Panel = 'qr' | 'code';
  * „Einladen“ in die Gruppe als Fan (Daria, 02.12.2026: „Einladen genauso als Fan bauen, gleiches UI pattern?“), wie
  * das Teilen der Digitalen Visitenkarte. Der Hauptknopf öffnet nur. Reihenfolge wie dort: Teilen über andere Apps
  * direkt über dem Hauptknopf, dann QR-Code, Passcode, zuletzt „Link kopieren“. QR-Code und Passcode klappen als
- * Kasten im Fan auf, mit X oben rechts. Am Desktop beim Öffnen schon aufgefächert, 320 breit und mittig.
+ * Kasten im Fan auf, mit X oben rechts. Am Desktop beim Öffnen schon aufgefächert, 320 breit.
+ * Steht im leeren Gruppenfeed mittig unter dem Kater, auf der Gruppenseite und unter „In die Gruppe einladen“ im
+ * Schaufenster in der Spalte der Seite (`inColumn`): am Handy über die ganze Breite, am Desktop an der linken Linie wie
+ * alle Knöpfe einer Spalte (Daria, 02.12.2026: ein Bauteil fürs Einladen, nicht Fan und Liste nebeneinander).
  */
-export function InviteFan({ group }: { group: Group }) {
+export function InviteFan({ group, inColumn = false }: { group: Group; inColumn?: boolean }) {
   const { desktop } = useDesktop();
   const [open, setOpen] = useState(desktop);
   const [panel, setPanel] = useState<Panel | null>(null);
@@ -35,7 +38,7 @@ export function InviteFan({ group }: { group: Group }) {
   }, [panel]);
 
   if (group.members.length >= MAX_MEMBERS) {
-    return <Text style={styles.meta}>{t('Die Gruppe ist voll. Mehr als {MAX_MEMBERS} Mitglieder geht nicht.', { MAX_MEMBERS })}</Text>;
+    return <Text style={[styles.meta, inColumn && styles.metaStart]}>{t('Die Gruppe ist voll. Mehr als {MAX_MEMBERS} Mitglieder geht nicht.', { MAX_MEMBERS })}</Text>;
   }
   const link = inviteLink(group.inviteCode);
   const pick = (run: () => void) => () => {
@@ -69,7 +72,7 @@ export function InviteFan({ group }: { group: Group }) {
   };
 
   return (
-    <View ref={ref} collapsable={false} style={styles.column}>
+    <View ref={ref} collapsable={false} style={inColumn ? (desktop ? styles.deskColumn : styles.fullWidth) : styles.column}>
       <Fan
         label={copied ? t('Link kopiert') : t('Einladen')}
         open={open}
@@ -98,7 +101,10 @@ export function InviteFan({ group }: { group: Group }) {
 
 const styles = themed(() => StyleSheet.create({
   // Wie der Fan der Visitenkarte am Desktop: 320 breit, mittig
-  column: { width: 320, maxWidth: '100%', alignSelf: 'center', gap: space[16] },
+  column: { width: 320, maxWidth: '100%', alignSelf: 'center' },
+  deskColumn: { width: 320, maxWidth: '100%', alignSelf: 'flex-start' },
+  fullWidth: { alignSelf: 'stretch' },
   body: { ...text.body, color: color.text.primary },
   meta: { ...text.caption, color: color.text.secondary, textAlign: 'center' },
+  metaStart: { textAlign: 'left' },
 }));
