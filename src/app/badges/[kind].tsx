@@ -21,7 +21,9 @@ export default function BadgeDetailScreen() {
   useLook();
   const goBack = useGoBack();
   const router = useRouter();
-  const { kind: raw } = useLocalSearchParams<{ kind: string }>();
+  // `von=me`: geöffnet aus „Was Du so machst“ (Daria, 2026-12-02: wichtigste Aktion ist dann der Weg zurück)
+  const { kind: raw, von } = useLocalSearchParams<{ kind: string; von?: string }>();
+  const fromMe = von === 'me';
   const kind = (BADGES.some((b) => b.kind === raw) ? raw : 'pionier') as BadgeKind;
   const { mine, update } = useMyBadges();
   const own = mine?.badges.find((b) => b.badge === kind);
@@ -39,10 +41,12 @@ export default function BadgeDetailScreen() {
       navigation="back"
       onLeadingPress={goBack}
       actions={
-        own ? (
+        own || fromMe ? (
           <>
-            {own.selected ? null : <Button label="Am Avatar zeigen" onPress={choose} />}
-            <Button label="Ein- und ausblenden" variant="ghost" onPress={() => router.push({ pathname: '/account/profile', params: { abschnitt: 'abzeichen' } })} />
+            {own && !own.selected ? <Button label="Am Avatar zeigen" onPress={choose} /> : null}
+            {/* Aus „Was Du so machst“ steht der Weg zurück vor „Ein- und ausblenden“ (Daria, 2026-12-02) */}
+            {fromMe ? <Button label="Zurück zu „Was Du so machst“" variant={own && !own.selected ? 'secondary' : 'primary'} icon="this-way" iconFlip onPress={goBack} /> : null}
+            {own ? <Button label="Ein- und ausblenden" variant="ghost" onPress={() => router.push({ pathname: '/account/profile', params: { abschnitt: 'abzeichen' } })} /> : null}
           </>
         ) : undefined
       }
