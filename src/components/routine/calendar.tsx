@@ -824,7 +824,8 @@ export function ShortList({ list, events, saved, stacked = false }: { list: Remi
           const items = shortItems(day, today, list, events, saved);
           // Mit Datum, auch bei Heute und Morgen (Daria, 2026-12-01: „Hier bitte auch das Datum von heute und morgen
           // anzeigen jedenfalls um Mitternacht“)
-          const label = day === today ? t('Heute') : day === days[1] ? t('Morgen') : longWeekday(day);
+          // In der Kachel der Wochentag kurz („Fr.“), damit das Datum daneben passt
+          const label = day === today ? t('Heute') : day === days[1] ? t('Morgen') : stacked ? longWeekday(day) : shortWeekday(day);
           const shown = items.slice(0, SHORT_ITEMS);
           const more = items.length - shown.length;
           const quiet = [styles.shortText, styles.shortEmpty, on && styles.shortTextOn];
@@ -836,8 +837,9 @@ export function ShortList({ list, events, saved, stacked = false }: { list: Remi
               accessibilityState={{ selected: on }}
               style={({ pressed }) => [styles.shortTile, stacked && styles.shortTileStacked, on ? styles.shortTileOn : styles.shortTileOff, pressed && styles.pressed]}
             >
-              <View style={stacked && styles.shortHeadStacked}>
-                <Text noTranslate style={[styles.shortLabel, on && styles.shortTextOn]} numberOfLines={1}>
+              {/* Datum neben dem Namen des Tages (Daria, 2026-12-02: „datum neben heute“) */}
+              <View style={styles.shortHead}>
+                <Text noTranslate style={[styles.shortLabel, !stacked && styles.shortLabelTile, on && styles.shortTextOn]} numberOfLines={1}>
                   {label}
                 </Text>
                 <Text noTranslate style={[styles.shortDate, on && styles.shortTextOn]} numberOfLines={1}>
@@ -889,6 +891,12 @@ const SHORT_ITEMS = 2;
 const longWeekday = (day: string) => {
   const [y, m, d] = day.split('-').map(Number);
   return new Intl.DateTimeFormat(localeTag(), { weekday: 'long' }).format(new Date(y, m - 1, d));
+};
+
+/** „Fr.“ */
+const shortWeekday = (day: string) => {
+  const [y, m, d] = day.split('-').map(Number);
+  return new Intl.DateTimeFormat(localeTag(), { weekday: 'short' }).format(new Date(y, m - 1, d));
 };
 
 /** „04.12.“ */
