@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import type { Showcase } from '../../data/showcase';
 import { themed, space } from '../../theme/tokens';
-import { Fan } from '../Fan';
+import { Dropdown } from '../Dropdown';
 
 /**
  * Wechsel zwischen den eigenen Schaufenstern (Daria, 01.12.2026: „Ich habe mehrere Schaufenster, da mehrere Gruppen,
@@ -31,8 +31,8 @@ export function ShowcaseSwitch({
   return (
     <View style={styles.row}>
       {switchable ? (
-        // Die Liste liegt in der aufgeklappten Pille (Fan), die übrigen Pillen rücken darunter (Daria, 01.12.2026)
-        <Fan
+        // Die Liste liegt in der aufgeklappten Pille (Dropdown), die übrigen Pillen rücken darunter (Daria, 01.12.2026)
+        <Dropdown
           open={open}
           onToggle={() => setOpen((o) => !o)}
           showLabel="Andere Schaufenster zeigen"

@@ -12,7 +12,7 @@ import { handBoxPath, handShapePath } from './handShape';
  */
 /**
  * `pillHeight`: Ist die Fläche höher, wächst die Form als Kasten nach unten weiter und behält oben die Ecken einer
- * Pille dieser Höhe (aufgeklappte Liste, `Fan`).
+ * Pille dieser Höhe (aufgeklappte Liste, `Dropdown`).
  */
 export function HandOutline({ line, width, fill, pillHeight }: { line?: string; width: number; fill?: string; pillHeight?: number }) {
   const [box, setBox] = useState<{ w: number; h: number } | null>(null);
