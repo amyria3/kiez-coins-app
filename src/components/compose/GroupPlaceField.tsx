@@ -19,9 +19,12 @@ export function usePublicGroup(groupId: string | undefined): boolean {
   useEffect(() => {
     if (!groupId || mode !== 'live') return setIsPublic(false);
     let alive = true;
-    showcaseOfGroup(groupId).then((s) => {
-      if (alive) setIsPublic(!!s && s.visibility === 'public' && s.switches.online);
-    });
+    showcaseOfGroup(groupId).then(
+      (s) => {
+        if (alive) setIsPublic(!!s && s.visibility === 'public' && s.switches.online);
+      },
+      () => alive && setIsPublic(false),
+    );
     return () => {
       alive = false;
     };

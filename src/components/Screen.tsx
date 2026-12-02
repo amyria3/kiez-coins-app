@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, LayoutAnimation, PanResponder, Platform, Pressable, ScrollView, StyleSheet, View, type ImageSourcePropType } from 'react-native';
+import { Animated, Easing, LayoutAnimation, PanResponder, Platform, Pressable, ScrollView, StyleSheet, TextInput, View, type ImageSourcePropType } from 'react-native';
 import { BlurView } from 'expo-blur';
 import { Image } from 'expo-image';
 import { StatusBar } from 'expo-status-bar';
@@ -11,6 +11,7 @@ import { appLook } from '../theme/look';
 import { useAppDimensions, useDesktop, usePageGutter, useReachesEdge } from '../theme/layout';
 import { useDesktopContentWidth } from './DesktopNav';
 import { ActionBar } from './ActionBar';
+import { EditButton } from './ActionMenu';
 import { DesktopAside } from './DesktopAside';
 import { CrownIcon, type CatMood } from './icons/Brand';
 import { KaterMessage } from './KaterMessage';
@@ -44,7 +45,12 @@ type SubScreenProps = {
   tabBar?: ReactNode;
   /** Eigenes Motiv im Seitenkopf statt des Katers, nur in Looks mit Illustration im Kopf */
   motif?: PageMotif;
+  /** Überschrift direkt umbenennen: Stift nach dem Titel, Tippen macht die Überschrift zum Eingabefeld */
+  rename?: PageRename;
 };
+
+/** Stift = direkt bearbeiten (Daria, 2026-12-02, Gruppe: „Stift hier“). Speichert beim Verlassen oder mit Enter, Esc bricht ab. */
+export type PageRename = { label: string; maxLength: number; onSave: (value: string) => void };
 
 /**
  * Aufbau aller Unterseiten aus Figma: NavigationBar (fest), Inhalt in `scroll-y-auto`
@@ -92,7 +98,8 @@ function PageHeadAside({ motif }: { motif?: PageMotif }) {
   );
 }
 
-export function PageHead({ title, note, fixed, motif, inset: insetProp }: { title: string; note?: string; fixed?: boolean; motif?: PageMotif; inset?: number }) {
+export function PageHead({ title, note, fixed, motif, inset: insetProp, rename }: { title: string; note?: string; fixed?: boolean; motif?: PageMotif; inset?: number; rename?: PageRename }) {
+  const [draft, setDraft] = useState<string | null>(null);
   const gutter = usePageGutter();
   // Ab 1200 px steht das Bild in der rechten Spalte, nicht im Kopf
   const { desktop, wideNav } = useDesktop();
@@ -124,15 +131,46 @@ export function PageHead({ title, note, fixed, motif, inset: insetProp }: { titl
           <KaterCircle size={whole ? (veryLong ? 132 : 170) : veryLong ? 112 : long ? 170 : 190} glass={color.bg.screen} />
         </View>
       )}
-      <Text noTranslate style={[styles.pageHeadTitle, long && styles.pageHeadTitleLong, veryLong && styles.pageHeadTitleVeryLong]} accessibilityRole="header">
-        {lines.join('\n')}
-      </Text>
+      {draft !== null && rename ? (
+        <TextInput
+          autoFocus
+          accessibilityLabel={t(rename.label)}
+          value={draft}
+          onChangeText={setDraft}
+          maxLength={rename.maxLength}
+          returnKeyType="done"
+          onSubmitEditing={(e) => e.currentTarget?.blur?.()}
+          onKeyPress={(e) => {
+            if ((e.nativeEvent as { key?: string }).key === 'Escape') setDraft(null);
+          }}
+          onBlur={() => {
+            const next = draft.trim();
+            setDraft(null);
+            if (next && next !== title) rename.onSave(next);
+          }}
+          style={[styles.pageHeadTitle, styles.pageHeadInput, long && styles.pageHeadTitleLong, veryLong && styles.pageHeadTitleVeryLong]}
+        />
+      ) : rename ? (
+        // Der Stift steht auf der letzten Zeile der Überschrift, mittig zu ihrer Zeilenhöhe
+        <View style={styles.pageHeadRow}>
+          <Text noTranslate style={[styles.pageHeadTitle, styles.pageHeadShrink, long && styles.pageHeadTitleLong, veryLong && styles.pageHeadTitleVeryLong]} accessibilityRole="header">
+            {lines.join('\n')}
+          </Text>
+          <View style={[styles.pageHeadAfter, { height: (veryLong ? text.pageTitleVeryLong : long ? text.pageTitleLong : text.pageTitle).lineHeight }]}>
+            <EditButton ink={color.text.primary} label={rename.label} onPress={() => setDraft(title)} />
+          </View>
+        </View>
+      ) : (
+        <Text noTranslate style={[styles.pageHeadTitle, long && styles.pageHeadTitleLong, veryLong && styles.pageHeadTitleVeryLong]} accessibilityRole="header">
+          {lines.join('\n')}
+        </Text>
+      )}
       {note ? <Text noTranslate style={styles.pageHeadNote}>{note}</Text> : null}
     </View>
   );
 }
 
-export function SubScreen({ title, subtitle, navigation, onLeadingPress, actions, children, header, trailing, tabBar, motif }: SubScreenProps) {
+export function SubScreen({ title, subtitle, navigation, onLeadingPress, actions, children, header, trailing, tabBar, motif, rename }: SubScreenProps) {
   const insets = useSafeAreaInsets();
   const gutter = usePageGutter();
   const { desktop: deskActions } = useDesktop();
@@ -162,7 +200,7 @@ export function SubScreen({ title, subtitle, navigation, onLeadingPress, actions
             if (y > 2 !== scrolled) setScrolled(y > 2);
           }}
         >
-          {!header && title ? <PageHead title={t(title)} note={subtitle ? t(subtitle) : undefined} motif={motif} /> : null}
+          {!header && title ? <PageHead title={t(title)} note={subtitle ? t(subtitle) : undefined} motif={motif} rename={rename} /> : null}
           {children}
           {/* Am Desktop steht die Hauptaktion direkt unter dem Inhalt, nicht unten am Fensterrand: Sonst liegt zwischen
               Formular und Knopf eine leere Fläche (Daria, 2026-11-29). Muster für den Daumen gibt es nur am Handy. */}
@@ -770,6 +808,11 @@ const styles = themed(() => StyleSheet.create({
   pageHeadMotif: { position: 'absolute', right: -36, bottom: space[16], transform: [{ rotate: '-10deg' }] },
   pageHeadCat: { position: 'absolute', right: -52, bottom: space[12], transform: [{ rotate: '-8deg' }] },
   pageHeadTitle: { ...text.pageTitle, color: color.text.primary },
+  pageHeadRow: { flexDirection: 'row', alignItems: 'flex-end', gap: space[8] },
+  pageHeadShrink: { flexShrink: 1 },
+  pageHeadAfter: { justifyContent: 'center' },
+  // Eingabefeld in der Schrift der Überschrift; die Linie darunter zeigt, dass jetzt geschrieben wird
+  pageHeadInput: { padding: 0, marginBottom: -1, borderBottomWidth: 1, borderBottomColor: color.text.primary, outlineStyle: 'none' } as object,
   pageHeadTitleLong: { ...text.pageTitleLong },
   pageHeadTitleVeryLong: { ...text.pageTitleVeryLong },
   pageHeadNote: { ...text.label, color: color.text.secondary, marginTop: space[8] },

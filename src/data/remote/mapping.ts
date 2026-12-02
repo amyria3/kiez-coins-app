@@ -216,8 +216,9 @@ export function errorText(error: unknown): string {
     return withDetail(sentence, e);
   }
   if (/fetch|network/i.test(e?.message ?? '')) return t('Keine Verbindung. Prüfe Dein Internet und versuche es noch mal.');
-  // Unbekannter Fehler
-  return withDetail(t('Da ist etwas schiefgegangen. Versuche es bitte noch mal.'), e);
+  // Unbekannter Fehler: liegt bei uns, nicht bei der Person. Kein „Versuche es noch mal“, sonst lädt sie zwanzigmal
+  // (Daria, 2026-12-02). Der technische Grund steht darunter.
+  return withDetail(t('Da ist bei uns etwas schiefgegangen. Der Grund steht darunter.'), e);
 }
 
 export function check<T extends { error: unknown }>(result: T): T {

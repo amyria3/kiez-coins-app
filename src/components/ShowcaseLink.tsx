@@ -11,6 +11,7 @@ import { Text } from './T';
 import { createShowcase, groupShowcaseOn, showcaseOfGroup, useShowcaseEnabled, type Showcase } from '../data/showcase';
 import type { Group } from '../data/types';
 import { t } from '../data/texts';
+import { errorText } from '../data/remote';
 import { themed, color, radius, space, text, groundStyle } from '../theme/tokens';
 
 /**
@@ -21,8 +22,10 @@ import { themed, color, radius, space, text, groundStyle } from '../theme/tokens
 export function ShowcaseLink({ group, isFounder }: { group: Group; isFounder: boolean }) {
   const enabled = useShowcaseEnabled(group.id);
   const router = useRouter();
-  // undefined: lädt oder keins, null: Fehler
-  const [showcase, setShowcase] = useState<Showcase | undefined | null>(undefined);
+  // undefined: lädt oder keins
+  const [showcase, setShowcase] = useState<Showcase | undefined>(undefined);
+  // Grund, wenn das Laden scheitert (Daria, 2026-12-02: kein „Versuche es gleich noch mal“, wenn es an uns liegt)
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [loaded, setLoaded] = useState(false);
   // Schalter der Gruppe; undefined: keine Antwort, dann gilt `enabled`
   const [groupOn, setGroupOn] = useState<boolean | undefined>(undefined);
@@ -33,20 +36,27 @@ export function ShowcaseLink({ group, isFounder }: { group: Group; isFounder: bo
   useFocusEffect(
     useCallback(() => {
       if (!enabled || group.showcaseOn === false) return;
-      Promise.all([showcaseOfGroup(group.id), groupShowcaseOn(group.id)]).then(([s, on]) => {
-        setShowcase(s);
-        setGroupOn(on);
-        setLoaded(true);
-      });
+      Promise.all([showcaseOfGroup(group.id), groupShowcaseOn(group.id)]).then(
+        ([s, on]) => {
+          setShowcase(s);
+          setGroupOn(on);
+          setLoadError(null);
+          setLoaded(true);
+        },
+        (error) => {
+          setLoadError(errorText(error));
+          setLoaded(true);
+        },
+      );
     }, [enabled, group.id, group.showcaseOn]),
   );
 
   // Schaufenster der Gruppe ausgeschaltet (Gruppeneinstellungen, Migration 20261201001000): kein Abschnitt
   if (group.showcaseOn === false || !enabled || !loaded) return null;
-  if (showcase === null) {
+  if (loadError) {
     return (
       <FieldGroup label="Schaufenster">
-        <Notice variant="warning" message="Das Schaufenster lädt gerade nicht. Versuche es gleich noch mal." />
+        <Notice variant="warning" message={loadError} />
       </FieldGroup>
     );
   }
