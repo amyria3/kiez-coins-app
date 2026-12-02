@@ -1,0 +1,485 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { ActivityIndicator, Alert, StyleSheet, View } from 'react-native';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+
+import { AvatarCropper } from '../../components/AvatarCropper';
+import { Button } from '../../components/Button';
+import { FieldGroup, Notice, SettingsSections } from '../../components/Content';
+import { Dropdown } from '../../components/Dropdown';
+import { choosePhoto, EMAIL_FIELD, NAME_FIELD, PHONE_FIELD, SwitchRow, TextField } from '../../components/Form';
+import { FeedSign } from '../../components/GroupCard';
+import { BadgeButton } from '../../components/ListToggle';
+import { SubScreen } from '../../components/Screen';
+import { PageTabBar } from '../../components/TabBar';
+import { EditButton } from '../../components/ShowcaseManage';
+import { BusinessCard } from '../../components/showcase/BusinessCard';
+import { CardFanBar, useCardFan } from '../../components/showcase/CardActions';
+import { ImageSlot } from '../../components/showcase/ImageSlot';
+import { Text } from '../../components/T';
+import { PHONE_PATTERN } from '../../data/digitalCard.mjs';
+import { loadShowcase, useMyShowcases, type Showcase, type TeamCardPerson } from '../../data/showcase';
+import { useStore } from '../../data/store';
+import { PERSON_LINKS_MAX } from '../../data/teamCard.mjs';
+import { deleteCard, loadMyCard, loadMyCards, personShell, savePersonCard, setCardFromShowcase, withPerson } from '../../data/teamCards';
+import { t } from '../../data/texts';
+import type { ImageSource } from '../../data/types';
+import { feedHref } from '../../lib/feedLink';
+import { useGoBack } from '../../lib/goBack';
+import { useDesktop } from '../../theme/layout';
+import { useLook } from '../../theme/look';
+import { themed, color, space, text } from '../../theme/tokens';
+
+const isEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
+const uriOf = (photo?: ImageSource | null) =>
+  typeof photo === 'object' && photo && 'uri' in photo && typeof photo.uri === 'string' ? photo.uri : undefined;
+/** Schlüssel der Auswahl „Bezug“ für „Ohne Bezug“ */
+const NONE = '';
+
+type Form = { name: string; role: string; email: string; phone: string };
+type Frame = (children: React.ReactNode, actions?: React.ReactNode, trailing?: React.ReactNode, above?: React.ReactNode) => React.ReactElement;
+
+/**
+ * Route `visitenkarten/[id]`: eine eigene Digitale Visitenkarte, `visitenkarten/neu` legt eine an (Daria, 02.12.2026,
+ * Regel-Doc V1 bis V8, Migration 20261202000300). Die Karte gehört der Person: ohne Bezug oder zu einer Gruppe, in der
+ * sie Mitglied ist. Hat die Gruppe ein Schaufenster, gibt es der Karte den Rahmen, und nur dann gibt es „Angaben aus
+ * ‹Schaufenster› übernehmen“. Pflicht ist nur der Name. Die Adresse ist kiezcoins.de/k/<schlüssel>.
+ * `?bearbeiten=1` öffnet gleich das Formular. `?gruppe=<id>` wählt beim Anlegen den Bezug vor (aus Schaufenster und Gruppe, `schaufenster/[id]/meine-karte`).
+ * Ansicht und Formular kommen aus der früheren `schaufenster/[id]/meine-karte`, Aufbau und Abstände unverändert.
+ */
+export default function OwnCardPage() {
+  useLook();
+  const { id, gruppe, bearbeiten } = useLocalSearchParams<{ id: string; gruppe?: string; bearbeiten?: string }>();
+  const creating = id === 'neu';
+  const router = useRouter();
+  const goBack = useGoBack();
+  const { currentUserId, groups } = useStore();
+  const showcases = useMyShowcases();
+  // undefined: lädt; 'missing': Die Datenbank kennt Karten ohne Schaufenster noch nicht (Migration 20261202000300)
+  const [card, setCard] = useState<TeamCardPerson | null | 'missing' | undefined>(creating ? null : undefined);
+  // Beim Anlegen: alle eigenen Karten, damit nur freie Bezüge zur Wahl stehen (V3)
+  const [mine, setMine] = useState<TeamCardPerson[] | 'missing' | undefined>(undefined);
+  const [bezug, setBezug] = useState<string | undefined>(creating ? gruppe : undefined);
+  // `?bearbeiten=1`: gleich das Formular (aus „Visitenkarte verwalten“ in der Liste)
+  const [editing, setEditing] = useState(creating || bearbeiten === '1');
+  const fan = useCardFan();
+  const { desktop } = useDesktop();
+
+  const reload = useCallback(() => {
+    if (creating) {
+      loadMyCards(currentUserId).then((all) => setMine(all ?? 'missing'), () => setMine('missing'));
+      return;
+    }
+    loadMyCard(id, currentUserId).then(
+      (c) => setCard(c === undefined ? 'missing' : c),
+      () => setCard('missing'),
+    );
+  }, [creating, id, currentUserId]);
+  useFocusEffect(reload);
+
+  // Freie Bezüge (V3): ohne Bezug, wenn es noch keine solche Karte gibt, dazu jede Gruppe ohne eigene Karte
+  const free = useMemo(() => {
+    if (!Array.isArray(mine)) return null;
+    const taken = new Set(mine.map((c) => c.groupId ?? NONE));
+    return [...(taken.has(NONE) ? [] : [NONE]), ...groups.filter((g) => !taken.has(g.id)).map((g) => g.id)];
+  }, [mine, groups]);
+  useEffect(() => {
+    // Vorgewählt: die Gruppe aus der Adresse, sonst der erste freie Bezug
+    if (!free || (bezug !== undefined && free.includes(bezug))) return;
+    setBezug(free[0]);
+  }, [free, bezug]);
+
+  // Rahmen der Karte: das Schaufenster der Gruppe, vollständig geladen (Mail und Telefon für „Angaben übernehmen“)
+  const groupId = card && card !== 'missing' ? card.groupId : bezug || undefined;
+  const showcaseId = card && card !== 'missing' ? card.showcaseId : showcases?.find((s) => s.groupId === groupId)?.id;
+  const [showcase, setShowcase] = useState<Showcase | null | undefined>(undefined);
+  useEffect(() => {
+    if (!showcaseId) return setShowcase(null);
+    setShowcase(undefined);
+    let live = true;
+    loadShowcase(showcaseId, currentUserId).then((d) => live && setShowcase(d?.showcase ?? null), () => live && setShowcase(null));
+    return () => {
+      live = false;
+    };
+  }, [showcaseId, currentUserId]);
+  const group = groupId ? groups.find((g) => g.id === groupId) : undefined;
+
+  const frame: Frame = (children, actions, trailing, above) => (
+    <SubScreen
+      title={t('Deine Visitenkarte')}
+      navigation="back"
+      onLeadingPress={editing && !creating ? () => setEditing(false) : goBack}
+      actions={actions}
+      trailing={trailing}
+      // Untere Leiste bleibt, außer im Formular mit „Speichern“ unten (Daria, 01.12.2026)
+      tabBar={actions ? undefined : <>{above}<PageTabBar here={showcaseId ? { kind: 'person', id: showcaseId } : undefined} /></>}
+    >
+      {children}
+    </SubScreen>
+  );
+
+  if (card === undefined || (creating && mine === undefined) || (showcaseId && showcase === undefined)) {
+    return frame(<ActivityIndicator color={color.text.secondary} />);
+  }
+  if (card === 'missing' || mine === 'missing') {
+    return frame(<Notice message={t('Visitenkarten ohne Schaufenster gibt es hier noch nicht, unserer Datenbank fehlt dafür ein Schritt. Das liegt bei uns, nicht an Dir.')} />);
+  }
+  if (!creating && !card) {
+    return frame(<Notice message={t('Diese Karte gibt es nicht mehr.')} />);
+  }
+  if (creating && free && !free.length) {
+    return frame(<Notice message={t('Du hast schon eine Karte ohne Bezug und eine zu jeder Deiner Gruppen. Ändern kannst Du sie unter „Deine Visitenkarten“.')} />);
+  }
+  const frameShowcase = showcase ?? null;
+  // Weitergeben lässt sich eine Karte mit Schaufenster nur, solange es öffentlich und online ist (public_team_card)
+  const shareable = !frameShowcase || (frameShowcase.visibility === 'public' && frameShowcase.switches.online);
+
+  if (card && !editing) {
+    const shown = frameShowcase ? withPerson(frameShowcase, card) : personShell(card);
+    // Wege zu Gruppe und Schaufenster der Karte (Daria, 02.12.2026: aus jedem Ding zurück zu dem, womit es verknüpft ist)
+    const ways =
+      group || frameShowcase ? (
+        <View style={styles.ways}>
+          {frameShowcase ? (
+            <BadgeButton small label="Dein {name} Schaufenster" name={frameShowcase.name} icon="village" onPress={() => router.push({ pathname: '/schaufenster/[id]', params: { id: frameShowcase.id } })} />
+          ) : null}
+          {group ? (
+            <BadgeButton small label="Deine {name} Gruppe" name={group.name} glyph={<FeedSign iconSize={12} />} onPress={() => router.dismissTo(feedHref({ gruppe: group.id }))} />
+          ) : null}
+        </View>
+      ) : null;
+    return frame(
+      <View style={styles.page}>
+        {!shareable ? (
+          <Notice message={t('Deine Karte ist angelegt. Weitergeben kannst Du sie, sobald das Schaufenster öffentlich und online ist.')} />
+        ) : null}
+        {!card.enabled ? (
+          <Notice variant="warning" message={t('Die Gründer:in hat Deine Karte ausgeschaltet. Wer ihren Link öffnet, sieht Deine Angaben nicht.')} />
+        ) : null}
+        <BusinessCard
+          showcase={shown}
+          viewer="team"
+          origin="manage"
+          fan={desktop || !shareable ? undefined : fan}
+          // Ansicht der Karte: nur Karte und Weitergeben (Daria, 01.12.2026). Bearbeiten ist der Stift rechts oben,
+          // Löschen steht am Ende des Formulars.
+          teamNote={null}
+          after={ways}
+        />
+      </View>,
+      undefined,
+      <EditButton ink={color.text.primary} label={t('Visitenkarte bearbeiten')} onPress={() => setEditing(true)} />,
+      desktop || !shareable ? null : <CardFanBar showcase={shown} viewer="team" origin="manage" fan={fan} />,
+    );
+  }
+
+  const groupName = (gid: string) => (gid ? (groups.find((g) => g.id === gid)?.name ?? '') : t('Ohne Bezug'));
+  return (
+    <CardForm
+      // Neuer Bezug, neues Formular: „Angaben übernehmen“ gilt je Schaufenster
+      key={creating ? `neu-${bezug ?? ''}` : card?.id}
+      showcase={frameShowcase}
+      card={card ?? null}
+      userId={currentUserId}
+      frame={frame}
+      bezug={
+        creating && free ? (
+          <BezugPicker value={bezug ?? NONE} options={free.map((gid) => ({ key: gid, label: groupName(gid) }))} onChange={setBezug} />
+        ) : (
+          <Text style={styles.body}>{group ? t('Gruppe {name}', { name: group.name }) : t('Ohne Bezug')}</Text>
+        )
+      }
+      onSave={(input, sync) => savePersonCard(card?.id ?? null, creating ? bezug || null : null, currentUserId, input).then(async (saved) => {
+        // Beim Ausschalten zuerst der Schalter, sonst überschriebe der Abgleich die eben eingetragenen Angaben
+        if (sync !== saved.fromShowcase) return setCardFromShowcase(saved.id, sync);
+        return saved;
+      })}
+      onSaved={(saved) => {
+        if (creating) return router.replace({ pathname: '/visitenkarten/[id]', params: { id: saved.id } });
+        setCard(saved);
+        setEditing(false);
+      }}
+      onDeleted={() => router.replace('/visitenkarten')}
+    />
+  );
+}
+
+/** Bezug beim Anlegen (Regel-Doc O2): Auswahl wie überall (Dropdown), voreingestellt steht oben */
+function BezugPicker({ value, options, onChange }: { value: string; options: { key: string; label: string }[]; onChange: (key: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const current = options.find((o) => o.key === value)?.label ?? '';
+  return (
+    <View style={styles.fields}>
+      <Dropdown
+        open={open}
+        onToggle={() => setOpen(!open)}
+        showLabel={current}
+        closeLabel={current}
+        options={options.map((o) => ({
+          key: o.key || 'ohne',
+          label: o.label,
+          noTranslate: !!o.key,
+          selected: o.key === value,
+          onPress: () => {
+            onChange(o.key);
+            setOpen(false);
+          },
+        }))}
+      />
+      <Text style={styles.meta}>
+        {t('Mit Bezug steht die Karte im Rahmen des Schaufensters der Gruppe. Verlässt Du die Gruppe, ist diese Karte weg.')}
+      </Text>
+    </View>
+  );
+}
+
+function CardForm({
+  showcase,
+  card,
+  userId,
+  frame,
+  bezug,
+  onSave,
+  onSaved,
+  onDeleted,
+}: {
+  showcase: Showcase | null;
+  card: TeamCardPerson | null;
+  userId: string;
+  frame: Frame;
+  bezug: React.ReactNode;
+  onSave: (input: Parameters<typeof savePersonCard>[3], sync: boolean) => Promise<TeamCardPerson>;
+  onSaved: (card: TeamCardPerson) => void;
+  onDeleted: () => void;
+}) {
+  const router = useRouter();
+  /**
+   * Angaben aus dem Schaufenster übernehmen (Daria, 02.12.2026: „Beides“, sofort und als Schalter der Entkopplung; V6:
+   * nur aus dem Schaufenster der verknüpften Gruppe, ohne Bezug kein Schalter). An: Name, Mail, Telefon, Links und Logo
+   * kommen aus dem Schaufenster und bleiben abgeglichen. Aus: Die Daten bleiben stehen und lassen sich frei ändern.
+   */
+  const [sync, setSync] = useState(!!showcase && (card?.fromShowcase ?? false));
+  const [form, setForm] = useState<Form>({
+    name: card?.name ?? '',
+    role: card?.role ?? '',
+    email: card?.email ?? '',
+    phone: card?.phone ?? '',
+  });
+  const [links, setLinks] = useState<string[]>(card?.links.length ? card.links : ['']);
+  // `null`: entfernt; undefined: nie gesetzt
+  const [photo, setPhoto] = useState<ImageSource | null | undefined>(card?.photo);
+  const [photoCrop, setPhotoCrop] = useState<string>();
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState<string | null>(null);
+
+  const set = (key: keyof Form) => (value: string) => setForm((f) => ({ ...f, [key]: value }));
+  const nameOk = sync || !!form.name.trim();
+  const emailOk = sync || !form.email.trim() || isEmail(form.email);
+  const phoneOk = sync || !form.phone.trim() || PHONE_PATTERN.test(form.phone.trim());
+  const linkOk = (l: string) => !l.trim() || /^https:\/\/\S+$/i.test(l.trim());
+  const linksOk = sync || links.every(linkOk);
+
+  const switchSync = (on: boolean) => {
+    setSync(on);
+    if (on || !showcase) return;
+    // Aus: Was die Karte eben noch zeigte, bleibt als eigene Angabe stehen (wie in der Datenbank)
+    setForm((f) => ({
+      ...f,
+      name: f.name.trim() ? f.name : showcase.name.slice(0, 60),
+      email: f.email.trim() ? f.email : (showcase.email ?? ''),
+      phone: f.phone.trim() ? f.phone : (showcase.phone ?? ''),
+    }));
+  };
+
+  const pickPhoto = () =>
+    choosePhoto((p) => setPhotoCrop(uriOf(p)), {
+      title: photo ? t('Foto ändern') : t('Foto hinzufügen'),
+      onRemove: photo ? () => setPhoto(null) : undefined,
+      extra: uriOf(photo) ? { text: t('Ausschnitt ändern'), onPress: () => setPhotoCrop(uriOf(photo)) } : undefined,
+    });
+
+  const save = async () => {
+    setBusy(true);
+    setFailed(null);
+    try {
+      if (card?.fromShowcase && !sync) await setCardFromShowcase(card.id, false);
+      const on = sync && !!showcase;
+      const saved = await onSave(
+        {
+          name: on ? showcase!.name.slice(0, 60) : form.name,
+          role: form.role,
+          photo: on ? undefined : (photo ?? undefined),
+          photoPath: on || photo === null ? undefined : card?.photoPath,
+          email: on ? '' : form.email,
+          phone: on ? '' : form.phone,
+          links: on ? [] : links.map((l) => l.trim()).filter(Boolean),
+        },
+        on,
+      );
+      onSaved(saved);
+    } catch (error) {
+      setFailed((error as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  // Ohne eigene Angabe steht die des Schaufensters auf der Karte; ohne Schaufenster bleibt das Feld einfach leer
+  const fromShowcase = (what: string) => (showcase ? t('Leer lassen: Auf der Karte steht {what} von {name}.', { what: t(what), name: showcase.name }) : undefined);
+
+  return frame(
+    <View style={styles.form}>
+      <AvatarCropper
+        uri={photoCrop}
+        onCancel={() => setPhotoCrop(undefined)}
+        onDone={(uri) => {
+          setPhotoCrop(undefined);
+          setPhoto({ uri });
+        }}
+      />
+      <Text style={styles.body}>
+        {showcase
+          ? t('Deine Karte zeigt Dich mit {name} als Rahmen. Adresse, Öffnungszeiten, Services und Logo kommen vom Schaufenster.', { name: showcase.name })
+          : t('Deine Karte zeigt nur Dich: Name, Rolle, Foto, Kontakt und Links. Pflicht ist nur der Name.')}
+      </Text>
+      {/* Abschnitte wie auf „Funktionen“ und „Inhalte bearbeiten“ (SettingsSections, Daria, 2026-12-02) */}
+      <SettingsSections>
+      <FieldGroup heading label={t('Bezug')}>
+        {bezug}
+      </FieldGroup>
+      {showcase ? (
+      <FieldGroup heading label={t('Aus dem Schaufenster')}>
+        <SwitchRow
+          label={t('Angaben aus {name} übernehmen', { name: showcase.name })}
+          description={
+            sync
+              ? t('Name, Mail, Telefon, Links und Logo kommen aus „{name}“ und bleiben gleich. Ändern kannst Du sie dort.', { name: showcase.name })
+              : t('Aus: Du trägst Deine Angaben selbst ein.')
+          }
+          value={sync}
+          onValueChange={switchSync}
+        >
+          <View style={styles.fields}>
+            <Text style={styles.body}>{[
+                showcase.name,
+                showcase.email,
+                showcase.phone,
+                showcase.links.length === 1 ? t('1 Link') : showcase.links.length ? t('{n} Links', { n: showcase.links.length }) : '',
+              ]
+                .filter(Boolean)
+                .join('\n')}</Text>
+            <Button
+              label={t('Im Schaufenster ändern')}
+              variant="secondary"
+              onPress={() => router.push({ pathname: '/schaufenster/[id]/bearbeiten', params: { id: showcase.id } })}
+            />
+          </View>
+        </SwitchRow>
+      </FieldGroup>
+      ) : null}
+      <FieldGroup heading label={t('Du')}>
+        <View style={styles.fields}>
+          {sync ? null : (
+            <>
+          <ImageSlot label={t('Foto')} round image={photo ?? undefined} onPress={pickPhoto} onDrop={(p) => setPhotoCrop(uriOf(p))} />
+          {showcase ? <Text style={styles.meta}>{t('Ohne Foto steht das Logo des Schaufensters auf der Karte.')}</Text> : null}
+          <TextField
+            label={t('Name')}
+            required
+            value={form.name}
+            onChangeText={set('name')}
+            maxLength={60}
+            placeholder="Mia Muster"
+            helperText={t('Steht so auf der Karte. Dein Deckname in KiezCoins bleibt davon getrennt.')}
+            {...NAME_FIELD}
+          />
+            </>
+          )}
+          <TextField label={t('Rolle')} value={form.role} onChangeText={set('role')} maxLength={60} placeholder={t('Inhaberin, Barista, Vorstand …')} />
+        </View>
+      </FieldGroup>
+      {sync ? null : (
+      <FieldGroup heading label={t('Kontakt')}>
+        <View style={styles.fields}>
+          <TextField
+            label={t('E-Mail')}
+            value={form.email}
+            onChangeText={set('email')}
+            maxLength={254}
+            placeholder="mia@kiezblick.de"
+            {...EMAIL_FIELD}
+            helperText={fromShowcase('die Mail')}
+            error={emailOk ? undefined : t('Bitte eine E-Mail-Adresse wie mia@kiezblick.de eintragen')}
+          />
+          <TextField
+            label={t('Telefon')}
+            value={form.phone}
+            onChangeText={set('phone')}
+            maxLength={30}
+            placeholder="0341 123456"
+            {...PHONE_FIELD}
+            helperText={fromShowcase('die Nummer')}
+            error={phoneOk ? undefined : t('Bitte nur Ziffern, Leerzeichen und + ( ) / - eintragen')}
+          />
+          <View style={styles.links}>
+            {links.map((l, i) => (
+              <TextField
+                key={i}
+                label={links.length > 1 ? t('Eigener Link {n}', { n: i + 1 }) : t('Eigener Link')}
+                value={l}
+                onChangeText={(v) => setLinks((all) => all.map((x, k) => (k === i ? v : x)))}
+                maxLength={300}
+                autoCapitalize="none"
+                autoCorrect={false}
+                keyboardType="url"
+                placeholder="https://linkedin.com/in/mia"
+                helperText={i === 0 && showcase ? t('Steht vor den Links des Schaufensters.') : undefined}
+                error={linkOk(l) ? undefined : t('Der Link beginnt mit https://')}
+              />
+            ))}
+            {links.length < PERSON_LINKS_MAX ? (
+              <Button label={t('Weiteren Link hinzufügen')} icon="plus" variant="ghost" onPress={() => setLinks((all) => [...all, ''])} />
+            ) : null}
+          </View>
+        </View>
+      </FieldGroup>
+      )}
+      </SettingsSections>
+      {failed ? <Notice variant="warning" message={failed} onClose={() => setFailed(null)} /> : null}
+      {card ? <DeleteCard cardId={card.id} onDeleted={onDeleted} /> : null}
+    </View>,
+    <Button label={card ? t('Speichern') : t('Karte anlegen')} busy={busy} disabled={!nameOk || !emailOk || !phoneOk || !linksOk} onPress={save} />,
+  );
+}
+
+function DeleteCard({ cardId, onDeleted }: { cardId: string; onDeleted: () => void }) {
+  const [failed, setFailed] = useState<string | null>(null);
+  const remove = async () => {
+    try {
+      await deleteCard(cardId);
+      onDeleted();
+    } catch (error) {
+      setFailed((error as Error).message);
+    }
+  };
+  const ask = () =>
+    Alert.alert(t('Karte löschen?'), t('Deine Angaben verschwinden. Wer Deinen alten Link oder QR-Code öffnet, sieht sie nicht mehr.'), [
+      { text: t('Abbrechen'), style: 'cancel' },
+      { text: t('Karte löschen'), style: 'destructive', onPress: remove },
+    ]);
+  return (
+    <>
+      <Button label={t('Karte löschen')} variant="danger" onPress={ask} />
+      {failed ? <Notice variant="warning" message={failed} onClose={() => setFailed(null)} /> : null}
+    </>
+  );
+}
+
+const styles = themed(() => StyleSheet.create({
+  page: { gap: space[24] },
+  form: { gap: space[24] },
+  fields: { gap: space[16] },
+  links: { gap: space[8] },
+  ways: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space[8] },
+  body: { ...text.body, color: color.text.primary },
+  meta: { ...text.caption, color: color.text.secondary },
+}));

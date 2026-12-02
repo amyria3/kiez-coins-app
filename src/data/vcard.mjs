@@ -56,7 +56,8 @@ export const cardLink = (slug, key) => withCardKey(`${SITE}/s/${slug}/visitenkar
  * folgen die eigene Notiz, Kompetenzen & Services und Öffnungszeiten.
  * Mit `person` (Personenkarte, Daria, 2026-12-01) ist der Eintrag ein Mensch: Name und Rolle der Person, Firma ist
  * das Schaufenster, Mail und Telefon der Person, sonst die des Schaufensters, Link zur Personenkarte.
- * @param {{ name: string, slug: string, address?: string | null, email?: string | null, phone?: string | null, links?: string[] | null, website?: string | null, services?: string | null, openingHours?: string | null, cardKey?: string | null, card_key?: string | null, person?: { slug: string, cardKey: string, name: string, role?: string | null, email?: string | null, phone?: string | null, links?: string[] | null } | null }} s
+ * `standalone`: Karte ohne Schaufenster (Daria, 02.12.2026, V2), dann ohne Firma.
+ * @param {{ name: string, slug: string, address?: string | null, email?: string | null, phone?: string | null, links?: string[] | null, website?: string | null, services?: string | null, openingHours?: string | null, cardKey?: string | null, card_key?: string | null, standalone?: boolean, person?: { slug: string, cardKey: string, name: string, role?: string | null, email?: string | null, phone?: string | null, links?: string[] | null } | null }} s
  * @param {{ place?: string, note?: string }} [input]
  * @param {Date} [now]
  */
@@ -81,7 +82,7 @@ export function showcaseVcard(s, { place = '', note = '' } = {}, now = new Date(
     'VERSION:3.0',
     p && name ? `N:${icsText(name.family)};${icsText(name.given)};;;` : `N:${icsText(s.name)};;;;`,
     `FN:${icsText(p ? p.name : s.name)}`,
-    `ORG:${icsText(s.name)}`,
+    s.standalone ? '' : `ORG:${icsText(s.name)}`,
     p?.role?.trim() ? `TITLE:${icsText(p.role.trim())}` : '',
     // Apple Kontakte zeigt den Eintrag als Firma statt als Person; die Personenkarte ist ein Mensch
     p ? '' : 'X-ABShowAs:COMPANY',
@@ -89,7 +90,7 @@ export function showcaseVcard(s, { place = '', note = '' } = {}, now = new Date(
     contact.email ? `EMAIL;TYPE=WORK:${icsText(contact.email)}` : '',
     contact.phone ? `TEL;TYPE=WORK,VOICE:${icsText(contact.phone)}` : '',
     website ? `URL;TYPE=WORK:${icsText(website)}` : '',
-    `item1.URL:${icsText(p ? personCardLinks(s.slug, p).link : cardLink(s.slug, s.cardKey ?? s.card_key))}`,
+    `item1.URL:${icsText(p ? personCardLinks(p).link : cardLink(s.slug, s.cardKey ?? s.card_key))}`,
     'item1.X-ABLabel:KiezCoins',
     `NOTE:${icsText(noteText)}`,
     'END:VCARD',

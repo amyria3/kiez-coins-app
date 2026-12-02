@@ -76,7 +76,7 @@ main { max-width: 420px; margin: 0 auto; display: grid; gap: 16px; } img { width
 </head>
 <body>
 <main>
-  <a href="${esc(ziel)}"><img src="/s/${esc(s.slug)}/visitenkarte.png" width="1200" height="630" alt="Digitale Visitenkarte von ${esc(s.name)}"></a>
+  ${s.slug ? `<a href="${esc(ziel)}"><img src="/s/${esc(s.slug)}/visitenkarte.png" width="1200" height="630" alt="Digitale Visitenkarte von ${esc(s.name)}"></a>` : ''}
   <a href="${esc(ziel)}">Digitale Visitenkarte öffnen</a>
 </main>
 </body>

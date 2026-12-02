@@ -87,6 +87,14 @@
       "destination": "/api/c?id=:id"
     },
     {
+      "source": "/k/:key/kontakt.vcf",
+      "destination": "/api/s?karte=:key&format=vcf"
+    },
+    {
+      "source": "/k/:key",
+      "destination": "/api/s?karte=:key"
+    },
+    {
       "source": "/s/:slug/termine.ics",
       "destination": "/api/s?slug=:slug&format=ics"
     },
