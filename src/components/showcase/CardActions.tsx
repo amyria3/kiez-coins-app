@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
-import { Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Linking, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { useRouter } from 'expo-router';
 
@@ -16,7 +16,7 @@ import { saveVcard } from '../../lib/saveVcard';
 import { shareLink } from '../../lib/share';
 import { themed, color, radius, space, text, withAlpha } from '../../theme/tokens';
 import { usePageGutter } from '../../theme/layout';
-import { TAB_BAR_HEIGHT, tabBarBottom } from '../TabBar';
+import { TAB_BAR_HEIGHT, tabBarBottom, useTabBarWidth } from '../TabBar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Fan, type FanPanel } from '../Fan';
 import { Button } from '../Button';
@@ -226,8 +226,14 @@ export function useCardFan(): CardFanState {
   return { open, setOpen, panel, setPanel, copied, setCopied };
 }
 
+/**
+ * Fester Knopf über der unteren Leiste (Daria, 02.12.2026: „Button und Menu gleich hoch und gleich breit und ein
+ * bisschen näher zusammen“): so hoch wie die Leiste und so breit wie sie gemessen ist, 8 darüber. Knopf und Leiste
+ * stehen damit als ein Block. Die aufgefächerten Knöpfe haben dieselben Maße.
+ */
+const DOCK_GAP = space[8];
 /** Platz unter dem Inhalt für den festen Knopf über der Leiste */
-export const CARD_FAN_SPACE = 52 + space[12];
+export const CARD_FAN_SPACE = TAB_BAR_HEIGHT + DOCK_GAP;
 
 type FanProps = Props & { fan: CardFanState };
 
@@ -287,15 +293,23 @@ export function CardFanBar(props: FanProps) {
   const insets = useSafeAreaInsets();
   const gutter = usePageGutter();
   const { label, onToggle, items } = useCardFanItems(props);
-  const bottom = tabBarBottom(insets.bottom) + TAB_BAR_HEIGHT + space[12];
+  const barWidth = useTabBarWidth();
+  const { width } = useWindowDimensions();
+  const bottom = tabBarBottom(insets.bottom) + TAB_BAR_HEIGHT + DOCK_GAP;
+  // Ohne gemessene Leiste (z. B. bevor sie steht) über die Breite der Seite wie bisher
+  const place = barWidth > 0 ? { left: 0, right: 0, alignItems: 'center' as const } : { left: gutter, right: gutter };
   // Mit gewählter Option steht der Fan in der Seite (CardFanInline)
   if (fan.panel) return null;
   return (
     <>
       {fan.open ? <Pressable style={[StyleSheet.absoluteFill, styles.backdrop]} accessibilityLabel={t('Optionen schließen')} onPress={() => fan.setOpen(false)} /> : null}
-      <View style={[styles.fan, { bottom, left: gutter, right: gutter }]} pointerEvents="box-none">
+      <View style={[styles.fan, { bottom }, place]} pointerEvents="box-none">
         {/* Hauptknopf „Digitale Visitenkarte teilen“, die übrigen fahren dahinter hervor (Fan, Daria, 02.12.2026) */}
-        <Fan label={label} open={fan.open} onToggle={onToggle} items={items} />
+        {/* Mindestens so breit wie die Leiste. Braucht eine Beschriftung mehr, wird der Fan breiter, statt umzubrechen:
+            Der Inhalt gibt zuletzt nach (Raumregel, 2026-12-02). */}
+        <View style={barWidth > 0 ? { minWidth: barWidth, maxWidth: width - 2 * gutter } : styles.fanFull} pointerEvents="box-none">
+          <Fan label={label} open={fan.open} onToggle={onToggle} items={items} height={TAB_BAR_HEIGHT} />
+        </View>
       </View>
     </>
   );
@@ -589,6 +603,7 @@ const styles = themed(() => StyleSheet.create({
   list: { gap: space[12] },
   // Fester Knopf über der unteren Leiste, die Einträge fächern nach oben auf
   fan: { position: 'absolute' },
+  fanFull: { alignSelf: 'stretch' },
   fanPanel: { flex: 1 },
   // Fast deckend: Die Seite darunter darf nicht durch die Form scheinen
   backdrop: { backgroundColor: withAlpha(color.bg.screen, 0.96) },
