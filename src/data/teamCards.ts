@@ -27,6 +27,8 @@ type Row = {
   showcase_slug?: string | null;
   group_id?: string | null;
   showcase_id?: string | null;
+  hidden?: string[] | null;
+  hidden_links?: string[] | null;
 };
 
 const BASE_COLUMNS = 'id, slug, card_key, name, role, photo_path, email, phone, links, enabled, user_id, showcase_id';
@@ -34,6 +36,8 @@ const BASE_COLUMNS = 'id, slug, card_key, name, role, photo_path, email, phone, 
 const COLUMNS = `${BASE_COLUMNS}, from_showcase`;
 // Bezug zur Gruppe (Migration 20261202000300)
 const OWN_COLUMNS = `${COLUMNS}, group_id`;
+// Ausgeblendete Angaben (Migration 20261202000800); fehlt sie, liest die App ohne
+const OWN_HIDDEN = `${OWN_COLUMNS}, hidden, hidden_links`;
 
 function toPerson(r: Row): TeamCardPerson {
   return {
@@ -51,6 +55,8 @@ function toPerson(r: Row): TeamCardPerson {
     fromShowcase: r.from_showcase ?? false,
     groupId: r.group_id ?? undefined,
     showcaseId: r.showcase_id ?? undefined,
+    hidden: (r.hidden ?? []).filter((h): h is 'email' | 'phone' => h === 'email' || h === 'phone'),
+    hiddenLinks: r.hidden_links ?? [],
   };
 }
 
@@ -106,16 +112,49 @@ export async function loadTeamCardByKey(key: string | undefined): Promise<CardBy
   return null;
 }
 
+/**
+ * Öffentliche Fassung einer Karte über ihren Kurznamen (Daria, 02.12.2026, V11/V11a, Migration 20261202000800): wie
+ * man sie bei Google oder in der Feed-Suche findet, ohne die ausgeblendeten Angaben. null: nicht auffindbar.
+ */
+export async function loadOpenCard(slug: string | undefined): Promise<{ person: TeamCardPerson; showcaseName?: string } | null> {
+  if (!slug || !/^[a-z0-9-]{2,60}$/.test(slug)) return null;
+  const { data, error } = await supabase.rpc('public_person_card_open', { p_slug: slug });
+  if (error || !data) return null;
+  const r = data as Row & { showcase_name?: string | null };
+  return { person: { ...toPerson({ ...r, card_key: '' }), showcaseId: undefined }, showcaseName: r.showcase_name ?? undefined };
+}
+
+export type CardHit = { id: string; slug: string; name: string; role?: string; photo?: ImageSource; showcaseName?: string };
+
+/** Karten in der Feed-Suche, wie Schaufenster (V11): Name und Rolle */
+export async function searchCards(query: string): Promise<CardHit[]> {
+  const { data, error } = await supabase.rpc('visitenkarte_suche', { p_query: query.trim(), p_limit: 50 });
+  // Ohne Migration 20261202000800 gibt es die Suche nicht: dann einfach keine Karten statt eines Fehlers
+  if (error) return [];
+  return ((data ?? []) as { id: string; slug: string; name: string; role: string | null; photo_path: string | null; showcase_name: string | null }[]).map((r) => ({
+    id: r.id,
+    slug: r.slug,
+    name: r.name,
+    role: r.role ?? undefined,
+    photo: photoUrl(r.photo_path),
+    showcaseName: r.showcase_name ?? undefined,
+  }));
+}
+
 /** Alle eigenen Karten. undefined: nicht ladbar (Migration 20261202000300 fehlt) */
 export async function loadMyCards(userId: string): Promise<TeamCardPerson[] | undefined> {
-  const { data, error } = await supabase.from('team_cards').select(OWN_COLUMNS).eq('user_id', userId).order('created_at');
+  const read = (columns: string) => supabase.from('team_cards').select(columns).eq('user_id', userId).order('created_at');
+  let { data, error } = await read(OWN_HIDDEN);
+  if (error) ({ data, error } = await read(OWN_COLUMNS));
   if (error || !data) return undefined;
   return (data as unknown as Row[]).map(toPerson);
 }
 
 /** Eine eigene Karte. null: keine (gelöscht oder fremd); undefined: nicht ladbar */
 export async function loadMyCard(cardId: string, userId: string): Promise<TeamCardPerson | null | undefined> {
-  const { data, error } = await supabase.from('team_cards').select(OWN_COLUMNS).eq('id', cardId).eq('user_id', userId).maybeSingle();
+  const read = (columns: string) => supabase.from('team_cards').select(columns).eq('id', cardId).eq('user_id', userId).maybeSingle();
+  let { data, error } = await read(OWN_HIDDEN);
+  if (error) ({ data, error } = await read(OWN_COLUMNS));
   if (error) return undefined;
   return data ? toPerson(data as unknown as Row) : null;
 }
@@ -180,6 +219,21 @@ export async function savePersonCard(cardId: string | null, groupId: string | nu
 export async function setCardFromShowcase(cardId: string, on: boolean): Promise<TeamCardPerson> {
   const { data, error } = await supabase.rpc('set_person_card_from_showcase', { p_card: cardId, p_on: on });
   if (error) throw new Error(missing(error) ? MISSING : errorText(error));
+  return toPerson(data as Row);
+}
+
+/**
+ * Angaben für die Öffentlichkeit ausblenden (Regel-Doc V11b, O4): Mail, Telefon und einzelne Links. Wer über einen
+ * Teilen-Link kommt, sieht sie trotzdem. Wirft mit lesbarer Meldung, auch wenn Migration 20261202000800 fehlt.
+ */
+export async function setPersonCardHidden(cardId: string, hidden: ('email' | 'phone')[], hiddenLinks: string[]): Promise<TeamCardPerson> {
+  const { data, error } = await supabase.rpc('set_person_card_hidden', { p_card: cardId, p_hidden: hidden, p_hidden_links: hiddenLinks });
+  if (error) {
+    if (error.code === 'PGRST202' || /set_person_card_hidden/.test(error.message)) {
+      throw new Error('Ausblenden ist in der Datenbank noch nicht eingerichtet (Migration 20261202000800). Das liegt bei uns, nicht an Dir.');
+    }
+    throw new Error(errorText(error));
+  }
   return toPerson(data as Row);
 }
 

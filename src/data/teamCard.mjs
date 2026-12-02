@@ -58,7 +58,8 @@ export function suggestPersonSlug(name) {
  * @returns {{ link: string, codeLink: string, vcf: string }}
  */
 export function personCardLinks(person) {
-  const base = `${SITE}/k/${encodeURIComponent(person.cardKey)}`;
+  // Ohne Schlüssel die öffentliche Seite (V11, 02.12.2026): kiezcoins.de/karte/<kurzname>, ohne ausgeblendete Angaben
+  const base = person.cardKey ? `${SITE}/k/${encodeURIComponent(person.cardKey)}` : `${SITE}/karte/${encodeURIComponent(person.slug)}`;
   return { link: base, codeLink: `${base}?via=karte`, vcf: `${base}/kontakt.vcf` };
 }
 
