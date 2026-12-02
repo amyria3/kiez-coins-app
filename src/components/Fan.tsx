@@ -214,14 +214,14 @@ function FanBox({ panel }: { panel: FanPanel }) {
 
 /** Höhe der Zeilen im Mini-Fan: wie die kleine Pille, die Tippfläche bleibt mit hitSlop 44 */
 const MINI_H = 28;
-/** Mindestbreite des offenen Mini-Fans */
-const MINI_OPEN = 220;
+/** Geschätzte Breite des offenen Mini-Fans, nur um zu entscheiden, ob er nach links öffnet */
+const MINI_OPEN = 180;
 
 /**
  * Mini-Fan: zu eine kleine gefüllte Pille mit drei Punkten. Offen wird sie zweitrangig und zieht sich nach unten über
  * die Handlungen, wie das `Dropdown` in einer Zeile: oben „Auswahl zumachen ×“ an der Stelle der Pille, darunter die
- * Zeilen. Die Form liegt über dem Inhalt darunter, damit die Zeile mit dem Titel ihre Höhe behält; sie ist mindestens
- * `MINI_OPEN` breit, damit die Zeilen nicht umbrechen.
+ * Zeilen. Die Form liegt über dem Inhalt darunter, damit die Zeile mit dem Titel ihre Höhe behält; sie ist so breit
+ * wie ihre längste Zeile (Daria, 02.12.2026: „too much empty space“), die Zeilen brechen nicht um.
  */
 function FanMini({ label, open, onToggle, items }: FanProps) {
   const reveal = useRevealOnOpen(open, 60);
@@ -336,7 +336,7 @@ const styles = themed(() => StyleSheet.create({
   hidden: { opacity: 0 },
   // Sonst schrumpft das Zeichen in der Zeile auf null
   miniIcon: { flexShrink: 0 },
-  miniOpen: { position: 'absolute', top: 0, minWidth: MINI_OPEN, paddingBottom: space[6] },
+  miniOpen: { position: 'absolute', top: 0, paddingBottom: space[6] },
   miniOpenRight: { left: 0 },
   miniOpenLeft: { right: 0 },
   miniRow: { flexDirection: 'row', alignItems: 'center', gap: space[6], minHeight: MINI_H, paddingHorizontal: space[12] },
