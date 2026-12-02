@@ -27,7 +27,9 @@ export default function LookScreen() {
     <SubScreen title="Look" navigation="back" onLeadingPress={goBack}>
       <Notice message="Wie soll KiezCoins für Dich aussehen?" />
       <View style={{ gap: space[8] }}>
-        {looks.map((l) => (
+        {/* Kiez zuletzt, damit „Hell oder dunkel“ direkt darunter steht und nicht durch „Mono“ abgetrennt ist
+            (Daria, 2026-12-02) */}
+        {[...looks.filter((l) => l.code !== 'kiez'), ...looks.filter((l) => l.code === 'kiez')].map((l) => (
           <RadioOption
             key={l.code}
             label={t('{name} – {description}', { name: t(l.name), description: t(l.description) })}

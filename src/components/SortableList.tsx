@@ -145,7 +145,7 @@ function DragHandle({
       style={[styles.handle, web && HANDLE_WEB]}
       {...pan.panHandlers}
     >
-      <SvgXml xml={phXml('list', color.text.primary)} width={22} height={22} accessible={false} />
+      <SvgXml xml={phXml('list', color.text.primary)} width={22} height={22} />
     </View>
   );
 }

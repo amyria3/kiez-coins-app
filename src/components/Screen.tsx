@@ -36,6 +36,8 @@ type SubScreenProps = {
   onLeadingPress: () => void;
   /** Buttons für die ActionBar */
   actions?: ReactNode;
+  /** Knöpfe der ActionBar auch am Desktop untereinander */
+  actionsStacked?: boolean;
   children: ReactNode;
   /** Eigener Kopf statt NavigationBar, z. B. ein eigener Kopf */
   header?: ReactNode;
@@ -170,7 +172,7 @@ export function PageHead({ title, note, fixed, motif, inset: insetProp, rename }
   );
 }
 
-export function SubScreen({ title, subtitle, navigation, onLeadingPress, actions, children, header, trailing, tabBar, motif, rename }: SubScreenProps) {
+export function SubScreen({ title, subtitle, navigation, onLeadingPress, actions, children, header, trailing, tabBar, motif, rename, actionsStacked }: SubScreenProps) {
   const insets = useSafeAreaInsets();
   const gutter = usePageGutter();
   const { desktop: deskActions } = useDesktop();
@@ -204,7 +206,7 @@ export function SubScreen({ title, subtitle, navigation, onLeadingPress, actions
           {children}
           {/* Am Desktop steht die Hauptaktion direkt unter dem Inhalt, nicht unten am Fensterrand: Sonst liegt zwischen
               Formular und Knopf eine leere Fläche (Daria, 2026-11-29). Muster für den Daumen gibt es nur am Handy. */}
-          {actions && deskActions ? <ActionBar inline>{actions}</ActionBar> : null}
+          {actions && deskActions ? <ActionBar inline stacked={actionsStacked}>{actions}</ActionBar> : null}
         </ScrollView>
         {/* Die ActionBar gehört dazu: Enter im letzten Feld springt zu ihrem Haupt-Button */}
         {actions && !deskActions ? <ActionBar>{actions}</ActionBar> : tabBar || actions ? null : <View style={{ height: insets.bottom }} />}

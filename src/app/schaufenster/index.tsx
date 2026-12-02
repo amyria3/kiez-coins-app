@@ -5,7 +5,7 @@ import { Image } from 'expo-image';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 
 import { Button } from '../../components/Button';
-import { Explanation, FieldGroup, Notice, QuestionHint } from '../../components/Content';
+import { Explanation, FieldGroup, Notice, QuestionHint, SettingsSections } from '../../components/Content';
 import { SwitchRow, TextField } from '../../components/Form';
 import { NavigationBar } from '../../components/NavigationBar';
 import { NavList, NavRow } from '../../components/Rows';
@@ -361,7 +361,8 @@ function Mine({ header, compactHeader }: { header: React.ReactNode; compactHeade
           {!s.switches.online ? <Notice variant="warning" message="Dieses Schaufenster ist offline." /> : null}
           {/* Reihenfolge (Daria, 2026-11-23): zuerst Posten, dann die Seite selbst mit „Inhalte bearbeiten“, die
               digitale Visitenkarte, darunter die Statistik (eingeklappt, seit 2026-11-28), die Druckbare Visitenkarte,
-              Funktionen und Einstellungen. */}
+              Funktionen und Einstellungen. Abschnitte wie auf allen Einstellungsseiten (SettingsSections, 2026-12-02). */}
+          <SettingsSections>
           {s.switches.posten ? (
             <FieldGroup heading label="Posten">
               {/* Beide Knöpfe legen etwas Neues an, beide tragen das Plus (Daria, 01.12.2026: „Logik :)))“) */}
@@ -436,6 +437,7 @@ function Mine({ header, compactHeader }: { header: React.ReactNode; compactHeade
               <ShowcaseSettingsRows showcase={s} onOpen={(area) => openSettings(s, area)} onDeleted={reload} />
             </>
           ) : null}
+          </SettingsSections>
         </View>
       ))}
       {footer}

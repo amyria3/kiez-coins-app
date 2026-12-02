@@ -14,6 +14,8 @@ const regular = [
   'identification-card',
   // Stift: Bearbeiten (2026-12-01)
   'pencil-simple',
+  // Schaufenster im Look Mono statt Baum (2026-12-02, Daria: „Haus fehlt“)
+  'storefront',
 ];
 const fill = ['heart'];
 
