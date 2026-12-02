@@ -14,6 +14,7 @@ import { PHOTO_TAG } from '../WithMentions';
 import { TagTextField } from './BeforeAfterForm';
 import { VeryPrivateSwitch } from './VeryPrivateSwitch';
 import { CrosspostRow } from './CrosspostRow';
+import { ShowcaseGroupRow } from './ShowcaseGroupRow';
 import { nothingToSave } from '../Nudge';
 import { useComposeContent, type ComposeContent } from './compose';
 import { themed, color, text } from '../../theme/tokens';
@@ -164,6 +165,7 @@ export function usePublicComposeForm(
       )}
       {/* Weiterposten auf andere Plattformen, nur öffentliche Posts (Daria, 05.11.2026), je Plattform abwählbar (13.11.2026) */}
       <VeryPrivateSwitch value={veryPrivate} onChange={setVeryPrivate} />
+      {isPrivate || veryPrivate ? null : <ShowcaseGroupRow />}
       {isPrivate || veryPrivate ? null : <CrosspostRow off={crosspostOff} onChange={setCrosspostOff} />}
     </>
   );

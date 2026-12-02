@@ -343,7 +343,9 @@ function EditShowcase() {
     ? { open: onlyTeam, contact: onlyTeam }
     : showcase.visibility === 'public'
       ? { open: everyone, contact: everyone }
-      : { open: t('Für alle in KiezCoins sichtbar, nicht im Web'), contact: t('Nur für Dein Team und Deine Follower:innen sichtbar') };
+      : showcase.visibility === 'hidden'
+        ? { open: t('Nur für Deine Gruppe und Eingeladene sichtbar'), contact: t('Nur für Deine Gruppe und Eingeladene sichtbar') }
+        : { open: t('Für alle in KiezCoins sichtbar, nicht im Web'), contact: t('Nur für Dein Team und Deine Follower:innen sichtbar') };
   // Je Angabe „Für alle sichtbar, auch im Web“ oder „Nur für Dein Team und Deine Follower:innen“ (Daria, 2026-12-01,
   // Migration 20261201000800). Die Wahl gibt es nur, wenn das Schaufenster selbst für alle sichtbar ist; bei „Auf
   // Anfrage“ sehen Angaben ohnehin nur Team und Follower:innen. Ohne geladene Wahl (cardReady) bleibt der Hinweis Text.
@@ -595,15 +597,15 @@ function EditShowcase() {
       </>
       ) : null}
 
-      {/* Leute einladen (2026-11-23): erreichbar über den ausgeschalteten Schalter „Für alle sichtbar, auch im Web“ */}
+      {/* Leute einladen (2026-11-23): erreichbar über die Sichtbarkeit „Etwas exklusiver“ oder „Konspirativ“ */}
       {area === 'sichtbarkeit' && showcase.visibility === 'public' ? (
-        <Notice message="Dein Schaufenster ist für alle sichtbar. Eine Einladung brauchst Du erst, wenn Du „Für alle sichtbar, auch im Web“ ausschaltest." />
+        <Notice message="Dein Schaufenster ist „Demokratisch“, alle sehen es. Eine Einladung brauchst Du erst bei „Etwas exklusiver“ oder „Konspirativ“." />
       ) : null}
-      {area === 'sichtbarkeit' && showcase.visibility === 'invite' ? (
+      {area === 'sichtbarkeit' && showcase.visibility !== 'public' ? (
         <FieldGroup heading label="Zum Folgen einladen">
           {/* „Link zum Folgen“ statt „Einladungslink“: Wer folgt, ist kein Gruppenmitglied, der Link der Gruppe holt dagegen
               in die Gruppe. Früher „Gäste“, seit „Folgen auf Anfrage“ (Daria, 2026-12-01) heißen sie Follower:innen. */}
-          <Notice message="Auf Anfrage: Name, Logo und Kurztext sehen alle in KiezCoins. Adresse, Angaben, Posts und Termine sehen nur Dein Team und Deine Follower:innen." />
+          <Notice message={showcase.visibility === 'hidden' ? 'Konspirativ: Niemand findet Dein Schaufenster. Nur Deine Gruppe und Menschen, die Ihr einladet, sehen es.' : 'Etwas exklusiver: Name, Logo und Kurztext sehen alle in KiezCoins. Adresse, Angaben, Posts und Termine sehen nur Deine Gruppe und Deine Follower:innen.'} />
           <CopyField label="Link zum Folgen" value={link} />
           <CopyField label="Code" value={showcase.inviteCode} />
           <Button
@@ -622,7 +624,7 @@ function EditShowcase() {
       ) : null}
 
       {area === 'adresse' && !(showcase.seoReady && showcase.visibility === 'public') ? (
-        <Notice message="Eine eigene Adresse und Angaben für Suchmaschinen gibt es, wenn auf der Seite „Schaufenster“ der Schalter „Für alle sichtbar, auch im Web“ an ist." />
+        <Notice message="Eine eigene Adresse und Angaben für Suchmaschinen gibt es, wenn auf der Seite „Schaufenster“ die Sichtbarkeit „Demokratisch“ gewählt ist." />
       ) : null}
       {area === 'adresse' && showcase.seoReady && showcase.visibility === 'public' ? (
         <FieldGroup heading label="Adresse">
@@ -735,7 +737,7 @@ function EditShowcase() {
 
       {/* NFC-Sticker (Daria, 2026-12-01): derselbe Link wie im QR-Code der Visitenkarte, nur bei „Alle“ und online */}
       {area === 'nfc' && !hasDigitalCard(showcase) ? (
-        <Notice message="Einen NFC-Sticker gibt es, sobald Dein Schaufenster online ist und auf der Seite „Schaufenster“ die Schalter „Für alle sichtbar, auch im Web“ und „Digitale Visitenkarte“ an sind." />
+        <Notice message="Einen NFC-Sticker gibt es, sobald Dein Schaufenster online ist und auf der Seite „Schaufenster“ die Sichtbarkeit „Demokratisch“ gewählt und der Schalter „Digitale Visitenkarte“ an ist." />
       ) : null}
       {area === 'nfc' && hasDigitalCard(showcase) ? (
         <FieldGroup heading label="Digitale Visitenkarte">

@@ -13,18 +13,22 @@ import {
   setPaymentLinks,
   setShowcaseCard,
   setShowcaseFunction,
+  loadOutsideFollowers,
   setShowcaseVisibility,
+  VISIBILITY_LABELS,
   type Showcase,
   type ShowcaseFunctions as Functions,
   type PaymentLink,
   type Visibility,
 } from '../../data/showcase';
 import { paymentLinkProblem } from '../../data/paymentLinks.mjs';
+import { t } from '../../data/texts';
 import { useFeature } from '../../data/unlock';
 import { themed, space } from '../../theme/tokens';
 import { Button } from '../Button';
 import { FieldGroup, Notice, QuestionHint } from '../Content';
-import { SwitchRow, TextField } from '../Form';
+import { ChoiceRow, SwitchRow, TextField } from '../Form';
+import { Dropdown } from '../Dropdown';
 import { holdInView } from '../Nudge';
 import { SetupSteps } from '../SetupSteps';
 import { PaymentLinksEditor, type PaymentDraft } from './PaymentLinksEditor';
@@ -79,6 +83,15 @@ const GOOGLE_PROFILE_URL = 'https://business.google.com/create';
  * - „Freundschaftsanfragen über das Schaufenster“.
  * Ohne die Migrationen fehlen die jeweiligen Schalter.
  */
+/** Stufen in der Reihenfolge der Auswahl (Daria, 02.12.2026, S4) */
+const LEVELS: Visibility[] = ['public', 'invite', 'hidden'];
+/** Was die gewählte Stufe heißt, unter der Auswahl */
+const LEVEL_TEXT: Record<Visibility, string> = {
+  public: 'Alle sehen Deine Posts und Termine, in der App und auf Deiner Seite im Web.',
+  invite: 'Name, Logo und Kurztext sehen alle in KiezCoins. Folgen geht auf Anfrage. Adresse, Angaben, Posts und Termine sehen nur Deine Gruppe und Deine Follower:innen.',
+  hidden: 'Niemand findet Dein Schaufenster. Nur Deine Gruppe und Menschen, die Ihr einladet, sehen es.',
+};
+
 export function ShowcaseFunctions({ showcase: s, onOpenInvite, onChanged }: { showcase: Showcase; onOpenInvite: () => void; onChanged: () => unknown }) {
   const [visibility, setVisibility] = useState<Visibility>(s.visibility);
   const [fn, setFn] = useState<Functions | null | undefined>(undefined);
@@ -138,12 +151,34 @@ export function ShowcaseFunctions({ showcase: s, onOpenInvite, onChanged }: { sh
     }
     return true;
   };
-  const toggleVisibility = async (on: boolean) => {
-    const next: Visibility = on ? 'public' : 'invite';
-    // Nach dem Speichern erscheinen oder verschwinden über „Funktionen“ die Abschnitte zu den Visitenkarten. Die Zeile
-    // mit dem Schalter bleibt dabei unter dem Finger, die Seite springt nicht (Daria, 2026-11-25).
-    if (await attempt(() => setVisibility(next), () => setVisibility(on ? 'invite' : 'public'), () => setShowcaseVisibility(s, next)))
-      holdInView(visibilityRow.current, onChanged);
+  // Stufe wechseln (Daria, 02.12.2026, S4). Weg von „Demokratisch“ fragt die Seite erst, ob die bisherigen
+  // Follower:innen mitkommen (X2), aber nur, wenn es welche außerhalb der Gruppe gibt.
+  const [pending, setPending] = useState<{ next: Visibility; count: number } | null>(null);
+  const [levelOpen, setLevelOpen] = useState(false);
+  const [levelError, setLevelError] = useState<string | null>(null);
+  const applyVisibility = async (next: Visibility, keep: boolean) => {
+    const before = visibility;
+    setPending(null);
+    setLevelError(null);
+    setVisibility(next);
+    try {
+      await setShowcaseVisibility(s, next, keep);
+    } catch (error) {
+      setVisibility(before);
+      setLevelError((error as Error).message);
+      return;
+    }
+    // Danach erscheinen oder verschwinden Abschnitte; die Zeile bleibt unter dem Finger (Daria, 2026-11-25)
+    holdInView(visibilityRow.current, onChanged);
+  };
+  const chooseVisibility = async (next: Visibility) => {
+    setLevelOpen(false);
+    if (next === visibility) return;
+    if (visibility === 'public') {
+      const count = await loadOutsideFollowers(s.id);
+      if (count > 0) return setPending({ next, count });
+    }
+    applyVisibility(next, true);
   };
   const toggle = (key: keyof Functions, on: boolean) =>
     fn && attempt(() => setFn({ ...fn, [key]: on }), () => setFn((cur) => (cur ? { ...cur, [key]: !on } : cur)), () => setShowcaseFunction(s.id, key, on));
@@ -215,15 +250,19 @@ export function ShowcaseFunctions({ showcase: s, onOpenInvite, onChanged }: { sh
     <FieldGroup heading label="Funktionen">
       <View style={styles.list}>
         <View ref={visibilityRow} collapsable={false}>
-        <SwitchRow
-          label="Für alle sichtbar, auch im Web"
-          description={
-            isPublic
-              ? 'Alle sehen Deine Posts und Termine, in der App und auf Deiner Seite im Web.'
-              : 'Auf Anfrage: Name, Logo und Kurztext sehen alle in KiezCoins. Adresse, Angaben, Posts und Termine sehen nur Dein Team und Deine Follower:innen.'
+        <ChoiceRow
+          label="Sichtbarkeit"
+          choice={
+            <Dropdown
+              open={levelOpen}
+              onToggle={() => setLevelOpen(!levelOpen)}
+              showLabel={VISIBILITY_LABELS[visibility]}
+              closeLabel={VISIBILITY_LABELS[visibility]}
+              options={LEVELS.map((v) => ({ key: v, label: VISIBILITY_LABELS[v], selected: v === visibility, onPress: () => chooseVisibility(v) }))}
+            />
           }
-          value={isPublic}
-          onValueChange={toggleVisibility}
+          description={LEVEL_TEXT[visibility]}
+          showChildren={isPublic && !pending}
         >
           {fn ? (
             <>
@@ -265,11 +304,23 @@ export function ShowcaseFunctions({ showcase: s, onOpenInvite, onChanged }: { sh
                 />
               </SwitchRow>
               {/* Digitale Visitenkarte an oder aus (Daria, 2026-12-01: „Nicht jede Gruppe braucht eine digitale
-                  Visitenkarte“). Wie Google und Kalender-Abo nur mit „Für alle sichtbar“, sonst gibt es keine Karte. */}
+                  Visitenkarte“). Wie Google und Kalender-Abo nur bei „Demokratisch“, sonst gibt es keine Karte. */}
               {card !== undefined ? <ShowcaseCardSwitch isPublic online={online} value={card} onValueChange={toggleCard} /> : null}
             </>
           ) : null}
-        </SwitchRow>
+        </ChoiceRow>
+        {/* X2 (Daria, 02.12.2026): beim Wechsel weg von „Demokratisch“ die Frage, ob die bisherigen Follower:innen mitkommen */}
+        {pending ? (
+          <View style={styles.list}>
+            <Notice
+              message={t('Bisherige Follower:innen mitnehmen? {n} folgen Euch, ohne in der Gruppe zu sein. Mitgenommen folgen sie weiter und sehen alles wie bisher. Sonst folgen sie nicht mehr und können neu anfragen.', { n: pending.count })}
+            />
+            <Button label="Mitnehmen" onPress={() => applyVisibility(pending.next, true)} />
+            <Button label="Nicht mitnehmen" variant="secondary" onPress={() => applyVisibility(pending.next, false)} />
+            <Button label="Abbrechen" variant="ghost" onPress={() => setPending(null)} />
+          </View>
+        ) : null}
+        {levelError ? <Notice variant="warning" message={levelError} onClose={() => setLevelError(null)} /> : null}
         </View>
         {!isPublic ? <Button label="Leute einladen" variant="secondary" icon="friends" onPress={onOpenInvite} /> : null}
 
