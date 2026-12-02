@@ -21,6 +21,8 @@ type NavigationBarProps =
       trailing?: ReactNode;
       /** Ab 1200 px: Titel über „Auf dieser Seite“ in der rechten Spalte, z. B. „Schaufenster verwalten“ */
       asideTitle?: string;
+      /** Direkt hinter dem Titel, z. B. „Teilen“ im Schaufenster (Daria, 02.12.2026) */
+      afterTitle?: ReactNode;
     }
   | {
       /** `feed` = Abschluss-Screen: kein Zurück, rechts „Zum Feed“ */
@@ -30,6 +32,7 @@ type NavigationBarProps =
       subtitle?: undefined;
       trailing?: undefined;
       asideTitle?: undefined;
+      afterTitle?: undefined;
     };
 
 /**
@@ -37,7 +40,7 @@ type NavigationBarProps =
  * Hat die Seite mindestens zwei Abschnitte, öffnen das Listen-Icon rechts und ein Tipp auf den Titel den
  * Schnellsprung zu den Abschnitten (SectionIndex.tsx, Daria, 2026-11-18). Ein eigenes `trailing` hat Vorrang vor dem Icon.
  */
-export function NavigationBar({ title, subtitle, variant, onLeadingPress, trailing, asideTitle }: NavigationBarProps) {
+export function NavigationBar({ title, subtitle, variant, onLeadingPress, trailing, asideTitle, afterTitle }: NavigationBarProps) {
   const found = useSectionIndex();
   // Ab 1200 px: Kopf in Zeile 1 des Rasters, Titel links, die Abschnitte stehen fest in der rechten Spalte
   const { wideNav } = useDesktop();
@@ -66,11 +69,21 @@ export function NavigationBar({ title, subtitle, variant, onLeadingPress, traili
       </Pressable>
     );
   }
+  const titleText = (
+    <Text style={[styles.title, afterTitle ? styles.titleShrink : null]} numberOfLines={1}>
+      {title}
+    </Text>
+  );
   const titleContent = (
     <>
-      <Text style={styles.title} numberOfLines={1}>
-        {title}
-      </Text>
+      {afterTitle ? (
+        <View style={styles.titleRow}>
+          {titleText}
+          {afterTitle}
+        </View>
+      ) : (
+        titleText
+      )}
       {subtitle ? (
         <Text style={styles.subtitle} numberOfLines={1}>
           {subtitle}
@@ -142,6 +155,8 @@ const styles = themed(() => StyleSheet.create({
   pressed: { opacity: 0.6 },
   title: { ...text.title, color: color.text.primary, textAlign: 'center' },
   subtitle: { ...text.caption, color: color.text.secondary, textAlign: 'center' },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: space[12], maxWidth: '100%' },
+  titleShrink: { flexShrink: 1 },
   // Tippfläche 44, Icon 24 mittig (10), Spitze des Pfeils 8,8 im Icon: 18 nach links, dann steht die Spitze auf der Kante
   leading: { marginLeft: -18 },
   // Icon rechts: sichtbare Linie des Icons auf der Kante (gemessen am Listen-Icon); Textknopf: sein Innenabstand von 12 ragt über die Kante

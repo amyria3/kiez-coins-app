@@ -35,7 +35,6 @@ import {
   shortLink,
   showcasePublicLink,
   rememberOwnShowcase,
-  useMyShowcases,
   VISIBLE_ENTRIES,
   type Showcase,
   type ShowcaseAccess,
@@ -81,8 +80,6 @@ function ShowcaseScreen() {
   // Termine zu zweit Platz haben, statt dass ihr Innenabstand den Inhalt drückt (Daria, 01.12.2026: „Karte könnte
   // wachsen“; Rahmenregeln aus dem Desktop-Layout-Thread)
   useDesktopContentWidth(desktop && wideNav ? FEED_WALL_WIDTH : undefined);
-  // Eigene Schaufenster für den Wechsel unter dem Namen (ShowcaseSwitch), vor jedem frühen Return
-  const mine = useMyShowcases();
   const [data, setData] = useState<{ showcase: Showcase; access: ShowcaseAccess } | null | undefined>(undefined);
   const [entries, setEntries] = useState<ShowcaseEntry[]>([]);
   const [busy, setBusy] = useState(false);
@@ -201,8 +198,8 @@ function ShowcaseScreen() {
   // Verwalten (Daria, 2026-11-11): Menü rechts in der Kopfzeile und ganz unten, „Post erstellen“ direkt vor dem Feed
   // Welche Einträge, sagt data/actions.ts (showcaseHead): „Zur Gruppe“, „Alle Inhalte bearbeiten“ (Stift) und
   // „Einstellungen“ fürs Team. „Alle“, weil die drei Punkte an den einzelnen Teilen schon je ein Feld bearbeiten. Posts
-  // und Termine legt das gestrichelte Feld an der Stelle an, wo sie erscheinen (AddSlot). Weitergeben (Teilen, Digitale
-  // Visitenkarte) steht nie hier, sondern als Pillen unter dem Namen (Daria, 01.12.2026)
+  // und Termine legt das gestrichelte Feld an der Stelle an, wo sie erscheinen (AddSlot). „Teilen“ steht direkt hinter
+  // dem Titel, „Zur Digitalen Visitenkarte“ als Pille unter dem Namen (Daria, 02.12.2026)
   const link = s.visibility === 'public' && s.switches.online ? showcasePublicLink(s.slug) : undefined;
   const head = showcaseHead({ team: access.team, founder: access.founder, inListedGroup: !!listedGroup, hasLink: !!link, hasCard: hasDigitalCard(s) });
   const manage = resolveActions(
@@ -215,10 +212,12 @@ function ShowcaseScreen() {
     },
     { group: listedGroup?.name ?? '' },
   );
-  const pass = resolveActions(head.pass, {
+  const passAll = resolveActions(head.pass, {
     share: () => link && shareLink({ title: s.name, text: s.name, url: link }),
     digitalCard: () => router.push({ pathname: '/schaufenster/[id]/visitenkarte', params: { id: s.id, von: access.team ? 'verwaltung' : 'schaufenster' } }),
   });
+  const share = passAll.find((a) => a.id === 'share');
+  const pass = passAll.filter((a) => a.id !== 'share');
   // Drei Punkte an den einzelnen Teilen (Daria, 01.12.2026): Bearbeitet wird dort, wo etwas steht. „Bearbeiten“ öffnet
   // „Inhalte bearbeiten“ am passenden Feld; Inhalte bearbeitet nur die Gründer:in, Termine das ganze Team.
   // Posten (Daria, 01.12.2026: „Statt des primären Buttons könnten drei Punkte rechts oben das Menu öffnen“): Was nur das
@@ -247,7 +246,14 @@ function ShowcaseScreen() {
       // Untere Leiste bleibt (Daria, 01.12.2026: „Schnellmenu nicht komplett ausblenden“)
       tabBar={<PageTabBar here={{ kind: 'showcase', id: s.id }} />}
       header={
-        <NavigationBar title={title} variant="back" onLeadingPress={goBack} trailing={manage.length ? <ActionSet ink={color.text.primary} items={manage} label="Schaufenster verwalten" editLabel="Alle Inhalte bearbeiten" style={styles.headActions} /> : undefined} />
+        <NavigationBar
+          title={title}
+          variant="back"
+          onLeadingPress={goBack}
+          // „Teilen“ direkt hinter dem Titel (Daria, 02.12.2026: „Teilen Button bitte hier“)
+          afterTitle={share ? <Pill small label={share.label} onPress={share.onPress} /> : undefined}
+          trailing={manage.length ? <ActionSet ink={color.text.primary} items={manage} label="Schaufenster verwalten" editLabel="Alle Inhalte bearbeiten" style={styles.headActions} /> : undefined}
+        />
       }
     >
       <View style={styles.page}>
@@ -294,13 +300,9 @@ function ShowcaseScreen() {
               </View>
             </>
           )}
-          {/* Eine Reihe unter dem Namen (Daria, 01.12.2026: „Still random Position“): Wechsel zu anderen eigenen
-              Schaufenstern, Folgen, Teilen, Digitale Visitenkarte. Vorher stand Teilen allein unter dem Kurztext. */}
-          <ShowcaseSwitch
-            list={access.team ? (mine ?? []) : []}
-            currentId={s.id}
-            onSelect={(next) => router.replace({ pathname: '/schaufenster/[id]', params: { id: next } })}
-          >
+          {/* Eine Reihe unter dem Namen (Daria, 01.12.2026: „Still random Position“): Folgen, Teilen,
+              Digitale Visitenkarte. Vorher stand Teilen allein unter dem Kurztext. */}
+          <ShowcaseSwitch>
             {/* Weitergeben und Ansehen, für alle gleich gebaut; Verwalten steht nur oben rechts und unten auf der Seite
                 (Daria, 01.12.2026: „Verwalten und Teilen sind zwei verschiedene Tätigkeiten“). „Zur Gruppe“ steht im
                 Menü „Verwalten“ (siehe `manage`). */}
@@ -320,8 +322,9 @@ function ShowcaseScreen() {
                 2026-12-01). Nach dem Scan der Visitenkarte (?anfreunden=1) geht die Anfrage weiter an die Gründer:in. */}
             {/* Teilen und Digitale Visitenkarte (nur mit eingeschalteter Karte, Funktionen › „Digitale Visitenkarte“,
                 Daria, 2026-12-01): Wörter und Reihenfolge aus data/actions.ts (showcaseHead), für alle gleich */}
+            {/* Unter dem Namen nur noch der Weg zur Karte (Daria, 02.12.2026: „Zur Digitalen Visitenkarte ->“) */}
             {pass.map((a) => (
-              <Pill key={a.id} variant="signal" label={a.label} onPress={a.onPress} />
+              <Pill key={a.id} variant="signal" label="Zur Digitalen Visitenkarte" icon="chevron-right" onPress={a.onPress} />
             ))}
           </ShowcaseSwitch>
           {/* Kurztext mit drei Punkten rechts wie Services und „Gut zu wissen“ (Daria, 01.12.2026: „hier fehlt die

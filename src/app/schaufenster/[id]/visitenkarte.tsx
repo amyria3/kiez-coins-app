@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 
+import { Button } from '../../../components/Button';
 import { Notice } from '../../../components/Content';
 import { ActionSet, resolveActions } from '../../../components/ActionMenu';
 import { digitalCardHead } from '../../../data/actions';
@@ -18,6 +19,7 @@ import {
   addCardFields,
   follow,
   loadShowcase,
+  rememberOwnShowcase,
   requestShowcaseFriend,
   type Showcase,
   type ShowcaseAccess,
@@ -105,14 +107,26 @@ function ShowcaseBusinessCard() {
   }
   const shareable = !!data && hasDigitalCard(data.showcase);
   if (!data || !shareable) {
+    // Fürs Team ein Knopf direkt zur Seite „Schaufenster“, statt nur den Weg zu beschreiben (Daria, 02.12.2026:
+    // „‚Schaufenster verwalten‘ als Button“). Die Seite öffnet dieses Schaufenster, falls es mehrere gibt.
+    const manage = data?.access.team ? (
+      <Button
+        label="Schaufenster verwalten"
+        onPress={() => {
+          rememberOwnShowcase(data.showcase.id);
+          router.push('/schaufenster');
+        }}
+      />
+    ) : undefined;
     return (
-      <SubScreen title="Digitale Visitenkarte" navigation="back" onLeadingPress={goBack}>
+      <SubScreen title="Digitale Visitenkarte" navigation="back" onLeadingPress={goBack} actions={manage}>
         <Notice
           message={
             data?.access.team && data.showcase.switches.karte === false
               ? 'Die Digitale Visitenkarte ist ausgeschaltet. Einschalten kannst Du sie auf der Seite „Schaufenster“ unter „Funktionen“.'
               : data?.access.team
-              ? 'Die Digitale Visitenkarte gibt es, sobald Dein Schaufenster öffentlich und online ist. Öffentlich wird es auf der Seite „Schaufenster“ mit dem Schalter „Für alle sichtbar, auch im Web“.'
+              ? // Mit Namen, damit klar ist, welches der eigenen Schaufenster gemeint ist (Wechsel darüber)
+                t('Die Digitale Visitenkarte von „{name}“ gibt es, sobald das Schaufenster öffentlich und online ist. Öffentlich wird es mit dem Schalter „Für alle sichtbar, auch im Web“.', { name: data.showcase.name })
               : 'Zu diesem Schaufenster gibt es gerade keine Digitale Visitenkarte.'
           }
         />
