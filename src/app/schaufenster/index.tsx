@@ -14,12 +14,13 @@ import { useSectionHeading } from '../../components/SectionIndex';
 import { Text } from '../../components/T';
 import { BusinessCard } from '../../components/showcase/BusinessCard';
 import { ShowcaseSummary } from '../../components/showcase/ShowcaseSummary';
+import { ShowcaseSwitch } from '../../components/showcase/ShowcaseSwitch';
 import { TeamCards } from '../../components/showcase/TeamCards';
 import { ShowcaseFunctions } from '../../components/showcase/ShowcaseFunctions';
 import { ShowcaseSettingsRows, type SettingsArea } from '../../components/showcase/ShowcaseSettingsRows';
 import { useAuth } from '../../data/auth';
 import { loadOwnProfile } from '../../data/remote';
-import { createShowcase, handleFromShowcase, hasDigitalCard, myShowcases, showcasePublicLink, type Showcase } from '../../data/showcase';
+import { createShowcase, currentOwnShowcaseOf, handleFromShowcase, hasDigitalCard, myShowcases, rememberOwnShowcase, showcasePublicLink, type Showcase } from '../../data/showcase';
 import { useStore } from '../../data/store';
 import { t } from '../../data/texts';
 import { supabase } from '../../lib/supabase';
@@ -251,6 +252,10 @@ function Mine({ header, compactHeader }: { header: React.ReactNode; compactHeade
   const { signOut } = useAuth();
   const { currentUserId, groupApi, dispatch } = useStore();
   const [list, setList] = useState<Showcase[] | undefined>(undefined);
+  // Gewähltes Schaufenster bei mehreren eigenen (Daria, 02.12.2026: „sehe ich keine Option zum Wechseln“): eins auf
+  // einmal, gewechselt wird unter dem Namen wie auf der Schaufenster-Seite. Vorher standen alle untereinander, das
+  // zweite weit unten.
+  const [pickedId, setPickedId] = useState<string>();
   const [name, setName] = useState('');
   const [kiez, setKiez] = useState('');
   const [busy, setBusy] = useState(false);
@@ -347,10 +352,18 @@ function Mine({ header, compactHeader }: { header: React.ReactNode; compactHeade
 
   return (
     <SubScreen title="Schaufenster" navigation="back" onLeadingPress={back} header={compactHeader}>
-      {list.map((s) => (
+      {[list.find((x) => x.id === pickedId) ?? currentOwnShowcaseOf(list) ?? list[0]].map((s) => (
         <View key={s.id} style={styles.showcase}>
           {/* Der Name ist der eigentliche Titel: groß, in der Display-Schrift (Daria, 2026-11-11) */}
-          <ShowcaseName name={s.name} inIndex={list.length > 1} />
+          <ShowcaseName name={s.name} />
+          <ShowcaseSwitch
+            list={list}
+            currentId={s.id}
+            onSelect={(next) => {
+              rememberOwnShowcase(next);
+              setPickedId(next);
+            }}
+          />
           {/* Hinweis der Krabbe unter dem Namen, siehe ShowcaseHints */}
           <ShowcaseHints showcase={s} />
           {s.cover ? <Image source={s.cover} style={styles.cover} contentFit="cover" /> : null}
@@ -445,8 +458,9 @@ const canShare = (s: Showcase) => s.visibility === 'public' && s.switches.online
  * Name des Schaufensters. Bei mehreren eigenen Schaufenstern steht er auch in „Auf dieser Seite“ über seinen
  * Abschnitten, sonst stünde dort dieselbe Folge zweimal (Daria, 01.12.2026).
  */
-function ShowcaseName({ name, inIndex }: { name: string; inIndex: boolean }) {
-  const ref = useSectionHeading(name, inIndex, true);
+function ShowcaseName({ name }: { name: string }) {
+  // Nur ein Schaufenster auf einmal, deshalb kein Eintrag im Inhaltsverzeichnis
+  const ref = useSectionHeading(name, false, true);
   return (
     <Text ref={ref} style={styles.showcaseName} accessibilityRole="header" noTranslate>
       {name}
