@@ -1,0 +1,193 @@
+import { useCallback, useEffect, useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { useFocusEffect, useRouter } from 'expo-router';
+
+import { Button } from '../Button';
+import { FieldGroup, Notice } from '../Content';
+import { Dropdown } from '../Dropdown';
+import { ChoiceRow, SWITCH_ROW_PADDING } from '../Form';
+import { SubScreen } from '../Screen';
+import { Text } from '../T';
+import { MAX_MEMBERS } from '../../data/groups';
+import { answerJoin, loadJoinRequests, loadPublicGroup, requestJoin, withdrawJoin, type JoinRequest, type PublicGroup } from '../../data/groupRequests';
+import { errorText } from '../../data/remote';
+import { VISIBILITY_LABELS } from '../../data/showcase';
+import { useStore } from '../../data/store';
+import { t } from '../../data/texts';
+import type { Group, GroupVisibility } from '../../data/types';
+import { useGoBack } from '../../lib/goBack';
+import { color, space, text, themed } from '../../theme/tokens';
+
+/**
+ * Stufen der Gruppe (Daria, 02.12.2026, Regel-Dokument S4, Migration 20261202000600). Dieselben Namen wie im
+ * Schaufenster (VISIBILITY_LABELS), damit ein Wort überall dasselbe heißt. „Demokratisch“ gibt es für Gruppen nicht.
+ * Der voreingestellte Eintrag „Konspirativ“ steht oben, damit die Liste beim Öffnen nicht springt.
+ */
+const LEVELS: GroupVisibility[] = ['hidden', 'invite'];
+const LEVEL_TEXT: Record<GroupVisibility, string> = {
+  hidden: 'Nur die Mitglieder sehen die Gruppe. Beitreten geht mit Code, Link, QR-Code oder Einladung.',
+  invite:
+    'Name, Motto und Zahl der Mitglieder sehen alle in KiezCoins. Beitreten geht auf Anfrage, Du nimmst an oder lehnst ab. Mit Code, Link oder Einladung geht es ohne Anfrage. Mitglieder können ihre Visitenkarte mit der Gruppe verbinden.',
+};
+
+/**
+ * Abschnitt „Sichtbarkeit“ auf der Gruppenseite. Die Gründer:in wählt die Stufe, alle anderen sehen den Stand.
+ * Bei „Etwas exklusiver“ stehen darunter für die Gründer:in die offenen Anfragen, wie die Anfragen im Schaufenster.
+ */
+export function GroupLevelSection({ group, isFounder }: { group: Group; isFounder: boolean }) {
+  const { groupApi } = useStore();
+  const [open, setOpen] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [requests, setRequests] = useState<JoinRequest[]>([]);
+  const level = group.visibility ?? 'hidden';
+
+  const reload = useCallback(() => {
+    if (isFounder && level === 'invite') loadJoinRequests(group.id).then(setRequests);
+    else setRequests([]);
+  }, [group.id, isFounder, level]);
+  useFocusEffect(reload);
+
+  const choose = async (next: GroupVisibility) => {
+    setOpen(false);
+    if (next === level) return;
+    setError(null);
+    try {
+      await groupApi.setVisibility(group.id, next);
+    } catch (e) {
+      setError(errorText(e));
+    }
+  };
+  const answer = async (userId: string, accept: boolean) => {
+    setError(null);
+    try {
+      await answerJoin(group.id, userId, accept);
+    } catch (e) {
+      setError(errorText(e));
+    }
+    reload();
+  };
+
+  return (
+    <>
+      <FieldGroup heading label="Sichtbarkeit">
+        {/* Ohne Migration 20261202000600 fehlt die Stufe: dann steht der Stand wie bisher ohne Auswahl da */}
+        {isFounder && group.visibility ? (
+          <ChoiceRow
+            label="Stufe"
+            choice={
+              <Dropdown
+                open={open}
+                onToggle={() => setOpen(!open)}
+                showLabel={VISIBILITY_LABELS[level]}
+                closeLabel={VISIBILITY_LABELS[level]}
+                options={LEVELS.map((v) => ({ key: v, label: VISIBILITY_LABELS[v], selected: v === level, onPress: () => choose(v) }))}
+              />
+            }
+            description={LEVEL_TEXT[level]}
+          />
+        ) : (
+          <View style={styles.status}>
+            <Text style={styles.statusLabel}>{VISIBILITY_LABELS[level]}</Text>
+            <Text style={styles.note}>{LEVEL_TEXT[level]}</Text>
+          </View>
+        )}
+        {error ? <Notice variant="warning" message={error} onClose={() => setError(null)} /> : null}
+      </FieldGroup>
+
+      {requests.length ? (
+        <FieldGroup heading label="Anfragen">
+          {requests.map((r) => (
+            <View key={r.userId} style={styles.row}>
+              <Text noTranslate style={styles.name}>
+                {r.handle}
+              </Text>
+              <Pressable onPress={() => answer(r.userId, false)} hitSlop={8} accessibilityRole="button">
+                <Text style={styles.link}>Ablehnen</Text>
+              </Pressable>
+              <Button label="Annehmen" variant="secondary" onPress={() => answer(r.userId, true)} />
+            </View>
+          ))}
+        </FieldGroup>
+      ) : null}
+    </>
+  );
+}
+
+/**
+ * Gruppenseite für alle, die nicht dabei sind (Daria, 02.12.2026). Bei „Etwas exklusiver“: Name, Motto, Zahl der
+ * Mitglieder und „Beitritt anfragen“. Konspirativ oder unbekannt: derselbe Satz wie bisher, ohne zu verraten, ob es
+ * die Gruppe gibt.
+ */
+export function GroupFromOutside({ id }: { id: string }) {
+  const router = useRouter();
+  const goBack = useGoBack();
+  const [group, setGroup] = useState<PublicGroup | null | undefined>(undefined);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const reload = useCallback(() => {
+    loadPublicGroup(id).then(setGroup);
+  }, [id]);
+  useEffect(reload, [reload]);
+
+  const act = async (run: () => Promise<void>) => {
+    setBusy(true);
+    setError(null);
+    try {
+      await run();
+    } catch (e) {
+      setError((e as Error).message);
+    }
+    setBusy(false);
+    reload();
+  };
+
+  if (group === undefined) return <SubScreen title="Gruppe" navigation="back" onLeadingPress={goBack}>{null}</SubScreen>;
+  if (!group || group.member) {
+    return (
+      <SubScreen title="Gruppe" navigation="back" onLeadingPress={goBack}>
+        <Notice message="Diese Gruppe gibt es nicht mehr, oder Du bist nicht mehr dabei." />
+      </SubScreen>
+    );
+  }
+  const full = group.members >= MAX_MEMBERS;
+  return (
+    <SubScreen title={group.name} subtitle={group.motto} navigation="back" onLeadingPress={goBack}>
+      <View style={styles.buttons}>
+        <Notice
+          message={
+            full
+              ? t('Die Gruppe ist voll. Mehr als {MAX_MEMBERS} Mitglieder geht nicht.', { MAX_MEMBERS })
+              : t('Dieser Gruppe trittst Du auf Anfrage bei. Sie hat {members} von {MAX_MEMBERS} Mitgliedern. Was in der Gruppe passiert, siehst Du, sobald die Gründer:in annimmt.', {
+                  members: group.members,
+                  MAX_MEMBERS,
+                })
+          }
+        />
+        {group.requested ? (
+          <>
+            <Text style={styles.note}>Deine Anfrage ist unterwegs. Die Gründer:in meldet sich.</Text>
+            <Button label="Anfrage zurückziehen" variant="secondary" busy={busy} onPress={() => act(() => withdrawJoin(id))} />
+          </>
+        ) : full ? null : (
+          <Button label="Beitritt anfragen" busy={busy} onPress={() => act(() => requestJoin(id))} />
+        )}
+        <Button label="Ich habe einen Code" variant="ghost" onPress={() => router.push('/groups/join')} />
+        {error ? <Notice variant="warning" message={error} onClose={() => setError(null)} /> : null}
+      </View>
+    </SubScreen>
+  );
+}
+
+const styles = themed(() =>
+  StyleSheet.create({
+    buttons: { gap: space[8] },
+    row: { flexDirection: 'row', alignItems: 'center', gap: space[12] },
+    name: { ...text.body, flex: 1, color: color.text.primary },
+    link: { ...text.caption, color: color.text.secondary, textDecorationLine: 'underline' },
+    note: { ...text.caption, color: color.text.secondary },
+    // Stand ohne Auswahl wie eine Schalterzeile, wie bisher auf der Gruppenseite
+    status: { gap: space[2], paddingVertical: SWITCH_ROW_PADDING },
+    statusLabel: { ...text.body, color: color.text.primary },
+  }),
+);
