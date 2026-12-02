@@ -141,7 +141,9 @@ export default function GroupDetail() {
       // Motto direkt unter dem Titel (Daria, 2026-12-02); die Initiator:in hat dort das Feld
       subtitle={isFounder ? undefined : group.motto}
       navigation="back"
-      onLeadingPress={() => (goBack())}
+      // Der Pfeil sagt, wohin er führt, und führt immer zur Liste (Daria, 02.12.2026: „Zurück zu den anderen Gruppen“)
+      backLabel={groups.length > 1 ? 'Zurück zu den anderen Gruppen' : 'Zurück zu Deinen Gruppen'}
+      onLeadingPress={() => router.dismissTo('/groups')}
       // Daria, 27.10.2026: „Aufgabe erstellen“ und „Aufgaben ansehen“ entfallen, unten steht nur noch der Weg zurück zum Feed
       // Daria, 07.11.2026: „Zurück zum Feed“ öffnet den Reiter Gruppen mit dieser Gruppe
       actions={
