@@ -10,7 +10,7 @@ import { KaterStage } from '../../components/KaterStage';
 import { useKater } from '../../components/useKater';
 import { GroupInviteNotice, useGroupInvite } from '../../components/GroupInvite';
 import { useAuth } from '../../data/auth';
-import { parseInviteCode } from '../../data/groups';
+import { MAX_MEMBERS, parseInviteCode } from '../../data/groups';
 import { inviteNotice } from '../../data/inviteNotice';
 import { forgetInvite, rememberInvite } from '../../data/pendingInvite';
 import { themed, color, radius, space, stroke, text, groundStyle } from '../../theme/tokens';
@@ -47,7 +47,7 @@ export default function Welcome() {
     if (inviteCode) rememberInvite(inviteCode);
   }, [inviteCode]);
   useEffect(() => {
-    if (invite && !inviteNotice(invite, 'welcome').usable) forgetInvite();
+    if (invite && !inviteNotice(invite, 'welcome', MAX_MEMBERS).usable) forgetInvite();
   }, [invite]);
 
   // Einmal testen ohne Anmeldung (Daria, 27.10.2026): Testkonto, danach normal weiter mit dem Decknamen.
