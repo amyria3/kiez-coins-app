@@ -1,0 +1,86 @@
+# Store-Builds für Google Play und App Store (Daria, 2026-12-02).
+#
+# Läuft nur von Hand: Reiter „Actions“ › „Store-Build“ › „Run workflow“, Plattform wählen.
+# Baut mit dem Profil `production` (Kanal `production`). Code-Updates für diese Builds veröffentlicht
+# der Workflow „Android-Updates“ bei jedem Push (Schritt „Update für die Store-Versionen“).
+# Einen neuen Store-Build braucht es nur, wenn sich der native Teil ändert (Fingerabdruck), siehe AGENTS.md.
+#
+# Secrets (Settings › Secrets and variables › Actions):
+#   EXPO_TOKEN            wie bei „Android-Updates“
+#   ASC_API_KEY_P8        Inhalt der .p8-Datei aus App Store Connect › Integrationen › App Store Connect API
+#   ASC_KEY_ID            Schlüssel-ID dieses Schlüssels
+#   ASC_ISSUER_ID         Aussteller-ID (Issuer ID), steht über der Schlüsselliste
+#   APPLE_TEAM_ID         Team-ID aus developer.apple.com › Account › Membership
+# Mit dem Schlüssel legt EAS Zertifikat und Profil selbst an und lädt auf Wunsch zu TestFlight hoch.
+
+name: Store-Build
+
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: Plattform
+        type: choice
+        options: [ios, android]
+        default: ios
+      submit:
+        description: Danach hochladen (iPhone zu TestFlight, Android in den internen Test)
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: store-build-${{ inputs.platform }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      EAS_CLI: 27.10.0
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Schlüssel für App Store Connect bereitlegen
+        if: inputs.platform == 'ios'
+        env:
+          ASC_API_KEY_P8: ${{ secrets.ASC_API_KEY_P8 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          set -eu
+          for NAME in ASC_API_KEY_P8 ASC_KEY_ID ASC_ISSUER_ID APPLE_TEAM_ID; do
+            if [ -z "$(printenv $NAME)" ]; then echo "::error::Secret $NAME fehlt."; exit 1; fi
+          done
+          printf '%s\n' "$ASC_API_KEY_P8" > "$RUNNER_TEMP/asc.p8"
+          {
+            echo "EXPO_ASC_API_KEY_PATH=$RUNNER_TEMP/asc.p8"
+            echo "EXPO_ASC_KEY_ID=$ASC_KEY_ID"
+            echo "EXPO_ASC_ISSUER_ID=$ASC_ISSUER_ID"
+            echo "EXPO_APPLE_TEAM_ID=$APPLE_TEAM_ID"
+            echo "EXPO_APPLE_TEAM_TYPE=INDIVIDUAL"
+          } >> "$GITHUB_ENV"
+
+      - name: Bauen
+        run: |
+          set -eu
+          SUBMIT=""
+          if [ "${{ inputs.submit }}" = "true" ]; then SUBMIT="--auto-submit"; fi
+          npx eas-cli@$EAS_CLI build --platform ${{ inputs.platform }} --profile production \
+            --non-interactive --wait $SUBMIT
+
+      - name: Schlüssel wieder entfernen
+        if: always() && inputs.platform == 'ios'
+        run: rm -f "$RUNNER_TEMP/asc.p8"

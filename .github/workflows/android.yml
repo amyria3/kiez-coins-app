@@ -1,4 +1,5 @@
 # Android auf demselben Stand wie Web und iPhone (Daria, 2026-10-25, umgezogen 2026-11-07).
+# Seit 2026-12-02 bekommen auch die Store-Versionen (Google Play, App Store) jedes Code-Update.
 #
 # Läuft bei jedem Push auf main bei GitHub, nicht mehr in der Expo-Cloud: Der EAS-Workflow hat die
 # 60 kostenlosen CI-Minuten im Monat nach wenigen Tagen aufgebraucht, danach bekam Android nichts mehr.
@@ -115,3 +116,16 @@ jobs:
             -H "Content-Type: application/json" -H "Prefer: return=minimal" \
             -d "{\"latest_version_code\": ${{ steps.build.outputs.version }}, \"updated_at\": \"$(date -u +%Y-%m-%dT%H:%M:%SZ)\"}"
           echo "APK ${{ steps.build.outputs.version }} liegt in Supabase."
+
+      # Store-Versionen (Google Play und iPhone, Profil production, Kanal production) bekommen jeden Code-Stand
+      # ebenso schnell wie die APKs (Daria, 2026-12-02). Läuft bei jedem Push, auch wenn gerade eine APK gebaut
+      # wird: Ein Update erreicht nur Builds mit gleichem Fingerabdruck, für alle anderen ist es wirkungslos.
+      # Neuer nativer Teil heißt für die Stores: neuen Build einreichen, Google und Apple prüfen ihn erst.
+      - name: Update für die Store-Versionen veröffentlichen
+        # Ein Fehler hier hält APK und APK-Updates nicht auf.
+        if: always() && steps.check.outcome == 'success'
+        continue-on-error: true
+        run: |
+          set -eu
+          npx eas-cli@$EAS_CLI update --channel production --platform all --environment preview \
+            --message "$(git log -1 --format=%s)" --non-interactive
