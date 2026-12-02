@@ -98,7 +98,7 @@ export default function JoinGroup() {
       const id = await groupApi.join(value);
       // Nach dem Beitritt ist der Modus Gruppe an, auch wenn er vorher verborgen war (Daria, 07.11.2026)
       await turnOnGroups(currentUserId);
-      router.replace(`/groups/${id}?neu=1`);
+      router.replace(`/groups/${id}?neu=1&beigetreten=1`);
     } catch (error) {
       setFailure(t('Beitreten hat nicht geklappt: {grund}', { grund: errorText(error) }));
     } finally {
