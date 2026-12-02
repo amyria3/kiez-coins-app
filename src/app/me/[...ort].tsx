@@ -19,11 +19,8 @@ import { GroupRanking } from '../../components/GroupRanking';
 import { useModes, type Mode } from '../../data/features';
 import { TAB_BAR_SPACE, TabBar } from '../../components/TabBar';
 import { salutation } from '../../data/format';
-import { groupProgress, quests } from '../../data/achievements';
 import { Done, usePraise } from '../../components/Done';
-import { Quests } from '../../components/Quests';
 import { BadgeOverview } from '../../components/BadgeOverview';
-import { useFriends } from '../../data/friends';
 import { journeyEntries, journeyMood, journeyMoodText, type JourneyEntry } from '../../data/journey';
 import { useStore } from '../../data/store';
 import { themed, color, page, radius, size, space, text, groundStyle, shapes } from '../../theme/tokens';
@@ -124,13 +121,6 @@ function Journey() {
       !e.challenge.private &&
       (tab !== 'kiez' || isInKiez(e.challenge, here, profile.kiez, currentUserId)),
   );
-  const friends = useFriends();
-  // Gruppen-Ziele nur, wenn Gruppen nicht ausgeschaltet sind (Daria, 29.10.2026)
-  const groupsOn = modes.isVisible('groups');
-  const goals = useMemo(
-    () => quests(entries, friends?.friends.length ?? 0, groupsOn ? groupProgress(groups, currentUserId) : undefined),
-    [entries, friends, groupsOn, groups, currentUserId],
-  );
   const groupEntries = entries.filter((e) => !!group && e.challenge.groupId === group.id);
   const praise = usePraise();
 
@@ -179,12 +169,10 @@ function Journey() {
         </SectionBlock>
         ) : null}
 
-        {/* Ziele mit Geschenk, für das ganze Konto (Daria, 29.10.2026) */}
-        <Quests quests={goals} label="Deine Ziele" first={!tasks.length} />
-
-        {/* Erst alles, was noch zu holen ist (Ziele, offene Abzeichen), dann das Geholte (Abzeichen, Bilanz):
-            vorher wechselten sich beide ab (Daria, 2026-11-28: Aufbau der Seite „nicht durchdacht“) */}
-        <BadgeOverview part="open" />
+        {/* Erst alles, was noch zu holen ist (offene Abzeichen), dann das Geholte (Abzeichen, Bilanz):
+            vorher wechselten sich beide ab (Daria, 2026-11-28: Aufbau der Seite „nicht durchdacht“). „Deine Ziele“ mit
+            dem Weg der Geschenke ist gestrichen (Daria, 2026-12-02: „Das fliegt raus“). */}
+        <BadgeOverview part="open" first={!tasks.length} />
 
         {/* Icons zwischen den Wörtern: Herz Diese Community Daumen braucht Schiffchen Dich Krone (Daria, 02.11.2026).
             In anderen Sprachen stehen die Icons vor dem übersetzten Satz, da die Wortfolge dort eine andere ist. */}
