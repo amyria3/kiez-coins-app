@@ -4,9 +4,8 @@ import { useRouter } from 'expo-router';
 
 import { Button } from '../../components/Button';
 import { Explanation } from '../../components/Content';
-import { GroupsHead, RegisterIndex, RegisterRow } from '../../components/GroupCard';
+import { GroupsHead, kinWays, RegisterIndex, RegisterRow } from '../../components/GroupCard';
 import { useDesktopContentWidth } from '../../components/DesktopNav';
-import { Icon } from '../../components/icons/Icon';
 import { FEED_WALL_WIDTH, useDesktop } from '../../theme/layout';
 import { BadgeButton } from '../../components/ListToggle';
 import { explain } from '../../components/Nudge';
@@ -16,8 +15,9 @@ import { hasDigitalCard, rememberOwnShowcase, useMyShowcases, type Showcase, typ
 import { useStore } from '../../data/store';
 import { loadOwnTeamCard } from '../../data/teamCards';
 import { t } from '../../data/texts';
+import { feedHref } from '../../lib/feedLink';
 import { useGoBack } from '../../lib/goBack';
-import { themed, color, size } from '../../theme/tokens';
+import { themed, color } from '../../theme/tokens';
 import { useLook } from '../../theme/look';
 
 /**
@@ -47,7 +47,7 @@ export default function CardList() {
   useLook();
   const router = useRouter();
   const goBack = useGoBack();
-  const { currentUserId } = useStore();
+  const { currentUserId, groups } = useStore();
   const showcases = useMyShowcases();
   const [cards, setCards] = useState<Entry[] | null>(null);
 
@@ -124,10 +124,18 @@ export default function CardList() {
             { label: 'Schaufenster', value: cards[at].showcase.name, share: 1.4 },
             { label: 'Status', value: !entryOn(cards[at]) ? t('Aus') : entryShared(cards[at]) ? t('An') : t('Nicht öffentlich'), share: 1 },
           ]}
-          ways={(at) => [
-            { label: 'Visitenkarte ansehen', icon: <Icon name="business-card" size={size.icon} color={color.text.primary} />, onPress: () => open(cards[at]) },
-            { label: 'Verwalten', icon: <Icon name="settings" size={size.icon} color={color.text.primary} />, onPress: () => manageEntry(cards[at]) },
-          ]}
+          // Name in jeder Zeile, Schaufenster und Gruppe der Karte mit darin (kinWays, Daria, 02.12.2026: „Auch hier, same“)
+          ways={(at) => {
+            const e = cards[at];
+            const name = entryName(e);
+            return kinWays({
+              kind: 'card',
+              showcase: { name: e.showcase.name, onPress: () => router.push({ pathname: '/schaufenster/[id]', params: { id: e.showcase.id } }) },
+              group: { name: groups.find((g) => g.id === e.showcase.groupId)?.name ?? e.showcase.name, onPress: () => router.dismissTo(feedHref({ gruppe: e.showcase.groupId })) },
+              card: { name, onPress: () => open(e) },
+              manage: { name, onPress: () => manageEntry(e) },
+            });
+          }}
         />
       ) : cards?.length ? (
         <View>

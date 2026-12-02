@@ -20,7 +20,8 @@ type Panel = 'qr' | 'code';
  * das Teilen der Digitalen Visitenkarte. Der Hauptknopf öffnet nur. Reihenfolge wie dort: Teilen über andere Apps
  * direkt über dem Hauptknopf, dann QR-Code, Passcode, zuletzt „Link kopieren“. QR-Code und Passcode klappen als
  * Kasten im Fan auf, mit X oben rechts. Überall zu als Ausgangszustand. Breite und Lage regelt der Fan: am Handy
- * volle Breite, am Desktop 320 und mittig (Daria, 02.12.2026). Steht im leeren Gruppenfeed unter dem Kater, auf der
+ * volle Breite, am Desktop 320 und mittig (Daria, 02.12.2026), in der Spalte einer Seite (`inColumn`) an der linken Linie wie
+ * die übrigen Knöpfe dort. Steht im leeren Gruppenfeed unter dem Kater, auf der
  * Gruppenseite und unter „In die Gruppe einladen“ im Schaufenster (`inColumn`: dort steht der Hinweis „Die Gruppe ist
  * voll“ an der linken Linie wie der Text der Spalte).
  */
@@ -74,6 +75,9 @@ export function InviteFan({ group, inColumn = false }: { group: Group; inColumn?
     // Breite und Lage regelt der Fan (Fan.tsx); die Hülle hier misst nur für das Scrollen und füllt die Zeile
     <View ref={ref} collapsable={false} style={styles.frame}>
       <Fan
+        // In der Spalte einer Einstellungsseite an der linken Linie wie die Knöpfe darunter (Gruppe auflösen, Zurück zum
+        // Feed): bewusste Abweichung vom mittigen Fan, damit eine Spalte nur eine Kante hat
+        align={inColumn ? 'start' : 'center'}
         label={copied ? t('Link kopiert') : t('Einladen')}
         open={open}
         panel={panel ? boxes[panel] : null}
