@@ -1,133 +1,88 @@
-import { Pressable, StyleSheet, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Animated, Easing, StyleSheet, View } from 'react-native';
 
-import { isRtl, t } from '../data/texts';
-import { themed, color, fields, font, markerShape, size, space, stroke, text, withAlpha } from '../theme/tokens';
-import { HandOutline } from './HandOutline';
-import { Icon, type IconName } from './icons/Icon';
-import { Pill, pillLine } from './Pill';
-import { Text } from './T';
+import { themed, space } from '../theme/tokens';
+import { Button } from './Button';
 
 /**
- * Auffächern (Daria, 01.12.2026: „Dieses Muster müssen wir wiederholen, so oft es geht. Optionen klappen vertikal“).
- * Zu: eine Pille mit Pfeil nach unten. Offen: Die Pille verformt sich und zieht sich über die ganze Breite nach unten,
- * die Einträge stehen in ihr (Daria, 01.12.2026: „möglich, dass der Button verformt wird, damit die Liste quasi im
- * Button ist?“). So gehört die Liste sichtbar zu ihrem Knopf, statt versetzt als fremder Block darunter zu stehen.
- * Oben bleibt die Zeile der Pille mit Pfeil nach oben, ein Tipp darauf klappt wieder zu.
+ * Hauptknopf mit verborgenen Knöpfen dahinter (Daria, 02.12.2026: „Primary Button mit der Aktionsbezeichnung, die
+ * anderen Buttons verstecken sich dahinter und werden auf Tap ausgefahren“, „Bau bitte dafür ne neue Komponente“).
+ * Für wichtige Sätze von Aktionen, zuerst das Teilen der Digitalen Visitenkarte.
  *
- * Form und Strich wie die Pille (`HandOutline` mit `pillHeight`): im Kiez-Look gezeichnet, im Mono-Look glatt.
- * Zeichen stehen nach dem Text (Daria, 01.12.2026: „Icon immer nach Label“), auch Haken und Plus.
+ * Zu: nur der gefüllte Hauptknopf mit dem Namen der Handlung und drei Punkten danach (drei Punkte = es gibt mehr an
+ * Ort und Stelle). Ein Tipp fährt die übrigen Knöpfe aus: Sie kommen hinter dem Hauptknopf hervor und stellen sich
+ * darüber auf, als Spalte zweitrangiger Knöpfe (übereinander, gleiche Breite und Höhe wie der Hauptknopf). Ein zweiter
+ * Tipp auf den Hauptknopf fährt sie wieder ein.
+ *
+ * Anders als `Dropdown` (Auswahl, Liste in der aufgeklappten Pille): Der Fan sind Handlungen als Knöpfe, eher selten
+ * (Daria, 02.12.2026: „die Auswahl ist im Grunde ein Drop-down-Menü, Fan ne andere UI-Sache, relativ selten“).
+ * Was ein Knopf aufklappt (QR-Code, Formulare), zeigt die Seite selbst; der Fan schließt nur, wenn die Seite
+ * `open` auf false setzt.
  */
-export type FanOption = {
-  key: string;
-  label: string;
-  /** Gewählt: Haken nach dem Text, Schrift kräftiger */
-  selected?: boolean;
-  /** Namen von Gruppen und Schaufenstern nicht übersetzen */
-  noTranslate?: boolean;
-  icon?: IconName;
-  /** Läuft gerade (z. B. Senden): ausgegraut, nicht tippbar */
-  busy?: boolean;
-  onPress: () => void;
-};
+export type FanItem = { key: string; label: string; onPress: () => void; busy?: boolean };
+
+/** Höhe eines Knopfs und Abstand in der Spalte (Knopfregel: 52 hoch, übereinander) */
+const BUTTON_H = 52;
+const GAP = space[8];
 
 export function Fan({
+  label,
   open,
   onToggle,
-  showLabel,
-  closeLabel,
-  options,
-  direction = 'down',
+  items,
 }: {
-  /** `up`: Knopf unten, die Einträge fächern nach oben auf, z. B. fest über der Leiste der App (Visitenkarte) */
-  direction?: 'down' | 'up';
+  /** Name der Handlung, z. B. „Digitale Visitenkarte teilen“; kurz auch eine Rückmeldung wie „Link kopiert“ */
+  label: string;
   open: boolean;
   onToggle: () => void;
-  showLabel: string;
-  closeLabel: string;
-  options: FanOption[];
+  /** Von unten nach oben: der erste steht direkt über dem Hauptknopf */
+  items: FanItem[];
 }) {
-  // chevron-right ist in Arabisch und Hebräisch gespiegelt: runter heißt aufklappen, rauf zuklappen
-  const up = direction === 'up';
-  const turn = (open !== up ? -90 : 90) * (isRtl() ? -1 : 1);
-  const chevron = (
-    <View style={{ transform: [{ rotate: `${turn}deg` }] }}>
-      <Icon name="chevron-right" size={14} color={color.text.primary} />
-    </View>
-  );
-  if (!open) return <Pill label={showLabel} expanded={false} onPress={onToggle} glyph={chevron} />;
-  const head = (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={t(closeLabel)}
-      accessibilityState={{ expanded: true }}
-      onPress={onToggle}
-      style={({ pressed }) => [styles.head, pressed && styles.pressed]}
-    >
-      <Text style={styles.headText} numberOfLines={1}>
-        {closeLabel}
-      </Text>
-      {chevron}
-    </Pressable>
-  );
-  const list = (
-    <View accessibilityRole="menu">
-      {options.map((o) => (
-        <Pressable
-          key={o.key}
-          accessibilityRole="menuitem"
-          accessibilityState={{ selected: !!o.selected, disabled: !!o.busy }}
-          disabled={o.busy}
-          onPress={o.onPress}
-          style={({ pressed }) => [styles.option, (pressed || o.busy) && styles.pressed]}
-        >
-          {/* Linie innerhalb der Form, auf Abstand zum Rand wie der Text; zum Knopf hin */}
-          <View style={[styles.divider, up ? styles.dividerBelow : styles.dividerAbove]} />
-          {/* Gewählter Eintrag mit Textmarker hinterlegt wie die gewählte Gruppe in der Liste (Daria, 02.12.2026:
-              „Könnte man die ausgewählte noch farblich hinterlegen“) */}
-          <View style={styles.optionWrap}>
-            <View style={[styles.marker, o.selected && styles.markerOn]}>
-              <Text noTranslate={o.noTranslate} style={[styles.optionText, o.selected && styles.optionSelected]} numberOfLines={1}>
-                {o.label}
-              </Text>
-            </View>
-          </View>
-          {o.selected ? <Icon name="check" size={size.icon} color={color.accent.confirmation} /> : null}
-          {o.icon && !o.selected ? <Icon name={o.icon} size={16} color={color.text.primary} /> : null}
-        </Pressable>
-      ))}
-    </View>
-  );
+  const progress = useRef(new Animated.Value(open ? 1 : 0)).current;
+  // Knöpfe bleiben stehen, bis sie ganz eingefahren sind
+  const [shown, setShown] = useState(open);
+  useEffect(() => {
+    if (open) setShown(true);
+    const run = Animated.timing(progress, {
+      toValue: open ? 1 : 0,
+      duration: open ? 260 : 200,
+      easing: open ? Easing.out(Easing.cubic) : Easing.in(Easing.cubic),
+      useNativeDriver: true,
+    });
+    run.start(({ finished }) => finished && !open && setShown(false));
+    return () => run.stop();
+  }, [open, progress]);
+
   return (
-    <View style={[styles.box, up ? styles.boxUp : styles.boxDown]}>
-      {/* Nach oben: dieselbe Form gespiegelt, die Ecken der Pille liegen unten am Knopf */}
-      <View pointerEvents="none" style={[StyleSheet.absoluteFill, up && styles.flip]}>
-        <HandOutline line={pillLine()} width={fields.line} pillHeight={size.touchTarget} />
+    <View style={styles.stack} pointerEvents="box-none">
+      {shown
+        ? // Oberster zuerst, damit die Spalte von oben nach unten liest; jeder fährt aus der Lage des Hauptknopfs aus
+          [...items].reverse().map((item, r) => {
+            const k = items.length - 1 - r;
+            const distance = (k + 1) * (BUTTON_H + GAP);
+            return (
+              <Animated.View
+                key={item.key}
+                pointerEvents={open ? 'auto' : 'none'}
+                style={{
+                  opacity: progress.interpolate({ inputRange: [0, 0.35, 1], outputRange: [0, 1, 1] }),
+                  transform: [{ translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [distance, 0] }) }],
+                }}
+              >
+                <Button label={item.label} variant="secondary" busy={item.busy} onPress={item.onPress} />
+              </Animated.View>
+            );
+          })
+        : null}
+      {/* Zuletzt gezeichnet: liegt über den eingefahrenen Knöpfen */}
+      <View style={styles.main}>
+        <Button label={label} icon="more" onPress={onToggle} />
       </View>
-      {up ? list : head}
-      {up ? head : list}
     </View>
   );
 }
 
 const styles = themed(() => StyleSheet.create({
-  // Ganze Breite: In einer Reihe von Pillen rücken die übrigen darunter
-  box: { width: '100%' },
-  boxDown: { paddingBottom: space[6] },
-  boxUp: { paddingTop: space[6] },
-  flip: { transform: [{ scaleY: -1 }] },
-  // Zeile der Pille: gleiche Höhe, gleicher Einzug wie zu
-  head: { flexDirection: 'row', alignItems: 'center', gap: space[6], minHeight: size.touchTarget, paddingHorizontal: space[16] },
-  headText: { ...text.body, color: color.text.primary, flexShrink: 1 },
-  option: { flexDirection: 'row', alignItems: 'center', gap: space[12], minHeight: size.touchTarget, paddingHorizontal: space[16] },
-  divider: { position: 'absolute', left: space[16], right: space[16], height: stroke.ultraThin, backgroundColor: color.line.hairline },
-  dividerAbove: { top: 0 },
-  dividerBelow: { bottom: 0 },
-  optionWrap: { flex: 1, minWidth: 0, alignItems: 'flex-start' },
-  // Fläche hinter dem Text, links um ihren Innenabstand vorgezogen, damit die Schrift in der Flucht bleibt
-  marker: { maxWidth: '100%', paddingHorizontal: space[8], paddingVertical: space[4], marginLeft: -space[8] },
-  // Leicht schräg wie ein Textmarker nur beim gewählten, die übrigen Zeilen bleiben gerade
-  markerOn: { ...markerShape, backgroundColor: color.nav.selectedFill ?? withAlpha(color.text.primary, 0.12) },
-  optionText: { ...text.body, color: color.text.primary },
-  optionSelected: { fontFamily: font.medium, color: color.nav.onMarker ?? color.text.primary },
-  pressed: { opacity: 0.7 },
+  stack: { gap: GAP },
+  main: { zIndex: 1 },
 }));

@@ -18,7 +18,7 @@ import { themed, color, radius, space, text, withAlpha } from '../../theme/token
 import { usePageGutter } from '../../theme/layout';
 import { TAB_BAR_HEIGHT, tabBarBottom } from '../TabBar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { ButtonStack } from '../ButtonStack';
+import { Fan } from '../Fan';
 import { Button } from '../Button';
 import { Notice, QuestionHint } from '../Content';
 import { CheckOption, EMAIL_FIELD, NAME_FIELD, PHONE_FIELD, TextField } from '../Form';
@@ -265,8 +265,8 @@ export function CardFanBar({ fan, showcase: s, viewer, origin, canBefriend, foll
     <>
       {fan.open ? <Pressable style={[StyleSheet.absoluteFill, styles.backdrop]} accessibilityLabel={t('Optionen schließen')} onPress={close} /> : null}
       <View style={[styles.fan, { bottom, left: gutter, right: gutter }]} pointerEvents="box-none">
-        {/* Hauptknopf „Digitale Visitenkarte teilen“, die übrigen fahren dahinter hervor (ButtonStack, Daria, 02.12.2026) */}
-        <ButtonStack
+        {/* Hauptknopf „Digitale Visitenkarte teilen“, die übrigen fahren dahinter hervor (Fan, Daria, 02.12.2026) */}
+        <Fan
           label={now}
           open={fan.open}
           onToggle={() => (fan.copied ? undefined : fan.setOpen(!fan.open))}
