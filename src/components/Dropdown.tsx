@@ -4,6 +4,7 @@ import { isRtl, t } from '../data/texts';
 import { themed, color, fields, font, markerShape, size, space, stroke, text, withAlpha } from '../theme/tokens';
 import { HandOutline } from './HandOutline';
 import { Icon, type IconName } from './icons/Icon';
+import { useRevealOnOpen } from './Nudge';
 import { Pill, pillLine } from './Pill';
 import { Text } from './T';
 
@@ -49,6 +50,8 @@ export function Dropdown({
 }) {
   // chevron-right ist in Arabisch und Hebräisch gespiegelt: runter heißt aufklappen, rauf zuklappen
   const up = direction === 'up';
+  // Offen steht die Liste ganz im Bild (useRevealOnOpen)
+  const reveal = useRevealOnOpen(open, 60);
   const turn = (open !== up ? -90 : 90) * (isRtl() ? -1 : 1);
   const chevron = (
     <View style={{ transform: [{ rotate: `${turn}deg` }] }}>
@@ -99,7 +102,7 @@ export function Dropdown({
     </View>
   );
   return (
-    <View style={[styles.box, up ? styles.boxUp : styles.boxDown]}>
+    <View ref={reveal} style={[styles.box, up ? styles.boxUp : styles.boxDown]}>
       {/* Nach oben: dieselbe Form gespiegelt, die Ecken der Pille liegen unten am Knopf */}
       <View pointerEvents="none" style={[StyleSheet.absoluteFill, up && styles.flip]}>
         <HandOutline line={pillLine()} width={fields.line} pillHeight={size.touchTarget} />
