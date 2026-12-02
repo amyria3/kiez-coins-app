@@ -5,9 +5,10 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { Avatar } from '../../../components/AuthorRow';
 import { Button } from '../../../components/Button';
 import { FieldGroup, Notice, SettingsSections } from '../../../components/Content';
-import { SWITCH_ROW_PADDING, SwitchRow, TextField } from '../../../components/Form';
+import { SwitchRow, TextField } from '../../../components/Form';
 import { useCallback, useState } from 'react';
 import { InviteFan } from '../../../components/InviteFan';
+import { GroupFromOutside, GroupLevelSection } from '../../../components/groups/GroupLevel';
 import { SubScreen } from '../../../components/Screen';
 import { ShowcaseLink } from '../../../components/ShowcaseLink';
 import { ShowcaseCardSwitch } from '../../../components/showcase/ShowcaseFunctions';
@@ -42,13 +43,8 @@ export default function GroupDetail() {
   const { allGroups: groups, users, currentUserId, groupApi } = useStore();
   const group = groups.find((g) => g.id === id);
 
-  if (!group) {
-    return (
-      <SubScreen title="Gruppe" navigation="back" onLeadingPress={goBack}>
-        <Notice message="Diese Gruppe gibt es nicht mehr, oder Du bist nicht mehr dabei." />
-      </SubScreen>
-    );
-  }
+  // Nicht dabei: bei „Etwas exklusiver“ Name und „Beitritt anfragen“, sonst der bisherige Satz (Daria, 02.12.2026)
+  if (!group) return <GroupFromOutside id={id} />;
 
   const isFounder = group.founderId === currentUserId;
   const showRanks = group.showLeaderboard;
@@ -200,17 +196,9 @@ export default function GroupDetail() {
         </Text>
       </FieldGroup>
 
-      {/* Sichtbarkeit (Daria, 2026-12-01: „kann nicht mal den Status einsehen“): Eine Gruppe ist immer geschlossen, die
-          Datenbank lässt nur Mitglieder lesen (Policy „Eigene Gruppen lesen“, 20261021000100). Es gibt nichts zu wählen,
-          deshalb steht hier der Stand ohne Schalter, für alle Mitglieder. Das Schaufenster hat seine eigene Einstellung. */}
-      <FieldGroup heading label="Sichtbarkeit">
-        <View style={styles.status}>
-          <Text style={styles.statusLabel}>Nur für die Mitglieder sichtbar</Text>
-          <Text style={styles.note}>
-            Name, Motto, Mitglieder, Rangliste, Aufgaben und Posts der Gruppe sehen nur die Mitglieder. Wer eine Einladung bekommt, sieht vorher den Namen. Mit Code, Link oder QR-Code tritt man ohne Anfrage bei.
-          </Text>
-        </View>
-      </FieldGroup>
+      {/* Sichtbarkeit (Daria, 2026-12-01: „kann nicht mal den Status einsehen“; seit 02.12.2026 zwei Stufen): Die
+          Gründer:in wählt „Konspirativ“ oder „Etwas exklusiver“, alle anderen sehen den Stand. Darunter die Anfragen. */}
+      <GroupLevelSection group={group} isFounder={isFounder} />
 
       {/* Rangliste nur für die Initiator:in, den Schnellzugriff stellt jedes Mitglied für sich ein */}
       <FieldGroup heading label="Gruppeneinstellungen">
@@ -378,9 +366,4 @@ const styles = themed(() => StyleSheet.create({
   meta: { ...text.meta, color: color.text.secondary },
   // Sätze stehen in der Schrift des Texts, Mono nur für Angaben wie Zeit, Ort und Zählung (Daria, 2026-11-29)
   note: { ...text.caption, color: color.text.secondary },
-  // Stand ohne Schalter: Bezeichnung und Beschreibung wie eine Schalterzeile (SwitchRow in Form.tsx), damit er in
-  // derselben Schrift- und Raumsprache steht wie „Rangliste anzeigen“
-  // Wie eine Schalterzeile ohne Schalter
-  status: { gap: space[2], paddingVertical: SWITCH_ROW_PADDING },
-  statusLabel: { ...text.body, color: color.text.primary },
 }));
