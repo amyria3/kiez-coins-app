@@ -9,6 +9,7 @@
   "1 Post": "1 הודעה",
   "1 Service": "1 שירות",
   "1 Termin: {list}": "1 אירוע: {list}",
+  "1 anderer Termin": "עוד פגישה אחת",
   "1. Auf iPhone und Mac: Tippe oben auf „Im Kalender abonnieren“. Die Kalender-App öffnet sich, damit bist Du fertig. Auf allen anderen Geräten: Kopiere den Abo-Link.": "1. ב-iPhone וב-Mac: הקש על \"הירשם בלוח השנה\" בחלק העליון. אפליקציית לוח השנה תיפתח, וזהו – סיימת. בכל המכשירים האחרים: העתק את קישור המנוי.",
   "1. Eine Facebook-Seite anlegen oder eine vorhandene nutzen (Facebook › Seiten › Neue Seite).": "1. צרו דף בפייסבוק או השתמשו בדף קיים (פייסבוק › דפים › דף חדש).",
   "1. Erstelle bei Stripe, SumUp oder PayPal einen Zahlungslink, zum Beispiel für einen Gutschein, einen Kurs oder eine Spende.": "1. צור קישור תשלום ב-Stripe, SumUp או PayPal, למשל עבור שובר, קורס או תרומה.",
@@ -1731,6 +1732,7 @@
   "{n} Schaufenster": "{n} חלון ראווה",
   "{n} Vorhaben": "{n} פרויקטים",
   "{n} abgesagt": "{n} בוטל",
+  "{n} andere Termine": "עוד {n} פגישות",
   "{n} ausgeblendete Termine wieder zeigen": "להציג שוב {n} אירועים מוסתרים",
   "{n} ausgesetzt": "{n} הושעה",
   "{n} erledigt": "{n} הושלם",
@@ -1789,7 +1791,5 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "\"{title}\" נעלם מחלון הראווה ומכל מי ששמר אותו.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "\"{want}\" נעלם מהרשימה ונחשב כמבוטל.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "\"{want}\" נעלם מהרשימה. בלוח השנה הוא נשאר מסומן כ\"הושלם\".",
-  "• Liste": "• רשימה",
-  "1 anderer Termin": "עוד פגישה אחת",
-  "{n} andere Termine": "עוד {n} פגישות"
+  "• Liste": "• רשימה"
 }

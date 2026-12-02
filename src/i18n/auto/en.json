@@ -6,6 +6,7 @@
   "1 Mensch hat den Termin gespeichert.": "1 person has saved the appointment.",
   "1 Post": "1 post",
   "1 Service": "1 Service",
+  "1 anderer Termin": "1 other appointment",
   "1. Erstelle bei Stripe, SumUp oder PayPal einen Zahlungslink, zum Beispiel für einen Gutschein, einen Kurs oder eine Spende.": "1. Create a payment link via Stripe, SumUp or PayPal, for example for a voucher, a course or a donation.",
   "1. Kopiere oben den Link für den Sticker. Lade NFC Tools aus dem Play Store oder App Store und öffne die App.": "1. Copy the link for the sticker above. Download NFC Tools from the Play Store or App Store and open the app.",
   "1. Tippe oben auf Deinen Kalender: Apple, Google oder Outlook. Er öffnet sich mit dem Abo, Du bestätigst nur noch. Fehlt Dein Kalender in der Liste, kopiere den Abo-Link.": "1. Tap on your calendar at the top: Apple, Google or Outlook. It will open with the subscription; all you need to do is confirm. If your calendar isn’t in the list, copy the subscription link.",
@@ -1189,6 +1190,7 @@
   "{n} Schaufenster": "{n} Shop window",
   "{n} Vorhaben": "{n} Project",
   "{n} abgesagt": "{n} cancelled",
+  "{n} andere Termine": "{n} other appointments",
   "{n} ausgeblendete Termine wieder zeigen": "Show {n} hidden events again",
   "{n} ausgesetzt": "{n} suspended",
   "{n} erledigt": "{n} Done",
@@ -1235,7 +1237,5 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "\"{title}\" disappears from the shop window and from everyone who has saved it.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "\"{want}\" disappears from the list and is marked as cancelled.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "\"{want}\" disappears from the list. It remains marked as completed in the calendar.",
-  "• Liste": "• List",
-  "1 anderer Termin": "1 other appointment",
-  "{n} andere Termine": "{n} other appointments"
+  "• Liste": "• List"
 }
