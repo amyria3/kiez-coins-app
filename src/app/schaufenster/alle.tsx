@@ -4,18 +4,19 @@ import { useRouter } from 'expo-router';
 
 import { Button } from '../../components/Button';
 import { Explanation } from '../../components/Content';
-import { GroupsHead, RegisterIndex, RegisterRow } from '../../components/GroupCard';
+import { GroupsHead, kinWays, RegisterIndex, RegisterRow } from '../../components/GroupCard';
 import { useDesktopContentWidth } from '../../components/DesktopNav';
-import { Icon } from '../../components/icons/Icon';
 import { FEED_WALL_WIDTH, useDesktop } from '../../theme/layout';
 import { BadgeButton } from '../../components/ListToggle';
 import { SubScreen } from '../../components/Screen';
 import { ShowcaseLogo } from '../../components/ShowcasePlaceholder';
 import { ActivityIndicator } from 'react-native';
 import { rememberOwnShowcase, useMyShowcases } from '../../data/showcase';
+import { useStore } from '../../data/store';
 import { t } from '../../data/texts';
+import { feedHref } from '../../lib/feedLink';
 import { useGoBack } from '../../lib/goBack';
-import { themed, color, size } from '../../theme/tokens';
+import { themed, color } from '../../theme/tokens';
 import { useLook } from '../../theme/look';
 
 /**
@@ -43,6 +44,9 @@ export default function ShowcaseList() {
   const open = (id: string) => router.push({ pathname: '/schaufenster/[id]', params: { id } });
   // Daria, 02.12.2026: Eine Gruppe hat keine Visitenkarte, nur Du als Mitglied eine Karte ZU dieser Gruppe
   const card = (id: string) => router.push({ pathname: '/schaufenster/[id]/meine-karte', params: { id } });
+  const { groups } = useStore();
+  const groupName = (id: string) => groups.find((g) => g.id === id)?.name;
+  const toGroup = (id: string) => router.dismissTo(feedHref({ gruppe: id }));
   const manage = (id: string) => {
     rememberOwnShowcase(id);
     router.push('/schaufenster');
@@ -72,11 +76,19 @@ export default function ShowcaseList() {
             { label: 'Sichtbarkeit', value: seen(list[at]), share: 1.2 },
             { label: 'Rolle', value: list[at].founder ? t('Gegründet von Dir') : t('Im Team'), share: 1.4 },
           ]}
-          ways={(at) => [
-            { label: 'Schaufenster ansehen', icon: <Icon name="village" size={size.icon} color={color.text.primary} />, onPress: () => open(list[at].id) },
-            { label: 'Deine Visitenkarte', icon: <Icon name="business-card" size={size.icon} color={color.text.primary} />, onPress: () => card(list[at].id) },
-            { label: 'Verwalten', icon: <Icon name="settings" size={size.icon} color={color.text.primary} />, onPress: () => manage(list[at].id) },
-          ]}
+          // Jede Zeile trägt den Namen, die Gruppe des Schaufensters steht mit darin (Daria, 02.12.2026: „Deine Maria
+          // Arkadieff Gruppe“, „Deine Maria Arkadieff Visitenkarte“, „Dein Maria Arkadieff Schaufenster verwalten“)
+          ways={(at) => {
+            const s = list[at];
+            const group = groupName(s.groupId) ?? s.name;
+            return kinWays({
+              kind: 'showcase',
+              showcase: { name: s.name, onPress: () => open(s.id) },
+              group: { name: group, onPress: () => toGroup(s.groupId) },
+              card: { name: s.name, onPress: () => card(s.id) },
+              manage: { name: s.name, onPress: () => manage(s.id) },
+            });
+          }}
         />
       ) : list?.length ? (
         <View>
@@ -95,6 +107,7 @@ export default function ShowcaseList() {
                 onOpen={() => open(s.id)}
                 links={
                   <>
+                    <BadgeButton small label="Deine Gruppe" icon="behausung" accessibilityLabel={t('Deine {name} Gruppe', { name: groupName(s.groupId) ?? s.name })} onPress={() => toGroup(s.groupId)} />
                     <BadgeButton small label="Deine Visitenkarte" icon="business-card" accessibilityLabel={t('Deine Visitenkarte zu {name}', { name: s.name })} onPress={() => card(s.id)} />
                     <BadgeButton small label="Schaufenster verwalten" icon="settings" accessibilityLabel={t('{name} verwalten', { name: s.name })} onPress={() => manage(s.id)} />
                   </>

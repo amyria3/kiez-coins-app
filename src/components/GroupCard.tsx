@@ -226,6 +226,44 @@ export type IndexFact = { label: string; value: ReactNode; share: number };
 /** Ein Weg im Fokus: Zeile mit Zeichen, Wort und Pfeil */
 export type IndexWay = { label: string; icon: ReactNode; onPress: () => void; accessibilityLabel?: string };
 
+/** Was zu einem Eintrag gehört: Schaufenster, Gruppe, Visitenkarte, jeweils mit Namen und Weg dorthin */
+type Kin = { name: string; onPress: () => void };
+export type KinWays = {
+  /** Welche Liste: Ihr eigenes Objekt wird verwaltet */
+  kind: 'showcase' | 'group' | 'card';
+  showcase?: Kin;
+  group?: Kin;
+  card?: Kin;
+  /** Verwaltung des eigenen Objekts; der Name ist der des Objekts der Liste */
+  manage: Kin;
+};
+
+/**
+ * Wege eines Eintrags in „Deine Gruppen“, „Deine Schaufenster“ und „Deine Visitenkarten“ aus einer Stelle (Daria,
+ * 02.12.2026: „Wenn ein Schaufenster eine Gruppe hat, dann sollte ich sie hier sehen: ‚Deine Maria Arkadieff Gruppe‘,
+ * ‚Deine Maria Arkadieff Visitenkarte‘“, „Dein Maria Arkadieff Schaufenster verwalten“, „Auch hier, same“). Jede Zeile
+ * trägt den Namen, Verwandtes steht mit darin, immer in derselben Reihenfolge: Schaufenster, Gruppe, Visitenkarte,
+ * zuletzt Verwalten.
+ */
+export function kinWays({ kind, showcase, group, card, manage }: KinWays): IndexWay[] {
+  const icon = (name: 'village' | 'business-card' | 'settings') => <Icon name={name} size={size.icon} color={color.text.primary} />;
+  const ways: IndexWay[] = [];
+  if (showcase) ways.push({ label: t('Dein {name} Schaufenster', { name: showcase.name }), icon: icon('village'), onPress: showcase.onPress });
+  if (group) ways.push({ label: t('Deine {name} Gruppe', { name: group.name }), icon: <FeedSign />, onPress: group.onPress });
+  if (card) ways.push({ label: t('Deine {name} Visitenkarte', { name: card.name }), icon: icon('business-card'), onPress: card.onPress });
+  ways.push({
+    label:
+      kind === 'showcase'
+        ? t('Dein {name} Schaufenster verwalten', { name: manage.name })
+        : kind === 'group'
+          ? t('Deine {name} Gruppe verwalten', { name: manage.name })
+          : t('Deine {name} Visitenkarte verwalten', { name: manage.name }),
+    icon: icon('settings'),
+    onPress: manage.onPress,
+  });
+  return ways;
+}
+
 type RegisterIndexProps = {
   /** Seitentitel, steht hier statt im Kopf von SubScreen */
   title: string;
@@ -358,9 +396,10 @@ export function RegisterIndex({ title, motif, head, noun, items, picked, onPick,
         <View style={styles.ways}>
           {ways(at).map((w) => (
             <Pressable key={w.label} accessibilityRole="button" accessibilityLabel={w.accessibilityLabel} onPress={w.onPress} style={({ pressed }) => [styles.way, pressed && styles.pressed]}>
+              {/* Erst die Beschriftung, dann das Icon (Daria, 01.12.2026: „Icon immer nach Label“) */}
               <View style={styles.wayLabel}>
-                <View style={styles.wayIcon}>{w.icon}</View>
-                <Text style={styles.wayText}>{t(w.label)}</Text>
+                <Text style={styles.wayText} noTranslate>{w.label}</Text>
+                {w.icon}
               </View>
               <Icon name="chevron-right" size={size.icon} color={color.text.primary} />
             </Pressable>
@@ -380,6 +419,8 @@ type IndexProps = {
   onFeed: (id: string) => void;
   onManage: (id: string) => void;
   onMove: (from: number, to: number) => void;
+  /** Schaufenster der Gruppe, falls es eins gibt: steht dann mit in den Wegen */
+  showcaseOf?: (groupId: string) => { name: string; onPress: () => void } | undefined;
 };
 
 /** Rolle der angemeldeten Person in einer Gruppe, als Wort für den Fokus */
@@ -393,7 +434,7 @@ function GroupRole({ group }: { group: Group }) {
 }
 
 /** „Deine Gruppen“ breit: Index und Fokus mit Mitgliedern, Edensteinen und Rolle */
-export function GroupIndex({ title, motif, groups, picked, onPick, onFeed, onManage, onMove }: IndexProps) {
+export function GroupIndex({ title, motif, groups, picked, onPick, onFeed, onManage, onMove, showcaseOf }: IndexProps) {
   return (
     <RegisterIndex
       title={title}
@@ -410,15 +451,10 @@ export function GroupIndex({ title, motif, groups, picked, onPick, onFeed, onMan
         { label: 'Deine Edensteine', value: <Eden group={groups[at]} height={40} big />, share: FACT_SHARE.eden },
         { label: 'Rolle', value: <GroupRole group={groups[at]} />, share: FACT_SHARE.role },
       ]}
-      ways={(at) => [
-        { label: 'Feed der Gruppe', icon: <FeedSign />, onPress: () => onFeed(groups[at].id), accessibilityLabel: t('Feed von {name}', { name: groups[at].name }) },
-        {
-          label: 'Verwalten',
-          icon: <Icon name="settings" size={size.icon} color={color.text.primary} />,
-          onPress: () => onManage(groups[at].id),
-          accessibilityLabel: t('{name} verwalten', { name: groups[at].name }),
-        },
-      ]}
+      ways={(at) => {
+        const g = groups[at];
+        return kinWays({ kind: 'group', showcase: showcaseOf?.(g.id), group: { name: g.name, onPress: () => onFeed(g.id) }, manage: { name: g.name, onPress: () => onManage(g.id) } });
+      }}
     />
   );
 }
@@ -481,9 +517,8 @@ const styles = themed(() => {
   factText: { ...text.bodyLarge, color: color.text.primary, paddingTop: space[8] },
   ways: { borderTopWidth: 1, borderTopColor: rule },
   way: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 64, borderBottomWidth: 1, borderBottomColor: rule },
-  wayLabel: { flexDirection: 'row', alignItems: 'center', gap: space[16] },
+  wayLabel: { flexDirection: 'row', alignItems: 'center', gap: space[12], flexShrink: 1 },
   // Beide Wörter beginnen auf einer Kante, auch wenn das Zeichen davor breiter ist
-  wayIcon: { width: 72 },
   wayText: { ...text.bodyLarge, color: color.text.primary },
 });
 });
