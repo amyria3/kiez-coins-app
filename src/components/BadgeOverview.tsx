@@ -38,7 +38,7 @@ export function BadgeOverview({ gutter = 0, part }: { gutter?: number; part?: 'e
               <Pressable
                 key={meta.kind}
                 accessibilityRole="button"
-                onPress={() => router.push({ pathname: '/badges/[kind]', params: { kind: meta.kind } })}
+                onPress={() => router.push({ pathname: '/badges/[kind]', params: { kind: meta.kind, von: 'me' } })}
                 style={({ pressed }) => [styles.medal, pressed && styles.pressed]}
               >
                 <BadgeIcon kind={meta.kind} number={own!.number} size={76} muted={!own!.visible} lines />
@@ -65,7 +65,7 @@ export function BadgeOverview({ gutter = 0, part }: { gutter?: number; part?: 'e
                 title={meta.name}
                 rule={meta.rule}
                 steps={badgeSteps(meta.kind, mine.progress)}
-                onPress={() => router.push({ pathname: '/badges/[kind]', params: { kind: meta.kind } })}
+                onPress={() => router.push({ pathname: '/badges/[kind]', params: { kind: meta.kind, von: 'me' } })}
               />
             ))}
           </ProgressCardList>
