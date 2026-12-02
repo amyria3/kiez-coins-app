@@ -466,8 +466,10 @@ function ShowcaseScreen() {
             ) : null}
             {/* Kein Link-Feld mehr unten, „Teilen“ im Kopf gibt den Link weiter (Daria, 2026-11-17: „Raus“) */}
           </View>
-          {manage.length ? <ManageButton items={manage} style={styles.manageBottom} /> : null}
         </View>
+        {/* Kein zweites „Verwalten“ unten (Daria, 01.12.2026: „lieber diesen Knopf unten ganz ausblenden, oben die drei
+            Punkte müssen reichen“): Dasselbe Zeichen soll auf einer Seite nicht zwei verschiedene Menüs öffnen. Alles
+            aus `manage` steht oben im Kopf, „Alle Inhalte bearbeiten“ als Stift, der Rest hinter den drei Punkten. */}
       </View>
     </SubScreen>
   );
@@ -820,7 +822,6 @@ const styles = themed(() => StyleSheet.create({
   // Kopf ohne Kasten wie auf der Webseite (Daria, 2026-11-17)
   head: { gap: space[16] },
   // Rechtsbündig: Verwalten steht rechts am Ding (Daria, 01.12.2026: „Kann das bitte rechtsbündig stehen“)
-  manageBottom: { alignSelf: 'flex-end' },
   cover: { width: '100%', aspectRatio: 16 / 9, borderRadius: radius.md },
   // Logo rechtsbündig im Ausschnitt des Titelbilds wie im Web (Daria, 2026-11-17)
   logo: {
