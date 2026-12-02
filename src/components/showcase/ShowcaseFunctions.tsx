@@ -27,8 +27,7 @@ import { useFeature } from '../../data/unlock';
 import { themed, space } from '../../theme/tokens';
 import { Button } from '../Button';
 import { FieldGroup, Notice, QuestionHint } from '../Content';
-import { ChoiceRow, SwitchRow, TextField } from '../Form';
-import { Dropdown } from '../Dropdown';
+import { ChoiceRow, RadioGroup, RadioOption, SwitchRow, TextField } from '../Form';
 import { holdInView } from '../Nudge';
 import { SetupSteps } from '../SetupSteps';
 import { PaymentLinksEditor, type PaymentDraft } from './PaymentLinksEditor';
@@ -112,7 +111,6 @@ export function ShowcaseFunctions({ showcase: s, onOpenInvite, onChanged }: { sh
   const [card, setCard] = useState<boolean | undefined>(s.switches.karte);
   const visibilityRow = useRef<View>(null);
   const online = s.switches.online;
-  const isPublic = visibility === 'public';
 
   useEffect(() => setVisibility(s.visibility), [s.visibility]);
   useEffect(() => setCard(s.switches.karte), [s.switches.karte]);
@@ -154,7 +152,6 @@ export function ShowcaseFunctions({ showcase: s, onOpenInvite, onChanged }: { sh
   // Stufe wechseln (Daria, 02.12.2026, S4). Weg von „Demokratisch“ fragt die Seite erst, ob die bisherigen
   // Follower:innen mitkommen (X2), aber nur, wenn es welche außerhalb der Gruppe gibt.
   const [pending, setPending] = useState<{ next: Visibility; count: number } | null>(null);
-  const [levelOpen, setLevelOpen] = useState(false);
   const [levelError, setLevelError] = useState<string | null>(null);
   const applyVisibility = async (next: Visibility, keep: boolean) => {
     const before = visibility;
@@ -172,7 +169,6 @@ export function ShowcaseFunctions({ showcase: s, onOpenInvite, onChanged }: { sh
     holdInView(visibilityRow.current, onChanged);
   };
   const chooseVisibility = async (next: Visibility) => {
-    setLevelOpen(false);
     if (next === visibility) return;
     if (visibility === 'public') {
       const count = await loadOutsideFollowers(s.id);
@@ -246,84 +242,86 @@ export function ShowcaseFunctions({ showcase: s, onOpenInvite, onChanged }: { sh
     </>
   );
 
+  // Was nur bei „Demokratisch“ gilt, hängt unter dieser Stufe (RadioOption `children`)
+  const publicRows = fn ? (
+    <>
+      <SwitchRow
+        label="Bei Google finden lassen"
+        description={
+          !online
+            ? 'Geht nur, solange Dein Schaufenster online ist.'
+            : fn.searchListing
+              ? 'Google und andere Suchmaschinen nehmen Deine Seite auf.'
+              : 'Suchmaschinen nehmen Deine Seite nicht auf. Wer den Link hat, sieht sie trotzdem.'
+        }
+        value={fn.searchListing}
+        onValueChange={(on) => toggle('searchListing', on)}
+        disabled={!online}
+      >
+        <QuestionHint
+          question="Wie finden mich Leute bei Google Maps?"
+          answer="Google liest Deine Seite im Web: Name, Adresse, Karte, Öffnungszeiten und Termine. Für Google Maps legst Du kostenlos ein Unternehmensprofil an und trägst dort den Link zu Deiner Seite als Website ein. Google prüft den Eintrag, das dauert einige Tage."
+          then={<Button label="Bei Google Maps eintragen" variant="secondary" iconEnd="external" onPress={() => Linking.openURL(GOOGLE_PROFILE_URL)} />}
+        />
+      </SwitchRow>
+      <SwitchRow
+        label="Kalender-Abo"
+        description={
+          !online
+            ? 'Geht nur, solange Dein Schaufenster online ist.'
+            : fn.calendarFeed
+              ? 'Deine Kundschaft abonniert Deine Termine. Neue erscheinen von selbst in ihrem Kalender.'
+              : 'Auf Deiner Seite gibt es kein Kalender-Abo.'
+        }
+        value={fn.calendarFeed}
+        onValueChange={(on) => toggle('calendarFeed', on)}
+        disabled={!online}
+      >
+        <QuestionHint
+          question="Wie funktioniert das Kalender-Abo?"
+          answer="Auf Deiner Seite im Web steht bei den Terminen „Kalender abonnieren“. Wer abonniert, bekommt jeden neuen Termin von selbst in den eigenen Kalender. Schaltest Du das Abo aus, verschwindet der Knopf, und auch bestehende Abos bekommen keine neuen Termine mehr."
+        />
+      </SwitchRow>
+      {/* Digitale Visitenkarte an oder aus (Daria, 2026-12-01: „Nicht jede Gruppe braucht eine digitale
+          Visitenkarte“). Wie Google und Kalender-Abo nur bei „Demokratisch“, sonst gibt es keine Karte. */}
+      {card !== undefined ? <ShowcaseCardSwitch isPublic online={online} value={card} onValueChange={toggleCard} /> : null}
+    </>
+  ) : null;
+
+  // Abschnitt aus Blöcken (FieldGroup `blocks`, Daria, 02.12.2026): jede Einstellung mit allem, was an ihr hängt,
+  // zwischen den Blöcken eine Linie
   return (
-    <FieldGroup heading label="Funktionen">
-      <View style={styles.list}>
+    <View style={styles.list}>
+      <FieldGroup heading blocks label="Funktionen">
         <View ref={visibilityRow} collapsable={false} style={styles.list}>
-        <ChoiceRow
-          label="Sichtbarkeit"
-          choice={
-            <Dropdown
-              open={levelOpen}
-              onToggle={() => setLevelOpen(!levelOpen)}
-              showLabel={VISIBILITY_LABELS[visibility]}
-              closeLabel={VISIBILITY_LABELS[visibility]}
-              options={LEVELS.map((v) => ({ key: v, label: VISIBILITY_LABELS[v], selected: v === visibility, onPress: () => chooseVisibility(v) }))}
-            />
-          }
-          description={LEVEL_TEXT[visibility]}
-          showChildren={isPublic && !pending}
-        >
-          {fn ? (
-            <>
-              <SwitchRow
-                label="Bei Google finden lassen"
-                description={
-                  !online
-                    ? 'Geht nur, solange Dein Schaufenster online ist.'
-                    : fn.searchListing
-                      ? 'Google und andere Suchmaschinen nehmen Deine Seite auf.'
-                      : 'Suchmaschinen nehmen Deine Seite nicht auf. Wer den Link hat, sieht sie trotzdem.'
-                }
-                value={fn.searchListing}
-                onValueChange={(on) => toggle('searchListing', on)}
-                disabled={!online}
-              >
-                <QuestionHint
-                  question="Wie finden mich Leute bei Google Maps?"
-                  answer="Google liest Deine Seite im Web: Name, Adresse, Karte, Öffnungszeiten und Termine. Für Google Maps legst Du kostenlos ein Unternehmensprofil an und trägst dort den Link zu Deiner Seite als Website ein. Google prüft den Eintrag, das dauert einige Tage."
-                  then={<Button label="Google-Unternehmensprofil anlegen" variant="secondary" iconEnd="external" onPress={() => Linking.openURL(GOOGLE_PROFILE_URL)} />}
-                />
-              </SwitchRow>
-              <SwitchRow
-                label="Kalender-Abo"
-                description={
-                  !online
-                    ? 'Geht nur, solange Dein Schaufenster online ist.'
-                    : fn.calendarFeed
-                      ? 'Deine Kundschaft abonniert Deine Termine. Neue erscheinen von selbst in ihrem Kalender.'
-                      : 'Auf Deiner Seite gibt es kein Kalender-Abo.'
-                }
-                value={fn.calendarFeed}
-                onValueChange={(on) => toggle('calendarFeed', on)}
-                disabled={!online}
-              >
-                <QuestionHint
-                  question="Wie funktioniert das Kalender-Abo?"
-                  answer="Auf Deiner Seite im Web steht bei den Terminen „Kalender abonnieren“. Wer abonniert, bekommt jeden neuen Termin von selbst in den eigenen Kalender. Schaltest Du das Abo aus, verschwindet der Knopf, und auch bestehende Abos bekommen keine neuen Termine mehr."
-                />
-              </SwitchRow>
-              {/* Digitale Visitenkarte an oder aus (Daria, 2026-12-01: „Nicht jede Gruppe braucht eine digitale
-                  Visitenkarte“). Wie Google und Kalender-Abo nur bei „Demokratisch“, sonst gibt es keine Karte. */}
-              {card !== undefined ? <ShowcaseCardSwitch isPublic online={online} value={card} onValueChange={toggleCard} /> : null}
-            </>
+          {/* Stufen als Radiobutton-Gruppe mit Erklärsatz (Daria, 02.12.2026: „eher Radiobuttongruppe“) statt Dropdown
+              mit Beschreibung darunter */}
+          <ChoiceRow
+            label="Sichtbarkeit"
+            choice={
+              <RadioGroup>
+                {LEVELS.map((v) => (
+                  <RadioOption key={v} label={VISIBILITY_LABELS[v]} description={LEVEL_TEXT[v]} selected={v === visibility} onPress={() => chooseVisibility(v)}>
+                    {pending ? null : v === 'public' ? publicRows : <Button label="Leute einladen" variant="secondary" icon="friends" onPress={onOpenInvite} />}
+                  </RadioOption>
+                ))}
+              </RadioGroup>
+            }
+          />
+          {/* X2 (Daria, 02.12.2026): beim Wechsel weg von „Demokratisch“ die Frage, ob die bisherigen Follower:innen mitkommen.
+              Die Frage nennt die neue Stufe, weil die Auswahl darüber bis zur Antwort die alte zeigt (02.12.2026). */}
+          {pending ? (
+            <View style={styles.list}>
+              <Notice
+                message={t('Wechsel auf „{level}“: Bisherige Follower:innen mitnehmen? {n} folgen Euch, ohne in der Gruppe zu sein. Mitgenommen folgen sie weiter und sehen alles wie bisher. Sonst folgen sie nicht mehr und können neu anfragen.', { n: pending.count, level: VISIBILITY_LABELS[pending.next] })}
+              />
+              <Button label="Mitnehmen" onPress={() => applyVisibility(pending.next, true)} />
+              <Button label="Nicht mitnehmen" variant="secondary" onPress={() => applyVisibility(pending.next, false)} />
+              <Button label="Abbrechen" variant="ghost" onPress={() => setPending(null)} />
+            </View>
           ) : null}
-        </ChoiceRow>
-        {/* X2 (Daria, 02.12.2026): beim Wechsel weg von „Demokratisch“ die Frage, ob die bisherigen Follower:innen mitkommen.
-            Die Frage nennt die neue Stufe, weil die Auswahl darüber bis zur Antwort die alte zeigt (02.12.2026). */}
-        {pending ? (
-          <View style={styles.list}>
-            <Notice
-              message={t('Wechsel auf „{level}“: Bisherige Follower:innen mitnehmen? {n} folgen Euch, ohne in der Gruppe zu sein. Mitgenommen folgen sie weiter und sehen alles wie bisher. Sonst folgen sie nicht mehr und können neu anfragen.', { n: pending.count, level: VISIBILITY_LABELS[pending.next] })}
-            />
-            <Button label="Mitnehmen" onPress={() => applyVisibility(pending.next, true)} />
-            <Button label="Nicht mitnehmen" variant="secondary" onPress={() => applyVisibility(pending.next, false)} />
-            <Button label="Abbrechen" variant="ghost" onPress={() => setPending(null)} />
-          </View>
-        ) : null}
-        {levelError ? <Notice variant="warning" message={levelError} onClose={() => setLevelError(null)} /> : null}
+          {levelError ? <Notice variant="warning" message={levelError} onClose={() => setLevelError(null)} /> : null}
         </View>
-        {!isPublic ? <Button label="Leute einladen" variant="secondary" icon="friends" onPress={onOpenInvite} /> : null}
 
         {booking !== undefined ? (
           <SwitchRow
@@ -389,9 +387,9 @@ export function ShowcaseFunctions({ showcase: s, onOpenInvite, onChanged }: { sh
             />
           </SwitchRow>
         ) : null}
-        {failed ? <Notice variant="warning" message="Nicht gespeichert. Das liegt bei uns, nicht an Dir." onClose={() => setFailed(false)} /> : null}
-      </View>
-    </FieldGroup>
+      </FieldGroup>
+      {failed ? <Notice variant="warning" message="Nicht gespeichert. Das liegt bei uns, nicht an Dir." onClose={() => setFailed(false)} /> : null}
+    </View>
   );
 }
 
