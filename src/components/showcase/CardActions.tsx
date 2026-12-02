@@ -231,9 +231,8 @@ export const CARD_FAN_SPACE = 52 + space[12];
 
 type FanProps = Props & { fan: CardFanState };
 
-export function CardFanBar({ fan, showcase: s, viewer, origin, canBefriend, following, busy, onFollow, onBefriend, onShowcase }: FanProps) {
-  const insets = useSafeAreaInsets();
-  const gutter = usePageGutter();
+/** Knöpfe des Fächers und was sie tun, für den festen Fan und den in der Seite gleich */
+function useCardFanItems({ fan, showcase: s, viewer, origin, canBefriend, following, busy, onFollow, onBefriend, onShowcase }: FanProps) {
   const hasContactMail = isEmail(s.email ?? '') || !!s.contactMail;
   // Personenkarte: ohne die Mails mit der Karte (wie CardActions)
   const blocked = (id: string) => !!s.person && (id === 'addContact' || id === 'mail' || id === 'mailSelf');
@@ -268,64 +267,59 @@ export function CardFanBar({ fan, showcase: s, viewer, origin, canBefriend, foll
         return fan.setPanel(id);
     }
   };
+  return {
+    label: fan.copied ? t('Link kopiert') : label(main),
+    onToggle: () => (fan.copied ? undefined : fan.panel ? (fan.setPanel(null), fan.setOpen(true)) : fan.setOpen(!fan.open)),
+    items: list.map((id) => ({
+      key: id,
+      label: label(id),
+      busy: busy && (id === 'follow' || id === 'befriend'),
+      onPress: () => {
+        fan.setOpen(false);
+        run(id);
+      },
+    })),
+  };
+}
+
+export function CardFanBar(props: FanProps) {
+  const { fan } = props;
+  const insets = useSafeAreaInsets();
+  const gutter = usePageGutter();
+  const { label, onToggle, items } = useCardFanItems(props);
   const bottom = tabBarBottom(insets.bottom) + TAB_BAR_HEIGHT + space[12];
-  const close = () => fan.setOpen(false);
-  const now = fan.copied ? t('Link kopiert') : label(main);
   // Mit gewählter Option steht der Fan in der Seite (CardFanInline)
   if (fan.panel) return null;
   return (
     <>
-      {fan.open ? <Pressable style={[StyleSheet.absoluteFill, styles.backdrop]} accessibilityLabel={t('Optionen schließen')} onPress={close} /> : null}
+      {fan.open ? <Pressable style={[StyleSheet.absoluteFill, styles.backdrop]} accessibilityLabel={t('Optionen schließen')} onPress={() => fan.setOpen(false)} /> : null}
       <View style={[styles.fan, { bottom, left: gutter, right: gutter }]} pointerEvents="box-none">
         {/* Hauptknopf „Digitale Visitenkarte teilen“, die übrigen fahren dahinter hervor (Fan, Daria, 02.12.2026) */}
-        <Fan
-          label={now}
-          open={fan.open}
-          onToggle={() => (fan.copied ? undefined : fan.setOpen(!fan.open))}
-          items={list.map((id) => ({
-            key: id,
-            label: label(id),
-            busy: busy && (id === 'follow' || id === 'befriend'),
-            onPress: () => {
-              close();
-              run(id);
-            },
-          }))}
-        />
+        <Fan label={label} open={fan.open} onToggle={onToggle} items={items} />
       </View>
     </>
   );
 }
 
 /**
- * Der Fan mit gewählter Option, eingefügt in die Seite unter der Karte. Die Seite rutscht hoch, bis der Kasten
- * beginnt. Der Hauptknopf darunter klappt die Option zu und fächert die Knöpfe wieder auf.
+ * Der Fan in der Seite. Mit gewählter Option immer (Kasten und Hauptknopf unter der Karte, die Seite rutscht hoch,
+ * bis der Kasten beginnt). Mit `always` auch zu und aufgefächert, wo die Seite keinen festen Knopf über der Leiste
+ * hat, z. B. unter „Schaufenster verwalten“ zwischen anderen Abschnitten (Daria, 02.12.2026: „Alte Buttons?“).
  */
-export function CardFanInline(props: FanProps) {
+export function CardFanInline({ always = false, ...props }: FanProps & { always?: boolean }) {
   const { fan } = props;
   const panel = useCardPanel(props);
+  const { label, onToggle, items } = useCardFanItems(props);
   const ref = useRef<View>(null);
   useEffect(() => {
     if (!fan.panel) return;
     const timer = setTimeout(() => scrollIntoView(ref.current, 'start'), 80);
     return () => clearTimeout(timer);
   }, [fan.panel]);
-  if (!panel) return null;
-  const hasContactMail = isEmail(props.showcase.email ?? '') || !!props.showcase.contactMail;
-  const main = cardFan({ viewer: props.viewer, origin: props.origin, hasContactMail, canBefriend: props.canBefriend, following: props.following }).main;
-  const label = t(cardActionTemplate(main, { viewer: props.viewer, origin: props.origin }), { name: props.showcase.name });
+  if (!panel && !always) return null;
   return (
     <View ref={ref} collapsable={false}>
-      <Fan
-        label={label}
-        open={false}
-        panel={panel}
-        onToggle={() => {
-          fan.setPanel(null);
-          fan.setOpen(true);
-        }}
-        items={[]}
-      />
+      <Fan label={label} open={fan.open} panel={panel} onToggle={onToggle} items={items} />
     </View>
   );
 }
@@ -350,7 +344,7 @@ function useCardPanel({ fan, showcase: s, viewer, origin }: Omit<FanProps, 'canB
                 : t('Mit der Kamera scannen, um die Digitale Visitenkarte zu öffnen.')}
             </Text>
             <InviteQr value={codeLink} label={t('QR-Code zur Digitalen Visitenkarte')} />
-            <Button label="Schließen" variant="ghost" onPress={close} />
+            {/* Ohne „Schließen“: Das X oben im Kasten schließt (Daria, 02.12.2026) */}
           </View>
         );
       case 'addContact':
