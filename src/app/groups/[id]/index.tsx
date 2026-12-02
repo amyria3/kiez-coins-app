@@ -6,7 +6,7 @@ import { Avatar } from '../../../components/AuthorRow';
 import { Button } from '../../../components/Button';
 import { FieldGroup, Notice } from '../../../components/Content';
 import { SwitchRow, TextField } from '../../../components/Form';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { GroupInvite } from '../../../components/GroupInvite';
 import { SubScreen } from '../../../components/Screen';
 import { ShowcaseLink } from '../../../components/ShowcaseLink';
@@ -133,7 +133,10 @@ export default function GroupDetail() {
   return (
     <SubScreen
       title={group.name}
-      subtitle={t('{members} von {MAX_MEMBERS} Mitgliedern', { members: group.members.length, MAX_MEMBERS })}
+      // Stift = direkt bearbeiten (Daria, 2026-12-02: „Stift hier“): die Überschrift wird zum Eingabefeld
+      rename={isFounder ? { label: 'Namen ändern', maxLength: 40, onSave: (name) => run(() => groupApi.setName(group.id, name), 'Nicht gespeichert') } : undefined}
+      // Motto direkt unter dem Titel (Daria, 2026-12-02); die Initiator:in hat dort das Feld
+      subtitle={isFounder ? undefined : group.motto}
       navigation="back"
       onLeadingPress={() => (goBack())}
       // Daria, 27.10.2026: „Aufgabe erstellen“ und „Aufgaben ansehen“ entfallen, unten steht nur noch der Weg zurück zum Feed
@@ -151,7 +154,14 @@ export default function GroupDetail() {
         />
       }
     >
-      <FieldGroup label="Mitglieder">
+      {isFounder ? (
+        <View style={styles.sectionEnd}>
+          <MottoField value={group.motto ?? ''} onSave={(motto) => run(() => groupApi.setMotto(group.id, motto), 'Nicht gespeichert')} />
+        </View>
+      ) : null}
+
+      {/* Die Zahl steht als Überschrift über der Liste, nicht noch einmal unter dem Titel (Daria, 2026-12-02) */}
+      <FieldGroup label={t('{members} von {MAX_MEMBERS} Mitgliedern', { members: group.members.length, MAX_MEMBERS })}>
         <View style={styles.list}>
           {group.members.map((member) => {
             const user = userOf(member.userId);
@@ -180,12 +190,12 @@ export default function GroupDetail() {
             );
           })}
         </View>
+        <Text style={[styles.note, styles.sectionEnd]}>
+          {isFounder
+            ? 'Tippe ein Mitglied an, um sein Profil zu sehen, es zu entfernen oder ihm Deine Rolle zu geben.'
+            : 'Tippe ein Mitglied an, um sein Profil zu sehen und es als Freund:in anzufragen.'}
+        </Text>
       </FieldGroup>
-      <Text style={styles.note}>
-        {isFounder
-          ? 'Tippe ein Mitglied an, um sein Profil zu sehen, es zu entfernen oder ihm Deine Rolle zu geben.'
-          : 'Tippe ein Mitglied an, um sein Profil zu sehen und es als Freund:in anzufragen.'}
-      </Text>
 
       {/* Sichtbarkeit (Daria, 2026-12-01: „kann nicht mal den Status einsehen“): Eine Gruppe ist immer geschlossen, die
           Datenbank lässt nur Mitglieder lesen (Policy „Eigene Gruppen lesen“, 20261021000100). Es gibt nichts zu wählen,
@@ -199,16 +209,10 @@ export default function GroupDetail() {
         </View>
       </FieldGroup>
 
-      {/* Name, Motto und Rangliste nur für die Initiator:in, den Schnellzugriff stellt jedes Mitglied für sich ein */}
+      {/* Rangliste nur für die Initiator:in, den Schnellzugriff stellt jedes Mitglied für sich ein */}
       <FieldGroup label="Gruppeneinstellungen">
         {isFounder ? (
           <>
-            <NameField
-              value={group.name}
-              withShowcase={!!group.forShowcase}
-              onSave={(name) => run(() => groupApi.setName(group.id, name), 'Nicht gespeichert')}
-            />
-            <MottoField value={group.motto ?? ''} onSave={(motto) => run(() => groupApi.setMotto(group.id, motto), 'Nicht gespeichert')} />
             <SwitchRow
               label="Rangliste anzeigen"
               description={
@@ -281,35 +285,6 @@ function QuickAccessSwitch({ groupId }: { groupId: string }) {
   );
 }
 
-/**
- * Name der Gruppe (Daria, 2026-12-02: „Can I please change the name“), höchstens 40 Zeichen wie beim Anlegen. Speichert
- * beim Verlassen des Felds; leer bleibt der alte Name stehen. Ein Schaufenster, das mit der Gruppe entstanden ist, heißt
- * mit (Migration 20261202000100), damit Gruppe und Schaufenster denselben Namen tragen.
- */
-function NameField({ value, withShowcase, onSave }: { value: string; withShowcase: boolean; onSave: (name: string) => void }) {
-  const [name, setName] = useState(value);
-  useEffect(() => setName(value), [value]);
-  return (
-    <TextField
-      label="Name"
-      helperText={
-        withShowcase
-          ? 'Für alle in der Gruppe sichtbar. Das Schaufenster der Gruppe heißt mit.'
-          : 'Für alle in der Gruppe sichtbar, auch in Einladungen.'
-      }
-      value={name}
-      onChangeText={setName}
-      maxLength={40}
-      returnKeyType="done"
-      onBlur={() => {
-        const next = name.trim();
-        if (!next) setName(value);
-        else if (next !== value) onSave(next);
-      }}
-    />
-  );
-}
-
 /** Motto unter dem Namen im Gruppen-Kopf (Daria, 2026-11-17); speichert beim Verlassen des Felds */
 function MottoField({ value, onSave }: { value: string; onSave: (motto: string) => void }) {
   const [motto, setMotto] = useState(value);
@@ -348,6 +323,9 @@ const styles = themed(() => StyleSheet.create({
   meta: { ...text.meta, color: color.text.secondary },
   // Sätze stehen in der Schrift des Texts, Mono nur für Angaben wie Zeit, Ort und Zählung (Daria, 2026-11-29)
   note: { ...text.caption, color: color.text.secondary },
+  // Ein Abschnitt endet 12 unter seinem letzten Text, wie nach einem Schalter (SwitchRow paddingVertical): dann stehen
+  // alle Abschnittsüberschriften gleich weit vom Abschnitt davor (Daria, 2026-12-02: „Padding hier anders“)
+  sectionEnd: { marginBottom: space[12] },
   // Stand ohne Schalter: Bezeichnung und Beschreibung wie eine Schalterzeile (SwitchRow in Form.tsx), damit er in
   // derselben Schrift- und Raumsprache steht wie „Rangliste anzeigen“
   status: { gap: space[2], paddingVertical: space[12] },

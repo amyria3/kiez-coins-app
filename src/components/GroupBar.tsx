@@ -144,7 +144,7 @@ function useGroupShowcase(groupId: string | undefined): string | undefined {
   useEffect(() => {
     let live = true;
     setShowcaseId(undefined);
-    if (groupId && showcaseOn) showcaseOfGroup(groupId).then((s) => live && setShowcaseId(s?.id ?? undefined));
+    if (groupId && showcaseOn) showcaseOfGroup(groupId).then((s) => live && setShowcaseId(s?.id), () => {});
     return () => {
       live = false;
     };
