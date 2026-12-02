@@ -8,6 +8,7 @@ import type {
   Challenge,
   ChallengeType,
   ExtraPhoto,
+  GroupVisibility,
   ImageSource,
   JoinMode,
   PhotoText,
@@ -338,6 +339,9 @@ export const groupActions = {
   setName: (groupId: string, name: string) => rpc('set_group_name', { p_group_id: groupId, p_name: name }),
   /** Schaufenster der Gruppe an oder aus (Migration 20261201001000) */
   setShowcaseOn: (groupId: string, on: boolean) => rpc('set_group_showcase', { p_group_id: groupId, p_on: on }),
+  /** Stufe der Gruppe (Migration 20261202000600) */
+  setVisibility: (groupId: string, visibility: GroupVisibility) =>
+    rpc('set_group_visibility', { p_group: groupId, p_visibility: visibility }),
   /** Eigene Reihenfolge, ids von oben nach unten (Migration 20261201000900) */
   setOrder: (ids: string[]) => rpc('set_group_order', { p_ids: ids }),
 };
