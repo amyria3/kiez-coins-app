@@ -14,6 +14,8 @@ import { Karla_300Light } from '@expo-google-fonts/karla/300Light';
 import { Karla_400Regular } from '@expo-google-fonts/karla/400Regular';
 import { Karla_500Medium } from '@expo-google-fonts/karla/500Medium';
 import { Karla_600SemiBold } from '@expo-google-fonts/karla/600SemiBold';
+import { Karla_300Light_Italic } from '@expo-google-fonts/karla/300Light_Italic';
+import { Karla_400Regular_Italic } from '@expo-google-fonts/karla/400Regular_Italic';
 import { InterTight_600SemiBold } from '@expo-google-fonts/inter-tight/600SemiBold';
 import { Unbounded_300Light } from '@expo-google-fonts/unbounded/300Light';
 import { Unbounded_500Medium } from '@expo-google-fonts/unbounded/500Medium';
@@ -69,6 +71,9 @@ const FONT_FILES = {
   Karla_400Regular,
   Karla_500Medium,
   Karla_600SemiBold,
+  // Echte Kursivschnitte für Namen in festen Sätzen (`nameFont` in tokens.ts)
+  Karla_300Light_Italic,
+  Karla_400Regular_Italic,
   InterTight_600SemiBold,
   Unbounded_300Light,
   Unbounded_500Medium,
