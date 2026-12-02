@@ -15,7 +15,7 @@ import { useFriendRequests, useUnreadMessages } from '../data/chat';
 import { useRoutineEnabled } from '../data/routine';
 import { countButton } from '../data/remote';
 import { useModes } from '../data/features';
-import { cardShowcaseOf, useMyShowcases, useShowcaseOffered } from '../data/showcase';
+import { cardShowcaseOf, currentOwnShowcaseOf, useMyShowcases, useShowcaseOffered, type Showcase } from '../data/showcase';
 import { Icon, LINE_SCALE, type IconName } from './icons/Icon';
 import { CrownIcon } from './icons/Brand';
 import { WORDMARK_BOTTOM, WORDMARK_LEFT, WORDMARK_LETTERS, WORDMARK_RIGHT, WORDMARK_TOP } from './icons/wordmarkLetters';
@@ -333,6 +333,67 @@ function sideAreaOf(pathname: string, ownIds: string[], cardIds: string[]): Side
   return 'showcase';
 }
 
+type SideFocus = { area: SideArea; name: string | null };
+/**
+ * In der Liste (`name` null) oder bei einem offenen Eintrag (sein Name). Ein offener Eintrag zählt nur, wenn es mehrere
+ * gibt: Mit einem einzigen gäbe es kein „Andere …“.
+ */
+function sideFocusOf(pathname: string, showcases: Showcase[], groups: { id: string; name: string }[]): SideFocus | null {
+  if (pathname === '/groups') return { area: 'groups', name: null };
+  if (pathname === '/schaufenster/alle') return { area: 'showcase', name: null };
+  if (pathname === '/visitenkarten') return { area: 'card', name: null };
+  const group = /^\/groups\/([^/]+)/.exec(pathname)?.[1];
+  if (group && groups.length > 1) {
+    const g = groups.find((x) => x.id === group);
+    return g ? { area: 'groups', name: g.name } : null;
+  }
+  if (showcases.length < 2) return null;
+  if (pathname === '/schaufenster') {
+    const s = currentOwnShowcaseOf(showcases);
+    return s ? { area: 'showcase', name: s.name } : null;
+  }
+  const page = SHOWCASE_PAGE.exec(pathname);
+  const s = page ? showcases.find((x) => x.id === page[1] || x.slug === page[1]) : undefined;
+  if (!page || !s) return null;
+  return { area: page[2] === 'visitenkarte' || page[2] === 'meine-karte' ? 'card' : 'showcase', name: s.name };
+}
+
+/**
+ * Eintrag eines Bereichs mit Liste (Gruppen, Schaufenster, Visitenkarten): sonst sein Name mit Icon, in der Liste
+ * „Deine …“, bei einem offenen Eintrag „‹ Andere …“ (Fläche wie Hover) und darunter markiert dessen Name.
+ */
+function SideEntry({
+  wide,
+  icon,
+  label,
+  listLabel,
+  otherLabel,
+  selected,
+  atList,
+  name,
+  onPress,
+}: {
+  wide: boolean;
+  icon: IconName;
+  label: string;
+  listLabel: string;
+  otherLabel: string;
+  selected: boolean;
+  atList: boolean;
+  name: string | null;
+  onPress: () => void;
+}) {
+  if (wide && name) {
+    return (
+      <>
+        <NavItem wide={wide} back lit label={otherLabel} role={color.nav.menu} selected={false} onPress={onPress} />
+        <NavItem wide={wide} indent tone={icon} label={name} role={color.nav.menu} selected onPress={() => undefined} />
+      </>
+    );
+  }
+  return <NavItem wide={wide} icon={icon} label={wide && atList ? listLabel : label} role={color.nav.menu} selected={selected} onPress={onPress} />;
+}
+
 function Sidebar({ wide, grow = 0 }: { wide: boolean; grow?: number }) {
   const router = useRouter();
   const state = useSyncExternalStore(subscribe, read, read);
@@ -371,6 +432,11 @@ function Sidebar({ wide, grow = 0 }: { wide: boolean; grow?: number }) {
   // „Schaufenster“ und „Digitale Visitenkarten“ führen zur Liste wie „Gruppen“ (Daria, 02.12.2026: „dasselbe UI Pattern
   // für Ansicht und Verwaltung … wie Gruppen“). Den Schnellzugriff unten mit einer vorausgewählten Karte gibt es weiter.
   const toShowcase = () => (pathname === '/schaufenster/alle' ? undefined : router.push('/schaufenster/alle'));
+  // Wo Du im Bereich bist (Daria, 02.12.2026: „Das ist ein Pattern, das ich auf Desktop regelmäßig nutzen will“): In der
+  // Liste heißt der Eintrag „Deine …“. Ist ein Eintrag offen und gibt es mehrere, steht „‹ Andere …“ und darunter
+  // markiert sein Name ohne Icon.
+  const { groups } = useStore();
+  const focus = sideFocusOf(pathname, showcases ?? [], groups);
   const toCard = () => (pathname === '/visitenkarten' ? undefined : router.push('/visitenkarten'));
   const create = () => {
     countButton('kamera-seitenleiste', appLook.look);
@@ -401,18 +467,41 @@ function Sidebar({ wide, grow = 0 }: { wide: boolean; grow?: number }) {
           Dazwischen von Gemeinsamem zu dem, was andere von Dir sehen: Gruppen, Schaufenster, Visitenkarten, jeweils
           als Liste im Muster von „Deine Gruppen“ (Daria, 02.12.2026). Am Handy bleiben die drei im Menü. */}
       {groupsOn ? (
-        <NavItem wide={wide} icon="behausung" label={t('Gruppen')} role={color.nav.menu} selected={active === 'groups'} onPress={toGroups} />
+<SideEntry
+          wide={wide}
+          icon="behausung"
+          label={t('Gruppen')}
+          listLabel={t('Deine Gruppen')}
+          otherLabel={t('Andere Gruppen')}
+          selected={active === 'groups'}
+          atList={focus?.area === 'groups' && focus.name === null}
+          name={focus?.area === 'groups' ? focus.name : null}
+          onPress={toGroups}
+        />
       ) : null}
       {showcaseOn ? (
-        <NavItem wide={wide} icon="village" label={t('Schaufenster')} role={color.nav.menu} selected={active === 'showcase'} onPress={toShowcase} />
+<SideEntry
+          wide={wide}
+          icon="village"
+          label={t('Schaufenster')}
+          listLabel={t('Deine Schaufenster')}
+          otherLabel={t('Andere Schaufenster')}
+          selected={active === 'showcase'}
+          atList={focus?.area === 'showcase' && focus.name === null}
+          name={focus?.area === 'showcase' ? focus.name : null}
+          onPress={toShowcase}
+        />
       ) : null}
       {showcaseOn ? (
-        <NavItem
+<SideEntry
           wide={wide}
           icon="business-card"
           label={t('Digitale Visitenkarten')}
-          role={color.nav.menu}
+          listLabel={t('Deine Visitenkarten')}
+          otherLabel={t('Andere Visitenkarten')}
           selected={active === 'card'}
+          atList={focus?.area === 'card' && focus.name === null}
+          name={focus?.area === 'card' ? focus.name : null}
           onPress={toCard}
         />
       ) : null}
@@ -475,6 +564,10 @@ function NavItem({
   selected,
   dot = false,
   onPress,
+  back = false,
+  lit = false,
+  tone,
+  indent = false,
 }: {
   wide: boolean;
   /** Hauptaktion: voll in ihrer Farbe gefüllt */
@@ -488,6 +581,17 @@ function NavItem({
   selected: boolean;
   dot?: boolean;
   onPress: () => void;
+  /**
+   * Zurück zur Übersicht (Daria, 02.12.2026): Pfeil nach links vor dem Text, kein Icon dahinter, Fläche wie beim Hover.
+   * Steht über dem gewählten Eintrag, z. B. „‹ Andere Schaufenster“ über „Maria Arkadieff“.
+   */
+  back?: boolean;
+  /** Fläche wie beim Hover, auch ohne Zeiger */
+  lit?: boolean;
+  /** Farbe des Markers wie bei diesem Icon, für Einträge ohne Icon (der gewählte Name) */
+  tone?: IconName;
+  /** Eingerückt unter einem Zurück-Eintrag: Der Name beginnt dort, wo dessen Text beginnt */
+  indent?: boolean;
 }) {
   const tint = filled ? color.nav.onCreate : selected ? (sideNav.selectedInRole ? role : color.text.primary) : color.nav.icon;
   const ink = filled ? color.nav.onCreate : selected ? (sideNav.selectedInRole ? role : color.text.primary) : color.text.primary;
@@ -519,7 +623,8 @@ function NavItem({
         drawnFill && wide && styles.itemCentered,
         marked && !filled && wide && styles.itemHug,
         marked && !filled && styles.itemMarker,
-        hovered && !selected && !filled && !marked && styles.itemHover,
+        (hovered || lit) && !selected && !filled && !marked && styles.itemHover,
+        indent && wide && styles.itemIndent,
         // Mono: „Etwas posten“ im Verlauf zeigt beim Zeigen eine Linie (Daria, 2026-11-30: „On Hover hier was machen, am
         // Besten einfach Stroke?“)
         hovered && filled && (sideNav.main === 'fancy' ? styles.filledHoverLine : styles.filledHover),
@@ -535,18 +640,26 @@ function NavItem({
         </Svg>
       ) : null}
       {/* Gewählt und Hover in einer Form, dem Markerstrich (Daria, 2026-11-29: „Why round again“) */}
-      {marked && !filled && (selected || hover) ? (
-        <View style={[styles.marker, selected && markerOf(icon) ? { backgroundColor: markerOf(icon) } : null, !selected && styles.markerHover]} pointerEvents="none" />
+      {marked && !filled && (selected || hover || lit) ? (
+        <View style={[styles.marker, selected && markerOf(icon ?? tone) ? { backgroundColor: markerOf(icon ?? tone) } : null, !selected && styles.markerHover]} pointerEvents="none" />
+      ) : null}
+      {/* In einer View: Ein bloßes SVG läge im Web unter dem Marker (absolut gestellt) */}
+      {back ? (
+        <View>
+          <Icon name="chevron-left" size={size.icon} color={tint} />
+        </View>
       ) : null}
       {/* Klartext: Text zuerst, Icon zuletzt (Daria, 2026-11-29: „Icon vlt zuletzt, auch im Panel links?“).
           Die Namen stehen so links bündig, die Icons folgen ihnen. */}
-      {wide && sideNav.labelFirst ? labelText : null}
+      {wide && (sideNav.labelFirst || !(icon || glyph)) ? labelText : null}
       {/* Feste Breite für jedes Icon, damit die Namen bündig stehen: Die Kiez-Icons sind unterschiedlich breit */}
-      <View style={styles.iconBox}>
-        {glyph ? glyph(tint) : icon ? <Icon name={icon} size={size.icon} color={tint} /> : null}
-        {dot ? <View style={styles.dot} /> : null}
-      </View>
-      {wide && !sideNav.labelFirst ? labelText : null}
+      {icon || glyph || dot ? (
+        <View style={styles.iconBox}>
+          {glyph ? glyph(tint) : icon ? <Icon name={icon} size={size.icon} color={tint} /> : null}
+          {dot ? <View style={styles.dot} /> : null}
+        </View>
+      ) : null}
+      {wide && !sideNav.labelFirst && (icon || glyph) ? labelText : null}
     </Pressable>
   );
 }
@@ -680,6 +793,8 @@ const styles = themed(() => StyleSheet.create({
     borderBottomLeftRadius: markerShape.borderBottomLeftRadius,
   },
   itemCentered: { justifyContent: 'center' },
+  // Unter „‹ Andere …“: Der Name beginnt unter dem Text, nicht unter dem Pfeil (Pfeil 24, Abstand 8)
+  itemIndent: { marginLeft: size.icon + space[8] },
   /** Klartext: Eintrag so breit wie Icon und Text, damit der Marker nur darunter liegt */
   // Links und rechts dieselbe Luft (Daria, 2026-11-29: „Wieso rechts so viel mehr Platz als links?“). Die Form lebt
   // von den ungleichen Ecken des Markers, nicht von ungleichem Abstand.
