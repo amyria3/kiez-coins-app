@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { isRtl, t } from '../data/texts';
-import { themed, color, fields, font, size, space, stroke, text } from '../theme/tokens';
+import { themed, color, fields, font, markerShape, size, space, stroke, text, withAlpha } from '../theme/tokens';
 import { HandOutline } from './HandOutline';
 import { Icon, type IconName } from './icons/Icon';
 import { Pill, pillLine } from './Pill';
@@ -82,9 +82,15 @@ export function Fan({
         >
           {/* Linie innerhalb der Form, auf Abstand zum Rand wie der Text; zum Knopf hin */}
           <View style={[styles.divider, up ? styles.dividerBelow : styles.dividerAbove]} />
-          <Text noTranslate={o.noTranslate} style={[styles.optionText, o.selected && styles.optionSelected]} numberOfLines={1}>
-            {o.label}
-          </Text>
+          {/* Gewählter Eintrag mit Textmarker hinterlegt wie die gewählte Gruppe in der Liste (Daria, 02.12.2026:
+              „Könnte man die ausgewählte noch farblich hinterlegen“) */}
+          <View style={styles.optionWrap}>
+            <View style={[styles.marker, o.selected && styles.markerOn]}>
+              <Text noTranslate={o.noTranslate} style={[styles.optionText, o.selected && styles.optionSelected]} numberOfLines={1}>
+                {o.label}
+              </Text>
+            </View>
+          </View>
           {o.selected ? <Icon name="check" size={size.icon} color={color.accent.confirmation} /> : null}
           {o.icon && !o.selected ? <Icon name={o.icon} size={16} color={color.text.primary} /> : null}
         </Pressable>
@@ -116,7 +122,12 @@ const styles = themed(() => StyleSheet.create({
   divider: { position: 'absolute', left: space[16], right: space[16], height: stroke.ultraThin, backgroundColor: color.line.hairline },
   dividerAbove: { top: 0 },
   dividerBelow: { bottom: 0 },
-  optionText: { ...text.body, color: color.text.primary, flex: 1 },
-  optionSelected: { fontFamily: font.medium },
+  optionWrap: { flex: 1, minWidth: 0, alignItems: 'flex-start' },
+  // Fläche hinter dem Text, links um ihren Innenabstand vorgezogen, damit die Schrift in der Flucht bleibt
+  marker: { maxWidth: '100%', paddingHorizontal: space[8], paddingVertical: space[4], marginLeft: -space[8] },
+  // Leicht schräg wie ein Textmarker nur beim gewählten, die übrigen Zeilen bleiben gerade
+  markerOn: { ...markerShape, backgroundColor: color.nav.selectedFill ?? withAlpha(color.text.primary, 0.12) },
+  optionText: { ...text.body, color: color.text.primary },
+  optionSelected: { fontFamily: font.medium, color: color.nav.onMarker ?? color.text.primary },
   pressed: { opacity: 0.7 },
 }));
