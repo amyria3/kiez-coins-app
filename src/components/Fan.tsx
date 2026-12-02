@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
+import { Animated, Dimensions, Easing, Pressable, StyleSheet, View } from 'react-native';
 
 import { t } from '../data/texts';
 import { useDesktop } from '../theme/layout';
@@ -50,11 +50,26 @@ const GAP = space[8];
  * Hülle mit höchstens `COLUMN_WIDTH`, mittig. `align="start"` nur als bewusste Abweichung, mit Begründung an der Stelle.
  * `width="fill"`: Die Umgebung gibt die Breite schon vor, z. B. die Leiste unten (CardFanBar).
  */
-export function Fan({ width = 'column', align = 'center', ...props }: FanProps & { width?: 'column' | 'fill'; align?: 'center' | 'start' }) {
+export function Fan({
+  width = 'column',
+  align = 'center',
+  size,
+  ...props
+}: FanProps & {
+  width?: 'column' | 'fill';
+  align?: 'center' | 'start';
+  /**
+   * `mini`: dieselbe Form und dasselbe Verhalten eine Stufe kleiner, so groß wie die kleine Pille (28 hoch, Schrift
+   * klein), für eine Zeile mit Text, z. B. „Teilen“ hinter dem Titel des Schaufensters (Daria, 02.12.2026: „Teilen hier
+   * inkonsistent, also brauchen wir einen Mini-Fan für dieses Format“). Ohne Kasten (`panel`).
+   */
+  size?: 'mini';
+}) {
   const { desktop } = useDesktop();
-  const frame = width === 'fill' || !desktop ? styles.fill : [styles.column, align === 'start' && styles.start];
   // Aufgefächert oder mit offenem Kasten steht der Fan ganz im Bild (useRevealOnOpen)
-  const reveal = useRevealOnOpen(props.panel?.key ?? props.open);
+  const reveal = useRevealOnOpen(size === 'mini' ? false : (props.panel?.key ?? props.open));
+  if (size === 'mini') return <FanMini {...props} />;
+  const frame = width === 'fill' || !desktop ? styles.fill : [styles.column, align === 'start' && styles.start];
   return (
     <View ref={reveal} style={frame}>
       <FanBody {...props} />
@@ -197,6 +212,88 @@ function FanBox({ panel }: { panel: FanPanel }) {
   );
 }
 
+/** Höhe der Zeilen im Mini-Fan: wie die kleine Pille, die Tippfläche bleibt mit hitSlop 44 */
+const MINI_H = 28;
+/** Mindestbreite des offenen Mini-Fans */
+const MINI_OPEN = 220;
+
+/**
+ * Mini-Fan: zu eine kleine gefüllte Pille mit drei Punkten. Offen wird sie zweitrangig und zieht sich nach unten über
+ * die Handlungen, wie das `Dropdown` in einer Zeile: oben „Auswahl zumachen ×“ an der Stelle der Pille, darunter die
+ * Zeilen. Die Form liegt über dem Inhalt darunter, damit die Zeile mit dem Titel ihre Höhe behält; sie ist mindestens
+ * `MINI_OPEN` breit, damit die Zeilen nicht umbrechen.
+ */
+function FanMini({ label, open, onToggle, items }: FanProps) {
+  const reveal = useRevealOnOpen(open, 60);
+  const pill = useRef<View>(null);
+  // Reicht der Platz rechts nicht, öffnet die Form zur rechten Kante der Pille hin nach links
+  const [toLeft, setToLeft] = useState(false);
+  const toggle = () => {
+    if (open || !pill.current) return onToggle();
+    pill.current.measureInWindow((x, _y, w) => {
+      setToLeft(x + MINI_OPEN > Dimensions.get('window').width - space[16] && x + w - MINI_OPEN >= space[16]);
+      onToggle();
+    });
+  };
+  return (
+    <View style={styles.mini}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded: false }}
+        ref={pill}
+        hitSlop={8}
+        onPress={toggle}
+        style={({ pressed }) => [styles.miniPill, open && styles.hidden, pressed && styles.pressed]}
+      >
+        <HandOutline fill={color.accent.primary} width={0} />
+        <Text style={[styles.miniText, { color: color.text.onAccent }]} numberOfLines={1}>
+          {label}
+        </Text>
+        <View style={styles.miniIcon}>
+          <Icon name="more" size={16} color={color.text.onAccent} />
+        </View>
+      </Pressable>
+      {open ? (
+        <View ref={reveal} style={[styles.miniOpen, toLeft ? styles.miniOpenLeft : styles.miniOpenRight]}>
+          <HandOutline line={shapes.outlined ? color.accent.outline : shapes.fill} fill={color.bg.screen} width={BOX_LINE} pillHeight={MINI_H} />
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('Auswahl zumachen')}
+            accessibilityState={{ expanded: true }}
+            hitSlop={8}
+            onPress={onToggle}
+            style={({ pressed }) => [styles.miniRow, pressed && styles.pressed]}
+          >
+            <Text style={styles.miniRowText} numberOfLines={1}>
+              {t('Auswahl zumachen')}
+            </Text>
+            <View style={styles.miniIcon}>
+              <Icon name="close" size={12} color={color.accent.outline} />
+            </View>
+          </Pressable>
+          <View accessibilityRole="menu">
+            {items.map((item) => (
+              <Pressable
+                key={item.key}
+                accessibilityRole="menuitem"
+                accessibilityState={{ disabled: !!item.busy }}
+                disabled={item.busy}
+                onPress={item.onPress}
+                style={({ pressed }) => [styles.miniRow, styles.miniItem, (pressed || item.busy) && styles.pressed]}
+              >
+                <View style={styles.miniDivider} />
+                <Text style={styles.miniRowText} numberOfLines={1}>
+                  {item.label}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
 /** Fläche des X oben rechts im Kasten, mit hitSlop 44 tippbar */
 const CLOSE = 28;
 
@@ -232,5 +329,20 @@ const styles = themed(() => StyleSheet.create({
   close: { position: 'absolute', right: space[16], top: (BUTTON_H - CLOSE) / 2, width: CLOSE, height: CLOSE, alignItems: 'center', justifyContent: 'center' },
   headText: { ...text.buttonLightOnDark, color: color.accent.outline, textAlign: 'center', flexShrink: 1 },
   content: { gap: space[16], paddingHorizontal: space[16], paddingBottom: space[24] },
+  // Mini-Fan: Maße der kleinen Pille (Pill `small`), offen als Form über dem Inhalt darunter
+  mini: { position: 'relative', zIndex: 20 },
+  miniPill: { flexDirection: 'row', alignItems: 'center', gap: space[6], minHeight: MINI_H, paddingHorizontal: space[12] },
+  miniText: { ...text.bodySm },
+  hidden: { opacity: 0 },
+  // Sonst schrumpft das Zeichen in der Zeile auf null
+  miniIcon: { flexShrink: 0 },
+  miniOpen: { position: 'absolute', top: 0, minWidth: MINI_OPEN, paddingBottom: space[6] },
+  miniOpenRight: { left: 0 },
+  miniOpenLeft: { right: 0 },
+  miniRow: { flexDirection: 'row', alignItems: 'center', gap: space[6], minHeight: MINI_H, paddingHorizontal: space[12] },
+  // Eine Zeile mehr Luft als die Pille, damit jede Handlung gut zu treffen ist
+  miniItem: { minHeight: MINI_H + space[8] },
+  miniRowText: { ...text.bodySm, color: color.accent.outline },
+  miniDivider: { position: 'absolute', top: 0, left: space[12], right: space[12], height: stroke.ultraThin, backgroundColor: color.line.hairline },
   pressed: { opacity: 0.7 },
 }));
