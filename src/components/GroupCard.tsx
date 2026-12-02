@@ -23,12 +23,6 @@ import { SortableList } from './SortableList';
  */
 
 /**
- * Abstand von oben für „— Gruppe 01“, damit es mittig auf der ersten Zeile des Titels steht. Breit beginnt der Titel
- * eine Spur über der Spalte (PageHead: marginTop −16, paddingTop 15 ohne Bild).
- */
-const besideTitle = () => -1 + (text.pageTitle.lineHeight - text.meta.lineHeight) / 2;
-
-/**
  * Der große Name im Fokus steht auf der Grundlinie der letzten Titelzeile links, „— Gruppe 01“ darüber (Daria,
  * 02.12.2026: „diese Art Alignment wäre besser“). `titleBottom`: Unterkante des Titeltexts, gemessen vom Kopf der Spalte.
  * Die Zahlen sind die Abstände der Grundlinie zur Unterkante der Zeile: Titel (34 auf 38) und Name (44 auf 48).
@@ -36,6 +30,21 @@ const besideTitle = () => -1 + (text.pageTitle.lineHeight - text.meta.lineHeight
 const TITLE_BASE_TO_BOTTOM = 10;
 const NAME_TOP_TO_BASE = 37;
 const nameAt = (titleBottom: number) => titleBottom - TITLE_BASE_TO_BOTTOM - NAME_TOP_TO_BASE;
+
+/** Abstand zwischen Kopf, Feldern und Wegen im Fokus */
+const FOCUS_GAP = space[32];
+/** Kopf links: Polster unter dem Text und die Linie (indexHead) */
+const HEAD_BELOW = space[12] + 1;
+
+/**
+ * Raster des Fokus aus dem Kopf der Liste links (`top` und `height` des Kopfs, gemessen ab der Spalte): Wo steht die Linie,
+ * und wie weit ist die Unterzeile über ihr. Der Text im Kopf steht mittig über seinem Polster.
+ */
+function indexGrid(top: number, height: number) {
+  const ruleY = top + height;
+  const kickerTop = top + (height - HEAD_BELOW - text.meta.lineHeight) / 2;
+  return { ruleY, kickerToRule: ruleY - kickerTop - text.meta.lineHeight };
+}
 
 /** Anteile der drei Felder unter dem Namen: Mitglieder, Edensteine, Rolle */
 const FACT_SHARE = { members: 0.9, eden: 1.3, role: 1.4 };
@@ -261,6 +270,10 @@ export function RegisterIndex({ title, motif, head, noun, items, picked, onPick,
   const shown = facts(at);
   // Unterkante des Titels: Höhe des Kopfs ohne seinen Rand unten (PageHead: paddingBottom 16, marginBottom 8)
   const [titleBottom, setTitleBottom] = useState<number>();
+  // Lage von „— 4 Gruppen“ und der Linie darunter in der linken Spalte, für das Raster rechts
+  const [listY, setListY] = useState<number>();
+  const [headBox, setHeadBox] = useState<{ y: number; h: number }>();
+  const grid = listY !== undefined && headBox ? indexGrid(listY + headBox.y, headBox.h) : undefined;
   // Ein Wort bricht nie mitten durch (Raumregel, 02.12.2026): Ist das längste Wort des Titels breiter als die Spalte,
   // etwa „Schaufenster“ in Mono, wird zuerst die Spalte breiter und nimmt sich Luft vom Fokus daneben. Gemessen wird
   // das Wort in der Schrift des Titels, nicht nach Zeichen.
@@ -297,8 +310,8 @@ export function RegisterIndex({ title, motif, head, noun, items, picked, onPick,
       <View onLayout={(e) => setTitleBottom(e.nativeEvent.layout.height - space[16] - space[8])}>
         <PageHead title={t(title)} motif={motif} inset={0} />
       </View>
-      <View style={styles.indexList} accessibilityRole="tablist">
-        {head}
+      <View style={styles.indexList} accessibilityRole="tablist" onLayout={(e) => setListY(e.nativeEvent.layout.y)}>
+        <View onLayout={(e) => setHeadBox({ y: e.nativeEvent.layout.y, h: e.nativeEvent.layout.height })}>{head}</View>
         {/* Breit ist die Zeile schon kurz: Der Griff steht immer da, ohne eigenen Modus (Daria, 2026-12-01: „Hier könnte
             man wohl mit Hilfe von drei Strichen die Reihenfolge der Gruppen ändern“) */}
         {onMove ? (
@@ -316,15 +329,16 @@ export function RegisterIndex({ title, motif, head, noun, items, picked, onPick,
       </View>
       </View>
       <View style={styles.focus}>
-        {/* Bei einzeiligem Titel bleibt „— Gruppe 01“ auf der Höhe des Titels (01.12.2026), sonst stünde es darüber.
-            Bei zwei Zeilen steht der Name auf der Grundlinie der zweiten. */}
-        <View style={styles.focusHead}>
-          <Text style={[styles.meta, { marginTop: titleBottom !== undefined && titleBottom > text.pageTitle.lineHeight * 1.5 ? nameAt(titleBottom) - text.meta.lineHeight - space[12] : besideTitle() }]}>
-            {`— ${t(noun)} ${nr(at)}`}
-          </Text>
-          <Text noTranslate style={styles.focusName}>
+        {/* Raster über beide Spalten (Daria, 02.12.2026: „Align: Linie, obere Kante der Schrift (der kleinen Buchstaben),
+            Positionierung der leisen Unterüberschrift“): Der große Name steht auf der Grundlinie der letzten Titelzeile,
+            „— Gruppe 04“ auf der Höhe von „— 4 Gruppen“ und die Linie darunter auf der Höhe der Linie links. Ist der Name
+            länger als der Platz, schiebt er Unterzeile und Linie nach unten. */}
+        <View style={[styles.focusHead, grid ? { minHeight: grid.ruleY, paddingBottom: grid.kickerToRule, marginBottom: grid.kickerToRule - FOCUS_GAP } : null]}>
+          <Text noTranslate style={[styles.focusName, titleBottom !== undefined ? { marginTop: nameAt(titleBottom) } : null]}>
             {current.name}
           </Text>
+          <View style={styles.focusSpacer} />
+          <Text style={styles.meta}>{`— ${t(noun)} ${nr(at)}`}</Text>
         </View>
         <View style={styles.facts}>
           {shown.map((f, i) => (
@@ -448,8 +462,10 @@ const styles = themed(() => {
   indexNameOn: { backgroundColor: color.nav.markerGroups ?? color.nav.selectedFill },
   indexTextOn: { color: color.nav.onMarker ?? color.text.primary },
   indexText: { ...text.bodyLarge, color: color.text.primary },
-  focus: { flex: 1, minWidth: 0, gap: space[32], paddingLeft: space[48], borderLeftWidth: 1, borderLeftColor: rule },
-  focusHead: { gap: space[12] },
+  focus: { flex: 1, minWidth: 0, gap: FOCUS_GAP, paddingLeft: space[48], borderLeftWidth: 1, borderLeftColor: rule },
+  focusHead: {},
+  // Mindestens so viel Luft zwischen Name und Unterzeile wie bisher zwischen Unterzeile und Name
+  focusSpacer: { flexGrow: 1, minHeight: space[12] },
   // Kopf mit Knopf: so hoch wie der Knopf
   headTall: { minHeight: size.touchTarget },
   focusName: { fontFamily: text.headline.fontFamily, fontSize: 44, lineHeight: 48, letterSpacing: -1, color: color.text.primary },
