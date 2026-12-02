@@ -542,8 +542,9 @@ const styles = themed(() => {
   meta: { ...text.meta, color: color.text.secondary },
   eden: { flexDirection: 'row', alignItems: 'center', gap: space[8], minHeight: 40 },
   edenValue: { ...text.metricSm, color: color.text.primary },
-  // A: Zeilen mit einer Linie darüber, innen eng (8 bis 16), zwischen zwei Gruppen 24 oben und unten
-  row: { flexDirection: 'row', alignItems: 'flex-start', paddingVertical: space[24], borderTopWidth: 1, borderTopColor: rule },
+  // A: Zeilen mit einer Linie darüber, innen eng (8 bis 16), zwischen zwei Einträgen 32 oben und unten (Daria, 02.12.2026:
+  // „den Karten vertikal mehr Padding“, vorher 24)
+  row: { flexDirection: 'row', alignItems: 'flex-start', paddingVertical: space[32], borderTopWidth: 1, borderTopColor: rule },
   rowFirst: { borderTopWidth: 0 },
   rowMain: { flex: 1, gap: space[12] },
   rowHead: { flexDirection: 'row', alignItems: 'flex-start', gap: space[16], zIndex: 0 },
