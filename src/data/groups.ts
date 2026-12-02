@@ -7,7 +7,10 @@ import { joinedIds } from './weChallenge';
 /** Tage, die ein ausgeschaltetes Schaufenster gespeichert bleibt (Daria, 2026-12-01, Migration 20261201001000) */
 export const SHOWCASE_KEEP_DAYS = 120;
 
-export const MAX_MEMBERS = 13;
+/**
+ * Mitglieder je Gruppe (Daria, 02.12.2026: 27 statt 13). Gleiche Zahl wie `group_max_members()` in der Datenbank,
+ * Migration 20261202000900; tests/gruppenGrenze.test.ts prüft das. */
+export const MAX_MEMBERS = 27;
 export const MAX_GROUPS = 10;
 
 /**
