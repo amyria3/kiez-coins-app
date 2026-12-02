@@ -7,6 +7,7 @@ import { themed, color, shapes, space, stroke, text } from '../theme/tokens';
 import { Button, COLUMN_WIDTH } from './Button';
 import { HandOutline } from './HandOutline';
 import { Icon } from './icons/Icon';
+import { useRevealOnOpen } from './Nudge';
 import { Text } from './T';
 
 /**
@@ -52,8 +53,10 @@ const GAP = space[8];
 export function Fan({ width = 'column', align = 'center', ...props }: FanProps & { width?: 'column' | 'fill'; align?: 'center' | 'start' }) {
   const { desktop } = useDesktop();
   const frame = width === 'fill' || !desktop ? styles.fill : [styles.column, align === 'start' && styles.start];
+  // Aufgefächert oder mit offenem Kasten steht der Fan ganz im Bild (useRevealOnOpen)
+  const reveal = useRevealOnOpen(props.panel?.key ?? props.open);
   return (
-    <View style={frame}>
+    <View ref={reveal} style={frame}>
       <FanBody {...props} />
     </View>
   );

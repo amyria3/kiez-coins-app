@@ -254,6 +254,22 @@ export function scrollIntoView(view: View | null, align?: ScrollAlign) {
 }
 
 /**
+ * Was aufklappt, steht danach ganz im Bild (Daria, 02.12.2026: „Wenn ich auf Einladen klicke bitte so scrollen, dass
+ * das eingeblendete Menü komplett sichtbar ist – allgemeine UX-Direktive“). Für jedes Bauteil, das sich öffnet: `ref`
+ * an die äußere Ansicht, `key` wechselt beim Öffnen (true, Name des Kastens), falsch heißt zu. Gescrollt wird nach dem
+ * Aufklappen und nur so weit, dass die Unterkante mit Luft zu sehen ist; steht schon alles da, bleibt die Seite stehen.
+ */
+export function useRevealOnOpen(key: string | boolean | null | undefined, delay = 280) {
+  const ref = useRef<View>(null);
+  useEffect(() => {
+    if (!key) return;
+    const timer = setTimeout(() => scrollIntoView(ref.current, 'end'), delay);
+    return () => clearTimeout(timer);
+  }, [key, delay]);
+  return ref;
+}
+
+/**
  * Das aktive Feld ins Bild holen, nach der einen Regel in data/reveal.mjs (Daria, 2026-11-23): Beschriftung, Feld und
  * das nächste Feld darunter stehen mit Luft über der Tastatur. Aufgerufen, sobald die Tastatur steht (Keyboard.tsx),
  * beim Sprung ins nächste Feld und beim Aufklappen eines Formulars. Felder außerhalb von TextField (Kommentare, Chat,
