@@ -1537,6 +1537,15 @@ export const typeScale = {
  * weil die Rollen in `StyleSheet.create` fest stehen.
  */
 const DESKTOP_TYPE = Platform.OS === 'web' && typeof window !== 'undefined' && window.innerWidth >= WIDE_FROM;
+/**
+ * Label und Wert nebeneinander (Daria, 02.12.2026: „flex wrap! mit mind. Breite, die in der Variable gespeichert ist und
+ * sich je nach Breakpoint oder je nach Theme leicht unterscheiden kann“). Ein Wert bekommt mindestens `valueMin`; reicht
+ * die Zeile dafür nicht, rutscht er unter sein Label, statt mitten im Wort zu brechen. Am Desktop ist die Schrift 1 px
+ * größer, Klartext (Space Grotesk) läuft breiter als Karla. Bauteil: `pairStyles` in Content.tsx.
+ */
+export const pair = live(() => ({
+  valueMin: (DESKTOP_TYPE ? 176 : 160) + (appLook.isKlartext ? 16 : 0),
+}));
 /** Eine Lesegröße: am Desktop 1 px größer mit der Zeilenhöhe `desk`, sonst `fontSize` mit `lineHeight` */
 const read = (fontSize: number, lineHeight: number, desk: number): { fontSize: number; lineHeight: number } =>
   DESKTOP_TYPE ? { fontSize: fontSize + 1, lineHeight: desk } : { fontSize, lineHeight };
