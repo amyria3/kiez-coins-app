@@ -4,7 +4,7 @@ import { Animated, Dimensions, Easing, Pressable, StyleSheet, View } from 'react
 import { t } from '../data/texts';
 import { useDesktop } from '../theme/layout';
 import { themed, color, shapes, space, stroke, text } from '../theme/tokens';
-import { Button, COLUMN_WIDTH } from './Button';
+import { Button } from './Button';
 import { HandOutline } from './HandOutline';
 import { Icon } from './icons/Icon';
 import { useRevealOnOpen } from './Nudge';
@@ -42,12 +42,14 @@ export type FanItem = { key: string; label: string; onPress: () => void; busy?: 
 /** Höhe eines Knopfs und Abstand in der Spalte (Knopfregel: 52 hoch, übereinander) */
 const BUTTON_H = 52;
 const GAP = space[8];
+/** Mindestbreite wie Knöpfe nach Beschriftung (Knopfregel) */
+const MIN_WIDTH = 200;
 
 /**
  * Breite und Lage regelt der Fan selbst, keine Seite setzt sie (Daria, 02.12.2026: „Wenn ein Objekt deutlich schmaler
  * sein MUSS als seine Umgebung, dann bekommt ein span die max-w, Inhalte sind ansonsten zentriert, außer es ist eine
- * bewusste Abweichung … mit align-left“). Am Handy füllt er die Breite (Knopfregel), am Desktop steht er in einer
- * Hülle mit höchstens `COLUMN_WIDTH`, mittig. `align="start"` nur als bewusste Abweichung, mit Begründung an der Stelle.
+ * bewusste Abweichung … mit align-left“). Am Handy füllt er die Breite (Knopfregel), am Desktop so breit wie seine längste
+ * Zeile, mittig (Daria, 02.12.2026: „insgesamt ein bisschen weniger breit, natürlich responsiv“). `align="start"` nur als bewusste Abweichung, mit Begründung an der Stelle.
  * `width="fill"`: Die Umgebung gibt die Breite schon vor, z. B. die Leiste unten (CardFanBar).
  */
 export function Fan({
@@ -69,10 +71,25 @@ export function Fan({
   // Aufgefächert oder mit offenem Kasten steht der Fan ganz im Bild (useRevealOnOpen)
   const reveal = useRevealOnOpen(size === 'mini' ? false : (props.panel?.key ?? props.open));
   if (size === 'mini') return <FanMini {...props} />;
-  const frame = width === 'fill' || !desktop ? styles.fill : [styles.column, align === 'start' && styles.start];
+  const fill = width === 'fill' || !desktop;
   return (
-    <View ref={reveal} style={frame}>
+    <View ref={reveal} style={fill ? styles.fill : [styles.hug, align === 'start' && styles.start]}>
       <FanBody {...props} />
+      {/* Unsichtbar alle Zeilen: Sie geben dem Fan seine Breite, zu wie offen, damit er beim Auffächern nicht springt */}
+      {fill ? null : (
+        <View style={styles.sizer} aria-hidden pointerEvents="none">
+          {/* Zu: der gefüllte Knopf selbst, damit die Breite genau stimmt */}
+          <Button label={props.label} icon="more" expanded={false} onPress={() => {}} />
+          {[t('Auswahl zumachen'), ...props.items.map((i) => i.label)].map((l, i) => (
+            <View key={i} style={styles.sizerRow}>
+              <Text style={styles.rowText} numberOfLines={1}>
+                {l}
+              </Text>
+              {i === 0 ? <View style={styles.sizerIcon} /> : null}
+            </View>
+          ))}
+        </View>
+      )}
     </View>
   );
 }
@@ -121,7 +138,7 @@ function FanBody({ label, open, onToggle, items, panel, height = BUTTON_H }: Fan
   if (!shown) return <Button label={label} icon="more" expanded={false} onPress={onToggle} style={size} />;
   return (
     <Animated.View
-      style={[styles.list, { opacity: progress.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 1, 1] }) }]}
+      style={[{ opacity: progress.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 1, 1] }) }]}
       pointerEvents={open ? 'auto' : 'none'}
     >
       {/* Die Form des zweitrangigen Knopfs, nach oben gestreckt; die Ecken der Pille liegen unten um „Auswahl zumachen“.
@@ -212,10 +229,16 @@ function FanBox({ panel }: { panel: FanPanel }) {
   );
 }
 
-/** Höhe der Zeilen im Mini-Fan: wie die kleine Pille, die Tippfläche bleibt mit hitSlop 44 */
+/** Höhe der kleinen Pille, die Tippfläche bleibt mit hitSlop 44 */
 const MINI_H = 28;
+/**
+ * Zeilen im offenen Mini-Fan, alle gleich hoch (Daria, 02.12.2026: „Padding in dieser Komponente“): je 4 mehr Luft
+ * über und unter der Schrift als in der Pille. Die Form steht deshalb 4 höher, damit „Auswahl zumachen“ mittig auf der
+ * Pille bleibt. Seitlich 16 wie die Linien, in jeder Zeile gleich viel Luft.
+ */
+const MINI_ROW = MINI_H + space[8];
 /** Geschätzte Breite des offenen Mini-Fans, nur um zu entscheiden, ob er nach links öffnet */
-const MINI_OPEN = 180;
+const MINI_OPEN = 190;
 
 /**
  * Mini-Fan: zu eine kleine gefüllte Pille mit drei Punkten. Offen wird sie zweitrangig und zieht sich nach unten über
@@ -255,7 +278,7 @@ function FanMini({ label, open, onToggle, items }: FanProps) {
       </Pressable>
       {open ? (
         <View ref={reveal} style={[styles.miniOpen, toLeft ? styles.miniOpenLeft : styles.miniOpenRight]}>
-          <HandOutline line={shapes.outlined ? color.accent.outline : shapes.fill} fill={color.bg.screen} width={BOX_LINE} pillHeight={MINI_H} />
+          <HandOutline line={shapes.outlined ? color.accent.outline : shapes.fill} fill={color.bg.screen} width={BOX_LINE} pillHeight={MINI_ROW} />
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={t('Auswahl zumachen')}
@@ -279,7 +302,7 @@ function FanMini({ label, open, onToggle, items }: FanProps) {
                 accessibilityState={{ disabled: !!item.busy }}
                 disabled={item.busy}
                 onPress={item.onPress}
-                style={({ pressed }) => [styles.miniRow, styles.miniItem, (pressed || item.busy) && styles.pressed]}
+                style={({ pressed }) => [styles.miniRow, (pressed || item.busy) && styles.pressed]}
               >
                 <View style={styles.miniDivider} />
                 <Text style={styles.miniRowText} numberOfLines={1}>
@@ -301,12 +324,15 @@ const CLOSE = 28;
 const BOX_LINE = 1.5;
 
 const styles = themed(() => StyleSheet.create({
-  // Hülle des Fans: am Handy volle Breite, am Desktop eine Spalte von COLUMN_WIDTH, mittig oder bewusst links
+  // Hülle des Fans: am Handy volle Breite, am Desktop so breit wie die längste Zeile, mittig oder bewusst links
   fill: { alignSelf: 'stretch' },
-  column: { width: '100%', maxWidth: COLUMN_WIDTH, alignSelf: 'center' },
+  hug: { alignSelf: 'center', minWidth: MIN_WIDTH, maxWidth: '100%' },
+  sizer: { height: 0, overflow: 'hidden' },
+  sizerRow: { flexDirection: 'row', gap: space[8], paddingHorizontal: space[24] },
+  // Platz der drei Punkte oder des Kreuzes hinter der Aufschrift
+  sizerIcon: { width: 18 },
   start: { alignSelf: 'flex-start' },
   stack: { gap: GAP },
-  list: { paddingTop: space[4] },
   flip: { transform: [{ scaleY: -1 }] },
   // Zeile wie ein Knopf: gleiche Höhe, Schrift und Farbe, mittig
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space[8], minHeight: BUTTON_H, paddingHorizontal: space[24], paddingVertical: space[12] },
@@ -336,13 +362,11 @@ const styles = themed(() => StyleSheet.create({
   hidden: { opacity: 0 },
   // Sonst schrumpft das Zeichen in der Zeile auf null
   miniIcon: { flexShrink: 0 },
-  miniOpen: { position: 'absolute', top: 0, paddingBottom: space[6] },
+  miniOpen: { position: 'absolute', top: -(MINI_ROW - MINI_H) / 2 },
   miniOpenRight: { left: 0 },
   miniOpenLeft: { right: 0 },
-  miniRow: { flexDirection: 'row', alignItems: 'center', gap: space[6], minHeight: MINI_H, paddingHorizontal: space[12] },
-  // Eine Zeile mehr Luft als die Pille, damit jede Handlung gut zu treffen ist
-  miniItem: { minHeight: MINI_H + space[8] },
+  miniRow: { flexDirection: 'row', alignItems: 'center', gap: space[6], minHeight: MINI_ROW, paddingHorizontal: space[16] },
   miniRowText: { ...text.bodySm, color: color.accent.outline },
-  miniDivider: { position: 'absolute', top: 0, left: space[12], right: space[12], height: stroke.ultraThin, backgroundColor: color.line.hairline },
+  miniDivider: { position: 'absolute', top: 0, left: space[16], right: space[16], height: stroke.ultraThin, backgroundColor: color.line.hairline },
   pressed: { opacity: 0.7 },
 }));
