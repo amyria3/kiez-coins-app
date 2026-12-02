@@ -6,9 +6,10 @@ import { myEdensteine } from '../data/groups';
 import { useStore } from '../data/store';
 import type { Group } from '../data/types';
 import { t } from '../data/texts';
-import { themed, color, markerShape, size, space, text, withAlpha } from '../theme/tokens';
+import { themed, color, markerShape, nameFont, size, space, text, withAlpha } from '../theme/tokens';
 import { LivingCrystal } from './icons/Brand';
 import { PageHead, type PageMotif } from './Screen';
+import { HoverFill } from './HoverFill';
 import { Icon } from './icons/Icon';
 import { SvgXml } from 'react-native-svg';
 import { phXml } from './icons/phosphor';
@@ -111,6 +112,9 @@ export function RegisterRow({
       <Text style={styles.nr}>{nr(index)}</Text>
       <View style={styles.rowMain}>
         <Pressable accessibilityRole="button" accessibilityLabel={openLabel} onPress={onOpen} style={({ pressed }) => [styles.rowHead, pressed && styles.pressed]}>
+          {({ hovered }: { pressed: boolean; hovered?: boolean }) => (
+          <>
+          <HoverFill on={hovered} />
           <View style={styles.flex}>
             <Text noTranslate style={styles.name} numberOfLines={2}>
               {name}
@@ -122,6 +126,8 @@ export function RegisterRow({
             ) : null}
           </View>
           {side}
+          </>
+          )}
         </Pressable>
         {/* Pillen mit Rand, Zeichen nach dem Text, wie „Gruppe verwalten“ im Feed (Daria, 01.12.2026: „immer noch
             inkonsistenterweise ohne Stroke und ohne Icon“; „Icon immer nach Label“) */}
@@ -224,7 +230,8 @@ export function GroupSortList({ groups, onMove }: SortProps) {
 /** Ein Feld unter dem Namen im Fokus: Beschriftung, Wert, Anteil an der Breite */
 export type IndexFact = { label: string; value: ReactNode; share: number };
 /** Ein Weg im Fokus: Zeile mit Zeichen, Wort und Pfeil */
-export type IndexWay = { label: string; icon: ReactNode; onPress: () => void; accessibilityLabel?: string };
+/** `name`: Eigenname, steht im übersetzten `label` als `{name}` und wird abgesetzt (`nameFont`) */
+export type IndexWay = { label: string; name?: string; icon: ReactNode; onPress: () => void; accessibilityLabel?: string };
 
 /** Was zu einem Eintrag gehört: Schaufenster, Gruppe, Visitenkarte, jeweils mit Namen und Weg dorthin */
 type Kin = { name: string; onPress: () => void };
@@ -245,19 +252,37 @@ export type KinWays = {
  * trägt den Namen, Verwandtes steht mit darin, immer in derselben Reihenfolge: Schaufenster, Gruppe, Visitenkarte,
  * zuletzt Verwalten.
  */
+/**
+ * Beschriftung eines Wegs. Der Eigenname steht abgesetzt im Satz (Daria, 02.12.2026: „wäre kursiv hier möglich?“), damit
+ * lange Namen das feste Wort nicht verschlucken. Ein einziger Text, damit die Zeile wie bisher umbricht.
+ */
+function WayText({ label, name }: { label: string; name?: string }) {
+  if (!name) return <Text style={styles.wayText} noTranslate>{label}</Text>;
+  const at = label.indexOf('{name}');
+  if (at < 0) return <Text style={styles.wayText} noTranslate>{label}</Text>;
+  return (
+    <Text style={styles.wayText} noTranslate>
+      {label.slice(0, at)}
+      <Text style={styles.wayName} noTranslate>{name}</Text>
+      {label.slice(at + '{name}'.length)}
+    </Text>
+  );
+}
+
 export function kinWays({ kind, showcase, group, card, manage }: KinWays): IndexWay[] {
   const icon = (name: 'village' | 'business-card' | 'settings') => <Icon name={name} size={size.icon} color={color.text.primary} />;
   const ways: IndexWay[] = [];
-  if (showcase) ways.push({ label: t('Dein {name} Schaufenster', { name: showcase.name }), icon: icon('village'), onPress: showcase.onPress });
-  if (group) ways.push({ label: t('Deine {name} Gruppe', { name: group.name }), icon: <FeedSign />, onPress: group.onPress });
-  if (card) ways.push({ label: t('Deine {name} Visitenkarte', { name: card.name }), icon: icon('business-card'), onPress: card.onPress });
+  if (showcase) ways.push({ label: t('Dein {name} Schaufenster'), name: showcase.name, icon: icon('village'), onPress: showcase.onPress });
+  if (group) ways.push({ label: t('Deine {name} Gruppe'), name: group.name, icon: <FeedSign />, onPress: group.onPress });
+  if (card) ways.push({ label: t('Deine {name} Visitenkarte'), name: card.name, icon: icon('business-card'), onPress: card.onPress });
   ways.push({
     label:
       kind === 'showcase'
-        ? t('Dein {name} Schaufenster verwalten', { name: manage.name })
+        ? t('Dein {name} Schaufenster verwalten')
         : kind === 'group'
-          ? t('Deine {name} Gruppe verwalten', { name: manage.name })
-          : t('Deine {name} Visitenkarte verwalten', { name: manage.name }),
+          ? t('Deine {name} Gruppe verwalten')
+          : t('Deine {name} Visitenkarte verwalten'),
+    name: manage.name,
     icon: icon('settings'),
     onPress: manage.onPress,
   });
@@ -348,9 +373,15 @@ export function RegisterIndex({ title, motif, head, noun, items, picked, onPick,
           accessibilityState={{ selected: on }}
           onPress={() => (onOpen && (hoverOpens || on) ? onOpen(g.id) : onPick(g.id))}
           onHoverIn={hoverOpens ? () => onPick(g.id) : undefined}
-          style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [styles.indexPick, pressed && styles.pressed, hovered && !on && styles.indexItemHover]}
+          style={({ pressed }) => [styles.indexPick, pressed && styles.pressed]}
         >
-          <IndexLine index={i} name={g.name} on={on} />
+          {({ hovered }: { pressed: boolean; hovered?: boolean }) => (
+            <>
+              {/* Derselbe Hover wie alle Links (HoverFill, Daria, 02.12.2026) */}
+              <HoverFill on={hovered && !on} />
+              <IndexLine index={i} name={g.name} on={on} />
+            </>
+          )}
         </Pressable>
         {handle}
       </View>
@@ -423,13 +454,24 @@ export function RegisterIndex({ title, motif, head, noun, items, picked, onPick,
         </View>
         <View style={styles.ways}>
           {ways(at).map((w) => (
-            <Pressable key={w.label} accessibilityRole="button" accessibilityLabel={w.accessibilityLabel} onPress={w.onPress} style={({ pressed }) => [styles.way, pressed && styles.pressed]}>
-              {/* Erst die Beschriftung, dann das Icon (Daria, 01.12.2026: „Icon immer nach Label“) */}
-              <View style={styles.wayLabel}>
-                <Text style={styles.wayText} noTranslate>{w.label}</Text>
-                {w.icon}
-              </View>
-              <Icon name="chevron-right" size={size.icon} color={color.text.primary} />
+            <Pressable
+              key={`${w.label}|${w.name ?? ''}`}
+              accessibilityRole="button"
+              accessibilityLabel={w.accessibilityLabel ?? (w.name ? w.label.replace('{name}', w.name) : undefined)}
+              onPress={w.onPress}
+              style={({ pressed }) => [styles.way, pressed && styles.pressed]}
+            >
+              {({ hovered }: { pressed: boolean; hovered?: boolean }) => (
+                <>
+                  <HoverFill on={hovered} />
+                  {/* Erst die Beschriftung, dann das Icon (Daria, 01.12.2026: „Icon immer nach Label“) */}
+                  <View style={styles.wayLabel}>
+                    <WayText label={w.label} name={w.name} />
+                    {w.icon}
+                  </View>
+                  <Icon name="chevron-right" size={size.icon} color={color.text.primary} />
+                </>
+              )}
             </Pressable>
           ))}
         </View>
@@ -504,7 +546,7 @@ const styles = themed(() => {
   row: { flexDirection: 'row', alignItems: 'flex-start', paddingVertical: space[24], borderTopWidth: 1, borderTopColor: rule },
   rowFirst: { borderTopWidth: 0 },
   rowMain: { flex: 1, gap: space[12] },
-  rowHead: { flexDirection: 'row', alignItems: 'flex-start', gap: space[16] },
+  rowHead: { flexDirection: 'row', alignItems: 'flex-start', gap: space[16], zIndex: 0 },
   links: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[8] },
   // Herz und Haus rücken zusammen, das Wort steht deutlich weiter weg
   // Zwei Zeichen nebeneinander mit Lücke, nicht überlappend (Daria, 2026-12-02: „Not enough Spacing, nicht als flex gebaut“)
@@ -525,8 +567,7 @@ const styles = themed(() => {
   indexHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[16], paddingBottom: space[12], borderBottomWidth: 1, borderBottomColor: color.text.primary },
   indexHeadText: { ...text.meta, color: color.text.secondary, flexShrink: 1 },
   indexItem: { flexDirection: 'row', alignItems: 'center', minHeight: 52, borderBottomWidth: 1, borderBottomColor: rule },
-  indexItemHover: { opacity: 0.75 },
-  indexPick: { flex: 1, alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center' },
+  indexPick: { flex: 1, alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', zIndex: 0 },
   indexLine: { flex: 1, flexDirection: 'row', alignItems: 'center' },
   indexNameWrap: { flex: 1, minWidth: 0, alignItems: 'flex-start' },
   indexName: { maxWidth: '100%', paddingHorizontal: space[8], paddingVertical: space[4], marginLeft: -space[8], ...markerShape },
@@ -550,9 +591,10 @@ const styles = themed(() => {
   factValue: { ...text.metric, fontSize: 32, lineHeight: 40, color: color.text.primary },
   factText: { ...text.bodyLarge, color: color.text.primary, paddingTop: space[8] },
   ways: { borderTopWidth: 1, borderTopColor: rule },
-  way: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 64, borderBottomWidth: 1, borderBottomColor: rule },
+  way: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 64, borderBottomWidth: 1, borderBottomColor: rule, zIndex: 0 },
   wayLabel: { flexDirection: 'row', alignItems: 'center', gap: space[12], flexShrink: 1 },
   // Beide Wörter beginnen auf einer Kante, auch wenn das Zeichen davor breiter ist
   wayText: { ...text.bodyLarge, color: color.text.primary },
+  wayName: { fontFamily: nameFont(text.bodyLarge.fontFamily) },
 });
 });

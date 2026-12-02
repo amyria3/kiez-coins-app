@@ -6,6 +6,7 @@ import type { User } from '../data/types';
 import { useFocusColor } from '../theme/signal';
 import { themed, color, page, size, space, stroke, text } from '../theme/tokens';
 import { Avatar } from './AuthorRow';
+import { HoverFill } from './HoverFill';
 import { Icon } from './icons/Icon';
 import { IconButton } from './IconButton';
 import { t } from '../data/texts';
@@ -130,10 +131,15 @@ export function NavRow({ label, value, tone = 'default', iconEnd = 'chevron-righ
       accessibilityLabel={value ? `${label}, ${value}` : label}
       onPress={onPress}
     >
+      {({ hovered }: { pressed: boolean; hovered?: boolean }) => (
+      <>
+      <HoverFill on={hovered} />
       {leading ? <View style={styles.groupLeading}>{leading}</View> : null}
       <Text style={[styles.value, styles.flex, tone === 'danger' && { color: color.accent.signal }]}>{label}</Text>
       {value ? <Text style={styles.label}>{value}</Text> : null}
       <Icon name={iconEnd} size={size.icon} color={color.icon.trail ?? color.text.secondary} />
+      </>
+      )}
     </Pressable>
   );
 }
@@ -202,6 +208,9 @@ export function NavGroupRow({
       accessibilityLabel={description ? `${title}, ${description}` : title}
       onPress={onPress}
     >
+      {({ hovered }: { pressed: boolean; hovered?: boolean }) => (
+      <>
+      <HoverFill on={hovered} />
       {/* Das Icon trägt die Farbe des Bereichs. Looks ohne Bereichsfarben (`transparent`) lassen dem Icon seine Tinte. */}
       <View style={styles.groupLeading}>{tinted && isValidElement(leading) ? cloneElement(leading as ReactElement<{ color?: string; fill?: string }>, { color: background, fill: background }) : leading}</View>
       <View style={styles.texts}>
@@ -215,6 +224,8 @@ export function NavGroupRow({
         ) : null}
       </View>
       <Icon name="chevron-right" size={size.icon} color={color.icon.trail ?? color.text.secondary} />
+      </>
+      )}
     </Pressable>
   );
 }
@@ -230,9 +241,11 @@ const styles = themed(() => StyleSheet.create({
     minHeight: 60,
     borderBottomWidth: 1,
     borderBottomColor: color.line.row,
+    // Ebene für HoverFill
+    zIndex: 0,
   },
   navRow: { minHeight: 52 },
-  groupRow: { flexDirection: 'row', alignItems: 'center', gap: space[12], paddingVertical: space[12], minHeight: page.row.minHeight, borderBottomWidth: 1, borderBottomColor: color.line.row },
+  groupRow: { flexDirection: 'row', alignItems: 'center', gap: space[12], paddingVertical: space[12], minHeight: page.row.minHeight, borderBottomWidth: 1, borderBottomColor: color.line.row, zIndex: 0 },
   // Ohne overflow: hidden, damit kein Icon gekappt wird (Regel „Icons nie abschneiden“, Daria, 2026-11-29)
   groupLeading: { width: page.row.leadingWidth, minHeight: 40, alignItems: page.row.leadingAlign, justifyContent: 'center' },
   navTitle: { ...text.listItemTitle, color: color.text.primary },

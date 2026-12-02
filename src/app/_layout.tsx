@@ -14,6 +14,8 @@ import { Karla_300Light } from '@expo-google-fonts/karla/300Light';
 import { Karla_400Regular } from '@expo-google-fonts/karla/400Regular';
 import { Karla_500Medium } from '@expo-google-fonts/karla/500Medium';
 import { Karla_600SemiBold } from '@expo-google-fonts/karla/600SemiBold';
+import { Karla_300Light_Italic } from '@expo-google-fonts/karla/300Light_Italic';
+import { Karla_400Regular_Italic } from '@expo-google-fonts/karla/400Regular_Italic';
 import { InterTight_600SemiBold } from '@expo-google-fonts/inter-tight/600SemiBold';
 import { Unbounded_300Light } from '@expo-google-fonts/unbounded/300Light';
 import { Unbounded_500Medium } from '@expo-google-fonts/unbounded/500Medium';
@@ -49,6 +51,7 @@ import { setLastScreen } from '../lib/errorReport';
 import { HeartBurst } from '../components/HeartBurst';
 import { markIntroDone } from '../lib/intro';
 import { appLook, paintLookPage, useLook } from '../theme/look';
+import { hoverTone } from '../components/HoverFill';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -68,6 +71,9 @@ const FONT_FILES = {
   Karla_400Regular,
   Karla_500Medium,
   Karla_600SemiBold,
+  // Echte Kursivschnitte für Namen in festen Sätzen (`nameFont` in tokens.ts)
+  Karla_300Light_Italic,
+  Karla_400Regular_Italic,
   InterTight_600SemiBold,
   Unbounded_300Light,
   Unbounded_500Medium,
@@ -175,7 +181,7 @@ function RootStack() {
   useEffect(() => {
     if (intro) return;
     markIntroDone();
-    paintLookPage({ ground: color.bg.screen, ink: color.text.primary, scheme: appLook.scheme, grain: grain(), grainSize: grainSize() });
+    paintLookPage({ ground: color.bg.screen, ink: color.text.primary, hover: hoverTone(), scheme: appLook.scheme, grain: grain(), grainSize: grainSize() });
     // Zahnräder aus public/index.html; sonst räumt sie StartKater weg
     if (Platform.OS === 'web' && typeof document !== 'undefined') {
       document.getElementById('boot')?.remove();

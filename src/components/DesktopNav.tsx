@@ -23,6 +23,7 @@ import { Text } from './T';
 import { KaterCircle } from './Content';
 import type { TabKey } from './TabBar';
 import { feedHref, groupFeedHref } from '../lib/feedLink';
+import { hoverTone } from './HoverFill';
 
 /**
  * Desktop-Fassung, Schritt 1 (Daria, 2026-11-28, Variante B aus dem Entwurf „KiezCoins am Desktop“): Ab 680 px
@@ -527,7 +528,7 @@ function Sidebar({ wide, grow = 0 }: { wide: boolean; grow?: number }) {
           als vorletztes vor dem Menü (Daria, 02.12.2026) */}
       <NavItem
         wide={wide}
-        glyph={(tint) => <CrownIcon height={sideNav.crown === 'line' ? Math.round(size.icon * LINE_SCALE) : 30} fill={tint} />}
+        glyph={(tint) => <CrownIcon height={Math.round((sideNav.crown === 'line' ? size.icon * LINE_SCALE : 30) * (sideNav.iconBalance.crown ?? 1))} fill={tint} />}
         label={t('Was Du so machst')}
         role={color.nav.calendar}
         selected={active === 'reise'}
@@ -657,13 +658,14 @@ function NavItem({
           <Icon name="chevron-left" size={size.icon} color={tint} />
         </View>
       ) : null}
-      {/* Klartext: Text zuerst, Icon zuletzt (Daria, 2026-11-29: „Icon vlt zuletzt, auch im Panel links?“).
-          Die Namen stehen so links bündig, die Icons folgen ihnen. */}
+      {/* Icon vor dem Namen in fester Breite, die Namen stehen bündig (Daria, 02.12.2026: „Icons auch im Hauptmenu
+          wieder links“). Mit `sideNav.labelFirst` stünde der Text zuerst. */}
       {wide && (sideNav.labelFirst || !(icon || glyph)) ? labelText : null}
       {/* Feste Breite für jedes Icon, damit die Namen bündig stehen: Die Kiez-Icons sind unterschiedlich breit */}
       {icon || glyph || dot ? (
         <View style={styles.iconBox}>
-          {glyph ? glyph(tint) : icon ? <Icon name={icon} size={size.icon} color={tint} /> : null}
+          {/* Alle Icons auf dieselbe Grundfläche (`sideNav.iconBalance`, Daria, 02.12.2026) */}
+          {glyph ? glyph(tint) : icon ? <Icon name={icon} size={size.icon * (sideNav.iconBalance[icon] ?? 1)} color={tint} /> : null}
           {dot ? <View style={styles.dot} /> : null}
         </View>
       ) : null}
@@ -712,6 +714,8 @@ const SIDE_RAIL = 96;
 const ITEM = 48;
 /** Breite des Icon-Felds: Platz für das breiteste Kiez-Icon */
 const ICON_BOX = 40;
+/** Längster Name in der Leiste, danach wird gekürzt */
+const LABEL_MAX = 230;
 
 /** Abstand im Desktop-Raster: zwischen Seitenleiste, Spalten, rechter Spalte und Fensterrand */
 export const GRID = space[48];
@@ -791,7 +795,7 @@ const styles = themed(() => StyleSheet.create({
   },
   itemWide: { gap: space[8], paddingHorizontal: ITEM_PAD },
   itemRail: { width: ITEM, justifyContent: 'center' },
-  itemHover: { backgroundColor: color.bg.surface },
+  itemHover: { backgroundColor: hoverTone() },
   // Klartext: Der Eintrag hat die Ecken des Markers, damit der Tastatur-Fokus (Linie in Tinte, public/index.html) dieselbe
   // Form zeigt wie Gewählt und Hover (Daria, 2026-11-29: „Form bitte an die organische Hover- und Selectedform anpassen“)
   itemMarker: {
@@ -810,13 +814,15 @@ const styles = themed(() => StyleSheet.create({
   labelCentered: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto' },
   /** Marker wie mit dem Textmarker gezogen: ungleiche Ecken, leicht schräg (Daria, 2026-11-29: „Eckiger“) */
   marker: { position: 'absolute', top: 2, bottom: 2, left: 0, right: 0, backgroundColor: color.nav.selectedFill, ...markerShape },
-  markerHover: { backgroundColor: color.nav.hoverFill ?? color.bg.surface },
+  markerHover: { backgroundColor: hoverTone() },
   filledHover: { opacity: 0.9 },
   filledHoverLine: { borderColor: color.text.primary },
   fancy: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, borderRadius: radius.full, overflow: 'hidden' },
   // Klartext: Schrift im Gewicht des Icon-Strichs (Daria, 2026-11-29: „Schrift eventuell in Hinblick auf Stärke
   // anpassen“). Strich 1,5 pt neben 16 bis 18 px Schrift: Space Grotesk Medium, SemiBold wirkte schwerer als das Icon.
-  label: { ...text.bodyStrong, ...(sideNav.labelMedium ? { fontFamily: font.medium } : null), flex: 1 },
+  // Lange Namen werden gekürzt statt umgebrochen (Daria, 02.12.2026: „im Zweifelsfall auf truncate stellen“), etwa der
+  // Name einer offenen Gruppe. Die Leiste wird höchstens so breit, dass „Deine anderen Visitenkarten“ noch passt.
+  label: { ...text.bodyStrong, ...(sideNav.labelMedium ? { fontFamily: font.medium } : null), flexShrink: 1, maxWidth: LABEL_MAX },
   pressed: { opacity: 0.6 },
   // Klartext: Das Icon steht hinter dem Text und braucht keine feste Breite für bündige Namen; mit fester Breite
   // blieb rechts neben schmalen Icons Luft im Marker
