@@ -396,7 +396,7 @@ function Mine({ header, compactHeader }: { header: React.ReactNode; compactHeade
               <Notice
                 message={
                   s.switches.online
-                    ? 'Im Web erscheint Dein Schaufenster erst, wenn unten unter „Funktionen“ der Schalter „Für alle sichtbar, auch im Web“ an ist.'
+                    ? 'Im Web erscheint Dein Schaufenster erst, wenn unten unter „Funktionen“ die Sichtbarkeit „Demokratisch“ gewählt ist.'
                     : 'Solange Dein Schaufenster offline ist, gibt es keine Webseite dazu.'
                 }
                 onClose={() => setWebHint(null)}
@@ -484,7 +484,7 @@ function useClosedHint(key: string): [boolean | undefined, () => void] {
  * Sichtbarkeit, erklärt die Krabbe die neue Lage wieder.
  */
 function ShowcaseHints({ showcase: s }: { showcase: Showcase }) {
-  const status = !s.switches.online ? 'offline' : s.visibility === 'public' ? 'public' : 'invited';
+  const status = !s.switches.online ? 'offline' : s.visibility === 'public' ? 'public' : s.visibility === 'hidden' ? 'hidden' : 'invited';
   const [statusClosed, closeStatus] = useClosedHint(`schaufenster-hinweis-${s.id}-${status}`);
   if (statusClosed !== false) return null;
   return (
@@ -493,8 +493,10 @@ function ShowcaseHints({ showcase: s }: { showcase: Showcase }) {
         status === 'offline'
           ? 'Hier pflegst Du Deine Seite. Sie ist gerade offline, deshalb sieht nur Deine Gruppe, was Du postest.'
           : status === 'public'
-            ? 'Hier pflegst Du Deine Seite. „Für alle sichtbar, auch im Web“ ist an, deshalb sehen alle im Web und in der KiezCoins App, was Du postest.'
-            : 'Hier pflegst Du Deine Seite. „Für alle sichtbar, auch im Web“ ist aus, deshalb ist sie auf Anfrage: Name, Logo und Kurztext sehen alle in KiezCoins, alles andere nur Dein Team und Deine Follower:innen.'
+            ? 'Hier pflegst Du Deine Seite. Sie ist „Demokratisch“, deshalb sehen alle im Web und in der KiezCoins App, was Du postest.'
+            : status === 'hidden'
+              ? 'Hier pflegst Du Deine Seite. Sie ist „Konspirativ“: Niemand findet sie, nur Deine Gruppe und Eingeladene sehen sie.'
+              : 'Hier pflegst Du Deine Seite. Sie ist „Etwas exklusiver“: Name, Logo und Kurztext sehen alle in KiezCoins, alles andere nur Deine Gruppe und Deine Follower:innen.'
       }
       onClose={closeStatus}
     />

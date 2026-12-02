@@ -13,7 +13,7 @@ import { personCardLinks } from './teamCard.mjs';
 import { localDate } from './reminders';
 import { useExtrasShown } from './features';
 import { useFeature } from './unlock';
-import { photoUrl, uploadPhoto } from './remote';
+import { errorText, photoUrl, uploadPhoto } from './remote';
 import { useStore } from './store';
 import { t } from './texts';
 import type { ImageSource } from './types';
@@ -25,7 +25,13 @@ export type PaymentLink = { title: string; amount?: string; url: string };
  * Schaufenster, Bau ohne Geld, erster Teil (Daria, 2026-11-10; Plan: Documentation, kiez-coins/offen/2026-11-10_offen_schaufenster.md).
  * Migration 20261110000400_schaufenster. Erstmal nur für Moderatorinnen sichtbar (useShowcaseEnabled).
  */
-export type Visibility = 'public' | 'invite';
+/**
+ * Stufen des Schaufensters (Daria, 02.12.2026, Regel-Doc S4, Migration 20261202000400): 'public' „Demokratisch“,
+ * 'invite' „Etwas exklusiver“ (auffindbar, Folgen auf Anfrage), 'hidden' „Konspirativ“ (nicht auffindbar, nur Eingeladene).
+ */
+export type Visibility = 'public' | 'invite' | 'hidden';
+/** Namen der Stufen, in dieser Reihenfolge in der Auswahl */
+export const VISIBILITY_LABELS: Record<Visibility, string> = { public: 'Demokratisch', invite: 'Etwas exklusiver', hidden: 'Konspirativ' };
 
 export type Showcase = {
   id: string;
@@ -363,14 +369,26 @@ export async function setPaymentLinks(id: string, links: { title: string; amount
 }
 
 /**
- * „Für alle sichtbar, auch im Web“ (2026-11-23): Sichtbarkeit sofort speichern. Öffentlich meldet die Seite an die
- * Suchmaschinen wie beim Speichern unter „Inhalte bearbeiten“. false bei einem Fehler.
+ * Stufe sofort speichern (Daria, 02.12.2026, S4 und X2). `keep`: beim Wechsel weg von „Demokratisch“ die bisherigen
+ * Follower:innen mitnehmen. Demokratisch meldet die Seite an die Suchmaschinen wie beim Speichern unter „Inhalte
+ * bearbeiten“. Wirft mit lesbarer Meldung.
  */
-export async function setShowcaseVisibility(s: Showcase, visibility: Visibility): Promise<boolean> {
-  const { error } = await supabase.from('showcases').update({ visibility }).eq('id', s.id);
-  if (error) return false;
+export async function setShowcaseVisibility(s: Showcase, visibility: Visibility, keep = true): Promise<void> {
+  const { error } = await supabase.rpc('set_showcase_visibility', { p_showcase: s.id, p_visibility: visibility, p_keep: keep });
+  if (error) {
+    // Ohne Migration den Grund nennen statt „noch einmal versuchen“ (Daria, 02.12.2026)
+    if (error.code === 'PGRST202' || /set_showcase_visibility/.test(error.message)) {
+      throw new Error('Die drei Stufen sind in der Datenbank noch nicht eingerichtet (Migration 20261202000400). Das liegt bei uns, nicht an Dir.');
+    }
+    throw new Error(errorText(error));
+  }
   if (visibility === 'public') notifySearchEngines(s.slug);
-  return true;
+}
+
+/** Wie viele folgen, ohne zur Gruppe zu gehören (für die Frage beim Wechsel). 0, wenn nicht ladbar. */
+export async function loadOutsideFollowers(id: string): Promise<number> {
+  const { data, error } = await supabase.rpc('showcase_outside_followers', { p_showcase: id });
+  return error || typeof data !== 'number' ? 0 : data;
 }
 
 /** Zeigt das Schaufenster den Knopf „Mit … anfreunden“? Ohne Antwort nicht. */
@@ -1114,9 +1132,16 @@ export async function answerRequest(showcaseId: string, userId: string, accept: 
  * „Post erstellen“ im Schaufenster öffnet das Erstellen-Blatt über dem Feed. Der nächste Post, der dort entsteht,
  * kommt ins Schaufenster (attach_showcase_post). Schließt das Blatt ohne Post, verfällt der Auftrag.
  */
-let pendingShowcase: { id: string; name: string; groupId?: string } | null = null;
+/**
+ * `inGroup`: „Auch in unserer Gruppe ‹Name› posten“ (Daria, 02.12.2026, Regel-Doc S10, Migration 20261202000500). Nur
+ * dann steht der Post auch im Feed der Gruppe; der Schalter startet aus.
+ */
+let pendingShowcase: { id: string; name: string; groupId?: string; inGroup?: boolean } | null = null;
 export const setShowcasePost = (s: { id: string; name: string; groupId?: string }) => {
-  pendingShowcase = s;
+  pendingShowcase = { ...s, inGroup: false };
+};
+export const setShowcasePostInGroup = (on: boolean) => {
+  if (pendingShowcase) pendingShowcase = { ...pendingShowcase, inGroup: on };
 };
 export const peekShowcasePost = () => pendingShowcase;
 export const clearShowcasePost = () => {

@@ -366,6 +366,38 @@ export function SwitchRow({
   );
 }
 
+/**
+ * Auswahl statt Schalter, wenn es mehr als zwei Stufen gibt (Daria, 02.12.2026: Stufen des Schaufensters). Name, darunter
+ * die Auswahl (`choice`, ein Dropdown) und die Erklärung der gewählten Stufe. Was nur bei einer Stufe gilt, steht darunter
+ * wie bei SwitchRow (`showChildren`), Unter-Schalter rücken ein.
+ */
+export function ChoiceRow({
+  label,
+  description,
+  choice,
+  showChildren,
+  children,
+}: {
+  label: string;
+  description?: string;
+  choice: ReactNode;
+  showChildren?: boolean;
+  children?: ReactNode;
+}) {
+  return (
+    <View style={styles.switchWithContent}>
+      <Text style={[text.body, styles.choiceLabel, { color: color.text.primary }]}>{label}</Text>
+      {choice}
+      {description ? <Text style={[text.caption, { color: color.text.secondary }]}>{description}</Text> : null}
+      {showChildren && children ? (
+        <View style={styles.switchContent}>
+          <InSwitch.Provider value>{children}</InSwitch.Provider>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
 /** Der Schalter allein, ohne Zeile; die Bezeichnung dient dem Screenreader. */
 export function Toggle({ label, value, onValueChange }: { label: string; value: boolean; onValueChange: (value: boolean) => void }) {
   return glassControls ? (
@@ -863,6 +895,7 @@ const styles = themed(() => StyleSheet.create({
   switchWithContent: { gap: space[8] },
   switchContent: { gap: space[12] },
   switchNested: { paddingLeft: space[16] },
+  choiceLabel: { paddingTop: SWITCH_ROW_PADDING },
   switchDisabled: { opacity: 0.45 },
   handTrack: { width: HAND_W, height: HAND_H },
   handKnob: { position: 'absolute', left: 0, top: (HAND_H - HAND_KH) / 2 },

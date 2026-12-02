@@ -49,7 +49,7 @@ type BeforeAfterApi = {
 /** Post aus einem Schaufenster: gleich unter dessen Namen zeigen, attachShowcasePost ordnet ihn danach zu */
 const withShowcase = (challenge: Challenge): Challenge => {
   const target = peekShowcasePost();
-  return target ? { ...challenge, showcase: { id: target.id, name: target.name, groupId: target.groupId } } : challenge;
+  return target ? { ...challenge, showcase: { id: target.id, name: target.name, groupId: target.inGroup ? target.groupId : undefined } } : challenge;
 };
 
 /** Text des fertigen Beitrags, wie ihn die Datenbank beim Posten zusammensetzt */
@@ -220,7 +220,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       // Post aus einem Schaufenster: in einem Schritt angelegt (data/showcase.ts, 2026-12-01). Gelöscht wird die
       // Markierung erst nach allen Teilen eines langen Textes (createChallenge).
       const target = peekShowcasePost();
-      const challenge = withShowcase(await remote.createChallenge(s.currentUserId, target ? { ...draft, showcaseId: target.id } : draft));
+      const challenge = withShowcase(await remote.createChallenge(s.currentUserId, target ? { ...draft, showcaseId: target.id, inGroup: !!target.inGroup } : draft));
       localDispatch({ type: 'create', challenge });
       return challenge.id;
     } catch (error) {
