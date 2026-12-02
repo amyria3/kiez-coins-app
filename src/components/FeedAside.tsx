@@ -10,6 +10,7 @@ import { themed, color, radius, size, space, text } from '../theme/tokens';
 import { KaterCard } from './Content';
 import { Icon } from './icons/Icon';
 import { Text } from './T';
+import { hoverTone } from './HoverFill';
 
 /** So viele offene Challenges stehen höchstens in der Spalte */
 const OPEN_MAX = 5;
@@ -136,7 +137,7 @@ const styles = themed(() => StyleSheet.create({
     paddingVertical: space[8],
     borderRadius: radius.md,
   },
-  ownHover: { backgroundColor: color.bg.surface },
+  ownHover: { backgroundColor: hoverTone() },
   ownText: { ...text.small, color: color.text.secondary, flex: 1 },
   // Wie ein Wandtext in der Galerie: Schrift direkt auf der Wand, ohne Kasten und ohne grauen Rand (Daria, 2026-11-28)
   card: { paddingTop: space[12], gap: space[24] },
@@ -144,7 +145,7 @@ const styles = themed(() => StyleSheet.create({
   section: { gap: space[2] },
   heading: { ...text.caption, color: color.text.secondary, textTransform: 'uppercase', letterSpacing: 0.6, marginBottom: space[4] },
   row: { marginHorizontal: -space[8], paddingHorizontal: space[8], paddingVertical: space[8], borderRadius: radius.sm, gap: space[2] },
-  rowHover: { backgroundColor: color.bg.surface },
+  rowHover: { backgroundColor: hoverTone() },
   pressed: { opacity: 0.6 },
   line: { flexDirection: 'row', alignItems: 'flex-start', gap: space[8] },
   grow: { flex: 1 },

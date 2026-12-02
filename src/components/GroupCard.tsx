@@ -9,6 +9,7 @@ import { t } from '../data/texts';
 import { themed, color, markerShape, nameFont, size, space, text, withAlpha } from '../theme/tokens';
 import { LivingCrystal } from './icons/Brand';
 import { PageHead, type PageMotif } from './Screen';
+import { HoverFill } from './HoverFill';
 import { Icon } from './icons/Icon';
 import { SvgXml } from 'react-native-svg';
 import { phXml } from './icons/phosphor';
@@ -111,6 +112,9 @@ export function RegisterRow({
       <Text style={styles.nr}>{nr(index)}</Text>
       <View style={styles.rowMain}>
         <Pressable accessibilityRole="button" accessibilityLabel={openLabel} onPress={onOpen} style={({ pressed }) => [styles.rowHead, pressed && styles.pressed]}>
+          {({ hovered }: { pressed: boolean; hovered?: boolean }) => (
+          <>
+          <HoverFill on={hovered} />
           <View style={styles.flex}>
             <Text noTranslate style={styles.name} numberOfLines={2}>
               {name}
@@ -122,6 +126,8 @@ export function RegisterRow({
             ) : null}
           </View>
           {side}
+          </>
+          )}
         </Pressable>
         {/* Pillen mit Rand, Zeichen nach dem Text, wie „Gruppe verwalten“ im Feed (Daria, 01.12.2026: „immer noch
             inkonsistenterweise ohne Stroke und ohne Icon“; „Icon immer nach Label“) */}
@@ -367,9 +373,15 @@ export function RegisterIndex({ title, motif, head, noun, items, picked, onPick,
           accessibilityState={{ selected: on }}
           onPress={() => (onOpen && (hoverOpens || on) ? onOpen(g.id) : onPick(g.id))}
           onHoverIn={hoverOpens ? () => onPick(g.id) : undefined}
-          style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [styles.indexPick, pressed && styles.pressed, hovered && !on && styles.indexItemHover]}
+          style={({ pressed }) => [styles.indexPick, pressed && styles.pressed]}
         >
-          <IndexLine index={i} name={g.name} on={on} />
+          {({ hovered }: { pressed: boolean; hovered?: boolean }) => (
+            <>
+              {/* Derselbe Hover wie alle Links (HoverFill, Daria, 02.12.2026) */}
+              <HoverFill on={hovered && !on} />
+              <IndexLine index={i} name={g.name} on={on} />
+            </>
+          )}
         </Pressable>
         {handle}
       </View>
@@ -449,12 +461,17 @@ export function RegisterIndex({ title, motif, head, noun, items, picked, onPick,
               onPress={w.onPress}
               style={({ pressed }) => [styles.way, pressed && styles.pressed]}
             >
-              {/* Erst die Beschriftung, dann das Icon (Daria, 01.12.2026: „Icon immer nach Label“) */}
-              <View style={styles.wayLabel}>
-                <WayText label={w.label} name={w.name} />
-                {w.icon}
-              </View>
-              <Icon name="chevron-right" size={size.icon} color={color.text.primary} />
+              {({ hovered }: { pressed: boolean; hovered?: boolean }) => (
+                <>
+                  <HoverFill on={hovered} />
+                  {/* Erst die Beschriftung, dann das Icon (Daria, 01.12.2026: „Icon immer nach Label“) */}
+                  <View style={styles.wayLabel}>
+                    <WayText label={w.label} name={w.name} />
+                    {w.icon}
+                  </View>
+                  <Icon name="chevron-right" size={size.icon} color={color.text.primary} />
+                </>
+              )}
             </Pressable>
           ))}
         </View>
@@ -529,7 +546,7 @@ const styles = themed(() => {
   row: { flexDirection: 'row', alignItems: 'flex-start', paddingVertical: space[24], borderTopWidth: 1, borderTopColor: rule },
   rowFirst: { borderTopWidth: 0 },
   rowMain: { flex: 1, gap: space[12] },
-  rowHead: { flexDirection: 'row', alignItems: 'flex-start', gap: space[16] },
+  rowHead: { flexDirection: 'row', alignItems: 'flex-start', gap: space[16], zIndex: 0 },
   links: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[8] },
   // Herz und Haus rücken zusammen, das Wort steht deutlich weiter weg
   // Zwei Zeichen nebeneinander mit Lücke, nicht überlappend (Daria, 2026-12-02: „Not enough Spacing, nicht als flex gebaut“)
@@ -550,8 +567,7 @@ const styles = themed(() => {
   indexHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[16], paddingBottom: space[12], borderBottomWidth: 1, borderBottomColor: color.text.primary },
   indexHeadText: { ...text.meta, color: color.text.secondary, flexShrink: 1 },
   indexItem: { flexDirection: 'row', alignItems: 'center', minHeight: 52, borderBottomWidth: 1, borderBottomColor: rule },
-  indexItemHover: { opacity: 0.75 },
-  indexPick: { flex: 1, alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center' },
+  indexPick: { flex: 1, alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', zIndex: 0 },
   indexLine: { flex: 1, flexDirection: 'row', alignItems: 'center' },
   indexNameWrap: { flex: 1, minWidth: 0, alignItems: 'flex-start' },
   indexName: { maxWidth: '100%', paddingHorizontal: space[8], paddingVertical: space[4], marginLeft: -space[8], ...markerShape },
@@ -575,7 +591,7 @@ const styles = themed(() => {
   factValue: { ...text.metric, fontSize: 32, lineHeight: 40, color: color.text.primary },
   factText: { ...text.bodyLarge, color: color.text.primary, paddingTop: space[8] },
   ways: { borderTopWidth: 1, borderTopColor: rule },
-  way: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 64, borderBottomWidth: 1, borderBottomColor: rule },
+  way: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 64, borderBottomWidth: 1, borderBottomColor: rule, zIndex: 0 },
   wayLabel: { flexDirection: 'row', alignItems: 'center', gap: space[12], flexShrink: 1 },
   // Beide Wörter beginnen auf einer Kante, auch wenn das Zeichen davor breiter ist
   wayText: { ...text.bodyLarge, color: color.text.primary },
