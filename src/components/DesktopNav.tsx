@@ -460,7 +460,9 @@ function Sidebar({ wide, grow = 0 }: { wide: boolean; grow?: number }) {
             router.push('/routine/new');
           }}
         />
-      ) : (
+      ) : active === 'card' ? null : (
+        // Auf der eigenen Visitenkarte kein „Etwas posten“: Dort geht es ums Teilen der Karte, nicht um Posts
+        // (Daria, 02.12.2026: „Etwas posten hier nicht anzeigen“)
         <NavItem wide={wide} filled icon="camera" label={t('Etwas posten')} accessibilityLabel={t('Challenge erstellen')} role={color.nav.create} selected={false} onPress={create} />
       )}
     </ScrollView>
