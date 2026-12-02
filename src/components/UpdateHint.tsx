@@ -7,7 +7,7 @@ import { Text } from './T';
 import { t } from '../data/texts';
 
 import { Icon } from './icons/Icon';
-import { apkDownloadUrl, fetchRelease, installedVersionCode } from '../data/appRelease';
+import { apkDownloadUrl, fetchRelease, installedVersionCode, offersApkUpdates } from '../data/appRelease';
 import { useAuth } from '../data/auth';
 import { useStore } from '../data/store';
 import { themed, color, radius, space, text, groundStyle } from '../theme/tokens';
@@ -19,7 +19,7 @@ import { KaterCircle } from './Content';
  * Erscheint, wenn im Bucket `downloads` eine neuere APK liegt als die installierte. Der Knopf lädt sie herunter,
  * Android installiert sie über die alte, die Daten bleiben. „Schließen“ blendet den Hinweis für einen Tag aus.
  * Ist die installierte APK älter als `min_version_code`, deckt der Hinweis die App ab und lässt sich nicht schließen.
- * Prüft beim Start und jedes Mal, wenn die App wieder nach vorn kommt.
+ * Prüft beim Start und jedes Mal, wenn die App wieder nach vorn kommt. In der Store-Version nie (`offersApkUpdates`).
  */
 const KEY = 'kiez-update-hint-weg';
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -41,7 +41,7 @@ export function UpdateHint() {
   const { session } = useAuth();
   const { mode } = useStore();
   const installed = installedVersionCode();
-  const live = mode === 'live' && !!session && installed !== null;
+  const live = mode === 'live' && !!session && installed !== null && offersApkUpdates();
   const [hint, setHint] = useState<Hint | null>(null);
   const [busy, setBusy] = useState(false);
 
