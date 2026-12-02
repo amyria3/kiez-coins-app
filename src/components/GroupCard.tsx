@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { Children, Fragment, isValidElement, useState, type ReactElement, type ReactNode } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from './T';
 
@@ -286,6 +286,11 @@ type RegisterIndexProps = {
   onMove?: (from: number, to: number) => void;
   facts: (at: number) => IndexFact[];
   ways: (at: number) => IndexWay[];
+  /**
+   * Knöpfe unter dem Verzeichnis, z. B. „Neue Gruppe gründen“: in der Spalte der Liste und so breit wie sie (Daria,
+   * 02.12.2026: „Könnte das hier logisch in der korrekten Spalte stehen?“), statt frei unter beiden Spalten.
+   */
+  actions?: ReactNode;
 };
 
 /**
@@ -299,10 +304,20 @@ function canHover(): boolean {
   return window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 }
 
+/** Beschriftungen der Knöpfe in `actions`, auch in einem Fragment */
+function labelsOf(nodes: ReactNode): string[] {
+  return Children.toArray(nodes).flatMap((n) => {
+    if (!isValidElement(n)) return [];
+    const props = (n as ReactElement<{ label?: unknown; children?: ReactNode; variant?: string }>).props;
+    if (n.type === Fragment) return labelsOf(props.children);
+    return typeof props.label === 'string' && props.variant !== 'ghost' ? [props.label] : [];
+  });
+}
+
 /** Breite der Spalte mit Titel und Verzeichnis, solange das längste Wort hineinpasst */
 const INDEX_SIDE = 260;
 
-export function RegisterIndex({ title, motif, head, noun, items, picked, onPick, onOpen, onMove, facts, ways }: RegisterIndexProps) {
+export function RegisterIndex({ title, motif, head, noun, items, picked, onPick, onOpen, onMove, facts, ways, actions }: RegisterIndexProps) {
   const hoverOpens = !!onOpen && canHover();
   const at = Math.max(0, items.findIndex((g) => g.id === picked));
   const current = items[at];
@@ -318,6 +333,11 @@ export function RegisterIndex({ title, motif, head, noun, items, picked, onPick,
   // das Wort in der Schrift des Titels, nicht nach Zeichen.
   const [wordWidth, setWordWidth] = useState(0);
   const longestWord = t(title).split(' ').reduce((a, b) => (b.length > a.length ? b : a), '');
+  // Ebenso die Knöpfe unter der Liste: Ihre Beschriftung bricht nicht um, die Spalte wird so breit wie der längste
+  // Knopf mit seiner Polsterung (Raumregel, Daria 02.12.2026: „Könnte das hier logisch in der korrekten Spalte stehen?“)
+  const [actionWidth, setActionWidth] = useState(0);
+  const actionLabels = labelsOf(actions);
+  const sideWidth = Math.max(INDEX_SIDE, Math.ceil(wordWidth), Math.ceil(actionWidth));
   // Der Griff steht neben der Fläche zum Wählen, nicht darin: Loslassen nach dem Ziehen wählt sonst den Eintrag
   const item = (g: { id: string; name: string }, i: number, handle?: ReactNode) => {
     const on = g.id === current.id;
@@ -340,11 +360,18 @@ export function RegisterIndex({ title, motif, head, noun, items, picked, onPick,
     <View style={styles.index}>
       {/* Der Titel steht links über dem Verzeichnis, damit rechts „— Gruppe 01“ auf seiner Linie beginnt (Daria,
           2026-12-01: „Titel und Gruppe 01 horizontal bündig“) */}
-      <View style={[styles.indexSide, wordWidth > INDEX_SIDE ? { width: Math.ceil(wordWidth) } : null]}>
+      <View style={[styles.indexSide, { width: sideWidth }]}>
       <View style={styles.indexMeasure} pointerEvents="none" aria-hidden>
         <Text noTranslate style={styles.indexMeasureText} numberOfLines={1} onLayout={(e) => setWordWidth(e.nativeEvent.layout.width)}>
           {longestWord}
         </Text>
+        {actionLabels.map((l) => (
+          <View key={l} style={styles.indexMeasureButton} onLayout={(e) => { const w = e.nativeEvent.layout.width; setActionWidth((a) => Math.max(a, w)); }}>
+            <Text style={text.buttonLightOnDark} numberOfLines={1}>
+              {t(l)}
+            </Text>
+          </View>
+        ))}
       </View>
       <View onLayout={(e) => setTitleBottom(e.nativeEvent.layout.height - space[16] - space[8])}>
         <PageHead title={t(title)} motif={motif} inset={0} />
@@ -366,6 +393,7 @@ export function RegisterIndex({ title, motif, head, noun, items, picked, onPick,
           <View>{items.map((g, i) => item(g, i))}</View>
         )}
       </View>
+      {actions ? <View style={styles.indexActions}>{actions}</View> : null}
       </View>
       <View style={styles.focus}>
         {/* Raster über beide Spalten (Daria, 02.12.2026: „Align: Linie, obere Kante der Schrift (der kleinen Buchstaben),
@@ -421,6 +449,7 @@ type IndexProps = {
   onMove: (from: number, to: number) => void;
   /** Schaufenster der Gruppe, falls es eins gibt: steht dann mit in den Wegen */
   showcaseOf?: (groupId: string) => { name: string; onPress: () => void } | undefined;
+  actions?: ReactNode;
 };
 
 /** Rolle der angemeldeten Person in einer Gruppe, als Wort für den Fokus */
@@ -434,13 +463,14 @@ function GroupRole({ group }: { group: Group }) {
 }
 
 /** „Deine Gruppen“ breit: Index und Fokus mit Mitgliedern, Edensteinen und Rolle */
-export function GroupIndex({ title, motif, groups, picked, onPick, onFeed, onManage, onMove, showcaseOf }: IndexProps) {
+export function GroupIndex({ title, motif, groups, picked, onPick, onFeed, onManage, onMove, showcaseOf, actions }: IndexProps) {
   return (
     <RegisterIndex
       title={title}
       motif={motif}
       head={<GroupsHead count={groups.length} />}
       noun="Gruppe"
+      actions={actions}
       items={groups}
       picked={picked}
       onPick={onPick}
@@ -485,8 +515,12 @@ const styles = themed(() => {
   // Unsichtbar, nur zum Messen des längsten Worts im Titel
   indexMeasure: { position: 'absolute', left: 0, top: 0, width: 2000, alignItems: 'flex-start', opacity: 0 },
   indexMeasureText: { ...text.pageTitle },
+  // Polsterung wie Button `base`
+  indexMeasureButton: { paddingHorizontal: space[24] },
   // Abstand unter dem Titel wie sonst im Kopf von SubScreen (16 zum Inhalt)
   indexList: { marginTop: space[16], gap: space[24] },
+  // Abstand zur Liste wie zwischen Abschnitten (SECTION_GAP), Knöpfe untereinander wie in der unteren Spalte
+  indexActions: { marginTop: space[40], gap: space[12] },
   // Kopf mit schwarzer Linie; die erste Zeile darunter braucht keine eigene
   indexHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[16], paddingBottom: space[12], borderBottomWidth: 1, borderBottomColor: color.text.primary },
   indexHeadText: { ...text.meta, color: color.text.secondary, flexShrink: 1 },

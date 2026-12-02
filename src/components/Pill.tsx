@@ -88,7 +88,7 @@ export function Pill({
       {/* Zwischen den Teilen des Satzes nur so viel Luft wie ein Leerzeichen, nicht der Abstand zum Zeichen */}
       <View style={styles.words}>
         {before ? (
-          <Text style={textStyle} numberOfLines={name ? undefined : 1}>
+          <Text style={[textStyle, name && styles.fixed]} numberOfLines={1}>
             {before}
           </Text>
         ) : null}
@@ -97,7 +97,11 @@ export function Pill({
             {name}
           </Text>
         ) : null}
-        {after ? <Text style={textStyle}>{after}</Text> : null}
+        {after ? (
+          <Text style={[textStyle, styles.fixed]} numberOfLines={1}>
+            {after}
+          </Text>
+        ) : null}
       </View>
       {back ? null : mark}
     </Pressable>
@@ -134,7 +138,10 @@ const styles = themed(() => StyleSheet.create({
   pillBlock: { alignSelf: 'stretch', justifyContent: 'center' },
   text: { ...text.body, flexShrink: 1 },
   textSmall: { ...text.bodySm },
-  name: { flexShrink: 1 },
+  name: { flexShrink: 1, minWidth: 0 },
+  // Mit `name` behalten die Worte davor und danach ihre volle Breite und brechen nie um; gekürzt wird nur der Name
+  // (Daria, 02.12.2026: „Mehr truncate, Titel nur verfügbaren Platz geben“, Raumregel)
+  fixed: { flexShrink: 0 },
   words: { flexDirection: 'row', alignItems: 'center', gap: space[4], flexShrink: 1, minWidth: 0 },
   pressed: { opacity: 0.7 },
 }));
