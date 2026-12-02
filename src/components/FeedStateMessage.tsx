@@ -1,4 +1,5 @@
-import { StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
+import type { ReactNode } from 'react';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Text } from './T';
 
 import type { FeedState } from '../data/types';
@@ -42,8 +43,11 @@ export function FeedStateMessage({
   onAction: () => void;
   body?: string;
   action?: string;
-  /** Zweiter Knopf darunter, z. B. „Mit Passcode beitreten“; `hint` steht als Satz über ihm */
-  secondary?: { label: string; onPress: () => void; hint?: string };
+  /**
+   * Zweiter Knopf darunter, z. B. „Mit Passcode beitreten“; `hint` steht als Satz über ihm. Statt des Knopfs darf ein
+   * eigenes Bauteil stehen (`content`), z. B. der Fan „Einladen“.
+   */
+  secondary?: { hint?: string } & ({ label: string; onPress: () => void } | { content: ReactNode });
   /** Technischer Grund, klein unter dem Text (nur bei Fehlern) */
   detail?: string;
   /** Z. B. ohne Abstand oben, wenn der Feed den leeren Zustand mittig setzt */
@@ -57,17 +61,22 @@ export function FeedStateMessage({
       body={body ?? m.body}
       detail={detail}
       // Beide Knöpfe gleich breit (Daria, 08.11.2026)
-      action={<Button label={action ?? m.action} onPress={onAction} style={styles.button} />}
+      // Steht darunter ein Fan, so breit wie er: Beide Knöpfe bleiben gleich breit
+      action={<Button label={action ?? m.action} onPress={onAction} style={[styles.button, secondary && 'content' in secondary ? styles.full : null]} />}
       more={
         secondary ? (
           <>
             {secondary.hint ? <Text style={styles.hint}>{secondary.hint}</Text> : null}
-            <Button
-              label={secondary.label}
-              variant="secondary"
-              onPress={secondary.onPress}
-              style={[styles.button, secondary.hint ? { marginTop: KATER_MESSAGE_GAP } : null]}
-            />
+            {'content' in secondary ? (
+              <View style={[styles.full, secondary.hint ? { marginTop: KATER_MESSAGE_GAP } : null]}>{secondary.content}</View>
+            ) : (
+              <Button
+                label={secondary.label}
+                variant="secondary"
+                onPress={secondary.onPress}
+                style={[styles.button, secondary.hint ? { marginTop: KATER_MESSAGE_GAP } : null]}
+              />
+            )}
           </>
         ) : null
       }
@@ -80,4 +89,5 @@ const styles = themed(() => StyleSheet.create({
   top: { paddingTop: space[48] },
   hint: { ...text.body, color: color.text.secondary, textAlign: 'center' },
   button: { minWidth: 220 },
+  full: { alignSelf: 'stretch' },
 }));
