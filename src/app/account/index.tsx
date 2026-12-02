@@ -133,7 +133,7 @@ export default function Account() {
       description="Für Laden, Verein oder Club"
       leading={<Icon name="village" size={ROW_ICON} color={color.accountCards.ink} />}
       background={color.accountCards.showcase}
-      onPress={() => router.push('/schaufenster')}
+      onPress={() => router.push('/schaufenster/alle')}
     />
   );
 
@@ -194,12 +194,9 @@ export default function Account() {
             leading={<Avatar user={{ ...me, name: profile.handle || me.name }} diameter={ROW_ICON * 1.5} />}
             onPress={() => router.push({ pathname: '/user/[id]', params: { id: me.id } })}
           />
-          {cardShowcase && !desktop ? (
-            <NavRow
-              label="Digitale Visitenkarte"
-              leading={<Icon name="business-card" size={ROW_ICON} />}
-              onPress={() => router.push({ pathname: '/schaufenster/[id]/visitenkarte', params: { id: cardShowcase.id } })}
-            />
+          {/* Liste im Muster von „Deine Gruppen“ (Daria, 02.12.2026) */}
+          {showcase && !desktop ? (
+            <NavRow label="Digitale Visitenkarten" leading={<Icon name="business-card" size={ROW_ICON} />} onPress={() => router.push('/visitenkarten')} />
           ) : null}
           {cardShowcase ? (
             <NavRow

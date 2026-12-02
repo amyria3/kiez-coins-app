@@ -190,7 +190,6 @@ function GroupBody({
           groups={groups}
           selectedId={groupId}
           onSelect={onSelectGroup}
-          onOpen={(id) => router.push(`/groups/${id}`)}
           onCreate={() => router.push('/groups/new')}
         />
       ) : null}

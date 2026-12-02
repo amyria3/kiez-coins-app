@@ -1,0 +1,110 @@
+import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { useRouter } from 'expo-router';
+
+import { Button } from '../../components/Button';
+import { Explanation } from '../../components/Content';
+import { GroupsHead, RegisterIndex, RegisterRow } from '../../components/GroupCard';
+import { useDesktopContentWidth } from '../../components/DesktopNav';
+import { Icon } from '../../components/icons/Icon';
+import { FEED_WALL_WIDTH, useDesktop } from '../../theme/layout';
+import { BadgeButton } from '../../components/ListToggle';
+import { SubScreen } from '../../components/Screen';
+import { ShowcaseLogo } from '../../components/ShowcasePlaceholder';
+import { ActivityIndicator } from 'react-native';
+import { rememberOwnShowcase, useMyShowcases } from '../../data/showcase';
+import { t } from '../../data/texts';
+import { useGoBack } from '../../lib/goBack';
+import { themed, color, size } from '../../theme/tokens';
+import { useLook } from '../../theme/look';
+
+/**
+ * „Deine Schaufenster“ (Entwurf, Daria 02.12.2026: „wenn ich mehrere … Showcases pflege, sollten die Menu-Punkte auch so
+ * stehen also in Plural und dasselbe UI Pattern für Ansicht und Verwaltung nutzen, wie Gruppen“): Register wie „Deine
+ * Gruppen“. Name öffnet das Schaufenster, „Schaufenster verwalten“ seine Verwaltung.
+ */
+const TITLE = 'Deine Schaufenster';
+
+export default function ShowcaseList() {
+  useLook();
+  const router = useRouter();
+  const goBack = useGoBack();
+  const list = useMyShowcases();
+  // Breit Index und Fokus wie „Deine Gruppen“, schmal das Register
+  const { wideNav } = useDesktop();
+  const indexed = wideNav && !!list?.length;
+  useDesktopContentWidth(indexed ? FEED_WALL_WIDTH : undefined);
+  const [picked, setPicked] = useState('');
+  const noun = { one: '1 Schaufenster', many: '{n} Schaufenster' };
+  const seen = (s: { visibility: string }) => (s.visibility === 'public' ? t('Öffentlich') : t('Auf Anfrage'));
+  const open = (id: string) => router.push({ pathname: '/schaufenster/[id]', params: { id } });
+  // Daria, 02.12.2026: Eine Gruppe hat keine Visitenkarte, nur Du als Mitglied eine Karte ZU dieser Gruppe
+  const card = (id: string) => router.push({ pathname: '/schaufenster/[id]/meine-karte', params: { id } });
+  const manage = (id: string) => {
+    rememberOwnShowcase(id);
+    router.push('/schaufenster');
+  };
+  return (
+    <SubScreen
+      title={indexed ? '' : TITLE}
+      navigation="back"
+      onLeadingPress={() => goBack()}
+      actions={<Button label="Neues Schaufenster anlegen" onPress={() => router.push({ pathname: '/schaufenster', params: { neu: '1' } })} />}
+    >
+      {list === null ? <ActivityIndicator color={color.text.secondary} /> : null}
+      {list && !list.length ? (
+        <Explanation question="Wozu ist ein Schaufenster?" answer="Dein Laden, Verein oder Club zeigt sich dort mit Angaben, Posts und Terminen, in der App und im Web." />
+      ) : null}
+      {indexed && list ? (
+        <RegisterIndex
+          title={TITLE}
+          head={<GroupsHead count={list.length} noun={noun} />}
+          noun="Schaufenster"
+          items={list}
+          picked={picked || list[0].id}
+          onPick={setPicked}
+          facts={(at) => [
+            { label: 'Kiez', value: list[at].kiez ?? '–', share: 1 },
+            { label: 'Sichtbarkeit', value: seen(list[at]), share: 1.2 },
+            { label: 'Rolle', value: list[at].founder ? t('Gegründet von Dir') : t('Im Team'), share: 1.4 },
+          ]}
+          ways={(at) => [
+            { label: 'Schaufenster ansehen', icon: <Icon name="village" size={size.icon} color={color.text.primary} />, onPress: () => open(list[at].id) },
+            { label: 'Deine Visitenkarte', icon: <Icon name="business-card" size={size.icon} color={color.text.primary} />, onPress: () => card(list[at].id) },
+            { label: 'Verwalten', icon: <Icon name="settings" size={size.icon} color={color.text.primary} />, onPress: () => manage(list[at].id) },
+          ]}
+        />
+      ) : list?.length ? (
+        <View>
+          <GroupsHead count={list.length} noun={noun} />
+          <View style={styles.list}>
+            {list.map((s, i) => (
+              <RegisterRow
+                key={s.id}
+                index={i}
+                name={s.name}
+                meta={[s.kiez, seen(s), s.founder ? t('Du hast es gegründet') : t('Du bist im Team')]
+                  .filter(Boolean)
+                  .join(' · ')}
+                side={<ShowcaseLogo image={s.logo} size={40} />}
+                openLabel={t('{name} ansehen', { name: s.name })}
+                onOpen={() => open(s.id)}
+                links={
+                  <>
+                    <BadgeButton small label="Deine Visitenkarte" icon="business-card" accessibilityLabel={t('Deine Visitenkarte zu {name}', { name: s.name })} onPress={() => card(s.id)} />
+                    <BadgeButton small label="Schaufenster verwalten" icon="settings" accessibilityLabel={t('{name} verwalten', { name: s.name })} onPress={() => manage(s.id)} />
+                  </>
+                }
+              />
+            ))}
+          </View>
+        </View>
+      ) : null}
+    </SubScreen>
+  );
+}
+
+const styles = themed(() => StyleSheet.create({
+  // Register wie „Deine Gruppen“: Die Zeilen tragen ihre Linie oben, die letzte schließt unten ab
+  list: { borderBottomWidth: 1, borderBottomColor: color.line.hairline },
+}));

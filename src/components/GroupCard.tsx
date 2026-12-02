@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from './T';
 
@@ -28,8 +28,17 @@ import { SortableList } from './SortableList';
  */
 const besideTitle = () => -1 + (text.pageTitle.lineHeight - text.meta.lineHeight) / 2;
 
+/**
+ * Der große Name im Fokus steht auf der Grundlinie der letzten Titelzeile links, „— Gruppe 01“ darüber (Daria,
+ * 02.12.2026: „diese Art Alignment wäre besser“). `titleBottom`: Unterkante des Titeltexts, gemessen vom Kopf der Spalte.
+ * Die Zahlen sind die Abstände der Grundlinie zur Unterkante der Zeile: Titel (34 auf 38) und Name (44 auf 48).
+ */
+const TITLE_BASE_TO_BOTTOM = 10;
+const NAME_TOP_TO_BASE = 37;
+const nameAt = (titleBottom: number) => titleBottom - TITLE_BASE_TO_BOTTOM - NAME_TOP_TO_BASE;
+
 /** Anteile der drei Felder unter dem Namen: Mitglieder, Edensteine, Rolle */
-const FACT_SHARE = { members: 1, eden: 1.2, role: 1.4 };
+const FACT_SHARE = { members: 0.9, eden: 1.3, role: 1.4 };
 
 /** Laufende Nummer „01“ */
 const nr = (i: number) => String(i + 1).padStart(2, '0');
@@ -67,32 +76,71 @@ function Eden({ group, height = 40, big = false }: { group: Group; height?: numb
 
 type RowProps = { group: Group; index: number; onFeed: () => void; onManage: () => void };
 
-/** Entwurf A „Register“: eine Gruppe als Zeile, getrennt durch eine Linie */
-export function GroupRow({ group, index, onFeed, onManage }: RowProps) {
-  const { members, founder } = useMembersLine(group);
+/**
+ * Zeile im Register, gemeinsam für Gruppen, Schaufenster und Visitenkarten (Daria, 02.12.2026: „dasselbe UI Pattern für
+ * Ansicht und Verwaltung nutzen, wie Gruppen“): Nummer, Name, Zeile darunter, rechts optional ein Zeichen, darunter die
+ * Pillen für Ansicht und Verwaltung. Name und Zeile öffnen die Ansicht.
+ */
+export function RegisterRow({
+  index,
+  name,
+  meta,
+  side,
+  openLabel,
+  onOpen,
+  links,
+}: {
+  index: number;
+  name: string;
+  meta?: string;
+  side?: ReactNode;
+  openLabel: string;
+  onOpen: () => void;
+  links: ReactNode;
+}) {
   return (
     <View style={[styles.row, index === 0 && styles.rowFirst]}>
       <Text style={styles.nr}>{nr(index)}</Text>
       <View style={styles.rowMain}>
-        <Pressable accessibilityRole="button" accessibilityLabel={t('Feed von {name}', { name: group.name })} onPress={onFeed} style={({ pressed }) => [styles.rowHead, pressed && styles.pressed]}>
+        <Pressable accessibilityRole="button" accessibilityLabel={openLabel} onPress={onOpen} style={({ pressed }) => [styles.rowHead, pressed && styles.pressed]}>
           <View style={styles.flex}>
             <Text noTranslate style={styles.name} numberOfLines={2}>
-              {group.name}
+              {name}
             </Text>
-            <Text style={styles.meta} numberOfLines={2}>
-              {founder ? `${members} · ${t('Du hast sie gegründet')}` : members}
-            </Text>
+            {meta ? (
+              <Text style={styles.meta} numberOfLines={2}>
+                {meta}
+              </Text>
+            ) : null}
           </View>
-          <Eden group={group} />
+          {side}
         </Pressable>
         {/* Pillen mit Rand, Zeichen nach dem Text, wie „Gruppe verwalten“ im Feed (Daria, 01.12.2026: „immer noch
             inkonsistenterweise ohne Stroke und ohne Icon“; „Icon immer nach Label“) */}
-        <View style={styles.links}>
-          <BadgeButton small label="Feed" glyph={<FeedSign iconSize={12} />} accessibilityLabel={t('Feed von {name}', { name: group.name })} onPress={onFeed} />
-          <BadgeButton small label="Gruppe verwalten" icon="settings" accessibilityLabel={t('{name} verwalten', { name: group.name })} onPress={onManage} />
-        </View>
+        <View style={styles.links}>{links}</View>
       </View>
     </View>
+  );
+}
+
+/** Entwurf A „Register“: eine Gruppe als Zeile, getrennt durch eine Linie */
+export function GroupRow({ group, index, onFeed, onManage }: RowProps) {
+  const { members, founder } = useMembersLine(group);
+  return (
+    <RegisterRow
+      index={index}
+      name={group.name}
+      meta={founder ? `${members} · ${t('Du hast sie gegründet')}` : members}
+      side={<Eden group={group} />}
+      openLabel={t('Feed von {name}', { name: group.name })}
+      onOpen={onFeed}
+      links={
+        <>
+          <BadgeButton small label="Feed" glyph={<FeedSign iconSize={12} />} accessibilityLabel={t('Feed von {name}', { name: group.name })} onPress={onFeed} />
+          <BadgeButton small label="Gruppe verwalten" icon="settings" accessibilityLabel={t('{name} verwalten', { name: group.name })} onPress={onManage} />
+        </>
+      }
+    />
   );
 }
 
@@ -101,11 +149,22 @@ export function GroupRow({ group, index, onFeed, onManage }: RowProps) {
  * „Fertig“ mit Haken (Daria, 2026-12-01: „Also want to be able to re-order them“); breit ohne Knopf, dort steht der Griff
  * immer an der Zeile. Erst ab zwei Gruppen gibt es etwas zu sortieren.
  */
-export function GroupsHead({ count, sorting = false, onSort }: { count: number; sorting?: boolean; onSort?: () => void }) {
+export function GroupsHead({
+  count,
+  sorting = false,
+  onSort,
+  noun = { one: '1 Gruppe', many: '{n} Gruppen' },
+}: {
+  count: number;
+  sorting?: boolean;
+  onSort?: () => void;
+  /** Zählwort, z. B. für „— 2 Schaufenster“ */
+  noun?: { one: string; many: string };
+}) {
   const sortable = count > 1 && onSort;
   return (
     <View style={[styles.indexHead, sortable && styles.headTall]}>
-      <Text style={styles.indexHeadText}>{`— ${count === 1 ? t('1 Gruppe') : t('{n} Gruppen', { n: count })}`}</Text>
+      <Text style={styles.indexHeadText}>{`— ${count === 1 ? t(noun.one) : t(noun.many, { n: count })}`}</Text>
       {sortable ? (
         sorting ? (
           <BadgeButton label="Fertig" icon="check" onPress={onSort} />
@@ -154,27 +213,42 @@ export function GroupSortList({ groups, onMove }: SortProps) {
   );
 }
 
-type IndexProps = {
+/** Ein Feld unter dem Namen im Fokus: Beschriftung, Wert, Anteil an der Breite */
+export type IndexFact = { label: string; value: ReactNode; share: number };
+/** Ein Weg im Fokus: Zeile mit Zeichen, Wort und Pfeil */
+export type IndexWay = { label: string; icon: ReactNode; onPress: () => void; accessibilityLabel?: string };
+
+type RegisterIndexProps = {
   /** Seitentitel, steht hier statt im Kopf von SubScreen */
   title: string;
   motif?: PageMotif;
-  groups: Group[];
+  /** Kopf über dem Verzeichnis, z. B. „2 Gruppen“ */
+  head: ReactNode;
+  /** Kicker über dem Namen im Fokus, z. B. „Gruppe“ (davor „— “, danach die Nummer) */
+  noun: string;
+  items: { id: string; name: string }[];
   picked: string;
   onPick: (id: string) => void;
-  onFeed: (id: string) => void;
-  onManage: (id: string) => void;
-  /** Griff an jeder Zeile: Gruppe von `from` nach `to` verschoben */
-  onMove: (from: number, to: number) => void;
+  /** Griff an jeder Zeile: Eintrag von `from` nach `to` verschoben. Ohne: keine Griffe */
+  onMove?: (from: number, to: number) => void;
+  facts: (at: number) => IndexFact[];
+  ways: (at: number) => IndexWay[];
 };
 
-/** Entwurf C „Index und Fokus“: links das Verzeichnis, die gewählte Gruppe auf Lila, rechts sie groß */
-export function GroupIndex({ title, motif, groups, picked, onPick, onFeed, onManage, onMove }: IndexProps) {
-  const at = Math.max(0, groups.findIndex((g) => g.id === picked));
-  const group = groups[at];
-  const { founder } = useMembersLine(group);
-  // Der Griff steht neben der Fläche zum Wählen, nicht darin: Loslassen nach dem Ziehen wählt sonst die Gruppe
-  const item = (g: Group, i: number, handle?: ReactNode) => {
-    const on = g.id === group.id;
+/**
+ * Entwurf C „Index und Fokus“: links das Verzeichnis, der gewählte Eintrag auf Lila, rechts er groß. Gemeinsam für
+ * Gruppen, Schaufenster und Visitenkarten (Daria, 02.12.2026: „dasselbe UI Pattern für Ansicht und Verwaltung … wie
+ * Gruppen“).
+ */
+export function RegisterIndex({ title, motif, head, noun, items, picked, onPick, onMove, facts, ways }: RegisterIndexProps) {
+  const at = Math.max(0, items.findIndex((g) => g.id === picked));
+  const current = items[at];
+  const shown = facts(at);
+  // Unterkante des Titels: Höhe des Kopfs ohne seinen Rand unten (PageHead: paddingBottom 16, marginBottom 8)
+  const [titleBottom, setTitleBottom] = useState<number>();
+  // Der Griff steht neben der Fläche zum Wählen, nicht darin: Loslassen nach dem Ziehen wählt sonst den Eintrag
+  const item = (g: { id: string; name: string }, i: number, handle?: ReactNode) => {
+    const on = g.id === current.id;
     return (
       <View key={g.id} style={styles.indexItem}>
         <Pressable
@@ -194,66 +268,116 @@ export function GroupIndex({ title, motif, groups, picked, onPick, onFeed, onMan
       {/* Der Titel steht links über dem Verzeichnis, damit rechts „— Gruppe 01“ auf seiner Linie beginnt (Daria,
           2026-12-01: „Titel und Gruppe 01 horizontal bündig“) */}
       <View style={styles.indexSide}>
-      <PageHead title={t(title)} motif={motif} inset={0} />
+      <View onLayout={(e) => setTitleBottom(e.nativeEvent.layout.height - space[16] - space[8])}>
+        <PageHead title={t(title)} motif={motif} inset={0} />
+      </View>
       <View style={styles.indexList} accessibilityRole="tablist">
+        {head}
         {/* Breit ist die Zeile schon kurz: Der Griff steht immer da, ohne eigenen Modus (Daria, 2026-12-01: „Hier könnte
             man wohl mit Hilfe von drei Strichen die Reihenfolge der Gruppen ändern“) */}
-        <GroupsHead count={groups.length} />
-        <SortableList
-          count={groups.length}
-          gap={0}
-          itemKey={(pos) => groups[pos].id}
-          onMove={onMove}
-          handleLabel={(pos) => t('{name} verschieben', { name: groups[pos].name })}
-          renderItem={(pos, handle) => item(groups[pos], pos, handle)}
-        />
+        {onMove ? (
+          <SortableList
+            count={items.length}
+            gap={0}
+            itemKey={(pos) => items[pos].id}
+            onMove={onMove}
+            handleLabel={(pos) => t('{name} verschieben', { name: items[pos].name })}
+            renderItem={(pos, handle) => item(items[pos], pos, handle)}
+          />
+        ) : (
+          <View>{items.map((g, i) => item(g, i))}</View>
+        )}
       </View>
       </View>
       <View style={styles.focus}>
+        {/* Bei einzeiligem Titel bleibt „— Gruppe 01“ auf der Höhe des Titels (01.12.2026), sonst stünde es darüber.
+            Bei zwei Zeilen steht der Name auf der Grundlinie der zweiten. */}
         <View style={styles.focusHead}>
-          <Text style={[styles.meta, { marginTop: besideTitle() }]}>{`— ${t('Gruppe')} ${nr(at)}`}</Text>
+          <Text style={[styles.meta, { marginTop: titleBottom !== undefined && titleBottom > text.pageTitle.lineHeight * 1.5 ? nameAt(titleBottom) - text.meta.lineHeight - space[12] : besideTitle() }]}>
+            {`— ${t(noun)} ${nr(at)}`}
+          </Text>
           <Text noTranslate style={styles.focusName}>
-            {group.name}
+            {current.name}
           </Text>
         </View>
         <View style={styles.facts}>
-          <View style={[styles.fact, styles.factFirst]}>
-            <Text style={styles.meta}>{t('Mitglieder')}</Text>
-            <Text style={styles.factValue}>{String(group.members.length)}</Text>
-          </View>
-          <View style={[styles.fact, styles.factMid]}>
-            <Text style={styles.meta}>{t('Deine Edensteine')}</Text>
-            <Eden group={group} height={40} big />
-          </View>
-          <View style={[styles.fact, styles.factLast]}>
-            <Text style={styles.meta}>{t('Rolle')}</Text>
-            <Text style={styles.factText} numberOfLines={1}>
-              {founder ? t('Gegründet von Dir') : t('Mitglied')}
-            </Text>
-          </View>
+          {shown.map((f, i) => (
+            <View key={f.label} style={[styles.fact, { flex: f.share }, i === 0 && styles.factFirst, i === shown.length - 1 && styles.factLast]}>
+              <Text style={styles.meta}>{t(f.label)}</Text>
+              {typeof f.value === 'string' ? (
+                <Text style={styles.factText} numberOfLines={1}>
+                  {f.value}
+                </Text>
+              ) : (
+                f.value
+              )}
+            </View>
+          ))}
         </View>
         <View style={styles.ways}>
-          <Pressable accessibilityRole="button" accessibilityLabel={t('Feed von {name}', { name: group.name })} onPress={() => onFeed(group.id)} style={({ pressed }) => [styles.way, pressed && styles.pressed]}>
-            <View style={styles.wayLabel}>
-              <View style={styles.wayIcon}>
-                <FeedSign />
+          {ways(at).map((w) => (
+            <Pressable key={w.label} accessibilityRole="button" accessibilityLabel={w.accessibilityLabel} onPress={w.onPress} style={({ pressed }) => [styles.way, pressed && styles.pressed]}>
+              <View style={styles.wayLabel}>
+                <View style={styles.wayIcon}>{w.icon}</View>
+                <Text style={styles.wayText}>{t(w.label)}</Text>
               </View>
-              <Text style={styles.wayText}>{t('Feed der Gruppe')}</Text>
-            </View>
-            <Icon name="chevron-right" size={size.icon} color={color.text.primary} />
-          </Pressable>
-          <Pressable accessibilityRole="button" accessibilityLabel={t('{name} verwalten', { name: group.name })} onPress={() => onManage(group.id)} style={({ pressed }) => [styles.way, pressed && styles.pressed]}>
-            <View style={styles.wayLabel}>
-              <View style={styles.wayIcon}>
-                <Icon name="settings" size={size.icon} color={color.text.primary} />
-              </View>
-              <Text style={styles.wayText}>Verwalten</Text>
-            </View>
-            <Icon name="chevron-right" size={size.icon} color={color.text.primary} />
-          </Pressable>
+              <Icon name="chevron-right" size={size.icon} color={color.text.primary} />
+            </Pressable>
+          ))}
         </View>
       </View>
     </View>
+  );
+}
+
+type IndexProps = {
+  title: string;
+  motif?: PageMotif;
+  groups: Group[];
+  picked: string;
+  onPick: (id: string) => void;
+  onFeed: (id: string) => void;
+  onManage: (id: string) => void;
+  onMove: (from: number, to: number) => void;
+};
+
+/** Rolle der angemeldeten Person in einer Gruppe, als Wort für den Fokus */
+function GroupRole({ group }: { group: Group }) {
+  const { founder } = useMembersLine(group);
+  return (
+    <Text style={styles.factText} numberOfLines={1}>
+      {founder ? t('Gegründet von Dir') : t('Mitglied')}
+    </Text>
+  );
+}
+
+/** „Deine Gruppen“ breit: Index und Fokus mit Mitgliedern, Edensteinen und Rolle */
+export function GroupIndex({ title, motif, groups, picked, onPick, onFeed, onManage, onMove }: IndexProps) {
+  return (
+    <RegisterIndex
+      title={title}
+      motif={motif}
+      head={<GroupsHead count={groups.length} />}
+      noun="Gruppe"
+      items={groups}
+      picked={picked}
+      onPick={onPick}
+      onMove={onMove}
+      facts={(at) => [
+        { label: 'Mitglieder', value: <Text style={styles.factValue}>{String(groups[at].members.length)}</Text>, share: FACT_SHARE.members },
+        { label: 'Deine Edensteine', value: <Eden group={groups[at]} height={40} big />, share: FACT_SHARE.eden },
+        { label: 'Rolle', value: <GroupRole group={groups[at]} />, share: FACT_SHARE.role },
+      ]}
+      ways={(at) => [
+        { label: 'Feed der Gruppe', icon: <FeedSign />, onPress: () => onFeed(groups[at].id), accessibilityLabel: t('Feed von {name}', { name: groups[at].name }) },
+        {
+          label: 'Verwalten',
+          icon: <Icon name="settings" size={size.icon} color={color.text.primary} />,
+          onPress: () => onManage(groups[at].id),
+          accessibilityLabel: t('{name} verwalten', { name: groups[at].name }),
+        },
+      ]}
+    />
   );
 }
 
@@ -304,9 +428,8 @@ const styles = themed(() => {
   // eine Zahl, „Gegründet von Dir“ bleibt einzeilig und die Zeile immer gleich hoch (Daria, 2026-12-01: „keinen Grund,
   // dass die Gruppe ihre Höhe verändert“).
   fact: { flex: 1, minWidth: 0, gap: space[8], paddingVertical: space[16], paddingHorizontal: space[16], borderRightWidth: 1, borderRightColor: rule },
-  factFirst: { paddingLeft: 0, flex: FACT_SHARE.members },
-  factMid: { flex: FACT_SHARE.eden },
-  factLast: { borderRightWidth: 0, flex: FACT_SHARE.role },
+  factFirst: { paddingLeft: 0 },
+  factLast: { borderRightWidth: 0 },
   factValue: { ...text.metric, fontSize: 32, lineHeight: 40, color: color.text.primary },
   factText: { ...text.bodyLarge, color: color.text.primary, paddingTop: space[8] },
   ways: { borderTopWidth: 1, borderTopColor: rule },
