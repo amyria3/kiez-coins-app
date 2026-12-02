@@ -229,7 +229,11 @@ export const styles = themed(() => StyleSheet.create({
   short: { flexDirection: 'row', gap: space[8] },
   shortStacked: { flexDirection: 'column' },
   shortTileStacked: { flex: 0, flexBasis: 'auto' },
-  shortHead: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: space[6] },
+  // Name und Datum immer in einer Zeile: Wird es eng, kürzt sich der Name, das Datum bleibt ganz (Daria, 2026-12-02:
+  // „Tomorrow - truncate“)
+  shortHead: { flexDirection: 'row', alignItems: 'baseline', columnGap: space[6] },
+  shortHeadName: { flexShrink: 1, minWidth: 0 },
+  shortHeadDate: { flexShrink: 0 },
   shortNote: { ...text.small, color: color.text.secondary },
   // Kater über dem Kalender in den Stufen: Luft bis zur Woche
   stageKater: { marginBottom: space[16] },
