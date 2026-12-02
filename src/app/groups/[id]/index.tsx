@@ -7,7 +7,7 @@ import { Button } from '../../../components/Button';
 import { FieldGroup, Notice } from '../../../components/Content';
 import { SwitchRow, TextField } from '../../../components/Form';
 import { useState } from 'react';
-import { GroupInvite } from '../../../components/GroupInvite';
+import { InviteFan } from '../../../components/InviteFan';
 import { SubScreen } from '../../../components/Screen';
 import { ShowcaseLink } from '../../../components/ShowcaseLink';
 import { MAX_MEMBERS, SHOWCASE_KEEP_DAYS } from '../../../data/groups';
@@ -240,7 +240,10 @@ export default function GroupDetail() {
       {/* Schaufenster, erstmal nur für Moderatorinnen (Daria, 2026-11-10) */}
       <ShowcaseLink group={group} isFounder={isFounder} />
 
-      <GroupInvite group={group} />
+      {/* Einladen als Fan wie im leeren Gruppenfeed, mit der Überschrift der früheren Einladungsseite (Daria, 02.12.2026) */}
+      <FieldGroup label="Freunde und Familie einladen">
+        <InviteFan group={group} inColumn />
+      </FieldGroup>
 
       <Button
         label={isFounder && group.members.length === 1 ? 'Gruppe auflösen' : 'Gruppe verlassen'}
