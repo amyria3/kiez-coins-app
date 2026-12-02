@@ -6,7 +6,7 @@ import { Avatar } from '../../../components/AuthorRow';
 import { Button } from '../../../components/Button';
 import { FieldGroup, Notice } from '../../../components/Content';
 import { SwitchRow, TextField } from '../../../components/Form';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { GroupInvite } from '../../../components/GroupInvite';
 import { SubScreen } from '../../../components/Screen';
 import { ShowcaseLink } from '../../../components/ShowcaseLink';
@@ -199,10 +199,15 @@ export default function GroupDetail() {
         </View>
       </FieldGroup>
 
-      {/* Motto und Rangliste nur für die Initiator:in, den Schnellzugriff stellt jedes Mitglied für sich ein */}
+      {/* Name, Motto und Rangliste nur für die Initiator:in, den Schnellzugriff stellt jedes Mitglied für sich ein */}
       <FieldGroup label="Gruppeneinstellungen">
         {isFounder ? (
           <>
+            <NameField
+              value={group.name}
+              withShowcase={!!group.forShowcase}
+              onSave={(name) => run(() => groupApi.setName(group.id, name), 'Nicht gespeichert')}
+            />
             <MottoField value={group.motto ?? ''} onSave={(motto) => run(() => groupApi.setMotto(group.id, motto), 'Nicht gespeichert')} />
             <SwitchRow
               label="Rangliste anzeigen"
@@ -272,6 +277,35 @@ function QuickAccessSwitch({ groupId }: { groupId: string }) {
       }
       value={on}
       onValueChange={(v) => setQuickAccess(currentUserId, v ? { kind: 'group', id: groupId } : null)}
+    />
+  );
+}
+
+/**
+ * Name der Gruppe (Daria, 2026-12-02: „Can I please change the name“), höchstens 40 Zeichen wie beim Anlegen. Speichert
+ * beim Verlassen des Felds; leer bleibt der alte Name stehen. Ein Schaufenster, das mit der Gruppe entstanden ist, heißt
+ * mit (Migration 20261202000100), damit Gruppe und Schaufenster denselben Namen tragen.
+ */
+function NameField({ value, withShowcase, onSave }: { value: string; withShowcase: boolean; onSave: (name: string) => void }) {
+  const [name, setName] = useState(value);
+  useEffect(() => setName(value), [value]);
+  return (
+    <TextField
+      label="Name"
+      helperText={
+        withShowcase
+          ? 'Für alle in der Gruppe sichtbar. Das Schaufenster der Gruppe heißt mit.'
+          : 'Für alle in der Gruppe sichtbar, auch in Einladungen.'
+      }
+      value={name}
+      onChangeText={setName}
+      maxLength={40}
+      returnKeyType="done"
+      onBlur={() => {
+        const next = name.trim();
+        if (!next) setName(value);
+        else if (next !== value) onSave(next);
+      }}
     />
   );
 }
