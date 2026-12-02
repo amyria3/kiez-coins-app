@@ -1,17 +1,24 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../../components/T';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ActionBar } from '../../components/ActionBar';
 import { Button } from '../../components/Button';
 import { KaterStage } from '../../components/KaterStage';
 import { useKater } from '../../components/useKater';
+import { GroupInviteNotice, useGroupInvite } from '../../components/GroupInvite';
 import { useAuth } from '../../data/auth';
+import { parseInviteCode } from '../../data/groups';
+import { inviteNotice } from '../../data/inviteNotice';
+import { forgetInvite, rememberInvite } from '../../data/pendingInvite';
 import { themed, color, radius, space, stroke, text, groundStyle } from '../../theme/tokens';
 import { useAppDimensions } from '../../theme/layout';
 import { useLook } from '../../theme/look';
+
+// Link mit unvollständigem Code: gleich „gibt es nicht“, ohne zu fragen
+const UNKNOWN_CODE = { state: 'unknown' } as const;
 
 /** Route `onboarding/welcome`. Figma: `onboarding/welcome`, Upgrade „Nachtschicht“. */
 export default function Welcome() {
@@ -29,6 +36,20 @@ export default function Welcome() {
   const [hearts, setHearts] = useState(0);
   const inLove = () => setHearts((n) => n + 1);
 
+  // Einladungslink vor der Anmeldung (Daria, 02.12.2026): Meldung vom System über dem Kater, Code gemerkt bis nach
+  // dem Onboarding. Gibt es den Code nicht oder ist die Gruppe voll, vergisst die App ihn wieder.
+  const { einladung } = useLocalSearchParams<{ einladung?: string }>();
+  const inviteRaw = String(einladung ?? '').trim();
+  const inviteCode = inviteRaw ? parseInviteCode(inviteRaw) : null;
+  const fetched = useGroupInvite(inviteCode);
+  const invite = inviteRaw && !inviteCode ? UNKNOWN_CODE : fetched;
+  useEffect(() => {
+    if (inviteCode) rememberInvite(inviteCode);
+  }, [inviteCode]);
+  useEffect(() => {
+    if (invite && !inviteNotice(invite, 'welcome').usable) forgetInvite();
+  }, [invite]);
+
   // Einmal testen ohne Anmeldung (Daria, 27.10.2026): Testkonto, danach normal weiter mit dem Decknamen.
   const test = async () => {
     setBusy(true);
@@ -43,7 +64,9 @@ export default function Welcome() {
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
       <ScrollView contentContainerStyle={[styles.content, compact && styles.contentCompact]}>
-        <KaterStage width={compact ? 130 : 190} saying={kater.spruch} take={kater.take} onPress={kater.noch} hearts={hearts} />
+        <GroupInviteNotice preview={invite} where="welcome" />
+        {/* Mit Einladung spricht nur das System, damit nicht zwei Blasen übereinander stehen (Daria, 02.12.2026) */}
+        <KaterStage width={compact ? 130 : 190} saying={kater.spruch} take={kater.take} onPress={kater.noch} hearts={hearts} withoutBubble={!!inviteRaw} />
         <Text style={[styles.headline, compact && styles.headlineCompact]} accessibilityRole="header">
           Ahoi.{'\n'}
           <Text style={styles.headlineMuted}>Cat The Käptn sucht eine neue Crew für seinen Kiez.</Text>
