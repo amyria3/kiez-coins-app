@@ -20,7 +20,7 @@ export function BadgeStepsBar({ steps }: { steps: { have: number; need: number }
  * `part`: nur die erhaltenen oder nur die offenen, wenn die Seite beide an verschiedenen Stellen zeigt.
  * `gutter`: seitlicher Rand der Seite, falls die Liste ihn selbst braucht (Fashionable-Profil).
  */
-export function BadgeOverview({ gutter = 0, part }: { gutter?: number; part?: 'earned' | 'open' }) {
+export function BadgeOverview({ gutter = 0, part, first }: { gutter?: number; part?: 'earned' | 'open'; /** Erster Abschnitt der Seite: ohne Linie darüber */ first?: boolean }) {
   const router = useRouter();
   const g = useColumnGap();
   const { mine } = useMyBadges();
@@ -53,7 +53,7 @@ export function BadgeOverview({ gutter = 0, part }: { gutter?: number; part?: 'e
       ) : null}
       {open.length && show('open') ? (
         <View style={[styles.block, { gap: g.item }]}>
-          <SectionLabel>Das gibt es zu gewinnen</SectionLabel>
+          <SectionLabel first={first}>Das gibt es zu gewinnen</SectionLabel>
           {/* Fortschritts-Karten in einer Spalte (Muster in ProgressCard.tsx, 2026-11-29) */}
           <ProgressCardList>
             {open.map((meta, i) => (
