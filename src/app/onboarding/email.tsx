@@ -1,5 +1,5 @@
-import { useRef, useState } from 'react';
-import { Alert, Animated, Easing, StyleSheet, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Alert, Animated, Easing, StyleSheet, View, type TextInput } from 'react-native';
 import { Text } from '../../components/T';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
@@ -7,6 +7,7 @@ import { Button } from '../../components/Button';
 import { Explanation } from '../../components/Content';
 import { TextField } from '../../components/Form';
 import { LegalLinks } from '../../components/LegalLinks';
+import { LoginForm, Standby, useLoginForm } from '../../components/LoginForm';
 import { SubScreen } from '../../components/Screen';
 import { MIN_PASSWORD, useAuth } from '../../data/auth';
 import { loadOwnProfile } from '../../data/remote';
@@ -34,6 +35,9 @@ type Mode = 'choose' | 'code' | 'password';
  * Ein Weg für neue und bekannte Konten (Daria, 24.10.2026). Zuerst die E-Mail, darunter „Code per Mail“
  * und „Mit Passwort anmelden“. Nach der Wahl gleiten die Buttons zur Seite, die E-Mail rutscht hoch, und
  * darunter erscheint das Feld für den Code oder das Passwort. Das Passwortfeld erscheint auch ohne E-Mail.
+ * Für Passwort-Manager (02.12.2026): E-Mail und Passwort stehen in einem Formular (`LoginForm`), das Passwortfeld
+ * von Anfang an, aber verborgen, bis der Passwort-Weg gewählt ist (`Standby`). Füllt ein Manager es aus, wechselt die
+ * Seite von selbst zum Passwort. Der Code hat sein eigenes Feld (`one-time-code`), nie dasselbe wie das Passwort.
  * Beim Passwort prüft die App: Konto mit diesem Passwort → anmelden, kein Konto → anlegen.
  * Code-Versand über Brevo als registration.noreply@kiezcoins.de.
  * Danach: bekanntes Konto mit fertigem Onboarding direkt in den Feed, sonst weiter zum Deckname.
@@ -57,10 +61,12 @@ export default function Email() {
   const [error, setError] = useState<string>();
   const codeField = useNudge();
   const pwField = useNudge();
+  const pwInput = useRef<TextInput>(null);
 
   const address = email.trim().toLowerCase();
   const emailValid = isEmail(email);
   const digits = code.replace(/\D/g, '');
+  const passwordValid = password.length > 0;
 
   // 0 = Wahl sichtbar, 1 = Buttons zur Seite geglitten, E-Mail oben
   const away = useRef(new Animated.Value(0)).current;
@@ -166,13 +172,28 @@ export default function Email() {
     await finish();
   };
 
+  // Abgeschickt wird das Passwort über das Formular, damit der Passwort-Manager es sieht und speichern kann.
+  const form = useLoginForm(() => {
+    if (busy) return;
+    if (!passwordValid) {
+      pwField.nudge('Gib Dein Passwort ein.');
+      return;
+    }
+    submitPassword();
+  });
+
+  // Ersatz für autoFocus: Das Passwortfeld steht schon beim Laden in der Seite, den Fokus bekommt es erst beim Wechsel.
+  // Ohne gültige E-Mail bleibt der Fokus in der E-Mail.
+  useEffect(() => {
+    if (mode === 'password' && emailValid) pwInput.current?.focus();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode]);
+
   const resend = async () => {
     const failure = await sendCode(address, true);
     if (failure) setError(failure);
     else Alert.alert('Code neu gesendet', t('Schaue in Dein Postfach: {address}', { address }));
   };
-
-  const passwordValid = password.length > 0;
 
   const lift = away.interpolate({ inputRange: [0, 1], outputRange: [LIFT, 0] });
   const out = (direction: -1 | 1) => ({
@@ -191,8 +212,10 @@ export default function Email() {
         answer="Zuerst Deine E-Mail-Adresse. Du bekommst einen Code und legst Dein Passwort fest."
       />
       <Animated.View style={{ height: lift }} />
+      <LoginForm form={form}>
       <TextField
         label="E-Mail" required
+        nativeID="email"
         error={emailError}
         value={email}
         onChangeText={(v) => {
@@ -204,13 +227,14 @@ export default function Email() {
         keyboardType="email-address"
         autoCapitalize="none"
         autoCorrect={false}
-        autoComplete="email"
-        textContentType="emailAddress"
+        // „username“ statt „email“: So ordnen Passwort-Manager die Adresse dem Passwort zu (Tastatur bleibt die für E-Mail)
+        autoComplete="username"
+        textContentType="username"
         autoFocus
         onSubmitEditing={() => {
           if (busy) return;
           if (mode === 'choose') requestCode();
-          else if (mode === 'password' && passwordValid) submitPassword();
+          else if (mode === 'password') form.submit();
         }}
       />
 
@@ -248,7 +272,8 @@ export default function Email() {
           <Text style={styles.note}>Der Code ist unterwegs! Schaue in Dein Postfach.</Text>
           <TextField
             label="Code aus der E-Mail" required
-        nudge={codeField}
+            nativeID="one-time-code"
+            nudge={codeField}
             helperText={t('Gesendet an {email}. Gilt 5 Minuten.', { email: address })}
             error={error}
             value={digits.length === 6 ? `${digits.slice(0, 3)} ${digits.slice(3)}` : digits}
@@ -278,11 +303,15 @@ export default function Email() {
         </Animated.View>
       ) : null}
 
-      {mode === 'password' ? (
-        <Animated.View style={[styles.choices, enter]}>
+      {/* Das Passwortfeld steht immer im Formular, sichtbar nur auf dem Passwort-Weg (s. oben) */}
+      <Standby active={mode === 'password'}>
+        <Animated.View style={[styles.choices, mode === 'password' ? enter : null]}>
           <TextField
             label="Passwort"
             required
+            nativeID="password"
+            inputRef={pwInput}
+            focusable={mode === 'password'}
             nudge={pwField}
             helperText={t('Neu hier? Dann legst Du es jetzt fest, mindestens {MIN_PASSWORD} Zeichen.', { MIN_PASSWORD })}
             error={error}
@@ -290,6 +319,8 @@ export default function Email() {
             onChangeText={(v) => {
               setPassword(v);
               setError(undefined);
+              // Ein Passwort-Manager hat das verborgene Feld gefüllt: gleich den Passwort-Weg zeigen
+              if (mode !== 'password' && v) switchTo('password');
             }}
             secureTextEntry
             autoCapitalize="none"
@@ -297,24 +328,27 @@ export default function Email() {
             // Ohne „new-password“: Sonst legt iOS automatisch einen Passwort-Vorschlag über die Tastatur.
             autoComplete="current-password"
             textContentType="password"
-            // Ohne E-Mail bleibt der Fokus in der E-Mail.
-            autoFocus={emailValid}
-            onSubmitEditing={() => passwordValid && !busy && submitPassword()}
+            onSubmitEditing={() => form.submit()}
           />
-          <Button busy={busy}
-            label={busy ? 'Wird geprüft …' : 'Weiter'}
-            onPress={submitPassword}
-            disabled={!passwordValid || busy}
-            whyDisabled={() => !busy && pwField.nudge('Gib Dein Passwort ein.')}
-          />
-          <Button
-            label="Passwort vergessen? Code per Mail"
-            variant="ghost"
-            onPress={requestCode}
-            disabled={busy}
-          />
+          {mode === 'password' ? (
+            <>
+              <Button busy={busy}
+                label={busy ? 'Wird geprüft …' : 'Weiter'}
+                onPress={form.submit}
+                disabled={!passwordValid || busy}
+                whyDisabled={() => !busy && pwField.nudge('Gib Dein Passwort ein.')}
+              />
+              <Button
+                label="Passwort vergessen? Code per Mail"
+                variant="ghost"
+                onPress={requestCode}
+                disabled={busy}
+              />
+            </>
+          ) : null}
         </Animated.View>
-      ) : null}
+      </Standby>
+      </LoginForm>
 
       <LegalLinks />
     </SubScreen>

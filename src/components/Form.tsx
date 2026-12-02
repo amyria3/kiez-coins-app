@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { isTouchWeb } from '../lib/touchWeb';
 import { useKeyboardHeight } from './Keyboard';
 import { Alert, Animated, Platform, Pressable, StyleSheet, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
@@ -37,6 +37,8 @@ type TextFieldProps = Omit<TextInputProps, 'style'> & {
   nudge?: Nudge;
   /** Pflichtfeld: Stern in der Signalfarbe hinter der Bezeichnung */
   required?: boolean;
+  /** Zugriff auf das Eingabefeld, etwa um es nach einem Wechsel zu fokussieren */
+  inputRef?: RefObject<TextInput | null>;
   /**
    * Ohne Fokus das Ende des Werts zeigen statt den Anfang (Daria, 2026-11-14). Standard bei Adressen
    * (`keyboardType="url"`): Bei langen Links unterscheidet sich meist nur das Ende.
@@ -80,12 +82,14 @@ export function TextField({
   showEnd: showEndProp,
   fill,
   truncate,
+  inputRef: outerInputRef,
   ...inputProps
 }: TextFieldProps) {
   const [focused, setFocused] = useState(false);
   const keyboardHeight = useKeyboardHeight();
   const [contentHeight, setContentHeight] = useState(0);
-  const inputRef = useRef<TextInput>(null);
+  const ownInputRef = useRef<TextInput>(null);
+  const inputRef = outerInputRef ?? ownInputRef;
   const ownViewRef = useRef<View>(null);
   const viewRef = nudge?.ref ?? ownViewRef;
   // Enter springt ins nächste Feld, nach dem letzten zum Absende-Button, sofern das Feld selbst nichts abschickt.
@@ -106,7 +110,7 @@ export function TextField({
     if (!showEnd || focused || Platform.OS !== 'web') return;
     const node = inputRef.current as unknown as HTMLInputElement | null;
     if (node && typeof node.scrollLeft === 'number') node.scrollLeft = node.scrollWidth;
-  }, [showEnd, focused, value]);
+  }, [showEnd, focused, value, inputRef]);
   // Mehrzeilig im Browser: Höhe in einem Schritt messen. Feld kurz auf 0 setzen, dann ist scrollHeight die Höhe des
   // Texts samt Innenabstand, dazu der Rand. Die gemeldete contentSize ist nie kleiner als das Feld selbst; nach dem
   // Ausschneiden eines langen Texts schrumpfte das Feld deshalb in 4-px-Schritten, ein Rendern pro Schritt, bis React
