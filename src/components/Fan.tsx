@@ -43,6 +43,7 @@ export function Fan({
   onToggle,
   items,
   panel,
+  height = BUTTON_H,
 }: {
   /** Name der Handlung, z. B. „Digitale Visitenkarte teilen“; kurz auch eine Rückmeldung wie „Link kopiert“ */
   label: string;
@@ -52,7 +53,13 @@ export function Fan({
   items: FanItem[];
   /** Aufgeklappte Option, im Fan über dem Hauptknopf */
   panel?: FanPanel | null;
+  /**
+   * Höhe aller Knöpfe des Fans. Direkt über der unteren Leiste so hoch wie die Leiste (`TAB_BAR_HEIGHT`), dazu so
+   * breit wie sie (Daria, 02.12.2026: „Button und Menu gleich hoch und gleich breit“). Sonst 52 nach der Knopfregel.
+   */
+  height?: number;
 }) {
+  const size = height === BUTTON_H ? undefined : { minHeight: height };
   const progress = useRef(new Animated.Value(open ? 1 : 0)).current;
   // Knöpfe bleiben stehen, bis sie ganz eingefahren sind
   const [shown, setShown] = useState(open);
@@ -75,7 +82,7 @@ export function Fan({
         ? // Oberster zuerst, damit die Spalte von oben nach unten liest; jeder fährt aus der Lage des Hauptknopfs aus
           [...items].reverse().map((item, r) => {
             const k = items.length - 1 - r;
-            const distance = (k + 1) * (BUTTON_H + GAP);
+            const distance = (k + 1) * (height + GAP);
             return (
               <Animated.View
                 key={item.key}
@@ -85,14 +92,14 @@ export function Fan({
                   transform: [{ translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [distance, 0] }) }],
                 }}
               >
-                <Button label={item.label} variant="secondary" busy={item.busy} onPress={item.onPress} />
+                <Button label={item.label} variant="secondary" busy={item.busy} onPress={item.onPress} style={size} />
               </Animated.View>
             );
           })
         : null}
       {/* Zuletzt gezeichnet: liegt über den eingefahrenen Knöpfen */}
       <View style={styles.main}>
-        <Button label={label} icon="more" onPress={onToggle} />
+        <Button label={label} icon="more" onPress={onToggle} style={size} />
       </View>
     </View>
   );

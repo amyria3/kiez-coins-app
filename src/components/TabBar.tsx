@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { Animated, Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -430,6 +430,7 @@ function useNameRoom(key: string) {
   const width = useRef(0);
   const onBarLayout = (e: LayoutChangeEvent) => {
     width.current = Math.ceil(e.nativeEvent.layout.width);
+    setBarWidth(e.nativeEvent.layout.width);
     if (!fits && plain !== undefined) return;
     const w = width.current;
     const save = fits ? setNeeds : setPlainNeeds;
@@ -554,6 +555,24 @@ const navSize = (full: number, selected: boolean) => Math.round(full * (selected
 
 /** Platz unter Listen, damit die schwebende Leiste nichts verdeckt. */
 export const TAB_BAR_SPACE = 96;
+
+/**
+ * Gemessene Breite der unteren Leiste (2026-12-02, Daria: Knopf und Menü „gleich hoch und gleich breit“): Ein Knopf
+ * direkt über der Leiste (`dock` im Fan) nimmt diese Breite. 0, solange keine Leiste steht.
+ */
+let barWidth = 0;
+const barListeners = new Set<() => void>();
+const setBarWidth = (w: number) => {
+  const next = Math.round(w);
+  if (next === barWidth) return;
+  barWidth = next;
+  barListeners.forEach((l) => l());
+};
+const subscribeBar = (l: () => void) => {
+  barListeners.add(l);
+  return () => barListeners.delete(l);
+};
+export const useTabBarWidth = () => useSyncExternalStore(subscribeBar, () => barWidth, () => 0);
 
 /** Abstand der Leiste vom unteren Rand und ihre Höhe (Knopf 48 + Innenabstand), für Knöpfe direkt darüber */
 export const tabBarBottom = (insetBottom: number) => Math.max(insetBottom, space[16]);
