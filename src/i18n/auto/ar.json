@@ -9,6 +9,7 @@
   "1 Post": "1 منشور",
   "1 Service": "1 خدمة",
   "1 Termin: {list}": "1 موعد: {list}",
+  "1 anderer Termin": "موعد آخر واحد",
   "1. Auf iPhone und Mac: Tippe oben auf „Im Kalender abonnieren“. Die Kalender-App öffnet sich, damit bist Du fertig. Auf allen anderen Geräten: Kopiere den Abo-Link.": "1. على أجهزة iPhone وMac: اضغط على «الاشتراك في التقويم» في الأعلى. ستفتح تطبيق التقويم، وبذلك تكون قد انتهيت. على جميع الأجهزة الأخرى: انسخ رابط الاشتراك.",
   "1. Eine Facebook-Seite anlegen oder eine vorhandene nutzen (Facebook › Seiten › Neue Seite).": "1. إنشاء صفحة على فيسبوك أو استخدام صفحة موجودة بالفعل (فيسبوك › الصفحات › صفحة جديدة).",
   "1. Erstelle bei Stripe, SumUp oder PayPal einen Zahlungslink, zum Beispiel für einen Gutschein, einen Kurs oder eine Spende.": "1. أنشئ رابط دفع عبر Stripe أو SumUp أو PayPal، على سبيل المثال لقسيمة شراء أو دورة تدريبية أو تبرع.",
@@ -1731,6 +1732,7 @@
   "{n} Schaufenster": "{n} واجهة المحل",
   "{n} Vorhaben": "{n} المشاريع",
   "{n} abgesagt": "{n} تم إلغاؤه",
+  "{n} andere Termine": "{n} مواعيد أخرى",
   "{n} ausgeblendete Termine wieder zeigen": "إظهار {n} من المواعيد المخفية مرة أخرى",
   "{n} ausgesetzt": "{n} معلّق",
   "{n} erledigt": "{n} تم إنجازه",
@@ -1789,7 +1791,5 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "\"{title}\" يختفي من نافذة العرض ومن أجهزة جميع من قاموا بحفظه.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "يختفي «{want}» من القائمة ويُعتبر ملغىً.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "يختفي «{want}» من القائمة. ويظل في التقويم مُعلَّمًا على أنه تم إنجازه.",
-  "• Liste": "• قائمة",
-  "1 anderer Termin": "موعد آخر واحد",
-  "{n} andere Termine": "{n} مواعيد أخرى"
+  "• Liste": "• قائمة"
 }
