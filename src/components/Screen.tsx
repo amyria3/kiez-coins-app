@@ -49,6 +49,8 @@ type SubScreenProps = {
   motif?: PageMotif;
   /** Überschrift direkt umbenennen: Stift nach dem Titel, Tippen macht die Überschrift zum Eingabefeld */
   rename?: PageRename;
+  /** Name des Wegs zurück neben dem Pfeil, z. B. „Zurück zu den anderen Gruppen“ */
+  backLabel?: string;
 };
 
 /** Stift = direkt bearbeiten (Daria, 2026-12-02, Gruppe: „Stift hier“). Speichert beim Verlassen oder mit Enter, Esc bricht ab. */
@@ -172,7 +174,7 @@ export function PageHead({ title, note, fixed, motif, inset: insetProp, rename }
   );
 }
 
-export function SubScreen({ title, subtitle, navigation, onLeadingPress, actions, children, header, trailing, tabBar, motif, rename, actionsStacked }: SubScreenProps) {
+export function SubScreen({ title, subtitle, navigation, onLeadingPress, actions, children, header, trailing, tabBar, motif, rename, actionsStacked, backLabel }: SubScreenProps) {
   const insets = useSafeAreaInsets();
   const gutter = usePageGutter();
   const { desktop: deskActions } = useDesktop();
@@ -185,7 +187,7 @@ export function SubScreen({ title, subtitle, navigation, onLeadingPress, actions
     // Abschnittsüberschriften im Inhalt melden sich für den Schnellsprung im Kopf an (SectionIndex.tsx)
     <SectionIndexProvider>
     <View style={[styles.screen, { paddingTop: insets.top }]}>
-      {header ?? <NavigationBar title="" variant={navigation} onLeadingPress={onLeadingPress} trailing={trailing} />}
+      {header ?? <NavigationBar title="" variant={navigation} onLeadingPress={onLeadingPress} trailing={trailing} backLabel={backLabel ? t(backLabel) : undefined} />}
       <View style={[styles.barLine, scrolled && styles.barLineOn]} />
       <KeyboardArea style={styles.flex}>
         <NudgeScrollProvider value={nudgeScroll}>

@@ -437,6 +437,10 @@ function Sidebar({ wide, grow = 0 }: { wide: boolean; grow?: number }) {
   // markiert sein Name ohne Icon.
   const { groups } = useStore();
   const focus = sideFocusOf(pathname, showcases ?? [], groups);
+  // Mit eigenem Schaufenster heißt der Eintrag immer nach der Zahl (Daria, 02.12.2026: „Deine Schaufenster, wenn ich
+  // mehr als 1 hab und ‚Dein Schaufenster‘ wenn ich 1 hab“), ohne eines bleibt „Schaufenster“.
+  const ownShowcases = showcases?.length ?? 0;
+  const showcaseLabel = t(ownShowcases > 1 ? 'Deine Schaufenster' : ownShowcases === 1 ? 'Dein Schaufenster' : 'Schaufenster');
   const toCard = () => (pathname === '/visitenkarten' ? undefined : router.push('/visitenkarten'));
   const create = () => {
     countButton('kamera-seitenleiste', appLook.look);
@@ -483,8 +487,8 @@ function Sidebar({ wide, grow = 0 }: { wide: boolean; grow?: number }) {
 <SideEntry
           wide={wide}
           icon="village"
-          label={t('Schaufenster')}
-          listLabel={t('Deine Schaufenster')}
+          label={showcaseLabel}
+          listLabel={showcaseLabel}
           otherLabel={t('Andere Schaufenster')}
           selected={active === 'showcase'}
           atList={focus?.area === 'showcase' && focus.name === null}

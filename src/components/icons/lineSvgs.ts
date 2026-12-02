@@ -46,6 +46,25 @@ const doubleHeartLine: LineSvg = (c) => {
 void HEART_LINE;
 void HEART_BACK_LINE;
 
+/**
+ * Schaufenster als Linie: Baum und zwei Häuser wie im Kiez-Icon (Daria, 02.12.2026: „Baum fehlt … wir müssen aber auf
+ * konsistente Semantik achten“). Ein Laden (Phosphor `storefront`) hätte in Mono etwas anderes bedeutet. Gezeichnet in
+ * der Strichstärke der Phosphor-Icons (16 von 256), auf einer gemeinsamen Grundlinie wie Phosphor `house`. Ohne Türen
+ * und Äste: bei 24 px liefen sie zu.
+ */
+const VILLAGE_TREE = 'M56,44 C35,44 20,72 20,110 C20,144 35,168 56,168 C77,168 92,144 92,110 C92,72 77,44 56,44 Z';
+const VILLAGE_TRUNK = 'M56,224 V132';
+const VILLAGE_HOUSE = 'M112,224 V146 L144,114 L176,146 V224 M176,146 L206,116 L236,146 V224';
+const VILLAGE_GROUND = 'M12,224 H244';
+const villageLine: LineSvg = (c) => {
+  const line = `fill="none" stroke="${c}" stroke-width="16" stroke-linejoin="round" stroke-linecap="round"`;
+  return (
+    `<svg width="24" height="24" viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg">` +
+    [VILLAGE_TREE, VILLAGE_TRUNK, VILLAGE_HOUSE, VILLAGE_GROUND].map((d) => `<path d="${d}" ${line}/>`).join('') +
+    `</svg>`
+  );
+};
+
 /** Jedes Icon eine Bedeutung, wie im Icon-Regelwerk. Kommentar = Sprechblase, Chats = zwei Sprechblasen. */
 export const lineSvgs: Partial<Record<IconName, LineSvg>> = {
   heart: ph('heart'),
@@ -81,7 +100,7 @@ export const lineSvgs: Partial<Record<IconName, LineSvg>> = {
   // Gruppe: Haus wie im Kiez-Look (Daria, 2026-12-02: „Haus fehlt“)
   behausung: ph('house'),
   // Schaufenster: Laden mit Markise, das Schaufenster selbst (vorher Baum)
-  village: ph('storefront'),
+  village: villageLine,
   // Digitale Visitenkarte: Ausweiskarte mit Person und Zeilen (2026-11-29)
   'business-card': ph('identification-card'),
   // We-Challenge: gemeinsam geschafft

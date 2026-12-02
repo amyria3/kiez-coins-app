@@ -24,6 +24,8 @@ import { useLook } from '../../theme/look';
  * Gruppen“. Name öffnet das Schaufenster, „Schaufenster verwalten“ seine Verwaltung.
  */
 const TITLE = 'Deine Schaufenster';
+// Mit nur einem: „Dein Schaufenster“ wie in der Seitenleiste (Daria, 02.12.2026)
+const TITLE_ONE = 'Dein Schaufenster';
 
 export default function ShowcaseList() {
   useLook();
@@ -33,6 +35,7 @@ export default function ShowcaseList() {
   // Breit Index und Fokus wie „Deine Gruppen“, schmal das Register
   const { wideNav } = useDesktop();
   const indexed = wideNav && !!list?.length;
+  const title = list?.length === 1 ? TITLE_ONE : TITLE;
   useDesktopContentWidth(indexed ? FEED_WALL_WIDTH : undefined);
   const [picked, setPicked] = useState('');
   const noun = { one: '1 Schaufenster', many: '{n} Schaufenster' };
@@ -46,7 +49,7 @@ export default function ShowcaseList() {
   };
   return (
     <SubScreen
-      title={indexed ? '' : TITLE}
+      title={indexed ? '' : title}
       navigation="back"
       onLeadingPress={() => goBack()}
       actions={<Button label="Neues Schaufenster anlegen" onPress={() => router.push({ pathname: '/schaufenster', params: { neu: '1' } })} />}
@@ -57,7 +60,7 @@ export default function ShowcaseList() {
       ) : null}
       {indexed && list ? (
         <RegisterIndex
-          title={TITLE}
+          title={title}
           head={<GroupsHead count={list.length} noun={noun} />}
           noun="Schaufenster"
           items={list}
