@@ -80,6 +80,13 @@ export function GroupBar({ groups, selectedId, onSelect, onCreate, compact = fal
       {/* Aktionen als Pillen mit Text (Daria, 01.12.2026: „Verwalten bezieht sich auf den Namen, der Pfeil darauf, dass
           andere Gruppen vorhanden“): „Gruppe verwalten“ rechts neben dem Namen, „Andere Gruppen zeigen“ darunter. Vorher
           öffnete der Name mit Pfeil das Menü und ein Zahnrad daneben die Gruppe; was welches Zeichen tut, war nicht zu sehen. */}
+      {/* Zurück zur Liste „Deine Gruppen“ über dem Namen (Daria, 02.12.2026: „‚Deine anderen Gruppen‘ und das ÜBER Maria
+          Arkadieff“), Pfeil nach links vor dem Text. Im Erstellen-Blatt (compact) bleibt die Auswahl unten. */}
+      {compact ? null : (
+        <View style={[styles.back, summary && styles.compact]}>
+          <BadgeButton back label={groups.length > 1 ? 'Deine anderen Gruppen' : 'Deine Gruppen'} icon="chevron-left" onPress={() => router.push('/groups')} />
+        </View>
+      )}
       <View style={[styles.here, (compact || summary) && styles.compact]}>
         {compact ? (
           <Text style={styles.compactName} numberOfLines={1}>
@@ -90,22 +97,16 @@ export function GroupBar({ groups, selectedId, onSelect, onCreate, compact = fal
             <Text noTranslate style={[styles.hereName, styles.flex, styles.shrinkName]} numberOfLines={2} accessibilityRole="header">
               {selected.name}
             </Text>
-            {/* Verwalten rechts neben dem Namen, getrennt von Auswählen und Ansehen darunter (Daria, 01.12.2026: „Verwalten
-                und Teilen sind zwei verschiedene Tätigkeiten“, „konsistenz across the app“). Die Aufschrift sagt, was
-                verwaltet wird (Daria, 01.12.2026: „kann hier stehen, was genau verwalten?“). */}
-            {/* Seit 02.12.2026 steht Verwalten nur noch in der Liste „Deine Gruppen“ (siehe unten) */}
+            {/* „Gruppe verwalten“ stand bis 02.12.2026 hier; Verwalten steht jetzt in der Liste „Deine Gruppen“ */}
           </>
         )}
       </View>
+      {/* Darunter: im Erstellen-Blatt die Auswahl (Dropdown, Daria, 01.12.2026: „möglich, dass der Button verformt wird,
+          damit die Liste quasi im Button ist?“), im Feed „Schaufenster ›“ der Gruppe. Die Auswahl im Feed ersetzt seit
+          02.12.2026 die Liste „Deine Gruppen“ (Daria: „Statt dieser beiden geht es dann wohl zurück zur neuen Übersichtsseite“). */}
+      {(compact && !summary) || (showcaseId && summary) ? (
       <View style={[styles.badges, (compact || summary) && styles.compact]}>
-        {/* Die Liste liegt in der aufgeklappten Pille (Dropdown, Daria, 01.12.2026: „möglich, dass der Button verformt wird,
-            damit die Liste quasi im Button ist?“); „Schaufenster ›“ rückt darunter */}
-        {/* Im Feed und in „Was Du so machst“ führt eine Pille zur Liste „Deine Gruppen“, statt „Gruppe verwalten“ und der
-            Auswahl (Daria, 02.12.2026: „Statt dieser beiden geht es dann wohl zurück zur neuen Übersichtsseite“). Dort
-            stehen Feed und Verwalten jeder Gruppe. Im Erstellen-Blatt (compact) bleibt die Auswahl, dort wählt man das Ziel. */}
-        {summary || !compact ? (
-          <BadgeButton back label="Deine Gruppen" icon="chevron-left" onPress={() => router.push('/groups')} />
-        ) : (
+        {summary || !compact ? null : (
         <Dropdown
           open={open}
           onToggle={toggle}
@@ -130,6 +131,7 @@ export function GroupBar({ groups, selectedId, onSelect, onCreate, compact = fal
         {/* Schaufenster der Gruppe in derselben Reihe und Form, statt allein unter den Mitgliedern (Daria, 01.12.2026) */}
         {showcaseId && summary ? <BadgeButton label="Schaufenster" icon="chevron-right" onPress={() => summary.onShowcase(showcaseId)} /> : null}
       </View>
+      ) : null}
       {summary && !compact && !open ? <GroupSummary group={selected} {...summary} /> : null}
     </View>
   );
@@ -237,6 +239,7 @@ const styles = themed(() => StyleSheet.create({
   // Name und Pfeil auf einer Linie mit dem Text im Hinweis darüber und in der Liste darunter (Daria, 30.10.2026)
   here: { flexDirection: 'row', alignItems: 'center', gap: space[12], paddingTop: space[4], paddingBottom: space[4], paddingHorizontal: space[16] },
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: space[8], paddingHorizontal: space[16] },
+  back: { flexDirection: 'row', paddingHorizontal: space[16] },
   hereName: { ...text.displaySm, color: color.text.primary, flexShrink: 1 },
   summary: { gap: space[12], paddingBottom: space[8] },
   // Avatare und Zählung nebeneinander, nicht auf die Ränder verteilt (Daria, 2026-11-29)
