@@ -25,6 +25,15 @@ export function installedVersionCode(): number | null {
   return Number.isInteger(code) && code > 0 ? code : null;
 }
 
+/**
+ * Darf die App selbst eine neue APK anbieten? Nur die selbst geladene APK (Kanal `preview`).
+ * Die Store-Version (Kanal `production`) bekommt neue native Versionen über Google Play. Eine App aus dem Play Store
+ * darf sich laut Google nicht an Play vorbei aktualisieren (Daria, 2026-12-02).
+ */
+export function offersApkUpdates(): boolean {
+  return Updates.channel !== 'production';
+}
+
 export async function fetchRelease(): Promise<Release> {
   const { data, error } = await supabase.rpc('app_release');
   if (error) throw error;
@@ -70,8 +79,10 @@ export async function checkVersion(): Promise<VersionState> {
   const installed = installedVersionCode();
   if (Platform.OS === 'android') {
     if (installed === null) return { kind: 'dev' };
-    const { latest } = await fetchRelease();
-    if (latest !== null && latest > installed) return { kind: 'apk', latest };
+    if (offersApkUpdates()) {
+      const { latest } = await fetchRelease();
+      if (latest !== null && latest > installed) return { kind: 'apk', latest };
+    }
   }
   if (__DEV__ || !Updates.isEnabled) return { kind: Platform.OS === 'android' ? 'current' : 'dev' };
   const result = await Updates.checkForUpdateAsync();
