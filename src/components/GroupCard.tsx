@@ -238,12 +238,20 @@ type RegisterIndexProps = {
  * Gruppen, Schaufenster und Visitenkarten (Daria, 02.12.2026: „dasselbe UI Pattern für Ansicht und Verwaltung … wie
  * Gruppen“).
  */
+/** Breite der Spalte mit Titel und Verzeichnis, solange das längste Wort hineinpasst */
+const INDEX_SIDE = 260;
+
 export function RegisterIndex({ title, motif, head, noun, items, picked, onPick, onMove, facts, ways }: RegisterIndexProps) {
   const at = Math.max(0, items.findIndex((g) => g.id === picked));
   const current = items[at];
   const shown = facts(at);
   // Unterkante des Titels: Höhe des Kopfs ohne seinen Rand unten (PageHead: paddingBottom 16, marginBottom 8)
   const [titleBottom, setTitleBottom] = useState<number>();
+  // Ein Wort bricht nie mitten durch (Raumregel, 02.12.2026): Ist das längste Wort des Titels breiter als die Spalte,
+  // etwa „Schaufenster“ in Mono, wird zuerst die Spalte breiter und nimmt sich Luft vom Fokus daneben. Gemessen wird
+  // das Wort in der Schrift des Titels, nicht nach Zeichen.
+  const [wordWidth, setWordWidth] = useState(0);
+  const longestWord = t(title).split(' ').reduce((a, b) => (b.length > a.length ? b : a), '');
   // Der Griff steht neben der Fläche zum Wählen, nicht darin: Loslassen nach dem Ziehen wählt sonst den Eintrag
   const item = (g: { id: string; name: string }, i: number, handle?: ReactNode) => {
     const on = g.id === current.id;
@@ -265,7 +273,12 @@ export function RegisterIndex({ title, motif, head, noun, items, picked, onPick,
     <View style={styles.index}>
       {/* Der Titel steht links über dem Verzeichnis, damit rechts „— Gruppe 01“ auf seiner Linie beginnt (Daria,
           2026-12-01: „Titel und Gruppe 01 horizontal bündig“) */}
-      <View style={styles.indexSide}>
+      <View style={[styles.indexSide, wordWidth > INDEX_SIDE ? { width: Math.ceil(wordWidth) } : null]}>
+      <View style={styles.indexMeasure} pointerEvents="none" aria-hidden>
+        <Text noTranslate style={styles.indexMeasureText} numberOfLines={1} onLayout={(e) => setWordWidth(e.nativeEvent.layout.width)}>
+          {longestWord}
+        </Text>
+      </View>
       <View onLayout={(e) => setTitleBottom(e.nativeEvent.layout.height - space[16] - space[8])}>
         <PageHead title={t(title)} motif={motif} inset={0} />
       </View>
@@ -401,7 +414,10 @@ const styles = themed(() => {
   feedIcons: { flexDirection: 'row', alignItems: 'center', gap: space[4] },
   // C: zwei Spalten, getrennt durch eine Linie
   index: { flexDirection: 'row', alignItems: 'stretch', gap: space[48] },
-  indexSide: { width: 260 },
+  indexSide: { width: INDEX_SIDE },
+  // Unsichtbar, nur zum Messen des längsten Worts im Titel
+  indexMeasure: { position: 'absolute', left: 0, top: 0, width: 2000, alignItems: 'flex-start', opacity: 0 },
+  indexMeasureText: { ...text.pageTitle },
   // Abstand unter dem Titel wie sonst im Kopf von SubScreen (16 zum Inhalt)
   indexList: { marginTop: space[16], gap: space[24] },
   // Kopf mit schwarzer Linie; die erste Zeile darunter braucht keine eigene
