@@ -174,6 +174,8 @@ export type NewChallenge = {
   /** Post fürs Schaufenster: gleich beim Anlegen zugeordnet, nicht erst danach (Daria, 2026-12-01; sonst bliebe er
    * bei einem Fehler im zweiten Schritt ein öffentlicher Kiez-Post). Die Policy „Schaufenster-Posts anlegen“ prüft das Recht. */
   showcaseId?: string;
+  /** Post des Schaufensters auch im Feed seiner Gruppe (S10, Migration 20261202000500) */
+  inGroup?: boolean;
 };
 
 /**
@@ -296,6 +298,8 @@ export async function createChallenge(userId: string, draft: NewChallenge): Prom
           ...(draft.private ? { visibility: 'private' } : {}),
           ...(draft.veryPrivate ? { very_private: true } : {}),
           ...(draft.showcaseId ? { showcase_id: draft.showcaseId } : {}),
+          // Auch im Feed der Gruppe des Schaufensters (Daria, 02.12.2026, S10)
+          ...(draft.showcaseId && draft.inGroup ? { in_group: true } : {}),
           ...(draft.localOnly && !draft.private ? { local_only: true } : {}),
           ...photoTextFields(draft.type, draft.photoText),
           ...(draft.type === 'photo' ? {} : participationFields(draft.participation)),

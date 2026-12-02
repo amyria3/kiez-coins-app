@@ -6,7 +6,8 @@ import { PhotoPicker, TextField } from '../../../components/Form';
 import { SubScreen } from '../../../components/Screen';
 import { CrosspostRow } from '../../../components/compose/CrosspostRow';
 import { crosspostChallenge, EXCLUSIVE_PLATFORMS, loadCrosspostSelection, useCrosspostEnabled, type LivePlatform } from '../../../data/crosspost';
-import { clearShowcasePost, loadShowcase, setShowcasePost, type Showcase } from '../../../data/showcase';
+import { ShowcaseGroupSwitch } from '../../../components/compose/ShowcaseGroupRow';
+import { clearShowcasePost, loadShowcase, setShowcasePost, setShowcasePostInGroup, type Showcase } from '../../../data/showcase';
 import { useStore } from '../../../data/store';
 import type { ImageSource } from '../../../data/types';
 import { useGoBack } from '../../../lib/goBack';
@@ -38,8 +39,10 @@ function NewShowcasePost() {
   const [failed, setFailed] = useState<string | null>(null);
   const crosspost = useCrosspostEnabled();
   const [crosspostOff, setCrosspostOff] = useState<LivePlatform[]>([]);
+  // „Auch in unserer Gruppe posten“ (S10), startet aus
+  const [inGroup, setInGroup] = useState(false);
   // Exklusives Schaufenster: Weiterposten nur nach Telegram (Daria, 2026-11-28)
-  const exclusive = showcase?.visibility === 'invite';
+  const exclusive = !!showcase && showcase.visibility !== 'public';
 
   useEffect(() => {
     loadShowcase(id, currentUserId).then((d) => setShowcase(d?.showcase ?? null));
@@ -50,6 +53,7 @@ function NewShowcasePost() {
     setBusy(true);
     setFailed(null);
     setShowcasePost({ id: showcase.id, name: showcase.name, groupId: showcase.groupId });
+    setShowcasePostInGroup(inGroup);
     try {
       const postId = await createChallenge({
         type: 'photo',
@@ -89,6 +93,7 @@ function NewShowcasePost() {
     >
       <PhotoPicker photo={photo} hint="Zeig, was es bei Euch gibt." onChange={setPhoto} title={{ value: title, onChange: setTitle, optional: true, maxLength: 80 }} />
       <TextField label="Text" multiline value={text} onChangeText={setText} maxLength={2000} />
+      {showcase ? <ShowcaseGroupSwitch groupId={showcase.groupId} value={inGroup} onValueChange={setInGroup} /> : null}
       <CrosspostRow off={crosspostOff} onChange={setCrosspostOff} exclusive={exclusive} />
       {failed ? <Notice variant="warning" message={failed} /> : null}
     </SubScreen>

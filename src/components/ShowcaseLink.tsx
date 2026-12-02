@@ -8,7 +8,7 @@ import { FieldGroup, Notice, QuestionHint } from './Content';
 import { TextField } from './Form';
 import { Icon } from './icons/Icon';
 import { Text } from './T';
-import { createShowcase, groupShowcaseOn, showcaseOfGroup, useShowcaseEnabled, type Showcase } from '../data/showcase';
+import { createShowcase, groupShowcaseOn, showcaseOfGroup, useShowcaseEnabled, VISIBILITY_LABELS, type Showcase } from '../data/showcase';
 import type { Group } from '../data/types';
 import { t } from '../data/texts';
 import { errorText } from '../data/remote';
@@ -75,7 +75,7 @@ export function ShowcaseLink({ group, isFounder }: { group: Group; isFounder: bo
               {showcase.name}
             </Text>
             <Text style={styles.meta}>
-              {!showcase.switches.online ? 'Offline' : showcase.visibility === 'public' ? 'Öffentlich' : 'Auf Anfrage'}
+              {!showcase.switches.online ? 'Offline' : VISIBILITY_LABELS[showcase.visibility]}
             </Text>
           </View>
           <Icon name="chevron-right" size={20} color={color.icon.trail ?? color.text.secondary} />
