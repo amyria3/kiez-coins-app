@@ -13,6 +13,11 @@ import { FeedStateMessage } from './FeedStateMessage';
 import { Dropdown } from './Dropdown';
 import { BadgeButton } from './ListToggle';
 import { t } from '../data/texts';
+import { Icon } from './icons/Icon';
+import { DESKTOP_SWITCH_WIDTH, useDesktop } from '../theme/layout';
+
+/** Schaufenster-Icon im Knopf: so hoch wie die Schrift, damit Baum und Häuser lesbar bleiben */
+const WAY_ICON = 20;
 
 type GroupBarProps = {
   groups: Group[];
@@ -58,10 +63,11 @@ const isWaiting = (c: Challenge, groupId: string) =>
  */
 export function GroupBar({ groups, selectedId, onSelect, onCreate, compact = false, summary }: GroupBarProps) {
   const router = useRouter();
+  const { desktop } = useDesktop();
   const [open, setOpen] = useState(false);
   const selected = groups.find((g) => g.id === selectedId) ?? groups[0];
   // Schaufenster der Gruppe ausgeschaltet (Gruppeneinstellungen, 2026-12-01): keine Pille „Schaufenster“
-  const showcaseId = useGroupShowcase(summary && !compact && selected?.showcaseOn !== false ? selected?.id : undefined);
+  const showcase = useGroupShowcase(summary && !compact && selected?.showcaseOn !== false ? selected?.id : undefined);
   if (!selected) return null;
   const toggle = () => setOpen((o) => !o);
   const create = () => {
@@ -82,9 +88,21 @@ export function GroupBar({ groups, selectedId, onSelect, onCreate, compact = fal
           öffnete der Name mit Pfeil das Menü und ein Zahnrad daneben die Gruppe; was welches Zeichen tut, war nicht zu sehen. */}
       {/* Zurück zur Liste „Deine Gruppen“ über dem Namen (Daria, 02.12.2026: „‚Deine anderen Gruppen‘ und das ÜBER Maria
           Arkadieff“), Pfeil nach links vor dem Text. Im Erstellen-Blatt (compact) bleibt die Auswahl unten. */}
+      {/* Direkt unter der Switch und so breit wie sie eine Spalte mit zwei Knöpfen (Daria, 02.12.2026: „in der gleichen
+          Breite wie die Switch, direkt darunter ein flex-col mit beiden Buttons ‚< Deine anderen Gruppen‘ und ‚Party Party
+          Schaufenster‘, das zweitere mit dem entsprechenden Icon“). Ohne Schaufenster steht nur der erste. */}
       {compact ? null : (
-        <View style={[styles.back, summary && styles.compact]}>
-          <BadgeButton back label={groups.length > 1 ? 'Deine anderen Gruppen' : 'Deine Gruppen'} icon="chevron-left" onPress={() => router.push('/groups')} />
+        <View style={[styles.ways, desktop && styles.waysDesktop, summary && styles.compact]}>
+          <BadgeButton block back label={groups.length > 1 ? 'Deine anderen Gruppen' : 'Deine Gruppen'} icon="chevron-left" onPress={() => router.push('/groups')} />
+          {showcase && summary ? (
+            <BadgeButton
+              block
+              label="{name} Schaufenster"
+              name={showcase.name}
+              glyph={<Icon name="village" size={WAY_ICON} color={color.text.primary} />}
+              onPress={() => summary.onShowcase(showcase.id)}
+            />
+          ) : null}
         </View>
       )}
       <View style={[styles.here, (compact || summary) && styles.compact]}>
@@ -104,7 +122,7 @@ export function GroupBar({ groups, selectedId, onSelect, onCreate, compact = fal
       {/* Darunter: im Erstellen-Blatt die Auswahl (Dropdown, Daria, 01.12.2026: „möglich, dass der Button verformt wird,
           damit die Liste quasi im Button ist?“), im Feed „Schaufenster ›“ der Gruppe. Die Auswahl im Feed ersetzt seit
           02.12.2026 die Liste „Deine Gruppen“ (Daria: „Statt dieser beiden geht es dann wohl zurück zur neuen Übersichtsseite“). */}
-      {(compact && !summary) || (showcaseId && summary) ? (
+      {compact && !summary ? (
       <View style={[styles.badges, (compact || summary) && styles.compact]}>
         {summary || !compact ? null : (
         <Dropdown
@@ -128,8 +146,6 @@ export function GroupBar({ groups, selectedId, onSelect, onCreate, compact = fal
           ]}
         />
         )}
-        {/* Schaufenster der Gruppe in derselben Reihe und Form, statt allein unter den Mitgliedern (Daria, 01.12.2026) */}
-        {showcaseId && summary ? <BadgeButton label="Schaufenster" icon="chevron-right" onPress={() => summary.onShowcase(showcaseId)} /> : null}
       </View>
       ) : null}
       {summary && !compact && !open ? <GroupSummary group={selected} {...summary} /> : null}
@@ -138,18 +154,18 @@ export function GroupBar({ groups, selectedId, onSelect, onCreate, compact = fal
 }
 
 /** Schaufenster der Gruppe, für den Wechsel dorthin (Daria, 2026-11-17); ohne Gruppe nichts */
-function useGroupShowcase(groupId: string | undefined): string | undefined {
+function useGroupShowcase(groupId: string | undefined): { id: string; name: string } | undefined {
   const showcaseOn = useShowcaseEnabled(groupId);
-  const [showcaseId, setShowcaseId] = useState<string>();
+  const [showcase, setShowcase] = useState<{ id: string; name: string }>();
   useEffect(() => {
     let live = true;
-    setShowcaseId(undefined);
-    if (groupId && showcaseOn) showcaseOfGroup(groupId).then((s) => live && setShowcaseId(s?.id), () => {});
+    setShowcase(undefined);
+    if (groupId && showcaseOn) showcaseOfGroup(groupId).then((s) => live && setShowcase(s ? { id: s.id, name: s.name } : undefined), () => {});
     return () => {
       live = false;
     };
   }, [groupId, showcaseOn]);
-  return showcaseId;
+  return showcase;
 }
 
 /** Avatare, Zusammenfassung und wartende Aufgabe unter dem Namen (Daria, 2026-11-16) */
@@ -239,7 +255,9 @@ const styles = themed(() => StyleSheet.create({
   // Name und Pfeil auf einer Linie mit dem Text im Hinweis darüber und in der Liste darunter (Daria, 30.10.2026)
   here: { flexDirection: 'row', alignItems: 'center', gap: space[12], paddingTop: space[4], paddingBottom: space[4], paddingHorizontal: space[16] },
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: space[8], paddingHorizontal: space[16] },
-  back: { flexDirection: 'row', paddingHorizontal: space[16] },
+  // Spalte unter der Switch: am Handy so breit wie sie, am Desktop höchstens wie sie (DESKTOP_SWITCH_WIDTH)
+  ways: { gap: space[8], paddingHorizontal: space[16] },
+  waysDesktop: { width: '100%', maxWidth: DESKTOP_SWITCH_WIDTH, alignSelf: 'center' },
   hereName: { ...text.displaySm, color: color.text.primary, flexShrink: 1 },
   summary: { gap: space[12], paddingBottom: space[8] },
   // Avatare und Zählung nebeneinander, nicht auf die Ränder verteilt (Daria, 2026-11-29)

@@ -22,7 +22,7 @@ import { WORDMARK_BOTTOM, WORDMARK_LEFT, WORDMARK_LETTERS, WORDMARK_RIGHT, WORDM
 import { Text } from './T';
 import { KaterCircle } from './Content';
 import type { TabKey } from './TabBar';
-import { feedHref } from '../lib/feedLink';
+import { feedHref, groupFeedHref } from '../lib/feedLink';
 
 /**
  * Desktop-Fassung, Schritt 1 (Daria, 2026-11-28, Variante B aus dem Entwurf „KiezCoins am Desktop“): Ab 680 px
@@ -333,7 +333,7 @@ function sideAreaOf(pathname: string, ownIds: string[], cardIds: string[]): Side
   return 'showcase';
 }
 
-type SideFocus = { area: SideArea; name: string | null };
+type SideFocus = { area: SideArea; name: string | null; id?: string };
 /**
  * In der Liste (`name` null) oder bei einem offenen Eintrag (sein Name). Ein offener Eintrag zählt nur, wenn es mehrere
  * gibt: Mit einem einzigen gäbe es kein „Andere …“.
@@ -345,7 +345,7 @@ function sideFocusOf(pathname: string, showcases: Showcase[], groups: { id: stri
   const group = /^\/groups\/([^/]+)/.exec(pathname)?.[1];
   if (group && groups.length > 1) {
     const g = groups.find((x) => x.id === group);
-    return g ? { area: 'groups', name: g.name } : null;
+    return g ? { area: 'groups', name: g.name, id: g.id } : null;
   }
   if (showcases.length < 2) return null;
   if (pathname === '/schaufenster') {
@@ -363,6 +363,7 @@ function sideFocusOf(pathname: string, showcases: Showcase[], groups: { id: stri
  * „Deine …“, bei einem offenen Eintrag „‹ Andere …“ (Fläche wie Hover) und darunter markiert dessen Name.
  */
 function SideEntry({
+  open,
   wide,
   icon,
   label,
@@ -382,12 +383,16 @@ function SideEntry({
   atList: boolean;
   name: string | null;
   onPress: () => void;
+  /** Wohin der gewählte Name führt, mit dem Icon des Ziels (Gruppe: ihr Feed). Ohne: der Name ist nur Markierung */
+  open?: { icon: IconName; onPress: () => void };
 }) {
   if (wide && name) {
     return (
       <>
         <NavItem wide={wide} back lit label={otherLabel} role={color.nav.menu} selected={false} onPress={onPress} />
-        <NavItem wide={wide} indent tone={icon} label={name} role={color.nav.menu} selected onPress={() => undefined} />
+        {/* Der Name führt dorthin, wo sein Icon hinzeigt (Daria, 02.12.2026: „That should bring me to the feed daher bitte
+            das entsprechende Icon“) */}
+        <NavItem wide={wide} indent tone={icon} icon={open?.icon} label={name} role={color.nav.menu} selected onPress={open?.onPress ?? (() => undefined)} />
       </>
     );
   }
@@ -437,6 +442,7 @@ function Sidebar({ wide, grow = 0 }: { wide: boolean; grow?: number }) {
   // markiert sein Name ohne Icon.
   const { groups } = useStore();
   const focus = sideFocusOf(pathname, showcases ?? [], groups);
+  const focusGroup = focus?.area === 'groups' && focus.id ? groups.find((g) => g.id === focus.id) : undefined;
   // Mit eigenem Schaufenster heißt der Eintrag immer nach der Zahl (Daria, 02.12.2026: „Deine Schaufenster, wenn ich
   // mehr als 1 hab und ‚Dein Schaufenster‘ wenn ich 1 hab“), ohne eines bleibt „Schaufenster“.
   const ownShowcases = showcases?.length ?? 0;
@@ -480,6 +486,7 @@ function Sidebar({ wide, grow = 0 }: { wide: boolean; grow?: number }) {
           selected={active === 'groups'}
           atList={focus?.area === 'groups' && focus.name === null}
           name={focus?.area === 'groups' ? focus.name : null}
+          open={focusGroup ? { icon: 'feed', onPress: () => router.push(groupFeedHref(focusGroup, groups)) } : undefined}
           onPress={toGroups}
         />
       ) : null}

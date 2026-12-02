@@ -922,13 +922,16 @@ export default function FeedScreen() {
   const postItem = (challenge: Challenge): FeedItem =>
     movedPosts.has(challenge.id) && !matchesTab(challenge, tab, groupId, currentUserId) ? { kind: 'moved', challenge } : { kind: 'post', challenge };
   const items: FeedItem[] = [];
+  // Kopf der Gruppe direkt unter der Switch, vor den Hinweisen (Daria, 02.12.2026: „direkt darunter ein flex-col mit
+  // beiden Buttons“)
+  const groupHead = tab === 'groups' && !loading && groups.length > 0;
+  if (groupHead) items.push({ kind: 'groupBar' });
   if (showAudience) items.push({ kind: 'audience' });
   if (planned) items.push({ kind: 'planned' });
   if (!loading && !composing) running.forEach((challenge) => items.push({ kind: 'running', challenge }));
   if (tab === 'groups' && !loading) {
     if (groups.length === 0) items.push({ kind: 'groupsEmpty' });
     else {
-      items.push({ kind: 'groupBar' });
       if (posts.length === 0) items.push({ kind: 'groupNoTasks' });
       else posts.forEach((challenge) => items.push(postItem(challenge)));
     }

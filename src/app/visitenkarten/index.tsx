@@ -12,7 +12,7 @@ import { BadgeButton } from '../../components/ListToggle';
 import { explain } from '../../components/Nudge';
 import { SubScreen } from '../../components/Screen';
 import { ShowcaseLogo } from '../../components/ShowcasePlaceholder';
-import { useMyShowcases, type Showcase, type TeamCardPerson } from '../../data/showcase';
+import { hasDigitalCard, useMyShowcases, type Showcase, type TeamCardPerson } from '../../data/showcase';
 import { useStore } from '../../data/store';
 import { loadOwnTeamCard } from '../../data/teamCards';
 import { t } from '../../data/texts';
@@ -20,7 +20,15 @@ import { useGoBack } from '../../lib/goBack';
 import { themed, color, size } from '../../theme/tokens';
 import { useLook } from '../../theme/look';
 
-type Entry = { showcase: Showcase; person: TeamCardPerson };
+/**
+ * Eine Karte: die eigene Personenkarte im Team (`person`) oder, ohne sie, die Karte des Schaufensters selbst, die die
+ * Gründer:in über „Digitale Visitenkarte“ einschaltet. Die zweite fehlte hier bis 02.12.2026, die Liste war für
+ * Gründer:innen leer (Daria: „Meine Visitenkarten kommen wieder oder?“).
+ */
+type Entry = { showcase: Showcase; person?: TeamCardPerson };
+const entryId = (e: Entry) => e.person?.id ?? e.showcase.id;
+const entryName = (e: Entry) => e.person?.name ?? e.showcase.name;
+const entryOn = (e: Entry) => (e.person ? e.person.enabled : true);
 
 /**
  * „Deine Visitenkarten“ (Entwurf, Daria 02.12.2026): Register wie „Deine Gruppen“. Bis die Karte von der Gruppe
@@ -39,7 +47,13 @@ export default function CardList() {
   useEffect(() => {
     if (!showcases || !currentUserId) return;
     let live = true;
-    Promise.all(showcases.map((s) => loadOwnTeamCard(s.id, currentUserId).then((p) => (p ? { showcase: s, person: p } : null)))).then(
+    Promise.all(
+      showcases.map((s) =>
+        loadOwnTeamCard(s.id, currentUserId).then((p): Entry | null =>
+          p ? { showcase: s, person: p } : s.founder && hasDigitalCard(s) ? { showcase: s } : null,
+        ),
+      ),
+    ).then(
       (all) => live && setCards(all.filter((x): x is Entry => !!x)),
     );
     return () => {
@@ -54,7 +68,10 @@ export default function CardList() {
   const noun = { one: '1 Visitenkarte', many: '{n} Visitenkarten' };
 
   const open = (e: Entry) =>
-    router.push({ pathname: '/schaufenster/[id]/visitenkarte', params: { id: e.showcase.slug, person: e.person.slug, k: e.person.cardKey } });
+    router.push({
+      pathname: '/schaufenster/[id]/visitenkarte',
+      params: e.person ? { id: e.showcase.slug, person: e.person.slug, k: e.person.cardKey } : { id: e.showcase.slug },
+    });
   const manage = (id: string) => router.push({ pathname: '/schaufenster/[id]/meine-karte', params: { id } });
   // Neue Karte: zur ersten eigenen Gruppe, zu der Du noch keine Karte hast (bis die Karte ohne Gruppe kommt)
   const free = cards && showcases ? showcases.find((s) => !cards.some((e) => e.showcase.id === s.id)) : undefined;
@@ -84,13 +101,14 @@ export default function CardList() {
           title={TITLE}
           head={<GroupsHead count={cards.length} noun={noun} />}
           noun="Visitenkarte"
-          items={cards.map((e) => ({ id: e.person.id, name: e.person.name }))}
-          picked={picked || cards[0].person.id}
+          items={cards.map((e) => ({ id: entryId(e), name: entryName(e) }))}
+          picked={picked || entryId(cards[0])}
           onPick={setPicked}
+          onOpen={(id) => { const e = cards.find((x) => entryId(x) === id); if (e) open(e); }}
           facts={(at) => [
-            { label: 'Rolle', value: cards[at].person.role ?? '–', share: 1.2 },
+            { label: 'Rolle', value: cards[at].person?.role ?? '–', share: 1.2 },
             { label: 'Schaufenster', value: cards[at].showcase.name, share: 1.4 },
-            { label: 'Status', value: cards[at].person.enabled ? t('An') : t('Aus'), share: 1 },
+            { label: 'Status', value: entryOn(cards[at]) ? t('An') : t('Aus'), share: 1 },
           ]}
           ways={(at) => [
             { label: 'Visitenkarte ansehen', icon: <Icon name="business-card" size={size.icon} color={color.text.primary} />, onPress: () => open(cards[at]) },
@@ -103,14 +121,14 @@ export default function CardList() {
           <View style={styles.list}>
             {cards.map((e, i) => (
               <RegisterRow
-                key={e.person.id}
+                key={entryId(e)}
                 index={i}
-                name={e.person.name}
-                meta={[e.person.role, t('bei {name}', { name: e.showcase.name }), e.person.enabled ? '' : t('ausgeschaltet')]
+                name={entryName(e)}
+                meta={[e.person?.role, e.person ? t('bei {name}', { name: e.showcase.name }) : t('Karte des Schaufensters'), entryOn(e) ? '' : t('ausgeschaltet')]
                   .filter(Boolean)
                   .join(' · ')}
-                side={<ShowcaseLogo image={e.person.photo ?? e.showcase.logo} size={40} />}
-                openLabel={t('Visitenkarte von {name} ansehen', { name: e.person.name })}
+                side={<ShowcaseLogo image={e.person?.photo ?? e.showcase.logo} size={40} />}
+                openLabel={t('Visitenkarte von {name} ansehen', { name: entryName(e) })}
                 onOpen={() => open(e)}
                 links={
                   <>
