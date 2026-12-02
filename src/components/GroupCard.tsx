@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from './T';
 
@@ -28,8 +28,17 @@ import { SortableList } from './SortableList';
  */
 const besideTitle = () => -1 + (text.pageTitle.lineHeight - text.meta.lineHeight) / 2;
 
+/**
+ * Der große Name im Fokus steht auf der Grundlinie der letzten Titelzeile links, „— Gruppe 01“ darüber (Daria,
+ * 02.12.2026: „diese Art Alignment wäre besser“). `titleBottom`: Unterkante des Titeltexts, gemessen vom Kopf der Spalte.
+ * Die Zahlen sind die Abstände der Grundlinie zur Unterkante der Zeile: Titel (34 auf 38) und Name (44 auf 48).
+ */
+const TITLE_BASE_TO_BOTTOM = 10;
+const NAME_TOP_TO_BASE = 37;
+const nameAt = (titleBottom: number) => titleBottom - TITLE_BASE_TO_BOTTOM - NAME_TOP_TO_BASE;
+
 /** Anteile der drei Felder unter dem Namen: Mitglieder, Edensteine, Rolle */
-const FACT_SHARE = { members: 1, eden: 1.2, role: 1.4 };
+const FACT_SHARE = { members: 0.9, eden: 1.3, role: 1.4 };
 
 /** Laufende Nummer „01“ */
 const nr = (i: number) => String(i + 1).padStart(2, '0');
@@ -235,6 +244,8 @@ export function RegisterIndex({ title, motif, head, noun, items, picked, onPick,
   const at = Math.max(0, items.findIndex((g) => g.id === picked));
   const current = items[at];
   const shown = facts(at);
+  // Unterkante des Titels: Höhe des Kopfs ohne seinen Rand unten (PageHead: paddingBottom 16, marginBottom 8)
+  const [titleBottom, setTitleBottom] = useState<number>();
   // Der Griff steht neben der Fläche zum Wählen, nicht darin: Loslassen nach dem Ziehen wählt sonst den Eintrag
   const item = (g: { id: string; name: string }, i: number, handle?: ReactNode) => {
     const on = g.id === current.id;
@@ -257,7 +268,9 @@ export function RegisterIndex({ title, motif, head, noun, items, picked, onPick,
       {/* Der Titel steht links über dem Verzeichnis, damit rechts „— Gruppe 01“ auf seiner Linie beginnt (Daria,
           2026-12-01: „Titel und Gruppe 01 horizontal bündig“) */}
       <View style={styles.indexSide}>
-      <PageHead title={t(title)} motif={motif} inset={0} />
+      <View onLayout={(e) => setTitleBottom(e.nativeEvent.layout.height - space[16] - space[8])}>
+        <PageHead title={t(title)} motif={motif} inset={0} />
+      </View>
       <View style={styles.indexList} accessibilityRole="tablist">
         {head}
         {/* Breit ist die Zeile schon kurz: Der Griff steht immer da, ohne eigenen Modus (Daria, 2026-12-01: „Hier könnte
@@ -277,8 +290,12 @@ export function RegisterIndex({ title, motif, head, noun, items, picked, onPick,
       </View>
       </View>
       <View style={styles.focus}>
+        {/* Bei einzeiligem Titel bleibt „— Gruppe 01“ auf der Höhe des Titels (01.12.2026), sonst stünde es darüber.
+            Bei zwei Zeilen steht der Name auf der Grundlinie der zweiten. */}
         <View style={styles.focusHead}>
-          <Text style={[styles.meta, { marginTop: besideTitle() }]}>{`— ${t(noun)} ${nr(at)}`}</Text>
+          <Text style={[styles.meta, { marginTop: titleBottom !== undefined && titleBottom > text.pageTitle.lineHeight * 1.5 ? nameAt(titleBottom) - text.meta.lineHeight - space[12] : besideTitle() }]}>
+            {`— ${t(noun)} ${nr(at)}`}
+          </Text>
           <Text noTranslate style={styles.focusName}>
             {current.name}
           </Text>

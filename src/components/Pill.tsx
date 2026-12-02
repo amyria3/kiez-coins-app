@@ -35,6 +35,7 @@ export function Pill({
   accessibilityLabel,
   onPress,
   small,
+  back,
 }: {
   label: string;
   /** Wird für `{name}` eingesetzt und als einziger Teil gekürzt */
@@ -58,6 +59,11 @@ export function Pill({
    * Listen (Daria, 01.12.2026). Die Tippfläche bleibt mit hitSlop 44 hoch.
    */
   small?: boolean;
+  /**
+   * Zurück zu einer Übersicht: das Zeichen (Pfeil nach links) steht vor dem Text, die eine Ausnahme von „Icon immer nach
+   * Label“ (Daria, 02.12.2026: „Wenn es zur Übersicht geht, dann ja zurück, also Pfeil nach links vor dem Label“).
+   */
+  back?: boolean;
 }) {
   const ink = pillInk(variant, filled);
   // Abstand kommt aus `gap`, daher ohne Leerzeichen an den Rändern
@@ -75,6 +81,7 @@ export function Pill({
       style={({ pressed }) => [styles.pill, small && styles.pillSmall, pressed && styles.pressed]}
     >
       {filled ? <HandOutline fill={pillFill()} width={0} /> : <HandOutline line={pillLine(variant)} width={fields.line} />}
+      {back ? mark : null}
       {before ? (
         <Text style={textStyle} numberOfLines={name ? undefined : 1}>
           {before}
@@ -86,7 +93,7 @@ export function Pill({
         </Text>
       ) : null}
       {after ? <Text style={textStyle}>{after}</Text> : null}
-      {mark}
+      {back ? null : mark}
     </Pressable>
   );
 }

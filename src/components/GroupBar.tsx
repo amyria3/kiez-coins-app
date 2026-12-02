@@ -104,7 +104,7 @@ export function GroupBar({ groups, selectedId, onSelect, onCreate, compact = fal
             Auswahl (Daria, 02.12.2026: „Statt dieser beiden geht es dann wohl zurück zur neuen Übersichtsseite“). Dort
             stehen Feed und Verwalten jeder Gruppe. Im Erstellen-Blatt (compact) bleibt die Auswahl, dort wählt man das Ziel. */}
         {summary || !compact ? (
-          <BadgeButton label="Deine Gruppen" icon="chevron-right" onPress={() => router.push('/groups')} />
+          <BadgeButton back label="Deine Gruppen" icon="chevron-left" onPress={() => router.push('/groups')} />
         ) : (
         <Dropdown
           open={open}
