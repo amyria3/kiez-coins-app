@@ -9,7 +9,7 @@ export const SHOWCASE_KEEP_DAYS = 120;
 
 /**
  * Mitglieder je Gruppe (Daria, 02.12.2026: 27 statt 13). Gleiche Zahl wie `group_max_members()` in der Datenbank,
- * Migration 20261202000900; tests/gruppenGrenze.test.ts prüft das. */
+ * Migration 20261202001000; tests/gruppenGrenze.test.ts prüft das. */
 export const MAX_MEMBERS = 27;
 export const MAX_GROUPS = 10;
 
