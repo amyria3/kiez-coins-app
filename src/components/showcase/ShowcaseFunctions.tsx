@@ -266,21 +266,7 @@ export function ShowcaseFunctions({ showcase: s, onOpenInvite, onChanged }: { sh
               </SwitchRow>
               {/* Digitale Visitenkarte an oder aus (Daria, 2026-12-01: „Nicht jede Gruppe braucht eine digitale
                   Visitenkarte“). Wie Google und Kalender-Abo nur mit „Für alle sichtbar“, sonst gibt es keine Karte. */}
-              {card !== undefined ? (
-                <SwitchRow
-                  label="Digitale Visitenkarte"
-                  description={
-                    !online
-                      ? 'Geht nur, solange Dein Schaufenster online ist.'
-                      : card
-                        ? 'Im Kopf Deines Schaufensters steht „Digitale Visitenkarte“. Die Karte gibt es in der App und im Web, auch für Dein Team.'
-                        : 'Keine Digitale Visitenkarte, weder in der App noch im Web. Links und QR-Codes zur Karte führen auf Deine Seite und gelten wieder, sobald Du sie einschaltest.'
-                  }
-                  value={card}
-                  onValueChange={toggleCard}
-                  disabled={!online}
-                />
-              ) : null}
+              {card !== undefined ? <ShowcaseCardSwitch isPublic online={online} value={card} onValueChange={toggleCard} /> : null}
             </>
           ) : null}
         </SwitchRow>
@@ -360,3 +346,28 @@ export function ShowcaseFunctions({ showcase: s, onOpenInvite, onChanged }: { sh
 const styles = themed(() => StyleSheet.create({
   list: { gap: space[12] },
 }));
+
+/**
+ * Schalter „Digitale Visitenkarte“ (Migration 20261201001000). Eine Stelle für Schaufenster › Funktionen und die
+ * Gruppeneinstellungen (Daria, 2026-12-02: „dass ich die, die schon da sind, schalten kann“). Eine Karte gibt es nur mit
+ * „Für alle sichtbar, auch im Web“ und online; sonst steht der Schalter ausgegraut mit dem Grund da.
+ */
+export function ShowcaseCardSwitch({ isPublic, online, value, onValueChange }: { isPublic: boolean; online: boolean; value: boolean; onValueChange: (on: boolean) => void }) {
+  return (
+    <SwitchRow
+      label="Digitale Visitenkarte"
+      description={
+        !isPublic
+          ? 'Geht nur, wenn Dein Schaufenster für alle sichtbar ist, auch im Web.'
+          : !online
+            ? 'Geht nur, solange Dein Schaufenster online ist.'
+            : value
+              ? 'Im Kopf Deines Schaufensters steht „Digitale Visitenkarte“. Die Karte gibt es in der App und im Web, auch für Dein Team.'
+              : 'Keine Digitale Visitenkarte, weder in der App noch im Web. Links und QR-Codes zur Karte führen auf Deine Seite und gelten wieder, sobald Du sie einschaltest.'
+      }
+      value={isPublic && value}
+      onValueChange={onValueChange}
+      disabled={!isPublic || !online}
+    />
+  );
+}

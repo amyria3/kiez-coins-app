@@ -1,15 +1,18 @@
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../../../components/T';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 
 import { Avatar } from '../../../components/AuthorRow';
 import { Button } from '../../../components/Button';
 import { FieldGroup, Notice } from '../../../components/Content';
 import { SwitchRow, TextField } from '../../../components/Form';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { GroupInvite } from '../../../components/GroupInvite';
 import { SubScreen } from '../../../components/Screen';
 import { ShowcaseLink } from '../../../components/ShowcaseLink';
+import { ShowcaseCardSwitch } from '../../../components/showcase/ShowcaseFunctions';
+import { setShowcaseCard, showcaseOfGroup, type Showcase } from '../../../data/showcase';
+import { errorText } from '../../../data/remote';
 import { MAX_MEMBERS, SHOWCASE_KEEP_DAYS } from '../../../data/groups';
 import { formatDateLong } from '../../../data/format';
 import { useStore } from '../../../data/store';
@@ -133,7 +136,10 @@ export default function GroupDetail() {
   return (
     <SubScreen
       title={group.name}
-      subtitle={t('{members} von {MAX_MEMBERS} Mitgliedern', { members: group.members.length, MAX_MEMBERS })}
+      // Stift = direkt bearbeiten (Daria, 2026-12-02: „Stift hier“): die Überschrift wird zum Eingabefeld
+      rename={isFounder ? { label: 'Namen ändern', maxLength: 40, onSave: (name) => run(() => groupApi.setName(group.id, name), 'Nicht gespeichert') } : undefined}
+      // Motto direkt unter dem Titel (Daria, 2026-12-02); die Initiator:in hat dort das Feld
+      subtitle={isFounder ? undefined : group.motto}
       navigation="back"
       onLeadingPress={() => (goBack())}
       // Daria, 27.10.2026: „Aufgabe erstellen“ und „Aufgaben ansehen“ entfallen, unten steht nur noch der Weg zurück zum Feed
@@ -151,7 +157,14 @@ export default function GroupDetail() {
         />
       }
     >
-      <FieldGroup label="Mitglieder">
+      {isFounder ? (
+        <View style={styles.sectionEnd}>
+          <MottoField value={group.motto ?? ''} onSave={(motto) => run(() => groupApi.setMotto(group.id, motto), 'Nicht gespeichert')} />
+        </View>
+      ) : null}
+
+      {/* Die Zahl steht als Überschrift über der Liste, nicht noch einmal unter dem Titel (Daria, 2026-12-02) */}
+      <FieldGroup label={t('{members} von {MAX_MEMBERS} Mitgliedern', { members: group.members.length, MAX_MEMBERS })}>
         <View style={styles.list}>
           {group.members.map((member) => {
             const user = userOf(member.userId);
@@ -180,12 +193,12 @@ export default function GroupDetail() {
             );
           })}
         </View>
+        <Text style={[styles.note, styles.sectionEnd]}>
+          {isFounder
+            ? 'Tippe ein Mitglied an, um sein Profil zu sehen, es zu entfernen oder ihm Deine Rolle zu geben.'
+            : 'Tippe ein Mitglied an, um sein Profil zu sehen und es als Freund:in anzufragen.'}
+        </Text>
       </FieldGroup>
-      <Text style={styles.note}>
-        {isFounder
-          ? 'Tippe ein Mitglied an, um sein Profil zu sehen, es zu entfernen oder ihm Deine Rolle zu geben.'
-          : 'Tippe ein Mitglied an, um sein Profil zu sehen und es als Freund:in anzufragen.'}
-      </Text>
 
       {/* Sichtbarkeit (Daria, 2026-12-01: „kann nicht mal den Status einsehen“): Eine Gruppe ist immer geschlossen, die
           Datenbank lässt nur Mitglieder lesen (Policy „Eigene Gruppen lesen“, 20261021000100). Es gibt nichts zu wählen,
@@ -199,11 +212,10 @@ export default function GroupDetail() {
         </View>
       </FieldGroup>
 
-      {/* Motto und Rangliste nur für die Initiator:in, den Schnellzugriff stellt jedes Mitglied für sich ein */}
+      {/* Rangliste nur für die Initiator:in, den Schnellzugriff stellt jedes Mitglied für sich ein */}
       <FieldGroup label="Gruppeneinstellungen">
         {isFounder ? (
           <>
-            <MottoField value={group.motto ?? ''} onSave={(motto) => run(() => groupApi.setMotto(group.id, motto), 'Nicht gespeichert')} />
             <SwitchRow
               label="Rangliste anzeigen"
               description={
@@ -230,7 +242,10 @@ export default function GroupDetail() {
                 }
                 value={group.showcaseOn}
                 onValueChange={switchShowcase}
-              />
+              >
+                {/* Was es nur mit Schaufenster gibt, steht darunter (UX-Regeln › Schalter) */}
+                {group.showcaseOn ? <GroupCardSwitch groupId={group.id} /> : null}
+              </SwitchRow>
             ) : null}
           </>
         ) : null}
@@ -276,6 +291,49 @@ function QuickAccessSwitch({ groupId }: { groupId: string }) {
   );
 }
 
+/**
+ * Digitale Visitenkarte der Gruppe an oder aus, derselbe Schalter wie unter Schaufenster › Funktionen (Daria, 2026-12-02:
+ * vorhandene Optionen in den Gruppeneinstellungen schalten). Ohne Schaufenster gibt es keine Karte und keinen Schalter.
+ */
+function GroupCardSwitch({ groupId }: { groupId: string }) {
+  const [showcase, setShowcase] = useState<Showcase | undefined>(undefined);
+  const [on, setOn] = useState<boolean | undefined>(undefined);
+  const [failed, setFailed] = useState<string | null>(null);
+  useFocusEffect(
+    useCallback(() => {
+      let alive = true;
+      showcaseOfGroup(groupId).then(
+        (s) => {
+          if (!alive) return;
+          setShowcase(s);
+          setOn(s?.switches.karte);
+          setFailed(null);
+        },
+        (error) => alive && setFailed(errorText(error)),
+      );
+      return () => {
+        alive = false;
+      };
+    }, [groupId]),
+  );
+  if (failed) return <Notice variant="warning" message={failed} />;
+  if (!showcase || on === undefined) return null;
+  return (
+    <ShowcaseCardSwitch
+      isPublic={showcase.visibility === 'public'}
+      online={showcase.switches.online}
+      value={on}
+      onValueChange={async (next) => {
+        setOn(next);
+        if (!(await setShowcaseCard(showcase.id, next))) {
+          setOn(!next);
+          setFailed(t('Nicht gespeichert. Das liegt bei uns, nicht an Dir.'));
+        }
+      }}
+    />
+  );
+}
+
 /** Motto unter dem Namen im Gruppen-Kopf (Daria, 2026-11-17); speichert beim Verlassen des Felds */
 function MottoField({ value, onSave }: { value: string; onSave: (motto: string) => void }) {
   const [motto, setMotto] = useState(value);
@@ -314,6 +372,9 @@ const styles = themed(() => StyleSheet.create({
   meta: { ...text.meta, color: color.text.secondary },
   // Sätze stehen in der Schrift des Texts, Mono nur für Angaben wie Zeit, Ort und Zählung (Daria, 2026-11-29)
   note: { ...text.caption, color: color.text.secondary },
+  // Ein Abschnitt endet 12 unter seinem letzten Text, wie nach einem Schalter (SwitchRow paddingVertical): dann stehen
+  // alle Abschnittsüberschriften gleich weit vom Abschnitt davor (Daria, 2026-12-02: „Padding hier anders“)
+  sectionEnd: { marginBottom: space[12] },
   // Stand ohne Schalter: Bezeichnung und Beschreibung wie eine Schalterzeile (SwitchRow in Form.tsx), damit er in
   // derselben Schrift- und Raumsprache steht wie „Rangliste anzeigen“
   status: { gap: space[2], paddingVertical: space[12] },

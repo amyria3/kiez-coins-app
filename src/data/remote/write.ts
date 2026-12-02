@@ -330,6 +330,8 @@ export const groupActions = {
   setLeaderboard: (groupId: string, show: boolean) =>
     rpc('set_group_leaderboard', { p_group_id: groupId, p_show: show }),
   setMotto: (groupId: string, motto: string) => rpc('set_group_motto', { p_group_id: groupId, p_motto: motto }),
+  /** Name der Gruppe, ein mit ihr benanntes Schaufenster heißt mit (Migration 20261202000100) */
+  setName: (groupId: string, name: string) => rpc('set_group_name', { p_group_id: groupId, p_name: name }),
   /** Schaufenster der Gruppe an oder aus (Migration 20261201001000) */
   setShowcaseOn: (groupId: string, on: boolean) => rpc('set_group_showcase', { p_group_id: groupId, p_on: on }),
   /** Eigene Reihenfolge, ids von oben nach unten (Migration 20261201000900) */
