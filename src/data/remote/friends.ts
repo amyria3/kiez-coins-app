@@ -132,3 +132,25 @@ export async function myGroupByCode(code: string): Promise<{ id: string; name: s
   if (error || !data) return null;
   return data as { id: string; name: string };
 }
+
+/**
+ * Was ein Einladungslink zu einer Gruppe verrät, auch ohne Anmeldung (Daria, 02.12.2026).
+ * `unknown`: Den Code gibt es nicht. `unavailable`: Die Datenbank war nicht zu fragen; dann ohne Namen weiter.
+ */
+export type GroupInvitePreview =
+  | { state: 'found'; name: string; full: boolean; member: boolean }
+  | { state: 'unknown' }
+  | { state: 'unavailable' };
+
+export async function groupInvitePreview(code: string): Promise<GroupInvitePreview> {
+  try {
+    const { data, error } = await supabase.rpc('group_invite_preview', { p_code: code });
+    if (error) return { state: 'unavailable' };
+    if (!data) return { state: 'unknown' };
+    const row = data as { name?: string; full?: boolean; member?: boolean };
+    if (typeof row.name !== 'string') return { state: 'unavailable' };
+    return { state: 'found', name: row.name, full: !!row.full, member: !!row.member };
+  } catch {
+    return { state: 'unavailable' };
+  }
+}

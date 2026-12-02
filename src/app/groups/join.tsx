@@ -4,6 +4,8 @@ import * as Clipboard from 'expo-clipboard';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 
 import { Button } from '../../components/Button';
+import { Notice } from '../../components/Content';
+import { GroupInviteNotice, useGroupInvite } from '../../components/GroupInvite';
 import { TextField } from '../../components/Form';
 import { SubScreen } from '../../components/Screen';
 import { useAuth } from '../../data/auth';
@@ -11,6 +13,7 @@ import { parseInviteCode } from '../../data/groups';
 import { rememberInvite } from '../../data/pendingInvite';
 import { turnOnGroups } from '../../data/features';
 import { myGroupByCode } from '../../data/remote';
+import { errorText } from '../../data/remote/mapping';
 import { useStore } from '../../data/store';
 import { t } from '../../data/texts';
 import { useNudge } from '../../components/Nudge';
@@ -29,10 +32,14 @@ export default function JoinGroup() {
   const goBack = useGoBack();
   const { session } = useAuth();
   const { groupApi, currentUserId, allGroups: groups, mode } = useStore();
-  const params = useLocalSearchParams<{ code?: string }>();
+  const params = useLocalSearchParams<{ code?: string; beitreten?: string }>();
   const linkCode = parseInviteCode(String(params.code ?? ''));
   const [code, setCode] = useState(linkCode ?? '');
   const [busy, setBusy] = useState(false);
+  // Grund, wenn Beitreten nicht geklappt hat, als Meldung unter dem Feld statt in einem Fenster (Daria, 02.12.2026)
+  const [failure, setFailure] = useState<string | null>(null);
+  // Meldung zur Einladung wie auf der Startseite, nur mit einem Code aus dem Link
+  const invite = useGroupInvite(session ? linkCode : null);
   const codeField = useNudge();
   const clean = code.replace(/\s+/g, '').toUpperCase();
 
@@ -55,12 +62,18 @@ export default function JoinGroup() {
     checked.current = true;
     const group = memberOf(linkCode);
     if (group) showMember(group);
+    // Nach der Anmeldung über die Startseite gleich beitreten: Die Einladung stand dort schon (Daria, 02.12.2026)
+    else if (params.beitreten === '1') join(linkCode);
     else if (mode === 'live') myGroupByCode(linkCode).then((g) => g && showMember(g));
     // Nur einmal beim Öffnen mit Code (checked); die Hilfsfunktionen ändern sich bei jedem Rendern
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [session, linkCode]);
 
-  if (!session) return <Redirect href="/onboarding/welcome" />;
+  // Ohne Anmeldung: Startseite mit der Meldung zur Einladung (Daria, 02.12.2026)
+  if (!session) {
+    const raw = String(params.code ?? '').trim();
+    return <Redirect href={raw ? `/onboarding/welcome?einladung=${encodeURIComponent(linkCode ?? raw)}` : '/onboarding/welcome'} />;
+  }
 
   // Eingefügter Link oder ganze Nachricht: nur den Code übernehmen
   const change = (value: string) => setCode(parseInviteCode(value) ?? value.slice(0, 8));
@@ -72,39 +85,44 @@ export default function JoinGroup() {
     else codeField.nudge('In der Zwischenablage steht kein Passcode.');
   };
 
-  const join = async () => {
-    const already = memberOf(clean);
+  async function join(value: string = clean) {
+    const already = memberOf(value);
     if (already) return showMember(already);
     setBusy(true);
+    setFailure(null);
     try {
       // Gruppen sieht nur, wer Mitglied ist. Findet die Abfrage die Gruppe, ist die Person schon drin.
       // Das greift auch, wenn die Gruppen nach der Anmeldung noch nicht geladen sind.
-      const mine = mode === 'live' ? await myGroupByCode(clean) : null;
+      const mine = mode === 'live' ? await myGroupByCode(value) : null;
       if (mine) return showMember(mine);
-      const id = await groupApi.join(clean);
+      const id = await groupApi.join(value);
       // Nach dem Beitritt ist der Modus Gruppe an, auch wenn er vorher verborgen war (Daria, 07.11.2026)
       await turnOnGroups(currentUserId);
       router.replace(`/groups/${id}?neu=1`);
     } catch (error) {
-      Alert.alert('Beitreten hat nicht geklappt', (error as Error).message);
+      setFailure(t('Beitreten hat nicht geklappt: {grund}', { grund: errorText(error) }));
     } finally {
       setBusy(false);
     }
-  };
+  }
 
   return (
     <SubScreen
       title="Gruppe beitreten"
       navigation="back"
       onLeadingPress={() => (goBack())}
-      actions={<Button busy={busy} label={busy ? 'Trete bei …' : 'Beitreten'} onPress={join} disabled={busy || clean.length !== 6} whyDisabled={() => !busy && codeField.nudge('Der Passcode hat 6 Zeichen.')} />}
+      actions={<Button busy={busy} label={busy ? 'Trete bei …' : 'Beitreten'} onPress={() => join()} disabled={busy || clean.length !== 6} whyDisabled={() => !busy && codeField.nudge('Der Passcode hat 6 Zeichen.')} />}
     >
+      {failure ? <Notice variant="warning" message={failure} /> : <GroupInviteNotice preview={invite} where="join" />}
       <TextField
         label="Passcode" required
         nudge={codeField}
         helperText="6 Zeichen. Du kannst auch den ganzen Link oder die Nachricht einfügen."
         value={code}
-        onChangeText={change}
+        onChangeText={(value) => {
+          setFailure(null);
+          change(value);
+        }}
         autoCapitalize="characters"
         autoCorrect={false}
         autoFocus={!linkCode}
