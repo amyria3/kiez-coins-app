@@ -49,7 +49,17 @@ export function BusinessCard({ notice, wide, teamNote, after, fan, ...actions }:
       ) : null}
       {notice}
       {/* Mit Fan: die gewählte Option samt Hauptknopf hier in der Seite, sonst nur der feste Knopf (CardFanBar) */}
-      {fan ? <CardFanInline {...actions} fan={fan} /> : inPage ? <CardFanInline {...actions} fan={ownFan} always /> : <CardActions {...actions} />}
+      {fan ? <CardFanInline {...actions} fan={fan} /> : inPage ? (
+        <CardFanInline {...actions} fan={ownFan} always />
+      ) : wide ? (
+        <CardActions {...actions} />
+      ) : (
+        // Am Desktop unter der Karte: die Knopfspalte (320) mittig zur Karte, nicht an deren linker Kante (Daria,
+        // 02.12.2026: „Buttons eher zentrieren“). Aufgeklapptes (QR-Code, Formulare) bleibt in derselben Spalte.
+        <View style={styles.column}>
+          <CardActions {...actions} />
+        </View>
+      )}
       {after}
       {fan && !fan.panel ? <View style={{ height: CARD_FAN_SPACE }} /> : null}
     </>
@@ -78,5 +88,6 @@ const styles = themed(() => StyleSheet.create({
   wide: { flexDirection: 'row', alignItems: 'flex-start', gap: space[40] },
   wideCard: { flex: 1, maxWidth: 620 },
   wideSide: { width: 340, gap: space[24] },
+  column: { width: 320, maxWidth: '100%', alignSelf: 'center' },
   body: { ...text.body, color: color.text.primary },
 }));
