@@ -887,6 +887,16 @@ export function OperationTag({ name }: { name: string }) {
 }
 
 /**
+ * Einstellungsseite in Abschnitten (Daria, 2026-12-02: „Prüfe … woher Inkonsistenzen kommen“): 40 zwischen den
+ * Abschnitten, dazu die 20 über jeder Überschrift (`FieldGroup heading`). Ein Rahmen für Funktionen, Gruppe,
+ * Benachrichtigungen und Schaufenster, damit keine Seite eigene Abstände erfindet. Schalterzeilen: `SwitchRow`.
+ */
+export const SECTION_GAP = space[40];
+export function SettingsSections({ children }: { children: ReactNode }) {
+  return <View style={styles.sections}>{children}</View>;
+}
+
+/**
  * Abschnitt mit kleiner Überschrift (z. B. „Coins (optional)“, „Notiz“). `large`: etwas größere Überschrift für
  * Seiten aus mehreren Abschnitten (Daria, 2026-11-09). `heading`: Abschnittsüberschrift auf Einstellungsseiten wie
  * Funktionen und Kalender, deutlich größer und mit mehr Luft darüber (Daria, 2026-11-10).
@@ -1100,11 +1110,13 @@ const styles = themed(() => StyleSheet.create({
   circle: { overflow: 'hidden' },
   circleBackdrop: { backgroundColor: KATER_AVATAR_YELLOW },
   group: { gap: space[8] },
+  sections: { gap: SECTION_GAP },
   groupLabel: { ...text.caption, color: color.text.secondary },
   groupLabelLarge: { ...text.label, marginBottom: space[4] },
   // 20 mehr Luft darüber: mit dem Abstand von 40 zwischen den Abschnitten 60, also 50 % mehr (Daria, 2026-11-10)
   // Kiez: Unbounded in Hauptschrift wie die Abschnitte in „Was Du so machst“ (Daria, 2026-11-28)
   // Immer in Textfarbe, auch in Light und Mono (Audit A2, 2026-11-29): Die Überschrift war in Grau das schwächste
   // Element ihres Abschnitts, die Zeilen darunter standen in Schwarz. Nebenschrift bleibt für Nebensachen.
-  groupHeading: { ...text.settingsHeading, color: color.text.primary, marginTop: space[20], marginBottom: space[4] },
+  // Unten 8: Überschrift zur ersten Zeile 8 + 8 + 4 = 20, etwas mehr als zwischen den Zeilen (16, Daria, 2026-12-02)
+  groupHeading: { ...text.settingsHeading, color: color.text.primary, marginTop: space[20], marginBottom: space[8] },
 }));

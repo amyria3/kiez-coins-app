@@ -27,12 +27,12 @@ import { useStore } from '../data/store';
 import { t } from '../data/texts';
 import { PrivateSignalProvider } from '../theme/signal';
 import { themed, color, space, text } from '../theme/tokens';
-import { FieldGroup } from './Content';
+import { FieldGroup, SettingsSections } from './Content';
 import { MODE_OF_TAB, Segments, TAB_OF_MODE, TabsNavigation } from './FeedHeader';
 import { ME_TABS } from './feed/feedConstants';
 import { useCalendarSwitchCount } from './CalendarSettings';
 import { useCrosspostSwitchCount } from './CrosspostSwitches';
-import { Toggle } from './Form';
+import { SWITCH_ROW_PADDING, Toggle } from './Form';
 import { Text } from './T';
 
 /**
@@ -131,7 +131,7 @@ export function FeatureSwitches({ children }: { children?: ReactNode } = {}) {
   };
 
   return (
-    <View style={styles.wrap}>
+    <SettingsSections>
       {shown > 1 ? (
         <FieldGroup heading label="Standard">
           <Text style={[text.caption, { color: color.text.secondary }]}>
@@ -246,14 +246,12 @@ export function FeatureSwitches({ children }: { children?: ReactNode } = {}) {
         })}
       </FieldGroup>
       {children}
-    </View>
+    </SettingsSections>
   );
 }
 
 const styles = themed(() => StyleSheet.create({
-  // Mehr Luft vor jedem Abschnitt, damit sie sich trennen (Daria, 2026-11-09)
-  wrap: { gap: space[32] + space[8] },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space[12], paddingVertical: space[4] },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space[12], paddingVertical: SWITCH_ROW_PADDING },
   texts: { flex: 1, gap: space[2] },
   dim: { opacity: 0.5 },
   // Letzter sichtbarer Modus: bleibt an

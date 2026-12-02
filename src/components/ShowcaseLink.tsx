@@ -55,14 +55,14 @@ export function ShowcaseLink({ group, isFounder }: { group: Group; isFounder: bo
   if (group.showcaseOn === false || !enabled || !loaded) return null;
   if (loadError) {
     return (
-      <FieldGroup label="Schaufenster">
+      <FieldGroup heading label="Schaufenster">
         <Notice variant="warning" message={loadError} />
       </FieldGroup>
     );
   }
   if (showcase) {
     return (
-      <FieldGroup label="Schaufenster">
+      <FieldGroup heading label="Schaufenster">
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t('Schaufenster „{name}“ öffnen', { name: showcase.name })}
@@ -99,7 +99,7 @@ export function ShowcaseLink({ group, isFounder }: { group: Group; isFounder: bo
   };
 
   return (
-    <FieldGroup label="Schaufenster">
+    <FieldGroup heading label="Schaufenster">
       {/* Erklärung als Frage zum Aufklappen, Name und Knopf mit mehr Luft (Daria, 2026-11-10) */}
       <QuestionHint
         question="Was ist ein Schaufenster?"
