@@ -9,6 +9,7 @@
   "1 Post": "1 допис",
   "1 Service": "1 Послуга",
   "1 Termin: {list}": "1 Подія: {list}",
+  "1 anderer Termin": "ще 1 зустріч",
   "1. Auf iPhone und Mac: Tippe oben auf „Im Kalender abonnieren“. Die Kalender-App öffnet sich, damit bist Du fertig. Auf allen anderen Geräten: Kopiere den Abo-Link.": "1. На iPhone та Mac: натисни вгорі «Підписатися в календарі». Відкриється додаток «Календар» — і все готово. На всіх інших пристроях: скопіюй посилання на підписку.",
   "1. Eine Facebook-Seite anlegen oder eine vorhandene nutzen (Facebook › Seiten › Neue Seite).": "1. Створити сторінку у Facebook або скористатися вже існуючою (Facebook › Сторінки › Нова сторінка).",
   "1. Erstelle bei Stripe, SumUp oder PayPal einen Zahlungslink, zum Beispiel für einen Gutschein, einen Kurs oder eine Spende.": "1. Створіть у Stripe, SumUp або PayPal посилання для оплати, наприклад, для подарункового сертифіката, курсу чи пожертви.",
@@ -1733,6 +1734,7 @@
   "{n} Schaufenster": "{n} Вітрина",
   "{n} Vorhaben": "{n} Проєкти",
   "{n} abgesagt": "{n} скасовано",
+  "{n} andere Termine": "ще зустрічей: {n}",
   "{n} ausgeblendete Termine wieder zeigen": "Знову показати приховані події ({n})",
   "{n} ausgesetzt": "виставлено {n}",
   "{n} erledigt": "{n} зроблено",
@@ -1791,7 +1793,5 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "«{title}» зникає з вітрини та у всіх, хто його зберіг.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "«{want}» зникає зі списку і вважається скасованим.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "«{want}» зникає зі списку. У календарі він залишається позначеним як виконаний.",
-  "• Liste": "• Список",
-  "1 anderer Termin": "ще 1 зустріч",
-  "{n} andere Termine": "ще зустрічей: {n}"
+  "• Liste": "• Список"
 }
