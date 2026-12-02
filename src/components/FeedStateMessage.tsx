@@ -16,7 +16,7 @@ const messages: Record<Exclude<FeedState, 'filled' | 'loading'>, { title: string
   },
   error: {
     title: 'Das hat nicht geklappt',
-    body: 'Die Challenges konnten nicht geladen werden. Versuche es gleich noch einmal.',
+    body: 'Die Challenges laden nicht. Das liegt bei uns, nicht an Dir.',
     action: 'Erneut versuchen',
   },
   offline: {

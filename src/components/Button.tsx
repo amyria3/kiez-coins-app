@@ -144,6 +144,9 @@ export function Button({ label: original, onPress: press, onPressIn, variant = '
  * gleich mit angeglichen): Das Icon zählt nicht zur Höhe der Zeile, es steht mittig über ihr und darf in die
  * Polsterung ragen. Seine Breite bleibt Teil der Zeile.
  */
+/** Breite einer Spalte aus Knöpfen am Desktop (Knopfregel, Daria, 2026-12-01). Auch der Fan nimmt sie (Fan.tsx). */
+export const COLUMN_WIDTH = 320;
+
 function IconSlot({ children }: { children: ReactNode }) {
   return (
     <View style={styles.iconSlot}>
@@ -253,14 +256,14 @@ const styles = themed(() => StyleSheet.create({
    * In einer Spalte stehen sie 320 breit an der linken Linie, in einer Reihe nach ihrer Beschriftung, mindestens 200.
    * Die gezeichnete Form verzerrt so nicht mehr. `style` der Seite geht vor.
    */
-  desk: { minWidth: 200, maxWidth: 320 },
+  desk: { minWidth: 200, maxWidth: COLUMN_WIDTH },
   /**
    * Ghost ist reiner Text ohne Form. Am Desktop so breit wie die Beschriftung, wie ein Textlink: In einer festen
    * Mindestbreite stand das Wort mittig in einer unsichtbaren Fläche und schwebte neben der linken Linie
    * (Daria, 01.12.2026, „Zur KiezCoins App“ und „Abmelden“). Die halbe Polsterung gibt in einer Reihe zusammen mit
    * der Lücke den Abstand einer Form; in einer Spalte rückt die Seite den Knopf um sie nach links (`ghostLine`).
    */
-  deskGhost: { maxWidth: 320, paddingHorizontal: space[12] },
+  deskGhost: { maxWidth: COLUMN_WIDTH, paddingHorizontal: space[12] },
   pressed: { opacity: 0.8 },
   disabled: { opacity: 0.5 },
 }));

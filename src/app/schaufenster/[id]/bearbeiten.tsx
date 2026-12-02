@@ -845,7 +845,7 @@ function AddressCheck({
       ) : (
         <Notice
           variant="warning"
-          message="Die Kartensuche antwortet gerade nicht. Versuch es gleich noch mal, oder speichere die Adresse als Text."
+          message="Die Kartensuche antwortet nicht. Das liegt am Kartendienst, nicht an Dir. Speichere die Adresse solange als Text."
           onClose={onClose}
         />
       )}

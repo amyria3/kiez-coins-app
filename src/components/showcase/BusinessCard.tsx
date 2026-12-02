@@ -4,7 +4,6 @@ import { StyleSheet, View } from 'react-native';
 import { t } from '../../data/texts';
 import { themed, color, space, text } from '../../theme/tokens';
 import { Text } from '../T';
-import { useDesktop } from '../../theme/layout';
 import { CARD_FAN_SPACE, CardFanInline, useCardFan, type CardActionsProps, type CardFanState } from './CardActions';
 import { DigitalCard } from './DigitalCard';
 
@@ -34,11 +33,11 @@ type Props = CardActionsProps & {
  * data/cardActions.mjs nach Betrachter:in und Herkunft.
  */
 export function BusinessCard({ notice, wide, teamNote, after, fan, ...actions }: Props) {
-  const { desktop } = useDesktop();
   // Weitergeben ist überall derselbe Fan, am Handy wie am Desktop und auf der Gästeseite (Daria, 02.12.2026: „Es soll
   // nicht 2 oder mehr Elemente mit ähnlicher Funktion oder Aufbau geben“). Ohne festen Fan der Seite steht er hier in
-  // der Seite. Am Desktop beim Öffnen schon aufgefächert: Dort ist Platz, alle Möglichkeiten auf einen Blick zu zeigen.
-  const ownFan = useCardFan(desktop);
+  // der Seite. Überall zu als Ausgangszustand, auch am Desktop (Daria, 02.12.2026: „gern überall geschlossen als
+  // default zustand“).
+  const ownFan = useCardFan();
   const side = (
     <>
       {actions.viewer === 'team' && teamNote !== null ? (
@@ -48,17 +47,8 @@ export function BusinessCard({ notice, wide, teamNote, after, fan, ...actions }:
       ) : null}
       {notice}
       {/* Mit Fan: die gewählte Option samt Hauptknopf hier in der Seite, sonst nur der feste Knopf (CardFanBar) */}
-      {fan ? (
-        <CardFanInline {...actions} fan={fan} />
-      ) : desktop && !wide ? (
-        // Am Desktop unter der Karte: 320 breit und mittig zur Karte, nicht an deren linker Kante (Daria, 02.12.2026:
-        // „Buttons eher zentrieren“)
-        <View style={styles.column}>
-          <CardFanInline {...actions} fan={ownFan} always />
-        </View>
-      ) : (
-        <CardFanInline {...actions} fan={ownFan} always />
-      )}
+      {/* Breite und Lage regelt der Fan: am Desktop 320 und mittig (Daria, 02.12.2026: „Buttons eher zentrieren“) */}
+      {fan ? <CardFanInline {...actions} fan={fan} /> : <CardFanInline {...actions} fan={ownFan} always />}
       {after}
       {fan && !fan.panel ? <View style={{ height: CARD_FAN_SPACE }} /> : null}
     </>
@@ -87,6 +77,5 @@ const styles = themed(() => StyleSheet.create({
   wide: { flexDirection: 'row', alignItems: 'flex-start', gap: space[40] },
   wideCard: { flex: 1, maxWidth: 620 },
   wideSide: { width: 340, gap: space[24] },
-  column: { width: 320, maxWidth: '100%', alignSelf: 'center' },
   body: { ...text.body, color: color.text.primary },
 }));
