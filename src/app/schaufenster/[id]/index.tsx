@@ -291,9 +291,9 @@ function ShowcaseScreen() {
               </View>
             </>
           )}
-          {/* Eine Reihe unter dem Namen (Daria, 01.12.2026: „Still random Position“): Weg zur Liste der eigenen
-              Schaufenster, Folgen, Teilen, Digitale Visitenkarte. Vorher stand Teilen allein unter dem Kurztext. */}
-          <ShowcaseSwitch own={access.team}>
+          {/* Eine Reihe unter dem Namen (Daria, 01.12.2026: „Still random Position“): Folgen, Teilen,
+              Digitale Visitenkarte. Vorher stand Teilen allein unter dem Kurztext. */}
+          <ShowcaseSwitch>
             {/* Weitergeben und Ansehen, für alle gleich gebaut; Verwalten steht nur oben rechts und unten auf der Seite
                 (Daria, 01.12.2026: „Verwalten und Teilen sind zwei verschiedene Tätigkeiten“). „Zur Gruppe“ steht im
                 Menü „Verwalten“ (siehe `manage`). */}

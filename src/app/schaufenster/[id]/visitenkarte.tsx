@@ -9,7 +9,6 @@ import { digitalCardHead } from '../../../data/actions';
 import { SubScreen } from '../../../components/Screen';
 import { PageTabBar } from '../../../components/TabBar';
 import { BusinessCard } from '../../../components/showcase/BusinessCard';
-import { ShowcaseSwitch } from '../../../components/showcase/ShowcaseSwitch';
 import { CardFanBar, useCardFan } from '../../../components/showcase/CardActions';
 import { useDesktop } from '../../../theme/layout';
 import { cardOrigin } from '../../../data/cardActions.mjs';
@@ -121,9 +120,6 @@ function ShowcaseBusinessCard() {
     ) : undefined;
     return (
       <SubScreen title="Digitale Visitenkarte" navigation="back" onLeadingPress={goBack} actions={manage}>
-        {data?.access.team ? (
-          <ShowcaseSwitch own to="cards" />
-        ) : null}
         <Notice
           message={
             data?.access.team && data.showcase.switches.karte === false
