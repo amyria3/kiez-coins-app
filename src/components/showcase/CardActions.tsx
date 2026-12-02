@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { useRouter } from 'expo-router';
@@ -18,7 +18,7 @@ import { themed, color, radius, space, text, withAlpha } from '../../theme/token
 import { usePageGutter } from '../../theme/layout';
 import { TAB_BAR_HEIGHT, tabBarBottom } from '../TabBar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Fan } from '../Fan';
+import { Fan, type FanPanel } from '../Fan';
 import { Button } from '../Button';
 import { Notice, QuestionHint } from '../Content';
 import { CheckOption, EMAIL_FIELD, NAME_FIELD, PHONE_FIELD, TextField } from '../Form';
@@ -29,6 +29,13 @@ import { PlaceField } from './PlaceField';
 import { Text } from '../T';
 
 const isEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
+
+/**
+ * Im Fan steht der Inhalt einer Option schon im Kasten des Knopfs (Fan.tsx). Die Formulare lassen dort ihren eigenen
+ * grauen Rahmen weg, sonst stünde ein Kasten im Kasten.
+ */
+const InFan = createContext(false);
+const usePanelBox = () => (useContext(InFan) ? styles.inFan : styles.panel);
 
 type Panel = 'saveContact' | 'message' | 'addContact' | 'qr' | 'mail' | 'mailSelf';
 
@@ -195,10 +202,13 @@ export function CardActions({ showcase: s, viewer, origin, canBefriend, followin
 /**
  * Fächer der Digitalen Visitenkarte am Handy in der App (Daria, 01.12.2026: „Ich sollte hier unten diesen einen Button
  * sehen, dann aber fächern alle anderen auf, und unter diesem fixiert ist die normale Nav der App“). Welche Knöpfe in
- * welcher Reihenfolge, sagt `cardFan` in data/cardActions.mjs. Drei Teile teilen sich einen Stand:
+ * welcher Reihenfolge, sagt `cardFan` in data/cardActions.mjs. Zwei Teile teilen sich einen Stand:
  * - `useCardFan`: offen oder zu, welche Option aufgeklappt ist, „Link kopiert“.
- * - `CardFanBar`: der feste Knopf über der unteren Leiste und die aufgefächerten Optionen darüber (in `tabBar` der Seite).
- * - `CardPanel`: was eine Option aufklappt (QR-Code, Formulare), im Inhalt unter der Karte (BusinessCard).
+ * - `CardFanBar`: der feste Knopf über der unteren Leiste und die aufgefächerten Optionen darüber (in `tabBar`).
+ * - `CardFanInline`: Ist eine Option gewählt, fügt sich der Fan unter der Karte in die Seite ein: Kasten der Option
+ *   mit ihrer Aufschrift, darunter der Hauptknopf; der feste Knopf ist so lange weg (Daria, 02.12.2026: „die Option
+ *   selbst erscheint in einem anderen Layer, das ist doof“, „ursprünglich überlagert der Button den Screen, fügt sich
+ *   dann aber auf Tap ein“). Vorher stand die Option im Inhalt und der feste Knopf lag über ihr.
  */
 export type CardFanState = {
   open: boolean;
@@ -261,6 +271,8 @@ export function CardFanBar({ fan, showcase: s, viewer, origin, canBefriend, foll
   const bottom = tabBarBottom(insets.bottom) + TAB_BAR_HEIGHT + space[12];
   const close = () => fan.setOpen(false);
   const now = fan.copied ? t('Link kopiert') : label(main);
+  // Mit gewählter Option steht der Fan in der Seite (CardFanInline)
+  if (fan.panel) return null;
   return (
     <>
       {fan.open ? <Pressable style={[StyleSheet.absoluteFill, styles.backdrop]} accessibilityLabel={t('Optionen schließen')} onPress={close} /> : null}
@@ -285,27 +297,53 @@ export function CardFanBar({ fan, showcase: s, viewer, origin, canBefriend, foll
   );
 }
 
-/** Aufgeklappte Option des Fächers, im Inhalt unter der Karte. Zu, solange keine Option gewählt ist. */
-export function CardPanel({ fan, showcase: s, viewer, origin }: FanProps) {
-  const hasContactMail = isEmail(s.email ?? '') || !!s.contactMail;
-  const { codeLink } = cardLinks(s);
-  const panelRef = useRef<View>(null);
-  const close = () => fan.setPanel(null);
+/**
+ * Der Fan mit gewählter Option, eingefügt in die Seite unter der Karte. Die Seite rutscht hoch, bis der Kasten
+ * beginnt. Der Hauptknopf darunter klappt die Option zu und fächert die Knöpfe wieder auf.
+ */
+export function CardFanInline(props: FanProps) {
+  const { fan } = props;
+  const panel = useCardPanel(props);
+  const ref = useRef<View>(null);
   useEffect(() => {
     if (!fan.panel) return;
-    // Immer ab dem Anfang: Unten liegen der feste Knopf und die Leiste über dem Inhalt
-    const timer = setTimeout(() => scrollIntoView(panelRef.current, 'start'), 80);
+    const timer = setTimeout(() => scrollIntoView(ref.current, 'start'), 80);
     return () => clearTimeout(timer);
   }, [fan.panel]);
+  if (!panel) return null;
+  const hasContactMail = isEmail(props.showcase.email ?? '') || !!props.showcase.contactMail;
+  const main = cardFan({ viewer: props.viewer, origin: props.origin, hasContactMail, canBefriend: props.canBefriend, following: props.following }).main;
+  const label = t(cardActionTemplate(main, { viewer: props.viewer, origin: props.origin }), { name: props.showcase.name });
+  return (
+    <View ref={ref} collapsable={false}>
+      <Fan
+        label={label}
+        open={false}
+        panel={panel}
+        onToggle={() => {
+          fan.setPanel(null);
+          fan.setOpen(true);
+        }}
+        items={[]}
+      />
+    </View>
+  );
+}
+
+/** Was die gewählte Option des Fächers aufklappt, als Kasten im Fan. Ohne gewählte Option `null`. */
+function useCardPanel({ fan, showcase: s, viewer, origin }: Omit<FanProps, 'canBefriend' | 'following' | 'busy'>): FanPanel | null {
+  const hasContactMail = isEmail(s.email ?? '') || !!s.contactMail;
+  const { codeLink } = cardLinks(s);
+  const close = () => fan.setPanel(null);
   const label = (id: Panel) => t(cardActionTemplate(id, { viewer, origin }), { name: s.name });
-  // Mail: Nach dem Senden klappt das Formular zu und die Bestätigung bleibt unter seinem Knopf stehen
+  // Mail: Nach dem Senden klappt das Formular zu und die Bestätigung bleibt im Kasten stehen
   const [mailOpen, setMailOpen] = useState(true);
   useEffect(() => setMailOpen(true), [fan.panel]);
   const body = (() => {
     switch (fan.panel) {
       case 'qr':
         return (
-          <View style={styles.panel}>
+          <View style={styles.inFan}>
             <Text style={styles.body}>
               {viewer === 'team' && hasContactMail
                 ? t('Die andere Person scannt den QR-Code mit der Kamera. Sie speichert Eure Digitale Visitenkarte und kann Euch ihren Kontakt senden.')
@@ -330,6 +368,8 @@ export function CardPanel({ fan, showcase: s, viewer, origin }: FanProps) {
             intro={fan.panel === 'mail' ? 'Sendet Eure Digitale Visitenkarte per Mail an die Adresse, die Du einträgst. Auf diesem Handy wird kein Kontakt gespeichert.' : undefined}
             open={mailOpen}
             onOpenChange={setMailOpen}
+            inBox
+            onCancel={close}
             team={fan.panel === 'mail'}
             self={fan.panel === 'mailSelf'}
           />
@@ -338,12 +378,8 @@ export function CardPanel({ fan, showcase: s, viewer, origin }: FanProps) {
         return null;
     }
   })();
-  if (!body) return null;
-  return (
-    <View ref={panelRef} collapsable={false}>
-      {body}
-    </View>
-  );
+  if (!fan.panel || !body) return null;
+  return { key: fan.panel, label: label(fan.panel), content: <InFan.Provider value>{body}</InFan.Provider>, onClose: close };
 }
 
 const CONTACT_MESSAGES: Record<Exclude<ContactResult, 'ok' | 'card_failed'>, string> = {
@@ -364,6 +400,7 @@ const CONTACT_MESSAGES: Record<Exclude<ContactResult, 'ok' | 'card_failed'>, str
  * Nach dem QR-Code der Karte fragt das Formular zusätzlich nach dem Ort der Begegnung.
  */
 function MessageForm({ showcase: s, met, onCancel }: { showcase: Showcase; met: boolean; onCancel: () => void }) {
+  const box = usePanelBox();
   const router = useRouter();
   const { profile } = useStore();
   const [name, setName] = useState(profile.handle ?? '');
@@ -399,7 +436,7 @@ function MessageForm({ showcase: s, met, onCancel }: { showcase: Showcase; met: 
   };
 
   return (
-    <View style={styles.panel}>
+    <View style={box}>
       <Text style={styles.body}>{t('{name} erhält Deine Nachricht per Mail und kann Dir antworten. Du erhältst eine Kopie mit der Digitalen Visitenkarte.', { name: s.name })}</Text>
       <TextField label="Name" value={name} onChangeText={setName} maxLength={80} autoFocus {...NAME_FIELD} />
       <TextField label="Mail-Adresse" value={email} onChangeText={setEmail} maxLength={254} {...EMAIL_FIELD} />
@@ -429,6 +466,7 @@ function MessageForm({ showcase: s, met, onCancel }: { showcase: Showcase; met: 
  * Wessen Kontakt gemeint ist, sagt ein Satz oben und die Frage unten (Daria, 2026-11-23: „wessen Kontakt?“).
  */
 function ManualContact({ showcase, onCancel }: { showcase: Showcase; onCancel: () => void }) {
+  const box = usePanelBox();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [place, setPlace] = useState('');
@@ -445,7 +483,7 @@ function ManualContact({ showcase, onCancel }: { showcase: Showcase; onCancel: (
 
   if (Platform.OS !== 'web') {
     return (
-      <View style={styles.panel}>
+      <View style={box}>
         <Button
           label="Im Browser öffnen"
           variant="secondary"
@@ -486,7 +524,7 @@ function ManualContact({ showcase, onCancel }: { showcase: Showcase; onCancel: (
   };
 
   return (
-    <View style={styles.panel}>
+    <View style={box}>
       <Text style={styles.body}>{t('Speichert den Kontakt der Person auf diesem Handy und sendet ihr Eure Digitale Visitenkarte per Mail. Gut, wenn jemand ohne Handy vor Dir steht.')}</Text>
       <TextField label="Name" value={name} onChangeText={setName} maxLength={80} autoFocus {...NAME_FIELD} />
       <TextField label="Mail-Adresse" value={email} onChangeText={setEmail} maxLength={254} {...EMAIL_FIELD} />
@@ -526,6 +564,7 @@ function ManualContact({ showcase, onCancel }: { showcase: Showcase; onCancel: (
  * in die vCard des Schaufensters (data/vcard.mjs). Die Datei entsteht auf dem Gerät, KiezCoins speichert nichts davon.
  */
 function SaveContact({ showcase: s, met, onCancel }: { showcase: Showcase; met: boolean; onCancel: () => void }) {
+  const box = usePanelBox();
   const [place, setPlace] = useState('');
   const [note, setNote] = useState('');
   const [done, setDone] = useState(false);
@@ -537,7 +576,7 @@ function SaveContact({ showcase: s, met, onCancel }: { showcase: Showcase; met: 
   };
 
   return (
-    <View style={styles.panel}>
+    <View style={box}>
       <Text style={styles.body}>{t(met ? 'Ort und Notiz werden im Kontakt gespeichert.' : 'Die Notiz wird im Kontakt gespeichert.')}</Text>
       {met ? <PlaceField value={place} onChange={setPlace} autoFocus /> : null}
       <TextField label="Notiz für Dich" value={note} onChangeText={setNote} multiline maxLength={500} helperText="Optional" autoFocus={!met} />
@@ -556,10 +595,13 @@ const styles = themed(() => StyleSheet.create({
   list: { gap: space[12] },
   // Fester Knopf über der unteren Leiste, die Einträge fächern nach oben auf
   fan: { position: 'absolute' },
+  fanPanel: { flex: 1 },
   // Fast deckend: Die Seite darunter darf nicht durch die Form scheinen
   backdrop: { backgroundColor: withAlpha(color.bg.screen, 0.96) },
   item: { gap: space[12] },
   panel: { gap: space[16], padding: space[16], borderRadius: radius.md, backgroundColor: color.bg.surface },
+  // Im Kasten des Fans: ohne eigenen Rahmen, der Kasten gibt Rand und Abstand
+  inFan: { gap: space[16] },
   body: { ...text.body, color: color.text.primary },
   link: { ...text.caption, color: color.text.primary, textDecorationLine: 'underline' },
   meta: { ...text.caption, color: color.text.secondary },
