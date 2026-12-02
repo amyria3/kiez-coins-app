@@ -165,6 +165,8 @@ const styles = themed(() => StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: color.bg.screen, ...groundStyle,
+    // Über dem Inhalt darunter, damit ein offener Mini-Fan hinter dem Titel nicht vom Inhalt verdeckt wird
+    zIndex: 10,
   },
   titleBlock: { flex: 1, alignItems: 'center' },
   // Zeile 1 des Desktop-Rasters: 48 px hoch ab 28 px, darunter 48 px bis zum Inhalt (ROW_TWO in DesktopNav.tsx)

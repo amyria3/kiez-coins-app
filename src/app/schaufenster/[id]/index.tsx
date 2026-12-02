@@ -12,6 +12,8 @@ import { SubScreen } from '../../../components/Screen';
 import { AddSlot } from '../../../components/AddSlot';
 import { ShowcaseSwitch } from '../../../components/showcase/ShowcaseSwitch';
 import { Pill } from '../../../components/Pill';
+import { Fan } from '../../../components/Fan';
+import * as Clipboard from 'expo-clipboard';
 import { ActionSet, resolveActions, type ActionItem } from '../../../components/ActionMenu';
 import { showcaseHead } from '../../../data/actions';
 import { ShowcaseEventCard } from '../../../components/ShowcaseEventCard';
@@ -83,6 +85,9 @@ function ShowcaseScreen() {
   const [data, setData] = useState<{ showcase: Showcase; access: ShowcaseAccess } | null | undefined>(undefined);
   const [entries, setEntries] = useState<ShowcaseEntry[]>([]);
   const [busy, setBusy] = useState(false);
+  // Mini-Fan „Teilen“ hinter dem Titel: zu als Ausgang (Daria, 02.12.2026), kurz „Link kopiert“ als Rückmeldung
+  const [shareOpen, setShareOpen] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   const reload = useCallback(() => {
     loadShowcase(id, currentUserId).then((d) => {
@@ -251,7 +256,32 @@ function ShowcaseScreen() {
           variant="back"
           onLeadingPress={goBack}
           // „Teilen“ direkt hinter dem Titel (Daria, 02.12.2026: „Teilen Button bitte hier“)
-          afterTitle={share ? <Pill small label={share.label} onPress={share.onPress} /> : undefined}
+          // Als Mini-Fan wie das Teilen der Visitenkarte und das Einladen (Daria, 02.12.2026: „Teilen hier inkonsistent,
+          // also brauchen wir einen Mini-Fan für dieses Format“)
+          afterTitle={
+            share && link ? (
+              <Fan
+                size="mini"
+                label={copied ? t('Link kopiert') : t(share.label)}
+                open={shareOpen}
+                onToggle={() => setShareOpen((o) => !o)}
+                items={[
+                  { key: 'share', label: t('Über andere Apps teilen'), onPress: () => (setShareOpen(false), share.onPress()) },
+                  {
+                    key: 'copy',
+                    label: t('Link kopieren'),
+                    onPress: () => {
+                      setShareOpen(false);
+                      Clipboard.setStringAsync(link).then(() => {
+                        setCopied(true);
+                        setTimeout(() => setCopied(false), 1500);
+                      });
+                    },
+                  },
+                ]}
+              />
+            ) : undefined
+          }
           trailing={manage.length ? <ActionSet ink={color.text.primary} items={manage} label="Schaufenster verwalten" editLabel="Alle Inhalte bearbeiten" style={styles.headActions} /> : undefined}
         />
       }
