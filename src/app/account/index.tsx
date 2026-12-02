@@ -165,6 +165,18 @@ export default function Account() {
       onPress={() => router.push('/schaufenster/alle')}
     />
   );
+  // Die übrigen Visitenkarten unter den Schaufenstern (Daria, 02.12.2026: „My other business cards under my showcases“):
+  // Karten zu einer Gruppe, mit oder ohne Schaufenster, und die Karten der Schaufenster, die Du mit pflegst. Die Zeile
+  // führt zur Liste „Deine Visitenkarten“; die persönliche Karte steht oben unter „So sehen Dich andere“.
+  const cardsRow = (
+    <NavGroupRow
+      title="Meine anderen Visitenkarten"
+      description="Zu Gruppen und Schaufenstern"
+      leading={<Icon name="business-card" size={ROW_ICON} color={color.accountCards.ink} />}
+      background={color.accountCards.showcase}
+      onPress={() => router.push('/visitenkarten')}
+    />
+  );
 
   return (
     <SubScreen
@@ -282,9 +294,15 @@ export default function Account() {
           {/* Die Verwaltung des Schaufensters steht auch am Desktop im Menü: „Schaufenster“ in der Seitenleiste zeigt das
               Schaufenster selbst (Daria, 01.12.2026) */}
           {showcase && oneGroup ? showcaseRow : null}
+          {showcase && oneGroup ? cardsRow : null}
         </NavGroup>
         {/* „Schaufenster“, wenn Schaufenster für die Person freigeschaltet ist (Daria, 2026-11-10) */}
-        {showcase && !oneGroup ? <NavGroup>{showcaseRow}</NavGroup> : null}
+        {showcase && !oneGroup ? (
+          <NavGroup>
+            {showcaseRow}
+            {cardsRow}
+          </NavGroup>
+        ) : null}
       </FieldGroup>
       <FieldGroup heading label="App">
         <NavGroup>
