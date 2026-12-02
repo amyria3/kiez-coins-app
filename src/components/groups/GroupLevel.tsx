@@ -96,6 +96,9 @@ export function GroupLevelSection({ group, isFounder }: { group: Group; isFounde
           <View style={styles.status}>
             <Text style={styles.statusLabel}>{VISIBILITY_LABELS[level]}</Text>
             <Text style={styles.note}>{LEVEL_TEXT[level] + cardHint}</Text>
+            {/* Ohne Auswahl der Grund (Daria, 02.12.2026: „Hier ist sie switch ja gar net“, Regel wege-symmetrisch):
+                Die Stufe stellt nur die Initiator:in ein (set_group_visibility). */}
+            {!isFounder ? <Text style={styles.note}>{t('Die Stufe stellt die Initiator:in der Gruppe ein.')}</Text> : null}
           </View>
         )}
         {error ? <Notice variant="warning" message={error} onClose={() => setError(null)} /> : null}

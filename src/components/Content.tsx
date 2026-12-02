@@ -3,7 +3,7 @@ import { AccessibilityInfo, Animated, Easing, Platform, Pressable, StyleSheet, V
 import { Image } from 'expo-image';
 import { Text } from './T';
 
-import { themed, bubbles, color, radius, space, stroke, text, withAlpha } from '../theme/tokens';
+import { themed, bubbles, color, pair, radius, space, stroke, text, withAlpha } from '../theme/tokens';
 import { useColumnGap } from '../theme/layout';
 import { isRtl, t as translate, useTexts } from '../data/texts';
 import { openLink } from '../lib/places';
@@ -885,6 +885,17 @@ export function OperationTag({ name }: { name: string }) {
     </View>
   );
 }
+
+/**
+ * Label und Wert nebeneinander, als Regel für alle solchen Zeilen (Daria, 02.12.2026): Die Zeile bricht um (flex-wrap),
+ * sobald neben dem Label weniger als `pair.valueMin` für den Wert bleibt. Dann steht der Wert unter dem Label. Ein Wort
+ * bricht so nie mitten drin. `row` an die Zeile, `label` ans Label (behält seine Breite), `value` an die Zelle des Werts.
+ */
+export const pairStyles = themed(() => StyleSheet.create({
+  row: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space[16], rowGap: space[4] },
+  label: { flexShrink: 0 },
+  value: { flexGrow: 1, flexShrink: 1, flexBasis: pair.valueMin, minWidth: 0 },
+}));
 
 /**
  * Einstellungsseite in Abschnitten (Daria, 2026-12-02: „Prüfe … woher Inkonsistenzen kommen“): 40 zwischen den
