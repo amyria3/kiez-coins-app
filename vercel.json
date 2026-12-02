@@ -91,6 +91,10 @@
       "destination": "/api/s?karte=:key&format=vcf"
     },
     {
+      "source": "/karte/:slug",
+      "destination": "/api/s?offen=:slug"
+    },
+    {
       "source": "/k/:key",
       "destination": "/api/s?karte=:key"
     },
