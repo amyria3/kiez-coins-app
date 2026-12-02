@@ -14,11 +14,11 @@ import { showcaseVcard } from '../../data/vcard.mjs';
 import { contactFileName, contactVcard } from '../../lib/contactCard';
 import { saveVcard } from '../../lib/saveVcard';
 import { shareLink } from '../../lib/share';
-import { themed, color, radius, size, space, text, withAlpha } from '../../theme/tokens';
+import { themed, color, radius, space, text, withAlpha } from '../../theme/tokens';
 import { usePageGutter } from '../../theme/layout';
 import { TAB_BAR_HEIGHT, tabBarBottom } from '../TabBar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Fan } from '../Fan';
+import { ButtonStack } from '../ButtonStack';
 import { Button } from '../Button';
 import { Notice, QuestionHint } from '../Content';
 import { CheckOption, EMAIL_FIELD, NAME_FIELD, PHONE_FIELD, TextField } from '../Form';
@@ -217,7 +217,7 @@ export function useCardFan(): CardFanState {
 }
 
 /** Platz unter dem Inhalt für den festen Knopf über der Leiste */
-export const CARD_FAN_SPACE = size.touchTarget + space[12];
+export const CARD_FAN_SPACE = 52 + space[12];
 
 type FanProps = Props & { fan: CardFanState };
 
@@ -265,13 +265,12 @@ export function CardFanBar({ fan, showcase: s, viewer, origin, canBefriend, foll
     <>
       {fan.open ? <Pressable style={[StyleSheet.absoluteFill, styles.backdrop]} accessibilityLabel={t('Optionen schließen')} onPress={close} /> : null}
       <View style={[styles.fan, { bottom, left: gutter, right: gutter }]} pointerEvents="box-none">
-        <Fan
-          direction="up"
+        {/* Hauptknopf „Digitale Visitenkarte teilen“, die übrigen fahren dahinter hervor (ButtonStack, Daria, 02.12.2026) */}
+        <ButtonStack
+          label={now}
           open={fan.open}
           onToggle={() => (fan.copied ? undefined : fan.setOpen(!fan.open))}
-          showLabel={now}
-          closeLabel={now}
-          options={list.map((id) => ({
+          items={list.map((id) => ({
             key: id,
             label: label(id),
             busy: busy && (id === 'follow' || id === 'befriend'),
