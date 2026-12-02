@@ -1483,6 +1483,21 @@ const klartextFont: typeof kiezFont = {
 };
 export const font: typeof kiezFont = live(() => (appLook.isKlartext ? klartextFont : kiezFont));
 
+/**
+ * Schrift für einen Eigennamen in einem festen Satz, z. B. „Deine {name} Visitenkarte“ (Daria, 02.12.2026: „wäre kursiv
+ * hier möglich?“). Der Name setzt sich vom festen Wort ab, damit die Zeile auch bei langen Namen lesbar bleibt. Karla
+ * hat echte Kursivschnitte, die nimmt sie. Space Grotesk (Klartext) hat keinen, eine schräg gerechnete Schrift kommt
+ * nicht in Frage; dort hebt Medium den Namen hervor, wie überall in Klartext.
+ */
+const karlaItalic: Record<string, string> = {
+  Karla_300Light: 'Karla_300Light_Italic',
+  Karla_400Regular: 'Karla_400Regular_Italic',
+};
+export function nameFont(family: string): string {
+  if (appLook.isKlartext) return font.medium;
+  return karlaItalic[family] ?? family;
+}
+
 // Schriftskala
 /**
  * Alle Schriftgrößen der App stammen aus dieser Skala (Daria, 2026-11-28: „Hierarchien nicht klar. Größenverhältnis

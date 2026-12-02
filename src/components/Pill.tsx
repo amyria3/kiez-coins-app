@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { t } from '../data/texts';
-import { themed, color, fields, shapes, size, space, text } from '../theme/tokens';
+import { themed, color, fields, nameFont, shapes, size, space, text } from '../theme/tokens';
 import { HandOutline } from './HandOutline';
 import { Icon, type IconName } from './icons/Icon';
 import { Text } from './T';
@@ -93,7 +93,7 @@ export function Pill({
           </Text>
         ) : null}
         {name ? (
-          <Text noTranslate numberOfLines={1} style={[textStyle, styles.name]}>
+          <Text noTranslate numberOfLines={1} style={[textStyle, styles.name, small && styles.nameSmall]}>
             {name}
           </Text>
         ) : null}
@@ -138,7 +138,9 @@ const styles = themed(() => StyleSheet.create({
   pillBlock: { alignSelf: 'stretch', justifyContent: 'center' },
   text: { ...text.body, flexShrink: 1 },
   textSmall: { ...text.bodySm },
-  name: { flexShrink: 1, minWidth: 0 },
+  // Der Name setzt sich vom festen Wort ab: kursiv in Karla, Medium in Klartext (`nameFont`)
+  name: { flexShrink: 1, minWidth: 0, fontFamily: nameFont(text.body.fontFamily) },
+  nameSmall: { fontFamily: nameFont(text.bodySm.fontFamily) },
   // Mit `name` behalten die Worte davor und danach ihre volle Breite und brechen nie um; gekürzt wird nur der Name
   // (Daria, 02.12.2026: „Mehr truncate, Titel nur verfügbaren Platz geben“, Raumregel)
   fixed: { flexShrink: 0 },

@@ -6,7 +6,7 @@ import { myEdensteine } from '../data/groups';
 import { useStore } from '../data/store';
 import type { Group } from '../data/types';
 import { t } from '../data/texts';
-import { themed, color, markerShape, size, space, text, withAlpha } from '../theme/tokens';
+import { themed, color, markerShape, nameFont, size, space, text, withAlpha } from '../theme/tokens';
 import { LivingCrystal } from './icons/Brand';
 import { PageHead, type PageMotif } from './Screen';
 import { HoverFill } from './HoverFill';
@@ -230,7 +230,8 @@ export function GroupSortList({ groups, onMove }: SortProps) {
 /** Ein Feld unter dem Namen im Fokus: Beschriftung, Wert, Anteil an der Breite */
 export type IndexFact = { label: string; value: ReactNode; share: number };
 /** Ein Weg im Fokus: Zeile mit Zeichen, Wort und Pfeil */
-export type IndexWay = { label: string; icon: ReactNode; onPress: () => void; accessibilityLabel?: string };
+/** `name`: Eigenname, steht im übersetzten `label` als `{name}` und wird abgesetzt (`nameFont`) */
+export type IndexWay = { label: string; name?: string; icon: ReactNode; onPress: () => void; accessibilityLabel?: string };
 
 /** Was zu einem Eintrag gehört: Schaufenster, Gruppe, Visitenkarte, jeweils mit Namen und Weg dorthin */
 type Kin = { name: string; onPress: () => void };
@@ -251,19 +252,37 @@ export type KinWays = {
  * trägt den Namen, Verwandtes steht mit darin, immer in derselben Reihenfolge: Schaufenster, Gruppe, Visitenkarte,
  * zuletzt Verwalten.
  */
+/**
+ * Beschriftung eines Wegs. Der Eigenname steht abgesetzt im Satz (Daria, 02.12.2026: „wäre kursiv hier möglich?“), damit
+ * lange Namen das feste Wort nicht verschlucken. Ein einziger Text, damit die Zeile wie bisher umbricht.
+ */
+function WayText({ label, name }: { label: string; name?: string }) {
+  if (!name) return <Text style={styles.wayText} noTranslate>{label}</Text>;
+  const at = label.indexOf('{name}');
+  if (at < 0) return <Text style={styles.wayText} noTranslate>{label}</Text>;
+  return (
+    <Text style={styles.wayText} noTranslate>
+      {label.slice(0, at)}
+      <Text style={styles.wayName} noTranslate>{name}</Text>
+      {label.slice(at + '{name}'.length)}
+    </Text>
+  );
+}
+
 export function kinWays({ kind, showcase, group, card, manage }: KinWays): IndexWay[] {
   const icon = (name: 'village' | 'business-card' | 'settings') => <Icon name={name} size={size.icon} color={color.text.primary} />;
   const ways: IndexWay[] = [];
-  if (showcase) ways.push({ label: t('Dein {name} Schaufenster', { name: showcase.name }), icon: icon('village'), onPress: showcase.onPress });
-  if (group) ways.push({ label: t('Deine {name} Gruppe', { name: group.name }), icon: <FeedSign />, onPress: group.onPress });
-  if (card) ways.push({ label: t('Deine {name} Visitenkarte', { name: card.name }), icon: icon('business-card'), onPress: card.onPress });
+  if (showcase) ways.push({ label: t('Dein {name} Schaufenster'), name: showcase.name, icon: icon('village'), onPress: showcase.onPress });
+  if (group) ways.push({ label: t('Deine {name} Gruppe'), name: group.name, icon: <FeedSign />, onPress: group.onPress });
+  if (card) ways.push({ label: t('Deine {name} Visitenkarte'), name: card.name, icon: icon('business-card'), onPress: card.onPress });
   ways.push({
     label:
       kind === 'showcase'
-        ? t('Dein {name} Schaufenster verwalten', { name: manage.name })
+        ? t('Dein {name} Schaufenster verwalten')
         : kind === 'group'
-          ? t('Deine {name} Gruppe verwalten', { name: manage.name })
-          : t('Deine {name} Visitenkarte verwalten', { name: manage.name }),
+          ? t('Deine {name} Gruppe verwalten')
+          : t('Deine {name} Visitenkarte verwalten'),
+    name: manage.name,
     icon: icon('settings'),
     onPress: manage.onPress,
   });
@@ -435,13 +454,19 @@ export function RegisterIndex({ title, motif, head, noun, items, picked, onPick,
         </View>
         <View style={styles.ways}>
           {ways(at).map((w) => (
-            <Pressable key={w.label} accessibilityRole="button" accessibilityLabel={w.accessibilityLabel} onPress={w.onPress} style={({ pressed }) => [styles.way, pressed && styles.pressed]}>
+            <Pressable
+              key={`${w.label}|${w.name ?? ''}`}
+              accessibilityRole="button"
+              accessibilityLabel={w.accessibilityLabel ?? (w.name ? w.label.replace('{name}', w.name) : undefined)}
+              onPress={w.onPress}
+              style={({ pressed }) => [styles.way, pressed && styles.pressed]}
+            >
               {({ hovered }: { pressed: boolean; hovered?: boolean }) => (
                 <>
                   <HoverFill on={hovered} />
                   {/* Erst die Beschriftung, dann das Icon (Daria, 01.12.2026: „Icon immer nach Label“) */}
                   <View style={styles.wayLabel}>
-                    <Text style={styles.wayText} noTranslate>{w.label}</Text>
+                    <WayText label={w.label} name={w.name} />
                     {w.icon}
                   </View>
                   <Icon name="chevron-right" size={size.icon} color={color.text.primary} />
@@ -570,5 +595,6 @@ const styles = themed(() => {
   wayLabel: { flexDirection: 'row', alignItems: 'center', gap: space[12], flexShrink: 1 },
   // Beide Wörter beginnen auf einer Kante, auch wenn das Zeichen davor breiter ist
   wayText: { ...text.bodyLarge, color: color.text.primary },
+  wayName: { fontFamily: nameFont(text.bodyLarge.fontFamily) },
 });
 });
