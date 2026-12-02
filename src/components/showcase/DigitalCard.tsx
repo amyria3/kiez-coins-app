@@ -160,9 +160,11 @@ export function DigitalCard({ showcase: s, onPress }: { showcase: Showcase; onPr
               {person.role}
             </Text>
           ) : null}
-          {person ? (
+          {/* Karte ohne Schaufenster (personShell): Der Rahmen heißt wie die Person, ihr Name stand dann doppelt
+              (02.12.2026). Nur ein anderer Name, etwa das Schaufenster der gefundenen Karte, steht hier. */}
+          {person && (s.name !== person.name || place) ? (
             <Text noTranslate style={styles.place}>
-              {place ? `${s.name}, ${place}` : s.name}
+              {[s.name !== person.name || !s.standalone ? s.name : '', place].filter(Boolean).join(', ')}
             </Text>
           ) : place ? (
             <Text noTranslate style={styles.place}>
