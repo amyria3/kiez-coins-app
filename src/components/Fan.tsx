@@ -121,7 +121,7 @@ function FanBody({ label, open, onToggle, items, panel, height = BUTTON_H }: Fan
   if (!shown) return <Button label={label} icon="more" expanded={false} onPress={onToggle} style={size} />;
   return (
     <Animated.View
-      style={[styles.list, { opacity: progress.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 1, 1] }) }]}
+      style={[{ opacity: progress.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 1, 1] }) }]}
       pointerEvents={open ? 'auto' : 'none'}
     >
       {/* Die Form des zweitrangigen Knopfs, nach oben gestreckt; die Ecken der Pille liegen unten um „Auswahl zumachen“.
@@ -212,10 +212,16 @@ function FanBox({ panel }: { panel: FanPanel }) {
   );
 }
 
-/** Höhe der Zeilen im Mini-Fan: wie die kleine Pille, die Tippfläche bleibt mit hitSlop 44 */
+/** Höhe der kleinen Pille, die Tippfläche bleibt mit hitSlop 44 */
 const MINI_H = 28;
+/**
+ * Zeilen im offenen Mini-Fan, alle gleich hoch (Daria, 02.12.2026: „Padding in dieser Komponente“): je 4 mehr Luft
+ * über und unter der Schrift als in der Pille. Die Form steht deshalb 4 höher, damit „Auswahl zumachen“ mittig auf der
+ * Pille bleibt. Seitlich 16 wie die Linien, in jeder Zeile gleich viel Luft.
+ */
+const MINI_ROW = MINI_H + space[8];
 /** Geschätzte Breite des offenen Mini-Fans, nur um zu entscheiden, ob er nach links öffnet */
-const MINI_OPEN = 180;
+const MINI_OPEN = 190;
 
 /**
  * Mini-Fan: zu eine kleine gefüllte Pille mit drei Punkten. Offen wird sie zweitrangig und zieht sich nach unten über
@@ -255,7 +261,7 @@ function FanMini({ label, open, onToggle, items }: FanProps) {
       </Pressable>
       {open ? (
         <View ref={reveal} style={[styles.miniOpen, toLeft ? styles.miniOpenLeft : styles.miniOpenRight]}>
-          <HandOutline line={shapes.outlined ? color.accent.outline : shapes.fill} fill={color.bg.screen} width={BOX_LINE} pillHeight={MINI_H} />
+          <HandOutline line={shapes.outlined ? color.accent.outline : shapes.fill} fill={color.bg.screen} width={BOX_LINE} pillHeight={MINI_ROW} />
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={t('Auswahl zumachen')}
@@ -279,7 +285,7 @@ function FanMini({ label, open, onToggle, items }: FanProps) {
                 accessibilityState={{ disabled: !!item.busy }}
                 disabled={item.busy}
                 onPress={item.onPress}
-                style={({ pressed }) => [styles.miniRow, styles.miniItem, (pressed || item.busy) && styles.pressed]}
+                style={({ pressed }) => [styles.miniRow, (pressed || item.busy) && styles.pressed]}
               >
                 <View style={styles.miniDivider} />
                 <Text style={styles.miniRowText} numberOfLines={1}>
@@ -306,7 +312,6 @@ const styles = themed(() => StyleSheet.create({
   column: { width: '100%', maxWidth: COLUMN_WIDTH, alignSelf: 'center' },
   start: { alignSelf: 'flex-start' },
   stack: { gap: GAP },
-  list: { paddingTop: space[4] },
   flip: { transform: [{ scaleY: -1 }] },
   // Zeile wie ein Knopf: gleiche Höhe, Schrift und Farbe, mittig
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space[8], minHeight: BUTTON_H, paddingHorizontal: space[24], paddingVertical: space[12] },
@@ -336,13 +341,11 @@ const styles = themed(() => StyleSheet.create({
   hidden: { opacity: 0 },
   // Sonst schrumpft das Zeichen in der Zeile auf null
   miniIcon: { flexShrink: 0 },
-  miniOpen: { position: 'absolute', top: 0, paddingBottom: space[6] },
+  miniOpen: { position: 'absolute', top: -(MINI_ROW - MINI_H) / 2 },
   miniOpenRight: { left: 0 },
   miniOpenLeft: { right: 0 },
-  miniRow: { flexDirection: 'row', alignItems: 'center', gap: space[6], minHeight: MINI_H, paddingHorizontal: space[12] },
-  // Eine Zeile mehr Luft als die Pille, damit jede Handlung gut zu treffen ist
-  miniItem: { minHeight: MINI_H + space[8] },
+  miniRow: { flexDirection: 'row', alignItems: 'center', gap: space[6], minHeight: MINI_ROW, paddingHorizontal: space[16] },
   miniRowText: { ...text.bodySm, color: color.accent.outline },
-  miniDivider: { position: 'absolute', top: 0, left: space[12], right: space[12], height: stroke.ultraThin, backgroundColor: color.line.hairline },
+  miniDivider: { position: 'absolute', top: 0, left: space[16], right: space[16], height: stroke.ultraThin, backgroundColor: color.line.hairline },
   pressed: { opacity: 0.7 },
 }));
