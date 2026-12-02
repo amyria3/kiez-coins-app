@@ -20,7 +20,8 @@ import { PHONE_PATTERN } from '../../data/digitalCard.mjs';
 import { loadShowcase, useMyShowcases, type Showcase, type TeamCardPerson } from '../../data/showcase';
 import { useStore } from '../../data/store';
 import { PERSON_LINKS_MAX } from '../../data/teamCard.mjs';
-import { deleteCard, loadMyCard, loadMyCards, personShell, savePersonCard, setCardFromShowcase, withPerson } from '../../data/teamCards';
+import { CardOnlyHint } from '../../components/showcase/CardOnlyHint';
+import { deleteCard, loadMyCard, loadMyCards, personShell, savePersonCard, setCardFromShowcase, setPersonCardHidden, withPerson } from '../../data/teamCards';
 import { t } from '../../data/texts';
 import type { ImageSource } from '../../data/types';
 import { feedHref } from '../../lib/feedLink';
@@ -274,6 +275,10 @@ function CardForm({
   // `null`: entfernt; undefined: nie gesetzt
   const [photo, setPhoto] = useState<ImageSource | null | undefined>(card?.photo);
   const [photoCrop, setPhotoCrop] = useState<string>();
+  // Für die Öffentlichkeit ausgeblendet (Regel-Doc V11b, O4); der Teilen-Link zeigt alles
+  const [hidden, setHidden] = useState<('email' | 'phone')[]>(card?.hidden ?? []);
+  const [hiddenLinks, setHiddenLinks] = useState<boolean[]>((card?.links.length ? card.links : ['']).map((l) => !!card?.hiddenLinks?.includes(l)));
+  const [focusedField, setFocusedField] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
 
@@ -321,7 +326,11 @@ function CardForm({
         },
         on,
       );
-      onSaved(saved);
+      // Ausblenden danach, denn es gilt nur für Links, die schon auf der Karte stehen
+      const linksHidden = on ? [] : links.map((l, i) => (hiddenLinks[i] ? l.trim() : '')).filter(Boolean);
+      const wantHidden = on ? [] : hidden;
+      const changed = wantHidden.join() !== (saved.hidden ?? []).join() || linksHidden.join() !== (saved.hiddenLinks ?? []).join();
+      onSaved(changed ? await setPersonCardHidden(saved.id, wantHidden, linksHidden) : saved);
     } catch (error) {
       setFailed((error as Error).message);
     } finally {
@@ -331,6 +340,33 @@ function CardForm({
 
   // Ohne eigene Angabe steht die des Schaufensters auf der Karte; ohne Schaufenster bleibt das Feld einfach leer
   const fromShowcase = (what: string) => (showcase ? t('Leer lassen: Auf der Karte steht {what} von {name}.', { what: t(what), name: showcase.name }) : undefined);
+  // Unter Mail, Telefon und jedem Link derselbe Hinweis mit „ändern“ wie im Schaufenster (CardOnlyHint, O4)
+  const hideHint = (field: 'email' | 'phone', note?: string) => ({
+    helper: (
+      <CardOnlyHint
+        cardOnly={hidden.includes(field)}
+        reach={t('Für alle sichtbar, die Deine Karte finden')}
+        limitedReach={t('Nur über Teilen-Link sichtbar')}
+        note={note}
+        reveal={focusedField === field}
+        onChange={(off) => setHidden((all) => (off ? [...all.filter((f) => f !== field), field] : all.filter((f) => f !== field)))}
+      />
+    ),
+    onFocus: () => setFocusedField(field),
+  });
+  const linkHint = (i: number) => ({
+    helper: (
+      <CardOnlyHint
+        cardOnly={!!hiddenLinks[i]}
+        reach={t('Für alle sichtbar, die Deine Karte finden')}
+        limitedReach={t('Nur über Teilen-Link sichtbar')}
+        note={i === 0 && showcase ? t('Steht vor den Links des Schaufensters.') : undefined}
+        reveal={focusedField === `link-${i}`}
+        onChange={(off) => setHiddenLinks((all) => links.map((_, k) => (k === i ? off : !!all[k])))}
+      />
+    ),
+    onFocus: () => setFocusedField(`link-${i}`),
+  });
 
   return frame(
     <View style={styles.form}>
@@ -413,7 +449,7 @@ function CardForm({
             maxLength={254}
             placeholder="mia@kiezblick.de"
             {...EMAIL_FIELD}
-            helperText={fromShowcase('die Mail')}
+            {...hideHint('email', fromShowcase('die Mail'))}
             error={emailOk ? undefined : t('Bitte eine E-Mail-Adresse wie mia@kiezblick.de eintragen')}
           />
           <TextField
@@ -423,7 +459,7 @@ function CardForm({
             maxLength={30}
             placeholder="0341 123456"
             {...PHONE_FIELD}
-            helperText={fromShowcase('die Nummer')}
+            {...hideHint('phone', fromShowcase('die Nummer'))}
             error={phoneOk ? undefined : t('Bitte nur Ziffern, Leerzeichen und + ( ) / - eintragen')}
           />
           <View style={styles.links}>
@@ -438,12 +474,15 @@ function CardForm({
                 autoCorrect={false}
                 keyboardType="url"
                 placeholder="https://linkedin.com/in/mia"
-                helperText={i === 0 && showcase ? t('Steht vor den Links des Schaufensters.') : undefined}
+                {...linkHint(i)}
                 error={linkOk(l) ? undefined : t('Der Link beginnt mit https://')}
               />
             ))}
             {links.length < PERSON_LINKS_MAX ? (
-              <Button label={t('Weiteren Link hinzufügen')} icon="plus" variant="ghost" onPress={() => setLinks((all) => [...all, ''])} />
+              <Button label={t('Weiteren Link hinzufügen')} icon="plus" variant="ghost" onPress={() => {
+                setLinks((all) => [...all, '']);
+                setHiddenLinks((all) => [...all, false]);
+              }} />
             ) : null}
           </View>
         </View>

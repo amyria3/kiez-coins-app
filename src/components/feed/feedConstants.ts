@@ -1,6 +1,7 @@
 // Konstanten, Reiter und Hilfen des Feeds (aus src/app/feed.tsx, 2026-11-15).
 import type { GestureResponderEvent } from 'react-native';
 import type { ShowcaseHit } from '../../data/showcase';
+import type { CardHit } from '../../data/teamCards';
 import type { Challenge } from '../../data/types';
 import type { FeedTab } from '../FeedHeader';
 
@@ -76,6 +77,6 @@ export type FeedItem =
   | { kind: 'moved'; challenge: Challenge }
   /** Desktop: zwei Posts nebeneinander in der Wand (Daria, 2026-11-28) */
   | { kind: 'pair'; items: ({ kind: 'post'; challenge: Challenge } | { kind: 'moved'; challenge: Challenge })[] }
-  | { kind: 'showcases'; hits: ShowcaseHit[] }
+  | { kind: 'showcases'; hits: ShowcaseHit[]; cards: CardHit[] }
   | { kind: 'searchEmpty' }
   | { kind: 'searchError' };
