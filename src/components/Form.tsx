@@ -514,21 +514,65 @@ function GlassSwitch({ label, value, onValueChange }: { label: string; value: bo
   );
 }
 
-/** Figma „RadioOption“ (Selected?) */
-export function RadioOption({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
+/**
+ * Figma „RadioOption“ (Selected?). `description`: Erklärsatz unter der Bezeichnung, wenn jede Option erklärt werden muss,
+ * etwa die Stufen der Sichtbarkeit (Daria, 02.12.2026: „eher Radiobuttongruppe“ statt Dropdown mit Text darunter).
+ */
+export function RadioOption({
+  label,
+  description,
+  selected,
+  onPress,
+  children,
+}: {
+  label: string;
+  description?: string;
+  selected: boolean;
+  onPress: () => void;
+  /**
+   * Was nur bei dieser Option gilt (Schalter, Fragen, Knöpfe), erscheint direkt unter ihr, solange sie gewählt ist, in
+   * der Spalte ihres Namens. So sieht man, wozu es gehört, wie unter einem eingeschalteten Schalter (SwitchRow).
+   */
+  children?: ReactNode;
+}) {
   const accent = useAccentColor();
   // Linie in der Farbe der Schrift daneben (Daria, 2026-11-29: „unnötiger Unterschied in Farbe“), im Ton des Themes
   const line = { borderColor: useSpaceText().primary };
-  return (
+  const option = (
     <Pressable
       accessibilityRole="radio"
       accessibilityState={{ selected }}
       onPress={onPress}
       style={[styles.radioOption, selected && (shapes.outlined ? { borderColor: accent } : { backgroundColor: shapes.fill })]}
     >
-      <View style={[styles.radio, line, selected && { borderColor: accent }]}>{selected ? <View style={[styles.dot, { backgroundColor: accent }]} /> : null}</View>
-      <Text style={[text.body, styles.flex, { color: color.text.primary }]}>{label}</Text>
+      <View style={[styles.radio, line, selected && { borderColor: accent }, description ? styles.radioTop : null]}>
+        {selected ? <View style={[styles.dot, { backgroundColor: accent }]} /> : null}
+      </View>
+      {description ? (
+        <View style={styles.texts}>
+          <Text style={[text.body, { color: color.text.primary }]}>{label}</Text>
+          <Text style={[text.caption, { color: color.text.secondary }]}>{description}</Text>
+        </View>
+      ) : (
+        <Text style={[text.body, styles.flex, { color: color.text.primary }]}>{label}</Text>
+      )}
     </Pressable>
+  );
+  if (!children || !selected) return option;
+  return (
+    <View style={styles.switchWithContent}>
+      {option}
+      <View style={[styles.switchContent, styles.radioContent]}>{children}</View>
+    </View>
+  );
+}
+
+/** Radiobutton-Gruppe: Optionen untereinander, 8 Abstand wie bei Geschlecht und Meldegrund */
+export function RadioGroup({ children }: { children: ReactNode }) {
+  return (
+    <View accessibilityRole="radiogroup" style={styles.radioGroup}>
+      {children}
+    </View>
   );
 }
 
@@ -990,6 +1034,11 @@ const styles = themed(() => StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  // Mit Erklärsatz steht der Kreis auf Höhe der ersten Zeile, nicht in der Mitte des Textblocks
+  radioTop: { alignSelf: 'flex-start' },
+  radioGroup: { gap: space[8] },
+  // Spalte des Namens: Polster 12 + Kreis 20 + Abstand 12
+  radioContent: { paddingLeft: space[12] + 20 + space[12] },
   dot: { width: 10, height: 10, borderRadius: radius.full },
   checkbox: {
     width: 20,

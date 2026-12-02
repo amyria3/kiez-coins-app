@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Children, Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, Animated, Easing, Platform, Pressable, StyleSheet, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { Image } from 'expo-image';
 import { Text } from './T';
@@ -906,6 +906,7 @@ export function FieldGroup({
   children,
   large,
   heading,
+  blocks,
   open,
   onToggle,
   closedHint,
@@ -914,6 +915,14 @@ export function FieldGroup({
   children: ReactNode;
   large?: boolean;
   heading?: boolean;
+  /**
+   * Abschnitt aus Blöcken statt aus gleichförmigen Zeilen (Daria, 02.12.2026: „zweites Teil-Layout für komplexere
+   * Einstellungsblöcke“). Jedes Kind ist ein Block: eine Zeile samt allem, was an ihr hängt (Frage, Knopf, Feld,
+   * Unter-Schalter). Zwischen den Blöcken steht eine Haarlinie, darüber und darunter je 16 bis zur Schrift. So gilt
+   * überall dieselbe Leiter: 16 zwischen Zeilen, 20 Überschrift zur ersten Zeile, 32 zwischen Blöcken, 40 zwischen
+   * Abschnitten. Ohne Anhänge sieht ein Block aus wie eine Zeile auf „Funktionen“.
+   */
+  blocks?: boolean;
   /** Einklappbar (2026-11-23, Statistik im Schaufenster): mit `onToggle` wird die Überschrift ein Knopf mit Pfeil */
   open?: boolean;
   onToggle?: () => void;
@@ -952,7 +961,16 @@ export function FieldGroup({
       >
         {label}
       </Text>
-      {children}
+      {blocks
+        ? Children.toArray(children)
+            .filter(Boolean)
+            .map((block, i) => (
+              <Fragment key={i}>
+                {i > 0 ? <View style={styles.blockLine} /> : null}
+                {block}
+              </Fragment>
+            ))
+        : children}
     </View>
   );
 }
@@ -1110,6 +1128,8 @@ const styles = themed(() => StyleSheet.create({
   circle: { overflow: 'hidden' },
   circleBackdrop: { backgroundColor: KATER_AVATAR_YELLOW },
   group: { gap: space[8] },
+  // Linie zwischen Blöcken: 8 Abstand der Gruppe + 4 Polster der Zeile + 4 = 16 bis zur Schrift, auf beiden Seiten
+  blockLine: { height: stroke.ultraThin, backgroundColor: color.line.hairline, marginVertical: space[4] },
   sections: { gap: SECTION_GAP },
   groupLabel: { ...text.caption, color: color.text.secondary },
   groupLabelLarge: { ...text.label, marginBottom: space[4] },
