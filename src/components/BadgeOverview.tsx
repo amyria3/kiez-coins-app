@@ -88,7 +88,8 @@ const styles = themed(() => StyleSheet.create({
   sub: { ...text.reading, color: color.text.secondary },
   pressed: { opacity: 0.8 },
   // Geholte Abzeichen als Reihe großer Medaillen (Daria, 2026-11-28), offene als Fortschritts-Karten (2026-11-29)
-  medals: { flexDirection: 'row', flexWrap: 'wrap', columnGap: space[16], rowGap: space[16] },
+  // Mittig mit Luft (Daria, 2026-12-02: „zentrieren und mehr Space (beides)“)
+  medals: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: space[24], rowGap: space[24], paddingVertical: space[16] },
   medal: { width: 104, alignItems: 'center', gap: space[8] },
   medalName: { ...text.label, color: color.text.primary, textAlign: 'center' },
 }));

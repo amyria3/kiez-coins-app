@@ -196,7 +196,7 @@ function Journey() {
               <ShipWaves tint={color.icon.large} />
               <CrownIcon height={21} />
             </View>
-            <Text style={styles.communityText}>Diese Community braucht Dich</Text>
+            <Text style={[styles.communityText, styles.center]}>Diese Community braucht Dich</Text>
           </View>
         )}
 
@@ -291,11 +291,13 @@ const styles = themed(() => StyleSheet.create({
   // Desktop: Überschrift in Zeile 2 des Rasters wie auf allen Seiten, auf der Höhe von „Auf dieser Seite“ (2026-11-29)
   heroDesk: { paddingTop: 2 * space[48] + space[12] },
   // Klartext: Icons stehen mit einem Wortabstand zum Text, nie eingeklemmt (Daria, 2026-11-29)
-  community: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: appLook.isKlartext ? space[6] : 3, rowGap: space[8] },
+  // Mittig und mit Luft darüber und darunter (Daria, 2026-12-02: „zentrieren und mehr Space“)
+  community: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', columnGap: appLook.isKlartext ? space[6] : 3, rowGap: space[8], paddingVertical: space[24] },
   communityIcons: { flexDirection: 'row', alignItems: 'center', gap: space[6] },
   // „Diese Community braucht Dich“ in einer Farbe, Text wie Icons (Daria, 08.11.2026)
   communityText: { ...text.label, color: color.icon.large },
   shrink: { flexShrink: 1 },
+  center: { textAlign: 'center' },
   task: {
     flexDirection: 'row',
     alignItems: 'center',
