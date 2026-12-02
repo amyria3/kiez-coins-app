@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
 
 import { t } from '../data/texts';
-import { themed, color, shapes, space, text } from '../theme/tokens';
+import { themed, color, shapes, space, stroke, text } from '../theme/tokens';
 import { Button } from './Button';
 import { HandOutline } from './HandOutline';
 import { Icon } from './icons/Icon';
@@ -14,9 +14,13 @@ import { Text } from './T';
  * Für wichtige Sätze von Aktionen, zuerst das Teilen der Digitalen Visitenkarte.
  *
  * Zu: nur der gefüllte Hauptknopf mit dem Namen der Handlung und drei Punkten danach (drei Punkte = es gibt mehr an
- * Ort und Stelle). Ein Tipp fährt die übrigen Knöpfe aus: Sie kommen hinter dem Hauptknopf hervor und stellen sich
- * darüber auf, als Spalte zweitrangiger Knöpfe (übereinander, gleiche Breite und Höhe wie der Hauptknopf). Ein zweiter
- * Tipp auf den Hauptknopf fährt sie wieder ein. Solange sie stehen, ist der Hauptknopf zweitrangig und heißt „Auswahl zumachen“.
+ * Ort und Stelle). Offen: Der Hauptknopf wird zweitrangig, heißt „Auswahl zumachen“ mit Kreuz, und seine Form zieht
+ * sich nach oben über die übrigen Handlungen, die als Zeilen in ihr stehen. Das ist der offene Zustand, den Daria am
+ * 01.12.2026 für alles Auffächern festgelegt hat („möglich, dass der Button verformt wird, damit die Liste quasi im
+ * Button ist?“, „dieses Muster müssen wir wiederholen so oft es geht“, PR #771): Was aufgeht, gehört sichtbar zu
+ * seinem Knopf und steht nicht als Spalte gleichrangiger Knöpfe daneben. Beim Bau des gefüllten Hauptknopfs (#777)
+ * ging das verloren und blieb nur im `Dropdown`; hier steht es wieder für jeden Fan. Ein Tipp auf „Auswahl zumachen“
+ * fährt die Form wieder ein (Daria, 02.12.2026: „sonst könnte es sein, dass eine Person zum zweiten Mal drauf drückt“).
  *
  * Anders als `Dropdown` (Auswahl, Liste in der aufgeklappten Pille): Der Fan sind Handlungen als Knöpfe, eher selten
  * (Daria, 02.12.2026: „die Auswahl ist im Grunde ein Drop-down-Menü, Fan ne andere UI-Sache, relativ selten“).
@@ -75,40 +79,59 @@ export function Fan({
     return () => run.stop();
   }, [open, progress]);
 
-  return (
-    <View style={styles.stack} pointerEvents="box-none">
-      {panel ? <FanBox key={panel.key} panel={panel} /> : null}
-      {shown && !panel
-        ? // Oberster zuerst, damit die Spalte von oben nach unten liest; jeder fährt aus der Lage des Hauptknopfs aus
-          [...items].reverse().map((item, r) => {
-            const k = items.length - 1 - r;
-            const distance = (k + 1) * (height + GAP);
-            return (
-              <Animated.View
-                key={item.key}
-                pointerEvents={open ? 'auto' : 'none'}
-                style={{
-                  opacity: progress.interpolate({ inputRange: [0, 0.35, 1], outputRange: [0, 1, 1] }),
-                  transform: [{ translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [distance, 0] }) }],
-                }}
-              >
-                <Button label={item.label} variant="secondary" busy={item.busy} onPress={item.onPress} style={size} />
-              </Animated.View>
-            );
-          })
-        : null}
-      {/* Zuletzt gezeichnet: liegt über den eingefahrenen Knöpfen */}
-      {/* Aufgefächert wird der Hauptknopf zweitrangig und heißt „Auswahl zumachen“ mit Kreuz (Daria, 02.12.2026: „sonst
-          könnte es sein, dass eine Person zum zweiten Mal drauf drückt“, „Auswahl zumachen mit Kreuz“). Zu und mit
-          aufgeklapptem Kasten trägt er den Namen der Handlung. */}
-      <View style={styles.main}>
-        {open && !panel ? (
-          <Button label={t('Auswahl zumachen')} variant="secondary" icon="close" expanded onPress={onToggle} style={size} />
-        ) : (
-          <Button label={label} icon="more" expanded={false} onPress={onToggle} style={size} />
-        )}
+  if (panel) {
+    return (
+      <View style={styles.stack}>
+        <FanBox key={panel.key} panel={panel} />
+        <Button label={label} icon="more" expanded={false} onPress={onToggle} style={size} />
       </View>
-    </View>
+    );
+  }
+  if (!shown) return <Button label={label} icon="more" expanded={false} onPress={onToggle} style={size} />;
+  return (
+    <Animated.View
+      style={[styles.list, { opacity: progress.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 1, 1] }) }]}
+      pointerEvents={open ? 'auto' : 'none'}
+    >
+      {/* Die Form des zweitrangigen Knopfs, nach oben gestreckt; die Ecken der Pille liegen unten um „Auswahl zumachen“.
+          Grund der Seite darin, damit nichts durchscheint; bei Nacht die Fläche als Kontur wie beim Kasten einer Option. */}
+      <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.flip]}>
+        <HandOutline line={shapes.outlined ? color.accent.outline : shapes.fill} fill={color.bg.screen} width={BOX_LINE} pillHeight={height} />
+      </View>
+      <View accessibilityRole="menu">
+        {/* Oberster zuerst, damit die Liste von oben nach unten liest; der erste steht direkt über „Auswahl zumachen“ */}
+        {[...items].reverse().map((item, r) => {
+          const k = items.length - 1 - r;
+          return (
+            <Animated.View
+              key={item.key}
+              style={{ transform: [{ translateY: progress.interpolate({ inputRange: [0, 1], outputRange: [(k + 1) * BUTTON_H * 0.5, 0] }) }] }}
+            >
+              <Pressable
+                accessibilityRole="menuitem"
+                accessibilityState={{ disabled: !!item.busy }}
+                disabled={item.busy}
+                onPress={item.onPress}
+                style={({ pressed }) => [styles.row, (pressed || item.busy) && styles.pressed]}
+              >
+                <Text style={styles.rowText}>{item.label}</Text>
+              </Pressable>
+              <View style={styles.divider} />
+            </Animated.View>
+          );
+        })}
+      </View>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={t('Auswahl zumachen')}
+        accessibilityState={{ expanded: true }}
+        onPress={onToggle}
+        style={({ pressed }) => [styles.row, { minHeight: height }, pressed && styles.pressed]}
+      >
+        <Text style={styles.rowText}>{t('Auswahl zumachen')}</Text>
+        <Icon name="close" size={18} color={color.accent.outline} />
+      </Pressable>
+    </Animated.View>
   );
 }
 
@@ -166,7 +189,13 @@ const BOX_LINE = 1.5;
 
 const styles = themed(() => StyleSheet.create({
   stack: { gap: GAP },
-  main: { zIndex: 1 },
+  list: { paddingTop: space[4] },
+  flip: { transform: [{ scaleY: -1 }] },
+  // Zeile wie ein Knopf: gleiche Höhe, Schrift und Farbe, mittig
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space[8], minHeight: BUTTON_H, paddingHorizontal: space[24], paddingVertical: space[12] },
+  rowText: { ...text.buttonLightOnDark, color: color.accent.outline, textAlign: 'center', flexShrink: 1 },
+  // Linie innerhalb der Form, auf Abstand zum Rand wie im Dropdown
+  divider: { marginHorizontal: space[16], height: stroke.ultraThin, backgroundColor: color.line.hairline },
   box: { minHeight: BUTTON_H },
   // Aufschrift wie im Knopf: gleiche Höhe, Schrift und Farbe, mittig
   head: {
