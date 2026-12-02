@@ -9,7 +9,7 @@ import { ChoiceRow, SWITCH_ROW_PADDING } from '../Form';
 import { SubScreen } from '../Screen';
 import { Text } from '../T';
 import { MAX_MEMBERS } from '../../data/groups';
-import { answerJoin, loadJoinRequests, loadPublicGroup, requestJoin, withdrawJoin, type JoinRequest, type PublicGroup } from '../../data/groupRequests';
+import { answerJoin, loadJoinRequests, loadPublicGroup, requestJoin, requestJoinBlind, withdrawJoin, type JoinRequest, type PublicGroup } from '../../data/groupRequests';
 import { errorText } from '../../data/remote';
 import { loadMyCards } from '../../data/teamCards';
 import { VISIBILITY_LABELS } from '../../data/showcase';
@@ -55,9 +55,10 @@ export function GroupLevelSection({ group, isFounder }: { group: Group; isFounde
       : ' ' + t('Bei „Konspirativ“ wäre Deine Visitenkarte zu dieser Gruppe nicht mehr erreichbar.');
 
   const reload = useCallback(() => {
-    if (isFounder && level === 'invite') loadJoinRequests(group.id).then(setRequests);
+    // Auch konspirative Gruppen bekommen Anfragen, über einen alten Link (Migration 20261202000700)
+    if (isFounder) loadJoinRequests(group.id).then(setRequests);
     else setRequests([]);
-  }, [group.id, isFounder, level]);
+  }, [group.id, isFounder]);
   useFocusEffect(reload);
 
   const choose = async (next: GroupVisibility) => {
@@ -137,6 +138,7 @@ export function GroupFromOutside({ id }: { id: string }) {
   const [group, setGroup] = useState<PublicGroup | null | undefined>(undefined);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [sent, setSent] = useState(false);
 
   const reload = useCallback(() => {
     loadPublicGroup(id).then(setGroup);
@@ -156,10 +158,39 @@ export function GroupFromOutside({ id }: { id: string }) {
   };
 
   if (group === undefined) return <SubScreen title="Gruppe" navigation="back" onLeadingPress={goBack}>{null}</SubScreen>;
-  if (!group || group.member) {
+  if (group?.member) {
     return (
       <SubScreen title="Gruppe" navigation="back" onLeadingPress={goBack}>
         <Notice message="Diese Gruppe gibt es nicht mehr, oder Du bist nicht mehr dabei." />
+      </SubScreen>
+    );
+  }
+  // Konspirativ oder gelöscht (Daria, 02.12.2026): Wir sagen nicht, welches von beiden. „Ja“ schickt die Anfrage; gibt
+  // es die Gruppe, landet sie bei der Gründer:in, sonst passiert still nichts.
+  if (!group) {
+    const ask = () =>
+      act(async () => {
+        await requestJoinBlind(id);
+        setSent(true);
+      });
+    return (
+      <SubScreen title="Gruppe" navigation="back" onLeadingPress={goBack}>
+        <View style={styles.buttons}>
+          <Notice
+            message={
+              sent
+                ? 'Gibt es die Gruppe, liegt Deine Anfrage jetzt bei der Gründer:in. Nimmt sie an, bist Du dabei.'
+                : 'Diese Gruppe existiert nicht mehr oder aber sie ist inzwischen privat. Möchtest Du eine Beitrittsanfrage senden, wenn diese Gruppe existiert?'
+            }
+          />
+          {sent ? null : (
+            <>
+              <Button label="Ja" busy={busy} onPress={ask} />
+              <Button label="Nein" variant="secondary" onPress={goBack} />
+            </>
+          )}
+          {error ? <Notice variant="warning" message={error} onClose={() => setError(null)} /> : null}
+        </View>
       </SubScreen>
     );
   }
