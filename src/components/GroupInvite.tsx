@@ -15,18 +15,19 @@ import { themed, color, text } from '../theme/tokens';
  * Gruppeneinladung in zwei Wegen (Daria, 08.11.2026): Instant-Einladung (QR-Code) zum Scannen vor Ort, darunter Link und Passcode
  * zum Verschicken. Steht auf der Gruppenseite und unter „In die Gruppe einladen“ im Schaufenster. Im leeren Gruppenfeed stehen dieselben Wege als Fan (InviteFan).
  */
-export function GroupInvite({ group }: { group: Group }) {
+/** `heading`: als Abschnitte einer Einstellungsseite (SettingsSections), z. B. auf der Gruppenseite */
+export function GroupInvite({ group, heading }: { group: Group; heading?: boolean }) {
   if (group.members.length >= MAX_MEMBERS) {
     return <Text style={styles.meta}>{t('Die Gruppe ist voll. Mehr als {MAX_MEMBERS} Mitglieder geht nicht.', { MAX_MEMBERS })}</Text>;
   }
   const link = inviteLink(group.inviteCode);
   return (
     <>
-      <FieldGroup label="Instant-Einladung">
+      <FieldGroup heading={heading} label="Instant-Einladung">
         <Text style={styles.meta}>Wer den Code mit der Kamera scannt, kommt direkt zum Beitreten.</Text>
         <InviteQr value={link} label={t('Instant-Einladung zum Scannen')} />
       </FieldGroup>
-      <FieldGroup label="Einladung per Link und Passcode">
+      <FieldGroup heading={heading} label="Einladung per Link und Passcode">
         <CopyField label="Einladungslink" value={link} />
         <CopyField label="Passcode" value={group.inviteCode} />
         <Button label="Einladung teilen" variant="secondary" icon="friends" onPress={() => shareText(inviteMessage(group))} />

@@ -4,8 +4,8 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 
 import { Avatar } from '../../../components/AuthorRow';
 import { Button } from '../../../components/Button';
-import { FieldGroup, Notice } from '../../../components/Content';
-import { SwitchRow, TextField } from '../../../components/Form';
+import { FieldGroup, Notice, SettingsSections } from '../../../components/Content';
+import { SWITCH_ROW_PADDING, SwitchRow, TextField } from '../../../components/Form';
 import { useCallback, useState } from 'react';
 import { GroupInvite } from '../../../components/GroupInvite';
 import { SubScreen } from '../../../components/Screen';
@@ -157,14 +157,12 @@ export default function GroupDetail() {
         />
       }
     >
-      {isFounder ? (
-        <View style={styles.sectionEnd}>
-          <MottoField value={group.motto ?? ''} onSave={(motto) => run(() => groupApi.setMotto(group.id, motto), 'Nicht gespeichert')} />
-        </View>
-      ) : null}
+      {isFounder ? <MottoField value={group.motto ?? ''} onSave={(motto) => run(() => groupApi.setMotto(group.id, motto), 'Nicht gespeichert')} /> : null}
 
+      {/* Abschnitte wie auf „Funktionen“: große Überschriften, 40 dazwischen (SettingsSections, Daria, 2026-12-02) */}
+      <SettingsSections>
       {/* Die Zahl steht als Überschrift über der Liste, nicht noch einmal unter dem Titel (Daria, 2026-12-02) */}
-      <FieldGroup label={t('{members} von {MAX_MEMBERS} Mitgliedern', { members: group.members.length, MAX_MEMBERS })}>
+      <FieldGroup heading label={t('{members} von {MAX_MEMBERS} Mitgliedern', { members: group.members.length, MAX_MEMBERS })}>
         <View style={styles.list}>
           {group.members.map((member) => {
             const user = userOf(member.userId);
@@ -193,7 +191,7 @@ export default function GroupDetail() {
             );
           })}
         </View>
-        <Text style={[styles.note, styles.sectionEnd]}>
+        <Text style={styles.note}>
           {isFounder
             ? 'Tippe ein Mitglied an, um sein Profil zu sehen, es zu entfernen oder ihm Deine Rolle zu geben.'
             : 'Tippe ein Mitglied an, um sein Profil zu sehen und es als Freund:in anzufragen.'}
@@ -203,7 +201,7 @@ export default function GroupDetail() {
       {/* Sichtbarkeit (Daria, 2026-12-01: „kann nicht mal den Status einsehen“): Eine Gruppe ist immer geschlossen, die
           Datenbank lässt nur Mitglieder lesen (Policy „Eigene Gruppen lesen“, 20261021000100). Es gibt nichts zu wählen,
           deshalb steht hier der Stand ohne Schalter, für alle Mitglieder. Das Schaufenster hat seine eigene Einstellung. */}
-      <FieldGroup label="Sichtbarkeit">
+      <FieldGroup heading label="Sichtbarkeit">
         <View style={styles.status}>
           <Text style={styles.statusLabel}>Nur für die Mitglieder sichtbar</Text>
           <Text style={styles.note}>
@@ -213,7 +211,7 @@ export default function GroupDetail() {
       </FieldGroup>
 
       {/* Rangliste nur für die Initiator:in, den Schnellzugriff stellt jedes Mitglied für sich ein */}
-      <FieldGroup label="Gruppeneinstellungen">
+      <FieldGroup heading label="Gruppeneinstellungen">
         {isFounder ? (
           <>
             <SwitchRow
@@ -255,13 +253,14 @@ export default function GroupDetail() {
       {/* Schaufenster, erstmal nur für Moderatorinnen (Daria, 2026-11-10) */}
       <ShowcaseLink group={group} isFounder={isFounder} />
 
-      <GroupInvite group={group} />
+      <GroupInvite heading group={group} />
 
       <Button
         label={isFounder && group.members.length === 1 ? 'Gruppe auflösen' : 'Gruppe verlassen'}
         variant="danger"
         onPress={leave}
       />
+      </SettingsSections>
     </SubScreen>
   );
 }
@@ -372,11 +371,9 @@ const styles = themed(() => StyleSheet.create({
   meta: { ...text.meta, color: color.text.secondary },
   // Sätze stehen in der Schrift des Texts, Mono nur für Angaben wie Zeit, Ort und Zählung (Daria, 2026-11-29)
   note: { ...text.caption, color: color.text.secondary },
-  // Ein Abschnitt endet 12 unter seinem letzten Text, wie nach einem Schalter (SwitchRow paddingVertical): dann stehen
-  // alle Abschnittsüberschriften gleich weit vom Abschnitt davor (Daria, 2026-12-02: „Padding hier anders“)
-  sectionEnd: { marginBottom: space[12] },
   // Stand ohne Schalter: Bezeichnung und Beschreibung wie eine Schalterzeile (SwitchRow in Form.tsx), damit er in
   // derselben Schrift- und Raumsprache steht wie „Rangliste anzeigen“
-  status: { gap: space[2], paddingVertical: space[12] },
+  // Wie eine Schalterzeile ohne Schalter
+  status: { gap: space[2], paddingVertical: SWITCH_ROW_PADDING },
   statusLabel: { ...text.body, color: color.text.primary },
 }));

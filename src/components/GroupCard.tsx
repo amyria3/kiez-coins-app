@@ -54,9 +54,7 @@ function FeedSign({ iconSize = size.icon }: { iconSize?: number }) {
   return (
     <View style={styles.feedIcons}>
       <Icon name="feed" size={iconSize} color={color.text.primary} />
-      <View style={styles.feedHouse}>
-        <Icon name="behausung" size={iconSize} color={color.text.primary} />
-      </View>
+      <Icon name="behausung" size={iconSize} color={color.text.primary} />
     </View>
   );
 }
@@ -169,7 +167,7 @@ export function GroupsHead({
         sorting ? (
           <BadgeButton label="Fertig" icon="check" onPress={onSort} />
         ) : (
-          <BadgeButton label="Reihenfolge ändern" glyph={<SvgXml xml={phXml('list', color.text.primary)} width={14} height={14} accessible={false} />} onPress={onSort} />
+          <BadgeButton label="Reihenfolge ändern" glyph={<SvgXml xml={phXml('list', color.text.primary)} width={14} height={14} />} onPress={onSort} />
         )
       ) : null}
     </View>
@@ -399,8 +397,8 @@ const styles = themed(() => {
   rowHead: { flexDirection: 'row', alignItems: 'flex-start', gap: space[16] },
   links: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[8] },
   // Herz und Haus rücken zusammen, das Wort steht deutlich weiter weg
-  feedIcons: { flexDirection: 'row', alignItems: 'center' },
-  feedHouse: { marginLeft: -space[4] },
+  // Zwei Zeichen nebeneinander mit Lücke, nicht überlappend (Daria, 2026-12-02: „Not enough Spacing, nicht als flex gebaut“)
+  feedIcons: { flexDirection: 'row', alignItems: 'center', gap: space[4] },
   // C: zwei Spalten, getrennt durch eine Linie
   index: { flexDirection: 'row', alignItems: 'stretch', gap: space[48] },
   indexSide: { width: 260 },
