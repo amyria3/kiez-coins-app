@@ -1,13 +1,12 @@
 import { useContext, useState } from 'react';
 import { Animated, Pressable, StyleSheet, View } from 'react-native';
 
-import type { BadgeKind } from '../data/badges';
+import { badgeMeta, type BadgeKind } from '../data/badges';
 import { appLook } from '../theme/look';
-import { themed, color, page, radius, text } from '../theme/tokens';
-import { useColumnGap } from '../theme/layout';
+import { themed, color, space, stroke, text, withAlpha } from '../theme/tokens';
 import { BadgeCardScene } from './BadgeCardScene';
-import { SCENE_FRAME } from './BadgeScene';
 import { HandFrame } from './HandFrame';
+import { KIEZ_BADGE_SVGS } from './icons/badgeSvgs';
 import { ProgressBar } from './ProgressCard';
 import { DayStack } from './routine/stack';
 import { CardVeil, StackHead, useReduceMotion } from './routine/shared';
@@ -30,22 +29,34 @@ export type BadgeStackItem = {
   onPress: () => void;
 };
 
+/** Ecken der Karten und des Bilds: schärfer als die übrigen Karten (Daria, 2026-12-02) */
+const CARD_RADIUS = 4;
+const SCENE_RADIUS = 2;
+/** Kiez: so weit runden die gezeichneten Ecken, verglichen mit den übrigen gezeichneten Karten */
+const CARD_CORNER = 0.35;
+/** Tinte auf der Farbe der Karte: dunkel oder hell, je nachdem, was mehr Kontrast hat */
+const INK_DARK = '#16140F';
+const INK_LIGHT = '#FFFFFF';
+
 export function BadgeStack({ items }: { items: BadgeStackItem[] }) {
-  return <DayStack cards={items.map((item, i) => <BadgeStackCard key={item.kind} item={item} seed={i} />)} />;
+  return <DayStack radius={CARD_RADIUS} cards={items.map((item, i) => <BadgeStackCard key={item.kind} item={item} seed={i} />)} />;
 }
 
-/** Ton der Karte: der helle Ton des Wassers aus der Szene, leicht in die Fläche gemischt */
-function tintOf(kind: BadgeKind): string {
-  return mix(color.bg.surface, SCENE_FRAME[kind], appLook.isDark ? 0.14 : 0.42);
+/**
+ * Farbe der Karte: die Farbe, die Daria dem Kreis des Abzeichens gegeben hat (Daria, 2026-12-02: „der Hintergrund der
+ * jeweiligen Karte in der Farbe die ich der Animation (dem Kreis) gegeben habe“), in jedem Look und auch bei Nacht.
+ */
+function cardColorOf(kind: BadgeKind): string {
+  return KIEZ_BADGE_SVGS[kind]?.color ?? badgeMeta(kind).color;
 }
 
 function BadgeStackCard({ item, seed }: { item: BadgeStackItem; seed: number }) {
-  const g = useColumnGap();
   const veil = useContext(CardVeil);
   const report = useContext(StackHead);
   const still = useReduceMotion();
   const [width, setWidth] = useState(0);
-  const tint = tintOf(item.kind);
+  const fill = cardColorOf(item.kind);
+  const ink = inkOn(fill);
   // Im Stapel zugeklappt ist eine hintere Karte ein leeres Blatt, so hoch wie die vordere: Die Hülle endet dort, Fläche
   // und Rahmen schrumpfen mit (wie die Karten im Kalender)
   return (
@@ -53,41 +64,59 @@ function BadgeStackCard({ item, seed }: { item: BadgeStackItem; seed: number }) 
     <Pressable
       accessibilityRole="button"
       onPress={item.onPress}
-      style={({ pressed }) => [styles.card, { backgroundColor: appLook.isKlartext ? 'transparent' : tint }, veil && styles.shrink, pressed && !veil && styles.pressed]}
+      style={({ pressed }) => [styles.card, { backgroundColor: appLook.isKlartext ? 'transparent' : fill }, veil && styles.shrink, pressed && !veil && styles.pressed]}
     >
-      {/* Kiez: gezeichneter Rahmen, gestrichelt, denn das Abzeichen ist noch offen (Daria, 2026-11-29) */}
-      {appLook.isKlartext ? <HandFrame fill={tint} line={color.text.primary} seed={seed} dashed /> : null}
-      <Animated.View style={[{ padding: g.inset, gap: g.item }, veil ? { opacity: veil.veil } : null]}>
+      {/* Kiez: gezeichneter Rahmen. Die vordere Karte, die man antippt, mit durchgehender Linie, die hinteren sehr dünn
+          wie die Leiste (Daria, 2026-12-02). Die Strichelung für „noch offen“ entfällt hier: Offen sind alle Karten
+          des Stapels, die Linie sagt jetzt, welche vorn liegt. */}
+      {appLook.isKlartext ? (
+        <HandFrame fill={fill} line={color.text.primary} seed={seed} width={veil ? stroke.ultraThin : stroke.primary} corner={CARD_CORNER} />
+      ) : null}
+      <Animated.View style={[styles.body, veil ? { opacity: veil.veil } : null]}>
         {/* Aufgefächert schaut die Karte bis unter den Namen heraus; der Stapel rechnet mit 14 Rand oben */}
-        <View onLayout={(e) => report?.(e.nativeEvent.layout.height + g.inset - 14)}>
-          <Text style={styles.title} numberOfLines={1}>
+        <View onLayout={(e) => report?.(e.nativeEvent.layout.height + PAD - 14)}>
+          <Text style={[styles.title, { color: ink }]} numberOfLines={1}>
             {item.title}
           </Text>
         </View>
         <View onLayout={(e) => setWidth(Math.round(e.nativeEvent.layout.width))}>
-          {width ? <BadgeCardScene kind={item.kind} width={width} radius={page.tileRadius} playing={!veil} still={still} /> : null}
+          {width ? <BadgeCardScene kind={item.kind} width={width} radius={SCENE_RADIUS} playing={!veil} still={still} /> : null}
         </View>
-        <Text style={styles.rule}>{item.rule}</Text>
-        {item.steps ? <ProgressBar have={item.steps.have} need={item.steps.need} id={item.kind} /> : null}
+        <View style={styles.foot}>
+          <Text style={[styles.rule, { color: withAlpha(ink, 0.78) }]}>{item.rule}</Text>
+          {item.steps ? <ProgressBar have={item.steps.have} need={item.steps.need} id={item.kind} ink={ink} /> : null}
+        </View>
       </Animated.View>
     </Pressable>
     </Animated.View>
   );
 }
 
-/** Zwei Farben `#rrggbb` mischen, `t` Anteil von `b` */
-function mix(a: string, b: string, t: number): string {
-  if (!/^#[0-9a-f]{6}$/i.test(a)) return a;
-  const p = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
-  const [x, y] = [p(a), p(b)];
-  return `#${x.map((v, i) => Math.round(v + (y[i] - v) * t).toString(16).padStart(2, '0')).join('')}`;
+/** Dunkle oder helle Tinte, je nachdem, was auf `bg` mehr Kontrast hat (WCAG) */
+function inkOn(bg: string): string {
+  const lum = (hex: string) => {
+    const [r, g, b] = [1, 3, 5].map((i) => {
+      const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+      return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const l = lum(bg);
+  const contrast = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+  return contrast(l, lum(INK_DARK)) >= contrast(l, lum(INK_LIGHT)) ? INK_DARK : INK_LIGHT;
 }
 
+/** Innenabstand der Karte: mehr Luft als die übrigen Karten (Daria, 2026-12-02: „mehr Space“) */
+const PAD = space[24];
+
 const styles = themed(() => StyleSheet.create({
-  card: { borderRadius: radius.md, overflow: appLook.isKlartext ? 'visible' : 'hidden' },
+  card: { borderRadius: CARD_RADIUS, overflow: appLook.isKlartext ? 'visible' : 'hidden' },
   shrink: { flexShrink: 1 },
   pressed: { opacity: 0.85 },
-  title: { ...text.cardTitle, color: color.text.primary },
-  rule: { ...text.reading, color: color.text.secondary },
+  // Name, Bild, Regel mit Balken: je 20 Abstand; Regel und Balken gehören zusammen (12)
+  body: { padding: PAD, gap: space[20] },
+  foot: { gap: space[12] },
+  title: { ...text.cardTitle },
+  rule: { ...text.reading },
 }));
 
