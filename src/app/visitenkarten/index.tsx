@@ -104,6 +104,7 @@ export default function CardList() {
           items={cards.map((e) => ({ id: entryId(e), name: entryName(e) }))}
           picked={picked || entryId(cards[0])}
           onPick={setPicked}
+          onOpen={(id) => { const e = cards.find((x) => entryId(x) === id); if (e) open(e); }}
           facts={(at) => [
             { label: 'Rolle', value: cards[at].person?.role ?? '–', share: 1.2 },
             { label: 'Schaufenster', value: cards[at].showcase.name, share: 1.4 },

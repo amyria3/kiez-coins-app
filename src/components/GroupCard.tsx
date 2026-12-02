@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from './T';
 
 import { myEdensteine } from '../data/groups';
@@ -227,6 +227,13 @@ type RegisterIndexProps = {
   items: { id: string; name: string }[];
   picked: string;
   onPick: (id: string) => void;
+  /**
+   * Öffnet den Eintrag (Gruppe: ihr Feed, Schaufenster: seine Seite). Mit Zeiger wählt dann schon das Überfahren aus und
+   * der Klick öffnet (Daria, 02.12.2026: „Wechsel der dritten Spalte auf Hover, ein Klick aber zum Schaufenster“).
+   * Ohne Zeiger (Tablet, Daria: „Auf Tablets müsste das natürlich angepasst werden“) wählt der erste Tipp aus, der
+   * zweite auf den gewählten Eintrag öffnet. Entscheidend ist der Zeiger, nicht die Breite.
+   */
+  onOpen?: (id: string) => void;
   /** Griff an jeder Zeile: Eintrag von `from` nach `to` verschoben. Ohne: keine Griffe */
   onMove?: (from: number, to: number) => void;
   facts: (at: number) => IndexFact[];
@@ -238,10 +245,17 @@ type RegisterIndexProps = {
  * Gruppen, Schaufenster und Visitenkarten (Daria, 02.12.2026: „dasselbe UI Pattern für Ansicht und Verwaltung … wie
  * Gruppen“).
  */
+/** Echter Zeiger (Maus, Trackpad): nur dann kann Überfahren auswählen */
+function canHover(): boolean {
+  if (Platform.OS !== 'web' || typeof window === 'undefined' || !window.matchMedia) return false;
+  return window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+}
+
 /** Breite der Spalte mit Titel und Verzeichnis, solange das längste Wort hineinpasst */
 const INDEX_SIDE = 260;
 
-export function RegisterIndex({ title, motif, head, noun, items, picked, onPick, onMove, facts, ways }: RegisterIndexProps) {
+export function RegisterIndex({ title, motif, head, noun, items, picked, onPick, onOpen, onMove, facts, ways }: RegisterIndexProps) {
+  const hoverOpens = !!onOpen && canHover();
   const at = Math.max(0, items.findIndex((g) => g.id === picked));
   const current = items[at];
   const shown = facts(at);
@@ -260,7 +274,8 @@ export function RegisterIndex({ title, motif, head, noun, items, picked, onPick,
         <Pressable
           accessibilityRole="tab"
           accessibilityState={{ selected: on }}
-          onPress={() => onPick(g.id)}
+          onPress={() => (onOpen && (hoverOpens || on) ? onOpen(g.id) : onPick(g.id))}
+          onHoverIn={hoverOpens ? () => onPick(g.id) : undefined}
           style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [styles.indexPick, pressed && styles.pressed, hovered && !on && styles.indexItemHover]}
         >
           <IndexLine index={i} name={g.name} on={on} />
@@ -373,6 +388,7 @@ export function GroupIndex({ title, motif, groups, picked, onPick, onFeed, onMan
       items={groups}
       picked={picked}
       onPick={onPick}
+      onOpen={onFeed}
       onMove={onMove}
       facts={(at) => [
         { label: 'Mitglieder', value: <Text style={styles.factValue}>{String(groups[at].members.length)}</Text>, share: FACT_SHARE.members },
