@@ -51,12 +51,14 @@ export default function ShowcaseList() {
     rememberOwnShowcase(id);
     router.push('/schaufenster');
   };
+  const create = <Button label="Neues Schaufenster anlegen" onPress={() => router.push({ pathname: '/schaufenster', params: { neu: '1' } })} />;
   return (
     <SubScreen
       title={indexed ? '' : title}
       navigation="back"
       onLeadingPress={() => goBack()}
-      actions={<Button label="Neues Schaufenster anlegen" onPress={() => router.push({ pathname: '/schaufenster', params: { neu: '1' } })} />}
+      // Breit steht der Knopf in der Spalte des Verzeichnisses (RegisterIndex `actions`)
+      actions={indexed ? undefined : create}
     >
       {list === null ? <ActivityIndicator color={color.text.secondary} /> : null}
       {list && !list.length ? (
@@ -67,6 +69,7 @@ export default function ShowcaseList() {
           title={title}
           head={<GroupsHead count={list.length} noun={noun} />}
           noun="Schaufenster"
+          actions={create}
           items={list}
           picked={picked || list[0].id}
           onPick={setPicked}
