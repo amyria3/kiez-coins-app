@@ -119,6 +119,11 @@ export type TeamCardPerson = {
   links: string[];
   /** Die Gründer:in hat die Karte ausgeschaltet */
   enabled: boolean;
+  /**
+   * Angaben aus dem Schaufenster übernommen und abgeglichen (Daria, 02.12.2026, Migration 20261202000200): Name kommt
+   * vom Schaufenster, Mail, Telefon, Foto und eigene Links bleiben leer, die Karte zeigt dafür die des Schaufensters.
+   */
+  fromShowcase?: boolean;
 };
 
 /**

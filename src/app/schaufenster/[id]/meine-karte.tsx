@@ -1,11 +1,11 @@
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, Alert, StyleSheet, View } from 'react-native';
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 
 import { AvatarCropper } from '../../../components/AvatarCropper';
 import { Button } from '../../../components/Button';
 import { FieldGroup, Notice, SettingsSections } from '../../../components/Content';
-import { choosePhoto, EMAIL_FIELD, NAME_FIELD, PHONE_FIELD, TextField } from '../../../components/Form';
+import { choosePhoto, EMAIL_FIELD, NAME_FIELD, PHONE_FIELD, SwitchRow, TextField } from '../../../components/Form';
 import { SubScreen } from '../../../components/Screen';
 import { PageTabBar } from '../../../components/TabBar';
 import { EditButton } from '../../../components/ShowcaseManage';
@@ -18,7 +18,7 @@ import { PHONE_PATTERN } from '../../../data/digitalCard.mjs';
 import { hasDigitalCard, loadShowcase, type Showcase, type TeamCardPerson } from '../../../data/showcase';
 import { useStore } from '../../../data/store';
 import { isPersonSlug, PERSON_LINKS_MAX, suggestPersonSlug } from '../../../data/teamCard.mjs';
-import { deleteTeamCard, loadOwnTeamCard, saveTeamCard, withPerson } from '../../../data/teamCards';
+import { deleteTeamCard, loadOwnTeamCard, saveTeamCard, setTeamCardFromShowcase, withPerson } from '../../../data/teamCards';
 import { t } from '../../../data/texts';
 import type { ImageSource } from '../../../data/types';
 import { useGoBack } from '../../../lib/goBack';
@@ -145,6 +145,13 @@ function CardForm({
   onSaved: (card: TeamCardPerson) => void;
   onDeleted: () => void;
 }) {
+  const router = useRouter();
+  /**
+   * Angaben aus dem Schaufenster übernehmen (Daria, 02.12.2026: „Beides“, sofort und als Schalter der Entkopplung).
+   * An: Name, Mail, Telefon, Links und Logo kommen aus dem Schaufenster und bleiben abgeglichen, ändern lassen sie sich
+   * nur dort. Aus: Die Daten bleiben stehen und lassen sich frei ändern. Rolle und Kurzname gehören immer der Person.
+   */
+  const [sync, setSync] = useState(card?.fromShowcase ?? false);
   const [form, setForm] = useState<Form>({
     name: card?.name ?? '',
     role: card?.role ?? '',
@@ -164,12 +171,27 @@ function CardForm({
   const set = (key: keyof Form) => (value: string) =>
     setForm((f) => ({ ...f, [key]: value, ...(key === 'name' && !slugTouched ? { slug: suggestPersonSlug(value) } : {}) }));
   const slug = form.slug.trim().toLowerCase();
-  const nameOk = !!form.name.trim();
+  const nameOk = sync || !!form.name.trim();
   const slugOk = isPersonSlug(slug);
-  const emailOk = !form.email.trim() || isEmail(form.email);
-  const phoneOk = !form.phone.trim() || PHONE_PATTERN.test(form.phone.trim());
+  const emailOk = sync || !form.email.trim() || isEmail(form.email);
+  const phoneOk = sync || !form.phone.trim() || PHONE_PATTERN.test(form.phone.trim());
   const linkOk = (l: string) => !l.trim() || /^https:\/\/\S+$/i.test(l.trim());
-  const linksOk = links.every(linkOk);
+  const linksOk = sync || links.every(linkOk);
+
+  const switchSync = (on: boolean) => {
+    setSync(on);
+    if (on) {
+      if (!slugTouched && !form.slug) setForm((f) => ({ ...f, slug: suggestPersonSlug(showcase.name) }));
+      return;
+    }
+    // Aus: Was die Karte eben noch zeigte, bleibt als eigene Angabe stehen (wie in der Datenbank)
+    setForm((f) => ({
+      ...f,
+      name: f.name.trim() ? f.name : showcase.name.slice(0, 60),
+      email: f.email.trim() ? f.email : (showcase.email ?? ''),
+      phone: f.phone.trim() ? f.phone : (showcase.phone ?? ''),
+    }));
+  };
 
   const pickPhoto = () =>
     choosePhoto((p) => setPhotoCrop(uriOf(p)), {
@@ -182,16 +204,19 @@ function CardForm({
     setBusy(true);
     setFailed(null);
     try {
-      const saved = await saveTeamCard(showcase.id, userId, {
+      // Beim Ausschalten zuerst der Schalter, sonst überschriebe der Abgleich die eben eingetragenen Angaben
+      if (card?.fromShowcase && !sync) await setTeamCardFromShowcase(showcase.id, false);
+      let saved = await saveTeamCard(showcase.id, userId, {
         slug,
-        name: form.name,
+        name: sync ? showcase.name.slice(0, 60) : form.name,
         role: form.role,
-        photo: photo ?? undefined,
-        photoPath: photo === null ? undefined : card?.photoPath,
-        email: form.email,
-        phone: form.phone,
-        links: links.map((l) => l.trim()).filter(Boolean),
+        photo: sync ? undefined : (photo ?? undefined),
+        photoPath: sync || photo === null ? undefined : card?.photoPath,
+        email: sync ? '' : form.email,
+        phone: sync ? '' : form.phone,
+        links: sync ? [] : links.map((l) => l.trim()).filter(Boolean),
       });
+      if (sync && !saved.fromShowcase) saved = await setTeamCardFromShowcase(showcase.id, true);
       onSaved(saved);
     } catch (error) {
       setFailed((error as Error).message);
@@ -217,8 +242,38 @@ function CardForm({
       </Text>
       {/* Abschnitte wie auf „Funktionen“ und „Inhalte bearbeiten“ (SettingsSections, Daria, 2026-12-02) */}
       <SettingsSections>
+      <FieldGroup heading label={t('Aus dem Schaufenster')}>
+        <SwitchRow
+          label={t('Angaben übernehmen')}
+          description={
+            sync
+              ? t('Name, Mail, Telefon, Links und Logo kommen aus „{name}“ und bleiben gleich. Ändern kannst Du sie dort.', { name: showcase.name })
+              : t('Aus: Du trägst Deine Angaben selbst ein.')
+          }
+          value={sync}
+          onValueChange={switchSync}
+        >
+          <View style={styles.fields}>
+            <Text style={styles.body}>{[
+                showcase.name,
+                showcase.email,
+                showcase.phone,
+                showcase.links.length === 1 ? t('1 Link') : showcase.links.length ? t('{n} Links', { n: showcase.links.length }) : '',
+              ]
+                .filter(Boolean)
+                .join('\n')}</Text>
+            <Button
+              label={t('Im Schaufenster ändern')}
+              variant="secondary"
+              onPress={() => router.push({ pathname: '/schaufenster/[id]/bearbeiten', params: { id: showcase.id } })}
+            />
+          </View>
+        </SwitchRow>
+      </FieldGroup>
       <FieldGroup heading label={t('Du')}>
         <View style={styles.fields}>
+          {sync ? null : (
+            <>
           <ImageSlot label={t('Foto')} round image={photo ?? undefined} onPress={pickPhoto} onDrop={(p) => setPhotoCrop(uriOf(p))} />
           <Text style={styles.meta}>{t('Ohne Foto steht das Logo des Schaufensters auf der Karte.')}</Text>
           <TextField
@@ -231,9 +286,12 @@ function CardForm({
             helperText={t('Steht so auf der Karte. Dein Deckname in KiezCoins bleibt davon getrennt.')}
             {...NAME_FIELD}
           />
+            </>
+          )}
           <TextField label={t('Rolle')} value={form.role} onChangeText={set('role')} maxLength={60} placeholder={t('Inhaberin, Barista, Vorstand …')} />
         </View>
       </FieldGroup>
+      {sync ? null : (
       <FieldGroup heading label={t('Kontakt')}>
         <View style={styles.fields}>
           <TextField
@@ -278,6 +336,7 @@ function CardForm({
           </View>
         </View>
       </FieldGroup>
+      )}
       <FieldGroup heading label={t('Adresse der Karte')}>
         <TextField
           label={t('Kurzname')}
