@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 
 import { Notice } from './Content';
+import { MAX_MEMBERS } from '../data/groups';
 import { inviteNotice } from '../data/inviteNotice';
 import { groupInvitePreview, type GroupInvitePreview } from '../data/remote';
 import { t } from '../data/texts';
@@ -23,6 +24,6 @@ export function useGroupInvite(code: string | null): GroupInvitePreview | null {
 /** Meldung vom System zum Einladungslink, auf der Startseite und auf „Gruppe beitreten“ gleich (Daria, 02.12.2026). */
 export function GroupInviteNotice({ preview, where }: { preview: GroupInvitePreview | null; where: 'welcome' | 'join' }) {
   if (!preview) return null;
-  const n = inviteNotice(preview, where);
+  const n = inviteNotice(preview, where, MAX_MEMBERS);
   return <Notice variant={n.variant} message={t(n.text, n.params)} />;
 }

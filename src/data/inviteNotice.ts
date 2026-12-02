@@ -11,7 +11,7 @@ import type { GroupInvitePreview } from './remote/friends';
 
 export type InviteNotice = { variant: 'info' | 'warning'; text: string; params?: Record<string, string>; usable: boolean };
 
-export function inviteNotice(preview: GroupInvitePreview, where: 'welcome' | 'join'): InviteNotice {
+export function inviteNotice(preview: GroupInvitePreview, where: 'welcome' | 'join', maxMembers: number): InviteNotice {
   const next = where === 'welcome' ? ' Nach der Anmeldung trittst Du ihr direkt bei.' : '';
   if (preview.state === 'unknown') {
     return {
@@ -28,8 +28,8 @@ export function inviteNotice(preview: GroupInvitePreview, where: 'welcome' | 'jo
     return {
       variant: 'warning',
       usable: false,
-      text: 'Du bist in die Gruppe „{name}“ eingeladen, aber sie ist voll. Mehr als 13 Mitglieder geht nicht. Sobald jemand austritt, klappt der Link.',
-      params: { name: preview.name },
+      text: 'Du bist in die Gruppe „{name}“ eingeladen, aber sie ist voll. Mehr als {max} Mitglieder geht nicht. Sobald jemand austritt, klappt der Link.',
+      params: { name: preview.name, max: String(maxMembers) },
     };
   }
   return { variant: 'info', usable: true, text: `Du bist in die Gruppe „{name}“ eingeladen.${next}`, params: { name: preview.name } };
