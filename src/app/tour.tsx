@@ -14,7 +14,7 @@ import { CheckOption, SwitchRow, TextField } from '../components/Form';
 import { explain } from '../components/Nudge';
 import { iconSvgs } from '../components/icons/svgs';
 import { errorText, saveTourFeedback, type TourFeedbackChoice } from '../data/remote';
-import { Text } from '../components/T';
+import { Text, withKarlaSpacing } from '../components/T';
 import { DemoCue, DemoFocus, TourDemo } from '../components/tour/TourDemo';
 import { setExtraShown, setPostsShown, setRoutineShown, useExtrasShown, useModes, usePostsShown, useRoutineShown } from '../data/features';
 import { useFeature } from '../data/unlock';
@@ -366,7 +366,7 @@ function CaptainLikes({ choices, other }: { choices: TourFeedbackChoice[]; other
             ))}
           </Animated.View>
         </View>
-        <Animated.Text style={[styles.liked, { opacity: pop }]}>{t('Cat The Käptn gefällt das')}</Animated.Text>
+        <Animated.Text style={withKarlaSpacing([styles.liked, { opacity: pop }])}>{t('Cat The Käptn gefällt das')}</Animated.Text>
       </View>
       <Animated.View style={{ opacity: thanks, transform: [{ translateY: thanks.interpolate({ inputRange: [0, 1], outputRange: [12, 0] }) }] }}>
         <KaterCard mood="high" title="Danke, dass Du uns unterstützt!">
