@@ -10,7 +10,7 @@ import { useLook } from '../theme/look';
  * bauen, wie die Buttons?“). Ecken ungleich rund, Kanten leicht gebogen. Radien und Biegung sind feste Punkte, die Form
  * verzerrt deshalb bei keiner Größe. Drei Fassungen wechseln sich ab (`seed`), damit nebeneinander keine zwei gleich sind.
  */
-export function handRectPath(width: number, height: number, seed = 0, inset = 0.75, tail = false): string {
+export function handRectPath(width: number, height: number, seed = 0, inset = 0.75, tail = false, corner = 1): string {
   const i = inset;
   const w = width - 2 * i;
   const h = height - 2 * i;
@@ -19,7 +19,7 @@ export function handRectPath(width: number, height: number, seed = 0, inset = 0.
     [8, 13, 6, 11],
     [12, 6, 13, 8],
     [6, 12, 9, 7],
-  ][k];
+  ][k].map((r) => r * corner);
   // Sprechblase: unten links fast spitz, der Zipfel zeigt zum Avatar (Daria, 2026-11-29: „vlt Blase als Linie“)
   const f2 = tail ? 1.5 : f;
   const b = [
@@ -47,6 +47,8 @@ export const HandFrame = memo(function HandFrame({
   tail = false,
   dashed = false,
   edge = false,
+  width,
+  corner = 1,
 }: {
   fill: string;
   line: string;
@@ -57,11 +59,18 @@ export const HandFrame = memo(function HandFrame({
   dashed?: boolean;
   /** Karte: als Fläche mit der Kante aus `shapes.cardEdge`, wo der Look eine hat */
   edge?: boolean;
+  /**
+   * Eigene Strichstärke: Die Linie steht dann in jedem Look, auch bei Nacht, z. B. auf farbigen Karten im Stapel der
+   * Abzeichen (Daria, 2026-12-02: vordere Karte durchgängig, hintere sehr dünn wie die Leiste)
+   */
+  width?: number;
+  /** Rundung der Ecken, 1 wie gezeichnet, kleiner schärfer */
+  corner?: number;
 }) {
   useLook();
   const [box, setBox] = useState({ w: 0, h: 0 });
   // Bei Nacht als Fläche ohne Linie (`shapes`); was im Ton des Grunds läge, hebt sich eine Stufe heller ab
-  const area = !shapes.outlined && !dashed;
+  const area = !shapes.outlined && !dashed && width === undefined;
   const paint = area && fill === color.bg.screen ? shapes.fill : fill;
   const cardEdge = area && edge ? shapes.cardEdge : undefined;
   return (
@@ -75,7 +84,7 @@ export const HandFrame = memo(function HandFrame({
     >
       {box.w ? (
         <Svg width={box.w} height={box.h} style={tail === 'right' ? styles.mirror : undefined}>
-          <Path d={handRectPath(box.w, box.h, seed, 0.75, !!tail)} fill={paint} stroke={cardEdge ? cardEdge.color : area ? undefined : line} strokeWidth={cardEdge ? cardEdge.width : area ? 0 : strokeWidth.primary} strokeDasharray={cardEdge ? cardEdge.dash : dashed ? DASH : undefined} strokeLinecap={dashed || cardEdge ? 'round' : undefined} />
+          <Path d={handRectPath(box.w, box.h, seed, 0.75, !!tail, corner)} fill={paint} stroke={cardEdge ? cardEdge.color : area ? undefined : line} strokeWidth={cardEdge ? cardEdge.width : area ? 0 : (width ?? strokeWidth.primary)} strokeDasharray={cardEdge ? cardEdge.dash : dashed ? DASH : undefined} strokeLinecap={dashed || cardEdge ? 'round' : undefined} />
         </Svg>
       ) : null}
     </View>

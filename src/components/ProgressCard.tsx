@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { t } from '../data/texts';
 import { useColumnGap } from '../theme/layout';
 import { appLook } from '../theme/look';
-import { themed, color, page, space, text } from '../theme/tokens';
+import { themed, color, page, space, text, withAlpha } from '../theme/tokens';
 import { HandFrame } from './HandFrame';
 import { Text } from './T';
 
@@ -45,20 +45,20 @@ export function ProgressCardList({ children }: { children: ReactNode }) {
 }
 
 /** Balken mit Zählung „9 von 15“ an seinem Ende */
-export function ProgressBar({ have, need, id = 'bar' }: { have: number; need: number; id?: string }) {
+export function ProgressBar({ have, need, id = 'bar', ink }: { have: number; need: number; id?: string; /** Auf farbiger Fläche: Balken, Spur und Zählung in dieser Tinte */ ink?: string }) {
   const shared = useContext(CountWidth);
   const share = need > 0 ? Math.min(1, Math.max(0, have / need)) : 0;
   return (
     <View style={styles.progress}>
-      <View style={styles.track}>
-        <View style={[styles.fill, { width: `${Math.round(share * 100)}%` }]} />
+      <View style={[styles.track, ink ? { backgroundColor: withAlpha(ink, 0.2) } : null]}>
+        <View style={[styles.fill, ink ? { backgroundColor: ink } : null, { width: `${Math.round(share * 100)}%` }]} />
       </View>
       {/* Die Zählung misst ihre eigene Breite (rechtsbündig, nicht gestreckt), der Platz um sie herum ist so breit wie
           die breiteste der Liste */}
       <View style={shared?.width ? { width: shared.width } : null}>
         <Text
           noTranslate
-          style={styles.count}
+          style={[styles.count, ink ? { color: ink } : null]}
           onLayout={shared ? (e) => shared.report(id, e.nativeEvent.layout.width) : undefined}
         >
           {t('{have} von {need}', { have, need })}

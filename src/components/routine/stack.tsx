@@ -58,8 +58,11 @@ export function DayStack({
   cards,
   enter = 0,
   head,
+  radius,
 }: {
   cards: ReactElement[];
+  /** Rundung der Fächer, wenn die Karten eine eigene haben (Abzeichen, Daria, 2026-12-02: „Ecken schärfer“) */
+  radius?: number;
   enter?: -1 | 0 | 1;
   /**
    * Eigene Kopfzeile über dem Stapel (Stapel unter „Deine Stapel“, Daria, 2026-11-30). Bekommt `toggle` zum Auffächern
@@ -538,6 +541,7 @@ export function DayStack({
                   }}
                   style={[
                     styles.slot,
+                    radius !== undefined && { borderRadius: radius },
                     !appLook.handDrawn && pos > 0 && styles.slotBehind,
                     {
                       zIndex: z,
@@ -585,7 +589,7 @@ export function DayStack({
                   {/* Hintere Karten: Tippen fächert auf, aufgefächert holt Tippen die Karte nach vorn */}
                   {pos > 0 ? (
                     <Pressable
-                      style={styles.cover}
+                      style={[styles.cover, radius !== undefined && { borderRadius: radius }]}
                       onPress={() => (open ? bringToFront(key, true) : setOpen(true))}
                       onHoverIn={() => hoverIn(key)}
                       onHoverOut={() => setHovered((h) => (h === key ? null : h))}
