@@ -108,9 +108,16 @@ function MobileTabBar({ active, onFeedPress, onMenuPress, onCreatePress, routine
   // Reicht der Platz auch ohne Namen nicht, wird sie eng (`tight`, Daria, 02.12.2026: „nicht auf jedem Handy genug
   // Platz“, am Platz der beiden ausgewählten Icons sparen): Plus und Kamera so breit wie hoch, die Knöpfe 44 breit
   // (Mindestgröße zum Tippen), engere Abstände, die Leiste darf bis 8 an den Rand.
-  const { fits, tight, onWrapLayout, onBarLayout } = useNameRoom(`${active}|${routineActive}|${plusOn}|${routineOn}|${quick?.kind ?? ''}|${appLook.look}`);
+  // Gespart wird in Stufen, nur so viel wie fehlt (Daria, 02.12.2026: „Hier wäre ja noch Platz, Kamera ist viel zu
+  // gedrängt“): erst wird die Hauptaktion (Plus oder Kamera) schmaler, bis sie so breit wie hoch ist. Fehlt dann noch
+  // Platz, wird die ganze Leiste eng.
+  const { over, onWrapLayout, onBarLayout } = useNameRoom(`${active}|${routineActive}|${plusOn}|${routineOn}|${quick?.kind ?? ''}|${appLook.look}`);
+  const fits = over === undefined;
+  const mainShown = plusOn || feedOn;
+  const mainSave = mainShown ? navBar.main.width - ITEM_H : 0;
+  const tight = over !== undefined && over > mainSave;
+  const mainW = tight ? ITEM_H : over !== undefined && mainShown ? navBar.main.width - over : navBar.main.width;
   const compact = plusOn || (navBar.compactWithCamera && feedOn) || !!quick || tight;
-  const mainW = tight ? ITEM_H : navBar.main.width;
   const barGap = tight ? TIGHT_GAP : BAR_GAP;
   const open = useRef(new Animated.Value(compact ? 1 : 0)).current;
   const plusOpen = useRef(new Animated.Value(plusOn ? 1 : 0)).current;
@@ -279,7 +286,7 @@ function MobileTabBar({ active, onFeedPress, onMenuPress, onCreatePress, routine
         style={({ pressed }) => [mainStyle(cameraFill), pressed && styles.pressed]}
       >
         {fancy}
-        <View><Icon name="camera" size={CAMERA_ICON_FEED} color={color.nav.onCreate} /></View>
+        <View><Icon name="camera" size={mainW < CAMERA_ROOM ? PLUS_ICON : CAMERA_ICON_FEED} color={color.nav.onCreate} /></View>
       </Pressable>
     </View>
   ) : (
@@ -402,7 +409,8 @@ export const quickLabel = (q: QuickAccess, groups: readonly { id: string; name: 
  * Passen die Namen in die Leiste? `key` beschreibt den Aufbau (gewählter Tab, Plus, Schnellzugriff, Look). Gemessen
  * wird die Leiste mit Namen, erst wenn sie 300 ms lang still steht, damit ein Zwischenstand der Federn nicht zählt.
  * Ohne Messung zeigt die Leiste die Namen. Platz ist die Breite des Bildschirms ohne die Ränder von 16 px.
- * Passt sie ohne Namen immer noch nicht, wird sie gemessen eng (`tight`).
+ * Passt sie ohne Namen immer noch nicht, sagt `over`, wie viel fehlt (ganze Punkte). Gemessen wird ohne Namen nur
+ * einmal je Aufbau, sonst misst die Leiste ihre eigene Einsparung nach und schwankt.
  */
 function useNameRoom(key: string) {
   const [room, setRoom] = useState(0);
@@ -413,7 +421,7 @@ function useNameRoom(key: string) {
   const need = needs[key];
   const fits = !room || need === undefined || need <= room + 0.5;
   const plain = plainNeeds[key];
-  const tight = !fits && plain !== undefined && plain > room + 0.5;
+  const over = !fits && plain !== undefined && plain > room + 0.5 ? Math.ceil(plain - room) : undefined;
   const onWrapLayout = (e: LayoutChangeEvent) => {
     const w = Math.round(e.nativeEvent.layout.width - 2 * space[16]);
     if (w > 0 && w !== room) setRoom(w);
@@ -422,7 +430,7 @@ function useNameRoom(key: string) {
   const width = useRef(0);
   const onBarLayout = (e: LayoutChangeEvent) => {
     width.current = Math.ceil(e.nativeEvent.layout.width);
-    if (tight) return;
+    if (!fits && plain !== undefined) return;
     const w = width.current;
     const save = fits ? setNeeds : setPlainNeeds;
     clearTimeout(timer.current);
@@ -437,7 +445,7 @@ function useNameRoom(key: string) {
       if (w > 0) setPlainNeeds((n) => (n[key] === undefined ? { ...n, [key]: w } : n));
     }, 300);
   }, [fits, plain, key]);
-  return { fits, tight, onWrapLayout, onBarLayout };
+  return { over: fits ? undefined : (over ?? 0), onWrapLayout, onBarLayout };
 }
 
 /** Kamera oben rechts: bleibt beim Scrollen stehen und erstellt eine Challenge. */
@@ -464,6 +472,8 @@ export function CameraButton({ onPress, inline = false }: { onPress: () => void;
 const BAR_GAP = space[6];
 /** Nur im Feed größer, in der lila Pille (Daria, 2026-11-13) */
 const CAMERA_ICON_FEED = 30;
+/** Schmaler als das, und die Kamera in der Pille wird so groß wie das Plus, sonst stößt sie an den Rand */
+const CAMERA_ROOM = 60;
 /** Knöpfe der Leiste; mit Hauptaktion (Kamera im Feed, Plus in der Routine) etwas kleiner (Daria, 2026-11-23 und 2026-11-27) */
 const ITEM_W = 56;
 const ITEM_H = 48;
