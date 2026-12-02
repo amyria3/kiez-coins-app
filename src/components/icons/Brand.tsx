@@ -96,8 +96,8 @@ export const DiamondIcon = memo(function DiamondIcon({
   // Kennung ohne Sonderzeichen, damit sie als Verlaufs-id in url(#…) taugt
   const gid = 'g' + useId().replace(/\W/g, '');
 
-  if (appLook.isKlartext) {
-    const l = inkStone(variant, height, gid);
+  if (appLook.isKlartext || appLook.isMono) {
+    const l = appLook.isKlartext ? inkStone(variant, height, gid) : lineStone(variant, height);
     return <SvgXml xml={l.xml} width={l.width} height={l.height} />;
   }
   const d = diamondSvgs[variant];
@@ -146,6 +146,20 @@ function inkStone(variant: DiamondVariant, height: number, gid: string, lineCol:
     `<g clip-path="url(#${gid}c)"><g transform="scale(${d.width / c.w} ${d.height / c.h}) translate(${-c.x} ${-c.y})">${stone}</g></g>` +
     `<path d="${outer}" stroke="${lineCol}" stroke-width="${line}" stroke-linejoin="round"/></svg>`;
   return { xml, width: outerW, height: outerH, ratio: d.width / d.height, air: pad / unit };
+}
+
+/**
+ * Edenstein im Mono-Look (Daria, 2026-12-02: „für Mono die nehmen, ohne Farbe“): nur die gezeichnete Linie aus
+ * edensteinLine mit ihren Facetten, in Textfarbe, 1,5 pt wie jedes Icon, kein Verlauf. Luft rundum wie bei inkStone.
+ */
+function lineStone(variant: DiamondVariant, height: number, lineCol: string = color.text.primary) {
+  const d = edensteinLine[variant];
+  const unit = d.height / height;
+  const line = 1.5 * unit;
+  const pad = line + 1;
+  const outerH = height + (2 * pad) / unit;
+  const outerW = ((d.width + 2 * pad) / (d.height + 2 * pad)) * outerH;
+  return { xml: d.svg(lineCol, line, pad), width: outerW, height: outerH, ratio: d.width / d.height, air: pad / unit };
 }
 
 /** Krone aus Figma (icon/crown) mit Verlauf. Export 43 × 40, Striche daneben in Textfarbe. */
@@ -232,7 +246,8 @@ export const EdensteinPile = memo(function EdensteinPile({ amount, height = 24 }
     >
       {order.map((p) => {
         const h = height * p.scale;
-        const lined = appLook.isKlartext ? inkStone((p.type + 1) as DiamondVariant, h, `${gid}s${p.i}`) : undefined;
+        const v = (p.type + 1) as DiamondVariant;
+        const lined = appLook.isKlartext ? inkStone(v, h, `${gid}s${p.i}`) : appLook.isMono ? lineStone(v, h) : undefined;
         const crystal = stoneOf(p.type);
         const cw = h * (lined ? lined.ratio : crystal.ratio);
         return (
@@ -390,8 +405,9 @@ const KiezCrystal = memo(function KiezCrystal({
     return () => clearTimeout(timer);
   }, [flash, still]);
   const crystal = stoneOf(look % 3);
-  // Kiez-Look: derselbe Stein mit Linie, Tinte innen und Verlauf (Daria, 2026-12-01)
-  const lined = appLook.isKlartext ? inkStone(((look % 3) + 1) as DiamondVariant, height, gid) : undefined;
+  // Kiez-Look: Darias Stein mit der Linie darüber, Mono: nur die Linie ohne Farbe (Daria, 2026-12-01 und 2026-12-02)
+  const variant = ((look % 3) + 1) as DiamondVariant;
+  const lined = appLook.isKlartext ? inkStone(variant, height, gid) : appLook.isMono ? lineStone(variant, height) : undefined;
   // Glatter Stein: nie gespiegelt oder schief, er schwebt nur und funkelt
   const mirror = (look >> 3) % 2 === 1;
   const lean = (((look >> 5) % 13) - 6) * 1.5;
