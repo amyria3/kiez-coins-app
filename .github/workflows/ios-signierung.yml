@@ -46,13 +46,14 @@ jobs:
           # GitHub setzt CI=true, damit hielte sich eas-cli für nicht-interaktiv.
           unset CI GITHUB_ACTIONS
           cat > "$RUNNER_TEMP/eas.exp" <<'EXP'
-          # Jede Frage wird mit der Vorgabe beantwortet (Enter). Erkennt das Muster eine Frage nicht,
+          # Jede Frage wird mit der Vorgabe beantwortet (Enter). Nur eine echte Frage („? …“) nach Apple-ID,
+          # Passwort oder Code bricht ab; der Hinweis „not using Cookies (username/password)“ ist keine Frage. Erkennt das Muster eine Frage nicht,
           # schickt der Zeitablauf nach 45 Sekunden Stille ebenfalls Enter, höchstens zwölfmal.
           set timeout 45
           set stille 0
           spawn npx eas-cli@$env(EAS_CLI) build --platform ios --profile production --no-wait
           expect {
-            -re {(Apple ID|[Pp]assword|2FA|six-digit|verification code)} { puts "\nAbbruch: Frage nach Apple-Anmeldung."; exit 2 }
+            -re {\? [^\n]*(Apple ID|[Pp]assword|digit code|verification code)} { puts "\nAbbruch: Frage nach Apple-Anmeldung."; exit 2 }
             -re {\(Y/n\)|\(y/N\)|›} { puts "\n\[Antwort: Enter\]"; send "\r"; exp_continue }
             timeout {
               incr stille
