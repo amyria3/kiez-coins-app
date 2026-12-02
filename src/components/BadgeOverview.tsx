@@ -2,13 +2,20 @@ import { SectionLabel } from './Content';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
-import { BADGES, badgeSteps, badgeTitle, useMyBadges } from '../data/badges';
+import { BADGES, badgeSteps, badgeTitle, useMyBadges, type BadgeKind } from '../data/badges';
 import { themed, color, space, text } from '../theme/tokens';
 import { useColumnGap } from '../theme/layout';
 import { BadgeIcon } from './BadgeIcon';
 import { BadgeStack } from './BadgeStack';
 import { ProgressBar } from './ProgressCard';
 import { Text } from './T';
+
+const MEDAL = 76;
+/**
+ * Waagerechte Mitte der gezeichneten Fläche im Icon „Small“ (120 × 120, gemessen mit getBBox, 2026-12-02): Der Kreis sitzt
+ * oben links, der Gegenstand ragt rechts hinaus. Steuerrad und Anker füllen das Feld und stehen schon mittig, die Fassung für Ausgeblendete (Default) ebenso.
+ */
+const INK_CENTER: Partial<Record<BadgeKind, number>> = { pionier: 53.5, lotse: 53.2, macher: 49.1 };
 
 /** Fortschritt eines offenen Abzeichens im Detail: Balken mit „9 von 15“ am Ende, wie auf der Karte */
 export function BadgeStepsBar({ steps }: { steps: { have: number; need: number } }) {
@@ -42,7 +49,10 @@ export function BadgeOverview({ gutter = 0, part, first }: { gutter?: number; pa
                 onPress={() => router.push({ pathname: '/badges/[kind]', params: { kind: meta.kind, von: 'me' } })}
                 style={({ pressed }) => [styles.medal, pressed && styles.pressed]}
               >
-                <BadgeIcon kind={meta.kind} number={own!.number} size={76} muted={!own!.visible} lines />
+                {/* Mittig über dem Namen (Daria, 2026-12-02: „Abzeichen zentrieren“): Kreis und Gegenstand zusammen */}
+                <View style={own!.visible ? { transform: [{ translateX: ((60 - (INK_CENTER[meta.kind] ?? 60)) * MEDAL) / 120 }] } : null}>
+                  <BadgeIcon kind={meta.kind} number={own!.number} size={MEDAL} muted={!own!.visible} lines />
+                </View>
                 <Text noTranslate style={styles.medalName} numberOfLines={2}>
                   {badgeTitle(meta.kind, own!.number)}
                 </Text>
