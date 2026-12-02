@@ -169,8 +169,9 @@ function RootStack() {
   // Aktueller Screen für den Fehlerbericht
   const pathname = usePathname();
   // Startbildschirm: Zahnräder unten, dann der Kater mit dem Besen (Daria, 2026-10-24). Die Digitale Visitenkarte
-  // (/s/<kurzname>/visitenkarte) startet ohne, damit sie nach dem Scannen sofort erscheint (Daria, 2026-11-23).
-  const [intro, setIntro] = useState(() => !pathname.startsWith('/s/'));
+  // (/s/<kurzname>/visitenkarte, seit 02.12.2026 auch die Personenkarte /k/<schlüssel>) startet ohne, damit sie nach
+  // dem Scannen sofort erscheint (Daria, 2026-11-23).
+  const [intro, setIntro] = useState(() => !pathname.startsWith('/s/') && !pathname.startsWith('/k/'));
   useEffect(() => {
     if (intro) return;
     markIntroDone();

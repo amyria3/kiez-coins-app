@@ -89,7 +89,7 @@ function useCardFanItems({ fan, showcase: s, viewer, origin, canBefriend, follow
   const hasContactMail = isEmail(s.email ?? '') || !!s.contactMail;
   // Personenkarte (2026-12-01): ohne die Mails mit der Karte, die kennen die Person noch nicht
   const blocked = (id: string) => !!s.person && (id === 'addContact' || id === 'mail' || id === 'mailSelf');
-  const { main, items } = cardFan({ viewer, origin, hasContactMail, canBefriend, following });
+  const { main, items } = cardFan({ viewer, origin, hasContactMail, canBefriend, following, standalone: !!s.standalone });
   const list = items.filter((id) => !blocked(id));
   const cardName = s.person ? s.person.name : s.name;
   const { link } = cardLinks(s);
@@ -422,8 +422,9 @@ function SaveContact({ showcase: s, met, onCancel }: { showcase: Showcase; met: 
   const [done, setDone] = useState(false);
 
   const save = () => {
-    saveVcard(showcaseVcard(s, { place, note }), s.person ? `${s.slug}-${s.person.slug}.vcf` : `${s.slug}.vcf`);
-    countShowcaseVisit(s.slug, 'save');
+    saveVcard(showcaseVcard(s, { place, note }), s.person ? `${s.standalone ? 'karte' : s.slug}-${s.person.slug}.vcf` : `${s.slug}.vcf`);
+    // Gezählt wird beim Schaufenster; eine Karte ohne Schaufenster zählt nichts
+    if (!s.standalone) countShowcaseVisit(s.slug, 'save');
     setDone(true);
   };
 

@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, StyleSheet } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 
 import { Button } from '../../../components/Button';
 import { Notice } from '../../../components/Content';
+import { BadgeButton } from '../../../components/ListToggle';
 import { ActionSet, resolveActions } from '../../../components/ActionMenu';
 import { digitalCardHead } from '../../../data/actions';
 import { SubScreen } from '../../../components/Screen';
@@ -14,7 +15,7 @@ import { useDesktop } from '../../../theme/layout';
 import { cardOrigin } from '../../../data/cardActions.mjs';
 import { cleanCardKey } from '../../../data/cardOnly.mjs';
 import {
-  hasDigitalCard,
+  cardShareable,
   acceptsFriends,
   addCardFields,
   follow,
@@ -105,7 +106,7 @@ function ShowcaseBusinessCard() {
       </SubScreen>
     );
   }
-  const shareable = !!data && hasDigitalCard(data.showcase);
+  const shareable = !!data && cardShareable(data.showcase);
   if (!data || !shareable) {
     // Fürs Team ein Knopf direkt zur Seite „Schaufenster“, statt nur den Weg zu beschreiben (Daria, 02.12.2026:
     // „‚Schaufenster verwalten‘ als Button“). Die Seite öffnet dieses Schaufenster, falls es mehrere gibt.
@@ -130,6 +131,12 @@ function ShowcaseBusinessCard() {
               : 'Zu diesem Schaufenster gibt es gerade keine Digitale Visitenkarte.'
           }
         />
+        {/* Ohne Karte des Schaufensters bleibt die eigene (Daria, 02.12.2026: „es muss eine Alternative da stehen“) */}
+        {data?.access.team ? (
+          <View style={styles.alternative}>
+            <BadgeButton label="Deine Visitenkarte" icon="business-card" onPress={() => router.push({ pathname: '/schaufenster/[id]/meine-karte', params: { id: data.showcase.id } })} />
+          </View>
+        ) : null}
       </SubScreen>
     );
   }
@@ -223,4 +230,5 @@ function ShowcaseBusinessCard() {
 // Wie die Kopfzeile des Schaufensters (schaufenster/[id]/index.tsx, `headActions`)
 const styles = themed(() => StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', marginRight: space[4] },
+  alternative: { alignItems: 'center', marginTop: space[20] },
 }));

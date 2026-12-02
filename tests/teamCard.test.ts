@@ -30,14 +30,13 @@ describe('Visitenkarte pro Person', () => {
     assert.ok(!isPersonSlug('a'.repeat(21)));
   });
 
-  it('baut die Adressen mit Schlüssel', () => {
-    const l = personCardLinks('lindenhof', { slug: 'mia', cardKey: KEY });
-    assert.equal(l.link, `https://kiezcoins.de/s/lindenhof/mia?k=${KEY}`);
-    assert.equal(l.codeLink, `https://kiezcoins.de/s/lindenhof/mia?via=karte&k=${KEY}`);
-    assert.equal(l.vcf, `https://kiezcoins.de/s/lindenhof/mia/kontakt.vcf?k=${KEY}`);
-    // Längster Link: Kurzname 40, Person 20 Zeichen, 113 Zeichen. Passt auf einen NFC-Sticker NTAG213 (144 Byte,
-    // „https://“ kürzt NDEF auf 1 Byte) und bleibt ein kleiner QR-Code.
-    assert.ok(personCardLinks('a'.repeat(40), { slug: 'b'.repeat(20), cardKey: KEY }).codeLink.length <= 120);
+  it('baut die Adressen aus dem Schlüssel', () => {
+    const l = personCardLinks({ cardKey: KEY });
+    assert.equal(l.link, `https://kiezcoins.de/k/${KEY}`);
+    assert.equal(l.codeLink, `https://kiezcoins.de/k/${KEY}?via=karte`);
+    assert.equal(l.vcf, `https://kiezcoins.de/k/${KEY}/kontakt.vcf`);
+    // Passt auf einen NFC-Sticker NTAG213 (144 Byte) und bleibt ein kleiner QR-Code
+    assert.ok(l.codeLink.length <= 60);
   });
 
   it('nimmt Kontakt der Person, sonst den des Schaufensters', () => {
@@ -74,6 +73,15 @@ describe('Visitenkarte pro Person', () => {
     assert.match(v, /mia@lindenhof\.example/);
     assert.ok(!v.includes('hallo@lindenhof.example'));
     assert.ok(!v.includes('X-ABShowAs'));
-    assert.ok(v.replace(/\r\n /g, '').includes(`https://kiezcoins.de/s/lindenhof/mia?k=${KEY}`));
+    assert.ok(v.replace(/\r\n /g, '').includes(`https://kiezcoins.de/k/${KEY}`));
+  });
+
+  it('Karte ohne Schaufenster: ohne Firma in der vCard, nur Speichern, QR-Code und Teilen', async () => {
+    const { cardActions } = await import('../src/data/cardActions.mjs');
+    const v = showcaseVcard({ name: 'Mia Muster', slug: '', standalone: true, person: { slug: 'k-x', cardKey: KEY, name: 'Mia Muster', links: [] } });
+    assert.ok(!/\r\nORG:/.test(v));
+    assert.ok(v.includes(`https://kiezcoins.de/k/${KEY}`));
+    assert.deepEqual(cardActions({ viewer: 'guest', origin: 'link', standalone: true }).map((a) => a.id), ['saveContact', 'qr', 'share']);
   });
 });
+

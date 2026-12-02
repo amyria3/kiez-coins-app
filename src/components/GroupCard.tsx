@@ -60,7 +60,7 @@ function useMembersLine(group: Group) {
 }
 
 /** Herz und Haus als ein Zeichen für den Feed der Gruppe (Daria, 2026-11-30: „1 Zeichen ist für 1 Sache“) */
-function FeedSign({ iconSize = size.icon }: { iconSize?: number }) {
+export function FeedSign({ iconSize = size.icon }: { iconSize?: number }) {
   return (
     <View style={styles.feedIcons}>
       <Icon name="feed" size={iconSize} color={color.text.primary} />
