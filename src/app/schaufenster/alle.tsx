@@ -66,6 +66,7 @@ export default function ShowcaseList() {
           items={list}
           picked={picked || list[0].id}
           onPick={setPicked}
+          onOpen={open}
           facts={(at) => [
             { label: 'Kiez', value: list[at].kiez ?? '–', share: 1 },
             { label: 'Sichtbarkeit', value: seen(list[at]), share: 1.2 },

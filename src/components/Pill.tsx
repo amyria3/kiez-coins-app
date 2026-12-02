@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { t } from '../data/texts';
 import { themed, color, fields, shapes, size, space, text } from '../theme/tokens';
@@ -36,6 +36,7 @@ export function Pill({
   onPress,
   small,
   back,
+  block,
 }: {
   label: string;
   /** Wird für `{name}` eingesetzt und als einziger Teil gekürzt */
@@ -64,6 +65,8 @@ export function Pill({
    * Label“ (Daria, 02.12.2026: „Wenn es zur Übersicht geht, dann ja zurück, also Pfeil nach links vor dem Label“).
    */
   back?: boolean;
+  /** So breit wie der Platz, Inhalt mittig, z. B. die Spalte unter der Switch im Feed einer Gruppe (Daria, 02.12.2026) */
+  block?: boolean;
 }) {
   const ink = pillInk(variant, filled);
   // Abstand kommt aus `gap`, daher ohne Leerzeichen an den Rändern
@@ -78,21 +81,24 @@ export function Pill({
       disabled={disabled}
       onPress={onPress}
       hitSlop={small ? 8 : undefined}
-      style={({ pressed }) => [styles.pill, small && styles.pillSmall, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.pill, small && styles.pillSmall, block && styles.pillBlock, pressed && styles.pressed]}
     >
       {filled ? <HandOutline fill={pillFill()} width={0} /> : <HandOutline line={pillLine(variant)} width={fields.line} />}
       {back ? mark : null}
-      {before ? (
-        <Text style={textStyle} numberOfLines={name ? undefined : 1}>
-          {before}
-        </Text>
-      ) : null}
-      {name ? (
-        <Text noTranslate numberOfLines={1} style={[textStyle, styles.name]}>
-          {name}
-        </Text>
-      ) : null}
-      {after ? <Text style={textStyle}>{after}</Text> : null}
+      {/* Zwischen den Teilen des Satzes nur so viel Luft wie ein Leerzeichen, nicht der Abstand zum Zeichen */}
+      <View style={styles.words}>
+        {before ? (
+          <Text style={textStyle} numberOfLines={name ? undefined : 1}>
+            {before}
+          </Text>
+        ) : null}
+        {name ? (
+          <Text noTranslate numberOfLines={1} style={[textStyle, styles.name]}>
+            {name}
+          </Text>
+        ) : null}
+        {after ? <Text style={textStyle}>{after}</Text> : null}
+      </View>
       {back ? null : mark}
     </Pressable>
   );
@@ -125,8 +131,10 @@ const styles = themed(() => StyleSheet.create({
     maxWidth: '100%',
   },
   pillSmall: { minHeight: 28, paddingHorizontal: space[12] },
+  pillBlock: { alignSelf: 'stretch', justifyContent: 'center' },
   text: { ...text.body, flexShrink: 1 },
   textSmall: { ...text.bodySm },
   name: { flexShrink: 1 },
+  words: { flexDirection: 'row', alignItems: 'center', gap: space[4], flexShrink: 1, minWidth: 0 },
   pressed: { opacity: 0.7 },
 }));
