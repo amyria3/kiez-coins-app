@@ -249,7 +249,7 @@ export function ShowcaseFunctions({ showcase: s, onOpenInvite, onChanged }: { sh
   return (
     <FieldGroup heading label="Funktionen">
       <View style={styles.list}>
-        <View ref={visibilityRow} collapsable={false} style={styles.list}>
+        <View ref={visibilityRow} collapsable={false}>
         <ChoiceRow
           label="Sichtbarkeit"
           choice={
@@ -309,12 +309,11 @@ export function ShowcaseFunctions({ showcase: s, onOpenInvite, onChanged }: { sh
             </>
           ) : null}
         </ChoiceRow>
-        {/* X2 (Daria, 02.12.2026): beim Wechsel weg von „Demokratisch“ die Frage, ob die bisherigen Follower:innen mitkommen.
-            Die Frage nennt die neue Stufe, weil die Auswahl darüber bis zur Antwort die alte zeigt (02.12.2026). */}
+        {/* X2 (Daria, 02.12.2026): beim Wechsel weg von „Demokratisch“ die Frage, ob die bisherigen Follower:innen mitkommen */}
         {pending ? (
           <View style={styles.list}>
             <Notice
-              message={t('Wechsel auf „{level}“: Bisherige Follower:innen mitnehmen? {n} folgen Euch, ohne in der Gruppe zu sein. Mitgenommen folgen sie weiter und sehen alles wie bisher. Sonst folgen sie nicht mehr und können neu anfragen.', { n: pending.count, level: VISIBILITY_LABELS[pending.next] })}
+              message={t('Bisherige Follower:innen mitnehmen? {n} folgen Euch, ohne in der Gruppe zu sein. Mitgenommen folgen sie weiter und sehen alles wie bisher. Sonst folgen sie nicht mehr und können neu anfragen.', { n: pending.count })}
             />
             <Button label="Mitnehmen" onPress={() => applyVisibility(pending.next, true)} />
             <Button label="Nicht mitnehmen" variant="secondary" onPress={() => applyVisibility(pending.next, false)} />
