@@ -2,11 +2,11 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, I18nManager, Platform, Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Defs, G, Mask, Path, Rect } from 'react-native-svg';
 
-import { Text } from './T';
+import { Text, withKarlaSpacing } from './T';
 import { fitShape, SWITCH_KNOB, SWITCH_TRACK } from './handSwitch';
 import { isRtl, t } from '../data/texts';
-import { labelCap, restLayouts, segmentPad, tracksOf, type SegmentMetrics, type SegmentSpace } from '../lib/segmentTracks';
-import { useDesktop } from '../theme/layout';
+import { fitSpacing, labelCap, restLayouts, tracksOf, type SegmentMetrics, type SegmentSpace } from '../lib/segmentTracks';
+import { DESKTOP_SWITCH_WIDTH, useDesktop } from '../theme/layout';
 import { useAccentColor, usePrivateSignal } from '../theme/signal';
 import { themed, color, motion, radius, space, stroke, text, shapes } from '../theme/tokens';
 
@@ -55,10 +55,14 @@ export type SegmentsProps<K extends string> = {
   lead?: SegmentLead;
 };
 
-/** Höchstbreite eines Umschalters am Desktop (Designprinzipien 2026-11-29, Abweichung 9) */
-const SEGMENTS_DESKTOP_MAX = 460;
-/** Seitliche Polsterung je Reiter, Zuschlag für den gewählten Reiter, Rand der Spur */
-const METRICS: SegmentMetrics = { pad: space[8], tightPad: space[4], extra: space[8], barPad: space[4] };
+/**
+ * Seitliche Polsterung je Reiter (8, eng bis 4), Zuschlag für den gewählten Reiter (8, eng bis 4), Rand der Spur.
+ * Wie weit sie schrumpfen, legt `fitSpacing` nach der gemessenen Zeile fest (Raumregel, 2026-12-02). Unter 4 rückt die
+ * Schrift an den Rand des gezeichneten Knopfs.
+ */
+const METRICS: SegmentMetrics = { pad: space[8], tightPad: space[4], extra: space[8], tightExtra: space[4], barPad: space[4] };
+/** Spalt zwischen zwei Spuren, durch den der Knopf unter dem Papier springt */
+const TRACK_GAP = space[8];
 const BAR_PAD = METRICS.barPad;
 /** Lila bleibt kurz stehen, während der Knopf noch gleitet, dann geht er zurück zu Papier */
 const GLOW_HOLD = 250;
@@ -135,18 +139,26 @@ export function Segments<K extends string>({ tabs, selectedKey, onChange, progre
   const ready = allMeasured && rowWidth > 0 && trackBoxes.every(Boolean);
   const single = entries.length < 2;
 
-  // Je Spur: Polsterung, Lagen der Reiter und Höchstbreite der Beschriftungen
+  // Raumregel: Polsterung und Zuschlag für die ganze Zeile, alle Spuren geben gleich ab (2026-12-02)
+  const spacing =
+    allMeasured && rowWidth > 0
+      ? fitSpacing(tracks.map((members) => members.map((i) => widths[i]!)), rowWidth, TRACK_GAP, METRICS)
+      : { pad: METRICS.pad, extra: METRICS.extra };
+  const extra = spacing.extra;
+  const metrics: SegmentMetrics = { ...METRICS, extra };
+
+  // Je Spur: Lagen der Reiter und Höchstbreite der Beschriftungen
   const layout = tracks.map((members, n) => {
     const box = trackBoxes[n];
     const measured = box && allMeasured ? members.map((i) => widths[i]!) : undefined;
     const solo = members.length === 1;
-    const pad = measured && !solo ? segmentPad(measured, box!.width, METRICS) : METRICS.pad;
-    const rest = measured ? restLayouts(measured, box!.width, pad, METRICS) : undefined;
+    const pad = spacing.pad;
+    const rest = measured ? restLayouts(measured, box!.width, pad, metrics) : undefined;
     // Liegt die Wahl `g` auf einer anderen Spur, ist hier nichts gewählt, und kein Reiter braucht den Zuschlag
     const capAt = (g: number) => {
       if (!measured || solo) return Infinity;
       const k = members.indexOf(g);
-      return labelCap(measured, k >= 0 ? k : null, box!.width, pad, METRICS);
+      return labelCap(measured, k >= 0 ? k : null, box!.width, pad, metrics);
     };
     return { members, measured, solo, pad, rest, capAt };
   });
@@ -165,7 +177,7 @@ export function Segments<K extends string>({ tabs, selectedKey, onChange, progre
     if (labels.every((w) => w >= L.measured![k] - 0.5)) return undefined;
     return pos.interpolate({
       inputRange: states,
-      outputRange: states.map((g, n) => labels[n] + 2 * L.pad + (g === i ? 2 * METRICS.extra : 0)),
+      outputRange: states.map((g, n) => labels[n] + 2 * L.pad + (g === i ? 2 * extra : 0)),
       extrapolate: 'clamp',
     });
   };
@@ -201,7 +213,7 @@ export function Segments<K extends string>({ tabs, selectedKey, onChange, progre
 
   return (
     <View
-      style={[styles.row, desktop && { maxWidth: SEGMENTS_DESKTOP_MAX }]}
+      style={[styles.row, desktop && { maxWidth: DESKTOP_SWITCH_WIDTH }]}
       accessibilityRole="tablist"
       onLayout={(e) => {
         const rw = e.nativeEvent.layout.width;
@@ -285,10 +297,10 @@ export function Segments<K extends string>({ tabs, selectedKey, onChange, progre
               // Allein auf der Spur: immer so breit, als wäre der Eintrag gewählt. So passt der Knopf genau hinein.
               const w = weight(i);
               const pad = L.solo
-                ? L.pad + METRICS.extra
+                ? L.pad + extra
                 : typeof w === 'number'
-                  ? L.pad + METRICS.extra * w
-                  : w.interpolate({ inputRange: [0, 1], outputRange: [L.pad, L.pad + METRICS.extra] });
+                  ? L.pad + extra * w
+                  : w.interpolate({ inputRange: [0, 1], outputRange: [L.pad, L.pad + extra] });
               return (
                 <AnimatedPressable
                   key={entry.key}
@@ -313,14 +325,14 @@ export function Segments<K extends string>({ tabs, selectedKey, onChange, progre
                   <View style={styles.inner}>
                     <Animated.Text
                       numberOfLines={1}
-                      style={[
+                      style={withKarlaSpacing([
                         styles.label,
                         (!selected || maxWidth) && styles.shrink,
                         selected && styles.labelSelected,
                         entry.planned && !selected && styles.planned,
                         // Schrift wird dunkel, während der Knopf darübergleitet
                         ready ? { color: labelColor(pos, i, on) } : null,
-                      ]}
+                      ])}
                     >
                       {entry.label}
                     </Animated.Text>
@@ -461,7 +473,7 @@ const labelColor = (pos: Pos, i: number, on: string) =>
   });
 
 const styles = themed(() => StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'stretch', gap: space[8], width: '100%' },
+  row: { flexDirection: 'row', alignItems: 'stretch', gap: TRACK_GAP, width: '100%' },
   // Ebene für Spur, Knopf und Strich: Lagen zählen von links, auch bei Rechts nach links
   // iOS/Android tauschen sonst links und rechts; im Browser zählt `left` ohnehin von links
   physical: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, ...(Platform.OS === 'web' ? null : { direction: 'ltr' as const }) },

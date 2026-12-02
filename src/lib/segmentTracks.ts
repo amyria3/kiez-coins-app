@@ -31,13 +31,39 @@ export function tracksOf(entries: readonly SegmentEntry[]): number[][] {
   return tracks;
 }
 
-/** Maße einer Spur: Polsterung je Reiter (normal und eng), Zuschlag des gewählten Reiters, Rand der Spur */
-export type SegmentMetrics = { pad: number; tightPad: number; extra: number; barPad: number };
+/**
+ * Maße einer Spur: Polsterung je Reiter (normal und eng), Zuschlag des gewählten Reiters (normal und eng), Rand der
+ * Spur. `tightExtra` fehlt in älteren Aufrufen und gilt dann wie `extra`.
+ */
+export type SegmentMetrics = { pad: number; tightPad: number; extra: number; tightExtra?: number; barPad: number };
 
-/** Seitliche Polsterung der Reiter: normal, oder eng, wenn der Platz mit normaler Polsterung nicht reicht. */
-export function segmentPad(content: number[], barWidth: number, m: SegmentMetrics) {
-  const need = content.reduce((a, c) => a + c + 2 * m.pad, 2 * m.extra);
-  return need > barWidth - 2 * m.barPad ? m.tightPad : m.pad;
+/** Polsterung und Zuschlag, wie sie `fitSpacing` für die ganze Zeile festlegt */
+export type SegmentSpacing = { pad: number; extra: number };
+
+/**
+ * Raumregel des Umschalters (Daria, 2026-12-02: „Umgang mit Raum“). Gemessen wird die Zeile, nicht der Bildschirm.
+ * Fehlt Platz, gibt die ganze Zeile in Stufen ab, und nur so viel, wie fehlt:
+ * 1. freier Platz (der Rest, den sonst alle Reiter zu gleichen Teilen bekommen),
+ * 2. Polsterung jedes Reiters, auch des Eintrags allein auf seiner Spur, von `pad` bis `tightPad`,
+ * 3. Zuschlag des gewählten Reiters, von `extra` bis `tightExtra`,
+ * 4. erst dann die Beschriftung: Die längsten werden gekürzt (`labelCap`).
+ * Alle Spuren geben gleich ab. Vorher behielt der Eintrag allein seine volle Polsterung, während daneben gekürzt wurde.
+ *
+ * `tracks`: Breiten der Beschriftungen je Spur. `gap`: Spalt zwischen zwei Spuren.
+ */
+export function fitSpacing(tracks: number[][], rowWidth: number, gap: number, m: SegmentMetrics): SegmentSpacing {
+  const tightExtra = m.tightExtra ?? m.extra;
+  const entries = tracks.reduce((a, t) => a + t.length, 0);
+  const fixed = tracks.reduce((a, t) => a + t.reduce((b, c) => b + c, 0) + 2 * m.barPad, 0) + gap * Math.max(0, tracks.length - 1);
+  const need = (pad: number, extra: number) => fixed + 2 * pad * entries + 2 * extra * tracks.length;
+  // Auf halbe Pixel abgerundet, damit die Summe nie über die Zeile ragt
+  const half = (v: number) => Math.floor(v * 2) / 2;
+  const over = need(m.pad, m.extra) - rowWidth;
+  if (over <= 0) return { pad: m.pad, extra: m.extra };
+  const pad = Math.max(m.tightPad, half(m.pad - over / (2 * entries)));
+  const left = need(pad, m.extra) - rowWidth;
+  if (left <= 0) return { pad, extra: m.extra };
+  return { pad, extra: Math.max(tightExtra, half(m.extra - left / (2 * tracks.length))) };
 }
 
 /**

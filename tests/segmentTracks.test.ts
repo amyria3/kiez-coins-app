@@ -1,9 +1,9 @@
 import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
 
-import { labelCap, restLayouts, spaceOf, tracksOf } from '../src/lib/segmentTracks';
+import { fitSpacing, labelCap, restLayouts, spaceOf, tracksOf } from '../src/lib/segmentTracks';
 
-const M = { pad: 8, tightPad: 4, extra: 8, barPad: 4 };
+const M = { pad: 8, tightPad: 4, extra: 8, tightExtra: 4, barPad: 4 };
 
 describe('Umschalter: Spuren nach Bereich', () => {
   it('Privat bekommt vor den geteilten Modi eine eigene Spur', () => {
@@ -40,5 +40,29 @@ describe('Umschalter: Kürzen', () => {
     // Innen 192, drei Reiter je 44 mit Polsterung 2 × 8: ohne Wahl passt alles, mit Wahl nicht
     assert.equal(labelCap([44, 44, 44], null, 200, 8, M), Infinity);
     assert.ok(labelCap([44, 44, 44], 0, 200, 8, M) < 44);
+  });
+});
+
+describe('Umschalter: Raumregel', () => {
+  // Gemessen im Feed auf Englisch: Me & Myself | Groups, Neighborhood, Everywhere
+  const feed = [[76.2], [44.5, 89.6, 73]];
+  // Ohne Kürzen braucht die Zeile Beschriftungen + Ränder + Spalt + 2 × pad je Eintrag + 2 × extra je Spur
+  const need = (s: { pad: number; extra: number }) => 76.2 + 44.5 + 89.6 + 73 + 4 * 4 + 8 + 8 * s.pad + 4 * s.extra;
+
+  it('reicht der Platz, bleiben Polsterung und Zuschlag voll', () => {
+    assert.deepEqual(fitSpacing(feed, 500, 8, M), { pad: 8, extra: 8 });
+  });
+  it('fehlt wenig, schrumpft nur die Polsterung, und nur so weit wie nötig', () => {
+    const s = fitSpacing(feed, 380, 8, M);
+    assert.equal(s.extra, 8);
+    assert.ok(s.pad > 4 && s.pad < 8);
+    assert.ok(need(s) <= 380);
+  });
+  it('393 pt (iPhone 15): alles passt ohne Kürzen', () => {
+    const s = fitSpacing(feed, 393 - 32, 8, M);
+    assert.ok(need(s) <= 361);
+  });
+  it('nie unter die engen Maße, auch wenn danach gekürzt werden muss', () => {
+    assert.deepEqual(fitSpacing(feed, 300, 8, M), { pad: 4, extra: 4 });
   });
 });
