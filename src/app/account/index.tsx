@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
-import { Alert, Animated, Linking, StyleSheet, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useCallback, useEffect, useState } from 'react';
+import { Alert, Animated, StyleSheet, View } from 'react-native';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { SvgXml } from 'react-native-svg';
 
 import { FieldGroup, SettingsSections } from '../../components/Content';
@@ -26,7 +26,8 @@ import { useLook, appLook, lookName } from '../../theme/look';
 import { useModes } from '../../data/features';
 import { useFunctionCount } from '../../components/FeatureSwitches';
 import { useGoBack } from '../../lib/goBack';
-import { showcasePublicLink, useCardShowcase, useShowcaseOffered } from '../../data/showcase';
+import { useMyShowcases, useShowcaseOffered } from '../../data/showcase';
+import { loadMyCards } from '../../data/teamCards';
 import { installedVersionLabel } from '../../data/appRelease';
 import { PageSlideProvider, usePageSlide } from '../../lib/pageSlide';
 import { useDesktop } from '../../theme/layout';
@@ -41,9 +42,10 @@ export default function Account() {
   const me = useCurrentUser();
   const { signOut, hasPassword, session, accounts, canAddAccount, switchAccount } = useAuth();
   const modes = useModes();
-  // „Schaufenster“ unter Meine Gruppen (nicht „Mein“, es gehört zur Gruppe, Daria, 2026-11-12), wenn Schaufenster für die
-  // Person freigeschaltet ist (Daria, 2026-11-10) und sie es in der Einführung nicht abgelehnt hat (Daria, 01.12.2026)
+  // Schaufenster unter „Meine Gruppen“, wenn Schaufenster für die Person freigeschaltet ist (Daria, 2026-11-10) und sie es
+  // in der Einführung nicht abgelehnt hat (Daria, 01.12.2026)
   const showcase = useShowcaseOffered();
+  const myShowcases = useMyShowcases();
   // Zählung unter „Funktionen“: jeder Schalter auf der Seite (FeatureSwitches.tsx)
   const functions = useFunctionCount();
   // „Moderation“ nur für Personen in der Tabelle `moderators`
@@ -60,8 +62,22 @@ export default function Account() {
       () => {},
     );
   }, [mode, me.id]);
-  // Eigene Digitale Visitenkarte (Daria, 2026-11-28), nur mit einem Schaufenster für alle und online
-  const cardShowcase = useCardShowcase();
+  /**
+   * Die persönliche Visitenkarte (Daria, 02.12.2026: „My personal digital business card, da ich davon nur 1 haben kann.
+   * Alles andere ist Gruppen zugeordnet“): die eine Karte ohne Bezug. Gibt es sie, öffnet die Zeile sie, sonst das
+   * Formular zum Anlegen. Karten zu einer Gruppe erreicht man über deren Schaufenster (TeamCards, `meine-karte`).
+   * undefined: lädt noch, null: noch keine.
+   */
+  const [personalCard, setPersonalCard] = useState<string | null | undefined>(undefined);
+  useFocusEffect(
+    useCallback(() => {
+      if (mode !== 'live' || !me.id) return;
+      loadMyCards(me.id).then(
+        (all) => all && setPersonalCard(all.find((c) => !c.groupId)?.id ?? null),
+        () => {},
+      );
+    }, [mode, me.id]),
+  );
   /**
    * Am Desktop stehen „Was Du so machst“, Gruppen, Schaufenster und die Digitale Visitenkarte als eigene Einträge in der
    * Seitenleiste (Daria, 2026-11-29: „Deine Gruppen, Dein Schaufenster und Deine Visitenkarte hätte ich gern auch
@@ -127,10 +143,23 @@ export default function Account() {
     />
   );
 
+  /**
+   * Wie die Nachbarzeilen „Meine Kontakte“ und „Meine Gruppen“ (Daria, 02.12.2026: „wieso nicht my showcases?“): Der Titel
+   * folgt der Zahl wie der Eintrag in der Seitenleiste (DesktopNav, „Dein/Deine Schaufenster“), die Unterzeile zeigt die
+   * Zahl wie bei den Gruppen. Die Erklärung „Für Laden, Verein oder Club“ steht nur, solange es noch keins gibt. Bis die
+   * Liste geladen ist, bleibt die Unterzeile leer, damit die Erklärung nicht kurz aufblitzt (ohne Konto gibt es keine Liste).
+   */
+  const ownShowcases = myShowcases?.length ?? 0;
   const showcaseRow = (
     <NavGroupRow
-      title="Schaufenster"
-      description="Für Laden, Verein oder Club"
+      title={ownShowcases > 1 ? 'Meine Schaufenster' : ownShowcases === 1 ? 'Mein Schaufenster' : 'Schaufenster'}
+      description={
+        ownShowcases
+          ? t('{n, plural, one {# Schaufenster} other {# Schaufenster}}', { n: ownShowcases })
+          : myShowcases || mode !== 'live'
+            ? 'Für Laden, Verein oder Club'
+            : undefined
+      }
       leading={<Icon name="village" size={ROW_ICON} color={color.accountCards.ink} />}
       background={color.accountCards.showcase}
       onPress={() => router.push('/schaufenster/alle')}
@@ -196,23 +225,17 @@ export default function Account() {
             leading={<Avatar user={{ ...me, name: profile.handle || me.name }} diameter={ROW_ICON * 1.5} />}
             onPress={() => router.push({ pathname: '/user/[id]', params: { id: me.id } })}
           />
-          {/* Liste im Muster von „Deine Gruppen“ (Daria, 02.12.2026) */}
+          {/* Nur die eigene, persönliche Karte (Daria, 02.12.2026). Schaufenster stehen hier nicht mehr: Sie gehören zu einer
+              Gruppe und stehen unter „Gemeinsam“; ihre Ansicht in der App und im Web öffnet man von dort. */}
           {showcase && !desktop ? (
-            <NavRow label="Digitale Visitenkarten" leading={<Icon name="business-card" size={ROW_ICON} />} onPress={() => router.push('/visitenkarten')} />
-          ) : null}
-          {cardShowcase ? (
             <NavRow
-              label="Schaufenster in der App"
-              leading={<Icon name="village" size={ROW_ICON} />}
-              onPress={() => router.push({ pathname: '/schaufenster/[id]', params: { id: cardShowcase.id } })}
-            />
-          ) : null}
-          {cardShowcase ? (
-            <NavRow
-              label="Schaufenster im Web"
-              leading={<Icon name="village" size={ROW_ICON} />}
-              iconEnd="external"
-              onPress={() => Linking.openURL(`${showcasePublicLink(cardShowcase.slug)}?als=team`)}
+              label="Meine persönliche digitale Visitenkarte"
+              leading={<Icon name="business-card" size={ROW_ICON} />}
+              onPress={() =>
+                personalCard === undefined
+                  ? router.push('/visitenkarten')
+                  : router.push({ pathname: '/visitenkarten/[id]', params: { id: personalCard ?? 'neu' } })
+              }
             />
           ) : null}
         </NavList>
