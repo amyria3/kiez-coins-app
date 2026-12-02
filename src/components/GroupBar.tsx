@@ -9,7 +9,7 @@ import { showcaseOfGroup, useShowcaseEnabled } from '../data/showcase';
 import { Avatar } from './AuthorRow';
 import { themed, color, radius, size, space, text } from '../theme/tokens';
 import { FeedStateMessage } from './FeedStateMessage';
-import { Fan } from './Fan';
+import { Dropdown } from './Dropdown';
 import { BadgeButton } from './ListToggle';
 import { t } from '../data/texts';
 
@@ -98,9 +98,9 @@ export function GroupBar({ groups, selectedId, onSelect, onOpen, onCreate, compa
         )}
       </View>
       <View style={[styles.badges, (compact || summary) && styles.compact]}>
-        {/* Die Liste liegt in der aufgeklappten Pille (Fan, Daria, 01.12.2026: „möglich, dass der Button verformt wird,
+        {/* Die Liste liegt in der aufgeklappten Pille (Dropdown, Daria, 01.12.2026: „möglich, dass der Button verformt wird,
             damit die Liste quasi im Button ist?“); „Schaufenster ›“ rückt darunter */}
-        <Fan
+        <Dropdown
           open={open}
           onToggle={toggle}
           showLabel={groups.length > 1 ? 'Andere Gruppen zeigen' : 'Liste der Gruppen zeigen'}
