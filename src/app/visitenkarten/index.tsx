@@ -12,7 +12,7 @@ import { BadgeButton } from '../../components/ListToggle';
 import { explain } from '../../components/Nudge';
 import { SubScreen } from '../../components/Screen';
 import { ShowcaseLogo } from '../../components/ShowcasePlaceholder';
-import { hasDigitalCard, useMyShowcases, type Showcase, type TeamCardPerson } from '../../data/showcase';
+import { hasDigitalCard, rememberOwnShowcase, useMyShowcases, type Showcase, type TeamCardPerson } from '../../data/showcase';
 import { useStore } from '../../data/store';
 import { loadOwnTeamCard } from '../../data/teamCards';
 import { t } from '../../data/texts';
@@ -29,6 +29,13 @@ type Entry = { showcase: Showcase; person?: TeamCardPerson };
 const entryId = (e: Entry) => e.person?.id ?? e.showcase.id;
 const entryName = (e: Entry) => e.person?.name ?? e.showcase.name;
 const entryOn = (e: Entry) => (e.person ? e.person.enabled : true);
+/**
+ * Weitergeben lässt sich eine Karte nur, solange das Schaufenster öffentlich und online ist (`hasDigitalCard`). Die Liste
+ * zeigt aber jede eigene Karte, auch die eines Schaufensters „auf Anfrage“. Sonst verschwand sie ganz, obwohl alle
+ * Angaben noch da waren (Daria, 02.12.2026: „Ich hatte noch eine individuelle Visitenkarte“).
+ */
+const entryShared = (e: Entry) => hasDigitalCard(e.showcase);
+const entryStatus = (e: Entry) => (!entryOn(e) ? t('ausgeschaltet') : entryShared(e) ? '' : t('nicht öffentlich'));
 
 /**
  * „Deine Visitenkarten“ (Entwurf, Daria 02.12.2026): Register wie „Deine Gruppen“. Bis die Karte von der Gruppe
@@ -50,7 +57,7 @@ export default function CardList() {
     Promise.all(
       showcases.map((s) =>
         loadOwnTeamCard(s.id, currentUserId).then((p): Entry | null =>
-          p ? { showcase: s, person: p } : s.founder && hasDigitalCard(s) ? { showcase: s } : null,
+          p ? { showcase: s, person: p } : s.founder && s.switches.karte !== false ? { showcase: s } : null,
         ),
       ),
     ).then(
@@ -73,6 +80,13 @@ export default function CardList() {
       params: e.person ? { id: e.showcase.slug, person: e.person.slug, k: e.person.cardKey } : { id: e.showcase.slug },
     });
   const manage = (id: string) => router.push({ pathname: '/schaufenster/[id]/meine-karte', params: { id } });
+  // Die Karte des Schaufensters pflegt man im Schaufenster selbst. Das leere Formular der Personenkarte sah aus, als
+  // seien ihre Angaben weg (Daria, 02.12.2026).
+  const manageEntry = (e: Entry) => {
+    if (e.person) return manage(e.showcase.id);
+    rememberOwnShowcase(e.showcase.id);
+    router.push('/schaufenster');
+  };
   // Neue Karte: zur ersten eigenen Gruppe, zu der Du noch keine Karte hast (bis die Karte ohne Gruppe kommt)
   const free = cards && showcases ? showcases.find((s) => !cards.some((e) => e.showcase.id === s.id)) : undefined;
 
@@ -108,11 +122,11 @@ export default function CardList() {
           facts={(at) => [
             { label: 'Rolle', value: cards[at].person?.role ?? '–', share: 1.2 },
             { label: 'Schaufenster', value: cards[at].showcase.name, share: 1.4 },
-            { label: 'Status', value: entryOn(cards[at]) ? t('An') : t('Aus'), share: 1 },
+            { label: 'Status', value: !entryOn(cards[at]) ? t('Aus') : entryShared(cards[at]) ? t('An') : t('Nicht öffentlich'), share: 1 },
           ]}
           ways={(at) => [
             { label: 'Visitenkarte ansehen', icon: <Icon name="business-card" size={size.icon} color={color.text.primary} />, onPress: () => open(cards[at]) },
-            { label: 'Verwalten', icon: <Icon name="settings" size={size.icon} color={color.text.primary} />, onPress: () => manage(cards[at].showcase.id) },
+            { label: 'Verwalten', icon: <Icon name="settings" size={size.icon} color={color.text.primary} />, onPress: () => manageEntry(cards[at]) },
           ]}
         />
       ) : cards?.length ? (
@@ -124,7 +138,7 @@ export default function CardList() {
                 key={entryId(e)}
                 index={i}
                 name={entryName(e)}
-                meta={[e.person?.role, e.person ? t('bei {name}', { name: e.showcase.name }) : t('Karte des Schaufensters'), entryOn(e) ? '' : t('ausgeschaltet')]
+                meta={[e.person?.role, e.person ? t('bei {name}', { name: e.showcase.name }) : t('Karte des Schaufensters'), entryStatus(e)]
                   .filter(Boolean)
                   .join(' · ')}
                 side={<ShowcaseLogo image={e.person?.photo ?? e.showcase.logo} size={40} />}
@@ -133,7 +147,7 @@ export default function CardList() {
                 links={
                   <>
                     <BadgeButton small label="Ansehen" icon="business-card" onPress={() => open(e)} />
-                    <BadgeButton small label="Visitenkarte verwalten" icon="settings" onPress={() => manage(e.showcase.id)} />
+                    <BadgeButton small label="Visitenkarte verwalten" icon="settings" onPress={() => manageEntry(e)} />
                   </>
                 }
               />
