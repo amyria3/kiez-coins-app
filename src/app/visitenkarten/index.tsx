@@ -51,13 +51,22 @@ export default function CardList() {
   const showcases = useMyShowcases();
   const [cards, setCards] = useState<Entry[] | null>(null);
 
+  /**
+   * Nur eigene Karten (Daria, 02.12.2026: „fremde Visitenkarten hier erstmal nicht anzeigen, nur meine eigenen“): die
+   * eigene Personenkarte oder die Karte eines Schaufensters, in dessen Gruppe Du allein bist. Die Karte einer Gruppe
+   * mit weiteren Mitgliedern gehört der Gruppe, nicht Dir; zu ihr legst Du eine eigene Karte an. Das Schaufenster
+   * bleibt als Weg in der Spalte („Aber Schaufenster schon hier anzeigen“).
+   */
+  const alone = (s: Showcase) => (groups.find((g) => g.id === s.groupId)?.members.length ?? 2) <= 1;
+  const groupsKey = groups.map((g) => `${g.id}:${g.members.length}`).join(',');
+
   useEffect(() => {
     if (!showcases || !currentUserId) return;
     let live = true;
     Promise.all(
       showcases.map((s) =>
         loadOwnTeamCard(s.id, currentUserId).then((p): Entry | null =>
-          p ? { showcase: s, person: p } : s.founder && s.switches.karte !== false ? { showcase: s } : null,
+          p ? { showcase: s, person: p } : s.founder && s.switches.karte !== false && alone(s) ? { showcase: s } : null,
         ),
       ),
     ).then(
@@ -66,7 +75,8 @@ export default function CardList() {
     return () => {
       live = false;
     };
-  }, [showcases, currentUserId]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `alone` liest groups, groupsKey steht dafür
+  }, [showcases, currentUserId, groupsKey]);
 
   const { wideNav } = useDesktop();
   const indexed = wideNav && !!cards?.length;
