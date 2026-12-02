@@ -69,11 +69,17 @@ export default function Account() {
    * undefined: lädt noch, null: noch keine.
    */
   const [personalCard, setPersonalCard] = useState<string | null | undefined>(undefined);
+  // Die übrigen eigenen Karten, je eine zu einer Gruppe (mit oder ohne Schaufenster)
+  const [groupCards, setGroupCards] = useState<{ id: string; groupId: string }[]>([]);
   useFocusEffect(
     useCallback(() => {
       if (mode !== 'live' || !me.id) return;
       loadMyCards(me.id).then(
-        (all) => all && setPersonalCard(all.find((c) => !c.groupId)?.id ?? null),
+        (all) => {
+          if (!all) return;
+          setPersonalCard(all.find((c) => !c.groupId)?.id ?? null);
+          setGroupCards(all.filter((c) => c.groupId).map((c) => ({ id: c.id, groupId: c.groupId! })));
+        },
         () => {},
       );
     }, [mode, me.id]),
@@ -163,18 +169,6 @@ export default function Account() {
       leading={<Icon name="village" size={ROW_ICON} color={color.accountCards.ink} />}
       background={color.accountCards.showcase}
       onPress={() => router.push('/schaufenster/alle')}
-    />
-  );
-  // Die übrigen Visitenkarten unter den Schaufenstern (Daria, 02.12.2026: „My other business cards under my showcases“):
-  // Karten zu einer Gruppe, mit oder ohne Schaufenster, und die Karten der Schaufenster, die Du mit pflegst. Die Zeile
-  // führt zur Liste „Deine Visitenkarten“; die persönliche Karte steht oben unter „So sehen Dich andere“.
-  const cardsRow = (
-    <NavGroupRow
-      title="Meine anderen Visitenkarten"
-      description="Zu Gruppen und Schaufenstern"
-      leading={<Icon name="business-card" size={ROW_ICON} color={color.accountCards.ink} />}
-      background={color.accountCards.showcase}
-      onPress={() => router.push('/visitenkarten')}
     />
   );
 
@@ -294,16 +288,27 @@ export default function Account() {
           {/* Die Verwaltung des Schaufensters steht auch am Desktop im Menü: „Schaufenster“ in der Seitenleiste zeigt das
               Schaufenster selbst (Daria, 01.12.2026) */}
           {showcase && oneGroup ? showcaseRow : null}
-          {showcase && oneGroup ? cardsRow : null}
         </NavGroup>
         {/* „Schaufenster“, wenn Schaufenster für die Person freigeschaltet ist (Daria, 2026-11-10) */}
-        {showcase && !oneGroup ? (
-          <NavGroup>
-            {showcaseRow}
-            {cardsRow}
-          </NavGroup>
-        ) : null}
+        {showcase && !oneGroup ? <NavGroup>{showcaseRow}</NavGroup> : null}
       </FieldGroup>
+      {/* Die übrigen Visitenkarten als eigener Abschnitt unter den Schaufenstern (Daria, 02.12.2026: „My other business
+          cards under my showcases … natürlich als Abschnitt“): je Gruppe eine Zeile mit ihrem Namen, wie die Konten
+          unter „Konto wechseln“. Die persönliche Karte steht oben unter „So sehen Dich andere“. */}
+      {showcase && groupCards.length ? (
+        <FieldGroup heading label="Meine anderen Visitenkarten">
+          <NavList>
+            {groupCards.map((c) => (
+              <NavRow
+                key={c.id}
+                label={groups.find((g) => g.id === c.groupId)?.name ?? t('Visitenkarte')}
+                leading={<Icon name="business-card" size={ROW_ICON} />}
+                onPress={() => router.push({ pathname: '/visitenkarten/[id]', params: { id: c.id } })}
+              />
+            ))}
+          </NavList>
+        </FieldGroup>
+      ) : null}
       <FieldGroup heading label="App">
         <NavGroup>
           {/* Funktionen an- und abschalten (Daria, 24.10.2026), einzeilig als Zahl (Daria, 2026-11-17); Name wie die Seite „Funktionen“ statt „Meine Features“ (2026-11-29) */}
