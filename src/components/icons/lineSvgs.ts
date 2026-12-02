@@ -78,10 +78,10 @@ export const lineSvgs: Partial<Record<IconName, LineSvg>> = {
   calendar: ph('calendar-blank'),
   // Deine Challenges: Raster
   ship: ph('squares-four'),
-  // Gruppen: Personen
-  behausung: ph('users-three'),
-  // Challenge im Kiez: Baum wie in Darias Dorf
-  village: ph('tree'),
+  // Gruppe: Haus wie im Kiez-Look (Daria, 2026-12-02: „Haus fehlt“)
+  behausung: ph('house'),
+  // Schaufenster: Laden mit Markise, das Schaufenster selbst (vorher Baum)
+  village: ph('storefront'),
   // Digitale Visitenkarte: Ausweiskarte mit Person und Zeilen (2026-11-29)
   'business-card': ph('identification-card'),
   // We-Challenge: gemeinsam geschafft

@@ -61,9 +61,11 @@ export default function Groups() {
       motif={indexed ? undefined : motif}
       navigation="back"
       onLeadingPress={() => (goBack())}
+      // „Neue Gruppe gründen“, darunter „Mit Passcode beitreten“ (Daria, 2026-12-02)
+      actionsStacked
       actions={
         <>
-          <Button label="Gruppe gründen" onPress={() => router.push('/groups/new')} disabled={full} whyDisabled={tooMany} />
+          <Button label="Neue Gruppe gründen" onPress={() => router.push('/groups/new')} disabled={full} whyDisabled={tooMany} />
           <Button label="Mit Passcode beitreten" variant="ghost" onPress={() => router.push('/groups/join')} disabled={full} whyDisabled={tooMany} />
         </>
       }
