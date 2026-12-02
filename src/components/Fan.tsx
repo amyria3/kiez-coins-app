@@ -4,7 +4,7 @@ import { Animated, Dimensions, Easing, Pressable, StyleSheet, View } from 'react
 import { t } from '../data/texts';
 import { useDesktop } from '../theme/layout';
 import { themed, color, shapes, space, stroke, text } from '../theme/tokens';
-import { Button, COLUMN_WIDTH } from './Button';
+import { Button } from './Button';
 import { HandOutline } from './HandOutline';
 import { Icon } from './icons/Icon';
 import { useRevealOnOpen } from './Nudge';
@@ -42,12 +42,14 @@ export type FanItem = { key: string; label: string; onPress: () => void; busy?: 
 /** Höhe eines Knopfs und Abstand in der Spalte (Knopfregel: 52 hoch, übereinander) */
 const BUTTON_H = 52;
 const GAP = space[8];
+/** Mindestbreite wie Knöpfe nach Beschriftung (Knopfregel) */
+const MIN_WIDTH = 200;
 
 /**
  * Breite und Lage regelt der Fan selbst, keine Seite setzt sie (Daria, 02.12.2026: „Wenn ein Objekt deutlich schmaler
  * sein MUSS als seine Umgebung, dann bekommt ein span die max-w, Inhalte sind ansonsten zentriert, außer es ist eine
- * bewusste Abweichung … mit align-left“). Am Handy füllt er die Breite (Knopfregel), am Desktop steht er in einer
- * Hülle mit höchstens `COLUMN_WIDTH`, mittig. `align="start"` nur als bewusste Abweichung, mit Begründung an der Stelle.
+ * bewusste Abweichung … mit align-left“). Am Handy füllt er die Breite (Knopfregel), am Desktop so breit wie seine längste
+ * Zeile, mittig (Daria, 02.12.2026: „insgesamt ein bisschen weniger breit, natürlich responsiv“). `align="start"` nur als bewusste Abweichung, mit Begründung an der Stelle.
  * `width="fill"`: Die Umgebung gibt die Breite schon vor, z. B. die Leiste unten (CardFanBar).
  */
 export function Fan({
@@ -69,10 +71,25 @@ export function Fan({
   // Aufgefächert oder mit offenem Kasten steht der Fan ganz im Bild (useRevealOnOpen)
   const reveal = useRevealOnOpen(size === 'mini' ? false : (props.panel?.key ?? props.open));
   if (size === 'mini') return <FanMini {...props} />;
-  const frame = width === 'fill' || !desktop ? styles.fill : [styles.column, align === 'start' && styles.start];
+  const fill = width === 'fill' || !desktop;
   return (
-    <View ref={reveal} style={frame}>
+    <View ref={reveal} style={fill ? styles.fill : [styles.hug, align === 'start' && styles.start]}>
       <FanBody {...props} />
+      {/* Unsichtbar alle Zeilen: Sie geben dem Fan seine Breite, zu wie offen, damit er beim Auffächern nicht springt */}
+      {fill ? null : (
+        <View style={styles.sizer} aria-hidden pointerEvents="none">
+          {/* Zu: der gefüllte Knopf selbst, damit die Breite genau stimmt */}
+          <Button label={props.label} icon="more" expanded={false} onPress={() => {}} />
+          {[t('Auswahl zumachen'), ...props.items.map((i) => i.label)].map((l, i) => (
+            <View key={i} style={styles.sizerRow}>
+              <Text style={styles.rowText} numberOfLines={1}>
+                {l}
+              </Text>
+              {i === 0 ? <View style={styles.sizerIcon} /> : null}
+            </View>
+          ))}
+        </View>
+      )}
     </View>
   );
 }
@@ -307,9 +324,13 @@ const CLOSE = 28;
 const BOX_LINE = 1.5;
 
 const styles = themed(() => StyleSheet.create({
-  // Hülle des Fans: am Handy volle Breite, am Desktop eine Spalte von COLUMN_WIDTH, mittig oder bewusst links
+  // Hülle des Fans: am Handy volle Breite, am Desktop so breit wie die längste Zeile, mittig oder bewusst links
   fill: { alignSelf: 'stretch' },
-  column: { width: '100%', maxWidth: COLUMN_WIDTH, alignSelf: 'center' },
+  hug: { alignSelf: 'center', minWidth: MIN_WIDTH, maxWidth: '100%' },
+  sizer: { height: 0, overflow: 'hidden' },
+  sizerRow: { flexDirection: 'row', gap: space[8], paddingHorizontal: space[24] },
+  // Platz der drei Punkte oder des Kreuzes hinter der Aufschrift
+  sizerIcon: { width: 18 },
   start: { alignSelf: 'flex-start' },
   stack: { gap: GAP },
   flip: { transform: [{ scaleY: -1 }] },
