@@ -12,6 +12,7 @@ import { FEED_WALL_WIDTH, useDesktop } from '../../theme/layout';
 import { SubScreen } from '../../components/Screen';
 import { countsTowardLimit, MAX_GROUPS } from '../../data/groups';
 import { moved } from '../../data/groupOrder';
+import { useMyShowcases } from '../../data/showcase';
 import { useStore } from '../../data/store';
 import { themed, color, radius, space, stroke, text } from '../../theme/tokens';
 import { explain } from '../../components/Nudge';
@@ -28,6 +29,7 @@ export default function Groups() {
   const router = useRouter();
   const goBack = useGoBack();
   const { groups, groupApi } = useStore();
+  const showcases = useMyShowcases();
   const full = groups.filter(countsTowardLimit).length >= MAX_GROUPS;
   // Breit Index und Fokus, schmal das Register (Daria, 2026-11-30: „Den dritten finde ich am besten wo der Platz reicht
   // davor wahrscheinlich den ersten“). Breit braucht die Seite mehr als die Lesebreite.
@@ -87,6 +89,11 @@ export default function Groups() {
           onFeed={toFeed}
           onManage={toManage}
           onMove={move}
+          // Schaufenster der Gruppe mit in den Wegen (kinWays, Daria, 02.12.2026)
+          showcaseOf={(id) => {
+            const s = showcases?.find((x) => x.groupId === id);
+            return s ? { name: s.name, onPress: () => router.push({ pathname: '/schaufenster/[id]', params: { id: s.id } }) } : undefined;
+          }}
         />
       ) : groups.length ? (
         <View style={sorting && styles.sorting}>
