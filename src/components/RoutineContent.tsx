@@ -155,7 +155,7 @@ export function RoutineContent({
   const onSkip = useCallback((r: Reminder) => {
     setList((l) => l?.map((x) => (x.id === r.id ? { ...x, skippedToday: true, skippedThisWeek: (x.skippedThisWeek ?? 0) + 1 } : x)));
     skipReminderToday(r.id).then((ok) => {
-      if (!ok) Alert.alert(t('Hat nicht geklappt'), t('Aussetzen ließ sich gerade nicht speichern.'));
+      if (!ok) Alert.alert(t('Hat nicht geklappt'), t('Aussetzen ist nicht gespeichert. Das liegt bei uns, nicht an Dir.'));
       reload();
     }, reload);
   }, [reload]);
@@ -168,7 +168,7 @@ export function RoutineContent({
   const onPostpone = useCallback((r: Reminder) => {
     setList((l) => l?.map((x) => (x.id !== r.id ? x : r.onDate ? { ...x, onDate: localDate(addDays(1)) } : { ...x, postponedToday: true })));
     postponeReminder(r).then((ok) => {
-      if (!ok) Alert.alert(t('Hat nicht geklappt'), t('Auf morgen schieben ließ sich gerade nicht speichern.'));
+      if (!ok) Alert.alert(t('Hat nicht geklappt'), t('Auf morgen ist nicht gespeichert. Das liegt bei uns, nicht an Dir.'));
       reload();
     }, reload);
   }, [reload]);
@@ -178,7 +178,7 @@ export function RoutineContent({
   }, [reload]);
 
   // Stapel (Daria, 2026-11-30). Klappt etwas nicht, sagt es ein Hinweis, und der Stand kommt neu vom Server.
-  const failed = useCallback(() => Alert.alert(t('Hat nicht geklappt'), t('Der Stapel ließ sich gerade nicht speichern.')), []);
+  const failed = useCallback(() => Alert.alert(t('Hat nicht geklappt'), t('Der Stapel ist nicht gespeichert. Das liegt bei uns, nicht an Dir.')), []);
   const onStack = useCallback(
     async (r: Reminder) => {
       if (!stacks) return;
@@ -267,7 +267,7 @@ export function RoutineContent({
         </View>
       ) : list === null ? (
         <View style={[styles.content, { paddingTop: topPad }]}>
-          <Notice variant="warning" message="Erinnerungen laden gerade nicht. Versuche es gleich noch mal." />
+          <Notice variant="warning" message="Deine Erinnerungen laden nicht. Das liegt bei uns, nicht an Dir." />
         </View>
       ) : empty ? (
         // Scrollbar, damit „Neue Erinnerung“ auf kleinen Bildschirmen nicht hinter der Leiste liegt (Daria, 2026-11-13)

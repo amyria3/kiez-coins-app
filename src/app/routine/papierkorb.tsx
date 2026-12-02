@@ -65,7 +65,7 @@ export default function Papierkorb() {
   return (
     <SubScreen title="Papierkorb" navigation="back" onLeadingPress={goBack}>
       <View style={[{ gap: g.block }, desktop && styles.hug]} onLayout={desktop ? (e) => setListW(e.nativeEvent.layout.width) : undefined}>
-        {items === null ? <Notice variant="warning" message="Der Papierkorb lässt sich gerade nicht öffnen. Versuch es bitte gleich noch einmal." /> : null}
+        {items === null ? <Notice variant="warning" message="Der Papierkorb öffnet sich nicht. Das liegt bei uns, nicht an Dir." /> : null}
         {items && !items.length ? <Notice message="Der Papierkorb ist leer." /> : null}
         {GROUPS.map(({ how, label }) => {
           const list = items?.filter((r) => r.how === how) ?? [];
@@ -86,7 +86,7 @@ export default function Papierkorb() {
             </FieldGroup>
           );
         })}
-        {failed ? <Notice variant="warning" message="Zurückholen hat nicht geklappt. Versuch es bitte noch einmal." /> : null}
+        {failed ? <Notice variant="warning" message="Nicht zurückgeholt. Das liegt bei uns, nicht an Dir." /> : null}
       </View>
     </SubScreen>
   );

@@ -130,7 +130,7 @@ export function authErrorText(error: AuthError): string {
   if (error.status === 0 || /fetch|network/i.test(error.message)) {
     return 'Keine Verbindung. Prüfe Dein Internet und versuche es noch mal.';
   }
-  return 'Da ist etwas schiefgegangen. Versuche es bitte noch mal.';
+  return 'Die Anmeldung ging nicht. Das liegt bei uns, nicht an Dir.';
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -390,7 +390,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             case 'rate_limit':
               return { error: 'Gerade melden sich sehr viele an. Versuche es in einer Stunde noch mal.' };
           }
-          return { error: 'Da ist etwas schiefgegangen. Versuche es bitte noch mal.' };
+          return { error: 'Die Anmeldung ging nicht. Das liegt bei uns, nicht an Dir.' };
         }
         const signIn = await supabase.auth.signInWithPassword({ email: data.email, password });
         if (signIn.error) return { error: authErrorText(signIn.error) };

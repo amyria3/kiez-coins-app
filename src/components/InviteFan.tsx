@@ -7,7 +7,6 @@ import type { Group } from '../data/types';
 import { t } from '../data/texts';
 import { shareText } from '../lib/share';
 import { themed, color, text } from '../theme/tokens';
-import { useDesktop } from '../theme/layout';
 import { Fan, type FanPanel } from './Fan';
 import { CopyField } from './Form';
 import { InviteQr } from './InviteQr';
@@ -20,14 +19,14 @@ type Panel = 'qr' | 'code';
  * „Einladen“ in die Gruppe als Fan (Daria, 02.12.2026: „Einladen genauso als Fan bauen, gleiches UI pattern?“), wie
  * das Teilen der Digitalen Visitenkarte. Der Hauptknopf öffnet nur. Reihenfolge wie dort: Teilen über andere Apps
  * direkt über dem Hauptknopf, dann QR-Code, Passcode, zuletzt „Link kopieren“. QR-Code und Passcode klappen als
- * Kasten im Fan auf, mit X oben rechts. Am Desktop beim Öffnen schon aufgefächert, 320 breit.
- * Steht im leeren Gruppenfeed mittig unter dem Kater, auf der Gruppenseite und unter „In die Gruppe einladen“ im
- * Schaufenster in der Spalte der Seite (`inColumn`): am Handy über die ganze Breite, am Desktop an der linken Linie wie
- * alle Knöpfe einer Spalte (Daria, 02.12.2026: ein Bauteil fürs Einladen, nicht Fan und Liste nebeneinander).
+ * Kasten im Fan auf, mit X oben rechts. Überall zu als Ausgangszustand. Breite und Lage regelt der Fan: am Handy
+ * volle Breite, am Desktop 320 und mittig (Daria, 02.12.2026). Steht im leeren Gruppenfeed unter dem Kater, auf der
+ * Gruppenseite und unter „In die Gruppe einladen“ im Schaufenster (`inColumn`: dort steht der Hinweis „Die Gruppe ist
+ * voll“ an der linken Linie wie der Text der Spalte).
  */
 export function InviteFan({ group, inColumn = false }: { group: Group; inColumn?: boolean }) {
-  const { desktop } = useDesktop();
-  const [open, setOpen] = useState(desktop);
+  // Überall zu als Ausgangszustand, auch am Desktop (Daria, 02.12.2026: „gern überall geschlossen als default zustand“)
+  const [open, setOpen] = useState(false);
   const [panel, setPanel] = useState<Panel | null>(null);
   const [copied, setCopied] = useState(false);
   const ref = useRef<View>(null);
@@ -72,7 +71,8 @@ export function InviteFan({ group, inColumn = false }: { group: Group; inColumn?
   };
 
   return (
-    <View ref={ref} collapsable={false} style={inColumn ? (desktop ? styles.deskColumn : styles.fullWidth) : styles.column}>
+    // Breite und Lage regelt der Fan (Fan.tsx); die Hülle hier misst nur für das Scrollen und füllt die Zeile
+    <View ref={ref} collapsable={false} style={styles.frame}>
       <Fan
         label={copied ? t('Link kopiert') : t('Einladen')}
         open={open}
@@ -100,10 +100,7 @@ export function InviteFan({ group, inColumn = false }: { group: Group; inColumn?
 }
 
 const styles = themed(() => StyleSheet.create({
-  // Wie der Fan der Visitenkarte am Desktop: 320 breit, mittig
-  column: { width: 320, maxWidth: '100%', alignSelf: 'center' },
-  deskColumn: { width: 320, maxWidth: '100%', alignSelf: 'flex-start' },
-  fullWidth: { alignSelf: 'stretch' },
+  frame: { alignSelf: 'stretch' },
   body: { ...text.body, color: color.text.primary },
   meta: { ...text.caption, color: color.text.secondary, textAlign: 'center' },
   metaStart: { textAlign: 'left' },

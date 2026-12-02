@@ -102,7 +102,7 @@ export default function AppVersion() {
         answer={installed}
       />
       <Notice message={message} />
-      {failed ? <Notice variant="warning" message="Das hat nicht geklappt. Versuch es noch einmal." /> : null}
+      {failed ? <Notice variant="warning" message="Das Update kam nicht an. Prüfe Dein Internet. Ist das in Ordnung, liegt es bei uns, nicht an Dir." /> : null}
     </SubScreen>
   );
 }

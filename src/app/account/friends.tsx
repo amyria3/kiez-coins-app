@@ -5,7 +5,7 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 
 import { AuthorRow } from '../../components/AuthorRow';
 import { Button } from '../../components/Button';
-import { FieldGroup, Notice } from '../../components/Content';
+import { FieldGroup, Notice, SettingsSections } from '../../components/Content';
 import { CopyField, TextField } from '../../components/Form';
 import { useNudge } from '../../components/Nudge';
 import { InviteQr } from '../../components/InviteQr';
@@ -297,7 +297,10 @@ export default function Friends() {
         onChange={setSection}
         accent
       />
-      {section === 'invite' ? invitePage : section === 'blocked' ? <BlockedList /> : section === 'groups' ? groupsPage : friendsPage}
+      {/* Abschnitte wie auf „Funktionen“ (SettingsSections, Daria, 2026-12-02) */}
+      <SettingsSections>
+        {section === 'invite' ? invitePage : section === 'blocked' ? <BlockedList /> : section === 'groups' ? groupsPage : friendsPage}
+      </SettingsSections>
     </SubScreen>
   );
 }

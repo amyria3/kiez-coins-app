@@ -68,7 +68,7 @@ export async function startBeforeAfter(userId: string, input: NewBeforeAfter): P
   await supabase.rpc('open_before_after', { p_challenge_id: data as string });
   // Nur die eigene Zeile: Ein neuer Beitrag hat noch keine Likes, Kommentare oder Beteiligten (2026-11-30)
   const { data: row } = check(await supabase.from('challenges').select(CHALLENGE_COLUMNS).eq('id', data as string).maybeSingle());
-  if (!row) throw new Error(t('Der Entwurf ist nicht angekommen. Versuche es bitte noch mal.'));
+  if (!row) throw new Error(t('Der Entwurf ist nicht angekommen. Das liegt bei uns, nicht an Dir.'));
   await signChallengePhotos([row as unknown as ChallengeRow]);
   return toChallenge(row as unknown as ChallengeRow, { liked: false });
 }

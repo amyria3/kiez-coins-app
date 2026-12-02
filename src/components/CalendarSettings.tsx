@@ -103,7 +103,7 @@ function sourceOf(url: string): Source | null {
   return null;
 }
 const hostOf = (url: string) => url.trim().replace(/^[a-z]+:\/\//i, '').split('/')[0];
-const SAVE_FAILED = 'Das hat nicht geklappt. Bitte versuch es noch einmal.';
+const SAVE_FAILED = 'Nicht gespeichert. Das liegt bei uns, nicht an Dir.';
 
 /**
  * Kalender unter Dein Konto › Funktionen, nach dem Muster vom Weiterposten (Daria, 2026-11-13): je Funktion ein
@@ -460,7 +460,7 @@ export function CalendarSettings() {
       {exportOpen ? (
         <View style={styles.setup}>
           {feed === undefined ? null : feed === null ? (
-            <Notice variant="warning" message="Der Link lädt gerade nicht. Versuch es bitte gleich noch einmal." />
+            <Notice variant="warning" message="Der Link lädt nicht. Das liegt bei uns, nicht an Dir." />
           ) : (
             <>
               {/* Kopieren neben dem Zustand, der neue Link steht als Zurücksetzen unten (Daria, 2026-11-13) */}
@@ -494,7 +494,7 @@ export function CalendarSettings() {
         </View>
       ) : null}
 
-      {linked === null ? <Notice variant="warning" message="Deine Kalender laden gerade nicht. Versuch es bitte gleich noch einmal." /> : null}
+      {linked === null ? <Notice variant="warning" message="Deine Kalender laden nicht. Das liegt bei uns, nicht an Dir." /> : null}
 
       {/* Je Dienst eine Gruppe mit Schalter für alle, darunter die einzelnen Kalender */}
       {SOURCES.map((src) =>

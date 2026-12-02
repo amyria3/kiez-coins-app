@@ -24,7 +24,7 @@ const MESSAGES: Record<Exclude<CardMailResult, 'ok'>, string> = {
   name: 'Beim Vornamen gehen nur Buchstaben, höchstens 30.',
   limit: 'Für heute sind genug Mails gesendet. Probier es morgen wieder.',
   not_found: 'Die Mail geht nur, wenn Dein Schaufenster öffentlich und online ist.',
-  error: 'Das hat nicht geklappt. Probier es gleich nochmal.',
+  error: 'Die Mail ging nicht raus. Das liegt bei uns, nicht an Dir.',
 };
 
 const two = (n: number) => String(n).padStart(2, '0');
