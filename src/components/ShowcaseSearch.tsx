@@ -33,7 +33,7 @@ export function ShowcaseSearchField({
   const accent = useFocusColor();
   return (
     <View style={[styles.field, appLook.isMono && styles.fieldMono, focused && { borderColor: accent }, appLook.isMono && focused && styles.fieldMonoFocused]}>
-      <SvgXml xml={phXml('magnifying-glass', color.text.secondary)} width={SEARCH_ICON} height={SEARCH_ICON} accessible={false} />
+      <SvgXml xml={phXml('magnifying-glass', color.text.secondary)} width={SEARCH_ICON} height={SEARCH_ICON} />
       <TextInput
         value={value}
         onChangeText={onChangeText}

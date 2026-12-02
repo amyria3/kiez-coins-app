@@ -282,6 +282,9 @@ export function RequiredMark() {
  */
 const InSwitch = createContext(false);
 
+/** Polster oben und unten an jeder Schalterzeile, auch in FeatureSwitches: eine Zeile, ein Maß */
+export const SWITCH_ROW_PADDING = space[4];
+
 export function SwitchRow({
   label,
   description,
@@ -856,7 +859,8 @@ export function PhotoPicker({
 
 const styles = themed(() => StyleSheet.create({
   // Inhalt eines eingeschalteten Schalters: gleicher Abstand wie zwischen Zeilen, Unter-Schalter leicht eingerückt
-  switchWithContent: { gap: space[12] },
+  // Unter-Schalter stehen so dicht wie Geschwister: 4 + 8 + 4 = 16
+  switchWithContent: { gap: space[8] },
   switchContent: { gap: space[12] },
   switchNested: { paddingLeft: space[16] },
   switchDisabled: { opacity: 0.45 },
@@ -928,7 +932,9 @@ const styles = themed(() => StyleSheet.create({
   glassTrack: { width: SWITCH_W, height: SWITCH_H, borderRadius: SWITCH_H / 2, justifyContent: 'center' },
   glassKnobWrap: { position: 'absolute', left: 3, top: (SWITCH_H - KNOB) / 2 },
   glassKnob: { width: KNOB, height: KNOB, borderRadius: KNOB / 2 },
-  switchRow: { flexDirection: 'row', alignItems: 'center', gap: space[12], paddingVertical: space[12] },
+  // Maße wie die Zeilen auf „Funktionen“ (Daria, 2026-12-02: „Abstand zwischen Items muss etwas kleiner sein als der
+  // Abstand zu der Überschrift“): 4 + 8 (FieldGroup) + 4 = 16 zwischen Zeilen, 20 von der Überschrift zur ersten Zeile.
+  switchRow: { flexDirection: 'row', alignItems: 'center', gap: space[12], paddingVertical: SWITCH_ROW_PADDING },
   texts: { flex: 1, gap: space[2] },
   radioOption: {
     flexDirection: 'row',

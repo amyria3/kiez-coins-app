@@ -5,7 +5,7 @@ import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 
 import { AvatarCropper } from '../../../components/AvatarCropper';
 import { Button } from '../../../components/Button';
-import { FieldGroup, Notice, QuestionHint } from '../../../components/Content';
+import { FieldGroup, Notice, QuestionHint, SettingsSections } from '../../../components/Content';
 import { choosePhoto, CopyField, PHONE_FIELD, SwitchRow, TextField } from '../../../components/Form';
 import { usePhotoCrop } from '../../../components/PhotoCropper';
 import { PHONE_PATTERN } from '../../../data/digitalCard.mjs';
@@ -394,6 +394,8 @@ function EditShowcase() {
         )
       }
     >
+      {/* Abschnitte wie auf allen Einstellungsseiten (SettingsSections, Daria, 2026-12-02) */}
+      <SettingsSections>
       {area ? null : (
       <>
       <AvatarCropper
@@ -404,7 +406,7 @@ function EditShowcase() {
           setLogo({ uri });
         }}
       />
-      <FieldGroup label="Bilder">
+      <FieldGroup heading label="Bilder">
         <View style={styles.pictures}>
           <ImageSlot label="Logo" round image={logo ?? undefined} onPress={pickLogo} onDrop={(p) => setLogoCrop(uriOf(p))} />
           <ImageSlot label="Titelbild" image={cover} onPress={() => choosePhoto(coverCrop.picked, { title: 'Titelbild', extra: coverCrop.cropOption(cover) })} onDrop={coverCrop.picked} />
@@ -413,7 +415,7 @@ function EditShowcase() {
         <Text style={styles.meta}>{reach.open}</Text>
       </FieldGroup>
 
-      <FieldGroup label="Angaben">
+      <FieldGroup heading label="Angaben">
         <TextField label="Name" required value={form.name} onChangeText={set('name')} maxLength={60} helperText={reach.open} />
         <View ref={aboutRef} collapsable={false}>
           <TextField label="Kurztext" multiline value={form.about} onChangeText={set('about')} maxLength={1000} placeholder="Wer seid Ihr, was gibt es bei Euch?" helperText={reach.open} />
@@ -540,7 +542,7 @@ function EditShowcase() {
 
       {area === 'aussehen' ? (
       <>
-      <FieldGroup label="Services">
+      <FieldGroup heading label="Services">
         <SwitchRow
           label="Services einklappen"
           description={
@@ -552,7 +554,7 @@ function EditShowcase() {
           onValueChange={setServicesCollapsed}
         />
       </FieldGroup>
-      <FieldGroup label="Farbe der öffentlichen Seite">
+      <FieldGroup heading label="Farbe der öffentlichen Seite">
         <Text style={styles.meta}>Hintergrund von kiezcoins.de/s/{showcase.slug}. Die Schrift wird automatisch hell oder dunkel. In der App bleibt das Schaufenster im App-Look.</Text>
         <View style={styles.swatches}>
           <Pressable
@@ -598,7 +600,7 @@ function EditShowcase() {
         <Notice message="Dein Schaufenster ist für alle sichtbar. Eine Einladung brauchst Du erst, wenn Du „Für alle sichtbar, auch im Web“ ausschaltest." />
       ) : null}
       {area === 'sichtbarkeit' && showcase.visibility === 'invite' ? (
-        <FieldGroup label="Zum Folgen einladen">
+        <FieldGroup heading label="Zum Folgen einladen">
           {/* „Link zum Folgen“ statt „Einladungslink“: Wer folgt, ist kein Gruppenmitglied, der Link der Gruppe holt dagegen
               in die Gruppe. Früher „Gäste“, seit „Folgen auf Anfrage“ (Daria, 2026-12-01) heißen sie Follower:innen. */}
           <Notice message="Auf Anfrage: Name, Logo und Kurztext sehen alle in KiezCoins. Adresse, Angaben, Posts und Termine sehen nur Dein Team und Deine Follower:innen." />
@@ -623,7 +625,7 @@ function EditShowcase() {
         <Notice message="Eine eigene Adresse und Angaben für Suchmaschinen gibt es, wenn auf der Seite „Schaufenster“ der Schalter „Für alle sichtbar, auch im Web“ an ist." />
       ) : null}
       {area === 'adresse' && showcase.seoReady && showcase.visibility === 'public' ? (
-        <FieldGroup label="Adresse">
+        <FieldGroup heading label="Adresse">
           <TextField
             label="Adresse der öffentlichen Seite"
             value={slug}
@@ -650,7 +652,7 @@ function EditShowcase() {
       ) : null}
 
       {area === 'adresse' && showcase.seoReady && showcase.visibility === 'public' ? (
-        <FieldGroup label="In Suchmaschinen">
+        <FieldGroup heading label="In Suchmaschinen">
           <TextField
             label="Seitentitel"
             value={seoTitle}
@@ -682,7 +684,7 @@ function EditShowcase() {
       ) : null}
 
       {area === 'sichtbarkeit' && requests.length ? (
-        <FieldGroup label="Anfragen">
+        <FieldGroup heading label="Anfragen">
           {requests.map((r) => (
             <View key={r.userId} style={styles.row}>
               <Text noTranslate style={styles.name}>
@@ -698,7 +700,7 @@ function EditShowcase() {
       ) : null}
 
       {area === 'posten' ? (
-        <FieldGroup label="Wer darf posten?">
+        <FieldGroup heading label="Wer darf posten?">
           {/* Fragen und Erklärungen stehen in der passenden Komponente, nie als grauer Text (Daria, 2026-11-18) */}
           <QuestionHint question="Wer darf Termine erstellen?" answer="Wer posten darf, erstellt auch Termine." />
           {/* Drei Stufen (Daria, 2026-12-01). Gäste und Folgende posten nie. Schalter je Mitglied nur bei „Team“. */}
@@ -736,12 +738,13 @@ function EditShowcase() {
         <Notice message="Einen NFC-Sticker gibt es, sobald Dein Schaufenster online ist und auf der Seite „Schaufenster“ die Schalter „Für alle sichtbar, auch im Web“ und „Digitale Visitenkarte“ an sind." />
       ) : null}
       {area === 'nfc' && hasDigitalCard(showcase) ? (
-        <FieldGroup label="Digitale Visitenkarte">
+        <FieldGroup heading label="Digitale Visitenkarte">
           <NfcSticker link={cardLinks(showcase).codeLink} ready={!!showcase.cardKey} />
         </FieldGroup>
       ) : null}
 
       {failed ? <Notice variant="warning" message={failed} /> : null}
+      </SettingsSections>
     </SubScreen>
   );
 }

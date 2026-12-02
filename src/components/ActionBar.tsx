@@ -8,7 +8,8 @@ import { FixedBarContext } from './Nudge';
 
 /** Figma „ActionBar“: feste Button-Leiste unten, am Handy Buttons volle Breite, Haupt-Button oben; am Desktop eine Reihe, ein einzelner Knopf in Spaltenbreite. */
 /** `inline`: am Desktop unter dem Inhalt statt als feste Leiste, ohne eigene Fläche und Rand */
-export function ActionBar({ children, inline }: { children: ReactNode; inline?: boolean }) {
+/** `stacked`: am Desktop untereinander wie am Handy, z. B. „Mit Passcode beitreten“ unter „Neue Gruppe gründen“ (Daria, 2026-12-02) */
+export function ActionBar({ children, inline, stacked }: { children: ReactNode; inline?: boolean; stacked?: boolean }) {
   const insets = useSafeAreaInsets();
   const gutter = usePageGutter();
   // Muster für den Daumen nur am Handy: Am Desktop stehen die Knöpfe in einer Reihe an der linken Linie, die
@@ -18,7 +19,7 @@ export function ActionBar({ children, inline }: { children: ReactNode; inline?: 
   // gleich breit (320, siehe Button `desk`), nur mehrere nebeneinander richten sich nach ihrer Beschriftung. Ein
   // einzelner Knopf steht in der Spalte der Knöpfe darüber und bekommt deren Breite. Ghost bleibt Textlink.
   const items = buttons(children);
-  const lone = items.length === 1 && (items[0].props as { variant?: string }).variant !== 'ghost';
+  const lone = stacked || (items.length === 1 && (items[0].props as { variant?: string }).variant !== 'ghost');
   return (
     <FixedBarContext.Provider value>
       <View

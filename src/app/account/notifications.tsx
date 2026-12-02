@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 import { Button } from '../../components/Button';
-import { FieldGroup, QuestionHint } from '../../components/Content';
+import { FieldGroup, QuestionHint, SettingsSections } from '../../components/Content';
 import { SwitchRow } from '../../components/Form';
 import { SubScreen } from '../../components/Screen';
 import { Text } from '../../components/T';
@@ -20,7 +20,7 @@ import {
 import { useStore } from '../../data/store';
 import { errorText } from '../../data/remote';
 import { useGoBack } from '../../lib/goBack';
-import { themed, color, space, text } from '../../theme/tokens';
+import { themed, color, text } from '../../theme/tokens';
 import { useLook } from '../../theme/look';
 
 /** Arten mit eigenem Schalter (Daria, 2026-11-16), passend zu den Ereignissen in Migration 20261116000300_push */
@@ -91,19 +91,22 @@ export default function Notifications() {
   const hint = state ? STATE_HINT[state] : null;
   return (
     <SubScreen title="Benachrichtigungen" navigation="back" onLeadingPress={goBack}>
-      <SwitchRow
-        label="Push-Nachrichten"
-        description={master ? 'Auf diesem Gerät eingeschaltet' : 'Auf diesem Gerät ausgeschaltet'}
-        value={master}
-        onValueChange={(on) => (canSwitch && !busy ? toggleMaster(on) : undefined)}
-      />
-      {hint ? <Text style={styles.hint}>{hint}</Text> : null}
-      {problem ? <Text style={styles.error}>{problem}</Text> : null}
-      {state === 'off' && profile.push && !busy ? (
-        <Button label="Auf diesem Gerät einschalten" variant="secondary" onPress={() => toggleMaster(true)} />
-      ) : null}
-      <FieldGroup label="Wofür?">
-        <View style={styles.list}>
+      {/* Abschnitte wie auf „Funktionen“ (SettingsSections, Daria, 2026-12-02): Schalterzeilen ohne eigene Liste dazwischen */}
+      <SettingsSections>
+        <FieldGroup heading label="Auf diesem Gerät">
+          <SwitchRow
+            label="Push-Nachrichten"
+            description={master ? 'Auf diesem Gerät eingeschaltet' : 'Auf diesem Gerät ausgeschaltet'}
+            value={master}
+            onValueChange={(on) => (canSwitch && !busy ? toggleMaster(on) : undefined)}
+          />
+          {hint ? <Text style={styles.hint}>{hint}</Text> : null}
+          {problem ? <Text style={styles.error}>{problem}</Text> : null}
+          {state === 'off' && profile.push && !busy ? (
+            <Button label="Auf diesem Gerät einschalten" variant="secondary" onPress={() => toggleMaster(true)} />
+          ) : null}
+        </FieldGroup>
+        <FieldGroup heading label="Wofür?">
           {CATEGORIES.map((c) => (
             <SwitchRow
               key={c.key}
@@ -113,18 +116,17 @@ export default function Notifications() {
               onValueChange={(on) => toggleCategory(c.key, on)}
             />
           ))}
-        </View>
-      </FieldGroup>
+        </FieldGroup>
       <QuestionHint
         question="Auf welchen Geräten kommen sie an?"
         answer="Auf jedem Gerät, auf dem Du Push-Nachrichten hier eingeschaltet hast. Die Schalter darunter gelten für alle Deine Geräte."
       />
+      </SettingsSections>
     </SubScreen>
   );
 }
 
 const styles = themed(() => StyleSheet.create({
-  list: { gap: space[12] },
   hint: { ...text.hint, color: color.text.secondary },
   error: { ...text.hint, color: color.accent.error },
 }));

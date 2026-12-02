@@ -60,7 +60,7 @@ export function InviteToGroup({ group }: { group: Group }) {
   return (
     <>
       {known ? (
-        <FieldGroup label="In die Gruppe einladen">
+        <FieldGroup heading label="In die Gruppe einladen">
           <QuestionHint
             question="Wen finde ich hier?"
             answer="Alle, die Du schon kennst: Deine Freund:innen, wessen Anfrage zum Folgen Du angenommen hast und wer mit Dir in einer anderen Gruppe ist. Alle anderen lädst Du mit Link oder QR-Code ein."
@@ -87,7 +87,10 @@ export function InviteToGroup({ group }: { group: Group }) {
           {failed ? <Notice variant="warning" message={failed} /> : null}
         </FieldGroup>
       ) : null}
-      <InviteFan group={group} inColumn />
+      {/* Dieselben Wege wie auf der Gruppenseite, als Fan unter derselben Überschrift */}
+      <FieldGroup heading label="Freunde und Familie einladen">
+        <InviteFan group={group} inColumn />
+      </FieldGroup>
     </>
   );
 }
