@@ -57,6 +57,7 @@
   "{groups} Gruppen": "{groups, plural, one {# группа} few {# группы} many {# групп} other {# группы}}",
   "Einstellungen": "Настройки",
   "Sprache": "Язык",
+  "Sprache & Look": "Язык и вид",
   "Benachrichtigungen": "Уведомления",
   "Push an": "Push включены",
   "Push aus": "Push выключены",
