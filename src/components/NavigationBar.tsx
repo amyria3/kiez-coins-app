@@ -23,6 +23,8 @@ type NavigationBarProps =
       asideTitle?: string;
       /** Direkt hinter dem Titel, z. B. „Teilen“ im Schaufenster (Daria, 02.12.2026) */
       afterTitle?: ReactNode;
+      /** Sagt, wohin der Pfeil führt, z. B. „Zurück zu den anderen Gruppen“; Pfeil vor dem Text (Weg zurück) */
+      backLabel?: string;
     }
   | {
       /** `feed` = Abschluss-Screen: kein Zurück, rechts „Zum Feed“ */
@@ -33,6 +35,7 @@ type NavigationBarProps =
       trailing?: undefined;
       asideTitle?: undefined;
       afterTitle?: undefined;
+      backLabel?: undefined;
     };
 
 /**
@@ -40,7 +43,7 @@ type NavigationBarProps =
  * Hat die Seite mindestens zwei Abschnitte, öffnen das Listen-Icon rechts und ein Tipp auf den Titel den
  * Schnellsprung zu den Abschnitten (SectionIndex.tsx, Daria, 2026-11-18). Ein eigenes `trailing` hat Vorrang vor dem Icon.
  */
-export function NavigationBar({ title, subtitle, variant, onLeadingPress, trailing, asideTitle, afterTitle }: NavigationBarProps) {
+export function NavigationBar({ title, subtitle, variant, onLeadingPress, trailing, asideTitle, afterTitle, backLabel }: NavigationBarProps) {
   const found = useSectionIndex();
   // Ab 1200 px: Kopf in Zeile 1 des Rasters, Titel links, die Abschnitte stehen fest in der rechten Spalte
   const { wideNav } = useDesktop();
@@ -93,12 +96,28 @@ export function NavigationBar({ title, subtitle, variant, onLeadingPress, traili
   );
   return (
     <View ref={bar} style={[styles.bar, wideNav && styles.barWide, { paddingHorizontal: gutter }]} collapsable={false}>
-      <IconButton
-        icon={variant === 'back' ? 'chevron-left' : 'close'}
-        accessibilityLabel={variant === 'back' ? t('Zurück') : t('Schließen')}
-        onPress={onLeadingPress}
-        style={styles.leading}
-      />
+      {variant === 'back' && backLabel ? (
+        // Weg zurück mit Namen (Daria, 02.12.2026: „Zurück zu den anderen Gruppen“): Pfeil vor dem Text, wie „‹ Deine Gruppen“
+        <Pressable
+          style={({ pressed }) => [styles.backLabelled, pressed && styles.pressed]}
+          onPress={onLeadingPress}
+          accessibilityRole="link"
+          accessibilityLabel={backLabel}
+          hitSlop={{ top: 4, bottom: 4 }}
+        >
+          <Icon name="chevron-left" />
+          <Text style={styles.backText} numberOfLines={1}>
+            {backLabel}
+          </Text>
+        </Pressable>
+      ) : (
+        <IconButton
+          icon={variant === 'back' ? 'chevron-left' : 'close'}
+          accessibilityLabel={variant === 'back' ? t('Zurück') : t('Schließen')}
+          onPress={onLeadingPress}
+          style={styles.leading}
+        />
+      )}
       {sections ? (
         <Pressable
           style={({ pressed }) => [styles.titleBlock, styles.titlePress, pressed && styles.pressed]}
@@ -159,6 +178,9 @@ const styles = themed(() => StyleSheet.create({
   titleShrink: { flexShrink: 1 },
   // Tippfläche 44, Icon 24 mittig (10), Spitze des Pfeils 8,8 im Icon: 18 nach links, dann steht die Spitze auf der Kante
   leading: { marginLeft: -18 },
+  // Gleiche Kante wie der Pfeil allein: Spitze auf der Kante (Icon 24, Spitze bei 8), Text 4 dahinter
+  backLabelled: { flexDirection: 'row', alignItems: 'center', gap: space[4], minHeight: size.touchTarget, marginLeft: -8, flexShrink: 1 },
+  backText: { ...text.buttonDarkOnLight, color: color.text.primary, flexShrink: 1 },
   // Icon rechts: sichtbare Linie des Icons auf der Kante (gemessen am Listen-Icon); Textknopf: sein Innenabstand von 12 ragt über die Kante
   trailingIcon: { marginRight: -4 },
   trailingText: { marginRight: -space[12] },
