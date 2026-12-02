@@ -200,6 +200,7 @@
   "Das hat nicht geklappt. Prüfe bitte die Adresse.": "That didn’t work. Please check the address.",
   "Das hat nicht geklappt. Versuch es noch einmal.": "That didn’t work. Try again.",
   "Das ist eine Entwicklungs-Version. Updates gibt es hier nicht.": "This is a development version. There are no updates available here.",
+  "Das sind alle Deine Termine in den nächsten {n} Tagen.": "These are all your appointments for the next {n} days.",
   "Datenschutz-Aufsichtsbehörde": "Data Protection Authority",
   "Datum": "Date",
   "Datum im Format 01.01. oder 01.01.2001": "Date in the format 01.01. or 01.01.2001",
@@ -783,6 +784,7 @@
   "Optional": "Optional",
   "Optional, steht in der Mail.": "'Optional' is stated in the email.",
   "Optional. Vorschlag auf Grundlage Deines Standorts, ohne Hausnummer.": "Optional. Suggestion based on your location, without a house number.",
+  "Optionen schließen": "Close options",
   "Ort und Notiz werden im Kontakt gespeichert.": "The location and note are saved in the contact.",
   "Ort wird ermittelt …": "Location is being determined …",
   "Outlook": "Outlook",
@@ -1218,6 +1220,7 @@
   "Öffnet das Profil": "Opens the profile",
   "Öffnet den Papierkorb, dort holst Du Karten zurück": "Opens the Recycle Bin; that’s where you can retrieve cards",
   "Öffnungszeiten": "Opening hours",
+  "Über andere Apps teilen": "Share via other apps",
   "ändern": "change",
   "„Gut zu wissen“ bearbeiten": "Edit ‘Good to know’",
   "„Ich will {want}“ verschwindet aus der Liste und zählt als abgebrochen. Was Du geschafft hast, bleibt.": "“I want {want}” disappears from the list and is counted as abandoned. What you’ve managed to do remains.",
@@ -1232,6 +1235,5 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "\"{title}\" disappears from the shop window and from everyone who has saved it.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "\"{want}\" disappears from the list and is marked as cancelled.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "\"{want}\" disappears from the list. It remains marked as completed in the calendar.",
-  "• Liste": "• List",
-  "Das sind alle Deine Termine in den nächsten {n} Tagen.": "These are all your appointments for the next {n} days."
+  "• Liste": "• List"
 }
