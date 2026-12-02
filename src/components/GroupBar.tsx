@@ -268,7 +268,8 @@ const styles = themed(() => StyleSheet.create({
   hereName: { ...text.displaySm, color: color.text.primary, flexShrink: 1 },
   hereCentered: { justifyContent: 'center', paddingTop: 0, marginTop: space[16] },
   hereNameCentered: { ...text.displayLarge, textAlign: 'center' },
-  summary: { gap: space[12], paddingBottom: space[8], alignItems: 'center' },
+  // Gesichter nah am Kurztext, mehr Luft zum Inhalt darunter (Daria, 02.12.2026: „Gap zum Titel bisschen kleiner, Gap zum Kater-Avatar bisschen größer“)
+  summary: { gap: space[8], paddingBottom: space[24], alignItems: 'center' },
   // Avatare und Zählung nebeneinander, nicht auf die Ränder verteilt (Daria, 2026-11-29)
   summaryRow: { flexDirection: 'row', alignItems: 'center', gap: space[16] },
   avatars: { flexDirection: 'row', alignItems: 'center' },
