@@ -9,6 +9,7 @@
   "1 Post": "1 message",
   "1 Service": "1 service",
   "1 Termin: {list}": "1 rendez-vous : {list}",
+  "1 anderer Termin": "1 autre rendez-vous",
   "1. Auf iPhone und Mac: Tippe oben auf „Im Kalender abonnieren“. Die Kalender-App öffnet sich, damit bist Du fertig. Auf allen anderen Geräten: Kopiere den Abo-Link.": "1. Sur iPhone et Mac : appuie sur « S'abonner au calendrier » en haut de la page. L'application Calendrier s'ouvre, et voilà, c'est fait. Sur tous les autres appareils : copie le lien d'abonnement.",
   "1. Eine Facebook-Seite anlegen oder eine vorhandene nutzen (Facebook › Seiten › Neue Seite).": "1. Crée une page Facebook ou utilise-en une qui existe déjà (Facebook › Pages › Nouvelle page).",
   "1. Erstelle bei Stripe, SumUp oder PayPal einen Zahlungslink, zum Beispiel für einen Gutschein, einen Kurs oder eine Spende.": "1. Crée un lien de paiement sur Stripe, SumUp ou PayPal, par exemple pour un bon d'achat, un cours ou un don.",
@@ -1732,6 +1733,7 @@
   "{n} Schaufenster": "{n} Vitrine",
   "{n} Vorhaben": "{n} Projet",
   "{n} abgesagt": "{n} annulé(s)",
+  "{n} andere Termine": "{n} autres rendez-vous",
   "{n} ausgeblendete Termine wieder zeigen": "Afficher à nouveau les {n} rendez-vous masqués",
   "{n} ausgesetzt": "{n} suspendu",
   "{n} erledigt": "{n} C'est fait",
@@ -1790,7 +1792,5 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "« {title} » disparaît de la vitrine et chez tous ceux qui l'ont enregistré.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "« {want} » disparaît de la liste et est considéré comme annulé.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "« {want} » disparaît de la liste. Dans le calendrier, il reste marqué comme terminé.",
-  "• Liste": "• Liste",
-  "1 anderer Termin": "1 autre rendez-vous",
-  "{n} andere Termine": "{n} autres rendez-vous"
+  "• Liste": "• Liste"
 }
