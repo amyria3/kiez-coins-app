@@ -1,15 +1,18 @@
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../../../components/T';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 
 import { Avatar } from '../../../components/AuthorRow';
 import { Button } from '../../../components/Button';
 import { FieldGroup, Notice } from '../../../components/Content';
 import { SwitchRow, TextField } from '../../../components/Form';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { GroupInvite } from '../../../components/GroupInvite';
 import { SubScreen } from '../../../components/Screen';
 import { ShowcaseLink } from '../../../components/ShowcaseLink';
+import { ShowcaseCardSwitch } from '../../../components/showcase/ShowcaseFunctions';
+import { setShowcaseCard, showcaseOfGroup, type Showcase } from '../../../data/showcase';
+import { errorText } from '../../../data/remote';
 import { MAX_MEMBERS, SHOWCASE_KEEP_DAYS } from '../../../data/groups';
 import { formatDateLong } from '../../../data/format';
 import { useStore } from '../../../data/store';
@@ -239,7 +242,10 @@ export default function GroupDetail() {
                 }
                 value={group.showcaseOn}
                 onValueChange={switchShowcase}
-              />
+              >
+                {/* Was es nur mit Schaufenster gibt, steht darunter (UX-Regeln › Schalter) */}
+                {group.showcaseOn ? <GroupCardSwitch groupId={group.id} /> : null}
+              </SwitchRow>
             ) : null}
           </>
         ) : null}
@@ -281,6 +287,49 @@ function QuickAccessSwitch({ groupId }: { groupId: string }) {
       }
       value={on}
       onValueChange={(v) => setQuickAccess(currentUserId, v ? { kind: 'group', id: groupId } : null)}
+    />
+  );
+}
+
+/**
+ * Digitale Visitenkarte der Gruppe an oder aus, derselbe Schalter wie unter Schaufenster › Funktionen (Daria, 2026-12-02:
+ * vorhandene Optionen in den Gruppeneinstellungen schalten). Ohne Schaufenster gibt es keine Karte und keinen Schalter.
+ */
+function GroupCardSwitch({ groupId }: { groupId: string }) {
+  const [showcase, setShowcase] = useState<Showcase | undefined>(undefined);
+  const [on, setOn] = useState<boolean | undefined>(undefined);
+  const [failed, setFailed] = useState<string | null>(null);
+  useFocusEffect(
+    useCallback(() => {
+      let alive = true;
+      showcaseOfGroup(groupId).then(
+        (s) => {
+          if (!alive) return;
+          setShowcase(s);
+          setOn(s?.switches.karte);
+          setFailed(null);
+        },
+        (error) => alive && setFailed(errorText(error)),
+      );
+      return () => {
+        alive = false;
+      };
+    }, [groupId]),
+  );
+  if (failed) return <Notice variant="warning" message={failed} />;
+  if (!showcase || on === undefined) return null;
+  return (
+    <ShowcaseCardSwitch
+      isPublic={showcase.visibility === 'public'}
+      online={showcase.switches.online}
+      value={on}
+      onValueChange={async (next) => {
+        setOn(next);
+        if (!(await setShowcaseCard(showcase.id, next))) {
+          setOn(!next);
+          setFailed(t('Nicht gespeichert. Das liegt bei uns, nicht an Dir.'));
+        }
+      }}
     />
   );
 }
