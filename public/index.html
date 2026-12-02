@@ -78,6 +78,14 @@
         outline: 2px solid var(--kc-focus, #8f90fa);
         outline-offset: 2px;
       }
+      /* Ein Hover für alle Links am Desktop (Daria, 02.12.2026): die helle Fläche der Seitenleiste (--kc-hover, look.ts) in
+         der Form des Markers. Nur mit Maus. :where() hält die Regel so schwach, dass Links mit eigener Fläche ihre behalten. */
+      @media (hover: hover) and (pointer: fine) {
+        :where(a[href], [role="link"]):hover {
+          background-color: var(--kc-hover, transparent);
+          border-radius: 3px 6px 2px 5px;
+        }
+      }
       /* Wechsel des Looks (theme/look.ts): kurzes, ruhiges Überblenden vom alten zum neuen Bild (2026-11-30) */
       ::view-transition-old(root),
       ::view-transition-new(root) {
