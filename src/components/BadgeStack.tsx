@@ -114,7 +114,8 @@ const styles = themed(() => StyleSheet.create({
   shrink: { flexShrink: 1 },
   pressed: { opacity: 0.85 },
   // Name, Bild, Regel mit Balken: je 20 Abstand; Regel und Balken gehören zusammen (12)
-  body: { padding: PAD, gap: space[20] },
+  // Unten etwas mehr Luft unter dem Balken (Daria, 2026-12-02: „ein Bisschen mehr Space unten“)
+  body: { padding: PAD, paddingBottom: space[32], gap: space[20] },
   foot: { gap: space[12] },
   title: { ...text.cardTitle },
   rule: { ...text.reading },
