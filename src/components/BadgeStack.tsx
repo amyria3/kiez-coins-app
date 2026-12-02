@@ -1,14 +1,15 @@
 import { useContext, useState } from 'react';
 import { Animated, Pressable, StyleSheet, View } from 'react-native';
 
-import { badgeMeta, type BadgeKind } from '../data/badges';
+import type { BadgeKind } from '../data/badges';
 import { appLook } from '../theme/look';
 import { themed, color, space, stroke, text, withAlpha } from '../theme/tokens';
 import { BadgeCardScene } from './BadgeCardScene';
 import { HandFrame } from './HandFrame';
-import { KIEZ_BADGE_SVGS } from './icons/badgeSvgs';
+import { SCENE_FRAME } from './BadgeScene';
 import { ProgressBar } from './ProgressCard';
 import { DayStack } from './routine/stack';
+import { stackStyles } from './routine/styles';
 import { CardVeil, StackHead, useReduceMotion } from './routine/shared';
 import { Text } from './T';
 
@@ -43,11 +44,12 @@ export function BadgeStack({ items }: { items: BadgeStackItem[] }) {
 }
 
 /**
- * Farbe der Karte: die Farbe, die Daria dem Kreis des Abzeichens gegeben hat (Daria, 2026-12-02: „der Hintergrund der
- * jeweiligen Karte in der Farbe die ich der Animation (dem Kreis) gegeben habe“), in jedem Look und auch bei Nacht.
+ * Farbe der Karte: der sanfte Ton, den Daria der Szene gegeben hat, der Rahmen um die Animation auf der Detailseite
+ * (`SCENE_FRAME`, z. B. #C2C9ED für Lots:in). Daria, 2026-12-02: „der Hintergrund der jeweiligen Karte in der Farbe die
+ * ich der Animation (dem Kreis) gegeben habe“, „meine Farbe war aber ganz sanftes Lila“. In jedem Look gleich.
  */
 function cardColorOf(kind: BadgeKind): string {
-  return KIEZ_BADGE_SVGS[kind]?.color ?? badgeMeta(kind).color;
+  return SCENE_FRAME[kind];
 }
 
 function BadgeStackCard({ item, seed }: { item: BadgeStackItem; seed: number }) {
@@ -56,6 +58,10 @@ function BadgeStackCard({ item, seed }: { item: BadgeStackItem; seed: number }) 
   const still = useReduceMotion();
   const [width, setWidth] = useState(0);
   const fill = cardColorOf(item.kind);
+  // Mono: Das Fach im Stapel zieht den Rand um die Karte. Die Fläche liegt innen und rundet darum um die Randbreite
+  // enger, sonst blitzt in den Ecken der Grund zwischen Rand und Fläche durch (Daria, 2026-12-02: „Glitch“)
+  const edge = (StyleSheet.flatten(stackStyles.slot) as { borderWidth?: number }).borderWidth ?? 0;
+  const corner = { borderRadius: Math.max(0, CARD_RADIUS - edge) };
   const ink = inkOn(fill);
   // Im Stapel zugeklappt ist eine hintere Karte ein leeres Blatt, so hoch wie die vordere: Die Hülle endet dort, Fläche
   // und Rahmen schrumpfen mit (wie die Karten im Kalender)
@@ -64,7 +70,7 @@ function BadgeStackCard({ item, seed }: { item: BadgeStackItem; seed: number }) 
     <Pressable
       accessibilityRole="button"
       onPress={item.onPress}
-      style={({ pressed }) => [styles.card, { backgroundColor: appLook.isKlartext ? 'transparent' : fill }, veil && styles.shrink, pressed && !veil && styles.pressed]}
+      style={({ pressed }) => [styles.card, corner, { backgroundColor: appLook.isKlartext ? 'transparent' : fill }, veil && styles.shrink, pressed && !veil && styles.pressed]}
     >
       {/* Kiez: gezeichneter Rahmen. Die vordere Karte, die man antippt, mit durchgehender Linie, die hinteren sehr dünn
           wie die Leiste (Daria, 2026-12-02). Die Strichelung für „noch offen“ entfällt hier: Offen sind alle Karten
@@ -110,7 +116,7 @@ function inkOn(bg: string): string {
 const PAD = space[24];
 
 const styles = themed(() => StyleSheet.create({
-  card: { borderRadius: CARD_RADIUS, overflow: appLook.isKlartext ? 'visible' : 'hidden' },
+  card: { overflow: appLook.isKlartext ? 'visible' : 'hidden' },
   shrink: { flexShrink: 1 },
   pressed: { opacity: 0.85 },
   // Name, Bild, Regel mit Balken: je 20 Abstand; Regel und Balken gehören zusammen (12)
