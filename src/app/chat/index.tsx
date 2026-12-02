@@ -21,6 +21,7 @@ import { t } from '../../data/texts';
 import { PageSlideProvider, usePageSlide } from '../../lib/pageSlide';
 import { useLook } from '../../theme/look';
 import { feedHref } from '../../lib/feedLink';
+import { hoverTone } from '../../components/HoverFill';
 
 /**
  * Route `chat` (Tab „Chats“, Sprechblase in der Tab-Leiste): Freundschaftsanfragen oben, darunter alle
@@ -248,7 +249,7 @@ const styles = themed(() => StyleSheet.create({
   threadPane: { flex: 1, minWidth: 0 },
   threadEmpty: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: space[32] },
   rowDesktop: { marginHorizontal: -space[8], paddingHorizontal: space[8], paddingVertical: space[8], borderRadius: radius.md },
-  rowHover: { backgroundColor: color.bg.surface },
+  rowHover: { backgroundColor: hoverTone() },
   rowChosen: { backgroundColor: color.bg.surface },
   // Seitenrand aus `usePageGutter()`
   content: { paddingTop: space[24], gap: space[16] },

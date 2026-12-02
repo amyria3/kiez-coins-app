@@ -272,7 +272,8 @@ export const stackStyles = themed(() => StyleSheet.create({
   // Nach Typ: Überschrift mit Farbpunkt und Anzahl über jedem Stapel (Daria, 2026-11-28)
   group: { gap: space[8], marginBottom: space[8] },
   groupHead: { flexDirection: 'row', alignItems: 'center', gap: space[8] },
-  groupDot: { width: 10, height: 10, borderRadius: 5 },
+  // Klartext: Farbpunkt mit Linie in Tinte wie die Icons (Daria, 02.12.2026: „need black stroke“)
+  groupDot: { width: 10, height: 10, borderRadius: 5, ...(shapes.inkOutline ? { borderWidth: stroke.primary, borderColor: color.text.primary } : null) },
   groupName: { ...text.label, color: color.text.primary },
   // Schräger Knopf am rechten Rand, schwirrt leicht (Daria, 2026-11-28: „secondary Button, der leicht schräg im Bild
   // seitlich schwirrt“)

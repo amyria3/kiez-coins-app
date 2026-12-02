@@ -49,6 +49,7 @@ import { setLastScreen } from '../lib/errorReport';
 import { HeartBurst } from '../components/HeartBurst';
 import { markIntroDone } from '../lib/intro';
 import { appLook, paintLookPage, useLook } from '../theme/look';
+import { hoverTone } from '../components/HoverFill';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -175,7 +176,7 @@ function RootStack() {
   useEffect(() => {
     if (intro) return;
     markIntroDone();
-    paintLookPage({ ground: color.bg.screen, ink: color.text.primary, scheme: appLook.scheme, grain: grain(), grainSize: grainSize() });
+    paintLookPage({ ground: color.bg.screen, ink: color.text.primary, hover: hoverTone(), scheme: appLook.scheme, grain: grain(), grainSize: grainSize() });
     // Zahnräder aus public/index.html; sonst räumt sie StartKater weg
     if (Platform.OS === 'web' && typeof document !== 'undefined') {
       document.getElementById('boot')?.remove();

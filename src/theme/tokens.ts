@@ -1359,18 +1359,34 @@ const kiezSideNav = {
   /** Hauptaktion („Etwas posten“, „Neue Erinnerung“): `solid` Fläche, `drawn` gezeichnete Form (Klartext), `fancy` Verlauf mit Linie beim Zeigen (Mono) */
   main: 'solid' as 'solid' | 'drawn' | 'fancy',
   /**
-   * Text zuerst, Icon dahinter, in allen Looks (Daria, 2026-11-29 für Klartext, 2026-12-02 für alle: „konsistent hinten
-   * außer es ist ein Button ‚zurück zu‘, dann steht der Pfeil nach links links“). `false` stellte das Icon in fester
-   * Breite vor den Namen.
+   * Icon vor dem Namen, in fester Breite, damit die Namen bündig stehen (Daria, 02.12.2026: „hab mich geirrt, Icons
+   * auch im Hauptmenu wieder links“). Gilt für die Seitenleiste wie für die Zeilen im Menü, nicht für Knöpfe und Pillen
+   * im Inhalt, dort bleibt das Icon nach dem Label. `true` stellt den Text zuerst und das Icon dahinter.
    */
-  labelFirst: true as boolean,
+  labelFirst: false as boolean,
   /** Schrift im Gewicht des Icon-Strichs: Medium statt SemiBold (Klartext, Daria, 2026-11-29) */
   labelMedium: false as boolean,
   /** Krone für „Was Du so machst“: gezeichnet (30 hoch) oder als Linie in der Höhe der Linien-Icons (Mono) */
   crown: 'drawn' as 'drawn' | 'line',
+  /**
+   * Optischer Ausgleich je Icon, als Faktor auf die Größe (Daria, 02.12.2026: „bitte vereinheitlichen wie die Icons
+   * aussehen“): Gleich hoch gezeichnet wirkten Kalender, Dorf und Visitenkarte groß, Haus und Krone klein, das Menü
+   * winzig. Gemessen wurde die gezeichnete Fläche jedes Icons in der Leiste (Breite × Höhe, 2026-12-02); der Faktor
+   * bringt sie auf dieselbe Grundfläche wie das Haus (rund 29 × 29 bei 20 pt). Der Strich bleibt 1,5 pt, weil Icon.tsx
+   * ihn aus der Größe zurückrechnet. Leer: alle Icons wie gezeichnet (Mono: Phosphor ist schon gleichmäßig).
+   */
+  iconBalance: {} as Partial<Record<string, number>>,
 };
 const monoSideNav = { selectedInRole: false, main: 'fancy', crown: 'line' };
-const klartextSideNav = { selection: 'marker', main: 'drawn', labelMedium: true };
+const klartextSideNav = {
+  selection: 'marker',
+  main: 'drawn',
+  labelMedium: true,
+  // Gemessen in der Leiste (Breite × Höhe in pt): Kalender 33 × 26, Herz 34 × 28, Haus 27 × 29, Dorf 38 × 29,
+  // Visitenkarte 38 × 25, Umschlag 35 × 25, Krone 28 × 28, Menü 25 × 17. Das Menü ist ein leichtes Zeichen aus drei
+  // Strichen und bleibt flacher, sonst würde es so breit wie das Dorf.
+  iconBalance: { feed: 0.94, behausung: 1.04, village: 0.87, 'business-card': 0.94, crown: 1.04, burger: 1.15 },
+};
 export const sideNav: typeof kiezSideNav = live(() =>
   appLook.isKlartext ? override(kiezSideNav, klartextSideNav) : appLook.isMono ? override(kiezSideNav, monoSideNav) : kiezSideNav,
 );
