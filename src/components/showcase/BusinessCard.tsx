@@ -4,7 +4,8 @@ import { StyleSheet, View } from 'react-native';
 import { t } from '../../data/texts';
 import { themed, color, space, text } from '../../theme/tokens';
 import { Text } from '../T';
-import { CARD_FAN_SPACE, CardActions, CardFanInline, type CardFanState } from './CardActions';
+import { useDesktop } from '../../theme/layout';
+import { CARD_FAN_SPACE, CardActions, CardFanInline, useCardFan, type CardFanState } from './CardActions';
 import { DigitalCard } from './DigitalCard';
 
 type Props = ComponentProps<typeof CardActions> & {
@@ -33,6 +34,12 @@ type Props = ComponentProps<typeof CardActions> & {
  * data/cardActions.mjs nach Betrachter:in und Herkunft.
  */
 export function BusinessCard({ notice, wide, teamNote, after, fan, ...actions }: Props) {
+  const { desktop } = useDesktop();
+  // Ohne festen Fan der Seite am Handy: eigener Fan hier in der Seite statt der Knopfliste (Daria, 02.12.2026: „Alte
+  // Buttons?“ unter „Schaufenster verwalten“; „dieses Muster müssen wir wiederholen, so oft es geht“). Am Desktop
+  // und nebeneinander (`wide`) bleibt die Knopfliste: Dort ist Platz für alle Möglichkeiten auf einen Blick.
+  const ownFan = useCardFan();
+  const inPage = !fan && !desktop && !wide;
   const side = (
     <>
       {actions.viewer === 'team' && teamNote !== null ? (
@@ -42,7 +49,7 @@ export function BusinessCard({ notice, wide, teamNote, after, fan, ...actions }:
       ) : null}
       {notice}
       {/* Mit Fan: die gewählte Option samt Hauptknopf hier in der Seite, sonst nur der feste Knopf (CardFanBar) */}
-      {fan ? <CardFanInline {...actions} fan={fan} /> : <CardActions {...actions} />}
+      {fan ? <CardFanInline {...actions} fan={fan} /> : inPage ? <CardFanInline {...actions} fan={ownFan} always /> : <CardActions {...actions} />}
       {after}
       {fan && !fan.panel ? <View style={{ height: CARD_FAN_SPACE }} /> : null}
     </>
