@@ -34,6 +34,15 @@ export async function requestJoin(groupId: string): Promise<void> {
   if (error) fail(error, 'request_group_join');
 }
 
+/**
+ * Anfrage an eine Gruppe, die konspirativ ist oder die es nicht mehr gibt (Daria, 02.12.2026, Migration
+ * 20261202000700). Die Datenbank antwortet immer gleich und verrät nicht, ob es die Gruppe gibt.
+ */
+export async function requestJoinBlind(groupId: string): Promise<void> {
+  const { error } = await supabase.rpc('request_group_join_blind', { p_group: groupId });
+  if (error) fail(error, 'request_group_join_blind');
+}
+
 export async function withdrawJoin(groupId: string): Promise<void> {
   const { error } = await supabase.rpc('withdraw_group_join', { p_group: groupId });
   if (error) fail(error, 'withdraw_group_join');
