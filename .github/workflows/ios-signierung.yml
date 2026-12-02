@@ -16,7 +16,7 @@ permissions:
 jobs:
   signierung:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     env:
       EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
       EAS_CLI: 27.10.0
@@ -46,12 +46,21 @@ jobs:
           # GitHub setzt CI=true, damit hielte sich eas-cli für nicht-interaktiv.
           unset CI GITHUB_ACTIONS
           cat > "$RUNNER_TEMP/eas.exp" <<'EXP'
-          set timeout 900
+          # Jede Frage wird mit der Vorgabe beantwortet (Enter). Erkennt das Muster eine Frage nicht,
+          # schickt der Zeitablauf nach 45 Sekunden Stille ebenfalls Enter, höchstens zwölfmal.
+          set timeout 45
+          set stille 0
           spawn npx eas-cli@$env(EAS_CLI) build --platform ios --profile production --no-wait
           expect {
-            -re {(Apple ID|[Pp]assword|2FA|code)[^\n]*:\s*$} { puts "\nAbbruch: Frage nach Apple-Anmeldung."; exit 2 }
-            -re {\? [^\n]*} { send "\r"; exp_continue }
-            -re {›\s*$} { send "\r"; exp_continue }
+            -re {(Apple ID|[Pp]assword|2FA|six-digit|verification code)} { puts "\nAbbruch: Frage nach Apple-Anmeldung."; exit 2 }
+            -re {\(Y/n\)|\(y/N\)|›} { puts "\n\[Antwort: Enter\]"; send "\r"; exp_continue }
+            timeout {
+              incr stille
+              if {$stille > 12} { puts "\nAbbruch: zu lange keine Ausgabe."; exit 3 }
+              puts "\n\[Keine Ausgabe seit 45 s, Antwort: Enter\]"
+              send "\r"
+              exp_continue
+            }
             eof
           }
           catch wait result
