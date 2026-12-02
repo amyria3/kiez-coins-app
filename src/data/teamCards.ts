@@ -21,11 +21,14 @@ type Row = {
   phone: string | null;
   links: string[] | null;
   enabled?: boolean;
+  from_showcase?: boolean;
   user_id?: string | null;
   showcase_slug?: string;
 };
 
-const COLUMNS = 'id, slug, card_key, name, role, photo_path, email, phone, links, enabled, user_id';
+const BASE_COLUMNS = 'id, slug, card_key, name, role, photo_path, email, phone, links, enabled, user_id';
+// Ohne Migration 20261202000200 fehlt die Spalte: dann ohne sie lesen, statt die Karte als fehlend zu zeigen
+const COLUMNS = `${BASE_COLUMNS}, from_showcase`;
 
 function toPerson(r: Row): TeamCardPerson {
   return {
@@ -40,6 +43,7 @@ function toPerson(r: Row): TeamCardPerson {
     phone: r.phone ?? undefined,
     links: r.links ?? [],
     enabled: r.enabled ?? true,
+    fromShowcase: r.from_showcase ?? false,
   };
 }
 
@@ -66,21 +70,20 @@ export async function loadTeamCardByKey(
 
 /** Eigene Karte bei diesem Schaufenster. null: keine; undefined: nicht ladbar (z. B. Migration fehlt). */
 export async function loadOwnTeamCard(showcaseId: string, userId: string): Promise<TeamCardPerson | null | undefined> {
-  const { data, error } = await supabase.from('team_cards').select(COLUMNS).eq('showcase_id', showcaseId).eq('user_id', userId).maybeSingle();
+  const read = (columns: string) => supabase.from('team_cards').select(columns).eq('showcase_id', showcaseId).eq('user_id', userId).maybeSingle();
+  let { data, error } = await read(COLUMNS);
+  if (error) ({ data, error } = await read(BASE_COLUMNS));
   if (error) return undefined;
-  return data ? toPerson(data as Row) : null;
+  return data ? toPerson(data as unknown as Row) : null;
 }
 
 /** Alle Karten des Teams, nur für die Gründer:in (die Datenbank zeigt sonst nur die eigene) */
 export async function loadTeamCards(showcaseId: string): Promise<TeamCardPerson[]> {
-  const { data, error } = await supabase
-    .from('team_cards')
-    .select(COLUMNS)
-    .eq('showcase_id', showcaseId)
-    .not('user_id', 'is', null)
-    .order('name');
+  const read = (columns: string) => supabase.from('team_cards').select(columns).eq('showcase_id', showcaseId).not('user_id', 'is', null).order('name');
+  let { data, error } = await read(COLUMNS);
+  if (error) ({ data, error } = await read(BASE_COLUMNS));
   if (error || !data) return [];
-  return (data as Row[]).map(toPerson);
+  return (data as unknown as Row[]).map(toPerson);
 }
 
 export type TeamCardInput = {
@@ -113,6 +116,22 @@ export async function saveTeamCard(showcaseId: string, userId: string, input: Te
     p_links: input.links,
   });
   if (error) throw new Error(errorText(error));
+  return toPerson(data as Row);
+}
+
+/**
+ * Angaben aus dem Schaufenster übernehmen und abgleichen, oder den Abgleich ausschalten (Migration 20261202000200).
+ * Aus: Mail und Telefon des Schaufensters bleiben als eigene Angaben stehen. Wirft mit lesbarer Meldung.
+ */
+export async function setTeamCardFromShowcase(showcaseId: string, on: boolean): Promise<TeamCardPerson> {
+  const { data, error } = await supabase.rpc('set_team_card_from_showcase', { p_showcase: showcaseId, p_on: on });
+  if (error) {
+    // Ohne Migration kennt die Datenbank den Schalter nicht: den Grund nennen statt „noch einmal versuchen“
+    if (error.code === 'PGRST202' || /set_team_card_from_showcase/.test(error.message)) {
+      throw new Error('Das Übernehmen aus dem Schaufenster ist in der Datenbank noch nicht eingerichtet (Migration 20261202000200).');
+    }
+    throw new Error(errorText(error));
+  }
   return toPerson(data as Row);
 }
 
