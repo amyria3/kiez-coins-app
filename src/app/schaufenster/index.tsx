@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Linking, Pressable, StyleSheet, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Image } from 'expo-image';
-import { useFocusEffect, useRouter } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 
 import { Button } from '../../components/Button';
 import { Explanation, FieldGroup, Notice, QuestionHint } from '../../components/Content';
@@ -14,13 +14,12 @@ import { useSectionHeading } from '../../components/SectionIndex';
 import { Text } from '../../components/T';
 import { BusinessCard } from '../../components/showcase/BusinessCard';
 import { ShowcaseSummary } from '../../components/showcase/ShowcaseSummary';
-import { ShowcaseSwitch } from '../../components/showcase/ShowcaseSwitch';
 import { TeamCards } from '../../components/showcase/TeamCards';
 import { ShowcaseFunctions } from '../../components/showcase/ShowcaseFunctions';
 import { ShowcaseSettingsRows, type SettingsArea } from '../../components/showcase/ShowcaseSettingsRows';
 import { useAuth } from '../../data/auth';
 import { loadOwnProfile } from '../../data/remote';
-import { createShowcase, currentOwnShowcaseOf, handleFromShowcase, hasDigitalCard, myShowcases, rememberOwnShowcase, showcasePublicLink, type Showcase } from '../../data/showcase';
+import { createShowcase, currentOwnShowcaseOf, handleFromShowcase, hasDigitalCard, myShowcases, showcasePublicLink, type Showcase } from '../../data/showcase';
 import { useStore } from '../../data/store';
 import { t } from '../../data/texts';
 import { supabase } from '../../lib/supabase';
@@ -252,10 +251,8 @@ function Mine({ header, compactHeader }: { header: React.ReactNode; compactHeade
   const { signOut } = useAuth();
   const { currentUserId, groupApi, dispatch } = useStore();
   const [list, setList] = useState<Showcase[] | undefined>(undefined);
-  // Gewähltes Schaufenster bei mehreren eigenen (Daria, 02.12.2026: „sehe ich keine Option zum Wechseln“): eins auf
-  // einmal, gewechselt wird unter dem Namen wie auf der Schaufenster-Seite. Vorher standen alle untereinander, das
-  // zweite weit unten.
-  const [pickedId, setPickedId] = useState<string>();
+  // Bei mehreren eigenen steht eins auf einmal hier: das in „Deine Schaufenster“ gewählte (rememberOwnShowcase).
+  // Gewechselt wird über die Liste, nicht mehr hier (Daria, 02.12.2026).
   const [name, setName] = useState('');
   const [kiez, setKiez] = useState('');
   const [busy, setBusy] = useState(false);
@@ -316,6 +313,8 @@ function Mine({ header, compactHeader }: { header: React.ReactNode; compactHeade
       <Button label="Abmelden" variant="ghost" onPress={() => signOut()} />
     </>
   );
+  // Aus „Deine Schaufenster“: „Neues Schaufenster anlegen“ zeigt das Formular, auch wenn es schon eines gibt
+  const neu = useLocalSearchParams<{ neu?: string }>().neu === '1';
   const footer = links ? <View style={[styles.footer, desktop && styles.footerDesk]}>{links}</View> : null;
 
   if (list === undefined) {
@@ -326,10 +325,10 @@ function Mine({ header, compactHeader }: { header: React.ReactNode; compactHeade
     );
   }
 
-  if (!list.length) {
+  if (!list.length || neu) {
     return (
       <SubScreen
-        title="Schaufenster"
+        title={neu ? 'Neues Schaufenster' : 'Schaufenster'}
         navigation="back"
         onLeadingPress={back}
         header={header}
@@ -352,18 +351,10 @@ function Mine({ header, compactHeader }: { header: React.ReactNode; compactHeade
 
   return (
     <SubScreen title="Schaufenster" navigation="back" onLeadingPress={back} header={compactHeader}>
-      {[list.find((x) => x.id === pickedId) ?? currentOwnShowcaseOf(list) ?? list[0]].map((s) => (
+      {[currentOwnShowcaseOf(list) ?? list[0]].map((s) => (
         <View key={s.id} style={styles.showcase}>
           {/* Der Name ist der eigentliche Titel: groß, in der Display-Schrift (Daria, 2026-11-11) */}
           <ShowcaseName name={s.name} />
-          <ShowcaseSwitch
-            list={list}
-            currentId={s.id}
-            onSelect={(next) => {
-              rememberOwnShowcase(next);
-              setPickedId(next);
-            }}
-          />
           {/* Hinweis der Krabbe unter dem Namen, siehe ShowcaseHints */}
           <ShowcaseHints showcase={s} />
           {s.cover ? <Image source={s.cover} style={styles.cover} contentFit="cover" /> : null}

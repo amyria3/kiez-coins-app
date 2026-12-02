@@ -221,7 +221,6 @@ function Journey() {
                 groups={groups}
                 selectedId={group.id}
                 onSelect={setGroupChoice}
-                onOpen={(id) => router.push(`/groups/${id}`)}
                 onCreate={() => router.push('/groups/new')}
               />
             </View>

@@ -15,7 +15,7 @@ import { useFriendRequests, useUnreadMessages } from '../data/chat';
 import { useRoutineEnabled } from '../data/routine';
 import { countButton } from '../data/remote';
 import { useModes } from '../data/features';
-import { cardShowcaseOf, currentOwnShowcaseOf, useMyShowcases, useShowcaseOffered } from '../data/showcase';
+import { cardShowcaseOf, useMyShowcases, useShowcaseOffered } from '../data/showcase';
 import { Icon, LINE_SCALE, type IconName } from './icons/Icon';
 import { CrownIcon } from './icons/Brand';
 import { WORDMARK_BOTTOM, WORDMARK_LEFT, WORDMARK_LETTERS, WORDMARK_RIGHT, WORDMARK_TOP } from './icons/wordmarkLetters';
@@ -321,12 +321,14 @@ function areaOf(pathname: string): TabKey {
  * Das eigene Schaufenster in der App, seine Verwaltung (`/schaufenster`) und ihre Unterseiten gehören zu „Schaufenster“.
  */
 type SideArea = 'groups' | 'showcase' | 'card';
-const SHOWCASE_PAGE = /^\/schaufenster\/([^/]+)(?:\/(bearbeiten|einstellungen|druck|visitenkarte|post|termin))?$/;
+const SHOWCASE_PAGE = /^\/schaufenster\/([^/]+)(?:\/(bearbeiten|einstellungen|druck|visitenkarte|meine-karte|post|termin))?$/;
 function sideAreaOf(pathname: string, ownIds: string[], cardIds: string[]): SideArea | null {
   if (under(pathname, ['/groups'])) return 'groups';
-  if (pathname === '/schaufenster' || pathname === '/schaufenster/beitreten') return 'showcase';
+  if (pathname === '/visitenkarten') return 'card';
+  if (pathname === '/schaufenster' || pathname === '/schaufenster/beitreten' || pathname === '/schaufenster/alle') return 'showcase';
   const page = SHOWCASE_PAGE.exec(pathname);
   if (!page || !ownIds.includes(page[1])) return null;
+  if (page[2] === 'meine-karte') return 'card';
   if (page[2] === 'visitenkarte') return cardIds.includes(page[1]) ? 'card' : 'showcase';
   return 'showcase';
 }
@@ -346,7 +348,6 @@ function Sidebar({ wide, grow = 0 }: { wide: boolean; grow?: number }) {
   // Nach dem Bearbeiten eines Schaufensters neu fragen, ob es die Digitale Visitenkarte gibt
   const showcases = useMyShowcases(under(pathname, ['/schaufenster']) ? pathname : '');
   const card = cardShowcaseOf(showcases);
-  const ownShowcase = currentOwnShowcaseOf(showcases);
   // Die Adresse trägt den Kurznamen, alte Links noch die Id (Daria, 01.12.2026)
   const side = sideAreaOf(pathname, showcases?.flatMap((s) => [s.id, s.slug]) ?? [], card ? [card.id, card.slug] : []);
   const active = side ?? state?.active ?? areaOf(pathname);
@@ -367,17 +368,10 @@ function Sidebar({ wide, grow = 0 }: { wide: boolean; grow?: number }) {
   const toMenu = () => (active === 'menu' ? undefined : state ? state.onMenuPress() : router.push('/account'));
   const toMe = () => (active === 'reise' ? undefined : router.push('/me'));
   const toGroups = () => (pathname === '/groups' ? undefined : router.push('/groups'));
-  // „Schaufenster“ zeigt das eigene Schaufenster in der App, so wie andere es sehen (Daria, 01.12.2026). Die Verwaltung
-  // bleibt über das Menü (Dein Konto) und „Verwalten“ auf dem Schaufenster erreichbar. Ohne eigenes Schaufenster führt
-  // der Eintrag zum Anlegen.
-  const toShowcase = () => {
-    const target = ownShowcase ? `/schaufenster/${ownShowcase.slug}` : '/schaufenster';
-    if (pathname === target || (ownShowcase && pathname === `/schaufenster/${ownShowcase.id}`)) return;
-    if (ownShowcase) router.push({ pathname: '/schaufenster/[id]', params: { id: ownShowcase.slug } });
-    else router.push('/schaufenster');
-  };
-  const toCard = () =>
-    !card || active === 'card' ? undefined : router.push({ pathname: '/schaufenster/[id]/visitenkarte', params: { id: card.slug } });
+  // „Schaufenster“ und „Digitale Visitenkarten“ führen zur Liste wie „Gruppen“ (Daria, 02.12.2026: „dasselbe UI Pattern
+  // für Ansicht und Verwaltung … wie Gruppen“). Den Schnellzugriff unten mit einer vorausgewählten Karte gibt es weiter.
+  const toShowcase = () => (pathname === '/schaufenster/alle' ? undefined : router.push('/schaufenster/alle'));
+  const toCard = () => (pathname === '/visitenkarten' ? undefined : router.push('/visitenkarten'));
   const create = () => {
     countButton('kamera-seitenleiste', appLook.look);
     (state?.onCreatePress ?? (() => router.dismissTo(feedHref({ erstellen: '1' }))))();
@@ -403,6 +397,25 @@ function Sidebar({ wide, grow = 0 }: { wide: boolean; grow?: number }) {
         <NavItem wide={wide} icon="calendar" label={t('Routine')} role={color.nav.calendar} selected={routineActive} onPress={toRoutine} />
       ) : null}
       <NavItem wide={wide} icon="feed" label={t('Feed')} role={color.nav.feed} selected={feedOn} onPress={toFeed} />
+      {/* Reihenfolge (2026-11-29, 02.12.2026): Routine und Feed oben, unten Chats, „Was Du so machst“ und das Menü.
+          Dazwischen von Gemeinsamem zu dem, was andere von Dir sehen: Gruppen, Schaufenster, Visitenkarten, jeweils
+          als Liste im Muster von „Deine Gruppen“ (Daria, 02.12.2026). Am Handy bleiben die drei im Menü. */}
+      {groupsOn ? (
+        <NavItem wide={wide} icon="behausung" label={t('Gruppen')} role={color.nav.menu} selected={active === 'groups'} onPress={toGroups} />
+      ) : null}
+      {showcaseOn ? (
+        <NavItem wide={wide} icon="village" label={t('Schaufenster')} role={color.nav.menu} selected={active === 'showcase'} onPress={toShowcase} />
+      ) : null}
+      {showcaseOn ? (
+        <NavItem
+          wide={wide}
+          icon="business-card"
+          label={t('Digitale Visitenkarten')}
+          role={color.nav.menu}
+          selected={active === 'card'}
+          onPress={toCard}
+        />
+      ) : null}
       <NavItem
         wide={wide}
         icon="message"
@@ -413,7 +426,8 @@ function Sidebar({ wide, grow = 0 }: { wide: boolean; grow?: number }) {
         dot={!!(unread || requests)}
         onPress={toChat}
       />
-      {/* „Was Du so machst“: am Handy führt das Logo über dem Feed dorthin, hier steht es in der Leiste */}
+      {/* „Was Du so machst“: am Handy führt das Logo über dem Feed dorthin, hier steht es in der Leiste,
+          als vorletztes vor dem Menü (Daria, 02.12.2026) */}
       <NavItem
         wide={wide}
         glyph={(tint) => <CrownIcon height={sideNav.crown === 'line' ? Math.round(size.icon * LINE_SCALE) : 30} fill={tint} />}
@@ -422,25 +436,6 @@ function Sidebar({ wide, grow = 0 }: { wide: boolean; grow?: number }) {
         selected={active === 'reise'}
         onPress={toMe}
       />
-      {/* Reihenfolge (2026-11-29): Die ersten vier Einträge und das Menü als letzter bleiben an ihrem Platz. Dazwischen
-          von Gemeinsamem zu dem, was andere von Dir sehen: Gruppen, Schaufenster, die Digitale Visitenkarte aus dem
-          Schaufenster. Icons wie in Dein Konto (Gruppen, Schaufenster). Am Handy bleiben die drei im Menü. */}
-      {groupsOn ? (
-        <NavItem wide={wide} icon="behausung" label={t('Gruppen')} role={color.nav.menu} selected={active === 'groups'} onPress={toGroups} />
-      ) : null}
-      {showcaseOn ? (
-        <NavItem wide={wide} icon="village" label={t('Schaufenster')} role={color.nav.menu} selected={active === 'showcase'} onPress={toShowcase} />
-      ) : null}
-      {card ? (
-        <NavItem
-          wide={wide}
-          icon="business-card"
-          label={t('Digitale Visitenkarte')}
-          role={color.nav.menu}
-          selected={active === 'card'}
-          onPress={toCard}
-        />
-      ) : null}
       <NavItem wide={wide} icon="burger" label={t('Menü')} role={color.nav.menu} selected={active === 'menu'} onPress={toMenu} />
       {/* Sektor 3, Handlung: „Posten“ steht für sich unten, getrennt vom Menü (Daria, 2026-11-28: „Wieso ist nicht
           eindeutig klar, wo das Menu anfängt?“) */}

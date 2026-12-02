@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { useRouter } from 'expo-router';
 import { Text } from './T';
 
 import { countsTowardLimit, leaderboard, MAX_GROUPS } from '../data/groups';
@@ -17,8 +18,6 @@ type GroupBarProps = {
   groups: Group[];
   selectedId?: string;
   onSelect: (id: string) => void;
-  /** Zahnrad: Gruppenseite mit Einstellungen */
-  onOpen: (id: string) => void;
   /** Letzter Eintrag im Auswahlmenü */
   onCreate: () => void;
   /**
@@ -57,7 +56,8 @@ const isWaiting = (c: Challenge, groupId: string) =>
  * darunter „Neue Gruppe erstellen“; „Schaufenster“ führt zum Schaufenster der Gruppe. Dann Kurztext und Mitglieder.
  * Dieselbe Ordnung wie der Kopf des Schaufensters (Daria, 01.12.2026: „Layout macht nicht klar, was wozu gehört“).
  */
-export function GroupBar({ groups, selectedId, onSelect, onOpen, onCreate, compact = false, summary }: GroupBarProps) {
+export function GroupBar({ groups, selectedId, onSelect, onCreate, compact = false, summary }: GroupBarProps) {
+  const router = useRouter();
   const [open, setOpen] = useState(false);
   const selected = groups.find((g) => g.id === selectedId) ?? groups[0];
   // Schaufenster der Gruppe ausgeschaltet (Gruppeneinstellungen, 2026-12-01): keine Pille „Schaufenster“
@@ -93,13 +93,19 @@ export function GroupBar({ groups, selectedId, onSelect, onOpen, onCreate, compa
             {/* Verwalten rechts neben dem Namen, getrennt von Auswählen und Ansehen darunter (Daria, 01.12.2026: „Verwalten
                 und Teilen sind zwei verschiedene Tätigkeiten“, „konsistenz across the app“). Die Aufschrift sagt, was
                 verwaltet wird (Daria, 01.12.2026: „kann hier stehen, was genau verwalten?“). */}
-            <BadgeButton icon="settings" label="Gruppe verwalten" onPress={() => onOpen(selected.id)} />
+            {/* Seit 02.12.2026 steht Verwalten nur noch in der Liste „Deine Gruppen“ (siehe unten) */}
           </>
         )}
       </View>
       <View style={[styles.badges, (compact || summary) && styles.compact]}>
         {/* Die Liste liegt in der aufgeklappten Pille (Dropdown, Daria, 01.12.2026: „möglich, dass der Button verformt wird,
             damit die Liste quasi im Button ist?“); „Schaufenster ›“ rückt darunter */}
+        {/* Im Feed und in „Was Du so machst“ führt eine Pille zur Liste „Deine Gruppen“, statt „Gruppe verwalten“ und der
+            Auswahl (Daria, 02.12.2026: „Statt dieser beiden geht es dann wohl zurück zur neuen Übersichtsseite“). Dort
+            stehen Feed und Verwalten jeder Gruppe. Im Erstellen-Blatt (compact) bleibt die Auswahl, dort wählt man das Ziel. */}
+        {summary || !compact ? (
+          <BadgeButton label="Deine Gruppen" icon="chevron-right" onPress={() => router.push('/groups')} />
+        ) : (
         <Dropdown
           open={open}
           onToggle={toggle}
@@ -120,6 +126,7 @@ export function GroupBar({ groups, selectedId, onSelect, onOpen, onCreate, compa
             { key: 'neu', label: 'Neue Gruppe erstellen', icon: 'plus' as const, onPress: create },
           ]}
         />
+        )}
         {/* Schaufenster der Gruppe in derselben Reihe und Form, statt allein unter den Mitgliedern (Daria, 01.12.2026) */}
         {showcaseId && summary ? <BadgeButton label="Schaufenster" icon="chevron-right" onPress={() => summary.onShowcase(showcaseId)} /> : null}
       </View>

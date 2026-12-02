@@ -35,7 +35,6 @@ import {
   shortLink,
   showcasePublicLink,
   rememberOwnShowcase,
-  useMyShowcases,
   VISIBLE_ENTRIES,
   type Showcase,
   type ShowcaseAccess,
@@ -81,8 +80,6 @@ function ShowcaseScreen() {
   // Termine zu zweit Platz haben, statt dass ihr Innenabstand den Inhalt drückt (Daria, 01.12.2026: „Karte könnte
   // wachsen“; Rahmenregeln aus dem Desktop-Layout-Thread)
   useDesktopContentWidth(desktop && wideNav ? FEED_WALL_WIDTH : undefined);
-  // Eigene Schaufenster für den Wechsel unter dem Namen (ShowcaseSwitch), vor jedem frühen Return
-  const mine = useMyShowcases();
   const [data, setData] = useState<{ showcase: Showcase; access: ShowcaseAccess } | null | undefined>(undefined);
   const [entries, setEntries] = useState<ShowcaseEntry[]>([]);
   const [busy, setBusy] = useState(false);
@@ -294,13 +291,9 @@ function ShowcaseScreen() {
               </View>
             </>
           )}
-          {/* Eine Reihe unter dem Namen (Daria, 01.12.2026: „Still random Position“): Wechsel zu anderen eigenen
-              Schaufenstern, Folgen, Teilen, Digitale Visitenkarte. Vorher stand Teilen allein unter dem Kurztext. */}
-          <ShowcaseSwitch
-            list={access.team ? (mine ?? []) : []}
-            currentId={s.id}
-            onSelect={(next) => router.replace({ pathname: '/schaufenster/[id]', params: { id: next } })}
-          >
+          {/* Eine Reihe unter dem Namen (Daria, 01.12.2026: „Still random Position“): Weg zur Liste der eigenen
+              Schaufenster, Folgen, Teilen, Digitale Visitenkarte. Vorher stand Teilen allein unter dem Kurztext. */}
+          <ShowcaseSwitch own={access.team}>
             {/* Weitergeben und Ansehen, für alle gleich gebaut; Verwalten steht nur oben rechts und unten auf der Seite
                 (Daria, 01.12.2026: „Verwalten und Teilen sind zwei verschiedene Tätigkeiten“). „Zur Gruppe“ steht im
                 Menü „Verwalten“ (siehe `manage`). */}

@@ -1002,7 +1002,6 @@ export default function FeedScreen() {
             groups={groups}
             selectedId={groupId}
             onSelect={setGroupChoice}
-            onOpen={(id) => router.push(`/groups/${id}`)}
             onCreate={() => router.push('/groups/new')}
             summary={{
               users,

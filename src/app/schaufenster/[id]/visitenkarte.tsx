@@ -21,7 +21,6 @@ import {
   follow,
   loadShowcase,
   rememberOwnShowcase,
-  useMyShowcases,
   requestShowcaseFriend,
   type Showcase,
   type ShowcaseAccess,
@@ -66,8 +65,6 @@ function ShowcaseBusinessCard() {
   // Fächer am Handy: ein Knopf fest über der Leiste, die übrigen fächern auf (Daria, 01.12.2026)
   const fan = useCardFan();
   const { desktop } = useDesktop();
-  // Eigene Schaufenster für den Wechsel auf der Hinweisseite (Daria, 02.12.2026: „mit ner Auswahl an Schaufenstern“)
-  const mine = useMyShowcases();
   // Eigene Karte im Team: entscheidet im Menü „Visitenkarte verwalten“ zwischen Öffnen und Anlegen
   const [ownCard, setOwnCard] = useState<boolean | undefined>(undefined);
   useEffect(() => {
@@ -125,11 +122,7 @@ function ShowcaseBusinessCard() {
     return (
       <SubScreen title="Digitale Visitenkarte" navigation="back" onLeadingPress={goBack} actions={manage}>
         {data?.access.team ? (
-          <ShowcaseSwitch
-            list={mine ?? []}
-            currentId={data.showcase.id}
-            onSelect={(next) => router.replace({ pathname: '/schaufenster/[id]/visitenkarte', params: { id: next } })}
-          />
+          <ShowcaseSwitch own to="cards" />
         ) : null}
         <Notice
           message={
