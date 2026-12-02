@@ -139,6 +139,10 @@ export type TeamCardPerson = {
   groupId?: string;
   /** Schaufenster dieser Gruppe, wenn es eines gibt; es gibt der Karte den Rahmen */
   showcaseId?: string;
+  /** Für die Öffentlichkeit ausgeblendet (Migration 20261202000800); der Teilen-Link zeigt sie trotzdem */
+  hidden?: ('email' | 'phone')[];
+  /** Ausgeblendete eigene Links, als Link selbst gespeichert */
+  hiddenLinks?: string[];
 };
 
 /**
