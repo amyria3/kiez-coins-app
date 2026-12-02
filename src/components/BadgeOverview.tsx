@@ -6,7 +6,8 @@ import { BADGES, badgeSteps, badgeTitle, useMyBadges } from '../data/badges';
 import { themed, color, space, text } from '../theme/tokens';
 import { useColumnGap } from '../theme/layout';
 import { BadgeIcon } from './BadgeIcon';
-import { ProgressBar, ProgressCard, ProgressCardList } from './ProgressCard';
+import { BadgeStack } from './BadgeStack';
+import { ProgressBar } from './ProgressCard';
 import { Text } from './T';
 
 /** Fortschritt eines offenen Abzeichens im Detail: Balken mit „9 von 15“ am Ende, wie auf der Karte */
@@ -16,7 +17,7 @@ export function BadgeStepsBar({ steps }: { steps: { have: number; need: number }
 
 /**
  * Abzeichen in „Me“ (Daria, 2026-11-01): erhaltene und offene mit Fortschritt. Ein Tipp auf ein Abzeichen
- * öffnet sein Detail (`badges/[kind]`, 2026-11-02).
+ * öffnet sein Detail (`badges/[kind]`, 2026-11-02). Offene liegen als Stapel aus Karten mit Animation (2026-12-02).
  * `part`: nur die erhaltenen oder nur die offenen, wenn die Seite beide an verschiedenen Stellen zeigt.
  * `gutter`: seitlicher Rand der Seite, falls die Liste ihn selbst braucht (Fashionable-Profil).
  */
@@ -54,21 +55,16 @@ export function BadgeOverview({ gutter = 0, part, first }: { gutter?: number; pa
       {open.length && show('open') ? (
         <View style={[styles.block, { gap: g.item }]}>
           <SectionLabel first={first}>Das gibt es zu gewinnen</SectionLabel>
-          {/* Fortschritts-Karten in einer Spalte (Muster in ProgressCard.tsx, 2026-11-29) */}
-          <ProgressCardList>
-            {open.map((meta, i) => (
-              <ProgressCard
-                key={meta.kind}
-                id={meta.kind}
-                seed={i}
-                image={<BadgeIcon kind={meta.kind} size={56} muted />}
-                title={meta.name}
-                rule={meta.rule}
-                steps={badgeSteps(meta.kind, mine.progress)}
-                onPress={() => router.push({ pathname: '/badges/[kind]', params: { kind: meta.kind, von: 'me' } })}
-              />
-            ))}
-          </ProgressCardList>
+          {/* Gestapelte Karten mit der Animation (Daria, 2026-12-02), Stapel wie im Kalender */}
+          <BadgeStack
+            items={open.map((meta) => ({
+              kind: meta.kind,
+              title: meta.name,
+              rule: meta.rule,
+              steps: badgeSteps(meta.kind, mine.progress),
+              onPress: () => router.push({ pathname: '/badges/[kind]', params: { kind: meta.kind, von: 'me' } }),
+            }))}
+          />
         </View>
       ) : null}
     </View>

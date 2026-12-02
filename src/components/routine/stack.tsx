@@ -608,10 +608,10 @@ export function DayStack({
             hitSlop={8}
             style={({ pressed }) => [styles.toggle, pressed && styles.pressed]}
           >
+            <Text style={styles.toggleText}>Zuklappen</Text>
             <View style={{ transform: [{ rotate: '-90deg' }] }}>
               <Icon name="chevron-right" size={16} color={color.icon.trail ?? color.text.secondary} />
             </View>
-            <Text style={styles.toggleText}>Zuklappen</Text>
           </Pressable>
         </View>
       ) : null}
@@ -624,10 +624,11 @@ export function DayStack({
             hitSlop={8}
             style={({ pressed }) => [styles.toggle, pressed && styles.pressed]}
           >
+            {/* Icon nach dem Label (Daria, 2026-12-01) */}
+            <Text style={styles.toggleText}>{open ? 'Zusammenschieben' : 'Auffächern'}</Text>
             <View style={{ transform: [{ rotate: open ? '-90deg' : '90deg' }] }}>
               <Icon name="chevron-right" size={16} color={color.icon.trail ?? color.text.secondary} />
             </View>
-            <Text style={styles.toggleText}>{open ? 'Zusammenschieben' : 'Auffächern'}</Text>
           </Pressable>
           <Text noTranslate style={styles.count}>
             {t('{n} von {all}', { n: frontIndex, all: n })}
