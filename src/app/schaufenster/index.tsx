@@ -7,6 +7,7 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { Button } from '../../components/Button';
 import { Explanation, FieldGroup, Notice, QuestionHint, SettingsSections } from '../../components/Content';
 import { SwitchRow, TextField } from '../../components/Form';
+import { LoginForm, Standby, useLoginForm } from '../../components/LoginForm';
 import { NavigationBar } from '../../components/NavigationBar';
 import { NavList, NavRow } from '../../components/Rows';
 import { SubScreen } from '../../components/Screen';
@@ -115,6 +116,12 @@ function Login({ header }: { header: React.ReactNode }) {
     if (failure) setError(failure);
     else next?.();
   };
+  const passwordReady = isEmail(email) && password.length >= 8;
+  // Passwort über ein echtes Formular abschicken, damit Passwort-Manager es anbieten und speichern (02.12.2026)
+  const form = useLoginForm(() => {
+    if (busy || !passwordReady) return;
+    run(() => signInOrUpWithPassword(address, password));
+  });
 
   return (
     <SubScreen
@@ -128,7 +135,7 @@ function Login({ header }: { header: React.ReactNode }) {
         ) : mode === 'code' ? (
           <Button label="Anmelden" busy={busy} disabled={code.length < 6} onPress={() => run(() => verifyCode(address, code))} />
         ) : (
-          <Button label="Anmelden" busy={busy} disabled={!isEmail(email) || password.length < 8} onPress={() => run(() => signInOrUpWithPassword(address, password))} />
+          <Button label="Anmelden" busy={busy} disabled={!passwordReady} onPress={form.submit} />
         )
       }
     >
@@ -136,21 +143,27 @@ function Login({ header }: { header: React.ReactNode }) {
         question="Was ist ein Schaufenster?"
         answer="Eine kleine Webseite für Deinen Laden, Verein oder Club im Kiez. Kostenlos, mit Posts und Terminen."
       />
+      <LoginForm form={form}>
       <TextField
         label="E-Mail"
+        nativeID="email"
         value={email}
         onChangeText={setEmail}
         autoCapitalize="none"
         autoCorrect={false}
         keyboardType="email-address"
-        autoComplete="email"
+        // „username“: So ordnen Passwort-Manager die Adresse dem Passwort zu
+        autoComplete="username"
+        textContentType="username"
         placeholder="hallo@kiezblick.de"
+        onSubmitEditing={() => (mode === 'password' ? form.submit() : undefined)}
       />
       {mode === 'code' ? (
         // Eingefügter Code mit Leerzeichen oder Text drumherum: Es zählen nur die Ziffern. Kein maxLength,
         // das schneidet beim Einfügen ab, bevor gesäubert wird (01.12.2026).
         <TextField
           label="Code aus der E-Mail"
+          nativeID="one-time-code"
           value={code}
           onChangeText={(v) => setCode(v.replace(/\D/g, '').slice(0, 8))}
           keyboardType="number-pad"
@@ -158,9 +171,27 @@ function Login({ header }: { header: React.ReactNode }) {
           textContentType="oneTimeCode"
         />
       ) : null}
-      {mode === 'password' ? (
-        <TextField label="Passwort" value={password} onChangeText={setPassword} secureTextEntry autoComplete="password" helperText="Mindestens 8 Zeichen. Ohne Konto legt KiezCoins eins an." />
-      ) : null}
+      {/* Eigenes Passwortfeld, immer im Formular, sichtbar nur auf dem Passwort-Weg; füllt ein Manager es aus, wechselt die Seite dorthin */}
+      <Standby active={mode === 'password'}>
+        <TextField
+          label="Passwort"
+          nativeID="password"
+          value={password}
+          onChangeText={(v) => {
+            setPassword(v);
+            if (mode !== 'password' && v) setMode('password');
+          }}
+          secureTextEntry
+          autoCapitalize="none"
+          autoCorrect={false}
+          autoComplete="current-password"
+          textContentType="password"
+          focusable={mode === 'password'}
+          onSubmitEditing={() => form.submit()}
+          helperText="Mindestens 8 Zeichen. Ohne Konto legt KiezCoins eins an."
+        />
+      </Standby>
+      </LoginForm>
       {/* Datenschutzhinweis bei der Erhebung (Art. 13 DSGVO): Mit der E-Mail entsteht schon das Konto (Rechtsprüfung 11.11.2026) */}
       <Text style={styles.meta}>Ohne Konto legt KiezCoins beim Anmelden eins an. Wie KiezCoins Deine Daten verarbeitet, steht in der Datenschutzerklärung.</Text>
       <Pressable accessibilityRole="link" onPress={() => router.push('/legal/datenschutz')} hitSlop={8}>
