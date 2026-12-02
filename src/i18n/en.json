@@ -2089,5 +2089,14 @@
   "Schaufenster ausschalten?": "Switch off showcase?",
   "Das sind alle Deine Termine in den nächsten {n} Tagen.": "These are all your appointments for the next {n} days.",
   "1 anderer Termin": "1 other appointment",
-  "{n} andere Termine": "{n} other appointments"
+  "{n} andere Termine": "{n} other appointments",
+  "Mein Schaufenster": "My showcase",
+  "Meine Schaufenster": "My showcases",
+  "{n, plural, one {# Schaufenster} other {# Schaufenster}}": "{n, plural, one {# showcase} other {# showcases}}",
+  "Dein Schaufenster": "Your showcase",
+  "Deine Schaufenster": "Your showcases",
+  "Deine anderen Schaufenster": "Your other showcases",
+  "Meine persönliche digitale Visitenkarte": "My personal digital business card",
+  "Meine anderen Visitenkarten": "My other business cards",
+  "Zu Gruppen und Schaufenstern": "For groups and showcases"
 }
