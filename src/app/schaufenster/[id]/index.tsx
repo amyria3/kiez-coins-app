@@ -4,7 +4,7 @@ import { Image } from 'expo-image';
 import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 
 import { Button } from '../../../components/Button';
-import { Notice } from '../../../components/Content';
+import { Notice, pairStyles } from '../../../components/Content';
 import { NavigationBar } from '../../../components/NavigationBar';
 import { PageTabBar } from '../../../components/TabBar';
 import { RichText } from '../../../components/RichText';
@@ -722,9 +722,9 @@ function InfoPoster({ cards, name }: { cards: InfoCardData[]; name: string }) {
             ...(payment ? [{ label: 'Bezahlen', onPress: () => openLink(payment) }] : []),
           ];
           return (
-            <View key={c.id} style={styles.posterRow}>
-              <Text style={styles.posterLabel}>{POSTER_LABEL[c.id] ?? c.kicker}</Text>
-              <View style={styles.posterCell}>
+            <View key={c.id} style={[pairStyles.row, styles.posterRow]}>
+              <Text style={[pairStyles.label, styles.posterLabel]}>{POSTER_LABEL[c.id] ?? c.kicker}</Text>
+              <View style={[pairStyles.value, styles.posterCell]}>
                 {c.title ? (
                   <Text noTranslate selectable style={styles.posterValue}>
                     {c.title}
@@ -911,9 +911,9 @@ const styles = themed(() => StyleSheet.create({
   headMore: { alignSelf: 'center', marginLeft: 'auto', marginVertical: -space[4], marginRight: -10 },
   poster: { padding: space[24], borderRadius: radius.post, gap: space[20], backgroundColor: color.showcasePlaceholder.posterPaper },
   posterKicker: { ...text.captionStrong, letterSpacing: 0.4, textTransform: 'uppercase', color: color.showcasePlaceholder.posterInk },
-  posterRow: { flexDirection: 'row', gap: space[16], paddingVertical: space[12], borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.showcasePlaceholder.posterRule },
+  posterRow: { paddingVertical: space[12], borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.showcasePlaceholder.posterRule },
   posterLabel: { ...text.caption, width: 72, paddingTop: 3, letterSpacing: 0.4, textTransform: 'uppercase', color: color.showcasePlaceholder.posterInk },
-  posterCell: { flex: 1, minWidth: 0, gap: space[4] },
+  posterCell: { gap: space[4] },
   posterValue: { ...text.metricSm, color: color.showcasePlaceholder.posterInk },
   posterBody: { ...text.body, color: color.showcasePlaceholder.posterInk },
   posterLink: { textDecorationLine: 'underline' },
