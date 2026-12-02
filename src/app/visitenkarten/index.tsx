@@ -41,7 +41,8 @@ const entryStatus = (e: Entry) => (!entryOn(e) ? t('ausgeschaltet') : entryShare
  * „Deine Visitenkarten“ (Entwurf, Daria 02.12.2026): Register wie „Deine Gruppen“. Bis die Karte von der Gruppe
  * entkoppelt ist, kommen die Karten aus den eigenen Schaufenstern (eine Personenkarte je Schaufenster).
  */
-const TITLE = 'Deine digitalen Visitenkarten';
+// Derselbe Name wie in der Seitenleiste (Daria, 02.12.2026: ein Name an jeder Stelle)
+const TITLE = 'Deine Visitenkarten';
 
 export default function CardList() {
   useLook();
@@ -100,21 +101,22 @@ export default function CardList() {
   // Neue Karte: zur ersten eigenen Gruppe, zu der Du noch keine Karte hast (bis die Karte ohne Gruppe kommt)
   const free = cards && showcases ? showcases.find((s) => !cards.some((e) => e.showcase.id === s.id)) : undefined;
 
+  const create = cards ? (
+    <Button
+      label="Neue Visitenkarte anlegen"
+      disabled={!free}
+      whyDisabled={() => explain('Schon zu jeder Gruppe', t('Eine Visitenkarte gehört bisher zu einer Deiner Gruppen. Zu jeder hast Du schon eine.'))}
+      onPress={() => free && manage(free.id)}
+    />
+  ) : undefined;
+
   return (
     <SubScreen
       title={indexed ? '' : TITLE}
       navigation="back"
       onLeadingPress={() => goBack()}
-      actions={
-        cards ? (
-          <Button
-            label="Neue Visitenkarte anlegen"
-            disabled={!free}
-            whyDisabled={() => explain('Schon zu jeder Gruppe', t('Eine Visitenkarte gehört bisher zu einer Deiner Gruppen. Zu jeder hast Du schon eine.'))}
-            onPress={() => free && manage(free.id)}
-          />
-        ) : undefined
-      }
+      // Breit steht der Knopf in der Spalte des Verzeichnisses (RegisterIndex `actions`)
+      actions={indexed ? undefined : create}
     >
       {cards === null ? <ActivityIndicator color={color.text.secondary} /> : null}
       {cards && !cards.length ? (
@@ -125,6 +127,7 @@ export default function CardList() {
           title={TITLE}
           head={<GroupsHead count={cards.length} noun={noun} />}
           noun="Visitenkarte"
+          actions={create}
           items={cards.map((e) => ({ id: entryId(e), name: entryName(e) }))}
           picked={picked || entryId(cards[0])}
           onPick={setPicked}

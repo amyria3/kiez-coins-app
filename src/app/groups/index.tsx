@@ -56,6 +56,13 @@ export default function Groups() {
   const tooMany = () =>
     explain('Gruppen voll', t('Du bist bereits in {MAX_GROUPS} Gruppen. Verlasse eine Gruppe, um einer neuen beizutreten oder eine neue zu gründen.', { MAX_GROUPS }));
 
+  const actions = (
+    <>
+      <Button label="Neue Gruppe gründen" onPress={() => router.push('/groups/new')} disabled={full} whyDisabled={tooMany} />
+      <Button label="Mit Passcode beitreten" variant="ghost" onPress={() => router.push('/groups/join')} disabled={full} whyDisabled={tooMany} />
+    </>
+  );
+
   return (
     <SubScreen
       // Breit steht der Titel im Index über dem Verzeichnis (GroupIndex), damit „— Gruppe 01“ auf seiner Linie beginnt
@@ -64,13 +71,9 @@ export default function Groups() {
       navigation="back"
       onLeadingPress={() => (goBack())}
       // „Neue Gruppe gründen“, darunter „Mit Passcode beitreten“ (Daria, 2026-12-02)
+      // Breit stehen sie in der Spalte des Verzeichnisses (RegisterIndex `actions`)
       actionsStacked
-      actions={
-        <>
-          <Button label="Neue Gruppe gründen" onPress={() => router.push('/groups/new')} disabled={full} whyDisabled={tooMany} />
-          <Button label="Mit Passcode beitreten" variant="ghost" onPress={() => router.push('/groups/join')} disabled={full} whyDisabled={tooMany} />
-        </>
-      }
+      actions={indexed ? undefined : actions}
     >
       {indexed ? null : <GroupInvites />}
       {groups.length === 0 ? (
@@ -89,6 +92,7 @@ export default function Groups() {
           onFeed={toFeed}
           onManage={toManage}
           onMove={move}
+          actions={actions}
           // Schaufenster der Gruppe mit in den Wegen (kinWays, Daria, 02.12.2026)
           showcaseOf={(id) => {
             const s = showcases?.find((x) => x.groupId === id);

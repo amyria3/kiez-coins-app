@@ -105,14 +105,16 @@ export function GroupBar({ groups, selectedId, onSelect, onCreate, compact = fal
           ) : null}
         </View>
       )}
-      <View style={[styles.here, (compact || summary) && styles.compact]}>
+      {/* Im Feed steht der Kopf auf der Mitte der Switch, Name eine Stufe größer (Daria, 02.12.2026: „Titel größer und
+          alles zentriert“), 24 unter den Knöpfen */}
+      <View style={[styles.here, (compact || summary) && styles.compact, summary && !compact && styles.hereCentered]}>
         {compact ? (
           <Text style={styles.compactName} numberOfLines={1}>
             {t('Gruppe: {name}', { name: selected.name })}
           </Text>
         ) : (
           <>
-            <Text noTranslate style={[styles.hereName, styles.flex, styles.shrinkName]} numberOfLines={2} accessibilityRole="header">
+            <Text noTranslate style={[styles.hereName, summary ? styles.hereNameCentered : [styles.flex, styles.shrinkName]]} numberOfLines={2} accessibilityRole="header">
               {selected.name}
             </Text>
             {/* „Gruppe verwalten“ stand bis 02.12.2026 hier; Verwalten steht jetzt in der Liste „Deine Gruppen“ */}
@@ -188,7 +190,10 @@ function GroupSummary({
   // Platz nur mit Rangliste und wenn Du schon Edensteine hast
   const place = group.showLeaderboard && mine >= 0 && board[mine].edensteine > 0 ? mine + 1 : undefined;
   const waiting = challenges.filter((c) => isWaiting(c, group.id));
-  const meta = place ? t('{done} geschafft · Platz {place}', { done, place }) : t('{done} geschafft', { done });
+  // Was die Gruppe zusammen erledigt hat, ausgeschrieben; bei 0 nichts (Daria, 02.12.2026: „Wieso steht hier wie viel geschafft?“)
+  const doneText = done === 0 ? undefined : done === 1 ? t('1 Aufgabe geschafft') : t('{done} Aufgaben geschafft', { done });
+  const placeText = place ? t('Platz {place}', { place }) : undefined;
+  const meta = [doneText, placeText].filter(Boolean).join(' · ');
   return (
     <View style={styles.summary}>
       {group.motto ? (
@@ -211,9 +216,11 @@ function GroupSummary({
           ))}
           {more > 0 ? <Text style={styles.more}>+{more}</Text> : null}
         </Pressable>
-        <Text style={styles.meta} numberOfLines={1}>
-          {meta}
-        </Text>
+        {meta ? (
+          <Text style={styles.meta} numberOfLines={1}>
+            {meta}
+          </Text>
+        ) : null}
       </View>
       {waiting.length ? (
         <View style={styles.chips}>
@@ -259,7 +266,9 @@ const styles = themed(() => StyleSheet.create({
   ways: { gap: space[8], paddingHorizontal: space[16] },
   waysDesktop: { width: '100%', maxWidth: DESKTOP_SWITCH_WIDTH, alignSelf: 'center' },
   hereName: { ...text.displaySm, color: color.text.primary, flexShrink: 1 },
-  summary: { gap: space[12], paddingBottom: space[8] },
+  hereCentered: { justifyContent: 'center', paddingTop: 0, marginTop: space[16] },
+  hereNameCentered: { ...text.displayLarge, textAlign: 'center' },
+  summary: { gap: space[12], paddingBottom: space[8], alignItems: 'center' },
   // Avatare und Zählung nebeneinander, nicht auf die Ränder verteilt (Daria, 2026-11-29)
   summaryRow: { flexDirection: 'row', alignItems: 'center', gap: space[16] },
   avatars: { flexDirection: 'row', alignItems: 'center' },
@@ -271,8 +280,8 @@ const styles = themed(() => StyleSheet.create({
   waiting: { minHeight: size.touchTarget, justifyContent: 'center', borderRadius: radius.full, backgroundColor: color.routine.task, paddingHorizontal: space[16] },
   waitingText: { ...text.bodySm, color: color.routine.ink },
   // Der Kurztext steht jetzt nach der Reihe der Pillen: 16 Abstand wie im Schaufenster-Kopf (8 aus wrap + 8)
-  motto: { ...text.bodyLarge, color: color.text.primary, marginTop: space[8] },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space[8] },
+  motto: { ...text.bodyLarge, color: color.text.primary, textAlign: 'center', marginTop: space[8] },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space[8] },
   compact: { paddingHorizontal: 0 },
   compactName: { ...text.bodyStrong, color: color.text.primary, flexShrink: 1 },
   flex: { flex: 1 },

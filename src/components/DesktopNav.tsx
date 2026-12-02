@@ -359,15 +359,15 @@ function sideFocusOf(pathname: string, showcases: Showcase[], groups: { id: stri
 }
 
 /**
- * Eintrag eines Bereichs mit Liste (Gruppen, Schaufenster, Visitenkarten): sonst sein Name mit Icon, in der Liste
- * „Deine …“, bei einem offenen Eintrag „‹ Andere …“ (Fläche wie Hover) und darunter markiert dessen Name.
+ * Eintrag eines Bereichs mit Liste (Gruppen, Schaufenster, Visitenkarten): immer „Deine …“ wie der Titel der Liste
+ * (Daria, 02.12.2026: „Deine Gruppen“, ein Name an jeder Stelle), bei einem offenen Eintrag „‹ Deine anderen …“ wie die
+ * Pille im Feed der Gruppe (Fläche wie Hover) und darunter markiert dessen Name.
  */
 function SideEntry({
   open,
   wide,
   icon,
   label,
-  listLabel,
   otherLabel,
   selected,
   atList,
@@ -377,7 +377,6 @@ function SideEntry({
   wide: boolean;
   icon: IconName;
   label: string;
-  listLabel: string;
   otherLabel: string;
   selected: boolean;
   atList: boolean;
@@ -396,7 +395,7 @@ function SideEntry({
       </>
     );
   }
-  return <NavItem wide={wide} icon={icon} label={wide && atList ? listLabel : label} role={color.nav.menu} selected={selected} onPress={onPress} />;
+  return <NavItem wide={wide} icon={icon} label={label} role={color.nav.menu} selected={selected} onPress={onPress} />;
 }
 
 function Sidebar({ wide, grow = 0 }: { wide: boolean; grow?: number }) {
@@ -480,9 +479,8 @@ function Sidebar({ wide, grow = 0 }: { wide: boolean; grow?: number }) {
 <SideEntry
           wide={wide}
           icon="behausung"
-          label={t('Gruppen')}
-          listLabel={t('Deine Gruppen')}
-          otherLabel={t('Andere Gruppen')}
+          label={t('Deine Gruppen')}
+          otherLabel={t('Deine anderen Gruppen')}
           selected={active === 'groups'}
           atList={focus?.area === 'groups' && focus.name === null}
           name={focus?.area === 'groups' ? focus.name : null}
@@ -495,8 +493,7 @@ function Sidebar({ wide, grow = 0 }: { wide: boolean; grow?: number }) {
           wide={wide}
           icon="village"
           label={showcaseLabel}
-          listLabel={showcaseLabel}
-          otherLabel={t('Andere Schaufenster')}
+          otherLabel={t('Deine anderen Schaufenster')}
           selected={active === 'showcase'}
           atList={focus?.area === 'showcase' && focus.name === null}
           name={focus?.area === 'showcase' ? focus.name : null}
@@ -507,9 +504,8 @@ function Sidebar({ wide, grow = 0 }: { wide: boolean; grow?: number }) {
 <SideEntry
           wide={wide}
           icon="business-card"
-          label={t('Digitale Visitenkarten')}
-          listLabel={t('Deine Visitenkarten')}
-          otherLabel={t('Andere Visitenkarten')}
+          label={t('Deine Visitenkarten')}
+          otherLabel={t('Deine anderen Visitenkarten')}
           selected={active === 'card'}
           atList={focus?.area === 'card' && focus.name === null}
           name={focus?.area === 'card' ? focus.name : null}
