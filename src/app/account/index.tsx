@@ -274,11 +274,24 @@ export default function Account() {
             background={color.accountCards.functional[0]}
             onPress={() => router.push('/account/features')}
           />
+          {/* Tour mit Fragezeichen, Beispiele zum Ausprobieren (Daria, 31.10.2026) */}
+          <NavGroupRow
+            title="Wie geht KiezCoins"
+            description="Beispiele zum Ausprobieren"
+            leading={<Icon name="questionmark" size={ROW_ICON} color={color.accountCards.ink} />}
+            background={color.accountCards.functional[1]}
+            onPress={() => router.push('/tour')}
+          />
+        </NavGroup>
+      </FieldGroup>
+      {/* Sprache und Look als eigener Abschnitt, damit beide im Sprungmenü stehen (Daria, 02.12.2026) */}
+      <FieldGroup heading label="Sprache & Look">
+        <NavGroup>
           <NavGroupRow
             title="Sprache"
             description={languageName}
             leading={<Icon name="language" size={ROW_ICON} color={color.accountCards.ink} />}
-            background={color.accountCards.functional[1]}
+            background={color.accountCards.functional[0]}
             onPress={() => router.push('/account/language')}
           />
           {/* Look wählen: Kiez, Light-Modus, Mono (Daria, 2026-11-25) */}
@@ -286,16 +299,8 @@ export default function Account() {
             title="Look"
             description={lookName(appLook.look)}
             leading={<Icon name="look" size={ROW_ICON} color={color.accountCards.ink} />}
-            background={color.accountCards.functional[2]}
+            background={color.accountCards.functional[1]}
             onPress={() => router.push('/account/look')}
-          />
-          {/* Tour mit Fragezeichen, Beispiele zum Ausprobieren (Daria, 31.10.2026) */}
-          <NavGroupRow
-            title="Wie geht KiezCoins"
-            description="Beispiele zum Ausprobieren"
-            leading={<Icon name="questionmark" size={ROW_ICON} color={color.accountCards.ink} />}
-            background={color.accountCards.functional[2]}
-            onPress={() => router.push('/tour')}
           />
         </NavGroup>
       </FieldGroup>
