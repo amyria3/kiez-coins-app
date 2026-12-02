@@ -64,15 +64,19 @@ export function cardOrigin({ via, von }) {
  *   Teilen bleibt der gefüllte Hauptknopf, auch ganz unten. Der QR-Code bleibt auch nach dem Scan in der Liste.
  * Nachricht oder Frage gibt es nur, wenn das Schaufenster eine Kontakt-Mail hat. Die Herkunft ändert die Reihenfolge
  * nicht mehr; nach dem QR-Code der Karte fragen die Formulare zusätzlich nach dem Ort der Begegnung.
- * @param {{ viewer: CardViewer, origin: CardOrigin, hasContactMail?: boolean, canBefriend?: boolean, following?: boolean }} input
+ * - Karte ohne Schaufenster (`standalone`, Daria, 02.12.2026, V2): Es gibt nichts zu folgen und kein Schaufenster, also
+ *   nur Speichern, QR-Code und Teilen.
+ * @param {{ viewer: CardViewer, origin: CardOrigin, hasContactMail?: boolean, canBefriend?: boolean, following?: boolean, standalone?: boolean }} input
  * @returns {CardAction[]}
  */
-export function cardActions({ viewer, hasContactMail = false, canBefriend = false, following = false }) {
+export function cardActions({ viewer, hasContactMail = false, canBefriend = false, following = false, standalone = false }) {
   /** @type {(CardActionId | false)[]} */
   const list =
     viewer === 'team'
       ? ['share', 'qr', 'addContact', 'mail', 'copyLink']
-      : viewer === 'member'
+      : standalone
+        ? ['saveContact', 'qr', 'share']
+        : viewer === 'member'
         ? [!following && 'follow', canBefriend && 'befriend', 'showcase', hasContactMail && 'message', 'mailSelf', 'saveContact', 'qr', 'share']
         : [hasContactMail && 'message', 'follow', canBefriend && 'befriend', 'showcase', 'mailSelf', 'saveContact', 'qr', 'share'];
   return list.filter((id) => !!id).map((id) => ({ id: /** @type {CardActionId} */ (id), primary: id === 'share' }));
@@ -103,7 +107,7 @@ export function cardActionLabel(id, context) {
  * alle anderen auf, und unter diesem fixiert ist die normale Nav der App“). Ein Knopf steht fest über der Leiste und
  * trägt das Wort des Hauptknopfs; ein Tipp fächert die übrigen Knöpfe in derselben Reihenfolge darüber auf. Das Teilen
  * über das System steht dann als erste Option, damit es nicht verloren geht.
- * @param {{ viewer: CardViewer, origin: CardOrigin, hasContactMail?: boolean, canBefriend?: boolean, following?: boolean }} input
+ * @param {{ viewer: CardViewer, origin: CardOrigin, hasContactMail?: boolean, canBefriend?: boolean, following?: boolean, standalone?: boolean }} input
  * @returns {{ main: CardActionId, items: (CardActionId | 'shareApps')[] }}
  */
 export function cardFan(input) {
