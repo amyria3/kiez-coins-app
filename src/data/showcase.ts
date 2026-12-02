@@ -533,9 +533,10 @@ export function slugify(name: string): string {
 }
 
 /** `undefined`: keins, `null`: Fehler */
-export async function showcaseOfGroup(groupId: string): Promise<Showcase | undefined | null> {
+/** Schaufenster der Gruppe, undefined: keins. Ein Fehler der Datenbank wird geworfen, damit sein Grund sichtbar bleibt. */
+export async function showcaseOfGroup(groupId: string): Promise<Showcase | undefined> {
   const { data, error } = await supabase.from('showcases').select(COLUMNS).eq('group_id', groupId).maybeSingle();
-  if (error) return null;
+  if (error) throw error;
   if (!data) return undefined;
   const showcase = toShowcase(data as Row);
   [showcase.switches] = await Promise.all([showcaseSwitches(showcase.id), loadDetails(showcase)]);
