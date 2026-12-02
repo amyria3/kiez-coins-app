@@ -46,7 +46,8 @@ export function BadgeOverview({ gutter = 0, part, first }: { gutter?: number; pa
                 <Text noTranslate style={styles.medalName} numberOfLines={2}>
                   {badgeTitle(meta.kind, own!.number)}
                 </Text>
-                {own!.selected ? <Text style={styles.sub}>Am Avatar</Text> : !own!.visible ? <Text style={styles.sub}>Ausgeblendet</Text> : null}
+                {/* Ohne „Am Avatar“ darunter (Daria, 2026-12-02, gestrichen); ausgeblendete bleiben gekennzeichnet */}
+                {!own!.visible ? <Text style={styles.sub}>Ausgeblendet</Text> : null}
               </Pressable>
             ))}
           </View>
