@@ -25,3 +25,8 @@ Schon installiert öffnen: `open -a Simulator` und `xcrun simctl launch booted d
 
 ## Regeln für Änderungen
 Nur JS-Änderungen gehen als Update (Workflow `android.yml`, Kanal production). Vor jedem Merge die Web-App prüfen: Layout darf sich dort nicht ändern.
+
+## Nachtrag 03.12.2026, 16 Uhr
+- #862 (gemergt): `userInterfaceStyle` automatic, iOS `Appearance.setColorScheme` nach Look, Nav-Abstände nach tatsächlichen Plätzen gezählt. Build 12 (Store-Build-Lauf 47128949825) enthält das.
+- Uhrzeit blieb im Simulator (iOS 26.5) trotzdem weiß. #865 (gemergt): `UIViewControllerBasedStatusBarAppearance: true`, `statusBarStyle` in den `screenOptions` des Stacks, `expo-status-bar` nur noch Android/Web. Ungeprüft, braucht Build 13. Vorher im Simulator prüfen.
+- Nav Klartext auf „Dein Konto“ (Simulator, mit #862): Vor dem Menü fehlt der Abstand (≈ 0 statt ≈ 29 pt), die übrigen stimmen, keine Namen. Ursache offen. Ansatz: in `TabBar.tsx` `barGap`, `spread`, `gaps`, `plain` und die Breiten von Chat und Menü loggen.
