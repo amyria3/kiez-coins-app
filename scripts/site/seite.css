@@ -1096,7 +1096,9 @@ footer a { color: var(--muted); }
 .testen-fan { padding: 4px 6px; }
 
 .testen-fan [role="menuitem"]::after { content: ''; position: absolute; left: 10px; right: 10px; bottom: 0; border-bottom: 1px solid var(--line); }
-@media (hover: hover) { .testen-fan [role="menuitem"]:hover, .testen-fan-zu:hover { background: var(--surface); border-radius: 12px; } }
+/* Noch nicht verfügbar: ausgegraut, ohne Hover und Klick (Daria, 03.12.2026) */
+.testen-fan .ist-bald { color: var(--muted); opacity: .6; cursor: default; }
+@media (hover: hover) { .testen-fan [role="menuitem"]:not(.ist-bald):hover, .testen-fan-zu:hover { background: var(--surface); border-radius: 12px; } }
 /* Solange der Fan offen ist, tritt die Play-Pille zurück, damit sich nichts überlagert */
 body:has(.testen-fan:not([hidden])) .play-pille { opacity: 0; pointer-events: none; }
 @keyframes fan-auf { from { opacity: 0; translate: 0 12px; } }
