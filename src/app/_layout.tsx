@@ -200,21 +200,24 @@ function RootStack() {
   // Erst rendern, wenn die gespeicherte Sitzung gelesen ist, sonst springt der Start kurz ins Onboarding.
   setStartInfo(loading ? 'Anmeldung lädt' : 'App gerendert');
   if (loading && !intro) return <LoadingScreen />;
+  // Während der Startanimation hell: ihr Grund ist in jedem Look dunkel (Daria, 2026-11-28)
+  const statusStyle = intro || appLook.scheme === 'dark' ? 'light' : 'dark';
 
   // Der Startbildschirm steht immer an derselben Stelle im Baum, damit er beim Ende des Ladens nicht neu startet.
   return (
     <>
       {loading ? null : (
         <>
-        {/* Während der Startanimation helle Statusleiste: ihr Grund ist in jedem Look dunkel (Daria, 2026-11-28) */}
-        <StatusBar style={intro || appLook.scheme === 'dark' ? 'light' : 'dark'} />
+        {/* iPhone: Die Statusleiste setzt jede Seite selbst (`statusBarStyle` unten). Seit iOS 26 greift der app-weite Weg
+            von `expo-status-bar` dort nicht mehr, Uhrzeit und Batterie blieben weiß (Daria, 03.12.2026). */}
+        {Platform.OS === 'ios' ? null : <StatusBar style={statusStyle} />}
         {/* Hinweise erst nach dem Startbildschirm, sonst liegen sie über ihm oder laufen ungesehen darunter ab */}
         {intro ? null : <BadgeNotice />}
         {/* Desktop-Fassung ab 680 px (`DESKTOP_FROM`): Seitenleiste links, Inhalt in Lesebreite (Daria, 2026-11-28, components/DesktopNav.tsx) */}
         <DesktopFrame>
         <Stack
           key={languageChanges}
-          screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.bg.screen, ...groundStyle } }}
+          screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.bg.screen, ...groundStyle }, statusBarStyle: Platform.OS === 'ios' ? statusStyle : undefined }}
           // Bereich (Theme) jeder Seite an einer Stelle: aus Route und Post (Daria, 2026-11-15, components/RouteSpace.tsx)
           screenLayout={({ route, children }) => <RouteSpace route={route}>{children}</RouteSpace>}
           // Jede Seite fängt ihren eigenen Absturz ab, Seitenleiste und Zurück bleiben (Daria, 01.12.2026)
