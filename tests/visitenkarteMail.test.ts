@@ -115,10 +115,11 @@ describe('Eigene Visitenkarte per Mail', () => {
   const meeting = { name: 'Jo Beispiel', place: 'Flohmarkt am Boxi', message: 'Schön, Dich\nkennenzulernen!', date: '03.12.2026' };
 
   it('spricht die andere Person an und nennt Ort und Nachricht', () => {
-    const m = personMail(person, qr, meeting);
+    const m = personMail(person, meeting);
     assert.equal(m.subject, 'Digitale Visitenkarte von Maria Arkadieff');
     assert.match(m.html, /Ahoi Jo!/);
-    assert.match(m.html, /VISITENKARTE/);
+    assert.match(m.html, /Digitale Visitenkarte<\/td>/);
+    assert.doesNotMatch(m.html, /<td width="4" height="0">/);
     assert.doesNotMatch(m.html, /SCHAUFENSTER|Schaufenster ansehen/);
     assert.match(m.text, /Ihr habt Euch am 03\.12\.2026 getroffen: Flohmarkt am Boxi\./);
     assert.match(m.text, /> kennenzulernen!/);
@@ -126,7 +127,7 @@ describe('Eigene Visitenkarte per Mail', () => {
   });
 
   it('die Kopie nennt Empfänger:in, Datum und Ort als Erinnerung', () => {
-    const m = personMail(person, qr, meeting, { to: 'jo@beispiel.de', name: 'Jo Beispiel' });
+    const m = personMail(person, meeting, { to: 'jo@beispiel.de', name: 'Jo Beispiel' });
     assert.equal(m.subject, 'Kopie: Deine Digitale Visitenkarte an Jo Beispiel');
     assert.match(m.text, /Am 03\.12\.2026 ging Deine Digitale Visitenkarte an Jo Beispiel \(jo@beispiel\.de\)\./);
     assert.match(m.text, /Getroffen: Flohmarkt am Boxi\./);

@@ -143,7 +143,6 @@ async function personCard(req: Request, input: Record<string, unknown>): Promise
     links: links.filter((l) => /^https:\/\//i.test(l)),
     url: `${SITE}/k/${cardKey}`,
     logoUrl: foto(url, c.photo_path) ?? foto(url, s?.logo_path),
-    label: 'VISITENKARTE',
   };
   const meeting: Meeting = {
     name: cleanRecipientName(input.an) || undefined,
@@ -151,7 +150,6 @@ async function personCard(req: Request, input: Record<string, unknown>): Promise
     message: plain(input.nachricht, 1000, true) || undefined,
     date: today(),
   };
-  const qr = qrMatrix(data.url);
   const send = async (address: string, mail: { subject: string; html: string; text: string }, replyTo: { email: string; name: string } | null, tag: string) => {
     const res = await fetch('https://api.brevo.com/v3/smtp/email', {
       method: 'POST',
@@ -161,11 +159,11 @@ async function personCard(req: Request, input: Record<string, unknown>): Promise
     if (!res.ok) console.error(`visitenkarte-mail: Brevo ${res.status} ${(await res.text().catch(() => '')).slice(0, 300)}`);
     return res.ok;
   };
-  if (!(await send(to, personMail(data, qr, meeting), own ? { email: own, name: c.name } : null, 'visitenkarte-person'))) return reply({ error: 'mail' }, 502);
+  if (!(await send(to, personMail(data, meeting), own ? { email: own, name: c.name } : null, 'visitenkarte-person'))) return reply({ error: 'mail' }, 502);
   await db.from('showcase_card_mails').insert({ showcase_id: c.showcase_id ?? null, card_id: c.id, device_hash: device, recipient_hash: recipient });
   // Die Kopie zählt nicht zu den Grenzen: Sie geht immer nur an die eigene Adresse
   let kopie: boolean | undefined;
-  if (input.kopie === true && own) kopie = await send(own, personMail(data, qr, meeting, { to, name: meeting.name }), null, 'visitenkarte-kopie');
+  if (input.kopie === true && own) kopie = await send(own, personMail(data, meeting, { to, name: meeting.name }), null, 'visitenkarte-kopie');
   return reply({ ok: true, ...(kopie === false ? { kopie: false } : {}) });
 }
 
