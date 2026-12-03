@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
 
-import { cardMail, cleanMeetingPlace, cleanRecipientName, cleanSenderName, isEmail, qrTable } from '../supabase/functions/visitenkarte-mail/mail';
+import { cardMail, cleanMeetingPlace, cleanRecipientName, cleanSenderName, isEmail, personMail, qrTable } from '../supabase/functions/visitenkarte-mail/mail';
 
 const qr = [
   [true, true, false],
@@ -107,5 +107,29 @@ describe('Nachricht des Teams in der Mail', () => {
     const mail = cardMail(data, qr, '', { name: 'Anna', date: '24.11.2026', message: 'Schön, Dich kennenzulernen!\nBis bald' });
     assert.ok(mail.text.includes('> Schön, Dich kennenzulernen!\n> Bis bald'));
     assert.ok(mail.html.includes('Schön, Dich kennenzulernen!<br>Bis bald'));
+  });
+});
+
+describe('Eigene Visitenkarte per Mail', () => {
+  const person = { name: 'Maria Arkadieff', kiez: 'Kuratorin', email: 'maria@beispiel.de', links: ['https://arkadieff.art'], url: 'https://kiezcoins.de/k/0123456789abcdef', label: 'VISITENKARTE' };
+  const meeting = { name: 'Jo Beispiel', place: 'Flohmarkt am Boxi', message: 'Schön, Dich\nkennenzulernen!', date: '03.12.2026' };
+
+  it('spricht die andere Person an und nennt Ort und Nachricht', () => {
+    const m = personMail(person, qr, meeting);
+    assert.equal(m.subject, 'Digitale Visitenkarte von Maria Arkadieff');
+    assert.match(m.html, /Ahoi Jo!/);
+    assert.match(m.html, /VISITENKARTE/);
+    assert.doesNotMatch(m.html, /SCHAUFENSTER|Schaufenster ansehen/);
+    assert.match(m.text, /Ihr habt Euch am 03\.12\.2026 getroffen: Flohmarkt am Boxi\./);
+    assert.match(m.text, /> kennenzulernen!/);
+    assert.match(m.text, /Antworten gehen direkt an Maria Arkadieff/);
+  });
+
+  it('die Kopie nennt Empfänger:in, Datum und Ort als Erinnerung', () => {
+    const m = personMail(person, qr, meeting, { to: 'jo@beispiel.de', name: 'Jo Beispiel' });
+    assert.equal(m.subject, 'Kopie: Deine Digitale Visitenkarte an Jo Beispiel');
+    assert.match(m.text, /Am 03\.12\.2026 ging Deine Digitale Visitenkarte an Jo Beispiel \(jo@beispiel\.de\)\./);
+    assert.match(m.text, /Getroffen: Flohmarkt am Boxi\./);
+    assert.match(m.text, /Du hast Dir diese Kopie/);
   });
 });

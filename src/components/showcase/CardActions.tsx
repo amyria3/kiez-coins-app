@@ -6,7 +6,7 @@ import { useRouter } from 'expo-router';
 import { CARD_ACTION_LABELS, cardActionTemplate, cardFan, type CardOrigin, type CardViewer } from '../../data/cardActions.mjs';
 import { visibleEmail } from '../../data/auth';
 import { WEB_APP_URL } from '../../data/groups';
-import { cardLinks, sendCardMail, type Showcase } from '../../data/showcase';
+import { cardLinks, sendCardMail, sendPersonCardMail, type PersonMailResult, type Showcase } from '../../data/showcase';
 import { countShowcaseVisit, sendContactToShowcase, type ContactResult } from '../../data/showcaseCard';
 import { useStore } from '../../data/store';
 import { t } from '../../data/texts';
@@ -87,14 +87,19 @@ type FanProps = CardActionsProps & { fan: CardFanState };
 /** Knöpfe des Fächers und was sie tun, für den festen Fan und den in der Seite gleich */
 function useCardFanItems({ fan, showcase: s, viewer, origin, canBefriend, following, busy, onFollow, onBefriend, onShowcase }: FanProps) {
   const hasContactMail = isEmail(s.email ?? '') || !!s.contactMail;
-  // Personenkarte (2026-12-01): ohne die Mails mit der Karte, die kennen die Person noch nicht
-  const blocked = (id: string) => !!s.person && (id === 'addContact' || id === 'mail' || id === 'mailSelf');
+  // Personenkarte (2026-12-01): ohne die Mails mit der Karte, die kennen die Person noch nicht. Ausnahme seit
+  // 2026-12-03 (Daria): Die eigene Karte geht per Mail raus, mit Nachricht und Kopie an sich selbst (PersonMailForm).
+  const blocked = (id: string) => !!s.person && (id === 'addContact' || id === 'mailSelf' || (id === 'mail' && viewer !== 'team'));
   const { main, items } = cardFan({ viewer, origin, hasContactMail, canBefriend, following, standalone: !!s.standalone });
   const list = items.filter((id) => !blocked(id));
   const cardName = s.person ? s.person.name : s.name;
   const { link } = cardLinks(s);
   const label = (id: (typeof list)[number]) =>
-    id === 'shareApps' ? t(CARD_ACTION_LABELS.shareApps) : t(cardActionTemplate(id, { viewer, origin }), { name: s.name });
+    id === 'shareApps'
+      ? t(CARD_ACTION_LABELS.shareApps)
+      : id === 'mail' && s.person
+        ? t(CARD_ACTION_LABELS.mailPerson)
+        : t(cardActionTemplate(id, { viewer, origin }), { name: s.name });
   const share = () => shareLink({ title: t('Digitale Visitenkarte von {name}', { name: cardName }), text: t('Digitale Visitenkarte von {name}', { name: cardName }), url: link });
   const run = (id: (typeof list)[number] | typeof main) => {
     switch (id) {
@@ -190,7 +195,7 @@ function useCardPanel({ fan, showcase: s, viewer, origin }: Omit<FanProps, 'canB
   const hasContactMail = isEmail(s.email ?? '') || !!s.contactMail;
   const { codeLink } = cardLinks(s);
   const close = () => fan.setPanel(null);
-  const label = (id: Panel) => t(cardActionTemplate(id, { viewer, origin }), { name: s.name });
+  const label = (id: Panel) => (id === 'mail' && s.person ? t(CARD_ACTION_LABELS.mailPerson) : t(cardActionTemplate(id, { viewer, origin }), { name: s.name }));
   // Mail: Nach dem Senden klappt das Formular zu und die Bestätigung bleibt im Kasten stehen
   const [mailOpen, setMailOpen] = useState(true);
   useEffect(() => setMailOpen(true), [fan.panel]);
@@ -216,6 +221,7 @@ function useCardPanel({ fan, showcase: s, viewer, origin }: Omit<FanProps, 'canB
         return <MessageForm showcase={s} met={origin === 'card'} onCancel={close} />;
       case 'mail':
       case 'mailSelf':
+        if (s.person) return <PersonMailForm cardKey={s.person.cardKey} onCancel={close} />;
         return (
           <CardMailButton
             showcase={s}
@@ -309,6 +315,70 @@ function MessageForm({ showcase: s, met, onCancel }: { showcase: Showcase; met: 
         question={t('Was passiert mit meinen Angaben?')}
         answer={t('KiezCoins sendet sie per Mail an {name} und speichert sie nicht.', { name: s.name })}
       />
+    </View>
+  );
+}
+
+const PERSON_MAIL_MESSAGES: Record<Exclude<PersonMailResult, 'ok' | 'copy_failed'>, string> = {
+  email: 'Bitte prüfe die Mail-Adresse.',
+  auth: 'Bitte melde Dich an, dann geht die Mail raus.',
+  limit: 'Für heute sind genug Mails gesendet. Probier es morgen wieder.',
+  not_found: 'Diese Karte gibt es nicht mehr. Lade die Seite neu.',
+  error: 'Die Mail ging nicht raus. Das liegt bei uns, nicht an Dir.',
+};
+
+/**
+ * „Per Mail senden“ auf der eigenen Visitenkarte (Daria, 2026-12-03: „Visitenkarte einer Person per Mail senden mit
+ * einer kurzen Nachricht, wo man sich getroffen hat, und Kopie an meine Email als Erinnerung“). Dieselben Felder wie
+ * „Nur per Mail senden“ beim Schaufenster (Name, Adresse, Ort, Nachricht), dazu die Kopie an sich selbst. Die Kopie ist
+ * ein Häkchen, vorausgewählt: Sie ist der Sinn der Sache, aber wer die Karte zum zweiten Mal an dieselbe Person schickt,
+ * braucht keine zweite Erinnerung. Ohne Mail im Konto fehlt das Häkchen. Die Mail enthält die ganze Karte, wie jede
+ * Visitenkarten-Mail; wer sie über einen Teilen-Weg bekommt, sieht auch ausgeblendete Angaben (Regel-Doc K4).
+ */
+function PersonMailForm({ cardKey, onCancel }: { cardKey: string; onCancel: () => void }) {
+  const { profile } = useStore();
+  const own = visibleEmail(profile.email);
+  const [name, setName] = useState('');
+  const [to, setTo] = useState('');
+  const [place, setPlace] = useState('');
+  const [message, setMessage] = useState('');
+  const [copy, setCopy] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<{ ok: boolean; message: string } | null>(null);
+
+  const send = async () => {
+    setBusy(true);
+    setResult(null);
+    const withCopy = copy && !!own;
+    const r = await sendPersonCardMail(cardKey, to, { name, place, message }, withCopy);
+    setBusy(false);
+    if (r === 'ok' || r === 'copy_failed') {
+      const done = t('Deine Visitenkarte ist unterwegs an {to}.', { to: to.trim() });
+      setResult({
+        ok: true,
+        message: r === 'copy_failed' ? `${done} ${t('Die Kopie an Dich ging nicht raus.')}` : withCopy ? `${done} ${t('Eine Kopie geht an {own}.', { own })}` : done,
+      });
+      setName('');
+      setTo('');
+      setPlace('');
+      setMessage('');
+    } else {
+      setResult({ ok: false, message: t(PERSON_MAIL_MESSAGES[r]) });
+    }
+  };
+
+  return (
+    <View style={styles.inFan}>
+      <Text style={styles.body}>{t('Sendet Deine Digitale Visitenkarte per Mail. Antworten kommen direkt bei Dir an.')}</Text>
+      <TextField label="Name" value={name} onChangeText={setName} maxLength={80} helperText="Optional" autoFocus {...NAME_FIELD} />
+      <TextField label="Mail-Adresse" value={to} onChangeText={setTo} maxLength={254} {...EMAIL_FIELD} />
+      <PlaceField value={place} onChange={setPlace} />
+      <TextField label="Nachricht in der Mail" value={message} onChangeText={setMessage} multiline maxLength={1000} helperText="Optional" />
+      {own ? <CheckOption label={t('Kopie an mich ({own})', { own })} selected={copy} onPress={() => setCopy(!copy)} /> : null}
+      <Button label="Visitenkarte senden" busy={busy} disabled={!isEmail(to)} onPress={send} />
+      {/* Rückmeldung direkt unter dem Knopf (UX-Regeln) */}
+      {result ? <Notice variant={result.ok ? undefined : 'warning'} message={result.message} onClose={() => setResult(null)} /> : null}
+      <Button label="Abbrechen" variant="ghost" onPress={onCancel} />
     </View>
   );
 }

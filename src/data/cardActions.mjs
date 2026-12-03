@@ -30,6 +30,8 @@ export const CARD_ACTION_LABELS = {
   addContact: 'Kontakt speichern und per Mail senden',
   qr: 'QR-Code zeigen',
   mail: 'Nur per Mail senden',
+  // Eigene Personenkarte (Daria, 2026-12-03): kein „Kontakt speichern und …“ daneben, also ohne „Nur“
+  mailPerson: 'Per Mail senden',
   // Fremde senden die Karte sich selbst, ohne Kontakt aufzunehmen (Daria, 2026-11-24: „eine andere User Persona“)
   mailSelf: 'An mich per Mail senden',
   follow: '{name} folgen',
