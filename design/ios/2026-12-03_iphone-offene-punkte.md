@@ -1,0 +1,27 @@
+# iPhone (TestFlight Build 11): offene Punkte, Stand 03.12.2026, 15:30
+
+Übergabe für die nächste Sitzung, egal welche KI. Erledigt ist, was gemergt ist; alles darunter ist offen.
+
+## Erledigt
+- #858: Startbildschirm endet sicher (Sicherheitsuhr, `pointerEvents none`), Krabben-Hinweise ohne `flex: 1` auf Text.
+- #859: Flackern im Feed behoben. Kopf, Suchfeld und Stories messen ihre Höhe mit `flexShrink: 0`, `keepHeight` ignoriert 0. Im Simulator bestätigt.
+- #860: Icon im Knopf (z. B. „Einladen •••“) hing auf iOS unter der Zeile. `IconSlot` in `src/components/Button.tsx` nimmt jetzt mit negativen Rändern die Höhe weg statt mit einem 0-hohen Rahmen. Auf dem Gerät noch nicht geprüft.
+- Scrollen „geht nicht“: nur der Simulator. Mit gedrückter Maustaste scrollt die App.
+
+## Offen
+1. **Uhrzeit und Batterie weiß auf hellem Grund.** Ursache sehr wahrscheinlich `"userInterfaceStyle": "dark"` in `app.json` (Zeile 16): iOS stellt die App auf dunkel. Lösung: `"automatic"`. Nativ, ändert den Fingerprint, danach erreichen Updates Build 11 und die Android-Testversion nicht mehr. **Entscheidung Daria (03.12.): erst mit dem nächsten Build mergen.**
+2. **Untere Leiste (Nav) in Klartext verrutscht.** Mono sieht laut Daria richtig aus. Bilder: Kalender und Menü sitzen am Rand der Leiste, Abstände ungleich, Marker (`groupMarker`, `markGroup` in `src/components/TabBar.tsx`) sitzt neben dem Icon. Vermutung, ungeprüft: Die Raumregel (`useNavRoom`, `onRowLayout`, Messchips) misst auf iOS anders als im Browser, `spread` wird zu groß, die Reihe ist breiter als die Leiste. Zum Prüfen im Simulator `plain`, `roomCache`, `spread` loggen.
+3. **Zurück-Weg (Darias Regel, 03.12.):** Auf Haupt-Tabs (z. B. „Dein Konto“ über das Menü) kein Zurück-Pfeil. Auf Unterseiten neben dem Pfeil „Zurück zu …“ mit Namen, wo Platz ist (z. B. „Deine Visitenkarte“). Auf „Was Du so machst“ fehlte der Pfeil ganz. `SubScreen` hat dafür schon `backLabel`.
+4. **Hauptknopf auf dem Willkommensbildschirm ohne dunkle Fläche** („Anheuern oder Einloggen“). Die Fläche zeichnet `HandShape` (Svg, `absoluteFill`) in `Button.tsx`, nach `onLayout`. Andere Knöpfe haben sie.
+5. **Willkommen:** Unter „Ahoi“ war nur die erste Textzeile zu sehen; vielleicht liegt die ActionBar darüber. Ungeprüft.
+
+## Simulator auf Darias Mac
+```
+cd ~/CODE/kiez-coins-app-sim
+git stash && git pull
+npx expo run:ios --configuration Release
+```
+Schon installiert öffnen: `open -a Simulator` und `xcrun simctl launch booted de.kiezcoins.app`. Scrollen mit gedrückter Maustaste. Nicht „Ohne Anmeldung testen“ nutzen (legt Konten in der Produktion an).
+
+## Regeln für Änderungen
+Nur JS-Änderungen gehen als Update (Workflow `android.yml`, Kanal production). Vor jedem Merge die Web-App prüfen: Layout darf sich dort nicht ändern.
