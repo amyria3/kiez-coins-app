@@ -85,7 +85,8 @@
       [
         "react-native-nfc-manager",
         {
-          "nfcPermission": "KiezCoins braucht NFC, damit Du den Link Deiner Digitalen Visitenkarte auf einen NFC-Sticker schreiben kannst."
+          "nfcPermission": "KiezCoins braucht NFC, damit Du den Link Deiner Digitalen Visitenkarte auf einen NFC-Sticker schreiben kannst.",
+          "includeNdefEntitlement": false
         }
       ]
     ],
