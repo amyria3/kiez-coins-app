@@ -648,12 +648,13 @@ ${L === 'de' || L === 'en' ? `<!-- Pille für den geschlossenen Test bei Google 
 <!-- Ab „Kann die App noch mehr?“ schwebt „Testen“ unten rechts und wackelt ab und zu (Daria, 29.10.2026). Am Download verschwindet es. -->
 <!-- Seit 03.12.2026 ein Fan (Daria: „Hier APK, Web oder Apple Link“): Der Knopf öffnet die Wege, offen zieht sich die Form des
      zweitrangigen Knopfs nach oben wie Fan.tsx in der App, unten „Auswahl zumachen ×“. Ohne JavaScript springt er zum Download.
-     iPhone über TestFlight steht nur da, wenn testflightUrl gesetzt ist. -->
+     iPhone über TestFlight steht da, wenn testflightUrl gesetzt ist, sonst ausgegraut „App Store (bald verfügbar)“. -->
 <a class="testen-schwebend" href="#download" tabindex="-1" aria-hidden="true" aria-haspopup="menu" aria-expanded="false" aria-controls="testen-fan"><span class="lang">${t('Testversion laden', 'Get the beta')}</span><span class="kurz">${t('Testen', 'Try it')}</span></a>
 <div class="testen-fan" id="testen-fan" role="menu" hidden>
   <form method="post" action="${esc(config.functionUrl)}"><button type="submit" role="menuitem">${t('Android-App (APK)', 'Android app (APK)')}</button></form>
   <a role="menuitem" href="${APP_URL}/${spracheParam(L)}">${t('Web-App im Browser', 'Web app in the browser')}</a>${config.testflightUrl ? `
-  <a role="menuitem" href="${esc(config.testflightUrl)}">${t('iPhone über TestFlight', 'iPhone via TestFlight')}</a>` : ''}
+  <a role="menuitem" href="${esc(config.testflightUrl)}">${t('iPhone über TestFlight', 'iPhone via TestFlight')}</a>` : `
+  <span role="menuitem" aria-disabled="true" class="ist-bald">${t('App Store (bald verfügbar)', 'App Store (coming soon)')}</span>`}
   <button type="button" class="testen-fan-zu" aria-expanded="true">${t('Auswahl zumachen', 'Close selection')}<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
 </div>
 <script>
