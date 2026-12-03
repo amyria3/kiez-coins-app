@@ -623,6 +623,11 @@ ${
   .geteilt .sf-plakat { aspect-ratio: 4 / 5; min-height: 0; }
   /* Drei Info-Kacheln in der ersten Reihe, kleiner gesetzt; die Posts folgen leicht abgesetzt (Daria, 2026-11-28) */
   .geteilt .sf-kacheln { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 32px 0 0; }
+  /* Mit drei Plakaten nimmt Services zwei Drittel ein; Willkommen und Ort stehen links übereinander (Daria, 2026-12-03). */
+  .geteilt .sf-kacheln-zwei-drittel { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); grid-template-rows: repeat(2, minmax(248px, 1fr)); }
+  .geteilt .sf-kacheln-zwei-drittel .sf-plakat:first-child { grid-column: 1; grid-row: 1; }
+  .geteilt .sf-kacheln-zwei-drittel .sf-plakat-hell { grid-column: 2; grid-row: 1 / span 2; }
+  .geteilt .sf-kacheln-zwei-drittel .sf-plakat-weiss { grid-column: 1; grid-row: 2; }
   .geteilt .sf-kacheln .sf-plakat { aspect-ratio: auto; min-width: 0; min-height: 248px; overflow-wrap: break-word; }
   .geteilt .sf-kacheln .sf-plakat { gap: 12px; padding: 20px; }
   .geteilt .sf-kacheln .sf-plakat h2 { font-size: 24px; line-height: 1.12; }
@@ -696,7 +701,8 @@ function standardPosts(s) {
 function infoKacheln(s) {
   const p = plakate(s);
   const kacheln = [p.willkommen, p.services, p.services ? p.zeitenWeiss : p.zeiten, p.ort].filter(Boolean).slice(0, 3);
-  return { html: `<div class="sf-kacheln">${kacheln.join('')}</div>`, mitServices: Boolean(p.services) };
+  const zweiDrittel = Boolean(p.services && kacheln.length === 3);
+  return { html: `<div class="sf-kacheln${zweiDrittel ? ' sf-kacheln-zwei-drittel' : ''}">${kacheln.join('')}</div>`, mitServices: Boolean(p.services) };
 }
 
 function inhalt(s, via, team = false) {

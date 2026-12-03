@@ -10,11 +10,13 @@
 // nur, wer Webfonts zulässt (Apple Mail, iOS); Gmail und Outlook zeigen Arial.
 
 // Gruppen und Netzwerke an einer Stelle für App, Web und Mail (Daria, 2026-11-23)
-import { contactGroups, socialLink, telLink } from '../../../src/data/digitalCard.mjs';
+import { contactGroups, serviceItems, socialLink, telLink } from '../../../src/data/digitalCard.mjs';
 
 export type CardMailData = {
   name: string;
   kiez?: string;
+  role?: string;
+  showcaseName?: string;
   address?: string;
   email?: string;
   /** Telefon (Migration 20261124000100) */
@@ -369,11 +371,12 @@ export type PersonMailCopy = { to: string; name?: string };
 
 /**
  * Die Karte, wie sie in der App aussieht (Daria, 2026-12-03: „per Mail bitte die digitale. PDF ist für den Druck“):
- * ein gelber Kasten mit Foto, Name, Rolle, Kontakt, Webseiten und Netzwerken, unten „KiezCoins · Digitale
- * Visitenkarte“. Keine Rückseite und kein QR-Code; die gehören zur Druckkarte. Vorbild: BusinessCard/DigitalCard.tsx.
+ * ein gelber Kasten mit Foto, Name, Rolle, Standort, Services, Adresse, Öffnungszeiten und Kontaktwegen. Keine
+ * Rückseite, kein QR-Code und kein PDF-Anhang. Vorbild: BusinessCard/DigitalCard.tsx.
  */
 export function digitalCardHtml(d: CardMailData): string {
   const g = contactGroups(d);
+  const services = serviceItems(d.services);
   const mark = d.logoUrl ?? KATER;
   const a = (href: string, text: string) => `<a href="${esc(href)}" style="color:${INK};text-decoration:underline">${esc(text)}</a>`;
   const network = (l: string) => {
@@ -392,9 +395,14 @@ export function digitalCardHtml(d: CardMailData): string {
       <td width="72" valign="middle"><img src="${esc(mark)}" width="72" height="72" alt="" style="display:block;width:72px;height:72px;border-radius:36px;background:${WHITE}"></td>
       <td valign="middle" style="padding-left:16px">
         <div style="font-family:${TITLE};font-weight:500;font-size:${nameSize}px;line-height:1.15;color:${INK};word-break:break-word">${esc(d.name)}</div>
+        ${d.role ? `<div style="font-family:${BODY};font-size:15px;line-height:20px;color:${INK};margin-top:4px">${esc(d.role)}</div>` : ''}
+        ${d.showcaseName ? `<div style="font-family:${BODY};font-size:15px;line-height:20px;color:${INK};margin-top:4px">${esc(d.showcaseName)}</div>` : ''}
         ${d.kiez ? `<div style="font-family:${BODY};font-size:15px;line-height:20px;color:${INK};margin-top:4px">${esc(d.kiez)}</div>` : ''}
       </td>
     </tr></table>
+    ${group('Kompetenzen und Services', services.map(esc))}
+    ${group('Adresse', lines(d.address).map(esc))}
+    ${group('Öffnungszeiten', lines(d.openingHours).map(esc))}
     ${group('Kontakt', [g.email ? a(`mailto:${g.email}`, g.email) : '', g.phone ? a(telLink(g.phone), g.phone) : ''].filter(Boolean))}
     ${group(g.websites.length > 1 ? 'Webseiten' : 'Webseite', g.websites.map((l) => a(l, shortLink(l))))}
     ${group('Soziale Netzwerke', g.social.map((l) => a(l, network(l))))}
@@ -453,6 +461,9 @@ export function personMail(d: CardMailData, meeting: Meeting, copy?: PersonMailC
 </body></html>`;
   const g = contactGroups(d);
   const back2 = [
+    ['Kompetenzen und Services', serviceItems(d.services).join('\n')],
+    ['Adresse', lines(d.address).join('\n')],
+    ['Öffnungszeiten', lines(d.openingHours).join('\n')],
     ['Kontakt', [g.email, g.phone].filter(Boolean).join('\n')],
     [g.websites.length > 1 ? 'Webseiten' : 'Webseite', g.websites.join('\n')],
     ['Soziale Netzwerke', g.social.join('\n')],

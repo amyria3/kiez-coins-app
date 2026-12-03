@@ -111,7 +111,12 @@ describe('Nachricht des Teams in der Mail', () => {
 });
 
 describe('Eigene Visitenkarte per Mail', () => {
-  const person = { name: 'Maria Arkadieff', kiez: 'Kuratorin', email: 'maria@beispiel.de', links: ['https://arkadieff.art'], url: 'https://kiezcoins.de/k/0123456789abcdef', label: 'VISITENKARTE' };
+  const person = {
+    name: 'Maria Arkadieff', role: 'Kuratorin', showcaseName: 'Auentee', kiez: 'Mölkau',
+    services: '- **Griechischer Bergtee**\n- Zitronenmelisse', address: 'Engelsdorfer Straße 156, 04316 Leipzig',
+    openingHours: 'Samstag 10–14 Uhr', email: 'maria@beispiel.de', links: ['https://arkadieff.art'],
+    url: 'https://kiezcoins.de/k/0123456789abcdef',
+  };
   const meeting = { name: 'Jo Beispiel', place: 'Flohmarkt am Boxi', message: 'Schön, Dich\nkennenzulernen!', date: '03.12.2026' };
 
   it('spricht die andere Person an und nennt Ort und Nachricht', () => {
@@ -120,7 +125,14 @@ describe('Eigene Visitenkarte per Mail', () => {
     assert.match(m.html, /Ahoi Jo!/);
     assert.match(m.html, /Digitale Visitenkarte<\/td>/);
     assert.doesNotMatch(m.html, /<td width="4" height="0">/);
+    assert.match(m.html, /Kompetenzen und Services/);
+    assert.match(m.html, /Griechischer Bergtee/);
+    assert.match(m.html, /Engelsdorfer Straße 156/);
+    assert.match(m.html, /Kuratorin/);
     assert.doesNotMatch(m.html, /SCHAUFENSTER|Schaufenster ansehen/);
+    assert.doesNotMatch(m.html, /Instant-Code|PDF|\.pdf/i);
+    assert.match(m.text, /Kompetenzen und Services:\nGriechischer Bergtee\nZitronenmelisse/);
+    assert.match(m.text, /Öffnungszeiten:\nSamstag 10–14 Uhr/);
     assert.match(m.text, /Ihr habt Euch am 03\.12\.2026 getroffen: Flohmarkt am Boxi\./);
     assert.match(m.text, /> kennenzulernen!/);
     assert.match(m.text, /Antworten gehen direkt an Maria Arkadieff/);
