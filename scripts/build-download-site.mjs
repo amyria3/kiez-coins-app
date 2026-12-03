@@ -1405,6 +1405,145 @@ ${footer}
 </html>
 `;
 
+// ---------- Unterseite /de/support-by-testing und /en/support-by-testing (Daria, 03.12.2026) ----------
+// Sammelt Google-Mailadressen für den geschlossenen Test bei Google Play: Google lässt Apps von Privatpersonen erst
+// in den Store, wenn mindestens 12 Menschen sie 14 Tage lang getestet haben. Aufbau wie /einladung, Zähler wie /spenden.
+// Speichern: Funktion `play_tester_eintragen`, Zahl: `play_tester_zahl` (Migration 20261203000100_play_tester.sql).
+const testenZiel = 12;
+const testenSprachen = ['de', 'en'];
+const testenSeite = (L) => {
+  const t = uebersetzer(L);
+  const titel = t('Hilf KiezCoins in den Play Store', 'Help KiezCoins into the Play Store');
+  const texte = {
+    neu: t('Danke, Du bist dabei! Den Link zum Test schicken wir Dir in den nächsten Tagen an {mail}.', 'Thank you, you’re in! We’ll send the link to the test to {mail} in the next few days.'),
+    schonDa: t('Diese Adresse steht schon auf der Liste. Danke, dass Du mittestest!', 'This address is already on the list. Thanks for testing with us!'),
+    ungueltig: t('Das sieht nicht nach einer Mailadresse aus. Prüf bitte, ob sie vollständig ist.', 'That doesn’t look like an email address. Please check that it’s complete.'),
+    zuViele: t('Gerade kommen sehr viele Einträge auf einmal. Bitte versuch es in einer Stunde noch mal.', 'Lots of sign-ups are arriving at once right now. Please try again in an hour.'),
+    netz: t('Unser Server ist gerade nicht erreichbar. Prüf Deine Verbindung und tipp dann noch mal auf „Ich teste mit“.', 'We can’t reach our server right now. Check your connection, then tap “I’ll test” again.'),
+    server: t('Unser Server hat die Adresse nicht angenommen (Fehler {code}). Das liegt an uns. Schreib uns gern an kontakt@kiezcoins.de.', 'Our server didn’t accept the address (error {code}). That’s on us. Feel free to email kontakt@kiezcoins.de.'),
+    senden: t('Wird eingetragen …', 'Signing you up …'),
+  };
+  const andere = L === 'de' ? 'en' : 'de';
+  return `<!doctype html>
+<html lang="${L}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#EDEBE2">
+<title>${esc(titel)} – KiezCoins</title>
+<meta name="description" content="${esc(t('Google lässt KiezCoins erst in den Play Store, wenn 12 Menschen die App 14 Tage lang getestet haben. Trag Dich mit Deiner Google-Mailadresse ein.', 'Google only lets KiezCoins into the Play Store once 12 people have tested the app for 14 days. Sign up with your Google email address.'))}">
+<link rel="icon" href="/favicon.png">
+${testenSprachen.map((c) => `<link rel="alternate" hreflang="${c}" href="/${c}/support-by-testing">`).join('\n')}
+<link rel="preload" href="/fonts/SpaceGrotesk_400Regular.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="/seite.css?v=${version(seiteCss)}">
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <a class="brand" href="${pfad(L)}" aria-label="${t('KiezCoins, Startseite', 'KiezCoins, home')}">${sized(logoSeite, 48)}<span class="marke" lang="en">The Truly Prosocial App</span></a>
+  <details class="sprachwahl"><summary aria-label="${t('Sprache', 'Language')}: ${sprachen.find((l) => l.code === L).name}">${L.toUpperCase()}</summary><ul>${testenSprachen
+    .map((c) => `<li><a href="/${c}/support-by-testing" hreflang="${c}" lang="${c}"${c === L ? ' aria-current="true"' : ''}>${sprachen.find((l) => l.code === c).name}</a></li>`)
+    .join('')}</ul></details>
+</header>
+<main>
+<section class="testen" aria-labelledby="testen-titel">
+  <h2 id="testen-titel">${titel}.</h2>
+  <p>${t(`Google nimmt Apps von Privatpersonen erst auf, wenn mindestens ${testenZiel} Menschen sie 14 Tage lang getestet haben. Ohne diese ${testenZiel} kommt KiezCoins nicht in den Play Store. Bist Du dabei?`, `Google only accepts apps from private developers once at least ${testenZiel} people have tested them for 14 days. Without these ${testenZiel}, KiezCoins can’t get into the Play Store. Are you in?`)}</p>
+  <div class="testen-stand" id="testen-stand">
+    <div class="zaehler" aria-live="polite"><b id="tester-zahl">0</b><span>${t(`von ${testenZiel} sind dabei`, `of ${testenZiel} have signed up`)}</span></div>
+    <div class="balken" id="tester-balken" role="progressbar" aria-label="${t('Tester:innen', 'Testers')}" aria-valuemin="0" aria-valuemax="${testenZiel}" aria-valuenow="0"><span></span></div>
+  </div>
+  <div class="karten zwei">
+    <div class="card" id="eintragen">
+      <h3>${t('Eintragen', 'Sign up')}</h3>
+      <p>${t('Trag die Mailadresse ein, mit der Du bei Google Play angemeldet bist. Google lässt nur Adressen zum Test, die wir vorher eingetragen haben.', 'Enter the email address you use for Google Play. Google only lets addresses into the test that we’ve added beforehand.')}</p>
+      <form id="testen-form" novalidate>
+        <label for="testen-mail">${t('Deine Google-Mailadresse', 'Your Google email address')}</label>
+        <input id="testen-mail" name="email" type="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" placeholder="name@gmail.com" required>
+        <p class="error" id="testen-fehler" role="alert" hidden></p>
+        <button type="submit">${t('Ich teste mit', 'I’ll test')}</button>
+      </form>
+      <p class="testen-danke" id="testen-danke" role="status" hidden></p>
+      <noscript><p class="error">${t('Ohne JavaScript schick uns Deine Adresse bitte an <a href="mailto:kontakt@kiezcoins.de">kontakt@kiezcoins.de</a>.', 'Without JavaScript, please send your address to <a href="mailto:kontakt@kiezcoins.de">kontakt@kiezcoins.de</a>.')}</p></noscript>
+      <p class="klein">${t('Wir nutzen die Adresse nur für diesen Test. Mehr dazu im <a href="/datenschutz">Datenschutz</a>.', 'We only use the address for this test. More in our <a href="/datenschutz">privacy policy</a>.')}</p>
+    </div>
+    <div class="card" id="ablauf">
+      <h3>${t('So läuft es', 'How it works')}</h3>
+      <ol class="steps">
+        <li>${t('Adresse eintragen.', 'Enter your address.')}</li>
+        <li>${t('Wir tragen Dich bei Google ein und schicken Dir den Link zum Test per Mail.', 'We add you at Google and email you the link to the test.')}</li>
+        <li>${t('Über den Link dem Test beitreten und KiezCoins aus dem Play Store installieren.', 'Join the test via the link and install KiezCoins from the Play Store.')}</li>
+        <li>${t('Die App 14 Tage installiert lassen und ab und zu öffnen. Was Dir auffällt, hören wir gern.', 'Keep the app installed for 14 days and open it now and then. We’d love to hear what you notice.')}</li>
+      </ol>
+      <p class="klein">${t('Dafür brauchst Du ein Android-Telefon. Mit dem iPhone probierst Du KiezCoins <a href="/#iphone">als Web-App</a> aus.', 'You’ll need an Android phone. On the iPhone, try KiezCoins <a href="/en/#iphone">as a web app</a>.')}</p>
+    </div>
+  </div>
+  <footer>
+    <a href="${pfad(L)}">${t('Start', 'Home')}</a>
+    <a href="/impressum">${t('Impressum', 'Legal notice')}</a>
+    <a href="/datenschutz">${t('Datenschutz', 'Privacy')}</a>
+  </footer>
+</section>
+</main>
+</div>
+<script>
+  (function () {
+    var api = ${JSON.stringify(config.supabaseUrl + '/rest/v1/rpc/')};
+    var kopf = { apikey: ${JSON.stringify(config.publishableKey)}, 'Content-Type': 'application/json' };
+    var texte = ${JSON.stringify(texte)};
+    var ziel = ${testenZiel};
+    // Zähler: erst zeigen, wenn die Zahl da ist, damit nie eine falsche 0 dasteht
+    var stand = document.getElementById('testen-stand');
+    function zeigeZahl(n) {
+      document.getElementById('tester-zahl').textContent = n;
+      var b = document.getElementById('tester-balken');
+      b.setAttribute('aria-valuenow', String(Math.min(n, ziel)));
+      b.firstElementChild.style.width = Math.min(100, (n / ziel) * 100) + '%';
+      stand.classList.add('is-da');
+    }
+    function zahlHolen() {
+      fetch(api + 'play_tester_zahl', { method: 'POST', headers: kopf, body: '{}' })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (n) { if (typeof n === 'number') zeigeZahl(n); })
+        .catch(function () {});
+    }
+    zahlHolen();
+
+    var form = document.getElementById('testen-form');
+    var feld = document.getElementById('testen-mail');
+    var fehler = document.getElementById('testen-fehler');
+    var knopf = form.querySelector('button');
+    var knopfText = knopf.textContent;
+    function zeigeFehler(text) { fehler.textContent = text; fehler.hidden = false; feld.setAttribute('aria-invalid', 'true'); }
+    feld.addEventListener('input', function () { fehler.hidden = true; feld.removeAttribute('aria-invalid'); });
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var mail = feld.value.trim();
+      if (!/^[^@\\s]+@[^@\\s]+\\.[^@\\s]{2,}$/.test(mail)) { zeigeFehler(texte.ungueltig); feld.focus(); return; }
+      knopf.disabled = true; knopf.textContent = texte.senden;
+      fetch(api + 'play_tester_eintragen', { method: 'POST', headers: kopf, body: JSON.stringify({ p_email: mail, p_sprache: ${JSON.stringify(L)} }) })
+        .then(function (r) {
+          return r.json().catch(function () { return null; }).then(function (d) {
+            if (r.ok) return d;
+            var m = d && d.message;
+            throw new Error(m === 'ungueltig' ? texte.ungueltig : m === 'zu_viele' ? texte.zuViele : texte.server.replace('{code}', r.status));
+          });
+        }, function () { throw new Error(texte.netz); })
+        .then(function (antwort) {
+          var danke = document.getElementById('testen-danke');
+          danke.textContent = antwort === 'schon_da' ? texte.schonDa : texte.neu.replace('{mail}', mail);
+          form.hidden = true; danke.hidden = false;
+          if (antwort !== 'schon_da') zahlHolen();
+        })
+        .catch(function (err) { zeigeFehler(err.message); knopf.disabled = false; knopf.textContent = knopfText; });
+    });
+  })();
+</script>
+</body>
+</html>
+`;
+};
+
 const katerSvg = existsSync(join(root, 'assets/illustrations/kater.svg'))
   ? readFileSync(join(root, 'assets/illustrations/kater.svg'), 'utf8')
       .replace(/<\?xml[^>]*>\s*/, '')
@@ -1685,6 +1824,10 @@ writeFileSync(join(out, 'qr.html'), qrSeite);
 mkdirSync(join(out, 'qr-filme'), { recursive: true });
 for (const f of readdirSync(join(siteDir, 'qr'))) copyFileSync(join(siteDir, 'qr', f), join(out, 'qr-filme', f));
 writeFileSync(join(out, 'spenden.html'), spendenSeite);
+for (const L of testenSprachen) {
+  mkdirSync(join(out, L), { recursive: true });
+  writeFileSync(join(out, L, 'support-by-testing.html'), testenSeite(L));
+}
 if (katerSvg) writeFileSync(join(out, 'kater.html'), katerSeite);
 // Eigene 404-Seite für unbekannte Adressen.
 writeFileSync(
