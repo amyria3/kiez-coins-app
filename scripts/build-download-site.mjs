@@ -646,7 +646,16 @@ ${L === 'de' || L === 'en' ? `<!-- Pille für den geschlossenen Test bei Google 
 </script>
 ` : ''}
 <!-- Ab „Kann die App noch mehr?“ schwebt „Testen“ unten rechts und wackelt ab und zu (Daria, 29.10.2026). Am Download verschwindet es. -->
-<a class="testen-schwebend" href="#download" tabindex="-1" aria-hidden="true"><span class="lang">${t('Testversion laden', 'Get the beta')}</span><span class="kurz">${t('Testen', 'Try it')}</span></a>
+<!-- Seit 03.12.2026 ein Fan (Daria: „Hier APK, Web oder Apple Link“): Der Knopf öffnet die Wege, offen zieht sich die Form des
+     zweitrangigen Knopfs nach oben wie Fan.tsx in der App, unten „Auswahl zumachen ×“. Ohne JavaScript springt er zum Download.
+     iPhone über TestFlight steht nur da, wenn testflightUrl gesetzt ist. -->
+<a class="testen-schwebend" href="#download" tabindex="-1" aria-hidden="true" aria-haspopup="menu" aria-expanded="false" aria-controls="testen-fan"><span class="lang">${t('Testversion laden', 'Get the beta')}</span><span class="kurz">${t('Testen', 'Try it')}</span></a>
+<div class="testen-fan" id="testen-fan" role="menu" hidden>
+  <form method="post" action="${esc(config.functionUrl)}"><button type="submit" role="menuitem">${t('Android-App (APK)', 'Android app (APK)')}</button></form>
+  <a role="menuitem" href="${APP_URL}/${spracheParam(L)}">${t('Web-App im Browser', 'Web app in the browser')}</a>${config.testflightUrl ? `
+  <a role="menuitem" href="${esc(config.testflightUrl)}">${t('iPhone über TestFlight', 'iPhone via TestFlight')}</a>` : ''}
+  <button type="button" class="testen-fan-zu" aria-expanded="true">${t('Auswahl zumachen', 'Close selection')}<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+</div>
 <script>
   (function () {
     var knopf = document.querySelector('.testen-schwebend');
@@ -662,7 +671,21 @@ ${L === 'de' || L === 'en' ? `<!-- Pille für den geschlossenen Test bei Google 
       knopf.classList.toggle('is-da', zeigen);
       knopf.setAttribute('aria-hidden', String(!zeigen));
       knopf.tabIndex = zeigen ? 0 : -1;
+      if (!zeigen) zu();
     }
+    var fan = document.getElementById('testen-fan');
+    function zu() {
+      if (fan.hidden) return;
+      fan.hidden = true; knopf.hidden = false; knopf.setAttribute('aria-expanded', 'false');
+    }
+    knopf.addEventListener('click', function (e) {
+      e.preventDefault();
+      fan.hidden = false; knopf.hidden = true; knopf.setAttribute('aria-expanded', 'true');
+      fan.querySelector('[role="menuitem"]').focus();
+    });
+    fan.querySelector('.testen-fan-zu').addEventListener('click', function () { zu(); knopf.focus(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !fan.hidden) { zu(); knopf.focus(); } });
+    document.addEventListener('pointerdown', function (e) { if (!fan.hidden && !fan.contains(e.target)) zu(); });
     addEventListener('scroll', pruefen, { passive: true });
     addEventListener('resize', pruefen);
     pruefen();

@@ -1065,7 +1065,7 @@ footer a { color: var(--muted); }
   --ende: 40px; padding: 8px 8px 8px 32px; border: 1px solid transparent; border-image: var(--hand-knopf-linie-hell-fest) 0 30 fill / 0 var(--ende);
   color: var(--text); text-decoration: none; white-space: nowrap; filter: drop-shadow(0 8px 16px var(--schatten));
   cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
-  transition: bottom 400ms var(--barrier), scale 200ms; animation: pille-schweben 4.8s ease-in-out infinite; }
+  transition: bottom 400ms var(--barrier), scale 200ms, opacity 200ms; animation: pille-schweben 4.8s ease-in-out infinite; }
 .play-pille .frage { font: 500 15px/1.2 var(--sans); }
 .play-pille .primaer { --ende: 29px; display: inline-flex; align-items: center; height: 44px; padding: 0 26px; font: 500 15px/1 var(--sans);
   color: var(--on-accent); border: 1px solid transparent; border-image: var(--hand-knopf) 0 30 fill / 0 var(--ende); }
@@ -1080,3 +1080,25 @@ footer a { color: var(--muted); }
   body:has(.testen-schwebend.is-da) .play-pille:not([style*="top"]) { bottom: calc(76px + env(safe-area-inset-bottom)); }
 }
 @media (prefers-reduced-motion: reduce) { .play-pille { animation: none; transition: none; } }
+
+/* „Testversion laden“ als Fan (Daria, 03.12.2026), offen wie `Fan.tsx` in der App: Die Form des zweitrangigen Knopfs
+   zieht sich nach oben (dieselbe Linie wie bei der Play-Pille, als Neunerraster: oben und unten die Ecken der Pille,
+   dazwischen gerade), darin die Wege als Zeilen mit Haarlinien, unten „Auswahl zumachen ×“ an der Stelle des Knopfs. */
+.testen-fan { position: fixed; z-index: 820; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); display: grid; min-width: 260px;
+  border: 1px solid transparent; border-image: var(--hand-knopf-linie-hell-fest) 23 30 fill / 23px 30px; filter: drop-shadow(0 8px 16px var(--schatten));
+  animation: fan-auf 260ms cubic-bezier(.2,.7,.3,1); }
+.testen-fan[hidden] { display: none; }
+.testen-fan form { margin: 0; display: contents; }
+.testen-fan [role="menuitem"], .testen-fan-zu { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 12px 24px;
+  font: 500 16px/1.2 var(--sans); color: var(--text); text-decoration: none; text-align: center; white-space: nowrap; background: none; border: 0; cursor: pointer; }
+.testen-fan [role="menuitem"] { position: relative; }
+/* Die Hover-Fläche bleibt innerhalb der Linie */
+.testen-fan { padding: 4px 6px; }
+
+.testen-fan [role="menuitem"]::after { content: ''; position: absolute; left: 10px; right: 10px; bottom: 0; border-bottom: 1px solid var(--line); }
+@media (hover: hover) { .testen-fan [role="menuitem"]:hover, .testen-fan-zu:hover { background: var(--surface); border-radius: 12px; } }
+/* Solange der Fan offen ist, tritt die Play-Pille zurück, damit sich nichts überlagert */
+body:has(.testen-fan:not([hidden])) .play-pille { opacity: 0; pointer-events: none; }
+@keyframes fan-auf { from { opacity: 0; translate: 0 12px; } }
+@media (max-width: 640px) { .testen-fan { min-width: 0; } .testen-fan [role="menuitem"], .testen-fan-zu { font-size: 15px; padding: 12px 20px; } }
+@media (prefers-reduced-motion: reduce) { .testen-fan { animation: none; } }
