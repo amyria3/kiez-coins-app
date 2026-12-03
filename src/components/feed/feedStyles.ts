@@ -31,6 +31,8 @@ export const styles = themed(() => StyleSheet.create({
   // Zeile der Umschalter (Daria, 2026-11-29: „breite angleichen und mittig stellen“)
   routineDesktop: { width: '100%', maxWidth: DESKTOP_SWITCH_WIDTH + 2 * space[16] },
   clip: { overflow: 'hidden' },
+  // Inhalt in `clip` behält seine eigene Höhe, auch wenn der Rahmen beim Zufahren kleiner wird (2026-12-03, iOS)
+  measured: { flexShrink: 0 },
   centered: { alignSelf: 'center' },
   // Etwas mehr Abstand zwischen den Posts (Daria, 2026-11-09)
   list: { gap: space[32] },

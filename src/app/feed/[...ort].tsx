@@ -82,6 +82,13 @@ let startChecked = false;
 /** Route `feed` – Figma „FeedScreen“ (Filled, Loading, Empty, Error, Offline). */
 const WallGap = () => <View style={styles.wallGap} />;
 
+/**
+ * Gemessene Höhe eines Teils, der auf- und zufährt (Kopf, Suchfeld, Stories). Eine 0 zählt nicht (2026-12-03): Auf iOS
+ * schrumpfte der Inhalt beim Zufahren mit, die Messung meldete 0, die Höhe fiel weg, der Teil stand wieder ganz da und
+ * fuhr erneut zu. Die ganze Seite flackerte, sobald der Kopf nach dem Start wegfuhr.
+ */
+const keepHeight = (previous: number, next: number) => (next <= 0 || next === previous ? previous : next);
+
 export default function FeedScreen() {
   useLook();
   const router = useRouter();
@@ -1248,7 +1255,7 @@ export default function FeedScreen() {
       {searching ? null : (
       <Animated.View style={[styles.clip, headerStyle]}>
         {/* Höhe folgt dem Inhalt, z. B. wenn nach dem Laden die Zeile mit den Zahlen dazukommt */}
-        <View onLayout={(e) => { const next = e.nativeEvent.layout.height; setHeaderHeight((h) => (h === next ? h : next)); }}>
+        <View style={styles.measured} onLayout={(e) => { const next = e.nativeEvent.layout.height; setHeaderHeight((h) => keepHeight(h, next)); }}>
           <AppHeader
             onLogoPress={() => router.push('/me')}
             onLogoLongPress={mode !== 'live' || moderator ? () => router.push('/demo') : undefined}
@@ -1321,7 +1328,7 @@ export default function FeedScreen() {
         >
           {/* Ausgefahren liegt das Feld am Raster: so breit wie die Umschalter darüber und auf derselben Achse (Daria,
               2026-11-30: „auch wenn ein verborgenes Teil ausfährt muss sich das Layout … am Raster orientieren“) */}
-          <View style={desktop ? [styles.routineDesktop, styles.centered] : undefined} onLayout={(e) => { const next = e.nativeEvent.layout.height; setSearchHeight((h) => (h === next ? h : next)); }}>
+          <View style={desktop ? [styles.measured, styles.routineDesktop, styles.centered] : styles.measured} onLayout={(e) => { const next = e.nativeEvent.layout.height; setSearchHeight((h) => keepHeight(h, next)); }}>
             <ShowcaseSearchField value={query} onChangeText={setQuery} onClear={clearSearch} onFocusChange={setSearchFocused} />
           </View>
         </Animated.View>
@@ -1362,7 +1369,7 @@ export default function FeedScreen() {
       ) : null}
       </View>
       <Animated.View style={[styles.clip, storiesStyle]}>
-        <View onLayout={(e) => setStoriesHeight(e.nativeEvent.layout.height)}>
+        <View style={styles.measured} onLayout={(e) => { const next = e.nativeEvent.layout.height; setStoriesHeight((h) => keepHeight(h, next)); }}>
           <TopChallengeBar items={topChallenges} onItemPress={openChallenge} />
         </View>
       </Animated.View>
