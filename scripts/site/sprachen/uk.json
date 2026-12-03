@@ -580,5 +580,7 @@
   "Web-App im Browser": "Вебзастосунок у браузері",
   "iPhone über TestFlight": "iPhone через TestFlight",
   "Auswahl zumachen": "Закрити вибір",
-  "App Store (bald verfügbar)": "App Store (незабаром)"
+  "App Store (bald verfügbar)": "App Store (незабаром)",
+  "Auch ohne Google, Push dann mit microG": "Працює і без Google, пуш-сповіщення тоді через microG",
+  "Ohne Google-Dienste, etwa mit LineageOS, läuft KiezCoins genauso. Nur Push-Benachrichtigungen kommen über Google und brauchen dort microG. Sobald die App im Play Store ist, gibt es sie auch im Aurora Store.": "Без сервісів Google, наприклад на LineageOS, KiezCoins працює так само. Лише пуш-сповіщення йдуть через Google, і для них потрібен microG. Щойно застосунок з’явиться в Play Store, його можна буде завантажити й з Aurora Store."
 }
