@@ -130,17 +130,25 @@ async function personCard(req: Request, input: Record<string, unknown>): Promise
   const key = Deno.env.get('BREVO_API_KEY');
   if (!key) return reply({ error: 'mail' }, 503);
 
-  // Rahmen: Logo und Name des Schaufensters, wenn die Karte zu einem gehört (wie auf der Karte selbst)
+  // Rahmen: Logo und Angaben des Schaufensters, wenn die Karte zu einem gehört (wie auf der Karte selbst)
+  const showcaseQuery = db.from('showcases').select('name, logo_path, kiez, services, address, email, phone, links, website, opening_hours');
   const { data: s } = c.showcase_id
-    ? await db.from('showcases').select('name, logo_path').eq('id', c.showcase_id).maybeSingle()
-    : { data: null };
+    ? await showcaseQuery.eq('id', c.showcase_id).maybeSingle()
+    // Beim Umzug einer Schaufensterkarte zur persönlichen Karte bleibt der Schlüssel als einzige Verbindung erhalten.
+    : await showcaseQuery.eq('card_key', cardKey).maybeSingle();
   const links: string[] = Array.isArray(c.links) ? c.links : [];
+  const showcaseLinks: string[] = Array.isArray(s?.links) ? s.links : s?.website ? [s.website] : [];
   const data: CardMailData = {
     name: c.name,
-    kiez: [c.role, s?.name].filter(Boolean).join(' · ') || undefined,
-    email: c.email || undefined,
-    phone: c.phone || undefined,
-    links: links.filter((l) => /^https:\/\//i.test(l)),
+    kiez: s?.kiez || undefined,
+    role: c.role || undefined,
+    showcaseName: s?.name || undefined,
+    address: s?.address || undefined,
+    email: c.email || s?.email || undefined,
+    phone: c.phone || s?.phone || undefined,
+    openingHours: s?.opening_hours || undefined,
+    services: s?.services || undefined,
+    links: [...new Set([...links, ...showcaseLinks])].filter((l) => /^https:\/\//i.test(l)),
     url: `${SITE}/k/${cardKey}`,
     logoUrl: foto(url, c.photo_path) ?? foto(url, s?.logo_path),
   };
