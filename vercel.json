@@ -67,6 +67,11 @@
       "source": "/schaufenster",
       "destination": "https://app.kiezcoins.de/schaufenster",
       "permanent": false
+    },
+    {
+      "source": "/support-by-testing",
+      "destination": "/de/support-by-testing",
+      "permanent": false
     }
   ],
   "rewrites": [
