@@ -23,7 +23,7 @@ import { usePageLeave } from '../lib/pageSlide';
 import { useDesktop } from '../theme/layout';
 import { useDesktopNavState } from './DesktopNav';
 import { feedHref, groupFeedHref } from '../lib/feedLink';
-import { labeledAt, namesWidth, navRoom, type NavChip, type NavLevel } from '../lib/navRoom';
+import { labeledAt, navRoom, type NavChip, type NavLevel } from '../lib/navRoom';
 
 /** `menu`: Dein Konto, dort ist der Burger markiert (Daria, 2026-11-11) */
 export type TabKey = 'feed' | 'reise' | 'chat' | 'menu';
@@ -120,23 +120,34 @@ function MobileTabBar({ active, onFeedPress, onMenuPress, onCreatePress, routine
     ...(quick ? [{ key: 'quick', name: quickName(quick), base: size.icon, selected: quickOn, can: true }] : []),
     { key: 'menu', name: t('Menü'), base: navBar.icon.burger, selected: menuOn, can: true },
   ];
-  // Abstände der Reihe zählen nach dem, was dort wirklich nebeneinander steht, nicht nach den Knöpfen mit Namen: Die
-  // Kamera steht eigenständig, außer sie bildet im Feed mit dem Herz eine Gruppe (`marker`, `tint`); das Plus braucht
-  // einen eigenen Abstand nur, wenn es offen und nicht in der Gruppe des Kalenders steht (`bubble`). Mit einem Abstand
-  // zu wenig verteilte die Raumregel den freien Platz auf zu wenige Lücken, die Reihe ragte über die Leiste (iPhone,
-  // Klartext, 03.12.2026: Kalender und Menü am Rand).
-  const cameraAlone = !(feedOn && navBar.selection !== 'bubble');
-  const plusAlone = plusOn && navBar.selection === 'bubble';
-  const gaps = named.length - 1 + (cameraAlone ? 1 : 0) + (plusAlone ? 1 : 0);
-  const room = useNavRoom(`${active}|${routineActive}|${plusOn}|${routineOn}|${quick?.kind ?? ''}|${appLook.look}`, named, restW, gaps);
-  const { over, level, spread } = room;
+  // Robustes Layout (Daria, 03.12.2026: „nur die Nav braucht ein robustes Layout, das auf iOS funktioniert“): Die
+  // Reihe füllt die Leiste, Flexbox verteilt den freien Platz gleichmäßig zwischen die Plätze (`space-between`). Sie
+  // kann so nicht mehr über die Leiste hinauslaufen. Gemessen werden nur noch die Namen (unsichtbare Abbilder). Die
+  // Breite ohne Namen (`plain`) wird aus den festen Maßen gerechnet statt aus der gezeichneten Reihe zurückgerechnet;
+  // diese Rückrechnung fiel auf iOS anders aus als im Browser, die Reihe ragte über die Leiste (Kalender und Menü am
+  // Rand, Kamera über dem Herz). Plätze: Kalender samt Plus, Kamera und Herz (im Feed eine Gruppe, außer `bubble`),
+  // Chat, Schnellzugriff, Menü.
+  const plusGrouped = routineActive && navBar.selection !== 'bubble';
+  const cameraGrouped = feedOn && navBar.selection !== 'bubble';
+  const mainFull = navBar.main.width;
+  const slots: number[] = [];
+  if (routineOn) slots.push(restW + (plusOn ? (plusGrouped ? navBar.groupGap + navBar.main.plusGap : BAR_GAP) + mainFull : 0));
+  if (cameraGrouped) slots.push(mainFull + navBar.groupGap + restW);
+  else slots.push(feedOn ? mainFull : restW, restW);
+  slots.push(restW);
+  if (quick) slots.push(restW);
+  slots.push(restW);
+  const gaps = slots.length - 1;
+  const plain = Math.ceil(slots.reduce((a, b) => a + b, 0) + gaps * BAR_GAP + 2 * space[6] + 2 * stroke.ultraThin);
+  const room = useNavRoom(named, restW, gaps, plain);
+  const { over, level } = room;
   const fits = over === undefined;
   const mainShown = plusOn || feedOn;
   const mainSave = mainShown ? navBar.main.width - ITEM_H : 0;
   const tight = over !== undefined && over > mainSave;
   const mainW = tight ? ITEM_H : over !== undefined && mainShown ? navBar.main.width - over : navBar.main.width;
   const compact = compactBase || tight;
-  const barGap = (tight ? TIGHT_GAP : BAR_GAP) + (fits ? spread : 0);
+  const barGap = tight ? TIGHT_GAP : BAR_GAP;
   const open = useRef(new Animated.Value(compact ? 1 : 0)).current;
   const plusOpen = useRef(new Animated.Value(plusOn ? 1 : 0)).current;
   useEffect(() => {
@@ -378,9 +389,10 @@ function MobileTabBar({ active, onFeedPress, onMenuPress, onCreatePress, routine
   return (
     <View style={[styles.wrap, { bottom: tabBarBottom(insets.bottom) }]} pointerEvents="box-none" onLayout={room.onWrapLayout}>
       <View style={[styles.bar, tight && styles.barTight]} onLayout={(e) => setBarWidth(e.nativeEvent.layout.width)}>
-        <View style={[styles.row, { gap: barGap }]} accessibilityRole="tablist" onLayout={room.onRowLayout(tight ? space[4] : space[6])}>
+        <View style={[styles.row, { gap: barGap }]} accessibilityRole="tablist">
         {/* Kalender ganz links öffnet die Routine (Daria, 2026-11-12). Nur, wenn die Routine eingeschaltet ist. */}
-        {routineOn ? group(routineActive, color.nav.calendar, <>{calendar}{plus}</>, undefined, plusUnder, true) : null}
+        {/* Kalender und Plus bilden einen Platz, damit das verteilte Leerzeichen nicht um das zugeklappte Plus fällt */}
+        {routineOn ? (plusGrouped ? group(routineActive, color.nav.calendar, <>{calendar}{plus}</>, undefined, plusUnder, true) : <View style={[styles.pair, { gap: barGap }]}>{calendar}{plus}</View>) : null}
         {/* Kamera rechts neben dem Kalender, das Herz (Feed) danach (Daria, 2026-11-12) */}
         {group(feedOn, color.nav.feed, <>{camera}{feed}</>, color.nav.markerFeed, feedOn ? mainW / 2 : 0)}
         {group(chatOn, color.nav.chat, chat, color.nav.markerChat)}
@@ -442,50 +454,28 @@ type NamedTab = { key: string; name: string; base: number; selected: boolean; ca
  * Gemessenes über Aufbauten und Seiten hinweg (2026-12-02): Jede Seite hat ihre eigene Leiste. Ohne Gedächtnis
  * zeigte jede neue Seite die Leiste erst ohne Namen und dann mit.
  */
-const plainCache = new Map<string, number>();
 const chipCache = new Map<string, number>();
 let roomCache = 0;
 const chipKey = (n: NamedTab) => `${appLook.look}|${n.key}|${n.selected}|${n.name}`;
 
 /**
- * Raumregel der Leiste (lib/navRoom.ts). `key` beschreibt den Aufbau (gewählter Tab, Plus, Schnellzugriff, Look).
- * Gemessen wird die Reihe der Knöpfe, erst wenn sie 300 ms lang still steht, damit ein Zwischenstand der Federn nicht
- * zählt. Daraus wird die Breite ohne Namen und ohne verteilten Platz (`plain`) zurückgerechnet; so misst die Leiste
- * ihre eigene Verteilung nicht nach. Solange gespart wird (`over`), wird nicht neu gemessen: Die Hauptaktion ist dann
- * schmaler, und die Leiste würde ihre eigene Einsparung nachmessen. Die Knöpfe mit Namen misst je ein unsichtbares
- * Abbild. Platz ist die Breite des Bildschirms ohne die Ränder von 16 px.
+ * Raumregel der Leiste (lib/navRoom.ts): Stufe der Namen und ob gespart werden muss. `plain` ist die Breite ohne Namen,
+ * aus festen Maßen gerechnet. Die Knöpfe mit Namen misst je ein unsichtbares Abbild. Platz ist die Breite des
+ * Bildschirms ohne die Ränder von 16 px. Den freien Rest verteilt Flexbox (`space-between` in `styles.row`).
  */
-function useNavRoom(key: string, named: NamedTab[], restW: number, gaps: number) {
+function useNavRoom(named: NamedTab[], restW: number, gaps: number, plain: number) {
   const [, rerender] = useState(0);
   const bump = () => rerender((n) => n + 1);
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  useEffect(() => () => clearTimeout(timer.current), []);
   const widths = named.map((n) => chipCache.get(chipKey(n)));
   const chips: NavChip[] = named.map((n, i) => ({ selected: n.selected, can: n.can, delta: (widths[i] ?? restW) - restW }));
-  const plain = plainCache.get(key);
-  const ready = plain !== undefined && roomCache > 0 && widths.every((w) => w !== undefined);
+  const ready = roomCache > 0 && widths.every((w) => w !== undefined);
   const result = ready ? navRoom(plain, roomCache, chips, gaps) : { level: 'none' as NavLevel, spread: 0, over: undefined };
-  // Was gerade gezeichnet ist, um aus der Messung `plain` zurückzurechnen
-  const applied = useRef(result);
-  applied.current = result;
   const onWrapLayout = (e: LayoutChangeEvent) => {
     const w = Math.round(e.nativeEvent.layout.width - 2 * space[16]);
     if (w > 0 && w !== roomCache) {
       roomCache = w;
       bump();
     }
-  };
-  const onRowLayout = (padH: number) => (e: LayoutChangeEvent) => {
-    const rowW = e.nativeEvent.layout.width;
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => {
-      const a = applied.current;
-      if (a.over !== undefined) return;
-      const w = Math.ceil(rowW - a.spread * gaps - namesWidth(a.level, chips) + 2 * padH + 2 * stroke.ultraThin);
-      if (Math.abs((plainCache.get(key) ?? -1) - w) < 1) return;
-      plainCache.set(key, w);
-      bump();
-    }, 300);
   };
   const onChipLayout = (n: NamedTab) => (e: LayoutChangeEvent) => {
     const w = Math.ceil(e.nativeEvent.layout.width);
@@ -494,7 +484,7 @@ function useNavRoom(key: string, named: NamedTab[], restW: number, gaps: number)
     chipCache.set(k, w);
     bump();
   };
-  return { ...result, onWrapLayout, onRowLayout, onChipLayout };
+  return { ...result, onWrapLayout, onChipLayout };
 }
 
 /** Kamera oben rechts: bleibt beim Scrollen stehen und erstellt eine Challenge. */
@@ -645,7 +635,8 @@ const styles = themed(() => StyleSheet.create({
   },
   barTight: { paddingHorizontal: space[4] },
   // Knöpfe in einer Reihe, mittig in der Leiste; Abstand aus der Raumregel
-  row: { flexDirection: 'row', alignItems: 'center', flexShrink: 0 },
+  row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexGrow: 1, flexShrink: 0 },
+  pair: { flexDirection: 'row', alignItems: 'center' },
   // Unsichtbares Abbild eines Knopfs mit Namen
   measure: { position: 'absolute', left: 0, top: 0, opacity: 0, flexDirection: 'row' },
   item: {
