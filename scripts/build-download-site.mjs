@@ -604,6 +604,47 @@ ${leute.map((l) => `      <div class="person" tabindex="0"><svg class="ruf" view
   </div>
 </div>
 
+${L === 'de' || L === 'en' ? `<!-- Pille für den geschlossenen Test bei Google Play (Daria, 03.12.2026): schwebt unten links, lässt sich mit Finger oder Maus
+     verschieben. Ein Tipp ohne Verschieben öffnet /de/support-by-testing. Außen die Knopfform als Linie auf hellem Grund, darin die Frage
+     und der Hauptknopf (gefüllt in Tinte). Die ganze Pille ist ein Link, der Knopf darin ist nur Optik. -->
+<a class="play-pille" id="play-pille" href="/${L}/support-by-testing"><span class="frage">${t('Hast Du ein Android-Handy?', 'Got an Android phone?')}</span><span class="primaer">${t('Hilf uns in den Play Store!', 'Help us into the Play Store!')}</span></a>
+<script>
+  (function () {
+    var p = document.getElementById('play-pille');
+    if (!p || !window.PointerEvent) return;
+    var start = null, verschoben = false;
+    function klemmen(x, y) {
+      var r = p.getBoundingClientRect();
+      return [Math.max(8, Math.min(innerWidth - r.width - 8, x)), Math.max(8, Math.min(innerHeight - r.height - 8, y))];
+    }
+    p.addEventListener('pointerdown', function (e) {
+      if (e.button !== 0) return;
+      var r = p.getBoundingClientRect();
+      start = { x: e.clientX, y: e.clientY, dx: e.clientX - r.left, dy: e.clientY - r.top };
+      verschoben = false;
+    });
+    addEventListener('pointermove', function (e) {
+      if (!start) return;
+      if (!verschoben && Math.hypot(e.clientX - start.x, e.clientY - start.y) < 6) return;
+      if (!verschoben) { verschoben = true; p.classList.add('is-gezogen'); try { p.setPointerCapture(e.pointerId); } catch (f) {} }
+      var xy = klemmen(e.clientX - start.dx, e.clientY - start.dy);
+      p.style.left = xy[0] + 'px'; p.style.top = xy[1] + 'px'; p.style.bottom = 'auto'; p.style.right = 'auto'; p.style.margin = '0';
+      e.preventDefault();
+    }, { passive: false });
+    function ende() { if (!start) return; start = null; p.classList.remove('is-gezogen'); }
+    addEventListener('pointerup', ende);
+    addEventListener('pointercancel', ende);
+    // Nach dem Verschieben öffnet sich die Seite nicht
+    p.addEventListener('click', function (e) { if (verschoben) { e.preventDefault(); verschoben = false; } });
+    p.addEventListener('dragstart', function (e) { e.preventDefault(); });
+    addEventListener('resize', function () {
+      if (!p.style.top) return;
+      var xy = klemmen(parseFloat(p.style.left), parseFloat(p.style.top));
+      p.style.left = xy[0] + 'px'; p.style.top = xy[1] + 'px';
+    });
+  })();
+</script>
+` : ''}
 <!-- Ab „Kann die App noch mehr?“ schwebt „Testen“ unten rechts und wackelt ab und zu (Daria, 29.10.2026). Am Download verschwindet es. -->
 <a class="testen-schwebend" href="#download" tabindex="-1" aria-hidden="true"><span class="lang">${t('Testversion laden', 'Get the beta')}</span><span class="kurz">${t('Testen', 'Try it')}</span></a>
 <script>
