@@ -1,6 +1,6 @@
 import { DesktopFrame } from '../components/DesktopNav';
 import { useEffect, useRef, useState } from 'react';
-import { AppState, Platform } from 'react-native';
+import { Appearance, AppState, Platform } from 'react-native';
 import { useFonts } from 'expo-font';
 import { SplashScreen, Stack, useGlobalSearchParams, usePathname, useRouter, type Href } from 'expo-router';
 import { onPushOpen } from '../data/pushNative';
@@ -182,6 +182,10 @@ function RootStack() {
     if (intro) return;
     markIntroDone();
     paintLookPage({ ground: color.bg.screen, ink: color.text.primary, hover: hoverTone(), scheme: appLook.scheme, grain: grain(), grainSize: grainSize() });
+    // iPhone: Uhrzeit und Batterie folgen dem Look, nicht dem System (Daria, 03.12.2026: weiß auf hellem Grund). iOS färbt
+    // die Statusleiste nach dem Erscheinungsbild des Fensters; `expo-status-bar` allein setzte sich dort nicht durch.
+    // „Wie das Gerät“ gibt das Fenster wieder frei, sonst läse look.ts den eigenen Wert zurück.
+    if (Platform.OS === 'ios') Appearance.setColorScheme(appLook.shade === 'system' ? 'unspecified' : appLook.scheme);
     // Zahnräder aus public/index.html; sonst räumt sie StartKater weg
     if (Platform.OS === 'web' && typeof document !== 'undefined') {
       document.getElementById('boot')?.remove();

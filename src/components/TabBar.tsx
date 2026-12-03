@@ -120,7 +120,14 @@ function MobileTabBar({ active, onFeedPress, onMenuPress, onCreatePress, routine
     ...(quick ? [{ key: 'quick', name: quickName(quick), base: size.icon, selected: quickOn, can: true }] : []),
     { key: 'menu', name: t('Menü'), base: navBar.icon.burger, selected: menuOn, can: true },
   ];
-  const gaps = named.length - 1;
+  // Abstände der Reihe zählen nach dem, was dort wirklich nebeneinander steht, nicht nach den Knöpfen mit Namen: Die
+  // Kamera steht eigenständig, außer sie bildet im Feed mit dem Herz eine Gruppe (`marker`, `tint`); das Plus braucht
+  // einen eigenen Abstand nur, wenn es offen und nicht in der Gruppe des Kalenders steht (`bubble`). Mit einem Abstand
+  // zu wenig verteilte die Raumregel den freien Platz auf zu wenige Lücken, die Reihe ragte über die Leiste (iPhone,
+  // Klartext, 03.12.2026: Kalender und Menü am Rand).
+  const cameraAlone = !(feedOn && navBar.selection !== 'bubble');
+  const plusAlone = plusOn && navBar.selection === 'bubble';
+  const gaps = named.length - 1 + (cameraAlone ? 1 : 0) + (plusAlone ? 1 : 0);
   const room = useNavRoom(`${active}|${routineActive}|${plusOn}|${routineOn}|${quick?.kind ?? ''}|${appLook.look}`, named, restW, gaps);
   const { over, level, spread } = room;
   const fits = over === undefined;
