@@ -577,5 +577,7 @@
   "Web-App im Browser": "Web-app dans le navigateur",
   "iPhone über TestFlight": "iPhone via TestFlight",
   "Auswahl zumachen": "Fermer la sélection",
-  "App Store (bald verfügbar)": "App Store (bientôt disponible)"
+  "App Store (bald verfügbar)": "App Store (bientôt disponible)",
+  "Auch ohne Google, Push dann mit microG": "Aussi sans Google, push alors via microG",
+  "Ohne Google-Dienste, etwa mit LineageOS, läuft KiezCoins genauso. Nur Push-Benachrichtigungen kommen über Google und brauchen dort microG. Sobald die App im Play Store ist, gibt es sie auch im Aurora Store.": "Sans services Google, par exemple avec LineageOS, KiezCoins fonctionne tout pareil. Seules les notifications push passent par Google et y nécessitent microG. Dès que l’app sera sur le Play Store, tu la trouveras aussi dans l’Aurora Store."
 }
