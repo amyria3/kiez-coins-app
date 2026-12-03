@@ -1453,7 +1453,7 @@ ${testenSprachen.map((c) => `<link rel="alternate" hreflang="${c}" href="/${c}/s
     <div class="zaehler" aria-live="polite"><b id="tester-zahl">0</b><span>${t(`von ${testenZiel} sind dabei`, `of ${testenZiel} have signed up`)}</span></div>
     <div class="balken" id="tester-balken" role="progressbar" aria-label="${t('Tester:innen', 'Testers')}" aria-valuemin="0" aria-valuemax="${testenZiel}" aria-valuenow="0"><span></span></div>
   </div>
-  <div class="karten zwei">
+  <div class="karten${config.testflightUrl ? '' : ' zwei'}">
     <div class="card" id="eintragen">
       <h3>${t('Eintragen', 'Sign up')}</h3>
       <p>${t('Trag die Mailadresse ein, mit der Du bei Google Play angemeldet bist. Google lässt nur Adressen zum Test, die wir vorher eingetragen haben.', 'Enter the email address you use for Google Play. Google only lets addresses into the test that we’ve added beforehand.')}</p>
@@ -1475,8 +1475,19 @@ ${testenSprachen.map((c) => `<link rel="alternate" hreflang="${c}" href="/${c}/s
         <li>${t('Über den Link dem Test beitreten und KiezCoins aus dem Play Store installieren.', 'Join the test via the link and install KiezCoins from the Play Store.')}</li>
         <li>${t('Die App 14 Tage installiert lassen und ab und zu öffnen. Was Dir auffällt, hören wir gern.', 'Keep the app installed for 14 days and open it now and then. We’d love to hear what you notice.')}</li>
       </ol>
-      <p class="klein">${t('Dafür brauchst Du ein Android-Telefon. Mit dem iPhone probierst Du KiezCoins <a href="/#iphone">als Web-App</a> aus.', 'You’ll need an Android phone. On the iPhone, try KiezCoins <a href="/en/#iphone">as a web app</a>.')}</p>
-    </div>
+      <p class="klein">${config.testflightUrl
+        ? t('Dafür brauchst Du ein Android-Telefon. Fürs iPhone gibt es TestFlight, ganz ohne Eintragen.', 'You’ll need an Android phone. For the iPhone there’s TestFlight, no sign-up needed.')
+        : t('Dafür brauchst Du ein Android-Telefon. Mit dem iPhone probierst Du KiezCoins <a href="/#iphone">als Web-App</a> aus.', 'You’ll need an Android phone. On the iPhone, try KiezCoins <a href="/en/#iphone">as a web app</a>.')}</p>
+    </div>${config.testflightUrl ? `
+    <div class="card" id="iphone">
+      <h3>iPhone</h3>
+      <p>${t('Apple verlangt keinen Test vor dem Store. Mittesten hilft trotzdem: Über TestFlight, Apples App für Testversionen, bekommst Du KiezCoins schon jetzt.', 'Apple doesn’t require a test before the store. Testing still helps: via TestFlight, Apple’s app for beta versions, you get KiezCoins right now.')}</p>
+      <a class="button" href="${esc(config.testflightUrl)}">${t('In TestFlight mittesten', 'Test in TestFlight')}</a>
+      <ol class="steps">
+        <li>${t('Link öffnen und TestFlight aus dem App Store laden, falls Du es noch nicht hast.', 'Open the link and get TestFlight from the App Store if you don’t have it yet.')}</li>
+        <li>${t('„Akzeptieren“ und „Installieren“ tippen.', 'Tap “Accept” and “Install”.')}</li>
+      </ol>
+    </div>` : ''}
   </div>
   <footer>
     <a href="${pfad(L)}">${t('Start', 'Home')}</a>
