@@ -18,7 +18,8 @@
       "supportsTablet": false,
       "bundleIdentifier": "de.kiezcoins.app",
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "UIViewControllerBasedStatusBarAppearance": true
       }
     },
     "android": {

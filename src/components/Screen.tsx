@@ -586,7 +586,8 @@ export function HeroScreen({
         {onBackPress ? <GlassIconButton icon="chevron-left" accessibilityLabel={t('Zurück')} onPress={overlay ? leave : onBackPress} /> : <View />}
         {onSharePress ? <GlassIconButton icon="send" accessibilityLabel={t('Teilen')} onPress={onSharePress} /> : null}
       </Animated.View>
-      {chromeHidden ? <StatusBar hidden animated /> : null}
+      {/* Auf dem iPhone steuert die Seite die Statusleiste (`UIViewControllerBasedStatusBarAppearance`, _layout.tsx) */}
+      {chromeHidden && Platform.OS !== 'ios' ? <StatusBar hidden animated /> : null}
     </Animated.View>
     </View>
   );
