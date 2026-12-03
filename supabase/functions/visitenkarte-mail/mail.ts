@@ -28,6 +28,8 @@ export type CardMailData = {
   logoUrl?: string;
   /** Schaufenster in der App mit „Folgen“: https://app.kiezcoins.de/schaufenster/<id>?folgen=1 */
   appUrl?: string;
+  /** Kleine Zeile neben dem Logo; ohne „SCHAUFENSTER“. Personenkarten tragen „VISITENKARTE“ (2026-12-03). */
+  label?: string;
 };
 
 /** Instant-Code als Matrix: true = dunkles Modul */
@@ -131,7 +133,7 @@ export function frontHtml(d: CardMailData, qr: QrMatrix): string {
     <td valign="top" style="padding:20px 12px 20px 22px">
       <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
         <td width="44" valign="middle"><img src="${esc(mark)}" width="44" height="44" alt="" style="display:block;width:44px;height:44px;border-radius:22px;border:2px solid ${INK};background:${WHITE}"></td>
-        <td valign="middle" style="padding-left:10px;font-family:${TITLE};font-size:10px;letter-spacing:.06em;color:${INK}">SCHAUFENSTER</td>
+        <td valign="middle" style="padding-left:10px;font-family:${TITLE};font-size:10px;letter-spacing:.06em;color:${INK}">${esc(d.label ?? 'SCHAUFENSTER')}</td>
       </tr></table>
       <div style="height:28px;line-height:28px;font-size:0">&nbsp;</div>
       <div style="font-family:${TITLE};font-weight:500;font-size:${nameSize}px;line-height:1.18;color:${INK};word-break:break-word">${esc(d.name)}</div>
@@ -352,6 +354,86 @@ export function contactMail(showcase: string, url: string, c: ContactData, date:
     `${note} Mit „Antworten“ schreibst Du direkt an ${c.email}.`,
     '',
     `Die Person hat eingewilligt, dass ${showcase} diese Angaben erhält. KiezCoins hat sie nur weitergeleitet und nicht gespeichert.`,
+  ].join('\n');
+  return { subject, html, text };
+}
+
+/**
+ * Eigene Visitenkarte per Mail (Daria, 2026-12-03: „Visitenkarte einer Person per Mail senden mit einer kurzen
+ * Nachricht, wo man sich getroffen hat, und Kopie an meine Email als Erinnerung“). Dieselbe Karte wie bei Schaufenstern
+ * (frontHtml, backHtml), nur ohne Schaufenster-Sätze: Absender:in ist die Person selbst.
+ * - `copy` leer: die Mail an die andere Person, „Antworten“ geht an die Absender:in (index.ts).
+ * - `copy` gesetzt: die Kopie an die eigene Adresse, oben ein Satz, an wen, wann und wo, damit sie als Erinnerung taugt.
+ */
+export type PersonMailCopy = { to: string; name?: string };
+
+export function personMail(d: CardMailData, qr: QrMatrix, meeting: Meeting, copy?: PersonMailCopy): { subject: string; html: string; text: string } {
+  const first = meeting.name?.split(' ')[0] ?? '';
+  const whom = copy ? (copy.name ? `${copy.name} (${copy.to})` : copy.to) : '';
+  const subject = copy ? `Kopie: Deine Digitale Visitenkarte an ${copy.name || copy.to}` : `Digitale Visitenkarte von ${d.name}`;
+  const hello = copy ? 'Ahoi!' : first ? `Ahoi ${first}!` : 'Ahoi!';
+  const introText = copy
+    ? `Zur Erinnerung: Am ${meeting.date} ging Deine Digitale Visitenkarte an ${whom}.`
+    : `${d.name} sendet Dir die Digitale Visitenkarte.`;
+  const met = meeting.place ? (copy ? `Getroffen: ${meeting.place}.` : `Ihr habt Euch am ${meeting.date} getroffen: ${meeting.place}.`) : '';
+  const p = (html: string, bottom = 20) =>
+    `<tr><td style="font-family:${BODY};font-size:17px;line-height:25px;color:${INK};padding:0 4px ${bottom}px">${html}</td></tr>`;
+  const intro = copy ? esc(introText) : esc(introText).replace(esc(d.name), `<strong>${esc(d.name)}</strong>`);
+  const quoted = meeting.message
+    ? p(`<div style="border-left:3px solid ${INK};padding:4px 0 4px 14px">${esc(meeting.message).replace(/\n/g, '<br>')}</div>`)
+    : '';
+  const back = backHtml(d);
+  const footer = copy
+    ? 'Du hast Dir diese Kopie über KiezCoins gesendet.'
+    : `${d.name} hat Dir diese Mail über KiezCoins gesendet. Antworten gehen direkt an ${d.name}. Deine Adresse haben wir nur für diese Mail genutzt und nicht gespeichert.`;
+  const html = `<!doctype html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light">
+<title>${esc(subject)}</title>
+<style>
+@font-face { font-family: Unbounded; font-weight: 500; src: url(${SITE}/fonts/Unbounded_500Medium.ttf) format('truetype'); }
+@font-face { font-family: Karla; font-weight: 400; src: url(${SITE}/fonts/Karla_400Regular.ttf) format('truetype'); }
+</style></head>
+<body style="margin:0;padding:0;background:${PAGE}">
+<div style="display:none;max-height:0;overflow:hidden">${esc(subject)}: ${esc(shortLink(d.url))}</div>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${PAGE}" style="background:${PAGE}">
+<tr><td align="center" style="padding:28px 12px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px">
+  ${p(`${esc(hello)}<br>${intro}${met ? `<br>${esc(met)}` : ''}`)}
+  ${quoted}
+  <tr><td>${frontHtml(d, qr)}</td></tr>
+  ${back ? `<tr><td style="height:12px;line-height:12px;font-size:0">&nbsp;</td></tr><tr><td>${back}</td></tr>` : ''}
+  <tr><td align="center" style="padding:28px 0 8px">
+    <a href="${esc(d.url)}" style="display:inline-block;background:${INK};color:${YELLOW};font-family:${BODY};font-size:16px;line-height:20px;font-weight:bold;text-decoration:none;padding:13px 26px;border-radius:999px">Visitenkarte ansehen</a>
+  </td></tr>
+  <tr><td style="font-family:${BODY};font-size:12px;line-height:18px;color:${MUTED};padding:24px 4px 0;text-align:center">
+    ${esc(footer)}<br>
+    <a href="${SITE}" style="color:${MUTED}">KiezCoins</a> · <a href="${SITE}/impressum" style="color:${MUTED}">Impressum</a>
+  </td></tr>
+</table>
+</td></tr></table>
+</body></html>`;
+  const g = contactGroups(d);
+  const back2 = [
+    ['Kontakt', [g.email, g.phone].filter(Boolean).join('\n')],
+    [g.websites.length > 1 ? 'Webseiten' : 'Webseite', g.websites.join('\n')],
+    ['Soziale Netzwerke', g.social.join('\n')],
+  ]
+    .filter(([, v]) => v)
+    .map(([k, v]) => `${k}:\n${v}`);
+  const text = [
+    hello,
+    introText,
+    ...(met ? [met] : []),
+    ...(meeting.message ? ['', ...meeting.message.split('\n').map((l) => `> ${l}`)] : []),
+    '',
+    d.name,
+    ...(d.kiez ? [d.kiez] : []),
+    '',
+    ...back2.flatMap((b) => [b, '']),
+    `Visitenkarte ansehen: ${d.url}`,
+    '',
+    footer,
   ].join('\n');
   return { subject, html, text };
 }

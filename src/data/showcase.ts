@@ -1284,6 +1284,32 @@ export async function sendCardMail(
   }
 }
 
+export type PersonMailResult = 'ok' | 'copy_failed' | 'email' | 'auth' | 'limit' | 'not_found' | 'error';
+
+/**
+ * Eigene Visitenkarte per Mail (Daria, 2026-12-03: „mit einer kurzen Nachricht, wo man sich getroffen hat, und Kopie an
+ * meine Email als Erinnerung“). Dieselbe Edge Function mit `art: 'person'`; sie prüft, dass die Karte der angemeldeten
+ * Person gehört. `copy`: dieselbe Karte mit Empfänger:in, Datum und Ort an die Adresse des eigenen Kontos.
+ */
+export async function sendPersonCardMail(
+  cardKey: string,
+  to: string,
+  meeting: { name?: string; place?: string; message?: string },
+  copy: boolean,
+): Promise<PersonMailResult> {
+  try {
+    const { data, error } = await supabase.functions.invoke<{ ok?: boolean; kopie?: boolean; error?: string }>('visitenkarte-mail', {
+      body: { art: 'person', k: cardKey, to: to.trim(), an: meeting.name?.trim() || undefined, ort: meeting.place?.trim() || undefined, nachricht: meeting.message?.trim() || undefined, kopie: copy || undefined },
+    });
+    if (data?.ok) return data.kopie === false ? 'copy_failed' : 'ok';
+    const body = data ?? (await (error as { context?: Response } | null)?.context?.json?.().catch(() => null));
+    const code = body?.error;
+    return code === 'email' || code === 'auth' || code === 'limit' || code === 'not_found' ? code : 'error';
+  } catch {
+    return 'error';
+  }
+}
+
 /**
  * Sprechende Adressen (Daria, 01.12.2026): In der App steht ein Schaufenster unter `/schaufenster/<kurzname>`, wie
  * öffentlich unter kiezcoins.de/s/<kurzname>. Die Id geht weiter, auch für alte Links; die Seiten rechnen intern mit ihr.
