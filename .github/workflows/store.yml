@@ -27,6 +27,10 @@ on:
         description: Danach hochladen (iPhone zu TestFlight, Android in den internen Test)
         type: boolean
         default: true
+      nur_hochladen:
+        description: Nicht neu bauen, nur den letzten fertigen Build hochladen
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -64,9 +68,11 @@ jobs:
           for NAME in ASC_API_KEY_P8 ASC_KEY_ID ASC_ISSUER_ID APPLE_TEAM_ID; do
             if [ -z "$(printenv $NAME)" ]; then echo "::error::Secret $NAME fehlt."; exit 1; fi
           done
-          printf '%s\n' "$ASC_API_KEY_P8" > "$RUNNER_TEMP/asc.p8"
+          # Pfad wie in eas.json (submit.production.ios.ascApiKeyPath); *.p8 steht in .gitignore,
+          # landet also weder im Repo noch im Archiv, das EAS hochlädt.
+          printf '%s\n' "$ASC_API_KEY_P8" > asc-api-key.p8
           {
-            echo "EXPO_ASC_API_KEY_PATH=$RUNNER_TEMP/asc.p8"
+            echo "EXPO_ASC_API_KEY_PATH=$GITHUB_WORKSPACE/asc-api-key.p8"
             echo "EXPO_ASC_KEY_ID=$ASC_KEY_ID"
             echo "EXPO_ASC_ISSUER_ID=$ASC_ISSUER_ID"
             echo "EXPO_APPLE_TEAM_ID=$APPLE_TEAM_ID"
@@ -74,6 +80,7 @@ jobs:
           } >> "$GITHUB_ENV"
 
       - name: Bauen
+        if: ${{ !inputs.nur_hochladen }}
         run: |
           set -eu
           SUBMIT=""
@@ -81,6 +88,13 @@ jobs:
           npx eas-cli@$EAS_CLI build --platform ${{ inputs.platform }} --profile production \
             --non-interactive --wait $SUBMIT
 
+      - name: Letzten Build hochladen
+        if: ${{ inputs.nur_hochladen }}
+        run: |
+          set -eu
+          npx eas-cli@$EAS_CLI submit --platform ${{ inputs.platform }} --profile production \
+            --latest --non-interactive --wait
+
       - name: Schlüssel wieder entfernen
         if: always() && inputs.platform == 'ios'
-        run: rm -f "$RUNNER_TEMP/asc.p8"
+        run: rm -f asc-api-key.p8
