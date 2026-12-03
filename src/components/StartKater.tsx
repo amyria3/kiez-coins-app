@@ -27,6 +27,8 @@ const LETTER_OUT_MS = 380;
 const CAT_OUT_MS = 650;
 const GEARS_OUT_MS = 1800;
 const FADE_MS = 250;
+/** Spielraum der Sicherheitsuhr nach der geplanten Dauer des Abgangs */
+const SAFETY_MS = 600;
 
 /**
  * Stand der Zahnräder aus public/index.html (0 bis 1 eines Durchlaufs). Sie drehen per CSS, seit die Seite da ist;
@@ -71,6 +73,17 @@ export function StartKater({ loaded, onDone }: { loaded: boolean; onDone: () => 
   const [entered, setEntered] = useState(false);
   const [skip, setSkip] = useState(false);
   const leaving = useRef(false);
+  // Ab dem Ausblenden lässt der Startbildschirm jedes Tippen zur App durch (2026-12-03, siehe `leave`)
+  const [gone, setGone] = useState(false);
+  const finished = useRef(false);
+  const safety = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(safety.current), []);
+  const finish = () => {
+    if (finished.current) return;
+    finished.current = true;
+    clearTimeout(safety.current);
+    onDone();
+  };
 
   // Die Zahnräder aus public/index.html übernehmen: Ab hier drehen die eigenen an derselben Stelle und im selben Stand
   // (`phase` liest ihn, bevor dieser Effekt sie entfernt: Effekte der Kinder laufen zuerst). Beides vor dem ersten
@@ -113,9 +126,14 @@ export function StartKater({ loaded, onDone }: { loaded: boolean; onDone: () => 
   const leave = () => {
     if (leaving.current) return;
     leaving.current = true;
+    setGone(true);
+    // Sicherheitsuhr (2026-12-03): Im iPhone-Build (TestFlight 11) kam das Ende der Animation nicht an. Der Startbildschirm
+    // blieb unsichtbar über der App liegen, fing jedes Tippen ab, die Statusleiste blieb weiß und der Kopf im Feed ging nie
+    // weg. Kommt die Rückmeldung nicht, endet er spätestens kurz nach der geplanten Dauer.
+    safety.current = setTimeout(finish, (still ? FADE_MS : GEARS_OUT_MS + FADE_MS) + SAFETY_MS);
     const fade = Animated.timing(screen, { toValue: 0, duration: FADE_MS, useNativeDriver: true });
     if (still) {
-      fade.start(() => onDone());
+      fade.start(finish);
       return;
     }
     Animated.sequence([
@@ -134,7 +152,7 @@ export function StartKater({ loaded, onDone }: { loaded: boolean; onDone: () => 
         Animated.timing(gearsOut, { toValue: 1, duration: GEARS_OUT_MS, easing: Easing.linear, useNativeDriver: true }),
       ]),
       fade,
-    ]).start(() => onDone());
+    ]).start(finish);
   };
 
   useEffect(() => {
@@ -150,7 +168,7 @@ export function StartKater({ loaded, onDone }: { loaded: boolean; onDone: () => 
   const turnsOut = catSize > 0 ? rollOut / (Math.PI * catSize) : 0;
 
   return (
-    <Animated.View style={[StyleSheet.absoluteFill, styles.screen, { opacity: screen }]}>
+    <Animated.View style={[StyleSheet.absoluteFill, styles.screen, { opacity: screen }]} pointerEvents={gone ? 'none' : 'auto'}>
       <Pressable
         onPress={() => setSkip(true)}
         style={[styles.area, { paddingBottom: insets.bottom + space[32] + gearsSize + space[24] }]}

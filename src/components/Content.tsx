@@ -1031,7 +1031,9 @@ const styles = themed(() => StyleSheet.create({
     borderRadius: radius.md,
     backgroundColor: color.bg.surface,
   },
-  noticeText: { ...text.caption, color: color.text.primary, flex: 1 },
+  // Ohne `flex: 1` (2026-12-03): Auf iOS (Fabric) fiel ein Text mit `flex` auf Breite null, die Hinweise der Krabbe
+  // standen im iPhone-Build leer da, nur mit dem Kreuz. Wachsen und Schrumpfen setzt `noticeTextSky`, das immer dabei ist.
+  noticeText: { ...text.caption, color: color.text.primary },
   // Gestellte Frage lila wie eine eigene Nachricht, die Antwort der App helles Himmelblau (Daria, 2026-11-09)
   questionOpen: { backgroundColor: color.accent.primary, borderColor: color.accent.primary },
   questionTextOpen: { ...text.bodyDarkOnColor, color: color.text.onAccent },
