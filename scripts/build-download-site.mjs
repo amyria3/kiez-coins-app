@@ -652,7 +652,7 @@ ${L === 'de' || L === 'en' ? `<!-- Pille für den geschlossenen Test bei Google 
      iPhone über TestFlight steht da, wenn testflightUrl gesetzt ist, sonst ausgegraut „App Store (bald verfügbar)“. -->
 <a class="testen-schwebend" href="#download" tabindex="-1" aria-hidden="true" aria-haspopup="menu" aria-expanded="false" aria-controls="testen-fan"><span class="lang">${t('Testversion laden', 'Get the beta')}</span><span class="kurz">${t('Testen', 'Try it')}</span></a>
 <div class="testen-fan" id="testen-fan" role="menu" hidden>
-  <form method="post" action="${esc(config.functionUrl)}"><button type="submit" role="menuitem"><span>${t('Android-App (APK)', 'Android app (APK)')}<small>${t('Auch ohne Google, Push dann mit microG', 'Also without Google, push then via microG')}</small></span></button></form>
+  <form method="post" action="${esc(config.functionUrl)}"><button type="submit" role="menuitem">${t('Android-App (APK)', 'Android app (APK)')}</button></form>
   <a role="menuitem" href="${APP_URL}/${spracheParam(L)}">${t('Web-App im Browser', 'Web app in the browser')}</a>${config.testflightUrl ? `
   <a role="menuitem" href="${esc(config.testflightUrl)}">${t('iPhone über TestFlight', 'iPhone via TestFlight')}</a>` : `
   <span role="menuitem" aria-disabled="true" class="ist-bald">${t('App Store (bald verfügbar)', 'App Store (coming soon)')}</span>`}
@@ -1123,6 +1123,7 @@ const einladung = `<!doctype html>
         <li>Die Datei <em>kiez-coins.apk</em> öffnen, wenn der Download fertig ist.</li>
         <li>Android fragt, ob Dein Browser Apps installieren darf. Erlauben und „Installieren“ tippen.</li>
       </ol>
+      <p class="klein">Ohne Google-Dienste, etwa mit LineageOS, läuft KiezCoins genauso. Nur Push-Benachrichtigungen kommen über Google und brauchen dort microG. Sobald die App im Play Store ist, gibt es sie auch im Aurora Store.</p>
     </div>
     ${ios('de')}
   </div>
@@ -1212,6 +1213,7 @@ const ladenSeite = `<!doctype html>
       <li>Android fragt, ob Dein Browser Apps installieren darf. Erlauben und „Installieren“ tippen.</li>
       <li>KiezCoins über das neue Symbol starten. Updates kommen von selbst.</li>
     </ol>
+    <p class="klein">Ohne Google-Dienste, etwa mit LineageOS, läuft KiezCoins genauso. Nur Push-Benachrichtigungen kommen über Google und brauchen dort microG. Sobald die App im Play Store ist, gibt es sie auch im Aurora Store.</p>
     <a class="button button-zweit" href="${APP_URL}/">Lieber direkt im Browser ausprobieren</a>
   </div>
 

@@ -581,6 +581,5 @@
   "iPhone über TestFlight": "iPhone через TestFlight",
   "Auswahl zumachen": "Закрыть выбор",
   "App Store (bald verfügbar)": "App Store (скоро)",
-  "Auch ohne Google, Push dann mit microG": "Работает и без Google, пуш-уведомления тогда через microG",
   "Ohne Google-Dienste, etwa mit LineageOS, läuft KiezCoins genauso. Nur Push-Benachrichtigungen kommen über Google und brauchen dort microG. Sobald die App im Play Store ist, gibt es sie auch im Aurora Store.": "Без сервисов Google, например на LineageOS, KiezCoins работает так же. Только пуш-уведомления идут через Google, и для них нужен microG. Как только приложение появится в Play Store, его можно будет скачать и в Aurora Store."
 }
