@@ -639,8 +639,13 @@ const styles = themed(() => StyleSheet.create({
   pair: { flexDirection: 'row', alignItems: 'center' },
   // Unsichtbares Abbild eines Knopfs mit Namen
   measure: { position: 'absolute', left: 0, top: 0, opacity: 0, flexDirection: 'row' },
+  // Wachsen und Schrumpfen einzeln statt `flex: 1`: Auf iOS (Fabric) setzte sich die Abkürzung gegen `itemLabeled`
+  // durch, der gewählte Knopf mit Namen fiel auf die Breite seiner Polsterung zusammen und die Messung der Namen
+  // lieferte zu kleine Breiten (iPhone, 03.12.2026: Menü am Rand, Marker schmal, kein Name).
   item: {
-    flex: 1,
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 0,
     borderRadius: radius.full,
     alignItems: 'center',
     justifyContent: 'center',
