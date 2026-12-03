@@ -34,7 +34,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import QRCode from 'npm:qrcode@1.5.4';
 
-import { cardMail, cleanMeetingPlace, cleanRecipientName, cleanSenderName, contactMail, isEmail, type CardMailData, type Meeting, type QrMatrix } from './mail.ts';
+import { cardMail, cleanMeetingPlace, cleanRecipientName, cleanSenderName, contactMail, isEmail, personMail, type CardMailData, type Meeting, type QrMatrix } from './mail.ts';
 
 const SITE = 'https://kiezcoins.de';
 // Dieselbe bei Brevo bestätigte Absenderadresse wie bei konto-ohne-mail
@@ -78,6 +78,97 @@ function qrMatrix(value: string): QrMatrix {
   return Array.from({ length: n }, (_, r) => Array.from({ length: n }, (_, c) => !!qr.modules.get(r, c)));
 }
 
+/**
+ * Eigene Visitenkarte per Mail (Daria, 2026-12-03): POST { art: 'person', k, to, an?, ort?, nachricht?, kopie? } mit
+ * Anmeldung. Nur die Person, der die Karte gehört, darf sie so senden; dann zählen auch Name, Ort und Nachricht, wie
+ * beim Team eines Schaufensters. „Antworten“ geht an die Adresse ihres Kontos, `kopie` schickt ihr dieselbe Karte mit
+ * Empfänger:in, Datum und Ort als Erinnerung. Grenzen wie oben; gezählt wird je Karte in showcase_card_mails.card_id
+ * (Migration 20261203000200). Fehler: input, email, auth, not_found, limit, mail
+ */
+async function personCard(req: Request, input: Record<string, unknown>): Promise<Response> {
+  const cardKey = typeof input.k === 'string' && /^[0-9a-f]{16}$/.test(input.k) ? input.k : '';
+  if (!cardKey) return reply({ error: 'input' }, 400);
+  const to = typeof input.to === 'string' ? input.to.trim() : '';
+  if (!isEmail(to)) return reply({ error: 'email' }, 400);
+  const url = Deno.env.get('SUPABASE_URL')!;
+  const db = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
+  const jwt = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '');
+  const { data: auth } = jwt ? await db.auth.getUser(jwt) : { data: { user: null } };
+  const user = auth?.user;
+  if (!user) return reply({ error: 'auth' }, 401);
+  const { data: c } = await db.from('team_cards').select('*').eq('card_key', cardKey).maybeSingle();
+  if (!c || c.user_id !== user.id) return reply({ error: 'not_found' }, 404);
+  // Konten ohne Mail haben eine erfundene Adresse (konto-ohne-mail): dann keine Kopie und kein „Antworten“
+  const own = user.email && !user.email.endsWith('@ohne-mail.kiezcoins.de') && isEmail(user.email) ? user.email : '';
+
+  const ip = (req.headers.get('x-forwarded-for') ?? '').split(',')[0].trim() || req.headers.get('x-real-ip') || 'unbekannt';
+  const device = await hash('geraet', ip);
+  const recipient = await hash('empfaenger', to.toLowerCase());
+  const hourAgo = new Date(Date.now() - 3600e3).toISOString();
+  const dayAgo = new Date(Date.now() - 86400e3).toISOString();
+  const count = async (column: string | null, value: string, since: string) => {
+    let q = db.from('showcase_card_mails').select('id', { count: 'exact', head: true }).gte('created_at', since);
+    if (column) q = q.eq(column, value);
+    const { count: n } = await q;
+    return n ?? 0;
+  };
+  const [deviceHour, deviceDay, recipientDay, cardDay, allHour, allDay] = await Promise.all([
+    count('device_hash', device, hourAgo),
+    count('device_hash', device, dayAgo),
+    count('recipient_hash', recipient, dayAgo),
+    count('card_id', c.id, dayAgo),
+    count(null, '', hourAgo),
+    count(null, '', dayAgo),
+  ]);
+  if (allHour >= LIMITS.allHour || allDay >= LIMITS.allDay) {
+    console.warn(`visitenkarte-mail: Grenze für alle erreicht (Stunde ${allHour}, Tag ${allDay})`);
+    return reply({ error: 'limit' }, 429);
+  }
+  if (deviceHour >= LIMITS.deviceHour || deviceDay >= LIMITS.deviceDay || recipientDay >= LIMITS.recipientDay || cardDay >= LIMITS.showcaseDay) {
+    return reply({ error: 'limit' }, 429);
+  }
+  const key = Deno.env.get('BREVO_API_KEY');
+  if (!key) return reply({ error: 'mail' }, 503);
+
+  // Rahmen: Logo und Name des Schaufensters, wenn die Karte zu einem gehört (wie auf der Karte selbst)
+  const { data: s } = c.showcase_id
+    ? await db.from('showcases').select('name, logo_path').eq('id', c.showcase_id).maybeSingle()
+    : { data: null };
+  const links: string[] = Array.isArray(c.links) ? c.links : [];
+  const data: CardMailData = {
+    name: c.name,
+    kiez: [c.role, s?.name].filter(Boolean).join(' · ') || undefined,
+    email: c.email || undefined,
+    phone: c.phone || undefined,
+    links: links.filter((l) => /^https:\/\//i.test(l)),
+    url: `${SITE}/k/${cardKey}`,
+    logoUrl: foto(url, c.photo_path) ?? foto(url, s?.logo_path),
+    label: 'VISITENKARTE',
+  };
+  const meeting: Meeting = {
+    name: cleanRecipientName(input.an) || undefined,
+    place: cleanMeetingPlace(input.ort) || undefined,
+    message: plain(input.nachricht, 1000, true) || undefined,
+    date: today(),
+  };
+  const qr = qrMatrix(data.url);
+  const send = async (address: string, mail: { subject: string; html: string; text: string }, replyTo: { email: string; name: string } | null, tag: string) => {
+    const res = await fetch('https://api.brevo.com/v3/smtp/email', {
+      method: 'POST',
+      headers: { 'api-key': key, 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ sender: { ...SENDER, name: `${c.name} über KiezCoins`.slice(0, 70) }, ...(replyTo ? { replyTo } : {}), to: [{ email: address }], subject: mail.subject, htmlContent: mail.html, textContent: mail.text, tags: [tag] }),
+    });
+    if (!res.ok) console.error(`visitenkarte-mail: Brevo ${res.status} ${(await res.text().catch(() => '')).slice(0, 300)}`);
+    return res.ok;
+  };
+  if (!(await send(to, personMail(data, qr, meeting), own ? { email: own, name: c.name } : null, 'visitenkarte-person'))) return reply({ error: 'mail' }, 502);
+  await db.from('showcase_card_mails').insert({ showcase_id: c.showcase_id ?? null, card_id: c.id, device_hash: device, recipient_hash: recipient });
+  // Die Kopie zählt nicht zu den Grenzen: Sie geht immer nur an die eigene Adresse
+  let kopie: boolean | undefined;
+  if (input.kopie === true && own) kopie = await send(own, personMail(data, qr, meeting, { to, name: meeting.name }), null, 'visitenkarte-kopie');
+  return reply({ ok: true, ...(kopie === false ? { kopie: false } : {}) });
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   if (req.method !== 'POST') return reply({ error: 'method' }, 405);
@@ -90,6 +181,7 @@ Deno.serve(async (req) => {
   }
   // Verstecktes Feld ausgefüllt: so tun, als wäre die Mail raus
   if (typeof input.website === 'string' && input.website) return reply({ ok: true });
+  if (input.art === 'person') return personCard(req, input);
   const slug = typeof input.slug === 'string' ? input.slug.trim().toLowerCase() : '';
   if (!/^[a-z0-9][a-z0-9-]{2,39}$/.test(slug)) return reply({ error: 'input' }, 400);
   const contact = input.art === 'kontakt';
