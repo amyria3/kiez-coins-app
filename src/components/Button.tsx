@@ -127,13 +127,13 @@ export function Button({ label: original, onPress: press, onPressIn, variant = '
       {box && progress && !v.fill ? <ShapeFill w={box.w} h={box.h} color={v.label} progress={progress} /> : null}
       <View style={styles.row}>
         {busy ? (
-          <IconSlot><GearsLoader size={22} tint={v.label} only={SMALL_GEARS} /></IconSlot>
+          <IconSlot size={22}><GearsLoader size={22} tint={v.label} only={SMALL_GEARS} /></IconSlot>
         ) : icon && !iconAfter ? (
-          <IconSlot><Icon name={icon} size={22} color={v.label} flip={iconFlip} /></IconSlot>
+          <IconSlot size={22}><Icon name={icon} size={22} color={v.label} flip={iconFlip} /></IconSlot>
         ) : null}
         <Text style={[v.filled ? text.buttonDarkOnLight : text.buttonLightOnDark, styles.label, { color: v.label }]}>{label}</Text>
-        {iconAfter && !busy ? <IconSlot><Icon name={icon} size={22} color={v.label} /></IconSlot> : null}
-        {iconEnd ? <IconSlot><Icon name={iconEnd} size={20} color={v.label} /></IconSlot> : null}
+        {iconAfter && !busy ? <IconSlot size={22}><Icon name={icon} size={22} color={v.label} /></IconSlot> : null}
+        {iconEnd ? <IconSlot size={20}><Icon name={iconEnd} size={20} color={v.label} /></IconSlot> : null}
       </View>
     </Pressable>
   );
@@ -147,12 +147,13 @@ export function Button({ label: original, onPress: press, onPressIn, variant = '
 /** Breite einer Spalte aus Knöpfen am Desktop (Knopfregel, Daria, 2026-12-01). Auch der Fan nimmt sie (Fan.tsx). */
 export const COLUMN_WIDTH = 320;
 
-function IconSlot({ children }: { children: ReactNode }) {
-  return (
-    <View style={styles.iconSlot}>
-      <View style={styles.iconKeep}>{children}</View>
-    </View>
-  );
+/**
+ * Das Icon zählt nicht zur Höhe der Zeile: Negative Ränder in halber Icongröße nehmen ihm die Höhe, die Zeile zentriert
+ * es trotzdem auf ihrer Mitte. Vorher stand es in einem Rahmen mit Höhe 0 und `justifyContent: 'center'`; auf iOS
+ * (Yoga) zentriert das einen höheren Inhalt nicht, das Icon hing unter der Zeile (iPhone, 03.12.2026, „Einladen •••“).
+ */
+function IconSlot({ size, children }: { size: number; children: ReactNode }) {
+  return <View style={[styles.iconKeep, { marginVertical: -size / 2 }]}>{children}</View>;
 }
 
 /**
@@ -242,7 +243,6 @@ const styles = themed(() => StyleSheet.create({
     justifyContent: 'center',
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: space[8] },
-  iconSlot: { height: 0, justifyContent: 'center', overflow: 'visible' },
   // Sonst schrumpft das Icon in der Zeile ohne Höhe auf null
   iconKeep: { flexShrink: 0 },
   shapeFill: { position: 'absolute', left: 0, top: 0, overflow: 'hidden' },
