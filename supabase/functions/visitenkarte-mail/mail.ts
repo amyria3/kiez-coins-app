@@ -367,7 +367,47 @@ export function contactMail(showcase: string, url: string, c: ContactData, date:
  */
 export type PersonMailCopy = { to: string; name?: string };
 
-export function personMail(d: CardMailData, qr: QrMatrix, meeting: Meeting, copy?: PersonMailCopy): { subject: string; html: string; text: string } {
+/**
+ * Die Karte, wie sie in der App aussieht (Daria, 2026-12-03: „per Mail bitte die digitale. PDF ist für den Druck“):
+ * ein gelber Kasten mit Foto, Name, Rolle, Kontakt, Webseiten und Netzwerken, unten „KiezCoins · Digitale
+ * Visitenkarte“. Keine Rückseite und kein QR-Code; die gehören zur Druckkarte. Vorbild: BusinessCard/DigitalCard.tsx.
+ */
+export function digitalCardHtml(d: CardMailData): string {
+  const g = contactGroups(d);
+  const mark = d.logoUrl ?? KATER;
+  const a = (href: string, text: string) => `<a href="${esc(href)}" style="color:${INK};text-decoration:underline">${esc(text)}</a>`;
+  const network = (l: string) => {
+    const n = socialLink(l);
+    return n ? `${n.network} ${n.handle}` : shortLink(l);
+  };
+  const group = (title: string, items: string[]) =>
+    items.length
+      ? `<div style="font-family:${BODY};font-size:13px;line-height:18px;font-weight:bold;color:${MUTED};margin:22px 0 4px">${esc(title)}</div>
+      <div style="font-family:${BODY};font-size:17px;line-height:26px;color:${INK}">${items.join('<br>')}</div>`
+      : '';
+  const nameSize = d.name.length > 28 ? 22 : 28;
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${YELLOW}" style="background:${YELLOW};border-radius:14px">
+  <tr><td style="padding:24px 24px 20px">
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+      <td width="72" valign="middle"><img src="${esc(mark)}" width="72" height="72" alt="" style="display:block;width:72px;height:72px;border-radius:36px;background:${WHITE}"></td>
+      <td valign="middle" style="padding-left:16px">
+        <div style="font-family:${TITLE};font-weight:500;font-size:${nameSize}px;line-height:1.15;color:${INK};word-break:break-word">${esc(d.name)}</div>
+        ${d.kiez ? `<div style="font-family:${BODY};font-size:15px;line-height:20px;color:${INK};margin-top:4px">${esc(d.kiez)}</div>` : ''}
+      </td>
+    </tr></table>
+    ${group('Kontakt', [g.email ? a(`mailto:${g.email}`, g.email) : '', g.phone ? a(telLink(g.phone), g.phone) : ''].filter(Boolean))}
+    ${group(g.websites.length > 1 ? 'Webseiten' : 'Webseite', g.websites.map((l) => a(l, shortLink(l))))}
+    ${group('Soziale Netzwerke', g.social.map((l) => a(l, network(l))))}
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="right" style="margin-top:24px"><tr>
+      <td valign="middle" style="font-family:${BODY};font-size:15px;color:${INK};padding-right:8px">KiezCoins</td>
+      <td valign="middle"><img src="${KATER}" width="24" height="24" alt="" style="display:block;width:24px;height:24px;border-radius:12px"></td>
+      <td valign="middle" style="font-family:${BODY};font-size:13px;color:${INK};padding-left:8px">Digitale Visitenkarte</td>
+    </tr></table>
+  </td></tr>
+</table>`;
+}
+
+export function personMail(d: CardMailData, meeting: Meeting, copy?: PersonMailCopy): { subject: string; html: string; text: string } {
   const first = meeting.name?.split(' ')[0] ?? '';
   const whom = copy ? (copy.name ? `${copy.name} (${copy.to})` : copy.to) : '';
   const subject = copy ? `Kopie: Deine Digitale Visitenkarte an ${copy.name || copy.to}` : `Digitale Visitenkarte von ${d.name}`;
@@ -382,7 +422,6 @@ export function personMail(d: CardMailData, qr: QrMatrix, meeting: Meeting, copy
   const quoted = meeting.message
     ? p(`<div style="border-left:3px solid ${INK};padding:4px 0 4px 14px">${esc(meeting.message).replace(/\n/g, '<br>')}</div>`)
     : '';
-  const back = backHtml(d);
   const footer = copy
     ? 'Du hast Dir diese Kopie über KiezCoins gesendet.'
     : `${d.name} hat Dir diese Mail über KiezCoins gesendet. Antworten gehen direkt an ${d.name}. Deine Adresse haben wir nur für diese Mail genutzt und nicht gespeichert.`;
@@ -401,8 +440,7 @@ export function personMail(d: CardMailData, qr: QrMatrix, meeting: Meeting, copy
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:520px">
   ${p(`${esc(hello)}<br>${intro}${met ? `<br>${esc(met)}` : ''}`)}
   ${quoted}
-  <tr><td>${frontHtml(d, qr)}</td></tr>
-  ${back ? `<tr><td style="height:12px;line-height:12px;font-size:0">&nbsp;</td></tr><tr><td>${back}</td></tr>` : ''}
+  <tr><td>${digitalCardHtml(d)}</td></tr>
   <tr><td align="center" style="padding:28px 0 8px">
     <a href="${esc(d.url)}" style="display:inline-block;background:${INK};color:${YELLOW};font-family:${BODY};font-size:16px;line-height:20px;font-weight:bold;text-decoration:none;padding:13px 26px;border-radius:999px">Visitenkarte ansehen</a>
   </td></tr>
