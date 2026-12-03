@@ -535,6 +535,7 @@ ${leute.map((l) => `      <div class="person" tabindex="0"><svg class="ruf" view
           <li>${t('Nach der Installation {link}. So startet die App in der Sprache dieser Seite.', 'After installing, {link}. This way the app starts in the language of this page.').replace('{link}', `<a href="kiezcoins:///?sprache=${L}">${t('KiezCoins hier öffnen', 'open KiezCoins here')}</a>`)}</li>`}
           <li>${t('Für ein Update lädst Du die neue Datei hier herunter und installierst sie genauso. Deine Daten bleiben erhalten.', 'To update, download the new file here and install it the same way. Your data stays.')}</li>
         </ol>
+        <p class="klein">${t('Ohne Google-Dienste, etwa mit LineageOS, läuft KiezCoins genauso. Nur Push-Benachrichtigungen kommen über Google und brauchen dort microG. Sobald die App im Play Store ist, gibt es sie auch im Aurora Store.', 'Without Google services, for example on LineageOS, KiezCoins works just the same. Only push notifications go through Google and need microG there. Once the app is in the Play Store, you can also get it from the Aurora Store.')}</p>
       </div>
       ${ios(L)}
       <div class="card" id="browser">
@@ -651,7 +652,7 @@ ${L === 'de' || L === 'en' ? `<!-- Pille für den geschlossenen Test bei Google 
      iPhone über TestFlight steht da, wenn testflightUrl gesetzt ist, sonst ausgegraut „App Store (bald verfügbar)“. -->
 <a class="testen-schwebend" href="#download" tabindex="-1" aria-hidden="true" aria-haspopup="menu" aria-expanded="false" aria-controls="testen-fan"><span class="lang">${t('Testversion laden', 'Get the beta')}</span><span class="kurz">${t('Testen', 'Try it')}</span></a>
 <div class="testen-fan" id="testen-fan" role="menu" hidden>
-  <form method="post" action="${esc(config.functionUrl)}"><button type="submit" role="menuitem">${t('Android-App (APK)', 'Android app (APK)')}</button></form>
+  <form method="post" action="${esc(config.functionUrl)}"><button type="submit" role="menuitem"><span>${t('Android-App (APK)', 'Android app (APK)')}<small>${t('Auch ohne Google, Push dann mit microG', 'Also without Google, push then via microG')}</small></span></button></form>
   <a role="menuitem" href="${APP_URL}/${spracheParam(L)}">${t('Web-App im Browser', 'Web app in the browser')}</a>${config.testflightUrl ? `
   <a role="menuitem" href="${esc(config.testflightUrl)}">${t('iPhone über TestFlight', 'iPhone via TestFlight')}</a>` : `
   <span role="menuitem" aria-disabled="true" class="ist-bald">${t('App Store (bald verfügbar)', 'App Store (coming soon)')}</span>`}

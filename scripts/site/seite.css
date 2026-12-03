@@ -1096,6 +1096,9 @@ footer a { color: var(--muted); }
 .testen-fan { padding: 4px 6px; }
 
 .testen-fan [role="menuitem"]::after { content: ''; position: absolute; left: 10px; right: 10px; bottom: 0; border-bottom: 1px solid var(--line); }
+/* Zweite Zeile unter einem Eintrag, etwa der Hinweis zu microG unter der APK (Daria, 03.12.2026) */
+.testen-fan [role="menuitem"] > span { display: grid; gap: 2px; justify-items: center; }
+.testen-fan small { font: 400 13px/1.3 var(--sans); color: var(--muted); }
 /* Noch nicht verfügbar: ausgegraut, ohne Hover und Klick (Daria, 03.12.2026) */
 .testen-fan .ist-bald { color: var(--muted); opacity: .6; cursor: default; }
 @media (hover: hover) { .testen-fan [role="menuitem"]:not(.ist-bald):hover, .testen-fan-zu:hover { background: var(--surface); border-radius: 12px; } }
