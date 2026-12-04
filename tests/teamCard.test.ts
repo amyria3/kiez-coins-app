@@ -2,9 +2,10 @@ import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
 
 import { cardContact, isPersonSlug, personCardLinks, splitName, suggestPersonSlug } from '../src/data/teamCard.mjs';
-import { showcaseVcard } from '../src/data/vcard.mjs';
+import { contactCardForViewer, showcaseVcard } from '../src/data/vcard.mjs';
 
 const KEY = '0123456789abcdef';
+const SHARE_TOKEN = 'a'.repeat(64);
 
 describe('Visitenkarte pro Person', () => {
   it('schlägt den Vornamen als Kurznamen vor', () => {
@@ -47,6 +48,31 @@ describe('Visitenkarte pro Person', () => {
       links: ['https://li.example/mia', 'https://shop.example'],
     });
     assert.deepEqual(cardContact(shop, null), { email: shop.email, phone: shop.phone, links: shop.links });
+  });
+
+  it('lässt private Kontakte beim Speichern ohne Eigentümerzugriff oder Kartenschlüssel weg', () => {
+    const raw = {
+      name: 'Lindenhof Werkstatt', slug: 'lindenhof', address: 'Privatstraße 1', email: 'privat@example.de',
+      phone: '0176 123456', links: ['https://public.example', 'https://private.example'],
+      cardOnly: ['address', 'email', 'phone'], cardOnlyLinks: ['https://private.example'],
+      person: {
+        slug: 'mia', cardKey: '', name: 'Mia Muster', email: 'mia@example.de', phone: '0176 654321',
+        links: ['https://mia.example', 'https://private.example'], hidden: ['email', 'phone'], hiddenLinks: ['https://private.example'],
+      },
+    };
+    const publicCard = contactCardForViewer(raw);
+    assert.equal(publicCard.address, undefined);
+    assert.equal(publicCard.email, undefined);
+    assert.equal(publicCard.phone, undefined);
+    assert.deepEqual(publicCard.links, ['https://public.example']);
+    assert.equal(publicCard.person.email, undefined);
+    assert.equal(publicCard.person.phone, undefined);
+    assert.deepEqual(publicCard.person.links, ['https://mia.example']);
+    assert.equal(publicCard.person.cardKey, '');
+
+    assert.equal(contactCardForViewer({ ...raw, cardKey: KEY }).email, undefined);
+    assert.equal(contactCardForViewer({ ...raw, cardKey: SHARE_TOKEN }).email, raw.email);
+    assert.equal(contactCardForViewer(raw, true).person.email, raw.person.email);
   });
 
   it('teilt den Namen für die vCard', () => {

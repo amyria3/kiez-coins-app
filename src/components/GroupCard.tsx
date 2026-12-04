@@ -241,6 +241,8 @@ export type KinWays = {
   showcase?: Kin;
   group?: Kin;
   card?: Kin;
+  /** Personenkarte, die aus den Angaben dieses Schaufensters abgeleitet wird */
+  dependentCard?: Kin;
   /** Verwaltung des eigenen Objekts; der Name ist der des Objekts der Liste */
   manage: Kin;
 };
@@ -269,12 +271,13 @@ function WayText({ label, name }: { label: string; name?: string }) {
   );
 }
 
-export function kinWays({ kind, showcase, group, card, manage }: KinWays): IndexWay[] {
+export function kinWays({ kind, showcase, group, card, dependentCard, manage }: KinWays): IndexWay[] {
   const icon = (name: 'village' | 'business-card' | 'settings') => <Icon name={name} size={size.icon} color={color.text.primary} />;
   const ways: IndexWay[] = [];
   if (showcase) ways.push({ label: t('Dein {name} Schaufenster'), name: showcase.name, icon: icon('village'), onPress: showcase.onPress });
   if (group) ways.push({ label: t('Deine {name} Gruppe'), name: group.name, icon: <FeedSign />, onPress: group.onPress });
   if (card) ways.push({ label: t('Deine {name} Visitenkarte'), name: card.name, icon: icon('business-card'), onPress: card.onPress });
+  if (dependentCard) ways.push({ label: t('Abhängige Visitenkarte von {name}'), name: dependentCard.name, icon: icon('business-card'), onPress: dependentCard.onPress });
   ways.push({
     label:
       kind === 'showcase'

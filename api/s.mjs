@@ -1016,7 +1016,7 @@ async function ladePersonenkarte(key) {
       body: JSON.stringify({ p_key: key }),
     });
     const r = res.ok ? await res.json() : null;
-    return r && typeof r === 'object' && (r.card || r.moved_to || r.gone) ? r : null;
+    return r && typeof r === 'object' && (r.card || r.moved_to || r.gone || r.expired) ? r : null;
   } catch {
     return null;
   }
@@ -1063,6 +1063,10 @@ async function kartenlink(url, request, roh) {
   if (!key) return weiterZu(url, '/');
   const app = `${APP_URL}/k/${key}${via ? '?via=karte' : ''}`;
   const r = await ladePersonenkarte(key);
+  if (r?.expired) {
+    const publicPath = r.public_slug ? `/karte/${r.public_slug}` : r.showcase_slug ? `/s/${r.showcase_slug}/visitenkarte` : '/';
+    return weiterZu(url, publicPath);
+  }
   if (r?.moved_to) return weiterZu(url, `/s/${r.moved_to}/visitenkarte${via ? '?via=karte' : ''}`);
   if (!r?.card) {
     if (vcf) return new Response('Nicht gefunden', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });

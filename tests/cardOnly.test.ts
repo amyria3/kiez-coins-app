@@ -2,7 +2,7 @@ import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
 
 import { appVisitenkarte, vcard } from '../api/_visitenkarte.mjs';
-import { cardOnlyLinkList, cleanCardKey, withCardKey } from '../src/data/cardOnly.mjs';
+import { cardOnlyLinkList, cleanCardKey, isCardShareToken, withCardKey } from '../src/data/cardOnly.mjs';
 
 const KEY = '0123456789abcdef';
 
@@ -14,6 +14,8 @@ describe('Angaben nur auf der Visitenkarte', () => {
     assert.equal(cleanCardKey('abc'), undefined);
     assert.equal(cleanCardKey('0123456789abcdeg'), undefined);
     assert.equal(cleanCardKey(undefined), undefined);
+    assert.equal(isCardShareToken('a'.repeat(64)), true);
+    assert.equal(isCardShareToken(KEY), false);
   });
 
   it('hängt den Schlüssel an die Adresse', () => {

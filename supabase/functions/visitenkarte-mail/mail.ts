@@ -30,7 +30,7 @@ export type CardMailData = {
   logoUrl?: string;
   /** Schaufenster in der App mit „Folgen“: https://app.kiezcoins.de/schaufenster/<id>?folgen=1 */
   appUrl?: string;
-  /** Kleine Zeile neben dem Logo; ohne „SCHAUFENSTER“. Personenkarten tragen „VISITENKARTE“ (2026-12-03). */
+  /** Kleine Zeile neben dem Logo der Schaufensterkarte. */
   label?: string;
 };
 

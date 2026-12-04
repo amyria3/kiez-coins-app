@@ -93,7 +93,7 @@ export function personShell(person: TeamCardPerson): Showcase {
 export const withPerson = (s: Showcase, person: TeamCardPerson | null | undefined): Showcase => (person ? { ...s, person } : s);
 
 /** Antwort zu einem Kartenschlüssel, siehe loadTeamCardByKey */
-export type CardByKey = { person: TeamCardPerson; showcaseSlug: string | null } | { moved: string } | { gone: true };
+export type CardByKey = { person: TeamCardPerson; showcaseSlug: string | null } | { moved: string } | { gone: true } | { expired: true; publicSlug?: string; showcaseSlug?: string };
 
 /**
  * Personenkarte über ihren Schlüssel, auch ohne Anmeldung (public_team_card). `showcaseSlug` null: Karte ohne
@@ -105,10 +105,11 @@ export async function loadTeamCardByKey(key: string | undefined): Promise<CardBy
   if (!k) return null;
   const { data, error } = await supabase.rpc('public_team_card', { p_key: k });
   if (error || !data) return null;
-  const r = data as { card?: Row; moved_to?: string; gone?: boolean };
+  const r = data as { card?: Row; moved_to?: string; gone?: boolean; expired?: boolean; public_slug?: string; showcase_slug?: string };
   if (r.card) return { person: toPerson(r.card), showcaseSlug: r.card.showcase_slug ?? null };
   if (r.moved_to) return { moved: r.moved_to };
   if (r.gone) return { gone: true };
+  if (r.expired) return { expired: true, publicSlug: r.public_slug ?? undefined, showcaseSlug: r.showcase_slug ?? undefined };
   return null;
 }
 

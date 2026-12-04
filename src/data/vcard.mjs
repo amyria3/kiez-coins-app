@@ -3,7 +3,7 @@
 // (api/s.mjs, aus der Android- und iPhone-App). Reines JavaScript ohne Abhängigkeiten wie data/cardActions.mjs: Metro
 // lädt .mjs, die Vercel-Funktion importiert die Datei relativ, die Tests bündeln sie mit esbuild.
 
-import { withCardKey } from './cardOnly.mjs';
+import { isCardShareToken, withCardKey } from './cardOnly.mjs';
 import { serviceItems } from './digitalCard.mjs';
 import { cardContact, personCardLinks, splitName } from './teamCard.mjs';
 
@@ -50,6 +50,42 @@ export const contactDate = (now) =>
  * @param {string | null} [key]
  */
 export const cardLink = (slug, key) => withCardKey(`${SITE}/s/${slug}/visitenkarte`, key);
+
+/**
+ * Daten für „In Kontakte speichern“ begrenzen. Team und ein gültiger, befristeter Freigabeschlüssel dürfen private Angaben
+ * behalten. Alte dauerhafte Schlüssel erteilen keine Freigabe mehr. Ohne beides werden ausdrücklich nur für die Karte bestimmte Felder entfernt, ebenso persönliche
+ * Ausblendungen und der geheime Linkschlüssel. Die öffentlichen DB-Abfragen filtern ebenfalls; diese Schranke schützt
+ * zusätzlich, falls ein Aufrufer versehentlich ein privates Kartenobjekt übergibt.
+ * @template {Record<string, any>} T
+ * @param {T} card
+ * @param {boolean} owner
+ * @returns {T}
+ */
+export function contactCardForViewer(card, owner = false) {
+  if (owner || isCardShareToken(card.cardKey ?? card.card_key) || isCardShareToken(card.person?.cardKey)) return card;
+  const cardOnly = Array.isArray(card.cardOnly) ? card.cardOnly : [];
+  const privateLinks = new Set(Array.isArray(card.cardOnlyLinks) ? card.cardOnlyLinks : []);
+  const person = card.person
+    ? {
+        ...card.person,
+        cardKey: '',
+        email: card.person.hidden?.includes('email') ? undefined : card.person.email,
+        phone: card.person.hidden?.includes('phone') ? undefined : card.person.phone,
+        links: (card.person.links ?? []).filter((link) => !card.person.hiddenLinks?.includes(link)),
+      }
+    : card.person;
+  return {
+    ...card,
+    cardKey: undefined,
+    card_key: undefined,
+    address: cardOnly.includes('address') ? undefined : card.address,
+    email: cardOnly.includes('email') ? undefined : card.email,
+    phone: cardOnly.includes('phone') ? undefined : card.phone,
+    links: (card.links ?? []).filter((link) => !privateLinks.has(link)),
+    website: privateLinks.has(card.website) ? undefined : card.website,
+    person,
+  };
+}
 
 /**
  * vCard 3.0 des Schaufensters. Die Notiz beginnt mit dem Datum und, wenn angegeben, dem Ort der Begegnung, danach

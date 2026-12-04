@@ -86,8 +86,8 @@ function qrMatrix(value: string): QrMatrix {
  * (Migration 20261203000200). Fehler: input, email, auth, not_found, limit, mail
  */
 async function personCard(req: Request, input: Record<string, unknown>): Promise<Response> {
-  const cardKey = typeof input.k === 'string' && /^[0-9a-f]{16}$/.test(input.k) ? input.k : '';
-  if (!cardKey) return reply({ error: 'input' }, 400);
+  const token = typeof input.k === 'string' && /^[0-9a-f]{64}$/.test(input.k) ? input.k : '';
+  if (!token) return reply({ error: 'input' }, 400);
   const to = typeof input.to === 'string' ? input.to.trim() : '';
   if (!isEmail(to)) return reply({ error: 'email' }, 400);
   const url = Deno.env.get('SUPABASE_URL')!;
@@ -96,8 +96,11 @@ async function personCard(req: Request, input: Record<string, unknown>): Promise
   const { data: auth } = jwt ? await db.auth.getUser(jwt) : { data: { user: null } };
   const user = auth?.user;
   if (!user) return reply({ error: 'auth' }, 401);
-  const { data: c } = await db.from('team_cards').select('*').eq('card_key', cardKey).maybeSingle();
-  if (!c || c.user_id !== user.id) return reply({ error: 'not_found' }, 404);
+  const { data: grant } = await db.from('card_share_links').select('team_card_id, expires_at').eq('token', token).maybeSingle();
+  if (!grant?.team_card_id || new Date(grant.expires_at).getTime() <= Date.now()) return reply({ error: 'not_found' }, 404);
+  const { data: c } = await db.from('team_cards').select('*').eq('id', grant.team_card_id).maybeSingle();
+  if (!c || c.user_id !== user.id || !c.enabled) return reply({ error: 'not_found' }, 404);
+  const cardKey = token;
   // Konten ohne Mail haben eine erfundene Adresse (konto-ohne-mail): dann keine Kopie und kein „Antworten“
   const own = user.email && !user.email.endsWith('@ohne-mail.kiezcoins.de') && isEmail(user.email) ? user.email : '';
 
@@ -214,7 +217,7 @@ Deno.serve(async (req) => {
   const { data: s } = await db.rpc('public_showcase', { p_slug: slug });
   if (!s) return reply({ error: 'not_found' }, 404);
   // Angaben nur für die Karte (Daria, 2026-12-01): mit dem richtigen Schlüssel dazu
-  const cardKey = typeof input.k === 'string' && /^[0-9a-f]{16}$/.test(input.k) ? input.k : '';
+  const cardKey = typeof input.k === 'string' && /^[0-9a-f]{64}$/.test(input.k) ? input.k : '';
   if (cardKey) {
     const { data: extra } = await db.rpc('showcase_card_fields', { p_slug: slug, p_key: cardKey });
     if (extra) Object.assign(s, extra);
@@ -275,7 +278,7 @@ Deno.serve(async (req) => {
     openingHours: s.opening_hours || undefined,
     services: s.services || undefined,
     links: links.filter((l) => /^https:\/\//i.test(l)),
-    url: `${SITE}/s/${s.slug}`,
+    url: `${SITE}/s/${s.slug}${cardKey ? `/visitenkarte?k=${cardKey}` : ''}`,
     logoUrl: foto(url, s.logo_path),
     // Folgen in der App wie auf der öffentlichen Seite (api/s.mjs); ohne Konto über das Onboarding und zurück
     appUrl: `https://app.kiezcoins.de/schaufenster/${encodeURIComponent(s.id)}?folgen=1`,

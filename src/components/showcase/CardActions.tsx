@@ -1,19 +1,20 @@
 import { useEffect, useRef, useState } from 'react';
-import { Linking, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Alert, Linking, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { useRouter } from 'expo-router';
 
 import { CARD_ACTION_LABELS, cardActionTemplate, cardFan, type CardOrigin, type CardViewer } from '../../data/cardActions.mjs';
 import { visibleEmail } from '../../data/auth';
 import { WEB_APP_URL } from '../../data/groups';
-import { cardLinks, sendCardMail, sendPersonCardMail, type PersonMailResult, type Showcase } from '../../data/showcase';
+import { cardLinks, createCardShareToken, privateCardLinks, sendCardMail, sendPersonCardMail, type PersonMailResult, type Showcase } from '../../data/showcase';
 import { countShowcaseVisit, sendContactToShowcase, type ContactResult } from '../../data/showcaseCard';
 import { useStore } from '../../data/store';
 import { t } from '../../data/texts';
-import { showcaseVcard } from '../../data/vcard.mjs';
+import { contactCardForViewer, showcaseVcard } from '../../data/vcard.mjs';
 import { contactFileName, contactVcard } from '../../lib/contactCard';
 import { saveVcard } from '../../lib/saveVcard';
 import { shareLink } from '../../lib/share';
+import { shareVcard } from '../../lib/shareVcard';
 import { themed, color, space, text, withAlpha } from '../../theme/tokens';
 import { usePageGutter } from '../../theme/layout';
 import { TAB_BAR_HEIGHT, tabBarBottom, useTabBarWidth } from '../TabBar';
@@ -93,27 +94,50 @@ function useCardFanItems({ fan, showcase: s, viewer, origin, canBefriend, follow
   const { main, items } = cardFan({ viewer, origin, hasContactMail, canBefriend, following, standalone: !!s.standalone });
   const list = items.filter((id) => !blocked(id));
   const cardName = s.person ? s.person.name : s.name;
-  const { link } = cardLinks(s);
+  const linksForShare = async () => viewer === 'team' ? privateCardLinks(s, await createCardShareToken(s)) : cardLinks(s);
   const label = (id: (typeof list)[number]) =>
     id === 'shareApps'
       ? t(CARD_ACTION_LABELS.shareApps)
       : id === 'mail' && s.person
         ? t(CARD_ACTION_LABELS.mailPerson)
         : t(cardActionTemplate(id, { viewer, origin }), { name: s.name });
-  const share = () => shareLink({ title: t('Digitale Visitenkarte von {name}', { name: cardName }), text: t('Digitale Visitenkarte von {name}', { name: cardName }), url: link });
+  const share = async () => {
+    try {
+      const current = await linksForShare();
+      await shareLink({ title: t('Digitale Visitenkarte von {name}', { name: cardName }), text: t('Digitale Visitenkarte von {name}', { name: cardName }), url: current.link });
+    } catch (error) {
+      Alert.alert(t('Teilen nicht möglich'), error instanceof Error ? error.message : t('Der private Link konnte nicht erstellt werden.'));
+    }
+  };
   const run = (id: (typeof list)[number] | typeof main) => {
     switch (id) {
       case 'share':
-      case 'shareApps':
         return share();
+      case 'shareApps':
+        // Apps erhalten eine echte Kontaktdatei. Bei Teamansicht wird vorher serverseitig geprüft, ob die Person
+        // Eigentümer:in der Karte ist. Der Link in der Datei bleibt öffentlich und enthält keinen Freigabeschlüssel.
+        return (async () => {
+          try {
+            if (viewer === 'team') await createCardShareToken(s);
+            const card = contactCardForViewer(s, viewer === 'team');
+            const safeLink = { ...card, cardKey: undefined, card_key: undefined, person: card.person ? { ...card.person, cardKey: '' } : undefined };
+            await shareVcard(
+              showcaseVcard(safeLink),
+              `${s.person ? `${s.person.slug}-` : ''}${cardName.replace(/[^a-zA-Z0-9._-]/g, '-')}.vcf`,
+              t('Digitale Visitenkarte von {name}', { name: cardName }),
+            );
+          } catch (error) {
+            Alert.alert(t('Teilen nicht möglich'), error instanceof Error ? error.message : t('Die Kontaktdatei konnte nicht geteilt werden.'));
+          }
+        })();
       case 'copyLink':
-        Clipboard.setStringAsync(link).then(() => {
+        linksForShare().then((current) => Clipboard.setStringAsync(current.link)).then(() => {
           fan.setCopied(true);
           setTimeout(() => fan.setCopied(false), 1500);
-        });
+        }).catch((error) => Alert.alert(t('Link nicht verfügbar'), error instanceof Error ? error.message : t('Der private Link konnte nicht erstellt werden.')));
         return;
       case 'saveContact':
-        if (Platform.OS !== 'web') return void Linking.openURL(cardLinks(s).vcf).catch(() => {});
+        if (Platform.OS !== 'web') return void linksForShare().then((current) => Linking.openURL(current.vcf)).catch(() => {});
         return fan.setPanel('saveContact');
       case 'follow':
         return onFollow?.();
@@ -193,7 +217,20 @@ export function CardFanInline({ always = false, ...props }: FanProps & { always?
 /** Was die gewählte Option des Fächers aufklappt, als Kasten im Fan. Ohne gewählte Option `null`. */
 function useCardPanel({ fan, showcase: s, viewer, origin }: Omit<FanProps, 'canBefriend' | 'following' | 'busy'>): FanPanel | null {
   const hasContactMail = isEmail(s.email ?? '') || !!s.contactMail;
-  const { codeLink } = cardLinks(s);
+  const [codeLink, setCodeLink] = useState(cardLinks(s).codeLink);
+  useEffect(() => {
+    let active = true;
+    if (fan.panel !== 'qr' || viewer !== 'team') {
+      if (fan.panel === 'qr') setCodeLink(cardLinks(s).codeLink);
+      return () => { active = false; };
+    }
+    createCardShareToken(s).then((token) => {
+      if (active) setCodeLink(privateCardLinks(s, token).codeLink);
+    }).catch((error) => {
+      if (active) Alert.alert(t('QR-Code nicht verfügbar'), error instanceof Error ? error.message : t('Der private Link konnte nicht erstellt werden.'));
+    });
+    return () => { active = false; };
+  }, [fan.panel, viewer, s]);
   const close = () => fan.setPanel(null);
   const label = (id: Panel) => (id === 'mail' && s.person ? t(CARD_ACTION_LABELS.mailPerson) : t(cardActionTemplate(id, { viewer, origin }), { name: s.name }));
   // Mail: Nach dem Senden klappt das Formular zu und die Bestätigung bleibt im Kasten stehen
@@ -209,6 +246,7 @@ function useCardPanel({ fan, showcase: s, viewer, origin }: Omit<FanProps, 'canB
                 ? t('Die andere Person scannt den QR-Code mit der Kamera. Sie speichert Eure Digitale Visitenkarte und kann Euch ihren Kontakt senden.')
                 : t('Mit der Kamera scannen, um die Digitale Visitenkarte zu öffnen.')}
             </Text>
+            {viewer === 'team' ? <Notice message={t('Dieser private QR-Code ist 24 Stunden gültig. Danach öffnet er nur noch die öffentliche Visitenkarte.')} /> : null}
             <InviteQr value={codeLink} label={t('QR-Code zur Digitalen Visitenkarte')} />
             {/* Ohne „Schließen“: Das X oben im Kasten schließt (Daria, 02.12.2026) */}
           </View>
@@ -216,12 +254,12 @@ function useCardPanel({ fan, showcase: s, viewer, origin }: Omit<FanProps, 'canB
       case 'addContact':
         return <ManualContact showcase={s} onCancel={close} />;
       case 'saveContact':
-        return <SaveContact showcase={s} met={origin === 'card' && viewer !== 'team'} onCancel={close} />;
+        return <SaveContact showcase={s} owner={viewer === 'team'} getPrivateKey={viewer === 'team' ? async () => createCardShareToken(s) : undefined} met={origin === 'card' && viewer !== 'team'} onCancel={close} />;
       case 'message':
         return <MessageForm showcase={s} met={origin === 'card'} onCancel={close} />;
       case 'mail':
       case 'mailSelf':
-        if (s.person) return <PersonMailForm cardKey={s.person.cardKey} onCancel={close} />;
+        if (s.person) return <PersonMailForm showcase={s} onCancel={close} />;
         return (
           <CardMailButton
             showcase={s}
@@ -233,6 +271,7 @@ function useCardPanel({ fan, showcase: s, viewer, origin }: Omit<FanProps, 'canB
             onCancel={close}
             team={fan.panel === 'mail'}
             self={fan.panel === 'mailSelf'}
+            getPrivateKey={viewer === 'team' ? async () => createCardShareToken(s) : undefined}
           />
         );
       default:
@@ -335,7 +374,7 @@ const PERSON_MAIL_MESSAGES: Record<Exclude<PersonMailResult, 'ok' | 'copy_failed
  * braucht keine zweite Erinnerung. Ohne Mail im Konto fehlt das Häkchen. Die Mail enthält die ganze Karte, wie jede
  * Visitenkarten-Mail; wer sie über einen Teilen-Weg bekommt, sieht auch ausgeblendete Angaben (Regel-Doc K4).
  */
-function PersonMailForm({ cardKey, onCancel }: { cardKey: string; onCancel: () => void }) {
+function PersonMailForm({ showcase, onCancel }: { showcase: Showcase; onCancel: () => void }) {
   const { profile } = useStore();
   const own = visibleEmail(profile.email);
   const [name, setName] = useState('');
@@ -350,7 +389,13 @@ function PersonMailForm({ cardKey, onCancel }: { cardKey: string; onCancel: () =
     setBusy(true);
     setResult(null);
     const withCopy = copy && !!own;
-    const r = await sendPersonCardMail(cardKey, to, { name, place, message }, withCopy);
+    let r: PersonMailResult;
+    try {
+      const token = await createCardShareToken(showcase);
+      r = await sendPersonCardMail(token, to, { name, place, message }, withCopy);
+    } catch {
+      r = 'error';
+    }
     setBusy(false);
     if (r === 'ok' || r === 'copy_failed') {
       const done = t('Deine Visitenkarte ist unterwegs an {to}.', { to: to.trim() });
@@ -428,7 +473,13 @@ function ManualContact({ showcase, onCancel }: { showcase: Showcase; onCancel: (
     let ok = true;
     if (mailNow) {
       // Name und Ort auch in die Mail: Anrede und Ort der Begegnung, wie bei „Nur per Mail schicken“ (2026-11-24)
-      const r = await sendCardMail(showcase.slug, email, undefined, { name, place, message }, undefined, showcase.cardKey);
+      let r: Awaited<ReturnType<typeof sendCardMail>>;
+      try {
+        const token = await createCardShareToken(showcase);
+        r = await sendCardMail(showcase.slug, email, undefined, { name, place, message }, undefined, token);
+      } catch {
+        r = 'error';
+      }
       ok = r === 'ok';
       message = ok
         ? t('Der Kontakt ist gespeichert. Die Digitale Visitenkarte ist unterwegs an {to}.', { to: email.trim() })
@@ -486,16 +537,29 @@ function ManualContact({ showcase, onCancel }: { showcase: Showcase; onCancel: (
  * „In Kontakte speichern“ im Browser (2026-11-23): Notiz und, nach dem QR-Code der Karte, der Ort der Begegnung kommen
  * in die vCard des Schaufensters (data/vcard.mjs). Die Datei entsteht auf dem Gerät, KiezCoins speichert nichts davon.
  */
-function SaveContact({ showcase: s, met, onCancel }: { showcase: Showcase; met: boolean; onCancel: () => void }) {
+function SaveContact({ showcase: s, owner, getPrivateKey, met, onCancel }: { showcase: Showcase; owner: boolean; getPrivateKey?: () => Promise<string>; met: boolean; onCancel: () => void }) {
   const [place, setPlace] = useState('');
   const [note, setNote] = useState('');
   const [done, setDone] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
 
-  const save = () => {
-    saveVcard(showcaseVcard(s, { place, note }), s.person ? `${s.standalone ? 'karte' : s.slug}-${s.person.slug}.vcf` : `${s.slug}.vcf`);
-    // Gezählt wird beim Schaufenster; eine Karte ohne Schaufenster zählt nichts
-    if (!s.standalone) countShowcaseVisit(s.slug, 'save');
-    setDone(true);
+  const save = async () => {
+    setBusy(true);
+    setError('');
+    try {
+      if (getPrivateKey) await getPrivateKey();
+      const card = contactCardForViewer(s, owner);
+      const safeLink = { ...card, cardKey: undefined, card_key: undefined, person: card.person ? { ...card.person, cardKey: '' } : undefined };
+      saveVcard(showcaseVcard(safeLink, { place, note }), s.person ? `${s.standalone ? 'karte' : s.slug}-${s.person.slug}.vcf` : `${s.slug}.vcf`);
+      // Gezählt wird beim Schaufenster; eine Karte ohne Schaufenster zählt nichts
+      if (!s.standalone) countShowcaseVisit(s.slug, 'save');
+      setDone(true);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : t('Der Kontakt konnte nicht gespeichert werden.'));
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -503,8 +567,9 @@ function SaveContact({ showcase: s, met, onCancel }: { showcase: Showcase; met: 
       <Text style={styles.body}>{t(met ? 'Ort und Notiz werden im Kontakt gespeichert.' : 'Die Notiz wird im Kontakt gespeichert.')}</Text>
       {met ? <PlaceField value={place} onChange={setPlace} autoFocus /> : null}
       <TextField label="Notiz für Dich" value={note} onChangeText={setNote} multiline maxLength={500} helperText="Optional" autoFocus={!met} />
-      <Button label="Kontakt sichern" onPress={save} />
+      <Button label="Kontakt sichern" busy={busy} onPress={save} />
       <Button label="Abbrechen" variant="ghost" onPress={onCancel} />
+      {error ? <Notice variant="warning" message={error} onClose={() => setError('')} /> : null}
       <Text style={styles.meta}>
         {t(met ? 'Das Datum wird automatisch ergänzt. Ort und Notiz stehen nur in Deinem Adressbuch.' : 'Das Datum wird automatisch ergänzt. Die Notiz steht nur in Deinem Adressbuch.')}
       </Text>

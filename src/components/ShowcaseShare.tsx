@@ -97,6 +97,7 @@ export function CardMailButton({
   onOpenChange,
   team = false,
   self = false,
+  getPrivateKey,
   intro,
   inBox = false,
   onCancel,
@@ -121,6 +122,8 @@ export function CardMailButton({
    * Karte selbst. Ein Feld „Deine Mail-Adresse“, bei Angemeldeten aus dem Profil; kein Vorname.
    */
   self?: boolean;
+  /** Erstellt beim Senden eine befristete Freigabe, nachdem der Aufrufer die Eigentümerrolle geprüft hat. */
+  getPrivateKey?: () => Promise<string>;
   /**
    * Steht schon im Kasten seines Knopfs (Fan der Visitenkarte, Daria, 02.12.2026): ohne eigenen Knopf und ohne grauen
    * Rahmen. „Abbrechen“ und das Schließen der Bestätigung klappen über `onCancel` den Kasten zu.
@@ -173,7 +176,15 @@ export function CardMailButton({
     setResult(null);
     if (!(await repeat.check(to))) return;
     setBusy(true);
-    const r = await sendCardMail(showcase.slug, to, team || self ? undefined : from, team ? { name, place, message } : undefined, self, showcase.cardKey);
+    let key: string | undefined;
+    try {
+      key = await getPrivateKey?.();
+    } catch (error) {
+      setBusy(false);
+      setResult({ ok: false, message: error instanceof Error ? error.message : t('Der private Link konnte nicht erstellt werden.') });
+      return;
+    }
+    const r = await sendCardMail(showcase.slug, to, team || self ? undefined : from, team ? { name, place, message } : undefined, self, key);
     setBusy(false);
     if (r === 'ok') {
       // Erfolg (Daria, 2026-11-23: „Where is success message?“): Das Formular klappt zu, die Meldung steht direkt unter
