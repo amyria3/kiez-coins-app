@@ -24,7 +24,9 @@ import {
   hasDigitalCard,
   answerRequest,
   cardLinks,
+  createCardShareToken,
   loadShowcase,
+  privateCardLinks,
   openRequests,
   setShowcasePoster,
   showcaseInviteLink,
@@ -361,6 +363,7 @@ function EditShowcase() {
               reach={reach.contact}
               limitedReach={limitedReach}
               note={note}
+              publicLabel={field === 'address' ? 'Deine Adresse' : field === 'email' ? 'Deine E-Mail-Adresse' : field === 'phone' ? 'Deine Telefonnummer' : undefined}
               reveal={focusedField === field}
               onChange={(on) => setCardOnly((all) => (on ? [...all.filter((f) => f !== field), field] : all.filter((f) => f !== field)))}
             />
@@ -741,7 +744,11 @@ function EditShowcase() {
       ) : null}
       {area === 'nfc' && hasDigitalCard(showcase) ? (
         <FieldGroup heading label="Digitale Visitenkarte">
-          <NfcSticker link={cardLinks(showcase).codeLink} ready={!!showcase.cardKey} />
+          <NfcSticker
+            link={cardLinks(showcase).codeLink}
+            getLink={async () => privateCardLinks(showcase, await createCardShareToken(showcase)).codeLink}
+            ready={!!showcase.cardKey}
+          />
         </FieldGroup>
       ) : null}
 

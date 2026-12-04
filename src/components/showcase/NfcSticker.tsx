@@ -37,7 +37,7 @@ const STICKER_MESSAGES: Record<Exclude<StickerResult, 'cancel' | 'unsupported'>,
  * Ohne Schlüssel (`ready` false, etwa vor Migration 20261201000700) gibt es weder Knopf noch Link: Ein Sticker bleibt
  * lange hängen, und ohne Schlüssel fehlten darauf die Angaben, die nur auf der Karte stehen.
  */
-export function NfcSticker({ link, ready }: { link: string; ready: boolean }) {
+export function NfcSticker({ link, getLink, ready }: { link: string; getLink?: () => Promise<string>; ready: boolean }) {
   const [copied, setCopied] = useState(false);
   const [writable, setWritable] = useState<boolean | undefined>(undefined);
   const [waiting, setWaiting] = useState(false);
@@ -49,14 +49,26 @@ export function NfcSticker({ link, ready }: { link: string; ready: boolean }) {
     };
   }, []);
   const copy = async () => {
-    await Clipboard.setStringAsync(link);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1500);
+    try {
+      await Clipboard.setStringAsync(getLink ? await getLink() : link);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch {
+      setResult('error');
+    }
   };
   const write = async () => {
     setResult(null);
     setWaiting(true);
-    const r = await writeSticker(link, {
+    let target = link;
+    try {
+      if (getLink) target = await getLink();
+    } catch {
+      setWaiting(false);
+      setResult('error');
+      return;
+    }
+    const r = await writeSticker(target, {
       hold: t('Halte die Oberkante Deines iPhones an den Sticker.'),
       done: t('Der Sticker ist beschrieben.'),
       failed: t('Das hat nicht geklappt.'),
@@ -72,7 +84,7 @@ export function NfcSticker({ link, ready }: { link: string; ready: boolean }) {
   if (writable === undefined) return null;
   return (
     <View style={styles.list}>
-      <Text style={styles.body}>{t('Ein NFC-Sticker öffnet diese Digitale Visitenkarte, sobald jemand ein Handy daranhält. Ein Sticker gehört zu genau einer Karte.')}</Text>
+      <Text style={styles.body}>{t('Ein NFC-Sticker öffnet diese Digitale Visitenkarte, sobald jemand ein Handy daranhält. Der private Link auf dem Sticker ist 24 Stunden gültig; danach führt er nur noch zur öffentlichen Karte. Für eine neue private Freigabe musst Du den Sticker erneut beschreiben.')}</Text>
       {!ready ? (
         <Notice variant="warning" message={t('Den Link für Sticker gibt es noch nicht, unserer Datenbank fehlt dafür ein Schritt. Das liegt bei uns, nicht an Dir.')} />
       ) : writable ? (

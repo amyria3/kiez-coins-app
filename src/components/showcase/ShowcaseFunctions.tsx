@@ -153,6 +153,7 @@ export function ShowcaseFunctions({ showcase: s, onOpenInvite, onChanged }: { sh
   // Follower:innen mitkommen (X2), aber nur, wenn es welche außerhalb der Gruppe gibt.
   const [pending, setPending] = useState<{ next: Visibility; count: number } | null>(null);
   const [levelError, setLevelError] = useState<string | null>(null);
+  const [confirmPublic, setConfirmPublic] = useState(false);
   const applyVisibility = async (next: Visibility, keep: boolean) => {
     const before = visibility;
     setPending(null);
@@ -168,13 +169,28 @@ export function ShowcaseFunctions({ showcase: s, onOpenInvite, onChanged }: { sh
     // Danach erscheinen oder verschwinden Abschnitte; die Zeile bleibt unter dem Finger (Daria, 2026-11-25)
     holdInView(visibilityRow.current, onChanged);
   };
-  const chooseVisibility = async (next: Visibility) => {
-    if (next === visibility) return;
+  const changeVisibility = async (next: Visibility) => {
     if (visibility === 'public') {
       const count = await loadOutsideFollowers(s.id);
       if (count > 0) return setPending({ next, count });
     }
     applyVisibility(next, true);
+  };
+  const sensitiveFields = [
+    ['address', s.address],
+    ['email', s.email],
+    ['phone', s.phone],
+  ] as const;
+  const hasPublicContactToReview = sensitiveFields.some(
+    ([field, value]) => !!value?.trim() && (!s.cardReady || !s.cardOnly.includes(field)),
+  );
+  const chooseVisibility = (next: Visibility) => {
+    if (next === visibility) return;
+    if (next === 'public' && hasPublicContactToReview) {
+      setConfirmPublic(true);
+      return;
+    }
+    changeVisibility(next);
   };
   const toggle = (key: keyof Functions, on: boolean) =>
     fn && attempt(() => setFn({ ...fn, [key]: on }), () => setFn((cur) => (cur ? { ...cur, [key]: !on } : cur)), () => setShowcaseFunction(s.id, key, on));
@@ -318,6 +334,22 @@ export function ShowcaseFunctions({ showcase: s, onOpenInvite, onChanged }: { sh
               <Button label="Mitnehmen" onPress={() => applyVisibility(pending.next, true)} />
               <Button label="Nicht mitnehmen" variant="secondary" onPress={() => applyVisibility(pending.next, false)} />
               <Button label="Abbrechen" variant="ghost" onPress={() => setPending(null)} />
+            </View>
+          ) : null}
+          {confirmPublic ? (
+            <View style={styles.list}>
+              <Notice
+                variant="warning"
+                message="Mit „Demokratisch“ werden Deine nicht verborgene Adresse, E-Mail-Adresse und Telefonnummer auf der öffentlichen Webseite sichtbar. Suchmaschinen können sie erfassen und langfristig in Suchergebnissen anzeigen. Prüfe bitte, ob Du diese Angaben wirklich im Web freigeben willst."
+              />
+              <Button
+                label="Schaufenster mit diesen Angaben veröffentlichen"
+                onPress={() => {
+                  setConfirmPublic(false);
+                  changeVisibility('public');
+                }}
+              />
+              <Button label="Abbrechen" variant="secondary" onPress={() => setConfirmPublic(false)} />
             </View>
           ) : null}
           {levelError ? <Notice variant="warning" message={levelError} onClose={() => setLevelError(null)} /> : null}

@@ -24,7 +24,7 @@ import { useLook } from '../../theme/look';
  * Eine Karte: eine eigene Personenkarte (`person`, mit dem Schaufenster ihrer Gruppe als Rahmen, wenn es eines gibt)
  * oder die eigene Karte eines Schaufensters, das Du mit pflegst (Regel-Doc O1 und S12, Daria, 02.12.2026).
  */
-type Entry = { person?: TeamCardPerson; showcase?: Showcase };
+type Entry = { person?: TeamCardPerson; showcase?: Showcase; dependentPerson?: TeamCardPerson };
 const entryId = (e: Entry) => e.person?.id ?? e.showcase?.id ?? '';
 const entryName = (e: Entry) => e.person?.name ?? e.showcase?.name ?? '';
 const entryOn = (e: Entry) => (e.person ? e.person.enabled : true);
@@ -60,10 +60,15 @@ export default function CardList() {
   const cards: Entry[] | null =
     own === undefined || !showcases
       ? null
-      : [
-          ...(Array.isArray(own) ? own.map((p) => ({ person: p, showcase: showcases.find((s) => s.id === p.showcaseId) })) : []),
-          ...showcases.filter((s) => s.switches.karte !== false).map((s) => ({ showcase: s })),
-        ];
+      : (() => {
+          const listedShowcases = showcases.filter((s) => s.switches.karte !== false);
+          const dependent = (s: Showcase) => Array.isArray(own) ? own.find((p) => p.fromShowcase && p.showcaseId === s.id) : undefined;
+          const dependentIds = new Set(listedShowcases.map(dependent).filter((p): p is TeamCardPerson => !!p).map((p) => p.id));
+          return [
+            ...(Array.isArray(own) ? own.filter((p) => !dependentIds.has(p.id)).map((p) => ({ person: p, showcase: showcases.find((s) => s.id === p.showcaseId) })) : []),
+            ...listedShowcases.map((s) => ({ showcase: s, dependentPerson: dependent(s) })),
+          ];
+        })();
   const groupOf = (e: Entry) => groups.find((g) => g.id === (e.person ? e.person.groupId : e.showcase?.groupId));
 
   const { wideNav } = useDesktop();
@@ -76,6 +81,7 @@ export default function CardList() {
     e.person
       ? router.push({ pathname: '/visitenkarten/[id]', params: { id: e.person.id } })
       : router.push({ pathname: '/schaufenster/[id]/visitenkarte', params: { id: e.showcase!.slug } });
+  const openDependent = (person: TeamCardPerson) => router.push({ pathname: '/visitenkarten/[id]', params: { id: person.id } });
   // Die Karte des Schaufensters pflegt man im Schaufenster selbst (Daria, 02.12.2026)
   const manageEntry = (e: Entry) => {
     if (e.person) return router.push({ pathname: '/visitenkarten/[id]', params: { id: e.person.id, bearbeiten: '1' } });
@@ -122,7 +128,7 @@ export default function CardList() {
           noun="Visitenkarte"
           actions={create}
           items={cards.map((e) => ({ id: entryId(e), name: entryName(e) }))}
-          picked={picked || entryId(cards[0])}
+          picked={cards.some((e) => entryId(e) === picked) ? picked : entryId(cards[0])}
           onPick={setPicked}
           onOpen={(id) => { const e = cards.find((x) => entryId(x) === id); if (e) open(e); }}
           facts={(at) => [
@@ -141,6 +147,7 @@ export default function CardList() {
               showcase: sc ? { name: sc.name, onPress: () => router.push({ pathname: '/schaufenster/[id]', params: { id: sc.id } }) } : undefined,
               group: g ? { name: g.name, onPress: () => router.dismissTo(feedHref({ gruppe: g.id })) } : undefined,
               card: { name, onPress: () => open(e) },
+              dependentCard: e.dependentPerson ? { name: e.dependentPerson.name, onPress: () => openDependent(e.dependentPerson!) } : undefined,
               manage: { name, onPress: () => manageEntry(e) },
             });
           }}
@@ -154,7 +161,7 @@ export default function CardList() {
                 key={entryId(e)}
                 index={i}
                 name={entryName(e)}
-                meta={[e.person?.role, e.person ? (e.showcase ? t('bei {name}', { name: e.showcase.name }) : bezug(e)) : t('Karte des Schaufensters'), entryStatus(e)]
+                meta={[e.person?.role, e.person ? (e.showcase ? t('bei {name}', { name: e.showcase.name }) : bezug(e)) : t('Karte des Schaufensters'), e.dependentPerson ? t('mit abhängiger Visitenkarte von {name}', { name: e.dependentPerson.name }) : '', entryStatus(e)]
                   .filter(Boolean)
                   .join(' · ')}
                 side={<ShowcaseLogo image={e.person?.photo ?? e.showcase?.logo} size={40} />}
@@ -164,6 +171,7 @@ export default function CardList() {
                   <>
                     <BadgeButton small label="Ansehen" icon="business-card" onPress={() => open(e)} />
                     <BadgeButton small label="Visitenkarte verwalten" icon="settings" onPress={() => manageEntry(e)} />
+                    {e.dependentPerson ? <BadgeButton small label="Abhängige Visitenkarte ansehen" icon="business-card" onPress={() => openDependent(e.dependentPerson!)} /> : null}
                   </>
                 }
               />

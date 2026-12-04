@@ -60,6 +60,11 @@ export default function KeyCard() {
   if (found && 'moved' in found) {
     return <Redirect href={{ pathname: '/s/[slug]/visitenkarte', params: { slug: found.moved, ...keep } }} />;
   }
+  if (found && 'expired' in found) {
+    if (found.publicSlug) return <Redirect href={{ pathname: '/karte/[slug]', params: { slug: found.publicSlug } }} />;
+    if (found.showcaseSlug) return <Redirect href={{ pathname: '/s/[slug]/visitenkarte', params: { slug: found.showcaseSlug } }} />;
+    return <Redirect href="/" />;
+  }
   if (!found || 'gone' in found) return frame(<Notice message={t('Diese Karte gibt es nicht mehr.')} />);
   if (found.showcaseSlug) {
     return <Redirect href={{ pathname: '/s/[slug]/[person]', params: { slug: found.showcaseSlug, person: found.person.slug, k: key!, ...keep } }} />;

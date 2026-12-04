@@ -644,13 +644,38 @@ export async function addCardFields(showcase: Showcase, key: string | undefined)
  * nur auf der Karte stehen.
  */
 export function cardLinks(s: Pick<Showcase, 'slug' | 'cardKey' | 'person'>): { link: string; codeLink: string; vcf: string } {
-  // Personenkarte: eigene Adresse mit eigenem Schlüssel (data/teamCard.mjs)
-  if (s.person) return personCardLinks(s.person);
+  // Ohne ausdrücklich erzeugten 24-Stunden-Schlüssel enthalten Standardlinks nur öffentliche Angaben.
+  if (s.person) return personCardLinks({ ...s.person, cardKey: '' });
   const base = `${showcasePublicLink(s.slug)}/visitenkarte`;
   return {
-    link: withCardKey(base, s.cardKey),
-    codeLink: withCardKey(`${base}?via=karte`, s.cardKey),
-    vcf: withCardKey(`${showcasePublicLink(s.slug)}/kontakt.vcf`, s.cardKey),
+    link: base,
+    codeLink: `${base}?via=karte`,
+    vcf: `${showcasePublicLink(s.slug)}/kontakt.vcf`,
+  };
+}
+
+/** Erstellt eine private 24-Stunden-Freigabe. Alte dauerhafte Kartenschlüssel werden nicht mehr geteilt. */
+export async function createCardShareToken(s: Pick<Showcase, 'id' | 'slug' | 'person'>): Promise<string> {
+  const { data, error } = await supabase.rpc('create_card_share_link', {
+    p_card: s.person?.id ?? null,
+    p_showcase: s.person ? null : s.id,
+  });
+  if (error || typeof (data as { token?: unknown } | null)?.token !== 'string') {
+    throw new Error(error?.message ?? 'Der private Kartenlink ließ sich nicht erstellen.');
+  }
+  const token = cleanCardKey((data as { token: string }).token);
+  if (!token || token.length !== 64) throw new Error('Der private Kartenlink ist ungültig.');
+  return token;
+}
+
+/** URLs mit einem gerade erzeugten privaten 24-Stunden-Schlüssel. */
+export function privateCardLinks(s: Pick<Showcase, 'slug' | 'person'>, token: string) {
+  if (s.person) return personCardLinks({ ...s.person, cardKey: token });
+  const base = `${showcasePublicLink(s.slug)}/visitenkarte`;
+  return {
+    link: withCardKey(base, token),
+    codeLink: withCardKey(`${base}?via=karte`, token),
+    vcf: withCardKey(`${showcasePublicLink(s.slug)}/kontakt.vcf`, token),
   };
 }
 
