@@ -1274,7 +1274,7 @@ export async function searchShowcases(query: string): Promise<ShowcaseHit[]> {
   return ((data ?? []) as HitRow[]).map(toHit);
 }
 
-export type CardMailResult = 'ok' | 'email' | 'name' | 'limit' | 'not_found' | 'error';
+export type CardMailResult = 'ok' | 'email' | 'name' | 'limit' | 'not_found' | 'off' | 'error';
 
 /**
  * Visitenkarte per Mail aus der App (Daria, 2026-11-17: „auch hier schon … per Mail zeigen“). Dieselbe Edge Function
@@ -1303,13 +1303,13 @@ export async function sendCardMail(
     // Bei 4xx steckt die Antwort im Fehler (FunctionsHttpError.context)
     const body = data ?? (await (error as { context?: Response } | null)?.context?.json?.().catch(() => null));
     const code = body?.error;
-    return code === 'email' || code === 'name' || code === 'limit' || code === 'not_found' ? code : 'error';
+    return code === 'email' || code === 'name' || code === 'limit' || code === 'not_found' || code === 'off' ? code : 'error';
   } catch {
     return 'error';
   }
 }
 
-export type PersonMailResult = 'ok' | 'copy_failed' | 'email' | 'auth' | 'limit' | 'not_found' | 'error';
+export type PersonMailResult = 'ok' | 'copy_failed' | 'email' | 'auth' | 'limit' | 'not_found' | 'off' | 'error';
 
 /**
  * Eigene Visitenkarte per Mail (Daria, 2026-12-03: „mit einer kurzen Nachricht, wo man sich getroffen hat, und Kopie an
@@ -1329,7 +1329,7 @@ export async function sendPersonCardMail(
     if (data?.ok) return data.kopie === false ? 'copy_failed' : 'ok';
     const body = data ?? (await (error as { context?: Response } | null)?.context?.json?.().catch(() => null));
     const code = body?.error;
-    return code === 'email' || code === 'auth' || code === 'limit' || code === 'not_found' ? code : 'error';
+    return code === 'email' || code === 'auth' || code === 'limit' || code === 'not_found' || code === 'off' ? code : 'error';
   } catch {
     return 'error';
   }
