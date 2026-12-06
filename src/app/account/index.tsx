@@ -369,6 +369,8 @@ export default function Account() {
           <NavRow label="Benachrichtigungen" value={profile.push ? 'Push an' : 'Push aus'} onPress={() => router.push('/account/notifications')} />
           <NavRow label="Zahlungsdaten" value={payoutValue} onPress={() => router.push('/account/payout')} />
           <NavRow label="Umfrage" value="7 Fragen zur App" onPress={() => setSurvey(true)} />
+          {/* FAQ zur Privatheit (Daria, 03.12.2026) */}
+          <NavRow label="Wer sieht was?" value="Fragen zur Privatheit" onPress={() => router.push('/account/privatheit')} />
           <NavRow label="Support" value="Frage oder Problem" onPress={() => router.push('/account/support')} />
           {/* Installierte Version, Updates und neue APK (Daria, 2026-11-10) */}
           <NavRow label="App-Version" value={installedVersionLabel()} onPress={() => router.push('/account/version')} />

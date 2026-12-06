@@ -14,6 +14,7 @@ import { ShowcaseLogo } from '../../components/ShowcasePlaceholder';
 import { cardShareable, rememberOwnShowcase, useMyShowcases, type Showcase, type TeamCardPerson } from '../../data/showcase';
 import { useStore } from '../../data/store';
 import { loadMyCards, withPerson } from '../../data/teamCards';
+import { LEVEL_WORD } from '../../data/privacy';
 import { t } from '../../data/texts';
 import { feedHref } from '../../lib/feedLink';
 import { useGoBack } from '../../lib/goBack';
@@ -33,7 +34,7 @@ const entryOn = (e: Entry) => (e.person ? e.person.enabled : true);
  * Liste zeigt aber jede eigene Karte (Daria, 02.12.2026: „Ich hatte noch eine individuelle Visitenkarte“).
  */
 const entryShared = (e: Entry) => (e.showcase ? cardShareable(withPerson(e.showcase, e.person)) : true);
-const entryStatus = (e: Entry) => (!entryOn(e) ? t('ausgeschaltet') : entryShared(e) ? '' : t('nicht öffentlich'));
+const entryStatus = (e: Entry) => (!entryOn(e) ? t('Ausgeschaltet') : entryShared(e) ? '' : t('Nicht öffentlich'));
 
 // Derselbe Name wie in der Seitenleiste (Daria, 02.12.2026: ein Name an jeder Stelle)
 const TITLE = 'Deine Visitenkarten';
@@ -161,7 +162,9 @@ export default function CardList() {
                 key={entryId(e)}
                 index={i}
                 name={entryName(e)}
-                meta={[e.person?.role, e.person ? (e.showcase ? t('bei {name}', { name: e.showcase.name }) : bezug(e)) : t('Karte des Schaufensters'), e.dependentPerson ? t('mit abhängiger Visitenkarte von {name}', { name: e.dependentPerson.name }) : '', entryStatus(e)]
+                // Karten sind immer öffentlich (V11); erreicht sie niemand, steht dort statt der Stufe der Grund
+                level={entryStatus(e) || t(LEVEL_WORD.card)}
+                meta={[e.person?.role, e.person ? (e.showcase ? t('bei {name}', { name: e.showcase.name }) : bezug(e)) : t('Karte des Schaufensters'), e.dependentPerson ? t('mit abhängiger Visitenkarte von {name}', { name: e.dependentPerson.name }) : '']
                   .filter(Boolean)
                   .join(' · ')}
                 side={<ShowcaseLogo image={e.person?.photo ?? e.showcase?.logo} size={40} />}
