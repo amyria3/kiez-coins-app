@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../../components/T';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -26,7 +26,13 @@ export default function Welcome() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   // Kleine Android-Handys (z. B. 360 × 740): Kater und Überschrift kleiner, damit der Text ohne Scrollen sichtbar ist (29.10.2026)
-  const compact = useAppDimensions().height < 800;
+  // Gemessen statt nur nach Bildschirmhöhe (03.12.2026, iPhone 17 Pro Max): Mit Statusleiste und Knopfleiste passte der
+  // Text auch auf hohen Handys nicht, er endete unten mitten in der Zeile. Ist der Inhalt höher als der Platz, steht die
+  // kleine Fassung, und sie bleibt, damit nichts hin und her springt. Passt auch sie nicht, rollt die Seite.
+  const [overflow, setOverflow] = useState(false);
+  const viewH = useRef(0);
+  const contentH = useRef(0);
+  const compact = useAppDimensions().height < 800 || overflow;
   // Am Anfang begrüßt der Kater mit Besen (Daria, 22.10.2026)
   const kater = useKater('hallo', 10000);
   const { startTest } = useAuth();
@@ -63,7 +69,17 @@ export default function Welcome() {
   };
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
-      <ScrollView contentContainerStyle={[styles.content, compact && styles.contentCompact]}>
+      <ScrollView
+        contentContainerStyle={[styles.content, compact && styles.contentCompact]}
+        onLayout={(e) => {
+          viewH.current = e.nativeEvent.layout.height;
+          if (contentH.current > viewH.current + 1) setOverflow(true);
+        }}
+        onContentSizeChange={(_w, h) => {
+          contentH.current = h;
+          if (viewH.current > 0 && h > viewH.current + 1) setOverflow(true);
+        }}
+      >
         <GroupInviteNotice preview={invite} where="welcome" />
         {/* Mit Einladung spricht nur das System, damit nicht zwei Blasen übereinander stehen (Daria, 02.12.2026) */}
         <KaterStage width={compact ? 130 : 190} saying={kater.spruch} take={kater.take} onPress={kater.noch} hearts={hearts} withoutBubble={!!inviteRaw} />
