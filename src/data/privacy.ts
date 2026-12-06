@@ -169,3 +169,69 @@ export function hiddenWhat(present: Partial<Record<PrivateField, boolean>>, hidd
   else if (hiddenLinks > 1) out.push(tr('{n} Links', { n: hiddenLinks }));
   return out;
 }
+
+/**
+ * FAQ „Wer sieht was?“ (Daria, 03.12.2026: „Wir brauchen ein FAQ“), Route `account/privatheit`. Die Antworten nehmen
+ * die Sätze oben auf, damit Auswahl, Hinweise und FAQ dasselbe sagen.
+ */
+export const PRIVACY_FAQ: { heading: string; items: { question: string; answer: string }[] }[] = [
+  {
+    heading: 'Die Stufen',
+    items: [
+      {
+        question: 'Was heißt „Demokratisch“?',
+        answer: `${SHOWCASE_LEVEL_TEXT.public} Suchmaschinen dürfen die Seite aufnehmen. Die Stufe gibt es nur für Schaufenster.`,
+      },
+      {
+        question: 'Was heißt „Etwas exklusiver“?',
+        answer: `Schaufenster: ${SHOWCASE_LEVEL_TEXT.invite} Gruppe: ${GROUP_LEVEL_TEXT.invite}`,
+      },
+      {
+        question: 'Was heißt „Konspirativ“?',
+        answer: `Schaufenster: ${SHOWCASE_LEVEL_TEXT.hidden} Gruppe: ${GROUP_LEVEL_TEXT.hidden} Jede neue Gruppe startet konspirativ.`,
+      },
+      {
+        question: 'Warum hat eine Visitenkarte keine Stufe?',
+        answer: `Eine Visitenkarte zeigt Dich nach außen, deshalb ist sie immer „${LEVEL_WORD.card}“. ${CARD_LEVEL_TEXT}`,
+      },
+    ],
+  },
+  {
+    heading: 'Wer sieht was',
+    items: [
+      {
+        question: 'Wer sieht Angaben, die ich ausblende?',
+        answer:
+          'Im Schaufenster sieht sie Deine Gruppe, bei „Etwas exklusiver“ auch angenommene Follower:innen. Auf einer Visitenkarte sieht sie nur, wer über einen Teilen-Link kommt.',
+      },
+      {
+        question: 'Warum sehe ich Angaben, die ausgeblendet sind?',
+        answer:
+          'Weil Du berechtigt bist. Der Hinweis darunter nennt Deine Rolle: Eigentümer:in der Karte, Gründer:in, im Team oder in der Gruppe. Alle anderen sehen diese Angaben nicht.',
+      },
+      {
+        question: 'Wer ist das Team?',
+        answer: 'Das Team sind die Mitglieder der Gruppe, die die Gründer:in zum Posten ausgewählt hat. Das Team ist nicht die ganze Gruppe.',
+      },
+      {
+        question: 'Was heißt „Privat“?',
+        answer: 'Privat heißt immer: nur Dein eigener Feed. Einen privaten Post siehst nur Du.',
+      },
+    ],
+  },
+  {
+    heading: 'Suchmaschinen',
+    items: [
+      {
+        question: 'Finden Suchmaschinen meine Adresse, E-Mail-Adresse oder Telefonnummer?',
+        answer:
+          'Ja, sobald sie öffentlich ist. Visitenkarten erfassen Suchmaschinen immer, Schaufenster bei „Demokratisch“ mit „Bei Google finden lassen“. Bevor eine dieser Angaben öffentlich wird, fragt KiezCoins nach.',
+      },
+      {
+        question: 'Wie bekomme ich eine Angabe wieder aus dem Netz?',
+        answer:
+          'Blende sie aus oder lösche sie. KiezCoins nimmt sie sofort von der Seite. Suchmaschinen merken das erst bei ihrem nächsten Besuch, das dauert Tage bis Wochen. Bis dahin zeigen sie die alte Angabe.',
+      },
+    ],
+  },
+];
