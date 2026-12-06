@@ -76,7 +76,7 @@ export async function loadShowcaseSummary(showcaseId: string): Promise<ShowcaseS
   return { posts: count ?? rows?.length ?? 0, lastPostAt: (rows?.[0] as { created_at?: string } | undefined)?.created_at };
 }
 
-export type ContactResult = 'ok' | 'card_failed' | 'email' | 'name' | 'phone' | 'consent' | 'limit' | 'no_contact' | 'error';
+export type ContactResult = 'ok' | 'card_failed' | 'email' | 'name' | 'phone' | 'consent' | 'limit' | 'no_contact' | 'off' | 'error';
 
 /**
  * „Deinen Kontakt schicken“ und „Kontakte tauschen“ aus der App (2026-11-23), dieselbe Edge Function wie das Formular
@@ -109,7 +109,7 @@ export async function sendContactToShowcase(
       return body.karte === false ? 'card_failed' : 'ok';
     }
     const code = body?.error;
-    return code === 'email' || code === 'name' || code === 'phone' || code === 'consent' || code === 'limit' || code === 'no_contact' ? code : 'error';
+    return code === 'email' || code === 'name' || code === 'phone' || code === 'consent' || code === 'limit' || code === 'no_contact' || code === 'off' ? code : 'error';
   } catch {
     return 'error';
   }
