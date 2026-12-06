@@ -5,6 +5,7 @@ import { Text } from './T';
 import { myEdensteine } from '../data/groups';
 import { useStore } from '../data/store';
 import type { Group } from '../data/types';
+import { LEVEL_WORD } from '../data/privacy';
 import { t } from '../data/texts';
 import { themed, color, markerShape, nameFont, size, space, text, withAlpha } from '../theme/tokens';
 import { LivingCrystal } from './icons/Brand';
@@ -93,6 +94,7 @@ type RowProps = { group: Group; index: number; onFeed: () => void; onManage: () 
 export function RegisterRow({
   index,
   name,
+  level,
   meta,
   side,
   openLabel,
@@ -101,6 +103,11 @@ export function RegisterRow({
 }: {
   index: number;
   name: string;
+  /**
+   * Stufe in einem Wort, vorn in der Zeile unter dem Namen (Daria, 03.12.2026: „per 1 Wort sehen, wo meine Daten sind
+   * und von wem sie gelesen werden können“). Wort aus data/privacy.ts (LEVEL_WORD), in Tinte, der Rest grau.
+   */
+  level?: string;
   meta?: string;
   side?: ReactNode;
   openLabel: string;
@@ -119,8 +126,10 @@ export function RegisterRow({
             <Text noTranslate style={styles.name} numberOfLines={2}>
               {name}
             </Text>
-            {meta ? (
+            {level || meta ? (
               <Text style={styles.meta} numberOfLines={2}>
+                {level ? <Text style={styles.level}>{level}</Text> : null}
+                {level && meta ? ' · ' : null}
                 {meta}
               </Text>
             ) : null}
@@ -144,6 +153,7 @@ export function GroupRow({ group, index, onFeed, onManage }: RowProps) {
     <RegisterRow
       index={index}
       name={group.name}
+      level={LEVEL_WORD[group.visibility ?? 'hidden']}
       meta={founder ? `${members} · ${t('Du hast sie gegründet')}` : members}
       side={<Eden group={group} />}
       openLabel={t('Feed von {name}', { name: group.name })}
@@ -543,6 +553,7 @@ const styles = themed(() => {
   nr: { ...text.meta, color: color.text.secondary, width: 32 },
   name: { ...text.cardTitle, color: color.text.primary },
   meta: { ...text.meta, color: color.text.secondary },
+  level: { ...text.meta, color: color.text.primary },
   eden: { flexDirection: 'row', alignItems: 'center', gap: space[8], minHeight: 40 },
   edenValue: { ...text.metricSm, color: color.text.primary },
   // A: Zeilen mit einer Linie darüber, innen eng (8 bis 16), zwischen zwei Einträgen 32 oben und unten (Daria, 02.12.2026:
