@@ -22,6 +22,9 @@ const INK_SOFT = 'rgba(0, 0, 39, 0.66)';
  * Spalten greifen also erst am Desktop, wo jede Spalte noch gut 230 px hat.
  */
 const COLUMNS_FROM = 560;
+/** Seitlicher Innenabstand und fester Abstand der Spalten im zweispaltigen Layout (Daria, 2026-12-01) */
+const COLUMN_PAD = space[48];
+const COLUMN_GAP = space[48];
 
 /**
  * Die Digitale Visitenkarte in der App (Daria, 2026-11-23): dieselben Angaben wie kiezcoins.de/s/<kurzname>/visitenkarte,
@@ -101,51 +104,76 @@ export function DigitalCard({ showcase: s, onPress }: { showcase: Showcase; onPr
       return { full: `${n.network} ${handle}`, parts: [n.network, handle] as [string, string] };
     }),
   ];
+  // Linke Spalte zum Messen (Daria, 2026-12-04: „Layout der Karte funktioniert IN DIESEM Format nicht so gut“, die
+  // Mail brach in der Spalte mitten im Wort um). Ganze Zeilen für die natürliche Breite, dazu was nie umbrechen darf:
+  // Mail und Telefon als Ganzes, aus Adresse und Öffnungszeiten das längste Wort.
+  const reachText = [s.address?.trim() ?? '', s.openingHours?.trim() ?? ''].filter(Boolean);
+  const reachLines = reachText.flatMap((v) => v.split('\n').map((l) => l.trim()).filter(Boolean));
+  const reachWords = reachLines.flatMap((l) => l.split(/\s+/));
+  const reachSolid = [email, phone].filter(Boolean);
   const reach = reachRows.length ? reachRows : null;
   const online = onlineRows.length ? onlineRows : null;
-  // Zwei Spalten nur, wenn beide Gruppen etwas zeigen und die Karte breit genug ist (COLUMNS_FROM)
-  const columns = width >= COLUMNS_FROM && !!reach && !!online;
-  // Fußzeile rechtsbündig: KiezCoins, Bildmarke mit dickem Ring, Digitale Visitenkarte (Daria, 2026-11-24). Der
-  // gelbgrüne Kreis der Bildmarke verschwände auf der gelbgrünen Karte, der Ring passt zum Rand der Pillen. In zwei
-  // Spalten steht sie unter den Links der rechten Spalte, rechtsbündig mit dem längsten und nicht breiter als er (Daria,
-  // 2026-12-01: „sollte nicht länger sein als der längste Link rechts“), mit mehr Abstand darüber.
-  // Sichtbare Breite der rechten Spalte: der längste Link, so wie er umbricht. Eine Zeile, die nicht passt, bricht
-  // zwischen Netzwerk und Kennung um; dann zählt der längere der beiden Teile. Der Kasten der Spalte selbst ist breiter.
   const [measured, setMeasured] = useState<Record<string, number>>({});
-  const [onlineWidth, setOnlineWidth] = useState(0);
   const measure = (line: string) => (e: LayoutChangeEvent) => {
     const w = Math.ceil(e.nativeEvent.layout.width);
     setMeasured((m) => (m[line] === w ? m : { ...m, [line]: w }));
   };
-  const toMeasure = [...new Set(onlineLines.flatMap((l) => [l.full, ...(l.parts ?? [])]))];
+  const widest = (lines: string[]) => Math.max(0, ...lines.map((l) => measured[l] ?? 0));
+  const toMeasure = [...new Set([...onlineLines.flatMap((l) => [l.full, ...(l.parts ?? [])]), ...reachLines, ...reachWords, ...reachSolid])];
+  const allMeasured = toMeasure.every((l) => measured[l]);
+  // Zwei Spalten kommen in Frage, wenn beide Gruppen etwas zeigen und die Karte breit genug ist (COLUMNS_FROM)
+  const candidate = width >= COLUMNS_FROM && !!reach && !!online;
+  // Breite der linken Spalte: so breit wie ihr längster Eintrag, höchstens 40 % (Daria, 2026-12-01), aber nie schmaler
+  // als das, was nicht umbrechen darf. Die rechte Spalte bekommt den Rest hinter dem festen Abstand von 48.
+  const inner = width - 2 * COLUMN_PAD;
+  const leftMin = widest([...reachSolid, ...reachWords]);
+  const leftWidth = Math.max(leftMin, Math.min(widest([...reachLines, ...reachSolid]), Math.floor(inner * 0.4)));
+  const rightWidth = inner - leftWidth - COLUMN_GAP;
+  // Was rechts nie umbricht: Webseiten, Netzwerk und Kennung je für sich (dazwischen darf die Zeile umbrechen)
+  const rightMin = widest(onlineLines.flatMap((l) => l.parts ?? [l.full]));
+  // Zwei Spalten nur, wenn beide Spalten ihre längsten Wörter ganz zeigen; sonst einspaltig wie am Handy. Bis gemessen
+  // ist, gilt zweispaltig, weil fast jede Karte so passt.
+  const columns = candidate && (!allMeasured || rightWidth >= rightMin);
+  // Fußzeile: KiezCoins, Bildmarke mit dickem Ring, Digitale Visitenkarte (Daria, 2026-11-24). Der gelbgrüne Kreis der
+  // Bildmarke verschwände auf der gelbgrünen Karte, der Ring passt zum Rand der Pillen. Sie steht immer ganz unten auf
+  // der Karte, auch zweispaltig unter beiden Spalten (Daria, 2026-12-04; vorher stand sie unter den Links und rutschte
+  // bei wenig Inhalt rechts in die Mitte der Karte).
+  // Zweispaltig steht sie in der Bahn der rechten Spalte, rechtsbündig mit dem längsten Link und nicht breiter als er
+  // (Daria, 2026-12-01: „sollte nicht länger sein als der längste Link rechts“), in einer Zeile oder KiezCoins und
+  // „Digitale Visitenkarte“ übereinander. Ist auch das breiter als der längste Link (etwa nur „auentee.de“), endet sie
+  // wie einspaltig am Innenabstand der Karte: Eine Fußzeile, die irgendwo zwischen Link und Rand aufhört, läse sich
+  // als Fehler.
+  // Sichtbare Breite der rechten Spalte: der längste Link, so wie er umbricht. Eine Zeile, die nicht passt, bricht
+  // zwischen Netzwerk und Kennung um; dann zählt der längere der beiden Teile.
   const longest =
-    onlineWidth && toMeasure.every((l) => measured[l])
+    allMeasured && rightWidth > 0
       ? Math.min(
-          onlineWidth,
-          Math.max(...onlineLines.map((l) => (measured[l.full] <= onlineWidth || !l.parts ? measured[l.full] : Math.max(...l.parts.map((p) => measured[p]))))),
+          rightWidth,
+          Math.max(...onlineLines.map((l) => (measured[l.full] <= rightWidth || !l.parts ? measured[l.full] : Math.max(...l.parts.map((p) => measured[p]))))),
         )
       : 0;
-  // Ist die Fußzeile in einer Zeile breiter als der längste Link, stehen KiezCoins und „Digitale Visitenkarte“
-  // rechtsbündig übereinander, die Bildmarke rechts daneben (Daria, 2026-12-01)
   const [footNatural, setFootNatural] = useState(0);
-  const footReady = !!longest && !!footNatural;
-  const stacked = footReady && footNatural > longest;
-  const foot = (inColumn: boolean) =>
-    inColumn && stacked ? (
-      <View style={[styles.footColumn, { width: longest }]}>
-        <View style={styles.footStack}>
-          <Text style={styles.brand}>KiezCoins</Text>
-          <Text style={[styles.kind, styles.kindStacked]}>{t('Digitale Visitenkarte')}</Text>
-        </View>
-        <SvgXml xml={katerRingSvg()} width={26} height={26} />
-      </View>
-    ) : (
-      <View style={inColumn ? [styles.footColumn, footReady ? { width: longest } : styles.footHidden] : styles.foot}>
+  const [footStackNatural, setFootStackNatural] = useState(0);
+  const footReady = !!longest && !!footNatural && !!footStackNatural;
+  const underLink = footReady && footStackNatural <= longest;
+  const footWidth = underLink ? longest : rightWidth;
+  const stacked = footReady && footNatural > footWidth;
+  const footLine = (
+    <>
+      <Text style={styles.brand}>KiezCoins</Text>
+      <SvgXml xml={katerRingSvg()} width={26} height={26} />
+      <Text style={styles.kind}>{t('Digitale Visitenkarte')}</Text>
+    </>
+  );
+  const footStack = (
+    <>
+      <View style={styles.footStack}>
         <Text style={styles.brand}>KiezCoins</Text>
-        <SvgXml xml={katerRingSvg()} width={26} height={26} />
-        <Text style={styles.kind}>{t('Digitale Visitenkarte')}</Text>
+        <Text style={[styles.kind, styles.kindStacked]}>{t('Digitale Visitenkarte')}</Text>
       </View>
-    );
+      <SvgXml xml={katerRingSvg()} width={26} height={26} />
+    </>
+  );
   const card = (
     <View style={[styles.card, roomy, columns && styles.cardColumns]} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
       <View style={styles.head}>
@@ -183,33 +211,39 @@ export function DigitalCard({ showcase: s, onPress }: { showcase: Showcase; onPr
         </View>
       ) : null}
       {columns ? (
-        <View style={styles.columns}>
-          <View style={[styles.column, styles.columnReach]}>{reach}</View>
-          <View style={[styles.column, styles.columnOnline]} onLayout={(e) => setOnlineWidth(Math.floor(e.nativeEvent.layout.width))}>
-            {online}
-            {foot(true)}
+        <>
+          <View style={styles.columns}>
+            <View style={[styles.column, { width: allMeasured ? leftWidth : undefined }, !allMeasured && styles.columnReachUnmeasured]}>{reach}</View>
+            <View style={[styles.column, styles.columnOnline]}>{online}</View>
           </View>
-          {/* Unsichtbar: jede Zeile in ihrer natürlichen Breite, ohne Umbruch */}
-          <View style={styles.measure} pointerEvents="none" aria-hidden>
-            {toMeasure.map((l) => (
-              <Text key={l} noTranslate style={[styles.value, styles.measureLine]} numberOfLines={1} onLayout={measure(l)}>
-                {l}
-              </Text>
-            ))}
-            <View style={[styles.foot, styles.measureLine]} onLayout={(e) => setFootNatural(Math.ceil(e.nativeEvent.layout.width))}>
-              <Text style={styles.brand}>KiezCoins</Text>
-              <SvgXml xml={katerRingSvg()} width={26} height={26} />
-              <Text style={styles.kind}>{t('Digitale Visitenkarte')}</Text>
-            </View>
+          {/* In der Bahn der rechten Spalte; bis die Breite gemessen ist, unsichtbar */}
+          <View style={[styles.footColumn, footReady ? { marginLeft: leftWidth + COLUMN_GAP, width: footWidth } : styles.footHidden]}>
+            {stacked ? footStack : footLine}
           </View>
-        </View>
+        </>
       ) : (
         <>
           {reach}
           {online}
-          {foot(false)}
+          <View style={styles.foot}>{footLine}</View>
         </>
       )}
+      {/* Unsichtbar: jede Zeile in ihrer natürlichen Breite, ohne Umbruch, und die Fußzeile in beiden Fassungen */}
+      {candidate ? (
+        <View style={styles.measure} pointerEvents="none" aria-hidden>
+          {toMeasure.map((l) => (
+            <Text key={l} noTranslate style={[styles.value, styles.measureLine]} numberOfLines={1} onLayout={measure(l)}>
+              {l}
+            </Text>
+          ))}
+          <View style={[styles.foot, styles.measureLine]} onLayout={(e) => setFootNatural(Math.ceil(e.nativeEvent.layout.width))}>
+            {footLine}
+          </View>
+          <View style={[styles.footColumn, styles.measureLine]} onLayout={(e) => setFootStackNatural(Math.ceil(e.nativeEvent.layout.width))}>
+            {footStack}
+          </View>
+        </View>
+      ) : null}
     </View>
   );
   if (!onPress) return card;
@@ -252,13 +286,13 @@ const styles = themed(() => StyleSheet.create({
     overflow: 'hidden',
   },
   // Zwei Spalten (Daria, 2026-12-01: „mehr Space und sauberes Grid-ing“, „Dieser freie Space sollte nicht unendlich
-  // breit sein“). Seitlich 48 Innenabstand. Die linke Spalte ist so breit wie ihr längster Eintrag, höchstens 40 %;
-  // längere Adressen und Öffnungszeiten brechen dort um. Dann folgt ein fester Abstand von 48 und die rechte Spalte
-  // mit dem übrigen Platz, damit Links und Kennungen ganz bleiben.
-  cardColumns: { paddingHorizontal: space[48] },
-  columns: { flexDirection: 'row', alignItems: 'flex-start', gap: space[48] },
+  // breit sein“). Seitlich 48 Innenabstand, dann die linke Spalte in gemessener Breite (leftWidth), ein fester Abstand
+  // von 48 und die rechte Spalte mit dem übrigen Platz, damit Links und Kennungen ganz bleiben.
+  cardColumns: { paddingHorizontal: COLUMN_PAD },
+  columns: { flexDirection: 'row', alignItems: 'flex-start', gap: COLUMN_GAP },
   column: { minWidth: 0, gap: space[24] },
-  columnReach: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto', maxWidth: '40%' },
+  // Bis gemessen ist: so breit wie der Inhalt, höchstens 40 %
+  columnReachUnmeasured: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto', maxWidth: '40%' },
   columnOnline: { flex: 1 },
   measure: { position: 'absolute', left: 0, top: 0, width: 4000, height: 0, overflow: 'hidden', opacity: 0 },
   measureLine: { alignSelf: 'flex-start' },
@@ -269,9 +303,7 @@ const styles = themed(() => StyleSheet.create({
   linkParts: { ...text.body, color: INK },
   underline: { textDecorationLine: 'underline' },
   foot: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', alignItems: 'center', gap: space[8], marginTop: space[4] },
-  // In der Spalte: 40 Abstand zu den Links (24 + 16), rechtsbündig wie sonst auch. Sie endet, wo der längste Link endet
-  // (Daria, 2026-12-01: reicht die Spalte bis zum Innenabstand, hören beide dort auf), und ist nie breiter als er.
-  // Bis die Breite gemessen ist, bleibt sie unsichtbar.
+  // Zweispaltig: 40 Abstand zur längeren Spalte (24 + 16), rechtsbündig in ihrer Bahn (Breite und Einzug gemessen).
   footColumn: { flexDirection: 'row', alignSelf: 'flex-start', justifyContent: 'flex-end', alignItems: 'center', gap: space[8], marginTop: space[16] },
   footStack: { alignItems: 'flex-end' },
   // Gestapelt rückt nur die Zeile „Digitale Visitenkarte“ rechts etwas ein und endet kurz vor KiezCoins (Daria, 2026-12-01)
