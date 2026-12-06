@@ -289,6 +289,7 @@ const CONTACT_MESSAGES: Record<Exclude<ContactResult, 'ok' | 'card_failed'>, str
   consent: 'Bitte bestätige die Einwilligung.',
   limit: 'Für heute sind genug Nachrichten gesendet. Probier es morgen wieder.',
   no_contact: 'Dieses Schaufenster hat keine Kontakt-Mail.',
+  off: 'Nachrichten über die Visitenkarte sind gerade abgeschaltet, weil wir etwas prüfen. Bald geht es wieder.',
   error: 'Die Nachricht ging nicht raus. Das liegt bei uns, nicht an Dir.',
 };
 
@@ -363,6 +364,7 @@ const PERSON_MAIL_MESSAGES: Record<Exclude<PersonMailResult, 'ok' | 'copy_failed
   auth: 'Bitte melde Dich an, dann geht die Mail raus.',
   limit: 'Für heute sind genug Mails gesendet. Probier es morgen wieder.',
   not_found: 'Diese Karte gibt es nicht mehr. Lade die Seite neu.',
+  off: 'Mails mit der Visitenkarte sind gerade abgeschaltet, weil wir etwas prüfen. Bald geht es wieder.',
   error: 'Die Mail ging nicht raus. Das liegt bei uns, nicht an Dir.',
 };
 

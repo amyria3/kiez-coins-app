@@ -1,6 +1,8 @@
 -- Ersatz für das, was Supabase mitbringt: Rollen, auth, storage, cron, Realtime-Publikation.
 -- Nur für einen lokalen Postgres, damit alle Migrationen und Tests ohne Supabase-Projekt laufen.
 create role anon nologin; create role authenticated nologin; create role service_role nologin;
+-- Supabase lässt PostgREST als authenticator anmelden; die Migration 20261207000100_notaus setzt dort pgrst.db_pre_request
+create role authenticator noinherit login;
 create schema auth; create schema storage; create schema cron;
 create table auth.users (id uuid primary key default gen_random_uuid(), instance_id uuid, aud text, role text, email text,
   raw_user_meta_data jsonb default '{}', created_at timestamptz default now(), last_sign_in_at timestamptz, is_anonymous boolean default false);
