@@ -193,7 +193,9 @@ function HandShape({ w, h, fill: ownFill, line: ownLine }: { w: number; h: numbe
   const width = fill && line ? stroke.primary : SHAPE_LINE;
   const d = handShapePath(w, h, line ? width / 2 : 0);
   return (
-    <Svg width={w} height={h} style={StyleSheet.absoluteFill} pointerEvents="none">
+    // `key` nach der Größe: Auf iOS zeichnete das Svg nach einer Größenänderung nicht neu, dem Knopf auf dem
+    // Willkommensbildschirm fehlte die Fläche (Simulator, 03.12.2026). Mit neuer Größe entsteht ein neues Svg.
+    <Svg key={`${w}x${h}`} width={w} height={h} style={StyleSheet.absoluteFill} pointerEvents="none">
       <Path d={d} fill={fill ?? 'none'} stroke={line} strokeWidth={line ? width : 0} />
     </Svg>
   );

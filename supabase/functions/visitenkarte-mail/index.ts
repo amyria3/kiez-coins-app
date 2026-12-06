@@ -19,7 +19,7 @@
 // `selbst`: Die Person sendet sich die Karte selbst („An mich per Mail senden“, Daria, 2026-11-24).
 // `an` (Name der Person), `ort` (Ort der Begegnung) und `nachricht` zählen nur, wenn ein Mitglied des Teams angemeldet schickt
 // (Daria, 2026-11-24: dieselben Felder wie „Kontakt speichern und per Mail schicken“).
-// Fehler: input, email, name, not_found, limit, mail
+// Fehler: input, email, name, not_found, limit, mail, off (im Notaus abgeschaltet, Status 503)
 //
 // Kontakt schicken und Kontakte tauschen (Daria, 2026-11-23): POST { slug, art: 'kontakt', name, email, phone?, ort?,
 // nachricht?, karte, einwilligung: true, website? }. Die Funktion schickt die Angaben an die Kontakt-Mail des
@@ -66,6 +66,13 @@ function plain(value: unknown, max: number, multiline = false): string {
   if (typeof value !== 'string') return '';
   const v = value.replace(/\r\n?/g, '\n').replace(/[\u0000-\u0009\u000B-\u001F\u007F]/g, ' ');
   return (multiline ? v : v.replace(/\n/g, ' ')).replace(/[ \t]+/g, ' ').trim().slice(0, max);
+}
+
+/** Ist die Funktion im Notaus abgeschaltet (public.notaus_aus)? Fehler: nein, damit eine Störung keine Mail sperrt. */
+async function switchedOff(key: string): Promise<boolean> {
+  const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
+  const { data, error } = await db.rpc('notaus_aus', { p_key: key });
+  return !error && data === true;
 }
 
 const today = () =>
@@ -181,6 +188,9 @@ async function personCard(req: Request, input: Record<string, unknown>): Promise
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   if (req.method !== 'POST') return reply({ error: 'method' }, 405);
+  // Notaus (Daria, 2026-12-04, Migration 20261207000100): Häkchen bei karte_mail in public.notaus sperrt jede Mail
+  // dieser Funktion sofort. Fehlt die Datenbankfunktion noch, gilt die Funktion als an.
+  if (await switchedOff('karte_mail')) return reply({ error: 'off' }, 503);
 
   let input: Record<string, unknown>;
   try {
