@@ -15,6 +15,7 @@ import { useSectionHeading } from '../../components/SectionIndex';
 import { Text } from '../../components/T';
 import { BusinessCard } from '../../components/showcase/BusinessCard';
 import { ShowcaseSummary } from '../../components/showcase/ShowcaseSummary';
+import { SeenBecause } from '../../components/showcase/SeenBecause';
 import { TeamCards } from '../../components/showcase/TeamCards';
 import { ShowcaseFunctions } from '../../components/showcase/ShowcaseFunctions';
 import { ShowcaseSettingsRows, type SettingsArea } from '../../components/showcase/ShowcaseSettingsRows';
@@ -439,7 +440,7 @@ function Mine({ header, compactHeader }: { header: React.ReactNode; compactHeade
               sonst gibt es die Seite im Web nicht. */}
           {hasDigitalCard(s) ? (
             <FieldGroup heading label="Digitale Visitenkarte">
-              <BusinessCard showcase={s} viewer="team" origin="manage" />
+              <BusinessCard showcase={s} viewer="team" origin="manage" notice={<SeenBecause showcase={s} role={s.founder ? 'founder' : 'team'} />} />
             </FieldGroup>
           ) : null}
           {/* Eigene Karten im Team (Daria, 01.12.2026): verwalten hier, nicht in der Ansicht der Karte */}

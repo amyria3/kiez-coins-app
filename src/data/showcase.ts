@@ -8,6 +8,7 @@ import { dayName } from './katerRoutine';
 import type { Coords } from './location';
 import { noteCardMail } from './cardMailLog';
 import { cleanPaymentLinks } from './paymentLinks.mjs';
+import { LEVEL_WORD } from './privacy';
 import { CARD_ONLY_FIELDS, cleanCardKey, withCardKey } from './cardOnly.mjs';
 import { personCardLinks } from './teamCard.mjs';
 import { localDate } from './reminders';
@@ -31,7 +32,8 @@ export type PaymentLink = { title: string; amount?: string; url: string };
  */
 export type Visibility = 'public' | 'invite' | 'hidden';
 /** Namen der Stufen, in dieser Reihenfolge in der Auswahl */
-export const VISIBILITY_LABELS: Record<Visibility, string> = { public: 'Demokratisch', invite: 'Etwas exklusiver', hidden: 'Konspirativ' };
+/** Wörter aus data/privacy.ts, der einen Quelle für Stufen (Daria, 03.12.2026) */
+export const VISIBILITY_LABELS: Record<Visibility, string> = { public: LEVEL_WORD.public, invite: LEVEL_WORD.invite, hidden: LEVEL_WORD.hidden };
 
 export type Showcase = {
   id: string;

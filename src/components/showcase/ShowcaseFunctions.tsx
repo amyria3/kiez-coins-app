@@ -22,6 +22,7 @@ import {
   type Visibility,
 } from '../../data/showcase';
 import { paymentLinkProblem } from '../../data/paymentLinks.mjs';
+import { searchWarning, SHOWCASE_LEVEL_TEXT, type PrivateField } from '../../data/privacy';
 import { t } from '../../data/texts';
 import { useFeature } from '../../data/unlock';
 import { themed, space } from '../../theme/tokens';
@@ -85,11 +86,7 @@ const GOOGLE_PROFILE_URL = 'https://business.google.com/create';
 /** Stufen in der Reihenfolge der Auswahl (Daria, 02.12.2026, S4) */
 const LEVELS: Visibility[] = ['public', 'invite', 'hidden'];
 /** Was die gewählte Stufe heißt, unter der Auswahl */
-const LEVEL_TEXT: Record<Visibility, string> = {
-  public: 'Alle sehen Deine Posts und Termine, in der App und auf Deiner Seite im Web.',
-  invite: 'Name, Logo und Kurztext sehen alle in KiezCoins. Folgen geht auf Anfrage. Adresse, Angaben, Posts und Termine sehen nur Deine Gruppe und Deine Follower:innen.',
-  hidden: 'Niemand findet Dein Schaufenster. Nur Deine Gruppe und Menschen, die Ihr einladet, sehen es.',
-};
+const LEVEL_TEXT = SHOWCASE_LEVEL_TEXT;
 
 export function ShowcaseFunctions({ showcase: s, onOpenInvite, onChanged }: { showcase: Showcase; onOpenInvite: () => void; onChanged: () => unknown }) {
   const [visibility, setVisibility] = useState<Visibility>(s.visibility);
@@ -181,9 +178,11 @@ export function ShowcaseFunctions({ showcase: s, onOpenInvite, onChanged }: { sh
     ['email', s.email],
     ['phone', s.phone],
   ] as const;
-  const hasPublicContactToReview = sensitiveFields.some(
-    ([field, value]) => !!value?.trim() && (!s.cardReady || !s.cardOnly.includes(field)),
-  );
+  // Angaben, die mit „Demokratisch“ ins Web kämen: vorhanden und nicht ausgeblendet (Satz aus data/privacy.ts)
+  const publicContact: PrivateField[] = sensitiveFields
+    .filter(([field, value]) => !!value?.trim() && (!s.cardReady || !s.cardOnly.includes(field)))
+    .map(([field]) => field);
+  const hasPublicContactToReview = publicContact.length > 0;
   const chooseVisibility = (next: Visibility) => {
     if (next === visibility) return;
     if (next === 'public' && hasPublicContactToReview) {
@@ -340,7 +339,7 @@ export function ShowcaseFunctions({ showcase: s, onOpenInvite, onChanged }: { sh
             <View style={styles.list}>
               <Notice
                 variant="warning"
-                message="Mit „Demokratisch“ werden Deine nicht verborgene Adresse, E-Mail-Adresse und Telefonnummer auf der öffentlichen Webseite sichtbar. Suchmaschinen können sie erfassen und langfristig in Suchergebnissen anzeigen. Prüfe bitte, ob Du diese Angaben wirklich im Web freigeben willst."
+                message={t('Mit „Demokratisch“ wird Dein Schaufenster öffentlich.') + ' ' + searchWarning(publicContact, 'web', t)}
               />
               <Button
                 label="Schaufenster mit diesen Angaben veröffentlichen"

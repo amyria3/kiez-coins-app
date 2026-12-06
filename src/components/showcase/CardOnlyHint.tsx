@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Alert, StyleSheet, View } from 'react-native';
 
 import { t } from '../../data/texts';
 import { themed, color, space, text } from '../../theme/tokens';
@@ -7,6 +7,7 @@ import { SwitchRow } from '../Form';
 import { Text } from '../T';
 import { Button } from '../Button';
 import { Notice } from '../Content';
+import { searchWarning, WARNING_BUTTONS, WARNING_TITLE, type PrivateField } from '../../data/privacy';
 
 /**
  * Hinweis unter Adresse, E-Mail, Telefon und jedem Link im Formular des Schaufensters. Er nennt, wer die Angabe sieht,
@@ -25,7 +26,8 @@ export function CardOnlyHint({
   reach,
   limitedReach,
   note,
-  publicLabel,
+  publicField,
+  where = 'web',
   reveal,
   onChange,
 }: {
@@ -33,8 +35,10 @@ export function CardOnlyHint({
   reach: string;
   limitedReach: string;
   note?: string;
-  /** Adresse, E-Mail oder Telefonnummer: vor einer Web-Freigabe ausdrücklich bestätigen */
-  publicLabel?: string;
+  /** Adresse, E-Mail oder Telefonnummer: vor der Freigabe ausdrücklich bestätigen, Satz aus data/privacy.ts */
+  publicField?: PrivateField;
+  /** Wo die Angabe öffentlich steht: Webseite des Schaufensters oder Visitenkarte */
+  where?: 'web' | 'card';
   /** Das Feld darüber hat den Fokus: Schalter zeigen */
   reveal?: boolean;
   onChange: (cardOnly: boolean) => void;
@@ -73,7 +77,7 @@ export function CardOnlyHint({
               if (!on) {
                 setConfirming(false);
                 onChange(true);
-              } else if (publicLabel) {
+              } else if (publicField) {
                 setConfirming(true);
               } else {
                 onChange(false);
@@ -84,21 +88,38 @@ export function CardOnlyHint({
             <View style={styles.confirm}>
               <Notice
                 variant="warning"
-                message={`${publicLabel} wird auf der öffentlichen Webseite sichtbar. Suchmaschinen können die Angabe erfassen und langfristig in Suchergebnissen anzeigen. Prüfe bitte, ob Du sie wirklich im Web freigeben willst.`}
+                message={searchWarning(publicField ? [publicField] : [], where, t)}
               />
               <Button
-                label="Trotzdem im Web freigeben"
+                label={WARNING_BUTTONS.publish}
                 onPress={() => {
                   setConfirming(false);
                   onChange(false);
                 }}
               />
-              <Button label="Privat lassen" variant="secondary" onPress={() => setConfirming(false)} />
+              <Button label={WARNING_BUTTONS.hide} variant="secondary" onPress={() => setConfirming(false)} />
             </View>
           ) : null}
         </>
       ) : null}
     </View>
+  );
+}
+
+/**
+ * Rückfrage beim Speichern (Daria, 03.12.2026: „robuste Warnungen, bevor Leute ihre private Adresse / Email /
+ * Telefonnummer online stellen“). Der Hinweis am Feld warnt nur, wenn jemand den Schalter umlegt; wer eine neue Nummer
+ * einträgt, die schon öffentlich steht, sähe sonst nichts. Deshalb fragt jedes Formular vor dem Speichern, sobald
+ * `newlyPublic` (data/privacy.ts) etwas meldet. „Ausblenden“ speichert die genannten Angaben ausgeblendet und steht als sichere Wahl vorn (im Browser der gefüllte Knopf).
+ */
+export function askPublish(fields: PrivateField[], where: 'web' | 'card'): Promise<'publish' | 'hide' | 'cancel'> {
+  if (!fields.length) return Promise.resolve('publish');
+  return new Promise((resolve) =>
+    Alert.alert(WARNING_TITLE, searchWarning(fields, where, t), [
+      { text: WARNING_BUTTONS.cancel, style: 'cancel', onPress: () => resolve('cancel') },
+      { text: WARNING_BUTTONS.hide, onPress: () => resolve('hide') },
+      { text: WARNING_BUTTONS.publish, onPress: () => resolve('publish') },
+    ], { cancelable: true, onDismiss: () => resolve('cancel') }),
   );
 }
 

@@ -1,0 +1,171 @@
+/**
+ * Privatheit an einer Stelle (Daria, 03.12.2026: „eine konsistente Kommunikation von Privatheit“, „per 1 Wort sehen,
+ * wo meine Daten sind und von wem sie gelesen werden können“). Alle Wörter für Stufen, Reichweiten, die Warnung vor
+ * Suchmaschinen und den Satz „Du siehst …, weil …“ kommen von hier. Grundlage ist das Regel-Dokument „Modell: Gruppe,
+ * Schaufenster, Visitenkarte“ (S4, S6, S7a, V11 bis V11c, K2, K4). Neue Texte zur Sichtbarkeit gehören hierher, nicht
+ * in die Seiten, damit nie die Frage aufkommt, wieso es hier anders heißt als dort.
+ *
+ * Reine Logik ohne React Native, getestet in tests/privacy.test.ts. Übersetzt wird beim Anzeigen mit t().
+ */
+
+/** Stufe eines Dings: drei für Schaufenster und Gruppe (Gruppe nie 'public'), 'card' für jede Visitenkarte (V11) */
+export type PrivacyLevel = 'public' | 'invite' | 'hidden' | 'card';
+
+/** Das eine Wort am Namen (Daria, 03.12.2026). Karten haben keine Stufe, sie sind immer öffentlich (V11, V11c). */
+export const LEVEL_WORD: Record<PrivacyLevel, string> = {
+  public: 'Demokratisch',
+  invite: 'Etwas exklusiver',
+  hidden: 'Konspirativ',
+  card: 'Öffentlich',
+};
+
+/** Erklärsatz je Stufe des Schaufensters, unter der Auswahl und im FAQ (Daria, 02.12.2026, S4) */
+export const SHOWCASE_LEVEL_TEXT: Record<'public' | 'invite' | 'hidden', string> = {
+  public: 'Alle sehen Deine Posts und Termine, in der App und auf Deiner Seite im Web.',
+  invite: 'Name, Logo und Kurztext sehen alle in KiezCoins. Folgen geht auf Anfrage. Adresse, Angaben, Posts und Termine sehen nur Deine Gruppe und Deine Follower:innen.',
+  hidden: 'Niemand findet Dein Schaufenster. Nur Deine Gruppe und Menschen, die Ihr einladet, sehen es.',
+};
+
+/** Erklärsatz je Stufe der Gruppe (Daria, 02.12.2026, K2); „Demokratisch“ gibt es für Gruppen nicht */
+export const GROUP_LEVEL_TEXT: Record<'invite' | 'hidden', string> = {
+  hidden: 'Nur die Mitglieder sehen die Gruppe. Beitreten geht mit Code, Link, QR-Code oder Einladung.',
+  invite:
+    'Name, Motto und Zahl der Mitglieder sehen alle in KiezCoins. Beitreten geht auf Anfrage, Du nimmst an oder lehnst ab. Mit Code, Link oder Einladung geht es ohne Anfrage. Mitglieder können ihre Visitenkarte mit der Gruppe verbinden.',
+};
+
+/** Erklärsatz zur Karte (V11, V11a, V11b) */
+export const CARD_LEVEL_TEXT =
+  'Alle finden Deine Karte, in KiezCoins und im Web, auch über Suchmaschinen. Angaben, die Du ausblendest, sieht nur, wer über einen Teilen-Link kommt: QR-Code, NFC, Link oder Mail.';
+
+/** Reichweite einer einzelnen Angabe, als Hinweis unter dem Feld */
+export const REACH = {
+  /** Angabe ist öffentlich, auch im Web und für Suchmaschinen */
+  web: 'Für alle sichtbar, auch im Web',
+  /** Angabe einer Karte ist öffentlich */
+  card: 'Für alle sichtbar, die Deine Karte finden',
+  /** Ausgeblendete Angabe eines Schaufensters (S7a, O8) */
+  group: 'Nur für Deine Gruppe sichtbar',
+  /** Ausgeblendete Angabe eines Schaufensters, das eine Karte hat: Der Teilen-Link der Karte zeigt sie (K4) */
+  groupAndLink: 'Nur für Deine Gruppe und über den Teilen-Link sichtbar',
+  /** Ausgeblendete Angabe einer Personenkarte (O4) */
+  shareLink: 'Nur über Teilen-Link sichtbar',
+  /** Schaufenster offline: nur die Gruppe sieht etwas */
+  offline: 'Gerade nur für Deine Gruppe sichtbar',
+  /** „Etwas exklusiver“: Name, Bild und Kurztext */
+  inviteOpen: 'Für alle in KiezCoins sichtbar, nicht im Web',
+  /** „Etwas exklusiver“: alles andere (S4, S6) */
+  invite: 'Nur für Deine Gruppe und angenommene Follower:innen sichtbar',
+  /** „Konspirativ“ (S4) */
+  hidden: 'Nur für Deine Gruppe und Eingeladene sichtbar',
+} as const;
+
+/** Angaben, vor deren Veröffentlichung gewarnt wird (Daria, 03.12.2026: private Adresse, E-Mail, Telefonnummer) */
+export type PrivateField = 'address' | 'email' | 'phone';
+
+/** Übersetzt und setzt Werte ein; in der App t() aus data/texts, im Test die Vorlage selbst */
+export type Translate = (template: string, values?: Record<string, string | number>) => string;
+const fill: Translate = (template, values = {}) => template.replace(/\{(\w+)\}/g, (m, k: string) => (k in values ? String(values[k]) : m));
+
+export const FIELD_LABEL: Record<PrivateField, string> = {
+  address: 'Adresse',
+  email: 'E-Mail-Adresse',
+  phone: 'Telefonnummer',
+};
+const FIELD_YOUR: Record<PrivateField, string> = {
+  address: 'Deine Adresse',
+  email: 'Deine E-Mail-Adresse',
+  phone: 'Deine Telefonnummer',
+};
+
+/** „Adresse“, „Adresse und Telefonnummer“, „Adresse, E-Mail-Adresse und Telefonnummer“ */
+export function listWords(words: string[], tr: Translate = fill): string {
+  if (words.length < 2) return words[0] ?? '';
+  return tr('{first} und {last}', { first: words.slice(0, -1).join(', '), last: words[words.length - 1] });
+}
+
+/** Reihenfolge der Angaben in jedem Satz: Adresse, E-Mail, Telefon */
+const ORDER: PrivateField[] = ['address', 'email', 'phone'];
+const sorted = (fields: PrivateField[]) => ORDER.filter((f) => fields.includes(f));
+
+/** Titel der Rückfrage vor dem Speichern */
+export const WARNING_TITLE = 'Öffentlich machen?';
+
+/**
+ * Warnung, bevor Adresse, E-Mail oder Telefon öffentlich werden (Daria, 03.12.2026: „robuste Warnungen … dass diese
+ * Daten von Suchmaschinen erfasst werden“). Ein Satz für alle Stellen: Feld im Formular, Speichern, Wechsel auf
+ * „Demokratisch“. Karten stehen immer in der Sitemap (V11), deshalb „erfassen“; die Webseite eines Schaufensters nur
+ * mit „Bei Google finden lassen“, deshalb „können erfassen“.
+ */
+export function searchWarning(fields: PrivateField[], where: 'web' | 'card' = 'web', tr: Translate = fill): string {
+  const list = sorted(fields);
+  const subject = list.length ? listWords(list.map((f) => tr(FIELD_YOUR[f])), tr) : tr('Deine Angaben');
+  const one = list.length === 1;
+  const template =
+    where === 'card'
+      ? one
+        ? '{subject} steht dann für alle sichtbar auf Deiner Visitenkarte. Suchmaschinen wie Google erfassen sie und zeigen sie noch lange in ihren Ergebnissen, auch nach dem Löschen. Gib nur frei, was alle über Dich wissen dürfen.'
+        : '{subject} stehen dann für alle sichtbar auf Deiner Visitenkarte. Suchmaschinen wie Google erfassen sie und zeigen sie noch lange in ihren Ergebnissen, auch nach dem Löschen. Gib nur frei, was alle über Dich wissen dürfen.'
+      : one
+        ? '{subject} steht dann für alle sichtbar auf Deiner Webseite. Suchmaschinen wie Google können sie erfassen und noch lange in ihren Ergebnissen zeigen, auch nach dem Löschen. Gib nur frei, was alle über Dich wissen dürfen.'
+        : '{subject} stehen dann für alle sichtbar auf Deiner Webseite. Suchmaschinen wie Google können sie erfassen und noch lange in ihren Ergebnissen zeigen, auch nach dem Löschen. Gib nur frei, was alle über Dich wissen dürfen.';
+  return tr(template, { subject });
+}
+
+/** Knöpfe der Rückfrage: freigeben, ausblenden, abbrechen */
+export const WARNING_BUTTONS = {
+  publish: 'Trotzdem öffentlich',
+  hide: 'Ausblenden',
+  cancel: 'Abbrechen',
+} as const;
+
+/**
+ * Welche der Angaben werden mit diesem Speichern neu öffentlich? Neu heißt: Sie steht jetzt öffentlich da und stand
+ * vorher nicht so da (war leer, ausgeblendet oder anders). Unverändert Öffentliches fragt nicht noch einmal.
+ */
+export function newlyPublic(
+  before: Partial<Record<PrivateField, { value?: string | null; hidden?: boolean }>>,
+  after: Partial<Record<PrivateField, { value?: string | null; hidden?: boolean }>>,
+): PrivateField[] {
+  const shown = (x?: { value?: string | null; hidden?: boolean }) => (x && !x.hidden ? String(x.value ?? '').trim() : '');
+  return ORDER.filter((f) => {
+    const now = shown(after[f]);
+    return !!now && now !== shown(before[f]);
+  });
+}
+
+/** In welcher Rolle jemand ausgeblendete Angaben sieht (Daria, 03.12.2026: „Du bist: Eigentümerin“) */
+export type ViewerRole = 'owner' | 'founder' | 'team' | 'member' | 'follower' | 'shareLink';
+
+/** Was hinter „Du bist:“ steht, `{name}` ist Schaufenster oder Gruppe */
+export const ROLE_WORD: Record<Exclude<ViewerRole, 'shareLink'>, string> = {
+  owner: 'Eigentümer:in dieser Karte',
+  founder: 'Gründer:in von {name}',
+  team: 'im Team von {name}',
+  member: 'in der Gruppe {name}',
+  follower: 'angenommene Follower:in von {name}',
+};
+
+/**
+ * Satz bei einer Karte oder Seite, die ausgeblendete Angaben zeigt (Daria, 03.12.2026: „Du siehst die Telefonnummer
+ * und die Email in diesem Fenster, weil Du berechtigt bist. Du bist: Eigentümerin“). `what` aus `hiddenWhat`, schon übersetzt. Ohne
+ * ausgeblendete Angabe kein Satz.
+ */
+export function seenBecause(what: string[], role: ViewerRole, name = '', tr: Translate = fill): string | null {
+  if (!what.length) return null;
+  const fields = listWords(what, tr);
+  if (role === 'shareLink') {
+    return tr('Du siehst {fields}, weil Du diese Karte über einen Teilen-Link geöffnet hast. Wer die Karte findet, sieht das nicht.', { fields });
+  }
+  return tr('Du siehst {fields}, weil Du berechtigt bist. Du bist: {role}. Für alle anderen ist das ausgeblendet.', {
+    fields,
+    role: tr(ROLE_WORD[role], { name }),
+  });
+}
+
+/** Namen der ausgeblendeten Angaben, die gerade dastehen: „Adresse“, „E-Mail-Adresse“, „2 Links“ */
+export function hiddenWhat(present: Partial<Record<PrivateField, boolean>>, hidden: PrivateField[], hiddenLinks: number, tr: Translate = fill): string[] {
+  const out = sorted(hidden.filter((f) => present[f])).map((f) => tr(FIELD_LABEL[f]));
+  if (hiddenLinks === 1) out.push(tr('1 Link'));
+  else if (hiddenLinks > 1) out.push(tr('{n} Links', { n: hiddenLinks }));
+  return out;
+}

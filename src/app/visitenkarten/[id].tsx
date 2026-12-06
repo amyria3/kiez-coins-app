@@ -15,12 +15,14 @@ import { EditButton } from '../../components/ShowcaseManage';
 import { BusinessCard } from '../../components/showcase/BusinessCard';
 import { CardFanBar, useCardFan } from '../../components/showcase/CardActions';
 import { ImageSlot } from '../../components/showcase/ImageSlot';
+import { SeenBecause } from '../../components/showcase/SeenBecause';
 import { Text } from '../../components/T';
 import { PHONE_PATTERN } from '../../data/digitalCard.mjs';
 import { loadShowcase, useMyShowcases, type Showcase, type TeamCardPerson } from '../../data/showcase';
 import { useStore } from '../../data/store';
 import { PERSON_LINKS_MAX } from '../../data/teamCard.mjs';
-import { CardOnlyHint } from '../../components/showcase/CardOnlyHint';
+import { askPublish, CardOnlyHint } from '../../components/showcase/CardOnlyHint';
+import { newlyPublic, REACH } from '../../data/privacy';
 import { deleteCard, loadMyCard, loadMyCards, personShell, savePersonCard, setCardFromShowcase, setPersonCardHidden, withPerson } from '../../data/teamCards';
 import { t } from '../../data/texts';
 import type { ImageSource } from '../../data/types';
@@ -170,6 +172,8 @@ export default function OwnCardPage() {
           // Ansicht der Karte: nur Karte und Weitergeben (Daria, 01.12.2026). Bearbeiten ist der Stift rechts oben,
           // Löschen steht am Ende des Formulars.
           teamNote={null}
+          // Warum hier ausgeblendete Angaben stehen (Daria, 03.12.2026)
+          notice={<SeenBecause showcase={shown} role="owner" />}
           after={ways}
         />
       </View>,
@@ -309,6 +313,21 @@ function CardForm({
     });
 
   const save = async () => {
+    // Vor dem Speichern: Werden Mail oder Telefon neu öffentlich, erst die Rückfrage mit dem Satz über Suchmaschinen
+    // (Daria, 03.12.2026). Bei „Angaben übernehmen“ entscheidet das Schaufenster, dort fragt sein Formular.
+    let wantHiddenNow = hidden;
+    if (!(sync && showcase)) {
+      const fields = newlyPublic(
+        { email: { value: card?.email, hidden: card?.hidden?.includes('email') }, phone: { value: card?.phone, hidden: card?.hidden?.includes('phone') } },
+        { email: { value: form.email, hidden: hidden.includes('email') }, phone: { value: form.phone, hidden: hidden.includes('phone') } },
+      ).filter((f): f is 'email' | 'phone' => f !== 'address');
+      const answer = await askPublish(fields, 'card');
+      if (answer === 'cancel') return;
+      if (answer === 'hide') {
+        wantHiddenNow = [...hidden.filter((f) => !fields.includes(f)), ...fields];
+        setHidden(wantHiddenNow);
+      }
+    }
     setBusy(true);
     setFailed(null);
     try {
@@ -328,7 +347,7 @@ function CardForm({
       );
       // Ausblenden danach, denn es gilt nur für Links, die schon auf der Karte stehen
       const linksHidden = on ? [] : links.map((l, i) => (hiddenLinks[i] ? l.trim() : '')).filter(Boolean);
-      const wantHidden = on ? [] : hidden;
+      const wantHidden = on ? [] : wantHiddenNow;
       const changed = wantHidden.join() !== (saved.hidden ?? []).join() || linksHidden.join() !== (saved.hiddenLinks ?? []).join();
       onSaved(changed ? await setPersonCardHidden(saved.id, wantHidden, linksHidden) : saved);
     } catch (error) {
@@ -345,8 +364,10 @@ function CardForm({
     helper: (
       <CardOnlyHint
         cardOnly={hidden.includes(field)}
-        reach={t('Für alle sichtbar, die Deine Karte finden')}
-        limitedReach={t('Nur über Teilen-Link sichtbar')}
+        reach={REACH.card}
+        limitedReach={REACH.shareLink}
+        publicField={field}
+        where="card"
         note={note}
         reveal={focusedField === field}
         onChange={(off) => setHidden((all) => (off ? [...all.filter((f) => f !== field), field] : all.filter((f) => f !== field)))}
@@ -358,8 +379,8 @@ function CardForm({
     helper: (
       <CardOnlyHint
         cardOnly={!!hiddenLinks[i]}
-        reach={t('Für alle sichtbar, die Deine Karte finden')}
-        limitedReach={t('Nur über Teilen-Link sichtbar')}
+        reach={REACH.card}
+        limitedReach={REACH.shareLink}
         note={i === 0 && showcase ? t('Steht vor den Links des Schaufensters.') : undefined}
         reveal={focusedField === `link-${i}`}
         onChange={(off) => setHiddenLinks((all) => links.map((_, k) => (k === i ? off : !!all[k])))}
