@@ -50,8 +50,9 @@ import {
   type Showcase,
   type SlugStatus,
 } from '../../../data/showcase';
-import { cardOnlyLinkList } from '../../../data/cardOnly.mjs';
-import { CardOnlyHint } from '../../../components/showcase/CardOnlyHint';
+import { CARD_ONLY_FIELDS, cardOnlyLinkList } from '../../../data/cardOnly.mjs';
+import { askPublish, CardOnlyHint } from '../../../components/showcase/CardOnlyHint';
+import { newlyPublic, REACH } from '../../../data/privacy';
 import { NfcSticker } from '../../../components/showcase/NfcSticker';
 import { lookupAddress, type AddressLookup, type Coords } from '../../../data/location';
 import { useStore } from '../../../data/store';
@@ -275,6 +276,21 @@ function EditShowcase() {
       setFailed(t('Die Angaben konnten nicht geladen werden. Bitte öffne die Seite noch einmal.'));
       return;
     }
+    // Rückfrage, bevor Adresse, Mail oder Telefon neu ins Web kommen (Daria, 03.12.2026). Nur bei „Demokratisch“ und
+    // online steht etwas im Web; beim zweiten Aufruf nach der Kartensuche (`choice`) ist schon gefragt.
+    let hiddenNow = cardOnly;
+    if (!choice && showcase.visibility === 'public' && showcase.switches.online) {
+      const before = { address: showcase.address, email: showcase.email, phone: showcase.phone };
+      const state = (values: Record<CardOnlyField, string | undefined>, hidden: CardOnlyField[]) =>
+        Object.fromEntries(CARD_ONLY_FIELDS.map((f) => [f, { value: values[f], hidden: hidden.includes(f) }]));
+      const fields = newlyPublic(state(before, showcase.cardOnly), state(form, cardOnly));
+      const answer = await askPublish(fields, 'web');
+      if (answer === 'cancel') return;
+      if (answer === 'hide') {
+        hiddenNow = [...cardOnly.filter((f) => !fields.includes(f)), ...fields];
+        setCardOnly(hiddenNow);
+      }
+    }
     setBusy(true);
     setFailed(null);
     try {
@@ -300,7 +316,7 @@ function EditShowcase() {
         seoDescription: showcase.seoReady ? seoDescription : undefined,
         links, servicesCollapsed, bgColor, logo, cover,
         // Sichtbarkeit je Angabe: nur speichern, wenn geladen (Migration 20261201000700 ausgeführt)
-        cardOnly: showcase.cardReady ? cardOnly : undefined,
+        cardOnly: showcase.cardReady ? hiddenNow : undefined,
         cardOnlyLinks: showcase.cardReady ? cardOnlyLinkList(links, linkCardOnly) : undefined });
       // Die Gruppe heißt mit (Migration 20261201000200): Gruppenliste neu laden, damit dort der neue Name steht
       if (form.name.trim() !== showcase.name.trim()) load(currentUserId);
@@ -339,21 +355,20 @@ function EditShowcase() {
    * Daria, 2026-12-01). Ins Web kommt alles nur bei „Für alle
    * sichtbar“ und online (`public_showcase`). Offline sieht nur das Team etwas.
    */
-  const onlyTeam = t('Gerade nur für Dein Team sichtbar');
-  const everyone = t('Für alle sichtbar, auch im Web');
+  // Wörter aus data/privacy.ts (Daria, 03.12.2026: eine Quelle für alle Hinweise zur Sichtbarkeit)
   const reach = !showcase.switches.online
-    ? { open: onlyTeam, contact: onlyTeam }
+    ? { open: REACH.offline, contact: REACH.offline }
     : showcase.visibility === 'public'
-      ? { open: everyone, contact: everyone }
+      ? { open: REACH.web, contact: REACH.web }
       : showcase.visibility === 'hidden'
-        ? { open: t('Nur für Deine Gruppe und Eingeladene sichtbar'), contact: t('Nur für Deine Gruppe und Eingeladene sichtbar') }
-        : { open: t('Für alle in KiezCoins sichtbar, nicht im Web'), contact: t('Nur für Dein Team und Deine Follower:innen sichtbar') };
-  // Je Angabe „Für alle sichtbar, auch im Web“ oder „Nur für Dein Team und Deine Follower:innen“ (Daria, 2026-12-01,
-  // Migration 20261201000800). Die Wahl gibt es nur, wenn das Schaufenster selbst für alle sichtbar ist; bei „Auf
-  // Anfrage“ sehen Angaben ohnehin nur Team und Follower:innen. Ohne geladene Wahl (cardReady) bleibt der Hinweis Text.
-  const followers = t('Nur für Dein Team und Deine Follower:innen sichtbar');
+        ? { open: REACH.hidden, contact: REACH.hidden }
+        : { open: REACH.inviteOpen, contact: REACH.invite };
+  // Je Angabe „Für alle sichtbar, auch im Web“ oder ausgeblendet (Daria, 2026-12-01, Migration 20261201000800). Die
+  // Wahl gibt es nur, wenn das Schaufenster „Demokratisch“ ist; sonst sehen Angaben ohnehin nur Gruppe und Follower:innen
+  // oder Eingeladene. Ausgeblendet sieht sie die Gruppe (S6, S7a), mit Karte auch, wer den Teilen-Link hat (K4).
+  // Ohne geladene Wahl (cardReady) bleibt der Hinweis Text.
   const choice = showcase.cardReady && showcase.visibility === 'public';
-  const limitedReach = showcase.switches.online ? followers : onlyTeam;
+  const limitedReach = !showcase.switches.online ? REACH.offline : showcase.switches.karte === false ? REACH.group : REACH.groupAndLink;
   const fieldHint = (field: CardOnlyField, note?: string) =>
     choice
       ? {
@@ -363,7 +378,7 @@ function EditShowcase() {
               reach={reach.contact}
               limitedReach={limitedReach}
               note={note}
-              publicLabel={field === 'address' ? 'Deine Adresse' : field === 'email' ? 'Deine E-Mail-Adresse' : field === 'phone' ? 'Deine Telefonnummer' : undefined}
+              publicField={field}
               reveal={focusedField === field}
               onChange={(on) => setCardOnly((all) => (on ? [...all.filter((f) => f !== field), field] : all.filter((f) => f !== field)))}
             />

@@ -57,6 +57,7 @@ import { themed, color, radius, shapes, space, text } from '../../../theme/token
 import { FEED_WALL_WIDTH, useDesktop, usePageGutter } from '../../../theme/layout';
 import { useDesktopContentWidth } from '../../../components/DesktopNav';
 import { useLook } from '../../../theme/look';
+import { SeenBecause } from '../../../components/showcase/SeenBecause';
 import { feedHref } from '../../../lib/feedLink';
 import { useShowcaseRouteId, withShowcaseRoute } from '../../../components/showcase/ShowcaseRoute';
 
@@ -425,6 +426,10 @@ function ShowcaseScreen() {
           </PosterMenu>
         ) : null}
         </View>
+        ) : null}
+        {/* Warum hier ausgeblendete Angaben stehen (Daria, 03.12.2026), unter den Plakaten; nur Mitglieder kennen sie */}
+        {cards.length > 0 && access.canSee ? (
+          <SeenBecause showcase={s} role={access.founder ? 'founder' : access.team ? 'team' : 'member'} />
         ) : null}
 
         {access.canSee && events.length ? (
