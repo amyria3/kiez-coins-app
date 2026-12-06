@@ -13,6 +13,7 @@ import { errorText } from '../../data/remote';
 import { loadMyCards } from '../../data/teamCards';
 import { VISIBILITY_LABELS } from '../../data/showcase';
 import { useStore } from '../../data/store';
+import { GROUP_LEVEL_TEXT } from '../../data/privacy';
 import { t } from '../../data/texts';
 import type { Group, GroupVisibility } from '../../data/types';
 import { useGoBack } from '../../lib/goBack';
@@ -24,11 +25,7 @@ import { color, space, text, themed } from '../../theme/tokens';
  * Der voreingestellte Eintrag „Konspirativ“ steht oben. Auswahl als Radiobutton-Gruppe mit Erklärsatz je Stufe.
  */
 const LEVELS: GroupVisibility[] = ['hidden', 'invite'];
-const LEVEL_TEXT: Record<GroupVisibility, string> = {
-  hidden: 'Nur die Mitglieder sehen die Gruppe. Beitreten geht mit Code, Link, QR-Code oder Einladung.',
-  invite:
-    'Name, Motto und Zahl der Mitglieder sehen alle in KiezCoins. Beitreten geht auf Anfrage, Du nimmst an oder lehnst ab. Mit Code, Link oder Einladung geht es ohne Anfrage. Mitglieder können ihre Visitenkarte mit der Gruppe verbinden.',
-};
+const LEVEL_TEXT = GROUP_LEVEL_TEXT;
 
 /**
  * Abschnitt „Sichtbarkeit“ auf der Gruppenseite. Die Gründer:in wählt die Stufe, alle anderen sehen den Stand.
