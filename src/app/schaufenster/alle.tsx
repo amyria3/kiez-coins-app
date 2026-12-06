@@ -102,7 +102,8 @@ export default function ShowcaseList() {
                 key={s.id}
                 index={i}
                 name={s.name}
-                meta={[s.kiez, seen(s), s.founder ? t('Du hast es gegründet') : t('Du bist im Team')]
+                level={seen(s)}
+                meta={[s.kiez, s.founder ? t('Du hast es gegründet') : t('Du bist im Team')]
                   .filter(Boolean)
                   .join(' · ')}
                 side={<ShowcaseLogo image={s.logo} size={40} />}
