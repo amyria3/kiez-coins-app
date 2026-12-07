@@ -14,7 +14,7 @@ import { scrollIntoView } from '../../../components/Nudge';
 import { PostersAlone } from '../../../components/showcase/PostersAlone';
 import { ImageSlot } from '../../../components/showcase/ImageSlot';
 import { InviteToGroup } from '../../../components/showcase/InviteToGroup';
-import type { SettingsArea } from '../../../components/showcase/ShowcaseSettingsRows';
+import { NFC_STICKER, type SettingsArea } from '../../../components/showcase/ShowcaseSettingsRows';
 import { RichTextField } from '../../../components/RichText';
 import { Segments } from '../../../components/Segments';
 import { SubScreen } from '../../../components/Screen';
@@ -754,10 +754,10 @@ function EditShowcase() {
       {area === 'posten' && group && postersLevel !== 'founder' ? <InviteToGroup group={group} /> : null}
 
       {/* NFC-Sticker (Daria, 2026-12-01): derselbe Link wie im QR-Code der Visitenkarte, nur bei „Alle“ und online */}
-      {area === 'nfc' && !hasDigitalCard(showcase) ? (
+      {NFC_STICKER && area === 'nfc' && !hasDigitalCard(showcase) ? (
         <Notice message="Einen NFC-Sticker gibt es, sobald Dein Schaufenster online ist und auf der Seite „Schaufenster“ die Sichtbarkeit „Demokratisch“ gewählt und der Schalter „Digitale Visitenkarte“ an ist." />
       ) : null}
-      {area === 'nfc' && hasDigitalCard(showcase) ? (
+      {NFC_STICKER && area === 'nfc' && hasDigitalCard(showcase) ? (
         <FieldGroup heading label="Digitale Visitenkarte">
           <NfcSticker
             link={cardLinks(showcase).codeLink}

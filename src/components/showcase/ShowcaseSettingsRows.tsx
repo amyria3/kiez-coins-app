@@ -5,6 +5,12 @@ import { t } from '../../data/texts';
 import { FieldGroup } from '../Content';
 import { NavRow } from '../Rows';
 
+/**
+ * NFC-Sticker vorerst ganz ausgeblendet (Daria, 07.12.2026: „NFC kurz komplett ausblenden, uns auf alles andere
+ * konzentrieren“). Code bleibt; auf true stellen, um Zeile und Bereich `nfc` wieder zu zeigen.
+ */
+export const NFC_STICKER = false;
+
 /** Bereiche des Bildschirms `schaufenster/[id]/einstellungen` */
 export type SettingsArea = 'sichtbarkeit' | 'posten' | 'aussehen' | 'adresse' | 'nfc';
 
@@ -35,7 +41,7 @@ export function ShowcaseSettingsRows({ showcase: s, onOpen, onDeleted }: { showc
       <NavRow label="Aussehen" value={t('Farbe, Services')} onPress={() => onOpen('aussehen')} />
       <NavRow label="Adresse und Suchmaschinen" value={`kiezcoins.de/s/${s.slug}`} onPress={() => onOpen('adresse')} />
       {/* NFC-Sticker der Digitalen Visitenkarte (Daria, 2026-12-01: in die Einstellungen statt zu den Knöpfen der Karte) */}
-      <NavRow label="NFC-Sticker Anleitung" value={t('Visitenkarte zum Antippen')} onPress={() => onOpen('nfc')} />
+      {NFC_STICKER ? <NavRow label="NFC-Sticker Anleitung" value={t('Visitenkarte zum Antippen')} onPress={() => onOpen('nfc')} /> : null}
       <NavRow label="Schaufenster löschen" tone="danger" onPress={remove} />
     </FieldGroup>
   );
