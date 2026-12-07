@@ -22,7 +22,7 @@ import { cardVisibility, loadShowcase, useMyShowcases, type Showcase, type TeamC
 import { useStore } from '../../data/store';
 import { PERSON_LINKS_MAX } from '../../data/teamCard.mjs';
 import { askPublish, PrivacyOption, publishWarning } from '../../components/PrivacyOption';
-import { HIDE_FOR_GROUP, newlyPublic, REACH } from '../../data/privacy';
+import { SHOW_FOR_GROUP, newlyPublic, REACH } from '../../data/privacy';
 import { deleteCard, loadMyCard, loadMyCards, personShell, savePersonCard, setCardFromShowcase, setPersonCardGroupShown, setPersonCardHidden, withPerson } from '../../data/teamCards';
 import { t } from '../../data/texts';
 import type { ImageSource } from '../../data/types';
@@ -257,7 +257,7 @@ function CardForm({
   onDeleted,
 }: {
   showcase: Showcase | null;
-  /** Name der Gruppe bei einer Karte mit Bezug, für „Für Mitglieder der Gruppe ‹Name› ausblenden“ */
+  /** Name der Gruppe bei einer Karte mit Bezug, für „Sichtbar für Mitglieder der Gruppe ‹Name›“ */
   groupLabel?: string;
   card: TeamCardPerson | null;
   userId: string;
@@ -370,18 +370,18 @@ function CardForm({
   // Ohne eigene Angabe steht die des Schaufensters auf der Karte; ohne Schaufenster bleibt das Feld einfach leer
   const fromShowcase = (what: string) => (showcase ? t('Leer lassen: Auf der Karte steht {what} von {name}.', { what: t(what), name: showcase.name }) : undefined);
   // Unter Mail, Telefon und jedem Link dieselbe PrivacyOption wie im Schaufenster (O4). Mit Bezug steht unter dem
-  // Hauptschalter „Für Mitglieder der Gruppe ‹Name› ausblenden“, nur solange die Angabe ausgeblendet ist (Daria, 07.12.2026).
+  // Hauptschalter „Sichtbar für Mitglieder der Gruppe ‹Name›“, nur solange die Angabe ausgeblendet ist (Daria, 07.12.2026).
   const hideHint = (field: 'email' | 'phone', note?: string) => {
     const setFieldHidden = (off: boolean) => setHidden((all) => (off ? [...all.filter((f) => f !== field), field] : all.filter((f) => f !== field)));
     const hiddenNow = hidden.includes(field);
     return {
       helper: (
         <PrivacyOption
-          text={([web, groupOff]) =>
+          text={([web, groupOn]) =>
             web
               ? t(REACH.card)
               : groupLabel
-                ? t(groupOff ? REACH.shareLinkFounder : REACH.shareLinkGroup, { name: groupLabel })
+                ? t(groupOn ? REACH.shareLinkGroup : REACH.shareLinkFounder, { name: groupLabel })
                 : t(REACH.shareLink)
           }
           note={note}
@@ -391,10 +391,10 @@ function CardForm({
             ...(groupLabel
               ? [
                   {
-                    label: t(HIDE_FOR_GROUP, { name: groupLabel }),
-                    value: !groupShown.includes(field),
+                    label: t(SHOW_FOR_GROUP, { name: groupLabel }),
+                    value: groupShown.includes(field),
                     shown: hiddenNow,
-                    onChange: (off: boolean) => setGroupShown((all) => (off ? all.filter((f) => f !== field) : [...all.filter((f) => f !== field), field])),
+                    onChange: (on: boolean) => setGroupShown((all) => (on ? [...all.filter((f) => f !== field), field] : all.filter((f) => f !== field))),
                   },
                 ]
               : []),

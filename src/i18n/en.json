@@ -2145,5 +2145,11 @@
   "Sichtbar für Mitglieder der Gruppe {name} und eingeladene Follower des Schaufensters": "Visible to members of the group {name} and invited followers of the showcase",
   "Hier pflegst Du Deine Seite. Sie steht auf „{level}“.": "This is where you look after your page. It is set to “{level}”.",
   "Alle in KiezCoins sehen Name, Logo und Kurztext. Wer folgen möchte, stellt eine Anfrage. Nur Mitglieder der Gruppe {name} und angenommene Follower des Schaufensters sehen Adresse, Angaben, Posts und Termine.": "Everyone on KiezCoins sees the name, logo and short text. Anyone who wants to follow sends a request. Only members of the group {name} and accepted followers of the showcase see the address, details, posts and events.",
-  "Niemand findet Dein Schaufenster. Nur Mitglieder der Gruppe {name} und eingeladene Follower des Schaufensters sehen es.": "Nobody can find your showcase. Only members of the group {name} and invited followers of the showcase see it."
+  "Niemand findet Dein Schaufenster. Nur Mitglieder der Gruppe {name} und eingeladene Follower des Schaufensters sehen es.": "Nobody can find your showcase. Only members of the group {name} and invited followers of the showcase see it.",
+  "„Bei Google und anderen Suchmaschinen finden lassen“ ist an: Google und andere Suchmaschinen lesen {these} nach 30 Tagen mit dieser Einstellung aus. Aus ihren Ergebnissen verschwindet sie oft erst Wochen nach dem Ausblenden.": "“Let Google and other search engines find you” is on: Google and other search engines pick up {these} after 30 days with this setting. It often stays in their results for weeks after you hide it.",
+  "„Bei Google und anderen Suchmaschinen finden lassen“ ist aus: Google und andere Suchmaschinen bekommen {these} nicht.": "“Let Google and other search engines find you” is off: Google and other search engines don’t get {these}.",
+  "ausschalten": "turn off",
+  "Sichtbar für Mitglieder der Gruppe {name}": "Visible to members of the group {name}",
+  "Sichtbar für angenommene Follower des Schaufensters": "Visible to accepted followers of the showcase",
+  "Sichtbar für eingeladene Follower des Schaufensters": "Visible to invited followers of the showcase"
 }

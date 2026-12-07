@@ -80,12 +80,16 @@ export const REACH = {
  * zuschaut, und bedeutet eingeschaltet immer: nur Mitglieder der Gruppe (Daria, 07.12.2026: „Immer immer immer explizit
  * schreiben“). Bei „Demokratisch“ bleibt der Schalter „Für alle sichtbar, auch im Web“.
  */
-/** Schalter je ausgeblendeter Angabe einer Digitalen Visitenkarte mit Bezug (Daria, 07.12.2026), an = wie bisher */
-export const HIDE_FOR_GROUP = 'Für Mitglieder der Gruppe {name} ausblenden';
+/**
+ * Jeder Schalter nennt, wer die Angabe sieht, und steht an, wenn dieser Kreis sie sieht; aus heißt immer „nicht“
+ * (Daria, 07.12.2026: „immer andersrum, also die NICHT Version mit Schalter aus“).
+ */
+/** Schalter je ausgeblendeter Angabe einer Digitalen Visitenkarte mit Bezug (Daria, 07.12.2026), aus = nur die Gründer:in */
+export const SHOW_FOR_GROUP = 'Sichtbar für Mitglieder der Gruppe {name}';
 
-export const HIDE_SWITCH: Record<'invite' | 'hidden', string> = {
-  invite: 'Für angenommene Follower des Schaufensters ausblenden',
-  hidden: 'Für eingeladene Follower des Schaufensters ausblenden',
+export const SHOW_SWITCH: Record<'invite' | 'hidden', string> = {
+  invite: 'Sichtbar für angenommene Follower des Schaufensters',
+  hidden: 'Sichtbar für eingeladene Follower des Schaufensters',
 };
 
 /** Angaben, vor deren Veröffentlichung gewarnt wird (Daria, 03.12.2026: private Adresse, E-Mail, Telefonnummer) */
@@ -147,8 +151,9 @@ export function searchWarning(fields: PrivateField[], where: 'web' | 'card' = 'w
  * nur mit „Bei Google und anderen Suchmaschinen finden lassen“ (Migration 20261207000300). KI-Dienste und Programme,
  * die eine Seite wie ein Mensch abrufen, erkennt der Server nicht, sie bekommen alles sofort.
  */
-export function publishConsequences(fields: PrivateField[], where: 'web' | 'card' = 'web', tr: Translate = fill): string[] {
+export function publishConsequences(fields: PrivateField[], where: 'web' | 'card' = 'web', tr: Translate = fill, searchListing?: boolean): string[] {
   const list = sorted(fields);
+  const these = list.length ? tr('diese {fields}', { fields: listWords(list.map((f) => tr(FIELD_LABEL[f])), tr) }) : tr('diese Angaben');
   const own: Record<PrivateField, string> = {
     address: 'Fremde wissen, wo Du wohnst oder arbeitest, und können vor der Tür stehen.',
     email: 'Programme sammeln Mail-Adressen von öffentlichen Seiten: mehr Spam und gefälschte Mails, die Dich mit Namen ansprechen.',
@@ -157,14 +162,16 @@ export function publishConsequences(fields: PrivateField[], where: 'web' | 'card
   return [
     ...list.map((f) => tr(own[f])),
     // Die Angabe beim Namen nennen (Daria, 07.12.2026: „speichern diese {Adresse || Telefonnummer}“)
-    tr('KI-Dienste wie Gemini oder ChatGPT und andere Programme, die Seiten lesen, können {these} sofort speichern.', {
-      these: list.length ? tr('diese {fields}', { fields: listWords(list.map((f) => tr(FIELD_LABEL[f])), tr) }) : tr('diese Angaben'),
-    }),
-    tr(
-      where === 'card'
-        ? 'Google und andere Suchmaschinen bekommen Mail und Telefon von Digitalen Visitenkarten nie.'
-        : 'Ist „Bei Google und anderen Suchmaschinen finden lassen“ an, lesen Google und andere Suchmaschinen sie nach 30 Tagen mit dieser Einstellung aus. Aus ihren Ergebnissen verschwindet sie oft erst Wochen nach dem Ausblenden.',
-    ),
+    tr('KI-Dienste wie Gemini oder ChatGPT und andere Programme, die Seiten lesen, können {these} sofort speichern.', { these }),
+    // Suchmaschinen immer als letzte Zeile: Dort hängt PrivacyOption den Link zum Ausschalten an. Wird die Einstellung
+    // genannt, steht auch, wie sie gerade steht (Daria, 07.12.2026); unbekannt bleibt der Satz allgemein.
+    where === 'card'
+      ? tr('Google und andere Suchmaschinen bekommen Mail und Telefon von Digitalen Visitenkarten nie.')
+      : searchListing === true
+        ? tr('„Bei Google und anderen Suchmaschinen finden lassen“ ist an: Google und andere Suchmaschinen lesen {these} nach 30 Tagen mit dieser Einstellung aus. Aus ihren Ergebnissen verschwindet sie oft erst Wochen nach dem Ausblenden.', { these })
+        : searchListing === false
+          ? tr('„Bei Google und anderen Suchmaschinen finden lassen“ ist aus: Google und andere Suchmaschinen bekommen {these} nicht.', { these })
+          : tr('Ist „Bei Google und anderen Suchmaschinen finden lassen“ an, lesen Google und andere Suchmaschinen sie nach 30 Tagen mit dieser Einstellung aus. Aus ihren Ergebnissen verschwindet sie oft erst Wochen nach dem Ausblenden.'),
     // „Wer sie einmal kopiert hat, behält sie“ entfällt: zu selbstverständlich (Daria, 07.12.2026)
   ];
 }
