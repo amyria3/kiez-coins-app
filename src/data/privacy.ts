@@ -228,18 +228,18 @@ export function hiddenWhat(present: Partial<Record<PrivateField, boolean>>, hidd
  */
 export const PRIVACY_FAQ: { heading: string; items: { question: string; answer: string }[] }[] = [
   {
-    heading: 'Die Stufen',
+    heading: 'Die Stufen der Sichtbarkeit',
     items: [
       {
-        question: 'Was heißt „Demokratisch“?',
-        answer: `${SHOWCASE_LEVEL_TEXT.public} Suchmaschinen dürfen die Seite aufnehmen. Die Stufe gibt es nur für Schaufenster.`,
+        question: 'Was bedeutet „Demokratisch“ für die Sichtbarkeit eines Schaufensters?',
+        answer: `${SHOWCASE_LEVEL_TEXT.public} Suchmaschinen dürfen die Seite aufnehmen. Die Stufe „Demokratisch“ gibt es nur für Schaufenster, nicht für Gruppen.`,
       },
       {
-        question: 'Was heißt „Etwas exklusiver“?',
+        question: 'Was bedeutet „Etwas exklusiver“ für die Sichtbarkeit eines Schaufensters und einer Gruppe?',
         answer: `Schaufenster: ${SHOWCASE_LEVEL_TEXT.invite} Gruppe: ${GROUP_LEVEL_TEXT.invite}`,
       },
       {
-        question: 'Was heißt „Konspirativ“?',
+        question: 'Was bedeutet „Konspirativ“ für die Sichtbarkeit eines Schaufensters und einer Gruppe?',
         answer: `Schaufenster: ${SHOWCASE_LEVEL_TEXT.hidden} Gruppe: ${GROUP_LEVEL_TEXT.hidden} Jede neue Gruppe startet konspirativ.`,
       },
       {
@@ -266,7 +266,7 @@ export const PRIVACY_FAQ: { heading: string; items: { question: string; answer: 
         answer: 'Das Team sind die Mitglieder der Gruppe, die die Gründer:in zum Posten ausgewählt hat. Das Team ist nicht die ganze Gruppe.',
       },
       {
-        question: 'Was heißt „Privat“?',
+        question: 'Was bedeutet „Privat“ für die Sichtbarkeit eines Posts?',
         answer: 'Privat heißt immer: nur Dein eigener Feed. Einen privaten Post siehst nur Du.',
       },
     ],

@@ -135,19 +135,19 @@ export const nachher = [
 
 /** Englische Fassung von PRIVACY_FAQ (src/data/privacy.ts), Schlüssel ist der deutsche Text */
 export const privatheitEn = {
-  'Die Stufen': 'The levels',
+  'Die Stufen der Sichtbarkeit': 'The visibility levels',
   'Wer sieht was': 'Who sees what',
   Suchmaschinen: 'Search engines',
 
-  'Was heißt „Demokratisch“?': 'What does “Democratic” mean?',
-  'Alle sehen Deine Posts und Termine, in der App und auf Deiner Seite im Web. Suchmaschinen dürfen die Seite aufnehmen. Die Stufe gibt es nur für Schaufenster.':
-    'Everyone sees your posts and events, in the app and on your page on the web. Search engines may include the page. This level exists only for showcases.',
+  'Was bedeutet „Demokratisch“ für die Sichtbarkeit eines Schaufensters?': 'What does “Democratic” mean for the visibility of a showcase?',
+  'Alle sehen Deine Posts und Termine, in der App und auf Deiner Seite im Web. Suchmaschinen dürfen die Seite aufnehmen. Die Stufe „Demokratisch“ gibt es nur für Schaufenster, nicht für Gruppen.':
+    'Everyone sees your posts and events, in the app and on your page on the web. Search engines may include the page. The level “Democratic” exists only for showcases, not for groups.',
 
-  'Was heißt „Etwas exklusiver“?': 'What does “A bit more exclusive” mean?',
+  'Was bedeutet „Etwas exklusiver“ für die Sichtbarkeit eines Schaufensters und einer Gruppe?': 'What does “A bit more exclusive” mean for the visibility of a showcase and of a group?',
   'Schaufenster: Name, Logo und Kurztext sehen alle in KiezCoins. Folgen geht auf Anfrage. Adresse, Angaben, Posts und Termine sehen nur Mitglieder der Gruppe und angenommene Follower des Schaufensters. Gruppe: Name, Motto und Zahl der Mitglieder sehen alle in KiezCoins. Beitreten geht auf Anfrage, Du nimmst an oder lehnst ab. Mit Code, Link oder Einladung geht es ohne Anfrage. Mitglieder können ihre Visitenkarte mit der Gruppe verbinden.':
     'Showcase: everyone in KiezCoins sees the name, logo and short text. Following works on request. Only members of the group and accepted followers of the showcase see the address, details, posts and events. Group: everyone in KiezCoins sees the name, motto and number of members. Joining works on request, and you accept or decline. With a code, link or invitation, no request is needed. Members can connect their Digital Business Card to the group.',
 
-  'Was heißt „Konspirativ“?': 'What does “Conspiratorial” mean?',
+  'Was bedeutet „Konspirativ“ für die Sichtbarkeit eines Schaufensters und einer Gruppe?': 'What does “Conspiratorial” mean for the visibility of a showcase and of a group?',
   'Schaufenster: Niemand findet Dein Schaufenster. Nur Mitglieder der Gruppe und eingeladene Follower des Schaufensters sehen es. Gruppe: Nur die Mitglieder sehen die Gruppe. Beitreten geht mit Code, Link, QR-Code oder Einladung. Jede neue Gruppe startet konspirativ.':
     'Showcase: nobody finds your showcase. Only members of the group and invited followers of the showcase see it. Group: only the members see the group. Joining works with a code, link, QR code or invitation. Every new group starts as “Conspiratorial”.',
 
@@ -167,7 +167,7 @@ export const privatheitEn = {
   'Das Team sind die Mitglieder der Gruppe, die die Gründer:in zum Posten ausgewählt hat. Das Team ist nicht die ganze Gruppe.':
     'The team are the members of the group whom the founder has chosen to post. The team is not the whole group.',
 
-  'Was heißt „Privat“?': 'What does “Private” mean?',
+  'Was bedeutet „Privat“ für die Sichtbarkeit eines Posts?': 'What does “Private” mean for the visibility of a post?',
   'Privat heißt immer: nur Dein eigener Feed. Einen privaten Post siehst nur Du.': 'Private always means: only your own feed. Only you see a private post.',
 
   'Finden Suchmaschinen meine Adresse, E-Mail-Adresse oder Telefonnummer?': 'Do search engines find my address, email address or phone number?',
