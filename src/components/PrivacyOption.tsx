@@ -17,10 +17,11 @@ export type PrivacySwitch = {
   label: string;
   value: boolean;
   onChange: (value: boolean) => void;
-  /** Nur zeigen, solange es gilt, z. B. „Für Mitglieder der Gruppe ‹Name› ausblenden“ nur bei ausgeblendeter Angabe */
+  /** Nur zeigen, solange es gilt, z. B. „Sichtbar für Mitglieder der Gruppe ‹Name›“ nur bei ausgeblendeter Angabe */
   shown?: boolean;
   warnAt?: boolean;
-  warning?: { lead: string; lines: string[] };
+  /** `action`: Textlink hinter der letzten Folge, z. B. „ausschalten“ für die Suchmaschinen-Einstellung */
+  warning?: { lead: string; lines: string[]; action?: { label: string; onPress: () => void } };
 };
 
 /**
@@ -95,7 +96,7 @@ export function PrivacyOption({
                 />
                 {pending?.i === i && s.warning ? (
                   <>
-                    <Consequences lead={s.warning.lead} lines={s.warning.lines} />
+                    <Consequences lead={s.warning.lead} lines={s.warning.lines} action={s.warning.action} />
                     <Button label={WARNING_BUTTONS.hide} onPress={() => setPending(null)} />
                     <Button
                       label={WARNING_BUTTONS.publish}
@@ -116,8 +117,20 @@ export function PrivacyOption({
 }
 
 /** Warnung für Adresse, E-Mail oder Telefonnummer aus data/privacy.ts, für `PrivacySwitch.warning` */
-export const publishWarning = (field: PrivateField | undefined, where: 'web' | 'card', slug?: string) =>
-  field ? { lead: searchWarning([field], where, t, slug), lines: publishConsequences([field], where, t) } : undefined;
+export const publishWarning = (
+  field: PrivateField | undefined,
+  where: 'web' | 'card',
+  slug?: string,
+  search?: { on: boolean; turnOff: () => void },
+) =>
+  field
+    ? {
+        lead: searchWarning([field], where, t, slug),
+        lines: publishConsequences([field], where, t, search?.on),
+        // Steht die Einstellung an, lässt sie sich gleich hier ausschalten (Daria, 07.12.2026)
+        action: search?.on ? { label: t('ausschalten'), onPress: search.turnOff } : undefined,
+      }
+    : undefined;
 
 /**
  * Mögliche Folgen in Rot (Daria, 07.12.2026: „wenn ich den Schalter anmache und Daten im Web freischalte, müssen damit
@@ -125,18 +138,28 @@ export const publishWarning = (field: PrivateField | undefined, where: 'web' | '
  * Blase kennt kein Rot, und zwei Warnungen übereinander sagten dasselbe zweimal. Fehlerrot (`color.accent.error`) wie
  * die Hinweise unter Feldern, Überschrift halbfett, je Folge eine Zeile mit Gedankenstrich und hängendem Einzug.
  */
-function Consequences({ lead, lines }: { lead?: string; lines: string[] }) {
+function Consequences({ lead, lines, action }: { lead?: string; lines: string[]; action?: { label: string; onPress: () => void } }) {
   return (
     <View style={styles.consequences} accessibilityRole="alert">
       {/* Wer es dann sieht, im Muster „Alle, die …, sehen …“ (searchWarning), vor den Folgen (Daria, 07.12.2026) */}
       {lead ? <Text style={[styles.consequence, styles.consequencesLead]}>{lead}</Text> : null}
       <Text style={[styles.consequence, styles.consequencesTitle]}>{t(CONSEQUENCES_TITLE)}</Text>
-      {lines.map((l) => (
+      {lines.map((l, i) => (
         <View key={l} style={styles.consequenceRow}>
           <Text style={styles.consequence} aria-hidden>
             –
           </Text>
-          <Text style={[styles.consequence, styles.consequenceText]}>{l}</Text>
+          <Text style={[styles.consequence, styles.consequenceText]}>
+            {l}
+            {action && i === lines.length - 1 ? (
+              <>
+                {' '}
+                <Text style={[styles.consequence, styles.consequenceLink]} accessibilityRole="button" onPress={action.onPress} suppressHighlighting>
+                  {action.label}
+                </Text>
+              </>
+            ) : null}
+          </Text>
         </View>
       ))}
     </View>
@@ -149,11 +172,11 @@ function Consequences({ lead, lines }: { lead?: string; lines: string[] }) {
  * einträgt, die schon öffentlich steht, sähe sonst nichts. Deshalb fragt jedes Formular vor dem Speichern, sobald
  * `newlyPublic` (data/privacy.ts) etwas meldet. „Ausblenden“ speichert die genannten Angaben ausgeblendet und steht als sichere Wahl vorn (im Browser der gefüllte Knopf).
  */
-export function askPublish(fields: PrivateField[], where: 'web' | 'card', slug?: string): Promise<'publish' | 'hide' | 'cancel'> {
+export function askPublish(fields: PrivateField[], where: 'web' | 'card', slug?: string, searchListing?: boolean): Promise<'publish' | 'hide' | 'cancel'> {
   if (!fields.length) return Promise.resolve('publish');
   return new Promise((resolve) =>
     // Die Rückfrage des Systems kennt kein Rot: die Folgen als Liste unter dem Satz (Daria, 07.12.2026)
-    Alert.alert(WARNING_TITLE, [searchWarning(fields, where, t, slug), '', ...publishConsequences(fields, where, t).map((l) => `– ${l}`)].join('\n'), [
+    Alert.alert(WARNING_TITLE, [searchWarning(fields, where, t, slug), '', ...publishConsequences(fields, where, t, searchListing).map((l) => `– ${l}`)].join('\n'), [
       { text: WARNING_BUTTONS.cancel, style: 'cancel', onPress: () => resolve('cancel') },
       { text: WARNING_BUTTONS.hide, onPress: () => resolve('hide') },
       { text: WARNING_BUTTONS.publish, onPress: () => resolve('publish') },
@@ -173,4 +196,5 @@ const styles = themed(() => StyleSheet.create({
   consequence: { ...text.caption, color: color.accent.error },
   consequenceRow: { flexDirection: 'row', gap: space[6] },
   consequenceText: { flex: 1 },
+  consequenceLink: { textDecorationLine: 'underline' },
 }));
