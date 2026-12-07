@@ -5,7 +5,7 @@
 //
 // Der Schlüssel ist öffentlich gedacht: Er liegt als website/<schlüssel>.txt auf kiezcoins.de, damit die Suchmaschinen
 // prüfen können, dass die Meldung von dieser Website kommt. Gemeldet werden nur Schaufenster, die öffentlich und
-// online sind, damit niemand über diese Funktion fremde Adressen meldet.
+// online sind und das seit 30 Tagen, damit niemand über diese Funktion fremde Adressen meldet.
 
 const SUPABASE_URL = process.env.EXPO_PUBLIC_SUPABASE_URL ?? 'https://aqxzxpxrshizlaqyjplw.supabase.co';
 const SUPABASE_KEY = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? 'sb_publishable_WqrL7Y7Wm0l9cq4tHQpjAQ_iooAaNe0';
@@ -14,13 +14,19 @@ const KEY = '9d531368796c971e61f2f569cef4e22b';
 const SLUG = /^[a-z0-9][a-z0-9-]{2,39}$/;
 const CORS = { 'Access-Control-Allow-Origin': '*' };
 
+// Gemeldet wird nur, was 30 Tage ohne Unterbrechung öffentlich steht (Daria, 07.12.2026, Migration 20261207000200).
+// Davor meldet die App vergeblich; die Sitemap holt die Seite nach Ablauf der 30 Tage nach.
 async function istOeffentlich(slug) {
-  const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/public_showcase`, {
-    method: 'POST',
-    headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ p_slug: slug }),
-  });
-  return res.ok && (await res.json()) !== null;
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/public_index_erlaubt`, {
+      method: 'POST',
+      headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_art: 'schaufenster', p_slug: slug }),
+    });
+    return res.ok && (await res.json()) === true;
+  } catch {
+    return false;
+  }
 }
 
 export async function POST(request) {
