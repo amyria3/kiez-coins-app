@@ -1,16 +1,15 @@
-import { BlurView } from 'expo-blur';
-import * as Clipboard from 'expo-clipboard';
-import { useEffect, useRef, useState } from 'react';
-import { type LayoutChangeEvent, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { type LayoutChangeEvent, Pressable, StyleSheet, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 
-import { contactGroups, placeLine, serviceItems, socialLink, telLink, veil } from '../../data/digitalCard.mjs';
+import { contactGroups, placeLine, serviceItems, socialLink, telLink } from '../../data/digitalCard.mjs';
 import { shortLink, type Showcase } from '../../data/showcase';
 import { cardContact } from '../../data/teamCard.mjs';
 import { t } from '../../data/texts';
 import { openLink } from '../../lib/places';
 import { themed, font, radius, space, text } from '../../theme/tokens';
 import { ShowcaseLogo } from '../ShowcasePlaceholder';
+import { useReveal, Veiled } from '../Veiled';
 import { katerRingSvg } from '../icons/katerAvatarSvg';
 import { Text } from '../T';
 
@@ -27,8 +26,6 @@ const COLUMNS_FROM = 560;
 /** Seitlicher Innenabstand und fester Abstand der Spalten im zweispaltigen Layout (Daria, 2026-12-01) */
 const COLUMN_PAD = space[48];
 const COLUMN_GAP = space[48];
-/** So lange steht „Kopiert“ statt der Überschrift der Zeile */
-const COPIED_MS = 2000;
 
 /**
  * Die Digitale Visitenkarte in der App (Daria, 2026-11-23): dieselben Angaben wie kiezcoins.de/s/<kurzname>/visitenkarte,
@@ -49,32 +46,20 @@ export function DigitalCard({ showcase: s, onPress }: { showcase: Showcase; onPr
   const [width, setWidth] = useState(0);
   const wide = width >= 600;
   const roomy = wide ? styles.cardWide : width >= 400 ? styles.cardMedium : null;
-  // Adresse, Mail und Telefon stehen verschwommen da (Daria, 07.12.2026, nach einer kurz öffentlichen Karte: „geblurrd
-  // darstellen und nur auf Klick kopieren“). Antippen deckt die Angabe auf und kopiert sie; die Überschrift der Zeile
-  // sagt kurz „Kopiert“. Danach verhält sich die Angabe wie vorher: Mail und Telefon öffnen ihre App. Verschwommen
-  // steht nur ein Platzhalter (veil), die echte Angabe erst nach dem Antippen.
-  const [shown, setShown] = useState<Record<string, boolean>>({});
-  const [copied, setCopied] = useState<string | null>(null);
-  const copiedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => () => (copiedTimer.current ? clearTimeout(copiedTimer.current) : undefined), []);
-  const reveal = (row: string, value: string) => {
-    setShown((v) => ({ ...v, [value]: true }));
-    Clipboard.setStringAsync(value).catch(() => {});
-    setCopied(row);
-    if (copiedTimer.current) clearTimeout(copiedTimer.current);
-    copiedTimer.current = setTimeout(() => setCopied(null), COPIED_MS);
-  };
-  const display = (value: string) => (shown[value] ? value : veil(value));
+  // Adresse, Mail und Telefon stehen verschwommen da, Antippen deckt auf und kopiert (Veiled, Daria, 07.12.2026).
+  // Danach verhält sich die Angabe wie vorher: Mail und Telefon öffnen ihre App.
+  const { reveal, isShown, display, heading } = useReveal();
   const linkRow = (key: string, label: string, links: { href: string; text: string; parts?: [string, string]; secret?: boolean }[]) =>
     links.length ? (
       <View key={key} style={styles.row}>
-        <Text style={styles.label}>{copied === key ? t('Kopiert') : label}</Text>
+        <Text style={styles.label}>{heading(key, label)}</Text>
         {links.map((l) =>
-          l.secret && !shown[l.text] ? (
+          l.secret && !isShown(l.text) ? (
             <Veiled
               key={l.href}
               value={l.text}
               label={label}
+              style={styles.value}
               onPress={onPress ? undefined : () => reveal(key, l.text)}
             />
           ) : (
@@ -105,12 +90,12 @@ export function DigitalCard({ showcase: s, onPress }: { showcase: Showcase; onPr
   // untereinander (Daria, 2026-12-01: „wenn so viel Platz wieso nicht Grid?“), schmal bleibt alles einspaltig.
   const reachRows = [
     s.address?.trim() ? (
-      shown[s.address.trim()] ? (
-        <Row key="address" label={copied === 'address' ? t('Kopiert') : t('Adresse')} value={s.address.trim()} />
+      isShown(s.address.trim()) ? (
+        <Row key="address" label={heading('address', t('Adresse'))} value={s.address.trim()} />
       ) : (
         <View key="address" style={styles.row}>
           <Text style={styles.label}>{t('Adresse')}</Text>
-          <Veiled value={s.address.trim()} label={t('Adresse')} onPress={onPress ? undefined : () => reveal('address', s.address!.trim())} />
+          <Veiled value={s.address.trim()} label={t('Adresse')} style={styles.value} onPress={onPress ? undefined : () => reveal('address', s.address!.trim())} />
         </View>
       )
     ) : null,
@@ -296,31 +281,6 @@ export function DigitalCard({ showcase: s, onPress }: { showcase: Showcase; onPr
   );
 }
 
-/**
- * Verdeckte Angabe (Daria, 07.12.2026): verschwommener Platzhalter in Tinte, antippbar. Im Web und unter Android
- * zeichnet der Filter die Unschärfe, auf dem iPhone ein Weichzeichner darüber, weil iOS Text nicht filtert.
- */
-function Veiled({ value, label, onPress }: { value: string; label: string; onPress?: () => void }) {
-  const placeholder = (
-    <Text noTranslate style={[styles.value, styles.veiled]} aria-hidden>
-      {veil(value)}
-    </Text>
-  );
-  return (
-    <Pressable
-      onPress={onPress}
-      disabled={!onPress}
-      accessibilityRole="button"
-      accessibilityLabel={t('{label} verdeckt. Tippen zeigt und kopiert sie.', { label })}
-      style={styles.veil}
-      hitSlop={space[8]}
-    >
-      {placeholder}
-      {Platform.OS === 'ios' ? <BlurView intensity={14} tint="light" style={StyleSheet.absoluteFill} /> : null}
-    </Pressable>
-  );
-}
-
 function Row({ label, value }: { label: string; value: string }) {
   return (
     <View style={styles.row}>
@@ -366,14 +326,6 @@ const styles = themed(() => StyleSheet.create({
   row: { gap: space[2] },
   label: { ...text.caption, fontFamily: font.semiBold, color: INK_SOFT },
   value: { ...text.body, color: INK },
-  // Verschwommen, aber als Tinte erkennbar: Platz und Form der Angabe bleiben (Daria, 07.12.2026)
-  // Die Unschärfe läuft frei aus; nur auf dem iPhone begrenzt die Fläche den Weichzeichner
-  veil: { alignSelf: 'flex-start', ...(Platform.OS === 'ios' ? { overflow: 'hidden' as const, borderRadius: radius.sm } : null) },
-  veiled: Platform.select({
-    web: { filter: 'blur(5px)', userSelect: 'none', cursor: 'pointer' } as object,
-    android: { filter: [{ blur: 5 }] } as object,
-    default: {},
-  }),
   link: { ...text.body, color: INK, textDecorationLine: 'underline' },
   linkParts: { ...text.body, color: INK },
   underline: { textDecorationLine: 'underline' },
