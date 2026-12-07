@@ -39,29 +39,31 @@ export const CARD_LEVEL_TEXT =
 
 /** Reichweite einer einzelnen Angabe, als Hinweis unter dem Feld */
 /** Hinweise mit `{name}` bekommen den Namen der Gruppe (Daria, 07.12.2026: „Ja immer mit Namen“) */
+// Immer „Sichtbar für …“ vorn (Daria, 07.12.2026: „Sichtbar für alle und von überall, auch im Web.“): erst was, dann für
+// wen. „Für alle sichtbar“ klang wie übersetzt.
 export const REACH = {
   /** Angabe ist öffentlich, auch im Web und für Suchmaschinen */
-  web: 'Für alle sichtbar, auch im Web',
+  web: 'Sichtbar für alle und von überall, auch im Web',
   /** Angabe einer Karte ist öffentlich */
-  card: 'Für alle sichtbar, die Deine Digitale Visitenkarte öffnen',
+  card: 'Sichtbar für alle, die Deine Digitale Visitenkarte öffnen',
   /** Ausgeblendete Angabe eines Schaufensters, auf jeder Stufe (S7a, O8; Daria, 07.12.2026: „Nur für Mitglieder der Gruppe sichtbar“) */
-  group: 'Nur für Mitglieder der Gruppe {name} sichtbar',
+  group: 'Sichtbar nur für Mitglieder der Gruppe {name}',
   /** Ausgeblendete Angabe eines Schaufensters mit Digitaler Visitenkarte: Der Link zur Digitalen Visitenkarte zeigt sie (K4) */
-  groupAndLink: 'Nur für Mitglieder der Gruppe {name} und über den Link zur Digitalen Visitenkarte sichtbar',
+  groupAndLink: 'Sichtbar nur für Mitglieder der Gruppe {name} und über den Link zur Digitalen Visitenkarte',
   /** Ausgeblendete Angabe einer Personenkarte (O4) */
-  shareLink: 'Nur über den Link zur Digitalen Visitenkarte sichtbar, 24 Std. gültig',
+  shareLink: 'Sichtbar nur über den Link zur Digitalen Visitenkarte, 24 Std. gültig',
   /** Ausgeblendet auf einer Karte mit Bezug, Schalter für die Gruppe an (Daria, 07.12.2026: Gründer:in sieht sie) */
-  shareLinkFounder: 'Nur für die Gründer:in von {name} und über den Link zur Digitalen Visitenkarte sichtbar',
+  shareLinkFounder: 'Sichtbar nur für die Gründer:in von {name} und über den Link zur Digitalen Visitenkarte',
   /** Ausgeblendet auf einer Karte mit Bezug, Schalter für die Gruppe aus */
-  shareLinkGroup: 'Nur für Mitglieder der Gruppe {name} und über den Link zur Digitalen Visitenkarte sichtbar',
+  shareLinkGroup: 'Sichtbar nur für Mitglieder der Gruppe {name} und über den Link zur Digitalen Visitenkarte',
   /** Schaufenster offline: nur die Gruppe sieht etwas */
-  offline: 'Gerade nur für Mitglieder der Gruppe {name} sichtbar',
+  offline: 'Gerade sichtbar nur für Mitglieder der Gruppe {name}',
   /** „Etwas exklusiver“: Name, Bild und Kurztext */
-  inviteOpen: 'Für alle in KiezCoins sichtbar, nicht im Web',
+  inviteOpen: 'Sichtbar für alle in KiezCoins, nicht im Web',
   /** „Etwas exklusiver“: alles andere, nicht ausgeblendet (S4, S6) */
-  invite: 'Für Mitglieder der Gruppe {name} und angenommene Follower des Schaufensters sichtbar',
+  invite: 'Sichtbar für Mitglieder der Gruppe {name} und angenommene Follower des Schaufensters',
   /** „Konspirativ“, nicht ausgeblendet (S4; Daria, 07.12.2026: „Mitglieder der Gruppe und eingeladene Follower des Schaufensters“) */
-  hidden: 'Für Mitglieder der Gruppe {name} und eingeladene Follower des Schaufensters sichtbar',
+  hidden: 'Sichtbar für Mitglieder der Gruppe {name} und eingeladene Follower des Schaufensters',
 } as const;
 
 /**
