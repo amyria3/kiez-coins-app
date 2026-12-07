@@ -23,7 +23,7 @@ import { useCalendarAvailable } from '../data/routine';
 import { useStore } from '../data/store';
 import { t } from '../data/texts';
 import { TOUR_FEEDBACK_OTHER_MAX, TOUR_SEEN_KEY, tourFeedbackOptions, tourSteps as allTourSteps, type TourChoice, type TourStep } from '../data/tour';
-import { useAppDimensions } from '../theme/layout';
+import { useAppDimensions, usePageGutter } from '../theme/layout';
 import { themed, color, radius, size, space, text, groundStyle } from '../theme/tokens';
 import { KeyboardArea } from '../components/Keyboard';
 import { useLook } from '../theme/look';
@@ -41,6 +41,7 @@ export default function Tour() {
   const insets = useSafeAreaInsets();
   const { next } = useLocalSearchParams<{ next?: string }>();
   const { width } = useAppDimensions();
+  const gutter = usePageGutter();
   const pager = useRef<ScrollView>(null);
   const [page, setPage] = useState(0);
   // Finger auf einer Karte zum Wischen (Routine): Solange blättert die Tour nicht
@@ -166,7 +167,7 @@ export default function Tour() {
         onLayout={(e) => setPagerH(e.nativeEvent.layout.height)}
       >
         {tourSteps.map((step, i) => (
-          <View key={step.key} style={[styles.page, { width }, pagerH ? { height: pagerH } : null]}>
+          <View key={step.key} style={[styles.page, { width, paddingHorizontal: gutter }, pagerH ? { height: pagerH } : null]}>
             {step.kind === 'feedback' ? (
               sent ? (
                 <CaptainLikes choices={choices} other={other} />
@@ -493,7 +494,8 @@ const styles = themed(() => StyleSheet.create({
   // Mittig über die ganze Breite, unabhängig von der Breite der Knöpfe links und rechts
   counter: { position: 'absolute', left: 0, right: 0, textAlign: 'center' },
   step: { ...text.caption, color: color.text.secondary },
-  page: { paddingHorizontal: space[16], gap: space[16], paddingTop: space[8], paddingBottom: space[8] },
+  // flex-col je Seite; Rand aus `usePageGutter()` wie auf jeder Seite (Flex-Regel, Daria, 2026-12-07)
+  page: { gap: space[16], paddingTop: space[8], paddingBottom: space[8] },
   // Nimmt den Platz, den Titel und Text übrig lassen, höchstens 460
   media: {
     flex: 1,

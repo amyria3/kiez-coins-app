@@ -10,6 +10,7 @@ import { webBase } from '../lib/webBase';
 import { useGoBack } from '../lib/goBack';
 import { buildErrorReport, mailErrorReport, sendErrorReport } from '../lib/errorReport';
 import { themed, color, radius, space, text, groundStyle } from '../theme/tokens';
+import { WEB_MAX_WIDTH, usePageGutter } from '../theme/layout';
 
 type Props = {
   error: unknown;
@@ -123,6 +124,7 @@ export function ErrorScreen(props: Omit<Props, 'onBack'>) {
 
 function ErrorContent({ error, retry, onBack }: Props) {
   const insets = useSafeAreaInsets();
+  const gutter = usePageGutter();
   const [comment, setComment] = useState('');
   const [state, setState] = useState<SendState>('idle');
   const [details, setDetails] = useState(false);
@@ -159,7 +161,7 @@ function ErrorContent({ error, retry, onBack }: Props) {
 
   if (reloading) {
     return (
-      <View style={[styles.screen, styles.content, { paddingTop: insets.top + space[48] }]}>
+      <View style={[styles.screen, styles.content, { paddingHorizontal: gutter, paddingTop: insets.top + space[48] }]}>
         <Text style={styles.body}>Neue Version wird geladen …</Text>
       </View>
     );
@@ -168,7 +170,7 @@ function ErrorContent({ error, retry, onBack }: Props) {
   return (
     <ScrollView
       style={styles.screen}
-      contentContainerStyle={[styles.content, { paddingTop: insets.top + space[48], paddingBottom: insets.bottom + space[32] }]}
+      contentContainerStyle={[styles.content, { paddingHorizontal: gutter, paddingTop: insets.top + space[48], paddingBottom: insets.bottom + space[32] }]}
       keyboardShouldPersistTaps="handled"
     >
       <Text style={styles.title} accessibilityRole="header">
@@ -234,7 +236,13 @@ function ErrorContent({ error, retry, onBack }: Props) {
 
 const styles = themed(() => StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.bg.screen, ...groundStyle },
-  content: { paddingHorizontal: space[24], gap: space[12], width: '100%', maxWidth: 480, alignSelf: 'center' },
+  /**
+   * flex-col mit linker Linie (Flex-Regel, Daria, 2026-12-03/07): Die Fehlerseite ist ein Formular, keine Bühne, deshalb
+   * stehen Titel, Text, Feld und Knöpfe links an einer Kante. Rand aus `usePageGutter()` wie auf jeder Seite. Bewusst
+   * schmaler: höchstens so breit wie der schmale Rahmen der App (`WEB_MAX_WIDTH`), mittig im Fenster, da die
+   * Fehlerseite ohne den Rahmen der App steht und eine Lesezeile über die ganze Fensterbreite nicht lesbar wäre.
+   */
+  content: { gap: space[12], width: '100%', maxWidth: WEB_MAX_WIDTH, alignSelf: 'center' },
   title: { ...text.headline, color: color.text.primary },
   body: { ...text.body, color: color.text.secondary },
   confirmation: { color: color.accent.confirmation, marginTop: space[8] },
@@ -260,6 +268,7 @@ const styles = themed(() => StyleSheet.create({
   primaryText: { ...text.buttonDarkOnLight, color: color.text.onAccent },
   secondary: { borderWidth: 1, borderColor: color.line.hairline },
   secondaryText: { ...text.buttonLightOnDark, color: color.text.primary },
+  // Textlink: so breit wie seine Beschriftung, an der linken Linie, damit die Tippfläche nicht über die ganze Zeile reicht
   link: { alignSelf: 'flex-start', paddingVertical: space[8] },
   linkText: { ...text.body, color: color.text.primary, textDecorationLine: 'underline' },
   detail: { ...text.small, color: color.accent.error },
