@@ -52,7 +52,10 @@ export function Dialog({
 const styles = themed(() => StyleSheet.create({
   backdrop: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, zIndex: 1000 },
   fill: { flex: 1 },
+  // flex-col, Karte mittig. Ausnahme vom Seitenrand: Der Dialog schwebt über der Seite, 24 Luft rundum trennen ihn
+  // sichtbar vom Rand, auch am Handy.
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: space[24] },
+  // Bewusst schmaler als das Fenster: ein Dialog ist eine kurze Frage, keine Seite. Höchstens 360.
   card: { width: '100%', maxWidth: 360, borderRadius: radius.xl, borderWidth: stroke.thin, borderColor: color.line.hairline },
   inner: { padding: space[24] },
   alert: { gap: space[8] },
