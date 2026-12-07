@@ -55,6 +55,7 @@ function bootPhase() {
  */
 export function StartKater({ loaded, onDone }: { loaded: boolean; onDone: () => void }) {
   const insets = useSafeAreaInsets();
+  // Ausnahme zur Flex-Regel: Der Startbildschirm füllt das ganze Fenster, sein Container ist das Fenster selbst
   const { width: screenWidth, height } = useWindowDimensions();
   const logoWidth = Math.round(Math.min(320, screenWidth * 0.78));
   const scale = logoWidth / MARK_W;

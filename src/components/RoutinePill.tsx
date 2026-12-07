@@ -20,6 +20,7 @@ export function RoutinePill({ label }: { label: string }) {
 }
 
 const styles = themed(() => StyleSheet.create({
+  // Ausnahme zur Flex-Regel: Eine Pille ist so breit wie ihre Beschriftung und steht an der linken Linie, sie füllt nie die Zeile
   pill: {
     alignSelf: 'flex-start',
     flexDirection: 'row',

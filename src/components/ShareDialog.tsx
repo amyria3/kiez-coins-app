@@ -425,6 +425,7 @@ function AllFriends({ friends, selected, onToggle, onDone }: { friends: User[]; 
 
 const styles = themed(() => StyleSheet.create({
   message: { color: color.text.secondary },
+  // Ladekreis an der linken Linie des Texts darüber statt über die ganze Breite gedehnt
   spinner: { alignSelf: 'flex-start' },
   pressed: { opacity: 0.7 },
   label: { color: color.text.secondary, marginBottom: space[4] },

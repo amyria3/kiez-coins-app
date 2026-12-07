@@ -87,6 +87,7 @@ const styles = themed(() => StyleSheet.create({
     borderTopWidth: stroke.thin,
     borderTopColor: color.line.hairline,
   },
+  // Uhrzeit oben an der Zeile, auch wenn der Text daneben umbricht (flex-row, Uhrzeit fixed, Text fill)
   time: { ...text.meta, color: color.text.secondary, fontVariant: ['tabular-nums'], alignSelf: 'flex-start' },
   want: { ...text.body, color: color.text.primary, flex: 1 },
   quiet: { color: color.text.secondary },

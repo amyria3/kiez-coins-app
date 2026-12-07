@@ -170,6 +170,7 @@ export function CardFanBar(props: FanProps) {
   const gutter = usePageGutter();
   const { label, onToggle, items } = useCardFanItems(props);
   const barWidth = useTabBarWidth();
+  // Ausnahme zur Flex-Regel: Der Fan schwebt fest über der Nav, sein Container ist das Fenster selbst
   const { width } = useWindowDimensions();
   const bottom = tabBarBottom(insets.bottom) + TAB_BAR_HEIGHT + DOCK_GAP;
   // Ohne gemessene Leiste (z. B. bevor sie steht) über die Breite der Seite wie bisher

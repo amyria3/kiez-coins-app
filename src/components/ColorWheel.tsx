@@ -163,6 +163,7 @@ export function ColorWheel({ value, onChange, size = 240 }: { value: string; onC
 
 const styles = themed(() => StyleSheet.create({
   wrap: { alignItems: 'center', gap: space[12] },
+  // Das Rad steht mittig, seine Beschriftung an der linken Linie wie alle Beschriftungen von Feldern
   label: { ...text.caption, color: color.text.secondary, alignSelf: 'flex-start' },
   bar: { alignSelf: 'stretch', height: 28, borderRadius: radius.full },
 }));
