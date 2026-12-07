@@ -147,13 +147,16 @@ export function publishConsequences(fields: PrivateField[], where: 'web' | 'card
   };
   return [
     ...list.map((f) => tr(own[f])),
-    tr('KI-Dienste wie Gemini oder ChatGPT und andere Programme, die Seiten lesen, können sie sofort mitnehmen.'),
+    // Die Angabe beim Namen nennen (Daria, 07.12.2026: „speichern diese {Adresse || Telefonnummer}“)
+    tr('KI-Dienste wie Gemini oder ChatGPT und andere Programme, die Seiten lesen, können {these} sofort speichern.', {
+      these: list.length ? tr('diese {fields}', { fields: listWords(list.map((f) => tr(FIELD_LABEL[f])), tr) }) : tr('diese Angaben'),
+    }),
     tr(
       where === 'card'
         ? 'Google und andere Suchmaschinen bekommen Mail und Telefon von Digitalen Visitenkarten nie.'
         : 'Ist „Bei Google und anderen Suchmaschinen finden lassen“ an, lesen Google und andere Suchmaschinen sie nach 30 Tagen mit dieser Einstellung aus. Aus ihren Ergebnissen verschwindet sie oft erst Wochen nach dem Ausblenden.',
     ),
-    tr('Wer sie einmal kopiert oder abfotografiert hat, behält sie, auch wenn Du sie später ausblendest.'),
+    // „Wer sie einmal kopiert hat, behält sie“ entfällt: zu selbstverständlich (Daria, 07.12.2026)
   ];
 }
 
