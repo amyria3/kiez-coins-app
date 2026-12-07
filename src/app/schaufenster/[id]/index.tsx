@@ -45,6 +45,7 @@ import {
   type ShowcasePost,
 } from '../../../data/showcase';
 import { contactGroups, serviceItems, socialLink, telLink } from '../../../data/digitalCard.mjs';
+import { useReveal, Veiled } from '../../../components/Veiled';
 import { countShowcaseVisit } from '../../../data/showcaseCard';
 import { useAuth } from '../../../data/auth';
 import { rememberInvite } from '../../../data/pendingInvite';
@@ -714,6 +715,9 @@ const POSTER_LABEL: Record<string, string> = {
  * der Zeile, keine Knöpfe auf dem Plakat. Feste Farben wie die Standard-Posts.
  */
 function InfoPoster({ cards, name }: { cards: InfoCardData[]; name: string }) {
+  // Adresse, Mail und Telefon verschwommen bis zum Antippen, wie auf der Digitalen Visitenkarte (Daria, 07.12.2026:
+  // „Wieso … in der Karte aber im Schaufenster nicht?“). Antippen deckt auf und kopiert.
+  const { reveal, isShown, heading } = useReveal();
   return (
     <View style={[styles.poster, styles.posterFill]}>
       <Text style={styles.posterKicker}>Gut zu wissen</Text>
@@ -728,22 +732,36 @@ function InfoPoster({ cards, name }: { cards: InfoCardData[]; name: string }) {
           ];
           return (
             <View key={c.id} style={[pairStyles.row, styles.posterRow]}>
-              <Text style={[pairStyles.label, styles.posterLabel]}>{POSTER_LABEL[c.id] ?? c.kicker}</Text>
+              <Text style={[pairStyles.label, styles.posterLabel]}>{heading(c.id, POSTER_LABEL[c.id] ?? c.kicker)}</Text>
               <View style={[pairStyles.value, styles.posterCell]}>
-                {c.title ? (
-                  <Text noTranslate selectable style={styles.posterValue}>
-                    {c.title}
-                  </Text>
-                ) : null}
-                {c.body ? (
-                  <Text noTranslate selectable style={c.title ? styles.posterBody : styles.posterValue}>
-                    {c.body}
-                  </Text>
-                ) : null}
+                {/* Ort: Straße und Rest verdeckt; ein Tipp auf eine der Zeilen deckt die ganze Adresse auf */}
+                {c.id === 'ort' && c.title && !isShown(place(c)) ? (
+                  <>
+                    <Veiled value={c.title} label={t('Adresse')} style={styles.posterValue} onPress={() => reveal(c.id, place(c))} />
+                    {c.body ? <Veiled value={c.body} label={t('Adresse')} style={styles.posterBody} onPress={() => reveal(c.id, place(c))} /> : null}
+                  </>
+                ) : (
+                  <>
+                    {c.title ? (
+                      <Text noTranslate selectable style={styles.posterValue}>
+                        {c.title}
+                      </Text>
+                    ) : null}
+                    {c.body ? (
+                      <Text noTranslate selectable style={c.title ? styles.posterBody : styles.posterValue}>
+                        {c.body}
+                      </Text>
+                    ) : null}
+                  </>
+                )}
                 {links.map((l) => {
                   const { label, sub } = linkParts(l);
                   // Mail und Telefon zeigen die Adresse, Netzwerke Dienst und @Name, Webseiten die kurze Adresse
-                  const shown = /^(mailto|tel):/i.test(l) ? sub : sub ? `${label} ${sub}` : label;
+                  const contact = /^(mailto|tel):/i.test(l);
+                  const shown = contact ? sub : sub ? `${label} ${sub}` : label;
+                  if (contact && !isShown(sub)) {
+                    return <Veiled key={l} value={sub} label={label} style={styles.posterValue} onPress={() => reveal(c.id, sub)} />;
+                  }
                   return (
                     <Pressable
                       key={l}
@@ -776,6 +794,9 @@ function InfoPoster({ cards, name }: { cards: InfoCardData[]; name: string }) {
     </View>
   );
 }
+
+/** Ganze Adresse der Karte „Ort“, so wie sie gespeichert ist (zum Kopieren) */
+const place = (c: InfoCardData) => [c.title, c.body].filter(Boolean).join(', ');
 
 /** Zeile einer Link-Karte: Mail, Netzwerk mit @Name oder die kurze Adresse der Webseite */
 function linkParts(link: string): { label: string; sub: string } {
