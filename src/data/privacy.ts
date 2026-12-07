@@ -35,26 +35,26 @@ export const GROUP_LEVEL_TEXT: Record<'invite' | 'hidden', string> = {
 
 /** Erklärsatz zur Karte (V11, V11a, V11b) */
 export const CARD_LEVEL_TEXT =
-  'Alle finden Deine Karte, in KiezCoins und im Web, nach 30 Tagen auch über Suchmaschinen. Angaben, die Du ausblendest, sieht nur, wer über einen Teilen-Link kommt: QR-Code, Link oder Mail.';
+  'Alle finden Deine Digitale Visitenkarte, in KiezCoins und im Web, nach 30 Tagen auch über Google und andere Suchmaschinen, dort ohne Mail und Telefon. Angaben, die Du ausblendest, sieht nur, wer über den Link zur Digitalen Visitenkarte kommt: QR-Code, Link oder Mail.';
 
 /** Reichweite einer einzelnen Angabe, als Hinweis unter dem Feld */
 export const REACH = {
   /** Angabe ist öffentlich, auch im Web und für Suchmaschinen */
   web: 'Für alle sichtbar, auch im Web',
   /** Angabe einer Karte ist öffentlich */
-  card: 'Für alle sichtbar, die Deine Karte finden',
+  card: 'Für alle sichtbar, die Deine Digitale Visitenkarte öffnen',
   /** Ausgeblendete Angabe eines Schaufensters, auf jeder Stufe (S7a, O8; Daria, 07.12.2026: „Nur für Mitglieder der Gruppe sichtbar“) */
   group: 'Nur für Mitglieder der Gruppe sichtbar',
   /** Ausgeblendete Angabe eines Schaufensters mit Digitaler Visitenkarte: Der Link zur Digitalen Visitenkarte zeigt sie (K4) */
   groupAndLink: 'Nur für Mitglieder der Gruppe und über den Link zur Digitalen Visitenkarte sichtbar',
   /** Ausgeblendete Angabe einer Personenkarte (O4) */
-  shareLink: 'Nur über den Link zur Digitalen Visitenkarte sichtbar',
+  shareLink: 'Nur über den Link zur Digitalen Visitenkarte sichtbar, 24 Std. gültig',
   /** Ausgeblendet auf einer Karte mit Bezug, Schalter für die Gruppe an (Daria, 07.12.2026: Gründer:in sieht sie) */
   shareLinkFounder: 'Nur für die Gründer:in von {name} und über den Link zur Digitalen Visitenkarte sichtbar',
   /** Ausgeblendet auf einer Karte mit Bezug, Schalter für die Gruppe aus */
   shareLinkGroup: 'Nur für Mitglieder der Gruppe {name} und über den Link zur Digitalen Visitenkarte sichtbar',
   /** Schaufenster offline: nur die Gruppe sieht etwas */
-  offline: 'Gerade nur für Deine Gruppe sichtbar',
+  offline: 'Gerade nur für Mitglieder der Gruppe sichtbar',
   /** „Etwas exklusiver“: Name, Bild und Kurztext */
   inviteOpen: 'Für alle in KiezCoins sichtbar, nicht im Web',
   /** „Etwas exklusiver“: alles andere, nicht ausgeblendet (S4, S6) */
@@ -107,12 +107,33 @@ const sorted = (fields: PrivateField[]) => ORDER.filter((f) => fields.includes(f
 /** Überschrift der Folgen in Rot (Daria, 07.12.2026) */
 export const CONSEQUENCES_TITLE = 'Was dann passieren kann';
 
+/** Wo die Webseite eines Schaufensters steht, mit Kurzname, sonst allgemein */
+const webAddress = (slug: string | undefined, tr: Translate) =>
+  slug ? tr('auf Deiner Webseite unter kiezcoins.de/s/{slug}', { slug }) : tr('auf Deiner Webseite unter kiezcoins.de/s/');
+
+/**
+ * Wer die Angaben dann sieht, immer im Muster „Alle, die …, sehen …“ (Daria, 07.12.2026: „konsistent schreiben, dass x
+ * y z gesehen wird“). Nur dort, wo eine unbestimmte Zahl von Menschen Zugang bekäme: Webseite des Schaufensters bei
+ * „Demokratisch“ und Digitale Visitenkarte. Links zum Folgen und zur Digitalen Visitenkarte bekommen keine Warnung
+ * (Daria, 07.12.2026: „erstmal nicht“).
+ */
+export function searchWarning(fields: PrivateField[], where: 'web' | 'card' = 'web', tr: Translate = fill, slug?: string): string {
+  const list = sorted(fields);
+  const subject = list.length ? listWords(list.map((f) => tr(FIELD_YOUR[f])), tr) : tr('Deine Angaben');
+  const who =
+    where === 'card'
+      ? tr('Alle, die Deine Digitale Visitenkarte öffnen, sehen {subject}, auch ohne Anmeldung.', { subject })
+      : tr('Alle, die Dein Schaufenster in der App oder {web} öffnen, sehen {subject}, auch ohne Anmeldung.', { subject, web: webAddress(slug, tr) });
+  return `${who} ${tr('Gib nur frei, was alle über Dich wissen dürfen.')}`;
+}
+
 /**
  * Mögliche Folgen, rot unter dem Schalter und in der Rückfrage beim Speichern (Daria, 07.12.2026: „wenn ich den
- * Schalter anmache und Daten im Web freischalte, müssen damit auf Rot mögliche Konsequenzen angezeigt werden“, nachdem
- * ihre eigene Karte kurz öffentlich stand). Erst was jede Angabe für sich bedeutet, dann was für alle gilt. Nur Folgen,
- * die wirklich eintreten können: Karten gibt KiezCoins Suchmaschinen nie mit Mail und Telefon (api/s.mjs), Schaufenster
- * erst nach 30 Tagen (Migration 20261207000200).
+ * Schalter anmache und Daten im Web freischalte, müssen damit auf Rot mögliche Konsequenzen angezeigt werden“). Erst was
+ * jede Angabe für sich bedeutet, dann was für alle gilt. Nur Folgen, die wirklich eintreten können: Digitale
+ * Visitenkarten gibt KiezCoins Suchmaschinen nie mit Mail und Telefon (api/s.mjs), Schaufenster erst nach 30 Tagen und
+ * nur mit „Bei Google und anderen Suchmaschinen finden lassen“ (Migration 20261207000300). KI-Dienste und Programme,
+ * die eine Seite wie ein Mensch abrufen, erkennt der Server nicht, sie bekommen alles sofort.
  */
 export function publishConsequences(fields: PrivateField[], where: 'web' | 'card' = 'web', tr: Translate = fill): string[] {
   const list = sorted(fields);
@@ -123,37 +144,18 @@ export function publishConsequences(fields: PrivateField[], where: 'web' | 'card
   };
   return [
     ...list.map((f) => tr(own[f])),
-    tr(where === 'card' ? 'Alle, die Deine Karte öffnen, sehen sie, auch ohne Anmeldung.' : 'Alle, die Deine Webseite öffnen, sehen sie, auch ohne Anmeldung.'),
-    ...(where === 'web'
-      ? [tr('Nach 30 Tagen können Suchmaschinen sie aufnehmen. Aus ihren Ergebnissen verschwindet sie oft erst Wochen nach dem Ausblenden.')]
-      : []),
+    tr('KI-Dienste wie Gemini oder ChatGPT und andere Programme, die Seiten lesen, können sie sofort mitnehmen.'),
+    tr(
+      where === 'card'
+        ? 'Google und andere Suchmaschinen bekommen Mail und Telefon von Digitalen Visitenkarten nie.'
+        : 'Ist „Bei Google und anderen Suchmaschinen finden lassen“ an, lesen Google und andere Suchmaschinen sie nach 30 Tagen mit dieser Einstellung aus. Aus ihren Ergebnissen verschwindet sie oft erst Wochen nach dem Ausblenden.',
+    ),
     tr('Wer sie einmal kopiert oder abfotografiert hat, behält sie, auch wenn Du sie später ausblendest.'),
   ];
 }
 
 /** Titel der Rückfrage vor dem Speichern */
 export const WARNING_TITLE = 'Öffentlich machen?';
-
-/**
- * Warnung, bevor Adresse, E-Mail oder Telefon öffentlich werden (Daria, 03.12.2026: „robuste Warnungen … dass diese
- * Daten von Suchmaschinen erfasst werden“). Ein Satz für alle Stellen: Feld im Formular, Speichern, Wechsel auf
- * „Demokratisch“. Karten stehen immer in der Sitemap (V11), deshalb „erfassen“; die Webseite eines Schaufensters nur
- * mit „Bei Google und anderen Suchmaschinen finden lassen“, deshalb „können erfassen“.
- */
-export function searchWarning(fields: PrivateField[], where: 'web' | 'card' = 'web', tr: Translate = fill): string {
-  const list = sorted(fields);
-  const subject = list.length ? listWords(list.map((f) => tr(FIELD_YOUR[f])), tr) : tr('Deine Angaben');
-  const one = list.length === 1;
-  const template =
-    where === 'card'
-      ? one
-        ? '{subject} steht dann für alle sichtbar auf Deiner Visitenkarte, auch ohne Anmeldung. Suchmaschinen bekommen sie nicht, aber alle, die Deine Karte öffnen, können sie kopieren. Gib nur frei, was alle über Dich wissen dürfen.'
-        : '{subject} stehen dann für alle sichtbar auf Deiner Visitenkarte, auch ohne Anmeldung. Suchmaschinen bekommen sie nicht, aber alle, die Deine Karte öffnen, können sie kopieren. Gib nur frei, was alle über Dich wissen dürfen.'
-      : one
-        ? '{subject} steht dann für alle sichtbar auf Deiner Webseite. Nach 30 Tagen können Suchmaschinen wie Google sie erfassen und noch lange in ihren Ergebnissen zeigen, auch nach dem Löschen. Gib nur frei, was alle über Dich wissen dürfen.'
-        : '{subject} stehen dann für alle sichtbar auf Deiner Webseite. Nach 30 Tagen können Suchmaschinen wie Google sie erfassen und noch lange in ihren Ergebnissen zeigen, auch nach dem Löschen. Gib nur frei, was alle über Dich wissen dürfen.';
-  return tr(template, { subject });
-}
 
 /** Knöpfe der Rückfrage: freigeben, ausblenden, abbrechen */
 export const WARNING_BUTTONS = {
@@ -182,7 +184,7 @@ export type ViewerRole = 'owner' | 'founder' | 'team' | 'member' | 'follower' | 
 
 /** Was hinter „Du bist:“ steht, `{name}` ist Schaufenster oder Gruppe */
 export const ROLE_WORD: Record<Exclude<ViewerRole, 'shareLink'>, string> = {
-  owner: 'Eigentümer:in dieser Karte',
+  owner: 'Eigentümer:in dieser Digitalen Visitenkarte',
   founder: 'Gründer:in von {name}',
   team: 'im Team von {name}',
   member: 'in der Gruppe {name}',
@@ -198,7 +200,7 @@ export function seenBecause(what: string[], role: ViewerRole, name = '', tr: Tra
   if (!what.length) return null;
   const fields = listWords(what, tr);
   if (role === 'shareLink') {
-    return tr('Du siehst {fields}, weil Du diese Karte über einen Teilen-Link geöffnet hast. Wer die Karte findet, sieht das nicht.', { fields });
+    return tr('Du siehst {fields}, weil Du diese Digitale Visitenkarte über ihren Link geöffnet hast. Wer sie findet, sieht das nicht.', { fields });
   }
   return tr('Du siehst {fields}, weil Du berechtigt bist. Du bist: {role}. Für alle anderen ist das ausgeblendet.', {
     fields,
@@ -235,8 +237,8 @@ export const PRIVACY_FAQ: { heading: string; items: { question: string; answer: 
         answer: `Schaufenster: ${SHOWCASE_LEVEL_TEXT.hidden} Gruppe: ${GROUP_LEVEL_TEXT.hidden} Jede neue Gruppe startet konspirativ.`,
       },
       {
-        question: 'Warum hat eine Visitenkarte keine Stufe?',
-        answer: `Eine Visitenkarte zeigt Dich nach außen, deshalb ist sie immer „${LEVEL_WORD.card}“. ${CARD_LEVEL_TEXT}`,
+        question: 'Warum hat eine Digitale Visitenkarte keine Stufe?',
+        answer: `Eine Digitale Visitenkarte zeigt Dich nach außen, deshalb ist sie immer „${LEVEL_WORD.card}“. ${CARD_LEVEL_TEXT}`,
       },
     ],
   },
@@ -246,12 +248,12 @@ export const PRIVACY_FAQ: { heading: string; items: { question: string; answer: 
       {
         question: 'Wer sieht Angaben, die ich ausblende?',
         answer:
-          'Im Schaufenster sehen sie auf jeder Stufe nur Mitglieder der Gruppe, keine Follower des Schaufensters. Auf einer Digitalen Visitenkarte sieht sie nur, wer über den Link zur Digitalen Visitenkarte kommt.',
+          'Im Schaufenster sehen sie auf jeder Stufe nur Mitglieder der Gruppe, keine Follower des Schaufensters. Auf einer Digitalen Visitenkarte sieht sie, wer über den Link zur Digitalen Visitenkarte kommt, bei einer Digitalen Visitenkarte mit Bezug auch die Gründer:in der Gruppe und, wenn Du es einschaltest, alle Mitglieder der Gruppe.',
       },
       {
         question: 'Warum sehe ich Angaben, die ausgeblendet sind?',
         answer:
-          'Weil Du berechtigt bist. Der Hinweis darunter nennt Deine Rolle: Eigentümer:in der Karte, Gründer:in, im Team oder in der Gruppe. Alle anderen sehen diese Angaben nicht.',
+          'Weil Du berechtigt bist. Der Hinweis darunter nennt Deine Rolle: Eigentümer:in der Digitalen Visitenkarte, Gründer:in, im Team oder Mitglied der Gruppe. Alle anderen sehen diese Angaben nicht.',
       },
       {
         question: 'Wer ist das Team?',
@@ -269,7 +271,7 @@ export const PRIVACY_FAQ: { heading: string; items: { question: string; answer: 
       {
         question: 'Finden Suchmaschinen meine Adresse, E-Mail-Adresse oder Telefonnummer?',
         answer:
-          'Von Visitenkarten nie: Suchmaschinen sehen dort nur Namen, Rolle und Links. Vom Schaufenster bei „Demokratisch“ mit „Bei Google und anderen Suchmaschinen finden lassen“, aber erst, wenn es 30 Tage ohne Unterbrechung öffentlich steht. Wird eine Angabe neu öffentlich, beginnen die 30 Tage von vorn. Bevor eine dieser Angaben öffentlich wird, fragt KiezCoins nach.',
+          'Von Digitalen Visitenkarten nie: Google und andere Suchmaschinen sehen dort nur Namen, Rolle und Links. KI-Dienste wie Gemini oder ChatGPT und andere Programme, die Seiten wie ein Mensch lesen, sehen dagegen alles, was öffentlich steht, sofort. Vom Schaufenster bei „Demokratisch“ mit „Bei Google und anderen Suchmaschinen finden lassen“, aber erst, wenn es 30 Tage ohne Unterbrechung öffentlich steht. Wird eine Angabe neu öffentlich, beginnen die 30 Tage von vorn. Bevor eine dieser Angaben öffentlich wird, fragt KiezCoins nach.',
       },
       {
         question: 'Wie bekomme ich eine Angabe wieder aus dem Netz?',

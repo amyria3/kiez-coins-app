@@ -284,7 +284,7 @@ function EditShowcase() {
       const state = (values: Record<CardOnlyField, string | undefined>, hidden: CardOnlyField[]) =>
         Object.fromEntries(CARD_ONLY_FIELDS.map((f) => [f, { value: values[f], hidden: hidden.includes(f) }]));
       const fields = newlyPublic(state(before, showcase.cardOnly), state(form, cardOnly));
-      const answer = await askPublish(fields, 'web');
+      const answer = await askPublish(fields, 'web', showcase.slug);
       if (answer === 'cancel') return;
       if (answer === 'hide') {
         hiddenNow = [...cardOnly.filter((f) => !fields.includes(f)), ...fields];
@@ -382,6 +382,7 @@ function EditShowcase() {
               limitedReach={limitedReach}
               note={note}
               publicField={field}
+              slug={showcase.slug}
               hideLabel={hideLabel}
               reveal={focusedField === field}
               onChange={(on) => setCardOnly((all) => (on ? [...all.filter((f) => f !== field), field] : all.filter((f) => f !== field)))}
