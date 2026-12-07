@@ -52,7 +52,7 @@ import {
 } from '../../../data/showcase';
 import { CARD_ONLY_FIELDS, cardOnlyLinkList } from '../../../data/cardOnly.mjs';
 import { askPublish, CardOnlyHint } from '../../../components/showcase/CardOnlyHint';
-import { newlyPublic, REACH } from '../../../data/privacy';
+import { HIDE_SWITCH, newlyPublic, REACH } from '../../../data/privacy';
 import { NfcSticker } from '../../../components/showcase/NfcSticker';
 import { lookupAddress, type AddressLookup, type Coords } from '../../../data/location';
 import { useStore } from '../../../data/store';
@@ -363,12 +363,15 @@ function EditShowcase() {
       : showcase.visibility === 'hidden'
         ? { open: REACH.hidden, contact: REACH.hidden }
         : { open: REACH.inviteOpen, contact: REACH.invite };
-  // Je Angabe „Für alle sichtbar, auch im Web“ oder ausgeblendet (Daria, 2026-12-01, Migration 20261201000800). Die
-  // Wahl gibt es nur, wenn das Schaufenster „Demokratisch“ ist; sonst sehen Angaben ohnehin nur Gruppe und Follower:innen
-  // oder Eingeladene. Ausgeblendet sieht sie die Gruppe (S6, S7a), mit Karte auch, wer den Teilen-Link hat (K4).
-  // Ohne geladene Wahl (cardReady) bleibt der Hinweis Text.
-  const choice = showcase.cardReady && showcase.visibility === 'public';
-  const limitedReach = !showcase.switches.online ? REACH.offline : showcase.switches.karte === false ? REACH.group : REACH.groupAndLink;
+  // Je Angabe ein Schalter (Daria, 2026-12-01, Migration 20261201000800; 07.12.2026 auf jeder Stufe): bei „Demokratisch“
+  // „Für alle sichtbar, auch im Web“, sonst nach dem Kreis, der zuschaut (HIDE_SWITCH). Ausgeblendet sehen die Angabe
+  // nur Mitglieder der Gruppe (Migration 20261207000700), mit Digitaler Visitenkarte auch, wer den Link zur Digitalen
+  // Visitenkarte hat (K4); „Konspirativ“ hat keine (K5). Offline sieht nur die Gruppe etwas, dann bleibt der Hinweis
+  // Text, ebenso ohne geladene Wahl (cardReady).
+  const choice = showcase.cardReady && showcase.switches.online;
+  const hideLabel = showcase.visibility === 'public' ? undefined : HIDE_SWITCH[showcase.visibility];
+  const limitedReach =
+    !showcase.switches.online ? REACH.offline : showcase.switches.karte === false || showcase.visibility === 'hidden' ? REACH.group : REACH.groupAndLink;
   const fieldHint = (field: CardOnlyField, note?: string) =>
     choice
       ? {
@@ -379,6 +382,7 @@ function EditShowcase() {
               limitedReach={limitedReach}
               note={note}
               publicField={field}
+              hideLabel={hideLabel}
               reveal={focusedField === field}
               onChange={(on) => setCardOnly((all) => (on ? [...all.filter((f) => f !== field), field] : all.filter((f) => f !== field)))}
             />
@@ -394,6 +398,7 @@ function EditShowcase() {
               cardOnly={!!linkCardOnly[i]}
               reach={reach.contact}
               limitedReach={limitedReach}
+              hideLabel={hideLabel}
               reveal={focusedField === `link-${i}`}
               onChange={(on) => setLinkCardOnly((all) => links.map((_, k) => (k === i ? on : !!all[k])))}
             />

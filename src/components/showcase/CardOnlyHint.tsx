@@ -28,6 +28,7 @@ export function CardOnlyHint({
   publicField,
   where = 'web',
   reveal,
+  hideLabel,
   onChange,
 }: {
   cardOnly: boolean;
@@ -40,6 +41,11 @@ export function CardOnlyHint({
   where?: 'web' | 'card';
   /** Das Feld darüber hat den Fokus: Schalter zeigen */
   reveal?: boolean;
+  /**
+   * Bei „Etwas exklusiver“ und „Konspirativ“: Schalter nach dem Kreis, der zuschaut (HIDE_SWITCH, Daria, 07.12.2026),
+   * eingeschaltet heißt ausgeblendet. Nichts davon kommt ins Web, deshalb keine roten Folgen.
+   */
+  hideLabel?: string;
   onChange: (cardOnly: boolean) => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -67,7 +73,8 @@ export function CardOnlyHint({
         )}
       </Text>
       {note ? <Text style={styles.hint}>{note}</Text> : null}
-      {open ? (
+      {open && hideLabel ? <SwitchRow label={hideLabel} value={cardOnly} onValueChange={onChange} /> : null}
+      {open && !hideLabel ? (
         <>
           <SwitchRow
             label="Für alle sichtbar, auch im Web"
