@@ -27,7 +27,7 @@ export type PrivacySwitch = {
 /**
  * EINE Komponente für alle Privacy-Optionen (Daria, 07.12.2026). Vier Zustände, immer gleich aufgebaut:
  * 1. Nur Text: keine Schalter (`switches` leer), etwa offline oder ohne Digitale Visitenkarte.
- * 2. Text plus „ändern“: Ruhezustand, sobald es etwas zu wählen gibt („ändern“ als unterstrichener Textlink, Daria,
+ * 2. Text plus „ändern“ (offen an derselben Stelle „alles so lassen“, klappt wieder ein): Ruhezustand, sobald es etwas zu wählen gibt („ändern“ als unterstrichener Textlink, Daria,
  *    01.12.2026).
  * 3. Text plus Schalter: nach „ändern“, einem Tipp auf den Text oder dem Fokus aufs Feld (`reveal`). Bleibt offen,
  *    auch wenn das Feld den Fokus verliert, sonst verschwände er unter dem Finger.
@@ -52,9 +52,16 @@ export function PrivacyOption({
   const [open, setOpen] = useState(false);
   // Schalter, dessen Warnung offen ist, und die Stellung, die bestätigt werden soll
   const [pending, setPending] = useState<{ i: number; value: boolean } | null>(null);
+  // Stand beim Aufklappen: „alles so lassen“ stellt ihn wieder her
+  const [initial, setInitial] = useState<boolean[] | null>(null);
+  const currentValues = switches.map((s) => s.value).join();
   useEffect(() => {
     if (reveal) setOpen(true);
   }, [reveal]);
+  useEffect(() => {
+    if (open && !initial) setInitial(currentValues.split(',').map((v) => v === 'true'));
+    if (!open && initial) setInitial(null);
+  }, [open, initial, currentValues]);
   const choosable = switches.length > 0;
   const values = switches.map((s, i) => (pending?.i === i ? pending.value : s.value));
   const shown = typeof label === 'function' ? label(values) : label;
@@ -75,6 +82,27 @@ export function PrivacyOption({
               suppressHighlighting
             >
               {t('ändern')}
+            </Text>
+          </>
+        ) : null}
+        {/* Offen steht an derselben Stelle „alles so lassen“: klappt die Schalter wieder ein, verwirft eine offene
+            Warnung und stellt die Schalter auf den Stand beim Aufklappen zurück (Daria, 07.12.2026) */}
+        {choosable && open ? (
+          <>
+            {' '}
+            <Text
+              style={styles.change}
+              accessibilityRole="button"
+              onPress={() => {
+                setPending(null);
+                switches.forEach((sw, i) => {
+                  if (initial && initial[i] !== undefined && sw.value !== initial[i]) sw.onChange(initial[i]);
+                });
+                setOpen(false);
+              }}
+              suppressHighlighting
+            >
+              {t('alles so lassen')}
             </Text>
           </>
         ) : null}
