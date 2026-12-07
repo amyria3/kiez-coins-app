@@ -9,7 +9,7 @@ import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 
 import type { ImageSource } from '../data/types';
-import { themed, color, radius, size, space, stroke, text, withAlpha, shapes, fields } from '../theme/tokens';
+import { themed, color, radius, size, space, stroke, text, withAlpha, shapes, fields, emphasis } from '../theme/tokens';
 import { useAccentColor, useFocusColor, useSpaceText, useToggleOffColor } from '../theme/signal';
 import { BlurView } from 'expo-blur';
 import { Glass, glassControls } from './Glass';
@@ -286,7 +286,7 @@ export function RequiredMark() {
  */
 const InSwitch = createContext(false);
 
-/** Polster oben und unten an jeder Schalterzeile, auch in FeatureSwitches: eine Zeile, ein Maß */
+/** Polster oben und unten an jeder Schalterzeile und an Zeilen in ihrem Takt (Gruppenstufe): eine Zeile, ein Maß */
 export const SWITCH_ROW_PADDING = space[4];
 
 export function SwitchRow({
@@ -295,17 +295,35 @@ export function SwitchRow({
   value,
   onValueChange,
   onDescriptionPress,
+  onLabelPress,
+  expanded,
+  accessory,
+  noTranslate,
   required,
   disabled,
   whyDisabled,
   children,
 }: {
   label: string;
-  description?: string;
+  /**
+   * Text darunter. Ein Element statt Text (2026-12-08) für Zustände mit eigenem Aussehen, etwa `ConnectedStatus` oder
+   * Kontoname und Warnung beim Weiterposten; es steht dann ohne Caption-Stil unter der Bezeichnung.
+   */
+  description?: ReactNode;
   value: boolean;
   onValueChange: (value: boolean) => void;
-  /** Macht die Beschreibung zum Link, zum Beispiel „Datenschutz lesen“. */
+  /** Macht die Beschreibung zum Link, zum Beispiel „Datenschutz lesen“. Nur bei Text. */
   onDescriptionPress?: () => void;
+  /**
+   * Ein Tipp auf Bezeichnung und Beschreibung öffnet Einstellungen, der Schalter schaltet nur (Daria, 2026-11-09,
+   * Weiterposten; 2026-12-08 in SwitchRow statt in Kalender und Weiterposten nachgebaut). `expanded`: offen.
+   */
+  onLabelPress?: () => void;
+  expanded?: boolean;
+  /** Knopf vor dem Schalter, zum Beispiel „Trennen“ bei einem verbundenen Kalender */
+  accessory?: ReactNode;
+  /** Bezeichnung und Text-Beschreibung sind Namen (Plattform, Konto, Kalender) und werden nicht übersetzt */
+  noTranslate?: boolean;
   /** Pflichtangabe: Stern hinter der Bezeichnung */
   required?: boolean;
   /** Ausgegraut: Der Schalter wirkt gerade nicht; ein Tipp auf die Zeile ruft `whyDisabled` (2026-11-23) */
@@ -314,6 +332,26 @@ export function SwitchRow({
   /** Nur bei eingeschaltetem, wirksamem Schalter darunter: Fragen, Felder, Unter-Schalter */
   children?: ReactNode;
 }) {
+  const descriptionNode =
+    description == null || description === false ? null : typeof description === 'string' ? (
+      <Text
+        noTranslate={noTranslate}
+        style={[text.caption, { color: color.text.secondary }, !disabled && onDescriptionPress && styles.link]}
+        onPress={disabled ? undefined : onDescriptionPress}
+        accessibilityRole={!disabled && onDescriptionPress ? 'link' : undefined}
+        suppressHighlighting
+      >
+        {description}
+      </Text>
+    ) : (
+      description
+    );
+  const labelNode = (
+    <Text noTranslate={noTranslate} style={[text.body, { color: color.text.primary }]}>
+      {label}
+      {required && !disabled ? <RequiredMark /> : null}
+    </Text>
+  );
   const row = disabled ? (
     <Pressable
       style={[styles.switchRow, styles.switchDisabled]}
@@ -324,8 +362,8 @@ export function SwitchRow({
       accessibilityState={{ checked: value, disabled: true }}
     >
       <View style={styles.texts}>
-        <Text style={[text.body, { color: color.text.primary }]}>{label}</Text>
-        {description ? <Text style={[text.caption, { color: color.text.secondary }]}>{description}</Text> : null}
+        {labelNode}
+        {descriptionNode}
       </View>
       <View pointerEvents="none">
         <Toggle label={label} value={value} onValueChange={() => {}} />
@@ -333,22 +371,24 @@ export function SwitchRow({
     </Pressable>
   ) : (
     <View style={styles.switchRow}>
-      <View style={styles.texts}>
-        <Text style={[text.body, { color: color.text.primary }]}>
-          {label}
-          {required ? <RequiredMark /> : null}
-        </Text>
-        {description ? (
-          <Text
-            style={[text.caption, { color: color.text.secondary }, onDescriptionPress && styles.link]}
-            onPress={onDescriptionPress}
-            accessibilityRole={onDescriptionPress ? 'link' : undefined}
-            suppressHighlighting
-          >
-            {description}
-          </Text>
-        ) : null}
-      </View>
+      {onLabelPress ? (
+        <Pressable
+          style={({ pressed }) => [styles.texts, pressed && styles.labelPressed]}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: !!expanded }}
+          accessibilityLabel={t('{label}: Einstellungen', { label })}
+          onPress={onLabelPress}
+        >
+          {labelNode}
+          {descriptionNode}
+        </Pressable>
+      ) : (
+        <View style={styles.texts}>
+          {labelNode}
+          {descriptionNode}
+        </View>
+      )}
+      {accessory}
       <Toggle label={label} value={value} onValueChange={onValueChange} />
     </View>
   );
@@ -944,7 +984,8 @@ const styles = themed(() => StyleSheet.create({
   switchContent: { gap: space[12] },
   switchNested: { paddingLeft: space[16] },
   choiceLabel: { paddingTop: SWITCH_ROW_PADDING },
-  switchDisabled: { opacity: 0.45 },
+  switchDisabled: { opacity: emphasis.disabled },
+  labelPressed: { opacity: 0.7 },
   handTrack: { width: HAND_W, height: HAND_H },
   handKnob: { position: 'absolute', left: 0, top: (HAND_H - HAND_KH) / 2 },
   flex: { flex: 1 },

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { themed, color, radius, space } from '../theme/tokens';
+import { themed, color, radius, space, emphasis } from '../theme/tokens';
 import { Icon } from './icons/Icon';
 
 /**
@@ -65,6 +65,6 @@ const styles = themed(() => StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: color.bg.surface,
   },
-  disabled: { opacity: 0.4 },
+  disabled: { opacity: emphasis.disabled },
   value: { flex: 1 },
 }));

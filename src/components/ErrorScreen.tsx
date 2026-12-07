@@ -9,7 +9,7 @@ import * as Updates from 'expo-updates';
 import { webBase } from '../lib/webBase';
 import { useGoBack } from '../lib/goBack';
 import { buildErrorReport, mailErrorReport, sendErrorReport } from '../lib/errorReport';
-import { themed, color, radius, space, text, groundStyle } from '../theme/tokens';
+import { themed, color, radius, space, text, groundStyle, emphasis } from '../theme/tokens';
 import { WEB_MAX_WIDTH, usePageGutter } from '../theme/layout';
 
 type Props = {
@@ -264,7 +264,7 @@ const styles = themed(() => StyleSheet.create({
   // abgestürzt sind. Button hängt an all dem.
   button: { borderRadius: radius.md, paddingVertical: space[12], paddingHorizontal: space[20], alignItems: 'center' },
   primary: { backgroundColor: color.accent.primary },
-  busy: { opacity: 0.6 },
+  busy: { opacity: emphasis.disabled },
   primaryText: { ...text.buttonDarkOnLight, color: color.text.onAccent },
   secondary: { borderWidth: 1, borderColor: color.line.hairline },
   secondaryText: { ...text.buttonLightOnDark, color: color.text.primary },

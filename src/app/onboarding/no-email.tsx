@@ -17,6 +17,7 @@ import { t } from '../../data/texts';
 import { homeAfterOnboarding } from '../../data/pendingInvite';
 import { useGoBack } from '../../lib/goBack';
 import { useLook } from '../../theme/look';
+import { HANDLE_PUBLIC_LOGIN } from '../../data/privacy';
 
 const isEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 
@@ -82,7 +83,7 @@ export default function NoEmail() {
         <TextField
           label="Deckname"
           required
-          helperText="Öffentlich sichtbar. Damit meldest Du Dich an."
+          helperText={HANDLE_PUBLIC_LOGIN}
           value={handle}
           onChangeText={(v) => {
             setHandle(v);

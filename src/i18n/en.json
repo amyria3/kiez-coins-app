@@ -2156,5 +2156,7 @@
   "Wenn leer, steht auf der Digitalen Visitenkarte die Telefonnummer, die für das Schaufenster {name} hinterlegt ist.": "If empty, the digital business card shows the phone number saved for the showcase {name}.",
   "So lassen": "Leave as is",
   "Einschalten?": "Turn on?",
-  "Ausschalten?": "Turn off?"
+  "Ausschalten?": "Turn off?",
+  "Geht nur, wenn die Routine an ist.": "Only works when Routine is on.",
+  "Texte suchen": "Search texts"
 }

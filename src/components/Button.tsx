@@ -3,7 +3,7 @@ import { Animated, Pressable, StyleSheet, View, type LayoutChangeEvent, type Sty
 import Svg, { Path } from 'react-native-svg';
 import { Text } from './T';
 
-import { themed, color, radius, space, stroke, text, shapes } from '../theme/tokens';
+import { themed, color, radius, space, stroke, text, shapes, size, emphasis } from '../theme/tokens';
 import { useTexts } from '../data/texts';
 import { Glass, glassControls } from './Glass';
 import { handShapePath } from './handShape';
@@ -227,17 +227,17 @@ const glassVariants: Record<Exclude<ButtonVariant, 'ghost'>, { tint?: string; la
 }));
 
 const styles = themed(() => StyleSheet.create({
-  glass: { minHeight: 52, borderRadius: radius.full },
+  glass: { minHeight: size.button, borderRadius: radius.full },
   glassInner: {
     flex: 1,
-    minHeight: 52,
+    minHeight: size.button,
     paddingHorizontal: space[24],
     paddingVertical: space[12],
     alignItems: 'center',
     justifyContent: 'center',
   },
   base: {
-    minHeight: 52,
+    minHeight: size.button,
     paddingHorizontal: space[24],
     paddingVertical: space[12],
     borderRadius: radius.full,
@@ -267,5 +267,5 @@ const styles = themed(() => StyleSheet.create({
    */
   deskGhost: { maxWidth: COLUMN_WIDTH, paddingHorizontal: space[12] },
   pressed: { opacity: 0.8 },
-  disabled: { opacity: 0.5 },
+  disabled: { opacity: emphasis.disabled },
 }));

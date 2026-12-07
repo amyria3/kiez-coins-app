@@ -12,7 +12,7 @@ import {
   type LivePlatform,
 } from '../../data/crosspost';
 import { themed, color, radius, space, stroke, text } from '../../theme/tokens';
-import { Toggle } from '../Form';
+import { SwitchRow } from '../Form';
 import { Text } from '../T';
 
 /**
@@ -107,15 +107,13 @@ export function CrosspostCard({
       </View>
       {platforms.map((p) => (
         <View key={p.key} style={[styles.row, styles.divider]}>
-          <View style={styles.texts}>
-            <Text noTranslate style={styles.label}>{p.label}</Text>
-            {p.handle ? (
-              <Text noTranslate style={styles.caption}>
-                {p.handle}
-              </Text>
-            ) : null}
-          </View>
-          <Toggle label={p.label} value={!off.includes(p.key)} onValueChange={(on) => toggle(p.key, on)} />
+          <SwitchRow
+            label={p.label}
+            description={p.handle}
+            noTranslate
+            value={!off.includes(p.key)}
+            onValueChange={(on) => toggle(p.key, on)}
+          />
         </View>
       ))}
     </View>
@@ -135,9 +133,8 @@ const styles = themed(() => StyleSheet.create({
   offCard: { gap: space[2], paddingBottom: space[12] },
   pressed: { opacity: 0.7 },
   title: { ...text.body, color: color.text.primary },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space[12], paddingVertical: space[8] },
+  // Zeile mit Trennlinie um eine SwitchRow: 4 hier und 4 in der SwitchRow ergeben die 8 der Karte
+  row: { paddingVertical: space[4] },
   divider: { borderTopWidth: stroke.thin, borderTopColor: color.line.hairline },
-  texts: { flex: 1, gap: space[2] },
-  label: { ...text.body, color: color.text.primary },
   caption: { ...text.caption, color: color.text.secondary },
 }));

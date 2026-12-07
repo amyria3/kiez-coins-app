@@ -1490,5 +1490,7 @@
   "Kein Schaufenster. Ein bestehendes ist offline, nur die Mitglieder sehen es noch. Am {date} wird es mit allen Posts und Terminen gelöscht, außer Du schaltest es vorher wieder ein.": "Без витрины. Существующая витрина офлайн, её видят только участники. {date} её удалят со всеми постами и событиями, если ты не включишь её раньше.",
   "Kein Schaufenster. Ein bestehendes ist offline, nur die Mitglieder sehen es noch. Nach {days} Tagen wird es mit allen Posts und Terminen gelöscht.": "Без витрины. Существующая витрина офлайн, её видят только участники. Через {days} дней её удалят со всеми постами и событиями.",
   "Keine Digitale Visitenkarte, weder in der App noch im Web. Links und QR-Codes zur Karte führen auf Deine Seite und gelten wieder, sobald Du sie einschaltest.": "Без цифровой визитки, ни в приложении, ни в вебе. Ссылки и QR-коды карточки ведут на твою страницу и снова заработают, как только ты её включишь.",
-  "Schaufenster ausschalten?": "Выключить витрину?"
+  "Schaufenster ausschalten?": "Выключить витрину?",
+  "Geht nur, wenn die Routine an ist.": "Работает, только если Рутина включена.",
+  "Texte suchen": "Поиск текстов"
 }

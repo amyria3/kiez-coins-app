@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, StyleSheet, View } from 'react-native';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 
 import { Button } from './Button';
 import { AskedQuestion, CHAT_GAP_CHANGE, CHAT_GAP_SAME, ChatReply, Notice, QuestionHint } from './Content';
-import { Chip, SwitchRow, TextField, Toggle } from './Form';
+import { ConnectedStatus } from './ConnectedStatus';
+import { Chip, SwitchRow, TextField } from './Form';
 import { Text } from './T';
 import {
   connectCrosspost,
@@ -30,7 +31,7 @@ import { FULL_CROSSPOST_LOOK, loadCrosspostLook, saveCrosspostLook, type Crosspo
 import { useFeature } from '../data/unlock';
 import { errorText } from '../data/remote';
 import { t } from '../data/texts';
-import { themed, color, shapes, space, stroke, text } from '../theme/tokens';
+import { themed, color, space, stroke, text } from '../theme/tokens';
 
 const HOW_TO: Record<LivePlatform, string> = {
   bluesky:
@@ -338,36 +339,35 @@ function PlatformSwitch({
 
   return (
     <View>
-      <View style={styles.row}>
-        {/* Ein Tipp auf den Namen öffnet die Einstellungen; der Schalter schaltet nur das Weiterposten (Daria, 2026-11-09) */}
-        <Pressable
-          style={({ pressed }) => [styles.texts, pressed && styles.pressed]}
-          accessibilityRole="button"
-          accessibilityState={{ expanded: open }}
-          accessibilityLabel={t('{label}: Einstellungen', { label })}
-          onPress={() => (open ? (setOpen(false), setShown(0), setReconnect(false)) : setOpen(true))}
-        >
-          <Text noTranslate style={styles.label}>{label}</Text>
-          {account ? (
-            <Text noTranslate style={styles.caption}>
-              {account.handle}
-            </Text>
-          ) : null}
-          {account && expiresSoon(account) ? <Text style={styles.caption}>Läuft bald ab. Bitte neu verbinden.</Text> : null}
-        </Pressable>
-        <Toggle
-          label={label}
-          value={on}
-          onValueChange={(v) => (account ? onEnable(v) : v ? setOpen(true) : (setOpen(false), setShown(0)))}
-        />
-      </View>
+      {/* Ein Tipp auf den Namen öffnet die Einstellungen; der Schalter schaltet nur das Weiterposten (Daria, 2026-11-09) */}
+      <SwitchRow
+        label={label}
+        noTranslate
+        description={
+          account ? (
+            <>
+              <Text noTranslate style={styles.caption}>
+                {account.handle}
+              </Text>
+              {expiresSoon(account) ? <Text style={styles.caption}>Läuft bald ab. Bitte neu verbinden.</Text> : null}
+            </>
+          ) : undefined
+        }
+        value={on}
+        expanded={open}
+        onLabelPress={() => (open ? (setOpen(false), setShown(0), setReconnect(false)) : setOpen(true))}
+        onValueChange={(v) => (account ? onEnable(v) : v ? setOpen(true) : (setOpen(false), setShown(0)))}
+      />
       {account && open ? (
         // Status mit grünem Punkt, daneben ein Knopf für Trennen oder neu verbinden (Daria, 2026-11-09).
         // Ist die Einrichtung zum Neu-Verbinden offen, ist er lila und schließt sie wieder.
-        <View style={[styles.setup, styles.connected]}>
-          <View style={styles.dot} />
-          <Text style={[styles.connectedText, styles.flex]}>Verbunden</Text>
-          <Chip label="Trennen oder neu verbinden" active={reconnect} onPress={() => (reconnect ? (setReconnect(false), setShown(0)) : manage())} />
+        <View style={styles.setup}>
+          <ConnectedStatus
+            label="Verbunden"
+            action="Trennen oder neu verbinden"
+            actionActive={reconnect}
+            onAction={() => (reconnect ? (setReconnect(false), setShown(0)) : manage())}
+          />
         </View>
       ) : null}
       {account && open && platform === 'telegram' && !reconnect ? <TelegramChats /> : null}
@@ -529,12 +529,8 @@ const styles = themed(() => StyleSheet.create({
   label: { ...text.body, color: color.text.primary },
   caption: { ...text.caption, color: color.text.secondary },
   connected: { flexDirection: 'row', alignItems: 'center', gap: space[8] },
-  // Grüner Punkt: Konto verbunden
-  // Klartext: Farbpunkt mit Linie in Tinte wie die Icons (Daria, 02.12.2026: „need black stroke“)
-  dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: color.accent.confirmation, ...(shapes.inkOutline ? { borderWidth: stroke.primary, borderColor: color.text.primary } : null) },
   connectedText: { ...text.body, color: color.text.primary },
   flex: { flex: 1 },
-  pressed: { opacity: 0.7 },
   setup: { gap: space[12], paddingTop: space[8], paddingBottom: space[16] },
   steps: { gap: CHAT_GAP_SAME },
   // Die Einrichtung hat 12 Abstand; Wechsel zwischen App und eigener Antwort wie im Chat

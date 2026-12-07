@@ -1283,6 +1283,8 @@ export const size = {
   thumbnail: 60,
   /** Icons in Aktions- und Tab-Leisten (Figma-Icons verkleinert) */
   icon: 20,
+  /** Mindesthöhe von `Button` in allen Varianten (2026-12-08: vorher dreimal 52 in Button.tsx, Komponentenprüfung) */
+  button: 52,
 } as const;
 
 // Leiste unten am Handy
@@ -1418,7 +1420,14 @@ export const bubbles: KiezBubbles = live(() =>
  * Zurückgenommene Tinte als eigene Stufe (Daria, 2026-11-28: „eine 2. semantische Variable, font humble oder so“):
  * Schrift, Striche und Knöpfe in derselben Tinte, nur zu 85 % deckend. Die Fläche darunter bleibt, wie sie ist.
  */
-export const emphasis = { humble: 0.85 };
+export const emphasis = {
+  humble: 0.85,
+  /**
+   * Ausgegraut: Knöpfe, Schalter, Zeilen und Links, die gerade nicht wirken (2026-12-08, Komponentenprüfung: vorher
+   * sieben Werte zwischen 0,35 und 0,6). 0,5 hatte schon `Button`, die häufigste Stelle.
+   */
+  disabled: 0.5,
+};
 
 export const stroke = live(() => ({
   ultraThin: 0.5,

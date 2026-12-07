@@ -16,6 +16,7 @@ import { themed, color, radius, space, stroke, text, groundStyle } from '../them
 import { Avatar } from './AuthorRow';
 import { Button } from './Button';
 import { Dialog } from './Dialog';
+import { SearchField } from './SearchField';
 import { Icon } from './icons/Icon';
 import { Text } from './T';
 
@@ -385,16 +386,7 @@ function AllFriends({ friends, selected, onToggle, onDone }: { friends: User[]; 
   const shown = q ? friends.filter((f) => f.name.toLowerCase().includes(q)) : friends;
   return (
     <>
-      <View style={styles.search}>
-        <TextInput
-          value={query}
-          onChangeText={setQuery}
-          placeholder={t('Suchen')}
-          placeholderTextColor={color.text.placeholder}
-          style={[text.body, styles.searchInput]}
-          accessibilityLabel={t('Freunde suchen')}
-        />
-      </View>
+      <SearchField value={query} onChangeText={setQuery} placeholder="Suchen" accessibilityLabel="Freunde suchen" />
       <ScrollView style={styles.list} keyboardShouldPersistTaps="handled">
         {shown.map((f) => {
           const chosen = selected.includes(f.id);
@@ -467,16 +459,6 @@ const styles = themed(() => StyleSheet.create({
   divider: { flexDirection: 'row', alignItems: 'center', gap: space[8], marginTop: space[8] },
   dividerLine: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: color.line.section },
   dividerText: { color: color.text.secondary },
-  search: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space[8],
-    borderRadius: radius.sm,
-    borderWidth: 1,
-    borderColor: color.line.row,
-    paddingHorizontal: space[12],
-  },
-  searchInput: { flex: 1, color: color.text.primary, paddingVertical: space[8] },
   list: { maxHeight: 280 },
   listRow: { flexDirection: 'row', alignItems: 'center', gap: space[12], paddingVertical: space[8] },
   listName: { flex: 1, color: color.text.primary },

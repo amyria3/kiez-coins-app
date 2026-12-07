@@ -21,7 +21,7 @@ import { SHOW_OPERATION_NAME, type Challenge, type User } from '../data/types';
 import { FEED_WALL_WIDTH, useAppDimensions, useDesktop, useGap, usePageGutter } from '../theme/layout';
 import type { Gaps } from '../theme/gap';
 import { useDesktopContentWidth } from '../components/DesktopNav';
-import { themed, color, page, radius, size, space, stroke, text, withAlpha, groundStyle } from '../theme/tokens';
+import { themed, color, page, radius, size, space, stroke, text, withAlpha, groundStyle, emphasis } from '../theme/tokens';
 import { askCrosspost, restoreWithChoice } from '../components/CrosspostDialog';
 import { crosspostTargets, loadOwnCrossposts, platformLabel, type CrosspostState } from '../data/crosspost';
 import { t } from '../data/texts';
@@ -30,6 +30,7 @@ import { useFocusColor } from '../theme/signal';
 import { isParticipant } from '../data/weChallenge';
 import { useLook } from '../theme/look';
 import { feedHref } from '../lib/feedLink';
+import { ONLY_YOU } from '../data/privacy';
 
 /** Reihenfolge: zuerst, was noch änderbar ist, dann was läuft, dann Entwürfe, dann Erledigtes */
 const ORDER: Record<string, number> = {
@@ -600,7 +601,7 @@ function ChallengeCard({ challenge: c, assignee, onOpen, onEdit, onClose, onCopy
   const state = isDraft
     ? {
         value: 'Entwurf',
-        hint: isBeforeAfter ? (c.timerStartedAt ? 'Me-Challenge, Timer läuft' : 'Me-Challenge, Timer noch nicht gestartet') : 'Nur für Dich sichtbar',
+        hint: isBeforeAfter ? (c.timerStartedAt ? 'Me-Challenge, Timer läuft' : 'Me-Challenge, Timer noch nicht gestartet') : ONLY_YOU,
       }
     : meInProgress(c)
       ? { value: 'Läuft', hint: c.timerStartedAt ? t('Timer läuft') : formatRemainingShort(c.deadline) }
@@ -991,7 +992,7 @@ const styles = themed(() => StyleSheet.create({
   body: { ...text.body, color: color.text.secondary },
   caption: { ...text.caption, color: color.text.secondary },
   quietDanger: { color: color.accent.error },
-  muted: { opacity: 0.35 },
+  muted: { opacity: emphasis.disabled },
   deletedList: { gap: space[8] },
   deletedItem: {
     gap: space[12],

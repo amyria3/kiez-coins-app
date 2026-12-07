@@ -17,6 +17,7 @@ import { useNudge } from '../../components/Nudge';
 import { useGoBack } from '../../lib/goBack';
 import { t } from '../../data/texts';
 import { useLook } from '../../theme/look';
+import { HANDLE_PUBLIC } from '../../data/privacy';
 
 // Kater-Vorschläge aus zwei Wortlisten. Die App schlägt nur Namen vor, die noch frei sind (Daria, 28.10.2026).
 const NAMES = [
@@ -92,7 +93,7 @@ export default function Handle() {
       <TextField
         label="Deckname (Nickname)" required
         nudge={handleField}
-        helperText="Öffentlich sichtbar."
+        helperText={HANDLE_PUBLIC}
         error={error}
         value={handle}
         onChangeText={(value) => {

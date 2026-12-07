@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 import { CROSSPOST_PLATFORMS, crosspostTargets, type LivePlatform } from '../data/crosspost';
 import { t } from '../data/texts';
 import { themed, color, space, text } from '../theme/tokens';
 import { Button } from './Button';
-import { Toggle } from './Form';
+import { SwitchRow } from './Form';
 import { Dialog } from './Dialog';
 import { Text } from './T';
 
@@ -92,23 +92,19 @@ export function CrosspostDialogHost() {
             {isDelete ? 'Auch löschen auf' : 'Wieder posten auf'}
           </Text>
           {request.platforms.map((p) => (
-            <View key={p} style={styles.row}>
-              <Text noTranslate style={[text.body, styles.title, styles.flex]}>{label(p)}</Text>
-              <Toggle
-                label={label(p)}
-                value={selected.includes(p)}
-                onValueChange={(on) => setSelected((s) => (on ? [...s.filter((x) => x !== p), p] : s.filter((x) => x !== p)))}
-              />
-            </View>
+            <SwitchRow
+              key={p}
+              label={label(p)}
+              noTranslate
+              value={selected.includes(p)}
+              onValueChange={(on) => setSelected((s) => (on ? [...s.filter((x) => x !== p), p] : s.filter((x) => x !== p)))}
+            />
           ))}
     </Dialog>
   );
 }
 
 const styles = themed(() => StyleSheet.create({
-  title: { color: color.text.primary },
   message: { color: color.text.secondary },
   section: { marginTop: space[8] },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space[12] },
-  flex: { flex: 1 },
 }));

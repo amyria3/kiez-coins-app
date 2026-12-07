@@ -92,6 +92,28 @@ export const SHOW_SWITCH: Record<'invite' | 'hidden', string> = {
   hidden: 'Sichtbar für eingeladene Follower des Schaufensters',
 };
 
+/** Wer sieht, was Du in einem Bereich postest */
+export type Audience = 'private' | 'kiez' | 'groups' | 'everywhere';
+
+/**
+ * Hinweis unter dem Umschalter „Privat / Gruppe / Kiez“, zwei Zeilen je Reiter (Texte von Daria, 30.10.2026). Seit
+ * 2026-12-08 hier statt in AudienceHint.tsx (Komponentenprüfung: Sichtbarkeitstexte an einer Stelle).
+ */
+export const AUDIENCE_HINT: Record<Audience, [string, string]> = {
+  private: ['Das ist Dein privater Space.', 'Diese Posts siehst nur Du.'],
+  groups: ['Was Du in einer Gruppe postest, sehen alle Gruppenmitglieder.', 'Du kannst aber auch einen Post als Entwurf speichern.'],
+  kiez: ['Deine Posts im Kiez sehen alle im Umkreis von 5 km.', 'Du kannst aber auch einen Post als Entwurf speichern.'],
+  everywhere: ['Deine Posts hier sehen alle Nutzer:innen von KiezCoins.', 'Too much Publicity? Wähle aus Kiez, Gruppen oder Privat.'],
+};
+
+/** Me-Challenge unter „Verwalten“: nur die Person selbst sieht sie */
+export const ONLY_YOU = 'Nur für Dich sichtbar';
+
+/** Hinweis unter dem Nutzernamen (Onboarding): Er steht öffentlich am Profil */
+export const HANDLE_PUBLIC = 'Öffentlich sichtbar.';
+/** Dasselbe ohne Mail-Adresse: Der Nutzername ist dann auch die Anmeldung */
+export const HANDLE_PUBLIC_LOGIN = 'Öffentlich sichtbar. Damit meldest Du Dich an.';
+
 /** Angaben, vor deren Veröffentlichung gewarnt wird (Daria, 03.12.2026: private Adresse, E-Mail, Telefonnummer) */
 export type PrivateField = 'address' | 'email' | 'phone';
 

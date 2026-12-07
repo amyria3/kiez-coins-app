@@ -12,7 +12,7 @@ import { errorText } from '../data/remote';
 import { useChallenge, useStore } from '../data/store';
 import type { User } from '../data/types';
 import { useFocusColor } from '../theme/signal';
-import { themed, color, radius, size, space, stroke, text, groundStyle } from '../theme/tokens';
+import { themed, color, radius, size, space, stroke, text, groundStyle, emphasis } from '../theme/tokens';
 import { localeTag, t } from '../data/texts';
 import { useGoBack } from '../lib/goBack';
 import { KeyboardArea } from './Keyboard';
@@ -304,7 +304,7 @@ const styles = themed(() => StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  sendOff: { opacity: 0.35 },
+  sendOff: { opacity: emphasis.disabled },
   /**
    * Mono (Daria, 2026-11-28: „This looks inactive“): Feld weiß mit Rand statt grau, Senden ohne Text als Umriss statt
    * blass. Mit Text wird der Knopf voll schwarz.

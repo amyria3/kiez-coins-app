@@ -4,6 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 
 import { CHAT_GAP_SAME, Notice } from './Content';
+import { AUDIENCE_HINT, type Audience } from '../data/privacy';
 
 import { themed, color, radius, space, text } from '../theme/tokens';
 import { FEED_INSET } from '../theme/layout';
@@ -11,17 +12,10 @@ import { FEED_INSET } from '../theme/layout';
 /**
  * Hinweis unter dem Umschalter „Privat / Gruppe / Kiez“ (UX-Audit, Daria, 27.10.2026): wer sieht, was Du hier postest.
  * Sichtbar in den ersten fünf Sitzungen (siehe unten).
- * Texte von Daria (27.10.2026). Gruppe = nur Mitglieder laut Policy „Challenges lesen“.
+ * Texte von Daria (27.10.2026) in `AUDIENCE_HINT` (data/privacy.ts). Gruppe = nur Mitglieder laut Policy „Challenges lesen“.
  */
-export type Audience = 'private' | 'kiez' | 'groups' | 'everywhere';
-
-/** Zwei Zeilen je Reiter (Texte von Daria, 30.10.2026) */
-const MESSAGE: Record<Audience, [string, string]> = {
-  private: ['Das ist Dein privater Space.', 'Diese Posts siehst nur Du.'],
-  groups: ['Was Du in einer Gruppe postest, sehen alle Gruppenmitglieder.', 'Du kannst aber auch einen Post als Entwurf speichern.'],
-  kiez: ['Deine Posts im Kiez sehen alle im Umkreis von 5 km.', 'Du kannst aber auch einen Post als Entwurf speichern.'],
-  everywhere: ['Deine Posts hier sehen alle Nutzer:innen von KiezCoins.', 'Too much Publicity? Wähle aus Kiez, Gruppen oder Privat.'],
-};
+export type { Audience } from '../data/privacy';
+const MESSAGE = AUDIENCE_HINT;
 
 /**
  * Sichtbar in den ersten fünf Sitzungen, danach dauerhaft weg (Daria, 30.10.2026). Das Kreuz blendet den Hinweis

@@ -1502,5 +1502,7 @@
   "Kein Schaufenster. Ein bestehendes ist offline, nur die Mitglieder sehen es noch. Am {date} wird es mit allen Posts und Terminen gelöscht, außer Du schaltest es vorher wieder ein.": "אין חלון ראווה. חלון קיים אינו מקוון, ורק החברים רואים אותו. ב-{date} הוא יימחק עם כל הפוסטים והאירועים, אלא אם תפעיל/י אותו קודם.",
   "Kein Schaufenster. Ein bestehendes ist offline, nur die Mitglieder sehen es noch. Nach {days} Tagen wird es mit allen Posts und Terminen gelöscht.": "אין חלון ראווה. חלון קיים אינו מקוון, ורק החברים רואים אותו. אחרי {days} ימים הוא יימחק עם כל הפוסטים והאירועים.",
   "Keine Digitale Visitenkarte, weder in der App noch im Web. Links und QR-Codes zur Karte führen auf Deine Seite und gelten wieder, sobald Du sie einschaltest.": "אין כרטיס ביקור דיגיטלי, לא באפליקציה ולא ברשת. קישורים וקודי QR של הכרטיס מובילים לעמוד שלך ויעבדו שוב ברגע שתפעיל/י אותו.",
-  "Schaufenster ausschalten?": "לכבות את חלון הראווה?"
+  "Schaufenster ausschalten?": "לכבות את חלון הראווה?",
+  "Geht nur, wenn die Routine an ist.": "עובד רק כשהשגרה פועלת.",
+  "Texte suchen": "חיפוש טקסטים"
 }
