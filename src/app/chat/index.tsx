@@ -10,7 +10,7 @@ import { Explanation, Notice } from '../../components/Content';
 import { TAB_BAR_SPACE, TabBar } from '../../components/TabBar';
 import { ChatThreadView } from '../../components/ChatThreadView';
 import { useDesktopContentWidth } from '../../components/DesktopNav';
-import { useDesktop, usePageGutter } from '../../theme/layout';
+import { useDesktop, usePageGutter, FEED_INSET } from '../../theme/layout';
 import { loadConversations, subscribeMessages, type ChatMessage, type Conversation } from '../../data/chat';
 import { formatRelative } from '../../data/format';
 import { acceptFriend, errorDetail, errorText, removeFriend, type FriendLists } from '../../data/remote';
@@ -223,7 +223,7 @@ export default function Chats({ chosenId }: { chosenId?: string }) {
       {desktop ? (
         // Rechts derselbe Rand wie bei jeder Seite: Der Verlauf bringt 16 mit, es fehlen bis zum Seitenrand noch 8. Sonst
         // steht rechts weniger Luft als links (Daria, 2026-11-30: „Again Layout“, einzeln nachgemessen)
-        <View style={[styles.threadPane, { marginRight: Math.max(0, gutter - space[16]) }]}>
+        <View style={[styles.threadPane, { marginRight: Math.max(0, gutter - FEED_INSET) }]}>
           {shown ? (
             <ChatThreadView key={shown.friend.id} id={shown.friend.id} name={shown.friend.name} embedded onRead={refresh} />
           ) : (

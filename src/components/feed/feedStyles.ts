@@ -1,12 +1,12 @@
 // Styles des Feeds (aus src/app/feed.tsx, 2026-11-15).
 import { Platform, StyleSheet } from 'react-native';
 import { themed, color, space, text, groundStyle } from '../../theme/tokens';
-import { DESKTOP_SWITCH_WIDTH } from '../../theme/layout';
+import { DESKTOP_SWITCH_WIDTH, FEED_INSET } from '../../theme/layout';
 import { COMPOSE_HEADER } from './feedConstants';
 
 export const styles = themed(() => StyleSheet.create({
   // Hinweis „Dein Post wurde verschoben.“ an der Stelle des Posts (Daria, 2026-11-16)
-  movedNotice: { paddingHorizontal: space[16], paddingVertical: space[8] },
+  movedNotice: { paddingHorizontal: FEED_INSET, paddingVertical: space[8] },
   loading: { alignItems: 'center', paddingVertical: space[48] },
   screen: { flex: 1, backgroundColor: color.bg.screen, ...groundStyle },
   flex: { flex: 1 },
@@ -29,7 +29,7 @@ export const styles = themed(() => StyleSheet.create({
   pairCell: { flex: 1, minWidth: 0 },
   // Desktop: Tageskopf und Stapel so breit wie die Umschalter darüber und auf derselben Achse, Ränder je 16 wie die
   // Zeile der Umschalter (Daria, 2026-11-29: „breite angleichen und mittig stellen“)
-  routineDesktop: { width: '100%', maxWidth: DESKTOP_SWITCH_WIDTH + 2 * space[16] },
+  routineDesktop: { width: '100%', maxWidth: DESKTOP_SWITCH_WIDTH + 2 * FEED_INSET },
   clip: { overflow: 'hidden' },
   // Inhalt in `clip` behält seine eigene Höhe, auch wenn der Rahmen beim Zufahren kleiner wird (2026-12-03, iOS)
   measured: { flexShrink: 0 },
@@ -41,7 +41,7 @@ export const styles = themed(() => StyleSheet.create({
   // Unten etwas Luft über der Leiste, oben trennt schon der Abstand der Liste
   emptyFooter: { flex: 1, justifyContent: 'center', paddingBottom: space[12] },
   emptyState: { paddingTop: 0 },
-  searchNote: { ...text.body, color: color.text.secondary, paddingHorizontal: space[16], paddingTop: space[8] },
+  searchNote: { ...text.body, color: color.text.secondary, paddingHorizontal: FEED_INSET, paddingTop: space[8] },
   composeHeader: { height: COMPOSE_HEADER, flexDirection: 'row', alignItems: 'center', gap: space[4], paddingHorizontal: space[8] },
   composeLine: { ...text.title, flex: 1, color: color.text.primary },
   composeSheet: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0 },
@@ -51,7 +51,7 @@ export const styles = themed(() => StyleSheet.create({
   headerLayer: { zIndex: 10, elevation: 10 },
   monthLayer: { position: 'absolute', left: 0, right: 0, height: 0 },
   // Unten 24 plus 8 Abstand der Liste: 32 bis zur ersten Kartenreihe, wie zwischen den Gruppen (Daria, 2026-11-14)
-  calendarSlot: { paddingHorizontal: space[16], paddingTop: space[4], paddingBottom: space[24], backgroundColor: color.bg.screen, ...groundStyle },
+  calendarSlot: { paddingHorizontal: FEED_INSET, paddingTop: space[4], paddingBottom: space[24], backgroundColor: color.bg.screen, ...groundStyle },
   tabsRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -59,6 +59,6 @@ export const styles = themed(() => StyleSheet.create({
     backgroundColor: color.bg.screen, ...groundStyle,
     paddingTop: space[8],
     paddingBottom: space[8],
-    paddingLeft: space[16],
+    paddingLeft: FEED_INSET,
   },
 }));

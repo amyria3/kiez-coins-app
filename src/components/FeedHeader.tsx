@@ -5,7 +5,7 @@ import { Text } from './T';
 import { Image } from 'expo-image';
 
 import type { Challenge } from '../data/types';
-import { useDesktop } from '../theme/layout';
+import { useDesktop, FEED_INSET } from '../theme/layout';
 import { themed, color, font, radius, size, space, stroke, text } from '../theme/tokens';
 import { Notice } from './Content';
 import { Logo } from './icons/Brand';
@@ -233,7 +233,7 @@ const styles = themed(() => StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'flex-end',
     alignItems: 'center',
-    paddingHorizontal: space[16],
+    paddingHorizontal: FEED_INSET,
     // Etwas Luft zwischen Logo und Begrüßung, Begrüßung mit mehr Luft zu den Umschaltern (Daria, 2026-11-15).
     // Die Zeile ist nur so hoch wie das Logo; die Tippfläche vergrößert hitSlop.
     paddingTop: space[8],
@@ -241,12 +241,12 @@ const styles = themed(() => StyleSheet.create({
   },
   desktopTop: { height: space[20] },
   logo: { flexDirection: 'row', alignItems: 'center', gap: space[6] },
-  greeting: { paddingHorizontal: space[16], paddingTop: space[4], paddingBottom: space[16], gap: space[4] },
+  greeting: { paddingHorizontal: FEED_INSET, paddingTop: space[4], paddingBottom: space[16], gap: space[4] },
   greetingTitle: { ...text.display, color: color.text.primary },
   // Ansprache in der Unbounded wie Namen und Hashtags über dem Foto (Daria, 09.11.2026)
   greetingName: { fontFamily: font.onPhoto, letterSpacing: 0 },
   greetingSub: { ...text.body, color: color.text.secondary },
-  topBar: { paddingHorizontal: space[16], paddingTop: space[4], paddingBottom: space[4], gap: space[12] },
+  topBar: { paddingHorizontal: FEED_INSET, paddingTop: space[4], paddingBottom: space[4], gap: space[12] },
   topItem: { width: size.thumbnail, alignItems: 'center', gap: space[4] },
   thumbnail: {
     width: size.thumbnail,
@@ -256,5 +256,5 @@ const styles = themed(() => StyleSheet.create({
     borderColor: color.accent.signal,
   },
   topTitle: { ...text.labelXs, color: color.accent.signal, textAlign: 'center', alignSelf: 'stretch' },
-  hint: { paddingHorizontal: space[16] },
+  hint: { paddingHorizontal: FEED_INSET },
 }));

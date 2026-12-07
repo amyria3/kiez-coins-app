@@ -24,7 +24,7 @@ import { BadgeOverview } from '../../components/BadgeOverview';
 import { journeyEntries, journeyMood, journeyMoodText, type JourneyEntry } from '../../data/journey';
 import { useStore } from '../../data/store';
 import { themed, color, page, radius, size, space, text, groundStyle, shapes } from '../../theme/tokens';
-import { usePageGutter, useColumnGap, useDesktop } from '../../theme/layout';
+import { usePageGutter, useColumnGap, useDesktop, FEED_INSET } from '../../theme/layout';
 import { useLook, appLook } from '../../theme/look';
 import { ShipWaves } from '../../components/ShipWaves';
 import { getLanguage, t } from '../../data/texts';
@@ -274,7 +274,7 @@ function Thumb({ entry, size: side }: { entry: JourneyEntry; size: number }) {
 
 const styles = themed(() => StyleSheet.create({
   // GroupBar und GroupsEmpty bringen 16 pt Rand mit; hier steht schon der Rand der Seite
-  bleed: { marginHorizontal: -space[16] },
+  bleed: { marginHorizontal: -FEED_INSET },
   screen: { flex: 1, backgroundColor: color.bg.screen, ...groundStyle },
   // Abstand zwischen den Abschnitten aus der Rolle `block` (Daria, 2026-11-29: „immer noch nicht genug space“),
   // Seitenrand aus `usePageGutter()`, wie auf allen Seiten

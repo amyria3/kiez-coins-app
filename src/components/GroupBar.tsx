@@ -14,7 +14,7 @@ import { Dropdown } from './Dropdown';
 import { BadgeButton } from './ListToggle';
 import { t } from '../data/texts';
 import { Icon } from './icons/Icon';
-import { DESKTOP_SWITCH_WIDTH, useDesktop } from '../theme/layout';
+import { DESKTOP_SWITCH_WIDTH, useDesktop, FEED_INSET } from '../theme/layout';
 
 /** Schaufenster-Icon im Knopf: so hoch wie die Schrift, damit Baum und Häuser lesbar bleiben */
 const WAY_ICON = 20;
@@ -258,12 +258,12 @@ export function GroupsEmpty({ onCreate, onJoin }: { onCreate: () => void; onJoin
 }
 
 const styles = themed(() => StyleSheet.create({
-  wrap: { gap: space[8], paddingHorizontal: space[16] },
+  wrap: { gap: space[8], paddingHorizontal: FEED_INSET },
   // Name und Pfeil auf einer Linie mit dem Text im Hinweis darüber und in der Liste darunter (Daria, 30.10.2026)
   here: { flexDirection: 'row', alignItems: 'center', gap: space[12], paddingTop: space[4], paddingBottom: space[4], paddingHorizontal: space[16] },
-  badges: { flexDirection: 'row', flexWrap: 'wrap', gap: space[8], paddingHorizontal: space[16] },
+  badges: { flexDirection: 'row', flexWrap: 'wrap', gap: space[8], paddingHorizontal: FEED_INSET },
   // Spalte unter der Switch: am Handy so breit wie sie, am Desktop höchstens wie sie (DESKTOP_SWITCH_WIDTH)
-  ways: { gap: space[8], paddingHorizontal: space[16] },
+  ways: { gap: space[8], paddingHorizontal: FEED_INSET },
   waysDesktop: { width: '100%', maxWidth: DESKTOP_SWITCH_WIDTH, alignSelf: 'center' },
   hereName: { ...text.displaySm, color: color.text.primary, flexShrink: 1 },
   hereCentered: { justifyContent: 'center', paddingTop: 0, marginTop: space[16] },

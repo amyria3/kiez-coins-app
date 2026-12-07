@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { FEED_INSET } from '../theme/layout';
 import { ActivityIndicator, Alert, ScrollView, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 
@@ -329,7 +330,7 @@ const styles = themed(() => StyleSheet.create({
   center: { flex: 1, justifyContent: 'center' },
   centerScroll: { flexGrow: 1, justifyContent: 'center' },
   // Rand 16 wie die Zeile der Umschalter, damit Stapel und Schalter auf jeder Breite bündig sind (Daria, 2026-11-29)
-  content: { paddingHorizontal: space[16], paddingTop: space[16], gap: space[24] },
+  content: { paddingHorizontal: FEED_INSET, paddingTop: space[16], gap: space[24] },
   /** Mehr Luft zwischen Kalender und Gruppen */
   contentFlat: { gap: space[32] },
 }));
