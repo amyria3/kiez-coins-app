@@ -476,6 +476,7 @@ const styles = themed(() => StyleSheet.create({
   pressed: { opacity: 0.6 },
   replyText: { ...text.captionStrong, color: color.text.secondary },
   composerBlock: { gap: space[6] },
+  // Vorschau des Bilds im Kommentar: feste Größe wie ein Daumennagel, das ganze Bild öffnet sich im Betrachter
   imageBox: { width: 200, height: 150, marginTop: space[4], borderRadius: radius.md, overflow: 'hidden', backgroundColor: color.bg.surface },
   viewer: { flex: 1, backgroundColor: withAlpha(color.shade.black, 0.92) },
   viewerClose: { position: 'absolute', top: space[16] + 24, right: space[16], borderRadius: radius.full, backgroundColor: withAlpha(color.shade.black, 0.4) },

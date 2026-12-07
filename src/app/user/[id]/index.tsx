@@ -5,7 +5,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import { Avatar, hiddenText, useHideName } from '../../../components/AuthorRow';
 import { BadgeStrip } from '../../../components/BadgeStrip';
-import { Button } from '../../../components/Button';
+import { Button, COLUMN_WIDTH } from '../../../components/Button';
 import { QuestionHint } from '../../../components/Content';
 import { Icon } from '../../../components/icons/Icon';
 import { NavRow } from '../../../components/Rows';
@@ -265,7 +265,8 @@ const styles = themed(() => StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: space[4] },
   secondary: { ...text.body, color: color.text.secondary },
   about: { alignItems: 'center', gap: space[8] },
-  bio: { ...text.body, color: color.text.primary, textAlign: 'center', maxWidth: 320 },
+  // Bewusst schmaler: mittiger Text liest sich nur in kurzen Zeilen, höchstens so breit wie ein Knopf (COLUMN_WIDTH)
+  bio: { ...text.body, color: color.text.primary, textAlign: 'center', maxWidth: COLUMN_WIDTH },
   link: { ...text.body, color: color.accent.primary },
   actions: { gap: space[20] },
   buttons: { flexDirection: 'row', gap: space[8] },
