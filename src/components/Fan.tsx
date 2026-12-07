@@ -237,7 +237,7 @@ const MINI_H = 28;
  * Pille bleibt. Seitlich 16 wie die Linien, in jeder Zeile gleich viel Luft.
  */
 const MINI_ROW = MINI_H + space[8];
-/** Geschätzte Breite des offenen Mini-Fans, nur um zu entscheiden, ob er nach links öffnet */
+/** Breite des offenen Mini-Fans, bis seine Zeilen gemessen sind */
 const MINI_OPEN = 190;
 
 /**
@@ -251,13 +251,26 @@ function FanMini({ label, open, onToggle, items }: FanProps) {
   const pill = useRef<View>(null);
   // Reicht der Platz rechts nicht, öffnet die Form zur rechten Kante der Pille hin nach links
   const [toLeft, setToLeft] = useState(false);
+  // Breite der offenen Form = längste Zeile (flex-row: Titel fill und kürzt, die Form fixed nach Inhalt; Daria,
+  // 2026-12-07). Gemessen in einer unsichtbaren Kopie ohne Breitengrenze: Als absolute Form in der schmalen Pille
+  // bekäme sie sonst nur deren Breite und kürzte ihre eigenen Zeilen („Auswahl z…“). Höchstens das Fenster minus
+  // Rand; nur dann kürzen die Zeilen, das ist die notwendige Ausnahme.
+  const [natural, setNatural] = useState(0);
+  const [maxW, setMaxW] = useState(0);
+  const openW = natural || MINI_OPEN;
   const toggle = () => {
     if (open || !pill.current) return onToggle();
     pill.current.measureInWindow((x, _y, w) => {
-      setToLeft(x + MINI_OPEN > Dimensions.get('window').width - space[16] && x + w - MINI_OPEN >= space[16]);
+      const win = Dimensions.get('window').width;
+      const right = x + openW <= win - space[16];
+      const left = x + w - openW >= space[16];
+      const goLeft = !right && left;
+      setToLeft(goLeft);
+      setMaxW(Math.max(0, right || !left ? win - space[16] - x : x + w - space[16]));
       onToggle();
     });
   };
+  const rows = [t('Auswahl zumachen'), ...items.map((i) => i.label)];
   return (
     <View style={styles.mini}>
       <Pressable
@@ -276,8 +289,29 @@ function FanMini({ label, open, onToggle, items }: FanProps) {
           <Icon name="more" size={16} color={color.text.onAccent} />
         </View>
       </Pressable>
+      <View style={styles.miniMeasure} pointerEvents="none" aria-hidden importantForAccessibility="no-hide-descendants">
+        <View
+          style={styles.miniMeasureCol}
+          onLayout={(e) => {
+            const w = Math.ceil(e.nativeEvent.layout.width);
+            setNatural((n) => (n === w ? n : w));
+          }}
+        >
+          {rows.map((label, i) => (
+            <View key={i} style={styles.miniRow}>
+              <Text style={styles.miniRowText} numberOfLines={1}>
+                {label}
+              </Text>
+              {i === 0 ? <View style={[styles.miniIcon, { width: 12 }]} /> : null}
+            </View>
+          ))}
+        </View>
+      </View>
       {open ? (
-        <View ref={reveal} style={[styles.miniOpen, toLeft ? styles.miniOpenLeft : styles.miniOpenRight]}>
+        <View
+          ref={reveal}
+          style={[styles.miniOpen, toLeft ? styles.miniOpenLeft : styles.miniOpenRight, natural ? { width: maxW ? Math.min(natural, maxW) : natural } : null]}
+        >
           <HandOutline line={shapes.outlined ? color.accent.outline : shapes.fill} fill={color.bg.screen} width={BOX_LINE} pillHeight={MINI_ROW} />
           <Pressable
             accessibilityRole="button"
@@ -363,6 +397,9 @@ const styles = themed(() => StyleSheet.create({
   // Sonst schrumpft das Zeichen in der Zeile auf null
   miniIcon: { flexShrink: 0 },
   miniOpen: { position: 'absolute', top: -(MINI_ROW - MINI_H) / 2 },
+  // Unsichtbare Kopie der Zeilen, ohne Breitengrenze, damit die längste Zeile ihre volle Breite zeigt
+  miniMeasure: { position: 'absolute', right: 0, top: 0, width: 4000, height: 0, overflow: 'hidden', opacity: 0 },
+  miniMeasureCol: { alignSelf: 'flex-start' },
   miniOpenRight: { left: 0 },
   miniOpenLeft: { right: 0 },
   miniRow: { flexDirection: 'row', alignItems: 'center', gap: space[6], minHeight: MINI_ROW, paddingHorizontal: space[16] },
