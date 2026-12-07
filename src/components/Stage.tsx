@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { useDesktop } from '../theme/layout';
+import { themed } from '../theme/tokens';
 import { COLUMN_WIDTH } from './Button';
 
 /**
@@ -17,7 +18,7 @@ export function StageColumn({ children, gap, style }: { children: ReactNode; gap
   return <View style={[styles.column, desktop && styles.desk, gap != null && { gap }, style]}>{children}</View>;
 }
 
-const styles = StyleSheet.create({
+const styles = themed(() => StyleSheet.create({
   column: { width: '100%', alignSelf: 'center', alignItems: 'stretch' },
   desk: { maxWidth: COLUMN_WIDTH },
-});
+}));
