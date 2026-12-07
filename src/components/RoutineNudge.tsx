@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { FEED_INSET } from '../theme/layout';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useRouter } from 'expo-router';
 
@@ -52,5 +53,5 @@ export function RoutineNudge({ enabled, onOpen, style }: { enabled: boolean; onO
 }
 
 const styles = themed(() => StyleSheet.create({
-  wrap: { paddingHorizontal: space[16] },
+  wrap: { paddingHorizontal: FEED_INSET },
 }));

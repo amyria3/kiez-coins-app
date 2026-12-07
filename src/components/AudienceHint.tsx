@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { FEED_INSET } from '../theme/layout';
 import { AppState, StyleSheet, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
@@ -119,7 +120,7 @@ export function AudienceHint({
 }
 
 const styles = themed(() => StyleSheet.create({
-  wrap: { paddingHorizontal: space[16], paddingVertical: 0 },
+  wrap: { paddingHorizontal: FEED_INSET, paddingVertical: 0 },
   // Zwei Nachrichten derselben Seite: kleiner Abstand (Daria, 2026-11-09)
   bubbles: { gap: CHAT_GAP_SAME },
   hint: {

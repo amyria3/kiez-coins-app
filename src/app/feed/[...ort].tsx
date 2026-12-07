@@ -39,7 +39,7 @@ import { takeComposeDone } from '../../components/compose/compose';
 import { IconButton } from '../../components/IconButton';
 import { Text } from '../../components/T';
 import { t } from '../../data/texts';
-import { DESKTOP_DAY_WIDTH, DESKTOP_FRAME_MAX, FEED_WALL_FROM, FEED_WALL_WIDTH, useAppDimensions, useDesktop, usePageGutter } from '../../theme/layout';
+import { DESKTOP_DAY_WIDTH, DESKTOP_FRAME_MAX, FEED_WALL_FROM, FEED_WALL_WIDTH, useAppDimensions, useDesktop, usePageGutter, FEED_INSET } from '../../theme/layout';
 import { DesktopAside } from '../../components/DesktopAside';
 import { useDesktopContentWidth } from '../../components/DesktopNav';
 import { FeedAside } from '../../components/FeedAside';
@@ -1207,7 +1207,7 @@ export default function FeedScreen() {
       }
     : null;
   // Die Kamera oben rechts ist weg (Daria, 2026-11-09), die Reiter nutzen die volle Breite.
-  const tabsPaddingRight = space[16];
+  const tabsPaddingRight = FEED_INSET;
   const composeHeaderStyle = {
     height: composeAnim.interpolate({ inputRange: [0, 1], outputRange: [0, COMPOSE_HEADER] }),
     opacity: composeAnim.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 0, 1] }),
@@ -1244,9 +1244,9 @@ export default function FeedScreen() {
 
   return (
     <View
-      // Desktop: Alles im Feed bringt 16 px Rand mit, die Seite steht mit `usePageGutter` (24) an der linken Linie
+      // Desktop: Alles im Feed bringt `FEED_INSET` Rand mit, die Seite steht mit `usePageGutter` (24) an der linken Linie
       // aller Seiten und endet 48 vor der rechten Spalte (Designprinzipien 2026-11-29). Hier der Rest dazwischen.
-      style={[styles.screen, { paddingTop: insets.top }, desktop && { paddingHorizontal: gutter - space[16] }]}
+      style={[styles.screen, { paddingTop: insets.top }, desktop && { paddingHorizontal: gutter - FEED_INSET }]}
       // In der App gibt es keine Zuhörer am Dokument; Berührungen melden für `whenUntouched` (lib/touching.ts)
       onTouchStart={Platform.OS === 'web' ? undefined : touchStarted}
       onTouchEnd={Platform.OS === 'web' ? undefined : touchEnded}
@@ -1383,7 +1383,7 @@ export default function FeedScreen() {
             style={styles.flex}
             // Rand rechts wie links: Alles im Feed bringt 16 px mit, der Monat auch, sonst stößt er an die Scrollleiste
             // (Daria, 2026-11-29: „Wieder kein Space zur Scrolleiste“)
-            contentContainerStyle={{ paddingTop: space[40], paddingBottom: space[48] + 48, paddingHorizontal: space[16] }}
+            contentContainerStyle={{ paddingTop: space[40], paddingBottom: space[48] + 48, paddingHorizontal: FEED_INSET }}
           >
             <RoutineMonthWide list={routineData.list} events={routineData.events} saved={routineData.saved} />
           </ScrollView>

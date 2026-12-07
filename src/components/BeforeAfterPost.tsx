@@ -14,7 +14,7 @@ import type { ChallengePostProps } from './ChallengePost';
 import { Icon } from './icons/Icon';
 import { IconButton } from './IconButton';
 import { Text } from './T';
-import { FEED_POST_MAX_WIDTH } from '../theme/layout';
+import { FEED_POST_MAX_WIDTH, FEED_INSET } from '../theme/layout';
 import { appLook } from '../theme/look';
 import { useAccentColor } from '../theme/signal';
 import { LikeCount } from './LikeCount';
@@ -330,7 +330,7 @@ const styles = themed(() => StyleSheet.create({
   // Look „Kiez“
   // Höchstens so breit wie auf dem größten Handy (FEED_POST_MAX_WIDTH), mittig in der Spalte wie der Umschalter darüber
   // (Daria, 2026-11-29: „wieder nicht klar, wie sich Platz rechts und links verteilt“)
-  post: { paddingHorizontal: space[16], width: '100%', maxWidth: FEED_POST_MAX_WIDTH, alignSelf: 'center' },
+  post: { paddingHorizontal: FEED_INSET, width: '100%', maxWidth: FEED_POST_MAX_WIDTH, alignSelf: 'center' },
   actions: { flexDirection: 'row', alignItems: 'center', paddingTop: space[4] },
   // In Mono so groß, dass die Zahl neben den größeren Linien-Icons optisch gleich groß wirkt (Daria, 2026-11-26)
   count: { ...(appLook.isMono ? text.countLarge : text.bodyLarge), color: color.text.primary, fontVariant: ['tabular-nums'] },
