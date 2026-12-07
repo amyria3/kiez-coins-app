@@ -133,6 +133,12 @@ export const nachher = [
   },
 ];
 
+/**
+ * Fragen aus PRIVACY_FAQ, die nur angemeldet in der App Sinn ergeben und auf der Webseite fehlen (07.12.2026):
+ * Der Hinweis mit der eigenen Rolle steht nur in der App, und wer das Team ist, braucht erst, wer eine Gruppe hat.
+ */
+export const nurInDerApp = ['Warum sehe ich Angaben, die ausgeblendet sind?', 'Wer ist das Team?'];
+
 /** Englische Fassung von PRIVACY_FAQ (src/data/privacy.ts), Schlüssel ist der deutsche Text */
 export const privatheitEn = {
   'Die Stufen der Sichtbarkeit': 'The visibility levels',
