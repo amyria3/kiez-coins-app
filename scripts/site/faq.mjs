@@ -1,0 +1,180 @@
+// Fragen und Antworten für /de/faq und /en/faq (Daria, 07.12.2026: „Bereite eine FAQ Seite vor“).
+//
+// Zwei Quellen:
+// 1. Die Abschnitte zur Sichtbarkeit kommen unverändert aus src/data/privacy.ts (PRIVACY_FAQ). Dort steht der einzige
+//    Wortlaut zu Stufen, Ausgeblendetem und Suchmaschinen; die Webseite schreibt ihn nicht ein zweites Mal.
+//    Die englische Fassung steht unten in `privatheitEn`, Schlüssel ist der deutsche Text. Ändert sich ein Satz in
+//    privacy.ts, warnt der Build („FAQ: … ohne englische Fassung“), bis die Übersetzung nachgezogen ist.
+// 2. Alles andere steht hier, je Eintrag Deutsch und Englisch. Nur Angaben, die die App heute so hat; Quelle in den
+//    Kommentaren.
+//
+// Englisch von Hand, mit den Begriffen aus src/i18n/glossar.json: Schaufenster = showcase, Digitale Visitenkarte =
+// Digital Business Card. Die Stufen heißen auf Englisch „Democratic“, „A bit more exclusive“, „Conspiratorial“.
+// Antworten dürfen Links enthalten (HTML), Fragen nicht.
+
+export const vorher = [
+  {
+    heading: ['KiezCoins', 'KiezCoins'],
+    items: [
+      {
+        // Startseite, „Wieso Du einen Wechsel erwägen solltest“
+        q: ['Was ist KiezCoins?', 'What is KiezCoins?'],
+        a: [
+          'Ein pro-soziales Netzwerk für Deinen Kiez. Du teilst Posts und Termine, stellst kleine Challenges und erledigst Aufgaben, für Dich, in Gruppen, im Kiez oder landesweit. Dein Feed sortiert nach Nähe und Zeit.',
+          'A prosocial network for your neighbourhood. You share posts and events, set small challenges and get tasks done, for yourself, in groups, in your neighbourhood or nationwide. Your feed is sorted by distance and time.',
+        ],
+      },
+      {
+        // src/data/legal.ts: „Die App ist eine Testversion und kostenlos.“; Startseite: keine Werbung, Finanzierung
+        q: ['Was kostet KiezCoins?', 'What does KiezCoins cost?'],
+        a: [
+          'Nichts. KiezCoins ist in der Testphase und kostenlos, auch das Schaufenster für Läden, Cafés und Vereine. Es gibt keine Werbung. Wie sich KiezCoins später finanziert, steht in der <a href="/finanzierung">ganzen Rechnung</a>.',
+          'Nothing. KiezCoins is in its test phase and free, including the showcase for shops, cafés and clubs. There are no ads. How KiezCoins will be funded later is set out in the <a href="/finanzierung">full calculation</a>.',
+        ],
+      },
+      {
+        // Startseite, Abschnitt Download; App Store und Google Play laut Projektstand noch nicht offen
+        q: ['Auf welchen Geräten läuft KiezCoins?', 'Which devices does KiezCoins run on?'],
+        a: [
+          'Auf Android lädst Du die App <a href="/#android">direkt von dieser Seite</a>, bald auch aus Google Play. Auf dem iPhone läuft KiezCoins als <a href="/#iphone">Web-App in Safari</a>, bis die App im App Store ist. Am Computer öffnest Du KiezCoins im Browser unter <a href="https://app.kiezcoins.de">app.kiezcoins.de</a>.',
+          'On Android, you download the app <a href="/en/#android">straight from this website</a>, soon from Google Play as well. On the iPhone, KiezCoins runs as a <a href="/en/#iphone">web app in Safari</a> until the app is in the App Store. On a computer, open KiezCoins in your browser at <a href="https://app.kiezcoins.de?sprache=en">app.kiezcoins.de</a>.',
+        ],
+      },
+      {
+        // src/data/auth.tsx: signInWithOtp, Code per Mail; Startseite: „ohne ein Konto“ ausprobieren
+        q: ['Wie melde ich mich an?', 'How do I sign in?'],
+        a: [
+          'Mit Deiner E-Mail-Adresse. KiezCoins schickt Dir einen Code, den gibst Du in der App ein. Ein Passwort brauchst Du nicht. Im Browser kannst Du KiezCoins auch ohne Konto ausprobieren.',
+          'With your email address. KiezCoins sends you a code, which you enter in the app. You don’t need a password. In the browser, you can also try KiezCoins without an account.',
+        ],
+      },
+      {
+        // Startseite, „Wieso Du einen Wechsel erwägen solltest“
+        q: ['Wo liegen meine Daten?', 'Where is my data stored?'],
+        a: [
+          'Auf Servern in der EU, und dort bleiben sie. Wir verkaufen Deine Daten nicht und nutzen sie nicht, um KI zu trainieren. Alles Weitere steht im <a href="/datenschutz">Datenschutz</a>.',
+          'On servers in the EU, and that’s where it stays. We don’t sell your data and don’t use it to train AI. Everything else is in our <a href="/datenschutz">privacy policy</a>.',
+        ],
+      },
+    ],
+  },
+  {
+    heading: ['Gruppen', 'Groups'],
+    items: [
+      {
+        // Projektnotiz gruppen-grenzen: 27 Mitglieder je Gruppe, 10 Gruppen je Person
+        q: ['Wie groß ist eine Gruppe?', 'How big can a group be?'],
+        a: [
+          'Eine Gruppe hat bis zu 27 Mitglieder. Du selbst kannst in bis zu 10 Gruppen sein.',
+          'A group has up to 27 members. You can be in up to 10 groups yourself.',
+        ],
+      },
+      {
+        // GROUP_LEVEL_TEXT in src/data/privacy.ts
+        q: ['Wie komme ich in eine Gruppe?', 'How do I join a group?'],
+        a: [
+          'Mit Code, Link, QR-Code oder Einladung von jemandem aus der Gruppe. Steht die Gruppe auf „Etwas exklusiver“, findest Du sie auch in KiezCoins und kannst den Beitritt anfragen.',
+          'With a code, link, QR code or an invitation from someone in the group. If the group is set to “A bit more exclusive”, you can also find it in KiezCoins and ask to join.',
+        ],
+      },
+    ],
+  },
+  {
+    heading: ['Schaufenster und Digitale Visitenkarte', 'Showcase and Digital Business Card'],
+    items: [
+      {
+        // Startseite, Abschnitt Betriebe; Modell: jedes Schaufenster gehört zu einer Gruppe
+        q: ['Was ist ein Schaufenster?', 'What is a showcase?'],
+        a: [
+          'Die Seite eines Ladens, Cafés oder Vereins in KiezCoins. Dort zeigst Du Deinem Kiez, was bei Dir los ist: neue Posts, Termine und Öffnungszeiten. Ein Schaufenster gehört immer zu einer Gruppe. Was es alles kann, steht unter <a href="/betriebe">Funktionen für Betriebe</a>.',
+          'The page of a shop, café or club in KiezCoins. It shows your neighbourhood what’s going on with you: new posts, events and opening hours. A showcase always belongs to a group. Everything it can do is listed under <a href="/en/betriebe">features for businesses</a>.',
+        ],
+      },
+      {
+        // Modell: Eine Digitale Visitenkarte gehört genau einer Person oder einem Schaufenster; teilen per Link, QR-Code, Mail
+        q: ['Was ist eine Digitale Visitenkarte?', 'What is a Digital Business Card?'],
+        a: [
+          'Eine Seite mit Deinem Namen, Deiner Rolle, Deinen Links und Kontaktangaben. Du teilst sie per Link, QR-Code oder Mail, und wer sie öffnet, speichert Dich in den eigenen Kontakten. Eine Digitale Visitenkarte gehört einer Person oder einem Schaufenster, nie einer Gruppe.',
+          'A page with your name, your role, your links and contact details. You share it by link, QR code or email, and whoever opens it can save you to their contacts. A Digital Business Card belongs to a person or a showcase, never to a group.',
+        ],
+      },
+    ],
+  },
+];
+
+export const nachher = [
+  {
+    heading: ['Konto und Kontakt', 'Account and contact'],
+    items: [
+      {
+        // src/app/account/index.tsx: NavRow „Konto löschen“ → account/delete
+        q: ['Wie lösche ich mein Konto?', 'How do I delete my account?'],
+        a: [
+          'In der App unter „Dein Konto“ › „Konto löschen“. Zur Bestätigung tippst Du LÖSCHEN ein.',
+          'In the app, under “Your account” › “Delete account”. To confirm, type LÖSCHEN.',
+        ],
+      },
+      {
+        // Seite /de/support-by-testing
+        q: ['Wie kann ich helfen?', 'How can I help?'],
+        a: [
+          'Hast Du ein Android-Handy, <a href="/de/support-by-testing">teste mit</a>: Google lässt KiezCoins erst in den Play Store, wenn 12 Menschen die App 14 Tage lang getestet haben. Und wir suchen eine <a href="/co-founder">Co-Founder:in</a>.',
+          'If you have an Android phone, <a href="/en/support-by-testing">test with us</a>: Google only lets KiezCoins into the Play Store once 12 people have tested the app for 14 days. And we’re looking for a <a href="/co-founder">co-founder</a>.',
+        ],
+      },
+      {
+        q: ['Wie erreiche ich Euch?', 'How do I reach you?'],
+        a: [
+          'Per Mail an <a href="mailto:kontakt@kiezcoins.de">kontakt@kiezcoins.de</a>. Fehler, Ideen und Fragen, die hier fehlen, lesen wir gern.',
+          'By email at <a href="mailto:kontakt@kiezcoins.de">kontakt@kiezcoins.de</a>. We’re happy to read about bugs, ideas and questions missing here.',
+        ],
+      },
+    ],
+  },
+];
+
+/** Englische Fassung von PRIVACY_FAQ (src/data/privacy.ts), Schlüssel ist der deutsche Text */
+export const privatheitEn = {
+  'Die Stufen': 'The levels',
+  'Wer sieht was': 'Who sees what',
+  Suchmaschinen: 'Search engines',
+
+  'Was heißt „Demokratisch“?': 'What does “Democratic” mean?',
+  'Alle sehen Deine Posts und Termine, in der App und auf Deiner Seite im Web. Suchmaschinen dürfen die Seite aufnehmen. Die Stufe gibt es nur für Schaufenster.':
+    'Everyone sees your posts and events, in the app and on your page on the web. Search engines may include the page. This level exists only for showcases.',
+
+  'Was heißt „Etwas exklusiver“?': 'What does “A bit more exclusive” mean?',
+  'Schaufenster: Name, Logo und Kurztext sehen alle in KiezCoins. Folgen geht auf Anfrage. Adresse, Angaben, Posts und Termine sehen nur Mitglieder der Gruppe und angenommene Follower des Schaufensters. Gruppe: Name, Motto und Zahl der Mitglieder sehen alle in KiezCoins. Beitreten geht auf Anfrage, Du nimmst an oder lehnst ab. Mit Code, Link oder Einladung geht es ohne Anfrage. Mitglieder können ihre Visitenkarte mit der Gruppe verbinden.':
+    'Showcase: everyone in KiezCoins sees the name, logo and short text. Following works on request. Only members of the group and accepted followers of the showcase see the address, details, posts and events. Group: everyone in KiezCoins sees the name, motto and number of members. Joining works on request, and you accept or decline. With a code, link or invitation, no request is needed. Members can connect their Digital Business Card to the group.',
+
+  'Was heißt „Konspirativ“?': 'What does “Conspiratorial” mean?',
+  'Schaufenster: Niemand findet Dein Schaufenster. Nur Mitglieder der Gruppe und eingeladene Follower des Schaufensters sehen es. Gruppe: Nur die Mitglieder sehen die Gruppe. Beitreten geht mit Code, Link, QR-Code oder Einladung. Jede neue Gruppe startet konspirativ.':
+    'Showcase: nobody finds your showcase. Only members of the group and invited followers of the showcase see it. Group: only the members see the group. Joining works with a code, link, QR code or invitation. Every new group starts as “Conspiratorial”.',
+
+  'Warum hat eine Digitale Visitenkarte keine Stufe?': 'Why doesn’t a Digital Business Card have a level?',
+  'Eine Digitale Visitenkarte zeigt Dich nach außen, deshalb ist sie immer „Öffentlich“. Alle finden Deine Digitale Visitenkarte, in KiezCoins und im Web, nach 30 Tagen auch über Google und andere Suchmaschinen, dort ohne Mail und Telefon. Angaben, die Du ausblendest, sieht nur, wer über den Link zur Digitalen Visitenkarte kommt: QR-Code, Link oder Mail.':
+    'A Digital Business Card presents you to the outside world, so it is always “Public”. Everyone finds your Digital Business Card, in KiezCoins and on the web, and after 30 days also via Google and other search engines, there without email and phone. Details you hide are seen only by people who arrive via the link to the Digital Business Card: QR code, link or email.',
+
+  'Wer sieht Angaben, die ich ausblende?': 'Who sees details I hide?',
+  'Im Schaufenster sehen sie auf jeder Stufe nur Mitglieder der Gruppe, keine Follower des Schaufensters. Auf einer Digitalen Visitenkarte sieht sie, wer über den Link zur Digitalen Visitenkarte kommt, bei einer Digitalen Visitenkarte mit Bezug auch die Gründer:in der Gruppe und, wenn Du es einschaltest, alle Mitglieder der Gruppe.':
+    'In a showcase, on every level, only members of the group see them, no followers of the showcase. On a Digital Business Card, they are seen by people who arrive via the link to the Digital Business Card; on a Digital Business Card connected to a group, also by the founder of the group and, if you switch it on, by all members of the group.',
+
+  'Warum sehe ich Angaben, die ausgeblendet sind?': 'Why can I see details that are hidden?',
+  'Weil Du berechtigt bist. Der Hinweis darunter nennt Deine Rolle: Eigentümer:in der Digitalen Visitenkarte, Gründer:in, im Team oder Mitglied der Gruppe. Alle anderen sehen diese Angaben nicht.':
+    'Because you are allowed to. The note below names your role: owner of the Digital Business Card, founder, in the team or member of the group. Nobody else sees these details.',
+
+  'Wer ist das Team?': 'Who is the team?',
+  'Das Team sind die Mitglieder der Gruppe, die die Gründer:in zum Posten ausgewählt hat. Das Team ist nicht die ganze Gruppe.':
+    'The team are the members of the group whom the founder has chosen to post. The team is not the whole group.',
+
+  'Was heißt „Privat“?': 'What does “Private” mean?',
+  'Privat heißt immer: nur Dein eigener Feed. Einen privaten Post siehst nur Du.': 'Private always means: only your own feed. Only you see a private post.',
+
+  'Finden Suchmaschinen meine Adresse, E-Mail-Adresse oder Telefonnummer?': 'Do search engines find my address, email address or phone number?',
+  'Von Digitalen Visitenkarten nie: Google und andere Suchmaschinen sehen dort nur Namen, Rolle und Links. KI-Dienste wie Gemini oder ChatGPT und andere Programme, die Seiten wie ein Mensch lesen, sehen dagegen alles, was öffentlich steht, sofort. Vom Schaufenster bei „Demokratisch“ mit „Bei Google und anderen Suchmaschinen finden lassen“, aber erst, wenn es 30 Tage ohne Unterbrechung öffentlich steht. Wird eine Angabe neu öffentlich, beginnen die 30 Tage von vorn. Bevor eine dieser Angaben öffentlich wird, fragt KiezCoins nach.':
+    'From Digital Business Cards, never: Google and other search engines only see the name, role and links there. AI services like Gemini or ChatGPT and other programs that read pages like a person, on the other hand, see everything that is public, straight away. From a showcase on “Democratic” with “Let Google and other search engines find it”, but only once it has been public for 30 days without a break. If a detail becomes public again, the 30 days start over. Before any of these details becomes public, KiezCoins asks you first.',
+
+  'Wie bekomme ich eine Angabe wieder aus dem Netz?': 'How do I get a detail off the web again?',
+  'Blende sie aus oder lösche sie. KiezCoins nimmt sie sofort von der Seite. Suchmaschinen merken das erst bei ihrem nächsten Besuch, das dauert Tage bis Wochen. Bis dahin zeigen sie die alte Angabe.':
+    'Hide it or delete it. KiezCoins takes it off the page straight away. Search engines only notice on their next visit, which takes days to weeks. Until then, they show the old detail.',
+};
