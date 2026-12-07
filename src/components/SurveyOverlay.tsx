@@ -19,6 +19,7 @@ import {
 } from '../data/survey';
 import { t } from '../data/texts';
 import { themed, color, radius, space, stroke, text } from '../theme/tokens';
+import { WEB_MAX_WIDTH } from '../theme/layout';
 import { Button } from './Button';
 import { CheckOption, RadioOption, TextField } from './Form';
 import { Text } from './T';
@@ -253,9 +254,10 @@ const styles = themed(() => StyleSheet.create({
     paddingHorizontal: space[16],
     backgroundColor: color.bg.scrim,
   },
+  // Bewusst schmaler als ein breites Fenster: höchstens so breit wie der schmale Rahmen der App
   card: {
     width: '100%',
-    maxWidth: 480,
+    maxWidth: WEB_MAX_WIDTH,
     maxHeight: '80%',
     gap: space[16],
     padding: space[20],

@@ -146,6 +146,7 @@ const styles = themed(() => StyleSheet.create({
   // Kacheln laufen bis an den Rand des Blatts
   bleed: { marginHorizontal: -space[16] },
   row: { gap: space[8], paddingHorizontal: space[16], paddingTop: space[4] },
+  // Entwürfe als flex-row zum Wischen: jede Kachel gleich breit, unabhängig vom Text
   tile: {
     width: 176,
     flexDirection: "row",
