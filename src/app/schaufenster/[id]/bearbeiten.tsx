@@ -51,7 +51,7 @@ import {
   type SlugStatus,
 } from '../../../data/showcase';
 import { CARD_ONLY_FIELDS, cardOnlyLinkList } from '../../../data/cardOnly.mjs';
-import { askPublish, CardOnlyHint } from '../../../components/showcase/CardOnlyHint';
+import { askPublish, PrivacyOption, publishWarning, type PrivacySwitch } from '../../../components/PrivacyOption';
 import { HIDE_SWITCH, newlyPublic, REACH } from '../../../data/privacy';
 import { NfcSticker } from '../../../components/showcase/NfcSticker';
 import { lookupAddress, type AddressLookup, type Coords } from '../../../data/location';
@@ -115,7 +115,7 @@ function EditShowcase() {
   // Fester Schlüssel je Link, damit beim Ziehen nichts an der falschen Zeile hängen bleibt (SortableList)
   const linkKeys = useRef<number[]>([]);
   const nextLinkKey = useRef(0);
-  // Feld mit Fokus: Darunter öffnet sich der Schalter „Für alle sichtbar, auch im Web“ (CardOnlyHint)
+  // Feld mit Fokus: Darunter öffnet sich der Schalter der PrivacyOption
   const [focusedField, setFocusedField] = useState<string | null>(null);
   const [servicesCollapsed, setServicesCollapsed] = useState(false);
   // Hintergrund der öffentlichen Seite (Daria, 2026-11-10); leer = Standard
@@ -374,41 +374,37 @@ function EditShowcase() {
   const hideLabel = showcase.visibility === 'public' ? undefined : HIDE_SWITCH[showcase.visibility];
   const limitedReach =
     named(!showcase.switches.online ? REACH.offline : showcase.switches.karte === false || showcase.visibility === 'hidden' ? REACH.group : REACH.groupAndLink);
-  const fieldHint = (field: CardOnlyField, note?: string) =>
-    choice
-      ? {
-          helper: (
-            <CardOnlyHint
-              cardOnly={cardOnly.includes(field)}
-              reach={reach.contact}
-              limitedReach={limitedReach}
-              note={note}
-              publicField={field}
-              slug={showcase.slug}
-              hideLabel={hideLabel}
-              reveal={focusedField === field}
-              onChange={(on) => setCardOnly((all) => (on ? [...all.filter((f) => f !== field), field] : all.filter((f) => f !== field)))}
-            />
-          ),
-          onFocus: () => setFocusedField(field),
-        }
-      : { helperText: note ? `${note}\n${reach.contact}` : reach.contact };
-  const linkHint = (i: number) =>
-    choice
-      ? {
-          helper: (
-            <CardOnlyHint
-              cardOnly={!!linkCardOnly[i]}
-              reach={reach.contact}
-              limitedReach={limitedReach}
-              hideLabel={hideLabel}
-              reveal={focusedField === `link-${i}`}
-              onChange={(on) => setLinkCardOnly((all) => links.map((_, k) => (k === i ? on : !!all[k])))}
-            />
-          ),
-          onFocus: () => setFocusedField(`link-${i}`),
-        }
-      : { helperText: reach.contact };
+  // Ein Schalter je Angabe (PrivacyOption): bei „Demokratisch“ „Sichtbar für alle und von überall, auch im Web“ mit
+  // Warnung für Adresse, Mail und Telefon, sonst nach dem Kreis, der zuschaut (an = ausgeblendet, nichts kommt ins Web).
+  // Ohne Wahl (offline, nicht geladen) nur der Text.
+  const hideSwitch = (hidden: boolean, setHidden: (hidden: boolean) => void, field?: CardOnlyField): PrivacySwitch[] =>
+    !choice
+      ? []
+      : hideLabel
+        ? [{ label: hideLabel, value: hidden, onChange: setHidden }]
+        : [{ label: REACH.web, value: !hidden, onChange: (on) => setHidden(!on), warnAt: true, warning: publishWarning(field, 'web', showcase.slug) }];
+  const reachText = (values: boolean[]) => (values.length && (hideLabel ? values[0] : !values[0]) ? limitedReach : reach.contact);
+  const fieldHint = (field: CardOnlyField, note?: string) => ({
+    helper: (
+      <PrivacyOption
+        text={reachText}
+        note={note}
+        reveal={focusedField === field}
+        switches={hideSwitch(cardOnly.includes(field), (on) => setCardOnly((all) => (on ? [...all.filter((f) => f !== field), field] : all.filter((f) => f !== field))), field)}
+      />
+    ),
+    onFocus: () => setFocusedField(field),
+  });
+  const linkHint = (i: number) => ({
+    helper: (
+      <PrivacyOption
+        text={reachText}
+        reveal={focusedField === `link-${i}`}
+        switches={hideSwitch(!!linkCardOnly[i], (on) => setLinkCardOnly((all) => links.map((_, k) => (k === i ? on : !!all[k]))))}
+      />
+    ),
+    onFocus: () => setFocusedField(`link-${i}`),
+  });
 
   return (
     <SubScreen
@@ -550,11 +546,16 @@ function EditShowcase() {
           placeholder="Mo–Fr 9–18 Uhr"
           // Sichtbarkeit als letzter Abschnitt auf eigener Zeile (Daria, 07.12.2026). Suchmaschinen lesen die Zeiten nur
           // bei „Demokratisch“, nur dort steht der Satz dazu.
-          helperText={`${
-            showcase.visibility === 'public'
-              ? t('Je Zeile Tage und Uhrzeit, zum Beispiel „Sa 10–14 Uhr“. So übernehmen Google und andere Suchmaschinen die Zeiten.')
-              : t('Je Zeile Tage und Uhrzeit, zum Beispiel „Sa 10–14 Uhr“.')
-          }\n${reach.contact}`}
+          helper={
+            <PrivacyOption
+              text={reach.contact}
+              note={
+                showcase.visibility === 'public'
+                  ? t('Je Zeile Tage und Uhrzeit, zum Beispiel „Sa 10–14 Uhr“. So übernehmen Google und andere Suchmaschinen die Zeiten.')
+                  : t('Je Zeile Tage und Uhrzeit, zum Beispiel „Sa 10–14 Uhr“.')
+              }
+            />
+          }
         />
         <View ref={imprintRef} collapsable={false}>
           <TextField label="Impressum" multiline value={form.imprint} onChangeText={set('imprint')} maxLength={1000} helperText={reach.contact} />

@@ -21,7 +21,7 @@ import { PHONE_PATTERN } from '../../data/digitalCard.mjs';
 import { cardVisibility, loadShowcase, useMyShowcases, type Showcase, type TeamCardPerson } from '../../data/showcase';
 import { useStore } from '../../data/store';
 import { PERSON_LINKS_MAX } from '../../data/teamCard.mjs';
-import { askPublish, CardOnlyHint } from '../../components/showcase/CardOnlyHint';
+import { askPublish, PrivacyOption, publishWarning } from '../../components/PrivacyOption';
 import { HIDE_FOR_GROUP, newlyPublic, REACH } from '../../data/privacy';
 import { deleteCard, loadMyCard, loadMyCards, personShell, savePersonCard, setCardFromShowcase, setPersonCardGroupShown, setPersonCardHidden, withPerson } from '../../data/teamCards';
 import { t } from '../../data/texts';
@@ -369,44 +369,48 @@ function CardForm({
 
   // Ohne eigene Angabe steht die des Schaufensters auf der Karte; ohne Schaufenster bleibt das Feld einfach leer
   const fromShowcase = (what: string) => (showcase ? t('Leer lassen: Auf der Karte steht {what} von {name}.', { what: t(what), name: showcase.name }) : undefined);
-  // Unter Mail, Telefon und jedem Link derselbe Hinweis mit „ändern“ wie im Schaufenster (CardOnlyHint, O4)
-  const hideHint = (field: 'email' | 'phone', note?: string) => ({
-    helper: (
-      <CardOnlyHint
-        cardOnly={hidden.includes(field)}
-        reach={REACH.card}
-        limitedReach={
-          groupLabel
-            ? t(groupShown.includes(field) ? REACH.shareLinkGroup : REACH.shareLinkFounder, { name: groupLabel })
-            : REACH.shareLink
-        }
-        extra={
-          groupLabel
-            ? {
-                label: t(HIDE_FOR_GROUP, { name: groupLabel }),
-                value: !groupShown.includes(field),
-                onChange: (off) => setGroupShown((all) => (off ? all.filter((f) => f !== field) : [...all.filter((f) => f !== field), field])),
-              }
-            : undefined
-        }
-        publicField={field}
-        where="card"
-        note={note}
-        reveal={focusedField === field}
-        onChange={(off) => setHidden((all) => (off ? [...all.filter((f) => f !== field), field] : all.filter((f) => f !== field)))}
-      />
-    ),
-    onFocus: () => setFocusedField(field),
-  });
+  // Unter Mail, Telefon und jedem Link dieselbe PrivacyOption wie im Schaufenster (O4). Mit Bezug steht unter dem
+  // Hauptschalter „Für Mitglieder der Gruppe ‹Name› ausblenden“, nur solange die Angabe ausgeblendet ist (Daria, 07.12.2026).
+  const hideHint = (field: 'email' | 'phone', note?: string) => {
+    const setFieldHidden = (off: boolean) => setHidden((all) => (off ? [...all.filter((f) => f !== field), field] : all.filter((f) => f !== field)));
+    const hiddenNow = hidden.includes(field);
+    return {
+      helper: (
+        <PrivacyOption
+          text={([web, groupOff]) =>
+            web
+              ? t(REACH.card)
+              : groupLabel
+                ? t(groupOff ? REACH.shareLinkFounder : REACH.shareLinkGroup, { name: groupLabel })
+                : t(REACH.shareLink)
+          }
+          note={note}
+          reveal={focusedField === field}
+          switches={[
+            { label: REACH.web, value: !hiddenNow, onChange: (on) => setFieldHidden(!on), warnAt: true, warning: publishWarning(field, 'card') },
+            ...(groupLabel
+              ? [
+                  {
+                    label: t(HIDE_FOR_GROUP, { name: groupLabel }),
+                    value: !groupShown.includes(field),
+                    shown: hiddenNow,
+                    onChange: (off: boolean) => setGroupShown((all) => (off ? all.filter((f) => f !== field) : [...all.filter((f) => f !== field), field])),
+                  },
+                ]
+              : []),
+          ]}
+        />
+      ),
+      onFocus: () => setFocusedField(field),
+    };
+  };
   const linkHint = (i: number) => ({
     helper: (
-      <CardOnlyHint
-        cardOnly={!!hiddenLinks[i]}
-        reach={REACH.card}
-        limitedReach={REACH.shareLink}
+      <PrivacyOption
+        text={([web]) => t(web ? REACH.card : REACH.shareLink)}
         note={i === 0 && showcase ? t('Steht vor den Links des Schaufensters.') : undefined}
         reveal={focusedField === `link-${i}`}
-        onChange={(off) => setHiddenLinks((all) => links.map((_, k) => (k === i ? off : !!all[k])))}
+        switches={[{ label: REACH.web, value: !hiddenLinks[i], onChange: (on) => setHiddenLinks((all) => links.map((_, k) => (k === i ? !on : !!all[k]))) }]}
       />
     ),
     onFocus: () => setFocusedField(`link-${i}`),

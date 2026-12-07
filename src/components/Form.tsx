@@ -27,7 +27,7 @@ type TextFieldProps = Omit<TextInputProps, 'style'> & {
   label: string;
   helperText?: string;
   /**
-   * Hinweis als eigenes Element statt `helperText`, z. B. ein Hinweis, der zugleich eine Wahl ist (CardOnlyHint,
+   * Hinweis als eigenes Element statt `helperText`, z. B. ein Hinweis, der zugleich eine Wahl ist (PrivacyOption,
    * 2026-12-01). Fehler und Nudge-Hinweis ersetzen ihn wie den Hilfetext.
    */
   helper?: ReactNode;
