@@ -83,7 +83,6 @@ export function CardOnlyHint({
       </Text>
       {note ? <Text style={styles.hint}>{note}</Text> : null}
       {open && hideLabel ? <SwitchRow label={hideLabel} value={cardOnly} onValueChange={onChange} /> : null}
-      {open && extra && cardOnly && !confirming ? <SwitchRow label={extra.label} value={extra.value} onValueChange={extra.onChange} /> : null}
       {open && !hideLabel ? (
         <>
           <SwitchRow
@@ -117,6 +116,8 @@ export function CardOnlyHint({
           ) : null}
         </>
       ) : null}
+      {/* Unter dem Hauptschalter, weil er nur für eine ausgeblendete Angabe gilt (Daria, 07.12.2026) */}
+      {open && extra && cardOnly && !confirming ? <SwitchRow label={extra.label} value={extra.value} onValueChange={extra.onChange} /> : null}
     </View>
   );
 }
