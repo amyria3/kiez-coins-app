@@ -46,13 +46,15 @@ import {
   SLUG_MAX,
   slugStatus,
   updateShowcase,
+  loadShowcaseFunctions,
+  setShowcaseFunction,
   type CardOnlyField,
   type Showcase,
   type SlugStatus,
 } from '../../../data/showcase';
 import { CARD_ONLY_FIELDS, cardOnlyLinkList } from '../../../data/cardOnly.mjs';
 import { askPublish, PrivacyOption, publishWarning, type PrivacySwitch } from '../../../components/PrivacyOption';
-import { HIDE_SWITCH, LEVEL_WORD, newlyPublic, REACH, showcaseLevelText } from '../../../data/privacy';
+import { SHOW_SWITCH, LEVEL_WORD, newlyPublic, REACH, showcaseLevelText } from '../../../data/privacy';
 import { NfcSticker } from '../../../components/showcase/NfcSticker';
 import { lookupAddress, type AddressLookup, type Coords } from '../../../data/location';
 import { useStore } from '../../../data/store';
@@ -117,6 +119,21 @@ function EditShowcase() {
   const nextLinkKey = useRef(0);
   // Feld mit Fokus: Darunter öffnet sich der Schalter der PrivacyOption
   const [focusedField, setFocusedField] = useState<string | null>(null);
+  // „Bei Google und anderen Suchmaschinen finden lassen“: Die Warnung nennt, wie es steht, und schaltet es auf Wunsch
+  // gleich aus (Daria, 07.12.2026). undefined, solange nicht geladen; dann bleibt der Satz allgemein.
+  const [searchListing, setSearchListing] = useState<boolean | undefined>(undefined);
+  const showcaseId = showcase?.id;
+  useEffect(() => {
+    if (!showcaseId) return;
+    loadShowcaseFunctions(showcaseId).then((fn) => setSearchListing(fn?.searchListing), () => {});
+  }, [showcaseId]);
+  const searchOff = () => {
+    if (!showcaseId) return;
+    setSearchListing(false);
+    setShowcaseFunction(showcaseId, 'searchListing', false).then((ok) => {
+      if (!ok) setSearchListing(true);
+    });
+  };
   const [servicesCollapsed, setServicesCollapsed] = useState(false);
   // Hintergrund der öffentlichen Seite (Daria, 2026-11-10); leer = Standard
   const [bgColor, setBgColor] = useState('');
@@ -284,7 +301,7 @@ function EditShowcase() {
       const state = (values: Record<CardOnlyField, string | undefined>, hidden: CardOnlyField[]) =>
         Object.fromEntries(CARD_ONLY_FIELDS.map((f) => [f, { value: values[f], hidden: hidden.includes(f) }]));
       const fields = newlyPublic(state(before, showcase.cardOnly), state(form, cardOnly));
-      const answer = await askPublish(fields, 'web', showcase.slug);
+      const answer = await askPublish(fields, 'web', showcase.slug, searchListing);
       if (answer === 'cancel') return;
       if (answer === 'hide') {
         hiddenNow = [...cardOnly.filter((f) => !fields.includes(f)), ...fields];
@@ -366,12 +383,12 @@ function EditShowcase() {
         ? { open: named(REACH.hidden), contact: named(REACH.hidden) }
         : { open: REACH.inviteOpen, contact: named(REACH.invite) };
   // Je Angabe ein Schalter (Daria, 2026-12-01, Migration 20261201000800; 07.12.2026 auf jeder Stufe): bei „Demokratisch“
-  // „Für alle sichtbar, auch im Web“, sonst nach dem Kreis, der zuschaut (HIDE_SWITCH). Ausgeblendet sehen die Angabe
+  // „Für alle sichtbar, auch im Web“, sonst nach dem Kreis, der zuschaut (SHOW_SWITCH). Ausgeblendet sehen die Angabe
   // nur Mitglieder der Gruppe (Migration 20261207000700), mit Digitaler Visitenkarte auch, wer den Link zur Digitalen
   // Visitenkarte hat (K4); „Konspirativ“ hat keine (K5). Offline sieht nur die Gruppe etwas, dann bleibt der Hinweis
   // Text, ebenso ohne geladene Wahl (cardReady).
   const choice = showcase.cardReady && showcase.switches.online;
-  const hideLabel = showcase.visibility === 'public' ? undefined : HIDE_SWITCH[showcase.visibility];
+  const circleLabel = showcase.visibility === 'public' ? undefined : SHOW_SWITCH[showcase.visibility];
   const limitedReach =
     named(!showcase.switches.online ? REACH.offline : showcase.switches.karte === false || showcase.visibility === 'hidden' ? REACH.group : REACH.groupAndLink);
   // Ein Schalter je Angabe (PrivacyOption): bei „Demokratisch“ „Sichtbar für alle und von überall, auch im Web“ mit
@@ -380,10 +397,10 @@ function EditShowcase() {
   const hideSwitch = (hidden: boolean, setHidden: (hidden: boolean) => void, field?: CardOnlyField): PrivacySwitch[] =>
     !choice
       ? []
-      : hideLabel
-        ? [{ label: hideLabel, value: hidden, onChange: setHidden }]
-        : [{ label: REACH.web, value: !hidden, onChange: (on) => setHidden(!on), warnAt: true, warning: publishWarning(field, 'web', showcase.slug) }];
-  const reachText = (values: boolean[]) => (values.length && (hideLabel ? values[0] : !values[0]) ? limitedReach : reach.contact);
+      : circleLabel
+        ? [{ label: circleLabel, value: !hidden, onChange: (on) => setHidden(!on) }]
+        : [{ label: REACH.web, value: !hidden, onChange: (on) => setHidden(!on), warnAt: true, warning: publishWarning(field, 'web', showcase.slug, searchListing === undefined ? undefined : { on: searchListing, turnOff: searchOff }) }];
+  const reachText = (values: boolean[]) => (values.length && !values[0] ? limitedReach : reach.contact);
   const fieldHint = (field: CardOnlyField, note?: string) => ({
     helper: (
       <PrivacyOption
