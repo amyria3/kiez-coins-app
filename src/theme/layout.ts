@@ -62,6 +62,13 @@ export const FEED_WALL_WIDTH = 900;
 /** Desktop: Breite der Umschalter oben im Feed. Der Tagesstapel darunter ist genauso breit (Daria, 2026-11-29: „breite angleichen“). */
 export const DESKTOP_SWITCH_WIDTH = 460;
 /**
+ * Innenrand jeder Zeile im Feed (16). Ausnahme zur Flex-Regel „der Container gibt den Rand“ (Daria, 2026-12-03/07),
+ * notwendig: Zeilen im Feed laufen bis an den Rand der Liste, damit Umschalter und Kartenreihen seitlich wischen und
+ * Flächen wie der Kalender bis zur Kante reichen. Der Rand sitzt deshalb in der Zeile, nicht in der Liste. Jede Zeile
+ * nimmt diesen Wert, keine eigene Zahl; Seiten, die solche Bauteile einbetten, rechnen mit ihm (`gutter - FEED_INSET`).
+ */
+export const FEED_INSET = 16;
+/**
  * Desktop: Breite des Tages in der Routine, samt Umschalter darüber (Daria, 2026-11-30: „Die Spalte mit dem Tag kann
  * locker 40% schmaler werden“, ohne offenes Formular „mind. bisschen“): so schmal, wie die Kopfzeile des Tages es
  * zulässt. Datum in zwei Zeilen, beide Pfeile und „Tag | Monat“ brauchen knapp 392 px; 400 liegt im 8er-Raster, gut

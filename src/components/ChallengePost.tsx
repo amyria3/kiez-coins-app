@@ -3,7 +3,7 @@ import { memo, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Pressable, StyleSheet, View } from 'react-native';
 import { useCanShare, useShareChallenge } from '../data/shareChallenge';
 import { Text } from './T';
-import { FEED_POST_MAX_WIDTH } from '../theme/layout';
+import { FEED_POST_MAX_WIDTH, FEED_INSET } from '../theme/layout';
 import { useLook, appLook } from '../theme/look';
 import { LikeCount } from './LikeCount';
 import { Image } from 'expo-image';
@@ -412,7 +412,7 @@ function TextCard({
 const styles = themed(() => StyleSheet.create({
   // Höchstens so breit wie auf dem größten Handy (FEED_POST_MAX_WIDTH), mittig in der Spalte wie der Umschalter darüber
   // (Daria, 2026-11-29: „wieder nicht klar, wie sich Platz rechts und links verteilt“)
-  post: { paddingHorizontal: space[16], width: '100%', maxWidth: FEED_POST_MAX_WIDTH, alignSelf: 'center' },
+  post: { paddingHorizontal: FEED_INSET, width: '100%', maxWidth: FEED_POST_MAX_WIDTH, alignSelf: 'center' },
   // Blätter und Karten mit kleiner Rundung (Daria, 07.11.2026)
   textCard: { borderRadius: radius.post, overflow: 'hidden' },
   // Im Galerie-Rahmen der Desktop-Wand sind die Bilder eckig
