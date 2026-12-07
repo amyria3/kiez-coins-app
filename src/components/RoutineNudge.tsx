@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { FEED_INSET } from '../theme/layout';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useRouter } from 'expo-router';
 
@@ -10,7 +9,8 @@ import { katerSoundsNow } from '../data/features';
 import { playKaterSound } from '../lib/katerSound';
 import { dueToday, loadReminders, nudgeAllowed } from '../data/reminders';
 import { t } from '../data/texts';
-import { themed, space } from '../theme/tokens';
+import { themed } from '../theme/tokens';
+import { FEED_INSET } from '../theme/layout';
 
 /**
  * Kater erinnert im Feed (Daria, 2026-11-10): vorerst nur in der App, zwischen 8 und 20 Uhr höchstens dreimal am Tag

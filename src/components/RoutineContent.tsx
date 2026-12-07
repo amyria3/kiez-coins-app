@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { FEED_INSET } from '../theme/layout';
 import { ActivityIndicator, Alert, ScrollView, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 
@@ -20,6 +19,7 @@ import { deleteStack, createStack, loadStacks, moveToStack, renameStack, type St
 import { askStack, askStackName, stackIdOf } from './routine/stacks';
 import { t } from '../data/texts';
 import { themed, color, space, groundStyle } from '../theme/tokens';
+import { FEED_INSET } from '../theme/layout';
 
 /**
  * Inhalt der Routine (Daria, 2026-11-09/10): Deine Erinnerungen mit Fortschritt der Woche, oben der Kater.
