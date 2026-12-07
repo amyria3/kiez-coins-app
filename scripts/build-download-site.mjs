@@ -1769,7 +1769,9 @@ const faqAbschnitte = [
   ...faqTexte.vorher,
   ...PRIVACY_FAQ.map((s) => ({
     heading: [s.heading, faqEn(s.heading)],
-    items: s.items.map((i) => ({ q: [i.question, faqEn(i.question)], a: [esc(i.answer), esc(faqEn(i.answer))] })),
+    items: s.items
+      .filter((i) => !faqTexte.nurInDerApp.includes(i.question))
+      .map((i) => ({ q: [i.question, faqEn(i.question)], a: [esc(i.answer), esc(faqEn(i.answer))] })),
   })),
   ...faqTexte.nachher,
 ];
@@ -1834,7 +1836,12 @@ ${faqSprachen.map((c) => `<link rel="alternate" hreflang="${c}" href="/${c}/faq"
 <main>
 <section class="faq" aria-labelledby="faq-titel">
   <h2 id="faq-titel">${titel}.</h2>
-  <p>${t('Fehlt Dir hier eine Frage? Schreib uns an <a href="mailto:kontakt@kiezcoins.de">kontakt@kiezcoins.de</a>.', 'Is a question missing here? Write to us at <a href="mailto:kontakt@kiezcoins.de">kontakt@kiezcoins.de</a>.')}</p>
+  <p>${t('Fehlt Dir eine Frage? <a href="#eigene-frage">Stell sie unten.</a>', 'Is a question missing? <a href="#eigene-frage">Ask it below.</a>')}</p>
+  <div class="faq-suche" role="search">
+    <label for="faq-suche">${t('Fragen durchsuchen', 'Search the questions')}</label>
+    <input id="faq-suche" type="search" autocomplete="off" spellcheck="false" placeholder="${t('z. B. Suchmaschinen', 'e.g. search engines')}">
+    <p class="faq-treffer" id="faq-treffer" aria-live="polite"></p>
+  </div>
 ${faqAbschnitte
   .map(
     (s) => `  <section class="faq-abschnitt" aria-labelledby="faq-${faqId(s.heading[0])}">
@@ -1847,6 +1854,22 @@ ${s.items
   </section>`,
   )
   .join('\n')}
+  <section class="faq-abschnitt" id="eigene-frage" aria-labelledby="eigene-frage-titel">
+    <h3 id="eigene-frage-titel">${t('Eigene Frage stellen', 'Ask your own question')}</h3>
+    <div class="card">
+      <form id="frage-form" novalidate>
+        <label for="frage-text">${t('Deine Frage', 'Your question')}</label>
+        <textarea id="frage-text" name="frage" rows="3" maxlength="1000" required></textarea>
+        <label for="frage-mail">${t('Deine E-Mail-Adresse, wenn Du eine Antwort möchtest', 'Your email address, if you’d like an answer')}</label>
+        <input id="frage-mail" name="email" type="email" autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false">
+        <p class="error" id="frage-fehler" role="alert" hidden></p>
+        <button type="submit">${t('Frage stellen', 'Ask question')}</button>
+      </form>
+      <p class="faq-danke" id="frage-danke" role="status" hidden></p>
+      <noscript><p class="error">${t('Ohne JavaScript schick uns Deine Frage bitte an <a href="mailto:kontakt@kiezcoins.de">kontakt@kiezcoins.de</a>.', 'Without JavaScript, please send your question to <a href="mailto:kontakt@kiezcoins.de">kontakt@kiezcoins.de</a>.')}</p></noscript>
+      <p class="klein">${t('Häufige Fragen nehmen wir in diese Liste auf. Die Adresse nutzen wir nur für die Antwort. Mehr dazu im <a href="/datenschutz">Datenschutz</a>.', 'We add frequent questions to this list. We only use the address to answer you. More in our <a href="/datenschutz">privacy policy</a>.')}</p>
+    </div>
+  </section>
   <footer>
     <a href="${pfad(L)}">${t('Start', 'Home')}</a>
     <a href="/impressum">${t('Impressum', 'Legal notice')}</a>
@@ -1868,6 +1891,80 @@ ${s.items
         if (r.bottom > innerHeight - 16 || r.top < 0) d.scrollIntoView({ block: r.height > innerHeight - 32 ? 'start' : 'nearest', behavior: ruhig ? 'auto' : 'smooth' });
       });
     });
+    // Volltextsuche über Frage und Antwort: Jedes Wort muss vorkommen, Groß- und Kleinschreibung und ä/ae egal.
+    // Treffer klappen auf, damit man sieht, wo das Wort steht; leeres Feld stellt den Stand davor wieder her.
+    var texte = ${JSON.stringify({
+      eins: t('1 Frage passt', '1 question matches'),
+      viele: t('{n} Fragen passen', '{n} questions match'),
+      keine: t('Keine Frage passt. <a href="#eigene-frage">Stell sie unten.</a>', 'No question matches. <a href="#eigene-frage">Ask it below.</a>'),
+      kurz: t('Bitte schreib Deine Frage in ein paar Worten.', 'Please write your question in a few words.'),
+      mail: t('Das sieht nicht nach einer E-Mail-Adresse aus. Prüf sie bitte oder lass das Feld leer.', 'That doesn’t look like an email address. Please check it or leave the field empty.'),
+      zuViele: t('Gerade kommen sehr viele Fragen auf einmal. Bitte versuch es in einer Stunde noch mal.', 'Lots of questions are arriving at once right now. Please try again in an hour.'),
+      netz: t('Unser Server ist gerade nicht erreichbar. Prüf Deine Verbindung und tipp dann noch mal auf „Frage stellen“.', 'We can’t reach our server right now. Check your connection, then tap “Ask question” again.'),
+      server: t('Unser Server hat die Frage nicht angenommen (Fehler {code}). Das liegt an uns. Schreib sie uns gern an kontakt@kiezcoins.de.', 'Our server didn’t accept the question (error {code}). That’s on us. Feel free to email it to kontakt@kiezcoins.de.'),
+      danke: t('Danke für Deine Frage! Wir lesen sie bald.', 'Thanks for your question! We’ll read it soon.'),
+      dankeMail: t('Danke für Deine Frage! Die Antwort schicken wir Dir an {mail}.', 'Thanks for your question! We’ll send the answer to {mail}.'),
+      senden: t('Wird gesendet …', 'Sending …'),
+    })};
+    var feld = document.getElementById('faq-suche');
+    var treffer = document.getElementById('faq-treffer');
+    var abschnitte = [].slice.call(document.querySelectorAll('.faq-abschnitt:not(#eigene-frage)'));
+    function norm(s) { return s.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/[„“”"‘’]/g, ''); }
+    var inhalt = fragen.map(function (d) { return norm(d.textContent); });
+    function suchen() {
+      var woerter = norm(feld.value).split(/\s+/).filter(Boolean);
+      var n = 0;
+      fragen.forEach(function (d, i) {
+        var passt = woerter.every(function (w) { return inhalt[i].indexOf(w) !== -1; });
+        d.hidden = !passt;
+        if (passt) n++;
+        if (woerter.length && passt && !d.open) { d.dataset.still = '1'; d.dataset.gesucht = '1'; d.open = true; }
+        if ((!woerter.length || !passt) && d.dataset.gesucht) { delete d.dataset.gesucht; d.open = false; }
+      });
+      abschnitte.forEach(function (a) { a.hidden = !a.querySelector('.faq-frage:not([hidden])'); });
+      treffer.innerHTML = !woerter.length ? '' : n === 0 ? texte.keine : n === 1 ? texte.eins : texte.viele.replace('{n}', n);
+    }
+    feld.addEventListener('input', suchen);
+
+    // Eigene Frage: speichert über faq_frage_einreichen (Migration 20261207000900_faq_fragen.sql)
+    var api = ${JSON.stringify(config.supabaseUrl + '/rest/v1/rpc/faq_frage_einreichen')};
+    var kopf = { apikey: ${JSON.stringify(config.publishableKey)}, 'Content-Type': 'application/json' };
+    var form = document.getElementById('frage-form');
+    var text = document.getElementById('frage-text');
+    var mail = document.getElementById('frage-mail');
+    var fehler = document.getElementById('frage-fehler');
+    var knopf = form.querySelector('button');
+    var knopfText = knopf.textContent;
+    function zeigeFehler(t, f) { fehler.textContent = t; fehler.hidden = false; if (f) { f.setAttribute('aria-invalid', 'true'); f.focus(); } }
+    [text, mail].forEach(function (f) { f.addEventListener('input', function () { fehler.hidden = true; f.removeAttribute('aria-invalid'); }); });
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var frage = text.value.trim();
+      var adresse = mail.value.trim();
+      if (frage.length < 5) return zeigeFehler(texte.kurz, text);
+      if (adresse && !/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(adresse)) return zeigeFehler(texte.mail, mail);
+      knopf.disabled = true; knopf.textContent = texte.senden;
+      fetch(api, { method: 'POST', headers: kopf, body: JSON.stringify({ p_frage: frage, p_email: adresse || null, p_sprache: ${JSON.stringify(L)} }) })
+        .then(function (r) {
+          if (r.ok) {
+            form.hidden = true;
+            var danke = document.getElementById('frage-danke');
+            danke.textContent = adresse ? texte.dankeMail.replace('{mail}', adresse) : texte.danke;
+            danke.hidden = false;
+            return;
+          }
+          return r.json().catch(function () { return {}; }).then(function (j) {
+            var m = (j && j.message) || '';
+            if (m === 'zu_kurz') zeigeFehler(texte.kurz, text);
+            else if (m === 'ungueltig') zeigeFehler(texte.mail, mail);
+            else if (m === 'zu_viele') zeigeFehler(texte.zuViele);
+            else zeigeFehler(texte.server.replace('{code}', r.status));
+          });
+        })
+        .catch(function () { zeigeFehler(texte.netz); })
+        .then(function () { knopf.disabled = false; knopf.textContent = knopfText; });
+    });
+
     // Link auf eine Frage (#id) öffnet sie
     function ausAdresse() {
       var d = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
