@@ -705,18 +705,31 @@ const styles = themed(() => StyleSheet.create({
   },
 }));
 
-/** Verlauf unter dem ausgewählten Tab (Mono, Daria, 2026-11-28) */
+/**
+ * Verlauf unter dem ausgewählten Tab (Mono, Daria, 2026-11-28). Gezeichnet mit gemessenen Zahlen statt „100%“
+ * (2026-12-07): Auf iOS zeichnet react-native-svg eine Fläche mit Prozentmaßen nicht neu, wenn die Tönung beim
+ * Wechsel wächst. Der Verlauf blieb so schmal wie zu Beginn und endete mitten im Knopf.
+ */
 function TintGradient({ colors }: { colors: readonly [string, string] }) {
   const id = `tab${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
+  const [box, setBox] = useState({ w: 0, h: 0 });
+  const onLayout = (e: LayoutChangeEvent) => {
+    const { width, height } = e.nativeEvent.layout;
+    setBox((b) => (Math.abs(b.w - width) < 0.5 && Math.abs(b.h - height) < 0.5 ? b : { w: width, h: height }));
+  };
   return (
-    <Svg style={StyleSheet.absoluteFill} width="100%" height="100%" preserveAspectRatio="none">
-      <Defs>
-        <LinearGradient id={id} x1="0" y1="0.2" x2="1" y2="0.8">
-          <Stop offset="0" stopColor={colors[0]} />
-          <Stop offset="1" stopColor={colors[1]} />
-        </LinearGradient>
-      </Defs>
-      <Rect x="0" y="0" width="100%" height="100%" fill={`url(#${id})`} />
-    </Svg>
+    <View style={StyleSheet.absoluteFill} onLayout={onLayout} pointerEvents="none">
+      {box.w > 0 && box.h > 0 ? (
+        <Svg width={box.w} height={box.h}>
+          <Defs>
+            <LinearGradient id={id} x1="0" y1="0.2" x2="1" y2="0.8">
+              <Stop offset="0" stopColor={colors[0]} />
+              <Stop offset="1" stopColor={colors[1]} />
+            </LinearGradient>
+          </Defs>
+          <Rect x={0} y={0} width={box.w} height={box.h} fill={`url(#${id})`} />
+        </Svg>
+      ) : null}
+    </View>
   );
 }
