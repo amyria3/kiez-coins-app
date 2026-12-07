@@ -18,7 +18,7 @@ import { CONSEQUENCES_TITLE, publishConsequences, searchWarning, WARNING_BUTTONS
  * Die zwei Stufen (Daria, 2026-12-01: „Optionen sind ‚Für alle sichtbar, auch im Web‘ und ‚Nur sichtbar für …‘. Die
  * Weitergabe der Visitenkarte ist ne andere Nummer“): an heißt `reach`, aus heißt `limitedReach` (Team und
  * Follower:innen). Gespeichert wird „aus“ als `cardOnly`.
- * `note` steht als eigener Satz dahinter (z. B. Adresse ohne Ort auf der Landkarte).
+ * `note` steht als eigener Absatz davor; die Sichtbarkeit ist immer der letzte Abschnitt (z. B. Adresse ohne Ort auf der Landkarte).
  */
 export function CardOnlyHint({
   cardOnly,
@@ -63,7 +63,11 @@ export function CardOnlyHint({
     if (reveal) setOpen(true);
   }, [reveal]);
   return (
-    <View style={styles.wrap}>
+    // Offen bekommt der Block Luft nach unten: Schalter und Warnung gehören sichtbar zum Feld darüber, nicht zum
+    // nächsten (Daria, 07.12.2026: „zu welchem Input gehört der Schalter“)
+    <View style={[styles.wrap, open && styles.wrapOpen]}>
+      {/* Sichtbarkeit immer als letzter Abschnitt, Zusatz davor auf eigener Zeile (Daria, 07.12.2026) */}
+      {note ? <Text style={styles.hint}>{note}</Text> : null}
       <Text style={styles.hint} onPress={open ? undefined : () => setOpen(true)} suppressHighlighting>
         {cardOnly ? limitedReach : reach}
         {open ? null : (
@@ -81,13 +85,14 @@ export function CardOnlyHint({
           </>
         )}
       </Text>
-      {note ? <Text style={styles.hint}>{note}</Text> : null}
       {open && hideLabel ? <SwitchRow label={hideLabel} value={cardOnly} onValueChange={onChange} /> : null}
       {open && !hideLabel ? (
         <>
           <SwitchRow
             label="Sichtbar für alle und von überall, auch im Web"
-            value={!cardOnly}
+            // Steht schon an, solange die Warnung offen ist: Sie gilt der gewählten Option (Daria, 07.12.2026).
+            // „Ausblenden“ legt ihn zurück, erst „Trotzdem öffentlich“ speichert die Wahl.
+            value={!cardOnly || confirming}
             onValueChange={(on) => {
               if (!on) {
                 setConfirming(false);
@@ -166,6 +171,7 @@ export function askPublish(fields: PrivateField[], where: 'web' | 'card', slug?:
 
 const styles = themed(() => StyleSheet.create({
   wrap: { gap: space[6] },
+  wrapOpen: { marginBottom: space[24] },
   confirm: { gap: space[12] },
   hint: { ...text.caption, color: color.text.secondary },
   change: { ...text.caption, color: color.text.secondary, textDecorationLine: 'underline' },
