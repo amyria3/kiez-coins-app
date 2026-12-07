@@ -1068,13 +1068,20 @@ footer a { color: var(--muted); }
 .faq-frage { border-top: 1px solid var(--line-grund); scroll-margin-top: 24px; }
 .faq-liste { border-bottom: 1px solid var(--line-grund); }
 .faq-abschnitt[hidden] { display: none; }
-/* Suche unter der Einleitung, so breit wie der Stand auf /support-by-testing; Feld wie in den Karten */
+/* Suche unter der Einleitung, so breit wie der Stand auf /support-by-testing. Feld wie ShowcaseSearchField in der App:
+   Fläche (--surface) ohne sichtbaren Rand, im aktiven Feld Rand in Tinte (1,5), Ecken 8, mindestens 44 hoch, Lupe vorn,
+   Kreuz zum Leeren hinten. Der Rand ist immer da und nur durchsichtig, so springt nichts. Zahl darunter klein in Grau. */
 .faq-suche { max-width: 460px; margin: -24px 0 56px; }
-.faq-suche label { display: block; font-size: 14px; color: var(--muted); margin: 0 0 6px; }
-.faq-suche input { width: 100%; font: inherit; color: var(--text); background: var(--surface); border: 1.5px solid var(--text); border-radius: 8px; padding: 12px 14px; }
-/* Das blaue Kreuz des Browsers passt nicht in die Farben; Leeren geht mit Escape oder Löschen */
-.faq-suche input::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; }
-.faq-treffer { margin: 8px 0 0; min-height: 1.5em; font: 400 12px/1.5 var(--mono); color: var(--muted); }
+.suchfeld { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 2.5px 0 10.5px; border: 1.5px solid transparent; border-radius: 8px; background: var(--surface); }
+.suchfeld:focus-within { border-color: var(--text); }
+.suchfeld svg { flex: none; display: block; }
+.suchfeld input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; padding: 8px 0; font: 400 16px/1.25 var(--sans); color: var(--text); -webkit-appearance: none; appearance: none; }
+.suchfeld input::placeholder { color: rgba(92,95,112,.7); }
+.suchfeld input::-webkit-search-cancel-button, .suchfeld input::-webkit-search-decoration { -webkit-appearance: none; appearance: none; }
+.suchfeld-leeren { flex: none; display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 8px; background: none; cursor: pointer; }
+.suchfeld-leeren[hidden] { display: none; }
+@media (hover: hover) { .suchfeld-leeren:hover { background: var(--surface-hover); } }
+.faq-treffer { margin: 8px 0 0; min-height: 1.5em; font: 400 12px/1.5 var(--sans); color: var(--muted); }
 /* Eigene Frage: Karte wie „Eintragen“ auf /support-by-testing, Textfeld wie die Eingabefelder */
 #eigene-frage .card { padding-bottom: 28px; }
 #eigene-frage h3 { position: static; padding-top: 28px; }

@@ -1801,6 +1801,11 @@ const faqPunkte = (html) => {
     .map((g) => (g.titel ? `<p class="faq-titel"><strong>${g.titel}</strong></p><ul>${liste(g.punkte)}</ul>` : `<ul>${liste(g.punkte)}</ul>`))
     .join('');
 };
+// Suchfeld wie ShowcaseSearchField in der App (src/components/ShowcaseSearch.tsx): Fläche ohne Rand, Rand in Tinte nur
+// im aktiven Feld, Lupe vorn (Phosphor, 18), Kreuz zum Leeren (close, 16), Zahl der Treffer klein darunter.
+// Icons über dieselben Helfer wie der Prototyp: ph() aus phosphorSvgs.ts, icon() aus svgs.ts.
+const faqLupe = sized(ph('magnifying-glass', M.soft), 18);
+const faqKreuz = sized(icon('close', M.ink), 16);
 const faqSeite = (L) => {
   const t = uebersetzer(L);
   const n = L === 'de' ? 0 : 1;
@@ -1838,8 +1843,7 @@ ${faqSprachen.map((c) => `<link rel="alternate" hreflang="${c}" href="/${c}/faq"
   <h2 id="faq-titel">${titel}.</h2>
   <p>${t('Fehlt Dir eine Frage? <a href="#eigene-frage">Stell sie unten.</a>', 'Is a question missing? <a href="#eigene-frage">Ask it below.</a>')}</p>
   <div class="faq-suche" role="search">
-    <label for="faq-suche">${t('Fragen durchsuchen', 'Search the questions')}</label>
-    <input id="faq-suche" type="search" autocomplete="off" spellcheck="false" placeholder="${t('z. B. Suchmaschinen', 'e.g. search engines')}">
+    <div class="suchfeld">${faqLupe}<input id="faq-suche" type="search" autocomplete="off" spellcheck="false" enterkeyhint="search" placeholder="${t('Fragen suchen', 'Search questions')}" aria-label="${t('Fragen suchen', 'Search questions')}"><button type="button" class="suchfeld-leeren" id="faq-leeren" aria-label="${t('Suche leeren', 'Clear search')}" hidden>${faqKreuz}</button></div>
     <p class="faq-treffer" id="faq-treffer" aria-live="polite"></p>
   </div>
 ${faqAbschnitte
@@ -1894,9 +1898,8 @@ ${s.items
     // Volltextsuche über Frage und Antwort: Jedes Wort muss vorkommen, Groß- und Kleinschreibung und ä/ae egal.
     // Treffer klappen auf, damit man sieht, wo das Wort steht; leeres Feld stellt den Stand davor wieder her.
     var texte = ${JSON.stringify({
-      eins: t('1 Frage passt', '1 question matches'),
-      viele: t('{n} Fragen passen', '{n} questions match'),
-      keine: t('Keine Frage passt. <a href="#eigene-frage">Stell sie unten.</a>', 'No question matches. <a href="#eigene-frage">Ask it below.</a>'),
+      eins: t('1 Frage', '1 question'),
+      viele: t('{n} Fragen', '{n} questions'),
       kurz: t('Bitte schreib Deine Frage in ein paar Worten.', 'Please write your question in a few words.'),
       mail: t('Das sieht nicht nach einer E-Mail-Adresse aus. Prüf sie bitte oder lass das Feld leer.', 'That doesn’t look like an email address. Please check it or leave the field empty.'),
       zuViele: t('Gerade kommen sehr viele Fragen auf einmal. Bitte versuch es in einer Stunde noch mal.', 'Lots of questions are arriving at once right now. Please try again in an hour.'),
@@ -1922,9 +1925,12 @@ ${s.items
         if ((!woerter.length || !passt) && d.dataset.gesucht) { delete d.dataset.gesucht; d.open = false; }
       });
       abschnitte.forEach(function (a) { a.hidden = !a.querySelector('.faq-frage:not([hidden])'); });
-      treffer.innerHTML = !woerter.length ? '' : n === 0 ? texte.keine : n === 1 ? texte.eins : texte.viele.replace('{n}', n);
+      // Zahl nur bei Treffern, wie in der App; ohne Treffer keine Zeile (Daria, 07.12.2026)
+      treffer.textContent = !woerter.length || !n ? '' : n === 1 ? texte.eins : texte.viele.replace('{n}', n);
     }
-    feld.addEventListener('input', suchen);
+    var leeren = document.getElementById('faq-leeren');
+    feld.addEventListener('input', function () { leeren.hidden = !feld.value; suchen(); });
+    leeren.addEventListener('click', function () { feld.value = ''; leeren.hidden = true; suchen(); feld.focus(); });
 
     // Eigene Frage: speichert über faq_frage_einreichen (Migration 20261207000900_faq_fragen.sql)
     var api = ${JSON.stringify(config.supabaseUrl + '/rest/v1/rpc/faq_frage_einreichen')};
