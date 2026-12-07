@@ -22,8 +22,8 @@ export const LEVEL_WORD: Record<PrivacyLevel, string> = {
 /** Erklärsatz je Stufe des Schaufensters, unter der Auswahl und im FAQ (Daria, 02.12.2026, S4) */
 export const SHOWCASE_LEVEL_TEXT: Record<'public' | 'invite' | 'hidden', string> = {
   public: 'Alle sehen Deine Posts und Termine, in der App und auf Deiner Seite im Web.',
-  invite: 'Name, Logo und Kurztext sehen alle in KiezCoins. Folgen geht auf Anfrage. Adresse, Angaben, Posts und Termine sehen nur Deine Gruppe und Deine Follower:innen.',
-  hidden: 'Niemand findet Dein Schaufenster. Nur Deine Gruppe und Menschen, die Ihr einladet, sehen es.',
+  invite: 'Name, Logo und Kurztext sehen alle in KiezCoins. Folgen geht auf Anfrage. Adresse, Angaben, Posts und Termine sehen nur Mitglieder der Gruppe und angenommene Follower des Schaufensters.',
+  hidden: 'Niemand findet Dein Schaufenster. Nur Mitglieder der Gruppe und eingeladene Follower des Schaufensters sehen es.',
 };
 
 /** Erklärsatz je Stufe der Gruppe (Daria, 02.12.2026, K2); „Demokratisch“ gibt es für Gruppen nicht */
@@ -43,21 +43,31 @@ export const REACH = {
   web: 'Für alle sichtbar, auch im Web',
   /** Angabe einer Karte ist öffentlich */
   card: 'Für alle sichtbar, die Deine Karte finden',
-  /** Ausgeblendete Angabe eines Schaufensters (S7a, O8) */
-  group: 'Nur für Deine Gruppe sichtbar',
-  /** Ausgeblendete Angabe eines Schaufensters, das eine Karte hat: Der Teilen-Link der Karte zeigt sie (K4) */
-  groupAndLink: 'Nur für Deine Gruppe und über den Teilen-Link sichtbar',
+  /** Ausgeblendete Angabe eines Schaufensters, auf jeder Stufe (S7a, O8; Daria, 07.12.2026: „Nur für Mitglieder der Gruppe sichtbar“) */
+  group: 'Nur für Mitglieder der Gruppe sichtbar',
+  /** Ausgeblendete Angabe eines Schaufensters mit Digitaler Visitenkarte: Der Link zur Digitalen Visitenkarte zeigt sie (K4) */
+  groupAndLink: 'Nur für Mitglieder der Gruppe und über den Link zur Digitalen Visitenkarte sichtbar',
   /** Ausgeblendete Angabe einer Personenkarte (O4) */
-  shareLink: 'Nur über Teilen-Link sichtbar',
+  shareLink: 'Nur über den Link zur Digitalen Visitenkarte sichtbar',
   /** Schaufenster offline: nur die Gruppe sieht etwas */
   offline: 'Gerade nur für Deine Gruppe sichtbar',
   /** „Etwas exklusiver“: Name, Bild und Kurztext */
   inviteOpen: 'Für alle in KiezCoins sichtbar, nicht im Web',
-  /** „Etwas exklusiver“: alles andere (S4, S6) */
-  invite: 'Nur für Deine Gruppe und angenommene Follower:innen sichtbar',
-  /** „Konspirativ“ (S4) */
-  hidden: 'Nur für Deine Gruppe und Eingeladene sichtbar',
+  /** „Etwas exklusiver“: alles andere, nicht ausgeblendet (S4, S6) */
+  invite: 'Für Mitglieder der Gruppe und angenommene Follower des Schaufensters sichtbar',
+  /** „Konspirativ“, nicht ausgeblendet (S4; Daria, 07.12.2026: „Mitglieder der Gruppe und eingeladene Follower des Schaufensters“) */
+  hidden: 'Für Mitglieder der Gruppe und eingeladene Follower des Schaufensters sichtbar',
 } as const;
+
+/**
+ * Schalter je Angabe eines Schaufensters auf „Etwas exklusiver“ und „Konspirativ“. Er heißt nach dem Kreis, der
+ * zuschaut, und bedeutet eingeschaltet immer: nur Mitglieder der Gruppe (Daria, 07.12.2026: „Immer immer immer explizit
+ * schreiben“). Bei „Demokratisch“ bleibt der Schalter „Für alle sichtbar, auch im Web“.
+ */
+export const HIDE_SWITCH: Record<'invite' | 'hidden', string> = {
+  invite: 'Für angenommene Follower des Schaufensters ausblenden',
+  hidden: 'Für eingeladene Follower des Schaufensters ausblenden',
+};
 
 /** Angaben, vor deren Veröffentlichung gewarnt wird (Daria, 03.12.2026: private Adresse, E-Mail, Telefonnummer) */
 export type PrivateField = 'address' | 'email' | 'phone';
@@ -121,7 +131,7 @@ export const WARNING_TITLE = 'Öffentlich machen?';
  * Warnung, bevor Adresse, E-Mail oder Telefon öffentlich werden (Daria, 03.12.2026: „robuste Warnungen … dass diese
  * Daten von Suchmaschinen erfasst werden“). Ein Satz für alle Stellen: Feld im Formular, Speichern, Wechsel auf
  * „Demokratisch“. Karten stehen immer in der Sitemap (V11), deshalb „erfassen“; die Webseite eines Schaufensters nur
- * mit „Bei Google finden lassen“, deshalb „können erfassen“.
+ * mit „Bei Google und anderen Suchmaschinen finden lassen“, deshalb „können erfassen“.
  */
 export function searchWarning(fields: PrivateField[], where: 'web' | 'card' = 'web', tr: Translate = fill): string {
   const list = sorted(fields);
@@ -229,7 +239,7 @@ export const PRIVACY_FAQ: { heading: string; items: { question: string; answer: 
       {
         question: 'Wer sieht Angaben, die ich ausblende?',
         answer:
-          'Im Schaufenster sieht sie Deine Gruppe, bei „Etwas exklusiver“ auch angenommene Follower:innen. Auf einer Visitenkarte sieht sie nur, wer über einen Teilen-Link kommt.',
+          'Im Schaufenster sehen sie auf jeder Stufe nur Mitglieder der Gruppe, keine Follower des Schaufensters. Auf einer Digitalen Visitenkarte sieht sie nur, wer über den Link zur Digitalen Visitenkarte kommt.',
       },
       {
         question: 'Warum sehe ich Angaben, die ausgeblendet sind?',
@@ -252,7 +262,7 @@ export const PRIVACY_FAQ: { heading: string; items: { question: string; answer: 
       {
         question: 'Finden Suchmaschinen meine Adresse, E-Mail-Adresse oder Telefonnummer?',
         answer:
-          'Von Visitenkarten nie: Suchmaschinen sehen dort nur Namen, Rolle und Links. Vom Schaufenster bei „Demokratisch“ mit „Bei Google finden lassen“, aber erst, wenn es 30 Tage ohne Unterbrechung öffentlich steht. Wird eine Angabe neu öffentlich, beginnen die 30 Tage von vorn. Bevor eine dieser Angaben öffentlich wird, fragt KiezCoins nach.',
+          'Von Visitenkarten nie: Suchmaschinen sehen dort nur Namen, Rolle und Links. Vom Schaufenster bei „Demokratisch“ mit „Bei Google und anderen Suchmaschinen finden lassen“, aber erst, wenn es 30 Tage ohne Unterbrechung öffentlich steht. Wird eine Angabe neu öffentlich, beginnen die 30 Tage von vorn. Bevor eine dieser Angaben öffentlich wird, fragt KiezCoins nach.',
       },
       {
         question: 'Wie bekomme ich eine Angabe wieder aus dem Netz?',

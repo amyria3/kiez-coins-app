@@ -321,7 +321,7 @@ export async function setFriendRequestsSwitch(id: string, on: boolean): Promise<
   return !error;
 }
 
-// ---------- Funktionen: Kalender-Abo und Bei Google finden lassen (2026-11-23, Migration 20261123000200) ----------
+// ---------- Funktionen: Kalender-Abo und Bei Google und anderen Suchmaschinen finden lassen (2026-11-23, Migration 20261123000200) ----------
 
 export type ShowcaseFunctions = { calendarFeed: boolean; searchListing: boolean };
 
