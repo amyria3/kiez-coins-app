@@ -2110,5 +2110,9 @@
   "Für Mitglieder der Gruppe und eingeladene Follower des Schaufensters sichtbar": "Visible to members of the group and invited followers of the showcase",
   "Für angenommene Follower des Schaufensters ausblenden": "Hide from accepted followers of the showcase",
   "Für eingeladene Follower des Schaufensters ausblenden": "Hide from invited followers of the showcase",
-  "Bei Google und anderen Suchmaschinen finden lassen": "Let Google and other search engines find it"
+  "Bei Google und anderen Suchmaschinen finden lassen": "Let Google and other search engines find it",
+  "Für Mitglieder der Gruppe {name} ausblenden": "Hide from members of the group {name}",
+  "Nur für die Gründer:in von {name} und über den Link zur Digitalen Visitenkarte sichtbar": "Visible only to the founder of {name} and via the link to the digital business card",
+  "Nur für Mitglieder der Gruppe {name} und über den Link zur Digitalen Visitenkarte sichtbar": "Visible only to members of the group {name} and via the link to the digital business card",
+  "Der Schalter für die Gruppe ist in der Datenbank noch nicht eingerichtet (Migration 20261207000800). Das liegt bei uns, nicht an Dir.": "The switch for the group is not set up in the database yet (migration 20261207000800). That is on us, not you."
 }
