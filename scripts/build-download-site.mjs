@@ -235,7 +235,43 @@ const fotoDir = join(siteDir, 'fotos');
 const fotos = existsSync(fotoDir) ? readdirSync(fotoDir).filter((f) => f.endsWith('.jpg')).map((f) => f.slice(0, -4)) : [];
 const datenJs = `window.KC = ${JSON.stringify({ svg: kcSvg, art: kartenbilder, fotos })};\n`;
 const appJs = readFileSync(join(siteDir, 'prototyp.js'), 'utf8');
-const seiteCss = readFileSync(join(siteDir, 'seite.css'), 'utf8');
+// Maße und Farben der Bauteile, die Webseite und App teilen, kommen aus src/theme/tokens.ts, Look Kiez (Klartext) hell
+// (Daria, 07.12.2026: eine Quelle, nichts, das auseinanderlaufen kann). tokens.ts hängt an React Native und am Look der
+// App; beides ersetzt esbuild hier durch feste Werte. Die Bauteile in seite.css lesen nur diese Variablen.
+const tokens = await (async () => {
+  const r = await (await import('esbuild')).build({
+    entryPoints: [join(root, 'src/theme/tokens.ts')],
+    bundle: true,
+    write: false,
+    format: 'esm',
+    platform: 'node',
+    logLevel: 'warning',
+    plugins: [
+      {
+        name: 'tokens-ohne-app',
+        setup(b) {
+          b.onResolve({ filter: /^react-native$|\/look$/ }, (a) => ({ path: a.path, namespace: 'tokens-ohne-app' }));
+          b.onLoad({ filter: /.*/, namespace: 'tokens-ohne-app' }, (a) => ({
+            loader: 'js',
+            contents:
+              a.path === 'react-native'
+                ? "export const Platform = { OS: 'web', select: (o) => ('web' in o ? o.web : o.default) };"
+                : 'export const appLook = { isKlartext: true, isLight: true, isMono: false, isDark: false }; export const lookVersion = () => 0; export function onLookChange() { return () => {}; }',
+          }));
+        },
+      },
+    ],
+  });
+  return import('data:text/javascript;base64,' + Buffer.from(r.outputFiles[0].text).toString('base64'));
+})();
+// Suchfeld wie ShowcaseSearchField (src/components/ShowcaseSearch.tsx): Ecke radius.sm, Rand stroke.primary in
+// accent.focus nur im aktiven Feld, Fläche bg.surface, Lupe text.secondary, Platzhalter text.placeholder
+const tokenCss = `
+/* Aus src/theme/tokens.ts beim Bauen (scripts/build-download-site.mjs), nicht von Hand ändern */
+:root { --suchfeld-ecke: ${tokens.radius.sm}px; --suchfeld-rand: ${tokens.stroke.primary}px; --suchfeld-fokus: ${tokens.color.accent.focus};
+  --suchfeld-flaeche: ${tokens.color.bg.surface}; --suchfeld-platzhalter: ${tokens.color.text.placeholder}; }
+`;
+const seiteCss = readFileSync(join(siteDir, 'seite.css'), 'utf8') + tokenCss;
 
 // ---------- Sprachen der Startseite (Daria, 26.10.2026) ----------
 // Deutsch unter /, alle anderen unter /<code>/. Im Code steht je Text Deutsch und Englisch: t('Deutsch', 'English').
@@ -1804,7 +1840,7 @@ const faqPunkte = (html) => {
 // Suchfeld wie ShowcaseSearchField in der App (src/components/ShowcaseSearch.tsx): Fläche ohne Rand, Rand in Tinte nur
 // im aktiven Feld, Lupe vorn (Phosphor, 18), Kreuz zum Leeren (close, 16), Zahl der Treffer klein darunter.
 // Icons über dieselben Helfer wie der Prototyp: ph() aus phosphorSvgs.ts, icon() aus svgs.ts.
-const faqLupe = sized(ph('magnifying-glass', M.soft), 18);
+const faqLupe = sized(ph('magnifying-glass', tokens.color.text.secondary), 18);
 const faqKreuz = sized(icon('close', M.ink), 16);
 const faqSeite = (L) => {
   const t = uebersetzer(L);
