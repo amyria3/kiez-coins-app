@@ -339,7 +339,7 @@ export function ShowcaseFunctions({ showcase: s, onOpenInvite, onChanged }: { sh
             <View style={styles.list}>
               <Notice
                 variant="warning"
-                message={t('Mit „Demokratisch“ wird Dein Schaufenster öffentlich.') + ' ' + searchWarning(publicContact, 'web', t)}
+                message={t('Mit „Demokratisch“ wird Dein Schaufenster öffentlich.') + ' ' + searchWarning(publicContact, 'web', t, s.slug)}
               />
               <Button
                 label="Schaufenster mit diesen Angaben veröffentlichen"
