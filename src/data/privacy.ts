@@ -35,7 +35,7 @@ export const GROUP_LEVEL_TEXT: Record<'invite' | 'hidden', string> = {
 
 /** Erklärsatz zur Karte (V11, V11a, V11b) */
 export const CARD_LEVEL_TEXT =
-  'Alle finden Deine Karte, in KiezCoins und im Web, nach 30 Tagen auch über Suchmaschinen. Angaben, die Du ausblendest, sieht nur, wer über einen Teilen-Link kommt: QR-Code, NFC, Link oder Mail.';
+  'Alle finden Deine Karte, in KiezCoins und im Web, nach 30 Tagen auch über Suchmaschinen. Angaben, die Du ausblendest, sieht nur, wer über einen Teilen-Link kommt: QR-Code, Link oder Mail.';
 
 /** Reichweite einer einzelnen Angabe, als Hinweis unter dem Feld */
 export const REACH = {
