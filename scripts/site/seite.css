@@ -1073,7 +1073,15 @@ footer a { color: var(--muted); }
   transform: translateY(-3px) rotate(45deg); opacity: .6; transition: transform 200ms; }
 .faq-frage[open] summary::after { transform: translateY(2px) rotate(-135deg); opacity: 1; }
 @media (hover: hover) { .faq-frage summary:hover::after { opacity: 1; } }
-.faq-frage p { color: var(--muted); margin: -4px 0 0; padding: 0 40px 22px 0; max-width: 62ch; }
+.faq-frage ul, .faq-frage .faq-titel { color: var(--muted); margin: 0; padding: 0 40px 0 0; max-width: 62ch; list-style: none; }
+.faq-frage summary + * { margin-top: -4px; }
+.faq-frage > :last-child { padding-bottom: 22px; }
+.faq-frage .faq-titel { margin-bottom: 6px; }
+.faq-frage ul + .faq-titel { margin-top: 14px; }
+.faq-frage li { position: relative; padding-inline-start: 18px; }
+.faq-frage li + li { margin-top: 6px; }
+.faq-frage li::before { content: ''; position: absolute; inset-inline-start: 2px; top: .7em; width: 5px; height: 5px; border-radius: 50%; background: var(--text); }
+.faq-frage strong { color: var(--text); }
 @media (max-width: 900px) {
   .faq-abschnitt { grid-template-columns: minmax(0, 1fr); gap: 12px; margin-bottom: 48px; }
   .faq-abschnitt h3 { position: static; padding-top: 0; }
@@ -1082,7 +1090,7 @@ footer a { color: var(--muted); }
 @media (max-width: 640px) {
   .faq-abschnitt h3 { font-size: 22px; }
   .faq-frage summary { font-size: 17px; padding: 16px 0; gap: 16px; }
-  .faq-frage p { padding-inline-end: 0; font-size: 16px; }
+  .faq-frage ul, .faq-frage .faq-titel { padding-inline-end: 0; font-size: 16px; }
 }
 @media (prefers-reduced-motion: reduce) { .faq-frage summary::after { transition: none; } }
 
