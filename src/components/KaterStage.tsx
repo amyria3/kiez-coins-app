@@ -393,8 +393,10 @@ export function KaterBubble({ text, visible }: { text?: string; visible: Animate
 const styles = themed(() => StyleSheet.create({
   wrap: { alignItems: 'center', gap: space[12] },
   video: { position: 'absolute' },
+  // Die Blase füllt die Breite, die die Seite ihr gibt (Flex-Regel, Daria, 2026-12-03): auf der Bühne die Säule
+  // (`StageColumn`), so steht sie auf denselben Kanten wie Text und Knöpfe. Der Kater bleibt mittig.
   bubble: {
-    maxWidth: 320,
+    alignSelf: 'stretch',
     paddingVertical: space[12],
     paddingHorizontal: space[16],
     borderRadius: radius.xl,

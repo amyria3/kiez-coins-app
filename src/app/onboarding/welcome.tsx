@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ActionBar } from '../../components/ActionBar';
 import { Button } from '../../components/Button';
 import { KaterStage } from '../../components/KaterStage';
+import { StageColumn } from '../../components/Stage';
 import { useKater } from '../../components/useKater';
 import { GroupInviteNotice, useGroupInvite } from '../../components/GroupInvite';
 import { useAuth } from '../../data/auth';
@@ -14,7 +15,7 @@ import { MAX_MEMBERS, parseInviteCode } from '../../data/groups';
 import { inviteNotice } from '../../data/inviteNotice';
 import { forgetInvite, rememberInvite } from '../../data/pendingInvite';
 import { themed, color, radius, space, stroke, text, groundStyle } from '../../theme/tokens';
-import { useAppDimensions } from '../../theme/layout';
+import { useAppDimensions, usePageGutter } from '../../theme/layout';
 import { useLook } from '../../theme/look';
 
 // Link mit unvollständigem Code: gleich „gibt es nicht“, ohne zu fragen
@@ -25,6 +26,7 @@ export default function Welcome() {
   useLook();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const gutter = usePageGutter();
   // Kleine Android-Handys (z. B. 360 × 740): Kater und Überschrift kleiner, damit der Text ohne Scrollen sichtbar ist (29.10.2026)
   // Gemessen statt nur nach Bildschirmhöhe (03.12.2026, iPhone 17 Pro Max): Mit Statusleiste und Knopfleiste passte der
   // Text auch auf hohen Handys nicht, er endete unten mitten in der Zeile. Ist der Inhalt höher als der Platz, steht die
@@ -70,7 +72,7 @@ export default function Welcome() {
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
       <ScrollView
-        contentContainerStyle={[styles.content, compact && styles.contentCompact]}
+        contentContainerStyle={[styles.content, { paddingHorizontal: gutter }, compact && styles.contentCompact]}
         onLayout={(e) => {
           viewH.current = e.nativeEvent.layout.height;
           if (contentH.current > viewH.current + 1) setOverflow(true);
@@ -80,6 +82,8 @@ export default function Welcome() {
           if (viewH.current > 0 && h > viewH.current + 1) setOverflow(true);
         }}
       >
+        {/* Eine Säule für alles: Blase, Überschrift, Text und Knöpfe auf denselben Kanten (Flex-Regel, Daria, 2026-12-03) */}
+        <StageColumn gap={compact ? space[16] : space[24]}>
         <GroupInviteNotice preview={invite} where="welcome" />
         {/* Mit Einladung spricht nur das System, damit nicht zwei Blasen übereinander stehen (Daria, 02.12.2026) */}
         <KaterStage width={compact ? 130 : 190} saying={kater.spruch} take={kater.take} onPress={kater.noch} hearts={hearts} withoutBubble={!!inviteRaw} />
@@ -104,8 +108,10 @@ export default function Welcome() {
             Bedingungen
           </Text>
         </Text>
+        </StageColumn>
       </ScrollView>
       <ActionBar>
+        <StageColumn gap={space[8]}>
         {/* Ein Weg für neue und bekannte Konten (Daria, 24.10.2026) */}
         <Button label="Anheuern oder Einloggen" icon="this-way" onPressIn={inLove} onPress={() => router.push('/onboarding/email')} disabled={busy} />
         <Button busy={busy} label="Ohne Anmeldung testen" variant="ghost" onPressIn={inLove} onPress={test} disabled={busy} />
@@ -113,6 +119,7 @@ export default function Welcome() {
         <Text style={styles.testHint}>
           Dein Testkonto und alles, was Du postest, verschwinden nach 7 Tagen oder sobald Du Dich abmeldest. Trägst Du vorher eine E-Mail ein, bleibt alles.
         </Text>
+        </StageColumn>
       </ActionBar>
     </View>
   );
@@ -121,7 +128,8 @@ export default function Welcome() {
 const styles = themed(() => StyleSheet.create({
   testHint: { ...text.caption, color: color.text.secondary, textAlign: 'center' },
   screen: { flex: 1, backgroundColor: color.bg.screen, ...groundStyle },
-  content: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: space[20], paddingVertical: space[24], gap: space[24] },
+  // Rand aus `usePageGutter()` wie auf allen Seiten, Abstände der Teile gibt die Säule (`StageColumn`)
+  content: { flexGrow: 1, justifyContent: 'center', paddingVertical: space[24] },
   tile: {
     width: 180,
     height: 180,
@@ -133,11 +141,12 @@ const styles = themed(() => StyleSheet.create({
     justifyContent: 'center',
   },
   // Kiez-Look: Unbounded wie die übrigen großen Überschriften (Daria, 2026-11-11), kleiner, da sie breiter läuft.
-  headline: { ...text.displayLarge, color: color.text.primary },
-  headlineCompact: { ...text.display },
-  contentCompact: { gap: space[16], paddingVertical: space[16] },
+  // Bühne: alles mittig auf einer Achse wie Kater und Knöpfe (Designprinzipien 2026-11-29, Flex-Regel 2026-12-03)
+  headline: { ...text.displayLarge, color: color.text.primary, textAlign: 'center' },
+  headlineCompact: { ...text.display, textAlign: 'center' },
+  contentCompact: { paddingVertical: space[16] },
   headlineMuted: { color: color.text.secondary },
-  body: { ...text.readingLarge, color: color.text.secondary },
-  legal: { ...text.caption, color: color.text.secondary },
+  body: { ...text.readingLarge, color: color.text.secondary, textAlign: 'center' },
+  legal: { ...text.caption, color: color.text.secondary, textAlign: 'center' },
   link: { textDecorationLine: 'underline' },
 }));
