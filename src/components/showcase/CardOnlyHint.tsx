@@ -69,7 +69,7 @@ export function CardOnlyHint({
       {/* Sichtbarkeit immer als letzter Abschnitt, Zusatz davor auf eigener Zeile (Daria, 07.12.2026) */}
       {note ? <Text style={styles.hint}>{note}</Text> : null}
       <Text style={styles.hint} onPress={open ? undefined : () => setOpen(true)} suppressHighlighting>
-        {cardOnly ? limitedReach : reach}
+        {cardOnly && !confirming ? limitedReach : reach}
         {open ? null : (
           <>
             {' '}
