@@ -19,6 +19,8 @@ export function InviteQr({ value, label = t('Instant-Verbindung zum Scannen'), s
 }
 
 const styles = themed(() => StyleSheet.create({
+  // Ausnahme zur Flex-Regel: Der QR-Code hat seine feste Größe und steht immer mittig, auch in Spalten mit linker Linie,
+  // damit er sich gut abfotografieren lässt
   tile: {
     alignSelf: 'center',
     padding: space[16],

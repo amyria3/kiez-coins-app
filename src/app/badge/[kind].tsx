@@ -114,6 +114,7 @@ const styles = themed(() => StyleSheet.create({
   card: {
     alignItems: 'center',
     gap: space[8],
+    // Ausnahme zur Rolle `inset` (16 am Handy): Die Abzeichen-Karte hat mehr Luft, da sie wie eine Urkunde steht
     paddingHorizontal: space[24],
     paddingBottom: space[32],
     borderRadius: radius.xl,
