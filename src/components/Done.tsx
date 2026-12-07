@@ -63,8 +63,10 @@ export function Done({
   if (praise) stats.push({ value: String(praise), label: t('Lob') });
   if (e.edensteine) stats.push({ value: String(e.edensteine), label: t('Edensteine') });
   if (e.coins) stats.push({ value: formatBountyShort(e.coins), label: t('verdient'), signal: true });
-  // Drei Fotos pro Reihe, Abstand 4
-  const tile = Math.floor((Math.min(width, 640) - 2 * gutter - 2 * space[4]) / 3);
+  // flex-row wrap, drei gleich breite Fotos pro Reihe, Abstand 4. Die Breite kommt aus der gemessenen Reihe (Flex-Regel:
+  // ein Baustein richtet sich nach seinem Platz, nicht nach dem Fenster); bis zur ersten Messung aus der Fensterbreite.
+  const [wallWidth, setWallWidth] = useState<number | null>(null);
+  const tile = Math.floor(((wallWidth ?? Math.min(width, 640) - 2 * gutter) - 2 * space[4]) / 3);
 
   if (e.done.length === 0 && stats.length === 0) {
     return <Text style={styles.empty}>{t('Hier sammelt sich, was Du schaffst. Das erste Foto landet hier, sobald etwas erledigt ist.')}</Text>;
@@ -104,7 +106,13 @@ export function Done({
       {wall && e.done.length ? (
         <View style={styles.block}>
           <SectionLabel>Geschafft</SectionLabel>
-          <View style={styles.wall}>
+          <View
+            style={styles.wall}
+            onLayout={(ev) => {
+              const w = Math.round(ev.nativeEvent.layout.width);
+              setWallWidth((x) => (x === w ? x : w));
+            }}
+          >
             {e.done.map((entry) => {
               const photo = donePhoto(entry.challenge);
               return (

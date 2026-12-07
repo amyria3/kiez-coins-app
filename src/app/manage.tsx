@@ -922,6 +922,7 @@ const styles = themed(() => StyleSheet.create({
   screen: { flex: 1, backgroundColor: color.bg.screen, ...groundStyle },
   flex: { flex: 1 },
   empty: { padding: space[16] },
+  // Nur am Handy (am Desktop `deskContent` mit `usePageGutter()`): 16 ist dort der Seitenrand
   switch: { paddingHorizontal: space[16], paddingBottom: space[8] },
   page: { paddingHorizontal: space[16], paddingTop: space[8], paddingBottom: space[12] },
   // Rahmen um die Karte, zu der das Zahnrad am Post geführt hat (Daria, 2026-11-16)
