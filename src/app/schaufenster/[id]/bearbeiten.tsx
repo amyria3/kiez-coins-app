@@ -52,7 +52,7 @@ import {
 } from '../../../data/showcase';
 import { CARD_ONLY_FIELDS, cardOnlyLinkList } from '../../../data/cardOnly.mjs';
 import { askPublish, PrivacyOption, publishWarning, type PrivacySwitch } from '../../../components/PrivacyOption';
-import { HIDE_SWITCH, newlyPublic, REACH } from '../../../data/privacy';
+import { HIDE_SWITCH, LEVEL_WORD, newlyPublic, REACH, showcaseLevelText } from '../../../data/privacy';
 import { NfcSticker } from '../../../components/showcase/NfcSticker';
 import { lookupAddress, type AddressLookup, type Coords } from '../../../data/location';
 import { useStore } from '../../../data/store';
@@ -638,7 +638,7 @@ function EditShowcase() {
         <FieldGroup heading label="Zum Folgen einladen">
           {/* „Link zum Folgen“ statt „Einladungslink“: Wer folgt, ist kein Gruppenmitglied, der Link der Gruppe holt dagegen
               in die Gruppe. Früher „Gäste“, seit „Folgen auf Anfrage“ (Daria, 2026-12-01) heißen sie Follower:innen. */}
-          <Notice message={showcase.visibility === 'hidden' ? 'Konspirativ: Niemand findet Dein Schaufenster. Nur Deine Gruppe und Menschen, die Ihr einladet, sehen es.' : 'Etwas exklusiver: Name, Logo und Kurztext sehen alle in KiezCoins. Adresse, Angaben, Posts und Termine sehen nur Deine Gruppe und Deine Follower:innen.'} />
+          <Notice message={`${t(LEVEL_WORD[showcase.visibility])}: ${showcaseLevelText(showcase.visibility, allGroups.find((g) => g.id === showcase.groupId)?.name ?? showcase.name, t)}`} />
           <CopyField label="Link zum Folgen" value={link} />
           <CopyField label="Code" value={showcase.inviteCode} />
           <Button

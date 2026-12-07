@@ -24,6 +24,7 @@ import { loadOwnProfile } from '../../data/remote';
 import { createShowcase, currentOwnShowcaseOf, handleFromShowcase, hasDigitalCard, myShowcases, showcasePublicLink, type Showcase } from '../../data/showcase';
 import { useStore } from '../../data/store';
 import { t } from '../../data/texts';
+import { LEVEL_WORD, showcaseLevelText } from '../../data/privacy';
 import { supabase } from '../../lib/supabase';
 import { themed, color, radius, space, text } from '../../theme/tokens';
 import { useDesktop, usePageGutter } from '../../theme/layout';
@@ -516,19 +517,18 @@ function useClosedHint(key: string): [boolean | undefined, () => void] {
  * Sichtbarkeit, erklärt die Krabbe die neue Lage wieder.
  */
 function ShowcaseHints({ showcase: s }: { showcase: Showcase }) {
-  const status = !s.switches.online ? 'offline' : s.visibility === 'public' ? 'public' : s.visibility === 'hidden' ? 'hidden' : 'invited';
-  const [statusClosed, closeStatus] = useClosedHint(`schaufenster-hinweis-${s.id}-${status}`);
+  const status = !s.switches.online ? 'offline' : s.visibility;
+  const { allGroups } = useStore();
+  const groupName = allGroups.find((g) => g.id === s.groupId)?.name ?? s.name;
+  const [statusClosed, closeStatus] = useClosedHint(`schaufenster-hinweis-${s.id}-${status === 'invite' ? 'invited' : status}`);
   if (statusClosed !== false) return null;
   return (
     <Notice
       message={
         status === 'offline'
           ? 'Hier pflegst Du Deine Seite. Sie ist gerade offline, deshalb sieht nur Deine Gruppe, was Du postest.'
-          : status === 'public'
-            ? 'Hier pflegst Du Deine Seite. Sie ist „Demokratisch“, deshalb sehen alle im Web und in der KiezCoins App, was Du postest.'
-            : status === 'hidden'
-              ? 'Hier pflegst Du Deine Seite. Sie ist „Konspirativ“: Niemand findet sie, nur Deine Gruppe und Eingeladene sehen sie.'
-              : 'Hier pflegst Du Deine Seite. Sie ist „Etwas exklusiver“: Name, Logo und Kurztext sehen alle in KiezCoins, alles andere nur Deine Gruppe und Deine Follower:innen.'
+          : // Stufe mit ihrem Wort, Erklärung aus data/privacy.ts mit dem Namen der Gruppe (Daria, 07.12.2026)
+            t('Hier pflegst Du Deine Seite. Sie steht auf „{level}“.', { level: t(LEVEL_WORD[status]) }) + ' ' + showcaseLevelText(status, groupName, t)
       }
       onClose={closeStatus}
     />
