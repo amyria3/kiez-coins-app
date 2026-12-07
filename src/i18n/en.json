@@ -2129,5 +2129,15 @@
   "Nur für Mitglieder der Gruppe {name} sichtbar": "Visible only to members of the group {name}",
   "Gerade nur für Mitglieder der Gruppe {name} sichtbar": "Currently visible only to members of the group {name}",
   "Für Mitglieder der Gruppe {name} und angenommene Follower des Schaufensters sichtbar": "Visible to members of the group {name} and accepted followers of the showcase",
-  "Für Mitglieder der Gruppe {name} und eingeladene Follower des Schaufensters sichtbar": "Visible to members of the group {name} and invited followers of the showcase"
+  "Für Mitglieder der Gruppe {name} und eingeladene Follower des Schaufensters sichtbar": "Visible to members of the group {name} and invited followers of the showcase",
+  "Sichtbar für alle und von überall, auch im Web": "Visible to everyone, from anywhere, also on the web",
+  "Sichtbar für alle, die Deine Digitale Visitenkarte öffnen": "Visible to everyone who opens your digital business card",
+  "Sichtbar nur für Mitglieder der Gruppe {name}": "Visible only to members of the group {name}",
+  "Sichtbar nur für Mitglieder der Gruppe {name} und über den Link zur Digitalen Visitenkarte": "Visible only to members of the group {name} and via the link to the digital business card",
+  "Sichtbar nur über den Link zur Digitalen Visitenkarte, 24 Std. gültig": "Visible only via the link to the digital business card, valid for 24 hours",
+  "Sichtbar nur für die Gründer:in von {name} und über den Link zur Digitalen Visitenkarte": "Visible only to the founder of {name} and via the link to the digital business card",
+  "Gerade sichtbar nur für Mitglieder der Gruppe {name}": "Currently visible only to members of the group {name}",
+  "Sichtbar für alle in KiezCoins, nicht im Web": "Visible to everyone in KiezCoins, not on the web",
+  "Sichtbar für Mitglieder der Gruppe {name} und angenommene Follower des Schaufensters": "Visible to members of the group {name} and accepted followers of the showcase",
+  "Sichtbar für Mitglieder der Gruppe {name} und eingeladene Follower des Schaufensters": "Visible to members of the group {name} and invited followers of the showcase"
 }

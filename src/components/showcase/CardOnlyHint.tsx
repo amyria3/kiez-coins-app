@@ -87,7 +87,7 @@ export function CardOnlyHint({
       {open && !hideLabel ? (
         <>
           <SwitchRow
-            label="Für alle sichtbar, auch im Web"
+            label="Sichtbar für alle und von überall, auch im Web"
             value={!cardOnly}
             onValueChange={(on) => {
               if (!on) {
