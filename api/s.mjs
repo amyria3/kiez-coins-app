@@ -1088,6 +1088,24 @@ async function kartenlink(url, request, roh) {
   });
 }
 
+/**
+ * Darf die Seite in den Suchindex? Erst wenn sie 30 Tage ohne Unterbrechung öffentlich steht (Daria, 07.12.2026,
+ * Migration 20261207000200_erst_nach_30_tagen): Was nur kurz öffentlich war, gerät nie in eine Suchmaschine. Fehlt
+ * die Funktion oder antwortet die Datenbank nicht, gilt „nein“.
+ */
+async function indexErlaubt(art, slug) {
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/public_index_erlaubt`, {
+      method: 'POST',
+      headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_art: art, p_slug: slug }),
+    });
+    return res.ok && (await res.json()) === true;
+  } catch {
+    return false;
+  }
+}
+
 // Gefundene Karte ohne Schlüssel (Migration 20261202000800): ohne ausgeblendete Angaben, sonst null
 async function ladeOffeneKarte(slug) {
   try {
@@ -1106,27 +1124,27 @@ async function ladeOffeneKarte(slug) {
 /**
  * Öffentliche Seite der Visitenkarte: kiezcoins.de/karte/<kurzname> (Daria, 02.12.2026, Regel-Doc V11: „über Google
  * auffindbar“). Menschen gehen zur Karte in der Web-App (karte/[slug]). Suchmaschinen bekommen eine schlichte Seite mit
- * Name, Rolle und den Angaben, die nicht ausgeblendet sind (V11a), ohne Weiterleitung, damit sie sie aufnehmen.
+ * Name, Rolle, Schaufenster und Links, ohne Weiterleitung. Mail und Telefon stehen hier nie (Daria, 07.12.2026: Daten
+ * der Karte dürfen nicht ins Netz abfließen), auch nicht im JSON-LD. „index“ erst nach 30 Tagen öffentlich.
  */
 async function offeneKarte(url, request, roh) {
   const slug = (roh ?? '').toLowerCase();
   if (!/^[a-z0-9-]{2,60}$/.test(slug)) return weiterZu(url, '/');
   const app = `${APP_URL}/karte/${slug}`;
   if (!BOT.test(request.headers.get('user-agent') ?? '')) return weiterZu(url, app);
-  const c = await ladeOffeneKarte(slug);
+  const [c, imIndex] = await Promise.all([ladeOffeneKarte(slug), indexErlaubt('karte', slug)]);
   if (!c) return new Response('Diese Karte gibt es nicht mehr.', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
   const adresse = `${SITE}/karte/${slug}`;
   const titel = c.showcase_name ? `${c.name} · ${c.showcase_name}` : c.name;
   const text = [c.role, c.showcase_name ? `Digitale Visitenkarte bei ${c.showcase_name}` : 'Digitale Visitenkarte'].filter(Boolean).join(' · ');
-  const zeile = (k, v) => (v ? `<p><span>${esc(k)}</span> ${v}</p>` : '');
   const links = (Array.isArray(c.links) ? c.links : []).filter((l) => /^https?:\/\//.test(l));
-  const ld = { '@context': 'https://schema.org', '@type': 'Person', name: c.name, url: adresse, ...(c.role ? { jobTitle: c.role } : {}), ...(c.email ? { email: c.email } : {}), ...(c.phone ? { telephone: c.phone } : {}), ...(links.length ? { sameAs: links } : {}), ...(c.showcase_name ? { worksFor: { '@type': 'Organization', name: c.showcase_name, ...(c.showcase_slug ? { url: `${SITE}/s/${c.showcase_slug}` } : {}) } } : {}) };
+  const ld = { '@context': 'https://schema.org', '@type': 'Person', name: c.name, url: adresse, ...(c.role ? { jobTitle: c.role } : {}), ...(links.length ? { sameAs: links } : {}), ...(c.showcase_name ? { worksFor: { '@type': 'Organization', name: c.showcase_name, ...(c.showcase_slug ? { url: `${SITE}/s/${c.showcase_slug}` } : {}) } } : {}) };
   const html = `<!doctype html>
 <html lang="de">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="index, follow">
+<meta name="robots" content="${imIndex ? 'index, follow' : 'noindex, nofollow'}">
 <title>${esc(`${titel} – KiezCoins`)}</title>
 <meta name="description" content="${esc(text)}">
 <link rel="canonical" href="${esc(adresse)}">
@@ -1146,14 +1164,18 @@ main { max-width: 420px; margin: 0 auto; display: grid; gap: 8px; } h1 { margin:
   <h1>${esc(c.name)}</h1>
   ${c.role ? `<p>${esc(c.role)}</p>` : ''}
   ${c.showcase_name && c.showcase_slug ? `<p><a href="${esc(`${SITE}/s/${c.showcase_slug}`)}">${esc(c.showcase_name)}</a></p>` : ''}
-  ${zeile('Mail', c.email ? `<a href="mailto:${esc(c.email)}">${esc(c.email)}</a>` : '')}
-  ${zeile('Telefon', c.phone ? `<a href="tel:${esc(c.phone.replace(/[^+0-9]/g, ''))}">${esc(c.phone)}</a>` : '')}
   ${links.map((l) => `<p><a href="${esc(l)}" rel="noopener">${esc(l.replace(/^https?:\/\//, ''))}</a></p>`).join('\n  ')}
   <p><a href="${esc(app)}">Digitale Visitenkarte öffnen</a></p>
 </main>
 </body>
 </html>`;
-  return new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=0, s-maxage=600' } });
+  return new Response(html, {
+    headers: {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 'public, max-age=0, s-maxage=600',
+      ...(imIndex ? {} : { 'X-Robots-Tag': 'noindex, nofollow' }),
+    },
+  });
 }
 
 /**
@@ -1245,13 +1267,15 @@ export async function GET(request) {
       headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=0, s-maxage=60' },
     });
   }
+  // „Bei Google finden lassen“ an und seit 30 Tagen öffentlich (Migration 20261207000200)
+  const imIndex = !!s && s.search_listing !== false && (await indexErlaubt('schaufenster', s.slug));
   const vorlage = await fetch(new URL('/teilen-vorlage', url.origin));
   if (!vorlage.ok) return new Response('Vorlage fehlt', { status: 500 });
   const seite = (await vorlage.text())
     // Öffentliche Schaufenster dürfen in Suchmaschinen erscheinen; die Vorlage sperrt das sonst (geteilte Posts, 404)
     .replace('<meta name="robots" content="noindex">', () =>
-      // „Bei Google finden lassen“ aus (search_listing, Migration 20261123000200): auch die Seite selbst „noindex“
-      s && s.search_listing !== false ? '<meta name="robots" content="index, follow, max-image-preview:large">' : '<meta name="robots" content="noindex">',
+      // „Bei Google finden lassen“ aus (search_listing) oder noch keine 30 Tage öffentlich: „noindex“
+      imIndex ? '<meta name="robots" content="index, follow, max-image-preview:large">' : '<meta name="robots" content="noindex">',
     )
     .replace('<!--KOPF-->', () => kopf(s, `${SITE}/s/${slug}`))
     .replace('<!--POST-->', () =>
@@ -1268,6 +1292,7 @@ export async function GET(request) {
       'Content-Type': 'text/html; charset=utf-8',
       // Kurz zwischenspeichern; Herzen lädt die Seite beim Tippen frisch
       'Cache-Control': 'public, max-age=0, s-maxage=60',
+      ...(imIndex ? {} : { 'X-Robots-Tag': 'noindex' }),
     },
   });
 }
