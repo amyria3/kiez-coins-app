@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { FEED_INSET } from '../theme/layout';
 import { AppState, StyleSheet, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
@@ -7,6 +6,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { CHAT_GAP_SAME, Notice } from './Content';
 
 import { themed, color, radius, space, text } from '../theme/tokens';
+import { FEED_INSET } from '../theme/layout';
 
 /**
  * Hinweis unter dem Umschalter „Privat / Gruppe / Kiez“ (UX-Audit, Daria, 27.10.2026): wer sieht, was Du hier postest.
