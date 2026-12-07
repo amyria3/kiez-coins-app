@@ -1289,6 +1289,11 @@ export async function GET(request) {
     if (r?.card) return weiterZu(url, `/k/${key}${via ? '?via=karte' : ''}`);
     return new Response(null, { status: 302, headers: { Location: `/s/${s.slug}`, 'Cache-Control': 'no-store' } });
   }
+  // „Etwas exklusiver“: Das Schaufenster bleibt Fremden verborgen, die Karte mit Schlüssel aber nicht (Daria,
+  // 07.12.2026). Die App prüft den Schlüssel (showcase_card_by_key); ohne gültigen zeigt sie nichts.
+  if (ansicht && !s && key && SLUG.test(slug)) {
+    return new Response(null, { status: 302, headers: { Location: appVisitenkarte(slug, { via, von, team, key }), 'Cache-Control': 'no-store' } });
+  }
   if (ansicht && s) {
     const ziel = appVisitenkarte(s.slug, { via, von, team, key });
     if (!bot) {

@@ -421,6 +421,14 @@ export async function loadPublicShowcase(slug: string, key?: string): Promise<Sh
     if (res.error) return null;
     data = res.data;
   }
+  // „Etwas exklusiver“: Fremde sehen das Schaufenster nicht, mit gültigem Schlüssel aber seine Karte (Migration
+  // 20261207000500_karte_bei_etwas_exklusiver)
+  const cardKey = cleanCardKey(key);
+  if (!data && cardKey) {
+    const res = await supabase.rpc('showcase_card_by_key', { p_slug: slug, p_key: cardKey });
+    if (res.error) return null;
+    data = res.data;
+  }
   if (!data) return null;
   const r = data as Omit<Row, 'group_id' | 'visibility' | 'plan_until'> &
     Pick<DetailsRow, 'services' | 'website' | 'links' | 'opening_hours' | 'imprint'> & { address: string | null; email: string | null; phone?: string | null; contact_mail?: boolean; card_enabled?: boolean };
@@ -546,13 +554,18 @@ export const cardShowcaseOf = (list: Showcase[] | null): Showcase | null => list
  * eingeschalteter Karte (Funktionen › „Digitale Visitenkarte“, 2026-12-01). Eine Stelle für Pille, Verwaltung,
  * Schnellzugriff und NFC-Sticker.
  */
-export const hasDigitalCard = (s: Showcase): boolean => s.visibility === 'public' && s.switches.online && s.switches.karte !== false;
+/**
+ * Gibt es die Digitale Visitenkarte des Schaufensters? Bei „Demokratisch“ und „Etwas exklusiver“, nie bei
+ * „Konspirativ“ (Regel-Doc S12; Daria, 07.12.2026: Link und QR zeigen bei „Etwas exklusiver“ 24 Std. alles).
+ */
+export const cardVisibility = (v: Showcase['visibility']): boolean => v === 'public' || v === 'invite';
+export const hasDigitalCard = (s: Showcase): boolean => cardVisibility(s.visibility) && s.switches.online && s.switches.karte !== false;
 /**
  * Lässt sich diese Karte weitergeben? Eine Personenkarte hängt nicht am Schalter der Karte des Schaufensters (Regel-Doc
  * O5, 02.12.2026: der Schalter gilt nur für dessen eigene Karte), nur daran, dass ihr Rahmen öffentlich und online ist.
  */
 export const cardShareable = (s: Showcase): boolean =>
-  s.standalone ? true : s.person ? s.visibility === 'public' && s.switches.online : hasDigitalCard(s);
+  s.standalone ? true : s.person ? cardVisibility(s.visibility) && s.switches.online : hasDigitalCard(s);
 
 /** Digitale Visitenkarte an oder aus (nur Gründer:in); false bei einem Fehler */
 export async function setShowcaseCard(id: string, on: boolean): Promise<boolean> {

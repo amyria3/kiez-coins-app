@@ -90,9 +90,9 @@ drop trigger if exists team_cards_public_since on public.team_cards;
 create trigger team_cards_public_since before insert or update of enabled, links, hidden_links on public.team_cards
   for each row execute function public.team_cards_public_since();
 
--- Heute bei null beginnen: der Trigger füllt die Uhren
-update public.showcases set index_since = '{}'::jsonb;
-update public.team_cards set index_since = '{}'::jsonb;
+-- Heute bei null beginnen: Die Spalte im SET weckt den Trigger, der die Uhren füllt (public_since bleibt)
+update public.showcases set index_since = '{}'::jsonb, visibility = visibility;
+update public.team_cards set index_since = '{}'::jsonb, enabled = enabled;
 
 -- Seite im Index: Stufe 30 Tage und „Bei Google finden lassen“ 30 Tage
 create or replace function public.public_index_erlaubt(p_art text, p_slug text)
