@@ -18,7 +18,7 @@ import { ImageSlot } from '../../components/showcase/ImageSlot';
 import { SeenBecause } from '../../components/showcase/SeenBecause';
 import { Text } from '../../components/T';
 import { PHONE_PATTERN } from '../../data/digitalCard.mjs';
-import { loadShowcase, useMyShowcases, type Showcase, type TeamCardPerson } from '../../data/showcase';
+import { cardVisibility, loadShowcase, useMyShowcases, type Showcase, type TeamCardPerson } from '../../data/showcase';
 import { useStore } from '../../data/store';
 import { PERSON_LINKS_MAX } from '../../data/teamCard.mjs';
 import { askPublish, CardOnlyHint } from '../../components/showcase/CardOnlyHint';
@@ -135,8 +135,9 @@ export default function OwnCardPage() {
     return frame(<Notice message={t('Du hast schon eine Karte ohne Bezug und eine zu jeder Deiner Gruppen. Ändern kannst Du sie unter „Deine Visitenkarten“.')} />);
   }
   const frameShowcase = showcase ?? null;
-  // Weitergeben lässt sich eine Karte mit Schaufenster nur, solange es öffentlich und online ist (public_team_card)
-  const shareable = !frameShowcase || (frameShowcase.visibility === 'public' && frameShowcase.switches.online);
+  // Weitergeben lässt sich eine Karte mit Schaufenster nur, solange es „Demokratisch“ oder „Etwas exklusiver“ und online
+  // ist (public_team_card)
+  const shareable = !frameShowcase || (cardVisibility(frameShowcase.visibility) && frameShowcase.switches.online);
 
   if (card && !editing) {
     const shown = frameShowcase ? withPerson(frameShowcase, card) : personShell(card);
