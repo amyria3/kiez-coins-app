@@ -22,8 +22,8 @@ import { cardVisibility, loadShowcase, useMyShowcases, type Showcase, type TeamC
 import { useStore } from '../../data/store';
 import { PERSON_LINKS_MAX } from '../../data/teamCard.mjs';
 import { askPublish, CardOnlyHint } from '../../components/showcase/CardOnlyHint';
-import { newlyPublic, REACH } from '../../data/privacy';
-import { deleteCard, loadMyCard, loadMyCards, personShell, savePersonCard, setCardFromShowcase, setPersonCardHidden, withPerson } from '../../data/teamCards';
+import { HIDE_FOR_GROUP, newlyPublic, REACH } from '../../data/privacy';
+import { deleteCard, loadMyCard, loadMyCards, personShell, savePersonCard, setCardFromShowcase, setPersonCardGroupShown, setPersonCardHidden, withPerson } from '../../data/teamCards';
 import { t } from '../../data/texts';
 import type { ImageSource } from '../../data/types';
 import { feedHref } from '../../lib/feedLink';
@@ -190,6 +190,7 @@ export default function OwnCardPage() {
       // Neuer Bezug, neues Formular: „Angaben übernehmen“ gilt je Schaufenster
       key={creating ? `neu-${bezug ?? ''}` : card?.id}
       showcase={frameShowcase}
+      groupLabel={frameShowcase ? (group?.name ?? '') : undefined}
       card={card ?? null}
       userId={currentUserId}
       frame={frame}
@@ -246,6 +247,7 @@ function BezugPicker({ value, options, onChange }: { value: string; options: { k
 
 function CardForm({
   showcase,
+  groupLabel,
   card,
   userId,
   frame,
@@ -255,6 +257,8 @@ function CardForm({
   onDeleted,
 }: {
   showcase: Showcase | null;
+  /** Name der Gruppe bei einer Karte mit Bezug, für „Für Mitglieder der Gruppe ‹Name› ausblenden“ */
+  groupLabel?: string;
   card: TeamCardPerson | null;
   userId: string;
   frame: Frame;
@@ -282,6 +286,8 @@ function CardForm({
   const [photoCrop, setPhotoCrop] = useState<string>();
   // Für die Öffentlichkeit ausgeblendet (Regel-Doc V11b, O4); der Teilen-Link zeigt alles
   const [hidden, setHidden] = useState<('email' | 'phone')[]>(card?.hidden ?? []);
+  // Mit Bezug: ausgeblendet, aber für alle Mitglieder der Gruppe sichtbar (Daria, 07.12.2026); Standard: nicht
+  const [groupShown, setGroupShown] = useState<('email' | 'phone')[]>(card?.groupShown ?? []);
   const [hiddenLinks, setHiddenLinks] = useState<boolean[]>((card?.links.length ? card.links : ['']).map((l) => !!card?.hiddenLinks?.includes(l)));
   const [focusedField, setFocusedField] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -350,7 +356,10 @@ function CardForm({
       const linksHidden = on ? [] : links.map((l, i) => (hiddenLinks[i] ? l.trim() : '')).filter(Boolean);
       const wantHidden = on ? [] : wantHiddenNow;
       const changed = wantHidden.join() !== (saved.hidden ?? []).join() || linksHidden.join() !== (saved.hiddenLinks ?? []).join();
-      onSaved(changed ? await setPersonCardHidden(saved.id, wantHidden, linksHidden) : saved);
+      let next = changed ? await setPersonCardHidden(saved.id, wantHidden, linksHidden) : saved;
+      const wantShown = groupLabel ? groupShown.filter((f) => wantHidden.includes(f)) : [];
+      if (groupLabel && wantShown.join() !== (next.groupShown ?? []).join()) next = await setPersonCardGroupShown(saved.id, wantShown);
+      onSaved(next);
     } catch (error) {
       setFailed((error as Error).message);
     } finally {
@@ -366,7 +375,20 @@ function CardForm({
       <CardOnlyHint
         cardOnly={hidden.includes(field)}
         reach={REACH.card}
-        limitedReach={REACH.shareLink}
+        limitedReach={
+          groupLabel
+            ? t(groupShown.includes(field) ? REACH.shareLinkGroup : REACH.shareLinkFounder, { name: groupLabel })
+            : REACH.shareLink
+        }
+        extra={
+          groupLabel
+            ? {
+                label: t(HIDE_FOR_GROUP, { name: groupLabel }),
+                value: !groupShown.includes(field),
+                onChange: (off) => setGroupShown((all) => (off ? all.filter((f) => f !== field) : [...all.filter((f) => f !== field), field])),
+              }
+            : undefined
+        }
         publicField={field}
         where="card"
         note={note}

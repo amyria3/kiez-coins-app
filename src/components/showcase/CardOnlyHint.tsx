@@ -29,6 +29,7 @@ export function CardOnlyHint({
   where = 'web',
   reveal,
   hideLabel,
+  extra,
   onChange,
 }: {
   cardOnly: boolean;
@@ -46,6 +47,11 @@ export function CardOnlyHint({
    * eingeschaltet heißt ausgeblendet. Nichts davon kommt ins Web, deshalb keine roten Folgen.
    */
   hideLabel?: string;
+  /**
+   * Zweiter Schalter unter einer ausgeblendeten Angabe (Digitale Visitenkarte mit Bezug: „Für Mitglieder der Gruppe
+   * ‹Name› ausblenden“, Daria, 07.12.2026). Steht nur, solange die Angabe ausgeblendet ist.
+   */
+  extra?: { label: string; value: boolean; onChange: (on: boolean) => void };
   onChange: (cardOnly: boolean) => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -74,6 +80,7 @@ export function CardOnlyHint({
       </Text>
       {note ? <Text style={styles.hint}>{note}</Text> : null}
       {open && hideLabel ? <SwitchRow label={hideLabel} value={cardOnly} onValueChange={onChange} /> : null}
+      {open && extra && cardOnly && !confirming ? <SwitchRow label={extra.label} value={extra.value} onValueChange={extra.onChange} /> : null}
       {open && !hideLabel ? (
         <>
           <SwitchRow

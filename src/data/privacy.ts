@@ -49,6 +49,10 @@ export const REACH = {
   groupAndLink: 'Nur für Mitglieder der Gruppe und über den Link zur Digitalen Visitenkarte sichtbar',
   /** Ausgeblendete Angabe einer Personenkarte (O4) */
   shareLink: 'Nur über den Link zur Digitalen Visitenkarte sichtbar',
+  /** Ausgeblendet auf einer Karte mit Bezug, Schalter für die Gruppe an (Daria, 07.12.2026: Gründer:in sieht sie) */
+  shareLinkFounder: 'Nur für die Gründer:in von {name} und über den Link zur Digitalen Visitenkarte sichtbar',
+  /** Ausgeblendet auf einer Karte mit Bezug, Schalter für die Gruppe aus */
+  shareLinkGroup: 'Nur für Mitglieder der Gruppe {name} und über den Link zur Digitalen Visitenkarte sichtbar',
   /** Schaufenster offline: nur die Gruppe sieht etwas */
   offline: 'Gerade nur für Deine Gruppe sichtbar',
   /** „Etwas exklusiver“: Name, Bild und Kurztext */
@@ -64,6 +68,9 @@ export const REACH = {
  * zuschaut, und bedeutet eingeschaltet immer: nur Mitglieder der Gruppe (Daria, 07.12.2026: „Immer immer immer explizit
  * schreiben“). Bei „Demokratisch“ bleibt der Schalter „Für alle sichtbar, auch im Web“.
  */
+/** Schalter je ausgeblendeter Angabe einer Digitalen Visitenkarte mit Bezug (Daria, 07.12.2026), an = wie bisher */
+export const HIDE_FOR_GROUP = 'Für Mitglieder der Gruppe {name} ausblenden';
+
 export const HIDE_SWITCH: Record<'invite' | 'hidden', string> = {
   invite: 'Für angenommene Follower des Schaufensters ausblenden',
   hidden: 'Für eingeladene Follower des Schaufensters ausblenden',
