@@ -114,7 +114,8 @@ export function PrivacyOption({
             s.shown === false || (pending && pending.i !== i) ? null : (
               <View key={s.label} style={styles.confirm}>
                 <SwitchRow
-                  label={s.label}
+                  // Die Frage nennt, was ein Tipp tut (Daria, 07.12.2026, nur bei Privacy-Optionen)
+                  label={`${t(s.label)}. ${t(values[i] ? 'Ausschalten?' : 'Einschalten?')}`}
                   value={values[i]}
                   onValueChange={(v) => {
                     if (s.warning && v === (s.warnAt ?? true)) setPending({ i, value: v });
