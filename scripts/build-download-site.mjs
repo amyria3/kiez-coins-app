@@ -584,6 +584,7 @@ ${leute.map((l) => `      <div class="person" tabindex="0"><svg class="ruf" view
       <a href="${P}datenschutz.html">${t('Datenschutz', 'Privacy')}</a>
       <a href="${P}nutzungsbedingungen.html">${t('Nutzungsbedingungen', 'Terms of use')}</a>
       <a href="${P}community-regeln.html">${t('Community-Regeln', 'Community rules')}</a>
+      <a href="/${L === 'de' ? 'de' : 'en'}/faq">${t('Fragen und Antworten', 'Questions and answers')}</a>
       <a href="/co-founder">${t('Co-Founder:in gesucht', 'Co-founder wanted')}</a>
       <a href="https://waldentdeckenberlin.org/voll-der-mist/" rel="noopener">${t('Bildquellen', 'Photo credits')}</a>
     </footer>
@@ -1561,6 +1562,7 @@ ${testenSprachen.map((c) => `<link rel="alternate" hreflang="${c}" href="/${c}/s
     <a href="${pfad(L)}">${t('Start', 'Home')}</a>
     <a href="/impressum">${t('Impressum', 'Legal notice')}</a>
     <a href="/datenschutz">${t('Datenschutz', 'Privacy')}</a>
+    <a href="/${L}/faq">${t('Fragen und Antworten', 'Questions and answers')}</a>
   </footer>
 </section>
 </main>
@@ -1749,6 +1751,122 @@ const legal = (id) => {
   return page(`${doc.title} – KiezCoins`, `${tag('h1', doc.title)}\n${tag('p', `Stand ${LEGAL_STAND}`, ' class="updated"')}\n${intro}\n${sections}\n${cmsScript}`);
 };
 
+// ---------- Unterseite /de/faq und /en/faq: Fragen und Antworten (Daria, 07.12.2026) ----------
+// Texte in scripts/site/faq.mjs; die Abschnitte zur Sichtbarkeit kommen aus src/data/privacy.ts (PRIVACY_FAQ), dem
+// einzigen Wortlaut dazu. Kopf, Überschrift und Fuß wie /support-by-testing. Jede Frage klappt einzeln auf (<details>),
+// wie QuestionHint in der App; was aufklappt, scrollt sich ganz ins Bild. Jede Frage hat eine eigene Adresse (#id).
+const { PRIVACY_FAQ } = await loadTs('src/data/privacy.ts');
+const faqTexte = await import('./site/faq.mjs');
+const faqSprachen = ['de', 'en'];
+const faqFehlend = new Set();
+const faqEn = (de) => {
+  const en = faqTexte.privatheitEn[de];
+  if (en == null) faqFehlend.add(de);
+  return en ?? de;
+};
+// Abschnitte als [Deutsch, Englisch]; die aus privacy.ts bekommen ihr Englisch aus privatheitEn
+const faqAbschnitte = [
+  ...faqTexte.vorher,
+  ...PRIVACY_FAQ.map((s) => ({
+    heading: [s.heading, faqEn(s.heading)],
+    items: s.items.map((i) => ({ q: [i.question, faqEn(i.question)], a: [esc(i.answer), esc(faqEn(i.answer))] })),
+  })),
+  ...faqTexte.nachher,
+];
+const faqId = (s) =>
+  s
+    .toLowerCase()
+    .replace(/[äöüß]/g, (c) => ({ ä: 'ae', ö: 'oe', ü: 'ue', ß: 'ss' })[c])
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+    .replace(/^(.{0,60})-.{2,}$/, (m, kurz) => (m.length > 60 ? kurz : m));
+const faqSeite = (L) => {
+  const t = uebersetzer(L);
+  const n = L === 'de' ? 0 : 1;
+  const titel = t('Fragen und Antworten', 'Questions and answers');
+  const benutzt = new Set();
+  const eindeutig = (s) => {
+    let id = faqId(s);
+    while (benutzt.has(id)) id += '-2';
+    benutzt.add(id);
+    return id;
+  };
+  return `<!doctype html>
+<html lang="${L}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#EDEBE2">
+<title>${esc(titel)} – KiezCoins</title>
+<meta name="description" content="${esc(t('Was KiezCoins ist, was es kostet, wer was sieht und wie Du Deine Angaben schützt.', 'What KiezCoins is, what it costs, who sees what and how you protect your details.'))}">
+<link rel="icon" href="/favicon.png">
+${faqSprachen.map((c) => `<link rel="alternate" hreflang="${c}" href="/${c}/faq">`).join('\n')}
+<link rel="preload" href="/fonts/SpaceGrotesk_400Regular.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="/seite.css?v=${version(seiteCss)}">
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <a class="brand" href="${pfad(L)}" aria-label="${t('KiezCoins, Startseite', 'KiezCoins, home')}">${sized(logoSeite, 48)}<span class="marke" lang="en">The Truly Prosocial App</span></a>
+  <details class="sprachwahl"><summary aria-label="${t('Sprache', 'Language')}: ${sprachen.find((l) => l.code === L).name}">${L.toUpperCase()}</summary><ul>${faqSprachen
+    .map((c) => `<li><a href="/${c}/faq" hreflang="${c}" lang="${c}"${c === L ? ' aria-current="true"' : ''}>${sprachen.find((l) => l.code === c).name}</a></li>`)
+    .join('')}</ul></details>
+</header>
+<main>
+<section class="faq" aria-labelledby="faq-titel">
+  <h2 id="faq-titel">${titel}.</h2>
+  <p>${t('Was Dir hier fehlt, beantworten wir gern per Mail an <a href="mailto:kontakt@kiezcoins.de">kontakt@kiezcoins.de</a>.', 'Anything missing here? We’re happy to answer by email at <a href="mailto:kontakt@kiezcoins.de">kontakt@kiezcoins.de</a>.')}</p>
+${faqAbschnitte
+  .map(
+    (s) => `  <section class="faq-abschnitt" aria-labelledby="faq-${faqId(s.heading[0])}">
+    <h3 id="faq-${faqId(s.heading[0])}">${esc(s.heading[n])}</h3>
+    <div class="faq-liste">
+${s.items
+  .map((i) => `      <details class="faq-frage" id="${eindeutig(i.q[0])}"><summary>${esc(i.q[n])}</summary><p>${i.a[n]}</p></details>`)
+  .join('\n')}
+    </div>
+  </section>`,
+  )
+  .join('\n')}
+  <footer>
+    <a href="${pfad(L)}">${t('Start', 'Home')}</a>
+    <a href="/impressum">${t('Impressum', 'Legal notice')}</a>
+    <a href="/datenschutz">${t('Datenschutz', 'Privacy')}</a>
+    <a href="/nutzungsbedingungen">${t('Nutzungsbedingungen', 'Terms of use')}</a>
+  </footer>
+</section>
+</main>
+</div>
+<script>
+  (function () {
+    var ruhig = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var fragen = [].slice.call(document.querySelectorAll('.faq-frage'));
+    // Was aufklappt, scrollt sich ganz ins Bild (Projektregel); passt die Antwort nicht, steht die Frage oben
+    fragen.forEach(function (d) {
+      d.addEventListener('toggle', function () {
+        if (!d.open || d.dataset.still) { delete d.dataset.still; return; }
+        var r = d.getBoundingClientRect();
+        if (r.bottom > innerHeight - 16 || r.top < 0) d.scrollIntoView({ block: r.height > innerHeight - 32 ? 'start' : 'nearest', behavior: ruhig ? 'auto' : 'smooth' });
+      });
+    });
+    // Link auf eine Frage (#id) öffnet sie
+    function ausAdresse() {
+      var d = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+      if (d && d.classList.contains('faq-frage')) { d.dataset.still = '1'; d.open = true; d.scrollIntoView({ block: 'start' }); }
+    }
+    ausAdresse();
+    addEventListener('hashchange', ausAdresse);
+    // Sprachwahl schließt bei Klick daneben und mit Escape, wie auf der Startseite
+    var sprache = document.querySelector('.sprachwahl');
+    document.addEventListener('click', function (e) { if (sprache.open && !sprache.contains(e.target)) sprache.open = false; });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && sprache.open) { sprache.open = false; sprache.querySelector('summary').focus(); } });
+  })();
+</script>
+</body>
+</html>
+`;
+};
+
 // ---------- Unterseite /co-founder: Stellenanzeige Co-Founder:in (Daria, 03.11.2026) ----------
 const { coFounder } = await import('./site/co-founder.mjs');
 const coFounderTeil = (L) => {
@@ -1907,6 +2025,11 @@ for (const L of testenSprachen) {
   mkdirSync(join(out, L), { recursive: true });
   writeFileSync(join(out, L, 'support-by-testing.html'), testenSeite(L));
 }
+for (const L of faqSprachen) {
+  mkdirSync(join(out, L), { recursive: true });
+  writeFileSync(join(out, L, 'faq.html'), faqSeite(L));
+}
+if (faqFehlend.size) console.warn(`FAQ: ${faqFehlend.size} Texte aus src/data/privacy.ts ohne englische Fassung (scripts/site/faq.mjs, privatheitEn):\n${[...faqFehlend].join('\n')}`);
 if (katerSvg) writeFileSync(join(out, 'kater.html'), katerSeite);
 // Eigene 404-Seite für unbekannte Adressen.
 writeFileSync(
@@ -1989,7 +2112,8 @@ writeFileSync(
     {
       cleanUrls: true,
       // Alte deutsche Pfade der Web-App auf die englischen (Daria, 30.10.2026). Geteilte Einladungslinks bleiben gültig.
-      redirects: JSON.parse(readFileSync(join(root, 'vercel.json'), 'utf8')).redirects ?? [],
+      // /faq ohne Sprache führt zur deutschen Fassung
+      redirects: [...(JSON.parse(readFileSync(join(root, 'vercel.json'), 'utf8')).redirects ?? []), { source: '/faq', destination: '/de/faq', permanent: false }],
       rewrites: [
         { source: '/einladung/:code', destination: '/einladung' },
         { source: '/c/:id', destination: '/api/c?id=:id' },
