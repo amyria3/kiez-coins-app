@@ -392,7 +392,7 @@ function EditShowcase() {
           ),
           onFocus: () => setFocusedField(field),
         }
-      : { helperText: note ? `${reach.contact}. ${note}` : reach.contact };
+      : { helperText: note ? `${note}\n${reach.contact}` : reach.contact };
   const linkHint = (i: number) =>
     choice
       ? {
@@ -548,7 +548,13 @@ function EditShowcase() {
           onChangeText={set('openingHours')}
           maxLength={400}
           placeholder="Mo–Fr 9–18 Uhr"
-          helperText={`${reach.contact}. ${t('Je Zeile Tage und Uhrzeit, zum Beispiel „Sa 10–14 Uhr“. So übernimmt Google die Zeiten.')}`}
+          // Sichtbarkeit als letzter Abschnitt auf eigener Zeile (Daria, 07.12.2026). Suchmaschinen lesen die Zeiten nur
+          // bei „Demokratisch“, nur dort steht der Satz dazu.
+          helperText={`${
+            showcase.visibility === 'public'
+              ? t('Je Zeile Tage und Uhrzeit, zum Beispiel „Sa 10–14 Uhr“. So übernehmen Google und andere Suchmaschinen die Zeiten.')
+              : t('Je Zeile Tage und Uhrzeit, zum Beispiel „Sa 10–14 Uhr“.')
+          }\n${reach.contact}`}
         />
         <View ref={imprintRef} collapsable={false}>
           <TextField label="Impressum" multiline value={form.imprint} onChangeText={set('imprint')} maxLength={1000} helperText={reach.contact} />
