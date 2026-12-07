@@ -44,7 +44,7 @@ export const vorher = [
         // src/data/auth.tsx: signInWithOtp, Code per Mail; Startseite: „ohne ein Konto“ ausprobieren
         q: ['Wie melde ich mich an?', 'How do I sign in?'],
         a: [
-          'Mit Deiner E-Mail-Adresse. KiezCoins schickt Dir einen Code, den gibst Du in der App ein. Ein Passwort brauchst Du nicht. Im Browser kannst Du KiezCoins auch ohne Konto ausprobieren.',
+          'Mit Deiner E-Mail-Adresse. KiezCoins schickt Dir einen Code, den gibst Du in der App ein. Du brauchst kein Passwort. Im Browser kannst Du KiezCoins auch ohne Konto ausprobieren.',
           'With your email address. KiezCoins sends you a code, which you enter in the app. You don’t need a password. In the browser, you can also try KiezCoins without an account.',
         ],
       },
@@ -125,8 +125,8 @@ export const nachher = [
       {
         q: ['Wie erreiche ich Euch?', 'How do I reach you?'],
         a: [
-          'Per Mail an <a href="mailto:kontakt@kiezcoins.de">kontakt@kiezcoins.de</a>. Fehler, Ideen und Fragen, die hier fehlen, lesen wir gern.',
-          'By email at <a href="mailto:kontakt@kiezcoins.de">kontakt@kiezcoins.de</a>. We’re happy to read about bugs, ideas and questions missing here.',
+          'Per Mail an <a href="mailto:kontakt@kiezcoins.de">kontakt@kiezcoins.de</a>. Schreib uns gern, wenn Dir ein Fehler auffällt, Du eine Idee hast oder hier eine Frage fehlt.',
+          'By email at <a href="mailto:kontakt@kiezcoins.de">kontakt@kiezcoins.de</a>. Write to us if you notice a bug, have an idea or a question is missing here.',
         ],
       },
     ],
@@ -144,20 +144,20 @@ export const privatheitEn = {
     'Everyone sees your posts and events, in the app and on your page on the web. Search engines may include the page. The level “Democratic” exists only for showcases, not for groups.',
 
   'Was bedeutet „Etwas exklusiver“ für die Sichtbarkeit eines Schaufensters und einer Gruppe?': 'What does “A bit more exclusive” mean for the visibility of a showcase and of a group?',
-  'Schaufenster: Name, Logo und Kurztext sehen alle in KiezCoins. Folgen geht auf Anfrage. Adresse, Angaben, Posts und Termine sehen nur Mitglieder der Gruppe und angenommene Follower des Schaufensters. Gruppe: Name, Motto und Zahl der Mitglieder sehen alle in KiezCoins. Beitreten geht auf Anfrage, Du nimmst an oder lehnst ab. Mit Code, Link oder Einladung geht es ohne Anfrage. Mitglieder können ihre Visitenkarte mit der Gruppe verbinden.':
-    'Showcase: everyone in KiezCoins sees the name, logo and short text. Following works on request. Only members of the group and accepted followers of the showcase see the address, details, posts and events. Group: everyone in KiezCoins sees the name, motto and number of members. Joining works on request, and you accept or decline. With a code, link or invitation, no request is needed. Members can connect their Digital Business Card to the group.',
+  'Schaufenster: Alle in KiezCoins sehen Name, Logo und Kurztext. Wer folgen möchte, stellt eine Anfrage. Nur Mitglieder der Gruppe und angenommene Follower des Schaufensters sehen Adresse, Angaben, Posts und Termine. Gruppe: Alle in KiezCoins sehen Name, Motto und Zahl der Mitglieder. Wer beitreten möchte, stellt eine Anfrage, und Du nimmst sie an oder lehnst sie ab. Mit Code, Link oder Einladung tritt man ohne Anfrage bei. Mitglieder können ihre Digitale Visitenkarte mit der Gruppe verbinden.':
+    'Showcase: Everyone in KiezCoins sees the name, logo and short text. Anyone who wants to follow sends a request. Only members of the group and accepted followers of the showcase see the address, details, posts and events. Group: Everyone in KiezCoins sees the name, motto and number of members. Anyone who wants to join sends a request, and you accept or decline it. With a code, link or invitation, people join without a request. Members can connect their Digital Business Card to the group.',
 
   'Was bedeutet „Konspirativ“ für die Sichtbarkeit eines Schaufensters und einer Gruppe?': 'What does “Conspiratorial” mean for the visibility of a showcase and of a group?',
-  'Schaufenster: Niemand findet Dein Schaufenster. Nur Mitglieder der Gruppe und eingeladene Follower des Schaufensters sehen es. Gruppe: Nur die Mitglieder sehen die Gruppe. Beitreten geht mit Code, Link, QR-Code oder Einladung. Jede neue Gruppe startet konspirativ.':
-    'Showcase: nobody finds your showcase. Only members of the group and invited followers of the showcase see it. Group: only the members see the group. Joining works with a code, link, QR code or invitation. Every new group starts as “Conspiratorial”.',
+  'Schaufenster: Niemand findet Dein Schaufenster. Nur Mitglieder der Gruppe und eingeladene Follower des Schaufensters sehen es. Gruppe: Nur die Mitglieder sehen die Gruppe. Neue Mitglieder treten mit Code, Link, QR-Code oder Einladung bei. Jede neue Gruppe startet konspirativ.':
+    'Showcase: Nobody finds your showcase. Only members of the group and invited followers of the showcase see it. Group: Only the members see the group. New members join with a code, link, QR code or invitation. Every new group starts as “Conspiratorial”.',
 
   'Warum hat eine Digitale Visitenkarte keine Stufe?': 'Why doesn’t a Digital Business Card have a level?',
   'Eine Digitale Visitenkarte zeigt Dich nach außen, deshalb ist sie immer „Öffentlich“. Alle finden Deine Digitale Visitenkarte, in KiezCoins und im Web, nach 30 Tagen auch über Google und andere Suchmaschinen, dort ohne Mail und Telefon. Angaben, die Du ausblendest, sieht nur, wer über den Link zur Digitalen Visitenkarte kommt: QR-Code, Link oder Mail.':
     'A Digital Business Card presents you to the outside world, so it is always “Public”. Everyone finds your Digital Business Card, in KiezCoins and on the web, and after 30 days also via Google and other search engines, there without email and phone. Details you hide are seen only by people who arrive via the link to the Digital Business Card: QR code, link or email.',
 
   'Wer sieht Angaben, die ich ausblende?': 'Who sees details I hide?',
-  'Im Schaufenster sehen sie auf jeder Stufe nur Mitglieder der Gruppe, keine Follower des Schaufensters. Auf einer Digitalen Visitenkarte sieht sie, wer über den Link zur Digitalen Visitenkarte kommt, bei einer Digitalen Visitenkarte mit Bezug auch die Gründer:in der Gruppe und, wenn Du es einschaltest, alle Mitglieder der Gruppe.':
-    'In a showcase, on every level, only members of the group see them, no followers of the showcase. On a Digital Business Card, they are seen by people who arrive via the link to the Digital Business Card; on a Digital Business Card connected to a group, also by the founder of the group and, if you switch it on, by all members of the group.',
+  'Im Schaufenster sehen auf jeder Stufe nur Mitglieder der Gruppe die ausgeblendeten Angaben. Follower des Schaufensters sehen sie nicht. Auf einer Digitalen Visitenkarte sieht sie, wer über den Link zur Digitalen Visitenkarte kommt. Ist die Digitale Visitenkarte mit einer Gruppe verbunden, sieht sie auch die Gründer:in der Gruppe und, wenn Du es einschaltest, alle Mitglieder der Gruppe.':
+    'In a showcase, on every level, only members of the group see hidden details. Followers of the showcase don’t see them. On a Digital Business Card, they are seen by anyone who arrives via the link to the Digital Business Card. If the Digital Business Card is connected to a group, the founder of the group sees them too and, if you switch it on, all members of the group.',
 
   'Warum sehe ich Angaben, die ausgeblendet sind?': 'Why can I see details that are hidden?',
   'Weil Du berechtigt bist. Der Hinweis darunter nennt Deine Rolle: Eigentümer:in der Digitalen Visitenkarte, Gründer:in, im Team oder Mitglied der Gruppe. Alle anderen sehen diese Angaben nicht.':
@@ -168,11 +168,11 @@ export const privatheitEn = {
     'The team are the members of the group whom the founder has chosen to post. The team is not the whole group.',
 
   'Was bedeutet „Privat“ für die Sichtbarkeit eines Posts?': 'What does “Private” mean for the visibility of a post?',
-  'Privat heißt immer: nur Dein eigener Feed. Einen privaten Post siehst nur Du.': 'Private always means: only your own feed. Only you see a private post.',
+  'Privat heißt immer: nur Dein eigener Feed. Nur Du siehst einen privaten Post.': 'Private always means: only your own feed. Only you see a private post.',
 
   'Finden Suchmaschinen meine Adresse, E-Mail-Adresse oder Telefonnummer?': 'Do search engines find my address, email address or phone number?',
-  'Von Digitalen Visitenkarten nie: Google und andere Suchmaschinen sehen dort nur Namen, Rolle und Links. KI-Dienste wie Gemini oder ChatGPT und andere Programme, die Seiten wie ein Mensch lesen, sehen dagegen alles, was öffentlich steht, sofort. Vom Schaufenster bei „Demokratisch“ mit „Bei Google und anderen Suchmaschinen finden lassen“, aber erst, wenn es 30 Tage ohne Unterbrechung öffentlich steht. Wird eine Angabe neu öffentlich, beginnen die 30 Tage von vorn. Bevor eine dieser Angaben öffentlich wird, fragt KiezCoins nach.':
-    'From Digital Business Cards, never: Google and other search engines only see the name, role and links there. AI services like Gemini or ChatGPT and other programs that read pages like a person, on the other hand, see everything that is public, straight away. From a showcase on “Democratic” with “Let Google and other search engines find it”, but only once it has been public for 30 days without a break. If a detail becomes public again, the 30 days start over. Before any of these details becomes public, KiezCoins asks you first.',
+  'Auf Digitalen Visitenkarten nie. Google und andere Suchmaschinen sehen dort nur Namen, Rolle und Links. KI-Dienste wie Gemini oder ChatGPT und andere Programme, die Seiten wie ein Mensch lesen, sehen dagegen sofort alles, was öffentlich steht. Auf einem Schaufenster finden Suchmaschinen diese Angaben nur, wenn es auf „Demokratisch“ steht und „Bei Google und anderen Suchmaschinen finden lassen“ eingeschaltet ist, und erst, wenn das Schaufenster 30 Tage ohne Unterbrechung öffentlich war. Wird eine Angabe neu öffentlich, beginnen die 30 Tage von vorn. Bevor eine dieser Angaben öffentlich wird, fragt KiezCoins nach.':
+    'Never on Digital Business Cards. Google and other search engines only see the name, role and links there. AI services like Gemini or ChatGPT and other programs that read pages like a person, on the other hand, see everything that is public straight away. On a showcase, search engines only find these details if it is set to “Democratic” and “Let Google and other search engines find it” is switched on, and only once the showcase has been public for 30 days without a break. If a detail becomes public again, the 30 days start over. Before any of these details becomes public, KiezCoins asks you first.',
 
   'Wie bekomme ich eine Angabe wieder aus dem Netz?': 'How do I get a detail off the web again?',
   'Blende sie aus oder lösche sie. KiezCoins nimmt sie sofort von der Seite. Suchmaschinen merken das erst bei ihrem nächsten Besuch, das dauert Tage bis Wochen. Bis dahin zeigen sie die alte Angabe.':
