@@ -1834,7 +1834,7 @@ ${faqSprachen.map((c) => `<link rel="alternate" hreflang="${c}" href="/${c}/faq"
 <main>
 <section class="faq" aria-labelledby="faq-titel">
   <h2 id="faq-titel">${titel}.</h2>
-  <p>${t('Was Dir hier fehlt, beantworten wir gern per Mail an <a href="mailto:kontakt@kiezcoins.de">kontakt@kiezcoins.de</a>.', 'Anything missing here? We’re happy to answer by email at <a href="mailto:kontakt@kiezcoins.de">kontakt@kiezcoins.de</a>.')}</p>
+  <p>${t('Fehlt Dir hier eine Frage? Schreib uns an <a href="mailto:kontakt@kiezcoins.de">kontakt@kiezcoins.de</a>.', 'Is a question missing here? Write to us at <a href="mailto:kontakt@kiezcoins.de">kontakt@kiezcoins.de</a>.')}</p>
 ${faqAbschnitte
   .map(
     (s) => `  <section class="faq-abschnitt" aria-labelledby="faq-${faqId(s.heading[0])}">
