@@ -26,6 +26,15 @@ export const SHOWCASE_LEVEL_TEXT: Record<'public' | 'invite' | 'hidden', string>
   hidden: 'Niemand findet Dein Schaufenster. Nur Mitglieder der Gruppe und eingeladene Follower des Schaufensters sehen es.',
 };
 
+/**
+ * Erklärsatz je Stufe für ein bestimmtes Schaufenster, mit dem Namen der Gruppe (Daria, 07.12.2026: „Ja immer mit
+ * Namen“). Für die Hinweise auf der Schaufensterseite und unter „Schaufenster bearbeiten“; das FAQ nimmt den Satz ohne
+ * Namen.
+ */
+export function showcaseLevelText(level: 'public' | 'invite' | 'hidden', name: string, tr: Translate = fill): string {
+  return tr(SHOWCASE_LEVEL_TEXT[level].replace(/Mitglieder der Gruppe(?! \{name\})/g, 'Mitglieder der Gruppe {name}'), { name });
+}
+
 /** Erklärsatz je Stufe der Gruppe (Daria, 02.12.2026, K2); „Demokratisch“ gibt es für Gruppen nicht */
 export const GROUP_LEVEL_TEXT: Record<'invite' | 'hidden', string> = {
   hidden: 'Nur die Mitglieder sehen die Gruppe. Neue Mitglieder treten mit Code, Link, QR-Code oder Einladung bei.',

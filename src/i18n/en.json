@@ -2142,5 +2142,8 @@
   "Gerade sichtbar nur für Mitglieder der Gruppe {name}": "Currently visible only to members of the group {name}",
   "Sichtbar für alle in KiezCoins, nicht im Web": "Visible to everyone in KiezCoins, not on the web",
   "Sichtbar für Mitglieder der Gruppe {name} und angenommene Follower des Schaufensters": "Visible to members of the group {name} and accepted followers of the showcase",
-  "Sichtbar für Mitglieder der Gruppe {name} und eingeladene Follower des Schaufensters": "Visible to members of the group {name} and invited followers of the showcase"
+  "Sichtbar für Mitglieder der Gruppe {name} und eingeladene Follower des Schaufensters": "Visible to members of the group {name} and invited followers of the showcase",
+  "Hier pflegst Du Deine Seite. Sie steht auf „{level}“.": "This is where you look after your page. It is set to “{level}”.",
+  "Alle in KiezCoins sehen Name, Logo und Kurztext. Wer folgen möchte, stellt eine Anfrage. Nur Mitglieder der Gruppe {name} und angenommene Follower des Schaufensters sehen Adresse, Angaben, Posts und Termine.": "Everyone on KiezCoins sees the name, logo and short text. Anyone who wants to follow sends a request. Only members of the group {name} and accepted followers of the showcase see the address, details, posts and events.",
+  "Niemand findet Dein Schaufenster. Nur Mitglieder der Gruppe {name} und eingeladene Follower des Schaufensters sehen es.": "Nobody can find your showcase. Only members of the group {name} and invited followers of the showcase see it."
 }
