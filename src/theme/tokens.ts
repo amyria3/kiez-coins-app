@@ -1423,8 +1423,10 @@ export const bubbles: KiezBubbles = live(() =>
 export const emphasis = {
   humble: 0.85,
   /**
-   * Ausgegraut: Knöpfe, Schalter, Zeilen und Links, die gerade nicht wirken (2026-12-08, Komponentenprüfung: vorher
-   * sieben Werte zwischen 0,35 und 0,6). 0,5 hatte schon `Button`, die häufigste Stelle.
+   * Ausgegraut: Knöpfe, Links und Schalter, die gerade nicht wirken (2026-12-08). Stand: `Button`, PlaceField und die
+   * Funktionen nutzen ihn. Schalterzeile 0,45, NavRow 0,45, Stepper 0,4, Senden im Chat 0,35, „Löschen“ unter
+   * Verwalten 0,35 und „Senden“ auf der Fehlerseite 0,6 haben noch eigene Werte; ein Wert für alle braucht Darias
+   * Entscheidung, weil er das Aussehen ändert (Komponentenprüfung 2026-12-08).
    */
   disabled: 0.5,
 };

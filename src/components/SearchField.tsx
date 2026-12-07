@@ -12,12 +12,13 @@ import { phXml } from './icons/phosphor';
 const SEARCH_ICON = 18;
 
 /**
- * Das eine Suchfeld der App (2026-12-08, Komponentenprüfung: vorher eigene Felder im Feed, im Teilen-Dialog, beim
- * Einladen in die Gruppe und auf der Textseite). Aussehen aus der Schaufenstersuche im Feed (Daria, 2026-11-13 und
+ * Suchfeld der App (2026-12-08, Komponentenprüfung: vorher je ein eigenes im Feed und im Teilen-Dialog). Aussehen aus der Schaufenstersuche im Feed (Daria, 2026-11-13 und
  * 2026-11-28): Fläche, Rand nur im aktiven Feld, Lupe vorn, Kreuz zum Leeren, sobald etwas drinsteht. Die Lupe kommt
  * aus Phosphor, bis es ein eigenes Such-Icon gibt. Abstände außen legt die Seite mit `style` fest.
  *
  * `placeholder` und `accessibilityLabel` werden hier übersetzt. Ohne `onClear` leert das Kreuz das Feld.
+ * Beim Einladen in die Gruppe und auf der Textseite steht weiter `TextField` mit Überschrift (Daria, 2026-12-08: an der
+ * UX ändert sich nichts).
  */
 export function SearchField({
   value,
@@ -27,6 +28,7 @@ export function SearchField({
   onClear,
   onFocusChange,
   autoFocus,
+  variant = 'field',
   style,
 }: {
   value: string;
@@ -37,11 +39,31 @@ export function SearchField({
   onClear?: () => void;
   onFocusChange?: (focused: boolean) => void;
   autoFocus?: boolean;
+  /**
+   * `field`: Fläche, Lupe, Kreuz, Fokusrand (Schaufenstersuche im Feed). `plain`: nur eine feine Linie ohne Lupe, Kreuz
+   * und Fokusrand, wie bisher in der Freundesliste des Teilen-Dialogs (Aussehen unverändert übernommen, 2026-12-08).
+   */
+  variant?: 'field' | 'plain';
   style?: StyleProp<ViewStyle>;
 }) {
   const [focused, setFocused] = useState(false);
   // Fokus wie in allen Eingabefeldern (useFocusColor), nicht die Akzentfarbe (Daria, 2026-11-13)
   const accent = useFocusColor();
+  if (variant === 'plain') {
+    return (
+      <View style={[styles.plain, style]}>
+        <TextInput
+          value={value}
+          onChangeText={onChangeText}
+          placeholder={t(placeholder)}
+          placeholderTextColor={color.text.placeholder}
+          accessibilityLabel={t(accessibilityLabel ?? placeholder)}
+          autoFocus={autoFocus}
+          style={[text.body, styles.plainInput]}
+        />
+      </View>
+    );
+  }
   return (
     <View
       style={[
@@ -61,7 +83,6 @@ export function SearchField({
         selectionColor={accent}
         accessibilityLabel={t(accessibilityLabel ?? placeholder)}
         returnKeyType="search"
-        autoCapitalize="none"
         autoCorrect={false}
         autoFocus={autoFocus}
         onFocus={() => {
@@ -112,4 +133,14 @@ const styles = themed(() => StyleSheet.create({
     paddingRight: space[4] - stroke.focus,
   },
   input: { ...text.body, flex: 1, color: color.text.primary, paddingVertical: space[8] },
+  plain: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space[8],
+    borderRadius: radius.sm,
+    borderWidth: 1,
+    borderColor: color.line.row,
+    paddingHorizontal: space[12],
+  },
+  plainInput: { flex: 1, color: color.text.primary, paddingVertical: space[8] },
 }));

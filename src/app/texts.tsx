@@ -4,7 +4,6 @@ import { Text } from '../components/T';
 
 import { Button } from '../components/Button';
 import { Chip, ChipGroup, TextField } from '../components/Form';
-import { SearchField } from '../components/SearchField';
 import { GearsLoader } from '../components/GearsLoader';
 import { SubScreen } from '../components/Screen';
 import { errorText, loadAppTexts, saveAppText, type AppTextLang, type AppTextRow } from '../data/remote';
@@ -200,7 +199,7 @@ export default function Texts() {
           />
         ))}
       </ChipGroup>
-      <SearchField value={query} onChangeText={setQuery} placeholder="Suchen" accessibilityLabel="Texte suchen" />
+      <TextField label="Suchen" value={query} onChangeText={setQuery} autoCapitalize="none" autoCorrect={false} returnKeyType="search" />
       <ChipGroup>
         <Chip label={t('Alle')} selected={area === 'alle'} onPress={() => setArea('alle')} />
         {pages

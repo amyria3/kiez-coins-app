@@ -96,6 +96,7 @@ export function CrosspostDialogHost() {
               key={p}
               label={label(p)}
               noTranslate
+              dense
               value={selected.includes(p)}
               onValueChange={(on) => setSelected((s) => (on ? [...s.filter((x) => x !== p), p] : s.filter((x) => x !== p)))}
             />

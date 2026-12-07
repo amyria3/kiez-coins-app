@@ -354,7 +354,6 @@ export function CalendarSettings() {
         <View style={styles.sub}>
           <SwitchRow
             label={c.name}
-            noTranslate
             description={<ConnectedStatus small label={c.shown ? 'Verbunden' : 'Verbunden, ausgeblendet'} />}
             value={c.shown}
             expanded={open}

@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Button } from '../Button';
 import { FieldGroup, Notice, QuestionHint } from '../Content';
-import { SearchField } from '../SearchField';
+import { TextField } from '../Form';
 import { InviteFan } from '../InviteFan';
 import { Text } from '../T';
 import { groupInviteCandidates, inviteToGroup, pendingGroupInvites, withdrawGroupInvite } from '../../data/groupInvites';
@@ -65,7 +65,7 @@ export function InviteToGroup({ group }: { group: Group }) {
             question="Wen finde ich hier?"
             answer="Alle, die Du schon kennst: Deine Freund:innen, wessen Anfrage zum Folgen Du angenommen hast und wer mit Dir in einer anderen Gruppe ist. Alle anderen lädst Du mit Link oder QR-Code ein."
           />
-          <SearchField value={query} onChangeText={setQuery} placeholder="Name suchen" />
+          <TextField label="Name suchen" value={query} onChangeText={setQuery} autoCapitalize="none" autoCorrect={false} returnKeyType="search" />
           {shown.map((u) => (
             <View key={u.id} style={styles.row}>
               <Text noTranslate style={styles.name} numberOfLines={1}>

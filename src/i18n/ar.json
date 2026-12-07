@@ -1527,7 +1527,5 @@
   "Kein Schaufenster. Ein bestehendes ist offline, nur die Mitglieder sehen es noch. Am {date} wird es mit allen Posts und Terminen gelöscht, außer Du schaltest es vorher wieder ein.": "لا واجهة. الواجهة الموجودة غير متصلة، ولا يراها إلا الأعضاء. في {date} ستُحذف مع كل المنشورات والمواعيد، إلا إذا شغّلتها قبل ذلك.",
   "Kein Schaufenster. Ein bestehendes ist offline, nur die Mitglieder sehen es noch. Nach {days} Tagen wird es mit allen Posts und Terminen gelöscht.": "لا واجهة. الواجهة الموجودة غير متصلة، ولا يراها إلا الأعضاء. بعد {days} يومًا تُحذف مع كل المنشورات والمواعيد.",
   "Keine Digitale Visitenkarte, weder in der App noch im Web. Links und QR-Codes zur Karte führen auf Deine Seite und gelten wieder, sobald Du sie einschaltest.": "لا بطاقة عمل رقمية، لا في التطبيق ولا على الويب. روابط البطاقة ورموز QR تقود إلى صفحتك وتعمل مجددًا عند تشغيلها.",
-  "Schaufenster ausschalten?": "إيقاف الواجهة؟",
-  "Geht nur, wenn die Routine an ist.": "يعمل فقط عندما يكون الروتين مفعّلًا.",
-  "Texte suchen": "البحث في النصوص"
+  "Schaufenster ausschalten?": "إيقاف الواجهة؟"
 }

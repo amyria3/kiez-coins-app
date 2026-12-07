@@ -1503,7 +1503,5 @@
   "Kein Schaufenster. Ein bestehendes ist offline, nur die Mitglieder sehen es noch. Am {date} wird es mit allen Posts und Terminen gelöscht, außer Du schaltest es vorher wieder ein.": "Pas de vitrine. Une vitrine existante est hors ligne, seuls les membres la voient encore. Le {date}, elle sera supprimée avec tous les posts et événements, sauf si tu la réactives avant.",
   "Kein Schaufenster. Ein bestehendes ist offline, nur die Mitglieder sehen es noch. Nach {days} Tagen wird es mit allen Posts und Terminen gelöscht.": "Pas de vitrine. Une vitrine existante est hors ligne, seuls les membres la voient encore. Après {days} jours, elle est supprimée avec tous les posts et événements.",
   "Keine Digitale Visitenkarte, weder in der App noch im Web. Links und QR-Codes zur Karte führen auf Deine Seite und gelten wieder, sobald Du sie einschaltest.": "Pas de carte de visite numérique, ni dans l’app ni sur le web. Les liens et QR codes de la carte mènent à ta page et fonctionnent à nouveau dès que tu la réactives.",
-  "Schaufenster ausschalten?": "Désactiver la vitrine ?",
-  "Geht nur, wenn die Routine an ist.": "Fonctionne seulement si la Routine est activée.",
-  "Texte suchen": "Rechercher des textes"
+  "Schaufenster ausschalten?": "Désactiver la vitrine ?"
 }

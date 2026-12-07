@@ -386,7 +386,7 @@ function AllFriends({ friends, selected, onToggle, onDone }: { friends: User[]; 
   const shown = q ? friends.filter((f) => f.name.toLowerCase().includes(q)) : friends;
   return (
     <>
-      <SearchField value={query} onChangeText={setQuery} placeholder="Suchen" accessibilityLabel="Freunde suchen" />
+      <SearchField variant="plain" value={query} onChangeText={setQuery} placeholder="Suchen" accessibilityLabel="Freunde suchen" />
       <ScrollView style={styles.list} keyboardShouldPersistTaps="handled">
         {shown.map((f) => {
           const chosen = selected.includes(f.id);

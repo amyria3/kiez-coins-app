@@ -21,7 +21,7 @@ import { SHOW_OPERATION_NAME, type Challenge, type User } from '../data/types';
 import { FEED_WALL_WIDTH, useAppDimensions, useDesktop, useGap, usePageGutter } from '../theme/layout';
 import type { Gaps } from '../theme/gap';
 import { useDesktopContentWidth } from '../components/DesktopNav';
-import { themed, color, page, radius, size, space, stroke, text, withAlpha, groundStyle, emphasis } from '../theme/tokens';
+import { themed, color, page, radius, size, space, stroke, text, withAlpha, groundStyle } from '../theme/tokens';
 import { askCrosspost, restoreWithChoice } from '../components/CrosspostDialog';
 import { crosspostTargets, loadOwnCrossposts, platformLabel, type CrosspostState } from '../data/crosspost';
 import { t } from '../data/texts';
@@ -992,7 +992,7 @@ const styles = themed(() => StyleSheet.create({
   body: { ...text.body, color: color.text.secondary },
   caption: { ...text.caption, color: color.text.secondary },
   quietDanger: { color: color.accent.error },
-  muted: { opacity: emphasis.disabled },
+  muted: { opacity: 0.35 },
   deletedList: { gap: space[8] },
   deletedItem: {
     gap: space[12],

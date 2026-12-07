@@ -302,6 +302,9 @@ export function SwitchRow({
   required,
   disabled,
   whyDisabled,
+  dimmed,
+  locked,
+  dense,
   children,
 }: {
   label: string;
@@ -329,6 +332,14 @@ export function SwitchRow({
   /** Ausgegraut: Der Schalter wirkt gerade nicht; ein Tipp auf die Zeile ruft `whyDisabled` (2026-11-23) */
   disabled?: boolean;
   whyDisabled?: () => void;
+  /**
+   * Nur die Texte blass, der Schalter bleibt bedienbar: unter Dein Konto › Funktionen für ausgeblendete Modi und
+   * Feeds (Daria, 2026-11-10). `locked`: nur der Schalter blass und gesperrt, etwa der letzte sichtbare Modus.
+   */
+  dimmed?: boolean;
+  locked?: boolean;
+  /** Ohne Polster oben und unten, für Listen mit eigenem Abstand wie im Weiterposten-Dialog */
+  dense?: boolean;
   /** Nur bei eingeschaltetem, wirksamem Schalter darunter: Fragen, Felder, Unter-Schalter */
   children?: ReactNode;
 }) {
@@ -354,7 +365,7 @@ export function SwitchRow({
   );
   const row = disabled ? (
     <Pressable
-      style={[styles.switchRow, styles.switchDisabled]}
+      style={[styles.switchRow, dense && styles.switchDense, styles.switchDisabled]}
       onPress={whyDisabled}
       disabled={!whyDisabled}
       accessibilityRole="switch"
@@ -370,10 +381,10 @@ export function SwitchRow({
       </View>
     </Pressable>
   ) : (
-    <View style={styles.switchRow}>
+    <View style={[styles.switchRow, dense && styles.switchDense]}>
       {onLabelPress ? (
         <Pressable
-          style={({ pressed }) => [styles.texts, pressed && styles.labelPressed]}
+          style={({ pressed }) => [styles.texts, dimmed && styles.switchDimmed, pressed && styles.labelPressed]}
           accessibilityRole="button"
           accessibilityState={{ expanded: !!expanded }}
           accessibilityLabel={t('{label}: Einstellungen', { label })}
@@ -383,13 +394,15 @@ export function SwitchRow({
           {descriptionNode}
         </Pressable>
       ) : (
-        <View style={styles.texts}>
+        <View style={[styles.texts, dimmed && styles.switchDimmed]}>
           {labelNode}
           {descriptionNode}
         </View>
       )}
       {accessory}
-      <Toggle label={label} value={value} onValueChange={onValueChange} />
+      <View style={locked ? styles.switchDimmed : undefined} pointerEvents={locked ? 'none' : 'auto'}>
+        <Toggle label={label} value={value} onValueChange={onValueChange} />
+      </View>
     </View>
   );
   // Nur die Zeile des Unter-Schalters rückt ein. Was darunter erscheint (Frage, Knopf, Feld), steht bündig mit dem
@@ -984,8 +997,11 @@ const styles = themed(() => StyleSheet.create({
   switchContent: { gap: space[12] },
   switchNested: { paddingLeft: space[16] },
   choiceLabel: { paddingTop: SWITCH_ROW_PADDING },
-  switchDisabled: { opacity: emphasis.disabled },
+  switchDisabled: { opacity: 0.45 },
   labelPressed: { opacity: 0.7 },
+  // Blasse Texte oder gesperrter Schalter unter Funktionen, Wert von dort (2026-11-10)
+  switchDimmed: { opacity: emphasis.disabled },
+  switchDense: { paddingVertical: 0 },
   handTrack: { width: HAND_W, height: HAND_H },
   handKnob: { position: 'absolute', left: 0, top: (HAND_H - HAND_KH) / 2 },
   flex: { flex: 1 },

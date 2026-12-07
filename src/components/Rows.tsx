@@ -4,7 +4,7 @@ import { Text } from './T';
 
 import type { User } from '../data/types';
 import { useFocusColor } from '../theme/signal';
-import { themed, color, page, size, space, stroke, text, emphasis } from '../theme/tokens';
+import { themed, color, page, size, space, stroke, text } from '../theme/tokens';
 import { Avatar } from './AuthorRow';
 import { HoverFill } from './HoverFill';
 import { Icon } from './icons/Icon';
@@ -265,7 +265,7 @@ const styles = themed(() => StyleSheet.create({
   headerDetails: { ...text.bodySm, color: color.text.secondary },
   headerEdit: { ...text.labelSm, color: color.accent.functional, marginTop: space[2] },
   pressed: { opacity: 0.8 },
-  muted: { opacity: emphasis.disabled },
+  muted: { opacity: 0.45 },
   texts: { flex: 1, gap: space[2] },
   flex: { flex: 1 },
   label: { ...text.caption, color: color.text.secondary },

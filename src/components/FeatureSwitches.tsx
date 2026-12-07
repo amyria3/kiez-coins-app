@@ -50,8 +50,6 @@ const POST_SWITCHES: { feed: PostFeed; label: string; off: string }[] = [
   { feed: 'kiez', label: 'Bilder und Textposts im Kiez-Feed anzeigen', off: 'Geht nur, wenn „Dein Kiez“ an ist.' },
   { feed: 'everywhere', label: 'Bilder und Textposts im „Überall“-Feed anzeigen', off: 'Geht nur, wenn „Überall“ an ist.' },
 ];
-/** Ausgegraut sagt die Beschreibung, warum (UX/UI-Regeln › Schalter, 2026-11-23) */
-const ROUTINE_OFF = 'Geht nur, wenn die Routine an ist.';
 /** Katerlaute (Daria, 2026-11-30): bei Erinnerungen an, beim Hallo-Sagen aus */
 const KATER_SOUND_SWITCHES: { key: keyof KaterSounds; label: string; hint: string }[] = [
   { key: 'reminders', label: 'Bei Erinnerungen', hint: 'Der Kater miaut, wenn er Dich im Feed erinnert, und knurrt, wenn es eilt.' },
@@ -168,6 +166,7 @@ export function FeatureSwitches({ children }: { children?: ReactNode } = {}) {
             label="Routine"
             description="Erinnerungen, Termine und der Kater, der Dich erinnert."
             value={routineShown}
+            dimmed={!routineShown}
             onValueChange={(v) => currentUserId && setRoutineShown(currentUserId, v)}
           />
         ) : null}
@@ -175,17 +174,14 @@ export function FeatureSwitches({ children }: { children?: ReactNode } = {}) {
         {routineAvailable ? (
           <SwitchRow
             label="Bewegte Karten"
-            description={
-              routineShown
-                ? 'Karten liegen schräg, Dringendes wackelt. Halten und ziehen: rechts erledigt, links abbrechen, oben später.'
-                : ROUTINE_OFF
-            }
+            description="Karten liegen schräg, Dringendes wackelt. Halten und ziehen: rechts erledigt, links abbrechen, oben später."
             value={cardMotion}
-            disabled={!routineShown}
+            dimmed={!(routineShown && cardMotion)}
+            locked={!routineShown}
             onValueChange={(v) => currentUserId && setCardMotion(currentUserId, v)}
           />
         ) : null}
-        {/* Der letzte sichtbare Modus bleibt an und ist ausgegraut */}
+        {/* Ausgeblendete Modi mit blassem Text; der letzte sichtbare bleibt an, sein Schalter ist gesperrt */}
         {MODES.map((m) => {
           const visible = modes.isVisible(m.key);
           return (
@@ -194,7 +190,8 @@ export function FeatureSwitches({ children }: { children?: ReactNode } = {}) {
               label={m.label}
               description={m.description}
               value={visible}
-              disabled={visible && lastVisible}
+              dimmed={!visible}
+              locked={visible && lastVisible}
               onValueChange={() => toggle(m.key)}
             />
           );
@@ -209,7 +206,8 @@ export function FeatureSwitches({ children }: { children?: ReactNode } = {}) {
               label={p.label}
               description={usable ? 'Posts ohne Challenge. Posten kannst Du Bilder und Texte trotzdem.' : p.off}
               value={postsShown[p.feed]}
-              disabled={!usable}
+              dimmed={!usable}
+              locked={!usable}
               onValueChange={(v) => currentUserId && setPostsShown(currentUserId, p.feed, v)}
             />
           );
@@ -224,9 +222,10 @@ export function FeatureSwitches({ children }: { children?: ReactNode } = {}) {
             <SwitchRow
               key={k.key}
               label={k.label}
-              description={usable ? k.hint : ROUTINE_OFF}
+              description={k.hint}
               value={katerSounds[k.key]}
-              disabled={!usable}
+              dimmed={!(usable && katerSounds[k.key])}
+              locked={!usable}
               onValueChange={(v) => currentUserId && setKaterSound(currentUserId, k.key, v)}
             />
           );
