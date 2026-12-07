@@ -10,6 +10,7 @@ import { buchungsLink } from './_buchung.mjs';
 import { contactGroups, shortUrl, socialLink, telLink } from '../src/data/digitalCard.mjs';
 import { cleanPaymentLinks } from '../src/data/paymentLinks.mjs';
 import { cleanCardKey } from '../src/data/cardOnly.mjs';
+import { forSearchEngines, hasUnripe } from '../src/data/searchIndex.mjs';
 import { anfahrtLink, hatPunkt, KARTE_B, KARTE_H, karteGross, kartenKacheln } from './_karte.mjs';
 import { oeffnungszeiten } from './_oeffnungszeiten.mjs';
 import { appVisitenkarte, serviceListe, teamHinweis, vcard, vorschauSeite } from './_visitenkarte.mjs';
@@ -1106,6 +1107,26 @@ async function indexErlaubt(art, slug) {
   }
 }
 
+/**
+ * Welche Angaben dürfen Suchmaschinen sehen? Jede hat ihre eigene Uhr: erst nach 30 Tagen ohne Unterbrechung
+ * öffentlich (Daria, 07.12.2026: „pro Einstellung“, Migration 20261207000300_suchmaschinen_je_angabe). Fehlt die
+ * Funktion oder antwortet die Datenbank nicht, gilt: keine.
+ * @returns {Promise<Set<string>>}
+ */
+async function indexAngaben(art, slug) {
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/public_index_angaben`, {
+      method: 'POST',
+      headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_art: art, p_slug: slug }),
+    });
+    const r = res.ok ? await res.json() : null;
+    return new Set(Array.isArray(r) ? r.filter((k) => typeof k === 'string') : []);
+  } catch {
+    return new Set();
+  }
+}
+
 // Gefundene Karte ohne Schlüssel (Migration 20261202000800): ohne ausgeblendete Angaben, sonst null
 async function ladeOffeneKarte(slug) {
   try {
@@ -1132,12 +1153,13 @@ async function offeneKarte(url, request, roh) {
   if (!/^[a-z0-9-]{2,60}$/.test(slug)) return weiterZu(url, '/');
   const app = `${APP_URL}/karte/${slug}`;
   if (!BOT.test(request.headers.get('user-agent') ?? '')) return weiterZu(url, app);
-  const [c, imIndex] = await Promise.all([ladeOffeneKarte(slug), indexErlaubt('karte', slug)]);
+  const [c, imIndex, reif] = await Promise.all([ladeOffeneKarte(slug), indexErlaubt('karte', slug), indexAngaben('karte', slug)]);
   if (!c) return new Response('Diese Karte gibt es nicht mehr.', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
   const adresse = `${SITE}/karte/${slug}`;
   const titel = c.showcase_name ? `${c.name} · ${c.showcase_name}` : c.name;
   const text = [c.role, c.showcase_name ? `Digitale Visitenkarte bei ${c.showcase_name}` : 'Digitale Visitenkarte'].filter(Boolean).join(' · ');
-  const links = (Array.isArray(c.links) ? c.links : []).filter((l) => /^https?:\/\//.test(l));
+  // Links erst nach 30 Tagen öffentlich (je Link eine Uhr)
+  const links = (Array.isArray(c.links) ? c.links : []).filter((l) => /^https?:\/\//.test(l) && reif.has(`link:${l}`));
   const ld = { '@context': 'https://schema.org', '@type': 'Person', name: c.name, url: adresse, ...(c.role ? { jobTitle: c.role } : {}), ...(links.length ? { sameAs: links } : {}), ...(c.showcase_name ? { worksFor: { '@type': 'Organization', name: c.showcase_name, ...(c.showcase_slug ? { url: `${SITE}/s/${c.showcase_slug}` } : {}) } } : {}) };
   const html = `<!doctype html>
 <html lang="de">
@@ -1217,6 +1239,15 @@ export async function GET(request) {
     }
   }
 
+  // Suchmaschinen bekommen Adresse, Mail, Telefon und Links erst, wenn sie 30 Tage öffentlich stehen, jede Angabe für
+  // sich (Daria, 07.12.2026). Steht etwas Unreifes auf der Seite, darf sie nicht in den gemeinsamen Zwischenspeicher:
+  // Sonst bekäme eine Suchmaschine die Fassung für Menschen oder Menschen die für Suchmaschinen.
+  const bot = BOT.test(request.headers.get('user-agent') ?? '');
+  const reif = s ? await indexAngaben('schaufenster', s.slug) : new Set();
+  const unreif = !!s && hasUnripe(s, reif);
+  const sicht = s && bot ? forSearchEngines(s, reif) : s;
+  const speicher = unreif ? 'private, no-store' : 'public, max-age=0, s-maxage=60';
+
   // Kalender-Abo der Termine: /s/<kurzname>/termine.ics (vercel.json)
   if (url.searchParams.get('format') === 'ics') {
     // Abo ausgeschaltet: keine neuen Termine mehr für bestehende Abos (2026-11-23)
@@ -1260,11 +1291,11 @@ export async function GET(request) {
   }
   if (ansicht && s) {
     const ziel = appVisitenkarte(s.slug, { via, von, team, key });
-    if (!BOT.test(request.headers.get('user-agent') ?? '')) {
+    if (!bot) {
       return new Response(null, { status: 302, headers: { Location: ziel, 'Cache-Control': 'no-store' } });
     }
-    return new Response(vorschauSeite(s, kopfVisitenkarte(s), ziel), {
-      headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'public, max-age=0, s-maxage=60' },
+    return new Response(vorschauSeite(sicht, kopfVisitenkarte(sicht), ziel), {
+      headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': speicher },
     });
   }
   // „Bei Google finden lassen“ an und seit 30 Tagen öffentlich (Migration 20261207000200)
@@ -1277,9 +1308,9 @@ export async function GET(request) {
       // „Bei Google finden lassen“ aus (search_listing) oder noch keine 30 Tage öffentlich: „noindex“
       imIndex ? '<meta name="robots" content="index, follow, max-image-preview:large">' : '<meta name="robots" content="noindex">',
     )
-    .replace('<!--KOPF-->', () => kopf(s, `${SITE}/s/${slug}`))
+    .replace('<!--KOPF-->', () => kopf(sicht, `${SITE}/s/${slug}`))
     .replace('<!--POST-->', () =>
-      inhalt(s, via, team) + (s && !team ? zaehlSkript(s.slug, 'page') : ''),
+      inhalt(sicht, via, team) + (s && !team ? zaehlSkript(s.slug, 'page') : ''),
     )
     .replace(/<div class="card">\s*<h3>Mach mit in Deinem Kiez\.<\/h3>[\s\S]*?<\/div>/, (karte) => (s ? mitmachen(s) : karte))
     // Das Impressum des Schaufensters steht oben verlinkt; die Fußzeile nennt deshalb ausdrücklich das von KiezCoins
@@ -1290,8 +1321,8 @@ export async function GET(request) {
     status: s ? 200 : 404,
     headers: {
       'Content-Type': 'text/html; charset=utf-8',
-      // Kurz zwischenspeichern; Herzen lädt die Seite beim Tippen frisch
-      'Cache-Control': 'public, max-age=0, s-maxage=60',
+      // Kurz zwischenspeichern, außer mit unreifen Angaben (siehe oben); Herzen lädt die Seite beim Tippen frisch
+      'Cache-Control': speicher,
       ...(imIndex ? {} : { 'X-Robots-Tag': 'noindex' }),
     },
   });
