@@ -368,7 +368,17 @@ function CardForm({
   };
 
   // Ohne eigene Angabe steht die des Schaufensters auf der Karte; ohne Schaufenster bleibt das Feld einfach leer
-  const fromShowcase = (what: string) => (showcase ? t('Leer lassen: Auf der Karte steht {what} von {name}.', { what: t(what), name: showcase.name }) : undefined);
+  // Wortlaut Daria, 07.12.2026: „Wenn leer, steht auf der Karte die Emailadresse, die für das Schaufenster Auentee
+  // hinterlegt ist“; „Digitale Visitenkarte“ statt „Karte“ nach ihrer Begriffsliste
+  const fromShowcase = (field: 'email' | 'phone') =>
+    showcase
+      ? t(
+          field === 'email'
+            ? 'Wenn leer, steht auf der Digitalen Visitenkarte die E-Mail-Adresse, die für das Schaufenster {name} hinterlegt ist.'
+            : 'Wenn leer, steht auf der Digitalen Visitenkarte die Telefonnummer, die für das Schaufenster {name} hinterlegt ist.',
+          { name: showcase.name },
+        )
+      : undefined;
   // Unter Mail, Telefon und jedem Link dieselbe PrivacyOption wie im Schaufenster (O4). Mit Bezug steht unter dem
   // Hauptschalter „Sichtbar für Mitglieder der Gruppe ‹Name›“, nur solange die Angabe ausgeblendet ist (Daria, 07.12.2026).
   const hideHint = (field: 'email' | 'phone', note?: string) => {
@@ -497,7 +507,7 @@ function CardForm({
             maxLength={254}
             placeholder="mia@kiezblick.de"
             {...EMAIL_FIELD}
-            {...hideHint('email', fromShowcase('die Mail'))}
+            {...hideHint('email', fromShowcase('email'))}
             error={emailOk ? undefined : t('Bitte eine E-Mail-Adresse wie mia@kiezblick.de eintragen')}
           />
           <TextField
@@ -507,7 +517,7 @@ function CardForm({
             maxLength={30}
             placeholder="0341 123456"
             {...PHONE_FIELD}
-            {...hideHint('phone', fromShowcase('die Nummer'))}
+            {...hideHint('phone', fromShowcase('phone'))}
             error={phoneOk ? undefined : t('Bitte nur Ziffern, Leerzeichen und + ( ) / - eintragen')}
           />
           <View style={styles.links}>
