@@ -1056,6 +1056,36 @@ footer a { color: var(--muted); }
 .card input[aria-invalid="true"] { border-color: var(--red); }
 .testen .card .error { color: var(--red); }
 
+/* Seite /de/faq: Fragen und Antworten (Daria, 07.12.2026). Kopf und Überschrift wie /support-by-testing. Am Desktop
+   steht der Abschnitt links und bleibt beim Scrollen stehen, rechts die Fragen; am Handy untereinander. Jede Frage ist
+   eine Zeile zwischen Haarlinien wie der Fuß, aufgeklappt darunter die Antwort in Grau. Der Pfeil ist der der Sprachwahl. */
+.faq { padding-top: 32px; }
+.faq h2 { font: 500 clamp(34px, 5vw, 56px)/1.05 var(--display); letter-spacing: -.025em; margin: 0 0 12px; max-width: 18ch; text-wrap: balance; }
+.faq > p { color: var(--muted); margin: 0 0 56px; max-width: 46ch; }
+.faq-abschnitt { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 40px; margin: 0 0 56px; }
+.faq-abschnitt h3 { font: 500 26px/1.1 var(--display); letter-spacing: -.02em; margin: 0; padding-top: 16px; align-self: start; position: sticky; top: 24px; text-wrap: balance; }
+.faq-frage { border-top: 1px solid var(--line-grund); scroll-margin-top: 24px; }
+.faq-frage:last-child { border-bottom: 1px solid var(--line-grund); }
+.faq-frage summary { list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 18px 0; cursor: pointer;
+  font: 500 18px/1.35 var(--sans); }
+.faq-frage summary::-webkit-details-marker { display: none; }
+.faq-frage summary::after { content: ''; flex: none; width: 8px; height: 8px; margin-inline-end: 4px; border: solid currentColor; border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-3px) rotate(45deg); opacity: .6; transition: transform 200ms; }
+.faq-frage[open] summary::after { transform: translateY(2px) rotate(-135deg); opacity: 1; }
+@media (hover: hover) { .faq-frage summary:hover::after { opacity: 1; } }
+.faq-frage p { color: var(--muted); margin: -4px 0 0; padding: 0 40px 22px 0; max-width: 62ch; }
+@media (max-width: 900px) {
+  .faq-abschnitt { grid-template-columns: minmax(0, 1fr); gap: 12px; margin-bottom: 48px; }
+  .faq-abschnitt h3 { position: static; padding-top: 0; }
+  .faq > p { margin-bottom: 40px; }
+}
+@media (max-width: 640px) {
+  .faq-abschnitt h3 { font-size: 22px; }
+  .faq-frage summary { font-size: 17px; padding: 16px 0; gap: 16px; }
+  .faq-frage p { padding-inline-end: 0; font-size: 16px; }
+}
+@media (prefers-reduced-motion: reduce) { .faq-frage summary::after { transition: none; } }
+
 /* Pille „Hilf uns in den Play Store!“ (Daria, 03.12.2026): schwebt unten links und lässt sich verschieben. Außen die Form der
    Knöpfe als Linie in Tinte auf hellem Grund (--hand-knopf-linie-hell), darin die Frage und der Hauptknopf (--hand-knopf).
    Desktop in einer Zeile, Handy zwei Zeilen; die Enden wachsen mit der Höhe (Vorlage 46 hoch, Enden 30 breit).
