@@ -2,12 +2,11 @@ import { useEffect, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 
 import { t } from '../../data/texts';
-import { themed, color, space, text } from '../../theme/tokens';
+import { themed, color, font, space, text } from '../../theme/tokens';
 import { SwitchRow } from '../Form';
 import { Text } from '../T';
 import { Button } from '../Button';
-import { Notice } from '../Content';
-import { searchWarning, WARNING_BUTTONS, WARNING_TITLE, type PrivateField } from '../../data/privacy';
+import { CONSEQUENCES_TITLE, publishConsequences, searchWarning, WARNING_BUTTONS, WARNING_TITLE, type PrivateField } from '../../data/privacy';
 
 /**
  * Hinweis unter Adresse, E-Mail, Telefon und jedem Link im Formular des Schaufensters. Er nennt, wer die Angabe sieht,
@@ -86,22 +85,43 @@ export function CardOnlyHint({
           />
           {confirming ? (
             <View style={styles.confirm}>
-              <Notice
-                variant="warning"
-                message={searchWarning(publicField ? [publicField] : [], where, t)}
-              />
+              <Consequences lines={publishConsequences(publicField ? [publicField] : [], where, t)} />
+              {/* Die sichere Wahl vorn und gefüllt, wie in der Rückfrage beim Speichern (askPublish, Daria, 07.12.2026) */}
+              <Button label={WARNING_BUTTONS.hide} onPress={() => setConfirming(false)} />
               <Button
                 label={WARNING_BUTTONS.publish}
+                variant="secondary"
                 onPress={() => {
                   setConfirming(false);
                   onChange(false);
                 }}
               />
-              <Button label={WARNING_BUTTONS.hide} variant="secondary" onPress={() => setConfirming(false)} />
             </View>
           ) : null}
         </>
       ) : null}
+    </View>
+  );
+}
+
+/**
+ * Mögliche Folgen in Rot (Daria, 07.12.2026: „wenn ich den Schalter anmache und Daten im Web freischalte, müssen damit
+ * auf Rot mögliche Konsequenzen angezeigt werden“). Steht an der Stelle der früheren Warnblase unter dem Schalter: Die
+ * Blase kennt kein Rot, und zwei Warnungen übereinander sagten dasselbe zweimal. Fehlerrot (`color.accent.error`) wie
+ * die Hinweise unter Feldern, Überschrift halbfett, je Folge eine Zeile mit Gedankenstrich und hängendem Einzug.
+ */
+function Consequences({ lines }: { lines: string[] }) {
+  return (
+    <View style={styles.consequences} accessibilityRole="alert">
+      <Text style={[styles.consequence, styles.consequencesTitle]}>{t(CONSEQUENCES_TITLE)}</Text>
+      {lines.map((l) => (
+        <View key={l} style={styles.consequenceRow}>
+          <Text style={styles.consequence} aria-hidden>
+            –
+          </Text>
+          <Text style={[styles.consequence, styles.consequenceText]}>{l}</Text>
+        </View>
+      ))}
     </View>
   );
 }
@@ -115,7 +135,8 @@ export function CardOnlyHint({
 export function askPublish(fields: PrivateField[], where: 'web' | 'card'): Promise<'publish' | 'hide' | 'cancel'> {
   if (!fields.length) return Promise.resolve('publish');
   return new Promise((resolve) =>
-    Alert.alert(WARNING_TITLE, searchWarning(fields, where, t), [
+    // Die Rückfrage des Systems kennt kein Rot: die Folgen als Liste unter dem Satz (Daria, 07.12.2026)
+    Alert.alert(WARNING_TITLE, [searchWarning(fields, where, t), '', ...publishConsequences(fields, where, t).map((l) => `– ${l}`)].join('\n'), [
       { text: WARNING_BUTTONS.cancel, style: 'cancel', onPress: () => resolve('cancel') },
       { text: WARNING_BUTTONS.hide, onPress: () => resolve('hide') },
       { text: WARNING_BUTTONS.publish, onPress: () => resolve('publish') },
@@ -128,4 +149,9 @@ const styles = themed(() => StyleSheet.create({
   confirm: { gap: space[12] },
   hint: { ...text.caption, color: color.text.secondary },
   change: { ...text.caption, color: color.text.secondary, textDecorationLine: 'underline' },
+  consequences: { gap: space[6] },
+  consequencesTitle: { fontFamily: font.semiBold },
+  consequence: { ...text.caption, color: color.accent.error },
+  consequenceRow: { flexDirection: 'row', gap: space[6] },
+  consequenceText: { flex: 1 },
 }));

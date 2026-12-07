@@ -9,6 +9,7 @@ import { t } from '../../data/texts';
 import { openLink } from '../../lib/places';
 import { themed, font, radius, space, text } from '../../theme/tokens';
 import { ShowcaseLogo } from '../ShowcasePlaceholder';
+import { useReveal, Veiled } from '../Veiled';
 import { katerRingSvg } from '../icons/katerAvatarSvg';
 import { Text } from '../T';
 
@@ -45,11 +46,23 @@ export function DigitalCard({ showcase: s, onPress }: { showcase: Showcase; onPr
   const [width, setWidth] = useState(0);
   const wide = width >= 600;
   const roomy = wide ? styles.cardWide : width >= 400 ? styles.cardMedium : null;
-  const linkRow = (key: string, label: string, links: { href: string; text: string; parts?: [string, string] }[]) =>
+  // Adresse, Mail und Telefon stehen verschwommen da, Antippen deckt auf und kopiert (Veiled, Daria, 07.12.2026).
+  // Danach verhält sich die Angabe wie vorher: Mail und Telefon öffnen ihre App.
+  const { reveal, isShown, display, heading } = useReveal();
+  const linkRow = (key: string, label: string, links: { href: string; text: string; parts?: [string, string]; secret?: boolean }[]) =>
     links.length ? (
       <View key={key} style={styles.row}>
-        <Text style={styles.label}>{label}</Text>
-        {links.map((l) => (
+        <Text style={styles.label}>{heading(key, label)}</Text>
+        {links.map((l) =>
+          l.secret && !isShown(l.text) ? (
+            <Veiled
+              key={l.href}
+              value={l.text}
+              label={label}
+              style={styles.value}
+              onPress={onPress ? undefined : () => reveal(key, l.text)}
+            />
+          ) : (
           <Text
             key={l.href}
             noTranslate
@@ -68,16 +81,29 @@ export function DigitalCard({ showcase: s, onPress }: { showcase: Showcase; onPr
               l.text
             )}
           </Text>
-        ))}
+          ),
+        )}
       </View>
     ) : null;
   // Angaben in zwei Gruppen nach Inhalt: wo und wie man jemanden erreicht (Adresse, Öffnungszeiten, Kontakt) und wo
   // jemand im Netz steht (Webseiten, soziale Netzwerke). Auf breiten Karten stehen die Gruppen nebeneinander statt
   // untereinander (Daria, 2026-12-01: „wenn so viel Platz wieso nicht Grid?“), schmal bleibt alles einspaltig.
   const reachRows = [
-    s.address?.trim() ? <Row key="address" label={t('Adresse')} value={s.address.trim()} /> : null,
+    s.address?.trim() ? (
+      isShown(s.address.trim()) ? (
+        <Row key="address" label={heading('address', t('Adresse'))} value={s.address.trim()} />
+      ) : (
+        <View key="address" style={styles.row}>
+          <Text style={styles.label}>{t('Adresse')}</Text>
+          <Veiled value={s.address.trim()} label={t('Adresse')} style={styles.value} onPress={onPress ? undefined : () => reveal('address', s.address!.trim())} />
+        </View>
+      )
+    ) : null,
     s.openingHours?.trim() ? <Row key="hours" label={t('Öffnungszeiten')} value={s.openingHours.trim()} /> : null,
-    linkRow('contact', t('Kontakt'), [...(email ? [{ href: `mailto:${email}`, text: email }] : []), ...(phone ? [{ href: telLink(phone), text: phone }] : [])]),
+    linkRow('contact', t('Kontakt'), [
+      ...(email ? [{ href: `mailto:${email}`, text: email, secret: true }] : []),
+      ...(phone ? [{ href: telLink(phone), text: phone, secret: true }] : []),
+    ]),
   ].filter(Boolean);
   const onlineRows = [
     linkRow('websites', t(websites.length === 1 ? 'Webseite' : 'Webseiten'), websites.map((l) => ({ href: l, text: shortLink(l) }))),
@@ -107,10 +133,11 @@ export function DigitalCard({ showcase: s, onPress }: { showcase: Showcase; onPr
   // Linke Spalte zum Messen (Daria, 2026-12-04: „Layout der Karte funktioniert IN DIESEM Format nicht so gut“, die
   // Mail brach in der Spalte mitten im Wort um). Ganze Zeilen für die natürliche Breite, dazu was nie umbrechen darf:
   // Mail und Telefon als Ganzes, aus Adresse und Öffnungszeiten das längste Wort.
-  const reachText = [s.address?.trim() ?? '', s.openingHours?.trim() ?? ''].filter(Boolean);
+  // Gemessen wird, was dasteht: verdeckt der Platzhalter, damit die echte Angabe auch unsichtbar nicht auf der Seite steht
+  const reachText = [display(s.address?.trim() ?? ''), s.openingHours?.trim() ?? ''].filter(Boolean);
   const reachLines = reachText.flatMap((v) => v.split('\n').map((l) => l.trim()).filter(Boolean));
   const reachWords = reachLines.flatMap((l) => l.split(/\s+/));
-  const reachSolid = [email, phone].filter(Boolean);
+  const reachSolid = [email, phone].filter(Boolean).map((v) => display(v as string));
   const reach = reachRows.length ? reachRows : null;
   const online = onlineRows.length ? onlineRows : null;
   const [measured, setMeasured] = useState<Record<string, number>>({});

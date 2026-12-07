@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { hiddenWhat, LEVEL_WORD, listWords, newlyPublic, searchWarning, seenBecause } from '../src/data/privacy';
+import { hiddenWhat, LEVEL_WORD, listWords, newlyPublic, publishConsequences, searchWarning, seenBecause } from '../src/data/privacy';
 
 test('ein Wort je Stufe, Karten sind öffentlich', () => {
   assert.deepEqual(LEVEL_WORD, { public: 'Demokratisch', invite: 'Etwas exklusiver', hidden: 'Konspirativ', card: 'Öffentlich' });
@@ -15,11 +15,11 @@ test('Aufzählung mit Komma und „und“', () => {
 
 test('Warnung nennt die Angaben und Suchmaschinen', () => {
   const one = searchWarning(['phone'], 'card');
-  assert.match(one, /^Deine Telefonnummer steht dann für alle sichtbar auf Deiner Visitenkarte\./);
-  assert.match(one, /Suchmaschinen wie Google erfassen sie/);
+  assert.match(one, /^Deine Telefonnummer steht dann für alle sichtbar auf Deiner Visitenkarte, auch ohne Anmeldung\./);
+  assert.match(one, /Suchmaschinen bekommen sie nicht/);
   const many = searchWarning(['phone', 'address']);
   assert.match(many, /^Deine Adresse und Deine Telefonnummer stehen dann für alle sichtbar auf Deiner Webseite\./);
-  assert.match(many, /können sie erfassen/);
+  assert.match(many, /Nach 30 Tagen können Suchmaschinen/);
 });
 
 test('nur neu Öffentliches löst die Warnung aus', () => {
@@ -39,4 +39,12 @@ test('Satz „Du siehst …, weil …“', () => {
   );
   assert.match(seenBecause(['Telefonnummer'], 'shareLink') ?? '', /über einen Teilen-Link geöffnet/);
   assert.equal(seenBecause([], 'owner'), null);
+});
+
+test('Folgen: erst je Angabe, dann für alle; Suchmaschinen nur beim Schaufenster', () => {
+  const card = publishConsequences(['phone', 'address'], 'card');
+  assert.match(card[0], /vor der Tür/);
+  assert.match(card[1], /Telefonnummern/);
+  assert.ok(!card.some((l) => /Suchmaschinen/.test(l)));
+  assert.ok(publishConsequences(['email'], 'web').some((l) => /Nach 30 Tagen/.test(l)));
 });
