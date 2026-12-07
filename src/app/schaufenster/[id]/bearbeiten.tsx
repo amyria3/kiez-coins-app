@@ -356,13 +356,15 @@ function EditShowcase() {
    * sichtbar“ und online (`public_showcase`). Offline sieht nur das Team etwas.
    */
   // Wörter aus data/privacy.ts (Daria, 03.12.2026: eine Quelle für alle Hinweise zur Sichtbarkeit)
+  // Immer mit dem Namen der Gruppe (Daria, 07.12.2026); ohne geladenen Namen der des Schaufensters
+  const named = (template: string) => t(template, { name: allGroups.find((g) => g.id === showcase.groupId)?.name ?? showcase.name });
   const reach = !showcase.switches.online
-    ? { open: REACH.offline, contact: REACH.offline }
+    ? { open: named(REACH.offline), contact: named(REACH.offline) }
     : showcase.visibility === 'public'
       ? { open: REACH.web, contact: REACH.web }
       : showcase.visibility === 'hidden'
-        ? { open: REACH.hidden, contact: REACH.hidden }
-        : { open: REACH.inviteOpen, contact: REACH.invite };
+        ? { open: named(REACH.hidden), contact: named(REACH.hidden) }
+        : { open: REACH.inviteOpen, contact: named(REACH.invite) };
   // Je Angabe ein Schalter (Daria, 2026-12-01, Migration 20261201000800; 07.12.2026 auf jeder Stufe): bei „Demokratisch“
   // „Für alle sichtbar, auch im Web“, sonst nach dem Kreis, der zuschaut (HIDE_SWITCH). Ausgeblendet sehen die Angabe
   // nur Mitglieder der Gruppe (Migration 20261207000700), mit Digitaler Visitenkarte auch, wer den Link zur Digitalen
@@ -371,7 +373,7 @@ function EditShowcase() {
   const choice = showcase.cardReady && showcase.switches.online;
   const hideLabel = showcase.visibility === 'public' ? undefined : HIDE_SWITCH[showcase.visibility];
   const limitedReach =
-    !showcase.switches.online ? REACH.offline : showcase.switches.karte === false || showcase.visibility === 'hidden' ? REACH.group : REACH.groupAndLink;
+    named(!showcase.switches.online ? REACH.offline : showcase.switches.karte === false || showcase.visibility === 'hidden' ? REACH.group : REACH.groupAndLink);
   const fieldHint = (field: CardOnlyField, note?: string) =>
     choice
       ? {

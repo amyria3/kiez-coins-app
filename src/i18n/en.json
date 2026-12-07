@@ -2125,5 +2125,9 @@
   "Ist „Bei Google und anderen Suchmaschinen finden lassen“ an, lesen Google und andere Suchmaschinen sie nach 30 Tagen mit dieser Einstellung aus. Aus ihren Ergebnissen verschwindet sie oft erst Wochen nach dem Ausblenden.": "If “Let Google and other search engines find it” is on, Google and other search engines read it after 30 days with this setting. It often stays in their results for weeks after you hide it.",
   "Nur über den Link zur Digitalen Visitenkarte sichtbar, 24 Std. gültig": "Visible only via the link to the digital business card, valid for 24 hours",
   "Für alle sichtbar, die Deine Digitale Visitenkarte öffnen": "Visible to everyone who opens your digital business card",
-  "Gerade nur für Mitglieder der Gruppe sichtbar": "Currently visible only to members of the group"
+  "Gerade nur für Mitglieder der Gruppe sichtbar": "Currently visible only to members of the group",
+  "Nur für Mitglieder der Gruppe {name} sichtbar": "Visible only to members of the group {name}",
+  "Gerade nur für Mitglieder der Gruppe {name} sichtbar": "Currently visible only to members of the group {name}",
+  "Für Mitglieder der Gruppe {name} und angenommene Follower des Schaufensters sichtbar": "Visible to members of the group {name} and accepted followers of the showcase",
+  "Für Mitglieder der Gruppe {name} und eingeladene Follower des Schaufensters sichtbar": "Visible to members of the group {name} and invited followers of the showcase"
 }
