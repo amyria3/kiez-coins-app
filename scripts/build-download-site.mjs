@@ -1780,6 +1780,25 @@ const faqId = (s) =>
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '')
     .replace(/^(.{0,60})-.{2,}$/, (m, kurz) => (m.length > 60 ? kurz : m));
+// Antworten als Stichpunkte (Daria, 07.12.2026: „Antworten in Stichpunkten“): ein Satz je Punkt. Was vor dem
+// Doppelpunkt steht („Schaufenster:“, „Von Digitalen Visitenkarten nie:“) und eine Antwort aus einem Wort („Nichts.“)
+// stehen in Fett. Die Sätze selbst bleiben, wie sie in privacy.ts und faq.mjs stehen.
+// Ein Wort vor dem Doppelpunkt („Schaufenster:“, „Gruppe:“) gilt für die folgenden Sätze: Es wird zur Zeile in Fett,
+// die Sätze darunter zu eigenen Punkten.
+const faqPunkte = (html) => {
+  const gruppen = [{ titel: null, punkte: [] }];
+  for (const satz of html.split(/(?<=[.?!])\s+(?=[A-ZÄÖÜ„“"])/)) {
+    const kurz = satz.match(/^([^:<]{1,60}):\s(.+)$/);
+    if (kurz && !kurz[1].includes(' ')) gruppen.push({ titel: kurz[1], punkte: [kurz[2]] });
+    else if (kurz && kurz[1].split(' ').length <= 5) gruppen.at(-1).punkte.push(`<strong>${kurz[1]}:</strong> ${kurz[2]}`);
+    else gruppen.at(-1).punkte.push(satz.split(' ').length <= 2 ? `<strong>${satz}</strong>` : satz);
+  }
+  const liste = (punkte) => punkte.map((p) => `<li>${p}</li>`).join('');
+  return gruppen
+    .filter((g) => g.punkte.length)
+    .map((g) => (g.titel ? `<p class="faq-titel"><strong>${g.titel}</strong></p><ul>${liste(g.punkte)}</ul>` : `<ul>${liste(g.punkte)}</ul>`))
+    .join('');
+};
 const faqSeite = (L) => {
   const t = uebersetzer(L);
   const n = L === 'de' ? 0 : 1;
@@ -1815,14 +1834,14 @@ ${faqSprachen.map((c) => `<link rel="alternate" hreflang="${c}" href="/${c}/faq"
 <main>
 <section class="faq" aria-labelledby="faq-titel">
   <h2 id="faq-titel">${titel}.</h2>
-  <p>${t('Was Dir hier fehlt, beantworten wir gern per Mail an <a href="mailto:kontakt@kiezcoins.de">kontakt@kiezcoins.de</a>.', 'Anything missing here? We’re happy to answer by email at <a href="mailto:kontakt@kiezcoins.de">kontakt@kiezcoins.de</a>.')}</p>
+  <p>${t('Fehlt Dir hier eine Frage? Schreib uns an <a href="mailto:kontakt@kiezcoins.de">kontakt@kiezcoins.de</a>.', 'Is a question missing here? Write to us at <a href="mailto:kontakt@kiezcoins.de">kontakt@kiezcoins.de</a>.')}</p>
 ${faqAbschnitte
   .map(
     (s) => `  <section class="faq-abschnitt" aria-labelledby="faq-${faqId(s.heading[0])}">
     <h3 id="faq-${faqId(s.heading[0])}">${esc(s.heading[n])}</h3>
     <div class="faq-liste">
 ${s.items
-  .map((i) => `      <details class="faq-frage" id="${eindeutig(i.q[0])}"><summary>${esc(i.q[n])}</summary><p>${i.a[n]}</p></details>`)
+  .map((i) => `      <details class="faq-frage" id="${eindeutig(i.q[0])}"><summary>${esc(i.q[n])}</summary>${faqPunkte(i.a[n])}</details>`)
   .join('\n')}
     </div>
   </section>`,

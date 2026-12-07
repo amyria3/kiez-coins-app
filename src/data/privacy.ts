@@ -22,15 +22,15 @@ export const LEVEL_WORD: Record<PrivacyLevel, string> = {
 /** Erklärsatz je Stufe des Schaufensters, unter der Auswahl und im FAQ (Daria, 02.12.2026, S4) */
 export const SHOWCASE_LEVEL_TEXT: Record<'public' | 'invite' | 'hidden', string> = {
   public: 'Alle sehen Deine Posts und Termine, in der App und auf Deiner Seite im Web.',
-  invite: 'Name, Logo und Kurztext sehen alle in KiezCoins. Folgen geht auf Anfrage. Adresse, Angaben, Posts und Termine sehen nur Mitglieder der Gruppe und angenommene Follower des Schaufensters.',
+  invite: 'Alle in KiezCoins sehen Name, Logo und Kurztext. Wer folgen möchte, stellt eine Anfrage. Nur Mitglieder der Gruppe und angenommene Follower des Schaufensters sehen Adresse, Angaben, Posts und Termine.',
   hidden: 'Niemand findet Dein Schaufenster. Nur Mitglieder der Gruppe und eingeladene Follower des Schaufensters sehen es.',
 };
 
 /** Erklärsatz je Stufe der Gruppe (Daria, 02.12.2026, K2); „Demokratisch“ gibt es für Gruppen nicht */
 export const GROUP_LEVEL_TEXT: Record<'invite' | 'hidden', string> = {
-  hidden: 'Nur die Mitglieder sehen die Gruppe. Beitreten geht mit Code, Link, QR-Code oder Einladung.',
+  hidden: 'Nur die Mitglieder sehen die Gruppe. Neue Mitglieder treten mit Code, Link, QR-Code oder Einladung bei.',
   invite:
-    'Name, Motto und Zahl der Mitglieder sehen alle in KiezCoins. Beitreten geht auf Anfrage, Du nimmst an oder lehnst ab. Mit Code, Link oder Einladung geht es ohne Anfrage. Mitglieder können ihre Visitenkarte mit der Gruppe verbinden.',
+    'Alle in KiezCoins sehen Name, Motto und Zahl der Mitglieder. Wer beitreten möchte, stellt eine Anfrage, und Du nimmst sie an oder lehnst sie ab. Mit Code, Link oder Einladung tritt man ohne Anfrage bei. Mitglieder können ihre Digitale Visitenkarte mit der Gruppe verbinden.',
 };
 
 /** Erklärsatz zur Karte (V11, V11a, V11b) */
@@ -228,18 +228,18 @@ export function hiddenWhat(present: Partial<Record<PrivateField, boolean>>, hidd
  */
 export const PRIVACY_FAQ: { heading: string; items: { question: string; answer: string }[] }[] = [
   {
-    heading: 'Die Stufen',
+    heading: 'Die Stufen der Sichtbarkeit',
     items: [
       {
-        question: 'Was heißt „Demokratisch“?',
-        answer: `${SHOWCASE_LEVEL_TEXT.public} Suchmaschinen dürfen die Seite aufnehmen. Die Stufe gibt es nur für Schaufenster.`,
+        question: 'Was bedeutet „Demokratisch“ für die Sichtbarkeit eines Schaufensters?',
+        answer: `${SHOWCASE_LEVEL_TEXT.public} Suchmaschinen dürfen die Seite aufnehmen. Die Stufe „Demokratisch“ gibt es nur für Schaufenster, nicht für Gruppen.`,
       },
       {
-        question: 'Was heißt „Etwas exklusiver“?',
+        question: 'Was bedeutet „Etwas exklusiver“ für die Sichtbarkeit eines Schaufensters und einer Gruppe?',
         answer: `Schaufenster: ${SHOWCASE_LEVEL_TEXT.invite} Gruppe: ${GROUP_LEVEL_TEXT.invite}`,
       },
       {
-        question: 'Was heißt „Konspirativ“?',
+        question: 'Was bedeutet „Konspirativ“ für die Sichtbarkeit eines Schaufensters und einer Gruppe?',
         answer: `Schaufenster: ${SHOWCASE_LEVEL_TEXT.hidden} Gruppe: ${GROUP_LEVEL_TEXT.hidden} Jede neue Gruppe startet konspirativ.`,
       },
       {
@@ -254,7 +254,7 @@ export const PRIVACY_FAQ: { heading: string; items: { question: string; answer: 
       {
         question: 'Wer sieht Angaben, die ich ausblende?',
         answer:
-          'Im Schaufenster sehen sie auf jeder Stufe nur Mitglieder der Gruppe, keine Follower des Schaufensters. Auf einer Digitalen Visitenkarte sieht sie, wer über den Link zur Digitalen Visitenkarte kommt, bei einer Digitalen Visitenkarte mit Bezug auch die Gründer:in der Gruppe und, wenn Du es einschaltest, alle Mitglieder der Gruppe.',
+          'Im Schaufenster sehen auf jeder Stufe nur Mitglieder der Gruppe die ausgeblendeten Angaben. Follower des Schaufensters sehen sie nicht. Auf einer Digitalen Visitenkarte sieht sie, wer über den Link zur Digitalen Visitenkarte kommt. Ist die Digitale Visitenkarte mit einer Gruppe verbunden, sieht sie auch die Gründer:in der Gruppe und, wenn Du es einschaltest, alle Mitglieder der Gruppe.',
       },
       {
         question: 'Warum sehe ich Angaben, die ausgeblendet sind?',
@@ -266,8 +266,8 @@ export const PRIVACY_FAQ: { heading: string; items: { question: string; answer: 
         answer: 'Das Team sind die Mitglieder der Gruppe, die die Gründer:in zum Posten ausgewählt hat. Das Team ist nicht die ganze Gruppe.',
       },
       {
-        question: 'Was heißt „Privat“?',
-        answer: 'Privat heißt immer: nur Dein eigener Feed. Einen privaten Post siehst nur Du.',
+        question: 'Was bedeutet „Privat“ für die Sichtbarkeit eines Posts?',
+        answer: 'Privat heißt immer: nur Dein eigener Feed. Nur Du siehst einen privaten Post.',
       },
     ],
   },
@@ -277,7 +277,7 @@ export const PRIVACY_FAQ: { heading: string; items: { question: string; answer: 
       {
         question: 'Finden Suchmaschinen meine Adresse, E-Mail-Adresse oder Telefonnummer?',
         answer:
-          'Von Digitalen Visitenkarten nie: Google und andere Suchmaschinen sehen dort nur Namen, Rolle und Links. KI-Dienste wie Gemini oder ChatGPT und andere Programme, die Seiten wie ein Mensch lesen, sehen dagegen alles, was öffentlich steht, sofort. Vom Schaufenster bei „Demokratisch“ mit „Bei Google und anderen Suchmaschinen finden lassen“, aber erst, wenn es 30 Tage ohne Unterbrechung öffentlich steht. Wird eine Angabe neu öffentlich, beginnen die 30 Tage von vorn. Bevor eine dieser Angaben öffentlich wird, fragt KiezCoins nach.',
+          'Auf Digitalen Visitenkarten nie. Google und andere Suchmaschinen sehen dort nur Namen, Rolle und Links. KI-Dienste wie Gemini oder ChatGPT und andere Programme, die Seiten wie ein Mensch lesen, sehen dagegen sofort alles, was öffentlich steht. Auf einem Schaufenster finden Suchmaschinen diese Angaben nur, wenn es auf „Demokratisch“ steht und „Bei Google und anderen Suchmaschinen finden lassen“ eingeschaltet ist, und erst, wenn das Schaufenster 30 Tage ohne Unterbrechung öffentlich war. Wird eine Angabe neu öffentlich, beginnen die 30 Tage von vorn. Bevor eine dieser Angaben öffentlich wird, fragt KiezCoins nach.',
       },
       {
         question: 'Wie bekomme ich eine Angabe wieder aus dem Netz?',
