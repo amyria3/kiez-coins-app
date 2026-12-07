@@ -2102,5 +2102,13 @@
   "1 Schaufenster": "1 showcase",
   "{n} Schaufenster": "{n} showcases",
   "Schaufenster verwalten": "Manage showcase",
-  "Neues Schaufenster anlegen": "Create a new showcase"
+  "Neues Schaufenster anlegen": "Create a new showcase",
+  "Nur für Mitglieder der Gruppe sichtbar": "Visible only to members of the group",
+  "Nur für Mitglieder der Gruppe und über den Link zur Digitalen Visitenkarte sichtbar": "Visible only to members of the group and via the link to the digital business card",
+  "Nur über den Link zur Digitalen Visitenkarte sichtbar": "Visible only via the link to the digital business card",
+  "Für Mitglieder der Gruppe und angenommene Follower des Schaufensters sichtbar": "Visible to members of the group and accepted followers of the showcase",
+  "Für Mitglieder der Gruppe und eingeladene Follower des Schaufensters sichtbar": "Visible to members of the group and invited followers of the showcase",
+  "Für angenommene Follower des Schaufensters ausblenden": "Hide from accepted followers of the showcase",
+  "Für eingeladene Follower des Schaufensters ausblenden": "Hide from invited followers of the showcase",
+  "Bei Google und anderen Suchmaschinen finden lassen": "Let Google and other search engines find it"
 }

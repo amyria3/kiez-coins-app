@@ -73,7 +73,7 @@ const GOOGLE_PROFILE_URL = 'https://business.google.com/create';
  * „Funktionen“ auf der Seite „Schaufenster“ (Daria, 2026-11-23): alles, was sich an- und ausschalten lässt, als
  * Schalter, der sofort speichert. Regel (UX/UI-Regeln › Schalter): Was es nur mit eingeschaltetem Schalter gibt, steht
  * darunter und erscheint erst, wenn er an ist (SwitchRow `children`).
- * - „Für alle sichtbar, auch im Web“ (visibility): an zeigt darunter „Bei Google finden lassen“ und „Kalender-Abo“, die
+ * - „Für alle sichtbar, auch im Web“ (visibility): an zeigt darunter „Bei Google und anderen Suchmaschinen finden lassen“ und „Kalender-Abo“, die
  *   nur mit einer Seite im Web wirken; aus zeigt den Weg zur Einladung.
  * - „Online-Buchung“: an zeigt das Feld für den Buchungslink mit Frage. Ohne Link ist der Schalter an (nichts ist von
  *   Anfang an aus); bewusst ausgeschaltet merkt sich das Gerät, mit Link entfernt Ausschalten den Link.
@@ -261,7 +261,7 @@ export function ShowcaseFunctions({ showcase: s, onOpenInvite, onChanged }: { sh
   const publicRows = fn ? (
     <>
       <SwitchRow
-        label="Bei Google finden lassen"
+        label="Bei Google und anderen Suchmaschinen finden lassen"
         description={
           !online
             ? 'Geht nur, solange Dein Schaufenster online ist.'

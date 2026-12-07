@@ -354,7 +354,7 @@ export function SwitchRow({
   );
   // Nur die Zeile des Unter-Schalters rückt ein. Was darunter erscheint (Frage, Knopf, Feld), steht bündig mit dem
   // Rand der Seite wie bei der Einrichtung des Weiterpostens (Daria, 2026-11-24: „Padding“ am Knopf „Google-
-  // Unternehmensprofil anlegen“ unter „Bei Google finden lassen“).
+  // Unternehmensprofil anlegen“ unter „Bei Google und anderen Suchmaschinen finden lassen“).
   const nested = useContext(InSwitch);
   const line = nested ? <View style={styles.switchNested}>{row}</View> : row;
   if (!children) return line;
