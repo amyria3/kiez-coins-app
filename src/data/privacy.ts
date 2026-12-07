@@ -35,7 +35,7 @@ export const GROUP_LEVEL_TEXT: Record<'invite' | 'hidden', string> = {
 
 /** Erklärsatz zur Karte (V11, V11a, V11b) */
 export const CARD_LEVEL_TEXT =
-  'Alle finden Deine Karte, in KiezCoins und im Web, auch über Suchmaschinen. Angaben, die Du ausblendest, sieht nur, wer über einen Teilen-Link kommt: QR-Code, NFC, Link oder Mail.';
+  'Alle finden Deine Karte, in KiezCoins und im Web, nach 30 Tagen auch über Suchmaschinen. Angaben, die Du ausblendest, sieht nur, wer über einen Teilen-Link kommt: QR-Code, NFC, Link oder Mail.';
 
 /** Reichweite einer einzelnen Angabe, als Hinweis unter dem Feld */
 export const REACH = {
@@ -87,6 +87,33 @@ export function listWords(words: string[], tr: Translate = fill): string {
 const ORDER: PrivateField[] = ['address', 'email', 'phone'];
 const sorted = (fields: PrivateField[]) => ORDER.filter((f) => fields.includes(f));
 
+/** Überschrift der Folgen in Rot (Daria, 07.12.2026) */
+export const CONSEQUENCES_TITLE = 'Was dann passieren kann';
+
+/**
+ * Mögliche Folgen, rot unter dem Schalter und in der Rückfrage beim Speichern (Daria, 07.12.2026: „wenn ich den
+ * Schalter anmache und Daten im Web freischalte, müssen damit auf Rot mögliche Konsequenzen angezeigt werden“, nachdem
+ * ihre eigene Karte kurz öffentlich stand). Erst was jede Angabe für sich bedeutet, dann was für alle gilt. Nur Folgen,
+ * die wirklich eintreten können: Karten gibt KiezCoins Suchmaschinen nie mit Mail und Telefon (api/s.mjs), Schaufenster
+ * erst nach 30 Tagen (Migration 20261207000200).
+ */
+export function publishConsequences(fields: PrivateField[], where: 'web' | 'card' = 'web', tr: Translate = fill): string[] {
+  const list = sorted(fields);
+  const own: Record<PrivateField, string> = {
+    address: 'Fremde wissen, wo Du wohnst oder arbeitest, und können vor der Tür stehen.',
+    email: 'Programme sammeln Mail-Adressen von öffentlichen Seiten: mehr Spam und gefälschte Mails, die Dich mit Namen ansprechen.',
+    phone: 'Programme sammeln Telefonnummern: Werbeanrufe, Betrugsanrufe und Nachrichten von Unbekannten.',
+  };
+  return [
+    ...list.map((f) => tr(own[f])),
+    tr(where === 'card' ? 'Alle, die Deine Karte öffnen, sehen sie, auch ohne Anmeldung.' : 'Alle, die Deine Webseite öffnen, sehen sie, auch ohne Anmeldung.'),
+    ...(where === 'web'
+      ? [tr('Nach 30 Tagen können Suchmaschinen sie aufnehmen. Aus ihren Ergebnissen verschwindet sie oft erst Wochen nach dem Ausblenden.')]
+      : []),
+    tr('Wer sie einmal kopiert oder abfotografiert hat, behält sie, auch wenn Du sie später ausblendest.'),
+  ];
+}
+
 /** Titel der Rückfrage vor dem Speichern */
 export const WARNING_TITLE = 'Öffentlich machen?';
 
@@ -103,11 +130,11 @@ export function searchWarning(fields: PrivateField[], where: 'web' | 'card' = 'w
   const template =
     where === 'card'
       ? one
-        ? '{subject} steht dann für alle sichtbar auf Deiner Visitenkarte. Suchmaschinen wie Google erfassen sie und zeigen sie noch lange in ihren Ergebnissen, auch nach dem Löschen. Gib nur frei, was alle über Dich wissen dürfen.'
-        : '{subject} stehen dann für alle sichtbar auf Deiner Visitenkarte. Suchmaschinen wie Google erfassen sie und zeigen sie noch lange in ihren Ergebnissen, auch nach dem Löschen. Gib nur frei, was alle über Dich wissen dürfen.'
+        ? '{subject} steht dann für alle sichtbar auf Deiner Visitenkarte, auch ohne Anmeldung. Suchmaschinen bekommen sie nicht, aber alle, die Deine Karte öffnen, können sie kopieren. Gib nur frei, was alle über Dich wissen dürfen.'
+        : '{subject} stehen dann für alle sichtbar auf Deiner Visitenkarte, auch ohne Anmeldung. Suchmaschinen bekommen sie nicht, aber alle, die Deine Karte öffnen, können sie kopieren. Gib nur frei, was alle über Dich wissen dürfen.'
       : one
-        ? '{subject} steht dann für alle sichtbar auf Deiner Webseite. Suchmaschinen wie Google können sie erfassen und noch lange in ihren Ergebnissen zeigen, auch nach dem Löschen. Gib nur frei, was alle über Dich wissen dürfen.'
-        : '{subject} stehen dann für alle sichtbar auf Deiner Webseite. Suchmaschinen wie Google können sie erfassen und noch lange in ihren Ergebnissen zeigen, auch nach dem Löschen. Gib nur frei, was alle über Dich wissen dürfen.';
+        ? '{subject} steht dann für alle sichtbar auf Deiner Webseite. Nach 30 Tagen können Suchmaschinen wie Google sie erfassen und noch lange in ihren Ergebnissen zeigen, auch nach dem Löschen. Gib nur frei, was alle über Dich wissen dürfen.'
+        : '{subject} stehen dann für alle sichtbar auf Deiner Webseite. Nach 30 Tagen können Suchmaschinen wie Google sie erfassen und noch lange in ihren Ergebnissen zeigen, auch nach dem Löschen. Gib nur frei, was alle über Dich wissen dürfen.';
   return tr(template, { subject });
 }
 
@@ -225,7 +252,7 @@ export const PRIVACY_FAQ: { heading: string; items: { question: string; answer: 
       {
         question: 'Finden Suchmaschinen meine Adresse, E-Mail-Adresse oder Telefonnummer?',
         answer:
-          'Ja, sobald sie öffentlich ist. Visitenkarten erfassen Suchmaschinen immer, Schaufenster bei „Demokratisch“ mit „Bei Google finden lassen“. Bevor eine dieser Angaben öffentlich wird, fragt KiezCoins nach.',
+          'Von Visitenkarten nie: Suchmaschinen sehen dort nur Namen, Rolle und Links. Vom Schaufenster bei „Demokratisch“ mit „Bei Google finden lassen“, aber erst, wenn es 30 Tage ohne Unterbrechung öffentlich steht. Wird eine Angabe neu öffentlich, beginnen die 30 Tage von vorn. Bevor eine dieser Angaben öffentlich wird, fragt KiezCoins nach.',
       },
       {
         question: 'Wie bekomme ich eine Angabe wieder aus dem Netz?',

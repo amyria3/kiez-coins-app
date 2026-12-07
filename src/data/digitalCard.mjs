@@ -100,3 +100,23 @@ export function contactGroups(s) {
     social: links.filter((l) => !!socialLink(l)),
   };
 }
+
+/**
+ * Platzhalter für verdeckte Angaben (Daria, 07.12.2026: „Adresse, Telefonnummer und Email geblurrd darstellen und nur
+ * auf Klick kopieren“). Die Karte zeigt Mail, Telefon und Adresse verschwommen; was verschwommen dasteht, ist nicht die
+ * echte Angabe, sondern dieser Platzhalter in derselben Form. So steht sie bis zum Antippen weder im Bild noch im Text
+ * der Seite, und niemand liest sie aus einem Screenshot oder mit einem Programm heraus. Satzzeichen, Leerzeichen und
+ * Zeilen bleiben, damit die Zeile gleich lang wirkt und gleich umbricht.
+ * @param {string} value
+ * @returns {string}
+ */
+export function veil(value) {
+  const letters = 'aoeinrstlmuc';
+  let i = 0;
+  return String(value ?? '').replace(/[\p{L}\p{N}]/gu, (ch) => {
+    i += 1;
+    if (/\p{N}/u.test(ch)) return String((i * 7) % 10);
+    const l = letters[(i * 5) % letters.length];
+    return ch === ch.toLowerCase() ? l : l.toUpperCase();
+  });
+}

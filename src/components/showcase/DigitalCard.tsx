@@ -1,8 +1,10 @@
-import { useState } from 'react';
-import { type LayoutChangeEvent, Pressable, StyleSheet, View } from 'react-native';
+import { BlurView } from 'expo-blur';
+import * as Clipboard from 'expo-clipboard';
+import { useEffect, useRef, useState } from 'react';
+import { type LayoutChangeEvent, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 
-import { contactGroups, placeLine, serviceItems, socialLink, telLink } from '../../data/digitalCard.mjs';
+import { contactGroups, placeLine, serviceItems, socialLink, telLink, veil } from '../../data/digitalCard.mjs';
 import { shortLink, type Showcase } from '../../data/showcase';
 import { cardContact } from '../../data/teamCard.mjs';
 import { t } from '../../data/texts';
@@ -25,6 +27,8 @@ const COLUMNS_FROM = 560;
 /** Seitlicher Innenabstand und fester Abstand der Spalten im zweispaltigen Layout (Daria, 2026-12-01) */
 const COLUMN_PAD = space[48];
 const COLUMN_GAP = space[48];
+/** So lange steht „Kopiert“ statt der Überschrift der Zeile */
+const COPIED_MS = 2000;
 
 /**
  * Die Digitale Visitenkarte in der App (Daria, 2026-11-23): dieselben Angaben wie kiezcoins.de/s/<kurzname>/visitenkarte,
@@ -45,11 +49,35 @@ export function DigitalCard({ showcase: s, onPress }: { showcase: Showcase; onPr
   const [width, setWidth] = useState(0);
   const wide = width >= 600;
   const roomy = wide ? styles.cardWide : width >= 400 ? styles.cardMedium : null;
-  const linkRow = (key: string, label: string, links: { href: string; text: string; parts?: [string, string] }[]) =>
+  // Adresse, Mail und Telefon stehen verschwommen da (Daria, 07.12.2026, nach einer kurz öffentlichen Karte: „geblurrd
+  // darstellen und nur auf Klick kopieren“). Antippen deckt die Angabe auf und kopiert sie; die Überschrift der Zeile
+  // sagt kurz „Kopiert“. Danach verhält sich die Angabe wie vorher: Mail und Telefon öffnen ihre App. Verschwommen
+  // steht nur ein Platzhalter (veil), die echte Angabe erst nach dem Antippen.
+  const [shown, setShown] = useState<Record<string, boolean>>({});
+  const [copied, setCopied] = useState<string | null>(null);
+  const copiedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => (copiedTimer.current ? clearTimeout(copiedTimer.current) : undefined), []);
+  const reveal = (row: string, value: string) => {
+    setShown((v) => ({ ...v, [value]: true }));
+    Clipboard.setStringAsync(value).catch(() => {});
+    setCopied(row);
+    if (copiedTimer.current) clearTimeout(copiedTimer.current);
+    copiedTimer.current = setTimeout(() => setCopied(null), COPIED_MS);
+  };
+  const display = (value: string) => (shown[value] ? value : veil(value));
+  const linkRow = (key: string, label: string, links: { href: string; text: string; parts?: [string, string]; secret?: boolean }[]) =>
     links.length ? (
       <View key={key} style={styles.row}>
-        <Text style={styles.label}>{label}</Text>
-        {links.map((l) => (
+        <Text style={styles.label}>{copied === key ? t('Kopiert') : label}</Text>
+        {links.map((l) =>
+          l.secret && !shown[l.text] ? (
+            <Veiled
+              key={l.href}
+              value={l.text}
+              label={label}
+              onPress={onPress ? undefined : () => reveal(key, l.text)}
+            />
+          ) : (
           <Text
             key={l.href}
             noTranslate
@@ -68,16 +96,29 @@ export function DigitalCard({ showcase: s, onPress }: { showcase: Showcase; onPr
               l.text
             )}
           </Text>
-        ))}
+          ),
+        )}
       </View>
     ) : null;
   // Angaben in zwei Gruppen nach Inhalt: wo und wie man jemanden erreicht (Adresse, Öffnungszeiten, Kontakt) und wo
   // jemand im Netz steht (Webseiten, soziale Netzwerke). Auf breiten Karten stehen die Gruppen nebeneinander statt
   // untereinander (Daria, 2026-12-01: „wenn so viel Platz wieso nicht Grid?“), schmal bleibt alles einspaltig.
   const reachRows = [
-    s.address?.trim() ? <Row key="address" label={t('Adresse')} value={s.address.trim()} /> : null,
+    s.address?.trim() ? (
+      shown[s.address.trim()] ? (
+        <Row key="address" label={copied === 'address' ? t('Kopiert') : t('Adresse')} value={s.address.trim()} />
+      ) : (
+        <View key="address" style={styles.row}>
+          <Text style={styles.label}>{t('Adresse')}</Text>
+          <Veiled value={s.address.trim()} label={t('Adresse')} onPress={onPress ? undefined : () => reveal('address', s.address!.trim())} />
+        </View>
+      )
+    ) : null,
     s.openingHours?.trim() ? <Row key="hours" label={t('Öffnungszeiten')} value={s.openingHours.trim()} /> : null,
-    linkRow('contact', t('Kontakt'), [...(email ? [{ href: `mailto:${email}`, text: email }] : []), ...(phone ? [{ href: telLink(phone), text: phone }] : [])]),
+    linkRow('contact', t('Kontakt'), [
+      ...(email ? [{ href: `mailto:${email}`, text: email, secret: true }] : []),
+      ...(phone ? [{ href: telLink(phone), text: phone, secret: true }] : []),
+    ]),
   ].filter(Boolean);
   const onlineRows = [
     linkRow('websites', t(websites.length === 1 ? 'Webseite' : 'Webseiten'), websites.map((l) => ({ href: l, text: shortLink(l) }))),
@@ -107,10 +148,11 @@ export function DigitalCard({ showcase: s, onPress }: { showcase: Showcase; onPr
   // Linke Spalte zum Messen (Daria, 2026-12-04: „Layout der Karte funktioniert IN DIESEM Format nicht so gut“, die
   // Mail brach in der Spalte mitten im Wort um). Ganze Zeilen für die natürliche Breite, dazu was nie umbrechen darf:
   // Mail und Telefon als Ganzes, aus Adresse und Öffnungszeiten das längste Wort.
-  const reachText = [s.address?.trim() ?? '', s.openingHours?.trim() ?? ''].filter(Boolean);
+  // Gemessen wird, was dasteht: verdeckt der Platzhalter, damit die echte Angabe auch unsichtbar nicht auf der Seite steht
+  const reachText = [display(s.address?.trim() ?? ''), s.openingHours?.trim() ?? ''].filter(Boolean);
   const reachLines = reachText.flatMap((v) => v.split('\n').map((l) => l.trim()).filter(Boolean));
   const reachWords = reachLines.flatMap((l) => l.split(/\s+/));
-  const reachSolid = [email, phone].filter(Boolean);
+  const reachSolid = [email, phone].filter(Boolean).map((v) => display(v as string));
   const reach = reachRows.length ? reachRows : null;
   const online = onlineRows.length ? onlineRows : null;
   const [measured, setMeasured] = useState<Record<string, number>>({});
@@ -254,6 +296,31 @@ export function DigitalCard({ showcase: s, onPress }: { showcase: Showcase; onPr
   );
 }
 
+/**
+ * Verdeckte Angabe (Daria, 07.12.2026): verschwommener Platzhalter in Tinte, antippbar. Im Web und unter Android
+ * zeichnet der Filter die Unschärfe, auf dem iPhone ein Weichzeichner darüber, weil iOS Text nicht filtert.
+ */
+function Veiled({ value, label, onPress }: { value: string; label: string; onPress?: () => void }) {
+  const placeholder = (
+    <Text noTranslate style={[styles.value, styles.veiled]} aria-hidden>
+      {veil(value)}
+    </Text>
+  );
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={!onPress}
+      accessibilityRole="button"
+      accessibilityLabel={t('{label} verdeckt. Tippen zeigt und kopiert sie.', { label })}
+      style={styles.veil}
+      hitSlop={space[8]}
+    >
+      {placeholder}
+      {Platform.OS === 'ios' ? <BlurView intensity={14} tint="light" style={StyleSheet.absoluteFill} /> : null}
+    </Pressable>
+  );
+}
+
 function Row({ label, value }: { label: string; value: string }) {
   return (
     <View style={styles.row}>
@@ -299,6 +366,14 @@ const styles = themed(() => StyleSheet.create({
   row: { gap: space[2] },
   label: { ...text.caption, fontFamily: font.semiBold, color: INK_SOFT },
   value: { ...text.body, color: INK },
+  // Verschwommen, aber als Tinte erkennbar: Platz und Form der Angabe bleiben (Daria, 07.12.2026)
+  // Die Unschärfe läuft frei aus; nur auf dem iPhone begrenzt die Fläche den Weichzeichner
+  veil: { alignSelf: 'flex-start', ...(Platform.OS === 'ios' ? { overflow: 'hidden' as const, borderRadius: radius.sm } : null) },
+  veiled: Platform.select({
+    web: { filter: 'blur(5px)', userSelect: 'none', cursor: 'pointer' } as object,
+    android: { filter: [{ blur: 5 }] } as object,
+    default: {},
+  }),
   link: { ...text.body, color: INK, textDecorationLine: 'underline' },
   linkParts: { ...text.body, color: INK },
   underline: { textDecorationLine: 'underline' },
