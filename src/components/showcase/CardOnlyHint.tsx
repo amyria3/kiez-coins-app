@@ -30,6 +30,7 @@ export function CardOnlyHint({
   reveal,
   hideLabel,
   extra,
+  slug,
   onChange,
 }: {
   cardOnly: boolean;
@@ -52,6 +53,8 @@ export function CardOnlyHint({
    * ‹Name› ausblenden“, Daria, 07.12.2026). Steht nur, solange die Angabe ausgeblendet ist.
    */
   extra?: { label: string; value: boolean; onChange: (on: boolean) => void };
+  /** Kurzname des Schaufensters für „kiezcoins.de/s/{slug}“ in der Warnung */
+  slug?: string;
   onChange: (cardOnly: boolean) => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -99,7 +102,7 @@ export function CardOnlyHint({
           />
           {confirming ? (
             <View style={styles.confirm}>
-              <Consequences lines={publishConsequences(publicField ? [publicField] : [], where, t)} />
+              <Consequences lead={searchWarning(publicField ? [publicField] : [], where, t, slug)} lines={publishConsequences(publicField ? [publicField] : [], where, t)} />
               {/* Die sichere Wahl vorn und gefüllt, wie in der Rückfrage beim Speichern (askPublish, Daria, 07.12.2026) */}
               <Button label={WARNING_BUTTONS.hide} onPress={() => setConfirming(false)} />
               <Button
@@ -124,9 +127,11 @@ export function CardOnlyHint({
  * Blase kennt kein Rot, und zwei Warnungen übereinander sagten dasselbe zweimal. Fehlerrot (`color.accent.error`) wie
  * die Hinweise unter Feldern, Überschrift halbfett, je Folge eine Zeile mit Gedankenstrich und hängendem Einzug.
  */
-function Consequences({ lines }: { lines: string[] }) {
+function Consequences({ lead, lines }: { lead?: string; lines: string[] }) {
   return (
     <View style={styles.consequences} accessibilityRole="alert">
+      {/* Wer es dann sieht, im Muster „Alle, die …, sehen …“ (searchWarning), vor den Folgen (Daria, 07.12.2026) */}
+      {lead ? <Text style={[styles.consequence, styles.consequencesLead]}>{lead}</Text> : null}
       <Text style={[styles.consequence, styles.consequencesTitle]}>{t(CONSEQUENCES_TITLE)}</Text>
       {lines.map((l) => (
         <View key={l} style={styles.consequenceRow}>
@@ -146,11 +151,11 @@ function Consequences({ lines }: { lines: string[] }) {
  * einträgt, die schon öffentlich steht, sähe sonst nichts. Deshalb fragt jedes Formular vor dem Speichern, sobald
  * `newlyPublic` (data/privacy.ts) etwas meldet. „Ausblenden“ speichert die genannten Angaben ausgeblendet und steht als sichere Wahl vorn (im Browser der gefüllte Knopf).
  */
-export function askPublish(fields: PrivateField[], where: 'web' | 'card'): Promise<'publish' | 'hide' | 'cancel'> {
+export function askPublish(fields: PrivateField[], where: 'web' | 'card', slug?: string): Promise<'publish' | 'hide' | 'cancel'> {
   if (!fields.length) return Promise.resolve('publish');
   return new Promise((resolve) =>
     // Die Rückfrage des Systems kennt kein Rot: die Folgen als Liste unter dem Satz (Daria, 07.12.2026)
-    Alert.alert(WARNING_TITLE, [searchWarning(fields, where, t), '', ...publishConsequences(fields, where, t).map((l) => `– ${l}`)].join('\n'), [
+    Alert.alert(WARNING_TITLE, [searchWarning(fields, where, t, slug), '', ...publishConsequences(fields, where, t).map((l) => `– ${l}`)].join('\n'), [
       { text: WARNING_BUTTONS.cancel, style: 'cancel', onPress: () => resolve('cancel') },
       { text: WARNING_BUTTONS.hide, onPress: () => resolve('hide') },
       { text: WARNING_BUTTONS.publish, onPress: () => resolve('publish') },
@@ -165,6 +170,7 @@ const styles = themed(() => StyleSheet.create({
   change: { ...text.caption, color: color.text.secondary, textDecorationLine: 'underline' },
   consequences: { gap: space[6] },
   consequencesTitle: { fontFamily: font.semiBold },
+  consequencesLead: { marginBottom: space[6] },
   consequence: { ...text.caption, color: color.accent.error },
   consequenceRow: { flexDirection: 'row', gap: space[6] },
   consequenceText: { flex: 1 },

@@ -13,13 +13,15 @@ test('Aufzählung mit Komma und „und“', () => {
   assert.equal(listWords(['A', 'B', 'C']), 'A, B und C');
 });
 
-test('Warnung nennt die Angaben und Suchmaschinen', () => {
-  const one = searchWarning(['phone'], 'card');
-  assert.match(one, /^Deine Telefonnummer steht dann für alle sichtbar auf Deiner Visitenkarte, auch ohne Anmeldung\./);
-  assert.match(one, /Suchmaschinen bekommen sie nicht/);
-  const many = searchWarning(['phone', 'address']);
-  assert.match(many, /^Deine Adresse und Deine Telefonnummer stehen dann für alle sichtbar auf Deiner Webseite\./);
-  assert.match(many, /Nach 30 Tagen können Suchmaschinen/);
+test('Warnung im Muster „Alle, die …, sehen …“', () => {
+  assert.equal(
+    searchWarning(['phone'], 'card'),
+    'Alle, die Deine Digitale Visitenkarte öffnen, sehen Deine Telefonnummer, auch ohne Anmeldung. Gib nur frei, was alle über Dich wissen dürfen.',
+  );
+  assert.match(
+    searchWarning(['phone', 'address'], 'web', undefined, 'auentee'),
+    /^Alle, die Dein Schaufenster in der App oder auf Deiner Webseite unter kiezcoins\.de\/s\/auentee öffnen, sehen Deine Adresse und Deine Telefonnummer, auch ohne Anmeldung\./,
+  );
 });
 
 test('nur neu Öffentliches löst die Warnung aus', () => {
@@ -37,14 +39,15 @@ test('Satz „Du siehst …, weil …“', () => {
     seenBecause(what, 'founder', 'Auentee'),
     'Du siehst E-Mail-Adresse, Telefonnummer und 2 Links, weil Du berechtigt bist. Du bist: Gründer:in von Auentee. Für alle anderen ist das ausgeblendet.',
   );
-  assert.match(seenBecause(['Telefonnummer'], 'shareLink') ?? '', /über einen Teilen-Link geöffnet/);
+  assert.match(seenBecause(['Telefonnummer'], 'shareLink') ?? '', /über ihren Link geöffnet/);
   assert.equal(seenBecause([], 'owner'), null);
 });
 
-test('Folgen: erst je Angabe, dann für alle; Suchmaschinen nur beim Schaufenster', () => {
+test('Folgen: erst je Angabe, dann für alle; KI immer, Suchmaschinen nur beim Schaufenster', () => {
   const card = publishConsequences(['phone', 'address'], 'card');
   assert.match(card[0], /vor der Tür/);
   assert.match(card[1], /Telefonnummern/);
-  assert.ok(!card.some((l) => /Suchmaschinen/.test(l)));
-  assert.ok(publishConsequences(['email'], 'web').some((l) => /Nach 30 Tagen/.test(l)));
+  assert.ok(card.some((l) => /Gemini/.test(l)));
+  assert.ok(card.some((l) => /Suchmaschinen bekommen Mail und Telefon von Digitalen Visitenkarten nie/.test(l)));
+  assert.ok(publishConsequences(['email'], 'web').some((l) => /nach 30 Tagen mit dieser Einstellung/.test(l)));
 });
