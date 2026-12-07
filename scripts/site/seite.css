@@ -1068,17 +1068,18 @@ footer a { color: var(--muted); }
 .faq-frage { border-top: 1px solid var(--line-grund); scroll-margin-top: 24px; }
 .faq-liste { border-bottom: 1px solid var(--line-grund); }
 .faq-abschnitt[hidden] { display: none; }
-/* Suche unter der Einleitung, so breit wie der Stand auf /support-by-testing. Feld wie ShowcaseSearchField in der App:
-   Fläche (--surface) ohne sichtbaren Rand, im aktiven Feld Rand in Tinte (1,5), Ecken 8, mindestens 44 hoch, Lupe vorn,
+/* Suche unter der Einleitung, so breit wie der Stand auf /support-by-testing. Feld wie ShowcaseSearchField in der App,
+   Werte aus src/theme/tokens.ts (--suchfeld-*, beim Bauen gesetzt): Fläche ohne sichtbaren Rand, im aktiven Feld Rand, mindestens 44 hoch, Lupe vorn,
    Kreuz zum Leeren hinten. Der Rand ist immer da und nur durchsichtig, so springt nichts. Zahl darunter klein in Grau. */
 .faq-suche { max-width: 460px; margin: -24px 0 56px; }
-.suchfeld { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 2.5px 0 10.5px; border: 1.5px solid transparent; border-radius: 8px; background: var(--surface); }
-.suchfeld:focus-within { border-color: var(--text); }
+.suchfeld { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 calc(4px - var(--suchfeld-rand)) 0 calc(12px - var(--suchfeld-rand));
+  border: var(--suchfeld-rand) solid transparent; border-radius: var(--suchfeld-ecke); background: var(--suchfeld-flaeche); }
+.suchfeld:focus-within { border-color: var(--suchfeld-fokus); }
 .suchfeld svg { flex: none; display: block; }
 .suchfeld input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; padding: 8px 0; font: 400 16px/1.25 var(--sans); color: var(--text); -webkit-appearance: none; appearance: none; }
-.suchfeld input::placeholder { color: rgba(92,95,112,.7); }
+.suchfeld input::placeholder { color: var(--suchfeld-platzhalter); }
 .suchfeld input::-webkit-search-cancel-button, .suchfeld input::-webkit-search-decoration { -webkit-appearance: none; appearance: none; }
-.suchfeld-leeren { flex: none; display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 8px; background: none; cursor: pointer; }
+.suchfeld-leeren { flex: none; display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: var(--suchfeld-ecke); background: none; cursor: pointer; }
 .suchfeld-leeren[hidden] { display: none; }
 @media (hover: hover) { .suchfeld-leeren:hover { background: var(--surface-hover); } }
 .faq-treffer { margin: 8px 0 0; min-height: 1.5em; font: 400 12px/1.5 var(--sans); color: var(--muted); }
