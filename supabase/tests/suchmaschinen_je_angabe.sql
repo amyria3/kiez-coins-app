@@ -77,5 +77,14 @@ do $$ declare u jsonb; begin
   if not (u ? 'link:https://a.test') or u ? 'link:https://b.test' then raise exception 'FAIL: Karten-Uhren: %', u; end if;
 end $$;
 
+-- Nachtrag: Uhren starten für vorhandene Zeilen (Migration 20261207000400)
+update public.team_cards set index_since = '{}'::jsonb where slug = 'simon-test';
+update public.team_cards set index_since = '{}'::jsonb, enabled = enabled where slug = 'simon-test';
+do $$ begin
+  if not (select index_since ? 'link:https://a.test' from public.team_cards where slug = 'simon-test') then
+    raise exception 'FAIL: Nachtrag startet keine Uhren';
+  end if;
+end $$;
+
 select 'suchmaschinen_je_angabe: alles in Ordnung' as ergebnis;
 rollback;
