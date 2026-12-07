@@ -145,6 +145,8 @@ export type TeamCardPerson = {
   hidden?: ('email' | 'phone')[];
   /** Ausgeblendete eigene Links, als Link selbst gespeichert */
   hiddenLinks?: string[];
+  /** Ausgeblendet, aber für alle Mitglieder der Gruppe sichtbar (Migration 20261207000800, nur mit Bezug) */
+  groupShown?: ('email' | 'phone')[];
 };
 
 /**
