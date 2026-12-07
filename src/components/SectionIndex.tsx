@@ -268,6 +268,7 @@ const styles = themed(() => StyleSheet.create({
   button: { width: size.touchTarget, height: size.touchTarget, alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: 0.6 },
   wrap: { position: 'absolute' },
+  // Schwebende Karte „Auf dieser Seite“: so breit wie ihre längste Zeile, zwischen 200 und 280, damit sie nie über den Inhalt reicht
   card: {
     minWidth: 200,
     maxWidth: 280,

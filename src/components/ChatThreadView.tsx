@@ -248,6 +248,7 @@ function PostCard({ id, mine }: { id: string; mine: boolean }) {
 }
 
 const styles = themed(() => StyleSheet.create({
+  // Geteilter Post im Chat: feste Breite wie eine Vorschaukarte, damit Foto und Text unabhängig von der Länge gleich aussehen; höchstens 80 % der Spalte
   bubblePost: { width: 260, maxWidth: '80%', paddingTop: space[6], paddingHorizontal: space[6] },
   post: { borderRadius: radius.md, overflow: 'hidden', backgroundColor: color.bg.surface, marginBottom: space[2] },
   // Eigene Blase ist Lila: Karte auf dem Grund der Seite, damit Foto und Schrift ruhig stehen

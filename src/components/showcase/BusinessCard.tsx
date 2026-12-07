@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { t } from '../../data/texts';
 import { themed, color, space, text } from '../../theme/tokens';
+import { DESKTOP_CONTENT_WIDTH } from '../../theme/layout';
 import { Text } from '../T';
 import { CARD_FAN_SPACE, CardFanInline, useCardFan, type CardActionsProps, type CardFanState } from './CardActions';
 import { DigitalCard } from './DigitalCard';
@@ -75,7 +76,8 @@ const styles = themed(() => StyleSheet.create({
   page: { gap: space[24] },
   // Spaltenbreiten wie die Desktop-Fassung der App und kiezcoins.de/s/<kurzname> (WEB_WIDE_MAX_WIDTH)
   wide: { flexDirection: 'row', alignItems: 'flex-start', gap: space[40] },
-  wideCard: { flex: 1, maxWidth: 620 },
+  // flex-row, ein Teil fill, einer fixed: Karte wächst bis zur Lesebreite, die Spalte daneben hat eine feste Breite
+  wideCard: { flex: 1, maxWidth: DESKTOP_CONTENT_WIDTH },
   wideSide: { width: 340, gap: space[24] },
   body: { ...text.body, color: color.text.primary },
 }));
