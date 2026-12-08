@@ -44,7 +44,7 @@ export const GROUP_LEVEL_TEXT: Record<'invite' | 'hidden', string> = {
 
 /** Erklärsatz zur Karte (V11, V11a, V11b) */
 export const CARD_LEVEL_TEXT =
-  'Alle finden Deine Digitale Visitenkarte, in KiezCoins und im Web, nach 30 Tagen auch über Google und andere Suchmaschinen, dort ohne Mail und Telefon. Angaben, die Du ausblendest, sieht nur, wer über den Link zur Digitalen Visitenkarte kommt: QR-Code, Link oder Mail.';
+  'Alle finden Deine Digitale Visitenkarte, in KiezCoins und im Web, nach 30 Tagen auch über Google und andere Suchmaschinen. Mail, Telefon und Links, die Du ausblendest, sieht nur, wer über den Link zur Digitalen Visitenkarte kommt: QR-Code, Link oder Mail.';
 
 /** Reichweite einer einzelnen Angabe, als Hinweis unter dem Feld */
 /** Hinweise mit `{name}` bekommen den Namen der Gruppe (Daria, 07.12.2026: „Ja immer mit Namen“) */
@@ -293,7 +293,7 @@ export const PRIVACY_FAQ: { heading: string; items: { question: string; answer: 
       {
         question: 'Finden Suchmaschinen meine Adresse, E-Mail-Adresse oder Telefonnummer?',
         answer:
-          'Auf Digitalen Visitenkarten nie. Google und andere Suchmaschinen sehen dort nur Namen, Rolle und Links. KI-Dienste wie Gemini oder ChatGPT und andere Programme, die Seiten wie ein Mensch lesen, sehen dagegen sofort alles, was öffentlich steht. Auf einem Schaufenster finden Suchmaschinen diese Angaben nur, wenn es auf „Demokratisch“ steht und „Bei Google und anderen Suchmaschinen finden lassen“ eingeschaltet ist, und erst, wenn das Schaufenster 30 Tage ohne Unterbrechung öffentlich war. Wird eine Angabe neu öffentlich, beginnen die 30 Tage von vorn. Bevor eine dieser Angaben öffentlich wird, fragt KiezCoins nach.',
+          'Auf Digitalen Visitenkarten nie. Mail und Telefon sieht dort nur, wer über den Link zur Digitalen Visitenkarte kommt; alle anderen, auch Google, andere Suchmaschinen und KI-Dienste, sehen nur Namen, Rolle und Links. KI-Dienste wie Gemini oder ChatGPT und andere Programme, die Seiten wie ein Mensch lesen, sehen dagegen sofort alles, was öffentlich steht. Auf einem Schaufenster finden Suchmaschinen diese Angaben nur, wenn es auf „Demokratisch“ steht und „Bei Google und anderen Suchmaschinen finden lassen“ eingeschaltet ist, und erst, wenn das Schaufenster 30 Tage ohne Unterbrechung öffentlich war. Wird eine Angabe neu öffentlich, beginnen die 30 Tage von vorn. Bevor eine dieser Angaben öffentlich wird, fragt KiezCoins nach.',
       },
       {
         question: 'Wie bekomme ich eine Angabe wieder aus dem Netz?',
