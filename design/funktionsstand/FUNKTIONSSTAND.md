@@ -114,7 +114,7 @@ Standard der App, wenn die Datenbank nichts liefert. Der echte Stand je Person s
 
 - Beim Start zeigt die App den **letzten Stand von Profil und Feed** vom Gerät und lädt im Hintergrund neu ([data/startCache.ts:6](../../src/data/startCache.ts#L6))
 - Ohne Netz zeigt der Feed **„Du bist offline“** ([components/FeedStateMessage.tsx:23](../../src/components/FeedStateMessage.tsx#L23))
-- Ein Kommentar, der nicht ankommt, bleibt **im Feld stehen**, statt verloren zu gehen ([components/Comments.tsx:246](../../src/components/Comments.tsx#L246))
+- Ein Kommentar, der nicht ankommt, bleibt **im Feld stehen**, statt verloren zu gehen ([components/Comments.tsx:247](../../src/components/Comments.tsx#L247))
 - **Routine und Erinnerungen liegen auf dem Server** (Tabelle `reminders`), nicht nur auf dem Gerät ([data/reminders.ts:357](../../src/data/reminders.ts#L357))
 - Check-in: Was ohne Netz nicht gespeichert wurde, **speichert die App beim nächsten Mal nach** ([components/routine/checkIn.tsx:113](../../src/components/routine/checkIn.tsx#L113))
 - Feed-Zustand **offline** wird an „fetch/network“-Fehlern erkannt ([data/store/provider.tsx:133](../../src/data/store/provider.tsx#L133))
