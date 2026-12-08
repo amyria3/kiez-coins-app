@@ -1,0 +1,145 @@
+# Funktionsstand: Was die App heute kann
+
+> **Erzeugt aus dem Code, nicht von Hand ändern.** Neu erzeugen mit `node scripts/funktionsstand.mjs`. Die Prüfung
+> „Funktionsstand“ in GitHub schlägt an, wenn diese Datei nicht mehr zum Code passt. Jede Angabe nennt Datei und
+> Zeile. Fehlt eine Angabe oder soll eine dazu, wird `scripts/funktionsstand.mjs` angepasst.
+
+## Weiterposten zu anderen Diensten
+
+**Live** (in der App wählbar und in der Edge Function `weiterposten` gebaut):
+
+- **BlueSky** ([data/crosspost.ts:32](../../src/data/crosspost.ts#L32))
+- **Mastodon** ([data/crosspost.ts:33](../../src/data/crosspost.ts#L33))
+- **Instagram** ([data/crosspost.ts:34](../../src/data/crosspost.ts#L34))
+- **Facebook** ([data/crosspost.ts:35](../../src/data/crosspost.ts#L35))
+- **LinkedIn** ([data/crosspost.ts:36](../../src/data/crosspost.ts#L36))
+- **Telegram** ([data/crosspost.ts:37](../../src/data/crosspost.ts#L37))
+
+Liste der Live-Dienste: [data/crosspost.ts:67](../../src/data/crosspost.ts#L67)
+
+**Noch nicht** (steht in der Liste, ist aber nicht live):
+
+- **X**: nur ein Knopf, der Interesse zählt ([data/crosspost.ts:38](../../src/data/crosspost.ts#L38))
+
+**Regeln:**
+
+- Aus Schaufenstern, die nicht „Demokratisch“ sind, geht es nur zu **Telegram** ([data/crosspost.ts:74](../../src/data/crosspost.ts#L74))
+- Instagram und Facebook verbinden nur mit einem **Zugangs-Token** ([data/crosspost.ts:77](../../src/data/crosspost.ts#L77))
+- LinkedIn und Telegram verbinden per **Anmeldung beim Dienst** bzw. Start im Bot-Chat ([data/crosspost.ts:80](../../src/data/crosspost.ts#L80))
+- Nur mit **echten Daten**, nicht im Beispieldaten-Modus, und nur mit Freischaltung `weiterposten` ([data/crosspost.ts:86](../../src/data/crosspost.ts#L86))
+- Weitergepostete Beiträge lassen sich dort auch **wieder löschen** ([supabase/functions/weiterposten/index.ts:979](../../supabase/functions/weiterposten/index.ts#L979))
+- Verbundene Konten liegen in der Tabelle **`crosspost_accounts`**, welche davon eine Person verbunden hat, ist ihre Einstellung, keine Grenze der App ([data/crosspost.ts:101](../../src/data/crosspost.ts#L101))
+
+## Coins und Zahlungen
+
+**Coins in We-Challenges:**
+
+- Währung **Euro**, Anzeige „15 €“ bzw. „15,00 €“ ([data/format.ts:10](../../src/data/format.ts#L10))
+- **Keine echte Zahlung in der App**: Coins sind ein Betrag in Euro ([data/types.ts:159](../../src/data/types.ts#L159))
+- Höchstens **10 Personen** je Challenge mit Coins ([data/coins.ts:13](../../src/data/coins.ts#L13))
+- Pro Platz mindestens **5 €** ([data/coins.ts:15](../../src/data/coins.ts#L15))
+- Pro Platz höchstens **50 €** ([data/coins.ts:16](../../src/data/coins.ts#L16))
+- Mehrere Personen **teilen den Betrag**, übrige Cent an die Ersten ([data/coins.ts:44](../../src/data/coins.ts#L44))
+- Coins gibt es **nicht in Gruppen**, dort Edensteine ([data/coins.ts:8](../../src/data/coins.ts#L8))
+
+**Auszahlung (Zahlungsdaten freigeben):**
+
+- Wege: **IBAN, PayPal** ([data/types.ts:78](../../src/data/types.ts#L78))
+- Pflicht bei IBAN: **gültige IBAN** (Prüfziffer) und **Kontoinhaber:in** ([app/challenge/[id]/complete/payout.tsx:54](../../src/app/challenge/[id]/complete/payout.tsx#L54))
+- Pflicht bei PayPal: **E-Mail-Adresse oder paypal.me-Link** ([data/format.ts:137](../../src/data/format.ts#L137))
+
+**Zahlungslinks im Schaufenster:**
+
+- Der Betrieb trägt **eigene Links von Stripe, SumUp oder PayPal** ein, KiezCoins speichert nur den Link, das Geld geht direkt an den Betrieb ([data/paymentLinks.mjs:1](../../src/data/paymentLinks.mjs#L1))
+- Höchstens **10 Zahlungslinks** je Schaufenster ([data/paymentLinks.mjs:7](../../src/data/paymentLinks.mjs#L7))
+- Pflicht: **Titel** (höchstens 80 Zeichen) und **Link mit https://**; Betrag ist freier Text, kein Pflichtfeld ([data/paymentLinks.mjs:47](../../src/data/paymentLinks.mjs#L47))
+
+## Gruppen und ihre Grenzen
+
+- Höchstens **27 Mitglieder** je Gruppe ([data/groups.ts:13](../../src/data/groups.ts#L13))
+- Dieselbe Zahl in der Datenbank: `group_max_members()` gibt **27** zurück ([supabase/migrations/20261202001000_gruppe_27_mitglieder.sql:14](../../supabase/migrations/20261202001000_gruppe_27_mitglieder.sql#L14))
+- Höchstens **10 Gruppen** je Person ([data/groups.ts:14](../../src/data/groups.ts#L14))
+- Ausnahme: Die Gruppe eines Schaufensters zählt nicht, solange die Gründer:in allein darin ist ([data/groups.ts:22](../../src/data/groups.ts#L22))
+- Stufen einer Gruppe: nur **„Etwas exklusiver“** und **„Konspirativ“** ([data/privacy.ts:39](../../src/data/privacy.ts#L39))
+- Ausgeschaltetes Schaufenster bleibt **120 Tage** gespeichert, dann gelöscht ([data/groups.ts:8](../../src/data/groups.ts#L8))
+
+## Schaufenster, Digitale Visitenkarte und Sichtbarkeit
+
+**Wörter für die Stufen** (eine Quelle für App, Webseite und FAQ):
+
+- `public` = **Demokratisch** ([data/privacy.ts:16](../../src/data/privacy.ts#L16))
+- `invite` = **Etwas exklusiver** ([data/privacy.ts:17](../../src/data/privacy.ts#L17))
+- `hidden` = **Konspirativ** ([data/privacy.ts:18](../../src/data/privacy.ts#L18))
+- `card` = **Öffentlich** ([data/privacy.ts:19](../../src/data/privacy.ts#L19))
+
+**Was die Stufen bedeuten:**
+
+- Schaufenster `public`: Alle sehen Deine Posts und Termine, in der App und auf Deiner Seite im Web. ([data/privacy.ts:24](../../src/data/privacy.ts#L24))
+- Schaufenster `invite`: Alle in KiezCoins sehen Name, Logo und Kurztext. Wer folgen möchte, stellt eine Anfrage. Nur Mitglieder der Gruppe und angenommene Follower des Schaufensters sehen Adresse, Angaben, Posts und Termine. ([data/privacy.ts:25](../../src/data/privacy.ts#L25))
+- Schaufenster `hidden`: Niemand findet Dein Schaufenster. Nur Mitglieder der Gruppe und eingeladene Follower des Schaufensters sehen es. ([data/privacy.ts:26](../../src/data/privacy.ts#L26))
+- Digitale Visitenkarte: Alle finden Deine Digitale Visitenkarte, in KiezCoins und im Web, nach 30 Tagen auch über Google und andere Suchmaschinen. Mail, Telefon und Links, die Du ausblendest, sieht nur, wer über den Link zur Digitalen Visitenkarte kommt: QR-Code, Link oder Mail. ([data/privacy.ts:47](../../src/data/privacy.ts#L47))
+
+**Angaben und Grenzen:**
+
+- Eigener Schalter für Sichtbarkeit bei **Adresse, E-Mail, Telefon**, dazu jeder Link ([data/cardOnly.mjs:9](../../src/data/cardOnly.mjs#L9))
+- Ausgeblendete Angaben gibt nur der **Schlüssel der Karte** heraus (16 Zeichen) ([data/cardOnly.mjs:12](../../src/data/cardOnly.mjs#L12))
+- Private Freigabe per **Schlüssel, der 24 Stunden gilt** ([data/cardOnly.mjs:13](../../src/data/cardOnly.mjs#L13))
+- Höchstens **10 Links** im Schaufenster ([data/showcase.ts:788](../../src/data/showcase.ts#L788))
+- Höchstens **5 Links** auf der persönlichen Karte ([data/teamCard.mjs:16](../../src/data/teamCard.mjs#L16))
+- Mails von der Karte: höchstens **2 je Adresse** ([data/cardMailLog.ts:15](../../src/data/cardMailLog.ts#L15))
+- Suche nach Schaufenstern ab **2 Zeichen** ([data/showcase.ts:1280](../../src/data/showcase.ts#L1280))
+
+**Offen, nicht entschieden:** ob Karten öffentlich auffindbar sind oder nur per Link. Gebaut ist „öffentlich“ (siehe oben). Das steht als Entscheidungszweig Z1 in der Doku, nicht im Code.
+
+## Funktionen mit Freischaltung
+
+Standard der App, wenn die Datenbank nichts liefert. Der echte Stand je Person steht in `public.features` (nicht im Repo prüfbar). Quelle: [data/unlock.ts:35](../../src/data/unlock.ts#L35)
+
+| Schlüssel | Name | Standard |
+|---|---|---|
+| `routine` | Routine | an ([data/unlock.ts:36](../../src/data/unlock.ts#L36)) |
+| `kalender` | Kalender | an ([data/unlock.ts:37](../../src/data/unlock.ts#L37)) |
+| `schaufenster` | Schaufenster | an ([data/unlock.ts:38](../../src/data/unlock.ts#L38)) |
+| `schaufenster_posten` | Im Schaufenster posten | an ([data/unlock.ts:40](../../src/data/unlock.ts#L40)) |
+| `schaufenster_mehr` | Mehr Posts im Schaufenster | an ([data/unlock.ts:41](../../src/data/unlock.ts#L41)) |
+| `schaufenster_suche` | Schaufenster suchen | an ([data/unlock.ts:43](../../src/data/unlock.ts#L43)) |
+| `schaufenster_bezahlen` | Zahlungslinks im Schaufenster | an ([data/unlock.ts:45](../../src/data/unlock.ts#L45)) |
+| `weiterposten` | Weiterposten | an ([data/unlock.ts:46](../../src/data/unlock.ts#L46)) |
+| `bildkommentare` | Bildkommentare | an ([data/unlock.ts:47](../../src/data/unlock.ts#L47)) |
+| `ohne_wasserzeichen` | Wasserzeichen und Rahmen entfernen | an ([data/unlock.ts:49](../../src/data/unlock.ts#L49)) |
+| `weiterposten_rahmen` | Weiterposten mit Rahmen | an ([data/unlock.ts:51](../../src/data/unlock.ts#L51)) |
+| `weiterposten_ohne_logo` | Logo im Rahmen entfernen | an ([data/unlock.ts:54](../../src/data/unlock.ts#L54)) |
+
+## Was ohne Verbindung geht
+
+- Beim Start zeigt die App den **letzten Stand von Profil und Feed** vom Gerät und lädt im Hintergrund neu ([data/startCache.ts:6](../../src/data/startCache.ts#L6))
+- Ohne Netz zeigt der Feed **„Du bist offline“** ([components/FeedStateMessage.tsx:23](../../src/components/FeedStateMessage.tsx#L23))
+- Ein Kommentar, der nicht ankommt, bleibt **im Feld stehen**, statt verloren zu gehen ([components/Comments.tsx:246](../../src/components/Comments.tsx#L246))
+- **Routine und Erinnerungen liegen auf dem Server** (Tabelle `reminders`), nicht nur auf dem Gerät ([data/reminders.ts:357](../../src/data/reminders.ts#L357))
+- Check-in: Was ohne Netz nicht gespeichert wurde, **speichert die App beim nächsten Mal nach** ([components/routine/checkIn.tsx:113](../../src/components/routine/checkIn.tsx#L113))
+- Feed-Zustand **offline** wird an „fetch/network“-Fehlern erkannt ([data/store/provider.tsx:133](../../src/data/store/provider.tsx#L133))
+
+## App, Builds und Stores
+
+- Version **1.0.0** ([app.json:5](../../app.json#L5))
+- Paketname iPhone **de.kiezcoins.app** ([app.json:19](../../app.json#L19))
+- Paketname Android **de.kiezcoins.app** ([app.json:33](../../app.json#L33))
+- App Store Connect, App-ID **6842377908** ([eas.json:28](../../eas.json#L28))
+- Store-Builds bekommen Updates über den Kanal **production** ([eas.json:21](../../eas.json#L21))
+- Die selbst geladene Android-APK nutzt den Kanal **preview** ([eas.json:17](../../eas.json#L17))
+- Web-App unter **https://app.kiezcoins.de** ([data/groups.ts:49](../../src/data/groups.ts#L49))
+- Store-Builds laufen **nur von Hand** über den Workflow „Store-Build“ ([.github/workflows/store.yml:3](../../.github/workflows/store.yml#L3))
+
+**Nicht im Code:** ob eine Version bei Apple oder Google gerade geprüft wird oder live ist. Das steht nur in App Store Connect und in der Play Console.
+
+**Edge Functions im Repo** (9): `download`, `kalender`, `ki`, `konto-ohne-mail`, `linkedin-anmeldung`, `push`, `telegram-bot`, `visitenkarte-mail`, `weiterposten`. Ob jede davon auch in Supabase eingespielt ist, prüft das Skript nicht.
+
+## Anhang: automatisch gesucht
+
+**Auf dem Gerät gespeichert** (AsyncStorage, 34 Stellen, automatisch gesucht): `TOUR_OFFER_KEY` [app/onboarding/features.tsx:30](../../src/app/onboarding/features.tsx#L30), `key` [app/schaufenster/index.tsx:501](../../src/app/schaufenster/index.tsx#L501), `TOUR_SEEN_KEY` [app/tour.tsx:89](../../src/app/tour.tsx#L89), `SESSION_KEY` [components/AudienceHint.tsx:44](../../src/components/AudienceHint.tsx#L44), `SEEN` [components/Quests.tsx:32](../../src/components/Quests.tsx#L32), `TOUR_OFFER_KEY` [components/TourOffer.tsx:27](../../src/components/TourOffer.tsx#L27), `TOUR_SEEN_KEY` [components/TourOffer.tsx:27](../../src/components/TourOffer.tsx#L27), `KEY` [components/UpdateHint.tsx:31](../../src/components/UpdateHint.tsx#L31), `MOOD_KEY` [components/routine/checkIn.tsx:92](../../src/components/routine/checkIn.tsx#L92), `ANSWERED_KEY` [components/routine/checkIn.tsx:92](../../src/components/routine/checkIn.tsx#L92), `LATER_KEY` [components/routine/shared.tsx:109](../../src/components/routine/shared.tsx#L109), `OPEN_KEY` [components/showcase/ShowcaseSummary.tsx:26](../../src/components/showcase/ShowcaseSummary.tsx#L26), `GROUP_KEY` [data/calendar.ts:103](../../src/data/calendar.ts#L103), `DEVICE_KEY` [data/calendar.ts:159](../../src/data/calendar.ts#L159), `KEY` [data/cardMailLog.ts:32](../../src/data/cardMailLog.ts#L32), `INTEREST_KEY` [data/crosspost.ts:52](../../src/data/crosspost.ts#L52), `meKey` [data/crosspost.ts:260](../../src/data/crosspost.ts#L260), `SELECTION_KEY` [data/crosspost.ts:321](../../src/data/crosspost.ts#L321), `LOOK_KEY` [data/crosspostLook.ts:15](../../src/data/crosspostLook.ts#L15), `KEY` [data/features.ts:145](../../src/data/features.ts#L145), `LINK_KEY` [data/features.ts:171](../../src/data/features.ts#L171), `KEY` [data/hiddenEvents.ts:24](../../src/data/hiddenEvents.ts#L24), `KEY` [data/pendingConsent.ts:11](../../src/data/pendingConsent.ts#L11), `KEY` [data/pendingInvite.ts:17](../../src/data/pendingInvite.ts#L17), `POSTPONED_KEY` [data/reminders.ts:560](../../src/data/reminders.ts#L560), `NUDGE_KEY` [data/reminders.ts:678](../../src/data/reminders.ts#L678), `LIKES_KEY` [data/showcase.ts:1084](../../src/data/showcase.ts#L1084), `KEY` [data/startCache.ts:17](../../src/data/startCache.ts#L17), `snoozeKey` [data/survey.ts:135](../../src/data/survey.ts#L135), `USAGE_KEY` [data/survey.ts:163](../../src/data/survey.ts#L163), `GENDER_KEY` [data/texts.ts:148](../../src/data/texts.ts#L148), `LANG_KEY` [data/texts.ts:173](../../src/data/texts.ts#L173), `CACHE_KEY` [data/texts.ts:258](../../src/data/texts.ts#L258), `key` [lib/authStorage.native.ts:50](../../src/lib/authStorage.native.ts#L50)
+
+**Braucht eine Verbindung:** alles, was diese 48 Tabellen, 82 Datenbankfunktionen und 3 Edge Functions anspricht (automatisch gesucht, erste Stelle je Name):
+
+- Edge Functions: `kalender` [data/calendar.ts:113](../../src/data/calendar.ts#L113), `weiterposten` [data/crosspost.ts:129](../../src/data/crosspost.ts#L129), `visitenkarte-mail` [data/showcase.ts:1313](../../src/data/showcase.ts#L1313)
+- Tabellen: `app_texts` [data/remote/interactions.ts:229](../../src/data/remote/interactions.ts#L229), `avatar_badges` [data/badges.ts:150](../../src/data/badges.ts#L150), `badges` [data/badges.ts:301](../../src/data/badges.ts#L301), `blocks` [data/remote/interactions.ts:188](../../src/data/remote/interactions.ts#L188), `button_presses` [data/remote/interactions.ts:255](../../src/data/remote/interactions.ts#L255), `challenge_participants` [data/remote/load.ts:99](../../src/data/remote/load.ts#L99), `challenge_payouts` [data/remote/mapping.ts:74](../../src/data/remote/mapping.ts#L74), `challenge_reports` [data/remote/interactions.ts:177](../../src/data/remote/interactions.ts#L177), `challenge_views` [data/remote/interactions.ts:56](../../src/data/remote/interactions.ts#L56), `challenges` [data/reminders.ts:124](../../src/data/reminders.ts#L124), `comment_likes` [data/remote/interactions.ts:124](../../src/data/remote/interactions.ts#L124), `comments` [data/remote/interactions.ts:89](../../src/data/remote/interactions.ts#L89), `crosspost_accounts` [data/crosspost.ts:101](../../src/data/crosspost.ts#L101), `crosspost_posts` [data/crosspost.ts:287](../../src/data/crosspost.ts#L287), `downloads` [data/appRelease.ts:46](../../src/data/appRelease.ts#L46), `error_reports` [lib/errorReport.ts:56](../../src/lib/errorReport.ts#L56), `event_saves` [data/showcase.ts:975](../../src/data/showcase.ts#L975), `friendships` [data/chat.ts:222](../../src/data/chat.ts#L222), `group_invites` [data/groupInvites.ts:41](../../src/data/groupInvites.ts#L41), `group_members` [data/showcase.ts:707](../../src/data/showcase.ts#L707), `group_order` [data/remote/load.ts:71](../../src/data/remote/load.ts#L71), `groups` [data/remote/friends.ts:131](../../src/data/remote/friends.ts#L131), `likes` [data/remote/interactions.ts:114](../../src/data/remote/interactions.ts#L114), `mentions` [data/remote/load.ts:259](../../src/data/remote/load.ts#L259), `messages` [data/chat.ts:130](../../src/data/chat.ts#L130), `operation_names` [data/remote/interactions.ts:82](../../src/data/remote/interactions.ts#L82), `payout_details` [data/remote/interactions.ts:150](../../src/data/remote/interactions.ts#L150), `payout_shares` [data/remote/interactions.ts:132](../../src/data/remote/interactions.ts#L132), `praises` [data/remote/interactions.ts:211](../../src/data/remote/interactions.ts#L211), `profile_settings` [data/push.ts:136](../../src/data/push.ts#L136), `profiles` [data/remote/friends.ts:17](../../src/data/remote/friends.ts#L17), `push_subscriptions` [data/push.ts:49](../../src/data/push.ts#L49), `reminder_done` [data/reminders.ts:108](../../src/data/reminders.ts#L108), `reminder_skipped` [data/reminders.ts:129](../../src/data/reminders.ts#L129), `reminder_stacks` [data/stacks.ts:16](../../src/data/stacks.ts#L16), `reminders` [data/reminders.ts:96](../../src/data/reminders.ts#L96), `routine_calendars` [data/calendar.ts:58](../../src/data/calendar.ts#L58), `routine_moods` [data/reminders.ts:539](../../src/data/reminders.ts#L539), `routine_resets` [data/reminders.ts:197](../../src/data/reminders.ts#L197), `showcase_events` [data/feedSummary.ts:52](../../src/data/feedSummary.ts#L52), `showcase_follows` [data/showcase.ts:710](../../src/data/showcase.ts#L710), `showcase_guests` [data/showcase.ts:709](../../src/data/showcase.ts#L709), `showcases` [app/schaufenster/index.tsx:325](../../src/app/schaufenster/index.tsx#L325), `support_requests` [data/remote/interactions.ts:379](../../src/data/remote/interactions.ts#L379), `survey_answers` [data/remote/feedback.ts:14](../../src/data/remote/feedback.ts#L14), `team_cards` [data/teamCards.ts:151](../../src/data/teamCards.ts#L151), `tour_feedback` [data/remote/feedback.ts:57](../../src/data/remote/feedback.ts#L57), `user_reports` [data/remote/interactions.ts:167](../../src/data/remote/interactions.ts#L167)
+- Datenbankfunktionen: `accept_friend_invite` [data/remote/friends.ts:115](../../src/data/remote/friends.ts#L115), `accept_group_invite` [data/groupInvites.ts:60](../../src/data/groupInvites.ts#L60), `answer_group_join` [data/groupRequests.ts:59](../../src/data/groupRequests.ts#L59), `answer_showcase_request` [data/showcase.ts:1171](../../src/data/showcase.ts#L1171), `app_release` [data/appRelease.ts:38](../../src/data/appRelease.ts#L38), `attach_showcase_post` [data/showcase.ts:1205](../../src/data/showcase.ts#L1205), `can_post_showcase` [data/showcase.ts:713](../../src/data/showcase.ts#L713), `can_see_showcase` [data/showcase.ts:711](../../src/data/showcase.ts#L711), `challenge_likers` [data/remote/load.ts:174](../../src/data/remote/load.ts#L174), `check_my_badges` [data/badges.ts:214](../../src/data/badges.ts#L214), `count_showcase_visit` [data/showcaseCard.ts:16](../../src/data/showcaseCard.ts#L16), `create_card_share_link` [data/showcase.ts:676](../../src/data/showcase.ts#L676), `create_group` [data/remote/write.ts:327](../../src/data/remote/write.ts#L327), `create_showcase` [data/showcase.ts:741](../../src/data/showcase.ts#L741), `create_showcase_group` [data/remote/write.ts:323](../../src/data/remote/write.ts#L323), `delete_my_account` [data/remote/interactions.ts:408](../../src/data/remote/interactions.ts#L408), `delete_person_card` [data/teamCards.ts:249](../../src/data/teamCards.ts#L249), `ensure_own_profile` [data/remote/write.ts:31](../../src/data/remote/write.ts#L31), `event_save_count` [data/showcase.ts:1097](../../src/data/showcase.ts#L1097), `finanzierung_ist` [data/remote/interactions.ts:294](../../src/data/remote/interactions.ts#L294), `finanzierung_link` [data/remote/interactions.ts:280](../../src/data/remote/interactions.ts#L280), `finanzierung_mein_punkt` [data/remote/interactions.ts:293](../../src/data/remote/interactions.ts#L293), `group_invite_candidates` [data/groupInvites.ts:69](../../src/data/groupInvites.ts#L69), `group_invite_preview` [data/remote/friends.ts:147](../../src/data/remote/friends.ts#L147), `group_join_requests_of` [data/groupRequests.ts:53](../../src/data/groupRequests.ts#L53), `gruppen_feature` [data/showcase.ts:470](../../src/data/showcase.ts#L470), `invite_to_group` [data/groupInvites.ts:48](../../src/data/groupInvites.ts#L48), `is_moderator` [data/remote/interactions.ts:300](../../src/data/remote/interactions.ts#L300), `join_group` [data/remote/write.ts:329](../../src/data/remote/write.ts#L329), `join_showcase` [data/showcase.ts:1156](../../src/data/showcase.ts#L1156), `like_counts` [data/remote/load.ts:114](../../src/data/remote/load.ts#L114), `like_event` [data/showcase.ts:1076](../../src/data/showcase.ts#L1076), `link_routine_post` [data/reminders.ts:651](../../src/data/reminders.ts#L651), `login_email_for_handle` [data/auth.tsx:361](../../src/data/auth.tsx#L361), `meine_datenabrufe` [data/dataAccess.ts:25](../../src/data/dataAccess.ts#L25), `meine_features` [data/unlock.ts:65](../../src/data/unlock.ts#L65), `my_friend_invite` [data/remote/friends.ts:109](../../src/data/remote/friends.ts#L109), `my_group_invites` [data/groupInvites.ts:27](../../src/data/groupInvites.ts#L27), `open_before_after` [data/remote/beforeAfter.ts:68](../../src/data/remote/beforeAfter.ts#L68), `praise_count` [data/remote/interactions.ts:210](../../src/data/remote/interactions.ts#L210), `public_group` [data/groupRequests.ts:25](../../src/data/groupRequests.ts#L25), `public_person_card_open` [data/teamCards.ts:126](../../src/data/teamCards.ts#L126), `public_showcase` [data/showcase.ts:422](../../src/data/showcase.ts#L422), `public_showcase_slug_of` [data/showcase.ts:1137](../../src/data/showcase.ts#L1137), `public_team_card` [data/teamCards.ts:110](../../src/data/teamCards.ts#L110), `remove_push_subscription` [data/push.ts:96](../../src/data/push.ts#L96), `rename_challenge_photos` [data/remote/photos.ts:126](../../src/data/remote/photos.ts#L126), `request_group_join` [data/groupRequests.ts:33](../../src/data/groupRequests.ts#L33), `request_group_join_blind` [data/groupRequests.ts:42](../../src/data/groupRequests.ts#L42), `request_showcase_friend` [data/showcase.ts:456](../../src/data/showcase.ts#L456), `routine_feed_paused` [data/calendar.ts:47](../../src/data/calendar.ts#L47), `routine_feed_set_paused` [data/calendar.ts:51](../../src/data/calendar.ts#L51), `routine_feed_token` [data/calendar.ts:36](../../src/data/calendar.ts#L36), `save_person_card` [data/teamCards.ts:208](../../src/data/teamCards.ts#L208), `save_push_subscription` [data/push.ts:76](../../src/data/push.ts#L76), `schaufenster_suche` [data/showcase.ts:1289](../../src/data/showcase.ts#L1289), `set_badge` [data/badges.ts:262](../../src/data/badges.ts#L262), `set_person_card_from_showcase` [data/teamCards.ts:227](../../src/data/teamCards.ts#L227), `set_person_card_group_shown` [data/teamCards.ts:269](../../src/data/teamCards.ts#L269), `set_person_card_hidden` [data/teamCards.ts:237](../../src/data/teamCards.ts#L237), `set_showcase_poster` [data/showcase.ts:938](../../src/data/showcase.ts#L938), `set_showcase_posters` [data/showcase.ts:933](../../src/data/showcase.ts#L933), `set_showcase_visibility` [data/showcase.ts:385](../../src/data/showcase.ts#L385), `set_team_card_enabled` [data/teamCards.ts:259](../../src/data/teamCards.ts#L259), `showcase_accepts_friends` [data/showcase.ts:404](../../src/data/showcase.ts#L404), `showcase_card_by_key` [data/showcase.ts:430](../../src/data/showcase.ts#L430), `showcase_card_fields` [data/showcase.ts:644](../../src/data/showcase.ts#L644), `showcase_details` [data/showcase.ts:280](../../src/data/showcase.ts#L280), `showcase_outside_followers` [data/showcase.ts:398](../../src/data/showcase.ts#L398), `showcase_private` [data/showcase.ts:611](../../src/data/showcase.ts#L611), `showcase_schalter` [data/showcase.ts:463](../../src/data/showcase.ts#L463), `showcase_slug_status` [data/showcase.ts:885](../../src/data/showcase.ts#L885), `showcase_summary` [data/showcaseCard.ts:52](../../src/data/showcaseCard.ts#L52), `start_before_after` [data/remote/beforeAfter.ts:51](../../src/data/remote/beforeAfter.ts#L51), `start_before_after_timer` [data/remote/beforeAfter.ts:78](../../src/data/remote/beforeAfter.ts#L78), `survey_results` [data/remote/feedback.ts:32](../../src/data/remote/feedback.ts#L32), `sync_challenge_photo_names` [data/remote/photos.ts:130](../../src/data/remote/photos.ts#L130), `take_new_invite_friends` [data/remote/friends.ts:123](../../src/data/remote/friends.ts#L123), `tour_feedback_results` [data/remote/feedback.ts:69](../../src/data/remote/feedback.ts#L69), `visitenkarte_suche` [data/teamCards.ts:136](../../src/data/teamCards.ts#L136), `withdraw_group_invite` [data/groupInvites.ts:54](../../src/data/groupInvites.ts#L54), `withdraw_group_join` [data/groupRequests.ts:47](../../src/data/groupRequests.ts#L47)
