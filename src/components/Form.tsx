@@ -251,6 +251,39 @@ export function Chip({
   );
 }
 
+/**
+ * Zustand in einer Zeile (2026-12-08, vorher in Kalender und Weiterposten je kopiert): grüner Punkt für „eingerichtet“,
+ * der Zustand in Worten und rechts ein Chip für die Handlung dazu („Trennen“, „Link kopieren“). Ohne `dot` steht nur
+ * der Name (Telegram-Kanäle), mit `caption` in kleiner Schrift unter einem Namen (verbundener Kalender).
+ */
+export function StatusRow({
+  label,
+  dot = true,
+  caption,
+  noTranslate,
+  action,
+  actionActive,
+  onAction,
+}: {
+  label: string;
+  dot?: boolean;
+  caption?: boolean;
+  noTranslate?: boolean;
+  action?: string;
+  actionActive?: boolean;
+  onAction?: () => void;
+}) {
+  return (
+    <View style={styles.status}>
+      {dot ? <View style={styles.statusDot} /> : null}
+      <Text noTranslate={noTranslate} style={caption ? styles.statusCaption : styles.statusText}>
+        {label}
+      </Text>
+      {action && onAction ? <Chip label={action} active={actionActive} onPress={onAction} /> : null}
+    </View>
+  );
+}
+
 export function ChipGroup({ children }: { children: React.ReactNode }) {
   return (
     <View style={styles.chipGroup} accessibilityRole="radiogroup">
@@ -298,6 +331,15 @@ export function SwitchRow({
   required,
   disabled,
   whyDisabled,
+  onLabelPress,
+  expanded,
+  details,
+  trailing,
+  dimmed,
+  locked,
+  indent,
+  noTranslate,
+  toggleLabel,
   children,
 }: {
   label: string;
@@ -311,6 +353,27 @@ export function SwitchRow({
   /** Ausgegraut: Der Schalter wirkt gerade nicht; ein Tipp auf die Zeile ruft `whyDisabled` (2026-11-23) */
   disabled?: boolean;
   whyDisabled?: () => void;
+  /**
+   * Varianten (2026-12-08, Bestandsaufnahme Komponenten: Kalender, Weiterposten und Funktionen bauten die Zeile selbst):
+   * `onLabelPress` macht Name und Beschreibung antippbar, z. B. für die Einstellungen einer Plattform, `expanded` sagt
+   * dem Screenreader, ob sie offen sind. Der Schalter schaltet weiter nur an und aus (Daria, 2026-11-09).
+   */
+  onLabelPress?: () => void;
+  expanded?: boolean;
+  /** Weitere Zeilen unter der Beschreibung, z. B. Konto oder „Verbunden“ mit Punkt */
+  details?: ReactNode;
+  /** Steht zwischen Text und Schalter, z. B. der Chip „Trennen“ */
+  trailing?: ReactNode;
+  /** Text blass (Funktionen: was aus ist oder gerade nicht wirkt) */
+  dimmed?: boolean;
+  /** Schalter blass und gesperrt, der Text bleibt (Funktionen: letzter sichtbarer Modus) */
+  locked?: boolean;
+  /** Eingerückt unter einer anderen Zeile, ohne Unter-Schalter-Zusammenhang (verbundener Kalender) */
+  indent?: boolean;
+  /** Name nicht übersetzen (Plattform- und Kalendernamen) */
+  noTranslate?: boolean;
+  /** Name für den Screenreader am Schalter, wenn er vom sichtbaren Namen abweicht */
+  toggleLabel?: string;
   /** Nur bei eingeschaltetem, wirksamem Schalter darunter: Fragen, Felder, Unter-Schalter */
   children?: ReactNode;
 }) {
@@ -332,9 +395,16 @@ export function SwitchRow({
       </View>
     </Pressable>
   ) : (
-    <View style={styles.switchRow}>
-      <View style={styles.texts}>
-        <Text style={[text.body, { color: color.text.primary }]}>
+    <View style={[styles.switchRow, indent && styles.switchNested]}>
+      <Pressable
+        style={({ pressed }) => [styles.texts, dimmed && styles.switchDimmed, pressed && !!onLabelPress && styles.switchLabelPressed]}
+        disabled={!onLabelPress}
+        accessibilityRole={onLabelPress ? 'button' : undefined}
+        accessibilityState={onLabelPress ? { expanded: !!expanded } : undefined}
+        accessibilityLabel={onLabelPress ? t('{label}: Einstellungen', { label }) : undefined}
+        onPress={onLabelPress}
+      >
+        <Text noTranslate={noTranslate} style={[text.body, { color: color.text.primary }]}>
           {label}
           {required ? <RequiredMark /> : null}
         </Text>
@@ -348,8 +418,12 @@ export function SwitchRow({
             {description}
           </Text>
         ) : null}
+        {details}
+      </Pressable>
+      {trailing}
+      <View style={locked && styles.switchDimmed} pointerEvents={locked ? 'none' : 'auto'}>
+        <Toggle label={toggleLabel ?? label} value={value} onValueChange={onValueChange} />
       </View>
-      <Toggle label={label} value={value} onValueChange={onValueChange} />
     </View>
   );
   // Nur die Zeile des Unter-Schalters rückt ein. Was darunter erscheint (Frage, Knopf, Feld), steht bündig mit dem
@@ -1017,6 +1091,14 @@ const styles = themed(() => StyleSheet.create({
   // Abstand zu der Überschrift“): 4 + 8 (FieldGroup) + 4 = 16 zwischen Zeilen, 20 von der Überschrift zur ersten Zeile.
   switchRow: { flexDirection: 'row', alignItems: 'center', gap: space[12], paddingVertical: SWITCH_ROW_PADDING },
   texts: { flex: 1, gap: space[2] },
+  // Blass wie bisher auf „Funktionen“ (0,5), gedrückter Name wie bisher beim Weiterposten (0,7)
+  status: { flexDirection: 'row', alignItems: 'center', gap: space[8] },
+  // Klartext: Farbpunkt mit Linie in Tinte wie die Icons (Daria, 02.12.2026: „need black stroke“)
+  statusDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: color.accent.confirmation, ...(shapes.inkOutline ? { borderWidth: stroke.primary, borderColor: color.text.primary } : null) },
+  statusText: { ...text.body, color: color.text.primary, flex: 1 },
+  statusCaption: { ...text.caption, color: color.text.secondary },
+  switchDimmed: { opacity: 0.5 },
+  switchLabelPressed: { opacity: 0.7 },
   radioOption: {
     flexDirection: 'row',
     alignItems: 'center',

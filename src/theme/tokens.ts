@@ -1283,6 +1283,11 @@ export const size = {
   thumbnail: 60,
   /** Icons in Aktions- und Tab-Leisten (Figma-Icons verkleinert) */
   icon: 20,
+  /**
+   * Höhe von Knöpfen und antippbaren Listenzeilen (Knopfregel, Daria, 2026-12-01: „alle 52 hoch“). Eine Zahl für
+   * `Button`, `NavRow` und das Verzeichnis der Gruppen, damit sie nicht auseinanderlaufen (2026-12-08).
+   */
+  control: 52,
 } as const;
 
 // Leiste unten am Handy

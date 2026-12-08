@@ -10,7 +10,7 @@ import { PageTabBar } from '../../../components/TabBar';
 import { RichText } from '../../../components/RichText';
 import { SubScreen } from '../../../components/Screen';
 import { AddSlot } from '../../../components/AddSlot';
-import { ShowcaseSwitch } from '../../../components/showcase/ShowcaseSwitch';
+import { ShowcaseActions } from '../../../components/showcase/ShowcaseActions';
 import { Pill } from '../../../components/Pill';
 import { Fan } from '../../../components/Fan';
 import * as Clipboard from 'expo-clipboard';
@@ -334,7 +334,7 @@ function ShowcaseScreen() {
           )}
           {/* Eine Reihe unter dem Namen (Daria, 01.12.2026: „Still random Position“): Folgen, Teilen,
               Digitale Visitenkarte. Vorher stand Teilen allein unter dem Kurztext. */}
-          <ShowcaseSwitch>
+          <ShowcaseActions>
             {/* Weitergeben und Ansehen, für alle gleich gebaut; Verwalten steht nur oben rechts und unten auf der Seite
                 (Daria, 01.12.2026: „Verwalten und Teilen sind zwei verschiedene Tätigkeiten“). „Zur Gruppe“ steht im
                 Menü „Verwalten“ (siehe `manage`). */}
@@ -358,7 +358,7 @@ function ShowcaseScreen() {
             {pass.map((a) => (
               <Pill key={a.id} variant="signal" label="Zur Digitalen Visitenkarte" icon="chevron-right" onPress={a.onPress} />
             ))}
-          </ShowcaseSwitch>
+          </ShowcaseActions>
           {/* Kurztext mit drei Punkten rechts wie Services und „Gut zu wissen“ (Daria, 01.12.2026: „hier fehlt die
               Möglichkeit der Schnellbearbeitung“) */}
           {/* Auf einer Fläche wie „Gut zu wissen“, damit der Text als ein Block zusammensteht (Daria, 01.12.2026: „Diesen

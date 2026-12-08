@@ -581,7 +581,7 @@ const styles = themed(() => {
   // Kopf mit schwarzer Linie; die erste Zeile darunter braucht keine eigene
   indexHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[16], paddingBottom: space[12], borderBottomWidth: 1, borderBottomColor: color.text.primary },
   indexHeadText: { ...text.meta, color: color.text.secondary, flexShrink: 1 },
-  indexItem: { flexDirection: 'row', alignItems: 'center', minHeight: 52, borderBottomWidth: 1, borderBottomColor: rule },
+  indexItem: { flexDirection: 'row', alignItems: 'center', minHeight: size.control, borderBottomWidth: 1, borderBottomColor: rule },
   indexPick: { flex: 1, alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', zIndex: 0 },
   indexLine: { flex: 1, flexDirection: 'row', alignItems: 'center' },
   indexNameWrap: { flex: 1, minWidth: 0, alignItems: 'flex-start' },
