@@ -9,9 +9,9 @@ import { themed, space } from '../../theme/tokens';
  *
  * Kein Wechsel und kein Weg zur Liste mehr hier (Daria, 02.12.2026: „ich bin ja schon in meinem Schaufenster“): Zur
  * Liste „Deine Schaufenster“ führt der Pfeil zurück oben. Den alten Wechsel mit Dropdown wollte Daria aufheben:
- * `git show 5638594`.
+ * `git show 5638594`. Nicht „Switch“: So heißt bei Daria nur die Umschaltleiste oben im Feed (2026-12-08).
  */
-export function ShowcaseSwitch({ children }: { children?: ReactNode }) {
+export function ShowcaseActions({ children }: { children?: ReactNode }) {
   if (!children) return null;
   return <View style={styles.row}>{children}</View>;
 }

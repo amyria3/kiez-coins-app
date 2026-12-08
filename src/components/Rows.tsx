@@ -244,7 +244,7 @@ const styles = themed(() => StyleSheet.create({
     // Ebene für HoverFill
     zIndex: 0,
   },
-  navRow: { minHeight: 52 },
+  navRow: { minHeight: size.control },
   groupRow: { flexDirection: 'row', alignItems: 'center', gap: space[12], paddingVertical: space[12], minHeight: page.row.minHeight, borderBottomWidth: 1, borderBottomColor: color.line.row, zIndex: 0 },
   // Ohne overflow: hidden, damit kein Icon gekappt wird (Regel „Icons nie abschneiden“, Daria, 2026-11-29)
   groupLeading: { width: page.row.leadingWidth, minHeight: 40, alignItems: page.row.leadingAlign, justifyContent: 'center' },
