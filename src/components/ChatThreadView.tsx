@@ -15,6 +15,7 @@ import { useFocusColor } from '../theme/signal';
 import { themed, color, radius, size, space, stroke, text, groundStyle } from '../theme/tokens';
 import { localeTag, t } from '../data/texts';
 import { useGoBack } from '../lib/goBack';
+import { ComposerFrame, composerInput } from './Composer';
 import { KeyboardArea } from './Keyboard';
 import { appLook } from '../theme/look';
 import { HandFrame } from './HandFrame';
@@ -180,10 +181,9 @@ export function ChatThreadView({ id, name, embedded = false, onRead }: { id: str
             );
           }}
         />
-        {/* Aktives Feld mit lila Rand wie alle Eingabefelder (Daria, 2026-11-09) */}
-        <View style={[styles.composer, appLook.isMono && styles.composerMono, focused && { borderColor: focusColor }, { marginBottom: Math.max(insets.bottom, space[12]) }]}>
+        <ComposerFrame variant="chat" focused={focused} style={[styles.composerPlace, { marginBottom: Math.max(insets.bottom, space[12]) }]}>
           <TextInput
-            style={styles.input}
+            style={composerInput}
             value={draft}
             onChangeText={setDraft}
             placeholder={t('Nachricht an {name}', { name: friend.name })}
@@ -204,7 +204,7 @@ export function ChatThreadView({ id, name, embedded = false, onRead }: { id: str
           >
             <Icon name="submit" size={size.icon * 0.8} color={appLook.isMono && (!draft.trim() || sending) ? color.text.primary : color.text.onAccent} />
           </Pressable>
-        </View>
+        </ComposerFrame>
       </KeyboardArea>
     </View>
   );
@@ -280,22 +280,8 @@ const styles = themed(() => StyleSheet.create({
   bodyMine: { color: color.text.onAccent },
   time: { ...text.caption, color: color.text.secondary, alignSelf: 'flex-end' },
   timeMine: { color: color.text.onAccent, opacity: 0.6 },
-  composer: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    gap: space[8],
-    marginHorizontal: space[16],
-    marginTop: space[4],
-    // Abstände abzüglich des Rands, damit das Feld so groß bleibt wie vorher
-    paddingVertical: space[4] - stroke.focus,
-    paddingLeft: space[16] - stroke.focus,
-    paddingRight: space[4] - stroke.focus,
-    borderRadius: radius.sm,
-    backgroundColor: color.bg.surface,
-    borderWidth: stroke.focus,
-    borderColor: 'transparent',
-  },
-  input: { ...text.body, flex: 1, color: color.text.primary, maxHeight: 120, paddingVertical: space[8] },
+  // Lage der Eingabezeile im Chat; Rahmen und Feld aus Composer.tsx
+  composerPlace: { marginHorizontal: space[16], marginTop: space[4] },
   send: {
     width: 40,
     height: 40,
@@ -305,10 +291,6 @@ const styles = themed(() => StyleSheet.create({
     justifyContent: 'center',
   },
   sendOff: { opacity: 0.35 },
-  /**
-   * Mono (Daria, 2026-11-28: „This looks inactive“): Feld weiß mit Rand statt grau, Senden ohne Text als Umriss statt
-   * blass. Mit Text wird der Knopf voll schwarz.
-   */
-  composerMono: { backgroundColor: color.bg.screen, ...groundStyle, borderColor: color.text.primary, borderWidth: stroke.primary, paddingVertical: space[4] - stroke.primary, paddingLeft: space[16] - stroke.primary, paddingRight: space[4] - stroke.primary },
+  // Mono: Senden ohne Text als Umriss statt blass, mit Text voll schwarz (Daria, 2026-11-28: „This looks inactive“)
   sendOffMono: { backgroundColor: 'transparent', borderWidth: stroke.primary, borderColor: color.text.primary },
 }));
