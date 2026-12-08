@@ -7,9 +7,9 @@ insert into auth.users (id, instance_id, aud, role, email) values
  ('00000000-0000-4000-d300-00000000003a','00000000-0000-0000-0000-000000000000','authenticated','authenticated','d33@test.local');
 insert into public.groups (id, name, founder_id, invite_code) values
  ('00000000-0000-4000-d300-00000000003b', 'Auentee', '00000000-0000-4000-d300-00000000003a', 'AUENTE');
-insert into public.showcases (id, group_id, name, slug, visibility, address, phone, email, links, card_only)
+insert into public.showcases (id, group_id, name, slug, visibility, address, phone, email, links, card_only, search_listing)
 values ('00000000-0000-4000-d300-00000000003c', '00000000-0000-4000-d300-00000000003b', 'Auentee', 'auentee-test', 'public',
-        'Auenstraße 1', '030 123', 'tee@test.local', array['https://auentee.test'], array['email']);
+        'Auenstraße 1', '030 123', 'tee@test.local', array['https://auentee.test'], array['email'], true);
 
 -- Neu: Adresse, Telefon, Link und „Bei Google“ haben eine Uhr, die ausgeblendete Mail nicht
 do $$ declare u jsonb; begin
