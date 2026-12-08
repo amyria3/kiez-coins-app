@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { isTouchWeb } from '../lib/touchWeb';
 import { useKeyboardHeight } from './Keyboard';
-import { Alert, Animated, Platform, Pressable, StyleSheet, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
+import { Alert, Animated, Platform, Pressable, StyleSheet, TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { Text } from './T';
 import * as Clipboard from 'expo-clipboard';
@@ -223,6 +223,11 @@ export function Chip({
   link,
   noTranslate,
   onPress,
+  variant = 'default',
+  labelStyle,
+  accessibilityLabel,
+  style,
+  children,
 }: {
   label: string;
   selected?: boolean;
@@ -231,21 +236,51 @@ export function Chip({
   link?: boolean;
   noTranslate?: boolean;
   onPress: () => void;
+  /**
+   * `sheet` (2026-12-08, vorher im Text-Editor nachgebaut): kleiner, 36 hoch mit Haarlinie, gewählt in den Farben des
+   * Blatts (Papier, Tinte), wie die Schrift- und Ausrichtungswahl über dem Blatt.
+   */
+  variant?: 'default' | 'sheet';
+  /** Schrift der Beschriftung, z. B. die Schrift, die der Chip zur Wahl stellt */
+  labelStyle?: StyleProp<TextStyle>;
+  accessibilityLabel?: string;
+  /** Maße, die der Container setzt (Ausrichtungsknöpfe: feste Breite) */
+  style?: StyleProp<ViewStyle>;
+  /** Statt der Beschriftung, z. B. gezeichnete Zeilen; `label` bleibt dann der Name für den Screenreader */
+  children?: ReactNode;
 }) {
   // Gewählt in der Akzentfarbe des Bereichs: lila, in „Me & Myself“ gelb (Daria, 2026-11-13)
   const accent = useAccentColor();
   const line = useSpaceText().primary;
   const choice = selected !== undefined;
   const on = choice ? selected : !!active;
+  if (variant === 'sheet') {
+    return (
+      <Pressable
+        accessibilityRole="radio"
+        accessibilityState={{ selected }}
+        accessibilityLabel={accessibilityLabel ?? (children ? label : undefined)}
+        onPress={onPress}
+        style={[styles.sheetChip, on && styles.sheetChipSelected, style]}
+      >
+        {children ?? (
+          <Text noTranslate={noTranslate} style={[styles.sheetChipText, labelStyle, on && styles.sheetChipTextSelected]}>
+            {label}
+          </Text>
+        )}
+      </Pressable>
+    );
+  }
   const ink = on ? color.bg.screen : color.text.primary;
   return (
     <Pressable
       accessibilityRole={choice ? 'radio' : link ? 'link' : 'button'}
       accessibilityState={choice ? { selected } : undefined}
+      accessibilityLabel={accessibilityLabel}
       onPress={onPress}
-      style={({ pressed }) => [styles.chip, { borderColor: line }, on && { backgroundColor: accent, borderColor: accent }, !choice && pressed && styles.chipPressed]}
+      style={({ pressed }) => [styles.chip, { borderColor: line }, on && { backgroundColor: accent, borderColor: accent }, !choice && pressed && styles.chipPressed, style]}
     >
-      <Text noTranslate={noTranslate} style={[text.body, { color: ink }]}>{label}</Text>
+      {children ?? <Text noTranslate={noTranslate} style={[text.body, { color: ink }, labelStyle]}>{label}</Text>}
       {iconEnd ? <Icon name={iconEnd} size={14} color={ink} /> : null}
     </Pressable>
   );
@@ -340,6 +375,7 @@ export function SwitchRow({
   indent,
   noTranslate,
   toggleLabel,
+  style,
   children,
 }: {
   label: string;
@@ -374,12 +410,17 @@ export function SwitchRow({
   noTranslate?: boolean;
   /** Name für den Screenreader am Schalter, wenn er vom sichtbaren Namen abweicht */
   toggleLabel?: string;
+  /**
+   * Polster und Linie der Zeile, wenn der Container sie anders setzt (2026-12-08: Weiterposten-Karte 8 statt 4 mit
+   * Haarlinie, Weiterposten-Dialog ohne Polster)
+   */
+  style?: StyleProp<ViewStyle>;
   /** Nur bei eingeschaltetem, wirksamem Schalter darunter: Fragen, Felder, Unter-Schalter */
   children?: ReactNode;
 }) {
   const row = disabled ? (
     <Pressable
-      style={[styles.switchRow, styles.switchDisabled]}
+      style={[styles.switchRow, styles.switchDisabled, style]}
       onPress={whyDisabled}
       disabled={!whyDisabled}
       accessibilityRole="switch"
@@ -395,7 +436,7 @@ export function SwitchRow({
       </View>
     </Pressable>
   ) : (
-    <View style={[styles.switchRow, indent && styles.switchNested]}>
+    <View style={[styles.switchRow, indent && styles.switchNested, style]}>
       <Pressable
         style={({ pressed }) => [styles.texts, dimmed && styles.switchDimmed, pressed && !!onLabelPress && styles.switchLabelPressed]}
         disabled={!onLabelPress}
@@ -661,6 +702,8 @@ export function CheckOption({
   onPress,
   disabled,
   trailing,
+  variant = 'option',
+  leading,
 }: {
   label: string;
   selected: boolean;
@@ -669,9 +712,33 @@ export function CheckOption({
   disabled?: boolean;
   /** Rechts in der Zeile, z. B. der Griff zum Umsortieren (Daria, 2026-11-28: „in der rechteckigen Pille“) */
   trailing?: ReactNode;
+  /**
+   * `option`: Kästchen vorn, gewählte Zeile mit Fläche bzw. Rahmen. `person` (2026-12-08, Freunde wählen im
+   * Teilen-Dialog): Bild vorn (`leading`), Name ohne Übersetzung in einer Zeile, runde Marke hinten, Zeile ohne Fläche.
+   */
+  variant?: 'option' | 'person';
+  leading?: ReactNode;
 }) {
   const accent = useAccentColor();
   const line = { borderColor: useSpaceText().primary };
+  if (variant === 'person') {
+    return (
+      <Pressable
+        accessibilityRole="checkbox"
+        accessibilityState={{ checked: selected }}
+        onPress={onPress}
+        style={({ pressed }) => [styles.personOption, pressed && styles.personPressed]}
+      >
+        {leading}
+        <Text noTranslate style={[text.body, styles.flex, { color: color.text.primary }]} numberOfLines={1}>
+          {label}
+        </Text>
+        <View style={[styles.personMark, selected && { backgroundColor: accent, borderColor: accent }]}>
+          {selected ? <Icon name="check" size={14} color={color.text.onAccent} /> : null}
+        </View>
+      </Pressable>
+    );
+  }
   return (
     <Pressable
       accessibilityRole="checkbox"
@@ -1084,6 +1151,17 @@ const styles = themed(() => StyleSheet.create({
     justifyContent: 'center',
   },
   chipPressed: { opacity: 0.7 },
+  sheetChip: {
+    paddingHorizontal: space[12],
+    height: 36,
+    justifyContent: 'center',
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: color.line.hairline,
+  },
+  sheetChipSelected: { backgroundColor: color.sheet.paper, borderColor: color.sheet.paper },
+  sheetChipText: { ...text.body, color: color.text.primary },
+  sheetChipTextSelected: { color: color.sheet.ink },
   glassTrack: { width: SWITCH_W, height: SWITCH_H, borderRadius: SWITCH_H / 2, justifyContent: 'center' },
   glassKnobWrap: { position: 'absolute', left: 3, top: (SWITCH_H - KNOB) / 2 },
   glassKnob: { width: KNOB, height: KNOB, borderRadius: KNOB / 2 },
@@ -1126,6 +1204,17 @@ const styles = themed(() => StyleSheet.create({
   // Spalte des Namens: Polster 12 + Kreis 20 + Abstand 12
   radioContent: { paddingLeft: space[12] + 20 + space[12] },
   dot: { width: 10, height: 10, borderRadius: radius.full },
+  personOption: { flexDirection: 'row', alignItems: 'center', gap: space[12], paddingVertical: space[8] },
+  personPressed: { opacity: 0.7 },
+  personMark: {
+    width: 22,
+    height: 22,
+    borderRadius: radius.full,
+    borderWidth: stroke.primary,
+    borderColor: color.line.section,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   checkbox: {
     width: 20,
     height: 20,

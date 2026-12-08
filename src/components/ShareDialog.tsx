@@ -16,6 +16,7 @@ import { themed, color, radius, space, stroke, text, groundStyle } from '../them
 import { Avatar } from './AuthorRow';
 import { Button } from './Button';
 import { Dialog } from './Dialog';
+import { CheckOption } from './Form';
 import { SearchField } from './SearchField';
 import { Icon } from './icons/Icon';
 import { Text } from './T';
@@ -381,33 +382,22 @@ function NoteField({ value, onChange }: { value: string; onChange: (v: string) =
 /** Ganze Freundesliste mit Suche */
 function AllFriends({ friends, selected, onToggle, onDone }: { friends: User[]; selected: string[]; onToggle: (id: string) => void; onDone: () => void }) {
   const [query, setQuery] = useState('');
-  const accent = useAccentColor();
   const q = query.trim().toLowerCase();
   const shown = q ? friends.filter((f) => f.name.toLowerCase().includes(q)) : friends;
   return (
     <>
       <SearchField variant="outlined" value={query} onChangeText={setQuery} placeholder={t('Suchen')} accessibilityLabel={t('Freunde suchen')} />
       <ScrollView style={styles.list} keyboardShouldPersistTaps="handled">
-        {shown.map((f) => {
-          const chosen = selected.includes(f.id);
-          return (
-            <Pressable
-              key={f.id}
-              accessibilityRole="checkbox"
-              accessibilityState={{ checked: chosen }}
-              onPress={() => onToggle(f.id)}
-              style={({ pressed }) => [styles.listRow, pressed && styles.pressed]}
-            >
-              <Avatar user={f} diameter={36} badge={false} />
-              <Text noTranslate style={[text.body, styles.listName]} numberOfLines={1}>
-                {f.name}
-              </Text>
-              <View style={[styles.box, chosen && { backgroundColor: accent, borderColor: accent }]}>
-                {chosen ? <Icon name="check" size={14} color={color.text.onAccent} /> : null}
-              </View>
-            </Pressable>
-          );
-        })}
+        {shown.map((f) => (
+          <CheckOption
+            key={f.id}
+            variant="person"
+            label={f.name}
+            selected={selected.includes(f.id)}
+            onPress={() => onToggle(f.id)}
+            leading={<Avatar user={f} diameter={36} badge={false} />}
+          />
+        ))}
         {shown.length ? null : <Text style={[text.body, styles.message]}>{t('Niemand gefunden.')}</Text>}
       </ScrollView>
       <Button label={t('Fertig')} onPress={onDone} />
@@ -460,15 +450,4 @@ const styles = themed(() => StyleSheet.create({
   dividerLine: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: color.line.section },
   dividerText: { color: color.text.secondary },
   list: { maxHeight: 280 },
-  listRow: { flexDirection: 'row', alignItems: 'center', gap: space[12], paddingVertical: space[8] },
-  listName: { flex: 1, color: color.text.primary },
-  box: {
-    width: 22,
-    height: 22,
-    borderRadius: radius.full,
-    borderWidth: stroke.primary,
-    borderColor: color.line.section,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
 }));
