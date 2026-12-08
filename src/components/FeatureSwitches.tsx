@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
 
 import {
   MODES,
@@ -26,13 +25,13 @@ import { useShowcaseEnabled } from '../data/showcase';
 import { useStore } from '../data/store';
 import { t } from '../data/texts';
 import { PrivateSignalProvider } from '../theme/signal';
-import { themed, color, space, text } from '../theme/tokens';
+import { color, text } from '../theme/tokens';
 import { FieldGroup, SettingsSections } from './Content';
 import { MODE_OF_TAB, Segments, TAB_OF_MODE, TabsNavigation } from './FeedHeader';
 import { ME_TABS } from './feed/feedConstants';
 import { useCalendarSwitchCount } from './CalendarSettings';
 import { useCrosspostSwitchCount } from './CrosspostSwitches';
-import { SWITCH_ROW_PADDING, Toggle } from './Form';
+import { SwitchRow } from './Form';
 import { Text } from './T';
 
 /**
@@ -162,42 +161,31 @@ export function FeatureSwitches({ children }: { children?: ReactNode } = {}) {
       <FieldGroup heading label="Feeds & Modi anzeigen oder ausblenden">
         {/* Routine als erster Punkt (Daria, 2026-11-10); Feature `routine` */}
         {routineAvailable ? (
-          <View style={styles.row}>
-            <View style={[styles.texts, !routineShown && styles.dim]}>
-              {/* Routine als Ganzes, darin Erinnerungen und Kalender (Daria, 2026-11-13) */}
-              <Text style={[text.body, { color: color.text.primary }]}>Routine</Text>
-              <Text style={[text.caption, { color: color.text.secondary }]}>Erinnerungen, Termine und der Kater, der Dich erinnert.</Text>
-            </View>
-            <Toggle label="Routine" value={routineShown} onValueChange={(v) => currentUserId && setRoutineShown(currentUserId, v)} />
-          </View>
+          // Routine als Ganzes, darin Erinnerungen und Kalender (Daria, 2026-11-13)
+          <SwitchRow
+            label="Routine"
+            description="Erinnerungen, Termine und der Kater, der Dich erinnert."
+            dimmed={!routineShown}
+            value={routineShown}
+            onValueChange={(v) => currentUserId && setRoutineShown(currentUserId, v)}
+          />
         ) : null}
         {/* Bewegte Karten als ein Paket (Daria, 2026-11-13); nur bei sichtbarer Routine bedienbar */}
         {routineAvailable ? (
-          <View style={styles.row}>
-            <View style={[styles.texts, !(routineShown && cardMotion) && styles.dim]}>
-              <Text style={[text.body, { color: color.text.primary }]}>Bewegte Karten</Text>
-              <Text style={[text.caption, { color: color.text.secondary }]}>
-                Karten liegen schräg, Dringendes wackelt. Halten und ziehen: rechts erledigt, links abbrechen, oben später.
-              </Text>
-            </View>
-            <View style={!routineShown && styles.locked} pointerEvents={routineShown ? 'auto' : 'none'}>
-              <Toggle label="Bewegte Karten" value={cardMotion} onValueChange={(v) => currentUserId && setCardMotion(currentUserId, v)} />
-            </View>
-          </View>
+          <SwitchRow
+            label="Bewegte Karten"
+            description="Karten liegen schräg, Dringendes wackelt. Halten und ziehen: rechts erledigt, links abbrechen, oben später."
+            dimmed={!(routineShown && cardMotion)}
+            locked={!routineShown}
+            value={cardMotion}
+            onValueChange={(v) => currentUserId && setCardMotion(currentUserId, v)}
+          />
         ) : null}
         {MODES.map((m) => {
           const visible = modes.isVisible(m.key);
           const locked = visible && lastVisible;
           return (
-            <View key={m.key} style={styles.row}>
-              <View style={[styles.texts, !visible && styles.dim]}>
-                <Text style={[text.body, { color: color.text.primary }]}>{m.label}</Text>
-                <Text style={[text.caption, { color: color.text.secondary }]}>{m.description}</Text>
-              </View>
-              <View style={locked && styles.locked} pointerEvents={locked ? 'none' : 'auto'}>
-                <Toggle label={m.label} value={visible} onValueChange={() => toggle(m.key)} />
-              </View>
-            </View>
+            <SwitchRow key={m.key} label={m.label} description={m.description} dimmed={!visible} locked={locked} value={visible} onValueChange={() => toggle(m.key)} />
           );
         })}
       </FieldGroup>
@@ -205,21 +193,15 @@ export function FeatureSwitches({ children }: { children?: ReactNode } = {}) {
         {POST_SWITCHES.map((p) => {
           const usable = modes.isVisible(p.feed);
           return (
-            <View key={p.feed} style={styles.row}>
-              <View style={[styles.texts, !usable && styles.dim]}>
-                <Text style={[text.body, { color: color.text.primary }]}>{p.label}</Text>
-                <Text style={[text.caption, { color: color.text.secondary }]}>
-                  {usable ? 'Posts ohne Challenge. Posten kannst Du Bilder und Texte trotzdem.' : p.off}
-                </Text>
-              </View>
-              <View style={!usable && styles.locked} pointerEvents={usable ? 'auto' : 'none'}>
-                <Toggle
-                  label={p.label}
-                  value={postsShown[p.feed]}
-                  onValueChange={(v) => currentUserId && setPostsShown(currentUserId, p.feed, v)}
-                />
-              </View>
-            </View>
+            <SwitchRow
+              key={p.feed}
+              label={p.label}
+              description={usable ? 'Posts ohne Challenge. Posten kannst Du Bilder und Texte trotzdem.' : p.off}
+              dimmed={!usable}
+              locked={!usable}
+              value={postsShown[p.feed]}
+              onValueChange={(v) => currentUserId && setPostsShown(currentUserId, p.feed, v)}
+            />
           );
         })}
       </FieldGroup>
@@ -229,19 +211,16 @@ export function FeatureSwitches({ children }: { children?: ReactNode } = {}) {
           // Erinnerungen gibt es nur mit sichtbarer Routine, sonst ist der Schalter ausgegraut wie „Bewegte Karten“
           const usable = k.key !== 'reminders' || (routineAvailable && routineShown);
           return (
-            <View key={k.key} style={styles.row}>
-              <View style={[styles.texts, !(usable && katerSounds[k.key]) && styles.dim]}>
-                <Text style={[text.body, { color: color.text.primary }]}>{k.label}</Text>
-                <Text style={[text.caption, { color: color.text.secondary }]}>{k.hint}</Text>
-              </View>
-              <View style={!usable && styles.locked} pointerEvents={usable ? 'auto' : 'none'}>
-                <Toggle
-                  label={`Katerlaute: ${k.label}`}
-                  value={katerSounds[k.key]}
-                  onValueChange={(v) => currentUserId && setKaterSound(currentUserId, k.key, v)}
-                />
-              </View>
-            </View>
+            <SwitchRow
+              key={k.key}
+              label={k.label}
+              description={k.hint}
+              toggleLabel={`Katerlaute: ${k.label}`}
+              dimmed={!(usable && katerSounds[k.key])}
+              locked={!usable}
+              value={katerSounds[k.key]}
+              onValueChange={(v) => currentUserId && setKaterSound(currentUserId, k.key, v)}
+            />
           );
         })}
       </FieldGroup>
@@ -249,11 +228,3 @@ export function FeatureSwitches({ children }: { children?: ReactNode } = {}) {
     </SettingsSections>
   );
 }
-
-const styles = themed(() => StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: space[12], paddingVertical: SWITCH_ROW_PADDING },
-  texts: { flex: 1, gap: space[2] },
-  dim: { opacity: 0.5 },
-  // Letzter sichtbarer Modus: bleibt an
-  locked: { opacity: 0.5 },
-}));

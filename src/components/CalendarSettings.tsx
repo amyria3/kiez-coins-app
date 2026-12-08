@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { Alert, Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, Linking, Platform, StyleSheet, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import * as Clipboard from 'expo-clipboard';
 
 import { Button } from './Button';
 import { Notice, QuestionHint } from './Content';
-import { Chip, TextField, Toggle } from './Form';
+import { Chip, StatusRow, SwitchRow, TextField } from './Form';
 import { SetupSteps } from './SetupSteps';
 import { Text } from './T';
 import {
@@ -29,7 +29,7 @@ import {
 } from '../data/calendar';
 import { showHiddenEvents, useHiddenEvents } from '../data/hiddenEvents';
 import { t } from '../data/texts';
-import { themed, color, shapes, space, stroke, text } from '../theme/tokens';
+import { themed, color, space, text } from '../theme/tokens';
 
 /**
  * Anleitung zum Abonnieren (Daria, 2026-11-10): erst die Frage (2026-11-11), dann Anzahl der Schritte und
@@ -350,23 +350,16 @@ export function CalendarSettings() {
     const changed = (!!rename.trim() && rename.trim() !== c.name) || (editUrlOk && calendarUrl(editUrl) !== c.url);
     return (
       <View key={c.id}>
-        <View style={[styles.row, styles.sub]}>
-          <Pressable
-            style={({ pressed }) => [styles.texts, pressed && styles.pressed]}
-            accessibilityRole="button"
-            accessibilityState={{ expanded: open }}
-            accessibilityLabel={t('{label}: Einstellungen', { label: c.name })}
-            onPress={() => openLinked(c)}
-          >
-            <Text style={styles.label}>{c.name}</Text>
-            <View style={styles.connected}>
-              <View style={styles.dot} />
-              <Text style={styles.caption}>{c.shown ? 'Verbunden' : 'Verbunden, ausgeblendet'}</Text>
-            </View>
-          </Pressable>
-          <Chip label="Trennen" onPress={() => disconnect(c)} />
-          <Toggle label={c.name} value={c.shown} onValueChange={(v) => showLinked(c, v)} />
-        </View>
+        <SwitchRow
+          label={c.name}
+          indent
+          onLabelPress={() => openLinked(c)}
+          expanded={open}
+          details={<StatusRow caption label={c.shown ? 'Verbunden' : 'Verbunden, ausgeblendet'} />}
+          trailing={<Chip label="Trennen" onPress={() => disconnect(c)} />}
+          value={c.shown}
+          onValueChange={(v) => showLinked(c, v)}
+        />
         {open ? (
           <View style={[styles.setup, styles.sub]}>
             <TextField label="Name" placeholder={c.name} value={rename} onChangeText={setRename} maxLength={40} />
@@ -464,7 +457,7 @@ export function CalendarSettings() {
           ) : (
             <>
               {/* Kopieren neben dem Zustand, der neue Link steht als Zurücksetzen unten (Daria, 2026-11-13) */}
-              <Status label="Abo-Link aktiv" action={copied ? 'Kopiert' : 'Link kopieren'} onPress={copyLink} />
+              <StatusRow label="Abo-Link aktiv" action={copied ? 'Kopiert' : 'Link kopieren'} onAction={copyLink} />
               <Text style={styles.lead}>Wähle Deinen Kalender:</Text>
               {PROVIDER_ORDER.map((p, i) => (
                 // Google und Outlook öffnen eine Website, daher der Web-Pfeil; Apple öffnet die Kalender-App (Daria, 2026-11-23)
@@ -555,7 +548,7 @@ export function CalendarSettings() {
   );
 }
 
-/** Zeile wie beim Weiterposten: Name und Zustand, daneben der Schalter. Ein Tipp auf den Namen öffnet die Einstellungen. */
+/** Schalterzeile mit Zustand darunter; ein Tipp auf den Namen öffnet die Einstellungen (SwitchRow mit `onLabelPress`). */
 function SettingRow({
   label,
   caption,
@@ -571,52 +564,15 @@ function SettingRow({
   onPressLabel?: () => void;
   onToggle: (v: boolean) => void;
 }) {
-  return (
-    <View style={styles.row}>
-      <Pressable
-        style={({ pressed }) => [styles.texts, pressed && !!onPressLabel && styles.pressed]}
-        disabled={!onPressLabel}
-        accessibilityRole={onPressLabel ? 'button' : undefined}
-        accessibilityState={onPressLabel ? { expanded: !!open } : undefined}
-        accessibilityLabel={onPressLabel ? t('{label}: Einstellungen', { label }) : undefined}
-        onPress={onPressLabel}
-      >
-        {/* Texte mit Platzhalter kommen schon übersetzt an; die Suche nach ihnen findet nichts und lässt sie stehen */}
-        <Text style={styles.label}>{label}</Text>
-        <Text style={styles.caption}>{caption}</Text>
-      </Pressable>
-      <Toggle label={label} value={value} onValueChange={onToggle} />
-    </View>
-  );
+  // Texte mit Platzhalter kommen schon übersetzt an; die Suche nach ihnen findet nichts und lässt sie stehen
+  return <SwitchRow label={label} description={caption} onLabelPress={onPressLabel} expanded={open} value={value} onValueChange={onToggle} />;
 }
 
-/** Zustand mit grünem Punkt und Knopf zum Zurücksetzen, wie „Verbunden“ beim Weiterposten */
-function Status({ label, action, onPress }: { label: string; action: string; onPress: () => void }) {
-  return (
-    <View style={styles.connected}>
-      <View style={styles.dot} />
-      <Text style={[styles.connectedText, styles.flex]}>{label}</Text>
-      <Chip label={action} onPress={onPress} />
-    </View>
-  );
-}
-
-// Abstände und Zeilen wie in CrosspostSwitches
 const styles = themed(() => StyleSheet.create({
   list: { gap: space[8] },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space[12], paddingVertical: space[4] },
   // Einzelne Kalender unter dem Schalter ihrer Gruppe, eingerückt
   sub: { paddingLeft: space[16] },
-  texts: { flex: 1, gap: space[2] },
-  label: { ...text.body, color: color.text.primary },
   caption: { ...text.caption, color: color.text.secondary },
   lead: { ...text.body, color: color.text.secondary },
   setup: { gap: space[12], paddingTop: space[8], paddingBottom: space[16] },
-  connected: { flexDirection: 'row', alignItems: 'center', gap: space[8] },
-  // Grüner Punkt: eingerichtet
-  // Klartext: Farbpunkt mit Linie in Tinte wie die Icons (Daria, 02.12.2026: „need black stroke“)
-  dot: { width: 10, height: 10, borderRadius: 5, backgroundColor: color.accent.confirmation, ...(shapes.inkOutline ? { borderWidth: stroke.primary, borderColor: color.text.primary } : null) },
-  connectedText: { ...text.body, color: color.text.primary },
-  flex: { flex: 1 },
-  pressed: { opacity: 0.7 },
 }));
