@@ -1579,6 +1579,7 @@ ${testenSprachen.map((c) => `<link rel="alternate" hreflang="${c}" href="/${c}/s
         <li>${t('Wir tragen Dich bei Google ein und schicken Dir den Link zum Test per Mail.', 'We add you at Google and email you the link to the test.')}</li>
         <li>${t('Über den Link dem Test beitreten und KiezCoins aus dem Play Store installieren.', 'Join the test via the link and install KiezCoins from the Play Store.')}</li>
         <li>${t('Die App 14 Tage installiert lassen und ab und zu öffnen. Was Dir auffällt, hören wir gern.', 'Keep the app installed for 14 days and open it now and then. We’d love to hear what you notice.')}</li>
+        <li>${t('Nach den 14 Tagen bekommst Du als Dank eine Packung Tee von <a href="https://www.auentee.de/tee">Auentee</a>.', 'Once the 14 days are up, you’ll get a pack of tea from <a href="https://www.auentee.de/tee">Auentee</a> as a thank-you.')}</li>
       </ol>
       <p class="klein">${config.testflightUrl
         ? t('Dafür brauchst Du ein Android-Telefon. Fürs iPhone gibt es TestFlight, ganz ohne Eintragen.', 'You’ll need an Android phone. For the iPhone there’s TestFlight, no sign-up needed.')
