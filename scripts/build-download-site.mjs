@@ -264,7 +264,7 @@ const tokens = await (async () => {
   });
   return import('data:text/javascript;base64,' + Buffer.from(r.outputFiles[0].text).toString('base64'));
 })();
-// Suchfeld wie ShowcaseSearchField (src/components/ShowcaseSearch.tsx): Ecke radius.sm, Rand stroke.primary in
+// Suchfeld wie SearchField (src/components/SearchField.tsx): Ecke radius.sm, Rand stroke.primary in
 // accent.focus nur im aktiven Feld, Fläche bg.surface, Lupe text.secondary, Platzhalter text.placeholder
 const tokenCss = `
 /* Aus src/theme/tokens.ts beim Bauen (scripts/build-download-site.mjs), nicht von Hand ändern */
@@ -1838,7 +1838,7 @@ const faqPunkte = (html) => {
     .map((g) => (g.titel ? `<p class="faq-titel"><strong>${g.titel}</strong></p><ul>${liste(g.punkte)}</ul>` : `<ul>${liste(g.punkte)}</ul>`))
     .join('');
 };
-// Suchfeld wie ShowcaseSearchField in der App (src/components/ShowcaseSearch.tsx): Fläche ohne Rand, Rand in Tinte nur
+// Suchfeld wie SearchField in der App (src/components/SearchField.tsx): Fläche ohne Rand, Rand in Tinte nur
 // im aktiven Feld, Lupe vorn (Phosphor, 18), Kreuz zum Leeren (close, 16), Zahl der Treffer klein darunter.
 // Icons über dieselben Helfer wie der Prototyp: ph() aus phosphorSvgs.ts, icon() aus svgs.ts.
 const faqLupe = sized(ph('magnifying-glass', tokens.color.text.secondary), 18);
