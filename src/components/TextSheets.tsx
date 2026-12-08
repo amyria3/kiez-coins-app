@@ -31,6 +31,7 @@ import type { TextSeries, User } from '../data/types';
 import { activeMention, insertMention, mentionSuggestions } from '../lib/mentions';
 import { MentionSuggestions, MentionText, useMentionCandidates } from './Mentions';
 import { Notice } from './Content';
+import { Chip } from './Form';
 
 /**
  * Posts nur mit Text (Daria, 07.11.2026): Text auf Blättern in unserem gelblichen Weiß, im Format 4:5 wie
@@ -502,23 +503,18 @@ export function SheetEditor({
     <View onLayout={(e) => setWidth(Math.round(e.nativeEvent.layout.width))} style={styles.editor}>
       {onFontChange ? (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.fonts}>
-          {SHEET_FONTS.map((f) => {
-            const selected = style.font === f.key;
-            return (
-              <Pressable
-                key={f.key}
-                onPress={() => onFontChange(formatSheetStyle({ ...style, font: f.key }))}
-                accessibilityRole="radio"
-                accessibilityState={{ selected }}
-                accessibilityLabel={`Schrift ${f.label}`}
-                style={[styles.fontChip, selected && styles.fontChipSelected]}
-              >
-                <Text noTranslate style={[styles.fontChipText, { fontFamily: f.body }, selected && styles.fontChipTextSelected]}>
-                  {f.label}
-                </Text>
-              </Pressable>
-            );
-          })}
+          {SHEET_FONTS.map((f) => (
+            <Chip
+              key={f.key}
+              variant="sheet"
+              label={f.label}
+              noTranslate
+              selected={style.font === f.key}
+              onPress={() => onFontChange(formatSheetStyle({ ...style, font: f.key }))}
+              accessibilityLabel={`Schrift ${f.label}`}
+              labelStyle={{ fontFamily: f.body }}
+            />
+          ))}
         </ScrollView>
       ) : null}
       {onFontChange ? (
@@ -670,13 +666,13 @@ function AlignChoice({ value, onChange }: { value: SheetAlign; onChange: (align:
       {(['left', 'center'] as const).map((a) => {
         const selected = value === a;
         return (
-          <Pressable
+          <Chip
             key={a}
+            variant="sheet"
+            label={a === 'left' ? 'Linksbündig' : 'Zentriert'}
+            selected={selected}
             onPress={() => onChange(a)}
-            accessibilityRole="radio"
-            accessibilityState={{ selected }}
-            accessibilityLabel={a === 'left' ? 'Linksbündig' : 'Zentriert'}
-            style={[styles.alignButton, selected && styles.fontChipSelected]}
+            style={styles.alignButton}
           >
             {[16, 11, 16, 9].map((w, i) => (
               <View
@@ -688,7 +684,7 @@ function AlignChoice({ value, onChange }: { value: SheetAlign; onChange: (align:
                 ]}
               />
             ))}
-          </Pressable>
+          </Chip>
         );
       })}
     </View>
@@ -745,35 +741,16 @@ const styles = themed(() => StyleSheet.create({
   // Höchstens so breit wie das Blatt im Feed, links an der Linie des Formulars (SHEET_EDITOR_MAX_WIDTH)
   editor: { gap: space[12], width: '100%', maxWidth: SHEET_EDITOR_MAX_WIDTH },
   fonts: { gap: space[8] },
-  fontChip: {
-    paddingHorizontal: space[12],
-    height: 36,
-    justifyContent: 'center',
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: color.line.hairline,
-  },
   tools: { flexDirection: 'row', alignItems: 'center', gap: space[16] },
   alignRow: { flexDirection: 'row', gap: space[8] },
-  alignButton: {
-    width: 44,
-    height: 36,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: color.line.hairline,
-    justifyContent: 'center',
-    paddingHorizontal: 13,
-    gap: 3,
-  },
+  // Chip „sheet“ mit fester Breite und gezeichneten Zeilen statt Text
+  alignButton: { width: 44, paddingHorizontal: 13, gap: 3 },
   alignLine: { height: 2, borderRadius: 1 },
   sizeRow: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space[8] },
   sizeA: { fontFamily: font.regular, color: color.text.secondary },
   track: { flex: 1, height: 36, justifyContent: 'center', cursor: 'pointer' } as object,
   trackLine: { height: 2, borderRadius: 1, backgroundColor: color.line.hairline },
   knob: { position: 'absolute', top: 7, backgroundColor: color.sheet.paper },
-  fontChipSelected: { backgroundColor: color.sheet.paper, borderColor: color.sheet.paper },
-  fontChipText: { ...text.body, color: color.text.primary },
-  fontChipTextSelected: { color: color.sheet.ink },
   hero: { alignItems: 'center', justifyContent: 'center' },
   sheet: { backgroundColor: color.sheet.paper, borderRadius: 6, overflow: 'hidden' },
   input: { padding: 0, margin: 0, borderWidth: 0, outlineStyle: 'none' } as object,
