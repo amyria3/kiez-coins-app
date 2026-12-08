@@ -11,7 +11,8 @@ import { clearRoutinePost } from '../../data/reminders';
 import { clearShowcasePost, peekShowcasePost, SEARCH_MIN, searchShowcases, type ShowcaseHit } from '../../data/showcase';
 import { searchCards, type CardHit } from '../../data/teamCards';
 import { useFeature } from '../../data/unlock';
-import { ShowcaseHitList, ShowcaseSearchField } from '../../components/ShowcaseSearch';
+import { SearchField } from '../../components/SearchField';
+import { ShowcaseHitList } from '../../components/ShowcaseSearch';
 import { nudgeCrystals } from '../../components/icons/Brand';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -1328,8 +1329,8 @@ export default function FeedScreen() {
         >
           {/* Ausgefahren liegt das Feld am Raster: so breit wie die Umschalter darüber und auf derselben Achse (Daria,
               2026-11-30: „auch wenn ein verborgenes Teil ausfährt muss sich das Layout … am Raster orientieren“) */}
-          <View style={desktop ? [styles.measured, styles.routineDesktop, styles.centered] : styles.measured} onLayout={(e) => { const next = e.nativeEvent.layout.height; setSearchHeight((h) => keepHeight(h, next)); }}>
-            <ShowcaseSearchField value={query} onChangeText={setQuery} onClear={clearSearch} onFocusChange={setSearchFocused} />
+          <View style={desktop ? [styles.measured, styles.searchSlot, styles.routineDesktop, styles.centered] : [styles.measured, styles.searchSlot]} onLayout={(e) => { const next = e.nativeEvent.layout.height; setSearchHeight((h) => keepHeight(h, next)); }}>
+            <SearchField value={query} onChangeText={setQuery} onClear={clearSearch} onFocusChange={setSearchFocused} placeholder={t('Schaufenster suchen')} />
           </View>
         </Animated.View>
       ) : null}

@@ -33,6 +33,9 @@ export const styles = themed(() => StyleSheet.create({
   clip: { overflow: 'hidden' },
   // Inhalt in `clip` behält seine eigene Höhe, auch wenn der Rahmen beim Zufahren kleiner wird (2026-12-03, iOS)
   measured: { flexShrink: 0 },
+  // Platz des Suchfelds: Rand wie der Feed, etwas Abstand zum Umschalter (Daria, 2026-11-13), mehr Luft zum ersten Post
+  // darunter (Daria, 2026-11-28). Der Container gibt ihn vor, nicht das Feld (Flex-Regel).
+  searchSlot: { paddingHorizontal: FEED_INSET, paddingTop: space[4], paddingBottom: space[16] },
   centered: { alignSelf: 'center' },
   // Etwas mehr Abstand zwischen den Posts (Daria, 2026-11-09)
   list: { gap: space[32] },

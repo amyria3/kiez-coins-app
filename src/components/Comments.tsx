@@ -7,10 +7,11 @@ import { Text } from './T';
 import { formatRelative } from '../data/format';
 import type { Comment as CommentData, ImageSource, User } from '../data/types';
 import { useAccentColor, useFocusColor } from '../theme/signal';
-import { themed, color, radius, size, space, stroke, text, withAlpha } from '../theme/tokens';
+import { themed, color, radius, size, space, text, withAlpha } from '../theme/tokens';
 import { Avatar, hiddenText, useHideName } from './AuthorRow';
 import { ManageButton, resolveActions } from './ActionMenu';
 import { COMMENT_MENU } from '../data/actions';
+import { ComposerFrame, composerInput } from './Composer';
 import { IconButton } from './IconButton';
 import { Icon } from './icons/Icon';
 import { t } from '../data/texts';
@@ -285,11 +286,10 @@ export function CommentComposer({ placeholder, onSend, allowImage, replyTo, onCa
           </View>
         </View>
       ) : null}
-    {/* Aktives Feld mit lila Rand wie alle Eingabefelder (Daria, 2026-11-09) */}
-    <View ref={drop.dropRef} style={[styles.composer, (focused || drop.dragging) && { borderColor: focusColor }]}>
+    <ComposerFrame variant="comment" frameRef={drop.dropRef} focused={focused || drop.dragging}>
       <TextInput
         ref={inputRef}
-        style={[styles.input, Platform.OS === 'web' && webHeight ? { height: Math.min(120, webHeight) } : null]}
+        style={[composerInput, Platform.OS === 'web' && webHeight ? { height: Math.min(120, webHeight) } : null]}
         placeholder={placeholder}
         placeholderTextColor={color.text.placeholder}
         value={value}
@@ -330,7 +330,7 @@ export function CommentComposer({ placeholder, onSend, allowImage, replyTo, onCa
         />
       ) : null}
       <IconButton icon="submit" accessibilityLabel={t('Kommentar senden')} onPress={send} iconSize={size.icon} />
-    </View>
+    </ComposerFrame>
     </View>
   );
 }
@@ -497,20 +497,4 @@ const styles = themed(() => StyleSheet.create({
   text: { ...text.body, color: color.text.primary },
   // Wie @-Namen in Beiträgen (WithMentions)
   mention: { color: color.text.mention },
-  composer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: space[8],
-    // Abstände abzüglich des Rands, damit das Feld so groß bleibt wie vorher
-    paddingVertical: space[4] - stroke.focus,
-    // Mehr Luft rechts neben dem Senden-Knopf (Daria, 2026-11-09)
-    paddingRight: space[12] - stroke.focus,
-    paddingLeft: space[16] - stroke.focus,
-    borderRadius: radius.full,
-    backgroundColor: color.bg.surface,
-    // Rand immer da, nur unsichtbar: So springt beim Fokus nichts
-    borderWidth: stroke.focus,
-    borderColor: 'transparent',
-  },
-  input: { ...text.body, flex: 1, color: color.text.primary, paddingVertical: space[8], maxHeight: 120 },
 }));
