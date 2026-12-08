@@ -1,0 +1,59 @@
+# Funktionsstand aus dem Code (Daria, 08.12.2026)
+#
+# Hält design/funktionsstand/FUNKTIONSSTAND.md aktuell, die Übersicht „Was die App heute kann“.
+# Bei jedem PR und jedem Push auf main erzeugt scripts/funktionsstand.mjs die Datei neu. Hat sie sich geändert,
+# hängt der Workflow einen Commit „Funktionsstand aus dem Code“ an (wie „Übersetzungen (DeepL)“).
+# Rot wird er nur, wenn eine belegte Stelle im Code fehlt (umbenannt, verschoben, gelöscht): Dann
+# scripts/funktionsstand.mjs anpassen. Die fehlenden Stellen stehen im Log.
+
+name: Funktionsstand
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: funktionsstand-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  funktionsstand:
+    # Forks dürfen nicht zurückschreiben
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          ref: ${{ github.head_ref || github.ref }}
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+
+      - name: Übersicht aus dem Code erzeugen
+        run: node scripts/funktionsstand.mjs
+
+      - name: Ergebnis committen
+        run: |
+          if git diff --quiet -- design/funktionsstand; then
+            echo "Funktionsstand unverändert."
+            exit 0
+          fi
+          git diff --stat -- design/funktionsstand
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add design/funktionsstand
+          git commit -m "Funktionsstand aus dem Code"
+          branch="${{ github.head_ref || github.ref_name }}"
+          # Andere Workflows (Übersetzungen) schreiben evtl. gleichzeitig auf denselben Branch
+          for i in 1 2 3; do
+            git pull --rebase origin "$branch" && git push origin HEAD:"$branch" && exit 0
+            sleep $((i * 5))
+          done
+          exit 1
