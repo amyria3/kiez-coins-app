@@ -16,7 +16,7 @@ test('Aufzählung mit Komma und „und“', () => {
 test('Warnung im Muster „Alle, die …, sehen …“', () => {
   assert.equal(
     searchWarning(['phone'], 'card'),
-    'Alle, die Deine Digitale Visitenkarte öffnen, sehen Deine Telefonnummer, auch ohne Anmeldung. Gib nur frei, was alle über Dich wissen dürfen.',
+    'Alle, die Deine Digitale Visitenkarte öffnen, sehen Deine Telefonnummer, auch ohne Anmeldung. Gib nur frei, was alle über Dich wissen sollen.',
   );
   assert.match(
     searchWarning(['phone', 'address'], 'web', undefined, 'auentee'),
@@ -48,7 +48,7 @@ test('Folgen: erst je Angabe, dann für alle; KI immer, Suchmaschinen nur beim S
   assert.match(card[0], /vor der Tür/);
   assert.match(card[1], /Telefonnummern/);
   assert.ok(card.some((l) => /Gemini/.test(l)));
-  assert.ok(card.some((l) => /Suchmaschinen bekommen Digitale Visitenkarten nie/.test(l)));
+  assert.ok(card.some((l) => /Digitale Visitenkarten für Google und andere Suchmaschinen als „nicht aufnehmen“/.test(l)));
   assert.ok(publishConsequences(['email'], 'web').some((l) => /nach 30 Tagen mit dieser Einstellung/.test(l)));
   // Stand der Einstellung wird genannt, wenn bekannt (Daria, 07.12.2026)
   assert.match(publishConsequences(['phone'], 'web', undefined, true).at(-1)!, /ist an: .* lesen diese Telefonnummer nach 30 Tagen/);

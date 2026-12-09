@@ -47,7 +47,7 @@ export const GROUP_LEVEL_TEXT: Record<'invite' | 'hidden', string> = {
 
 /** Erklärsatz zur Karte (Maria, 09.12.2026: „ausschließlich per Link, und sicher“) */
 export const CARD_LEVEL_TEXT =
-  'Deine Digitale Visitenkarte sieht nur, wer den Link zur Digitalen Visitenkarte von Dir bekommt: als QR-Code, Link oder Mail. Der Link gilt, solange Deine Digitale Visitenkarte eingeschaltet ist. Angaben, die Du ausblendest, zeigt er nur in den ersten 2 Stunden nach dem Teilen. Sie steht in keiner Suche von KiezCoins, und Google und andere Suchmaschinen bekommen sie nie.';
+  'Deine Digitale Visitenkarte sieht nur, wer den Link zur Digitalen Visitenkarte von Dir bekommt: als QR-Code, Link oder Mail. Der Link gilt, solange Deine Digitale Visitenkarte eingeschaltet ist. Angaben, die Du ausblendest, zeigt er nur in den ersten 2 Stunden nach dem Teilen. Sie steht in keiner Suche von KiezCoins und ist für Google und andere Suchmaschinen als „nicht aufnehmen“ markiert.';
 
 /** Reichweite einer einzelnen Angabe, als Hinweis unter dem Feld */
 /** Hinweise mit `{name}` bekommen den Namen der Gruppe (Daria, 07.12.2026: „Ja immer mit Namen“) */
@@ -57,17 +57,15 @@ export const REACH = {
   /** Angabe ist öffentlich, auch im Web und für Suchmaschinen */
   web: 'Sichtbar für alle und von überall, auch im Web',
   /** Angabe einer Karte: dauerhaft für alle, die sie über ihren Link öffnen; zugleich Beschriftung des Schalters */
-  card: 'Sichtbar für alle, die Deine Digitale Visitenkarte öffnen',
+  card: 'Sichtbar für alle, die Deine Digitale Visitenkarte öffnen, auch über einen Link zur Digitalen Visitenkarte, der älter als 2 Std. ist',
   /** Ausgeblendete Angabe eines Schaufensters, auf jeder Stufe (S7a, O8; Daria, 07.12.2026: „Nur für Mitglieder der Gruppe sichtbar“) */
   group: 'Sichtbar nur für Mitglieder der Gruppe {name}',
-  /** Ausgeblendete Angabe eines Schaufensters mit Digitaler Visitenkarte: Der Link zeigt sie 2 Std. nach dem Teilen (K4) */
+  /** Ausgeblendete Angabe eines Schaufensters oder einer Karte mit Bezug: Mitglieder der Gruppe sehen sie immer, der Link
+   * zur Digitalen Visitenkarte 2 Std. nach dem Teilen (K4; Maria, 09.12.2026: „Gruppenmitglieder sehen, was auf der
+   * Karte steht, wie beim Schaufenster“) */
   groupAndLink: 'Sichtbar nur für Mitglieder der Gruppe {name} und in den ersten 2 Std. über den Link zur Digitalen Visitenkarte',
   /** Ausgeblendete Angabe einer Personenkarte (O4): nur in den 2 Stunden nach dem Teilen (Maria, 09.12.2026) */
   shareLink: 'Sichtbar nur in den ersten 2 Std. über den Link zur Digitalen Visitenkarte',
-  /** Ausgeblendet auf einer Karte mit Bezug, Schalter für die Gruppe an (Daria, 07.12.2026: Gründer:in sieht sie) */
-  shareLinkFounder: 'Sichtbar nur für die Gründer:in von {name} und in den ersten 2 Std. über den Link zur Digitalen Visitenkarte',
-  /** Ausgeblendet auf einer Karte mit Bezug, Schalter für die Gruppe aus */
-  shareLinkGroup: 'Sichtbar nur für Mitglieder der Gruppe {name} und in den ersten 2 Std. über den Link zur Digitalen Visitenkarte',
   /** Schaufenster offline: nur die Gruppe sieht etwas */
   offline: 'Gerade sichtbar nur für Mitglieder der Gruppe {name}',
   /** „Etwas exklusiver“: Name, Bild und Kurztext */
@@ -87,8 +85,6 @@ export const REACH = {
  * Jeder Schalter nennt, wer die Angabe sieht, und steht an, wenn dieser Kreis sie sieht; aus heißt immer „nicht“
  * (Daria, 07.12.2026: „immer andersrum, also die NICHT Version mit Schalter aus“).
  */
-/** Schalter je ausgeblendeter Angabe einer Digitalen Visitenkarte mit Bezug (Daria, 07.12.2026), aus = nur die Gründer:in */
-export const SHOW_FOR_GROUP = 'Sichtbar für Mitglieder der Gruppe {name}';
 
 export const SHOW_SWITCH: Record<'invite' | 'hidden', string> = {
   invite: 'Sichtbar für angenommene Follower des Schaufensters',
@@ -143,7 +139,7 @@ export function searchWarning(fields: PrivateField[], where: 'web' | 'card' = 'w
     where === 'card'
       ? tr('Alle, die Deine Digitale Visitenkarte öffnen, sehen {subject}, auch ohne Anmeldung.', { subject })
       : tr('Alle, die Dein Schaufenster in der App oder {web} öffnen, sehen {subject}, auch ohne Anmeldung.', { subject, web: webAddress(slug, tr) });
-  return `${who} ${tr('Gib nur frei, was alle über Dich wissen dürfen.')}`;
+  return `${who} ${tr('Gib nur frei, was alle über Dich wissen sollen.')}`;
 }
 
 /**
@@ -169,7 +165,7 @@ export function publishConsequences(fields: PrivateField[], where: 'web' | 'card
     // Suchmaschinen immer als letzte Zeile: Dort hängt PrivacyOption den Link zum Ausschalten an. Wird die Einstellung
     // genannt, steht auch, wie sie gerade steht (Daria, 07.12.2026); unbekannt bleibt der Satz allgemein.
     where === 'card'
-      ? tr('Google und andere Suchmaschinen bekommen Digitale Visitenkarten nie.')
+      ? tr('KiezCoins markiert Digitale Visitenkarten für Google und andere Suchmaschinen als „nicht aufnehmen“. Über Kopien, etwa durch KI-Dienste, können Angaben trotzdem dort landen.')
       : searchListing === true
         ? tr('„Bei Google und anderen Suchmaschinen finden lassen“ ist an: Google und andere Suchmaschinen lesen {these} nach 30 Tagen mit dieser Einstellung aus. Aus ihren Ergebnissen verschwindet sie oft erst Wochen nach dem Ausblenden.', { these })
         : searchListing === false
@@ -296,7 +292,7 @@ export const PRIVACY_FAQ: { heading: string; items: { question: string; answer: 
       {
         question: 'Finden Suchmaschinen meine Adresse, E-Mail-Adresse oder Telefonnummer?',
         answer:
-          'Auf Digitalen Visitenkarten nie: Google und andere Suchmaschinen bekommen keine Digitale Visitenkarte, auch nicht Namen, Rolle oder Links. Sie steht nur hinter dem Link zur Digitalen Visitenkarte. KI-Dienste wie Gemini oder ChatGPT und andere Programme, die Seiten wie ein Mensch lesen, sehen dagegen sofort alles, was öffentlich steht. Auf einem Schaufenster finden Suchmaschinen diese Angaben nur, wenn es auf „Demokratisch“ steht und „Bei Google und anderen Suchmaschinen finden lassen“ eingeschaltet ist, und erst, wenn das Schaufenster 30 Tage ohne Unterbrechung öffentlich war. Wird eine Angabe neu öffentlich, beginnen die 30 Tage von vorn. Bevor eine dieser Angaben öffentlich wird, fragt KiezCoins nach.',
+          'Digitale Visitenkarten nennt KiezCoins keiner Suchmaschine und markiert sie für Google und andere Suchmaschinen als „nicht aufnehmen“. Sie steht nur hinter dem Link zur Digitalen Visitenkarte. Über Kopien, etwa durch KI-Dienste, können Angaben trotzdem dort landen. KI-Dienste wie Gemini oder ChatGPT und andere Programme, die Seiten wie ein Mensch lesen, sehen dagegen sofort alles, was öffentlich steht. Auf einem Schaufenster finden Suchmaschinen diese Angaben nur, wenn es auf „Demokratisch“ steht und „Bei Google und anderen Suchmaschinen finden lassen“ eingeschaltet ist, und erst, wenn das Schaufenster 30 Tage ohne Unterbrechung öffentlich war. Wird eine Angabe neu öffentlich, beginnen die 30 Tage von vorn. Bevor eine dieser Angaben öffentlich wird, fragt KiezCoins nach.',
       },
       {
         question: 'Wie bekomme ich eine Angabe wieder aus dem Netz?',
