@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { hiddenWhat, LEVEL_WORD, listWords, newlyPublic, publishConsequences, searchWarning, seenBecause } from '../src/data/privacy';
 
 test('ein Wort je Stufe, Karten sind öffentlich', () => {
-  assert.deepEqual(LEVEL_WORD, { public: 'Demokratisch', invite: 'Etwas exklusiver', hidden: 'Konspirativ', card: 'Öffentlich' });
+  assert.deepEqual(LEVEL_WORD, { public: 'Demokratisch', invite: 'Etwas exklusiver', hidden: 'Konspirativ', card: 'Nur per Link' });
 });
 
 test('Aufzählung mit Komma und „und“', () => {

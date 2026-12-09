@@ -657,12 +657,13 @@ export async function addCardFields(showcase: Showcase, key: string | undefined)
 
 /**
  * Adressen der Digitalen Visitenkarte zum Weitergeben (Teilen, Link kopieren, Mail) und für QR-Code und NFC-Sticker
- * (`codeLink`, mit Herkunft „Karte“). Mit Schlüssel, sobald er bekannt ist: Nur so stehen auch die Angaben darauf, die
- * nur auf der Karte stehen.
+ * (`codeLink`, mit Herkunft „Karte“). Schaufenster: mit Schlüssel, sobald er bekannt ist; nur so stehen auch die
+ * Angaben darauf, die nur auf der Karte stehen. Personenkarte: nur der Link zur Digitalen Visitenkarte, den man selbst
+ * gerade hat (24 Stunden, Maria, 09.12.2026: „ausschließlich per Link“); ohne ihn `null`. Die eigene Karte teilt man
+ * mit einem neuen Link aus `createCardShareToken` und `privateCardLinks`.
  */
-export function cardLinks(s: Pick<Showcase, 'slug' | 'cardKey' | 'person'>): { link: string; codeLink: string; vcf: string } {
-  // Ohne ausdrücklich erzeugten 24-Stunden-Schlüssel enthalten Standardlinks nur öffentliche Angaben.
-  if (s.person) return personCardLinks({ ...s.person, cardKey: '' });
+export function cardLinks(s: Pick<Showcase, 'slug' | 'cardKey' | 'person'>): { link: string; codeLink: string; vcf: string } | null {
+  if (s.person) return personCardLinks(s.person);
   const base = `${showcasePublicLink(s.slug)}/visitenkarte`;
   return {
     link: base,
@@ -687,7 +688,11 @@ export async function createCardShareToken(s: Pick<Showcase, 'id' | 'slug' | 'pe
 
 /** URLs mit einem gerade erzeugten privaten 24-Stunden-Schlüssel. */
 export function privateCardLinks(s: Pick<Showcase, 'slug' | 'person'>, token: string) {
-  if (s.person) return personCardLinks({ ...s.person, cardKey: token });
+  if (s.person) {
+    const links = personCardLinks({ ...s.person, cardKey: token });
+    if (!links) throw new Error('Der private Kartenlink ist ungültig.');
+    return links;
+  }
   const base = `${showcasePublicLink(s.slug)}/visitenkarte`;
   return {
     link: withCardKey(base, token),

@@ -2,21 +2,24 @@
  * Privatheit an einer Stelle (Daria, 03.12.2026: „eine konsistente Kommunikation von Privatheit“, „per 1 Wort sehen,
  * wo meine Daten sind und von wem sie gelesen werden können“). Alle Wörter für Stufen, Reichweiten, die Warnung vor
  * Suchmaschinen und den Satz „Du siehst …, weil …“ kommen von hier. Grundlage ist das Regel-Dokument „Modell: Gruppe,
- * Schaufenster, Visitenkarte“ (S4, S6, S7a, V11 bis V11c, K2, K4). Neue Texte zur Sichtbarkeit gehören hierher, nicht
+ * Schaufenster, Visitenkarte“ (S4, S6, S7a, K2, K4; V11 bis V11c sind seit 09.12.2026 überholt: Karten nur per Link). Neue Texte zur Sichtbarkeit gehören hierher, nicht
  * in die Seiten, damit nie die Frage aufkommt, wieso es hier anders heißt als dort.
  *
  * Reine Logik ohne React Native, getestet in tests/privacy.test.ts. Übersetzt wird beim Anzeigen mit t().
  */
 
-/** Stufe eines Dings: drei für Schaufenster und Gruppe (Gruppe nie 'public'), 'card' für jede Visitenkarte (V11) */
+/** Stufe eines Dings: drei für Schaufenster und Gruppe (Gruppe nie 'public'), 'card' für jede Personenkarte */
 export type PrivacyLevel = 'public' | 'invite' | 'hidden' | 'card';
 
-/** Das eine Wort am Namen (Daria, 03.12.2026). Karten haben keine Stufe, sie sind immer öffentlich (V11, V11c). */
+/**
+ * Das eine Wort am Namen (Daria, 03.12.2026). Karten haben keine Stufe: Sie sind ausschließlich über ihren Link
+ * erreichbar (Maria, 09.12.2026, Entscheidungszweig Z1).
+ */
 export const LEVEL_WORD: Record<PrivacyLevel, string> = {
   public: 'Demokratisch',
   invite: 'Etwas exklusiver',
   hidden: 'Konspirativ',
-  card: 'Öffentlich',
+  card: 'Nur per Link',
 };
 
 /** Erklärsatz je Stufe des Schaufensters, unter der Auswahl und im FAQ (Daria, 02.12.2026, S4) */
@@ -42,9 +45,9 @@ export const GROUP_LEVEL_TEXT: Record<'invite' | 'hidden', string> = {
     'Alle in KiezCoins sehen Name, Motto und Zahl der Mitglieder. Wer beitreten möchte, stellt eine Anfrage, und Du nimmst sie an oder lehnst sie ab. Mit Code, Link oder Einladung tritt man ohne Anfrage bei. Mitglieder können ihre Digitale Visitenkarte mit der Gruppe verbinden.',
 };
 
-/** Erklärsatz zur Karte (V11, V11a, V11b) */
+/** Erklärsatz zur Karte (Maria, 09.12.2026: „ausschließlich per Link, und sicher“) */
 export const CARD_LEVEL_TEXT =
-  'Alle finden Deine Digitale Visitenkarte, in KiezCoins und im Web, nach 30 Tagen auch über Google und andere Suchmaschinen. Mail, Telefon und Links, die Du ausblendest, sieht nur, wer über den Link zur Digitalen Visitenkarte kommt: QR-Code, Link oder Mail.';
+  'Deine Digitale Visitenkarte sieht nur, wer den Link zur Digitalen Visitenkarte von Dir bekommt: als QR-Code, Link oder Mail. Jeder Link gilt 24 Stunden. Sie steht in keiner Suche von KiezCoins, und Google und andere Suchmaschinen bekommen sie nie.';
 
 /** Reichweite einer einzelnen Angabe, als Hinweis unter dem Feld */
 /** Hinweise mit `{name}` bekommen den Namen der Gruppe (Daria, 07.12.2026: „Ja immer mit Namen“) */
@@ -222,7 +225,7 @@ export function seenBecause(what: string[], role: ViewerRole, name = '', tr: Tra
   if (!what.length) return null;
   const fields = listWords(what, tr);
   if (role === 'shareLink') {
-    return tr('Du siehst {fields}, weil Du diese Digitale Visitenkarte über ihren Link geöffnet hast. Wer sie findet, sieht das nicht.', { fields });
+    return tr('Du siehst {fields}, weil Du diese Digitale Visitenkarte über ihren Link geöffnet hast.', { fields });
   }
   return tr('Du siehst {fields}, weil Du berechtigt bist. Du bist: {role}. Für alle anderen ist das ausgeblendet.', {
     fields,
@@ -260,7 +263,7 @@ export const PRIVACY_FAQ: { heading: string; items: { question: string; answer: 
       },
       {
         question: 'Warum hat eine Digitale Visitenkarte keine Stufe?',
-        answer: `Eine Digitale Visitenkarte zeigt Dich nach außen, deshalb ist sie immer „${LEVEL_WORD.card}“. ${CARD_LEVEL_TEXT}`,
+        answer: `Eine Digitale Visitenkarte gibst Du selbst weiter, deshalb gilt für sie immer „${LEVEL_WORD.card}“. ${CARD_LEVEL_TEXT}`,
       },
     ],
   },
@@ -293,7 +296,7 @@ export const PRIVACY_FAQ: { heading: string; items: { question: string; answer: 
       {
         question: 'Finden Suchmaschinen meine Adresse, E-Mail-Adresse oder Telefonnummer?',
         answer:
-          'Auf Digitalen Visitenkarten nie. Mail und Telefon sieht dort nur, wer über den Link zur Digitalen Visitenkarte kommt; alle anderen, auch Google, andere Suchmaschinen und KI-Dienste, sehen nur Namen, Rolle und Links. KI-Dienste wie Gemini oder ChatGPT und andere Programme, die Seiten wie ein Mensch lesen, sehen dagegen sofort alles, was öffentlich steht. Auf einem Schaufenster finden Suchmaschinen diese Angaben nur, wenn es auf „Demokratisch“ steht und „Bei Google und anderen Suchmaschinen finden lassen“ eingeschaltet ist, und erst, wenn das Schaufenster 30 Tage ohne Unterbrechung öffentlich war. Wird eine Angabe neu öffentlich, beginnen die 30 Tage von vorn. Bevor eine dieser Angaben öffentlich wird, fragt KiezCoins nach.',
+          'Auf Digitalen Visitenkarten nie: Google und andere Suchmaschinen bekommen keine Digitale Visitenkarte, auch nicht Namen, Rolle oder Links. Sie steht nur hinter dem Link zur Digitalen Visitenkarte. KI-Dienste wie Gemini oder ChatGPT und andere Programme, die Seiten wie ein Mensch lesen, sehen dagegen sofort alles, was öffentlich steht. Auf einem Schaufenster finden Suchmaschinen diese Angaben nur, wenn es auf „Demokratisch“ steht und „Bei Google und anderen Suchmaschinen finden lassen“ eingeschaltet ist, und erst, wenn das Schaufenster 30 Tage ohne Unterbrechung öffentlich war. Wird eine Angabe neu öffentlich, beginnen die 30 Tage von vorn. Bevor eine dieser Angaben öffentlich wird, fragt KiezCoins nach.',
       },
       {
         question: 'Wie bekomme ich eine Angabe wieder aus dem Netz?',

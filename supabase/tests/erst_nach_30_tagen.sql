@@ -11,18 +11,12 @@ do $$ declare v timestamptz; begin
   select public_since into v from public.team_cards where slug = 'dreissig';
   if v is null then raise exception 'FAIL: Eingeschaltete Karte ohne Zeitpunkt'; end if;
   if public.public_index_erlaubt('karte', 'dreissig') then raise exception 'FAIL: Neue Karte sofort im Index'; end if;
-  if exists (select 1 from public.public_person_card_slugs() where slug = 'dreissig') then
-    raise exception 'FAIL: Neue Karte in der Sitemap';
-  end if;
 end $$;
 
--- 31 Tage öffentlich: Index erlaubt
+-- 31 Tage öffentlich: Karten trotzdem nie im Index (nur per Link, Migration 20261209000300)
 update public.team_cards set public_since = now() - interval '31 days' where slug = 'dreissig';
 do $$ begin
-  if not public.public_index_erlaubt('karte', 'dreissig') then raise exception 'FAIL: Nach 31 Tagen nicht im Index'; end if;
-  if not exists (select 1 from public.public_person_card_slugs() where slug = 'dreissig') then
-    raise exception 'FAIL: Nach 31 Tagen nicht in der Sitemap';
-  end if;
+  if public.public_index_erlaubt('karte', 'dreissig') then raise exception 'FAIL: Karte im Index'; end if;
 end $$;
 
 -- Aus und wieder an: die 30 Tage beginnen von vorn

@@ -9,7 +9,6 @@ import { useCrosspostEnabled } from '../../data/crosspost';
 import { RoutineContent } from '../../components/RoutineContent';
 import { clearRoutinePost } from '../../data/reminders';
 import { clearShowcasePost, peekShowcasePost, SEARCH_MIN, searchShowcases, type ShowcaseHit } from '../../data/showcase';
-import { searchCards, type CardHit } from '../../data/teamCards';
 import { useFeature } from '../../data/unlock';
 import { SearchField } from '../../components/SearchField';
 import { ShowcaseHitList } from '../../components/ShowcaseSearch';
@@ -464,24 +463,15 @@ export default function FeedScreen() {
   const [searchFocused, setSearchFocused] = useState(false);
   const [searchHeight, setSearchHeight] = useState(0);
   const [hits, setHits] = useState<ShowcaseHit[] | null | undefined>(undefined);
-  // Visitenkarten in derselben Suche (Daria, 02.12.2026, V11: „im Feed finden, wie Schaufenster“). Karten haben keinen
-  // Ort, darum nur in „Überall“; im Kiez stehen weiter nur die Schaufenster der Gegend.
-  const [cardHits, setCardHits] = useState<CardHit[]>([]);
   const searching = searchOn && searchTab && query.trim().length >= SEARCH_MIN;
   useEffect(() => {
-    if (!searching) {
-      setCardHits([]);
-      return setHits(undefined);
-    }
+    if (!searching) return setHits(undefined);
     let active = true;
     setHits(undefined);
     const timer = setTimeout(() => {
-      Promise.all([searchShowcases(query), tab === 'everywhere' ? searchCards(query) : Promise.resolve([])]).then(
-        ([found, cards]) => {
-          if (!active) return;
-          setCardHits(cards);
-          setHits(found);
-        },
+      // Nur Schaufenster: Digitale Visitenkarten sind ausschließlich über ihren Link erreichbar (Maria, 09.12.2026)
+      searchShowcases(query).then(
+        (found) => active && setHits(found),
         () => active && setHits(null),
       );
     }, 300);
@@ -489,7 +479,7 @@ export default function FeedScreen() {
       active = false;
       clearTimeout(timer);
     };
-  }, [searching, query, tab]);
+  }, [searching, query]);
   const clearSearch = useCallback(() => {
     setQuery('');
     Keyboard.dismiss();
@@ -962,9 +952,9 @@ export default function FeedScreen() {
     items.length = 0;
     if (shownHits === undefined) items.push({ kind: 'loading' });
     else if (shownHits === null) items.push({ kind: 'searchError' });
-    else if (shownHits.length === 0 && cardHits.length === 0) items.push({ kind: 'searchEmpty' });
+    else if (shownHits.length === 0) items.push({ kind: 'searchEmpty' });
     // Alle Treffer in einer Karte mit Zeilen (Daria, 2026-11-28: Entwurf A, vorher „bisschen erbärmlich“)
-    else items.push({ kind: 'showcases', hits: shownHits, cards: cardHits });
+    else items.push({ kind: 'showcases', hits: shownHits });
   }
 
   // Leerer Zustand steht unter der Liste und füllt den Rest bis zur Leiste, mittig. So verteilt sich der Platz
@@ -1088,9 +1078,7 @@ export default function FeedScreen() {
         return (
           <ShowcaseHitList
             hits={item.hits}
-            cards={item.cards}
             onOpen={(id) => router.push({ pathname: '/schaufenster/[id]', params: { id } })}
-            onOpenCard={(slug) => router.push({ pathname: '/karte/[slug]', params: { slug } })}
           />
         );
       case 'searchEmpty':

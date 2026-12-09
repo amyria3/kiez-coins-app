@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Linking, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Alert, Linking, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { useRouter } from 'expo-router';
 
@@ -94,7 +94,12 @@ function useCardFanItems({ fan, showcase: s, viewer, origin, canBefriend, follow
   const { main, items } = cardFan({ viewer, origin, hasContactMail, canBefriend, following, standalone: !!s.standalone });
   const list = items.filter((id) => !blocked(id));
   const cardName = s.person ? s.person.name : s.name;
-  const linksForShare = async () => viewer === 'team' ? privateCardLinks(s, await createCardShareToken(s)) : cardLinks(s);
+  // Personenkarte nur per Link (Maria, 09.12.2026): Wer sie ansieht, gibt den Link weiter, mit dem er sie geöffnet hat
+  const linksForShare = async () => {
+    const links = viewer === 'team' ? privateCardLinks(s, await createCardShareToken(s)) : cardLinks(s);
+    if (!links) throw new Error(t('Diese Digitale Visitenkarte lässt sich nur mit ihrem Link weitergeben.'));
+    return links;
+  };
   const label = (id: (typeof list)[number]) =>
     id === 'shareApps'
       ? t(CARD_ACTION_LABELS.shareApps)
@@ -114,13 +119,14 @@ function useCardFanItems({ fan, showcase: s, viewer, origin, canBefriend, follow
       case 'share':
         return share();
       case 'shareApps':
-        // Apps erhalten eine echte Kontaktdatei. Bei Teamansicht wird vorher serverseitig geprüft, ob die Person
-        // Eigentümer:in der Karte ist. Der Link in der Datei bleibt öffentlich und enthält keinen Freigabeschlüssel.
+        // Apps erhalten eine echte Kontaktdatei. Bei Teamansicht prüft der Server beim Erstellen des Links, ob die
+        // Person Eigentümer:in der Karte ist. Personenkarte: In der Datei steht nur der Link zur Digitalen Visitenkarte
+        // (24 Stunden, Maria, 09.12.2026), den die eigene Karte neu bekommt und den Gäste schon haben; sonst kein Link.
         return (async () => {
           try {
-            if (viewer === 'team') await createCardShareToken(s);
+            const token = viewer === 'team' ? await createCardShareToken(s) : '';
             const card = contactCardForViewer(s, viewer === 'team');
-            const safeLink = { ...card, cardKey: undefined, card_key: undefined, person: card.person ? { ...card.person, cardKey: '' } : undefined };
+            const safeLink = { ...card, cardKey: undefined, card_key: undefined, person: card.person ? { ...card.person, cardKey: token || card.person.cardKey } : undefined };
             await shareVcard(
               showcaseVcard(safeLink),
               `${s.person ? `${s.person.slug}-` : ''}${cardName.replace(/[^a-zA-Z0-9._-]/g, '-')}.vcf`,
@@ -218,11 +224,12 @@ export function CardFanInline({ always = false, ...props }: FanProps & { always?
 /** Was die gewählte Option des Fächers aufklappt, als Kasten im Fan. Ohne gewählte Option `null`. */
 function useCardPanel({ fan, showcase: s, viewer, origin }: Omit<FanProps, 'canBefriend' | 'following' | 'busy'>): FanPanel | null {
   const hasContactMail = isEmail(s.email ?? '') || !!s.contactMail;
-  const [codeLink, setCodeLink] = useState(cardLinks(s).codeLink);
+  // Personenkarte: Die eigene bekommt einen neuen Link, Gäste sehen den, mit dem sie die Karte geöffnet haben
+  const [codeLink, setCodeLink] = useState(viewer === 'team' && s.person ? '' : cardLinks(s)?.codeLink ?? '');
   useEffect(() => {
     let active = true;
     if (fan.panel !== 'qr' || viewer !== 'team') {
-      if (fan.panel === 'qr') setCodeLink(cardLinks(s).codeLink);
+      if (fan.panel === 'qr') setCodeLink(cardLinks(s)?.codeLink ?? '');
       return () => { active = false; };
     }
     createCardShareToken(s).then((token) => {
@@ -247,8 +254,20 @@ function useCardPanel({ fan, showcase: s, viewer, origin }: Omit<FanProps, 'canB
                 ? t('Die andere Person scannt den QR-Code mit der Kamera. Sie speichert Eure Digitale Visitenkarte und kann Euch ihren Kontakt senden.')
                 : t('Mit der Kamera scannen, um die Digitale Visitenkarte zu öffnen.')}
             </Text>
-            {viewer === 'team' ? <Notice message={t('Dieser private QR-Code ist 24 Stunden gültig. Danach öffnet er nur noch die öffentliche Visitenkarte.')} /> : null}
-            <InviteQr value={codeLink} label={t('QR-Code zur Digitalen Visitenkarte')} />
+            {viewer === 'team' ? (
+              <Notice
+                message={s.person
+                  ? t('Dieser private QR-Code ist 24 Stunden gültig. Danach öffnet er die Digitale Visitenkarte nicht mehr.')
+                  : t('Dieser private QR-Code ist 24 Stunden gültig. Danach öffnet er nur noch die öffentliche Visitenkarte.')}
+              />
+            ) : null}
+            {codeLink ? (
+              <InviteQr value={codeLink} label={t('QR-Code zur Digitalen Visitenkarte')} />
+            ) : viewer === 'team' ? (
+              <ActivityIndicator color={color.text.secondary} />
+            ) : (
+              <Notice message={t('Diese Digitale Visitenkarte lässt sich nur mit ihrem Link weitergeben.')} />
+            )}
             {/* Ohne „Schließen“: Das X oben im Kasten schließt (Daria, 02.12.2026) */}
           </View>
         );
@@ -551,9 +570,10 @@ function SaveContact({ showcase: s, owner, getPrivateKey, met, onCancel }: { sho
     setBusy(true);
     setError('');
     try {
-      if (getPrivateKey) await getPrivateKey();
+      // Personenkarte: in der Datei nur der Link zur Digitalen Visitenkarte (24 Stunden), sonst kein Link (09.12.2026)
+      const token = getPrivateKey ? await getPrivateKey() : '';
       const card = contactCardForViewer(s, owner);
-      const safeLink = { ...card, cardKey: undefined, card_key: undefined, person: card.person ? { ...card.person, cardKey: '' } : undefined };
+      const safeLink = { ...card, cardKey: undefined, card_key: undefined, person: card.person ? { ...card.person, cardKey: token || card.person.cardKey } : undefined };
       saveVcard(showcaseVcard(safeLink, { place, note }), s.person ? `${s.standalone ? 'karte' : s.slug}-${s.person.slug}.vcf` : `${s.slug}.vcf`);
       // Gezählt wird beim Schaufenster; eine Karte ohne Schaufenster zählt nichts
       if (!s.standalone) countShowcaseVisit(s.slug, 'save');

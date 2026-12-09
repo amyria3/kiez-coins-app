@@ -792,7 +792,7 @@ function EditShowcase() {
       {NFC_STICKER && area === 'nfc' && hasDigitalCard(showcase) ? (
         <FieldGroup heading label="Digitale Visitenkarte">
           <NfcSticker
-            link={cardLinks(showcase).codeLink}
+            link={cardLinks(showcase)?.codeLink ?? ''}
             getLink={async () => privateCardLinks(showcase, await createCardShareToken(showcase)).codeLink}
             ready={!!showcase.cardKey}
           />

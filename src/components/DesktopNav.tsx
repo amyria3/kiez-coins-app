@@ -326,7 +326,7 @@ const SHOWCASE_PAGE = /^\/schaufenster\/([^/]+)(?:\/(bearbeiten|einstellungen|dr
 function sideAreaOf(pathname: string, ownIds: string[], cardIds: string[]): SideArea | null {
   if (under(pathname, ['/groups'])) return 'groups';
   // Eigene Karte und Karte über ihren Schlüssel (Daria, 02.12.2026, Migration 20261202000300)
-  if (pathname === '/visitenkarten' || pathname.startsWith('/visitenkarten/') || pathname.startsWith('/k/') || pathname.startsWith('/karte/')) return 'card';
+  if (pathname === '/visitenkarten' || pathname.startsWith('/visitenkarten/') || pathname.startsWith('/k/')) return 'card';
   if (pathname === '/schaufenster' || pathname === '/schaufenster/beitreten' || pathname === '/schaufenster/alle') return 'showcase';
   const page = SHOWCASE_PAGE.exec(pathname);
   if (!page || !ownIds.includes(page[1])) return null;
