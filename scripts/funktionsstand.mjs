@@ -186,13 +186,13 @@ function showcase() {
   const fields = find('src/data/cardOnly.mjs', /^export const CARD_ONLY_FIELDS = .*\(\[(.+)\]\)/);
   const fieldName = { address: 'Adresse', email: 'E-Mail', phone: 'Telefon' };
   if (fields) out.push(`- Eigener Schalter für Sichtbarkeit bei **${[...fields.m[1].matchAll(/'(\w+)'/g)].map((m) => fieldName[m[1]] ?? m[1]).join(', ')}**, dazu jeder Link (${ref('src/data/cardOnly.mjs', fields.line)})`);
-  out.push(fact('Ausgeblendete Angaben gibt nur der **Schlüssel der Karte** heraus (16 Zeichen)', 'src/data/cardOnly.mjs', /^export const CARD_KEY_PATTERN/));
-  out.push(fact('Private Freigabe per **Schlüssel, der 24 Stunden gilt**', 'src/data/cardOnly.mjs', /24 Stunden gültig/));
+  out.push(fact('Ausgeblendete Angaben zeigt nur der **Link zur Digitalen Visitenkarte**, in den **ersten 2 Stunden** nach dem Teilen', 'src/data/cardOnly.mjs', /ersten 2 Stunden zeigt er alles/));
+  out.push(fact('Der Link selbst **bleibt gültig** und zeigt danach die Karte ohne ausgeblendete Angaben', 'src/data/cardOnly.mjs', /Der Link bleibt/));
   out.push(fact('Höchstens **$1 Links** im Schaufenster', 'src/data/showcase.ts', /^export const MAX_LINKS = (\d+)/));
   out.push(fact('Höchstens **$1 Links** auf der persönlichen Karte', 'src/data/teamCard.mjs', /^export const PERSON_LINKS_MAX = (\d+)/));
   out.push(fact('Mails von der Karte: höchstens **$1 je Adresse**', 'src/data/cardMailLog.ts', /^export const CARD_MAILS_PER_ADDRESS = (\d+)/));
   out.push(fact('Suche nach Schaufenstern ab **$1 Zeichen**', 'src/data/showcase.ts', /^export const SEARCH_MIN = (\d+)/));
-  out.push('', '**Offen, nicht entschieden:** ob Karten öffentlich auffindbar sind oder nur per Link. Gebaut ist „öffentlich“ (siehe oben). Das steht als Entscheidungszweig Z1 in der Doku, nicht im Code.');
+  out.push('', '**Entschieden (Maria, 09.12.2026, Entscheidungszweig Z1 in der Doku):** Digitale Visitenkarten gibt es nur per Link, ohne Suche und ohne Sitemap.');
   return out;
 }
 

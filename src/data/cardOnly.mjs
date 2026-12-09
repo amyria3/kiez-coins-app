@@ -12,7 +12,7 @@ export const CARD_ONLY_FIELDS = /** @type {const} */ (['address', 'email', 'phon
 export const CARD_KEY_PATTERN = /^[0-9a-f]{16}$/;
 /** Privater Freigabeschlüssel (Migration 20261204000100): Der Link bleibt, die ersten 2 Stunden zeigt er alles (09.12.2026) */
 export const CARD_SHARE_TOKEN_PATTERN = /^[0-9a-f]{64}$/;
-/** Nur dieser zufällige, zeitlich begrenzte Schlüssel ist noch eine private Freigabe. */
+/** Nur dieser zufällige Schlüssel ist noch eine private Freigabe; alte 16-stellige Schlüssel sagen nur „abgelaufen“. */
 export const isCardShareToken = (value) => CARD_SHARE_TOKEN_PATTERN.test(String(value ?? '').trim().toLowerCase());
 
 /**
