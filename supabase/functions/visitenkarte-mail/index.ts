@@ -2,8 +2,8 @@
 // das wäre ne Mail von KiezCoins mit dem Link und der Visitenkarte (nicht als pdf als Code)“).
 //
 // Die öffentliche Seite kiezcoins.de/s/<kurzname> (api/s.mjs) ruft die Funktion ohne Anmeldung auf. Sie holt das
-// Schaufenster über public_showcase, also nur Schaufenster mit Sichtbarkeit „Alle“, die online sind, und schickt die
-// Karte als HTML-Mail (mail.ts) über Brevo.
+// Schaufenster über public_showcase (Sichtbarkeit „Demokratisch“, online), bei „Etwas exklusiver“ über den Link zur
+// Digitalen Visitenkarte oder als Rahmen (siehe unten), und schickt die Karte als HTML-Mail (mail.ts) über Brevo.
 //
 // Schutz vor Missbrauch: kein Freitext, nur ein optionaler Vorname (Name und Ort der Begegnung nur vom Team). Höchstens 5 Mails je Gerät und Stunde,
 // 20 je Gerät und Tag, 2 je Empfängeradresse und Tag, 50 je Schaufenster und Tag. Gerät und Empfängeradresse stehen
@@ -225,14 +225,22 @@ Deno.serve(async (req) => {
 
   const url = Deno.env.get('SUPABASE_URL')!;
   const db = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
-  const { data: s } = await db.rpc('public_showcase', { p_slug: slug });
+  const requestedKey = typeof input.k === 'string' && /^[0-9a-f]{64}$/.test(input.k) ? input.k : '';
+  // „Etwas exklusiver“ (Maria Arkadieff, 2026-12-09, Fund 2): public_showcase gibt es dort nicht, deshalb kam bisher
+  // jede Karten-Mail mit 404 zurück. Jetzt: Mit einem Link zur Digitalen Visitenkarte, der zu diesem Schaufenster gehört,
+  // die Karte ohne Ausgeblendetes (showcase_card_by_key), sonst der Rahmen (showcase_frame, Migration 20261209001100):
+  // Name, Logo, Kurztext und Kiez. Der Link in der Mail ist der, mit dem die Person kam.
+  const { data: open } = await db.rpc('public_showcase', { p_slug: slug });
+  const { data: byKey } = requestedKey ? await db.rpc('showcase_card_by_key', { p_slug: slug, p_key: requestedKey }) : { data: null };
+  const { data: frame } = open || byKey ? { data: null } : await db.rpc('showcase_frame', { p_slug: slug });
+  const s = open ?? byKey ?? frame;
   if (!s) return reply({ error: 'not_found' }, 404);
   // Angaben nur für die Karte (Daria, 2026-12-01): mit dem Schlüssel dazu, aber nur für die Person, die den Link gerade
   // erzeugt hat (Team, Nur per Mail senden und Kontakt speichern und per Mail senden). Seit 09.12.2026 sieht ein Link
   // alles nur auf dem ersten Gerät, das ihn öffnet (Maria Arkadieff, Migration 20261209000900); wer einen
-  // weitergeleiteten Link hat, bekommt darüber auch per Mail nicht mehr.
-  const requestedKey = typeof input.k === 'string' && /^[0-9a-f]{64}$/.test(input.k) ? input.k : '';
-  let cardKey = '';
+  // weitergeleiteten Link hat, bekommt darüber auch per Mail nicht mehr. Links des Teams ohne Ausgeblendetes sind schon
+  // beim Erzeugen abgelaufen (Migration 20261209001100) und bekommen hier deshalb nie mehr.
+  let cardKey = byKey ? requestedKey : '';
   if (requestedKey) {
     const jwt = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '');
     const { data: auth } = jwt ? await db.auth.getUser(jwt) : { data: { user: null } };
@@ -246,9 +254,9 @@ Deno.serve(async (req) => {
     }
   }
   // Kontakte gehen an die Kontakt-Mail, auch wenn sie nur auf der Karte steht (sie steht dann nicht in der Mail an die
-  // Person). Vor der Migration gibt es public_showcase_full noch nicht: dann die Mail aus public_showcase.
-  const { data: full } = await db.rpc('public_showcase_full', { p_slug: slug });
-  const teamMail = typeof (full ?? s).email === 'string' ? String((full ?? s).email).trim() : '';
+  // Person). Direkt aus der Tabelle, weil public_showcase_full bei „Etwas exklusiver“ nichts liefert.
+  const { data: own } = await db.from('showcases').select('email').eq('id', s.id).maybeSingle();
+  const teamMail = typeof (own ?? s).email === 'string' ? String((own ?? s).email).trim() : '';
   if (contact && !isEmail(teamMail)) return reply({ error: 'no_contact' }, 404);
 
   const ip = (req.headers.get('x-forwarded-for') ?? '').split(',')[0].trim() || req.headers.get('x-real-ip') || 'unbekannt';

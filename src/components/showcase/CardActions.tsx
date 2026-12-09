@@ -107,7 +107,7 @@ function useCardFanItems({ fan, showcase: s, viewer, origin, canBefriend, follow
       ? t(CARD_ACTION_LABELS.shareApps)
       : id === 'mail' && s.person
         ? t(CARD_ACTION_LABELS.mailPerson)
-        : t(cardActionTemplate(id, { viewer, origin }), { name: s.name });
+        : t(cardActionTemplate(id, { viewer, origin, onRequest: s.frameOnly }), { name: s.name });
   const share = async () => {
     try {
       const current = await linksForShare();
@@ -250,7 +250,7 @@ function useCardPanel({ fan, showcase: s, viewer, origin }: Omit<FanProps, 'canB
     return () => { active = false; };
   }, [fan.panel, viewer, s]);
   const close = () => fan.setPanel(null);
-  const label = (id: Panel) => (id === 'mail' && s.person ? t(CARD_ACTION_LABELS.mailPerson) : t(cardActionTemplate(id, { viewer, origin }), { name: s.name }));
+  const label = (id: Panel) => (id === 'mail' && s.person ? t(CARD_ACTION_LABELS.mailPerson) : t(cardActionTemplate(id, { viewer, origin, onRequest: s.frameOnly }), { name: s.name }));
   // Mail: Nach dem Senden klappt das Formular zu und die Bestätigung bleibt im Kasten stehen
   const [mailOpen, setMailOpen] = useState(true);
   useEffect(() => setMailOpen(true), [fan.panel]);

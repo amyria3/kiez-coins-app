@@ -164,7 +164,7 @@ export async function loadPersonToPass(person: TeamCardPerson): Promise<TeamCard
 export async function loadCardToPass(s: Showcase): Promise<Showcase> {
   const person = s.person ? await loadPersonToPass(s.person) : undefined;
   if (s.standalone) return { ...s, person };
-  const frame = await loadPublicShowcase(s.slug, s.cardKey ?? s.person?.cardKey, { cardFields: false }).catch(() => null);
+  const frame = await loadPublicShowcase(s.slug, s.linkKey ?? s.cardKey ?? s.person?.cardKey, { cardFields: false }).catch(() => null);
   const safe = frame ?? { ...s, address: undefined, coords: undefined, email: undefined, phone: undefined, links: [] };
   return { ...safe, cardKey: undefined, person };
 }
