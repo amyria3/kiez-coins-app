@@ -2153,5 +2153,18 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "\"{title}\" נעלם מחלון הראווה ומכל מי ששמר אותו.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "\"{want}\" נעלם מהרשימה ונחשב כמבוטל.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "\"{want}\" נעלם מהרשימה. בלוח השנה הוא נשאר מסומן כ\"הושלם\".",
-  "• Liste": "• רשימה"
+  "• Liste": "• רשימה",
+  "Diese E-Mail-Adresse ist hier in der Digitalen Visitenkarte und im Schaufenster {name} ausgeblendet": "כתובת האימייל הזו מוסתרת כאן בכרטיס הביקור הדיגיטלי ובחלון הראווה {name}",
+  "Diese Telefonnummer ist hier in der Digitalen Visitenkarte und im Schaufenster {name} ausgeblendet": "מספר הטלפון הזה מוסתר כאן בכרטיס הביקור הדיגיטלי ובחלון הראווה {name}",
+  "Diese E-Mail-Adresse ist hier in der Digitalen Visitenkarte und im Schaufenster {name} ausgeblendet, außer für angenommene Follower des Schaufensters": "כתובת האימייל הזו מוסתרת כאן בכרטיס הביקור הדיגיטלי ובחלון הראווה {name}, חוץ מאשר לעוקבים שאושרו של חלון הראווה",
+  "Diese Telefonnummer ist hier in der Digitalen Visitenkarte und im Schaufenster {name} ausgeblendet, außer für angenommene Follower des Schaufensters": "מספר הטלפון הזה מוסתר כאן בכרטיס הביקור הדיגיטלי ובחלון הראווה {name}, חוץ מאשר לעוקבים שאושרו של חלון הראווה",
+  "Diese E-Mail-Adresse ist hier in der Digitalen Visitenkarte und im Schaufenster {name} ausgeblendet, außer für eingeladene Follower des Schaufensters": "כתובת האימייל הזו מוסתרת כאן בכרטיס הביקור הדיגיטלי ובחלון הראווה {name}, חוץ מאשר לעוקבים שהוזמנו לחלון הראווה",
+  "Diese Telefonnummer ist hier in der Digitalen Visitenkarte und im Schaufenster {name} ausgeblendet, außer für eingeladene Follower des Schaufensters": "מספר הטלפון הזה מוסתר כאן בכרטיס הביקור הדיגיטלי ובחלון הראווה {name}, חוץ מאשר לעוקבים שהוזמנו לחלון הראווה",
+  "Diese E-Mail-Adresse ist hier in der Digitalen Visitenkarte und in den Schaufenstern {names} ausgeblendet": "כתובת האימייל הזו מוסתרת כאן בכרטיס הביקור הדיגיטלי ובחלונות הראווה {names}",
+  "Diese Telefonnummer ist hier in der Digitalen Visitenkarte und in den Schaufenstern {names} ausgeblendet": "מספר הטלפון הזה מוסתר כאן בכרטיס הביקור הדיגיטלי ובחלונות הראווה {names}",
+  "{text}, außer für {list}": "{text}, חוץ מאשר ל{list}",
+  "angenommene Follower des Schaufensters {name}": "עוקבים שאושרו של חלון הראווה {name}",
+  "eingeladene Follower des Schaufensters {name}": "עוקבים שהוזמנו לחלון הראווה {name}",
+  "Sichtbar für angenommene Follower des Schaufensters {name}": "גלוי לעוקבים שאושרו של חלון הראווה {name}",
+  "Sichtbar für eingeladene Follower des Schaufensters {name}": "גלוי לעוקבים שהוזמנו לחלון הראווה {name}"
 }

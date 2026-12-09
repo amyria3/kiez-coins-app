@@ -1020,6 +1020,16 @@ export async function updateShowcase(id: string, userId: string, input: Showcase
   if (error) throw new Error(slugError(error) ?? error.message);
 }
 
+/**
+ * Nur die Schalter „Sichtbar für … Follower des Schaufensters“ (card_only) speichern, sonst nichts. Für Deine Digitale
+ * Visitenkarte: Dort steht der Schalter unter Mail oder Telefon, wenn das Ausblenden auch im Schaufenster wirkt (Maria
+ * Arkadieff, 2026-12-09, „Schalter sind dort bedienbar, wo sie wirken“).
+ */
+export async function setShowcaseCardOnly(id: string, cardOnly: CardOnlyField[]): Promise<void> {
+  const { error } = await supabase.from('showcases').update({ card_only: cardOnly }).eq('id', id);
+  if (error) throw new Error(error.message);
+}
+
 // ---------- Eigene Adresse (Daria, 2026-11-11, Migration 20261111000200) ----------
 
 /** Wie in der Datenbank: a–z, 0–9 und Bindestrich, 3 bis 40 Zeichen, beginnt mit Buchstabe oder Zahl */

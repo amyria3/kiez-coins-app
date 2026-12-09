@@ -2154,5 +2154,18 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "« {title} » disparaît de la vitrine et chez tous ceux qui l'ont enregistré.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "« {want} » disparaît de la liste et est considéré comme annulé.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "« {want} » disparaît de la liste. Dans le calendrier, il reste marqué comme terminé.",
-  "• Liste": "• Liste"
+  "• Liste": "• Liste",
+  "Diese E-Mail-Adresse ist hier in der Digitalen Visitenkarte und im Schaufenster {name} ausgeblendet": "Cette adresse e-mail est masquée ici sur la carte de visite numérique et dans la vitrine {name}",
+  "Diese Telefonnummer ist hier in der Digitalen Visitenkarte und im Schaufenster {name} ausgeblendet": "Ce numéro de téléphone est masqué ici sur la carte de visite numérique et dans la vitrine {name}",
+  "Diese E-Mail-Adresse ist hier in der Digitalen Visitenkarte und im Schaufenster {name} ausgeblendet, außer für angenommene Follower des Schaufensters": "Cette adresse e-mail est masquée ici sur la carte de visite numérique et dans la vitrine {name}, sauf pour les abonnés acceptés de la vitrine",
+  "Diese Telefonnummer ist hier in der Digitalen Visitenkarte und im Schaufenster {name} ausgeblendet, außer für angenommene Follower des Schaufensters": "Ce numéro de téléphone est masqué ici sur la carte de visite numérique et dans la vitrine {name}, sauf pour les abonnés acceptés de la vitrine",
+  "Diese E-Mail-Adresse ist hier in der Digitalen Visitenkarte und im Schaufenster {name} ausgeblendet, außer für eingeladene Follower des Schaufensters": "Cette adresse e-mail est masquée ici sur la carte de visite numérique et dans la vitrine {name}, sauf pour les abonnés invités de la vitrine",
+  "Diese Telefonnummer ist hier in der Digitalen Visitenkarte und im Schaufenster {name} ausgeblendet, außer für eingeladene Follower des Schaufensters": "Ce numéro de téléphone est masqué ici sur la carte de visite numérique et dans la vitrine {name}, sauf pour les abonnés invités de la vitrine",
+  "Diese E-Mail-Adresse ist hier in der Digitalen Visitenkarte und in den Schaufenstern {names} ausgeblendet": "Cette adresse e-mail est masquée ici sur la carte de visite numérique et dans les vitrines {names}",
+  "Diese Telefonnummer ist hier in der Digitalen Visitenkarte und in den Schaufenstern {names} ausgeblendet": "Ce numéro de téléphone est masqué ici sur la carte de visite numérique et dans les vitrines {names}",
+  "{text}, außer für {list}": "{text}, sauf pour {list}",
+  "angenommene Follower des Schaufensters {name}": "les abonnés acceptés de la vitrine {name}",
+  "eingeladene Follower des Schaufensters {name}": "les abonnés invités de la vitrine {name}",
+  "Sichtbar für angenommene Follower des Schaufensters {name}": "Visible par les abonnés acceptés de la vitrine {name}",
+  "Sichtbar für eingeladene Follower des Schaufensters {name}": "Visible par les abonnés invités de la vitrine {name}"
 }

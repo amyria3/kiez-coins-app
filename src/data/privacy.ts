@@ -143,6 +143,41 @@ export const COUPLED_FIELD_FOLLOWERS: Record<'invite' | 'hidden', Record<'email'
 };
 
 /**
+ * Dieselbe Kopplung von der anderen Seite: unter Mail oder Telefon Deiner Digitalen Visitenkarte, wenn das Ausblenden
+ * dort auch Schaufenster ausblendet, die Du gegründet hast (Maria Arkadieff, 2026-12-09: „Ist es durchgehend so?“,
+ * Regel „Schalter sind dort bedienbar, wo sie wirken“). {name} ist das Schaufenster; bei mehreren nennt COUPLED_CARD_MANY
+ * alle ({names}) und COUPLED_CARD_EXCEPT die Follower, die sie trotzdem sehen ({list}, aus FOLLOWERS_OF). Ohne Punkt.
+ */
+export const COUPLED_CARD: Record<'email' | 'phone', string> = {
+  email: 'Diese E-Mail-Adresse ist hier in der Digitalen Visitenkarte und im Schaufenster {name} ausgeblendet',
+  phone: 'Diese Telefonnummer ist hier in der Digitalen Visitenkarte und im Schaufenster {name} ausgeblendet',
+};
+export const COUPLED_CARD_FOLLOWERS: Record<'invite' | 'hidden', Record<'email' | 'phone', string>> = {
+  invite: {
+    email: 'Diese E-Mail-Adresse ist hier in der Digitalen Visitenkarte und im Schaufenster {name} ausgeblendet, außer für angenommene Follower des Schaufensters',
+    phone: 'Diese Telefonnummer ist hier in der Digitalen Visitenkarte und im Schaufenster {name} ausgeblendet, außer für angenommene Follower des Schaufensters',
+  },
+  hidden: {
+    email: 'Diese E-Mail-Adresse ist hier in der Digitalen Visitenkarte und im Schaufenster {name} ausgeblendet, außer für eingeladene Follower des Schaufensters',
+    phone: 'Diese Telefonnummer ist hier in der Digitalen Visitenkarte und im Schaufenster {name} ausgeblendet, außer für eingeladene Follower des Schaufensters',
+  },
+};
+export const COUPLED_CARD_MANY: Record<'email' | 'phone', string> = {
+  email: 'Diese E-Mail-Adresse ist hier in der Digitalen Visitenkarte und in den Schaufenstern {names} ausgeblendet',
+  phone: 'Diese Telefonnummer ist hier in der Digitalen Visitenkarte und in den Schaufenstern {names} ausgeblendet',
+};
+export const COUPLED_CARD_EXCEPT = '{text}, außer für {list}';
+export const FOLLOWERS_OF: Record<'invite' | 'hidden', string> = {
+  invite: 'angenommene Follower des Schaufensters {name}',
+  hidden: 'eingeladene Follower des Schaufensters {name}',
+};
+/** Schalter eines Schaufensters auf Deiner Digitalen Visitenkarte: mit Namen, denn dort ist nicht „hier“ */
+export const SHOW_SWITCH_NAMED: Record<'invite' | 'hidden', string> = {
+  invite: 'Sichtbar für angenommene Follower des Schaufensters {name}',
+  hidden: 'Sichtbar für eingeladene Follower des Schaufensters {name}',
+};
+
+/**
  * Hinweis auf der Druckbaren Visitenkarte zum QR-Code (Maria Arkadieff, 2026-12-09: „Wie Dein Teilen-Link“; Fund 3:
  * das übrige Team druckt ohne Ausgeblendetes).
  */

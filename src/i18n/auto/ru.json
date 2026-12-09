@@ -2169,5 +2169,18 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "«{title}» исчезнет из витрины и у всех, кто его сохранил.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "«{want}» исчезает из списка и считается отменённым.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "«{want}» исчезает из списка. В календаре он остаётся отмеченным как выполненное.",
-  "• Liste": "• Список"
+  "• Liste": "• Список",
+  "Diese E-Mail-Adresse ist hier in der Digitalen Visitenkarte und im Schaufenster {name} ausgeblendet": "Этот адрес электронной почты скрыт здесь, на цифровой визитке, и в витрине {name}",
+  "Diese Telefonnummer ist hier in der Digitalen Visitenkarte und im Schaufenster {name} ausgeblendet": "Этот номер телефона скрыт здесь, на цифровой визитке, и в витрине {name}",
+  "Diese E-Mail-Adresse ist hier in der Digitalen Visitenkarte und im Schaufenster {name} ausgeblendet, außer für angenommene Follower des Schaufensters": "Этот адрес электронной почты скрыт здесь, на цифровой визитке, и в витрине {name}, кроме как для принятых подписчиков витрины",
+  "Diese Telefonnummer ist hier in der Digitalen Visitenkarte und im Schaufenster {name} ausgeblendet, außer für angenommene Follower des Schaufensters": "Этот номер телефона скрыт здесь, на цифровой визитке, и в витрине {name}, кроме как для принятых подписчиков витрины",
+  "Diese E-Mail-Adresse ist hier in der Digitalen Visitenkarte und im Schaufenster {name} ausgeblendet, außer für eingeladene Follower des Schaufensters": "Этот адрес электронной почты скрыт здесь, на цифровой визитке, и в витрине {name}, кроме как для приглашённых подписчиков витрины",
+  "Diese Telefonnummer ist hier in der Digitalen Visitenkarte und im Schaufenster {name} ausgeblendet, außer für eingeladene Follower des Schaufensters": "Этот номер телефона скрыт здесь, на цифровой визитке, и в витрине {name}, кроме как для приглашённых подписчиков витрины",
+  "Diese E-Mail-Adresse ist hier in der Digitalen Visitenkarte und in den Schaufenstern {names} ausgeblendet": "Этот адрес электронной почты скрыт здесь, на цифровой визитке, и в витринах {names}",
+  "Diese Telefonnummer ist hier in der Digitalen Visitenkarte und in den Schaufenstern {names} ausgeblendet": "Этот номер телефона скрыт здесь, на цифровой визитке, и в витринах {names}",
+  "{text}, außer für {list}": "{text}, кроме как для {list}",
+  "angenommene Follower des Schaufensters {name}": "принятых подписчиков витрины {name}",
+  "eingeladene Follower des Schaufensters {name}": "приглашённых подписчиков витрины {name}",
+  "Sichtbar für angenommene Follower des Schaufensters {name}": "Видно принятым подписчикам витрины {name}",
+  "Sichtbar für eingeladene Follower des Schaufensters {name}": "Видно приглашённым подписчикам витрины {name}"
 }

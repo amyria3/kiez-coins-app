@@ -18,11 +18,11 @@ import { ImageSlot } from '../../components/showcase/ImageSlot';
 import { SeenBecause } from '../../components/showcase/SeenBecause';
 import { Text } from '../../components/T';
 import { PHONE_PATTERN } from '../../data/digitalCard.mjs';
-import { cardVisibility, loadShowcase, useMyShowcases, type Showcase, type TeamCardPerson } from '../../data/showcase';
+import { cardVisibility, loadShowcase, setShowcaseCardOnly, useMyShowcases, type CardOnlyField, type Showcase, type TeamCardPerson } from '../../data/showcase';
 import { useStore } from '../../data/store';
 import { PERSON_LINKS_MAX } from '../../data/teamCard.mjs';
-import { askPublish, PrivacyOption, publishWarning } from '../../components/PrivacyOption';
-import { newlyPublic, REACH } from '../../data/privacy';
+import { askPublish, PrivacyOption, publishWarning, type PrivacySwitch } from '../../components/PrivacyOption';
+import { COUPLED_CARD, COUPLED_CARD_EXCEPT, COUPLED_CARD_FOLLOWERS, COUPLED_CARD_MANY, FOLLOWERS_OF, newlyPublic, REACH, SHOW_SWITCH_NAMED } from '../../data/privacy';
 import { deleteCard, loadMyCard, loadMyCards, personShell, savePersonCard, setCardFromShowcase, setPersonCardHidden, withPerson } from '../../data/teamCards';
 import { t } from '../../data/texts';
 import type { ImageSource } from '../../data/types';
@@ -56,7 +56,9 @@ export default function OwnCardPage() {
   const router = useRouter();
   const goBack = useGoBack();
   const { currentUserId, groups } = useStore();
-  const showcases = useMyShowcases();
+  // Nach dem Speichern neu laden: Die Karte kann die Schalter eines Schaufensters mitspeichern (gekoppelte Angabe)
+  const [savedCount, setSavedCount] = useState(0);
+  const showcases = useMyShowcases(savedCount);
   // undefined: lädt; 'missing': Die Datenbank kennt Karten ohne Schaufenster noch nicht (Migration 20261202000300)
   const [card, setCard] = useState<TeamCardPerson | null | 'missing' | undefined>(creating ? null : undefined);
   // Beim Anlegen: alle eigenen Karten, damit nur freie Bezüge zur Wahl stehen (V3)
@@ -189,6 +191,7 @@ export default function OwnCardPage() {
       // Neuer Bezug, neues Formular: „Angaben übernehmen“ gilt je Schaufenster
       key={creating ? `neu-${bezug ?? ''}` : card?.id}
       showcase={frameShowcase}
+      founded={(showcases ?? []).filter((s) => s.founder)}
       // Mit Bezug zu einer Gruppe, auch ohne Schaufenster (Maria, 09.12.2026)
       groupLabel={groupId ? (group?.name ?? '') : undefined}
       card={card ?? null}
@@ -207,6 +210,7 @@ export default function OwnCardPage() {
         return saved;
       })}
       onSaved={(saved) => {
+        setSavedCount((n) => n + 1);
         if (creating) return router.replace({ pathname: '/visitenkarten/[id]', params: { id: saved.id } });
         setCard(saved);
         setEditing(false);
@@ -247,6 +251,7 @@ function BezugPicker({ value, options, onChange }: { value: string; options: { k
 
 function CardForm({
   showcase,
+  founded,
   groupLabel,
   card,
   userId,
@@ -257,6 +262,8 @@ function CardForm({
   onDeleted,
 }: {
   showcase: Showcase | null;
+  /** Schaufenster, die Du gegründet hast: Dort kann das Ausblenden hier mitwirken (showcase_founder_hides) */
+  founded: Showcase[];
   /** Name der Gruppe bei einer Karte mit Bezug, für „Sichtbar für Mitglieder der Gruppe ‹Name›“ */
   groupLabel?: string;
   card: TeamCardPerson | null;
@@ -288,6 +295,8 @@ function CardForm({
   // nach dem Teilen. Wer sie für alle mit dem Link zeigen will, schaltet bewusst ein (Maria, 09.12.2026)
   const [hidden, setHidden] = useState<('email' | 'phone')[]>(card?.hidden ?? ['email', 'phone']);
   const [hiddenLinks, setHiddenLinks] = useState<boolean[]>((card?.links.length ? card.links : ['']).map((l) => !!card?.hiddenLinks?.includes(l)));
+  // Geänderte Schalter „Sichtbar für … Follower des Schaufensters“ je Schaufenster (card_only), gespeichert mit der Karte
+  const [showcaseCardOnly, setShowcaseCardOnlyState] = useState<Record<string, CardOnlyField[]>>({});
   const [focusedField, setFocusedField] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
@@ -355,7 +364,16 @@ function CardForm({
       const linksHidden = on ? [] : links.map((l, i) => (hiddenLinks[i] ? l.trim() : '')).filter(Boolean);
       const wantHidden = on ? [] : wantHiddenNow;
       const changed = wantHidden.join() !== (saved.hidden ?? []).join() || linksHidden.join() !== (saved.hiddenLinks ?? []).join();
-      onSaved(changed ? await setPersonCardHidden(saved.id, wantHidden, linksHidden) : saved);
+      const result = changed ? await setPersonCardHidden(saved.id, wantHidden, linksHidden) : saved;
+      // Schalter der Schaufenster nur, wo sie beim Speichern zu sehen sind: unter einer ausgeblendeten, gekoppelten Angabe
+      for (const s of founded) {
+        const next = showcaseCardOnly[s.id];
+        if (!next) continue;
+        const live: CardOnlyField[] = (['email', 'phone'] as const).filter((f) => wantHidden.includes(f) && coupledShowcases(f).includes(s));
+        const merged = [...s.cardOnly.filter((f) => !live.includes(f)), ...next.filter((f) => live.includes(f))];
+        if ([...merged].sort().join() !== [...s.cardOnly].sort().join()) await setShowcaseCardOnly(s.id, merged);
+      }
+      onSaved(result);
     } catch (error) {
       setFailed((error as Error).message);
     } finally {
@@ -379,18 +397,50 @@ function CardForm({
   // über ihren Link öffnen, sehen die Angabe dauerhaft; aus: nur in den 2 Stunden nach dem Teilen (Maria, 09.12.2026).
   // Mit Bezug sehen Mitglieder der Gruppe immer alles, wie beim Schaufenster (Maria, 09.12.2026); das sagt der Text.
   const hiddenText = groupLabel ? t(REACH.groupAndLink, { name: groupLabel }) : t(REACH.shareLink);
+  // Gekoppelt (Fund 5, Migration 20261209001000, showcase_founder_hides): Was hier ausgeblendet ist, blendet die Datenbank
+  // auch in jedem Schaufenster aus, das Du gegründet hast und das denselben Schlüssel oder dieselbe Angabe hat. Dieselbe
+  // Prüfung, am Stand des Formulars. Mit „Angaben übernehmen“ steht hier kein Kontakt, deshalb fehlt from_showcase.
+  const coupledShowcases = (field: 'email' | 'phone') => {
+    const value = form[field].trim();
+    const same = (v?: string) => {
+      const saved = (v ?? '').trim();
+      return !!saved && (field === 'email' ? saved.toLowerCase() === value.toLowerCase() : saved === value);
+    };
+    return founded.filter((s) => (!!card?.cardKey && s.cardKey === card.cardKey) || same(s[field]));
+  };
+  // „A und B“, „A, B und C“
+  const andList = (items: string[]) => (items.length < 2 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} ${t('und')} ${items[items.length - 1]}`);
+  // Ein Absatz und darunter alle Schalter, die hier wirken (Maria Arkadieff, 2026-12-09, Regel „Schalter sind dort
+  // bedienbar, wo sie wirken“): der Deiner Digitalen Visitenkarte und bei „Etwas exklusiver“ und „Konspirativ“ der
+  // Follower-Schalter jedes gekoppelten Schaufensters, mit dessen Namen. Ist die Angabe hier sichtbar, gilt der übliche Text.
   const hideHint = (field: 'email' | 'phone', note?: string) => {
     const setFieldHidden = (off: boolean) => setHidden((all) => (off ? [...all.filter((f) => f !== field), field] : all.filter((f) => f !== field)));
     const hiddenNow = hidden.includes(field);
-    return {
-      helper: (
-        <PrivacyOption
-          text={([shown]) => (shown ? t(REACH.card) : hiddenText)}
-          note={note}
-          reveal={focusedField === field}
-          switches={[{ label: REACH.card, value: !hiddenNow, onChange: (on) => setFieldHidden(!on), warnAt: true, warning: publishWarning(field, 'card') }]}
-        />
+    const coupled = coupledShowcases(field);
+    const withFollowers = coupled.filter((s) => s.visibility !== 'public' && s.cardReady && s.switches.online);
+    const cardOnlyOf = (s: Showcase) => showcaseCardOnly[s.id] ?? s.cardOnly;
+    const level = (s: Showcase) => s.visibility as 'invite' | 'hidden';
+    const switches: PrivacySwitch[] = [
+      { label: REACH.card, value: !hiddenNow, onChange: (on) => setFieldHidden(!on), warnAt: true, warning: publishWarning(field, 'card') },
+      ...withFollowers.map(
+        (s): PrivacySwitch => ({
+          label: t(SHOW_SWITCH_NAMED[level(s)], { name: s.name }),
+          value: !cardOnlyOf(s).includes(field),
+          onChange: (on) => setShowcaseCardOnlyState((all) => ({ ...all, [s.id]: [...cardOnlyOf(s).filter((f) => f !== field), ...(on ? [] : [field])] })),
+          shown: hiddenNow,
+        }),
       ),
+    ];
+    const text = ([shown, ...followers]: boolean[]) => {
+      if (shown) return t(REACH.card);
+      if (!coupled.length) return hiddenText;
+      const seeing = withFollowers.filter((_, i) => followers[i]);
+      if (coupled.length === 1) return t(seeing.length ? COUPLED_CARD_FOLLOWERS[level(coupled[0])][field] : COUPLED_CARD[field], { name: coupled[0].name });
+      const all = t(COUPLED_CARD_MANY[field], { names: andList(coupled.map((s) => s.name)) });
+      return seeing.length ? t(COUPLED_CARD_EXCEPT, { text: all, list: andList(seeing.map((s) => t(FOLLOWERS_OF[level(s)], { name: s.name }))) }) : all;
+    };
+    return {
+      helper: <PrivacyOption text={text} note={note} reveal={focusedField === field} switches={switches} />,
       onFocus: () => setFocusedField(field),
     };
   };
