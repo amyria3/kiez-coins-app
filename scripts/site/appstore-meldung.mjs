@@ -1,6 +1,6 @@
 // Meldung „Im Apple Store“ auf der Startseite (Daria, 09.12.2026).
 // Klein, feierlich, ein kleines Lebewesen: Die Karte hat die Handform der Knöpfe, nur rechteckiger (Ecken statt runder
-// Enden). Jeder Klick auf die Karte pappt einen Sticker drauf, dann hüpft sie ein Stück weiter. Beim Scrollen schwimmt sie
+// Enden). Jeder Klick auf die Karte pappt einen Sticker drauf, und sie wackelt kurz. Beim Scrollen schwimmt sie
 // an den Rand, danach in kleinen Zügen zur Maus und bleibt höflich neben ihr stehen. Ohne Maus (Handy) schwimmt sie
 // zurück an ihren Platz. Mit „Bewegung reduzieren“ steht sie still, die Sticker kommen trotzdem.
 // Sichtbar nur in Ländern, in denen KiezCoins im App Store steht: `data-appstore hidden`, aufgedeckt von appStoreSkript
@@ -29,7 +29,7 @@ export const appStoreMeldung = (t, url) => `<!-- Meldung „Im Apple Store“: s
   var bahn = m.querySelector('.as-sticker');
 
   // ---------- Sticker: gefüllte Formen mit kleinen Handfehlern, Druckschatten und Papierrand ----------
-  var saat = 7;
+  var saat = 1 + Math.floor(Math.random() * 2147483645);
   function zufall() { saat = (saat * 16807) % 2147483647; return (saat - 1) / 2147483646; }
   function z(a, b) { return a + (b - a) * zufall(); }
   function zacken(n, innen, breit) {
@@ -74,16 +74,48 @@ export const appStoreMeldung = (t, url) => `<!-- Meldung „Im Apple Store“: s
       (wort ? '<text x="0" y="' + (gross * 0.36).toFixed(1) + '" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-weight="500" font-size="' + gross + '" fill="#0D0E19" stroke="#FCFBF8" stroke-width="3" paint-order="stroke" stroke-linejoin="round" transform="rotate(-8)">' + wort + '</text>' : '') +
       '</svg>';
   }
-  function pappen(x, y) {
-    var s = document.createElement('span');
-    s.className = 'as-pappe';
-    s.innerHTML = sticker();
-    s.style.left = x + 'px'; s.style.top = y + 'px';
-    s.style.setProperty('--dreh', z(-24, 24).toFixed(0) + 'deg');
-    bahn.appendChild(s);
-    // Höchstens 14 Sticker; der älteste fällt ab
-    if (bahn.children.length > 14) bahn.removeChild(bahn.firstChild);
+  // Sticker fallen wie bei Tetris (Daria, 09.12.2026): von oben in die Karte, unregelmäßig, und bleiben auf dem Boden
+  // oder auf den schon gelandeten liegen. Die Karte schneidet ab, nichts ragt über den Rand. Ist der Stapel oben
+  // angekommen, rutscht alles nach unten hinaus und es geht von vorn los.
+  var stapel = [];
+  function groesse() { return parseFloat(getComputedStyle(bahn).getPropertyValue('--s')) || 72; }
+  function abraeumen() {
+    stapel = [];
+    Array.prototype.slice.call(bahn.children).forEach(function (el) {
+      if (ruhig.matches || !el.animate) { el.remove(); return; }
+      var t = el.style.transform;
+      el.animate([{ transform: t, opacity: 1 }, { transform: t + ' translateY(' + (bahn.clientHeight + 40) + 'px)', opacity: 1 }],
+        { duration: z(380, 620), delay: z(0, 160), easing: 'cubic-bezier(.5,0,1,.6)', fill: 'forwards' }).onfinish = function () { el.remove(); };
+    });
   }
+  function pappen(x) {
+    var W = bahn.clientWidth, Hb = bahn.clientHeight, S = groesse(), platz = S * 0.74, i;
+    x = Math.max(S * 0.42, Math.min(W - S * 0.42, x + z(-8, 8)));
+    var a = Math.max(0, Math.floor((x - platz / 2) / 4)), b = Math.ceil((x + platz / 2) / 4), h = 0;
+    for (i = a; i < b; i++) h = Math.max(h, stapel[i] || 0);
+    var y = Hb - h - S / 2 + z(-3, 2);
+    if (y < S * 0.3) { abraeumen(); h = 0; y = Hb - S / 2 + z(-3, 2); }
+    for (i = a; i < b; i++) stapel[i] = h + platz * z(0.62, 0.82);
+    var dreh = z(-28, 28);
+    var el = document.createElement('span');
+    el.className = 'as-pappe';
+    el.innerHTML = sticker();
+    el.style.transform = 'translate(' + (x - S / 2).toFixed(1) + 'px,' + (y - S / 2).toFixed(1) + 'px) rotate(' + dreh.toFixed(1) + 'deg)';
+    bahn.appendChild(el);
+    if (ruhig.matches || !el.animate) return;
+    // Unregelmäßig: eigene Fallzeit, seitliches Driften, Drehung im Fallen, ein oder zwei kleine Hüpfer beim Aufsetzen
+    var ende = el.style.transform, start = y + S, dx = z(-16, 16), r0 = dreh + z(-50, 50), hupf = z(3, 10);
+    var lage = function (oy, ox, r) { return 'translate(' + (x - S / 2 + ox).toFixed(1) + 'px,' + (y - S / 2 - oy).toFixed(1) + 'px) rotate(' + r.toFixed(1) + 'deg)'; };
+    var bilder = [
+      { transform: lage(start, dx, r0), easing: 'cubic-bezier(.45,0,.95,.55)' },
+      { offset: 0.74, transform: lage(0, 0, dreh), easing: 'cubic-bezier(.2,.6,.4,1)' },
+      { offset: 0.86, transform: lage(hupf, 0, dreh + z(-6, 6)), easing: 'cubic-bezier(.5,0,1,.5)' },
+    ];
+    if (zufall() < 0.4) bilder.push({ offset: 0.93, transform: ende, easing: 'ease-out' }, { offset: 0.96, transform: lage(hupf * 0.3, 0, dreh), easing: 'ease-in' });
+    bilder.push({ transform: ende });
+    el.animate(bilder, { duration: z(560, 980) + start * 1.2, delay: z(0, 90), easing: 'linear', fill: 'backwards' });
+  }
+
 
   // ---------- Bewegung: Feder mit Dämpfung, Neigung aus der Geschwindigkeit, Schwimmzüge beim Kommen ----------
   var altY = null, px = 0, py = 0, vx = 0, vy = 0, zx = 0, zy = 0, maus = null, modus = 'ruhe', scrollZeit = 0, laeuft = false, letzte = 0;
@@ -144,19 +176,17 @@ export const appStoreMeldung = (t, url) => `<!-- Meldung „Im Apple Store“: s
     addEventListener('pointermove', function (e) { if (e.pointerType === 'mouse') maus = [e.clientX, e.clientY]; }, { passive: true });
     document.addEventListener('mouseleave', function () { maus = null; });
     addEventListener('resize', function () { masse(); var k = guckt() ? heim() : klemmen(px, py); px = zx = k[0]; py = zy = k[1]; setzen(); });
+    m.addEventListener('animationend', function (e) { if (e.animationName === 'as-wackeln') m.classList.remove('is-wackeln'); });
     m.addEventListener('click', function (e) {
       if (e.target.closest('a, button')) return;
       var r = m.getBoundingClientRect();
       // Die Karte ist geneigt; für die Stelle des Stickers genügt die ungedrehte Lage
       if (guckt()) { modus = 'hupf'; ziel(rtl ? RAND : innerWidth - B - RAND, py); return; }
-      pappen(e.clientX - r.left, e.clientY - r.top);
+      pappen(e.clientX - bahn.getBoundingClientRect().left);
       if (ruhig.matches) return;
-      // Weiterwandern: ein Hüpfer von 150 bis 260 Pixeln in eine Richtung, in der Platz ist
-      var w = z(0, Math.PI * 2), s = z(150, 260), nx = px + Math.cos(w) * s, ny = py + Math.sin(w) * s;
-      var k = klemmen(nx, ny);
-      if (Math.hypot(k[0] - px, k[1] - py) < 100) { nx = px - Math.cos(w) * s; ny = py - Math.sin(w) * s; }
-      modus = 'hupf';
-      setTimeout(function () { ziel(nx, ny); }, 220);
+      // Kein Wegfliegen, nur ein kurzes Wackeln an Ort und Stelle; am Handy dazu ein kleines Zucken, wo es das gibt
+      m.classList.remove('is-wackeln'); void m.offsetWidth; m.classList.add('is-wackeln');
+      if (e.pointerType !== 'mouse' && navigator.vibrate) navigator.vibrate(12);
     });
     m.querySelector('.as-zu').addEventListener('click', function () {
       try { localStorage.setItem('kc_as_meldung_zu', '1'); } catch (e) {}
