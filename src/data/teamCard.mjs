@@ -55,7 +55,7 @@ export function suggestPersonSlug(name) {
 /**
  * Adressen der Personenkarte: Ansicht, QR-Code und NFC (mit Herkunft „Karte“) und vCard. Die Karte ist nur über den
  * Link zur Digitalen Visitenkarte erreichbar (Maria, 09.12.2026, Entscheidungszweig Z1): kiezcoins.de/k/<schlüssel>
- * mit einem 24-Stunden-Schlüssel aus card_share_links. Eine Adresse ohne Schlüssel gibt es nicht; ohne gültigen
+ * mit einem Schlüssel aus card_share_links (dauerhaft, die ersten 2 Stunden mit ausgeblendeten Angaben). Eine Adresse ohne Schlüssel gibt es nicht; ohne gültigen
  * Schlüssel `null`. 96 Zeichen mit „?via=karte“.
  * @param {{ cardKey?: string | null }} person
  * @returns {{ link: string, codeLink: string, vcf: string } | null}

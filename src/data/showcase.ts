@@ -565,7 +565,8 @@ export const cardShowcaseOf = (list: Showcase[] | null): Showcase | null => list
  */
 /**
  * Gibt es die Digitale Visitenkarte des Schaufensters? Bei „Demokratisch“ und „Etwas exklusiver“, nie bei
- * „Konspirativ“ (Regel-Doc S12; Daria, 07.12.2026: Link und QR zeigen bei „Etwas exklusiver“ 24 Std. alles).
+ * „Konspirativ“ (Regel-Doc S12; Daria, 07.12.2026). Link und QR zeigen dort 2 Std. alles, danach die Karte ohne
+ * Ausgeblendetes (Maria, 09.12.2026).
  */
 export const cardVisibility = (v: Showcase['visibility']): boolean => v === 'public' || v === 'invite';
 export const hasDigitalCard = (s: Showcase): boolean => cardVisibility(s.visibility) && s.switches.online && s.switches.karte !== false;
@@ -667,7 +668,7 @@ export async function addCardFields(showcase: Showcase, key: string | undefined)
  * Adressen der Digitalen Visitenkarte zum Weitergeben (Teilen, Link kopieren, Mail) und für QR-Code und NFC-Sticker
  * (`codeLink`, mit Herkunft „Karte“). Schaufenster: mit Schlüssel, sobald er bekannt ist; nur so stehen auch die
  * Angaben darauf, die nur auf der Karte stehen. Personenkarte: nur der Link zur Digitalen Visitenkarte, den man selbst
- * gerade hat (24 Stunden, Maria, 09.12.2026: „ausschließlich per Link“); ohne ihn `null`. Die eigene Karte teilt man
+ * gerade hat (Maria, 09.12.2026: „ausschließlich per Link“); ohne ihn `null`. Die eigene Karte teilt man
  * mit einem neuen Link aus `createCardShareToken` und `privateCardLinks`.
  */
 export function cardLinks(s: Pick<Showcase, 'slug' | 'cardKey' | 'person'>): { link: string; codeLink: string; vcf: string } | null {

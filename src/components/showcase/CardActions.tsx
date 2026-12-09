@@ -121,7 +121,7 @@ function useCardFanItems({ fan, showcase: s, viewer, origin, canBefriend, follow
       case 'shareApps':
         // Apps erhalten eine echte Kontaktdatei. Bei Teamansicht prüft der Server beim Erstellen des Links, ob die
         // Person Eigentümer:in der Karte ist. Personenkarte: In der Datei steht nur der Link zur Digitalen Visitenkarte
-        // (24 Stunden, Maria, 09.12.2026), den die eigene Karte neu bekommt und den Gäste schon haben; sonst kein Link.
+        // (dauerhaft, 2 Stunden alles, Maria, 09.12.2026), den die eigene Karte neu bekommt und den Gäste schon haben.
         return (async () => {
           try {
             const token = viewer === 'team' ? await createCardShareToken(s) : '';
@@ -255,11 +255,7 @@ function useCardPanel({ fan, showcase: s, viewer, origin }: Omit<FanProps, 'canB
                 : t('Mit der Kamera scannen, um die Digitale Visitenkarte zu öffnen.')}
             </Text>
             {viewer === 'team' ? (
-              <Notice
-                message={s.person
-                  ? t('Dieser private QR-Code ist 24 Stunden gültig. Danach öffnet er die Digitale Visitenkarte nicht mehr.')
-                  : t('Dieser private QR-Code ist 24 Stunden gültig. Danach öffnet er nur noch die öffentliche Visitenkarte.')}
-              />
+              <Notice message={t('Dieser QR-Code zeigt 2 Stunden lang alles. Danach zeigt er die Digitale Visitenkarte ohne ausgeblendete Angaben.')} />
             ) : null}
             {codeLink ? (
               <InviteQr value={codeLink} label={t('QR-Code zur Digitalen Visitenkarte')} />
@@ -570,7 +566,7 @@ function SaveContact({ showcase: s, owner, getPrivateKey, met, onCancel }: { sho
     setBusy(true);
     setError('');
     try {
-      // Personenkarte: in der Datei nur der Link zur Digitalen Visitenkarte (24 Stunden), sonst kein Link (09.12.2026)
+      // Personenkarte: in der Datei nur der Link zur Digitalen Visitenkarte, sonst kein Link (09.12.2026)
       const token = getPrivateKey ? await getPrivateKey() : '';
       const card = contactCardForViewer(s, owner);
       const safeLink = { ...card, cardKey: undefined, card_key: undefined, person: card.person ? { ...card.person, cardKey: token || card.person.cardKey } : undefined };
