@@ -54,7 +54,7 @@ revoke all on function public.card_link_sees_all(public.card_share_links) from p
 -- Personenkarte über den Link. Ausgeblendetes nur für das erste Gerät in den 2 Stunden (card_link_full) oder aus der
 -- Rolle heraus (team_card_sees_all). Sonst wie 20261209000500. Neue Signatur, deshalb erst die alte entfernen.
 drop function if exists public.public_team_card(text);
-create function public.public_team_card(p_key text, p_device text default null)
+create or replace function public.public_team_card(p_key text, p_device text default null)
 returns jsonb language sql stable security definer set search_path = '' as $$
   select case
     when l.token is not null and c.enabled
@@ -85,7 +85,7 @@ grant execute on function public.public_team_card(text, text) to anon, authentic
 
 -- Angaben nur für die Karte eines Schaufensters: nur für das erste Gerät in den 2 Stunden oder aus der Rolle heraus
 drop function if exists public.showcase_card_fields(text, text);
-create function public.showcase_card_fields(p_slug text, p_key text, p_device text default null)
+create or replace function public.showcase_card_fields(p_slug text, p_key text, p_device text default null)
 returns jsonb language sql stable security definer set search_path = '' as $$
   select jsonb_build_object(
     'address', s.address, 'lat', s.lat, 'lng', s.lng, 'email', s.email, 'phone', s.phone,
