@@ -84,7 +84,7 @@ export function NfcSticker({ link, getLink, ready }: { link: string; getLink?: (
   if (writable === undefined) return null;
   return (
     <View style={styles.list}>
-      <Text style={styles.body}>{t('Ein NFC-Sticker öffnet diese Digitale Visitenkarte, sobald jemand ein Handy daranhält. Der private Link auf dem Sticker ist 24 Stunden gültig; danach führt er nur noch zur öffentlichen Karte. Für eine neue private Freigabe musst Du den Sticker erneut beschreiben.')}</Text>
+      <Text style={styles.body}>{t('Ein NFC-Sticker öffnet diese Digitale Visitenkarte, sobald jemand ein Handy daranhält. Der Link auf dem Sticker zeigt 2 Stunden lang alles, danach die Digitale Visitenkarte ohne ausgeblendete Angaben. Damit er wieder alles zeigt, beschreibst Du den Sticker neu.')}</Text>
       {!ready ? (
         <Notice variant="warning" message={t('Den Link für Sticker gibt es noch nicht, unserer Datenbank fehlt dafür ein Schritt. Das liegt bei uns, nicht an Dir.')} />
       ) : writable ? (

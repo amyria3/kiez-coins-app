@@ -127,7 +127,7 @@ export function showcaseVcard(s, { place = '', note = '' } = {}, now = new Date(
     contact.email ? `EMAIL;TYPE=WORK:${icsText(contact.email)}` : '',
     contact.phone ? `TEL;TYPE=WORK,VOICE:${icsText(contact.phone)}` : '',
     website ? `URL;TYPE=WORK:${icsText(website)}` : '',
-    // Personenkarte nur mit dem Link zur Digitalen Visitenkarte (24 Stunden, Maria, 09.12.2026); ohne ihn kein Link
+    // Personenkarte nur mit dem Link zur Digitalen Visitenkarte (Maria, 09.12.2026); ohne ihn kein Link
     ...(cardUrl ? [`item1.URL:${icsText(cardUrl)}`, 'item1.X-ABLabel:KiezCoins'] : []),
     `NOTE:${icsText(noteText)}`,
     'END:VCARD',

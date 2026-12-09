@@ -21,7 +21,7 @@ import { PHONE_PATTERN } from '../../data/digitalCard.mjs';
 import { cardVisibility, loadShowcase, useMyShowcases, type Showcase, type TeamCardPerson } from '../../data/showcase';
 import { useStore } from '../../data/store';
 import { PERSON_LINKS_MAX } from '../../data/teamCard.mjs';
-import { askPublish, PrivacyOption } from '../../components/PrivacyOption';
+import { askPublish, PrivacyOption, publishWarning } from '../../components/PrivacyOption';
 import { SHOW_FOR_GROUP, newlyPublic, REACH } from '../../data/privacy';
 import { deleteCard, loadMyCard, loadMyCards, personShell, savePersonCard, setCardFromShowcase, setPersonCardGroupShown, setPersonCardHidden, withPerson } from '../../data/teamCards';
 import { t } from '../../data/texts';
@@ -284,9 +284,9 @@ function CardForm({
   // `null`: entfernt; undefined: nie gesetzt
   const [photo, setPhoto] = useState<ImageSource | null | undefined>(card?.photo);
   const [photoCrop, setPhotoCrop] = useState<string>();
-  // Mail und Telefon sind immer ausgeblendet, nur der Link zur Digitalen Visitenkarte und der QR-Code zeigen sie
-  // (Daria, 08.12.2026, Migration 20261208000100: eine KI fand beides über die offene Abfrage)
-  const [hidden, setHidden] = useState<('email' | 'phone')[]>(['email', 'phone']);
+  // Mail und Telefon starten ausgeblendet: Dann zeigt sie nur ein frischer Link zur Digitalen Visitenkarte, 2 Stunden
+  // nach dem Teilen. Wer sie für alle mit dem Link zeigen will, schaltet bewusst ein (Maria, 09.12.2026)
+  const [hidden, setHidden] = useState<('email' | 'phone')[]>(card?.hidden ?? ['email', 'phone']);
   // Mit Bezug: ausgeblendet, aber für alle Mitglieder der Gruppe sichtbar (Daria, 07.12.2026); Standard: nicht
   const [groupShown, setGroupShown] = useState<('email' | 'phone')[]>(card?.groupShown ?? []);
   const [hiddenLinks, setHiddenLinks] = useState<boolean[]>((card?.links.length ? card.links : ['']).map((l) => !!card?.hiddenLinks?.includes(l)));
@@ -380,38 +380,49 @@ function CardForm({
           { name: showcase.name },
         )
       : undefined;
-  // Unter Mail, Telefon und jedem Link dieselbe PrivacyOption wie im Schaufenster (O4). Mail und Telefon haben keinen
-  // Schalter „Sichtbar für alle“ mehr (08.12.2026); mit Bezug bleibt „Sichtbar für Mitglieder der Gruppe ‹Name›“.
-  const hideHint = (field: 'email' | 'phone', note?: string) => ({
-    helper: (
-      <PrivacyOption
-        text={([groupOn]) =>
-          groupLabel ? t(groupOn ? REACH.shareLinkGroup : REACH.shareLinkFounder, { name: groupLabel }) : t(REACH.shareLink)
-        }
-        note={note}
-        reveal={focusedField === field}
-        switches={
-          groupLabel
-            ? [
-                {
-                  label: t(SHOW_FOR_GROUP, { name: groupLabel }),
-                  value: groupShown.includes(field),
-                  onChange: (on: boolean) => setGroupShown((all) => (on ? [...all.filter((f) => f !== field), field] : all.filter((f) => f !== field))),
-                },
-              ]
-            : []
-        }
-      />
-    ),
-    onFocus: () => setFocusedField(field),
-  });
+  // Unter Mail, Telefon und jedem Link dieselbe PrivacyOption wie im Schaufenster (O4). Schalter an: Alle, die die Karte
+  // über ihren Link öffnen, sehen die Angabe dauerhaft; aus: nur in den 2 Stunden nach dem Teilen (Maria, 09.12.2026).
+  // Mit Bezug steht darunter „Sichtbar für Mitglieder der Gruppe ‹Name›“, nur solange die Angabe ausgeblendet ist.
+  const hideHint = (field: 'email' | 'phone', note?: string) => {
+    const setFieldHidden = (off: boolean) => setHidden((all) => (off ? [...all.filter((f) => f !== field), field] : all.filter((f) => f !== field)));
+    const hiddenNow = hidden.includes(field);
+    return {
+      helper: (
+        <PrivacyOption
+          text={([shown, groupOn]) =>
+            shown
+              ? t(REACH.card)
+              : groupLabel
+                ? t(groupOn ? REACH.shareLinkGroup : REACH.shareLinkFounder, { name: groupLabel })
+                : t(REACH.shareLink)
+          }
+          note={note}
+          reveal={focusedField === field}
+          switches={[
+            { label: REACH.card, value: !hiddenNow, onChange: (on) => setFieldHidden(!on), warnAt: true, warning: publishWarning(field, 'card') },
+            ...(groupLabel
+              ? [
+                  {
+                    label: t(SHOW_FOR_GROUP, { name: groupLabel }),
+                    value: groupShown.includes(field),
+                    shown: hiddenNow,
+                    onChange: (on: boolean) => setGroupShown((all) => (on ? [...all.filter((f) => f !== field), field] : all.filter((f) => f !== field))),
+                  },
+                ]
+              : []),
+          ]}
+        />
+      ),
+      onFocus: () => setFocusedField(field),
+    };
+  };
   const linkHint = (i: number) => ({
     helper: (
       <PrivacyOption
         text={([web]) => t(web ? REACH.card : REACH.shareLink)}
         note={i === 0 && showcase ? t('Steht vor den Links des Schaufensters.') : undefined}
         reveal={focusedField === `link-${i}`}
-        switches={[{ label: REACH.web, value: !hiddenLinks[i], onChange: (on) => setHiddenLinks((all) => links.map((_, k) => (k === i ? !on : !!all[k]))) }]}
+        switches={[{ label: REACH.card, value: !hiddenLinks[i], onChange: (on) => setHiddenLinks((all) => links.map((_, k) => (k === i ? !on : !!all[k]))) }]}
       />
     ),
     onFocus: () => setFocusedField(`link-${i}`),

@@ -47,7 +47,7 @@ export const GROUP_LEVEL_TEXT: Record<'invite' | 'hidden', string> = {
 
 /** Erklärsatz zur Karte (Maria, 09.12.2026: „ausschließlich per Link, und sicher“) */
 export const CARD_LEVEL_TEXT =
-  'Deine Digitale Visitenkarte sieht nur, wer den Link zur Digitalen Visitenkarte von Dir bekommt: als QR-Code, Link oder Mail. Jeder Link gilt 24 Stunden. Sie steht in keiner Suche von KiezCoins, und Google und andere Suchmaschinen bekommen sie nie.';
+  'Deine Digitale Visitenkarte sieht nur, wer den Link zur Digitalen Visitenkarte von Dir bekommt: als QR-Code, Link oder Mail. Der Link gilt, solange Deine Digitale Visitenkarte eingeschaltet ist. Angaben, die Du ausblendest, zeigt er nur in den ersten 2 Stunden nach dem Teilen. Sie steht in keiner Suche von KiezCoins, und Google und andere Suchmaschinen bekommen sie nie.';
 
 /** Reichweite einer einzelnen Angabe, als Hinweis unter dem Feld */
 /** Hinweise mit `{name}` bekommen den Namen der Gruppe (Daria, 07.12.2026: „Ja immer mit Namen“) */
@@ -56,18 +56,18 @@ export const CARD_LEVEL_TEXT =
 export const REACH = {
   /** Angabe ist öffentlich, auch im Web und für Suchmaschinen */
   web: 'Sichtbar für alle und von überall, auch im Web',
-  /** Angabe einer Karte ist öffentlich */
+  /** Angabe einer Karte: dauerhaft für alle, die sie über ihren Link öffnen; zugleich Beschriftung des Schalters */
   card: 'Sichtbar für alle, die Deine Digitale Visitenkarte öffnen',
   /** Ausgeblendete Angabe eines Schaufensters, auf jeder Stufe (S7a, O8; Daria, 07.12.2026: „Nur für Mitglieder der Gruppe sichtbar“) */
   group: 'Sichtbar nur für Mitglieder der Gruppe {name}',
-  /** Ausgeblendete Angabe eines Schaufensters mit Digitaler Visitenkarte: Der Link zur Digitalen Visitenkarte zeigt sie (K4) */
-  groupAndLink: 'Sichtbar nur für Mitglieder der Gruppe {name} und über den Link zur Digitalen Visitenkarte',
-  /** Ausgeblendete Angabe einer Personenkarte (O4) */
-  shareLink: 'Sichtbar nur über den Link zur Digitalen Visitenkarte, 24 Std. gültig',
+  /** Ausgeblendete Angabe eines Schaufensters mit Digitaler Visitenkarte: Der Link zeigt sie 2 Std. nach dem Teilen (K4) */
+  groupAndLink: 'Sichtbar nur für Mitglieder der Gruppe {name} und in den ersten 2 Std. über den Link zur Digitalen Visitenkarte',
+  /** Ausgeblendete Angabe einer Personenkarte (O4): nur in den 2 Stunden nach dem Teilen (Maria, 09.12.2026) */
+  shareLink: 'Sichtbar nur in den ersten 2 Std. über den Link zur Digitalen Visitenkarte',
   /** Ausgeblendet auf einer Karte mit Bezug, Schalter für die Gruppe an (Daria, 07.12.2026: Gründer:in sieht sie) */
-  shareLinkFounder: 'Sichtbar nur für die Gründer:in von {name} und über den Link zur Digitalen Visitenkarte',
+  shareLinkFounder: 'Sichtbar nur für die Gründer:in von {name} und in den ersten 2 Std. über den Link zur Digitalen Visitenkarte',
   /** Ausgeblendet auf einer Karte mit Bezug, Schalter für die Gruppe aus */
-  shareLinkGroup: 'Sichtbar nur für Mitglieder der Gruppe {name} und über den Link zur Digitalen Visitenkarte',
+  shareLinkGroup: 'Sichtbar nur für Mitglieder der Gruppe {name} und in den ersten 2 Std. über den Link zur Digitalen Visitenkarte',
   /** Schaufenster offline: nur die Gruppe sieht etwas */
   offline: 'Gerade sichtbar nur für Mitglieder der Gruppe {name}',
   /** „Etwas exklusiver“: Name, Bild und Kurztext */
@@ -169,7 +169,7 @@ export function publishConsequences(fields: PrivateField[], where: 'web' | 'card
     // Suchmaschinen immer als letzte Zeile: Dort hängt PrivacyOption den Link zum Ausschalten an. Wird die Einstellung
     // genannt, steht auch, wie sie gerade steht (Daria, 07.12.2026); unbekannt bleibt der Satz allgemein.
     where === 'card'
-      ? tr('Google und andere Suchmaschinen bekommen Mail und Telefon von Digitalen Visitenkarten nie.')
+      ? tr('Google und andere Suchmaschinen bekommen Digitale Visitenkarten nie.')
       : searchListing === true
         ? tr('„Bei Google und anderen Suchmaschinen finden lassen“ ist an: Google und andere Suchmaschinen lesen {these} nach 30 Tagen mit dieser Einstellung aus. Aus ihren Ergebnissen verschwindet sie oft erst Wochen nach dem Ausblenden.', { these })
         : searchListing === false
@@ -273,7 +273,7 @@ export const PRIVACY_FAQ: { heading: string; items: { question: string; answer: 
       {
         question: 'Wer sieht Angaben, die ich ausblende?',
         answer:
-          'Im Schaufenster sehen auf jeder Stufe nur Mitglieder der Gruppe die ausgeblendeten Angaben. Follower des Schaufensters sehen sie nicht. Auf einer Digitalen Visitenkarte sieht sie, wer über den Link zur Digitalen Visitenkarte kommt. Ist die Digitale Visitenkarte mit einer Gruppe verbunden, sieht sie auch die Gründer:in der Gruppe und, wenn Du es einschaltest, alle Mitglieder der Gruppe.',
+          'Im Schaufenster sehen auf jeder Stufe nur Mitglieder der Gruppe die ausgeblendeten Angaben. Follower des Schaufensters sehen sie nicht. Auf einer Digitalen Visitenkarte sieht sie, wer den Link zur Digitalen Visitenkarte in den ersten 2 Stunden nach dem Teilen öffnet. Ist die Digitale Visitenkarte mit einer Gruppe verbunden, sieht sie auch die Gründer:in der Gruppe und, wenn Du es einschaltest, alle Mitglieder der Gruppe.',
       },
       {
         question: 'Warum sehe ich Angaben, die ausgeblendet sind?',

@@ -124,6 +124,26 @@ export async function loadTeamCardByKey(key: string | undefined): Promise<CardBy
   return null;
 }
 
+/** Karte einer anderen Person zu einer gemeinsamen Gruppe, siehe loadMemberCards */
+export type MemberCard = { person: TeamCardPerson; groupName: string; showcaseName?: string };
+
+/**
+ * Karten einer anderen Person für Mitglieder derselben Gruppe, nur angemeldet (Maria, 09.12.2026: Knopf im Profil der
+ * Person, group_member_cards, Migration 20261209000500). Die Datenbank gibt Mail und Telefon nur mit dem Schalter
+ * „Sichtbar für Mitglieder der Gruppe ‹Name›“ heraus und ausgeblendete Links nie; was ankommt, steht auf der Karte.
+ * Ohne Migration oder ohne gemeinsame Gruppe: keine.
+ */
+export async function loadMemberCards(userId: string): Promise<MemberCard[]> {
+  const { data, error } = await supabase.rpc('group_member_cards', { p_user: userId });
+  if (error || !Array.isArray(data)) return [];
+  return (data as (Row & { group_name: string; showcase_name?: string | null })[]).map((r) => ({
+    // Ohne Schlüssel: Die Karte lässt sich von hier aus nicht weitergeben (nur per Link)
+    person: { ...toPerson({ ...r, card_key: '' }), showcaseId: undefined },
+    groupName: r.group_name,
+    showcaseName: r.showcase_name ?? undefined,
+  }));
+}
+
 /** Alle eigenen Karten. undefined: nicht ladbar (Migration 20261202000300 fehlt) */
 export async function loadMyCards(userId: string): Promise<TeamCardPerson[] | undefined> {
   const read = (columns: string) => supabase.from('team_cards').select(columns).eq('user_id', userId).order('created_at');
