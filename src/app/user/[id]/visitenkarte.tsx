@@ -22,7 +22,7 @@ import { themed, color, space } from '../../../theme/tokens';
  * an Mitglieder der Gruppe, zu der sie gehört, und dann ganz (group_member_cards, Migration 20261209000500); bei einer
  * konspirativen Gruppe oder einem konspirativen Schaufenster gar nicht.
  * Ohne Knöpfe zum Weitergeben: Die Karte ist nur über ihren Link erreichbar (Entscheidungszweig Z1), und den hat, wer
- * sie hier sieht, nicht. Der Hinweis nennt den Grund. Wege: Pfeil zurück zum Profil, Pille zur Gruppe der Karte.
+ * sie hier sieht, nicht. Der Hinweis nennt den Grund und den Weg (Wortlaut Maria, 09.12.2026). Wege: Pfeil zurück zum Profil, Pille zur Gruppe der Karte.
  */
 export default function MemberCardPage() {
   useLook();
@@ -63,7 +63,7 @@ export default function MemberCardPage() {
       passOn={false}
       notice={
         <Notice
-          message={t('Du siehst diese Digitale Visitenkarte, weil Du Mitglied der Gruppe {group} bist. Weitergeben lässt sie sich nur über ihren Link. Den bekommst Du von {name}.', {
+          message={t('Du siehst diese Digitale Visitenkarte, weil Du Mitglied der Gruppe {group} bist. Wenn Du den Kontakt zu {name} teilen möchtest, frag {name} nach einem entsprechenden Link.', {
             group: card.groupName,
             name: card.person.name,
           })}
