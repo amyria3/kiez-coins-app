@@ -29,7 +29,7 @@ export const vorher = [
         q: ['Was kostet KiezCoins?', 'What does KiezCoins cost?'],
         a: [
           'Nichts. KiezCoins ist in der Testphase und kostenlos, auch das Schaufenster für Läden, Cafés und Vereine. Es gibt keine Werbung. Wie sich KiezCoins später finanziert, steht in der <a href="/finanzierung">ganzen Rechnung</a>.',
-          'Nothing. KiezCoins is in its test phase and free, including the showcase for shops, cafés and clubs. There are no ads. How KiezCoins will be funded later is set out in the <a href="/finanzierung">full calculation</a>.',
+          'Nothing. KiezCoins is in its test phase and free, including the showcase for shops, cafés and clubs. There are no ads. How KiezCoins will be funded later is set out in the <a href="/en/finanzierung">full calculation</a>.',
         ],
       },
       {

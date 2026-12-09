@@ -613,7 +613,7 @@ ${leute.map((l) => `      <div class="person" tabindex="0"><svg class="ruf" view
       <h3>${t('So finanziert sich KiezCoins', 'How KiezCoins is funded')}</h3>
       <p>${t('Im Moment erzielt KiezCoins keine Gewinne. In Zukunft decken die Einnahmen zuerst die Fixkosten. Der Gewinn verteilt sich dann auf das Team (30 %) und die Community (70 %).', 'KiezCoins doesn’t make a profit at the moment. In future, the income will first cover the fixed costs. The profit is then shared between the team (30 %) and the community (70 %).')}</p>
       <div class="fk-balken" aria-hidden="true"><span></span><span></span></div>
-      <a href="/finanzierung">${t('Zur ganzen Rechnung', 'See the full calculation')}</a>
+      <a href="${finanzPfad(L === 'de' ? 'de' : 'en')}">${t('Zur ganzen Rechnung', 'See the full calculation')}</a>
     </div>
     <footer>
       <a href="${P}impressum.html">${t('Impressum', 'Legal notice')}</a>
@@ -1788,6 +1788,47 @@ const legal = (id) => {
   return page(`${doc.title} – KiezCoins`, `${tag('h1', doc.title)}\n${tag('p', `Stand ${LEGAL_STAND}`, ' class="updated"')}\n${intro}\n${sections}\n${cmsScript}`);
 };
 
+// ---------- Unterseite /finanzierung und /en/finanzierung (Daria, 08.11.2026; Englisch seit 09.12.2026) ----------
+// Vorlage scripts/site/finanzierung.html (deutsch, mit Rechner und Punktewolke), englische Ausschnitte in
+// scripts/site/finanzierung-en.mjs. Deutsch bleibt unter /finanzierung, weil die App und alte Links dorthin zeigen.
+// Sprachwahl nur Deutsch und Englisch, wie bei der FAQ; jede andere Sprache der Webseite verlinkt die englische Fassung.
+const finanzVorlage = readFileSync(join(siteDir, 'finanzierung.html'), 'utf8');
+const finanzEn = (await import('./site/finanzierung-en.mjs')).default.slice().sort((a, b) => b[0].length - a[0].length);
+const finanzSprachen = ['de', 'en'];
+const finanzPfad = (L) => (L === 'de' ? '/finanzierung' : '/en/finanzierung');
+const finanzFehlend = [];
+const finanzSeite = (L) => {
+  const t = uebersetzer(L);
+  let html = finanzVorlage
+    .replace('<!--HREFLANG-->', finanzSprachen.map((c) => `<link rel="alternate" hreflang="${c}" href="${finanzPfad(c)}">`).join('\n'))
+    .replace(
+      '<!--SPRACHWAHL-->',
+      `<details class="sprachwahl"><summary aria-label="${t('Sprache', 'Language')}: ${sprachen.find((l) => l.code === L).name}">${L.toUpperCase()}</summary><ul>${finanzSprachen
+        .map((c) => `<li><a href="${finanzPfad(c)}" hreflang="${c}" lang="${c}"${c === L ? ' aria-current="true"' : ''}>${sprachen.find((l) => l.code === c).name}</a></li>`)
+        .join('')}</ul></details>`,
+    )
+    // Sprache merken wie auf der Startseite: Englisch beim Besuch, Deutsch nur bei ausdrücklicher Wahl im Sprachmenü
+    .replace(
+      '<!--SPRACHSKRIPT-->',
+      `<script>
+(function () {
+  function merkeSprache(l) { try { localStorage.setItem('kc_website_sprache', l); } catch (e) {} }
+  if ('${L}' !== 'de') merkeSprache('${L}');
+  var sprache = document.querySelector('.sprachwahl');
+  sprache.querySelectorAll('a[hreflang]').forEach(function (a) { a.addEventListener('click', function () { merkeSprache(a.getAttribute('hreflang')); }); });
+  document.addEventListener('click', function (e) { if (sprache.open && !sprache.contains(e.target)) sprache.open = false; });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && sprache.open) { sprache.open = false; sprache.querySelector('summary').focus(); } });
+})();
+</script>`,
+    );
+  if (L === 'en')
+    for (const [de, en] of finanzEn) {
+      if (!html.includes(de)) finanzFehlend.push(de);
+      html = html.split(de).join(en);
+    }
+  return html;
+};
+
 // ---------- Unterseite /de/faq und /en/faq: Fragen und Antworten (Daria, 07.12.2026) ----------
 // Texte in scripts/site/faq.mjs; die Abschnitte zur Sichtbarkeit kommen aus src/data/privacy.ts (PRIVACY_FAQ), dem
 // einzigen Wortlaut dazu. Kopf, Überschrift und Fuß wie /support-by-testing. Jede Frage klappt einzeln auf (<details>),
@@ -2188,6 +2229,11 @@ for (const L of faqSprachen) {
   mkdirSync(join(out, L), { recursive: true });
   writeFileSync(join(out, L, 'faq.html'), faqSeite(L));
 }
+for (const L of finanzSprachen) {
+  mkdirSync(join(out, L === 'de' ? '' : L), { recursive: true });
+  writeFileSync(join(out, `${finanzPfad(L).slice(1)}.html`), finanzSeite(L));
+}
+if (finanzFehlend.length) console.warn(`Finanzierung: ${finanzFehlend.length} Ausschnitte aus scripts/site/finanzierung-en.mjs stehen nicht mehr in scripts/site/finanzierung.html:\n${finanzFehlend.join('\n')}`);
 if (faqFehlend.size) console.warn(`FAQ: ${faqFehlend.size} Texte aus src/data/privacy.ts ohne englische Fassung (scripts/site/faq.mjs, privatheitEn):\n${[...faqFehlend].join('\n')}`);
 if (katerSvg) writeFileSync(join(out, 'kater.html'), katerSeite);
 // Eigene 404-Seite für unbekannte Adressen.
