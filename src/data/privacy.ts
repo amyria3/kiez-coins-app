@@ -47,18 +47,21 @@ export const GROUP_LEVEL_TEXT: Record<'invite' | 'hidden', string> = {
 
 /** Erklärsatz zur Karte (Maria, 09.12.2026: „ausschließlich per Link, und sicher“) */
 export const CARD_LEVEL_TEXT =
-  'Deine Digitale Visitenkarte sieht nur, wer den Link zur Digitalen Visitenkarte von Dir bekommt: als QR-Code, Link oder Mail. Der Link gilt, solange Deine Digitale Visitenkarte eingeschaltet ist. Angaben, die Du ausblendest, zeigt er nur in den ersten 2 Stunden nach dem Teilen. Sie steht in keiner Suche von KiezCoins und ist für Google und andere Suchmaschinen als „nicht aufnehmen“ markiert.';
+  'Deine Digitale Visitenkarte sieht nur, wer den Link zur Digitalen Visitenkarte von Dir bekommt: als QR-Code, Link oder Mail. Der Link gilt, solange Deine Digitale Visitenkarte eingeschaltet ist. Angaben, die Du ausblendest, zeigt er nur in den ersten 2 Stunden nach dem Teilen und nur auf dem Gerät, das ihn zuerst öffnet. Sie steht in keiner Suche von KiezCoins und ist für Google und andere Suchmaschinen als „nicht aufnehmen“ markiert.';
 
 /** Reichweite einer einzelnen Angabe, als Hinweis unter dem Feld */
 /** Hinweise mit `{name}` bekommen den Namen der Gruppe (Daria, 07.12.2026: „Ja immer mit Namen“) */
 // Immer „Sichtbar für …“ vorn (Daria, 07.12.2026: „Sichtbar für alle und von überall, auch im Web.“): erst was, dann für
 // wen. „Für alle sichtbar“ klang wie übersetzt.
 /**
- * Hinweis auf der Digitalen Visitenkarte, wenn ihr Link älter als 2 Std. ist (Maria Arkadieff, 09.12.2026). Er sagt
- * nicht, ob etwas fehlt, nur warum etwas fehlen kann.
+ * Hinweise auf der Digitalen Visitenkarte, wenn ihr Link nicht mehr alles zeigt (Maria Arkadieff, 09.12.2026): älter
+ * als 2 Std. oder zuerst auf einem anderen Gerät geöffnet (Migration 20261209000900). Sie sagen nicht, ob etwas fehlt,
+ * nur warum etwas fehlen kann.
  */
 export const STALE_CARD_LINK =
   'Dieser Link zur Digitalen Visitenkarte ist älter als 2 Std. Möglicherweise sind einige Angaben nur mit einem ganz frischen Link erreichbar.';
+export const OTHER_DEVICE_CARD_LINK =
+  'Dieser Link zur Digitalen Visitenkarte wurde zuerst auf einem anderen Gerät geöffnet. Möglicherweise sind einige Angaben nur dort erreichbar.';
 
 export const REACH = {
   /** Angabe ist öffentlich, auch im Web und für Suchmaschinen */
@@ -68,11 +71,12 @@ export const REACH = {
   /** Ausgeblendete Angabe eines Schaufensters, auf jeder Stufe (S7a, O8; Daria, 07.12.2026: „Nur für Mitglieder der Gruppe sichtbar“) */
   group: 'Sichtbar nur für Mitglieder der Gruppe {name}',
   /** Ausgeblendete Angabe eines Schaufensters oder einer Karte mit Bezug: Mitglieder der Gruppe sehen sie immer, der Link
-   * zur Digitalen Visitenkarte 2 Std. nach dem Teilen (K4; Maria, 09.12.2026: „Gruppenmitglieder sehen, was auf der
-   * Karte steht, wie beim Schaufenster“) */
-  groupAndLink: 'Sichtbar nur für Mitglieder der Gruppe {name} und in den ersten 2 Std. über den Link zur Digitalen Visitenkarte',
-  /** Ausgeblendete Angabe einer Personenkarte (O4): nur in den 2 Stunden nach dem Teilen (Maria, 09.12.2026) */
-  shareLink: 'Sichtbar nur in den ersten 2 Std. über den Link zur Digitalen Visitenkarte',
+   * zur Digitalen Visitenkarte 2 Std. nach dem Teilen auf dem Gerät, das ihn zuerst öffnet (K4; Maria, 09.12.2026:
+   * „Gruppenmitglieder sehen, was auf der Karte steht, wie beim Schaufenster“, „persönliche Weitergabe“) */
+  groupAndLink: 'Sichtbar nur für Mitglieder der Gruppe {name} und in den ersten 2 Std. auf dem Gerät, das den Link zur Digitalen Visitenkarte zuerst öffnet',
+  /** Ausgeblendete Angabe einer Personenkarte (O4): nur in den 2 Stunden nach dem Teilen, nur auf dem ersten Gerät
+   * (Maria, 09.12.2026) */
+  shareLink: 'Sichtbar nur in den ersten 2 Std. auf dem Gerät, das den Link zur Digitalen Visitenkarte zuerst öffnet',
   /** Schaufenster offline: nur die Gruppe sieht etwas */
   offline: 'Gerade sichtbar nur für Mitglieder der Gruppe {name}',
   /** „Etwas exklusiver“: Name, Bild und Kurztext */
@@ -276,7 +280,7 @@ export const PRIVACY_FAQ: { heading: string; items: { question: string; answer: 
       {
         question: 'Wer sieht Angaben, die ich ausblende?',
         answer:
-          'Im Schaufenster sehen auf jeder Stufe nur Mitglieder der Gruppe die ausgeblendeten Angaben. Follower des Schaufensters sehen sie nicht. Auf einer Digitalen Visitenkarte sieht sie, wer den Link zur Digitalen Visitenkarte in den ersten 2 Stunden nach dem Teilen öffnet. Ist die Digitale Visitenkarte mit einer Gruppe verbunden, sieht sie auch die Gründer:in der Gruppe und, wenn Du es einschaltest, alle Mitglieder der Gruppe.',
+          'Im Schaufenster sehen auf jeder Stufe nur Mitglieder der Gruppe die ausgeblendeten Angaben. Follower des Schaufensters sehen sie nicht. Auf einer Digitalen Visitenkarte sieht sie, wer den Link zur Digitalen Visitenkarte in den ersten 2 Stunden nach dem Teilen öffnet, und nur auf dem Gerät, das ihn zuerst öffnet. Ist die Digitale Visitenkarte mit einer Gruppe verbunden, sieht sie auch die Gründer:in der Gruppe und, wenn Du es einschaltest, alle Mitglieder der Gruppe.',
       },
       {
         question: 'Warum sehe ich Angaben, die ausgeblendet sind?',

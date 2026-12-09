@@ -25,7 +25,9 @@ do $$ begin
   if public.showcase_card_by_key('auentee-exkl', repeat('a', 64)) ->> 'phone' is not null then
     raise exception 'FAIL: Rahmen enthält Ausgeblendetes';
   end if;
-  if public.showcase_card_fields('auentee-exkl', repeat('a', 64)) ->> 'phone' is distinct from '030 555' then
+  -- Erstes Gerät (Migration 20261209000900)
+  perform public.card_link_open(repeat('a', 64), repeat('d5', 32));
+  if public.showcase_card_fields('auentee-exkl', repeat('a', 64), repeat('d5', 32)) ->> 'phone' is distinct from '030 555' then
     raise exception 'FAIL: Schlüssel zeigt das ausgeblendete Telefon nicht';
   end if;
   -- Nach den 2 Stunden (Migration 20261209000500): die Karte ja, Ausgeblendetes nicht

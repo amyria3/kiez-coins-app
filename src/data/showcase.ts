@@ -9,6 +9,7 @@ import type { Coords } from './location';
 import { noteCardMail } from './cardMailLog';
 import { cleanPaymentLinks } from './paymentLinks.mjs';
 import { LEVEL_WORD } from './privacy';
+import { openCardLink, withDevice } from './cardLink';
 import { CARD_ONLY_FIELDS, cleanCardKey, withCardKey } from './cardOnly.mjs';
 import { personCardLinks } from './teamCard.mjs';
 import { localDate } from './reminders';
@@ -415,8 +416,11 @@ export async function acceptsFriends(id: string): Promise<boolean> {
  * Für die Digitale Visitenkarte unter app.kiezcoins.de/s/<kurzname>/visitenkarte: Gäste sehen dieselbe Karte wie
  * Mitglieder (Daria, 2026-11-23: eine Komponente für App und Web). Ohne Treffer null.
  * Im Web hat public/start.js die Daten schon beim Start angefragt; die Antwort gilt einmal.
+ * `cardFields: false`: ohne die Angaben nur für die Karte, so wie andere die Karte weitergeben (Maria Arkadieff,
+ * 09.12.2026: „OHNE die ausgeblendeten Daten …, also wie der abgelaufene Link halt“). Der Schlüssel öffnet dann nur den
+ * Rahmen bei „Etwas exklusiver“.
  */
-export async function loadPublicShowcase(slug: string, key?: string): Promise<Showcase | null> {
+export async function loadPublicShowcase(slug: string, key?: string, { cardFields = true }: { cardFields?: boolean } = {}): Promise<Showcase | null> {
   let data: unknown = null;
   const early = typeof window !== 'undefined' ? (window as { __kiezCard?: { slug: string; data: Promise<unknown> } }).__kiezCard : undefined;
   if (early?.slug === slug) {
@@ -439,7 +443,7 @@ export async function loadPublicShowcase(slug: string, key?: string): Promise<Sh
   if (!data) return null;
   const r = data as Omit<Row, 'group_id' | 'visibility' | 'plan_until'> &
     Pick<DetailsRow, 'services' | 'website' | 'links' | 'opening_hours' | 'imprint'> & { address: string | null; email: string | null; phone?: string | null; contact_mail?: boolean; card_enabled?: boolean };
-  return addCardFields({
+  const frame: Showcase = {
     ...toShowcase({ ...r, group_id: '', visibility: 'public', plan_until: null }),
     services: r.services ?? undefined,
     links: r.links?.length ? r.links : r.website ? [r.website] : [],
@@ -451,7 +455,8 @@ export async function loadPublicShowcase(slug: string, key?: string): Promise<Sh
     contactMail: r.contact_mail ?? !!r.email,
     // Karte an oder aus (Migration 20261201001000); fehlt der Wert, gibt es die Karte
     switches: { ...ALL_ON, karte: r.card_enabled !== false },
-  }, key);
+  };
+  return cardFields ? addCardFields(frame, key) : frame;
 }
 
 export type ShowcaseFriendResult = 'sent' | 'friends' | 'own';
@@ -648,7 +653,9 @@ type CardFieldsRow = {
 export async function addCardFields(showcase: Showcase, key: string | undefined): Promise<Showcase> {
   const k = cleanCardKey(key);
   if (!k) return showcase;
-  const { data, error } = await supabase.rpc('showcase_card_fields', { p_slug: showcase.slug, p_key: k });
+  // Erst öffnen: Alles sieht nur das erste Gerät (Migration 20261209000900), dann mit seiner Kennung lesen
+  const { device } = await openCardLink(k);
+  const { data, error } = await supabase.rpc('showcase_card_fields', withDevice({ p_slug: showcase.slug, p_key: k }, device));
   const r = data as CardFieldsRow | null;
   if (error || !r) return showcase;
   return {
