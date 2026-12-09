@@ -1207,6 +1207,10 @@ body:has(.testen-fan:not([hidden])) .play-pille { opacity: 0; pointer-events: no
    Tetris. Die Fläche liegt innerhalb der Linie und schneidet ab. Sie fallen vor Text und Knopf vorbei, lassen
    Klicks aber durch. */
 .as-karte { position: relative; cursor: pointer; min-height: 440px; }
+/* Landet ein Sticker, wackelt die Karte kurz; schwächer als die kleine Meldung, weil sie viel größer ist */
+.as-karte.is-wackeln { animation: as-karte-wackeln 380ms cubic-bezier(.3,.7,.4,1); }
+@keyframes as-karte-wackeln { 0% { rotate: 0deg; translate: 0 0; } 20% { rotate: -.7deg; translate: 0 2px; } 42% { rotate: .5deg; } 64% { rotate: -.25deg; } 100% { rotate: 0deg; translate: 0 0; } }
+@media (prefers-reduced-motion: reduce) { .as-karte.is-wackeln { animation: none; } }
 .as-karte-sticker { --s: 76px; position: absolute; inset: 3px; z-index: 3; overflow: hidden; border-radius: 12px; pointer-events: none; }
 .kc-sticker { position: absolute; left: 0; top: 0; width: var(--s); height: var(--s); filter: drop-shadow(0 1px 1.5px rgba(13,14,25,.25)); }
 @keyframes as-schweben { 0%, 100% { translate: 0 0; } 50% { translate: 0 -4px; } }
