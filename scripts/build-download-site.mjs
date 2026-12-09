@@ -319,7 +319,8 @@ const APP_URL = 'https://app.kiezcoins.de';
 // App Store (Daria, 09.12.2026): Hinweis nur, wenn die Anfrage aus einem Land kommt, in dem KiezCoins im App Store steht.
 // Die Länder stehen in config.appStoreLaender (ISO-Kürzel wie in App Store Connect › Verfügbarkeit). Alles mit
 // data-appstore ist erst versteckt; appStoreSkript fragt /api/land nach dem Land und tauscht dann data-ohne-appstore aus.
-// Ohne JavaScript oder in anderen Ländern bleibt alles wie bisher.
+// Ohne JavaScript oder in anderen Ländern bleibt alles wie bisher. config.appStoreUrl braucht den Ländercode (/de/),
+// sonst landet man im US-Store, in dem KiezCoins nicht steht (Fehlerseite, Daria 09.12.2026).
 const appStoreAn = () => Boolean(config.appStoreUrl && config.appStoreLaender?.length);
 const appStoreSkript = () =>
   appStoreAn()
@@ -335,6 +336,11 @@ const appStoreSkript = () =>
       if (!d || laender.indexOf(String(d.land || '').toUpperCase()) < 0) return;
       document.querySelectorAll('[data-appstore]').forEach(function (el) { el.hidden = false; });
       document.querySelectorAll('[data-ohne-appstore]').forEach(function (el) { el.remove(); });
+      // Apple zeigt ohne Ländercode nur den US-Store, dort gibt es KiezCoins nicht: Link auf den Store des Landes stellen.
+      var cc = String(d.land).toLowerCase();
+      document.querySelectorAll('a[href^="https://apps.apple.com/de/"]').forEach(function (a) {
+        a.href = a.href.split('apps.apple.com/de/').join('apps.apple.com/' + cc + '/');
+      });
       document.querySelectorAll('[data-appstore-drei]').forEach(function (el) { el.classList.remove('zwei'); });
     }).catch(function () {});
   })();
