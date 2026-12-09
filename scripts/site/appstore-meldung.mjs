@@ -151,10 +151,10 @@ export const appStoreMeldung = (t, url) => `<!-- Meldung „Im Apple Store“: s
       if (guckt()) { modus = 'hupf'; ziel(rtl ? RAND : innerWidth - B - RAND, py); return; }
       pappen(e.clientX - r.left, e.clientY - r.top);
       if (ruhig.matches) return;
-      // Weiterwandern: ein Hüpfer von 120 bis 220 Pixeln in eine Richtung, in der Platz ist
-      var w = z(0, Math.PI * 2), s = z(120, 220), nx = px + Math.cos(w) * s, ny = py + Math.sin(w) * s;
+      // Weiterwandern: ein Hüpfer von 150 bis 260 Pixeln in eine Richtung, in der Platz ist
+      var w = z(0, Math.PI * 2), s = z(150, 260), nx = px + Math.cos(w) * s, ny = py + Math.sin(w) * s;
       var k = klemmen(nx, ny);
-      if (Math.hypot(k[0] - px, k[1] - py) < 80) { nx = px - Math.cos(w) * s; ny = py - Math.sin(w) * s; }
+      if (Math.hypot(k[0] - px, k[1] - py) < 100) { nx = px - Math.cos(w) * s; ny = py - Math.sin(w) * s; }
       modus = 'hupf';
       setTimeout(function () { ziel(nx, ny); }, 220);
     });
