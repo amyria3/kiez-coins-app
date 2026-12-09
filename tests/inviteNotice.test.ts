@@ -36,3 +36,26 @@ describe('Meldung zum Einladungslink', () => {
 it('volle Gruppe nennt die Grenze', () => {
   assert.match(inviteNotice({ state: 'found', name: 'X', full: true, member: false }, 'welcome', 27).params?.max ?? '', /27/);
 });
+
+describe('Schutz gegen Raten (09.12.2026)', () => {
+  it('konspirative Gruppe: ohne Namen, Einladung gültig', () => {
+    const n = inviteNotice({ state: 'found', name: null, full: false, member: false }, 'welcome', 27);
+    assert.equal(n.usable, true);
+    assert.equal(n.params, undefined);
+    assert.match(n.text, /nach dem Beitritt/);
+    assert.match(n.text, /Nach der Anmeldung/);
+  });
+  it('konspirative Gruppe, voll: Warnung ohne Namen', () => {
+    const n = inviteNotice({ state: 'found', name: null, full: true, member: false }, 'join', 27);
+    assert.equal(n.variant, 'warning');
+    assert.equal(n.params?.name, undefined);
+  });
+  it('Abrufgrenze: Grund und Wartezeit, Einladung bleibt gemerkt', () => {
+    const n = inviteNotice({ state: 'limited' }, 'welcome', 27);
+    assert.equal(n.variant, 'warning');
+    assert.equal(n.usable, true);
+    assert.equal(n.params?.anzahl, '6');
+    assert.match(n.text, /in einer Stunde/);
+    assert.doesNotMatch(n.text, /Versuche es noch (ein)?mal/i);
+  });
+});

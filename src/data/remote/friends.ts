@@ -136,10 +136,14 @@ export async function myGroupByCode(code: string): Promise<{ id: string; name: s
 /**
  * Was ein Einladungslink zu einer Gruppe verrät, auch ohne Anmeldung (Daria, 02.12.2026).
  * `unknown`: Den Code gibt es nicht. `unavailable`: Die Datenbank war nicht zu fragen; dann ohne Namen weiter.
+ * `limited`: Von diesem Internetanschluss aus wurden in der letzten Stunde schon 6 verschiedene Codes geprüft
+ * (Abrufgrenze gegen Raten, Daria, 09.12.2026). `name` ist null bei einer konspirativen Gruppe, solange man nicht
+ * Mitglied ist: Den Namen sieht man erst nach dem Beitritt (Daria, 09.12.2026).
  */
 export type GroupInvitePreview =
-  | { state: 'found'; name: string; full: boolean; member: boolean }
+  | { state: 'found'; name: string | null; full: boolean; member: boolean }
   | { state: 'unknown' }
+  | { state: 'limited' }
   | { state: 'unavailable' };
 
 export async function groupInvitePreview(code: string): Promise<GroupInvitePreview> {
@@ -147,8 +151,9 @@ export async function groupInvitePreview(code: string): Promise<GroupInvitePrevi
     const { data, error } = await supabase.rpc('group_invite_preview', { p_code: code });
     if (error) return { state: 'unavailable' };
     if (!data) return { state: 'unknown' };
-    const row = data as { name?: string; full?: boolean; member?: boolean };
-    if (typeof row.name !== 'string') return { state: 'unavailable' };
+    const row = data as { name?: string | null; full?: boolean; member?: boolean; limited?: boolean };
+    if (row.limited) return { state: 'limited' };
+    if (row.name !== null && typeof row.name !== 'string') return { state: 'unavailable' };
     return { state: 'found', name: row.name, full: !!row.full, member: !!row.member };
   } catch {
     return { state: 'unavailable' };
