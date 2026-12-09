@@ -198,8 +198,17 @@ export default function UserProfile() {
         <QuestionHint question="Wie ändere ich mein Profil?" answer="Foto, Deckname und Kiez änderst Du unter „Dein Konto“. Hier siehst Du Dein Profil so, wie die anderen es sehen." />
       ) : (
         <>
-          {/* Knöpfe mit mehr Luft untereinander (Daria, 2026-11-17) */}
+          {/* Knöpfe untereinander mit 12 Abstand (Maria, 09.12.2026: „kleineren Token zwischen Buttons“) */}
           <View style={styles.actions}>
+            {/* Lob zuerst (Maria, 09.12.2026) */}
+            {praise ? (
+              <Button
+                label={praise.mine ? 'Lob gezollt' : 'Lob zollen'}
+                variant={praise.mine ? 'secondary' : 'primary'}
+                disabled={busy}
+                onPress={togglePraise}
+              />
+            ) : null}
             {friend === 'none' ? (
               <Button label="Als Freund:in anfragen" disabled={friendBusy} onPress={() => changeFriend('sent', () => requestFriend(user.id))} />
             ) : friend === 'sent' ? (
@@ -233,14 +242,6 @@ export default function UserProfile() {
                 />
                 <Button label="Befreundet" variant="secondary" disabled={friendBusy} onPress={confirmEnd} />
               </>
-            ) : null}
-            {praise ? (
-              <Button
-                label={praise.mine ? 'Lob gezollt' : 'Lob zollen'}
-                variant={praise.mine ? 'secondary' : 'primary'}
-                disabled={busy}
-                onPress={togglePraise}
-              />
             ) : null}
             {/* Mehrere Karten (je gemeinsame Gruppe eine): der Name der Gruppe unterscheidet sie */}
             {cards.map((c) => (
@@ -285,7 +286,7 @@ const styles = themed(() => StyleSheet.create({
   // Bewusst schmaler: mittiger Text liest sich nur in kurzen Zeilen, höchstens so breit wie ein Knopf (COLUMN_WIDTH)
   bio: { ...text.body, color: color.text.primary, textAlign: 'center', maxWidth: COLUMN_WIDTH },
   link: { ...text.body, color: color.accent.primary },
-  actions: { gap: space[20] },
+  actions: { gap: space[12] },
   buttons: { flexDirection: 'row', gap: space[8] },
   flex: { flex: 1 },
   // Deutlich abgesetzt von den Knöpfen darüber (Daria, 22.10.2026)
