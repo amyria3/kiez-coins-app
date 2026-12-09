@@ -165,7 +165,7 @@ export function publishConsequences(fields: PrivateField[], where: 'web' | 'card
     // Suchmaschinen immer als letzte Zeile: Dort hängt PrivacyOption den Link zum Ausschalten an. Wird die Einstellung
     // genannt, steht auch, wie sie gerade steht (Daria, 07.12.2026); unbekannt bleibt der Satz allgemein.
     where === 'card'
-      ? tr('KiezCoins markiert Digitale Visitenkarten für Google und andere Suchmaschinen als „nicht aufnehmen“. Über Kopien, etwa durch KI-Dienste, können Angaben trotzdem dort landen.')
+      ? tr('KiezCoins markiert Digitale Visitenkarten für Google und andere Suchmaschinen als „nicht aufnehmen“. Es ist daher nicht wahrscheinlich, dass sie in deren Ergebnissen erscheinen.')
       : searchListing === true
         ? tr('„Bei Google und anderen Suchmaschinen finden lassen“ ist an: Google und andere Suchmaschinen lesen {these} nach 30 Tagen mit dieser Einstellung aus. Aus ihren Ergebnissen verschwindet sie oft erst Wochen nach dem Ausblenden.', { these })
         : searchListing === false
@@ -292,7 +292,7 @@ export const PRIVACY_FAQ: { heading: string; items: { question: string; answer: 
       {
         question: 'Finden Suchmaschinen meine Adresse, E-Mail-Adresse oder Telefonnummer?',
         answer:
-          'Digitale Visitenkarten nennt KiezCoins keiner Suchmaschine und markiert sie für Google und andere Suchmaschinen als „nicht aufnehmen“. Sie steht nur hinter dem Link zur Digitalen Visitenkarte. Über Kopien, etwa durch KI-Dienste, können Angaben trotzdem dort landen. KI-Dienste wie Gemini oder ChatGPT und andere Programme, die Seiten wie ein Mensch lesen, sehen dagegen sofort alles, was öffentlich steht. Auf einem Schaufenster finden Suchmaschinen diese Angaben nur, wenn es auf „Demokratisch“ steht und „Bei Google und anderen Suchmaschinen finden lassen“ eingeschaltet ist, und erst, wenn das Schaufenster 30 Tage ohne Unterbrechung öffentlich war. Wird eine Angabe neu öffentlich, beginnen die 30 Tage von vorn. Bevor eine dieser Angaben öffentlich wird, fragt KiezCoins nach.',
+          'Digitale Visitenkarten nennt KiezCoins keiner Suchmaschine und markiert sie für Google und andere Suchmaschinen als „nicht aufnehmen“. Es ist daher nicht wahrscheinlich, dass sie in deren Ergebnissen erscheinen. Sie steht nur hinter dem Link zur Digitalen Visitenkarte. KI-Dienste wie Gemini oder ChatGPT und andere Programme, die Seiten wie ein Mensch lesen, sehen dagegen sofort alles, was öffentlich steht. Auf einem Schaufenster finden Suchmaschinen diese Angaben nur, wenn es auf „Demokratisch“ steht und „Bei Google und anderen Suchmaschinen finden lassen“ eingeschaltet ist, und erst, wenn das Schaufenster 30 Tage ohne Unterbrechung öffentlich war. Wird eine Angabe neu öffentlich, beginnen die 30 Tage von vorn. Bevor eine dieser Angaben öffentlich wird, fragt KiezCoins nach.',
       },
       {
         question: 'Wie bekomme ich eine Angabe wieder aus dem Netz?',
