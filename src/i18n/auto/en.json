@@ -481,6 +481,7 @@
   "Du hast {version}, Stand vom {datum}.": "You have {version}, as at {datum}.",
   "Du hast {version}.": "You have {version}.",
   "Du siehst diese Digitale Visitenkarte, weil Du Mitglied der Gruppe {group} bist. Weitergeben lässt sie sich nur über ihren Link. Den bekommst Du von {name}.": "You see this Digital Business Card because you are a member of the group {group}. It can only be passed on through its link. You get it from {name}.",
+  "Du siehst diese Digitale Visitenkarte, weil Du Mitglied der Gruppe {group} bist. Wenn Du den Kontakt zu {name} teilen möchtest, frag {name} nach einem entsprechenden Link.": "You see this Digital Business Card because you are a member of the group {group}. If you want to share the contact of {name}, ask {name} for a link to it.",
   "Du siehst {fields}, weil Du berechtigt bist. Du bist: {role}. Für alle anderen ist das ausgeblendet.": "You can see {fields} because you are authorised to do so. You are: {role}. It is hidden from everyone else.",
   "Du siehst {fields}, weil Du diese Digitale Visitenkarte über ihren Link geöffnet hast.": "You see {fields} because you opened this Digital Business Card through its link.",
   "Du siehst {fields}, weil Du diese Karte über einen Teilen-Link geöffnet hast. Wer die Karte findet, sieht das nicht.": "You can see {fields} because you opened this card via a share link. Anyone who finds the card won’t see that.",
