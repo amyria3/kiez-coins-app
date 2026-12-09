@@ -4,7 +4,7 @@
 // an den Rand, danach in kleinen Zügen zur Maus und bleibt höflich neben ihr stehen. Ohne Maus (Handy) schwimmt sie
 // zurück an ihren Platz. Mit „Bewegung reduzieren“ steht sie still, die Sticker kommen trotzdem.
 // Sichtbar nur in Ländern, in denen KiezCoins im App Store steht: `data-appstore hidden`, aufgedeckt von appStoreSkript
-// (scripts/build-download-site.mjs). Schließen merkt sich die Seite in localStorage.
+// (scripts/build-download-site.mjs). Schließen gilt bis zum nächsten Besuch (sessionStorage).
 // Die Sticker zeichnet die Seite selbst (Sterne, Herzen, Zacken mit Wort), keine fremden Bilder: frei verwendbares
 // Material in dieser Qualität war nicht zu finden.
 
@@ -20,7 +20,9 @@ export const appStoreMeldung = (t, url) => `<!-- Meldung „Im Apple Store“: s
 (function () {
   var m = document.getElementById('as-meldung');
   if (!m || !window.KcSticker) return;
-  try { if (localStorage.getItem('kc_as_meldung_zu')) { m.remove(); return; } } catch (e) {}
+  // × blendet sie nur bis zum nächsten Besuch aus (Daria, 09.12.2026: „nach dem Neustart wieder zeigen“), deshalb
+  // sessionStorage. Der alte dauerhafte Eintrag in localStorage wird aufgeräumt.
+  try { localStorage.removeItem('kc_as_meldung_zu'); if (sessionStorage.getItem('kc_as_meldung_zu')) { m.remove(); return; } } catch (e) {}
   // Senf fehlt mit Absicht: Die Karte ist senf
   var farben = ['#F7B5D6', '#BBBCFF', '#C0DE71', '#F9A782', '#FCFBF8'];
   var ruhig = matchMedia('(prefers-reduced-motion: reduce)');
@@ -111,7 +113,7 @@ export const appStoreMeldung = (t, url) => `<!-- Meldung „Im Apple Store“: s
       if (e.pointerType !== 'mouse' && navigator.vibrate) navigator.vibrate(12);
     });
     m.querySelector('.as-zu').addEventListener('click', function () {
-      try { localStorage.setItem('kc_as_meldung_zu', '1'); } catch (e) {}
+      try { sessionStorage.setItem('kc_as_meldung_zu', '1'); } catch (e) {}
       m.classList.add('is-weg');
       setTimeout(function () { m.remove(); }, 260);
     });
