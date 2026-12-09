@@ -1176,7 +1176,7 @@ body:has(.testen-fan:not([hidden])) .play-pille { opacity: 0; pointer-events: no
    stark wie dort. Fläche in Senf wie die Markierung unter „Gemeinschaft“. Lage und Neigung setzt das Skript über transform,
    das ruhige Schweben läuft über `translate`, damit sich beides nicht stört. */
 .as-meldung {
-  position: fixed; z-index: 890; left: 0; top: 0; width: max-content; box-sizing: border-box; padding: 22px 28px 60px; display: grid; justify-items: start; gap: 0;
+  position: fixed; z-index: 890; left: 0; top: 0; width: max-content; box-sizing: border-box; padding: 22px 28px 26px; display: grid; justify-items: start; gap: 0;
   border: 1px solid transparent; border-image: var(--hand-knopf-linie-senf) 19 31 fill / 16px 26px; color: #0D0E19; cursor: pointer;
   filter: drop-shadow(0 8px 16px var(--schatten)); user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
   opacity: 0; transition: opacity 300ms, scale 260ms var(--barrier); will-change: transform; }
@@ -1196,19 +1196,27 @@ body:has(.testen-fan:not([hidden])) .play-pille { opacity: 0; pointer-events: no
   border-radius: 50%; background: none; font: 400 24px/1 var(--sans); color: #0D0E19; cursor: pointer; }
 .as-knopf { position: relative; z-index: 2; }
 .as-zu { z-index: 2; }
-/* Die Sticker liegen über dem Text, aber unter Knopf und ×, damit beides bedienbar bleibt. Die Fläche liegt innerhalb der
-   Linie und schneidet in den Ecken mit derselben Rundung ab, so ragt kein Sticker aus der Karte. Unter dem Knopf bleibt
-   ein Boden frei, auf dem die erste Reihe landet. */
-.as-sticker { --s: 64px; position: absolute; inset: 2px; z-index: 1; pointer-events: none; overflow: hidden; border-radius: 24px / 14px; }
-.as-pappe { position: absolute; left: 0; top: 0; width: var(--s); height: var(--s); filter: drop-shadow(0 1px 1.5px rgba(13,14,25,.25)); }
-.as-pappe svg { display: block; overflow: visible; }
+/* Die Sticker liegen über Text und Rand, aber unter Knopf und ×, damit beides bedienbar bleibt. Auf der Meldung kleben
+   sie, wo man klickt, und dürfen über den Rand ragen wie echte. */
+.as-sticker { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.as-pappe { position: absolute; width: 92px; height: 92px; margin: -46px 0 0 -46px; rotate: var(--dreh, 0deg);
+  filter: drop-shadow(0 1px 1.5px rgba(13,14,25,.25)); animation: as-pappen 320ms var(--barrier) both; }
+.as-pappe svg, .kc-sticker svg { display: block; overflow: visible; }
+@keyframes as-pappen { from { scale: 1.7; opacity: 0; filter: drop-shadow(0 10px 10px rgba(13,14,25,.25)); } 60% { opacity: 1; } }
+/* Große iPhone-Karte im Download-Bereich: Sticker fallen von oben in die Karte und stapeln sich unter dem Knopf wie bei
+   Tetris. Die Fläche liegt innerhalb der Linie und schneidet ab. Sie fallen vor Text und Knopf vorbei, lassen
+   Klicks aber durch. */
+.as-karte { position: relative; cursor: pointer; min-height: 440px; }
+.as-karte-sticker { --s: 76px; position: absolute; inset: 3px; z-index: 3; overflow: hidden; border-radius: 12px; pointer-events: none; }
+.kc-sticker { position: absolute; left: 0; top: 0; width: var(--s); height: var(--s); filter: drop-shadow(0 1px 1.5px rgba(13,14,25,.25)); }
 @keyframes as-schweben { 0%, 100% { translate: 0 0; } 50% { translate: 0 -4px; } }
 @media (max-width: 640px) {
-  .as-meldung { padding: 16px 20px 46px; }
+  .as-meldung { padding: 16px 20px 18px; }
   .as-zeile { font-size: 12px; }
   .as-titel { font-size: 26px; margin-bottom: 14px; }
   .as-knopf { height: 42px; padding: 0 22px; font-size: 15px; --ende: 26px; }
   .as-zu { top: 8px; inset-inline-end: 8px; }
-  .as-sticker { --s: 52px; }
+  .as-pappe { width: 72px; height: 72px; margin: -36px 0 0 -36px; }
+  .as-karte-sticker { --s: 60px; }
 }
-@media (prefers-reduced-motion: reduce) { .as-meldung.is-da, .as-meldung.is-wackeln { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .as-meldung.is-da, .as-meldung.is-wackeln, .as-pappe { animation: none; } }
