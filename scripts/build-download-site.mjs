@@ -315,9 +315,40 @@ const spracheParam = (L) => (L === 'de' ? '' : `?sprache=${L}`);
 // Die Web-App liegt auf einer eigenen Subdomain (Daria, 15.11.2026). So kommt eine Lücke auf der Website nicht an die Anmeldung.
 const APP_URL = 'https://app.kiezcoins.de';
 
+// App Store (Daria, 09.12.2026): Hinweis nur, wenn die Anfrage aus einem Land kommt, in dem KiezCoins im App Store steht.
+// Die Länder stehen in config.appStoreLaender (ISO-Kürzel wie in App Store Connect › Verfügbarkeit). Alles mit
+// data-appstore ist erst versteckt; appStoreSkript fragt /api/land nach dem Land und tauscht dann data-ohne-appstore aus.
+// Ohne JavaScript oder in anderen Ländern bleibt alles wie bisher.
+const appStoreAn = () => Boolean(config.appStoreUrl && config.appStoreLaender?.length);
+const appStoreSkript = () =>
+  appStoreAn()
+    ? `<script>
+  (function () {
+    var laender = ${JSON.stringify(config.appStoreLaender.map((l) => String(l).toUpperCase()))};
+    var land = fetch('/api/land', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : {}; });
+    var bereit = new Promise(function (ok) {
+      if (document.readyState !== 'loading') ok(); else document.addEventListener('DOMContentLoaded', ok);
+    });
+    Promise.all([land, bereit]).then(function (x) {
+      var d = x[0];
+      if (!d || laender.indexOf(String(d.land || '').toUpperCase()) < 0) return;
+      document.querySelectorAll('[data-appstore]').forEach(function (el) { el.hidden = false; });
+      document.querySelectorAll('[data-ohne-appstore]').forEach(function (el) { el.remove(); });
+      document.querySelectorAll('[data-appstore-drei]').forEach(function (el) { el.classList.remove('zwei'); });
+    }).catch(function () {});
+  })();
+</script>`
+    : '';
 const ios = (L) => {
   const t = uebersetzer(L);
-  return config.testflightUrl
+  const store = appStoreAn()
+    ? `<div class="card" data-appstore hidden>
+  <h3>iPhone</h3>
+  <p>${t('KiezCoins gibt es für das iPhone im App Store.', 'KiezCoins for the iPhone is on the App Store.')}</p>
+  <a class="button" href="${esc(config.appStoreUrl)}">${t('Im App Store laden', 'Get it on the App Store')}</a>
+</div>`
+    : '';
+  return store + (config.testflightUrl
   ? `<div class="card" id="iphone">
   <h3>iPhone</h3>
   <p>${t('Auf dem iPhone läuft KiezCoins über TestFlight, Apples App für Testversionen.', 'On the iPhone, KiezCoins runs via TestFlight, Apple’s app for beta versions.')}</p>
@@ -334,7 +365,7 @@ const ios = (L) => {
     <li>${t('KiezCoins ab jetzt über das neue Symbol starten und einmal anmelden.', 'From now on, start KiezCoins from the new icon and sign in once.')}</li>
   </ol>
   <p class="klein">${t('Kamera, Fotos und Standort fragt Safari beim ersten Mal ab. Push-Benachrichtigungen gibt es in der Web-App nicht. Updates kommen automatisch beim nächsten Start.', 'Safari asks for camera, photos and location the first time. The web app has no push notifications. Updates arrive automatically on the next start.')}</p>
-</div>`;
+</div>`).replace('<div class="card" id="iphone">', appStoreAn() ? '<div class="card" id="iphone" data-ohne-appstore>' : '<div class="card" id="iphone">');
 };
 // Sprachauswahl oben rechts: kleines Menü mit Kürzel, darin die Sprachen in ihrer eigenen Schrift.
 // <details> klappt auch ohne JavaScript auf.
@@ -573,7 +604,7 @@ ${leute.map((l) => `      <div class="person" tabindex="0"><svg class="ruf" view
         </ol>
         <p class="klein">${t('Ohne Google-Dienste, etwa mit LineageOS, läuft KiezCoins genauso. Nur Push-Benachrichtigungen kommen über Google und brauchen dort microG. Sobald die App im Play Store ist, gibt es sie auch im Aurora Store.', 'Without Google services, for example on LineageOS, KiezCoins works just the same. Only push notifications go through Google and need microG there. Once the app is in the Play Store, you can also get it from the Aurora Store.')}</p>
       </div>
-      ${ios(L)}
+      ${ios(L)}${appStoreSkript()}
       <div class="card" id="browser">
         <h3>${t('Im Browser', 'In the browser')}</h3>
         <p>${t('Ohne Installation und direkt im Browser. Teste die App ohne ein Konto oder lege ein Konto an - wie es Dir besser gefällt.', 'No installation, right in the browser. Try the app without an account or create one – whichever you prefer.')}</p>
@@ -686,13 +717,15 @@ ${L === 'de' || L === 'en' ? `<!-- Pille für den geschlossenen Test bei Google 
 <!-- Ab „Kann die App noch mehr?“ schwebt „Testen“ unten rechts und wackelt ab und zu (Daria, 29.10.2026). Am Download verschwindet es. -->
 <!-- Seit 03.12.2026 ein Fan (Daria: „Hier APK, Web oder Apple Link“): Der Knopf öffnet die Wege, offen zieht sich die Form des
      zweitrangigen Knopfs nach oben wie Fan.tsx in der App, unten „Auswahl zumachen ×“. Ohne JavaScript springt er zum Download.
-     iPhone über TestFlight steht da, wenn testflightUrl gesetzt ist, sonst ausgegraut „App Store (bald verfügbar)“. -->
+     iPhone über TestFlight steht da, wenn testflightUrl gesetzt ist, sonst ausgegraut „App Store (bald verfügbar)“.
+     In Ländern mit KiezCoins im App Store ersetzt „iPhone im App Store“ diesen Eintrag (appStoreSkript). -->
 <a class="testen-schwebend" href="#download" tabindex="-1" aria-hidden="true" aria-haspopup="menu" aria-expanded="false" aria-controls="testen-fan"><span class="lang">${t('Testversion laden', 'Get the beta')}</span><span class="kurz">${t('Testen', 'Try it')}</span></a>
 <div class="testen-fan" id="testen-fan" role="menu" hidden>
   <form method="post" action="${esc(config.functionUrl)}"><button type="submit" role="menuitem">${t('Android-App (APK)', 'Android app (APK)')}</button></form>
-  <a role="menuitem" href="${APP_URL}/${spracheParam(L)}">${t('Web-App im Browser', 'Web app in the browser')}</a>${config.testflightUrl ? `
-  <a role="menuitem" href="${esc(config.testflightUrl)}">${t('iPhone über TestFlight', 'iPhone via TestFlight')}</a>` : `
-  <span role="menuitem" aria-disabled="true" class="ist-bald">${t('App Store (bald verfügbar)', 'App Store (coming soon)')}</span>`}
+  <a role="menuitem" href="${APP_URL}/${spracheParam(L)}">${t('Web-App im Browser', 'Web app in the browser')}</a>${appStoreAn() ? `
+  <a role="menuitem" href="${esc(config.appStoreUrl)}" data-appstore hidden>${t('iPhone im App Store', 'iPhone on the App Store')}</a>` : ''}${config.testflightUrl ? `
+  <a role="menuitem" href="${esc(config.testflightUrl)}"${appStoreAn() ? ' data-ohne-appstore' : ''}>${t('iPhone über TestFlight', 'iPhone via TestFlight')}</a>` : `
+  <span role="menuitem" aria-disabled="true" class="ist-bald"${appStoreAn() ? ' data-ohne-appstore' : ''}>${t('App Store (bald verfügbar)', 'App Store (coming soon)')}</span>`}
   <button type="button" class="testen-fan-zu" aria-expanded="true">${t('Auswahl zumachen', 'Close selection')}<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
 </div>
 <script>
@@ -1162,7 +1195,7 @@ const einladung = `<!doctype html>
       </ol>
       <p class="klein">Ohne Google-Dienste, etwa mit LineageOS, läuft KiezCoins genauso. Nur Push-Benachrichtigungen kommen über Google und brauchen dort microG. Sobald die App im Play Store ist, gibt es sie auch im Aurora Store.</p>
     </div>
-    ${ios('de')}
+    ${ios('de')}${appStoreSkript()}
   </div>
   <footer>
     <a href="/impressum">Impressum</a>
@@ -1558,7 +1591,7 @@ ${testenSprachen.map((c) => `<link rel="alternate" hreflang="${c}" href="/${c}/s
     <div class="zaehler" aria-live="polite"><b id="tester-zahl">0</b><span>${t(`von ${testenZiel} sind dabei`, `of ${testenZiel} have signed up`)}</span></div>
     <div class="balken" id="tester-balken" role="progressbar" aria-label="${t('Tester:innen', 'Testers')}" aria-valuemin="0" aria-valuemax="${testenZiel}" aria-valuenow="0"><span></span></div>
   </div>
-  <div class="karten${config.testflightUrl ? '' : ' zwei'}">
+  <div class="karten${config.testflightUrl ? '' : ' zwei'}"${appStoreAn() && !config.testflightUrl ? ' data-appstore-drei' : ''}>
     <div class="card" id="eintragen">
       <h3>${t('Eintragen', 'Sign up')}</h3>
       <p>${t('Trag die Mailadresse ein, mit der Du bei Google Play angemeldet bist. Google lässt nur Adressen zum Test, die wir vorher eingetragen haben.', 'Enter the email address you use for Google Play. Google only lets addresses into the test that we’ve added beforehand.')}</p>
@@ -1581,11 +1614,18 @@ ${testenSprachen.map((c) => `<link rel="alternate" hreflang="${c}" href="/${c}/s
         <li>${t('Die App 14 Tage installiert lassen und ab und zu öffnen. Was Dir auffällt, hören wir gern.', 'Keep the app installed for 14 days and open it now and then. We’d love to hear what you notice.')}</li>
         <li>${t('Nach den 14 Tagen bekommst Du als Dank eine Packung Griechischen Bergtee von <a href="https://www.auentee.de/tee">Auentee</a>.', 'Once the 14 days are up, you’ll get a pack of Greek mountain tea from <a href="https://www.auentee.de/tee">Auentee</a> as a thank-you.')}</li>
       </ol>
-      <p class="klein">${config.testflightUrl
+${appStoreAn() ? `
+      <p class="klein" data-appstore hidden>${t('Dafür brauchst Du ein Android-Telefon. Fürs iPhone gibt es KiezCoins schon im App Store.', 'You’ll need an Android phone. For the iPhone, KiezCoins is already on the App Store.')}</p>` : ''}
+      <p class="klein"${appStoreAn() ? ' data-ohne-appstore' : ''}>${config.testflightUrl
         ? t('Dafür brauchst Du ein Android-Telefon. Fürs iPhone gibt es TestFlight, ganz ohne Eintragen.', 'You’ll need an Android phone. For the iPhone there’s TestFlight, no sign-up needed.')
         : t('Dafür brauchst Du ein Android-Telefon. Mit dem iPhone probierst Du KiezCoins <a href="/#iphone">als Web-App</a> aus.', 'You’ll need an Android phone. On the iPhone, try KiezCoins <a href="/en/#iphone">as a web app</a>.')}</p>
-    </div>${config.testflightUrl ? `
-    <div class="card" id="iphone">
+    </div>${appStoreAn() ? `
+    <div class="card" data-appstore hidden>
+      <h3>iPhone</h3>
+      <p>${t('Apple verlangt keinen Test vor dem Store. KiezCoins für das iPhone lädst Du direkt aus dem App Store.', 'Apple doesn’t require a test before the store. Get KiezCoins for the iPhone straight from the App Store.')}</p>
+      <a class="button" href="${esc(config.appStoreUrl)}">${t('Im App Store laden', 'Get it on the App Store')}</a>
+    </div>${appStoreSkript()}` : ''}${config.testflightUrl ? `
+    <div class="card" id="iphone"${appStoreAn() ? ' data-ohne-appstore' : ''}>
       <h3>iPhone</h3>
       <p>${t('Apple verlangt keinen Test vor dem Store. Mittesten hilft trotzdem: Über TestFlight, Apples App für Testversionen, bekommst Du KiezCoins schon jetzt.', 'Apple doesn’t require a test before the store. Testing still helps: via TestFlight, Apple’s app for beta versions, you get KiezCoins right now.')}</p>
       <a class="button" href="${esc(config.testflightUrl)}">${t('In TestFlight mittesten', 'Test in TestFlight')}</a>
