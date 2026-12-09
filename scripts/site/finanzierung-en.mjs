@@ -32,16 +32,16 @@ export default [
     '<li><b>Country:</b> Germany as the example, with Leipzig, German VAT, German fees and the German Patent and Trade Mark Office. The same calculation works for Austria with Austrian tax rates and fees.</li>',
   ],
   [
-    '<li><b>Schwalbe</b> (Crossposting-Feature): 10,99&nbsp;€ im Jahr über die Webseite, per SEPA-Lastschrift (0,35&nbsp;€). Jedes Abo postet im Schnitt einmal im Monat mit Link auf X (0,17&nbsp;€).</li>',
-    '<li><b>Swallow</b> (crossposting feature): €10.99 a year through the website, by SEPA direct debit (€0.35). On average, each subscription posts once a month with a link to X (€0.17).</li>',
+    '<li><b>Schwalbe</b> (Crossposting-Feature): 10,99&nbsp;€ im Jahr über die Webseite, Zahlungsgebühr 0,35&nbsp;€. Jedes Abo postet im Schnitt einmal im Monat mit Link auf X (0,17&nbsp;€).</li>',
+    '<li><b>Swallow</b> (crossposting feature): €10.99 a year through the website, payment fee €0.35. On average, each subscription posts once a month with a link to X (€0.17).</li>',
   ],
   [
-    '<li><b>Dachs</b> (Partnerladen): 19&nbsp;€ netto im Monat, jährlich per SEPA-Lastschrift.</li>',
-    '<li><b>Badger</b> (partner shop): €19 a month plus VAT, paid yearly by SEPA direct debit.</li>',
+    '<li><b>Dachs</b> (Partnerladen): 19&nbsp;€ netto im Monat, jährlich bezahlt.</li>',
+    '<li><b>Badger</b> (partner shop): €19 a month plus VAT, paid yearly.</li>',
   ],
   [
-    '<li><b>Storch</b> (Community-Sponsorin): 5&nbsp;€ im Monat per Karte (1,5&nbsp;% + 0,25&nbsp;€).</li>',
-    '<li><b>Stork</b> (community sponsor): €5 a month by card (1.5&nbsp;% + €0.25).</li>',
+    '<li><b>Storch</b> (Community-Sponsorin): 5&nbsp;€ im Monat, Zahlungsgebühr 1,5&nbsp;% + 0,25&nbsp;€.</li>',
+    '<li><b>Stork</b> (community sponsor): €5 a month, payment fee 1.5&nbsp;% + €0.25.</li>',
   ],
   [
     '<li><b>Kleinunternehmerin:</b> ohne Umsatzsteuer. Danach gelten 19&nbsp;%.</li>',
