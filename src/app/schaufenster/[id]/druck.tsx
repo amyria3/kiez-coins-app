@@ -10,7 +10,8 @@ import { SubScreen } from '../../../components/Screen';
 import { SortableList } from '../../../components/SortableList';
 import { Text } from '../../../components/T';
 import { WEB_APP_URL } from '../../../data/groups';
-import { loadShowcase, type Showcase } from '../../../data/showcase';
+import { loadShowcase, printableCard, type Showcase } from '../../../data/showcase';
+import { PRINT_CARD_LINK } from '../../../data/privacy';
 import { useStore } from '../../../data/store';
 import { t } from '../../../data/texts';
 import { CARD_H, CARD_W, cardData, downloadCard, drawBusinessCard, printCard, printLink, servicesPlain, type CardSides } from '../../../lib/businessCard';
@@ -43,6 +44,9 @@ function PrintableBusinessCard() {
   const { currentUserId } = useStore();
   const [showcase, setShowcase] = useState<Showcase | null | undefined>(undefined);
   const [team, setTeam] = useState(false);
+  const [founder, setFounder] = useState(false);
+  // QR-Code mit neuem Link wie beim Teilen (printableCard); bis dahin keine Vorschau
+  const [qrUrl, setQrUrl] = useState<string | null>(null);
   const [sides, setSides] = useState<CardSides | null>(null);
   const [preview, setPreview] = useState<{ front: string; back: string } | null>(null);
   // Auswahl je Eintrag; null, bis die erste Zeichnung zeigt, wie viel passt
@@ -71,23 +75,36 @@ function PrintableBusinessCard() {
 
   useFocusEffect(
     useCallback(() => {
-      loadShowcase(id, currentUserId).then(
-        (d) => {
-          setShowcase(d?.showcase ?? null);
-          setTeam(!!d?.access.team);
-        },
-        () => setShowcase(null),
-      );
+      let live = true;
+      loadShowcase(id, currentUserId)
+        .then(async (d) => {
+          if (!d?.access.team || !web) return { d, printable: d ? { showcase: d.showcase, qrUrl: null } : null };
+          return { d, printable: await printableCard(d.showcase, d.access.founder) };
+        })
+        .then(
+          ({ d, printable }) => {
+            if (!live) return;
+            setTeam(!!d?.access.team);
+            setFounder(!!d?.access.founder);
+            setQrUrl(printable?.qrUrl ?? null);
+            setShowcase(printable?.showcase ?? null);
+          },
+          () => live && setShowcase(null),
+        );
+      return () => {
+        live = false;
+      };
     }, [id, currentUserId]),
   );
 
   useEffect(() => {
-    if (!showcase || !web) return;
+    if (!showcase || !web || !qrUrl) return;
     let off = false;
     const chosen = linkOn && serviceOn;
+    const base = { ...cardData(showcase), qrUrl };
     const data = chosen
-      ? { ...cardData(showcase), links: order.filter((i) => linkOn[i]).map((i) => links[i]), serviceLines: sOrder.filter((i) => serviceOn[i]).map((i) => services[i]) }
-      : cardData(showcase);
+      ? { ...base, links: order.filter((i) => linkOn[i]).map((i) => links[i]), serviceLines: sOrder.filter((i) => serviceOn[i]).map((i) => services[i]) }
+      : base;
     drawBusinessCard(data).then((s) => {
       if (off || !s) return;
       if (!chosen) {
@@ -103,7 +120,7 @@ function PrintableBusinessCard() {
       off = true;
     };
   // eslint-disable-next-line react-hooks/exhaustive-deps -- `order` und `sOrder` sind aus den Reihenfolgen abgeleitet
-  }, [showcase, links, services, linkOn, serviceOn, linkOrder, serviceOrder]);
+  }, [showcase, qrUrl, links, services, linkOn, serviceOn, linkOrder, serviceOrder]);
 
   // Gewählt, aber nicht (ganz) auf der Karte
   const missingLinks = sides && linkOn ? linkOn.filter(Boolean).length - sides.fit.links : 0;
@@ -221,6 +238,7 @@ function PrintableBusinessCard() {
           <View style={styles.buttons}>
             <Button label="Drucken oder als PDF" disabled={!sides} onPress={() => sides && printCard(sides, showcase.name)} />
             <Button label="Als Bilder herunterladen" variant="secondary" disabled={!sides} onPress={() => sides && downloadCard(sides, showcase.name)} />
+            <Notice message={founder ? PRINT_CARD_LINK.founder : PRINT_CARD_LINK.team} />
             <Notice message="Für die Druckerei im Druckdialog „Als PDF sichern“ wählen: Das PDF hat zwei Seiten, vorne und hinten." />
           </View>
         ) : (

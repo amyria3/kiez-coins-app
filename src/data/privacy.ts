@@ -25,7 +25,7 @@ export const LEVEL_WORD: Record<PrivacyLevel, string> = {
 /** Erklärsatz je Stufe des Schaufensters, unter der Auswahl und im FAQ (Daria, 02.12.2026, S4) */
 export const SHOWCASE_LEVEL_TEXT: Record<'public' | 'invite' | 'hidden', string> = {
   public: 'Alle sehen Deine Posts und Termine, in der App und auf Deiner Seite im Web.',
-  invite: 'Alle in KiezCoins sehen Name, Logo und Kurztext. Wer folgen möchte, stellt eine Anfrage. Nur Mitglieder der Gruppe und angenommene Follower des Schaufensters sehen Adresse, Angaben, Posts und Termine. Ist die Digitale Visitenkarte eingeschaltet, sehen auch alle, die ihren Link oder QR-Code öffnen, die Angaben, die nicht ausgeblendet sind.',
+  invite: 'Alle sehen Name, Logo und Kurztext, in KiezCoins und im Web. Wer folgen möchte, stellt eine Anfrage. Nur Mitglieder der Gruppe und angenommene Follower des Schaufensters sehen Adresse, Angaben, Posts und Termine. Ist die Digitale Visitenkarte eingeschaltet, sehen auch alle, die ihren Link oder QR-Code öffnen, die Angaben, die nicht ausgeblendet sind.',
   hidden: 'Niemand findet Dein Schaufenster. Nur Mitglieder der Gruppe und eingeladene Follower des Schaufensters sehen es.',
 };
 
@@ -85,13 +85,18 @@ export const REACH = {
   shareLink: 'Sichtbar nur in den ersten 2 Std. auf dem Gerät, das den Link zur Digitalen Visitenkarte zuerst öffnet',
   /** Schaufenster offline: nur die Gruppe sieht etwas */
   offline: 'Gerade sichtbar nur für Mitglieder der Gruppe {name}',
-  /** „Etwas exklusiver“: Name, Bild und Kurztext */
-  inviteOpen: 'Sichtbar für alle in KiezCoins, nicht im Web',
+  /** „Etwas exklusiver“: Name, Bild und Kurztext, auch für Gäste im Web, ohne Suchmaschinen (Maria Arkadieff,
+   * 2026-12-09, Fund 2; Migration 20261209001100, showcase_frame) */
+  inviteOpen: 'Sichtbar für alle, auch im Web, und für Google und andere Suchmaschinen als „nicht aufnehmen“ markiert',
   /** „Etwas exklusiver“: alles andere, nicht ausgeblendet (S4, S6) */
   invite: 'Sichtbar für Mitglieder der Gruppe {name} und angenommene Follower des Schaufensters',
   /** „Etwas exklusiver“ mit Digitaler Visitenkarte, nicht ausgeblendet: Auch wer den Link zur Karte hat, sieht es, auf
    * jedem Gerät und dauerhaft (Maria Arkadieff, 2026-12-09: „nur bei An die vollständige Liste“) */
   inviteCard: 'Sichtbar für angenommene Follower des Schaufensters, Mitglieder der Gruppe {name} und alle, die den Link zur Digitalen Visitenkarte oder ihren QR-Code öffnen',
+  /** „Etwas exklusiver“ mit Digitaler Visitenkarte: Mail oder Telefon, die die Gründer:in auf ihrer eigenen Digitalen
+   * Visitenkarte ausgeblendet hat, Schalter an. Angenommene Follower sehen sie, der Link zur Digitalen Visitenkarte nur
+   * wie Ausgeblendetes (Maria Arkadieff, 2026-12-09, Migration 20261209001100) */
+  inviteCoupled: 'Sichtbar für angenommene Follower des Schaufensters, Mitglieder der Gruppe {name} und in den ersten 2 Std. auf dem Gerät, das den Link zur Digitalen Visitenkarte zuerst öffnet',
   /** „Konspirativ“, nicht ausgeblendet (S4; Daria, 07.12.2026: „Mitglieder der Gruppe und eingeladene Follower des Schaufensters“) */
   hidden: 'Sichtbar für Mitglieder der Gruppe {name} und eingeladene Follower des Schaufensters',
 } as const;
@@ -106,10 +111,34 @@ export const REACH = {
  * (Daria, 07.12.2026: „immer andersrum, also die NICHT Version mit Schalter aus“).
  */
 
+// „auch“: Mitglieder der Gruppe sehen jede Angabe, der Schalter nimmt die Follower dazu (Maria Arkadieff, 2026-12-09,
+// Kommentar „auch“ am Schalter). „Sichtbar …“ bleibt vorn.
 export const SHOW_SWITCH: Record<'invite' | 'hidden', string> = {
-  invite: 'Sichtbar für angenommene Follower des Schaufensters',
-  hidden: 'Sichtbar für eingeladene Follower des Schaufensters',
+  invite: 'Sichtbar auch für angenommene Follower des Schaufensters',
+  hidden: 'Sichtbar auch für eingeladene Follower des Schaufensters',
 };
+
+/**
+ * Satz unter Mail oder Telefon im Schaufenster, wenn die Gründer:in dieselbe Angabe auf ihrer eigenen Digitalen
+ * Visitenkarte ausgeblendet hat (Fund 5, Migration 20261209001000; Maria Arkadieff, 2026-12-09). Bei „Etwas exklusiver“
+ * gibt der Schalter sie angenommenen Followern frei (Migration 20261209001100).
+ */
+export const COUPLED_FIELD: Record<'email' | 'phone', string> = {
+  email: 'Diese E-Mail-Adresse hast Du auf Deiner Digitalen Visitenkarte ausgeblendet.',
+  phone: 'Diese Telefonnummer hast Du auf Deiner Digitalen Visitenkarte ausgeblendet.',
+};
+export const COUPLED_STAYS = 'Deshalb bleibt sie auch hier ausgeblendet.';
+export const COUPLED_STAYS_FOLLOWERS = 'Deshalb bleibt sie auch hier ausgeblendet, außer für angenommene Follower des Schaufensters.';
+
+/**
+ * Hinweis auf der Druckbaren Visitenkarte zum QR-Code (Maria Arkadieff, 2026-12-09: „Wie Dein Teilen-Link“; Fund 3:
+ * das übrige Team druckt ohne Ausgeblendetes).
+ */
+export const PRINT_CARD_LINK = {
+  founder:
+    'Der QR-Code enthält einen neuen Link zur Digitalen Visitenkarte, wie beim Teilen. Ausgeblendete Angaben zeigt er nur in den ersten 2 Std. ab jetzt und nur auf dem Gerät, das ihn zuerst öffnet.',
+  team: 'Ausgeblendete Angaben stehen nicht auf dieser Karte, und ihr QR-Code zeigt sie nicht. Mit ihnen druckt nur die Gründer:in.',
+} as const;
 
 /** Angaben, vor deren Veröffentlichung gewarnt wird (Daria, 03.12.2026: private Adresse, E-Mail, Telefonnummer) */
 export type PrivateField = 'address' | 'email' | 'phone';
@@ -289,7 +318,7 @@ export const PRIVACY_FAQ: { heading: string; items: { question: string; answer: 
       {
         question: 'Wer sieht Angaben, die ich ausblende?',
         answer:
-          'Im Schaufenster sehen auf jeder Stufe nur Mitglieder der Gruppe die ausgeblendeten Angaben. Follower des Schaufensters sehen sie nicht. Auf einer Digitalen Visitenkarte sieht sie, wer den Link zur Digitalen Visitenkarte in den ersten 2 Stunden nach dem Teilen öffnet, und nur auf dem Gerät, das ihn zuerst öffnet. Ist die Digitale Visitenkarte mit einer Gruppe verbunden, sehen sie auch die Gründer:in und alle anderen Mitglieder Deiner Gruppe.',
+          'Im Schaufenster sehen auf jeder Stufe nur Mitglieder der Gruppe die ausgeblendeten Angaben. Follower des Schaufensters sehen sie nicht. Auf einer Digitalen Visitenkarte sieht sie, wer den Link zur Digitalen Visitenkarte in den ersten 2 Stunden nach dem Teilen öffnet, und nur auf dem Gerät, das ihn zuerst öffnet. Ist die Digitale Visitenkarte mit einer Gruppe verbunden, sehen sie auch die Gründer:in und alle anderen Mitglieder Deiner Gruppe. Hast Du als Gründer:in E-Mail-Adresse oder Telefonnummer auf Deiner eigenen Digitalen Visitenkarte ausgeblendet, bleibt dieselbe Angabe auch im Schaufenster ausgeblendet. Bei „Etwas exklusiver“ sehen sie angenommene Follower des Schaufensters, wenn ihr Schalter an ist.',
       },
       {
         question: 'Warum sehe ich Angaben, die ausgeblendet sind?',

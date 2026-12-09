@@ -27,6 +27,7 @@ import {
   type Showcase,
   type ShowcaseAccess,
   type ShowcaseFriendResult,
+  withGuestCard,
 } from '../../../data/showcase';
 import { countShowcaseVisit } from '../../../data/showcaseCard';
 import { loadOwnTeamCard, loadTeamCardByKey, withPerson } from '../../../data/teamCards';
@@ -82,7 +83,9 @@ function ShowcaseBusinessCard() {
       const card = person && key ? await loadTeamCardByKey(key) : null;
       const match = card && 'person' in card && card.showcaseSlug === d.showcase.slug ? card : null;
       const found = match?.person ?? null;
-      const showcase = key && !d.access.team && (!person || found) ? await addCardFields(d.showcase, key) : d.showcase;
+      // Mit Link mindestens die Karte, die ein Gast damit sieht, dazu, was die eigene Rolle sieht (Maria Arkadieff,
+      // 2026-12-09, Fund 4)
+      const showcase = key && !d.access.team && (!person || found) ? await addCardFields(await withGuestCard(d.showcase, key), key) : d.showcase;
       return { ...d, showcase: { ...withPerson(showcase, found), cardTemporary: !!(showcase.cardTemporary || match?.temporary) } };
     };
     load().then(setData, () => setData(null));

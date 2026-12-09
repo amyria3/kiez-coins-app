@@ -102,6 +102,22 @@ export type Showcase = {
   cardKey?: string;
   /** Dieses Gerät sieht über den frischen Link 2 Std. lang mehr als später (FIRST_DEVICE_CARD_LINK in privacy.ts) */
   cardTemporary?: boolean;
+  /**
+   * Link zur Digitalen Visitenkarte, mit dem diese Person die Karte geöffnet hat (`?k=`). Andere geben genau diesen
+   * weiter (Maria Arkadieff, 2026-12-09, Fund 2): Bei „Etwas exklusiver“ zeigt er die Karte ohne Ausgeblendetes, ohne
+   * ihn gibt es nur den Rahmen. Nie der alte dauerhafte Schlüssel des Teams.
+   */
+  linkKey?: string;
+  /**
+   * Nur der Rahmen von „Etwas exklusiver“ (showcase_frame, Migration 20261209001100): Name, Logo, Kurztext und Kiez,
+   * keine Angaben. So sehen Gäste ohne Link, was Angemeldete ohne Einladung sehen (Maria Arkadieff, 2026-12-09).
+   */
+  frameOnly?: boolean;
+  /**
+   * Angaben, die die Gründer:in auf ihrer Personenkarte ausgeblendet hat und die deshalb auch im Schaufenster verborgen
+   * bleiben (showcase_founder_hidden, Migration 20261209001100). Nur fürs Team, für den Satz unter dem Feld.
+   */
+  founderHidden?: CardOnlyField[];
   /** Es gibt eine Kontakt-Mail, auch wenn sie nur auf der Karte steht („Kontakt schicken“ geht trotzdem an sie) */
   contactMail?: boolean;
   /**
@@ -442,9 +458,22 @@ export async function loadPublicShowcase(slug: string, key?: string, { cardField
     if (res.error) return null;
     data = res.data;
   }
+  // Ohne Link oder mit einem, der nicht passt: der Rahmen, wie ihn Angemeldete ohne Einladung sehen (Maria Arkadieff,
+  // 2026-12-09, Fund 2). Fehlt die Funktion noch (Migration 20261209001100), bleibt es bei null.
+  if (!data) {
+    const res = await supabase.rpc('showcase_frame', { p_slug: slug });
+    data = res.error ? null : res.data;
+  }
   if (!data) return null;
   const r = data as Omit<Row, 'group_id' | 'visibility' | 'plan_until'> &
-    Pick<DetailsRow, 'services' | 'website' | 'links' | 'opening_hours' | 'imprint'> & { address: string | null; email: string | null; phone?: string | null; contact_mail?: boolean; card_enabled?: boolean };
+    Pick<DetailsRow, 'services' | 'website' | 'links' | 'opening_hours' | 'imprint'> & {
+      address: string | null;
+      email: string | null;
+      phone?: string | null;
+      contact_mail?: boolean;
+      card_enabled?: boolean;
+      nur_rahmen?: boolean;
+    };
   const frame: Showcase = {
     ...toShowcase({ ...r, group_id: '', visibility: 'public', plan_until: null }),
     services: r.services ?? undefined,
@@ -457,8 +486,52 @@ export async function loadPublicShowcase(slug: string, key?: string, { cardField
     contactMail: r.contact_mail ?? !!r.email,
     // Karte an oder aus (Migration 20261201001000); fehlt der Wert, gibt es die Karte
     switches: { ...ALL_ON, karte: r.card_enabled !== false },
+    frameOnly: r.nur_rahmen === true,
+    linkKey: linkKeyOf(cardKey),
   };
-  return cardFields ? addCardFields(frame, key) : frame;
+  return cardFields && !frame.frameOnly ? addCardFields(frame, key) : frame;
+}
+
+/** Nur ein Link zur Digitalen Visitenkarte (64 Zeichen) wird weitergegeben, nie ein alter 16-stelliger Schlüssel */
+const linkKeyOf = (key: string | undefined): string | undefined => (key && key.length === 64 ? key : undefined);
+
+type CardByKeyRow = Pick<DetailsRow, 'services' | 'website' | 'links' | 'opening_hours' | 'imprint' | 'terms' | 'booking_url' | 'payment_links'> & {
+  address: string | null;
+  lat: number | null;
+  lng: number | null;
+  email: string | null;
+  phone: string | null;
+  contact_mail?: boolean;
+};
+
+/**
+ * Angemeldet mit Link (Maria Arkadieff, 2026-12-09, Fund 4: „Rollen addieren sich“): mindestens die Karte, die ein Gast
+ * mit diesem Link sieht (showcase_card_by_key, ohne Ausgeblendetes), dazu, was die eigene Rolle sieht. Was die Rolle
+ * hat, bleibt; fehlt etwas, kommt es aus der Karte. Falscher Link, Fehler oder ältere Datenbank: unverändert.
+ */
+export async function withGuestCard(showcase: Showcase, key: string | undefined): Promise<Showcase> {
+  const k = linkKeyOf(cleanCardKey(key));
+  if (!k) return showcase;
+  const { data, error } = await supabase.rpc('showcase_card_by_key', { p_slug: showcase.slug, p_key: k });
+  const r = data as CardByKeyRow | null;
+  if (error || !r) return showcase;
+  const cardLinks = r.links?.length ? r.links : r.website ? [r.website] : [];
+  return {
+    ...showcase,
+    services: showcase.services ?? r.services ?? undefined,
+    openingHours: showcase.openingHours ?? r.opening_hours ?? undefined,
+    imprint: showcase.imprint ?? r.imprint ?? undefined,
+    terms: showcase.terms ?? r.terms ?? undefined,
+    bookingUrl: showcase.bookingUrl ?? r.booking_url ?? undefined,
+    paymentLinks: showcase.paymentLinks.length ? showcase.paymentLinks : cleanPaymentLinks(r.payment_links),
+    address: showcase.address ?? r.address ?? undefined,
+    coords: showcase.coords ?? (typeof r.lat === 'number' && typeof r.lng === 'number' ? { latitude: r.lat, longitude: r.lng } : undefined),
+    email: showcase.email ?? r.email ?? undefined,
+    phone: showcase.phone ?? r.phone ?? undefined,
+    links: [...new Set([...cardLinks, ...showcase.links])],
+    contactMail: showcase.contactMail || !!r.contact_mail,
+    linkKey: k,
+  };
 }
 
 export type ShowcaseFriendResult = 'sent' | 'friends' | 'own';
@@ -680,19 +753,24 @@ export async function addCardFields(showcase: Showcase, key: string | undefined)
 
 /**
  * Adressen der Digitalen Visitenkarte zum Weitergeben (Teilen, Link kopieren, Mail) und für QR-Code und NFC-Sticker
- * (`codeLink`, mit Herkunft „Karte“). Schaufenster: mit Schlüssel, sobald er bekannt ist; nur so stehen auch die
- * Angaben darauf, die nur auf der Karte stehen. Personenkarte: nur der Link zur Digitalen Visitenkarte, den man selbst
+ * (`codeLink`, mit Herkunft „Karte“). Schaufenster: mit dem Link, mit dem man die Karte geöffnet hat (`linkKey`),
+ * sonst ohne Schlüssel. Personenkarte: nur der Link zur Digitalen Visitenkarte, den man selbst
  * gerade hat (Maria, 09.12.2026: „ausschließlich per Link“); ohne ihn `null`. Die eigene Karte teilt man
  * mit einem neuen Link aus `createCardShareToken` und `privateCardLinks`.
  */
-export function cardLinks(s: Pick<Showcase, 'slug' | 'cardKey' | 'person'>): { link: string; codeLink: string; vcf: string } | null {
+export function cardLinks(s: Pick<Showcase, 'slug' | 'linkKey' | 'person'>): { link: string; codeLink: string; vcf: string } | null {
   if (s.person) return personCardLinks(s.person);
   const base = `${showcasePublicLink(s.slug)}/visitenkarte`;
-  return {
-    link: base,
-    codeLink: `${base}?via=karte`,
-    vcf: `${showcasePublicLink(s.slug)}/kontakt.vcf`,
-  };
+  // Andere geben den Link weiter, mit dem sie kamen (Maria Arkadieff, 2026-12-09, Fund 2); ohne ihn die Adresse ohne
+  // Schlüssel. Ausgeblendetes zeigt er dem nächsten Gerät nicht (Migration 20261209000900).
+  const key = linkKeyOf(s.linkKey);
+  return key
+    ? privateCardLinks(s, key)
+    : {
+        link: base,
+        codeLink: `${base}?via=karte`,
+        vcf: `${showcasePublicLink(s.slug)}/kontakt.vcf`,
+      };
 }
 
 /** Erstellt eine private 24-Stunden-Freigabe. Alte dauerhafte Kartenschlüssel werden nicht mehr geteilt. */
@@ -709,7 +787,48 @@ export async function createCardShareToken(s: Pick<Showcase, 'id' | 'slug' | 'pe
   return token;
 }
 
-/** URLs mit einem gerade erzeugten privaten 24-Stunden-Schlüssel. */
+/**
+ * Angaben, die die Gründer:in auf ihrer Personenkarte ausgeblendet hat und die deshalb auch im Schaufenster verborgen
+ * bleiben (showcase_founder_hidden, Migration 20261209001100). Nur für Mitglieder der Gruppe; sonst, bei einem Fehler
+ * oder vor der Migration leer.
+ */
+export async function loadFounderHidden(id: string): Promise<CardOnlyField[]> {
+  const { data, error } = await supabase.rpc('showcase_founder_hidden', { p_showcase: id });
+  if (error || !Array.isArray(data)) return [];
+  return (data as string[]).filter((f): f is CardOnlyField => (CARD_ONLY_FIELDS as readonly string[]).includes(f));
+}
+
+/**
+ * Druckbare Visitenkarte (Maria Arkadieff, 2026-12-09, „Wie Dein Teilen-Link“): Der QR-Code bekommt beim Öffnen einen
+ * neuen Link wie beim Teilen. Gründer:in: Das erste Gerät sieht 2 Std. ab jetzt alles, das Papier zeigt alles. Übriges
+ * Team (Fund 3, Maria: „In Ordnung“): Link ohne Ausgeblendetes (Migration 20261209001100), und das Papier zeigt nur,
+ * was dieser Link zeigt. Ohne neuen Link (Karte aus, Fehler): QR-Code ohne Schlüssel, fürs Team Papier ohne
+ * Ausgeblendetes.
+ */
+export async function printableCard(s: Showcase, founder: boolean): Promise<{ showcase: Showcase; qrUrl: string }> {
+  const token = await createCardShareToken(s).catch(() => null);
+  const qrUrl = token ? privateCardLinks(s, token).codeLink : `${showcasePublicLink(s.slug)}/visitenkarte?via=karte`;
+  if (founder) return { showcase: s, qrUrl };
+  const fromLink = token ? await supabase.rpc('showcase_card_by_key', { p_slug: s.slug, p_key: token }) : null;
+  const r = fromLink && !fromLink.error ? (fromLink.data as CardByKeyRow | null) : null;
+  if (r) {
+    const links = r.links?.length ? r.links : r.website ? [r.website] : [];
+    return { showcase: { ...s, address: r.address ?? undefined, email: r.email ?? undefined, phone: r.phone ?? undefined, links }, qrUrl };
+  }
+  const hidden = new Set<CardOnlyField>([...s.cardOnly, ...(await loadFounderHidden(s.id))]);
+  return {
+    showcase: {
+      ...s,
+      address: hidden.has('address') ? undefined : s.address,
+      email: hidden.has('email') ? undefined : s.email,
+      phone: hidden.has('phone') ? undefined : s.phone,
+      links: s.links.filter((l) => !s.cardOnlyLinks.includes(l)),
+    },
+    qrUrl,
+  };
+}
+
+/** URLs mit einem gerade erzeugten privaten Schlüssel (Link zur Digitalen Visitenkarte). */
 export function privateCardLinks(s: Pick<Showcase, 'slug' | 'person'>, token: string) {
   if (s.person) {
     const links = personCardLinks({ ...s.person, cardKey: token });

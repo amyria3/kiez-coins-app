@@ -36,6 +36,8 @@ export const CARD_ACTION_LABELS = {
   mailSelf: 'An mich per Mail senden',
   follow: '{name} folgen',
   followGuest: '{name} in KiezCoins folgen',
+  // „Etwas exklusiver“ ohne Einladung, nur der Rahmen (Maria Arkadieff, 2026-12-09, Fund 2): Folgen geht nur auf Anfrage
+  followRequest: 'Folgen anfragen',
   befriend: 'Mit {name} anfreunden',
   showcase: 'Zum Schaufenster',
   showcaseBack: 'Zurück zum Schaufenster',
@@ -91,17 +93,17 @@ export function cardActions({ viewer, hasContactMail = false, canBefriend = fals
  * Vorlage der Beschriftung mit `{name}`. Die App übersetzt sie mit t(vorlage, { name }), die Webseite setzt den
  * Namen mit cardActionLabel ein.
  * @param {CardActionId} id
- * @param {{ viewer: CardViewer, origin: CardOrigin }} context
+ * @param {{ viewer: CardViewer, origin: CardOrigin, onRequest?: boolean }} context
  */
-export function cardActionTemplate(id, { viewer, origin }) {
-  if (id === 'follow') return viewer === 'guest' ? CARD_ACTION_LABELS.followGuest : CARD_ACTION_LABELS.follow;
+export function cardActionTemplate(id, { viewer, origin, onRequest = false }) {
+  if (id === 'follow') return onRequest ? CARD_ACTION_LABELS.followRequest : viewer === 'guest' ? CARD_ACTION_LABELS.followGuest : CARD_ACTION_LABELS.follow;
   if (id === 'showcase') return origin === 'showcase' ? CARD_ACTION_LABELS.showcaseBack : CARD_ACTION_LABELS.showcase;
   return CARD_ACTION_LABELS[id];
 }
 
 /**
  * @param {CardActionId} id
- * @param {{ name: string, viewer: CardViewer, origin: CardOrigin }} context
+ * @param {{ name: string, viewer: CardViewer, origin: CardOrigin, onRequest?: boolean }} context
  */
 export function cardActionLabel(id, context) {
   return cardActionTemplate(id, context).replace('{name}', context.name);

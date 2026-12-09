@@ -120,9 +120,43 @@ async function ladeSchaufenster(slug) {
     body: JSON.stringify({ p_slug: slug }),
   });
   if (!res.ok) return null;
-  const s = await res.json();
-  if (s?.id) s.freunde = await nimmtFreunde(s.id);
+  const s = (await res.json()) ?? (await ladeRahmen(slug));
+  if (s?.id && !s.nur_rahmen) s.freunde = await nimmtFreunde(s.id);
   return s;
+}
+
+// „Etwas exklusiver“ (Maria Arkadieff, 2026-12-09, Fund 2): Gäste im Web sehen wie Angemeldete ohne Einladung nur den
+// Rahmen, also Name, Logo, Kurztext und Kiez, dazu „Folgen anfragen“ (showcase_frame, Migration 20261209001100,
+// `nur_rahmen`). Nie im Index: search_listing ist dort immer false. Vor der Migration oder bei einem Fehler: null.
+async function ladeRahmen(slug) {
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/showcase_frame`, {
+      method: 'POST',
+      headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_slug: slug }),
+    });
+    const r = res.ok ? await res.json() : null;
+    return r?.id && r.nur_rahmen === true ? r : null;
+  } catch {
+    return null;
+  }
+}
+
+// Rahmen mit Link zur Digitalen Visitenkarte: Der Link zeigt die Karte ohne Ausgeblendetes (showcase_card_by_key), wie
+// in der App. Falscher Link oder Fehler: der Rahmen bleibt.
+async function mitSchluessel(s, slug, key) {
+  if (!s?.nur_rahmen || !key) return s;
+  try {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/showcase_card_by_key`, {
+      method: 'POST',
+      headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ p_slug: slug, p_key: key }),
+    });
+    const karte = res.ok ? await res.json() : null;
+    return karte?.id ? karte : s;
+  } catch {
+    return s;
+  }
 }
 
 // Angaben nur für die Visitenkarte (Daria, 2026-12-01, Migration 20261201000700): Mit dem Schlüssel der Karte (?k=)
@@ -384,9 +418,19 @@ function mitmachen(s) {
       <div class="sf-mit-kachel">
         <p class="sf-mit-marke">In KiezCoins</p>
         <h2>Bleib bei ${esc(s.name)} auf dem Laufenden</h2>
-        <p>Neue Posts und Termine erscheinen in Deinem Feed.</p>
+        ${
+          /* „Etwas exklusiver“: derselbe Satz wie in der App, Knopf „Folgen anfragen“ (Fund 2). Die App zeigt dort
+             „Anfragen“, ohne Konto erst das Onboarding. */
+          s.nur_rahmen
+            ? '<p>Diesem Schaufenster folgst Du auf Anfrage. Adresse, Angaben, Posts und Termine siehst Du, sobald das Team annimmt.</p>'
+            : '<p>Neue Posts und Termine erscheinen in Deinem Feed.</p>'
+        }
         <div class="sf-mit-zeile">
-          ${/* Folgen in der App (Daria, 2026-11-17); ohne Konto geht es übers Onboarding und danach zurück */ ''}<a class="sf-mit-knopf sf-mit-voll" href="https://app.kiezcoins.de/schaufenster/${esc(s.id)}?folgen=1" aria-label="${esc(s.name)} in KiezCoins folgen"><span class="sf-mit-name">${esc(s.name)}</span><span>&nbsp;folgen</span></a>
+          ${/* Folgen in der App (Daria, 2026-11-17); ohne Konto geht es übers Onboarding und danach zurück */ ''}${
+            s.nur_rahmen
+              ? `<a class="sf-mit-knopf sf-mit-voll" href="https://app.kiezcoins.de/schaufenster/${esc(s.id)}?folgen=1" aria-label="Folgen bei ${esc(s.name)} in KiezCoins anfragen">Folgen anfragen</a>`
+              : `<a class="sf-mit-knopf sf-mit-voll" href="https://app.kiezcoins.de/schaufenster/${esc(s.id)}?folgen=1" aria-label="${esc(s.name)} in KiezCoins folgen"><span class="sf-mit-name">${esc(s.name)}</span><span>&nbsp;folgen</span></a>`
+          }
           ${/* Anfreunden nach dem Scan (Daria, 2026-11-17); ohne Konto über das Onboarding und danach zurück */ s.freunde ? `<a href="https://app.kiezcoins.de/schaufenster/${esc(s.id)}?anfreunden=1" aria-label="Mit ${esc(s.name)} in KiezCoins anfreunden">Anfreunden</a>` : ''}
         </div>
       </div>
@@ -713,6 +757,15 @@ function inhalt(s, via, team = false) {
   }
   const cover = foto(s.cover_path);
   const logo = foto(s.logo_path);
+  // „Etwas exklusiver“: nur der Rahmen (Fund 2). Kein Titelbild, keine Angaben, keine Posts und keine Digitale
+  // Visitenkarte; „Folgen anfragen“ steht darunter in mitmachen().
+  if (s.nur_rahmen) {
+    return `${seitenStil(s)}
+  <div class="sf-cover sf-mit-logo sf-verlauf" aria-hidden="true"></div>
+  <div class="sf-wer">${logo ? `<img class="sf-logo" src="${esc(logo)}" alt="Logo von ${esc(s.name)}">` : `<span class="sf-logo sf-kater">${KATER}</span>`}<h1 style="${titelGroesse(s.name)}">${esc(s.name)}</h1></div>
+  ${s.kiez ? `<p class="wer">${esc(s.kiez)}</p>` : ''}
+  ${s.about?.trim() ? `<p class="text">${esc(s.about)}</p>` : ''}`;
+  }
   // Angaben mit kleinen Überschriften, Zeilenumbrüche bleiben (Daria, 2026-11-12)
   const fakt = (label, html) => `<div class="sf-fakt"><dt>${label}</dt><dd>${html}</dd></div>`;
   // Leere Angaben fallen ganz weg statt „Noch keine …“, wie schon die E-Mail. Eine Einzelperson hat oft dauerhaft
@@ -1218,7 +1271,7 @@ export async function GET(request) {
   // Kontakt als vCard: /s/<kurzname>/kontakt.vcf (Daria, 2026-11-23), ohne Notiz. Die App auf dem Handy öffnet sie; im
   // Browser entsteht die vCard mit Ort und Notiz auf dem Gerät (src/data/vcard.mjs, dieselbe Vorlage).
   const key = cleanCardKey(url.searchParams.get('k'));
-  if (url.searchParams.get('format') === 'vcf') return kontaktDatei(await mitKartenfeldern(s, slug, key, geraetAus(url)), slug, {}, request);
+  if (url.searchParams.get('format') === 'vcf') return kontaktDatei(await mitKartenfeldern(await mitSchluessel(s, slug, key), slug, key, geraetAus(url)), slug, {}, request);
   // Karte ausgeschaltet (Migration 20261201001000): kein Vorschaubild der Karte, /visitenkarte führt auf die Seite.
   // Wieder eingeschaltet gelten dieselben Links und QR-Codes.
   const ohneKarte = !!s && s.card_enabled === false;
@@ -1243,7 +1296,7 @@ export async function GET(request) {
     return new Response(null, { status: 302, headers: { Location: `/s/${s.slug}`, 'Cache-Control': 'no-store' } });
   }
   // „Etwas exklusiver“: Das Schaufenster bleibt Fremden verborgen, die Karte mit Schlüssel aber nicht (Daria,
-  // 07.12.2026). Die App prüft den Schlüssel (showcase_card_by_key); ohne gültigen zeigt sie nichts.
+  // 07.12.2026). Die App prüft den Schlüssel (showcase_card_by_key); ohne gültigen zeigt sie den Rahmen (Fund 2).
   if (ansicht && !s && key && SLUG.test(slug)) {
     return new Response(null, { status: 302, headers: { Location: appVisitenkarte(slug, { via, von, team, key }), 'Cache-Control': 'no-store' } });
   }

@@ -94,6 +94,11 @@ describe('Knöpfe der Visitenkarte', () => {
     assert.equal(cardActionLabel('showcase', { name: 'X', viewer: 'guest', origin: 'link' }), 'Zum Schaufenster');
     assert.equal(cardActionLabel('qr', { name: 'X', viewer: 'team', origin: 'manage' }), 'QR-Code zeigen');
   });
+
+  it('„Etwas exklusiver“ ohne Einladung: Folgen anfragen (Fund 2, 2026-12-09)', () => {
+    assert.equal(cardActionLabel('follow', { name: 'Auentee', viewer: 'guest', origin: 'link', onRequest: true }), 'Folgen anfragen');
+    assert.equal(cardActionLabel('follow', { name: 'Auentee', viewer: 'member', origin: 'link', onRequest: true }), 'Folgen anfragen');
+  });
 });
 
 describe('Fächer der Visitenkarte am Handy', () => {
