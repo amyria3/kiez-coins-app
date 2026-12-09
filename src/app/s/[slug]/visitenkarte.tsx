@@ -3,6 +3,7 @@ import { ActivityIndicator, Linking, Platform, StyleSheet, useWindowDimensions, 
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 
 import { Notice } from '../../../components/Content';
+import { StaleCardLink } from '../../../components/showcase/StaleCardLink';
 import { SubScreen } from '../../../components/Screen';
 import { BusinessCard } from '../../../components/showcase/BusinessCard';
 import { useAuth } from '../../../data/auth';
@@ -133,6 +134,7 @@ export default function PublicBusinessCard() {
       onBefriend={() => app('anfreunden')}
       onShowcase={() => openPublic()}
       wide={wide}
+      notice={key ? <StaleCardLink cardKey={key} /> : undefined}
     />,
   );
 }

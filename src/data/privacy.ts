@@ -53,6 +53,13 @@ export const CARD_LEVEL_TEXT =
 /** Hinweise mit `{name}` bekommen den Namen der Gruppe (Daria, 07.12.2026: „Ja immer mit Namen“) */
 // Immer „Sichtbar für …“ vorn (Daria, 07.12.2026: „Sichtbar für alle und von überall, auch im Web.“): erst was, dann für
 // wen. „Für alle sichtbar“ klang wie übersetzt.
+/**
+ * Hinweis auf der Digitalen Visitenkarte, wenn ihr Link älter als 2 Std. ist (Maria Arkadieff, 09.12.2026). Er sagt
+ * nicht, ob etwas fehlt, nur warum etwas fehlen kann.
+ */
+export const STALE_CARD_LINK =
+  'Dieser Link zur Digitalen Visitenkarte ist älter als 2 Std. Möglicherweise sind einige Angaben nur mit einem ganz frischen Link erreichbar.';
+
 export const REACH = {
   /** Angabe ist öffentlich, auch im Web und für Suchmaschinen */
   web: 'Sichtbar für alle und von überall, auch im Web',

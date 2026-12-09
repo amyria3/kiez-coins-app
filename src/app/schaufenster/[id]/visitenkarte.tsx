@@ -10,6 +10,7 @@ import { digitalCardHead } from '../../../data/actions';
 import { SubScreen } from '../../../components/Screen';
 import { PageTabBar } from '../../../components/TabBar';
 import { BusinessCard } from '../../../components/showcase/BusinessCard';
+import { StaleCardLink } from '../../../components/showcase/StaleCardLink';
 import { SeenBecause } from '../../../components/showcase/SeenBecause';
 import { CardFanBar, useCardFan } from '../../../components/showcase/CardActions';
 import { useDesktop } from '../../../theme/layout';
@@ -225,6 +226,7 @@ function ShowcaseBusinessCard() {
             {/* Warum hier ausgeblendete Angaben stehen (Daria, 03.12.2026); Personenkarten zeigt die Seite über den Schlüssel */}
             {s.person ? null : <SeenBecause showcase={s} role={access.founder ? 'founder' : team ? 'team' : 'member'} />}
             {notice ? <Notice variant={notice.ok ? undefined : 'warning'} message={notice.message} onClose={() => setNotice(null)} /> : null}
+            {key ? <StaleCardLink cardKey={key} /> : null}
           </>
         }
         // Ansicht der Karte: nur Karte und Weitergeben, das Verwalten steht rechts oben (Daria, 01.12.2026)
