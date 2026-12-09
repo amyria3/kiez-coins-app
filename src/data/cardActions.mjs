@@ -66,8 +66,10 @@ export function cardOrigin({ via, von }) {
  *   Teilen bleibt der gefüllte Hauptknopf, auch ganz unten. Der QR-Code bleibt auch nach dem Scan in der Liste.
  * Nachricht oder Frage gibt es nur, wenn das Schaufenster eine Kontakt-Mail hat. Die Herkunft ändert die Reihenfolge
  * nicht mehr; nach dem QR-Code der Karte fragen die Formulare zusätzlich nach dem Ort der Begegnung.
- * - Karte ohne Schaufenster (`standalone`, Daria, 02.12.2026, V2): Es gibt nichts zu folgen und kein Schaufenster, also
- *   nur Speichern, QR-Code und Teilen.
+ * - Karte ohne Schaufenster (`standalone`): Es gibt nichts zu folgen und kein Schaufenster, also nur Speichern, QR-Code
+ *   und Teilen. Seit Entscheidungszweig Z1 (Maria, 09.12.2026: Digitale Visitenkarte nur per Link) geben QR-Code und
+ *   Teilen den Link weiter, mit dem die Karte geöffnet wurde; ohne Link gibt es nichts weiterzugeben. Ob Gäste
+ *   Personenkarten überhaupt weitergeben sollen, ist offen (Maria, 09.12.2026).
  * @param {{ viewer: CardViewer, origin: CardOrigin, hasContactMail?: boolean, canBefriend?: boolean, following?: boolean, standalone?: boolean }} input
  * @returns {CardAction[]}
  */

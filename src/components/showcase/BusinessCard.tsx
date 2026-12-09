@@ -25,6 +25,11 @@ type Props = CardActionsProps & {
    * der Seite), hier nur, was eine Option aufklappt, und Platz für den festen Knopf.
    */
   fan?: CardFanState;
+  /**
+   * `false`: ohne Knöpfe zum Weitergeben. Für Karten, die jemand ohne ihren Link sieht, z. B. Mitglieder der Gruppe
+   * im Profil der Person (Maria, 09.12.2026): Weitergeben geht nur über den Link (Entscheidungszweig Z1).
+   */
+  passOn?: boolean;
 };
 
 /**
@@ -33,7 +38,7 @@ type Props = CardActionsProps & {
  * Karte, Hinweis fürs Team, Abstände und Knöpfe kommen nur von hier. Welche Knöpfe erscheinen, entscheidet
  * data/cardActions.mjs nach Betrachter:in und Herkunft.
  */
-export function BusinessCard({ notice, wide, teamNote, after, fan, ...actions }: Props) {
+export function BusinessCard({ notice, wide, teamNote, after, fan, passOn = true, ...actions }: Props) {
   // Weitergeben ist überall derselbe Fan, am Handy wie am Desktop und auf der Gästeseite (Daria, 02.12.2026: „Es soll
   // nicht 2 oder mehr Elemente mit ähnlicher Funktion oder Aufbau geben“). Ohne festen Fan der Seite steht er hier in
   // der Seite. Überall zu als Ausgangszustand, auch am Desktop (Daria, 02.12.2026: „gern überall geschlossen als
@@ -49,7 +54,7 @@ export function BusinessCard({ notice, wide, teamNote, after, fan, ...actions }:
       {notice}
       {/* Mit Fan: die gewählte Option samt Hauptknopf hier in der Seite, sonst nur der feste Knopf (CardFanBar) */}
       {/* Breite und Lage regelt der Fan: am Desktop 320 und mittig (Daria, 02.12.2026: „Buttons eher zentrieren“) */}
-      {fan ? <CardFanInline {...actions} fan={fan} /> : <CardFanInline {...actions} fan={ownFan} always />}
+      {!passOn ? null : fan ? <CardFanInline {...actions} fan={fan} /> : <CardFanInline {...actions} fan={ownFan} always />}
       {after}
       {fan && !fan.panel ? <View style={{ height: CARD_FAN_SPACE }} /> : null}
     </>
