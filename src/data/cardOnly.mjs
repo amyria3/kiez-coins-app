@@ -16,6 +16,23 @@ export const CARD_SHARE_TOKEN_PATTERN = /^[0-9a-f]{64}$/;
 export const isCardShareToken = (value) => CARD_SHARE_TOKEN_PATTERN.test(String(value ?? '').trim().toLowerCase());
 
 /**
+ * Zeigt die Karte mit dem frischen Link mehr als ohne ihn? Dann ist das Mehr nur auf diesem Gerät und nur 2 Std. zu
+ * sehen (Maria Arkadieff, 2026-12-09). `base` ist, was dieselbe Person ohne Gerätekennung sieht: die Karte ohne
+ * Ausgeblendetes oder, mit einer Rolle, alles.
+ * @param {{ address?: unknown, email?: unknown, phone?: unknown, links?: unknown } | null | undefined} full
+ * @param {{ address?: unknown, email?: unknown, phone?: unknown, links?: unknown } | null | undefined} base
+ * @returns {boolean}
+ */
+export function showsMoreThan(full, base) {
+  if (!full) return false;
+  const has = (v) => typeof v === 'string' && v.trim() !== '';
+  const list = (v) => (Array.isArray(v) ? v.filter(has) : []);
+  if (['address', 'email', 'phone'].some((f) => has(full[f]) && !has(base?.[f]))) return true;
+  const known = new Set(list(base?.links));
+  return list(full.links).some((l) => !known.has(l));
+}
+
+/**
  * Schlüssel aus einem Parameter der Adresse; alles andere gilt als kein Schlüssel
  * @param {unknown} value
  * @returns {string | undefined}

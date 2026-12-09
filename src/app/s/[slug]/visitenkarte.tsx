@@ -58,7 +58,7 @@ export default function PublicBusinessCard() {
         return null;
       }
       const s = await loadPublicShowcase(found?.showcaseSlug ?? String(slug).toLowerCase(), found || !person ? key : undefined);
-      return s ? withPerson(s, found?.person) : s;
+      return s ? { ...withPerson(s, found?.person), cardTemporary: !!(s.cardTemporary || found?.temporary) } : s;
     };
     load().then(setShowcase, () => setShowcase(null));
   }, [slug, person, key]);
@@ -134,7 +134,7 @@ export default function PublicBusinessCard() {
       onBefriend={() => app('anfreunden')}
       onShowcase={() => openPublic()}
       wide={wide}
-      notice={key ? <StaleCardLink cardKey={key} /> : undefined}
+      notice={key ? <StaleCardLink cardKey={key} temporary={s.cardTemporary} /> : undefined}
     />,
   );
 }

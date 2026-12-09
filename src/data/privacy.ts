@@ -62,6 +62,12 @@ export const STALE_CARD_LINK =
   'Dieser Link zur Digitalen Visitenkarte ist älter als 2 Std. Möglicherweise sind einige Angaben nur mit einem ganz frischen Link erreichbar.';
 export const OTHER_DEVICE_CARD_LINK =
   'Dieser Link zur Digitalen Visitenkarte wurde zuerst auf einem anderen Gerät geöffnet. Möglicherweise sind einige Angaben nur dort erreichbar.';
+/**
+ * Hinweis auf dem ersten Gerät in den 2 Std., wenn es dadurch mehr sieht als später oder auf anderen Geräten (Maria
+ * Arkadieff, 2026-12-09, Wortlaut von ihr). Nicht für Rollen, die ohnehin alles sehen.
+ */
+export const FIRST_DEVICE_CARD_LINK =
+  'Einige Angaben auf dieser Visitenkarte sind temporär und nur auf diesem Gerät sichtbar. Speichere sie in Deinen Kontakten. Wenn Du sie weiter verschickst oder später öffnest, werden diese sensiblen Angaben nicht mehr zu sehen sein.';
 
 export const REACH = {
   /** Angabe ist öffentlich, auch im Web und für Suchmaschinen */

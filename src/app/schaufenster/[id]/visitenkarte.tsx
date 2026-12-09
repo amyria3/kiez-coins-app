@@ -80,9 +80,10 @@ function ShowcaseBusinessCard() {
       if (!d) return d;
       // Personenkarte (Daria, 2026-12-01): Der Schlüssel entscheidet; er muss zu diesem Schaufenster gehören
       const card = person && key ? await loadTeamCardByKey(key) : null;
-      const found = card && 'person' in card && card.showcaseSlug === d.showcase.slug ? card.person : null;
+      const match = card && 'person' in card && card.showcaseSlug === d.showcase.slug ? card : null;
+      const found = match?.person ?? null;
       const showcase = key && !d.access.team && (!person || found) ? await addCardFields(d.showcase, key) : d.showcase;
-      return { ...d, showcase: withPerson(showcase, found) };
+      return { ...d, showcase: { ...withPerson(showcase, found), cardTemporary: !!(showcase.cardTemporary || match?.temporary) } };
     };
     load().then(setData, () => setData(null));
   }, [id, currentUserId, key, person]);
@@ -226,7 +227,7 @@ function ShowcaseBusinessCard() {
             {/* Warum hier ausgeblendete Angaben stehen (Daria, 03.12.2026); Personenkarten zeigt die Seite über den Schlüssel */}
             {s.person ? null : <SeenBecause showcase={s} role={access.founder ? 'founder' : team ? 'team' : 'member'} />}
             {notice ? <Notice variant={notice.ok ? undefined : 'warning'} message={notice.message} onClose={() => setNotice(null)} /> : null}
-            {key ? <StaleCardLink cardKey={key} /> : null}
+            {key ? <StaleCardLink cardKey={key} temporary={s.cardTemporary} /> : null}
           </>
         }
         // Ansicht der Karte: nur Karte und Weitergeben, das Verwalten steht rechts oben (Daria, 01.12.2026)

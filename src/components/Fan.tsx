@@ -79,7 +79,7 @@ export function Fan({
       {fill ? null : (
         <View style={styles.sizer} aria-hidden pointerEvents="none">
           {/* Zu: der gefüllte Knopf selbst, damit die Breite genau stimmt */}
-          <Button label={props.label} icon="more" expanded={false} onPress={() => {}} />
+          <Button label={props.label} icon={props.items.length ? 'more' : undefined} expanded={false} onPress={() => {}} />
           {[t('Auswahl zumachen'), ...props.items.map((i) => i.label)].map((l, i) => (
             <View key={i} style={styles.sizerRow}>
               <Text style={styles.rowText} numberOfLines={1}>
@@ -131,11 +131,12 @@ function FanBody({ label, open, onToggle, items, panel, height = BUTTON_H }: Fan
     return (
       <View style={styles.stack}>
         <FanBox key={panel.key} panel={panel} />
-        <Button label={label} icon="more" expanded={false} onPress={onToggle} style={size} />
+        {/* Ohne weitere Knöpfe ist der Kasten die ganze Handlung: kein zweiter, gleicher Knopf darunter */}
+        {items.length ? <Button label={label} icon="more" expanded={false} onPress={onToggle} style={size} /> : null}
       </View>
     );
   }
-  if (!shown) return <Button label={label} icon="more" expanded={false} onPress={onToggle} style={size} />;
+  if (!shown) return <Button label={label} icon={items.length ? 'more' : undefined} expanded={false} onPress={onToggle} style={size} />;
   return (
     <Animated.View
       style={[{ opacity: progress.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 1, 1] }) }]}

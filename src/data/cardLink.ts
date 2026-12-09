@@ -52,3 +52,12 @@ async function open(key: string): Promise<OpenedCardLink> {
 /** Parameter für Abfragen mit Kennung: ohne Kennung (ältere Datenbank) wie vor der Migration */
 export const withDevice = <T extends object>(params: T, device: string | null): T & { p_device?: string } =>
   device ? { ...params, p_device: device } : params;
+
+/**
+ * Adresse der Kontaktdatei mit der Kennung dieses Geräts (`geraet`), damit die Datei auf dem ersten Gerät in den 2 Std.
+ * dieselben Angaben enthält wie die Karte (Maria Arkadieff, 2026-12-09). Ohne Link oder Kennung unverändert.
+ */
+export async function withDeviceParam(url: string, key: string | undefined): Promise<string> {
+  const { device } = await openCardLink(key);
+  return device ? `${url}${url.includes('?') ? '&' : '?'}geraet=${device}` : url;
+}

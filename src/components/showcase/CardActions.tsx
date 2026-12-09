@@ -9,6 +9,7 @@ import { WEB_APP_URL } from '../../data/groups';
 import { cardLinks, createCardShareToken, privateCardLinks, sendCardMail, sendPersonCardMail, type PersonMailResult, type Showcase } from '../../data/showcase';
 import { countShowcaseVisit, sendContactToShowcase, type ContactResult } from '../../data/showcaseCard';
 import { loadCardToPass } from '../../data/teamCards';
+import { withDeviceParam } from '../../data/cardLink';
 import { useStore } from '../../data/store';
 import { t } from '../../data/texts';
 import { contactCardForViewer, showcaseVcard } from '../../data/vcard.mjs';
@@ -146,7 +147,11 @@ function useCardFanItems({ fan, showcase: s, viewer, origin, canBefriend, follow
         }).catch((error) => Alert.alert(t('Link nicht verfügbar'), error instanceof Error ? error.message : t('Der private Link konnte nicht erstellt werden.')));
         return;
       case 'saveContact':
-        if (Platform.OS !== 'web') return void linksForShare().then((current) => Linking.openURL(current.vcf)).catch(() => {});
+        // In der App öffnet die Kontaktdatei vom Server, mit der Kennung des Geräts (dieselben Angaben wie die Karte)
+        if (Platform.OS !== 'web')
+          return void linksForShare()
+            .then(async (current) => Linking.openURL(await withDeviceParam(current.vcf, s.person?.cardKey ?? s.cardKey)))
+            .catch(() => {});
         return fan.setPanel('saveContact');
       case 'follow':
         return onFollow?.();
@@ -160,7 +165,9 @@ function useCardFanItems({ fan, showcase: s, viewer, origin, canBefriend, follow
   };
   return {
     label: fan.copied ? t('Link kopiert') : label(main),
-    onToggle: () => (fan.copied ? undefined : fan.panel ? (fan.setPanel(null), fan.setOpen(true)) : fan.setOpen(!fan.open)),
+    // Nur ein Knopf (Personenkarte für andere, Maria Arkadieff, 2026-12-09): Er öffnet seine Option selbst
+    onToggle: () =>
+      fan.copied ? undefined : !list.length ? (fan.panel ? fan.setPanel(null) : run(main)) : fan.panel ? (fan.setPanel(null), fan.setOpen(true)) : fan.setOpen(!fan.open),
     items: list.map((id) => ({
       key: id,
       label: label(id),
