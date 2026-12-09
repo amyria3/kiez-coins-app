@@ -177,12 +177,12 @@ export function TestAccountBadge() {
   );
 }
 
-/** Marke „Sehr privat“ (Daria, 15.11.2026), in der Vorschau beim Erstellen und in „Meine Posts“. Getönt wie ein Status. */
+/** Marke „Nicht teilbar“ (Daria, 15.11.2026 als „Sehr privat“; seit 2026-12-09 heißt der Schalter „Teilen erlauben“), in der Vorschau beim Erstellen und in „Meine Posts“. Getönt wie ein Status. */
 export function VeryPrivateBadge() {
-  return <SettingBadge label="Sehr privat" />;
+  return <SettingBadge label="Nicht teilbar" />;
 }
 
-/** Marke „Link an“ (Daria, 15.11.2026): Der Post lässt sich teilen, Gegenstück zu „Sehr privat“ in „Meine Posts“ */
+/** Marke „Link an“ (Daria, 15.11.2026): Der Post lässt sich teilen, Gegenstück zu „Nicht teilbar“ in „Meine Posts“ */
 export function LinkOnBadge() {
   return <SettingBadge label="Link an" />;
 }

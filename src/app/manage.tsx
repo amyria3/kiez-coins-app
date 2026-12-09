@@ -652,7 +652,7 @@ function ChallengeCard({ challenge: c, assignee, onOpen, onEdit, onClose, onCopy
           {c.bountyAmount ? <BountyBadge amount={c.bountyAmount} /> : null}
         </View>
         <Text style={[styles.bareMeta, desk && { marginTop: desk.inner }]} numberOfLines={1}>
-          {[t(state.value), state.hint ? t(state.hint) : null, c.veryPrivate ? t('Sehr privat') : t('Link an')].filter(Boolean).join('  ·  ')}
+          {[t(state.value), state.hint ? t(state.hint) : null, c.veryPrivate ? t('Nicht teilbar') : t('Link an')].filter(Boolean).join('  ·  ')}
         </Text>
         {crossposts?.length ? (
           <Text style={styles.bareMeta} numberOfLines={2}>

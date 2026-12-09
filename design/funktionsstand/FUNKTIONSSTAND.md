@@ -75,7 +75,7 @@ Liste der Live-Dienste: [data/crosspost.ts:67](../../src/data/crosspost.ts#L67)
 **Was die Stufen bedeuten:**
 
 - Schaufenster `public`: Alle sehen Deine Posts und Termine, in der App und auf Deiner Seite im Web. ([data/privacy.ts:27](../../src/data/privacy.ts#L27))
-- Schaufenster `invite`: Alle in KiezCoins sehen Name, Logo und Kurztext. Wer folgen möchte, stellt eine Anfrage. Nur Mitglieder der Gruppe und angenommene Follower des Schaufensters sehen Adresse, Angaben, Posts und Termine. ([data/privacy.ts:28](../../src/data/privacy.ts#L28))
+- Schaufenster `invite`: Alle in KiezCoins sehen Name, Logo und Kurztext. Wer folgen möchte, stellt eine Anfrage. Nur Mitglieder der Gruppe und angenommene Follower des Schaufensters sehen Adresse, Angaben, Posts und Termine. Ist die Digitale Visitenkarte eingeschaltet, sehen auch alle, die ihren Link oder QR-Code öffnen, die Angaben, die nicht ausgeblendet sind. ([data/privacy.ts:28](../../src/data/privacy.ts#L28))
 - Schaufenster `hidden`: Niemand findet Dein Schaufenster. Nur Mitglieder der Gruppe und eingeladene Follower des Schaufensters sehen es. ([data/privacy.ts:29](../../src/data/privacy.ts#L29))
 - Digitale Visitenkarte: Deine Digitale Visitenkarte sieht nur, wer den Link zur Digitalen Visitenkarte von Dir bekommt: als QR-Code, Link oder Mail. Der Link gilt, solange Deine Digitale Visitenkarte eingeschaltet ist. Angaben, die Du ausblendest, zeigt er nur in den ersten 2 Stunden nach dem Teilen und nur auf dem Gerät, das ihn zuerst öffnet. Sie steht in keiner Suche von KiezCoins und ist für Google und andere Suchmaschinen als „nicht aufnehmen“ markiert. ([data/privacy.ts:50](../../src/data/privacy.ts#L50))
 

@@ -381,7 +381,7 @@ function EditShowcase() {
       ? { open: REACH.web, contact: REACH.web }
       : showcase.visibility === 'hidden'
         ? { open: named(REACH.hidden), contact: named(REACH.hidden) }
-        : { open: REACH.inviteOpen, contact: named(REACH.invite) };
+        : { open: REACH.inviteOpen, contact: named(showcase.switches.karte === false ? REACH.invite : REACH.inviteCard) };
   // Je Angabe ein Schalter (Daria, 2026-12-01, Migration 20261201000800; 07.12.2026 auf jeder Stufe): bei „Demokratisch“
   // „Für alle sichtbar, auch im Web“, sonst nach dem Kreis, der zuschaut (SHOW_SWITCH). Ausgeblendet sehen die Angabe
   // nur Mitglieder der Gruppe (Migration 20261207000700), mit Digitaler Visitenkarte auch, wer den Link zur Digitalen

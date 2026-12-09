@@ -25,7 +25,7 @@ export const LEVEL_WORD: Record<PrivacyLevel, string> = {
 /** Erklärsatz je Stufe des Schaufensters, unter der Auswahl und im FAQ (Daria, 02.12.2026, S4) */
 export const SHOWCASE_LEVEL_TEXT: Record<'public' | 'invite' | 'hidden', string> = {
   public: 'Alle sehen Deine Posts und Termine, in der App und auf Deiner Seite im Web.',
-  invite: 'Alle in KiezCoins sehen Name, Logo und Kurztext. Wer folgen möchte, stellt eine Anfrage. Nur Mitglieder der Gruppe und angenommene Follower des Schaufensters sehen Adresse, Angaben, Posts und Termine.',
+  invite: 'Alle in KiezCoins sehen Name, Logo und Kurztext. Wer folgen möchte, stellt eine Anfrage. Nur Mitglieder der Gruppe und angenommene Follower des Schaufensters sehen Adresse, Angaben, Posts und Termine. Ist die Digitale Visitenkarte eingeschaltet, sehen auch alle, die ihren Link oder QR-Code öffnen, die Angaben, die nicht ausgeblendet sind.',
   hidden: 'Niemand findet Dein Schaufenster. Nur Mitglieder der Gruppe und eingeladene Follower des Schaufensters sehen es.',
 };
 
@@ -83,6 +83,9 @@ export const REACH = {
   inviteOpen: 'Sichtbar für alle in KiezCoins, nicht im Web',
   /** „Etwas exklusiver“: alles andere, nicht ausgeblendet (S4, S6) */
   invite: 'Sichtbar für Mitglieder der Gruppe {name} und angenommene Follower des Schaufensters',
+  /** „Etwas exklusiver“ mit Digitaler Visitenkarte, nicht ausgeblendet: Auch wer den Link zur Karte hat, sieht es, auf
+   * jedem Gerät und dauerhaft (Maria Arkadieff, 2026-12-09: „nur bei An die vollständige Liste“) */
+  inviteCard: 'Sichtbar für angenommene Follower des Schaufensters, Mitglieder der Gruppe {name} und alle, die den Link zur Digitalen Visitenkarte oder ihren QR-Code öffnen',
   /** „Konspirativ“, nicht ausgeblendet (S4; Daria, 07.12.2026: „Mitglieder der Gruppe und eingeladene Follower des Schaufensters“) */
   hidden: 'Sichtbar für Mitglieder der Gruppe {name} und eingeladene Follower des Schaufensters',
 } as const;
