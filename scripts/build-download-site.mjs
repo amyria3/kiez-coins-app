@@ -13,7 +13,7 @@ import { createHash } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import QRCode from 'qrcode';
-import { appStoreMeldung } from './site/appstore-meldung.mjs';
+import { appStoreKarte, appStoreMeldung, stickerSkript } from './site/appstore-meldung.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const out = join(root, 'website');
@@ -343,11 +343,7 @@ const appStoreSkript = () =>
 const ios = (L) => {
   const t = uebersetzer(L);
   const store = appStoreAn()
-    ? `<div class="card" data-appstore hidden>
-  <h3>iPhone</h3>
-  <p>${t('KiezCoins gibt es für das iPhone im App Store.', 'KiezCoins for the iPhone is on the App Store.')}</p>
-  <a class="button" href="${esc(config.appStoreUrl)}">${t('Im App Store laden', 'Get it on the App Store')}</a>
-</div>`
+    ? stickerSkript(t) + appStoreKarte(t, esc(config.appStoreUrl))
     : '';
   return store + (config.testflightUrl
   ? `<div class="card" id="iphone">

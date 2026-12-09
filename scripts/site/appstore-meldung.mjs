@@ -19,103 +19,25 @@ export const appStoreMeldung = (t, url) => `<!-- Meldung „Im Apple Store“: s
 <script>
 (function () {
   var m = document.getElementById('as-meldung');
-  if (!m) return;
+  if (!m || !window.KcSticker) return;
   try { if (localStorage.getItem('kc_as_meldung_zu')) { m.remove(); return; } } catch (e) {}
-  var worte = ${JSON.stringify([t('Juhu!', 'Yay!'), t('Hurra!', 'Hooray!'), t('Neu!', 'New!'), t('Endlich!', 'Finally!'), 'Yay!'])};
   // Senf fehlt mit Absicht: Die Karte ist senf
-  var farben = ['#F7B5D6', '#BBBCFF', '#C0DE71', '#F9A782', '#FCFBF8', '#F7B5D6', '#C0DE71'];
+  var farben = ['#F7B5D6', '#BBBCFF', '#C0DE71', '#F9A782', '#FCFBF8'];
   var ruhig = matchMedia('(prefers-reduced-motion: reduce)');
   var rtl = document.documentElement.dir === 'rtl';
   var bahn = m.querySelector('.as-sticker');
 
-  // ---------- Sticker: gefüllte Formen mit kleinen Handfehlern, Druckschatten und Papierrand ----------
-  var saat = 1 + Math.floor(Math.random() * 2147483645);
-  function zufall() { saat = (saat * 16807) % 2147483647; return (saat - 1) / 2147483646; }
-  function z(a, b) { return a + (b - a) * zufall(); }
-  function zacken(n, innen, breit) {
-    breit = breit || 1;
-    var d = '';
-    for (var i = 0; i < n * 2; i++) {
-      var w = (i / (n * 2)) * Math.PI * 2 + z(-0.06, 0.06);
-      var r = i % 2 ? innen * z(0.92, 1.06) : z(0.8, 1);
-      d += (i ? 'L' : 'M') + (Math.cos(w) * 44 * r * breit).toFixed(1) + ' ' + (Math.sin(w) * 44 * r).toFixed(1);
-    }
-    return d + 'Z';
-  }
-  function stern() { return zacken(5, 0.5); }
-  function welle() {
-    var n = 14, d = '';
-    for (var i = 0; i < n; i++) {
-      var a = (i / n) * Math.PI * 2, b = ((i + 0.5) / n) * Math.PI * 2, c = ((i + 1) / n) * Math.PI * 2;
-      var r = z(39, 41), q = z(47, 49);
-      if (!i) d = 'M' + (Math.cos(a) * r).toFixed(1) + ' ' + (Math.sin(a) * r).toFixed(1);
-      d += 'Q' + (Math.cos(b) * q).toFixed(1) + ' ' + (Math.sin(b) * q).toFixed(1) + ' ' + (Math.cos(c) * r).toFixed(1) + ' ' + (Math.sin(c) * r).toFixed(1);
-    }
-    return d + 'Z';
-  }
-  var herz = 'M0 38C-10 30-41 12-41-11C-41-27-29-37-17-37C-8-37-3-31 0-25C3-31 9-37 18-36C30-36 41-27 40-11C40 12 9 31 0 38Z';
-  var formen = [
-    function () { return { d: zacken(11, 0.68, 1.22), wort: true }; },
-    function () { return { d: stern(), wort: false }; },
-    function () { return { d: welle(), wort: true }; },
-    function () { return { d: herz, wort: false }; },
-    function () { return { d: zacken(13, 0.74, 1.18), wort: true }; },
-  ];
-  var zaehler = 0, wortZaehler = 0;
-  function sticker() {
-    var f = formen[zaehler % formen.length](), farbe = farben[zaehler % farben.length];
-    var wort = f.wort ? worte[wortZaehler++ % worte.length] : '';
-    var gross = wort.length > 6 ? 19 : wort.length > 4 ? 22 : 25;
-    zaehler++;
-    return '<svg viewBox="-62 -62 124 124" width="100%" height="100%">' +
-      '<g fill="#FCFBF8" stroke="#FCFBF8" stroke-width="12" stroke-linejoin="round"><path d="' + f.d + '"/><path d="' + f.d + '" transform="translate(4 4)"/></g>' +
-      '<path d="' + f.d + '" transform="translate(4 4)" fill="#0D0E19"/>' +
-      '<path d="' + f.d + '" fill="' + farbe + '" stroke="#0D0E19" stroke-width="2.2" stroke-linejoin="round"/>' +
-      (wort ? '<text x="0" y="' + (gross * 0.36).toFixed(1) + '" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-weight="500" font-size="' + gross + '" fill="#0D0E19" stroke="#FCFBF8" stroke-width="3" paint-order="stroke" stroke-linejoin="round" transform="rotate(-8)">' + wort + '</text>' : '') +
-      '</svg>';
-  }
-  // Sticker fallen wie bei Tetris (Daria, 09.12.2026): von oben in die Karte, unregelmäßig, und bleiben auf dem Boden
-  // oder auf den schon gelandeten liegen. Die Karte schneidet ab, nichts ragt über den Rand. Ist der Stapel oben
-  // angekommen, rutscht alles nach unten hinaus und es geht von vorn los.
-  var stapel = [];
-  function groesse() { return parseFloat(getComputedStyle(bahn).getPropertyValue('--s')) || 72; }
-  function abraeumen() {
-    stapel = [];
-    Array.prototype.slice.call(bahn.children).forEach(function (el) {
-      if (ruhig.matches || !el.animate) { el.remove(); return; }
-      var t = el.style.transform;
-      el.animate([{ transform: t, opacity: 1 }, { transform: t + ' translateY(' + (bahn.clientHeight + 40) + 'px)', opacity: 1 }],
-        { duration: z(380, 620), delay: z(0, 160), easing: 'cubic-bezier(.5,0,1,.6)', fill: 'forwards' }).onfinish = function () { el.remove(); };
-    });
-  }
-  function pappen(x) {
-    var W = bahn.clientWidth, Hb = bahn.clientHeight, S = groesse(), platz = S * 0.74, i;
-    x = Math.max(S * 0.42, Math.min(W - S * 0.42, x + z(-8, 8)));
-    var a = Math.max(0, Math.floor((x - platz / 2) / 4)), b = Math.ceil((x + platz / 2) / 4), h = 0;
-    for (i = a; i < b; i++) h = Math.max(h, stapel[i] || 0);
-    var y = Hb - h - S / 2 + z(-3, 2);
-    if (y < S * 0.3) { abraeumen(); h = 0; y = Hb - S / 2 + z(-3, 2); }
-    for (i = a; i < b; i++) stapel[i] = h + platz * z(0.62, 0.82);
-    var dreh = z(-28, 28);
+  // Jeder Klick pappt einen Sticker an die Stelle, auf die man klickt; er darf über den Rand ragen wie ein echter
+  function pappen(x, y) {
     var el = document.createElement('span');
     el.className = 'as-pappe';
-    el.innerHTML = sticker();
-    el.style.transform = 'translate(' + (x - S / 2).toFixed(1) + 'px,' + (y - S / 2).toFixed(1) + 'px) rotate(' + dreh.toFixed(1) + 'deg)';
+    el.innerHTML = KcSticker.zeichnen(farben);
+    el.style.left = x + 'px'; el.style.top = y + 'px';
+    el.style.setProperty('--dreh', KcSticker.z(-24, 24).toFixed(0) + 'deg');
     bahn.appendChild(el);
-    if (ruhig.matches || !el.animate) return;
-    // Unregelmäßig: eigene Fallzeit, seitliches Driften, Drehung im Fallen, ein oder zwei kleine Hüpfer beim Aufsetzen
-    var ende = el.style.transform, start = y + S, dx = z(-16, 16), r0 = dreh + z(-50, 50), hupf = z(3, 10);
-    var lage = function (oy, ox, r) { return 'translate(' + (x - S / 2 + ox).toFixed(1) + 'px,' + (y - S / 2 - oy).toFixed(1) + 'px) rotate(' + r.toFixed(1) + 'deg)'; };
-    var bilder = [
-      { transform: lage(start, dx, r0), easing: 'cubic-bezier(.45,0,.95,.55)' },
-      { offset: 0.74, transform: lage(0, 0, dreh), easing: 'cubic-bezier(.2,.6,.4,1)' },
-      { offset: 0.86, transform: lage(hupf, 0, dreh + z(-6, 6)), easing: 'cubic-bezier(.5,0,1,.5)' },
-    ];
-    if (zufall() < 0.4) bilder.push({ offset: 0.93, transform: ende, easing: 'ease-out' }, { offset: 0.96, transform: lage(hupf * 0.3, 0, dreh), easing: 'ease-in' });
-    bilder.push({ transform: ende });
-    el.animate(bilder, { duration: z(560, 980) + start * 1.2, delay: z(0, 90), easing: 'linear', fill: 'backwards' });
+    // Höchstens 14 Sticker; der älteste fällt ab
+    if (bahn.children.length > 14) bahn.removeChild(bahn.firstChild);
   }
-
 
   // ---------- Bewegung: Feder mit Dämpfung, Neigung aus der Geschwindigkeit, Schwimmzüge beim Kommen ----------
   var altY = null, px = 0, py = 0, vx = 0, vy = 0, zx = 0, zy = 0, maus = null, modus = 'ruhe', scrollZeit = 0, laeuft = false, letzte = 0;
@@ -182,7 +104,7 @@ export const appStoreMeldung = (t, url) => `<!-- Meldung „Im Apple Store“: s
       var r = m.getBoundingClientRect();
       // Die Karte ist geneigt; für die Stelle des Stickers genügt die ungedrehte Lage
       if (guckt()) { modus = 'hupf'; ziel(rtl ? RAND : innerWidth - B - RAND, py); return; }
-      pappen(e.clientX - bahn.getBoundingClientRect().left);
+      pappen(e.clientX - r.left, e.clientY - r.top);
       if (ruhig.matches) return;
       // Kein Wegfliegen, nur ein kurzes Wackeln an Ort und Stelle; am Handy dazu ein kleines Zucken, wo es das gibt
       m.classList.remove('is-wackeln'); void m.offsetWidth; m.classList.add('is-wackeln');
@@ -196,5 +118,156 @@ export const appStoreMeldung = (t, url) => `<!-- Meldung „Im Apple Store“: s
   }
   // appStoreSkript deckt die Meldung erst auf, wenn das Land passt
   new MutationObserver(function (_, o) { if (!m.hidden) { o.disconnect(); start(); } }).observe(m, { attributes: true, attributeFilter: ['hidden'] });
+})();
+</script>`;
+
+// Sticker für Meldung und iPhone-Karte, einmal je Seite: window.KcSticker.
+export const stickerSkript = (t) => `<script>
+window.KcSticker = (function () {
+  var worte = ${JSON.stringify([t('Juhu!', 'Yay!'), t('Hurra!', 'Hooray!'), t('Neu!', 'New!'), t('Endlich!', 'Finally!'), 'Yay!'])};
+  var ruhig = matchMedia('(prefers-reduced-motion: reduce)');
+  // ---------- Sticker: gefüllte Formen mit kleinen Handfehlern, Druckschatten und Papierrand ----------
+  var saat = 1 + Math.floor(Math.random() * 2147483645);
+  function zufall() { saat = (saat * 16807) % 2147483647; return (saat - 1) / 2147483646; }
+  function z(a, b) { return a + (b - a) * zufall(); }
+  function zacken(n, innen, breit) {
+    breit = breit || 1;
+    var d = '';
+    for (var i = 0; i < n * 2; i++) {
+      var w = (i / (n * 2)) * Math.PI * 2 + z(-0.06, 0.06);
+      var r = i % 2 ? innen * z(0.92, 1.06) : z(0.8, 1);
+      d += (i ? 'L' : 'M') + (Math.cos(w) * 44 * r * breit).toFixed(1) + ' ' + (Math.sin(w) * 44 * r).toFixed(1);
+    }
+    return d + 'Z';
+  }
+  function stern() { return zacken(5, 0.5); }
+  function welle() {
+    var n = 14, d = '';
+    for (var i = 0; i < n; i++) {
+      var a = (i / n) * Math.PI * 2, b = ((i + 0.5) / n) * Math.PI * 2, c = ((i + 1) / n) * Math.PI * 2;
+      var r = z(39, 41), q = z(47, 49);
+      if (!i) d = 'M' + (Math.cos(a) * r).toFixed(1) + ' ' + (Math.sin(a) * r).toFixed(1);
+      d += 'Q' + (Math.cos(b) * q).toFixed(1) + ' ' + (Math.sin(b) * q).toFixed(1) + ' ' + (Math.cos(c) * r).toFixed(1) + ' ' + (Math.sin(c) * r).toFixed(1);
+    }
+    return d + 'Z';
+  }
+  var herz = 'M0 38C-10 30-41 12-41-11C-41-27-29-37-17-37C-8-37-3-31 0-25C3-31 9-37 18-36C30-36 41-27 40-11C40 12 9 31 0 38Z';
+  var formen = [
+    function () { return { d: zacken(11, 0.68, 1.22), wort: true }; },
+    function () { return { d: stern(), wort: false }; },
+    function () { return { d: welle(), wort: true }; },
+    function () { return { d: herz, wort: false }; },
+    function () { return { d: zacken(13, 0.74, 1.18), wort: true }; },
+  ];
+  var zaehler = 0, wortZaehler = 0;
+  function zeichnen(farben) {
+    var f = formen[zaehler % formen.length](), farbe = farben[zaehler % farben.length];
+    var wort = f.wort ? worte[wortZaehler++ % worte.length] : '';
+    var gross = wort.length > 6 ? 19 : wort.length > 4 ? 22 : 25;
+    zaehler++;
+    return '<svg viewBox="-62 -62 124 124" width="100%" height="100%">' +
+      '<g fill="#FCFBF8" stroke="#FCFBF8" stroke-width="12" stroke-linejoin="round"><path d="' + f.d + '"/><path d="' + f.d + '" transform="translate(4 4)"/></g>' +
+      '<path d="' + f.d + '" transform="translate(4 4)" fill="#0D0E19"/>' +
+      '<path d="' + f.d + '" fill="' + farbe + '" stroke="#0D0E19" stroke-width="2.2" stroke-linejoin="round"/>' +
+      (wort ? '<text x="0" y="' + (gross * 0.36).toFixed(1) + '" text-anchor="middle" font-family="Space Grotesk, sans-serif" font-weight="500" font-size="' + gross + '" fill="#0D0E19" stroke="#FCFBF8" stroke-width="3" paint-order="stroke" stroke-linejoin="round" transform="rotate(-8)">' + wort + '</text>' : '') +
+      '</svg>';
+  }
+  // Sticker fallen wie bei Tetris (Daria, 09.12.2026, für die große iPhone-Karte): von oben in die Karte, unregelmäßig,
+  // und bleiben auf dem Boden oder auf den schon gelandeten liegen. Die Karte schneidet ab, nichts ragt über den Rand.
+  // Reicht der Stapel bis oben(), rutscht alles nach unten hinaus und es geht von vorn los.
+  function stapeln(bahn, farben, oben) {
+  var stapel = [];
+  function groesse() { return parseFloat(getComputedStyle(bahn).getPropertyValue('--s')) || 72; }
+  function abraeumen() {
+    stapel = [];
+    Array.prototype.slice.call(bahn.children).forEach(function (el) {
+      if (ruhig.matches || !el.animate) { el.remove(); return; }
+      var t = el.style.transform;
+      el.animate([{ transform: t, opacity: 1 }, { transform: t + ' translateY(' + (bahn.clientHeight + 40) + 'px)', opacity: 1 }],
+        { duration: z(380, 620), delay: z(0, 160), easing: 'cubic-bezier(.5,0,1,.6)', fill: 'forwards' }).onfinish = function () { el.remove(); };
+    });
+  }
+  function fallen(x) {
+    var W = bahn.clientWidth, Hb = bahn.clientHeight, S = groesse(), platz = S * 0.74, i;
+    x = Math.max(S * 0.42, Math.min(W - S * 0.42, x + z(-8, 8)));
+    // Aufsetzen auf der schmalen Mitte, damit Sticker in Lücken rutschen; belegt wird die breitere Fläche
+    var a = Math.max(0, Math.floor((x - S * 0.25) / 4)), b = Math.ceil((x + S * 0.25) / 4), h = 0;
+    for (i = a; i < b; i++) h = Math.max(h, stapel[i] || 0);
+    a = Math.max(0, Math.floor((x - platz / 2) / 4)); b = Math.ceil((x + platz / 2) / 4);
+    var y = Hb - h - S / 2 + z(-3, 2);
+    var voll = y - S * 0.2 < oben();
+    if (voll) { abraeumen(); h = 0; y = Hb - S / 2 + z(-3, 2); }
+    for (i = a; i < b; i++) stapel[i] = Math.max(stapel[i] || 0, h + platz * z(0.58, 0.74));
+    var dreh = z(-28, 28);
+    var el = document.createElement('span');
+    el.className = 'kc-sticker';
+    el.innerHTML = zeichnen(farben);
+    el.style.transform = 'translate(' + (x - S / 2).toFixed(1) + 'px,' + (y - S / 2).toFixed(1) + 'px) rotate(' + dreh.toFixed(1) + 'deg)';
+    bahn.appendChild(el);
+    if (ruhig.matches || !el.animate) return;
+    // Unregelmäßig: eigene Fallzeit, seitliches Driften, Drehung im Fallen, ein oder zwei kleine Hüpfer beim Aufsetzen
+    var ende = el.style.transform, start = y + S, dx = z(-16, 16), r0 = dreh + z(-50, 50), hupf = z(3, 10);
+    var lage = function (oy, ox, r) { return 'translate(' + (x - S / 2 + ox).toFixed(1) + 'px,' + (y - S / 2 - oy).toFixed(1) + 'px) rotate(' + r.toFixed(1) + 'deg)'; };
+    var bilder = [
+      { transform: lage(start, dx, r0), easing: 'cubic-bezier(.45,0,.95,.55)' },
+      { offset: 0.74, transform: lage(0, 0, dreh), easing: 'cubic-bezier(.2,.6,.4,1)' },
+      { offset: 0.86, transform: lage(hupf, 0, dreh + z(-6, 6)), easing: 'cubic-bezier(.5,0,1,.5)' },
+    ];
+    if (zufall() < 0.4) bilder.push({ offset: 0.93, transform: ende, easing: 'ease-out' }, { offset: 0.96, transform: lage(hupf * 0.3, 0, dreh), easing: 'ease-in' });
+    bilder.push({ transform: ende });
+    el.animate(bilder, { duration: z(560, 980) + start * 1.2, delay: z(0, 90), easing: 'linear', fill: 'backwards' });
+    return !voll;
+  }
+  // Ist der Stapel so hoch, dass der nächste nicht mehr passt?
+  function fast() { var S = groesse(), h = 0; for (var i = 0; i < stapel.length; i++) h = Math.max(h, stapel[i] || 0); return bahn.clientHeight - h - S < oben(); }
+  function hoehe(x) { var S = groesse(), h = 0; for (var i = Math.max(0, Math.floor((x - S * 0.25) / 4)); i < Math.ceil((x + S * 0.25) / 4); i++) h = Math.max(h, stapel[i] || 0); return h; }
+  return { fallen: fallen, abraeumen: abraeumen, fast: fast, hoehe: hoehe };
+  }
+
+
+  return { zeichnen: zeichnen, stapeln: stapeln, z: z, ruhig: ruhig };
+})();
+</script>`;
+
+// Große iPhone-Karte im Download-Bereich (Daria, 09.12.2026): Sobald sie zu sehen ist, fallen Sticker unregelmäßig in
+// den freien Platz unter dem Knopf und stapeln sich dort; ein Klick auf die Karte lässt einen weiteren fallen.
+// Der Stapel reicht höchstens bis knapp unter den Knopf, dann rutscht er hinaus und füllt sich neu.
+export const appStoreKarte = (t, url) => `<div class="card as-karte" data-appstore hidden>
+  <h3>iPhone</h3>
+  <p>${t('KiezCoins gibt es für das iPhone im App Store.', 'KiezCoins for the iPhone is on the App Store.')}</p>
+  <a class="button" href="${url}">${t('Im App Store laden', 'Get it on the App Store')}</a>
+  <div class="as-karte-sticker" aria-hidden="true"></div>
+</div>
+<script>
+(function () {
+  var karte = document.currentScript.previousElementSibling;
+  if (!karte || !window.KcSticker || !('IntersectionObserver' in window)) return;
+  var bahn = karte.querySelector('.as-karte-sticker'), knopf = karte.querySelector('.button');
+  var S = KcSticker, z = S.z, laeuft = null;
+  var st = S.stapeln(bahn, ['#F7B5D6', '#BBBCFF', '#C0DE71', '#F9A782', '#F0D266', '#FCFBF8'], function () {
+    return knopf.getBoundingClientRect().bottom - bahn.getBoundingClientRect().top + 8;
+  });
+  // Wie bei Tetris eher dahin, wo noch Platz ist: von drei zufälligen Stellen die mit dem niedrigsten Stapel
+  function irgendwo() {
+    var W = bahn.clientWidth, beste = 0, tief = Infinity;
+    for (var i = 0; i < 3; i++) { var x = (0.1 + Math.random() * 0.8) * W, h = st.hoehe(x); if (h < tief) { tief = h; beste = x; } }
+    return beste;
+  }
+  // Von selbst füllen, solange die Karte zu sehen ist: unregelmäßige Pausen, ab und zu zwei kurz hintereinander
+  function weiter() {
+    if (st.fast()) { laeuft = null; return; }
+    st.fallen(irgendwo());
+    laeuft = setTimeout(weiter, zufallPause());
+  }
+  function zufallPause() { return Math.random() < 0.25 ? z(90, 180) : z(320, 900); }
+  new IntersectionObserver(function (e) {
+    if (e[0].isIntersecting) { if (!laeuft) laeuft = setTimeout(weiter, z(200, 500)); }
+    else if (laeuft) { clearTimeout(laeuft); laeuft = null; }
+  }, { threshold: 0.35 }).observe(karte);
+  karte.addEventListener('click', function (e) {
+    if (e.target.closest('a, button')) return;
+    var r = bahn.getBoundingClientRect();
+    st.fallen(e.clientX - r.left);
+  });
 })();
 </script>`;
