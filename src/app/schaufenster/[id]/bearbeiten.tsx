@@ -52,10 +52,12 @@ import {
   type CardOnlyField,
   type Showcase,
   type SlugStatus,
+  type TeamCardPerson,
 } from '../../../data/showcase';
+import { loadMyCards, setPersonCardHidden } from '../../../data/teamCards';
 import { CARD_ONLY_FIELDS, cardOnlyLinkList } from '../../../data/cardOnly.mjs';
 import { askPublish, PrivacyOption, publishWarning, type PrivacySwitch } from '../../../components/PrivacyOption';
-import { COUPLED_FIELD, COUPLED_STAYS, COUPLED_STAYS_FOLLOWERS, SHOW_SWITCH, LEVEL_WORD, newlyPublic, REACH, showcaseLevelText } from '../../../data/privacy';
+import { COUPLED_FIELD, COUPLED_FIELD_FOLLOWERS, SHOW_SWITCH, LEVEL_WORD, newlyPublic, REACH, showcaseLevelText } from '../../../data/privacy';
 import { NfcSticker } from '../../../components/showcase/NfcSticker';
 import { lookupAddress, type AddressLookup, type Coords } from '../../../data/location';
 import { useStore } from '../../../data/store';
@@ -116,6 +118,11 @@ function EditShowcase() {
   const [cardOnly, setCardOnly] = useState<CardOnlyField[]>([]);
   // Mail und Telefon, die die Gründer:in auf ihrer eigenen Digitalen Visitenkarte ausgeblendet hat (Fund 5)
   const [founderHidden, setFounderHidden] = useState<CardOnlyField[]>([]);
+  // Eigene Karten der Gründer:in: Ihr Schalter „Sichtbar für alle, die Deine Digitale Visitenkarte öffnen …“ steht bei
+  // einer gekoppelten Angabe auch hier, wo er wirkt (Maria Arkadieff, 2026-12-09). `cardShown`: neue Stellung, noch
+  // nicht gespeichert; true = auf der Digitalen Visitenkarte nicht mehr ausgeblendet.
+  const [myCards, setMyCards] = useState<TeamCardPerson[]>([]);
+  const [cardShown, setCardShown] = useState<Partial<Record<'email' | 'phone', boolean>>>({});
   const [linkCardOnly, setLinkCardOnly] = useState<boolean[]>([false]);
   // Fester Schlüssel je Link, damit beim Ziehen nichts an der falschen Zeile hängen bleibt (SortableList)
   const linkKeys = useRef<number[]>([]);
@@ -175,7 +182,10 @@ function EditShowcase() {
       setFounder(!!d?.access.founder);
       if (!d) return;
       const s = d.showcase;
-      if (d.access.founder) loadFounderHidden(s.id).then(setFounderHidden, () => {});
+      if (d.access.founder) {
+        loadFounderHidden(s.id).then(setFounderHidden, () => {});
+        loadMyCards(currentUserId).then((cards) => setMyCards(cards ?? []), () => {});
+      }
       setForm({
         name: s.name,
         about: s.about ?? '',
@@ -339,6 +349,11 @@ function EditShowcase() {
         // Sichtbarkeit je Angabe: nur speichern, wenn geladen (Migration 20261201000700 ausgeführt)
         cardOnly: showcase.cardReady ? hiddenNow : undefined,
         cardOnlyLinks: showcase.cardReady ? cardOnlyLinkList(links, linkCardOnly) : undefined });
+      // Schalter der Digitalen Visitenkarte, hier umgelegt: auf jeder gekoppelten Karte die Angabe einblenden
+      const shownNow = (['email', 'phone'] as const).filter((f) => cardShown[f] && coupledCards(f).length);
+      for (const c of myCards.filter((card) => shownNow.some((f) => coupledCards(f).includes(card)))) {
+        await setPersonCardHidden(c.id, (c.hidden ?? []).filter((h) => !shownNow.includes(h)), c.hiddenLinks ?? []);
+      }
       // Die Gruppe heißt mit (Migration 20261201000200): Gruppenliste neu laden, damit dort der neue Name steht
       if (form.name.trim() !== showcase.name.trim()) load(currentUserId);
       if (showcase.visibility === 'public') notifySearchEngines(showcase.seoReady ? slug : showcase.slug);
@@ -412,23 +427,44 @@ function EditShowcase() {
   // Datenbank am gespeicherten.
   const coupled = (field: CardOnlyField): field is 'email' | 'phone' =>
     (field === 'email' || field === 'phone') && founderHidden.includes(field) && form[field].trim() === (showcase[field] ?? '').trim();
-  const coupledReach = (field: CardOnlyField) => (values: boolean[]) =>
-    !showcase.switches.online
-      ? reach.contact
-      : showcase.visibility !== 'public' && (values[0] ?? !cardOnly.includes(field))
-        ? named(showcase.visibility === 'hidden' ? REACH.hidden : showcase.switches.karte === false ? REACH.invite : REACH.inviteCoupled)
-        : limitedReach;
+  // Karten der Gründer:in, an denen die Kopplung hängt; dieselbe Prüfung wie showcase_founder_hides in der Datenbank
+  const coupledCards = (field: 'email' | 'phone') => {
+    const saved = (showcase[field] ?? '').trim();
+    const same = (v?: string) => (field === 'email' ? (v ?? '').trim().toLowerCase() === saved.toLowerCase() : (v ?? '').trim() === saved);
+    return myCards.filter(
+      (c) =>
+        (c.hidden ?? []).includes(field) &&
+        ((!!showcase.cardKey && c.cardKey === showcase.cardKey) || (c.showcaseId === showcase.id && !!c.fromShowcase) || (!!saved && same(c[field]))),
+    );
+  };
+  // Ein Absatz statt zwei Sätzen (Maria Arkadieff, 2026-12-09): ausgeblendet, bei „Etwas exklusiver“ und „Konspirativ“
+  // außer für die Follower, solange ihr Schalter an ist. Darunter beide Schalter, die hier wirken: der des Schaufensters
+  // und der Deiner Digitalen Visitenkarte. Ist dieser an, gilt wieder der übliche Text „Sichtbar für …“.
+  const coupledHint = (field: 'email' | 'phone') => {
+    const own = hideSwitch(cardOnly.includes(field), (on) => setCardOnly((all) => (on ? [...all.filter((f) => f !== field), field] : all.filter((f) => f !== field))), field);
+    const card: PrivacySwitch[] = coupledCards(field).length
+      ? [{ label: REACH.card, value: !!cardShown[field], onChange: (on) => setCardShown((all) => ({ ...all, [field]: on })), warnAt: true, warning: publishWarning(field, 'card') }]
+      : [];
+    const text = (values: boolean[]) => {
+      const showcaseOn = own.length ? values[0] : undefined;
+      if (card.length && values[own.length]) return reachText(own.length ? [values[0]] : []);
+      const level = showcase.visibility;
+      const followers = showcase.switches.online && (showcaseOn ?? !cardOnly.includes(field));
+      return t(level !== 'public' && followers ? COUPLED_FIELD_FOLLOWERS[level][field] : COUPLED_FIELD[field], { name: showcase.name });
+    };
+    return { text, switches: [...own, ...card] };
+  };
   const fieldHint = (field: CardOnlyField, note?: string) => ({
     helper: (
       <PrivacyOption
-        text={coupled(field) ? coupledReach(field) : reachText}
-        note={
-          coupled(field)
-            ? `${t(COUPLED_FIELD[field])} ${t(showcase.switches.online && showcase.visibility !== 'public' && !cardOnly.includes(field) ? COUPLED_STAYS_FOLLOWERS[showcase.visibility] : COUPLED_STAYS)}`
-            : note
-        }
+        {...(coupled(field)
+          ? coupledHint(field)
+          : {
+              text: reachText,
+              note,
+              switches: hideSwitch(cardOnly.includes(field), (on) => setCardOnly((all) => (on ? [...all.filter((f) => f !== field), field] : all.filter((f) => f !== field))), field),
+            })}
         reveal={focusedField === field}
-        switches={hideSwitch(cardOnly.includes(field), (on) => setCardOnly((all) => (on ? [...all.filter((f) => f !== field), field] : all.filter((f) => f !== field))), field)}
       />
     ),
     onFocus: () => setFocusedField(field),
