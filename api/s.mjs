@@ -128,13 +128,13 @@ async function ladeSchaufenster(slug) {
 // Angaben nur für die Visitenkarte (Daria, 2026-12-01, Migration 20261201000700): Mit dem Schlüssel der Karte (?k=)
 // kommen Adresse, Mail, Telefon und Links dazu, die auf der Seite fehlen. Nur für die Karte und die vCard, nie für die
 // Seite selbst. Falscher Schlüssel oder Fehler: alles bleibt, wie es ist.
-async function mitKartenfeldern(s, slug, key) {
+async function mitKartenfeldern(s, slug, key, device = null) {
   if (!s || !key) return s;
   try {
     const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/showcase_card_fields`, {
       method: 'POST',
       headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ p_slug: slug, p_key: key }),
+      body: JSON.stringify(device ? { p_slug: slug, p_key: key, p_device: device } : { p_slug: slug, p_key: key }),
     });
     const extra = res.ok ? await res.json() : null;
     return extra && typeof extra === 'object' ? { ...s, ...extra } : s;
@@ -1008,13 +1008,23 @@ async function kontaktDatei(s, slug, felder, request, datei = slug) {
   });
 }
 
+/**
+ * Gerätekennung aus `?geraet=` (Migration 20261209000900): Nur die Kontaktdatei bekommt sie, wenn die App sie auf
+ * dem Handy öffnet. So enthält die Datei auf dem ersten Gerät in den 2 Std. dieselben Angaben wie die Karte (Maria
+ * Arkadieff, 2026-12-09: „Speichere sie in Deinen Kontakten“). Die Datenbank prüft die Kennung selbst.
+ */
+function geraetAus(url) {
+  const d = String(url.searchParams.get('geraet') ?? '').trim().toLowerCase();
+  return /^[0-9a-f]{64}$/.test(d) ? d : null;
+}
+
 // Personenkarte über ihren Schlüssel (Migration 20261202000300): { card }, { moved_to } oder { gone }, sonst null
-async function ladePersonenkarte(key) {
+async function ladePersonenkarte(key, device = null) {
   try {
     const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/public_team_card`, {
       method: 'POST',
       headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${SUPABASE_KEY}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ p_key: key }),
+      body: JSON.stringify(device ? { p_key: key, p_device: device } : { p_key: key }),
     });
     const r = res.ok ? await res.json() : null;
     return r && typeof r === 'object' && (r.card || r.moved_to || r.gone || r.expired) ? r : null;
@@ -1064,7 +1074,8 @@ async function kartenlink(url, request, roh) {
   const vcf = url.searchParams.get('format') === 'vcf';
   if (!key) return weiterZu(url, '/');
   const app = `${APP_URL}/k/${key}${via ? '?via=karte' : ''}`;
-  const r = await ladePersonenkarte(key);
+  const device = vcf ? geraetAus(url) : null;
+  const r = await ladePersonenkarte(key, device);
   // Abgelaufen: Die App zeigt Menschen einen Hinweis, Suchmaschinen und Kontaktdateien bekommen 410. Keine
   // Weiterleitung, die etwas über die Karte verrät (Maria, 09.12.2026, nur per Link)
   if (r?.expired) {
@@ -1078,7 +1089,7 @@ async function kartenlink(url, request, roh) {
   }
   const c = r.card;
   const slug = c.showcase_slug ?? '';
-  const s = slug ? await mitKartenfeldern(await ladeSchaufenster(slug), slug, key) : null;
+  const s = slug ? await mitKartenfeldern(await ladeSchaufenster(slug), slug, key, device) : null;
   if (slug && !s) return weiterZu(url, app);
   if (vcf) {
     const p = { slug: c.slug, cardKey: c.card_key, name: c.name, role: c.role, email: c.email, phone: c.phone, links: c.links ?? [] };
@@ -1207,7 +1218,7 @@ export async function GET(request) {
   // Kontakt als vCard: /s/<kurzname>/kontakt.vcf (Daria, 2026-11-23), ohne Notiz. Die App auf dem Handy öffnet sie; im
   // Browser entsteht die vCard mit Ort und Notiz auf dem Gerät (src/data/vcard.mjs, dieselbe Vorlage).
   const key = cleanCardKey(url.searchParams.get('k'));
-  if (url.searchParams.get('format') === 'vcf') return kontaktDatei(await mitKartenfeldern(s, slug, key), slug, {}, request);
+  if (url.searchParams.get('format') === 'vcf') return kontaktDatei(await mitKartenfeldern(s, slug, key, geraetAus(url)), slug, {}, request);
   // Karte ausgeschaltet (Migration 20261201001000): kein Vorschaubild der Karte, /visitenkarte führt auf die Seite.
   // Wieder eingeschaltet gelten dieselben Links und QR-Codes.
   const ohneKarte = !!s && s.card_enabled === false;

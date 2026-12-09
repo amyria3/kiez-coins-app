@@ -38,3 +38,16 @@ describe('Angaben nur auf der Visitenkarte', () => {
     assert.match(vcard({ name: 'X', slug: 'x-y' }), /item1\.URL:https:\/\/kiezcoins\.de\/s\/x-y\/visitenkarte\r?\n/);
   });
 });
+
+describe('Hinweis auf dem ersten Gerät (Maria Arkadieff, 2026-12-09)', () => {
+  it('meldet nur, was später fehlt', async () => {
+    const { showsMoreThan } = await import('../src/data/cardOnly.mjs');
+    const later = { email: null, phone: null, links: ['https://a.example'] };
+    assert.equal(showsMoreThan({ email: 'a@b.example', phone: null, links: ['https://a.example'] }, later), true);
+    assert.equal(showsMoreThan({ email: null, phone: null, links: ['https://a.example', 'https://b.example'] }, later), true);
+    assert.equal(showsMoreThan({ email: null, phone: ' ', links: ['https://a.example'] }, later), false);
+    assert.equal(showsMoreThan({ email: 'a@b.example' }, { email: 'a@b.example' }), false);
+    assert.equal(showsMoreThan({ address: 'Auenstraße 12' }, null), true);
+    assert.equal(showsMoreThan(null, later), false);
+  });
+});

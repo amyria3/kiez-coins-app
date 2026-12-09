@@ -75,7 +75,7 @@ export default function KeyCard() {
       viewer={session ? 'member' : 'guest'}
       origin={cardOrigin({ via, von })}
       wide={wide}
-      notice={<StaleCardLink cardKey={key} />}
+      notice={<StaleCardLink cardKey={key} temporary={found.temporary} />}
     />,
   );
 }

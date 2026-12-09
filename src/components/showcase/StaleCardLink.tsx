@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Notice } from '../Content';
 import { openCardLink, type CardLinkState } from '../../data/cardLink';
-import { STALE_CARD_LINK, OTHER_DEVICE_CARD_LINK } from '../../data/privacy';
+import { FIRST_DEVICE_CARD_LINK, STALE_CARD_LINK, OTHER_DEVICE_CARD_LINK } from '../../data/privacy';
 import { t } from '../../data/texts';
 
 /**
@@ -9,8 +9,11 @@ import { t } from '../../data/texts';
  * Person eine Nummer erwartet hat und hier nicht sehen kann, dann sollte sie einen Hinweis bekommen“): Der Link ist
  * älter als 2 Std., oder er wurde zuerst auf einem anderen Gerät geöffnet (Migration 20261209000900). Geprüft wird nur
  * der Link, nicht, ob die Karte etwas ausblendet. Ohne Link oder ohne Antwort: nichts.
+ * Auf dem ersten Gerät in den 2 Std. (Maria Arkadieff, 2026-12-09): ein Hinweis, dass einige Angaben nur hier und nur
+ * jetzt zu sehen sind, wenn die Karte dadurch wirklich mehr zeigt (`temporary`, aus loadTeamCardByKey bzw.
+ * addCardFields).
  */
-export function StaleCardLink({ cardKey }: { cardKey: string | undefined }) {
+export function StaleCardLink({ cardKey, temporary = false }: { cardKey: string | undefined; temporary?: boolean }) {
   const [state, setState] = useState<CardLinkState | null>(null);
   useEffect(() => {
     let live = true;
@@ -20,6 +23,7 @@ export function StaleCardLink({ cardKey }: { cardKey: string | undefined }) {
       live = false;
     };
   }, [cardKey]);
+  if (state === 'alles' && temporary) return <Notice message={t(FIRST_DEVICE_CARD_LINK)} />;
   if (state === 'abgelaufen') return <Notice message={t(STALE_CARD_LINK)} />;
   if (state === 'anderes_geraet') return <Notice message={t(OTHER_DEVICE_CARD_LINK)} />;
   return null;

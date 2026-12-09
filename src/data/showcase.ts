@@ -10,7 +10,7 @@ import { noteCardMail } from './cardMailLog';
 import { cleanPaymentLinks } from './paymentLinks.mjs';
 import { LEVEL_WORD } from './privacy';
 import { openCardLink, withDevice } from './cardLink';
-import { CARD_ONLY_FIELDS, cleanCardKey, withCardKey } from './cardOnly.mjs';
+import { CARD_ONLY_FIELDS, cleanCardKey, showsMoreThan, withCardKey } from './cardOnly.mjs';
 import { personCardLinks } from './teamCard.mjs';
 import { localDate } from './reminders';
 import { useExtrasShown } from './features';
@@ -100,6 +100,8 @@ export type Showcase = {
   cardReady: boolean;
   /** Geheimer Schlüssel der Karte (`?k=`); das Team hat ihn, Gäste, wenn sie die Karte damit geöffnet haben */
   cardKey?: string;
+  /** Dieses Gerät sieht über den frischen Link 2 Std. lang mehr als später (FIRST_DEVICE_CARD_LINK in privacy.ts) */
+  cardTemporary?: boolean;
   /** Es gibt eine Kontakt-Mail, auch wenn sie nur auf der Karte steht („Kontakt schicken“ geht trotzdem an sie) */
   contactMail?: boolean;
   /**
@@ -654,12 +656,19 @@ export async function addCardFields(showcase: Showcase, key: string | undefined)
   const k = cleanCardKey(key);
   if (!k) return showcase;
   // Erst öffnen: Alles sieht nur das erste Gerät (Migration 20261209000900), dann mit seiner Kennung lesen
-  const { device } = await openCardLink(k);
+  const { device, state } = await openCardLink(k);
   const { data, error } = await supabase.rpc('showcase_card_fields', withDevice({ p_slug: showcase.slug, p_key: k }, device));
   const r = data as CardFieldsRow | null;
   if (error || !r) return showcase;
+  // Mehr als später nur auf dem ersten Gerät in den 2 Std. Ohne Gerätekennung antwortet die Datenbank nur einer
+  // Rolle, die ohnehin alles sieht; dann kein Hinweis. Sonst gilt als „später“ die Karte ohne die Angaben nur für sie.
+  const later = state === 'alles' ? await supabase.rpc('showcase_card_fields', { p_slug: showcase.slug, p_key: k }) : null;
+  const laterFields = later && !later.error && later.data ? (later.data as CardFieldsRow) : null;
+  const base = { address: showcase.address, email: showcase.email, phone: showcase.phone, links: showcase.links };
+  const cardTemporary = !!later && !later.error && !laterFields && showsMoreThan({ ...r, links: r.links?.length ? r.links : r.website ? [r.website] : [] }, base);
   return {
     ...showcase,
+    cardTemporary,
     address: r.address ?? undefined,
     coords: typeof r.lat === 'number' && typeof r.lng === 'number' ? { latitude: r.lat, longitude: r.lng } : undefined,
     email: r.email ?? undefined,

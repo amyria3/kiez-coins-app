@@ -66,10 +66,9 @@ export function cardOrigin({ via, von }) {
  *   Teilen bleibt der gefüllte Hauptknopf, auch ganz unten. Der QR-Code bleibt auch nach dem Scan in der Liste.
  * Nachricht oder Frage gibt es nur, wenn das Schaufenster eine Kontakt-Mail hat. Die Herkunft ändert die Reihenfolge
  * nicht mehr; nach dem QR-Code der Karte fragen die Formulare zusätzlich nach dem Ort der Begegnung.
- * - Karte ohne Schaufenster (`standalone`): Es gibt nichts zu folgen und kein Schaufenster, also nur Speichern, QR-Code
- *   und Teilen. Seit Entscheidungszweig Z1 (Maria, 09.12.2026: Digitale Visitenkarte nur per Link) geben QR-Code und
- *   Teilen den Link weiter, mit dem die Karte geöffnet wurde; ohne Link gibt es nichts weiterzugeben. Ob Gäste
- *   Personenkarten überhaupt weitergeben sollen, ist offen (Maria, 09.12.2026).
+ * - Karte ohne Schaufenster (`standalone`): Andere haben nur „In Kontakte speichern“ (Maria Arkadieff, 2026-12-09,
+ *   Fund 1 der Tafel „Wege des Teilens“). Weitergeben kann eine Personenkarte nur die Person selbst, mit einem neuen
+ *   Link. Gibt es keinen Knopf „Teilen“, ist der erste Knopf der Hauptknopf.
  * @param {{ viewer: CardViewer, origin: CardOrigin, hasContactMail?: boolean, canBefriend?: boolean, following?: boolean, standalone?: boolean }} input
  * @returns {CardAction[]}
  */
@@ -79,11 +78,13 @@ export function cardActions({ viewer, hasContactMail = false, canBefriend = fals
     viewer === 'team'
       ? ['share', 'qr', 'addContact', 'mail', 'copyLink']
       : standalone
-        ? ['saveContact', 'qr', 'share']
+        ? ['saveContact']
         : viewer === 'member'
         ? [!following && 'follow', canBefriend && 'befriend', 'showcase', hasContactMail && 'message', 'mailSelf', 'saveContact', 'qr', 'share']
         : [hasContactMail && 'message', 'follow', canBefriend && 'befriend', 'showcase', 'mailSelf', 'saveContact', 'qr', 'share'];
-  return list.filter((id) => !!id).map((id) => ({ id: /** @type {CardActionId} */ (id), primary: id === 'share' }));
+  const ids = /** @type {CardActionId[]} */ (list.filter((id) => !!id));
+  const primary = ids.includes('share') ? 'share' : ids[0];
+  return ids.map((id) => ({ id, primary: id === primary }));
 }
 
 /**

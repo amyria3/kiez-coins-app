@@ -1,6 +1,6 @@
 import { supabase } from '../lib/supabase';
 import { openCardLink, withDevice } from './cardLink';
-import { cleanCardKey } from './cardOnly.mjs';
+import { cleanCardKey, showsMoreThan } from './cardOnly.mjs';
 import { errorText, photoUrl, signPhotos, uploadPhoto } from './remote';
 import { ALL_ON, loadPublicShowcase, type Showcase, type TeamCardPerson } from './showcase';
 import type { ImageSource } from './types';
@@ -101,7 +101,8 @@ export function personShell(person: TeamCardPerson): Showcase {
 export const withPerson = (s: Showcase, person: TeamCardPerson | null | undefined): Showcase => (person ? { ...s, person } : s);
 
 /** Antwort zu einem Kartenschlüssel, siehe loadTeamCardByKey */
-export type CardByKey = { person: TeamCardPerson; showcaseSlug: string | null } | { moved: string } | { gone: true } | { expired: true };
+/** `temporary`: Das erste Gerät sieht in den 2 Std. mehr als später (FIRST_DEVICE_CARD_LINK in privacy.ts) */
+export type CardByKey = { person: TeamCardPerson; showcaseSlug: string | null; temporary?: boolean } | { moved: string } | { gone: true } | { expired: true };
 
 /**
  * Personenkarte über ihren Schlüssel, auch ohne Anmeldung (public_team_card). `showcaseSlug` null: Karte ohne
@@ -113,15 +114,26 @@ export async function loadTeamCardByKey(key: string | undefined): Promise<CardBy
   const k = cleanCardKey(key);
   if (!k) return null;
   // Erst öffnen: Das erste Gerät bekommt den Link (Migration 20261209000900), dann mit seiner Kennung lesen
-  const { device } = await openCardLink(k);
+  const { device, state } = await openCardLink(k);
   const { data, error } = await supabase.rpc('public_team_card', withDevice({ p_key: k }, device));
   if (error || !data) return null;
   const r = data as { card?: Row; moved_to?: string; gone?: boolean; expired?: boolean };
-  if (r.card) return { person: toPerson(r.card), showcaseSlug: r.card.showcase_slug ?? null };
+  if (r.card) return { person: toPerson(r.card), showcaseSlug: r.card.showcase_slug ?? null, temporary: state === 'alles' && (await moreThanLater(k, r.card)) };
   if (r.moved_to) return { moved: r.moved_to };
   if (r.gone) return { gone: true };
   if (r.expired) return { expired: true };
   return null;
+}
+
+/**
+ * Sieht dieses Gerät mehr, als derselbe Link ohne Gerätekennung zeigt? Ohne Kennung zeigt die Datenbank, was später
+ * und auf anderen Geräten zu sehen ist, bei einer Rolle (Person selbst, Gründer:in, Mitglied der Gruppe) alles.
+ * Ohne Antwort: kein Hinweis.
+ */
+async function moreThanLater(key: string, card: Row): Promise<boolean> {
+  const { data, error } = await supabase.rpc('public_team_card', { p_key: key });
+  const later = (data as { card?: Row } | null)?.card;
+  return !error && !!later && showsMoreThan(card, later);
 }
 
 /**

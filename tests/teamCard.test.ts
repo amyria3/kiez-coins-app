@@ -112,12 +112,14 @@ describe('Visitenkarte pro Person', () => {
     assert.ok(v.replace(/\r\n /g, '').includes(`https://kiezcoins.de/k/${SHARE_TOKEN}`));
   });
 
-  it('Karte ohne Schaufenster: ohne Firma in der vCard, nur Speichern, QR-Code und Teilen', async () => {
-    const { cardActions } = await import('../src/data/cardActions.mjs');
+  it('Karte ohne Schaufenster: ohne Firma in der vCard, für andere nur Speichern', async () => {
+    const { cardActions, cardFan } = await import('../src/data/cardActions.mjs');
     const v = showcaseVcard({ name: 'Mia Muster', slug: '', standalone: true, person: { slug: 'k-x', cardKey: SHARE_TOKEN, name: 'Mia Muster', links: [] } });
     assert.ok(!/\r\nORG:/.test(v));
     assert.ok(v.replace(/\r\n /g, '').includes(`https://kiezcoins.de/k/${SHARE_TOKEN}`));
-    assert.deepEqual(cardActions({ viewer: 'guest', origin: 'link', standalone: true }).map((a) => a.id), ['saveContact', 'qr', 'share']);
+    assert.deepEqual(cardActions({ viewer: 'guest', origin: 'link', standalone: true }), [{ id: 'saveContact', primary: true }]);
+    assert.deepEqual(cardActions({ viewer: 'member', origin: 'link', standalone: true }), [{ id: 'saveContact', primary: true }]);
+    assert.deepEqual(cardFan({ viewer: 'guest', origin: 'link', standalone: true }), { main: 'saveContact', items: [] });
   });
 });
 

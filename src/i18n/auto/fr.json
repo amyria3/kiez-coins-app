@@ -2130,5 +2130,6 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "« {title} » disparaît de la vitrine et chez tous ceux qui l'ont enregistré.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "« {want} » disparaît de la liste et est considéré comme annulé.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "« {want} » disparaît de la liste. Dans le calendrier, il reste marqué comme terminé.",
-  "• Liste": "• Liste"
+  "• Liste": "• Liste",
+  "Einige Angaben auf dieser Visitenkarte sind temporär und nur auf diesem Gerät sichtbar. Speichere sie in Deinen Kontakten. Wenn Du sie weiter verschickst oder später öffnest, werden diese sensiblen Angaben nicht mehr zu sehen sein.": "Certaines informations de cette carte de visite sont temporaires et visibles uniquement sur cet appareil. Enregistre-les dans tes contacts. Si tu la transmets ou l’ouvres plus tard, ces informations sensibles ne seront plus visibles."
 }
