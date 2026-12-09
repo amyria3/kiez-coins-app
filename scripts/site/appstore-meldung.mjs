@@ -175,7 +175,7 @@ window.KcSticker = (function () {
   // Sticker fallen wie bei Tetris (Daria, 09.12.2026, für die große iPhone-Karte): von oben in die Karte, unregelmäßig,
   // und bleiben auf dem Boden oder auf den schon gelandeten liegen. Die Karte schneidet ab, nichts ragt über den Rand.
   // Reicht der Stapel bis oben(), rutscht alles nach unten hinaus und es geht von vorn los.
-  function stapeln(bahn, farben, oben) {
+  function stapeln(bahn, farben, oben, landen) {
   var stapel = [];
   function groesse() { return parseFloat(getComputedStyle(bahn).getPropertyValue('--s')) || 72; }
   function abraeumen() {
@@ -215,7 +215,10 @@ window.KcSticker = (function () {
     ];
     if (zufall() < 0.4) bilder.push({ offset: 0.93, transform: ende, easing: 'ease-out' }, { offset: 0.96, transform: lage(hupf * 0.3, 0, dreh), easing: 'ease-in' });
     bilder.push({ transform: ende });
-    el.animate(bilder, { duration: z(560, 980) + start * 1.2, delay: z(0, 90), easing: 'linear', fill: 'backwards' });
+    var dauer = z(560, 980) + start * 1.2, verzug = z(0, 90);
+    el.animate(bilder, { duration: dauer, delay: verzug, easing: 'linear', fill: 'backwards' });
+    // Wer will, erfährt den Moment des Aufsetzens (bei 74 % der Fallzeit)
+    if (landen) setTimeout(landen, verzug + dauer * 0.74);
     return !voll;
   }
   // Ist der Stapel so hoch, dass der nächste nicht mehr passt?
@@ -246,7 +249,13 @@ export const appStoreKarte = (t, url) => `<div class="card as-karte" data-appsto
   var S = KcSticker, z = S.z, laeuft = null;
   var st = S.stapeln(bahn, ['#F7B5D6', '#BBBCFF', '#C0DE71', '#F9A782', '#F0D266', '#FCFBF8'], function () {
     return knopf.getBoundingClientRect().bottom - bahn.getBoundingClientRect().top + 8;
-  });
+  }, wackeln);
+  // Landet ein Sticker, wackelt die Karte kurz wie die kleine Meldung beim Klick (Daria, 09.12.2026)
+  function wackeln() {
+    if (S.ruhig.matches) return;
+    karte.classList.remove('is-wackeln'); void karte.offsetWidth; karte.classList.add('is-wackeln');
+  }
+  karte.addEventListener('animationend', function (e) { if (e.animationName === 'as-karte-wackeln') karte.classList.remove('is-wackeln'); });
   // Wie bei Tetris eher dahin, wo noch Platz ist: von drei zufälligen Stellen die mit dem niedrigsten Stapel
   function irgendwo() {
     var W = bahn.clientWidth, beste = 0, tief = Infinity;
