@@ -480,9 +480,11 @@ export function RegisterIndex({ title, motif, head, noun, items, picked, onPick,
                   {/* Erst die Beschriftung, dann das Icon (Daria, 01.12.2026: „Icon immer nach Label“) */}
                   <View style={styles.wayLabel}>
                     <WayText label={w.label} name={w.name} />
-                    {w.icon}
+                    {w.icon ? <View style={styles.wayIcon}>{w.icon}</View> : null}
                   </View>
-                  <Icon name="chevron-right" size={size.icon} color={color.text.primary} />
+                  <View style={styles.wayIcon}>
+                    <Icon name="chevron-right" size={size.icon} color={color.text.primary} />
+                  </View>
                 </>
               )}
             </Pressable>
@@ -609,7 +611,10 @@ const styles = themed(() => {
   way: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 64, borderBottomWidth: 1, borderBottomColor: rule, zIndex: 0 },
   wayLabel: { flexDirection: 'row', alignItems: 'center', gap: space[12], flexShrink: 1 },
   // Beide Wörter beginnen auf einer Kante, auch wenn das Zeichen davor breiter ist
-  wayText: { ...text.bodyLarge, color: color.text.primary },
+  // Bricht die Beschriftung um, schrumpft nur sie: Icons und Pfeil behalten ihre Größe (Daria, 09.12.2026: „die Größe
+  // der Icons vereinheitlichen“; vorher drückte eine zweizeilige Beschriftung Icon und Pfeil zusammen)
+  wayText: { ...text.bodyLarge, color: color.text.primary, flexShrink: 1 },
+  wayIcon: { flexShrink: 0 },
   wayName: { fontFamily: nameFont(text.bodyLarge.fontFamily) },
 });
 });
