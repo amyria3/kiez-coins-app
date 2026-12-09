@@ -121,14 +121,18 @@ export const SHOW_SWITCH: Record<'invite' | 'hidden', string> = {
 /**
  * Satz unter Mail oder Telefon im Schaufenster, wenn die Gründer:in dieselbe Angabe auf ihrer eigenen Digitalen
  * Visitenkarte ausgeblendet hat (Fund 5, Migration 20261209001000; Maria Arkadieff, 2026-12-09). Bei „Etwas exklusiver“
- * gibt der Schalter sie angenommenen Followern frei (Migration 20261209001100).
+ * gibt der Schalter sie angenommenen Followern frei (Migration 20261209001100), bei „Konspirativ“ eingeladenen Followern
+ * (Maria Arkadieff, 2026-12-09: „Ja, wie bei Etwas exklusiver“, Migration 20261209001200).
  */
 export const COUPLED_FIELD: Record<'email' | 'phone', string> = {
   email: 'Diese E-Mail-Adresse hast Du auf Deiner Digitalen Visitenkarte ausgeblendet.',
   phone: 'Diese Telefonnummer hast Du auf Deiner Digitalen Visitenkarte ausgeblendet.',
 };
 export const COUPLED_STAYS = 'Deshalb bleibt sie auch hier ausgeblendet.';
-export const COUPLED_STAYS_FOLLOWERS = 'Deshalb bleibt sie auch hier ausgeblendet, außer für angenommene Follower des Schaufensters.';
+export const COUPLED_STAYS_FOLLOWERS: Record<'invite' | 'hidden', string> = {
+  invite: 'Deshalb bleibt sie auch hier ausgeblendet, außer für angenommene Follower des Schaufensters.',
+  hidden: 'Deshalb bleibt sie auch hier ausgeblendet, außer für eingeladene Follower des Schaufensters.',
+};
 
 /**
  * Hinweis auf der Druckbaren Visitenkarte zum QR-Code (Maria Arkadieff, 2026-12-09: „Wie Dein Teilen-Link“; Fund 3:
@@ -318,7 +322,7 @@ export const PRIVACY_FAQ: { heading: string; items: { question: string; answer: 
       {
         question: 'Wer sieht Angaben, die ich ausblende?',
         answer:
-          'Im Schaufenster sehen auf jeder Stufe nur Mitglieder der Gruppe die ausgeblendeten Angaben. Follower des Schaufensters sehen sie nicht. Auf einer Digitalen Visitenkarte sieht sie, wer den Link zur Digitalen Visitenkarte in den ersten 2 Stunden nach dem Teilen öffnet, und nur auf dem Gerät, das ihn zuerst öffnet. Ist die Digitale Visitenkarte mit einer Gruppe verbunden, sehen sie auch die Gründer:in und alle anderen Mitglieder Deiner Gruppe. Hast Du als Gründer:in E-Mail-Adresse oder Telefonnummer auf Deiner eigenen Digitalen Visitenkarte ausgeblendet, bleibt dieselbe Angabe auch im Schaufenster ausgeblendet. Bei „Etwas exklusiver“ sehen sie angenommene Follower des Schaufensters, wenn ihr Schalter an ist.',
+          'Im Schaufenster sehen auf jeder Stufe nur Mitglieder der Gruppe die ausgeblendeten Angaben. Follower des Schaufensters sehen sie nicht. Auf einer Digitalen Visitenkarte sieht sie, wer den Link zur Digitalen Visitenkarte in den ersten 2 Stunden nach dem Teilen öffnet, und nur auf dem Gerät, das ihn zuerst öffnet. Ist die Digitale Visitenkarte mit einer Gruppe verbunden, sehen sie auch die Gründer:in und alle anderen Mitglieder Deiner Gruppe. Hast Du als Gründer:in E-Mail-Adresse oder Telefonnummer auf Deiner eigenen Digitalen Visitenkarte ausgeblendet, bleibt dieselbe Angabe auch im Schaufenster ausgeblendet. Bei „Etwas exklusiver“ sehen sie angenommene Follower des Schaufensters, bei „Konspirativ“ eingeladene Follower, jeweils wenn ihr Schalter an ist.',
       },
       {
         question: 'Warum sehe ich Angaben, die ausgeblendet sind?',

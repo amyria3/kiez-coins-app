@@ -407,15 +407,16 @@ function EditShowcase() {
   const reachText = (values: boolean[]) => (values.length && !values[0] ? limitedReach : reach.contact);
   // Gekoppelt (Fund 5, Migration 20261209001000): Mail oder Telefon, die die Gründer:in auf ihrer eigenen Digitalen
   // Visitenkarte ausgeblendet hat, bleibt auch hier ausgeblendet. Bei „Etwas exklusiver“ gibt der Schalter sie
-  // angenommenen Followern frei (Maria Arkadieff, 2026-12-09, Migration 20261209001100). Nur solange das Feld den
-  // gespeicherten Wert hat, denn die Kopplung prüft die Datenbank am gespeicherten.
+  // angenommenen Followern frei (Maria Arkadieff, 2026-12-09, Migration 20261209001100), bei „Konspirativ“ eingeladenen
+  // Followern (Migration 20261209001200). Nur solange das Feld den gespeicherten Wert hat, denn die Kopplung prüft die
+  // Datenbank am gespeicherten.
   const coupled = (field: CardOnlyField): field is 'email' | 'phone' =>
     (field === 'email' || field === 'phone') && founderHidden.includes(field) && form[field].trim() === (showcase[field] ?? '').trim();
   const coupledReach = (field: CardOnlyField) => (values: boolean[]) =>
     !showcase.switches.online
       ? reach.contact
-      : showcase.visibility === 'invite' && (values[0] ?? !cardOnly.includes(field))
-        ? named(showcase.switches.karte === false ? REACH.invite : REACH.inviteCoupled)
+      : showcase.visibility !== 'public' && (values[0] ?? !cardOnly.includes(field))
+        ? named(showcase.visibility === 'hidden' ? REACH.hidden : showcase.switches.karte === false ? REACH.invite : REACH.inviteCoupled)
         : limitedReach;
   const fieldHint = (field: CardOnlyField, note?: string) => ({
     helper: (
@@ -423,7 +424,7 @@ function EditShowcase() {
         text={coupled(field) ? coupledReach(field) : reachText}
         note={
           coupled(field)
-            ? `${t(COUPLED_FIELD[field])} ${t(showcase.switches.online && showcase.visibility === 'invite' && !cardOnly.includes(field) ? COUPLED_STAYS_FOLLOWERS : COUPLED_STAYS)}`
+            ? `${t(COUPLED_FIELD[field])} ${t(showcase.switches.online && showcase.visibility !== 'public' && !cardOnly.includes(field) ? COUPLED_STAYS_FOLLOWERS[showcase.visibility] : COUPLED_STAYS)}`
             : note
         }
         reveal={focusedField === field}
