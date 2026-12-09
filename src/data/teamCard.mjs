@@ -6,6 +6,8 @@
 // und die übrigen Links kommen vom Schaufenster. Adresse: kiezcoins.de/k/<schlüssel> (Daria, 02.12.2026, X1: Die Karte
 // gehört der Person, nicht dem Schaufenster; alte Links /s/<kurzname>/<person>?k= leiten dorthin um).
 
+import { isCardShareToken } from './cardOnly.mjs';
+
 const SITE = 'https://kiezcoins.de';
 
 /** Kurzname der Person: 2 bis 20 Zeichen, Kleinbuchstaben, Ziffern, Bindestrich (wie team_cards.slug) */
@@ -51,15 +53,16 @@ export function suggestPersonSlug(name) {
 }
 
 /**
- * Adressen der Personenkarte: Ansicht, QR-Code und NFC (mit Herkunft „Karte“) und vCard. Der Schlüssel ist die Adresse
- * (Daria, 02.12.2026, X1): kiezcoins.de/k/<schlüssel>, mit oder ohne Schaufenster. 47 Zeichen mit „?via=karte“, passt
- * auf jeden NFC-Sticker.
- * @param {{ cardKey: string }} person
- * @returns {{ link: string, codeLink: string, vcf: string }}
+ * Adressen der Personenkarte: Ansicht, QR-Code und NFC (mit Herkunft „Karte“) und vCard. Die Karte ist nur über den
+ * Link zur Digitalen Visitenkarte erreichbar (Maria, 09.12.2026, Entscheidungszweig Z1): kiezcoins.de/k/<schlüssel>
+ * mit einem 24-Stunden-Schlüssel aus card_share_links. Eine Adresse ohne Schlüssel gibt es nicht; ohne gültigen
+ * Schlüssel `null`. 96 Zeichen mit „?via=karte“.
+ * @param {{ cardKey?: string | null }} person
+ * @returns {{ link: string, codeLink: string, vcf: string } | null}
  */
 export function personCardLinks(person) {
-  // Ohne Schlüssel die öffentliche Seite (V11, 02.12.2026): kiezcoins.de/karte/<kurzname>, ohne ausgeblendete Angaben
-  const base = person.cardKey ? `${SITE}/k/${encodeURIComponent(person.cardKey)}` : `${SITE}/karte/${encodeURIComponent(person.slug)}`;
+  if (!isCardShareToken(person?.cardKey)) return null;
+  const base = `${SITE}/k/${String(person.cardKey).trim().toLowerCase()}`;
   return { link: base, codeLink: `${base}?via=karte`, vcf: `${base}/kontakt.vcf` };
 }
 

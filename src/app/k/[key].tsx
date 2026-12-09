@@ -22,6 +22,8 @@ import { themed, color, space, groundStyle } from '../../theme/tokens';
  *   `schaufenster/[id]/visitenkarte`), dort stehen Folgen und der Weg zum Schaufenster.
  * - Ohne Schaufenster: nur die Person, Knöpfe Speichern, QR-Code und Teilen (cardActions `standalone`).
  * - Karte weg: Schaufenster noch da, dann dessen Karte (V9); sonst „Diese Karte gibt es nicht mehr“ (V9a).
+ * - Link abgelaufen: nur ein Hinweis. Die Karte ist ausschließlich über einen gültigen Link erreichbar (Maria,
+ *   09.12.2026, Entscheidungszweig Z1).
  */
 export default function KeyCard() {
   useLook();
@@ -60,11 +62,8 @@ export default function KeyCard() {
   if (found && 'moved' in found) {
     return <Redirect href={{ pathname: '/s/[slug]/visitenkarte', params: { slug: found.moved, ...keep } }} />;
   }
-  if (found && 'expired' in found) {
-    if (found.publicSlug) return <Redirect href={{ pathname: '/karte/[slug]', params: { slug: found.publicSlug } }} />;
-    if (found.showcaseSlug) return <Redirect href={{ pathname: '/s/[slug]/visitenkarte', params: { slug: found.showcaseSlug } }} />;
-    return <Redirect href="/" />;
-  }
+  // Abgelaufener Link: ein Hinweis, keine Weiterleitung, die etwas über die Karte verrät (Maria, 09.12.2026)
+  if (found && 'expired' in found) return frame(<Notice message={t('Dieser Link zur Digitalen Visitenkarte gilt nicht mehr. Frag die Person nach einem neuen Link.')} />);
   if (!found || 'gone' in found) return frame(<Notice message={t('Diese Karte gibt es nicht mehr.')} />);
   if (found.showcaseSlug) {
     return <Redirect href={{ pathname: '/s/[slug]/[person]', params: { slug: found.showcaseSlug, person: found.person.slug, k: key!, ...keep } }} />;

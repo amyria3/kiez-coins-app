@@ -7,8 +7,8 @@ const SUPABASE_KEY = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? 'sb_pub
 const SITE = 'https://kiezcoins.de';
 const SLUG = /^[a-z0-9][a-z0-9-]{2,39}$/;
 
-// Seit 02.12.2026 auch die Visitenkarten (/karte/<kurzname>, public_person_card_slugs, Migration 20261202000800)
-const KARTE = /^[a-z0-9-]{2,60}$/;
+// Keine Digitalen Visitenkarten: Sie sind ausschließlich über ihren Link erreichbar (Maria, 09.12.2026,
+// Entscheidungszweig Z1, Migration 20261209000300_karte_nur_per_link).
 
 async function ladeSlugs(fn = 'public_showcase_slugs', muster = SLUG) {
   try {
@@ -26,12 +26,12 @@ async function ladeSlugs(fn = 'public_showcase_slugs', muster = SLUG) {
 }
 
 export async function GET() {
-  const [schaufenster, karten] = await Promise.all([ladeSlugs(), ladeSlugs('public_person_card_slugs', KARTE)]);
+  const schaufenster = await ladeSlugs();
   const zeile = (pfad) => (r) => {
     const lastmod = r.lastmod ? `<lastmod>${new Date(r.lastmod).toISOString()}</lastmod>` : '';
     return `  <url><loc>${SITE}/${pfad}/${r.slug}</loc>${lastmod}</url>`;
   };
-  const eintraege = [...schaufenster.map(zeile('s')), ...karten.map(zeile('karte'))].join('\n');
+  const eintraege = schaufenster.map(zeile('s')).join('\n');
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${eintraege}

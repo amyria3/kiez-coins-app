@@ -31,13 +31,23 @@ describe('Visitenkarte pro Person', () => {
     assert.ok(!isPersonSlug('a'.repeat(21)));
   });
 
-  it('baut die Adressen aus dem Schlüssel', () => {
-    const l = personCardLinks({ cardKey: KEY });
-    assert.equal(l.link, `https://kiezcoins.de/k/${KEY}`);
-    assert.equal(l.codeLink, `https://kiezcoins.de/k/${KEY}?via=karte`);
-    assert.equal(l.vcf, `https://kiezcoins.de/k/${KEY}/kontakt.vcf`);
-    // Passt auf einen NFC-Sticker NTAG213 (144 Byte) und bleibt ein kleiner QR-Code
-    assert.ok(l.codeLink.length <= 60);
+  it('baut die Adressen nur aus dem 24-Stunden-Schlüssel', () => {
+    const l = personCardLinks({ cardKey: SHARE_TOKEN });
+    assert.ok(l);
+    assert.equal(l.link, `https://kiezcoins.de/k/${SHARE_TOKEN}`);
+    assert.equal(l.codeLink, `https://kiezcoins.de/k/${SHARE_TOKEN}?via=karte`);
+    assert.equal(l.vcf, `https://kiezcoins.de/k/${SHARE_TOKEN}/kontakt.vcf`);
+    // Passt auf einen NFC-Sticker NTAG213 (144 Byte)
+    assert.ok(l.codeLink.length <= 144);
+  });
+
+  it('gibt ohne Link zur Digitalen Visitenkarte keine Adresse heraus (nur per Link, 09.12.2026)', () => {
+    assert.equal(personCardLinks({ cardKey: '' }), null);
+    assert.equal(personCardLinks({ cardKey: KEY }), null);
+    assert.equal(personCardLinks({ cardKey: undefined }), null);
+    const v = showcaseVcard({ name: 'Mia Muster', slug: '', standalone: true, person: { slug: 'mia', cardKey: '', name: 'Mia Muster', links: [] } });
+    assert.ok(!v.includes('/karte/'));
+    assert.ok(!v.includes('item1.URL'));
   });
 
   it('nimmt Kontakt der Person, sonst den des Schaufensters', () => {
@@ -87,7 +97,7 @@ describe('Visitenkarte pro Person', () => {
         slug: 'lindenhof',
         email: 'hallo@lindenhof.example',
         links: ['https://lindenhof.example'],
-        person: { slug: 'mia', cardKey: KEY, name: 'Mia Muster', role: 'Inhaberin', email: 'mia@lindenhof.example', links: [] },
+        person: { slug: 'mia', cardKey: SHARE_TOKEN, name: 'Mia Muster', role: 'Inhaberin', email: 'mia@lindenhof.example', links: [] },
       },
       {},
       new Date('2026-12-01T10:00:00Z'),
@@ -99,14 +109,14 @@ describe('Visitenkarte pro Person', () => {
     assert.match(v, /mia@lindenhof\.example/);
     assert.ok(!v.includes('hallo@lindenhof.example'));
     assert.ok(!v.includes('X-ABShowAs'));
-    assert.ok(v.replace(/\r\n /g, '').includes(`https://kiezcoins.de/k/${KEY}`));
+    assert.ok(v.replace(/\r\n /g, '').includes(`https://kiezcoins.de/k/${SHARE_TOKEN}`));
   });
 
   it('Karte ohne Schaufenster: ohne Firma in der vCard, nur Speichern, QR-Code und Teilen', async () => {
     const { cardActions } = await import('../src/data/cardActions.mjs');
-    const v = showcaseVcard({ name: 'Mia Muster', slug: '', standalone: true, person: { slug: 'k-x', cardKey: KEY, name: 'Mia Muster', links: [] } });
+    const v = showcaseVcard({ name: 'Mia Muster', slug: '', standalone: true, person: { slug: 'k-x', cardKey: SHARE_TOKEN, name: 'Mia Muster', links: [] } });
     assert.ok(!/\r\nORG:/.test(v));
-    assert.ok(v.includes(`https://kiezcoins.de/k/${KEY}`));
+    assert.ok(v.replace(/\r\n /g, '').includes(`https://kiezcoins.de/k/${SHARE_TOKEN}`));
     assert.deepEqual(cardActions({ viewer: 'guest', origin: 'link', standalone: true }).map((a) => a.id), ['saveContact', 'qr', 'share']);
   });
 });
