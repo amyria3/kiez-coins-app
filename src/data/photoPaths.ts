@@ -24,3 +24,17 @@ export const otherPhotoName = (path: string) => {
   const [folder, file = ''] = path.split('/');
   return `${folder}/${isPrivatePath(path) ? file.slice(PRIVATE_MARK.length) : PRIVATE_MARK + file}`;
 };
+
+/** Bilder eines Schaufensters: Logo, Titelbild, Bild eines Termins */
+export type ShowcasePhoto = 'logo' | 'cover' | 'event';
+
+/**
+ * Liegt dieses Bild eines Schaufensters im privaten Speicher? (Daria, 09.12.2026: Fotos konspirativer Gruppen dürfen
+ * nirgends abrufbar sein.) Der öffentliche Speicher gibt jede Datei an alle heraus, die ihre Adresse kennen; also darf
+ * dort nur liegen, was die Stufe allen zeigt. „Demokratisch“: alles öffentlich. „Etwas exklusiver“: Das Logo bleibt
+ * öffentlich, weil alle in KiezCoins Name, Logo und Kurztext sehen und der Link zur Digitalen Visitenkarte es ohne
+ * Anmeldung zeigt; Titelbild und Terminbilder sehen nur Mitglieder der Gruppe und angenommene Follower des
+ * Schaufensters. „Konspirativ“: alles privat.
+ */
+export const isPrivateShowcasePhoto = (visibility: string, kind: ShowcasePhoto) =>
+  kind === 'logo' ? visibility === 'hidden' : visibility !== 'public';

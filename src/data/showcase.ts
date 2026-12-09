@@ -14,7 +14,7 @@ import { personCardLinks } from './teamCard.mjs';
 import { localDate } from './reminders';
 import { useExtrasShown } from './features';
 import { useFeature } from './unlock';
-import { errorText, photoUrl, uploadPhoto } from './remote';
+import { errorText, isPrivateShowcasePhoto, photoUrl, showcaseVisibilityOf, signPhotos, syncShowcasePhotos, uploadPhoto } from './remote';
 import { useStore } from './store';
 import { t } from './texts';
 import type { ImageSource } from './types';
@@ -232,6 +232,9 @@ type Private = {
   card_key?: string;
 } | null;
 
+/** Links für Logo und Titelbild im privaten Speicher holen, bevor `toShowcase` sie braucht (`isPrivateShowcasePhoto`) */
+const signShowcaseRows = (rows: Pick<Row, 'logo_path' | 'cover_path'>[]) => signPhotos(rows.flatMap((r) => [r.logo_path, r.cover_path]));
+
 const toShowcase = (r: Row): Showcase => ({
   id: r.id,
   groupId: r.group_id,
@@ -390,6 +393,10 @@ export async function setShowcaseVisibility(s: Showcase, visibility: Visibility,
     }
     throw new Error(errorText(error));
   }
+  // Bilder in den Speicher, den die neue Stufe verlangt. Scheitert das, bleibt die Stufe gespeichert; beim nächsten
+  // Öffnen durch die Gründer:in versucht loadShowcase es wieder.
+  const { data: auth } = await supabase.auth.getUser();
+  if (auth.user) await syncShowcasePhotos(s.id, auth.user.id).catch((e) => console.warn('Bilder des Schaufensters nicht umgezogen', e));
   if (visibility === 'public') notifySearchEngines(s.slug);
 }
 
@@ -597,6 +604,7 @@ export async function showcaseOfGroup(groupId: string): Promise<Showcase | undef
   const { data, error } = await supabase.from('showcases').select(COLUMNS).eq('group_id', groupId).maybeSingle();
   if (error) throw error;
   if (!data) return undefined;
+  await signShowcaseRows([data as Row]);
   const showcase = toShowcase(data as Row);
   [showcase.switches] = await Promise.all([showcaseSwitches(showcase.id), loadDetails(showcase)]);
   return showcase;
@@ -704,6 +712,7 @@ export function privateCardLinks(s: Pick<Showcase, 'slug' | 'person'>, token: st
 export async function loadShowcase(id: string, userId: string): Promise<{ showcase: Showcase; access: ShowcaseAccess } | null> {
   const { data, error } = await supabase.from('showcases').select(COLUMNS).eq('id', id).maybeSingle();
   if (error || !data) return null;
+  await signShowcaseRows([data as Row]);
   const showcase = toShowcase(data as Row);
   await loadPrivate(showcase);
   showcase.switches = await showcaseSwitches(id);
@@ -719,6 +728,8 @@ export async function loadShowcase(id: string, userId: string): Promise<{ showca
   ]);
   const m = member.data as { role: string; can_post_showcase: boolean } | null;
   const founder = (group.data as { founder_id: string } | null)?.founder_id === userId;
+  // Ältere Bilder liegen womöglich noch im falschen Speicher; nur die Gründer:in darf die Pfade ändern
+  if (founder) void syncShowcasePhotos(id, userId).catch((e) => console.warn('Bilder des Schaufensters nicht umgezogen', e));
   // „Auf Anfrage“ (Daria, 2026-12-01): ohne Zugang keine Angaben. Die Datenbank gibt sie dann gar nicht heraus; das
   // hier gilt, solange Migration 20261201000300 fehlt und die App die Spalten noch direkt liest.
   if (see.data !== true) Object.assign(showcase, { services: undefined, links: [], openingHours: undefined, imprint: undefined, terms: undefined, bookingUrl: undefined, paymentLinks: [] });
@@ -866,9 +877,11 @@ export async function updateShowcase(id: string, userId: string, input: Showcase
   if (input.slug !== undefined) fields.slug = input.slug.trim().toLowerCase();
   if (input.seoTitle !== undefined) fields.seo_title = nullIfEmpty(input.seoTitle);
   if (input.seoDescription !== undefined) fields.seo_description = nullIfEmpty(input.seoDescription);
+  // Gleich in den Speicher, den die Stufe verlangt (isPrivateShowcasePhoto, Daria, 09.12.2026)
+  const level = isLocal(input.logo ?? undefined) || isLocal(input.cover) ? (input.visibility ?? (await showcaseVisibilityOf(id))) : 'hidden';
   if (input.logo === null) fields.logo_path = null;
-  else if (isLocal(input.logo)) fields.logo_path = await uploadPhoto(userId, input.logo!);
-  if (isLocal(input.cover)) fields.cover_path = await uploadPhoto(userId, input.cover!);
+  else if (isLocal(input.logo)) fields.logo_path = await uploadPhoto(userId, input.logo!, isPrivateShowcasePhoto(level, 'logo'));
+  if (isLocal(input.cover)) fields.cover_path = await uploadPhoto(userId, input.cover!, isPrivateShowcasePhoto(level, 'cover'));
   const { error } = await supabase.from('showcases').update(fields).eq('id', id);
   if (error) throw new Error(slugError(error) ?? error.message);
 }
@@ -976,12 +989,16 @@ export async function loadEntries(showcaseId: string, userId: string, all = fals
     created_at: string;
     likes?: number;
   }[];
-  const { data: saves } = eventRows.length
-    ? await supabase.from('event_saves').select('event_id').eq('user_id', userId).in('event_id', eventRows.map((e) => e.id))
-    : { data: [] };
+  const postRows = (posts.data ?? []) as { id: string; title: string; body: string; type: string; image_path: string | null; created_at: string }[];
+  const [{ data: saves }] = await Promise.all([
+    eventRows.length
+      ? supabase.from('event_saves').select('event_id').eq('user_id', userId).in('event_id', eventRows.map((e) => e.id))
+      : Promise.resolve({ data: [] }),
+    signPhotos([...postRows.map((p) => p.image_path), ...eventRows.map((e) => e.image_path)]),
+  ]);
   const saved = new Set(((saves ?? []) as { event_id: string }[]).map((s) => s.event_id));
   const entries: ShowcaseEntry[] = [
-    ...((posts.data ?? []) as { id: string; title: string; body: string; type: string; image_path: string | null; created_at: string }[]).map(
+    ...postRows.map(
       (p): ShowcaseEntry => ({
         kind: 'post',
         post: { id: p.id, title: p.title, body: p.body, type: p.type, image: photoUrl(p.image_path), createdAt: p.created_at },
@@ -1014,7 +1031,9 @@ export type EventInput = { title: string; body?: string; image?: ImageSource; st
 
 /** Legt den Termin an und gibt seine Kennung zurück (fürs Weiterposten, 2026-11-18) */
 export async function createEvent(showcaseId: string, userId: string, input: EventInput): Promise<string> {
-  const image_path = isLocal(input.image) ? await uploadPhoto(userId, input.image!) : null;
+  const image_path = isLocal(input.image)
+    ? await uploadPhoto(userId, input.image!, isPrivateShowcasePhoto(await showcaseVisibilityOf(showcaseId), 'event'))
+    : null;
   const { data, error } = await supabase.from('showcase_events').insert({
     showcase_id: showcaseId,
     title: input.title.trim(),
@@ -1033,6 +1052,7 @@ export async function loadEvent(id: string): Promise<{ showcaseId: string; title
   const { data } = await supabase.from('showcase_events').select('showcase_id, title, body, image_path, starts_at, ends_at, location').eq('id', id).maybeSingle();
   if (!data) return null;
   const e = data as { showcase_id: string; title: string; body: string | null; image_path: string | null; starts_at: string; ends_at: string | null; location: string | null };
+  await signPhotos([e.image_path]);
   return {
     showcaseId: e.showcase_id,
     title: e.title,
@@ -1053,7 +1073,11 @@ export async function updateEvent(id: string, userId: string, input: EventInput)
     ends_at: input.endsAt ? input.endsAt.toISOString() : null,
     location: input.location?.trim() || null,
   };
-  if (isLocal(input.image)) patch.image_path = await uploadPhoto(userId, input.image!);
+  if (isLocal(input.image)) {
+    const { data } = await supabase.from('showcase_events').select('showcase_id').eq('id', id).maybeSingle();
+    const level = data ? await showcaseVisibilityOf((data as { showcase_id: string }).showcase_id) : 'hidden';
+    patch.image_path = await uploadPhoto(userId, input.image!, isPrivateShowcasePhoto(level, 'event'));
+  }
   const { error } = await supabase.from('showcase_events').update(patch).eq('id', id);
   if (error) throw new Error(error.message);
 }
@@ -1112,6 +1136,7 @@ export async function savedEvents(userId: string): Promise<(ShowcaseEvent & { sh
   if (error || !data) return [];
   const since = new Date();
   since.setHours(0, 0, 0, 0);
+  await signPhotos((data as unknown as { event: Record<string, unknown> | null }[]).map((r) => r.event?.image_path as string | null));
   return (data as unknown as { event: Record<string, unknown> | null }[])
     .map((r) => r.event)
     .filter((e): e is Record<string, unknown> => !!e && new Date(e.starts_at as string) >= since)
@@ -1244,6 +1269,7 @@ export async function myShowcases(userId: string): Promise<Showcase[]> {
   if (!ids.length) return [];
   const { data } = await supabase.from('showcases').select(COLUMNS).in('group_id', ids).order('created_at');
   const founded = new Set(((members ?? []) as { group_id: string; role: string }[]).filter((m) => m.role === 'founder').map((m) => m.group_id));
+  await signShowcaseRows((data ?? []) as unknown as Row[]);
   const list = ((data ?? []) as unknown as Row[]).map((r) => ({ ...toShowcase(r), founder: founded.has(r.group_id) }));
   await Promise.all(list.flatMap((s) => [loadPrivate(s), loadDetails(s), showcaseSwitches(s.id).then((sw) => (s.switches = sw))]));
   return list;
@@ -1293,6 +1319,7 @@ export async function searchShowcases(query: string): Promise<ShowcaseHit[]> {
   if (q.length < SEARCH_MIN) return [];
   const { data, error } = await supabase.rpc('schaufenster_suche', { p_query: q, p_limit: 50 });
   if (error) throw error;
+  await signPhotos(((data ?? []) as HitRow[]).map((r) => r.logo_path));
   return ((data ?? []) as HitRow[]).map(toHit);
 }
 

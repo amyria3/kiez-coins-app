@@ -1,10 +1,10 @@
 import { supabase } from '../../lib/supabase';
 
 import type { ImageSource } from '../types';
-import { bucketOf, isPrivatePath, newPhotoPath, otherPhotoName, PHOTO_BUCKET, PRIVATE_BUCKET } from '../photoPaths';
+import { bucketOf, isPrivatePath, isPrivateShowcasePhoto, newPhotoPath, otherPhotoName, PHOTO_BUCKET, PRIVATE_BUCKET } from '../photoPaths';
 import type { ChallengeRow } from './rows';
 
-export { bucketOf, isPrivateAudience, isPrivatePath, newPhotoPath, PRIVATE_BUCKET } from '../photoPaths';
+export { bucketOf, isPrivateAudience, isPrivatePath, isPrivateShowcasePhoto, newPhotoPath, PRIVATE_BUCKET } from '../photoPaths';
 
 // ---------------------------------------------------------------------------
 // Zwei Speicher für Fotos (Migration 20261116000100_private_fotos)
@@ -59,6 +59,8 @@ export const challengePhotoPaths = (row: Partial<ChallengeRow>) => [
   row.report_photo_path,
   ...(row.extra_image_paths ?? []),
   ...(row.comments ?? []).map((c) => c.image_path),
+  // Logo eines konspirativen Schaufensters liegt privat (isPrivateShowcasePhoto)
+  row.showcase?.logo_path,
 ];
 
 export const signChallengePhotos = (rows: Partial<ChallengeRow>[]) => signPhotos(rows.flatMap(challengePhotoPaths));
@@ -131,4 +133,56 @@ export async function syncChallengePhotos(id: string, userId: string, fresh = fa
     if (rpcError) throw rpcError;
   }
   await removePhotos(moving).catch((e) => console.warn('Alte Fotos nicht gelöscht', e));
+}
+
+/** Stufe eines Schaufensters, für den richtigen Speicher beim Hochladen. Ohne Antwort gilt die strengste. */
+export async function showcaseVisibilityOf(id: string): Promise<string> {
+  const { data } = await supabase.from('showcases').select('visibility').eq('id', id).maybeSingle();
+  return (data as { visibility?: string } | null)?.visibility ?? 'hidden';
+}
+
+/**
+ * Bilder eines Schaufensters in den Speicher bringen, den seine Stufe verlangt (`isPrivateShowcasePhoto`, Daria,
+ * 09.12.2026). Nach jedem Wechsel der Stufe und beim Öffnen durch die Gründer:in, so ziehen auch ältere Bilder um.
+ * Jedes Bild bekommt dabei einen neuen Namen, damit eine schon verschickte Adresse nicht wieder gültig wird, wenn das
+ * Schaufenster später zurück auf „Demokratisch“ geht. Ablauf wie bei Posts: kopieren, Pfade umstellen, alte Dateien
+ * löschen. Bilder aus dem Ordner einer anderen Person kann nur sie löschen; die Kopie liegt im eigenen Ordner, das
+ * Original entfernt die tägliche Funktion `fotos-aufraeumen`, sobald nichts mehr darauf zeigt. Die eigene Digitale
+ * Visitenkarte, die das Logo als Foto nutzt, zieht mit.
+ */
+export async function syncShowcasePhotos(showcaseId: string, userId: string): Promise<void> {
+  const [{ data: s }, { data: events }] = await Promise.all([
+    supabase.from('showcases').select('visibility, logo_path, cover_path').eq('id', showcaseId).maybeSingle(),
+    supabase.from('showcase_events').select('id, image_path').eq('showcase_id', showcaseId).not('image_path', 'is', null),
+  ]);
+  if (!s) return;
+  const row = s as { visibility: string; logo_path: string | null; cover_path: string | null };
+  const wrong = (path: string | null, kind: 'logo' | 'cover' | 'event'): path is string =>
+    !!path && isPrivatePath(path) !== isPrivateShowcasePhoto(row.visibility, kind);
+  const moves = new Map<string, string>();
+  const target = (path: string, kind: 'logo' | 'cover' | 'event') => {
+    if (!moves.has(path)) moves.set(path, newPhotoPath(userId, isPrivateShowcasePhoto(row.visibility, kind)));
+    return moves.get(path)!;
+  };
+  const patch: Record<string, string> = {};
+  if (wrong(row.logo_path, 'logo')) patch.logo_path = target(row.logo_path, 'logo');
+  if (wrong(row.cover_path, 'cover')) patch.cover_path = target(row.cover_path, 'cover');
+  const eventMoves = ((events ?? []) as { id: string; image_path: string | null }[])
+    .filter((e) => wrong(e.image_path, 'event'))
+    .map((e) => ({ id: e.id, path: target(e.image_path!, 'event') }));
+  if (!moves.size) return;
+  for (const [from, to] of moves) await copyPhoto(from, to);
+  if (Object.keys(patch).length) {
+    const { error } = await supabase.from('showcases').update(patch).eq('id', showcaseId);
+    if (error) throw error;
+  }
+  for (const e of eventMoves) {
+    const { error } = await supabase.from('showcase_events').update({ image_path: e.path }).eq('id', e.id);
+    if (error) throw error;
+  }
+  if (patch.logo_path && row.logo_path) {
+    await supabase.from('team_cards').update({ photo_path: patch.logo_path }).eq('user_id', userId).eq('photo_path', row.logo_path);
+  }
+  const own = [...moves.keys()].filter((p) => p.startsWith(`${userId}/`));
+  if (own.length) await removePhotos(own).catch((e) => console.warn('Alte Bilder des Schaufensters nicht gelöscht', e));
 }

@@ -1,6 +1,6 @@
 import { supabase } from '../lib/supabase';
 import { cleanCardKey } from './cardOnly.mjs';
-import { errorText, photoUrl, uploadPhoto } from './remote';
+import { errorText, photoUrl, signPhotos, uploadPhoto } from './remote';
 import { ALL_ON, type Showcase, type TeamCardPerson } from './showcase';
 import type { ImageSource } from './types';
 
@@ -41,6 +41,12 @@ const OWN_COLUMNS = `${COLUMNS}, group_id`;
 const OWN_HIDDEN = `${OWN_COLUMNS}, hidden, hidden_links`;
 // Für die Gruppe freigegeben (Migration 20261207000800); fehlt sie, liest die App ohne
 const OWN_GROUP = `${OWN_HIDDEN}, group_shown`;
+
+/** Karten zu einem konspirativen Schaufenster tragen dessen Logo aus dem privaten Speicher (syncShowcasePhotos) */
+async function toPeople(rows: Row[]): Promise<TeamCardPerson[]> {
+  await signPhotos(rows.map((r) => r.photo_path));
+  return rows.map(toPerson);
+}
 
 function toPerson(r: Row): TeamCardPerson {
   return {
@@ -125,7 +131,7 @@ export async function loadMyCards(userId: string): Promise<TeamCardPerson[] | un
   if (error) ({ data, error } = await read(OWN_HIDDEN));
   if (error) ({ data, error } = await read(OWN_COLUMNS));
   if (error || !data) return undefined;
-  return (data as unknown as Row[]).map(toPerson);
+  return toPeople(data as unknown as Row[]);
 }
 
 /** Eine eigene Karte. null: keine (gelöscht oder fremd); undefined: nicht ladbar */
@@ -135,7 +141,7 @@ export async function loadMyCard(cardId: string, userId: string): Promise<TeamCa
   if (error) ({ data, error } = await read(OWN_HIDDEN));
   if (error) ({ data, error } = await read(OWN_COLUMNS));
   if (error) return undefined;
-  return data ? toPerson(data as unknown as Row) : null;
+  return data ? (await toPeople([data as unknown as Row]))[0] : null;
 }
 
 /** Eigene Karte bei diesem Schaufenster. null: keine; undefined: nicht ladbar (z. B. Migration fehlt). */
@@ -144,7 +150,7 @@ export async function loadOwnTeamCard(showcaseId: string, userId: string): Promi
   let { data, error } = await read(COLUMNS);
   if (error) ({ data, error } = await read(BASE_COLUMNS));
   if (error) return undefined;
-  return data ? toPerson(data as unknown as Row) : null;
+  return data ? (await toPeople([data as unknown as Row]))[0] : null;
 }
 
 /** Alle Karten des Teams, nur für die Gründer:in (die Datenbank zeigt sonst nur die eigene) */
@@ -153,7 +159,7 @@ export async function loadTeamCards(showcaseId: string): Promise<TeamCardPerson[
   let { data, error } = await read(COLUMNS);
   if (error) ({ data, error } = await read(BASE_COLUMNS));
   if (error || !data) return [];
-  return (data as unknown as Row[]).map(toPerson);
+  return toPeople(data as unknown as Row[]);
 }
 
 export type TeamCardInput = {
