@@ -24,6 +24,7 @@ import {
   type ProfileExtras,
 } from '../../../data/remote';
 import { useStore } from '../../../data/store';
+import { loadMemberCards, type MemberCard } from '../../../data/teamCards';
 import { themed, color, space, text } from '../../../theme/tokens';
 import { t, tAbout } from '../../../data/texts';
 import { useGoBack } from '../../../lib/goBack';
@@ -33,7 +34,8 @@ import { feedHref } from '../../../lib/feedLink';
 
 /**
  * Route `user/[id]` (Push). Einfache Ansicht einer anderen Person: Foto, Name, Kiez, Lob.
- * Von hier aus: Lob zollen, melden, blockieren. Erreichbar über AuthorRow und Kommentare.
+ * Von hier aus: Lob zollen, melden, blockieren. Erreichbar über AuthorRow und Kommentare. Mitglieder derselben Gruppe
+ * öffnen hier die Digitale Visitenkarte der Person, wenn es eine zu dieser Gruppe gibt (Maria, 09.12.2026).
  * `challengeId` gibt die Challenge an die Meldung weiter.
  */
 export default function UserProfile() {
@@ -56,12 +58,17 @@ export default function UserProfile() {
   );
   const [friend, setFriend] = useState<FriendState | null>(mode === 'demo' ? 'none' : null);
   const [friendBusy, setFriendBusy] = useState(false);
+  // Digitale Visitenkarten der Person zu Gruppen, in denen Du auch Mitglied bist (group_member_cards)
+  const [cards, setCards] = useState<MemberCard[]>([]);
 
   useEffect(() => {
     if (mode !== 'live' || !params.id || !currentUserId) return;
     loadPraise(params.id, currentUserId).then(setPraiseState, () => setPraiseState(null));
     loadProfileExtras(params.id).then(setExtras);
-    if (params.id !== currentUserId) loadFriendState(currentUserId, params.id).then(setFriend);
+    if (params.id !== currentUserId) {
+      loadFriendState(currentUserId, params.id).then(setFriend);
+      loadMemberCards(params.id).then(setCards, () => setCards([]));
+    }
   }, [mode, params.id, currentUserId]);
 
   if (!user) {
@@ -235,6 +242,16 @@ export default function UserProfile() {
                 onPress={togglePraise}
               />
             ) : null}
+            {/* Mehrere Karten (je gemeinsame Gruppe eine): der Name der Gruppe unterscheidet sie */}
+            {cards.map((c) => (
+              <Button
+                key={c.person.id}
+                label={cards.length > 1 ? t('Digitale Visitenkarte zu {group}', { group: c.groupName }) : 'Digitale Visitenkarte'}
+                variant="secondary"
+                icon="business-card"
+                onPress={() => router.push({ pathname: '/user/[id]/visitenkarte', params: { id: user.id, karte: c.person.id } })}
+              />
+            ))}
           </View>
           <View style={styles.list}>
             <NavRow label="Community-Regeln" onPress={() => router.push('/legal/regeln')} />

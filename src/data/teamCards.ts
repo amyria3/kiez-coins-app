@@ -68,8 +68,9 @@ function toPerson(r: Row): TeamCardPerson {
 }
 
 /**
- * Karte ohne Schaufenster (Daria, 02.12.2026, V2): Karte, Knöpfe und vCard sind für ein Schaufenster gebaut. Diese
- * Hülle trägt nur die Person; leere Angaben des Schaufensters fallen auf der Karte ohnehin weg.
+ * Karte ohne Schaufenster: Karte, Knöpfe und vCard sind für ein Schaufenster gebaut. Diese Hülle trägt nur die Person;
+ * leere Angaben des Schaufensters fallen auf der Karte ohnehin weg. Erreichbar ist sie nur über ihren Link
+ * (Entscheidungszweig Z1, Maria, 09.12.2026) und für Mitglieder der Gruppe im Profil der Person (loadMemberCards).
  */
 export function personShell(person: TeamCardPerson): Showcase {
   return {
@@ -161,9 +162,9 @@ export type MemberCard = { person: TeamCardPerson; groupName: string; showcaseNa
 
 /**
  * Karten einer anderen Person für Mitglieder derselben Gruppe, nur angemeldet (Maria, 09.12.2026: Knopf im Profil der
- * Person, group_member_cards, Migration 20261209000500). Die Datenbank gibt Mail und Telefon nur mit dem Schalter
- * „Sichtbar für Mitglieder der Gruppe ‹Name›“ heraus und ausgeblendete Links nie; was ankommt, steht auf der Karte.
- * Ohne Migration oder ohne gemeinsame Gruppe: keine.
+ * Person, Route `user/[id]/visitenkarte`; group_member_cards, Migration 20261209000500). Mitglieder der Gruppe sehen die
+ * Karte ganz, auch Ausgeblendetes, ohne Schalter (Maria, 09.12.2026, 19:32). Zu einer konspirativen Gruppe oder einem
+ * konspirativen Schaufenster und ausgeschaltete Karten: keine. Ohne gemeinsame Gruppe: keine.
  */
 export async function loadMemberCards(userId: string): Promise<MemberCard[]> {
   const { data, error } = await supabase.rpc('group_member_cards', { p_user: userId });
