@@ -2149,5 +2149,11 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "«{title}» зникає з вітрини та у всіх, хто його зберіг.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "«{want}» зникає зі списку і вважається скасованим.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "«{want}» зникає зі списку. У календарі він залишається позначеним як виконаний.",
-  "• Liste": "• Список"
+  "• Liste": "• Список",
+  "Diese E-Mail-Adresse ist in der Digitalen Visitenkarte und hier im Schaufenster ausgeblendet": "Ця адреса електронної пошти прихована на цифровій візитці й тут, у вітрині",
+  "Diese E-Mail-Adresse ist in der Digitalen Visitenkarte und hier im Schaufenster ausgeblendet, außer für angenommene Follower des Schaufensters {name}": "Ця адреса електронної пошти прихована на цифровій візитці й тут, у вітрині, окрім як для затверджених підписників вітрини {name}",
+  "Diese E-Mail-Adresse ist in der Digitalen Visitenkarte und hier im Schaufenster ausgeblendet, außer für eingeladene Follower des Schaufensters {name}": "Ця адреса електронної пошти прихована на цифровій візитці й тут, у вітрині, окрім як для запрошених підписників вітрини {name}",
+  "Diese Telefonnummer ist in der Digitalen Visitenkarte und hier im Schaufenster ausgeblendet": "Цей номер телефону прихований на цифровій візитці й тут, у вітрині",
+  "Diese Telefonnummer ist in der Digitalen Visitenkarte und hier im Schaufenster ausgeblendet, außer für angenommene Follower des Schaufensters {name}": "Цей номер телефону прихований на цифровій візитці й тут, у вітрині, окрім як для затверджених підписників вітрини {name}",
+  "Diese Telefonnummer ist in der Digitalen Visitenkarte und hier im Schaufenster ausgeblendet, außer für eingeladene Follower des Schaufensters {name}": "Цей номер телефону прихований на цифровій візитці й тут, у вітрині, окрім як для запрошених підписників вітрини {name}"
 }

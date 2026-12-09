@@ -93,10 +93,6 @@ export const REACH = {
   /** „Etwas exklusiver“ mit Digitaler Visitenkarte, nicht ausgeblendet: Auch wer den Link zur Karte hat, sieht es, auf
    * jedem Gerät und dauerhaft (Maria Arkadieff, 2026-12-09: „nur bei An die vollständige Liste“) */
   inviteCard: 'Sichtbar für angenommene Follower des Schaufensters, Mitglieder der Gruppe {name} und alle, die den Link zur Digitalen Visitenkarte oder ihren QR-Code öffnen',
-  /** „Etwas exklusiver“ mit Digitaler Visitenkarte: Mail oder Telefon, die die Gründer:in auf ihrer eigenen Digitalen
-   * Visitenkarte ausgeblendet hat, Schalter an. Angenommene Follower sehen sie, der Link zur Digitalen Visitenkarte nur
-   * wie Ausgeblendetes (Maria Arkadieff, 2026-12-09, Migration 20261209001100) */
-  inviteCoupled: 'Sichtbar für angenommene Follower des Schaufensters, Mitglieder der Gruppe {name} und in den ersten 2 Std. auf dem Gerät, das den Link zur Digitalen Visitenkarte zuerst öffnet',
   /** „Konspirativ“, nicht ausgeblendet (S4; Daria, 07.12.2026: „Mitglieder der Gruppe und eingeladene Follower des Schaufensters“) */
   hidden: 'Sichtbar für Mitglieder der Gruppe {name} und eingeladene Follower des Schaufensters',
 } as const;
@@ -119,19 +115,26 @@ export const SHOW_SWITCH: Record<'invite' | 'hidden', string> = {
 };
 
 /**
- * Satz unter Mail oder Telefon im Schaufenster, wenn die Gründer:in dieselbe Angabe auf ihrer eigenen Digitalen
- * Visitenkarte ausgeblendet hat (Fund 5, Migration 20261209001000; Maria Arkadieff, 2026-12-09). Bei „Etwas exklusiver“
- * gibt der Schalter sie angenommenen Followern frei (Migration 20261209001100), bei „Konspirativ“ eingeladenen Followern
- * (Maria Arkadieff, 2026-12-09: „Ja, wie bei Etwas exklusiver“, Migration 20261209001200).
+ * Zeile unter Mail oder Telefon im Schaufenster, wenn die Gründer:in dieselbe Angabe auf ihrer eigenen Digitalen
+ * Visitenkarte ausgeblendet hat (Fund 5, Migration 20261209001000). Sie steht statt „Sichtbar für …“, mit „ändern“
+ * dahinter (Maria Arkadieff, 2026-12-09: „Diese Telefonnummer in der digitalen Visitenkarte und hier im Schaufenster
+ * ausgeblendet, außer für angenommene Follower des Schaufensters Auentee. ändern“). Bei „Etwas exklusiver“ und
+ * „Konspirativ“ nennt sie die Follower, wenn der Schalter sie freigibt (Migrationen 20261209001100 und 20261209001200).
+ * {name} ist der Name des Schaufensters. Ohne Punkt am Ende, „ändern“ und „So lassen“ setzt PrivacyOption dahinter.
  */
 export const COUPLED_FIELD: Record<'email' | 'phone', string> = {
-  email: 'Diese E-Mail-Adresse hast Du auf Deiner Digitalen Visitenkarte ausgeblendet.',
-  phone: 'Diese Telefonnummer hast Du auf Deiner Digitalen Visitenkarte ausgeblendet.',
+  email: 'Diese E-Mail-Adresse ist in der Digitalen Visitenkarte und hier im Schaufenster ausgeblendet',
+  phone: 'Diese Telefonnummer ist in der Digitalen Visitenkarte und hier im Schaufenster ausgeblendet',
 };
-export const COUPLED_STAYS = 'Deshalb bleibt sie auch hier ausgeblendet.';
-export const COUPLED_STAYS_FOLLOWERS: Record<'invite' | 'hidden', string> = {
-  invite: 'Deshalb bleibt sie auch hier ausgeblendet, außer für angenommene Follower des Schaufensters.',
-  hidden: 'Deshalb bleibt sie auch hier ausgeblendet, außer für eingeladene Follower des Schaufensters.',
+export const COUPLED_FIELD_FOLLOWERS: Record<'invite' | 'hidden', Record<'email' | 'phone', string>> = {
+  invite: {
+    email: 'Diese E-Mail-Adresse ist in der Digitalen Visitenkarte und hier im Schaufenster ausgeblendet, außer für angenommene Follower des Schaufensters {name}',
+    phone: 'Diese Telefonnummer ist in der Digitalen Visitenkarte und hier im Schaufenster ausgeblendet, außer für angenommene Follower des Schaufensters {name}',
+  },
+  hidden: {
+    email: 'Diese E-Mail-Adresse ist in der Digitalen Visitenkarte und hier im Schaufenster ausgeblendet, außer für eingeladene Follower des Schaufensters {name}',
+    phone: 'Diese Telefonnummer ist in der Digitalen Visitenkarte und hier im Schaufenster ausgeblendet, außer für eingeladene Follower des Schaufensters {name}',
+  },
 };
 
 /**

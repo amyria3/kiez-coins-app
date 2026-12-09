@@ -2148,5 +2148,11 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "« {title} » disparaît de la vitrine et chez tous ceux qui l'ont enregistré.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "« {want} » disparaît de la liste et est considéré comme annulé.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "« {want} » disparaît de la liste. Dans le calendrier, il reste marqué comme terminé.",
-  "• Liste": "• Liste"
+  "• Liste": "• Liste",
+  "Diese E-Mail-Adresse ist in der Digitalen Visitenkarte und hier im Schaufenster ausgeblendet": "Cette adresse e-mail est masquée sur la carte de visite numérique et ici dans la vitrine",
+  "Diese E-Mail-Adresse ist in der Digitalen Visitenkarte und hier im Schaufenster ausgeblendet, außer für angenommene Follower des Schaufensters {name}": "Cette adresse e-mail est masquée sur la carte de visite numérique et ici dans la vitrine, sauf pour les abonnés acceptés de la vitrine {name}",
+  "Diese E-Mail-Adresse ist in der Digitalen Visitenkarte und hier im Schaufenster ausgeblendet, außer für eingeladene Follower des Schaufensters {name}": "Cette adresse e-mail est masquée sur la carte de visite numérique et ici dans la vitrine, sauf pour les abonnés invités de la vitrine {name}",
+  "Diese Telefonnummer ist in der Digitalen Visitenkarte und hier im Schaufenster ausgeblendet": "Ce numéro de téléphone est masqué sur la carte de visite numérique et ici dans la vitrine",
+  "Diese Telefonnummer ist in der Digitalen Visitenkarte und hier im Schaufenster ausgeblendet, außer für angenommene Follower des Schaufensters {name}": "Ce numéro de téléphone est masqué sur la carte de visite numérique et ici dans la vitrine, sauf pour les abonnés acceptés de la vitrine {name}",
+  "Diese Telefonnummer ist in der Digitalen Visitenkarte und hier im Schaufenster ausgeblendet, außer für eingeladene Follower des Schaufensters {name}": "Ce numéro de téléphone est masqué sur la carte de visite numérique et ici dans la vitrine, sauf pour les abonnés invités de la vitrine {name}"
 }

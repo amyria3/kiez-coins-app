@@ -2147,5 +2147,11 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "\"{title}\" يختفي من نافذة العرض ومن أجهزة جميع من قاموا بحفظه.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "يختفي «{want}» من القائمة ويُعتبر ملغىً.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "يختفي «{want}» من القائمة. ويظل في التقويم مُعلَّمًا على أنه تم إنجازه.",
-  "• Liste": "• قائمة"
+  "• Liste": "• قائمة",
+  "Diese E-Mail-Adresse ist in der Digitalen Visitenkarte und hier im Schaufenster ausgeblendet": "عنوان البريد الإلكتروني هذا مخفي في بطاقة العمل الرقمية وهنا في واجهة العرض",
+  "Diese E-Mail-Adresse ist in der Digitalen Visitenkarte und hier im Schaufenster ausgeblendet, außer für angenommene Follower des Schaufensters {name}": "عنوان البريد الإلكتروني هذا مخفي في بطاقة العمل الرقمية وهنا في واجهة العرض، إلا عن المتابعين المقبولين لواجهة العرض {name}",
+  "Diese E-Mail-Adresse ist in der Digitalen Visitenkarte und hier im Schaufenster ausgeblendet, außer für eingeladene Follower des Schaufensters {name}": "عنوان البريد الإلكتروني هذا مخفي في بطاقة العمل الرقمية وهنا في واجهة العرض، إلا عن المتابعين المدعوين لواجهة العرض {name}",
+  "Diese Telefonnummer ist in der Digitalen Visitenkarte und hier im Schaufenster ausgeblendet": "رقم الهاتف هذا مخفي في بطاقة العمل الرقمية وهنا في واجهة العرض",
+  "Diese Telefonnummer ist in der Digitalen Visitenkarte und hier im Schaufenster ausgeblendet, außer für angenommene Follower des Schaufensters {name}": "رقم الهاتف هذا مخفي في بطاقة العمل الرقمية وهنا في واجهة العرض، إلا عن المتابعين المقبولين لواجهة العرض {name}",
+  "Diese Telefonnummer ist in der Digitalen Visitenkarte und hier im Schaufenster ausgeblendet, außer für eingeladene Follower des Schaufensters {name}": "رقم الهاتف هذا مخفي في بطاقة العمل الرقمية وهنا في واجهة العرض، إلا عن المتابعين المدعوين لواجهة العرض {name}"
 }

@@ -2147,5 +2147,11 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "\"{title}\" נעלם מחלון הראווה ומכל מי ששמר אותו.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "\"{want}\" נעלם מהרשימה ונחשב כמבוטל.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "\"{want}\" נעלם מהרשימה. בלוח השנה הוא נשאר מסומן כ\"הושלם\".",
-  "• Liste": "• רשימה"
+  "• Liste": "• רשימה",
+  "Diese E-Mail-Adresse ist in der Digitalen Visitenkarte und hier im Schaufenster ausgeblendet": "כתובת האימייל הזו מוסתרת בכרטיס הביקור הדיגיטלי וכאן בחלון הראווה",
+  "Diese E-Mail-Adresse ist in der Digitalen Visitenkarte und hier im Schaufenster ausgeblendet, außer für angenommene Follower des Schaufensters {name}": "כתובת האימייל הזו מוסתרת בכרטיס הביקור הדיגיטלי וכאן בחלון הראווה, חוץ מאשר לעוקבים שאושרו של חלון הראווה {name}",
+  "Diese E-Mail-Adresse ist in der Digitalen Visitenkarte und hier im Schaufenster ausgeblendet, außer für eingeladene Follower des Schaufensters {name}": "כתובת האימייל הזו מוסתרת בכרטיס הביקור הדיגיטלי וכאן בחלון הראווה, חוץ מאשר לעוקבים שהוזמנו לחלון הראווה {name}",
+  "Diese Telefonnummer ist in der Digitalen Visitenkarte und hier im Schaufenster ausgeblendet": "מספר הטלפון הזה מוסתר בכרטיס הביקור הדיגיטלי וכאן בחלון הראווה",
+  "Diese Telefonnummer ist in der Digitalen Visitenkarte und hier im Schaufenster ausgeblendet, außer für angenommene Follower des Schaufensters {name}": "מספר הטלפון הזה מוסתר בכרטיס הביקור הדיגיטלי וכאן בחלון הראווה, חוץ מאשר לעוקבים שאושרו של חלון הראווה {name}",
+  "Diese Telefonnummer ist in der Digitalen Visitenkarte und hier im Schaufenster ausgeblendet, außer für eingeladene Follower des Schaufensters {name}": "מספר הטלפון הזה מוסתר בכרטיס הביקור הדיגיטלי וכאן בחלון הראווה, חוץ מאשר לעוקבים שהוזמנו לחלון הראווה {name}"
 }
