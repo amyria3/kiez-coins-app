@@ -107,11 +107,10 @@ export const REACH = {
  * (Daria, 07.12.2026: „immer andersrum, also die NICHT Version mit Schalter aus“).
  */
 
-// „auch“: Mitglieder der Gruppe sehen jede Angabe, der Schalter nimmt die Follower dazu (Maria Arkadieff, 2026-12-09,
-// Kommentar „auch“ am Schalter). „Sichtbar …“ bleibt vorn.
+// Ohne „auch“ (Maria Arkadieff, 2026-12-09: „wieso ‚auch‘, da stand ja davor nix“).
 export const SHOW_SWITCH: Record<'invite' | 'hidden', string> = {
-  invite: 'Sichtbar auch für angenommene Follower des Schaufensters',
-  hidden: 'Sichtbar auch für eingeladene Follower des Schaufensters',
+  invite: 'Sichtbar für angenommene Follower des Schaufensters',
+  hidden: 'Sichtbar für eingeladene Follower des Schaufensters',
 };
 
 /**
