@@ -11,8 +11,8 @@ export default [
   ['href="/#download">Testversion laden<', 'href="/en/#download">Get the beta<'],
   ['<h1>So finanziert sich KiezCoins</h1>', '<h1>How KiezCoins is funded</h1>'],
   [
-    'Im Moment erzielt KiezCoins keine Gewinne. Bis sich die App selbst trägt, finanziere ich die Entwicklung aus eigenen Mitteln und gegebenenfalls aus Fördermitteln. Was der App später nach Abzug aller Kosten bleibt, geht zu 30&nbsp;% an das Team und zu 70&nbsp;% in den Stock der Community. Jeder Kiez hat seinen eigenen Stock. Er wird im Verhältnis der Likes auf Me- und We-Challenges im Kiez verteilt.',
-    'KiezCoins doesn’t make a profit at the moment. Until the app pays for itself, I fund its development from my own money and, where possible, from grants. Whatever is left later, after all costs, goes 30&nbsp;% to the team and 70&nbsp;% into the community pot. Every neighborhood has its own pot. It is shared out in proportion to the likes on Me- and We-Challenges in that neighborhood.',
+    'Im Moment erzielt KiezCoins keine Gewinne. Bis sich die App selbst trägt, finanziere ich die Entwicklung aus eigenen Mitteln und gegebenenfalls aus Fördermitteln. Was der App später nach Abzug aller Kosten bleibt, geht zu 30&nbsp;% an das Team und zu 70&nbsp;% in den Stock der Community. Jeder Kiez hat seinen eigenen Stock. Er wird im Verhältnis der Likes auf Me- und We-Challenges im Kiez verteilt. Das Modell unten rechnet am Beispiel Deutschland und lässt sich auf Österreich übertragen.',
+    'KiezCoins doesn’t make a profit at the moment. Until the app pays for itself, I fund its development from my own money and, where possible, from grants. Whatever is left later, after all costs, goes 30&nbsp;% to the team and 70&nbsp;% into the community pot. Every neighborhood has its own pot. It is shared out in proportion to the likes on Me- and We-Challenges in that neighborhood. The model below uses Germany as its example and can be applied to Austria as well.',
   ],
 
   // Rechner und Umschalter
@@ -27,6 +27,10 @@ export default [
 
   // Annahmen
   ['Mit diesen Annahmen rechnet das Modell', 'The assumptions behind the model'],
+  [
+    '<li><b>Land:</b> Beispiel Deutschland, mit Leipzig, deutscher Umsatzsteuer, deutschen Gebühren und dem Deutschen Patent- und Markenamt. Für Österreich gilt dieselbe Rechnung mit den österreichischen Steuersätzen und Gebühren.</li>',
+    '<li><b>Country:</b> Germany as the example, with Leipzig, German VAT, German fees and the German Patent and Trade Mark Office. The same calculation works for Austria with Austrian tax rates and fees.</li>',
+  ],
   [
     '<li><b>Schwalbe</b> (Crossposting-Feature): 10,99&nbsp;€ im Jahr über die Webseite, per SEPA-Lastschrift (0,35&nbsp;€). Jedes Abo postet im Schnitt einmal im Monat mit Link auf X (0,17&nbsp;€).</li>',
     '<li><b>Swallow</b> (crossposting feature): €10.99 a year through the website, by SEPA direct debit (€0.35). On average, each subscription posts once a month with a link to X (€0.17).</li>',
