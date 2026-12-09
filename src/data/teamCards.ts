@@ -97,53 +97,25 @@ export function personShell(person: TeamCardPerson): Showcase {
 export const withPerson = (s: Showcase, person: TeamCardPerson | null | undefined): Showcase => (person ? { ...s, person } : s);
 
 /** Antwort zu einem Kartenschlüssel, siehe loadTeamCardByKey */
-export type CardByKey = { person: TeamCardPerson; showcaseSlug: string | null } | { moved: string } | { gone: true } | { expired: true; publicSlug?: string; showcaseSlug?: string };
+export type CardByKey = { person: TeamCardPerson; showcaseSlug: string | null } | { moved: string } | { gone: true } | { expired: true };
 
 /**
  * Personenkarte über ihren Schlüssel, auch ohne Anmeldung (public_team_card). `showcaseSlug` null: Karte ohne
  * Schaufenster. `moved`: Die Karte gibt es nicht mehr, ihr Schaufenster schon (weiter zu dessen Karte). `gone`: Die
- * Karte gibt es nicht mehr (Regel-Doc V9a). null: falscher Schlüssel oder ältere Datenbank.
+ * Karte gibt es nicht mehr (Regel-Doc V9a). `expired`: Der Link gilt nicht mehr; die Datenbank verrät dann nichts über
+ * die Karte (nur per Link, Maria, 09.12.2026). null: falscher Schlüssel oder ältere Datenbank.
  */
 export async function loadTeamCardByKey(key: string | undefined): Promise<CardByKey | null> {
   const k = cleanCardKey(key);
   if (!k) return null;
   const { data, error } = await supabase.rpc('public_team_card', { p_key: k });
   if (error || !data) return null;
-  const r = data as { card?: Row; moved_to?: string; gone?: boolean; expired?: boolean; public_slug?: string; showcase_slug?: string };
+  const r = data as { card?: Row; moved_to?: string; gone?: boolean; expired?: boolean };
   if (r.card) return { person: toPerson(r.card), showcaseSlug: r.card.showcase_slug ?? null };
   if (r.moved_to) return { moved: r.moved_to };
   if (r.gone) return { gone: true };
-  if (r.expired) return { expired: true, publicSlug: r.public_slug ?? undefined, showcaseSlug: r.showcase_slug ?? undefined };
+  if (r.expired) return { expired: true };
   return null;
-}
-
-/**
- * Öffentliche Fassung einer Karte über ihren Kurznamen (Daria, 02.12.2026, V11/V11a, Migration 20261202000800): wie
- * man sie bei Google oder in der Feed-Suche findet, ohne die ausgeblendeten Angaben. null: nicht auffindbar.
- */
-export async function loadOpenCard(slug: string | undefined): Promise<{ person: TeamCardPerson; showcaseName?: string } | null> {
-  if (!slug || !/^[a-z0-9-]{2,60}$/.test(slug)) return null;
-  const { data, error } = await supabase.rpc('public_person_card_open', { p_slug: slug });
-  if (error || !data) return null;
-  const r = data as Row & { showcase_name?: string | null };
-  return { person: { ...toPerson({ ...r, card_key: '' }), showcaseId: undefined }, showcaseName: r.showcase_name ?? undefined };
-}
-
-export type CardHit = { id: string; slug: string; name: string; role?: string; photo?: ImageSource; showcaseName?: string };
-
-/** Karten in der Feed-Suche, wie Schaufenster (V11): Name und Rolle */
-export async function searchCards(query: string): Promise<CardHit[]> {
-  const { data, error } = await supabase.rpc('visitenkarte_suche', { p_query: query.trim(), p_limit: 50 });
-  // Ohne Migration 20261202000800 gibt es die Suche nicht: dann einfach keine Karten statt eines Fehlers
-  if (error) return [];
-  return ((data ?? []) as { id: string; slug: string; name: string; role: string | null; photo_path: string | null; showcase_name: string | null }[]).map((r) => ({
-    id: r.id,
-    slug: r.slug,
-    name: r.name,
-    role: r.role ?? undefined,
-    photo: photoUrl(r.photo_path),
-    showcaseName: r.showcase_name ?? undefined,
-  }));
 }
 
 /** Alle eigenen Karten. undefined: nicht ladbar (Migration 20261202000300 fehlt) */

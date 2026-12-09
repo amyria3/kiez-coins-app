@@ -113,6 +113,7 @@ export function showcaseVcard(s, { place = '', note = '' } = {}, now = new Date(
   const contact = cardContact(s, p);
   const website = contact.links.find((l) => /^https:\/\//i.test(l)) ?? (s.website && /^https:\/\//i.test(s.website) ? s.website : '');
   const name = p ? splitName(p.name) : null;
+  const cardUrl = p ? personCardLinks(p)?.link : cardLink(s.slug, s.cardKey ?? s.card_key);
   const lines = [
     'BEGIN:VCARD',
     'VERSION:3.0',
@@ -126,8 +127,8 @@ export function showcaseVcard(s, { place = '', note = '' } = {}, now = new Date(
     contact.email ? `EMAIL;TYPE=WORK:${icsText(contact.email)}` : '',
     contact.phone ? `TEL;TYPE=WORK,VOICE:${icsText(contact.phone)}` : '',
     website ? `URL;TYPE=WORK:${icsText(website)}` : '',
-    `item1.URL:${icsText(p ? personCardLinks(p).link : cardLink(s.slug, s.cardKey ?? s.card_key))}`,
-    'item1.X-ABLabel:KiezCoins',
+    // Personenkarte nur mit dem Link zur Digitalen Visitenkarte (24 Stunden, Maria, 09.12.2026); ohne ihn kein Link
+    ...(cardUrl ? [`item1.URL:${icsText(cardUrl)}`, 'item1.X-ABLabel:KiezCoins'] : []),
     `NOTE:${icsText(noteText)}`,
     'END:VCARD',
   ];

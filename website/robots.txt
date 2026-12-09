@@ -1,5 +1,6 @@
 # kiezcoins.de: Suchmaschinen dürfen alles lesen. Welche Seiten in den Suchergebnissen erscheinen, steuert jede Seite
-# selbst (meta robots): öffentliche Schaufenster (/s/…) und Visitenkarten (/karte/…), erst nach 30 Tagen öffentlich.
+# selbst (meta robots): öffentliche Schaufenster (/s/…), erst nach 30 Tagen öffentlich.
+# Digitale Visitenkarten nie: /k/… trägt noindex, /karte/… antwortet 410.
 User-agent: *
 Allow: /
 

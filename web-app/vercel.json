@@ -11,6 +11,11 @@
   "ignoreCommand": "bash ../scripts/web-app-bauen.sh",
   "redirects": [
     {
+      "source": "/karte/:slug*",
+      "destination": "https://kiezcoins.de/karte/:slug*",
+      "permanent": true
+    },
+    {
       "source": "/gruppen",
       "destination": "/groups",
       "permanent": true
@@ -210,6 +215,15 @@
         {
           "key": "Content-Type",
           "value": "application/javascript; charset=utf-8"
+        }
+      ]
+    },
+    {
+      "source": "/k/(.*)",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow, noarchive"
         }
       ]
     }

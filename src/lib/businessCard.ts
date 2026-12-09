@@ -24,7 +24,7 @@ export function cardData(s: Showcase): CardData {
     url: showcasePublicLink(s.slug),
     // Der QR-Code führt zur Visitenkarten-Ansicht mit Kennung der Begegnung (api/_visitenkarte.mjs, Daria, 2026-11-23),
     // mit dem Schlüssel der Karte: Dann stehen auch die Angaben darauf, die nur auf der Karte stehen (2026-12-01)
-    qrUrl: cardLinks(s).codeLink,
+    qrUrl: cardLinks(s)?.codeLink ?? showcasePublicLink(s.slug),
     logoUri: typeof s.logo === 'object' && s.logo && 'uri' in s.logo ? (s.logo as { uri?: string }).uri : undefined,
   };
 }
