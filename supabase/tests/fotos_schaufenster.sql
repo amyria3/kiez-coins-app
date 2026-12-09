@@ -1,4 +1,4 @@
--- Prüft, wer Bilder eines Schaufensters im privaten Speicher lesen darf (Migration 20261209000300, Daria, 09.12.2026:
+-- Prüft, wer Bilder eines Schaufensters im privaten Speicher lesen darf (Migration 20261209000400, Daria, 09.12.2026:
 -- Fotos konspirativer Gruppen nirgends abrufbar). Bricht mit „FAIL: …“ ab. Läuft in einer Transaktion und wird
 -- zurückgerollt. Ausführen mit supabase/tests/lokal/pruefen.sh oder im SQL-Editor.
 begin;
