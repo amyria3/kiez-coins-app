@@ -1,4 +1,4 @@
--- Prüft den Notaus für Angaben im Schaufenster und Einladungen in Gruppen (Migration 20261209000100, Daria,
+-- Prüft den Notaus für Angaben im Schaufenster und Einladungen in Gruppen (Migration 20261209000200, Daria,
 -- 2026-12-09). Bricht mit „FAIL: …“ ab. Läuft in einer Transaktion, wird zurückgerollt.
 begin;
 
