@@ -7,7 +7,7 @@ import { Icon } from './icons/Icon';
 import { Text } from './T';
 import { financeLinkCode, loadFinanceStand, type FinanceStand } from '../data/remote';
 import { useStore } from '../data/store';
-import { t } from '../data/texts';
+import { getLanguage, t } from '../data/texts';
 import type { User } from '../data/types';
 import { themed, color, radius, space, text, groundStyle } from '../theme/tokens';
 
@@ -17,7 +17,7 @@ import { themed, color, radius, space, text, groundStyle } from '../theme/tokens
  * Ersetzt die Karte „Finanzierung“ unter „Dein Konto“.
  */
 
-// Knopf aus Darias Icon „Switch“, auf -1 … 1 normiert (wie website/finanzierung.html)
+// Knopf aus Darias Icon „Switch“, auf -1 … 1 normiert (wie scripts/site/finanzierung.html)
 const BUTTON =
   'M -.708 -.591 L -.669 -.623 L -.666 -.625 C -.608 -.671 -.607 -.672 -.553 -.723 C -.534 -.737 -.457 -.794 -.291 -.861 C -.159 -.901 -.154 -.902 .057 -.934 L .082 -.937 L .082 -.937 C .111 -.939 .248 -.945 .404 -.897 C .414 -.894 .425 -.891 .435 -.886 C .446 -.883 .458 -.879 .468 -.874 C .481 -.869 .493 -.864 .505 -.858 C .509 -.856 .514 -.854 .518 -.853 C .542 -.843 .573 -.833 .664 -.757 C .815 -.633 .820 -.625 .871 -.549 L .879 -.537 L .907 -.498 L .913 -.485 C .940 -.434 .943 -.430 .965 -.368 L .986 -.295 C .987 -.288 1.000 -.068 .999 -.055 C .998 -.031 .997 -.012 .996 .003 C .994 .057 .994 .075 .971 .154 C .945 .245 .934 .266 .906 .318 L .906 .318 C .897 .336 .885 .358 .871 .386 C .804 .494 .770 .521 .731 .552 C .713 .567 .693 .583 .667 .609 C .612 .665 .585 .681 .550 .703 C .527 .717 .501 .733 .460 .764 C .378 .828 .356 .832 .317 .839 C .307 .841 .295 .843 .282 .847 C .045 .935 -.088 .945 -.324 .918 C -.385 .904 -.427 .897 -.460 .892 C -.529 .881 -.559 .876 -.636 .830 C -.655 .819 -.670 .812 -.681 .805 L -.681 .805 C -.713 .787 -.727 .780 -.774 .744 C -.815 .711 -.828 .693 -.835 .682 C -.838 .678 -.840 .675 -.842 .672 L -.843 .672 C -.848 .662 -.874 .620 -.900 .580 C -.996 .360 -1.000 .349 -.984 .061 C -.978 .022 -.975 -.005 -.972 -.025 C -.966 -.070 -.964 -.080 -.955 -.116 C -.953 -.127 -.949 -.138 -.945 -.149 C -.938 -.172 -.928 -.199 -.920 -.252 C -.912 -.302 -.905 -.316 -.892 -.342 C -.885 -.353 -.878 -.368 -.868 -.389 C -.858 -.411 -.852 -.428 -.847 -.443 C -.833 -.484 -.826 -.501 -.766 -.542 C -.759 -.548 -.756 -.550 -.739 -.565 L -.708 -.591 Z';
 
@@ -29,9 +29,8 @@ const random = (n: number) => {
   return s - Math.floor(s);
 };
 
-// Website: auf dem Web dieselbe Adresse wie die App, sonst die Vercel-Adresse (kiezcoins.de zeigt noch nicht auf Vercel)
-const siteUrl = () =>
-  'https://kiezcoins.de/finanzierung';
+// Die Seite gibt es auf Deutsch und Englisch; jede andere App-Sprache öffnet die englische Fassung (Daria, 09.12.2026)
+const siteUrl = () => `https://kiezcoins.de/${getLanguage() === 'de' ? '' : 'en/'}finanzierung`;
 
 export function FinanceOverview() {
   const { mode, users, currentUserId } = useStore();
