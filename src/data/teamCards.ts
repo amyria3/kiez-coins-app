@@ -1,7 +1,8 @@
 import { supabase } from '../lib/supabase';
+import { openCardLink, withDevice } from './cardLink';
 import { cleanCardKey } from './cardOnly.mjs';
 import { errorText, photoUrl, signPhotos, uploadPhoto } from './remote';
-import { ALL_ON, type Showcase, type TeamCardPerson } from './showcase';
+import { ALL_ON, loadPublicShowcase, type Showcase, type TeamCardPerson } from './showcase';
 import type { ImageSource } from './types';
 
 /**
@@ -110,7 +111,9 @@ export type CardByKey = { person: TeamCardPerson; showcaseSlug: string | null } 
 export async function loadTeamCardByKey(key: string | undefined): Promise<CardByKey | null> {
   const k = cleanCardKey(key);
   if (!k) return null;
-  const { data, error } = await supabase.rpc('public_team_card', { p_key: k });
+  // Erst öffnen: Das erste Gerät bekommt den Link (Migration 20261209000900), dann mit seiner Kennung lesen
+  const { device } = await openCardLink(k);
+  const { data, error } = await supabase.rpc('public_team_card', withDevice({ p_key: k }, device));
   if (error || !data) return null;
   const r = data as { card?: Row; moved_to?: string; gone?: boolean; expired?: boolean };
   if (r.card) return { person: toPerson(r.card), showcaseSlug: r.card.showcase_slug ?? null };
@@ -121,15 +124,36 @@ export async function loadTeamCardByKey(key: string | undefined): Promise<CardBy
 }
 
 /**
- * Ist der Link zur Digitalen Visitenkarte noch in seinen 2 Stunden (card_link_fresh, Migration 20261209000700)? Nur
- * für den Hinweis auf der Karte. null: kein 64-stelliger Link, unbekannt, Fehler oder ältere Datenbank, dann kein
- * Hinweis.
+ * Kontaktdatei, die andere weitergeben (Maria Arkadieff, 09.12.2026: „das sollte die Karte OHNE die ausgeblendeten
+ * Daten weitergeben, also wie der abgelaufene Link halt“). Die Datenbank liefert die Angaben der Personenkarte ohne
+ * Ausgeblendetes, für alle gleich (public_team_card_weitergabe, Migration 20261209000900). Ohne Antwort (Fehler,
+ * ältere Datenbank): nur Name und Rolle, damit nie mehr weitergeht als gewollt.
  */
-export async function loadCardLinkFresh(key: string | undefined): Promise<boolean | null> {
-  const k = cleanCardKey(key);
-  if (!k || k.length !== 64) return null;
-  const { data, error } = await supabase.rpc('card_link_fresh', { p_key: k });
-  return error || typeof data !== 'boolean' ? null : data;
+export async function loadPersonToPass(person: TeamCardPerson): Promise<TeamCardPerson> {
+  const k = cleanCardKey(person.cardKey);
+  const { data, error } = k ? await supabase.rpc('public_team_card_weitergabe', { p_key: k }) : { data: null, error: null };
+  const r = data as Pick<Row, 'email' | 'phone' | 'links'> | null;
+  return {
+    ...person,
+    email: !error && r ? r.email ?? undefined : undefined,
+    phone: !error && r ? r.phone ?? undefined : undefined,
+    links: !error && r ? r.links ?? [] : [],
+    hidden: [],
+    hiddenLinks: [],
+  };
+}
+
+/**
+ * Die ganze Karte so, wie andere sie weitergeben: Personenkarte über loadPersonToPass, Rahmen des Schaufensters ohne
+ * die Angaben nur für die Karte (loadPublicShowcase mit `cardFields: false`). Ohne Rahmen: ohne Adresse, Mail,
+ * Telefon und Links. Der Link darin bleibt der, mit dem die Person die Karte geöffnet hat.
+ */
+export async function loadCardToPass(s: Showcase): Promise<Showcase> {
+  const person = s.person ? await loadPersonToPass(s.person) : undefined;
+  if (s.standalone) return { ...s, person };
+  const frame = await loadPublicShowcase(s.slug, s.cardKey ?? s.person?.cardKey, { cardFields: false }).catch(() => null);
+  const safe = frame ?? { ...s, address: undefined, coords: undefined, email: undefined, phone: undefined, links: [] };
+  return { ...safe, cardKey: undefined, person };
 }
 
 /** Karte einer anderen Person zu einer gemeinsamen Gruppe, siehe loadMemberCards */

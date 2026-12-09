@@ -39,8 +39,10 @@ reset role;
 set local role anon;
 set local request.jwt.claims = '{"role":"anon"}';
 do $$ declare r jsonb; begin
-  -- In den 2 Stunden: alles, auch Ausgeblendetes
-  r := public.public_team_card(repeat('e9', 32));
+  -- In den 2 Stunden auf dem ersten Gerät: alles, auch Ausgeblendetes (erstes Gerät: Migration 20261209000900, Test
+  -- link_erstes_geraet.sql)
+  perform public.card_link_open(repeat('e9', 32), repeat('d9', 32));
+  r := public.public_team_card(repeat('e9', 32), repeat('d9', 32));
   if r -> 'card' ->> 'email' is distinct from 'l@test.local' or r -> 'card' ->> 'phone' is distinct from '030 9' then
     raise exception 'FAIL: frischer Link zeigt Mail oder Telefon nicht';
   end if;

@@ -8,6 +8,7 @@ import { visibleEmail } from '../../data/auth';
 import { WEB_APP_URL } from '../../data/groups';
 import { cardLinks, createCardShareToken, privateCardLinks, sendCardMail, sendPersonCardMail, type PersonMailResult, type Showcase } from '../../data/showcase';
 import { countShowcaseVisit, sendContactToShowcase, type ContactResult } from '../../data/showcaseCard';
+import { loadCardToPass } from '../../data/teamCards';
 import { useStore } from '../../data/store';
 import { t } from '../../data/texts';
 import { contactCardForViewer, showcaseVcard } from '../../data/vcard.mjs';
@@ -122,10 +123,12 @@ function useCardFanItems({ fan, showcase: s, viewer, origin, canBefriend, follow
         // Apps erhalten eine echte Kontaktdatei. Bei Teamansicht prüft der Server beim Erstellen des Links, ob die
         // Person Eigentümer:in der Karte ist. Personenkarte: In der Datei steht nur der Link zur Digitalen Visitenkarte
         // (dauerhaft, 2 Stunden alles, Maria, 09.12.2026), den die eigene Karte neu bekommt und den Gäste schon haben.
+        // Andere geben die Karte ohne ausgeblendete Angaben weiter, auch wenn sie selbst gerade alles sehen (Maria,
+        // 09.12.2026: „das sollte die Karte OHNE die ausgeblendeten Daten weitergeben, also wie der abgelaufene Link“).
         return (async () => {
           try {
             const token = viewer === 'team' ? await createCardShareToken(s) : '';
-            const card = contactCardForViewer(s, viewer === 'team');
+            const card = viewer === 'team' ? contactCardForViewer(s, true) : await loadCardToPass(s);
             const safeLink = { ...card, cardKey: undefined, card_key: undefined, person: card.person ? { ...card.person, cardKey: token || card.person.cardKey } : undefined };
             await shareVcard(
               showcaseVcard(safeLink),
@@ -255,7 +258,7 @@ function useCardPanel({ fan, showcase: s, viewer, origin }: Omit<FanProps, 'canB
                 : t('Mit der Kamera scannen, um die Digitale Visitenkarte zu öffnen.')}
             </Text>
             {viewer === 'team' ? (
-              <Notice message={t('Dieser QR-Code zeigt 2 Stunden lang alles. Danach zeigt er die Digitale Visitenkarte ohne ausgeblendete Angaben.')} />
+              <Notice message={t('Dieser QR-Code zeigt 2 Stunden lang alles, aber nur auf dem ersten Gerät, das ihn öffnet. Danach und auf jedem anderen Gerät zeigt er die Digitale Visitenkarte ohne ausgeblendete Angaben.')} />
             ) : null}
             {codeLink ? (
               <InviteQr value={codeLink} label={t('QR-Code zur Digitalen Visitenkarte')} />

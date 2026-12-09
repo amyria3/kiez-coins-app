@@ -14,8 +14,9 @@
 // Ein verstecktes Feld „website“ fängt einfache Bots ab.
 //
 // Anfrage: POST { slug, to, from?, an?, ort?, selbst?, k?, website? }  Antwort: { ok: true } oder { error }
-// `k`: Schlüssel der Karte (Migration 20261201000700_nur_visitenkarte). Nur mit dem richtigen Schlüssel stehen in der
-// Mail auch Adresse, Mail, Telefon und Links, die nur auf der Visitenkarte stehen; sonst dasselbe wie auf der Seite.
+// `k`: Schlüssel der Karte (Migration 20261201000700_nur_visitenkarte). Nur mit dem richtigen Schlüssel, und nur wenn
+// die angemeldete Person ihn erzeugt hat, stehen in der Mail auch Adresse, Mail, Telefon und Links, die nur auf der
+// Visitenkarte stehen; sonst dasselbe wie auf der Seite.
 // `selbst`: Die Person sendet sich die Karte selbst („An mich per Mail senden“, Daria, 2026-11-24).
 // `an` (Name der Person), `ort` (Ort der Begegnung) und `nachricht` zählen nur, wenn ein Mitglied des Teams angemeldet schickt
 // (Daria, 2026-11-24: dieselben Felder wie „Kontakt speichern und per Mail schicken“).
@@ -226,11 +227,23 @@ Deno.serve(async (req) => {
   const db = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
   const { data: s } = await db.rpc('public_showcase', { p_slug: slug });
   if (!s) return reply({ error: 'not_found' }, 404);
-  // Angaben nur für die Karte (Daria, 2026-12-01): mit dem richtigen Schlüssel dazu
-  const cardKey = typeof input.k === 'string' && /^[0-9a-f]{64}$/.test(input.k) ? input.k : '';
-  if (cardKey) {
-    const { data: extra } = await db.rpc('showcase_card_fields', { p_slug: slug, p_key: cardKey });
-    if (extra) Object.assign(s, extra);
+  // Angaben nur für die Karte (Daria, 2026-12-01): mit dem Schlüssel dazu, aber nur für die Person, die den Link gerade
+  // erzeugt hat (Team, Nur per Mail senden und Kontakt speichern und per Mail senden). Seit 09.12.2026 sieht ein Link
+  // alles nur auf dem ersten Gerät, das ihn öffnet (Maria Arkadieff, Migration 20261209000900); wer einen
+  // weitergeleiteten Link hat, bekommt darüber auch per Mail nicht mehr.
+  const requestedKey = typeof input.k === 'string' && /^[0-9a-f]{64}$/.test(input.k) ? input.k : '';
+  let cardKey = '';
+  if (requestedKey) {
+    const jwt = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '');
+    const { data: auth } = jwt ? await db.auth.getUser(jwt) : { data: { user: null } };
+    const { data: grant } = auth?.user
+      ? await db.from('card_share_links').select('token').eq('token', requestedKey).eq('owner_id', auth.user.id).eq('showcase_id', s.id).gt('expires_at', new Date().toISOString()).maybeSingle()
+      : { data: null };
+    if (grant) {
+      const { data: extra } = await db.from('showcases').select('address, lat, lng, email, phone, links, website').eq('id', s.id).maybeSingle();
+      if (extra) Object.assign(s, extra);
+      cardKey = requestedKey;
+    }
   }
   // Kontakte gehen an die Kontakt-Mail, auch wenn sie nur auf der Karte steht (sie steht dann nicht in der Mail an die
   // Person). Vor der Migration gibt es public_showcase_full noch nicht: dann die Mail aus public_showcase.
