@@ -91,6 +91,18 @@ export async function collectKeys() {
     }
   }
 
+  // Sichtbarkeit (src/data/privacy.ts): Sätze, die erst beim Anzeigen zusammengesetzt werden und deshalb oben nicht als
+  // wörtlicher Text auftauchen: die FAQ „Wer sieht was?“, die Erklärsätze mit dem Namen der Gruppe und die Namen der Angaben
+  {
+    const file = join(root, 'src/data/privacy.ts');
+    const js = ts.transpileModule(readFileSync(file, 'utf8'), { compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2022 } }).outputText;
+    const { PRIVACY_FAQ, SHOWCASE_LEVEL_TEXT, showcaseLevelText, FIELD_LABEL } = await import(`data:text/javascript,${encodeURIComponent(js)}`);
+    const where = 'src/data/privacy.ts';
+    for (const section of PRIVACY_FAQ) for (const s of [section.heading, ...section.items.flatMap((i) => [i.question, i.answer])]) add(s, where);
+    for (const level of Object.keys(SHOWCASE_LEVEL_TEXT)) add(showcaseLevelText(level, '{name}'), where);
+    for (const s of Object.values(FIELD_LABEL)) add(s, where);
+  }
+
   keys.all = all;
   return keys;
 }
