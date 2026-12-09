@@ -1,13 +1,13 @@
 import { useState } from 'react';
-import { Alert, Keyboard } from 'react-native';
+import { Keyboard } from 'react-native';
 import { useGlobalSearchParams, useRouter } from 'expo-router';
 
 import { Button } from '../../../components/Button';
 import { FieldGroup, QuestionHint } from '../../../components/Content';
-import { Chip, ChipGroup, TextField } from '../../../components/Form';
+import { Chip, ChipGroup } from '../../../components/Form';
 import { t } from '../../../data/texts';
 import { SubScreen } from '../../../components/Screen';
-import { findPlace, roundCoords } from '../../../data/location';
+import { CurrentPlaceField } from '../../../components/CurrentPlaceField';
 import { useDraft, useSaveDraft } from './_layout';
 import { useNudge } from '../../../components/Nudge';
 import { useGoBack } from '../../../lib/goBack';
@@ -34,21 +34,9 @@ export default function CreateStep2() {
   const router = useRouter();
   const goBack = useGoBack();
   const { from } = useGlobalSearchParams<{ from?: string }>();
-  const [locating, setLocating] = useState(false);
   const locationField = useNudge();
   const amountField = useNudge();
 
-  const useLocation = async () => {
-    setLocating(true);
-    try {
-      const place = await findPlace();
-      setDraft((d) => ({ ...d, location: place.street ?? place.kiez, coords: roundCoords(place.coords) }));
-    } catch {
-      Alert.alert('Standort nicht gefunden', 'Gib Deine PLZ von Hand ein oder erlaube den Standort in den Einstellungen.');
-    } finally {
-      setLocating(false);
-    }
-  };
   const [draft, setDraft] = useDraft();
   const { save, busy: saving } = useSaveDraft();
   // Eigener Betrag als Text; undefined = einer der Vorschläge
@@ -121,20 +109,17 @@ export default function CreateStep2() {
         </>
       }
     >
-      <TextField
-        label="Ort" required
+      <CurrentPlaceField
+        variant="button"
+        label="Ort"
+        required
         nudge={locationField}
         helperText="Vorschlag auf Grundlage Deines Standorts, ohne Hausnummer."
         value={draft.location}
         onChangeText={(location) => setDraft((d) => ({ ...d, location }))}
+        onPlace={(location, coords) => setDraft((d) => ({ ...d, location, coords }))}
+        notFound="Gib Deine PLZ von Hand ein oder erlaube den Standort in den Einstellungen."
       />
-      <Button busy={locating}
-        label={locating ? 'Suche Standort …' : 'Aktuellen Standort verwenden'}
-        variant="secondary"
-        onPress={useLocation}
-        disabled={locating}
-      />
-      <QuestionHint question="Welchen Ort gebe ich an?" answer="Einen öffentlichen Ort, den viele kennen, zum Beispiel einen Platz, eine Straßenecke oder ein Geschäft. Gib nie eine Wohnadresse an. Sei sorgsam mit der Sicherheit anderer Menschen." />
       {/* Der Reiter bestimmt das Publikum, der 5-km-Schalter ist weg (Daria, 01.12.2026). Hier steht nur, wer den Post sieht */}
       {draft.private ? null : (
         <QuestionHint
