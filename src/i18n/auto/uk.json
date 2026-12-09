@@ -733,6 +733,7 @@
   "Einen NFC-Sticker gibt es, sobald Dein Schaufenster online ist und auf der Seite „Schaufenster“ die Sichtbarkeit „Demokratisch“ gewählt und der Schalter „Digitale Visitenkarte“ an ist.": "Наклейка NFC стане доступною, щойно твоя вітрина з’явиться в мережі, на сторінці «Вітрина» буде обрано параметр видимості «Демократично» та увімкнено перемикач «Цифрова візитка».",
   "Einen öffentlichen Ort, den viele kennen, zum Beispiel einen Platz, eine Straßenecke oder ein Geschäft. Gib nie eine Wohnadresse an. Sei sorgsam mit der Sicherheit anderer Menschen.": "Громадське місце, яке знають багато людей, наприклад, площа, перехрестя або магазин. Ніколи не вказуйте адресу проживання. Будьте обережні, щоб не наразити на небезпеку інших людей.",
   "Eingeladen": "Запрошено",
+  "Einige Angaben auf dieser Visitenkarte sind temporär und nur auf diesem Gerät sichtbar. Speichere sie in Deinen Kontakten. Wenn Du sie weiter verschickst oder später öffnest, werden diese sensiblen Angaben nicht mehr zu sehen sein.": "Деякі дані на цій візитці тимчасові й видимі лише на цьому пристрої. Збережи їх у своїх контактах. Якщо ти перешлеш її або відкриєш пізніше, ці чутливі дані більше не буде видно.",
   "Einladen": "Запросити",
   "Einladen, Freund:innen, Gesperrt": "Запросити друзів, Заблоковано",
   "Einladung": "Запрошення",
@@ -2131,6 +2132,5 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "«{title}» зникає з вітрини та у всіх, хто його зберіг.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "«{want}» зникає зі списку і вважається скасованим.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "«{want}» зникає зі списку. У календарі він залишається позначеним як виконаний.",
-  "• Liste": "• Список",
-  "Einige Angaben auf dieser Visitenkarte sind temporär und nur auf diesem Gerät sichtbar. Speichere sie in Deinen Kontakten. Wenn Du sie weiter verschickst oder später öffnest, werden diese sensiblen Angaben nicht mehr zu sehen sein.": "Деякі дані на цій візитці тимчасові й видимі лише на цьому пристрої. Збережи їх у своїх контактах. Якщо ти перешлеш її або відкриєш пізніше, ці чутливі дані більше не буде видно."
+  "• Liste": "• Список"
 }

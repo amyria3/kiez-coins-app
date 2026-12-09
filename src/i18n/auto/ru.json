@@ -737,6 +737,7 @@
   "Einen NFC-Sticker gibt es, sobald Dein Schaufenster online ist und auf der Seite „Schaufenster“ die Sichtbarkeit „Demokratisch“ gewählt und der Schalter „Digitale Visitenkarte“ an ist.": "NFC-наклейка будет доступна, как только твоя витрина появится в сети, на странице «Витрина» будет выбрана видимость «Демократически» и включён переключатель «Цифровая визитка».",
   "Einen öffentlichen Ort, den viele kennen, zum Beispiel einen Platz, eine Straßenecke oder ein Geschäft. Gib nie eine Wohnadresse an. Sei sorgsam mit der Sicherheit anderer Menschen.": "Выбери общественное место, которое знают многие, например, площадь, угол улицы или магазин. Никогда не указывай адрес проживания. Позаботься о безопасности других людей.",
   "Eingeladen": "Приглашаем",
+  "Einige Angaben auf dieser Visitenkarte sind temporär und nur auf diesem Gerät sichtbar. Speichere sie in Deinen Kontakten. Wenn Du sie weiter verschickst oder später öffnest, werden diese sensiblen Angaben nicht mehr zu sehen sein.": "Некоторые данные на этой визитке временные и видны только на этом устройстве. Сохрани их в своих контактах. Если ты перешлёшь её или откроешь позже, эти конфиденциальные данные больше не будут видны.",
   "Einladen": "Пригласить",
   "Einladen, Freund:innen, Gesperrt": "Пригласить друзей, Заблокировано",
   "Einladung": "Приглашение",
@@ -2145,6 +2146,5 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "«{title}» исчезнет из витрины и у всех, кто его сохранил.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "«{want}» исчезает из списка и считается отменённым.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "«{want}» исчезает из списка. В календаре он остаётся отмеченным как выполненное.",
-  "• Liste": "• Список",
-  "Einige Angaben auf dieser Visitenkarte sind temporär und nur auf diesem Gerät sichtbar. Speichere sie in Deinen Kontakten. Wenn Du sie weiter verschickst oder später öffnest, werden diese sensiblen Angaben nicht mehr zu sehen sein.": "Некоторые данные на этой визитке временные и видны только на этом устройстве. Сохрани их в своих контактах. Если ты перешлёшь её или откроешь позже, эти конфиденциальные данные больше не будут видны."
+  "• Liste": "• Список"
 }
