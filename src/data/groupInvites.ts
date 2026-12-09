@@ -1,5 +1,5 @@
 import { supabase } from '../lib/supabase';
-import { photoUrl } from './remote';
+import { photoUrl, signPhotos } from './remote';
 import { toUser } from './remote/mapping';
 import { selectProfiles, type ProfileRow } from './remote/rows';
 import type { ImageSource, User } from './types';
@@ -26,6 +26,7 @@ type InviteRow = { group_id: string; label: string; logo_path: string | null; sh
 export async function myGroupInvites(): Promise<GroupInvite[]> {
   const { data, error } = await supabase.rpc('my_group_invites');
   if (error) return [];
+  await signPhotos(((data ?? []) as InviteRow[]).map((r) => r.logo_path));
   return ((data ?? []) as InviteRow[]).map((r) => ({
     groupId: r.group_id,
     label: r.label,

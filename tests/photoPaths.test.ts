@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
 
-import { bucketOf, isPrivateAudience, isPrivatePath, newPhotoPath, otherPhotoName } from '../src/data/photoPaths';
+import { bucketOf, isPrivateAudience, isPrivatePath, isPrivateShowcasePhoto, newPhotoPath, otherPhotoName } from '../src/data/photoPaths';
 
 const ME = '0b6f9a2e-1c3d-4e5f-8a9b-0c1d2e3f4a5b';
 
@@ -33,5 +33,13 @@ describe('Fotos in zwei Speichern', () => {
     assert.equal(isPrivateAudience({ groupId: 'g1' }), true);
     assert.equal(isPrivateAudience({ veryPrivate: true }), true);
     assert.equal(isPrivateAudience({}), false);
+  });
+
+  it('legt Bilder eines Schaufensters nur öffentlich ab, wenn die Stufe sie allen zeigt', () => {
+    for (const kind of ['logo', 'cover', 'event'] as const) assert.equal(isPrivateShowcasePhoto('public', kind), false);
+    assert.equal(isPrivateShowcasePhoto('invite', 'logo'), false);
+    assert.equal(isPrivateShowcasePhoto('invite', 'cover'), true);
+    assert.equal(isPrivateShowcasePhoto('invite', 'event'), true);
+    for (const kind of ['logo', 'cover', 'event'] as const) assert.equal(isPrivateShowcasePhoto('hidden', kind), true);
   });
 });
