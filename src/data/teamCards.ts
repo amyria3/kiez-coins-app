@@ -29,7 +29,6 @@ type Row = {
   showcase_id?: string | null;
   hidden?: string[] | null;
   hidden_links?: string[] | null;
-  group_shown?: string[] | null;
 };
 
 const BASE_COLUMNS = 'id, slug, card_key, name, role, photo_path, email, phone, links, enabled, user_id, showcase_id';
@@ -39,8 +38,6 @@ const COLUMNS = `${BASE_COLUMNS}, from_showcase`;
 const OWN_COLUMNS = `${COLUMNS}, group_id`;
 // Ausgeblendete Angaben (Migration 20261202000800); fehlt sie, liest die App ohne
 const OWN_HIDDEN = `${OWN_COLUMNS}, hidden, hidden_links`;
-// Für die Gruppe freigegeben (Migration 20261207000800); fehlt sie, liest die App ohne
-const OWN_GROUP = `${OWN_HIDDEN}, group_shown`;
 
 /** Karten zu einem konspirativen Schaufenster tragen dessen Logo aus dem privaten Speicher (syncShowcasePhotos) */
 async function toPeople(rows: Row[]): Promise<TeamCardPerson[]> {
@@ -66,7 +63,6 @@ function toPerson(r: Row): TeamCardPerson {
     showcaseId: r.showcase_id ?? undefined,
     hidden: (r.hidden ?? []).filter((h): h is 'email' | 'phone' => h === 'email' || h === 'phone'),
     hiddenLinks: r.hidden_links ?? [],
-    groupShown: (r.group_shown ?? []).filter((h): h is 'email' | 'phone' => h === 'email' || h === 'phone'),
   };
 }
 
@@ -147,8 +143,7 @@ export async function loadMemberCards(userId: string): Promise<MemberCard[]> {
 /** Alle eigenen Karten. undefined: nicht ladbar (Migration 20261202000300 fehlt) */
 export async function loadMyCards(userId: string): Promise<TeamCardPerson[] | undefined> {
   const read = (columns: string) => supabase.from('team_cards').select(columns).eq('user_id', userId).order('created_at');
-  let { data, error } = await read(OWN_GROUP);
-  if (error) ({ data, error } = await read(OWN_HIDDEN));
+  let { data, error } = await read(OWN_HIDDEN);
   if (error) ({ data, error } = await read(OWN_COLUMNS));
   if (error || !data) return undefined;
   return toPeople(data as unknown as Row[]);
@@ -157,8 +152,7 @@ export async function loadMyCards(userId: string): Promise<TeamCardPerson[] | un
 /** Eine eigene Karte. null: keine (gelöscht oder fremd); undefined: nicht ladbar */
 export async function loadMyCard(cardId: string, userId: string): Promise<TeamCardPerson | null | undefined> {
   const read = (columns: string) => supabase.from('team_cards').select(columns).eq('id', cardId).eq('user_id', userId).maybeSingle();
-  let { data, error } = await read(OWN_GROUP);
-  if (error) ({ data, error } = await read(OWN_HIDDEN));
+  let { data, error } = await read(OWN_HIDDEN);
   if (error) ({ data, error } = await read(OWN_COLUMNS));
   if (error) return undefined;
   return data ? (await toPeople([data as unknown as Row]))[0] : null;
@@ -256,20 +250,4 @@ const missing = (error: { code?: string; message: string }) => error.code === 'P
 export async function setTeamCardEnabled(cardId: string, enabled: boolean): Promise<void> {
   const { error } = await supabase.rpc('set_team_card_enabled', { p_card: cardId, p_enabled: enabled });
   if (error) throw new Error(errorText(error));
-}
-
-/**
- * Schalter „Für Mitglieder der Gruppe ‹Name› ausblenden“ je ausgeblendeter Angabe einer Karte mit Bezug (Daria,
- * 07.12.2026). `shown`: Angaben, die alle Mitglieder der Gruppe in der App sehen. Wirft mit lesbarer Meldung, auch wenn
- * Migration 20261207000800 fehlt.
- */
-export async function setPersonCardGroupShown(cardId: string, shown: ('email' | 'phone')[]): Promise<TeamCardPerson> {
-  const { data, error } = await supabase.rpc('set_person_card_group_shown', { p_card: cardId, p_shown: shown });
-  if (error) {
-    if (error.code === 'PGRST202' || /set_person_card_group_shown/.test(error.message)) {
-      throw new Error('Der Schalter für die Gruppe ist in der Datenbank noch nicht eingerichtet (Migration 20261207000800). Das liegt bei uns, nicht an Dir.');
-    }
-    throw new Error(errorText(error));
-  }
-  return toPerson(data as Row);
 }

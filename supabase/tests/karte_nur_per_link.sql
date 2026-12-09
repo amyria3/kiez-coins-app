@@ -99,7 +99,7 @@ do $$ begin
 end $$;
 reset role;
 
--- Mitglied derselben Gruppe: Karte im Profil, ohne ausgeblendete Links, Mail nur mit Schalter
+-- Mitglied derselben Gruppe: sieht die ganze Karte, auch Ausgeblendetes (Maria, 09.12.2026: „wie beim Schaufenster“)
 insert into auth.users (id, instance_id, aud, role, email) values
  ('00000000-0000-4000-e900-0000000000a3','00000000-0000-0000-0000-000000000000','authenticated','authenticated','e9c@test.local');
 insert into public.groups (id, name, founder_id, invite_code, visibility) values
@@ -107,40 +107,57 @@ insert into public.groups (id, name, founder_id, invite_code, visibility) values
 insert into public.group_members (group_id, user_id, role) values
  ('00000000-0000-4000-e900-0000000000d1', '00000000-0000-4000-e900-0000000000a1', 'founder'),
  ('00000000-0000-4000-e900-0000000000d1', '00000000-0000-4000-e900-0000000000a3', 'member') on conflict do nothing;
-insert into public.showcases (id, group_id, name, slug, visibility)
-values ('00000000-0000-4000-e900-0000000000e1', '00000000-0000-4000-e900-0000000000d1', 'Linkgarten', 'linkgarten-e9', 'invite');
+-- Gruppe ohne Schaufenster
 delete from public.team_cards where user_id = '00000000-0000-4000-e900-0000000000a1' and id <> '00000000-0000-4000-e900-0000000000c1';
-update public.team_cards set group_id = '00000000-0000-4000-e900-0000000000d1', showcase_id = '00000000-0000-4000-e900-0000000000e1',
-  hidden = '{email,phone}', group_shown = '{}', enabled = true where slug = 'linkonly';
+update public.team_cards set group_id = '00000000-0000-4000-e900-0000000000d1',
+  hidden = '{email,phone}', enabled = true where slug = 'linkonly';
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-4000-e900-0000000000a3","role":"authenticated"}';
 do $$ declare r jsonb := public.group_member_cards('00000000-0000-4000-e900-0000000000a1'); begin
   if jsonb_array_length(r) <> 1 then raise exception 'FAIL: Mitglied sieht die Karte nicht: %', r; end if;
-  if r -> 0 ->> 'email' is not null or r -> 0 ->> 'phone' is not null then raise exception 'FAIL: Mitglied sieht Mail ohne Schalter'; end if;
-  if r -> 0 -> 'links' is distinct from '["https://offen.example"]'::jsonb then raise exception 'FAIL: Mitglied sieht ausgeblendete Links'; end if;
+  if r -> 0 ->> 'email' is distinct from 'l@test.local' or r -> 0 ->> 'phone' is null then raise exception 'FAIL: Mitglied sieht Mail oder Telefon nicht'; end if;
+  if jsonb_array_length(r -> 0 -> 'links') <> 2 then raise exception 'FAIL: Mitglied sieht ausgeblendete Links nicht'; end if;
   if r -> 0 ->> 'group_name' is distinct from 'Linkgarten' then raise exception 'FAIL: Gruppe fehlt'; end if;
 end $$;
 reset role;
-update public.team_cards set group_shown = '{email}' where slug = 'linkonly';
+-- Rollen addieren sich (Maria, 09.12.2026): Angemeldet sieht man über den abgelaufenen Link, was die Rolle sieht
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-4000-e900-0000000000a3","role":"authenticated"}';
-do $$ begin
-  if public.group_member_cards('00000000-0000-4000-e900-0000000000a1') -> 0 ->> 'email' is distinct from 'l@test.local' then
-    raise exception 'FAIL: Mitglied sieht Mail trotz Schalter nicht';
+do $$ declare r jsonb := public.public_team_card(repeat('9e', 32)) -> 'card'; begin
+  if r ->> 'email' is distinct from 'l@test.local' or r ->> 'phone' is null or jsonb_array_length(r -> 'links') <> 2 then
+    raise exception 'FAIL: Mitglied sieht über den abgelaufenen Link nicht alles: %', r;
   end if;
-  if public.group_member_cards('00000000-0000-4000-e900-0000000000a1') -> 0 ->> 'phone' is not null then raise exception 'FAIL: Telefon ohne Schalter'; end if;
 end $$;
 reset role;
--- Gruppe wird konspirativ: Die Karte ist nicht erreichbar, weder über den Link noch für Mitglieder (Daria, 02.12.2026)
--- Ohne Schaufenster, damit nur die Stufe der Gruppe zählt (lokal ist kein Schaufenster online)
-delete from public.showcases where id = '00000000-0000-4000-e900-0000000000e1';
-set local role anon;
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"00000000-0000-4000-e900-0000000000a1","role":"authenticated"}';
+do $$ declare r jsonb := public.public_team_card(repeat('9e', 32)) -> 'card'; begin
+  if r ->> 'phone' is null or jsonb_array_length(r -> 'links') < 2 then raise exception 'FAIL: Person sieht über den abgelaufenen Link nicht alles: %', r; end if;
+end $$;
+reset role;
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"00000000-0000-4000-e900-0000000000a2","role":"authenticated"}';
 do $$ begin
-  if public.public_team_card(repeat('e9', 32)) -> 'card' ->> 'id' is null then raise exception 'FAIL: Karte zur Gruppe über den Link nicht erreichbar: %', public.public_team_card(repeat('e9', 32)); end if;
+  if public.public_team_card(repeat('9e', 32)) -> 'card' ->> 'email' is not null then raise exception 'FAIL: Fremde sehen über den abgelaufenen Link die Mail'; end if;
+end $$;
+reset role;
+set local role anon;
+set local request.jwt.claims = '{"role":"anon"}';
+do $$ begin
+  if public.public_team_card(repeat('9e', 32)) -> 'card' ->> 'email' is not null then raise exception 'FAIL: Gast sieht über den abgelaufenen Link die Mail'; end if;
+end $$;
+reset role;
+
+-- Gruppe wird konspirativ: Die Karte ist nicht erreichbar, weder über den Link noch für Mitglieder (Daria, 02.12.2026)
+set local role anon;
+set local request.jwt.claims = '{"role":"anon"}';
+do $$ begin
+  if public.public_team_card(repeat('e9', 32)) -> 'card' ->> 'name' is null then raise exception 'FAIL: Karte zur Gruppe über den Link nicht erreichbar: %', public.public_team_card(repeat('e9', 32)); end if;
 end $$;
 reset role;
 update public.groups set visibility = 'hidden' where id = '00000000-0000-4000-e900-0000000000d1';
 set local role anon;
+set local request.jwt.claims = '{"role":"anon"}';
 do $$ begin
   if public.public_team_card(repeat('e9', 32)) is distinct from '{"expired": true}'::jsonb then raise exception 'FAIL: Karte zur konspirativen Gruppe über den Link erreichbar'; end if;
 end $$;
@@ -151,7 +168,23 @@ do $$ begin
   if public.group_member_cards('00000000-0000-4000-e900-0000000000a1') <> '[]'::jsonb then raise exception 'FAIL: Karte zur konspirativen Gruppe im Profil'; end if;
 end $$;
 reset role;
+-- … und die Karte gibt es für die Person selbst nicht mehr; die Daten bleiben (Maria, 09.12.2026)
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"00000000-0000-4000-e900-0000000000a1","role":"authenticated"}';
+do $$ begin
+  if exists (select 1 from public.team_cards where slug = 'linkonly') then raise exception 'FAIL: Karte zur konspirativen Gruppe für die Person sichtbar'; end if;
+end $$;
+reset role;
+do $$ begin
+  if not exists (select 1 from public.team_cards where slug = 'linkonly') then raise exception 'FAIL: Daten der Karte gelöscht'; end if;
+end $$;
 update public.groups set visibility = 'invite' where id = '00000000-0000-4000-e900-0000000000d1';
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"00000000-0000-4000-e900-0000000000a1","role":"authenticated"}';
+do $$ begin
+  if not exists (select 1 from public.team_cards where slug = 'linkonly') then raise exception 'FAIL: Karte nach „Etwas exklusiver“ nicht wieder da'; end if;
+end $$;
+reset role;
 -- Ausgeschaltete Karte: auch Mitglieder sehen nichts; Gäste dürfen die Abfrage gar nicht aufrufen
 update public.team_cards set enabled = false where slug = 'linkonly';
 set local role authenticated;
