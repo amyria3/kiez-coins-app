@@ -9,6 +9,7 @@ import { useAuth } from '../../data/auth';
 import { cardOrigin } from '../../data/cardActions.mjs';
 import { cleanCardKey } from '../../data/cardOnly.mjs';
 import { loadTeamCardByKey, personShell, type CardByKey } from '../../data/teamCards';
+import { StaleCardLink } from '../../components/showcase/StaleCardLink';
 import { t } from '../../data/texts';
 import { useWideWeb, WEB_WIDE_FROM, WEB_WIDE_MAX_WIDTH } from '../../theme/layout';
 import { useLook } from '../../theme/look';
@@ -74,6 +75,7 @@ export default function KeyCard() {
       viewer={session ? 'member' : 'guest'}
       origin={cardOrigin({ via, von })}
       wide={wide}
+      notice={<StaleCardLink cardKey={key} />}
     />,
   );
 }

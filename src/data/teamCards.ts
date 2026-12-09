@@ -120,6 +120,18 @@ export async function loadTeamCardByKey(key: string | undefined): Promise<CardBy
   return null;
 }
 
+/**
+ * Ist der Link zur Digitalen Visitenkarte noch in seinen 2 Stunden (card_link_fresh, Migration 20261209000700)? Nur
+ * für den Hinweis auf der Karte. null: kein 64-stelliger Link, unbekannt, Fehler oder ältere Datenbank, dann kein
+ * Hinweis.
+ */
+export async function loadCardLinkFresh(key: string | undefined): Promise<boolean | null> {
+  const k = cleanCardKey(key);
+  if (!k || k.length !== 64) return null;
+  const { data, error } = await supabase.rpc('card_link_fresh', { p_key: k });
+  return error || typeof data !== 'boolean' ? null : data;
+}
+
 /** Karte einer anderen Person zu einer gemeinsamen Gruppe, siehe loadMemberCards */
 export type MemberCard = { person: TeamCardPerson; groupName: string; showcaseName?: string };
 
