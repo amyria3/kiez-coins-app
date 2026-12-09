@@ -17,7 +17,7 @@ import type {
 } from '../types';
 import { CHALLENGE_COLUMNS } from './load';
 import { MAX_SHEETS, PAGES_PER_POST } from '../textParts';
-import { check, errorText, photoUrl, toChallenge } from './mapping';
+import { check, errorText, photoUrl, ShownError, toChallenge } from './mapping';
 import { bucketOf, isPrivateAudience, isPrivateChallenge, newPhotoPath, removePhotos, signChallengePhotos } from './photos';
 import { ChallengeRow } from './rows';
 
@@ -326,7 +326,13 @@ export const groupActions = {
     }
     return check(await supabase.rpc('create_group', { p_name: name })).data as string;
   },
-  join: async (code: string) => check(await supabase.rpc('join_group', { p_code: code })).data as string,
+  // Unbekannter Code: join_group gibt null zurück statt eines Fehlers, sonst würde die Datenbank den Versuch
+  // mit zurückrollen und die Abrufgrenze zählte ihn nicht (Migration 20261209000100)
+  join: async (code: string) => {
+    const id = check(await supabase.rpc('join_group', { p_code: code })).data as string | null;
+    if (!id) throw new ShownError(t('Diesen Code gibt es nicht. Prüf ihn noch einmal.'));
+    return id;
+  },
   leave: (groupId: string) => rpc('leave_group', { p_group_id: groupId }),
   removeMember: (groupId: string, userId: string) =>
     rpc('remove_group_member', { p_group_id: groupId, p_user_id: userId }),
