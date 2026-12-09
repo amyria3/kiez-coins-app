@@ -33,8 +33,8 @@ do $$ begin
   if (select column_default from information_schema.columns where table_schema = 'public' and table_name = 'showcases' and column_name = 'search_listing') <> 'false' then
     raise exception 'FAIL: Suchmaschinen bei neuen Schaufenstern an';
   end if;
-  if not (select pfade @> '{/rpc/public_team_card}' from public.notaus where key = 'visitenkarte_oeffentlich') then
-    raise exception 'FAIL: Notaus „Visitenkarten über ihren Link“ sperrt die Karte nicht';
+  if not (select pfade @> '{/rpc/public_team_card}' from public.notaus where key = 'teilen_links') then
+    raise exception 'FAIL: Notaus „Teilen-Links und Kartenschlüssel“ sperrt die Karte nicht';
   end if;
 end $$;
 
