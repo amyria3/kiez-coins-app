@@ -57,7 +57,7 @@ import {
 import { loadMyCards, setPersonCardHidden } from '../../../data/teamCards';
 import { CARD_ONLY_FIELDS, cardOnlyLinkList } from '../../../data/cardOnly.mjs';
 import { askPublish, PrivacyOption, publishWarning, type PrivacySwitch } from '../../../components/PrivacyOption';
-import { COUPLED_FIELD, COUPLED_FIELD_FOLLOWERS, SHOW_SWITCH, LEVEL_WORD, newlyPublic, REACH, showcaseLevelText } from '../../../data/privacy';
+import { COUPLED_FIELD, COUPLED_FIELD_FOLLOWERS, SHOW_SWITCH, SHOW_SWITCH_PLAIN, LEVEL_WORD, newlyPublic, REACH, showcaseLevelText } from '../../../data/privacy';
 import { NfcSticker } from '../../../components/showcase/NfcSticker';
 import { lookupAddress, type AddressLookup, type Coords } from '../../../data/location';
 import { useStore } from '../../../data/store';
@@ -413,11 +413,11 @@ function EditShowcase() {
   // Ein Schalter je Angabe (PrivacyOption): bei „Demokratisch“ „Sichtbar für alle und von überall, auch im Web“ mit
   // Warnung für Adresse, Mail und Telefon, sonst nach dem Kreis, der zuschaut (an = ausgeblendet, nichts kommt ins Web).
   // Ohne Wahl (offline, nicht geladen) nur der Text.
-  const hideSwitch = (hidden: boolean, setHidden: (hidden: boolean) => void, field?: CardOnlyField): PrivacySwitch[] =>
+  const hideSwitch = (hidden: boolean, setHidden: (hidden: boolean) => void, field?: CardOnlyField, plain = false): PrivacySwitch[] =>
     !choice
       ? []
-      : circleLabel
-        ? [{ label: circleLabel, value: !hidden, onChange: (on) => setHidden(!on) }]
+      : circleLabel && showcase.visibility !== 'public'
+        ? [{ label: plain ? SHOW_SWITCH_PLAIN[showcase.visibility] : circleLabel, value: !hidden, onChange: (on) => setHidden(!on) }]
         : [{ label: REACH.web, value: !hidden, onChange: (on) => setHidden(!on), warnAt: true, warning: publishWarning(field, 'web', showcase.slug, searchListing === undefined ? undefined : { on: searchListing, turnOff: searchOff }) }];
   const reachText = (values: boolean[]) => (values.length && !values[0] ? limitedReach : reach.contact);
   // Gekoppelt (Fund 5, Migration 20261209001000): Mail oder Telefon, die die Gründer:in auf ihrer eigenen Digitalen
@@ -441,7 +441,8 @@ function EditShowcase() {
   // außer für die Follower, solange ihr Schalter an ist. Darunter beide Schalter, die hier wirken: der des Schaufensters
   // und der Deiner Digitalen Visitenkarte. Ist dieser an, gilt wieder der übliche Text „Sichtbar für …“.
   const coupledHint = (field: 'email' | 'phone') => {
-    const own = hideSwitch(cardOnly.includes(field), (on) => setCardOnly((all) => (on ? [...all.filter((f) => f !== field), field] : all.filter((f) => f !== field))), field);
+    // Ohne „auch“: Davor steht der Absatz, keine Aufzählung
+    const own = hideSwitch(cardOnly.includes(field), (on) => setCardOnly((all) => (on ? [...all.filter((f) => f !== field), field] : all.filter((f) => f !== field))), field, true);
     const card: PrivacySwitch[] = coupledCards(field).length
       ? [{ label: REACH.card, value: !!cardShown[field], onChange: (on) => setCardShown((all) => ({ ...all, [field]: on })), warnAt: true, warning: publishWarning(field, 'card') }]
       : [];

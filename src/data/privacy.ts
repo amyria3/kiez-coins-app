@@ -107,8 +107,14 @@ export const REACH = {
  * (Daria, 07.12.2026: „immer andersrum, also die NICHT Version mit Schalter aus“).
  */
 
-// Ohne „auch“ (Maria Arkadieff, 2026-12-09: „wieso ‚auch‘, da stand ja davor nix“).
+// „auch“ knüpft an die Aufzählung „Sichtbar für …“ davor an (Maria Arkadieff, 2026-12-09, Kommentar „auch“ am Schalter).
+// Steht davor keine Aufzählung, etwa unter dem Absatz einer gekoppelten Angabe, heißt der Schalter ohne „auch“
+// (SHOW_SWITCH_PLAIN; Maria Arkadieff, 2026-12-09: „wieso ‚auch‘, da stand ja davor nix“, „dort gab es ja davor eine Aufzählung“).
 export const SHOW_SWITCH: Record<'invite' | 'hidden', string> = {
+  invite: 'Sichtbar auch für angenommene Follower des Schaufensters',
+  hidden: 'Sichtbar auch für eingeladene Follower des Schaufensters',
+};
+export const SHOW_SWITCH_PLAIN: Record<'invite' | 'hidden', string> = {
   invite: 'Sichtbar für angenommene Follower des Schaufensters',
   hidden: 'Sichtbar für eingeladene Follower des Schaufensters',
 };
