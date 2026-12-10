@@ -8,7 +8,7 @@
  */
 export type PlacedSticker = { path: string; x: number; y: number; s: number; r: number };
 
-/** Höchstens so viele Sticker auf einem Foto (Datenbank: 12, Migration 20261210000100) */
+/** Höchstens so viele Sticker auf einem Foto (Datenbank: 12, Migration 20261210000200) */
 export const MAX_STICKERS_ON_PHOTO = 12;
 /** Kleinste und größte Breite: noch greifbar am Handy, nie größer als gut die Hälfte des Fotos */
 export const STICKER_MIN = 0.1;

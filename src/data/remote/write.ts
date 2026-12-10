@@ -172,7 +172,7 @@ export type NewChallenge = {
   veryPrivate?: boolean;
   /** Nur „Nur ein Bild“: Text auf dem Foto (Migration 20261029000200). `null` löscht ihn im Entwurf. */
   photoText?: PhotoText | null;
-  /** Nur „Nur ein Bild“: eigene Sticker auf dem Foto (Migration 20261210000100). `null` löscht sie im Entwurf. */
+  /** Nur „Nur ein Bild“: eigene Sticker auf dem Foto (Migration 20261210000200). `null` löscht sie im Entwurf. */
   stickers?: PlacedSticker[] | null;
   participation?: Participation;
   /** Post fürs Schaufenster: gleich beim Anlegen zugeordnet, nicht erst danach (Daria, 2026-12-01; sonst bliebe er
@@ -546,7 +546,7 @@ export type DraftInput = {
   veryPrivate?: boolean;
   /** Nur „Nur ein Bild“: Text auf dem Foto (Migration 20261029000200). `null` löscht ihn im Entwurf. */
   photoText?: PhotoText | null;
-  /** Nur „Nur ein Bild“: eigene Sticker auf dem Foto (Migration 20261210000100). `null` löscht sie im Entwurf. */
+  /** Nur „Nur ein Bild“: eigene Sticker auf dem Foto (Migration 20261210000200). `null` löscht sie im Entwurf. */
   stickers?: PlacedSticker[] | null;
   /** Post nur mit Text (Migration 20261107000100). Im Entwurf der ganze Text, auch über 10 Blätter. */
   pages?: string[];

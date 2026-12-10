@@ -56,7 +56,7 @@ async function signInto(bucket: string, cache: Map<string, { url: string; until:
 }
 
 // ---------------------------------------------------------------------------
-// Eigene Sticker (Migration 20261210000100_sticker): privater Speicher `stickers`, Links wie bei privaten Fotos.
+// Eigene Sticker (Migration 20261210000200_sticker): privater Speicher `stickers`, Links wie bei privaten Fotos.
 // Lesen darf die Person selbst und wer einen Post sehen darf, auf dem der Sticker klebt.
 // ---------------------------------------------------------------------------
 
@@ -87,7 +87,7 @@ export const challengePhotoPaths = (row: Partial<ChallengeRow>) => [
 export const signChallengePhotos = (rows: Partial<ChallengeRow>[]) =>
   Promise.all([
     signPhotos(rows.flatMap(challengePhotoPaths)),
-    // Sticker auf dem Foto (Migration 20261210000100); ohne Migration fehlt die Spalte, dann gibt es nichts zu holen
+    // Sticker auf dem Foto (Migration 20261210000200); ohne Migration fehlt die Spalte, dann gibt es nichts zu holen
     signStickers(rows.flatMap((r) => (Array.isArray(r.stickers) ? r.stickers.map((s) => s?.path) : []))),
   ]).then(() => undefined);
 

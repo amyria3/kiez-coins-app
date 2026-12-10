@@ -8,7 +8,7 @@ import type { ImageSource } from './types';
 
 /**
  * Eigene Sticker-Kollektionen (Maria Arkadieff, 2026-12-10: „eigene Kollektionen hochladen und auf Posts pappen“).
- * Tabellen `sticker_collections` und `stickers`, Dateien im privaten Speicher `stickers` (Migration 20261210000100).
+ * Tabellen `sticker_collections` und `stickers`, Dateien im privaten Speicher `stickers` (Migration 20261210000200).
  * Kollektionen sieht nur die Person selbst. Auf einem Post sehen den Sticker alle, die den Post sehen.
  */
 export type Sticker = { id: string; path: string; source?: ImageSource };

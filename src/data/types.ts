@@ -190,7 +190,7 @@ export type Challenge = {
   extraImages?: ExtraPhoto[];
   /** Nur „Nur ein Bild“: Text auf dem ersten Foto (Migration 20261029000200) */
   photoText?: PhotoText;
-  /** Nur „Nur ein Bild“: eigene Sticker auf dem ersten Foto (Migration 20261210000100) */
+  /** Nur „Nur ein Bild“: eigene Sticker auf dem ersten Foto (Migration 20261210000200) */
   stickers?: PlacedSticker[];
   /** Post nur mit Text: ein Eintrag je Blatt im Format 4:5, statt eines Fotos (Migration 20261107000100) */
   pages?: string[];
