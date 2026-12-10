@@ -938,10 +938,13 @@ export function PhotoPicker({
   onChange,
   title,
   overlay,
+  onSticker,
 }: PhotoPickerProps & {
   title?: PhotoTitle;
   /** Ebene über dem Foto, z. B. Text direkt auf dem Foto (`PhotoTextOnPhoto`). Fängt Tippen aufs Foto ab. */
   overlay?: ReactNode;
+  /** Eigene Sticker: runder Knopf links neben der Kamera, öffnet die Kollektionen (Maria Arkadieff, 2026-12-10) */
+  onSticker?: () => void;
 }) {
   const tone = useSpaceText();
   // Ausschnitt über „Ausschnitt ändern“ im Menü des Fotos, im Format einer Feed-Karte (Daria, 01.12.2026)
@@ -1019,6 +1022,19 @@ export function PhotoPicker({
             {Platform.OS === 'web' ? null : <BlurView intensity={30} tint={appLook.scheme} style={StyleSheet.absoluteFill} />}
             <View style={styles.overBlur}>
               <Icon name="camera" size={18} />
+            </View>
+          </Pressable>
+        ) : null}
+        {photo && onSticker ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('Sticker aufkleben')}
+            onPress={onSticker}
+            style={({ pressed }) => [styles.photoChange, title ? styles.photoSticker : null, pressed && styles.photoChangePressed]}
+          >
+            {Platform.OS === 'web' ? null : <BlurView intensity={30} tint={appLook.scheme} style={StyleSheet.absoluteFill} />}
+            <View style={styles.overBlur}>
+              <Icon name="sticker" size={18} />
             </View>
           </Pressable>
         ) : null}
@@ -1288,6 +1304,8 @@ const styles = themed(() => StyleSheet.create({
     ...webBlur,
   },
   photoChangePressed: { backgroundColor: color.bg.glass },
+  // Sticker links neben der Kamera, 8 Luft wie zwischen Knöpfen einer Reihe
+  photoSticker: { right: space[12] + 40 + space[8] },
   // Über dem Blur: absolut liegende Flächen malen sonst über den Inhalt
   overBlur: { position: 'relative', zIndex: 1 },
   photoTitleInput: { ...text.cardTitle, color: color.text.primary, padding: 0, textAlign: 'center', outlineStyle: 'none', overflow: 'hidden' } as never,

@@ -16,6 +16,7 @@ import type {
   TextSeries,
 } from '../types';
 import { CHALLENGE_COLUMNS } from './load';
+import { stickersField, type PlacedSticker } from '../stickerPlacement';
 import { MAX_SHEETS, PAGES_PER_POST } from '../textParts';
 import { check, errorText, photoUrl, ShownError, toChallenge } from './mapping';
 import { bucketOf, isPrivateAudience, isPrivateChallenge, newPhotoPath, removePhotos, signChallengePhotos } from './photos';
@@ -171,6 +172,8 @@ export type NewChallenge = {
   veryPrivate?: boolean;
   /** Nur „Nur ein Bild“: Text auf dem Foto (Migration 20261029000200). `null` löscht ihn im Entwurf. */
   photoText?: PhotoText | null;
+  /** Nur „Nur ein Bild“: eigene Sticker auf dem Foto (Migration 20261210000200). `null` löscht sie im Entwurf. */
+  stickers?: PlacedSticker[] | null;
   participation?: Participation;
   /** Post fürs Schaufenster: gleich beim Anlegen zugeordnet, nicht erst danach (Daria, 2026-12-01; sonst bliebe er
    * bei einem Fehler im zweiten Schritt ein öffentlicher Kiez-Post). Die Policy „Schaufenster-Posts anlegen“ prüft das Recht. */
@@ -255,6 +258,12 @@ function photoTextFields(type: ChallengeType | undefined, value: PhotoText | nul
   return { photo_text: text.slice(0, 80), photo_text_x: round(value!.x), photo_text_y: round(value!.y) };
 }
 
+/** Sticker nur mitschicken, wenn gesetzt oder ausdrücklich gelöscht (`null`). Nur bei „Nur ein Bild“. */
+function stickerFields(type: ChallengeType | undefined, value: PlacedSticker[] | null | undefined) {
+  if (value === undefined) return {};
+  return { stickers: type === 'photo' ? stickersField(value ?? undefined) : null };
+}
+
 /** Blätter nur mitschicken, wenn es welche gibt. Ein Entwurf hält den ganzen Text, bis zu `MAX_SHEETS` Blätter. */
 const pagesField = (pages?: string[], font?: string, max = PAGES_PER_POST) =>
   pages?.length ? { pages: cleanPages(pages, max), ...(font && font !== 'inter' ? { sheet_font: font } : { sheet_font: null }) } : {};
@@ -303,6 +312,8 @@ export async function createChallenge(userId: string, draft: NewChallenge): Prom
           ...(draft.showcaseId && draft.inGroup ? { in_group: true } : {}),
           ...(draft.localOnly && !draft.private ? { local_only: true } : {}),
           ...photoTextFields(draft.type, draft.photoText),
+      ...stickerFields(draft.type, draft.stickers),
+          ...stickerFields(draft.type, draft.stickers),
           ...(draft.type === 'photo' ? {} : participationFields(draft.participation)),
         })
         .select(CHALLENGE_COLUMNS)
@@ -535,6 +546,8 @@ export type DraftInput = {
   veryPrivate?: boolean;
   /** Nur „Nur ein Bild“: Text auf dem Foto (Migration 20261029000200). `null` löscht ihn im Entwurf. */
   photoText?: PhotoText | null;
+  /** Nur „Nur ein Bild“: eigene Sticker auf dem Foto (Migration 20261210000200). `null` löscht sie im Entwurf. */
+  stickers?: PlacedSticker[] | null;
   /** Post nur mit Text (Migration 20261107000100). Im Entwurf der ganze Text, auch über 10 Blätter. */
   pages?: string[];
   sheetFont?: string;

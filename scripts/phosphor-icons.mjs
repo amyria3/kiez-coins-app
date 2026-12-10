@@ -14,6 +14,8 @@ const regular = [
   'identification-card',
   // Stift: Bearbeiten (2026-12-01)
   'pencil-simple',
+  // Sticker: eigene Sticker aufs Foto pappen (2026-12-10)
+  'sticker',
 ];
 const fill = ['heart'];
 

@@ -4,7 +4,8 @@ import { Stack, useGlobalSearchParams, useRouter } from 'expo-router';
 
 import { findPlace, roundCoords, type Coords } from '../../../data/location';
 import { useStore } from '../../../data/store';
-import type { Challenge, ExtraPhoto, ImageSource, PhotoText } from '../../../data/types';
+import type { Challenge, ExtraPhoto, ImageSource, PhotoText, PlacedSticker } from '../../../data/types';
+import { parseStickers } from '../../../data/stickerPlacement';
 import type { Participation } from '../../../data/remote';
 import { LIVE_PLATFORMS, type LivePlatform } from '../../../data/crosspost';
 import { useSpaceOverride } from '../../../theme/signal';
@@ -47,6 +48,10 @@ export type Draft = {
   photoText?: PhotoText;
   /** Der gespeicherte Entwurf hatte schon Text auf dem Foto: Leeren löscht ihn dann auch in der Datenbank. */
   hadPhotoText?: boolean;
+  /** Nur Bild: eigene Sticker auf dem Foto (Maria Arkadieff, 10.12.2026) */
+  stickers?: PlacedSticker[];
+  /** Der gespeicherte Entwurf hatte schon Sticker: Abziehen aller löscht sie dann auch in der Datenbank. */
+  hadStickers?: boolean;
   /** Post nur mit Text: Blätter statt Foto (Daria, 07.11.2026) */
   pages?: string[];
   /** Schrift der Blätter (data/sheetFonts.ts) */
@@ -60,6 +65,10 @@ export type Draft = {
  */
 export const photoTextInput = (d: Draft): PhotoText | null | undefined =>
   d.type === 'photo' && d.photoText?.text.trim() ? d.photoText : d.hadPhotoText ? null : undefined;
+
+/** Sticker zum Speichern: nur bei Bildern. `null` löscht gespeicherte, `undefined` schickt nichts. */
+export const stickersInput = (d: Draft): PlacedSticker[] | null | undefined =>
+  d.type === 'photo' && d.stickers?.length ? d.stickers : d.hadStickers ? null : undefined;
 
 const emptyDraft = (kiez?: string): Draft => ({ type: 'individual', title: '', text: '', location: kiez ?? '', durationDays: 7, extras: [] });
 
@@ -83,6 +92,8 @@ function fromChallenge(c: Challenge): Draft {
     veryPrivate: c.veryPrivate,
     photoText: c.photoText,
     hadPhotoText: !!c.photoText,
+    stickers: c.stickers,
+    hadStickers: !!c.stickers?.length,
     pages: c.pages,
     sheetFont: c.sheetFont,
   };
@@ -95,6 +106,7 @@ function copyOf(c: Challenge): Draft {
     id: undefined,
     imagePath: undefined,
     hadPhotoText: undefined,
+    hadStickers: undefined,
     extras: (c.extraImages ?? []).map((e) => ({ photo: e.photo })),
   };
 }
@@ -128,10 +140,11 @@ export function useSaveDraft() {
         localOnly: draft.localOnly,
         veryPrivate: draft.veryPrivate,
         photoText: photoTextInput(draft),
+        stickers: stickersInput(draft),
         pages: draft.pages,
         sheetFont: draft.sheetFont,
       });
-      setDraft((d) => ({ ...d, id: saved.id, hadPhotoText: !!saved.photoText, imagePath: saved.imagePath, extras: saved.extraImages?.length ? saved.extraImages : d.extras }));
+      setDraft((d) => ({ ...d, id: saved.id, hadPhotoText: !!saved.photoText, hadStickers: !!saved.stickers?.length, imagePath: saved.imagePath, extras: saved.extraImages?.length ? saved.extraImages : d.extras }));
       router.dismissTo(feedHref());
       router.push('/manage');
     } catch (error) {
@@ -166,7 +179,7 @@ export default function CreateLayout() {
 }
 
 function CreateFlow() {
-  const { draftId, copyOf: copyId, title, text, photo, type, extras, privat: isPrivate, sehrprivat: veryPrivate, nurkiez: nearbyOnly, bildtext: imageText, seiten: pageList, schrift: sheetFont, ohne: without } = useGlobalSearchParams<{
+  const { draftId, copyOf: copyId, title, text, photo, type, extras, privat: isPrivate, sehrprivat: veryPrivate, nurkiez: nearbyOnly, bildtext: imageText, sticker: stickerParam, seiten: pageList, schrift: sheetFont, ohne: without } = useGlobalSearchParams<{
     draftId?: string;
     copyOf?: string;
     /** Aus dem Erstellen-Blatt über dem Feed mitgebracht (components/compose) */
@@ -184,6 +197,8 @@ function CreateFlow() {
     nurkiez?: string;
     /** JSON: Text auf dem Foto ({ text, x, y }) */
     bildtext?: string;
+    /** JSON-Liste: eigene Sticker auf dem Foto ({ path, x, y, s, r }) */
+    sticker?: string;
     /** JSON-Liste: Blätter eines Posts nur mit Text */
     seiten?: string;
     /** Schrift der Blätter */
@@ -203,6 +218,7 @@ function CreateFlow() {
     } catch {
       photoText = undefined;
     }
+    const stickers = parseStickers(stickerParam);
     let pages: string[] | undefined;
     try {
       const parsed = pageList ? (JSON.parse(pageList) as unknown) : undefined;
@@ -235,6 +251,7 @@ function CreateFlow() {
       ...(photo ? { photo: { uri: photo } } : {}),
       extras: extraUris.map((uri) => ({ photo: { uri } })),
       ...(photoText?.text ? { photoText } : {}),
+      ...(stickers.length ? { stickers } : {}),
       ...(pages?.length ? { pages, type: 'photo' as const, sheetFont } : {}),
       ...(crosspostOff?.length ? { crosspostOff } : {}),
     };

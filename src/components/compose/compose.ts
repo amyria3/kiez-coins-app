@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-import type { ExtraPhoto, ImageSource, PhotoText } from '../../data/types';
+import type { ExtraPhoto, ImageSource, PhotoText, PlacedSticker } from '../../data/types';
 
 /**
  * Erstellen über dem Feed (Daria, 22.10.2026): Der Feed-Kopf wird schmal, die Pille bleibt, das Blatt kommt von unten.
@@ -42,6 +42,8 @@ export type ComposeContent = {
   setExtras?: (update: (all: ExtraPhoto[]) => ExtraPhoto[]) => void;
   photoText?: PhotoText;
   setPhotoText?: (photoText?: PhotoText) => void;
+  stickers?: PlacedSticker[];
+  setStickers?: (stickers: PlacedSticker[]) => void;
 };
 
 export function useComposeContent(initial: { photo?: ImageSource; title?: string; text?: string } = {}): ComposeContent {
@@ -58,5 +60,6 @@ export function useComposeSheetContent(initial: { title?: string; text?: string 
   const [sheetFont, setSheetFont] = useState('inter');
   const [extras, setExtras] = useState<ExtraPhoto[]>([]);
   const [photoText, setPhotoText] = useState<PhotoText | undefined>();
-  return { ...base, pages, setPages, sheetFont, setSheetFont, extras, setExtras, photoText, setPhotoText };
+  const [stickers, setStickers] = useState<PlacedSticker[]>([]);
+  return { ...base, pages, setPages, sheetFont, setSheetFont, extras, setExtras, photoText, setPhotoText, stickers, setStickers };
 }

@@ -43,7 +43,8 @@ export type IconName =
   | 'calendar'
   | 'business-card'
   | 'pencil'
-  | 'submit';
+  | 'submit'
+  | 'sticker';
 
 type SvgFactory = (c: string) => string;
 
@@ -323,6 +324,14 @@ export const iconSvgs: Record<IconName, { width: number; height: number; svg: Sv
   // Stift als Linie (Daria, 2026-12-01), dieselbe Zeichnung wie in klartextSvgs, Strich 2,2 im Feld 35
   // Um 1,15 nach links unten verschoben, damit der Stift in der Mitte seines Feldes steht wie die drei Punkte daneben
   // (Daria, 01.12.2026: „nicht bündig“, der Stift stand höher)
+  // Sticker (2026-12-10): Darias Zeichnung fehlt noch. Bis dahin das Phosphor-Icon (Icon-Regelwerk, Kiez-Look: „Wo es
+  // keins gibt, steht das Phosphor-Icon“). Gewicht Regular: Neben der Kamera las sich die gefüllte Fassung als Fleck.
+  sticker: {
+    width: 35,
+    height: 35,
+    // Pfad aus phosphorSvgs.ts (Gewicht Regular) abgeschrieben: svgs.ts lädt auch der Webseiten-Build als einzelne Datei
+    svg: (c) => `<svg width="35" height="35" viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg" fill="${c}"><path d="M168,32H88A56.06,56.06,0,0,0,32,88v80a56.06,56.06,0,0,0,56,56h48a8.07,8.07,0,0,0,2.53-.41c26.23-8.75,76.31-58.83,85.06-85.06A8.07,8.07,0,0,0,224,136V88A56.06,56.06,0,0,0,168,32ZM48,168V88A40,40,0,0,1,88,48h80a40,40,0,0,1,40,40v40H184a56.06,56.06,0,0,0-56,56v24H88A40,40,0,0,1,48,168Zm96,35.14V184a40,40,0,0,1,40-40h19.14C191,163.5,163.5,191,144,203.14Z"/></svg>`,
+  },
   pencil: {
     width: 35,
     height: 35,

@@ -19,7 +19,7 @@ import { formatBountyShort } from '../../../data/format';
 import { useCurrentUser, useStore } from '../../../data/store';
 import { themed, color, motion, radius, size, space, stroke, text, groundStyle } from '../../../theme/tokens';
 import { useAppDimensions } from '../../../theme/layout';
-import { photoTextInput, useDraft } from './_layout';
+import { photoTextInput, stickersInput, useDraft } from './_layout';
 import { useGoBack } from '../../../lib/goBack';
 import { PHOTO_TAG, WithMentions } from '../../../components/WithMentions';
 import { TextHero } from '../../../components/TextSheets';
@@ -152,6 +152,7 @@ export default function CreatePreview() {
               localOnly: draft.localOnly,
               veryPrivate: draft.veryPrivate,
               photoText: photoTextInput(draft),
+              stickers: stickersInput(draft),
               pages: draft.pages,
               sheetFont: draft.sheetFont,
             },
@@ -175,6 +176,7 @@ export default function CreatePreview() {
             localOnly: draft.localOnly,
             veryPrivate: draft.veryPrivate,
             photoText: photoTextInput(draft) ?? undefined,
+            stickers: stickersInput(draft) ?? undefined,
           });
       // Weiterposten (Daria, 05.11.2026): nur öffentliche Posts, im Hintergrund. Auch Posts nur im Kiez (Daria, 01.12.2026).
       // Fehler stehen in crosspost_posts und stören das Veröffentlichen nicht.
@@ -265,6 +267,7 @@ export default function CreatePreview() {
         moreImages={draft.extras.map((e) => e.photo)}
         imageLabel={draft.title.trim() || t('Foto')}
         photoText={isPhoto ? draft.photoText : undefined}
+        stickers={isPhoto && !isText ? draft.stickers : undefined}
         // Kein Zurück-Pfeil im Foto: Zurück geht über „Bearbeiten“, oben steht nur der Kater (Daria, 30.10.2026)
         summary={summary}
       >
