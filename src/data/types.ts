@@ -119,6 +119,8 @@ export type Comment = {
   image?: ImageSource;
   /** Pfad im Speicher, zum Löschen */
   imagePath?: string;
+  /** Richtig geraten: Statt der Lösung steht „Gelöst!“ da, damit das Rätsel für alle anderen offen bleibt */
+  riddleSolved?: boolean;
 };
 
 /**

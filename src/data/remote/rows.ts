@@ -56,6 +56,8 @@ type CommentRow = {
   reply_to_id?: string | null;
   /** Bildkommentare (Migration 20261110001400) */
   image_path?: string | null;
+  /** „Gelöst!“ unter einem Rätsel (Migration 20261210000200) */
+  riddle_solved?: boolean | null;
 };
 
 export type ChallengeRow = {

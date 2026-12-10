@@ -159,16 +159,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     [localDispatch],
   );
 
-  const solveRiddle = useCallback(
-    async (id: string, guess: string): Promise<remote.RiddleResult> => {
-      if (stateRef.current.mode !== 'live') return { solved: false };
-      const result = await remote.solveRiddle(id, guess);
-      if (result.solved) await refreshChallenge(id);
-      return result;
-    },
-    [refreshChallenge],
-  );
-
   const dispatch = useCallback(
     (action: Action) => {
       const before = stateRef.current;
@@ -196,6 +186,31 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       return done;
     },
     [load, localDispatch],
+  );
+
+  /**
+   * Raten als öffentlicher Kommentar (Daria, 10.12.2026: „Lösungen einfach als öffentliche Kommentare abschicken“).
+   * Erst prüft der Server; ein falscher Versuch steht danach wie jeder Kommentar unter dem Post, ein richtiger nur als
+   * „Gelöst!“, damit er das Rätsel für die anderen nicht verrät. Gesperrt (30 Versuche je Stunde): kein Kommentar.
+   */
+  const solveRiddle = useCallback(
+    async (id: string, guess: string): Promise<remote.RiddleResult> => {
+      const body = guess.trim();
+      if (stateRef.current.mode !== 'live') {
+        dispatch({ type: 'addComment', id, body });
+        return { solved: false };
+      }
+      const result = await remote.solveRiddle(id, body);
+      if (result.solved) {
+        // Fehlt das „Gelöst!“ (etwa ohne Kiez), ist das Rätsel trotzdem gelöst
+        await remote.addSolvedComment(id).catch((error) => console.warn('Gelöst-Kommentar fehlt', error?.message));
+        await refreshChallenge(id);
+      } else if (!result.retryAt) {
+        dispatch({ type: 'addComment', id, body });
+      }
+      return result;
+    },
+    [dispatch, refreshChallenge],
   );
 
   const createOneChallenge = useCallback(async (draft: remote.NewChallenge) => {

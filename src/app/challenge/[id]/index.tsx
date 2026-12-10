@@ -499,7 +499,6 @@ export default function ChallengeDetail() {
 
   const details = (
     <>
-      {lockedRiddle ? <RiddleAnswer challengeId={challenge.id} /> : null}
       {acceptedByMe ? (
         <>
           {/* Erst feiert der Kater, dann erklärt die Krabbe den Ablauf (Daria, 2026-11-11) */}
@@ -645,6 +644,12 @@ export default function ChallengeDetail() {
             challenge.status === 'closed' || challenge.status === 'deleted' || !canWrite
               ? undefined
               : (body, replyToId, photo) => needKiez() && dispatch({ type: 'addComment', id: challenge.id, body, replyToId, photo })
+          }
+          // Rätsel noch nicht gelöst: Das Kommentarfeld ist das Lösungsfeld, jeder Versuch ein Kommentar (Daria, 10.12.2026)
+          composer={
+            lockedRiddle && challenge.status !== 'closed' && challenge.status !== 'deleted' && canWrite ? (
+              <RiddleAnswer challengeId={challenge.id} allow={needKiez} inComments />
+            ) : undefined
           }
           audience={challenge.groupId ? 'Nur Eure Gruppe kann hier mitlesen.' : undefined}
           closedHint={

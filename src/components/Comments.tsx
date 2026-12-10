@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Alert, Keyboard, Modal, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { Image } from 'expo-image';
 import { holdInView, scrollIntoView } from './Nudge';
@@ -85,7 +85,13 @@ export function Comment({ comment, author, onReport, onDelete, onReply, isReply,
           </Text>
           <Text style={styles.time}>{formatRelative(comment.createdAt)}</Text>
         </View>
-        {comment.body.trim() ? <CommentBody body={comment.body} users={users} onMentionPress={onMentionPress} /> : null}
+        {comment.riddleSolved ? (
+          // Text kommt aus der App, nicht von der Person: übersetzt, mit Haken wie bei erledigten Schritten
+          <View style={styles.solved}>
+            <Icon name="check" size={18} color={color.text.primary} />
+            <Text style={styles.text}>Gelöst!</Text>
+          </View>
+        ) : comment.body.trim() ? <CommentBody body={comment.body} users={users} onMentionPress={onMentionPress} /> : null}
         {comment.image ? <CommentImage image={comment.image} authorName={author.name} /> : null}
         {onLike || onReply ? (
           <View style={styles.footer}>
@@ -363,6 +369,11 @@ type CommentSectionProps = {
   threadPeople?: string[];
   /** Nicht vorschlagen, z. B. blockierte Personen */
   hiddenIds?: string[];
+  /**
+   * Eigenes Eingabefeld statt des Kommentarfelds, z. B. die Lösung eines Rätsels (RiddleAnswer). Dann gibt es kein
+   * „Antworten“: Alles, was hier hineingeht, ist ein Versuch.
+   */
+  composer?: ReactNode;
 } & ComposerLink;
 
 /** Figma „CommentSection“: Fragen zur Challenge, öffentlich. Es gibt keinen privaten Chat. */
@@ -385,6 +396,7 @@ export function CommentSection({
   hiddenIds,
   onDraftChange,
   sendRef,
+  composer,
 }: CommentSectionProps) {
   const [replyTo, setReplyTo] = useState<CommentData | null>(null);
   const nameOf = (id: string) => users.find((u) => u.id === id)?.name ?? '';
@@ -424,7 +436,7 @@ export function CommentSection({
         onLike={onLike && c.likeCount !== undefined ? () => onLike(c) : undefined}
         onLikesPress={onLikesPress ? () => onLikesPress(c) : undefined}
         // Antworten auf eine Antwort hängen am selben Gespräch
-        onReply={onSend && !pending ? () => setReplyTo({ ...c, id: rootId }) : undefined}
+        onReply={onSend && !composer && !pending ? () => setReplyTo({ ...c, id: rootId }) : undefined}
       />
     );
   };
@@ -443,7 +455,8 @@ export function CommentSection({
           {repliesOf(root.id).map((r) => renderComment(r, true, root.id))}
         </View>
       ))}
-      {onSend ? (
+      {composer ?? null}
+      {composer ? null : onSend ? (
         <CommentComposer
           placeholder={replyTo ? t('{authorId} antworten …', { authorId: nameOf(replyTo.authorId) }) : composerPlaceholder}
           replyTo={replyTo ? nameOf(replyTo.authorId) : undefined}
@@ -495,6 +508,7 @@ const styles = themed(() => StyleSheet.create({
   name: { ...text.bodyStrong, color: color.text.primary },
   time: { ...text.caption, color: color.text.secondary },
   text: { ...text.body, color: color.text.primary },
+  solved: { flexDirection: 'row', alignItems: 'center', gap: space[4] },
   // Wie @-Namen in Beiträgen (WithMentions)
   mention: { color: color.text.mention },
 }));

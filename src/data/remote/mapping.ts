@@ -176,6 +176,7 @@ export function toChallenge(
         replyToId: c.reply_to_id ?? undefined,
         image: photoUrl(c.image_path),
         imagePath: c.image_path ?? undefined,
+        riddleSolved: c.riddle_solved || undefined,
       })),
     rejectionReason: row.rejection_reason ?? undefined,
     confirmedAt: row.confirmed_at ?? undefined,

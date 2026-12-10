@@ -13,11 +13,25 @@ import { celebratePost } from '../HeartBurst';
 import { IconButton } from '../IconButton';
 
 /**
- * Eingabe der Lösung unter einem Rätsel (Daria, 10.12.2026). Dieselbe Zeile wie beim Kommentieren, mit dem Senden-Pfeil.
- * Geprüft wird auf dem Server; richtig geraten lädt der Post mit Foto und Text neu und das Herz platzt wie beim Posten.
- * Falsch sagt kurz, dass es das noch nicht ist, ohne die Eingabe zu löschen, damit man nur einen Buchstaben ändern kann.
+ * Eingabe der Lösung unter einem Rätsel (Daria, 10.12.2026). Dieselbe Zeile wie beim Kommentieren, mit dem Senden-Pfeil,
+ * und jeder Versuch ist ein öffentlicher Kommentar („Lösungen einfach als öffentliche Kommentare abschicken“). Geprüft
+ * wird auf dem Server; richtig geraten steht als „Gelöst!“ in den Kommentaren, der Post lädt mit Foto und Text neu und
+ * das Herz platzt wie beim Posten. Falsch: Das Feld leert sich wie nach einem Kommentar, der Hinweis sagt, wo der
+ * Versuch jetzt steht. Auf der Seite des Posts ersetzt es das Kommentarfeld (CommentSection `composer`).
  */
-export function RiddleAnswer({ challengeId, style }: { challengeId: string; style?: object }) {
+export function RiddleAnswer({
+  challengeId,
+  style,
+  allow,
+  inComments,
+}: {
+  challengeId: string;
+  style?: object;
+  /** Vor dem Senden, z. B. Kiez festlegen; false bricht ab */
+  allow?: () => boolean;
+  /** Steht unter den Kommentaren: Der Versuch ist gleich darüber zu sehen, der Hinweis sagt nur „noch nicht“ */
+  inComments?: boolean;
+}) {
   const { solveRiddle } = useStore();
   const focusColor = useFocusColor();
   const inputRef = useRef<TextInput>(null);
@@ -33,6 +47,7 @@ export function RiddleAnswer({ challengeId, style }: { challengeId: string; styl
       inputRef.current?.focus();
       return;
     }
+    if (allow && !allow()) return;
     setBusy(true);
     setMessage(undefined);
     try {
@@ -45,7 +60,8 @@ export function RiddleAnswer({ challengeId, style }: { challengeId: string; styl
         const minutes = Math.max(1, Math.ceil((new Date(result.retryAt).getTime() - Date.now()) / 60_000));
         setMessage({ text: t('Du hast in dieser Stunde schon oft geraten. In {minutes} Minuten geht es weiter.', { minutes }), warning: true });
       } else {
-        setMessage({ text: t('Das ist es noch nicht. Versuch es noch einmal.') });
+        setValue('');
+        setMessage({ text: inComments ? t('Das ist es noch nicht.') : t('Das ist es noch nicht. Dein Versuch steht jetzt in den Kommentaren.') });
       }
     } catch (error) {
       setMessage({ text: errorText(error), warning: true });
