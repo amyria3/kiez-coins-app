@@ -9,6 +9,7 @@ import { VeryPrivateSwitch } from '../../../components/compose/VeryPrivateSwitch
 import { PHOTO_TAG } from '../../../components/WithMentions';
 import { TypeSwitch } from '../../../components/compose/TypeSwitch';
 import { PhotoTextOnPhoto } from '../../../components/PhotoText';
+import { useStickerTool } from '../../../components/sticker/useStickerTool';
 import { Text } from '../../../components/T';
 import { SheetEditor, pagesText } from '../../../components/TextSheets';
 import { themed, color, text } from '../../../theme/tokens';
@@ -30,6 +31,7 @@ export default function CreateStep1() {
   const router = useRouter();
   const goBack = useGoBack();
   const [draft, setDraft] = useDraft();
+  const stickerTool = useStickerTool(draft.stickers, (stickers) => setDraft((d) => ({ ...d, stickers })));
   const [showErrors, setShowErrors] = useState(false);
   const { save, busy } = useSaveDraft();
   // We-Challenge und Bild sind immer wählbar (Daria, 27.10.2026), privat nur Bild
@@ -137,8 +139,18 @@ export default function CreateStep1() {
           error: showErrors && missingTitle ? 'Gib einen Titel ein.' : undefined,
         }}
         // Nur Bild: Text direkt auf dem Foto (Daria, 30.10.2026)
-        overlay={isChallenge ? undefined : <PhotoTextOnPhoto value={draft.photoText} onChange={(photoText) => setDraft((d) => ({ ...d, photoText }))} />}
+        overlay={
+          isChallenge ? undefined : (
+            <>
+              <PhotoTextOnPhoto value={draft.photoText} onChange={(photoText) => setDraft((d) => ({ ...d, photoText }))} />
+              {stickerTool.layer}
+            </>
+          )
+        }
+        // Nur Bild: eigene Sticker (Maria Arkadieff, 10.12.2026)
+        onSticker={isChallenge ? undefined : stickerTool.onSticker}
       />
+      {stickerTool.chooser}
       {draft.photo ? (
         <ExtraPhotos
           photos={draft.extras.map((e) => e.photo)}

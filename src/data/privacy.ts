@@ -382,6 +382,11 @@ export const PRIVACY_FAQ: { heading: string; items: { question: string; answer: 
         question: 'Was bedeutet „Privat“ für die Sichtbarkeit eines Posts?',
         answer: 'Privat heißt immer: nur Dein eigener Feed. Nur Du siehst einen privaten Post.',
       },
+      {
+        // Eigene Sticker (Maria Arkadieff, 2026-12-10; Migration 20261210000200, can_read_sticker)
+        question: 'Wer sieht meine eigenen Sticker?',
+        answer: 'Deine Kollektionen siehst nur Du. Klebst Du einen Sticker auf das Foto eines Posts, sehen ihn alle, die den Post sehen, und sonst niemand. Die Datei liegt im privaten Speicher, ein Link zu ihr funktioniert nur für sie.',
+      },
     ],
   },
   {

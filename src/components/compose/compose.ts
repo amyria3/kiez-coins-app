@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
 import { emptyRiddle, type RiddleDraft } from '../../data/riddle';
-import type { ExtraPhoto, ImageSource, PhotoText } from '../../data/types';
+import type { ExtraPhoto, ImageSource, PhotoText, PlacedSticker } from '../../data/types';
 
 /**
  * Erstellen über dem Feed (Daria, 22.10.2026): Der Feed-Kopf wird schmal, die Pille bleibt, das Blatt kommt von unten.
@@ -46,6 +46,8 @@ export type ComposeContent = {
   /** Rätsel (Daria, 10.12.2026): bleibt beim Wechsel zwischen Bild und Text */
   riddle?: RiddleDraft;
   setRiddle?: (update: (d: RiddleDraft) => RiddleDraft) => void;
+  stickers?: PlacedSticker[];
+  setStickers?: (stickers: PlacedSticker[]) => void;
 };
 
 export function useComposeContent(initial: { photo?: ImageSource; title?: string; text?: string } = {}): ComposeContent {
@@ -63,5 +65,6 @@ export function useComposeSheetContent(initial: { title?: string; text?: string 
   const [extras, setExtras] = useState<ExtraPhoto[]>([]);
   const [photoText, setPhotoText] = useState<PhotoText | undefined>();
   const [riddle, setRiddle] = useState<RiddleDraft>(emptyRiddle);
-  return { ...base, pages, setPages, sheetFont, setSheetFont, extras, setExtras, photoText, setPhotoText, riddle, setRiddle };
+  const [stickers, setStickers] = useState<PlacedSticker[]>([]);
+  return { ...base, pages, setPages, sheetFont, setSheetFont, extras, setExtras, photoText, setPhotoText, riddle, setRiddle, stickers, setStickers };
 }

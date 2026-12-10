@@ -1,5 +1,7 @@
 import type { ImageSourcePropType } from 'react-native';
 
+import type { PlacedSticker } from './stickerPlacement';
+
 /**
  * Operationsname: in der App ausgeblendet, weil das Taufen verwirrt (Daria, 2026-11-11). Feld und Daten bleiben in
  * der Datenbank. Wieder zeigen: auf true setzen.
@@ -137,6 +139,8 @@ export type JoinMode = 'open' | 'approval';
 /** Text auf dem Foto, nur bei „Nur ein Bild“ (Daria, 29.10.2026). x, y: Mitte des Texts als Anteil der Fläche (0 bis 1). */
 export type PhotoText = { text: string; x: number; y: number };
 
+export type { PlacedSticker };
+
 export type Challenge = {
   /** Grober Punkt (rund 100 m), wenn beim Erstellen der Standort freigegeben war */
   coords?: { latitude: number; longitude: number };
@@ -190,6 +194,8 @@ export type Challenge = {
   extraImages?: ExtraPhoto[];
   /** Nur „Nur ein Bild“: Text auf dem ersten Foto (Migration 20261029000200) */
   photoText?: PhotoText;
+  /** Nur „Nur ein Bild“: eigene Sticker auf dem ersten Foto (Migration 20261210000200) */
+  stickers?: PlacedSticker[];
   /** Post nur mit Text: ein Eintrag je Blatt im Format 4:5, statt eines Fotos (Migration 20261107000100) */
   pages?: string[];
   /** Schrift der Blätter (data/sheetFonts.ts); ohne Angabe Inter */

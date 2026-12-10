@@ -10,6 +10,7 @@ import type {
   PayoutShare,
   User,
 } from '../types';
+import { parseStickers } from '../stickerPlacement';
 import { photoUrl } from './photos';
 import { ChallengeRow, PayoutLineRow, PayoutRow, ProfileRow, ShareRow } from './rows';
 
@@ -126,6 +127,10 @@ export function toChallenge(
     photoText: row.photo_text?.trim()
       ? { text: row.photo_text, x: row.photo_text_x ?? 0.5, y: row.photo_text_y ?? 0.5 }
       : undefined,
+    stickers: (() => {
+      const list = parseStickers(row.stickers);
+      return list.length ? list : undefined;
+    })(),
     edensteine: row.edensteine ?? undefined,
     pages: row.pages?.length ? row.pages : undefined,
     sheetFont: row.pages?.length ? (row.sheet_font ?? undefined) : undefined,

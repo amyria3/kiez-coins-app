@@ -61,10 +61,13 @@ function readLook(): Look {
  * Erscheinungsbild von Kiez: hell oder dunkel (Entwurf „Kiez bei Nacht“, Daria, 2026-11-30: „dark mode in Kiez“,
  * „Hintergrund darf etwas grainy sein“). Im Web wählt der Link `?erscheinung=dunkel|hell|system` vor und wird
  * gespeichert; `system` folgt dem Gerät, auch wenn es während der Nutzung umschaltet.
+ * Voreinstellung ohne gespeicherte Wahl: dunkel, unabhängig vom Gerät (Daria, 2026-12-10: „Kiez-Look Dark als
+ * Default“). Wer schon gewählt hat, behält die Wahl.
  */
 export type Shade = 'hell' | 'dunkel' | 'system';
 const SHADE_KEY = 'kiez-erscheinung';
 const isShade = (v: unknown): v is Shade => v === 'hell' || v === 'dunkel' || v === 'system';
+const DEFAULT_SHADE: Shade = 'dunkel';
 
 function readShade(): Shade {
   if (Platform.OS !== 'web') {
@@ -72,9 +75,9 @@ function readShade(): Shade {
       const saved = SecureStore.getItem(SHADE_KEY);
       if (isShade(saved)) return saved;
     } catch {}
-    return 'hell';
+    return DEFAULT_SHADE;
   }
-  if (typeof window === 'undefined') return 'hell';
+  if (typeof window === 'undefined') return DEFAULT_SHADE;
   try {
     const fromLink = new URLSearchParams(window.location.search).get('erscheinung');
     if (isShade(fromLink)) {
@@ -84,7 +87,7 @@ function readShade(): Shade {
     const saved = window.localStorage.getItem(SHADE_KEY);
     if (isShade(saved)) return saved;
   } catch {}
-  return 'hell';
+  return DEFAULT_SHADE;
 }
 
 /** Auswahl unter Dein Konto › Look, nur für Kiez */

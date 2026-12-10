@@ -90,6 +90,8 @@ export type ChallengeRow = {
   photo_text?: string | null;
   photo_text_x?: number | null;
   photo_text_y?: number | null;
+  /** Eigene Sticker auf dem Foto (Migration 20261210000200) */
+  stickers?: { path?: string; x?: number; y?: number; s?: number; r?: number }[] | null;
   extra_image_paths?: string[] | null;
   /** Post nur mit Text (Migration 20261107000100) */
   pages?: string[] | null;

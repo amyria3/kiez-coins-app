@@ -24,8 +24,9 @@ import { Text } from './T';
 import { NudgeScrollProvider, useNudgeScroll } from './Nudge';
 import { SectionIndexProvider } from './SectionIndex';
 import { t } from '../data/texts';
-import type { PhotoText as PhotoTextValue } from '../data/types';
+import type { PhotoText as PhotoTextValue, PlacedSticker } from '../data/types';
 import { PhotoTextOverlay } from './PhotoText';
+import { StickerOverlay } from './sticker/StickerLayer';
 import { PhotoTag } from './PhotoTag';
 import { PAPER_FRAME, PaperFrame, paperFrameOn } from './feed/GalleryFrame';
 
@@ -281,6 +282,8 @@ type HeroScreenProps = {
   imageOverlay?: ReactNode;
   /** Nur Bild: Text auf dem ersten Foto (Daria, 29.10.2026) */
   photoText?: PhotoTextValue;
+  /** Nur Bild: eigene Sticker auf dem ersten Foto (Maria Arkadieff, 2026-12-10) */
+  stickers?: PlacedSticker[];
   /** Immer sichtbar: Status, Titel, Kennzahlen */
   summary: ReactNode;
   /** Details, die sich einklappen lassen */
@@ -306,6 +309,7 @@ export function HeroScreen({
   actions,
   imageOverlay,
   photoText,
+  stickers,
   summary,
   children,
   scrollToEndOnOpen,
@@ -439,6 +443,7 @@ export function HeroScreen({
         imageLabel={imageLabel}
         imageTags={hero ? undefined : imageTags}
         photoText={photoText}
+        stickers={stickers}
         imageOverlay={imageOverlay}
         onBackPress={onBackPress}
         onSharePress={onSharePress}
@@ -514,6 +519,7 @@ export function HeroScreen({
                         contentFit="cover"
                         accessibilityLabel={t('{imageLabel}, {i} von {images}', { imageLabel: imageLabel ?? t('Foto'), i: i + 1, images: images.length })}
                       />
+                      {i === 0 ? <StickerOverlay stickers={stickers} /> : null}
                       {i === 0 && photoText ? (
                         <View style={styles.heroText} pointerEvents="none">
                           <PhotoTextOverlay value={photoText} size="hero" />
@@ -538,6 +544,7 @@ export function HeroScreen({
               />
             )}
             {images.length === 1 ? tagFor(0) : null}
+            {images.length === 1 ? <StickerOverlay stickers={stickers} /> : null}
             {images.length === 1 && photoText ? (
               <View style={styles.heroText} pointerEvents="none">
                 <PhotoTextOverlay value={photoText} size="hero" />
@@ -620,6 +627,7 @@ function HeroDesktop({
   imageLabel,
   imageTags,
   photoText,
+  stickers,
   imageOverlay,
   onBackPress,
   onSharePress,
@@ -633,6 +641,7 @@ function HeroDesktop({
   imageLabel?: string;
   imageTags?: (string | undefined)[];
   photoText?: PhotoTextValue;
+  stickers?: PlacedSticker[];
   imageOverlay?: ReactNode;
   onBackPress?: () => void;
   onSharePress?: () => void;
@@ -701,6 +710,7 @@ function HeroDesktop({
                 accessibilityLabel={count > 1 ? t('{imageLabel}, {i} von {images}', { imageLabel: imageLabel ?? t('Foto'), i: page + 1, images: count }) : imageLabel}
               />
             ) : null}
+            {!hero && page === 0 ? <StickerOverlay stickers={stickers} /> : null}
             {!hero && page === 0 && photoText ? (
               <View style={StyleSheet.absoluteFill} pointerEvents="none">
                 <PhotoTextOverlay value={photoText} size="hero" />

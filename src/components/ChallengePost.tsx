@@ -22,6 +22,7 @@ import { Icon } from './icons/Icon';
 import { IconButton } from './IconButton';
 import { t } from '../data/texts';
 import { PhotoTextOverlay } from './PhotoText';
+import { StickerOverlay } from './sticker/StickerLayer';
 import { PostMeta, postPlace } from './PostMeta';
 import { SheetPager, isTextPost } from './TextSheets';
 import { PostPressArea } from './feed/PostPressArea';
@@ -305,6 +306,7 @@ function KiezPost({
           style={({ pressed }) => [styles.cardPress, !image && styles.cardPressNoPhoto, inCard && styles.cardPressWithActions, pressed && styles.pressed]}
         >
           {image ? <Image source={image} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
+          {image && challenge.type === 'photo' ? <StickerOverlay stickers={challenge.stickers} /> : null}
           {image && challenge.type === 'photo' ? <PhotoTextOverlay value={challenge.photoText} /> : null}
           {image ? rewards : null}
           {image && closed ? (

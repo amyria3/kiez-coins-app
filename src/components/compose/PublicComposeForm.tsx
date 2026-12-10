@@ -4,9 +4,10 @@ import { useRouter } from 'expo-router';
 
 import type { LivePlatform } from '../../data/crosspost';
 import { useStore } from '../../data/store';
-import type { ExtraPhoto, ImageSource, PhotoText } from '../../data/types';
+import type { ExtraPhoto, ImageSource, PhotoText, PlacedSticker } from '../../data/types';
 import { Button } from '../Button';
 import { PhotoTextOnPhoto } from '../PhotoText';
+import { useStickerTool } from '../sticker/useStickerTool';
 import { ExtraPhotos, PhotoPicker } from '../Form';
 import { Text } from '../T';
 import { SheetEditor, pagesText } from '../TextSheets';
@@ -55,6 +56,12 @@ export function usePublicComposeForm(
   const photoText = shared?.setPhotoText ? shared.photoText : ownPhotoText;
   const setPhotoText = shared?.setPhotoText ?? setOwnPhotoText;
   const withPhotoText = type === 'photo' && photoText?.text.trim() ? photoText : undefined;
+  // Nur Bild: eigene Sticker auf dem Foto (Maria Arkadieff, 10.12.2026)
+  const [ownStickers, setOwnStickers] = useState<PlacedSticker[]>([]);
+  const stickers = shared?.setStickers ? (shared.stickers ?? []) : ownStickers;
+  const setStickers = shared?.setStickers ?? setOwnStickers;
+  const withStickers = type === 'photo' && stickers.length ? stickers : undefined;
+  const stickerTool = useStickerTool(stickers, setStickers);
   const [ownPages, setOwnPages] = useState<string[]>(['']);
   const pages = shared?.pages ?? ownPages;
   const setPages = shared?.setPages ?? setOwnPages;
@@ -116,6 +123,7 @@ export function usePublicComposeForm(
         ...audienceParam,
         ...(extraUris.length ? { extras: JSON.stringify(extraUris) } : {}),
         ...(withPhotoText ? { bildtext: JSON.stringify(withPhotoText) } : {}),
+        ...(withStickers ? { sticker: JSON.stringify(withStickers) } : {}),
         ...(crosspostOff.length && !isPrivate && !veryPrivate ? { ohne: JSON.stringify(crosspostOff) } : {}),
         ...riddleParam,
       },
@@ -129,7 +137,7 @@ export function usePublicComposeForm(
         undefined,
         textOnly
           ? { type: 'photo', title, text: '', location: '', pages, sheetFont, private: isPrivate, riddle: riddleInput(riddle), ...(veryPrivate ? { veryPrivate } : {}) }
-          : { type, title, text, location: '', photo, extras: extraPhotos.map((e) => ({ photo: e.photo })), private: isPrivate, photoText: withPhotoText, riddle: riddleInput(riddle), ...(veryPrivate ? { veryPrivate } : {}) },
+          : { type, title, text, location: '', photo, extras: extraPhotos.map((e) => ({ photo: e.photo })), private: isPrivate, photoText: withPhotoText, stickers: withStickers, riddle: riddleInput(riddle), ...(veryPrivate ? { veryPrivate } : {}) },
       );
       onSaved();
     } catch (error) {
@@ -163,8 +171,17 @@ export function usePublicComposeForm(
         onChange={setPhoto}
         title={{ value: title, onChange: setTitle, optional: !isChallenge, error: showErrors && missingTitle ? 'Gib einen Titel ein.' : undefined }}
         // Nur Bild: Text direkt auf dem Foto (Daria, 30.10.2026)
-        overlay={isChallenge ? undefined : <PhotoTextOnPhoto value={photoText} onChange={setPhotoText} />}
+        overlay={
+          isChallenge ? undefined : (
+            <>
+              <PhotoTextOnPhoto value={photoText} onChange={setPhotoText} />
+              {stickerTool.layer}
+            </>
+          )
+        }
+        onSticker={isChallenge ? undefined : stickerTool.onSticker}
       />
+      {stickerTool.chooser}
       {!isChallenge && photo ? <Text style={styles.hint}>Tippe aufs Foto, um Text darauf zu schreiben. Ziehe ihn mit dem Finger an seinen Platz.</Text> : null}
       {photo ? (
         <ExtraPhotos
