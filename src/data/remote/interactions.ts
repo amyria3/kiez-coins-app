@@ -96,7 +96,7 @@ export async function addComment(challengeId: string, body: string, replyToId?: 
 }
 
 /**
- * „Gelöst!“ unter einem Rätsel (Migration 20261210000200). Den Text setzt die Datenbank selbst, und nur wer das Rätsel
+ * „Gelöst!“ unter einem Rätsel (Migration 20261210000300). Den Text setzt die Datenbank selbst, und nur wer das Rätsel
  * gelöst hat, darf so einen Kommentar schreiben, einmal je Rätsel. Ein zweiter (etwa von einem anderen Gerät) ist kein
  * Fehler.
  */
