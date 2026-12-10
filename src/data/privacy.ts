@@ -145,8 +145,10 @@ export const COUPLED_FIELD_FOLLOWERS: Record<'invite' | 'hidden', Record<'email'
 /**
  * Dieselbe Kopplung von der anderen Seite: unter Mail oder Telefon Deiner Digitalen Visitenkarte, wenn das Ausblenden
  * dort auch Schaufenster ausblendet, die Du gegründet hast (Maria Arkadieff, 2026-12-09: „Ist es durchgehend so?“,
- * Regel „Schalter sind dort bedienbar, wo sie wirken“). {name} ist das Schaufenster; bei mehreren nennt COUPLED_CARD_MANY
- * alle ({names}) und COUPLED_CARD_EXCEPT die Follower, die sie trotzdem sehen ({list}, aus FOLLOWERS_OF). Ohne Punkt.
+ * Regel „Schalter sind dort bedienbar, wo sie wirken“). Genannt sind nur Schaufenster, deren Follower-Schalter dort
+ * steht, also „Etwas exklusiver“ und „Konspirativ“ (2026-12-10). {name} ist das Schaufenster; bei mehreren nennt
+ * COUPLED_CARD_MANY alle ({names}) und COUPLED_CARD_EXCEPT die Follower, die sie trotzdem sehen ({list}, aus
+ * FOLLOWERS_OF). Ohne Punkt.
  */
 export const COUPLED_CARD: Record<'email' | 'phone', string> = {
   email: 'Diese E-Mail-Adresse ist hier in der Digitalen Visitenkarte und im Schaufenster {name} ausgeblendet',

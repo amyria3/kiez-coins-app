@@ -412,7 +412,8 @@ function CardForm({
   const andList = (items: string[]) => (items.length < 2 ? (items[0] ?? '') : `${items.slice(0, -1).join(', ')} ${t('und')} ${items[items.length - 1]}`);
   // Ein Absatz und darunter alle Schalter, die hier wirken (Maria Arkadieff, 2026-12-09, Regel „Schalter sind dort
   // bedienbar, wo sie wirken“): der Deiner Digitalen Visitenkarte und bei „Etwas exklusiver“ und „Konspirativ“ der
-  // Follower-Schalter jedes gekoppelten Schaufensters, mit dessen Namen. Ist die Angabe hier sichtbar, gilt der übliche Text.
+  // Follower-Schalter jedes gekoppelten Schaufensters, mit dessen Namen. Ohne Follower-Schalter („Demokratisch“) und
+  // wenn die Angabe hier sichtbar ist, gilt der übliche Text.
   const hideHint = (field: 'email' | 'phone', note?: string) => {
     const setFieldHidden = (off: boolean) => setHidden((all) => (off ? [...all.filter((f) => f !== field), field] : all.filter((f) => f !== field)));
     const hiddenNow = hidden.includes(field);
@@ -431,12 +432,15 @@ function CardForm({
         }),
       ),
     ];
+    // Der Absatz nennt nur Schaufenster, deren Schalter hier steht (Maria Arkadieff, 2026-12-10: „Party Party hier
+    // nicht erwähnen“). Wo die Angabe sonst noch wirkt, ist ein eigener Hinweis (Documentation, app/TODO.md).
     const text = ([shown, ...followers]: boolean[]) => {
       if (shown) return t(REACH.card);
-      if (!coupled.length) return hiddenText;
+      if (!withFollowers.length) return hiddenText;
       const seeing = withFollowers.filter((_, i) => followers[i]);
-      if (coupled.length === 1) return t(seeing.length ? COUPLED_CARD_FOLLOWERS[level(coupled[0])][field] : COUPLED_CARD[field], { name: coupled[0].name });
-      const all = t(COUPLED_CARD_MANY[field], { names: andList(coupled.map((s) => s.name)) });
+      const [one] = withFollowers;
+      if (withFollowers.length === 1) return t(seeing.length ? COUPLED_CARD_FOLLOWERS[level(one)][field] : COUPLED_CARD[field], { name: one.name });
+      const all = t(COUPLED_CARD_MANY[field], { names: andList(withFollowers.map((s) => s.name)) });
       return seeing.length ? t(COUPLED_CARD_EXCEPT, { text: all, list: andList(seeing.map((s) => t(FOLLOWERS_OF[level(s)], { name: s.name }))) }) : all;
     };
     return {
