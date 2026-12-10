@@ -6,7 +6,7 @@ import { findPlace, roundCoords, type Coords } from '../../../data/location';
 import { useStore } from '../../../data/store';
 import type { Challenge, ExtraPhoto, ImageSource, PhotoText, PlacedSticker } from '../../../data/types';
 import { parseStickers } from '../../../data/stickerPlacement';
-import type { Participation } from '../../../data/remote';
+import type { Participation, Riddle } from '../../../data/remote';
 import { LIVE_PLATFORMS, type LivePlatform } from '../../../data/crosspost';
 import { useSpaceOverride } from '../../../theme/signal';
 import { color, groundStyle } from '../../../theme/tokens';
@@ -58,6 +58,8 @@ export type Draft = {
   sheetFont?: string;
   /** Weiterposten: im Erstellen-Blatt für diesen Post abgewählte Plattformen (Daria, 13.11.2026) */
   crosspostOff?: LivePlatform[];
+  /** Rätsel: Frage und Lösungen, die erste ist die Lösung (Daria, 10.12.2026) */
+  riddle?: Riddle;
 };
 
 /**
@@ -96,6 +98,7 @@ function fromChallenge(c: Challenge): Draft {
     hadStickers: !!c.stickers?.length,
     pages: c.pages,
     sheetFont: c.sheetFont,
+    ...(c.riddle ? { riddle: { question: c.riddle.question, answers: c.riddle.answers ?? [] } } : {}),
   };
 }
 
@@ -143,6 +146,7 @@ export function useSaveDraft() {
         stickers: stickersInput(draft),
         pages: draft.pages,
         sheetFont: draft.sheetFont,
+        ...(draft.type === 'photo' && draft.riddle ? { riddle: draft.riddle } : {}),
       });
       setDraft((d) => ({ ...d, id: saved.id, hadPhotoText: !!saved.photoText, hadStickers: !!saved.stickers?.length, imagePath: saved.imagePath, extras: saved.extraImages?.length ? saved.extraImages : d.extras }));
       router.dismissTo(feedHref());
@@ -179,7 +183,7 @@ export default function CreateLayout() {
 }
 
 function CreateFlow() {
-  const { draftId, copyOf: copyId, title, text, photo, type, extras, privat: isPrivate, sehrprivat: veryPrivate, nurkiez: nearbyOnly, bildtext: imageText, sticker: stickerParam, seiten: pageList, schrift: sheetFont, ohne: without } = useGlobalSearchParams<{
+  const { draftId, copyOf: copyId, title, text, photo, type, extras, privat: isPrivate, sehrprivat: veryPrivate, nurkiez: nearbyOnly, bildtext: imageText, sticker: stickerParam, seiten: pageList, schrift: sheetFont, ohne: without, raetsel: riddleParam } = useGlobalSearchParams<{
     draftId?: string;
     copyOf?: string;
     /** Aus dem Erstellen-Blatt über dem Feed mitgebracht (components/compose) */
@@ -205,6 +209,8 @@ function CreateFlow() {
     schrift?: string;
     /** JSON-Liste: Plattformen, auf die dieser Post nicht weitergeht */
     ohne?: string;
+    /** JSON: Rätsel ({ question, answers }) */
+    raetsel?: string;
   }>();
   const { challenges, profile } = useStore();
   const draft = useState<Draft>(() => {
@@ -233,6 +239,13 @@ function CreateFlow() {
     } catch {
       crosspostOff = undefined;
     }
+    let riddle: Riddle | undefined;
+    try {
+      const parsed = riddleParam ? (JSON.parse(riddleParam) as Riddle) : undefined;
+      riddle = parsed && typeof parsed.question === 'string' && Array.isArray(parsed.answers) ? { question: parsed.question, answers: parsed.answers.map(String) } : undefined;
+    } catch {
+      riddle = undefined;
+    }
     let extraUris: string[] = [];
     try {
       extraUris = extras ? (JSON.parse(extras) as string[]) : [];
@@ -254,6 +267,7 @@ function CreateFlow() {
       ...(stickers.length ? { stickers } : {}),
       ...(pages?.length ? { pages, type: 'photo' as const, sheetFont } : {}),
       ...(crosspostOff?.length ? { crosspostOff } : {}),
+      ...(riddle ? { riddle } : {}),
     };
   });
   const [, setDraft] = draft;

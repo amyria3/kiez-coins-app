@@ -50,7 +50,7 @@ export type Action =
   | { type: 'removeParticipant'; id: string; userId: string }
   | { type: 'report'; id: string; report: ChallengeReport }
   | { type: 'nameOperation'; id: string; name?: string }
-  | { type: 'addComment'; id: string; body: string; replyToId?: string; photo?: ImageSource }
+  | { type: 'addComment'; id: string; body: string; replyToId?: string; photo?: ImageSource; riddleSolved?: boolean }
   | { type: 'deleteComment'; id: string; commentId: string }
   | { type: 'sharePayout'; id: string; share: PayoutShare }
   | { type: 'revokeShare'; id: string }
@@ -221,6 +221,7 @@ export function reducer(state: State, action: Action): State {
         createdAt: new Date().toISOString(),
         replyToId: action.replyToId,
         image: action.photo,
+        riddleSolved: action.riddleSolved,
         // Live: Herz erst, wenn der Kommentar mit echter ID neu geladen ist
         ...(state.mode === 'live' ? {} : { likeCount: 0, likedByMe: false }),
       };
@@ -455,7 +456,8 @@ export async function persist(action: Action, before: State): Promise<string | n
       const imagePath = action.photo
         ? await remote.uploadPhoto(userId, action.photo, await remote.isPrivateChallenge(action.id))
         : undefined;
-      await remote.addComment(action.id, action.body, action.replyToId, imagePath);
+      if (action.riddleSolved) await remote.addSolvedComment(action.id);
+      else await remote.addComment(action.id, action.body, action.replyToId, imagePath);
       return action.id;
     }
     case 'deleteComment': {

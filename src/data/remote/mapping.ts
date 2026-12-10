@@ -139,6 +139,14 @@ export function toChallenge(
         ? { part: row.series_part, count: row.series_count, nextId: row.next_part_id ?? undefined }
         : undefined,
     routineLabel: row.routine_label ?? undefined,
+    riddle: row.riddle_question
+      ? {
+          question: row.riddle_question,
+          // Im Entwurf stehen Inhalt und Lösungen noch in der Zeile
+          open: !!row.riddle_solved || row.status === 'draft',
+          answers: row.riddle_answers?.length ? row.riddle_answers : undefined,
+        }
+      : undefined,
     extraImages: (row.extra_image_paths ?? []).flatMap((path) => {
       const photo = photoUrl(path);
       return photo ? [{ photo, path }] : [];
@@ -173,6 +181,7 @@ export function toChallenge(
         replyToId: c.reply_to_id ?? undefined,
         image: photoUrl(c.image_path),
         imagePath: c.image_path ?? undefined,
+        riddleSolved: c.riddle_solved || undefined,
       })),
     rejectionReason: row.rejection_reason ?? undefined,
     confirmedAt: row.confirmed_at ?? undefined,

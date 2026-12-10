@@ -96,6 +96,16 @@ export async function addComment(challengeId: string, body: string, replyToId?: 
 }
 
 /**
+ * „Gelöst!“ unter einem Rätsel (Migration 20261210000300). Den Text setzt die Datenbank selbst, und nur wer das Rätsel
+ * gelöst hat, darf so einen Kommentar schreiben, einmal je Rätsel. Ein zweiter (etwa von einem anderen Gerät) ist kein
+ * Fehler.
+ */
+export async function addSolvedComment(challengeId: string) {
+  const { error } = await supabase.from('comments').insert({ challenge_id: challengeId, body: 'Gelöst!', riddle_solved: true });
+  if (error && error.code !== '23505') throw error;
+}
+
+/**
  * Kommentar löschen: eigener Kommentar oder als Moderatorin (Migration 20261110001400). Erst das Bild, dann den
  * Kommentar, weil die Moderation nur Bilder löschen darf, die noch an einem Kommentar hängen.
  */

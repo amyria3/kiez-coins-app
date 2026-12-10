@@ -16,6 +16,7 @@ import type {
   TextSeries,
 } from '../types';
 import { CHALLENGE_COLUMNS } from './load';
+import { withRiddles } from './riddles';
 import { stickersField, type PlacedSticker } from '../stickerPlacement';
 import { MAX_SHEETS, PAGES_PER_POST } from '../textParts';
 import { check, errorText, photoUrl, ShownError, toChallenge } from './mapping';
@@ -175,6 +176,11 @@ export type NewChallenge = {
   /** Nur „Nur ein Bild“: eigene Sticker auf dem Foto (Migration 20261210000200). `null` löscht sie im Entwurf. */
   stickers?: PlacedSticker[] | null;
   participation?: Participation;
+  /**
+   * Rätsel (Daria, 10.12.2026, Migration 20261210000100): Frage und Lösungen, die erste ist die Lösung, die übrigen
+   * Varianten. Fotos liegen dann immer im privaten Speicher; den Inhalt zieht publish_challenge in `riddles` um.
+   */
+  riddle?: Riddle;
   /** Post fürs Schaufenster: gleich beim Anlegen zugeordnet, nicht erst danach (Daria, 2026-12-01; sonst bliebe er
    * bei einem Fehler im zweiten Schritt ein öffentlicher Kiez-Post). Die Policy „Schaufenster-Posts anlegen“ prüft das Recht. */
   showcaseId?: string;
@@ -282,9 +288,32 @@ export function cleanPages(pages: string[], max = PAGES_PER_POST): string[] {
 /** Edensteine nur mitschicken, wenn es welche gibt. So legt die App ohne Edensteine weiter an wie bisher. */
 const edenField = (edensteine?: number) => (edensteine ? { edensteine } : {});
 
+export type Riddle = { question: string; answers: string[] };
+
+/** Frage und Lösungen für die Zeile. `null` nimmt das Rätsel aus einem Entwurf, `undefined` schickt nichts. */
+const riddleFields = (riddle?: Riddle | null) =>
+  riddle === undefined
+    ? {}
+    : riddle
+      ? { riddle_question: riddle.question.trim(), riddle_answers: riddle.answers.map((a) => a.trim()).filter(Boolean) }
+      : { riddle_question: null, riddle_answers: null };
+
+/**
+ * Ein Rätsel entsteht als Entwurf und wird gleich veröffentlicht: publish_challenge zieht Inhalt und Lösungen in
+ * derselben Transaktion in `riddles` um, so steht beides nie in einem sichtbaren Post. Danach mit Inhalt neu laden.
+ */
+async function publishRiddle(id: string, deadline: string): Promise<Challenge> {
+  await rpc('publish_challenge', { p_challenge_id: id, p_deadline: deadline });
+  const { data } = check(await supabase.from('challenges').select(CHALLENGE_COLUMNS).eq('id', id).single());
+  const [row] = await withRiddles([data as unknown as ChallengeRow]);
+  await signChallengePhotos([row]);
+  return toChallenge(row, { liked: false });
+}
+
 /** Neue Challenge anlegen. Gibt die gespeicherte Challenge zurück. */
 export async function createChallenge(userId: string, draft: NewChallenge): Promise<Challenge> {
-  const isPrivate = isPrivateAudience(draft);
+  // Fotos eines Rätsels nie im öffentlichen Speicher
+  const isPrivate = isPrivateAudience(draft) || !!draft.riddle;
   // Hauptfoto und weitere Fotos gleichzeitig hochladen (2026-11-30)
   const [imagePath, extraPaths] = draft.photo
     ? await Promise.all([uploadPhoto(userId, draft.photo, isPrivate), uploadExtras(userId, draft.extras, isPrivate)])
@@ -315,10 +344,12 @@ export async function createChallenge(userId: string, draft: NewChallenge): Prom
       ...stickerFields(draft.type, draft.stickers),
           ...stickerFields(draft.type, draft.stickers),
           ...(draft.type === 'photo' ? {} : participationFields(draft.participation)),
+          ...(draft.riddle && draft.type === 'photo' ? { ...riddleFields(draft.riddle), status: 'draft' } : {}),
         })
         .select(CHALLENGE_COLUMNS)
         .single(),
   );
+  if (draft.riddle && draft.type === 'photo') return publishRiddle((data as unknown as ChallengeRow).id, draft.deadline);
   await signChallengePhotos([data as unknown as ChallengeRow]);
   return toChallenge(data as unknown as ChallengeRow, { liked: false });
 }
@@ -387,6 +418,11 @@ export type NewGroupTask = {
   /** „Sehr privat“ (Migration 20261116000200) */
   veryPrivate?: boolean;
   coords?: { latitude: number; longitude: number };
+  /**
+   * Rätsel (Daria, 10.12.2026, Migration 20261210000100): Frage und Lösungen, die erste ist die Lösung, die übrigen
+   * Varianten. Fotos liegen dann immer im privaten Speicher; den Inhalt zieht publish_challenge in `riddles` um.
+   */
+  riddle?: Riddle;
 };
 
 /** Gruppenaufgabe oder Gruppenbild direkt veröffentlichen (ohne Entwurf). Ort nur in öffentlichen Gruppen. */
@@ -415,10 +451,12 @@ export async function createGroupTask(userId: string, task: NewGroupTask): Promi
         ...(task.veryPrivate ? { very_private: true } : {}),
         ...(isPhoto ? pagesField(task.pages, task.sheetFont) : {}),
         ...(isPhoto ? seriesFields(task.series) : {}),
+        ...(isPhoto && task.riddle ? { ...riddleFields(task.riddle), status: 'draft' } : {}),
       })
       .select(CHALLENGE_COLUMNS)
       .single(),
   );
+  if (isPhoto && task.riddle) return publishRiddle((data as unknown as ChallengeRow).id, task.deadline);
   await signChallengePhotos([data as unknown as ChallengeRow]);
   return toChallenge(data as unknown as ChallengeRow, { liked: false });
 }
@@ -554,11 +592,16 @@ export type DraftInput = {
   /** Teil eines langen Textes, gesetzt erst beim Veröffentlichen (Migration 20261201000300) */
   series?: TextSeries;
   participation?: Participation;
+  /**
+   * Rätsel (Daria, 10.12.2026, Migration 20261210000100): Frage und Lösungen, die erste ist die Lösung, die übrigen
+   * Varianten. Fotos liegen dann immer im privaten Speicher; den Inhalt zieht publish_challenge in `riddles` um.
+   */
+  riddle?: Riddle | null;
 };
 
 /** Entwurf anlegen (ohne id) oder aktualisieren. Lädt ein neues Foto hoch. Gibt den gespeicherten Entwurf zurück. */
 export async function saveDraft(userId: string, id: string | undefined, draft: DraftInput): Promise<Challenge> {
-  const isPrivate = (id ? await isPrivateChallenge(id) : isPrivateAudience(draft)) || !!draft.veryPrivate;
+  const isPrivate = (id ? await isPrivateChallenge(id) : isPrivateAudience(draft)) || !!draft.veryPrivate || !!draft.riddle;
   const [imagePath, extraPaths] = await Promise.all([
     draft.imagePath ?? (draft.photo ? uploadPhoto(userId, draft.photo, isPrivate) : null),
     uploadExtras(userId, draft.extras, isPrivate),
@@ -584,6 +627,7 @@ export async function saveDraft(userId: string, id: string | undefined, draft: D
       ...photoTextFields(draft.type, draft.photoText),
       ...(draft.type === 'photo' ? pagesField(draft.pages, draft.sheetFont, MAX_SHEETS) : {}),
       ...(draft.type === 'photo' ? seriesFields(draft.series) : {}),
+      ...(draft.type === 'photo' ? riddleFields(draft.riddle) : {}),
     };
     const query = id
       ? supabase.from('challenges').update(all).eq('id', id).eq('status', 'draft')

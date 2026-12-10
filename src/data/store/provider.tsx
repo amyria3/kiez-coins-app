@@ -33,6 +33,11 @@ type Store = Omit<State, 'groups'> & {
   unblock: (userId: string) => Promise<void>;
   /** Vorher-Nachher: Entwurf anlegen, Timer starten, ändern, posten. Werfen lesbar. */
   beforeAfter: BeforeAfterApi;
+  /**
+   * Rätsel lösen (Daria, 10.12.2026). Richtig: Der Post wird mit Foto und Text neu geladen. Wirft lesbar. In der Demo
+   * gibt es keine Rätsel aus der Datenbank, dort ist nichts richtig.
+   */
+  solveRiddle: (id: string, guess: string) => Promise<remote.RiddleResult>;
 };
 
 type BeforeAfterApi = {
@@ -181,6 +186,31 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       return done;
     },
     [load, localDispatch],
+  );
+
+  /**
+   * Raten als öffentlicher Kommentar (Daria, 10.12.2026: „Lösungen einfach als öffentliche Kommentare abschicken“).
+   * Erst prüft der Server; ein falscher Versuch steht danach wie jeder Kommentar unter dem Post, ein richtiger nur als
+   * „Gelöst!“, damit er das Rätsel für die anderen nicht verrät. Gesperrt (30 Versuche je Stunde): kein Kommentar.
+   */
+  const solveRiddle = useCallback(
+    async (id: string, guess: string): Promise<remote.RiddleResult> => {
+      const body = guess.trim();
+      if (stateRef.current.mode !== 'live') {
+        dispatch({ type: 'addComment', id, body });
+        return { solved: false };
+      }
+      const result = await remote.solveRiddle(id, body);
+      if (result.solved) {
+        // Fehlt das „Gelöst!“ (etwa ohne Kiez), ist das Rätsel trotzdem gelöst
+        await remote.addSolvedComment(id).catch((error) => console.warn('Gelöst-Kommentar fehlt', error?.message));
+        await refreshChallenge(id);
+      } else if (!result.retryAt) {
+        dispatch({ type: 'addComment', id, body });
+      }
+      return result;
+    },
+    [dispatch, refreshChallenge],
   );
 
   const createOneChallenge = useCallback(async (draft: remote.NewChallenge) => {
@@ -667,8 +697,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [localDispatch, refreshChallenge]);
 
   const value = useMemo(
-    () => ({ ...state, groups: state.groups, allGroups: state.groups, dispatch, load, createChallenge, saveDraft, publishDraft, groupApi, unblock, beforeAfter }),
-    [state, dispatch, load, createChallenge, saveDraft, publishDraft, groupApi, unblock, beforeAfter],
+    () => ({ ...state, groups: state.groups, allGroups: state.groups, dispatch, load, createChallenge, saveDraft, publishDraft, groupApi, unblock, beforeAfter, solveRiddle }),
+    [state, dispatch, load, createChallenge, saveDraft, publishDraft, groupApi, unblock, beforeAfter, solveRiddle],
   );
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 }

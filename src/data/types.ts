@@ -44,7 +44,9 @@ export const isPostOnly = (type: ChallengeType) => type === 'photo' || type === 
  * Der eigene Post lässt sich direkt bearbeiten: offen und noch ohne Zuständige. Dann führt der Knopf an der Feed-Karte
  * ins Formular (Stift), sonst zu „Alle verwalten“ (Zahnrad). Regel der Zeichen: Daria, 01.12.2026.
  */
-export const editsDirectly = (c: Pick<Challenge, 'status' | 'assigneeId'>) => c.status === 'open' && !c.assigneeId;
+// Rätsel nicht (Daria, 10.12.2026): Ihr Inhalt liegt getrennt vom Post (Migration 20261210000100), das Formular
+// würde Foto und Text zurück in den sichtbaren Post schreiben. Löschen und neu stellen geht über „Deine Posts“.
+export const editsDirectly = (c: Pick<Challenge, 'status' | 'assigneeId' | 'riddle'>) => c.status === 'open' && !c.assigneeId && !c.riddle;
 
 export type ImageSource = ImageSourcePropType;
 
@@ -119,6 +121,8 @@ export type Comment = {
   image?: ImageSource;
   /** Pfad im Speicher, zum Löschen */
   imagePath?: string;
+  /** Richtig geraten: Statt der Lösung steht „Gelöst!“ da, damit das Rätsel für alle anderen offen bleibt */
+  riddleSolved?: boolean;
 };
 
 /**
@@ -198,6 +202,11 @@ export type Challenge = {
   sheetFont?: string;
   /** Teil eines langen Textes über mehrere Posts (Migration 20261201000300, data/textParts.ts) */
   series?: TextSeries;
+  /**
+   * Rätsel (Daria, 10.12.2026): Frage, und wer den Inhalt sehen darf (eigenes oder gelöstes Rätsel). `answers` nur dann,
+   * die erste ist die Lösung, die übrigen sind Varianten. Ungelöst fehlen Foto, Text und Blätter.
+   */
+  riddle?: { question: string; open: boolean; answers?: string[] };
   /** Markierung, wenn der Post aus einer Erinnerung entstand, z. B. „joggen gehen 2/4“ (Migration 20261110000100) */
   routineLabel?: string;
   imageBefore?: ImageSource;

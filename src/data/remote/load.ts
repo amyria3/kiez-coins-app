@@ -10,6 +10,7 @@ import type {
 } from '../types';
 import { inOwnOrder } from '../groupOrder';
 import { signChallengePhotos } from './photos';
+import { withRiddles } from './riddles';
 import { check, FALLBACK_NAME, loadPayoutLines, PAYMENT_STATUSES, toChallenge, toPayout, toUser } from './mapping';
 import { ChallengeRow, ParticipantRow, PayoutRow, ProfileRow, selectProfiles, SettingsRow, ShareRow } from './rows';
 
@@ -197,7 +198,8 @@ export async function loadLiveData(userId: string): Promise<LiveData> {
   for (const res of [challengesRes, likesRes, namesRes, sharesRes, payoutRes]) check(res);
 
   // Blockierte Personen: ihre Challenges und Kommentare verschwinden für Dich
-  const rows = hideBlocked((challengesRes.data ?? []) as unknown as ChallengeRow[], blocked);
+  // Gelöste und eigene Rätsel: Inhalt aus `riddles` dazu (Migration 20261210000100)
+  const rows = await withRiddles(hideBlocked((challengesRes.data ?? []) as unknown as ChallengeRow[], blocked));
   const liked = new Set((likesRes.data ?? []).map((l) => l.challenge_id as string));
   const names = new Map((namesRes.data ?? []).map((n) => [n.challenge_id as string, n.name as string]));
   const shares = new Map<string, ShareRow[]>();
@@ -278,7 +280,7 @@ export async function loadChallenge(
   for (const res of [rowRes, likeRes, nameRes, shareRes]) check(res);
   if (!rowRes.data) return { challenge: null, users: [] };
   const blocked = await loadBlockedIds();
-  const [row] = hideBlocked([rowRes.data as unknown as ChallengeRow], blocked);
+  const [row] = await withRiddles(hideBlocked([rowRes.data as unknown as ChallengeRow], blocked));
   if (!row) return { challenge: null, users: [] };
   const participants = row.type === 'individual' ? (await loadParticipants([row.id])).get(row.id) : undefined;
   const payouts =

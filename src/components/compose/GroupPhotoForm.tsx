@@ -17,6 +17,9 @@ import { useComposeContent, type ComposeContent } from './compose';
 import { draftPhoto, GroupDraftButton } from './GroupTaskForm';
 import { useGroupPlace } from './GroupPlaceField';
 import { VeryPrivateSwitch } from './VeryPrivateSwitch';
+import { RiddleSwitch } from './RiddleSwitch';
+import { riddleDraftOf, riddleInput, riddleProblem, type RiddleDraft } from '../../data/riddle';
+import { PAGES_PER_POST } from '../../data/textParts';
 
 const durations = [
   { days: 1, label: '1 Tag' },
@@ -63,6 +66,12 @@ export function useGroupPhotoForm(
   const [ownFont, setOwnFont] = useState<string>(draft?.sheetFont ?? 'inter');
   const sheetFont = (!draft && shared?.sheetFont) || ownFont;
   const setSheetFont = (!draft && shared?.setSheetFont) || setOwnFont;
+  // Rätsel (Daria, 10.12.2026); ein Entwurf hält es selbst
+  const [ownRiddle, setOwnRiddle] = useState<RiddleDraft>(() => riddleDraftOf(draft?.riddle));
+  const riddle = (!draft && shared?.riddle) || ownRiddle;
+  const setRiddle = (!draft && shared?.setRiddle) || setOwnRiddle;
+  // Im Entwurf `null`, damit Ausschalten das Rätsel auch aus dem gespeicherten Entwurf nimmt
+  const riddleField = { riddle: riddleInput(riddle) ?? (draft?.riddle ? null : undefined) };
   const missingPhoto = textOnly ? !pagesText(pages) : !photo;
   const hasContent = textOnly ? !!title.trim() || !!pagesText(pages) : !!photo || extras.length > 0 || !!title.trim() || !!body.trim();
 
@@ -70,13 +79,13 @@ export function useGroupPhotoForm(
   const veryPrivateField = veryPrivate || draft?.veryPrivate ? { veryPrivate } : {};
   const input = () =>
     textOnly
-      ? { groupId, type: 'photo' as const, title, text: '', location: place.location, coords: place.coords, pages, sheetFont, ...veryPrivateField }
-      : { groupId, type: 'photo' as const, title, text: body, location: place.location, coords: place.coords, extras, ...draftPhoto(photo, draft), ...veryPrivateField };
+      ? { groupId, type: 'photo' as const, title, text: '', location: place.location, coords: place.coords, pages, sheetFont, ...veryPrivateField, ...riddleField }
+      : { groupId, type: 'photo' as const, title, text: body, location: place.location, coords: place.coords, extras, ...draftPhoto(photo, draft), ...veryPrivateField, ...riddleField };
 
   const publish = async () => {
     if (!group) return;
     // Titel freiwillig (Daria, 06.11.2026)
-    if (missingPhoto) {
+    if (missingPhoto || riddleProblem(riddle)) {
       setShowErrors(true);
       return;
     }
@@ -86,8 +95,8 @@ export function useGroupPhotoForm(
       const id = draft
         ? await publishDraft(draft.id, input(), deadline)
         : textOnly
-          ? await groupApi.createTask({ groupId: group.id, type: 'photo', title, text: '', deadline, pages, sheetFont, location: place.location, coords: place.coords, veryPrivate })
-          : await groupApi.createTask({ groupId: group.id, type: 'photo', title, text: body, deadline, photo, extras, location: place.location, coords: place.coords, veryPrivate });
+          ? await groupApi.createTask({ groupId: group.id, type: 'photo', title, text: '', deadline, pages, sheetFont, location: place.location, coords: place.coords, veryPrivate, riddle: riddleInput(riddle) })
+          : await groupApi.createTask({ groupId: group.id, type: 'photo', title, text: body, deadline, photo, extras, location: place.location, coords: place.coords, veryPrivate, riddle: riddleInput(riddle) });
       celebratePost();
       onCreated(id);
     } catch (error) {
@@ -113,8 +122,9 @@ export function useGroupPhotoForm(
   const fields = textOnly ? (
     <>
       <Text style={styles.hint}>Hier ist nichts zu tun, nur Dein Text für Eure Gruppe.</Text>
-      <SheetEditor title={title} onTitleChange={setTitle} pages={pages} onPagesChange={setPages} fontKey={sheetFont} onFontChange={setSheetFont} mentions={{ groupId }} />
+      <SheetEditor title={title} onTitleChange={setTitle} pages={pages} onPagesChange={setPages} fontKey={sheetFont} onFontChange={setSheetFont} mentions={{ groupId }} {...(riddle.on ? { maxSheets: PAGES_PER_POST } : {})} />
       {showErrors && missingPhoto ? <Text style={styles.error}>Schreib etwas auf das Blatt.</Text> : null}
+      <RiddleSwitch value={riddle} onChange={setRiddle} showErrors={showErrors} groupId={groupId} />
       <VeryPrivateSwitch value={veryPrivate} onChange={setVeryPrivate} />
       {place.field}
       <FieldGroup label="Zeitraum">
@@ -144,6 +154,7 @@ export function useGroupPhotoForm(
       ) : null}
       {/* Wie beim Bild im Kiez: #InDiesemMoment fest vorn (Daria, 07.11.2026) */}
       <TagTextField label="Dein Text" tag={PHOTO_TAG} value={body} onChangeText={setBody} maxLength={500} mentions={{ groupId }} />
+      <RiddleSwitch value={riddle} onChange={setRiddle} showErrors={showErrors} groupId={groupId} />
       <VeryPrivateSwitch value={veryPrivate} onChange={setVeryPrivate} />
       {place.field}
       <FieldGroup label="Zeitraum">

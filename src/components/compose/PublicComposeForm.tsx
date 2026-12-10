@@ -18,6 +18,9 @@ import { CrosspostRow } from './CrosspostRow';
 import { ShowcaseGroupRow } from './ShowcaseGroupRow';
 import { nothingToSave } from '../Nudge';
 import { useComposeContent, type ComposeContent } from './compose';
+import { RiddleSwitch } from './RiddleSwitch';
+import { emptyRiddle, riddleInput, riddleProblem, type RiddleDraft } from '../../data/riddle';
+import { PAGES_PER_POST } from '../../data/textParts';
 import { themed, color, text } from '../../theme/tokens';
 
 const uriOf = (photo?: ImageSource) =>
@@ -71,9 +74,15 @@ export function usePublicComposeForm(
   const [veryPrivate, setVeryPrivate] = useState(false);
   const veryPrivateParam = veryPrivate ? { sehrprivat: '1' } : {};
   const audienceParam = { ...veryPrivateParam, ...(localOnly && !isPrivate ? { nurkiez: '1' } : {}) };
+  // Rätsel (Daria, 10.12.2026): nur bei Bild und Text, im Blatt über dem Feed geteilt
+  const [ownRiddle, setOwnRiddle] = useState<RiddleDraft>(emptyRiddle);
+  const riddleState = shared?.riddle ?? ownRiddle;
+  const setRiddle = shared?.setRiddle ?? setOwnRiddle;
+  const isChallenge = type !== 'photo';
+  const riddle = isChallenge ? emptyRiddle() : riddleState;
+  const riddleParam = riddleInput(riddle) ? { raetsel: JSON.stringify(riddleInput(riddle)) } : {};
   const [showErrors, setShowErrors] = useState(false);
   const [busy, setBusy] = useState(false);
-  const isChallenge = type !== 'photo';
   const missingPhoto = !photo;
   const missingText = !pagesText(pages);
   // Nur Bild: Titel freiwillig (Daria, 06.11.2026)
@@ -81,6 +90,10 @@ export function usePublicComposeForm(
   const hasContent = textOnly ? !!title.trim() || !missingText : !!photo || extras.length > 0 || !!title.trim() || !!text.trim();
 
   const next = () => {
+    if (riddleProblem(riddle)) {
+      setShowErrors(true);
+      return;
+    }
     if (textOnly) {
       if (missingText) {
         setShowErrors(true);
@@ -88,7 +101,7 @@ export function usePublicComposeForm(
       }
       router.push({
         pathname: isPrivate ? '/challenge/create/preview' : '/challenge/create/step-2',
-        params: { from: 'feed', type: 'photo', title, seiten: JSON.stringify(pages), schrift: sheetFont, ...(isPrivate ? { privat: '1' } : {}), ...audienceParam },
+        params: { from: 'feed', type: 'photo', title, seiten: JSON.stringify(pages), schrift: sheetFont, ...(isPrivate ? { privat: '1' } : {}), ...audienceParam, ...riddleParam },
       });
       return;
     }
@@ -112,6 +125,7 @@ export function usePublicComposeForm(
         ...(withPhotoText ? { bildtext: JSON.stringify(withPhotoText) } : {}),
         ...(withStickers ? { sticker: JSON.stringify(withStickers) } : {}),
         ...(crosspostOff.length && !isPrivate && !veryPrivate ? { ohne: JSON.stringify(crosspostOff) } : {}),
+        ...riddleParam,
       },
     });
   };
@@ -122,8 +136,8 @@ export function usePublicComposeForm(
       await saveDraft(
         undefined,
         textOnly
-          ? { type: 'photo', title, text: '', location: '', pages, sheetFont, private: isPrivate, ...(veryPrivate ? { veryPrivate } : {}) }
-          : { type, title, text, location: '', photo, extras: extraPhotos.map((e) => ({ photo: e.photo })), private: isPrivate, photoText: withPhotoText, stickers: withStickers, ...(veryPrivate ? { veryPrivate } : {}) },
+          ? { type: 'photo', title, text: '', location: '', pages, sheetFont, private: isPrivate, riddle: riddleInput(riddle), ...(veryPrivate ? { veryPrivate } : {}) }
+          : { type, title, text, location: '', photo, extras: extraPhotos.map((e) => ({ photo: e.photo })), private: isPrivate, photoText: withPhotoText, stickers: withStickers, riddle: riddleInput(riddle), ...(veryPrivate ? { veryPrivate } : {}) },
       );
       onSaved();
     } catch (error) {
@@ -136,8 +150,10 @@ export function usePublicComposeForm(
   const fields = textOnly ? (
     <>
       <Text style={styles.hint}>Hier ist nichts zu tun, nur Dein Text. Ist ein Blatt voll, geht es auf dem nächsten weiter.</Text>
-      <SheetEditor title={title} onTitleChange={setTitle} pages={pages} onPagesChange={setPages} fontKey={sheetFont} onFontChange={setSheetFont} mentions={isPrivate ? false : undefined} />
+      {/* Ein Rätsel ist ein Post: höchstens 10 Blätter, kein Text über mehrere Posts */}
+      <SheetEditor title={title} onTitleChange={setTitle} pages={pages} onPagesChange={setPages} fontKey={sheetFont} onFontChange={setSheetFont} mentions={isPrivate ? false : undefined} {...(riddle.on ? { maxSheets: PAGES_PER_POST } : {})} />
       {showErrors && missingText ? <Text style={styles.error}>Schreib etwas auf das Blatt.</Text> : null}
+      <RiddleSwitch value={riddle} onChange={setRiddle} showErrors={showErrors} />
       <VeryPrivateSwitch value={veryPrivate} onChange={setVeryPrivate} />
     </>
   ) : (
@@ -180,10 +196,12 @@ export function usePublicComposeForm(
       ) : (
         <TagTextField label="Dein Text" tag={PHOTO_TAG} value={text} onChangeText={setText} maxLength={500} mentions={isPrivate ? false : undefined} />
       )}
-      {/* Weiterposten auf andere Plattformen, nur öffentliche Posts (Daria, 05.11.2026), je Plattform abwählbar (13.11.2026) */}
+      {isChallenge ? null : <RiddleSwitch value={riddle} onChange={setRiddle} showErrors={showErrors} />}
+      {/* Weiterposten auf andere Plattformen, nur öffentliche Posts (Daria, 05.11.2026), je Plattform abwählbar (13.11.2026).
+          Ein Rätsel geht nicht weiter: Draußen gäbe es nur die Frage, ohne Weg zur Lösung. */}
       <VeryPrivateSwitch value={veryPrivate} onChange={setVeryPrivate} />
       {isPrivate || veryPrivate ? null : <ShowcaseGroupRow />}
-      {isPrivate || veryPrivate ? null : <CrosspostRow off={crosspostOff} onChange={setCrosspostOff} />}
+      {isPrivate || veryPrivate || riddle.on ? null : <CrosspostRow off={crosspostOff} onChange={setCrosspostOff} />}
     </>
   );
 

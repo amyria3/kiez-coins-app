@@ -1,5 +1,6 @@
 import { useState } from 'react';
 
+import { emptyRiddle, type RiddleDraft } from '../../data/riddle';
 import type { ExtraPhoto, ImageSource, PhotoText, PlacedSticker } from '../../data/types';
 
 /**
@@ -42,6 +43,9 @@ export type ComposeContent = {
   setExtras?: (update: (all: ExtraPhoto[]) => ExtraPhoto[]) => void;
   photoText?: PhotoText;
   setPhotoText?: (photoText?: PhotoText) => void;
+  /** Rätsel (Daria, 10.12.2026): bleibt beim Wechsel zwischen Bild und Text */
+  riddle?: RiddleDraft;
+  setRiddle?: (update: (d: RiddleDraft) => RiddleDraft) => void;
   stickers?: PlacedSticker[];
   setStickers?: (stickers: PlacedSticker[]) => void;
 };
@@ -60,6 +64,7 @@ export function useComposeSheetContent(initial: { title?: string; text?: string 
   const [sheetFont, setSheetFont] = useState('inter');
   const [extras, setExtras] = useState<ExtraPhoto[]>([]);
   const [photoText, setPhotoText] = useState<PhotoText | undefined>();
+  const [riddle, setRiddle] = useState<RiddleDraft>(emptyRiddle);
   const [stickers, setStickers] = useState<PlacedSticker[]>([]);
-  return { ...base, pages, setPages, sheetFont, setSheetFont, extras, setExtras, photoText, setPhotoText, stickers, setStickers };
+  return { ...base, pages, setPages, sheetFont, setSheetFont, extras, setExtras, photoText, setPhotoText, riddle, setRiddle, stickers, setStickers };
 }

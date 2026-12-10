@@ -56,6 +56,8 @@ type CommentRow = {
   reply_to_id?: string | null;
   /** Bildkommentare (Migration 20261110001400) */
   image_path?: string | null;
+  /** „Gelöst!“ unter einem Rätsel (Migration 20261210000300) */
+  riddle_solved?: boolean | null;
 };
 
 export type ChallengeRow = {
@@ -100,6 +102,11 @@ export type ChallengeRow = {
   next_part_id?: string | null;
   /** Markierung aus einer Erinnerung (Migration 20261110000100) */
   routine_label?: string | null;
+  /** Rätsel (Migration 20261210000100): Frage; Lösungen nur im Entwurf und für Autor:in oder Lösende (riddles.ts) */
+  riddle_question?: string | null;
+  riddle_answers?: string[] | null;
+  /** Von der App gesetzt (withRiddles): Inhalt des Rätsels ist geladen */
+  riddle_solved?: boolean;
   image_before_path: string | null;
   image_after_path: string | null;
   /** Vorher-Nachher (Migration 20261023000300) */

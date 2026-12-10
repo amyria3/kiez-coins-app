@@ -30,6 +30,8 @@ const REFERENCES: { table: string; columns: string[]; arrays?: string[] }[] = [
   { table: 'showcases', columns: ['logo_path', 'cover_path'] },
   { table: 'showcase_events', columns: ['image_path'] },
   { table: 'team_cards', columns: ['photo_path'] },
+  // Rätsel: Fotos liegen nach dem Veröffentlichen hier, nicht mehr in challenges (Migration 20261210000100)
+  { table: 'riddles', columns: ['image_path'], arrays: ['extra_image_paths'] },
 ];
 
 async function referenced(admin: SupabaseClient): Promise<Set<string>> {
