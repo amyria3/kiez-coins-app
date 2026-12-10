@@ -10,10 +10,11 @@ import {
 } from '../../data/riddle';
 import { t } from '../../data/texts';
 import { useFeature } from '../../data/unlock';
-import { space, text, themed } from '../../theme/tokens';
+import { color, space, text, themed } from '../../theme/tokens';
 import { AddSlot } from '../AddSlot';
 import { IconButton } from '../IconButton';
 import { SwitchRow, TextField } from '../Form';
+import { Text } from '../T';
 
 /**
  * Schalter „Als Rätsel posten“ beim Bild und beim Text (Daria, 10.12.2026). Eingeschaltet erscheinen darunter Frage,
@@ -87,11 +88,12 @@ export function RiddleSwitch({
         </View>
       ))}
       {value.variants.length < RIDDLE_ANSWERS_MAX - 1 ? (
-        <AddSlot
-          label="Variante hinzufügen"
-          hint="Für eine andere Schreibweise oder Satzstellung, die auch richtig sein soll."
-          onPress={() => onChange((d) => ({ ...d, variants: [...d.variants, ''] }))}
-        />
+        // Erklärung unter dem Feld, nicht darin: Das gestrichelte Feld ist nur der Knopf (Daria, 10.12.2026). Abstand und
+        // Schrift wie der Hinweis unter einem Eingabefeld (Form.tsx, `field`, `helper`)
+        <View style={styles.add}>
+          <AddSlot label="Variante hinzufügen" onPress={() => onChange((d) => ({ ...d, variants: [...d.variants, ''] }))} />
+          <Text style={styles.addHint}>{t('Für eine andere Schreibweise oder Satzstellung, die auch richtig sein soll.')}</Text>
+        </View>
       ) : null}
     </SwitchRow>
   );
@@ -102,5 +104,7 @@ const styles = themed(() => StyleSheet.create({
   variantField: { flex: 1 },
   // Mittig zum Feld: so weit unten wie die Beschriftung des Felds samt Abstand (Form.tsx, `field`, `fieldLabel`);
   // Feld und Knopf sind beide rund 44 hoch
+  add: { gap: space[2] },
+  addHint: { ...text.caption, color: color.text.secondary },
   remove: { marginTop: (text.caption.lineHeight ?? 15) + space[2] },
 }));
