@@ -705,6 +705,7 @@ export default function ChallengeDetail() {
       imageLabel={challenge.title.trim() || t('Foto')}
       imageTags={textPages ? undefined : imageTags}
       photoText={challenge.type === 'photo' && image === challenge.image ? challenge.photoText : undefined}
+      stickers={challenge.type === 'photo' && image === challenge.image ? challenge.stickers : undefined}
       onBackPress={() => goBack()}
       onSharePress={canShare(challenge, currentUserId) ? () => share(challenge) : undefined}
       imageOverlay={SHOW_OPERATION_NAME && acceptedByMe && challenge.operationName ? <OperationTag name={challenge.operationName} /> : undefined}

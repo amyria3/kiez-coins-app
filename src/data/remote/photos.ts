@@ -33,23 +33,44 @@ export function photoUrl(path: string | null | undefined): ImageSource | undefin
 }
 
 /** Holt Links für private Fotos, die noch keinen oder einen bald ablaufenden haben. Fehler lassen nur das Bild weg. */
-export async function signPhotos(paths: Iterable<string | null | undefined>): Promise<void> {
+export const signPhotos = (paths: Iterable<string | null | undefined>) =>
+  signInto(PRIVATE_BUCKET, signed, [...paths].filter((p): p is string => !!p && isPrivatePath(p)));
+
+/** Links für einen privaten Speicher holen und in `cache` ablegen, je 100 Pfade eine Anfrage */
+async function signInto(bucket: string, cache: Map<string, { url: string; until: number }>, paths: string[]): Promise<void> {
   const now = Date.now();
-  const todo = [...new Set([...paths].filter((p): p is string => !!p && isPrivatePath(p)))].filter((p) => {
-    const hit = signed.get(p);
+  const todo = [...new Set(paths)].filter((p) => {
+    const hit = cache.get(p);
     return !hit || hit.until - now < RENEW_MS;
   });
   for (let i = 0; i < todo.length; i += 100) {
-    const { data, error } = await supabase.storage.from(PRIVATE_BUCKET).createSignedUrls(todo.slice(i, i + 100), SIGN_SECONDS);
+    const { data, error } = await supabase.storage.from(bucket).createSignedUrls(todo.slice(i, i + 100), SIGN_SECONDS);
     if (error) {
-      console.warn('Private Fotos ohne Link', error.message);
+      console.warn(`Links für ${bucket} fehlen`, error.message);
       continue;
     }
     for (const item of data ?? []) {
-      if (item.path && item.signedUrl) signed.set(item.path, { url: item.signedUrl, until: now + SIGN_SECONDS * 1000 });
+      if (item.path && item.signedUrl) cache.set(item.path, { url: item.signedUrl, until: now + SIGN_SECONDS * 1000 });
     }
   }
 }
+
+// ---------------------------------------------------------------------------
+// Eigene Sticker (Migration 20261210000100_sticker): privater Speicher `stickers`, Links wie bei privaten Fotos.
+// Lesen darf die Person selbst und wer einen Post sehen darf, auf dem der Sticker klebt.
+// ---------------------------------------------------------------------------
+
+export const STICKER_BUCKET = 'stickers';
+const signedStickers = new Map<string, { url: string; until: number }>();
+
+/** Bildquelle eines Stickers, sobald `signStickers` einen Link geholt hat */
+export function stickerUrl(path: string): ImageSource | undefined {
+  const hit = signedStickers.get(path);
+  return hit && hit.until > Date.now() ? { uri: hit.url } : undefined;
+}
+
+export const signStickers = (paths: Iterable<string | null | undefined>) =>
+  signInto(STICKER_BUCKET, signedStickers, [...paths].filter((p): p is string => !!p));
 
 /** Alle Fotos eines Posts samt Kommentarbildern */
 export const challengePhotoPaths = (row: Partial<ChallengeRow>) => [
@@ -63,7 +84,12 @@ export const challengePhotoPaths = (row: Partial<ChallengeRow>) => [
   row.showcase?.logo_path,
 ];
 
-export const signChallengePhotos = (rows: Partial<ChallengeRow>[]) => signPhotos(rows.flatMap(challengePhotoPaths));
+export const signChallengePhotos = (rows: Partial<ChallengeRow>[]) =>
+  Promise.all([
+    signPhotos(rows.flatMap(challengePhotoPaths)),
+    // Sticker auf dem Foto (Migration 20261210000100); ohne Migration fehlt die Spalte, dann gibt es nichts zu holen
+    signStickers(rows.flatMap((r) => (Array.isArray(r.stickers) ? r.stickers.map((s) => s?.path) : []))),
+  ]).then(() => undefined);
 
 /** Fotos löschen, jedes im richtigen Speicher */
 export async function removePhotos(paths: string[]): Promise<void> {

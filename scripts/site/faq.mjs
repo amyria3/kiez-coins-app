@@ -175,6 +175,9 @@ export const privatheitEn = {
 
   'Was bedeutet „Privat“ für die Sichtbarkeit eines Posts?': 'What does “Private” mean for the visibility of a post?',
   'Privat heißt immer: nur Dein eigener Feed. Nur Du siehst einen privaten Post.': 'Private always means: only your own feed. Only you see a private post.',
+  'Wer sieht meine eigenen Sticker?': 'Who sees my own stickers?',
+  'Deine Kollektionen siehst nur Du. Klebst Du einen Sticker auf das Foto eines Posts, sehen ihn alle, die den Post sehen, und sonst niemand. Die Datei liegt im privaten Speicher, ein Link zu ihr funktioniert nur für sie.':
+    'Only you see your collections. If you stick a sticker on the photo of a post, everyone who sees the post sees it, and nobody else. The file is kept in private storage, and a link to it only works for them.',
 
   'Finden Suchmaschinen meine Adresse, E-Mail-Adresse oder Telefonnummer?': 'Do search engines find my address, email address or phone number?',
   'Digitale Visitenkarten nennt KiezCoins keiner Suchmaschine und markiert sie für Google und andere Suchmaschinen als „nicht aufnehmen“. Es ist daher nicht wahrscheinlich, dass sie in deren Ergebnissen erscheinen. Sie steht nur hinter dem Link zur Digitalen Visitenkarte. KI-Dienste wie Gemini oder ChatGPT und andere Programme, die Seiten wie ein Mensch lesen, sehen dagegen sofort alles, was öffentlich steht. Auf einem Schaufenster finden Suchmaschinen diese Angaben nur, wenn es auf „Demokratisch“ steht und „Bei Google und anderen Suchmaschinen finden lassen“ eingeschaltet ist, und erst, wenn das Schaufenster 30 Tage ohne Unterbrechung öffentlich war. Wird eine Angabe neu öffentlich, beginnen die 30 Tage von vorn. Bevor eine dieser Angaben öffentlich wird, fragt KiezCoins nach.':
