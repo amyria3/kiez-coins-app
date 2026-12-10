@@ -26,7 +26,8 @@ export type FeatureKey =
   | 'bildkommentare'
   | 'ohne_wasserzeichen'
   | 'weiterposten_rahmen'
-  | 'weiterposten_ohne_logo';
+  | 'weiterposten_ohne_logo'
+  | 'raetsel';
 
 /**
  * Standard, solange die Datenbank nichts liefert (offline). Muss zu `public.features.default_on`
@@ -52,6 +53,8 @@ export const FEATURE_DEFAULTS: Record<FeatureKey, { name: string; defaultOn: boo
   // Logo aus dem Rahmen entfernen: eigene Funktion, im Moment wie alle bezahlten Funktionen für alle an (Daria,
   // 2026-11-13). Später sperren: default_on in public.features auf false
   weiterposten_ohne_logo: { name: 'Logo im Rahmen entfernen', defaultOn: true },
+  // Bild oder Text als Rätsel posten, für alle (Daria, 2026-12-10)
+  raetsel: { name: 'Rätsel', defaultOn: true },
 };
 
 type FeatureMap = Partial<Record<FeatureKey, boolean>>;

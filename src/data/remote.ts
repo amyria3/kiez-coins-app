@@ -9,7 +9,9 @@ export { deleteChallenge, deleteCrossposts, restoreCrossposts, restoreChallenge,
 export type { AppTextLang, AppTextRow, FinanceStand } from './remote/interactions';
 export { loadCommentLikers, loadLikers, loadLiveData, loadChallenge, loadOwnProfile } from './remote/load';
 export type { LiveData } from './remote/load';
+export { solveRiddle, withRiddles } from './remote/riddles';
+export type { RiddleResult } from './remote/riddles';
 export { photoUrl, ShownError, errorDetail, errorText } from './remote/mapping';
 export { isPrivateChallenge, isPrivateShowcasePhoto, showcaseVisibilityOf, signPhotos, syncChallengePhotos, syncShowcasePhotos } from './remote/photos';
 export { ensureOwnProfile, saveOwnProfile, takenHandles, saveHandle, uploadPhoto, saveAvatar, isDefaultParticipation, setParticipation, cleanPages, createChallenge, groupActions, createGroupTask, setChallengePages, challengeActions, editChallenge, editDeletedChallenge, closeChallenge, saveDraft } from './remote/write';
-export type { NewChallenge, Participation, NewGroupTask, ChallengeEdit, DraftInput } from './remote/write';
+export type { NewChallenge, Participation, NewGroupTask, ChallengeEdit, DraftInput, Riddle } from './remote/write';

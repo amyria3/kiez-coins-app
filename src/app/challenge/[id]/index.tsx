@@ -17,6 +17,7 @@ import { CHAT_GAP_SAME, Explanation, InfoRow, KaterCard, Notice, QuestionHint, O
 import { TextField } from '../../../components/Form';
 import { HeroScreen, SubScreen } from '../../../components/Screen';
 import { TextHero, isTextPost } from '../../../components/TextSheets';
+import { RiddleAnswer } from '../../../components/feed/RiddleAnswer';
 import { beforeAfterDuration, meInProgress, formatBountyShort, formatCents, formatDayMonthShort, formatEuro, formatHoursMinutes, formatRelative } from '../../../data/format';
 import { WithMentions, postText } from '../../../components/WithMentions';
 import { isSharedBounty, payoutOf, shareCentsOf, sharedBountyText } from '../../../data/coins';
@@ -176,7 +177,9 @@ export default function ChallengeDetail() {
       : undefined;
   const baDuration = isBeforeAfter ? beforeAfterDuration(challenge) : undefined;
   // Post nur mit Text: Blätter an der Stelle des Fotos (Daria, 07.11.2026)
-  const textPages = isTextPost(challenge) ? challenge.pages : undefined;
+  // Ungelöstes Rätsel (Daria, 10.12.2026): die Frage auf dem Blatt, darunter die Eingabe der Lösung
+  const lockedRiddle = challenge.riddle && !challenge.riddle.open ? challenge.riddle : undefined;
+  const textPages = lockedRiddle ? [lockedRiddle.question] : isTextPost(challenge) ? challenge.pages : undefined;
 
   const giveBack = () =>
     multi
@@ -253,7 +256,7 @@ export default function ChallengeDetail() {
   const amount = challenge.bountyAmount ? formatEuro(challenge.bountyAmount) : '';
   // Eigene Challenge, die noch niemand angenommen hat: bearbeiten oder schließen
   // Vorher-Nachher lässt sich nach dem Posten nur löschen
-  const canManage = isAuthor && challenge.status === 'open' && !challenge.assigneeId && !isBeforeAfter;
+  const canManage = isAuthor && challenge.status === 'open' && !challenge.assigneeId && !isBeforeAfter && !challenge.riddle;
   // Verschieben nach Privat, Kiez oder Überall, auch bei Me-Challenges nach dem Posten (Daria, 2026-11-16:
   // „Ich habe eine Me-Challenge bei mir gepostet und möchte sie jetzt verschieben“). Privat geht nur für Bild und
   // Me-Challenge ohne Coins, wie im Bearbeiten-Screen.
@@ -496,6 +499,7 @@ export default function ChallengeDetail() {
 
   const details = (
     <>
+      {lockedRiddle ? <RiddleAnswer challengeId={challenge.id} /> : null}
       {acceptedByMe ? (
         <>
           {/* Erst feiert der Kater, dann erklärt die Krabbe den Ablauf (Daria, 2026-11-11) */}
@@ -700,7 +704,13 @@ export default function ChallengeDetail() {
       scrollToEndOnOpen={!!commentsParam}
       slideIn
       image={image}
-      hero={textPages ? <TextHero pages={textPages} title={challenge.title} fontKey={challenge.sheetFont} series={challenge.series} /> : undefined}
+      hero={
+        lockedRiddle ? (
+          <TextHero pages={[lockedRiddle.question]} title={challenge.title.trim() || t('Rätsel')} />
+        ) : textPages ? (
+          <TextHero pages={textPages} title={challenge.title} fontKey={challenge.sheetFont} series={challenge.series} />
+        ) : undefined
+      }
       moreImages={moreImages}
       imageLabel={challenge.title.trim() || t('Foto')}
       imageTags={textPages ? undefined : imageTags}

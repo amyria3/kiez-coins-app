@@ -25,6 +25,7 @@ import { PhotoTextOverlay } from './PhotoText';
 import { PostMeta, postPlace } from './PostMeta';
 import { SheetPager, isTextPost } from './TextSheets';
 import { PostPressArea } from './feed/PostPressArea';
+import { RiddleAnswer } from './feed/RiddleAnswer';
 import { GalleryFrame, useGalleryActions, useGalleryFramed, useGalleryPhotoHeight } from './feed/GalleryFrame';
 
 const COMPLETED = new Set(['confirmed', 'payment_open', 'paid_marked', 'paid']);
@@ -77,7 +78,10 @@ function KiezPost({
   const image = isWave && completed && challenge.imageAfter ? challenge.imageAfter : challenge.image;
   // Erledigte We-Challenge: Aufgabenfoto als Vorher, Erledigungsfoto als Nachher (Daria, 27.10.2026)
   const after = image ? weChallengeAfter(challenge) : undefined;
-  const textPages = isTextPost(challenge) ? challenge.pages : undefined;
+  // Ungelöstes Rätsel (Daria, 10.12.2026): Die Frage steht auf einem Blatt, darunter die Eingabe der Lösung. Foto und
+  // Text hat die App dann gar nicht, die Datenbank gibt sie erst nach der richtigen Lösung heraus.
+  const lockedRiddle = challenge.riddle && !challenge.riddle.open ? challenge.riddle : undefined;
+  const textPages = lockedRiddle ? [lockedRiddle.question] : isTextPost(challenge) ? challenge.pages : undefined;
   // Bild: Zeitstempel statt Restzeit, denn ein Bild läuft nicht ab (Daria, 30.10.2026)
   const isPhoto = challenge.type === 'photo';
   // Bild mit Foto: #InDiesemMoment steht unten links auf dem Foto, unter den Knöpfen nur der eigene Text (Daria, 2026-11-09)
@@ -252,7 +256,13 @@ function KiezPost({
       {textPages ? (
         // Post nur mit Text: Blätter zum Wischen. Das erste Tippen zeigt Ort und Zeit unter der Karte, das zweite
         // öffnet den Post (Daria, 2026-11-07)
-        <TextCard pages={textPages} title={challenge.title} fontKey={challenge.sheetFont} series={challenge.series} onPress={tap} />
+        <TextCard
+          pages={textPages}
+          title={lockedRiddle ? challenge.title.trim() || t('Rätsel') : challenge.title}
+          fontKey={lockedRiddle ? undefined : challenge.sheetFont}
+          series={lockedRiddle ? undefined : challenge.series}
+          onPress={tap}
+        />
       ) : after ? (
         // Erledigte We-Challenge: Bildpaar wie bei der Me-Challenge, Glasleiste unten, Bounty und Edensteine oben rechts
         <View>
@@ -344,6 +354,7 @@ function KiezPost({
       )}
       </GalleryFrame>
       {postMeta}
+      {lockedRiddle ? <RiddleAnswer challengeId={challenge.id} style={[styles.textBlock, framed && styles.textFlush]} /> : null}
       {body && !textPages ? (
         <Pressable onPress={onPress} style={[styles.textBlock, framed && styles.textFlush, inCard && styles.textBelowCard]}>
           {challenge.type === 'individual' ? (

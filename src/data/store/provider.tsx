@@ -33,6 +33,11 @@ type Store = Omit<State, 'groups'> & {
   unblock: (userId: string) => Promise<void>;
   /** Vorher-Nachher: Entwurf anlegen, Timer starten, ändern, posten. Werfen lesbar. */
   beforeAfter: BeforeAfterApi;
+  /**
+   * Rätsel lösen (Daria, 10.12.2026). Richtig: Der Post wird mit Foto und Text neu geladen. Wirft lesbar. In der Demo
+   * gibt es keine Rätsel aus der Datenbank, dort ist nichts richtig.
+   */
+  solveRiddle: (id: string, guess: string) => Promise<remote.RiddleResult>;
 };
 
 type BeforeAfterApi = {
@@ -152,6 +157,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       localDispatch({ type: 'challengeLoaded', id, challenge, users });
     },
     [localDispatch],
+  );
+
+  const solveRiddle = useCallback(
+    async (id: string, guess: string): Promise<remote.RiddleResult> => {
+      if (stateRef.current.mode !== 'live') return { solved: false };
+      const result = await remote.solveRiddle(id, guess);
+      if (result.solved) await refreshChallenge(id);
+      return result;
+    },
+    [refreshChallenge],
   );
 
   const dispatch = useCallback(
@@ -664,8 +679,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [localDispatch, refreshChallenge]);
 
   const value = useMemo(
-    () => ({ ...state, groups: state.groups, allGroups: state.groups, dispatch, load, createChallenge, saveDraft, publishDraft, groupApi, unblock, beforeAfter }),
-    [state, dispatch, load, createChallenge, saveDraft, publishDraft, groupApi, unblock, beforeAfter],
+    () => ({ ...state, groups: state.groups, allGroups: state.groups, dispatch, load, createChallenge, saveDraft, publishDraft, groupApi, unblock, beforeAfter, solveRiddle }),
+    [state, dispatch, load, createChallenge, saveDraft, publishDraft, groupApi, unblock, beforeAfter, solveRiddle],
   );
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 }
