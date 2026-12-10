@@ -92,7 +92,7 @@ export function RiddleSwitch({
         // Schrift wie der Hinweis unter einem Eingabefeld (Form.tsx, `field`, `helper`)
         <View style={styles.add}>
           <AddSlot label="Variante hinzufügen" onPress={() => onChange((d) => ({ ...d, variants: [...d.variants, ''] }))} />
-          <Text style={styles.addHint}>{t('Für eine andere Schreibweise oder Satzstellung, die auch richtig sein soll.')}</Text>
+          <Text style={styles.addHint}>Für eine andere Schreibweise oder Satzstellung, die auch richtig sein soll.</Text>
         </View>
       ) : null}
     </SwitchRow>
