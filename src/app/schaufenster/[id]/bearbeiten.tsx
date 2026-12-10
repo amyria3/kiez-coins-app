@@ -441,8 +441,9 @@ function EditShowcase() {
   // außer für die Follower, solange ihr Schalter an ist. Darunter beide Schalter, die hier wirken: der des Schaufensters
   // und der Deiner Digitalen Visitenkarte. Ist dieser an, gilt wieder der übliche Text „Sichtbar für …“.
   const coupledHint = (field: 'email' | 'phone') => {
-    // Ohne „auch“: Davor steht der Absatz, keine Aufzählung
-    const own = hideSwitch(cardOnly.includes(field), (on) => setCardOnly((all) => (on ? [...all.filter((f) => f !== field), field] : all.filter((f) => f !== field))), field, true);
+    // Ohne „auch“, solange davor der Absatz steht. Ist der Schalter der Digitalen Visitenkarte an, steht davor wieder die
+    // Aufzählung „Sichtbar für …“, dann mit „auch“ (Regel in Texte.md, Maria Arkadieff, 2026-12-09)
+    const own = hideSwitch(cardOnly.includes(field), (on) => setCardOnly((all) => (on ? [...all.filter((f) => f !== field), field] : all.filter((f) => f !== field))), field, !cardShown[field]);
     const card: PrivacySwitch[] = coupledCards(field).length
       ? [{ label: REACH.card, value: !!cardShown[field], onChange: (on) => setCardShown((all) => ({ ...all, [field]: on })), warnAt: true, warning: publishWarning(field, 'card') }]
       : [];
