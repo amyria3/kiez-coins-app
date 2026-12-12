@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   Pressable,
   ScrollView,
@@ -32,6 +32,9 @@ import { activeMention, insertMention, mentionSuggestions } from '../lib/mention
 import { MentionSuggestions, MentionText, useMentionCandidates } from './Mentions';
 import { Notice } from './Content';
 import { Chip } from './Form';
+import { Icon } from './icons/Icon';
+import { StickerOverlay } from './sticker/StickerLayer';
+import type { PlacedSticker } from '../data/stickerPlacement';
 
 /**
  * Posts nur mit Text (Daria, 07.11.2026): Text auf Blättern in unserem gelblichen Weiß, im Format 4:5 wie
@@ -120,6 +123,7 @@ export function Sheet({
   fontKey,
   paper,
   part,
+  stickers,
 }: {
   text: string;
   title?: string;
@@ -131,6 +135,8 @@ export function Sheet({
   part?: SheetPart;
   /** Andere Papierfarbe als `PAPER`, z. B. die Fläche der Post-Karte im Feed */
   paper?: string;
+  /** Eigene Sticker, nur auf dem ersten Blatt wie auf dem ersten Foto (Daria, 12.12.2026) */
+  stickers?: PlacedSticker[];
 }) {
   useSheetFonts();
   const m = sheetMetrics(width, fontKey);
@@ -145,6 +151,7 @@ export function Sheet({
         <RichSheetText value={text} />
       </Text>
       <SheetMarks width={width} m={m} page={index} count={count} part={part} />
+      {stickers?.length ? <StickerOverlay stickers={stickers} /> : null}
     </View>
   );
 }
@@ -190,6 +197,7 @@ export function SheetPager({
   fontKey,
   paper,
   series,
+  stickers,
 }: {
   pages: string[];
   title?: string;
@@ -200,6 +208,8 @@ export function SheetPager({
   paper?: string;
   /** Teil eines langen Textes: „Teil 2 von 3“, das letzte Blatt führt zum nächsten Teil */
   series?: TextSeries;
+  /** Sticker auf dem ersten Blatt */
+  stickers?: PlacedSticker[];
 }) {
   const [page, setPage] = useState(0);
   const router = useRouter();
@@ -217,7 +227,7 @@ export function SheetPager({
     parts
       ? { index: partOf(i).page, count: parts[partOf(i).part].length, part: partOfSheet(i) }
       : { index: i, count: pages.length, part: partOfSheet(i) };
-  if (pages.length === 1) return <Sheet text={pages[0]} title={title} width={width} fontKey={fontKey} paper={paper} {...sheetProps(0)} />;
+  if (pages.length === 1) return <Sheet text={pages[0]} title={title} width={width} fontKey={fontKey} paper={paper} stickers={stickers} {...sheetProps(0)} />;
   return (
     <View>
       <ScrollView
@@ -229,7 +239,7 @@ export function SheetPager({
         style={{ width }}
       >
         {pages.map((p, i) => (
-          <Sheet key={i} text={p} title={title} width={width} fontKey={fontKey} paper={paper} {...sheetProps(i)} />
+          <Sheet key={i} text={p} title={title} width={width} fontKey={fontKey} paper={paper} stickers={i === 0 ? stickers : undefined} {...sheetProps(i)} />
         ))}
       </ScrollView>
       {dots ? (
@@ -259,12 +269,14 @@ export function TextHero({
   fontKey,
   bottom = 120,
   series,
+  stickers,
 }: {
   pages: string[];
   title?: string;
   fontKey?: string;
   bottom?: number;
   series?: TextSeries;
+  stickers?: PlacedSticker[];
 }) {
   const insets = useSafeAreaInsets();
   const top = insets.top + 64;
@@ -275,7 +287,7 @@ export function TextHero({
       style={[StyleSheet.absoluteFill, styles.hero, { paddingTop: top, paddingBottom: bottom }]}
       onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
     >
-      {width > 80 ? <SheetPager pages={pages} title={title} width={width} fontKey={fontKey} series={series} /> : null}
+      {width > 80 ? <SheetPager pages={pages} title={title} width={width} fontKey={fontKey} series={series} stickers={stickers} /> : null}
     </View>
   );
 }
@@ -316,6 +328,10 @@ export function SheetEditor({
   onFontChange,
   mentions: mentionScope,
   maxSheets = MAX_SHEETS,
+  fixedTitle,
+  maxLength,
+  onSticker,
+  stickerLayer,
 }: {
   title: string;
   onTitleChange: (title: string) => void;
@@ -329,6 +345,14 @@ export function SheetEditor({
   mentions?: { groupId?: string } | false;
   /** Höchstens so viele Blätter. Ein veröffentlichter Post bleibt ein Post: `PAGES_PER_POST` */
   maxSheets?: number;
+  /** Fester Titel statt des Felds, z. B. „Rätsel“ über der Frage, wie später im Feed; leer: kein Titel */
+  fixedTitle?: string;
+  /** Höchstens so viele Zeichen auf allen Blättern zusammen, z. B. die Frage eines Rätsels */
+  maxLength?: number;
+  /** Knopf „Sticker aufkleben“ neben der Ausrichtung (useStickerTool) */
+  onSticker?: () => void;
+  /** Sticker zum Bearbeiten (useStickerTool `layer`), über dem ersten Blatt */
+  stickerLayer?: ReactNode;
 }) {
   const fontsReady = useSheetFonts();
   const candidates = useMentionCandidates(mentionScope === false ? { off: true } : mentionScope);
@@ -521,6 +545,12 @@ export function SheetEditor({
         <View style={styles.tools}>
           <AlignChoice value={style.align} onChange={(align) => onFontChange(formatSheetStyle({ ...style, align }))} />
           <SizeSlider value={style.size} onChange={(size) => onFontChange(formatSheetStyle({ ...style, size }))} />
+          {onSticker ? (
+            // Wie beim Foto: Sticker kleben auf dem ersten Blatt, Ziehen und Griff wie dort (Daria, 12.12.2026)
+            <Chip variant="sheet" label="Sticker aufkleben" onPress={onSticker} style={styles.alignButton}>
+              <Icon name="sticker" size={18} color={color.text.primary} />
+            </Chip>
+          ) : null}
         </View>
       ) : null}
       {width ? (
@@ -535,10 +565,16 @@ export function SheetEditor({
           style={{ width }}
         >
           {list.map((value, k) => {
-            const firstAvail = m.innerHeight - (title.trim() ? titleHeight + m.titleGap : 0);
+            const firstAvail = m.innerHeight - ((fixedTitle ?? title).trim() ? titleHeight + m.titleGap : 0);
             return (
               <View key={k} style={[styles.sheet, { width, height: Math.round(width * SHEET_RATIO), paddingHorizontal: m.pad, paddingVertical: m.padY }]}>
-                {k === 0 ? (
+                {k === 0 && fixedTitle !== undefined ? (
+                  fixedTitle ? (
+                    <Text noTranslate style={[m.title, { marginBottom: m.titleGap }]} onLayout={(e) => setTitleHeight(Math.ceil(e.nativeEvent.layout.height))}>
+                      {fixedTitle}
+                    </Text>
+                  ) : null
+                ) : k === 0 ? (
                   <>
                     <TextInput
                       value={title}
@@ -595,6 +631,7 @@ export function SheetEditor({
                   multiline
                   scrollEnabled={false}
                   textAlignVertical="top"
+                  maxLength={maxSheets === 1 ? maxLength : undefined}
                   style={[m.body, styles.input, { height: partOf(k).page === 0 ? firstAvail : m.innerHeight }]}
                   accessibilityLabel={`Blatt ${k + 1}`}
                 />
@@ -616,6 +653,7 @@ export function SheetEditor({
                   count={parts[partOf(k).part].length}
                   part={parts.length > 1 ? { index: partOf(k).part, count: parts.length } : undefined}
                 />
+                {k === 0 ? stickerLayer : null}
               </View>
             );
           })}
@@ -650,7 +688,9 @@ export function SheetEditor({
       ) : null}
       {full ? (
         <Text style={styles.full}>
-          {maxSheets > PAGES_PER_POST
+          {maxSheets === 1
+            ? 'Mehr passt nicht auf das Blatt.'
+            : maxSheets > PAGES_PER_POST
             ? t('Mehr als {n} Posts gehen nicht. Der Rest passt nicht mehr drauf.', { n: Math.ceil(maxSheets / PAGES_PER_POST) })
             : 'Mehr als 10 Blätter gehen nicht. Der Rest passt nicht mehr drauf.'}
         </Text>

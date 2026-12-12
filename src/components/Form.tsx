@@ -257,8 +257,9 @@ export function Chip({
   if (variant === 'sheet') {
     return (
       <Pressable
-        accessibilityRole="radio"
-        accessibilityState={{ selected }}
+        // Ohne `selected` ein Knopf (z. B. „Sticker aufkleben“ neben der Ausrichtung), sonst eine Wahl
+        accessibilityRole={choice ? 'radio' : 'button'}
+        accessibilityState={choice ? { selected } : undefined}
         accessibilityLabel={accessibilityLabel ?? (children ? label : undefined)}
         onPress={onPress}
         style={[styles.sheetChip, on && styles.sheetChipSelected, style]}

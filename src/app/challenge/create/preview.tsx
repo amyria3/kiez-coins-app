@@ -23,6 +23,8 @@ import { photoTextInput, stickersInput, useDraft } from './_layout';
 import { useGoBack } from '../../../lib/goBack';
 import { PHOTO_TAG, WithMentions } from '../../../components/WithMentions';
 import { TextHero } from '../../../components/TextSheets';
+import { RiddleRewardComment } from '../../../components/feed/RiddleAnswer';
+import type { RiddleReward } from '../../../data/types';
 import { participationText } from '../../../data/weChallenge';
 import { sharedBountyText } from '../../../data/coins';
 import { crosspostChallenge, loadCrosspostSelection, useCrosspostEnabled } from '../../../data/crosspost';
@@ -67,6 +69,15 @@ export default function CreatePreview() {
   const isPhoto = draft.type === 'photo';
   // Post nur mit Text: Blätter statt Foto (Daria, 07.11.2026)
   const isText = isPhoto && !!draft.pages?.length;
+  // Rätsel: Vorschau wie der Post für die Autor:in (Frage auf dem Blatt, Belohnung als Kommentar der Krabbe)
+  const riddle = isPhoto ? draft.riddle : undefined;
+  // Bild an der Frage (Daria, 12.12.2026): Die Vorschau zeigt es wie ein Bild, die Frage darunter
+  const riddleImage = riddle?.image?.photo;
+  const riddleReward: RiddleReward | undefined = riddle
+    ? isText
+      ? { pages: draft.pages, sheetFont: draft.sheetFont, stickers: draft.stickers }
+      : { image: draft.photo, stickers: draft.stickers, text: draft.text.trim() || undefined }
+    : undefined;
   const bountyAmount = isPhoto ? undefined : draft.bountyAmount;
   const edensteine = isPhoto || bountyAmount ? undefined : draft.edensteine;
   const bottom = Math.max(insets.bottom, space[16]);
@@ -205,7 +216,7 @@ export default function CreatePreview() {
   const summary = (
     <>
       <View style={styles.statusRow}>
-        <StatusBadge status="open" showOpen photo={isPhoto} textOnly={isText} />
+        <StatusBadge status="open" showOpen photo={isPhoto} textOnly={isText} riddle={!!riddle} />
         {draft.veryPrivate ? <VeryPrivateBadge /> : null}
         <Text style={styles.caption}>gerade eben</Text>
       </View>
@@ -265,21 +276,30 @@ export default function CreatePreview() {
       >
       <SafeAreaInsetsContext.Provider value={NO_INSETS}>
       <HeroScreen
-        image={draft.photo}
-        hero={isText ? <TextHero pages={draft.pages!} title={draft.title} fontKey={draft.sheetFont} /> : undefined}
-        moreImages={draft.extras.map((e) => e.photo)}
+        hero={
+          riddle && !riddleImage ? (
+            // Rätsel: Alle sehen zuerst das Blatt mit der Frage; die Belohnung steht darunter wie im Post (Daria, 12.12.2026)
+            <TextHero pages={[riddle.question]} title={t('Rätsel')} fontKey={riddle.font} stickers={riddle.stickers} />
+          ) : isText ? (
+            <TextHero pages={draft.pages!} title={draft.title} fontKey={draft.sheetFont} stickers={draft.stickers} />
+          ) : undefined
+        }
+        image={riddle ? riddleImage : draft.photo}
+        moreImages={riddle ? [] : draft.extras.map((e) => e.photo)}
         imageLabel={draft.title.trim() || t('Foto')}
-        photoText={isPhoto ? draft.photoText : undefined}
-        stickers={isPhoto && !isText ? draft.stickers : undefined}
+        photoText={isPhoto && !riddle ? draft.photoText : undefined}
+        stickers={riddle ? (riddleImage ? riddle.stickers : undefined) : isPhoto && !isText ? draft.stickers : undefined}
         // Kein Zurück-Pfeil im Foto: Zurück geht über „Bearbeiten“, oben steht nur der Kater (Daria, 30.10.2026)
         summary={summary}
       >
         {/* Hashtags wie im Feed: Bild mit #InDiesemMoment (auch ohne Text), We-Challenge mit #vorher (Daria, 31.10.2026) */}
-        {/* Rätsel ohne #InDiesemMoment: das Belohnungsbild sehen nur Lösende (Daria, 12.12.2026) */}
-        {(isPhoto && !isText && !draft.riddle) || draft.text.trim() ? (
+        {/* Rätsel: kein Text und kein #InDiesemMoment unter dem Blatt, die Belohnung kommt als Kommentar der Krabbe (Daria, 12.12.2026) */}
+        {riddle && riddleImage ? <Text style={styles.description}>{riddle.question}</Text> : null}
+        {riddleReward ? <RiddleRewardComment reward={riddleReward} authorId={user?.id ?? ''} style={styles.riddleReward} /> : null}
+        {riddle ? null : (isPhoto && !isText) || draft.text.trim() ? (
           <Text style={styles.description}>
             <WithMentions
-              value={isPhoto ? [draft.riddle ? '' : PHOTO_TAG, draft.text.trim()].filter(Boolean).join(' ') : `#vorher ${draft.text.trim()}`}
+              value={isPhoto ? [PHOTO_TAG, draft.text.trim()].filter(Boolean).join(' ') : `#vorher ${draft.text.trim()}`}
             />
           </Text>
         ) : null}
@@ -353,6 +373,7 @@ export default function CreatePreview() {
 }
 
 const styles = themed(() => StyleSheet.create({
+  riddleReward: { marginBottom: space[12] },
   screen: { flex: 1, backgroundColor: color.bg.screen, ...groundStyle },
   flex: { flex: 1 },
   window: { position: 'absolute', borderRadius: WINDOW_RADIUS, overflow: 'hidden' },

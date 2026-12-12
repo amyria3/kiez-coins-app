@@ -11,6 +11,7 @@ import { color, radius, size, space, text, themed } from '../../theme/tokens';
 import { ComposerFrame, composerInput } from '../Composer';
 import type { RiddleReward } from '../../data/types';
 import { Notice } from '../Content';
+import { POST_PHOTO_ASPECT } from '../Form';
 import { PhotoTextOverlay } from '../PhotoText';
 import { StickerOverlay } from '../sticker/StickerLayer';
 import { SheetPager } from '../TextSheets';
@@ -130,7 +131,7 @@ export function RiddleRewardComment({ reward, authorId, style }: { reward: Riddl
       <Notice message={message}>
         {own ? null : <Text style={styles.audience}>(nur Du und die Person, die das Rätsel gepostet hat, sehen diese Nachricht)</Text>}
         <View onLayout={(e) => setW(Math.floor(e.nativeEvent.layout.width))} style={styles.reward}>
-          {pages && w ? <SheetPager pages={pages} width={w} fontKey={reward.sheetFont} /> : null}
+          {pages && w ? <SheetPager pages={pages} width={w} fontKey={reward.sheetFont} stickers={reward.stickers} /> : null}
           {!pages && reward.image ? (
             <View style={styles.photo}>
               <Image source={reward.image} style={StyleSheet.absoluteFill} contentFit="cover" accessibilityLabel={t('Bild als Belohnung')} />
@@ -152,8 +153,9 @@ export function RiddleRewardComment({ reward, authorId, style }: { reward: Riddl
 const styles = themed(() => StyleSheet.create({
   block: { gap: space[8] },
   reward: { gap: space[8] },
-  // Foto im Format der Posts (4:5), Ecken wie die Blätter
-  photo: { width: '100%', aspectRatio: 4 / 5, borderRadius: radius.post, overflow: 'hidden' },
+  // Foto im Format, in dem es beim Erstellen zugeschnitten und beklebt wurde (POST_PHOTO_ASPECT), damit die Sticker
+  // an derselben Stelle sitzen; Ecken wie die Blätter
+  photo: { width: '100%', aspectRatio: POST_PHOTO_ASPECT, borderRadius: radius.post, overflow: 'hidden' },
   rewardText: { ...text.bodyDarkOnColor, color: color.system.text },
   audience: { ...text.caption, color: color.system.text },
 }));
