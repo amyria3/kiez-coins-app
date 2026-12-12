@@ -499,7 +499,7 @@ export default function ChallengeDetail() {
 
   const details = (
     <>
-      {challenge.riddle?.open ? <RiddleSolvedNote question={challenge.riddle.question} /> : null}
+      {challenge.riddle?.open ? <RiddleSolvedNote question={challenge.riddle.question} authorId={challenge.authorId} /> : null}
       {acceptedByMe ? (
         <>
           {/* Erst feiert der Kater, dann erklärt die Krabbe den Ablauf (Daria, 2026-11-11) */}

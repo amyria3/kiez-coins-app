@@ -107,19 +107,25 @@ export function RiddleAnswer({
 /**
  * Gelöstes Rätsel: Der Post öffnet sich mit der Belohnung, darunter steht die Frage, damit klar bleibt, wofür es sie
  * gab. Ohne Erfolgsmeldung (Daria, 2026-12-12: „Erfolgsmeldung gefällt mir nicht“); dass gelöst ist, zeigt der offene
- * Post selbst.
+ * Post selbst. Wer das Rätsel gepostet hat, liest darunter, wer die Belohnung sieht: Privatheit steht dort, wo sie wirkt.
  */
-export function RiddleSolvedNote({ question, style }: { question: string; style?: object }) {
+export function RiddleSolvedNote({ question, authorId, style }: { question: string; authorId: string; style?: object }) {
+  const { currentUserId } = useStore();
   return (
-    <Text style={[styles.question, style]}>
-      <Text style={styles.questionLabel}>{t('Rätsel')}: </Text>
-      <Text noTranslate>{question}</Text>
-    </Text>
+    <View style={[styles.solved, style]}>
+      <Text style={styles.question}>
+        <Text style={styles.questionLabel}>{t('Rätsel')}: </Text>
+        <Text noTranslate>{question}</Text>
+      </Text>
+      {authorId === currentUserId ? <Text style={styles.audience}>Die Belohnung sehen nur Du und alle, die das Rätsel gelöst haben.</Text> : null}
+    </View>
   );
 }
 
 const styles = themed(() => StyleSheet.create({
   block: { gap: space[8] },
+  solved: { gap: space[4] },
   question: { ...text.body, color: color.text.primary },
+  audience: { ...text.caption, color: color.text.secondary },
   questionLabel: { ...text.bodyStrong },
 }));
