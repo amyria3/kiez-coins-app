@@ -1,17 +1,9 @@
 // Bilder für create_post und create_riddle (Daria, 12.12.2026): laden, prüfen und wie die App als JPEG speichern.
-// Die reine Logik (Kopf lesen, Drehung, erlaubte Adressen) steht in mcp.ts und ist dort getestet.
+// Die reine Logik (Kopf lesen, Drehung in bildkopf.ts, erlaubte Adressen in mcp.ts) ist getestet.
 import { Image } from 'https://deno.land/x/imagescript@1.3.0/mod.ts';
 
-import {
-  flattenOnWhite,
-  IMAGE_MAX_BYTES,
-  IMAGE_MAX_EDGE,
-  IMAGE_MAX_PIXELS,
-  imageInfo,
-  orientPixels,
-  safeImageUrl,
-  type ImageInput,
-} from './mcp.ts';
+import { flattenOnWhite, imageInfo, orientPixels } from './bildkopf.ts';
+import { IMAGE_MAX_BYTES, IMAGE_MAX_EDGE, IMAGE_MAX_PIXELS, safeImageUrl, type ImageInput } from './mcp.ts';
 
 /** Fehler mit einer Meldung für die Person; die KI gibt sie weiter */
 export class ImageError extends Error {}

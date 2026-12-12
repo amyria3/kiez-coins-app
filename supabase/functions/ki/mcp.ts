@@ -1,219 +1,354 @@
-// Reine Logik des MCP-Servers `ki` (Daria, 2026-11-29: „ich möchte, dass das meine KI machen kann“).
-// Ohne Netz und ohne Deno-Importe, damit tests/kiMcp.test.ts sie mit Node prüfen kann.
+// Protokoll des MCP-Servers `ki` (Daria, 2026-11-29: „ich möchte, dass das meine KI machen kann“) und die Beschreibung
+// seiner Werkzeuge. Ohne Netz und ohne Deno-Importe, damit tests/kiMcp.test.ts es mit Node prüfen kann.
 // Protokoll: Model Context Protocol über Streamable HTTP, nur JSON-Antworten (kein SSE-Strom). Doku zur Prüfung:
 // Documentation, kiez-coins/offen/2026-11-29_offen_ki-schnittstelle.md.
+// Umfang (Maria Arkadieff, 12.12.2026): alles, was die App beim Posten kann, außer Coins. Hier stehen auch die
+// Prüfung der Eingaben; Bilder in bildkopf.ts und bild.ts, Ausführung in index.ts.
+
+// ---------------------------------------------------------------------------
+// Eingaben prüfen. Jede Grenze folgt der App oder der Datenbank; die Datenbank prüft danach noch einmal
+// (Bedingungen, RLS, publish_challenge). Eine Datei ohne Importe, weil Node in den Tests keine Endung .ts auflöst.
+// ---------------------------------------------------------------------------
 
 /** Plattformen, die `weiterposten` kennt (wie LIVE_PLATFORMS in src/data/crosspost.ts) */
 export const PLATFORMS = ['bluesky', 'mastodon', 'instagram', 'facebook', 'linkedin', 'telegram'] as const;
 export type Platform = (typeof PLATFORMS)[number];
 
-/** Protokollversionen, die der Server versteht. Die neueste steht vorn. */
-export const PROTOCOL_VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
-
-/** Laufzeit eines Posts aus der KI, wie bei Posts im Schaufenster (src/app/schaufenster/[id]/post.tsx) */
+/** Laufzeit eines Bild- oder Text-Posts, wie im Schaufenster (src/app/schaufenster/[id]/post.tsx) */
 export const POST_DAYS = 30;
+/** Zeiträume einer Challenge wie in der App (src/app/challenge/create/step-2.tsx) */
+export const CHALLENGE_DAYS = [1, 3, 7, 30] as const;
 
-export type JsonRpcRequest = { jsonrpc: '2.0'; id?: string | number | null; method: string; params?: Record<string, unknown> };
-export type ToolResult = { content: { type: 'text'; text: string }[]; isError?: boolean; structuredContent?: Record<string, unknown> };
-export type ToolHandler = (args: Record<string, unknown>) => Promise<ToolResult>;
-
-/** Grenzen wie src/data/riddle.ts und RiddleFields (RIDDLE_REWARD_MAX) */
+/** Grenzen wie src/data/riddle.ts und RiddleFields */
 export const RIDDLE_QUESTION_MAX = 300;
 export const RIDDLE_ANSWER_MAX = 200;
 export const RIDDLE_ANSWERS_MAX = 20;
 export const RIDDLE_REWARD_MAX = 500;
 
-/** Bild bei create_post und create_riddle (Daria, 12.12.2026) */
-const BILD_URL_HINT =
-  'Bild als https-Adresse, die ohne Anmeldung lädt. JPEG oder PNG, höchstens 10 MB. Nicht zusammen mit bild_base64.';
-const BILD_BASE64_HINT =
-  'Bild als Base64, auch als data:-URL. JPEG oder PNG, höchstens 10 MB. Nicht zusammen mit bild_url.';
+/** Blätter: 10 je Post, bis zu 5 Posts (src/data/textParts.ts), höchstens 8000 Zeichen je Post (Datenbank) */
+export const PAGES_PER_POST = 10;
+export const MAX_SHEETS = 50;
+export const SHEET_CHARS = 2000;
+export const POST_CHARS = 8000;
+
+/** Schriften der Blätter wie SHEET_FONTS in src/data/sheetFonts.ts */
+export const SHEET_FONTS = ['inter', 'redaction', 'rubik', 'barriecito', 'nothing', 'playwrite', 'mono'] as const;
+
+/** Sticker wie src/data/stickerPlacement.ts */
+export const STICKERS_MAX = 12;
+const STICKER_MIN = 0.1;
+const STICKER_MAX = 0.6;
+const STICKER_START = 0.3;
+
+/** Höchstzahl Teilnehmende einer We-Challenge ohne Coins: so viele, wie eine Gruppe Mitglieder haben kann */
+export const PEOPLE_MAX = 27;
+/** Erklärtext einer Me-Challenge (BEFORE_AFTER_TEXT_MAX) */
+export const ME_TEXT_MAX = 240;
 
 /** Höchstzahl Posts bei list_posts */
 export const LIST_MAX = 20;
 
-export const TOOLS = [
-  {
-    name: 'list_platforms',
-    title: 'Verbundene Plattformen',
-    description:
-      'Listet die Plattformen, die die Person in KiezCoins unter Funktionen › Weiterposten verbunden hat. ' +
-      'Nur diese Plattformen gehen bei create_post im Feld weiterposten.',
-    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
-    annotations: { readOnlyHint: true, openWorldHint: false },
-  },
-  {
-    name: 'create_post',
-    title: 'Post anlegen',
-    description:
-      'Legt in KiezCoins einen Post der angemeldeten Person an, sofort im Feed oder als Entwurf, und postet ihn auf ' +
-      'Wunsch auf verbundene Plattformen weiter. Ohne Bild ein Text-Post (Text auf einem Blatt), mit bild_url oder ' +
-      'bild_base64 ein Bild-Post (Text steht unter dem Bild). Frag vor dem Aufruf nach, ob der Post sofort erscheinen ' +
-      'soll und wohin er weitergeht, und zeig Text und Bild vorher.',
-    inputSchema: {
-      type: 'object',
-      properties: {
-        text: {
-          type: 'string',
-          description:
-            'Ohne Bild: Text auf dem Text-Blatt, höchstens 2000 Zeichen, Pflicht. Mit Bild: Text unter dem Bild, höchstens 500 Zeichen, freiwillig.',
-        },
-        bild_url: { type: 'string', description: BILD_URL_HINT },
-        bild_base64: { type: 'string', description: BILD_BASE64_HINT },
-        titel: { type: 'string', description: 'Optionaler Titel, höchstens 60 Zeichen.' },
-        beschreibung: {
-          type: 'string',
-          description:
-            'Nur ohne Bild: optionaler Begleittext unter dem Text-Blatt, höchstens 500 Zeichen. Ohne Angabe geht beim Weiterposten der Text selbst weiter.',
-        },
-        ort: { type: 'string', description: 'Ort, höchstens 120 Zeichen. Ohne Angabe der Kiez der Person.' },
-        entwurf: { type: 'boolean', description: 'true: nur als Entwurf speichern, nicht im Feed. Standard false.' },
-        weiterposten: {
-          type: 'array',
-          items: { type: 'string', enum: [...PLATFORMS] },
-          description: 'Plattformen zum Weiterposten, nur verbundene (list_platforms). Nicht bei Entwürfen.',
-        },
-      },
-      additionalProperties: false,
-    },
-    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true },
-  },
-  {
-    name: 'create_riddle',
-    title: 'Rätsel anlegen',
-    description:
-      'Legt in KiezCoins ein Rätsel der angemeldeten Person an. Im Feed sehen alle nur die Frage; wer die Lösung als ' +
-      'Kommentar schreibt, bekommt die Belohnung: ein Bild mit Text darunter, oder ohne Bild ein Text auf einem Blatt. ' +
-      'Die Belohnung sehen nur Lösende und die Person selbst. Rätsel gehen nicht auf andere Plattformen weiter. ' +
-      'Frag vor dem Aufruf nach, ob das Rätsel sofort erscheinen soll, und zeig Frage, Lösung und Belohnung vorher.',
-    inputSchema: {
-      type: 'object',
-      properties: {
-        frage: { type: 'string', description: `Frage, für alle sichtbar, höchstens ${RIDDLE_QUESTION_MAX} Zeichen.` },
-        loesung: {
-          type: 'string',
-          description:
-            `Lösung, höchstens ${RIDDLE_ANSWER_MAX} Zeichen. Groß und klein, Umlaute (ä = ae), Akzente, Satzzeichen und ` +
-            'Leerzeichen zählen beim Vergleich nicht.',
-        },
-        varianten: {
-          type: 'array',
-          items: { type: 'string' },
-          maxItems: RIDDLE_ANSWERS_MAX - 1,
-          description: 'Weitere richtige Antworten, etwa andere Schreibweisen oder Satzstellungen. Freiwillig.',
-        },
-        belohnung_text: {
-          type: 'string',
-          description: `Text der Belohnung, höchstens ${RIDDLE_REWARD_MAX} Zeichen. Mit Bild steht er darunter, ohne Bild auf einem Blatt.`,
-        },
-        bild_url: { type: 'string', description: `Bild der Belohnung. ${BILD_URL_HINT}` },
-        bild_base64: { type: 'string', description: `Bild der Belohnung. ${BILD_BASE64_HINT}` },
-        ort: { type: 'string', description: 'Ort, höchstens 120 Zeichen. Ohne Angabe der Kiez der Person.' },
-        entwurf: { type: 'boolean', description: 'true: nur als Entwurf speichern, nicht im Feed. Standard false.' },
-      },
-      required: ['frage', 'loesung'],
-      additionalProperties: false,
-    },
-    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
-  },
-  {
-    name: 'list_posts',
-    title: 'Eigene Posts',
-    description:
-      'Listet die neuesten eigenen Posts der Person in KiezCoins, mit ID, Titel, Anfang des Textes, Status und wohin ' +
-      'sie schon weitergepostet sind. Die ID braucht crosspost_post.',
-    inputSchema: {
-      type: 'object',
-      properties: { anzahl: { type: 'integer', minimum: 1, maximum: LIST_MAX, description: `Wie viele Posts, höchstens ${LIST_MAX}. Standard 10.` } },
-      additionalProperties: false,
-    },
-    annotations: { readOnlyHint: true, openWorldHint: false },
-  },
-  {
-    name: 'crosspost_post',
-    title: 'Post weiterposten',
-    description:
-      'Postet einen vorhandenen, veröffentlichten eigenen Post auf verbundene Plattformen weiter (list_platforms). ' +
-      'Die ID kommt aus list_posts oder aus dem Link app.kiezcoins.de/challenge/<id>. Jede Plattform höchstens einmal ' +
-      'pro Post. Frag vorher, wohin der Post geht: Er erscheint dort öffentlich.',
-    inputSchema: {
-      type: 'object',
-      properties: {
-        post_id: { type: 'string', description: 'ID des Posts (UUID).' },
-        weiterposten: { type: 'array', items: { type: 'string', enum: [...PLATFORMS] }, minItems: 1, description: 'Plattformen, nur verbundene.' },
-      },
-      required: ['post_id', 'weiterposten'],
-      additionalProperties: false,
-    },
-    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: true },
-  },
-];
+export type Err = { error: string };
+export const isErr = (v: unknown): v is Err => !!v && typeof v === 'object' && 'error' in v;
 
-export const INSTRUCTIONS =
-  'KiezCoins ist eine Nachbarschafts-App. Dieser Server legt Posts im Namen der angemeldeten Person an und postet sie ' +
-  'weiter, auch schon vorhandene, und legt Rätsel an. Frag vor jedem Post und jedem Rätsel nach, ob er sofort ' +
-  'erscheinen soll, und zeig der Person Text und Bild vorher. Frag vor dem Weiterposten, wohin.';
-
-export type PostInput = {
-  text: string;
-  /** Mit Bild: Bild-Post, `text` ist dann leer und der Text steht in `body` */
-  image: ImageInput | null;
-  title: string;
-  body: string;
-  location: string | null;
-  draft: boolean;
-  platforms: Platform[];
-};
-
-const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
+export const str = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
 const clip = (s: string, max: number) => (s.length > max ? s.slice(0, max - 1).trimEnd() + '…' : s);
+const num = (v: unknown, fallback: number) => (typeof v === 'number' && Number.isFinite(v) ? v : fallback);
+const round = (v: number, digits = 3) => Math.round(v * 10 ** digits) / 10 ** digits;
+const obj = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
+const given = (v: unknown) => v !== undefined && v !== null && v !== '';
 
-/** Prüft die Eingabe von create_post. Gibt die bereinigte Eingabe oder eine Fehlermeldung auf Deutsch zurück. */
-export function parsePostInput(args: Record<string, unknown>): PostInput | { error: string } {
-  const image = parseImageInput(args);
-  if (image && 'error' in image) return image;
-  const text = str(args.text);
-  const ownBody = str(args.beschreibung);
-  if (image) {
-    // Bild-Post wie „Nur ein Bild“ in der App: Text unter dem Bild, höchstens 500 Zeichen (TagTextField)
-    if (text.length > 500) return { error: 'Der Text unter dem Bild ist länger als 500 Zeichen.' };
-    if (ownBody) return { error: 'Bei einem Bild-Post steht der Text unter dem Bild. Gib ihn als text an, ohne beschreibung.' };
-  } else {
-    if (!text) return { error: 'Der Post braucht einen Text oder ein Bild.' };
-    if (text.length > 2000) return { error: 'Der Text ist länger als 2000 Zeichen.' };
-    if (ownBody.length > 500) return { error: 'Die Beschreibung ist länger als 500 Zeichen.' };
-  }
-  const title = str(args.titel);
-  if (title.length > 60) return { error: 'Der Titel ist länger als 60 Zeichen.' };
-  const location = parseLocation(args.ort);
-  if (typeof location === 'object' && location) return location;
-  const draft = args.entwurf === true;
-  const platforms = parsePlatforms(args.weiterposten);
-  if ('error' in platforms) return platforms;
-  if (draft && platforms.length) return { error: 'Entwürfe gehen nicht weiter. Erst veröffentlichen, dann weiterposten.' };
-  // Ohne Beschreibung nimmt `weiterposten` den Text der Blätter; die App zeigt die Beschreibung unter dem Text-Blatt
-  if (image) return { text: '', image, title, body: text, location, draft, platforms };
-  return { text, image: null, title, body: ownBody, location, draft, platforms };
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const isUuid = (v: string) => UUID.test(v);
+
+/** ID eines Posts, auch als Link app.kiezcoins.de/challenge/<id> */
+export function parsePostId(v: unknown): string | Err {
+  const id = str(v).split('/').pop()?.split('?')[0] ?? '';
+  return UUID.test(id) ? id.toLowerCase() : { error: 'Die ID des Posts fehlt oder stimmt nicht. Sie steht in list_posts.' };
 }
 
-const parseLocation = (v: unknown): string | null | { error: string } => {
+// ---------------------------------------------------------------------------
+// Publikum: wohin ein Post geht, wie die Reiter der App (Überall, Kiez, Privat), Gruppen und Schaufenster
+// ---------------------------------------------------------------------------
+
+export const AUDIENCES = ['ueberall', 'kiez', 'privat', 'gruppe', 'schaufenster'] as const;
+export type AudienceKind = (typeof AUDIENCES)[number];
+export type Audience = {
+  kind: AudienceKind;
+  groupId: string | null;
+  showcaseId: string | null;
+  /** Schaufenster-Post auch im Feed der Gruppe (S10) */
+  inGroup: boolean;
+  /** „Sehr privat“: kein Teilen, Fotos nur privat (Migration 20261116000200) */
+  veryPrivate: boolean;
+};
+
+const AUDIENCE_NAMES: Record<AudienceKind, string> = {
+  ueberall: 'Überall',
+  kiez: 'Kiez',
+  privat: 'Privat',
+  gruppe: 'eine Gruppe',
+  schaufenster: 'ein Schaufenster',
+};
+
+export function parseAudience(args: Record<string, unknown>, allowed: readonly AudienceKind[], what: string): Audience | Err {
+  const kind = (str(args.publikum) || 'ueberall') as AudienceKind;
+  if (!AUDIENCES.includes(kind)) return { error: `Unbekanntes Publikum: ${str(args.publikum)}.` };
+  if (!allowed.includes(kind)) return { error: `${what} geht nicht in ${AUDIENCE_NAMES[kind]}.` };
+  const groupId = str(args.gruppe_id).toLowerCase();
+  const showcaseId = str(args.schaufenster_id).toLowerCase();
+  if (kind === 'gruppe' && !UUID.test(groupId)) return { error: 'Für eine Gruppe fehlt gruppe_id (aus list_audiences).' };
+  if (kind === 'schaufenster' && !UUID.test(showcaseId)) return { error: 'Für ein Schaufenster fehlt schaufenster_id (aus list_audiences).' };
+  if (kind !== 'gruppe' && groupId) return { error: 'gruppe_id gilt nur mit publikum "gruppe".' };
+  if (kind !== 'schaufenster' && showcaseId) return { error: 'schaufenster_id gilt nur mit publikum "schaufenster".' };
+  if (kind !== 'schaufenster' && args.auch_in_gruppe === true) return { error: 'auch_in_gruppe gilt nur für Schaufenster.' };
+  const veryPrivate = args.sehr_privat === true;
+  // Im Schaufenster gibt es „Sehr privat“ nicht: Dort zeigt die Stufe des Schaufensters, wer den Post sieht
+  if (veryPrivate && kind === 'schaufenster') return { error: '„Sehr privat“ gibt es im Schaufenster nicht.' };
+  return {
+    kind,
+    groupId: kind === 'gruppe' ? groupId : null,
+    showcaseId: kind === 'schaufenster' ? showcaseId : null,
+    inGroup: kind === 'schaufenster' && args.auch_in_gruppe === true,
+    veryPrivate,
+  };
+}
+
+/** Fotos in den privaten Speicher: Privat, Gruppe, sehr privat (isPrivateAudience); Rätsel immer */
+export const privatePhotos = (a: Audience) => a.kind === 'privat' || a.kind === 'gruppe' || a.veryPrivate;
+
+/** Weiterposten nur aus öffentlichen Posts: Überall, Kiez, Schaufenster, nicht sehr privat */
+export const canCrosspost = (a: Audience) => (a.kind === 'ueberall' || a.kind === 'kiez' || a.kind === 'schaufenster') && !a.veryPrivate;
+
+function parsePlatforms(value: unknown): Platform[] | Err {
+  const raw = Array.isArray(value) ? value : [];
+  const unknown = raw.filter((p) => !(PLATFORMS as readonly unknown[]).includes(p));
+  if (unknown.length) return { error: `Unbekannte Plattform: ${unknown.join(', ')}.` };
+  return [...new Set(raw as Platform[])];
+}
+
+export type Look = { frame: boolean; watermark: boolean };
+
+/** Rahmen und Logo beim Weiterposten (Edge Function weiterposten, parseLook). Ohne Angabe wie in der App eingestellt. */
+function parseLook(args: Record<string, unknown>): Look | undefined {
+  if (args.weiterposten_rahmen === undefined && args.weiterposten_logo === undefined) return undefined;
+  return { frame: args.weiterposten_rahmen !== false, watermark: args.weiterposten_logo !== false };
+}
+
+/** Weiterposten samt Rahmen; prüft, ob es zu Publikum und Entwurf passt */
+function parseCrosspost(args: Record<string, unknown>, audience: Audience | null, draft: boolean) {
+  const platforms = parsePlatforms(args.weiterposten);
+  if (isErr(platforms)) return platforms;
+  if (platforms.length && draft) return { error: 'Entwürfe gehen nicht weiter. Erst veröffentlichen, dann weiterposten.' };
+  if (platforms.length && audience && !canCrosspost(audience)) {
+    return { error: 'Weiterposten geht nur aus Überall, Kiez oder einem Schaufenster, nicht aus Privat, Gruppen oder „sehr privat“.' };
+  }
+  return { platforms, look: parseLook(args) };
+}
+
+// ---------------------------------------------------------------------------
+// Gestaltung: Blätter, Schrift, Sticker, Text auf dem Foto
+// ---------------------------------------------------------------------------
+
+/** Schrift, Größe und Ausrichtung als Wert für `sheet_font` (formatSheetStyle in der App). `null`: Standard. */
+export function parseSheetStyle(v: unknown): string | null | Err {
+  const o = obj(v);
+  if (!given(o.schrift) && !given(o.groesse) && !given(o.ausrichtung)) return null;
+  const font = str(o.schrift) || 'inter';
+  if (!(SHEET_FONTS as readonly string[]).includes(font)) return { error: `Unbekannte Schrift: ${font}. Möglich: ${SHEET_FONTS.join(', ')}.` };
+  const size = num(o.groesse, 1);
+  if (size < 0.9 || size > 1.3) return { error: 'Die Schriftgröße liegt zwischen 0.9 und 1.3.' };
+  const alignIn = str(o.ausrichtung) || 'links';
+  if (alignIn !== 'links' && alignIn !== 'mittig') return { error: 'Die Ausrichtung ist "links" oder "mittig".' };
+  const align = alignIn === 'mittig' ? 'center' : 'left';
+  const s = Math.round(size * 100) / 100;
+  if (s === 1 && align === 'left') return font === 'inter' ? null : font;
+  return `${font}|${s.toFixed(2)}|${align}`;
+}
+
+/** Sticker, wie die Person sie angibt. `ref`: ID oder Pfad aus list_stickers; index.ts macht daraus den Pfad. */
+export type StickerSpec = { ref: string; x: number; y: number; s: number; r: number };
+
+export function parseStickers(v: unknown): StickerSpec[] | null | Err {
+  if (v === undefined || v === null) return null;
+  if (!Array.isArray(v)) return { error: 'sticker ist eine Liste.' };
+  if (!v.length) return null;
+  if (v.length > STICKERS_MAX) return { error: `Höchstens ${STICKERS_MAX} Sticker.` };
+  const out: StickerSpec[] = [];
+  for (const item of v) {
+    const o = obj(item);
+    const ref = str(o.sticker);
+    if (!ref) return { error: 'Jeder Sticker braucht "sticker" (ID oder Pfad aus list_stickers).' };
+    const x = num(o.x, 0.5);
+    const y = num(o.y, 0.5);
+    const s = num(o.groesse, STICKER_START);
+    const r = num(o.drehung, 0);
+    if (x < 0 || x > 1 || y < 0 || y > 1) return { error: 'x und y eines Stickers liegen zwischen 0 und 1 (Mitte als Anteil der Fläche).' };
+    if (s < STICKER_MIN || s > STICKER_MAX) return { error: `Die Größe eines Stickers liegt zwischen ${STICKER_MIN} und ${STICKER_MAX}.` };
+    if (r < -180 || r > 180) return { error: 'Die Drehung eines Stickers liegt zwischen -180 und 180 Grad.' };
+    out.push({ ref, x: round(x), y: round(y), s: round(s), r: round(r, 1) });
+  }
+  return out;
+}
+
+export type PhotoText = { text: string; x: number; y: number };
+
+/** Text auf dem Foto, höchstens 80 Zeichen (photoTextFields in der App) */
+export function parsePhotoText(v: unknown): PhotoText | null | Err {
+  if (v === undefined || v === null) return null;
+  const o = obj(v);
+  const text = str(o.text);
+  if (!text) return null;
+  if (text.length > 80) return { error: 'Der Text auf dem Foto hat höchstens 80 Zeichen.' };
+  const x = num(o.x, 0.5);
+  const y = num(o.y, 0.5);
+  if (x < 0 || x > 1 || y < 0 || y > 1) return { error: 'x und y des Textes auf dem Foto liegen zwischen 0 und 1.' };
+  return { text, x: round(x), y: round(y) };
+}
+
+/** Blätter aus `blaetter` oder einem einzelnen Text. Leere Blätter am Ende fallen weg (cleanPages). */
+export function parsePages(single: unknown, sheets: unknown, maxSheets: number, label: string): string[] | null | Err {
+  const one = str(single);
+  if (sheets !== undefined && sheets !== null) {
+    if (one) return { error: `Gib ${label} entweder als einen Text oder als blaetter an, nicht beides.` };
+    if (!Array.isArray(sheets) || sheets.some((p) => typeof p !== 'string')) return { error: 'blaetter ist eine Liste von Texten.' };
+    const all = (sheets as string[]).map((p) => p.replace(/\s+$/, ''));
+    while (all.length > 1 && !all[all.length - 1].trim()) all.pop();
+    if (!all.join('').trim()) return null;
+    if (all.length > maxSheets) return { error: `Höchstens ${maxSheets} Blätter.` };
+    if (all.some((p) => p.length > SHEET_CHARS)) return { error: `Ein Blatt hat höchstens ${SHEET_CHARS} Zeichen.` };
+    for (let i = 0; i < all.length; i += PAGES_PER_POST) {
+      if (all.slice(i, i + PAGES_PER_POST).join('').length > POST_CHARS) {
+        return { error: `Je 10 Blätter (ein Post) höchstens ${POST_CHARS} Zeichen.` };
+      }
+    }
+    return all;
+  }
+  if (!one) return null;
+  if (one.length > SHEET_CHARS) return { error: `Ein Blatt hat höchstens ${SHEET_CHARS} Zeichen. Längere Texte als blaetter angeben.` };
+  return [one];
+}
+
+/** Blätter auf Posts zu je 10 verteilen (splitParts in src/data/textParts.ts) */
+export function splitParts(pages: string[]): string[][] {
+  const parts: string[][] = [];
+  for (let i = 0; i < pages.length; i += PAGES_PER_POST) parts.push(pages.slice(i, i + PAGES_PER_POST));
+  return parts.length ? parts : [['']];
+}
+
+function parseExtraImages(v: unknown): ImageInput[] | Err {
+  if (v === undefined || v === null) return [];
+  if (!Array.isArray(v)) return { error: 'weitere_bilder ist eine Liste.' };
+  if (v.length > 2) return { error: 'Höchstens 2 weitere Bilder.' };
+  const out: ImageInput[] = [];
+  for (const item of v) {
+    const image = parseImageInput(obj(item));
+    if (!image) return { error: 'Jedes weitere Bild braucht bild_url oder bild_base64.' };
+    if (isErr(image)) return image;
+    out.push(image);
+  }
+  return out;
+}
+
+const parseLocation = (v: unknown): string | null | Err => {
   const location = str(v);
   if (location.length > 120) return { error: 'Der Ort ist länger als 120 Zeichen.' };
   return location || null;
 };
 
 // ---------------------------------------------------------------------------
-// Rätsel (Daria, 10.12.2026, Migration 20261210000100; Belohnung 12.12.2026, PR #961). Dieselbe Form wie das Formular
-// der App: Zeile in `challenges` als Entwurf mit Frage und Lösungen, Belohnung mit Bild = Foto im privaten Speicher und
-// Text als `body`, ohne Bild = Text auf einem Blatt (`pages`). publish_challenge zieht beides in `riddles` um.
+// create_post: Text- oder Bild-Post
+// ---------------------------------------------------------------------------
+
+export type PostInput = {
+  audience: Audience;
+  /** Text-Post: alle Blätter, mehr als 10 werden mehrere Posts. Bild-Post: leer. */
+  pages: string[];
+  sheetFont: string | null;
+  image: ImageInput | null;
+  extras: ImageInput[];
+  photoText: PhotoText | null;
+  stickers: StickerSpec[] | null;
+  title: string;
+  body: string;
+  location: string | null;
+  draft: boolean;
+  platforms: Platform[];
+  look: Look | undefined;
+};
+
+/** Prüft die Eingabe von create_post. Gibt die bereinigte Eingabe oder eine Fehlermeldung auf Deutsch zurück. */
+export function parsePostInput(args: Record<string, unknown>): PostInput | Err {
+  const audience = parseAudience(args, AUDIENCES, 'Ein Post');
+  if (isErr(audience)) return audience;
+  const image = parseImageInput(args);
+  if (isErr(image)) return image;
+  const extras = parseExtraImages(args.weitere_bilder);
+  if (isErr(extras)) return extras;
+  const photoText = parsePhotoText(args.text_auf_bild);
+  if (isErr(photoText)) return photoText;
+  const stickers = parseStickers(args.sticker);
+  if (isErr(stickers)) return stickers;
+  const style = obj(args.gestaltung);
+  const sheetFont = parseSheetStyle(style);
+  if (isErr(sheetFont)) return sheetFont;
+  const title = str(args.titel);
+  if (title.length > 60) return { error: 'Der Titel ist länger als 60 Zeichen.' };
+  const ownBody = str(args.beschreibung);
+  const location = parseLocation(args.ort);
+  if (isErr(location)) return location;
+  const draft = args.entwurf === true;
+  const showcase = audience.kind === 'schaufenster';
+  // Entwürfe wie in der App nur in Überall, Kiez und Privat; Gruppen und Schaufenster posten gleich
+  if (draft && (audience.kind === 'gruppe' || showcase)) return { error: 'Entwürfe gibt es nur in Überall, Kiez und Privat.' };
+  const cross = parseCrosspost(args, audience, draft);
+  if (isErr(cross)) return cross;
+
+  if (image) {
+    if (args.blaetter !== undefined) return { error: 'Ein Bild-Post hat keine Blätter. Der Text steht als text unter dem Bild.' };
+    if (sheetFont) return { error: 'Schrift gibt es nur bei Text-Posts.' };
+    const text = str(args.text);
+    // Bild-Post wie „Nur ein Bild“: Text unter dem Bild, höchstens 500 Zeichen (Datenbank)
+    if (text.length > 500) return { error: 'Der Text unter dem Bild ist länger als 500 Zeichen.' };
+    if (ownBody) return { error: 'Bei einem Bild-Post steht der Text unter dem Bild. Gib ihn als text an, ohne beschreibung.' };
+    // Wie die Formulare: Text auf dem Foto und Sticker in Überall, Kiez und Privat; weitere Fotos nicht im Schaufenster
+    const extrasOk = !showcase;
+    const decorOk = audience.kind === 'ueberall' || audience.kind === 'kiez' || audience.kind === 'privat';
+    if (extras.length && !extrasOk) return { error: 'Im Schaufenster hat ein Post ein Bild, keine weiteren.' };
+    if (photoText && !decorOk) return { error: 'Text auf dem Foto gibt es in Überall, Kiez und Privat.' };
+    if (stickers && !decorOk) return { error: 'Sticker gibt es in Überall, Kiez und Privat.' };
+    return { audience, pages: [], sheetFont: null, image, extras, photoText, stickers, title, body: text, location, draft, ...cross };
+  }
+
+  if (showcase) return { error: 'Ein Post im Schaufenster braucht ein Bild.' };
+  if (extras.length || photoText || stickers) return { error: 'Weitere Bilder, Text auf dem Foto und Sticker gibt es nur bei Bild-Posts.' };
+  const pages = parsePages(args.text, args.blaetter, MAX_SHEETS, 'den Text');
+  if (isErr(pages)) return pages;
+  if (!pages) return { error: 'Der Post braucht einen Text, Blätter oder ein Bild.' };
+  if (ownBody.length > 500) return { error: 'Die Beschreibung ist länger als 500 Zeichen.' };
+  // Entwurf eines langen Textes: Die App verteilt ihn erst beim Veröffentlichen; hier gleich veröffentlichen oder kürzen
+  if (draft && pages.length > PAGES_PER_POST) return { error: 'Entwürfe haben höchstens 10 Blätter. Längere Texte gleich veröffentlichen.' };
+  return { audience, pages, sheetFont, image: null, extras: [], photoText: null, stickers: null, title, body: ownBody, location, draft, ...cross };
+}
+
+// ---------------------------------------------------------------------------
+// create_riddle (Daria, 10.12.2026; Belohnung 12.12.2026, PR #961; Gestaltung und Bild an der Frage, PR #963)
 // ---------------------------------------------------------------------------
 
 export type RiddleInput = {
+  audience: Audience;
   question: string;
   /** Lösung zuerst, dann Varianten, ohne Doppelte */
   answers: string[];
-  rewardText: string;
+  questionFont: string | null;
+  questionStickers: StickerSpec[] | null;
+  questionImage: ImageInput | null;
+  /** Belohnung: Bild mit Text darunter, oder Blätter */
   image: ImageInput | null;
+  rewardText: string;
+  rewardPages: string[] | null;
+  rewardFont: string | null;
+  rewardStickers: StickerSpec[] | null;
   location: string | null;
   draft: boolean;
 };
@@ -230,8 +365,10 @@ export function normalizeGuess(value: string): string {
   return [...lower].map((c) => RIDDLE_MAP.get(c) ?? c).join('').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 }
 
-/** Prüft die Eingabe von create_riddle */
-export function parseRiddleInput(args: Record<string, unknown>): RiddleInput | { error: string } {
+/** Prüft die Eingabe von create_riddle. Privat gibt es kein Rätsel: Dort kann niemand raten. */
+export function parseRiddleInput(args: Record<string, unknown>): RiddleInput | Err {
+  const audience = parseAudience(args, ['ueberall', 'kiez', 'gruppe', 'schaufenster'], 'Ein Rätsel');
+  if (isErr(audience)) return audience;
   const question = str(args.frage);
   if (!question) return { error: 'Das Rätsel braucht eine Frage.' };
   if (question.length > RIDDLE_QUESTION_MAX) return { error: `Die Frage ist länger als ${RIDDLE_QUESTION_MAX} Zeichen.` };
@@ -247,15 +384,202 @@ export function parseRiddleInput(args: Record<string, unknown>): RiddleInput | {
     return true;
   });
   if (answers.length > RIDDLE_ANSWERS_MAX) return { error: `Höchstens ${RIDDLE_ANSWERS_MAX - 1} Varianten.` };
+
+  // Frage: Blatt mit Schrift oder Bild, Sticker auf dem einen oder dem anderen
+  const q = obj(args.frage_gestaltung);
+  const questionImage = parseImageInput(obj(args.frage_bild));
+  if (isErr(questionImage)) return questionImage;
+  const questionFont = parseSheetStyle(q);
+  if (isErr(questionFont)) return questionFont;
+  if (questionImage && questionFont) return { error: 'Mit Bild an der Frage gibt es keine Schrift; die Frage steht unter dem Bild.' };
+  const questionStickers = parseStickers(q.sticker);
+  if (isErr(questionStickers)) return questionStickers;
+
+  // Belohnung: Bild mit Text darunter, oder Text auf Blättern
   const image = parseImageInput(args);
-  if (image && 'error' in image) return image;
-  const rewardText = str(args.belohnung_text);
-  if (rewardText.length > RIDDLE_REWARD_MAX) return { error: `Der Text der Belohnung ist länger als ${RIDDLE_REWARD_MAX} Zeichen.` };
-  if (!image && !rewardText) return { error: 'Die Belohnung braucht ein Bild, einen Text oder beides.' };
+  if (isErr(image)) return image;
+  const r = obj(args.belohnung_gestaltung);
+  const rewardStickers = parseStickers(r.sticker);
+  if (isErr(rewardStickers)) return rewardStickers;
+  const rewardFont = parseSheetStyle(r);
+  if (isErr(rewardFont)) return rewardFont;
+  let rewardText = '';
+  let rewardPages: string[] | null = null;
+  if (image) {
+    if (args.belohnung_blaetter !== undefined) return { error: 'Mit Bild steht der Text der Belohnung darunter; Blätter gibt es nur ohne Bild.' };
+    if (rewardFont) return { error: 'Schrift gibt es nur bei einer Belohnung ohne Bild.' };
+    rewardText = str(args.belohnung_text);
+    if (rewardText.length > RIDDLE_REWARD_MAX) return { error: `Der Text unter dem Bild hat höchstens ${RIDDLE_REWARD_MAX} Zeichen.` };
+  } else {
+    const pages = parsePages(args.belohnung_text, args.belohnung_blaetter, PAGES_PER_POST, 'die Belohnung');
+    if (isErr(pages)) return pages;
+    if (!pages) return { error: 'Die Belohnung braucht ein Bild, einen Text oder beides.' };
+    rewardPages = pages;
+  }
   const location = parseLocation(args.ort);
-  if (typeof location === 'object' && location) return location;
-  return { question, answers, rewardText, image, location, draft: args.entwurf === true };
+  if (isErr(location)) return location;
+  const draft = args.entwurf === true;
+  if (draft && (audience.kind === 'gruppe' || audience.kind === 'schaufenster')) return { error: 'Entwürfe gibt es nur in Überall und Kiez.' };
+  return {
+    audience,
+    question,
+    answers,
+    questionFont,
+    questionStickers,
+    questionImage,
+    image,
+    rewardText,
+    rewardPages,
+    rewardFont,
+    rewardStickers,
+    location,
+    draft,
+  };
 }
+
+// ---------------------------------------------------------------------------
+// create_challenge: We-Challenge (ohne Coins, Maria Arkadieff 12.12.2026) und Me-Challenge (Vorher-Nachher)
+// ---------------------------------------------------------------------------
+
+export type ChallengeInput =
+  | {
+      kind: 'we';
+      audience: Audience;
+      title: string;
+      text: string;
+      image: ImageInput | null;
+      edensteine: number | null;
+      people: number;
+      joinMode: 'open' | 'approval';
+      days: number;
+      location: string | null;
+      draft: boolean;
+      platforms: Platform[];
+      look: Look | undefined;
+    }
+  | { kind: 'me'; audience: Audience; title: string; text: string; image: ImageInput | null };
+
+export function parseChallengeInput(args: Record<string, unknown>): ChallengeInput | Err {
+  const kind = str(args.art);
+  if (args.coins !== undefined || args.betrag !== undefined) return { error: 'Coins gehen nur in der App.' };
+  const title = str(args.titel);
+  if (!title) return { error: 'Die Challenge braucht einen Titel.' };
+  if (title.length > 60) return { error: 'Der Titel ist länger als 60 Zeichen.' };
+  const image = parseImageInput(args);
+  if (isErr(image)) return image;
+
+  if (kind === 'me') {
+    const audience = parseAudience(args, ['ueberall', 'kiez', 'privat', 'gruppe'], 'Eine Me-Challenge');
+    if (isErr(audience)) return audience;
+    const text = str(args.text);
+    if (text.length > ME_TEXT_MAX) return { error: `Der Text zum Vorher hat höchstens ${ME_TEXT_MAX} Zeichen.` };
+    for (const key of ['edensteine', 'personen', 'beitreten', 'frist_tage', 'entwurf', 'weiterposten']) {
+      if (args[key] !== undefined) return { error: `${key} gibt es bei einer Me-Challenge nicht.` };
+    }
+    return { kind: 'me', audience, title, text, image };
+  }
+  if (kind !== 'we') return { error: 'art ist "we" (We-Challenge) oder "me" (Me-Challenge mit Vorher und Nachher).' };
+
+  // Privat gibt es keine We-Challenge: Sie braucht andere, die sie annehmen (Daria, 27.10.2026)
+  const audience = parseAudience(args, ['ueberall', 'kiez', 'gruppe'], 'Eine We-Challenge');
+  if (isErr(audience)) return audience;
+  const text = str(args.text);
+  if (text.length > 500) return { error: 'Der Text ist länger als 500 Zeichen.' };
+  const group = audience.kind === 'gruppe';
+  if (!group && !image) return { error: 'Eine We-Challenge im Kiez braucht ein Bild: Zeige, wo geholfen werden soll.' };
+  const steine = args.edensteine;
+  const edensteine = steine === undefined || steine === null ? null : Math.floor(num(steine, 0));
+  if (edensteine !== null && (edensteine < 1 || edensteine > 10)) return { error: 'Edensteine: 1 bis 10.' };
+  if (group && edensteine === null) return { error: 'Eine Aufgabe in der Gruppe braucht Edensteine (1 bis 10).' };
+  const people = Math.floor(num(args.personen, 1));
+  if (people < 1 || people > PEOPLE_MAX) return { error: `personen: 1 bis ${PEOPLE_MAX}.` };
+  const join = str(args.beitreten) || 'offen';
+  if (join !== 'offen' && join !== 'anfrage') return { error: 'beitreten ist "offen" oder "anfrage".' };
+  const days = Math.floor(num(args.frist_tage, 7));
+  if (!(CHALLENGE_DAYS as readonly number[]).includes(days)) return { error: `frist_tage ist ${CHALLENGE_DAYS.join(', ')}.` };
+  const location = parseLocation(args.ort);
+  if (isErr(location)) return location;
+  const draft = args.entwurf === true;
+  if (draft && group) return { error: 'Aufgaben in Gruppen gibt es nicht als Entwurf.' };
+  const cross = parseCrosspost(args, audience, draft);
+  if (isErr(cross)) return cross;
+  return {
+    kind: 'we',
+    audience,
+    title,
+    text,
+    image,
+    edensteine,
+    people,
+    joinMode: join === 'anfrage' ? 'approval' : 'open',
+    days,
+    location,
+    draft,
+    ...cross,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Vorhandene Posts: weiterposten, veröffentlichen, löschen, auflisten
+// ---------------------------------------------------------------------------
+
+/** Prüft die Eingabe von crosspost_post. Die ID darf auch als Link kommen. */
+export function parseCrosspostInput(args: Record<string, unknown>): { id: string; platforms: Platform[]; look: Look | undefined } | Err {
+  const id = parsePostId(args.post_id);
+  if (isErr(id)) return id;
+  const cross = parseCrosspost(args, null, false);
+  if (isErr(cross)) return cross;
+  if (!cross.platforms.length) return { error: 'Sag, wohin der Post weitergehen soll.' };
+  return { id, ...cross };
+}
+
+/** Prüft die Eingabe von publish_draft */
+export function parsePublishInput(args: Record<string, unknown>): { id: string; days: number | null; platforms: Platform[]; look: Look | undefined } | Err {
+  const id = parsePostId(args.post_id);
+  if (isErr(id)) return id;
+  const days = args.frist_tage === undefined ? null : Math.floor(num(args.frist_tage, 0));
+  if (days !== null && !(CHALLENGE_DAYS as readonly number[]).includes(days)) return { error: `frist_tage ist ${CHALLENGE_DAYS.join(', ')}.` };
+  const cross = parseCrosspost(args, null, false);
+  if (isErr(cross)) return cross;
+  return { id, days, ...cross };
+}
+
+/** Plattformen für delete_crosspost: ohne Angabe alle */
+export function parseUncrosspostInput(args: Record<string, unknown>): { id: string; platforms: Platform[] | null } | Err {
+  const id = parsePostId(args.post_id);
+  if (isErr(id)) return id;
+  const platforms = parsePlatforms(args.plattformen);
+  if (isErr(platforms)) return platforms;
+  return { id, platforms: platforms.length ? platforms : null };
+}
+
+/** Anzahl für list_posts: 1 bis LIST_MAX, Standard 10 */
+export const parseListCount = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(LIST_MAX, Math.max(1, Math.floor(v))) : 10);
+
+/** Kurzer Text eines Posts für list_posts: Frage eines Rätsels, sonst Beschreibung, sonst Anfang des Text-Blatts */
+export const postPreview = (body: string | null, pages: unknown, riddleQuestion?: string | null) =>
+  clip(
+    (riddleQuestion ?? '').trim() ||
+      (body ?? '').trim() ||
+      (Array.isArray(pages) && typeof pages[0] === 'string' ? pages[0].trim() : ''),
+    120,
+  );
+
+/** Art eines Posts für list_posts, in den Worten der App */
+export function postKind(r: { type: string; riddle_question?: string | null; image_path?: string | null; pages?: unknown }) {
+  if (r.riddle_question) return 'rätsel';
+  if (r.type === 'before_after') return 'me-challenge';
+  if (r.type === 'individual') return 'we-challenge';
+  if (Array.isArray(r.pages)) return 'text';
+  return 'bild';
+}
+
+/** Publikum eines Posts für list_posts */
+export function postAudience(r: { visibility?: string | null; local_only?: boolean | null; group_id?: string | null; showcase_id?: string | null; very_private?: boolean | null }) {
+  const base = r.showcase_id ? 'schaufenster' : r.group_id ? 'gruppe' : r.visibility === 'private' ? 'privat' : r.local_only ? 'kiez' : 'ueberall';
+  return r.very_private ? `${base}, sehr privat` : base;
+}
+
 
 // ---------------------------------------------------------------------------
 // Bilder (Daria, 12.12.2026). Wie in der App (src/data/remote/write.ts, uploadPhoto): immer JPEG, längste Kante höchstens
@@ -306,133 +630,331 @@ export function parseImageInput(args: Record<string, unknown>): ImageInput | nul
   return bytes.length ? { bytes } : { error: 'bild_base64 ist leer.' };
 }
 
-export type ImageInfo = { format: 'jpeg' | 'png'; width: number; height: number; orientation: number };
+/** Protokollversionen, die der Server versteht. Die neueste steht vorn. */
+export const PROTOCOL_VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
 
-/** Format, Größe und EXIF-Drehung aus dem Kopf der Datei, ohne sie zu dekodieren. `null`: weder JPEG noch PNG. */
-export function imageInfo(b: Uint8Array): ImageInfo | null {
-  if (b.length > 24 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) {
-    const v = new DataView(b.buffer, b.byteOffset, b.byteLength);
-    return { format: 'png', width: v.getUint32(16), height: v.getUint32(20), orientation: 1 };
-  }
-  if (b.length < 4 || b[0] !== 0xff || b[1] !== 0xd8) return null;
-  let width = 0;
-  let height = 0;
-  let orientation = 1;
-  let i = 2;
-  while (i + 4 <= b.length) {
-    if (b[i] !== 0xff) return null;
-    const marker = b[i + 1];
-    if (marker === 0xff) {
-      i++;
-      continue;
-    }
-    if (marker === 0xd9 || marker === 0xda) break;
-    const len = (b[i + 2] << 8) | b[i + 3];
-    const start = i + 4;
-    if (marker === 0xe1 && orientation === 1) orientation = exifOrientation(b.subarray(start, i + 2 + len));
-    // SOF0 bis SOF15 außer DHT (C4), JPG (C8) und DAC (CC)
-    if (marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc && start + 5 <= b.length) {
-      height = (b[start + 1] << 8) | b[start + 2];
-      width = (b[start + 3] << 8) | b[start + 4];
-    }
-    i += 2 + len;
-  }
-  return width && height ? { format: 'jpeg', width, height, orientation } : null;
-}
+export type JsonRpcRequest = { jsonrpc: '2.0'; id?: string | number | null; method: string; params?: Record<string, unknown> };
+export type ToolResult = { content: { type: 'text'; text: string }[]; isError?: boolean; structuredContent?: Record<string, unknown> };
+export type ToolHandler = (args: Record<string, unknown>) => Promise<ToolResult>;
 
-/** Tag 0x0112 aus IFD0 eines APP1-Abschnitts „Exif“. 1, wenn es fehlt. */
-function exifOrientation(seg: Uint8Array): number {
-  if (seg.length < 14 || String.fromCharCode(...seg.subarray(0, 4)) !== 'Exif') return 1;
-  const t = new DataView(seg.buffer, seg.byteOffset + 6, seg.byteLength - 6);
-  const little = t.getUint16(0) === 0x4949;
-  const ifd = t.getUint32(4, little);
-  if (ifd + 2 > t.byteLength) return 1;
-  const count = t.getUint16(ifd, little);
-  for (let k = 0; k < count; k++) {
-    const e = ifd + 2 + k * 12;
-    if (e + 12 > t.byteLength) break;
-    if (t.getUint16(e, little) === 0x0112) {
-      const o = t.getUint16(e + 8, little);
-      return o >= 1 && o <= 8 ? o : 1;
-    }
-  }
-  return 1;
-}
+// ---------------------------------------------------------------------------
+// Bausteine der Eingabeschemas
+// ---------------------------------------------------------------------------
 
-/**
- * Pixel so drehen und spiegeln, wie die EXIF-Drehung es verlangt (1 bis 8). Ein Pixel ist ein Uint32 (RGBA).
- * Bei 5 bis 8 tauschen Breite und Höhe.
- */
-export function orientPixels(src: Uint32Array, w: number, h: number, o: number): { data: Uint32Array; width: number; height: number } {
-  if (o < 2 || o > 8) return { data: src, width: w, height: h };
-  const swap = o >= 5;
-  const W = swap ? h : w;
-  const H = swap ? w : h;
-  const out = new Uint32Array(W * H);
-  for (let y = 0; y < H; y++) {
-    for (let x = 0; x < W; x++) {
-      let sx: number;
-      let sy: number;
-      switch (o) {
-        case 2: sx = w - 1 - x; sy = y; break;
-        case 3: sx = w - 1 - x; sy = h - 1 - y; break;
-        case 4: sx = x; sy = h - 1 - y; break;
-        case 5: sx = y; sy = x; break;
-        case 6: sx = y; sy = h - 1 - x; break;
-        case 7: sx = w - 1 - y; sy = h - 1 - x; break;
-        default: sx = w - 1 - y; sy = x; break; // 8
-      }
-      out[y * W + x] = src[sy * w + sx];
-    }
-  }
-  return { data: out, width: W, height: H };
-}
+const BILD_URL = {
+  type: 'string',
+  description: 'Bild als https-Adresse, die ohne Anmeldung lädt. JPEG oder PNG, höchstens 10 MB. Nicht zusammen mit bild_base64.',
+};
+const BILD_BASE64 = {
+  type: 'string',
+  description: 'Bild als Base64, auch als data:-URL. JPEG oder PNG, höchstens 10 MB. Nicht zusammen mit bild_url.',
+};
+const BILD = (description: string) => ({
+  type: 'object',
+  description,
+  properties: { bild_url: BILD_URL, bild_base64: BILD_BASE64 },
+  additionalProperties: false,
+});
 
-/** Durchsichtige Stellen (PNG) auf Weiß legen, denn JPEG kennt keine Durchsicht. Bitmap als RGBA, in place. */
-export function flattenOnWhite(rgba: Uint8Array | Uint8ClampedArray): void {
-  for (let i = 0; i < rgba.length; i += 4) {
-    const a = rgba[i + 3];
-    if (a === 255) continue;
-    for (let c = 0; c < 3; c++) rgba[i + c] = Math.round((rgba[i + c] * a + 255 * (255 - a)) / 255);
-    rgba[i + 3] = 255;
-  }
-}
+const PUBLIKUM = {
+  publikum: {
+    type: 'string',
+    enum: [...AUDIENCES],
+    description:
+      'Wohin: ueberall (Standard, alle), kiez (nur im Umkreis von 5 km), privat (nur Du), gruppe (gruppe_id), ' +
+      'schaufenster (schaufenster_id). IDs aus list_audiences.',
+  },
+  gruppe_id: { type: 'string', description: 'ID der Gruppe, nur mit publikum "gruppe".' },
+  schaufenster_id: { type: 'string', description: 'ID des Schaufensters, nur mit publikum "schaufenster".' },
+  auch_in_gruppe: { type: 'boolean', description: 'Schaufenster-Post auch im Feed der Gruppe des Schaufensters zeigen.' },
+  sehr_privat: { type: 'boolean', description: '„Sehr privat“: kein Teilen, kein Weiterposten, Fotos nur im privaten Speicher.' },
+};
 
-/** Dateiname wie newPhotoPath in src/data/photoPaths.ts: `<user-id>/<datei>`, privat mit `p_` */
-export const newPhotoPath = (userId: string, isPrivate: boolean, now = Date.now()) =>
-  `${userId}/${isPrivate ? 'p_' : ''}${now}-${Math.random().toString(36).slice(2, 8)}.jpg`;
+const SCHRIFT = {
+  schrift: { type: 'string', enum: [...SHEET_FONTS], description: 'Schrift des Blatts. Standard inter.' },
+  groesse: { type: 'number', minimum: 0.9, maximum: 1.3, description: 'Schriftgröße, 0.9 bis 1.3. Standard 1.' },
+  ausrichtung: { type: 'string', enum: ['links', 'mittig'], description: 'Standard links.' },
+};
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const STICKER = {
+  type: 'array',
+  maxItems: STICKERS_MAX,
+  description: `Eigene Sticker (list_stickers), höchstens ${STICKERS_MAX}.`,
+  items: {
+    type: 'object',
+    properties: {
+      sticker: { type: 'string', description: 'ID oder Pfad aus list_stickers.' },
+      x: { type: 'number', minimum: 0, maximum: 1, description: 'Mitte waagrecht als Anteil der Fläche. Standard 0.5.' },
+      y: { type: 'number', minimum: 0, maximum: 1, description: 'Mitte senkrecht als Anteil der Fläche. Standard 0.5.' },
+      groesse: { type: 'number', minimum: 0.1, maximum: 0.6, description: 'Seitenlänge als Anteil der kürzeren Seite. Standard 0.3.' },
+      drehung: { type: 'number', minimum: -180, maximum: 180, description: 'Drehung in Grad. Standard 0.' },
+    },
+    required: ['sticker'],
+    additionalProperties: false,
+  },
+};
 
-/** Liest Plattformen aus `weiterposten`: nur bekannte, ohne Doppelte */
-function parsePlatforms(value: unknown): Platform[] | { error: string } {
-  const raw = Array.isArray(value) ? value : [];
-  const unknown = raw.filter((p) => !(PLATFORMS as readonly unknown[]).includes(p));
-  if (unknown.length) return { error: `Unbekannte Plattform: ${unknown.join(', ')}.` };
-  return [...new Set(raw as Platform[])];
-}
+const WEITERPOSTEN = {
+  weiterposten: {
+    type: 'array',
+    items: { type: 'string', enum: [...PLATFORMS] },
+    description: 'Plattformen zum Weiterposten, nur verbundene (list_platforms). Nicht bei Entwürfen, Privat, Gruppen und „sehr privat“.',
+  },
+  weiterposten_rahmen: { type: 'boolean', description: 'Beim Weiterposten mit Rahmen. Ohne Angabe wie in der App.' },
+  weiterposten_logo: { type: 'boolean', description: 'Beim Weiterposten mit KiezCoins-Logo. Ohne Angabe wie in der App.' },
+};
 
-/** Prüft die Eingabe von crosspost_post. Die ID darf auch als Link kommen. */
-export function parseCrosspostInput(args: Record<string, unknown>): { id: string; platforms: Platform[] } | { error: string } {
-  const id = str(args.post_id).split('/').pop()?.split('?')[0] ?? '';
-  if (!UUID.test(id)) return { error: 'Die ID des Posts fehlt oder stimmt nicht. Sie steht in list_posts.' };
-  const platforms = parsePlatforms(args.weiterposten);
-  if ('error' in platforms) return platforms;
-  if (!platforms.length) return { error: 'Sag, wohin der Post weitergehen soll.' };
-  return { id: id.toLowerCase(), platforms };
-}
+const ORT = { type: 'string', description: 'Ort, höchstens 120 Zeichen. Ohne Angabe der Kiez der Person (im Schaufenster dessen Adresse).' };
+const ENTWURF = { type: 'boolean', description: 'true: nur als Entwurf speichern (publish_draft veröffentlicht). Nicht in Gruppen und Schaufenstern.' };
+const POST_ID = { type: 'string', description: 'ID des Posts (UUID) oder Link app.kiezcoins.de/challenge/<id>.' };
 
-/** Anzahl für list_posts: 1 bis LIST_MAX, Standard 10 */
-export const parseListCount = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(LIST_MAX, Math.max(1, Math.floor(v))) : 10);
+const BLAETTER = (max: number) => ({
+  type: 'array',
+  items: { type: 'string' },
+  maxItems: max,
+  description:
+    `Text auf mehreren Blättern, höchstens ${max}, je höchstens 2000 Zeichen.` +
+    (max > 10 ? ' Mehr als 10 Blätter werden mehrere Posts („Teil 1 von 3“).' : ''),
+});
 
-/** Kurzer Text eines Posts für list_posts: Frage eines Rätsels, sonst Beschreibung, sonst Anfang des Text-Blatts */
-export const postPreview = (body: string | null, pages: unknown, riddleQuestion?: string | null) =>
-  clip(
-    (riddleQuestion ?? '').trim() ||
-      (body ?? '').trim() ||
-      (Array.isArray(pages) && typeof pages[0] === 'string' ? pages[0].trim() : ''),
-    120,
-  );
+const READ = { readOnlyHint: true, openWorldHint: false };
+const WRITE = { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true };
+
+export const TOOLS = [
+  {
+    name: 'list_platforms',
+    title: 'Verbundene Plattformen',
+    description:
+      'Listet die Plattformen, die die Person in KiezCoins unter Funktionen › Weiterposten verbunden hat. ' +
+      'Nur diese gehen im Feld weiterposten.',
+    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+    annotations: READ,
+  },
+  {
+    name: 'list_audiences',
+    title: 'Gruppen und Schaufenster',
+    description:
+      'Listet die Gruppen der Person und die Schaufenster, in denen sie posten darf, mit ID. Die IDs braucht das Feld ' +
+      'publikum ("gruppe" mit gruppe_id, "schaufenster" mit schaufenster_id). Nennt auch, welche Funktionen an sind.',
+    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+    annotations: READ,
+  },
+  {
+    name: 'list_stickers',
+    title: 'Eigene Sticker',
+    description:
+      'Listet die eigenen Sticker der Person nach Kollektion, mit ID und einem Link zum Ansehen (1 Stunde gültig). ' +
+      'Sticker kommen auf Bild-Posts und auf Rätsel.',
+    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+    annotations: READ,
+  },
+  {
+    name: 'create_post',
+    title: 'Post anlegen',
+    description:
+      'Legt in KiezCoins einen Post der angemeldeten Person an, sofort oder als Entwurf, und postet ihn auf Wunsch weiter. ' +
+      'Ohne Bild ein Text-Post (text oder blaetter, mit gestaltung), mit Bild ein Bild-Post (text steht darunter, dazu ' +
+      'weitere_bilder, text_auf_bild, sticker). Frag vor dem Aufruf, wohin der Post geht, ob er sofort erscheinen soll ' +
+      'und wohin er weitergeht, und zeig Text und Bild vorher.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        ...PUBLIKUM,
+        text: {
+          type: 'string',
+          description: 'Ohne Bild: Text auf einem Blatt, höchstens 2000 Zeichen. Mit Bild: Text unter dem Bild, höchstens 500 Zeichen.',
+        },
+        blaetter: BLAETTER(MAX_SHEETS),
+        gestaltung: { type: 'object', description: 'Nur Text-Posts: Schrift der Blätter.', properties: SCHRIFT, additionalProperties: false },
+        bild_url: BILD_URL,
+        bild_base64: BILD_BASE64,
+        weitere_bilder: { type: 'array', maxItems: 2, items: BILD('Weiteres Bild.'), description: 'Bis zu 2 weitere Bilder, nicht im Schaufenster.' },
+        text_auf_bild: {
+          type: 'object',
+          description: 'Text auf dem Foto, höchstens 80 Zeichen. Nur Überall, Kiez, Privat.',
+          properties: {
+            text: { type: 'string' },
+            x: { type: 'number', minimum: 0, maximum: 1, description: 'Mitte waagrecht, Standard 0.5.' },
+            y: { type: 'number', minimum: 0, maximum: 1, description: 'Mitte senkrecht, Standard 0.5.' },
+          },
+          required: ['text'],
+          additionalProperties: false,
+        },
+        sticker: { ...STICKER, description: `${STICKER.description} Auf dem Foto, nur Überall, Kiez, Privat.` },
+        titel: { type: 'string', description: 'Optionaler Titel, höchstens 60 Zeichen.' },
+        beschreibung: {
+          type: 'string',
+          description: 'Nur Text-Posts: optionaler Begleittext unter den Blättern, höchstens 500 Zeichen.',
+        },
+        ort: ORT,
+        entwurf: ENTWURF,
+        ...WEITERPOSTEN,
+      },
+      additionalProperties: false,
+    },
+    annotations: WRITE,
+  },
+  {
+    name: 'create_riddle',
+    title: 'Rätsel anlegen',
+    description:
+      'Legt ein Rätsel an. Alle sehen die Frage (als gestaltetes Blatt oder mit Bild); wer die Lösung als Kommentar ' +
+      'schreibt, bekommt die Belohnung: ein Bild mit Text darunter, oder ohne Bild Text auf Blättern. Die Belohnung sehen ' +
+      'nur Lösende und die Person selbst. Nicht in Privat, kein Weiterposten. Frag vorher, wohin und ob sofort, und zeig ' +
+      'Frage, Lösung und Belohnung.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        ...PUBLIKUM,
+        publikum: { ...PUBLIKUM.publikum, enum: ['ueberall', 'kiez', 'gruppe', 'schaufenster'] },
+        frage: { type: 'string', description: `Frage, für alle sichtbar, höchstens ${RIDDLE_QUESTION_MAX} Zeichen.` },
+        frage_bild: BILD('Bild an der Frage, für alle sichtbar; die Frage steht darunter.'),
+        frage_gestaltung: {
+          type: 'object',
+          description: 'Schrift des Frage-Blatts (nicht mit frage_bild) und Sticker auf Blatt oder Bild.',
+          properties: { ...SCHRIFT, sticker: STICKER },
+          additionalProperties: false,
+        },
+        loesung: {
+          type: 'string',
+          description:
+            `Lösung, höchstens ${RIDDLE_ANSWER_MAX} Zeichen. Groß und klein, Umlaute (ä = ae), Akzente, Satzzeichen und ` +
+            'Leerzeichen zählen beim Vergleich nicht.',
+        },
+        varianten: {
+          type: 'array',
+          items: { type: 'string' },
+          maxItems: RIDDLE_ANSWERS_MAX - 1,
+          description: 'Weitere richtige Antworten, etwa andere Schreibweisen oder Satzstellungen. Freiwillig.',
+        },
+        bild_url: { ...BILD_URL, description: `Bild der Belohnung. ${BILD_URL.description}` },
+        bild_base64: { ...BILD_BASE64, description: `Bild der Belohnung. ${BILD_BASE64.description}` },
+        belohnung_text: {
+          type: 'string',
+          description: `Mit Bild: Text darunter, höchstens ${RIDDLE_REWARD_MAX} Zeichen. Ohne Bild: Text auf einem Blatt.`,
+        },
+        belohnung_blaetter: BLAETTER(10),
+        belohnung_gestaltung: {
+          type: 'object',
+          description: 'Schrift der Belohnungsblätter (nicht mit Bild) und Sticker auf Bild oder erstem Blatt.',
+          properties: { ...SCHRIFT, sticker: STICKER },
+          additionalProperties: false,
+        },
+        ort: ORT,
+        entwurf: { ...ENTWURF, description: 'true: nur als Entwurf speichern. Nur Überall und Kiez.' },
+      },
+      required: ['frage', 'loesung'],
+      additionalProperties: false,
+    },
+    annotations: { ...WRITE, openWorldHint: false },
+  },
+  {
+    name: 'create_challenge',
+    title: 'Challenge anlegen',
+    description:
+      'Legt eine Challenge an, ohne Coins (Coins nur in der App). art "we": We-Challenge, andere nehmen sie an; im Kiez ' +
+      'mit Bild, in Gruppen mit Edensteinen. art "me": Me-Challenge, erscheint mit Titel, Vorher-Text und Vorher-Bild, ' +
+      'das Nachher fügt die Person in der App hinzu. Frag vorher, wohin und ob sofort, und zeig alles.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        art: { type: 'string', enum: ['we', 'me'] },
+        ...PUBLIKUM,
+        publikum: { ...PUBLIKUM.publikum, description: 'we: ueberall, kiez, gruppe. me: ueberall, kiez, privat, gruppe.' },
+        titel: { type: 'string', description: 'Titel, Pflicht, höchstens 60 Zeichen.' },
+        text: { type: 'string', description: 'we: Beschreibung, höchstens 500 Zeichen. me: Text zum Vorher, höchstens 240.' },
+        bild_url: BILD_URL,
+        bild_base64: BILD_BASE64,
+        edensteine: { type: 'integer', minimum: 1, maximum: 10, description: 'Nur we. In Gruppen Pflicht, im Kiez freiwillig.' },
+        personen: { type: 'integer', minimum: 1, maximum: PEOPLE_MAX, description: 'Nur we: wie viele mitmachen können. Standard 1.' },
+        beitreten: { type: 'string', enum: ['offen', 'anfrage'], description: 'Nur we: offen oder auf Anfrage. Standard offen.' },
+        frist_tage: { type: 'integer', enum: [...CHALLENGE_DAYS], description: 'Nur we: Zeitraum in Tagen. Standard 7.' },
+        ort: ORT,
+        entwurf: { ...ENTWURF, description: 'Nur we, nicht in Gruppen.' },
+        ...WEITERPOSTEN,
+      },
+      required: ['art', 'titel'],
+      additionalProperties: false,
+    },
+    annotations: WRITE,
+  },
+  {
+    name: 'list_posts',
+    title: 'Eigene Posts',
+    description:
+      'Listet die neuesten eigenen Posts mit ID, Art, Publikum, Status, Anfang des Textes und wohin sie weitergepostet sind.',
+    inputSchema: {
+      type: 'object',
+      properties: { anzahl: { type: 'integer', minimum: 1, maximum: LIST_MAX, description: `Wie viele Posts, höchstens ${LIST_MAX}. Standard 10.` } },
+      additionalProperties: false,
+    },
+    annotations: READ,
+  },
+  {
+    name: 'publish_draft',
+    title: 'Entwurf veröffentlichen',
+    description: 'Veröffentlicht einen eigenen Entwurf und postet ihn auf Wunsch weiter. Frag vorher nach.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        post_id: POST_ID,
+        frist_tage: { type: 'integer', enum: [...CHALLENGE_DAYS], description: 'Nur We-Challenges: Zeitraum. Standard 7.' },
+        ...WEITERPOSTEN,
+      },
+      required: ['post_id'],
+      additionalProperties: false,
+    },
+    annotations: WRITE,
+  },
+  {
+    name: 'crosspost_post',
+    title: 'Post weiterposten',
+    description:
+      'Postet einen veröffentlichten eigenen Post auf verbundene Plattformen weiter (list_platforms). Jede Plattform ' +
+      'höchstens einmal pro Post. Frag vorher, wohin: Er erscheint dort öffentlich.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        post_id: POST_ID,
+        ...WEITERPOSTEN,
+        weiterposten: { ...WEITERPOSTEN.weiterposten, minItems: 1, description: 'Plattformen, nur verbundene.' },
+      },
+      required: ['post_id', 'weiterposten'],
+      additionalProperties: false,
+    },
+    annotations: { ...WRITE, idempotentHint: true },
+  },
+  {
+    name: 'delete_crosspost',
+    title: 'Weiterposten zurücknehmen',
+    description: 'Löscht die Weiterposts eines eigenen Posts auf den Plattformen wieder. Der Post in KiezCoins bleibt. Frag vorher nach.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        post_id: POST_ID,
+        plattformen: { type: 'array', items: { type: 'string', enum: [...PLATFORMS] }, description: 'Ohne Angabe alle.' },
+      },
+      required: ['post_id'],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: true },
+  },
+  {
+    name: 'delete_post',
+    title: 'Post löschen',
+    description:
+      'Löscht einen eigenen Post wie in der App, auch seine Weiterposts. Gelöschte Posts stellt die Person in KiezCoins ' +
+      'wieder her; Entwürfe sind danach weg. Frag vorher ausdrücklich nach.',
+    inputSchema: { type: 'object', properties: { post_id: POST_ID }, required: ['post_id'], additionalProperties: false },
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: true },
+  },
+];
+
+export const INSTRUCTIONS =
+  'KiezCoins ist eine Nachbarschafts-App. Dieser Server legt im Namen der angemeldeten Person Posts, Rätsel und ' +
+  'Challenges an (ohne Coins), veröffentlicht Entwürfe, postet weiter und löscht. Frag vor jedem Anlegen, wohin es geht ' +
+  'und ob es sofort erscheinen soll, und zeig Text und Bild vorher. Frag vor dem Weiterposten, wohin, und vor jedem ' +
+  'Löschen ausdrücklich.';
 
 /** Antwort eines Werkzeugs als Text, optional mit Daten */
 export const toolText = (text: string, data?: Record<string, unknown>, isError = false): ToolResult => ({
