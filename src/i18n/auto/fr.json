@@ -1,4 +1,5 @@
 {
+  "(nur Du und die Person, die das Rätsel gepostet hat, sehen diese Nachricht)": "(seuls toi et la personne qui a posté l’énigme voient ce message)",
   ", Zeitlimit": ", limite de temps",
   ". Die Schrift wird automatisch hell oder dunkel. In der App bleibt das Schaufenster im App-Look.": ". La police devient automatiquement plus claire ou plus foncée. Dans l'appli, la vitrine garde le style de l'appli.",
   "1 Aufgabe geschafft": "1 tâche terminée",
@@ -410,7 +411,6 @@
   "Deine Angaben": "Tes informations",
   "Deine Angaben verschwinden. Wer Deinen alten Link oder QR-Code öffnet, sieht danach die Karte des Schaufensters.": "Tes infos disparaîtront. Ceux qui cliqueront sur ton ancien lien ou ton ancien code QR verront alors la carte de la vitrine.",
   "Deine Angaben verschwinden. Wer Deinen alten Link oder QR-Code öffnet, sieht sie nicht mehr.": "Tes infos disparaissent. Si quelqu'un clique sur ton ancien lien ou ton ancien code QR, il ne les verra plus.",
-  "Deine Belohnung. Außer Dir sieht diesen Kommentar nur, wer das Rätsel gestellt hat.": "Ta récompense. À part toi, seule la personne qui a posé l’énigme voit ce commentaire.",
   "Deine Daten bleiben, bis Du Dein Konto löschst. „Konto löschen“ entfernt Konto, Profil, Fotos, Challenges, Kommentare, Nachrichten, Erinnerungen, verbundene Kalender und Konten fürs Weiterposten, Zahlungsdaten, Meldungen, Blockierungen, Lob und Support-Anfragen sofort. Reste in Sicherungskopien verschwinden, wenn Supabase diese turnusmäßig überschreibt.": "Tes données sont conservées jusqu'à ce que tu supprimes ton compte. La fonction « Supprimer le compte » supprime immédiatement ton compte, ton profil, tes photos, tes défis, tes commentaires, tes messages, tes rappels, tes calendriers associés et tes comptes de partage, tes informations de paiement, tes notifications, tes blocages, tes compliments et tes demandes d'assistance. Les données restantes dans les copies de sauvegarde disparaîtront lorsque Supabase les écrasera lors de ses sauvegardes régulières.",
   "Deine Digitale Visitenkarte sieht nur, wer den Link zur Digitalen Visitenkarte von Dir bekommt: als QR-Code, Link oder Mail. Der Link gilt, solange Deine Digitale Visitenkarte eingeschaltet ist. Angaben, die Du ausblendest, zeigt er nur in den ersten 2 Stunden nach dem Teilen und nur auf dem Gerät, das ihn zuerst öffnet. Sie steht in keiner Suche von KiezCoins und ist für Google und andere Suchmaschinen als „nicht aufnehmen“ markiert.": "Ta carte de visite numérique n’est visible que par les personnes à qui tu donnes le lien vers la carte de visite numérique : en QR code, en lien ou par e-mail. Le lien est valable tant que ta carte de visite numérique est activée. Les informations que tu masques, il ne les affiche que pendant les 2 premières heures après le partage, et uniquement sur l’appareil qui l’ouvre en premier. Elle n’apparaît dans aucune recherche de KiezCoins et elle est marquée « ne pas indexer » pour Google et les autres moteurs de recherche.",
   "Deine E-Mail-Adresse": "Ton adresse e-mail",
@@ -1960,6 +1960,7 @@
   "Wähle Deinen Kalender:": "Choisis ton calendrier :",
   "Wähle „We-Challenge“": "Sélectionne « We-Challenge »",
   "Wähle, welche Kalender Routine zeigt.": "Choisis le calendrier que tu veux afficher.",
+  "Yes! Du hast es richtig! Gratulation! Die anderen raten weiter.": "Oui ! Tu as trouvé ! Félicitations ! Les autres continuent de chercher.",
   "Zahlen der letzten 30 Tage": "Chiffres des 30 derniers jours",
   "Zahlungslink hinzufügen": "Ajouter un lien de paiement",
   "Zahlungslink {n} entfernen": "Supprimer le lien de paiement {n}",

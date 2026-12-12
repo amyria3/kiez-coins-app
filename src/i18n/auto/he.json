@@ -1,4 +1,5 @@
 {
+  "(nur Du und die Person, die das Rätsel gepostet hat, sehen diese Nachricht)": "(רק את/ה והאדם שפרסם את החידה רואים את ההודעה הזו)",
   ", Zeitlimit": ", מגבלת זמן",
   ". Die Schrift wird automatisch hell oder dunkel. In der App bleibt das Schaufenster im App-Look.": ". הגופן הופך אוטומטית לבהיר או כהה. באפליקציה, חלון הראווה נשאר במראה של האפליקציה.",
   "1 Aufgabe geschafft": "1 משימה הושלמה",
@@ -410,7 +411,6 @@
   "Deine Angaben": "הפרטים שלך",
   "Deine Angaben verschwinden. Wer Deinen alten Link oder QR-Code öffnet, sieht danach die Karte des Schaufensters.": "הפרטים שלך ייעלמו. מי שיפתח את הקישור או קוד ה-QR הישן שלך, יראה לאחר מכן את כרטיס חלון הראווה.",
   "Deine Angaben verschwinden. Wer Deinen alten Link oder QR-Code öffnet, sieht sie nicht mehr.": "הפרטים שלך ייעלמו. מי שיפתח את הקישור או קוד ה-QR הישן שלך, כבר לא יראה אותם.",
-  "Deine Belohnung. Außer Dir sieht diesen Kommentar nur, wer das Rätsel gestellt hat.": "הפרס שלך. מלבדך, רק מי שפרסם את החידה רואה את התגובה הזו.",
   "Deine Daten bleiben, bis Du Dein Konto löschst. „Konto löschen“ entfernt Konto, Profil, Fotos, Challenges, Kommentare, Nachrichten, Erinnerungen, verbundene Kalender und Konten fürs Weiterposten, Zahlungsdaten, Meldungen, Blockierungen, Lob und Support-Anfragen sofort. Reste in Sicherungskopien verschwinden, wenn Supabase diese turnusmäßig überschreibt.": "הנתונים שלך יישמרו עד שתמחק את החשבון שלך. הפעלת האפשרות \"מחק חשבון\" תסיר באופן מיידי את החשבון, הפרופיל, התמונות, האתגרים, התגובות, ההודעות, התזכורות, לוחות השנה המשויכים וחשבונות לשיתוף, פרטי התשלום, ההודעות, החסימות, השבחים ובקשות התמיכה. כל שאריות בגיבויים ייעלמו כאשר Supabase תדרוס אותם באופן תקופתי.",
   "Deine Digitale Visitenkarte sieht nur, wer den Link zur Digitalen Visitenkarte von Dir bekommt: als QR-Code, Link oder Mail. Der Link gilt, solange Deine Digitale Visitenkarte eingeschaltet ist. Angaben, die Du ausblendest, zeigt er nur in den ersten 2 Stunden nach dem Teilen und nur auf dem Gerät, das ihn zuerst öffnet. Sie steht in keiner Suche von KiezCoins und ist für Google und andere Suchmaschinen als „nicht aufnehmen“ markiert.": "את כרטיס הביקור הדיגיטלי שלך רואה רק מי שמקבל ממך את הקישור לכרטיס הביקור הדיגיטלי: כקוד QR, כקישור או במייל. הקישור בתוקף כל עוד כרטיס הביקור הדיגיטלי שלך מופעל. פרטים שאתה מסתיר הוא מציג רק בשעתיים הראשונות אחרי השיתוף, ורק במכשיר שפותח אותו ראשון. הכרטיס לא מופיע באף חיפוש ב-KiezCoins ומסומן \"לא לאנדקס\" עבור גוגל ומנועי חיפוש אחרים.",
   "Deine E-Mail-Adresse": "כתובת הדוא\"ל שלך",
@@ -1959,6 +1959,7 @@
   "Wähle Deinen Kalender:": "בחר את לוח השנה שלך:",
   "Wähle „We-Challenge“": "בחר \"We-Challenge\"",
   "Wähle, welche Kalender Routine zeigt.": "בחר איזה לוח שנה יופיע בשגרה.",
+  "Yes! Du hast es richtig! Gratulation! Die anderen raten weiter.": "כן! צדקת! מזל טוב! האחרים ממשיכים לנחש.",
   "Zahlen der letzten 30 Tage": "נתונים מה-30 הימים האחרונים",
   "Zahlungslink hinzufügen": "הוסף קישור לתשלום",
   "Zahlungslink {n} entfernen": "הסר את קישור התשלום {n}",

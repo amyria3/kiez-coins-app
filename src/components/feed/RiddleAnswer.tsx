@@ -120,13 +120,15 @@ export function RiddleRewardComment({ reward, authorId, style }: { reward: Riddl
   const { currentUserId } = useStore();
   const [w, setW] = useState(0);
   const own = authorId === currentUserId;
+  // Wortlaut von Daria (2026-12-12); in Klammern darunter, wer die Nachricht sieht
   const message = own
     ? t('Das bekommt, wer Dein Rätsel löst. Sehen können es nur Du und alle, die es gelöst haben.')
-    : t('Deine Belohnung. Außer Dir sieht diesen Kommentar nur, wer das Rätsel gestellt hat.');
+    : t('Yes! Du hast es richtig! Gratulation! Die anderen raten weiter.');
   const pages = reward.pages?.length ? reward.pages : undefined;
   return (
     <View style={style}>
       <Notice message={message}>
+        {own ? null : <Text style={styles.audience}>(nur Du und die Person, die das Rätsel gepostet hat, sehen diese Nachricht)</Text>}
         <View onLayout={(e) => setW(Math.floor(e.nativeEvent.layout.width))} style={styles.reward}>
           {pages && w ? <SheetPager pages={pages} width={w} fontKey={reward.sheetFont} /> : null}
           {!pages && reward.image ? (
@@ -153,4 +155,5 @@ const styles = themed(() => StyleSheet.create({
   // Foto im Format der Posts (4:5), Ecken wie die Blätter
   photo: { width: '100%', aspectRatio: 4 / 5, borderRadius: radius.post, overflow: 'hidden' },
   rewardText: { ...text.bodyDarkOnColor, color: color.system.text },
+  audience: { ...text.caption, color: color.system.text },
 }));

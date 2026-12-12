@@ -1,4 +1,5 @@
 {
+  "(nur Du und die Person, die das Rätsel gepostet hat, sehen diese Nachricht)": "(это сообщение видят только ты и человек, опубликовавший загадку)",
   ", Zeitlimit": ", лимит времени",
   ". Die Schrift wird automatisch hell oder dunkel. In der App bleibt das Schaufenster im App-Look.": ". Шрифт автоматически становится светлее или темнее. В приложении витрина сохраняет стиль приложения.",
   "1 Aufgabe geschafft": "1 задание выполнено",
@@ -411,7 +412,6 @@
   "Deine Angaben": "Твои данные",
   "Deine Angaben verschwinden. Wer Deinen alten Link oder QR-Code öffnet, sieht danach die Karte des Schaufensters.": "Твои данные исчезнут. Тот, кто откроет твою старую ссылку или QR-код, увидит после этого карточку витрины.",
   "Deine Angaben verschwinden. Wer Deinen alten Link oder QR-Code öffnet, sieht sie nicht mehr.": "Твои данные исчезнут. Тот, кто откроет твою старую ссылку или QR-код, их больше не увидит.",
-  "Deine Belohnung. Außer Dir sieht diesen Kommentar nur, wer das Rätsel gestellt hat.": "Твоя награда. Кроме тебя, этот комментарий видит только тот, кто загадал загадку.",
   "Deine Daten bleiben, bis Du Dein Konto löschst. „Konto löschen“ entfernt Konto, Profil, Fotos, Challenges, Kommentare, Nachrichten, Erinnerungen, verbundene Kalender und Konten fürs Weiterposten, Zahlungsdaten, Meldungen, Blockierungen, Lob und Support-Anfragen sofort. Reste in Sicherungskopien verschwinden, wenn Supabase diese turnusmäßig überschreibt.": "Твои данные останутся в системе, пока ты не удалишь свою учетную запись. Функция «Удалить аккаунт» сразу же удаляет аккаунт, профиль, фото, челленджи, комментарии, сообщения, напоминания, привязанные календари и аккаунты для репостов, платежные данные, уведомления, блокировки, отзывы и запросы в службу поддержки. Остатки данных в резервных копиях исчезнут, когда Supabase периодически перезапишет их.",
   "Deine Digitale Visitenkarte sieht nur, wer den Link zur Digitalen Visitenkarte von Dir bekommt: als QR-Code, Link oder Mail. Der Link gilt, solange Deine Digitale Visitenkarte eingeschaltet ist. Angaben, die Du ausblendest, zeigt er nur in den ersten 2 Stunden nach dem Teilen und nur auf dem Gerät, das ihn zuerst öffnet. Sie steht in keiner Suche von KiezCoins und ist für Google und andere Suchmaschinen als „nicht aufnehmen“ markiert.": "Твою цифровую визитку видят только те, кто получает от тебя ссылку на цифровую визитку: как QR-код, ссылку или письмом. Ссылка действует, пока твоя цифровая визитка включена. Данные, которые ты скрываешь, она показывает только в первые 2 часа после того, как ты поделишься ею, и только на устройстве, которое откроет её первым. Визитки нет ни в одном поиске KiezCoins, и для Google и других поисковых систем она помечена как «не индексировать».",
   "Deine E-Mail-Adresse": "Твой адрес электронной почты",
@@ -1974,6 +1974,7 @@
   "Wähle Deinen Kalender:": "Выбери свой календарь:",
   "Wähle „We-Challenge“": "Выбери «We-Challenge»",
   "Wähle, welche Kalender Routine zeigt.": "Выбери, что будет отображаться в календаре.",
+  "Yes! Du hast es richtig! Gratulation! Die anderen raten weiter.": "Да! Ты угадал(а)! Поздравляем! Остальные ещё гадают.",
   "Zahlen der letzten 30 Tage": "Данные за последние 30 дней",
   "Zahlungslink hinzufügen": "Добавить ссылку на оплату",
   "Zahlungslink {n} entfernen": "Удалить ссылку на оплату {n}",
