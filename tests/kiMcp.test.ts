@@ -25,6 +25,8 @@ import {
   riddleStats,
   splitParts,
   safeImageUrl,
+  looksTruncated,
+  sniffImageType,
   protectedResource,
   toolText,
   TOOLS,
@@ -206,6 +208,41 @@ test('Bild: Base64 auch als data:-URL', () => {
   assert.equal(imageInfo(plain.bytes)?.format, 'png');
   assert.deepEqual(imageInfo(plain.bytes), { format: 'png', width: 1, height: 1, orientation: 1 });
   assert.ok('error' in (parseImageInput({ bild_base64: '%%%' }) as object));
+});
+
+test('Bild: genaue Meldung bei kaputtem Base64, URL-sicheres Base64 geht', () => {
+  const bad = parseImageInput({ bild_base64: `${PNG_1PX.slice(0, 10)}*${PNG_1PX.slice(10)}` }) as { error: string };
+  assert.match(bad.error, /an Stelle 11/);
+  assert.match(bad.error, /Zeichen angekommen/);
+  const short = parseImageInput({ bild_base64: `${PNG_1PX.replace(/=+$/, '')}A` }) as { error: string };
+  // Länge mit Rest 1 geht nie auf
+  if (`${PNG_1PX.replace(/=+$/, '')}A`.length % 4 === 1) assert.match(short.error, /Länge/);
+  const urlSafe = parseImageInput({ bild_base64: PNG_1PX.replace(/\+/g, '-').replace(/\//g, '_') }) as { bytes: Uint8Array };
+  assert.equal(imageInfo(urlSafe.bytes)?.format, 'png');
+});
+
+test('Bild: aus eigenem Post', () => {
+  const id = '11111111-2222-3333-4444-555555555555';
+  assert.deepEqual(parseImageInput({ bild_aus_post: id }), { post: id, nr: 1 });
+  assert.deepEqual(parseImageInput({ bild_aus_post: `https://app.kiezcoins.de/challenge/${id}`, bild_nr: 3 }), { post: id, nr: 3 });
+  assert.ok('error' in (parseImageInput({ bild_aus_post: 'quatsch' }) as object));
+  assert.ok('error' in (parseImageInput({ bild_aus_post: id, bild_nr: 0 }) as object));
+  assert.ok('error' in (parseImageInput({ bild_aus_post: id, bild_base64: PNG_1PX }) as object));
+  const riddle = TOOLS.find((t) => t.name === 'create_riddle')!.inputSchema as unknown as { properties: Record<string, { properties?: object }> };
+  assert.ok('bild_aus_post' in riddle.properties);
+  assert.ok('bild_aus_post' in (riddle.properties.frage_bild.properties ?? {}));
+});
+
+test('Bild: Typ und abgeschnittenes Ende erkennen', () => {
+  const png = (parseImageInput({ bild_base64: PNG_1PX }) as { bytes: Uint8Array }).bytes;
+  assert.equal(sniffImageType(png), 'PNG');
+  assert.equal(looksTruncated(png), false);
+  assert.equal(looksTruncated(png.slice(0, png.length - 10)), true);
+  const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 0xff, 0xd9]);
+  assert.equal(sniffImageType(jpeg), 'JPEG');
+  assert.equal(looksTruncated(jpeg), false);
+  assert.equal(looksTruncated(jpeg.slice(0, 6)), true);
+  assert.equal(sniffImageType(new Uint8Array([1, 2, 3])), 'unbekannt');
 });
 
 /** Kleinstes JPEG-Gerüst: SOI, optional APP1 mit EXIF-Drehung, SOF0 mit Größe, SOS */
