@@ -525,7 +525,6 @@
   "Die Angaben konnten nicht geladen werden. Bitte öffne die Seite noch einmal.": "Не вдалося завантажити дані. Будь ласка, відкрийте сторінку ще раз.",
   "Die Anmeldung ging nicht. Das liegt bei uns, nicht an Dir.": "Реєстрація не вдалася. Це наша провина, а не твоя.",
   "Die App öffnet mit Deiner Routine.": "Додаток відкривається з твоєю рутиною.",
-  "Die Belohnung sehen nur Du und alle, die das Rätsel gelöst haben.": "Винагороду бачиш лише ти і всі, хто розгадав загадку.",
   "Die Challenge kommt zurück in den Feed und wird wieder auf {platforms} gepostet.": "Виклик повертається у стрічку новин і знову публікується на {platforms}.",
   "Die Challenge kommt zurück in den Feed, nur in KiezCoins.": "Виклик знову з'являється у стрічці, але лише у KiezCoins.",
   "Die Challenge verschwindet aus dem Feed und wird auch auf {platforms} gelöscht.": "Виклик зникне зі стрічки новин і буде видалений також на {platforms}.",
@@ -542,7 +541,6 @@
   "Die Druckbare Visitenkarte ist nur 85 × 55 mm groß. Vorne unter Deinem Namen ist kein Platz mehr. Nimm einen Haken weg, dann kannst Du einen anderen Service wählen. Alle Services stehen auf Deiner Digitalen Visitenkarte.": "Розмір візитки для друку становить лише 85 × 55 мм. На лицьовій стороні під твоїм ім’ям більше немає місця. Зніми галочку, щоб вибрати іншу послугу. Усі послуги вказані на твоєй цифровій візитці.",
   "Die Einladung ist angenommen.": "Запрошення прийнято.",
   "Die Ersten machen den Kiez lebendig, bevor er voll ist. Wer früh an Bord kommt, gibt allen danach einen Grund, mitzumachen.": "Саме перші люди оживляють район ще до того, як він заповниться. Ті, хто приєднується на самому початку, дають усім, хто приєднається згодом, привід долучитися.",
-  "Die Frage sehen alle, die den Post sehen. Jeder Versuch ist ein öffentlicher Kommentar. Eine richtige Lösung steht dort nur als „Gelöst!“, damit niemandem das Rätsel verraten wird. Deine Belohnung, also Bild und Text, sehen nur Du und alle, die das Rätsel gelöst haben. Bis dahin liegt sie auf dem Server und kommt gar nicht erst in die App.": "Запитання бачать усі, хто бачить пост. Кожна спроба — публічний коментар. Правильна відповідь показується там лише як «Розгадано!», щоб нікому не видати загадку. Твою винагороду, зображення й текст, бачиш лише ти і всі, хто розгадав загадку. До того вона лежить на сервері й навіть не потрапляє в застосунок.",
   "Die Gründer:in hat Deine Karte ausgeschaltet. Wer ihren Link öffnet, sieht Deine Angaben nicht.": "Засновник або засновниця вимкнув(ла) твою картку. Ті, хто відкриє її посилання, не побачать твоїх даних.",
   "Die Gründer:in hat Deine Karte ausgeschaltet. Wer ihren Link öffnet, sieht die Karte des Schaufensters.": "Засновник або засновниця вимкнув(ла) твою картку. Той, хто відкриє її посилання, побачить картку вітрини.",
   "Die KI darf in Deinem Namen Posts anlegen, als Entwurf speichern und auf Deine verbundenen Plattformen weiterposten. Sie sieht, welche Plattformen verbunden sind. Chats, Coins und Zahlungen erreicht sie nicht.": "Штучний інтелект може створювати дописи від твого імені, зберігати їх як чернетки та здійснювати кроспостинг на твоїх підключених платформах. Він бачить, які платформи підключені. До чатів, криптовалют та платежів він не має доступу.",
@@ -2233,5 +2231,8 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "«{title}» зникає з вітрини та у всіх, хто його зберіг.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "«{want}» зникає зі списку і вважається скасованим.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "«{want}» зникає зі списку. У календарі він залишається позначеним як виконаний.",
-  "• Liste": "• Список"
+  "• Liste": "• Список",
+  "Das bekommt, wer Dein Rätsel löst. Sehen können es nur Du und alle, die es gelöst haben.": "Це отримає той, хто розгадає твою загадку. Бачите це лише ти та всі, хто її розгадав.",
+  "Deine Belohnung. Außer Dir sieht diesen Kommentar nur, wer das Rätsel gestellt hat.": "Твоя нагорода. Окрім тебе, цей коментар бачить лише той, хто загадав загадку.",
+  "Die Frage sehen alle, die den Post sehen. Jeder Versuch ist ein öffentlicher Kommentar. Eine richtige Lösung steht dort nur als „Gelöst!“, damit niemandem das Rätsel verraten wird. Deine Belohnung, also Bild und Text, kommt als Kommentar der Krabbe unter „Gelöst!“. Diesen Kommentar sehen nur die Person, die gelöst hat, und Du. Bis dahin liegt die Belohnung auf dem Server und kommt gar nicht erst in die App.": "Питання бачать усі, хто бачить пост. Кожна спроба — публічний коментар. Правильна відповідь показується там лише як «Розгадано!», щоб нікому не видати загадку. Твоя нагорода, тобто зображення й текст, приходить як коментар краба під «Розгадано!». Цей коментар бачать лише той, хто розгадав, і ти. Доти нагорода лежить на сервері й навіть не потрапляє в застосунок."
 }

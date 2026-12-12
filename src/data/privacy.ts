@@ -390,7 +390,7 @@ export const PRIVACY_FAQ: { heading: string; items: { question: string; answer: 
       {
         // Rätsel (Daria, 2026-12-10 und 2026-12-12; Migrationen 20261210000100 und 20261210000300)
         question: 'Wer sieht bei einem Rätsel was?',
-        answer: 'Die Frage sehen alle, die den Post sehen. Jeder Versuch ist ein öffentlicher Kommentar. Eine richtige Lösung steht dort nur als „Gelöst!“, damit niemandem das Rätsel verraten wird. Deine Belohnung, also Bild und Text, sehen nur Du und alle, die das Rätsel gelöst haben. Bis dahin liegt sie auf dem Server und kommt gar nicht erst in die App.',
+        answer: 'Die Frage sehen alle, die den Post sehen. Jeder Versuch ist ein öffentlicher Kommentar. Eine richtige Lösung steht dort nur als „Gelöst!“, damit niemandem das Rätsel verraten wird. Deine Belohnung, also Bild und Text, kommt als Kommentar der Krabbe unter „Gelöst!“. Diesen Kommentar sehen nur die Person, die gelöst hat, und Du. Bis dahin liegt die Belohnung auf dem Server und kommt gar nicht erst in die App.',
       },
     ],
   },

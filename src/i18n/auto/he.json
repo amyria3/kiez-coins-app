@@ -525,7 +525,6 @@
   "Die Angaben konnten nicht geladen werden. Bitte öffne die Seite noch einmal.": "לא ניתן היה לטעון את הנתונים. אנא פתח את הדף שוב.",
   "Die Anmeldung ging nicht. Das liegt bei uns, nicht an Dir.": "ההרשמה לא הצליחה. זו אשמתנו, לא שלך.",
   "Die App öffnet mit Deiner Routine.": "האפליקציה נפתחת עם השגרה שלך.",
-  "Die Belohnung sehen nur Du und alle, die das Rätsel gelöst haben.": "את הפרס רואים רק אתה וכל מי שפתר את החידה.",
   "Die Challenge kommt zurück in den Feed und wird wieder auf {platforms} gepostet.": "האתגר חוזר לפיד ויפורסם שוב ב{platforms}.",
   "Die Challenge kommt zurück in den Feed, nur in KiezCoins.": "האתגר חוזר לפיד, רק ב-KiezCoins.",
   "Die Challenge verschwindet aus dem Feed und wird auch auf {platforms} gelöscht.": "האתגר ייעלם מהפיד ויימחק גם מ-{platforms}.",
@@ -542,7 +541,6 @@
   "Die Druckbare Visitenkarte ist nur 85 × 55 mm groß. Vorne unter Deinem Namen ist kein Platz mehr. Nimm einen Haken weg, dann kannst Du einen anderen Service wählen. Alle Services stehen auf Deiner Digitalen Visitenkarte.": "גודל כרטיס הביקור להדפסה הוא 85 × 55 מ\"מ בלבד. בחלק הקדמי, מתחת לשמך, אין יותר מקום. הסר סימון, ואז תוכל לבחור שירות אחר. כל השירותים מופיעים בכרטיס ביקור דיגיטלי.",
   "Die Einladung ist angenommen.": "ההזמנה התקבלה.",
   "Die Ersten machen den Kiez lebendig, bevor er voll ist. Wer früh an Bord kommt, gibt allen danach einen Grund, mitzumachen.": "הראשונים הם אלה שמפיחים חיים בשכונה עוד לפני שהיא מתמלאת. מי שמצטרף בשלב מוקדם נותן לכולם אחריו סיבה להצטרף.",
-  "Die Frage sehen alle, die den Post sehen. Jeder Versuch ist ein öffentlicher Kommentar. Eine richtige Lösung steht dort nur als „Gelöst!“, damit niemandem das Rätsel verraten wird. Deine Belohnung, also Bild und Text, sehen nur Du und alle, die das Rätsel gelöst haben. Bis dahin liegt sie auf dem Server und kommt gar nicht erst in die App.": "את השאלה רואים כל מי שרואים את הפוסט. כל ניסיון הוא תגובה ציבורית. תשובה נכונה מופיעה שם רק כ\"נפתר!\", כדי שהחידה לא תתגלה לאף אחד. את הפרס שלך, תמונה וטקסט, רואים רק אתה וכל מי שפתר את החידה. עד אז הוא נשאר בשרת ולא מגיע בכלל לאפליקציה.",
   "Die Gründer:in hat Deine Karte ausgeschaltet. Wer ihren Link öffnet, sieht Deine Angaben nicht.": "המייסם/ת השבית/ה את הכרטיס שלך. מי שיפתח את הקישור שלו/שלה לא יראה את הפרטים שלך.",
   "Die Gründer:in hat Deine Karte ausgeschaltet. Wer ihren Link öffnet, sieht die Karte des Schaufensters.": "המייסם/ת השבית/ה את הכרטיס שלך. מי שיפתח את הקישור שלו/שלה, יראה את הכרטיס של חלון הראווה.",
   "Die KI darf in Deinem Namen Posts anlegen, als Entwurf speichern und auf Deine verbundenen Plattformen weiterposten. Sie sieht, welche Plattformen verbunden sind. Chats, Coins und Zahlungen erreicht sie nicht.": "ה-AI רשאית ליצור פוסטים בשמך, לשמור אותם כטיוטות ולבצע פרסום ברשתות אחרות. היא רואה אילו פלטפורמות משויכות. היא אינה יכולה לגשת לצ'אטים, למטבעות ולתשלומים.",
@@ -2231,5 +2229,8 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "\"{title}\" נעלם מחלון הראווה ומכל מי ששמר אותו.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "\"{want}\" נעלם מהרשימה ונחשב כמבוטל.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "\"{want}\" נעלם מהרשימה. בלוח השנה הוא נשאר מסומן כ\"הושלם\".",
-  "• Liste": "• רשימה"
+  "• Liste": "• רשימה",
+  "Das bekommt, wer Dein Rätsel löst. Sehen können es nur Du und alle, die es gelöst haben.": "זה מה שמקבל מי שפותר את החידה שלך. רק את/ה וכל מי שפתר אותה יכולים לראות את זה.",
+  "Deine Belohnung. Außer Dir sieht diesen Kommentar nur, wer das Rätsel gestellt hat.": "הפרס שלך. מלבדך, רק מי שפרסם את החידה רואה את התגובה הזו.",
+  "Die Frage sehen alle, die den Post sehen. Jeder Versuch ist ein öffentlicher Kommentar. Eine richtige Lösung steht dort nur als „Gelöst!“, damit niemandem das Rätsel verraten wird. Deine Belohnung, also Bild und Text, kommt als Kommentar der Krabbe unter „Gelöst!“. Diesen Kommentar sehen nur die Person, die gelöst hat, und Du. Bis dahin liegt die Belohnung auf dem Server und kommt gar nicht erst in die App.": "את השאלה רואים כל מי שרואה את הפוסט. כל ניסיון הוא תגובה פומבית. תשובה נכונה מופיעה שם רק כ„נפתר!“, כדי שהחידה לא תתגלה לאף אחד. הפרס שלך, כלומר תמונה וטקסט, מגיע כתגובה של הסרטן מתחת ל„נפתר!“. את התגובה הזו רואים רק מי שפתר ואת/ה. עד אז הפרס נשאר בשרת ולא מגיע בכלל לאפליקציה."
 }

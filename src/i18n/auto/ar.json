@@ -525,7 +525,6 @@
   "Die Angaben konnten nicht geladen werden. Bitte öffne die Seite noch einmal.": "تعذر تحميل البيانات. يرجى إعادة فتح الصفحة.",
   "Die Anmeldung ging nicht. Das liegt bei uns, nicht an Dir.": "لم تنجح عملية التسجيل. والسبب يعود إلينا، وليس إليك.",
   "Die App öffnet mit Deiner Routine.": "يتم فتح التطبيق مع روتينك.",
-  "Die Belohnung sehen nur Du und alle, die das Rätsel gelöst haben.": "لا يرى المكافأة إلا أنت وكل من حلّ اللغز.",
   "Die Challenge kommt zurück in den Feed und wird wieder auf {platforms} gepostet.": "ستعود التحدي إلى موجز الأخبار وستُنشر مرة أخرى على {platforms}.",
   "Die Challenge kommt zurück in den Feed, nur in KiezCoins.": "تعود التحديات إلى موجز الأخبار، ولكن فقط في KiezCoins.",
   "Die Challenge verschwindet aus dem Feed und wird auch auf {platforms} gelöscht.": "يختفي التحدي من موجز الأخبار ويتم حذفه أيضًا من {platforms}.",
@@ -542,7 +541,6 @@
   "Die Druckbare Visitenkarte ist nur 85 × 55 mm groß. Vorne unter Deinem Namen ist kein Platz mehr. Nimm einen Haken weg, dann kannst Du einen anderen Service wählen. Alle Services stehen auf Deiner Digitalen Visitenkarte.": "يبلغ حجم بطاقة العمل القابلة للطباعة 85 × 55 ملم فقط. لم يعد هناك مساحة متبقية أسفل اسمك في الجزء الأمامي. قم بإزالة علامة اختيار واحدة، ثم يمكنك اختيار خدمة أخرى. جميع الخدمات مدرجة في بطاقة العمل الرقمية.",
   "Die Einladung ist angenommen.": "تم قبول الدعوة.",
   "Die Ersten machen den Kiez lebendig, bevor er voll ist. Wer früh an Bord kommt, gibt allen danach einen Grund, mitzumachen.": "الأوائل هم من يبعثون الحياة في الحي قبل أن يمتلئ. ومن ينضم مبكرًا، يمنح جميع من يأتون بعده سببًا للمشاركة.",
-  "Die Frage sehen alle, die den Post sehen. Jeder Versuch ist ein öffentlicher Kommentar. Eine richtige Lösung steht dort nur als „Gelöst!“, damit niemandem das Rätsel verraten wird. Deine Belohnung, also Bild und Text, sehen nur Du und alle, die das Rätsel gelöst haben. Bis dahin liegt sie auf dem Server und kommt gar nicht erst in die App.": "يرى السؤال كل من يرى المنشور. كل محاولة تعليق عام. الإجابة الصحيحة تظهر هناك فقط على شكل «تم الحل!» حتى لا يُكشف اللغز لأحد. مكافأتك، الصورة والنص، لا يراها إلا أنت وكل من حلّ اللغز. حتى ذلك الحين تبقى على الخادم ولا تصل إلى التطبيق أصلًا.",
   "Die Gründer:in hat Deine Karte ausgeschaltet. Wer ihren Link öffnet, sieht Deine Angaben nicht.": "قام المؤسس/المؤسسة بتعطيل بطاقتك. ولن يتمكن أي شخص يفتح الرابط الخاص بها من رؤية بياناتك.",
   "Die Gründer:in hat Deine Karte ausgeschaltet. Wer ihren Link öffnet, sieht die Karte des Schaufensters.": "قام المؤسس/المؤسسة بتعطيل بطاقتك. ومن يفتح الرابط الخاص به، سيشاهد بطاقة واجهة العرض.",
   "Die KI darf in Deinem Namen Posts anlegen, als Entwurf speichern und auf Deine verbundenen Plattformen weiterposten. Sie sieht, welche Plattformen verbunden sind. Chats, Coins und Zahlungen erreicht sie nicht.": "يُسمح للذكاء الاصطناعي بإنشاء منشورات باسمك، وحفظها كمسودات، وإعادة النشر عليها على المنصات المرتبطة بحسابك. وهو يرى المنصات المرتبطة بحسابك. أما الدردشات والعملات الرقمية والمدفوعات، فلا يمكنه الوصول إليها.",
@@ -2231,5 +2229,8 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "\"{title}\" يختفي من نافذة العرض ومن أجهزة جميع من قاموا بحفظه.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "يختفي «{want}» من القائمة ويُعتبر ملغىً.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "يختفي «{want}» من القائمة. ويظل في التقويم مُعلَّمًا على أنه تم إنجازه.",
-  "• Liste": "• قائمة"
+  "• Liste": "• قائمة",
+  "Das bekommt, wer Dein Rätsel löst. Sehen können es nur Du und alle, die es gelöst haben.": "هذا ما يحصل عليه من يحلّ لغزك. لا يراه إلا أنت وكل من حلّه.",
+  "Deine Belohnung. Außer Dir sieht diesen Kommentar nur, wer das Rätsel gestellt hat.": "مكافأتك. لا يرى هذا التعليق غيرك إلا من نشر اللغز.",
+  "Die Frage sehen alle, die den Post sehen. Jeder Versuch ist ein öffentlicher Kommentar. Eine richtige Lösung steht dort nur als „Gelöst!“, damit niemandem das Rätsel verraten wird. Deine Belohnung, also Bild und Text, kommt als Kommentar der Krabbe unter „Gelöst!“. Diesen Kommentar sehen nur die Person, die gelöst hat, und Du. Bis dahin liegt die Belohnung auf dem Server und kommt gar nicht erst in die App.": "يرى السؤال كل من يرى المنشور. كل محاولة تعليق عام. الإجابة الصحيحة تظهر هناك فقط بعبارة „تم الحل!“ حتى لا يُكشف اللغز لأحد. مكافأتك، أي الصورة والنص، تصل كتعليق من السلطعون تحت „تم الحل!“. لا يرى هذا التعليق إلا من حلّ اللغز وأنت. وحتى ذلك الحين تبقى المكافأة على الخادم ولا تصل إلى التطبيق أصلًا."
 }

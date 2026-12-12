@@ -139,6 +139,20 @@ export type JoinMode = 'open' | 'approval';
 /** Text auf dem Foto, nur bei „Nur ein Bild“ (Daria, 29.10.2026). x, y: Mitte des Texts als Anteil der Fläche (0 bis 1). */
 export type PhotoText = { text: string; x: number; y: number };
 
+/**
+ * Belohnung eines Rätsels (Daria, 12.12.2026): kommt als Kommentar der Krabbe, den nur Lösende und die Autor:in sehen.
+ * Der Post selbst bleibt für alle das Rätselblatt.
+ */
+export type RiddleReward = {
+  image?: ImageSource;
+  extraImages?: ExtraPhoto[];
+  photoText?: PhotoText;
+  stickers?: PlacedSticker[];
+  pages?: string[];
+  sheetFont?: string;
+  text?: string;
+};
+
 export type { PlacedSticker };
 
 export type Challenge = {
@@ -206,7 +220,7 @@ export type Challenge = {
    * Rätsel (Daria, 10.12.2026): Frage, und wer den Inhalt sehen darf (eigenes oder gelöstes Rätsel). `answers` nur dann,
    * die erste ist die Lösung, die übrigen sind Varianten. Ungelöst fehlen Foto, Text und Blätter.
    */
-  riddle?: { question: string; open: boolean; answers?: string[] };
+  riddle?: { question: string; open: boolean; answers?: string[]; reward?: RiddleReward };
   /** Markierung, wenn der Post aus einer Erinnerung entstand, z. B. „joggen gehen 2/4“ (Migration 20261110000100) */
   routineLabel?: string;
   imageBefore?: ImageSource;

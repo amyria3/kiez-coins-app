@@ -374,6 +374,8 @@ type CommentSectionProps = {
    * „Antworten“: Alles, was hier hineingeht, ist ein Versuch.
    */
   composer?: ReactNode;
+  /** Steht im Gespräch gleich unter einem Kommentar, z. B. die Belohnung der Krabbe unter „Gelöst!“ (Daria, 2026-12-12) */
+  after?: (comment: CommentData) => ReactNode;
 } & ComposerLink;
 
 /** Figma „CommentSection“: Fragen zur Challenge, öffentlich. Es gibt keinen privaten Chat. */
@@ -397,6 +399,7 @@ export function CommentSection({
   onDraftChange,
   sendRef,
   composer,
+  after,
 }: CommentSectionProps) {
   const [replyTo, setReplyTo] = useState<CommentData | null>(null);
   const nameOf = (id: string) => users.find((u) => u.id === id)?.name ?? '';
@@ -452,6 +455,7 @@ export function CommentSection({
       {roots.map((root) => (
         <View key={root.id} style={styles.thread}>
           {renderComment(root, false, root.id)}
+          {after?.(root)}
           {repliesOf(root.id).map((r) => renderComment(r, true, root.id))}
         </View>
       ))}

@@ -1,3 +1,4 @@
+import { Image } from 'expo-image';
 import { useRef, useState } from 'react';
 import { Platform, StyleSheet, TextInput, View } from 'react-native';
 
@@ -6,9 +7,13 @@ import { errorText } from '../../data/remote';
 import { normalizeGuess, RIDDLE_ANSWER_MAX } from '../../data/riddle';
 import { t } from '../../data/texts';
 import { useFocusColor } from '../../theme/signal';
-import { color, size, space, text, themed } from '../../theme/tokens';
+import { color, radius, size, space, text, themed } from '../../theme/tokens';
 import { ComposerFrame, composerInput } from '../Composer';
+import type { RiddleReward } from '../../data/types';
 import { Notice } from '../Content';
+import { PhotoTextOverlay } from '../PhotoText';
+import { StickerOverlay } from '../sticker/StickerLayer';
+import { SheetPager } from '../TextSheets';
 import { celebratePost } from '../HeartBurst';
 import { IconButton } from '../IconButton';
 import { Text } from '../T';
@@ -105,27 +110,47 @@ export function RiddleAnswer({
 }
 
 /**
- * Gelöstes Rätsel: Der Post öffnet sich mit der Belohnung, darunter steht die Frage, damit klar bleibt, wofür es sie
- * gab. Ohne Erfolgsmeldung (Daria, 2026-12-12: „Erfolgsmeldung gefällt mir nicht“); dass gelöst ist, zeigt der offene
- * Post selbst. Wer das Rätsel gepostet hat, liest darunter, wer die Belohnung sieht: Privatheit steht dort, wo sie wirkt.
+ * Belohnung eines Rätsels als Kommentar der Krabbe (Daria, 2026-12-12: „Kommentar der Krabbe, der eben nur bei Dir
+ * sichtbar ist“). Der Post bleibt das Rätselblatt; die Belohnung steht in einer Blase der Krabbe: Blätter mit Schrift,
+ * oder Foto mit Stickern und Text darauf, darunter der Belohnungstext. Die Daten liefert nur `riddles` (RLS: Autor:in und
+ * Lösende), deshalb erscheint die Blase bei niemandem sonst. Ohne Erfolgsmeldung (Daria, 2026-12-12); die Zeile sagt,
+ * wer die Blase sieht, Privatheit steht dort, wo sie wirkt.
  */
-export function RiddleSolvedNote({ question, authorId, style }: { question: string; authorId: string; style?: object }) {
+export function RiddleRewardComment({ reward, authorId, style }: { reward: RiddleReward; authorId: string; style?: object }) {
   const { currentUserId } = useStore();
+  const [w, setW] = useState(0);
+  const own = authorId === currentUserId;
+  const message = own
+    ? t('Das bekommt, wer Dein Rätsel löst. Sehen können es nur Du und alle, die es gelöst haben.')
+    : t('Deine Belohnung. Außer Dir sieht diesen Kommentar nur, wer das Rätsel gestellt hat.');
+  const pages = reward.pages?.length ? reward.pages : undefined;
   return (
-    <View style={[styles.solved, style]}>
-      <Text style={styles.question}>
-        <Text style={styles.questionLabel}>{t('Rätsel')}: </Text>
-        <Text noTranslate>{question}</Text>
-      </Text>
-      {authorId === currentUserId ? <Text style={styles.audience}>Die Belohnung sehen nur Du und alle, die das Rätsel gelöst haben.</Text> : null}
+    <View style={style}>
+      <Notice message={message}>
+        <View onLayout={(e) => setW(Math.floor(e.nativeEvent.layout.width))} style={styles.reward}>
+          {pages && w ? <SheetPager pages={pages} width={w} fontKey={reward.sheetFont} /> : null}
+          {!pages && reward.image ? (
+            <View style={styles.photo}>
+              <Image source={reward.image} style={StyleSheet.absoluteFill} contentFit="cover" accessibilityLabel={t('Bild als Belohnung')} />
+              <StickerOverlay stickers={reward.stickers} />
+              <PhotoTextOverlay value={reward.photoText} />
+            </View>
+          ) : null}
+          {!pages && reward.text ? (
+            <Text noTranslate style={styles.rewardText}>
+              {reward.text}
+            </Text>
+          ) : null}
+        </View>
+      </Notice>
     </View>
   );
 }
 
 const styles = themed(() => StyleSheet.create({
   block: { gap: space[8] },
-  solved: { gap: space[4] },
-  question: { ...text.body, color: color.text.primary },
-  audience: { ...text.caption, color: color.text.secondary },
-  questionLabel: { ...text.bodyStrong },
+  reward: { gap: space[8] },
+  // Foto im Format der Posts (4:5), Ecken wie die Blätter
+  photo: { width: '100%', aspectRatio: 4 / 5, borderRadius: radius.post, overflow: 'hidden' },
+  rewardText: { ...text.bodyDarkOnColor, color: color.system.text },
 }));

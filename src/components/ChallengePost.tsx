@@ -26,7 +26,7 @@ import { StickerOverlay } from './sticker/StickerLayer';
 import { PostMeta, postPlace } from './PostMeta';
 import { SheetPager, isTextPost } from './TextSheets';
 import { PostPressArea } from './feed/PostPressArea';
-import { RiddleAnswer, RiddleSolvedNote } from './feed/RiddleAnswer';
+import { RiddleAnswer, RiddleRewardComment } from './feed/RiddleAnswer';
 import { GalleryFrame, useGalleryActions, useGalleryFramed, useGalleryPhotoHeight } from './feed/GalleryFrame';
 
 const COMPLETED = new Set(['confirmed', 'payment_open', 'paid_marked', 'paid']);
@@ -81,8 +81,10 @@ function KiezPost({
   const after = image ? weChallengeAfter(challenge) : undefined;
   // Ungelöstes Rätsel (Daria, 10.12.2026): Die Frage steht auf einem Blatt, darunter die Eingabe der Lösung. Foto und
   // Text hat die App dann gar nicht, die Datenbank gibt sie erst nach der richtigen Lösung heraus.
-  const lockedRiddle = challenge.riddle && !challenge.riddle.open ? challenge.riddle : undefined;
-  const textPages = lockedRiddle ? [lockedRiddle.question] : isTextPost(challenge) ? challenge.pages : undefined;
+  // Gelöst bleibt das Blatt; die Belohnung antwortet als Krabbe unter dem Lösungsfeld (Daria, 12.12.2026)
+  const riddleSheet = challenge.riddle && challenge.status !== 'draft' ? challenge.riddle : undefined;
+  const lockedRiddle = riddleSheet && !riddleSheet.open ? riddleSheet : undefined;
+  const textPages = riddleSheet ? [riddleSheet.question] : isTextPost(challenge) ? challenge.pages : undefined;
   // Bild: Zeitstempel statt Restzeit, denn ein Bild läuft nicht ab (Daria, 30.10.2026)
   const isPhoto = challenge.type === 'photo';
   // Bild mit Foto: #InDiesemMoment steht unten links auf dem Foto, unter den Knöpfen nur der eigene Text (Daria, 2026-11-09)
@@ -260,9 +262,9 @@ function KiezPost({
         // öffnet den Post (Daria, 2026-11-07)
         <TextCard
           pages={textPages}
-          title={lockedRiddle ? challenge.title.trim() || t('Rätsel') : challenge.title}
-          fontKey={lockedRiddle ? undefined : challenge.sheetFont}
-          series={lockedRiddle ? undefined : challenge.series}
+          title={riddleSheet ? challenge.title.trim() || t('Rätsel') : challenge.title}
+          fontKey={riddleSheet ? undefined : challenge.sheetFont}
+          series={riddleSheet ? undefined : challenge.series}
           onPress={tap}
         />
       ) : after ? (
@@ -358,8 +360,8 @@ function KiezPost({
       </GalleryFrame>
       {postMeta}
       {lockedRiddle ? <RiddleAnswer challengeId={challenge.id} style={[styles.textBlock, framed && styles.textFlush]} /> : null}
-      {challenge.riddle?.open ? (
-        <RiddleSolvedNote question={challenge.riddle.question} authorId={challenge.authorId} style={[styles.textBlock, framed && styles.textFlush]} />
+      {riddleSheet?.reward ? (
+        <RiddleRewardComment reward={riddleSheet.reward} authorId={challenge.authorId} style={[styles.textBlock, framed && styles.textFlush]} />
       ) : null}
       {body && !textPages ? (
         <Pressable onPress={onPress} style={[styles.textBlock, framed && styles.textFlush, inCard && styles.textBelowCard]}>

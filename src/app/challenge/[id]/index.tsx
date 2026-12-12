@@ -17,7 +17,7 @@ import { CHAT_GAP_SAME, Explanation, InfoRow, KaterCard, Notice, QuestionHint, O
 import { TextField } from '../../../components/Form';
 import { HeroScreen, SubScreen } from '../../../components/Screen';
 import { TextHero, isTextPost } from '../../../components/TextSheets';
-import { RiddleAnswer, RiddleSolvedNote } from '../../../components/feed/RiddleAnswer';
+import { RiddleAnswer, RiddleRewardComment } from '../../../components/feed/RiddleAnswer';
 import { beforeAfterDuration, meInProgress, formatBountyShort, formatCents, formatDayMonthShort, formatEuro, formatHoursMinutes, formatRelative } from '../../../data/format';
 import { WithMentions, postText } from '../../../components/WithMentions';
 import { isSharedBounty, payoutOf, shareCentsOf, sharedBountyText } from '../../../data/coins';
@@ -177,9 +177,13 @@ export default function ChallengeDetail() {
       : undefined;
   const baDuration = isBeforeAfter ? beforeAfterDuration(challenge) : undefined;
   // Post nur mit Text: Blätter an der Stelle des Fotos (Daria, 07.11.2026)
-  // Ungelöstes Rätsel (Daria, 10.12.2026): die Frage auf dem Blatt, darunter die Eingabe der Lösung
-  const lockedRiddle = challenge.riddle && !challenge.riddle.open ? challenge.riddle : undefined;
-  const textPages = lockedRiddle ? [lockedRiddle.question] : isTextPost(challenge) ? challenge.pages : undefined;
+  // Rätsel (Daria, 10.12.2026): die Frage auf dem Blatt, darunter die Eingabe der Lösung. Gelöst bleibt das Blatt, die
+  // Belohnung kommt als Kommentar der Krabbe unter „Gelöst!“ (Daria, 12.12.2026); die Autor:in sieht sie oben.
+  const riddleSheet = challenge.riddle && challenge.status !== 'draft' ? challenge.riddle : undefined;
+  const lockedRiddle = riddleSheet && !riddleSheet.open ? riddleSheet : undefined;
+  const riddleReward = riddleSheet?.reward;
+  const mySolvedId = riddleReward ? challenge.comments.find((c) => c.riddleSolved && c.authorId === currentUserId)?.id : undefined;
+  const textPages = riddleSheet ? [riddleSheet.question] : isTextPost(challenge) ? challenge.pages : undefined;
 
   const giveBack = () =>
     multi
@@ -499,7 +503,7 @@ export default function ChallengeDetail() {
 
   const details = (
     <>
-      {challenge.riddle?.open ? <RiddleSolvedNote question={challenge.riddle.question} authorId={challenge.authorId} /> : null}
+      {riddleReward && !mySolvedId ? <RiddleRewardComment reward={riddleReward} authorId={challenge.authorId} /> : null}
       {acceptedByMe ? (
         <>
           {/* Erst feiert der Kater, dann erklärt die Krabbe den Ablauf (Daria, 2026-11-11) */}
@@ -647,6 +651,9 @@ export default function ChallengeDetail() {
               : (body, replyToId, photo) => needKiez() && dispatch({ type: 'addComment', id: challenge.id, body, replyToId, photo })
           }
           // Rätsel noch nicht gelöst: Das Kommentarfeld ist das Lösungsfeld, jeder Versuch ein Kommentar (Daria, 10.12.2026)
+          after={(c) =>
+            riddleReward && c.id === mySolvedId ? <RiddleRewardComment reward={riddleReward} authorId={challenge.authorId} style={styles.rewardComment} /> : null
+          }
           composer={
             lockedRiddle && challenge.status !== 'closed' && challenge.status !== 'deleted' && canWrite ? (
               <RiddleAnswer challengeId={challenge.id} allow={needKiez} inComments />
@@ -711,8 +718,8 @@ export default function ChallengeDetail() {
       slideIn
       image={image}
       hero={
-        lockedRiddle ? (
-          <TextHero pages={[lockedRiddle.question]} title={challenge.title.trim() || t('Rätsel')} />
+        riddleSheet ? (
+          <TextHero pages={[riddleSheet.question]} title={challenge.title.trim() || t('Rätsel')} />
         ) : textPages ? (
           <TextHero pages={textPages} title={challenge.title} fontKey={challenge.sheetFont} series={challenge.series} />
         ) : undefined
@@ -737,6 +744,8 @@ export default function ChallengeDetail() {
 
 const styles = themed(() => StyleSheet.create({
   statusWrap: { zIndex: 10 },
+  // Wie eine Antwort eingerückt (Comments `reply`): die Krabbe antwortet auf „Gelöst!“
+  rewardComment: { marginLeft: space[48] },
   statusRow: { flexDirection: 'row', alignItems: 'center', gap: space[8] },
   flex: { flex: 1 },
   moreOpen: { opacity: 0.7 },

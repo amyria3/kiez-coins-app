@@ -9,7 +9,8 @@ import type { ChallengeRow } from './rows';
 // Ein Rätsel ist ein Bild- oder Text-Post mit Frage. Nach dem Veröffentlichen steht in `challenges` nur die Frage;
 // Foto, Text auf dem Foto, Blätter und Text liegen in `riddles`. Die Datenbank gibt diese Zeile nur der Person, die
 // das Rätsel gestellt hat, und denen, die es gelöst haben. Die App legt sie beim Laden in die Zeile des Posts zurück,
-// danach zeigt jede Ansicht den Post wie jeden anderen.
+// damit die Fotos signiert werden; `toChallenge` macht daraus `riddle.reward`, der Post bleibt das Rätselblatt und die
+// Belohnung erscheint als Kommentar der Krabbe (Daria, 12.12.2026).
 // ---------------------------------------------------------------------------
 
 type RiddleRow = {
