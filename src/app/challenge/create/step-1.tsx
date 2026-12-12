@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 
@@ -8,15 +8,18 @@ import { TagTextField } from '../../../components/compose/BeforeAfterForm';
 import { VeryPrivateSwitch } from '../../../components/compose/VeryPrivateSwitch';
 import { PHOTO_TAG } from '../../../components/WithMentions';
 import { TypeSwitch } from '../../../components/compose/TypeSwitch';
+import { RiddleFields, RiddleReward } from '../../../components/compose/RiddleFields';
+import { rewardDraftOf, rewardOf, riddleDraftOf, riddleInput, riddleProblem, type RiddleDraft } from '../../../data/riddle';
 import { PhotoTextOnPhoto } from '../../../components/PhotoText';
 import { useStickerTool } from '../../../components/sticker/useStickerTool';
 import { Text } from '../../../components/T';
 import { SheetEditor, pagesText } from '../../../components/TextSheets';
 import { themed, color, text } from '../../../theme/tokens';
 import { SubScreen } from '../../../components/Screen';
-import { hasContent, useDraft, useSaveDraft } from './_layout';
+import { hasContent, useDraft, useSaveDraft, type Draft } from './_layout';
 import { nothingToSave } from '../../../components/Nudge';
 import { useGoBack } from '../../../lib/goBack';
+import type { ImageSource } from '../../../data/types';
 import { useLook } from '../../../theme/look';
 
 /** Entwürfe aus „Deine Challenges“: Challenge oder Bild. Vorher-Nachher hat einen eigenen Ablauf. */
@@ -27,6 +30,105 @@ const TYPES = [
 
 /** Route `challenge/create/step-1`. Figma: `challenge/create/step-1`. */
 export default function CreateStep1() {
+  const [draft] = useDraft();
+  // Rätsel-Entwurf: dasselbe Formular wie im Erstellen-Blatt, sonst wären Frage und Lösung nicht zu sehen
+  return draft.riddle ? <RiddleStep1 /> : <PostStep1 />;
+}
+
+/** Rätsel aus dem Entwurf zurück ins Formular: Frage, Lösungen, Gestaltung und Belohnung */
+function riddleFormOf(d: Draft): RiddleDraft {
+  const r = d.riddle;
+  const image = r?.image ?? undefined;
+  return {
+    ...riddleDraftOf(r && { question: r.question, answers: r.answers, font: r.font, stickers: r.stickers, image: image?.photo, imagePath: image?.path }),
+    // Bild an der Frage, noch nicht hochgeladen
+    ...(image?.photo && !image.path ? { questionKind: 'photo' as const, questionPhoto: image.photo } : {}),
+    ...rewardDraftOf({ image: d.photo, pages: d.pages, sheetFont: d.sheetFont, stickers: d.stickers }),
+  };
+}
+
+/**
+ * Formular zurück in den Entwurf. Belohnung als Blatt: kein Foto, als Bild: keine Blätter. Foto und Text der Belohnung
+ * hält das Formular selbst, damit sie beim Hin- und Herschalten zwischen Text und Bild nicht verloren gehen.
+ */
+function withRiddleForm(d: Draft, form: RiddleDraft, reward: RewardContent, saved: { photo?: ImageSource; path?: string }): Draft {
+  const r = rewardOf(form, reward.photo, reward.text);
+  const riddle = riddleInput(form);
+  return r.kind === 'photo'
+    ? { ...d, type: 'photo', riddle, stickers: r.stickers, pages: undefined, sheetFont: undefined, photo: r.photo, imagePath: r.photo && r.photo === saved.photo ? saved.path : undefined, text: r.text }
+    : { ...d, type: 'photo', riddle, stickers: r.stickers, pages: r.pages, sheetFont: r.sheetFont, photo: undefined, imagePath: undefined, extras: [], text: '' };
+}
+
+type RewardContent = { photo?: ImageSource; text: string };
+
+/** Entwurf eines Rätsels (Daria, 12.12.2026): Weiter führt wie im Erstellen-Blatt zu Ort und Zeitraum. */
+function RiddleStep1() {
+  useLook();
+  const router = useRouter();
+  const goBack = useGoBack();
+  const [draft, setDraft] = useDraft();
+  const [form, setForm] = useState<RiddleDraft>(() => ({ ...riddleFormOf(draft), on: true }));
+  const [reward, setReward] = useState<RewardContent>(() => ({ photo: draft.photo, text: draft.text }));
+  // Das gespeicherte Foto behält seinen Pfad, solange es nicht ersetzt wird
+  const [saved] = useState(() => ({ photo: draft.photo, path: draft.imagePath }));
+  const [showErrors, setShowErrors] = useState(false);
+  const { save, busy } = useSaveDraft();
+  useEffect(() => setDraft((d) => withRiddleForm(d, form, reward, saved)), [form, reward, saved, setDraft]);
+  const missing = !!riddleProblem(form) || rewardOf(form, reward.photo, reward.text).missing;
+
+  const next = () => {
+    if (missing) {
+      setShowErrors(true);
+      return;
+    }
+    router.push('/challenge/create/step-2');
+  };
+  const close = () => {
+    if (!hasContent(draft)) return goBack();
+    Alert.alert('Als Entwurf speichern?', 'Du kannst das Rätsel später in „Meine Posts“ fertigstellen.', [
+      { text: 'Abbrechen', style: 'cancel' },
+      { text: 'Verwerfen', style: 'destructive', onPress: () => goBack() },
+      { text: 'Speichern', onPress: save },
+    ]);
+  };
+
+  return (
+    <SubScreen
+      title={draft.id ? 'Entwurf bearbeiten' : 'Rätsel posten'}
+      subtitle="Schritt 1 von 2"
+      navigation="close"
+      onLeadingPress={close}
+      actions={
+        <>
+          <Button label="Weiter" onPress={next} />
+          <Button
+            busy={busy}
+            label={busy ? 'Wird gespeichert …' : 'Als Entwurf speichern'}
+            variant="ghost"
+            onPress={save}
+            disabled={busy || !hasContent(draft)}
+            whyDisabled={() => !busy && nothingToSave('Schreib eine Frage oder füge eine Belohnung hinzu, dann lässt sich der Entwurf speichern.', goBack, 'Nichts posten und zurück')}
+          />
+        </>
+      }
+    >
+      <Text style={styles.hint}>Zuerst sieht man nur Deine Frage. Wer die richtige Lösung in die Kommentare schreibt, bekommt Deine Belohnung.</Text>
+      <RiddleFields value={form} onChange={setForm} showErrors={showErrors} />
+      <RiddleReward
+        value={form}
+        onChange={setForm}
+        photo={reward.photo}
+        onPhotoChange={(photo) => setReward((r) => ({ ...r, photo }))}
+        text={reward.text}
+        onTextChange={(text) => setReward((r) => ({ ...r, text }))}
+        showErrors={showErrors}
+      />
+      <VeryPrivateSwitch value={!!draft.veryPrivate} onChange={(veryPrivate) => setDraft((d) => ({ ...d, veryPrivate }))} />
+    </SubScreen>
+  );
+}
+
+function PostStep1() {
   useLook();
   const router = useRouter();
   const goBack = useGoBack();
