@@ -220,7 +220,15 @@ export type Challenge = {
    * Rätsel (Daria, 10.12.2026): Frage, und wer den Inhalt sehen darf (eigenes oder gelöstes Rätsel). `answers` nur dann,
    * die erste ist die Lösung, die übrigen sind Varianten. Ungelöst fehlen Foto, Text und Blätter.
    */
-  riddle?: { question: string; open: boolean; answers?: string[]; reward?: RiddleReward };
+  riddle?: {
+    question: string;
+    open: boolean;
+    answers?: string[];
+    /** Gestaltung des Rätselblatts (Daria, 12.12.2026): Schrift wie `sheetFont`, Sticker wie auf einem Foto */
+    font?: string;
+    stickers?: PlacedSticker[];
+    reward?: RiddleReward;
+  };
   /** Markierung, wenn der Post aus einer Erinnerung entstand, z. B. „joggen gehen 2/4“ (Migration 20261110000100) */
   routineLabel?: string;
   imageBefore?: ImageSource;

@@ -98,7 +98,7 @@ function fromChallenge(c: Challenge): Draft {
     hadStickers: !!c.stickers?.length,
     pages: c.pages,
     sheetFont: c.sheetFont,
-    ...(c.riddle ? { riddle: { question: c.riddle.question, answers: c.riddle.answers ?? [] } } : {}),
+    ...(c.riddle ? { riddle: { question: c.riddle.question, answers: c.riddle.answers ?? [], font: c.riddle.font, stickers: c.riddle.stickers } } : {}),
   };
 }
 
@@ -242,7 +242,16 @@ function CreateFlow() {
     let riddle: Riddle | undefined;
     try {
       const parsed = riddleParam ? (JSON.parse(riddleParam) as Riddle) : undefined;
-      riddle = parsed && typeof parsed.question === 'string' && Array.isArray(parsed.answers) ? { question: parsed.question, answers: parsed.answers.map(String) } : undefined;
+      const questionStickers = parseStickers(parsed?.stickers);
+      riddle =
+        parsed && typeof parsed.question === 'string' && Array.isArray(parsed.answers)
+          ? {
+              question: parsed.question,
+              answers: parsed.answers.map(String),
+              ...(typeof parsed.font === 'string' ? { font: parsed.font } : {}),
+              ...(questionStickers.length ? { stickers: questionStickers } : {}),
+            }
+          : undefined;
     } catch {
       riddle = undefined;
     }

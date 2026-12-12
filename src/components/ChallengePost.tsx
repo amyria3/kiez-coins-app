@@ -23,6 +23,7 @@ import { IconButton } from './IconButton';
 import { t } from '../data/texts';
 import { PhotoTextOverlay } from './PhotoText';
 import { StickerOverlay } from './sticker/StickerLayer';
+import type { PlacedSticker } from '../data/stickerPlacement';
 import { PostMeta, postPlace } from './PostMeta';
 import { SheetPager, isTextPost } from './TextSheets';
 import { PostPressArea } from './feed/PostPressArea';
@@ -263,8 +264,9 @@ function KiezPost({
         <TextCard
           pages={textPages}
           title={riddleSheet ? challenge.title.trim() || t('Rätsel') : challenge.title}
-          fontKey={riddleSheet ? undefined : challenge.sheetFont}
+          fontKey={riddleSheet ? riddleSheet.font : challenge.sheetFont}
           series={riddleSheet ? undefined : challenge.series}
+          stickers={riddleSheet ? riddleSheet.stickers : challenge.stickers}
           onPress={tap}
         />
       ) : after ? (
@@ -400,6 +402,7 @@ function TextCard({
   onPress,
   square,
   series,
+  stickers,
 }: {
   pages: string[];
   title?: string;
@@ -408,6 +411,8 @@ function TextCard({
   square?: boolean;
   /** Teil eines langen Textes (data/textParts.ts) */
   series?: TextSeries;
+  /** Sticker auf dem ersten Blatt, z. B. auf dem Rätselblatt (Daria, 12.12.2026) */
+  stickers?: PlacedSticker[];
 }) {
   const [w, setW] = useState(0);
   const framed = useGalleryFramed();
@@ -422,7 +427,7 @@ function TextCard({
         accessibilityLabel={t('{title} öffnen', { title: title?.trim() || t('Text') })}
         style={({ pressed }) => [square || framed ? null : styles.textCard, pressed && styles.pressed]}
       >
-        {w ? <SheetPager pages={pages} title={title} width={w} fontKey={fontKey} paper={paper} series={series} /> : null}
+        {w ? <SheetPager pages={pages} title={title} width={w} fontKey={fontKey} paper={paper} series={series} stickers={stickers} /> : null}
       </Pressable>
     </View>
   );

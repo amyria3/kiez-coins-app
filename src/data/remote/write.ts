@@ -288,14 +288,26 @@ export function cleanPages(pages: string[], max = PAGES_PER_POST): string[] {
 /** Edensteine nur mitschicken, wenn es welche gibt. So legt die App ohne Edensteine weiter an wie bisher. */
 const edenField = (edensteine?: number) => (edensteine ? { edensteine } : {});
 
-export type Riddle = { question: string; answers: string[] };
+/**
+ * Frage und Lösungen, dazu die Gestaltung des Rätselblatts (Daria, 12.12.2026, Migration 20261212000100): Schrift im
+ * Format von `sheet_font`, Sticker wie auf einem Foto. Beides ist öffentlich wie die Frage.
+ */
+export type Riddle = { question: string; answers: string[]; font?: string; stickers?: PlacedSticker[] };
 
-/** Frage und Lösungen für die Zeile. `null` nimmt das Rätsel aus einem Entwurf, `undefined` schickt nichts. */
+/**
+ * Frage und Lösungen für die Zeile. `null` nimmt das Rätsel aus einem Entwurf, `undefined` schickt nichts. Schrift und
+ * Sticker gehen nur mit, wenn gesetzt: So legt die App ohne gestaltetes Blatt weiter an wie vor der Migration.
+ */
 const riddleFields = (riddle?: Riddle | null) =>
   riddle === undefined
     ? {}
     : riddle
-      ? { riddle_question: riddle.question.trim(), riddle_answers: riddle.answers.map((a) => a.trim()).filter(Boolean) }
+      ? {
+          riddle_question: riddle.question.trim(),
+          riddle_answers: riddle.answers.map((a) => a.trim()).filter(Boolean),
+          ...(riddle.font && riddle.font !== 'inter' ? { riddle_question_font: riddle.font } : {}),
+          ...(riddle.stickers?.length ? { riddle_question_stickers: stickersField(riddle.stickers) } : {}),
+        }
       : { riddle_question: null, riddle_answers: null };
 
 /**
@@ -341,7 +353,6 @@ export async function createChallenge(userId: string, draft: NewChallenge): Prom
           ...(draft.showcaseId && draft.inGroup ? { in_group: true } : {}),
           ...(draft.localOnly && !draft.private ? { local_only: true } : {}),
           ...photoTextFields(draft.type, draft.photoText),
-      ...stickerFields(draft.type, draft.stickers),
           ...stickerFields(draft.type, draft.stickers),
           ...(draft.type === 'photo' ? {} : participationFields(draft.participation)),
           ...(draft.riddle && draft.type === 'photo' ? { ...riddleFields(draft.riddle), status: 'draft' } : {}),
@@ -423,6 +434,8 @@ export type NewGroupTask = {
    * Varianten. Fotos liegen dann immer im privaten Speicher; den Inhalt zieht publish_challenge in `riddles` um.
    */
   riddle?: Riddle;
+  /** Eigene Sticker auf dem Foto oder dem ersten Blatt (Migration 20261210000200) */
+  stickers?: PlacedSticker[];
 };
 
 /** Gruppenaufgabe oder Gruppenbild direkt veröffentlichen (ohne Entwurf). Ort nur in öffentlichen Gruppen. */
@@ -451,6 +464,7 @@ export async function createGroupTask(userId: string, task: NewGroupTask): Promi
         ...(task.veryPrivate ? { very_private: true } : {}),
         ...(isPhoto ? pagesField(task.pages, task.sheetFont) : {}),
         ...(isPhoto ? seriesFields(task.series) : {}),
+        ...(isPhoto && task.stickers?.length ? stickerFields('photo', task.stickers) : {}),
         ...(isPhoto && task.riddle ? { ...riddleFields(task.riddle), status: 'draft' } : {}),
       })
       .select(CHALLENGE_COLUMNS)
@@ -625,6 +639,8 @@ export async function saveDraft(userId: string, id: string | undefined, draft: D
       ...(draft.localOnly !== undefined && !draft.private ? { local_only: draft.localOnly } : {}),
       ...(draft.veryPrivate !== undefined ? { very_private: draft.veryPrivate } : {}),
       ...photoTextFields(draft.type, draft.photoText),
+      // Fehlte bis 12.12.2026: Sticker gingen beim Speichern eines Entwurfs verloren
+      ...stickerFields(draft.type, draft.stickers),
       ...(draft.type === 'photo' ? pagesField(draft.pages, draft.sheetFont, MAX_SHEETS) : {}),
       ...(draft.type === 'photo' ? seriesFields(draft.series) : {}),
       ...(draft.type === 'photo' ? riddleFields(draft.riddle) : {}),

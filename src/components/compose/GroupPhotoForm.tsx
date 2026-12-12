@@ -18,7 +18,7 @@ import { draftPhoto, GroupDraftButton } from './GroupTaskForm';
 import { useGroupPlace } from './GroupPlaceField';
 import { VeryPrivateSwitch } from './VeryPrivateSwitch';
 import { RiddleFields, RiddleReward } from './RiddleFields';
-import { emptyRiddle, riddleDraftOf, riddleInput, riddleProblem, type RiddleDraft } from '../../data/riddle';
+import { emptyRiddle, rewardDraftOf, rewardOf, riddleDraftOf, riddleInput, riddleProblem, type RiddleDraft } from '../../data/riddle';
 
 const durations = [
   { days: 1, label: '1 Tag' },
@@ -68,18 +68,17 @@ export function useGroupPhotoForm(
   const sheetFont = (!draft && shared?.sheetFont) || ownFont;
   const setSheetFont = (!draft && shared?.setSheetFont) || setOwnFont;
   // Rätsel (Daria, 10.12.2026); ein Entwurf hält es selbst
-  const [ownRiddle, setOwnRiddle] = useState<RiddleDraft>(() => riddleDraftOf(draft?.riddle));
+  const [ownRiddle, setOwnRiddle] = useState<RiddleDraft>(() => (draft?.riddle ? { ...riddleDraftOf(draft.riddle), ...rewardDraftOf(draft) } : emptyRiddle()));
   const riddleState = (!draft && shared?.riddle) || ownRiddle;
   const setRiddle = (!draft && shared?.setRiddle) || setOwnRiddle;
   const riddle = riddleMode ? { ...riddleState, on: true } : emptyRiddle();
   const riddleField = riddleMode ? { riddle: riddleInput(riddle) } : {};
-  // Belohnung ohne Bild: der Text auf einem Blatt, wie ein Textpost. Ein Entwurf ohne Bild hält ihn in seinen Blättern.
-  const rewardText = !draft || photo ? body : body || (draft.pages ?? []).join('\n');
-  const rewardPages = [rewardText.trim()];
-  const missingReward = riddleMode && !photo && !rewardText.trim();
+  // Belohnung: Blatt mit Schrift und Stickern oder Bild mit Stickern und Text darunter (Daria, 12.12.2026)
+  const reward = rewardOf(riddle, photo, body);
+  const missingReward = riddleMode && reward.missing;
   const missingPhoto = riddleMode ? missingReward : textOnly ? !pagesText(pages) : !photo;
   const hasContent = riddleMode
-    ? !!riddle.question.trim() || !!riddle.answer.trim() || !!photo || !!rewardText.trim()
+    ? !!riddle.question.trim() || !!riddle.answer.trim() || !reward.missing
     : textOnly
       ? !!title.trim() || !!pagesText(pages)
       : !!photo || extras.length > 0 || !!title.trim() || !!body.trim();
@@ -88,9 +87,9 @@ export function useGroupPhotoForm(
   const veryPrivateField = veryPrivate || draft?.veryPrivate ? { veryPrivate } : {};
   const input = () =>
     riddleMode
-      ? photo
-        ? { groupId, type: 'photo' as const, title: '', text: rewardText, location: place.location, coords: place.coords, ...draftPhoto(photo, draft), ...veryPrivateField, ...riddleField }
-        : { groupId, type: 'photo' as const, title: '', text: '', location: place.location, coords: place.coords, pages: rewardPages, sheetFont: 'inter', ...veryPrivateField, ...riddleField }
+      ? reward.kind === 'photo'
+        ? { groupId, type: 'photo' as const, title: '', text: body, location: place.location, coords: place.coords, ...draftPhoto(photo, draft), stickers: reward.stickers ?? null, ...veryPrivateField, ...riddleField }
+        : { groupId, type: 'photo' as const, title: '', text: '', location: place.location, coords: place.coords, pages: reward.pages, sheetFont: reward.sheetFont, stickers: reward.stickers ?? null, ...veryPrivateField, ...riddleField }
       : textOnly
       ? { groupId, type: 'photo' as const, title, text: '', location: place.location, coords: place.coords, pages, sheetFont, ...veryPrivateField, ...riddleField }
       : { groupId, type: 'photo' as const, title, text: body, location: place.location, coords: place.coords, extras, ...draftPhoto(photo, draft), ...veryPrivateField, ...riddleField };
@@ -109,8 +108,8 @@ export function useGroupPhotoForm(
         ? await publishDraft(draft.id, input(), deadline)
         : riddleMode
           ? photo
-            ? await groupApi.createTask({ groupId: group.id, type: 'photo', title: '', text: rewardText, deadline, photo, location: place.location, coords: place.coords, veryPrivate, riddle: riddleInput(riddle) })
-            : await groupApi.createTask({ groupId: group.id, type: 'photo', title: '', text: '', deadline, pages: rewardPages, sheetFont: 'inter', location: place.location, coords: place.coords, veryPrivate, riddle: riddleInput(riddle) })
+            ? await groupApi.createTask({ groupId: group.id, type: 'photo', title: '', text: body, deadline, photo, stickers: reward.stickers, location: place.location, coords: place.coords, veryPrivate, riddle: riddleInput(riddle) })
+            : await groupApi.createTask({ groupId: group.id, type: 'photo', title: '', text: '', deadline, pages: reward.pages, sheetFont: reward.sheetFont, stickers: reward.stickers, location: place.location, coords: place.coords, veryPrivate, riddle: riddleInput(riddle) })
           : textOnly
           ? await groupApi.createTask({ groupId: group.id, type: 'photo', title, text: '', deadline, pages, sheetFont, location: place.location, coords: place.coords, veryPrivate, riddle: riddleInput(riddle) })
           : await groupApi.createTask({ groupId: group.id, type: 'photo', title, text: body, deadline, photo, extras, location: place.location, coords: place.coords, veryPrivate, riddle: riddleInput(riddle) });
@@ -150,7 +149,7 @@ export function useGroupPhotoForm(
     <>
       <Text style={styles.hint}>Zuerst sieht Eure Gruppe nur Deine Frage. Wer die richtige Lösung in die Kommentare schreibt, bekommt Deine Belohnung.</Text>
       <RiddleFields value={riddle} onChange={setRiddle} showErrors={showErrors} />
-      <RiddleReward photo={photo} onPhotoChange={setPhoto} text={rewardText} onTextChange={setBody} showErrors={showErrors} />
+      <RiddleReward value={riddle} onChange={setRiddle} photo={photo} onPhotoChange={setPhoto} text={body} onTextChange={setBody} showErrors={showErrors} />
       <VeryPrivateSwitch value={veryPrivate} onChange={setVeryPrivate} />
       {place.field}
       {period}

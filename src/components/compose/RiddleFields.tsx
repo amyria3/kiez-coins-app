@@ -4,6 +4,7 @@ import {
   RIDDLE_ANSWER_MAX,
   RIDDLE_ANSWERS_MAX,
   RIDDLE_QUESTION_MAX,
+  rewardOf,
   riddleProblem,
   variantCoveredBy,
   type RiddleDraft,
@@ -14,7 +15,10 @@ import { color, space, text, themed } from '../../theme/tokens';
 import { AddSlot } from '../AddSlot';
 import { IconButton } from '../IconButton';
 import { FieldGroup } from '../Content';
-import { PhotoPicker, TextField } from '../Form';
+import { Chip, ChipGroup, PhotoPicker, TextField } from '../Form';
+import { SheetEditor } from '../TextSheets';
+import { useStickerTool } from '../sticker/useStickerTool';
+import { PAGES_PER_POST } from '../../data/textParts';
 import { Text } from '../T';
 
 /**
@@ -38,18 +42,26 @@ export function RiddleFields({
   const setVariant = (index: number, next: string) =>
     onChange((d) => ({ ...d, variants: d.variants.map((v, i) => (i === index ? next : v)) }));
   const removeVariant = (index: number) => onChange((d) => ({ ...d, variants: d.variants.filter((_, i) => i !== index) }));
+  const questionStickers = useStickerTool(value.stickers, (stickers) => set({ stickers }));
   return (
     <>
-      <TextField
-        label="Frage"
+      {/* Die Frage auf ihrem Blatt, wie später im Feed: Schrift, Größe, Ausrichtung und Sticker (Daria, 12.12.2026) */}
+      <SheetEditor
+        title=""
+        onTitleChange={() => undefined}
+        fixedTitle={t('Rätsel')}
+        pages={[value.question]}
+        onPagesChange={(pages) => set({ question: pages.join('').slice(0, RIDDLE_QUESTION_MAX) })}
         placeholder="Was soll man erraten?"
-        value={value.question}
-        onChangeText={(question) => set({ question })}
+        fontKey={value.font ?? 'inter'}
+        onFontChange={(font) => set({ font })}
+        maxSheets={1}
         maxLength={RIDDLE_QUESTION_MAX}
-        multiline
-        required
-        error={problem === 'question' ? t('Gib eine Frage ein.') : undefined}
+        onSticker={questionStickers.onSticker}
+        stickerLayer={questionStickers.layer}
       />
+      {questionStickers.chooser}
+      {problem === 'question' ? <Text style={styles.error}>Gib eine Frage ein.</Text> : null}
       <TextField
         label="Lösung"
         placeholder="Ein Wort oder ein kurzer Satz"
@@ -96,42 +108,78 @@ export const RIDDLE_REWARD_MAX = 500;
 
 /**
  * Belohnung eines Rätsels (Daria, 12.12.2026: „Belohnungstext oder ein Belohnungsbild festlegen, also eine Art
- * Belohnungspost“): Bild, Text oder beides. Gespeichert wird sie wie ein Bild- oder Textpost und liegt nach dem
- * Veröffentlichen in `riddles`, lesbar nur für Autor:in und Lösende. Sie erscheint dort, wo gelöst wurde: Der Post
- * öffnet sich mit der Belohnung.
+ * Belohnungspost“; „Custom-Text, vielleicht ein Bild, je nachdem, was ich will, wahrscheinlich eher Text, und dann die
+ * Sticker draufpappen“). Wahl wie beim Posten: ein Blatt (Standard) mit Schrift und Stickern, oder ein Bild mit Stickern
+ * und Text darunter. Nach dem Veröffentlichen liegt sie in `riddles`, lesbar nur für Autor:in und Lösende, und kommt
+ * als Kommentar der Krabbe.
  */
 export function RiddleReward({
+  value,
+  onChange,
   photo,
   onPhotoChange,
   text: rewardText,
   onTextChange,
   showErrors,
 }: {
+  value: RiddleDraft;
+  onChange: (update: (d: RiddleDraft) => RiddleDraft) => void;
   photo?: ImageSource;
   onPhotoChange: (photo?: ImageSource) => void;
   text: string;
   onTextChange: (text: string) => void;
   showErrors: boolean;
 }) {
-  const missing = showErrors && !photo && !rewardText.trim();
+  const set = (patch: Partial<RiddleDraft>) => onChange((d) => ({ ...d, ...patch }));
+  const reward = rewardOf(value, photo, rewardText);
+  const missing = showErrors && reward.missing;
+  const stickers = useStickerTool(value.rewardStickers, (rewardStickers) => set({ rewardStickers }));
   return (
     <FieldGroup label="Belohnung">
-      <Text style={styles.hint}>Das bekommt, wer die richtige Lösung schreibt: ein Bild, ein Text oder beides.</Text>
-      {/* Fehlt beides, sagt es die Fläche des Fotos wie beim Bild („Bitte ein Foto hinzufügen.“) */}
-      <PhotoPicker
-        photo={photo}
-        error={missing}
-        hint={missing ? 'Füge ein Bild oder einen Text als Belohnung hinzu.' : 'Bild als Belohnung'}
-        onChange={onPhotoChange}
-      />
-      <TextField
-        label="Belohnungstext"
-        placeholder="Was bekommt, wer richtig rät?"
-        value={rewardText}
-        onChangeText={onTextChange}
-        maxLength={RIDDLE_REWARD_MAX}
-        multiline
-      />
+      <Text style={styles.hint}>Das bekommt, wer die richtige Lösung schreibt.</Text>
+      <ChipGroup>
+        <Chip label="Text" selected={reward.kind === 'text'} onPress={() => set({ reward: 'text' })} />
+        <Chip label="Bild" selected={reward.kind === 'photo'} onPress={() => set({ reward: 'photo' })} />
+      </ChipGroup>
+      {reward.kind === 'text' ? (
+        <>
+          <SheetEditor
+            title=""
+            onTitleChange={() => undefined}
+            fixedTitle=""
+            pages={reward.pages}
+            onPagesChange={(rewardPages) => set({ rewardPages })}
+            placeholder="Was bekommt, wer richtig rät?"
+            fontKey={reward.sheetFont}
+            onFontChange={(rewardFont) => set({ rewardFont })}
+            maxSheets={PAGES_PER_POST}
+            onSticker={stickers.onSticker}
+            stickerLayer={stickers.layer}
+          />
+          {missing ? <Text style={styles.error}>Schreib etwas auf das Blatt.</Text> : null}
+        </>
+      ) : (
+        <>
+          {/* Fehlt das Bild, sagt es die Fläche des Fotos wie beim Bild */}
+          <PhotoPicker
+            photo={photo}
+            error={missing}
+            hint={missing ? 'Füge ein Bild als Belohnung hinzu.' : 'Bild als Belohnung'}
+            onChange={onPhotoChange}
+            overlay={stickers.layer}
+            onSticker={stickers.onSticker}
+          />
+          <TextField
+            label="Text unter dem Bild"
+            placeholder="Was bekommt, wer richtig rät?"
+            value={rewardText}
+            onChangeText={onTextChange}
+            maxLength={RIDDLE_REWARD_MAX}
+            multiline
+          />
+        </>
+      )}
+      {stickers.chooser}
     </FieldGroup>
   );
 }
@@ -142,6 +190,7 @@ const styles = themed(() => StyleSheet.create({
   // Mittig zum Feld: so weit unten wie die Beschriftung des Felds samt Abstand (Form.tsx, `field`, `fieldLabel`);
   // Feld und Knopf sind beide rund 44 hoch
   hint: { ...text.hint, color: color.text.secondary },
+  error: { ...text.hint, color: color.accent.error },
   add: { gap: space[2] },
   addHint: { ...text.caption, color: color.text.secondary },
   remove: { marginTop: (text.caption.lineHeight ?? 15) + space[2] },

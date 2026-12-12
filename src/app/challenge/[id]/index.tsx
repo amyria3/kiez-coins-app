@@ -719,9 +719,9 @@ export default function ChallengeDetail() {
       image={image}
       hero={
         riddleSheet ? (
-          <TextHero pages={[riddleSheet.question]} title={challenge.title.trim() || t('Rätsel')} />
+          <TextHero pages={[riddleSheet.question]} title={challenge.title.trim() || t('Rätsel')} fontKey={riddleSheet.font} stickers={riddleSheet.stickers} />
         ) : textPages ? (
-          <TextHero pages={textPages} title={challenge.title} fontKey={challenge.sheetFont} series={challenge.series} />
+          <TextHero pages={textPages} title={challenge.title} fontKey={challenge.sheetFont} series={challenge.series} stickers={challenge.stickers} />
         ) : undefined
       }
       moreImages={moreImages}

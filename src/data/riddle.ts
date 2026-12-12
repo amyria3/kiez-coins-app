@@ -6,8 +6,30 @@
 // Normalisierung nach, um beim Erstellen zu sagen, wann eine Variante nicht nötig ist. Reines TypeScript, getestet in
 // tests/riddle.test.ts.
 
-/** Eingaben im Formular. `on`: Schalter „Als Rätsel posten“. */
-export type RiddleDraft = { on: boolean; question: string; answer: string; variants: string[] };
+import type { PlacedSticker } from './stickerPlacement';
+
+/**
+ * Eingaben im Formular. `on`: Rätsel ist gewählt. Seit 12.12.2026 gestaltbar (Daria: „Sowohl den Rätselpost als auch
+ * den Belohnungspost gestalten können, unter anderem mit den Aufklebern“): Das Rätselblatt hat Schrift und Sticker,
+ * die Belohnung ist ein Blatt mit Schrift und Stickern (Standard, „wahrscheinlich eher Text“) oder ein Bild mit Stickern
+ * und Text darunter. Foto und Text darunter teilt sich das Formular mit Bild und Text (ComposeContent).
+ */
+export type RiddleDraft = {
+  on: boolean;
+  question: string;
+  answer: string;
+  variants: string[];
+  /** Schrift des Rätselblatts im Format von `sheet_font` */
+  font?: string;
+  stickers?: PlacedSticker[];
+  reward?: RewardKind;
+  rewardPages?: string[];
+  rewardFont?: string;
+  /** Auf dem Belohnungsblatt oder dem Belohnungsbild */
+  rewardStickers?: PlacedSticker[];
+};
+
+export type RewardKind = 'text' | 'photo';
 
 export const emptyRiddle = (): RiddleDraft => ({ on: false, question: '', answer: '', variants: [] });
 
@@ -43,7 +65,9 @@ export function riddleProblem(d: RiddleDraft): 'question' | 'answer' | undefined
  * Für das Speichern: Frage und Lösungen, die Lösung zuerst. Leere Varianten und solche, die ohnehin als richtig zählen,
  * fallen weg. Ohne Schalter `undefined`.
  */
-export function riddleInput(d: RiddleDraft): { question: string; answers: string[] } | undefined {
+export function riddleInput(
+  d: RiddleDraft,
+): { question: string; answers: string[]; font?: string; stickers?: PlacedSticker[] } | undefined {
   if (!d.on) return undefined;
   const seen = new Set<string>();
   const answers: string[] = [];
@@ -53,7 +77,12 @@ export function riddleInput(d: RiddleDraft): { question: string; answers: string
     seen.add(key);
     answers.push(a.trim());
   }
-  return { question: d.question.trim(), answers: answers.slice(0, RIDDLE_ANSWERS_MAX) };
+  return {
+    question: d.question.trim(),
+    answers: answers.slice(0, RIDDLE_ANSWERS_MAX),
+    ...(d.font && d.font !== 'inter' ? { font: d.font } : {}),
+    ...(d.stickers?.length ? { stickers: d.stickers } : {}),
+  };
 }
 
 /** Diese Variante zählt schon, weil sie sich nur in Groß und klein, Umlauten oder Satzzeichen unterscheidet */
@@ -64,8 +93,34 @@ export function variantCoveredBy(d: RiddleDraft, index: number): boolean {
 }
 
 /** Aus einem gespeicherten Entwurf zurück ins Formular */
-export function riddleDraftOf(riddle?: { question: string; answers?: string[] }): RiddleDraft {
+export function riddleDraftOf(riddle?: { question: string; answers?: string[]; font?: string; stickers?: PlacedSticker[] }): RiddleDraft {
   if (!riddle) return emptyRiddle();
   const [answer = '', ...variants] = riddle.answers ?? [];
-  return { on: true, question: riddle.question, answer, variants };
+  return {
+    on: true,
+    question: riddle.question,
+    answer,
+    variants,
+    ...(riddle.font ? { font: riddle.font } : {}),
+    ...(riddle.stickers?.length ? { stickers: riddle.stickers } : {}),
+  };
+}
+
+/** Belohnung eines Entwurfs zurück ins Formular: mit Foto ein Bild, sonst ein Blatt */
+export function rewardDraftOf(c: { image?: unknown; pages?: string[]; sheetFont?: string; stickers?: PlacedSticker[] }): Partial<RiddleDraft> {
+  const stickers = c.stickers?.length ? { rewardStickers: c.stickers } : {};
+  if (c.image) return { reward: 'photo', ...stickers };
+  return { reward: 'text', rewardPages: c.pages?.length ? c.pages : [''], rewardFont: c.sheetFont ?? 'inter', ...stickers };
+}
+
+/**
+ * Was als Belohnung gespeichert wird. Blatt: Seiten mit Schrift, Sticker auf dem ersten Blatt. Bild: Foto mit Stickern,
+ * der Text steht darunter. `missing`: Es gibt noch nichts zu belohnen.
+ */
+export function rewardOf<P>(d: RiddleDraft, photo: P | undefined, text: string) {
+  const stickers = d.rewardStickers?.length ? d.rewardStickers : undefined;
+  if (d.reward === 'photo') return { kind: 'photo' as const, photo, text, stickers, missing: !photo };
+  const pages = d.rewardPages ?? [''];
+  const missing = !pages.join(' ').trim();
+  return { kind: 'text' as const, pages, sheetFont: d.rewardFont ?? 'inter', stickers, missing };
 }

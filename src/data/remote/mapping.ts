@@ -146,6 +146,11 @@ export function toChallenge(
           // Im Entwurf stehen Inhalt und Lösungen noch in der Zeile
           open: !!row.riddle_solved || row.status === 'draft',
           answers: row.riddle_answers?.length ? row.riddle_answers : undefined,
+          font: row.riddle_question_font ?? undefined,
+          stickers: (() => {
+            const list = parseStickers(row.riddle_question_stickers);
+            return list.length ? list : undefined;
+          })(),
         }
       : undefined,
     extraImages: (row.extra_image_paths ?? []).flatMap((path) => {
