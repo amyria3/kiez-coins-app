@@ -553,6 +553,72 @@ export function parseUncrosspostInput(args: Record<string, unknown>): { id: stri
   return { id, platforms: platforms.length ? platforms : null };
 }
 
+// ---------------------------------------------------------------------------
+// Bearbeiten und Nachher (Maria Arkadieff, 12.12.2026: „1 bis 3“)
+// ---------------------------------------------------------------------------
+
+export type EditInput = {
+  id: string;
+  title: string | null;
+  /** Bild-Post: Text unter dem Bild; We-Challenge: Beschreibung; Text-Post: Begleittext (beschreibung) */
+  body: string | null;
+  /** Nur Text-Posts: neue Blätter */
+  pages: string[] | null;
+  sheetFont: string | null;
+  location: string | null;
+  audience: 'ueberall' | 'kiez' | 'privat' | null;
+};
+
+/**
+ * Prüft die Eingabe von edit_post. Was fehlt, bleibt. Welche Felder zur Art des Posts passen, prüft index.ts,
+ * sobald der Post geladen ist.
+ */
+export function parseEditInput(args: Record<string, unknown>): EditInput | Err {
+  const id = parsePostId(args.post_id);
+  if (isErr(id)) return id;
+  if (args.coins !== undefined || args.betrag !== undefined) return { error: 'Coins gehen nur in der App.' };
+  const title = args.titel === undefined ? null : str(args.titel);
+  if (title !== null && title.length > 60) return { error: 'Der Titel ist länger als 60 Zeichen.' };
+  const body = args.beschreibung === undefined ? null : str(args.beschreibung);
+  if (body !== null && body.length > 500) return { error: 'Der Text ist länger als 500 Zeichen.' };
+  const pages = parsePages(args.text, args.blaetter, PAGES_PER_POST, 'den Text');
+  if (isErr(pages)) return pages;
+  if (pages === null && (args.text !== undefined || args.blaetter !== undefined)) return { error: 'Die Blätter dürfen nicht leer sein.' };
+  const sheetFont = parseSheetStyle(args.gestaltung);
+  if (isErr(sheetFont)) return sheetFont;
+  // Zurück auf die Standardschrift: inter ausdrücklich, denn set_challenge_pages behält sonst die alte
+  const font = sheetFont ?? (args.gestaltung !== undefined ? 'inter' : null);
+  if (font && !pages) return { error: 'Schrift nur zusammen mit den Blättern (text oder blaetter).' };
+  const location = args.ort === undefined ? null : parseLocation(args.ort);
+  if (isErr(location)) return location;
+  if (args.ort !== undefined && !location) return { error: 'Der Ort darf nicht leer sein.' };
+  const kind = args.publikum === undefined ? null : str(args.publikum);
+  if (kind !== null && kind !== 'ueberall' && kind !== 'kiez' && kind !== 'privat') {
+    return { error: 'publikum ändern geht zwischen ueberall, kiez und privat. Gruppen und Schaufenster bleiben, wie sie sind.' };
+  }
+  const audience = kind as EditInput['audience'];
+  if (title === null && body === null && !pages && location === null && audience === null) return { error: 'Sag, was sich ändern soll.' };
+  return { id, title, body, pages, sheetFont: font, location, audience };
+}
+
+/** Prüft die Eingabe von add_after: Nachher einer eigenen Me-Challenge, Bild und/oder Text */
+export function parseAfterInput(args: Record<string, unknown>): { id: string; text: string; image: ImageInput | null } | Err {
+  const id = parsePostId(args.post_id);
+  if (isErr(id)) return id;
+  const image = parseImageInput(args);
+  if (isErr(image)) return image;
+  const text = str(args.text);
+  if (text.length > ME_TEXT_MAX) return { error: `Der Text zum Nachher hat höchstens ${ME_TEXT_MAX} Zeichen.` };
+  if (!image && !text) return { error: 'Das Nachher braucht ein Bild, einen Text oder beides.' };
+  return { id, text, image };
+}
+
+/** Rückmeldung zu einem Rätsel aus seinen Kommentaren: Lösende („✓ Gelöst!“) und falsche Versuche (übrige) */
+export function riddleStats(comments: { riddle_solved: boolean | null }[]) {
+  const solved = comments.filter((c) => c.riddle_solved).length;
+  return { geloest: solved, versuche: comments.length - solved };
+}
+
 /** Anzahl für list_posts: 1 bis LIST_MAX, Standard 10 */
 export const parseListCount = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(LIST_MAX, Math.max(1, Math.floor(v))) : 10);
 
@@ -896,7 +962,8 @@ export const TOOLS = [
     name: 'list_posts',
     title: 'Eigene Posts',
     description:
-      'Listet die neuesten eigenen Posts mit ID, Art, Publikum, Status, Anfang des Textes und wohin sie weitergepostet sind.',
+      'Listet die neuesten eigenen Posts mit ID, Art, Publikum, Status, Anfang des Textes und wohin sie weitergepostet ' +
+      'sind. Bei Rätseln dazu, wie viele gelöst haben und wie viele falsche Versuche es gab.',
     inputSchema: {
       type: 'object',
       properties: { anzahl: { type: 'integer', minimum: 1, maximum: LIST_MAX, description: `Wie viele Posts, höchstens ${LIST_MAX}. Standard 10.` } },
@@ -914,6 +981,52 @@ export const TOOLS = [
         post_id: POST_ID,
         frist_tage: { type: 'integer', enum: [...CHALLENGE_DAYS], description: 'Nur We-Challenges: Zeitraum. Standard 7.' },
         ...WEITERPOSTEN,
+      },
+      required: ['post_id'],
+      additionalProperties: false,
+    },
+    annotations: WRITE,
+  },
+  {
+    name: 'edit_post',
+    title: 'Post bearbeiten',
+    description:
+      'Ändert einen eigenen veröffentlichten Post wie der Stift in der App: Titel, Text, Blätter und Schrift, Ort, und bei ' +
+      'Posts ohne Bild das Publikum zwischen Überall, Kiez und Privat. Was fehlt, bleibt. Nicht bei Rätseln, ' +
+      'Me-Challenges, Posts mit Coins und angenommenen Challenges. Zeig die Änderung vorher.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        post_id: POST_ID,
+        titel: { type: 'string', description: 'Neuer Titel, höchstens 60 Zeichen. Leer entfernt ihn.' },
+        beschreibung: {
+          type: 'string',
+          description: 'Bild-Post: Text unter dem Bild. Text-Post: Begleittext. We-Challenge: Beschreibung. Höchstens 500 Zeichen.',
+        },
+        text: { type: 'string', description: 'Nur Text-Posts: neuer Text auf einem Blatt, höchstens 2000 Zeichen.' },
+        blaetter: BLAETTER(10),
+        gestaltung: { type: 'object', description: 'Nur mit text oder blaetter: Schrift der Blätter.', properties: SCHRIFT, additionalProperties: false },
+        ort: { type: 'string', description: 'Neuer Ort, höchstens 120 Zeichen.' },
+        publikum: { type: 'string', enum: ['ueberall', 'kiez', 'privat'], description: 'Nur Posts ohne Bild, Gruppe und Schaufenster.' },
+      },
+      required: ['post_id'],
+      additionalProperties: false,
+    },
+    annotations: { ...WRITE, idempotentHint: true },
+  },
+  {
+    name: 'add_after',
+    title: 'Nachher hinzufügen',
+    description:
+      'Fügt einer eigenen Me-Challenge das Nachher hinzu (Bild und/oder Text) und postet es, wie „Posten“ in der App. ' +
+      'Danach ist die Me-Challenge fertig. Zeig Bild und Text vorher.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        post_id: POST_ID,
+        bild_url: BILD_URL,
+        bild_base64: BILD_BASE64,
+        text: { type: 'string', description: `Text zum Nachher, höchstens ${ME_TEXT_MAX} Zeichen.` },
       },
       required: ['post_id'],
       additionalProperties: false,
@@ -966,7 +1079,7 @@ export const TOOLS = [
 
 export const INSTRUCTIONS =
   'KiezCoins ist eine Nachbarschafts-App. Dieser Server legt im Namen der angemeldeten Person Posts, Rätsel und ' +
-  'Challenges an (ohne Coins), veröffentlicht Entwürfe, postet weiter und löscht. Frag vor jedem Anlegen, wohin es geht ' +
+  'Challenges an (ohne Coins), bearbeitet sie, veröffentlicht Entwürfe, postet weiter und löscht. Frag vor jedem Anlegen, wohin es geht ' +
   'und ob es sofort erscheinen soll, und zeig Text und Bild vorher. Frag vor dem Weiterposten, wohin, und vor jedem ' +
   'Löschen ausdrücklich.';
 

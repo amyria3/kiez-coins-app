@@ -23,7 +23,9 @@ import {
   handleRpc,
   isErr,
   parseChallengeInput,
+  parseAfterInput,
   parseCrosspostInput,
+  parseEditInput,
   parseListCount,
   parsePostId,
   parsePostInput,
@@ -37,6 +39,7 @@ import {
   POST_DAYS,
   privatePhotos,
   protectedResource,
+  riddleStats,
   splitParts,
   toolText,
   type Audience,
@@ -466,6 +469,12 @@ function tools(ctx: Ctx): Record<string, ToolHandler> {
         .select('challenge_id, platform, status, url')
         .in('challenge_id', rows.map((r) => r.id));
       const done = (sent ?? []) as { challenge_id: string; platform: string; status: string; url: string | null }[];
+      // Rätsel: Lösende und falsche Versuche aus den Kommentaren (falsch geraten = normaler Kommentar)
+      const riddleIds = rows.filter((r) => r.riddle_question).map((r) => r.id);
+      const { data: notes } = riddleIds.length
+        ? await db.from('comments').select('challenge_id, riddle_solved').in('challenge_id', riddleIds)
+        : { data: [] };
+      const comments = (notes ?? []) as { challenge_id: string; riddle_solved: boolean | null }[];
       const posts = rows.map((r) => ({
         id: r.id,
         link: postLink(r.id),
@@ -476,10 +485,12 @@ function tools(ctx: Ctx): Record<string, ToolHandler> {
         status: r.status,
         angelegt: r.created_at,
         weitergepostet: done.filter((d) => d.challenge_id === r.id && d.status === 'ok').map((d) => ({ plattform: d.platform, url: d.url })),
+        ...(r.riddle_question ? { raetsel: riddleStats(comments.filter((c) => c.challenge_id === r.id)) } : {}),
       }));
       const lines = posts.map(
         (p) =>
           `${p.id} · ${p.angelegt.slice(0, 10)} · ${p.art} · ${p.publikum} · ${p.status} · ${p.titel || p.text || '(ohne Text)'}` +
+          (p.raetsel ? ` · gelöst von ${p.raetsel.geloest}, falsche Versuche ${p.raetsel.versuche}` : '') +
           (p.weitergepostet.length ? ` · weitergepostet: ${p.weitergepostet.map((w) => w.plattform).join(', ')}` : ''),
       );
       return toolText(lines.join('\n'), { posts });
@@ -504,6 +515,125 @@ function tools(ctx: Ctx): Record<string, ToolHandler> {
       if (!input.platforms.length) return toolText(`Ist veröffentlicht: ${link}`, { id: post.id, link });
       if (post.riddle_question) return toolText(`Ist veröffentlicht (${link}). Rätsel gehen nicht auf andere Plattformen weiter.`, { id: post.id, link }, true);
       return crosspost(authorization, post.id, input.platforms, input.look, 'Ist veröffentlicht');
+    },
+
+    edit_post: async (args) => {
+      const input = parseEditInput(args);
+      if (isErr(input)) return toolText(input.error, undefined, true);
+      const { data, error } = await db
+        .from('challenges')
+        .select(
+          'id, author_id, status, type, title, body, location, deadline, edensteine, bounty_amount, pages, image_path, ' +
+            'riddle_question, group_id, showcase_id, assignee_id',
+        )
+        .eq('id', input.id)
+        .maybeSingle();
+      if (error) fail(error.message);
+      const post = data as {
+        id: string;
+        author_id: string;
+        status: string;
+        type: string;
+        title: string | null;
+        body: string | null;
+        location: string | null;
+        deadline: string;
+        edensteine: number | null;
+        bounty_amount: number | null;
+        pages: string[] | null;
+        image_path: string | null;
+        riddle_question: string | null;
+        group_id: string | null;
+        showcase_id: string | null;
+        assignee_id: string | null;
+      } | null;
+      if (!post || post.author_id !== userId) return toolText('Diesen Post gibt es nicht, oder er ist nicht Deiner.', undefined, true);
+      // Wie die App: kein Stift beim Rätsel (Bearbeiten schriebe den Inhalt zurück in den Post)
+      if (post.riddle_question) return toolText('Rätsel lassen sich nicht bearbeiten. Löschen und neu anlegen geht.', undefined, true);
+      if (post.type === 'before_after') return toolText('Me-Challenges bearbeitest Du in KiezCoins; das Nachher geht mit add_after.', undefined, true);
+      // Coins bleiben in der App (Maria Arkadieff, 12.12.2026)
+      if ((post.bounty_amount ?? 0) > 0) return toolText('Dieser Post hat Coins. Bearbeiten geht in KiezCoins.', undefined, true);
+      if (post.status !== 'open' || post.assignee_id) {
+        return toolText('Bearbeiten geht bei veröffentlichten Posts, die niemand angenommen hat. Entwürfe: löschen und neu anlegen.', undefined, true);
+      }
+      if (input.pages && !post.pages) return toolText('Blätter gibt es nur bei Text-Posts.', undefined, true);
+      if (input.audience && (post.group_id || post.showcase_id)) return toolText('Publikum ändern geht nicht in Gruppen und Schaufenstern.', undefined, true);
+      // Die App zieht beim Wechsel die Fotos in den passenden Speicher um; das bleibt bei ihr
+      if (input.audience && post.image_path) return toolText('Bei Posts mit Bild änderst Du das Publikum in KiezCoins.', undefined, true);
+      const changed: string[] = [];
+      if (input.title !== null || input.body !== null || input.location !== null) {
+        const { error: e2 } = await db.rpc('edit_open_challenge', {
+          p_challenge_id: post.id,
+          p_title: input.title ?? post.title ?? '',
+          p_body: input.body ?? post.body ?? '',
+          p_location: input.location ?? post.location ?? '',
+          p_bounty_amount: post.bounty_amount,
+          p_deadline: post.deadline,
+          p_edensteine: post.edensteine,
+        });
+        if (e2) return toolText(`Ändern ging nicht: ${e2.message}`, undefined, true);
+        changed.push('Text');
+      }
+      if (input.pages) {
+        const { error: e3 } = await db.rpc('set_challenge_pages', { p_challenge_id: post.id, p_pages: input.pages, p_font: input.sheetFont });
+        if (e3) return toolText(`Blätter ändern ging nicht: ${e3.message}`, undefined, true);
+        changed.push('Blätter');
+      }
+      if (input.audience) {
+        const { error: e4 } = await db.rpc('set_challenge_audience', {
+          p_challenge_id: post.id,
+          p_private: input.audience === 'privat',
+          p_local_only: input.audience === 'kiez',
+        });
+        if (e4) return toolText(`Publikum ändern ging nicht: ${e4.message}`, undefined, true);
+        changed.push('Publikum');
+      }
+      const link = postLink(post.id);
+      return toolText(`Geändert (${changed.join(', ')}): ${link}`, { id: post.id, link, geaendert: changed });
+    },
+
+    add_after: async (args) => {
+      const input = parseAfterInput(args);
+      if (isErr(input)) return toolText(input.error, undefined, true);
+      const { data, error } = await db
+        .from('challenges')
+        .select('id, author_id, type, status, finished_at, visibility, group_id, very_private')
+        .eq('id', input.id)
+        .maybeSingle();
+      if (error) fail(error.message);
+      const post = data as {
+        id: string;
+        author_id: string;
+        type: string;
+        status: string;
+        finished_at: string | null;
+        visibility: string | null;
+        group_id: string | null;
+        very_private: boolean | null;
+      } | null;
+      if (!post || post.author_id !== userId) return toolText('Diesen Post gibt es nicht, oder er ist nicht Deiner.', undefined, true);
+      if (post.type !== 'before_after') return toolText('Ein Nachher gibt es nur bei Me-Challenges.', undefined, true);
+      if (post.finished_at || (post.status !== 'open' && post.status !== 'draft')) return toolText('Diese Me-Challenge ist schon fertig.', undefined, true);
+      const uploaded: string[] = [];
+      try {
+        // Wie isPrivateChallenge in der App: privat, Gruppe oder sehr privat
+        const isPrivate = post.visibility === 'private' || !!post.group_id || !!post.very_private;
+        const afterPath = input.image ? await uploadImage(ctx, input.image, isPrivate, uploaded) : null;
+        const { error: e2 } = await db.rpc('update_before_after', {
+          p_challenge_id: post.id,
+          p_after_text: input.text || null,
+          p_image_after_path: afterPath,
+        });
+        if (e2) fail(e2.message);
+        uploaded.length = 0;
+        // „Posten“ wie in der App: Die Datenbank setzt Vorher und Nachher zusammen
+        const { error: e3 } = await db.rpc('finish_before_after', { p_challenge_id: post.id });
+        if (e3) return toolText(`Das Nachher ist gespeichert, Posten ging nicht: ${e3.message} ${postLink(post.id)}`, { id: post.id }, true);
+        return toolText(`Nachher ist gepostet: ${postLink(post.id)}`, { id: post.id, link: postLink(post.id) });
+      } catch (e) {
+        await removeImages(ctx, uploaded);
+        throw e;
+      }
     },
 
     crosspost_post: async (args) => {
