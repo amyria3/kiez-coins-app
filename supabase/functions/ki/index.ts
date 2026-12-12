@@ -19,6 +19,7 @@ import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import { prepareImage } from './bild.ts';
 import {
   authenticateHeader,
+  coordsFromNominatim,
   handleRpc,
   isErr,
   parseChallengeInput,
@@ -127,6 +128,31 @@ async function removeImages(ctx: Ctx, paths: string[]) {
   }
 }
 
+/**
+ * Punkt zum Ort, wie die App ihn beim Anlegen mitschickt (Maria Arkadieff, 12.12.2026, Prüfung der Schnittstelle):
+ * Ohne Punkt zeigt der Kiez-Feed einen Post allen, auch weit weg. Eine Anfrage an Nominatim mit Kennung, wie dessen
+ * Regeln es verlangen. Klappt sie nicht, bleibt der Post ohne Punkt, wie in der App ohne Standortfreigabe.
+ */
+async function placeCoords(place: string): Promise<{ lat: number; lng: number } | Record<string, never>> {
+  if (!place || place === 'Kiez') return {};
+  try {
+    const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&accept-language=de&q=${encodeURIComponent(place)}`;
+    const res = await fetch(url, { headers: { 'User-Agent': 'KiezCoins-KI (kiezcoins.de)' }, signal: AbortSignal.timeout(5000) });
+    if (!res.ok) return {};
+    return coordsFromNominatim(await res.json()) ?? {};
+  } catch {
+    return {};
+  }
+}
+
+/** Darf die Gruppe gerade im Schaufenster posten? Schalter `schaufenster` und `schaufenster_posten` wie in der App */
+async function showcasePostingOn(ctx: Ctx, groupId: string) {
+  const [online, posting] = await Promise.all(
+    ['schaufenster', 'schaufenster_posten'].map((key) => ctx.db.rpc('gruppen_feature', { p_key: key, p_group_id: groupId })),
+  );
+  return online.data !== false && posting.data !== false;
+}
+
 /** Sticker-Angaben in die Form der Datenbank: Pfad statt ID, nur eigene Sticker (der Trigger prüft das noch einmal) */
 async function resolveStickers(ctx: Ctx, specs: StickerSpec[] | null) {
   if (!specs) return null;
@@ -157,9 +183,10 @@ async function resolveAudience(ctx: Ctx, a: Audience, location: string | null): 
   if (a.kind === 'schaufenster') {
     const { data: allowed } = await ctx.db.rpc('can_post_showcase', { p_showcase: a.showcaseId });
     if (allowed !== true) fail('In diesem Schaufenster darfst Du nicht posten (list_audiences).');
-    const { data } = await ctx.db.from('showcases').select('name, address, kiez, visibility').eq('id', a.showcaseId!).maybeSingle();
-    const s = data as { name: string; address: string | null; kiez: string | null; visibility: string } | null;
+    const { data } = await ctx.db.from('showcases').select('name, address, kiez, visibility, group_id').eq('id', a.showcaseId!).maybeSingle();
+    const s = data as { name: string; address: string | null; kiez: string | null; visibility: string; group_id: string } | null;
     if (!s) fail('Dieses Schaufenster gibt es nicht.');
+    if (!(await showcasePostingOn(ctx, s!.group_id))) fail('Posten ist in diesem Schaufenster gerade ausgeschaltet.');
     return {
       fields: { showcase_id: a.showcaseId, ...(a.inGroup ? { in_group: true } : {}) },
       privatePhotos: s!.visibility !== 'public',
@@ -172,7 +199,8 @@ async function resolveAudience(ctx: Ctx, a: Audience, location: string | null): 
     place = ((data as { kiez?: string | null } | null)?.kiez ?? '').trim() || 'Kiez';
   }
   const audience = a.kind === 'privat' ? { visibility: 'private' } : a.kind === 'kiez' ? { local_only: true } : {};
-  return { fields: { ...audience, ...veryPrivate }, privatePhotos: privatePhotos(a), location: place };
+  const coords = await placeCoords(place);
+  return { fields: { ...audience, ...veryPrivate, ...coords }, privatePhotos: privatePhotos(a), location: place };
 }
 
 async function insertRow(ctx: Ctx, row: Record<string, unknown>): Promise<string> {
@@ -204,7 +232,7 @@ function tools(ctx: Ctx): Record<string, ToolHandler> {
       const own = await Promise.all(
         ((showcases ?? []) as { id: string; name: string; group_id: string; visibility: string }[]).map(async (s) => {
           const { data } = await db.rpc('can_post_showcase', { p_showcase: s.id });
-          return data === true ? s : null;
+          return data === true && (await showcasePostingOn(ctx, s.group_id)) ? s : null;
         }),
       );
       const keys = ['raetsel', 'sticker', 'schaufenster', 'weiterposten', 'weiterposten_rahmen', 'weiterposten_ohne_logo'];
@@ -374,7 +402,8 @@ function tools(ctx: Ctx): Record<string, ToolHandler> {
           if (error) fail(error.message);
           const id = data as string;
           uploaded.length = 0;
-          const { group_id: _group, ...audience } = target.fields;
+          // Nur Publikum: Spaltenrechte am Entwurf gelten für Sichtbarkeit, nicht für den Punkt
+          const { group_id: _group, lat: _lat, lng: _lng, ...audience } = target.fields;
           if (Object.keys(audience).length) {
             const { error: e2 } = await db.from('challenges').update(audience).eq('id', id).eq('status', 'draft');
             if (e2) fail(e2.message);

@@ -3,6 +3,7 @@ import { test } from 'node:test';
 
 import {
   authenticateHeader,
+  coordsFromNominatim,
   handleRpc,
   normalizeGuess,
   parseAudience,
@@ -388,3 +389,11 @@ test('list_posts: Art und Publikum in den Worten der App', () => {
 });
 
 const isError = (v: unknown) => !!v && typeof v === 'object' && 'error' in v;
+
+test('Ort: Punkt aus Nominatim, auf rund 100 m gerundet', () => {
+  assert.deepEqual(coordsFromNominatim([{ lat: '52.49871', lon: '13.42456' }]), { lat: 52.499, lng: 13.425 });
+  assert.equal(coordsFromNominatim([]), null);
+  assert.equal(coordsFromNominatim({}), null);
+  assert.equal(coordsFromNominatim([{ lat: 'x', lon: '1' }]), null);
+  assert.equal(coordsFromNominatim([{ lat: '95', lon: '1' }]), null);
+});

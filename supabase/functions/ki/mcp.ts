@@ -630,6 +630,20 @@ export function parseImageInput(args: Record<string, unknown>): ImageInput | nul
   return bytes.length ? { bytes } : { error: 'bild_base64 ist leer.' };
 }
 
+/**
+ * Punkt eines Ortes aus der Antwort von Nominatim (wie lookupAddress in src/data/location.ts), auf rund 100 m
+ * gerundet wie roundCoords. Ohne Punkt erschiene ein Kiez-Post in jedem Kiez-Feed, egal wie weit weg
+ * (src/data/nearby.ts: „Challenges ohne Punkt zählen immer zum Kiez“). `null`: nichts gefunden.
+ */
+export function coordsFromNominatim(answer: unknown): { lat: number; lng: number } | null {
+  const hit = Array.isArray(answer) ? (answer[0] as { lat?: unknown; lon?: unknown } | undefined) : undefined;
+  const lat = Number(hit?.lat);
+  const lng = Number(hit?.lon);
+  if (!hit || hit.lat === undefined || hit.lon === undefined || !Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+  if (Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
+  return { lat: Math.round(lat * 1000) / 1000, lng: Math.round(lng * 1000) / 1000 };
+}
+
 /** Protokollversionen, die der Server versteht. Die neueste steht vorn. */
 export const PROTOCOL_VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
 
