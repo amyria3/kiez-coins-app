@@ -13,6 +13,7 @@ import { useGroupPhotoForm } from './GroupPhotoForm';
 import { usePublicComposeForm } from './PublicComposeForm';
 import { useBeforeAfterStartForm } from './BeforeAfterForm';
 import { TypeSwitch } from './TypeSwitch';
+import { useFeature } from '../../data/unlock';
 import { DraftStrip } from './DraftStrip';
 import { useComposeSheetContent, type ComposeContent } from './compose';
 import { KeyboardArea } from '../Keyboard';
@@ -20,13 +21,14 @@ import { PrivateSignalProvider } from '../../theme/signal';
 
 /** Beitragstypen im Kiez, in dieser Reihenfolge (Daria, 2026-10-31). Alle immer an (Daria, 27.10.2026). */
 const PUBLIC_TYPES = [
-  // Text vor Bild, in allen Reitern (Daria, 07.11.2026)
+  // Text vor Bild, in allen Reitern (Daria, 07.11.2026). Rätsel gleich rechts neben Text (Daria, 12.12.2026)
   { key: 'text', label: 'Text' },
+  { key: 'riddle', label: 'Rätsel' },
   { key: 'photo', label: 'Bild' },
   { key: 'before_after', label: 'Me-Challenge' },
   { key: 'individual', label: 'We-Challenge' },
 ] as const;
-/** Privat: ohne We-Challenge, die braucht andere, die sie annehmen (Daria, 27.10.2026) */
+/** Privat: ohne We-Challenge, die braucht andere, die sie annehmen (Daria, 27.10.2026), und ohne Rätsel, aus demselben Grund */
 const PRIVATE_TYPES = [
   { key: 'text', label: 'Text' },
   { key: 'photo', label: 'Bild' },
@@ -35,18 +37,20 @@ const PRIVATE_TYPES = [
 /** In Gruppen: Aufgabe mit Edensteinen, Vorher-Nachher oder Bild (Daria, 27.10.2026) */
 export const GROUP_TYPES = [
   { key: 'text', label: 'Text' },
+  { key: 'riddle', label: 'Rätsel' },
   { key: 'photo', label: 'Bild' },
   { key: 'before_after', label: 'Me-Challenge' },
   { key: 'task', label: 'We-Challenge' },
 ] as const;
 
 /** Gewählte Art, gleich für Privat, Kiez und Gruppen: Die We-Challenge heißt im Kiez `individual`, in Gruppen `task`. */
-export type ComposeKind = 'photo' | 'text' | 'before_after' | 'we';
+export type ComposeKind = 'photo' | 'text' | 'riddle' | 'before_after' | 'we';
 type Kind = ComposeKind;
 
 /** Überschrift des Blatts je Art (Daria, 2026-11-14: Titel passt nicht zur Auswahl) */
 export const COMPOSE_TITLE: Record<ComposeKind, string> = {
   text: 'Text posten',
+  riddle: 'Rätsel posten',
   photo: 'Bild posten',
   before_after: 'Me-Challenge erstellen',
   we: 'We-Challenge erstellen',
@@ -80,8 +84,8 @@ export function ComposeSheet({ target, nearby = false, onDone, placeConfirmed = 
   const shared = useComposeSheetContent(routine ? { title: routine.title, text: routine.text } : {});
   // Vorausgewählt ist überall der Post (Bild), privat wie im Kiez (Daria, 2026-11-05)
   const [kind, setKind] = useState<Kind>(routine ? 'before_after' : 'photo');
-  // Privat gibt es keine We-Challenge, dort zeigt das Blatt das Bild (siehe PublicBody)
-  const shownKind: Kind = kind === 'we' && target === 'private' ? 'photo' : kind;
+  // Privat gibt es keine We-Challenge und kein Rätsel, dort zeigt das Blatt das Bild (siehe PublicBody)
+  const shownKind: Kind = (kind === 'we' || kind === 'riddle') && target === 'private' ? 'photo' : kind;
   useEffect(() => onKindChange?.(shownKind), [shownKind, onKindChange]);
   return (
     <View style={styles.sheet}>
@@ -138,15 +142,20 @@ function useOpenTimer(onDone: () => void) {
 }
 
 function PublicBody({ onDone, shared, isPrivate = false, nearby = false, turn, kind, setKind }: { onDone: () => void; shared: ComposeContent; isPrivate?: boolean; nearby?: boolean; turn: boolean } & KindProps) {
-  const options: readonly { key: (typeof PUBLIC_TYPES)[number]['key']; label: string }[] = isPrivate ? PRIVATE_TYPES : PUBLIC_TYPES;
-  // Privat gibt es keine We-Challenge: dort zeigt das Blatt das Bild, im Kiez bleibt die We-Challenge gewählt
-  const type: (typeof PUBLIC_TYPES)[number]['key'] = kind === 'we' ? (isPrivate ? 'photo' : 'individual') : kind;
+  const riddleOn = useFeature('raetsel');
+  const options: readonly { key: (typeof PUBLIC_TYPES)[number]['key']; label: string }[] = isPrivate
+    ? PRIVATE_TYPES
+    : PUBLIC_TYPES.filter((o) => riddleOn || o.key !== 'riddle');
+  // Privat gibt es keine We-Challenge und kein Rätsel: dort zeigt das Blatt das Bild, im Kiez bleibt die Wahl
+  const type: (typeof PUBLIC_TYPES)[number]['key'] =
+    kind === 'we' ? (isPrivate ? 'photo' : 'individual') : kind === 'riddle' && (isPrivate || !riddleOn) ? 'photo' : kind;
   const setType = (key: (typeof PUBLIC_TYPES)[number]['key']) => setKind(key === 'individual' ? 'we' : key);
   const post = usePublicComposeForm(onDone, type === 'photo' ? 'photo' : 'individual', shared, isPrivate, false, nearby);
   const textPost = usePublicComposeForm(onDone, 'photo', shared, isPrivate, true, nearby);
+  const riddle = usePublicComposeForm(onDone, 'photo', shared, false, false, nearby, true);
   const ba = useBeforeAfterStartForm(undefined, useOpenTimer(onDone), shared, isPrivate, nearby);
   const isBa = type === 'before_after';
-  const form = type === 'text' ? textPost : post;
+  const form = type === 'text' ? textPost : type === 'riddle' ? riddle : post;
   return (
     <SheetScroll actions={isBa ? ba.button : form.buttons}>
       <DraftStrip target={isPrivate ? 'private' : 'public'} onClose={onDone} />
@@ -167,8 +176,9 @@ function GroupBody({
   onSelectGroup,
 }: { groupId: string; onDone: () => void; shared: ComposeContent; turn: boolean; groups: Group[]; onSelectGroup?: (id: string) => void } & KindProps) {
   const router = useRouter();
-  const options = GROUP_TYPES;
-  const type: (typeof GROUP_TYPES)[number]['key'] = kind === 'we' ? 'task' : kind;
+  const riddleOn = useFeature('raetsel', groupId);
+  const options = GROUP_TYPES.filter((o) => riddleOn || o.key !== 'riddle');
+  const type: (typeof GROUP_TYPES)[number]['key'] = kind === 'we' ? 'task' : kind === 'riddle' && !riddleOn ? 'photo' : kind;
   const setType = (key: (typeof GROUP_TYPES)[number]['key']) => setKind(key === 'task' ? 'we' : key);
   const openPost = (id: string) => {
     onDone();
@@ -178,8 +188,9 @@ function GroupBody({
   const task = useGroupTaskForm(groupId, {}, openPost, shared, onDone);
   const photo = useGroupPhotoForm(groupId, openPost, shared, onDone);
   const textPost = useGroupPhotoForm(groupId, openPost, shared, onDone, undefined, true);
+  const riddle = useGroupPhotoForm(groupId, openPost, shared, onDone, undefined, false, undefined, true);
   const ba = useBeforeAfterStartForm(groupId, useOpenTimer(onDone), shared);
-  const form = type === 'before_after' ? ba : type === 'photo' ? photo : type === 'text' ? textPost : task;
+  const form = type === 'before_after' ? ba : type === 'photo' ? photo : type === 'text' ? textPost : type === 'riddle' ? riddle : task;
   return (
     <SheetScroll actions={form.button}>
       <DraftStrip target={groupId} onClose={onDone} />

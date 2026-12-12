@@ -6,11 +6,13 @@ import { errorText } from '../../data/remote';
 import { normalizeGuess, RIDDLE_ANSWER_MAX } from '../../data/riddle';
 import { t } from '../../data/texts';
 import { useFocusColor } from '../../theme/signal';
-import { color, size, space, themed } from '../../theme/tokens';
+import { color, size, space, text, themed } from '../../theme/tokens';
 import { ComposerFrame, composerInput } from '../Composer';
 import { Notice } from '../Content';
 import { celebratePost } from '../HeartBurst';
 import { IconButton } from '../IconButton';
+import { Icon } from '../icons/Icon';
+import { Text } from '../T';
 
 /**
  * Eingabe der Lösung unter einem Rätsel (Daria, 10.12.2026). Dieselbe Zeile wie beim Kommentieren, mit dem Senden-Pfeil,
@@ -103,6 +105,34 @@ export function RiddleAnswer({
   );
 }
 
+/**
+ * Gelöstes Rätsel (Daria, 12.12.2026: „eine Art Belohnungspost, den die Person bekommt“). Die Belohnung erscheint dort,
+ * wo gelöst wurde: Der Post öffnet sich mit Bild und Text, darunter steht die Frage, damit klar bleibt, wofür es die
+ * Belohnung gab. Wer das Rätsel gepostet hat, liest stattdessen, wer die Belohnung sieht.
+ */
+export function RiddleSolvedNote({ question, authorId, style }: { question: string; authorId: string; style?: object }) {
+  const { currentUserId } = useStore();
+  const mine = authorId === currentUserId;
+  return (
+    <View style={[styles.solved, style]}>
+      <Text style={styles.question}>
+        <Text style={styles.questionLabel}>{t('Rätsel')}: </Text>
+        <Text noTranslate>{question}</Text>
+      </Text>
+      <View style={styles.solvedRow}>
+        <Icon name="check" size={18} color={color.text.primary} />
+        <Text style={styles.solvedText}>{mine ? 'Die Belohnung sehen nur die, die das Rätsel gelöst haben.' : 'Gelöst! Das ist Deine Belohnung.'}</Text>
+      </View>
+    </View>
+  );
+}
+
 const styles = themed(() => StyleSheet.create({
   block: { gap: space[8] },
+  solved: { gap: space[4] },
+  question: { ...text.body, color: color.text.primary },
+  questionLabel: { ...text.bodyStrong },
+  // Haken und Text wie „Gelöst!“ in den Kommentaren (Comments.tsx, `solved`)
+  solvedRow: { flexDirection: 'row', alignItems: 'center', gap: space[4] },
+  solvedText: { ...text.body, color: color.text.secondary, flexShrink: 1 },
 }));

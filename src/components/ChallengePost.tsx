@@ -26,7 +26,7 @@ import { StickerOverlay } from './sticker/StickerLayer';
 import { PostMeta, postPlace } from './PostMeta';
 import { SheetPager, isTextPost } from './TextSheets';
 import { PostPressArea } from './feed/PostPressArea';
-import { RiddleAnswer } from './feed/RiddleAnswer';
+import { RiddleAnswer, RiddleSolvedNote } from './feed/RiddleAnswer';
 import { GalleryFrame, useGalleryActions, useGalleryFramed, useGalleryPhotoHeight } from './feed/GalleryFrame';
 
 const COMPLETED = new Set(['confirmed', 'payment_open', 'paid_marked', 'paid']);
@@ -357,6 +357,9 @@ function KiezPost({
       </GalleryFrame>
       {postMeta}
       {lockedRiddle ? <RiddleAnswer challengeId={challenge.id} style={[styles.textBlock, framed && styles.textFlush]} /> : null}
+      {challenge.riddle?.open ? (
+        <RiddleSolvedNote question={challenge.riddle.question} authorId={challenge.authorId} style={[styles.textBlock, framed && styles.textFlush]} />
+      ) : null}
       {body && !textPages ? (
         <Pressable onPress={onPress} style={[styles.textBlock, framed && styles.textFlush, inCard && styles.textBelowCard]}>
           {challenge.type === 'individual' ? (

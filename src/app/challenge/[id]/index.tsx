@@ -17,7 +17,7 @@ import { CHAT_GAP_SAME, Explanation, InfoRow, KaterCard, Notice, QuestionHint, O
 import { TextField } from '../../../components/Form';
 import { HeroScreen, SubScreen } from '../../../components/Screen';
 import { TextHero, isTextPost } from '../../../components/TextSheets';
-import { RiddleAnswer } from '../../../components/feed/RiddleAnswer';
+import { RiddleAnswer, RiddleSolvedNote } from '../../../components/feed/RiddleAnswer';
 import { beforeAfterDuration, meInProgress, formatBountyShort, formatCents, formatDayMonthShort, formatEuro, formatHoursMinutes, formatRelative } from '../../../data/format';
 import { WithMentions, postText } from '../../../components/WithMentions';
 import { isSharedBounty, payoutOf, shareCentsOf, sharedBountyText } from '../../../data/coins';
@@ -499,6 +499,7 @@ export default function ChallengeDetail() {
 
   const details = (
     <>
+      {challenge.riddle?.open ? <RiddleSolvedNote question={challenge.riddle.question} authorId={challenge.authorId} /> : null}
       {acceptedByMe ? (
         <>
           {/* Erst feiert der Kater, dann erklärt die Krabbe den Ablauf (Daria, 2026-11-11) */}
