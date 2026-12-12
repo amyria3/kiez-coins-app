@@ -24,6 +24,8 @@ type RiddleRow = {
   photo_text_y: number | null;
   pages: string[] | null;
   sheet_font: string | null;
+  /** Sticker der Belohnung (Migration 20261212000100); fehlt die Spalte noch, bleiben sie in der Zeile des Posts */
+  stickers?: unknown;
 };
 
 /**
@@ -49,6 +51,7 @@ export async function withRiddles<T extends ChallengeRow>(rows: T[]): Promise<T[
       photo_text_y: r.photo_text_y,
       pages: r.pages,
       sheet_font: r.sheet_font,
+      stickers: r.stickers ?? row.stickers,
       riddle_answers: r.answers,
       riddle_solved: true,
     };

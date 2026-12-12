@@ -78,6 +78,7 @@ export function StatusBadge({
   beforeAfter,
   challenge,
   textOnly,
+  riddle,
 }: {
   status: ChallengeStatus;
   /** Mit Challenge zeigt das Badge den Decknamen der Person, die den Status ausgelöst hat. */
@@ -88,11 +89,13 @@ export function StatusBadge({
   beforeAfter?: boolean;
   /** Post nur mit Text (Daria, 07.11.2026) */
   textOnly?: boolean;
+  /** Rätsel ohne gespeicherten Post, z. B. in der Vorschau; sonst gilt `challenge.riddle` */
+  riddle?: boolean;
 }) {
   // Nur ein Bild oder Vorher-Nachher, keine Aufgabe: eigenes Badge, solange es online ist
   const postOnly = (photo || beforeAfter) && (status === 'open' || status === 'draft');
   const { label, tint } = postOnly
-    ? { label: beforeAfter ? 'Me-Challenge' : challenge?.riddle ? 'Rätsel' : textOnly ? 'Nur Text' : 'Nur ein Bild', tint: postTint() }
+    ? { label: beforeAfter ? 'Me-Challenge' : riddle || challenge?.riddle ? 'Rätsel' : textOnly ? 'Nur Text' : 'Nur ein Bild', tint: postTint() }
     : statusStyles[status];
   const look = badgeLook(tint);
   const { users } = useStore();

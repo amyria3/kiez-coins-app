@@ -19,7 +19,7 @@ import { ShowcaseGroupRow } from './ShowcaseGroupRow';
 import { nothingToSave } from '../Nudge';
 import { useComposeContent, type ComposeContent } from './compose';
 import { RiddleFields, RiddleReward } from './RiddleFields';
-import { emptyRiddle, riddleInput, riddleProblem, type RiddleDraft } from '../../data/riddle';
+import { emptyRiddle, rewardOf, riddleInput, riddleProblem, type RiddleDraft } from '../../data/riddle';
 import { themed, color, text } from '../../theme/tokens';
 
 const uriOf = (photo?: ImageSource) =>
@@ -85,9 +85,9 @@ export function usePublicComposeForm(
   const isChallenge = type !== 'photo';
   const riddle = riddleMode ? { ...riddleState, on: true } : emptyRiddle();
   const riddleParam = riddleInput(riddle) ? { raetsel: JSON.stringify(riddleInput(riddle)) } : {};
-  // Belohnung ohne Bild: der Text auf einem Blatt, wie ein Textpost
-  const rewardPages = [text.trim()];
-  const missingReward = riddleMode && !photo && !text.trim();
+  // Belohnung: Blatt mit Schrift und Stickern oder Bild mit Stickern und Text darunter (Daria, 12.12.2026)
+  const reward = rewardOf(riddle, photo, text);
+  const missingReward = riddleMode && reward.missing;
   const [showErrors, setShowErrors] = useState(false);
   const [busy, setBusy] = useState(false);
   const missingPhoto = !photo;
@@ -95,7 +95,7 @@ export function usePublicComposeForm(
   // Nur Bild: Titel freiwillig (Daria, 06.11.2026)
   const missingTitle = isChallenge && !title.trim();
   const hasContent = riddleMode
-    ? !!riddle.question.trim() || !!riddle.answer.trim() || !!photo || !!text.trim()
+    ? !!riddle.question.trim() || !!riddle.answer.trim() || !!riddle.questionPhoto || !reward.missing
     : textOnly
       ? !!title.trim() || !missingText
       : !!photo || extras.length > 0 || !!title.trim() || !!text.trim();
@@ -113,7 +113,10 @@ export function usePublicComposeForm(
           from: 'feed',
           type: 'photo',
           title: '',
-          ...(photo ? { text, photo: uriOf(photo) ?? '' } : { seiten: JSON.stringify(rewardPages), schrift: 'inter' }),
+          ...(reward.kind === 'photo'
+            ? { text, photo: uriOf(photo) ?? '' }
+            : { seiten: JSON.stringify(reward.pages), schrift: reward.sheetFont }),
+          ...(reward.stickers ? { sticker: JSON.stringify(reward.stickers) } : {}),
           ...audienceParam,
           ...riddleParam,
         },
@@ -162,9 +165,9 @@ export function usePublicComposeForm(
       await saveDraft(
         undefined,
         riddleMode
-          ? photo
-            ? { type: 'photo', title: '', text, location: '', photo, private: false, riddle: riddleInput(riddle), ...(veryPrivate ? { veryPrivate } : {}) }
-            : { type: 'photo', title: '', text: '', location: '', pages: rewardPages, sheetFont: 'inter', private: false, riddle: riddleInput(riddle), ...(veryPrivate ? { veryPrivate } : {}) }
+          ? reward.kind === 'photo'
+            ? { type: 'photo', title: '', text, location: '', photo, stickers: reward.stickers, private: false, riddle: riddleInput(riddle), ...(veryPrivate ? { veryPrivate } : {}) }
+            : { type: 'photo', title: '', text: '', location: '', pages: reward.pages, sheetFont: reward.sheetFont, stickers: reward.stickers, private: false, riddle: riddleInput(riddle), ...(veryPrivate ? { veryPrivate } : {}) }
           : textOnly
           ? { type: 'photo', title, text: '', location: '', pages, sheetFont, private: isPrivate, riddle: riddleInput(riddle), ...(veryPrivate ? { veryPrivate } : {}) }
           : { type, title, text, location: '', photo, extras: extraPhotos.map((e) => ({ photo: e.photo })), private: isPrivate, photoText: withPhotoText, stickers: withStickers, riddle: riddleInput(riddle), ...(veryPrivate ? { veryPrivate } : {}) },
@@ -181,7 +184,7 @@ export function usePublicComposeForm(
     <>
       <Text style={styles.hint}>Zuerst sieht man nur Deine Frage. Wer die richtige Lösung in die Kommentare schreibt, bekommt Deine Belohnung.</Text>
       <RiddleFields value={riddle} onChange={setRiddle} showErrors={showErrors} />
-      <RiddleReward photo={photo} onPhotoChange={setPhoto} text={text} onTextChange={setText} showErrors={showErrors} />
+      <RiddleReward value={riddle} onChange={setRiddle} photo={photo} onPhotoChange={setPhoto} text={text} onTextChange={setText} showErrors={showErrors} />
       <VeryPrivateSwitch value={veryPrivate} onChange={setVeryPrivate} />
       {/* Kein Weiterposten: Draußen gäbe es nur die Frage, ohne Weg zur Lösung */}
       {veryPrivate ? null : <ShowcaseGroupRow />}

@@ -23,6 +23,7 @@ import { IconButton } from './IconButton';
 import { t } from '../data/texts';
 import { PhotoTextOverlay } from './PhotoText';
 import { StickerOverlay } from './sticker/StickerLayer';
+import type { PlacedSticker } from '../data/stickerPlacement';
 import { PostMeta, postPlace } from './PostMeta';
 import { SheetPager, isTextPost } from './TextSheets';
 import { PostPressArea } from './feed/PostPressArea';
@@ -84,7 +85,7 @@ function KiezPost({
   // Gelöst bleibt das Blatt; die Belohnung antwortet als Krabbe unter dem Lösungsfeld (Daria, 12.12.2026)
   const riddleSheet = challenge.riddle && challenge.status !== 'draft' ? challenge.riddle : undefined;
   const lockedRiddle = riddleSheet && !riddleSheet.open ? riddleSheet : undefined;
-  const textPages = riddleSheet ? [riddleSheet.question] : isTextPost(challenge) ? challenge.pages : undefined;
+  const textPages = riddleSheet && !riddleSheet.image ? [riddleSheet.question] : isTextPost(challenge) ? challenge.pages : undefined;
   // Bild: Zeitstempel statt Restzeit, denn ein Bild läuft nicht ab (Daria, 30.10.2026)
   const isPhoto = challenge.type === 'photo';
   // Bild mit Foto: #InDiesemMoment steht unten links auf dem Foto, unter den Knöpfen nur der eigene Text (Daria, 2026-11-09)
@@ -263,8 +264,9 @@ function KiezPost({
         <TextCard
           pages={textPages}
           title={riddleSheet ? challenge.title.trim() || t('Rätsel') : challenge.title}
-          fontKey={riddleSheet ? undefined : challenge.sheetFont}
+          fontKey={riddleSheet ? riddleSheet.font : challenge.sheetFont}
           series={riddleSheet ? undefined : challenge.series}
+          stickers={riddleSheet ? riddleSheet.stickers : challenge.stickers}
           onPress={tap}
         />
       ) : after ? (
@@ -359,11 +361,19 @@ function KiezPost({
       )}
       </GalleryFrame>
       {postMeta}
+      {riddleSheet?.image ? (
+        // Rätsel mit Bild: die Frage ganz, vor dem Lösungsfeld; ohne sie lässt sich nicht raten (Daria, 12.12.2026)
+        <Pressable onPress={onPress} style={[styles.textBlock, framed && styles.textFlush, inCard && styles.textBelowCard]}>
+          <Text noTranslate style={styles.body}>
+            {riddleSheet.question}
+          </Text>
+        </Pressable>
+      ) : null}
       {lockedRiddle ? <RiddleAnswer challengeId={challenge.id} style={[styles.textBlock, framed && styles.textFlush]} /> : null}
       {riddleSheet?.reward ? (
         <RiddleRewardComment reward={riddleSheet.reward} authorId={challenge.authorId} style={[styles.textBlock, framed && styles.textFlush]} />
       ) : null}
-      {body && !textPages ? (
+      {body && !textPages && !riddleSheet?.image ? (
         <Pressable onPress={onPress} style={[styles.textBlock, framed && styles.textFlush, inCard && styles.textBelowCard]}>
           {challenge.type === 'individual' ? (
             // We-Challenge: #vorher und #nachher zusammen höchstens drei Zeilen (Daria, 2026-11-09)
@@ -400,6 +410,7 @@ function TextCard({
   onPress,
   square,
   series,
+  stickers,
 }: {
   pages: string[];
   title?: string;
@@ -408,6 +419,8 @@ function TextCard({
   square?: boolean;
   /** Teil eines langen Textes (data/textParts.ts) */
   series?: TextSeries;
+  /** Sticker auf dem ersten Blatt, z. B. auf dem Rätselblatt (Daria, 12.12.2026) */
+  stickers?: PlacedSticker[];
 }) {
   const [w, setW] = useState(0);
   const framed = useGalleryFramed();
@@ -422,7 +435,7 @@ function TextCard({
         accessibilityLabel={t('{title} öffnen', { title: title?.trim() || t('Text') })}
         style={({ pressed }) => [square || framed ? null : styles.textCard, pressed && styles.pressed]}
       >
-        {w ? <SheetPager pages={pages} title={title} width={w} fontKey={fontKey} paper={paper} series={series} /> : null}
+        {w ? <SheetPager pages={pages} title={title} width={w} fontKey={fontKey} paper={paper} series={series} stickers={stickers} /> : null}
       </Pressable>
     </View>
   );
