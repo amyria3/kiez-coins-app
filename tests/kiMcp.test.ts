@@ -3,10 +3,13 @@ import { test } from 'node:test';
 
 import {
   authenticateHeader,
+  coordsFromNominatim,
   handleRpc,
   normalizeGuess,
   parseAudience,
+  parseAfterInput,
   parseChallengeInput,
+  parseEditInput,
   parseCrosspostInput,
   parseListCount,
   parseImageInput,
@@ -19,6 +22,7 @@ import {
   postAudience,
   postKind,
   postPreview,
+  riddleStats,
   splitParts,
   safeImageUrl,
   protectedResource,
@@ -58,6 +62,8 @@ test('tools/list liefert die Werkzeuge, lesende mit readOnlyHint', async () => {
     'create_challenge',
     'list_posts',
     'publish_draft',
+    'edit_post',
+    'add_after',
     'crosspost_post',
     'delete_crosspost',
     'delete_post',
@@ -388,3 +394,36 @@ test('list_posts: Art und Publikum in den Worten der App', () => {
 });
 
 const isError = (v: unknown) => !!v && typeof v === 'object' && 'error' in v;
+
+test('Ort: Punkt aus Nominatim, auf rund 100 m gerundet', () => {
+  assert.deepEqual(coordsFromNominatim([{ lat: '52.49871', lon: '13.42456' }]), { lat: 52.499, lng: 13.425 });
+  assert.equal(coordsFromNominatim([]), null);
+  assert.equal(coordsFromNominatim({}), null);
+  assert.equal(coordsFromNominatim([{ lat: 'x', lon: '1' }]), null);
+  assert.equal(coordsFromNominatim([{ lat: '95', lon: '1' }]), null);
+});
+
+test('edit_post: nur Geändertes, Schrift nur mit Blättern, Publikum ohne Gruppe', () => {
+  assert.ok('error' in parseEditInput({ post_id: UUID_A }));
+  assert.ok('error' in parseEditInput({ post_id: UUID_A, coins: 3, titel: 'x' }));
+  assert.ok('error' in parseEditInput({ post_id: UUID_A, gestaltung: { schrift: 'rubik' } }));
+  assert.ok('error' in parseEditInput({ post_id: UUID_A, publikum: 'gruppe' }));
+  assert.ok('error' in parseEditInput({ post_id: UUID_A, ort: '  ' }));
+  assert.ok('error' in parseEditInput({ post_id: UUID_A, blaetter: Array.from({ length: 11 }, () => 'x') }));
+  const e = parseEditInput({ post_id: UUID_A, titel: 'Neu' });
+  assert.ok(!('error' in e) && e.title === 'Neu' && e.body === null && e.pages === null && e.audience === null);
+  const p = parseEditInput({ post_id: UUID_A, text: 'Blatt', gestaltung: {} });
+  assert.ok(!('error' in p) && p.pages?.[0] === 'Blatt' && p.sheetFont === 'inter');
+});
+
+test('add_after: Bild oder Text, Text höchstens 240', () => {
+  assert.ok('error' in parseAfterInput({ post_id: UUID_A }));
+  assert.ok('error' in parseAfterInput({ post_id: UUID_A, text: 'x'.repeat(241) }));
+  const a = parseAfterInput({ post_id: UUID_A, text: 'Sauber!' });
+  assert.ok(!('error' in a) && a.text === 'Sauber!' && a.image === null);
+});
+
+test('Rätsel: gelöst und falsche Versuche aus den Kommentaren', () => {
+  assert.deepEqual(riddleStats([{ riddle_solved: true }, { riddle_solved: false }, { riddle_solved: null }]), { geloest: 1, versuche: 2 });
+  assert.deepEqual(riddleStats([]), { geloest: 0, versuche: 0 });
+});
