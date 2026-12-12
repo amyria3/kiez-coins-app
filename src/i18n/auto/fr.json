@@ -669,6 +669,7 @@
   "Du bekommst eine Nachricht, sobald {name} bestätigt hat.": "Tu recevras un message dès que {name} aura confirmé.",
   "Du bekommst eine Nachricht, sobald {name} bestätigt hat. Danach sieht {name} Dein PayPal und zahlt Dir die {bountyAmount} direkt.": "Tu recevras un message dès que {name} aura confirmé. Ensuite, {name} vérifiera ton compte PayPal et te versera directement le montant indiqué par {bountyAmount}.",
   "Du bekommst eine Nachricht, sobald {name} bestätigt hat. Danach sieht {name} Deine IBAN und zahlt Dir die {bountyAmount} direkt.": "Tu recevras un message dès que {name} aura confirmé. Ensuite, {name} verra ton IBAN et te versera directement le montant indiqué par {bountyAmount}.",
+  "Du bist Mitglied, aber die Gruppe lässt sich gerade nicht laden. Das liegt bei uns, nicht an Dir.": "Tu es membre, mais le groupe ne se charge pas pour le moment. Le problème vient de nous, pas de toi.",
   "Du bist der Gruppe „{name}“ beigetreten.": "Tu as rejoint le groupe « {name} ».",
   "Du bist im Team": "Tu fais partie de l'équipe",
   "Du bist in die Gruppe „{name}“ eingeladen, aber sie ist voll. Mehr als 13 Mitglieder geht nicht. Sobald jemand austritt, klappt der Link.": "Tu es invité à rejoindre le groupe « {name} », mais il est complet. Il ne peut pas y avoir plus de 13 membres. Dès que quelqu'un quittera le groupe, le lien fonctionnera.",
