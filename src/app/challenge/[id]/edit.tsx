@@ -109,6 +109,15 @@ function EditChallengeForm() {
   const deleted = own && challenge?.status === 'deleted';
   const editable = own && (challenge?.status === 'open' || deleted);
 
+  // Ein veröffentlichtes Rätsel nicht: Speichern schriebe Frage und Belohnung in den sichtbaren Post zurück
+  if (challenge?.riddle && challenge.status !== 'draft') {
+    return (
+      <SubScreen title="Bearbeiten" navigation="close" onLeadingPress={goBack}>
+        <Text style={styles.secondary}>Ein Rätsel lässt sich nach dem Posten nicht mehr bearbeiten.</Text>
+      </SubScreen>
+    );
+  }
+
   if (!challenge || !editable) {
     return (
       <SubScreen title="Bearbeiten" navigation="close" onLeadingPress={goBack}>

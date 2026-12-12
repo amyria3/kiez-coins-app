@@ -690,7 +690,8 @@ function ChallengeCard({ challenge: c, assignee, onOpen, onEdit, onClose, onCopy
           <Button icon="camera" label="Nachher aufnehmen" onPress={onEdit} style={buttonStyle} />
         ) : c.status === 'closed' ? (
           <Button label="Kopie erstellen" onPress={onCopy} style={buttonStyle} />
-        ) : isOpen ? (
+        ) : isOpen && !c.riddle ? (
+          // Ein veröffentlichtes Rätsel lässt sich nicht bearbeiten, wie beim Stift im Feed (editsDirectly)
           <Button label="Bearbeiten" variant="secondary" onPress={onEdit} style={buttonStyle} />
         ) : (
           <Button label="Ansehen" variant="secondary" onPress={onOpen} style={buttonStyle} />

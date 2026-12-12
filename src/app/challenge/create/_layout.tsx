@@ -126,7 +126,7 @@ function copyOf(c: Challenge): Draft {
 
 /** Hat die Person schon etwas eingegeben? Dann lohnt sich ein Entwurf. */
 export const hasContent = (d: Draft) =>
-  !!d.photo || d.extras.length > 0 || !!d.title.trim() || !!d.text.trim() || !!d.pages?.some((p) => p.trim());
+  !!d.photo || d.extras.length > 0 || !!d.title.trim() || !!d.text.trim() || !!d.pages?.some((p) => p.trim()) || !!d.riddle?.question.trim();
 
 /** Speichert den Entwurf und schließt den Flow. */
 export function useSaveDraft() {
