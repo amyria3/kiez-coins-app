@@ -670,6 +670,7 @@
   "Du bekommst eine Nachricht, sobald {name} bestätigt hat.": "Ты получишь уведомление, как только {name} подтвердит.",
   "Du bekommst eine Nachricht, sobald {name} bestätigt hat. Danach sieht {name} Dein PayPal und zahlt Dir die {bountyAmount} direkt.": "Ты получишь уведомление, как только {name} подтвердит. После этого {name} проверит твой аккаунт PayPal и сразу же перечислит тебе деньги {bountyAmount}.",
   "Du bekommst eine Nachricht, sobald {name} bestätigt hat. Danach sieht {name} Deine IBAN und zahlt Dir die {bountyAmount} direkt.": "Ты получишь уведомление, как только {name} подтвердит. После этого {name} увидит твой IBAN и сразу же перечислит тебе деньги {bountyAmount}.",
+  "Du bist Mitglied, aber die Gruppe lässt sich gerade nicht laden. Das liegt bei uns, nicht an Dir.": "Ты участник, но группа сейчас не загружается. Это наша проблема, а не твоя.",
   "Du bist der Gruppe „{name}“ beigetreten.": "Ты присоединился к группе «{name}».",
   "Du bist im Team": "Ты в команде",
   "Du bist in die Gruppe „{name}“ eingeladen, aber sie ist voll. Mehr als 13 Mitglieder geht nicht. Sobald jemand austritt, klappt der Link.": "Тебя пригласили в группу «{name}», но она уже полна. В ней не может быть больше 13 участников. Как только кто-нибудь выйдет из группы, ссылка заработает.",

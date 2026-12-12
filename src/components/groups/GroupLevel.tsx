@@ -121,6 +121,36 @@ export function GroupLevelSection({ group, isFounder }: { group: Group; isFounde
 }
 
 /**
+ * Mitglied laut Datenbank, aber die Gruppe fehlt noch in der App: neu laden, bis sie da ist. `load` kann ein Ergebnis
+ * verwerfen und später nachladen (Store, „Veraltete Ergebnisse verwerfen“), deshalb bis zu drei Versuche mit Pause.
+ * Erst danach eine Meldung: Das liegt dann bei uns (Daria, 02.12.2026: Fehler bei uns ohne „Versuche es noch mal“).
+ */
+function MemberNotLoaded() {
+  const { load, currentUserId, feedError } = useStore();
+  const [gaveUp, setGaveUp] = useState(false);
+  useEffect(() => {
+    let stop = false;
+    (async () => {
+      for (let i = 0; i < 3 && !stop; i += 1) {
+        await load(currentUserId);
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+      }
+      if (!stop) setGaveUp(true);
+    })();
+    return () => {
+      stop = true;
+    };
+  }, [load, currentUserId]);
+  if (!gaveUp) return null;
+  return (
+    <Notice
+      variant="warning"
+      message={t('Du bist Mitglied, aber die Gruppe lässt sich gerade nicht laden. Das liegt bei uns, nicht an Dir.') + (feedError ? `\n${feedError}` : '')}
+    />
+  );
+}
+
+/**
  * Gruppenseite für alle, die nicht dabei sind (Daria, 02.12.2026). Bei „Etwas exklusiver“: Name, Motto, Zahl der
  * Mitglieder und „Beitritt anfragen“. Konspirativ oder unbekannt: derselbe Satz wie bisher, ohne zu verraten, ob es
  * die Gruppe gibt.
@@ -150,11 +180,13 @@ export function GroupFromOutside({ id }: { id: string }) {
     reload();
   };
 
-  if (group === undefined) return <SubScreen title="Gruppe" navigation="back" onLeadingPress={goBack}>{null}</SubScreen>;
-  if (group?.member) {
+  // Die Datenbank sagt „Mitglied“, die App kennt die Gruppe aber noch nicht: Direkt nach dem Beitritt über den
+  // Einladungslink kann das Laden noch laufen (Daria, 12.12.2026: „Diese Gruppe gibt es nicht mehr …“ gleich nach dem
+  // Beitritt). Dann lädt die App nach, die Gruppenseite erscheint, sobald die Gruppe da ist.
+  if (group === undefined || group?.member) {
     return (
       <SubScreen title="Gruppe" navigation="back" onLeadingPress={goBack}>
-        <Notice message="Diese Gruppe gibt es nicht mehr, oder Du bist nicht mehr dabei." />
+        {group?.member ? <MemberNotLoaded /> : null}
       </SubScreen>
     );
   }

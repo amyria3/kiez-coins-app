@@ -669,6 +669,7 @@
   "Du bekommst eine Nachricht, sobald {name} bestätigt hat.": "ستتلقى رسالة بمجرد أن يقوم {name} بالتأكيد.",
   "Du bekommst eine Nachricht, sobald {name} bestätigt hat. Danach sieht {name} Dein PayPal und zahlt Dir die {bountyAmount} direkt.": "ستتلقى رسالة بمجرد أن يقوم {name} بالتأكيد. بعد ذلك، سيقوم {name} بالاطلاع على حساب PayPal الخاص بك ويدفع لك المبلغ مباشرةً عبر {bountyAmount}.",
   "Du bekommst eine Nachricht, sobald {name} bestätigt hat. Danach sieht {name} Deine IBAN und zahlt Dir die {bountyAmount} direkt.": "ستتلقى رسالة بمجرد أن يقوم {name} بالتأكيد. بعد ذلك، سيقوم {name} بالاطلاع على رقم IBAN الخاص بك ويدفع لك المبلغ مباشرةً عبر {bountyAmount}.",
+  "Du bist Mitglied, aber die Gruppe lässt sich gerade nicht laden. Das liegt bei uns, nicht an Dir.": "أنت عضو، لكن المجموعة لا تُحمَّل الآن. المشكلة عندنا، وليست عندك.",
   "Du bist der Gruppe „{name}“ beigetreten.": "لقد انضممت إلى المجموعة «{name}».",
   "Du bist im Team": "أنت جزء من الفريق",
   "Du bist in die Gruppe „{name}“ eingeladen, aber sie ist voll. Mehr als 13 Mitglieder geht nicht. Sobald jemand austritt, klappt der Link.": "لقد تمت دعوتك للانضمام إلى المجموعة «{name}»، لكنها ممتلئة. لا يمكن أن يزيد عدد الأعضاء عن 13 عضوًا. بمجرد خروج أحد الأعضاء، سيعمل الرابط.",

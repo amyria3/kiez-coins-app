@@ -669,6 +669,7 @@
   "Du bekommst eine Nachricht, sobald {name} bestätigt hat.": "תקבל הודעה ברגע ש-{name} יאשר.",
   "Du bekommst eine Nachricht, sobald {name} bestätigt hat. Danach sieht {name} Dein PayPal und zahlt Dir die {bountyAmount} direkt.": "תקבל הודעה ברגע ש{name} יאשר. לאחר מכן, {name} יראה את חשבון PayPal שלך וישלם לך את הסכום {bountyAmount} ישירות.",
   "Du bekommst eine Nachricht, sobald {name} bestätigt hat. Danach sieht {name} Deine IBAN und zahlt Dir die {bountyAmount} direkt.": "תקבל הודעה ברגע ש{name} יאשר. לאחר מכן, {name} יראה את ה-IBAN שלך ויעביר לך את הסכום {bountyAmount} ישירות.",
+  "Du bist Mitglied, aber die Gruppe lässt sich gerade nicht laden. Das liegt bei uns, nicht an Dir.": "את/ה חבר/ה, אבל הקבוצה לא נטענת כרגע. הבעיה אצלנו, לא אצלך.",
   "Du bist der Gruppe „{name}“ beigetreten.": "הצטרפת לקבוצה \"{name}\".",
   "Du bist im Team": "אתה חלק מהצוות",
   "Du bist in die Gruppe „{name}“ eingeladen, aber sie ist voll. Mehr als 13 Mitglieder geht nicht. Sobald jemand austritt, klappt der Link.": "הוזמנת לקבוצה \"{name}\", אך היא מלאה. לא ניתן להכיל יותר מ-13 חברים. ברגע שמישהו יעזוב, הקישור יעבוד.",
