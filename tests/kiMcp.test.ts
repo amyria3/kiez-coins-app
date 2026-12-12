@@ -3,23 +3,29 @@ import { test } from 'node:test';
 
 import {
   authenticateHeader,
-  flattenOnWhite,
   handleRpc,
-  imageInfo,
-  newPhotoPath,
   normalizeGuess,
-  orientPixels,
+  parseAudience,
+  parseChallengeInput,
   parseCrosspostInput,
   parseListCount,
   parseImageInput,
   parsePostInput,
+  parsePublishInput,
   parseRiddleInput,
+  parseSheetStyle,
+  parseStickers,
+  parseUncrosspostInput,
+  postAudience,
+  postKind,
   postPreview,
+  splitParts,
   safeImageUrl,
   protectedResource,
   toolText,
   TOOLS,
 } from '../supabase/functions/ki/mcp';
+import { flattenOnWhite, imageInfo, newPhotoPath, orientPixels } from '../supabase/functions/ki/bildkopf';
 
 test('initialize nennt die erfragte Version, wenn bekannt', async () => {
   const res = (await handleRpc({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { protocolVersion: '2025-06-18' } }, {})) as {
@@ -43,9 +49,25 @@ test('Benachrichtigungen bekommen keine Antwort', async () => {
 test('tools/list liefert die Werkzeuge, lesende mit readOnlyHint', async () => {
   const res = (await handleRpc({ jsonrpc: '2.0', id: 2, method: 'tools/list' }, {})) as { result: { tools: typeof TOOLS } };
   const names = res.result.tools.map((t) => t.name);
-  assert.deepEqual(names, ['list_platforms', 'create_post', 'create_riddle', 'list_posts', 'crosspost_post']);
-  const readOnly = Object.fromEntries(res.result.tools.map((t) => [t.name, t.annotations.readOnlyHint]));
-  assert.deepEqual(readOnly, { list_platforms: true, create_post: false, create_riddle: false, list_posts: true, crosspost_post: false });
+  assert.deepEqual(names, [
+    'list_platforms',
+    'list_audiences',
+    'list_stickers',
+    'create_post',
+    'create_riddle',
+    'create_challenge',
+    'list_posts',
+    'publish_draft',
+    'crosspost_post',
+    'delete_crosspost',
+    'delete_post',
+  ]);
+  const readOnly = res.result.tools.filter((t) => t.annotations.readOnlyHint).map((t) => t.name);
+  assert.deepEqual(readOnly, ['list_platforms', 'list_audiences', 'list_stickers', 'list_posts']);
+  const destructive = res.result.tools.filter((t) => 'destructiveHint' in t.annotations && t.annotations.destructiveHint).map((t) => t.name);
+  assert.deepEqual(destructive, ['delete_crosspost', 'delete_post']);
+  // Keine Coins über die Schnittstelle (Maria Arkadieff, 12.12.2026)
+  assert.ok(!JSON.stringify(res.result.tools).match(/"(coins|betrag|bounty)/i));
   // Rätsel gehen nicht weiter: kein Feld dafür
   const riddle = res.result.tools.find((t) => t.name === 'create_riddle')!;
   assert.ok(!('weiterposten' in riddle.inputSchema.properties));
@@ -103,10 +125,16 @@ test('Metadaten der Ressource zeigen auf Supabase Auth', () => {
 
 test('crosspost_post: ID auch als Link, Plattform ist Pflicht', () => {
   const id = '8aeba417-f2e5-40a9-bdda-b91d1b5041c3';
-  assert.deepEqual(parseCrosspostInput({ post_id: id, weiterposten: ['mastodon', 'mastodon'] }), { id, platforms: ['mastodon'] });
+  assert.deepEqual(parseCrosspostInput({ post_id: id, weiterposten: ['mastodon', 'mastodon'] }), { id, platforms: ['mastodon'], look: undefined });
   assert.deepEqual(parseCrosspostInput({ post_id: `https://app.kiezcoins.de/challenge/${id.toUpperCase()}?x=1`, weiterposten: ['bluesky'] }), {
     id,
     platforms: ['bluesky'],
+    look: undefined,
+  });
+  assert.deepEqual(parseCrosspostInput({ post_id: id, weiterposten: ['bluesky'], weiterposten_logo: false }), {
+    id,
+    platforms: ['bluesky'],
+    look: { frame: true, watermark: false },
   });
   assert.ok('error' in parseCrosspostInput({ post_id: 'abc', weiterposten: ['bluesky'] }));
   assert.ok('error' in parseCrosspostInput({ post_id: id, weiterposten: [] }));
@@ -135,7 +163,7 @@ test('create_post: mit Bild steht der Text unter dem Bild, höchstens 500 Zeiche
   assert.ok(!('error' in photo));
   assert.deepEqual(photo.image, { url: 'https://example.org/a.jpg' });
   assert.equal(photo.body, 'Unter dem Bild');
-  assert.equal(photo.text, '');
+  assert.deepEqual(photo.pages, []);
   const onlyPhoto = parsePostInput({ bild_base64: PNG_1PX });
   assert.ok(!('error' in onlyPhoto) && onlyPhoto.image && 'bytes' in onlyPhoto.image);
   assert.ok('error' in parsePostInput({ bild_url: 'https://example.org/a.jpg', text: 'x'.repeat(501) }));
@@ -229,7 +257,8 @@ test('create_riddle: Frage und Lösung sind Pflicht, Belohnung Bild oder Text', 
   assert.ok('error' in parseRiddleInput({ frage: 'F?', loesung: 'x' }));
   assert.ok('error' in parseRiddleInput({ frage: 'x'.repeat(301), loesung: 'x', belohnung_text: 'y' }));
   assert.ok('error' in parseRiddleInput({ frage: 'F?', loesung: 'x'.repeat(201), belohnung_text: 'y' }));
-  assert.ok('error' in parseRiddleInput({ frage: 'F?', loesung: 'x', belohnung_text: 'y'.repeat(501) }));
+  assert.ok('error' in parseRiddleInput({ frage: 'F?', loesung: 'x', belohnung_text: 'y'.repeat(2001) }));
+  assert.ok('error' in parseRiddleInput({ frage: 'F?', loesung: 'x', bild_url: 'https://example.org/a.png', belohnung_text: 'y'.repeat(501) }));
   const text = parseRiddleInput({ frage: ' Wer wohnt im Kiez? ', loesung: 'Die Krabbe', belohnung_text: 'Richtig!' });
   assert.ok(!('error' in text));
   assert.equal(text.question, 'Wer wohnt im Kiez?');
@@ -255,3 +284,107 @@ test('Rätsel: Vergleich wie riddle_normalize', () => {
 test('list_posts: Rätsel zeigen ihre Frage', () => {
   assert.equal(postPreview('', null, 'Wer bin ich?'), 'Wer bin ich?');
 });
+
+// Ausbau „Alles außer Coins“ (Maria Arkadieff, 12.12.2026)
+
+const UUID_A = '8aeba417-f2e5-40a9-bdda-b91d1b5041c3';
+const IMG = 'https://example.org/a.jpg';
+
+test('Publikum: Gruppe und Schaufenster brauchen eine ID, sehr privat nicht im Schaufenster', () => {
+  const all = ['ueberall', 'kiez', 'privat', 'gruppe', 'schaufenster'] as const;
+  assert.deepEqual(parseAudience({}, all, 'x'), { kind: 'ueberall', groupId: null, showcaseId: null, inGroup: false, veryPrivate: false });
+  assert.ok('error' in parseAudience({ publikum: 'gruppe' }, all, 'x'));
+  assert.ok('error' in parseAudience({ publikum: 'mond' }, all, 'x'));
+  assert.ok('error' in parseAudience({ publikum: 'privat' }, ['ueberall'], 'x'));
+  const g = parseAudience({ publikum: 'gruppe', gruppe_id: UUID_A, sehr_privat: true }, all, 'x');
+  assert.ok(!('error' in g) && g.groupId === UUID_A && g.veryPrivate);
+  assert.ok('error' in parseAudience({ publikum: 'schaufenster', schaufenster_id: UUID_A, sehr_privat: true }, all, 'x'));
+});
+
+test('create_post: Weiterposten nur aus Überall, Kiez und Schaufenster', () => {
+  assert.ok('error' in parsePostInput({ text: 'x', publikum: 'privat', weiterposten: ['bluesky'] }));
+  assert.ok('error' in parsePostInput({ text: 'x', publikum: 'gruppe', gruppe_id: UUID_A, weiterposten: ['bluesky'] }));
+  assert.ok('error' in parsePostInput({ text: 'x', sehr_privat: true, weiterposten: ['bluesky'] }));
+  assert.ok(!('error' in parsePostInput({ text: 'x', publikum: 'kiez', weiterposten: ['bluesky'] })));
+});
+
+test('create_post: Schaufenster braucht ein Bild, Entwürfe nur in Überall, Kiez und Privat', () => {
+  assert.ok('error' in parsePostInput({ text: 'x', publikum: 'schaufenster', schaufenster_id: UUID_A }));
+  assert.ok(!('error' in parsePostInput({ bild_url: IMG, publikum: 'schaufenster', schaufenster_id: UUID_A })));
+  assert.ok('error' in parsePostInput({ bild_url: IMG, publikum: 'schaufenster', schaufenster_id: UUID_A, weitere_bilder: [{ bild_url: IMG }] }));
+  assert.ok('error' in parsePostInput({ text: 'x', publikum: 'gruppe', gruppe_id: UUID_A, entwurf: true }));
+});
+
+test('create_post: Blätter mit Schrift, lange Texte werden Teile zu je 10 Blättern', () => {
+  const p = parsePostInput({ blaetter: ['a', ' b '], gestaltung: { schrift: 'rubik', groesse: 1.1, ausrichtung: 'mittig' } });
+  assert.ok(!('error' in p));
+  assert.deepEqual(p.pages, ['a', ' b']); // wie cleanPages: nur am Ende gekürzt
+  assert.equal(p.sheetFont, 'rubik|1.10|center');
+  const long = parsePostInput({ blaetter: Array.from({ length: 23 }, (_, i) => `B${i}`) });
+  assert.ok(!('error' in long));
+  assert.deepEqual(splitParts(long.pages).map((x) => x.length), [10, 10, 3]);
+  assert.ok('error' in parsePostInput({ blaetter: Array.from({ length: 51 }, () => 'x') }));
+  assert.ok('error' in parsePostInput({ blaetter: Array.from({ length: 11 }, () => 'x'), entwurf: true }));
+  assert.ok('error' in parsePostInput({ bild_url: IMG, gestaltung: { schrift: 'rubik' } }));
+});
+
+test('Schrift: nur bekannte Schriften, Größe 0,9 bis 1,3', () => {
+  assert.equal(parseSheetStyle({}), null);
+  assert.equal(parseSheetStyle({ schrift: 'mono' }), 'mono');
+  assert.ok(isError(parseSheetStyle({ schrift: 'comic' })));
+  assert.ok(isError(parseSheetStyle({ schrift: 'mono', groesse: 2 })));
+});
+
+test('Sticker: höchstens 12, Lage zwischen 0 und 1', () => {
+  assert.equal(parseStickers(undefined), null);
+  const s = parseStickers([{ sticker: UUID_A, x: 0.5, y: 0.2 }]);
+  assert.ok(Array.isArray(s) && s[0].ref === UUID_A && s[0].r === 0);
+  assert.ok(isError(parseStickers([{ sticker: UUID_A, x: 2, y: 0 }])));
+  assert.ok(isError(parseStickers(Array.from({ length: 13 }, () => ({ sticker: UUID_A, x: 0, y: 0 })))));
+  assert.ok('error' in parsePostInput({ text: 'x', sticker: [{ sticker: UUID_A, x: 0, y: 0 }] }));
+});
+
+test('create_riddle: Bild an der Frage ohne Schrift, nicht privat', () => {
+  const base = { frage: 'F?', loesung: 'x', belohnung_text: 'y' };
+  const q = parseRiddleInput({ ...base, frage_bild: { bild_url: IMG }, frage_gestaltung: { sticker: [{ sticker: UUID_A, x: 0.1, y: 0.1 }] } });
+  assert.ok(!('error' in q) && q.questionImage && q.questionStickers?.length === 1);
+  assert.ok('error' in parseRiddleInput({ ...base, frage_bild: { bild_url: IMG }, frage_gestaltung: { schrift: 'rubik' } }));
+  assert.ok('error' in parseRiddleInput({ ...base, publikum: 'privat' }));
+  assert.ok('error' in parseRiddleInput({ ...base, publikum: 'gruppe', gruppe_id: UUID_A, entwurf: true }));
+  assert.ok('error' in parseRiddleInput({ ...base, bild_url: IMG, belohnung_gestaltung: { schrift: 'rubik' } }));
+});
+
+test('create_challenge: keine Coins, Kiez braucht Bild, Gruppe Edensteine', () => {
+  assert.ok('error' in parseChallengeInput({ art: 'we', titel: 'T', bild_url: IMG, coins: 5 }));
+  assert.ok('error' in parseChallengeInput({ art: 'we', titel: 'T' }));
+  assert.ok('error' in parseChallengeInput({ art: 'we', titel: 'T', publikum: 'gruppe', gruppe_id: UUID_A }));
+  assert.ok('error' in parseChallengeInput({ art: 'we', titel: 'T', bild_url: IMG, publikum: 'privat' }));
+  assert.ok('error' in parseChallengeInput({ art: 'we', titel: 'T', bild_url: IMG, frist_tage: 5 }));
+  const we = parseChallengeInput({ art: 'we', titel: 'T', bild_url: IMG, edensteine: 3, personen: 4, beitreten: 'anfrage' });
+  assert.ok(!('error' in we) && we.kind === 'we' && we.joinMode === 'approval' && we.days === 7 && we.edensteine === 3);
+  const g = parseChallengeInput({ art: 'we', titel: 'T', publikum: 'gruppe', gruppe_id: UUID_A, edensteine: 2 });
+  assert.ok(!('error' in g));
+  const me = parseChallengeInput({ art: 'me', titel: 'Vorher', text: 'so sah es aus', publikum: 'privat' });
+  assert.ok(!('error' in me) && me.kind === 'me');
+  assert.ok('error' in parseChallengeInput({ art: 'me', titel: 'T', edensteine: 2 }));
+  assert.ok('error' in parseChallengeInput({ art: 'me', titel: 'T', text: 'x'.repeat(241) }));
+});
+
+test('publish_draft und delete_crosspost: ID, Frist, Plattformen', () => {
+  assert.deepEqual(parsePublishInput({ post_id: UUID_A }), { id: UUID_A, days: null, platforms: [], look: undefined });
+  assert.ok('error' in parsePublishInput({ post_id: UUID_A, frist_tage: 2 }));
+  assert.deepEqual(parseUncrosspostInput({ post_id: UUID_A }), { id: UUID_A, platforms: null });
+  assert.deepEqual(parseUncrosspostInput({ post_id: UUID_A, plattformen: ['bluesky'] }), { id: UUID_A, platforms: ['bluesky'] });
+});
+
+test('list_posts: Art und Publikum in den Worten der App', () => {
+  assert.equal(postKind({ type: 'photo', riddle_question: 'F?' }), 'rätsel');
+  assert.equal(postKind({ type: 'before_after' }), 'me-challenge');
+  assert.equal(postKind({ type: 'individual' }), 'we-challenge');
+  assert.equal(postKind({ type: 'photo', pages: ['a'] }), 'text');
+  assert.equal(postKind({ type: 'photo', image_path: 'u/x.jpg' }), 'bild');
+  assert.equal(postAudience({ local_only: true }), 'kiez');
+  assert.equal(postAudience({ group_id: UUID_A, very_private: true }), 'gruppe, sehr privat');
+});
+
+const isError = (v: unknown) => !!v && typeof v === 'object' && 'error' in v;
