@@ -658,7 +658,34 @@ export const IMAGE_MAX_EDGE = 2048;
 /** Mehr Pixel dekodiert die Function nicht (Speicher) */
 export const IMAGE_MAX_PIXELS = 40_000_000;
 
-export type ImageInput = { url: string } | { bytes: Uint8Array };
+/**
+ * `post`: Foto aus einem eigenen Post (auch Entwurf) übernehmen, `nr` 1 = erstes Bild (Maria Arkadieff, 12.12.2026,
+ * Fehlerbericht): Base64 muss die KI Zeichen für Zeichen in den Aufruf schreiben und verschreibt sich bei langen Bildern.
+ * So lädt sie das Foto in der App hoch, und die KI verweist nur noch darauf.
+ */
+export type ImageInput = { url: string } | { bytes: Uint8Array } | { post: string; nr: number };
+
+/** Erkannter Dateityp aus den ersten Bytes, für Fehlermeldungen */
+export function sniffImageType(bytes: Uint8Array): string {
+  if (bytes[0] === 0xff && bytes[1] === 0xd8) return 'JPEG';
+  if (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) return 'PNG';
+  if (bytes[0] === 0x47 && bytes[1] === 0x49 && bytes[2] === 0x46) return 'GIF';
+  if (bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[8] === 0x57 && bytes[9] === 0x45) return 'WebP';
+  return 'unbekannt';
+}
+
+/** Fehlt das Ende eines JPEG (FF D9) oder PNG (IEND)? Dann ist das Base64 abgeschnitten. */
+export function looksTruncated(bytes: Uint8Array): boolean {
+  const n = bytes.length;
+  const type = sniffImageType(bytes);
+  if (type === 'JPEG') {
+    // Nach FF D9 dürfen ein paar Füllbytes folgen
+    for (let i = n - 2; i >= Math.max(0, n - 32); i--) if (bytes[i] === 0xff && bytes[i + 1] === 0xd9) return false;
+    return true;
+  }
+  if (type === 'PNG') return !(n >= 8 && bytes[n - 8] === 0x49 && bytes[n - 7] === 0x45 && bytes[n - 6] === 0x4e && bytes[n - 5] === 0x44);
+  return false;
+}
 
 /**
  * Nur öffentliche https-Adressen: keine IP-Adressen, kein localhost und keine internen Namen, damit die Function nichts
@@ -678,22 +705,55 @@ export function safeImageUrl(value: string): URL | null {
   return url;
 }
 
-/** Liest bild_url oder bild_base64. `null`: kein Bild. */
+/** Liest bild_aus_post, bild_url oder bild_base64. `null`: kein Bild. */
 export function parseImageInput(args: Record<string, unknown>): ImageInput | null | { error: string } {
   const url = str(args.bild_url);
   const b64 = str(args.bild_base64);
-  if (url && b64) return { error: 'Gib das Bild entweder als bild_url oder als bild_base64 an, nicht beides.' };
+  const fromPost = str(args.bild_aus_post);
+  if ([url, b64, fromPost].filter(Boolean).length > 1) {
+    return { error: 'Gib das Bild nur auf einem Weg an: bild_aus_post, bild_url oder bild_base64.' };
+  }
+  if (fromPost) {
+    const id = parsePostId(fromPost);
+    if (isErr(id)) return { error: 'bild_aus_post braucht die ID eines eigenen Posts aus list_posts.' };
+    const nr = args.bild_nr === undefined ? 1 : Number(args.bild_nr);
+    if (!Number.isInteger(nr) || nr < 1 || nr > 20) return { error: 'bild_nr ist die Nummer des Bildes im Post, ab 1.' };
+    return { post: id, nr };
+  }
   if (url) return safeImageUrl(url) ? { url } : { error: 'Die Bildadresse muss eine öffentliche https-Adresse sein.' };
   if (!b64) return null;
-  const clean = b64.replace(/^data:[^,]*;base64,/i, '').replace(/\s+/g, '');
+  // Auch URL-sicheres Base64 (- und _) und fehlendes = am Ende
+  const clean = b64.replace(/^data:[^,]*;base64,/i, '').replace(/\s+/g, '').replace(/-/g, '+').replace(/_/g, '/');
   if (clean.length > Math.ceil(IMAGE_MAX_BYTES / 3) * 4) return { error: 'Das Bild ist größer als 10 MB.' };
+  const bad = clean.replace(/=+$/, '').search(/[^A-Za-z0-9+/]/);
+  const tail = clean.replace(/=+$/, '').length % 4;
+  if (bad >= 0 || tail === 1) {
+    const where = bad >= 0
+      ? `ungültiges Zeichen „${clean[bad]}“ an Stelle ${bad + 1}`
+      : 'die Länge geht nicht auf (ein Zeichen zu viel oder zu wenig)';
+    return {
+      error:
+        `bild_base64 ist kein gültiges Base64: ${clean.length} Zeichen angekommen, ${where}. ` +
+        'Lange Bilder verschreiben sich beim Abschreiben leicht: besser das Foto in der App als Entwurf hochladen und mit bild_aus_post verweisen.',
+    };
+  }
   let bytes: Uint8Array;
   try {
     bytes = Uint8Array.from(atob(clean), (c) => c.charCodeAt(0));
   } catch {
-    return { error: 'bild_base64 ist kein gültiges Base64.' };
+    return { error: `bild_base64 ist kein gültiges Base64 (${clean.length} Zeichen angekommen).` };
   }
   return bytes.length ? { bytes } : { error: 'bild_base64 ist leer.' };
+}
+
+/** Meldung, wenn ein Bild sich nicht dekodieren lässt: Größe, Typ, abgeschnitten? */
+export function unreadableImageMessage(bytes: Uint8Array): string {
+  const type = sniffImageType(bytes);
+  const cut = looksTruncated(bytes) ? ', das Ende fehlt (abgeschnitten)' : ', vermutlich unterwegs verfälscht';
+  return (
+    `Das Bild ließ sich nicht lesen (${bytes.length} Bytes, erkannt: ${type}${type === 'JPEG' || type === 'PNG' ? cut : ''}). ` +
+    'Bei bild_base64 besser das Foto in der App als Entwurf hochladen und mit bild_aus_post verweisen.'
+  );
 }
 
 /**
@@ -727,12 +787,22 @@ const BILD_URL = {
 };
 const BILD_BASE64 = {
   type: 'string',
-  description: 'Bild als Base64, auch als data:-URL. JPEG oder PNG, höchstens 10 MB. Nicht zusammen mit bild_url.',
+  description:
+    'Bild als Base64, auch als data:-URL. JPEG oder PNG, höchstens 10 MB. Nur für kleine Bilder: lange Zeichenketten ' +
+    'verschreiben sich beim Abschreiben, dann lieber bild_aus_post. Nicht zusammen mit bild_url.',
 };
+const BILD_AUS_POST = {
+  type: 'string',
+  description:
+    'Zuverlässigster Weg: ID eines eigenen Posts mit Foto (auch eines Entwurfs, siehe list_posts, Feld bilder). Das Foto wird ' +
+    'kopiert, der Post bleibt unverändert. Die Person lädt das Foto dafür in der App hoch und speichert den Post als Entwurf. ' +
+    'Nicht zusammen mit bild_url oder bild_base64.',
+};
+const BILD_NR = { type: 'integer', minimum: 1, description: 'Welches Bild des Posts aus bild_aus_post, ab 1. Standard 1.' };
 const BILD = (description: string) => ({
   type: 'object',
   description,
-  properties: { bild_url: BILD_URL, bild_base64: BILD_BASE64 },
+  properties: { bild_aus_post: BILD_AUS_POST, bild_nr: BILD_NR, bild_url: BILD_URL, bild_base64: BILD_BASE64 },
   additionalProperties: false,
 });
 
@@ -846,6 +916,8 @@ export const TOOLS = [
         },
         blaetter: BLAETTER(MAX_SHEETS),
         gestaltung: { type: 'object', description: 'Nur Text-Posts: Schrift der Blätter.', properties: SCHRIFT, additionalProperties: false },
+        bild_aus_post: BILD_AUS_POST,
+        bild_nr: BILD_NR,
         bild_url: BILD_URL,
         bild_base64: BILD_BASE64,
         weitere_bilder: { type: 'array', maxItems: 2, items: BILD('Weiteres Bild.'), description: 'Bis zu 2 weitere Bilder, nicht im Schaufenster.' },
@@ -907,6 +979,8 @@ export const TOOLS = [
           maxItems: RIDDLE_ANSWERS_MAX - 1,
           description: 'Weitere richtige Antworten, etwa andere Schreibweisen oder Satzstellungen. Freiwillig.',
         },
+        bild_aus_post: { ...BILD_AUS_POST, description: `Bild der Belohnung. ${BILD_AUS_POST.description}` },
+        bild_nr: BILD_NR,
         bild_url: { ...BILD_URL, description: `Bild der Belohnung. ${BILD_URL.description}` },
         bild_base64: { ...BILD_BASE64, description: `Bild der Belohnung. ${BILD_BASE64.description}` },
         belohnung_text: {
@@ -943,6 +1017,8 @@ export const TOOLS = [
         publikum: { ...PUBLIKUM.publikum, description: 'we: ueberall, kiez, gruppe. me: ueberall, kiez, privat, gruppe.' },
         titel: { type: 'string', description: 'Titel, Pflicht, höchstens 60 Zeichen.' },
         text: { type: 'string', description: 'we: Beschreibung, höchstens 500 Zeichen. me: Text zum Vorher, höchstens 240.' },
+        bild_aus_post: BILD_AUS_POST,
+        bild_nr: BILD_NR,
         bild_url: BILD_URL,
         bild_base64: BILD_BASE64,
         edensteine: { type: 'integer', minimum: 1, maximum: 10, description: 'Nur we. In Gruppen Pflicht, im Kiez freiwillig.' },
@@ -1024,6 +1100,8 @@ export const TOOLS = [
       type: 'object',
       properties: {
         post_id: POST_ID,
+        bild_aus_post: BILD_AUS_POST,
+        bild_nr: BILD_NR,
         bild_url: BILD_URL,
         bild_base64: BILD_BASE64,
         text: { type: 'string', description: `Text zum Nachher, höchstens ${ME_TEXT_MAX} Zeichen.` },
@@ -1081,7 +1159,8 @@ export const INSTRUCTIONS =
   'KiezCoins ist eine Nachbarschafts-App. Dieser Server legt im Namen der angemeldeten Person Posts, Rätsel und ' +
   'Challenges an (ohne Coins), bearbeitet sie, veröffentlicht Entwürfe, postet weiter und löscht. Frag vor jedem Anlegen, wohin es geht ' +
   'und ob es sofort erscheinen soll, und zeig Text und Bild vorher. Frag vor dem Weiterposten, wohin, und vor jedem ' +
-  'Löschen ausdrücklich.';
+  'Löschen ausdrücklich. Bilder am besten mit bild_aus_post: Die Person lädt das Foto in der App als Entwurf hoch, ' +
+  'Du verweist auf diesen Post. Base64 nur für kleine Bilder.';
 
 /** Antwort eines Werkzeugs als Text, optional mit Daten */
 export const toolText = (text: string, data?: Record<string, unknown>, isError = false): ToolResult => ({

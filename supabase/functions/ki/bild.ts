@@ -3,7 +3,7 @@
 import { Image } from 'https://deno.land/x/imagescript@1.3.0/mod.ts';
 
 import { flattenOnWhite, imageInfo, orientPixels } from './bildkopf.ts';
-import { IMAGE_MAX_BYTES, IMAGE_MAX_EDGE, IMAGE_MAX_PIXELS, safeImageUrl, type ImageInput } from './mcp.ts';
+import { IMAGE_MAX_BYTES, IMAGE_MAX_EDGE, IMAGE_MAX_PIXELS, safeImageUrl, sniffImageType, unreadableImageMessage } from './mcp.ts';
 
 /** Fehler mit einer Meldung für die Person; die KI gibt sie weiter */
 export class ImageError extends Error {}
@@ -61,10 +61,10 @@ async function download(start: string): Promise<Uint8Array> {
 async function toJpeg(bytes: Uint8Array): Promise<Uint8Array> {
   if (bytes.length > IMAGE_MAX_BYTES) throw new ImageError('Das Bild ist größer als 10 MB.');
   const info = imageInfo(bytes);
-  if (!info) throw new ImageError('Das Bild muss ein JPEG oder PNG sein.');
+  if (!info) throw new ImageError(`Das Bild muss ein JPEG oder PNG sein (erkannt: ${sniffImageType(bytes)}, ${bytes.length} Bytes).`);
   if (info.width * info.height > IMAGE_MAX_PIXELS) throw new ImageError('Das Bild hat zu viele Pixel (höchstens 40 Megapixel).');
   const decoded = await Image.decode(bytes).catch(() => {
-    throw new ImageError('Das Bild ließ sich nicht lesen.');
+    throw new ImageError(unreadableImageMessage(bytes));
   });
   if (!(decoded instanceof Image)) throw new ImageError('Das Bild muss ein JPEG oder PNG sein.');
   let img = decoded;
@@ -84,6 +84,6 @@ async function toJpeg(bytes: Uint8Array): Promise<Uint8Array> {
 }
 
 /** Bild aus der Eingabe holen und als JPEG für den Speicher fertig machen */
-export async function prepareImage(input: ImageInput): Promise<Uint8Array> {
+export async function prepareImage(input: { url: string } | { bytes: Uint8Array }): Promise<Uint8Array> {
   return toJpeg('url' in input ? await download(input.url) : input.bytes);
 }

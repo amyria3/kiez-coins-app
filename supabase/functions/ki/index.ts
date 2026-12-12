@@ -114,8 +114,32 @@ async function hasColumn(ctx: Ctx, column: string) {
 }
 
 /** Bild laden, als JPEG in den eigenen Ordner legen (öffentlich oder mit `p_` privat) und den Pfad zurückgeben */
+/**
+ * Foto aus einem eigenen Post holen (bild_aus_post, Maria Arkadieff 12.12.2026). Nur eigene Posts (author_id), gelesen mit
+ * dem Zugang der Person: Die Rechteprüfung der Datenbank und des Speichers bleibt maßgeblich, es entsteht kein Weg zu fremden Fotos.
+ */
+async function postImageBytes(ctx: Ctx, image: { post: string; nr: number }): Promise<Uint8Array> {
+  const { data, error } = await ctx.db
+    .from('challenges')
+    .select('image_path, extra_image_paths, status')
+    .eq('id', image.post)
+    .eq('author_id', ctx.userId)
+    .maybeSingle();
+  if (error) return fail(error.message);
+  const row = data as { image_path: string | null; extra_image_paths: string[] | null; status: string } | null;
+  if (!row || row.status === 'deleted') return fail('bild_aus_post: Diesen Post gibt es nicht unter Deinen Posts.');
+  const paths = [row.image_path, ...(row.extra_image_paths ?? [])].filter((p): p is string => !!p);
+  if (!paths.length) return fail('bild_aus_post: Dieser Post hat kein Foto.');
+  const path = paths[image.nr - 1];
+  if (!path) return fail(`bild_aus_post: Der Post hat nur ${paths.length} ${paths.length === 1 ? 'Bild' : 'Bilder'}.`);
+  const bucket = path.split('/')[1]?.startsWith('p_') ? 'photos-private' : 'photos';
+  const { data: blob, error: loadError } = await ctx.db.storage.from(bucket).download(path);
+  if (loadError || !blob) return fail('bild_aus_post: Das Foto ließ sich nicht laden.');
+  return new Uint8Array(await blob.arrayBuffer());
+}
+
 async function uploadImage(ctx: Ctx, image: ImageInput, isPrivate: boolean, uploaded: string[]): Promise<string> {
-  const bytes = await prepareImage(image);
+  const bytes = await prepareImage('post' in image ? { bytes: await postImageBytes(ctx, image) } : image);
   const path = newPhotoPath(ctx.userId, isPrivate);
   const bucket = isPrivate ? 'photos-private' : 'photos';
   const { error } = await ctx.db.storage.from(bucket).upload(path, bytes, { contentType: 'image/jpeg', upsert: false });
@@ -441,7 +465,7 @@ function tools(ctx: Ctx): Record<string, ToolHandler> {
     list_posts: async (args) => {
       const { data, error } = await db
         .from('challenges')
-        .select('id, type, title, body, pages, image_path, riddle_question, status, visibility, local_only, group_id, showcase_id, very_private, created_at')
+        .select('id, type, title, body, pages, image_path, extra_image_paths, riddle_question, status, visibility, local_only, group_id, showcase_id, very_private, created_at')
         .eq('author_id', userId)
         .neq('status', 'deleted')
         .order('created_at', { ascending: false })
@@ -454,6 +478,7 @@ function tools(ctx: Ctx): Record<string, ToolHandler> {
         body: string | null;
         pages: unknown;
         image_path: string | null;
+        extra_image_paths: string[] | null;
         riddle_question: string | null;
         status: string;
         visibility: string | null;
@@ -484,12 +509,15 @@ function tools(ctx: Ctx): Record<string, ToolHandler> {
         text: postPreview(r.body, r.pages, r.riddle_question),
         status: r.status,
         angelegt: r.created_at,
+        // Für bild_aus_post: wie viele Bilder der Post hat
+        bilder: (r.image_path ? 1 : 0) + (r.extra_image_paths?.length ?? 0),
         weitergepostet: done.filter((d) => d.challenge_id === r.id && d.status === 'ok').map((d) => ({ plattform: d.platform, url: d.url })),
         ...(r.riddle_question ? { raetsel: riddleStats(comments.filter((c) => c.challenge_id === r.id)) } : {}),
       }));
       const lines = posts.map(
         (p) =>
           `${p.id} · ${p.angelegt.slice(0, 10)} · ${p.art} · ${p.publikum} · ${p.status} · ${p.titel || p.text || '(ohne Text)'}` +
+          (p.bilder ? ` · ${p.bilder} ${p.bilder === 1 ? 'Bild' : 'Bilder'}` : '') +
           (p.raetsel ? ` · gelöst von ${p.raetsel.geloest}, falsche Versuche ${p.raetsel.versuche}` : '') +
           (p.weitergepostet.length ? ` · weitergepostet: ${p.weitergepostet.map((w) => w.plattform).join(', ')}` : ''),
       );
