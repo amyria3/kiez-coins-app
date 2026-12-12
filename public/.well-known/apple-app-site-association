@@ -1,0 +1,13 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["K53Y3P779Z.de.kiezcoins.app"],
+        "components": [
+          { "/": "/groups/join", "comment": "Einladung in eine Gruppe (QR-Code, Link)" },
+          { "/": "/friends/invite", "comment": "Freundschaftseinladung (Instant-Verbindung)" }
+        ]
+      }
+    ]
+  }
+}
