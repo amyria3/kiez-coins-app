@@ -24,7 +24,9 @@ const reply = (body: unknown, status = 200) =>
 
 /** Spalten, die auf ein Foto zeigen. Kommt eine neue dazu, gehört sie hierher, sonst löscht die Funktion ihre Fotos. */
 const REFERENCES: { table: string; columns: string[]; arrays?: string[] }[] = [
-  { table: 'challenges', columns: ['image_path', 'image_before_path', 'image_after_path', 'report_photo_path'], arrays: ['extra_image_paths'] },
+  // riddle_question_image_path: Bild an der Frage eines Rätsels (Migration 20261212000100). Vor der Migration scheitert
+  // die Abfrage, dann löscht die Funktion nichts.
+  { table: 'challenges', columns: ['image_path', 'image_before_path', 'image_after_path', 'report_photo_path', 'riddle_question_image_path'], arrays: ['extra_image_paths'] },
   { table: 'comments', columns: ['image_path'] },
   { table: 'profiles', columns: ['avatar_path'] },
   { table: 'showcases', columns: ['logo_path', 'cover_path'] },

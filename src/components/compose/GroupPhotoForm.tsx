@@ -78,7 +78,7 @@ export function useGroupPhotoForm(
   const missingReward = riddleMode && reward.missing;
   const missingPhoto = riddleMode ? missingReward : textOnly ? !pagesText(pages) : !photo;
   const hasContent = riddleMode
-    ? !!riddle.question.trim() || !!riddle.answer.trim() || !reward.missing
+    ? !!riddle.question.trim() || !!riddle.answer.trim() || !!riddle.questionPhoto || !reward.missing
     : textOnly
       ? !!title.trim() || !!pagesText(pages)
       : !!photo || extras.length > 0 || !!title.trim() || !!body.trim();

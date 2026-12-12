@@ -79,6 +79,7 @@ export const challengePhotoPaths = (row: Partial<ChallengeRow>) => [
   row.image_after_path,
   row.report_photo_path,
   ...(row.extra_image_paths ?? []),
+  row.riddle_question_image_path,
   ...(row.comments ?? []).map((c) => c.image_path),
   // Logo eines konspirativen Schaufensters liegt privat (isPrivateShowcasePhoto)
   row.showcase?.logo_path,

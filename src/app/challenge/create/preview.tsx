@@ -71,6 +71,8 @@ export default function CreatePreview() {
   const isText = isPhoto && !!draft.pages?.length;
   // Rätsel: Vorschau wie der Post für die Autor:in (Frage auf dem Blatt, Belohnung als Kommentar der Krabbe)
   const riddle = isPhoto ? draft.riddle : undefined;
+  // Bild an der Frage (Daria, 12.12.2026): Die Vorschau zeigt es wie ein Bild, die Frage darunter
+  const riddleImage = riddle?.image?.photo;
   const riddleReward: RiddleReward | undefined = riddle
     ? isText
       ? { pages: draft.pages, sheetFont: draft.sheetFont, stickers: draft.stickers }
@@ -275,23 +277,24 @@ export default function CreatePreview() {
       <SafeAreaInsetsContext.Provider value={NO_INSETS}>
       <HeroScreen
         hero={
-          riddle ? (
+          riddle && !riddleImage ? (
             // Rätsel: Alle sehen zuerst das Blatt mit der Frage; die Belohnung steht darunter wie im Post (Daria, 12.12.2026)
             <TextHero pages={[riddle.question]} title={t('Rätsel')} fontKey={riddle.font} stickers={riddle.stickers} />
           ) : isText ? (
             <TextHero pages={draft.pages!} title={draft.title} fontKey={draft.sheetFont} stickers={draft.stickers} />
           ) : undefined
         }
-        image={riddle ? undefined : draft.photo}
+        image={riddle ? riddleImage : draft.photo}
         moreImages={riddle ? [] : draft.extras.map((e) => e.photo)}
         imageLabel={draft.title.trim() || t('Foto')}
         photoText={isPhoto && !riddle ? draft.photoText : undefined}
-        stickers={isPhoto && !isText && !riddle ? draft.stickers : undefined}
+        stickers={riddle ? (riddleImage ? riddle.stickers : undefined) : isPhoto && !isText ? draft.stickers : undefined}
         // Kein Zurück-Pfeil im Foto: Zurück geht über „Bearbeiten“, oben steht nur der Kater (Daria, 30.10.2026)
         summary={summary}
       >
         {/* Hashtags wie im Feed: Bild mit #InDiesemMoment (auch ohne Text), We-Challenge mit #vorher (Daria, 31.10.2026) */}
         {/* Rätsel: kein Text und kein #InDiesemMoment unter dem Blatt, die Belohnung kommt als Kommentar der Krabbe (Daria, 12.12.2026) */}
+        {riddle && riddleImage ? <Text style={styles.description}>{riddle.question}</Text> : null}
         {riddleReward ? <RiddleRewardComment reward={riddleReward} authorId={user?.id ?? ''} style={styles.riddleReward} /> : null}
         {riddle ? null : (isPhoto && !isText) || draft.text.trim() ? (
           <Text style={styles.description}>

@@ -7,6 +7,7 @@
 // tests/riddle.test.ts.
 
 import type { PlacedSticker } from './stickerPlacement';
+import type { ImageSource } from './types';
 
 /**
  * Eingaben im Formular. `on`: Rätsel ist gewählt. Seit 12.12.2026 gestaltbar (Daria: „Sowohl den Rätselpost als auch
@@ -19,8 +20,16 @@ export type RiddleDraft = {
   question: string;
   answer: string;
   variants: string[];
+  /** Frage auf dem Blatt (Standard) oder mit Bild, Text darunter (Daria, 12.12.2026, „Ja, Bild an der Frage“) */
+  questionKind?: RewardKind;
+  /** Bild an der Frage: neu gewählt (`questionPhoto`) oder schon im Entwurf gespeichert (`questionImagePath`) */
+  questionPhoto?: ImageSource;
+  questionImagePath?: string;
+  /** Das gespeicherte Bild, wie es geladen wurde: Ist `questionPhoto` noch dasselbe, bleibt der Pfad */
+  questionPhotoSaved?: ImageSource;
   /** Schrift des Rätselblatts im Format von `sheet_font` */
   font?: string;
+  /** Auf dem Blatt oder dem Bild der Frage */
   stickers?: PlacedSticker[];
   reward?: RewardKind;
   rewardPages?: string[];
@@ -54,8 +63,9 @@ export function normalizeGuess(value: string): string {
 }
 
 /** Was fehlt, damit das Rätsel gepostet werden kann */
-export function riddleProblem(d: RiddleDraft): 'question' | 'answer' | undefined {
+export function riddleProblem(d: RiddleDraft): 'questionPhoto' | 'question' | 'answer' | undefined {
   if (!d.on) return undefined;
+  if (d.questionKind === 'photo' && !d.questionPhoto) return 'questionPhoto';
   if (!d.question.trim()) return 'question';
   if (!normalizeGuess(d.answer)) return 'answer';
   return undefined;
@@ -67,7 +77,7 @@ export function riddleProblem(d: RiddleDraft): 'question' | 'answer' | undefined
  */
 export function riddleInput(
   d: RiddleDraft,
-): { question: string; answers: string[]; font?: string; stickers?: PlacedSticker[] } | undefined {
+): { question: string; answers: string[]; font?: string; stickers?: PlacedSticker[]; image?: { photo?: ImageSource; path?: string } | null } | undefined {
   if (!d.on) return undefined;
   const seen = new Set<string>();
   const answers: string[] = [];
@@ -80,8 +90,13 @@ export function riddleInput(
   return {
     question: d.question.trim(),
     answers: answers.slice(0, RIDDLE_ANSWERS_MAX),
-    ...(d.font && d.font !== 'inter' ? { font: d.font } : {}),
+    ...(d.font && d.font !== 'inter' && d.questionKind !== 'photo' ? { font: d.font } : {}),
     ...(d.stickers?.length ? { stickers: d.stickers } : {}),
+    ...(d.questionKind === 'photo' && d.questionPhoto
+      ? { image: d.questionImagePath && d.questionPhoto === d.questionPhotoSaved ? { path: d.questionImagePath } : { photo: d.questionPhoto } }
+      : d.questionImagePath
+        ? { image: null }
+        : {}),
   };
 }
 
@@ -93,7 +108,14 @@ export function variantCoveredBy(d: RiddleDraft, index: number): boolean {
 }
 
 /** Aus einem gespeicherten Entwurf zurück ins Formular */
-export function riddleDraftOf(riddle?: { question: string; answers?: string[]; font?: string; stickers?: PlacedSticker[] }): RiddleDraft {
+export function riddleDraftOf(riddle?: {
+  question: string;
+  answers?: string[];
+  font?: string;
+  stickers?: PlacedSticker[];
+  image?: ImageSource;
+  imagePath?: string;
+}): RiddleDraft {
   if (!riddle) return emptyRiddle();
   const [answer = '', ...variants] = riddle.answers ?? [];
   return {
@@ -103,6 +125,9 @@ export function riddleDraftOf(riddle?: { question: string; answers?: string[]; f
     variants,
     ...(riddle.font ? { font: riddle.font } : {}),
     ...(riddle.stickers?.length ? { stickers: riddle.stickers } : {}),
+    ...(riddle.imagePath
+      ? { questionKind: 'photo' as const, questionImagePath: riddle.imagePath, questionPhoto: riddle.image, questionPhotoSaved: riddle.image }
+      : {}),
   };
 }
 

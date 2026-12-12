@@ -108,6 +108,8 @@ export type ChallengeRow = {
   /** Gestaltung des Rätselblatts (Migration 20261212000100): Schrift wie `sheet_font`, Sticker wie `stickers` */
   riddle_question_font?: string | null;
   riddle_question_stickers?: unknown;
+  /** Bild an der Frage, privater Speicher (Migration 20261212000100) */
+  riddle_question_image_path?: string | null;
   /** Von der App gesetzt (withRiddles): Inhalt des Rätsels ist geladen */
   riddle_solved?: boolean;
   image_before_path: string | null;

@@ -227,6 +227,9 @@ export type Challenge = {
     /** Gestaltung des Rätselblatts (Daria, 12.12.2026): Schrift wie `sheetFont`, Sticker wie auf einem Foto */
     font?: string;
     stickers?: PlacedSticker[];
+    /** Bild an der Frage statt des Blatts (Daria, 12.12.2026); die Sticker kleben dann darauf */
+    image?: ImageSource;
+    imagePath?: string;
     reward?: RiddleReward;
   };
   /** Markierung, wenn der Post aus einer Erinnerung entstand, z. B. „joggen gehen 2/4“ (Migration 20261110000100) */

@@ -183,7 +183,7 @@ export default function ChallengeDetail() {
   const lockedRiddle = riddleSheet && !riddleSheet.open ? riddleSheet : undefined;
   const riddleReward = riddleSheet?.reward;
   const mySolvedId = riddleReward ? challenge.comments.find((c) => c.riddleSolved && c.authorId === currentUserId)?.id : undefined;
-  const textPages = riddleSheet ? [riddleSheet.question] : isTextPost(challenge) ? challenge.pages : undefined;
+  const textPages = riddleSheet && !riddleSheet.image ? [riddleSheet.question] : isTextPost(challenge) ? challenge.pages : undefined;
 
   const giveBack = () =>
     multi
@@ -718,7 +718,7 @@ export default function ChallengeDetail() {
       slideIn
       image={image}
       hero={
-        riddleSheet ? (
+        riddleSheet && !riddleSheet.image ? (
           <TextHero pages={[riddleSheet.question]} title={challenge.title.trim() || t('Rätsel')} fontKey={riddleSheet.font} stickers={riddleSheet.stickers} />
         ) : textPages ? (
           <TextHero pages={textPages} title={challenge.title} fontKey={challenge.sheetFont} series={challenge.series} stickers={challenge.stickers} />

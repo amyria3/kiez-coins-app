@@ -95,7 +95,7 @@ export function usePublicComposeForm(
   // Nur Bild: Titel freiwillig (Daria, 06.11.2026)
   const missingTitle = isChallenge && !title.trim();
   const hasContent = riddleMode
-    ? !!riddle.question.trim() || !!riddle.answer.trim() || !reward.missing
+    ? !!riddle.question.trim() || !!riddle.answer.trim() || !!riddle.questionPhoto || !reward.missing
     : textOnly
       ? !!title.trim() || !missingText
       : !!photo || extras.length > 0 || !!title.trim() || !!text.trim();

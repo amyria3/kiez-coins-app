@@ -147,6 +147,8 @@ export function toChallenge(
           open: !!row.riddle_solved || row.status === 'draft',
           answers: row.riddle_answers?.length ? row.riddle_answers : undefined,
           font: row.riddle_question_font ?? undefined,
+          image: photoUrl(row.riddle_question_image_path),
+          imagePath: row.riddle_question_image_path ?? undefined,
           stickers: (() => {
             const list = parseStickers(row.riddle_question_stickers);
             return list.length ? list : undefined;
@@ -212,14 +214,17 @@ function withRiddleReward(row: ChallengeRow, c: Challenge): Challenge {
         text: c.text?.trim() || undefined,
       }
     : undefined;
+  // Mit Bild an der Frage zeigt jede Ansicht den Post wie ein Bild: das Foto mit den Stickern der Frage, die Frage als
+  // Text darunter (Daria, 12.12.2026). Ohne Bild steht die Frage auf ihrem Blatt.
+  const question = c.riddle.image;
   return {
     ...c,
-    text: '',
-    image: undefined,
+    text: question ? c.riddle.question : '',
+    image: question,
     imagePath: undefined,
     extraImages: [],
     photoText: undefined,
-    stickers: undefined,
+    stickers: question ? c.riddle.stickers : undefined,
     pages: undefined,
     sheetFont: undefined,
     riddle: { ...c.riddle, reward },

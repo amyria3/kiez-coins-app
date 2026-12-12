@@ -43,25 +43,59 @@ export function RiddleFields({
     onChange((d) => ({ ...d, variants: d.variants.map((v, i) => (i === index ? next : v)) }));
   const removeVariant = (index: number) => onChange((d) => ({ ...d, variants: d.variants.filter((_, i) => i !== index) }));
   const questionStickers = useStickerTool(value.stickers, (stickers) => set({ stickers }));
+  const questionKind = value.questionKind ?? 'text';
   return (
     <>
-      {/* Die Frage auf ihrem Blatt, wie später im Feed: Schrift, Größe, Ausrichtung und Sticker (Daria, 12.12.2026) */}
-      <SheetEditor
-        title=""
-        onTitleChange={() => undefined}
-        fixedTitle={t('Rätsel')}
-        pages={[value.question]}
-        onPagesChange={(pages) => set({ question: pages.join('').slice(0, RIDDLE_QUESTION_MAX) })}
-        placeholder="Was soll man erraten?"
-        fontKey={value.font ?? 'inter'}
-        onFontChange={(font) => set({ font })}
-        maxSheets={1}
-        maxLength={RIDDLE_QUESTION_MAX}
-        onSticker={questionStickers.onSticker}
-        stickerLayer={questionStickers.layer}
-      />
-      {questionStickers.chooser}
-      {problem === 'question' ? <Text style={styles.error}>Gib eine Frage ein.</Text> : null}
+      {/* Die Frage auf ihrem Blatt, wie später im Feed: Schrift, Größe, Ausrichtung und Sticker; oder mit Bild und der
+          Frage darunter (Daria, 12.12.2026). Wahl wie bei der Belohnung. */}
+      <FieldGroup label="Frage">
+        <ChipGroup>
+          <Chip label="Text" selected={questionKind === 'text'} onPress={() => set({ questionKind: 'text' })} />
+          <Chip label="Bild" selected={questionKind === 'photo'} onPress={() => set({ questionKind: 'photo' })} />
+        </ChipGroup>
+        {questionKind === 'text' ? (
+          <>
+            <SheetEditor
+              title=""
+              onTitleChange={() => undefined}
+              fixedTitle={t('Rätsel')}
+              pages={[value.question]}
+              onPagesChange={(pages) => set({ question: pages.join('').slice(0, RIDDLE_QUESTION_MAX) })}
+              placeholder="Was soll man erraten?"
+              fontKey={value.font ?? 'inter'}
+              onFontChange={(font) => set({ font })}
+              maxSheets={1}
+              maxLength={RIDDLE_QUESTION_MAX}
+              onSticker={questionStickers.onSticker}
+              stickerLayer={questionStickers.layer}
+            />
+            {problem === 'question' ? <Text style={styles.error}>Gib eine Frage ein.</Text> : null}
+          </>
+        ) : (
+          <>
+            {/* Das Bild sehen alle, die den Post sehen; nur die Belohnung bleibt bis zur Lösung verborgen */}
+            <PhotoPicker
+              photo={value.questionPhoto}
+              error={problem === 'questionPhoto'}
+              hint={problem === 'questionPhoto' ? 'Füge ein Bild zur Frage hinzu.' : 'Bild zur Frage, für alle sichtbar'}
+              onChange={(questionPhoto) => set({ questionPhoto })}
+              overlay={questionStickers.layer}
+              onSticker={questionStickers.onSticker}
+            />
+            <TextField
+              label="Frage unter dem Bild"
+              placeholder="Was soll man erraten?"
+              value={value.question}
+              onChangeText={(question) => set({ question })}
+              maxLength={RIDDLE_QUESTION_MAX}
+              multiline
+              required
+              error={problem === 'question' ? t('Gib eine Frage ein.') : undefined}
+            />
+          </>
+        )}
+        {questionStickers.chooser}
+      </FieldGroup>
       <TextField
         label="Lösung"
         placeholder="Ein Wort oder ein kurzer Satz"

@@ -98,7 +98,17 @@ function fromChallenge(c: Challenge): Draft {
     hadStickers: !!c.stickers?.length,
     pages: c.pages,
     sheetFont: c.sheetFont,
-    ...(c.riddle ? { riddle: { question: c.riddle.question, answers: c.riddle.answers ?? [], font: c.riddle.font, stickers: c.riddle.stickers } } : {}),
+    ...(c.riddle
+      ? {
+          riddle: {
+            question: c.riddle.question,
+            answers: c.riddle.answers ?? [],
+            font: c.riddle.font,
+            stickers: c.riddle.stickers,
+            ...(c.riddle.imagePath ? { image: { path: c.riddle.imagePath, photo: c.riddle.image } } : {}),
+          },
+        }
+      : {}),
   };
 }
 
@@ -250,6 +260,11 @@ function CreateFlow() {
               answers: parsed.answers.map(String),
               ...(typeof parsed.font === 'string' ? { font: parsed.font } : {}),
               ...(questionStickers.length ? { stickers: questionStickers } : {}),
+              ...(parsed.image && typeof parsed.image === 'object'
+                ? { image: { photo: parsed.image.photo, ...(typeof parsed.image.path === 'string' ? { path: parsed.image.path } : {}) } }
+                : parsed.image === null
+                  ? { image: null }
+                  : {}),
             }
           : undefined;
     } catch {

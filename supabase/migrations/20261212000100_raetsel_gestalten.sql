@@ -3,7 +3,10 @@
 --
 -- Zwei Ebenen, zwei Orte:
 --   - Das Rätselblatt (Frage) ist öffentlich: Schrift in `challenges.riddle_question_font` (Format wie `sheet_font`),
---     Sticker in `challenges.riddle_question_stickers` (Format wie `stickers`, dieselbe Prüfung).
+--     Sticker in `challenges.riddle_question_stickers` (Format wie `stickers`, dieselbe Prüfung). Statt des Blatts
+--     kann die Frage ein Bild haben (Maria Arkadieff, 12.12.2026, Karte „Ja, Bild an der Frage“):
+--     `challenges.riddle_question_image_path`, im privaten Speicher wie alles am Rätsel; lesen darf es, wer den Post
+--     sehen darf (`can_read_private_photo`). Die Sticker der Frage kleben dann auf dem Bild.
 --   - Die Belohnung (Blatt oder Foto) ist privat. Ihre Sticker stehen im Entwurf wie bei jedem Post in
 --     `challenges.stickers` und ziehen beim Veröffentlichen mit dem übrigen Inhalt nach `riddles.stickers` um. Danach
 --     lesen sie nur Autor:in und Lösende (Regel auf `riddles`), und nur sie bekommen die Sticker-Dateien.
@@ -13,6 +16,7 @@
 -- 1. Spalten
 alter table public.challenges add column if not exists riddle_question_font text;
 alter table public.challenges add column if not exists riddle_question_stickers jsonb;
+alter table public.challenges add column if not exists riddle_question_image_path text;
 alter table public.riddles add column if not exists stickers jsonb;
 
 alter table public.challenges drop constraint if exists challenges_riddle_question_font_check;
@@ -35,7 +39,7 @@ create index if not exists challenges_riddle_question_stickers_idx on public.cha
 create index if not exists riddles_stickers_idx on public.riddles using gin (stickers jsonb_path_ops)
   where stickers is not null;
 
-grant update (riddle_question_font, riddle_question_stickers) on public.challenges to authenticated;
+grant update (riddle_question_font, riddle_question_stickers, riddle_question_image_path) on public.challenges to authenticated;
 
 -- 2. Schon veröffentlichte Rätsel: Sticker der Belohnung umziehen, bevor die Bedingung sie verbietet
 -- Veröffentlichte Rätsel haben ihre Zeile in `riddles` schon (publish_challenge); nur die Sticker fehlen dort noch.
@@ -49,7 +53,8 @@ update public.challenges
 
 alter table public.challenges drop constraint if exists challenges_riddle_check;
 alter table public.challenges add constraint challenges_riddle_check check (
-  (riddle_question is null and riddle_answers is null and riddle_question_font is null and riddle_question_stickers is null)
+  (riddle_question is null and riddle_answers is null and riddle_question_font is null and riddle_question_stickers is null
+   and riddle_question_image_path is null)
   or (
     type = 'photo'
     and char_length(btrim(coalesce(riddle_question, ''))) between 1 and 300
@@ -120,6 +125,30 @@ as $$
 $$;
 revoke all on function public.can_read_sticker(text) from public, anon;
 grant execute on function public.can_read_sticker(text) to authenticated;
+
+-- 4b. Private Fotos lesen (Stand 20261210000100): auch das Bild an der Frage. Security invoker wie bisher: Die Regel
+-- „Challenges lesen“ gilt mit, das Bild sieht nur, wer den Post sieht.
+create or replace function public.can_read_private_photo(p_name text)
+returns boolean
+language sql
+stable
+set search_path to ''
+as $function$
+  select exists (select 1 from public.challenges c where c.image_path = p_name)
+      or exists (select 1 from public.challenges c where c.image_after_path = p_name)
+      or exists (select 1 from public.challenges c where c.image_before_path = p_name)
+      or exists (select 1 from public.challenges c where c.report_photo_path = p_name)
+      or exists (select 1 from public.challenges c where p_name = any (c.extra_image_paths))
+      or exists (select 1 from public.challenges c where c.riddle_question_image_path = p_name)
+      or exists (select 1 from public.comments k where k.image_path = p_name)
+      or exists (select 1 from public.showcases s
+                  where p_name in (s.logo_path, s.cover_path) and public.can_see_showcase(s.id))
+      or exists (select 1 from public.showcase_events e
+                  where e.image_path = p_name and public.can_see_showcase(e.showcase_id))
+      or exists (select 1 from public.riddles r where r.image_path = p_name or p_name = any (r.extra_image_paths));
+$function$;
+revoke all on function public.can_read_private_photo(text) from public, anon;
+grant execute on function public.can_read_private_photo(text) to authenticated;
 
 -- 5. Veröffentlichen (Stand 20261210000100), dazu der Umzug der Belohnungs-Sticker
 create or replace function public.publish_challenge(p_challenge_id uuid, p_deadline timestamptz)
