@@ -56,11 +56,13 @@ export type SegmentsProps<K extends string> = {
 };
 
 /**
- * Seitliche Polsterung je Reiter (8, eng bis 4), Zuschlag für den gewählten Reiter (8, eng bis 4), Rand der Spur.
- * Wie weit sie schrumpfen, legt `fitSpacing` nach der gemessenen Zeile fest (Raumregel, 2026-12-02). Unter 4 rückt die
- * Schrift an den Rand des gezeichneten Knopfs.
+ * Seitliche Polsterung je Reiter (8), Zuschlag für den gewählten Reiter (8), Rand der Spur. Beides bleibt immer gleich,
+ * auch wenn es eng wird (Daria, 2026-12-12: „der Text muss nicht automatisch kleiner werden, die Abstände müssen nicht
+ * kleiner werden … nur der ausgewählte Button der Switch muss vollständig angezeigt werden“). Fehlt Platz, kürzt
+ * `labelCap` die nicht gewählten Reiter; der gewählte steht immer ganz da. Deshalb ist „eng“ hier dasselbe wie normal,
+ * und `fitSpacing` gibt nichts ab.
  */
-const METRICS: SegmentMetrics = { pad: space[8], tightPad: space[4], extra: space[8], tightExtra: space[4], barPad: space[4] };
+const METRICS: SegmentMetrics = { pad: space[8], tightPad: space[8], extra: space[8], tightExtra: space[8], barPad: space[4] };
 /** Spalt zwischen zwei Spuren, durch den der Knopf unter dem Papier springt */
 const TRACK_GAP = space[8];
 const BAR_PAD = METRICS.barPad;

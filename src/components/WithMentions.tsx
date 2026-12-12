@@ -31,7 +31,8 @@ export function postText(challenge: Challenge): string {
   if (challenge.type === 'individual') return weChallengeText(challenge);
   const own = challenge.text?.trim() ?? '';
   // Post nur mit Text: keine Marke, der Text steht auf den Blättern
-  if (challenge.type !== 'photo' || challenge.pages?.length) return own;
+  // Rätsel: keine Marke, das Belohnungsbild sehen nur Lösende (Daria, 12.12.2026)
+  if (challenge.type !== 'photo' || challenge.pages?.length || challenge.riddle) return own;
   return own ? `${PHOTO_TAG} ${own}` : PHOTO_TAG;
 }
 

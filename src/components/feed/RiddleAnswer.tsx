@@ -1,3 +1,4 @@
+import { Image } from 'expo-image';
 import { useRef, useState } from 'react';
 import { Platform, StyleSheet, TextInput, View } from 'react-native';
 
@@ -6,11 +7,16 @@ import { errorText } from '../../data/remote';
 import { normalizeGuess, RIDDLE_ANSWER_MAX } from '../../data/riddle';
 import { t } from '../../data/texts';
 import { useFocusColor } from '../../theme/signal';
-import { color, size, space, themed } from '../../theme/tokens';
+import { color, radius, size, space, text, themed } from '../../theme/tokens';
 import { ComposerFrame, composerInput } from '../Composer';
+import type { RiddleReward } from '../../data/types';
 import { Notice } from '../Content';
+import { PhotoTextOverlay } from '../PhotoText';
+import { StickerOverlay } from '../sticker/StickerLayer';
+import { SheetPager } from '../TextSheets';
 import { celebratePost } from '../HeartBurst';
 import { IconButton } from '../IconButton';
+import { Text } from '../T';
 
 /**
  * Eingabe der Lösung unter einem Rätsel (Daria, 10.12.2026). Dieselbe Zeile wie beim Kommentieren, mit dem Senden-Pfeil,
@@ -103,6 +109,51 @@ export function RiddleAnswer({
   );
 }
 
+/**
+ * Belohnung eines Rätsels als Kommentar der Krabbe (Daria, 2026-12-12: „Kommentar der Krabbe, der eben nur bei Dir
+ * sichtbar ist“). Der Post bleibt das Rätselblatt; die Belohnung steht in einer Blase der Krabbe: Blätter mit Schrift,
+ * oder Foto mit Stickern und Text darauf, darunter der Belohnungstext. Die Daten liefert nur `riddles` (RLS: Autor:in und
+ * Lösende), deshalb erscheint die Blase bei niemandem sonst. Ohne Erfolgsmeldung (Daria, 2026-12-12); die Zeile sagt,
+ * wer die Blase sieht, Privatheit steht dort, wo sie wirkt.
+ */
+export function RiddleRewardComment({ reward, authorId, style }: { reward: RiddleReward; authorId: string; style?: object }) {
+  const { currentUserId } = useStore();
+  const [w, setW] = useState(0);
+  const own = authorId === currentUserId;
+  // Wortlaut von Daria (2026-12-12); in Klammern darunter, wer die Nachricht sieht
+  const message = own
+    ? t('Das bekommt, wer Dein Rätsel löst. Sehen können es nur Du und alle, die es gelöst haben.')
+    : t('Yes! Du hast es richtig! Gratulation! Die anderen raten weiter.');
+  const pages = reward.pages?.length ? reward.pages : undefined;
+  return (
+    <View style={style}>
+      <Notice message={message}>
+        {own ? null : <Text style={styles.audience}>(nur Du und die Person, die das Rätsel gepostet hat, sehen diese Nachricht)</Text>}
+        <View onLayout={(e) => setW(Math.floor(e.nativeEvent.layout.width))} style={styles.reward}>
+          {pages && w ? <SheetPager pages={pages} width={w} fontKey={reward.sheetFont} /> : null}
+          {!pages && reward.image ? (
+            <View style={styles.photo}>
+              <Image source={reward.image} style={StyleSheet.absoluteFill} contentFit="cover" accessibilityLabel={t('Bild als Belohnung')} />
+              <StickerOverlay stickers={reward.stickers} />
+              <PhotoTextOverlay value={reward.photoText} />
+            </View>
+          ) : null}
+          {!pages && reward.text ? (
+            <Text noTranslate style={styles.rewardText}>
+              {reward.text}
+            </Text>
+          ) : null}
+        </View>
+      </Notice>
+    </View>
+  );
+}
+
 const styles = themed(() => StyleSheet.create({
   block: { gap: space[8] },
+  reward: { gap: space[8] },
+  // Foto im Format der Posts (4:5), Ecken wie die Blätter
+  photo: { width: '100%', aspectRatio: 4 / 5, borderRadius: radius.post, overflow: 'hidden' },
+  rewardText: { ...text.bodyDarkOnColor, color: color.system.text },
+  audience: { ...text.caption, color: color.system.text },
 }));

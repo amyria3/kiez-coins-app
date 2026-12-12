@@ -92,7 +92,7 @@ export function StatusBadge({
   // Nur ein Bild oder Vorher-Nachher, keine Aufgabe: eigenes Badge, solange es online ist
   const postOnly = (photo || beforeAfter) && (status === 'open' || status === 'draft');
   const { label, tint } = postOnly
-    ? { label: beforeAfter ? 'Me-Challenge' : textOnly ? 'Nur Text' : 'Nur ein Bild', tint: postTint() }
+    ? { label: beforeAfter ? 'Me-Challenge' : challenge?.riddle ? 'Rätsel' : textOnly ? 'Nur Text' : 'Nur ein Bild', tint: postTint() }
     : statusStyles[status];
   const look = badgeLook(tint);
   const { users } = useStore();

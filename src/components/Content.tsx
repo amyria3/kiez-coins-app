@@ -492,6 +492,7 @@ export function Notice({
   onClose,
   feed = false,
   action,
+  children,
 }: {
   message: string;
   variant?: 'info' | 'warning';
@@ -500,6 +501,8 @@ export function Notice({
   feed?: boolean;
   /** Link unter dem Text, z. B. „Im Kiez ansehen“ (Daria, 2026-11-16) */
   action?: { label: string; onPress: () => void };
+  /** Inhalt unter dem Text in derselben Blase, z. B. die Belohnung eines Rätsels (Daria, 2026-12-12) */
+  children?: ReactNode;
 }) {
   const t = useTexts();
   const sky = useMessageIn(feed);
@@ -510,6 +513,7 @@ export function Notice({
       style={[
         styles.notice,
         styles.noticeSky,
+        children ? styles.noticeFull : null,
         { backgroundColor: tone.drawn ? 'transparent' : sky.backgroundColor, transform: [{ scale: sky.scale }] },
       ]}
       accessibilityRole={variant === 'warning' ? 'alert' : undefined}
@@ -533,6 +537,11 @@ export function Notice({
           <Text accessibilityRole="link" onPress={action.onPress} style={[styles.noticeText, styles.noticeTextSky, feed && styles.noticeTextFeed, styles.noticeAction, { color: ink }]}>
             {t(action.label)}
           </Text>
+        </View>
+      ) : children ? (
+        <View style={styles.noticeWithContent}>
+          <LinkedText style={[styles.noticeText, styles.noticeTextSky, feed && styles.noticeTextFeed]} value={message} />
+          {children}
         </View>
       ) : (
         <LinkedText style={[styles.noticeText, styles.noticeTextSky, feed && styles.noticeTextFeed]} value={message} />
@@ -1058,6 +1067,9 @@ const styles = themed(() => StyleSheet.create({
   link: { textDecorationLine: 'underline' },
   noticeClose: { marginVertical: -10, marginRight: -10, marginLeft: -4 },
   noticeWithAction: { flexShrink: 1, gap: space[2] },
+  // Mit Inhalt (Belohnung) nimmt die Blase die ganze Zeile, sonst hätte das Blatt darin keine Breite
+  noticeFull: { flexGrow: 1 },
+  noticeWithContent: { flexShrink: 1, flexGrow: 1, gap: space[8] },
   noticeAction: { textDecorationLine: 'underline' },
   noticeTextSky: { ...text.bodyDarkOnColor, color: tone.skyText, flexGrow: 0, flexShrink: 1, flexBasis: 'auto' },
   /** Hinweise im Feed: helle Schrift auf Grau, daher wieder der leichte Fließtext */

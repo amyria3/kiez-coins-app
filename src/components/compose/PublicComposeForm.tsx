@@ -18,9 +18,8 @@ import { CrosspostRow } from './CrosspostRow';
 import { ShowcaseGroupRow } from './ShowcaseGroupRow';
 import { nothingToSave } from '../Nudge';
 import { useComposeContent, type ComposeContent } from './compose';
-import { RiddleSwitch } from './RiddleSwitch';
+import { RiddleFields, RiddleReward } from './RiddleFields';
 import { emptyRiddle, riddleInput, riddleProblem, type RiddleDraft } from '../../data/riddle';
-import { PAGES_PER_POST } from '../../data/textParts';
 import { themed, color, text } from '../../theme/tokens';
 
 const uriOf = (photo?: ImageSource) =>
@@ -41,6 +40,11 @@ export function usePublicComposeForm(
   textOnly = false,
   /** Aus dem Reiter „Kiez“: nur im Kiez, nicht in „Überall“. Der Reiter bestimmt das Publikum (Daria, 01.12.2026) */
   localOnly = false,
+  /**
+   * Rätsel (Daria, 12.12.2026): eigene Art im Umschalter. Frage, Lösung und Belohnung; die Belohnung ist ein Bild mit
+   * Text darunter oder, ohne Bild, ein Text auf einem Blatt.
+   */
+  riddleMode = false,
 ): { fields: ReactNode; buttons: ReactNode } {
   const router = useRouter();
   const { saveDraft } = useStore();
@@ -74,24 +78,46 @@ export function usePublicComposeForm(
   const [veryPrivate, setVeryPrivate] = useState(false);
   const veryPrivateParam = veryPrivate ? { sehrprivat: '1' } : {};
   const audienceParam = { ...veryPrivateParam, ...(localOnly && !isPrivate ? { nurkiez: '1' } : {}) };
-  // Rätsel (Daria, 10.12.2026): nur bei Bild und Text, im Blatt über dem Feed geteilt
+  // Rätsel: im Blatt über dem Feed geteilt, damit ein Wechsel zu Bild oder Text und zurück nichts verliert
   const [ownRiddle, setOwnRiddle] = useState<RiddleDraft>(emptyRiddle);
   const riddleState = shared?.riddle ?? ownRiddle;
   const setRiddle = shared?.setRiddle ?? setOwnRiddle;
   const isChallenge = type !== 'photo';
-  const riddle = isChallenge ? emptyRiddle() : riddleState;
+  const riddle = riddleMode ? { ...riddleState, on: true } : emptyRiddle();
   const riddleParam = riddleInput(riddle) ? { raetsel: JSON.stringify(riddleInput(riddle)) } : {};
+  // Belohnung ohne Bild: der Text auf einem Blatt, wie ein Textpost
+  const rewardPages = [text.trim()];
+  const missingReward = riddleMode && !photo && !text.trim();
   const [showErrors, setShowErrors] = useState(false);
   const [busy, setBusy] = useState(false);
   const missingPhoto = !photo;
   const missingText = !pagesText(pages);
   // Nur Bild: Titel freiwillig (Daria, 06.11.2026)
   const missingTitle = isChallenge && !title.trim();
-  const hasContent = textOnly ? !!title.trim() || !missingText : !!photo || extras.length > 0 || !!title.trim() || !!text.trim();
+  const hasContent = riddleMode
+    ? !!riddle.question.trim() || !!riddle.answer.trim() || !!photo || !!text.trim()
+    : textOnly
+      ? !!title.trim() || !missingText
+      : !!photo || extras.length > 0 || !!title.trim() || !!text.trim();
 
   const next = () => {
-    if (riddleProblem(riddle)) {
+    if (riddleProblem(riddle) || missingReward) {
       setShowErrors(true);
+      return;
+    }
+    if (riddleMode) {
+      // Kein Titel: Über der Frage steht „Rätsel“, und ein Titel wäre für alle sichtbar
+      router.push({
+        pathname: '/challenge/create/step-2',
+        params: {
+          from: 'feed',
+          type: 'photo',
+          title: '',
+          ...(photo ? { text, photo: uriOf(photo) ?? '' } : { seiten: JSON.stringify(rewardPages), schrift: 'inter' }),
+          ...audienceParam,
+          ...riddleParam,
+        },
+      });
       return;
     }
     if (textOnly) {
@@ -135,7 +161,11 @@ export function usePublicComposeForm(
     try {
       await saveDraft(
         undefined,
-        textOnly
+        riddleMode
+          ? photo
+            ? { type: 'photo', title: '', text, location: '', photo, private: false, riddle: riddleInput(riddle), ...(veryPrivate ? { veryPrivate } : {}) }
+            : { type: 'photo', title: '', text: '', location: '', pages: rewardPages, sheetFont: 'inter', private: false, riddle: riddleInput(riddle), ...(veryPrivate ? { veryPrivate } : {}) }
+          : textOnly
           ? { type: 'photo', title, text: '', location: '', pages, sheetFont, private: isPrivate, riddle: riddleInput(riddle), ...(veryPrivate ? { veryPrivate } : {}) }
           : { type, title, text, location: '', photo, extras: extraPhotos.map((e) => ({ photo: e.photo })), private: isPrivate, photoText: withPhotoText, stickers: withStickers, riddle: riddleInput(riddle), ...(veryPrivate ? { veryPrivate } : {}) },
       );
@@ -147,13 +177,20 @@ export function usePublicComposeForm(
     }
   };
 
-  const fields = textOnly ? (
+  const fields = riddleMode ? (
+    <>
+      <Text style={styles.hint}>Zuerst sieht man nur Deine Frage. Wer die richtige Lösung in die Kommentare schreibt, bekommt Deine Belohnung.</Text>
+      <RiddleFields value={riddle} onChange={setRiddle} showErrors={showErrors} />
+      <RiddleReward photo={photo} onPhotoChange={setPhoto} text={text} onTextChange={setText} showErrors={showErrors} />
+      <VeryPrivateSwitch value={veryPrivate} onChange={setVeryPrivate} />
+      {/* Kein Weiterposten: Draußen gäbe es nur die Frage, ohne Weg zur Lösung */}
+      {veryPrivate ? null : <ShowcaseGroupRow />}
+    </>
+  ) : textOnly ? (
     <>
       <Text style={styles.hint}>Hier ist nichts zu tun, nur Dein Text. Ist ein Blatt voll, geht es auf dem nächsten weiter.</Text>
-      {/* Ein Rätsel ist ein Post: höchstens 10 Blätter, kein Text über mehrere Posts */}
-      <SheetEditor title={title} onTitleChange={setTitle} pages={pages} onPagesChange={setPages} fontKey={sheetFont} onFontChange={setSheetFont} mentions={isPrivate ? false : undefined} {...(riddle.on ? { maxSheets: PAGES_PER_POST } : {})} />
+      <SheetEditor title={title} onTitleChange={setTitle} pages={pages} onPagesChange={setPages} fontKey={sheetFont} onFontChange={setSheetFont} mentions={isPrivate ? false : undefined} />
       {showErrors && missingText ? <Text style={styles.error}>Schreib etwas auf das Blatt.</Text> : null}
-      <RiddleSwitch value={riddle} onChange={setRiddle} showErrors={showErrors} />
       <VeryPrivateSwitch value={veryPrivate} onChange={setVeryPrivate} />
     </>
   ) : (
@@ -196,12 +233,10 @@ export function usePublicComposeForm(
       ) : (
         <TagTextField label="Dein Text" tag={PHOTO_TAG} value={text} onChangeText={setText} maxLength={500} mentions={isPrivate ? false : undefined} />
       )}
-      {isChallenge ? null : <RiddleSwitch value={riddle} onChange={setRiddle} showErrors={showErrors} />}
-      {/* Weiterposten auf andere Plattformen, nur öffentliche Posts (Daria, 05.11.2026), je Plattform abwählbar (13.11.2026).
-          Ein Rätsel geht nicht weiter: Draußen gäbe es nur die Frage, ohne Weg zur Lösung. */}
+      {/* Weiterposten auf andere Plattformen, nur öffentliche Posts (Daria, 05.11.2026), je Plattform abwählbar (13.11.2026) */}
       <VeryPrivateSwitch value={veryPrivate} onChange={setVeryPrivate} />
       {isPrivate || veryPrivate ? null : <ShowcaseGroupRow />}
-      {isPrivate || veryPrivate || riddle.on ? null : <CrosspostRow off={crosspostOff} onChange={setCrosspostOff} />}
+      {isPrivate || veryPrivate ? null : <CrosspostRow off={crosspostOff} onChange={setCrosspostOff} />}
     </>
   );
 
@@ -217,7 +252,9 @@ export function usePublicComposeForm(
         whyDisabled={() =>
           !busy &&
           nothingToSave(
-            textOnly ? 'Schreib etwas auf das Blatt, dann lässt sich der Entwurf speichern.' : 'Füge ein Foto hinzu oder gib einen Titel ein, dann lässt sich der Entwurf speichern.',
+            riddleMode
+              ? 'Schreib eine Frage oder füge eine Belohnung hinzu, dann lässt sich der Entwurf speichern.'
+              : textOnly ? 'Schreib etwas auf das Blatt, dann lässt sich der Entwurf speichern.' : 'Füge ein Foto hinzu oder gib einen Titel ein, dann lässt sich der Entwurf speichern.',
             onSaved,
           )
         }

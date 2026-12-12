@@ -387,6 +387,11 @@ export const PRIVACY_FAQ: { heading: string; items: { question: string; answer: 
         question: 'Wer sieht meine eigenen Sticker?',
         answer: 'Deine Kollektionen siehst nur Du. Klebst Du einen Sticker auf das Foto eines Posts, sehen ihn alle, die den Post sehen, und sonst niemand. Die Datei liegt im privaten Speicher, ein Link zu ihr funktioniert nur für sie.',
       },
+      {
+        // Rätsel (Daria, 2026-12-10 und 2026-12-12; Migrationen 20261210000100 und 20261210000300)
+        question: 'Wer sieht bei einem Rätsel was?',
+        answer: 'Die Frage sehen alle, die den Post sehen. Jeder Versuch ist ein öffentlicher Kommentar. Eine richtige Lösung steht dort nur als „Gelöst!“, damit niemandem das Rätsel verraten wird. Deine Belohnung, also Bild und Text, kommt als Kommentar der Krabbe unter „Gelöst!“. Diesen Kommentar sehen nur die Person, die gelöst hat, und Du. Bis dahin liegt die Belohnung auf dem Server und kommt gar nicht erst in die App.',
+      },
     ],
   },
   {

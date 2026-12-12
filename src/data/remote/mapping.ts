@@ -8,6 +8,7 @@ import type {
   Payout,
   PayoutLine,
   PayoutShare,
+  RiddleReward,
   User,
 } from '../types';
 import { parseStickers } from '../stickerPlacement';
@@ -98,7 +99,7 @@ export function toChallenge(
     userId?: string;
   },
 ): Challenge {
-  return {
+  return withRiddleReward(row, {
     id: row.id,
     type: row.type,
     title: row.title,
@@ -186,6 +187,37 @@ export function toChallenge(
     rejectionReason: row.rejection_reason ?? undefined,
     confirmedAt: row.confirmed_at ?? undefined,
     paidMarkedAt: row.paid_marked_at ?? undefined,
+  });
+}
+
+/**
+ * Veröffentlichtes Rätsel (Daria, 12.12.2026): Der Post bleibt für alle das Rätselblatt, auch nach dem Lösen. Was
+ * `withRiddles` aus `riddles` geladen hat, wandert in `riddle.reward` und erscheint als Kommentar der Krabbe.
+ */
+function withRiddleReward(row: ChallengeRow, c: Challenge): Challenge {
+  if (!c.riddle || row.status === 'draft') return c;
+  const reward: RiddleReward | undefined = c.riddle.open
+    ? {
+        image: c.image,
+        extraImages: c.extraImages?.length ? c.extraImages : undefined,
+        photoText: c.photoText,
+        stickers: c.stickers,
+        pages: c.pages,
+        sheetFont: c.sheetFont,
+        text: c.text?.trim() || undefined,
+      }
+    : undefined;
+  return {
+    ...c,
+    text: '',
+    image: undefined,
+    imagePath: undefined,
+    extraImages: [],
+    photoText: undefined,
+    stickers: undefined,
+    pages: undefined,
+    sheetFont: undefined,
+    riddle: { ...c.riddle, reward },
   };
 }
 
