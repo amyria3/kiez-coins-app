@@ -19,8 +19,21 @@
       "bundleIdentifier": "de.kiezcoins.app",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
-        "UIViewControllerBasedStatusBarAppearance": true
-      }
+        "UIViewControllerBasedStatusBarAppearance": true,
+        "CFBundleDevelopmentRegion": "de",
+        "CFBundleLocalizations": [
+          "de",
+          "en",
+          "fr",
+          "uk",
+          "ru",
+          "ar",
+          "he"
+        ]
+      },
+      "associatedDomains": [
+        "applinks:app.kiezcoins.de"
+      ]
     },
     "android": {
       "adaptiveIcon": {
@@ -32,7 +45,29 @@
       "predictiveBackGestureEnabled": false,
       "package": "de.kiezcoins.app",
       "googleServicesFile": "./google-services.json",
-      "versionCode": 1
+      "versionCode": 1,
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "https",
+              "host": "app.kiezcoins.de",
+              "pathPrefix": "/groups/join"
+            },
+            {
+              "scheme": "https",
+              "host": "app.kiezcoins.de",
+              "pathPrefix": "/friends/invite"
+            }
+          ],
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
+        }
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png",
