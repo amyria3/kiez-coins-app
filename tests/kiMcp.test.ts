@@ -3,11 +3,19 @@ import { test } from 'node:test';
 
 import {
   authenticateHeader,
+  flattenOnWhite,
   handleRpc,
+  imageInfo,
+  newPhotoPath,
+  normalizeGuess,
+  orientPixels,
   parseCrosspostInput,
   parseListCount,
+  parseImageInput,
   parsePostInput,
+  parseRiddleInput,
   postPreview,
+  safeImageUrl,
   protectedResource,
   toolText,
   TOOLS,
@@ -35,9 +43,12 @@ test('Benachrichtigungen bekommen keine Antwort', async () => {
 test('tools/list liefert die Werkzeuge, lesende mit readOnlyHint', async () => {
   const res = (await handleRpc({ jsonrpc: '2.0', id: 2, method: 'tools/list' }, {})) as { result: { tools: typeof TOOLS } };
   const names = res.result.tools.map((t) => t.name);
-  assert.deepEqual(names, ['list_platforms', 'create_post', 'list_posts', 'crosspost_post']);
+  assert.deepEqual(names, ['list_platforms', 'create_post', 'create_riddle', 'list_posts', 'crosspost_post']);
   const readOnly = Object.fromEntries(res.result.tools.map((t) => [t.name, t.annotations.readOnlyHint]));
-  assert.deepEqual(readOnly, { list_platforms: true, create_post: false, list_posts: true, crosspost_post: false });
+  assert.deepEqual(readOnly, { list_platforms: true, create_post: false, create_riddle: false, list_posts: true, crosspost_post: false });
+  // Rätsel gehen nicht weiter: kein Feld dafür
+  const riddle = res.result.tools.find((t) => t.name === 'create_riddle')!;
+  assert.ok(!('weiterposten' in riddle.inputSchema.properties));
 });
 
 test('tools/call ruft das Werkzeug, Fehler werden zu isError', async () => {
@@ -62,7 +73,7 @@ test('Unbekannte Methode und kaputte Nachricht', async () => {
   assert.equal(broken.error.code, -32600);
 });
 
-test('create_post: Text ist Pflicht, Grenzen wie in der Datenbank', () => {
+test('create_post: Text oder Bild ist Pflicht, Grenzen wie in der Datenbank', () => {
   assert.ok('error' in parsePostInput({}));
   assert.ok('error' in parsePostInput({ text: 'x', titel: 'a'.repeat(61) }));
   assert.ok('error' in parsePostInput({ text: 'x', beschreibung: 'a'.repeat(501) }));
@@ -114,4 +125,133 @@ test('list_posts: Vorschau aus Beschreibung, sonst Text-Blatt, höchstens 120 Ze
   assert.equal(postPreview('', ['  Blatt  ']), 'Blatt');
   assert.equal(postPreview(null, []), '');
   assert.ok(postPreview('', ['x'.repeat(900)]).length <= 120);
+});
+
+const PNG_1PX =
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+
+test('create_post: mit Bild steht der Text unter dem Bild, höchstens 500 Zeichen', () => {
+  const photo = parsePostInput({ bild_url: 'https://example.org/a.jpg', text: 'Unter dem Bild', weiterposten: ['bluesky'] });
+  assert.ok(!('error' in photo));
+  assert.deepEqual(photo.image, { url: 'https://example.org/a.jpg' });
+  assert.equal(photo.body, 'Unter dem Bild');
+  assert.equal(photo.text, '');
+  const onlyPhoto = parsePostInput({ bild_base64: PNG_1PX });
+  assert.ok(!('error' in onlyPhoto) && onlyPhoto.image && 'bytes' in onlyPhoto.image);
+  assert.ok('error' in parsePostInput({ bild_url: 'https://example.org/a.jpg', text: 'x'.repeat(501) }));
+  assert.ok('error' in parsePostInput({ bild_url: 'https://example.org/a.jpg', beschreibung: 'doppelt' }));
+  assert.ok('error' in parsePostInput({ bild_url: 'https://example.org/a.jpg', bild_base64: PNG_1PX }));
+});
+
+test('Bild: nur öffentliche https-Adressen', () => {
+  assert.ok(safeImageUrl('https://upload.wikimedia.org/a.png'));
+  for (const bad of [
+    'http://example.org/a.jpg',
+    'https://localhost/a.jpg',
+    'https://127.0.0.1/a.jpg',
+    'https://[::1]/a.jpg',
+    'https://2130706433/a.jpg',
+    'https://0x7f000001/a.jpg',
+    'https://intranet/a.jpg',
+    'https://db.internal/a.jpg',
+    'https://user:pw@example.org/a.jpg',
+    'https://example.org:8443/a.jpg',
+    'file:///etc/passwd',
+    'kein link',
+  ]) {
+    assert.equal(safeImageUrl(bad), null, bad);
+  }
+  assert.ok('error' in (parseImageInput({ bild_url: 'http://example.org/a.jpg' }) as object));
+  assert.equal(parseImageInput({}), null);
+});
+
+test('Bild: Base64 auch als data:-URL', () => {
+  const plain = parseImageInput({ bild_base64: PNG_1PX }) as { bytes: Uint8Array };
+  const data = parseImageInput({ bild_base64: `data:image/png;base64,${PNG_1PX}` }) as { bytes: Uint8Array };
+  assert.deepEqual(plain.bytes, data.bytes);
+  assert.equal(imageInfo(plain.bytes)?.format, 'png');
+  assert.deepEqual(imageInfo(plain.bytes), { format: 'png', width: 1, height: 1, orientation: 1 });
+  assert.ok('error' in (parseImageInput({ bild_base64: '%%%' }) as object));
+});
+
+/** Kleinstes JPEG-Gerüst: SOI, optional APP1 mit EXIF-Drehung, SOF0 mit Größe, SOS */
+function fakeJpeg(width: number, height: number, orientation?: number, little = false) {
+  const u16 = (v: number) => (little ? [v & 255, v >> 8] : [v >> 8, v & 255]);
+  const u32 = (v: number) => (little ? [v & 255, (v >> 8) & 255, (v >> 16) & 255, v >>> 24] : [v >>> 24, (v >> 16) & 255, (v >> 8) & 255, v & 255]);
+  const app1: number[] = [];
+  if (orientation) {
+    const tiff = [...(little ? [0x49, 0x49] : [0x4d, 0x4d]), ...u16(42), ...u32(8), ...u16(1), ...u16(0x0112), ...u16(3), ...u32(1), ...u16(orientation), 0, 0, ...u32(0)];
+    const payload = [...'Exif'].map((c) => c.charCodeAt(0)).concat([0, 0], tiff);
+    app1.push(0xff, 0xe1, (payload.length + 2) >> 8, (payload.length + 2) & 255, ...payload);
+  }
+  const sof = [0xff, 0xc0, 0, 11, 8, height >> 8, height & 255, width >> 8, width & 255, 1, 1, 0x11, 0];
+  return new Uint8Array([0xff, 0xd8, ...app1, ...sof, 0xff, 0xda, 0, 2, 0xff, 0xd9]);
+}
+
+test('Bild: Größe und EXIF-Drehung aus dem JPEG-Kopf', () => {
+  assert.deepEqual(imageInfo(fakeJpeg(4000, 3000)), { format: 'jpeg', width: 4000, height: 3000, orientation: 1 });
+  assert.equal(imageInfo(fakeJpeg(40, 20, 6))?.orientation, 6);
+  assert.equal(imageInfo(fakeJpeg(40, 20, 8, true))?.orientation, 8);
+  assert.equal(imageInfo(new Uint8Array([0x47, 0x49, 0x46, 0x38])), null);
+});
+
+test('Bild: Drehung nach EXIF, Ecke oben links wandert richtig', () => {
+  // 3 breit, 2 hoch: 1 2 3 / 4 5 6
+  const src = new Uint32Array([1, 2, 3, 4, 5, 6]);
+  assert.deepEqual([...orientPixels(src, 3, 2, 1).data], [1, 2, 3, 4, 5, 6]);
+  assert.deepEqual([...orientPixels(src, 3, 2, 2).data], [3, 2, 1, 6, 5, 4]);
+  assert.deepEqual([...orientPixels(src, 3, 2, 3).data], [6, 5, 4, 3, 2, 1]);
+  assert.deepEqual([...orientPixels(src, 3, 2, 4).data], [4, 5, 6, 1, 2, 3]);
+  // 90° im Uhrzeigersinn: 4 1 / 5 2 / 6 3
+  const cw = orientPixels(src, 3, 2, 6);
+  assert.deepEqual([cw.width, cw.height, ...cw.data], [2, 3, 4, 1, 5, 2, 6, 3]);
+  // 90° gegen den Uhrzeigersinn: 3 6 / 2 5 / 1 4
+  assert.deepEqual([...orientPixels(src, 3, 2, 8).data], [3, 6, 2, 5, 1, 4]);
+  assert.deepEqual([...orientPixels(src, 3, 2, 5).data], [1, 4, 2, 5, 3, 6]);
+  assert.deepEqual([...orientPixels(src, 3, 2, 7).data], [6, 3, 5, 2, 4, 1]);
+});
+
+test('Bild: Durchsicht wird Weiß', () => {
+  const px = new Uint8Array([0, 0, 0, 0, 0, 0, 0, 255, 255, 0, 0, 128]);
+  flattenOnWhite(px);
+  assert.deepEqual([...px], [255, 255, 255, 255, 0, 0, 0, 255, 255, 127, 127, 255]);
+});
+
+test('Bild: Dateiname wie in der App, privat mit p_', () => {
+  assert.match(newPhotoPath('u1', false, 5), /^u1\/5-[a-z0-9]+\.jpg$/);
+  assert.match(newPhotoPath('u1', true, 5), /^u1\/p_5-[a-z0-9]+\.jpg$/);
+});
+
+test('create_riddle: Frage und Lösung sind Pflicht, Belohnung Bild oder Text', () => {
+  assert.ok('error' in parseRiddleInput({ loesung: 'x', belohnung_text: 'y' }));
+  assert.ok('error' in parseRiddleInput({ frage: 'F?', belohnung_text: 'y' }));
+  assert.ok('error' in parseRiddleInput({ frage: 'F?', loesung: '?!', belohnung_text: 'y' }));
+  assert.ok('error' in parseRiddleInput({ frage: 'F?', loesung: 'x' }));
+  assert.ok('error' in parseRiddleInput({ frage: 'x'.repeat(301), loesung: 'x', belohnung_text: 'y' }));
+  assert.ok('error' in parseRiddleInput({ frage: 'F?', loesung: 'x'.repeat(201), belohnung_text: 'y' }));
+  assert.ok('error' in parseRiddleInput({ frage: 'F?', loesung: 'x', belohnung_text: 'y'.repeat(501) }));
+  const text = parseRiddleInput({ frage: ' Wer wohnt im Kiez? ', loesung: 'Die Krabbe', belohnung_text: 'Richtig!' });
+  assert.ok(!('error' in text));
+  assert.equal(text.question, 'Wer wohnt im Kiez?');
+  assert.equal(text.image, null);
+  assert.equal(text.draft, false);
+  const photo = parseRiddleInput({ frage: 'F?', loesung: 'x', bild_url: 'https://example.org/a.png', entwurf: true });
+  assert.ok(!('error' in photo) && photo.image && photo.draft && photo.rewardText === '');
+});
+
+test('create_riddle: Lösung zuerst, Varianten ohne Doppelte nach dem Vergleich', () => {
+  const r = parseRiddleInput({ frage: 'F?', loesung: 'Straße', varianten: ['strasse', 'STRASSE!', 'Strasze', ''], belohnung_text: 'y' });
+  assert.ok(!('error' in r));
+  assert.deepEqual(r.answers, ['Straße', 'Strasze']);
+  assert.ok('error' in parseRiddleInput({ frage: 'F?', loesung: 'a', varianten: Array.from({ length: 20 }, (_, i) => `v${i}`), belohnung_text: 'y' }));
+});
+
+test('Rätsel: Vergleich wie riddle_normalize', () => {
+  assert.equal(normalizeGuess('  Über-Straße! '), 'ueber strasse');
+  assert.equal(normalizeGuess('Café'), 'cafe');
+  assert.equal(normalizeGuess('Кот'), 'кот');
+});
+
+test('list_posts: Rätsel zeigen ihre Frage', () => {
+  assert.equal(postPreview('', null, 'Wer bin ich?'), 'Wer bin ich?');
 });

@@ -7,9 +7,9 @@
 // Alle Werkzeuge arbeiten mit dem Token der Person, die Regeln der Datenbank (RLS) gelten wie in der App.
 // Weiterposten ruft die Edge Function `weiterposten` mit demselben Token auf, wie die App.
 //
-// Werkzeuge: list_platforms, create_post (Text-Post, sofort oder als Entwurf, mit Weiterposten), list_posts und
-// crosspost_post (vorhandenen Post weiterposten, Daria, 2026-11-29). Plan für alle Werkzeuge: Documentation,
-// kiez-coins/offen/2026-11-29_offen_ki-schnittstelle.md.
+// Werkzeuge: list_platforms, create_post (Text- oder Bild-Post, sofort oder als Entwurf, mit Weiterposten), create_riddle
+// (Rätsel mit Belohnung aus Bild und/oder Text, Daria, 2026-12-12), list_posts und crosspost_post (vorhandenen Post
+// weiterposten, Daria, 2026-11-29). Plan für alle Werkzeuge: Documentation, kiez-coins/offen/2026-11-29_offen_ki-schnittstelle.md.
 //
 // Deploy ohne JWT-Prüfung, denn der erste Aufruf kommt ohne Token und braucht den 401 mit Verweis; die Function
 // prüft das Token selbst:
@@ -17,16 +17,20 @@
 // SUPABASE_URL und SUPABASE_ANON_KEY stellt Supabase selbst bereit. Keine weiteren Secrets.
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
 
+import { prepareImage } from './bild.ts';
 import {
   authenticateHeader,
+  newPhotoPath,
   handleRpc,
   parseCrosspostInput,
   parseListCount,
   parsePostInput,
+  parseRiddleInput,
   postPreview,
   POST_DAYS,
   protectedResource,
   toolText,
+  type ImageInput,
   type Platform,
   type ToolHandler,
 } from './mcp.ts';
@@ -67,6 +71,30 @@ async function crosspost(authorization: string, id: string, platforms: Platform[
   return toolText(`${intro}: ${link}\nWeiterposten:\n${lines.join('\n')}`, { id, link, crosspost: answer.results });
 }
 
+/** Bild laden, als JPEG in den eigenen Ordner legen (öffentlich oder mit `p_` privat) und den Pfad zurückgeben */
+async function uploadImage(db: SupabaseClient, userId: string, image: ImageInput, isPrivate: boolean): Promise<string> {
+  const bytes = await prepareImage(image);
+  const path = newPhotoPath(userId, isPrivate);
+  const bucket = isPrivate ? 'photos-private' : 'photos';
+  const { error } = await db.storage.from(bucket).upload(path, bytes, { contentType: 'image/jpeg', upsert: false });
+  if (error) throw new Error(`Das Bild ließ sich nicht speichern: ${error.message}`);
+  return path;
+}
+
+/** Foto wieder löschen, wenn der Post danach nicht entstand. Fehler egal: `fotos-aufraeumen` räumt Waisen täglich weg. */
+async function removeImage(db: SupabaseClient, path: string | null) {
+  if (path) await db.storage.from(path.split('/')[1]?.startsWith('p_') ? 'photos-private' : 'photos').remove([path]).catch(() => {});
+}
+
+/** Ort: Angabe oder Kiez der Person, wie in der App */
+async function placeOf(db: SupabaseClient, userId: string, given: string | null): Promise<string> {
+  if (given) return given;
+  const { data } = await db.from('profiles').select('kiez').eq('id', userId).maybeSingle();
+  return ((data as { kiez?: string | null } | null)?.kiez ?? '').trim() || 'Kiez';
+}
+
+const deadline = () => new Date(Date.now() + POST_DAYS * 24 * 60 * 60 * 1000).toISOString();
+
 function tools(db: SupabaseClient, userId: string, authorization: string): Record<string, ToolHandler> {
   return {
     list_platforms: async () => {
@@ -81,12 +109,10 @@ function tools(db: SupabaseClient, userId: string, authorization: string): Recor
     create_post: async (args) => {
       const input = parsePostInput(args);
       if ('error' in input) return toolText(input.error, undefined, true);
-      let location = input.location;
-      if (!location) {
-        const { data } = await db.from('profiles').select('kiez').eq('id', userId).maybeSingle();
-        location = ((data as { kiez?: string | null } | null)?.kiez ?? '').trim() || 'Kiez';
-      }
-      // Text-Post wie in der App: type 'photo' mit einem Blatt (Migration 20261107000100)
+      const location = await placeOf(db, userId, input.location);
+      // Öffentlicher Post im Kiez: Foto im öffentlichen Speicher, wie in der App
+      const imagePath = input.image ? await uploadImage(db, userId, input.image, false) : null;
+      // Text-Post wie in der App: type 'photo' mit einem Blatt (Migration 20261107000100); Bild-Post wie „Nur ein Bild“
       const { data, error } = await db
         .from('challenges')
         .insert({
@@ -95,30 +121,91 @@ function tools(db: SupabaseClient, userId: string, authorization: string): Recor
           title: input.title,
           body: input.body,
           location,
-          pages: [input.text],
-          deadline: new Date(Date.now() + POST_DAYS * 24 * 60 * 60 * 1000).toISOString(),
+          ...(imagePath ? { image_path: imagePath } : { pages: [input.text] }),
+          deadline: deadline(),
           ...(input.draft ? { status: 'draft' } : {}),
         })
         .select('id')
         .single();
-      if (error) throw new Error(error.message);
+      if (error) {
+        await removeImage(db, imagePath);
+        throw new Error(error.message);
+      }
       const id = (data as { id: string }).id;
       const link = postLink(id);
+      const what = imagePath ? 'Bild-Post' : 'Post';
       if (input.draft) return toolText(`Entwurf gespeichert. Veröffentlichen geht in KiezCoins: ${link}`, { id, link, draft: true });
-      if (!input.platforms.length) return toolText(`Post ist im Feed: ${link}`, { id, link });
-      return crosspost(authorization, id, input.platforms, 'Post ist im Feed');
+      if (!input.platforms.length) return toolText(`${what} ist im Feed: ${link}`, { id, link });
+      return crosspost(authorization, id, input.platforms, `${what} ist im Feed`);
+    },
+
+    create_riddle: async (args) => {
+      const input = parseRiddleInput(args);
+      if ('error' in input) return toolText(input.error, undefined, true);
+      // Freischaltung wie in der App (useFeature('raetsel')); ohne Antwort gilt der Standard „an“
+      const { data: on, error: featureError } = await db.rpc('feature_an', { p_key: 'raetsel' });
+      if (!featureError && on === false) return toolText('Rätsel sind für Dich gerade nicht freigeschaltet.', undefined, true);
+      const location = await placeOf(db, userId, input.location);
+      // Fotos eines Rätsels nie im öffentlichen Speicher (can_read_private_photo: nur Autor:in und Lösende)
+      const imagePath = input.image ? await uploadImage(db, userId, input.image, true) : null;
+      const until = deadline();
+      // Wie das Formular der App (PR #961): ohne Titel, Belohnung mit Bild = Foto und Text darunter, sonst ein Blatt.
+      // Erst Entwurf, dann publish_challenge: Es zieht Belohnung und Lösungen in derselben Transaktion in `riddles` um,
+      // so stehen sie nie in einem sichtbaren Post.
+      const { data, error } = await db
+        .from('challenges')
+        .insert({
+          author_id: userId,
+          type: 'photo',
+          title: '',
+          body: imagePath ? input.rewardText : '',
+          location,
+          ...(imagePath ? { image_path: imagePath } : { pages: [input.rewardText] }),
+          deadline: until,
+          status: 'draft',
+          riddle_question: input.question,
+          riddle_answers: input.answers,
+        })
+        .select('id')
+        .single();
+      if (error) {
+        await removeImage(db, imagePath);
+        throw new Error(error.message);
+      }
+      const id = (data as { id: string }).id;
+      const link = postLink(id);
+      const facts = { id, link, frage: input.question, loesungen: input.answers };
+      if (input.draft) return toolText(`Rätsel als Entwurf gespeichert. Veröffentlichen geht in KiezCoins: ${link}`, { ...facts, draft: true });
+      const { error: publishError } = await db.rpc('publish_challenge', { p_challenge_id: id, p_deadline: until });
+      if (publishError) {
+        return toolText(
+          `Das Rätsel ist als Entwurf gespeichert, Veröffentlichen ging nicht: ${publishError.message} Veröffentlichen geht in KiezCoins: ${link}`,
+          { ...facts, draft: true },
+          true,
+        );
+      }
+      return toolText(`Rätsel ist im Feed: ${link}`, facts);
     },
 
     list_posts: async (args) => {
       const { data, error } = await db
         .from('challenges')
-        .select('id, title, body, pages, status, created_at')
+        .select('id, title, body, pages, image_path, riddle_question, status, created_at')
         .eq('author_id', userId)
         .neq('status', 'deleted')
         .order('created_at', { ascending: false })
         .limit(parseListCount(args.anzahl));
       if (error) throw new Error(error.message);
-      const rows = (data ?? []) as { id: string; title: string | null; body: string | null; pages: unknown; status: string; created_at: string }[];
+      const rows = (data ?? []) as {
+        id: string;
+        title: string | null;
+        body: string | null;
+        pages: unknown;
+        image_path: string | null;
+        riddle_question: string | null;
+        status: string;
+        created_at: string;
+      }[];
       if (!rows.length) return toolText('Noch keine Posts.', { posts: [] });
       const { data: sent } = await db
         .from('crosspost_posts')
@@ -128,15 +215,16 @@ function tools(db: SupabaseClient, userId: string, authorization: string): Recor
       const posts = rows.map((r) => ({
         id: r.id,
         link: postLink(r.id),
+        art: r.riddle_question ? 'rätsel' : r.image_path ? 'bild' : Array.isArray(r.pages) ? 'text' : 'challenge',
         titel: (r.title ?? '').trim(),
-        text: postPreview(r.body, r.pages),
+        text: postPreview(r.body, r.pages, r.riddle_question),
         status: r.status,
         angelegt: r.created_at,
         weitergepostet: done.filter((d) => d.challenge_id === r.id && d.status === 'ok').map((d) => ({ plattform: d.platform, url: d.url })),
       }));
       const lines = posts.map(
         (p) =>
-          `${p.id} · ${p.angelegt.slice(0, 10)} · ${p.status} · ${p.titel || p.text || '(ohne Text)'}` +
+          `${p.id} · ${p.angelegt.slice(0, 10)} · ${p.art} · ${p.status} · ${p.titel || p.text || '(ohne Text)'}` +
           (p.weitergepostet.length ? ` · weitergepostet: ${p.weitergepostet.map((w) => w.plattform).join(', ')}` : ''),
       );
       return toolText(lines.join('\n'), { posts });
@@ -147,12 +235,14 @@ function tools(db: SupabaseClient, userId: string, authorization: string): Recor
       if ('error' in input) return toolText(input.error, undefined, true);
       const { data, error } = await db
         .from('challenges')
-        .select('id, status, author_id')
+        .select('id, status, author_id, riddle_question')
         .eq('id', input.id)
         .maybeSingle();
       if (error) throw new Error(error.message);
-      const post = data as { id: string; status: string; author_id: string } | null;
+      const post = data as { id: string; status: string; author_id: string; riddle_question: string | null } | null;
       if (!post || post.author_id !== userId) return toolText('Diesen Post gibt es nicht, oder er ist nicht Deiner.', undefined, true);
+      // Wie in der App: Draußen gäbe es nur die Frage, ohne Weg zur Lösung
+      if (post.riddle_question) return toolText('Rätsel gehen nicht auf andere Plattformen weiter.', undefined, true);
       if (post.status === 'draft') return toolText('Der Post ist ein Entwurf. Erst in KiezCoins veröffentlichen, dann weiterposten.', undefined, true);
       return crosspost(authorization, post.id, input.platforms, 'Post');
     },
