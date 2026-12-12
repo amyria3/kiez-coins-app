@@ -358,7 +358,7 @@ function KiezPost({
       {postMeta}
       {lockedRiddle ? <RiddleAnswer challengeId={challenge.id} style={[styles.textBlock, framed && styles.textFlush]} /> : null}
       {challenge.riddle?.open ? (
-        <RiddleSolvedNote question={challenge.riddle.question} authorId={challenge.authorId} style={[styles.textBlock, framed && styles.textFlush]} />
+        <RiddleSolvedNote question={challenge.riddle.question} style={[styles.textBlock, framed && styles.textFlush]} />
       ) : null}
       {body && !textPages ? (
         <Pressable onPress={onPress} style={[styles.textBlock, framed && styles.textFlush, inCard && styles.textBelowCard]}>
