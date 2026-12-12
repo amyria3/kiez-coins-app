@@ -275,10 +275,11 @@ export default function CreatePreview() {
         summary={summary}
       >
         {/* Hashtags wie im Feed: Bild mit #InDiesemMoment (auch ohne Text), We-Challenge mit #vorher (Daria, 31.10.2026) */}
-        {(isPhoto && !isText) || draft.text.trim() ? (
+        {/* Rätsel ohne #InDiesemMoment: das Belohnungsbild sehen nur Lösende (Daria, 12.12.2026) */}
+        {(isPhoto && !isText && !draft.riddle) || draft.text.trim() ? (
           <Text style={styles.description}>
             <WithMentions
-              value={isPhoto ? [PHOTO_TAG, draft.text.trim()].filter(Boolean).join(' ') : `#vorher ${draft.text.trim()}`}
+              value={isPhoto ? [draft.riddle ? '' : PHOTO_TAG, draft.text.trim()].filter(Boolean).join(' ') : `#vorher ${draft.text.trim()}`}
             />
           </Text>
         ) : null}

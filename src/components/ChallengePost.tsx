@@ -87,7 +87,8 @@ function KiezPost({
   const isPhoto = challenge.type === 'photo';
   // Bild mit Foto: #InDiesemMoment steht unten links auf dem Foto, unter den Knöpfen nur der eigene Text (Daria, 2026-11-09)
   const tagColorHere = useTagColor();
-  const tagOnPhoto = isPhoto && !!image && !textPages;
+  // Rätsel (Daria, 12.12.2026): kein #InDiesemMoment, das Belohnungsbild sehen nur Lösende, es ist kein Moment im Kiez.
+  const tagOnPhoto = isPhoto && !!image && !textPages && !challenge.riddle;
   const body = tagOnPhoto ? (challenge.text?.trim() ?? '') : postText(challenge);
   const state = closed
     ? 'geschlossen'
