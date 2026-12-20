@@ -547,6 +547,7 @@
   "Du hast {version}, Stand vom {datum}.": "You have {version}, as at {datum}.",
   "Du hast {version}.": "You have {version}.",
   "Du kannst das Rätsel später in „Meine Posts“ fertigstellen.": "You can finish the riddle later in “My posts”.",
+  "Du kannst die App so modifizieren, wie es Dir passt.": "You can adjust the app however suits you.",
   "Du siehst diese Digitale Visitenkarte, weil Du Mitglied der Gruppe {group} bist. Weitergeben lässt sie sich nur über ihren Link. Den bekommst Du von {name}.": "You see this Digital Business Card because you are a member of the group {group}. It can only be passed on through its link. You get it from {name}.",
   "Du siehst diese Digitale Visitenkarte, weil Du Mitglied der Gruppe {group} bist. Wenn Du den Kontakt zu {name} teilen möchtest, frag {name} nach einem entsprechenden Link.": "You see this Digital Business Card because you are a member of the group {group}. If you want to share the contact of {name}, ask {name} for a link to it.",
   "Du siehst {fields}, weil Du berechtigt bist. Du bist: {role}. Für alle anderen ist das ausgeblendet.": "You can see {fields} because you are authorised to do so. You are: {role}. It is hidden from everyone else.",
