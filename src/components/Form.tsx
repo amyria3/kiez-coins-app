@@ -48,6 +48,11 @@ type TextFieldProps = Omit<TextInputProps, 'style'> & {
   fill?: boolean;
   /** Ohne Fokus kürzt das Feld zu langen Text mit „…“ ab, statt ihn abzuschneiden (Daria, 2026-11-30) */
   truncate?: boolean;
+  /**
+   * Ebene im Feld über der Eingabe, z. B. Vorschläge, die im leeren Feld schweben (Daria, 20.12.2026). Sie füllt das
+   * Feld samt Rand; nur ihre eigenen Knöpfe fangen das Tippen, daneben trifft man die Eingabe.
+   */
+  inside?: ReactNode;
 };
 
 /**
@@ -83,6 +88,7 @@ export function TextField({
   fill,
   truncate,
   inputRef: outerInputRef,
+  inside,
   ...inputProps
 }: TextFieldProps) {
   const [focused, setFocused] = useState(false);
@@ -132,73 +138,84 @@ export function TextField({
     // Hysterese: Rundungsabweichungen der Pixeldichte (±1–2 px) lösen kein neues Rendern aus
     setContentHeight((prev) => (Math.abs(h - prev) > 2 ? h : prev));
   };
+  const input = (
+    <TextInput
+      ref={inputRef}
+      returnKeyType={advances ? 'next' : undefined}
+      submitBehavior={advances ? 'submit' : undefined}
+      {...inputProps}
+      // Automatischer Fokus ist gewollt (UX_UI_Regeln, Daria 2026-11-15). Ein sichtbares Feld ist immer bedienbar:
+      // Hat es den Fokus, aber keine Tastatur (iOS öffnet sie nur bei einem Fokus aus einem Tippen), löst das
+      // Antippen den Fokus kurz. Das Tippen setzt ihn dann neu, und die Tastatur geht auf.
+      onTouchStart={(e) => {
+        if (isTouchWeb && keyboardHeight === 0) {
+          const node = inputRef.current as unknown as HTMLElement | null;
+          if (node && typeof document !== 'undefined' && document.activeElement === node) node.blur();
+        }
+        inputProps.onTouchStart?.(e);
+      }}
+      selection={showEnd && !focused && Platform.OS !== 'web' ? { start: value.length, end: value.length } : inputProps.selection}
+      placeholder={inputProps.placeholder ? t(inputProps.placeholder) : inputProps.placeholder}
+      onSubmitEditing={(e) => {
+        if (onSubmitEditing) onSubmitEditing(e);
+        else if (advances) goNext?.();
+      }}
+      accessibilityLabel={required ? t('{label}, Pflichtfeld', { label: t(label) }) : t(label)}
+      accessibilityHint={helper ? t(helper) : helper}
+      multiline={multiline}
+      scrollEnabled={multiline ? false : undefined}
+      onContentSizeChange={
+        multiline && Platform.OS === 'web'
+          ? (e) => fitHeight(Math.round(e.nativeEvent.contentSize.height) + 2)
+          : undefined
+      }
+      placeholderTextColor={tone.secondary === color.text.secondary ? color.text.placeholder : withAlpha(tone.secondary, 0.45)}
+      selectionColor={accent}
+      onChangeText={(v) => {
+        nudge?.clear();
+        if (multiline && Platform.OS === 'web') fitHeight();
+        onChangeText?.(v);
+      }}
+      onFocus={(e) => {
+        setFocused(true);
+        onFocus?.(e);
+      }}
+      onBlur={(e) => {
+        setFocused(false);
+        onBlur?.(e);
+      }}
+      style={[
+        styles.input,
+        multiline && styles.inputMultiline,
+        multiline && Platform.OS === 'web' && contentHeight
+          ? fill
+            ? { minHeight: Math.max(88, contentHeight) }
+            : { height: Math.max(88, contentHeight) }
+          : null,
+        fill && styles.fill,
+        truncate && !focused ? styles.truncate : null,
+        error ? styles.inputError : null,
+        // Aktives Feld mit kräftigerem Rand; das Innere rückt um die Differenz ein, damit nichts springt
+        focused || hinted ? styles.inputFocused : null,
+        { borderColor, color: tone.primary },
+      ]}
+    />
+  );
   return (
     <View style={[styles.field, fill && styles.fill]} ref={viewRef}>
       <Text style={styles.fieldLabel} numberOfLines={truncate ? 1 : undefined}>
         {label}
         {required ? <RequiredMark /> : null}
       </Text>
-      <TextInput
-        ref={inputRef}
-        returnKeyType={advances ? 'next' : undefined}
-        submitBehavior={advances ? 'submit' : undefined}
-        {...inputProps}
-        // Automatischer Fokus ist gewollt (UX_UI_Regeln, Daria 2026-11-15). Ein sichtbares Feld ist immer bedienbar:
-        // Hat es den Fokus, aber keine Tastatur (iOS öffnet sie nur bei einem Fokus aus einem Tippen), löst das
-        // Antippen den Fokus kurz. Das Tippen setzt ihn dann neu, und die Tastatur geht auf.
-        onTouchStart={(e) => {
-          if (isTouchWeb && keyboardHeight === 0) {
-            const node = inputRef.current as unknown as HTMLElement | null;
-            if (node && typeof document !== 'undefined' && document.activeElement === node) node.blur();
-          }
-          inputProps.onTouchStart?.(e);
-        }}
-        selection={showEnd && !focused && Platform.OS !== 'web' ? { start: value.length, end: value.length } : inputProps.selection}
-        placeholder={inputProps.placeholder ? t(inputProps.placeholder) : inputProps.placeholder}
-        onSubmitEditing={(e) => {
-          if (onSubmitEditing) onSubmitEditing(e);
-          else if (advances) goNext?.();
-        }}
-        accessibilityLabel={required ? t('{label}, Pflichtfeld', { label: t(label) }) : t(label)}
-        accessibilityHint={helper ? t(helper) : helper}
-        multiline={multiline}
-        scrollEnabled={multiline ? false : undefined}
-        onContentSizeChange={
-          multiline && Platform.OS === 'web'
-            ? (e) => fitHeight(Math.round(e.nativeEvent.contentSize.height) + 2)
-            : undefined
-        }
-        placeholderTextColor={tone.secondary === color.text.secondary ? color.text.placeholder : withAlpha(tone.secondary, 0.45)}
-        selectionColor={accent}
-        onChangeText={(v) => {
-          nudge?.clear();
-          if (multiline && Platform.OS === 'web') fitHeight();
-          onChangeText?.(v);
-        }}
-        onFocus={(e) => {
-          setFocused(true);
-          onFocus?.(e);
-        }}
-        onBlur={(e) => {
-          setFocused(false);
-          onBlur?.(e);
-        }}
-        style={[
-          styles.input,
-          multiline && styles.inputMultiline,
-          multiline && Platform.OS === 'web' && contentHeight
-            ? fill
-              ? { minHeight: Math.max(88, contentHeight) }
-              : { height: Math.max(88, contentHeight) }
-            : null,
-          fill && styles.fill,
-          truncate && !focused ? styles.truncate : null,
-          error ? styles.inputError : null,
-          // Aktives Feld mit kräftigerem Rand; das Innere rückt um die Differenz ein, damit nichts springt
-          focused || hinted ? styles.inputFocused : null,
-          { borderColor, color: tone.primary },
-        ]}
-      />
+      {/* Ohne `inside` bleibt die Eingabe ohne Hülle, damit `fill` und die Breiten wie bisher wirken */}
+      {inside ? (
+        <View>
+          {input}
+          <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>{inside}</View>
+        </View>
+      ) : (
+        input
+      )}
       {helper ? (
         <Text style={[styles.helper, error ? styles.helperError : hinted ? nudgeStyles.hint : null]}>{helper}</Text>
       ) : (
