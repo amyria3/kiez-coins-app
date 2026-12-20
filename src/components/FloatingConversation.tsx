@@ -93,7 +93,8 @@ export function FloatingConversation({
 }
 
 const styles = themed(() => StyleSheet.create({
-  wrap: { position: 'absolute', left: space[16], right: space[16], zIndex: 20 },
+  // Fläche über die volle Breite, Rand innen: sonst schauen Ränder des Inhalts darunter seitlich hervor
+  wrap: { position: 'absolute', left: 0, right: 0, zIndex: 20 },
   // Deckt die ganze App ab, z. B. wenn diese Version zu alt ist und das Update Pflicht ist
   cover: {
     position: 'absolute',
@@ -102,11 +103,10 @@ const styles = themed(() => StyleSheet.create({
     bottom: 0,
     left: 0,
     zIndex: 30,
-    paddingHorizontal: space[16],
     backgroundColor: color.bg.screen,
     ...groundStyle,
   },
-  panel: { backgroundColor: color.bg.screen, paddingVertical: space[12] },
+  panel: { backgroundColor: color.bg.screen, paddingVertical: space[12], paddingHorizontal: space[16] },
   change: { marginTop: CHAT_GAP_CHANGE },
   same: { marginTop: CHAT_GAP_SAME },
 }));
