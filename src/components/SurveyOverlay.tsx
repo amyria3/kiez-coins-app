@@ -226,8 +226,8 @@ export function useSurveyPrompt(): [boolean, () => void] {
     if (!live) return;
     let cancelled = false;
     const timer = setTimeout(async () => {
-      // Erst nach mehrfacher Nutzung fragen: ab dem dritten Tag, an dem die App offen war
-      if ((await countUsageDay()) < SURVEY_AFTER_DAYS) return;
+      // Erst nach mehrfacher Nutzung fragen: ab dem dritten Tag, an dem dieses Konto die App offen hatte
+      if ((await countUsageDay(currentUserId)) < SURVEY_AFTER_DAYS) return;
       if (await isSurveySnoozed(currentUserId)) return;
       const answer = await loadMySurveyAnswer().catch(() => undefined);
       // Ohne Verbindung lieber nicht fragen.
