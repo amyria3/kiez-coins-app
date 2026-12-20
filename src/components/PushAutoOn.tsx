@@ -68,11 +68,11 @@ export function PushAutoOn() {
   };
   return (
     <View style={[styles.wrap, { bottom: tabBarBottom(insets.bottom) + TAB_BAR_HEIGHT + space[12] }]} pointerEvents="box-none">
-      {/* Sachliche Systemmeldung, nicht der Kater (Maria, 2026-12-20: „Das kann eine Systemnachricht sein, sachlich“) */}
+      {/* Sachliche Systemmeldung, nicht der Kater (Maria, 2026-12-20: „Das kann eine Systemnachricht sein, sachlich“), Text wörtlich von ihr */}
       <Notice
-        message={t('Push-Nachrichten sind an. Dein Browser braucht dafür noch Deine Erlaubnis.')}
+        message={t('Auf Deinem System (Web-App) kann Dir KiezCoins gerade keine Benachrichtigungen senden. Benachrichtigungen einschalten und mit KiezCoins in Touch bleiben?')}
         action={{
-          label: t('Erlauben'),
+          label: t('Einschalten'),
           onPress: () => {
             done();
             // Direkt aus dem Tippen, sonst zeigt Safari die Frage nach der Erlaubnis nicht
