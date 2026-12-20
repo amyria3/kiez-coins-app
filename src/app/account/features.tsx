@@ -1,5 +1,5 @@
 import { Section } from '../../components/Section';
-import { Explanation, FieldGroup } from '../../components/Content';
+import { FieldGroup, Notice } from '../../components/Content';
 import { CalendarSettings } from '../../components/CalendarSettings';
 import { CrosspostSwitches } from '../../components/CrosspostSwitches';
 import { FeatureSwitches } from '../../components/FeatureSwitches';
@@ -35,10 +35,8 @@ export default function FeaturesScreen() {
   const showcaseWanted = useExtrasShown().schaufenster;
   return (
     <SubScreen title="Funktionen" navigation="back" onLeadingPress={goBack}>
-      <Explanation
-        question="Wozu sind die Schalter?"
-        answer="Du kannst hier Funktionen ausblenden, die Du nicht nutzen möchtest."
-      />
+      {/* Gleich als Systemnachricht, ohne Frage davor (Maria, 20.12.2026: „Unnötige Frage“) */}
+      <Notice message="Du kannst die App so modifizieren, wie es Dir passt." />
       <FeatureSwitches>
         {/* Jede Plattform mit eigenem Schalter, die Einrichtung öffnet sich darunter (Daria, 2026-11-09) */}
         {/* Schalter für die ganze Funktion (Daria, 01.12.2026): Wer in der Einführung „Nein, danke“ sagt, schaltet sie hier wieder ein */}

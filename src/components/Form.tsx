@@ -9,7 +9,7 @@ import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 
 import type { ImageSource } from '../data/types';
-import { themed, color, radius, size, space, stroke, text, withAlpha, shapes, fields } from '../theme/tokens';
+import { themed, color, radius, size, space, stroke, text, withAlpha, shapes, fields, palette } from '../theme/tokens';
 import { useAccentColor, useFocusColor, useSpaceText, useToggleOffColor } from '../theme/signal';
 import { BlurView } from 'expo-blur';
 import { Glass, glassControls } from './Glass';
@@ -53,6 +53,11 @@ type TextFieldProps = Omit<TextInputProps, 'style'> & {
    * Feld samt Rand; nur ihre eigenen Knöpfe fangen das Tippen, daneben trifft man die Eingabe.
    */
   inside?: ReactNode;
+  /**
+   * Passwort- und Token-Felder: „Anzeigen“ rechts im Feld macht den Inhalt zum Prüfen sichtbar, „Verbergen“ wieder zu
+   * Punkten (Maria, 20.12.2026: „Bitte auch Sichtbarkeit einschalten können“, Zugangs-Token beim Weiterposten).
+   */
+  revealable?: boolean;
 };
 
 /**
@@ -88,10 +93,28 @@ export function TextField({
   fill,
   truncate,
   inputRef: outerInputRef,
-  inside,
+  inside: insideProp,
+  revealable,
   ...inputProps
 }: TextFieldProps) {
   const [focused, setFocused] = useState(false);
+  const [revealed, setRevealed] = useState(false);
+  const canReveal = !!revealable && !!inputProps.secureTextEntry && !multiline;
+  const inside = canReveal ? (
+    <>
+      {insideProp}
+      <Pressable
+        style={({ pressed }) => [styles.reveal, pressed && styles.switchLabelPressed]}
+        onPress={() => setRevealed((r) => !r)}
+        accessibilityRole="button"
+        accessibilityLabel={t(revealed ? '{label} verbergen' : '{label} anzeigen', { label: t(label) })}
+      >
+        <Text style={styles.revealText}>{revealed ? 'Verbergen' : 'Anzeigen'}</Text>
+      </Pressable>
+    </>
+  ) : (
+    insideProp
+  );
   const keyboardHeight = useKeyboardHeight();
   const [contentHeight, setContentHeight] = useState(0);
   const ownInputRef = useRef<TextInput>(null);
@@ -144,6 +167,7 @@ export function TextField({
       returnKeyType={advances ? 'next' : undefined}
       submitBehavior={advances ? 'submit' : undefined}
       {...inputProps}
+      secureTextEntry={inputProps.secureTextEntry && !(canReveal && revealed)}
       // Automatischer Fokus ist gewollt (UX_UI_Regeln, Daria 2026-11-15). Ein sichtbares Feld ist immer bedienbar:
       // Hat es den Fokus, aber keine Tastatur (iOS öffnet sie nur bei einem Fokus aus einem Tippen), löst das
       // Antippen den Fokus kurz. Das Tippen setzt ihn dann neu, und die Tastatur geht auf.
@@ -193,6 +217,7 @@ export function TextField({
             : { height: Math.max(88, contentHeight) }
           : null,
         fill && styles.fill,
+        canReveal && styles.inputReveal,
         truncate && !focused ? styles.truncate : null,
         error ? styles.inputError : null,
         // Aktives Feld mit kräftigerem Rand; das Innere rückt um die Differenz ein, damit nichts springt
@@ -312,6 +337,7 @@ export function Chip({
 export function StatusRow({
   label,
   dot = true,
+  lit = true,
   caption,
   noTranslate,
   action,
@@ -320,6 +346,11 @@ export function StatusRow({
 }: {
   label: string;
   dot?: boolean;
+  /**
+   * Lampe aus: Punkt nur als Umriss, z. B. „Nicht verbunden“ (Maria, 20.12.2026: „es braucht halt die kleine grüne
+   * Lampe, die nicht leuchtet“). Der Schalter daneben darf an sein, die Lampe sagt, ob es wirkt.
+   */
+  lit?: boolean;
   caption?: boolean;
   noTranslate?: boolean;
   action?: string;
@@ -328,7 +359,7 @@ export function StatusRow({
 }) {
   return (
     <View style={styles.status}>
-      {dot ? <View style={styles.statusDot} /> : null}
+      {dot ? <View style={[styles.statusDot, !lit && styles.statusDotOff]} /> : null}
       <Text noTranslate={noTranslate} style={caption ? styles.statusCaption : styles.statusText}>
         {label}
       </Text>
@@ -390,7 +421,6 @@ export function SwitchRow({
   trailing,
   dimmed,
   locked,
-  notReady,
   indent,
   noTranslate,
   toggleLabel,
@@ -423,11 +453,6 @@ export function SwitchRow({
   dimmed?: boolean;
   /** Schalter blass und gesperrt, der Text bleibt (Funktionen: letzter sichtbarer Modus) */
   locked?: boolean;
-  /**
-   * Noch nicht eingerichtet, z. B. kein Konto verbunden (Maria, 20.12.2026: „das sieht dann ‚an‘ aus, aber es ist NICHT
-   * AN“): Schalter matt, aber antippbar; der Tipp öffnet die Einrichtung, `value` bleibt aus, bis sie fertig ist.
-   */
-  notReady?: boolean;
   /** Eingerückt unter einer anderen Zeile, ohne Unter-Schalter-Zusammenhang (verbundener Kalender) */
   indent?: boolean;
   /** Name nicht übersetzen (Plattform- und Kalendernamen) */
@@ -486,7 +511,7 @@ export function SwitchRow({
         {details}
       </Pressable>
       {trailing}
-      <View style={(locked || notReady) && styles.switchDimmed} pointerEvents={locked ? 'none' : 'auto'}>
+      <View style={locked && styles.switchDimmed} pointerEvents={locked ? 'none' : 'auto'}>
         <Toggle label={toggleLabel ?? label} value={value} onValueChange={onValueChange} />
       </View>
     </View>
@@ -1144,6 +1169,10 @@ const styles = themed(() => StyleSheet.create({
     ...(shapes.outlined ? null : { backgroundColor: shapes.fill }),
   },
   inputMultiline: { minHeight: 88, textAlignVertical: 'top' },
+  // Platz rechts für „Anzeigen“ / „Verbergen“; der Knopf ist so hoch wie das Feld und mindestens 44 breit
+  inputReveal: { paddingRight: space[12] + 88 },
+  reveal: { position: 'absolute', right: 0, top: 0, bottom: 0, minWidth: 44, paddingHorizontal: space[12], justifyContent: 'center', alignItems: 'flex-end' },
+  revealText: { ...text.caption, color: color.text.secondary },
   fill: { flex: 1 },
   // Im Browser kürzt `text-overflow` mit „…“; in der App schneidet das einzeilige Feld am Rand ab
   truncate: Platform.OS === 'web' ? ({ textOverflow: 'ellipsis' } as object) : {},
@@ -1212,7 +1241,10 @@ const styles = themed(() => StyleSheet.create({
   // Blass wie bisher auf „Funktionen“ (0,5), gedrückter Name wie bisher beim Weiterposten (0,7)
   status: { flexDirection: 'row', alignItems: 'center', gap: space[8] },
   // Klartext: Farbpunkt mit Linie in Tinte wie die Icons (Daria, 02.12.2026: „need black stroke“)
-  statusDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: color.accent.confirmation, ...(shapes.inkOutline ? { borderWidth: stroke.primary, borderColor: color.text.primary } : null) },
+  // Lampe „Verbindung steht“ (Maria, 20.12.2026: „die kleine grüne Lampe“): in jedem Look dasselbe Grün, das der
+  // Herzen in den Augen des Katers; aus nur als Umriss (`statusDotOff`)
+  statusDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: palette.green, ...(shapes.inkOutline ? { borderWidth: stroke.primary, borderColor: color.text.primary } : null) },
+  statusDotOff: { backgroundColor: 'transparent', borderWidth: stroke.primary, borderColor: color.text.secondary },
   statusText: { ...text.body, color: color.text.primary, flex: 1 },
   statusCaption: { ...text.caption, color: color.text.secondary },
   switchDimmed: { opacity: 0.5 },
