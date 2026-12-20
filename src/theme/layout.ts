@@ -57,6 +57,12 @@ export const DESKTOP_WIDE_FROM = BROAD_FROM;
 /** Ab hier stehen zwei Flächen nebeneinander (Chats, Post-Detail) */
 export const DESKTOP_TWO_PANE_FROM = 1000;
 export const DESKTOP_CONTENT_WIDTH = 620;
+/**
+ * Lesebreite der Seiten mit zentriertem Inhalt (Menü, Konto, Einstellungen, Rechtliches), wenn sie keine eigene Breite
+ * melden. In 620 px liefen die Zeilen zu weit auseinander (Maria, 2026-12-21: „die mittlere Spalte in dieser Ansicht
+ * … zu breit“): Die Mitte bleibt schmaler, die Luft links und rechts vom Block wächst.
+ */
+export const DESKTOP_MENU_WIDTH = 520;
 /** Breite des Feeds ab `DESKTOP_WIDE_FROM`: Platz für zwei Spalten Posts. Ab `FEED_WALL_FROM` gemessener Breite stehen sie nebeneinander. */
 export const FEED_WALL_WIDTH = 900;
 /** Desktop: Breite der Umschalter oben im Feed. Der Tagesstapel darunter ist genauso breit (Daria, 2026-11-29: „breite angleichen“). */
