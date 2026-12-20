@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { Fragment, useCallback, useEffect, useState } from 'react';
 import { Alert, Animated, StyleSheet, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { SvgXml } from 'react-native-svg';
@@ -26,12 +26,13 @@ import { useLook, appLook, lookName } from '../../theme/look';
 import { useModes } from '../../data/features';
 import { useFunctionCount } from '../../components/FeatureSwitches';
 import { useGoBack } from '../../lib/goBack';
-import { useMyShowcases, useShowcaseOffered } from '../../data/showcase';
+import { useMyShowcases, useShowcaseOffered, type TeamCardPerson } from '../../data/showcase';
 import { loadMyCards } from '../../data/teamCards';
+import type { Group } from '../../data/types';
 import { installedVersionLabel } from '../../data/appRelease';
 import { PageSlideProvider, usePageSlide } from '../../lib/pageSlide';
 import { useDesktop } from '../../theme/layout';
-import { feedHref } from '../../lib/feedLink';
+import { feedHref, groupFeedHref } from '../../lib/feedLink';
 
 /** Route `account` (Push, aus dem Burger-Menü im Feed). Figma: `account`, `account--edit-*`. */
 export default function Account() {
@@ -65,19 +66,20 @@ export default function Account() {
   /**
    * Die persönliche Visitenkarte (Daria, 02.12.2026: „My personal digital business card, da ich davon nur 1 haben kann.
    * Alles andere ist Gruppen zugeordnet“): die eine Karte ohne Bezug. Gibt es sie, öffnet die Zeile sie, sonst das
-   * Formular zum Anlegen. Karten zu einer Gruppe erreicht man über deren Schaufenster (TeamCards, `meine-karte`).
-   * undefined: lädt noch, null: noch keine.
+   * Formular zum Anlegen. Karten zu einer Gruppe stehen in der Zeile ihrer Gruppe (Maria, 20.12.2026).
+   * undefined: lädt noch oder nicht ladbar.
    */
-  const [personalCard, setPersonalCard] = useState<string | null | undefined>(undefined);
+  const [myCards, setMyCards] = useState<TeamCardPerson[] | undefined>(undefined);
   useFocusEffect(
     useCallback(() => {
       if (mode !== 'live' || !me.id) return;
       loadMyCards(me.id).then(
-        (all) => all && setPersonalCard(all.find((c) => !c.groupId)?.id ?? null),
+        (all) => all && setMyCards(all),
         () => {},
       );
     }, [mode, me.id]),
   );
+  const personalCard = myCards ? (myCards.find((c) => !c.groupId)?.id ?? null) : undefined;
   /**
    * Am Desktop stehen „Was Du so machst“, Gruppen, Schaufenster und die Digitale Visitenkarte als eigene Einträge in der
    * Seitenleiste (Daria, 2026-11-29: „Deine Gruppen, Dein Schaufenster und Deine Visitenkarte hätte ich gern auch
@@ -178,6 +180,49 @@ export default function Account() {
     />
   );
 
+  /**
+   * Gruppen nach Rolle (Maria, 20.12.2026): „Deine Gruppen & Schaufenster“ sind die, die Du gegründet hast, „Du bist
+   * Mitglied“ die übrigen. Je Gruppe eine Zeile; Schaufenster und Deine Karte zur Gruppe stehen in der Unterzeile, damit
+   * jede Karte bei ihrer Gruppe steht. Bei mehr als FEW_GROUPS führt wieder eine Zeile zur Liste.
+   */
+  const groupsShown = modes.isVisible('groups');
+  const founded = groups.filter((g) => g.founderId === me.id);
+  const joined = groups.filter((g) => g.founderId !== me.id);
+  const groupRow = (g: Group) => {
+    const own = myShowcases?.find((s) => s.groupId === g.id);
+    const card = myCards?.some((c) => c.groupId === g.id);
+    const parts = [own ? t('Schaufenster') : null, card ? t('Deine Visitenkarte') : null].filter(Boolean);
+    const members = g.members.length === 1 ? t('1 Mitglied') : t('{members} Mitglieder', { members: g.members.length });
+    return (
+      <NavGroupRow
+        key={g.id}
+        title={g.name}
+        description={parts.length ? parts.join(', ') : members}
+        leading={<Icon name={own ? 'village' : 'behausung'} size={ROW_ICON} color={color.accountCards.ink} />}
+        background={own ? color.accountCards.showcase : color.accountCards.friendship[1]}
+        onPress={() => router.push(groupFeedHref(g, groups))}
+      />
+    );
+  };
+  const groupsRow = (count: number) => (
+    <NavGroupRow
+      title="Meine Gruppen"
+      description={count === 0 ? 'Gründen oder beitreten' : count === 1 ? '1 Gruppe' : t('{groups} Gruppen', { groups: count })}
+      leading={<Icon name="behausung" size={ROW_ICON} color={color.accountCards.ink} />}
+      background={color.accountCards.friendship[1]}
+      onPress={() => router.push('/groups')}
+    />
+  );
+  // Am Desktop stehen Gruppen in der Seitenleiste (siehe oben), hier dann nur Schaufenster und Karten wie bisher
+  const foundedRows = groupsShown && !desktop && founded.length > 0 && founded.length <= FEW_GROUPS;
+  const ownSection = [
+    ...(groupsShown && !desktop ? (foundedRows ? founded.map(groupRow) : [<Fragment key="gruppen">{groupsRow(founded.length)}</Fragment>]) : []),
+    // Noch kein Schaufenster: die Zeile mit der Erklärung; sonst die Listen, wenn die Gruppen nicht einzeln dastehen
+    ...(showcase && (!ownShowcases || !foundedRows) ? [<Fragment key="schaufenster">{showcaseRow}</Fragment>] : []),
+    ...(showcase && !foundedRows && ownShowcases ? [<Fragment key="karten">{cardsRow}</Fragment>] : []),
+  ];
+  const memberRows = groupsShown && !desktop && joined.length > 0;
+
   return (
     <SubScreen
       title="Dein Konto"
@@ -227,7 +272,7 @@ export default function Account() {
           Mono behält die Zeile „Auf eine Frotzerei“ weiter unten. */}
       {!oneGroup && catSaying ? <Text style={styles.saying} onPress={() => router.push('/cat')}>{catSaying}</Text> : null}
       {/* Ansehen als ruhige Liste statt vier umrandeter Knöpfe (Daria, 2026-11-28). Das eigene Profil so, wie andere
-          es sehen; das Schaufenster wie unter schaufenster/index. */}
+          es sehen, und die Karte ohne Gruppe. */}
       <FieldGroup heading label="So sehen Dich andere">
         <NavList>
           {/* Icons wie in den Gruppenzeilen (Daria, 2026-11-30). „Mein Profil“ trägt das eigene Profilbild: Das ist nach dem
@@ -237,11 +282,11 @@ export default function Account() {
             leading={<Avatar user={{ ...me, name: profile.handle || me.name }} diameter={ROW_ICON * 1.5} />}
             onPress={() => router.push({ pathname: '/user/[id]', params: { id: me.id } })}
           />
-          {/* Nur die eigene, persönliche Karte (Daria, 02.12.2026). Schaufenster stehen hier nicht mehr: Sie gehören zu einer
-              Gruppe und stehen unter „Gemeinsam“; ihre Ansicht in der App und im Web öffnet man von dort. */}
+          {/* Nur die eigene Karte ohne Gruppe (Daria, 02.12.2026); der Name sagt das (Maria, 20.12.2026). Karten zu einer
+              Gruppe stehen bei ihrer Gruppe. */}
           {showcase && !desktop ? (
             <NavRow
-              label="Meine persönliche digitale Visitenkarte"
+              label="Deine persönliche Visitenkarte (ohne Gruppe)"
               leading={<Icon name="business-card" size={ROW_ICON} />}
               onPress={() =>
                 personalCard === undefined
@@ -251,6 +296,35 @@ export default function Account() {
             />
           ) : null}
         </NavList>
+      </FieldGroup>
+      {/* Reihenfolge (Maria, 20.12.2026): Gruppen, die Du gegründet hast, Gruppen, in denen Du Mitglied bist, Kontakte;
+          danach „Du on KiezCoins“ und die App */}
+      {ownSection.length ? (
+        <FieldGroup heading label="Deine Gruppen & Schaufenster">
+          <NavGroup>{ownSection}</NavGroup>
+        </FieldGroup>
+      ) : null}
+      {memberRows ? (
+        <FieldGroup heading label="Du bist Mitglied">
+          <NavGroup>{joined.length <= FEW_GROUPS ? joined.map(groupRow) : groupsRow(joined.length)}</NavGroup>
+        </FieldGroup>
+      ) : null}
+      <FieldGroup heading label="Deine Kontakte">
+        <NavGroup>
+          <NavGroupRow
+            title="Meine Kontakte"
+            description={
+              friendRequests
+                ? t('{n, plural, one {# Anfrage} other {# Anfragen}}', {
+                    n: friendRequests,
+                  })
+                : 'Einladen, Freund:innen, Gesperrt'
+            }
+            leading={<Icon name="friends" size={ROW_ICON} color={color.accountCards.ink} />}
+            background={color.accountCards.friendship[0]}
+            onPress={() => router.push('/account/friends')}
+          />
+        </NavGroup>
       </FieldGroup>
       {/* Gruppen nach dem Farbcode der App (Daria, 2026-11-17) */}
       <FieldGroup heading label="Du on KiezCoins">
@@ -265,44 +339,6 @@ export default function Account() {
             <NavGroup>{postsRow}</NavGroup>
           </>
         )}
-      </FieldGroup>
-      <FieldGroup heading label="Gemeinsam">
-        <NavGroup>
-          {/* Kontakte zuerst (Daria, 2026-11-17) */}
-          <NavGroupRow
-            title="Meine Kontakte"
-            description={
-              friendRequests
-                ? t('{n, plural, one {# Anfrage} other {# Anfragen}}', {
-                    n: friendRequests,
-                  })
-                : 'Einladen, Freund:innen, Gesperrt'
-            }
-            leading={<Icon name="friends" size={ROW_ICON} color={color.accountCards.ink} />}
-            background={color.accountCards.friendship[0]}
-            onPress={() => router.push('/account/friends')}
-          />
-          {modes.isVisible('groups') && !desktop ? (
-            <NavGroupRow
-              title="Meine Gruppen"
-              description={groups.length === 0 ? 'Gründen oder beitreten' : groups.length === 1 ? '1 Gruppe' : t('{groups} Gruppen', { groups: groups.length })}
-              leading={<Icon name="behausung" size={ROW_ICON} color={color.accountCards.ink} />}
-              background={color.accountCards.friendship[1]}
-              onPress={() => router.push('/groups')}
-            />
-          ) : null}
-          {/* Die Verwaltung des Schaufensters steht auch am Desktop im Menü: „Schaufenster“ in der Seitenleiste zeigt das
-              Schaufenster selbst (Daria, 01.12.2026) */}
-          {showcase && oneGroup ? showcaseRow : null}
-          {showcase && oneGroup ? cardsRow : null}
-        </NavGroup>
-        {/* „Schaufenster“, wenn Schaufenster für die Person freigeschaltet ist (Daria, 2026-11-10) */}
-        {showcase && !oneGroup ? (
-          <NavGroup>
-            {showcaseRow}
-            {cardsRow}
-          </NavGroup>
-        ) : null}
       </FieldGroup>
       <FieldGroup heading label="App">
         <NavGroup>
@@ -412,6 +448,9 @@ export default function Account() {
     </SubScreen>
   );
 }
+
+/** Bis zu so vielen Gruppen je Abschnitt steht jede als eigene Zeile, darüber eine Zeile zur Liste (Maria, 20.12.2026) */
+const FEW_GROUPS = 3;
 
 /** Icons in den Zeilen der Kontoseite, 24 pt hoch */
 const ROW_ICON = 16;
