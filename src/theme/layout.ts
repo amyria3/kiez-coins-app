@@ -60,9 +60,10 @@ export const DESKTOP_CONTENT_WIDTH = 620;
 /**
  * Lesebreite der Seiten mit zentriertem Inhalt (Menü, Konto, Einstellungen, Rechtliches), wenn sie keine eigene Breite
  * melden. In 620 px liefen die Zeilen zu weit auseinander (Maria, 2026-12-21: „die mittlere Spalte in dieser Ansicht
- * … zu breit“): Die Mitte bleibt schmaler, die Luft links und rechts vom Block wächst.
+ * … zu breit“, dann zu 520: „Kann immer noch deutlich schmaler sein“): Die Mitte bleibt schmaler, die Luft links und
+ * rechts vom Block wächst.
  */
-export const DESKTOP_MENU_WIDTH = 520;
+export const DESKTOP_MENU_WIDTH = 420;
 /** Breite des Feeds ab `DESKTOP_WIDE_FROM`: Platz für zwei Spalten Posts. Ab `FEED_WALL_FROM` gemessener Breite stehen sie nebeneinander. */
 export const FEED_WALL_WIDTH = 900;
 /** Desktop: Breite der Umschalter oben im Feed. Der Tagesstapel darunter ist genauso breit (Daria, 2026-11-29: „breite angleichen“). */
