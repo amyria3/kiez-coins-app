@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type { TextInput } from 'react-native';
 import { useRouter } from 'expo-router';
 
 import { Button } from '../../components/Button';
@@ -67,6 +68,7 @@ export default function Handle() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
   const handleField = useNudge();
+  const inputRef = useRef<TextInput>(null);
 
   const next = async () => {
     // Deckname gleich speichern, damit „gibt es schon“ hier auffällt und nicht erst später.
@@ -104,6 +106,7 @@ export default function Handle() {
         }}
         maxLength={30}
         autoCorrect={false}
+        inputRef={inputRef}
         // Solange die Vorschläge im Feld schweben, stünde der Cursor unter dem ersten
         caretHidden={!handle && suggestions.length > 0}
         inside={
@@ -115,6 +118,11 @@ export default function Handle() {
                 setHandle(s);
                 setError(undefined);
                 handleField.clear();
+                // Danach bleibt der Cursor am Ende im Feld, damit man den Namen gleich ändern kann (Daria, 20.12.2026)
+                requestAnimationFrame(() => {
+                  inputRef.current?.focus();
+                  inputRef.current?.setSelection?.(s.length, s.length);
+                });
               }}
             />
           ) : undefined
