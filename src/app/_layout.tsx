@@ -43,6 +43,7 @@ import { FrontSpaceProvider } from '../theme/signal';
 import { RouteSpace } from '../components/RouteSpace';
 import { KeyboardProvider } from '../components/Keyboard';
 import { FriendInviteNotice } from '../components/FriendInviteNotice';
+import { PushAutoOn } from '../components/PushAutoOn';
 import { BadgeNotice } from '../components/BadgeNotice';
 import { UpdateHint } from '../components/UpdateHint';
 import { color, grain, grainSize, groundStyle } from '../theme/tokens';
@@ -259,6 +260,7 @@ function RootStack() {
             <>
               <InstallHint />
               <FriendInviteNotice />
+              <PushAutoOn />
               <UpdateHint />
             </>
           )}
