@@ -2244,5 +2244,11 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "« {title} » disparaît de la vitrine et chez tous ceux qui l'ont enregistré.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "« {want} » disparaît de la liste et est considéré comme annulé.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "« {want} » disparaît de la liste. Dans le calendrier, il reste marqué comme terminé.",
-  "• Liste": "• Liste"
+  "• Liste": "• Liste",
+  "Ich habe ein App-Passwort von BlueSky": "J'ai un mot de passe d'application BlueSky",
+  "Ich habe ein Zugangs-Token von Mastodon": "J'ai un jeton d'accès Mastodon",
+  "Ich habe ein Zugangs-Token von Instagram": "J'ai un jeton d'accès Instagram",
+  "Ich habe ein Seiten-Zugangs-Token von Facebook": "J'ai un jeton d'accès de page Facebook",
+  "Gleich mit LinkedIn verbinden": "Connecter LinkedIn tout de suite",
+  "Gleich mit Telegram verbinden": "Connecter Telegram tout de suite"
 }

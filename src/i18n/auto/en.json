@@ -1647,5 +1647,11 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "\"{title}\" disappears from the showcase and from everyone who has saved it.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "\"{want}\" disappears from the list and is marked as cancelled.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "\"{want}\" disappears from the list. It remains marked as completed in the calendar.",
-  "• Liste": "• List"
+  "• Liste": "• List",
+  "Ich habe ein App-Passwort von BlueSky": "I have an app password from BlueSky",
+  "Ich habe ein Zugangs-Token von Mastodon": "I have an access token from Mastodon",
+  "Ich habe ein Zugangs-Token von Instagram": "I have an access token from Instagram",
+  "Ich habe ein Seiten-Zugangs-Token von Facebook": "I have a page access token from Facebook",
+  "Gleich mit LinkedIn verbinden": "Connect with LinkedIn right away",
+  "Gleich mit Telegram verbinden": "Connect with Telegram right away"
 }

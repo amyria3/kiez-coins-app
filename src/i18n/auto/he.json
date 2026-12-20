@@ -2243,5 +2243,11 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "\"{title}\" נעלם מחלון הראווה ומכל מי ששמר אותו.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "\"{want}\" נעלם מהרשימה ונחשב כמבוטל.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "\"{want}\" נעלם מהרשימה. בלוח השנה הוא נשאר מסומן כ\"הושלם\".",
-  "• Liste": "• רשימה"
+  "• Liste": "• רשימה",
+  "Ich habe ein App-Passwort von BlueSky": "יש לי סיסמת אפליקציה מ-BlueSky",
+  "Ich habe ein Zugangs-Token von Mastodon": "יש לי אסימון גישה מ-Mastodon",
+  "Ich habe ein Zugangs-Token von Instagram": "יש לי אסימון גישה מ-Instagram",
+  "Ich habe ein Seiten-Zugangs-Token von Facebook": "יש לי אסימון גישה לדף מ-Facebook",
+  "Gleich mit LinkedIn verbinden": "להתחבר ל-LinkedIn מיד",
+  "Gleich mit Telegram verbinden": "להתחבר ל-Telegram מיד"
 }

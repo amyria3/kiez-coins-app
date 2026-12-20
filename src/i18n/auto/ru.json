@@ -2259,5 +2259,11 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "«{title}» исчезнет из витрины и у всех, кто его сохранил.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "«{want}» исчезает из списка и считается отменённым.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "«{want}» исчезает из списка. В календаре он остаётся отмеченным как выполненное.",
-  "• Liste": "• Список"
+  "• Liste": "• Список",
+  "Ich habe ein App-Passwort von BlueSky": "У меня есть пароль приложения от BlueSky",
+  "Ich habe ein Zugangs-Token von Mastodon": "У меня есть токен доступа от Mastodon",
+  "Ich habe ein Zugangs-Token von Instagram": "У меня есть токен доступа от Instagram",
+  "Ich habe ein Seiten-Zugangs-Token von Facebook": "У меня есть токен доступа к странице от Facebook",
+  "Gleich mit LinkedIn verbinden": "Сразу подключить LinkedIn",
+  "Gleich mit Telegram verbinden": "Сразу подключить Telegram"
 }

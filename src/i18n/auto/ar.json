@@ -2243,5 +2243,11 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "\"{title}\" يختفي من نافذة العرض ومن أجهزة جميع من قاموا بحفظه.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "يختفي «{want}» من القائمة ويُعتبر ملغىً.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "يختفي «{want}» من القائمة. ويظل في التقويم مُعلَّمًا على أنه تم إنجازه.",
-  "• Liste": "• قائمة"
+  "• Liste": "• قائمة",
+  "Ich habe ein App-Passwort von BlueSky": "لدي كلمة مرور تطبيق من BlueSky",
+  "Ich habe ein Zugangs-Token von Mastodon": "لدي رمز وصول من Mastodon",
+  "Ich habe ein Zugangs-Token von Instagram": "لدي رمز وصول من Instagram",
+  "Ich habe ein Seiten-Zugangs-Token von Facebook": "لدي رمز وصول للصفحة من Facebook",
+  "Gleich mit LinkedIn verbinden": "الربط مع LinkedIn مباشرة",
+  "Gleich mit Telegram verbinden": "الربط مع Telegram مباشرة"
 }

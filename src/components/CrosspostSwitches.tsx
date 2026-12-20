@@ -83,6 +83,20 @@ const INTRO: Record<LivePlatform, string> = {
   telegram: 'Das Verbinden hat 2 Schritte. Du brauchst dafür Telegram auf diesem Gerät oder am Computer. Möchtest Du jetzt loslegen?',
 };
 
+/**
+ * Abkürzung vor „Wie verbinde ich …?“ (Maria, 20.12.2026: „mindestens die Option ‚Ich habe ein App-Passwort von BlueSky‘,
+ * natürlich angepasst an die Plattform“): Wer den Zugang schon hat, kommt mit einem Tipp zu den Feldern. Bei LinkedIn und
+ * Telegram gibt es nichts mitzubringen, dort verbindet der Tipp gleich.
+ */
+const SHORTCUT: Record<LivePlatform, string> = {
+  bluesky: 'Ich habe ein App-Passwort von BlueSky',
+  mastodon: 'Ich habe ein Zugangs-Token von Mastodon',
+  instagram: 'Ich habe ein Zugangs-Token von Instagram',
+  facebook: 'Ich habe ein Seiten-Zugangs-Token von Facebook',
+  linkedin: 'Gleich mit LinkedIn verbinden',
+  telegram: 'Gleich mit Telegram verbinden',
+};
+
 /** Nach dem Öffnen von Telegram: alle 3 Sekunden nachsehen, ob „Starten“ getippt ist, höchstens 10 Minuten (Gültigkeit des Codes) */
 const TELEGRAM_POLL_MS = 3000;
 const TELEGRAM_POLL_MAX = 200;
@@ -330,11 +344,20 @@ function PlatformSwitch({
   // Die Einrichtung im Chat wartet erst auf den Tipp auf die Frage (Daria, 2026-11-11); geschlossen beginnt sie neu
   const setupOpen = open && (!account || reconnect);
   const [asked, setAsked] = useState(false);
+  // Abkürzung gewählt: ohne Anleitung gleich zu den Feldern
+  const [direct, setDirect] = useState(false);
   useEffect(() => {
-    if (!setupOpen) setAsked(false);
+    if (!setupOpen) (setAsked(false), setDirect(false));
   }, [setupOpen]);
   const done = shown >= steps.length;
-  const on = account ? enabled : open;
+  // Ohne verbundenes Konto bleibt der Schalter aus und matt; er öffnet und schließt nur die Einrichtung (Maria, 20.12.2026:
+  // „das sieht dann ‚an‘ aus, aber es ist NICHT AN“). An ist er erst, wenn das Konto verbunden ist.
+  const on = account ? enabled : false;
+  const toggleSetup = () => (open ? (setOpen(false), setShown(0), setReconnect(false)) : setOpen(true));
+  const takeShortcut = () => {
+    setDirect(true);
+    if (viaLogin(platform)) connect();
+  };
 
   return (
     <View>
@@ -342,7 +365,7 @@ function PlatformSwitch({
       <SwitchRow
         label={label}
         noTranslate
-        onLabelPress={() => (open ? (setOpen(false), setShown(0), setReconnect(false)) : setOpen(true))}
+        onLabelPress={toggleSetup}
         expanded={open}
         details={
           <>
@@ -350,12 +373,15 @@ function PlatformSwitch({
               <Text noTranslate style={styles.caption}>
                 {account.handle}
               </Text>
-            ) : null}
+            ) : (
+              <Text style={styles.caption}>Nicht verbunden</Text>
+            )}
             {account && expiresSoon(account) ? <Text style={styles.caption}>Läuft bald ab. Bitte neu verbinden.</Text> : null}
           </>
         }
         value={on}
-        onValueChange={(v) => (account ? onEnable(v) : v ? setOpen(true) : (setOpen(false), setShown(0)))}
+        notReady={!account}
+        onValueChange={(v) => (account ? onEnable(v) : toggleSetup())}
       />
       {account && open ? (
         // Status mit grünem Punkt, daneben ein Knopf für Trennen oder neu verbinden (Daria, 2026-11-09).
@@ -369,7 +395,11 @@ function PlatformSwitch({
         <View style={styles.setup}>
           {/* Wie im Chat: erst was weitergepostet wird, dann Umfang und Voraussetzungen mit Frage, dann „Ja, los!“,
               dann die Schritte. Davor die Frage, denn jede Erklärung beginnt mit einer Frage (Daria, 2026-11-11) */}
-          <AskedQuestion question={t('Wie verbinde ich {label}?', { label })} asked={asked} onAsk={() => setAsked(true)} />
+          {/* Zwei eigene Nachrichten zur Wahl, untereinander mit dem Abstand derselben Seite im Chat */}
+          <View style={styles.steps}>
+            {asked ? null : <AskedQuestion question={t(SHORTCUT[platform])} asked={direct} onAsk={takeShortcut} />}
+            {direct ? null : <AskedQuestion question={t('Wie verbinde ich {label}?', { label })} asked={asked} onAsk={() => setAsked(true)} />}
+          </View>
           {asked ? (
             <>
               <View style={styles.steps}>
@@ -383,7 +413,7 @@ function PlatformSwitch({
               </View>
             </>
           ) : null}
-          {started ? (
+          {started && !direct ? (
             <>
           {/* Schritt für Schritt: nach jedem Schritt „Verstanden, weiter“, erst nach dem letzten die Felder (Daria, 2026-11-09) */}
           {steps.slice(0, shown).map((group, i) => (
@@ -400,7 +430,9 @@ function PlatformSwitch({
               ) : null}
             </View>
           ))}
-          {done && viaLogin(platform) ? (
+            </>
+          ) : null}
+          {(direct || (started && done)) && viaLogin(platform) ? (
             <>
               {error ? <Notice message={error} /> : null}
               {waiting ? <Notice message="KiezCoins wartet auf „Starten“ in Telegram." /> : null}
@@ -411,7 +443,7 @@ function PlatformSwitch({
                 disabled={busy}
               />
             </>
-          ) : done ? (
+          ) : direct || (started && done) ? (
             <>
         {tokenOnly(platform) ? null : (
         <TextField
@@ -452,8 +484,6 @@ function PlatformSwitch({
           onPress={connect}
           disabled={busy || (!tokenOnly(platform) && !first.trim()) || !secret.trim()}
         />
-            </>
-          ) : null}
             </>
           ) : null}
         </View>
