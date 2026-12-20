@@ -58,7 +58,7 @@ export default function Welcome() {
     if (invite && !inviteNotice(invite, 'welcome', MAX_MEMBERS).usable) forgetInvite();
   }, [invite]);
 
-  // Einmal testen ohne Anmeldung (Daria, 27.10.2026): Testkonto, danach normal weiter mit dem Decknamen.
+  // Einmal testen ohne Anmeldung (Daria, 27.10.2026): Testkonto, danach weiter zu „Was möchtest Du tun?“ (Maria, 2026-12-20: Onboarding nur noch Anmelden und Bereiche).
   const test = async () => {
     setBusy(true);
     const failure = await startTest();
@@ -67,7 +67,7 @@ export default function Welcome() {
       Alert.alert('Klappt gerade nicht', failure);
       return;
     }
-    router.push('/onboarding/handle');
+    router.push('/onboarding/features');
   };
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>

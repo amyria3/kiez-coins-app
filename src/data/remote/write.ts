@@ -18,6 +18,7 @@ import type {
 import { CHALLENGE_COLUMNS } from './load';
 import { withRiddles } from './riddles';
 import { stickersField, type PlacedSticker } from '../stickerPlacement';
+import { strangerHandle } from '../strangerHandle';
 import { MAX_SHEETS, PAGES_PER_POST } from '../textParts';
 import { check, errorText, photoUrl, ShownError, toChallenge } from './mapping';
 import { bucketOf, isPrivateAudience, isPrivateChallenge, newPhotoPath, removePhotos, signChallengePhotos } from './photos';
@@ -76,6 +77,20 @@ export async function takenHandles(candidates: string[]): Promise<Set<string> | 
 export async function saveHandle(userId: string, handle: string): Promise<string | null> {
   const { error } = await supabase.from('profiles').update({ handle: handle.trim() }).eq('id', userId);
   return error ? errorText(error) : null;
+}
+
+/**
+ * Gibt einem Konto ohne Decknamen einen vergebenen („Stranger-ksjg875“, strangerHandle.ts). Ist der Name zufällig
+ * schon vergeben (Fehler 23505 am eindeutigen Index), probiert es einen neuen. Gibt den gespeicherten Namen zurück.
+ */
+export async function claimStrangerHandle(userId: string): Promise<string | null> {
+  for (let i = 0; i < 5; i++) {
+    const handle = strangerHandle();
+    const { error } = await supabase.from('profiles').update({ handle }).eq('id', userId);
+    if (!error) return handle;
+    if (error.code !== '23505') return null;
+  }
+  return null;
 }
 
 /** Längste Kante beim Hochladen, größere Fotos werden verkleinert */

@@ -1,6 +1,6 @@
 /**
  * Rechtstexte für den Testbetrieb: Impressum, Datenschutzerklärung, Nutzungsbedingungen, Community-Regeln.
- * Angezeigt unter `legal/[doc]`, verlinkt in `onboarding/welcome`, `onboarding/code-of-conduct` und `account`.
+ * Angezeigt unter `legal/[doc]`, verlinkt in `onboarding/welcome`, `onboarding/features` und `account`.
  *
  * Offene Angaben stehen als „[offen: …]“ im Text, bis Daria sie in `OPERATOR` einträgt.
  * Ändern sich Inhalte, bekommt `LEGAL_STAND` ein neues Datum.

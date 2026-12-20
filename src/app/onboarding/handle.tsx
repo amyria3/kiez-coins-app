@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { useRouter } from 'expo-router';
 
 import { Button } from '../../components/Button';
 import { Notice } from '../../components/Content';
@@ -14,6 +13,7 @@ import { useStore } from '../../data/store';
 import { useNudge } from '../../components/Nudge';
 import { useGoBack } from '../../lib/goBack';
 import { t } from '../../data/texts';
+import { isStrangerHandle } from '../../data/strangerHandle';
 import { useLook } from '../../theme/look';
 
 // Kater-Vorschläge aus zwei Wortlisten. Die App schlägt nur Namen vor, die noch frei sind (Daria, 28.10.2026).
@@ -33,14 +33,16 @@ function candidates(count: number): string[] {
 /**
  * Route `onboarding/handle`. Figma: `onboarding/deckname`. Deckname ist öffentlich und einmalig.
  * Seit 28.10.2026 (Daria) auch das grammatische Geschlecht auf dieser Seite; der Schritt „Ansprache“ entfällt.
+ * Seit 2026-12-20 kein Schritt des Onboardings mehr (Maria Arkadieff): Neue Konten heißen zuerst „Stranger-ksjg875“,
+ * die Systemmeldung `HandleNudge` führt hierher. Speichern führt zurück, wie `onboarding/kiez?from=app`.
  */
 export default function Handle() {
   useLook();
-  const router = useRouter();
   const goBack = useGoBack();
   const { profile, mode, dispatch } = useStore();
   const userId = useAuth().session?.user.id;
-  const [handle, setHandle] = useState(profile.handle || '');
+  // Der vergebene Name zählt nicht als gewählt: Feld leer, damit die Vorschläge darin schweben
+  const [handle, setHandle] = useState(isStrangerHandle(profile.handle) ? '' : profile.handle || '');
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [gender, setGender] = useState<Gender>(profile.gender ?? 'person');
 
@@ -80,16 +82,15 @@ export default function Handle() {
       }
     }
     dispatch({ type: 'updateProfile', patch: { handle: handle.trim(), gender } });
-    router.push('/onboarding/kiez');
+    goBack();
   };
 
   return (
     <SubScreen
       title="Deckname"
-      subtitle="Schritt 2 von 5"
       navigation="back"
       onLeadingPress={() => (goBack())}
-      actions={<Button busy={busy} label="Weiter" onPress={next} disabled={!handle.trim() || busy} whyDisabled={() => !busy && handleField.nudge('Wähle einen Decknamen.')} />}
+      actions={<Button busy={busy} label="Speichern" onPress={next} disabled={!handle.trim() || busy} whyDisabled={() => !busy && handleField.nudge('Wähle einen Decknamen.')} />}
     >
       <Notice message="Welchen Decknamen möchtest Du?" />
       <TextField
