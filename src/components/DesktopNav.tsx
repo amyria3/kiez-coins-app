@@ -108,6 +108,24 @@ export function claimAside() {
 }
 
 /**
+ * Lage der Inhaltsspalte im Fenster (links, Breite), am Desktop gemessen. Schwebende Konversationen stehen darin, statt
+ * über Seitenleiste oder rechte Spalte zu laufen (Maria, 2026-12-20: „brauchen dafür einen besseren Platz“).
+ */
+type ColumnFrame = { left: number; width: number };
+let columnFrame: ColumnFrame | null = null;
+const frameListeners = new Set<() => void>();
+const subscribeFrame = (l: () => void) => {
+  frameListeners.add(l);
+  return () => frameListeners.delete(l);
+};
+function setColumnFrame(left: number, width: number) {
+  if (columnFrame && columnFrame.left === left && columnFrame.width === width) return;
+  columnFrame = { left, width };
+  frameListeners.forEach((l) => l());
+}
+export const useColumnFrame = () => useSyncExternalStore(subscribeFrame, () => columnFrame, () => null);
+
+/**
  * Breite des Inhalts der Seite, die vorn ist. Ohne Angabe die Lesebreite `DESKTOP_CONTENT_WIDTH`; der Feed nimmt mehr,
  * damit zwei Spalten Posts nebeneinander passen.
  */
@@ -222,6 +240,7 @@ export function DesktopFrame({ children }: { children: ReactNode }) {
     const apply = () => {
       frame = 0;
       const colRect = col.getBoundingClientRect();
+      setColumnFrame(colRect.left, colRect.width);
       // Auch mit rechter Spalte (Daria, 2026-11-30: „Immer noch links mehr space als rechts zur Scrollleiste“): Die
       // Rollfläche reicht unter der rechten Spalte hindurch bis zum Fensterrand, die Spalte liegt darüber.
       const reach = Math.max(0, Math.round(document.documentElement.clientWidth - colRect.right));
