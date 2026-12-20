@@ -108,21 +108,25 @@ export default function Notifications() {
             <Button label="Auf diesem Gerät einschalten" variant="secondary" onPress={() => toggleMaster(true)} />
           ) : null}
         </FieldGroup>
-        <FieldGroup heading label="Wofür?">
-          {CATEGORIES.map((c) => (
-            <SwitchRow
-              key={c.key}
-              label={c.label}
-              description={c.description}
-              value={settings[c.key]}
-              onValueChange={(on) => toggleCategory(c.key, on)}
-            />
-          ))}
-        </FieldGroup>
-      <QuestionHint
-        question="Auf welchen Geräten kommen sie an?"
-        answer="Auf jedem Gerät, auf dem Du Push-Nachrichten hier eingeschaltet hast. Die Schalter darunter gelten für alle Deine Geräte."
-      />
+        {/* Untergeordnete Einstellungen verschwinden, wenn die übergeordnete aus ist (Maria, 2026-12-20:
+            „wir folgen immer dem Muster, dass untergeordnete Einstellungen verschwinden, wenn übergeordnete aus sind“) */}
+        {master ? (
+          <FieldGroup heading label="Wofür?">
+            {CATEGORIES.map((c) => (
+              <SwitchRow
+                key={c.key}
+                label={c.label}
+                description={c.description}
+                value={settings[c.key]}
+                onValueChange={(on) => toggleCategory(c.key, on)}
+              />
+            ))}
+          </FieldGroup>
+        ) : null}
+        <QuestionHint
+          question="Auf welchen Geräten kommen sie an?"
+          answer="Auf jedem Gerät, auf dem Du Push-Nachrichten hier eingeschaltet hast. Die Schalter unter „Wofür?“ erscheinen, sobald sie auf diesem Gerät an sind, und gelten für alle Deine Geräte."
+        />
       </SettingsSections>
     </SubScreen>
   );
