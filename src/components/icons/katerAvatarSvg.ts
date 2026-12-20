@@ -9,10 +9,10 @@ import { palette } from '../../theme/tokens';
 export const KATER_AVATAR_YELLOW = '#F0FFA6';
 /**
  * Fläche im Ring des runden Katers, in jedem Look und an jeder Stelle (Maria, 2026-12-20: „Schwarzer Rand und mit
- * diesem Hintergrund ÜBERALL in diesem Look“). Das Gelbgrün aus dem Logo-Kreis, eingestellt wie die Marker
- * (OKLCH L 0,85, Buntheit 80 %), zuerst für den dunklen Grund (Daria, 2026-11-30).
+ * diesem Hintergrund ÜBERALL in diesem Look“). Seit 2026-12-20 abends das volle Gelbgrün des Logo-Kreises statt der
+ * gedämpften Fassung #CAD691 (Maria: „Logo-Kreis, sieht eigentlich auch auf dunkel ok“).
  */
-export const KATER_RING_FILL = '#CAD691';
+export const KATER_RING_FILL = KATER_AVATAR_YELLOW;
 /** Ring um den runden Kater: Tinte der Bildmarke, wie in assets/marke/bildmarke-ring-dick.svg */
 export const KATER_RING_INK = '#000027';
 /** Kater im Ring etwas kleiner und unten bündig, damit die Ohren im Ring bleiben (2026-11-29) */
