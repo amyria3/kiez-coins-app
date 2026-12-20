@@ -103,7 +103,11 @@ function PageHeadAside({ motif }: { motif?: PageMotif }) {
   );
 }
 
-export function PageHead({ title, note, fixed, motif, inset: insetProp, rename }: { title: string; note?: string; fixed?: boolean; motif?: PageMotif; inset?: number; rename?: PageRename }) {
+/**
+ * `aside`: Element rechts neben der Überschrift, so hoch wie sie, statt der Illustration (z. B. die Kachel „Einfach in
+ * die App“ in `onboarding/start`, Maria Arkadieff, 2026-12-20).
+ */
+export function PageHead({ title, note, fixed, motif, inset: insetProp, rename, aside }: { title: string; note?: string; fixed?: boolean; motif?: PageMotif; inset?: number; rename?: PageRename; aside?: ReactNode }) {
   const [draft, setDraft] = useState<string | null>(null);
   const gutter = usePageGutter();
   // Ab 1200 px steht das Bild in der rechten Spalte, nicht im Kopf
@@ -127,7 +131,7 @@ export function PageHead({ title, note, fixed, motif, inset: insetProp, rename }
   const veryLong = !oneLine && longest > page.head.titleFit.heading;
   return (
     <View style={[styles.pageHead, { paddingHorizontal: inset, marginHorizontal: -inset }, fixed && styles.pageHeadFixed, wideNav && styles.pageHeadNoArt]}>
-      {!page.head.illustration ? null : wideNav ? <DesktopAside><PageHeadAside motif={motif} /></DesktopAside> : motif ? (
+      {aside || !page.head.illustration ? null : wideNav ? <DesktopAside><PageHeadAside motif={motif} /></DesktopAside> : motif ? (
         <View style={[styles.pageHeadMotif, whole && { right: inset + space[4] }]} pointerEvents="none">
           {motif.icon === 'crown' ? <CrownIcon height={132} fill={motif.tint} /> : <Icon name={motif.icon} size={112} color={motif.tint} />}
         </View>
@@ -164,6 +168,13 @@ export function PageHead({ title, note, fixed, motif, inset: insetProp, rename }
           <View style={[styles.pageHeadAfter, { height: (veryLong ? text.pageTitleVeryLong : long ? text.pageTitleLong : text.pageTitle).lineHeight }]}>
             <EditButton ink={color.text.primary} label={rename.label} onPress={() => setDraft(title)} />
           </View>
+        </View>
+      ) : aside ? (
+        <View style={styles.pageHeadAside}>
+          <Text noTranslate style={[styles.pageHeadTitle, styles.pageHeadShrink, long && styles.pageHeadTitleLong, veryLong && styles.pageHeadTitleVeryLong]} accessibilityRole="header">
+            {lines.join('\n')}
+          </Text>
+          {aside}
         </View>
       ) : (
         <Text noTranslate style={[styles.pageHeadTitle, long && styles.pageHeadTitleLong, veryLong && styles.pageHeadTitleVeryLong]} accessibilityRole="header">
@@ -825,6 +836,8 @@ const styles = themed(() => StyleSheet.create({
   pageHeadTitle: { ...text.pageTitle, color: color.text.primary },
   pageHeadRow: { flexDirection: 'row', alignItems: 'flex-end', gap: space[8] },
   pageHeadShrink: { flexShrink: 1 },
+  // Überschrift links, Element rechts in ihrer Höhe
+  pageHeadAside: { flexDirection: 'row', alignItems: 'stretch', gap: space[16] },
   pageHeadAfter: { justifyContent: 'center' },
   // Eingabefeld in der Schrift der Überschrift; die Linie darunter zeigt, dass jetzt geschrieben wird
   pageHeadInput: { padding: 0, marginBottom: -1, borderBottomWidth: 1, borderBottomColor: color.text.primary, outlineStyle: 'none' } as object,
