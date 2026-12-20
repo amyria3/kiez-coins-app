@@ -681,6 +681,8 @@
   "Gib eine Uhrzeit oder einen Tag ein, z. B. 18:00 oder 22.11.": "Enter a time or a date, e.g. 18:00 or 22 November.",
   "Gib nur frei, was alle über Dich wissen sollen.": "Only make public what you want everyone to know about you.",
   "Gibt es die Gruppe, liegt Deine Anfrage jetzt bei der Gründer:in. Nimmt sie an, bist Du dabei.": "If the group exists, your request is now with the founder. If they accept it, you’re in.",
+  "Gleich mit LinkedIn verbinden": "Connect with LinkedIn right away",
+  "Gleich mit Telegram verbinden": "Connect with Telegram right away",
   "Google": "Google",
   "Google Kalender": "Google Calendar",
   "Google und andere Suchmaschinen nehmen Deine Seite auf.": "Google and other search engines will index your page.",
@@ -731,6 +733,10 @@
   "Holt zurück …": "Get it back …",
   "Ich erinnere Dich, ganz ohne Druck. Na gut, mit ein bisschen.": "I’m just reminding you – no pressure at all. Well, maybe just a little.",
   "Ich gehe hin": "I'm going there",
+  "Ich habe ein App-Passwort von BlueSky": "I have an app password from BlueSky",
+  "Ich habe ein Seiten-Zugangs-Token von Facebook": "I have a page access token from Facebook",
+  "Ich habe ein Zugangs-Token von Instagram": "I have an access token from Instagram",
+  "Ich habe ein Zugangs-Token von Mastodon": "I have an access token from Mastodon",
   "Ich habe einen Code": "I have a code",
   "Ich komme gerade nicht ins Netz. Versuch es gleich noch einmal.": "I can't get online at the moment. I'll try again in a moment.",
   "Ich schau mal nach, ob es was Neues gibt …": "I’ll have a look to see if there’s anything new …",
@@ -1647,11 +1653,5 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "\"{title}\" disappears from the showcase and from everyone who has saved it.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "\"{want}\" disappears from the list and is marked as cancelled.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "\"{want}\" disappears from the list. It remains marked as completed in the calendar.",
-  "• Liste": "• List",
-  "Ich habe ein App-Passwort von BlueSky": "I have an app password from BlueSky",
-  "Ich habe ein Zugangs-Token von Mastodon": "I have an access token from Mastodon",
-  "Ich habe ein Zugangs-Token von Instagram": "I have an access token from Instagram",
-  "Ich habe ein Seiten-Zugangs-Token von Facebook": "I have a page access token from Facebook",
-  "Gleich mit LinkedIn verbinden": "Connect with LinkedIn right away",
-  "Gleich mit Telegram verbinden": "Connect with Telegram right away"
+  "• Liste": "• List"
 }

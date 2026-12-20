@@ -922,6 +922,8 @@
   "Gib eine Uhrzeit oder einen Tag ein, z. B. 18:00 oder 22.11.": "أدخل وقتًا أو تاريخًا، على سبيل المثال 18:00 أو 22.11.",
   "Gib nur frei, was alle über Dich wissen sollen.": "لا تنشر إلا ما يجوز أن يعرفه الجميع عنك.",
   "Gibt es die Gruppe, liegt Deine Anfrage jetzt bei der Gründer:in. Nimmt sie an, bist Du dabei.": "إذا كانت المجموعة موجودة، فسيتم إرسال طلبك الآن إلى مؤسس/ة المجموعة. وإذا وافق/ت على طلبك، فستصبح عضوًا فيها.",
+  "Gleich mit LinkedIn verbinden": "الربط مع LinkedIn مباشرة",
+  "Gleich mit Telegram verbinden": "الربط مع Telegram مباشرة",
   "Google": "جوجل",
   "Google Kalender": "تقويم Google",
   "Google und andere Suchmaschinen nehmen Deine Seite auf.": "تقوم «جوجل» ومحركات البحث الأخرى بفهرسة موقعك.",
@@ -996,6 +998,10 @@
   "ICS exportieren": "تصدير ملف ICS",
   "Ich erinnere Dich, ganz ohne Druck. Na gut, mit ein bisschen.": "أذكرك بذلك، دون أي ضغط. حسنًا، مع القليل من الضغط.",
   "Ich gehe hin": "سأذهب إلى هناك",
+  "Ich habe ein App-Passwort von BlueSky": "لدي كلمة مرور تطبيق من BlueSky",
+  "Ich habe ein Seiten-Zugangs-Token von Facebook": "لدي رمز وصول للصفحة من Facebook",
+  "Ich habe ein Zugangs-Token von Instagram": "لدي رمز وصول من Instagram",
+  "Ich habe ein Zugangs-Token von Mastodon": "لدي رمز وصول من Mastodon",
   "Ich habe einen Code": "لديّ رمز",
   "Ich halte die Zeit fest, auch wenn Du die App schließt. Viel Erfolg!": "أقوم بتسجيل الوقت حتى لو أغلقت التطبيق. حظًا سعيدًا!",
   "Ich komme gerade nicht ins Netz. Versuch es gleich noch einmal.": "لا أستطيع الاتصال بالإنترنت في الوقت الحالي. سأحاول مرة أخرى بعد قليل.",
@@ -2243,11 +2249,5 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "\"{title}\" يختفي من نافذة العرض ومن أجهزة جميع من قاموا بحفظه.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "يختفي «{want}» من القائمة ويُعتبر ملغىً.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "يختفي «{want}» من القائمة. ويظل في التقويم مُعلَّمًا على أنه تم إنجازه.",
-  "• Liste": "• قائمة",
-  "Ich habe ein App-Passwort von BlueSky": "لدي كلمة مرور تطبيق من BlueSky",
-  "Ich habe ein Zugangs-Token von Mastodon": "لدي رمز وصول من Mastodon",
-  "Ich habe ein Zugangs-Token von Instagram": "لدي رمز وصول من Instagram",
-  "Ich habe ein Seiten-Zugangs-Token von Facebook": "لدي رمز وصول للصفحة من Facebook",
-  "Gleich mit LinkedIn verbinden": "الربط مع LinkedIn مباشرة",
-  "Gleich mit Telegram verbinden": "الربط مع Telegram مباشرة"
+  "• Liste": "• قائمة"
 }

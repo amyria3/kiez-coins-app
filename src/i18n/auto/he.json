@@ -922,6 +922,8 @@
   "Gib eine Uhrzeit oder einen Tag ein, z. B. 18:00 oder 22.11.": "הזן שעה או תאריך, למשל 18:00 או 22.11.",
   "Gib nur frei, was alle über Dich wissen sollen.": "פרסם רק מה שמותר לכולם לדעת עליך.",
   "Gibt es die Gruppe, liegt Deine Anfrage jetzt bei der Gründer:in. Nimmt sie an, bist Du dabei.": "אם הקבוצה קיימת, הבקשה שלך נמצאת כעת בידי המייסד/ת. אם הוא/היא יקבל/תקבל אותה, תצטרף לקבוצה.",
+  "Gleich mit LinkedIn verbinden": "להתחבר ל-LinkedIn מיד",
+  "Gleich mit Telegram verbinden": "להתחבר ל-Telegram מיד",
   "Google": "גוגל",
   "Google Kalender": "יומן גוגל",
   "Google und andere Suchmaschinen nehmen Deine Seite auf.": "גוגל ומנועי חיפוש אחרים מוסיפים את האתר שלך לאינדקס.",
@@ -996,6 +998,10 @@
   "ICS exportieren": "ייצוא ICS",
   "Ich erinnere Dich, ganz ohne Druck. Na gut, mit ein bisschen.": "אני מזכיר לך, בלי שום לחץ. טוב, אולי עם קצת.",
   "Ich gehe hin": "אני הולך לשם",
+  "Ich habe ein App-Passwort von BlueSky": "יש לי סיסמת אפליקציה מ-BlueSky",
+  "Ich habe ein Seiten-Zugangs-Token von Facebook": "יש לי אסימון גישה לדף מ-Facebook",
+  "Ich habe ein Zugangs-Token von Instagram": "יש לי אסימון גישה מ-Instagram",
+  "Ich habe ein Zugangs-Token von Mastodon": "יש לי אסימון גישה מ-Mastodon",
   "Ich habe einen Code": "יש לי קוד",
   "Ich halte die Zeit fest, auch wenn Du die App schließt. Viel Erfolg!": "אני ממשיך למדוד את הזמן גם כשאתה סוגר את האפליקציה. בהצלחה!",
   "Ich komme gerade nicht ins Netz. Versuch es gleich noch einmal.": "אני לא מצליח להתחבר לאינטרנט כרגע. אנסה שוב בעוד רגע.",
@@ -2243,11 +2249,5 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "\"{title}\" נעלם מחלון הראווה ומכל מי ששמר אותו.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "\"{want}\" נעלם מהרשימה ונחשב כמבוטל.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "\"{want}\" נעלם מהרשימה. בלוח השנה הוא נשאר מסומן כ\"הושלם\".",
-  "• Liste": "• רשימה",
-  "Ich habe ein App-Passwort von BlueSky": "יש לי סיסמת אפליקציה מ-BlueSky",
-  "Ich habe ein Zugangs-Token von Mastodon": "יש לי אסימון גישה מ-Mastodon",
-  "Ich habe ein Zugangs-Token von Instagram": "יש לי אסימון גישה מ-Instagram",
-  "Ich habe ein Seiten-Zugangs-Token von Facebook": "יש לי אסימון גישה לדף מ-Facebook",
-  "Gleich mit LinkedIn verbinden": "להתחבר ל-LinkedIn מיד",
-  "Gleich mit Telegram verbinden": "להתחבר ל-Telegram מיד"
+  "• Liste": "• רשימה"
 }
