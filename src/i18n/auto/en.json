@@ -514,6 +514,7 @@
   "Drucken oder als PDF": "Print or download as a PDF",
   "Du bist Mitglied": "You’re a member",
   "Du bist Mitglied, aber die Gruppe lässt sich gerade nicht laden. Das liegt bei uns, nicht an Dir.": "You're a member, but the group won't load right now. That's on us, not on you.",
+  "Du bist als {name} angemeldet.": "You’re signed in as {name}.",
   "Du bist der Gruppe „{name}“ beigetreten.": "You have joined the group ‘{name}’.",
   "Du bist im Team": "You’re part of the team",
   "Du bist in die Gruppe „{name}“ eingeladen, aber sie ist voll. Mehr als 13 Mitglieder geht nicht. Sobald jemand austritt, klappt der Link.": "You’ve been invited to the group ‘{name}’, but it’s full. It can’t have more than 13 members. As soon as someone leaves, the link will work.",
@@ -1406,6 +1407,7 @@
   "Wechsel auf „{level}“: Bisherige Follower:innen mitnehmen? {n} folgen Euch, ohne in der Gruppe zu sein. Mitgenommen folgen sie weiter und sehen alles wie bisher. Sonst folgen sie nicht mehr und können neu anfragen.": "Switching to ‘{level}’: Should you carry over your existing followers? {n} are following you without being in the group. If you carry them over, they’ll continue to follow you and see everything as before. Otherwise, they’ll stop following you and can send a new follow request.",
   "Wechsel klappt gerade nicht": "The change isn't working at the moment",
   "Wechsel ohne Passwort": "Change without a password",
+  "Wechseln": "Switch",
   "Wechselt …": "Switch to …",
   "Weil Du berechtigt bist. Der Hinweis darunter nennt Deine Rolle: Eigentümer:in der Digitalen Visitenkarte, Gründer:in, im Team oder Mitglied der Gruppe. Alle anderen sehen diese Angaben nicht.": "Because you are allowed to. The note below names your role: owner of the Digital Business Card, founder, in the team or member of the group. Nobody else sees these details.",
   "Weil Du berechtigt bist. Der Hinweis darunter nennt Deine Rolle: Eigentümer:in der Karte, Gründer:in, im Team oder in der Gruppe. Alle anderen sehen diese Angaben nicht.": "Because you’re authorised to do so. The note below states your role: card owner, founder, team member or group member. No one else can see this information.",
@@ -1693,7 +1695,5 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "\"{title}\" disappears from the showcase and from everyone who has saved it.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "\"{want}\" disappears from the list and is marked as cancelled.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "\"{want}\" disappears from the list. It remains marked as completed in the calendar.",
-  "• Liste": "• List",
-  "Du bist als {name} angemeldet.": "You’re signed in as {name}.",
-  "Wechseln": "Switch"
+  "• Liste": "• List"
 }
