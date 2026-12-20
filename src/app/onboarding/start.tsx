@@ -72,6 +72,8 @@ export default function OnboardingStart() {
       onLeadingPress={goBack}
       // Kleines Kreuz: dasselbe wie „Einfach in die App“ (Maria Arkadieff, 2026-12-21)
       trailing={<IconButton icon="close" accessibilityLabel={t('Schließen')} onPress={() => go(null)} />}
+      // Und unten mittig als Text mit Kreuz, dieselbe Wirkung (Maria Arkadieff, 2026-12-21)
+      actions={<Button label="Schließen" variant="ghost" icon="close" onPress={() => go(null)} />}
     >
       {/* Etwas mehr Luft bis zur Überschrift (Maria Arkadieff, 2026-12-21) */}
       <View style={styles.greeting}>
