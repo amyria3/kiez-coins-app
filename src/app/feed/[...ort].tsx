@@ -39,7 +39,7 @@ import { takeComposeDone } from '../../components/compose/compose';
 import { IconButton } from '../../components/IconButton';
 import { Text } from '../../components/T';
 import { t } from '../../data/texts';
-import { DESKTOP_DAY_WIDTH, DESKTOP_FRAME_MAX, FEED_WALL_FROM, FEED_WALL_WIDTH, useAppDimensions, useDesktop, usePageGutter, FEED_INSET } from '../../theme/layout';
+import { DESKTOP_DAY_WIDTH, DESKTOP_FRAME_MAX, FEED_POST_MAX_WIDTH, FEED_WALL_FROM, FEED_WALL_WIDTH, useAppDimensions, useDesktop, usePageGutter, FEED_INSET } from '../../theme/layout';
 import { DesktopAside } from '../../components/DesktopAside';
 import { useDesktopContentWidth } from '../../components/DesktopNav';
 import { FeedAside } from '../../components/FeedAside';
@@ -913,17 +913,7 @@ export default function FeedScreen() {
   // Desktop (Daria, 2026-11-28): ab 1200 px ist der Feed breiter als die Lesebreite, die Posts stehen als Wand
   const { desktop, wideNav } = useDesktop();
   const gutter = usePageGutter();
-  // Die mittlere Spalte so breit wie ihr Inhalt (Daria, 2026-11-29: „Der leere Space ist doof“): die Wand mit zwei
-  // Spalten Posts, der Tag der Routine nur so breit wie Umschalter und Stapel, der Monat so breit wie möglich
-  useDesktopContentWidth(
-    // Auch unter 1200 px: Die Spalte der Routine so breit wie Umschalter und Stapel, sonst bleibt rechts mehr Luft als
-    // links (Daria, 2026-11-30: „Again Layout“)
-    routineShown && desktop
-      ? wideNav && routineView === 'month' ? DESKTOP_FRAME_MAX : DESKTOP_DAY_WIDTH + 2 * gutter
-      : wideNav ? FEED_WALL_WIDTH : undefined,
-  );
   const [listWidth, setListWidth] = useState(0);
-  const wall = wideNav && listWidth >= FEED_WALL_FROM;
   // Suchfeld unter den Schaltern (Kiez und Überall)
   const searchShown = searchOn && searchTab && !composing && !routineActive;
 
@@ -961,6 +951,24 @@ export default function FeedScreen() {
   // oben und unten gleich (Daria, 2026-11-09).
   const emptyItem = items.find((i) => EMPTY_KINDS.has(i.kind));
   const flatItems = emptyItem ? items.filter((i) => i !== emptyItem) : items;
+  // Desktop: Zwei Spalten nur, wenn die Spalte breit genug ist und es Posts gibt. Ein leerer Feed (Laden, „Noch
+  // nichts“, Suche) steht einspaltig (Daria, 2026-12-21).
+  const hasPosts = flatItems.some((i) => i.kind === 'post' || i.kind === 'moved');
+  // Beim Laden bleibt die Form der Wand stehen, sonst springen Rahmen und Switch, sobald die Posts da sind
+  const wallShape = hasPosts || loading;
+  const wall = wideNav && listWidth >= FEED_WALL_FROM && wallShape;
+  // Die mittlere Spalte so breit wie ihr Inhalt (Daria, 2026-11-29: „Der leere Space ist doof“): die Wand mit zwei
+  // Spalten Posts, der Tag der Routine nur so breit wie Umschalter und Stapel, der Monat so breit wie möglich
+  useDesktopContentWidth(
+    // Auch unter 1200 px: Die Spalte der Routine so breit wie Umschalter und Stapel, sonst bleibt rechts mehr Luft als
+    // links (Daria, 2026-11-30: „Again Layout“)
+    routineShown && desktop
+      ? wideNav && routineView === 'month' ? DESKTOP_FRAME_MAX : DESKTOP_DAY_WIDTH + 2 * gutter
+      : wideNav ? (wallShape ? FEED_WALL_WIDTH : FEED_POST_MAX_WIDTH + 2 * (gutter - FEED_INSET)) : undefined,
+  );
+  // Desktop mit einer Spalte: Kopf, Hinweise und Liste stehen in derselben Spalte wie die Posts (Daria, 2026-12-21:
+  // „wenn die Posts einspaltig sind sollte alles einspaltig sein“)
+  const column = desktop && !wall;
   // Desktop: Ist die Spalte breit genug, stehen die Posts als Wand in zwei Spalten, je zwei in einer Zeile
   // (Daria, 2026-11-28). Alles andere, z. B. Hinweise und der Gruppen-Kopf, bleibt in voller Breite.
   const listItems: FeedItem[] = [];
@@ -1253,11 +1261,13 @@ export default function FeedScreen() {
           {/* In „Me & Myself“ weder Kiez noch Zahlen der Posts (Daria, 2026-11-14) */}
           {/* Ab 1200 px sagt der Kater den Gruß in der rechten Spalte (Daria, 2026-11-28) */}
           {wideNav ? null : (
-            <FeedGreeting
-              name={salutation(profile)}
-              kiez={area === 'me' ? undefined : kiezName}
-              counts={feedState === 'loading' || area === 'me' ? undefined : openCounts}
-            />
+            <View style={column && styles.column}>
+              <FeedGreeting
+                name={salutation(profile)}
+                kiez={area === 'me' ? undefined : kiezName}
+                counts={feedState === 'loading' || area === 'me' ? undefined : openCounts}
+              />
+            </View>
           )}
         </View>
       </Animated.View>
@@ -1275,9 +1285,10 @@ export default function FeedScreen() {
       {/* Post für ein Schaufenster: keine Reiter, es gibt nichts zu wählen (Daria, 2026-12-01). Ziel bleibt der Reiter,
           mit dem das Schaufenster das Erstellen öffnet (Kiez). */}
       {bigSwitchShown && !searching && !showcasePost ? (
-      <Animated.View style={[styles.tabsRow, { paddingRight: tabsPaddingRight }, desktop && styles.tabsRowCentered]}>
-        {/* Desktop: Umschalter nur so breit, wie die Schrift es braucht (Daria, 2026-11-28: „viel zu breite Switch bei kleiner Schrift“) */}
-        <View style={[styles.flex, desktop && styles.desktopSwitch]}>
+      <Animated.View style={[styles.tabsRow, { paddingRight: tabsPaddingRight }, desktop && (column ? styles.column : styles.tabsRowCentered)]}>
+        {/* Desktop: Umschalter nur so breit, wie die Schrift es braucht (Daria, 2026-11-28: „viel zu breite Switch bei kleiner Schrift“).
+            Über einer Spalte Posts so breit wie diese (Daria, 2026-12-21). */}
+        <View style={[styles.flex, desktop && !column && styles.desktopSwitch]}>
         <TabsNavigation
           selectedKey={switchingTo ?? tab}
           onChange={(key) => {
@@ -1317,15 +1328,15 @@ export default function FeedScreen() {
         >
           {/* Ausgefahren liegt das Feld am Raster: so breit wie die Umschalter darüber und auf derselben Achse (Daria,
               2026-11-30: „auch wenn ein verborgenes Teil ausfährt muss sich das Layout … am Raster orientieren“) */}
-          <View style={desktop ? [styles.measured, styles.searchSlot, styles.routineDesktop, styles.centered] : [styles.measured, styles.searchSlot]} onLayout={(e) => { const next = e.nativeEvent.layout.height; setSearchHeight((h) => keepHeight(h, next)); }}>
+          <View style={desktop ? [styles.measured, styles.searchSlot, column ? styles.column : [styles.routineDesktop, styles.centered]] : [styles.measured, styles.searchSlot]} onLayout={(e) => { const next = e.nativeEvent.layout.height; setSearchHeight((h) => keepHeight(h, next)); }}>
             <SearchField value={query} onChangeText={setQuery} onClear={clearSearch} onFocusChange={setSearchFocused} placeholder={t('Schaufenster suchen')} />
           </View>
         </Animated.View>
       ) : null}
       {meActive && meBoth ? (
         // Kein zusätzlicher Abstand zwischen den beiden Umschaltern (Daria, 2026-11-14)
-        <View style={[styles.tabsRow, { paddingRight: tabsPaddingRight }, bigSwitchShown && !searching && styles.tabsRowJoined, desktop && styles.tabsRowCentered]}>
-          <View style={[styles.flex, desktop && styles.desktopSwitch]}>
+        <View style={[styles.tabsRow, { paddingRight: tabsPaddingRight }, bigSwitchShown && !searching && styles.tabsRowJoined, desktop && (column ? styles.column : styles.tabsRowCentered)]}>
+          <View style={[styles.flex, desktop && !column && styles.desktopSwitch]}>
             <PrivateSignalProvider value>
             <Segments
               // Gewählt immer gelb, auch „My Structure“ (Daria, 2026-11-12)
@@ -1351,14 +1362,14 @@ export default function FeedScreen() {
           </DesktopAside>
         ) : (
           // Desktop: Kalender so breit wie Umschalter und Stapel (Daria, 2026-11-29)
-          <View style={[styles.calendarSlot, desktop && styles.routineDesktop]}>
+          <View style={[styles.calendarSlot, desktop && (column ? styles.column : styles.routineDesktop)]}>
             <RoutineCalendarStages list={routineData.list} events={routineData.events} saved={routineData.saved} />
           </View>
         )
       ) : null}
       </View>
       <Animated.View style={[styles.clip, storiesStyle]}>
-        <View style={styles.measured} onLayout={(e) => { const next = e.nativeEvent.layout.height; setStoriesHeight((h) => keepHeight(h, next)); }}>
+        <View style={[styles.measured, column && styles.column]} onLayout={(e) => { const next = e.nativeEvent.layout.height; setStoriesHeight((h) => keepHeight(h, next)); }}>
           <TopChallengeBar items={topChallenges} onItemPress={openChallenge} />
         </View>
       </Animated.View>
@@ -1379,7 +1390,7 @@ export default function FeedScreen() {
         ) : routineShown ? (
           <View
             // Desktop: Die Karten bleiben so breit wie die Umschalter, auch wenn der Feed daneben breiter ist
-            style={[styles.flex, desktop && styles.routineDesktop]}
+            style={[styles.flex, desktop && (column ? styles.column : styles.routineDesktop)]}
             onTouchStart={onTouchStart}
             onTouchMove={onTouchMove}
             onTouchEnd={() => (pullStart.current = null)}
@@ -1433,7 +1444,7 @@ export default function FeedScreen() {
           scrollEventThrottle={16}
           // Wand: Abstand als Trenner statt als `gap`, sonst schiebt der leere Listenkopf die erste Reihe aus dem Raster
           ItemSeparatorComponent={wall ? WallGap : undefined}
-          contentContainerStyle={[wall ? null : styles.list, styles.listTop, wall && styles.listTopWall, wall && searchShown && styles.listTopWallSearch, emptyItem && styles.listGrow, { paddingBottom: insets.bottom + TAB_BAR_SPACE }]}
+          contentContainerStyle={[wall ? null : styles.list, column && styles.column, styles.listTop, wall && styles.listTopWall, wall && searchShown && styles.listTopWallSearch, emptyItem && styles.listGrow, { paddingBottom: insets.bottom + TAB_BAR_SPACE }]}
           // Kater erinnert an fällige Erinnerungen, vorerst nur mit Routine (Daria, 2026-11-10)
           // In der Wand steht unter der Blase dieselbe Fuge wie zwischen den Reihen (Daria, 2026-11-29: „Padding?“)
           ListHeaderComponent={routineOn ? <RoutineNudge enabled style={wall ? styles.wallHead : undefined} onOpen={routineOn && !composing && true ? openRoutine : undefined} /> : null}
