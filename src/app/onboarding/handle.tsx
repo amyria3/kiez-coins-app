@@ -1,18 +1,16 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet } from 'react-native';
-import { Text } from '../../components/T';
 import { useRouter } from 'expo-router';
 
 import { Button } from '../../components/Button';
-import { Notice, QuestionHint } from '../../components/Content';
-import { Chip, ChipGroup, TextField } from '../../components/Form';
+import { Notice } from '../../components/Content';
+import { TextField } from '../../components/Form';
+import { FieldSuggestions } from '../../components/FieldSuggestions';
 import { GenderChoice } from '../../components/GenderChoice';
 import type { Gender } from '../../data/types';
 import { SubScreen } from '../../components/Screen';
 import { useAuth } from '../../data/auth';
 import { saveHandle, takenHandles } from '../../data/remote';
 import { useStore } from '../../data/store';
-import { themed, color, text } from '../../theme/tokens';
 import { useNudge } from '../../components/Nudge';
 import { useGoBack } from '../../lib/goBack';
 import { t } from '../../data/texts';
@@ -46,6 +44,7 @@ export default function Handle() {
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const [gender, setGender] = useState<Gender>(profile.gender ?? 'person');
 
+  // Vorschläge schweben im leeren Feld, das Feld startet deshalb leer (Daria, 20.12.2026).
   // Vorschläge erst zeigen, wenn klar ist, dass sie frei sind. Klappt die Prüfung nicht, gibt es keine Vorschläge.
   useEffect(() => {
     let active = true;
@@ -53,9 +52,13 @@ export default function Handle() {
     (async () => {
       const taken = mode === 'live' ? await takenHandles(pool) : new Set<string>();
       if (!active || !taken) return;
-      const free = pool.filter((c) => !taken.has(c.toLowerCase())).slice(0, SHOWN);
+      // Die kürzesten freien, damit alle drei in eine Zeile des Felds passen; danach wieder gemischt
+      const free = pool
+        .filter((c) => !taken.has(c.toLowerCase()))
+        .sort((a, b) => a.length - b.length)
+        .slice(0, SHOWN)
+        .sort(() => Math.random() - 0.5);
       setSuggestions(free);
-      setHandle((h) => h || free[0] || '');
     })();
     return () => {
       active = false;
@@ -101,30 +104,25 @@ export default function Handle() {
         }}
         maxLength={30}
         autoCorrect={false}
-      />
-      <QuestionHint
-        question="Was ist ein Deckname?"
-        answer="Dein Name in der App. Alle in KiezCoins sehen ihn, zum Beispiel bei Deinen Challenges und Kommentaren."
-      />
-      <QuestionHint question="Wo ändere ich meinen Decknamen?" answer="Du änderst ihn später unter „Dein Konto“." />
-      {suggestions.length ? (
-        <>
-          <Text style={styles.label}>Vorschläge</Text>
-          <ChipGroup>
-            {suggestions.map((s) => (
-              <Chip key={s} label={s} selected={handle === s} onPress={() => {
+        // Solange die Vorschläge im Feld schweben, stünde der Cursor unter dem ersten
+        caretHidden={!handle && suggestions.length > 0}
+        inside={
+          suggestions.length ? (
+            <FieldSuggestions
+              names={suggestions}
+              empty={!handle}
+              onPick={(s) => {
                 setHandle(s);
                 setError(undefined);
-              }} />
-            ))}
-          </ChipGroup>
-        </>
-      ) : null}
+                handleField.clear();
+              }}
+            />
+          ) : undefined
+        }
+      />
+      {/* Statt der Fragen „Was ist ein Deckname?“ und „Wo ändere ich meinen Decknamen?“ (Daria, 20.12.2026) */}
+      <Notice message="Deinen Decknamen kannst Du später jederzeit ändern." />
       <GenderChoice value={gender} onChange={setGender} />
     </SubScreen>
   );
 }
-
-const styles = themed(() => StyleSheet.create({
-  label: { ...text.caption, color: color.text.secondary },
-}));
