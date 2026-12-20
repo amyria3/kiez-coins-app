@@ -1328,7 +1328,7 @@ export default function FeedScreen() {
         >
           {/* Ausgefahren liegt das Feld am Raster: so breit wie die Umschalter darüber und auf derselben Achse (Daria,
               2026-11-30: „auch wenn ein verborgenes Teil ausfährt muss sich das Layout … am Raster orientieren“) */}
-          <View style={desktop ? [styles.measured, styles.searchSlot, column ? styles.column : [styles.routineDesktop, styles.centered]] : [styles.measured, styles.searchSlot]} onLayout={(e) => { const next = e.nativeEvent.layout.height; setSearchHeight((h) => keepHeight(h, next)); }}>
+          <View style={desktop ? [styles.measured, styles.searchSlot, searching && styles.searchSlotAlone, column ? styles.column : [styles.routineDesktop, styles.centered]] : [styles.measured, styles.searchSlot]} onLayout={(e) => { const next = e.nativeEvent.layout.height; setSearchHeight((h) => keepHeight(h, next)); }}>
             <SearchField value={query} onChangeText={setQuery} onClear={clearSearch} onFocusChange={setSearchFocused} placeholder={t('Schaufenster suchen')} />
           </View>
         </Animated.View>

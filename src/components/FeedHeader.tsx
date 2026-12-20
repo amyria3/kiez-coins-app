@@ -180,6 +180,9 @@ export { Segments, type SegmentLead };
 export type FeedTab = 'private' | 'nearby' | 'everywhere' | 'wave' | 'completed' | 'groups';
 
 /** Reiter je Modus (data/features.ts): Privat, Gruppe, Kiez, Überall */
+/** Desktop: Luft über dem Switch an Stelle des Kopfs mit Logo (die Seitenleiste trägt das Logo) */
+export const DESKTOP_TOP = space[20];
+
 export const TAB_OF_MODE: Record<Mode, FeedTab> = { private: 'private', groups: 'groups', kiez: 'nearby', everywhere: 'everywhere' };
 export const MODE_OF_TAB: Partial<Record<FeedTab, Mode>> = { private: 'private', groups: 'groups', nearby: 'kiez', everywhere: 'everywhere' };
 
@@ -239,7 +242,7 @@ const styles = themed(() => StyleSheet.create({
     paddingTop: space[8],
     paddingBottom: space[16],
   },
-  desktopTop: { height: space[20] },
+  desktopTop: { height: DESKTOP_TOP },
   logo: { flexDirection: 'row', alignItems: 'center', gap: space[6] },
   greeting: { paddingHorizontal: FEED_INSET, paddingTop: space[4], paddingBottom: space[16], gap: space[4] },
   greetingTitle: { ...text.display, color: color.text.primary },
