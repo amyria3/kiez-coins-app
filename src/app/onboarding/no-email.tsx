@@ -72,7 +72,7 @@ export default function NoEmail() {
   };
 
   return (
-    <SubScreen title="Ohne E-Mail" subtitle="Schritt 1 von 2" navigation="back" onLeadingPress={goBack}>
+    <SubScreen title="Ohne E-Mail" subtitle="Schritt 1 von 3" navigation="back" onLeadingPress={goBack}>
       <Explanation
         question="Brauche ich eine E-Mail?"
         answer="Es geht auch ohne. Deine E-Mail ist nur nötig, damit das System Dir Bestätigungscodes senden kann und Du ein vergessenes Passwort wiederherstellen kannst. Merke Dir Deckname und Passwort deshalb gut."

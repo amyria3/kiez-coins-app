@@ -206,7 +206,7 @@ export default function Email() {
   };
 
   return (
-    <SubScreen title={adding ? 'Konto hinzufügen' : 'Anmelden'} subtitle="Schritt 1 von 2" navigation="back" onLeadingPress={goBack}>
+    <SubScreen title={adding ? 'Konto hinzufügen' : 'Anmelden'} subtitle="Schritt 1 von 3" navigation="back" onLeadingPress={goBack}>
       <Explanation
         question="Wie melde ich mich an?"
         answer="Zuerst Deine E-Mail-Adresse. Du bekommst einen Code und legst Dein Passwort fest."

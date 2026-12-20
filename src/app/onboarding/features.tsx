@@ -18,13 +18,14 @@ import { useLook } from '../../theme/look';
 import { themed, color, text } from '../../theme/tokens';
 
 /**
- * Route `onboarding/features`, Schritt 2 nach dem Anmelden und letzter Schritt: „Was möchtest Du tun?“ mit den Bereichen
+ * Route `onboarding/features`, Schritt 2 nach dem Anmelden: „Was möchtest Du tun?“ mit den Bereichen
  * (AreaSwitches, Maria Arkadieff, 2026-12-20). Die einzelnen Schalter und den Standard gibt es unter
  * „Dein Konto › Funktionen“. Die Wahl liegt am Konto (featuresAccount.ts).
  *
- * Seit 2026-12-20 (Maria Arkadieff: „Also 1 und 5“) hat das Onboarding nur noch Anmelden und diesen Schritt:
- * - Deckname: Das Konto heißt zuerst „Stranger-ksjg875“ (strangerHandle.ts); `HandleNudge` lädt danach ein, einen
- *   eigenen zu wählen, auf `onboarding/handle?from=app` mit Anrede.
+ * Seit 2026-12-20 (Maria Arkadieff: „Also 1 und 5“) hat das Onboarding nur noch Anmelden, diesen Schritt und
+ * „Wohin zuerst?“ (`onboarding/start`):
+ * - Deckname: Das Konto heißt zuerst „Stranger-ksjg875“ (strangerHandle.ts); Schritt 3 bietet „Deckname & Profilbild
+ *   anpassen“ an, dort auch das grammatische Geschlecht.
  * - Kiez: fragt die App, wenn er gebraucht wird (`useRequireKiez` in data/kiez.ts), sonst unter Dein Konto › Profil.
  * - Wertekodex: Statt vier Schaltern ein Satz über „Weiter“. Das Tippen auf „Weiter“ ist die Zustimmung und
  *   speichert dieselben drei Zeitstempel wie vorher die Seite `onboarding/code-of-conduct`.
@@ -49,6 +50,11 @@ export default function OnboardingFeatures() {
       patch: { onboarded: true, handle, ageConfirmedAt: now, termsAcceptedAt: now, privacyAcceptedAt: now },
     });
     const target = await homeAfterOnboarding();
+    // Einladung oder Zustimmung für eine KI wartet: gleich dorthin. Sonst Schritt 3 „Wohin zuerst?“ (onboarding/start).
+    if (target === '/feed') {
+      router.push('/onboarding/start');
+      return;
+    }
     // Die Tour kommt nicht mehr sofort, sondern als Frage etwa 5 Minuten später (TourOffer, Daria, 28.10.2026)
     try {
       await AsyncStorage.setItem(TOUR_OFFER_KEY, String(Date.now() + TOUR_OFFER_DELAY_MS));
@@ -69,7 +75,7 @@ export default function OnboardingFeatures() {
       {/* Erst die Begrüßung, kleiner, dann die Frage als Titel (Maria, 2026-12-20: „Erste Zeile kleiner“,
           „mein Avatar aus meiner Visitenkarte“). Das Bild liegt in der App, damit es nicht vom Server abhängt. */}
       <KaterCard face={MARIA}>Ich freue mich riesig, dass Du hier bist!</KaterCard>
-      <PageHead title={t('Was möchtest Du tun?')} note={t('Schritt 2 von 2')} />
+      <PageHead title={t('Was möchtest Du tun?')} note={t('Schritt 2 von 3')} />
       <SettingsSections>
         <AreaSwitches />
         <QuestionHint question="Kann ich das später ändern?" answer="Ja. Du kannst alles unter „Dein Konto › Funktionen“ ein- und ausschalten." />

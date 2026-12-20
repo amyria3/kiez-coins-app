@@ -68,7 +68,7 @@ export default function Code() {
   return (
     <SubScreen
       title="Anmelden"
-      subtitle="Schritt 1 von 2"
+      subtitle="Schritt 1 von 3"
       navigation="back"
       onLeadingPress={goBack}
       actions={

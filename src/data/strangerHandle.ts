@@ -1,7 +1,7 @@
 /**
  * Vergebener Deckname für neue Konten (Maria Arkadieff, 2026-12-20): Das Onboarding fragt den Decknamen nicht mehr ab.
  * Jedes neue Konto heißt zuerst „Stranger-“ mit vier Buchstaben und drei Ziffern, zum Beispiel „Stranger-ksjg875“.
- * Eine Systemmeldung (`HandleNudge`) lädt danach einmal ein, sich einen eigenen auszusuchen.
+ * Schritt 3 des Onboardings (`onboarding/start`) bietet danach „Deckname & Profilbild anpassen“ an.
  */
 const PREFIX = 'Stranger-';
 const LETTERS = 'abcdefghijkmnpqrstuvwxyz';
@@ -15,7 +15,3 @@ export function strangerHandle(): string {
   return PREFIX + tail;
 }
 
-/** Trägt das Konto noch den vergebenen Namen? */
-export function isStrangerHandle(handle: string | undefined | null): boolean {
-  return !!handle && /^Stranger-[a-z]{4}\d{3}$/.test(handle.trim());
-}

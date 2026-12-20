@@ -9,7 +9,6 @@ import { useAuth } from '../data/auth';
 import { enablePush, pushState } from '../data/push';
 import { useStore } from '../data/store';
 import { t } from '../data/texts';
-import { useFloatingSlot } from '../lib/floatingSlot';
 
 /** Je Konto und Gerät einmal: danach entscheidet die Person unter Dein Konto › Benachrichtigungen */
 const askedKey = (userId: string) => `push-auto-asked:${userId}`;
@@ -62,9 +61,7 @@ export function PushAutoOn() {
     };
   }, [ready, currentUserId]);
 
-  // Erst wenn kein anderer Hinweis unten steht (Einladung zum Decknamen)
-  const shown = useFloatingSlot('push', offer && !!currentUserId);
-  if (!shown || !currentUserId) return null;
+  if (!offer || !currentUserId) return null;
   const done = () => {
     setOffer(false);
     AsyncStorage.setItem(askedKey(currentUserId), '1').catch(() => undefined);

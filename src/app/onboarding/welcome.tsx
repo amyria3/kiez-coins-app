@@ -58,7 +58,7 @@ export default function Welcome() {
     if (invite && !inviteNotice(invite, 'welcome', MAX_MEMBERS).usable) forgetInvite();
   }, [invite]);
 
-  // Einmal testen ohne Anmeldung (Daria, 27.10.2026): Testkonto, danach weiter zu „Was möchtest Du tun?“ (Maria, 2026-12-20: Onboarding nur noch Anmelden und Bereiche).
+  // Einmal testen ohne Anmeldung (Daria, 27.10.2026): Testkonto, danach weiter zu „Was möchtest Du tun?“ (Maria, 2026-12-20: Onboarding nur noch Anmelden , Bereiche und „Wohin zuerst?“).
   const test = async () => {
     setBusy(true);
     const failure = await startTest();
