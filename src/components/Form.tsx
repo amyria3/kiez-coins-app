@@ -390,6 +390,7 @@ export function SwitchRow({
   trailing,
   dimmed,
   locked,
+  notReady,
   indent,
   noTranslate,
   toggleLabel,
@@ -422,6 +423,11 @@ export function SwitchRow({
   dimmed?: boolean;
   /** Schalter blass und gesperrt, der Text bleibt (Funktionen: letzter sichtbarer Modus) */
   locked?: boolean;
+  /**
+   * Noch nicht eingerichtet, z. B. kein Konto verbunden (Maria, 20.12.2026: „das sieht dann ‚an‘ aus, aber es ist NICHT
+   * AN“): Schalter matt, aber antippbar; der Tipp öffnet die Einrichtung, `value` bleibt aus, bis sie fertig ist.
+   */
+  notReady?: boolean;
   /** Eingerückt unter einer anderen Zeile, ohne Unter-Schalter-Zusammenhang (verbundener Kalender) */
   indent?: boolean;
   /** Name nicht übersetzen (Plattform- und Kalendernamen) */
@@ -480,7 +486,7 @@ export function SwitchRow({
         {details}
       </Pressable>
       {trailing}
-      <View style={locked && styles.switchDimmed} pointerEvents={locked ? 'none' : 'auto'}>
+      <View style={(locked || notReady) && styles.switchDimmed} pointerEvents={locked ? 'none' : 'auto'}>
         <Toggle label={toggleLabel ?? label} value={value} onValueChange={onValueChange} />
       </View>
     </View>
