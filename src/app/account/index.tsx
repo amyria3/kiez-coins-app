@@ -9,7 +9,7 @@ import { Icon } from '../../components/icons/Icon';
 
 import { NavGroup, NavGroupRow, NavList, NavRow, ProfileHeader } from '../../components/Rows';
 import { Avatar } from '../../components/AuthorRow';
-import { KATER_AVATAR_YELLOW, katerAvatarSvg } from '../../components/icons/katerAvatarSvg';
+import { katerRingSvg } from '../../components/icons/katerAvatarSvg';
 import { SubScreen } from '../../components/Screen';
 import { TabBar } from '../../components/TabBar';
 import { SurveyOverlay } from '../../components/SurveyOverlay';
@@ -344,7 +344,7 @@ export default function Account() {
           />
         </NavGroup>
       </FieldGroup>
-      {/* Mono: Der Kater steht allein, in der Farbe seiner Sprechblase; im Kreis die Bildmarke (Daria, 2026-11-17) */}
+      {/* Mono: Der Kater steht allein, in der Farbe seiner Sprechblase (Daria, 2026-11-17); der runde Kater wie überall (2026-12-20) */}
       {oneGroup ? (
       <View style={styles.catGap}>
         <NavGroup>
@@ -352,11 +352,7 @@ export default function Account() {
             title="Auf eine Frotzerei"
             description="Sprüche"
             leading={
-              <View style={styles.catCircle}>
-                <View style={styles.catBleed}>
-                  <SvgXml xml={katerAvatarSvg()} width={58} height={58} />
-                </View>
-              </View>
+              <SvgXml xml={katerRingSvg()} width={40} height={40} />
             }
             background={color.accountCards.cat}
             onPress={() => router.push('/cat')}
@@ -426,8 +422,6 @@ const styles = themed(() => StyleSheet.create({
   slide: { gap: space[16] },
   // Kater der Bildmarke größer als sein gelbgrüner Kreis, der Kreis schneidet Ohren und Unterkante ab
   // Rund und beschnitten wie jedes Avatar (Daria, 2026-12-02: „sauberes Avatar im Kreis“)
-  catCircle: { width: 40, height: 40, borderRadius: 20, overflow: 'hidden', alignItems: 'center', justifyContent: 'flex-end', backgroundColor: KATER_AVATAR_YELLOW },
-  catBleed: { marginBottom: -10 },
   // Etwas Abstand nach oben, der Kater steht allein
   catGap: { marginTop: space[8] },
 }));

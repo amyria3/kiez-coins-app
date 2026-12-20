@@ -367,10 +367,6 @@ const kiezColor = {
     bubbleLine: undefined as string | undefined,
     /** Schrift in der Blase; ohne Wert die Textfarbe */
     bubbleText: undefined as string | undefined,
-    /** Ring um den runden Kater (Klartext und Light), wie in `bildmarke-ring-dick` */
-    ring: '#000027' as string,
-    /** Fläche im Ring; ohne Wert der Grund */
-    ringFill: undefined as string | undefined,
   },
   /** Helle Fläche auf dunklem Grund: Rahmen der Feed-Wand, Kacheln, Karten. Siehe `swatch.papier`. */
   paper: swatch.papier,
@@ -973,9 +969,6 @@ const nacht = {
   showcase: '#CDDB85',
   /** Spur eines ausgeschalteten Schalters: 3,5 : 1 auf dem Grund, der Knopf im Grundton steht darauf (Prüfung 2026-11-30) */
   switchOff: '#8C887E',
-  /** Fläche im Kater-Ring: das Gelbgrün aus dem Logo-Kreis (#F0FFA6), für den dunklen Grund eingestellt wie die Marker
-   *  (OKLCH L 0,85, Buntheit 80 %). Daria, 2026-11-30: „Eine Farbe aus dem Verlauf aus dem Logo […] Keine komplett neue Farbe“ */
-  katerFill: '#CAD691',
   /** Herz (Rosa wie hell) und Fehler (Orange wie hell), dunkler gestellt: 5,3 : 1 und 5,8 : 1 auf dem Grund */
   herz: '#DC92C4',
   /** Herz-Symbol (Likes): Grün wie hell (#7EE798), dunkler gestellt, 6,5 : 1 auf dem Grund */
@@ -1065,7 +1058,7 @@ const nachtOverrides = {
   system: { bg: nacht.surface, text: nacht.ink, crab: nacht.ink },
   // Kater im Ring: Ring in der Farbe der Schrift (Daria, 2026-11-30: „Farbe des Rands passt nicht zur Schrift“), innen das
   // Gelbgrün des Logos, für die Nacht eingestellt („gelblicher“, „Keine komplett neue Farbe“)
-  kater: { bubble: nacht.surface, bubbleSolid: nacht.surface, close: nacht.inkSoft, ring: nacht.ink, ringFill: nacht.katerFill },
+  kater: { bubble: nacht.surface, bubbleSolid: nacht.surface, close: nacht.inkSoft },
   heart: { fill: nacht.herzGruen, outline: nacht.ground },
   financeDotInactive: nacht.hairline,
   showcasePlaceholder: { cover: [nacht.surface, nacht.surfaceHover, nacht.surfacePressed] },
@@ -1406,13 +1399,11 @@ const kiezBubbles = () => ({
   frame: 'plain' as 'plain' | 'drawn',
   /** Kater-Blase: `plain` Fläche, `fancy` Verlauf des Kater-Kreises, atmet im selben Takt (Mono, Daria, 2026-11-28) */
   kater: 'plain' as 'plain' | 'fancy',
-  /** Kater im Ring auf hellem Grund; Mono und Nacht tragen die Bildmarke mit ihrem Grund */
-  katerRing: appLook.isLight as boolean,
   /** Krabbe mit gezeichneter Außenlinie statt der äußeren Pixelkante (Klartext) */
   crabOutline: false as boolean,
 });
 type KiezBubbles = ReturnType<typeof kiezBubbles>;
-const monoBubbles = { kater: 'fancy', katerRing: false };
+const monoBubbles = { kater: 'fancy' };
 const klartextBubbles = { frame: 'drawn', crabOutline: true };
 export const bubbles: KiezBubbles = live(() =>
   appLook.isKlartext ? override(kiezBubbles(), klartextBubbles) : appLook.isMono ? override(kiezBubbles(), monoBubbles) : kiezBubbles(),

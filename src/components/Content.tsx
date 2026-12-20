@@ -10,11 +10,11 @@ import { openLink } from '../lib/places';
 import { type CatMood } from './icons/Brand';
 import { Icon, type IconName } from './icons/Icon';
 import Svg, { Path, Rect, SvgXml } from 'react-native-svg';
-import { KATER_AVATAR_YELLOW, katerAvatarSvg, katerHeartsSvg, katerRingOnlySvg } from './icons/katerAvatarSvg';
+import { KATER_RING_FILL, KATER_RING_SCALE, katerAvatarSvg, katerHeartsSvg, katerRingOnlySvg } from './icons/katerAvatarSvg';
 import { IconButton } from './IconButton';
 import { useSectionHeading } from './SectionIndex';
 import { HandFrame } from './HandFrame';
-import { FANCY_BACKDROP, FancyFill, useKaterBreath } from './FancyFill';
+import { FancyFill, useKaterBreath } from './FancyFill';
 
 /**
  * Farben und Formen der Blasen aus dem Look. In `themed`, damit sie einem Wechsel des Looks folgen (2026-11-30);
@@ -44,8 +44,6 @@ const tone = themed(() => ({
   /** Derselbe Ton deckend, für Blasen, die über anderem Inhalt schweben (lila hell auf dem Grund #232326) */
   katerBubbleSolid: color.kater.bubbleSolid,
   katerClose: color.kater.close,
-  /** Kater im Ring auf hellem Grund (`bubbles.katerRing`) */
-  ringed: bubbles.katerRing,
 }));
 
 /**
@@ -727,7 +725,8 @@ export function KaterCard({
   if (title) title = tx(title);
   const role = onPress ? ('button' as const) : undefined;
   // Mono (Daria, 2026-11-28: „Same moving gradient for bubble and icon? Otherwise it's same color like calendar card“):
-  // Die Blase bekommt den Verlauf des Kater-Kreises und atmet im selben Takt mit ihm
+  // Die Blase bekommt den Verlauf der Bildmarke und atmet. Der runde Kater daneben trägt seit 2026-12-20 in jedem Look
+  // dieselbe ruhige Fläche im Ring (Maria: „ÜBERALL in diesem Look“).
   const katerFancy = bubbles.kater === 'fancy';
   const breath = useKaterBreath(katerFancy);
   const bubble = (content: ReactNode, opts: { title?: string; close?: boolean; tail: boolean; seed: number; wide: boolean }) => (
@@ -756,7 +755,7 @@ export function KaterCard({
   const avatar = face ? (
     <Image source={face.source} accessibilityLabel={tx(face.label)} style={styles.face} contentFit="cover" />
   ) : (
-    <KaterCircle size={KATER_AVATAR} pulse={katerFancy ? breath : undefined} />
+    <KaterCircle size={KATER_AVATAR} />
   );
   if (!then?.length) {
     return (
@@ -786,33 +785,24 @@ function KaterLaterIn({ children }: { children: ReactNode }) {
 }
 
 /**
- * Kater im Kreis: Darias Kater-Avatar (2026-11-11), lila Kater mit grünen Herzen in der Brille auf gelbem Kreis.
- * Jede Designsprache hat ihre Fassung (Designsystem › Welcher runde Kater auf welchem Grund):
- * - Klartext und Light: Grundweiß im dicken Ring wie `bildmarke-ring-dick` (Daria, 2026-11-28 und 2026-11-29).
- * - Mono: die Bildmarke mit ihrem Grund, Verlauf unter atmendem Gelbgrün wie die Blase daneben (Daria, 2026-11-29:
- *   „In Mono bitte den Kater mit dem entsprechenden BG nutzen“).
- * - Nacht (dunkler Grund): ebenfalls die Bildmarke mit Verlauf.
- * Er fährt beim Erscheinen sanft von unten in den Kreis herein. Der gelbe Kreis pulsiert langsam und unregelmäßig,
- * dabei scheint darunter ein Farbverlauf durch. Die Herzen in der Brille blenden ab und zu ein und wieder aus
- * (Daria, 2026-11-11: „Puls weniger regelmäßig, weniger schnell“, „Herzen nicht ständig zeigen“).
- * Mit „Bewegung reduzieren“ sitzt der Kater still, der Kreis bleibt voll und die Herzen bleiben sichtbar.
+ * Kater im Kreis: Darias Kater-Avatar (2026-11-11), lila Kater mit grünen Herzen in der Brille.
+ * In jedem Look und an jeder Stelle gleich (Maria, 2026-12-20: „Schwarzer Rand und mit diesem Hintergrund ÜBERALL in
+ * diesem Look“): Fläche KATER_RING_FILL, dicker Ring in Tinte wie `bildmarke-ring-dick`, der Kater darin etwas kleiner.
+ * Er fährt beim Erscheinen sanft von unten in den Kreis herein. Die Herzen in der Brille blenden ab und zu ein und
+ * wieder aus (Daria, 2026-11-11: „Herzen nicht ständig zeigen“).
+ * Mit „Bewegung reduzieren“ sitzt der Kater still und die Herzen bleiben sichtbar.
+ * Still als ein Bild, z. B. auf der Digitalen Visitenkarte: `katerRingSvg`.
  */
-/** Farbverlauf unter dem Gelb: scheint durch, wenn der Kreis beim Atmen durchsichtiger wird (Daria, 2026-11-11) */
-const CIRCLE_BACKDROP = FANCY_BACKDROP;
-const CIRCLE_SIZE = 64;
 /** Zufallszahl zwischen a und b */
 const randomBetween = (a: number, b: number) => a + Math.random() * (b - a);
-/** `bg`: feste Farbe statt Verlauf und Gelb, z. B. die Kartenfarbe in Routine (Daria, 2026-11-12) */
-/** `pulse`: Atem von außen, z. B. damit Kreis und Blase im selben Takt atmen (KaterCard in Mono) */
-/** Kater im Ring (heller Grund): Größe und Versatz nach unten, damit die Ohren im Ring bleiben */
-const RING_SCALE = 0.86;
-const RING_SHIFT = (1 - RING_SCALE) / 2;
+const CIRCLE_SIZE = 64;
+/** Kater im Ring: Größe und Versatz nach unten, damit die Ohren im Ring bleiben */
+const RING_SHIFT = (1 - KATER_RING_SCALE) / 2;
 
-export function KaterCircle({ size = CIRCLE_SIZE, bg, pulse: shared, glass }: { size?: number; bg?: string; pulse?: Animated.Value; glass?: string } = {}) {
+/** `bg`: feste Farbe statt der Fläche im Ring. `glass`: Farbe der Brille, z. B. der Grund der Seite. */
+export function KaterCircle({ size = CIRCLE_SIZE, bg, glass }: { size?: number; bg?: string; glass?: string } = {}) {
   const [still, setStill] = useState<boolean | null>(null);
   const slideIn = useRef(new Animated.Value(0)).current;
-  const own = useKaterBreath(!shared);
-  const pulse = shared ?? own;
   const hearts = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     AccessibilityInfo.isReduceMotionEnabled()
@@ -861,16 +851,7 @@ export function KaterCircle({ size = CIRCLE_SIZE, bg, pulse: shared, glass }: { 
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
     >
-      {/* Im Ring: innen immer das Grundweiß, damit der lila Kater auch auf Senf, Olive oder Puder trägt (Daria,
-          2026-11-29: „Avatar nehmen, das kontrasttechnisch funktioniert“). Sonst die Bildmarke mit ihrem Grund. */}
-      {bg || tone.ringed ? (
-        <View style={[StyleSheet.absoluteFill, { backgroundColor: bg ?? color.kater.ringFill ?? color.bg.screen }]} />
-      ) : (
-        <>
-          <Image source={CIRCLE_BACKDROP} style={StyleSheet.absoluteFill} contentFit="cover" />
-          <Animated.View style={[StyleSheet.absoluteFill, styles.circleBackdrop, { opacity: pulse }]} />
-        </>
-      )}
+      <View style={[StyleSheet.absoluteFill, { backgroundColor: bg ?? KATER_RING_FILL }]} />
       <Animated.View
         style={{
           opacity: still === null ? 0 : 1,
@@ -878,19 +859,16 @@ export function KaterCircle({ size = CIRCLE_SIZE, bg, pulse: shared, glass }: { 
         }}
       >
         {/* Im Ring etwas kleiner und unten bündig: Die Ohren bleiben ganz, der Ring schneidet sie nicht an (2026-11-29) */}
-        <View style={tone.ringed ? { transform: [{ translateY: size * RING_SHIFT }, { scale: RING_SCALE }] } : undefined}>
+        <View style={{ transform: [{ translateY: size * RING_SHIFT }, { scale: KATER_RING_SCALE }] }}>
           <SvgXml xml={katerAvatarSvg({ hearts: false, glass })} width={size} height={size} />
           <Animated.View style={[StyleSheet.absoluteFill, { opacity: hearts }]}>
             <SvgXml xml={katerHeartsSvg()} width={size} height={size} />
           </Animated.View>
         </View>
       </Animated.View>
-      {/* Klartext und Light: dicker Ring statt gelbgrünem Kreis, wie bildmarke-ring-dick (Daria, 2026-11-28) */}
-      {tone.ringed ? (
-        <View style={StyleSheet.absoluteFill} pointerEvents="none">
-          <SvgXml xml={katerRingOnlySvg(color.kater.ring)} width={size} height={size} />
-        </View>
-      ) : null}
+      <View style={StyleSheet.absoluteFill} pointerEvents="none">
+        <SvgXml xml={katerRingOnlySvg()} width={size} height={size} />
+      </View>
     </View>
   );
 }
@@ -1163,7 +1141,6 @@ const styles = themed(() => StyleSheet.create({
   speechTitle: { ...text.cardTitleCompact, color: color.kater.bubbleText ?? color.text.primary },
   speechText: { ...text.reading, color: color.text.primary },
   circle: { overflow: 'hidden' },
-  circleBackdrop: { backgroundColor: KATER_AVATAR_YELLOW },
   group: { gap: space[8] },
   // Linie zwischen Blöcken: 8 Abstand der Gruppe + 4 Polster der Zeile + 4 = 16 bis zur Schrift, auf beiden Seiten
   blockLine: { height: stroke.ultraThin, backgroundColor: color.line.hairline, marginVertical: space[4] },
