@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CHAT_GAP_CHANGE, ChatReply, Notice } from './Content';
 import { TAB_BAR_HEIGHT, tabBarBottom } from './TabBar';
-import { themed, color, radius, space } from '../theme/tokens';
+import { themed, color, space } from '../theme/tokens';
 
 import { useAuth } from '../data/auth';
 import { enablePush, pushState } from '../data/push';
@@ -181,14 +181,8 @@ const styles = themed(() =>
       right: space[16],
       zIndex: 20,
     },
-    // Eigene Fläche wie der Hinweis „Auf den Home-Bildschirm“ (InstallHint), damit der Inhalt darunter nicht durchscheint
-    panel: {
-      backgroundColor: color.bg.screen,
-      borderRadius: radius.lg,
-      borderWidth: 1,
-      borderColor: color.line.hairline,
-      padding: space[12],
-    },
+      // Ohne Rand (Maria, 2026-12-20: „geht es auch ohne den grauen Rand?“), nur der Grund, damit nichts durchscheint
+  panel: { backgroundColor: color.bg.screen, paddingVertical: space[12] },
     // Wechsel zwischen App und eigener Antwort wie im Chat (SetupSteps)
     reply: { marginTop: CHAT_GAP_CHANGE },
   }),
