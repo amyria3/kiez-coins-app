@@ -39,7 +39,7 @@ import { takeComposeDone } from '../../components/compose/compose';
 import { IconButton } from '../../components/IconButton';
 import { Text } from '../../components/T';
 import { t } from '../../data/texts';
-import { DESKTOP_DAY_WIDTH, DESKTOP_FRAME_MAX, FEED_WALL_FROM, FEED_WALL_WIDTH, useAppDimensions, useDesktop, usePageGutter, FEED_INSET } from '../../theme/layout';
+import { DESKTOP_DAY_WIDTH, DESKTOP_FRAME_MAX, FEED_POST_MAX_WIDTH, FEED_WALL_FROM, FEED_WALL_WIDTH, useAppDimensions, useDesktop, usePageGutter, FEED_INSET } from '../../theme/layout';
 import { DesktopAside } from '../../components/DesktopAside';
 import { useDesktopContentWidth } from '../../components/DesktopNav';
 import { FeedAside } from '../../components/FeedAside';
@@ -913,19 +913,7 @@ export default function FeedScreen() {
   // Desktop (Daria, 2026-11-28): ab 1200 px ist der Feed breiter als die Lesebreite, die Posts stehen als Wand
   const { desktop, wideNav } = useDesktop();
   const gutter = usePageGutter();
-  // Die mittlere Spalte so breit wie ihr Inhalt (Daria, 2026-11-29: „Der leere Space ist doof“): die Wand mit zwei
-  // Spalten Posts, der Tag der Routine nur so breit wie Umschalter und Stapel, der Monat so breit wie möglich
-  useDesktopContentWidth(
-    // Auch unter 1200 px: Die Spalte der Routine so breit wie Umschalter und Stapel, sonst bleibt rechts mehr Luft als
-    // links (Daria, 2026-11-30: „Again Layout“)
-    routineShown && desktop
-      ? wideNav && routineView === 'month' ? DESKTOP_FRAME_MAX : DESKTOP_DAY_WIDTH + 2 * gutter
-      : wideNav ? FEED_WALL_WIDTH : undefined,
-  );
   const [listWidth, setListWidth] = useState(0);
-  const wall = wideNav && listWidth >= FEED_WALL_FROM;
-  // Desktop mit einer Spalte Posts: Kopf, Hinweise und Liste stehen in derselben Spalte wie die Posts (Daria, 2026-12-21)
-  const column = desktop && !wall;
   // Suchfeld unter den Schaltern (Kiez und Überall)
   const searchShown = searchOn && searchTab && !composing && !routineActive;
 
@@ -963,6 +951,24 @@ export default function FeedScreen() {
   // oben und unten gleich (Daria, 2026-11-09).
   const emptyItem = items.find((i) => EMPTY_KINDS.has(i.kind));
   const flatItems = emptyItem ? items.filter((i) => i !== emptyItem) : items;
+  // Desktop: Zwei Spalten nur, wenn die Spalte breit genug ist und es Posts gibt. Ein leerer Feed (Laden, „Noch
+  // nichts“, Suche) steht einspaltig (Daria, 2026-12-21).
+  const hasPosts = flatItems.some((i) => i.kind === 'post' || i.kind === 'moved');
+  // Beim Laden bleibt die Form der Wand stehen, sonst springen Rahmen und Switch, sobald die Posts da sind
+  const wallShape = hasPosts || loading;
+  const wall = wideNav && listWidth >= FEED_WALL_FROM && wallShape;
+  // Die mittlere Spalte so breit wie ihr Inhalt (Daria, 2026-11-29: „Der leere Space ist doof“): die Wand mit zwei
+  // Spalten Posts, der Tag der Routine nur so breit wie Umschalter und Stapel, der Monat so breit wie möglich
+  useDesktopContentWidth(
+    // Auch unter 1200 px: Die Spalte der Routine so breit wie Umschalter und Stapel, sonst bleibt rechts mehr Luft als
+    // links (Daria, 2026-11-30: „Again Layout“)
+    routineShown && desktop
+      ? wideNav && routineView === 'month' ? DESKTOP_FRAME_MAX : DESKTOP_DAY_WIDTH + 2 * gutter
+      : wideNav ? (wallShape ? FEED_WALL_WIDTH : FEED_POST_MAX_WIDTH + 2 * (gutter - FEED_INSET)) : undefined,
+  );
+  // Desktop mit einer Spalte: Kopf, Hinweise und Liste stehen in derselben Spalte wie die Posts (Daria, 2026-12-21:
+  // „wenn die Posts einspaltig sind sollte alles einspaltig sein“)
+  const column = desktop && !wall;
   // Desktop: Ist die Spalte breit genug, stehen die Posts als Wand in zwei Spalten, je zwei in einer Zeile
   // (Daria, 2026-11-28). Alles andere, z. B. Hinweise und der Gruppen-Kopf, bleibt in voller Breite.
   const listItems: FeedItem[] = [];
