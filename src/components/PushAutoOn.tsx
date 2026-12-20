@@ -4,7 +4,7 @@ import { usePathname } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { KaterCard } from './Content';
+import { Notice } from './Content';
 import { TAB_BAR_HEIGHT, tabBarBottom } from './TabBar';
 import { themed, space } from '../theme/tokens';
 
@@ -23,8 +23,8 @@ const askedKey = (userId: string) => `push-auto-asked:${userId}`;
  *
  * - iPhone und Android: Beim ersten Start nach der Anmeldung meldet die App das Gerät an. Das System fragt dabei
  *   einmal nach der Erlaubnis; ohne dieses Tippen der Person geht es nicht. Ist sie schon erteilt, geht es still.
- * - Web-App: Browser fragen nur nach einem Tippen der Person (Safari zeigt die Frage sonst gar nicht). Der Kater bietet
- *   es deshalb einmal als Sprechblase an.
+ * - Web-App: Browser fragen nur nach einem Tippen der Person (Safari zeigt die Frage sonst gar nicht). Eine sachliche
+ *   Systemmeldung sagt deshalb einmal, dass Push an ist und der Browser die Erlaubnis braucht, mit „Erlauben“.
  *
  * Nur, wenn der Hauptschalter `push` an ist (wer ihn ausgeschaltet hat, wird nicht gefragt), und je Konto und Gerät
  * höchstens einmal. Nicht während Onboarding und Tour und nicht auf der Seite Benachrichtigungen.
@@ -68,18 +68,19 @@ export function PushAutoOn() {
   };
   return (
     <View style={[styles.wrap, { bottom: tabBarBottom(insets.bottom) + TAB_BAR_HEIGHT + space[12] }]} pointerEvents="box-none">
-      <KaterCard
-        floating
-        accessibilityHint={t('Schaltet Push-Nachrichten auf diesem Gerät ein')}
-        onPress={() => {
-          done();
-          // Direkt aus dem Tippen, sonst zeigt Safari die Frage nach der Erlaubnis nicht
-          enablePush().catch(() => undefined);
+      {/* Sachliche Systemmeldung, nicht der Kater (Maria, 2026-12-20: „Das kann eine Systemnachricht sein, sachlich“) */}
+      <Notice
+        message={t('Push-Nachrichten sind an. Dein Browser braucht dafür noch Deine Erlaubnis.')}
+        action={{
+          label: t('Erlauben'),
+          onPress: () => {
+            done();
+            // Direkt aus dem Tippen, sonst zeigt Safari die Frage nach der Erlaubnis nicht
+            enablePush().catch(() => undefined);
+          },
         }}
         onClose={done}
-      >
-        {t('Soll ich Dir Bescheid sagen, wenn Dir jemand schreibt oder Deine Posts kommentiert? Dann tipp einfach hier.')}
-      </KaterCard>
+      />
     </View>
   );
 }
