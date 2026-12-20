@@ -125,6 +125,7 @@ function setColumnFrame(left: number, width: number) {
 }
 export const useColumnFrame = () => useSyncExternalStore(subscribeFrame, () => columnFrame, () => null);
 
+
 /**
  * Breite des Inhalts der Seite, die vorn ist. Ohne Angabe die Lesebreite `DESKTOP_CONTENT_WIDTH`; der Feed nimmt mehr,
  * damit zwei Spalten Posts nebeneinander passen.
@@ -240,7 +241,8 @@ export function DesktopFrame({ children }: { children: ReactNode }) {
     const apply = () => {
       frame = 0;
       const colRect = col.getBoundingClientRect();
-      setColumnFrame(colRect.left, colRect.width);
+      const colPad = parseFloat(getComputedStyle(col).paddingLeft) || 0;
+      setColumnFrame(colRect.left + colPad, colRect.width - colPad);
       // Auch mit rechter Spalte (Daria, 2026-11-30: „Immer noch links mehr space als rechts zur Scrollleiste“): Die
       // Rollfläche reicht unter der rechten Spalte hindurch bis zum Fensterrand, die Spalte liegt darüber.
       const reach = Math.max(0, Math.round(document.documentElement.clientWidth - colRect.right));
@@ -303,7 +305,7 @@ export function DesktopFrame({ children }: { children: ReactNode }) {
   const asideOn = wideNav && asideUsed;
   const asideW = fit || DESKTOP_ASIDE_WIDTH;
   const grow = labels ? innerGrow(windowWidth) : 0;
-  const stageMax = width + (asideOn ? asideW + 2 * GRID - PAGE_GUTTER_DESK + grow : tail);
+  const stageMax = width + COLUMN_AIR + (asideOn ? asideW + 2 * GRID - PAGE_GUTTER_DESK + grow : tail);
   return (
     <View style={styles.window}>
     <View style={[styles.frame, nav && styles.frameGrid, nav && grow ? { maxWidth: DESKTOP_FRAME_MAX + 2 * grow } : null, nav && labels && !asideOn && styles.frameNoAside]}>
@@ -313,7 +315,7 @@ export function DesktopFrame({ children }: { children: ReactNode }) {
           und rechter Spalte kein leerer Streifen bleibt (Daria, 2026-11-29). Breiter als `DESKTOP_FRAME_MAX` wächst
           nur der Rand links und rechts vom Ganzen. */}
       <View style={[styles.stage, nav && styles.stageGrid, nav && { maxWidth: stageMax }]}>
-        <View ref={columnRef} style={[styles.column, { maxWidth: width }]}>{children}</View>
+        <View ref={columnRef} style={[styles.column, nav && styles.columnNav, { maxWidth: width + (nav ? COLUMN_AIR : 0) }]}>{children}</View>
         {/* Rechte Spalte ab 1200 px. Sie nimmt nur Platz ein, wenn die Seite vorn etwas hineinlegt. */}
         {/* Ohne rechte Spalte derselbe Rand rechts wie links: 48 px bis zum Rand (Daria, 2026-11-29: „Wieder kein Space zur Scrolleiste“) */}
         {nav && wideNav ? <View ref={setAsideHost} style={asideUsed ? [styles.aside, extra || fit || grow ? { width: asideW + extra + GRID - PAGE_GUTTER_DESK + grow, paddingLeft: GRID - PAGE_GUTTER_DESK + grow } : null] : { width: tail }} /> : nav ? <View style={{ width: tail }} /> : null}
@@ -742,6 +744,8 @@ export const GRID = space[48];
 /** Seitenrand am Desktop (`usePageGutter`, Rolle `gutter` der Klasse Weit) */
 const PAGE_GUTTER_DESK = gapsFor(1).gutter;
 const OPTICAL_SHIFT = space[24];
+/** Zusätzliche Luft zwischen Trennlinie der Seitenleiste und Inhalt (Maria, 2026-12-21) */
+const COLUMN_AIR = space[16];
 /** Innenabstand der Einträge (`itemWide`, `itemHug`): Ihr Rahmen reicht so weit über Icon und Text hinaus */
 const ITEM_PAD = space[8];
 // Rechts in der Leiste 24 bis zur Trennlinie, plus der unsichtbare Rahmen der Einträge als optischer Ausgleich
@@ -763,6 +767,8 @@ const styles = themed(() => StyleSheet.create({
   // Über der rechten Spalte: Was aus dem Inhalt herausragt, z. B. die verschobene Pille „Kalender“, liegt darüber und
   // bleibt greifbar (Daria, 2026-11-30: „lässt sich grad net schieben, z Index?“). Die Spalten selbst überlappen sich nicht.
   column: { flex: 1, zIndex: 1 },
+  // Mehr Luft zwischen der Trennlinie der Seitenleiste und dem Inhalt (Maria, 2026-12-21: „ein wenig mehr space horizontal“)
+  columnNav: { paddingLeft: COLUMN_AIR },
   // Ein Raster (Daria, 2026-11-28: „Kein richtiges / stimmiges Grid“): Seitenleiste, Spalten und rechte Spalte liegen
   // überall 48 px auseinander, auch zum Fensterrand. Seiten bringen ihren Rand selbst mit (`usePageGutter`, am
   // Desktop 24), deshalb hier 24.
@@ -776,6 +782,9 @@ const styles = themed(() => StyleSheet.create({
     paddingLeft: GRID - PAGE_GUTTER_DESK,
     marginRight: GRID,
     paddingTop: ROW_TWO,
+    // Dieselbe leise Linie wie rechts an der Seitenleiste (Maria, 2026-12-21: „gern auch hier diese ganz leise Linie wie links“)
+    borderLeftWidth: stroke.thin,
+    borderLeftColor: color.line.hairline,
     // Gleitet wie das Raster, wenn die Mitte Platz abgibt (setAsideExtra)
     ...(Platform.OS === 'web' ? ({ transitionProperty: 'width', transitionDuration: '320ms', transitionTimingFunction: 'cubic-bezier(0.2, 0, 0, 1)' } as object) : null),
   },
