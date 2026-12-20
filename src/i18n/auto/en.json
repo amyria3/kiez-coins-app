@@ -1706,5 +1706,20 @@
   "Anzeigen": "Show",
   "Verbergen": "Hide",
   "{label} anzeigen": "Show {label}",
-  "{label} verbergen": "Hide {label}"
+  "{label} verbergen": "Hide {label}",
+  "Schritt 1 von 3": "Step 1 of 3",
+  "Schritt 2 von 3": "Step 2 of 3",
+  "Schritt 3 von 3": "Step 3 of 3",
+  "Mit „Weiter“ bestätigst Du, dass Du mindestens 18 Jahre alt bist, die Nutzungsbedingungen und die Community-Regeln akzeptierst und die Datenschutzerklärung gelesen hast.": "By tapping “Next” you confirm that you are at least 18 years old, accept the terms of use and the community rules, and have read the privacy policy.",
+  "Regeln": "Rules",
+  "Deckname & Profilbild anpassen": "Edit nickname & profile picture",
+  "Wie geht KiezCoins?": "How does KiezCoins work?",
+  "Ersten Post erstellen": "Create your first post",
+  "Erste Erinnerung anlegen": "Set up your first reminder",
+  "Weiterposten einrichten": "Set up crossposting",
+  "Willkommen, {name}! Wo soll ich Dich als Erstes hinbringen?": "Welcome, {name}! Where shall I take you first?",
+  "Wohin zuerst?": "Where to first?",
+  "Einfach in die App": "Just go to the app",
+  "(ohne Titel)": "(untitled)",
+  "Stranger-": "Stranger-"
 }

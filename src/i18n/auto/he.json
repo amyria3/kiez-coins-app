@@ -2301,5 +2301,20 @@
   "Anzeigen": "הצג",
   "Verbergen": "הסתר",
   "{label} anzeigen": "הצג {label}",
-  "{label} verbergen": "הסתר {label}"
+  "{label} verbergen": "הסתר {label}",
+  "Schritt 1 von 3": "שלב 1 מתוך 3",
+  "Schritt 2 von 3": "שלב 2 מתוך 3",
+  "Schritt 3 von 3": "שלב 3 מתוך 3",
+  "Mit „Weiter“ bestätigst Du, dass Du mindestens 18 Jahre alt bist, die Nutzungsbedingungen und die Community-Regeln akzeptierst und die Datenschutzerklärung gelesen hast.": "בלחיצה על „הבא“ את/ה מאשר/ת שגילך 18 לפחות, שאת/ה מקבל/ת את תנאי השימוש ואת כללי הקהילה, ושקראת את מדיניות הפרטיות.",
+  "Regeln": "כללים",
+  "Deckname & Profilbild anpassen": "לשנות כינוי ותמונת פרופיל",
+  "Wie geht KiezCoins?": "איך KiezCoins עובד?",
+  "Ersten Post erstellen": "ליצור פוסט ראשון",
+  "Erste Erinnerung anlegen": "ליצור תזכורת ראשונה",
+  "Weiterposten einrichten": "להגדיר פרסום חוצה רשתות",
+  "Willkommen, {name}! Wo soll ich Dich als Erstes hinbringen?": "ברוך בואך, {name}! לאן לקחת אותך קודם?",
+  "Wohin zuerst?": "לאן קודם?",
+  "Einfach in die App": "פשוט להיכנס לאפליקציה",
+  "(ohne Titel)": "(ללא כותרת)",
+  "Stranger-": "Stranger-"
 }

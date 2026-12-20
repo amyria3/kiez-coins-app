@@ -2302,5 +2302,20 @@
   "Anzeigen": "Afficher",
   "Verbergen": "Masquer",
   "{label} anzeigen": "Afficher {label}",
-  "{label} verbergen": "Masquer {label}"
+  "{label} verbergen": "Masquer {label}",
+  "Schritt 1 von 3": "Étape 1 sur 3",
+  "Schritt 2 von 3": "Étape 2 sur 3",
+  "Schritt 3 von 3": "Étape 3 sur 3",
+  "Mit „Weiter“ bestätigst Du, dass Du mindestens 18 Jahre alt bist, die Nutzungsbedingungen und die Community-Regeln akzeptierst und die Datenschutzerklärung gelesen hast.": "En appuyant sur « Suivant », tu confirmes avoir au moins 18 ans, accepter les conditions d'utilisation et les règles de la communauté, et avoir lu la politique de confidentialité.",
+  "Regeln": "Règles",
+  "Deckname & Profilbild anpassen": "Modifier pseudo et photo de profil",
+  "Wie geht KiezCoins?": "Comment fonctionne KiezCoins ?",
+  "Ersten Post erstellen": "Créer ta première publication",
+  "Erste Erinnerung anlegen": "Créer ton premier rappel",
+  "Weiterposten einrichten": "Configurer le partage vers d’autres réseaux",
+  "Willkommen, {name}! Wo soll ich Dich als Erstes hinbringen?": "Bienvenue, {name} ! Où veux-tu que je t’emmène en premier ?",
+  "Wohin zuerst?": "Par où commencer ?",
+  "Einfach in die App": "Aller directement dans l’app",
+  "(ohne Titel)": "(sans titre)",
+  "Stranger-": "Stranger-"
 }

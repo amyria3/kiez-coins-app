@@ -2303,5 +2303,20 @@
   "Anzeigen": "Показати",
   "Verbergen": "Приховати",
   "{label} anzeigen": "Показати {label}",
-  "{label} verbergen": "Приховати {label}"
+  "{label} verbergen": "Приховати {label}",
+  "Schritt 1 von 3": "Крок 1 з 3",
+  "Schritt 2 von 3": "Крок 2 з 3",
+  "Schritt 3 von 3": "Крок 3 з 3",
+  "Mit „Weiter“ bestätigst Du, dass Du mindestens 18 Jahre alt bist, die Nutzungsbedingungen und die Community-Regeln akzeptierst und die Datenschutzerklärung gelesen hast.": "Натиснувши «Далі», ти підтверджуєш, що тобі щонайменше 18 років, що ти приймаєш умови використання й правила спільноти та прочитав(-ла) політику конфіденційності.",
+  "Regeln": "Правила",
+  "Deckname & Profilbild anpassen": "Змінити псевдонім і фото профілю",
+  "Wie geht KiezCoins?": "Як працює KiezCoins?",
+  "Ersten Post erstellen": "Створити перший пост",
+  "Erste Erinnerung anlegen": "Створити перше нагадування",
+  "Weiterposten einrichten": "Налаштувати репостинг",
+  "Willkommen, {name}! Wo soll ich Dich als Erstes hinbringen?": "Ласкаво просимо, {name}! Куди тебе відвести спершу?",
+  "Wohin zuerst?": "Куди спершу?",
+  "Einfach in die App": "Просто в застосунок",
+  "(ohne Titel)": "(без назви)",
+  "Stranger-": "Stranger-"
 }

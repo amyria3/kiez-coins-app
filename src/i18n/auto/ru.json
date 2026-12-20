@@ -2317,5 +2317,20 @@
   "Anzeigen": "Показать",
   "Verbergen": "Скрыть",
   "{label} anzeigen": "Показать {label}",
-  "{label} verbergen": "Скрыть {label}"
+  "{label} verbergen": "Скрыть {label}",
+  "Schritt 1 von 3": "Шаг 1 из 3",
+  "Schritt 2 von 3": "Шаг 2 из 3",
+  "Schritt 3 von 3": "Шаг 3 из 3",
+  "Mit „Weiter“ bestätigst Du, dass Du mindestens 18 Jahre alt bist, die Nutzungsbedingungen und die Community-Regeln akzeptierst und die Datenschutzerklärung gelesen hast.": "Нажимая «Далее», ты подтверждаешь, что тебе не меньше 18 лет, что ты принимаешь условия использования и правила сообщества и прочитал(-а) политику конфиденциальности.",
+  "Regeln": "Правила",
+  "Deckname & Profilbild anpassen": "Изменить псевдоним и фото профиля",
+  "Wie geht KiezCoins?": "Как работает KiezCoins?",
+  "Ersten Post erstellen": "Создать первый пост",
+  "Erste Erinnerung anlegen": "Создать первое напоминание",
+  "Weiterposten einrichten": "Настроить репостинг",
+  "Willkommen, {name}! Wo soll ich Dich als Erstes hinbringen?": "Добро пожаловать, {name}! Куда тебя отвести сначала?",
+  "Wohin zuerst?": "Куда сначала?",
+  "Einfach in die App": "Просто в приложение",
+  "(ohne Titel)": "(без названия)",
+  "Stranger-": "Stranger-"
 }

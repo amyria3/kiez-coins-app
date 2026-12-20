@@ -2301,5 +2301,20 @@
   "Anzeigen": "إظهار",
   "Verbergen": "إخفاء",
   "{label} anzeigen": "إظهار {label}",
-  "{label} verbergen": "إخفاء {label}"
+  "{label} verbergen": "إخفاء {label}",
+  "Schritt 1 von 3": "الخطوة 1 من 3",
+  "Schritt 2 von 3": "الخطوة 2 من 3",
+  "Schritt 3 von 3": "الخطوة 3 من 3",
+  "Mit „Weiter“ bestätigst Du, dass Du mindestens 18 Jahre alt bist, die Nutzungsbedingungen und die Community-Regeln akzeptierst und die Datenschutzerklärung gelesen hast.": "بالضغط على «التالي» تؤكد أن عمرك 18 عامًا على الأقل، وأنك تقبل شروط الاستخدام وقواعد المجتمع، وأنك قرأت سياسة الخصوصية.",
+  "Regeln": "القواعد",
+  "Deckname & Profilbild anpassen": "تعديل الاسم المستعار وصورة الملف الشخصي",
+  "Wie geht KiezCoins?": "كيف يعمل KiezCoins؟",
+  "Ersten Post erstellen": "إنشاء أول منشور",
+  "Erste Erinnerung anlegen": "إنشاء أول تذكير",
+  "Weiterposten einrichten": "إعداد إعادة النشر",
+  "Willkommen, {name}! Wo soll ich Dich als Erstes hinbringen?": "أهلًا بك يا {name}! إلى أين آخذك أولًا؟",
+  "Wohin zuerst?": "إلى أين أولًا؟",
+  "Einfach in die App": "الدخول إلى التطبيق مباشرة",
+  "(ohne Titel)": "(بدون عنوان)",
+  "Stranger-": "Stranger-"
 }
