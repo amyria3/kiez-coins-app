@@ -55,9 +55,16 @@ type ButtonProps = {
    * blass voll, wie ein Strich im Wochenbalken. Nur für Konturknöpfe.
    */
   progress?: Animated.Value;
+  /**
+   * Knöpfe untereinander mit gleich breitem Inhalt (Maria Arkadieff, 2026-12-21, „alle Divs mit Icon und Text gleich
+   * breit“): Beschriftung links, Icon rechts in einem festen Platz, sodass die Icons eine Spalte bilden. Die Breite kommt
+   * bewusst vom Container (der ganze Knopf ohne Polsterung), nicht von der Beschriftung: So stimmt sie bei jeder
+   * Schrift und Sprache ohne Messen. Die Beschriftung bleibt einzeilig und wird gekürzt, wenn sie nicht passt.
+   */
+  aligned?: boolean;
 };
 
-export function Button({ label: original, onPress: press, onPressIn, variant = 'primary', disabled: off, whyDisabled, busy, icon, iconFlip, expanded, iconEnd, style, autoFocus, progress }: ButtonProps) {
+export function Button({ label: original, onPress: press, onPressIn, variant = 'primary', disabled: off, whyDisabled, busy, icon, iconFlip, expanded, iconEnd, style, autoFocus, progress, aligned }: ButtonProps) {
   // Icon immer nach dem Label (Daria, 01.12.2026); nur das gespiegelte („Zurück“) zeigt nach hinten und steht davor
   const iconAfter = !!icon && !iconFlip;
   // Mit Erklärung bleibt der Button tippbar, sieht aber deaktiviert aus
@@ -125,14 +132,19 @@ export function Button({ label: original, onPress: press, onPressIn, variant = '
     >
       {box && (v.fill || v.line) ? <HandShape w={box.w} h={box.h} fill={v.fill} line={v.line} /> : null}
       {box && progress && !v.fill ? <ShapeFill w={box.w} h={box.h} color={v.label} progress={progress} /> : null}
-      <View style={styles.row}>
+      <View style={[styles.row, aligned && styles.rowAligned]}>
         {busy ? (
           <IconSlot size={22}><GearsLoader size={22} tint={v.label} only={SMALL_GEARS} /></IconSlot>
         ) : icon && !iconAfter ? (
           <IconSlot size={22}><Icon name={icon} size={22} color={v.label} flip={iconFlip} /></IconSlot>
         ) : null}
-        <Text style={[v.filled ? text.buttonDarkOnLight : text.buttonLightOnDark, styles.label, { color: v.label }]}>{label}</Text>
-        {iconAfter && !busy ? <IconSlot size={22}><Icon name={icon} size={22} color={v.label} /></IconSlot> : null}
+        <Text
+          numberOfLines={aligned ? 1 : undefined}
+          style={[v.filled ? text.buttonDarkOnLight : text.buttonLightOnDark, styles.label, aligned && styles.labelAligned, { color: v.label }]}
+        >
+          {label}
+        </Text>
+        {iconAfter && !busy ? <IconSlot size={22} width={aligned ? ALIGNED_ICON : undefined}><Icon name={icon} size={22} color={v.label} /></IconSlot> : null}
         {iconEnd ? <IconSlot size={20}><Icon name={iconEnd} size={20} color={v.label} /></IconSlot> : null}
       </View>
     </Pressable>
@@ -147,13 +159,16 @@ export function Button({ label: original, onPress: press, onPressIn, variant = '
 /** Breite einer Spalte aus Knöpfen am Desktop (Knopfregel, Daria, 2026-12-01). Auch der Fan nimmt sie (Fan.tsx). */
 export const COLUMN_WIDTH = 320;
 
+/** Platz für das Icon in einer Knopfspalte mit gleich breitem Inhalt. Breitere Icons (Kamera, 36) ragen mittig in den Abstand. */
+const ALIGNED_ICON = 28;
+
 /**
  * Das Icon zählt nicht zur Höhe der Zeile: Negative Ränder in halber Icongröße nehmen ihm die Höhe, die Zeile zentriert
  * es trotzdem auf ihrer Mitte. Vorher stand es in einem Rahmen mit Höhe 0 und `justifyContent: 'center'`; auf iOS
  * (Yoga) zentriert das einen höheren Inhalt nicht, das Icon hing unter der Zeile (iPhone, 03.12.2026, „Einladen •••“).
  */
-function IconSlot({ size, children }: { size: number; children: ReactNode }) {
-  return <View style={[styles.iconKeep, { marginVertical: -size / 2 }]}>{children}</View>;
+function IconSlot({ size, width, children }: { size: number; width?: number; children: ReactNode }) {
+  return <View style={[styles.iconKeep, { marginVertical: -size / 2 }, width !== undefined && { width, alignItems: 'center' }]}>{children}</View>;
 }
 
 /**
@@ -253,6 +268,9 @@ const styles = themed(() => StyleSheet.create({
    * (Daria, 2026-11-29: „gern zentriert“). `flexShrink` lässt sie innerhalb der Form umbrechen statt herauszuragen.
    */
   label: { textAlign: 'center', flexShrink: 1 },
+  // In der gemeinsamen Breite steht die Beschriftung links und füllt den Platz bis zum Icon
+  labelAligned: { textAlign: 'left', flexGrow: 1 },
+  rowAligned: { alignSelf: 'stretch' },
   /**
    * Am Desktop haben Knöpfe eine feste Breite statt der ganzen Spalte (Designprinzipien 2026-11-29, Abweichung 8 und 9):
    * In einer Spalte stehen sie 320 breit an der linken Linie, in einer Reihe nach ihrer Beschriftung, mindestens 200.
