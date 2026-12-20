@@ -19,7 +19,7 @@ import { useAuth } from '../../data/auth';
 import { upsertAccount } from '../../lib/accountVault';
 import { isModerator, loadFriends } from '../../data/remote';
 import { useCurrentUser, useStore } from '../../data/store';
-import { themed, color, space, text } from '../../theme/tokens';
+import { themed, color, nameFont, space, text } from '../../theme/tokens';
 import { Text } from '../../components/T';
 import { getLanguage, getLanguageChoice, languages, t } from '../../data/texts';
 import { useLook, appLook, lookName } from '../../theme/look';
@@ -178,6 +178,20 @@ export default function Account() {
     />
   );
 
+  // Name wie in der Liste der Konten: der Deckname, unter dem das Konto auf dem Gerät gespeichert ist. Der Name ist
+  // abgesetzt wie in „Deine {name} Gruppe“ (`nameFont`), damit er sich vom festen Satz unterscheidet.
+  const signedInName = accounts.find((a) => a.userId === session?.user.id)?.name || profile.handle || me.name;
+  const signedInLabel = t('Du bist als {name} angemeldet.');
+  const nameAt = signedInLabel.indexOf('{name}');
+  const signedInAs =
+    session && !session.user.is_anonymous && signedInName && nameAt >= 0 ? (
+      <Text style={styles.signedInAs} noTranslate>
+        {signedInLabel.slice(0, nameAt)}
+        <Text style={styles.signedInName} noTranslate>{signedInName}</Text>
+        {signedInLabel.slice(nameAt + '{name}'.length)}
+      </Text>
+    ) : null;
+
   return (
     <SubScreen
       title="Dein Konto"
@@ -200,15 +214,20 @@ export default function Account() {
       />
       {/* Abschnitte wie auf „Funktionen“: ein Rahmen für alle Einstellungsseiten (SettingsSections, Daria, 2026-12-02) */}
       <SettingsSections>
-      {/* Weitere Konten auf diesem Gerät: ein Tippen wechselt ohne Passwort (Daria, 2026-11-30) */}
+      {/* Weitere Konten auf diesem Gerät: ein Tippen wechselt ohne Passwort (Daria, 2026-11-30). Darüber steht, als wer
+          man angemeldet ist (Maria, 20.12.2026: „Du bist eingeloggt als / Konto wechseln“). Mit nur einem Konto bleibt der
+          Satz allein, ohne Überschrift („Nur, wenn Du 2 Konten hast“). */}
       {otherAccounts.length ? (
         <FieldGroup heading label="Konto wechseln">
+          {signedInAs}
           <NavList>
             {otherAccounts.map((a) => (
               <NavRow
                 key={a.userId}
                 label={a.name || t('Weiteres Konto')}
-                value={switching === a.userId ? t('Wechselt …') : undefined}
+                // Was ein Tippen tut, steht links vom Pfeil (Maria, 20.12.2026: „bitte auch schreiben, was passiert, wenn ich
+                // drauf drücke“). Der Name steht schon links, deshalb nur das Wort.
+                value={switching === a.userId ? t('Wechselt …') : t('Wechseln')}
                 muted={!!switching && switching !== a.userId}
                 leading={
                   <Avatar
@@ -222,7 +241,7 @@ export default function Account() {
             ))}
           </NavList>
         </FieldGroup>
-      ) : null}
+      ) : signedInAs}
       {/* Der Kater spricht oben wie in „Was Du so machst“, ein Tipp führt zu seinen Sprüchen (Daria, 2026-11-28).
           Mono behält die Zeile „Auf eine Frotzerei“ weiter unten. */}
       {!oneGroup && catSaying ? <Text style={styles.saying} onPress={() => router.push('/cat')}>{catSaying}</Text> : null}
@@ -418,6 +437,9 @@ const ROW_ICON = 16;
 
 const styles = themed(() => StyleSheet.create({
   saying: { ...text.saying, color: color.text.primary },
+  // Wer angemeldet ist: ruhiger Satz, der Name abgesetzt und in voller Farbe
+  signedInAs: { ...text.body, color: color.text.secondary },
+  signedInName: { fontFamily: nameFont(text.body.fontFamily), color: color.text.primary },
   // Derselbe Abstand wie im Inhalt von SubScreen, die Hülle für das Wischen nimmt ihn sonst weg
   slide: { gap: space[16] },
   // Kater der Bildmarke größer als sein gelbgrüner Kreis, der Kreis schneidet Ohren und Unterkante ab
