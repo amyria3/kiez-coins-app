@@ -307,7 +307,7 @@ export function DesktopFrame({ children }: { children: ReactNode }) {
   const asideOn = wideNav && asideUsed;
   const asideW = fit || DESKTOP_ASIDE_WIDTH;
   const grow = labels ? innerGrow(windowWidth) : 0;
-  const stageMax = width + 2 * COLUMN_AIR + (asideOn ? asideW + 2 * GRID - PAGE_GUTTER_DESK + grow : tail);
+  const stageMax = width + 2 * COLUMN_AIR + (asideOn ? asideW + GRID + ASIDE_PAD + grow : tail);
   return (
     <View style={styles.window}>
     <View style={[styles.frame, nav && styles.frameGrid, nav && grow ? { maxWidth: DESKTOP_FRAME_MAX + 2 * grow } : null, nav && labels && !asideOn && styles.frameNoAside]}>
@@ -320,7 +320,7 @@ export function DesktopFrame({ children }: { children: ReactNode }) {
         <View ref={columnRef} style={[styles.column, nav && styles.columnNav, { maxWidth: width + (nav ? 2 * COLUMN_AIR : 0) }]}>{children}</View>
         {/* Rechte Spalte ab 1200 px. Sie nimmt nur Platz ein, wenn die Seite vorn etwas hineinlegt. */}
         {/* Ohne rechte Spalte derselbe Rand rechts wie links: 48 px bis zum Rand (Daria, 2026-11-29: „Wieder kein Space zur Scrolleiste“) */}
-        {nav && wideNav ? <View ref={setAsideHost} style={asideUsed ? [styles.aside, extra || fit || grow ? { width: asideW + extra + GRID - PAGE_GUTTER_DESK + grow, paddingLeft: GRID - PAGE_GUTTER_DESK + grow } : null] : { width: tail }} /> : nav ? <View style={{ width: tail }} /> : null}
+        {nav && wideNav ? <View ref={setAsideHost} style={asideUsed ? [styles.aside, extra || fit || grow ? { width: asideW + extra + ASIDE_PAD + grow, paddingLeft: ASIDE_PAD + grow } : null] : { width: tail }} /> : nav ? <View style={{ width: tail }} /> : null}
       </View>
     </View>
     </View>
@@ -748,12 +748,16 @@ const PAGE_GUTTER_DESK = gapsFor(1).gutter;
 const OPTICAL_SHIFT = space[24];
 /** Zusätzliche Luft zwischen den Trennlinien und dem Inhalt, auf beiden Seiten: Seitenrand verdoppelt, 48 statt 24 (Maria, 2026-12-21: „einfach auf beiden Seiten verdoppelt“) */
 const COLUMN_AIR = PAGE_GUTTER_DESK;
+/** Mehr Luft innen an den Außenspalten: rechts in der Seitenleiste, links in der rechten Spalte (Maria, 2026-12-21: „ein Bisschen mehr Space“) */
+const SIDE_AIR = space[16];
+/** Abstand von der Trennlinie bis zum Text der rechten Spalte */
+const ASIDE_PAD = GRID - PAGE_GUTTER_DESK + SIDE_AIR;
 /** Innenabstand der Einträge (`itemWide`, `itemHug`): Ihr Rahmen reicht so weit über Icon und Text hinaus */
 const ITEM_PAD = space[8];
 // Rechts in der Leiste 24 bis zur Trennlinie, plus der unsichtbare Rahmen der Einträge als optischer Ausgleich
 // (Daria, 2026-12-01: „die de fakto Breite dieses Buttons … ausgleichen, indem Du dem leeren Space ganz rechts auf der
 // linken Seite diese Länge zusätzlich gibst“)
-const SIDE_RIGHT = GRID - PAGE_GUTTER_DESK + ITEM_PAD;
+const SIDE_RIGHT = GRID - PAGE_GUTTER_DESK + ITEM_PAD + SIDE_AIR;
 const ROW_TWO = space[24] + space[4] + space[48] + GRID;
 
 const styles = themed(() => StyleSheet.create({
@@ -780,9 +784,9 @@ const styles = themed(() => StyleSheet.create({
     // Über der Rollfläche der Mitte, die für den Rollbalken bis zum Fensterrand unter der Spalte hindurchreicht: Ohne
     // eigene Ebene fing sie Tipps auf die Spalte ab (Daria, 2026-11-30: leere Tage rechts ließen sich nicht antippen)
     zIndex: 1,
-    width: DESKTOP_ASIDE_WIDTH + GRID - PAGE_GUTTER_DESK,
+    width: DESKTOP_ASIDE_WIDTH + ASIDE_PAD,
     marginLeft: 'auto',
-    paddingLeft: GRID - PAGE_GUTTER_DESK,
+    paddingLeft: ASIDE_PAD,
     marginRight: GRID,
     paddingTop: ROW_TWO,
     // Dieselbe leise Linie wie rechts an der Seitenleiste (Maria, 2026-12-21: „gern auch hier diese ganz leise Linie wie links“)
