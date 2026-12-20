@@ -2,8 +2,9 @@ import { useRouter } from 'expo-router';
 
 import { Button } from '../../components/Button';
 import { AreaSwitches } from '../../components/AreaSwitches';
-import { QuestionHint, SettingsSections } from '../../components/Content';
-import { SubScreen } from '../../components/Screen';
+import { KaterCard, QuestionHint, SettingsSections } from '../../components/Content';
+import { PageHead, SubScreen } from '../../components/Screen';
+import { t } from '../../data/texts';
 import { homeAfterOnboarding } from '../../data/pendingInvite';
 import { useStore } from '../../data/store';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -12,10 +13,12 @@ import { useGoBack } from '../../lib/goBack';
 import { useLook } from '../../theme/look';
 
 /**
- * Route `onboarding/features`, Schritt 5 nach dem Kodex und letzter Schritt: „Was möchtest Du?“ mit den Bereichen
+ * Route `onboarding/features`, Schritt 5 nach dem Kodex und letzter Schritt: „Was möchtest Du tun?“ mit den Bereichen
  * (AreaSwitches, Maria Arkadieff, 2026-12-20). Die einzelnen Schalter und den Standard gibt es unter
  * „Dein Konto › Funktionen“. Die Wahl liegt am Konto (featuresAccount.ts).
  */
+const MARIA = { source: require('../../../assets/menschen/maria-arkadieff.jpg') as number, label: 'Maria Arkadieff' };
+
 export default function OnboardingFeatures() {
   useLook();
   const router = useRouter();
@@ -37,12 +40,16 @@ export default function OnboardingFeatures() {
   };
   return (
     <SubScreen
-      title="Was möchtest Du?"
-      subtitle="Schritt 5 von 5"
+      // Kein Titel im Kopf: Begrüßung und Titel setzt der Inhalt selbst, die Begrüßung steht darüber
+      title=""
       navigation="back"
       onLeadingPress={goBack}
       actions={<Button label="Weiter" onPress={finish} />}
     >
+      {/* Erst die Begrüßung, kleiner, dann die Frage als Titel (Maria, 2026-12-20: „Erste Zeile kleiner“,
+          „mein Avatar aus meiner Visitenkarte“). Das Bild liegt in der App, damit es nicht vom Server abhängt. */}
+      <KaterCard face={MARIA}>Ich freue mich riesig, dass Du hier bist!</KaterCard>
+      <PageHead title={t('Was möchtest Du tun?')} note={t('Schritt 5 von 5')} />
       <SettingsSections>
         <AreaSwitches />
         <QuestionHint question="Kann ich das später ändern?" answer="Ja. Du kannst alles unter „Dein Konto › Funktionen“ ein- und ausschalten." />

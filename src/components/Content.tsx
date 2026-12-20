@@ -699,6 +699,7 @@ export function KaterCard({
   accessibilityHint,
   floating,
   then,
+  face,
 }: {
   children: ReactNode;
   title?: string;
@@ -713,6 +714,11 @@ export function KaterCard({
    * sitzt einmal neben der letzten (Daria, 2026-11-30: „3 Nachrichten“ auf „Neu anfangen“).
    */
   then?: string[];
+  /**
+   * Statt des Katers spricht ein Mensch mit eigenem Bild, z. B. Maria Arkadieff im Onboarding
+   * (Maria, 2026-12-20: „mein Avatar aus meiner Visitenkarte“). Gleiche Blase, gleicher Platz, runder Ausschnitt.
+   */
+  face?: { source: number; label: string };
 }) {
   // Texte aus dem CMS (Tabelle app_texts). Nur reiner Text lässt sich ersetzen; Texte mit Namen
   // setzen die Screens selbst über t() mit Platzhaltern zusammen.
@@ -747,17 +753,22 @@ export function KaterCard({
     </Pressable>
   );
 
+  const avatar = face ? (
+    <Image source={face.source} accessibilityLabel={tx(face.label)} style={styles.face} contentFit="cover" />
+  ) : (
+    <KaterCircle size={KATER_AVATAR} pulse={katerFancy ? breath : undefined} />
+  );
   if (!then?.length) {
     return (
       <View style={styles.katerRow}>
-        <KaterCircle size={KATER_AVATAR} pulse={katerFancy ? breath : undefined} />
+        {avatar}
         {bubble(children, { title, close: true, tail: true, seed: 1, wide: false })}
       </View>
     );
   }
   return (
     <View style={styles.katerRow}>
-      <KaterCircle size={KATER_AVATAR} pulse={katerFancy ? breath : undefined} />
+      {avatar}
       <View style={styles.katerColumn}>
         {bubble(children, { title, close: true, tail: false, seed: 1, wide: true })}
         {then.map((line, i) => (
@@ -1113,6 +1124,7 @@ const styles = themed(() => StyleSheet.create({
   speechTexts: { flex: 1, gap: space[4] },
   katerRow: { flexDirection: 'row', alignItems: 'flex-end', gap: space[8] },
   // Mehrere Nachrichten: Spalte statt Blase nimmt die 88 %, dazwischen der kleine Abstand derselben Seite
+  face: { width: KATER_AVATAR, height: KATER_AVATAR, borderRadius: KATER_AVATAR / 2 },
   katerColumn: { flexShrink: 1, maxWidth: '88%', gap: CHAT_GAP_SAME, alignItems: 'flex-start' },
   katerBubbleInColumn: { maxWidth: '100%' },
   katerBubble: {
