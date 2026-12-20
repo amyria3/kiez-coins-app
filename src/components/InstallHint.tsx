@@ -1,22 +1,16 @@
 import { useEffect, useState } from 'react';
-import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Platform } from 'react-native';
 import { usePathname } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Frost } from './Glass';
-import { Text } from './T';
+import { FloatingConversation } from './FloatingConversation';
 import { t } from '../data/texts';
-
-import { Icon } from './icons/Icon';
-import { themed, color, radius, space, text } from '../theme/tokens';
-import { Button } from './Button';
-import { KaterCircle } from './Content';
 
 /**
  * Hinweis „Auf den Home-Bildschirm legen“ (Daria, 23.10.2026).
  * iOS-Safari bietet das nie von selbst an, deshalb erklärt der Kater die Handgriffe.
  * Chrome auf Android meldet `beforeinstallprompt`, dann installiert ein Knopf die App direkt.
- * Erscheint nur im Browser, nicht in der installierten App. Nach „Schließen“ nie wieder.
+ * Erscheint nur im Browser, nicht in der installierten App. Nach „Konversation schließen“ nie wieder.
+ * Seit 2026-12-20 als schwebende Konversation oben (Maria: „alle vergleichbaren Elemente sollten sie auch nutzen“).
  */
 const KEY = 'kiez-install-hint-weg';
 const DELAY_MS = 4500;
@@ -37,7 +31,6 @@ function dismissed(): boolean {
 }
 
 export function InstallHint() {
-  const insets = useSafeAreaInsets();
   const [mode, setMode] = useState<'ios' | 'android' | null>(null);
   const [installEvent, setInstallEvent] = useState<InstallEvent | null>(null);
 
@@ -75,37 +68,16 @@ export function InstallHint() {
     close();
   };
 
+  const title = t('Lege mich auf Deinen Home-Bildschirm!');
   return (
-    <View style={[styles.wrap, { top: insets.top + space[8] }]} pointerEvents="box-none">
-      <Frost style={styles.card} contentStyle={styles.cardContent}>
-        {<KaterCircle size={36} />}
-        <View style={styles.body}>
-          <Text style={styles.title}>Lege mich auf Deinen Home-Bildschirm!</Text>
-          {mode === 'ios' ? (
-            <Text style={styles.steps}>Tippe in Safari auf Teilen (zuerst auf „…“, falls Du es nicht siehst) und dann auf „Zum Home-Bildschirm“.</Text>
-          ) : (
-            <Button label="Installieren" onPress={install} style={styles.button} />
-          )}
-        </View>
-        <Pressable onPress={close} hitSlop={12} accessibilityRole="button" accessibilityLabel={t('Hinweis schließen')}>
-          <Icon name="close" size={16} color={color.text.secondary} />
-        </Pressable>
-      </Frost>
-    </View>
+    <FloatingConversation
+      position="top"
+      items={
+        mode === 'ios'
+          ? [{ kater: t('Tippe in Safari auf Teilen (zuerst auf „…“, falls Du es nicht siehst) und dann auf „Zum Home-Bildschirm“.'), title }]
+          : [{ kater: title }, { reply: t('Installieren'), onPress: install }]
+      }
+      onClose={close}
+    />
   );
 }
-
-const styles = themed(() => StyleSheet.create({
-  wrap: { position: 'absolute', left: space[16], right: space[16], zIndex: 20 },
-  card: {
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: color.line.hairline,
-  },
-  cardContent: { flexDirection: 'row', alignItems: 'flex-start', gap: space[12], padding: space[16] },
-  body: { flex: 1, gap: space[6] },
-  title: { ...text.cardTitleCompact, color: color.text.primary },
-  steps: { ...text.body, color: color.text.secondary },
-  // Der Hauptknopf der App (Button), links unter dem Text (2026-11-30)
-  button: { alignSelf: 'flex-start', marginTop: space[4] },
-}));

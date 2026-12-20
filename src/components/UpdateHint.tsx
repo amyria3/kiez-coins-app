@@ -1,24 +1,21 @@
 import { useEffect, useState } from 'react';
-import { AppState, Linking, Pressable, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { AppState, Linking } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { Text } from './T';
 import { t } from '../data/texts';
 
-import { Icon } from './icons/Icon';
 import { apkDownloadUrl, fetchRelease, installedVersionCode, offersApkUpdates } from '../data/appRelease';
 import { useAuth } from '../data/auth';
 import { useStore } from '../data/store';
-import { themed, color, radius, space, text, groundStyle } from '../theme/tokens';
-import { Button } from './Button';
-import { KaterCircle } from './Content';
+import { FloatingConversation } from './FloatingConversation';
 
 /**
  * Hinweis „Neue Version da“ in der Android-App (Daria, 2026-10-25).
  * Erscheint, wenn im Bucket `downloads` eine neuere APK liegt als die installierte. Der Knopf lädt sie herunter,
  * Android installiert sie über die alte, die Daten bleiben. „Schließen“ blendet den Hinweis für einen Tag aus.
  * Ist die installierte APK älter als `min_version_code`, deckt der Hinweis die App ab und lässt sich nicht schließen.
+ * Seit 2026-12-20 als schwebende Konversation oben, bei Pflicht bildschirmfüllend ohne „Konversation schließen“
+ * (Maria: „alle vergleichbaren Elemente sollten sie auch nutzen“).
  * Prüft beim Start und jedes Mal, wenn die App wieder nach vorn kommt. In der Store-Version nie (`offersApkUpdates`).
  */
 const KEY = 'kiez-update-hint-weg';
@@ -37,7 +34,6 @@ async function dismissedFor(latest: number): Promise<boolean> {
 }
 
 export function UpdateHint() {
-  const insets = useSafeAreaInsets();
   const { session } = useAuth();
   const { mode } = useStore();
   const installed = installedVersionCode();
@@ -87,52 +83,17 @@ export function UpdateHint() {
   };
 
   return (
-    <View
-      style={hint.required ? styles.cover : [styles.wrap, { top: insets.top + space[8] }]}
-      pointerEvents={hint.required ? 'auto' : 'box-none'}
-    >
-      <View style={[styles.card, hint.required && { marginTop: insets.top + space[8] }]}>
-        {<KaterCircle size={36} />}
-        <View style={styles.body}>
-          <Text style={styles.title}>{hint.required ? 'Diese Version ist zu alt.' : 'Jo, meine Friends haben eine neue Version für Dich!'}</Text>
-          <Text style={styles.steps}>Lade sie herunter und installiere sie über die alte. Deine Daten bleiben.</Text>
-          <Button label="Herunterladen" onPress={download} busy={busy} style={styles.button} />
-        </View>
-        {hint.required ? null : (
-          <Pressable onPress={close} hitSlop={12} accessibilityRole="button" accessibilityLabel={t('Hinweis schließen')}>
-            <Icon name="close" size={16} color={color.text.secondary} />
-          </Pressable>
-        )}
-      </View>
-    </View>
+    <FloatingConversation
+      position={hint.required ? 'cover' : 'top'}
+      closable={!hint.required}
+      items={[
+        {
+          kater: t('Lade sie herunter und installiere sie über die alte. Deine Daten bleiben.'),
+          title: hint.required ? t('Diese Version ist zu alt.') : t('Jo, meine Friends haben eine neue Version für Dich!'),
+        },
+        { reply: t('Herunterladen'), onPress: download, sent: busy },
+      ]}
+      onClose={close}
+    />
   );
 }
-
-const styles = themed(() => StyleSheet.create({
-  wrap: { position: 'absolute', left: space[16], right: space[16], zIndex: 20 },
-  cover: {
-    position: 'absolute',
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
-    zIndex: 30,
-    paddingHorizontal: space[16],
-    backgroundColor: color.bg.screen, ...groundStyle,
-  },
-  card: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: space[12],
-    padding: space[16],
-    borderRadius: radius.lg,
-    backgroundColor: color.bg.surface,
-    borderWidth: 1,
-    borderColor: color.line.hairline,
-  },
-  body: { flex: 1, gap: space[6] },
-  title: { ...text.cardTitleCompact, color: color.text.primary },
-  steps: { ...text.body, color: color.text.secondary },
-  // Der Hauptknopf der App (Button), links unter dem Text (2026-11-30)
-  button: { alignSelf: 'flex-start', marginTop: space[4] },
-}));
