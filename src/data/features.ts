@@ -374,8 +374,9 @@ export function useExtrasShown(): Record<Extra, boolean> {
 }
 
 /**
- * Startwerte im Onboarding „Was möchtest Du?“ (Maria Arkadieff, 2026-12-20, „default aus“ an den ersten beiden Zeilen):
- * „mich organisieren“ (Routine und Kalender) und „privat speichern“ (Modus Privat) beginnen aus. Bewusste Ausnahme von der
+ * Startwerte im Onboarding „Was möchtest Du?“ (Maria Arkadieff, 2026-12-20, „default aus“ an den ersten beiden Zeilen,
+ * dazu „Posts von überall sehen“ mit „Das auch aus als default“): „mich organisieren“ (Routine und Kalender), „privat
+ * speichern“ (Modus Privat) und „Posts von überall sehen“ (Modus Überall) beginnen aus. Bewusste Ausnahme von der
  * Regel „Keine Funktion ist aus“ (AGENTS.md), mit Marias Entscheidung. Gilt einmal je Konto, beim ersten Öffnen des
  * Schritts: Wer zurück- und wieder vorgeht oder schon geschaltet hat, behält seine Wahl. Wer das Onboarding schon hinter
  * sich hat, sieht den Schritt nicht mehr, für sie bleibt alles, wie es ist.
@@ -388,7 +389,7 @@ export function applyAreaStart(userId: string) {
     routineHidden: true,
     routineStandard: false,
     extrasOff: { ...saved.extrasOff, kalender: true },
-    hidden: { ...hiddenOf(saved), private: true },
+    hidden: { ...hiddenOf(saved), private: true, everywhere: true },
   });
 }
 

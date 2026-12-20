@@ -15,7 +15,7 @@ import { useStore } from '../data/store';
  * - privat speichern: Modus Privat, beginnt aus
  * - Gruppen: Modus Deine Gruppen
  * - online präsentieren: eigenes Schaufenster mit Digitaler Visitenkarte
- * - Posts von überall: Modus Überall
+ * - Posts von überall: Modus Überall, beginnt aus
  * Der Kiez hat keine Zeile und bleibt an („es heißt ja KiezCoins“, Maria Arkadieff, 2026-12-20).
  */
 export function AreaSwitches() {
@@ -25,7 +25,7 @@ export function AreaSwitches() {
   const routineShown = useRoutineShown();
   const showcaseAvailable = useShowcaseEnabled();
   const extras = useExtrasShown();
-  // Die ersten beiden Zeilen beginnen aus (Maria Arkadieff, 2026-12-20), einmal je Konto, sobald der Stand geladen ist
+  // Organisieren, Privat und Überall beginnen aus (Maria Arkadieff, 2026-12-20), einmal je Konto, sobald der Stand geladen ist
   useEffect(() => {
     if (currentUserId && modes.ready) applyAreaStart(currentUserId);
   }, [currentUserId, modes.ready]);
