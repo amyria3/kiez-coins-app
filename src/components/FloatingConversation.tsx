@@ -6,7 +6,8 @@ import { CHAT_GAP_CHANGE, CHAT_GAP_SAME, ChatReply, KaterCard, Notice } from './
 import { TAB_BAR_HEIGHT, tabBarBottom } from './TabBar';
 import { themed, color, space, groundStyle } from '../theme/tokens';
 import { t } from '../data/texts';
-import { useDesktop } from '../theme/layout';
+import { useDesktop, usePageGutter } from '../theme/layout';
+import { useColumnFrame } from './DesktopNav';
 
 /**
  * Nachricht der App (links, Krabbe), Nachricht des Katers (links, eigener Ton, optional mit Überschrift) oder
@@ -50,6 +51,8 @@ export function FloatingConversation({
 }) {
   const insets = useSafeAreaInsets();
   const { desktop } = useDesktop();
+  const column = useColumnFrame();
+  const gutter = usePageGutter();
   const nodes: ReactNode[] = [];
   items.forEach((item, i) => {
     const prev = items[i - 1];
@@ -85,10 +88,15 @@ export function FloatingConversation({
       </View>
     );
   }
-  // Am Desktop gibt es keine Leiste unten, und über die ganze Fensterbreite lief die Konversation über Seitenleiste und
-  // Inhalt (Maria, 2026-12-20: „seltsames Layout“). Dort steht sie wie ein Chatfenster in der Ecke rechts.
-  const place = desktop
-    ? [styles.corner, position === 'top' ? { top: space[24] } : { bottom: space[24] }]
+  // Am Desktop gibt es keine Leiste unten. Über die ganze Fensterbreite lief die Konversation über Seitenleiste und
+  // Inhalt (Maria, 2026-12-20: „seltsames Layout“), in der Ecke rechts über die rechte Spalte („brauchen dafür einen
+  // besseren Platz“). Sie steht deshalb unten in der Inhaltsspalte, bündig mit deren Seitenrand.
+  const inColumn = desktop && column;
+  const side = inColumn
+    ? { left: column.left + gutter - space[16], width: column.width - 2 * gutter + 2 * space[16], right: 'auto' as const }
+    : null;
+  const place = inColumn
+    ? [side, position === 'top' ? { top: space[24] } : { bottom: space[24] }]
     : position === 'top'
       ? { top: insets.top + space[8] }
       : { bottom: tabBarBottom(insets.bottom) + TAB_BAR_HEIGHT + space[12] };
@@ -99,14 +107,9 @@ export function FloatingConversation({
   );
 }
 
-/** Am Desktop: so breit, dass die Systemmeldung in wenigen Zeilen steht, schmaler als die Lesebreite (620) */
-const CORNER_WIDTH = 400;
-
 const styles = themed(() => StyleSheet.create({
   // Fläche über die volle Breite, Rand innen: sonst schauen Ränder des Inhalts darunter seitlich hervor
   wrap: { position: 'absolute', left: 0, right: 0, zIndex: 20 },
-  // Breite eines Chatfensters, Rand wie der Seitenrand am Desktop (24)
-  corner: { left: 'auto', right: space[24], width: CORNER_WIDTH },
   // Deckt die ganze App ab, z. B. wenn diese Version zu alt ist und das Update Pflicht ist
   cover: {
     position: 'absolute',
