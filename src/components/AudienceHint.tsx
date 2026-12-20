@@ -7,10 +7,11 @@ import { CHAT_GAP_SAME, Notice } from './Content';
 
 import { themed, color, radius, space, text } from '../theme/tokens';
 import { FEED_INSET } from '../theme/layout';
+import { HINT_SESSIONS } from '../data/hints';
 
 /**
  * Hinweis unter dem Umschalter „Privat / Gruppe / Kiez“ (UX-Audit, Daria, 27.10.2026): wer sieht, was Du hier postest.
- * Sichtbar in den ersten fünf Sitzungen (siehe unten).
+ * Sichtbar in den ersten Sitzungen (`HINT_SESSIONS`, siehe unten).
  * Texte von Daria (27.10.2026). Gruppe = nur Mitglieder laut Policy „Challenges lesen“.
  */
 export type Audience = 'private' | 'kiez' | 'groups' | 'everywhere';
@@ -24,11 +25,11 @@ const MESSAGE: Record<Audience, [string, string]> = {
 };
 
 /**
- * Sichtbar in den ersten fünf Sitzungen, danach dauerhaft weg (Daria, 30.10.2026). Das Kreuz blendet den Hinweis
+ * Sichtbar in den ersten `HINT_SESSIONS` Sitzungen, danach dauerhaft weg (Daria, 30.10.2026: fünf; Maria, 2026-12-20: zwei,
+ * als eine Zahl für alle Hinweise dieser Art). Das Kreuz blendet den Hinweis
  * nur für die laufende Sitzung aus. Im Kiez-Look hat jede Nachricht ein eigenes Kreuz (Daria, 2026-11-09). Eine Sitzung beginnt mit dem Start der App oder wenn sie nach mindestens
  * 30 Minuten im Hintergrund wieder nach vorn kommt. Gezählt wird pro Gerät.
  */
-const SESSIONS_SHOWN = 5;
 const NEW_SESSION_AFTER_MS = 30 * 60 * 1000;
 const SESSION_KEY = 'kiez-hinweis-sitzungen';
 
@@ -82,7 +83,7 @@ export function useAudienceHint(audience: Audience): [boolean, () => void, numbe
   }, []);
   const lines = MESSAGE[audience].map((_, i) => i);
   const hidden = lines.filter((i) => closed.has(key(audience, i)));
-  const visible = session > 0 && session <= SESSIONS_SHOWN && hidden.length < lines.length;
+  const visible = session > 0 && session <= HINT_SESSIONS && hidden.length < lines.length;
   const dismissLine = (line: number) => {
     closed.add(key(audience, line));
     notify();

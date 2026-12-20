@@ -11,7 +11,7 @@ import { disableNativePush, enableNativePush, nativePushDenied, nativePushOn } f
  * Die Datenbank entscheidet, wer wann etwas bekommt (`queue_push`), die App meldet nur Geräte an und ab.
  */
 
-export type PushCategory = 'messages' | 'challenges' | 'friends' | 'showcase' | 'mentions';
+export type PushCategory = 'messages' | 'comments' | 'challenges' | 'friends' | 'showcase' | 'mentions';
 export type PushSettings = Record<PushCategory, boolean>;
 
 /**
@@ -122,21 +122,23 @@ export async function leavePushOnThisDevice(): Promise<void> {
 
 const COLUMNS: Record<PushCategory, string> = {
   messages: 'push_messages',
+  // Migration 20261220000200_push_kommentare
+  comments: 'push_comments',
   challenges: 'push_challenges',
   friends: 'push_friends',
   showcase: 'push_showcase',
   // Migration 20261129000100_erwaehnungen
   mentions: 'push_mentions',
 };
-export const ALL_ON: PushSettings = { messages: true, challenges: true, friends: true, showcase: true, mentions: true };
+export const ALL_ON: PushSettings = { messages: true, comments: true, challenges: true, friends: true, showcase: true, mentions: true };
 
 /** Schalter je Art. `null` bei einem Fehler. */
 export async function loadPushSettings(userId: string): Promise<PushSettings | null> {
   const query = (columns: string[]) =>
     supabase.from('profile_settings').select(columns.join(', ')).eq('user_id', userId).maybeSingle();
   let { data, error } = await query(Object.values(COLUMNS));
-  // Solange die Spalte push_mentions fehlt, die übrigen Schalter trotzdem zeigen
-  if (error) ({ data, error } = await query(Object.values(COLUMNS).filter((c) => c !== COLUMNS.mentions)));
+  // Solange die neueren Spalten (push_mentions, push_comments) fehlen, die übrigen Schalter trotzdem zeigen
+  if (error) ({ data, error } = await query(Object.values(COLUMNS).filter((c) => c !== COLUMNS.mentions && c !== COLUMNS.comments)));
   if (error || !data) return null;
   const row = data as unknown as Record<string, boolean>;
   return Object.fromEntries(Object.entries(COLUMNS).map(([k, col]) => [k, row[col] !== false])) as PushSettings;

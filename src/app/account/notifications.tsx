@@ -26,6 +26,8 @@ import { useLook } from '../../theme/look';
 /** Arten mit eigenem Schalter (Daria, 2026-11-16), passend zu den Ereignissen in Migration 20261116000300_push */
 const CATEGORIES: { key: PushCategory; label: string; description: string }[] = [
   { key: 'messages', label: 'Nachrichten', description: 'Neue Nachrichten von Freund:innen' },
+  // Maria, 2026-12-20 (Migration 20261220000200_push_kommentare)
+  { key: 'comments', label: 'Kommentare', description: 'Kommentare zu Deinen Posts und Antworten auf Deine Kommentare' },
   {
     key: 'challenges',
     label: 'Challenges',
