@@ -6,6 +6,7 @@ import { CHAT_GAP_CHANGE, CHAT_GAP_SAME, ChatReply, KaterCard, Notice } from './
 import { TAB_BAR_HEIGHT, tabBarBottom } from './TabBar';
 import { themed, color, space, groundStyle } from '../theme/tokens';
 import { t } from '../data/texts';
+import { useDesktop } from '../theme/layout';
 
 /**
  * Nachricht der App (links, Krabbe), Nachricht des Katers (links, eigener Ton, optional mit Überschrift) oder
@@ -48,6 +49,7 @@ export function FloatingConversation({
   closable?: boolean;
 }) {
   const insets = useSafeAreaInsets();
+  const { desktop } = useDesktop();
   const nodes: ReactNode[] = [];
   items.forEach((item, i) => {
     const prev = items[i - 1];
@@ -83,8 +85,13 @@ export function FloatingConversation({
       </View>
     );
   }
-  const place =
-    position === 'top' ? { top: insets.top + space[8] } : { bottom: tabBarBottom(insets.bottom) + TAB_BAR_HEIGHT + space[12] };
+  // Am Desktop gibt es keine Leiste unten, und über die ganze Fensterbreite lief die Konversation über Seitenleiste und
+  // Inhalt (Maria, 2026-12-20: „seltsames Layout“). Dort steht sie wie ein Chatfenster in der Ecke rechts.
+  const place = desktop
+    ? [styles.corner, position === 'top' ? { top: space[24] } : { bottom: space[24] }]
+    : position === 'top'
+      ? { top: insets.top + space[8] }
+      : { bottom: tabBarBottom(insets.bottom) + TAB_BAR_HEIGHT + space[12] };
   return (
     <View style={[styles.wrap, place]} pointerEvents="box-none">
       <View style={styles.panel}>{nodes}</View>
@@ -92,9 +99,14 @@ export function FloatingConversation({
   );
 }
 
+/** Am Desktop: so breit, dass die Systemmeldung in wenigen Zeilen steht, schmaler als die Lesebreite (620) */
+const CORNER_WIDTH = 400;
+
 const styles = themed(() => StyleSheet.create({
   // Fläche über die volle Breite, Rand innen: sonst schauen Ränder des Inhalts darunter seitlich hervor
   wrap: { position: 'absolute', left: 0, right: 0, zIndex: 20 },
+  // Breite eines Chatfensters, Rand wie der Seitenrand am Desktop (24)
+  corner: { left: 'auto', right: space[24], width: CORNER_WIDTH },
   // Deckt die ganze App ab, z. B. wenn diese Version zu alt ist und das Update Pflicht ist
   cover: {
     position: 'absolute',
