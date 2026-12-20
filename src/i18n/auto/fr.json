@@ -2297,5 +2297,10 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "« {title} » disparaît de la vitrine et chez tous ceux qui l'ont enregistré.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "« {want} » disparaît de la liste et est considéré comme annulé.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "« {want} » disparaît de la liste. Dans le calendrier, il reste marqué comme terminé.",
-  "• Liste": "• Liste"
+  "• Liste": "• Liste",
+  "Das KiezCoins-Wasserzeichen wird auf Deinen Weiterposts in anderen sozialen Netzwerken angezeigt.": "Le filigrane KiezCoins s'affiche sur tes publications relayées dans d'autres réseaux sociaux.",
+  "Anzeigen": "Afficher",
+  "Verbergen": "Masquer",
+  "{label} anzeigen": "Afficher {label}",
+  "{label} verbergen": "Masquer {label}"
 }

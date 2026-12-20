@@ -398,6 +398,7 @@ export function CalendarSettings() {
           <SettingRow
             label={label}
             caption={anyShown ? t('{n} verbunden', { n: String(mine.length) }) : 'Aus. Die Kalender bleiben verbunden.'}
+            lamp
             value={anyShown}
             open={unfolded}
             onPressLabel={() => toggleGroup(key)}
@@ -407,13 +408,12 @@ export function CalendarSettings() {
           <SettingRow
             label={label}
             caption={emptyCaption}
-            // Ohne verbundenen Kalender bleibt der Schalter aus und matt; ein Tipp öffnet und schließt die Einrichtung
-            // (Maria, 20.12.2026: ein Schalter zeigt „an“ erst, wenn er wirkt)
-            value={false}
-            notReady
+            // Ohne verbundenen Kalender: an, solange die Einrichtung offen ist; die Lampe bleibt aus (Maria, 20.12.2026)
+            lamp={key === 'other' ? undefined : false}
+            value={open}
             open={open}
             onPressLabel={() => toggleOpen(key, !open)}
-            onToggle={() => toggleOpen(key, !open)}
+            onToggle={(v) => toggleOpen(key, v)}
           />
         )}
         {unfolded ? mine.map(linkedRow) : null}
@@ -559,18 +559,29 @@ function SettingRow({
   open,
   onPressLabel,
   onToggle,
-  notReady,
+  lamp,
 }: {
   label: string;
   caption: string;
   value: boolean;
-  notReady?: boolean;
+  /** Lampe vor der Beschreibung: an, wenn verbunden, aus, wenn nicht (Maria, 20.12.2026); ohne Angabe keine */
+  lamp?: boolean;
   open?: boolean;
   onPressLabel?: () => void;
   onToggle: (v: boolean) => void;
 }) {
   // Texte mit Platzhalter kommen schon übersetzt an; die Suche nach ihnen findet nichts und lässt sie stehen
-  return <SwitchRow label={label} description={caption} onLabelPress={onPressLabel} expanded={open} value={value} notReady={notReady} onValueChange={onToggle} />;
+  return (
+    <SwitchRow
+      label={label}
+      description={lamp === undefined ? caption : undefined}
+      details={lamp === undefined ? undefined : <StatusRow caption lit={lamp} label={caption} />}
+      onLabelPress={onPressLabel}
+      expanded={open}
+      value={value}
+      onValueChange={onToggle}
+    />
+  );
 }
 
 const styles = themed(() => StyleSheet.create({
