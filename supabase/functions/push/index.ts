@@ -1,4 +1,5 @@
 // Push-Nachrichten verschicken (Daria, 2026-11-16, Migration 20261116000300_push).
+// Seit 2026-12-20 holt sie für Expo auch die Quittung ab (checkReceipts).
 //
 // 1. GET /functions/v1/push?key   → { publicKey } für das Web-Push-Abo in der App (öffentlicher VAPID-Schlüssel)
 // 2. POST { id? }                 → verschickt offene Zeilen aus push_outbox (mit id nur diese, sonst die der letzten
@@ -50,6 +51,8 @@ Deno.serve(async (req) => {
   if (error) return reply({ error: error.message }, 500);
 
   let sent = 0;
+  // Expo-Tickets je Zeile: Ob Apple oder Google wirklich zugestellt haben, sagt Expo erst später (receipts)
+  const tickets: { ticket: string; rowId: number; deviceId: string }[] = [];
   for (const row of (rows ?? []) as Outbox[]) {
     // Gleich als verschickt markieren, damit ein zweiter Aufruf dieselbe Zeile nicht noch einmal schickt
     const { data: claimed } = await admin
@@ -90,7 +93,10 @@ Deno.serve(async (req) => {
       const out = sharedEndpoints.has(d.endpoint) ? forAccount(payload) : payload;
       try {
         if (d.kind === 'web') await sendWeb(d, out);
-        else await sendExpo(d, out);
+        else {
+          const ticket = await sendExpo(d, out);
+          if (ticket) tickets.push({ ticket, rowId: row.id, deviceId: d.id });
+        }
         await admin.from('push_subscriptions').update({ last_ok_at: new Date().toISOString() }).eq('id', d.id);
         sent++;
       } catch (e) {
@@ -101,8 +107,48 @@ Deno.serve(async (req) => {
     }
     if (errors.length) await admin.from('push_outbox').update({ error: errors.join(' | ').slice(0, 500) }).eq('id', row.id);
   }
+  // Nach der Antwort weiterlaufen lassen, damit pg_net nicht wartet
+  if (tickets.length) EdgeRuntime.waitUntil(checkReceipts(admin, tickets));
   return reply({ ok: true, sent });
 });
+
+declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void };
+
+/**
+ * Rückmeldung von Expo abholen (20.12.2026): Ein angenommenes Ticket heißt nur, dass Expo die Nachricht hat. Scheitert
+ * die Zustellung bei Apple (APNs) oder Google (FCM), steht das erst in der Quittung. Fehler landen in
+ * `push_outbox.error`, abgemeldete Geräte fliegen raus. Quittungen liegen meist nach Sekunden vor.
+ */
+async function checkReceipts(
+  admin: ReturnType<typeof createClient>,
+  tickets: { ticket: string; rowId: number; deviceId: string }[],
+) {
+  await new Promise((r) => setTimeout(r, 15_000));
+  try {
+    const res = await fetch('https://exp.host/--/api/v2/push/getReceipts', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ ids: tickets.map((t) => t.ticket) }),
+    });
+    const json = (await res.json().catch(() => ({}))) as {
+      data?: Record<string, { status: string; message?: string; details?: { error?: string } }>;
+    };
+    for (const t of tickets) {
+      const r = json.data?.[t.ticket];
+      if (!r || r.status !== 'error') continue;
+      if (r.details?.error === 'DeviceNotRegistered') {
+        await admin.from('push_subscriptions').delete().eq('id', t.deviceId);
+        continue;
+      }
+      await admin
+        .from('push_outbox')
+        .update({ error: `expo-quittung ${r.details?.error ?? ''} ${r.message ?? ''}`.trim().slice(0, 500) })
+        .eq('id', t.rowId);
+    }
+  } catch (e) {
+    console.error('push: Quittungen', (e as Error).message);
+  }
+}
 
 type Payload = { title: string; body: string; url: string; tag: string };
 
@@ -121,16 +167,20 @@ async function sendWeb(d: Device, payload: Payload) {
   }
 }
 
-async function sendExpo(d: Device, payload: Payload) {
+/** Gibt die Ticket-Nummer zurück, unter der Expo später die Quittung führt */
+async function sendExpo(d: Device, payload: Payload): Promise<string | null> {
   const res = await fetch('https://exp.host/--/api/v2/push/send', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify({ to: d.endpoint, title: payload.title, body: payload.body, data: { url: payload.url }, sound: 'default' }),
   });
-  const json = (await res.json().catch(() => ({}))) as { data?: { status?: string; details?: { error?: string }; message?: string } };
+  const json = (await res.json().catch(() => ({}))) as {
+    data?: { status?: string; id?: string; details?: { error?: string }; message?: string };
+  };
   if (json.data?.status === 'error') {
     if (json.data.details?.error === 'DeviceNotRegistered') throw new Error('gone');
     throw new Error(`expo ${json.data.message ?? ''}`);
   }
   if (!res.ok) throw new Error(`expo ${res.status}`);
+  return json.data?.id ?? null;
 }
