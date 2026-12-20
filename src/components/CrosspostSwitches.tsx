@@ -204,7 +204,7 @@ export function CrosspostSwitches() {
           {look.frame && canRemoveLogo ? (
             <SwitchRow
               label="KiezCoins-Logo im Rahmen"
-              description="Kater und KiezCoins unten im Rahmen"
+              description="Das KiezCoins-Wasserzeichen wird auf Deinen Weiterposts in anderen sozialen Netzwerken angezeigt."
               value={look.watermark}
               onValueChange={(watermark) => changeLook({ ...look, watermark })}
             />
@@ -350,9 +350,9 @@ function PlatformSwitch({
     if (!setupOpen) (setAsked(false), setDirect(false));
   }, [setupOpen]);
   const done = shown >= steps.length;
-  // Ohne verbundenes Konto bleibt der Schalter aus und matt; er öffnet und schließt nur die Einrichtung (Maria, 20.12.2026:
-  // „das sieht dann ‚an‘ aus, aber es ist NICHT AN“). An ist er erst, wenn das Konto verbunden ist.
-  const on = account ? enabled : false;
+  // Ohne verbundenes Konto ist der Schalter an, solange die Einrichtung offen ist (Maria, 20.12.2026: „es geht nicht, dass
+  // man drauf klickt und der Switch geht nicht an“). Ob es wirkt, zeigt die Lampe unter dem Namen.
+  const on = account ? enabled : open;
   const toggleSetup = () => (open ? (setOpen(false), setShown(0), setReconnect(false)) : setOpen(true));
   const takeShortcut = () => {
     setDirect(true);
@@ -369,25 +369,24 @@ function PlatformSwitch({
         expanded={open}
         details={
           <>
+            {/* Lampe (Maria, 20.12.2026): grün mit dem Konto; ohne Konto erst bei eingeschaltetem Schalter, aus mit
+                „Noch nicht verbunden“ („Nicht verbunden erst zeigen, wenn Switch on“) */}
             {account ? (
-              <Text noTranslate style={styles.caption}>
-                {account.handle}
-              </Text>
-            ) : (
-              <Text style={styles.caption}>Nicht verbunden</Text>
-            )}
+              <StatusRow caption noTranslate label={account.handle} />
+            ) : on ? (
+              <StatusRow caption lit={false} label="Noch nicht verbunden" />
+            ) : null}
             {account && expiresSoon(account) ? <Text style={styles.caption}>Läuft bald ab. Bitte neu verbinden.</Text> : null}
           </>
         }
         value={on}
-        notReady={!account}
-        onValueChange={(v) => (account ? onEnable(v) : toggleSetup())}
+        onValueChange={(v) => (account ? onEnable(v) : v !== open && toggleSetup())}
       />
       {account && open ? (
-        // Status mit grünem Punkt, daneben ein Knopf für Trennen oder neu verbinden (Daria, 2026-11-09).
+        // Status (der grüne Punkt steht seit 20.12.2026 als Lampe unter dem Namen), daneben ein Knopf für Trennen oder neu verbinden (Daria, 2026-11-09).
         // Ist die Einrichtung zum Neu-Verbinden offen, ist er lila und schließt sie wieder.
         <View style={styles.setup}>
-          <StatusRow label="Verbunden" action="Trennen oder neu verbinden" actionActive={reconnect} onAction={() => (reconnect ? (setReconnect(false), setShown(0)) : manage())} />
+          <StatusRow dot={false} label="Verbunden" action="Trennen oder neu verbinden" actionActive={reconnect} onAction={() => (reconnect ? (setReconnect(false), setShown(0)) : manage())} />
         </View>
       ) : null}
       {account && open && platform === 'telegram' && !reconnect ? <TelegramChats /> : null}
@@ -476,6 +475,7 @@ function PlatformSwitch({
           autoCapitalize="none"
           autoCorrect={false}
           secureTextEntry
+          revealable
           error={error}
         />
         <Button
