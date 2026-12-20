@@ -687,7 +687,6 @@
   "Du bekommst eine Nachricht, sobald {name} bestätigt hat. Danach sieht {name} Deine IBAN und zahlt Dir die {bountyAmount} direkt.": "Ти отримаєш повідомлення, щойно {name} підтвердить. Після цього {name} перегляне твій IBAN і безпосередньо перекаже тобі кошти {bountyAmount}.",
   "Du bist Mitglied": "Ти учасник:ця",
   "Du bist Mitglied, aber die Gruppe lässt sich gerade nicht laden. Das liegt bei uns, nicht an Dir.": "Ти учасник, але групу зараз не вдається завантажити. Це наша проблема, а не твоя.",
-  "Du bist als {name} angemeldet.": "Ти увійшов(-ла) як {name}.",
   "Du bist der Gruppe „{name}“ beigetreten.": "Ти приєднався до групи «{name}».",
   "Du bist im Team": "Ти — у команді",
   "Du bist in die Gruppe „{name}“ eingeladen, aber sie ist voll. Mehr als 13 Mitglieder geht nicht. Sobald jemand austritt, klappt der Link.": "Тебе запрошено до групи «{name}», але вона вже заповнена. Кількість учасників не може перевищувати 13. Як тільки хтось вийде з групи, посилання запрацює.",
@@ -1927,7 +1926,6 @@
   "Wechsel auf „{level}“: Bisherige Follower:innen mitnehmen? {n} folgen Euch, ohne in der Gruppe zu sein. Mitgenommen folgen sie weiter und sehen alles wie bisher. Sonst folgen sie nicht mehr und können neu anfragen.": "Перехід на «{level}»: чи зберегти попередніх підписників? {n} — ті, хто підписаний на вас, не входячи до групи. Якщо їх зберегти, вони продовжать підписуватися і бачитимуть усе, як і раніше. В іншому випадку вони перестануть підписуватися і зможуть подати нову заявку на підписку.",
   "Wechsel klappt gerade nicht": "Зараз не вдається здійснити зміну",
   "Wechsel ohne Passwort": "Зміна без пароля",
-  "Wechseln": "Перемкнутися",
   "Wechselt …": "Переходить …",
   "Weil Du berechtigt bist. Der Hinweis darunter nennt Deine Rolle: Eigentümer:in der Digitalen Visitenkarte, Gründer:in, im Team oder Mitglied der Gruppe. Alle anderen sehen diese Angaben nicht.": "Тому що маєш на це право. Примітка нижче називає твою роль: власник або власниця цифрової візитки, засновник або засновниця, у команді чи учасник групи. Ніхто інший цих даних не бачить.",
   "Weil Du berechtigt bist. Der Hinweis darunter nennt Deine Rolle: Eigentümer:in der Karte, Gründer:in, im Team oder in der Gruppe. Alle anderen sehen diese Angaben nicht.": "Тому що ти маєш на це право. У примітці нижче вказано твою роль: власник/власниця картки, засновник/засновниця, член команди або групи. Інші користувачі не бачать цих даних.",
@@ -2320,5 +2318,6 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "«{title}» зникає з вітрини та у всіх, хто його зберіг.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "«{want}» зникає зі списку і вважається скасованим.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "«{want}» зникає зі списку. У календарі він залишається позначеним як виконаний.",
-  "• Liste": "• Список"
+  "• Liste": "• Список",
+  "Zu {name} wechseln": "Перейти до {name}"
 }

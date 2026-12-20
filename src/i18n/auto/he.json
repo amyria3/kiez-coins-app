@@ -687,7 +687,6 @@
   "Du bekommst eine Nachricht, sobald {name} bestätigt hat. Danach sieht {name} Deine IBAN und zahlt Dir die {bountyAmount} direkt.": "תקבל הודעה ברגע ש{name} יאשר. לאחר מכן, {name} יראה את ה-IBAN שלך ויעביר לך את הסכום {bountyAmount} ישירות.",
   "Du bist Mitglied": "את/ה חבר/ה",
   "Du bist Mitglied, aber die Gruppe lässt sich gerade nicht laden. Das liegt bei uns, nicht an Dir.": "את/ה חבר/ה, אבל הקבוצה לא נטענת כרגע. הבעיה אצלנו, לא אצלך.",
-  "Du bist als {name} angemeldet.": "נכנסת בתור {name}.",
   "Du bist der Gruppe „{name}“ beigetreten.": "הצטרפת לקבוצה \"{name}\".",
   "Du bist im Team": "אתה חלק מהצוות",
   "Du bist in die Gruppe „{name}“ eingeladen, aber sie ist voll. Mehr als 13 Mitglieder geht nicht. Sobald jemand austritt, klappt der Link.": "הוזמנת לקבוצה \"{name}\", אך היא מלאה. לא ניתן להכיל יותר מ-13 חברים. ברגע שמישהו יעזוב, הקישור יעבוד.",
@@ -1925,7 +1924,6 @@
   "Wechsel auf „{level}“: Bisherige Follower:innen mitnehmen? {n} folgen Euch, ohne in der Gruppe zu sein. Mitgenommen folgen sie weiter und sehen alles wie bisher. Sonst folgen sie nicht mehr und können neu anfragen.": "מעבר ל-\"{level}\": האם לשמור על העוקבים הקיימים? {n} עוקבים אחריכם מבלי להיות בקבוצה. אם תבחרו לשמור עליהם, הם ימשיכו לעקוב אחריכם ויראו הכל כרגיל. אחרת, הם יפסיקו לעקוב אחריכם ויוכלו לבקש לעקוב מחדש.",
   "Wechsel klappt gerade nicht": "השינוי לא מצליח כרגע",
   "Wechsel ohne Passwort": "שינוי ללא סיסמה",
-  "Wechseln": "החלפה",
   "Wechselt …": "עובר ל…",
   "Weil Du berechtigt bist. Der Hinweis darunter nennt Deine Rolle: Eigentümer:in der Digitalen Visitenkarte, Gründer:in, im Team oder Mitglied der Gruppe. Alle anderen sehen diese Angaben nicht.": "כי יש לך הרשאה. ההערה שמתחת מציינת את התפקיד שלך: בעלים של כרטיס הביקור הדיגיטלי, מייסד/ת, בצוות או חבר בקבוצה. אף אחד אחר לא רואה את הפרטים האלה.",
   "Weil Du berechtigt bist. Der Hinweis darunter nennt Deine Rolle: Eigentümer:in der Karte, Gründer:in, im Team oder in der Gruppe. Alle anderen sehen diese Angaben nicht.": "מכיוון שיש לך הרשאה. ההערה שמתחת מציינת את תפקידך: בעל/ת הכרטיס, מייסד/ת, חבר/ה בצוות או בקבוצה. שאר המשתמשים אינם רואים את הפרטים הללו.",
@@ -2318,5 +2316,6 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "\"{title}\" נעלם מחלון הראווה ומכל מי ששמר אותו.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "\"{want}\" נעלם מהרשימה ונחשב כמבוטל.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "\"{want}\" נעלם מהרשימה. בלוח השנה הוא נשאר מסומן כ\"הושלם\".",
-  "• Liste": "• רשימה"
+  "• Liste": "• רשימה",
+  "Zu {name} wechseln": "מעבר אל {name}"
 }

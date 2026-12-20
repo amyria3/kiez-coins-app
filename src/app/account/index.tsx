@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useEffect, useState } from 'react';
-import { Alert, Animated, StyleSheet, View } from 'react-native';
+import { Alert, Animated, Pressable, StyleSheet, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { SvgXml } from 'react-native-svg';
 
@@ -19,7 +19,7 @@ import { useAuth } from '../../data/auth';
 import { upsertAccount } from '../../lib/accountVault';
 import { isModerator, loadFriends } from '../../data/remote';
 import { useCurrentUser, useStore } from '../../data/store';
-import { themed, color, nameFont, space, text } from '../../theme/tokens';
+import { themed, color, nameFont, size, space, text } from '../../theme/tokens';
 import { Text } from '../../components/T';
 import { getLanguage, getLanguageChoice, languages, t } from '../../data/texts';
 import { useLook, appLook, lookName } from '../../theme/look';
@@ -180,19 +180,6 @@ export default function Account() {
     />
   );
 
-  // Name wie in der Liste der Konten: der Deckname, unter dem das Konto auf dem Gerät gespeichert ist. Der Name ist
-  // abgesetzt wie in „Deine {name} Gruppe“ (`nameFont`), damit er sich vom festen Satz unterscheidet.
-  const signedInName = accounts.find((a) => a.userId === session?.user.id)?.name || profile.handle || me.name;
-  const signedInLabel = t('Du bist als {name} angemeldet.');
-  const nameAt = signedInLabel.indexOf('{name}');
-  const signedInAs =
-    session && !session.user.is_anonymous && signedInName && nameAt >= 0 ? (
-      <Text style={styles.signedInAs} noTranslate>
-        {signedInLabel.slice(0, nameAt)}
-        <Text style={styles.signedInName} noTranslate>{signedInName}</Text>
-        {signedInLabel.slice(nameAt + '{name}'.length)}
-      </Text>
-    ) : null;
   /**
    * Gruppen nach Rolle (Maria, 20.12.2026): „Deine Gruppen & Schaufenster“ sind die, die Du gegründet hast, „Du bist
    * Mitglied“ die übrigen. Je Gruppe eine Zeile; Schaufenster und Deine Karte zur Gruppe stehen in der Unterzeile, damit
@@ -249,43 +236,56 @@ export default function Account() {
       }
     >
       <Animated.View style={[styles.slide, slide.style]} {...slide.panHandlers}>
-      {/* Kopfbereich ohne Karte (Daria, 2026-11-17) */}
-      <ProfileHeader
-        user={me}
-        name={profile.handle || me.name}
-        details={[salutation(profile), profile.kiez ?? 'Kiez noch nicht festgelegt']}
-        onPress={() => router.push('/account/profile')}
-      />
+      {/* Kopfbereich ohne Karte (Daria, 2026-11-17). Weitere Konten auf diesem Gerät stehen rechts daneben, ein Tippen
+          wechselt ohne Passwort (Daria, 2026-11-30). Kein eigener Abschnitt mehr (Maria, 20.12.2026: „Unübersichtlich.
+          Rechts könnte stehen ‚Switch to Cat The Cäptn >‘. Das sollte aber nicht das erste sein, das geht der Intention
+          des Nutzers zuwider“). Der Wechsel nennt sein Ziel. Wo der Platz fehlt (Handy), bricht er unter den Kopf. */}
+      <View style={styles.top}>
+        <View style={styles.topProfile}>
+          <ProfileHeader
+            user={me}
+            name={profile.handle || me.name}
+            details={[salutation(profile), profile.kiez ?? 'Kiez noch nicht festgelegt']}
+            onPress={() => router.push('/account/profile')}
+          />
+        </View>
+        {otherAccounts.length ? (
+          <View style={styles.switches}>
+            {otherAccounts.map((a) => {
+              const name = a.name || t('Weiteres Konto');
+              const label = t('Zu {name} wechseln');
+              const at = label.indexOf('{name}');
+              return (
+                <Pressable
+                  key={a.userId}
+                  accessibilityRole="button"
+                  accessibilityLabel={label.replace('{name}', name)}
+                  disabled={!!switching}
+                  onPress={() => switchTo(a.userId)}
+                  style={({ pressed }) => [styles.switch, (pressed || (!!switching && switching !== a.userId)) && { opacity: 0.5 }]}
+                >
+                  <Text style={styles.switchText} noTranslate>
+                    {switching === a.userId ? (
+                      t('Wechselt …')
+                    ) : at < 0 ? (
+                      label
+                    ) : (
+                      <>
+                        {label.slice(0, at)}
+                        <Text style={styles.switchName} noTranslate>{name}</Text>
+                        {label.slice(at + '{name}'.length)}
+                      </>
+                    )}
+                  </Text>
+                  <Icon name="chevron-right" size={size.icon} color={color.icon.trail ?? color.text.secondary} />
+                </Pressable>
+              );
+            })}
+          </View>
+        ) : null}
+      </View>
       {/* Abschnitte wie auf „Funktionen“: ein Rahmen für alle Einstellungsseiten (SettingsSections, Daria, 2026-12-02) */}
       <SettingsSections>
-      {/* Weitere Konten auf diesem Gerät: ein Tippen wechselt ohne Passwort (Daria, 2026-11-30). Darüber steht, als wer
-          man angemeldet ist (Maria, 20.12.2026: „Du bist eingeloggt als / Konto wechseln“). Mit nur einem Konto bleibt der
-          Satz allein, ohne Überschrift („Nur, wenn Du 2 Konten hast“). */}
-      {otherAccounts.length ? (
-        <FieldGroup heading label="Konto wechseln">
-          {signedInAs}
-          <NavList>
-            {otherAccounts.map((a) => (
-              <NavRow
-                key={a.userId}
-                label={a.name || t('Weiteres Konto')}
-                // Was ein Tippen tut, steht links vom Pfeil (Maria, 20.12.2026: „bitte auch schreiben, was passiert, wenn ich
-                // drauf drücke“). Der Name steht schon links, deshalb nur das Wort.
-                value={switching === a.userId ? t('Wechselt …') : t('Wechseln')}
-                muted={!!switching && switching !== a.userId}
-                leading={
-                  <Avatar
-                    user={{ id: a.userId, name: a.name || '?', firstName: a.name || '?', avatar: a.avatarUrl ? { uri: a.avatarUrl } : undefined }}
-                    diameter={ROW_ICON * 1.5}
-                    badge={false}
-                  />
-                }
-                onPress={() => switchTo(a.userId)}
-              />
-            ))}
-          </NavList>
-        </FieldGroup>
-      ) : signedInAs}
       {/* Der Kater spricht oben wie in „Was Du so machst“, ein Tipp führt zu seinen Sprüchen (Daria, 2026-11-28).
           Mono behält die Zeile „Auf eine Frotzerei“ weiter unten. */}
       {!oneGroup && catSaying ? <Text style={styles.saying} onPress={() => router.push('/cat')}>{catSaying}</Text> : null}
@@ -475,9 +475,13 @@ const ROW_ICON = 16;
 
 const styles = themed(() => StyleSheet.create({
   saying: { ...text.saying, color: color.text.primary },
-  // Wer angemeldet ist: ruhiger Satz, der Name abgesetzt und in voller Farbe
-  signedInAs: { ...text.body, color: color.text.secondary },
-  signedInName: { fontFamily: nameFont(text.body.fontFamily), color: color.text.primary },
+  // Kopf und Kontowechsel nebeneinander, auf schmalem Schirm untereinander (Flex statt fester Breiten)
+  top: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space[24], rowGap: space[8] },
+  topProfile: { flexGrow: 1, flexShrink: 1, flexBasis: 280, minWidth: 0 },
+  switches: { gap: space[8] },
+  switch: { flexDirection: 'row', alignItems: 'center', gap: space[8], paddingVertical: space[8] },
+  switchText: { ...text.body, color: color.text.primary, flexShrink: 1 },
+  switchName: { fontFamily: nameFont(text.body.fontFamily) },
   // Derselbe Abstand wie im Inhalt von SubScreen, die Hülle für das Wischen nimmt ihn sonst weg
   slide: { gap: space[16] },
   // Kater der Bildmarke größer als sein gelbgrüner Kreis, der Kreis schneidet Ohren und Unterkante ab
