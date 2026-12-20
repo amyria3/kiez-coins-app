@@ -4,6 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { Button } from '../../components/Button';
 import { HandFrame } from '../../components/HandFrame';
+import { IconButton } from '../../components/IconButton';
 import { Icon } from '../../components/icons/Icon';
 import type { IconName } from '../../components/icons/svgs';
 import { KaterCard } from '../../components/Content';
@@ -23,7 +24,7 @@ import { color, space, text, themed } from '../../theme/tokens';
 type Way = { label: string; icon: IconName; to: Href; tour?: boolean };
 
 /**
- * Route `onboarding/start`, Schritt 3 und Abschluss (Maria Arkadieff, 2026-12-20): „Wo soll ich Dich als Erstes
+ * Route `onboarding/start`, letzter Schritt, ohne „Schritt 3 von 3“ (Maria Arkadieff, 2026-12-21: „ausblenden“) (Maria Arkadieff, 2026-12-20): „Wo soll ich Dich als Erstes
  * hinbringen?“ mit Knöpfen untereinander, ein bisschen wie bei Linktree. Die Ziele folgen dem, was in Schritt 2
  * („Was möchtest Du tun?“) an ist; Profil, Einführung und erster Post gibt es immer. Kein „Schaufenster anlegen“
  * (Maria Arkadieff, 2026-12-20: „unnötig“).
@@ -65,18 +66,27 @@ export default function OnboardingStart() {
   };
 
   return (
-    <SubScreen title="" navigation="back" onLeadingPress={goBack}>
-      <KaterCard>{t('Willkommen, {name}! Wo soll ich Dich als Erstes hinbringen?', { name: profile.handle || '' })}</KaterCard>
+    <SubScreen
+      title=""
+      navigation="back"
+      onLeadingPress={goBack}
+      // Kleines Kreuz: dasselbe wie „Einfach in die App“ (Maria Arkadieff, 2026-12-21)
+      trailing={<IconButton icon="close" accessibilityLabel={t('Schließen')} onPress={() => go(null)} />}
+    >
+      {/* Etwas mehr Luft bis zur Überschrift (Maria Arkadieff, 2026-12-21) */}
+      <View style={styles.greeting}>
+        <KaterCard>{t('Willkommen, {name}! Wo soll ich Dich als Erstes hinbringen?', { name: profile.handle || '' })}</KaterCard>
+      </View>
       <PageHead
         title={t('Wohin zuerst?')}
-        note={t('Schritt 3 von 3')}
         aside={
           <Pressable accessibilityRole="button" onPress={() => go(null)} style={({ pressed }) => [styles.tile, pressed && styles.pressed]}>
             {/* Gezeichnetes Rechteck mit Linie und Schrift der Knöpfe darunter (Maria Arkadieff, 2026-12-20) */}
             <HandFrame fill={color.bg.screen} line={color.accent.outline} />
             <Text style={styles.tileLabel}>Einfach in die App</Text>
-            {/* Eigene Ebene: Im Browser läge ein blankes Svg unter dem gezeichneten Rahmen (absolut) */}
-            <View>
+            {/* Hand unten rechts (Maria Arkadieff, 2026-12-21). Eigene Ebene: Im Browser läge ein blankes Svg unter dem
+                gezeichneten Rahmen (absolut). */}
+            <View style={styles.tileHand}>
               <Icon name="this-way" size={22} color={color.accent.outline} />
             </View>
           </Pressable>
@@ -84,7 +94,15 @@ export default function OnboardingStart() {
       />
       <View style={styles.ways}>
         {ways.map((way) => (
-          <Button key={way.label} label={way.label} variant="secondary" icon={way.icon} onPress={() => go(way)} />
+          <Button
+            key={way.label}
+            label={way.label}
+            variant="secondary"
+            icon={way.icon}
+            // Text und Icon in allen Knöpfen gleich breit, Icons als Spalte (Maria Arkadieff, 2026-12-21)
+            aligned
+            onPress={() => go(way)}
+          />
         ))}
       </View>
     </SubScreen>
@@ -95,13 +113,13 @@ const styles = themed(() => StyleSheet.create({
   ways: { gap: space[12] },
   tile: {
     flex: 1,
-    // Nicht höher als die Überschrift: wenig Polsterung, Hand dicht unter der Schrift
+    // Beschriftung oben links, Hand unten rechts, wie eine Kachel; nicht höher als die Überschrift
     paddingHorizontal: space[16],
-    paddingVertical: space[4],
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: space[4],
+    paddingVertical: space[12],
+    justifyContent: 'space-between',
   },
-  tileLabel: { ...text.buttonLightOnDark, color: color.accent.outline, textAlign: 'center' },
+  tileLabel: { ...text.buttonLightOnDark, color: color.accent.outline },
+  tileHand: { alignSelf: 'flex-end' },
+  greeting: { marginBottom: space[16] },
   pressed: { opacity: 0.7 },
 }));
