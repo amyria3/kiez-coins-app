@@ -22,7 +22,7 @@ const MAX_DIGITS = 8;
 
 /**
  * Route `onboarding/code`. Figma: `onboarding/code`. Prüft den E-Mail-Code bei Supabase Auth.
- * Danach: bekanntes Konto mit fertigem Onboarding direkt in den Feed, sonst weiter zum Deckname.
+ * Danach: bekanntes Konto mit fertigem Onboarding direkt in den Feed, sonst weiter zu „Was möchtest Du tun?“.
  */
 export default function Code() {
   useLook();
@@ -56,7 +56,7 @@ export default function Code() {
       router.replace(target);
       return;
     }
-    router.push('/onboarding/handle');
+    router.push('/onboarding/features');
   };
 
   const resend = async () => {
@@ -68,7 +68,7 @@ export default function Code() {
   return (
     <SubScreen
       title="Anmelden"
-      subtitle="Schritt 1 von 5"
+      subtitle="Schritt 1 von 3"
       navigation="back"
       onLeadingPress={goBack}
       actions={

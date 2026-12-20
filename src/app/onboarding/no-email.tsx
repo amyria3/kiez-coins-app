@@ -24,8 +24,7 @@ const isEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim(
  * Route `onboarding/no-email`, erreichbar über „Ich möchte meine E-Mail nicht teilen“ (Daria, 27.10.2026).
  * Anmelden mit Deckname und Passwort. Gibt es zum Decknamen kein Konto ohne E-Mail, legt die App eins an.
  * Wer möchte, bekommt Deckname und Passwort einmal per Mail; die Adresse wird nicht gespeichert.
- * Danach: bekanntes Konto mit fertigem Onboarding in den Feed, sonst weiter zu Deckname und Geschlecht
- * (der Deckname steht ja schon).
+ * Danach: bekanntes Konto mit fertigem Onboarding in den Feed, sonst weiter zu „Was möchtest Du tun?“.
  */
 export default function NoEmail() {
   useLook();
@@ -69,11 +68,11 @@ export default function NoEmail() {
       router.replace(target);
       return;
     }
-    router.push('/onboarding/handle');
+    router.push('/onboarding/features');
   };
 
   return (
-    <SubScreen title="Ohne E-Mail" subtitle="Schritt 1 von 5" navigation="back" onLeadingPress={goBack}>
+    <SubScreen title="Ohne E-Mail" subtitle="Schritt 1 von 3" navigation="back" onLeadingPress={goBack}>
       <Explanation
         question="Brauche ich eine E-Mail?"
         answer="Es geht auch ohne. Deine E-Mail ist nur nötig, damit das System Dir Bestätigungscodes senden kann und Du ein vergessenes Passwort wiederherstellen kannst. Merke Dir Deckname und Passwort deshalb gut."

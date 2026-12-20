@@ -40,7 +40,7 @@ type Mode = 'choose' | 'code' | 'password';
  * Seite von selbst zum Passwort. Der Code hat sein eigenes Feld (`one-time-code`), nie dasselbe wie das Passwort.
  * Beim Passwort prüft die App: Konto mit diesem Passwort → anmelden, kein Konto → anlegen.
  * Code-Versand über Brevo als registration.noreply@kiezcoins.de.
- * Danach: bekanntes Konto mit fertigem Onboarding direkt in den Feed, sonst weiter zum Deckname.
+ * Danach: bekanntes Konto mit fertigem Onboarding direkt in den Feed, sonst weiter zu „Was möchtest Du tun?“.
  */
 export default function Email() {
   useLook();
@@ -119,7 +119,7 @@ export default function Email() {
       router.replace(target);
       return;
     }
-    router.push('/onboarding/handle');
+    router.push('/onboarding/features');
   };
 
   const requestCode = async () => {
@@ -206,7 +206,7 @@ export default function Email() {
   };
 
   return (
-    <SubScreen title={adding ? 'Konto hinzufügen' : 'Anmelden'} subtitle="Schritt 1 von 5" navigation="back" onLeadingPress={goBack}>
+    <SubScreen title={adding ? 'Konto hinzufügen' : 'Anmelden'} subtitle="Schritt 1 von 3" navigation="back" onLeadingPress={goBack}>
       <Explanation
         question="Wie melde ich mich an?"
         answer="Zuerst Deine E-Mail-Adresse. Du bekommst einen Code und legst Dein Passwort fest."

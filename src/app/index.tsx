@@ -7,7 +7,7 @@ import { useStore } from '../data/store';
 import { useLook } from '../theme/look';
 
 /**
- * Start: ohne Anmeldung ins Onboarding, angemeldet aber ohne Deckname weiter im Onboarding, sonst in den Feed.
+ * Start: ohne Anmeldung ins Onboarding, angemeldet, aber ohne fertiges Onboarding, zu „Was möchtest Du tun?“, sonst in den Feed.
  * `?modus=privat|gruppe|kiez`: Link für eine Zielgruppe, der Modus ist danach vorausgewählt (Daria, 27.10.2026).
  */
 export default function Index() {
@@ -19,5 +19,5 @@ export default function Index() {
     if (mode) rememberLinkMode(mode);
   }, [mode]);
   if (!session) return <Redirect href="/onboarding/welcome" />;
-  return <Redirect href={profile.onboarded ? '/feed' : '/onboarding/handle'} />;
+  return <Redirect href={profile.onboarded ? '/feed' : '/onboarding/features'} />;
 }

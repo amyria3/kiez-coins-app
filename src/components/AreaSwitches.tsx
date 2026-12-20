@@ -8,7 +8,7 @@ import { useShowcaseEnabled } from '../data/showcase';
 import { useStore } from '../data/store';
 
 /**
- * Bereiche beim ersten Start (Onboarding Schritt 5, Maria Arkadieff, 2026-12-20): „Was möchtest Du? Ich möchte: …“.
+ * Bereiche beim ersten Start (Onboarding Schritt 2, Maria Arkadieff, 2026-12-20): „Was möchtest Du? Ich möchte: …“.
  * Wortlaut der Zeilen von Maria. Jede Zeile setzt die vorhandenen Schalter unter Dein Konto › Funktionen, die dort
  * einzeln bleiben:
  * - mich organisieren: Routine und Kalender, beginnt aus. Schaufenster-Termine hängen am Schaufenster, nicht hier.

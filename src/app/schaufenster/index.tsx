@@ -239,7 +239,7 @@ function Consent({ header, onDone }: { header: React.ReactNode; onDone: () => vo
           disabled={!(age && terms && rules && privacy)}
           onPress={() => {
             const now = new Date().toISOString();
-            // Wie im Onboarding (onboarding/code-of-conduct); das Profil speichert die Zeitstempel
+            // Wie im Onboarding (onboarding/features); das Profil speichert die Zeitstempel
             dispatch({ type: 'updateProfile', patch: { ageConfirmedAt: now, termsAcceptedAt: now, privacyAcceptedAt: now } });
             onDone();
           }}
