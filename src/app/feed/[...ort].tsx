@@ -924,6 +924,8 @@ export default function FeedScreen() {
   );
   const [listWidth, setListWidth] = useState(0);
   const wall = wideNav && listWidth >= FEED_WALL_FROM;
+  // Desktop mit einer Spalte Posts: Kopf, Hinweise und Liste stehen in derselben Spalte wie die Posts (Daria, 2026-12-21)
+  const column = desktop && !wall;
   // Suchfeld unter den Schaltern (Kiez und Überall)
   const searchShown = searchOn && searchTab && !composing && !routineActive;
 
@@ -1253,11 +1255,13 @@ export default function FeedScreen() {
           {/* In „Me & Myself“ weder Kiez noch Zahlen der Posts (Daria, 2026-11-14) */}
           {/* Ab 1200 px sagt der Kater den Gruß in der rechten Spalte (Daria, 2026-11-28) */}
           {wideNav ? null : (
-            <FeedGreeting
-              name={salutation(profile)}
-              kiez={area === 'me' ? undefined : kiezName}
-              counts={feedState === 'loading' || area === 'me' ? undefined : openCounts}
-            />
+            <View style={column && styles.column}>
+              <FeedGreeting
+                name={salutation(profile)}
+                kiez={area === 'me' ? undefined : kiezName}
+                counts={feedState === 'loading' || area === 'me' ? undefined : openCounts}
+              />
+            </View>
           )}
         </View>
       </Animated.View>
@@ -1275,9 +1279,10 @@ export default function FeedScreen() {
       {/* Post für ein Schaufenster: keine Reiter, es gibt nichts zu wählen (Daria, 2026-12-01). Ziel bleibt der Reiter,
           mit dem das Schaufenster das Erstellen öffnet (Kiez). */}
       {bigSwitchShown && !searching && !showcasePost ? (
-      <Animated.View style={[styles.tabsRow, { paddingRight: tabsPaddingRight }, desktop && styles.tabsRowCentered]}>
-        {/* Desktop: Umschalter nur so breit, wie die Schrift es braucht (Daria, 2026-11-28: „viel zu breite Switch bei kleiner Schrift“) */}
-        <View style={[styles.flex, desktop && styles.desktopSwitch]}>
+      <Animated.View style={[styles.tabsRow, { paddingRight: tabsPaddingRight }, desktop && (column ? styles.column : styles.tabsRowCentered)]}>
+        {/* Desktop: Umschalter nur so breit, wie die Schrift es braucht (Daria, 2026-11-28: „viel zu breite Switch bei kleiner Schrift“).
+            Über einer Spalte Posts so breit wie diese (Daria, 2026-12-21). */}
+        <View style={[styles.flex, desktop && !column && styles.desktopSwitch]}>
         <TabsNavigation
           selectedKey={switchingTo ?? tab}
           onChange={(key) => {
@@ -1317,15 +1322,15 @@ export default function FeedScreen() {
         >
           {/* Ausgefahren liegt das Feld am Raster: so breit wie die Umschalter darüber und auf derselben Achse (Daria,
               2026-11-30: „auch wenn ein verborgenes Teil ausfährt muss sich das Layout … am Raster orientieren“) */}
-          <View style={desktop ? [styles.measured, styles.searchSlot, styles.routineDesktop, styles.centered] : [styles.measured, styles.searchSlot]} onLayout={(e) => { const next = e.nativeEvent.layout.height; setSearchHeight((h) => keepHeight(h, next)); }}>
+          <View style={desktop ? [styles.measured, styles.searchSlot, column ? styles.column : [styles.routineDesktop, styles.centered]] : [styles.measured, styles.searchSlot]} onLayout={(e) => { const next = e.nativeEvent.layout.height; setSearchHeight((h) => keepHeight(h, next)); }}>
             <SearchField value={query} onChangeText={setQuery} onClear={clearSearch} onFocusChange={setSearchFocused} placeholder={t('Schaufenster suchen')} />
           </View>
         </Animated.View>
       ) : null}
       {meActive && meBoth ? (
         // Kein zusätzlicher Abstand zwischen den beiden Umschaltern (Daria, 2026-11-14)
-        <View style={[styles.tabsRow, { paddingRight: tabsPaddingRight }, bigSwitchShown && !searching && styles.tabsRowJoined, desktop && styles.tabsRowCentered]}>
-          <View style={[styles.flex, desktop && styles.desktopSwitch]}>
+        <View style={[styles.tabsRow, { paddingRight: tabsPaddingRight }, bigSwitchShown && !searching && styles.tabsRowJoined, desktop && (column ? styles.column : styles.tabsRowCentered)]}>
+          <View style={[styles.flex, desktop && !column && styles.desktopSwitch]}>
             <PrivateSignalProvider value>
             <Segments
               // Gewählt immer gelb, auch „My Structure“ (Daria, 2026-11-12)
@@ -1351,14 +1356,14 @@ export default function FeedScreen() {
           </DesktopAside>
         ) : (
           // Desktop: Kalender so breit wie Umschalter und Stapel (Daria, 2026-11-29)
-          <View style={[styles.calendarSlot, desktop && styles.routineDesktop]}>
+          <View style={[styles.calendarSlot, desktop && (column ? styles.column : styles.routineDesktop)]}>
             <RoutineCalendarStages list={routineData.list} events={routineData.events} saved={routineData.saved} />
           </View>
         )
       ) : null}
       </View>
       <Animated.View style={[styles.clip, storiesStyle]}>
-        <View style={styles.measured} onLayout={(e) => { const next = e.nativeEvent.layout.height; setStoriesHeight((h) => keepHeight(h, next)); }}>
+        <View style={[styles.measured, column && styles.column]} onLayout={(e) => { const next = e.nativeEvent.layout.height; setStoriesHeight((h) => keepHeight(h, next)); }}>
           <TopChallengeBar items={topChallenges} onItemPress={openChallenge} />
         </View>
       </Animated.View>
@@ -1379,7 +1384,7 @@ export default function FeedScreen() {
         ) : routineShown ? (
           <View
             // Desktop: Die Karten bleiben so breit wie die Umschalter, auch wenn der Feed daneben breiter ist
-            style={[styles.flex, desktop && styles.routineDesktop]}
+            style={[styles.flex, desktop && (column ? styles.column : styles.routineDesktop)]}
             onTouchStart={onTouchStart}
             onTouchMove={onTouchMove}
             onTouchEnd={() => (pullStart.current = null)}
@@ -1433,7 +1438,7 @@ export default function FeedScreen() {
           scrollEventThrottle={16}
           // Wand: Abstand als Trenner statt als `gap`, sonst schiebt der leere Listenkopf die erste Reihe aus dem Raster
           ItemSeparatorComponent={wall ? WallGap : undefined}
-          contentContainerStyle={[wall ? null : styles.list, styles.listTop, wall && styles.listTopWall, wall && searchShown && styles.listTopWallSearch, emptyItem && styles.listGrow, { paddingBottom: insets.bottom + TAB_BAR_SPACE }]}
+          contentContainerStyle={[wall ? null : styles.list, column && styles.column, styles.listTop, wall && styles.listTopWall, wall && searchShown && styles.listTopWallSearch, emptyItem && styles.listGrow, { paddingBottom: insets.bottom + TAB_BAR_SPACE }]}
           // Kater erinnert an fällige Erinnerungen, vorerst nur mit Routine (Daria, 2026-11-10)
           // In der Wand steht unter der Blase dieselbe Fuge wie zwischen den Reihen (Daria, 2026-11-29: „Padding?“)
           ListHeaderComponent={routineOn ? <RoutineNudge enabled style={wall ? styles.wallHead : undefined} onOpen={routineOn && !composing && true ? openRoutine : undefined} /> : null}

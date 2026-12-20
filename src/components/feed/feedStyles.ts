@@ -1,7 +1,7 @@
 // Styles des Feeds (aus src/app/feed.tsx, 2026-11-15).
 import { Platform, StyleSheet } from 'react-native';
 import { themed, color, space, text, groundStyle } from '../../theme/tokens';
-import { DESKTOP_SWITCH_WIDTH, FEED_INSET } from '../../theme/layout';
+import { DESKTOP_SWITCH_WIDTH, FEED_INSET, FEED_POST_MAX_WIDTH } from '../../theme/layout';
 import { COMPOSE_HEADER } from './feedConstants';
 
 export const styles = themed(() => StyleSheet.create({
@@ -30,6 +30,11 @@ export const styles = themed(() => StyleSheet.create({
   // Desktop: Tageskopf und Stapel so breit wie die Umschalter darüber und auf derselben Achse, Ränder je 16 wie die
   // Zeile der Umschalter (Daria, 2026-11-29: „breite angleichen und mittig stellen“)
   routineDesktop: { width: '100%', maxWidth: DESKTOP_SWITCH_WIDTH + 2 * FEED_INSET },
+  // Desktop mit einer Spalte Posts: Alles steht in dieser einen Spalte (Daria, 2026-12-21: „wenn die Posts einspaltig
+  // sind sollte alles einspaltig sein“). Gruß, Umschalter, Suchfeld, Hinweise und Posts teilen Breite und Kanten. Die
+  // Breite gibt der Post vor (FEED_POST_MAX_WIDTH, begründet in theme/layout.ts), jede Zeile bringt ihre 16 Rand mit.
+  // Vorher standen drei Breiten untereinander: Gruß an der Seitenkante, Umschalter 460, Post 420.
+  column: { width: '100%', maxWidth: FEED_POST_MAX_WIDTH, alignSelf: 'center' },
   clip: { overflow: 'hidden' },
   // Inhalt in `clip` behält seine eigene Höhe, auch wenn der Rahmen beim Zufahren kleiner wird (2026-12-03, iOS)
   measured: { flexShrink: 0 },
