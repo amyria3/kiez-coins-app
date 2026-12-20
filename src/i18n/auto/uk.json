@@ -2060,6 +2060,7 @@
   "Zu diesem Schaufenster gibt es gerade keine Visitenkarte.": "Наразі для цієї вітрини немає візитної картки.",
   "Zu diesem Schaufenster gibt es noch keine Gruppe.": "Для цієї вітрини ще не створено жодної групи.",
   "Zu sehen ist erst nur Deine Frage. Foto und Text erscheinen, sobald jemand die richtige Lösung eingibt.": "Спочатку видно лише твоє запитання. Фото й текст з’являться, щойно хтось введе правильну відповідь.",
+  "Zu {name} wechseln": "Перейти до {name}",
   "Zu „Wer sieht das Schaufenster?“": "Щодо «Хто бачить вітрину?»",
   "Zuerst sieht Eure Gruppe nur Deine Frage. Wer die richtige Lösung in die Kommentare schreibt, bekommt Deine Belohnung.": "Спочатку твоя група бачить лише твоє запитання. Хто напише правильну відповідь у коментарях, отримає твою винагороду.",
   "Zuerst sieht man nur Deine Frage. Wer die richtige Lösung in die Kommentare schreibt, bekommt Deine Belohnung.": "Спочатку видно лише твоє запитання. Хто напише правильну відповідь у коментарях, отримає твою винагороду.",
@@ -2318,6 +2319,5 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "«{title}» зникає з вітрини та у всіх, хто його зберіг.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "«{want}» зникає зі списку і вважається скасованим.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "«{want}» зникає зі списку. У календарі він залишається позначеним як виконаний.",
-  "• Liste": "• Список",
-  "Zu {name} wechseln": "Перейти до {name}"
+  "• Liste": "• Список"
 }

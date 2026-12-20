@@ -2058,6 +2058,7 @@
   "Zu diesem Schaufenster gibt es gerade keine Visitenkarte.": "لا توجد حالياً بطاقة عمل خاصة بهذا الواجهة.",
   "Zu diesem Schaufenster gibt es noch keine Gruppe.": "لا توجد حتى الآن أي مجموعة مرتبطة بهذه الواجهة.",
   "Zu sehen ist erst nur Deine Frage. Foto und Text erscheinen, sobald jemand die richtige Lösung eingibt.": "في البداية يظهر سؤالك فقط. تظهر الصورة والنص بمجرد أن يُدخل أحدهم الإجابة الصحيحة.",
+  "Zu {name} wechseln": "التبديل إلى {name}",
   "Zu „Wer sieht das Schaufenster?“": "بشأن «من يرى واجهة المتجر؟»",
   "Zuerst sieht Eure Gruppe nur Deine Frage. Wer die richtige Lösung in die Kommentare schreibt, bekommt Deine Belohnung.": "في البداية ترى مجموعتك سؤالك فقط. من يكتب الإجابة الصحيحة في التعليقات يحصل على مكافأتك.",
   "Zuerst sieht man nur Deine Frage. Wer die richtige Lösung in die Kommentare schreibt, bekommt Deine Belohnung.": "في البداية لا يُرى إلا سؤالك. من يكتب الإجابة الصحيحة في التعليقات يحصل على مكافأتك.",
@@ -2316,6 +2317,5 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "\"{title}\" يختفي من نافذة العرض ومن أجهزة جميع من قاموا بحفظه.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "يختفي «{want}» من القائمة ويُعتبر ملغىً.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "يختفي «{want}» من القائمة. ويظل في التقويم مُعلَّمًا على أنه تم إنجازه.",
-  "• Liste": "• قائمة",
-  "Zu {name} wechseln": "التبديل إلى {name}"
+  "• Liste": "• قائمة"
 }

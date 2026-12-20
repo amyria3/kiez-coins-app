@@ -2073,6 +2073,7 @@
   "Zu diesem Schaufenster gibt es gerade keine Visitenkarte.": "Пока что у этой витрины нет визитки.",
   "Zu diesem Schaufenster gibt es noch keine Gruppe.": "Для этой витрины пока нет группы.",
   "Zu sehen ist erst nur Deine Frage. Foto und Text erscheinen, sobald jemand die richtige Lösung eingibt.": "Сначала видно только твой вопрос. Фото и текст появятся, как только кто-то введёт правильный ответ.",
+  "Zu {name} wechseln": "Перейти в {name}",
   "Zu „Wer sieht das Schaufenster?“": "О статье «Кто смотрит на витрину?»",
   "Zuerst sieht Eure Gruppe nur Deine Frage. Wer die richtige Lösung in die Kommentare schreibt, bekommt Deine Belohnung.": "Сначала твоя группа видит только твой вопрос. Кто напишет правильный ответ в комментариях, получит твою награду.",
   "Zuerst sieht man nur Deine Frage. Wer die richtige Lösung in die Kommentare schreibt, bekommt Deine Belohnung.": "Сначала видно только твой вопрос. Кто напишет правильный ответ в комментариях, получит твою награду.",
@@ -2332,6 +2333,5 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "«{title}» исчезнет из витрины и у всех, кто его сохранил.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "«{want}» исчезает из списка и считается отменённым.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "«{want}» исчезает из списка. В календаре он остаётся отмеченным как выполненное.",
-  "• Liste": "• Список",
-  "Zu {name} wechseln": "Перейти в {name}"
+  "• Liste": "• Список"
 }

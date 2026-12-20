@@ -2059,6 +2059,7 @@
   "Zu diesem Schaufenster gibt es gerade keine Visitenkarte.": "Il n'y a pas de carte de visite pour cette vitrine pour le moment.",
   "Zu diesem Schaufenster gibt es noch keine Gruppe.": "Il n'y a pas encore de groupe pour cette vitrine.",
   "Zu sehen ist erst nur Deine Frage. Foto und Text erscheinen, sobald jemand die richtige Lösung eingibt.": "Au début, seule ta question est visible. La photo et le texte apparaissent dès que quelqu’un saisit la bonne réponse.",
+  "Zu {name} wechseln": "Passer à {name}",
   "Zu „Wer sieht das Schaufenster?“": "À propos de « Qui regarde la vitrine ? »",
   "Zuerst sieht Eure Gruppe nur Deine Frage. Wer die richtige Lösung in die Kommentare schreibt, bekommt Deine Belohnung.": "Au début, ton groupe ne voit que ta question. Qui écrit la bonne réponse dans les commentaires reçoit ta récompense.",
   "Zuerst sieht man nur Deine Frage. Wer die richtige Lösung in die Kommentare schreibt, bekommt Deine Belohnung.": "Au début, on ne voit que ta question. Qui écrit la bonne réponse dans les commentaires reçoit ta récompense.",
@@ -2317,6 +2318,5 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "« {title} » disparaît de la vitrine et chez tous ceux qui l'ont enregistré.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "« {want} » disparaît de la liste et est considéré comme annulé.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "« {want} » disparaît de la liste. Dans le calendrier, il reste marqué comme terminé.",
-  "• Liste": "• Liste",
-  "Zu {name} wechseln": "Passer à {name}"
+  "• Liste": "• Liste"
 }
