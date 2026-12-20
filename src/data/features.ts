@@ -259,10 +259,15 @@ function hiddenByLink(s: Saved): boolean {
   return shown.length === 1 && shown[0] === s.standard;
 }
 
+/**
+ * Der Kiez ist immer sichtbar und hat keinen Schalter, weder im Onboarding noch unter Dein Konto › Funktionen
+ * (Maria Arkadieff, 2026-12-20: „Kiez Switch in Features-Liste … ausblenden, damit insgesamt weniger Switches da
+ * sind“). Ein früher gespeichertes „Kiez aus“ zählt nicht mehr, sonst käme niemand mehr an den Kiez heran.
+ */
 const hiddenOf = (s: Saved): Record<Mode, boolean> => ({
   private: s.hidden?.private ?? false,
   groups: s.hidden?.groups ?? false,
-  kiez: s.hidden?.kiez ?? false,
+  kiez: false,
   everywhere: s.hidden?.everywhere ?? false,
 });
 

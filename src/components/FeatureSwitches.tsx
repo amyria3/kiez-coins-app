@@ -46,6 +46,9 @@ import { Text } from './T';
 
 type StandardKey = Mode | 'routine';
 
+/** Modi mit Schalter: alle außer dem Kiez, der immer an ist (Maria Arkadieff, 2026-12-20) */
+const SWITCHED_MODES = MODES.filter((m) => m.key !== 'kiez');
+
 const POST_SWITCHES: { feed: PostFeed; label: string; off: string }[] = [
   { feed: 'kiez', label: 'Bilder und Textposts im Kiez-Feed anzeigen', off: 'Geht nur, wenn „Dein Kiez“ an ist.' },
   { feed: 'everywhere', label: 'Bilder und Textposts im „Überall“-Feed anzeigen', off: 'Geht nur, wenn „Überall“ an ist.' },
@@ -83,7 +86,7 @@ export function useFunctionCount(): { on: number; all: number } | null {
   const rows = [
     ...(showcaseAvailable ? [extras.schaufenster] : []),
     ...(routineAvailable ? [routineShown, routineShown && cardMotion] : []),
-    ...MODES.map((m) => modes.isVisible(m.key)),
+    ...SWITCHED_MODES.map((m) => modes.isVisible(m.key)),
     ...POST_SWITCHES.map((p) => modes.isVisible(p.feed) && postsShown[p.feed]),
     ...KATER_SOUND_SWITCHES.map((k) => katerSounds[k.key] && (k.key !== 'reminders' || (routineAvailable && routineShown))),
   ];
@@ -181,7 +184,7 @@ export function FeatureSwitches({ children }: { children?: ReactNode } = {}) {
             onValueChange={(v) => currentUserId && setCardMotion(currentUserId, v)}
           />
         ) : null}
-        {MODES.map((m) => {
+        {SWITCHED_MODES.map((m) => {
           const visible = modes.isVisible(m.key);
           const locked = visible && lastVisible;
           return (
