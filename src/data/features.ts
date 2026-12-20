@@ -105,6 +105,8 @@ type Saved = {
   extrasOff?: Partial<Record<Extra, boolean>>;
   /** Schnellzugriff in der Leiste unten (Daria, 01.12.2026), gewählt unter Funktionen › Schaufenster oder auf der Gruppenseite */
   quick?: QuickAccess;
+  /** Startwerte aus „Was möchtest Du?“ sind gesetzt (applyAreaStart, Maria Arkadieff, 2026-12-20) */
+  areaStart?: boolean;
 };
 
 /**
@@ -369,6 +371,25 @@ export function useExtrasShown(): Record<Extra, boolean> {
   useModes();
   const off = saved.extrasOff ?? {};
   return { schaufenster: !off.schaufenster, weiterposten: !off.weiterposten, kalender: !off.kalender };
+}
+
+/**
+ * Startwerte im Onboarding „Was möchtest Du?“ (Maria Arkadieff, 2026-12-20, „default aus“ an den ersten beiden Zeilen):
+ * „mich organisieren“ (Routine und Kalender) und „privat speichern“ (Modus Privat) beginnen aus. Bewusste Ausnahme von der
+ * Regel „Keine Funktion ist aus“ (AGENTS.md), mit Marias Entscheidung. Gilt einmal je Konto, beim ersten Öffnen des
+ * Schritts: Wer zurück- und wieder vorgeht oder schon geschaltet hat, behält seine Wahl. Wer das Onboarding schon hinter
+ * sich hat, sieht den Schritt nicht mehr, für sie bleibt alles, wie es ist.
+ */
+export function applyAreaStart(userId: string) {
+  if (loadedFor !== userId || readyFor !== userId || saved.areaStart) return;
+  store(userId, {
+    ...saved,
+    areaStart: true,
+    routineHidden: true,
+    routineStandard: false,
+    extrasOff: { ...saved.extrasOff, kalender: true },
+    hidden: { ...hiddenOf(saved), private: true },
+  });
 }
 
 export function setQuickAccess(userId: string, quick: QuickAccess | null) {

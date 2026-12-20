@@ -1,6 +1,8 @@
+import { useEffect } from 'react';
+
 import { FieldGroup } from './Content';
 import { SwitchRow } from './Form';
-import { setExtraShown, setModeHidden, setRoutineShown, useExtrasShown, useModes, useRoutineShown, type Mode } from '../data/features';
+import { applyAreaStart, setExtraShown, setModeHidden, setRoutineShown, useExtrasShown, useModes, useRoutineShown, type Mode } from '../data/features';
 import { useRoutineAvailable } from '../data/routine';
 import { useShowcaseEnabled } from '../data/showcase';
 import { useStore } from '../data/store';
@@ -9,8 +11,8 @@ import { useStore } from '../data/store';
  * Bereiche beim ersten Start (Onboarding Schritt 5, Maria Arkadieff, 2026-12-20): „Was möchtest Du? Ich möchte: …“.
  * Wortlaut der Zeilen von Maria. Jede Zeile setzt die vorhandenen Schalter unter Dein Konto › Funktionen, die dort
  * einzeln bleiben:
- * - mich organisieren: Routine und Kalender. Schaufenster-Termine hängen am Schaufenster, nicht hier.
- * - privat speichern: Modus Privat
+ * - mich organisieren: Routine und Kalender, beginnt aus. Schaufenster-Termine hängen am Schaufenster, nicht hier.
+ * - privat speichern: Modus Privat, beginnt aus
  * - Gruppen: Modus Deine Gruppen
  * - online präsentieren: eigenes Schaufenster mit Digitaler Visitenkarte
  * - Posts von überall: Modus Überall
@@ -23,6 +25,10 @@ export function AreaSwitches() {
   const routineShown = useRoutineShown();
   const showcaseAvailable = useShowcaseEnabled();
   const extras = useExtrasShown();
+  // Die ersten beiden Zeilen beginnen aus (Maria Arkadieff, 2026-12-20), einmal je Konto, sobald der Stand geladen ist
+  useEffect(() => {
+    if (currentUserId && modes.ready) applyAreaStart(currentUserId);
+  }, [currentUserId, modes.ready]);
   if (!currentUserId) return null;
 
   const modeRow = (mode: Mode, label: string, description: string) => {
@@ -44,7 +50,7 @@ export function AreaSwitches() {
       {routineAvailable ? (
         <SwitchRow
           label="mich organisieren"
-          description="Routinen & Termine"
+          description="Routine, Erinnerungen & Termine"
           dimmed={!routineShown}
           value={routineShown}
           onValueChange={(v) => {

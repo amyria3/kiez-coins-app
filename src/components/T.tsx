@@ -112,12 +112,15 @@ const NBSP = '\u00A0';
  * in einer Zeile („12 geschafft“, „5 km“, „15 €“), ebenso ein kurzes Wort vor einer Zahl („um 17:00“, „Sa, 12.12.“)
  * und der Punkt als Trenner („Peter J. · vor 1 Std.“) bleibt am Wort davor. Kurz heißt höchstens drei Buchstaben,
  * damit keine langen Ketten entstehen, die nicht mehr umbrechen können.
+ * Ein „&“ hält die Wörter links und rechts zusammen („Fotos & Notizen“), statt allein am Zeilenende zu stehen (Maria
+ * Arkadieff, 2026-12-20: „Umbruch vor Fotos“).
  */
 export function protectSpaces(value: string): string {
   return value
     .replace(/(\d) (?=[\p{L}€%°])/gu, `$1${NBSP}`)
     .replace(/(^|[\s(])(\p{L}{1,3}\.?,?) (?=\d)/gu, `$1$2${NBSP}`)
-    .replace(/ ·/g, `${NBSP}·`);
+    .replace(/ ·/g, `${NBSP}·`)
+    .replace(/ & /g, `${NBSP}&${NBSP}`);
 }
 
 function mapStrings(children: ReactNode, fn: (s: string) => string): ReactNode {
