@@ -1,8 +1,8 @@
 import { useRouter } from 'expo-router';
 
 import { Button } from '../../components/Button';
-import { Explanation } from '../../components/Content';
-import { FeatureSwitches } from '../../components/FeatureSwitches';
+import { AreaSwitches } from '../../components/AreaSwitches';
+import { QuestionHint, SettingsSections } from '../../components/Content';
 import { SubScreen } from '../../components/Screen';
 import { homeAfterOnboarding } from '../../data/pendingInvite';
 import { useStore } from '../../data/store';
@@ -12,8 +12,9 @@ import { useGoBack } from '../../lib/goBack';
 import { useLook } from '../../theme/look';
 
 /**
- * Route `onboarding/features`, Schritt 6 nach dem Kodex und letzter Schritt: Modi Privat, Gruppe und Kiez verbergen und den
- * Standard wählen (Daria, 27.10.2026), später in „Dein Konto › Funktionen“.
+ * Route `onboarding/features`, Schritt 5 nach dem Kodex und letzter Schritt: „Was möchtest Du?“ mit den Bereichen
+ * (AreaSwitches, Maria Arkadieff, 2026-12-20). Die einzelnen Schalter und den Standard gibt es unter
+ * „Dein Konto › Funktionen“. Die Wahl liegt am Konto (featuresAccount.ts).
  */
 export default function OnboardingFeatures() {
   useLook();
@@ -36,17 +37,16 @@ export default function OnboardingFeatures() {
   };
   return (
     <SubScreen
-      title="Funktionen"
+      title="Was möchtest Du?"
       subtitle="Schritt 5 von 5"
       navigation="back"
       onLeadingPress={goBack}
       actions={<Button label="Weiter" onPress={finish} />}
     >
-      <Explanation
-        question="Wozu sind die Schalter?"
-        answer="Privat siehst nur Du, in der Gruppe nur Deine Gruppe, im Kiez alle in Deinem Kiez. Verbirg, was Du nicht brauchst. Das geht auch später in Deinem Konto."
-      />
-      <FeatureSwitches />
+      <SettingsSections>
+        <AreaSwitches />
+        <QuestionHint question="Kann ich das später ändern?" answer="Ja. Du kannst alles unter „Dein Konto › Funktionen“ ein- und ausschalten." />
+      </SettingsSections>
     </SubScreen>
   );
 }
