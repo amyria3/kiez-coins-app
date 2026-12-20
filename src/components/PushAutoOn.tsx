@@ -1,12 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { Platform } from 'react-native';
 import { usePathname } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { CHAT_GAP_CHANGE, ChatReply, Notice } from './Content';
-import { TAB_BAR_HEIGHT, tabBarBottom } from './TabBar';
-import { themed, color, space } from '../theme/tokens';
+import { FloatingConversation, type ConversationItem } from './FloatingConversation';
 
 import { useAuth } from '../data/auth';
 import { enablePush, pushState } from '../data/push';
@@ -33,7 +30,6 @@ export function PushAutoOn() {
   const { session } = useAuth();
   const { mode, profile, currentUserId } = useStore();
   const pathname = usePathname();
-  const insets = useSafeAreaInsets();
   const [offer, setOffer] = useState(false);
   // Ergebnis des letzten Dialogs und wie oft gefragt wurde
   const [result, setResult] = useState<'on' | 'retry' | 'denied' | null>(null);
@@ -79,55 +75,31 @@ export function PushAutoOn() {
     );
   };
   const system = systemName();
-  return (
-    <View style={[styles.wrap, { bottom: tabBarBottom(insets.bottom) + TAB_BAR_HEIGHT + space[12] }]} pointerEvents="box-none">
-      {/* Frage und Antwort wie im Chat, weil es mehrere Schritte sind (Maria, 2026-12-20: „wir wollten für
-          mehrschrittige Interaktionen immer Frage-Antwort nutzen“). Sachliche Systemmeldung, nicht der Kater
-          („Das kann eine Systemnachricht sein, sachlich“). Erster Text wörtlich von ihr. Ablauf nach ihren Worten:
-          „Ja, einschalten“, dann der Dialog des Systems, und wenn es nicht geklappt hat „Mein System (…) nochmal
-          fragen“. Hat die Person im Dialog blockiert, fragt der Browser nie wieder; dann steht dort der Weg in seine
-          Einstellungen. */}
-      <View style={styles.panel}>
-        <Notice
-          message={t(
-            'Auf Deinem System (Web-App) kann Dir KiezCoins gerade keine Benachrichtigungen senden. Benachrichtigungen einschalten und mit KiezCoins in Touch bleiben?',
-          )}
-          onClose={done}
-        />
-        <View style={styles.reply}>
-          <ChatReply label={t('Ja, einschalten')} sent={tries > 0} onPress={ask} />
-        </View>
-        {result === 'on' ? (
-          <View style={styles.reply}>
-            <Notice message={t('Benachrichtigungen sind auf diesem Gerät eingeschaltet.')} />
-          </View>
-        ) : null}
-        {result === 'retry' ? (
-          <>
-            <View style={styles.reply}>
-              <Notice message={t('Benachrichtigungen sind noch nicht eingeschaltet.')} />
-            </View>
-            <View style={styles.reply}>
-              <ChatReply label={t('Mein System ({system}) nochmal fragen', { system })} sent={false} onPress={ask} />
-            </View>
-          </>
-        ) : null}
-        {result === 'denied' ? (
-          <View style={styles.reply}>
-            <Notice
-              message={t(
-                '{system} blockiert Benachrichtigungen für KiezCoins und fragt nicht noch einmal. So schaltest Du sie ein: {weg}',
-                {
-                  system,
-                  weg: settingsPath(),
-                },
-              )}
-            />
-          </View>
-        ) : null}
-      </View>
-    </View>
-  );
+  // Frage und Antwort nach Marias Ablauf (2026-12-20): „Ja, einschalten“, dann der Dialog des Systems; wenn es nicht
+  // geklappt hat „Mein System (…) nochmal fragen“, sonst „Erfolgreich eingeschaltet!“. Hat die Person im Dialog
+  // blockiert, fragt der Browser nie wieder; dann steht dort der Weg in seine Einstellungen. Erster Text wörtlich von ihr.
+  const items: ConversationItem[] = [
+    {
+      app: t(
+        'Auf Deinem System (Web-App) kann Dir KiezCoins gerade keine Benachrichtigungen senden. Benachrichtigungen einschalten und mit KiezCoins in Touch bleiben?',
+      ),
+    },
+    { reply: t('Ja, einschalten'), onPress: ask, sent: tries > 0 },
+  ];
+  if (result === 'on') items.push({ app: t('Erfolgreich eingeschaltet!') });
+  if (result === 'retry')
+    items.push(
+      { app: t('Benachrichtigungen sind noch nicht eingeschaltet.') },
+      { reply: t('Mein System ({system}) nochmal fragen', { system }), onPress: ask },
+    );
+  if (result === 'denied')
+    items.push({
+      app: t('{system} blockiert Benachrichtigungen für KiezCoins und fragt nicht noch einmal. So schaltest Du sie ein: {weg}', {
+        system,
+        weg: settingsPath(),
+      }),
+    });
+  return <FloatingConversation items={items} onClose={done} />;
 }
 
 /** Browser und Betriebssystem, z. B. „Chrome auf Android“ */
@@ -172,18 +144,3 @@ function settingsPath(): string {
     return t('Safari › Einstellungen › Websites › Benachrichtigungen › kiezcoins.de › Erlauben. Lade die Seite danach neu.');
   return t('Erlaube Benachrichtigungen für kiezcoins.de in den Einstellungen Deines Browsers. Lade die Seite danach neu.');
 }
-
-const styles = themed(() =>
-  StyleSheet.create({
-    wrap: {
-      position: 'absolute',
-      left: space[16],
-      right: space[16],
-      zIndex: 20,
-    },
-      // Ohne Rand (Maria, 2026-12-20: „geht es auch ohne den grauen Rand?“), nur der Grund, damit nichts durchscheint
-  panel: { backgroundColor: color.bg.screen, paddingVertical: space[12] },
-    // Wechsel zwischen App und eigener Antwort wie im Chat (SetupSteps)
-    reply: { marginTop: CHAT_GAP_CHANGE },
-  }),
-);
