@@ -680,6 +680,7 @@
   "Du bekommst eine Nachricht, sobald {name} bestätigt hat. Danach sieht {name} Dein PayPal und zahlt Dir die {bountyAmount} direkt.": "Ты получишь уведомление, как только {name} подтвердит. После этого {name} проверит твой аккаунт PayPal и сразу же перечислит тебе деньги {bountyAmount}.",
   "Du bekommst eine Nachricht, sobald {name} bestätigt hat. Danach sieht {name} Deine IBAN und zahlt Dir die {bountyAmount} direkt.": "Ты получишь уведомление, как только {name} подтвердит. После этого {name} увидит твой IBAN и сразу же перечислит тебе деньги {bountyAmount}.",
   "Du bist Mitglied, aber die Gruppe lässt sich gerade nicht laden. Das liegt bei uns, nicht an Dir.": "Ты участник, но группа сейчас не загружается. Это наша проблема, а не твоя.",
+  "Du bist als {name} angemeldet.": "Ты вошёл(а) как {name}.",
   "Du bist der Gruppe „{name}“ beigetreten.": "Ты присоединился к группе «{name}».",
   "Du bist im Team": "Ты в команде",
   "Du bist in die Gruppe „{name}“ eingeladen, aber sie ist voll. Mehr als 13 Mitglieder geht nicht. Sobald jemand austritt, klappt der Link.": "Тебя пригласили в группу «{name}», но она уже полна. В ней не может быть больше 13 участников. Как только кто-нибудь выйдет из группы, ссылка заработает.",
@@ -1911,6 +1912,7 @@
   "Wechsel auf „{level}“: Bisherige Follower:innen mitnehmen? {n} folgen Euch, ohne in der Gruppe zu sein. Mitgenommen folgen sie weiter und sehen alles wie bisher. Sonst folgen sie nicht mehr und können neu anfragen.": "Переход на «{level}»: как сохранить прежних подписчиков? {n} — те, кто подписан на тебя, не входя в группу. Если их перенести, они продолжат подписку и будут видеть всё, как и раньше. В противном случае они перестанут подписываться и смогут отправить запрос на подписку заново.",
   "Wechsel klappt gerade nicht": "Сейчас не получается сменить",
   "Wechsel ohne Passwort": "Смена без пароля",
+  "Wechseln": "Переключиться",
   "Wechselt …": "Переключается…",
   "Weil Du berechtigt bist. Der Hinweis darunter nennt Deine Rolle: Eigentümer:in der Digitalen Visitenkarte, Gründer:in, im Team oder Mitglied der Gruppe. Alle anderen sehen diese Angaben nicht.": "Потому что у тебя есть на это право. Подсказка ниже называет твою роль: владелец(ица) цифровой визитки, основатель(ница), в команде или участник группы. Больше никто эти данные не видит.",
   "Weil Du berechtigt bist. Der Hinweis darunter nennt Deine Rolle: Eigentümer:in der Karte, Gründer:in, im Team oder in der Gruppe. Alle anderen sehen diese Angaben nicht.": "Потому что у тебя есть на это право. В подписи ниже указана твоя роль: владелец карточки, основатель, член команды или группы. Все остальные эту информацию не видят.",
@@ -2301,7 +2303,5 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "«{title}» исчезнет из витрины и у всех, кто его сохранил.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "«{want}» исчезает из списка и считается отменённым.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "«{want}» исчезает из списка. В календаре он остаётся отмеченным как выполненное.",
-  "• Liste": "• Список",
-  "Du bist als {name} angemeldet.": "Ты вошёл(а) как {name}.",
-  "Wechseln": "Переключиться"
+  "• Liste": "• Список"
 }
