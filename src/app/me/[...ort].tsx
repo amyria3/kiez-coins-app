@@ -1,5 +1,5 @@
 import { isInKiez, useHere } from '../../data/nearby';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../../components/T';
 import { Image } from 'expo-image';
@@ -10,6 +10,7 @@ import { SectionBlock, SectionLabel } from '../../components/Content';
 import { DesktopAside } from '../../components/DesktopAside';
 import { SectionIndexAside, SectionIndexProvider, useSectionIndex } from '../../components/SectionIndex';
 import { PageHead } from '../../components/Screen';
+import { NudgeScrollProvider, useNudgeScroll } from '../../components/Nudge';
 import { Cat, CrownIcon } from '../../components/icons/Brand';
 import { Icon } from '../../components/icons/Icon';
 import { Button } from '../../components/Button';
@@ -125,10 +126,20 @@ function Journey() {
   const praise = usePraise();
 
   const toFeed = () => (goBack());
+  // Die Seite rollt in ihrer eigenen ScrollView, nicht in Screen: Sie meldet sie selbst an, sonst scrollt ein Tipp in
+  // „Auf dieser Seite“ nirgendwohin (Maria, 20.12.2026: „Mini Menu rechts kaputt (scrollt nicht)“)
+  const scrollRef = useRef<ScrollView>(null);
+  const nudgeScroll = useNudgeScroll(scrollRef);
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
-      <ScrollView contentContainerStyle={[styles.content, { paddingHorizontal: gutter, gap: g.block, paddingBottom: insets.bottom + TAB_BAR_SPACE }]}>
+      <NudgeScrollProvider value={nudgeScroll}>
+      <ScrollView
+        ref={scrollRef}
+        scrollEventThrottle={32}
+        onScroll={(e) => nudgeScroll.onScroll(e.nativeEvent.contentOffset.y)}
+        contentContainerStyle={[styles.content, { paddingHorizontal: gutter, gap: g.block, paddingBottom: insets.bottom + TAB_BAR_SPACE }]}
+      >
         {/* Kopf wie auf allen Unterseiten, frei auf dem Grund ohne Fläche (Daria, 2026-11-29: „Weird Layout“); darunter
             spricht der Kater. Tipp auf den Satz: zur Seite des Katers mit Sprüchen. */}
         {/* Desktop: Die Überschrift steht in Zeile 2 des Rasters wie auf allen Seiten (heroDesk) */}
@@ -243,6 +254,7 @@ function Journey() {
           <FinanceOverview />
         </SectionBlock>
       </ScrollView>
+      </NudgeScrollProvider>
       <TabBar
         active="reise"
         onFeedPress={toFeed}
