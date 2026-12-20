@@ -1,6 +1,7 @@
 import { cloneElement, isValidElement, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { Text } from './T';
+import { FieldSuggestions } from './FieldSuggestions';
 
 import type { User } from '../data/types';
 import { useFocusColor } from '../theme/signal';
@@ -10,6 +11,9 @@ import { HoverFill } from './HoverFill';
 import { Icon } from './icons/Icon';
 import { IconButton } from './IconButton';
 import { t } from '../data/texts';
+
+/** So lange darf ein Vorschlag nach dem Fokusverlust noch sein Antippen melden, ehe die Zeile speichert und zugeht */
+const BLUR_GRACE_MS = 150;
 
 type EditableRowProps = {
   label: string;
@@ -24,19 +28,31 @@ type EditableRowProps = {
   /** Mehrzeilig eingeben (Bio) */
   multiline?: boolean;
   keyboardType?: 'default' | 'url';
+  /**
+   * Vorschläge, die im leeren Feld schweben (Deckname, Daria 20.12.2026). Antippen trägt den Namen ein, der Cursor
+   * bleibt am Ende im Feld. Die Eingabe ist dann so hoch wie ein Chip, auch nach der Wahl, damit nichts springt.
+   */
+  suggestions?: string[];
+  /** Beim Öffnen mit leerem Feld beginnen, z. B. solange der Deckname noch der vergebene „Stranger-…“ ist */
+  startEmpty?: boolean;
 };
 
 /**
  * Figma „EditableRow“ (Display, Editing): Kachel, die beim Antippen zum Eingabefeld wird.
  * Häkchen speichert, Verlassen ohne Speichern verwirft.
  */
-export function EditableRow({ label, value, onSave, renderEditor, maxLength, allowEmpty, placeholder, multiline, keyboardType }: EditableRowProps) {
+export function EditableRow({ label, value, onSave, renderEditor, maxLength, allowEmpty, placeholder, multiline, keyboardType, suggestions, startEmpty }: EditableRowProps) {
   const [editing, setEditing] = useState(false);
   const focusColor = useFocusColor();
   const [draft, setDraft] = useState(value);
   // Speichern genau einmal: beim Häkchen oder beim Verlassen des Felds. Das Feld verliert den Fokus,
   // bevor das Häkchen den Tipp bekommt, deshalb speichert schon onBlur.
   const committed = useRef(false);
+  const inputRef = useRef<TextInput>(null);
+  // Tippen auf einen Vorschlag nimmt dem Feld kurz den Fokus; das ist kein Verlassen und speichert nicht
+  const picking = useRef(false);
+  const offer = !!suggestions?.length && !renderEditor && !multiline;
+  const floating = offer && !draft;
   const commit = () => {
     if (committed.current) return;
     committed.current = true;
@@ -45,6 +61,40 @@ export function EditableRow({ label, value, onSave, renderEditor, maxLength, all
     setEditing(false);
   };
 
+  const input = (
+    <TextInput
+      ref={inputRef}
+      style={[styles.value, styles.input, offer && styles.inputTall]}
+      value={draft}
+      onChangeText={setDraft}
+      onFocus={() => {
+        picking.current = false;
+      }}
+      onBlur={() => {
+        if (!offer) return commit();
+        // Im Browser meldet der Vorschlag sein Antippen erst nach dem Fokusverlust; kurz warten, ob einer gewählt wird
+        setTimeout(() => {
+          if (!picking.current) commit();
+        }, BLUR_GRACE_MS);
+      }}
+      onSubmitEditing={commit}
+      returnKeyType="done"
+      autoFocus
+      maxLength={maxLength}
+      multiline={multiline}
+      submitBehavior={multiline ? 'blurAndSubmit' : undefined}
+      keyboardType={keyboardType === 'url' ? 'url' : 'default'}
+      autoCapitalize={keyboardType === 'url' ? 'none' : undefined}
+      autoCorrect={keyboardType === 'url' ? false : undefined}
+      placeholder={floating ? undefined : placeholder}
+      // Solange die Vorschläge im Feld schweben, stünde der Cursor unter dem ersten
+      caretHidden={floating}
+      placeholderTextColor={color.text.placeholder}
+      accessibilityLabel={label}
+      selectionColor={focusColor}
+    />
+  );
+
   if (!editing) {
     return (
       <Pressable
@@ -52,7 +102,7 @@ export function EditableRow({ label, value, onSave, renderEditor, maxLength, all
         accessibilityRole="button"
         accessibilityLabel={t('{label}: {value}. Ändern', { label, value })}
         onPress={() => {
-          setDraft(value);
+          setDraft(startEmpty ? '' : value);
           committed.current = false;
           setEditing(true);
         }}
@@ -71,26 +121,29 @@ export function EditableRow({ label, value, onSave, renderEditor, maxLength, all
         <Text style={styles.label}>{label}</Text>
         {renderEditor ? (
           renderEditor(draft, setDraft)
+        ) : offer ? (
+          <View style={styles.offerWrap}>
+            {input}
+            <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>
+              <FieldSuggestions
+                flush
+                names={suggestions ?? []}
+                empty={!draft}
+                onPressIn={() => {
+                  picking.current = true;
+                }}
+                onPick={(name) => {
+                  setDraft(name);
+                  requestAnimationFrame(() => {
+                    inputRef.current?.focus();
+                    inputRef.current?.setSelection?.(name.length, name.length);
+                  });
+                }}
+              />
+            </View>
+          </View>
         ) : (
-          <TextInput
-            style={[styles.value, styles.input]}
-            value={draft}
-            onChangeText={setDraft}
-            onBlur={commit}
-            onSubmitEditing={commit}
-            returnKeyType="done"
-            autoFocus
-            maxLength={maxLength}
-            multiline={multiline}
-            submitBehavior={multiline ? 'blurAndSubmit' : undefined}
-            keyboardType={keyboardType === 'url' ? 'url' : 'default'}
-            autoCapitalize={keyboardType === 'url' ? 'none' : undefined}
-            autoCorrect={keyboardType === 'url' ? false : undefined}
-            placeholder={placeholder}
-            placeholderTextColor={color.text.placeholder}
-            accessibilityLabel={label}
-            selectionColor={focusColor}
-          />
+          input
         )}
       </View>
       {(
@@ -271,4 +324,8 @@ const styles = themed(() => StyleSheet.create({
   label: { ...text.caption, color: color.text.secondary },
   value: { ...text.body, color: color.text.primary },
   input: { padding: 0 },
+  // So hoch wie ein Vorschlag (FieldSuggestions), Text mittig: Er steht dort, wo die Schrift des Chips stand
+  inputTall: { height: 36 },
+  // Unter den Chips so viel Luft wie über der Bezeichnung, sonst stoßen sie an den Rand der Zeile
+  offerWrap: { marginBottom: space[8] },
 }));
