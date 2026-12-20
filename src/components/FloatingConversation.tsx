@@ -1,5 +1,5 @@
-import type { ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Platform, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CHAT_GAP_CHANGE, CHAT_GAP_SAME, ChatReply, KaterCard, Notice } from './Content';
@@ -7,7 +7,7 @@ import { TAB_BAR_HEIGHT, tabBarBottom } from './TabBar';
 import { themed, color, space, groundStyle } from '../theme/tokens';
 import { t } from '../data/texts';
 import { useDesktop, usePageGutter } from '../theme/layout';
-import { useColumnFrame } from './DesktopNav';
+import { GRID, useAsideHost, useColumnFrame } from './DesktopNav';
 
 /**
  * Nachricht der App (links, Krabbe), Nachricht des Katers (links, eigener Ton, optional mit Überschrift) oder
@@ -52,6 +52,7 @@ export function FloatingConversation({
   const insets = useSafeAreaInsets();
   const { desktop } = useDesktop();
   const column = useColumnFrame();
+  const aside = useAsideFrame(desktop);
   const gutter = usePageGutter();
   const nodes: ReactNode[] = [];
   items.forEach((item, i) => {
@@ -89,13 +90,18 @@ export function FloatingConversation({
     );
   }
   // Am Desktop gibt es keine Leiste unten. Über die ganze Fensterbreite lief die Konversation über Seitenleiste und
-  // Inhalt (Maria, 2026-12-20: „seltsames Layout“), in der Ecke rechts über die rechte Spalte („brauchen dafür einen
-  // besseren Platz“). Sie steht deshalb unten in der Inhaltsspalte, bündig mit deren Seitenrand.
-  const inColumn = desktop && column;
-  const side = inColumn
-    ? { left: column.left + gutter - space[16], width: column.width - 2 * gutter + 2 * space[16], right: 'auto' as const }
-    : null;
-  const place = inColumn
+  // Inhalt (Maria, 2026-12-20: „seltsames Layout“). Hat die Seite eine rechte Spalte, steht sie unten in ihr, bündig mit
+  // deren Text (Maria, 2026-12-21: „rechts in der gleichen Spalte wie das kleine Menü, ist ja auch ne Art Helper“) und
+  // über deren ganze Breite, damit lange Wörter nicht mehrfach trennen („Umbruch“). Ohne rechte Spalte unten in der
+  // Inhaltsspalte, bündig mit deren Seitenrand.
+  const side = !desktop
+    ? null
+    : aside
+      ? { left: aside.left - space[16], width: Math.max(aside.width, Math.min(aside.room, ASIDE_CONVERSATION_MAX)) + 2 * space[16], right: 'auto' as const }
+      : column
+        ? { left: column.left + gutter - space[16], width: column.width - 2 * gutter + 2 * space[16], right: 'auto' as const }
+        : null;
+  const place = side
     ? [side, position === 'top' ? { top: space[24] } : { bottom: space[24] }]
     : position === 'top'
       ? { top: insets.top + space[8] }
@@ -105,6 +111,52 @@ export function FloatingConversation({
       <View style={styles.panel}>{nodes}</View>
     </View>
   );
+}
+
+/**
+ * Breite des Textes der Konversation in der rechten Spalte. Die Spalte ist so schmal wie ihr Inhalt (`setAsideFit`, auf
+ * Dein Konto rund 200 px), dort trennte fast jede Zeile. Die Konversation nimmt deshalb den Platz bis zum Raster am
+ * Fensterrand, höchstens diese Breite.
+ */
+const ASIDE_CONVERSATION_MAX = 320;
+
+/**
+ * Lage des Textes der rechten Spalte (links, Breite), solange die Seite dort etwas ablegt; sonst `null`. Gemessen am
+ * Element, weil die Spalte je Seite und Fensterbreite gleitet (`setAsideFit`, `setAsideExtra`).
+ */
+function useAsideFrame(desktop: boolean) {
+  const host = useAsideHost();
+  const [frame, setFrame] = useState<{ left: number; width: number; room: number } | null>(null);
+  useEffect(() => {
+    if (Platform.OS !== 'web' || !desktop || !host || typeof ResizeObserver === 'undefined') {
+      setFrame(null);
+      return;
+    }
+    const measure = () => {
+      const r = host.getBoundingClientRect();
+      const cs = getComputedStyle(host);
+      const pad = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.borderLeftWidth) || 0);
+      const width = r.width - pad - (parseFloat(cs.paddingRight) || 0);
+      // Ohne Inhalt ist die Spalte nur Rand (schmaler als ihr Text): dann zählt sie nicht
+      const left = Math.round(r.left + pad);
+      // Platz bis zum Raster am rechten Fensterrand (GRID)
+      const room = Math.round(document.documentElement.clientWidth - GRID - left);
+      const next = host.childElementCount > 0 && width > 120 ? { left, width: Math.round(width), room } : null;
+      setFrame((prev) => (prev && next && prev.left === next.left && prev.width === next.width && prev.room === next.room ? prev : next));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(host);
+    const mo = new MutationObserver(measure);
+    mo.observe(host, { childList: true });
+    window.addEventListener('resize', measure);
+    return () => {
+      ro.disconnect();
+      mo.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, [desktop, host]);
+  return frame;
 }
 
 const styles = themed(() => StyleSheet.create({
