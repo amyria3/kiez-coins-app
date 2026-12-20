@@ -151,19 +151,23 @@ export async function isSurveySnoozed(userId: string): Promise<boolean> {
 
 /** Ab so vielen Nutzungstagen fragt die App von selbst nach der Umfrage (Daria, 22.10.2026) */
 export const SURVEY_AFTER_DAYS = 3;
-const USAGE_KEY = 'usage_days_v1';
+/**
+ * Je Konto gezählt (Maria, 20.12.2026): Vorher zählte das Gerät, also bekam ein neues Konto
+ * auf einem schon benutzten Gerät die Umfrage gleich nach der Registrierung.
+ */
+const usageKey = (userId: string) => `usage_days_v2.${userId}`;
 
 /**
- * Merkt sich den heutigen Tag als Nutzungstag (auf diesem Gerät) und gibt zurück,
- * an wie vielen verschiedenen Tagen die App schon offen war.
+ * Merkt sich den heutigen Tag als Nutzungstag dieses Kontos (auf diesem Gerät) und gibt zurück,
+ * an wie vielen verschiedenen Tagen das Konto die App schon offen hatte.
  */
-export async function countUsageDay(): Promise<number> {
+export async function countUsageDay(userId: string): Promise<number> {
   try {
     const today = new Date().toISOString().slice(0, 10);
-    const days: string[] = JSON.parse((await AsyncStorage.getItem(USAGE_KEY)) ?? '[]');
+    const days: string[] = JSON.parse((await AsyncStorage.getItem(usageKey(userId))) ?? '[]');
     if (!days.includes(today)) {
       days.push(today);
-      await AsyncStorage.setItem(USAGE_KEY, JSON.stringify(days.slice(-30)));
+      await AsyncStorage.setItem(usageKey(userId), JSON.stringify(days.slice(-30)));
     }
     return days.length;
   } catch {

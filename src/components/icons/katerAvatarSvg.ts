@@ -8,6 +8,16 @@ import { palette } from '../../theme/tokens';
 /** Kreis der Bildmarke, Gelbgrün wie swatch.gelbgruen (Daria, 2026-11-15) */
 export const KATER_AVATAR_YELLOW = '#F0FFA6';
 /**
+ * Fläche im Ring des runden Katers, in jedem Look und an jeder Stelle (Maria, 2026-12-20: „Schwarzer Rand und mit
+ * diesem Hintergrund ÜBERALL in diesem Look“). Das Gelbgrün aus dem Logo-Kreis, eingestellt wie die Marker
+ * (OKLCH L 0,85, Buntheit 80 %), zuerst für den dunklen Grund (Daria, 2026-11-30).
+ */
+export const KATER_RING_FILL = '#CAD691';
+/** Ring um den runden Kater: Tinte der Bildmarke, wie in assets/marke/bildmarke-ring-dick.svg */
+export const KATER_RING_INK = '#000027';
+/** Kater im Ring etwas kleiner und unten bündig, damit die Ohren im Ring bleiben (2026-11-29) */
+export const KATER_RING_SCALE = 0.86;
+/**
  * Im Kiez-Look trägt der Kater das Lila der Bedienung (Posten-Knopf, Schriftzug) statt des kräftigeren Lilas der
  * Bildmarke (#7274FF): Zwei Lila-Töne nebeneinander fielen auf (Daria, 2026-11-28).
  */
@@ -34,23 +44,28 @@ export function katerHeartsSvg(): string {
 }
 
 /** Dicker Ring der Bildmarke, Tinte wie in assets/marke/bildmarke-ring-dick.svg */
-const RING = '<rect x="48" y="48" width="2108" height="2108" rx="1054" stroke="#000027" stroke-width="92"/>';
+const RING = `<rect x="48" y="48" width="2108" height="2108" rx="1054" stroke="${KATER_RING_INK}" stroke-width="92"/>`;
+/** Kater im Ring: um die Mitte auf KATER_RING_SCALE verkleinert und um die halbe Differenz nach unten gesetzt */
+const RING_SIDE = 2204;
+const RING_SHIFT = ((1 - KATER_RING_SCALE) / 2) * RING_SIDE;
+const RING_TRANSFORM = `translate(${RING_SHIFT.toFixed(2)} ${(2 * RING_SHIFT).toFixed(2)}) scale(${KATER_RING_SCALE})`;
 
 /**
- * Bildmarke mit dickem Ring wie assets/marke/bildmarke-ring-dick.svg (Daria, 2026-11-24): Kater im Kreis beschnitten,
- * dunkler Ring in Tinte, ohne Fläche. Für hellen Grund wie die gelbgrüne Digitale Visitenkarte, wo der gelbgrüne Kreis
- * der Bildmarke verschwinden würde. Gleiche Pfade wie katerAvatarSvg, Fläche 2204 × 2204.
+ * Der runde Kater als ein Bild, wie KaterCircle ohne Bewegung: Fläche KATER_RING_FILL, Kater darin etwas kleiner,
+ * dicker Ring in Tinte (Maria, 2026-12-20: überall derselbe Look). Für Stellen, an denen der Kater still steht, etwa
+ * die Digitale Visitenkarte oder eine Zeile im Menü. Fläche 2204 × 2204.
  */
 export function katerRingSvg(): string {
   return (
     '<svg viewBox="0 0 2204 2204" fill="none" xmlns="http://www.w3.org/2000/svg">' +
     '<defs><clipPath id="katerRing"><rect x="2" y="2" width="2200" height="2200" rx="1100" fill="white"/></clipPath></defs>' +
-    `<g clip-path="url(#katerRing)">${KATER}${HEARTS}</g>` +
+    `<g clip-path="url(#katerRing)"><rect width="2204" height="2204" fill="${KATER_RING_FILL}"/>` +
+    `<g transform="${RING_TRANSFORM}">${body(KATER)}${HEARTS}</g></g>` +
     RING + '</svg>'
   );
 }
 
 /** Nur der dicke Ring von katerRingSvg, als oberste Ebene über dem beweglichen Kater in KaterCircle */
-export function katerRingOnlySvg(ink = '#000027'): string {
-  return '<svg viewBox="0 0 2204 2204" fill="none" xmlns="http://www.w3.org/2000/svg">' + RING.replace('#000027', ink) + '</svg>';
+export function katerRingOnlySvg(): string {
+  return '<svg viewBox="0 0 2204 2204" fill="none" xmlns="http://www.w3.org/2000/svg">' + RING + '</svg>';
 }
