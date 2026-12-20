@@ -15,3 +15,8 @@ export function strangerHandle(): string {
   return PREFIX + tail;
 }
 
+
+/** Trägt das Konto noch den vergebenen Namen? Dann beginnt das Ändern mit leerem Feld und Vorschlägen (Daria, 20.12.2026). */
+export function isStrangerHandle(handle: string | undefined): boolean {
+  return !!handle && /^Stranger-[a-z]{4}\d{3}$/.test(handle.trim());
+}

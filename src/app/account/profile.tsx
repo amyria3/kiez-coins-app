@@ -23,6 +23,8 @@ import { themed, color, radius, space, text } from '../../theme/tokens';
 import { t } from '../../data/texts';
 import { useGoBack } from '../../lib/goBack';
 import { useLook } from '../../theme/look';
+import { useHandleSuggestions } from '../../data/handleSuggestions';
+import { isStrangerHandle } from '../../data/strangerHandle';
 
 const AVATAR = 112;
 
@@ -35,6 +37,7 @@ export default function PersonalDetails() {
   const me = useCurrentUser();
   const { session } = useAuth();
   const live = mode === 'live' && !!session;
+  const handleSuggestions = useHandleSuggestions(live);
   const [uploading, setUploading] = useState(false);
   // Bio und Webseite: null, solange sie laden oder bei einem Fehler (dann ausgeblendet)
   const [extras, setExtras] = useState<ProfileExtras | null>(live ? null : { bio: '', website: '' });
@@ -130,7 +133,14 @@ export default function PersonalDetails() {
       {/* Abschnitte wie auf „Funktionen“ (SettingsSections, Daria, 2026-12-02) */}
       <SettingsSections>
       <FieldGroup heading label="Profil">
-        <EditableRow label="Deckname (Nickname)" value={profile.handle || me.name} maxLength={30} onSave={saveHandleName} />
+        <EditableRow
+          label="Deckname (Nickname)"
+          value={profile.handle || me.name}
+          maxLength={30}
+          onSave={saveHandleName}
+          suggestions={handleSuggestions}
+          startEmpty={isStrangerHandle(profile.handle || me.name)}
+        />
         {/* Ansprache ausgeblendet (Daria, 29.10.2026). Gespeicherte Werte bleiben und gelten weiter, sonst „Pirat:in“. */}
         <NavRow
           label="Grammatisches Geschlecht"
