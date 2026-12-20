@@ -3,6 +3,7 @@ import { Platform, StyleSheet } from 'react-native';
 import { themed, color, space, text, groundStyle } from '../../theme/tokens';
 import { DESKTOP_SWITCH_WIDTH, FEED_INSET, FEED_POST_MAX_WIDTH } from '../../theme/layout';
 import { COMPOSE_HEADER } from './feedConstants';
+import { DESKTOP_TOP } from '../FeedHeader';
 
 export const styles = themed(() => StyleSheet.create({
   // Hinweis „Dein Post wurde verschoben.“ an der Stelle des Posts (Daria, 2026-11-16)
@@ -41,6 +42,9 @@ export const styles = themed(() => StyleSheet.create({
   // Platz des Suchfelds: Rand wie der Feed, etwas Abstand zum Umschalter (Daria, 2026-11-13), mehr Luft zum ersten Post
   // darunter (Daria, 2026-11-28). Der Container gibt ihn vor, nicht das Feld (Flex-Regel).
   searchSlot: { paddingHorizontal: FEED_INSET, paddingTop: space[4], paddingBottom: space[16] },
+  // Desktop während der Suche: Kopf und Switch sind weg, das Feld rückt an die Stelle des Switch (Luft oben wie über
+  // ihm: DESKTOP_TOP plus die 8 der Switch-Zeile). Vorher klebte es mit 4 px am Fensterrand (Daria, 2026-12-21).
+  searchSlotAlone: { paddingTop: DESKTOP_TOP + space[8] },
   centered: { alignSelf: 'center' },
   // Etwas mehr Abstand zwischen den Posts (Daria, 2026-11-09)
   list: { gap: space[32] },
