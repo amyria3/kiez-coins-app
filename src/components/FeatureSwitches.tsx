@@ -49,9 +49,9 @@ type StandardKey = Mode | 'routine';
 /** Modi mit Schalter: alle außer dem Kiez, der immer an ist (Maria Arkadieff, 2026-12-20) */
 const SWITCHED_MODES = MODES.filter((m) => m.key !== 'kiez');
 
-const POST_SWITCHES: { feed: PostFeed; label: string; off: string }[] = [
-  { feed: 'kiez', label: 'Bilder und Textposts im Kiez-Feed anzeigen', off: 'Geht nur, wenn „Dein Kiez“ an ist.' },
-  { feed: 'everywhere', label: 'Bilder und Textposts im „Überall“-Feed anzeigen', off: 'Geht nur, wenn „Überall“ an ist.' },
+const POST_SWITCHES: { feed: PostFeed; label: string }[] = [
+  { feed: 'kiez', label: 'Bilder und Textposts im Kiez-Feed anzeigen' },
+  { feed: 'everywhere', label: 'Bilder und Textposts im „Überall“-Feed anzeigen' },
 ];
 /** Katerlaute (Daria, 2026-11-30): bei Erinnerungen an, beim Hallo-Sagen aus */
 const KATER_SOUND_SWITCHES: { key: keyof KaterSounds; label: string; hint: string }[] = [
@@ -85,10 +85,10 @@ export function useFunctionCount(): { on: number; all: number } | null {
     !available ? null : on && inner ? { on: inner.on + 1, all: inner.all + 1 } : { on: 0, all: 1 };
   const rows = [
     ...(showcaseAvailable ? [extras.schaufenster] : []),
-    ...(routineAvailable ? [routineShown, routineShown && cardMotion] : []),
+    ...(routineAvailable ? (routineShown ? [true, cardMotion] : [false]) : []),
     ...SWITCHED_MODES.map((m) => modes.isVisible(m.key)),
-    ...POST_SWITCHES.map((p) => modes.isVisible(p.feed) && postsShown[p.feed]),
-    ...KATER_SOUND_SWITCHES.map((k) => katerSounds[k.key] && (k.key !== 'reminders' || (routineAvailable && routineShown))),
+    ...POST_SWITCHES.filter((p) => modes.isVisible(p.feed)).map((p) => postsShown[p.feed]),
+    ...KATER_SOUND_SWITCHES.filter((k) => k.key !== 'reminders' || (routineAvailable && routineShown)).map((k) => katerSounds[k.key]),
   ];
   const sections = [section(crosspostAvailable, crosspostOn, crosspost), section(calendarAvailable, calendarOn, calendar)];
   return sections.reduce<{ on: number; all: number }>(
@@ -173,13 +173,13 @@ export function FeatureSwitches({ children }: { children?: ReactNode } = {}) {
             onValueChange={(v) => currentUserId && setRoutineShown(currentUserId, v)}
           />
         ) : null}
-        {/* Bewegte Karten als ein Paket (Daria, 2026-11-13); nur bei sichtbarer Routine bedienbar */}
-        {routineAvailable ? (
+        {/* Bewegte Karten als ein Paket (Daria, 2026-11-13). Gehört zur Routine und verschwindet, wenn sie aus ist, statt grau
+            und gesperrt „an“ zu zeigen (Maria, 20.12.2026: „Wieso ist das ausgegraut?“; untergeordnete Schalter verschwinden) */}
+        {routineAvailable && routineShown ? (
           <SwitchRow
             label="Bewegte Karten"
             description="Karten liegen schräg, Dringendes wackelt. Halten und ziehen: rechts erledigt, links abbrechen, oben später."
-            dimmed={!(routineShown && cardMotion)}
-            locked={!routineShown}
+            dimmed={!cardMotion}
             value={cardMotion}
             onValueChange={(v) => currentUserId && setCardMotion(currentUserId, v)}
           />
@@ -193,15 +193,14 @@ export function FeatureSwitches({ children }: { children?: ReactNode } = {}) {
         })}
       </FieldGroup>
       <FieldGroup heading label="Arten von Content anzeigen oder ausblenden">
-        {POST_SWITCHES.map((p) => {
-          const usable = modes.isVisible(p.feed);
+        {/* Nur für sichtbare Feeds; ist der Feed aus, verschwindet der Schalter, statt grau „an“ zu zeigen (Maria, 20.12.2026) */}
+        {POST_SWITCHES.filter((p) => modes.isVisible(p.feed)).map((p) => {
           return (
             <SwitchRow
               key={p.feed}
               label={p.label}
-              description={usable ? 'Posts ohne Challenge. Posten kannst Du Bilder und Texte trotzdem.' : p.off}
-              dimmed={!usable}
-              locked={!usable}
+              description="Posts ohne Challenge. Posten kannst Du Bilder und Texte trotzdem."
+              dimmed={!postsShown[p.feed]}
               value={postsShown[p.feed]}
               onValueChange={(v) => currentUserId && setPostsShown(currentUserId, p.feed, v)}
             />
@@ -210,17 +209,15 @@ export function FeatureSwitches({ children }: { children?: ReactNode } = {}) {
       </FieldGroup>
       {/* Katerlaute (Daria, 2026-11-30): Stummschalter hat Vorrang, laufende Musik läuft weiter (lib/katerSound.ts) */}
       <FieldGroup heading label="Katerlaute">
-        {KATER_SOUND_SWITCHES.map((k) => {
-          // Erinnerungen gibt es nur mit sichtbarer Routine, sonst ist der Schalter ausgegraut wie „Bewegte Karten“
-          const usable = k.key !== 'reminders' || (routineAvailable && routineShown);
+        {/* Erinnerungen gibt es nur mit sichtbarer Routine; ohne sie verschwindet der Schalter wie „Bewegte Karten“ (Maria, 20.12.2026) */}
+        {KATER_SOUND_SWITCHES.filter((k) => k.key !== 'reminders' || (routineAvailable && routineShown)).map((k) => {
           return (
             <SwitchRow
               key={k.key}
               label={k.label}
               description={k.hint}
               toggleLabel={`Katerlaute: ${k.label}`}
-              dimmed={!(usable && katerSounds[k.key])}
-              locked={!usable}
+              dimmed={!katerSounds[k.key]}
               value={katerSounds[k.key]}
               onValueChange={(v) => currentUserId && setKaterSound(currentUserId, k.key, v)}
             />

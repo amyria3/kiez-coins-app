@@ -369,8 +369,13 @@ function PlatformSwitch({
         expanded={open}
         details={
           <>
-            {/* Lampe (Maria, 20.12.2026): grün mit dem Konto, aus mit „Nicht verbunden“ */}
-            {account ? <StatusRow caption noTranslate label={account.handle} /> : <StatusRow caption lit={false} label="Nicht verbunden" />}
+            {/* Lampe (Maria, 20.12.2026): grün mit dem Konto; ohne Konto erst bei eingeschaltetem Schalter, aus mit
+                „Noch nicht verbunden“ („Nicht verbunden erst zeigen, wenn Switch on“) */}
+            {account ? (
+              <StatusRow caption noTranslate label={account.handle} />
+            ) : on ? (
+              <StatusRow caption lit={false} label="Noch nicht verbunden" />
+            ) : null}
             {account && expiresSoon(account) ? <Text style={styles.caption}>Läuft bald ab. Bitte neu verbinden.</Text> : null}
           </>
         }

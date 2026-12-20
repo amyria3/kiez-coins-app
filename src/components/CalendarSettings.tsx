@@ -408,8 +408,8 @@ export function CalendarSettings() {
           <SettingRow
             label={label}
             caption={emptyCaption}
-            // Ohne verbundenen Kalender: an, solange die Einrichtung offen ist; die Lampe bleibt aus (Maria, 20.12.2026)
-            lamp={key === 'other' ? undefined : false}
+            // Lampe erst bei eingeschaltetem Schalter (Maria, 20.12.2026); aus zeigt „Andere“ nur, wie es geht
+            lamp={open ? false : undefined}
             value={open}
             open={open}
             onPressLabel={() => toggleOpen(key, !open)}
@@ -497,7 +497,7 @@ export function CalendarSettings() {
         group(
           src.key,
           t('Termine aus {name} anzeigen', { name: src.label }),
-          'Nicht verbunden',
+          '',
           t('Weiteren {name}-Kalender verbinden', { name: src.label }),
           list.filter((c) => sourceOf(c.url) === src.key),
           () => setupFields(nameFor(src.label), t('Wo finde ich die iCal-Adresse von {name}?', { name: src.label }), src.placeholder, src.howTo),
@@ -574,8 +574,8 @@ function SettingRow({
   return (
     <SwitchRow
       label={label}
-      description={lamp === undefined ? caption : undefined}
-      details={lamp === undefined ? undefined : <StatusRow caption lit={lamp} label={caption} />}
+      description={lamp === undefined && caption ? caption : undefined}
+      details={lamp === undefined ? undefined : <StatusRow caption lit={lamp} label={lamp ? caption : 'Noch nicht verbunden'} />}
       onLabelPress={onPressLabel}
       expanded={open}
       value={value}
