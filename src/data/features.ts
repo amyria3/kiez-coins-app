@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+import { supabase } from '../lib/supabase';
+import { ACCOUNT_MAX_BYTES, accountPart, changedKeysOf, combine } from './featuresAccount';
 import { useStore } from './store';
 import type { ChallengeType } from './types';
 
@@ -47,7 +49,8 @@ export const isTypeActive = (type: ChallengeType) => challengeTypes[type].active
  * verbirgt jede Person einzelne Modi (Auge in „Dein Konto › Funktionen“) und legt einen als Standard fest,
  * der im Umschalter vorausgewählt ist. Ein Modus bleibt immer sichtbar.
  * Start: alle Modi sichtbar, Standard Kiez. Kein Modus ist nach dem Download verborgen (Daria, 08.11.2026);
- * vorher war Gruppe bis zur ersten Gruppe verborgen. Gespeichert auf dem Gerät, pro Konto.
+ * vorher war Gruppe bis zur ersten Gruppe verborgen. Gespeichert am Konto (`profile_settings.funktionen`, seit
+ * 20.12.2026, featuresAccount.ts), mit einer Kopie auf dem Gerät.
  */
 export type Mode = 'private' | 'groups' | 'kiez' | 'everywhere';
 
@@ -107,7 +110,8 @@ type Saved = {
 /**
  * Ein Platz in der Leiste unten zwischen Chats und Menü (Daria, 01.12.2026: „nur wenn Visitenkarte vorhanden“, „Also
  * want to be able to turn on a fast button for my showcase“). Er führt zum eigenen Schaufenster, zu dessen Karte oder
- * zur eigenen Karte im Team. Angeboten wird nur, was es gibt (account/features.tsx). Gespeichert auf dem Gerät, pro Konto.
+ * zur eigenen Karte im Team. Angeboten wird nur, was es gibt (account/features.tsx). Gespeichert am Konto wie die übrige
+ * Funktionswahl (20.12.2026): Gruppen und Schaufenster gehören dem Konto, also gilt der Platz auf jedem Gerät.
  * `group` (Daria, 01.12.2026: „Das ist meine primäre Gruppe … ich sollte hier jetzt zum Schnellmenü unten hinzufügen
  * können“): führt in den Feed einer Gruppe, eingeschaltet auf deren Seite unter Gruppeneinstellungen.
  */
@@ -140,9 +144,68 @@ const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
 
 function store(userId: string, next: Saved) {
+  const before = saved;
   saved = next;
   emit();
   AsyncStorage.setItem(KEY(userId), JSON.stringify(saved)).catch(() => {});
+  if (accountFor === userId) writeAccount(userId);
+  else {
+    // Konto hat noch nicht geantwortet (lädt, offline): Änderung merken, sie geht beim Zusammenführen mit
+    for (const key of changedKeysOf(before, next)) changedBeforeAccount.add(key);
+    if (loadedFor === userId) syncAccount(userId);
+  }
+}
+
+// ---------- Am Konto (profile_settings.funktionen, Maria Arkadieff, 20.12.2026) ----------
+
+/** So lange wartet ein Gerät ohne eigene Kopie beim Start auf das Konto */
+const ACCOUNT_WAIT_MS = 2500;
+/** Konto, dessen Stand vom Server geladen und mit dem Gerät zusammengeführt ist */
+let accountFor: string | undefined;
+/** Oberste Schlüssel, die auf dem Gerät geändert wurden, bevor das Konto geantwortet hat */
+const changedBeforeAccount = new Set<string>();
+let syncing: string | undefined;
+let writing: Promise<void> = Promise.resolve();
+
+/** Nur für die angemeldete Person, nicht im Beispieldaten-Modus */
+async function signedIn(userId: string): Promise<boolean> {
+  const { data } = await supabase.auth.getSession();
+  return data.session?.user.id === userId;
+}
+
+/**
+ * Stand vom Konto holen und mit dem Gerät zusammenführen (combine). Ohne Netz oder ohne die Spalte (Migration noch
+ * nicht eingespielt) bleibt still der Stand vom Gerät; beim nächsten Schalten fragt die App erneut.
+ */
+async function syncAccount(userId: string) {
+  if (syncing === userId || accountFor === userId) return;
+  syncing = userId;
+  try {
+    if (!(await signedIn(userId))) return;
+    const { data, error } = await supabase.from('profile_settings').select('funktionen').eq('user_id', userId).maybeSingle();
+    if (error || !data || loadedFor !== userId) return;
+    const { state, upload } = combine(saved, (data as { funktionen: unknown }).funktionen, [...changedBeforeAccount]);
+    changedBeforeAccount.clear();
+    accountFor = userId;
+    saved = state as Saved;
+    emit();
+    AsyncStorage.setItem(KEY(userId), JSON.stringify(saved)).catch(() => {});
+    if (upload) writeAccount(userId);
+  } catch {
+    // Gerätestand gilt weiter
+  } finally {
+    if (syncing === userId) syncing = undefined;
+  }
+}
+
+/** Neuesten Stand ans Konto schreiben, nacheinander, damit ein älterer nie einen neueren überholt */
+function writeAccount(userId: string) {
+  writing = writing.then(async () => {
+    if (accountFor !== userId) return;
+    const funktionen = accountPart(saved);
+    if (JSON.stringify(funktionen).length > ACCOUNT_MAX_BYTES) return;
+    await supabase.from('profile_settings').update({ funktionen }).eq('user_id', userId);
+  }).catch(() => {});
 }
 
 /** Läuft gerade ein Laden, wartet `turnOnGroups` darauf */
@@ -156,12 +219,17 @@ function load(userId: string): Promise<void> {
 
 async function readSaved(userId: string) {
   loadedFor = userId;
+  accountFor = undefined;
+  changedBeforeAccount.clear();
   saved = {};
   emit();
   try {
     const raw = await AsyncStorage.getItem(KEY(userId));
     if (loadedFor !== userId) return;
     saved = raw ? JSON.parse(raw) : {};
+    // Neues Gerät ohne Kopie: kurz auf das Konto warten, damit die App nicht erst mit allem an startet
+    if (!raw) await Promise.race([syncAccount(userId), new Promise((done) => setTimeout(done, ACCOUNT_WAIT_MS))]);
+    if (loadedFor !== userId) return;
     readyFor = userId;
     if (hiddenByLink(saved)) {
       saved = { ...saved, hidden: {}, linkOffen: true };
@@ -179,6 +247,7 @@ async function readSaved(userId: string) {
       emit();
     }
   }
+  if (loadedFor === userId) syncAccount(userId);
 }
 
 /** Stand aus einem alten Zielgruppen-Link: genau ein Modus sichtbar, und das ist der Standard */
@@ -260,7 +329,7 @@ export function setRoutineShown(userId: string, show: boolean) {
 }
 /**
  * Bewegte Karten in der Routine (Dein Konto › Funktionen, Daria, 2026-11-13): Schräge, Wackeln bei Dringendem und
- * Halten und Ziehen als ein Paket. Standard: an. Gespeichert auf dem Gerät, pro Konto.
+ * Halten und Ziehen als ein Paket. Standard: an. Gespeichert am Konto.
  */
 export function setCardMotion(userId: string, on: boolean) {
   store(userId, { ...saved, cardMotionOff: !on });
@@ -275,7 +344,7 @@ export function useCardMotion(): boolean {
  * - `reminders`: Laut, wenn der Kater im Feed erinnert oder drängelt. Standard: an.
  * - `hello`: Laut, wenn die Person den Kater antippt oder Hallo sagt. Standard: aus, als bewusste Ausnahme von der
  *   Regel „Keine Funktion ist aus“ (AGENTS.md), damit kein Ton überrascht.
- * Gespeichert auf dem Gerät, pro Konto, denn Ton ist eine Frage des Geräts.
+ * Gespeichert nur auf dem Gerät, pro Konto, denn Ton ist eine Frage des Geräts (DEVICE_ONLY in featuresAccount.ts).
  */
 export type KaterSounds = { reminders: boolean; hello: boolean };
 const KATER_SOUNDS_START: KaterSounds = { reminders: true, hello: false };
