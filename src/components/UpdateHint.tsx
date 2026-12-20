@@ -89,7 +89,7 @@ export function UpdateHint() {
       items={[
         {
           kater: t('Lade sie herunter und installiere sie über die alte. Deine Daten bleiben.'),
-          title: hint.required ? t('Diese Version ist zu alt.') : t('Jo, meine Friends haben eine neue Version für Dich!'),
+          title: hint.required ? t('Diese Version ist leider zu alt.') : t('Jo, meine Friends haben eine neue Version für Dich!'),
         },
         { reply: t('Herunterladen'), onPress: download, sent: busy },
       ]}
