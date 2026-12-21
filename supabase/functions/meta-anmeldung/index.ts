@@ -15,6 +15,7 @@
 //    Die Anfrage gibt nichts preis und verlängert nur, was ohnehin verbunden ist.
 //
 // Secrets: FACEBOOK_APP_ID, FACEBOOK_APP_SECRET (Meta for Developers › App › Einstellungen › Allgemein),
+// FACEBOOK_CONFIG_ID (Facebook Login for Business › Konfigurationen; liest `weiterposten`),
 // INSTAGRAM_APP_ID, INSTAGRAM_APP_SECRET (App › Instagram › API-Einrichtung mit Instagram-Login). Deploy ohne
 // Anmeldung, denn Meta und pg_cron rufen die Adresse ohne Supabase-Token auf:
 //   npx supabase functions deploy meta-anmeldung --no-verify-jwt --project-ref aqxzxpxrshizlaqyjplw

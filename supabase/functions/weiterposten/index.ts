@@ -794,12 +794,17 @@ Deno.serve(async (req) => {
     auth.searchParams.set('redirect_uri', redirect);
     auth.searchParams.set('response_type', 'code');
     auth.searchParams.set('state', state);
-    auth.searchParams.set(
-      'scope',
-      platform === 'facebook'
-        ? 'pages_show_list,pages_manage_posts,pages_read_engagement'
-        : 'instagram_business_basic,instagram_business_content_publish',
-    );
+    // Facebook Login for Business nimmt die Rechte aus einer Konfiguration (config_id) statt aus scope. Die Konfiguration
+    // steht bei Meta unter Facebook Login for Business › Konfigurationen (Rechte wie unten, Token-Typ Nutzer-Token).
+    const configId = platform === 'facebook' ? Deno.env.get('FACEBOOK_CONFIG_ID') : undefined;
+    if (configId) auth.searchParams.set('config_id', configId);
+    else
+      auth.searchParams.set(
+        'scope',
+        platform === 'facebook'
+          ? 'pages_show_list,pages_manage_posts,pages_read_engagement'
+          : 'instagram_business_basic,instagram_business_content_publish',
+      );
     return reply({ url: auth.toString() });
   }
 
