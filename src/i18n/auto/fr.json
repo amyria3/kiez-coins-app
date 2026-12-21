@@ -654,6 +654,7 @@
   "Dieser Tag ist schon vorbei.": "Cette journée est déjà finie.",
   "Dieser private QR-Code ist 24 Stunden gültig. Danach öffnet er nur noch die öffentliche Visitenkarte.": "Ce code QR privé est valable 24 heures. Passé ce délai, il ne t'ouvrira plus que la carte de visite publique.",
   "Dieses Konto ist auf diesem Gerät nicht mehr angemeldet.": "Ce compte n'est plus connecté sur cet appareil.",
+  "Dieses Profil bearbeiten": "Modifier ce profil",
   "Dieses Schaufenster gibt es nicht mehr, oder es ist gerade offline.": "Cette vitrine n'existe plus, ou elle est momentanément hors ligne.",
   "Dieses Schaufenster gibt es nicht mehr.": "Cette vitrine n'existe plus.",
   "Dieses Schaufenster hat keine Kontakt-Mail.": "Cette vitrine n'a pas d'adresse e-mail de contact.",
@@ -1549,6 +1550,7 @@
   "Privat: nur für Dich. Kiez: für alle im Umkreis von 5 km. Überall: für alle, die KiezCoins nutzen.": "Privé : rien que pour toi. Quartier : pour tous ceux qui se trouvent dans un rayon de 5 km. Partout : pour tous ceux qui utilisent KiezCoins.",
   "Profil ansehen": "Voir le profil",
   "Profil bearbeiten": "Modifier le profil",
+  "Profil so ansehen, wie andere es sehen": "Voir le profil tel que les autres le voient",
   "Programme sammeln Mail-Adressen von öffentlichen Seiten: mehr Spam und gefälschte Mails, die Dich mit Namen ansprechen.": "Des programmes récupèrent des adresses e-mail sur des sites publics : ça veut dire plus de spam et de faux e-mails qui s'adressent à toi par ton nom.",
   "Programme sammeln Telefonnummern: Werbeanrufe, Betrugsanrufe und Nachrichten von Unbekannten.": "Des programmes collectent des numéros de téléphone : appels publicitaires, appels frauduleux et messages provenant d'inconnus.",
   "Protokoll nicht geladen: {error}": "Fichier non chargé : {error}",
@@ -2071,6 +2073,7 @@
   "Zum Ausdrucken und Verteilen: eine Karte aus Papier im Format 85 × 55 mm. Der QR-Code darauf öffnet Eure digitale Visitenkarte.": "À imprimer et à distribuer : une carte en papier au format 85 × 55 mm. Le code QR qui y figure te permet d'accéder à ta carte de visite numérique.",
   "Zum Feed der Gruppe": "Vers le fil d'actualité du groupe",
   "Zum Folgen einladen": "Inviter à s'abonner",
+  "Zum Profil {name} wechseln": "Passer au profil {name}",
   "Zum Schaufenster": "Vers la vitrine",
   "Zur Digitalen Visitenkarte": "Vers la carte de visite numérique",
   "Zur Gruppe": "À propos du groupe",
@@ -2319,8 +2322,5 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "« {title} » disparaît de la vitrine et chez tous ceux qui l'ont enregistré.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "« {want} » disparaît de la liste et est considéré comme annulé.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "« {want} » disparaît de la liste. Dans le calendrier, il reste marqué comme terminé.",
-  "• Liste": "• Liste",
-  "Dieses Profil bearbeiten": "Modifier ce profil",
-  "Profil so ansehen, wie andere es sehen": "Voir le profil tel que les autres le voient",
-  "Zum Profil {name} wechseln": "Passer au profil {name}"
+  "• Liste": "• Liste"
 }

@@ -655,6 +655,7 @@
   "Dieser Tag ist schon vorbei.": "Этот день уже прошел.",
   "Dieser private QR-Code ist 24 Stunden gültig. Danach öffnet er nur noch die öffentliche Visitenkarte.": "Этот личный QR-код действует 24 часа. По истечении этого времени он будет открывать только общедоступную визитку.",
   "Dieses Konto ist auf diesem Gerät nicht mehr angemeldet.": "Эта учетная запись больше не авторизована на этом устройстве.",
+  "Dieses Profil bearbeiten": "Изменить этот профиль",
   "Dieses Schaufenster gibt es nicht mehr, oder es ist gerade offline.": "Этой витрины больше нет, или она сейчас недоступна.",
   "Dieses Schaufenster gibt es nicht mehr.": "Этой витрины больше нет.",
   "Dieses Schaufenster hat keine Kontakt-Mail.": "У этой витрины нет контактного адреса электронной почты.",
@@ -1560,6 +1561,7 @@
   "Privat: nur für Dich. Kiez: für alle im Umkreis von 5 km. Überall: für alle, die KiezCoins nutzen.": "Лично: только для тебя. Район: для всех в радиусе 5 км. Везде: для всех, кто пользуется KiezCoins.",
   "Profil ansehen": "Посмотреть профиль",
   "Profil bearbeiten": "Редактировать профиль",
+  "Profil so ansehen, wie andere es sehen": "Посмотреть профиль так, как его видят другие",
   "Programme sammeln Mail-Adressen von öffentlichen Seiten: mehr Spam und gefälschte Mails, die Dich mit Namen ansprechen.": "Программы собирают адреса электронной почты с общедоступных сайтов: это приводит к росту количества спама и поддельных писем, в которых тебя обращаются по имени.",
   "Programme sammeln Telefonnummern: Werbeanrufe, Betrugsanrufe und Nachrichten von Unbekannten.": "Программы собирают номера телефонов: рекламные звонки, мошеннические звонки и сообщения от неизвестных.",
   "Protokoll nicht geladen: {error}": "Протокол не загружен: {error}",
@@ -2085,6 +2087,7 @@
   "Zum Ausdrucken und Verteilen: eine Karte aus Papier im Format 85 × 55 mm. Der QR-Code darauf öffnet Eure digitale Visitenkarte.": "Для распечатки и распространения: бумажная карточка размером 85 × 55 мм. QR-код на ней открывает твою цифровую карточку.",
   "Zum Feed der Gruppe": "Перейти к ленте группы",
   "Zum Folgen einladen": "Пригласи подписаться",
+  "Zum Profil {name} wechseln": "Перейти в профиль {name}",
   "Zum Schaufenster": "К витрине",
   "Zum Schluss": "В заключение",
   "Zur Digitalen Visitenkarte": "О цифровой визитке",
@@ -2334,8 +2337,5 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "«{title}» исчезнет из витрины и у всех, кто его сохранил.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "«{want}» исчезает из списка и считается отменённым.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "«{want}» исчезает из списка. В календаре он остаётся отмеченным как выполненное.",
-  "• Liste": "• Список",
-  "Dieses Profil bearbeiten": "Изменить этот профиль",
-  "Profil so ansehen, wie andere es sehen": "Посмотреть профиль так, как его видят другие",
-  "Zum Profil {name} wechseln": "Перейти в профиль {name}"
+  "• Liste": "• Список"
 }
