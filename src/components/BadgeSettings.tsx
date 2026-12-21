@@ -42,7 +42,7 @@ export function BadgeSettings() {
   return (
     <FieldGroup heading label="Abzeichen">
       <View style={styles.subs}>
-        <FieldGroup large label="Im Profil zeigen">
+        <FieldGroup large label="Abzeichen im Profil zeigen">
           <View style={styles.list}>
             {earned.map(({ meta, own }, i) => (
               <View key={meta.kind} style={[styles.row, i > 0 && styles.divider]}>
@@ -67,7 +67,7 @@ export function BadgeSettings() {
           </View>
         </FieldGroup>
         {shown.length > 1 ? (
-          <FieldGroup large label="Am Avatar">
+          <FieldGroup large label="Abzeichen am Avatar">
             {shown.map(({ meta, own }) => (
               <RadioOption
                 key={meta.kind}
