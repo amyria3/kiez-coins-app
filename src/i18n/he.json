@@ -1508,5 +1508,7 @@
   "{n, plural, one {# Schaufenster} other {# Schaufenster}}": "{n, plural, one {חלון ראווה אחד} other {# חלונות ראווה}}",
   "Chats & Freund:innen": "צ'אטים וחברים",
   "Noch niemand. Lade Leute unter „Kontakte verwalten“ ein.": "עדיין אין אף אחד. אפשר להזמין אנשים ב„ניהול אנשי קשר“.",
-  "Link {n} löschen": "מחק את קישור {n}"
+  "Link {n} löschen": "מחק את קישור {n}",
+  "Ohne Bezug": "בלי קבוצה",
+  "Karte des Schaufensters": "כרטיס הביקור של חלון הראווה"
 }

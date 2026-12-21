@@ -1512,5 +1512,7 @@
   "{n, plural, one {# Schaufenster} other {# Schaufenster}}": "{n, plural, one {# вітрина} few {# вітрини} many {# вітрин} other {# вітрини}}",
   "Chats & Freund:innen": "Чати й друзі",
   "Noch niemand. Lade Leute unter „Kontakte verwalten“ ein.": "Поки нікого. Запроси людей у «Управління контактами».",
-  "Link {n} löschen": "Видалити посилання {n}"
+  "Link {n} löschen": "Видалити посилання {n}",
+  "Ohne Bezug": "Без групи",
+  "Karte des Schaufensters": "Візитка вітрини"
 }

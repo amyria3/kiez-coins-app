@@ -1509,5 +1509,7 @@
   "{n, plural, one {# Schaufenster} other {# Schaufenster}}": "{n, plural, one {# vitrine} other {# vitrines}}",
   "Chats & Freund:innen": "Discussions & Ami·es",
   "Noch niemand. Lade Leute unter „Kontakte verwalten“ ein.": "Personne pour l’instant. Invite des gens sous « Gérer les contacts ».",
-  "Link {n} löschen": "Supprimer le lien {n}"
+  "Link {n} löschen": "Supprimer le lien {n}",
+  "Ohne Bezug": "Sans groupe",
+  "Karte des Schaufensters": "Carte de visite de la vitrine"
 }

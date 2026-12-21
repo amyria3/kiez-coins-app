@@ -1533,5 +1533,7 @@
   "{n, plural, one {# Schaufenster} other {# Schaufenster}}": "{n, plural, one {واجهة عرض واحدة} other {# واجهات عرض}}",
   "Chats & Freund:innen": "المحادثات والأصدقاء",
   "Noch niemand. Lade Leute unter „Kontakte verwalten“ ein.": "لا أحد بعد. ادعُ أشخاصًا من «إدارة جهات الاتصال».",
-  "Link {n} löschen": "حذف الرابط {n}"
+  "Link {n} löschen": "حذف الرابط {n}",
+  "Ohne Bezug": "بدون مجموعة",
+  "Karte des Schaufensters": "بطاقة عمل واجهة المحل"
 }
