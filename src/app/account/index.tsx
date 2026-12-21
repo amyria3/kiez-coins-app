@@ -262,7 +262,11 @@ export default function Account() {
             </>
           )}
         </Text>
-        <Icon name="chevron-right" size={SWITCH_ICON} color={color.icon.trail ?? color.text.secondary} />
+        <Icon
+          name="chevron-right"
+          size={compact ? SWITCH_ICON_SHORT : SWITCH_ICON}
+          color={compact ? color.text.secondary : (color.icon.trail ?? color.text.secondary)}
+        />
       </Pressable>
     );
   };
@@ -500,6 +504,8 @@ const FEW_GROUPS = 3;
 const ROW_ICON = 16;
 /** Pfeil am Kontowechsel, kleiner als in den Zeilen (Maria, 21.12.2026) */
 const SWITCH_ICON = 16;
+/** Pfeil der Kurzfassung „Profil wechseln ›“ am Handy, noch eine Stufe kleiner (Maria, 21.12.2026) */
+const SWITCH_ICON_SHORT = 12;
 /** Ab dieser Breite passt „Profil wechseln ›“ neben „Profil bearbeiten“ (Bild 80, Abstand 16, beide Texte, Luft) */
 const SHORT_MIN_WIDTH = 340;
 
@@ -510,12 +516,14 @@ const styles = themed(() => StyleSheet.create({
   topProfile: { flexGrow: 1, flexShrink: 1, flexBasis: 280, minWidth: 0 },
   switches: { gap: space[8] },
   // Eine Stufe kleiner als der Fließtext, so groß wie die Angaben unter dem Namen (Maria, 21.12.2026)
-  switch: { flexDirection: 'row', alignItems: 'center', gap: space[4] },
+  // Luft vor dem Pfeil wie in den Zeilen darunter (Maria, 21.12.2026: „etwas mehr space“)
+  switch: { flexDirection: 'row', alignItems: 'center', gap: space[8] },
   switchText: { ...text.bodySm, color: color.text.primary, flexShrink: 1 },
   switchName: { fontFamily: nameFont(text.bodySm.fontFamily) },
-  // Kurzfassung in der Zeile „Profil bearbeiten“, rechts bündig, in derselben Schrift wie „Profil bearbeiten“
+  // Kurzfassung in der Zeile „Profil bearbeiten“, rechts bündig. Leise wie die Angaben unter dem Namen, damit sie nicht
+  // mit „Profil bearbeiten“ konkurriert (Maria, 21.12.2026: „weniger auffällig“, der Pfeil ebenfalls)
   switchShort: { position: 'absolute', right: 0, justifyContent: 'center' },
-  switchTextShort: { ...text.labelSm, color: color.text.primary },
+  switchTextShort: { ...text.bodySm, color: color.text.secondary },
   // Derselbe Abstand wie im Inhalt von SubScreen, die Hülle für das Wischen nimmt ihn sonst weg
   slide: { gap: space[16] },
   // Kater der Bildmarke größer als sein gelbgrüner Kreis, der Kreis schneidet Ohren und Unterkante ab
