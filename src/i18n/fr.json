@@ -1505,5 +1505,7 @@
   "Kein Schaufenster. Ein bestehendes ist offline, nur die Mitglieder sehen es noch. Nach {days} Tagen wird es mit allen Posts und Terminen gelöscht.": "Pas de vitrine. Une vitrine existante est hors ligne, seuls les membres la voient encore. Après {days} jours, elle est supprimée avec tous les posts et événements.",
   "Keine Digitale Visitenkarte, weder in der App noch im Web. Links und QR-Codes zur Karte führen auf Deine Seite und gelten wieder, sobald Du sie einschaltest.": "Pas de carte de visite numérique, ni dans l’app ni sur le web. Les liens et QR codes de la carte mènent à ta page et fonctionnent à nouveau dès que tu la réactives.",
   "Schaufenster ausschalten?": "Désactiver la vitrine ?",
-  "Der Post lässt sich teilen. Schaltest Du das aus, funktionieren schon versendete Links zu den Fotos nicht mehr.": "Ce post peut être partagé. Si tu désactives cette option, les liens vers les photos déjà envoyés ne fonctionnent plus."
+  "Der Post lässt sich teilen. Schaltest Du das aus, funktionieren schon versendete Links zu den Fotos nicht mehr.": "Ce post peut être partagé. Si tu désactives cette option, les liens vers les photos déjà envoyés ne fonctionnent plus.",
+  "Chats & Freund:innen": "Discussions & Ami·es",
+  "Noch niemand. Lade Leute unter „Kontakte verwalten“ ein.": "Personne pour l’instant. Invite des gens sous « Gérer les contacts »."
 }

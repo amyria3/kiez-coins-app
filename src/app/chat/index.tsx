@@ -4,13 +4,14 @@ import { Text } from '../../components/T';
 import { useFocusEffect, useNavigation, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Avatar } from '../../components/AuthorRow';
+import { Avatar, AuthorRow } from '../../components/AuthorRow';
+import { Segments } from '../../components/Segments';
 import { Button } from '../../components/Button';
 import { Explanation, Notice } from '../../components/Content';
 import { TAB_BAR_SPACE, TabBar } from '../../components/TabBar';
 import { ChatThreadView } from '../../components/ChatThreadView';
 import { useDesktopContentWidth } from '../../components/DesktopNav';
-import { useDesktop, usePageGutter, FEED_INSET } from '../../theme/layout';
+import { useDesktop, usePageGutter, DESKTOP_COLUMN_AIR, FEED_INSET } from '../../theme/layout';
 import { loadConversations, subscribeMessages, type ChatMessage, type Conversation } from '../../data/chat';
 import { formatRelative } from '../../data/format';
 import { acceptFriend, errorDetail, errorText, removeFriend, type FriendLists } from '../../data/remote';
@@ -33,6 +34,13 @@ const previewOf = (m: ChatMessage) => m.body || (m.challengeId ? t('Post geschic
 /** Desktop: Breite der Seite und der Liste links */
 const CHAT_DESKTOP_WIDTH = 1040;
 const CHAT_LIST_WIDTH = 380;
+/**
+ * Desktop: Abstand oben, sodass die Mitte der Titelzeile (32) auf der Mitte des Logos in der Seitenleiste liegt (Logo
+ * 28 bis 76, Mitte 52), wie der Zurück-Pfeil auf den übrigen Seiten. Mit 24 stand der Titel 12 höher als Logo und
+ * Pfeil (Maria, 21.12.2026: „Alignment Top … wirkt auf mich wie position absolute, und das recht random“). Der Kopf
+ * des Gesprächs rechts nimmt denselben Wert (`ChatThreadView`, `embedded`).
+ */
+const CHAT_DESKTOP_TOP = space[24] + space[12];
 
 /** Zuletzt geladene Liste: Beim Wechsel von `/chat` auf `/chat/<id>` am Desktop steht sie gleich wieder da */
 let lastData: { userId: string; data: { conversations: Conversation[]; lists: FriendLists } } | undefined;
@@ -116,6 +124,12 @@ export default function Chats({ chosenId }: { chosenId?: string }) {
     prev: () => router.dismissTo(feedHref({ reiter: 'letzter' })),
     next: () => router.push('/account'),
   });
+  /**
+   * Switch „Chats | Freund:innen“ (Maria, 21.12.2026: „hätte ich hier gern eine Switch von Chats und Deine Freunde“).
+   * Die Freundesliste kommt aus derselben Quelle wie „Kontakte“ (`loadFriends`, über `loadConversations`); verwaltet
+   * wird sie weiter dort. Anfragen bleiben unter „Chats“, wo sie bisher standen.
+   */
+  const [tab, setTab] = useState<'chats' | 'friends'>('chats');
   // Desktop (Daria, 2026-11-28): Liste links, der gewählte Verlauf rechts daneben, ohne Seitenwechsel
   const { twoPane: desktop } = useDesktop();
   useDesktopContentWidth(desktop ? CHAT_DESKTOP_WIDTH : undefined);
@@ -132,10 +146,23 @@ export default function Chats({ chosenId }: { chosenId?: string }) {
   return (
     <View style={[styles.screen, { paddingTop: insets.top }, desktop && styles.panes]}>
       <Animated.View style={[styles.slide, slide.style, desktop && styles.listPane]} {...(desktop ? null : slide.panHandlers)}>
-      <ScrollView contentContainerStyle={[styles.content, { paddingHorizontal: gutter, paddingBottom: insets.bottom + TAB_BAR_SPACE }]}>
+      {/* Desktop: Die Liste hält zur Linie rechts dieselbe Luft wie links zur Seitenleiste (48, Mitte bis zu beiden
+          Trennlinien), sonst klebte sie an der Linie und lief optisch ins Gespräch hinein (Maria, 21.12.2026: „im Chat
+          so überhaupt nicht klar was wo anfängt“) */}
+      <ScrollView contentContainerStyle={[styles.content, { paddingHorizontal: gutter, paddingBottom: insets.bottom + TAB_BAR_SPACE }, desktop && { paddingRight: gutter + DESKTOP_COLUMN_AIR, paddingTop: CHAT_DESKTOP_TOP }]}>
+        {/* Seitentitel wie der Eintrag in Seitenleiste und Nav (Maria, 21.12.2026, „Chats & Friends“) */}
         <Text style={styles.title} accessibilityRole="header">
-          Chats
+          Chats & Freund:innen
         </Text>
+        <Segments
+          tabs={[
+            { key: 'chats', label: 'Chats' },
+            { key: 'friends', label: 'Freund:innen' },
+          ]}
+          selectedKey={tab}
+          onChange={setTab}
+          accent
+        />
 
         {data === null ? (
           <Notice
@@ -147,6 +174,8 @@ export default function Chats({ chosenId }: { chosenId?: string }) {
           />
         ) : null}
 
+        {tab === 'chats' ? (
+          <>
         {data?.lists.incoming.length ? (
           <View style={styles.section}>
             <Text style={styles.label}>Freundschaftsanfragen</Text>
@@ -214,16 +243,31 @@ export default function Chats({ chosenId }: { chosenId?: string }) {
         ))}
 
         {data && data.conversations.length ? (
-          <Text style={styles.hint}>Nachrichten verschwinden nach einem Monat.</Text>
+          <Text style={[styles.hint, desktop && styles.hintStart]}>Nachrichten verschwinden nach einem Monat.</Text>
         ) : null}
+          </>
+        ) : null}
+        {tab === 'friends' && data ? (
+          data.lists.friends.length ? (
+            <View style={styles.friends}>
+              {data.lists.friends.map((user) => (
+                <AuthorRow key={user.id} user={user} location={user.location} onPress={() => router.push({ pathname: '/user/[id]', params: { id: user.id } })} />
+              ))}
+            </View>
+          ) : (
+            <Text style={[styles.hint, desktop && styles.hintStart]}>Noch niemand. Lade Leute unter „Kontakte verwalten“ ein.</Text>
+          )
+        ) : null}
+
         {/* Zur Seite „Kontakte“ (Daria, 2026-11-17) */}
-        <Button label="Kontakte verwalten" variant="ghost" onPress={() => router.push('/account/friends')} />
+        {/* Am Desktop an der Kante der Liste wie jeder Ghost-Knopf in einer Spalte, um die halbe Polsterung nach links gerückt */}
+        <Button label="Kontakte verwalten" variant="ghost" onPress={() => router.push('/account/friends')} style={desktop && styles.ghostLine} />
       </ScrollView>
       </Animated.View>
       {desktop ? (
-        // Rechts derselbe Rand wie bei jeder Seite: Der Verlauf bringt 16 mit, es fehlen bis zum Seitenrand noch 8. Sonst
+        // Links 48 bis zur Linie wie jede Spalte (der Verlauf bringt 16 mit). Rechts derselbe Rand wie bei jeder Seite: Der Verlauf bringt 16 mit, es fehlen bis zum Seitenrand noch 8. Sonst
         // steht rechts weniger Luft als links (Daria, 2026-11-30: „Again Layout“, einzeln nachgemessen)
-        <View style={[styles.threadPane, { marginRight: Math.max(0, gutter - FEED_INSET) }]}>
+        <View style={[styles.threadPane, { marginRight: Math.max(0, gutter - FEED_INSET), paddingLeft: gutter + DESKTOP_COLUMN_AIR - FEED_INSET }]}>
           {shown ? (
             <ChatThreadView key={shown.friend.id} id={shown.friend.id} name={shown.friend.name} embedded onRead={refresh} />
           ) : (
@@ -256,6 +300,10 @@ const styles = themed(() => StyleSheet.create({
   title: { ...text.display, color: color.text.primary },
   section: { gap: space[12] },
   label: { ...text.caption, color: color.text.secondary },
+  friends: { gap: space[16] },
+  // Am Desktop an derselben Kante wie Titel und Liste
+  hintStart: { textAlign: 'left' },
+  ghostLine: { alignSelf: 'flex-start', marginLeft: -space[12] },
   request: { gap: space[12], padding: space[16], borderRadius: radius.md, backgroundColor: color.bg.surface },
   requestWho: { flexDirection: 'row', alignItems: 'center', gap: space[12] },
   requestButtons: { flexDirection: 'row', gap: space[8] },

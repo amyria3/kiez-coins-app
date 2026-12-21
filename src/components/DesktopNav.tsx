@@ -540,8 +540,8 @@ function Sidebar({ wide, grow = 0 }: { wide: boolean; grow?: number }) {
       <NavItem
         wide={wide}
         icon="message"
-        label={t('Chats')}
-        accessibilityLabel={unread ? t('Chats, {n} ungelesen', { n: unread }) : requests ? t('Chats, neue Freundschaftsanfrage') : t('Chats')}
+        label={t('Chats & Freund:innen')}
+        accessibilityLabel={unread ? t('Chats, {n} ungelesen', { n: unread }) : requests ? t('Chats, neue Freundschaftsanfrage') : t('Chats & Freund:innen')}
         role={color.nav.chat}
         selected={active === 'chat'}
         dot={!!(unread || requests)}

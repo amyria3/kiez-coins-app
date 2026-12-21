@@ -1508,5 +1508,7 @@
   "Kein Schaufenster. Ein bestehendes ist offline, nur die Mitglieder sehen es noch. Nach {days} Tagen wird es mit allen Posts und Terminen gelöscht.": "Без вітрини. Наявна вітрина офлайн, її бачать лише учасники. Через {days} днів її буде видалено з усіма дописами й подіями.",
   "Keine Digitale Visitenkarte, weder in der App noch im Web. Links und QR-Codes zur Karte führen auf Deine Seite und gelten wieder, sobald Du sie einschaltest.": "Без цифрової візитної картки, ні в застосунку, ні у вебі. Посилання й QR-коди картки ведуть на твою сторінку і знову працюватимуть, щойно ти її ввімкнеш.",
   "Schaufenster ausschalten?": "Вимкнути вітрину?",
-  "Der Post lässt sich teilen. Schaltest Du das aus, funktionieren schon versendete Links zu den Fotos nicht mehr.": "Цим постом можна ділитися. Якщо ти це вимкнеш, уже надіслані посилання на фото більше не працюватимуть."
+  "Der Post lässt sich teilen. Schaltest Du das aus, funktionieren schon versendete Links zu den Fotos nicht mehr.": "Цим постом можна ділитися. Якщо ти це вимкнеш, уже надіслані посилання на фото більше не працюватимуть.",
+  "Chats & Freund:innen": "Чати й друзі",
+  "Noch niemand. Lade Leute unter „Kontakte verwalten“ ein.": "Поки нікого. Запроси людей у «Управління контактами»."
 }
