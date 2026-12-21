@@ -363,10 +363,7 @@ const extrasOf = (input: Pick<ReminderInput, 'place' | 'phone' | 'link'>) => ({
 
 export async function createReminder(input: ReminderInput): Promise<boolean> {
   const base = { want: input.want.trim(), description: input.description?.trim() || null };
-  const row: Record<string, unknown> = { ...rowOf(input, base), ...extrasOf(input), ...stackOf(input) };
-  const { error } = await supabase.from('reminders').insert({ ...row, ...remindOf(input) });
-  // Ohne Migration 20261221000100 fehlt die Spalte remind_before: dann ohne sie speichern
-  if (error && 'remindBefore' in input) return !(await supabase.from('reminders').insert(row)).error;
+  const { error } = await supabase.from('reminders').insert({ ...rowOf(input, base), ...extrasOf(input), ...stackOf(input), ...remindOf(input) });
   return !error;
 }
 
@@ -408,10 +405,10 @@ function rowOf(input: ReminderInput, base: { want: string; description: string |
 export async function replaceReminder(id: string, input: ReminderInput): Promise<boolean> {
   const base = { want: input.want.trim(), description: input.description?.trim() || null };
   const empty = { per_week: null, preferred_day: null, weekdays: null, on_date: null, at_time: null, until_time: null };
-  const row: Record<string, unknown> = { ...empty, ...rowOf(input, base), ...extrasOf(input), ...stackOf(input) };
-  const { error } = await supabase.from('reminders').update({ ...row, ...remindOf(input) }).eq('id', id);
-  // Ohne Migration 20261221000100 fehlt die Spalte remind_before: dann ohne sie speichern
-  if (error && 'remindBefore' in input) return !(await supabase.from('reminders').update(row).eq('id', id)).error;
+  const { error } = await supabase
+    .from('reminders')
+    .update({ ...empty, ...rowOf(input, base), ...extrasOf(input), ...stackOf(input), ...remindOf(input) })
+    .eq('id', id);
   return !error;
 }
 

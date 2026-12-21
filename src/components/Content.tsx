@@ -233,32 +233,6 @@ export function SectionBlock({ label, children, first }: { label: string; childr
 }
 
 /**
- * Abschnitt, der sich auf Wunsch einklappen lässt (Daria, 2026-11-10: Services im Schaufenster). Mit `collapsible`
- * steht nur die Überschrift mit Pfeil da; ein Tipp klappt den Inhalt auf und wieder zu. Ohne wie `SectionBlock`.
- */
-export function CollapsibleSection({ label, collapsible, children }: { label: string; collapsible: boolean; children: ReactNode }) {
-  const [open, setOpen] = useState(false);
-  if (!collapsible) return <SectionBlock label={label}>{children}</SectionBlock>;
-  return (
-    <View style={styles.sectionBlock}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityState={{ expanded: open }}
-        accessibilityLabel={translate(label)}
-        onPress={() => setOpen((o) => !o)}
-        style={({ pressed }) => [styles.collapseHead, pressed && { opacity: 0.6 }]}
-      >
-        <SectionLabel>{label}</SectionLabel>
-        <View style={styles.collapseIcon}>
-          <CollapseArrow open={open} color={color.text.primary} />
-        </View>
-      </Pressable>
-      {open ? children : null}
-    </View>
-  );
-}
-
-/**
  * Pfeil für aufklappbare Abschnitte: der Pfeil nach rechts, gedreht. Zu zeigt er nach unten, offen nach oben
  * (Daria, 2026-11-23). Der Pfeil nach rechts allein bleibt Knöpfen, die eine andere Seite öffnen.
  */
