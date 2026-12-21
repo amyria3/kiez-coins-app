@@ -109,6 +109,11 @@ export default function CardList() {
     />
   ) : undefined;
   const bezug = (e: Entry) => (e.showcase ? e.showcase.name : groupOf(e)?.name ?? t('Ohne Bezug'));
+  // Unterzeile je Karte (Rolle, Bezug), am Handy und im Verzeichnis am Desktop gleich (Maria, 21.12.2026)
+  const entryMeta = (e: Entry) =>
+    [e.person?.role, e.person ? (e.showcase ? t('bei {name}', { name: e.showcase.name }) : bezug(e)) : t('Karte des Schaufensters'), e.dependentPerson ? t('mit abhängiger Visitenkarte von {name}', { name: e.dependentPerson.name }) : '']
+      .filter(Boolean)
+      .join(' · ');
 
   return (
     <SubScreen
@@ -128,7 +133,8 @@ export default function CardList() {
           head={<GroupsHead count={cards.length} noun={noun} />}
           noun="Visitenkarte"
           actions={create}
-          items={cards.map((e) => ({ id: entryId(e), name: entryName(e) }))}
+          // Unterzeile wie am Handy: Zwei Karten können gleich heißen, etwa Deine und die Deines gleichnamigen Schaufensters
+          items={cards.map((e) => ({ id: entryId(e), name: entryName(e), meta: entryMeta(e) }))}
           picked={cards.some((e) => entryId(e) === picked) ? picked : entryId(cards[0])}
           onPick={setPicked}
           onOpen={(id) => { const e = cards.find((x) => entryId(x) === id); if (e) open(e); }}
@@ -164,9 +170,7 @@ export default function CardList() {
                 name={entryName(e)}
                 // Karten sind immer öffentlich (V11); erreicht sie niemand, steht dort statt der Stufe der Grund
                 level={entryStatus(e) || t(LEVEL_WORD.card)}
-                meta={[e.person?.role, e.person ? (e.showcase ? t('bei {name}', { name: e.showcase.name }) : bezug(e)) : t('Karte des Schaufensters'), e.dependentPerson ? t('mit abhängiger Visitenkarte von {name}', { name: e.dependentPerson.name }) : '']
-                  .filter(Boolean)
-                  .join(' · ')}
+                meta={entryMeta(e)}
                 side={<ShowcaseLogo image={e.person?.photo ?? e.showcase?.logo} size={40} />}
                 openLabel={t('Visitenkarte von {name} ansehen', { name: entryName(e) })}
                 onOpen={() => open(e)}

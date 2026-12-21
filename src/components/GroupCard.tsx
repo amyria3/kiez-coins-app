@@ -200,10 +200,13 @@ export function GroupsHead({
   );
 }
 
-/** Zeile im Index und im Sortiermodus: Nummer, Name, rechts der Griff, wenn sortiert wird */
-function IndexLine({ index, name, on = false, handle }: { index: number; name: string; on?: boolean; handle?: ReactNode }) {
+/**
+ * Zeile im Index und im Sortiermodus: Nummer, Name, rechts der Griff, wenn sortiert wird. `meta`: Unterzeile wie in
+ * RegisterRow am Handy, z. B. der Bezug einer Visitenkarte, wenn zwei Karten gleich heißen (Maria, 21.12.2026).
+ */
+function IndexLine({ index, name, meta, on = false, handle }: { index: number; name: string; meta?: string; on?: boolean; handle?: ReactNode }) {
   return (
-    <View style={styles.indexLine}>
+    <View style={[styles.indexLine, !!meta && styles.indexLineMeta]}>
       <Text style={styles.nr}>{nr(index)}</Text>
       <View style={styles.indexNameWrap}>
         <View style={[styles.indexName, on && styles.indexNameOn]}>
@@ -211,6 +214,11 @@ function IndexLine({ index, name, on = false, handle }: { index: number; name: s
             {name}
           </Text>
         </View>
+        {meta ? (
+          <Text style={styles.meta} numberOfLines={1}>
+            {meta}
+          </Text>
+        ) : null}
       </View>
       {handle}
     </View>
@@ -310,7 +318,8 @@ type RegisterIndexProps = {
   head: ReactNode;
   /** Kicker über dem Namen im Fokus, z. B. „Gruppe“ (davor „— “, danach die Nummer) */
   noun: string;
-  items: { id: string; name: string }[];
+  /** `meta`: Unterzeile unter dem Namen, wie in RegisterRow am Handy */
+  items: { id: string; name: string; meta?: string }[];
   picked: string;
   onPick: (id: string) => void;
   /**
@@ -377,7 +386,7 @@ export function RegisterIndex({ title, motif, head, noun, items, picked, onPick,
   const actionLabels = labelsOf(actions);
   const sideWidth = Math.max(INDEX_SIDE, Math.ceil(wordWidth), Math.ceil(actionWidth));
   // Der Griff steht neben der Fläche zum Wählen, nicht darin: Loslassen nach dem Ziehen wählt sonst den Eintrag
-  const item = (g: { id: string; name: string }, i: number, handle?: ReactNode) => {
+  const item = (g: { id: string; name: string; meta?: string }, i: number, handle?: ReactNode) => {
     const on = g.id === current.id;
     return (
       <View key={g.id} style={styles.indexItem}>
@@ -392,7 +401,7 @@ export function RegisterIndex({ title, motif, head, noun, items, picked, onPick,
             <>
               {/* Derselbe Hover wie alle Links (HoverFill, Daria, 02.12.2026) */}
               <HoverFill on={hovered && !on} />
-              <IndexLine index={i} name={g.name} on={on} />
+              <IndexLine index={i} name={g.name} meta={g.meta} on={on} />
             </>
           )}
         </Pressable>
@@ -586,6 +595,8 @@ const styles = themed(() => {
   indexItem: { flexDirection: 'row', alignItems: 'center', minHeight: size.control, borderBottomWidth: 1, borderBottomColor: rule },
   indexPick: { flex: 1, alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', zIndex: 0 },
   indexLine: { flex: 1, flexDirection: 'row', alignItems: 'center' },
+  // Mit Unterzeile: Luft oben und unten wie in RegisterRow, Name und Unterzeile als ein Block
+  indexLineMeta: { paddingVertical: space[8] },
   indexNameWrap: { flex: 1, minWidth: 0, alignItems: 'flex-start' },
   indexName: { maxWidth: '100%', paddingHorizontal: space[8], paddingVertical: space[4], marginLeft: -space[8], ...markerShape },
   indexNameOn: { backgroundColor: color.nav.markerGroups ?? color.nav.selectedFill },
