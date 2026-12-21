@@ -301,10 +301,11 @@ export function NavGroupRow({
 const styles = themed(() => StyleSheet.create({
   saveText: { ...text.bodyStrong, color: color.accent.primary },
   // Zeile ohne Kasten: steht auf der Linie der Überschrift und schließt mit einer feinen Linie (Daria, 2026-11-28)
+  // Abstand zwischen Icon, Text und Pfeil 16 statt 12 (Maria, 21.12.2026: „etwas mehr space? (überall)“)
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: space[12],
+    gap: space[16],
     paddingVertical: space[12],
     minHeight: 60,
     borderBottomWidth: 1,
@@ -313,7 +314,7 @@ const styles = themed(() => StyleSheet.create({
     zIndex: 0,
   },
   navRow: { minHeight: size.control },
-  groupRow: { flexDirection: 'row', alignItems: 'center', gap: space[12], paddingVertical: space[12], minHeight: page.row.minHeight, borderBottomWidth: 1, borderBottomColor: color.line.row, zIndex: 0 },
+  groupRow: { flexDirection: 'row', alignItems: 'center', gap: space[16], paddingVertical: space[12], minHeight: page.row.minHeight, borderBottomWidth: 1, borderBottomColor: color.line.row, zIndex: 0 },
   // Ohne overflow: hidden, damit kein Icon gekappt wird (Regel „Icons nie abschneiden“, Daria, 2026-11-29)
   groupLeading: { width: page.row.leadingWidth, minHeight: 40, alignItems: page.row.leadingAlign, justifyContent: 'center' },
   navTitle: { ...text.listItemTitle, color: color.text.primary },
