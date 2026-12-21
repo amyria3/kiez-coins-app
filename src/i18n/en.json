@@ -2163,5 +2163,19 @@
   "Noch niemand. Lade Leute unter „Kontakte verwalten“ ein.": "Nobody yet. Invite people under “Manage contacts”.",
   "Link {n} löschen": "Delete link {n}",
   "Ohne Bezug": "No group",
-  "Karte des Schaufensters": "The showcase's business card"
+  "Karte des Schaufensters": "The showcase's business card",
+  "Datei": "File",
+  "Anhängen": "Attach",
+  "Bild auswählen": "Choose image",
+  "Datei auswählen": "Choose file",
+  "Anhang entfernen": "Remove attachment",
+  "Anhang ändern": "Change attachment",
+  "Bild oder Datei anhängen": "Attach image or file",
+  "Datei zu groß": "File too large",
+  "Im Chat gehen Dateien bis 20 MB.": "In chat, files can be up to 20 MB.",
+  "Die Datei ist größer als 20 MB.": "The file is larger than 20 MB.",
+  "Bild groß ansehen": "View image full size",
+  "Datei herunterladen: {name}": "Download file: {name}",
+  "Anhang nicht mehr da": "Attachment no longer available",
+  "Anhänge verschwinden nach einem Monat.": "Attachments disappear after one month."
 }

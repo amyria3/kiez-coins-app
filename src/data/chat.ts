@@ -5,6 +5,8 @@ import { useSyncExternalStore } from 'react';
 
 import { supabase } from '../lib/supabase';
 import { loadFriends, type FriendLists } from './remote';
+import { toJpeg } from './remote/write';
+import { localeTag, t } from './texts';
 import type { User } from './types';
 
 export type ChatMessage = {
@@ -16,7 +18,11 @@ export type ChatMessage = {
   readAt?: string;
   /** Geschickter Post (Migration 20261129000100): im Chat als Karte, `body` ist dann die freiwillige Notiz */
   challengeId?: string;
+  /** Bild oder Datei (Migration 20261221000100): liegt im privaten Speicher `chat-anhaenge`, verschwindet mit der Nachricht */
+  attachment?: ChatAttachment;
 };
+
+export type ChatAttachment = { path: string; name: string; type: string; size: number };
 
 export type Conversation = {
   friend: User;
@@ -32,6 +38,10 @@ type MessageRow = {
   created_at: string;
   read_at: string | null;
   challenge_id?: string | null;
+  attachment_path?: string | null;
+  attachment_name?: string | null;
+  attachment_type?: string | null;
+  attachment_size?: number | null;
 };
 
 /**
@@ -48,6 +58,9 @@ const toMessage = (r: MessageRow): ChatMessage => ({
   createdAt: r.created_at,
   readAt: r.read_at ?? undefined,
   challengeId: r.challenge_id ?? undefined,
+  attachment: r.attachment_path
+    ? { path: r.attachment_path, name: r.attachment_name ?? '', type: r.attachment_type ?? '', size: r.attachment_size ?? 0 }
+    : undefined,
 });
 
 // ---------------------------------------------------------------------------
@@ -170,18 +183,29 @@ export async function loadThread(meId: string, otherId: string, live: boolean): 
 }
 
 /** Nachricht schreiben. Mit `challengeId` geht ein Post mit, `body` ist dann eine freiwillige Notiz. */
-export async function sendMessage(meId: string, otherId: string, body: string, live: boolean, challengeId?: string): Promise<ChatMessage> {
+export async function sendMessage(
+  meId: string,
+  otherId: string,
+  body: string,
+  live: boolean,
+  challengeId?: string,
+  attachment?: ChatAttachment,
+): Promise<ChatMessage> {
   const text = body.trim();
   if (!live) {
-    const m = { id: `d${Date.now()}-${otherId}`, senderId: meId, recipientId: otherId, body: text, createdAt: new Date().toISOString(), challengeId };
+    const m = { id: `d${Date.now()}-${otherId}`, senderId: meId, recipientId: otherId, body: text, createdAt: new Date().toISOString(), challengeId, attachment };
     demo.push(m);
     return m;
   }
-  const { data, error } = await supabase
-    .from('messages')
-    .insert(challengeId ? { recipient_id: otherId, body: text, challenge_id: challengeId } : { recipient_id: otherId, body: text })
-    .select(MESSAGE_COLUMNS)
-    .single();
+  const row: Record<string, unknown> = { recipient_id: otherId, body: text };
+  if (challengeId) row.challenge_id = challengeId;
+  if (attachment) {
+    row.attachment_path = attachment.path;
+    row.attachment_name = attachment.name.slice(0, 200);
+    row.attachment_type = attachment.type;
+    row.attachment_size = attachment.size;
+  }
+  const { data, error } = await supabase.from('messages').insert(row).select(MESSAGE_COLUMNS).single();
   if (error) throw error;
   return toMessage(data as MessageRow);
 }
@@ -246,4 +270,47 @@ export function subscribeMessages(meId: string, onMessage: (m: ChatMessage) => v
   return () => {
     supabase.removeChannel(channel);
   };
+}
+
+// ---------------------------------------------------------------------------
+// Anhänge (Migration 20261221000100): Bilder und Dateien im privaten Speicher `chat-anhaenge`
+// ---------------------------------------------------------------------------
+
+export const CHAT_FILE_BUCKET = 'chat-anhaenge';
+/** Größte Datei, wie `file_size_limit` des Speichers */
+export const CHAT_FILE_MAX_BYTES = 20 * 1024 * 1024;
+
+/** Gewählte, noch nicht gesendete Datei. `uri` zeigt auf das Gerät (file://) oder in den Browser (blob:). */
+export type PickedFile = { uri: string; name: string; type: string; size?: number };
+
+/**
+ * Lädt einen Anhang in den eigenen Ordner. Fotos werden wie im Feed zu JPEG mit höchstens 2048 px (`toJpeg`), andere
+ * Dateien gehen unverändert hoch. Gibt die Angaben für die Nachricht zurück.
+ */
+export async function uploadChatFile(meId: string, file: PickedFile): Promise<ChatAttachment> {
+  const image = file.type.startsWith('image/') && !file.type.includes('gif') && !file.type.includes('svg');
+  const uri = image ? await toJpeg(file.uri) : file.uri;
+  const body = await (await fetch(uri)).arrayBuffer();
+  if (body.byteLength > CHAT_FILE_MAX_BYTES) throw new Error(t('Die Datei ist größer als 20 MB.'));
+  const type = image ? 'image/jpeg' : file.type || 'application/octet-stream';
+  const ext = image ? 'jpg' : (file.name.match(/\.([a-z0-9]{1,8})$/i)?.[1] ?? 'bin').toLowerCase();
+  const path = `${meId}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+  const { error } = await supabase.storage.from(CHAT_FILE_BUCKET).upload(path, body, { contentType: type, upsert: false });
+  if (error) throw error;
+  const name = image ? file.name.replace(/\.[^.]+$/, '') + '.jpg' : file.name;
+  return { path, name, type, size: body.byteLength };
+}
+
+/** Link zu einem Anhang, eine Stunde gültig. Mit `download` lädt der Browser die Datei unter ihrem Namen herunter. */
+export async function chatFileLink(a: ChatAttachment, download = false): Promise<string | null> {
+  const { data } = await supabase.storage
+    .from(CHAT_FILE_BUCKET)
+    .createSignedUrl(a.path, 60 * 60, download ? { download: a.name || true } : undefined);
+  return data?.signedUrl ?? null;
+}
+
+/** Größe lesbar: „840 KB“, „3,2 MB“ */
+export function fileSize(bytes: number): string {
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  return `${(bytes / 1024 / 1024).toLocaleString(localeTag(), { maximumFractionDigits: 1 })} MB`;
 }

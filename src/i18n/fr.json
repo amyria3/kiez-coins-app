@@ -1511,5 +1511,19 @@
   "Noch niemand. Lade Leute unter „Kontakte verwalten“ ein.": "Personne pour l’instant. Invite des gens sous « Gérer les contacts ».",
   "Link {n} löschen": "Supprimer le lien {n}",
   "Ohne Bezug": "Sans groupe",
-  "Karte des Schaufensters": "Carte de visite de la vitrine"
+  "Karte des Schaufensters": "Carte de visite de la vitrine",
+  "Datei": "Fichier",
+  "Anhängen": "Joindre",
+  "Bild auswählen": "Choisir une image",
+  "Datei auswählen": "Choisir un fichier",
+  "Anhang entfernen": "Retirer la pièce jointe",
+  "Anhang ändern": "Changer la pièce jointe",
+  "Bild oder Datei anhängen": "Joindre une image ou un fichier",
+  "Datei zu groß": "Fichier trop volumineux",
+  "Im Chat gehen Dateien bis 20 MB.": "Dans le chat, les fichiers peuvent faire jusqu’à 20 Mo.",
+  "Die Datei ist größer als 20 MB.": "Le fichier dépasse 20 Mo.",
+  "Bild groß ansehen": "Voir l’image en grand",
+  "Datei herunterladen: {name}": "Télécharger le fichier : {name}",
+  "Anhang nicht mehr da": "Pièce jointe plus disponible",
+  "Anhänge verschwinden nach einem Monat.": "Les pièces jointes disparaissent au bout d’un mois."
 }
