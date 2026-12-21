@@ -464,16 +464,19 @@ function FromSystem({
   children,
   style,
   opacity,
+  avatarSlot,
 }: {
   children: ReactNode;
   style?: StyleProp<ViewStyle>;
   /** Avatar und Blase erscheinen gemeinsam (useMessageIn) */
   opacity?: Animated.Value;
+  /** Breite des Platzes für den Avatar, z. B. so breit wie der Kater darüber, damit die Blasen untereinander bündig stehen */
+  avatarSlot?: number;
 }) {
 
   return (
     <Animated.View style={[styles.systemRow, style, opacity ? { opacity } : null]}>
-      <SystemAvatar />
+      {avatarSlot ? <View style={[styles.systemAvatarSlot, { width: avatarSlot }]}><SystemAvatar /></View> : <SystemAvatar />}
       {children}
     </Animated.View>
   );
@@ -491,9 +494,12 @@ export function Notice({
   feed = false,
   action,
   children,
+  avatarSlot,
 }: {
   message: string;
   variant?: 'info' | 'warning';
+  /** Siehe `FromSystem` */
+  avatarSlot?: number;
   onClose?: () => void;
   tail?: boolean;
   feed?: boolean;
@@ -506,7 +512,7 @@ export function Notice({
   const sky = useMessageIn(feed);
   const ink = feed ? tone.feedText : tone.skyText;
   return (
-    <FromSystem opacity={sky.opacity}>
+    <FromSystem opacity={sky.opacity} avatarSlot={avatarSlot}>
     <Animated.View
       style={[
         styles.notice,
@@ -678,7 +684,7 @@ export function InfoRow({ icon, value, placeholder }: { icon: IconName; value: s
 }
 
 /** Etwas größer als ein Profilbild in der Liste (Daria, 2026-11-11) */
-const KATER_AVATAR = 44;
+export const KATER_AVATAR = 44;
 
 /**
  * Der Kater spricht (Daria, 2026-11-11). Eine Komponente für alles, was der Kater sagt.
@@ -1054,6 +1060,7 @@ const styles = themed(() => StyleSheet.create({
   // Avatar unten bündig mit der Blase, die Blase schrumpft um seine Breite
   systemRow: { flexDirection: 'row', alignItems: 'flex-end', gap: space[8] },
   systemAvatar: { flexShrink: 0 },
+  systemAvatarSlot: { flexShrink: 0, alignItems: 'center' },
   // Kreuz ragt in den Innenabstand, damit die Blase nicht höher wird als der Text
   noticeIcon: { flexShrink: 0 },
   link: { textDecorationLine: 'underline' },

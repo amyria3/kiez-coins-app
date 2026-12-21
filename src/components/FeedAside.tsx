@@ -29,6 +29,7 @@ export function FeedAside({
   onEvent,
   onChallenge,
   onOwn,
+  notes,
 }: {
   /** Gruß des Katers: Am Desktop steht er hier statt über dem Feed */
   greeting: { title: string; sub: string };
@@ -43,6 +44,9 @@ export function FeedAside({
   onEvent: (e: FeedEvent) => void;
   onChallenge: (id: string) => void;
   onOwn: () => void;
+  /** Systemnachrichten des Katers zum Feed (wer die Posts sieht): am Desktop hier unter seinem Gruß statt über den Posts
+   * (Daria, 2026-12-21: „Das sind Systemnachrichten … besser, wenn sie in der rechten Spalte auftauchen“) */
+  notes?: React.ReactNode;
 }) {
   const shownOpen = open.slice(0, OPEN_MAX);
   const more = open.length - shownOpen.length;
@@ -52,6 +56,7 @@ export function FeedAside({
       <KaterCard title={greeting.title} onPress={onKater} accessibilityHint={t('Was Du so machst')}>
         {greeting.sub || t('Schön, dass Du da bist.')}
       </KaterCard>
+      {notes}
       {own && own.count > 0 ? (
         <Pressable
           accessibilityRole="button"
