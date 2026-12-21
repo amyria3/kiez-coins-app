@@ -1,6 +1,6 @@
-import { createContext, useCallback, useContext, useMemo, useRef } from 'react';
+import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useRef } from 'react';
 import { Animated, Easing, PanResponder } from 'react-native';
-import { useFocusEffect } from 'expo-router';
+import { useIsFocused } from 'expo-router';
 
 import { SWIPE_DISTANCE } from '../components/feed/feedConstants';
 import { useAppDimensions } from '../theme/layout';
@@ -48,8 +48,10 @@ export function usePageLeave(): Leave {
  * Ohne Nachbarn gibt der Inhalt nur zäh nach und federt zurück, wie im Feed.
  */
 export function usePageSlide({ prev, next }: { prev?: () => void; next?: () => void }) {
-  const x = useRef(new Animated.Value(0)).current;
   const { width } = useAppDimensions();
+  // Erstes Bild schon an der Startlage: Mit 0 stand die neue Seite ein Bild lang fertig da und sprang dann an den Rand,
+  // um hereinzufedern. Auf langsamen Handys sah man das als Flackern (LineageOS, 20.12.2026).
+  const x = useRef(new Animated.Value(pending ? pending * width : 0)).current;
   const widthRef = useRef(width);
   widthRef.current = width;
   const prevRef = useRef(prev);
@@ -57,18 +59,19 @@ export function usePageSlide({ prev, next }: { prev?: () => void; next?: () => v
   const nextRef = useRef(next);
   nextRef.current = next;
 
-  // Beim Fokus: von der gemerkten Seite hereinfedern, sonst (z. B. Android-Zurück) gleich an Ort und Stelle
-  useFocusEffect(
-    useCallback(() => {
-      const dir = takeSlide();
-      if (!dir) {
-        x.setValue(0);
-        return;
-      }
-      x.setValue(dir * widthRef.current);
-      Animated.spring(x, { toValue: 0, useNativeDriver: false, ...motion.tabSwitch.spring }).start();
-    }, [x]),
-  );
+  // Beim Fokus: von der gemerkten Seite hereinfedern, sonst (z. B. Android-Zurück) gleich an Ort und Stelle. Im
+  // Layout-Effekt, also bevor das Bild auf dem Schirm steht; `useFocusEffect` lief erst danach.
+  const focused = useIsFocused();
+  useLayoutEffect(() => {
+    if (!focused) return;
+    const dir = takeSlide();
+    if (!dir) {
+      x.setValue(0);
+      return;
+    }
+    x.setValue(dir * widthRef.current);
+    Animated.spring(x, { toValue: 0, useNativeDriver: false, ...motion.tabSwitch.spring }).start();
+  }, [focused, x]);
 
   const leave = useCallback<Leave>(
     (dir, go) => {
