@@ -35,7 +35,7 @@ drop policy if exists "Nachricht an Freund:in" on public.messages;
 create policy "Nachricht an Freund:in" on public.messages for insert to authenticated
   with check (
     sender_id = (select auth.uid())
-    and public.are_friends(sender_id, recipient_id)
+    and public.are_friends_own(sender_id, recipient_id)
     and (challenge_id is null or exists (select 1 from public.challenges c where c.id = challenge_id))
     and (attachment_path is null or split_part(attachment_path, '/', 1) = (select auth.uid())::text)
   );
