@@ -3,7 +3,10 @@ import { useEffect, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { useIsFocused } from 'expo-router';
 
-import { claimAside, claimDock, useAsideHost, useDockHost } from './DesktopNav';
+import { View } from 'react-native';
+
+import { claimAside, claimDock, useAsideHost, useDockHost, usePillAnchor, usePillHost } from './DesktopNav';
+import { space } from '../theme/tokens';
 
 /**
  * Inhalt für die rechte Spalte der Desktop-Fassung (Daria, 2026-11-28): Die Seite, die vorn ist, legt ihn dort ab.
@@ -30,4 +33,31 @@ export function DesktopDock({ children }: { children: ReactNode }) {
   });
   if (!host) return null;
   return (createPortal as (node: ReactNode, host: HTMLElement) => ReactNode)(children, host);
+}
+
+/** Wie weit die abgelegte Pille links aus der Kante der Hauptaktion ragt: genug, dass sie sichtbar „daliegt“ */
+const PILL_DROP_LEFT = space[16];
+/** Abstand der Pille über der Hauptaktion */
+const PILL_DROP_GAP = space[16];
+const PILL_HEIGHT = 48;
+
+/**
+ * Pille mit den Einstellungen der Seite, abgelegt über „Etwas posten“ in der Seitenleiste und leicht nach links versetzt
+ * (Maria, 2026-12-21: „so dass man merkt, dass es beweglich ist und da einfach ‚abgelegt‘ wurde“). Ohne Seitenleiste
+ * zeigt sie nichts; die Seite legt die Pille dann selbst ab.
+ */
+export function DesktopPill({ children }: { children: ReactNode }) {
+  const host = usePillHost();
+  const anchor = usePillAnchor();
+  const focused = useIsFocused();
+  if (!host || !anchor || !focused || !children) return null;
+  const place = { position: 'absolute' as const, left: anchor.left - PILL_DROP_LEFT, top: anchor.top - PILL_DROP_GAP - PILL_HEIGHT };
+  return (createPortal as (node: ReactNode, host: HTMLElement) => ReactNode)(<View style={place} pointerEvents="box-none">{children}</View>, host);
+}
+
+/** Gibt es die Ablage über der Hauptaktion? Sonst legt die Seite ihre Pille selbst ab. */
+export function useDesktopPillReady() {
+  const host = usePillHost();
+  const anchor = usePillAnchor();
+  return !!host && !!anchor;
 }

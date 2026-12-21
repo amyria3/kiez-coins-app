@@ -34,10 +34,14 @@ const PILL_BOTTOM = space[24] + space[4];
 /** Ab so vielen Punkten Bewegung ist es Ziehen statt Tippen; darunter zittert nur die Hand beim Klicken */
 const DRAG_SLOP = 4;
 
-export function FloatingPill({ icon, label, onPress, dock }: { icon: IconName; label: string; onPress: () => void; dock?: boolean }) {
+/**
+ * `dock`: `true` in der rechten Spalte (siehe oben), `'side'` abgelegt über der Hauptaktion der Seitenleiste
+ * (`DesktopPill`, Maria, 2026-12-21); dort bestimmt die Ablage die Lage.
+ */
+export function FloatingPill({ icon, label, onPress, dock }: { icon: IconName; label: string; onPress: () => void; dock?: boolean | 'side' }) {
   const pos = useRef(new Animated.ValueXY()).current;
   useEffect(() => {
-    if (!dock) return;
+    if (dock !== true) return;
     docked += 1;
     dockListeners.forEach((l) => l());
     return () => {
@@ -62,7 +66,7 @@ export function FloatingPill({ icon, label, onPress, dock }: { icon: IconName; l
   ).current;
   return (
     <Animated.View
-      style={[styles.wrap, dock && styles.dock, { transform: pos.getTranslateTransform() }]}
+      style={[styles.wrap, dock === true && styles.dock, dock === 'side' && styles.side, { transform: pos.getTranslateTransform() }]}
       {...pan.panHandlers}
       onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
     >
@@ -99,6 +103,8 @@ const styles = themed(() => StyleSheet.create({
   // Pille so breit wie ihr Inhalt (Maria Arkadieff, 2026-12-21: „muss Inhalt huggen“): `right` ausdrücklich `auto`.
   // `undefined` hebt das `right` aus `wrap` im Browser nicht auf, dann spannte sich die Pille von links bis rechts.
   dock: { right: 'auto', left: space[24], bottom: PILL_BOTTOM },
+  // Abgelegt in `DesktopPill`: Die Ablage bestimmt die Lage
+  side: { position: 'relative', right: 'auto', bottom: 'auto', alignSelf: 'flex-start' },
   grip: { height: '100%', justifyContent: 'center', paddingLeft: space[20], paddingRight: space[8], cursor: 'grab' } as object,
   body: { flexDirection: 'row', alignItems: 'center', gap: space[8], height: '100%', paddingRight: space[24] },
   label: { ...text.label, color: color.text.primary },

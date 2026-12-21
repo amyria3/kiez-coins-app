@@ -147,6 +147,35 @@ function setDockReady(next: boolean) {
   notifyDock();
 }
 
+/**
+ * Ablage der Pille mit den Einstellungen der Seite (Maria, 2026-12-21: „Als Ausgangsposition gern über ‚Etwas posten‘
+ * und leicht nach links versetzt, so dass man merkt, dass es beweglich ist und da einfach ‚abgelegt‘ wurde“). Die
+ * Seitenleiste meldet, wo ihre Hauptaktion steht; die Pille liegt in einer Ebene über dem ganzen Fenster, damit man sie
+ * überallhin ziehen kann, ohne dass die Leiste sie abschneidet.
+ */
+let pillHost: HTMLElement | null = null;
+let pillAnchor: { left: number; top: number } | null = null;
+const pillListeners = new Set<() => void>();
+const subscribePill = (l: () => void) => {
+  pillListeners.add(l);
+  return () => pillListeners.delete(l);
+};
+const notifyPill = () => pillListeners.forEach((l) => l());
+const setPillHost = (el: unknown) => {
+  const next = (el as HTMLElement | null) ?? null;
+  if (next === pillHost) return;
+  pillHost = next;
+  notifyPill();
+};
+export const usePillHost = () => useSyncExternalStore(subscribePill, () => pillHost, () => null);
+/** Linke obere Ecke der Hauptaktion unten in der Seitenleiste, gemessen an der Ebene der Pille */
+export const usePillAnchor = () => useSyncExternalStore(subscribePill, () => pillAnchor, () => null);
+function setPillAnchor(next: { left: number; top: number } | null) {
+  if (next === pillAnchor || (next && pillAnchor && next.left === pillAnchor.left && next.top === pillAnchor.top)) return;
+  pillAnchor = next;
+  notifyPill();
+}
+
 /** Höhe der Zellen: ohne Wahl unten höchstens die Hälfte, angeklickt die angeklickte 80 %, die andere den Rest */
 const DOCK_MAX = { none: '50%', bottom: '80%', top: '20%' } as const;
 /** Schmaler als das trennt der Text der Konversation fast jede Zeile (Maria, 2026-12-21: „Umbruch“) */
@@ -407,6 +436,7 @@ export function DesktopFrame({ children }: { children: ReactNode }) {
         ) : nav ? <View style={{ width: tail }} /> : null}
       </View>
     </View>
+      {nav && wideNav ? <View ref={setPillHost} pointerEvents="box-none" style={styles.pillLayer} /> : null}
     </View>
   );
 }
@@ -511,6 +541,32 @@ function Sidebar({ wide, grow = 0 }: { wide: boolean; grow?: number }) {
   const router = useRouter();
   const state = useSyncExternalStore(subscribe, read, read);
   const routineOn = useRoutineEnabled();
+  // Wo die Hauptaktion steht: Darüber legt die Seite ihre Pille ab (`DesktopPill`)
+  const anchorRef = useRef<View>(null);
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof ResizeObserver === 'undefined') return;
+    const el = anchorRef.current as unknown as HTMLElement | null;
+    if (!el || typeof el.getBoundingClientRect !== 'function') return;
+    const measure = () => {
+      const target = (el.firstElementChild as HTMLElement | null) ?? el;
+      const r = target.getBoundingClientRect();
+      const base = pillHost?.getBoundingClientRect();
+      setPillAnchor(r.height ? { left: Math.round(r.left - (base?.left ?? 0)), top: Math.round(r.top - (base?.top ?? 0)) } : null);
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    window.addEventListener('resize', measure);
+    // Das Raster gleitet beim Seitenwechsel mittig auf die neue Breite (`stageGrid`, `transition`): Die Leiste wandert
+    // dabei mit, ohne ihre Größe zu ändern. Nach jedem Gleiten neu messen.
+    document.addEventListener('transitionend', measure, true);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', measure);
+      document.removeEventListener('transitionend', measure, true);
+      setPillAnchor(null);
+    };
+  }, []);
   const unread = useUnreadMessages();
   const requests = useFriendRequests();
   // Ohne Meldung einer Seite, z. B. nach direktem Laden einer Unterseite, sagt die Adresse, welcher Bereich vorn ist.
@@ -645,6 +701,7 @@ function Sidebar({ wide, grow = 0 }: { wide: boolean; grow?: number }) {
       {/* Sektor 3, Handlung: „Posten“ steht für sich unten, getrennt vom Menü (Daria, 2026-11-28: „Wieso ist nicht
           eindeutig klar, wo das Menu anfängt?“) */}
       <View style={styles.spring} />
+      <View ref={anchorRef}>
       {/* Die Hauptfunktion des Bereichs steht immer hier, in derselben Form (Daria, 2026-11-29: „Neue Erinnerung und
           etwas Posten erscheinen abwechselnd sehen aber gleich aus“): in der Routine „Neue Erinnerung“, sonst „Etwas posten“ */}
       {routineOn && routineActive ? (
@@ -665,6 +722,7 @@ function Sidebar({ wide, grow = 0 }: { wide: boolean; grow?: number }) {
         // (Daria, 02.12.2026: „Etwas posten hier nicht anzeigen“)
         <NavItem wide={wide} filled icon="camera" label={t('Etwas posten')} accessibilityLabel={t('Challenge erstellen')} role={color.nav.create} selected={false} onPress={create} />
       )}
+      </View>
     </ScrollView>
   );
 }
@@ -929,6 +987,8 @@ const styles = themed(() => StyleSheet.create({
   brand: { height: ITEM, justifyContent: 'center', marginTop: space[8], marginBottom: GRID - space[4] - ITEM_ICON_INSET },
   brandWide: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start', gap: space[12] },
   spring: { flex: 1, minHeight: space[24] },
+  // Ebene der abgelegten Pille über dem ganzen Fenster; lässt Klicks daneben durch
+  pillLayer: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, zIndex: 30 },
   item: {
     flexDirection: 'row',
     alignItems: 'center',
