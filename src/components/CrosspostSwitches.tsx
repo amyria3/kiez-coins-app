@@ -44,17 +44,21 @@ const HOW_TO: Record<LivePlatform, string> = {
     '4. Hast Du die Befugnisse nachträglich geändert, das Zugangs-Token neu erzeugen.\n' +
     '5. Instanz und Zugangs-Token unten eintragen. Die Instanz ist der Teil Deiner Adresse nach dem zweiten @: Aus @kiezkatz@mastodon.social wird mastodon.social. Die Adresse steht auf Deinem Profil unter dem Namen.',
   instagram:
-    '1. In Instagram: Einstellungen › Kontotyp › auf Business- oder Creator-Konto umstellen.\n' +
-    '2. Auf developers.facebook.com eine App anlegen (Typ Business, Anwendungsfall Instagram-API mit Instagram-Login).\n' +
+    'Der Zugangs-Token hält 60 Tage. Danach erzeugst Du im App-Dashboard einen neuen und trägst ihn hier ein.\n' +
+    '1. In Instagram in den Einstellungen zu einem professionellen Konto wechseln (Business oder Creator).\n' +
+    '2. Auf developers.facebook.com als Entwickler:in registrieren (Meta schickt dafür einen Code per SMS) und eine App anlegen (Typ Business, Anwendungsfall Instagram-API mit Instagram-Login).\n' +
     '3. In der App unter Rollen Dein Instagram-Konto als Tester eintragen und die Einladung in Instagram annehmen.\n' +
-    '4. Im App-Dashboard einen Zugangs-Token erzeugen, mit dem Recht instagram_business_content_publish, und unten eintragen.\n' +
+    '4. Im App-Dashboard unter Instagram › API-Einrichtung mit Instagram-Login neben Deinem Konto einen Zugangs-Token erzeugen, mit dem Recht instagram_business_content_publish, und unten eintragen.\n' +
     'Instagram nimmt nur Posts mit Foto. Der Link steht als Text in der Bildunterschrift.',
   facebook:
     'Facebook erlaubt das Weiterposten nur auf eine Seite, nicht auf Dein privates Profil.\n' +
+    'Am Ende steht ein Seiten-Zugangs-Token, der nicht abläuft. Änderst Du Dein Facebook-Passwort oder verlierst Du die Rolle auf der Seite, wird er ungültig. Dann gehst Du die Schritte 4 bis 6 noch einmal durch.\n' +
     '1. Eine Facebook-Seite anlegen oder eine vorhandene nutzen (Facebook › Seiten › Neue Seite).\n' +
-    '2. Auf developers.facebook.com eine App anlegen (Typ Business).\n' +
-    '3. Im Graph API Explorer diese App wählen, bei „Benutzer oder Seite“ Deine Seite auswählen und die Rechte pages_manage_posts und pages_read_engagement anhaken.\n' +
-    '4. „Generate Access Token“ antippen, bestätigen und den Seiten-Zugangs-Token unten eintragen.\n' +
+    '2. Auf developers.facebook.com mit Deinem Facebook-Konto als Entwickler:in registrieren. Meta schickt dafür einen Code per SMS an Deine Handynummer.\n' +
+    '3. Eine App anlegen mit dem Anwendungsfall „Alles auf deiner Seite verwalten“. Beim Anwendungsfall auf „Anpassen“ tippen und die Rechte pages_manage_posts und pages_read_engagement hinzufügen.\n' +
+    '4. Den Graph API Explorer öffnen: developers.facebook.com/tools/explorer. Oben Deine App wählen, bei „User or Page“ den User Token lassen, unter Permissions die beiden Rechte hinzufügen und „Generate Access Token“ tippen. Im Fenster meldest Du Dich mit Deinem persönlichen Profil an, wählst Deine Seite und bestätigst. Dieser Token hält nur eine Stunde.\n' +
+    '5. Den Token im Access Token Debugger verlängern: developers.facebook.com/tools/debug/accesstoken. Token einfügen, „Debug“ und unten „Extend Access Token“ tippen. Der neue Token hält 60 Tage.\n' +
+    '6. Zurück im Graph API Explorer den verlängerten Token oben ins Feld „Access Token“ einfügen und die Abfrage me/accounts senden. Bei Deiner Seite steht unter access_token der Seiten-Zugangs-Token. Den unten eintragen.\n' +
     'Mit Foto erscheint der Post als Foto, ohne Foto als Text mit Link.',
   linkedin:
     'KiezCoins postet auf Dein persönliches LinkedIn-Profil, nicht auf eine Unternehmensseite.\n' +
@@ -76,9 +80,9 @@ const INTRO: Record<LivePlatform, string> = {
   bluesky: 'Das Verbinden hat 3 Schritte. Du brauchst dafür Dein BlueSky-Konto. Möchtest Du jetzt loslegen?',
   mastodon: 'Das Verbinden hat 5 Schritte. Du brauchst dafür Dein Mastodon-Konto. Möchtest Du jetzt loslegen?',
   instagram:
-    'Das Verbinden hat 4 Schritte. Du brauchst dafür Dein Instagram-Konto und ein Konto bei Meta for Developers. Möchtest Du jetzt loslegen?',
+    'Das Verbinden hat 4 Schritte. Du brauchst dafür Dein Instagram-Konto, Deine Handynummer und am besten einen Computer. Möchtest Du jetzt loslegen?',
   facebook:
-    'Das Verbinden hat 4 Schritte. Du brauchst dafür Dein Facebook-Konto und ein Konto bei Meta for Developers. Möchtest Du jetzt loslegen?',
+    'Das Verbinden hat 6 Schritte und dauert etwa 15 Minuten. Du brauchst dafür Dein Facebook-Konto, Deine Handynummer und am besten einen Computer. Möchtest Du jetzt loslegen?',
   linkedin: 'Das Verbinden hat 2 Schritte. Du brauchst dafür Dein LinkedIn-Konto. Möchtest Du jetzt loslegen?',
   telegram: 'Das Verbinden hat 2 Schritte. Du brauchst dafür Telegram auf diesem Gerät oder am Computer. Möchtest Du jetzt loslegen?',
 };
