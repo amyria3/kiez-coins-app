@@ -1558,6 +1558,7 @@
   "Privat: nur für Dich. Kiez: für alle im Umkreis von 5 km. Überall: für alle, die KiezCoins nutzen.": "Лично: только для тебя. Район: для всех в радиусе 5 км. Везде: для всех, кто пользуется KiezCoins.",
   "Profil ansehen": "Посмотреть профиль",
   "Profil bearbeiten": "Редактировать профиль",
+  "Profil wechseln": "Сменить профиль",
   "Programme sammeln Mail-Adressen von öffentlichen Seiten: mehr Spam und gefälschte Mails, die Dich mit Namen ansprechen.": "Программы собирают адреса электронной почты с общедоступных сайтов: это приводит к росту количества спама и поддельных писем, в которых тебя обращаются по имени.",
   "Programme sammeln Telefonnummern: Werbeanrufe, Betrugsanrufe und Nachrichten von Unbekannten.": "Программы собирают номера телефонов: рекламные звонки, мошеннические звонки и сообщения от неизвестных.",
   "Protokoll nicht geladen: {error}": "Протокол не загружен: {error}",
@@ -2333,6 +2334,5 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "«{title}» исчезнет из витрины и у всех, кто его сохранил.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "«{want}» исчезает из списка и считается отменённым.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "«{want}» исчезает из списка. В календаре он остаётся отмеченным как выполненное.",
-  "• Liste": "• Список",
-  "Profil wechseln": "Сменить профиль"
+  "• Liste": "• Список"
 }

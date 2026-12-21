@@ -1547,6 +1547,7 @@
   "Privat: nur für Dich. Kiez: für alle im Umkreis von 5 km. Überall: für alle, die KiezCoins nutzen.": "خاص: لك وحدك. الحي: لجميع من في نطاق 5 كيلومترات. في كل مكان: لجميع من يستخدمون KiezCoins.",
   "Profil ansehen": "عرض الملف الشخصي",
   "Profil bearbeiten": "تعديل الملف الشخصي",
+  "Profil wechseln": "تبديل الملف الشخصي",
   "Programme sammeln Mail-Adressen von öffentlichen Seiten: mehr Spam und gefälschte Mails, die Dich mit Namen ansprechen.": "تقوم البرامج بجمع عناوين البريد الإلكتروني من المواقع العامة: مما يؤدي إلى زيادة الرسائل غير المرغوب فيها والرسائل المزيفة التي تخاطبك باسمك.",
   "Programme sammeln Telefonnummern: Werbeanrufe, Betrugsanrufe und Nachrichten von Unbekannten.": "برامج تجمع أرقام الهواتف: المكالمات الإعلانية، والمكالمات الاحتيالية، والرسائل من مجهولين.",
   "Protokoll nicht geladen: {error}": "لم يتم تحميل البروتوكول: {error}",
@@ -2317,6 +2318,5 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "\"{title}\" يختفي من نافذة العرض ومن أجهزة جميع من قاموا بحفظه.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "يختفي «{want}» من القائمة ويُعتبر ملغىً.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "يختفي «{want}» من القائمة. ويظل في التقويم مُعلَّمًا على أنه تم إنجازه.",
-  "• Liste": "• قائمة",
-  "Profil wechseln": "تبديل الملف الشخصي"
+  "• Liste": "• قائمة"
 }
