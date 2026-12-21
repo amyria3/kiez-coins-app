@@ -227,7 +227,9 @@ export default function Account() {
   const memberRows = groupsShown && !desktop && joined.length > 0;
 
   // Kurzfassung am Handy nur mit genau einem weiteren Konto und genug Breite neben „Profil bearbeiten“
-  const short = !desktop && otherAccounts.length === 1 && topWidth >= SHORT_MIN_WIDTH;
+  // Am Desktop zuerst die lange Fassung neben dem Namen; passt sie nicht daneben (schmale Mitte), ebenfalls die kurze,
+  // statt sie unter den Kopf zu brechen. Ändert sich die Breite, wird die lange Fassung neu versucht.
+  const short = otherAccounts.length === 1 && topWidth >= SHORT_MIN_WIDTH && (!desktop || switchesWrapped);
   /** Eine Zeile zum Wechseln: lang „Zu {name} wechseln ›“, kurz „Profil wechseln ›“ */
   const switchRow = (a: (typeof otherAccounts)[number], compact: boolean) => {
     const name = a.name || t('Weiteres Konto');
@@ -287,7 +289,16 @@ export default function Account() {
           wechselt ohne Passwort (Daria, 2026-11-30). Kein eigener Abschnitt mehr (Maria, 20.12.2026: „Unübersichtlich.
           Rechts könnte stehen ‚Switch to Cat The Cäptn >‘. Das sollte aber nicht das erste sein, das geht der Intention
           des Nutzers zuwider“). Der Wechsel nennt sein Ziel. Wo der Platz fehlt (Handy), bricht er unter den Kopf. */}
-      <View style={styles.top} onLayout={(e) => setTopWidth(e.nativeEvent.layout.width)}>
+      <View
+        style={styles.top}
+        onLayout={(e) => {
+          const w = e.nativeEvent.layout.width;
+          if (Math.abs(w - topWidth) > 1) {
+            setTopWidth(w);
+            setSwitchesWrapped(false);
+          }
+        }}
+      >
         <View style={styles.topProfile}>
           <ProfileHeader
             user={me}

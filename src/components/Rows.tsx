@@ -224,7 +224,12 @@ export function ProfileHeader({ user, name, details, onPress }: ProfileHeaderPro
         <Text style={styles.headerDetails} numberOfLines={1}>
           {details.join(' · ')}
         </Text>
-        <Text style={styles.headerEdit}>{t('Profil bearbeiten')}</Text>
+        {/* Stift nach dem Wort, wie das Icon in Knöpfen (Maria, 21.12.2026: „Stift daneben?“). Die Zeile behält die Höhe
+            der Schrift, damit `profileNameLine` stimmt. */}
+        <View style={styles.headerEditRow}>
+          <Text style={styles.headerEdit}>{t('Profil bearbeiten')}</Text>
+          <Icon name="pencil" size={HEADER_PENCIL} color={color.accent.functional} />
+        </View>
       </View>
       {/* Kein Pfeil: „Profil bearbeiten“ sagt schon, wohin die Zeile führt (Daria, 2026-11-28: „Redundanter Pfeil“) */}
     </Pressable>
@@ -245,6 +250,8 @@ export function profileNameLine(): { top: number; height: number; editTop: numbe
   return { top, height: name, editTop: top + texts - editHeight, editHeight };
 }
 const PROFILE_AVATAR = 80;
+/** Stift hinter „Profil bearbeiten“: so groß wie die Schrift (13 bis 14 pt) */
+const HEADER_PENCIL = 14;
 
 /** Gruppe von `NavGroupRow`s auf der Kontoseite: Zeilen ohne Kasten, jede schließt mit einer feinen Linie */
 export function NavGroup({ children }: { children: ReactNode }) {
@@ -332,7 +339,8 @@ const styles = themed(() => StyleSheet.create({
   headerTexts: { flex: 1, gap: space[4] },
   headerName: { ...text.profileName, color: color.icon.large },
   headerDetails: { ...text.bodySm, color: color.text.secondary },
-  headerEdit: { ...text.labelSm, color: color.accent.functional, marginTop: space[2] },
+  headerEditRow: { flexDirection: 'row', alignItems: 'center', gap: space[4], marginTop: space[2], height: text.labelSm.lineHeight },
+  headerEdit: { ...text.labelSm, color: color.accent.functional },
   pressed: { opacity: 0.8 },
   muted: { opacity: 0.45 },
   texts: { flex: 1, gap: space[2] },
