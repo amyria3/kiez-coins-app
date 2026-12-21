@@ -95,6 +95,7 @@ export default withShowcaseRoute(EditShowcase);
 
 function EditShowcase() {
   useLook();
+  const { desktop } = useDesktop();
   // `feld`: aus dem Menü an einem Teil des Schaufensters, die Seite springt zu diesem Feld (Daria, 01.12.2026)
   const { bereich, feld } = useLocalSearchParams<{ bereich?: string; feld?: string }>();
   // Id auch unter `/schaufenster/<kurzname>` (components/showcase/ShowcaseRoute.tsx)
@@ -272,7 +273,6 @@ function EditShowcase() {
   const emailOk = !form.email.trim() || EMAIL_PATTERN.test(form.email.trim());
   const phoneOk = !form.phone.trim() || PHONE_PATTERN.test(form.phone.trim());
   const bgOk = !bgColor.trim() || HEX.test(bgColor.trim());
-  const { desktop } = useDesktop();
   const setLink = (i: number) => (value: string) => setLinks((all) => all.map((l, j) => (j === i ? value : l)));
   // Link von Stelle `from` nach `to` schieben (Griff mit drei Strichen, Daria, 2026-12-01). Die Wahl „Für alle
   // sichtbar, auch im Web“ und der Schlüssel der Zeile wandern mit.
