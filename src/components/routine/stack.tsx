@@ -34,9 +34,14 @@ const ROW_PAD = 14 + 16;
 const ROOMY_GAP = space[16];
 /** Wie weit der Bogen zur Seite ausschlägt */
 const ARC = 12;
-/** Ab hier löst seitliches Wischen aus (oder schnell genug) */
-const SWIPE_AT = 70;
-const SWIPE_SPEED = 0.5;
+/**
+ * Ab hier löst seitliches Wischen aus (oder schnell genug). Maria, 2026-12-21: „wischen einfacher machen“. Vorher
+ * 70 pt oder 0,5 pt/ms, auf der großen Karte ein weiter Weg. Jetzt reicht ein kurzer Wisch (iOS-Fotos: ca. 40 pt).
+ */
+const SWIPE_AT = 44;
+const SWIPE_SPEED = 0.3;
+/** Ab so viel Bewegung gehört die Geste dem Stapel (vorher 10) */
+const SWIPE_SLOP = 6;
 /** Wie weit man nach unten zieht, bis der Stapel ganz offen ist */
 const FAN_PULL = 220;
 /** Federn: leicht nachschwingend, nicht wabbelig */
@@ -390,8 +395,8 @@ export function DayStack({
   actions.current = { sendBack, pullFront, setOpen, place };
   const decide = (g: PanResponderGestureState) => {
     if (lifted.current || openRef.current > 0.5 || orderRef.current.length < 2) return false;
-    if (Math.abs(g.dx) > 10 && Math.abs(g.dx) > Math.abs(g.dy)) mode.current = 'side';
-    else if (g.dy > 10 && g.dy >= Math.abs(g.dx)) mode.current = 'down';
+    if (Math.abs(g.dx) > SWIPE_SLOP && Math.abs(g.dx) > Math.abs(g.dy)) mode.current = 'side';
+    else if (g.dy > SWIPE_SLOP && g.dy >= Math.abs(g.dx)) mode.current = 'down';
     else return false;
     return true;
   };
