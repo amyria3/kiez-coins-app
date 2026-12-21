@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View, type StyleProp, type TextStyle } from 'react-native';
 
 import { TextField } from './Form';
+import type { SaveState } from './SaveMark';
 import { Text } from './T';
 import { parseRich, toggleBullets, wrapSelection, type Inline } from '../data/richText';
 import { t } from '../data/texts';
@@ -55,14 +56,34 @@ export function RichText({ value, style }: { value: string; style?: StyleProp<Te
  * Eingabe für formatierbaren Text: Feld mit Knöpfen „Fett“, „Kursiv“ und „Liste“ darüber.
  * Die Knöpfe setzen die Zeichen um die Auswahl; man kann sie auch selbst tippen.
  */
-export function RichTextField({ label, value, onChange, maxLength, helperText }: { label: string; value: string; onChange: (v: string) => void; maxLength?: number; helperText?: string }) {
+export function RichTextField({
+  label,
+  value,
+  onChange,
+  maxLength,
+  helperText,
+  onBlur,
+  saveState,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  maxLength?: number;
+  helperText?: string;
+  /** Live speichern: beim Verlassen des Felds und nach jedem Formatknopf (2026-12-21) */
+  onBlur?: () => void;
+  saveState?: SaveState;
+}) {
   const [sel, setSel] = useState({ start: value.length, end: value.length });
   const tool = (name: string, run: () => string) => (
     <Pressable
       key={name}
       accessibilityRole="button"
       accessibilityLabel={t(name)}
-      onPress={() => onChange(run())}
+      onPress={() => {
+        onChange(run());
+        onBlur?.();
+      }}
       style={({ pressed }) => [styles.tool, pressed && styles.pressed]}
     >
       <Text style={[styles.toolText, name === 'Fett' && styles.bold, name === 'Kursiv' && styles.italic]}>{name === 'Liste' ? '• Liste' : name}</Text>
@@ -77,6 +98,8 @@ export function RichTextField({ label, value, onChange, maxLength, helperText }:
         onChangeText={onChange}
         maxLength={maxLength}
         helperText={helperText}
+        onBlur={onBlur}
+        saveState={saveState}
         onSelectionChange={(e) => setSel(e.nativeEvent.selection)}
       />
       {/* Knöpfe unter dem Feld, zu dem sie gehören; über dem Feld wirkten sie wie ein Teil des Felds davor.

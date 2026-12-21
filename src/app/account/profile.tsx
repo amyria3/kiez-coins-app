@@ -45,20 +45,23 @@ export default function PersonalDetails() {
     if (!live) return;
     loadProfileExtras(session.user.id).then(setExtras);
   }, [live, session]);
+  // Gibt zurück, ob gespeichert ist: Dann zeigt die Zeile „Gespeichert ✓“ (Live speichern, 2026-12-21)
   const saveExtra = async (patch: Partial<ProfileExtras>) => {
-    if (!extras) return;
+    if (!extras) return false;
     const next = { ...extras, ...patch, ...(patch.website !== undefined ? { website: normalizeWebsite(patch.website) } : {}) };
     if (next.website && !/^https?:\/\/[^\s]+\.[^\s]+$/i.test(next.website)) {
       Alert.alert('Webseite nicht gespeichert', 'Das sieht nicht nach einer Webadresse aus, z. B. kiezcoins.de.');
-      return;
+      return false;
     }
     setExtras(next);
-    if (!live) return;
+    if (!live) return true;
     try {
       await saveProfileExtras(session.user.id, patch);
+      return true;
     } catch (error) {
       setExtras(extras);
       Alert.alert('Nicht gespeichert', errorText(error));
+      return false;
     }
   };
 
@@ -97,10 +100,11 @@ export default function PersonalDetails() {
       const failure = await saveHandle(session.user.id, handle);
       if (failure) {
         Alert.alert('Deckname nicht geändert', failure);
-        return;
+        return false;
       }
     }
     dispatch({ type: 'updateProfile', patch: { handle: handle.trim() } });
+    return true;
   };
 
 

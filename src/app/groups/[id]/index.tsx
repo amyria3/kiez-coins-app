@@ -6,7 +6,8 @@ import { Avatar } from '../../../components/AuthorRow';
 import { Button } from '../../../components/Button';
 import { FieldGroup, Notice, SettingsSections } from '../../../components/Content';
 import { SwitchRow, TextField } from '../../../components/Form';
-import { useCallback, useState } from 'react';
+import { useSaveMarks } from '../../../components/SaveMark';
+import { useCallback, useRef, useState } from 'react';
 import { InviteFan } from '../../../components/InviteFan';
 import { GroupFromOutside, GroupLevelSection } from '../../../components/groups/GroupLevel';
 import { SubScreen } from '../../../components/Screen';
@@ -51,11 +52,14 @@ export default function GroupDetail() {
   const userOf = (userId: string): User =>
     users.find((u) => u.id === userId) ?? { id: userId, name: 'Unbekannt', firstName: 'Unbekannt' };
 
+  // Gibt zurück, ob es geklappt hat (für „Gespeichert ✓“ am Motto)
   const run = async (action: () => Promise<void>, failTitle: string) => {
     try {
       await action();
+      return true;
     } catch (error) {
       Alert.alert(failTitle, (error as Error).message);
+      return false;
     }
   };
 
@@ -331,9 +335,15 @@ function GroupCardSwitch({ groupId }: { groupId: string }) {
   );
 }
 
-/** Motto unter dem Namen im Gruppen-Kopf (Daria, 2026-11-17); speichert beim Verlassen des Felds */
-function MottoField({ value, onSave }: { value: string; onSave: (motto: string) => void }) {
+/**
+ * Motto unter dem Namen im Gruppen-Kopf (Daria, 2026-11-17); speichert beim Verlassen des Felds und zeigt dann
+ * „Gespeichert ✓“ (Live speichern, Maria Arkadieff, 2026-12-21)
+ */
+function MottoField({ value, onSave }: { value: string; onSave: (motto: string) => Promise<boolean> }) {
   const [motto, setMotto] = useState(value);
+  // Zuletzt gespeichert: Verlassen ohne Änderung schreibt nichts, auch bevor die Gruppe neu geladen ist
+  const saved = useRef(value);
+  const saves = useSaveMarks();
   return (
     <TextField
       label="Motto"
@@ -343,8 +353,17 @@ function MottoField({ value, onSave }: { value: string; onSave: (motto: string) 
       onChangeText={setMotto}
       maxLength={80}
       returnKeyType="done"
+      saveState={saves.mark('motto')}
       onBlur={() => {
-        if (motto.trim() !== value) onSave(motto);
+        const next = motto.trim();
+        if (next === saved.current.trim()) return;
+        saves.track(
+          'motto',
+          onSave(motto).then((ok) => {
+            if (ok) saved.current = next;
+            return ok;
+          }),
+        );
       }}
     />
   );

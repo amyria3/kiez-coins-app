@@ -20,6 +20,7 @@ import { IconButton } from './IconButton';
 import { t } from '../data/texts';
 import { appLook } from '../theme/look';
 import { DropRing, useImageDrop } from './ImageDrop';
+import { SaveMark, type SaveState } from './SaveMark';
 import { usePhotoCrop } from './PhotoCropper';
 import { FEED_POST_MAX_WIDTH } from '../theme/layout';
 
@@ -58,6 +59,8 @@ type TextFieldProps = Omit<TextInputProps, 'style'> & {
    * Punkten (Maria, 20.12.2026: „Bitte auch Sichtbarkeit einschalten können“, Zugangs-Token beim Weiterposten).
    */
   revealable?: boolean;
+  /** Live speichern: „Gespeichert ✓“ rechts neben der Beschriftung (`useSaveMarks`, Maria Arkadieff, 2026-12-21) */
+  saveState?: SaveState;
 };
 
 /**
@@ -95,6 +98,7 @@ export function TextField({
   inputRef: outerInputRef,
   inside: insideProp,
   revealable,
+  saveState,
   ...inputProps
 }: TextFieldProps) {
   const [focused, setFocused] = useState(false);
@@ -232,6 +236,11 @@ export function TextField({
         {label}
         {required ? <RequiredMark /> : null}
       </Text>
+      {saveState ? (
+        <View style={styles.saveMark} pointerEvents="none">
+          <SaveMark state={saveState} />
+        </View>
+      ) : null}
       {/* Ohne `inside` bleibt die Eingabe ohne Hülle, damit `fill` und die Breiten wie bisher wirken */}
       {inside ? (
         <View>
@@ -1165,6 +1174,8 @@ const styles = themed(() => StyleSheet.create({
   // Label nah am Feld (Daria, 2026-11-23: Abstand zentral leicht verringern)
   field: { gap: space[2] },
   fieldLabel: { ...text.caption, color: color.text.secondary },
+  // Neben der Beschriftung, ohne die Zeile zu verschieben
+  saveMark: { position: 'absolute', top: 0, right: 0 },
   input: {
     ...text.body,
     color: color.text.primary,
