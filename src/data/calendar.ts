@@ -59,11 +59,11 @@ export async function setFeedExported(on: boolean): Promise<boolean> {
 // ---------- Import über Link ----------
 
 export async function loadLinkedCalendars(): Promise<LinkedCalendar[] | null> {
-  const query = (columns: string) => supabase.from('routine_calendars').select(columns).order('created_at');
-  let { data, error } = await query('id, name, url, shown, notify');
+  const withNotify = await supabase.from('routine_calendars').select('id, name, url, shown, notify').order('created_at');
+  if (!withNotify.error && withNotify.data) return withNotify.data as LinkedCalendar[];
   // Ohne die Spalte notify die Kalender trotzdem zeigen
-  if (error) ({ data, error } = await query('id, name, url, shown'));
-  return error || !data ? null : (data as unknown as LinkedCalendar[]);
+  const { data, error } = await supabase.from('routine_calendars').select('id, name, url, shown').order('created_at');
+  return error || !data ? null : (data as LinkedCalendar[]);
 }
 
 /** iCal-Adresse so, wie sie gespeichert wird: `webcal://` wird zu `https://` */
