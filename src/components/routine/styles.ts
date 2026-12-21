@@ -2,7 +2,7 @@ import { StyleSheet } from 'react-native';
 
 import { appLook } from '../../theme/look';
 import { themed, color, emphasis, font, radius, space, stroke, text, withAlpha, groundStyle, shapes } from '../../theme/tokens';
-import { CARD_MIN_HEIGHT, LEGEND_DAY } from './constants';
+import { LEGEND_DAY } from './constants';
 
 export const styles = themed(() => StyleSheet.create({
   calEnded: { ...text.bodySm, color: color.text.secondary, textAlign: 'right' },
@@ -39,19 +39,17 @@ export const styles = themed(() => StyleSheet.create({
       : null),
   },
   // Wächst mit der Mindesthöhe der Karte; die Knöpfe stehen unten (`actions` mit marginTop auto), Zeit, Titel und Ort oben
-  cardBody: { gap: space[6], flexGrow: 1 },
+  cardBody: { gap: space[8], flexGrow: 1 },
   // Entwurf Desktop (Daria, 2026-11-30: „So viel Platz!“): mehr Innenraum und ein größerer Titel, die Karte steht ruhiger.
   // Seit 2026-12-21 auch am Handy, mit Mindesthöhe (Maria: „Größere Karten wären auf jeden Fall wichtig“): Die Karte ist
   // die Fläche zum Wischen und Ziehen, die Knöpfe stehen unten, der Titel oben.
-  cardRoomy: { padding: space[20], gap: space[8] },
-  // 2026-12-21: Mindesthöhe nur für die vordere Karte. Hintere werden im Stapel auf die Höhe der vorderen gekappt, eine Mindesthöhe hebelte das aus
-  cardTall: { minHeight: CARD_MIN_HEIGHT },
+  cardRoomy: { padding: space[24], gap: space[12] },
   titleRoomy: { fontSize: 24, lineHeight: 30, letterSpacing: -0.3 },
   // Nur der Inhalt, die Kartenfarbe bleibt (Daria, 2026-11-28: „Gelb sollte gleich bleiben“)
   cardHumble: { opacity: emphasis.humble },
   // Aufgeklappt unten nach den Knöpfen etwas mehr Luft (Daria, 2026-11-28: „mehr Gap … das beim Antippen“)
-  cardOpen: { paddingBottom: 22 },
-  cardRest: { gap: space[6], flexGrow: 1 },
+  cardOpen: { paddingBottom: space[32] },
+  cardRest: { gap: space[8], flexGrow: 1 },
   head: { gap: space[2] },
   meta: {
     ...text.labelSm,
@@ -102,7 +100,8 @@ export const styles = themed(() => StyleSheet.create({
     alignItems: 'center',
     gap: space[8],
     marginTop: 'auto',
-    paddingTop: space[4],
+    // Maria, 2026-12-21, 12:06 („diese Karte speziell“): Bei voller Karte klebten die Knöpfe am Ort, jetzt Luft davor
+    paddingTop: space[16],
   },
   more: { marginLeft: 'auto' },
   // Im Browser markiert Ziehen mit der Maus sonst den Text, und die Karte bleibt stehen
