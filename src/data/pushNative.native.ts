@@ -17,9 +17,9 @@ Notifications.setNotificationHandler({
 });
 
 /**
- * Erinnerungen und Termine miauen (Maria, 2026-12-21: „Ich möchte auch, dass sie miauen“). Der Laut ist Darias
- * Aufnahme `kater-erinnerung.m4a`, als WAV und 10 dB lauter, denn als Mitteilung muss er neben anderen Tönen
- * bestehen. Die Datei liegt über das Plugin `expo-notifications` (app.json, `sounds`) im App-Bündel, also erst ab
+ * Erinnerungen und Termine miauen (Maria, 2026-12-21: „Ich möchte auch, dass sie miauen“). Der Laut ist die
+ * Erinnerung des Katers („Miau – mrrp“) aus Darias Aufnahmen, laut, denn als Mitteilung muss er neben anderen Tönen
+ * bestehen, und mit 0,75 s Stille davor: erst die Mitteilung, dann der Kater (scripts/katerlaute.py). Die Datei liegt über das Plugin `expo-notifications` (app.json, `sounds`) im App-Bündel, also erst ab
  * dem nächsten Store-Build. Die Edge Function `push` nennt Ton und Kanal für die Art `reminders`.
  * - iPhone: `sound` in der Nachricht. Kennt die App die Datei nicht (älterer Build), spielt iOS den Standardton.
  * - Android: Der Ton gehört zum Kanal und lässt sich danach nicht mehr ändern, darum ein eigener Kanal. Die Person

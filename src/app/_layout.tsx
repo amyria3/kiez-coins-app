@@ -4,7 +4,7 @@ import { Appearance, AppState, Platform } from 'react-native';
 import { useFonts } from 'expo-font';
 import { SplashScreen, Stack, useGlobalSearchParams, usePathname, useRouter, type Href } from 'expo-router';
 import { trackPath } from '../lib/backLabel';
-import { playKaterSound } from '../lib/katerSound';
+import { NOTICE_DELAY_MS, playKaterSound } from '../lib/katerSound';
 import { katerSoundsNow } from '../data/features';
 import { onPushOpen, onReminderPush } from '../data/pushNative';
 import { StatusBar } from 'expo-status-bar';
@@ -206,7 +206,7 @@ function RootStack() {
   useEffect(
     () =>
       onReminderPush(() => {
-        if (katerSoundsNow().reminders) void playKaterSound('erinnerung');
+        if (katerSoundsNow().reminders) playKaterSound('erinnerung', NOTICE_DELAY_MS);
       }),
     [],
   );

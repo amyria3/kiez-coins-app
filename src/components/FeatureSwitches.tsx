@@ -55,7 +55,7 @@ const POST_SWITCHES: { feed: PostFeed; label: string }[] = [
 ];
 /** Katerlaute (Daria, 2026-11-30): bei Erinnerungen an, beim Hallo-Sagen aus */
 const KATER_SOUND_SWITCHES: { key: keyof KaterSounds; label: string; hint: string }[] = [
-  { key: 'reminders', label: 'Bei Erinnerungen', hint: 'Der Kater miaut, wenn er Dich im Feed erinnert, und knurrt, wenn es eilt.' },
+  { key: 'reminders', label: 'Bei Erinnerungen', hint: 'Der Kater miaut, wenn er Dich im Feed erinnert, knurrt, wenn es eilt, und trillert, wenn Du alles für heute geschafft hast.' },
   { key: 'hello', label: 'Beim Hallo-Sagen', hint: 'Der Kater gurrt, wenn Du ihn antippst oder Hallo sagst.' },
 ];
 
