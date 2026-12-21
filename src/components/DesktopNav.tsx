@@ -909,6 +909,8 @@ const COLUMN_AIR = DESKTOP_COLUMN_AIR;
 const SIDE_AIR = DESKTOP_SIDE_AIR;
 /** Abstand von der Trennlinie bis zum Text der rechten Spalte */
 export const ASIDE_PAD = GRID - PAGE_GUTTER_DESK + SIDE_AIR;
+/** So weit darf Inhalt der rechten Spalte über ihre Kante ragen (schräge Knöpfe, Schatten), kleiner als der Rand außen */
+const ASIDE_BLEED = space[16];
 /** Innenabstand der Einträge (`itemWide`, `itemHug`): Ihr Rahmen reicht so weit über Icon und Text hinaus */
 const ITEM_PAD = space[8];
 // Rechts in der Leiste 24 bis zur Trennlinie, plus der unsichtbare Rahmen der Einträge als optischer Ausgleich
@@ -960,6 +962,11 @@ const styles = themed(() => StyleSheet.create({
     // Nur senkrecht: Mit `overflowY` allein macht der Browser auch waagerecht `auto`, und Kästen, die ein paar Pixel über
     // die Kante ragen, ließen die Zelle seitlich scrollen (Maria, 2026-12-21: „horizontale Scrollbarkeit … unnütz“)
     ...(Platform.OS === 'web' ? ({ overflowY: 'auto', overflowX: 'hidden' } as object) : null),
+    // Eine Rollfläche schneidet auch waagerecht ab. Damit schräge Knöpfe („Neu anfangen“) und Schatten ganz zu sehen
+    // sind, reicht die Fläche rechts um `ASIDE_BLEED` in den Rand hinein, der Inhalt behält seine Breite (Maria,
+    // 2026-12-21: „Bitte keine overflow-hidden“)
+    paddingRight: ASIDE_BLEED,
+    marginRight: -ASIDE_BLEED,
   },
   // Obere Zelle außen: füllt, was die untere übrig lässt. Ohne Inhalt (nur eine Konversation) bleibt sie als Platz stehen.
   asideTopEmpty: { flexGrow: 1, flexShrink: 1, minHeight: 0 },

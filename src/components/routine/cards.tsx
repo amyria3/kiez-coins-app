@@ -634,7 +634,9 @@ function TaskDetail({ r }: { r: Reminder }) {
   return (
     <View style={styles.detail}>
       <View style={styles.detailKater}>
-        <KaterCircle size={40} />
+        <View style={styles.detailKaterAvatar}>
+          <KaterCircle size={40} />
+        </View>
         <Text style={styles.detailKaterText}>{katerLine(r)}</Text>
       </View>
       {days.length ? (
