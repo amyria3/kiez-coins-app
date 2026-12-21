@@ -1023,8 +1023,6 @@ const styles = themed(() => StyleSheet.create({
   sectionLabel: { ...text.displaySm, color: color.text.primary, marginTop: space[16] },
   sectionLine: { borderTopWidth: 1, borderTopColor: color.line.section, paddingTop: space[24], marginTop: space[8] },
   sectionBlock: {},
-  collapseHead: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: space[12] },
-  collapseIcon: { paddingBottom: space[2] },
   arrowDown: { transform: [{ rotate: '90deg' }] },
   arrowUp: { transform: [{ rotate: '-90deg' }] },
   groupToggle: { flexDirection: 'row', alignItems: 'center', gap: space[12] },

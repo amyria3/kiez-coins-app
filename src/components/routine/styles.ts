@@ -3,6 +3,7 @@ import { StyleSheet } from 'react-native';
 import { appLook } from '../../theme/look';
 import { themed, color, emphasis, font, radius, space, stroke, text, withAlpha, groundStyle, shapes } from '../../theme/tokens';
 import { LEGEND_DAY } from './constants';
+import { baselineBottom } from '../../theme/fontMetrics';
 
 export const styles = themed(() => StyleSheet.create({
   calEnded: { ...text.bodySm, color: color.text.secondary, textAlign: 'right' },
@@ -86,6 +87,8 @@ export const styles = themed(() => StyleSheet.create({
   detail: { gap: space[16], marginTop: space[12], marginBottom: space[8] },
   detailWeek: { gap: space[8] },
   detailKater: { flexDirection: 'row', alignItems: 'flex-end', gap: space[8] },
+  // Kater steht auf der Grundlinie der letzten Zeile, nicht auf der Unterlänge (Maria, 2026-12-21: „immer die base“)
+  detailKaterAvatar: { marginBottom: baselineBottom(text.bodySm) },
   detailKaterText: { ...text.bodySm, color: color.routine.ink, flex: 1 },
   detailText: { ...text.bodySm, color: color.routine.ink },
   week: { flexDirection: 'row', justifyContent: 'space-between' },

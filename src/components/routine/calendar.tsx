@@ -880,7 +880,9 @@ export function ShortList({ list, events, saved, stacked = false }: { list: Remi
                       key={item.key}
                       noTranslate
                       style={[styles.shortText, on && styles.shortTextOn]}
-                      numberOfLines={1}
+                      // Rechte Spalte: ganze Titel, umgebrochen statt „…“ (Maria, 2026-12-21: „Bitte keine
+                      // overflow-hidden“). In den Kacheln nebeneinander am Handy bleibt es bei einer Zeile.
+                      numberOfLines={stacked ? undefined : 1}
                       // Tippen auf einen Termin springt zu seiner Karte und holt sie nach vorn (Daria, 2026-11-28)
                       onPress={() => {
                         setRoutineDay(day === today ? null : day);
