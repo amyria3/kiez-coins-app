@@ -7,7 +7,7 @@ import { themed, color, font, markerShape, radius, sideNav, size, space, stroke,
 import { appLook } from '../theme/look';
 import { handShapePath } from './handShape';
 import { FancyFill } from './FancyFill';
-import { DESKTOP_ASIDE_WIDTH, DESKTOP_CONTENT_WIDTH, DESKTOP_FRAME_MAX, DESKTOP_MENU_WIDTH, useDesktop } from '../theme/layout';
+import { DESKTOP_ASIDE_WIDTH, DESKTOP_CONTENT_WIDTH, DESKTOP_FRAME_MAX, DESKTOP_MENU_WIDTH, DESKTOP_COLUMN_AIR, DESKTOP_SIDE_AIR, useDesktop } from '../theme/layout';
 import { gapsFor } from '../theme/gap';
 import { t } from '../data/texts';
 import { useStore } from '../data/store';
@@ -746,10 +746,8 @@ export const GRID = space[48];
 /** Seitenrand am Desktop (`usePageGutter`, Rolle `gutter` der Klasse Weit) */
 const PAGE_GUTTER_DESK = gapsFor(1).gutter;
 const OPTICAL_SHIFT = space[24];
-/** Zusätzliche Luft zwischen den Trennlinien und dem Inhalt, auf beiden Seiten: Seitenrand verdoppelt, 48 statt 24 (Maria, 2026-12-21: „einfach auf beiden Seiten verdoppelt“) */
-const COLUMN_AIR = PAGE_GUTTER_DESK;
-/** Mehr Luft innen an den Außenspalten: rechts in der Seitenleiste, links in der rechten Spalte (Maria, 2026-12-21: „ein Bisschen mehr Space“) */
-const SIDE_AIR = space[16];
+const COLUMN_AIR = DESKTOP_COLUMN_AIR;
+const SIDE_AIR = DESKTOP_SIDE_AIR;
 /** Abstand von der Trennlinie bis zum Text der rechten Spalte */
 const ASIDE_PAD = GRID - PAGE_GUTTER_DESK + SIDE_AIR;
 /** Innenabstand der Einträge (`itemWide`, `itemHug`): Ihr Rahmen reicht so weit über Icon und Text hinaus */
