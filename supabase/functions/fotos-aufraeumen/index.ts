@@ -35,7 +35,7 @@ const REFERENCES: { table: string; columns: string[]; arrays?: string[] }[] = [
   { table: 'team_cards', columns: ['photo_path'] },
   // Rätsel: Fotos liegen nach dem Veröffentlichen hier, nicht mehr in challenges (Migration 20261210000100)
   { table: 'riddles', columns: ['image_path'], arrays: ['extra_image_paths'] },
-  // Bilder und Dateien im Chat (Migration 20261221000100). Vor der Migration scheitert die Abfrage, dann löscht die
+  // Bilder und Dateien im Chat (Migration 20261221000200). Vor der Migration scheitert die Abfrage, dann löscht die
   // Funktion nichts.
   { table: 'messages', columns: ['attachment_path'] },
 ];
