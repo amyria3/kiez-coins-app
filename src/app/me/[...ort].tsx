@@ -299,10 +299,10 @@ const styles = themed(() => StyleSheet.create({
   pressed: { opacity: 0.8 },
   headBleed: { marginTop: -space[8] },
   saying: { ...text.saying, color: color.text.primary },
-  // Desktop: Überschrift in Zeile 2 des Rasters wie auf allen Seiten, auf der Höhe von „Auf dieser Seite“ (2026-11-29).
-  // Gemessen: Oberkante der Großbuchstaben bei 145 wie die Titel unter der Kopfzeile, nicht 16 px höher (Maria,
-  // 2026-12-21: „auch hier Alignment, bitte für überall prüfen“)
-  heroDesk: { paddingTop: 2 * space[48] + space[12] + space[16] },
+  // Desktop: Überschrift in Zeile 2 des Rasters wie auf allen Seiten, mit ihren Kleinbuchstaben auf der Linie des
+  // ersten Icons der Seitenleiste und von „Auf dieser Seite“ (Maria, 2026-12-21: „bei Text immer die Line-Height so
+  // setzen, dass die kleinen Buchstaben die Höhe ausfüllen“). Gemessen, diese Seite hat keine Kopfzeile.
+  heroDesk: { paddingTop: 2 * space[48] + space[12] + 3 },
   // Klartext: Icons stehen mit einem Wortabstand zum Text, nie eingeklemmt (Daria, 2026-11-29)
   // Mittig und mit Luft darüber und darunter (Daria, 2026-12-02: „zentrieren und mehr Space“)
   community: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', columnGap: appLook.isKlartext ? space[6] : 3, rowGap: space[8], paddingVertical: space[24] },

@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from './T';
 
 import { themed, color, size, space, text, groundStyle, stroke } from '../theme/tokens';
+import { xHeightTop } from '../theme/fontMetrics';
 import { Icon } from './icons/Icon';
 import { IconButton } from './IconButton';
 import { t } from '../data/texts';
@@ -169,10 +170,12 @@ const styles = themed(() => StyleSheet.create({
     zIndex: 10,
   },
   titleBlock: { flex: 1, alignItems: 'center' },
-  // Zeile 1 des Desktop-Rasters: 48 px hoch ab 28 px, darunter 48 px bis zum Inhalt (ROW_TWO in DesktopNav.tsx). Mit 32
-  // begann der Inhalt 15 px über der Leiste links und der rechten Spalte (Maria, 2026-12-21: „auch hier Alignment, bitte
-  // für überall prüfen“); die Haarlinie unter der Leiste zählt mit.
-  barWide: { minHeight: space[48], height: space[48], padding: 0, marginTop: space[24] + space[4], marginBottom: space[48] - stroke.thin },
+  // Zeile 1 des Desktop-Rasters: 48 px hoch ab 28 px, darunter 48 px bis zum Inhalt (ROW_TWO in DesktopNav.tsx). Der
+  // Inhalt beginnt meist mit dem Seitentitel, und der steht mit seinen Kleinbuchstaben auf Zeile 2 (Maria, 2026-12-21:
+  // „bei Text immer die Line-Height so setzen, dass die kleinen Buchstaben die Höhe ausfüllen“). Der Rollbereich
+  // beginnt deshalb um den Raum über den Kleinbuchstaben früher, sonst schnitte er den Titel oben ab. Die Haarlinie
+  // unter der Leiste zählt mit.
+  barWide: { minHeight: space[48], height: space[48], padding: 0, marginTop: space[24] + space[4], marginBottom: space[48] - stroke.thin - xHeightTop(text.pageTitle) },
   titleWide: { alignItems: 'flex-start', paddingLeft: space[4] },
   titlePress: { minHeight: size.touchTarget, justifyContent: 'center' },
   pressed: { opacity: 0.6 },

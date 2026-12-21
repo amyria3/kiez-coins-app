@@ -8,6 +8,7 @@ import { themed, color, space, groundStyle } from '../theme/tokens';
 import { t } from '../data/texts';
 import { DESKTOP_COLUMN_AIR, useDesktop, usePageGutter } from '../theme/layout';
 import { ASIDE_PAD, GRID, useAsideHost, useColumnFrame } from './DesktopNav';
+import { usePillDockHeight } from './FloatingPill';
 
 /**
  * Nachricht der App (links, Krabbe), Nachricht des Katers (links, eigener Ton, optional mit Überschrift) oder
@@ -53,10 +54,11 @@ export function FloatingConversation({
   const { desktop, wideNav } = useDesktop();
   const column = useColumnFrame();
   const measured = useAsideFrame(desktop);
+  const pillDock = usePillDockHeight();
   const aside = measured ?? freeAside(wideNav, column);
   const gutter = usePageGutter();
   // Rechts steht die Krabbe in derselben Spur wie die Hinweise der Seite darüber (`AudienceHint` mit `aside`)
-  const slot = desktop && aside ? KATER_AVATAR : undefined;
+  const slot = desktop ? KATER_AVATAR : undefined;
   const nodes: ReactNode[] = [];
   items.forEach((item, i) => {
     const prev = items[i - 1];
@@ -109,16 +111,24 @@ export function FloatingConversation({
           right: 'auto' as const,
         }
       : column
-        ? { left: column.left + gutter - space[16], width: column.width - 2 * gutter + 2 * space[16], right: 'auto' as const }
+        ? // Rechts unten in der Inhaltsspalte, so breit wie in der rechten Spalte, nie über zwei Bereiche der Seite (Maria,
+          // 2026-12-21 zu „Chats & Freund:innen“: „Wieso über zwei Sektionen hinweg?!“)
+          (() => {
+            const right = column.left + column.width - gutter + space[16];
+            const width = Math.min(column.width - 2 * gutter + 2 * space[16], KATER_AVATAR + space[8] + ASIDE_CONVERSATION_MAX + 2 * space[16]);
+            return { left: right - width, width, right: 'auto' as const };
+          })()
         : null;
   const place = side
-    ? [side, position === 'top' ? { top: space[24] } : { bottom: space[24] }]
+    ? // In der rechten Spalte über einer angedockten Pille (z. B. „Weiterposten“), nicht auf ihr: Am Desktop hat die
+      // Konversation keine eigene Fläche mehr, die die Pille verdecken würde
+      [side, position === 'top' ? { top: space[24] } : { bottom: aside ? space[24] + pillDock : space[24] }]
     : position === 'top'
       ? { top: insets.top + space[8] }
       : { bottom: tabBarBottom(insets.bottom) + TAB_BAR_HEIGHT + space[12] };
   return (
     <View style={[styles.wrap, place]} pointerEvents="box-none">
-      <View style={[styles.panel, desktop && aside ? { paddingLeft: aside.left - aside.edge } : null]}>{nodes}</View>
+      <View style={[styles.panel, side && styles.panelDesk, desktop && aside ? { paddingLeft: aside.left - aside.edge } : null]}>{nodes}</View>
     </View>
   );
 }
@@ -201,6 +211,9 @@ const styles = themed(() => StyleSheet.create({
     ...groundStyle,
   },
   panel: { backgroundColor: color.bg.screen, paddingVertical: space[12], paddingHorizontal: space[16] },
+  // Am Desktop ohne eigene Fläche: Unten rechts liegt nichts, das sie verdecken müsste, und ein Kasten ohne Funktion
+  // stand sichtbar im Grund (Maria, 2026-12-21: „Welche Funktion erfüllt hier der graue Block? Richtig, keine“)
+  panelDesk: { backgroundColor: 'transparent', paddingVertical: 0 },
   change: { marginTop: CHAT_GAP_CHANGE },
   same: { marginTop: CHAT_GAP_SAME },
 }));
