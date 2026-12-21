@@ -135,7 +135,7 @@ export default function Notifications() {
         {master && routine && settings.reminders ? (
           <QuestionHint
             question="Wann kommen Erinnerungen?"
-            answer="Um 8:00 kommt ein Tagesplan mit allem, was heute ansteht, aber nur an Tagen, an denen etwas ansteht. Dazu 30 Minuten vor einem Termin mit Uhrzeit und 1 Stunde vor einer Frist wie „bis 18:00“, solange sie nicht erledigt oder ausgesetzt ist. „x-mal pro Woche“ steht im Tagesplan, wenn die Woche knapp wird oder Dein Lieblingstag ist. Gemerkte Termine aus Schaufenstern und Termine aus eingebundenen Kalendern zählen mit; unter Funktionen › Kalender lässt sich das je Kalender abschalten."
+            answer="Um 8:00 kommt ein Tagesplan mit allem, was heute ansteht, aber nur an Tagen, an denen etwas ansteht. Dazu vor jedem Termin mit Uhrzeit und jeder Frist wie „bis 18:00“, solange sie nicht erledigt oder ausgesetzt ist: ab Werk 1 Stunde vor einem Termin und 3 Stunden vor einer Frist, bei jeder Erinnerung unter „Wie lange vorher erinnern?“ änderbar. „x-mal pro Woche“ steht im Tagesplan, wenn die Woche knapp wird oder Dein Lieblingstag ist. Gemerkte Termine aus Schaufenstern und Termine aus eingebundenen Kalendern zählen mit; unter Funktionen › Kalender lässt sich das je Kalender abschalten."
           />
         ) : null}
         <QuestionHint

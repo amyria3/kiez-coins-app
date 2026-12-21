@@ -11,9 +11,11 @@
 -- * Tagesplan um 8:00, nur wenn etwas ansteht: Termine und Fristen des Tages, feste Wochentage, „x-mal pro Woche“,
 --   wenn es knapp wird oder der Lieblingstag ist (gleiche Grenze wie der Kater, isRelaxed in reminderDates.ts),
 --   gemerkte Schaufenster-Termine und Termine aus eingebundenen Kalendern
--- * Mit Uhrzeit („um 9:00“, „von 9:00 bis 11:00“): 30 Minuten vorher
--- * Mit Frist und Uhrzeit („bis 18:00“): 1 Stunde vorher
--- * Gemerkte Termine aus Schaufenstern und Termine mit Uhrzeit aus eingebundenen Kalendern: 30 Minuten vorher
+-- * Mit Uhrzeit („um 9:00“, „von 9:00 bis 11:00“): ab Werk 1 Stunde vorher (Maria, 21.12.2026)
+-- * Mit Frist und Uhrzeit („bis 18:00“): ab Werk 3 Stunden vorher (Maria, 21.12.2026)
+--   Je Erinnerung wählbar (`reminders.remind_before` in Minuten: 15, 60, 180, 1440; 0 = keine; leer = ab Werk), Maria
+--   am 21.12.2026 auf der Karte „Je Termin wählbar“
+-- * Gemerkte Termine aus Schaufenstern und Termine mit Uhrzeit aus eingebundenen Kalendern: 1 Stunde vorher
 -- Nichts, was erledigt, ausgesetzt, aufgegeben oder gelöscht ist, und nichts, was erst nach dem Zeitpunkt angelegt
 -- wurde. Nachts kommt nur etwas, wenn die Person selbst eine Uhrzeit in der Nacht eingetragen hat.
 --
@@ -24,7 +26,10 @@
 -- Voraussetzung: 20261220000200_push_kommentare, 20261220000100_funktionen_am_konto, 20261113000100_kalender_schalter.
 -- Läuft auch mehrfach ohne Fehler.
 
--- 1. Schalter und Zeitzone
+-- 1. Schalter, Zeitzone und Vorlauf je Erinnerung
+alter table public.reminders
+  add column if not exists remind_before smallint check (remind_before is null or remind_before between 0 and 1440);
+
 alter table public.profile_settings
   add column if not exists push_reminders boolean not null default true,
   add column if not exists time_zone text check (time_zone is null or char_length(time_zone) <= 64);
@@ -188,54 +193,65 @@ security definer
 set search_path = ''
 as $$
   with days as (
-    -- Heute und morgen: 30 Minuten vor einem Termin um 0:15 ist noch gestern
+    -- Heute und morgen: Bis zu einem Tag Vorlauf landet am Vortag
     select ((p_now at time zone p_tz)::date + n) as d from generate_series(0, 1) n
   ),
   timed as (
-    select r.id, r.want, r.place, r.created_at, r.at_time, r.until_time,
+    select r.id, r.want, r.place, r.created_at, r.at_time, r.until_time, d.d,
       case when r.at_time is not null then 'start' else 'deadline' end as kind,
+      coalesce(r.remind_before, case when r.at_time is not null then 60 else 180 end) as lead,
       case
-        when r.at_time is not null then ((d.d + r.at_time) at time zone p_tz) - interval '30 minutes'
-        else ((d.d + r.until_time) at time zone p_tz) - interval '1 hour'
-      end as fire
+        when r.at_time is not null then (d.d + r.at_time) at time zone p_tz
+        else (d.d + r.until_time) at time zone p_tz
+      end - make_interval(mins => coalesce(r.remind_before, case when r.at_time is not null then 60 else 180 end)) as fire
     from days d
     cross join lateral public.reminders_open_on(p_user, p_tz, d.d) r
-    where r.at_time is not null or (r.until_time is not null and r.until_time <> time '23:59')
+    where (r.at_time is not null or (r.until_time is not null and r.until_time <> time '23:59'))
+      and r.remind_before is distinct from 0
   )
   select t.id, t.fire,
-    case t.kind
-      when 'start' then 'Um ' || to_char(t.at_time, 'FMHH24:MI') || ': '
-      else 'Bis ' || to_char(t.until_time, 'FMHH24:MI') || ': '
-    end || public.capitalized(t.want),
-    case t.kind when 'start' then 'In einer halben Stunde.' else 'Noch eine Stunde Zeit.' end
+    -- Bei einem Tag Vorlauf: „Morgen um 9:00: …“
+    public.capitalized(
+      case when t.d > (p_now at time zone p_tz)::date then 'Morgen ' else '' end
+      || case t.kind
+        when 'start' then 'um ' || to_char(t.at_time, 'FMHH24:MI') || ': '
+        else 'bis ' || to_char(t.until_time, 'FMHH24:MI') || ': '
+      end
+    ) || public.capitalized(t.want),
+    case
+      when t.kind = 'start' then case t.lead when 15 then 'In 15 Minuten.' when 60 then 'In einer Stunde.'
+        when 180 then 'In drei Stunden.' when 1440 then 'Morgen ist es so weit.' else 'In ' || t.lead || ' Minuten.' end
+      else case t.lead when 15 then 'Noch 15 Minuten Zeit.' when 60 then 'Noch eine Stunde Zeit.'
+        when 180 then 'Noch drei Stunden Zeit.' when 1440 then 'Noch einen Tag Zeit.' else 'Noch ' || t.lead || ' Minuten Zeit.' end
+    end
       || coalesce(' Ort: ' || nullif(btrim(t.place), '') || '.', ''),
     '/routine/' || t.id
   from timed t
   where t.fire <= p_now and t.fire > p_now - interval '15 minutes' and t.created_at < t.fire
   union all
   -- Gemerkte Termine aus Schaufenstern
-  select e.id, e.starts_at - interval '30 minutes',
+  select e.id, e.starts_at - interval '1 hour',
     'Um ' || to_char(e.starts_at at time zone p_tz, 'FMHH24:MI') || ': ' || e.title,
-    s.name || ', in einer halben Stunde.' || coalesce(' Ort: ' || nullif(btrim(e.location), '') || '.', ''),
+    s.name || ', in einer Stunde.' || coalesce(' Ort: ' || nullif(btrim(e.location), '') || '.', ''),
     '/routine'
   from public.event_saves es
   join public.showcase_events e on e.id = es.event_id
   join public.showcases s on s.id = e.showcase_id
   where es.user_id = p_user and e.cancelled_at is null
-    and e.starts_at - interval '30 minutes' <= p_now
-    and e.starts_at - interval '30 minutes' > p_now - interval '15 minutes'
-    and es.created_at < e.starts_at - interval '30 minutes'
+    and e.starts_at - interval '1 hour' <= p_now
+    and e.starts_at - interval '1 hour' > p_now - interval '15 minutes'
+    and es.created_at < e.starts_at - interval '1 hour'
   union all
   -- Termine mit Uhrzeit aus eingebundenen Kalendern mit Schalter an
-  select md5(ce.calendar_id::text || ce.event_key)::uuid, ce.starts_at - interval '30 minutes',
+  select md5(ce.calendar_id::text || ce.event_key)::uuid, ce.starts_at - interval '1 hour',
     'Um ' || to_char(ce.starts_at at time zone p_tz, 'FMHH24:MI') || ': ' || ce.title,
-    c.name || ', in einer halben Stunde.',
+    c.name || ', in einer Stunde.',
     '/routine'
   from public.routine_calendar_events ce
   join public.routine_calendars c on c.id = ce.calendar_id
   where ce.user_id = p_user and c.shown and c.notify and ce.starts_at is not null
-    and ce.starts_at - interval '30 minutes' <= p_now
-    and ce.starts_at - interval '30 minutes' > p_now - interval '15 minutes';
+    and ce.starts_at - interval '1 hour' <= p_now
+    and ce.starts_at - interval '1 hour' > p_now - interval '15 minutes';
 $$;
 revoke execute on function public.reminder_pushes_due(uuid, text, timestamptz) from public, anon, authenticated;
 

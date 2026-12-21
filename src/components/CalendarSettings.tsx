@@ -378,7 +378,7 @@ export function CalendarSettings() {
             {c.shown && c.notify !== undefined ? (
               <SwitchRow
                 label="Mitteilungen von KiezCoins"
-                description="30 Minuten vor seinen Terminen und im Tagesplan um 8:00. Schalte sie ab, wenn Dein Kalender selbst schon erinnert."
+                description="1 Stunde vor seinen Terminen und im Tagesplan um 8:00. Schalte sie ab, wenn Dein Kalender selbst schon erinnert."
                 value={c.notify}
                 onValueChange={(v) => notifyLinked(c, v)}
               />

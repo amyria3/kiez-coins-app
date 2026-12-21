@@ -7,6 +7,8 @@ import { Chip, ChipGroup, TextField } from '../Form';
 import { NudgeArea, useNudge } from '../Nudge';
 import { ReminderExtrasFields, type Extras } from '../ReminderExtras';
 import { kindOfTimes, TimeChoice, timesOf, timesReady, type TimeKind } from './TimeChoice';
+import { RemindChoice } from './RemindChoice';
+import { useStore } from '../../data/store';
 import { WEEKDAYS, weekdayShort } from '../../data/katerRoutine';
 import { addDays, createReminder, dateIssue, datePartial, END_OF_DAY, isUndated, loadReminders, localDate, parseDate, parseUntil, replaceReminder, TIME } from '../../data/reminders';
 import { loadStacks, type Stack } from '../../data/stacks';
@@ -62,6 +64,9 @@ export function ReminderForm({
   // Termin an einem Tag: Pflicht oder optional (Daria, 2026-11-10)
   const [required, setRequired] = useState(true);
   const [until, setUntil] = useState('');
+  // Mitteilung vorher (Maria, 2026-12-21): `null` folgt dem Standard der Art (1 Stunde vor „um“, 3 Stunden vor „bis“)
+  const [remind, setRemind] = useState<number | null>(null);
+  const { profile } = useStore();
   const [perWeek, setPerWeek] = useState(3);
   // Lieblingstag, freiwillig (Daria, 2026-11-16)
   const [preferredDay, setPreferredDay] = useState<number | undefined>();
@@ -119,6 +124,7 @@ export function ReminderForm({
       setFrom(r.atTime ?? '');
       setUntil(r.untilTime ?? '');
       setPick(pickOf(r.stackId));
+      setRemind(r.remindBefore ?? null);
       if (isUndated(r)) {
         setMode('once');
         setDay('someday');
@@ -172,6 +178,11 @@ export function ReminderForm({
         ? 'Dieser Tag ist schon vorbei.'
         : 'Das Datum verstehe ich nicht. Bitte so: 2.12. oder 2.12.2026';
   const timeReady = timesReady(timeKind, from, until, mode === 'once');
+  // „Wie lange vorher erinnern?“ nur bei einer Uhrzeit (eine Frist bis zu einem Tag steht im Tagesplan um 8:00) und nur
+  // mit Push an: untergeordnete Einstellungen verschwinden, wenn die übergeordnete aus ist (Maria, 2026-12-20)
+  const clockUntil = timeKind === 'until' && (mode === 'once' ? !!untilParts?.time : true);
+  const remindShown =
+    profile.push && !someday && mode !== 'week' && (timeKind === 'at' || timeKind === 'range' || clockUntil);
   const ready =
     want.trim().length > 0 &&
     pickReady(pick) &&
@@ -205,6 +216,7 @@ export function ReminderForm({
       perWeek: mode === 'week' ? perWeek : undefined,
       preferredDay: mode === 'week' ? preferredDay : undefined,
       weekdays: mode === 'days' ? days : undefined,
+      ...(remindShown ? { remindBefore: remind } : {}),
     };
     const ok = editId ? await replaceReminder(editId, input) : await createReminder(input);
     setBusy(false);
@@ -295,6 +307,7 @@ export function ReminderForm({
                 untilNudge={untilField}
                 withDate
               />
+              {remindShown ? <RemindChoice kind={timeKind} value={remind} onChange={setRemind} /> : null}
               <FieldGroup label="Wie verbindlich?">
                 <ChipGroup>
                   <Chip label="Pflicht" selected={required} onPress={() => setRequired(true)} />
@@ -356,6 +369,7 @@ export function ReminderForm({
               untilNudge={untilField}
             />
           </FieldGroup>
+          {remindShown ? <RemindChoice kind={timeKind} value={remind} onChange={setRemind} /> : null}
         </>
       )}
       {missing ? <Notice variant="warning" message="Diese Erinnerung gibt es nicht mehr." /> : null}
