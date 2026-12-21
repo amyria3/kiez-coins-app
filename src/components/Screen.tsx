@@ -107,6 +107,12 @@ function PageHeadAside({ motif }: { motif?: PageMotif }) {
  * `aside`: Element rechts neben der Überschrift, so hoch wie sie, statt der Illustration (z. B. die Kachel „Einfach in
  * die App“ in `onboarding/start`, Maria Arkadieff, 2026-12-20).
  */
+/**
+ * Desktop ab 1200 px (ohne Illustration im Kopf): Abstand vom Beginn der Zeile 2 (`ROW_TWO`) bis zur Oberkante des
+ * Seitentitels. Seiten ohne `SubScreen` (Chats) setzen ihren Titel damit auf dieselbe Höhe wie alle anderen.
+ */
+export const PAGE_HEAD_DESK_TOP = 15;
+
 export function PageHead({ title, note, fixed, motif, inset: insetProp, rename, aside }: { title: string; note?: string; fixed?: boolean; motif?: PageMotif; inset?: number; rename?: PageRename; aside?: ReactNode }) {
   const [draft, setDraft] = useState<string | null>(null);
   const gutter = usePageGutter();
@@ -847,7 +853,7 @@ const styles = themed(() => StyleSheet.create({
   // Ohne Bild im Kopf braucht er keine Höhe für das Bild, nur Luft über der Überschrift, wie der Kopf in Mono
   // Ab 1200 px steht die Überschrift auf Zeile 2 des Rasters, oben bündig mit dem ersten Eintrag der Seitenleiste und
   // „Auf dieser Seite“ rechts (Daria, 2026-11-29: „Grid?“). Gemessen: Kopfleiste bis 124 px, mit 32 stand sie 17 px tiefer.
-  pageHeadNoArt: { minHeight: 0, paddingTop: 15 },
+  pageHeadNoArt: { minHeight: 0, paddingTop: PAGE_HEAD_DESK_TOP },
   pageHeadFixed: { marginHorizontal: 0, marginTop: 0, marginBottom: 0 },
   // Sehr lange Zeilen: Der Kater steht kleiner und bleibt erkennbar
   pageHeadCatSmall: { right: -36, bottom: space[16] },
