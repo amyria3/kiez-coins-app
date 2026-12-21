@@ -1,6 +1,7 @@
 import { Children, Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, Animated, Easing, Platform, Pressable, StyleSheet, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { Image } from 'expo-image';
+import * as Clipboard from 'expo-clipboard';
 import { Text } from './T';
 
 import { themed, bubbles, color, pair, radius, space, stroke, text, withAlpha } from '../theme/tokens';
@@ -487,16 +488,33 @@ function FromSystem({
  * Jede Blase hat unten links die spitze Ecke wie eine Sprechblase, da jede ihren Avatar hat (Daria, 2026-11-09).
  * `tail` ist deshalb ohne Wirkung. `feed` macht die Blase grau statt gelbgrün, nur für Hinweise im Feed (Daria, 2026-11-12).
  */
+/** „https://www.facebook.com/v21.0/dialog/oauth?client_id=…“ → „facebook.com/v21.0/dialog/oauth…“ */
+export function shortAddress(link: string): string {
+  try {
+    const url = new URL(link);
+    const path = url.pathname.replace(/\/$/, '');
+    return `${url.hostname.replace(/^www\./, '')}${path}${url.search || url.hash ? '…' : ''}`;
+  } catch {
+    return link;
+  }
+}
+
 export function Notice({
   message,
   variant = 'info',
   onClose,
   feed = false,
   action,
+  link,
   children,
   avatarSlot,
 }: {
   message: string;
+  /**
+   * Adresse unter dem Text, gekürzt angezeigt, mit Kopieren-Icon daneben; kopiert wird die volle Adresse
+   * (Maria Arkadieff, 2026-12-21: „kopieren-Icon … Adresse abkürzen, wie auf guten Plattformen“)
+   */
+  link?: string;
   variant?: 'info' | 'warning';
   /** Siehe `FromSystem` */
   avatarSlot?: number;
@@ -509,6 +527,7 @@ export function Notice({
   children?: ReactNode;
 }) {
   const t = useTexts();
+  const [copied, setCopied] = useState(false);
   const sky = useMessageIn(feed);
   const ink = feed ? tone.feedText : tone.skyText;
   return (
@@ -541,6 +560,34 @@ export function Notice({
           <Text accessibilityRole="link" onPress={action.onPress} style={[styles.noticeText, styles.noticeTextSky, feed && styles.noticeTextFeed, styles.noticeAction, { color: ink }]}>
             {t(action.label)}
           </Text>
+        </View>
+      ) : link ? (
+        <View style={styles.noticeWithAction}>
+          <LinkedText style={[styles.noticeText, styles.noticeTextSky, feed && styles.noticeTextFeed]} value={message} />
+          <View style={styles.noticeLinkRow}>
+            <Text
+              noTranslate
+              numberOfLines={1}
+              accessibilityRole="link"
+              onPress={() => openLink(link)}
+              style={[styles.noticeText, styles.noticeTextSky, feed && styles.noticeTextFeed, styles.noticeAction, styles.noticeLinkText, { color: ink }]}
+            >
+              {shortAddress(link)}
+            </Text>
+            <IconButton
+              icon={copied ? 'check' : 'copy'}
+              iconSize={18}
+              iconColor={ink}
+              accessibilityLabel={t(copied ? 'Kopiert' : 'Adresse kopieren')}
+              onPress={() =>
+                Clipboard.setStringAsync(link).then(() => {
+                  setCopied(true);
+                  setTimeout(() => setCopied(false), 1500);
+                })
+              }
+              style={styles.noticeCopy}
+            />
+          </View>
         </View>
       ) : children ? (
         <View style={styles.noticeWithContent}>
@@ -1075,6 +1122,10 @@ const styles = themed(() => StyleSheet.create({
   noticeFull: { flexGrow: 1 },
   noticeWithContent: { flexShrink: 1, flexGrow: 1, gap: space[8] },
   noticeAction: { textDecorationLine: 'underline' },
+  noticeLinkRow: { flexDirection: 'row', alignItems: 'center', gap: space[8] },
+  noticeLinkText: { flexShrink: 1 },
+  // Wie das Kreuz: ragt in den Innenabstand, damit die Zeile nicht höher wird als der Text
+  noticeCopy: { marginVertical: -10, marginRight: -6 },
   noticeTextSky: { ...text.bodyDarkOnColor, color: tone.skyText, flexGrow: 0, flexShrink: 1, flexBasis: 'auto' },
   /** Hinweise im Feed: helle Schrift auf Grau, daher wieder der leichte Fließtext */
   noticeTextFeed: { fontFamily: text.body.fontFamily, color: tone.feedText },
