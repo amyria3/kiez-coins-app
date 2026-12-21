@@ -3,7 +3,8 @@
 //
 // Wird ein Post, ein Konto, ein Schaufenster oder ein Kommentar gelöscht oder ein Bild ersetzt, verschwindet nur der
 // Eintrag in der Datenbank. Die Datei bleibt im Speicher liegen, im Eimer `photos` sogar für alle mit der Adresse
-// abrufbar. Diese Funktion löscht in `photos` und `photos-private` jede Datei, auf die keine Zeile mehr zeigt.
+// abrufbar. Diese Funktion löscht in `photos`, `photos-private` und `chat-anhaenge` jede Datei, auf die keine Zeile mehr
+// zeigt. Anhänge im Chat verschwinden so einen Tag, nachdem der Cron-Job ihre Nachricht nach einem Monat gelöscht hat.
 //
 //   POST {}                    → zählt nur, was gelöscht würde: { geprueft, verweise, verwaist: { photos, … } }
 //   POST { "loeschen": true }  → löscht diese Dateien über die Storage-API
@@ -15,7 +16,7 @@
 //   npx supabase functions deploy fotos-aufraeumen --no-verify-jwt --project-ref aqxzxpxrshizlaqyjplw
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
 
-const BUCKETS = ['photos', 'photos-private'] as const;
+const BUCKETS = ['photos', 'photos-private', 'chat-anhaenge'] as const;
 const MIN_AGE_MS = 24 * 60 * 60 * 1000;
 const PAGE = 1000;
 
@@ -34,6 +35,9 @@ const REFERENCES: { table: string; columns: string[]; arrays?: string[] }[] = [
   { table: 'team_cards', columns: ['photo_path'] },
   // Rätsel: Fotos liegen nach dem Veröffentlichen hier, nicht mehr in challenges (Migration 20261210000100)
   { table: 'riddles', columns: ['image_path'], arrays: ['extra_image_paths'] },
+  // Bilder und Dateien im Chat (Migration 20261221000100). Vor der Migration scheitert die Abfrage, dann löscht die
+  // Funktion nichts.
+  { table: 'messages', columns: ['attachment_path'] },
 ];
 
 async function referenced(admin: SupabaseClient): Promise<Set<string>> {

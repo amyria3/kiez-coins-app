@@ -1514,5 +1514,19 @@
   "Noch niemand. Lade Leute unter „Kontakte verwalten“ ein.": "Поки нікого. Запроси людей у «Управління контактами».",
   "Link {n} löschen": "Видалити посилання {n}",
   "Ohne Bezug": "Без групи",
-  "Karte des Schaufensters": "Візитка вітрини"
+  "Karte des Schaufensters": "Візитка вітрини",
+  "Datei": "Файл",
+  "Anhängen": "Прикріпити",
+  "Bild auswählen": "Вибрати зображення",
+  "Datei auswählen": "Вибрати файл",
+  "Anhang entfernen": "Прибрати вкладення",
+  "Anhang ändern": "Змінити вкладення",
+  "Bild oder Datei anhängen": "Прикріпити зображення або файл",
+  "Datei zu groß": "Файл завеликий",
+  "Im Chat gehen Dateien bis 20 MB.": "У чаті можна надсилати файли до 20 МБ.",
+  "Die Datei ist größer als 20 MB.": "Файл більший за 20 МБ.",
+  "Bild groß ansehen": "Переглянути зображення повністю",
+  "Datei herunterladen: {name}": "Завантажити файл: {name}",
+  "Anhang nicht mehr da": "Вкладення більше недоступне",
+  "Anhänge verschwinden nach einem Monat.": "Вкладення зникають через місяць."
 }

@@ -119,7 +119,7 @@ export async function uploadPhoto(userId: string, photo: ImageSource, isPrivate 
  * nur einmal umgerechnet. Vorher wurde jedes große Foto erst in voller Größe zu JPEG und danach noch einmal verkleinert.
  * Ist die Größe nicht lesbar oder stimmt sie wegen der Drehung nicht, passt ein zweiter Durchgang das Ergebnis an.
  */
-async function toJpeg(uri: string): Promise<string> {
+export async function toJpeg(uri: string): Promise<string> {
   const save = { format: SaveFormat.JPEG, compress: 0.85 };
   const known = await imageSize(uri);
   const fit = (w: number, h: number) => (w >= h ? { width: MAX_EDGE } : { height: MAX_EDGE });

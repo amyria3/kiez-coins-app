@@ -30,7 +30,8 @@ import { hoverTone } from '../../components/HoverFill';
  * Freund:innen mit der letzten Nachricht, neueste zuerst. Nachrichten verschwinden nach einem Monat.
  */
 /** Vorschau der letzten Nachricht: ein geschickter Post ohne Notiz heißt „Post geschickt“ (2026-11-29) */
-const previewOf = (m: ChatMessage) => m.body || (m.challengeId ? t('Post geschickt') : '');
+const previewOf = (m: ChatMessage) =>
+  m.body || (m.challengeId ? t('Post geschickt') : m.attachment ? (m.attachment.type.startsWith('image/') ? t('Bild') : t('Datei')) : '');
 
 /** Desktop: Breite der Seite und der Liste links */
 const CHAT_DESKTOP_WIDTH = 1040;

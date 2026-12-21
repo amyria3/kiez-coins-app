@@ -1510,5 +1510,19 @@
   "Noch niemand. Lade Leute unter „Kontakte verwalten“ ein.": "עדיין אין אף אחד. אפשר להזמין אנשים ב„ניהול אנשי קשר“.",
   "Link {n} löschen": "מחק את קישור {n}",
   "Ohne Bezug": "בלי קבוצה",
-  "Karte des Schaufensters": "כרטיס הביקור של חלון הראווה"
+  "Karte des Schaufensters": "כרטיס הביקור של חלון הראווה",
+  "Datei": "קובץ",
+  "Anhängen": "צירוף",
+  "Bild auswählen": "בחירת תמונה",
+  "Datei auswählen": "בחירת קובץ",
+  "Anhang entfernen": "הסרת הקובץ המצורף",
+  "Anhang ändern": "החלפת הקובץ המצורף",
+  "Bild oder Datei anhängen": "צירוף תמונה או קובץ",
+  "Datei zu groß": "הקובץ גדול מדי",
+  "Im Chat gehen Dateien bis 20 MB.": "בצ׳אט אפשר לשלוח קבצים עד 20 MB.",
+  "Die Datei ist größer als 20 MB.": "הקובץ גדול מ־20 MB.",
+  "Bild groß ansehen": "הצגת התמונה בגודל מלא",
+  "Datei herunterladen: {name}": "הורדת הקובץ: {name}",
+  "Anhang nicht mehr da": "הקובץ המצורף כבר לא זמין",
+  "Anhänge verschwinden nach einem Monat.": "קבצים מצורפים נעלמים אחרי חודש."
 }

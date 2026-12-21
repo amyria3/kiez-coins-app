@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Alert, FlatList, Image, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Alert, FlatList, Image, Linking, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Image as PhotoImage } from 'expo-image';
 import { Text } from './T';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -7,12 +8,27 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Avatar } from './AuthorRow';
 import { IconButton } from './IconButton';
 import { Icon } from './icons/Icon';
-import { loadThread, markRead, refreshUnread, sendMessage, subscribeMessages, type ChatMessage } from '../data/chat';
+import {
+  CHAT_FILE_MAX_BYTES,
+  chatFileLink,
+  fileSize,
+  loadThread,
+  markRead,
+  refreshUnread,
+  sendMessage,
+  subscribeMessages,
+  uploadChatFile,
+  type ChatAttachment,
+  type ChatMessage,
+  type PickedFile,
+} from '../data/chat';
+import { choosePhoto } from './Form';
+
 import { errorText } from '../data/remote';
 import { useChallenge, useStore } from '../data/store';
 import type { User } from '../data/types';
 import { useFocusColor } from '../theme/signal';
-import { themed, color, radius, size, space, stroke, text, groundStyle } from '../theme/tokens';
+import { themed, color, radius, size, space, stroke, text, groundStyle, withAlpha } from '../theme/tokens';
 import { ROW_TWO } from './DesktopNav';
 import { pageHeadDeskTop } from './Screen';
 import { localeTag, t } from '../data/texts';
@@ -45,6 +61,8 @@ export function ChatThreadView({ id, name, embedded = false, onRead }: { id: str
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
   const [focused, setFocused] = useState(false);
+  // Gewählter Anhang, noch nicht gesendet (Maria, 21.12.2026: „Bilder / Anhänge per Chat verschicken“)
+  const [file, setFile] = useState<PickedFile | null>(null);
   // Angetippte Nachrichten zeigen Tag und Uhrzeit statt nur der Uhrzeit (Daria, 2026-11-29)
   const [dated, setDated] = useState<Set<string>>(() => new Set());
   const toggleDate = (id: string) =>
@@ -93,18 +111,40 @@ export function ChatThreadView({ id, name, embedded = false, onRead }: { id: str
 
   const send = async () => {
     const body = draft.trim();
-    if (!body || sending) return;
+    if ((!body && !file) || sending) return;
+    const picked = file;
     setSending(true);
     setDraft('');
+    setFile(null);
     try {
-      const m = await sendMessage(currentUserId, params.id, body, live);
+      const attachment = picked ? (live ? await uploadChatFile(currentUserId, picked) : demoAttachment(picked)) : undefined;
+      const m = await sendMessage(currentUserId, params.id, body, live, undefined, attachment);
       setMessages((list) => (list && !list.some((x) => x.id === m.id) ? [...list, m] : list));
     } catch (error) {
-      setDraft(body);
+      setDraft((d) => d || body);
+      setFile((f) => f ?? picked);
       Alert.alert('Nicht gesendet', errorText(error));
     } finally {
       setSending(false);
     }
+  };
+  const canSend = (!!draft.trim() || !!file) && !sending;
+
+  // Anhängen: Fotos überall (Kamera oder Mediathek, wie im Kommentar). Im Browser zusätzlich jede Datei bis 20 MB.
+  // In der App für iPhone und Android fehlt die Dateiauswahl noch, sie braucht ein neues natives Modul und damit eine
+  // neue App-Version (expo-document-picker).
+  const pickPhoto = () =>
+    choosePhoto((photo) => {
+      const uri = typeof photo === 'object' && photo && 'uri' in photo ? photo.uri : undefined;
+      if (uri) setFile({ uri, name: t('Foto') + '.jpg', type: 'image/jpeg' });
+    }, { title: t('Bild anhängen') });
+  const attach = () => {
+    if (Platform.OS !== 'web') return pickPhoto();
+    Alert.alert(t('Anhängen'), undefined, [
+      { text: t('Bild auswählen'), onPress: pickPhoto },
+      { text: t('Datei auswählen'), onPress: () => pickWebFile(setFile) },
+      { text: t('Abbrechen'), style: 'cancel' },
+    ]);
   };
 
   // Neueste unten: die Liste steht auf dem Kopf, daher umgekehrte Reihenfolge
@@ -170,6 +210,7 @@ export function ChatThreadView({ id, name, embedded = false, onRead }: { id: str
                     <HandFrame fill={mine ? color.text.primary : color.bg.screen} line={color.text.primary} seed={item.id.length} tail={mine ? 'right' : true} />
                   ) : null}
                   {item.challengeId ? <PostCard id={item.challengeId} mine={mine} /> : null}
+                  {item.attachment ? <AttachmentView attachment={item.attachment} mine={mine} demoUri={demoUris.get(item.attachment.path)} /> : null}
                   {item.body ? (
                     <Text style={[styles.body, mine ? styles.bodyMine : null, item.challengeId ? styles.inset : null]} selectable>
                       {item.body}
@@ -183,6 +224,25 @@ export function ChatThreadView({ id, name, embedded = false, onRead }: { id: str
             );
           }}
         />
+        {file ? (
+          // Gewählter Anhang über dem Feld, wie das Bild im Kommentar: Foto als Kachel, Datei mit Name und Größe
+          file.type.startsWith('image/') ? (
+            <View style={styles.draftImage}>
+              <PhotoImage source={{ uri: file.uri }} style={StyleSheet.absoluteFill} contentFit="cover" />
+              <View style={styles.draftRemove}>
+                <IconButton icon="close" iconSize={14} iconColor={color.shade.white} accessibilityLabel={t('Anhang entfernen')} onPress={() => setFile(null)} />
+              </View>
+            </View>
+          ) : (
+            <View style={styles.draftFile}>
+              <Text noTranslate style={styles.draftFileName} numberOfLines={1}>
+                {file.name}
+              </Text>
+              {file.size ? <Text style={styles.fileMeta}>{fileSize(file.size)}</Text> : null}
+              <IconButton icon="close" iconSize={14} accessibilityLabel={t('Anhang entfernen')} onPress={() => setFile(null)} />
+            </View>
+          )
+        ) : null}
         <ComposerFrame variant="chat" focused={focused} style={[styles.composerPlace, { marginBottom: Math.max(insets.bottom, space[12]) }]}>
           <TextInput
             style={composerInput}
@@ -197,18 +257,94 @@ export function ChatThreadView({ id, name, embedded = false, onRead }: { id: str
             maxLength={1000}
             accessibilityLabel={t('Nachricht schreiben')}
           />
+          {/* Kamera wie im Kommentar: hängt ein Bild an, im Browser auch eine Datei */}
+          <IconButton icon="camera" accessibilityLabel={file ? t('Anhang ändern') : t('Bild oder Datei anhängen')} onPress={attach} iconSize={size.icon} style={styles.attach} />
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={t('Senden')}
             onPress={send}
-            disabled={!draft.trim() || sending}
-            style={({ pressed }) => [styles.send, (!draft.trim() || sending) && (appLook.isMono ? styles.sendOffMono : styles.sendOff), pressed && styles.pressed]}
+            disabled={!canSend}
+            style={({ pressed }) => [styles.send, !canSend && (appLook.isMono ? styles.sendOffMono : styles.sendOff), pressed && styles.pressed]}
           >
-            <Icon name="submit" size={size.icon * 0.8} color={appLook.isMono && (!draft.trim() || sending) ? color.text.primary : color.text.onAccent} />
+            <Icon name="submit" size={size.icon * 0.8} color={appLook.isMono && !canSend ? color.text.primary : color.text.onAccent} />
           </Pressable>
         </ComposerFrame>
       </KeyboardArea>
     </View>
+  );
+}
+
+/** Demo ohne Datenbank: Anhänge bleiben als lokale Adresse auf dem Gerät */
+const demoUris = new Map<string, string>();
+function demoAttachment(f: PickedFile): ChatAttachment {
+  const path = `demo/${Date.now()}`;
+  demoUris.set(path, f.uri);
+  return { path, name: f.name, type: f.type, size: f.size ?? 0 };
+}
+
+/** Browser: Dateiauswahl des Systems, jede Art bis 20 MB */
+function pickWebFile(onPicked: (f: PickedFile) => void) {
+  if (typeof document === 'undefined') return;
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.onchange = () => {
+    const f = input.files?.[0];
+    if (!f) return;
+    if (f.size > CHAT_FILE_MAX_BYTES) {
+      Alert.alert(t('Datei zu groß'), t('Im Chat gehen Dateien bis 20 MB.'));
+      return;
+    }
+    onPicked({ uri: URL.createObjectURL(f), name: f.name, type: f.type, size: f.size });
+  };
+  input.click();
+}
+
+/** Breite eines Bildes in der Blase; die Höhe folgt dem Seitenverhältnis des Fotos */
+const BUBBLE_IMAGE = 240;
+
+/**
+ * Anhang in der Blase. Bild: so breit wie `BUBBLE_IMAGE`, Antippen öffnet es groß. Datei: Name und Größe, Antippen
+ * lädt sie herunter. Links holt die App erst beim Anzeigen, sie gelten eine Stunde.
+ */
+function AttachmentView({ attachment: a, mine, demoUri }: { attachment: ChatAttachment; mine: boolean; demoUri?: string }) {
+  const image = a.type.startsWith('image/');
+  const [uri, setUri] = useState<string | null>(demoUri ?? null);
+  const [ratio, setRatio] = useState(4 / 3);
+  useEffect(() => {
+    if (!image || demoUri) return;
+    let active = true;
+    chatFileLink(a).then((u) => active && setUri(u));
+    return () => void (active = false);
+  }, [a, image, demoUri]);
+  const open = async () => {
+    const link = demoUri ?? (await chatFileLink(a, !image));
+    if (link) Linking.openURL(link);
+    else Alert.alert(t('Anhang nicht mehr da'), t('Anhänge verschwinden nach einem Monat.'));
+  };
+  if (image) {
+    return (
+      <Pressable accessibilityRole="imagebutton" accessibilityLabel={t('Bild groß ansehen')} onPress={open} style={({ pressed }) => [styles.photo, { aspectRatio: ratio }, pressed && styles.pressed]}>
+        {uri ? (
+          <PhotoImage
+            source={{ uri }}
+            style={StyleSheet.absoluteFill}
+            contentFit="cover"
+            onLoad={(e) => e.source.width && e.source.height && setRatio(Math.min(2, Math.max(0.6, e.source.width / e.source.height)))}
+          />
+        ) : null}
+      </Pressable>
+    );
+  }
+  return (
+    <Pressable accessibilityRole="link" accessibilityLabel={t('Datei herunterladen: {name}', { name: a.name })} onPress={open} style={({ pressed }) => [styles.file, pressed && styles.pressed]}>
+      <View style={styles.flexShrink}>
+        <Text noTranslate style={[styles.body, mine ? styles.bodyMine : null, styles.fileName]} numberOfLines={2}>
+          {a.name}
+        </Text>
+        <Text style={[styles.time, mine ? styles.timeMine : null, styles.fileSize]}>{fileSize(a.size)}</Text>
+      </View>
+      <Icon name="external" size={size.icon * 0.8} color={mine ? color.text.onAccent : color.text.primary} />
+    </Pressable>
   );
 }
 
@@ -298,6 +434,18 @@ const styles = themed(() => StyleSheet.create({
     justifyContent: 'center',
   },
   sendOff: { opacity: 0.35 },
+  attach: { alignSelf: 'flex-end' },
+  // Gewählter Anhang über dem Feld, Maße wie das Bild im Kommentar (Comments.tsx, draftImage)
+  draftImage: { width: 96, height: 96, marginLeft: space[16], marginTop: space[8], borderRadius: radius.md, overflow: 'hidden', backgroundColor: color.bg.surface },
+  draftRemove: { position: 'absolute', top: 2, right: 2, borderRadius: radius.full, backgroundColor: withAlpha(color.shade.black, 0.5) },
+  draftFile: { flexDirection: 'row', alignItems: 'center', gap: space[8], marginHorizontal: space[16], marginTop: space[8], paddingLeft: space[12], borderRadius: radius.md, backgroundColor: color.bg.surface, alignSelf: 'flex-start', maxWidth: '80%' },
+  draftFileName: { ...text.body, color: color.text.primary, flexShrink: 1 },
+  fileMeta: { ...text.caption, color: color.text.secondary },
+  photo: { width: BUBBLE_IMAGE, maxWidth: '100%', borderRadius: radius.md, overflow: 'hidden', backgroundColor: withAlpha(color.shade.black, 0.08) },
+  file: { flexDirection: 'row', alignItems: 'center', gap: space[12], paddingVertical: space[4] },
+  flexShrink: { flexShrink: 1 },
+  fileName: { fontFamily: text.bodyStrong.fontFamily },
+  fileSize: { alignSelf: 'flex-start' },
   // Mono: Senden ohne Text als Umriss statt blass, mit Text voll schwarz (Daria, 2026-11-28: „This looks inactive“)
   sendOffMono: { backgroundColor: 'transparent', borderWidth: stroke.primary, borderColor: color.text.primary },
 }));

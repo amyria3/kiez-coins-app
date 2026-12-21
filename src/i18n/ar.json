@@ -1535,5 +1535,19 @@
   "Noch niemand. Lade Leute unter „Kontakte verwalten“ ein.": "لا أحد بعد. ادعُ أشخاصًا من «إدارة جهات الاتصال».",
   "Link {n} löschen": "حذف الرابط {n}",
   "Ohne Bezug": "بدون مجموعة",
-  "Karte des Schaufensters": "بطاقة عمل واجهة المحل"
+  "Karte des Schaufensters": "بطاقة عمل واجهة المحل",
+  "Datei": "ملف",
+  "Anhängen": "إرفاق",
+  "Bild auswählen": "اختيار صورة",
+  "Datei auswählen": "اختيار ملف",
+  "Anhang entfernen": "إزالة المرفق",
+  "Anhang ändern": "تغيير المرفق",
+  "Bild oder Datei anhängen": "إرفاق صورة أو ملف",
+  "Datei zu groß": "الملف كبير جدًا",
+  "Im Chat gehen Dateien bis 20 MB.": "في الدردشة يمكن إرسال ملفات حتى 20 ميغابايت.",
+  "Die Datei ist größer als 20 MB.": "الملف أكبر من 20 ميغابايت.",
+  "Bild groß ansehen": "عرض الصورة بالحجم الكامل",
+  "Datei herunterladen: {name}": "تنزيل الملف: {name}",
+  "Anhang nicht mehr da": "المرفق لم يعد متاحًا",
+  "Anhänge verschwinden nach einem Monat.": "تختفي المرفقات بعد شهر."
 }
