@@ -347,7 +347,10 @@ function PlatformSwitch({
   // Abkürzung gewählt: ohne Anleitung gleich zu den Feldern
   const [direct, setDirect] = useState(false);
   useEffect(() => {
-    if (!setupOpen) (setAsked(false), setDirect(false));
+    if (!setupOpen) {
+      setAsked(false);
+      setDirect(false);
+    }
   }, [setupOpen]);
   const done = shown >= steps.length;
   // Ohne verbundenes Konto ist der Schalter an, solange die Einrichtung offen ist (Maria, 20.12.2026: „es geht nicht, dass

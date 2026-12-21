@@ -14,7 +14,7 @@ import { countsTowardLimit, MAX_GROUPS } from '../../data/groups';
 import { moved } from '../../data/groupOrder';
 import { useMyShowcases } from '../../data/showcase';
 import { useStore } from '../../data/store';
-import { themed, color, radius, space, stroke, text } from '../../theme/tokens';
+import { themed, color, space, text } from '../../theme/tokens';
 import { explain } from '../../components/Nudge';
 import { t } from '../../data/texts';
 import { useGoBack } from '../../lib/goBack';
