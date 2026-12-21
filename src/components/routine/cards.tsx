@@ -1,5 +1,5 @@
 import { useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Alert, Animated, Easing, Linking, PanResponder, Platform, Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import { Alert, Animated, Easing, Linking, PanResponder, Platform, Pressable, StyleSheet, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { calCancelUrl, canCancel, minutesUntil, shortNoticeKind } from '../../data/calBooking';
@@ -22,7 +22,7 @@ import { KaterCircle } from '../Content';
 import { ManageButton, resolveActions } from '../ActionMenu';
 import { appointmentMenu, calendarEventMenu, taskMenu } from '../../data/actions';
 import { Text } from '../T';
-import { DRAG_AT, LIFT_MS, UP_FACTOR, UP_ROOM } from './constants';
+import { cardMinHeight, DRAG_AT, LIFT_MS, UP_FACTOR, UP_ROOM } from './constants';
 import { CardHumble, CardVeil, DragLock, Motion, Saved, StackHead, tiltOf, useReduceMotion } from './shared';
 import { styles } from './styles';
 
@@ -228,6 +228,8 @@ function Card({
   const fullCard = useMemo(() => ({ full: full || !!open, report }), [full, open, report]);
   const humble = useContext(CardHumble);
   const veil = useContext(CardVeil);
+  // Mindesthöhe nur für die vordere Karte: Hintere werden im Stapel auf die Höhe der vorderen gekappt
+  const { height: winH } = useWindowDimensions();
   const canGrow = cuts.size > 0 && !expandable;
   const tap = expandable ? onPress : full ? () => setFull(false) : canGrow ? () => setFull(true) : onPress;
   const card = (
@@ -250,7 +252,7 @@ function Card({
       accessibilityState={expandable ? { expanded: !!open } : undefined}
       // Im Stapel zugeklappt ist eine hintere Karte ein leeres Blatt, so hoch wie die vordere: Fläche und Rahmen enden
       // dort (Hülle unten mit `maxHeight`), der Inhalt darüber hinaus ist ausgeblendet
-      style={[styles.card, styles.cardRoomy, !veil && styles.cardTall, open && styles.cardOpen, drag.lifted && styles.cardLifted, { backgroundColor: appLook.isKlartext ? 'transparent' : bg }, veil && { flexShrink: 1 }]}
+      style={[styles.card, styles.cardRoomy, !veil && { minHeight: cardMinHeight(winH) }, open && styles.cardOpen, drag.lifted && styles.cardLifted, { backgroundColor: appLook.isKlartext ? 'transparent' : bg }, veil && { flexShrink: 1 }]}
     >
       {/* Klartext: gezeichneter Rahmen in Tinte, die Kartenfarbe liegt darin (2026-11-29) */}
       {appLook.isKlartext ? <HandFrame fill={bg} line={color.text.primary} seed={seedOf(tiltKey)} edge /> : null}

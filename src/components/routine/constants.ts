@@ -33,4 +33,13 @@ export const LIFT_MS = 350;
  * „zu klein zum Wischen“). Vorher richtete sich die Höhe nach dem Inhalt, eine Karte mit Titel und Knöpfen war am Handy
  * rund 148 pt hoch.
  */
-export const CARD_MIN_HEIGHT = 200;
+export const CARD_MIN_HEIGHT = 260;
+/**
+ * Zweite Runde (Maria, 2026-12-21, 12:06: „alle Karten müssen nochmal wachsen“): Die vordere Karte nimmt gut zwei Fünftel
+ * der Fensterhöhe ein, mindestens `CARD_MIN_HEIGHT`, höchstens `CARD_MAX_HEIGHT`. Am iPhone (812–932 pt) sind das
+ * 340–390 pt. Höher als 400 bliebe unter der Karte am Handy kein Platz mehr für „Deine Stapel“.
+ */
+export const CARD_SCREEN_SHARE = 0.42;
+export const CARD_MAX_HEIGHT = 400;
+export const cardMinHeight = (windowHeight: number) =>
+  Math.round(Math.min(CARD_MAX_HEIGHT, Math.max(CARD_MIN_HEIGHT, windowHeight * CARD_SCREEN_SHARE)));
