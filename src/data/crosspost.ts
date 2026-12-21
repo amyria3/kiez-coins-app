@@ -166,11 +166,11 @@ const NOT_CONFIGURED: Record<LoginPlatform, string> = {
 
 /**
  * Per Anmeldung verbinden: LinkedIn (Daria, 2026-11-28), Instagram und Facebook (Maria Arkadieff, 2026-12-21). Die Edge
- * Function legt die Anmeldung an und gibt die Adresse der Anmeldeseite zurück. Danach leiten `linkedin-anmeldung` bzw.
- * `meta-anmeldung` zurück auf diese Seite, mit `?<plattform>=ok` oder `fehler` (Facebook auch `keine-seite`).
- * Web: im selben Fenster. App: im Browser, zurück über kiezcoins://.
+ * Function legt die Anmeldung an (10 Minuten gültig) und gibt die Adresse der Anmeldeseite zurück. Danach leiten
+ * `linkedin-anmeldung` bzw. `meta-anmeldung` zurück auf diese Seite, mit `?<plattform>=ok` oder `fehler` (Facebook auch
+ * `keine-seite`).
  */
-export async function startLogin(platform: LoginPlatform): Promise<void> {
+export async function loginUrl(platform: LoginPlatform): Promise<string> {
   // Zurück zum Abschnitt Weiterposten unter Dein Konto › Funktionen
   const returnTo =
     Platform.OS === 'web'
@@ -179,13 +179,37 @@ export async function startLogin(platform: LoginPlatform): Promise<void> {
   const { data, error } = await supabase.functions.invoke<{ url?: string; error?: string }>('weiterposten', {
     body: platform === 'linkedin' ? { action: 'linkedin_start', returnTo } : { action: 'meta_start', platform, returnTo },
   });
-  if (!error && data?.url) {
-    if (Platform.OS === 'web') window.location.assign(data.url);
-    else await Linking.openURL(data.url);
-    return;
-  }
+  if (!error && data?.url) return data.url;
   const reason = await reasonOf(error, data);
   throw new Error(reason === 'not_configured' ? NOT_CONFIGURED[platform] : 'Die Verbindung kam nicht zustande. Das liegt bei uns, nicht an Dir.');
+}
+
+/** LinkedIn: Web im selben Fenster, App im Browser, zurück über kiezcoins:// */
+export async function startLogin(platform: LoginPlatform): Promise<void> {
+  const url = await loginUrl(platform);
+  if (Platform.OS === 'web') window.location.assign(url);
+  else await Linking.openURL(url);
+}
+
+/**
+ * Facebook und Instagram im neuen Fenster (Maria Arkadieff, 2026-12-21: „Den Link im neuen Fenster öffnen“). Das Fenster
+ * geht beim Tippen auf, noch bevor die Adresse da ist, sonst sperrt der Browser es als Werbefenster. App: im Browser.
+ */
+export async function startLoginWindow(platform: LoginPlatform): Promise<void> {
+  if (Platform.OS !== 'web') return startLogin(platform);
+  const win = window.open('', '_blank');
+  try {
+    const url = await loginUrl(platform);
+    if (!win) {
+      window.location.assign(url);
+      return;
+    }
+    win.opener = null;
+    win.location.href = url;
+  } catch (e) {
+    win?.close();
+    throw e;
+  }
 }
 
 /**
