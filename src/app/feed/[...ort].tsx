@@ -938,6 +938,8 @@ export default function FeedScreen() {
   else if (loading) items.push({ kind: 'loading' });
   else if (showState && !(planned && showState === 'empty')) items.push({ kind: 'state' });
   else posts.forEach((challenge) => items.push(postItem(challenge)));
+  // Hatte der Feed Posts, bevor die Suche ihn ersetzt? Davon hängt die Form am Desktop ab (siehe `wallShape`)
+  const feedHasPosts = items.some((i) => i.kind === 'post' || i.kind === 'moved');
   if (searching && !composing) {
     items.length = 0;
     if (shownHits === undefined) items.push({ kind: 'loading' });
@@ -951,11 +953,11 @@ export default function FeedScreen() {
   // oben und unten gleich (Daria, 2026-11-09).
   const emptyItem = items.find((i) => EMPTY_KINDS.has(i.kind));
   const flatItems = emptyItem ? items.filter((i) => i !== emptyItem) : items;
-  // Desktop: Zwei Spalten nur, wenn die Spalte breit genug ist und es Posts gibt. Ein leerer Feed (Laden, „Noch
-  // nichts“, Suche) steht einspaltig (Daria, 2026-12-21).
-  const hasPosts = flatItems.some((i) => i.kind === 'post' || i.kind === 'moved');
-  // Beim Laden bleibt die Form der Wand stehen, sonst springen Rahmen und Switch, sobald die Posts da sind
-  const wallShape = hasPosts || loading;
+  // Desktop: Zwei Spalten nur, wenn die Spalte breit genug ist und es Posts gibt. Ein leerer Feed („Noch nichts“)
+  // steht einspaltig (Daria, 2026-12-21). Beim Laden bleibt die Form der Wand stehen, sonst springen Rahmen und Switch,
+  // sobald die Posts da sind. Die Suche behält die Form des Feeds darunter: Feld und Treffer bleiben bündig mit dem
+  // Feed, nichts verrutscht beim Tippen (Daria, 2026-12-21: „auf einer komplett leeren Seite bündig mit dem Feed“).
+  const wallShape = feedHasPosts || loading;
   const wall = wideNav && listWidth >= FEED_WALL_FROM && wallShape;
   // Die mittlere Spalte so breit wie ihr Inhalt (Daria, 2026-11-29: „Der leere Space ist doof“): die Wand mit zwei
   // Spalten Posts, der Tag der Routine nur so breit wie Umschalter und Stapel, der Monat so breit wie möglich
@@ -1142,6 +1144,9 @@ export default function FeedScreen() {
 
   // Desktop (Daria, 2026-11-28): rechte Spalte mit der Zusammenfassung zum gewählten Feed, ab 1200 px
   const asideOn = wideNav && !composing && !routineActive && !searching;
+  // Während der Suche bleibt die rechte Spalte leer stehen, damit Feld und Treffer nicht zur Seite rücken (Daria,
+  // 2026-12-21: „bündig mit dem Feed“)
+  const asideKept = asideOn || (wideNav && !composing && !routineActive && searching);
   /**
    * Einstellungen der Seite als schwebende Pille (Daria, 2026-11-29). Kalender in der Routine, Weiterposten in den
    * öffentlichen Feeds. Mit rechter Spalte sitzt sie an deren unterer Kante, auf einer Linie mit „Etwas posten“ links
@@ -1444,7 +1449,7 @@ export default function FeedScreen() {
           scrollEventThrottle={16}
           // Wand: Abstand als Trenner statt als `gap`, sonst schiebt der leere Listenkopf die erste Reihe aus dem Raster
           ItemSeparatorComponent={wall ? WallGap : undefined}
-          contentContainerStyle={[wall ? null : styles.list, column && styles.column, styles.listTop, wall && styles.listTopWall, wall && searchShown && styles.listTopWallSearch, emptyItem && styles.listGrow, { paddingBottom: insets.bottom + TAB_BAR_SPACE }]}
+          contentContainerStyle={[wall ? null : styles.list, column && styles.column, wall && searching && [styles.routineDesktop, styles.centered], styles.listTop, wall && !searching && styles.listTopWall, wall && !searching && searchShown && styles.listTopWallSearch, emptyItem && styles.listGrow, { paddingBottom: insets.bottom + TAB_BAR_SPACE }]}
           // Kater erinnert an fällige Erinnerungen, vorerst nur mit Routine (Daria, 2026-11-10)
           // In der Wand steht unter der Blase dieselbe Fuge wie zwischen den Reihen (Daria, 2026-11-29: „Padding?“)
           ListHeaderComponent={routineOn ? <RoutineNudge enabled style={wall ? styles.wallHead : undefined} onOpen={routineOn && !composing && true ? openRoutine : undefined} /> : null}
@@ -1496,8 +1501,9 @@ export default function FeedScreen() {
         hidePlus={routineNewShown}
       /></PageSlideProvider>}
       <SurveyOverlay visible={surveyVisible} onClose={closeSurvey} />
-      {asideOn ? (
+      {asideKept ? (
         <DesktopAside>
+          {asideOn ? <>
           <FeedAside
             greeting={greetingParts(salutation(profile), area === 'me' ? undefined : kiezName, feedState === 'loading' || area === 'me' ? undefined : openCounts)}
             onKater={() => router.push('/me')}
@@ -1510,6 +1516,7 @@ export default function FeedScreen() {
             onOwn={openRoutine}
           />
           {settingsPill(true)}
+          </> : null}
         </DesktopAside>
       ) : null}
     </View>
