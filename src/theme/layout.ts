@@ -80,8 +80,10 @@ export const FEED_INSET = 16;
  * locker 40% schmaler werden“, ohne offenes Formular „mind. bisschen“): so schmal, wie die Kopfzeile des Tages es
  * zulässt. Datum in zwei Zeilen, beide Pfeile und „Tag | Monat“ brauchen knapp 392 px; 400 liegt im 8er-Raster, gut
  * 13 % weniger als die Umschalter im Feed. Schmaler bräche „Monat“ ab.
+ * Maria, 2026-12-21: „In diesem Layout: Das Zentrum mehr Platz“. Seit die Karten mit der Fensterhöhe wachsen, wirkte die
+ * Spalte mit 400 zu schmal: jetzt 480 (8er-Raster, gut 20 % mehr). Die Außenleisten bleiben 336.
  */
-export const DESKTOP_DAY_WIDTH = 400;
+export const DESKTOP_DAY_WIDTH = 480;
 /** Desktop: Breite des Tages, solange „Neue Erinnerung“ daneben steht: 40 % schmaler als die Umschalter im Feed */
 export const DESKTOP_DAY_COMPOSE_WIDTH = Math.round(DESKTOP_SWITCH_WIDTH * 0.6);
 export const FEED_WALL_FROM = 620;

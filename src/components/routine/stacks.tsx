@@ -264,15 +264,18 @@ export function StackDialogHost() {
 
 const styles = themed(() => StyleSheet.create({
   shelf: {},
-  head: { flexDirection: 'row', alignItems: 'center', gap: space[16] },
+  // Maria, 2026-12-21: „Kleine Elemente in Zeilen deutlich weniger gedrängt“: Luft unter „Deine Stapel“ (vorher nur die Lücke der Spalte)
+  head: { flexDirection: 'row', alignItems: 'center', gap: space[16], marginBottom: space[8] },
   flex: { flex: 1 },
   // Lange Namen kürzen, Anzahl, Knöpfe und „•••“ bleiben stehen
-  title: { flexDirection: 'row', alignItems: 'center', gap: space[4], flexShrink: 1, minWidth: 64 },
-  chevron: { marginLeft: space[2] },
+  // Name, Anzahl und Pfeil: 6 statt 4 dazwischen (Maria, 2026-12-21, „weniger gedrängt“)
+  title: { flexDirection: 'row', alignItems: 'center', gap: space[6], flexShrink: 1, minWidth: 64 },
+  chevron: { marginLeft: space[4] },
   // Mehr Luft zwischen den Stapeln (Daria, 2026-12-01: „Mehr Space“)
   group: { marginBottom: space[24] },
   name: { flexShrink: 1 },
   // Kleine Formen im Kopf, mit etwas Abstand zum Namen
-  tools: { flexDirection: 'row', alignItems: 'center', gap: space[8], marginLeft: space[4], flexShrink: 0 },
+  // Vor „+ Aufgabe“ 24 statt 12 (Maria, 2026-12-21, „weniger gedrängt“): Der Knopf klebte am Pfeil
+  tools: { flexDirection: 'row', alignItems: 'center', gap: space[8], marginLeft: space[12], flexShrink: 0 },
   dialogBody: { marginTop: space[8], gap: space[12] },
 }));
