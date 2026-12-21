@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 
@@ -16,6 +16,8 @@ import { ImageSlot } from '../../../components/showcase/ImageSlot';
 import { InviteToGroup } from '../../../components/showcase/InviteToGroup';
 import { NFC_STICKER, type SettingsArea } from '../../../components/showcase/ShowcaseSettingsRows';
 import { RichTextField } from '../../../components/RichText';
+import { LiveSave, SaveMark, useSaveMarks } from '../../../components/SaveMark';
+import { errorText } from '../../../data/remote';
 import { Segments } from '../../../components/Segments';
 import { SubScreen } from '../../../components/Screen';
 import { Text } from '../../../components/T';
@@ -93,6 +95,9 @@ const TITLES: Record<SettingsArea, string> = {
  */
 export default withShowcaseRoute(EditShowcase);
 
+/** Live speichern: `choice` ist die Wahl aus der Kartensuche, `lookAgain` wiederholt die Kartensuche */
+type PersistOptions = { choice?: { coords: Coords | null }; lookAgain?: boolean };
+
 function EditShowcase() {
   useLook();
   const { desktop } = useDesktop();
@@ -105,6 +110,32 @@ function EditShowcase() {
   const goBack = useGoBack();
   const { currentUserId, allGroups, users, load } = useStore();
   const [showcase, setShowcase] = useState<Showcase | null | undefined>(undefined);
+  /**
+   * Live speichern auf „Inhalte bearbeiten“ (Maria Arkadieff, 2026-12-21: „Änderungen sollten möglichst live gespeichert
+   * werden“). Ein Textfeld speichert beim Verlassen, ein Schalter, ein Bild oder das Umsortieren der Links sofort; dann
+   * steht am Feld „Gespeichert ✓“. Ein Schreibvorgang je Änderung, nie beim Tippen. `LiveSave` führt `persist` nach dem
+   * Rendern aus, nacheinander. Wer die Seite verlässt, ehe ein Feld gespeichert hat, dem speichert sie den Rest ohne
+   * Rückfrage; Adresse, Mail und Telefon, die dabei neu öffentlich würden, bleiben ausgeblendet (die sichere Wahl der
+   * Rückfrage).
+   */
+  const saves = useSaveMarks();
+  const [saveTick, setSaveTick] = useState(0);
+  // Felder, die seit dem letzten Speichern verlassen oder umgeschaltet wurden, und eine Wahl aus der Kartensuche
+  const pending = useRef<{ keys: Set<string>; how: PersistOptions }>({ keys: new Set(), how: {} });
+  const requestSave = (key: string, how: PersistOptions = {}) => {
+    pending.current.keys.add(key);
+    pending.current.how = { ...pending.current.how, ...how };
+    setSaveTick((n) => n + 1);
+  };
+  // Zuletzt gespeicherter Stand, sofort nach jedem Speichern (der Zustand `showcase` folgt erst beim nächsten Rendern)
+  const savedRef = useRef<Showcase | null>(null);
+  // Bilder und Schalter der Digitalen Visitenkarte, die schon geschickt sind: nicht bei jedem Speichern erneut
+  const sentLogo = useRef<ImageSource | null | undefined>(undefined);
+  const sentCover = useRef<ImageSource | undefined>(undefined);
+  const appliedHidden = useRef<Record<string, string[]>>({});
+  // Adresse, deren Kartensuche schon läuft oder die die Person weggeklickt hat: nicht noch einmal suchen
+  const lookedUp = useRef('');
+  const savedAny = useRef(false);
   const [founder, setFounder] = useState(false);
   const [form, setForm] = useState({ name: '', about: '', services: '', kiez: '', address: '', email: '', phone: '', openingHours: '', imprint: '', terms: '' });
   // Kartensuche zur geänderten Adresse (2026-11-23): Das Ergebnis steht unter dem Feld, bis die Person entscheidet.
@@ -167,12 +198,18 @@ function EditShowcase() {
   const pickLogo = () =>
     choosePhoto((photo) => setLogoCrop(uriOf(photo)), {
       title: logo ? 'Logo ändern' : 'Logo hinzufügen',
-      onRemove: logo ? () => setLogo(null) : undefined,
+      onRemove: logo ? () => {
+        setLogo(null);
+        if (!area) requestSave('bilder');
+      } : undefined,
       extra: uriOf(logo) ? { text: 'Ausschnitt ändern', onPress: () => setLogoCrop(uriOf(logo)) } : undefined,
     });
   const [cover, setCover] = useState<ImageSource | undefined>();
   // Titelbild: Ausschnitt im Format des Kopfs auf dem Handy (16:9), über „Ausschnitt ändern“ im Menü (Daria, 01.12.2026)
-  const coverCrop = usePhotoCrop(setCover, 16 / 9);
+  const coverCrop = usePhotoCrop((picked) => {
+    setCover(picked);
+    if (!area) requestSave('bilder');
+  }, 16 / 9);
   const [posters, setPosters] = useState<Record<string, boolean>>({});
   const [postersLevel, setPostersLevel] = useState<ShowcasePosters | undefined>();
   const [requests, setRequests] = useState<{ userId: string; handle: string }[]>([]);
@@ -185,6 +222,9 @@ function EditShowcase() {
       setFounder(!!d?.access.founder);
       if (!d) return;
       const s = d.showcase;
+      savedRef.current = s;
+      sentLogo.current = s.logo;
+      sentCover.current = s.cover;
       if (d.access.founder) {
         loadFounderHidden(s.id).then(setFounderHidden, () => {});
         loadMyCards(currentUserId).then((cards) => setMyCards(cards ?? []), () => {});
@@ -247,6 +287,7 @@ function EditShowcase() {
   }, [id]);
   useFocusEffect(loadRequests);
 
+
   if (showcase === undefined) {
     return (
       <SubScreen title={title} navigation="back" onLeadingPress={goBack}>
@@ -263,6 +304,9 @@ function EditShowcase() {
   }
 
   const group = allGroups.find((g) => g.id === showcase.groupId);
+  const live = !area;
+  // Feld, das beim Verlassen speichert: „Gespeichert ✓“ an der Beschriftung
+  const autosave = (key: string) => (live ? { onBlur: () => requestSave(key), saveState: saves.mark(key) } : {});
   const set = (key: keyof typeof form) => (value: string) => setForm((f) => ({ ...f, [key]: value }));
   const setAddress = (value: string) => {
     setAddressCheck(null);
@@ -286,6 +330,7 @@ function EditShowcase() {
     linkKeys.current = move(links.map((_, k) => linkKeys.current[k] ?? nextLinkKey.current++));
     setLinks(move(links));
     setLinkCardOnly(move(links.map((_, k) => !!linkCardOnly[k])));
+    if (live) requestSave(`link-${to}`);
   };
   // Link löschen (Maria, 21.12.2026: „Löschen und Kreuz als Outline Button … außerhalb des Inputs“). Wahl und Schlüssel
   // der Zeile gehen mit; der letzte Link wird nur geleert, damit das Feld zum Eintragen stehen bleibt.
@@ -293,12 +338,15 @@ function EditShowcase() {
     if (links.length === 1) {
       setLinks(['']);
       setLinkCardOnly([false]);
+      if (live) requestSave('link-0');
       return;
     }
     const drop = <T,>(all: T[]) => all.filter((_, k) => k !== i);
     linkKeys.current = drop(links.map((_, k) => linkKeys.current[k] ?? nextLinkKey.current++));
     setLinks(drop(links));
     setLinkCardOnly(drop(links.map((_, k) => !!linkCardOnly[k])));
+    // „Gespeichert ✓“ am Link, der jetzt an dieser Stelle steht
+    if (live) requestSave(`link-${Math.min(i, links.length - 2)}`);
   };
   const slugChanged = showcase.seoReady && slug !== showcase.slug;
   const slugOk = !slugChanged || slugState === 'frei' || slugState === 'eigen';
@@ -381,6 +429,144 @@ function EditShowcase() {
     }
   };
 
+  /**
+   * Live speichern (s. `requestSave`): vergleicht mit dem zuletzt gespeicherten Stand und schickt nur, wenn sich etwas
+   * geändert hat. Ungültige Eingaben bleiben liegen, der Fehler steht am Feld. Dieselben Regeln wie `save`: Rückfrage,
+   * bevor Adresse, Mail oder Telefon neu ins Web kommen („Abbrechen“ setzt die Angabe zurück), und eine neue Adresse
+   * erst nach der Kartensuche. Bis dahin bleibt die alte gespeichert, alles andere speichert schon.
+   */
+  const persist = async ({ leaving }: { leaving: boolean }) => {
+    const keys = [...pending.current.keys];
+    const { choice, lookAgain } = pending.current.how;
+    pending.current = { keys: new Set(), how: {} };
+    const base = savedRef.current ?? showcase;
+    // Angaben nicht geladen (showcase_details, 2026-12-01): Speichern würde Services, Links und Zeiten leeren
+    if (!base.termsReady) {
+      if (!leaving) setFailed(t('Die Angaben konnten nicht geladen werden. Bitte öffne die Seite noch einmal.'));
+      return;
+    }
+    const trimmed = (v?: string) => (v ?? '').trim();
+    // Ungültige Angaben speichern nicht, der Fehler steht am Feld; für sie bleibt der gespeicherte Wert, der Rest geht
+    const valid = {
+      name: form.name.trim() ? form.name : base.name,
+      email: emailOk ? form.email : (base.email ?? ''),
+      phone: phoneOk ? form.phone : (base.phone ?? ''),
+    };
+    // Adresse: unverändert, leer, mit bestätigtem Punkt, beim Verlassen als Text; sonst erst auf der Karte suchen
+    const address = trimmed(form.address);
+    const addressNew = address !== trimmed(base.address);
+    let coords: Coords | null | undefined;
+    let next = { ...form, ...valid };
+    if (choice) coords = choice.coords;
+    else if (!addressNew) coords = undefined;
+    else if (!address || leaving) coords = null;
+    else {
+      next = { ...next, address: base.address ?? '' };
+      if (lookAgain || lookedUp.current !== address) {
+        lookedUp.current = address;
+        lookupAddress(address).then((found) => {
+          setAddressCheck({ ...found, address });
+          setTimeout(() => scrollIntoView(addressRef.current), 50);
+        });
+      }
+    }
+    // Rückfrage nur bei „Demokratisch“ und online, dort steht etwas im Web (Daria, 03.12.2026)
+    let hiddenNow = cardOnly;
+    if (base.visibility === 'public' && base.switches.online) {
+      const state = (values: Record<CardOnlyField, string | undefined>, hidden: CardOnlyField[]) =>
+        Object.fromEntries(CARD_ONLY_FIELDS.map((f) => [f, { value: values[f], hidden: hidden.includes(f) }]));
+      const fields = newlyPublic(state({ address: base.address, email: base.email, phone: base.phone }, base.cardOnly), state(next, cardOnly));
+      const answer = leaving ? 'hide' : await askPublish(fields, 'web', base.slug, searchListing);
+      if (answer === 'hide') {
+        hiddenNow = [...cardOnly.filter((f) => !fields.includes(f)), ...fields];
+        setCardOnly(hiddenNow);
+      }
+      if (answer === 'cancel') {
+        // Zurück auf den gespeicherten Stand der genannten Angaben, der Rest speichert
+        const back = Object.fromEntries(fields.map((f) => [f, base[f] ?? '']));
+        next = { ...next, ...back };
+        hiddenNow = [...cardOnly.filter((f) => !fields.includes(f)), ...base.cardOnly.filter((f) => fields.includes(f))];
+        setForm((f) => ({ ...f, ...back }));
+        setCardOnly(hiddenNow);
+        if (fields.includes('address')) {
+          setAddressCheck(null);
+          coords = undefined;
+        }
+      }
+    }
+    const cleanLinks = linksOk ? links.map((l) => l.trim()).filter(Boolean) : base.links;
+    const linksHidden = linksOk ? cardOnlyLinkList(links, linkCardOnly) : base.cardOnlyLinks;
+    // Schalter der Digitalen Visitenkarte, hier umgelegt: je gekoppelter Karte der Stand, den sie haben soll
+    const cardHidden = myCards.map((c) => ({
+      card: c,
+      want: (c.hidden ?? []).filter((h) => !((h === 'email' || h === 'phone') && cardShown[h] && coupledCards(h).includes(c))),
+    }));
+    const cardsChanged = cardHidden.filter(({ card, want }) => want.join() !== (appliedHidden.current[card.id] ?? card.hidden ?? []).join());
+    const fieldsChanged = (Object.keys(next) as (keyof typeof next)[]).some((k) => trimmed(next[k]) !== trimmed(base[k]));
+    const same = (a: string[], b: string[]) => [...a].sort().join('\n') === [...b].sort().join('\n');
+    const showcaseChanged =
+      fieldsChanged ||
+      cleanLinks.join('\n') !== base.links.join('\n') ||
+      (base.cardReady && (!same(hiddenNow, base.cardOnly) || !same(linksHidden, base.cardOnlyLinks))) ||
+      coords !== undefined ||
+      logo !== sentLogo.current ||
+      cover !== sentCover.current;
+    if (!showcaseChanged && !cardsChanged.length) return;
+    const sendLogo = logo !== sentLogo.current ? logo : undefined;
+    const sendCover = cover !== sentCover.current ? cover : undefined;
+    const work = (async () => {
+      if (showcaseChanged) {
+        await updateShowcase(base.id, currentUserId, {
+          ...next,
+          coords,
+          terms: next.terms,
+          seoTitle: base.seoReady ? seoTitle : undefined,
+          seoDescription: base.seoReady ? seoDescription : undefined,
+          links: cleanLinks, servicesCollapsed, bgColor, logo: sendLogo, cover: sendCover,
+          cardOnly: base.cardReady ? hiddenNow : undefined,
+          cardOnlyLinks: base.cardReady ? linksHidden : undefined,
+        });
+      }
+      for (const { card, want } of cardsChanged) {
+        await setPersonCardHidden(card.id, want as ('email' | 'phone')[], card.hiddenLinks ?? []);
+        appliedHidden.current[card.id] = want;
+      }
+    })();
+    // „Gespeichert ✓“ an den Feldern, die den Vorgang ausgelöst haben; an der Adresse erst, wenn sie mitgeht
+    const held = next.address !== form.address && !choice;
+    keys.filter((k) => !(k === 'address' && held)).forEach((k) => saves.track(k, work));
+    if (choice) setBusy(true);
+    try {
+      await work;
+    } catch (error) {
+      if (!leaving) Alert.alert(t('Nicht gespeichert'), errorText(error));
+      return;
+    } finally {
+      if (choice) setBusy(false);
+    }
+    savedAny.current = true;
+    if (sendLogo !== undefined) sentLogo.current = logo;
+    if (sendCover !== undefined) sentCover.current = cover;
+    if (choice || coords === null) setAddressCheck(null);
+    const saved: Showcase = {
+      ...base,
+      ...Object.fromEntries(Object.keys(next).map((k) => [k, trimmed(next[k as keyof typeof next]) || undefined])),
+      name: next.name.trim(),
+      links: cleanLinks,
+      cardOnly: base.cardReady ? hiddenNow : base.cardOnly,
+      cardOnlyLinks: base.cardReady ? linksHidden : base.cardOnlyLinks,
+      coords: coords === undefined ? base.coords : (coords ?? undefined),
+      logo: logo ?? undefined,
+      cover,
+    };
+    savedRef.current = saved;
+    if (!leaving) setShowcase(saved);
+    // Die Gruppe heißt mit (Migration 20261201000200): Gruppenliste neu laden, damit dort der neue Name steht
+    if (saved.name !== base.name.trim()) load(currentUserId);
+    // Suchmaschinen einmal beim Verlassen benachrichtigen, nicht bei jedem Feld
+    if (leaving && savedAny.current && saved.visibility === 'public') notifySearchEngines(saved.slug);
+  };
+
   const changePostersLevel = async (next: ShowcasePosters) => {
     const before = postersLevel;
     setPostersLevel(next);
@@ -459,9 +645,9 @@ function EditShowcase() {
   const coupledHint = (field: 'email' | 'phone') => {
     // Ohne „auch“, solange davor der Absatz steht. Ist der Schalter der Digitalen Visitenkarte an, steht davor wieder die
     // Aufzählung „Sichtbar für …“, dann mit „auch“ (Regel in Texte.md, Maria Arkadieff, 2026-12-09)
-    const own = hideSwitch(cardOnly.includes(field), (on) => setCardOnly((all) => (on ? [...all.filter((f) => f !== field), field] : all.filter((f) => f !== field))), field, !cardShown[field]);
+    const own = hideSwitch(cardOnly.includes(field), (on) => { setCardOnly((all) => (on ? [...all.filter((f) => f !== field), field] : all.filter((f) => f !== field))); if (live) requestSave(field); }, field, !cardShown[field]);
     const card: PrivacySwitch[] = coupledCards(field).length
-      ? [{ label: REACH.card, value: !!cardShown[field], onChange: (on) => setCardShown((all) => ({ ...all, [field]: on })), warnAt: true, warning: publishWarning(field, 'card') }]
+      ? [{ label: REACH.card, value: !!cardShown[field], onChange: (on) => { setCardShown((all) => ({ ...all, [field]: on })); if (live) requestSave(field); }, warnAt: true, warning: publishWarning(field, 'card') }]
       : [];
     const text = (values: boolean[]) => {
       const showcaseOn = own.length ? values[0] : undefined;
@@ -480,22 +666,24 @@ function EditShowcase() {
           : {
               text: reachText,
               note,
-              switches: hideSwitch(cardOnly.includes(field), (on) => setCardOnly((all) => (on ? [...all.filter((f) => f !== field), field] : all.filter((f) => f !== field))), field),
+              switches: hideSwitch(cardOnly.includes(field), (on) => { setCardOnly((all) => (on ? [...all.filter((f) => f !== field), field] : all.filter((f) => f !== field))); if (live) requestSave(field); }, field),
             })}
         reveal={focusedField === field}
       />
     ),
     onFocus: () => setFocusedField(field),
+    ...autosave(field),
   });
   const linkHint = (i: number) => ({
     helper: (
       <PrivacyOption
         text={reachText}
         reveal={focusedField === `link-${i}`}
-        switches={hideSwitch(!!linkCardOnly[i], (on) => setLinkCardOnly((all) => links.map((_, k) => (k === i ? on : !!all[k]))))}
+        switches={hideSwitch(!!linkCardOnly[i], (on) => { setLinkCardOnly((all) => links.map((_, k) => (k === i ? on : !!all[k]))); if (live) requestSave(`link-${i}`); })}
       />
     ),
     onFocus: () => setFocusedField(`link-${i}`),
+    ...autosave(`link-${i}`),
   });
 
   return (
@@ -505,7 +693,8 @@ function EditShowcase() {
       onLeadingPress={goBack}
       actions={
         // „Wer darf posten?“ speichert jeden Schalter sofort, „Leute einladen“ und „NFC-Sticker“ haben nichts zu speichern
-        area === 'posten' || area === 'sichtbarkeit' || area === 'nfc' ? undefined : (
+        // „Inhalte bearbeiten“ speichert live (Maria Arkadieff, 2026-12-21), ohne Knopf
+        !area || area === 'posten' || area === 'sichtbarkeit' || area === 'nfc' ? undefined : (
           <Button label="Speichern" busy={busy} disabled={!form.name.trim() || !linksOk || !emailOk || !phoneOk || !bgOk || !slugOk} onPress={() => save()} />
         )
       }
@@ -514,12 +703,14 @@ function EditShowcase() {
       <SettingsSections>
       {area ? null : (
       <>
+      <LiveSave tick={saveTick} persist={persist} />
       <AvatarCropper
         uri={logoCrop}
         onCancel={() => setLogoCrop(undefined)}
         onDone={(uri) => {
           setLogoCrop(undefined);
           setLogo({ uri });
+          if (live) requestSave('bilder');
         }}
       />
       <FieldGroup heading label="Bilder">
@@ -527,20 +718,25 @@ function EditShowcase() {
           <ImageSlot label="Logo" round image={logo ?? undefined} onPress={pickLogo} onDrop={(p) => setLogoCrop(uriOf(p))} />
           <ImageSlot label="Titelbild" image={cover} onPress={() => choosePhoto(coverCrop.picked, { title: 'Titelbild', extra: coverCrop.cropOption(cover) })} onDrop={coverCrop.picked} />
           {coverCrop.cropper}
+          {saves.mark('bilder') ? (
+            <View style={styles.picturesMark} pointerEvents="none">
+              <SaveMark state={saves.mark('bilder')} />
+            </View>
+          ) : null}
         </View>
         <Text style={styles.meta}>{reach.open}</Text>
       </FieldGroup>
 
       <FieldGroup heading label="Angaben">
-        <TextField label="Name" required value={form.name} onChangeText={set('name')} maxLength={60} helperText={reach.open} />
+        <TextField label="Name" required value={form.name} onChangeText={set('name')} maxLength={60} helperText={reach.open} error={live && !form.name.trim() ? t('Ohne Namen bleibt der bisherige gespeichert.') : undefined} {...autosave('name')} />
         <View ref={aboutRef} collapsable={false}>
-          <TextField label="Kurztext" multiline value={form.about} onChangeText={set('about')} maxLength={1000} placeholder="Wer seid Ihr, was gibt es bei Euch?" helperText={reach.open} />
+          <TextField label="Kurztext" multiline value={form.about} onChangeText={set('about')} maxLength={1000} placeholder="Wer seid Ihr, was gibt es bei Euch?" helperText={reach.open} {...autosave('about')} />
         </View>
         {/* Services als formatierbarer Text (Daria, 2026-11-10) */}
         <View ref={servicesRef} collapsable={false}>
-          <RichTextField label="Services" value={form.services} onChange={set('services')} maxLength={4000} helperText={reach.contact} />
+          <RichTextField label="Services" value={form.services} onChange={set('services')} maxLength={4000} helperText={reach.contact} {...autosave('services')} />
         </View>
-        <TextField label="Kiez" value={form.kiez} onChangeText={set('kiez')} maxLength={80} placeholder="Connewitz" helperText={reach.open} />
+        <TextField label="Kiez" value={form.kiez} onChangeText={set('kiez')} maxLength={80} placeholder="Connewitz" helperText={reach.open} {...autosave('kiez')} />
         <View ref={addressRef} collapsable={false} style={styles.addressBlock}>
           <TextField
             label="Adresse"
@@ -555,7 +751,13 @@ function EditShowcase() {
             )}
           />
           {addressCheck ? (
-            <AddressCheck check={addressCheck} busy={busy} onSave={(coords) => save({ coords })} onRetry={() => save()} onClose={() => setAddressCheck(null)} />
+            <AddressCheck
+              check={addressCheck}
+              busy={busy}
+              onSave={(coords) => (live ? requestSave('address', { choice: { coords } }) : save({ coords }))}
+              onRetry={() => (live ? requestSave('address', { lookAgain: true }) : save())}
+              onClose={() => setAddressCheck(null)}
+            />
           ) : null}
         </View>
         {/* Kontakt-Mail (Daria, 2026-11-17): auf der Seite und der Visitenkarte zum Antippen */}
@@ -643,6 +845,7 @@ function EditShowcase() {
         <TextField
           label="Öffnungszeiten"
           multiline
+          {...autosave('openingHours')}
           value={form.openingHours}
           onChangeText={set('openingHours')}
           maxLength={400}
@@ -661,7 +864,7 @@ function EditShowcase() {
           }
         />
         <View ref={imprintRef} collapsable={false}>
-          <TextField label="Impressum" multiline value={form.imprint} onChangeText={set('imprint')} maxLength={1000} helperText={reach.contact} />
+          <TextField label="Impressum" multiline value={form.imprint} onChangeText={set('imprint')} maxLength={1000} helperText={reach.contact} {...autosave('imprint')} />
         </View>
         <QuestionHint
           question="Brauche ich ein Impressum?"
@@ -670,7 +873,7 @@ function EditShowcase() {
         {/* AGB (Daria, 2026-11-11), freiwillig; Besucher sehen sie eingeklappt */}
         {showcase.termsReady ? (
           <View ref={termsRef} collapsable={false}>
-            <RichTextField label="AGB" value={form.terms} onChange={set('terms')} maxLength={20000} helperText={reach.contact} />
+            <RichTextField label="AGB" value={form.terms} onChange={set('terms')} maxLength={20000} helperText={reach.contact} {...autosave('terms')} />
           </View>
         ) : null}
       </FieldGroup>
@@ -1007,6 +1210,8 @@ const styles = themed(() => StyleSheet.create({
   addressBlock: { gap: space[12] },
   addressCheck: { gap: space[8] },
   pictures: { flexDirection: 'row', alignItems: 'flex-start', gap: space[16] },
+  // Rechts oben neben den Bildern, ohne sie zu verschieben
+  picturesMark: { position: 'absolute', top: 0, right: 0 },
   meta: { ...text.caption, color: color.text.secondary },
   row: { flexDirection: 'row', alignItems: 'center', gap: space[12] },
   name: { ...text.body, flex: 1, color: color.text.primary },

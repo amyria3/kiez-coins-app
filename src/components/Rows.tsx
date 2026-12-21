@@ -11,6 +11,7 @@ import { HoverFill } from './HoverFill';
 import { Icon } from './icons/Icon';
 import { IconButton } from './IconButton';
 import { t } from '../data/texts';
+import { SaveMark, useSaveMarks } from './SaveMark';
 
 /** So lange darf ein Vorschlag nach dem Fokusverlust noch sein Antippen melden, ehe die Zeile speichert und zugeht */
 const BLUR_GRACE_MS = 150;
@@ -18,7 +19,11 @@ const BLUR_GRACE_MS = 150;
 type EditableRowProps = {
   label: string;
   value: string;
-  onSave: (value: string) => void;
+  /**
+   * Speichert beim Häkchen oder beim Verlassen des Felds. Gibt es ein Versprechen zurück, steht danach „Gespeichert ✓“
+   * neben der Beschriftung (Live speichern, Maria Arkadieff, 2026-12-21); `false` heißt: nicht gespeichert.
+   */
+  onSave: (value: string) => void | Promise<unknown>;
   /** Statt eines Textfelds eigenen Inhalt zum Bearbeiten zeigen (z. B. Auswahl der Ansprache) */
   renderEditor?: (draft: string, setDraft: (value: string) => void) => React.ReactNode;
   maxLength?: number;
@@ -43,6 +48,7 @@ type EditableRowProps = {
  */
 export function EditableRow({ label, value, onSave, renderEditor, maxLength, allowEmpty, placeholder, multiline, keyboardType, suggestions, startEmpty }: EditableRowProps) {
   const [editing, setEditing] = useState(false);
+  const saves = useSaveMarks();
   const focusColor = useFocusColor();
   const [draft, setDraft] = useState(value);
   // Speichern genau einmal: beim Häkchen oder beim Verlassen des Felds. Das Feld verliert den Fokus,
@@ -57,7 +63,10 @@ export function EditableRow({ label, value, onSave, renderEditor, maxLength, all
     if (committed.current) return;
     committed.current = true;
     const next = draft.trim();
-    if ((next || allowEmpty) && next !== value) onSave(next);
+    if ((next || allowEmpty) && next !== value) {
+      const saving = onSave(next);
+      if (saving) saves.track('value', saving);
+    }
     setEditing(false);
   };
 
@@ -109,6 +118,11 @@ export function EditableRow({ label, value, onSave, renderEditor, maxLength, all
       >
         <View style={styles.texts}>
           <Text style={styles.label}>{label}</Text>
+          {saves.mark('value') ? (
+            <View style={styles.saveMark} pointerEvents="none">
+              <SaveMark state={saves.mark('value')} />
+            </View>
+          ) : null}
           <Text style={[styles.value, !value && placeholder ? { color: color.text.secondary } : null]}>{value || placeholder}</Text>
         </View>
       </Pressable>
@@ -323,6 +337,8 @@ const styles = themed(() => StyleSheet.create({
   texts: { flex: 1, gap: space[2] },
   flex: { flex: 1 },
   label: { ...text.caption, color: color.text.secondary },
+  // Neben der Beschriftung, ohne die Zeile zu verschieben
+  saveMark: { position: 'absolute', top: 0, right: 0 },
   value: { ...text.body, color: color.text.primary },
   input: { padding: 0 },
   // So hoch wie ein Vorschlag (FieldSuggestions), Text mittig: Er steht dort, wo die Schrift des Chips stand
