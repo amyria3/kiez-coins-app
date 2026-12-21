@@ -7,7 +7,7 @@ import { themed, color, font, markerShape, radius, sideNav, size, space, stroke,
 import { appLook } from '../theme/look';
 import { handShapePath } from './handShape';
 import { FancyFill } from './FancyFill';
-import { DESKTOP_ASIDE_WIDTH, DESKTOP_CONTENT_WIDTH, DESKTOP_FRAME_MAX, useDesktop } from '../theme/layout';
+import { DESKTOP_ASIDE_WIDTH, DESKTOP_CONTENT_WIDTH, DESKTOP_FRAME_MAX, DESKTOP_MENU_WIDTH, DESKTOP_COLUMN_AIR, DESKTOP_SIDE_AIR, useDesktop } from '../theme/layout';
 import { gapsFor } from '../theme/gap';
 import { t } from '../data/texts';
 import { useStore } from '../data/store';
@@ -212,7 +212,9 @@ export function DesktopFrame({ children }: { children: ReactNode }) {
   const { desktop, wideNav, labels } = useDesktop();
   const { currentUserId } = useStore();
   const pathname = usePathname();
-  const width = useSyncExternalStore(subscribeWidth, () => contentWidth, () => DESKTOP_CONTENT_WIDTH);
+  const pageWidth = useSyncExternalStore(subscribeWidth, () => contentWidth, () => DESKTOP_CONTENT_WIDTH);
+  // Seiten mit zentriertem Inhalt ohne eigene Breite: schmalere Mitte, mehr Luft außen (`DESKTOP_MENU_WIDTH`)
+  const width = pageWidth === DESKTOP_CONTENT_WIDTH && under(pathname, MENU_PATHS) ? DESKTOP_MENU_WIDTH : pageWidth;
   const asideUsed = useSyncExternalStore(subscribeAside, readAsideUsed, () => false);
   const extra = useSyncExternalStore(subscribeExtra, () => asideExtra, () => 0);
   const fit = useSyncExternalStore(subscribeFit, () => asideFit, () => 0);
@@ -242,7 +244,7 @@ export function DesktopFrame({ children }: { children: ReactNode }) {
       frame = 0;
       const colRect = col.getBoundingClientRect();
       const colPad = parseFloat(getComputedStyle(col).paddingLeft) || 0;
-      setColumnFrame(colRect.left + colPad, colRect.width - colPad);
+      setColumnFrame(colRect.left + colPad, colRect.width - colPad - (parseFloat(getComputedStyle(col).paddingRight) || 0));
       // Auch mit rechter Spalte (Daria, 2026-11-30: „Immer noch links mehr space als rechts zur Scrollleiste“): Die
       // Rollfläche reicht unter der rechten Spalte hindurch bis zum Fensterrand, die Spalte liegt darüber.
       const reach = Math.max(0, Math.round(document.documentElement.clientWidth - colRect.right));
@@ -305,7 +307,7 @@ export function DesktopFrame({ children }: { children: ReactNode }) {
   const asideOn = wideNav && asideUsed;
   const asideW = fit || DESKTOP_ASIDE_WIDTH;
   const grow = labels ? innerGrow(windowWidth) : 0;
-  const stageMax = width + COLUMN_AIR + (asideOn ? asideW + 2 * GRID - PAGE_GUTTER_DESK + grow : tail);
+  const stageMax = width + 2 * COLUMN_AIR + (asideOn ? asideW + GRID + ASIDE_PAD + grow : tail);
   return (
     <View style={styles.window}>
     <View style={[styles.frame, nav && styles.frameGrid, nav && grow ? { maxWidth: DESKTOP_FRAME_MAX + 2 * grow } : null, nav && labels && !asideOn && styles.frameNoAside]}>
@@ -315,10 +317,10 @@ export function DesktopFrame({ children }: { children: ReactNode }) {
           und rechter Spalte kein leerer Streifen bleibt (Daria, 2026-11-29). Breiter als `DESKTOP_FRAME_MAX` wächst
           nur der Rand links und rechts vom Ganzen. */}
       <View style={[styles.stage, nav && styles.stageGrid, nav && { maxWidth: stageMax }]}>
-        <View ref={columnRef} style={[styles.column, nav && styles.columnNav, { maxWidth: width + (nav ? COLUMN_AIR : 0) }]}>{children}</View>
+        <View ref={columnRef} style={[styles.column, nav && styles.columnNav, { maxWidth: width + (nav ? 2 * COLUMN_AIR : 0) }]}>{children}</View>
         {/* Rechte Spalte ab 1200 px. Sie nimmt nur Platz ein, wenn die Seite vorn etwas hineinlegt. */}
         {/* Ohne rechte Spalte derselbe Rand rechts wie links: 48 px bis zum Rand (Daria, 2026-11-29: „Wieder kein Space zur Scrolleiste“) */}
-        {nav && wideNav ? <View ref={setAsideHost} style={asideUsed ? [styles.aside, extra || fit || grow ? { width: asideW + extra + GRID - PAGE_GUTTER_DESK + grow, paddingLeft: GRID - PAGE_GUTTER_DESK + grow } : null] : { width: tail }} /> : nav ? <View style={{ width: tail }} /> : null}
+        {nav && wideNav ? <View ref={setAsideHost} style={asideUsed ? [styles.aside, extra || fit || grow ? { width: asideW + extra + ASIDE_PAD + grow, paddingLeft: ASIDE_PAD + grow } : null] : { width: tail }} /> : nav ? <View style={{ width: tail }} /> : null}
       </View>
     </View>
     </View>
@@ -744,14 +746,16 @@ export const GRID = space[48];
 /** Seitenrand am Desktop (`usePageGutter`, Rolle `gutter` der Klasse Weit) */
 const PAGE_GUTTER_DESK = gapsFor(1).gutter;
 const OPTICAL_SHIFT = space[24];
-/** Zusätzliche Luft zwischen Trennlinie der Seitenleiste und Inhalt (Maria, 2026-12-21) */
-const COLUMN_AIR = space[16];
+const COLUMN_AIR = DESKTOP_COLUMN_AIR;
+const SIDE_AIR = DESKTOP_SIDE_AIR;
+/** Abstand von der Trennlinie bis zum Text der rechten Spalte */
+const ASIDE_PAD = GRID - PAGE_GUTTER_DESK + SIDE_AIR;
 /** Innenabstand der Einträge (`itemWide`, `itemHug`): Ihr Rahmen reicht so weit über Icon und Text hinaus */
 const ITEM_PAD = space[8];
 // Rechts in der Leiste 24 bis zur Trennlinie, plus der unsichtbare Rahmen der Einträge als optischer Ausgleich
 // (Daria, 2026-12-01: „die de fakto Breite dieses Buttons … ausgleichen, indem Du dem leeren Space ganz rechts auf der
 // linken Seite diese Länge zusätzlich gibst“)
-const SIDE_RIGHT = GRID - PAGE_GUTTER_DESK + ITEM_PAD;
+const SIDE_RIGHT = GRID - PAGE_GUTTER_DESK + ITEM_PAD + SIDE_AIR;
 const ROW_TWO = space[24] + space[4] + space[48] + GRID;
 
 const styles = themed(() => StyleSheet.create({
@@ -768,7 +772,8 @@ const styles = themed(() => StyleSheet.create({
   // bleibt greifbar (Daria, 2026-11-30: „lässt sich grad net schieben, z Index?“). Die Spalten selbst überlappen sich nicht.
   column: { flex: 1, zIndex: 1 },
   // Mehr Luft zwischen der Trennlinie der Seitenleiste und dem Inhalt (Maria, 2026-12-21: „ein wenig mehr space horizontal“)
-  columnNav: { paddingLeft: COLUMN_AIR },
+  // Links und rechts gleich viel (Maria, 2026-12-21: „Ist Space auf beiden Seiten?“), bis zu beiden Trennlinien
+  columnNav: { paddingLeft: COLUMN_AIR, paddingRight: COLUMN_AIR },
   // Ein Raster (Daria, 2026-11-28: „Kein richtiges / stimmiges Grid“): Seitenleiste, Spalten und rechte Spalte liegen
   // überall 48 px auseinander, auch zum Fensterrand. Seiten bringen ihren Rand selbst mit (`usePageGutter`, am
   // Desktop 24), deshalb hier 24.
@@ -777,9 +782,9 @@ const styles = themed(() => StyleSheet.create({
     // Über der Rollfläche der Mitte, die für den Rollbalken bis zum Fensterrand unter der Spalte hindurchreicht: Ohne
     // eigene Ebene fing sie Tipps auf die Spalte ab (Daria, 2026-11-30: leere Tage rechts ließen sich nicht antippen)
     zIndex: 1,
-    width: DESKTOP_ASIDE_WIDTH + GRID - PAGE_GUTTER_DESK,
+    width: DESKTOP_ASIDE_WIDTH + ASIDE_PAD,
     marginLeft: 'auto',
-    paddingLeft: GRID - PAGE_GUTTER_DESK,
+    paddingLeft: ASIDE_PAD,
     marginRight: GRID,
     paddingTop: ROW_TWO,
     // Dieselbe leise Linie wie rechts an der Seitenleiste (Maria, 2026-12-21: „gern auch hier diese ganz leise Linie wie links“)

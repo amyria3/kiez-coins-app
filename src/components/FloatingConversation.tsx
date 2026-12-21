@@ -97,7 +97,13 @@ export function FloatingConversation({
   const side = !desktop
     ? null
     : aside
-      ? { left: aside.left - space[16], width: Math.max(aside.width, Math.min(aside.room, ASIDE_CONVERSATION_MAX)) + 2 * space[16], right: 'auto' as const }
+      ? // Fläche ab der Trennlinie, Text bündig mit der Spalte: So schaut nichts aus der Spalte daneben hervor (am Feed
+        // ragt „Weiterposten“ links über den Text hinaus)
+        {
+          left: aside.edge,
+          width: aside.left - aside.edge + Math.max(aside.width, Math.min(aside.room, ASIDE_CONVERSATION_MAX)) + space[16],
+          right: 'auto' as const,
+        }
       : column
         ? { left: column.left + gutter - space[16], width: column.width - 2 * gutter + 2 * space[16], right: 'auto' as const }
         : null;
@@ -108,7 +114,7 @@ export function FloatingConversation({
       : { bottom: tabBarBottom(insets.bottom) + TAB_BAR_HEIGHT + space[12] };
   return (
     <View style={[styles.wrap, place]} pointerEvents="box-none">
-      <View style={styles.panel}>{nodes}</View>
+      <View style={[styles.panel, desktop && aside ? { paddingLeft: aside.left - aside.edge } : null]}>{nodes}</View>
     </View>
   );
 }
@@ -126,7 +132,7 @@ const ASIDE_CONVERSATION_MAX = 320;
  */
 function useAsideFrame(desktop: boolean) {
   const host = useAsideHost();
-  const [frame, setFrame] = useState<{ left: number; width: number; room: number } | null>(null);
+  const [frame, setFrame] = useState<{ edge: number; left: number; width: number; room: number } | null>(null);
   useEffect(() => {
     if (Platform.OS !== 'web' || !desktop || !host || typeof ResizeObserver === 'undefined') {
       setFrame(null);
@@ -135,14 +141,15 @@ function useAsideFrame(desktop: boolean) {
     const measure = () => {
       const r = host.getBoundingClientRect();
       const cs = getComputedStyle(host);
-      const pad = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.borderLeftWidth) || 0);
+      const line = parseFloat(cs.borderLeftWidth) || 0;
+      const pad = (parseFloat(cs.paddingLeft) || 0) + line;
       const width = r.width - pad - (parseFloat(cs.paddingRight) || 0);
       // Ohne Inhalt ist die Spalte nur Rand (schmaler als ihr Text): dann zählt sie nicht
       const left = Math.round(r.left + pad);
       // Platz bis zum Raster am rechten Fensterrand (GRID)
       const room = Math.round(document.documentElement.clientWidth - GRID - left);
-      const next = host.childElementCount > 0 && width > 120 ? { left, width: Math.round(width), room } : null;
-      setFrame((prev) => (prev && next && prev.left === next.left && prev.width === next.width && prev.room === next.room ? prev : next));
+      const next = host.childElementCount > 0 && width > 120 ? { edge: Math.ceil(r.left + line), left, width: Math.round(width), room } : null;
+      setFrame((prev) => (prev && next && prev.edge === next.edge && prev.left === next.left && prev.width === next.width && prev.room === next.room ? prev : next));
     };
     measure();
     const ro = new ResizeObserver(measure);

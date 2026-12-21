@@ -57,6 +57,13 @@ export const DESKTOP_WIDE_FROM = BROAD_FROM;
 /** Ab hier stehen zwei Flächen nebeneinander (Chats, Post-Detail) */
 export const DESKTOP_TWO_PANE_FROM = 1000;
 export const DESKTOP_CONTENT_WIDTH = 620;
+/**
+ * Lesebreite der Seiten mit zentriertem Inhalt (Menü, Konto, Einstellungen, Rechtliches), wenn sie keine eigene Breite
+ * melden. In 620 px liefen die Zeilen zu weit auseinander (Maria, 2026-12-21: „die mittlere Spalte in dieser Ansicht
+ * … zu breit“, dann zu 520: „Kann immer noch deutlich schmaler sein“): Die Mitte bleibt schmaler, die Luft links und
+ * rechts vom Block wächst.
+ */
+export const DESKTOP_MENU_WIDTH = 420;
 /** Breite des Feeds ab `DESKTOP_WIDE_FROM`: Platz für zwei Spalten Posts. Ab `FEED_WALL_FROM` gemessener Breite stehen sie nebeneinander. */
 export const FEED_WALL_WIDTH = 900;
 /** Desktop: Breite der Umschalter oben im Feed. Der Tagesstapel darunter ist genauso breit (Daria, 2026-11-29: „breite angleichen“). */
@@ -105,11 +112,18 @@ export const DESKTOP_SIDE_WIDTH = 336;
 /** Rechte Spalte: Inhalt ohne den Abstand zur Mitte (24) und den Rand zum Fenster (48), ab `DESKTOP_WIDE_FROM` */
 export const DESKTOP_ASIDE_WIDTH = DESKTOP_SIDE_WIDTH - 24 - 48;
 /**
+ * Luft zwischen den Trennlinien und dem Inhalt der Mitte, links und rechts gleich: zusätzlich zum Seitenrand (24), also
+ * 48 bis zur Linie (Maria, 2026-12-21: „einfach auf beiden Seiten verdoppelt“).
+ */
+export const DESKTOP_COLUMN_AIR = 24;
+/** Mehr Luft innen an den Außenspalten: rechts in der Seitenleiste, links in der rechten Spalte (Maria, 2026-12-21) */
+export const DESKTOP_SIDE_AIR = 16;
+/**
  * Ab hier zeigt die Seitenleiste die Namen. Der Inhalt bekommt die Luft vor der Navigation (Daria, 2026-11-29: „Hier
  * auch wäre eher Luft um den Post wichtiger, als Luft auf das Menu“): Erst wenn Seitenleiste, 24 px, die volle
  * Lesebreite und 24 px nebeneinander passen, klappt die Leiste auf. Darunter bleibt sie eine schmale Icon-Leiste.
  */
-export const DESKTOP_LABELS_FROM = DESKTOP_SIDE_WIDTH + 24 + DESKTOP_CONTENT_WIDTH + 24;
+export const DESKTOP_LABELS_FROM = DESKTOP_SIDE_WIDTH + DESKTOP_SIDE_AIR + 24 + DESKTOP_COLUMN_AIR + DESKTOP_CONTENT_WIDTH + DESKTOP_COLUMN_AIR + 24;
 /** Muss zu `max-width` von `#root` in `public/index.html` passen: ab hier hat die App die volle Fensterbreite */
 const isDesktopWidth = (width: number) => Platform.OS === 'web' && width >= DESKTOP_FROM;
 
