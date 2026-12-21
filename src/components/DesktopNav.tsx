@@ -945,7 +945,9 @@ const styles = themed(() => StyleSheet.create({
     flexShrink: 1,
     minHeight: 0,
     paddingTop: ROW_TWO,
-    ...(Platform.OS === 'web' ? ({ overflowY: 'auto' } as object) : null),
+    // Nur senkrecht: Mit `overflowY` allein macht der Browser auch waagerecht `auto`, und Kästen, die ein paar Pixel über
+    // die Kante ragen, ließen die Zelle seitlich scrollen (Maria, 2026-12-21: „horizontale Scrollbarkeit … unnütz“)
+    ...(Platform.OS === 'web' ? ({ overflowY: 'auto', overflowX: 'hidden' } as object) : null),
   },
   // Obere Zelle außen: füllt, was die untere übrig lässt. Ohne Inhalt (nur eine Konversation) bleibt sie als Platz stehen.
   asideTopEmpty: { flexGrow: 1, flexShrink: 1, minHeight: 0 },
@@ -954,7 +956,7 @@ const styles = themed(() => StyleSheet.create({
     flexShrink: 0,
     paddingBottom: space[24] + space[4],
     ...(Platform.OS === 'web'
-      ? ({ overflowY: 'auto', transitionProperty: 'max-height', transitionDuration: '320ms', transitionTimingFunction: 'cubic-bezier(0.2, 0, 0, 1)' } as object)
+      ? ({ overflowY: 'auto', overflowX: 'hidden', transitionProperty: 'max-height', transitionDuration: '320ms', transitionTimingFunction: 'cubic-bezier(0.2, 0, 0, 1)' } as object)
       : null),
   },
   // Geteilt wie die Spalten: dieselbe leise Linie, darunter Luft wie über dem Inhalt
