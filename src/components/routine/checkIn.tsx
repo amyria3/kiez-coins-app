@@ -24,7 +24,8 @@ import {
 } from '../../data/reminders';
 import { bumpRoutine, useRoutineVersion } from '../../data/routineView';
 import { t } from '../../data/texts';
-import { playKaterSound } from '../../lib/katerSound';
+import { katerSoundsNow } from '../../data/features';
+import { playKaterSound, REPLY_DELAY_MS } from '../../lib/katerSound';
 import { CHAT_GAP_CHANGE, CHAT_GAP_SAME, ChatReply, KaterCard } from '../Content';
 import { themed } from '../../theme/tokens';
 
@@ -192,9 +193,10 @@ export function KaterCheckIn({ line, list }: { line: string; list: Reminder[] })
         router.push({ pathname: '/routine/bearbeiten', params: { id: appointment.id } });
         return;
       }
-      // Gurren, wenn Du da warst: Wahrgenommen ist das, was der Kater feiert
+      // Trillern, wenn Du da warst: Wahrgenommen ist das, was der Kater feiert. Wie alle Laute der Routine hängt es am
+      // Schalter „Bei Erinnerungen“ (Maria, 21.12.2026).
       if (a === 'da') {
-        playKaterSound('begruessung');
+        if (katerSoundsNow().reminders) playKaterSound('geschafft', REPLY_DELAY_MS);
         setSaid(t('Stark, dass Du da warst!'));
       } else setSaid(t('Kommt vor. Gut, dass Du es sagst.'));
       await (a === 'da' ? attendAppointment(appointment) : missAppointment(appointment));
@@ -207,7 +209,7 @@ export function KaterCheckIn({ line, list }: { line: string; list: Reminder[] })
   if (!mood) {
     const pick = async (m: Mood) => {
       pickMood(m);
-      if (m === 'exzellent') playKaterSound('begruessung');
+      if (m === 'exzellent' && katerSoundsNow().reminders) playKaterSound('begruessung', REPLY_DELAY_MS);
       if (m === 'krank') {
         // Alles außer Terminen ruht heute; nach den Terminen fragt der Kater gleich einzeln
         const plan = sickPlan(list);

@@ -8,7 +8,9 @@ import { KaterMessage } from '../../components/KaterMessage';
 import { NavigationBar } from '../../components/NavigationBar';
 import { Notice } from '../../components/Content';
 import { AUTO_CHECK_MS, clearAutoCheck, isAutoCheckArmed } from '../../data/autoCheck';
-import { capitalize, finishStartedPost, goalOf, loadReminders, markReminderDone, setRoutinePost, type Reminder } from '../../data/reminders';
+import { katerSoundsNow } from '../../data/features';
+import { capitalize, dueToday, finishStartedPost, goalOf, loadReminders, markReminderDone, setRoutinePost, type Reminder } from '../../data/reminders';
+import { playKaterSound, REPLY_DELAY_MS } from '../../lib/katerSound';
 import { bumpRoutine } from '../../data/routineView';
 import { t } from '../../data/texts';
 import { useGoBack } from '../../lib/goBack';
@@ -16,6 +18,17 @@ import { themed, color, space, groundStyle } from '../../theme/tokens';
 import { useDesktop, usePageGutter } from '../../theme/layout';
 import { useLook } from '../../theme/look';
 import { feedHref } from '../../lib/feedLink';
+
+/**
+ * Alles für heute geschafft (Maria, 21.12.2026, „mehr Geräusch nutzen“): Der Kater trillert, aber nur beim letzten
+ * Haken des Tages. Ein Laut bei jedem Haken würde abends beim Abhaken von zehn Dingen zum Rauschen; so bleibt das
+ * Trillern selten und bedeutet etwas. Offen heißt, was auch die Erinnerung im Feed zählt (`dueToday`).
+ */
+async function cheerIfDayDone() {
+  if (!katerSoundsNow().reminders) return;
+  const list = await loadReminders().catch(() => null);
+  if (list?.length && !list.some((r) => dueToday(r))) playKaterSound('geschafft', REPLY_DELAY_MS);
+}
 
 /**
  * Route `routine/[id]` (Daria, 2026-11-10): Erledigt melden.
@@ -70,7 +83,10 @@ function ReminderDone() {
     if (!reminder || sent.current) return;
     sent.current = true;
     // Die Liste lädt beim Zurückkommen oft schneller, als gespeichert ist: danach noch einmal auf Zuruf
-    void markReminderDone(reminder.id).then(bumpRoutine);
+    void markReminderDone(reminder.id).then((id) => {
+      bumpRoutine();
+      if (id) void cheerIfDayDone();
+    });
   }
   // „Doch nicht, ist noch offen“ (Daria, 2026-12-01): kein Haken, zurück zur Liste
   const keepOpen = () => {
@@ -89,6 +105,7 @@ function ReminderDone() {
       setBusy(null);
       return setFailed(true);
     }
+    void cheerIfDayDone();
     if (!post || !reminder.startedChallengeId) {
       setBusy(null);
       return router.back();

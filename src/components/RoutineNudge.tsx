@@ -6,7 +6,7 @@ import { KaterCard } from './Content';
 import { katerFocus, katerLine } from '../data/katerRoutine';
 import { katerTone } from '../data/katerTone';
 import { katerSoundsNow } from '../data/features';
-import { playKaterSound } from '../lib/katerSound';
+import { NOTICE_DELAY_MS, playKaterSound } from '../lib/katerSound';
 import { dueToday, loadReminders, nudgeAllowed } from '../data/reminders';
 import { t } from '../data/texts';
 import { themed } from '../theme/tokens';
@@ -35,7 +35,7 @@ export function RoutineNudge({ enabled, onOpen, style }: { enabled: boolean; onO
       if (!alive || !focus || !(await nudgeAllowed(true))) return;
       if (!alive) return;
       setLine(katerLine(focus));
-      if (katerSoundsNow().reminders) playKaterSound(katerTone(focus));
+      if (katerSoundsNow().reminders) playKaterSound(katerTone(focus), NOTICE_DELAY_MS);
     })().catch(() => undefined);
     return () => {
       alive = false;

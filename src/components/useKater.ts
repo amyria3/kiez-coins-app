@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { katerSaying, type KaterSaying } from '../data/kater';
 import { katerSoundsNow } from '../data/features';
-import { playKaterSound } from '../lib/katerSound';
+import { playKaterSound, REPLY_DELAY_MS } from '../lib/katerSound';
 
 /**
  * Was der Kater sagt: `hallo()` und `noch()` holen einen neuen Spruch, `take` zählt mit, damit die Aktion neu startet.
@@ -25,7 +25,7 @@ export function useKater(start: 'hallo' | 'sprueche' | null = null, idleMs = 120
     return () => clearTimeout(timer.current);
   }, [take, idleMs, say]);
   const greet = (list: 'hallo' | 'sprueche') => {
-    if (katerSoundsNow().hello) playKaterSound('begruessung');
+    if (katerSoundsNow().hello) playKaterSound('begruessung', REPLY_DELAY_MS);
     say(list);
   };
   return { spruch: saying, take, hallo: () => greet('hallo'), noch: () => greet('sprueche') };
