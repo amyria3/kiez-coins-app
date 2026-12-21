@@ -1518,6 +1518,7 @@
   "Zu diesem Schaufenster gibt es gerade keine Visitenkarte.": "There is currently no business card for this showcase.",
   "Zu diesem Schaufenster gibt es noch keine Gruppe.": "There is no group for this showcase yet.",
   "Zu sehen ist erst nur Deine Frage. Foto und Text erscheinen, sobald jemand die richtige Lösung eingibt.": "At first, only your question is visible. The photo and text appear as soon as someone enters the right answer.",
+  "Zu {name} wechseln": "Switch to {name}",
   "Zu „Wer sieht das Schaufenster?“": "On ‘Who sees the showcase?’",
   "Zuerst sieht Eure Gruppe nur Deine Frage. Wer die richtige Lösung in die Kommentare schreibt, bekommt Deine Belohnung.": "At first your group only sees your question. Whoever writes the right answer in the comments gets your reward.",
   "Zuerst sieht man nur Deine Frage. Wer die richtige Lösung in die Kommentare schreibt, bekommt Deine Belohnung.": "At first people only see your question. Whoever writes the right answer in the comments gets your reward.",
@@ -1722,6 +1723,5 @@
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "\"{want}\" disappears from the list and is marked as cancelled.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "\"{want}\" disappears from the list. It remains marked as completed in the calendar.",
   "• Liste": "• List",
-  "Zu {name} wechseln": "Switch to {name}",
   "Profil wechseln": "Switch profile"
 }
