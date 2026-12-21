@@ -1,3 +1,4 @@
+import * as Clipboard from 'expo-clipboard';
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
@@ -17,7 +18,9 @@ import {
   loadTelegramChats,
   removeTelegramChat,
   saveCrosspostSelection,
+  loginUrl,
   startLogin,
+  startLoginWindow,
   type LoginPlatform,
   startTelegram,
   type TelegramChat,
@@ -83,21 +86,30 @@ const HOW_TO_LOGIN: Record<MetaPlatform, string> = {
   instagram:
     'Dein Instagram-Konto muss ein Business- oder Creator-Konto sein.\n' +
     '1. In Instagram in den Einstellungen zu einem professionellen Konto wechseln (Business oder Creator), falls noch nicht geschehen.\n' +
-    '2. Gleich öffnet sich Instagram. Melde Dich dort an, falls Du es noch nicht bist, und tippe „Zulassen“.\n' +
-    '3. Danach bringt Instagram Dich zurück zu KiezCoins. Unter „Instagram“ leuchtet dann die grüne Lampe mit Deinem Instagram-Namen.\n' +
-    '4. Tippe jetzt auf „Mit Instagram verbinden“. Der Knopf öffnet Instagram.\n' +
+    '2. Instagram fragt gleich, ob KiezCoins für Dich posten darf. Tippe dort „Zulassen“.\n' +
+    '3. Danach zeigt KiezCoins unter „Instagram“ die grüne Lampe mit Deinem Instagram-Namen.\n' +
+    '4. Ich öffne für Dich Instagram.\n' +
     'Instagram nimmt nur Posts mit Foto. Der Link steht als Text in der Bildunterschrift.',
   facebook:
     'Facebook erlaubt das Weiterposten nur auf eine Seite, nicht auf Dein privates Profil.\n' +
-    '1. Gleich öffnet sich Facebook. Melde Dich dort an, falls Du es noch nicht bist.\n' +
-    '2. Facebook fragt, auf welche Seiten KiezCoins zugreifen darf. Hake nur die Seite an, auf die KiezCoins posten soll, und bestätige.\n' +
-    '3. Danach bringt Facebook Dich zurück zu KiezCoins. Unter „Facebook“ leuchtet dann die grüne Lampe mit dem Namen der Seite.\n' +
-    '4. Tippe jetzt auf „Mit Facebook verbinden“. Der Knopf öffnet Facebook.\n' +
+    '1. Facebook fragt gleich, auf welche Seiten KiezCoins zugreifen darf. Hake dort nur die Seite an, auf die KiezCoins posten soll, und bestätige.\n' +
+    '2. Danach zeigt KiezCoins unter „Facebook“ die grüne Lampe mit dem Namen der Seite.\n' +
+    '3. Ich öffne für Dich Facebook.\n' +
     'Mit Foto erscheint der Post als Foto, ohne Foto als Text mit Link.',
+};
+/**
+ * Der letzte Schritt öffnet Facebook bzw. Instagram, damit alles, was dort zu tun ist, vorher dasteht und niemand
+ * zwischen den Fenstern hin und her muss (Maria Arkadieff, 2026-12-21). Statt „Verstanden, weiter“ zwei Antworten,
+ * öffnen im neuen Fenster oder die Adresse in der Sprechblase zum Selbst-Kopieren.
+ */
+const OPEN_STEP: Record<MetaPlatform, number> = { instagram: 3, facebook: 2 };
+const WAITING_LOGIN: Record<MetaPlatform, string> = {
+  instagram: 'KiezCoins wartet, bis Du bei Instagram fertig bist.',
+  facebook: 'KiezCoins wartet, bis Du bei Facebook fertig bist.',
 };
 const INTRO_LOGIN: Record<MetaPlatform, string> = {
   instagram: 'Das Verbinden hat 4 Schritte. Du brauchst dafür Dein Instagram-Konto. Möchtest Du jetzt loslegen?',
-  facebook: 'Das Verbinden hat 4 Schritte. Du brauchst dafür Dein Facebook-Konto und eine Facebook-Seite. Möchtest Du jetzt loslegen?',
+  facebook: 'Das Verbinden hat 3 Schritte. Du brauchst dafür Dein Facebook-Konto und eine Facebook-Seite. Möchtest Du jetzt loslegen?',
 };
 const SHORTCUT_LOGIN: Record<MetaPlatform, string> = {
   instagram: 'Gleich mit Instagram verbinden',
@@ -308,6 +320,10 @@ function PlatformSwitch({
   const meta = metaLogin && isMeta(platform);
   // Telegram ist offen, KiezCoins wartet auf „Starten“ (Daria, 2026-11-28)
   const [waiting, setWaiting] = useState(false);
+  // Antwort auf „Ich öffne für Dich …“ und die Adresse zum Selbst-Kopieren (Maria Arkadieff, 2026-12-21)
+  const [choice, setChoice] = useState<'open' | 'show'>();
+  const [address, setAddress] = useState<string>();
+  const [copied, setCopied] = useState(false);
   useEffect(() => {
     if (!waiting) return;
     let tries = 0;
@@ -332,6 +348,19 @@ function PlatformSwitch({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [waiting, platform]);
 
+  const showAddress = async () => {
+    if (!isMeta(platform)) return;
+    setBusy(true);
+    setError(undefined);
+    try {
+      setAddress(await loginUrl(platform));
+      setWaiting(true);
+    } catch (e) {
+      setError(errorText(e));
+    } finally {
+      setBusy(false);
+    }
+  };
   const connect = async () => {
     setBusy(true);
     setError(undefined);
@@ -342,8 +371,14 @@ function PlatformSwitch({
         setWaiting(true);
         return;
       }
+      if (meta) {
+        // Meta im neuen Fenster; dieses Fenster fragt nach, bis die Verbindung steht (wie bei Telegram)
+        await startLoginWindow(platform);
+        setWaiting(true);
+        return;
+      }
       if (viaLogin(platform, metaLogin)) {
-        // Weiter geht es nach der Rückkehr von LinkedIn oder Meta (?linkedin=ok, ?instagram=ok, ?facebook=ok)
+        // Weiter geht es nach der Rückkehr von LinkedIn (?linkedin=ok)
         await startLogin(platform as LoginPlatform);
         return;
       }
@@ -404,6 +439,9 @@ function PlatformSwitch({
     if (!setupOpen) {
       setAsked(false);
       setDirect(false);
+      setChoice(undefined);
+      setAddress(undefined);
+      setCopied(false);
     }
   }, [setupOpen]);
   const done = shown >= steps.length;
@@ -479,7 +517,40 @@ function PlatformSwitch({
                   <Notice key={line} message={line} />
                 ))}
               </View>
-              {i < steps.length - 1 ? (
+              {meta && i === OPEN_STEP[platform] ? (
+                <>
+                  <View style={[styles.replyInGroup, styles.steps]}>
+                    {choice === 'show' ? null : (
+                      <ChatReply
+                        label={t('Alles klar, öffne die richtige {label}-Adresse für mich im neuen Fenster', { label })}
+                        sent={choice === 'open'}
+                        onPress={() => {
+                          setChoice('open');
+                          setShown(i + 2);
+                          connect();
+                        }}
+                      />
+                    )}
+                    {choice === 'open' ? null : (
+                      <ChatReply
+                        label="Zeig mir die Adresse, ich kopiere sie selbst"
+                        sent={choice === 'show'}
+                        onPress={() => {
+                          setChoice('show');
+                          setShown(i + 2);
+                          showAddress();
+                        }}
+                      />
+                    )}
+                  </View>
+                  {choice === 'show' && address ? (
+                    <View style={[styles.afterReply, styles.steps]}>
+                      <Notice message="Hier ist die Adresse. Sie gilt 10 Minuten." />
+                      <Notice message={address} action={{ label: copied ? 'Kopiert' : 'Adresse kopieren', onPress: () => Clipboard.setStringAsync(address).then(() => setCopied(true)) }} />
+                    </View>
+                  ) : null}
+                </>
+              ) : i < steps.length - 1 ? (
                 <View style={styles.replyInGroup}>
                   <ChatReply label="Verstanden, weiter" sent={i < shown - 1} onPress={() => setShown(i + 2)} />
                 </View>
@@ -491,13 +562,16 @@ function PlatformSwitch({
           {(direct || (started && done)) && login ? (
             <>
               {error ? <Notice message={error} /> : null}
-              {waiting ? <Notice message="KiezCoins wartet auf „Starten“ in Telegram." /> : null}
+              {waiting ? <Notice message={meta ? WAITING_LOGIN[platform] : 'KiezCoins wartet auf „Starten“ in Telegram.'} /> : null}
+              {/* Bei Facebook und Instagram öffnen die Antworten oben; der Knopf nur auf der Abkürzung oder nach einem Fehler */}
+              {meta && !direct && !error ? null : (
               <Button
                 busy={busy}
                 label={waiting ? t('{label} noch mal öffnen', { label }) : t('Mit {label} verbinden', { label })}
                 onPress={connect}
                 disabled={busy}
               />
+              )}
             </>
           ) : direct || (started && done) ? (
             <>
