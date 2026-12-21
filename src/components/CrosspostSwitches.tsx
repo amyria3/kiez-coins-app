@@ -1,4 +1,3 @@
-import * as Clipboard from 'expo-clipboard';
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
@@ -321,7 +320,6 @@ function PlatformSwitch({
   // Antwort auf „Ich öffne für Dich …“ und die Adresse zum Selbst-Kopieren (Maria Arkadieff, 2026-12-21)
   const [choice, setChoice] = useState<'open' | 'show'>();
   const [address, setAddress] = useState<string>();
-  const [copied, setCopied] = useState(false);
   useEffect(() => {
     if (!waiting) return;
     let tries = 0;
@@ -439,7 +437,6 @@ function PlatformSwitch({
       setDirect(false);
       setChoice(undefined);
       setAddress(undefined);
-      setCopied(false);
     }
   }, [setupOpen]);
   const done = shown >= steps.length;
@@ -543,8 +540,7 @@ function PlatformSwitch({
                   </View>
                   {choice === 'show' && address ? (
                     <View style={[styles.afterReply, styles.steps]}>
-                      <Notice message="Hier ist die Adresse. Sie gilt 10 Minuten." />
-                      <Notice message={address} action={{ label: copied ? 'Kopiert' : 'Adresse kopieren', onPress: () => Clipboard.setStringAsync(address).then(() => setCopied(true)) }} />
+                      <Notice message="Hier ist die Adresse. Sie gilt 10 Minuten." link={address} />
                     </View>
                   ) : null}
                 </>
