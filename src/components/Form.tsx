@@ -417,6 +417,7 @@ export function SwitchRow({
   whyDisabled,
   onLabelPress,
   expanded,
+  lamp,
   details,
   trailing,
   dimmed,
@@ -445,6 +446,11 @@ export function SwitchRow({
    */
   onLabelPress?: () => void;
   expanded?: boolean;
+  /**
+   * Lampe direkt unter dem Namen für Schalter, die erst eine Einrichtung brauchen (UX-Regel, Maria 20.12.2026): grün,
+   * wenn eingerichtet oder verbunden, nur Umriss, solange nicht. `undefined`: keine Lampe.
+   */
+  lamp?: { lit: boolean; label: string };
   /** Weitere Zeilen unter der Beschreibung, z. B. Konto oder „Verbunden“ mit Punkt */
   details?: ReactNode;
   /** Steht zwischen Text und Schalter, z. B. der Chip „Trennen“ */
@@ -498,6 +504,7 @@ export function SwitchRow({
           {label}
           {required ? <RequiredMark /> : null}
         </Text>
+        {lamp ? <StatusRow caption lit={lamp.lit} label={lamp.label} /> : null}
         {description ? (
           <Text
             style={[text.caption, { color: color.text.secondary }, onDescriptionPress && styles.link]}
