@@ -2,12 +2,12 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { CHAT_GAP_CHANGE, CHAT_GAP_SAME, ChatReply, KaterCard, Notice } from './Content';
+import { CHAT_GAP_CHANGE, CHAT_GAP_SAME, ChatReply, KATER_AVATAR, KaterCard, Notice } from './Content';
 import { TAB_BAR_HEIGHT, tabBarBottom } from './TabBar';
 import { themed, color, space, groundStyle } from '../theme/tokens';
 import { t } from '../data/texts';
-import { useDesktop, usePageGutter } from '../theme/layout';
-import { GRID, useAsideHost, useColumnFrame } from './DesktopNav';
+import { DESKTOP_COLUMN_AIR, useDesktop, usePageGutter } from '../theme/layout';
+import { ASIDE_PAD, GRID, useAsideHost, useColumnFrame } from './DesktopNav';
 
 /**
  * Nachricht der App (links, Krabbe), Nachricht des Katers (links, eigener Ton, optional mit Überschrift) oder
@@ -50,10 +50,13 @@ export function FloatingConversation({
   closable?: boolean;
 }) {
   const insets = useSafeAreaInsets();
-  const { desktop } = useDesktop();
+  const { desktop, wideNav } = useDesktop();
   const column = useColumnFrame();
-  const aside = useAsideFrame(desktop);
+  const measured = useAsideFrame(desktop);
+  const aside = measured ?? freeAside(wideNav, column);
   const gutter = usePageGutter();
+  // Rechts steht die Krabbe in derselben Spur wie die Hinweise der Seite darüber (`AudienceHint` mit `aside`)
+  const slot = desktop && aside ? KATER_AVATAR : undefined;
   const nodes: ReactNode[] = [];
   items.forEach((item, i) => {
     const prev = items[i - 1];
@@ -62,7 +65,7 @@ export function FloatingConversation({
     nodes.push(
       <View key={i} style={gap}>
         {'app' in item ? (
-          <Notice message={item.app} />
+          <Notice message={item.app} avatarSlot={slot} />
         ) : 'kater' in item ? (
           <KaterCard floating title={item.title}>
             {item.kater}
@@ -90,10 +93,11 @@ export function FloatingConversation({
     );
   }
   // Am Desktop gibt es keine Leiste unten. Über die ganze Fensterbreite lief die Konversation über Seitenleiste und
-  // Inhalt (Maria, 2026-12-20: „seltsames Layout“). Hat die Seite eine rechte Spalte, steht sie unten in ihr, bündig mit
-  // deren Text (Maria, 2026-12-21: „rechts in der gleichen Spalte wie das kleine Menü, ist ja auch ne Art Helper“) und
-  // über deren ganze Breite, damit lange Wörter nicht mehrfach trennen („Umbruch“). Ohne rechte Spalte unten in der
-  // Inhaltsspalte, bündig mit deren Seitenrand.
+  // Inhalt (Maria, 2026-12-20: „seltsames Layout“). Sie steht unten rechts, wo die rechte Spalte ist oder wäre, bündig
+  // mit deren Text (Maria, 2026-12-21: „rechts in der gleichen Spalte wie das kleine Menü, ist ja auch ne Art Helper“)
+  // und über deren ganze Breite, damit lange Wörter nicht mehrfach trennen („Umbruch“). Das gilt auf jeder Seite, auch
+  // ohne rechte Spalte (Maria, 2026-12-21: „Wir hätten Platz rechts … ist das als Prinzip konsistent anwendbar?“).
+  // Nur wenn rechts kein Platz ist (unter 1200 px oder zu schmal), unten in der Inhaltsspalte, bündig mit deren Rand.
   const side = !desktop
     ? null
     : aside
@@ -125,6 +129,22 @@ export function FloatingConversation({
  * Fensterrand, höchstens diese Breite.
  */
 const ASIDE_CONVERSATION_MAX = 320;
+
+/** Schmaler als das trennt der Text fast jede Zeile: Dann bleibt die Konversation in der Inhaltsspalte */
+const ASIDE_CONVERSATION_MIN = 240;
+
+/**
+ * Lage, die der Text der rechten Spalte hätte, wenn die Seite nichts hineinlegt: Trennlinie am rechten Rand der
+ * Inhaltsspalte, Text `ASIDE_PAD` dahinter, Platz bis zum Raster am Fensterrand. `null`, wenn dort zu wenig Platz ist.
+ */
+function freeAside(wideNav: boolean, column: { left: number; width: number } | null) {
+  if (Platform.OS !== 'web' || !wideNav || !column || typeof document === 'undefined') return null;
+  const edge = Math.round(column.left + column.width + DESKTOP_COLUMN_AIR);
+  const left = edge + ASIDE_PAD;
+  const room = Math.round(document.documentElement.clientWidth - GRID - left);
+  if (room < ASIDE_CONVERSATION_MIN) return null;
+  return { edge, left, width: Math.min(room, ASIDE_CONVERSATION_MAX), room };
+}
 
 /**
  * Lage des Textes der rechten Spalte (links, Breite), solange die Seite dort etwas ablegt; sonst `null`. Gemessen am

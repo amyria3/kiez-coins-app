@@ -749,7 +749,7 @@ const OPTICAL_SHIFT = space[24];
 const COLUMN_AIR = DESKTOP_COLUMN_AIR;
 const SIDE_AIR = DESKTOP_SIDE_AIR;
 /** Abstand von der Trennlinie bis zum Text der rechten Spalte */
-const ASIDE_PAD = GRID - PAGE_GUTTER_DESK + SIDE_AIR;
+export const ASIDE_PAD = GRID - PAGE_GUTTER_DESK + SIDE_AIR;
 /** Innenabstand der Einträge (`itemWide`, `itemHug`): Ihr Rahmen reicht so weit über Icon und Text hinaus */
 const ITEM_PAD = space[8];
 // Rechts in der Leiste 24 bis zur Trennlinie, plus der unsichtbare Rahmen der Einträge als optischer Ausgleich
