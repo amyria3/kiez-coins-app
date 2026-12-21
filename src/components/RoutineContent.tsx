@@ -19,7 +19,7 @@ import { deleteStack, createStack, loadStacks, moveToStack, renameStack, type St
 import { askStack, askStackName, stackIdOf } from './routine/stacks';
 import { t } from '../data/texts';
 import { themed, color, space, groundStyle } from '../theme/tokens';
-import { FEED_INSET } from '../theme/layout';
+import { FEED_INSET, useColumnGap } from '../theme/layout';
 
 /**
  * Inhalt der Routine (Daria, 2026-11-09/10): Deine Erinnerungen mit Fortschritt der Woche, oben der Kater.
@@ -45,6 +45,9 @@ export function RoutineContent({
   /** Ist „Neue Erinnerung“ ganz zu sehen? Dann blendet der Feed den Plus-Knopf in der Leiste aus (Daria, 2026-11-23) */
   onNewButtonShown?: (shown: boolean) => void;
 }) {
+  // Zwischen den Abschnitten (Kalender, Tag, Deine Stapel) der Abstand „Zwischen Blöcken“ (Maria, 2026-12-21: „insgesamt
+  // mehr Platz zwischen Abschnitten“), am Handy 40 statt 32
+  const g = useColumnGap();
   const router = useRouter();
   const [list, setList] = useState<Reminder[] | null | undefined>(undefined);
   // Stapel (Daria, 2026-11-30); `null` ohne Migration oder Netz, dann zeigt die Routine keine
@@ -290,7 +293,7 @@ export function RoutineContent({
           onTouchCancel={() => lockPage(false)}
           onScroll={scrolled}
           scrollEventThrottle={16}
-          contentContainerStyle={[styles.content, styles.contentFlat, { paddingTop: topPad, paddingBottom: 0 }]}>
+          contentContainerStyle={[styles.content, { gap: g.block, paddingTop: topPad, paddingBottom: 0 }]}>
           <RoutineList
             list={list}
             events={events}
@@ -331,6 +334,4 @@ const styles = themed(() => StyleSheet.create({
   centerScroll: { flexGrow: 1, justifyContent: 'center' },
   // Rand 16 wie die Zeile der Umschalter, damit Stapel und Schalter auf jeder Breite bündig sind (Daria, 2026-11-29)
   content: { paddingHorizontal: FEED_INSET, paddingTop: space[16], gap: space[24] },
-  /** Mehr Luft zwischen Kalender und Gruppen */
-  contentFlat: { gap: space[32] },
 }));

@@ -1,6 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { Animated, Easing, PanResponder, Platform, Pressable, StyleSheet, View, type LayoutChangeEvent, type PanResponderGestureState } from 'react-native';
-import Svg, { Path } from 'react-native-svg';
 
 import { getExpandedCard, setDayHeadHeight, setExpandedCard, setFocusCard, useComposeDay, useFocusCard } from '../../data/routineView';
 import { t } from '../../data/texts';
@@ -10,7 +9,6 @@ import { useDesktop } from '../../theme/layout';
 import { appLook } from '../../theme/look';
 import { Icon } from '../icons/Icon';
 import { Text } from '../T';
-import { HandButton } from './cards';
 import { CardHumble, CardVeil, DragLock, Motion, PageLock, ScrollToView, StackHead, shiftOf, tiltOf, useReduceMotion } from './shared';
 import { stackStyles as styles } from './styles';
 
@@ -29,7 +27,8 @@ const LIFT = 12;
 const PEEK = 8;
 const PEEK_MAX = 3;
 /** Aufgefächert: Abstand unter Zeit und Titel bis zur nächsten Karte */
-const ROW_PAD = 14 + 8;
+// Seit den größeren Titeln (2026-12-21) etwas mehr, sonst verdeckt die geneigte nächste Karte den Titel
+const ROW_PAD = 14 + 16;
 /** Aufgefächert mit Platz (Desktop): Abstand zwischen zwei ganzen Karten */
 const ROOMY_GAP = space[16];
 /** Wie weit der Bogen zur Seite ausschlägt */
@@ -759,19 +758,6 @@ export function DayHead({ label, index, count, onDay }: { label: string; index: 
 }
 
 /**
- * „Nach Typ sortieren“ (Daria, 2026-11-28): zweitrangiger Knopf mit Umriss, leicht schräg am rechten Rand. Er schwirrt
- * langsam ein paar Punkte hin und her; mit „Bewegung reduzieren“ steht er still. Sortiert heißt er „Alles zusammen“
- * und kippt zur anderen Seite.
- */
-export function SortButton({ on, onPress }: { on: boolean; onPress: () => void }) {
-  return (
-    <Drifting tilt={on ? 1 : 0} angles={['-5deg', '4deg']} style={styles.sort}>
-      <HandButton label={on ? 'Alles zusammen' : 'Nach Typ sortieren'} onPress={onPress} tone={color.text.primary} glyph={(ink) => <SortGlyph up={on} ink={ink} />} />
-    </Drifting>
-  );
-}
-
-/**
  * Schräger Knopf, der langsam ein paar Punkte hin und her schwirrt (Daria, 2026-11-28, für „Nach Typ sortieren“; seit
  * 2026-11-30 auch „Neu anfangen“: „einer dieser runden schrägen, die rumschweben“). `tilt` 0 oder 1 wählt die Neigung
  * aus `angles` und federt dazwischen. `reach` vergrößert den Weg, z. B. für einen Knopf, der am Handy über den Rand
@@ -813,19 +799,4 @@ export function Drifting({
     { rotate: tilt.interpolate({ inputRange: [0, 1], outputRange: angles }) },
   ];
   return <Animated.View style={[style, { transform }]}>{children}</Animated.View>;
-}
-
-/**
- * Zeichen im Knopf (aus dem Entwurf, Daria, 2026-11-28: „süßes Icon, das für Aus- und Einklappen gut passt“): drei
- * Striche und ein Pfeil. Sortieren: längster Strich oben, Pfeil nach unten. Zusammen: Pfeil nach oben, längster Strich
- * unten.
- */
-function SortGlyph({ up, ink }: { up: boolean; ink: string }) {
-  // Pfeil mit etwas Abstand zu den Strichen (Daria, 2026-11-28)
-  const d = up ? 'M2 4h3M2 8h5M2 12h8M15 13V3M12.5 5.5 15 3l2.5 2.5' : 'M2 4h8M2 8h5M2 12h3M15 3v10M12.5 10.5 15 13l2.5-2.5';
-  return (
-    <Svg width={19} height={16} viewBox="0 0 19 16" fill="none">
-      <Path d={d} stroke={ink} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" />
-    </Svg>
-  );
 }

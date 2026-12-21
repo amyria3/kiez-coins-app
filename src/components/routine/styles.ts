@@ -2,7 +2,7 @@ import { StyleSheet } from 'react-native';
 
 import { appLook } from '../../theme/look';
 import { themed, color, emphasis, font, radius, space, stroke, text, withAlpha, groundStyle, shapes } from '../../theme/tokens';
-import { LEGEND_DAY } from './constants';
+import { CARD_MIN_HEIGHT, LEGEND_DAY } from './constants';
 
 export const styles = themed(() => StyleSheet.create({
   calEnded: { ...text.bodySm, color: color.text.secondary, textAlign: 'right' },
@@ -38,15 +38,20 @@ export const styles = themed(() => StyleSheet.create({
       ? { shadowColor: color.shade.black, shadowOpacity: 0.06, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 1 }
       : null),
   },
-  cardBody: { gap: space[6] },
-  // Entwurf Desktop (Daria, 2026-11-30: „So viel Platz!“): mehr Innenraum und ein größerer Titel, die Karte steht ruhiger
+  // Wächst mit der Mindesthöhe der Karte; die Knöpfe stehen unten (`actions` mit marginTop auto), Zeit, Titel und Ort oben
+  cardBody: { gap: space[6], flexGrow: 1 },
+  // Entwurf Desktop (Daria, 2026-11-30: „So viel Platz!“): mehr Innenraum und ein größerer Titel, die Karte steht ruhiger.
+  // Seit 2026-12-21 auch am Handy, mit Mindesthöhe (Maria: „Größere Karten wären auf jeden Fall wichtig“): Die Karte ist
+  // die Fläche zum Wischen und Ziehen, die Knöpfe stehen unten, der Titel oben.
   cardRoomy: { padding: space[20], gap: space[8] },
+  // 2026-12-21: Mindesthöhe nur für die vordere Karte. Hintere werden im Stapel auf die Höhe der vorderen gekappt, eine Mindesthöhe hebelte das aus
+  cardTall: { minHeight: CARD_MIN_HEIGHT },
   titleRoomy: { fontSize: 24, lineHeight: 30, letterSpacing: -0.3 },
   // Nur der Inhalt, die Kartenfarbe bleibt (Daria, 2026-11-28: „Gelb sollte gleich bleiben“)
   cardHumble: { opacity: emphasis.humble },
   // Aufgeklappt unten nach den Knöpfen etwas mehr Luft (Daria, 2026-11-28: „mehr Gap … das beim Antippen“)
   cardOpen: { paddingBottom: 22 },
-  cardRest: { gap: space[6] },
+  cardRest: { gap: space[6], flexGrow: 1 },
   head: { gap: space[2] },
   meta: {
     ...text.labelSm,
@@ -91,11 +96,13 @@ export const styles = themed(() => StyleSheet.create({
   weekDotFree: { borderColor: color.routine.inkTrack },
   weekSkip: { width: 10, height: 1.5, borderRadius: 1, backgroundColor: color.routine.inkSoft },
   // Buttons mit festem Abstand beieinander; nur „•••“ rückt nach rechts (Daria, 2026-11-13)
+  // Unten in der Karte (Maria, 2026-12-21, größere Karten): `auto` schiebt die Knöpfe an den unteren Rand
   actions: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: space[8],
-    marginTop: space[4],
+    marginTop: 'auto',
+    paddingTop: space[4],
   },
   more: { marginLeft: 'auto' },
   // Im Browser markiert Ziehen mit der Maus sonst den Text, und die Karte bleibt stehen
@@ -236,7 +243,7 @@ export const styles = themed(() => StyleSheet.create({
   shortHeadDate: { flexShrink: 0 },
   shortNote: { ...text.small, color: color.text.secondary },
   // Kater über dem Kalender in den Stufen: Luft bis zur Woche
-  stageKater: { marginBottom: space[16] },
+  stageKater: { marginBottom: space[24] },
   shortTile: { flex: 1, flexBasis: 0, minWidth: 0, borderRadius: radius.md, paddingHorizontal: space[12], paddingVertical: space[12], gap: space[2] },
   // Klartext: keine grauen Flächen, die Kachel liegt weiß auf dem Grund (Daria, 2026-11-29: „Keine grauen Objekte“)
   shortTileOff: appLook.isKlartext ? { backgroundColor: color.bg.surface } : { backgroundColor: color.routine.day },
@@ -275,10 +282,6 @@ export const stackStyles = themed(() => StyleSheet.create({
   // Klartext: Farbpunkt mit Linie in Tinte wie die Icons (Daria, 02.12.2026: „need black stroke“)
   groupDot: { width: 10, height: 10, borderRadius: 5, ...(shapes.inkOutline ? { borderWidth: stroke.primary, borderColor: color.text.primary } : null) },
   groupName: { ...text.label, color: color.text.primary },
-  // Schräger Knopf am rechten Rand, schwirrt leicht (Daria, 2026-11-28: „secondary Button, der leicht schräg im Bild
-  // seitlich schwirrt“)
-  // Etwas weiter an den Rand und zu 85 % sichtbar (Daria, 2026-11-28: „Ein wenig zur Seite, vlt 85% transparent“)
-  sort: { alignSelf: 'flex-end', marginTop: -space[8], marginBottom: -space[4], marginRight: -space[8], opacity: 0.85 },
   // Platz für Neigung und Bogen, ohne dass etwas abgeschnitten wird
   stack: { position: 'relative', overflow: 'visible' },
   // Kräftiger Schatten unter jeder Karte, auch aufgefächert (Daria, 2026-11-28: „Mehr Schatten“). Auf hellem Grund
