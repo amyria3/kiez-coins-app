@@ -654,6 +654,7 @@
   "Dieser Tag ist schon vorbei.": "היום הזה כבר נגמר.",
   "Dieser private QR-Code ist 24 Stunden gültig. Danach öffnet er nur noch die öffentliche Visitenkarte.": "קוד ה-QR הפרטי הזה תקף למשך 24 שעות. לאחר מכן, הוא יפתח רק את כרטיס הביקור הציבורי.",
   "Dieses Konto ist auf diesem Gerät nicht mehr angemeldet.": "חשבון זה כבר אינו מחובר במכשיר זה.",
+  "Dieses Profil bearbeiten": "עריכת הפרופיל הזה",
   "Dieses Schaufenster gibt es nicht mehr, oder es ist gerade offline.": "חלון הראווה הזה כבר לא קיים, או שהוא כרגע לא זמין.",
   "Dieses Schaufenster gibt es nicht mehr.": "חלון הראווה הזה כבר לא קיים.",
   "Dieses Schaufenster hat keine Kontakt-Mail.": "לחלון הראווה הזה אין כתובת דוא\"ל ליצירת קשר.",
@@ -1549,6 +1550,7 @@
   "Privat: nur für Dich. Kiez: für alle im Umkreis von 5 km. Überall: für alle, die KiezCoins nutzen.": "פרטי: רק בשבילך. השכונה: לכל מי שנמצא ברדיוס של 5 ק\"מ. בכל מקום: לכל מי שמשתמש ב-KiezCoins.",
   "Profil ansehen": "צפה בפרופיל",
   "Profil bearbeiten": "ערוך פרופיל",
+  "Profil so ansehen, wie andere es sehen": "הצגת הפרופיל כפי שאחרים רואים אותו",
   "Programme sammeln Mail-Adressen von öffentlichen Seiten: mehr Spam und gefälschte Mails, die Dich mit Namen ansprechen.": "תוכנות אוספות כתובות דוא\"ל מאתרים ציבוריים: יותר דואר זבל והודעות מזויפות הפונות אליך בשמך.",
   "Programme sammeln Telefonnummern: Werbeanrufe, Betrugsanrufe und Nachrichten von Unbekannten.": "תוכנות אוספות מספרי טלפון: שיחות פרסום, שיחות הונאה והודעות מאנשים לא מוכרים.",
   "Protokoll nicht geladen: {error}": "הפרוטוקול לא נטען: {error}",
@@ -2070,6 +2072,7 @@
   "Zum Ausdrucken und Verteilen: eine Karte aus Papier im Format 85 × 55 mm. Der QR-Code darauf öffnet Eure digitale Visitenkarte.": "להדפסה ולחלוקה: כרטיס מנייר בגודל 85 × 55 מ\"מ. קוד ה-QR המופיע עליו פותח את כרטיס הביקור הדיגיטלי שלכם.",
   "Zum Feed der Gruppe": "לעמוד הפיד של הקבוצה",
   "Zum Folgen einladen": "הזמנה לעקוב",
+  "Zum Profil {name} wechseln": "מעבר לפרופיל {name}",
   "Zum Schaufenster": "אל חלון הראווה",
   "Zur Digitalen Visitenkarte": "לכרטיס ביקור דיגיטלי",
   "Zur Gruppe": "אל הקבוצה",
@@ -2318,8 +2321,5 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "\"{title}\" נעלם מחלון הראווה ומכל מי ששמר אותו.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "\"{want}\" נעלם מהרשימה ונחשב כמבוטל.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "\"{want}\" נעלם מהרשימה. בלוח השנה הוא נשאר מסומן כ\"הושלם\".",
-  "• Liste": "• רשימה",
-  "Dieses Profil bearbeiten": "עריכת הפרופיל הזה",
-  "Profil so ansehen, wie andere es sehen": "הצגת הפרופיל כפי שאחרים רואים אותו",
-  "Zum Profil {name} wechseln": "מעבר לפרופיל {name}"
+  "• Liste": "• רשימה"
 }

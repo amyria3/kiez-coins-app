@@ -654,6 +654,7 @@
   "Dieser Tag ist schon vorbei.": "Цей день уже минув.",
   "Dieser private QR-Code ist 24 Stunden gültig. Danach öffnet er nur noch die öffentliche Visitenkarte.": "Цей приватний QR-код дійсний протягом 24 годин. Після цього він відкриватиме лише публічну візитну картку.",
   "Dieses Konto ist auf diesem Gerät nicht mehr angemeldet.": "Цей обліковий запис більше не зареєстрований на цьому пристрої.",
+  "Dieses Profil bearbeiten": "Редагувати цей профіль",
   "Dieses Schaufenster gibt es nicht mehr, oder es ist gerade offline.": "Цієї вітрини більше немає, або вона зараз недоступна.",
   "Dieses Schaufenster gibt es nicht mehr.": "Цієї вітрини вже немає.",
   "Dieses Schaufenster hat keine Kontakt-Mail.": "Ця вітрина не має контактної електронної адреси.",
@@ -1549,6 +1550,7 @@
   "Privat: nur für Dich. Kiez: für alle im Umkreis von 5 km. Überall: für alle, die KiezCoins nutzen.": "Приватне: тільки для тебе. Район: для всіх у радіусі 5 км. Скрізь: для всіх, хто користується KiezCoins.",
   "Profil ansehen": "Переглянути профіль",
   "Profil bearbeiten": "Редагувати профіль",
+  "Profil so ansehen, wie andere es sehen": "Переглянути профіль так, як його бачать інші",
   "Programme sammeln Mail-Adressen von öffentlichen Seiten: mehr Spam und gefälschte Mails, die Dich mit Namen ansprechen.": "Програми збирають адреси електронної пошти з публічних сайтів: це призводить до збільшення кількості спаму та підроблених листів, у яких до тебе звертаються на ім’я.",
   "Programme sammeln Telefonnummern: Werbeanrufe, Betrugsanrufe und Nachrichten von Unbekannten.": "Програми збирають номери телефонів: рекламні дзвінки, шахрайські дзвінки та повідомлення від невідомих осіб.",
   "Protokoll nicht geladen: {error}": "Протокол не завантажено: {error}",
@@ -2072,6 +2074,7 @@
   "Zum Ausdrucken und Verteilen: eine Karte aus Papier im Format 85 × 55 mm. Der QR-Code darauf öffnet Eure digitale Visitenkarte.": "Для друку та розповсюдження: паперова картка розміром 85 × 55 мм. QR-код на ній відкриває вашу цифрову візитну картку.",
   "Zum Feed der Gruppe": "Перейти до стрічки новин групи",
   "Zum Folgen einladen": "Запросити до підписки",
+  "Zum Profil {name} wechseln": "Перейти до профілю {name}",
   "Zum Schaufenster": "До вітрини",
   "Zur Digitalen Visitenkarte": "Перейти до цифрової візитки",
   "Zur Gruppe": "До групи",
@@ -2320,8 +2323,5 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "«{title}» зникає з вітрини та у всіх, хто його зберіг.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "«{want}» зникає зі списку і вважається скасованим.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "«{want}» зникає зі списку. У календарі він залишається позначеним як виконаний.",
-  "• Liste": "• Список",
-  "Dieses Profil bearbeiten": "Редагувати цей профіль",
-  "Profil so ansehen, wie andere es sehen": "Переглянути профіль так, як його бачать інші",
-  "Zum Profil {name} wechseln": "Перейти до профілю {name}"
+  "• Liste": "• Список"
 }
