@@ -50,6 +50,11 @@ export type Reminder = {
   postponedToday?: boolean;
   /** Stapel, auf dem sie liegt (Daria, 2026-11-30, Migration 20261130000300) */
   stackId?: string;
+  /**
+   * Mitteilung so viele Minuten vor der Uhrzeit (Maria, 2026-12-21, Migration 20261221000100_push_erinnerungen).
+   * Fehlt: Standard, 60 vor „um“ und „von“, 180 vor „bis“. 0: keine Mitteilung.
+   */
+  remindBefore?: number;
 };
 
 export type ReminderInput = {
@@ -69,6 +74,8 @@ export type ReminderInput = {
   undated?: boolean;
   /** Stapel; `null` nimmt sie vom Stapel, fehlt das Feld, bleibt die Spalte unberührt (ohne Migration gibt es sie nicht) */
   stackId?: string | null;
+  /** Minuten vor der Uhrzeit; `null` ist der Standard, fehlt das Feld, bleibt die Spalte unberührt */
+  remindBefore?: number | null;
 };
 
 type Row = {
@@ -88,6 +95,7 @@ type Row = {
   link?: string | null;
   started_challenge_id?: string | null;
   stack_id?: string | null;
+  remind_before?: number | null;
 };
 
 /** Lädt die eigenen Erinnerungen. `null`, wenn etwas schiefgeht. */
@@ -155,6 +163,7 @@ export async function loadReminders(): Promise<Reminder[] | null> {
       skippedToday: mySkips.some((d) => d.day === today0),
       postponedToday: !r.on_date && !!r.per_week && postponed[r.id] === today0,
       stackId: r.stack_id ?? undefined,
+      remindBefore: r.remind_before ?? undefined,
     };
   });
 }
@@ -354,9 +363,16 @@ const extrasOf = (input: Pick<ReminderInput, 'place' | 'phone' | 'link'>) => ({
 
 export async function createReminder(input: ReminderInput): Promise<boolean> {
   const base = { want: input.want.trim(), description: input.description?.trim() || null };
-  const { error } = await supabase.from('reminders').insert({ ...rowOf(input, base), ...extrasOf(input), ...stackOf(input) });
+  const row: Record<string, unknown> = { ...rowOf(input, base), ...extrasOf(input), ...stackOf(input) };
+  const { error } = await supabase.from('reminders').insert({ ...row, ...remindOf(input) });
+  // Ohne Migration 20261221000100 fehlt die Spalte remind_before: dann ohne sie speichern
+  if (error && 'remindBefore' in input) return !(await supabase.from('reminders').insert(row)).error;
   return !error;
 }
+
+/** Spalte `remind_before` nur, wenn das Formular das Feld gezeigt hat */
+const remindOf = (input: Pick<ReminderInput, 'remindBefore'>) =>
+  input.remindBefore === undefined ? {} : { remind_before: input.remindBefore };
 
 /** Spalte `stack_id` nur, wenn das Formular Stapel kennt: Ohne Migration fehlt sie, das Speichern klappt trotzdem */
 const stackOf = (input: Pick<ReminderInput, 'stackId'>) => (input.stackId === undefined ? {} : { stack_id: input.stackId });
@@ -392,7 +408,10 @@ function rowOf(input: ReminderInput, base: { want: string; description: string |
 export async function replaceReminder(id: string, input: ReminderInput): Promise<boolean> {
   const base = { want: input.want.trim(), description: input.description?.trim() || null };
   const empty = { per_week: null, preferred_day: null, weekdays: null, on_date: null, at_time: null, until_time: null };
-  const { error } = await supabase.from('reminders').update({ ...empty, ...rowOf(input, base), ...extrasOf(input), ...stackOf(input) }).eq('id', id);
+  const row: Record<string, unknown> = { ...empty, ...rowOf(input, base), ...extrasOf(input), ...stackOf(input) };
+  const { error } = await supabase.from('reminders').update({ ...row, ...remindOf(input) }).eq('id', id);
+  // Ohne Migration 20261221000100 fehlt die Spalte remind_before: dann ohne sie speichern
+  if (error && 'remindBefore' in input) return !(await supabase.from('reminders').update(row).eq('id', id)).error;
   return !error;
 }
 

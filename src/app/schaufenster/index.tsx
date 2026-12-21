@@ -26,8 +26,9 @@ import { useStore } from '../../data/store';
 import { t } from '../../data/texts';
 import { LEVEL_WORD, showcaseLevelText } from '../../data/privacy';
 import { supabase } from '../../lib/supabase';
-import { themed, color, radius, space, text } from '../../theme/tokens';
+import { themed, color, radius, space, stroke, text } from '../../theme/tokens';
 import { useDesktop, usePageGutter } from '../../theme/layout';
+import { xHeightTop } from '../../theme/fontMetrics';
 import { useLook } from '../../theme/look';
 
 const isEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
@@ -70,6 +71,7 @@ export default function ShowcaseHub() {
   // der Kopfzeile neben dem Pfeil, wie auf der Seite des Schaufensters selbst (Daria, 2026-11-11). Den Pfeil gibt es
   // auch ohne Verlauf (Daria, 01.12.2026). Ohne Schaufenster (Anmelden, Zustimmung, Anlegen) bleibt es groß.
   const gutter = usePageGutter();
+  const { wideNav } = useDesktop();
   // Ab 1200 px benennt die rechte Spalte über den Abschnitten, was die Seite ist (Daria, 01.12.2026)
   const makeHeader = (compact: boolean) =>
     compact ? (
@@ -77,7 +79,10 @@ export default function ShowcaseHub() {
     ) : (
       <View>
         <NavigationBar title="" variant="back" onLeadingPress={back} />
-        <View style={[styles.header, { paddingHorizontal: gutter }]}>
+        {/* Am Desktop mit den Kleinbuchstaben auf Zeile 2 (Maria, 2026-12-21, UX_UI_Regeln „Ausrichten“): Die Kopfzeile
+            endet dort, wo ein Titel im Rang `pageTitle` beginnt (NavigationBar `barWide`), der Rang `display` rückt um
+            den Unterschied der x-Höhen nach. */}
+        <View style={[styles.header, { paddingHorizontal: gutter }, wideNav && { paddingTop: stroke.thin + xHeightTop(text.pageTitle) - xHeightTop(text.display) }]}>
           <Text style={styles.headline}>Schaufenster</Text>
         </View>
       </View>
@@ -487,8 +492,11 @@ const canShare = (s: Showcase) => s.visibility === 'public' && s.switches.online
 function ShowcaseName({ name }: { name: string }) {
   // Nur ein Schaufenster auf einmal, deshalb kein Eintrag im Inhaltsverzeichnis
   const ref = useSectionHeading(name, false, true);
+  // Am Desktop ist der Name der Seitentitel und steht wie jeder Titel mit seinen Kleinbuchstaben auf Zeile 2
+  // (Maria, 2026-12-21, UX_UI_Regeln „Ausrichten“). Dieselbe Rechnung wie im PageHead, nur im Rang `display`.
+  const { wideNav } = useDesktop();
   return (
-    <Text ref={ref} style={styles.showcaseName} accessibilityRole="header" noTranslate>
+    <Text ref={ref} style={[styles.showcaseName, wideNav && { marginTop: -space[16] + xHeightTop(text.pageTitle) - xHeightTop(text.display) }]} accessibilityRole="header" noTranslate>
       {name}
     </Text>
   );

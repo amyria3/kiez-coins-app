@@ -547,7 +547,7 @@ export function SheetEditor({
           <SizeSlider value={style.size} onChange={(size) => onFontChange(formatSheetStyle({ ...style, size }))} />
           {onSticker ? (
             // Wie beim Foto: Sticker kleben auf dem ersten Blatt, Ziehen und Griff wie dort (Daria, 12.12.2026)
-            <Chip variant="sheet" label="Sticker aufkleben" onPress={onSticker} style={styles.alignButton}>
+            <Chip variant="sheet" label="Sticker aufkleben" onPress={onSticker} style={styles.stickerButton}>
               <Icon name="sticker" size={18} color={color.text.primary} />
             </Chip>
           ) : null}
@@ -786,6 +786,8 @@ const styles = themed(() => StyleSheet.create({
   // Chip „sheet“ mit fester Breite und gezeichneten Zeilen statt Text
   alignButton: { width: 44, paddingHorizontal: 13, gap: 3 },
   alignLine: { height: 2, borderRadius: 1 },
+  // Gleich breit wie die Ausrichtung, das Icon genau in der Mitte (Maria Arkadieff, 21.12.2026)
+  stickerButton: { width: 44, paddingHorizontal: 0, alignItems: 'center' },
   sizeRow: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space[8] },
   sizeA: { fontFamily: font.regular, color: color.text.secondary },
   track: { flex: 1, height: 36, justifyContent: 'center', cursor: 'pointer' } as object,

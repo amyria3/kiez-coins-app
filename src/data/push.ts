@@ -11,7 +11,7 @@ import { disableNativePush, enableNativePush, nativePushDenied, nativePushOn } f
  * Die Datenbank entscheidet, wer wann etwas bekommt (`queue_push`), die App meldet nur Geräte an und ab.
  */
 
-export type PushCategory = 'messages' | 'comments' | 'challenges' | 'friends' | 'showcase' | 'mentions';
+export type PushCategory = 'messages' | 'comments' | 'challenges' | 'friends' | 'showcase' | 'mentions' | 'reminders';
 export type PushSettings = Record<PushCategory, boolean>;
 
 /**
@@ -129,16 +129,28 @@ const COLUMNS: Record<PushCategory, string> = {
   showcase: 'push_showcase',
   // Migration 20261129000100_erwaehnungen
   mentions: 'push_mentions',
+  // Migration 20261221000100_push_erinnerungen
+  reminders: 'push_reminders',
 };
-export const ALL_ON: PushSettings = { messages: true, comments: true, challenges: true, friends: true, showcase: true, mentions: true };
+/** Spalten, die erst mit neueren Migrationen kommen; fehlen sie, gelten die übrigen Schalter trotzdem */
+const NEWER = new Set([COLUMNS.mentions, COLUMNS.comments, COLUMNS.reminders]);
+export const ALL_ON: PushSettings = {
+  messages: true,
+  comments: true,
+  challenges: true,
+  friends: true,
+  showcase: true,
+  mentions: true,
+  reminders: true,
+};
 
 /** Schalter je Art. `null` bei einem Fehler. */
 export async function loadPushSettings(userId: string): Promise<PushSettings | null> {
   const query = (columns: string[]) =>
     supabase.from('profile_settings').select(columns.join(', ')).eq('user_id', userId).maybeSingle();
   let { data, error } = await query(Object.values(COLUMNS));
-  // Solange die neueren Spalten (push_mentions, push_comments) fehlen, die übrigen Schalter trotzdem zeigen
-  if (error) ({ data, error } = await query(Object.values(COLUMNS).filter((c) => c !== COLUMNS.mentions && c !== COLUMNS.comments)));
+  // Solange die neueren Spalten fehlen, die übrigen Schalter trotzdem zeigen
+  if (error) ({ data, error } = await query(Object.values(COLUMNS).filter((c) => !NEWER.has(c))));
   if (error || !data) return null;
   const row = data as unknown as Record<string, boolean>;
   return Object.fromEntries(Object.entries(COLUMNS).map(([k, col]) => [k, row[col] !== false])) as PushSettings;
@@ -147,4 +159,24 @@ export async function loadPushSettings(userId: string): Promise<PushSettings | n
 export async function savePushSetting(userId: string, category: PushCategory, on: boolean): Promise<boolean> {
   const { error } = await supabase.from('profile_settings').update({ [COLUMNS[category]]: on }).eq('user_id', userId);
   return !error;
+}
+
+/**
+ * Zeitzone des Geräts am Konto (Migration 20261221000100_push_erinnerungen): Der Server verschickt Erinnerungen und
+ * Termine zur Ortszeit der Person. Unbekannte Zonen leert die Datenbank, dann gilt Europe/Berlin. Ohne die Spalte
+ * schlägt das Schreiben still fehl.
+ */
+export async function saveTimeZone(userId: string): Promise<void> {
+  try {
+    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if (!zone) return;
+    // Nur schreiben, wenn sie sich geändert hat (neq allein trifft eine leere Spalte nicht)
+    await supabase
+      .from('profile_settings')
+      .update({ time_zone: zone })
+      .eq('user_id', userId)
+      .or(`time_zone.is.null,time_zone.neq."${zone}"`);
+  } catch {
+    // ohne Netz: beim nächsten Start
+  }
 }

@@ -16,8 +16,10 @@ const regular = [
   'pencil-simple',
   // Sticker: eigene Sticker aufs Foto pappen (2026-12-10)
   'sticker',
+  // Glocke: Benachrichtigungen im Menü unter „App“ (Maria, 2026-12-21)
+  'bell',
 ];
-const fill = ['heart'];
+const fill = ['heart', 'bell'];
 
 const path = (weight, name) => {
   const file = `node_modules/@phosphor-icons/core/assets/${weight}/${name}${weight === 'regular' ? '' : '-' + weight}.svg`;
