@@ -40,7 +40,7 @@ import { IconButton } from '../../components/IconButton';
 import { Text } from '../../components/T';
 import { t } from '../../data/texts';
 import { DESKTOP_DAY_WIDTH, DESKTOP_FRAME_MAX, DESKTOP_SWITCH_WIDTH, FEED_POST_MAX_WIDTH, FEED_WALL_FROM, FEED_WALL_WIDTH, useAppDimensions, useDesktop, usePageGutter, FEED_INSET } from '../../theme/layout';
-import { DesktopAside } from '../../components/DesktopAside';
+import { DesktopAside, DesktopPill, useDesktopPillReady } from '../../components/DesktopAside';
 import { useDesktopContentWidth } from '../../components/DesktopNav';
 import { FeedAside } from '../../components/FeedAside';
 import { useFeedEvents, useOwnToday, type FeedScope } from '../../data/feedSummary';
@@ -1199,7 +1199,8 @@ export default function FeedScreen() {
    * öffentlichen Feeds. Mit rechter Spalte sitzt sie an deren unterer Kante, auf einer Linie mit „Etwas posten“ links
    * (Daria, 2026-11-29: Pille „mitten über den Karten statt an einer Kante“).
    */
-  const settingsPill = (dock: boolean) =>
+  const pillReady = useDesktopPillReady();
+  const settingsPill = (dock: boolean | 'side') =>
     wideNav && !composing && routineShown && calendarOn ? (
       <FloatingPill dock={dock} icon="settings" label={t('Kalender')} onPress={() => router.push({ pathname: '/account/features', params: { abschnitt: 'kalender' } })} />
     ) : wideNav && !composing && !routineShown && crosspostOn && (tab === 'nearby' || tab === 'everywhere') ? (
@@ -1526,7 +1527,7 @@ export default function FeedScreen() {
         {/* Desktop: Einstellungen der Seite als schwebende Pille unten rechts (Daria, 2026-11-29). Kalender in der
             Routine, Weiterposten in den öffentlichen Feeds, in denen Posts weitergehen können. */}
         {/* Ohne rechte Spalte schwebt die Pille unten rechts über dem Inhalt; mit ihr sitzt sie an deren Kante (unten) */}
-        {asideOn ? null : settingsPill(false)}
+        {asideOn || pillReady ? null : settingsPill(false)}
         {composing ? (
           <Animated.View
             style={[
@@ -1578,10 +1579,12 @@ export default function FeedScreen() {
             onOwn={openRoutine}
             notes={showAudience ? <AudienceHint aside audience={audience} onClose={closeAudienceHint} hidden={audienceHidden} onCloseLine={closeAudienceLine} /> : null}
           />
-          {settingsPill(true)}
+          {pillReady ? null : settingsPill(true)}
           </> : null}
         </DesktopAside>
       ) : null}
+      {/* Abgelegt über „Etwas posten“ links (Maria, 2026-12-21), nicht mehr unten in der rechten Spalte */}
+      {pillReady ? <DesktopPill>{settingsPill('side')}</DesktopPill> : null}
     </View>
   );
 }

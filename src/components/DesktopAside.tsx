@@ -12,3 +12,12 @@ export function DesktopAside(_props: { children: ReactNode }) {
 export function DesktopDock(_props: { children: ReactNode }) {
   return null;
 }
+
+/** Abgelegte Pille über der Hauptaktion der Seitenleiste: In der App gibt es sie nicht. Im Browser: DesktopAside.web.tsx. */
+export function DesktopPill(_props: { children: ReactNode }) {
+  return null;
+}
+
+export function useDesktopPillReady() {
+  return false;
+}
