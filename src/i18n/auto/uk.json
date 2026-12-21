@@ -2319,5 +2319,6 @@
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "«{want}» зникає зі списку і вважається скасованим.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "«{want}» зникає зі списку. У календарі він залишається позначеним як виконаний.",
   "• Liste": "• Список",
-  "Zu {name} wechseln": "Перейти до {name}"
+  "Zu {name} wechseln": "Перейти до {name}",
+  "Profil wechseln": "Змінити профіль"
 }

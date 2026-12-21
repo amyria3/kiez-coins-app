@@ -1722,5 +1722,6 @@
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "\"{want}\" disappears from the list and is marked as cancelled.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "\"{want}\" disappears from the list. It remains marked as completed in the calendar.",
   "• Liste": "• List",
-  "Zu {name} wechseln": "Switch to {name}"
+  "Zu {name} wechseln": "Switch to {name}",
+  "Profil wechseln": "Switch profile"
 }

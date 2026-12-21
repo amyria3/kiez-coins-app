@@ -2317,5 +2317,6 @@
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "يختفي «{want}» من القائمة ويُعتبر ملغىً.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "يختفي «{want}» من القائمة. ويظل في التقويم مُعلَّمًا على أنه تم إنجازه.",
   "• Liste": "• قائمة",
-  "Zu {name} wechseln": "التبديل إلى {name}"
+  "Zu {name} wechseln": "التبديل إلى {name}",
+  "Profil wechseln": "تبديل الملف الشخصي"
 }
