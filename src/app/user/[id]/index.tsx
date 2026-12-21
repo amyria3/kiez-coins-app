@@ -10,6 +10,8 @@ import { QuestionHint } from '../../../components/Content';
 import { Icon } from '../../../components/icons/Icon';
 import { NavRow } from '../../../components/Rows';
 import { SubScreen } from '../../../components/Screen';
+import { useDesktopContentWidth } from '../../../components/DesktopNav';
+import { DESKTOP_MENU_WIDTH, useDesktop } from '../../../theme/layout';
 import { nameInText } from '../../../data/format';
 import {
   acceptFriend,
@@ -45,6 +47,14 @@ export default function UserProfile() {
   const goBack = useGoBack();
   const { users, currentUserId, mode, dispatch } = useStore();
   const user = users.find((u) => u.id === params.id);
+  /**
+   * Desktop (Maria, 21.12.2026: „Zu breit und nicht sinnvoll angeordnet“): Die Seite ist ein Kopf, eine Spalte Knöpfe
+   * und eine kurze Liste, also so schmal wie Menü und Konto (`DESKTOP_MENU_WIDTH`). Alles steht an einer Kante mit
+   * Pfeil und Titel (eine Kante je Spalte); der mittige Kopf über links stehenden Knöpfen hatte zwei Achsen. Am Handy
+   * bleibt der Kopf mittig, dort füllen die Knöpfe die Breite und teilen seine Mitte.
+   */
+  useDesktopContentWidth(DESKTOP_MENU_WIDTH);
+  const { desktop } = useDesktop();
   const hidden = useHideName(user ?? { id: params.id });
   const isMe = params.id === currentUserId;
   // null: Lob lädt noch oder nicht verfügbar
@@ -145,11 +155,11 @@ export default function UserProfile() {
       {/* Kopf in drei ruhigen Gruppen (Daria, 2026-11-17): wer (Foto, Name, Kiez und Lob in einer Zeile),
           was die Person sagt (Bio, Webseite), Abzeichen. Das Abzeichen am Foto entfällt hier,
           weil der Streifen darunter es schon groß mit Namen zeigt. */}
-      <View style={styles.head}>
-        <View style={styles.identity}>
+      <View style={[styles.head, desktop && styles.headStart]}>
+        <View style={[styles.identity, desktop && styles.start]}>
           <Avatar user={user} diameter={120} badge={false} />
           <Text noTranslate
-            style={[styles.name, hidden && hiddenText]}
+            style={[styles.name, desktop && styles.textStart, hidden && hiddenText]}
             accessibilityRole="header"
             accessibilityElementsHidden={hidden}
             importantForAccessibility={hidden ? 'no-hide-descendants' : 'auto'}
@@ -157,7 +167,7 @@ export default function UserProfile() {
             {user.name}
           </Text>
           {user.location || praise ? (
-            <View style={styles.meta}>
+            <View style={[styles.meta, desktop && styles.metaStart]}>
               {user.location ? (
                 <View style={styles.row}>
                   <Icon name="map-pin" size={14} color={color.text.secondary} />
@@ -174,8 +184,8 @@ export default function UserProfile() {
           ) : null}
         </View>
         {extras?.bio || website ? (
-          <View style={styles.about}>
-            {extras?.bio ? <Text style={styles.bio} selectable>{extras.bio}</Text> : null}
+          <View style={[styles.about, desktop && styles.start]}>
+            {extras?.bio ? <Text style={[styles.bio, desktop && styles.textStart]} selectable>{extras.bio}</Text> : null}
             {website ? (
               <Pressable
                 accessibilityRole="link"
@@ -191,7 +201,7 @@ export default function UserProfile() {
             ) : null}
           </View>
         ) : null}
-        {hidden ? null : <BadgeStrip userId={user.id} />}
+        {hidden ? null : <BadgeStrip userId={user.id} align={desktop ? 'start' : 'center'} />}
       </View>
 
       {isMe ? (
@@ -199,7 +209,7 @@ export default function UserProfile() {
       ) : (
         <>
           {/* Knöpfe untereinander mit 12 Abstand (Maria, 09.12.2026: „kleineren Token zwischen Buttons“) */}
-          <View style={styles.actions}>
+          <View style={[styles.actions, desktop && styles.actionsHug]}>
             {/* Lob zuerst (Maria, 09.12.2026) */}
             {praise ? (
               <Button
@@ -287,6 +297,12 @@ const styles = themed(() => StyleSheet.create({
   bio: { ...text.body, color: color.text.primary, textAlign: 'center', maxWidth: COLUMN_WIDTH },
   link: { ...text.body, color: color.accent.primary },
   actions: { gap: space[12] },
+  // Desktop: Spalte so breit wie ihr breitester Knopf, alle Knöpfe darin gleich breit (Spalten hug, Knöpfe nach Inhalt)
+  actionsHug: { alignSelf: 'flex-start' },
+  headStart: { alignItems: 'flex-start' },
+  start: { alignItems: 'flex-start' },
+  metaStart: { justifyContent: 'flex-start' },
+  textStart: { textAlign: 'left' },
   buttons: { flexDirection: 'row', gap: space[8] },
   flex: { flex: 1 },
   // Deutlich abgesetzt von den Knöpfen darüber (Daria, 22.10.2026)
