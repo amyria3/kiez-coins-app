@@ -6,7 +6,7 @@ import { AvatarCropper } from '../../components/AvatarCropper';
 import { Button } from '../../components/Button';
 import { FieldGroup, Notice, SettingsSections } from '../../components/Content';
 import { Dropdown } from '../../components/Dropdown';
-import { choosePhoto, EMAIL_FIELD, NAME_FIELD, PHONE_FIELD, SwitchRow, TextField } from '../../components/Form';
+import { choosePhoto, EMAIL_FIELD, ghostUnderPill, NAME_FIELD, PHONE_FIELD, SIDE_PILL_TOP, SwitchRow, TextField } from '../../components/Form';
 import { FeedSign } from '../../components/GroupCard';
 import { BadgeButton } from '../../components/ListToggle';
 import { SubScreen } from '../../components/Screen';
@@ -295,6 +295,13 @@ function CardForm({
   // nach dem Teilen. Wer sie für alle mit dem Link zeigen will, schaltet bewusst ein (Maria, 09.12.2026)
   const [hidden, setHidden] = useState<('email' | 'phone')[]>(card?.hidden ?? ['email', 'phone']);
   const [hiddenLinks, setHiddenLinks] = useState<boolean[]>((card?.links.length ? card.links : ['']).map((l) => !!card?.hiddenLinks?.includes(l)));
+  // Link löschen wie im Schaufenster (Maria, 21.12.2026): Die Wahl der Zeile geht mit, der letzte Link wird nur geleert
+  const removeLink = (i: number) => {
+    const drop = <T,>(all: T[]) => (all.length > 1 ? all.filter((_, k) => k !== i) : all);
+    setLinks((all) => (all.length > 1 ? drop(all) : ['']));
+    setHiddenLinks((all) => (links.length > 1 ? drop(links.map((_, k) => !!all[k])) : [false]));
+  };
+  const deskForm = useDesktop().desktop;
   // Geänderte Schalter „Sichtbar für … Follower des Schaufensters“ je Schaufenster (card_only), gespeichert mit der Karte
   const [showcaseCardOnly, setShowcaseCardOnlyState] = useState<Record<string, CardOnlyField[]>>({});
   const [focusedField, setFocusedField] = useState<string | null>(null);
@@ -556,8 +563,9 @@ function CardForm({
           />
           <View style={styles.links}>
             {links.map((l, i) => (
+              <View key={i} style={styles.linkItem}>
+              <View style={styles.linkField}>
               <TextField
-                key={i}
                 label={links.length > 1 ? t('Eigener Link {n}', { n: i + 1 }) : t('Eigener Link')}
                 value={l}
                 onChangeText={(v) => setLinks((all) => all.map((x, k) => (k === i ? v : x)))}
@@ -569,9 +577,16 @@ function CardForm({
                 {...linkHint(i)}
                 error={linkOk(l) ? undefined : t('Der Link beginnt mit https://')}
               />
+              </View>
+              {links.length > 1 || l.trim() ? (
+                <View style={styles.linkRemove}>
+                  <BadgeButton label="Löschen" icon="close" accessibilityLabel={t('Link {n} löschen', { n: i + 1 })} onPress={() => removeLink(i)} />
+                </View>
+              ) : null}
+              </View>
             ))}
             {links.length < PERSON_LINKS_MAX ? (
-              <Button label={t('Weiteren Link hinzufügen')} icon="plus" variant="ghost" onPress={() => {
+              <Button label={t('Weiteren Link hinzufügen')} icon="plus" variant="ghost" style={[styles.addLink, deskForm ? styles.addLinkDesk : null]} onPress={() => {
                 setLinks((all) => [...all, '']);
                 setHiddenLinks((all) => [...all, false]);
               }} />
@@ -616,6 +631,13 @@ const styles = themed(() => StyleSheet.create({
   form: { gap: space[24] },
   fields: { gap: space[16] },
   links: { gap: space[8] },
+  // Feld und „Löschen ✕“ nebeneinander, die Pille mittig auf Höhe des Eingabefelds (wie im Schaufenster)
+  linkItem: { flexDirection: 'row', alignItems: 'flex-start', gap: space[8] },
+  linkField: { flex: 1 },
+  linkRemove: { paddingTop: SIDE_PILL_TOP },
+  // Rechtsbündig, das Plus mittig unter dem Kreuz der Pille (Maria, 21.12.2026)
+  addLink: { alignSelf: 'flex-end', marginRight: -ghostUnderPill(space[24]) },
+  addLinkDesk: { marginRight: -ghostUnderPill(space[12]) },
   ways: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space[8] },
   body: { ...text.body, color: color.text.primary },
   meta: { ...text.caption, color: color.text.secondary },

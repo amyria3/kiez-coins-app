@@ -10,7 +10,8 @@ import { Button } from '../../components/Button';
 import { Explanation, Notice } from '../../components/Content';
 import { TAB_BAR_SPACE, TabBar } from '../../components/TabBar';
 import { ChatThreadView } from '../../components/ChatThreadView';
-import { useDesktopContentWidth } from '../../components/DesktopNav';
+import { ROW_TWO, useDesktopContentWidth } from '../../components/DesktopNav';
+import { PAGE_HEAD_DESK_TOP } from '../../components/Screen';
 import { useDesktop, usePageGutter, DESKTOP_COLUMN_AIR, FEED_INSET } from '../../theme/layout';
 import { loadConversations, subscribeMessages, type ChatMessage, type Conversation } from '../../data/chat';
 import { formatRelative } from '../../data/format';
@@ -35,12 +36,12 @@ const previewOf = (m: ChatMessage) => m.body || (m.challengeId ? t('Post geschic
 const CHAT_DESKTOP_WIDTH = 1040;
 const CHAT_LIST_WIDTH = 380;
 /**
- * Desktop: Abstand oben, sodass die Mitte der Titelzeile (32) auf der Mitte des Logos in der Seitenleiste liegt (Logo
- * 28 bis 76, Mitte 52), wie der Zurück-Pfeil auf den übrigen Seiten. Mit 24 stand der Titel 12 höher als Logo und
- * Pfeil (Maria, 21.12.2026: „Alignment Top … wirkt auf mich wie position absolute, und das recht random“). Der Kopf
- * des Gesprächs rechts nimmt denselben Wert (`ChatThreadView`, `embedded`).
+ * Desktop: Der Titel steht in Zeile 2 des Rasters auf derselben Höhe und im selben Rang wie auf jeder anderen Seite
+ * (`ROW_TWO` + `PAGE_HEAD_DESK_TOP`, Rang `pageTitleLong` wie lange Titel im PageHead). Die Zeile 1 auf Höhe des Logos gehört Pfeil und Schaltern,
+ * nie dem Titel (Maria, 21.12.2026: „Seit wann setzen wir H2 auf dieselbe Stufe wie das Logo“). Der Kopf des
+ * Gesprächs rechts steht mittig auf derselben Titelzeile (`ChatThreadView`, `embedded`).
  */
-const CHAT_DESKTOP_TOP = space[24] + space[12];
+const CHAT_DESKTOP_TOP = ROW_TWO + PAGE_HEAD_DESK_TOP;
 
 /** Zuletzt geladene Liste: Beim Wechsel von `/chat` auf `/chat/<id>` am Desktop steht sie gleich wieder da */
 let lastData: { userId: string; data: { conversations: Conversation[]; lists: FriendLists } } | undefined;
@@ -151,7 +152,7 @@ export default function Chats({ chosenId }: { chosenId?: string }) {
           so überhaupt nicht klar was wo anfängt“) */}
       <ScrollView contentContainerStyle={[styles.content, { paddingHorizontal: gutter, paddingBottom: insets.bottom + TAB_BAR_SPACE }, desktop && { paddingRight: gutter + DESKTOP_COLUMN_AIR, paddingTop: CHAT_DESKTOP_TOP }]}>
         {/* Seitentitel wie der Eintrag in Seitenleiste und Nav (Maria, 21.12.2026, „Chats & Friends“) */}
-        <Text style={styles.title} accessibilityRole="header">
+        <Text style={[styles.title, desktop && styles.titleDesk]} accessibilityRole="header">
           Chats & Freund:innen
         </Text>
         <Segments
@@ -298,6 +299,8 @@ const styles = themed(() => StyleSheet.create({
   // Seitenrand aus `usePageGutter()`
   content: { paddingTop: space[24], gap: space[16] },
   title: { ...text.display, color: color.text.primary },
+  // Rang „langer Titel“ wie im PageHead: In der Liste (308) passt „Chats & Freund:innen“ im großen Rang nicht in eine Zeile
+  titleDesk: { ...text.pageTitleLong },
   section: { gap: space[12] },
   label: { ...text.caption, color: color.text.secondary },
   friends: { gap: space[16] },

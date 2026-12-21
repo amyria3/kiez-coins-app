@@ -61,6 +61,11 @@ type TextFieldProps = Omit<TextInputProps, 'style'> & {
   revealable?: boolean;
   /** Live speichern: „Gespeichert ✓“ rechts neben der Beschriftung (`useSaveMarks`, Maria Arkadieff, 2026-12-21) */
   saveState?: SaveState;
+  /**
+   * Zeichen rechts im Feld, z. B. der Griff zum Verschieben eines Links (Maria, 21.12.2026: „das Zeichen für das Bewegen
+   * innerhalb des Inputs“). Die Eingabe hält davor Abstand, damit kein Text darunter läuft.
+   */
+  end?: ReactNode;
 };
 
 /**
@@ -80,6 +85,19 @@ export const GIVEN_NAME_FIELD = { autoComplete: 'given-name', textContentType: '
 export const PHONE_FIELD = { keyboardType: 'phone-pad', inputMode: 'tel', autoComplete: 'tel', textContentType: 'telephoneNumber' } as const;
 
 /** Figma „TextField“ (Default, Focused, Error) */
+/**
+ * Pille neben einem Eingabefeld, z. B. „Löschen ✕“ neben einem Link (Maria, 21.12.2026): Abstand von oben, damit die
+ * Pille (44 hoch) mittig auf Höhe des Eingabefelds unter seiner Bezeichnung steht.
+ */
+export const SIDE_PILL_TOP = 17;
+
+/**
+ * Wie weit ein Ghost-Knopf mit Plus am Ende, z. B. „Weiteren Link hinzufügen +“, rechts über die Spalte ragt, damit die
+ * Mitte des Plus (22 breit) unter der Mitte des Kreuzes der Pillen daneben steht (Kreuz 12, Polsterung der Pille 16).
+ * `pad`: Polsterung des Knopfs rechts (24, am Desktop 12). Maria, 21.12.2026: „rechtsbündig … unter den anderen Icons“.
+ */
+export const ghostUnderPill = (pad: number) => pad + 22 / 2 - (space[16] + 12 / 2);
+
 export function TextField({
   label,
   helperText,
@@ -99,6 +117,7 @@ export function TextField({
   inside: insideProp,
   revealable,
   saveState,
+  end,
   ...inputProps
 }: TextFieldProps) {
   const [focused, setFocused] = useState(false);
@@ -115,6 +134,11 @@ export function TextField({
       >
         <Text style={styles.revealText}>{revealed ? 'Verbergen' : 'Anzeigen'}</Text>
       </Pressable>
+    </>
+  ) : end ? (
+    <>
+      {insideProp}
+      <View pointerEvents="box-none" style={styles.end}>{end}</View>
     </>
   ) : (
     insideProp
@@ -222,6 +246,7 @@ export function TextField({
           : null,
         fill && styles.fill,
         canReveal && styles.inputReveal,
+        !canReveal && end ? styles.inputEnd : null,
         truncate && !focused ? styles.truncate : null,
         error ? styles.inputError : null,
         // Aktives Feld mit kräftigerem Rand; das Innere rückt um die Differenz ein, damit nichts springt
@@ -1189,6 +1214,9 @@ const styles = themed(() => StyleSheet.create({
   inputMultiline: { minHeight: 88, textAlignVertical: 'top' },
   // Platz rechts für „Anzeigen“ / „Verbergen“; der Knopf ist so hoch wie das Feld und mindestens 44 breit
   inputReveal: { paddingRight: space[12] + 88 },
+  // Platz rechts für ein Zeichen im Feld (`end`), z. B. den Griff mit 40 Tippfläche
+  inputEnd: { paddingRight: space[12] + 40 },
+  end: { position: 'absolute', right: space[12], top: 0, bottom: 0, justifyContent: 'center' },
   reveal: { position: 'absolute', right: 0, top: 0, bottom: 0, minWidth: 44, paddingHorizontal: space[12], justifyContent: 'center', alignItems: 'flex-end' },
   revealText: { ...text.caption, color: color.text.secondary },
   fill: { flex: 1 },
