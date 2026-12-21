@@ -3,7 +3,7 @@ import { Platform, StyleSheet } from 'react-native';
 import { themed, color, space, text, groundStyle } from '../../theme/tokens';
 import { DESKTOP_SWITCH_WIDTH, FEED_INSET, FEED_POST_MAX_WIDTH } from '../../theme/layout';
 import { COMPOSE_HEADER } from './feedConstants';
-import { DESKTOP_TOP } from '../FeedHeader';
+import { ROW_TWO } from '../DesktopNav';
 
 export const styles = themed(() => StyleSheet.create({
   // Hinweis „Dein Post wurde verschoben.“ an der Stelle des Posts (Daria, 2026-11-16)
@@ -42,9 +42,10 @@ export const styles = themed(() => StyleSheet.create({
   // Platz des Suchfelds: Rand wie der Feed, etwas Abstand zum Umschalter (Daria, 2026-11-13), mehr Luft zum ersten Post
   // darunter (Daria, 2026-11-28). Der Container gibt ihn vor, nicht das Feld (Flex-Regel).
   searchSlot: { paddingHorizontal: FEED_INSET, paddingTop: space[4], paddingBottom: space[16] },
-  // Desktop während der Suche: Kopf und Switch sind weg, das Feld rückt an die Stelle des Switch (Luft oben wie über
-  // ihm: DESKTOP_TOP plus die 8 der Switch-Zeile). Vorher klebte es mit 4 px am Fensterrand (Daria, 2026-12-21).
-  searchSlotAlone: { paddingTop: DESKTOP_TOP + space[8] },
+  // Desktop während der Suche: Kopf und Switch sind weg, das Feld steht oben bündig mit dem ersten Eintrag der
+  // Seitenleiste und der rechten Spalte, Zeile 2 des Rasters (Maria, 2026-12-21: „die Search auf die gleiche Ebene mit
+  // Routine ‚aligned top‘“). Vorher klebte es mit 4 px am Fensterrand.
+  searchSlotAlone: { paddingTop: ROW_TWO },
   centered: { alignSelf: 'center' },
   // Unsichtbar messen: ohne Platz im Ablauf, ohne Klicks
   measureHidden: { position: 'absolute', opacity: 0, left: 0, top: 0, pointerEvents: 'none' },

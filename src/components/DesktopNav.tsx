@@ -756,7 +756,7 @@ const ITEM_PAD = space[8];
 // (Daria, 2026-12-01: „die de fakto Breite dieses Buttons … ausgleichen, indem Du dem leeren Space ganz rechts auf der
 // linken Seite diese Länge zusätzlich gibst“)
 const SIDE_RIGHT = GRID - PAGE_GUTTER_DESK + ITEM_PAD + SIDE_AIR;
-const ROW_TWO = space[24] + space[4] + space[48] + GRID;
+export const ROW_TWO = space[24] + space[4] + space[48] + GRID;
 
 const styles = themed(() => StyleSheet.create({
   window: { flex: 1, backgroundColor: color.bg.screen, ...groundStyle },
