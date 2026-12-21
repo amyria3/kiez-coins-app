@@ -6,7 +6,7 @@ import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { AvatarCropper } from '../../../components/AvatarCropper';
 import { Button } from '../../../components/Button';
 import { FieldGroup, Notice, QuestionHint, SettingsSections } from '../../../components/Content';
-import { choosePhoto, CopyField, PHONE_FIELD, SwitchRow, TextField } from '../../../components/Form';
+import { choosePhoto, CopyField, ghostUnderPill, PHONE_FIELD, SIDE_PILL_TOP, SwitchRow, TextField } from '../../../components/Form';
 import { usePhotoCrop } from '../../../components/PhotoCropper';
 import { PHONE_PATTERN } from '../../../data/digitalCard.mjs';
 import { ColorWheel } from '../../../components/ColorWheel';
@@ -66,6 +66,8 @@ import type { ImageSource } from '../../../data/types';
 import { useGoBack } from '../../../lib/goBack';
 import { shareText } from '../../../lib/share';
 import { themed, color, font, radius, space, text } from '../../../theme/tokens';
+import { useDesktop } from '../../../theme/layout';
+import { Pill } from '../../../components/Pill';
 import { useAccentColor } from '../../../theme/signal';
 import { useLook } from '../../../theme/look';
 import { useShowcaseRouteId, withShowcaseRoute } from '../../../components/showcase/ShowcaseRoute';
@@ -270,6 +272,7 @@ function EditShowcase() {
   const emailOk = !form.email.trim() || EMAIL_PATTERN.test(form.email.trim());
   const phoneOk = !form.phone.trim() || PHONE_PATTERN.test(form.phone.trim());
   const bgOk = !bgColor.trim() || HEX.test(bgColor.trim());
+  const { desktop } = useDesktop();
   const setLink = (i: number) => (value: string) => setLinks((all) => all.map((l, j) => (j === i ? value : l)));
   // Link von Stelle `from` nach `to` schieben (Griff mit drei Strichen, Daria, 2026-12-01). Die Wahl „Für alle
   // sichtbar, auch im Web“ und der Schlüssel der Zeile wandern mit.
@@ -283,6 +286,19 @@ function EditShowcase() {
     linkKeys.current = move(links.map((_, k) => linkKeys.current[k] ?? nextLinkKey.current++));
     setLinks(move(links));
     setLinkCardOnly(move(links.map((_, k) => !!linkCardOnly[k])));
+  };
+  // Link löschen (Maria, 21.12.2026: „Löschen und Kreuz als Outline Button … außerhalb des Inputs“). Wahl und Schlüssel
+  // der Zeile gehen mit; der letzte Link wird nur geleert, damit das Feld zum Eintragen stehen bleibt.
+  const removeLink = (i: number) => {
+    if (links.length === 1) {
+      setLinks(['']);
+      setLinkCardOnly([false]);
+      return;
+    }
+    const drop = <T,>(all: T[]) => all.filter((_, k) => k !== i);
+    linkKeys.current = drop(links.map((_, k) => linkKeys.current[k] ?? nextLinkKey.current++));
+    setLinks(drop(links));
+    setLinkCardOnly(drop(links.map((_, k) => !!linkCardOnly[k])));
   };
   const slugChanged = showcase.seoReady && slug !== showcase.slug;
   const slugOk = !slugChanged || slugState === 'frei' || slugState === 'eigen';
@@ -596,15 +612,26 @@ function EditShowcase() {
               placeholder={i === 0 ? 'https://kiezblick.de' : 'https://instagram.com/kiezblick'}
               {...linkHint(i)}
               error={linkOk(l) ? undefined : 'Der Link beginnt mit https://'}
+              // Griff im Feld, Löschen daneben (Maria, 21.12.2026)
+              end={handle}
             />
             </View>
-            {handle ? <View style={styles.linkHandle}>{handle}</View> : null}
+            {links.length > 1 || l.trim() ? (
+              <View style={styles.linkRemove}>
+                <Pill
+                  label="Löschen"
+                  icon="close"
+                  accessibilityLabel={t('Link {n} löschen', { n: i + 1 })}
+                  onPress={() => removeLink(i)}
+                />
+              </View>
+            ) : null}
           </View>
             );
           }}
         />
         {links.length < MAX_LINKS ? (
-          <Button label="Weiteren Link hinzufügen" icon="plus" variant="ghost" style={styles.addLink} onPress={() => {
+          <Button label="Weiteren Link hinzufügen" icon="plus" variant="ghost" style={[styles.addLink, desktop ? styles.addLinkDesk : null]} onPress={() => {
             linkKeys.current = [...links.map((_, k) => linkKeys.current[k] ?? nextLinkKey.current++), nextLinkKey.current++];
             setLinkCardOnly((all) => [...links.map((_, k) => !!all[k]), false]);
             setLinks((all) => [...all, '']);
@@ -891,9 +918,6 @@ function SearchPreview({ slug, title, description }: { slug: string; title: stri
 }
 
 /** Standard-Hintergrund der öffentlichen Seite (website/seite.css, --bg) */
-/** Abstand des Griffs von oben: Bezeichnung des Felds und halbe Differenz zwischen Feld und Griff (siehe Screenshot 2026-12-01) */
-const LINK_HANDLE_TOP = 27;
-
 const PAGE_DEFAULT = '#FAFBEF';
 
 /** Verkleinerte öffentliche Seite mit der gewählten Farbe; Schrift wie dort hell oder dunkel */
@@ -972,12 +996,14 @@ function AddressCheck({
 }
 
 const styles = themed(() => StyleSheet.create({
-  // Feld und Griff nebeneinander; der Griff steht auf Höhe des Eingabefelds, unter der Bezeichnung
+  // Feld (mit dem Griff darin) und „Löschen ✕“ nebeneinander, die Pille auf Höhe des Eingabefelds
   linkItem: { flexDirection: 'row', alignItems: 'flex-start', gap: space[8] },
   linkField: { flex: 1 },
-  linkHandle: { paddingTop: LINK_HANDLE_TOP },
+  linkRemove: { paddingTop: SIDE_PILL_TOP },
   linkList: { gap: space[8] },
-  addLink: { marginTop: -space[8], marginBottom: space[8] },
+  // Rechtsbündig, das Plus unter dem Kreuz von „Löschen ✕“ (ghostUnderPill)
+  addLink: { alignSelf: 'flex-end', marginRight: -ghostUnderPill(space[24]), marginTop: -space[8], marginBottom: space[8] },
+  addLinkDesk: { marginRight: -ghostUnderPill(space[12]) },
   addressBlock: { gap: space[12] },
   addressCheck: { gap: space[8] },
   pictures: { flexDirection: 'row', alignItems: 'flex-start', gap: space[16] },

@@ -2158,5 +2158,6 @@
   "So lassen": "Leave as is",
   "Einschalten?": "Turn on?",
   "Ausschalten?": "Turn off?",
-  "Der Post lässt sich teilen. Schaltest Du das aus, funktionieren schon versendete Links zu den Fotos nicht mehr.": "This post can be shared. If you turn this off, links to the photos that were already sent stop working."
+  "Der Post lässt sich teilen. Schaltest Du das aus, funktionieren schon versendete Links zu den Fotos nicht mehr.": "This post can be shared. If you turn this off, links to the photos that were already sent stop working.",
+  "Link {n} löschen": "Delete link {n}"
 }

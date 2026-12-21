@@ -1505,5 +1505,6 @@
   "Keine Digitale Visitenkarte, weder in der App noch im Web. Links und QR-Codes zur Karte führen auf Deine Seite und gelten wieder, sobald Du sie einschaltest.": "אין כרטיס ביקור דיגיטלי, לא באפליקציה ולא ברשת. קישורים וקודי QR של הכרטיס מובילים לעמוד שלך ויעבדו שוב ברגע שתפעיל/י אותו.",
   "Schaufenster ausschalten?": "לכבות את חלון הראווה?",
   "Der Post lässt sich teilen. Schaltest Du das aus, funktionieren schon versendete Links zu den Fotos nicht mehr.": "אפשר לשתף את הפוסט הזה. אם מכבים את זה, קישורים לתמונות שכבר נשלחו מפסיקים לעבוד.",
-  "{n, plural, one {# Schaufenster} other {# Schaufenster}}": "{n, plural, one {חלון ראווה אחד} other {# חלונות ראווה}}"
+  "{n, plural, one {# Schaufenster} other {# Schaufenster}}": "{n, plural, one {חלון ראווה אחד} other {# חלונות ראווה}}",
+  "Link {n} löschen": "מחק את קישור {n}"
 }

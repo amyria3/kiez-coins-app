@@ -1493,5 +1493,6 @@
   "Keine Digitale Visitenkarte, weder in der App noch im Web. Links und QR-Codes zur Karte führen auf Deine Seite und gelten wieder, sobald Du sie einschaltest.": "Без цифровой визитки, ни в приложении, ни в вебе. Ссылки и QR-коды карточки ведут на твою страницу и снова заработают, как только ты её включишь.",
   "Schaufenster ausschalten?": "Выключить витрину?",
   "Der Post lässt sich teilen. Schaltest Du das aus, funktionieren schon versendete Links zu den Fotos nicht mehr.": "Этим постом можно делиться. Если ты это выключишь, уже отправленные ссылки на фото перестанут работать.",
-  "{n, plural, one {# Schaufenster} other {# Schaufenster}}": "{n, plural, one {# витрина} few {# витрины} many {# витрин} other {# витрины}}"
+  "{n, plural, one {# Schaufenster} other {# Schaufenster}}": "{n, plural, one {# витрина} few {# витрины} many {# витрин} other {# витрины}}",
+  "Link {n} löschen": "Удалить ссылку {n}"
 }

@@ -1530,5 +1530,6 @@
   "Keine Digitale Visitenkarte, weder in der App noch im Web. Links und QR-Codes zur Karte führen auf Deine Seite und gelten wieder, sobald Du sie einschaltest.": "لا بطاقة عمل رقمية، لا في التطبيق ولا على الويب. روابط البطاقة ورموز QR تقود إلى صفحتك وتعمل مجددًا عند تشغيلها.",
   "Schaufenster ausschalten?": "إيقاف الواجهة؟",
   "Der Post lässt sich teilen. Schaltest Du das aus, funktionieren schon versendete Links zu den Fotos nicht mehr.": "يمكن مشاركة هذا المنشور. إذا أوقفت ذلك، لن تعمل روابط الصور المرسلة من قبل.",
-  "{n, plural, one {# Schaufenster} other {# Schaufenster}}": "{n, plural, one {واجهة عرض واحدة} other {# واجهات عرض}}"
+  "{n, plural, one {# Schaufenster} other {# Schaufenster}}": "{n, plural, one {واجهة عرض واحدة} other {# واجهات عرض}}",
+  "Link {n} löschen": "حذف الرابط {n}"
 }
