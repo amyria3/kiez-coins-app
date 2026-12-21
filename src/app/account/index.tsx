@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useEffect, useState } from 'react';
-import { Alert, Animated, StyleSheet, View } from 'react-native';
+import { Alert, Animated, Pressable, StyleSheet, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { SvgXml } from 'react-native-svg';
 
@@ -7,7 +7,7 @@ import { FieldGroup, SettingsSections } from '../../components/Content';
 import { CrownIcon } from '../../components/icons/Brand';
 import { Icon } from '../../components/icons/Icon';
 
-import { NavGroup, NavGroupRow, NavList, NavRow, ProfileHeader } from '../../components/Rows';
+import { NavGroup, NavGroupRow, NavList, NavRow, ProfileHeader, profileNameLine } from '../../components/Rows';
 import { Avatar } from '../../components/AuthorRow';
 import { katerRingSvg } from '../../components/icons/katerAvatarSvg';
 import { SubScreen } from '../../components/Screen';
@@ -96,6 +96,10 @@ export default function Account() {
   // die anderen direkt darunter; „Konto hinzufügen“ steht bei den übrigen Kontozeilen.
   const otherAccounts = accounts.filter((a) => a.userId !== session?.user.id);
   const [switching, setSwitching] = useState<string | null>(null);
+  // Kontowechsel neben dem Kopf: Lage der Namenszeile, und ob er unter den Kopf umgebrochen ist
+  const nameLine = profileNameLine();
+  const [switchesWrapped, setSwitchesWrapped] = useState(false);
+  const [topWidth, setTopWidth] = useState(0);
   const switchTo = async (userId: string) => {
     if (switching) return;
     setSwitching(userId);
@@ -180,19 +184,6 @@ export default function Account() {
     />
   );
 
-  // Name wie in der Liste der Konten: der Deckname, unter dem das Konto auf dem Gerät gespeichert ist. Der Name ist
-  // abgesetzt wie in „Deine {name} Gruppe“ (`nameFont`), damit er sich vom festen Satz unterscheidet.
-  const signedInName = accounts.find((a) => a.userId === session?.user.id)?.name || profile.handle || me.name;
-  const signedInLabel = t('Du bist als {name} angemeldet.');
-  const nameAt = signedInLabel.indexOf('{name}');
-  const signedInAs =
-    session && !session.user.is_anonymous && signedInName && nameAt >= 0 ? (
-      <Text style={styles.signedInAs} noTranslate>
-        {signedInLabel.slice(0, nameAt)}
-        <Text style={styles.signedInName} noTranslate>{signedInName}</Text>
-        {signedInLabel.slice(nameAt + '{name}'.length)}
-      </Text>
-    ) : null;
   /**
    * Gruppen nach Rolle (Maria, 20.12.2026): „Deine Gruppen & Schaufenster“ sind die, die Du gegründet hast, „Du bist
    * Mitglied“ die übrigen. Je Gruppe eine Zeile; Schaufenster und Deine Karte zur Gruppe stehen in der Unterzeile, damit
@@ -236,6 +227,46 @@ export default function Account() {
   ];
   const memberRows = groupsShown && !desktop && joined.length > 0;
 
+  // Kurzfassung am Handy nur mit genau einem weiteren Konto und genug Breite neben „Profil bearbeiten“
+  const short = !desktop && otherAccounts.length === 1 && topWidth >= SHORT_MIN_WIDTH;
+  /** Eine Zeile zum Wechseln: lang „Zu {name} wechseln ›“, kurz „Profil wechseln ›“ */
+  const switchRow = (a: (typeof otherAccounts)[number], compact: boolean) => {
+    const name = a.name || t('Weiteres Konto');
+    const label = t('Zu {name} wechseln');
+    const at = label.indexOf('{name}');
+    return (
+      <Pressable
+        key={a.userId}
+        accessibilityRole="button"
+        accessibilityLabel={label.replace('{name}', name)}
+        disabled={!!switching}
+        onPress={() => switchTo(a.userId)}
+        style={({ pressed }) => [
+          styles.switch,
+          { minHeight: compact ? nameLine.editHeight : nameLine.height },
+          (pressed || (!!switching && switching !== a.userId)) && { opacity: 0.5 },
+        ]}
+      >
+        <Text style={compact ? styles.switchTextShort : styles.switchText} noTranslate={!compact}>
+          {switching === a.userId ? (
+            t('Wechselt …')
+          ) : compact ? (
+            'Profil wechseln'
+          ) : at < 0 ? (
+            label
+          ) : (
+            <>
+              {label.slice(0, at)}
+              <Text style={styles.switchName} noTranslate>{name}</Text>
+              {label.slice(at + '{name}'.length)}
+            </>
+          )}
+        </Text>
+        <Icon name="chevron-right" size={SWITCH_ICON} color={color.icon.trail ?? color.text.secondary} />
+      </Pressable>
+    );
+  };
+
   return (
     <SubScreen
       title="Dein Konto"
@@ -249,43 +280,38 @@ export default function Account() {
       }
     >
       <Animated.View style={[styles.slide, slide.style]} {...slide.panHandlers}>
-      {/* Kopfbereich ohne Karte (Daria, 2026-11-17) */}
-      <ProfileHeader
-        user={me}
-        name={profile.handle || me.name}
-        details={[salutation(profile), profile.kiez ?? 'Kiez noch nicht festgelegt']}
-        onPress={() => router.push('/account/profile')}
-      />
+      {/* Kopfbereich ohne Karte (Daria, 2026-11-17). Weitere Konten auf diesem Gerät stehen rechts daneben, ein Tippen
+          wechselt ohne Passwort (Daria, 2026-11-30). Kein eigener Abschnitt mehr (Maria, 20.12.2026: „Unübersichtlich.
+          Rechts könnte stehen ‚Switch to Cat The Cäptn >‘. Das sollte aber nicht das erste sein, das geht der Intention
+          des Nutzers zuwider“). Der Wechsel nennt sein Ziel. Wo der Platz fehlt (Handy), bricht er unter den Kopf. */}
+      <View style={styles.top} onLayout={(e) => setTopWidth(e.nativeEvent.layout.width)}>
+        <View style={styles.topProfile}>
+          <ProfileHeader
+            user={me}
+            name={profile.handle || me.name}
+            details={[salutation(profile), profile.kiez ?? 'Kiez noch nicht festgelegt']}
+            onPress={() => router.push('/account/profile')}
+          />
+        </View>
+        {otherAccounts.length && short ? (
+          // Handy mit einem weiteren Konto: Kurzfassung „Profil wechseln ›“ rechts in der Zeile „Profil bearbeiten“
+          // (Maria, 21.12.2026: „Profil wechseln > – das wäre dann die Kurzversion“). Außerhalb des Kopfs, damit nicht ein
+          // Knopf im anderen steckt; der Name im Kopf hat damit weiter die ganze Breite.
+          <View style={[styles.switchShort, { top: nameLine.editTop, height: nameLine.editHeight }]}>
+            {switchRow(otherAccounts[0], true)}
+          </View>
+        ) : otherAccounts.length ? (
+          <View
+            style={[styles.switches, !switchesWrapped && { marginTop: nameLine.top }]}
+            // Neben dem Kopf auf Höhe des Namens; bricht die Zeile um, steht der Wechsel ohne Versatz darunter
+            onLayout={(e) => setSwitchesWrapped(e.nativeEvent.layout.y > nameLine.top + nameLine.height)}
+          >
+            {otherAccounts.map((a) => switchRow(a, false))}
+          </View>
+        ) : null}
+      </View>
       {/* Abschnitte wie auf „Funktionen“: ein Rahmen für alle Einstellungsseiten (SettingsSections, Daria, 2026-12-02) */}
       <SettingsSections>
-      {/* Weitere Konten auf diesem Gerät: ein Tippen wechselt ohne Passwort (Daria, 2026-11-30). Darüber steht, als wer
-          man angemeldet ist (Maria, 20.12.2026: „Du bist eingeloggt als / Konto wechseln“). Mit nur einem Konto bleibt der
-          Satz allein, ohne Überschrift („Nur, wenn Du 2 Konten hast“). */}
-      {otherAccounts.length ? (
-        <FieldGroup heading label="Konto wechseln">
-          {signedInAs}
-          <NavList>
-            {otherAccounts.map((a) => (
-              <NavRow
-                key={a.userId}
-                label={a.name || t('Weiteres Konto')}
-                // Was ein Tippen tut, steht links vom Pfeil (Maria, 20.12.2026: „bitte auch schreiben, was passiert, wenn ich
-                // drauf drücke“). Der Name steht schon links, deshalb nur das Wort.
-                value={switching === a.userId ? t('Wechselt …') : t('Wechseln')}
-                muted={!!switching && switching !== a.userId}
-                leading={
-                  <Avatar
-                    user={{ id: a.userId, name: a.name || '?', firstName: a.name || '?', avatar: a.avatarUrl ? { uri: a.avatarUrl } : undefined }}
-                    diameter={ROW_ICON * 1.5}
-                    badge={false}
-                  />
-                }
-                onPress={() => switchTo(a.userId)}
-              />
-            ))}
-          </NavList>
-        </FieldGroup>
-      ) : signedInAs}
       {/* Der Kater spricht oben wie in „Was Du so machst“, ein Tipp führt zu seinen Sprüchen (Daria, 2026-11-28).
           Mono behält die Zeile „Auf eine Frotzerei“ weiter unten. */}
       {!oneGroup && catSaying ? <Text style={styles.saying} onPress={() => router.push('/cat')}>{catSaying}</Text> : null}
@@ -472,12 +498,24 @@ const FEW_GROUPS = 3;
 
 /** Icons in den Zeilen der Kontoseite, 24 pt hoch */
 const ROW_ICON = 16;
+/** Pfeil am Kontowechsel, kleiner als in den Zeilen (Maria, 21.12.2026) */
+const SWITCH_ICON = 16;
+/** Ab dieser Breite passt „Profil wechseln ›“ neben „Profil bearbeiten“ (Bild 80, Abstand 16, beide Texte, Luft) */
+const SHORT_MIN_WIDTH = 340;
 
 const styles = themed(() => StyleSheet.create({
   saying: { ...text.saying, color: color.text.primary },
-  // Wer angemeldet ist: ruhiger Satz, der Name abgesetzt und in voller Farbe
-  signedInAs: { ...text.body, color: color.text.secondary },
-  signedInName: { fontFamily: nameFont(text.body.fontFamily), color: color.text.primary },
+  // Kopf und Kontowechsel nebeneinander, auf schmalem Schirm untereinander (Flex statt fester Breiten)
+  top: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', columnGap: space[24], rowGap: space[8] },
+  topProfile: { flexGrow: 1, flexShrink: 1, flexBasis: 280, minWidth: 0 },
+  switches: { gap: space[8] },
+  // Eine Stufe kleiner als der Fließtext, so groß wie die Angaben unter dem Namen (Maria, 21.12.2026)
+  switch: { flexDirection: 'row', alignItems: 'center', gap: space[4] },
+  switchText: { ...text.bodySm, color: color.text.primary, flexShrink: 1 },
+  switchName: { fontFamily: nameFont(text.bodySm.fontFamily) },
+  // Kurzfassung in der Zeile „Profil bearbeiten“, rechts bündig, in derselben Schrift wie „Profil bearbeiten“
+  switchShort: { position: 'absolute', right: 0, justifyContent: 'center' },
+  switchTextShort: { ...text.labelSm, color: color.text.primary },
   // Derselbe Abstand wie im Inhalt von SubScreen, die Hülle für das Wischen nimmt ihn sonst weg
   slide: { gap: space[16] },
   // Kater der Bildmarke größer als sein gelbgrüner Kreis, der Kreis schneidet Ohren und Unterkante ab

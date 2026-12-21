@@ -216,7 +216,7 @@ export function ProfileHeader({ user, name, details, onPress }: ProfileHeaderPro
       accessibilityLabel={t('Persönliche Angaben: {name}, {details}. Ändern', { name, details: details.join(', ') })}
       onPress={onPress}
     >
-      <Avatar user={{ ...user, name }} diameter={80} ringColor={color.bg.screen} />
+      <Avatar user={{ ...user, name }} diameter={PROFILE_AVATAR} ringColor={color.bg.screen} />
       <View style={styles.headerTexts}>
         <Text style={styles.headerName} numberOfLines={1}>
           {name}
@@ -230,6 +230,21 @@ export function ProfileHeader({ user, name, details, onPress }: ProfileHeaderPro
     </Pressable>
   );
 }
+
+/**
+ * Lage der Namenszeile und der Zeile „Profil bearbeiten“ im `ProfileHeader`, von dessen Oberkante aus: Was neben dem Kopf steht, richtet sich danach
+ * (Kontowechsel, Maria, 21.12.2026: „gleiche Höhe wie ‚MotherOfKiezCoins‘, vertikal zentriert bezogen auf die
+ * Zeilenhöhe“). Aus denselben Werten wie die Stile unten, damit beides nicht auseinanderläuft.
+ */
+export function profileNameLine(): { top: number; height: number; editTop: number; editHeight: number } {
+  const name = text.profileName.lineHeight;
+  const texts = name + space[4] + text.bodySm.lineHeight + space[4] + space[2] + text.labelSm.lineHeight;
+  const top = space[8] + Math.max(0, PROFILE_AVATAR - texts) / 2;
+  // „Profil bearbeiten“: letzte Zeile, nach Name, Angaben und den Abständen dazwischen
+  const editHeight = text.labelSm.lineHeight;
+  return { top, height: name, editTop: top + texts - editHeight, editHeight };
+}
+const PROFILE_AVATAR = 80;
 
 /** Gruppe von `NavGroupRow`s auf der Kontoseite: Zeilen ohne Kasten, jede schließt mit einer feinen Linie */
 export function NavGroup({ children }: { children: ReactNode }) {
