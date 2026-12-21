@@ -27,6 +27,7 @@ export type FeatureKey =
   | 'ohne_wasserzeichen'
   | 'weiterposten_rahmen'
   | 'weiterposten_ohne_logo'
+  | 'weiterposten_meta_anmeldung'
   | 'raetsel'
   | 'sticker';
 
@@ -54,6 +55,9 @@ export const FEATURE_DEFAULTS: Record<FeatureKey, { name: string; defaultOn: boo
   // Logo aus dem Rahmen entfernen: eigene Funktion, im Moment wie alle bezahlten Funktionen für alle an (Daria,
   // 2026-11-13). Später sperren: default_on in public.features auf false
   weiterposten_ohne_logo: { name: 'Logo im Rahmen entfernen', defaultOn: true },
+  // Facebook und Instagram per Anmeldung bei Meta verbinden statt mit Token (Maria Arkadieff, 2026-12-21). Aus, bis
+  // Meta die KiezCoins-App geprüft hat; Moderatorinnen haben es immer an. Danach default_on in public.features auf true.
+  weiterposten_meta_anmeldung: { name: 'Mit Facebook und Instagram anmelden', defaultOn: false },
   // Bild oder Text als Rätsel posten, für alle (Daria, 2026-12-10)
   raetsel: { name: 'Rätsel', defaultOn: true },
   // Eigene Sticker-Kollektionen, Sticker auf das Foto eigener Posts; für alle an (Maria Arkadieff, 2026-12-10)

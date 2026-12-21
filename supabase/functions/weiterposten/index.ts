@@ -15,6 +15,10 @@
 //   { action: 'linkedin_start', returnTo }                           Anmeldung bei LinkedIn beginnen: gibt { url } zurück.
 //                                                                    LinkedIn kehrt zur Edge Function `linkedin-anmeldung` zurück,
 //                                                                    die den Zugang speichert und nach returnTo weiterleitet.
+//   { action: 'meta_start', platform: 'facebook' | 'instagram', returnTo }
+//                                                                    Anmeldung bei Meta beginnen (Maria Arkadieff, 2026-12-21):
+//                                                                    gibt { url } zurück. Meta kehrt zur Edge Function
+//                                                                    `meta-anmeldung` zurück, die den Zugang speichert.
 //   { action: 'telegram_start' }                                     Telegram verbinden: gibt { url } zu t.me/<bot>?start=<code>
 //                                                                    zurück. „Starten“ im Chat mit dem Bot verbindet über die
 //                                                                    Edge Function `telegram-bot` (Webhook).
@@ -79,8 +83,8 @@ const FACEBOOK_API = `${FACEBOOK}/v21.0`;
 const LINKEDIN_API = 'https://api.linkedin.com/rest';
 const LINKEDIN_VERSION = '202610';
 const LINKEDIN_TEXT_MAX = 3000;
-/** Rückkehr-Adressen nach der Anmeldung: nur die App und die Web-App */
-const LINKEDIN_RETURN = /^(kiezcoins:\/\/|exp:\/\/|https:\/\/app\.kiezcoins\.de\/|http:\/\/localhost:\d+\/)/;
+/** Rückkehr-Adressen nach der Anmeldung bei LinkedIn und Meta: nur die App und die Web-App */
+const LOGIN_RETURN = /^(kiezcoins:\/\/|exp:\/\/|https:\/\/app\.kiezcoins\.de\/|http:\/\/localhost:\d+\/)/;
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -750,6 +754,8 @@ Deno.serve(async (req) => {
       p_secret: account.secret,
     });
     if (error) return reply({ error: 'save' }, 500);
+    // Von Hand eingetragen: Ablauf unbekannt. Instagram verlängert `meta-anmeldung` täglich, ein Seiten-Token läuft nicht ab.
+    await admin.from('crosspost_accounts').update({ expires_at: null }).eq('user_id', user.id).eq('platform', platform);
     return reply({ handle: account.handle });
   }
 
@@ -757,7 +763,7 @@ Deno.serve(async (req) => {
     // Anmeldung bei LinkedIn (Daria, 2026-11-28): Zufallswert merken, dann zur Anmeldeseite von LinkedIn
     const returnTo = str('returnTo');
     const clientId = Deno.env.get('LINKEDIN_CLIENT_ID');
-    if (!LINKEDIN_RETURN.test(returnTo)) return reply({ error: 'input' }, 400);
+    if (!LOGIN_RETURN.test(returnTo)) return reply({ error: 'input' }, 400);
     if (!clientId) return reply({ error: 'not_configured' }, 503);
     const state = crypto.randomUUID();
     const { error } = await admin.from('linkedin_oauth_states').insert({ state, user_id: user.id, return_to: returnTo });
@@ -768,6 +774,32 @@ Deno.serve(async (req) => {
     auth.searchParams.set('redirect_uri', `${url}/functions/v1/linkedin-anmeldung`);
     auth.searchParams.set('state', state);
     auth.searchParams.set('scope', 'openid profile w_member_social');
+    return reply({ url: auth.toString() });
+  }
+
+  if (input.action === 'meta_start') {
+    // Anmeldung bei Facebook oder Instagram (Maria Arkadieff, 2026-12-21): Zufallswert merken, dann zur Anmeldeseite
+    const platform = input.platform;
+    const returnTo = str('returnTo');
+    if ((platform !== 'facebook' && platform !== 'instagram') || !LOGIN_RETURN.test(returnTo)) return reply({ error: 'input' }, 400);
+    const clientId = Deno.env.get(platform === 'facebook' ? 'FACEBOOK_APP_ID' : 'INSTAGRAM_APP_ID');
+    if (!clientId) return reply({ error: 'not_configured' }, 503);
+    const state = crypto.randomUUID();
+    const { error } = await admin.from('meta_oauth_states').insert({ state, user_id: user.id, platform, return_to: returnTo });
+    if (error) return reply({ error: 'save' }, 500);
+    const redirect = `${url}/functions/v1/meta-anmeldung`;
+    const auth =
+      platform === 'facebook' ? new URL('https://www.facebook.com/v21.0/dialog/oauth') : new URL('https://www.instagram.com/oauth/authorize');
+    auth.searchParams.set('client_id', clientId);
+    auth.searchParams.set('redirect_uri', redirect);
+    auth.searchParams.set('response_type', 'code');
+    auth.searchParams.set('state', state);
+    auth.searchParams.set(
+      'scope',
+      platform === 'facebook'
+        ? 'pages_show_list,pages_manage_posts,pages_read_engagement'
+        : 'instagram_business_basic,instagram_business_content_publish',
+    );
     return reply({ url: auth.toString() });
   }
 

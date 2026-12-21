@@ -17,7 +17,8 @@ import {
   loadTelegramChats,
   removeTelegramChat,
   saveCrosspostSelection,
-  startLinkedin,
+  startLogin,
+  type LoginPlatform,
   startTelegram,
   type TelegramChat,
   useCrosspostInterest,
@@ -44,7 +45,7 @@ const HOW_TO: Record<LivePlatform, string> = {
     '4. Hast Du die Befugnisse nachträglich geändert, das Zugangs-Token neu erzeugen.\n' +
     '5. Instanz und Zugangs-Token unten eintragen. Die Instanz ist der Teil Deiner Adresse nach dem zweiten @: Aus @kiezkatz@mastodon.social wird mastodon.social. Die Adresse steht auf Deinem Profil unter dem Namen.',
   instagram:
-    'Der Zugangs-Token hält 60 Tage. Danach erzeugst Du im App-Dashboard einen neuen und trägst ihn hier ein.\n' +
+    'Der Zugangs-Token hält 60 Tage. KiezCoins verlängert ihn von selbst, solange er gilt.\n' +
     '1. In Instagram in den Einstellungen zu einem professionellen Konto wechseln (Business oder Creator).\n' +
     '2. Auf developers.facebook.com als Entwickler:in registrieren (Meta schickt dafür einen Code per SMS) und eine App anlegen (Typ Business, Anwendungsfall Instagram-API mit Instagram-Login).\n' +
     '3. In der App unter Rollen Dein Instagram-Konto als Tester eintragen und die Einladung in Instagram annehmen.\n' +
@@ -71,6 +72,42 @@ const HOW_TO: Record<LivePlatform, string> = {
     '1. Unten auf „Mit Telegram verbinden“ tippen. Telegram öffnet den Chat mit dem KiezCoins-Bot.\n' +
     '2. In Telegram „Starten“ tippen und zurück zu KiezCoins wechseln. KiezCoins merkt die Verbindung von selbst.',
 };
+
+/**
+ * Facebook und Instagram per Anmeldung bei Meta (Maria Arkadieff, 2026-12-21: „Ja, vereinfachen, unbedingt“), solange
+ * die Funktion `weiterposten_meta_anmeldung` an ist. Ersetzt dann Anleitung, Einleitung und Abkürzung oben.
+ */
+type MetaPlatform = 'instagram' | 'facebook';
+const isMeta = (p: LivePlatform): p is MetaPlatform => p === 'instagram' || p === 'facebook';
+const HOW_TO_LOGIN: Record<MetaPlatform, string> = {
+  instagram:
+    'Dein Instagram-Konto muss ein Business- oder Creator-Konto sein.\n' +
+    '1. In Instagram in den Einstellungen zu einem professionellen Konto wechseln (Business oder Creator), falls noch nicht geschehen.\n' +
+    '2. Unten auf „Mit Instagram verbinden“ tippen.\n' +
+    '3. Bei Instagram anmelden und „Zulassen“ tippen. Instagram bringt Dich zurück zu KiezCoins.\n' +
+    'Instagram nimmt nur Posts mit Foto. Der Link steht als Text in der Bildunterschrift.',
+  facebook:
+    'Facebook erlaubt das Weiterposten nur auf eine Seite, nicht auf Dein privates Profil.\n' +
+    '1. Unten auf „Mit Facebook verbinden“ tippen.\n' +
+    '2. Bei Facebook anmelden, nur die Seite anhaken, auf die KiezCoins posten soll, und bestätigen. Facebook bringt Dich zurück zu KiezCoins.\n' +
+    'Mit Foto erscheint der Post als Foto, ohne Foto als Text mit Link.',
+};
+const INTRO_LOGIN: Record<MetaPlatform, string> = {
+  instagram: 'Das Verbinden hat 3 Schritte. Du brauchst dafür Dein Instagram-Konto. Möchtest Du jetzt loslegen?',
+  facebook: 'Das Verbinden hat 2 Schritte. Du brauchst dafür Dein Facebook-Konto und eine Facebook-Seite. Möchtest Du jetzt loslegen?',
+};
+const SHORTCUT_LOGIN: Record<MetaPlatform, string> = {
+  instagram: 'Gleich mit Instagram verbinden',
+  facebook: 'Gleich mit Facebook verbinden',
+};
+
+/** Rückkehr von der Anmeldung ohne Verbindung: Titel und Text je Plattform und Ergebnis */
+const LOGIN_FAILED: Record<LoginPlatform, [string, string]> = {
+  linkedin: ['LinkedIn verbinden hat nicht geklappt', 'LinkedIn hat die Verbindung nicht bestätigt. Das liegt nicht an Dir. Schreib uns, wenn es beim zweiten Mal wieder passiert.'],
+  instagram: ['Instagram verbinden hat nicht geklappt', 'Instagram hat die Verbindung nicht bestätigt. Prüfe, ob Dein Konto ein Business- oder Creator-Konto ist. Sonst schreib uns, wenn es beim zweiten Mal wieder passiert.'],
+  facebook: ['Facebook verbinden hat nicht geklappt', 'Facebook hat die Verbindung nicht bestätigt. Das liegt nicht an Dir. Schreib uns, wenn es beim zweiten Mal wieder passiert.'],
+};
+const LOGIN_PLATFORMS: LoginPlatform[] = ['linkedin', 'instagram', 'facebook'];
 
 /**
  * Erste Nachricht der Einrichtung: wie viele Schritte und was vorausgesetzt ist, dann die Frage (Daria, 2026-11-09).
@@ -162,21 +199,27 @@ export function CrosspostSwitches() {
     loadCrosspostLook().then(setLook);
   }, []);
   useEffect(reload, [reload]);
-  // Rückkehr von der Anmeldung bei LinkedIn: ?linkedin=ok oder fehler (Daria, 2026-11-28)
-  const { linkedin } = useLocalSearchParams<{ linkedin?: string }>();
+  // Rückkehr von der Anmeldung: ?linkedin=ok oder fehler (Daria, 2026-11-28), ebenso ?instagram= und ?facebook=
+  // (Maria Arkadieff, 2026-12-21); Facebook auch keine-seite
+  const returned = useLocalSearchParams<Partial<Record<LoginPlatform, string>>>();
+  const back = LOGIN_PLATFORMS.find((p) => returned[p]);
+  const result = back ? returned[back] : undefined;
   useEffect(() => {
-    if (linkedin === 'ok') {
+    if (!back) return;
+    if (result === 'ok') {
       // Frisch verbunden: Weiterposten gleich an, zur gespeicherten Auswahl dazu
       loadCrosspostAccounts().then(setAccounts);
       loadCrosspostSelection().then((saved) => {
-        const next: LivePlatform[] = [...saved.filter((p) => p !== 'linkedin'), 'linkedin'];
+        const next: LivePlatform[] = [...saved.filter((p) => p !== back), back];
         setSelected(next);
         saveCrosspostSelection(next);
       });
-    } else if (linkedin === 'fehler') {
-      Alert.alert(t('LinkedIn verbinden hat nicht geklappt'), t('LinkedIn hat die Verbindung nicht bestätigt. Das liegt nicht an Dir. Schreib uns, wenn es beim zweiten Mal wieder passiert.'));
+    } else if (result === 'keine-seite') {
+      Alert.alert(t('Keine Facebook-Seite freigegeben'), t('KiezCoins postet nur auf eine Facebook-Seite. Lege eine an oder hake sie beim Verbinden an.'));
+    } else if (result) {
+      Alert.alert(t(LOGIN_FAILED[back][0]), t(LOGIN_FAILED[back][1]));
     }
-  }, [linkedin]);
+  }, [back, result]);
   const enable = (platform: LivePlatform, on: boolean) => {
     const next = on ? [...selected.filter((p) => p !== platform), platform] : selected.filter((p) => p !== platform);
     setSelected(next);
@@ -256,6 +299,10 @@ function PlatformSwitch({
   const [secret, setSecret] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
+  // Facebook und Instagram per Anmeldung bei Meta statt mit Token (Maria Arkadieff, 2026-12-21)
+  const metaLogin = useFeature('weiterposten_meta_anmeldung');
+  const login = viaLogin(platform, metaLogin);
+  const meta = metaLogin && isMeta(platform);
   // Telegram ist offen, KiezCoins wartet auf „Starten“ (Daria, 2026-11-28)
   const [waiting, setWaiting] = useState(false);
   useEffect(() => {
@@ -292,9 +339,9 @@ function PlatformSwitch({
         setWaiting(true);
         return;
       }
-      if (viaLogin(platform)) {
-        // Weiter geht es nach der Rückkehr von LinkedIn (?linkedin=ok)
-        await startLinkedin();
+      if (viaLogin(platform, metaLogin)) {
+        // Weiter geht es nach der Rückkehr von LinkedIn oder Meta (?linkedin=ok, ?instagram=ok, ?facebook=ok)
+        await startLogin(platform as LoginPlatform);
         return;
       }
       await connectCrosspost(
@@ -338,7 +385,7 @@ function PlatformSwitch({
     ]);
 
   // Erst übersetzen, dann in Nachrichten teilen: Übersetzt ist die ganze Anleitung
-  const lines = t(HOW_TO[platform]).split('\n');
+  const lines = t(meta ? HOW_TO_LOGIN[platform] : HOW_TO[platform]).split('\n');
   // Hinweise ohne Nummer klären den Umfang und stehen deshalb am Anfang, vor der Frage (Daria, 2026-11-09).
   // Jeder nummerierte Schritt ist eine eigene Nachricht.
   const isStep = (line: string) => /^\d+\./.test(line);
@@ -363,7 +410,7 @@ function PlatformSwitch({
   const toggleSetup = () => (open ? (setOpen(false), setShown(0), setReconnect(false)) : setOpen(true));
   const takeShortcut = () => {
     setDirect(true);
-    if (viaLogin(platform)) connect();
+    if (login) connect();
   };
 
   return (
@@ -403,7 +450,7 @@ function PlatformSwitch({
               dann die Schritte. Davor die Frage, denn jede Erklärung beginnt mit einer Frage (Daria, 2026-11-11) */}
           {/* Zwei eigene Nachrichten zur Wahl, untereinander mit dem Abstand derselben Seite im Chat */}
           <View style={styles.steps}>
-            {asked ? null : <AskedQuestion question={t(SHORTCUT[platform])} asked={direct} onAsk={takeShortcut} />}
+            {asked ? null : <AskedQuestion question={t(meta ? SHORTCUT_LOGIN[platform] : SHORTCUT[platform])} asked={direct} onAsk={takeShortcut} />}
             {direct ? null : <AskedQuestion question={t('Wie verbinde ich {label}?', { label })} asked={asked} onAsk={() => setAsked(true)} />}
           </View>
           {asked ? (
@@ -412,7 +459,7 @@ function PlatformSwitch({
                 {scope.map((line) => (
                   <Notice key={line} message={line} />
                 ))}
-                <Notice message={INTRO[platform]} />
+                <Notice message={meta ? INTRO_LOGIN[platform] : INTRO[platform]} />
               </View>
               <View style={styles.reply}>
                 <ChatReply label="Ja, los!" sent={started} onPress={() => setShown(1)} />
@@ -438,7 +485,7 @@ function PlatformSwitch({
           ))}
             </>
           ) : null}
-          {(direct || (started && done)) && viaLogin(platform) ? (
+          {(direct || (started && done)) && login ? (
             <>
               {error ? <Notice message={error} /> : null}
               {waiting ? <Notice message="KiezCoins wartet auf „Starten“ in Telegram." /> : null}
