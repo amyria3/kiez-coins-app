@@ -24,6 +24,7 @@ import { KaterCircle } from './Content';
 import type { TabKey } from './TabBar';
 import { feedHref, groupFeedHref } from '../lib/feedLink';
 import { hoverTone } from './HoverFill';
+import { usePillDockHeight } from './FloatingPill';
 
 /**
  * Desktop-Fassung, Schritt 1 (Daria, 2026-11-28, Variante B aus dem Entwurf „KiezCoins am Desktop“): Ab 680 px
@@ -106,6 +107,50 @@ export function claimAside() {
     asideListeners.forEach((l) => l());
   };
 }
+
+/**
+ * Untere Zelle der rechten Spalte (Maria, 2026-12-21: „rechte Spalte horizontal geteilt. Wenn die Zelle unten rechts leer
+ * ist, verschwindet sie komplett, ansonsten wächst sie max auf die Hälfte der Höhe. Klicke ich darauf, wächst sie auf
+ * 80% der Höhe. Dasselbe Wachstum-Verhalten gilt für die Zelle oben rechts.“). Dort stehen schwebende Konversationen
+ * (`FloatingConversation` über `DesktopDock`), statt über dem Inhalt der Spalte zu liegen.
+ */
+let dockHost: HTMLElement | null = null;
+let dockUsers = 0;
+/** Gibt es die Spalte gerade (angemeldet, ab 1200 px)? Sonst bleibt die Konversation in der Inhaltsspalte. */
+let dockReady = false;
+const dockListeners = new Set<() => void>();
+const subscribeDock = (l: () => void) => {
+  dockListeners.add(l);
+  return () => dockListeners.delete(l);
+};
+const notifyDock = () => dockListeners.forEach((l) => l());
+const setDockHost = (el: unknown) => {
+  const next = (el as HTMLElement | null) ?? null;
+  if (next === dockHost) return;
+  dockHost = next;
+  notifyDock();
+};
+export const useDockHost = () => useSyncExternalStore(subscribeDock, () => dockHost, () => null);
+export const useDockReady = () => useSyncExternalStore(subscribeDock, () => dockReady, () => false);
+const readDockUsed = () => dockUsers > 0;
+export function claimDock() {
+  dockUsers += 1;
+  notifyDock();
+  return () => {
+    dockUsers -= 1;
+    notifyDock();
+  };
+}
+function setDockReady(next: boolean) {
+  if (next === dockReady) return;
+  dockReady = next;
+  notifyDock();
+}
+
+/** Höhe der Zellen: ohne Wahl unten höchstens die Hälfte, angeklickt die angeklickte 80 %, die andere den Rest */
+const DOCK_MAX = { none: '50%', bottom: '80%', top: '20%' } as const;
+/** Schmaler als das trennt der Text der Konversation fast jede Zeile (Maria, 2026-12-21: „Umbruch“) */
+const DOCK_MIN_WIDTH = 330;
 
 /**
  * Lage der Inhaltsspalte im Fenster (links, Breite), am Desktop gemessen. Schwebende Konversationen stehen darin, statt
@@ -218,7 +263,33 @@ export function DesktopFrame({ children }: { children: ReactNode }) {
   const asideUsed = useSyncExternalStore(subscribeAside, readAsideUsed, () => false);
   const extra = useSyncExternalStore(subscribeExtra, () => asideExtra, () => 0);
   const fit = useSyncExternalStore(subscribeFit, () => asideFit, () => 0);
+  const dockUsed = useSyncExternalStore(subscribeDock, readDockUsed, () => false);
+  // Platz unten für die angedockte Pille, damit der Inhalt über ihr endet statt unter ihr
+  const pillDock = usePillDockHeight();
   const { width: windowWidth } = useWindowDimensions();
+  const nav = desktop && !!currentUserId && !pathname.startsWith('/onboarding');
+  useEffect(() => setDockReady(nav && wideNav), [nav, wideNav]);
+  // Welche Zelle der rechten Spalte zuletzt angeklickt wurde. Nur solange es beide gibt.
+  const [grown, setGrown] = useState<'top' | 'bottom' | null>(null);
+  const both = asideUsed && dockUsed;
+  useEffect(() => {
+    if (!both) setGrown(null);
+  }, [both]);
+  useEffect(() => {
+    if (Platform.OS !== 'web' || !both) return;
+    // Am DOM, nicht über React: Der Inhalt kommt per Portal aus der Seite, seine Klicks laufen in React nicht hier durch
+    const top = asideHost;
+    const bottom = dockHost;
+    if (!top || !bottom) return;
+    const onTop = () => setGrown('top');
+    const onBottom = () => setGrown('bottom');
+    top.addEventListener('pointerdown', onTop);
+    bottom.addEventListener('pointerdown', onBottom);
+    return () => {
+      top.removeEventListener('pointerdown', onTop);
+      bottom.removeEventListener('pointerdown', onBottom);
+    };
+  }, [both]);
   // Rollbalken in der Farbe des Looks statt im Grau des Browsers (Daria, 2026-11-28: „Wieder ein Grauton“).
   // `scrollbar-color` vererbt sich, deshalb reicht die Angabe an <html>.
   useEffect(() => {
@@ -285,8 +356,7 @@ export function DesktopFrame({ children }: { children: ReactNode }) {
     };
   }, [desktop]);
   if (!desktop) return <>{children}</>;
-  // Ohne Konto (Anmeldung, Einstieg) gibt es nichts zu navigieren: nur die Lesebreite
-  const nav = !!currentUserId && !pathname.startsWith('/onboarding');
+  // Ohne Konto (Anmeldung, Einstieg) gibt es nichts zu navigieren: nur die Lesebreite (`nav` oben)
   /**
    * Das Raster zieht sich zusammen (Daria, 2026-11-29: „Wenn wir Space nicht brauchen, muss sich die mittlere Leiste
    * entsprechend zusammenziehen (am Besten animiert / flüssig) - alle Inhalte bleiben aber zentriert“): Die mittlere
@@ -304,8 +374,8 @@ export function DesktopFrame({ children }: { children: ReactNode }) {
   // Spalte. Jetzt liegen zwischen Eintrag und Inhalt wie zwischen Inhalt und rechter Spalte 48 px (24 bis zur Linie,
   // 24 Seitenrand). Leiste und Bühne stehen zusammen mittig, die Luft zum Fensterrand bleibt links und rechts gleich.
   const tail = air - PAGE_GUTTER_DESK;
-  const asideOn = wideNav && asideUsed;
-  const asideW = fit || DESKTOP_ASIDE_WIDTH;
+  const asideOn = wideNav && (asideUsed || dockUsed);
+  const asideW = dockUsed ? Math.max(fit || DESKTOP_ASIDE_WIDTH, DOCK_MIN_WIDTH) : fit || DESKTOP_ASIDE_WIDTH;
   const grow = labels ? innerGrow(windowWidth) : 0;
   const stageMax = width + 2 * COLUMN_AIR + (asideOn ? asideW + GRID + ASIDE_PAD + grow : tail);
   return (
@@ -320,7 +390,21 @@ export function DesktopFrame({ children }: { children: ReactNode }) {
         <View ref={columnRef} style={[styles.column, nav && styles.columnNav, { maxWidth: width + (nav ? 2 * COLUMN_AIR : 0) }]}>{children}</View>
         {/* Rechte Spalte ab 1200 px. Sie nimmt nur Platz ein, wenn die Seite vorn etwas hineinlegt. */}
         {/* Ohne rechte Spalte derselbe Rand rechts wie links: 48 px bis zum Rand (Daria, 2026-11-29: „Wieder kein Space zur Scrolleiste“) */}
-        {nav && wideNav ? <View ref={setAsideHost} style={asideUsed ? [styles.aside, extra || fit || grow ? { width: asideW + extra + ASIDE_PAD + grow, paddingLeft: ASIDE_PAD + grow } : null] : { width: tail }} /> : nav ? <View style={{ width: tail }} /> : null}
+        {/* Zwei Zellen übereinander: oben der Inhalt der Seite, unten Konversationen (`DesktopDock`). Die untere gibt es
+            nur, wenn dort etwas steht. */}
+        {nav && wideNav ? (
+          <View style={asideOn ? [styles.aside, { width: asideW + extra + ASIDE_PAD + grow }] : { width: tail }}>
+            {/* Außen steht die Zelle still, innen rollt der Inhalt: Die angedockte Pille (`FloatingPill`, absolut) misst
+                sich an der äußeren Fläche und bleibt unten in der Zelle, statt mitzurollen */}
+            <View style={styles.asideTopEmpty}>
+              <View ref={setAsideHost} style={asideUsed ? [styles.asideTop, { paddingLeft: ASIDE_PAD + grow, paddingBottom: pillDock }] : null} />
+            </View>
+            <View
+              ref={setDockHost}
+              style={dockUsed ? [styles.dock, asideUsed ? styles.dockSplit : null, { paddingLeft: ASIDE_PAD + grow, maxHeight: asideUsed ? DOCK_MAX[grown ?? 'none'] : '100%' }] : styles.dockOff}
+            />
+          </View>
+        ) : nav ? <View style={{ width: tail }} /> : null}
       </View>
     </View>
     </View>
@@ -789,15 +873,35 @@ const styles = themed(() => StyleSheet.create({
     zIndex: 1,
     width: DESKTOP_ASIDE_WIDTH + ASIDE_PAD,
     marginLeft: 'auto',
-    paddingLeft: ASIDE_PAD,
     marginRight: GRID,
-    paddingTop: ROW_TWO,
     // Dieselbe leise Linie wie rechts an der Seitenleiste (Maria, 2026-12-21: „gern auch hier diese ganz leise Linie wie links“)
     borderLeftWidth: stroke.thin,
     borderLeftColor: color.line.hairline,
     // Gleitet wie das Raster, wenn die Mitte Platz abgibt (setAsideExtra)
     ...(Platform.OS === 'web' ? ({ transitionProperty: 'width', transitionDuration: '320ms', transitionTimingFunction: 'cubic-bezier(0.2, 0, 0, 1)' } as object) : null),
   },
+  // Obere Zelle: Inhalt der Seite. Füllt, was die untere übrig lässt; ihr Inhalt rollt in seiner eigenen Fläche.
+  asideTop: {
+    position: 'static',
+    flexGrow: 1,
+    flexShrink: 1,
+    minHeight: 0,
+    paddingTop: ROW_TWO,
+    ...(Platform.OS === 'web' ? ({ overflowY: 'auto' } as object) : null),
+  },
+  // Obere Zelle außen: füllt, was die untere übrig lässt. Ohne Inhalt (nur eine Konversation) bleibt sie als Platz stehen.
+  asideTopEmpty: { flexGrow: 1, flexShrink: 1, minHeight: 0 },
+  // Untere Zelle: so hoch wie die Konversation, höchstens `DOCK_MAX`. Unten auf der Linie von „Etwas posten“ links.
+  dock: {
+    flexShrink: 0,
+    paddingBottom: space[24] + space[4],
+    ...(Platform.OS === 'web'
+      ? ({ overflowY: 'auto', transitionProperty: 'max-height', transitionDuration: '320ms', transitionTimingFunction: 'cubic-bezier(0.2, 0, 0, 1)' } as object)
+      : null),
+  },
+  // Geteilt wie die Spalten: dieselbe leise Linie, darunter Luft wie über dem Inhalt
+  dockSplit: { borderTopWidth: stroke.thin, borderTopColor: color.line.hairline, paddingTop: space[24] },
+  dockOff: { display: 'none' },
   side: {
     flexGrow: 0,
     flexShrink: 0,

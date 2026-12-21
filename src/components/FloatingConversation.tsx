@@ -1,14 +1,14 @@
-import { useEffect, useState, type ReactNode } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { type ReactNode } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CHAT_GAP_CHANGE, CHAT_GAP_SAME, ChatReply, KATER_AVATAR, KaterCard, Notice } from './Content';
 import { TAB_BAR_HEIGHT, tabBarBottom } from './TabBar';
 import { themed, color, space, groundStyle } from '../theme/tokens';
 import { t } from '../data/texts';
-import { DESKTOP_COLUMN_AIR, useDesktop, usePageGutter } from '../theme/layout';
-import { ASIDE_PAD, GRID, useAsideHost, useColumnFrame } from './DesktopNav';
-import { usePillDockHeight } from './FloatingPill';
+import { useDesktop, usePageGutter } from '../theme/layout';
+import { useColumnFrame, useDockReady } from './DesktopNav';
+import { DesktopDock } from './DesktopAside';
 
 /**
  * Nachricht der App (links, Krabbe), Nachricht des Katers (links, eigener Ton, optional mit Überschrift) oder
@@ -51,11 +51,9 @@ export function FloatingConversation({
   closable?: boolean;
 }) {
   const insets = useSafeAreaInsets();
-  const { desktop, wideNav } = useDesktop();
+  const { desktop } = useDesktop();
   const column = useColumnFrame();
-  const measured = useAsideFrame(desktop);
-  const pillDock = usePillDockHeight();
-  const aside = measured ?? freeAside(wideNav, column);
+  const docked = useDockReady();
   const gutter = usePageGutter();
   // Rechts steht die Krabbe in derselben Spur wie die Hinweise der Seite darüber (`AudienceHint` mit `aside`)
   const slot = desktop ? KATER_AVATAR : undefined;
@@ -95,106 +93,41 @@ export function FloatingConversation({
     );
   }
   // Am Desktop gibt es keine Leiste unten. Über die ganze Fensterbreite lief die Konversation über Seitenleiste und
-  // Inhalt (Maria, 2026-12-20: „seltsames Layout“). Sie steht unten rechts, wo die rechte Spalte ist oder wäre, bündig
-  // mit deren Text (Maria, 2026-12-21: „rechts in der gleichen Spalte wie das kleine Menü, ist ja auch ne Art Helper“)
-  // und über deren ganze Breite, damit lange Wörter nicht mehrfach trennen („Umbruch“). Das gilt auf jeder Seite, auch
-  // ohne rechte Spalte (Maria, 2026-12-21: „Wir hätten Platz rechts … ist das als Prinzip konsistent anwendbar?“).
-  // Nur wenn rechts kein Platz ist (unter 1200 px oder zu schmal), unten in der Inhaltsspalte, bündig mit deren Rand.
-  const side = !desktop
-    ? null
-    : aside
-      ? // Fläche ab der Trennlinie, Text bündig mit der Spalte: So schaut nichts aus der Spalte daneben hervor (am Feed
-        // ragt „Weiterposten“ links über den Text hinaus)
-        {
-          left: aside.edge,
-          width: aside.left - aside.edge + Math.max(aside.width, Math.min(aside.room, ASIDE_CONVERSATION_MAX)) + space[16],
-          right: 'auto' as const,
-        }
-      : column
-        ? // Rechts unten in der Inhaltsspalte, so breit wie in der rechten Spalte, nie über zwei Bereiche der Seite (Maria,
-          // 2026-12-21 zu „Chats & Freund:innen“: „Wieso über zwei Sektionen hinweg?!“)
-          (() => {
-            const right = column.left + column.width - gutter + space[16];
-            const width = Math.min(column.width - 2 * gutter + 2 * space[16], KATER_AVATAR + space[8] + ASIDE_CONVERSATION_MAX + 2 * space[16]);
-            return { left: right - width, width, right: 'auto' as const };
-          })()
-        : null;
+  // Inhalt (Maria, 2026-12-20: „seltsames Layout“), dann lag sie unten rechts über dem Inhalt der rechten Spalte (Maria,
+  // 2026-12-21: „orientiert sich scheinbar nicht am Layout“). Jetzt steht sie in der unteren Zelle der rechten Spalte
+  // (`DesktopDock`): Die Spalte ist waagerecht geteilt, die Zelle gibt es nur mit Konversation, sie wächst höchstens auf
+  // die halbe Höhe und angeklickt auf 80 % (DesktopNav, `DOCK_MAX`). Das gilt auf jeder Seite, auch ohne Inhalt rechts.
+  if (desktop && docked) {
+    return (
+      <DesktopDock>
+        <View>{nodes}</View>
+      </DesktopDock>
+    );
+  }
+  // Ohne rechte Spalte (unter 1200 px): rechts unten in der Inhaltsspalte, nie über zwei Bereiche der Seite (Maria,
+  // 2026-12-21 zu „Chats & Freund:innen“: „Wieso über zwei Sektionen hinweg?!“)
+  const side =
+    desktop && column
+      ? (() => {
+          const right = column.left + column.width - gutter + space[16];
+          const width = Math.min(column.width - 2 * gutter + 2 * space[16], KATER_AVATAR + space[8] + CONVERSATION_MAX + 2 * space[16]);
+          return { left: right - width, width, right: 'auto' as const };
+        })()
+      : null;
   const place = side
-    ? // In der rechten Spalte über einer angedockten Pille (z. B. „Weiterposten“), nicht auf ihr: Am Desktop hat die
-      // Konversation keine eigene Fläche mehr, die die Pille verdecken würde
-      [side, position === 'top' ? { top: space[24] } : { bottom: aside ? space[24] + pillDock : space[24] }]
+    ? [side, position === 'top' ? { top: space[24] } : { bottom: space[24] }]
     : position === 'top'
       ? { top: insets.top + space[8] }
       : { bottom: tabBarBottom(insets.bottom) + TAB_BAR_HEIGHT + space[12] };
   return (
     <View style={[styles.wrap, place]} pointerEvents="box-none">
-      <View style={[styles.panel, side && styles.panelDesk, desktop && aside ? { paddingLeft: aside.left - aside.edge } : null]}>{nodes}</View>
+      <View style={[styles.panel, side && styles.panelDesk]}>{nodes}</View>
     </View>
   );
 }
 
-/**
- * Breite des Textes der Konversation in der rechten Spalte. Die Spalte ist so schmal wie ihr Inhalt (`setAsideFit`, auf
- * Dein Konto rund 200 px), dort trennte fast jede Zeile. Die Konversation nimmt deshalb den Platz bis zum Raster am
- * Fensterrand, höchstens diese Breite.
- */
-const ASIDE_CONVERSATION_MAX = 320;
-
-/** Schmaler als das trennt der Text fast jede Zeile: Dann bleibt die Konversation in der Inhaltsspalte */
-const ASIDE_CONVERSATION_MIN = 240;
-
-/**
- * Lage, die der Text der rechten Spalte hätte, wenn die Seite nichts hineinlegt: Trennlinie am rechten Rand der
- * Inhaltsspalte, Text `ASIDE_PAD` dahinter, Platz bis zum Raster am Fensterrand. `null`, wenn dort zu wenig Platz ist.
- */
-function freeAside(wideNav: boolean, column: { left: number; width: number } | null) {
-  if (Platform.OS !== 'web' || !wideNav || !column || typeof document === 'undefined') return null;
-  const edge = Math.round(column.left + column.width + DESKTOP_COLUMN_AIR);
-  const left = edge + ASIDE_PAD;
-  const room = Math.round(document.documentElement.clientWidth - GRID - left);
-  if (room < ASIDE_CONVERSATION_MIN) return null;
-  return { edge, left, width: Math.min(room, ASIDE_CONVERSATION_MAX), room };
-}
-
-/**
- * Lage des Textes der rechten Spalte (links, Breite), solange die Seite dort etwas ablegt; sonst `null`. Gemessen am
- * Element, weil die Spalte je Seite und Fensterbreite gleitet (`setAsideFit`, `setAsideExtra`).
- */
-function useAsideFrame(desktop: boolean) {
-  const host = useAsideHost();
-  const [frame, setFrame] = useState<{ edge: number; left: number; width: number; room: number } | null>(null);
-  useEffect(() => {
-    if (Platform.OS !== 'web' || !desktop || !host || typeof ResizeObserver === 'undefined') {
-      setFrame(null);
-      return;
-    }
-    const measure = () => {
-      const r = host.getBoundingClientRect();
-      const cs = getComputedStyle(host);
-      const line = parseFloat(cs.borderLeftWidth) || 0;
-      const pad = (parseFloat(cs.paddingLeft) || 0) + line;
-      const width = r.width - pad - (parseFloat(cs.paddingRight) || 0);
-      // Ohne Inhalt ist die Spalte nur Rand (schmaler als ihr Text): dann zählt sie nicht
-      const left = Math.round(r.left + pad);
-      // Platz bis zum Raster am rechten Fensterrand (GRID)
-      const room = Math.round(document.documentElement.clientWidth - GRID - left);
-      const next = host.childElementCount > 0 && width > 120 ? { edge: Math.ceil(r.left + line), left, width: Math.round(width), room } : null;
-      setFrame((prev) => (prev && next && prev.edge === next.edge && prev.left === next.left && prev.width === next.width && prev.room === next.room ? prev : next));
-    };
-    measure();
-    const ro = new ResizeObserver(measure);
-    ro.observe(host);
-    const mo = new MutationObserver(measure);
-    mo.observe(host, { childList: true });
-    window.addEventListener('resize', measure);
-    return () => {
-      ro.disconnect();
-      mo.disconnect();
-      window.removeEventListener('resize', measure);
-    };
-  }, [desktop, host]);
-  return frame;
-}
+/** Breite des Textes der Konversation in der Inhaltsspalte (unter 1200 px), damit lange Wörter nicht mehrfach trennen */
+const CONVERSATION_MAX = 320;
 
 const styles = themed(() => StyleSheet.create({
   // Fläche über die volle Breite, Rand innen: sonst schauen Ränder des Inhalts darunter seitlich hervor
