@@ -2372,5 +2372,14 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "« {title} » disparaît de la vitrine et chez tous ceux qui l'ont enregistré.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "« {want} » disparaît de la liste et est considéré comme annulé.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "« {want} » disparaît de la liste. Dans le calendrier, il reste marqué comme terminé.",
-  "• Liste": "• Liste"
+  "• Liste": "• Liste",
+  "Zurück zur Routine": "Retour à la routine",
+  "Zurück zu Deinem Konto": "Retour à ton compte",
+  "Zurück zu Deinen Visitenkarten": "Retour à tes cartes de visite",
+  "Zurück zu Schaufenster verwalten": "Retour à Gérer les vitrines",
+  "Zurück zu den Chats": "Retour aux discussions",
+  "Zurück zur Gruppe": "Retour au groupe",
+  "Zurück zum Profil": "Retour au profil",
+  "Zurück zum Post": "Retour à la publication",
+  "Zurück zu „{name}“": "Retour à « {name} »"
 }

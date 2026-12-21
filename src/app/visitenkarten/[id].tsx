@@ -31,6 +31,7 @@ import { useGoBack } from '../../lib/goBack';
 import { useDesktop } from '../../theme/layout';
 import { useLook } from '../../theme/look';
 import { themed, color, space, text } from '../../theme/tokens';
+import { useSettingsWidth } from '../../components/DesktopNav';
 
 const isEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 const uriOf = (photo?: ImageSource | null) =>
@@ -66,6 +67,8 @@ export default function OwnCardPage() {
   const [bezug, setBezug] = useState<string | undefined>(creating ? gruppe : undefined);
   // `?bearbeiten=1`: gleich das Formular (aus „Visitenkarte verwalten“ in der Liste)
   const [editing, setEditing] = useState(creating || bearbeiten === '1');
+  // Beim Bearbeiten eine Einstellungsseite (420), die Karte selbst behält ihre Breite
+  useSettingsWidth(editing);
   const fan = useCardFan();
   const { desktop } = useDesktop();
 
