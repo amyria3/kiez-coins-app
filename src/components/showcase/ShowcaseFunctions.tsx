@@ -357,6 +357,8 @@ export function ShowcaseFunctions({ showcase: s, onOpenInvite, onChanged }: { sh
         {booking !== undefined ? (
           <SwitchRow
             label="Online-Buchung"
+            // Lampe, weil es erst einer Einrichtung bedarf (Maria, 20.12.2026); ohne Link erst bei eingeschaltetem Schalter
+            lamp={booking ? { lit: true, label: 'Eingerichtet' } : bookingOn ? { lit: false, label: 'Noch nicht eingerichtet' } : undefined}
             description={
               !bookingOn
                 ? 'Auf Deiner Seite gibt es keinen Knopf zum Buchen.'
@@ -381,6 +383,7 @@ export function ShowcaseFunctions({ showcase: s, onOpenInvite, onChanged }: { sh
         {payments !== undefined && paymentsAllowed ? (
           <SwitchRow
             label="Bezahlen"
+            lamp={payments.length ? { lit: true, label: 'Eingerichtet' } : paymentsOn ? { lit: false, label: 'Noch nicht eingerichtet' } : undefined}
             description={
               !paymentsOn
                 ? 'Auf Deiner Seite gibt es keinen Knopf zum Bezahlen.'
