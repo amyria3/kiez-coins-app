@@ -860,6 +860,12 @@ const klartextOverrides = {
     secondary: klartext.inkSoft,
     placeholder: withAlpha(klartext.inkSoft, 0.7),
     mention: klartext.ink,
+    /**
+     * Schrift auf Tinte (Primary-Knopf, Mini-Fan „Teilen“, eigene Blase) im Papierweiß des Looks wie `onCreate` in der
+     * Nav. Vorher kam reines #FFFFFF aus dem Mono-Look durch (Maria, 21.12.2026: „welches weiß ist das? … Passt sie zum
+     * Style?“).
+     */
+    onAccent: klartext.white,
   },
   icon: { large: klartext.ink, trail: klartext.ink, startGears: { 3: klartext.ink, 4: klartext.ink, 5: klartext.ink } as Record<number, string> },
   nav: {
