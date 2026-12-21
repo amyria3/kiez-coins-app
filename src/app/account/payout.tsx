@@ -1,15 +1,15 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { Text } from '../../components/T';
 
 import { Button } from '../../components/Button';
-import { QuestionHint } from '../../components/Content';
+import { FieldGroup, QuestionHint } from '../../components/Content';
 import { SwitchRow, TextField } from '../../components/Form';
 import { SubScreen } from '../../components/Screen';
 import { isValidIban } from '../../data/format';
 import { useCurrentUser, useStore } from '../../data/store';
 import type { PayoutMethod } from '../../data/types';
-import { themed, color, space, text } from '../../theme/tokens';
+import { themed, color, text } from '../../theme/tokens';
 import { useGoBack } from '../../lib/goBack';
 import { WaitForData } from '../../components/WaitForData';
 import { useLook } from '../../theme/look';
@@ -87,8 +87,8 @@ function PayoutForm() {
         keyboardType="email-address"
       />
       {sharedIds.length > 0 ? (
-        <View style={styles.section}>
-          <Text style={styles.title}>Freigegeben für</Text>
+        // Abschnitt wie auf jeder Einstellungsseite (`FieldGroup heading`, Daria, 2026-12-02), vorher eigene Überschrift
+        <FieldGroup heading label="Freigegeben für">
           <Text style={styles.caption}>
             Du gibst Deine Daten immer nur einzelnen Menschen frei, jeweils für eine Challenge. Schalte eine Freigabe
             aus, um sie zurückzuziehen.
@@ -115,14 +115,12 @@ function PayoutForm() {
               />
             );
           })}
-        </View>
+        </FieldGroup>
       ) : null}
     </SubScreen>
   );
 }
 
 const styles = themed(() => StyleSheet.create({
-  section: { gap: space[12] },
-  title: { ...text.title, color: color.text.primary },
   caption: { ...text.caption, color: color.text.secondary },
 }));
