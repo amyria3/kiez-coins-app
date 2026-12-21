@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Alert, StyleSheet } from 'react-native';
 
 import { useStore } from '../../data/store';
-import type { Challenge, ExtraPhoto } from '../../data/types';
+import type { Challenge, ExtraPhoto, PlacedSticker } from '../../data/types';
 import { themed, color, text } from '../../theme/tokens';
 import { Button } from '../Button';
 import { FieldGroup } from '../Content';
@@ -18,6 +18,7 @@ import { draftPhoto, GroupDraftButton } from './GroupTaskForm';
 import { useGroupPlace } from './GroupPlaceField';
 import { VeryPrivateSwitch } from './VeryPrivateSwitch';
 import { RiddleFields, RiddleReward } from './RiddleFields';
+import { useStickerTool } from '../sticker/useStickerTool';
 import { emptyRiddle, rewardDraftOf, rewardOf, riddleDraftOf, riddleInput, riddleProblem, type RiddleDraft } from '../../data/riddle';
 
 const durations = [
@@ -55,6 +56,12 @@ export function useGroupPhotoForm(
   const [ownExtras, setOwnExtras] = useState<ExtraPhoto[]>(draft?.type === 'photo' ? (draft.extraImages ?? []) : []);
   const extras = (!draft && shared?.extras) || ownExtras;
   const setExtras = (!draft && shared?.setExtras) || setOwnExtras;
+  // Eigene Sticker auf dem Foto wie beim Bild im Kiez (Maria Arkadieff, 21.12.2026); ein Entwurf hält sie selbst
+  const [ownStickers, setOwnStickers] = useState<PlacedSticker[]>(draft?.type === 'photo' && !draft.riddle ? (draft.stickers ?? []) : []);
+  const stickers = !draft && shared?.setStickers ? (shared.stickers ?? []) : ownStickers;
+  const setStickers = (!draft && shared?.setStickers) || setOwnStickers;
+  const stickerTool = useStickerTool(stickers, setStickers);
+  const withStickers = photo && stickers.length ? stickers : undefined;
   const [days, setDays] = useState(7);
   // „Sehr privat“ (Daria, 15.11.2026)
   const [veryPrivate, setVeryPrivate] = useState(!!draft?.veryPrivate);
@@ -92,7 +99,7 @@ export function useGroupPhotoForm(
         : { groupId, type: 'photo' as const, title: '', text: '', location: place.location, coords: place.coords, pages: reward.pages, sheetFont: reward.sheetFont, stickers: reward.stickers ?? null, ...veryPrivateField, ...riddleField }
       : textOnly
       ? { groupId, type: 'photo' as const, title, text: '', location: place.location, coords: place.coords, pages, sheetFont, ...veryPrivateField, ...riddleField }
-      : { groupId, type: 'photo' as const, title, text: body, location: place.location, coords: place.coords, extras, ...draftPhoto(photo, draft), ...veryPrivateField, ...riddleField };
+      : { groupId, type: 'photo' as const, title, text: body, location: place.location, coords: place.coords, extras, ...draftPhoto(photo, draft), stickers: withStickers ?? null, ...veryPrivateField, ...riddleField };
 
   const publish = async () => {
     if (!group) return;
@@ -112,7 +119,7 @@ export function useGroupPhotoForm(
             : await groupApi.createTask({ groupId: group.id, type: 'photo', title: '', text: '', deadline, pages: reward.pages, sheetFont: reward.sheetFont, stickers: reward.stickers, location: place.location, coords: place.coords, veryPrivate, riddle: riddleInput(riddle) })
           : textOnly
           ? await groupApi.createTask({ groupId: group.id, type: 'photo', title, text: '', deadline, pages, sheetFont, location: place.location, coords: place.coords, veryPrivate, riddle: riddleInput(riddle) })
-          : await groupApi.createTask({ groupId: group.id, type: 'photo', title, text: body, deadline, photo, extras, location: place.location, coords: place.coords, veryPrivate, riddle: riddleInput(riddle) });
+          : await groupApi.createTask({ groupId: group.id, type: 'photo', title, text: body, deadline, photo, extras, stickers: withStickers, location: place.location, coords: place.coords, veryPrivate, riddle: riddleInput(riddle) });
       celebratePost();
       onCreated(id);
     } catch (error) {
@@ -172,7 +179,10 @@ export function useGroupPhotoForm(
         hint={showErrors && missingPhoto ? 'Bitte ein Foto hinzufügen.' : 'Zeige Deiner Gruppe, was Dir gefällt.'}
         onChange={setPhoto}
         title={{ value: title, onChange: setTitle, optional: true }}
+        overlay={stickerTool.layer}
+        onSticker={stickerTool.onSticker}
       />
+      {stickerTool.chooser}
       {photo ? (
         <ExtraPhotos
           photos={extras.map((e) => e.photo)}
