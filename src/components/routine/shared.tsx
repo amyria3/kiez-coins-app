@@ -1,12 +1,9 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { createContext, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { AccessibilityInfo, Animated, AppState, Easing, View } from 'react-native';
+import { createContext, useCallback, useEffect, useState } from 'react';
+import { AccessibilityInfo, Animated, AppState, View } from 'react-native';
 import { whenUntouched } from '../../lib/touching';
 
-import { localDate } from '../../data/reminders';
-import { useCalendarShown } from '../../data/routineView';
 import { type ShowcaseEvent } from '../../data/showcase';
-import { styles } from './styles';
 import { appLook } from '../../theme/look';
 
 /**
@@ -21,38 +18,6 @@ import { appLook } from '../../theme/look';
 export type Saved = ShowcaseEvent & { showcase: string };
 
 export const noLock = () => {};
-
-/**
- * Ist der Kalender oben offen, tritt der Kater zur Seite (Daria, 2026-11-14): Er gleitet nach links hinaus, die Zeile
- * schrumpft, danach ist er ganz weg (sonst bliebe der Abstand der Liste stehen). Klappt der Kalender zu, kommt er zurück.
- */
-export function AsideWhenCalendar({ children }: { children: ReactNode }) {
-  const shown = !useCalendarShown();
-  const [mounted, setMounted] = useState(shown);
-  const [height, setHeight] = useState(0);
-  const anim = useRef(new Animated.Value(shown ? 1 : 0)).current;
-  useEffect(() => {
-    if (shown) setMounted(true);
-    anim.stopAnimation();
-    Animated.timing(anim, { toValue: shown ? 1 : 0, duration: 520, easing: Easing.bezier(0.4, 0, 0.2, 1), useNativeDriver: false }).start(({ finished }) => {
-      if (finished && !shown) setMounted(false);
-    });
-  }, [shown, anim]);
-  const style = useMemo(
-    () => ({
-      opacity: anim,
-      height: height ? anim.interpolate({ inputRange: [0, 1], outputRange: [0, height] }) : undefined,
-      transform: [{ translateX: anim.interpolate({ inputRange: [0, 1], outputRange: [-80, 0] }) }],
-    }),
-    [anim, height],
-  );
-  if (!mounted) return null;
-  return (
-    <Animated.View style={[styles.aside, style]}>
-      <View onLayout={(e) => setHeight((h) => (h === e.nativeEvent.layout.height ? h : e.nativeEvent.layout.height))}>{children}</View>
-    </Animated.View>
-  );
-}
 
 /**
  * Datum von heute, das um Mitternacht weiterspringt: auch wenn die Seite offen bleibt und auch nach dem Aufwachen des
@@ -164,25 +129,6 @@ export function shiftOf(key: string): number {
 export const ScrollToView = createContext<((view: View, align?: 'top' | 'bottom') => void) | null>(null);
 
 export const StackHead = createContext<((height: number) => void) | null>(null);
-
-/**
- * Wo der Stimmungs-Sticker am Kater klebt (Daria, 2026-11-14): nie über dem Gesicht, sondern darunter oder über den
- * Ohren, mal links, mittig oder rechts, mal schräg in die eine, mal in die andere Richtung. Wechselt jeden Tag und
- * bleibt innerhalb eines Tages gleich, damit nichts springt.
- */
-const STICKERS: { above: boolean; avatar: 'flex-start' | 'center' | 'flex-end'; rotate: number }[] = [
-  { above: false, avatar: 'flex-end', rotate: -7 },
-  { above: false, avatar: 'flex-start', rotate: 6 },
-  { above: false, avatar: 'center', rotate: -3 },
-  { above: true, avatar: 'flex-end', rotate: 8 },
-  { above: true, avatar: 'flex-start', rotate: -9 },
-  { above: false, avatar: 'center', rotate: 9 },
-];
-export function stickerOf(key: string) {
-  let h = 7;
-  for (const c of `${key}${localDate()}`) h = (h * 33 + c.charCodeAt(0)) | 0;
-  return STICKERS[Math.abs(h) % STICKERS.length];
-}
 
 /** Wer in den Systemeinstellungen weniger Bewegung wählt, bekommt kein Wackeln */
 export function useReduceMotion(): boolean {

@@ -28,10 +28,9 @@ export type CalendarEvent = {
 
 /**
  * `shown`: eigener Schalter je Kalender, aus blendet seine Termine in Routine aus (Daria, 2026-11-13).
- * `notify`: Mitteilungen von KiezCoins zu seinen Terminen (Maria, 2026-12-21, Migration 20261221000100_push_erinnerungen);
- * fehlt, solange die Migration nicht eingespielt ist.
+ * `notify`: Mitteilungen von KiezCoins zu seinen Terminen (Maria, 2026-12-21, Migration 20261221000100_push_erinnerungen).
  */
-export type LinkedCalendar = { id: string; name: string; url: string; shown: boolean; notify?: boolean };
+export type LinkedCalendar = { id: string; name: string; url: string; shown: boolean; notify: boolean };
 
 // ---------- Export ----------
 
@@ -59,10 +58,7 @@ export async function setFeedExported(on: boolean): Promise<boolean> {
 // ---------- Import über Link ----------
 
 export async function loadLinkedCalendars(): Promise<LinkedCalendar[] | null> {
-  const withNotify = await supabase.from('routine_calendars').select('id, name, url, shown, notify').order('created_at');
-  if (!withNotify.error && withNotify.data) return withNotify.data as LinkedCalendar[];
-  // Ohne die Spalte notify die Kalender trotzdem zeigen
-  const { data, error } = await supabase.from('routine_calendars').select('id, name, url, shown').order('created_at');
+  const { data, error } = await supabase.from('routine_calendars').select('id, name, url, shown, notify').order('created_at');
   return error || !data ? null : (data as LinkedCalendar[]);
 }
 
@@ -95,7 +91,7 @@ export async function setLinkedCalendarShown(id: string, shown: boolean): Promis
   return !error;
 }
 
-/** Mitteilungen zu den Terminen dieses Kalenders: 30 Minuten vorher und im Tagesplan um 8:00 */
+/** Mitteilungen zu den Terminen dieses Kalenders: 1 Stunde vorher und im Tagesplan um 8:00 */
 export async function setLinkedCalendarNotify(id: string, notify: boolean): Promise<boolean> {
   const { error } = await supabase.from('routine_calendars').update({ notify }).eq('id', id);
   return !error;

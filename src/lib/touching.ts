@@ -24,7 +24,6 @@ export function touchEnded() {
   // Erst nach dem Ereignis, damit Tippen und Loslassen fertig verarbeitet sind
   setTimeout(release, 0);
 }
-export const isTouching = () => active > 0;
 
 /**
  * Führt `fn` jetzt aus oder sobald kein Finger mehr liegt. Gibt eine Funktion zum Abbrechen zurück.

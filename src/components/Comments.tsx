@@ -11,7 +11,7 @@ import { themed, color, radius, size, space, text, withAlpha } from '../theme/to
 import { Avatar, hiddenText, useHideName } from './AuthorRow';
 import { ManageButton, resolveActions } from './ActionMenu';
 import { COMMENT_MENU } from '../data/actions';
-import { ComposerFrame, composerInput } from './Composer';
+import { ComposerFrame, ComposerPhoto, composerInput } from './Composer';
 import { IconButton } from './IconButton';
 import { Icon } from './icons/Icon';
 import { t } from '../data/texts';
@@ -285,12 +285,7 @@ export function CommentComposer({ placeholder, onSend, allowImage, replyTo, onCa
       ) : null}
       <MentionSuggestions suggestions={mentions.suggestions} onPick={pick} reveal={false} />
       {photo ? (
-        <View style={styles.draftImage}>
-          <Image source={photo} style={StyleSheet.absoluteFill} contentFit="cover" />
-          <View style={styles.draftImageRemove}>
-            <IconButton icon="close" iconSize={14} iconColor={color.shade.white} accessibilityLabel={t('Bild entfernen')} onPress={() => setPhoto(undefined)} />
-          </View>
-        </View>
+        <ComposerPhoto source={photo} removeLabel={t('Bild entfernen')} onRemove={() => setPhoto(undefined)} />
       ) : null}
     <ComposerFrame variant="comment" frameRef={drop.dropRef} focused={focused || drop.dragging}>
       <TextInput
@@ -497,8 +492,6 @@ const styles = themed(() => StyleSheet.create({
   imageBox: { width: 200, height: 150, marginTop: space[4], borderRadius: radius.md, overflow: 'hidden', backgroundColor: color.bg.surface },
   viewer: { flex: 1, backgroundColor: withAlpha(color.shade.black, 0.92) },
   viewerClose: { position: 'absolute', top: space[16] + 24, right: space[16], borderRadius: radius.full, backgroundColor: withAlpha(color.shade.black, 0.4) },
-  draftImage: { width: 96, height: 96, marginLeft: space[16], borderRadius: radius.md, overflow: 'hidden', backgroundColor: color.bg.surface },
-  draftImageRemove: { position: 'absolute', top: 2, right: 2, borderRadius: radius.full, backgroundColor: withAlpha(color.shade.black, 0.5) },
   replyBar: {
     flexDirection: 'row',
     alignItems: 'center',

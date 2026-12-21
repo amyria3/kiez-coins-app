@@ -616,15 +616,6 @@ export function useMyShowcases(refresh?: unknown): Showcase[] | null {
 }
 
 /**
- * Schaufenster hinter der eigenen Digitalen Visitenkarte (Daria, 2026-11-28): das erste eigene Schaufenster, das für
- * alle sichtbar und online ist. Nur dann gibt es die Karte, wie unter schaufenster/index (`canShare`). Dein Konto und
- * die Seitenleiste am Desktop fragen es hier ab.
- */
-export function useCardShowcase(refresh?: unknown): Showcase | null {
-  return cardShowcaseOf(useMyShowcases(refresh));
-}
-
-/**
  * Zuletzt angesehenes eigenes Schaufenster in dieser Sitzung. Bei mehreren führt „Schaufenster“ in der Seitenleiste
  * dorthin zurück statt immer zum ersten (Daria, 01.12.2026). Ohne Wahl das erste.
  */
@@ -880,7 +871,8 @@ export async function loadShowcase(id: string, userId: string): Promise<{ showca
 }
 
 /** Legt das Schaufenster an; hängt bei belegtem Kurznamen eine Zahl an */
-export async function createShowcase(groupId: string, name: string): Promise<string> {
+/** Legt das Schaufenster an; `kiez` trägt gleich den Kiez ein (Formular „Schaufenster anlegen“). */
+export async function createShowcase(groupId: string, name: string, kiez?: string): Promise<string> {
   // Namen ohne lateinische Buchstaben (z. B. Arabisch, Kyrillisch) ergeben nur „kiez“; dann gleich mit Zufallsteil.
   // Der letzte Versuch bekommt immer einen Zufallsteil, damit ein belegter Name nicht zum Abbruch führt.
   const latin = /[a-z0-9]/i.test(name.normalize('NFKD').replace(/[\u0300-\u036f]/g, ''));
@@ -889,7 +881,15 @@ export async function createShowcase(groupId: string, name: string): Promise<str
   for (let i = 0; i < 5; i++) {
     const slug = !latin || i === 4 ? `${base.slice(0, 30)}-${random()}` : i ? `${base.slice(0, 36)}-${i + 1}` : base;
     const { data, error } = await supabase.rpc('create_showcase', { p_group_id: groupId, p_name: name, p_slug: slug });
-    if (!error && data) return data as string;
+    if (!error && data) {
+      const id = data as string;
+      if (kiez) {
+        const { error: kiezError } = await supabase.from('showcases').update({ kiez }).eq('id', id);
+        // Das Schaufenster steht trotzdem; den Kiez kann die Person beim Bearbeiten nachtragen
+        if (kiezError) console.warn('Kiez nicht gespeichert', kiezError.message);
+      }
+      return id;
+    }
     // Belegt, reserviert oder früher vergeben (Migration 20261111000200): nächster Versuch
     if (error && !/slug|duplicate|unique|vergeben|reserviert/i.test(error.message)) throw new Error(error.message);
   }
@@ -970,8 +970,6 @@ export const BG_PALETTE: { hex: string; name: string }[] = [
 ];
 /** Wie die Datenbank (showcases_booking_url_check): https://, höchstens 300 Zeichen */
 export const BOOKING_PATTERN = /^https:\/\/\S+\.\S+$/i;
-/** Kostenloses Konto bei Cal.com anlegen; der Betrieb trägt danach den Link zu seiner Buchungsseite ein */
-export const CAL_SIGNUP_URL = 'https://cal.com/signup';
 /** Wie die Datenbank (showcases_email_check): name@domain.tld, höchstens 254 Zeichen */
 export const EMAIL_PATTERN = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 export const EMAIL_MAX = 254;

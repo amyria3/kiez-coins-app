@@ -33,15 +33,6 @@ export function sharePlace(place: string, name?: string) {
   shareText(`${line}\n${shareableMapsUrl(place)}`);
 }
 
-/** Fragt, ob der Ort in der Karte öffnen oder geteilt werden soll */
-export function placeActions(place: string, name?: string) {
-  Alert.alert(name ?? place, name ? place : undefined, [
-    { text: t('In Karten öffnen'), onPress: () => openInMaps(place) },
-    { text: t('Ort teilen'), onPress: () => sharePlace(place, name) },
-    { text: t('Abbrechen'), style: 'cancel' },
-  ]);
-}
-
 export function callPhone(phone: string) {
   Linking.openURL(`tel:${phone.replace(/[^\d+]/g, '')}`).catch(fail);
 }
