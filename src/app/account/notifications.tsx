@@ -17,6 +17,7 @@ import {
   type PushSettings,
   type PushState,
 } from '../../data/push';
+import { useRoutineEnabled } from '../../data/routine';
 import { useStore } from '../../data/store';
 import { errorText } from '../../data/remote';
 import { useGoBack } from '../../lib/goBack';
@@ -32,6 +33,12 @@ const CATEGORIES: { key: PushCategory; label: string; description: string }[] = 
     key: 'challenges',
     label: 'Challenges',
     description: 'Angenommen, Mitmachen, Erledigt gemeldet, Bestätigt, Bezahlt',
+  },
+  // Maria, 2026-12-21 (Migration 20261221000100_push_erinnerungen); nur mit Routine, sonst gibt es nichts zu erinnern
+  {
+    key: 'reminders',
+    label: 'Erinnerungen und Termine',
+    description: 'Tagesplan um 8:00 und kurz vor Deinen Terminen und Fristen',
   },
   { key: 'mentions', label: 'Erwähnungen', description: 'Jemand nennt Dich mit @ in einem Post oder Kommentar' },
   { key: 'friends', label: 'Freundschaften und Einladungen', description: 'Freundschaftsanfragen, angenommene Einladungen' },
@@ -61,6 +68,8 @@ export default function Notifications() {
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const live = mode === 'live' && !!currentUserId;
+  const routine = useRoutineEnabled();
+  const categories = CATEGORIES.filter((c) => c.key !== 'reminders' || routine);
 
   useEffect(() => {
     pushState().then(setState, () => setState('unsupported'));
@@ -112,7 +121,7 @@ export default function Notifications() {
             „wir folgen immer dem Muster, dass untergeordnete Einstellungen verschwinden, wenn übergeordnete aus sind“) */}
         {master ? (
           <FieldGroup heading label="Wofür?">
-            {CATEGORIES.map((c) => (
+            {categories.map((c) => (
               <SwitchRow
                 key={c.key}
                 label={c.label}
@@ -122,6 +131,12 @@ export default function Notifications() {
               />
             ))}
           </FieldGroup>
+        ) : null}
+        {master && routine && settings.reminders ? (
+          <QuestionHint
+            question="Wann kommen Erinnerungen?"
+            answer="Um 8:00 kommt ein Tagesplan mit allem, was heute ansteht, aber nur an Tagen, an denen etwas ansteht. Dazu vor jedem Termin mit Uhrzeit und jeder Frist wie „bis 18:00“, solange sie nicht erledigt oder ausgesetzt ist: ab Werk 1 Stunde vor einem Termin und 3 Stunden vor einer Frist, bei jeder Erinnerung unter „Erinnerung vorher?“ änderbar. „x-mal pro Woche“ steht im Tagesplan, wenn die Woche knapp wird oder Dein Lieblingstag ist. Gemerkte Termine aus Schaufenstern und Termine aus eingebundenen Kalendern zählen mit; unter Funktionen › Kalender lässt sich das je Kalender abschalten."
+          />
         ) : null}
         <QuestionHint
           question="Auf welchen Geräten kommen sie an?"
