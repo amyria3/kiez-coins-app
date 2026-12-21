@@ -87,14 +87,12 @@ const HOW_TO_LOGIN: Record<MetaPlatform, string> = {
     'Dein Instagram-Konto muss ein Business- oder Creator-Konto sein.\n' +
     '1. In Instagram in den Einstellungen zu einem professionellen Konto wechseln (Business oder Creator), falls noch nicht geschehen.\n' +
     '2. Instagram fragt gleich, ob KiezCoins für Dich posten darf. Tippe dort „Zulassen“.\n' +
-    '3. Danach zeigt KiezCoins unter „Instagram“ die grüne Lampe mit Deinem Instagram-Namen.\n' +
-    '4. Ich öffne für Dich Instagram.\n' +
+    '3. Ich öffne für Dich Instagram.\n' +
     'Instagram nimmt nur Posts mit Foto. Der Link steht als Text in der Bildunterschrift.',
   facebook:
     'Facebook erlaubt das Weiterposten nur auf eine Seite, nicht auf Dein privates Profil.\n' +
     '1. Facebook fragt gleich, auf welche Seiten KiezCoins zugreifen darf. Hake dort nur die Seite an, auf die KiezCoins posten soll, und bestätige.\n' +
-    '2. Danach zeigt KiezCoins unter „Facebook“ die grüne Lampe mit dem Namen der Seite.\n' +
-    '3. Ich öffne für Dich Facebook.\n' +
+    '2. Ich öffne für Dich Facebook.\n' +
     'Mit Foto erscheint der Post als Foto, ohne Foto als Text mit Link.',
 };
 /**
@@ -102,14 +100,14 @@ const HOW_TO_LOGIN: Record<MetaPlatform, string> = {
  * zwischen den Fenstern hin und her muss (Maria Arkadieff, 2026-12-21). Statt „Verstanden, weiter“ zwei Antworten,
  * öffnen im neuen Fenster oder die Adresse in der Sprechblase zum Selbst-Kopieren.
  */
-const OPEN_STEP: Record<MetaPlatform, number> = { instagram: 3, facebook: 2 };
+const OPEN_STEP: Record<MetaPlatform, number> = { instagram: 2, facebook: 1 };
 const WAITING_LOGIN: Record<MetaPlatform, string> = {
   instagram: 'KiezCoins wartet, bis Du bei Instagram fertig bist.',
   facebook: 'KiezCoins wartet, bis Du bei Facebook fertig bist.',
 };
 const INTRO_LOGIN: Record<MetaPlatform, string> = {
-  instagram: 'Das Verbinden hat 4 Schritte. Du brauchst dafür Dein Instagram-Konto. Möchtest Du jetzt loslegen?',
-  facebook: 'Das Verbinden hat 3 Schritte. Du brauchst dafür Dein Facebook-Konto und eine Facebook-Seite. Möchtest Du jetzt loslegen?',
+  instagram: 'Das Verbinden hat 3 Schritte. Du brauchst dafür Dein Instagram-Konto. Möchtest Du jetzt loslegen?',
+  facebook: 'Das Verbinden hat 2 Schritte. Du brauchst dafür Dein Facebook-Konto und eine Facebook-Seite. Möchtest Du jetzt loslegen?',
 };
 const SHORTCUT_LOGIN: Record<MetaPlatform, string> = {
   instagram: 'Gleich mit Instagram verbinden',

@@ -2196,18 +2196,16 @@
   "Facebook ist bei KiezCoins noch nicht eingerichtet. Das liegt bei uns, nicht an Dir.": "Facebook isn’t set up at KiezCoins yet. That’s on us, not you.",
   "Mit Facebook und Instagram anmelden": "Sign in with Facebook and Instagram",
   "Mit {label} verbinden": "Connect with {label}",
-  "Das Verbinden hat 4 Schritte. Du brauchst dafür Dein Instagram-Konto. Möchtest Du jetzt loslegen?": "Connecting takes 4 steps. You need your Instagram account. Do you want to start now?",
   "2. Instagram fragt gleich, ob KiezCoins für Dich posten darf. Tippe dort „Zulassen“.": "2. Instagram will ask whether KiezCoins may post for you. Tap “Allow” there.",
-  "3. Danach zeigt KiezCoins unter „Instagram“ die grüne Lampe mit Deinem Instagram-Namen.": "3. KiezCoins then shows the green light under “Instagram”, with your Instagram name.",
-  "4. Ich öffne für Dich Instagram.": "4. I’ll open Instagram for you.",
   "1. Facebook fragt gleich, auf welche Seiten KiezCoins zugreifen darf. Hake dort nur die Seite an, auf die KiezCoins posten soll, und bestätige.": "1. Facebook will ask which Pages KiezCoins may access. Tick only the Page KiezCoins should post to, and confirm.",
-  "2. Danach zeigt KiezCoins unter „Facebook“ die grüne Lampe mit dem Namen der Seite.": "2. KiezCoins then shows the green light under “Facebook”, with the name of the Page.",
-  "3. Ich öffne für Dich Facebook.": "3. I’ll open Facebook for you.",
   "KiezCoins wartet, bis Du bei Instagram fertig bist.": "KiezCoins is waiting until you’re done on Instagram.",
   "KiezCoins wartet, bis Du bei Facebook fertig bist.": "KiezCoins is waiting until you’re done on Facebook.",
-  "Das Verbinden hat 3 Schritte. Du brauchst dafür Dein Facebook-Konto und eine Facebook-Seite. Möchtest Du jetzt loslegen?": "Connecting takes 3 steps. You need your Facebook account and a Facebook Page. Do you want to start now?",
   "Alles klar, öffne die richtige {label}-Adresse für mich im neuen Fenster": "Sure, open the right {label} address for me in a new window",
   "Zeig mir die Adresse, ich kopiere sie selbst": "Show me the address, I’ll copy it myself",
   "Hier ist die Adresse. Sie gilt 10 Minuten.": "Here is the address. It’s valid for 10 minutes.",
-  "Adresse kopieren": "Copy address"
+  "Adresse kopieren": "Copy address",
+  "3. Ich öffne für Dich Instagram.": "3. I’ll open Instagram for you.",
+  "2. Ich öffne für Dich Facebook.": "2. I’ll open Facebook for you.",
+  "Das Verbinden hat 3 Schritte. Du brauchst dafür Dein Instagram-Konto. Möchtest Du jetzt loslegen?": "Connecting takes 3 steps. You need your Instagram account. Do you want to start now?",
+  "Das Verbinden hat 2 Schritte. Du brauchst dafür Dein Facebook-Konto und eine Facebook-Seite. Möchtest Du jetzt loslegen?": "Connecting takes 2 steps. You need your Facebook account and a Facebook Page. Do you want to start now?"
 }
