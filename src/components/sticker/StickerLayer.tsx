@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { memo, useEffect, useRef, useState } from 'react';
-import { PanResponder, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { signStickers, stickerUrl } from '../../data/remote/photos';
 import { cleanSticker, resizeAndTurn, type PlacedSticker } from '../../data/stickerPlacement';
@@ -10,6 +10,7 @@ import { useLook } from '../../theme/look';
 import { useFocusColor } from '../../theme/signal';
 import { themed, color, withAlpha } from '../../theme/tokens';
 import { Icon } from '../icons/Icon';
+import { dragPan } from '../../lib/dragPan';
 
 /**
  * Eigene Sticker auf dem Foto (Maria Arkadieff, 2026-12-10). Eine Ebene über dem Foto wie der Text auf dem Foto
@@ -158,7 +159,7 @@ function PlacedOne({
 
   // Ziehen am Sticker verschiebt ihn; Tippen wählt ihn aus
   const move = useRef(
-    PanResponder.create({
+    dragPan({
       onStartShouldSetPanResponder: () => true,
       onMoveShouldSetPanResponder: () => true,
       onPanResponderTerminationRequest: () => false,
@@ -178,7 +179,7 @@ function PlacedOne({
 
   // Griff unten rechts: Abstand und Winkel zur Mitte bestimmen Größe und Drehung
   const handle = useRef(
-    PanResponder.create({
+    dragPan({
       onStartShouldSetPanResponder: () => true,
       onMoveShouldSetPanResponder: () => true,
       onPanResponderTerminationRequest: () => false,

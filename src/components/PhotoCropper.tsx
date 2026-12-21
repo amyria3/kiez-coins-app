@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Image, Modal, PanResponder, Platform, StyleSheet, View, type GestureResponderEvent } from 'react-native';
+import { Image, Modal, Platform, StyleSheet, View, type GestureResponderEvent } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -12,6 +12,7 @@ import type { ImageSource } from '../data/types';
 import { FEED_POST_MAX_WIDTH, useAppDimensions, useDesktop } from '../theme/layout';
 import { Dialog } from './Dialog';
 import { themed, color, radius, space, text, withAlpha, groundStyle } from '../theme/tokens';
+import { dragPan } from '../lib/dragPan';
 
 /**
  * Ausschnitt wählen (Daria, 29.10.2026 fürs Profilbild, 01.12.2026 für alle Fotos): Foto im Rahmen verschieben und
@@ -113,7 +114,7 @@ export function PhotoCropper({
         touches: e.nativeEvent.touches?.length ?? 1,
       };
     };
-    return PanResponder.create({
+    return dragPan({
       onStartShouldSetPanResponder: () => true,
       onMoveShouldSetPanResponder: () => true,
       onPanResponderTerminationRequest: () => false,

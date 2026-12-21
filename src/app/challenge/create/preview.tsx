@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Animated, PanResponder, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, Animated, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '../../../components/T';
 import MaskedView from '@react-native-masked-view/masked-view';
 import { BlurView } from 'expo-blur';
@@ -30,6 +30,7 @@ import { sharedBountyText } from '../../../data/coins';
 import { crosspostChallenge, loadCrosspostSelection, useCrosspostEnabled } from '../../../data/crosspost';
 import { t } from '../../../data/texts';
 import { useLook } from '../../../theme/look';
+import { dragPan } from '../../../lib/dragPan';
 
 /** Breite des ausgeblurrten Rands links und rechts (schmal, Daria 22.10.2026) */
 const EDGE = space[8];
@@ -113,7 +114,7 @@ export default function CreatePreview() {
   const pan = useMemo(() => {
     const clamp = (v: number) => Math.max(-EDGE, Math.min(EDGE, v));
     const horizontal = (dx: number, dy: number) => Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(dy) * 2;
-    return PanResponder.create({
+    return dragPan({
       // Ein Foto: seitlich ziehen verschiebt die Vorschau. Mehrere Fotos: erst wischen die Fotos.
       onMoveShouldSetPanResponderCapture: (_, g) => singlePhoto && horizontal(g.dx, g.dy),
       onMoveShouldSetPanResponder: (_, g) => horizontal(g.dx, g.dy),

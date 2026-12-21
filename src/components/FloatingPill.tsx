@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { Animated, PanResponder, Pressable, StyleSheet, View } from 'react-native';
+import { Animated, Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 
 import { themed, color, space, stroke, text, shapes } from '../theme/tokens';
 import { handShapePath } from './handShape';
 import { Icon, type IconName } from './icons/Icon';
 import { Text } from './T';
+import { dragPan } from '../lib/dragPan';
 
 /**
  * Schwebende Pille unten rechts am Desktop (Daria, 2026-11-29: „eher als schwebende und bewegliche Pille hier unten
@@ -30,6 +31,8 @@ const subscribeDock = (l: () => void) => {
 export const usePillDockHeight = () => useSyncExternalStore(subscribeDock, () => (docked > 0 ? PILL_BOTTOM + PILL_HEIGHT : 0), () => 0);
 const PILL_HEIGHT = 48;
 const PILL_BOTTOM = space[24] + space[4];
+/** Ab so vielen Punkten Bewegung ist es Ziehen statt Tippen; darunter zittert nur die Hand beim Klicken */
+const DRAG_SLOP = 4;
 
 export function FloatingPill({ icon, label, onPress, dock }: { icon: IconName; label: string; onPress: () => void; dock?: boolean }) {
   const pos = useRef(new Animated.ValueXY()).current;
@@ -44,17 +47,23 @@ export function FloatingPill({ icon, label, onPress, dock }: { icon: IconName; l
   }, [dock]);
   const [box, setBox] = useState({ w: 0, h: 0 });
   const [hover, setHover] = useState(false);
+  // Ziehen an der ganzen Pille (Maria Arkadieff, 2026-12-21: „leichter bewegen, eigentlich immer / überall, außer man
+  // hat geklickt und sofort losgelassen“). Wer drückt und loslässt, öffnet das Ziel; sobald sich Maus oder Finger um
+  // mehr als `DRAG_SLOP` bewegen, übernimmt das Ziehen und das Loslassen öffnet nichts.
   const pan = useRef(
-    PanResponder.create({
-      onStartShouldSetPanResponder: () => true,
+    dragPan({
+      onMoveShouldSetPanResponderCapture: (_e, g) => Math.hypot(g.dx, g.dy) > DRAG_SLOP,
+      onPanResponderTerminationRequest: () => false,
       onPanResponderGrant: () => pos.extractOffset(),
       onPanResponderMove: Animated.event([null, { dx: pos.x, dy: pos.y }], { useNativeDriver: false }),
       onPanResponderRelease: () => pos.flattenOffset(),
+      onPanResponderTerminate: () => pos.flattenOffset(),
     }),
   ).current;
   return (
     <Animated.View
       style={[styles.wrap, dock && styles.dock, { transform: pos.getTranslateTransform() }]}
+      {...pan.panHandlers}
       onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
     >
       {box.w ? (
@@ -62,7 +71,7 @@ export function FloatingPill({ icon, label, onPress, dock }: { icon: IconName; l
           <Path d={handShapePath(box.w, box.h, stroke.primary / 2)} fill={hover ? (color.nav.hoverFill ?? color.nav.selectedFill ?? color.bg.screen) : shapes.outlined ? color.bg.screen : shapes.fill} stroke={shapes.outlined ? color.text.primary : undefined} strokeWidth={shapes.outlined ? stroke.primary : 0} />
         </Svg>
       ) : null}
-      <View style={styles.grip} {...pan.panHandlers} accessibilityLabel={label} accessibilityHint="Ziehen verschiebt die Pille">
+      <View style={styles.grip} accessibilityLabel={label} accessibilityHint="Ziehen verschiebt die Pille">
         <Svg width={10} height={16}>
           {[2, 8].flatMap((x) => [2, 8, 14].map((y) => <Circle key={`${x}${y}`} cx={x} cy={y} r={1.4} fill={color.text.primary} />))}
         </Svg>
@@ -87,7 +96,9 @@ export function FloatingPill({ icon, label, onPress, dock }: { icon: IconName; l
 
 const styles = themed(() => StyleSheet.create({
   wrap: { position: 'absolute', right: space[40], bottom: space[32], flexDirection: 'row', alignItems: 'center', height: PILL_HEIGHT, zIndex: 20 },
-  dock: { right: undefined, left: space[24], bottom: PILL_BOTTOM },
+  // Pille so breit wie ihr Inhalt (Maria Arkadieff, 2026-12-21: „muss Inhalt huggen“): `right` ausdrücklich `auto`.
+  // `undefined` hebt das `right` aus `wrap` im Browser nicht auf, dann spannte sich die Pille von links bis rechts.
+  dock: { right: 'auto', left: space[24], bottom: PILL_BOTTOM },
   grip: { height: '100%', justifyContent: 'center', paddingLeft: space[20], paddingRight: space[8], cursor: 'grab' } as object,
   body: { flexDirection: 'row', alignItems: 'center', gap: space[8], height: '100%', paddingRight: space[24] },
   label: { ...text.label, color: color.text.primary },

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, LayoutAnimation, PanResponder, Platform, Pressable, ScrollView, StyleSheet, TextInput, View, type ImageSourcePropType } from 'react-native';
+import { Animated, Easing, LayoutAnimation, Platform, Pressable, ScrollView, StyleSheet, TextInput, View, type ImageSourcePropType } from 'react-native';
 import { BlurView } from 'expo-blur';
 import { Image } from 'expo-image';
 import { StatusBar } from 'expo-status-bar';
@@ -30,6 +30,7 @@ import { PhotoTextOverlay } from './PhotoText';
 import { StickerOverlay } from './sticker/StickerLayer';
 import { PhotoTag } from './PhotoTag';
 import { PAPER_FRAME, PaperFrame, paperFrameOn } from './feed/GalleryFrame';
+import { dragPan } from '../lib/dragPan';
 
 type SubScreenProps = {
   title: string;
@@ -421,7 +422,7 @@ export function HeroScreen({
   // (Daria, 07.11.2026). Nur im Browser: In der App liegt der Feed nicht darunter, iOS hat dort das eigene Wischen.
   const back = useMemo(
     () =>
-      PanResponder.create({
+      dragPan({
         onMoveShouldSetPanResponderCapture: (e, g) =>
           g.dx > 14 && g.dx > Math.abs(g.dy) * 2 && !inScrolledRow(e.nativeEvent.target as unknown),
         onPanResponderTerminationRequest: () => false,
@@ -438,7 +439,7 @@ export function HeroScreen({
   const drag = useRef(new Animated.Value(0)).current;
   const pan = useMemo(
     () =>
-      PanResponder.create({
+      dragPan({
         onMoveShouldSetPanResponderCapture: (_, g) => {
           if (Math.abs(g.dy) < 14 || Math.abs(g.dy) < Math.abs(g.dx) * 2) return false;
           return collapsedRef.current ? g.dy < 0 : g.dy > 0 && scrollY.current <= 0;
