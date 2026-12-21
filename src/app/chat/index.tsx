@@ -11,7 +11,7 @@ import { Explanation, Notice } from '../../components/Content';
 import { TAB_BAR_SPACE, TabBar } from '../../components/TabBar';
 import { ChatThreadView } from '../../components/ChatThreadView';
 import { ROW_TWO, useDesktopContentWidth } from '../../components/DesktopNav';
-import { PAGE_HEAD_DESK_TOP } from '../../components/Screen';
+import { pageHeadDeskTop } from '../../components/Screen';
 import { useDesktop, usePageGutter, DESKTOP_COLUMN_AIR, FEED_INSET } from '../../theme/layout';
 import { loadConversations, subscribeMessages, type ChatMessage, type Conversation } from '../../data/chat';
 import { formatRelative } from '../../data/format';
@@ -37,11 +37,11 @@ const CHAT_DESKTOP_WIDTH = 1040;
 const CHAT_LIST_WIDTH = 380;
 /**
  * Desktop: Der Titel steht in Zeile 2 des Rasters auf derselben Höhe und im selben Rang wie auf jeder anderen Seite
- * (`ROW_TWO` + `PAGE_HEAD_DESK_TOP`, Rang `pageTitleLong` wie lange Titel im PageHead). Die Zeile 1 auf Höhe des Logos gehört Pfeil und Schaltern,
+ * (`ROW_TWO` + `pageHeadDeskTop`, Rang `pageTitleLong` wie lange Titel im PageHead). Die Zeile 1 auf Höhe des Logos gehört Pfeil und Schaltern,
  * nie dem Titel (Maria, 21.12.2026: „Seit wann setzen wir H2 auf dieselbe Stufe wie das Logo“). Der Kopf des
  * Gesprächs rechts steht mittig auf derselben Titelzeile (`ChatThreadView`, `embedded`).
  */
-const CHAT_DESKTOP_TOP = ROW_TWO + PAGE_HEAD_DESK_TOP;
+const chatDesktopTop = () => ROW_TWO + pageHeadDeskTop(text.pageTitleLong);
 
 /** Zuletzt geladene Liste: Beim Wechsel von `/chat` auf `/chat/<id>` am Desktop steht sie gleich wieder da */
 let lastData: { userId: string; data: { conversations: Conversation[]; lists: FriendLists } } | undefined;
@@ -150,7 +150,7 @@ export default function Chats({ chosenId }: { chosenId?: string }) {
       {/* Desktop: Die Liste hält zur Linie rechts dieselbe Luft wie links zur Seitenleiste (48, Mitte bis zu beiden
           Trennlinien), sonst klebte sie an der Linie und lief optisch ins Gespräch hinein (Maria, 21.12.2026: „im Chat
           so überhaupt nicht klar was wo anfängt“) */}
-      <ScrollView contentContainerStyle={[styles.content, { paddingHorizontal: gutter, paddingBottom: insets.bottom + TAB_BAR_SPACE }, desktop && { paddingRight: gutter + DESKTOP_COLUMN_AIR, paddingTop: CHAT_DESKTOP_TOP }]}>
+      <ScrollView contentContainerStyle={[styles.content, { paddingHorizontal: gutter, paddingBottom: insets.bottom + TAB_BAR_SPACE }, desktop && { paddingRight: gutter + DESKTOP_COLUMN_AIR, paddingTop: chatDesktopTop() }]}>
         {/* Seitentitel wie der Eintrag in Seitenleiste und Nav (Maria, 21.12.2026, „Chats & Friends“) */}
         <Text style={[styles.title, desktop && styles.titleDesk]} accessibilityRole="header">
           Chats & Freund:innen

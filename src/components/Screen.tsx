@@ -7,6 +7,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { themed, color, motion, page, radius, size, space, text, withAlpha, groundStyle } from '../theme/tokens';
+import { xHeightTop } from '../theme/fontMetrics';
 import { appLook } from '../theme/look';
 import { useAppDimensions, useDesktop, usePageGutter, useReachesEdge } from '../theme/layout';
 import { useDesktopContentWidth } from './DesktopNav';
@@ -108,10 +109,12 @@ function PageHeadAside({ motif }: { motif?: PageMotif }) {
  * die App“ in `onboarding/start`, Maria Arkadieff, 2026-12-20).
  */
 /**
- * Desktop ab 1200 px (ohne Illustration im Kopf): Abstand vom Beginn der Zeile 2 (`ROW_TWO`) bis zur Oberkante des
- * Seitentitels. Seiten ohne `SubScreen` (Chats) setzen ihren Titel damit auf dieselbe Höhe wie alle anderen.
+ * Desktop ab 1200 px (ohne Illustration im Kopf): Abstand vom Beginn der Zeile 2 (`ROW_TWO`) bis zur Oberkante der Zeile
+ * des Seitentitels. Negativ: Der Titel steht mit seinen Kleinbuchstaben auf Zeile 2 (Maria, 2026-12-21: „bei Text immer
+ * die Line-Height so setzen, dass die kleinen Buchstaben die Höhe ausfüllen“). Seiten ohne `SubScreen` (Chats) setzen
+ * ihren Titel damit auf dieselbe Höhe wie alle anderen.
  */
-export const PAGE_HEAD_DESK_TOP = 15;
+export const pageHeadDeskTop = (style: { fontFamily?: string; fontSize?: number; lineHeight?: number } = text.pageTitle) => -xHeightTop(style);
 
 export function PageHead({ title, note, fixed, motif, inset: insetProp, rename, aside }: { title: string; note?: string; fixed?: boolean; motif?: PageMotif; inset?: number; rename?: PageRename; aside?: ReactNode }) {
   const [draft, setDraft] = useState<string | null>(null);
@@ -136,7 +139,7 @@ export function PageHead({ title, note, fixed, motif, inset: insetProp, rename, 
   const long = !oneLine && longest > page.head.titleFit.title;
   const veryLong = !oneLine && longest > page.head.titleFit.heading;
   return (
-    <View style={[styles.pageHead, { paddingHorizontal: inset, marginHorizontal: -inset }, fixed && styles.pageHeadFixed, wideNav && styles.pageHeadNoArt]}>
+    <View style={[styles.pageHead, { paddingHorizontal: inset, marginHorizontal: -inset }, fixed && styles.pageHeadFixed, wideNav && [styles.pageHeadNoArt, { marginTop: -space[16] + xHeightTop(text.pageTitle) - xHeightTop(veryLong ? text.pageTitleVeryLong : long ? text.pageTitleLong : text.pageTitle) }]]}>
       {aside || !page.head.illustration ? null : wideNav ? <DesktopAside><PageHeadAside motif={motif} /></DesktopAside> : motif ? (
         <View style={[styles.pageHeadMotif, whole && { right: inset + space[4] }]} pointerEvents="none">
           {motif.icon === 'crown' ? <CrownIcon height={132} fill={motif.tint} /> : <Icon name={motif.icon} size={112} color={motif.tint} />}
@@ -851,9 +854,10 @@ const styles = themed(() => StyleSheet.create({
   pageHeadTitleVeryLong: { ...text.pageTitleVeryLong },
   pageHeadNote: { ...text.label, color: color.text.secondary, marginTop: space[8] },
   // Ohne Bild im Kopf braucht er keine Höhe für das Bild, nur Luft über der Überschrift, wie der Kopf in Mono
-  // Ab 1200 px steht die Überschrift auf Zeile 2 des Rasters, oben bündig mit dem ersten Eintrag der Seitenleiste und
-  // „Auf dieser Seite“ rechts (Daria, 2026-11-29: „Grid?“). Gemessen: Kopfleiste bis 124 px, mit 32 stand sie 17 px tiefer.
-  pageHeadNoArt: { minHeight: 0, paddingTop: PAGE_HEAD_DESK_TOP },
+  // Ab 1200 px steht die Überschrift auf Zeile 2 des Rasters (Daria, 2026-11-29: „Grid?“), mit ihren Kleinbuchstaben, wie der erste Eintrag der Seitenleiste
+  // und der erste Text der rechten Spalte (Maria, 2026-12-21: „bei Text immer die Line-Height so setzen, dass die kleinen
+  // Buchstaben die Höhe ausfüllen“). Den Raum darüber gibt die Kopfzeile ab (NavigationBar, `barWide`); kürzere Titelstufen gleichen hier den Unterschied aus.
+  pageHeadNoArt: { minHeight: 0, paddingTop: 0 },
   pageHeadFixed: { marginHorizontal: 0, marginTop: 0, marginBottom: 0 },
   // Sehr lange Zeilen: Der Kater steht kleiner und bleibt erkennbar
   pageHeadCatSmall: { right: -36, bottom: space[16] },

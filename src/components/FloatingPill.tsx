@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Animated, PanResponder, Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 
@@ -16,8 +16,32 @@ import { Text } from './T';
  * `dock`: in der rechten Spalte am Desktop, links an ihrer Kante und unten auf der Linie von „Etwas posten“ in der
  * Seitenleiste (DesktopNav, `side`: 28 pt Rand unten).
  */
+/**
+ * Wie viele Pillen gerade unten in der rechten Spalte liegen (`dock`). Eine Konversation dort (`FloatingConversation`)
+ * steht dann darüber statt auf ihnen.
+ */
+let docked = 0;
+const dockListeners = new Set<() => void>();
+const subscribeDock = (l: () => void) => {
+  dockListeners.add(l);
+  return () => dockListeners.delete(l);
+};
+/** Höhe, die eine angedockte Pille unten in der rechten Spalte belegt, samt Rand unten; 0 ohne Pille */
+export const usePillDockHeight = () => useSyncExternalStore(subscribeDock, () => (docked > 0 ? PILL_BOTTOM + PILL_HEIGHT : 0), () => 0);
+const PILL_HEIGHT = 48;
+const PILL_BOTTOM = space[24] + space[4];
+
 export function FloatingPill({ icon, label, onPress, dock }: { icon: IconName; label: string; onPress: () => void; dock?: boolean }) {
   const pos = useRef(new Animated.ValueXY()).current;
+  useEffect(() => {
+    if (!dock) return;
+    docked += 1;
+    dockListeners.forEach((l) => l());
+    return () => {
+      docked -= 1;
+      dockListeners.forEach((l) => l());
+    };
+  }, [dock]);
   const [box, setBox] = useState({ w: 0, h: 0 });
   const [hover, setHover] = useState(false);
   const pan = useRef(
@@ -62,8 +86,8 @@ export function FloatingPill({ icon, label, onPress, dock }: { icon: IconName; l
 }
 
 const styles = themed(() => StyleSheet.create({
-  wrap: { position: 'absolute', right: space[40], bottom: space[32], flexDirection: 'row', alignItems: 'center', height: 48, zIndex: 20 },
-  dock: { right: undefined, left: space[24], bottom: space[24] + space[4] },
+  wrap: { position: 'absolute', right: space[40], bottom: space[32], flexDirection: 'row', alignItems: 'center', height: PILL_HEIGHT, zIndex: 20 },
+  dock: { right: undefined, left: space[24], bottom: PILL_BOTTOM },
   grip: { height: '100%', justifyContent: 'center', paddingLeft: space[20], paddingRight: space[8], cursor: 'grab' } as object,
   body: { flexDirection: 'row', alignItems: 'center', gap: space[8], height: '100%', paddingRight: space[24] },
   label: { ...text.label, color: color.text.primary },

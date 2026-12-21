@@ -735,6 +735,11 @@ const BRAND_CAT = 44;
 const SIDE_RAIL = 96;
 /** Höhe jedes Eintrags, schmal zugleich seine Breite */
 const ITEM = 48;
+/**
+ * Rand über dem Icon eines Eintrags der Leiste: Ohne Hover beginnt der Eintrag sichtbar erst hier. Die gezeichneten Icons
+ * sind sichtbar höher als `size.icon`, gemessen 26 (Kalender) bis 28 (Herz), siehe `sideNav.iconBalance`.
+ */
+const ITEM_ICON_INSET = Math.round((ITEM - 26) / 2);
 /** Breite des Icon-Felds: Platz für das breiteste Kiez-Icon */
 const ICON_BOX = 40;
 /** Längster Name in der Leiste, danach wird gekürzt */
@@ -813,9 +818,11 @@ const styles = themed(() => StyleSheet.create({
   // Keine feste Breite: Die Leiste nimmt die Breite ihres breitesten Eintrags (siehe DesktopFrame)
   sideWide: {},
   sideRail: { width: SIDE_RAIL },
-  // Zeile 1 des Rasters: Logo auf der Höhe der Schalter. Darunter 48 px, dann beginnt mit „Posten“ Zeile 2,
-  // auf einer Linie mit der ersten Reihe Posts und dem Kater rechts (Daria, 2026-11-28).
-  brand: { height: ITEM, justifyContent: 'center', marginTop: space[8], marginBottom: GRID - space[4] },
+  // Zeile 1 des Rasters: Logo auf der Höhe der Schalter. Darunter 48 px, dann beginnt Zeile 2, auf einer Linie mit der
+  // ersten Reihe Posts und dem Kater rechts (Daria, 2026-11-28). Gemessen wird der erste Eintrag ohne Hover, also an
+  // seinem Icon, nicht am unsichtbaren Rahmen (Maria, 2026-12-21: „bei Buttons wird die Höhe immer im
+  // nicht-hover-Zustand gemessen“). Deshalb rückt die Liste um den Rand über dem Icon höher.
+  brand: { height: ITEM, justifyContent: 'center', marginTop: space[8], marginBottom: GRID - space[4] - ITEM_ICON_INSET },
   brandWide: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start', gap: space[12] },
   spring: { flex: 1, minHeight: space[24] },
   item: {

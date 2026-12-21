@@ -3,6 +3,7 @@ import { AccessibilityInfo, Animated, Easing, Modal, Platform, Pressable, StyleS
 import { SvgXml } from 'react-native-svg';
 
 import { themed, color, radius, size, space, text } from '../theme/tokens';
+import { xHeightTop } from '../theme/fontMetrics';
 import { useAccentColor } from '../theme/signal';
 import { isRtl, t } from '../data/texts';
 import { Frost } from './Glass';
@@ -230,7 +231,7 @@ export function SectionIndexAside({ entries, title }: { entries: Entry[]; title?
   // Die Spalte nimmt die Breite der Liste an, damit das Ganze mittig steht (DesktopNav, setAsideFit)
   useEffect(() => () => setAsideFit(0), []);
   return (
-    <View style={styles.aside} onLayout={(e) => setAsideFit(e.nativeEvent.layout.width)}>
+    <View style={[styles.aside, { marginTop: -xHeightTop(title ? text.settingsHeading : text.captionStrong) }]} onLayout={(e) => setAsideFit(e.nativeEvent.layout.width)}>
       {title ? (
         <Text style={styles.asideTitle} accessibilityRole="header">
           {title}
@@ -279,10 +280,9 @@ const styles = themed(() => StyleSheet.create({
   // zusammen), höchstens so breit wie die volle Spalte. Die Spalte richtet sich danach.
   aside: {
     gap: space[8],
-    // Oberkante von „Auf dieser Seite“ auf der Oberkante des Seitentitels, gemessen 145 (Maria, 2026-12-21: „auch hier
-    // Alignment, bitte für überall prüfen“). Seit der Rollbereich unter der Kopfzeile auf Zeile 2 beginnt
-    // (NavigationBar), gilt das auf allen Seiten gleich; die Sonderlage auf der Linie des Rollbereichs entfällt.
-    marginTop: 18,
+    // Die Spalte beginnt auf Zeile 2 (ROW_TWO). Ihr erster Text steht dort mit seinen Kleinbuchstaben, wie der Titel
+    // links und der erste Eintrag der Seitenleiste (Maria, 2026-12-21: „bei Text immer die Line-Height so setzen, dass
+    // die kleinen Buchstaben die Höhe ausfüllen“), Abstand oben aus `xHeightTop`.
     alignSelf: 'flex-start',
     maxWidth: DESKTOP_ASIDE_WIDTH,
     ...(Platform.OS === 'web' ? ({ width: 'max-content' } as object) : null),
