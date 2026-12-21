@@ -10,7 +10,7 @@ import { openLink } from '../lib/places';
 import { type CatMood } from './icons/Brand';
 import { Icon, type IconName } from './icons/Icon';
 import Svg, { Path, Rect, SvgXml } from 'react-native-svg';
-import { KATER_RING_FILL, KATER_RING_SCALE, katerAvatarSvg, katerHeartsSvg, katerRingOnlySvg } from './icons/katerAvatarSvg';
+import { KATER_RING_FILL, KATER_RING_INSET, KATER_RING_SCALE, katerAvatarSvg, katerHeartsSvg, katerRingOnlySvg } from './icons/katerAvatarSvg';
 import { IconButton } from './IconButton';
 import { useSectionHeading } from './SectionIndex';
 import { HandFrame } from './HandFrame';
@@ -845,15 +845,17 @@ export function KaterCircle({ size = CIRCLE_SIZE, bg, glass }: { size?: number; 
       a?.stop();
     };
   }, [still, hearts]);
+  const inset = size * KATER_RING_INSET;
   return (
-    <View
-      style={[styles.circle, { width: size, height: size, borderRadius: size / 2 }]}
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-    >
-      <View style={[StyleSheet.absoluteFill, { backgroundColor: bg ?? KATER_RING_FILL }]} />
+    <View style={{ width: size, height: size }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      {/* Fläche und Kater enden in der Mitte des Rings, nicht an seiner Außenkante: Sonst schimmert die Fläche beim
+          Kantenglätten als feiner gelber Saum außen um den Ring (Maria, 2026-12-21: „woher kommt der Rand da?“) */}
+      <View style={[styles.circle, { top: inset, left: inset, right: inset, bottom: inset, borderRadius: size / 2 - inset, backgroundColor: bg ?? KATER_RING_FILL }]}>
       <Animated.View
         style={{
+          position: 'absolute',
+          top: -inset,
+          left: -inset,
           opacity: still === null ? 0 : 1,
           transform: [{ translateY: slideIn.interpolate({ inputRange: [0, 1], outputRange: [size, 0] }) }],
         }}
@@ -866,6 +868,7 @@ export function KaterCircle({ size = CIRCLE_SIZE, bg, glass }: { size?: number; 
           </Animated.View>
         </View>
       </Animated.View>
+      </View>
       <View style={StyleSheet.absoluteFill} pointerEvents="none">
         <SvgXml xml={katerRingOnlySvg()} width={size} height={size} />
       </View>
@@ -1140,7 +1143,7 @@ const styles = themed(() => StyleSheet.create({
   },
   speechTitle: { ...text.cardTitleCompact, color: color.kater.bubbleText ?? color.text.primary },
   speechText: { ...text.reading, color: color.text.primary },
-  circle: { overflow: 'hidden' },
+  circle: { position: 'absolute', overflow: 'hidden' },
   group: { gap: space[8] },
   // Linie zwischen Blöcken: 8 Abstand der Gruppe + 4 Polster der Zeile + 4 = 16 bis zur Schrift, auf beiden Seiten
   blockLine: { height: stroke.ultraThin, backgroundColor: color.line.hairline, marginVertical: space[4] },
