@@ -22,7 +22,7 @@ import { KaterCircle } from '../Content';
 import { ManageButton, resolveActions } from '../ActionMenu';
 import { appointmentMenu, calendarEventMenu, taskMenu } from '../../data/actions';
 import { Text } from '../T';
-import { cardMinHeight, DRAG_AT, LIFT_MS, UP_FACTOR, UP_ROOM } from './constants';
+import { cardMinHeight, DRAG_AT, TITLE_LINES, LIFT_MS, UP_FACTOR, UP_ROOM } from './constants';
 import { CardHumble, CardVeil, DragLock, Motion, Saved, StackHead, tiltOf, useReduceMotion } from './shared';
 import { styles } from './styles';
 import { dragPan } from '../../lib/dragPan';
@@ -755,7 +755,7 @@ function CardHead({ meta, title, struck = false, stack }: { meta: string; title:
       ) : (
         <Text style={styles.meta}>{meta}</Text>
       )}
-      <ClampText noTranslate style={[styles.title, styles.titleRoomy, struck && styles.struck]} lines={2} balance>
+      <ClampText noTranslate style={[styles.title, styles.titleRoomy, struck && styles.struck]} lines={TITLE_LINES} balance>
         {title}
       </ClampText>
     </View>

@@ -23,6 +23,9 @@ type Props = ComponentProps<typeof Text> & {
 
 const BALANCE_WEB = { textWrap: 'balance' } as object;
 
+/** Bricht eine Zeile (außer der letzten) mitten im Wort um? Zeilen enden sonst mit Leerzeichen oder Trennstrich. */
+const splitsWord = (found: { text: string }[]) => found.slice(0, -1).some((l) => !/[\s\-\u00AD\u2010-\u2014/]$/.test(l.text));
+
 /**
  * Text mit höchstens `lines` Zeilen. Eine unsichtbare, ungekürzte Kopie misst die volle Höhe; ist sie höher als der
  * sichtbare Text, ist er gekürzt. So geht es im Browser und in der App gleich.
@@ -35,8 +38,11 @@ export function ClampText({ lines, style, children, balance, ...props }: Props) 
   const [gaveUp, setGaveUp] = useState(false);
   const balanceLayout = (e: NativeSyntheticEvent<TextLayoutEventData>) => {
     const found = e.nativeEvent.lines;
+    // Maria, 2026-12-21 („seltsamer Umbruch“, „Telefonnumm / er bestätigen“): Die schmalere Breite war kürzer als das
+    // längste Wort, iOS brach es mitten durch. Endet eine Zeile nicht an Leerzeichen oder Bindestrich, war das so:
+    // dann ohne Ausgleich in voller Breite.
     if (!maxWidth) {
-      if (found.length < 2 || found.length > lines) return;
+      if (found.length < 2 || found.length > lines || splitsWord(found)) return;
       const total = found.reduce((sum, l) => sum + l.width, 0);
       const widest = Math.max(...found.map((l) => l.width));
       const even = Math.ceil(total / found.length) + 12;
@@ -44,7 +50,7 @@ export function ClampText({ lines, style, children, balance, ...props }: Props) 
         setCount(found.length);
         setMaxWidth(even);
       }
-    } else if (found.length > count) {
+    } else if (found.length > count || splitsWord(found)) {
       setMaxWidth(undefined);
       setGaveUp(true);
     }
