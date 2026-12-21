@@ -1498,6 +1498,7 @@
   "Ohne Bezug": "بدون مرجع",
   "Ohne Foto steht das Logo des Schaufensters auf der Karte.": "يظهر شعار واجهة المحل على البطاقة بدون صورة.",
   "Ohne Karte gespeichert: Deine Seite zeigt den Ort als Text, ohne Karte und Anfahrt.": "تم الحفظ بدون بطاقة: تعرض صفحتك الموقع كنص، بدون بطاقة أو توجيهات للوصول.",
+  "Ohne Namen bleibt der bisherige gespeichert.": "بدون اسم يبقى الاسم السابق محفوظًا.",
   "Ohne Ort auf der Landkarte gespeichert: Deine Seite zeigt die Adresse als Text, ohne Kartenausschnitt, Kartenlink und Anfahrt.": "تم حفظ الموقع دون تحديد موقع على الخريطة: تعرض صفحتك العنوان كنص، دون عرض جزء من الخريطة أو رابط الخريطة أو توجيهات الوصول.",
   "Ohne Post wird es in {n} Sekunden abgehakt, auch wenn Du die Seite verlässt.": "بدون تعليق، سيتم إغلاق الصفحة في غضون {n} ثانية، حتى لو غادرت الصفحة.",
   "Ohne Post wird es in {n} Sekunden abgehakt.": "بدون بريد، سيتم إنهاء الأمر في {n} ثانية.",
@@ -2321,6 +2322,5 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "\"{title}\" يختفي من نافذة العرض ومن أجهزة جميع من قاموا بحفظه.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "يختفي «{want}» من القائمة ويُعتبر ملغىً.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "يختفي «{want}» من القائمة. ويظل في التقويم مُعلَّمًا على أنه تم إنجازه.",
-  "• Liste": "• قائمة",
-  "Ohne Namen bleibt der bisherige gespeichert.": "بدون اسم يبقى الاسم السابق محفوظًا."
+  "• Liste": "• قائمة"
 }

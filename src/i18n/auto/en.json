@@ -1119,6 +1119,7 @@
   "Ohne Bezug": "Not applicable",
   "Ohne Foto steht das Logo des Schaufensters auf der Karte.": "The showcase logo appears on the card without a photo.",
   "Ohne Karte gespeichert: Deine Seite zeigt den Ort als Text, ohne Karte und Anfahrt.": "Saved without a card: Your page displays the location as text, without a card or directions.",
+  "Ohne Namen bleibt der bisherige gespeichert.": "Without a name, the previous one stays saved.",
   "Ohne Post wird es in {n} Sekunden abgehakt, auch wenn Du die Seite verlässt.": "If there’s no post, it’ll be marked as completed in {n} seconds, even if you leave the page.",
   "Ohne Post wird es in {n} Sekunden abgehakt.": "Without a post, it’ll be over in {n} seconds.",
   "Okay": "OK",
@@ -1726,6 +1727,5 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "\"{title}\" disappears from the showcase and from everyone who has saved it.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "\"{want}\" disappears from the list and is marked as cancelled.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "\"{want}\" disappears from the list. It remains marked as completed in the calendar.",
-  "• Liste": "• List",
-  "Ohne Namen bleibt der bisherige gespeichert.": "Without a name, the previous one stays saved."
+  "• Liste": "• List"
 }
