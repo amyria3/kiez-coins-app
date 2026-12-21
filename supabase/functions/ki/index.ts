@@ -7,7 +7,8 @@
 // Alle Werkzeuge arbeiten mit dem Token der Person, die Regeln der Datenbank (RLS) gelten wie in der App.
 // Weiterposten ruft die Edge Function `weiterposten` mit demselben Token auf, wie die App.
 //
-// Umfang (Maria Arkadieff, 2026-12-12): alles, was die App beim Posten kann, außer Coins. Werkzeuge in mcp.ts, Prüfung
+// Umfang (Maria Arkadieff, 2026-12-12): alles, was die App beim Posten kann, außer Coins; seit 21.12.2026 auch Aufgaben,
+// Termine und Stapel aus Routine und Termine im Schaufenster. Werkzeuge in mcp.ts, Prüfung
 // der Eingaben ebenfalls in mcp.ts. Plan: Documentation, kiez-coins/offen/2026-11-29_offen_ki-schnittstelle.md.
 //
 // Deploy ohne JWT-Prüfung, denn der erste Aufruf kommt ohne Token und braucht den 401 mit Verweis; die Function
@@ -19,18 +20,30 @@ import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import { prepareImage } from './bild.ts';
 import {
   authenticateHeader,
+  capitalizeFirst,
   coordsFromNominatim,
+  eventWhen,
+  EVENTS_MAX,
+  germanDay,
+  given,
   handleRpc,
+  isAppointment,
+  isoWeekdayOf,
   isErr,
   parseChallengeInput,
   parseAfterInput,
   parseCrosspostInput,
   parseEditInput,
+  parseEventInput,
+  parseId,
   parseListCount,
   parsePostId,
   parsePostInput,
   parsePublishInput,
   parseRiddleInput,
+  parseStackName,
+  parseTodoEnd,
+  parseTodoInput,
   parseUncrosspostInput,
   PAGES_PER_POST,
   postAudience,
@@ -40,13 +53,22 @@ import {
   privatePhotos,
   protectedResource,
   riddleStats,
+  shiftDay,
   splitParts,
+  TODO_ENDS,
+  todoKindOf,
+  todoWhen,
   toolText,
+  zoneDate,
+  zonedToUtc,
   type Audience,
+  type EventRecord,
   type ImageInput,
   type Look,
   type Platform,
+  type StackChoice,
   type StickerSpec,
+  type TodoRecord,
   type ToolHandler,
 } from './mcp.ts';
 import { newPhotoPath } from './bildkopf.ts';
@@ -236,6 +258,94 @@ async function insertRow(ctx: Ctx, row: Record<string, unknown>): Promise<string
   return (data as { id: string }).id;
 }
 
+// ---------------------------------------------------------------------------
+// Routine und Schaufenster-Termine (Maria Arkadieff, 21.12.2026). Wie src/data/reminders.ts, stacks.ts und showcase.ts.
+// ---------------------------------------------------------------------------
+
+const TODO_COLUMNS = 'id, want, description, per_week, preferred_day, weekdays, on_date, at_time, until_time, required, place, phone, link, stack_id, created_at';
+type TodoDbRow = TodoRecord & { id: string; created_at: string };
+
+/** Routine wie useRoutineAvailable: Feature `routine` */
+async function routineOn(ctx: Ctx) {
+  if (!(await featureOn(ctx, 'routine'))) fail('Routine ist für Dich gerade nicht freigeschaltet.');
+}
+
+/** Offene eigene Aufgabe (RLS: nur eigene) */
+async function loadTodo(ctx: Ctx, id: string): Promise<TodoDbRow> {
+  const { data, error } = await ctx.db.from('reminders').select(TODO_COLUMNS).eq('id', id).is('archived_at', null).maybeSingle();
+  if (error) fail(error.message);
+  if (!data) fail('Diese Aufgabe gibt es nicht unter Deinen offenen Aufgaben (list_todos).');
+  return data as unknown as TodoDbRow;
+}
+
+/** Stapel auflösen: vorhandenen prüfen oder neuen anlegen (wie stackIdOf). `created`: zum Aufräumen, wenn danach etwas scheitert. */
+async function resolveStack(ctx: Ctx, stack: StackChoice): Promise<{ stackId: string | null | undefined; name?: string; created?: string }> {
+  if (stack === undefined || stack === null) return { stackId: stack };
+  if ('id' in stack) {
+    const { data } = await ctx.db.from('reminder_stacks').select('id, name').eq('id', stack.id).maybeSingle();
+    if (!data) fail('Diesen Stapel gibt es nicht unter Deinen Stapeln (list_todos).');
+    return { stackId: stack.id, name: (data as { name: string }).name };
+  }
+  const { data, error } = await ctx.db.from('reminder_stacks').insert({ name: stack.name }).select('id').single();
+  if (error) fail(error.message);
+  const id = (data as { id: string }).id;
+  return { stackId: id, name: stack.name, created: id };
+}
+
+/** Schaufenster, in denen die Person gerade posten darf (Recht und Schalter wie in der App) */
+async function postableShowcases(ctx: Ctx) {
+  const { data: members, error } = await ctx.db.from('group_members').select('group_id').eq('user_id', ctx.userId);
+  if (error) fail(error.message);
+  const ids = ((members ?? []) as { group_id: string }[]).map((m) => m.group_id);
+  if (!ids.length) return [];
+  const { data: showcases } = await ctx.db.from('showcases').select('id, name, group_id, visibility').in('group_id', ids);
+  const own = await Promise.all(
+    ((showcases ?? []) as { id: string; name: string; group_id: string; visibility: string }[]).map(async (s) => {
+      const { data } = await ctx.db.rpc('can_post_showcase', { p_showcase: s.id });
+      return data === true && (await showcasePostingOn(ctx, s.group_id)) ? s : null;
+    }),
+  );
+  return own.filter((x): x is NonNullable<typeof x> => !!x);
+}
+
+/** Ein Schaufenster, in dem die Person Termine anlegen und ändern darf (RLS: can_post_showcase / may_post_showcase) */
+async function showcaseForEvents(ctx: Ctx, showcaseId: string) {
+  const { data: allowed } = await ctx.db.rpc('can_post_showcase', { p_showcase: showcaseId });
+  if (allowed !== true) fail('In diesem Schaufenster darfst Du keine Termine anlegen oder ändern (list_audiences).');
+  const { data } = await ctx.db.from('showcases').select('id, name, group_id, visibility').eq('id', showcaseId).maybeSingle();
+  const s = data as { id: string; name: string; group_id: string; visibility: string } | null;
+  if (!s) return fail('Dieses Schaufenster gibt es nicht.');
+  if (!(await showcasePostingOn(ctx, s.group_id))) fail('Posten ist in diesem Schaufenster gerade ausgeschaltet.');
+  return s;
+}
+
+const EVENT_COLUMNS = 'id, showcase_id, title, body, location, starts_at, ends_at, cancelled_at, image_path';
+type EventDbRow = EventRecord & { id: string; showcase_id: string; cancelled_at: string | null; image_path: string | null };
+
+async function loadEventRow(ctx: Ctx, id: string): Promise<EventDbRow> {
+  const { data, error } = await ctx.db.from('showcase_events').select(EVENT_COLUMNS).eq('id', id).maybeSingle();
+  if (error) fail(error.message);
+  if (!data) fail('Diesen Termin gibt es nicht (list_events).');
+  return data as unknown as EventDbRow;
+}
+
+const showcaseLink = (id: string) => `https://app.kiezcoins.de/schaufenster/${id}`;
+
+/** Termin weiterposten wie crosspostEvent in der App; exklusive Schaufenster nur nach Telegram (prüft `weiterposten`) */
+async function crosspostEvent(ctx: Ctx, eventId: string, platforms: Platform[], look: Look | undefined, intro: string) {
+  if (!(await featureOn(ctx, 'weiterposten'))) return toolText(`${intro}. Weiterposten ist für Dich gerade nicht freigeschaltet.`, { id: eventId }, true);
+  const { status, answer } = await callCrosspost(ctx.authorization, { action: 'post_event', eventId, platforms, ...(look ? { look } : {}) });
+  const results = answer.results as Record<string, { url?: string; error?: string }> | undefined;
+  if (!results) {
+    const why = answer.error === 'not_shareable' ? 'Das Schaufenster ist nicht öffentlich online' : (answer.error ?? status);
+    return toolText(`${intro}, Weiterposten ging nicht: ${why}.`, { id: eventId, crosspost: answer }, true);
+  }
+  const lines = Object.entries(results).map(([p, r]) =>
+    r.url ? `${p}: ${r.url}` : `${p}: ${r.error === 'exclusive' ? 'aus exklusiven Schaufenstern nur Telegram' : `Fehler ${r.error}`}`,
+  );
+  return toolText(`${intro}.\nWeiterposten:\n${lines.join('\n')}`, { id: eventId, crosspost: results });
+}
+
 function tools(ctx: Ctx): Record<string, ToolHandler> {
   const { db, userId, authorization } = ctx;
   return {
@@ -252,20 +362,13 @@ function tools(ctx: Ctx): Record<string, ToolHandler> {
       const { data: members, error } = await db.from('group_members').select('group_id').eq('user_id', userId);
       if (error) fail(error.message);
       const ids = ((members ?? []) as { group_id: string }[]).map((m) => m.group_id);
-      const [{ data: groups }, { data: showcases }] = await Promise.all([
+      const [{ data: groups }, s] = await Promise.all([
         ids.length ? db.from('groups').select('id, name').in('id', ids) : Promise.resolve({ data: [] }),
-        ids.length ? db.from('showcases').select('id, name, group_id, visibility').in('group_id', ids) : Promise.resolve({ data: [] }),
+        postableShowcases(ctx),
       ]);
-      const own = await Promise.all(
-        ((showcases ?? []) as { id: string; name: string; group_id: string; visibility: string }[]).map(async (s) => {
-          const { data } = await db.rpc('can_post_showcase', { p_showcase: s.id });
-          return data === true && (await showcasePostingOn(ctx, s.group_id)) ? s : null;
-        }),
-      );
-      const keys = ['raetsel', 'sticker', 'schaufenster', 'weiterposten', 'weiterposten_rahmen', 'weiterposten_ohne_logo'];
+      const keys = ['raetsel', 'sticker', 'schaufenster', 'routine', 'weiterposten', 'weiterposten_rahmen', 'weiterposten_ohne_logo'];
       const features = Object.fromEntries(await Promise.all(keys.map(async (k) => [k, await featureOn(ctx, k)] as const)));
       const g = (groups ?? []) as { id: string; name: string }[];
-      const s = own.filter((x): x is NonNullable<typeof x> => !!x);
       const lines = [
         'Immer: ueberall, kiez, privat.',
         g.length ? `Gruppen:\n${g.map((x) => `${x.id} · ${x.name}`).join('\n')}` : 'Keine Gruppen.',
@@ -713,6 +816,298 @@ function tools(ctx: Ctx): Record<string, ToolHandler> {
         extra = ` Weiterposts: ${Object.entries(results).map(([p, r]) => `${p} ${r.deleted ? 'gelöscht' : `Fehler ${r.error}`}`).join(', ')}.`;
       }
       return toolText(`Post gelöscht. Wiederherstellen geht in KiezCoins.${extra}`, { id });
+    },
+
+    list_todos: async () => {
+      await routineOn(ctx);
+      const today = zoneDate(new Date());
+      const dayFrom = zonedToUtc(today, '00:00').toISOString();
+      const weekFrom = zonedToUtc(shiftDay(today, 1 - isoWeekdayOf(today)), '00:00').toISOString();
+      const [{ data, error }, { data: stackRows }] = await Promise.all([
+        db.from('reminders').select(TODO_COLUMNS).is('archived_at', null).order('created_at'),
+        db.from('reminder_stacks').select('id, name').order('created_at'),
+      ]);
+      if (error) fail(error.message);
+      // Wie loadReminders: Einmalige von gestern fallen heraus, Aufgaben ohne Datum, sobald sie an einem früheren Tag erledigt wurden
+      const dated = ((data ?? []) as unknown as TodoDbRow[]).filter((r) => !r.on_date || r.on_date >= today);
+      const undated = dated.filter((r) => todoKindOf(r) === 'ohne_datum').map((r) => r.id);
+      const { data: before } = undated.length
+        ? await db.from('reminder_done').select('reminder_id').in('reminder_id', undated).lt('done_at', dayFrom)
+        : { data: [] };
+      const finished = new Set(((before ?? []) as { reminder_id: string }[]).map((d) => d.reminder_id));
+      const rows = dated.filter((r) => !finished.has(r.id));
+      const { data: done } = rows.length
+        ? await db.from('reminder_done').select('reminder_id, done_at').in('reminder_id', rows.map((r) => r.id)).gte('done_at', weekFrom)
+        : { data: [] };
+      const doneRows = (done ?? []) as { reminder_id: string; done_at: string }[];
+      const stacks = (stackRows ?? []) as { id: string; name: string }[];
+      const todos = rows.map((r) => {
+        const mine = doneRows.filter((d) => d.reminder_id === r.id);
+        return {
+          id: r.id,
+          was: r.want,
+          art: todoKindOf(r),
+          termin: isAppointment(r),
+          wann: todoWhen(r),
+          ...(r.description ? { beschreibung: r.description } : {}),
+          ...(r.place ? { ort: r.place } : {}),
+          ...(r.phone ? { telefon: r.phone } : {}),
+          ...(r.link ? { link: r.link } : {}),
+          stapel_id: r.stack_id,
+          heute_erledigt: mine.some((d) => d.done_at >= dayFrom),
+          diese_woche_erledigt: mine.length,
+        };
+      });
+      if (!todos.length && !stacks.length) return toolText('Keine offenen Aufgaben oder Termine.', { aufgaben: [], stapel: [] });
+      const line = (t: (typeof todos)[number]) =>
+        `${t.id} · ${t.termin ? capitalizeFirst(t.was) : `Ich will ${t.was}`} · ${t.wann}${t.heute_erledigt ? ' · heute erledigt' : ''}`;
+      const loose = todos.filter((t) => !t.stapel_id || !stacks.some((s) => s.id === t.stapel_id));
+      const parts = [
+        loose.length ? loose.map(line).join('\n') : 'Keine Aufgaben außerhalb von Stapeln.',
+        ...stacks.map((s) => {
+          const on = todos.filter((t) => t.stapel_id === s.id);
+          return `Stapel ${s.name} (${s.id}):\n${on.length ? on.map(line).join('\n') : '(leer)'}`;
+        }),
+      ];
+      return toolText(`${parts.join('\n\n')}\n\nZeiten in Berliner Zeit.`, { aufgaben: todos, stapel: stacks });
+    },
+
+    create_todo: async (args) => {
+      await routineOn(ctx);
+      const input = parseTodoInput(args, null);
+      if (isErr(input)) return toolText(input.error, undefined, true);
+      const stack = await resolveStack(ctx, input.stack);
+      const { data, error } = await db
+        .from('reminders')
+        .insert({ ...input.row, ...(stack.stackId ? { stack_id: stack.stackId } : {}) })
+        .select('id')
+        .single();
+      if (error) {
+        if (stack.created) await db.from('reminder_stacks').delete().eq('id', stack.created);
+        fail(error.message);
+      }
+      const id = (data as { id: string }).id;
+      const name = isAppointment(input.row) ? capitalizeFirst(input.row.want) : `Ich will ${input.row.want}`;
+      return toolText(`Angelegt: „${name}“, ${todoWhen(input.row)}${stack.name ? `, auf Stapel ${stack.name}` : ''}. Steht in KiezCoins unter Routine.`, {
+        id,
+        wann: todoWhen(input.row),
+        stapel_id: stack.stackId ?? null,
+      });
+    },
+
+    edit_todo: async (args) => {
+      await routineOn(ctx);
+      const id = parseId(args.aufgabe_id, 'der Aufgabe (list_todos)');
+      if (isErr(id)) return toolText(id.error, undefined, true);
+      const old = await loadTodo(ctx, id);
+      const input = parseTodoInput(args, old);
+      if (isErr(input)) return toolText(input.error, undefined, true);
+      const stack = await resolveStack(ctx, input.stack);
+      const { error } = await db
+        .from('reminders')
+        .update({ ...input.row, ...(stack.stackId !== undefined ? { stack_id: stack.stackId } : {}) })
+        .eq('id', id);
+      if (error) {
+        if (stack.created) await db.from('reminder_stacks').delete().eq('id', stack.created);
+        fail(error.message);
+      }
+      const where = stack.stackId === null && old.stack_id ? ', vom Stapel genommen' : stack.name ? `, auf Stapel ${stack.name}` : '';
+      return toolText(`Geändert: „${input.row.want}“, ${todoWhen(input.row)}${where}.`, { id, wann: todoWhen(input.row) });
+    },
+
+    check_todo: async (args) => {
+      await routineOn(ctx);
+      const id = parseId(args.aufgabe_id, 'der Aufgabe (list_todos)');
+      if (isErr(id)) return toolText(id.error, undefined, true);
+      const todo = await loadTodo(ctx, id);
+      const today = zoneDate(new Date());
+      const { data, error } = await db
+        .from('reminder_done')
+        .select('id')
+        .eq('reminder_id', id)
+        .gte('done_at', zonedToUtc(today, '00:00').toISOString())
+        .order('done_at', { ascending: false });
+      if (error) fail(error.message);
+      const doneToday = (data ?? []) as { id: string }[];
+      if (args.rueckgaengig === true) {
+        // Wie undoReminderDone: die jüngste Erledigung von heute
+        if (!doneToday.length) return toolText('Heute ist hier nichts abgehakt.', { id });
+        const { error: e2 } = await db.from('reminder_done').delete().eq('id', doneToday[0].id);
+        if (e2) fail(e2.message);
+        return toolText(`Haken von heute zurückgenommen: „${todo.want}“.`, { id });
+      }
+      if (doneToday.length) return toolText(`„${todo.want}“ ist heute schon abgehakt.`, { id });
+      if (todo.on_date && todo.on_date > today) {
+        return toolText(`„${todo.want}“ ist erst am ${germanDay(todo.on_date)} dran. Abhaken geht an ihrem Tag.`, { id }, true);
+      }
+      const { error: e3 } = await db.from('reminder_done').insert({ reminder_id: id });
+      if (e3) fail(e3.message);
+      return toolText(`Abgehakt: „${todo.want}“.`, { id });
+    },
+
+    delete_todo: async (args) => {
+      await routineOn(ctx);
+      const input = parseTodoEnd(args);
+      if (isErr(input)) return toolText(input.error, undefined, true);
+      const todo = await loadTodo(ctx, input.id);
+      const how = TODO_ENDS[input.how];
+      if (how === null) {
+        // Wie eraseReminder: mit Erledigungen und Aussetzern (on delete cascade), nicht rückgängig
+        const { error } = await db.from('reminders').delete().eq('id', input.id);
+        if (error) fail(error.message);
+        return toolText(`„${todo.want}“ ist endgültig gelöscht, auch aus Kalender und Statistik.`, { id: input.id });
+      }
+      const { error } = await db.from('reminders').update({ archived_at: new Date().toISOString(), ended_as: how }).eq('id', input.id);
+      if (error) fail(error.message);
+      const appointment = isAppointment(todo);
+      const said =
+        how === 'deleted'
+          ? 'gelöscht. Was erledigt war, bleibt im Kalender'
+          : how === 'given_up'
+            ? 'aufgegeben. Zurückholen geht in KiezCoins im Papierkorb von Routine'
+            : `${appointment ? 'abgesagt' : 'abgebrochen'}. Zurückholen geht in KiezCoins im Papierkorb von Routine`;
+      return toolText(`„${todo.want}“ ist ${said}.`, { id: input.id, wie: input.how });
+    },
+
+    create_stack: async (args) => {
+      await routineOn(ctx);
+      const name = parseStackName(args.name);
+      if (isErr(name)) return toolText(name.error, undefined, true);
+      const { data, error } = await db.from('reminder_stacks').insert({ name }).select('id').single();
+      if (error) fail(error.message);
+      const id = (data as { id: string }).id;
+      return toolText(`Stapel ${name} ist angelegt (${id}).`, { id, name });
+    },
+
+    rename_stack: async (args) => {
+      await routineOn(ctx);
+      const id = parseId(args.stapel_id, 'des Stapels (list_todos)');
+      if (isErr(id)) return toolText(id.error, undefined, true);
+      const name = parseStackName(args.name);
+      if (isErr(name)) return toolText(name.error, undefined, true);
+      const { data, error } = await db.from('reminder_stacks').update({ name }).eq('id', id).select('id');
+      if (error) fail(error.message);
+      if (!data?.length) return toolText('Diesen Stapel gibt es nicht unter Deinen Stapeln (list_todos).', undefined, true);
+      return toolText(`Der Stapel heißt jetzt ${name}.`, { id, name });
+    },
+
+    delete_stack: async (args) => {
+      await routineOn(ctx);
+      const id = parseId(args.stapel_id, 'des Stapels (list_todos)');
+      if (isErr(id)) return toolText(id.error, undefined, true);
+      // Seine Aufgaben bleiben als einzelne Karten (on delete set null)
+      const { data, error } = await db.from('reminder_stacks').delete().eq('id', id).select('name');
+      if (error) fail(error.message);
+      if (!data?.length) return toolText('Diesen Stapel gibt es nicht unter Deinen Stapeln (list_todos).', undefined, true);
+      return toolText(`Stapel ${(data[0] as { name: string }).name} ist gelöscht. Seine Aufgaben bleiben als einzelne Karten.`, { id });
+    },
+
+    list_events: async (args) => {
+      let showcases: { id: string; name: string }[];
+      if (given(args.schaufenster_id)) {
+        const id = parseId(args.schaufenster_id, 'des Schaufensters (list_audiences)');
+        if (isErr(id)) return toolText(id.error, undefined, true);
+        const { data } = await db.from('showcases').select('id, name').eq('id', id).maybeSingle();
+        if (!data) return toolText('Dieses Schaufenster gibt es nicht, oder Du siehst es nicht.', undefined, true);
+        showcases = [data as { id: string; name: string }];
+      } else showcases = await postableShowcases(ctx);
+      if (!showcases.length) return toolText('Kein Schaufenster, in dem Du posten darfst.', { termine: [] });
+      const past = args.vergangene === true;
+      let query = db.from('showcase_events').select(EVENT_COLUMNS).in('showcase_id', showcases.map((s) => s.id));
+      if (!past) query = query.gte('starts_at', zonedToUtc(zoneDate(new Date()), '00:00').toISOString());
+      const { data, error } = await query.order('starts_at', { ascending: !past }).limit(EVENTS_MAX);
+      if (error) fail(error.message);
+      const names = new Map(showcases.map((s) => [s.id, s.name]));
+      const events = ((data ?? []) as unknown as EventDbRow[]).map((e) => ({
+        id: e.id,
+        schaufenster: names.get(e.showcase_id) ?? '',
+        schaufenster_id: e.showcase_id,
+        titel: e.title,
+        wann: eventWhen(e),
+        beginn: e.starts_at,
+        ende: e.ends_at,
+        ...(e.location ? { ort: e.location } : {}),
+        ...(e.body ? { text: e.body } : {}),
+        bild: !!e.image_path,
+        abgesagt: !!e.cancelled_at,
+      }));
+      if (!events.length) return toolText(past ? 'Keine Termine.' : 'Keine Termine ab heute.', { termine: [] });
+      const lines = events.map((e) => `${e.id} · ${e.schaufenster} · ${e.wann} · ${e.titel}${e.ort ? ` · ${e.ort}` : ''}${e.abgesagt ? ' · abgesagt' : ''}`);
+      return toolText(`${lines.join('\n')}\n\nZeiten in Berliner Zeit.`, { termine: events });
+    },
+
+    create_event: async (args) => {
+      const showcaseId = parseId(args.schaufenster_id, 'des Schaufensters (list_audiences)');
+      if (isErr(showcaseId)) return toolText(showcaseId.error, undefined, true);
+      const input = parseEventInput(args, null);
+      if (isErr(input)) return toolText(input.error, undefined, true);
+      const showcase = await showcaseForEvents(ctx, showcaseId);
+      const uploaded: string[] = [];
+      try {
+        // Terminbilder liegen privat, wenn das Schaufenster nicht „Demokratisch“ ist (isPrivateShowcasePhoto)
+        const imagePath = input.image ? await uploadImage(ctx, input.image, showcase.visibility !== 'public', uploaded) : null;
+        const { data, error } = await db
+          .from('showcase_events')
+          .insert({ showcase_id: showcaseId, ...input.fields, image_path: imagePath })
+          .select('id')
+          .single();
+        if (error) fail(error.message);
+        uploaded.length = 0;
+        const id = (data as { id: string }).id;
+        const intro = `Termin „${input.fields.title}“ am ${eventWhen(input.fields)} steht im Schaufenster ${showcase.name}: ${showcaseLink(showcaseId)}`;
+        if (!input.platforms.length) return toolText(intro, { id, link: showcaseLink(showcaseId) });
+        return crosspostEvent(ctx, id, input.platforms, input.look, intro);
+      } catch (e) {
+        await removeImages(ctx, uploaded);
+        throw e;
+      }
+    },
+
+    edit_event: async (args) => {
+      const id = parseId(args.termin_id, 'des Termins (list_events)');
+      if (isErr(id)) return toolText(id.error, undefined, true);
+      const old = await loadEventRow(ctx, id);
+      const input = parseEventInput(args, old);
+      if (isErr(input)) return toolText(input.error, undefined, true);
+      const showcase = await showcaseForEvents(ctx, old.showcase_id);
+      const uploaded: string[] = [];
+      try {
+        const imagePath = input.image ? await uploadImage(ctx, input.image, showcase.visibility !== 'public', uploaded) : undefined;
+        const { data, error } = await db
+          .from('showcase_events')
+          .update({ ...input.fields, ...(imagePath ? { image_path: imagePath } : {}) })
+          .eq('id', id)
+          .select('id');
+        if (error) fail(error.message);
+        if (!data?.length) fail('Den Termin darfst Du nicht ändern.');
+        uploaded.length = 0;
+        return toolText(`Termin „${input.fields.title}“ ist geändert: ${eventWhen(input.fields)}.`, { id, link: showcaseLink(old.showcase_id) });
+      } catch (e) {
+        await removeImages(ctx, uploaded);
+        throw e;
+      }
+    },
+
+    cancel_event: async (args) => {
+      const id = parseId(args.termin_id, 'des Termins (list_events)');
+      if (isErr(id)) return toolText(id.error, undefined, true);
+      const event = await loadEventRow(ctx, id);
+      await showcaseForEvents(ctx, event.showcase_id);
+      if (event.cancelled_at) return toolText(`„${event.title}“ ist schon abgesagt.`, { id });
+      const { error } = await db.from('showcase_events').update({ cancelled_at: new Date().toISOString() }).eq('id', id);
+      if (error) fail(error.message);
+      return toolText(`„${event.title}“ am ${eventWhen(event)} ist abgesagt.`, { id });
+    },
+
+    delete_event: async (args) => {
+      const id = parseId(args.termin_id, 'des Termins (list_events)');
+      if (isErr(id)) return toolText(id.error, undefined, true);
+      const event = await loadEventRow(ctx, id);
+      await showcaseForEvents(ctx, event.showcase_id);
+      const { data, error } = await db.from('showcase_events').delete().eq('id', id).select('id');
+      if (error) fail(error.message);
+      if (!data?.length) fail('Den Termin darfst Du nicht löschen.');
+      return toolText(`„${event.title}“ ist gelöscht.`, { id });
     },
   };
 }

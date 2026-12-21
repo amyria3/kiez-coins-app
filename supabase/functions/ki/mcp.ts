@@ -56,7 +56,7 @@ const clip = (s: string, max: number) => (s.length > max ? s.slice(0, max - 1).t
 const num = (v: unknown, fallback: number) => (typeof v === 'number' && Number.isFinite(v) ? v : fallback);
 const round = (v: number, digits = 3) => Math.round(v * 10 ** digits) / 10 ** digits;
 const obj = (v: unknown): Record<string, unknown> => (v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
-const given = (v: unknown) => v !== undefined && v !== null && v !== '';
+export const given = (v: unknown) => v !== undefined && v !== null && v !== '';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const isUuid = (v: string) => UUID.test(v);
@@ -770,6 +770,381 @@ export function coordsFromNominatim(answer: unknown): { lat: number; lng: number
   return { lat: Math.round(lat * 1000) / 1000, lng: Math.round(lng * 1000) / 1000 };
 }
 
+// ---------------------------------------------------------------------------
+// Routine und Schaufenster: Aufgaben, Termine, Stapel (Maria Arkadieff, 21.12.2026: „Termine und To-dos in die
+// Schnittstelle“). Gleiche Grenzen und Regeln wie ReminderForm, stacks.ts und schaufenster/[id]/termin.tsx.
+// ---------------------------------------------------------------------------
+
+/**
+ * Zeitzone für Tage und Uhrzeiten. Die App rechnet mit der Uhr des Geräts; der Server kennt sie nicht und nimmt Berlin,
+ * wie `weiterposten` und `kalender`.
+ */
+export const ZONE = 'Europe/Berlin';
+
+/** Grenzen wie die Datenbank (reminders, reminder_stacks, showcase_events) und die Formulare der App */
+export const TODO_WANT_MAX = 60;
+export const TODO_TEXT_MAX = 500;
+export const TODO_PLACE_MAX = 200;
+export const TODO_PHONE_MAX = 40;
+export const TODO_LINK_MAX = 500;
+export const STACK_NAME_MAX = 40;
+export const EVENT_TITLE_MAX = 80;
+export const EVENT_PLACE_MAX = 160;
+export const EVENT_TEXT_MAX = 1000;
+/** „bis“ ohne Uhrzeit: Die Frist endet mit dem Tag (END_OF_DAY in reminderDates.ts) */
+export const END_OF_DAY = '23:59';
+/** Höchstzahl Termine bei list_events */
+export const EVENTS_MAX = 50;
+
+const TIME_RE = /^([01]?\d|2[0-3]):([0-5]\d)$/;
+
+/** Uhrzeit wie im Formular: „9:00“, „09:00“, auch „9.00“ oder „9:00 Uhr“ → „09:00“. `null`: keine Uhrzeit. */
+export function parseTime(v: unknown): string | null {
+  const m = str(v).replace(/\s*uhr$/i, '').replace('.', ':').match(TIME_RE);
+  return m ? `${m[1].padStart(2, '0')}:${m[2]}` : null;
+}
+
+/** Tag „JJJJ-MM-TT“ eines Zeitpunkts in der Zeitzone */
+export const zoneDate = (at: Date, zone = ZONE) =>
+  new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(at);
+
+/** Uhrzeit „HH:MM“ eines Zeitpunkts in der Zeitzone */
+export const zoneTime = (at: Date, zone = ZONE) =>
+  new Intl.DateTimeFormat('en-GB', { timeZone: zone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(at);
+
+/** Tag „JJJJ-MM-TT“ plus n Tage */
+export function shiftDay(day: string, n: number): string {
+  const d = new Date(`${day}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+
+/** 1 = Montag … 7 = Sonntag */
+export function isoWeekdayOf(day: string): number {
+  const d = new Date(`${day}T12:00:00Z`).getUTCDay();
+  return d === 0 ? 7 : d;
+}
+
+/** Erster Buchstabe groß, wie capitalize in reminderDates.ts (Termine stehen ohne „Ich will“) */
+export const capitalizeFirst = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** „2026-12-24“ → „24.12.2026“ */
+export const germanDay = (day: string) => `${day.slice(8, 10)}.${day.slice(5, 7)}.${day.slice(0, 4)}`;
+
+/** Ortszeit (Tag und Uhrzeit) → Zeitpunkt. Der Versatz wird an der Stelle selbst gemessen, so stimmt die Sommerzeit. */
+export function zonedToUtc(day: string, time: string, zone = ZONE): Date {
+  const [y, m, d] = day.split('-').map(Number);
+  const [h, min] = time.split(':').map(Number);
+  const wall = Date.UTC(y, m - 1, d, h, min);
+  let guess = wall;
+  for (let i = 0; i < 2; i++) {
+    const at = new Date(guess);
+    const [sd, st] = [zoneDate(at, zone), zoneTime(at, zone)];
+    const shown = Date.UTC(Number(sd.slice(0, 4)), Number(sd.slice(5, 7)) - 1, Number(sd.slice(8, 10)), Number(st.slice(0, 2)), Number(st.slice(3, 5)));
+    guess += wall - shown;
+  }
+  return new Date(guess);
+}
+
+const DATE_DE = /^(\d{1,2})[.,/](\d{1,2})(?:[.,/](\d{4}|\d{2}))?\.?$/;
+
+/**
+ * Tag wie im Formular (parseDate): „24.12.“, „24.12.2026“, „24.12.26“, dazu „2026-12-24“, „heute“, „morgen“,
+ * „übermorgen“. Ohne Jahr der nächste solche Tag. Vergangene Tage gehen nicht, wie in der App.
+ */
+export function parseDay(v: unknown, now = new Date()): string | Err {
+  const raw = str(v);
+  const s = raw.toLowerCase();
+  if (!s) return { error: 'Das Datum fehlt.' };
+  const today = zoneDate(now);
+  if (s === 'heute') return today;
+  if (s === 'morgen') return shiftDay(today, 1);
+  if (s === 'übermorgen' || s === 'uebermorgen') return shiftDay(today, 2);
+  const valid = (y: number, mo: number, d: number) => {
+    const c = new Date(Date.UTC(y, mo - 1, d));
+    return c.getUTCFullYear() === y && c.getUTCMonth() === mo - 1 && c.getUTCDate() === d ? c.toISOString().slice(0, 10) : null;
+  };
+  let day: string | null = null;
+  const iso = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  const de = s.match(DATE_DE);
+  if (iso) day = valid(Number(iso[1]), Number(iso[2]), Number(iso[3]));
+  else if (de?.[3]) day = valid(de[3].length === 2 ? 2000 + Number(de[3]) : Number(de[3]), Number(de[2]), Number(de[1]));
+  else if (de) {
+    // Ohne Jahr: dieses Jahr, sonst ein späteres (29.02. bis zum nächsten Schaltjahr)
+    const year = Number(today.slice(0, 4));
+    for (let y = year; y <= year + 4 && !day; y++) {
+      const c = valid(y, Number(de[2]), Number(de[1]));
+      if (c && c >= today) day = c;
+    }
+  }
+  if (!day) return { error: `Das Datum verstehe ich nicht: „${raw}“. Bitte so: 24.12., 24.12.2026 oder 2026-12-24.` };
+  if (day < today) return { error: `Der ${germanDay(day)} ist schon vorbei.` };
+  return day;
+}
+
+const WEEKDAY_NAMES = ['mo', 'di', 'mi', 'do', 'fr', 'sa', 'so'];
+/** Wochentag als Zahl 1 = Montag … 7 = Sonntag, auch „Mo“ oder „Montag“. `null`: keiner. */
+export function parseWeekday(v: unknown): number | null {
+  const n = typeof v === 'number' ? v : /^\d$/.test(str(v)) ? Number(str(v)) : NaN;
+  if (Number.isInteger(n)) return n >= 1 && n <= 7 ? n : null;
+  const i = WEEKDAY_NAMES.indexOf(str(v).toLowerCase().slice(0, 2));
+  return i >= 0 ? i + 1 : null;
+}
+const DAY_SHORT = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+
+/** ID (UUID) einer Aufgabe, eines Stapels oder Termins */
+export function parseId(v: unknown, what: string): string | Err {
+  const id = str(v).toLowerCase();
+  return UUID.test(id) ? id : { error: `Die ID ${what} fehlt oder stimmt nicht.` };
+}
+
+/** Link wie normalizeLink in der App; nur Webseite, Mail und Telefon (safeUrl) */
+function parseLink(v: string): string | Err {
+  if (!v) return '';
+  const url = /^[a-z][a-z0-9+.-]*:/i.test(v) ? v : `https://${v}`;
+  if (!/^(https?:\/\/|mailto:|tel:)/i.test(url)) return { error: 'Der Link muss eine Webseite, eine Mail- oder Telefonadresse sein.' };
+  return url.length > TODO_LINK_MAX ? { error: `Der Link hat höchstens ${TODO_LINK_MAX} Zeichen.` } : url;
+}
+
+/** Arten wie die Reiter im Formular: Einmalig (mit Tag oder „Irgendwann“), x-mal pro Woche, feste Tage */
+export const TODO_KINDS = ['einmal', 'ohne_datum', 'pro_woche', 'feste_tage'] as const;
+export type TodoKind = (typeof TODO_KINDS)[number];
+
+/** Spalten einer Zeile in `reminders`, wie createReminder und replaceReminder sie schreiben */
+export type TodoRow = {
+  want: string;
+  description: string | null;
+  per_week: number | null;
+  preferred_day: number | null;
+  weekdays: number[] | null;
+  on_date: string | null;
+  at_time: string | null;
+  until_time: string | null;
+  required: boolean;
+  place: string | null;
+  phone: string | null;
+  link: string | null;
+};
+export type TodoRecord = TodoRow & { stack_id: string | null };
+/** Stapel: `undefined` bleibt, `null` nimmt die Aufgabe herunter, sonst ein vorhandener oder ein neuer */
+export type StackChoice = { id: string } | { name: string } | null | undefined;
+export type TodoInput = { row: TodoRow; stack: StackChoice };
+
+export const todoKindOf = (r: Pick<TodoRow, 'per_week' | 'weekdays' | 'on_date'>): TodoKind =>
+  r.on_date ? 'einmal' : r.per_week ? 'pro_woche' : r.weekdays?.length ? 'feste_tage' : 'ohne_datum';
+
+/** Termin heißt in der App: einmalig mit „um“, ohne „bis“ (kindOf in reminderDates.ts) */
+export const isAppointment = (r: Pick<TodoRow, 'on_date' | 'at_time' | 'until_time'>) => !!r.on_date && !!r.at_time && !r.until_time;
+
+/** Name eines Stapels: 1 bis 40 Zeichen */
+export function parseStackName(v: unknown): string | Err {
+  const name = str(v);
+  if (!name) return { error: 'Der Stapel braucht einen Namen.' };
+  return name.length > STACK_NAME_MAX ? { error: `Der Name eines Stapels hat höchstens ${STACK_NAME_MAX} Zeichen.` } : name;
+}
+
+/**
+ * Prüft create_todo und edit_todo wie das Formular „Neue Erinnerung“. Beim Ändern (`existing`) bleibt, was fehlt; wechselt
+ * die Art, gelten nur noch die Zeitfelder der neuen Art (wie replaceReminder, Constraint `reminders_art`).
+ */
+export function parseTodoInput(args: Record<string, unknown>, existing: TodoRecord | null, now = new Date()): TodoInput | Err {
+  // Ohne art: aus datum, tage oder mal erkannt, sonst wie bisher bzw. ohne Datum
+  const hinted: TodoKind | null = given(args.datum) ? 'einmal' : given(args.tage) ? 'feste_tage' : given(args.mal) ? 'pro_woche' : null;
+  const kind = (str(args.art) || hinted || (existing ? todoKindOf(existing) : 'ohne_datum')) as TodoKind;
+  if (!TODO_KINDS.includes(kind)) return { error: `art ist ${TODO_KINDS.join(', ')}.` };
+  const same = !!existing && todoKindOf(existing) === kind;
+
+  // Felder, die nicht zur Art passen, lieber melden als still verwerfen
+  const foreign: Record<TodoKind, string[]> = {
+    einmal: ['mal', 'lieblingstag', 'tage'],
+    ohne_datum: ['datum', 'um', 'bis', 'pflicht', 'mal', 'lieblingstag', 'tage'],
+    pro_woche: ['datum', 'um', 'bis', 'pflicht', 'tage'],
+    feste_tage: ['datum', 'pflicht', 'mal', 'lieblingstag'],
+  };
+  const wrong = foreign[kind].filter((k) => given(args[k]));
+  if (wrong.length) return { error: `${wrong.join(', ')} ${wrong.length === 1 ? 'passt' : 'passen'} nicht zu art "${kind}".` };
+
+  const want = (args.was !== undefined ? str(args.was) : existing?.want ?? '').replace(/^ich will\s+/i, '').trim();
+  if (!want) return { error: 'Schreib in was, was ansteht, z. B. „joggen gehen“.' };
+  if (want.length > TODO_WANT_MAX) return { error: `was hat höchstens ${TODO_WANT_MAX} Zeichen.` };
+  const text = (key: string, old: string | null | undefined, max: number, label: string): string | null | Err => {
+    const v = args[key] !== undefined ? str(args[key]) : (old ?? '');
+    return v.length > max ? { error: `${label} hat höchstens ${max} Zeichen.` } : v || null;
+  };
+  const description = text('beschreibung', existing?.description, TODO_TEXT_MAX, 'beschreibung');
+  if (isErr(description)) return description;
+  const place = text('ort', existing?.place, TODO_PLACE_MAX, 'ort');
+  if (isErr(place)) return place;
+  const phone = text('telefon', existing?.phone, TODO_PHONE_MAX, 'telefon');
+  if (isErr(phone)) return phone;
+  const link = parseLink(args.link !== undefined ? str(args.link) : (existing?.link ?? ''));
+  if (isErr(link)) return link;
+
+  // Uhrzeiten: angegeben, sonst bei gleicher Art die alten
+  const timeOf = (key: 'um' | 'bis', old: string | null | undefined): string | null | Err => {
+    const v = args[key] !== undefined ? args[key] : same ? old?.slice(0, 5) : undefined;
+    if (!given(v)) return null;
+    return parseTime(v) ?? { error: `${key} ist eine Uhrzeit, z. B. ${key === 'um' ? '9:00' : '18:00'}.` };
+  };
+  const at = timeOf('um', existing?.at_time);
+  if (isErr(at)) return at;
+  const until = timeOf('bis', existing?.until_time);
+  if (isErr(until)) return until;
+
+  const row: TodoRow = {
+    want,
+    description,
+    per_week: null,
+    preferred_day: null,
+    weekdays: null,
+    on_date: null,
+    at_time: null,
+    until_time: null,
+    required: true,
+    place,
+    phone,
+    link: link || null,
+  };
+  if (kind === 'einmal') {
+    let day: string;
+    if (given(args.datum)) {
+      const d = parseDay(args.datum, now);
+      if (isErr(d)) return d;
+      day = d;
+    } else if (same && existing?.on_date) day = existing.on_date;
+    else return { error: 'Für art "einmal" fehlt datum, z. B. 24.12. oder morgen.' };
+    row.on_date = day;
+    row.at_time = at;
+    row.until_time = until;
+    row.required = args.pflicht !== undefined ? args.pflicht !== false : same ? existing!.required !== false : true;
+  } else if (kind === 'pro_woche') {
+    const times = args.mal !== undefined ? Number(args.mal) : same ? existing!.per_week : 1;
+    if (!Number.isInteger(times) || times! < 1 || times! > 7) return { error: 'mal ist eine Zahl von 1 bis 7.' };
+    row.per_week = times;
+    const fav = args.lieblingstag !== undefined ? args.lieblingstag : same ? existing!.preferred_day : null;
+    if (given(fav)) {
+      const d = parseWeekday(fav);
+      if (!d) return { error: 'lieblingstag ist ein Wochentag, 1 = Montag bis 7 = Sonntag.' };
+      row.preferred_day = d;
+    }
+  } else if (kind === 'feste_tage') {
+    const raw = args.tage !== undefined ? args.tage : same ? existing!.weekdays : null;
+    const list = Array.isArray(raw) ? raw.map(parseWeekday) : [];
+    if (!list.length) return { error: 'Für art "feste_tage" fehlt tage, z. B. [1, 3] für Montag und Mittwoch.' };
+    if (list.some((d) => d === null)) return { error: 'tage sind Wochentage, 1 = Montag bis 7 = Sonntag.' };
+    row.weekdays = [...new Set(list as number[])].sort((a, b) => a - b);
+    row.at_time = at;
+    row.until_time = until;
+  }
+
+  // Stapel nur bei einmaligen (Formular: Stapel nur bei „Einmalig“)
+  const once = kind === 'einmal' || kind === 'ohne_datum';
+  if (given(args.stapel_id) && given(args.neuer_stapel)) return { error: 'Entweder stapel_id oder neuer_stapel.' };
+  let stack: StackChoice;
+  if (given(args.neuer_stapel)) {
+    const name = parseStackName(args.neuer_stapel);
+    if (isErr(name)) return name;
+    stack = { name };
+  } else if (args.stapel_id === null || (args.stapel_id !== undefined && ['', 'keiner'].includes(str(args.stapel_id).toLowerCase()))) {
+    stack = null;
+  } else if (args.stapel_id !== undefined) {
+    const id = parseId(args.stapel_id, 'des Stapels (list_todos)');
+    if (isErr(id)) return id;
+    stack = { id };
+  }
+  if (stack && !once) return { error: 'Stapel gibt es nur für einmalige Aufgaben und Termine (art "einmal" oder "ohne_datum").' };
+  if (!once && existing?.stack_id) stack = null;
+  return { row, stack };
+}
+
+/** Wann, in Worten: „Termin am 24.12.2026 um 19:00“, „3× pro Woche, am liebsten Mo“, „Mo, Mi von 7:00 bis 8:00“ */
+export function todoWhen(r: Pick<TodoRow, 'per_week' | 'preferred_day' | 'weekdays' | 'on_date' | 'at_time' | 'until_time' | 'required'>): string {
+  const t = (x: string) => x.slice(0, 5);
+  const times =
+    r.at_time && r.until_time
+      ? ` von ${t(r.at_time)} bis ${t(r.until_time)}`
+      : r.at_time
+        ? ` um ${t(r.at_time)}`
+        : r.until_time
+          ? t(r.until_time) === END_OF_DAY
+            ? ' bis Tagesende'
+            : ` bis ${t(r.until_time)}`
+          : '';
+  if (r.on_date) return `${isAppointment(r) ? 'Termin' : 'Aufgabe'} am ${germanDay(r.on_date)}${times}${r.required === false ? ', optional' : ''}`;
+  if (r.per_week) return `${r.per_week}× pro Woche${r.preferred_day ? `, am liebsten ${DAY_SHORT[r.preferred_day - 1]}` : ''}`;
+  if (r.weekdays?.length) return `${r.weekdays.map((d) => DAY_SHORT[d - 1]).join(', ')}${times}`;
+  return 'ohne Datum';
+}
+
+/** Wie eine Aufgabe endet (ReminderEnd): wie die Knöpfe an der Karte, „endgueltig“ löscht ganz */
+export const TODO_ENDS = { loeschen: 'deleted', abbrechen: 'cancelled', absagen: 'cancelled', aufgeben: 'given_up', endgueltig: null } as const;
+export type TodoEnd = keyof typeof TODO_ENDS;
+
+export function parseTodoEnd(args: Record<string, unknown>): { id: string; how: TodoEnd } | Err {
+  const id = parseId(args.aufgabe_id, 'der Aufgabe (list_todos)');
+  if (isErr(id)) return id;
+  const how = (str(args.wie) || 'loeschen') as TodoEnd;
+  if (!(how in TODO_ENDS)) return { error: `wie ist ${Object.keys(TODO_ENDS).join(', ')}.` };
+  return { id, how };
+}
+
+/** Zeile in `showcase_events`, soweit das Formular sie füllt */
+export type EventRecord = { title: string; body: string | null; location: string | null; starts_at: string; ends_at: string | null };
+export type EventInput = { fields: EventRecord; image: ImageInput | null; platforms: Platform[]; look: Look | undefined };
+
+/**
+ * Prüft create_event und edit_event wie das Formular „Termin erstellen“: Titel Pflicht, Datum und Beginn Pflicht, Ende
+ * frei; liegt das Ende vor dem Beginn, geht der Termin über Mitternacht. Beim Ändern bleibt, was fehlt.
+ */
+export function parseEventInput(args: Record<string, unknown>, existing: EventRecord | null, now = new Date()): EventInput | Err {
+  const title = args.titel !== undefined ? str(args.titel) : existing?.title ?? '';
+  if (!title) return { error: 'Der Termin braucht einen titel.' };
+  if (title.length > EVENT_TITLE_MAX) return { error: `titel hat höchstens ${EVENT_TITLE_MAX} Zeichen.` };
+  const body = args.text !== undefined ? str(args.text) : existing?.body ?? '';
+  if (body.length > EVENT_TEXT_MAX) return { error: `text hat höchstens ${EVENT_TEXT_MAX} Zeichen.` };
+  const location = args.ort !== undefined ? str(args.ort) : existing?.location ?? '';
+  if (location.length > EVENT_PLACE_MAX) return { error: `ort hat höchstens ${EVENT_PLACE_MAX} Zeichen.` };
+
+  const oldStart = existing ? new Date(existing.starts_at) : null;
+  let day: string;
+  if (given(args.datum)) {
+    const d = parseDay(args.datum, now);
+    if (isErr(d)) return d;
+    day = d;
+  } else if (oldStart) day = zoneDate(oldStart);
+  else return { error: 'Für den Termin fehlt datum, z. B. 24.12. oder morgen.' };
+  const fromRaw = args.beginn !== undefined ? args.beginn : oldStart ? zoneTime(oldStart) : '';
+  const from = parseTime(fromRaw);
+  if (!from) return { error: given(fromRaw) ? 'beginn ist eine Uhrzeit, z. B. 19:00.' : 'Für den Termin fehlt beginn, z. B. 19:00.' };
+  const untilRaw = args.ende !== undefined ? args.ende : existing?.ends_at ? zoneTime(new Date(existing.ends_at)) : '';
+  const until = given(untilRaw) ? parseTime(untilRaw) : null;
+  if (given(untilRaw) && !until) return { error: 'ende ist eine Uhrzeit, z. B. 22:00.' };
+
+  const start = zonedToUtc(day, from);
+  let end = until ? zonedToUtc(day, until) : null;
+  if (end && end <= start) end = zonedToUtc(shiftDay(day, 1), until!);
+
+  const image = parseImageInput(args);
+  if (isErr(image)) return image;
+  const platforms = parsePlatforms(args.weiterposten);
+  if (isErr(platforms)) return platforms;
+  return {
+    fields: { title, body: body || null, location: location || null, starts_at: start.toISOString(), ends_at: end ? end.toISOString() : null },
+    image,
+    platforms,
+    look: parseLook(args),
+  };
+}
+
+/** Beginn und Ende in Worten, Berliner Zeit: „24.12.2026, 19:00 bis 22:00“ */
+export function eventWhen(e: Pick<EventRecord, 'starts_at' | 'ends_at'>): string {
+  const start = new Date(e.starts_at);
+  const end = e.ends_at ? new Date(e.ends_at) : null;
+  const day = zoneDate(start);
+  const tail = !end ? '' : zoneDate(end) === day ? ` bis ${zoneTime(end)}` : ` bis ${germanDay(zoneDate(end))}, ${zoneTime(end)}`;
+  return `${germanDay(day)}, ${zoneTime(start)}${tail}`;
+}
+
 /** Protokollversionen, die der Server versteht. Die neueste steht vorn. */
 export const PROTOCOL_VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26', '2024-11-05'];
 
@@ -866,6 +1241,46 @@ const BLAETTER = (max: number) => ({
     `Text auf mehreren Blättern, höchstens ${max}, je höchstens 2000 Zeichen.` +
     (max > 10 ? ' Mehr als 10 Blätter werden mehrere Posts („Teil 1 von 3“).' : ''),
 });
+
+const TODO_ID = { type: 'string', description: 'ID der Aufgabe oder des Termins aus list_todos.' };
+const STACK_ID = { type: 'string', description: 'ID des Stapels aus list_todos.' };
+const STACK_NAME = { type: 'string', description: `Name des Stapels, höchstens ${STACK_NAME_MAX} Zeichen.` };
+const EVENT_ID = { type: 'string', description: 'ID des Termins aus list_events.' };
+const DATUM = { type: 'string', description: 'Tag: 24.12., 24.12.2026, 2026-12-24, heute, morgen oder übermorgen. Nicht in der Vergangenheit.' };
+const WOCHENTAG = { type: 'integer', minimum: 1, maximum: 7, description: '1 = Montag … 7 = Sonntag.' };
+
+/** Felder von create_todo und edit_todo, wie das Formular „Neue Erinnerung“ */
+const TODO_FIELDS = {
+  was: { type: 'string', description: `Was ansteht, ergänzt „Ich will …“, z. B. „joggen gehen“. Höchstens ${TODO_WANT_MAX} Zeichen.` },
+  beschreibung: { type: 'string', description: `Optional, höchstens ${TODO_TEXT_MAX} Zeichen.` },
+  art: { type: 'string', enum: [...TODO_KINDS] },
+  datum: { ...DATUM, description: `Nur einmal. ${DATUM.description}` },
+  um: { type: 'string', description: 'Uhrzeit wie 9:00. Nur einmal und feste_tage. Mit um ohne bis ist es ein Termin.' },
+  bis: { type: 'string', description: 'Uhrzeit wie 18:00: Frist, mit um ein Zeitraum. 23:59 = bis Tagesende. Nur einmal und feste_tage.' },
+  pflicht: { type: 'boolean', description: 'Nur einmal: Pflicht (Standard) oder optional.' },
+  mal: { type: 'integer', minimum: 1, maximum: 7, description: 'Nur pro_woche: wie oft. Standard 1.' },
+  lieblingstag: { ...WOCHENTAG, description: `Nur pro_woche, optional: am liebsten an diesem Tag. ${WOCHENTAG.description}` },
+  tage: { type: 'array', items: WOCHENTAG, minItems: 1, maxItems: 7, description: 'Nur feste_tage: Wochentage, 1 = Montag … 7 = Sonntag.' },
+  ort: { type: 'string', description: `Optional, höchstens ${TODO_PLACE_MAX} Zeichen.` },
+  telefon: { type: 'string', description: `Optional, höchstens ${TODO_PHONE_MAX} Zeichen.` },
+  link: { type: 'string', description: 'Optional: Webseite, Mail- oder Telefonadresse.' },
+  stapel_id: { type: 'string', description: 'Nur einmal und ohne_datum: auf diesen Stapel (list_todos).' },
+  neuer_stapel: { type: 'string', description: `Nur einmal und ohne_datum: neuen Stapel mit diesem Namen anlegen und sie darauflegen (höchstens ${STACK_NAME_MAX} Zeichen).` },
+};
+
+/** Felder von create_event und edit_event, wie das Formular „Termin erstellen“ */
+const EVENT_FIELDS = {
+  titel: { type: 'string', description: `Höchstens ${EVENT_TITLE_MAX} Zeichen.` },
+  datum: DATUM,
+  beginn: { type: 'string', description: 'Uhrzeit wie 19:00.' },
+  ende: { type: 'string', description: 'Optional, Uhrzeit wie 22:00. Vor dem Beginn: Der Termin geht über Mitternacht.' },
+  ort: { type: 'string', description: `Optional, höchstens ${EVENT_PLACE_MAX} Zeichen.` },
+  text: { type: 'string', description: `Optional, höchstens ${EVENT_TEXT_MAX} Zeichen.` },
+  bild_aus_post: BILD_AUS_POST,
+  bild_nr: BILD_NR,
+  bild_url: BILD_URL,
+  bild_base64: BILD_BASE64,
+};
 
 const READ = { readOnlyHint: true, openWorldHint: false };
 const WRITE = { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: true };
@@ -1152,12 +1567,163 @@ export const TOOLS = [
       'wieder her; Entwürfe sind danach weg. Frag vorher ausdrücklich nach.',
     inputSchema: { type: 'object', properties: { post_id: POST_ID }, required: ['post_id'], additionalProperties: false },
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: true },
+  },  {
+    name: 'list_todos',
+    title: 'Aufgaben und Termine',
+    description:
+      'Listet die offenen Aufgaben und Termine der Person aus Routine (Erinnerungen, To-dos) mit ID, Art, Zeit, Stapel ' +
+      'und ob sie heute erledigt sind, dazu ihre Stapel. Zeiten in Berliner Zeit. Nur die Person selbst sieht sie.',
+    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+    annotations: READ,
+  },
+  {
+    name: 'create_todo',
+    title: 'Aufgabe oder Termin anlegen',
+    description:
+      'Legt in Routine eine Aufgabe oder einen Termin an, wie „Neue Erinnerung“ in der App. art "einmal": an einem Tag ' +
+      '(mit um ohne bis ist es ein Termin; bis allein ist eine Frist, bis 23:59 = bis Tagesende). "ohne_datum": To-do ' +
+      'ohne Tag, gern auf einem Stapel. "pro_woche": x-mal pro Woche. "feste_tage": an Wochentagen, mit um und/oder bis. ' +
+      'Ohne art wird sie aus datum, tage oder mal erkannt, sonst ohne Datum. Zeiten in Berliner Zeit. Zeig sie vorher.',
+    inputSchema: { type: 'object', properties: TODO_FIELDS, required: ['was'], additionalProperties: false },
+    annotations: { ...WRITE, openWorldHint: false },
+  },
+  {
+    name: 'edit_todo',
+    title: 'Aufgabe oder Termin ändern',
+    description:
+      'Ändert eine offene Aufgabe oder einen Termin (list_todos), wie „Bearbeiten“ in der App. Was fehlt, bleibt. Wechselt ' +
+      'art, gelten nur die Zeitangaben der neuen Art. Auf einen Stapel legen: stapel_id; herunternehmen: stapel_id "". ' +
+      'Zeig die Änderung vorher.',
+    inputSchema: {
+      type: 'object',
+      properties: { aufgabe_id: TODO_ID, ...TODO_FIELDS, stapel_id: { ...TODO_FIELDS.stapel_id, description: 'Stapel aus list_todos; "" nimmt sie vom Stapel.' } },
+      required: ['aufgabe_id'],
+      additionalProperties: false,
+    },
+    annotations: { ...WRITE, idempotentHint: true, openWorldHint: false },
+  },
+  {
+    name: 'check_todo',
+    title: 'Aufgabe abhaken',
+    description:
+      'Hakt eine Aufgabe oder einen Termin für heute ab, wie der Haken in der App; mit rueckgaengig: true nimmt es den Haken ' +
+      'von heute zurück. Einmalige an einem späteren Tag lassen sich erst an ihrem Tag abhaken.',
+    inputSchema: {
+      type: 'object',
+      properties: { aufgabe_id: TODO_ID, rueckgaengig: { type: 'boolean', description: 'Haken von heute zurücknehmen.' } },
+      required: ['aufgabe_id'],
+      additionalProperties: false,
+    },
+    annotations: { ...WRITE, openWorldHint: false },
+  },
+  {
+    name: 'delete_todo',
+    title: 'Aufgabe beenden oder löschen',
+    description:
+      'Nimmt eine Aufgabe oder einen Termin aus der Liste, wie die Knöpfe an der Karte. wie "loeschen" (Standard): zählt ' +
+      'nicht, Erledigtes bleibt im Kalender. "abbrechen" bzw. bei Terminen "absagen": zählt als abgebrochen bzw. abgesagt. ' +
+      '"aufgeben": zählt als aufgegeben. Diese drei lassen sich in der App aus dem Papierkorb zurückholen. "endgueltig": ' +
+      'verschwindet ganz, auch aus Kalender und Statistik, nicht rückgängig. Frag vorher ausdrücklich nach.',
+    inputSchema: {
+      type: 'object',
+      properties: { aufgabe_id: TODO_ID, wie: { type: 'string', enum: Object.keys(TODO_ENDS), description: 'Standard loeschen.' } },
+      required: ['aufgabe_id'],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
+  },
+  {
+    name: 'create_stack',
+    title: 'Stapel anlegen',
+    description: 'Legt einen Stapel für einmalige Aufgaben an, z. B. „Umzug“. Aufgaben kommen mit stapel_id in create_todo oder edit_todo darauf.',
+    inputSchema: { type: 'object', properties: { name: STACK_NAME }, required: ['name'], additionalProperties: false },
+    annotations: { ...WRITE, openWorldHint: false },
+  },
+  {
+    name: 'rename_stack',
+    title: 'Stapel umbenennen',
+    description: 'Gibt einem eigenen Stapel einen neuen Namen.',
+    inputSchema: { type: 'object', properties: { stapel_id: STACK_ID, name: STACK_NAME }, required: ['stapel_id', 'name'], additionalProperties: false },
+    annotations: { ...WRITE, idempotentHint: true, openWorldHint: false },
+  },
+  {
+    name: 'delete_stack',
+    title: 'Stapel löschen',
+    description: 'Löscht einen Stapel. Seine Aufgaben bleiben als einzelne Karten. Frag vorher nach.',
+    inputSchema: { type: 'object', properties: { stapel_id: STACK_ID }, required: ['stapel_id'], additionalProperties: false },
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
+  },
+  {
+    name: 'list_events',
+    title: 'Termine im Schaufenster',
+    description:
+      `Listet die Termine der Schaufenster, in denen die Person posten darf (oder eines Schaufensters), ab heute, höchstens ${EVENTS_MAX}. ` +
+      'Mit ID, Zeit in Berliner Zeit, Ort und ob abgesagt.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        schaufenster_id: { type: 'string', description: 'Nur dieses Schaufenster (list_audiences). Ohne Angabe alle.' },
+        vergangene: { type: 'boolean', description: 'Auch vergangene Termine, neueste zuerst.' },
+      },
+      additionalProperties: false,
+    },
+    annotations: READ,
+  },
+  {
+    name: 'create_event',
+    title: 'Termin im Schaufenster anlegen',
+    description:
+      'Legt im Schaufenster einen Termin an, wie „Termin erstellen“ in der App, und postet ihn auf Wunsch weiter (aus ' +
+      'exklusiven Schaufenstern nur nach Telegram). Alle, die das Schaufenster sehen, sehen ihn. Zeiten in Berliner Zeit. ' +
+      'Frag vorher, in welches Schaufenster und wohin weiter, und zeig alles.',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        schaufenster_id: { type: 'string', description: 'Schaufenster aus list_audiences.' },
+        ...EVENT_FIELDS,
+        ...WEITERPOSTEN,
+      },
+      required: ['schaufenster_id', 'titel', 'datum', 'beginn'],
+      additionalProperties: false,
+    },
+    annotations: WRITE,
+  },
+  {
+    name: 'edit_event',
+    title: 'Termin im Schaufenster ändern',
+    description:
+      'Ändert einen Termin im Schaufenster (list_events). Was fehlt, bleibt; ende "" entfernt das Ende, ein neues Bild ' +
+      'ersetzt das alte. Wer ihn gespeichert hat, sieht die Änderung. Zeig sie vorher.',
+    inputSchema: {
+      type: 'object',
+      properties: { termin_id: EVENT_ID, ...EVENT_FIELDS },
+      required: ['termin_id'],
+      additionalProperties: false,
+    },
+    annotations: { ...WRITE, idempotentHint: true, openWorldHint: false },
+  },
+  {
+    name: 'cancel_event',
+    title: 'Termin absagen',
+    description: 'Sagt einen Termin im Schaufenster ab. Er bleibt sichtbar, als abgesagt markiert. Frag vorher nach.',
+    inputSchema: { type: 'object', properties: { termin_id: EVENT_ID }, required: ['termin_id'], additionalProperties: false },
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
+  },
+  {
+    name: 'delete_event',
+    title: 'Termin löschen',
+    description:
+      'Löscht einen Termin im Schaufenster ganz; auch gespeicherte Kopien in Routine verschwinden. Nicht rückgängig. ' +
+      'Frag vorher ausdrücklich nach.',
+    inputSchema: { type: 'object', properties: { termin_id: EVENT_ID }, required: ['termin_id'], additionalProperties: false },
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
   },
 ];
 
 export const INSTRUCTIONS =
   'KiezCoins ist eine Nachbarschafts-App. Dieser Server legt im Namen der angemeldeten Person Posts, Rätsel und ' +
-  'Challenges an (ohne Coins), bearbeitet sie, veröffentlicht Entwürfe, postet weiter und löscht. Frag vor jedem Anlegen, wohin es geht ' +
+  'Challenges an (ohne Coins), bearbeitet sie, veröffentlicht Entwürfe, postet weiter und löscht. Er führt auch ihre ' +
+  'Aufgaben und Termine in Routine samt Stapeln und die Termine ihrer Schaufenster. Frag vor jedem Anlegen, wohin es geht ' +
   'und ob es sofort erscheinen soll, und zeig Text und Bild vorher. Frag vor dem Weiterposten, wohin, und vor jedem ' +
   'Löschen ausdrücklich. Bilder am besten mit bild_aus_post: Die Person lädt das Foto in der App als Entwurf hoch, ' +
   'Du verweist auf diesen Post. Base64 nur für kleine Bilder.';
