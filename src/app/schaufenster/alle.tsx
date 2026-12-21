@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
 import { Button } from '../../components/Button';
@@ -10,7 +10,6 @@ import { FEED_WALL_WIDTH, useDesktop } from '../../theme/layout';
 import { BadgeButton } from '../../components/ListToggle';
 import { SubScreen } from '../../components/Screen';
 import { ShowcaseLogo } from '../../components/ShowcasePlaceholder';
-import { ActivityIndicator } from 'react-native';
 import { rememberOwnShowcase, useMyShowcases, VISIBILITY_LABELS, type Visibility } from '../../data/showcase';
 import { useStore } from '../../data/store';
 import { t } from '../../data/texts';
