@@ -72,7 +72,7 @@ export type ReminderInput = {
   link?: string;
   /** Einmalig ohne Datum (Daria, 2026-11-30): `onDate` bleibt leer, ohne Uhrzeit */
   undated?: boolean;
-  /** Stapel; `null` nimmt sie vom Stapel, fehlt das Feld, bleibt die Spalte unberührt (ohne Migration gibt es sie nicht) */
+  /** Stapel; `null` nimmt sie vom Stapel, fehlt das Feld, bleibt die Spalte unberührt */
   stackId?: string | null;
   /** Minuten vor der Uhrzeit; `null` ist der Standard, fehlt das Feld, bleibt die Spalte unberührt */
   remindBefore?: number | null;
@@ -132,7 +132,7 @@ export async function loadReminders(): Promise<Reminder[] | null> {
     ? await supabase.from('challenges').select('id').in('id', startedIds).eq('type', 'before_after').in('status', ['draft', 'open']).is('finished_at', null)
     : { data: [] as { id: string }[] };
   const openStarted = new Set(((started ?? []) as { id: string }[]).map((c) => c.id));
-  // Ausgesetzte Tage dieser Woche (Migration 20261127000100). Fehlt die Tabelle, bleibt die Liste leer.
+  // Ausgesetzte Tage dieser Woche (Migration 20261127000100). Bei einem Fehler bleibt die Liste leer.
   const { data: skipped } = rows.length
     ? await supabase.from('reminder_skipped').select('reminder_id, day').in('reminder_id', rows.map((r) => r.id)).gte('day', localDate(since))
     : { data: [] as { reminder_id: string; day: string }[] };
@@ -371,7 +371,7 @@ export async function createReminder(input: ReminderInput): Promise<boolean> {
 const remindOf = (input: Pick<ReminderInput, 'remindBefore'>) =>
   input.remindBefore === undefined ? {} : { remind_before: input.remindBefore };
 
-/** Spalte `stack_id` nur, wenn das Formular Stapel kennt: Ohne Migration fehlt sie, das Speichern klappt trotzdem */
+/** Spalte `stack_id` nur, wenn das Formular Stapel kennt; sonst bleibt der Stapel, wie er ist */
 const stackOf = (input: Pick<ReminderInput, 'stackId'>) => (input.stackId === undefined ? {} : { stack_id: input.stackId });
 
 function rowOf(input: ReminderInput, base: { want: string; description: string | null }) {

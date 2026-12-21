@@ -50,7 +50,7 @@ export function RoutineContent({
   const g = useColumnGap();
   const router = useRouter();
   const [list, setList] = useState<Reminder[] | null | undefined>(undefined);
-  // Stapel (Daria, 2026-11-30); `null` ohne Migration oder Netz, dann zeigt die Routine keine
+  // Stapel (Daria, 2026-11-30); `null` ohne Netz, dann zeigt die Routine keine
   const [stacks, setStacks] = useState<Stack[] | null>(null);
   // Termine aus verbundenen Kalendern, als Termine angezeigt (Daria, 2026-11-10)
   const [allEvents, setEvents] = useState<CalendarEvent[]>([]);

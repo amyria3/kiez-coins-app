@@ -88,8 +88,7 @@ export const challengePhotoPaths = (row: Partial<ChallengeRow>) => [
 export const signChallengePhotos = (rows: Partial<ChallengeRow>[]) =>
   Promise.all([
     signPhotos(rows.flatMap(challengePhotoPaths)),
-    // Sticker auf dem Foto (Migration 20261210000200); ohne Migration fehlt die Spalte, dann gibt es nichts zu holen
-    // Auch die Sticker auf dem Rätselblatt (Migration 20261212000100)
+    // Sticker auf dem Foto (Migration 20261210000200) und auf dem Rätselblatt (Migration 20261212000100)
     signStickers(
       rows.flatMap((r) => [r.stickers, r.riddle_question_stickers].flatMap((list) => (Array.isArray(list) ? list.map((s: { path?: string } | null) => s?.path) : []))),
     ),

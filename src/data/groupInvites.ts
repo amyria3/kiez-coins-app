@@ -37,7 +37,7 @@ export async function myGroupInvites(): Promise<GroupInvite[]> {
   }));
 }
 
-/** Wen die Gründer:in in diese Gruppe eingeladen hat; `null` solange die Migration fehlt */
+/** Wen die Gründer:in in diese Gruppe eingeladen hat; `null` bei einem Fehler */
 export async function pendingGroupInvites(groupId: string): Promise<string[] | null> {
   const { data, error } = await supabase.from('group_invites').select('user_id').eq('group_id', groupId);
   if (error) return null;
@@ -64,7 +64,7 @@ export async function acceptGroupInvite(groupId: string): Promise<void> {
 
 /**
  * Wen die Gründer:in schon kennt und einladen kann (Migration 20261201000600): Freund:innen, angenommene
- * Follower:innen des Schaufensters, Mitglieder ihrer anderen Gruppen. `null` solange die Migration fehlt.
+ * Follower:innen des Schaufensters, Mitglieder ihrer anderen Gruppen. `null` bei einem Fehler.
  */
 export async function groupInviteCandidates(groupId: string): Promise<User[] | null> {
   const { data, error } = await supabase.rpc('group_invite_candidates', { p_group: groupId });

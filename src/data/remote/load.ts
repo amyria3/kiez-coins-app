@@ -50,16 +50,12 @@ type GroupRow = {
   name: string;
   founder_id: string;
   invite_code: string;
-  /** fehlt, solange Migration 20261022000500_group_leaderboard_toggle aussteht */
-  show_leaderboard?: boolean;
-  motto?: string | null;
-  /** fehlt, solange Migration 20261129000400_schaufenster_gruppe aussteht */
-  for_showcase?: boolean;
-  /** fehlt, solange Migration 20261201001000_schaufenster_und_karte_schalter aussteht */
-  showcase_on?: boolean;
-  showcase_off_at?: string | null;
-  /** fehlt, solange Migration 20261202000600_gruppe_stufen aussteht */
-  visibility?: 'hidden' | 'invite';
+  show_leaderboard: boolean;
+  motto: string | null;
+  for_showcase: boolean;
+  showcase_on: boolean;
+  showcase_off_at: string | null;
+  visibility: 'hidden' | 'invite';
   created_at: string;
   group_members: { user_id: string; role: 'founder' | 'member'; joined_at: string }[];
 };
@@ -68,7 +64,7 @@ type GroupRow = {
 async function loadGroups(): Promise<Group[]> {
   const [{ data, error }, order] = await Promise.all([
     supabase.from('groups').select('*, group_members(*)').order('created_at'),
-    // Eigene Reihenfolge (Migration 20261201000900). Fehlt die Tabelle noch, bleibt es beim Gründungsdatum.
+    // Eigene Reihenfolge (Migration 20261201000900). Bei einem Fehler bleibt es beim Gründungsdatum.
     supabase.from('group_order').select('group_id, position'),
   ]);
   if (error) return [];
@@ -78,7 +74,7 @@ async function loadGroups(): Promise<Group[]> {
     name: g.name,
     founderId: g.founder_id,
     inviteCode: g.invite_code,
-    showLeaderboard: g.show_leaderboard ?? true,
+    showLeaderboard: g.show_leaderboard,
     motto: g.motto || undefined,
     forShowcase: g.for_showcase || undefined,
     showcaseOn: g.showcase_on,

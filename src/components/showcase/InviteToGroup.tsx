@@ -22,7 +22,7 @@ const MAX_HITS = 8;
  * - Darunter dieselben Wege wie überall für Gruppen, als Fan „Einladen“ (InviteFan): teilen, QR-Code, Passcode, Link.
  *   Keine neuen Wege (Daria: „Alles was Sinn ergibt und konsistent ist“).
  * Ohne Feld steht die Liste der offenen Einladungen da. Zeilen wie die „Anfragen“ unter „Sichtbarkeit“.
- * Ohne Migration 20261201000600 fehlt die Suche, Link und QR-Code bleiben. Im Beispielmodus nur Link und QR-Code.
+ * Lädt die Liste nicht, fehlt die Suche, Link und QR-Code bleiben. Im Beispielmodus nur Link und QR-Code.
  */
 export function InviteToGroup({ group }: { group: Group }) {
   const { mode } = useStore();
