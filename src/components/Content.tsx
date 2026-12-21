@@ -794,8 +794,9 @@ function KaterLaterIn({ children }: { children: ReactNode }) {
  * Kater im Kreis: Darias Kater-Avatar (2026-11-11), lila Kater mit grünen Herzen in der Brille.
  * In jedem Look und an jeder Stelle gleich (Maria, 2026-12-20: „Schwarzer Rand und mit diesem Hintergrund ÜBERALL in
  * diesem Look“): Fläche KATER_RING_FILL, dicker Ring in Tinte wie `bildmarke-ring-dick`, der Kater darin etwas kleiner.
- * Er fährt beim Erscheinen sanft von unten in den Kreis herein. Die Herzen in der Brille blenden ab und zu ein und
- * wieder aus (Daria, 2026-11-11: „Herzen nicht ständig zeigen“).
+ * Er fährt beim Erscheinen sanft von unten in den Kreis herein. Die Herzen in der Brille sind fast immer drin und
+ * gehen in unregelmäßigen Abständen kurz aus (Maria, 2026-12-21: „Überall herzchen. Wenn möglich blinken sie
+ * unregelmäßig im Zweifelsfall Herzen drin“; vorher 2026-11-11 „Herzen nicht ständig zeigen“).
  * Mit „Bewegung reduzieren“ sitzt der Kater still und die Herzen bleiben sichtbar.
  * Still als ein Bild, z. B. auf der Digitalen Visitenkarte: `katerRingSvg`.
  */
@@ -809,7 +810,7 @@ const RING_SHIFT = (1 - KATER_RING_SCALE) / 2;
 export function KaterCircle({ size = CIRCLE_SIZE, bg, glass }: { size?: number; bg?: string; glass?: string } = {}) {
   const [still, setStill] = useState<boolean | null>(null);
   const slideIn = useRef(new Animated.Value(0)).current;
-  const hearts = useRef(new Animated.Value(0)).current;
+  const hearts = useRef(new Animated.Value(1)).current;
   useEffect(() => {
     AccessibilityInfo.isReduceMotionEnabled()
       .catch(() => false)
@@ -826,7 +827,7 @@ export function KaterCircle({ size = CIRCLE_SIZE, bg, glass }: { size?: number; 
     a.start();
     return () => a.stop();
   }, [still, slideIn]);
-  // Herzen: nach einer Weile sanft einblenden, kurz stehen lassen, wieder ausblenden, dann länger Pause
+  // Herzen: meist drin, gehen in unregelmäßigen Abständen kurz aus, manchmal zweimal hintereinander wie ein Blinzeln
   useEffect(() => {
     if (still === null) return;
     if (still) {
@@ -837,11 +838,15 @@ export function KaterCircle({ size = CIRCLE_SIZE, bg, glass }: { size?: number; 
     let a: Animated.CompositeAnimation | null = null;
     const blink = () => {
       if (aus) return;
+      const off = () => [
+        Animated.timing(hearts, { toValue: 0, duration: 180, easing: Easing.in(Easing.quad), useNativeDriver: true }),
+        Animated.delay(randomBetween(120, 600)),
+        Animated.timing(hearts, { toValue: 1, duration: 260, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+      ];
       a = Animated.sequence([
-        Animated.delay(randomBetween(2500, 7000)),
-        Animated.timing(hearts, { toValue: 1, duration: 700, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
-        Animated.delay(randomBetween(1200, 2400)),
-        Animated.timing(hearts, { toValue: 0, duration: 900, easing: Easing.in(Easing.cubic), useNativeDriver: true }),
+        Animated.delay(randomBetween(1800, 8000)),
+        ...off(),
+        ...(Math.random() < 0.3 ? [Animated.delay(randomBetween(150, 400)), ...off()] : []),
       ]);
       a.start(({ finished }) => finished && blink());
     };
