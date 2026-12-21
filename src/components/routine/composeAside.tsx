@@ -48,7 +48,7 @@ export function ComposeSlide({ kater, calendar }: { kater: ReactNode; calendar: 
       toValue: day ? 1 : 0,
       duration: reduce ? 0 : SLIDE_MS,
       easing: Easing.inOut(Easing.cubic),
-      useNativeDriver: false,
+      useNativeDriver: true,
     });
     anim.start(({ finished }) => {
       if (!finished) return;
