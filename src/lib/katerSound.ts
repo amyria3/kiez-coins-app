@@ -6,7 +6,7 @@ import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-aud
  * Maria, 21.12.2026 („insgesamt mehr Geräusch nutzen, 1 Miau ist ein wenig dünn“) ist jeder Laut eine kleine Phrase,
  * und jede Bedeutung hat ihre eigene Melodie, damit man sie nach ein paar Mal am Ohr erkennt, ohne hinzusehen:
  * - `erinnerung`: „Miau – mrrp“, leise und fragend, wenn der Kater im Feed erinnert
- * - `aerger`: beginnt wie die Erinnerung und endet im Knurren, wenn er drängelt (data/katerTone.ts)
+ * - `aerger`: fünfmal tiefes Knurren, immer schneller hintereinander, wenn er drängelt (data/katerTone.ts)
  * - `begruessung`: „mrrp-mrrp“, wenn die Person den Kater antippt oder Hallo sagt
  * - `geschafft`: steigendes Trillern, wenn alles für heute erledigt ist, und im Check-in nach „Ich war da“
  * Jede Phrase gibt es in drei Stimmlagen. Gespielt wird eine zufällige: Die Melodie bleibt gleich, also lernbar, der
@@ -51,7 +51,7 @@ const SOURCES: Record<KaterSound, number[]> = {
 export const NOTICE_DELAY_MS = 750;
 /** Antwort auf ein Tippen: ein kurzer Moment, wie ein Kater, der sich erst umdreht */
 export const REPLY_DELAY_MS = 300;
-/** Ruhe nach einem Laut, länger als der längste (2,1 s), damit sich nichts überlagert */
+/** Ruhe nach einem Laut, länger als der längste (2,5 s), damit sich nichts überlagert */
 const PAUSE_MS = 3000;
 
 const players = new Map<number, AudioPlayer>();
