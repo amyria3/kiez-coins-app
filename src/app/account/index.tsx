@@ -8,7 +8,6 @@ import { CrownIcon } from '../../components/icons/Brand';
 import { Icon } from '../../components/icons/Icon';
 
 import { NavGroup, NavGroupRow, NavList, NavRow, ProfileHeader, profileNameLine } from '../../components/Rows';
-import { Avatar } from '../../components/AuthorRow';
 import { katerRingSvg } from '../../components/icons/katerAvatarSvg';
 import { SubScreen } from '../../components/Screen';
 import { TabBar } from '../../components/TabBar';
@@ -323,11 +322,11 @@ export default function Account() {
           es sehen, und die Karte ohne Gruppe. */}
       <FieldGroup heading label="So sehen Dich andere">
         <NavList>
-          {/* Icons wie in den Gruppenzeilen (Daria, 2026-11-30). „Mein Profil“ trägt das eigene Profilbild: Das ist nach dem
-              Icon-Regelwerk das Zeichen für „Dein Profil“, ein gezeichnetes Icon dafür gibt es nicht. */}
+          {/* Icons wie in den Gruppenzeilen (Daria, 2026-11-30). „Mein Profil“ trägt seit 21.12.2026 ein gezeichnetes Icon wie
+              die Visitenkarte, nur im runden Kreis (Maria, Pin auf der Kontoseite), statt des eigenen Profilbilds. */}
           <NavRow
             label="Mein Profil"
-            leading={<Avatar user={{ ...me, name: profile.handle || me.name }} diameter={ROW_ICON * 1.5} />}
+            leading={<Icon name="profile-circle" size={ROW_ICON} />}
             onPress={() => router.push({ pathname: '/user/[id]', params: { id: me.id } })}
           />
           {/* Nur die eigene Karte ohne Gruppe (Daria, 02.12.2026); der Name sagt das (Maria, 20.12.2026). Karten zu einer

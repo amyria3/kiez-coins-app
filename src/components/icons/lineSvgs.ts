@@ -56,6 +56,13 @@ const VILLAGE_TREE = 'M56,44 C35,44 20,72 20,110 C20,144 35,168 56,168 C77,168 9
 const VILLAGE_TRUNK = 'M56,224 V132';
 const VILLAGE_HOUSE = 'M112,224 V146 L144,114 L176,146 V224 M176,146 L206,116 L236,146 V224';
 const VILLAGE_GROUND = 'M12,224 H244';
+/**
+ * Dein Profil (Maria, 2026-12-21): Ring aus Phosphor `user-circle`, darin die Person aus `identification-card`, um 32
+ * nach rechts gerückt, damit sie mittig im Ring steht.
+ */
+const profileCircleLine: LineSvg = (c) =>
+  `<svg width="24" height="24" viewBox="0 0 256 256" fill="${c}" xmlns="http://www.w3.org/2000/svg"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24Zm0,192a88,88,0,1,1,88-88A88.1,88.1,0,0,1,128,216Z"/><path transform="translate(32 0)" d="M135.74,166a8,8,0,1,1-15.5,4c-2.63-10.26-13.06-18-24.25-18s-21.61,7.74-24.25,18a8,8,0,1,1-15.5-4,39.84,39.84,0,0,1,17.19-23.34,32,32,0,1,1,45.12,0A39.76,39.76,0,0,1,135.74,166ZM96,136a16,16,0,1,0-16-16A16,16,0,0,0,96,136Z"/></svg>`;
+
 const villageLine: LineSvg = (c) => {
   const line = `fill="none" stroke="${c}" stroke-width="16" stroke-linejoin="round" stroke-linecap="round"`;
   return (
@@ -104,6 +111,7 @@ export const lineSvgs: Partial<Record<IconName, LineSvg>> = {
   village: villageLine,
   // Digitale Visitenkarte: Ausweiskarte mit Person und Zeilen (2026-11-29)
   'business-card': ph('identification-card'),
+  'profile-circle': profileCircleLine,
   // We-Challenge: gemeinsam geschafft
   'wir-schaffen-das': ph('hands-clapping'),
   gift: ph('gift'),
