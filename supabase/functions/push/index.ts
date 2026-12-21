@@ -152,6 +152,13 @@ async function checkReceipts(
 
 type Payload = { title: string; body: string; url: string; tag: string };
 
+/**
+ * Erinnerungen und Termine miauen (Maria, 2026-12-21). Ton und Kanal sind in der App angelegt
+ * (src/data/pushNative.native.ts, app.json `sounds`). Ältere Builds ohne die Datei spielen den Standardton.
+ */
+const expoSound = (p: Payload) =>
+  p.tag.startsWith('reminders-') ? { sound: 'kater_erinnerung.wav', channelId: 'erinnerungen' } : { sound: 'default' };
+
 async function sendWeb(d: Device, payload: Payload) {
   if (!VAPID_PUBLIC || !VAPID_PRIVATE) throw new Error('VAPID-Schlüssel fehlen');
   try {
@@ -172,7 +179,7 @@ async function sendExpo(d: Device, payload: Payload): Promise<string | null> {
   const res = await fetch('https://exp.host/--/api/v2/push/send', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify({ to: d.endpoint, title: payload.title, body: payload.body, data: { url: payload.url }, sound: 'default' }),
+    body: JSON.stringify({ to: d.endpoint, title: payload.title, body: payload.body, data: { url: payload.url }, ...expoSound(payload) }),
   });
   const json = (await res.json().catch(() => ({}))) as {
     data?: { status?: string; id?: string; details?: { error?: string }; message?: string };

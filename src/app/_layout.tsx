@@ -4,7 +4,9 @@ import { Appearance, AppState, Platform } from 'react-native';
 import { useFonts } from 'expo-font';
 import { SplashScreen, Stack, useGlobalSearchParams, usePathname, useRouter, type Href } from 'expo-router';
 import { trackPath } from '../lib/backLabel';
-import { onPushOpen } from '../data/pushNative';
+import { playKaterSound } from '../lib/katerSound';
+import { katerSoundsNow } from '../data/features';
+import { onPushOpen, onReminderPush } from '../data/pushNative';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Inter_300Light } from '@expo-google-fonts/inter/300Light';
@@ -200,6 +202,14 @@ function RootStack() {
   // Android-App: Tippen auf eine Push-Nachricht öffnet ihre Seite (Daria, 2026-11-16; Web macht das der Service Worker)
   const router = useRouter();
   useEffect(() => onPushOpen((url) => router.push(url as Href)), [router]);
+  // Web-App: Erinnerung kommt an, während die App offen ist → der Kater miaut (Maria, 2026-12-21)
+  useEffect(
+    () =>
+      onReminderPush(() => {
+        if (katerSoundsNow().reminders) void playKaterSound('erinnerung');
+      }),
+    [],
+  );
   useAccountFromLink();
   // Erst rendern, wenn die gespeicherte Sitzung gelesen ist, sonst springt der Start kurz ins Onboarding.
   setStartInfo(loading ? 'Anmeldung lädt' : 'App gerendert');
