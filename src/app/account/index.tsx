@@ -485,8 +485,10 @@ const ACTION_ICON = 16;
 const styles = themed(() => StyleSheet.create({
   saying: { ...text.saying, color: color.text.primary },
   // Handlungen am Profil: untereinander, jede Zeile so breit wie ihr Text, damit nur Wort und Pfeil antippbar sind
-  actions: { alignItems: 'flex-start' },
-  action: { flexDirection: 'row', alignItems: 'center', gap: space[8], paddingVertical: space[8] },
+  // 30 bis zur Visitenkarte, etwa wie zwischen Blöcken auf Einstellungsseiten (8 Lücke + 6 Polster + 16; Maria, 21.12.2026: „Space“)
+  actions: { alignItems: 'flex-start', marginBottom: space[16] },
+  // Zwischen den Zeilen minimal enger als 16 (Maria, 21.12.2026: „minimal weniger space“): 6 oben und unten
+  action: { flexDirection: 'row', alignItems: 'center', gap: space[8], paddingVertical: space[6] },
   actionText: { ...text.body, color: color.text.primary, flexShrink: 1 },
   actionName: { fontFamily: nameFont(text.body.fontFamily) },
   // Derselbe Abstand wie im Inhalt von SubScreen, die Hülle für das Wischen nimmt ihn sonst weg
