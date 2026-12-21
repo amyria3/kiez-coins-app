@@ -2184,12 +2184,6 @@
   "Der Zugangs-Token hält 60 Tage. KiezCoins verlängert ihn von selbst, solange er gilt.": "The access token lasts 60 days. KiezCoins renews it automatically while it is valid.",
   "Dein Instagram-Konto muss ein Business- oder Creator-Konto sein.": "Your Instagram account needs to be a business or creator account.",
   "1. In Instagram in den Einstellungen zu einem professionellen Konto wechseln (Business oder Creator), falls noch nicht geschehen.": "1. In Instagram’s settings, switch to a professional account (business or creator) if you haven’t yet.",
-  "2. Unten auf „Mit Instagram verbinden“ tippen.": "2. Tap “Connect with Instagram” below.",
-  "3. Bei Instagram anmelden und „Zulassen“ tippen. Instagram bringt Dich zurück zu KiezCoins.": "3. Sign in to Instagram and tap “Allow”. Instagram brings you back to KiezCoins.",
-  "1. Unten auf „Mit Facebook verbinden“ tippen.": "1. Tap “Connect with Facebook” below.",
-  "2. Bei Facebook anmelden, nur die Seite anhaken, auf die KiezCoins posten soll, und bestätigen. Facebook bringt Dich zurück zu KiezCoins.": "2. Sign in to Facebook, tick only the Page KiezCoins should post to, and confirm. Facebook brings you back to KiezCoins.",
-  "Das Verbinden hat 3 Schritte. Du brauchst dafür Dein Instagram-Konto. Möchtest Du jetzt loslegen?": "Connecting takes 3 steps. You need your Instagram account. Do you want to start now?",
-  "Das Verbinden hat 2 Schritte. Du brauchst dafür Dein Facebook-Konto und eine Facebook-Seite. Möchtest Du jetzt loslegen?": "Connecting takes 2 steps. You need your Facebook account and a Facebook Page. Do you want to start now?",
   "Gleich mit Instagram verbinden": "Connect with Instagram right away",
   "Gleich mit Facebook verbinden": "Connect with Facebook right away",
   "Instagram verbinden hat nicht geklappt": "Connecting Instagram didn’t work",
@@ -2201,5 +2195,14 @@
   "Instagram ist bei KiezCoins noch nicht eingerichtet. Das liegt bei uns, nicht an Dir.": "Instagram isn’t set up at KiezCoins yet. That’s on us, not you.",
   "Facebook ist bei KiezCoins noch nicht eingerichtet. Das liegt bei uns, nicht an Dir.": "Facebook isn’t set up at KiezCoins yet. That’s on us, not you.",
   "Mit Facebook und Instagram anmelden": "Sign in with Facebook and Instagram",
-  "Mit {label} verbinden": "Connect with {label}"
+  "Mit {label} verbinden": "Connect with {label}",
+  "1. Gleich öffnet sich Facebook. Melde Dich dort an, falls Du es noch nicht bist.": "1. Facebook opens in a moment. Sign in there if you aren’t already.",
+  "2. Facebook fragt, auf welche Seiten KiezCoins zugreifen darf. Hake nur die Seite an, auf die KiezCoins posten soll, und bestätige.": "2. Facebook asks which Pages KiezCoins may access. Tick only the Page KiezCoins should post to, and confirm.",
+  "3. Danach bringt Facebook Dich zurück zu KiezCoins. Unter „Facebook“ leuchtet dann die grüne Lampe mit dem Namen der Seite.": "3. Facebook then brings you back to KiezCoins. The green light under “Facebook” comes on, with the name of the Page.",
+  "4. Tippe jetzt auf „Mit Facebook verbinden“. Der Knopf öffnet Facebook.": "4. Now tap “Connect with Facebook”. The button opens Facebook.",
+  "2. Gleich öffnet sich Instagram. Melde Dich dort an, falls Du es noch nicht bist, und tippe „Zulassen“.": "2. Instagram opens in a moment. Sign in there if you aren’t already, and tap “Allow”.",
+  "3. Danach bringt Instagram Dich zurück zu KiezCoins. Unter „Instagram“ leuchtet dann die grüne Lampe mit Deinem Instagram-Namen.": "3. Instagram then brings you back to KiezCoins. The green light under “Instagram” comes on, with your Instagram name.",
+  "4. Tippe jetzt auf „Mit Instagram verbinden“. Der Knopf öffnet Instagram.": "4. Now tap “Connect with Instagram”. The button opens Instagram.",
+  "Das Verbinden hat 4 Schritte. Du brauchst dafür Dein Instagram-Konto. Möchtest Du jetzt loslegen?": "Connecting takes 4 steps. You need your Instagram account. Do you want to start now?",
+  "Das Verbinden hat 4 Schritte. Du brauchst dafür Dein Facebook-Konto und eine Facebook-Seite. Möchtest Du jetzt loslegen?": "Connecting takes 4 steps. You need your Facebook account and a Facebook Page. Do you want to start now?"
 }
