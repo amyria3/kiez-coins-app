@@ -70,6 +70,19 @@ export function setCalendarLevel(level: number) {
   levelListeners.forEach((l) => l());
 }
 export const getCalendarLevel = () => calendarLevel;
+/** Die Stufen, die es zu sehen gibt, in ihrer Reihenfolge */
+const SHOWN_LEVELS = ([0, 1, 2, 3, 4] as const).filter((l) => l !== HIDDEN_LEVEL);
+/**
+ * Stufe `steps` Schritte weiter als `from`, über die sichtbaren Stufen gezählt. Für das Ziehen an der Pille: Das Ziel
+ * hängt nur am Startpunkt und am Weg des Fingers. Mit `setCalendarLevel(from + steps)` landete der Finger im Bereich der
+ * ausgeblendeten Woche, und jede Bewegung dort sprang zwischen Kater und kurzer Liste hin und her, viele Male in der
+ * Sekunde. Auf dem iPhone stürzte die App dabei ab (Maria, 2026-12-21).
+ */
+export function calendarLevelBy(from: CalendarLevel, steps: number): CalendarLevel {
+  const at = SHOWN_LEVELS.findIndex((l) => l >= from);
+  const index = Math.max(0, Math.min(SHOWN_LEVELS.length - 1, (at < 0 ? SHOWN_LEVELS.length - 1 : at) + steps));
+  return SHOWN_LEVELS[index];
+}
 const subscribeLevel = (l: () => void) => {
   levelListeners.add(l);
   return () => {

@@ -6,7 +6,7 @@ import Svg, { Circle, Defs, Line, Path, Pattern, Rect } from 'react-native-svg';
 import { eventDate, eventTime, type CalendarEvent } from '../../data/calendar';
 import { weekdayShort } from '../../data/katerRoutine';
 import { addDays, capitalize, dayState, isoWeekday, loadRoutineDays, localDate, weekStart, type Reminder, type RoutineDays } from '../../data/reminders';
-import { CALENDAR_TOP, getCalendarLevel, setCalendarLevel, setCalendarMonth, setComposeDay, setFocusCard, setRoutineDay, useCalendarLevel, useCalendarMonth, useExpandedCard, useKaterLine, useRoutineDay, type CalendarLevel } from '../../data/routineView';
+import { CALENDAR_TOP, calendarLevelBy, getCalendarLevel, setCalendarLevel, setCalendarMonth, setComposeDay, setFocusCard, setRoutineDay, useCalendarLevel, useCalendarMonth, useExpandedCard, useKaterLine, useRoutineDay, type CalendarLevel } from '../../data/routineView';
 import { localeTag, t } from '../../data/texts';
 import { color, space } from '../../theme/tokens';
 import { useDesktop, usePageGutter } from '../../theme/layout';
@@ -955,7 +955,7 @@ export function shortItems(day: string, today: string, list: Reminder[], events:
  * Tippen geht eine Stufe weiter, vom Monat zurück auf zu.
  */
 function CalendarHandle({ level }: { level: CalendarLevel }) {
-  const start = useRef<{ level: number; moved: boolean }>({ level, moved: false });
+  const start = useRef<{ level: CalendarLevel; moved: boolean }>({ level, moved: false });
   const levelRef = useRef(level);
   levelRef.current = level;
   // Angefasst: Linie und Pille etwas dicker (Daria, 2026-11-28)
@@ -972,7 +972,7 @@ function CalendarHandle({ level }: { level: CalendarLevel }) {
         },
         onPanResponderMove: (_e, g) => {
           if (Math.abs(g.dy) > 6) start.current.moved = true;
-          setCalendarLevel(start.current.level + Math.round(g.dy / LEVEL_STEP));
+          setCalendarLevel(calendarLevelBy(start.current.level, Math.round(g.dy / LEVEL_STEP)));
         },
         onPanResponderRelease: () => {
           setHeld(false);
