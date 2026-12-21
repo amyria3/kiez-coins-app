@@ -6,7 +6,7 @@ Maria, 21.12.2026: „insgesamt mehr Geräusch nutzen, 1 Miau ist ein wenig dün
 Phrase aus zwei bis vier Silben, und jede Bedeutung hat ihre eigene Melodie, damit man sie nach ein paar Mal am Ohr
 erkennt (lib/katerSound.ts):
   erinnerung   Miau – mrrp↑         leise, fragend: Da ist was für heute.
-  aerger       Miau … grrr          beginnt wie die Erinnerung und endet im Knurren: Es eilt.
+  aerger       grr grr grr-grr-grr  nur Knurren, fünfmal und immer schneller: Es eilt.
   begruessung  mrrp-mrrp↑           Antwort aufs Antippen und Hallo-Sagen.
   geschafft    tr-tr-trrr, miau↑    steigend: Alles für heute geschafft.
 Jede Phrase gibt es in drei Stimmlagen (a: wie aufgenommen, b: 1,5 Halbtöne tiefer, c: 1,5 höher). Die App wählt
@@ -30,7 +30,8 @@ A = SRC + 'kater-aerger.m4a'
 # Silbe: (Aufnahme, Halbtöne, Tempo, Lautstärke in dB, Pause danach in s)
 PHRASES = {
     'erinnerung': [(E, 0, 1.0, 0, 0.10), (B, 3, 1.1, -3, 0)],
-    'aerger': [(E, -1, 1.25, -2, 0.14), (A, 0, 1.0, 0, 0)],
+    # Maria, 21.12.2026: nur die tiefen, fünfmal, mit immer kleineren Abständen
+    'aerger': [(A, 0, 3.2, 0, 0.24), (A, 0, 3.2, 0, 0.16), (A, 0, 3.2, 0, 0.10), (A, 0, 3.2, 0, 0.05), (A, 0, 3.2, 0, 0)],
     'begruessung': [(B, 0, 1.0, 0, 0.07), (B, 4, 1.15, -2, 0)],
     'geschafft': [(B, 2, 1.15, 0, 0.05), (B, 5, 1.25, -1, 0.05), (B, 9, 1.3, -2, 0.09), (E, 5, 1.5, -6, 0)],
 }
