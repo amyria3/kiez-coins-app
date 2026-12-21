@@ -6,7 +6,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { FloatingConversation, type ConversationItem } from './FloatingConversation';
 
 import { useAuth } from '../data/auth';
-import { enablePush, pushState } from '../data/push';
+import { enablePush, pushState, saveTimeZone } from '../data/push';
 import { useStore } from '../data/store';
 import { t } from '../data/texts';
 
@@ -38,6 +38,12 @@ export function PushAutoOn() {
   const blocked =
     pathname.startsWith('/onboarding') || pathname.startsWith('/tour') || pathname.startsWith('/account/notifications');
   const ready = mode === 'live' && !!session && !!currentUserId && profile.push && profile.onboarded && !blocked;
+
+  // Ortszeit für Erinnerungen und Termine (Maria, 2026-12-21): einmal je Start und Konto, auch ohne Push auf diesem Gerät
+  const live = mode === 'live' && !!session && !!currentUserId;
+  useEffect(() => {
+    if (live && currentUserId) saveTimeZone(currentUserId);
+  }, [live, currentUserId]);
 
   useEffect(() => {
     if (!ready || !currentUserId) return;
