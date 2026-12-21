@@ -25,61 +25,67 @@ export function BadgeSettings() {
 
   if (mine === null) {
     return (
-      <FieldGroup label="Abzeichen">
+      <FieldGroup heading label="Abzeichen">
         <Text style={styles.empty}>Abzeichen werden geladen …</Text>
       </FieldGroup>
     );
   }
   if (!earned.length) {
     return (
-      <FieldGroup label="Abzeichen">
+      <FieldGroup heading label="Abzeichen">
         <Text style={styles.empty}>Noch kein Abzeichen. Lade Leute ein, poste und packt gemeinsam an.</Text>
       </FieldGroup>
     );
   }
+  // Abschnitt wie jeder auf der Einstellungsseite (`FieldGroup heading`, SettingsSections, Daria, 2026-12-02); die
+  // beiden Einstellungen darunter sind Unterabschnitte (`large`, Designsystem „Abschnittsüberschriften“)
   return (
-    <>
-      <FieldGroup label="Abzeichen im Profil zeigen">
-        <View style={styles.list}>
-          {earned.map(({ meta, own }, i) => (
-            <View key={meta.kind} style={[styles.row, i > 0 && styles.divider]}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={badgeTitle(meta.kind, own!.number)}
-                hitSlop={8}
-                onPress={() => router.push({ pathname: '/badges/[kind]', params: { kind: meta.kind } })}
-              >
-                <BadgeIcon kind={meta.kind} number={own!.number} size={46} muted={!own!.visible} lines />
-              </Pressable>
-              <View style={styles.flex}>
-                <SwitchRow
-                  label={badgeTitle(meta.kind, own!.number)}
-                  description={meta.earned}
-                  value={own!.visible}
-                  onValueChange={(visible) => update(meta.kind, { visible }).catch(() => undefined)}
-                />
+    <FieldGroup heading label="Abzeichen">
+      <View style={styles.subs}>
+        <FieldGroup large label="Im Profil zeigen">
+          <View style={styles.list}>
+            {earned.map(({ meta, own }, i) => (
+              <View key={meta.kind} style={[styles.row, i > 0 && styles.divider]}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={badgeTitle(meta.kind, own!.number)}
+                  hitSlop={8}
+                  onPress={() => router.push({ pathname: '/badges/[kind]', params: { kind: meta.kind } })}
+                >
+                  <BadgeIcon kind={meta.kind} number={own!.number} size={46} muted={!own!.visible} lines />
+                </Pressable>
+                <View style={styles.flex}>
+                  <SwitchRow
+                    label={badgeTitle(meta.kind, own!.number)}
+                    description={meta.earned}
+                    value={own!.visible}
+                    onValueChange={(visible) => update(meta.kind, { visible }).catch(() => undefined)}
+                  />
+                </View>
               </View>
-            </View>
-          ))}
-        </View>
-      </FieldGroup>
-      {shown.length > 1 ? (
-        <FieldGroup label="Abzeichen am Avatar">
-          {shown.map(({ meta, own }) => (
-            <RadioOption
-              key={meta.kind}
-              label={badgeTitle(meta.kind, own!.number)}
-              selected={onAvatar === meta.kind}
-              onPress={() => update(meta.kind, { selected: true }).catch(() => undefined)}
-            />
-          ))}
+            ))}
+          </View>
         </FieldGroup>
-      ) : null}
-    </>
+        {shown.length > 1 ? (
+          <FieldGroup large label="Am Avatar">
+            {shown.map(({ meta, own }) => (
+              <RadioOption
+                key={meta.kind}
+                label={badgeTitle(meta.kind, own!.number)}
+                selected={onAvatar === meta.kind}
+                onPress={() => update(meta.kind, { selected: true }).catch(() => undefined)}
+              />
+            ))}
+          </FieldGroup>
+        ) : null}
+      </View>
+    </FieldGroup>
   );
 }
 
 const styles = themed(() => StyleSheet.create({
+  // Zwischen den Unterabschnitten mehr Luft als zwischen den Zeilen (16), damit „Am Avatar“ als neuer Teil liest
+  subs: { gap: space[24] },
   list: {},
   row: { flexDirection: 'row', alignItems: 'center', gap: space[12], paddingVertical: space[8] },
   divider: { borderTopWidth: stroke.ultraThin, borderTopColor: color.line.hairline },
