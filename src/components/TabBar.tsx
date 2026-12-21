@@ -543,16 +543,20 @@ function SelectedGroup({ role, inset, children }: { role: string; inset: Animate
   const dx = useRef(new Animated.Value(0)).current;
   const dw = useRef(new Animated.Value(0)).current;
   const started = useRef(false);
+  // Gibt es eine alte Lage, bleibt die Tönung unsichtbar, bis sie dort steht. Die Lage kommt erst nach dem ersten Bild
+  // (`measureInWindow`); vorher stand die Tönung ein Bild lang am Ziel und sprang dann zurück (LineageOS, 20.12.2026).
+  const shown = useRef(new Animated.Value(lastTint ? 0 : 1)).current;
   const remember = () => node.current?.measureInWindow((x, _y, w) => w > 0 && rememberTint({ x, w }));
   const onLayout = () => {
     node.current?.measureInWindow((x, _y, w) => {
-      if (!w) return;
+      if (!w) return shown.setValue(1);
       if (started.current) return rememberTint({ x, w });
       started.current = true;
       const from = rememberTint({ x, w });
-      if (!from || (Math.abs(from.x - x) < 1 && Math.abs(from.w - w) < 1)) return;
+      if (!from || (Math.abs(from.x - x) < 1 && Math.abs(from.w - w) < 1)) return shown.setValue(1);
       dx.setValue(from.x - x);
       dw.setValue(from.w - w);
+      shown.setValue(1);
       Animated.parallel([
         Animated.spring(dx, { toValue: 0, ...NAV_SWAP_SPRING, useNativeDriver: false }),
         Animated.spring(dw, { toValue: 0, ...NAV_SWAP_SPRING, useNativeDriver: false }),
@@ -575,6 +579,7 @@ function SelectedGroup({ role, inset, children }: { role: string; inset: Animate
             bottom: inset,
             left: dx,
             right: Animated.multiply(Animated.add(dx, dw), -1),
+            opacity: shown,
             backgroundColor: color.nav.selectedGradient ? undefined : (color.nav.selectedFill ?? withAlpha(role, 0.16)),
           },
           color.nav.selectedGradient ? styles.tintClip : null,
