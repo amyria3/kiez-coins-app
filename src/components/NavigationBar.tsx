@@ -2,7 +2,7 @@ import { useRef, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from './T';
 
-import { themed, color, size, space, text, groundStyle } from '../theme/tokens';
+import { themed, color, size, space, text, groundStyle, stroke } from '../theme/tokens';
 import { Icon } from './icons/Icon';
 import { IconButton } from './IconButton';
 import { t } from '../data/texts';
@@ -143,7 +143,7 @@ export function NavigationBar({ title, subtitle, variant, onLeadingPress, traili
       )}
       {wideNav && found ? (
         <DesktopAside>
-          <SectionIndexAside atBar entries={found} title={asideTitle ? t(asideTitle) : undefined} />
+          <SectionIndexAside entries={found} title={asideTitle ? t(asideTitle) : undefined} />
         </DesktopAside>
       ) : null}
       {sections && menuTop != null ? (
@@ -169,8 +169,10 @@ const styles = themed(() => StyleSheet.create({
     zIndex: 10,
   },
   titleBlock: { flex: 1, alignItems: 'center' },
-  // Zeile 1 des Desktop-Rasters: 48 px hoch ab 28 px, darunter 48 px bis zum Inhalt (ROW_TWO in DesktopNav.tsx)
-  barWide: { minHeight: space[48], height: space[48], padding: 0, marginTop: space[24] + space[4], marginBottom: space[32] },
+  // Zeile 1 des Desktop-Rasters: 48 px hoch ab 28 px, darunter 48 px bis zum Inhalt (ROW_TWO in DesktopNav.tsx). Mit 32
+  // begann der Inhalt 15 px über der Leiste links und der rechten Spalte (Maria, 2026-12-21: „auch hier Alignment, bitte
+  // für überall prüfen“); die Haarlinie unter der Leiste zählt mit.
+  barWide: { minHeight: space[48], height: space[48], padding: 0, marginTop: space[24] + space[4], marginBottom: space[48] - stroke.thin },
   titleWide: { alignItems: 'flex-start', paddingLeft: space[4] },
   titlePress: { minHeight: size.touchTarget, justifyContent: 'center' },
   pressed: { opacity: 0.6 },

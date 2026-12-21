@@ -116,7 +116,7 @@ function MobileTabBar({ active, onFeedPress, onMenuPress, onCreatePress, routine
   const named: NamedTab[] = [
     ...(routineOn ? [{ key: 'calendar', name: t('Routine'), base: size.icon, selected: routineActive, can: !plusOn }] : []),
     { key: 'feed', name: t('Feed'), base: size.icon, selected: feedOn, can: true },
-    { key: 'chat', name: t('Chats'), base: navBar.icon.message, selected: chatOn, can: true },
+    { key: 'chat', name: t('Chats & Freund:innen'), base: navBar.icon.message, selected: chatOn, can: true },
     ...(quick ? [{ key: 'quick', name: quickName(quick), base: size.icon, selected: quickOn, can: true }] : []),
     { key: 'menu', name: t('Menü'), base: navBar.icon.burger, selected: menuOn, can: true },
   ];
@@ -340,10 +340,10 @@ function MobileTabBar({ active, onFeedPress, onMenuPress, onCreatePress, routine
     base: navBar.icon.message,
     role: color.nav.chat,
     selected: chatOn,
-    name: t('Chats'),
+    name: t('Chats & Freund:innen'),
     badge: !!(unread || requests),
     accessibilityRole: 'tab',
-    accessibilityLabel: unread ? t('Chats, {n} ungelesen', { n: unread }) : requests ? t('Chats, neue Freundschaftsanfrage') : t('Chats'),
+    accessibilityLabel: unread ? t('Chats, {n} ungelesen', { n: unread }) : requests ? t('Chats, neue Freundschaftsanfrage') : t('Chats & Freund:innen'),
     // Vom Konto aus liegt der Chat links, sonst rechts (Daria, 2026-11-17)
     onPress: () => {
       if (chatOn) return;

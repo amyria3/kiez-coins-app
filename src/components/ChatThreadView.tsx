@@ -262,7 +262,12 @@ const styles = themed(() => StyleSheet.create({
   inset: { paddingHorizontal: space[6] },
   screen: { flex: 1, backgroundColor: color.bg.screen, ...groundStyle },
   flex: { flex: 1 },
-  headerEmbedded: { paddingHorizontal: space[16], paddingTop: space[16], borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.line.hairline },
+  /**
+   * Am Desktop neben der Liste: Name und Foto auf der Höhe des Seitentitels links (Avatar 36 mittig auf dessen Zeile
+   * von 32, Abstand oben wie `CHAT_DESKTOP_TOP`), ohne eigene Linie darunter. Die halbe Linie über dem Verlauf endete vor dem Rand und
+   * machte aus dem Kopf eine eigene Leiste über einer leeren Fläche (Maria, 21.12.2026: „nicht klar was wo anfängt“).
+   */
+  headerEmbedded: { paddingHorizontal: space[16], paddingTop: space[24] + space[12] - (36 - 32) / 2, paddingBottom: space[16] },
   header: { flexDirection: 'row', alignItems: 'center', gap: space[4], paddingHorizontal: space[8], paddingVertical: space[8] },
   who: { flexDirection: 'row', alignItems: 'center', gap: space[8], flexShrink: 1 },
   pressed: { opacity: 0.7 },

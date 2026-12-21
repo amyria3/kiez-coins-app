@@ -1507,5 +1507,7 @@
   "Schaufenster ausschalten?": "Désactiver la vitrine ?",
   "Der Post lässt sich teilen. Schaltest Du das aus, funktionieren schon versendete Links zu den Fotos nicht mehr.": "Ce post peut être partagé. Si tu désactives cette option, les liens vers les photos déjà envoyés ne fonctionnent plus.",
   "{n, plural, one {# Schaufenster} other {# Schaufenster}}": "{n, plural, one {# vitrine} other {# vitrines}}",
+  "Chats & Freund:innen": "Discussions & Ami·es",
+  "Noch niemand. Lade Leute unter „Kontakte verwalten“ ein.": "Personne pour l’instant. Invite des gens sous « Gérer les contacts ».",
   "Link {n} löschen": "Supprimer le lien {n}"
 }
