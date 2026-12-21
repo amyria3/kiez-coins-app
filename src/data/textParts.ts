@@ -58,6 +58,9 @@ export function partsToPublish(pages?: string[]): string[][] | null {
 
 export type PartInfo = { part: number; count: number; nextId?: string };
 
+/** Sticker kleben auf dem ersten Blatt, also nur am ersten Post einer Reihe (Maria Arkadieff, 21.12.2026) */
+export const laterPart = (series?: PartInfo): { stickers?: undefined } => (series && series.part > 1 ? { stickers: undefined } : {});
+
 /**
  * Legt einen langen Text als mehrere Posts an, vom letzten Teil zum ersten: So kennt jeder Teil den nächsten, und
  * Teil 1 ist der neueste und steht im Feed oben. `create` legt einen Teil an und gibt seine id zurück. Passt der Text

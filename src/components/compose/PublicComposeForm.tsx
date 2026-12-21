@@ -64,6 +64,7 @@ export function usePublicComposeForm(
   const [ownStickers, setOwnStickers] = useState<PlacedSticker[]>([]);
   const stickers = shared?.setStickers ? (shared.stickers ?? []) : ownStickers;
   const setStickers = shared?.setStickers ?? setOwnStickers;
+  // Auch auf dem ersten Blatt eines Texts (Maria Arkadieff, 21.12.2026)
   const withStickers = type === 'photo' && stickers.length ? stickers : undefined;
   const stickerTool = useStickerTool(stickers, setStickers);
   const [ownPages, setOwnPages] = useState<string[]>(['']);
@@ -130,7 +131,17 @@ export function usePublicComposeForm(
       }
       router.push({
         pathname: isPrivate ? '/challenge/create/preview' : '/challenge/create/step-2',
-        params: { from: 'feed', type: 'photo', title, seiten: JSON.stringify(pages), schrift: sheetFont, ...(isPrivate ? { privat: '1' } : {}), ...audienceParam, ...riddleParam },
+        params: {
+          from: 'feed',
+          type: 'photo',
+          title,
+          seiten: JSON.stringify(pages),
+          schrift: sheetFont,
+          ...(withStickers ? { sticker: JSON.stringify(withStickers) } : {}),
+          ...(isPrivate ? { privat: '1' } : {}),
+          ...audienceParam,
+          ...riddleParam,
+        },
       });
       return;
     }
@@ -169,7 +180,7 @@ export function usePublicComposeForm(
             ? { type: 'photo', title: '', text, location: '', photo, stickers: reward.stickers, private: false, riddle: riddleInput(riddle), ...(veryPrivate ? { veryPrivate } : {}) }
             : { type: 'photo', title: '', text: '', location: '', pages: reward.pages, sheetFont: reward.sheetFont, stickers: reward.stickers, private: false, riddle: riddleInput(riddle), ...(veryPrivate ? { veryPrivate } : {}) }
           : textOnly
-          ? { type: 'photo', title, text: '', location: '', pages, sheetFont, private: isPrivate, riddle: riddleInput(riddle), ...(veryPrivate ? { veryPrivate } : {}) }
+          ? { type: 'photo', title, text: '', location: '', pages, sheetFont, stickers: withStickers, private: isPrivate, riddle: riddleInput(riddle), ...(veryPrivate ? { veryPrivate } : {}) }
           : { type, title, text, location: '', photo, extras: extraPhotos.map((e) => ({ photo: e.photo })), private: isPrivate, photoText: withPhotoText, stickers: withStickers, riddle: riddleInput(riddle), ...(veryPrivate ? { veryPrivate } : {}) },
       );
       onSaved();
@@ -192,7 +203,18 @@ export function usePublicComposeForm(
   ) : textOnly ? (
     <>
       <Text style={styles.hint}>Hier ist nichts zu tun, nur Dein Text. Ist ein Blatt voll, geht es auf dem nächsten weiter.</Text>
-      <SheetEditor title={title} onTitleChange={setTitle} pages={pages} onPagesChange={setPages} fontKey={sheetFont} onFontChange={setSheetFont} mentions={isPrivate ? false : undefined} />
+      <SheetEditor
+        title={title}
+        onTitleChange={setTitle}
+        pages={pages}
+        onPagesChange={setPages}
+        fontKey={sheetFont}
+        onFontChange={setSheetFont}
+        mentions={isPrivate ? false : undefined}
+        onSticker={stickerTool.onSticker}
+        stickerLayer={stickerTool.layer}
+      />
+      {stickerTool.chooser}
       {showErrors && missingText ? <Text style={styles.error}>Schreib etwas auf das Blatt.</Text> : null}
       <VeryPrivateSwitch value={veryPrivate} onChange={setVeryPrivate} />
     </>
