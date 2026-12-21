@@ -642,14 +642,14 @@ export default function FeedScreen() {
       toValue: -dir * widthRef.current,
       duration: motion.tabSwitch.exit,
       easing: Easing.out(Easing.quad),
-      useNativeDriver: false,
+      useNativeDriver: true,
     }).start(done);
   // Der Schalter fährt sofort los, der Inhalt hinkt ein wenig hinterher: erst gleitet der alte Reiter hinaus,
   // dann fährt der neue sichtbar herein und federt am Ende nach (Daria, 2026-11-10).
   const [switchingTo, setSwitchingTo] = useState<FeedTab | null>(null);
   const slideIn = (dir: 1 | -1) => {
     swipeX.setValue(dir * widthRef.current);
-    Animated.spring(swipeX, { toValue: 0, useNativeDriver: false, ...motion.tabSwitch.spring }).start();
+    Animated.spring(swipeX, { toValue: 0, useNativeDriver: true, ...motion.tabSwitch.spring }).start();
   };
   // Routine ist ein Reiter links neben den anderen (Daria, 2026-11-11): dieselbe Bewegung wie zwischen den Reitern.
   // `routineActive`: Der helle Knopf steht auf „Routine“. `routineShown`: Der Inhalt zeigt die Routine.
@@ -850,7 +850,7 @@ export default function FeedScreen() {
           // Aus der Routine nach links gewischt: zum ersten Reiter
           if (routineShownRef.current) {
             if (next > index) slideToTab(order[0], 1);
-            else Animated.spring(swipeX, { toValue: 0, useNativeDriver: false, ...motion.tabSwitch.spring }).start();
+            else Animated.spring(swipeX, { toValue: 0, useNativeDriver: true, ...motion.tabSwitch.spring }).start();
             return;
           }
           if (next !== index && next >= 0 && next < order.length) {
@@ -868,10 +868,10 @@ export default function FeedScreen() {
             openRoutine();
             return;
           }
-          Animated.spring(swipeX, { toValue: 0, useNativeDriver: false, ...motion.tabSwitch.spring }).start();
+          Animated.spring(swipeX, { toValue: 0, useNativeDriver: true, ...motion.tabSwitch.spring }).start();
         },
         onPanResponderTerminate: () =>
-          Animated.spring(swipeX, { toValue: 0, useNativeDriver: false, ...motion.barrierSpring }).start(),
+          Animated.spring(swipeX, { toValue: 0, useNativeDriver: true, ...motion.barrierSpring }).start(),
       }),
     [swipeX, slideToTab, openRoutine],
   );

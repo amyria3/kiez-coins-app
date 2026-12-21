@@ -70,7 +70,7 @@ export function usePageSlide({ prev, next }: { prev?: () => void; next?: () => v
       return;
     }
     x.setValue(dir * widthRef.current);
-    Animated.spring(x, { toValue: 0, useNativeDriver: false, ...motion.tabSwitch.spring }).start();
+    Animated.spring(x, { toValue: 0, useNativeDriver: true, ...motion.tabSwitch.spring }).start();
   }, [focused, x]);
 
   const leave = useCallback<Leave>(
@@ -80,13 +80,13 @@ export function usePageSlide({ prev, next }: { prev?: () => void; next?: () => v
         toValue: -dir * widthRef.current,
         duration: motion.tabSwitch.exit,
         easing: Easing.out(Easing.quad),
-        useNativeDriver: false,
+        useNativeDriver: true,
       }).start(() => go());
     },
     [x],
   );
 
-  const springBack = useCallback(() => Animated.spring(x, { toValue: 0, useNativeDriver: false, ...motion.tabSwitch.spring }).start(), [x]);
+  const springBack = useCallback(() => Animated.spring(x, { toValue: 0, useNativeDriver: true, ...motion.tabSwitch.spring }).start(), [x]);
 
   const pan = useMemo(
     () =>
@@ -103,7 +103,7 @@ export function usePageSlide({ prev, next }: { prev?: () => void; next?: () => v
           if ((g.dx > SWIPE_DISTANCE || g.vx > 0.5) && prevRef.current) return leave(-1, prevRef.current);
           springBack();
         },
-        onPanResponderTerminate: () => Animated.spring(x, { toValue: 0, useNativeDriver: false, ...motion.barrierSpring }).start(),
+        onPanResponderTerminate: () => Animated.spring(x, { toValue: 0, useNativeDriver: true, ...motion.barrierSpring }).start(),
       }),
     [x, leave, springBack],
   );

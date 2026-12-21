@@ -79,7 +79,7 @@ export default function Email() {
     if (next === 'choose') {
       if (leaving.current) return;
       leaving.current = true;
-      Animated.timing(reveal, { toValue: 0, duration: 180, useNativeDriver: false }).start(() => {
+      Animated.timing(reveal, { toValue: 0, duration: 180, useNativeDriver: true }).start(() => {
         leaving.current = false;
         setMode('choose');
         setError(undefined);
@@ -91,7 +91,7 @@ export default function Email() {
       setMode(next);
       setError(undefined);
       reveal.setValue(0);
-      Animated.spring(reveal, { toValue: 1, useNativeDriver: false, ...motion.barrierSpring }).start();
+      Animated.spring(reveal, { toValue: 1, useNativeDriver: true, ...motion.barrierSpring }).start();
     };
     // Von Code zu Passwort (oder zurück): Die Wahl ist schon weggeglitten. Gleich das neue Feld zeigen
     // (Daria, 23.10.2026: „Doch mit Passwort“ zeigte in Safari nichts).
