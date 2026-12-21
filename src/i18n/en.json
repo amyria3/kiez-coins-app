@@ -2160,5 +2160,6 @@
   "Ausschalten?": "Turn off?",
   "Der Post lässt sich teilen. Schaltest Du das aus, funktionieren schon versendete Links zu den Fotos nicht mehr.": "This post can be shared. If you turn this off, links to the photos that were already sent stop working.",
   "Chats & Freund:innen": "Chats & Friends",
-  "Noch niemand. Lade Leute unter „Kontakte verwalten“ ein.": "Nobody yet. Invite people under “Manage contacts”."
+  "Noch niemand. Lade Leute unter „Kontakte verwalten“ ein.": "Nobody yet. Invite people under “Manage contacts”.",
+  "Link {n} löschen": "Delete link {n}"
 }

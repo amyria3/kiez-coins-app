@@ -1507,5 +1507,6 @@
   "Der Post lässt sich teilen. Schaltest Du das aus, funktionieren schon versendete Links zu den Fotos nicht mehr.": "אפשר לשתף את הפוסט הזה. אם מכבים את זה, קישורים לתמונות שכבר נשלחו מפסיקים לעבוד.",
   "{n, plural, one {# Schaufenster} other {# Schaufenster}}": "{n, plural, one {חלון ראווה אחד} other {# חלונות ראווה}}",
   "Chats & Freund:innen": "צ'אטים וחברים",
-  "Noch niemand. Lade Leute unter „Kontakte verwalten“ ein.": "עדיין אין אף אחד. אפשר להזמין אנשים ב„ניהול אנשי קשר“."
+  "Noch niemand. Lade Leute unter „Kontakte verwalten“ ein.": "עדיין אין אף אחד. אפשר להזמין אנשים ב„ניהול אנשי קשר“.",
+  "Link {n} löschen": "מחק את קישור {n}"
 }

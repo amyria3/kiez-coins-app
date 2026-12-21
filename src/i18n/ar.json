@@ -1532,5 +1532,6 @@
   "Der Post lässt sich teilen. Schaltest Du das aus, funktionieren schon versendete Links zu den Fotos nicht mehr.": "يمكن مشاركة هذا المنشور. إذا أوقفت ذلك، لن تعمل روابط الصور المرسلة من قبل.",
   "{n, plural, one {# Schaufenster} other {# Schaufenster}}": "{n, plural, one {واجهة عرض واحدة} other {# واجهات عرض}}",
   "Chats & Freund:innen": "المحادثات والأصدقاء",
-  "Noch niemand. Lade Leute unter „Kontakte verwalten“ ein.": "لا أحد بعد. ادعُ أشخاصًا من «إدارة جهات الاتصال»."
+  "Noch niemand. Lade Leute unter „Kontakte verwalten“ ein.": "لا أحد بعد. ادعُ أشخاصًا من «إدارة جهات الاتصال».",
+  "Link {n} löschen": "حذف الرابط {n}"
 }
