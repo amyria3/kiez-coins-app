@@ -27,7 +27,7 @@ Liste der Live-Dienste: [data/crosspost.ts:67](../../src/data/crosspost.ts#L67)
 - Instagram und Facebook verbinden nur mit einem **Zugangs-Token** ([data/crosspost.ts:77](../../src/data/crosspost.ts#L77))
 - LinkedIn und Telegram verbinden per **Anmeldung beim Dienst** bzw. Start im Bot-Chat ([data/crosspost.ts:84](../../src/data/crosspost.ts#L84))
 - Nur mit **echten Daten**, nicht im Beispieldaten-Modus, und nur mit Freischaltung `weiterposten` ([data/crosspost.ts:94](../../src/data/crosspost.ts#L94))
-- Weitergepostete Beiträge lassen sich dort auch **wieder löschen** ([supabase/functions/weiterposten/index.ts:1011](../../supabase/functions/weiterposten/index.ts#L1011))
+- Weitergepostete Beiträge lassen sich dort auch **wieder löschen** ([supabase/functions/weiterposten/index.ts:1016](../../supabase/functions/weiterposten/index.ts#L1016))
 - Verbundene Konten liegen in der Tabelle **`crosspost_accounts`**, welche davon eine Person verbunden hat, ist ihre Einstellung, keine Grenze der App ([data/crosspost.ts:109](../../src/data/crosspost.ts#L109))
 
 ## Coins und Zahlungen
