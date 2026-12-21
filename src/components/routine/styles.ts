@@ -278,7 +278,9 @@ export const stackStyles = themed(() => StyleSheet.create({
   // Nach Typ: Überschrift mit Farbpunkt und Anzahl über jedem Stapel (Daria, 2026-11-28)
   // Maria, 2026-12-21 („weniger gedrängt“): Kopf und Karten 16 auseinander statt 8, Punkt und Name 12 statt 8
   group: { gap: space[16], marginBottom: space[8] },
-  groupHead: { flexDirection: 'row', alignItems: 'center', gap: space[12] },
+  // Unter der Stapelzeile 16 mehr bis zur Karte (Maria, 2026-12-21, Pin „Hier noch mehr Space“): Der Abstand im
+  // Stapel selbst (`wrap`, 8) gilt auch für „Auffächern“ darunter und bleibt
+  groupHead: { flexDirection: 'row', alignItems: 'center', gap: space[12], marginBottom: space[16] },
   // Klartext: Farbpunkt mit Linie in Tinte wie die Icons (Daria, 02.12.2026: „need black stroke“)
   groupDot: { width: 10, height: 10, borderRadius: 5, ...(shapes.inkOutline ? { borderWidth: stroke.primary, borderColor: color.text.primary } : null) },
   groupName: { ...text.label, color: color.text.primary },

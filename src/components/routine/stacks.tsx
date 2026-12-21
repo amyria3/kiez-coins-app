@@ -264,8 +264,8 @@ export function StackDialogHost() {
 
 const styles = themed(() => StyleSheet.create({
   shelf: {},
-  // Maria, 2026-12-21: „Kleine Elemente in Zeilen deutlich weniger gedrängt“: Luft unter „Deine Stapel“ (vorher nur die Lücke der Spalte)
-  head: { flexDirection: 'row', alignItems: 'center', gap: space[16], marginBottom: space[8] },
+  // Maria, 2026-12-21: „Kleine Elemente in Zeilen deutlich weniger gedrängt“, dann Pin „Hier auch ein wenig mehr Space“: 16 Luft unter „Deine Stapel“ zusätzlich zur Lücke der Spalte
+  head: { flexDirection: 'row', alignItems: 'center', gap: space[16], marginBottom: space[16] },
   flex: { flex: 1 },
   // Lange Namen kürzen, Anzahl, Knöpfe und „•••“ bleiben stehen
   // Name, Anzahl und Pfeil: 6 statt 4 dazwischen (Maria, 2026-12-21, „weniger gedrängt“)
