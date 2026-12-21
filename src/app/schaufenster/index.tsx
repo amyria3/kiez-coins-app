@@ -29,6 +29,7 @@ import { themed, color, radius, space, stroke, text } from '../../theme/tokens';
 import { useDesktop, usePageGutter } from '../../theme/layout';
 import { xHeightTop } from '../../theme/fontMetrics';
 import { useLook } from '../../theme/look';
+import { useSettingsWidth } from '../../components/DesktopNav';
 
 const isEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 
@@ -52,6 +53,7 @@ function useBack() {
  */
 export default function ShowcaseHub() {
   useLook();
+  useSettingsWidth();
   const back = useBack();
   const { session } = useAuth();
   const [consented, setConsented] = useState<boolean | undefined>(undefined);

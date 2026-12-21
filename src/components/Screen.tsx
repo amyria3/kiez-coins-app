@@ -31,6 +31,7 @@ import { StickerOverlay } from './sticker/StickerLayer';
 import { PhotoTag } from './PhotoTag';
 import { PAPER_FRAME, PaperFrame, paperFrameOn } from './feed/GalleryFrame';
 import { dragPan } from '../lib/dragPan';
+import { useRegisterTitle } from '../lib/backLabel';
 
 type SubScreenProps = {
   title: string;
@@ -119,6 +120,8 @@ export const pageHeadDeskTop = (style: { fontFamily?: string; fontSize?: number;
 
 export function PageHead({ title, note, fixed, motif, inset: insetProp, rename, aside }: { title: string; note?: string; fixed?: boolean; motif?: PageMotif; inset?: number; rename?: PageRename; aside?: ReactNode }) {
   const [draft, setDraft] = useState<string | null>(null);
+  // So heißt diese Seite im „‹ Zurück zu …“ der Seiten danach (lib/backLabel.ts)
+  useRegisterTitle(title);
   const gutter = usePageGutter();
   // Ab 1200 px steht das Bild in der rechten Spalte, nicht im Kopf
   const { desktop, wideNav } = useDesktop();

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Appearance, AppState, Platform } from 'react-native';
 import { useFonts } from 'expo-font';
 import { SplashScreen, Stack, useGlobalSearchParams, usePathname, useRouter, type Href } from 'expo-router';
+import { trackPath } from '../lib/backLabel';
 import { onPushOpen } from '../data/pushNative';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -194,6 +195,8 @@ function RootStack() {
     }
   }, [intro, lookChanges]);
   useEffect(() => setLastScreen(pathname), [pathname]);
+  // Wohin der Pfeil „‹ Zurück zu …“ führt (lib/backLabel.ts)
+  useEffect(() => trackPath(pathname), [pathname]);
   // Android-App: Tippen auf eine Push-Nachricht öffnet ihre Seite (Daria, 2026-11-16; Web macht das der Service Worker)
   const router = useRouter();
   useEffect(() => onPushOpen((url) => router.push(url as Href)), [router]);

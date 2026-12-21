@@ -3,7 +3,7 @@ import { StyleSheet } from 'react-native';
 import { Text } from '../../components/T';
 
 import { Button } from '../../components/Button';
-import { FieldGroup, QuestionHint } from '../../components/Content';
+import { FieldGroup, QuestionHint, SettingsSections } from '../../components/Content';
 import { SwitchRow, TextField } from '../../components/Form';
 import { SubScreen } from '../../components/Screen';
 import { isValidIban } from '../../data/format';
@@ -87,7 +87,9 @@ function PayoutForm() {
         keyboardType="email-address"
       />
       {sharedIds.length > 0 ? (
-        // Abschnitt wie auf jeder Einstellungsseite (`FieldGroup heading`, Daria, 2026-12-02), vorher eigene Überschrift
+        // Abschnitt wie auf jeder Einstellungsseite (`SettingsSections`, `FieldGroup heading`, Daria, 2026-12-02), vorher
+        // eigene Überschrift. Kontoinhaber:in, IBAN und PayPal davor stehen wie auf „Persönliche Angaben“ der Avatar.
+        <SettingsSections>
         <FieldGroup heading label="Freigegeben für">
           <Text style={styles.caption}>
             Du gibst Deine Daten immer nur einzelnen Menschen frei, jeweils für eine Challenge. Schalte eine Freigabe
@@ -116,6 +118,7 @@ function PayoutForm() {
             );
           })}
         </FieldGroup>
+        </SettingsSections>
       ) : null}
     </SubScreen>
   );
