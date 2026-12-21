@@ -206,7 +206,7 @@ type ProfileHeaderProps = {
 
 /**
  * Kopfbereich der Kontoseite ohne Karte (Daria, 2026-11-17, Entwurf A, „etwas größer“): großes Profilbild, Deckname,
- * persönliche Angaben in einer Zeile und „Profil bearbeiten“. Führt zum Bearbeiten.
+ * persönliche Angaben in einer Zeile. Führt zum Bearbeiten; die Zeile „Dieses Profil bearbeiten“ steht darunter (21.12.2026).
  */
 export function ProfileHeader({ user, name, details, onPress }: ProfileHeaderProps) {
   return (
@@ -224,34 +224,13 @@ export function ProfileHeader({ user, name, details, onPress }: ProfileHeaderPro
         <Text style={styles.headerDetails} numberOfLines={1}>
           {details.join(' · ')}
         </Text>
-        {/* Stift nach dem Wort, wie das Icon in Knöpfen (Maria, 21.12.2026: „Stift daneben?“). Die Zeile behält die Höhe
-            der Schrift, damit `profileNameLine` stimmt. */}
-        <View style={styles.headerEditRow}>
-          <Text style={styles.headerEdit}>{t('Profil bearbeiten')}</Text>
-          <Icon name="pencil" size={HEADER_PENCIL} color={color.accent.functional} />
-        </View>
+        {/* „Profil bearbeiten“ steht seit 21.12.2026 als eigene Zeile unter dem Kopf (Kontoseite, Maria) */}
       </View>
-      {/* Kein Pfeil: „Profil bearbeiten“ sagt schon, wohin die Zeile führt (Daria, 2026-11-28: „Redundanter Pfeil“) */}
     </Pressable>
   );
 }
 
-/**
- * Lage der Namenszeile und der Zeile „Profil bearbeiten“ im `ProfileHeader`, von dessen Oberkante aus: Was neben dem Kopf steht, richtet sich danach
- * (Kontowechsel, Maria, 21.12.2026: „gleiche Höhe wie ‚MotherOfKiezCoins‘, vertikal zentriert bezogen auf die
- * Zeilenhöhe“). Aus denselben Werten wie die Stile unten, damit beides nicht auseinanderläuft.
- */
-export function profileNameLine(): { top: number; height: number; editTop: number; editHeight: number } {
-  const name = text.profileName.lineHeight;
-  const texts = name + space[4] + text.bodySm.lineHeight + space[4] + space[2] + text.labelSm.lineHeight;
-  const top = space[8] + Math.max(0, PROFILE_AVATAR - texts) / 2;
-  // „Profil bearbeiten“: letzte Zeile, nach Name, Angaben und den Abständen dazwischen
-  const editHeight = text.labelSm.lineHeight;
-  return { top, height: name, editTop: top + texts - editHeight, editHeight };
-}
 const PROFILE_AVATAR = 80;
-/** Stift hinter „Profil bearbeiten“: so groß wie die Schrift (13 bis 14 pt) */
-const HEADER_PENCIL = 14;
 
 /** Gruppe von `NavGroupRow`s auf der Kontoseite: Zeilen ohne Kasten, jede schließt mit einer feinen Linie */
 export function NavGroup({ children }: { children: ReactNode }) {
@@ -339,8 +318,6 @@ const styles = themed(() => StyleSheet.create({
   headerTexts: { flex: 1, gap: space[4] },
   headerName: { ...text.profileName, color: color.icon.large },
   headerDetails: { ...text.bodySm, color: color.text.secondary },
-  headerEditRow: { flexDirection: 'row', alignItems: 'center', gap: space[4], marginTop: space[2], height: text.labelSm.lineHeight },
-  headerEdit: { ...text.labelSm, color: color.accent.functional },
   pressed: { opacity: 0.8 },
   muted: { opacity: 0.45 },
   texts: { flex: 1, gap: space[2] },

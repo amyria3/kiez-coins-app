@@ -1549,7 +1549,6 @@
   "Privat: nur für Dich. Kiez: für alle im Umkreis von 5 km. Überall: für alle, die KiezCoins nutzen.": "خاص: لك وحدك. الحي: لجميع من في نطاق 5 كيلومترات. في كل مكان: لجميع من يستخدمون KiezCoins.",
   "Profil ansehen": "عرض الملف الشخصي",
   "Profil bearbeiten": "تعديل الملف الشخصي",
-  "Profil wechseln": "تبديل الملف الشخصي",
   "Programme sammeln Mail-Adressen von öffentlichen Seiten: mehr Spam und gefälschte Mails, die Dich mit Namen ansprechen.": "تقوم البرامج بجمع عناوين البريد الإلكتروني من المواقع العامة: مما يؤدي إلى زيادة الرسائل غير المرغوب فيها والرسائل المزيفة التي تخاطبك باسمك.",
   "Programme sammeln Telefonnummern: Werbeanrufe, Betrugsanrufe und Nachrichten von Unbekannten.": "برامج تجمع أرقام الهواتف: المكالمات الإعلانية، والمكالمات الاحتيالية، والرسائل من مجهولين.",
   "Protokoll nicht geladen: {error}": "لم يتم تحميل البروتوكول: {error}",
@@ -2061,7 +2060,6 @@
   "Zu diesem Schaufenster gibt es gerade keine Visitenkarte.": "لا توجد حالياً بطاقة عمل خاصة بهذا الواجهة.",
   "Zu diesem Schaufenster gibt es noch keine Gruppe.": "لا توجد حتى الآن أي مجموعة مرتبطة بهذه الواجهة.",
   "Zu sehen ist erst nur Deine Frage. Foto und Text erscheinen, sobald jemand die richtige Lösung eingibt.": "في البداية يظهر سؤالك فقط. تظهر الصورة والنص بمجرد أن يُدخل أحدهم الإجابة الصحيحة.",
-  "Zu {name} wechseln": "التبديل إلى {name}",
   "Zu „Wer sieht das Schaufenster?“": "بشأن «من يرى واجهة المتجر؟»",
   "Zuerst sieht Eure Gruppe nur Deine Frage. Wer die richtige Lösung in die Kommentare schreibt, bekommt Deine Belohnung.": "في البداية ترى مجموعتك سؤالك فقط. من يكتب الإجابة الصحيحة في التعليقات يحصل على مكافأتك.",
   "Zuerst sieht man nur Deine Frage. Wer die richtige Lösung in die Kommentare schreibt, bekommt Deine Belohnung.": "في البداية لا يُرى إلا سؤالك. من يكتب الإجابة الصحيحة في التعليقات يحصل على مكافأتك.",
@@ -2320,5 +2318,8 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "\"{title}\" يختفي من نافذة العرض ومن أجهزة جميع من قاموا بحفظه.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "يختفي «{want}» من القائمة ويُعتبر ملغىً.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "يختفي «{want}» من القائمة. ويظل في التقويم مُعلَّمًا على أنه تم إنجازه.",
-  "• Liste": "• قائمة"
+  "• Liste": "• قائمة",
+  "Dieses Profil bearbeiten": "تعديل هذا الملف الشخصي",
+  "Profil so ansehen, wie andere es sehen": "عرض الملف الشخصي كما يراه الآخرون",
+  "Zum Profil {name} wechseln": "التبديل إلى الملف الشخصي {name}"
 }

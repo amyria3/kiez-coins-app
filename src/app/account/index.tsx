@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useState } from 'react';
+import { Fragment, useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Alert, Animated, Pressable, StyleSheet, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { SvgXml } from 'react-native-svg';
@@ -7,7 +7,7 @@ import { FieldGroup, SettingsSections } from '../../components/Content';
 import { CrownIcon } from '../../components/icons/Brand';
 import { Icon } from '../../components/icons/Icon';
 
-import { NavGroup, NavGroupRow, NavList, NavRow, ProfileHeader, profileNameLine } from '../../components/Rows';
+import { NavGroup, NavGroupRow, NavList, NavRow, ProfileHeader } from '../../components/Rows';
 import { katerRingSvg } from '../../components/icons/katerAvatarSvg';
 import { SubScreen } from '../../components/Screen';
 import { TabBar } from '../../components/TabBar';
@@ -95,10 +95,6 @@ export default function Account() {
   // die anderen direkt darunter; „Konto hinzufügen“ steht bei den übrigen Kontozeilen.
   const otherAccounts = accounts.filter((a) => a.userId !== session?.user.id);
   const [switching, setSwitching] = useState<string | null>(null);
-  // Kontowechsel neben dem Kopf: Lage der Namenszeile, und ob er unter den Kopf umgebrochen ist
-  const nameLine = profileNameLine();
-  const [switchesWrapped, setSwitchesWrapped] = useState(false);
-  const [topWidth, setTopWidth] = useState(0);
   const switchTo = async (userId: string) => {
     if (switching) return;
     setSwitching(userId);
@@ -226,49 +222,37 @@ export default function Account() {
   ];
   const memberRows = groupsShown && !desktop && joined.length > 0;
 
-  // Kurzfassung am Handy nur mit genau einem weiteren Konto und genug Breite neben „Profil bearbeiten“
-  // Am Desktop zuerst die lange Fassung neben dem Namen; passt sie nicht daneben (schmale Mitte), ebenfalls die kurze,
-  // statt sie unter den Kopf zu brechen. Ändert sich die Breite, wird die lange Fassung neu versucht.
-  const short = otherAccounts.length === 1 && topWidth >= SHORT_MIN_WIDTH && (!desktop || switchesWrapped);
-  /** Eine Zeile zum Wechseln: lang „Zu {name} wechseln ›“, kurz „Profil wechseln ›“ */
-  const switchRow = (a: (typeof otherAccounts)[number], compact: boolean) => {
-    const name = a.name || t('Weiteres Konto');
-    const label = t('Zu {name} wechseln');
+  /**
+   * Was man mit dem eigenen Profil tun kann, als drei Zeilen unter dem Kopf (Maria, 21.12.2026: „Edit this Profile >,
+   * Show Profile as others see it >, Switch Profile to Cat The Cäptn >“). Jede Zeile sagt, was ein Tippen tut; der
+   * Pfeil steht nach dem Wort. Eine Wechselzeile je weiterem Konto auf dem Gerät, ein Tippen wechselt ohne Passwort
+   * (Daria, 2026-11-30). Der Name des Kontos ist abgesetzt wie in „Deine {name} Gruppe“ (`nameFont`).
+   */
+  const profileAction = (key: string, label: ReactNode, onPress: () => void, a11y: string, dimmed = false) => (
+    <Pressable
+      key={key}
+      accessibilityRole="button"
+      accessibilityLabel={a11y}
+      disabled={!!switching}
+      onPress={onPress}
+      style={({ pressed }) => [styles.action, (pressed || dimmed) && { opacity: 0.5 }]}
+    >
+      <Text style={styles.actionText} noTranslate>
+        {label}
+      </Text>
+      <Icon name="chevron-right" size={ACTION_ICON} color={color.icon.trail ?? color.text.secondary} />
+    </Pressable>
+  );
+  const switchLabel = (name: string) => {
+    const label = t('Zum Profil {name} wechseln');
     const at = label.indexOf('{name}');
+    if (at < 0) return label;
     return (
-      <Pressable
-        key={a.userId}
-        accessibilityRole="button"
-        accessibilityLabel={label.replace('{name}', name)}
-        disabled={!!switching}
-        onPress={() => switchTo(a.userId)}
-        style={({ pressed }) => [
-          styles.switch,
-          { minHeight: compact ? nameLine.editHeight : nameLine.height },
-          (pressed || (!!switching && switching !== a.userId)) && { opacity: 0.5 },
-        ]}
-      >
-        <Text style={compact ? styles.switchTextShort : styles.switchText} noTranslate={!compact}>
-          {switching === a.userId ? (
-            t('Wechselt …')
-          ) : compact ? (
-            'Profil wechseln'
-          ) : at < 0 ? (
-            label
-          ) : (
-            <>
-              {label.slice(0, at)}
-              <Text style={styles.switchName} noTranslate>{name}</Text>
-              {label.slice(at + '{name}'.length)}
-            </>
-          )}
-        </Text>
-        <Icon
-          name="chevron-right"
-          size={compact ? SWITCH_ICON_SHORT : SWITCH_ICON}
-          color={compact ? color.text.secondary : (color.icon.trail ?? color.text.secondary)}
-        />
-      </Pressable>
+      <>
+        {label.slice(0, at)}
+        <Text style={styles.actionName} noTranslate>{name}</Text>
+        {label.slice(at + '{name}'.length)}
+      </>
     );
   };
 
@@ -285,45 +269,6 @@ export default function Account() {
       }
     >
       <Animated.View style={[styles.slide, slide.style]} {...slide.panHandlers}>
-      {/* Kopfbereich ohne Karte (Daria, 2026-11-17). Weitere Konten auf diesem Gerät stehen rechts daneben, ein Tippen
-          wechselt ohne Passwort (Daria, 2026-11-30). Kein eigener Abschnitt mehr (Maria, 20.12.2026: „Unübersichtlich.
-          Rechts könnte stehen ‚Switch to Cat The Cäptn >‘. Das sollte aber nicht das erste sein, das geht der Intention
-          des Nutzers zuwider“). Der Wechsel nennt sein Ziel. Wo der Platz fehlt (Handy), bricht er unter den Kopf. */}
-      <View
-        style={styles.top}
-        onLayout={(e) => {
-          const w = e.nativeEvent.layout.width;
-          if (Math.abs(w - topWidth) > 1) {
-            setTopWidth(w);
-            setSwitchesWrapped(false);
-          }
-        }}
-      >
-        <View style={styles.topProfile}>
-          <ProfileHeader
-            user={me}
-            name={profile.handle || me.name}
-            details={[salutation(profile), profile.kiez ?? 'Kiez noch nicht festgelegt']}
-            onPress={() => router.push('/account/profile')}
-          />
-        </View>
-        {otherAccounts.length && short ? (
-          // Handy mit einem weiteren Konto: Kurzfassung „Profil wechseln ›“ rechts in der Zeile „Profil bearbeiten“
-          // (Maria, 21.12.2026: „Profil wechseln > – das wäre dann die Kurzversion“). Außerhalb des Kopfs, damit nicht ein
-          // Knopf im anderen steckt; der Name im Kopf hat damit weiter die ganze Breite.
-          <View style={[styles.switchShort, { top: nameLine.editTop, height: nameLine.editHeight }]}>
-            {switchRow(otherAccounts[0], true)}
-          </View>
-        ) : otherAccounts.length ? (
-          <View
-            style={[styles.switches, !switchesWrapped && { marginTop: nameLine.top }]}
-            // Neben dem Kopf auf Höhe des Namens; bricht die Zeile um, steht der Wechsel ohne Versatz darunter
-            onLayout={(e) => setSwitchesWrapped(e.nativeEvent.layout.y > nameLine.top + nameLine.height)}
-          >
-            {otherAccounts.map((a) => switchRow(a, false))}
-          </View>
-        ) : null}
-      </View>
       {/* Abschnitte wie auf „Funktionen“: ein Rahmen für alle Einstellungsseiten (SettingsSections, Daria, 2026-12-02) */}
       <SettingsSections>
       {/* Der Kater spricht oben wie in „Was Du so machst“, ein Tipp führt zu seinen Sprüchen (Daria, 2026-11-28).
@@ -332,17 +277,39 @@ export default function Account() {
       {/* Ansehen als ruhige Liste statt vier umrandeter Knöpfe (Daria, 2026-11-28). Das eigene Profil so, wie andere
           es sehen, und die Karte ohne Gruppe. */}
       <FieldGroup heading label="So sehen Dich andere">
+        {/* Kopfbereich ohne Karte (Daria, 2026-11-17), seit 21.12.2026 unter der ersten Überschrift (Maria: „How others
+            see you als erste Überschrift. Danach schon den großen Block hier“). Darunter die Handlungen am Profil. */}
+        <ProfileHeader
+          user={me}
+          name={profile.handle || me.name}
+          details={[salutation(profile), profile.kiez ?? 'Kiez noch nicht festgelegt']}
+          onPress={() => router.push('/account/profile')}
+        />
+        <View style={styles.actions}>
+          {profileAction('bearbeiten', t('Dieses Profil bearbeiten'), () => router.push('/account/profile'), t('Dieses Profil bearbeiten'))}
+          {profileAction(
+            'ansehen',
+            t('Profil so ansehen, wie andere es sehen'),
+            () => router.push({ pathname: '/user/[id]', params: { id: me.id } }),
+            t('Profil so ansehen, wie andere es sehen'),
+          )}
+          {otherAccounts.map((a) => {
+            const name = a.name || t('Weiteres Konto');
+            return profileAction(
+              a.userId,
+              switching === a.userId ? t('Wechselt …') : switchLabel(name),
+              () => switchTo(a.userId),
+              t('Zum Profil {name} wechseln', { name }),
+              !!switching && switching !== a.userId,
+            );
+          })}
+        </View>
         <NavList>
-          {/* Icons wie in den Gruppenzeilen (Daria, 2026-11-30). „Mein Profil“ trägt seit 21.12.2026 ein gezeichnetes Icon wie
-              die Visitenkarte, nur im runden Kreis (Maria, Pin auf der Kontoseite), statt des eigenen Profilbilds. */}
-          <NavRow
-            label="Mein Profil"
-            leading={<Icon name="profile-circle" size={ROW_ICON} />}
-            onPress={() => router.push({ pathname: '/user/[id]', params: { id: me.id } })}
-          />
-          {/* Nur die eigene Karte ohne Gruppe (Daria, 02.12.2026); der Name sagt das (Maria, 20.12.2026). Karten zu einer
-              Gruppe stehen bei ihrer Gruppe. */}
-          {showcase && !desktop ? (
+          {/* „Mein Profil“ steckt seit 21.12.2026 in „Profil so ansehen, wie andere es sehen“ unter dem Kopf.
+              Nur die eigene Karte ohne Gruppe (Daria, 02.12.2026); der Name sagt das (Maria, 20.12.2026). Karten zu einer
+              Gruppe stehen bei ihrer Gruppe. Auch am Desktop (Maria, 21.12.2026: „wo ist meine Business Card?“): Die
+              Seitenleiste führt nur zur Liste aller Karten, nicht zu dieser. */}
+          {showcase ? (
             <NavRow
               label="Deine persönliche Visitenkarte (ohne Gruppe)"
               leading={<Icon name="business-card" size={ROW_ICON} />}
@@ -512,28 +479,16 @@ const FEW_GROUPS = 3;
 
 /** Icons in den Zeilen der Kontoseite, 24 pt hoch */
 const ROW_ICON = 16;
-/** Pfeil am Kontowechsel, kleiner als in den Zeilen (Maria, 21.12.2026) */
-const SWITCH_ICON = 16;
-/** Pfeil der Kurzfassung „Profil wechseln ›“ am Handy, noch eine Stufe kleiner (Maria, 21.12.2026) */
-const SWITCH_ICON_SHORT = 12;
-/** Ab dieser Breite passt „Profil wechseln ›“ neben „Profil bearbeiten“ (Bild 80, Abstand 16, beide Texte, Luft) */
-const SHORT_MIN_WIDTH = 340;
+/** Pfeil hinter den Handlungen am Profil, so groß wie die Schrift */
+const ACTION_ICON = 16;
 
 const styles = themed(() => StyleSheet.create({
   saying: { ...text.saying, color: color.text.primary },
-  // Kopf und Kontowechsel nebeneinander, auf schmalem Schirm untereinander (Flex statt fester Breiten)
-  top: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', columnGap: space[24], rowGap: space[8] },
-  topProfile: { flexGrow: 1, flexShrink: 1, flexBasis: 280, minWidth: 0 },
-  switches: { gap: space[8] },
-  // Eine Stufe kleiner als der Fließtext, so groß wie die Angaben unter dem Namen (Maria, 21.12.2026)
-  // Luft vor dem Pfeil wie in den Zeilen darunter (Maria, 21.12.2026: „etwas mehr space“)
-  switch: { flexDirection: 'row', alignItems: 'center', gap: space[8] },
-  switchText: { ...text.bodySm, color: color.text.primary, flexShrink: 1 },
-  switchName: { fontFamily: nameFont(text.bodySm.fontFamily) },
-  // Kurzfassung in der Zeile „Profil bearbeiten“, rechts bündig. Leise wie die Angaben unter dem Namen, damit sie nicht
-  // mit „Profil bearbeiten“ konkurriert (Maria, 21.12.2026: „weniger auffällig“, der Pfeil ebenfalls)
-  switchShort: { position: 'absolute', right: 0, justifyContent: 'center' },
-  switchTextShort: { ...text.bodySm, color: color.text.secondary },
+  // Handlungen am Profil: untereinander, jede Zeile so breit wie ihr Text, damit nur Wort und Pfeil antippbar sind
+  actions: { alignItems: 'flex-start' },
+  action: { flexDirection: 'row', alignItems: 'center', gap: space[8], paddingVertical: space[8] },
+  actionText: { ...text.body, color: color.text.primary, flexShrink: 1 },
+  actionName: { fontFamily: nameFont(text.body.fontFamily) },
   // Derselbe Abstand wie im Inhalt von SubScreen, die Hülle für das Wischen nimmt ihn sonst weg
   slide: { gap: space[16] },
   // Kater der Bildmarke größer als sein gelbgrüner Kreis, der Kreis schneidet Ohren und Unterkante ab

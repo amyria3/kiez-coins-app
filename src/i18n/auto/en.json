@@ -1155,7 +1155,6 @@
   "Privat heißt immer: nur Dein eigener Feed. Nur Du siehst einen privaten Post.": "Private always means: only your own feed. Only you see a private post.",
   "Privat lassen": "Keep it private",
   "Profil ansehen": "View profile",
-  "Profil wechseln": "Switch profile",
   "Programme sammeln Mail-Adressen von öffentlichen Seiten: mehr Spam und gefälschte Mails, die Dich mit Namen ansprechen.": "Programmes collect email addresses from public websites: this leads to more spam and fake emails that address you by name.",
   "Programme sammeln Telefonnummern: Werbeanrufe, Betrugsanrufe und Nachrichten von Unbekannten.": "Programmes collect telephone numbers: marketing calls, scam calls and messages from unknown senders.",
   "Push geht nur auf einem echten Gerät.": "Push notifications only work on a real device.",
@@ -1521,7 +1520,6 @@
   "Zu diesem Schaufenster gibt es gerade keine Visitenkarte.": "There is currently no business card for this showcase.",
   "Zu diesem Schaufenster gibt es noch keine Gruppe.": "There is no group for this showcase yet.",
   "Zu sehen ist erst nur Deine Frage. Foto und Text erscheinen, sobald jemand die richtige Lösung eingibt.": "At first, only your question is visible. The photo and text appear as soon as someone enters the right answer.",
-  "Zu {name} wechseln": "Switch to {name}",
   "Zu „Wer sieht das Schaufenster?“": "On ‘Who sees the showcase?’",
   "Zuerst sieht Eure Gruppe nur Deine Frage. Wer die richtige Lösung in die Kommentare schreibt, bekommt Deine Belohnung.": "At first your group only sees your question. Whoever writes the right answer in the comments gets your reward.",
   "Zuerst sieht man nur Deine Frage. Wer die richtige Lösung in die Kommentare schreibt, bekommt Deine Belohnung.": "At first people only see your question. Whoever writes the right answer in the comments gets your reward.",
@@ -1725,5 +1723,8 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "\"{title}\" disappears from the showcase and from everyone who has saved it.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "\"{want}\" disappears from the list and is marked as cancelled.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "\"{want}\" disappears from the list. It remains marked as completed in the calendar.",
-  "• Liste": "• List"
+  "• Liste": "• List",
+  "Dieses Profil bearbeiten": "Edit this profile",
+  "Profil so ansehen, wie andere es sehen": "View profile as others see it",
+  "Zum Profil {name} wechseln": "Switch profile to {name}"
 }
