@@ -21,6 +21,7 @@ import {
   rememberShownBeforeGroupOff,
   removeLinkedCalendar,
   setFeedExported,
+  setLinkedCalendarNotify,
   setLinkedCalendarShown,
   shownBeforeGroupOff,
   updateLinkedCalendar,
@@ -238,6 +239,17 @@ export function CalendarSettings() {
     });
   };
 
+  // Mitteilungen je Kalender (Maria, 2026-12-21: „vielleicht wollen die ja nur meine nutzen“), ab Werk an
+  const notifyLinked = (c: LinkedCalendar, notify: boolean) => {
+    setLinked((list) => list && list.map((x) => (x.id === c.id ? { ...x, notify } : x)));
+    setError(null);
+    setLinkedCalendarNotify(c.id, notify).then((ok) => {
+      if (ok) return;
+      setError(SAVE_FAILED);
+      loadLinkedCalendars().then(setLinked);
+    });
+  };
+
   const disconnect = (c: LinkedCalendar) =>
     Alert.alert(t('„{name}“ trennen?', { name: c.name }), t('Termine aus „{name}“ erscheinen dann nicht mehr in Routine.', { name: c.name }), [
       { text: t('Abbrechen'), style: 'cancel' },
@@ -362,6 +374,15 @@ export function CalendarSettings() {
         />
         {open ? (
           <View style={[styles.setup, styles.sub]}>
+            {/* Schalter dort, wo er wirkt; nur, solange der Kalender eingeblendet ist und die Spalte schon da ist */}
+            {c.shown && c.notify !== undefined ? (
+              <SwitchRow
+                label="Mitteilungen von KiezCoins"
+                description="30 Minuten vor seinen Terminen und im Tagesplan um 8:00. Schalte sie ab, wenn Dein Kalender selbst schon erinnert."
+                value={c.notify}
+                onValueChange={(v) => notifyLinked(c, v)}
+              />
+            ) : null}
             <TextField label="Name" placeholder={c.name} value={rename} onChangeText={setRename} maxLength={40} />
             {/* Link aktualisieren (Daria, 2026-11-14), z. B. nach einer neuen geheimen Adresse bei Google */}
             <TextField

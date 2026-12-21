@@ -12,6 +12,8 @@
 //    `days` Tage zurück, nur von Kalendern mit Schalter an (Spalte shown, Migration 20261113000100) (Standard 14, höchstens 60). Der Abruf läuft hier, weil Google und iCloud dem Browser
 //    den Abruf verbieten (CORS).
 //
+// 3. Abgleich für Mitteilungen: POST { action: 'sync' }, siehe sync() unten.
+//
 // Deploy ohne JWT-Prüfung, da das Abo ohne Anmeldung kommt; POST prüft die Anmeldung selbst:
 //   npx supabase functions deploy kalender --no-verify-jwt
 // SUPABASE_URL, SUPABASE_ANON_KEY und SUPABASE_SERVICE_ROLE_KEY stellt Supabase selbst bereit. Keine weiteren Secrets.
@@ -287,6 +289,14 @@ Deno.serve(async (req) => {
   if (req.method === 'GET') return feed(params.get('abo') ?? '');
   if (req.method !== 'POST') return reply({ error: 'method' }, 405);
 
+  let input: Record<string, unknown>;
+  try {
+    input = await req.json();
+  } catch {
+    return reply({ error: 'input' }, 400);
+  }
+  if (input.action === 'sync') return sync();
+
   const asUser = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY')!, {
     global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } },
     auth: { persistSession: false },
@@ -294,12 +304,6 @@ Deno.serve(async (req) => {
   const { data: auth } = await asUser.auth.getUser();
   if (!auth.user || auth.user.is_anonymous) return reply({ error: 'auth' }, 401);
 
-  let input: Record<string, unknown>;
-  try {
-    input = await req.json();
-  } catch {
-    return reply({ error: 'input' }, 400);
-  }
   if (input.action !== 'events') return reply({ error: 'action' }, 400);
 
   const days = Math.min(Math.max(Number(input.days) || 14, 1), 60);
@@ -326,3 +330,73 @@ Deno.serve(async (req) => {
   const errors = Object.fromEntries(results.filter((r) => r.error).map((r) => [r.id, r.error]));
   return reply({ events, errors });
 });
+
+/** Höchstens so oft gleicht `sync` ab, wer immer die Funktion aufruft */
+const SYNC_EVERY_MS = 20 * 60_000;
+/** Termine, die der Server für Mitteilungen kennt: ab jetzt 36 Stunden (Tagesplan morgen früh eingeschlossen) */
+const SYNC_AHEAD_MS = 36 * 3600_000;
+
+/**
+ * 3. Abgleich für Mitteilungen (Maria, 2026-12-21, Migration 20261221000100_push_erinnerungen):
+ *      POST { action: 'sync' }, stündlich vom Datenbank-Auftrag `kalender-abgleich`, ohne Anmeldung
+ *    Holt die eingebundenen Kalender aller Personen, die Mitteilungen zu Erinnerungen und Terminen bekommen
+ *    (reminder_push_people) und deren Kalender Schalter `shown` und `notify` an hat, und legt die Termine der nächsten
+ *    36 Stunden in routine_calendar_events ab. Die Datenbank verschickt daraus Tagesplan und Mitteilungen.
+ *    Schreibt nichts zurück an den Aufrufer außer Zahlen. Ein Aufruf öfter als alle 20 Minuten tut nichts.
+ */
+async function sync(): Promise<Response> {
+  const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
+    auth: { persistSession: false },
+  });
+  const { data: last } = await admin.from('routine_calendar_syncs').select('at').order('at', { ascending: false }).limit(1);
+  const lastAt = (last as { at: string }[] | null)?.[0]?.at;
+  if (lastAt && Date.now() - new Date(lastAt).getTime() < SYNC_EVERY_MS) return reply({ skipped: true });
+  await admin.from('routine_calendar_syncs').insert({ at: new Date().toISOString() });
+  await admin.from('routine_calendar_syncs').delete().lt('at', new Date(Date.now() - 7 * 24 * 3600_000).toISOString());
+
+  const { data: people } = await admin.rpc('reminder_push_people');
+  const ids = ((people ?? []) as { user_id: string }[]).map((p) => p.user_id);
+  if (!ids.length) return reply({ calendars: 0 });
+  const { data: calendars } = await admin
+    .from('routine_calendars')
+    .select('id, user_id, name, url')
+    .in('user_id', ids)
+    .eq('shown', true)
+    .eq('notify', true);
+  const from = new Date(Date.now() - 3600_000);
+  const to = new Date(Date.now() + SYNC_AHEAD_MS);
+  let saved = 0;
+  const one = async (c: { id: string; user_id: string; name: string; url: string }) => {
+    const url = safeUrl(c.url);
+    const text = url ? await fetchIcs(url) : null;
+    // Nicht erreichbar: Die bisherigen Termine bleiben, bis sie veralten
+    if (!text) return;
+    let events: Out[];
+    try {
+      events = eventsOf(text, c.name, from, to);
+    } catch {
+      return;
+    }
+    const rows = events.map((e) => ({
+      calendar_id: c.id,
+      event_key: e.id.slice(0, 600),
+      user_id: c.user_id,
+      title: e.title.slice(0, 300),
+      starts_at: e.allDay ? null : e.start,
+      day: e.allDay ? e.start.slice(0, 10) : null,
+      updated_at: new Date().toISOString(),
+    }));
+    // Erst alles dieses Kalenders weg, dann den neuen Stand: abgesagte und verschobene Termine verschwinden so mit
+    await admin.from('routine_calendar_events').delete().eq('calendar_id', c.id);
+    if (rows.length) {
+      const { error } = await admin.from('routine_calendar_events').upsert(rows);
+      if (!error) saved += rows.length;
+    }
+  };
+  // Je 5 Kalender gleichzeitig, damit viele langsame Kalender die Laufzeit der Funktion nicht sprengen
+  const list = (calendars ?? []) as { id: string; user_id: string; name: string; url: string }[];
+  for (let i = 0; i < list.length; i += 5) await Promise.all(list.slice(i, i + 5).map(one));
+  // Kalender, die abgeschaltet oder nicht mehr erreichbar sind: nach einem Tag weg
+  await admin.from('routine_calendar_events').delete().lt('updated_at', new Date(Date.now() - 24 * 3600_000).toISOString());
+  return reply({ calendars: (calendars ?? []).length, events: saved });
+}

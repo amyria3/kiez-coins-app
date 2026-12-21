@@ -26,8 +26,12 @@ export type CalendarEvent = {
   calBooking?: string;
 };
 
-/** `shown`: eigener Schalter je Kalender, aus blendet seine Termine in Routine aus (Daria, 2026-11-13) */
-export type LinkedCalendar = { id: string; name: string; url: string; shown: boolean };
+/**
+ * `shown`: eigener Schalter je Kalender, aus blendet seine Termine in Routine aus (Daria, 2026-11-13).
+ * `notify`: Mitteilungen von KiezCoins zu seinen Terminen (Maria, 2026-12-21, Migration 20261221000100_push_erinnerungen);
+ * fehlt, solange die Migration nicht eingespielt ist.
+ */
+export type LinkedCalendar = { id: string; name: string; url: string; shown: boolean; notify?: boolean };
 
 // ---------- Export ----------
 
@@ -55,8 +59,11 @@ export async function setFeedExported(on: boolean): Promise<boolean> {
 // ---------- Import über Link ----------
 
 export async function loadLinkedCalendars(): Promise<LinkedCalendar[] | null> {
-  const { data, error } = await supabase.from('routine_calendars').select('id, name, url, shown').order('created_at');
-  return error || !data ? null : (data as LinkedCalendar[]);
+  const query = (columns: string) => supabase.from('routine_calendars').select(columns).order('created_at');
+  let { data, error } = await query('id, name, url, shown, notify');
+  // Ohne die Spalte notify die Kalender trotzdem zeigen
+  if (error) ({ data, error } = await query('id, name, url, shown'));
+  return error || !data ? null : (data as unknown as LinkedCalendar[]);
 }
 
 /** iCal-Adresse so, wie sie gespeichert wird: `webcal://` wird zu `https://` */
@@ -85,6 +92,12 @@ export async function updateLinkedCalendar(id: string, name: string, url: string
 /** Termine dieses Kalenders in Routine zeigen oder ausblenden; die Verbindung bleibt */
 export async function setLinkedCalendarShown(id: string, shown: boolean): Promise<boolean> {
   const { error } = await supabase.from('routine_calendars').update({ shown }).eq('id', id);
+  return !error;
+}
+
+/** Mitteilungen zu den Terminen dieses Kalenders: 30 Minuten vorher und im Tagesplan um 8:00 */
+export async function setLinkedCalendarNotify(id: string, notify: boolean): Promise<boolean> {
+  const { error } = await supabase.from('routine_calendars').update({ notify }).eq('id', id);
   return !error;
 }
 
