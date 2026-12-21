@@ -25,6 +25,7 @@ import { Text } from '../T';
 import { cardMinHeight, DRAG_AT, TITLE_LINES, LIFT_MS, UP_FACTOR, UP_ROOM } from './constants';
 import { CardHumble, CardVeil, DragLock, Motion, Saved, StackHead, tiltOf, useReduceMotion } from './shared';
 import { styles } from './styles';
+import { useDesktop } from '../../theme/layout';
 import { dragPan } from '../../lib/dragPan';
 
 type DragActions = { right?: () => void; left?: () => void; up?: () => void };
@@ -231,6 +232,7 @@ function Card({
   const veil = useContext(CardVeil);
   // Mindesthöhe nur für die vordere Karte: Hintere werden im Stapel auf die Höhe der vorderen gekappt
   const { height: winH } = useWindowDimensions();
+  const { desktop } = useDesktop();
   const canGrow = cuts.size > 0 && !expandable;
   const tap = expandable ? onPress : full ? () => setFull(false) : canGrow ? () => setFull(true) : onPress;
   const card = (
@@ -253,7 +255,7 @@ function Card({
       accessibilityState={expandable ? { expanded: !!open } : undefined}
       // Im Stapel zugeklappt ist eine hintere Karte ein leeres Blatt, so hoch wie die vordere: Fläche und Rahmen enden
       // dort (Hülle unten mit `maxHeight`), der Inhalt darüber hinaus ist ausgeblendet
-      style={[styles.card, styles.cardRoomy, !veil && { minHeight: cardMinHeight(winH) }, open && styles.cardOpen, drag.lifted && styles.cardLifted, { backgroundColor: appLook.isKlartext ? 'transparent' : bg }, veil && { flexShrink: 1 }]}
+      style={[styles.card, styles.cardRoomy, desktop && styles.cardRoomyDesk, !veil && { minHeight: cardMinHeight(winH) }, open && (desktop ? styles.cardOpenDesk : styles.cardOpen), drag.lifted && styles.cardLifted, { backgroundColor: appLook.isKlartext ? 'transparent' : bg }, veil && { flexShrink: 1 }]}
     >
       {/* Klartext: gezeichneter Rahmen in Tinte, die Kartenfarbe liegt darin (2026-11-29) */}
       {appLook.isKlartext ? <HandFrame fill={bg} line={color.text.primary} seed={seedOf(tiltKey)} edge /> : null}
@@ -322,6 +324,7 @@ function DragFace({
   label: string;
   align: 'flex-start' | 'flex-end' | 'center';
 }) {
+  const { desktop } = useDesktop();
   // Stufen: 0 – halbe Schwelle – kurz vor der Schwelle – Schwelle. Einmal anlegen, siehe Card.
   const anim = useMemo(() => {
     const range = (a: number, b: number, c: number, d: number) => ({
@@ -336,7 +339,7 @@ function DragFace({
     };
   }, [value, sign, at]);
   return (
-    <Animated.View style={[styles.dragFaceLayer, { backgroundColor: bg, alignItems: align, opacity: anim.face }]}>
+    <Animated.View style={[styles.dragFaceLayer, desktop && styles.dragFaceLayerDesk, { backgroundColor: bg, alignItems: align, opacity: anim.face }]}>
       <Animated.View style={[styles.dragFaceLabel, { opacity: anim.label, transform: anim.scale }]}>
         <Icon name={icon} size={28} color={ink} />
         <Text style={[styles.dragFaceText, { color: ink }]}>{label}</Text>

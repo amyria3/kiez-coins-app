@@ -44,11 +44,15 @@ export const styles = themed(() => StyleSheet.create({
   // Seit 2026-12-21 auch am Handy, mit Mindesthöhe (Maria: „Größere Karten wären auf jeden Fall wichtig“): Die Karte ist
   // die Fläche zum Wischen und Ziehen, die Knöpfe stehen unten, der Titel oben.
   cardRoomy: { padding: space[24], gap: space[12] },
+  // Desktop (Maria, 2026-12-21: „In dieser Ansicht brauchen Karten mehr Padding“): Die Karte ist dort 480 breit und bis
+  // 400 hoch, 24 innen wirkt gedrängt. 32 ringsum, aufgeklappt unten 40, damit das Verhältnis zum Handy bleibt.
+  cardRoomyDesk: { padding: space[32] },
   titleRoomy: { fontSize: 24, lineHeight: 30, letterSpacing: -0.3 },
   // Nur der Inhalt, die Kartenfarbe bleibt (Daria, 2026-11-28: „Gelb sollte gleich bleiben“)
   cardHumble: { opacity: emphasis.humble },
   // Aufgeklappt unten nach den Knöpfen etwas mehr Luft (Daria, 2026-11-28: „mehr Gap … das beim Antippen“)
   cardOpen: { paddingBottom: space[32] },
+  cardOpenDesk: { paddingBottom: space[40] },
   cardRest: { gap: space[8], flexGrow: 1 },
   head: { gap: space[2] },
   meta: {
@@ -111,6 +115,7 @@ export const styles = themed(() => StyleSheet.create({
   aside: { overflow: 'hidden' },
   dragFace: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, borderRadius: radius.md, overflow: 'hidden' },
   dragFaceLayer: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, justifyContent: 'center', paddingHorizontal: space[24] },
+  dragFaceLayerDesk: { paddingHorizontal: space[32] },
   dragFaceLabel: { alignItems: 'center', gap: space[4] },
   dragFaceText: { ...text.listTitle },
   cardLifted: {
