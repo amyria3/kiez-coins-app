@@ -40,6 +40,8 @@ export const CARD_MIN_HEIGHT = 260;
  * der Fensterhöhe ein, mindestens `CARD_MIN_HEIGHT`, höchstens `CARD_MAX_HEIGHT`. Am iPhone (812–932 pt) sind das
  * 340–390 pt. Höher als 400 bliebe unter der Karte am Handy kein Platz mehr für „Deine Stapel“.
  */
+/** Titel bis zu drei Zeilen, vorher zwei (Maria, 2026-12-21, Pin auf der großen Karte: „Hier passt wohl auch eine Zeile mehr rein“) */
+export const TITLE_LINES = 3;
 export const CARD_SCREEN_SHARE = 0.42;
 export const CARD_MAX_HEIGHT = 400;
 export const cardMinHeight = (windowHeight: number) =>
