@@ -18,7 +18,7 @@ export type ChatMessage = {
   readAt?: string;
   /** Geschickter Post (Migration 20261129000100): im Chat als Karte, `body` ist dann die freiwillige Notiz */
   challengeId?: string;
-  /** Bild oder Datei (Migration 20261221000100): liegt im privaten Speicher `chat-anhaenge`, verschwindet mit der Nachricht */
+  /** Bild oder Datei (Migration 20261221000200): liegt im privaten Speicher `chat-anhaenge`, verschwindet mit der Nachricht */
   attachment?: ChatAttachment;
 };
 
@@ -273,7 +273,7 @@ export function subscribeMessages(meId: string, onMessage: (m: ChatMessage) => v
 }
 
 // ---------------------------------------------------------------------------
-// Anhänge (Migration 20261221000100): Bilder und Dateien im privaten Speicher `chat-anhaenge`
+// Anhänge (Migration 20261221000200): Bilder und Dateien im privaten Speicher `chat-anhaenge`
 // ---------------------------------------------------------------------------
 
 export const CHAT_FILE_BUCKET = 'chat-anhaenge';
