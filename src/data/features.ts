@@ -176,8 +176,7 @@ async function signedIn(userId: string): Promise<boolean> {
 }
 
 /**
- * Stand vom Konto holen und mit dem Gerät zusammenführen (combine). Ohne Netz oder ohne die Spalte (Migration noch
- * nicht eingespielt) bleibt still der Stand vom Gerät; beim nächsten Schalten fragt die App erneut.
+ * Stand vom Konto holen und mit dem Gerät zusammenführen (combine). Ohne Netz bleibt still der Stand vom Gerät; beim nächsten Schalten fragt die App erneut.
  */
 async function syncAccount(userId: string) {
   if (syncing === userId || accountFor === userId) return;

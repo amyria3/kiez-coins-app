@@ -174,7 +174,7 @@ export type TeamCardPerson = {
  */
 /**
  * `karte`: Digitale Visitenkarte an (Daria, 2026-12-01: „Nicht jede Gruppe braucht eine digitale Visitenkarte“,
- * Migration 20261201001000). Fehlt, solange die Migration aussteht; dann gibt es die Karte wie bisher und keinen Schalter.
+ * Migration 20261201001000). Fehlt, wenn die Datenbank keinen Wert liefert (Beispielmodus); dann gibt es keinen Schalter.
  */
 export type ShowcaseSwitches = { online: boolean; posten: boolean; mehr: boolean; karte?: boolean };
 export const ALL_ON: ShowcaseSwitches = { online: true, posten: true, mehr: true };
@@ -288,19 +288,15 @@ type DetailsRow = {
   booking_url?: string | null;
   payment_links?: unknown;
 };
-const DETAIL_COLUMNS = 'services, website, links, opening_hours, imprint, terms, booking_url, payment_links';
 
 /**
  * Angaben laden: Services, Links, Öffnungszeiten, Impressum, AGB, Buchungs- und Zahlungslinks (Daria, 2026-12-01,
- * „Auf Anfrage“). `showcase_details` gibt sie nur an Team und Gäste, sonst bleibt alles leer. Fehlt die Funktion noch
- * (Migration 20261201000300), liest die App die Spalten direkt wie bisher. Bei einem Fehler bleiben die Felder
+ * „Auf Anfrage“). `showcase_details` gibt sie nur an Team und Gäste, sonst bleibt alles leer. Bei einem Fehler bleiben die Felder
  * „nicht geladen“, damit das Formular nichts überschreibt.
  */
 async function fetchDetails(id: string): Promise<DetailsRow | null> {
-  const rpc = await supabase.rpc('showcase_details', { p_showcase: id });
-  if (!rpc.error) return (rpc.data as DetailsRow | null) ?? {};
-  const direct = await supabase.from('showcases').select(DETAIL_COLUMNS).eq('id', id).maybeSingle();
-  return direct.error ? null : ((direct.data as DetailsRow | null) ?? {});
+  const { data, error } = await supabase.rpc('showcase_details', { p_showcase: id });
+  return error ? null : ((data as DetailsRow | null) ?? {});
 }
 
 async function loadDetails(showcase: Showcase): Promise<void> {
@@ -347,7 +343,7 @@ export async function setFriendRequestsSwitch(id: string, on: boolean): Promise<
 
 export type ShowcaseFunctions = { calendarFeed: boolean; searchListing: boolean };
 
-/** Beide Schalter; null, solange die Migration fehlt oder nichts zurückkommt (dann blendet die App sie aus) */
+/** Beide Schalter; null, wenn nichts zurückkommt (dann blendet die App sie aus) */
 export async function loadShowcaseFunctions(id: string): Promise<ShowcaseFunctions | null> {
   const { data, error } = await supabase.from('showcases').select('calendar_feed, search_listing').eq('id', id).maybeSingle();
   if (error || !data) return null;
@@ -382,7 +378,7 @@ export async function setBookingUrl(id: string, url: string | null): Promise<boo
 
 /**
  * Zahlungslinks für den Schalter „Bezahlen“ unter „Funktionen“ (Daria, 2026-11-24, wie die Online-Buchung): die Links,
- * `undefined` solange die Spalte fehlt (Migration 20261123000300) oder nichts zurückkommt; dann fehlt der Schalter.
+ * `undefined`, wenn nichts zurückkommt; dann fehlt der Schalter.
  */
 export async function loadPaymentLinks(id: string): Promise<PaymentLink[] | undefined> {
   const d = await fetchDetails(id);
@@ -403,13 +399,7 @@ export async function setPaymentLinks(id: string, links: { title: string; amount
  */
 export async function setShowcaseVisibility(s: Showcase, visibility: Visibility, keep = true): Promise<void> {
   const { error } = await supabase.rpc('set_showcase_visibility', { p_showcase: s.id, p_visibility: visibility, p_keep: keep });
-  if (error) {
-    // Ohne Migration den Grund nennen statt „noch einmal versuchen“ (Daria, 02.12.2026)
-    if (error.code === 'PGRST202' || /set_showcase_visibility/.test(error.message)) {
-      throw new Error('Die drei Stufen sind in der Datenbank noch nicht eingerichtet (Migration 20261202000400). Das liegt bei uns, nicht an Dir.');
-    }
-    throw new Error(errorText(error));
-  }
+  if (error) throw new Error(errorText(error));
   // Bilder in den Speicher, den die neue Stufe verlangt. Scheitert das, bleibt die Stufe gespeichert; beim nächsten
   // Öffnen durch die Gründer:in versucht loadShowcase es wieder.
   const { data: auth } = await supabase.auth.getUser();
@@ -459,7 +449,7 @@ export async function loadPublicShowcase(slug: string, key?: string, { cardField
     data = res.data;
   }
   // Ohne Link oder mit einem, der nicht passt: der Rahmen, wie ihn Angemeldete ohne Einladung sehen (Maria Arkadieff,
-  // 2026-12-09, Fund 2). Fehlt die Funktion noch (Migration 20261209001100), bleibt es bei null.
+  // 2026-12-09, Fund 2). Bei einem Fehler bleibt es bei null.
   if (!data) {
     const res = await supabase.rpc('showcase_frame', { p_slug: slug });
     data = res.error ? null : res.data;
@@ -1082,7 +1072,7 @@ export async function showcasePosters(groupId: string): Promise<Record<string, b
  */
 export type ShowcasePosters = 'founder' | 'team' | 'group';
 
-/** `undefined`, solange die Spalte fehlt; dann bleibt es bei den Schaltern je Mitglied */
+/** `undefined`, wenn nichts zurückkommt; dann bleibt es bei den Schaltern je Mitglied */
 export async function loadShowcasePosters(id: string): Promise<ShowcasePosters | undefined> {
   const { data, error } = await supabase.from('showcases').select('posters').eq('id', id).maybeSingle();
   if (error || !data) return undefined;

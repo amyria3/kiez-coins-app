@@ -78,7 +78,7 @@ export function GroupLevelSection({ group, isFounder }: { group: Group; isFounde
   return (
     <>
       <FieldGroup heading label="Sichtbarkeit">
-        {/* Ohne Migration 20261202000600 fehlt die Stufe: dann steht der Stand wie bisher ohne Auswahl da */}
+        {/* Ohne Stufe (Beispielmodus) steht der Stand ohne Auswahl da */}
         {isFounder && group.visibility ? (
           // Radiobutton-Gruppe wie im Schaufenster (Daria, 02.12.2026: „eher Radiobuttongruppe“); der Hinweis zur
           // eigenen Visitenkarte steht unter der gewählten Stufe

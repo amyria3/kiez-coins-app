@@ -24,13 +24,13 @@ type RiddleRow = {
   photo_text_y: number | null;
   pages: string[] | null;
   sheet_font: string | null;
-  /** Sticker der Belohnung (Migration 20261212000100); fehlt die Spalte noch, bleiben sie in der Zeile des Posts */
+  /** Sticker der Belohnung (Migration 20261212000100); ohne eigene bleiben die aus der Zeile des Posts */
   stickers?: unknown;
 };
 
 /**
  * Inhalt gelöster und eigener Rätsel in die Zeilen legen, vor dem Signieren der Fotos. Ohne Zeile in `riddles`
- * bleibt der Post ein ungelöstes Rätsel. Fehlt die Tabelle noch (Migration nicht eingespielt), bleibt alles, wie es ist.
+ * bleibt der Post ein ungelöstes Rätsel. Bei einem Fehler bleibt alles, wie es ist.
  */
 export async function withRiddles<T extends ChallengeRow>(rows: T[]): Promise<T[]> {
   const ids = rows.filter((r) => r.riddle_question && r.status !== 'draft').map((r) => r.id);

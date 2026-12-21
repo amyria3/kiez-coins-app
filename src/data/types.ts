@@ -291,7 +291,7 @@ export type Group = {
   /**
    * Schaufenster an (Daria, 2026-12-01: „Nicht jede Gruppe braucht ein Schaufenster“, Migration 20261201001000). Aus: Die
    * Gruppe legt keins an, ein bestehendes ist offline und steht nicht mehr auf der Gruppenseite. Nichts wird gelöscht.
-   * Fehlt, solange die Migration aussteht; dann gibt es den Schalter nicht.
+   * Fehlt im Beispielmodus; dann gibt es den Schalter nicht.
    */
   showcaseOn?: boolean;
   /** Seit wann aus; nach 120 Tagen löscht die Datenbank das Schaufenster samt Posts und Terminen (SHOWCASE_KEEP_DAYS) */
@@ -303,7 +303,7 @@ export type Group = {
   forShowcase?: boolean;
   /**
    * Stufe (Daria, 02.12.2026, Migration 20261202000600): „Konspirativ“ ('hidden', Standard) oder „Etwas exklusiver“
-   * ('invite': auffindbar, Beitritt auf Anfrage). Fehlt, solange die Migration aussteht; dann gibt es keine Auswahl.
+   * ('invite': auffindbar, Beitritt auf Anfrage). Fehlt im Beispielmodus; dann gibt es keine Auswahl.
    */
   visibility?: GroupVisibility;
   members: GroupMember[];

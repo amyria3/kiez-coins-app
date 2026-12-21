@@ -32,13 +32,9 @@ type Row = {
   hidden_links?: string[] | null;
 };
 
-const BASE_COLUMNS = 'id, slug, card_key, name, role, photo_path, email, phone, links, enabled, user_id, showcase_id';
-// Ohne Migration 20261202000200 fehlt die Spalte: dann ohne sie lesen, statt die Karte als fehlend zu zeigen
-const COLUMNS = `${BASE_COLUMNS}, from_showcase`;
-// Bezug zur Gruppe (Migration 20261202000300)
-const OWN_COLUMNS = `${COLUMNS}, group_id`;
-// Ausgeblendete Angaben (Migration 20261202000800); fehlt sie, liest die App ohne
-const OWN_HIDDEN = `${OWN_COLUMNS}, hidden, hidden_links`;
+const COLUMNS = 'id, slug, card_key, name, role, photo_path, email, phone, links, enabled, user_id, showcase_id, from_showcase';
+// Eigene Karten zusätzlich mit Bezug zur Gruppe und ausgeblendeten Angaben
+const OWN_COLUMNS = `${COLUMNS}, group_id, hidden, hidden_links`;
 
 /** Karten zu einem konspirativen Schaufenster tragen dessen Logo aus dem privaten Speicher (syncShowcasePhotos) */
 async function toPeople(rows: Row[]): Promise<TeamCardPerson[]> {
@@ -189,38 +185,30 @@ export async function loadMemberCards(userId: string): Promise<MemberCard[]> {
   }));
 }
 
-/** Alle eigenen Karten. undefined: nicht ladbar (Migration 20261202000300 fehlt) */
+/** Alle eigenen Karten. undefined: nicht ladbar */
 export async function loadMyCards(userId: string): Promise<TeamCardPerson[] | undefined> {
-  const read = (columns: string) => supabase.from('team_cards').select(columns).eq('user_id', userId).order('created_at');
-  let { data, error } = await read(OWN_HIDDEN);
-  if (error) ({ data, error } = await read(OWN_COLUMNS));
+  const { data, error } = await supabase.from('team_cards').select(OWN_COLUMNS).eq('user_id', userId).order('created_at');
   if (error || !data) return undefined;
   return toPeople(data as unknown as Row[]);
 }
 
 /** Eine eigene Karte. null: keine (gelöscht oder fremd); undefined: nicht ladbar */
 export async function loadMyCard(cardId: string, userId: string): Promise<TeamCardPerson | null | undefined> {
-  const read = (columns: string) => supabase.from('team_cards').select(columns).eq('id', cardId).eq('user_id', userId).maybeSingle();
-  let { data, error } = await read(OWN_HIDDEN);
-  if (error) ({ data, error } = await read(OWN_COLUMNS));
+  const { data, error } = await supabase.from('team_cards').select(OWN_COLUMNS).eq('id', cardId).eq('user_id', userId).maybeSingle();
   if (error) return undefined;
   return data ? (await toPeople([data as unknown as Row]))[0] : null;
 }
 
-/** Eigene Karte bei diesem Schaufenster. null: keine; undefined: nicht ladbar (z. B. Migration fehlt). */
+/** Eigene Karte bei diesem Schaufenster. null: keine; undefined: nicht ladbar */
 export async function loadOwnTeamCard(showcaseId: string, userId: string): Promise<TeamCardPerson | null | undefined> {
-  const read = (columns: string) => supabase.from('team_cards').select(columns).eq('showcase_id', showcaseId).eq('user_id', userId).maybeSingle();
-  let { data, error } = await read(COLUMNS);
-  if (error) ({ data, error } = await read(BASE_COLUMNS));
+  const { data, error } = await supabase.from('team_cards').select(COLUMNS).eq('showcase_id', showcaseId).eq('user_id', userId).maybeSingle();
   if (error) return undefined;
   return data ? (await toPeople([data as unknown as Row]))[0] : null;
 }
 
 /** Alle Karten des Teams, nur für die Gründer:in (die Datenbank zeigt sonst nur die eigene) */
 export async function loadTeamCards(showcaseId: string): Promise<TeamCardPerson[]> {
-  const read = (columns: string) => supabase.from('team_cards').select(columns).eq('showcase_id', showcaseId).not('user_id', 'is', null).order('name');
-  let { data, error } = await read(COLUMNS);
-  if (error) ({ data, error } = await read(BASE_COLUMNS));
+  const { data, error } = await supabase.from('team_cards').select(COLUMNS).eq('showcase_id', showcaseId).not('user_id', 'is', null).order('name');
   if (error || !data) return [];
   return toPeople(data as unknown as Row[]);
 }
@@ -256,7 +244,7 @@ export async function savePersonCard(cardId: string | null, groupId: string | nu
     p_phone: input.phone,
     p_links: input.links,
   });
-  if (error) throw new Error(missing(error) ? MISSING : errorText(error));
+  if (error) throw new Error(errorText(error));
   return toPerson(data as Row);
 }
 
@@ -266,34 +254,25 @@ export async function savePersonCard(cardId: string | null, groupId: string | nu
  */
 export async function setCardFromShowcase(cardId: string, on: boolean): Promise<TeamCardPerson> {
   const { data, error } = await supabase.rpc('set_person_card_from_showcase', { p_card: cardId, p_on: on });
-  if (error) throw new Error(missing(error) ? MISSING : errorText(error));
+  if (error) throw new Error(errorText(error));
   return toPerson(data as Row);
 }
 
 /**
  * Angaben für die Öffentlichkeit ausblenden (Regel-Doc V11b, O4): Mail, Telefon und einzelne Links. Wer über einen
- * Teilen-Link kommt, sieht sie trotzdem. Wirft mit lesbarer Meldung, auch wenn Migration 20261202000800 fehlt.
+ * Teilen-Link kommt, sieht sie trotzdem. Wirft mit lesbarer Meldung.
  */
 export async function setPersonCardHidden(cardId: string, hidden: ('email' | 'phone')[], hiddenLinks: string[]): Promise<TeamCardPerson> {
   const { data, error } = await supabase.rpc('set_person_card_hidden', { p_card: cardId, p_hidden: hidden, p_hidden_links: hiddenLinks });
-  if (error) {
-    if (error.code === 'PGRST202' || /set_person_card_hidden/.test(error.message)) {
-      throw new Error('Ausblenden ist in der Datenbank noch nicht eingerichtet (Migration 20261202000800). Das liegt bei uns, nicht an Dir.');
-    }
-    throw new Error(errorText(error));
-  }
+  if (error) throw new Error(errorText(error));
   return toPerson(data as Row);
 }
 
 /** Karte löschen. Die Angaben verschwinden; ihr Link zeigt danach „Diese Karte gibt es nicht mehr“. */
 export async function deleteCard(cardId: string): Promise<void> {
   const { error } = await supabase.rpc('delete_person_card', { p_card: cardId });
-  if (error) throw new Error(missing(error) ? MISSING : errorText(error));
+  if (error) throw new Error(errorText(error));
 }
-
-// Ohne Migration kennt die Datenbank die Aufrufe nicht: den Grund nennen statt „noch einmal versuchen“ (Daria, 02.12.2026)
-const MISSING = 'Visitenkarten ohne Schaufenster sind in der Datenbank noch nicht eingerichtet (Migration 20261202000300). Das liegt bei uns, nicht an Dir.';
-const missing = (error: { code?: string; message: string }) => error.code === 'PGRST202' || /person_card/.test(error.message);
 
 /** Gründer:in schaltet eine Karte des Teams aus oder ein */
 export async function setTeamCardEnabled(cardId: string, enabled: boolean): Promise<void> {

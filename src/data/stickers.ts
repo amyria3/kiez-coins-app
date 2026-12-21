@@ -24,8 +24,7 @@ const STICKER_EDGE = 512;
 type Row = { id: string; name: string; stickers: { id: string; path: string; created_at: string }[] | null };
 
 /**
- * Eigene Kollektionen mit ihren Stickern, älteste zuerst. `null`, wenn es die Tabellen nicht gibt (Migration fehlt),
- * die Funktion im Notaus steht oder etwas schiefgeht: Dann zeigt die App keinen Sticker-Knopf.
+ * Eigene Kollektionen mit ihren Stickern, älteste zuerst. `null`, wenn die Funktion im Notaus steht oder etwas schiefgeht: Dann zeigt die App keinen Sticker-Knopf.
  */
 export async function loadCollections(): Promise<StickerCollection[] | null> {
   const { data, error } = await supabase

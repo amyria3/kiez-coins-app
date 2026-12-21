@@ -10,7 +10,7 @@ export type VisitKind = 'page' | 'card' | 'save' | 'contact';
 
 /**
  * Zählt einen Aufruf als Zahl pro Tag, ohne Kennung (count_showcase_visit). Das Team zählt bei sich nicht mit, das
- * prüft die Datenbank. Fehler sind egal: Ohne die Migration oder ohne Netz fehlt nur eine Zahl.
+ * prüft die Datenbank. Fehler sind egal: Ohne Netz fehlt nur eine Zahl.
  */
 export function countShowcaseVisit(slug: string, kind: VisitKind): void {
   supabase.rpc('count_showcase_visit', { p_slug: slug, p_kind: kind }).then(
@@ -22,8 +22,8 @@ export function countShowcaseVisit(slug: string, kind: VisitKind): void {
 export type ShowcaseSummary = {
   posts: number;
   lastPostAt?: string;
-  /** Zahlen der letzten 30 Tage; fehlt, solange die Migration 20261123000100 nicht gelaufen ist */
-  stats?: {
+  /** Zahlen der letzten 30 Tage */
+  stats: {
     followers: number;
     newFollowers: number;
     pageViews: number;
@@ -45,35 +45,24 @@ type SummaryRow = {
 };
 
 /**
- * Zusammenfassung oben in der Verwaltung (showcase_summary, nur fürs Team). Fehlt die Funktion noch, zählt die App
- * wenigstens die Posts selbst; die übrigen Zeilen bleiben dann weg. null: nichts zu laden (z. B. ohne Netz).
+ * Zusammenfassung oben in der Verwaltung (showcase_summary, nur fürs Team). null: nichts zu laden (z. B. ohne Netz).
  */
 export async function loadShowcaseSummary(showcaseId: string): Promise<ShowcaseSummary | null> {
   const { data, error } = await supabase.rpc('showcase_summary', { p_showcase: showcaseId });
-  if (!error && data) {
-    const r = data as SummaryRow;
-    return {
-      posts: Number(r.posts) || 0,
-      lastPostAt: r.last_post_at ?? undefined,
-      stats: {
-        followers: Number(r.followers) || 0,
-        newFollowers: Number(r.new_followers) || 0,
-        pageViews: Number(r.page_views) || 0,
-        cardViews: Number(r.card_views) || 0,
-        contactSaves: Number(r.contact_saves) || 0,
-        contactsReceived: Number(r.contacts_received) || 0,
-      },
-    };
-  }
-  const { data: rows, count, error: postsError } = await supabase
-    .from('challenges')
-    .select('created_at', { count: 'exact' })
-    .eq('showcase_id', showcaseId)
-    .not('status', 'in', '(draft,deleted)')
-    .order('created_at', { ascending: false })
-    .limit(1);
-  if (postsError) return null;
-  return { posts: count ?? rows?.length ?? 0, lastPostAt: (rows?.[0] as { created_at?: string } | undefined)?.created_at };
+  if (error || !data) return null;
+  const r = data as SummaryRow;
+  return {
+    posts: Number(r.posts) || 0,
+    lastPostAt: r.last_post_at ?? undefined,
+    stats: {
+      followers: Number(r.followers) || 0,
+      newFollowers: Number(r.new_followers) || 0,
+      pageViews: Number(r.page_views) || 0,
+      cardViews: Number(r.card_views) || 0,
+      contactSaves: Number(r.contact_saves) || 0,
+      contactsReceived: Number(r.contacts_received) || 0,
+    },
+  };
 }
 
 export type ContactResult = 'ok' | 'card_failed' | 'email' | 'name' | 'phone' | 'consent' | 'limit' | 'no_contact' | 'off' | 'error';

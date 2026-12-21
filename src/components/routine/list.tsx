@@ -84,7 +84,7 @@ export const RoutineList = memo(function RoutineList({
   onDragLock?: (on: boolean) => void;
   /** Kalender in der Liste; im Feed liegt er hinter den Umschaltern (Daria, 2026-11-14) */
   showCalendar?: boolean;
-  /** Stapel (Daria, 2026-11-30); `null` ohne Migration, dann gibt es keine */
+  /** Stapel (Daria, 2026-11-30); `null`, wenn sie nicht geladen sind, dann gibt es keine */
   stacks?: Stack[] | null;
   /** „Auf einen Stapel legen“ im Kartenmenü */
   onStack?: (r: Reminder) => void;

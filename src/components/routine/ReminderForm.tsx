@@ -53,7 +53,7 @@ export function ReminderForm({
   const [mode, setMode] = useState<'once' | 'week' | 'days'>('once');
   // „Irgendwann“: einmalig ohne Datum (Daria, 2026-11-30: „To-dos mit Fälligkeit oder ohne“)
   const [day, setDay] = useState<'today' | 'tomorrow' | 'other' | 'someday'>('today');
-  // Stapel (Daria, 2026-11-30). `null`: Es gibt keine (ohne Migration), dann fehlen Zeile und „Irgendwann“.
+  // Stapel (Daria, 2026-11-30). `null`: nicht geladen (ohne Netz), dann fehlen Zeile und „Irgendwann“.
   const [stacks, setStacks] = useState<Stack[] | null>(null);
   const [pick, setPick] = useState<StackPick>(noStack);
   const [date, setDate] = useState('');
