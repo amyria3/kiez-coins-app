@@ -6,7 +6,7 @@ import Svg, { Circle, Defs, Line, Path, Pattern, Rect } from 'react-native-svg';
 import { eventDate, eventTime, type CalendarEvent } from '../../data/calendar';
 import { weekdayShort } from '../../data/katerRoutine';
 import { addDays, capitalize, dayState, isoWeekday, loadRoutineDays, localDate, weekStart, type Reminder, type RoutineDays } from '../../data/reminders';
-import { CALENDAR_TOP, setCalendarLevel, setCalendarMonth, setComposeDay, setFocusCard, setRoutineDay, useCalendarLevel, useCalendarMonth, useExpandedCard, useKaterLine, useRoutineDay, type CalendarLevel } from '../../data/routineView';
+import { CALENDAR_TOP, getCalendarLevel, setCalendarLevel, setCalendarMonth, setComposeDay, setFocusCard, setRoutineDay, useCalendarLevel, useCalendarMonth, useExpandedCard, useKaterLine, useRoutineDay, type CalendarLevel } from '../../data/routineView';
 import { localeTag, t } from '../../data/texts';
 import { color, space } from '../../theme/tokens';
 import { useDesktop, usePageGutter } from '../../theme/layout';
@@ -740,12 +740,13 @@ export function RoutineCalendarStages({ list, events, saved }: { list: Reminder[
   const katerLine = useKaterLine();
   // Ist eine Karte ausgeklappt, spricht der Kater dort (Daria, 2026-11-28)
   const cardOpen = !!useExpandedCard();
+  const wake = useQuietAfter(level === 1 && !cardOpen);
   return (
     <View>
       <GrowBox>
         {/* Reihenfolge (Daria, 2026-11-28): zu, Kater, Woche, kurze Liste, Monat. Der Kater bleibt über dem Kalender. */}
         {level >= 1 && !cardOpen ? (
-          <View style={level >= 2 && styles.stageKater}>
+          <View style={level >= 2 && styles.stageKater} onTouchStart={wake}>
             <KaterCheckIn line={katerLine} list={list} />
           </View>
         ) : null}
@@ -758,6 +759,31 @@ export function RoutineCalendarStages({ list, events, saved }: { list: Reminder[
       <CalendarHandle level={level} />
     </View>
   );
+}
+
+/** Nach so langer Ruhe klappt die Stufe „Kater“ zu */
+export const KATER_QUIET_MS = 12_000;
+
+/**
+ * Der Kater geht nach einer Weile (Maria, 2026-12-21: „das alles sollte nach einer gewissen Zeit verschwinden“): Steht
+ * nur er über dem Tag, klappt die Stufe nach `KATER_QUIET_MS` ohne Berührung zu, und die Karten rücken nach oben. Jede
+ * Berührung des Katers (lesen, antworten) startet die Zeit neu, damit eine offene Frage nicht mitten im Antworten
+ * verschwindet. Zurück kommt er über die Pille oder beim nächsten Start der App.
+ */
+function useQuietAfter(on: boolean): () => void {
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const start = useCallback(() => {
+    clearTimeout(timer.current);
+    if (!on) return;
+    timer.current = setTimeout(() => {
+      if (getCalendarLevel() === 1) setCalendarLevel(0);
+    }, KATER_QUIET_MS);
+  }, [on]);
+  useEffect(() => {
+    start();
+    return () => clearTimeout(timer.current);
+  }, [start]);
+  return start;
 }
 
 /**

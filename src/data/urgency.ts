@@ -104,3 +104,28 @@ export function sortAgenda<E extends EventLike>(reminders: Reminder[], events: E
   ];
   return keyed.sort((a, b) => a.group - b.group || a.time - b.time).map((k) => k.item);
 }
+
+/**
+ * Eine Karte des Tages zum Sortieren: `at` Zeitpunkt (Uhrzeit, Frist, Beginn) oder `null` ohne Uhrzeit, `rest` 0 offen,
+ * 1 auf später geschoben, 2 erledigt, ausgesetzt, abgesagt oder vorbei.
+ */
+export type DayEntry<T> = { item: T; at: number | null; rest: 0 | 1 | 2 };
+
+/**
+ * Tagesstapel nach Zeit (Maria, 2026-12-21: „heute Stapel sortieren wie wir besprochen haben“, Knopf „Nach Typ
+ * sortieren“ entfällt): Termine, Fristen, Kalendertermine und gemerkte Termine liegen nicht mehr nach Art getrennt,
+ * sondern in einer Zeitfolge. Offen vor später vor ruhend; innerhalb davon erst alles mit Uhrzeit nach Zeit, dann alles
+ * ohne Uhrzeit in der Reihenfolge, in der es kam (Aufgaben vorher nach Dringlichkeit sortiert).
+ */
+export function sortDay<T>(entries: DayEntry<T>[]): T[] {
+  return entries
+    .map((e, i) => ({ e, i }))
+    .sort(
+      (a, b) =>
+        a.e.rest - b.e.rest ||
+        (a.e.at === null ? 1 : 0) - (b.e.at === null ? 1 : 0) ||
+        (a.e.at ?? 0) - (b.e.at ?? 0) ||
+        a.i - b.i,
+    )
+    .map(({ e }) => e.item);
+}

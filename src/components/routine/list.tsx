@@ -6,16 +6,16 @@ import { daySummary } from '../../data/daySummary';
 import type { PastEntry } from '../../data/pastDay';
 import { useCardMotion } from '../../data/features';
 import { allDoneLine, dayName } from '../../data/katerRoutine';
-import { addDays, capitalize, isOnce, kindOf, loadPastDay, localDate, onlyOnStack, type Reminder, type ReminderEnd } from '../../data/reminders';
+import { addDays, capitalize, dueAt, isOnce, kindOf, loadPastDay, localDate, onlyOnStack, type Reminder, type ReminderEnd } from '../../data/reminders';
 import type { Stack } from '../../data/stacks';
 import { stackNameOf, stackShelf } from '../../data/stackView';
 import { localeTag, t } from '../../data/texts';
-import { eventOver, isUrgent, restingOf, sortAgenda, sortByUrgency } from '../../data/urgency';
+import { eventOver, isLater, isUrgent, restingOf, sortByUrgency, sortDay, type DayEntry } from '../../data/urgency';
 import { RoutineCalendarStages } from './calendar';
 import { CalendarCard, EventCard, HandButton, SavedCard, TaskCard } from './cards';
 import { PastDay } from './pastDay';
 import { Motion, PageLock, Saved, noLock, useLater, useNow } from './shared';
-import { DayHead, DayHeadExtra, DayStack, SortButton } from './stack';
+import { DayHead, DayHeadExtra, DayStack } from './stack';
 import { StackShelf, type StackActions } from './stacks';
 import { stackStyles, styles } from './styles';
 import { setComposeDay, setKaterLine, setRoutineDay, useRoutineDay } from '../../data/routineView';
@@ -183,31 +183,23 @@ export const RoutineList = memo(function RoutineList({
   const eventCard = (r: Reminder, bg: string, onShelf = false) => (
     <EventCard key={`r:${r.id}`} reminder={r} bg={bg} {...stackProps(r, onShelf)} onDone={() => onDone(r)} onEnd={() => onEnd(r, 'cancelled')} onEdit={() => onEdit(r)} onCopy={() => onCopy(r)} onDelete={() => onEnd(r, 'deleted')} onLater={() => snooze(r.id)} urgent={urgentOf(r)} onDragCancel={() => onEnd(r, 'cancelled', false)} onDragDelete={() => onEnd(r, 'deleted', false)} onErase={() => onErase(r)} onUndo={() => onUndo(r)} />
   );
-  // Reihenfolge im Stapel: offene Termine nach Uhrzeit, offene Aufgaben, Vorgemerktes, zuletzt Erledigtes
+  // Reihenfolge im Stapel nach Zeit (Maria, 2026-12-21), siehe `sortDay`: Termine und Aufgaben mit Uhrzeit oder Frist
+  // in einer Zeitfolge, dann ohne Uhrzeit, dann „später“, zuletzt Erledigtes, Abgesagtes und Vorbeies
   const cards: ReactElement[] = [];
-  // Nach Typ (Daria, 2026-11-28: „Termine auf dem einen Stapel, Erinnerungen am anderen, gespeicherte Ereignisse
-  // woanders“): dieselben Karten in drei Stapeln untereinander
-  const groups: { key: string; name: string; dot: string; cards: ReactElement[] }[] = [];
   let summary = '';
   if (cardsOfDay) {
     const d = cardsOfDay;
-    const agenda = sortAgenda(d.fixed, d.events, now, later);
-    const openAgenda = agenda.filter((i) => i.kind === 'event' || !restingOf(i.reminder));
-    const doneAgenda = agenda.filter((i) => i.kind === 'reminder' && restingOf(i.reminder));
-    const agendaCard = (i: (typeof agenda)[number]) =>
-      i.kind === 'event' ? <CalendarCard key={`e:${i.event.id}`} event={i.event} /> : eventCard(i.reminder, color.routine.fixed);
+    const restOf = (r: Reminder): DayEntry<ReactElement>['rest'] => (restingOf(r) ? 2 : isLater(r, now, later) ? 1 : 0);
+    const timeOf = (r: Reminder) => dueAt(r, now)?.getTime() ?? null;
+    const openAgenda = d.fixed.filter((r) => !restingOf(r));
     cards.push(
-      ...openAgenda.map(agendaCard),
-      ...d.tasks.filter((r) => !restingOf(r)).map((r) => taskCard(r)),
-      ...d.optional.map((r) => eventCard(r, color.routine.saved)),
-      ...d.saved.map((e) => <SavedCard key={`s:${e.id}`} event={e} onChanged={onChanged} />),
-      ...d.tasks.filter(restingOf).map((r) => taskCard(r)),
-      ...doneAgenda.map(agendaCard),
-    );
-    groups.push(
-      { key: 'termine', name: 'Termine', dot: color.routine.fixed, cards: [...openAgenda.map(agendaCard), ...d.optional.map((r) => eventCard(r, color.routine.saved)), ...doneAgenda.map(agendaCard)] },
-      { key: 'erinnerungen', name: 'Erinnerungen', dot: color.routine.task, cards: [...d.tasks.filter((r) => !restingOf(r)).map((r) => taskCard(r)), ...d.tasks.filter(restingOf).map((r) => taskCard(r))] },
-      { key: 'gespeichert', name: 'Gespeichert', dot: color.routine.showcase, cards: d.saved.map((e) => <SavedCard key={`s:${e.id}`} event={e} onChanged={onChanged} />) },
+      ...sortDay<ReactElement>([
+        ...d.fixed.map((r) => ({ item: eventCard(r, color.routine.fixed), at: timeOf(r), rest: restOf(r) })),
+        ...d.events.map((e) => ({ item: <CalendarCard key={`e:${e.id}`} event={e} />, at: e.allDay ? null : new Date(e.start).getTime(), rest: (eventOver(e, now) ? 2 : 0) as DayEntry<ReactElement>['rest'] })),
+        ...d.optional.map((r) => ({ item: eventCard(r, color.routine.saved), at: timeOf(r), rest: restOf(r) })),
+        ...d.saved.map((e) => ({ item: <SavedCard key={`s:${e.id}`} event={e} onChanged={onChanged} />, at: new Date(e.startsAt).getTime(), rest: (e.cancelled ? 2 : 0) as DayEntry<ReactElement>['rest'] })),
+        ...d.tasks.map((r) => ({ item: taskCard(r), at: timeOf(r), rest: restOf(r) })),
+      ]),
     );
     // Pille oben (Daria, 2026-11-28): „Du hast Dir vorgenommen: … Du hast heute außerdem ganze 3 Termine. WTF.“
     // Heute spricht der Kater nach Tageszeit (Daria, 2026-11-30), die Uhrzeit läuft mit `now` jede Minute mit
@@ -218,7 +210,7 @@ export const RoutineList = memo(function RoutineList({
         today: isToday,
         time: `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`,
         tasks: d.tasks.filter((r) => !restingOf(r)).map((r) => capitalize(r.want)),
-        dates: openAgenda.length + d.optional.filter((r) => !restingOf(r)).length + d.saved.filter((e) => !e.cancelled).length,
+        dates: openAgenda.length + d.events.filter((e) => !eventOver(e, now)).length + d.optional.filter((r) => !restingOf(r)).length + d.saved.filter((e) => !e.cancelled).length,
         past: pastOfDay,
       },
       t,
@@ -230,12 +222,7 @@ export const RoutineList = memo(function RoutineList({
   useEffect(() => {
     setKaterLine(katerText);
   }, [katerText]);
-  const [byType, setByType] = useState(false);
   const dayExtra = useContext(DayHeadExtra);
-  const shownGroups = groups.filter((g) => g.cards.length);
-  // Der Knopf lohnt sich erst, wenn mehr als eine Art Karten am Tag liegt
-  const canSort = shownGroups.length > 1;
-  const split = byType && canSort;
   const dayLabel = isToday || date === localDate(addDays(1, now)) ? `${dayName(date, now)}, ${shortDate(date)}` : dayName(date, now);
 
   return (
@@ -250,22 +237,9 @@ export const RoutineList = memo(function RoutineList({
             const next = shiftDay(date, dir);
             setRoutineDay(next === today ? null : next);
           }} />
-          {/* „+ Erinnerung für heute“ über dem Stapel raus (Daria, 2026-11-28: „Raus“), neu anlegen über das Plus in der Leiste */}
-          {canSort ? <SortButton on={split} onPress={() => setByType(!split)} /> : null}
-          {cards.length && split ? (
-            shownGroups.map((g) => (
-              <View key={g.key} style={stackStyles.group}>
-                <View style={stackStyles.groupHead}>
-                  <View style={[stackStyles.groupDot, { backgroundColor: g.dot }]} />
-                  <Text style={stackStyles.groupName}>{t(g.name)}</Text>
-                  <Text noTranslate style={stackStyles.count}>
-                    {g.cards.length}
-                  </Text>
-                </View>
-                <DayStack key={`${date}-${g.key}`} cards={g.cards} enter={enter} />
-              </View>
-            ))
-          ) : cards.length ? (
+          {/* „+ Erinnerung für heute“ über dem Stapel raus (Daria, 2026-11-28: „Raus“), neu anlegen über das Plus in der Leiste.
+              „Nach Typ sortieren“ entfällt (Maria, 2026-12-21): Der Stapel liegt nach Zeit, siehe `sortDay`. */}
+          {cards.length ? (
             <DayStack key={date} cards={cards} enter={enter} />
           ) : isPast ? (
             // Erst zeigen, wenn geladen ist: Ein kurzes „nichts“ vor dem Rückblick wäre falsch

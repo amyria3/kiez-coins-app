@@ -1,6 +1,7 @@
 import { RoutineNudge } from '../../components/RoutineNudge';
 import { GalleryWall } from '../../components/feed/GalleryFrame';
-import { RoutineCalendarDesktop, RoutineCalendarStages } from '../../components/RoutineList';
+import { KATER_QUIET_MS, RoutineCalendarDesktop, RoutineCalendarStages } from '../../components/RoutineList';
+import { FadeAway } from '../../components/FadeAway';
 import { getCalendarLevel, setCalendarLevel, useCalendarLevel, useRoutineData, useRoutineDesktopView } from '../../data/routineView';
 import { DayMonthSwitch, RoutineMonthWide } from '../../components/routine/monthWide';
 import { DayHeadExtra } from '../../components/routine/stack';
@@ -677,6 +678,17 @@ export default function FeedScreen() {
   useEffect(() => {
     if (routineActive) setMeSwitchOpen(false);
   }, [routineActive]);
+  // „Meine Struktur | Mein Feed“ geht in der Routine nach einer Weile, wie der Kater darüber (Maria, 2026-12-21: „das
+  // alles sollte nach einer gewissen Zeit verschwinden, also auch die Switch“). Ziehen ganz oben holt ihn zurück
+  // (revealRef), dann läuft die Zeit neu. Zurück in den Feed geht es auch über die Leiste unten.
+  const [meSwitchAway, setMeSwitchAway] = useState(false);
+  const [meSwitchWake, setMeSwitchWake] = useState(0);
+  useEffect(() => {
+    setMeSwitchAway(false);
+    if (!routineShown) return;
+    const timer = setTimeout(() => setMeSwitchAway(true), KATER_QUIET_MS);
+    return () => clearTimeout(timer);
+  }, [routineShown, meSwitchWake]);
   const routineActiveRef = useRef(routineActive);
   routineActiveRef.current = routineActive;
   // Kalender offen: kein großer Umschalter darüber (Daria, 2026-11-28: „When calendar view is open I don't want the
@@ -686,6 +698,7 @@ export default function FeedScreen() {
   const calendarOpen = routineActive && calendarLevel >= 2;
   revealRef.current = () => {
     if (!routineActiveRef.current) return;
+    setMeSwitchWake((n) => n + 1);
     setMeSwitchOpen(true);
     setCalendarLevel(Math.min(getCalendarLevel(), 1));
   };
@@ -832,8 +845,11 @@ export default function FeedScreen() {
         // Neue Berührung: Ob sie auf wischbaren Karten liegt, setzen die Karten danach selbst (lib/cardSwipe.ts)
         onStartShouldSetPanResponderCapture: resetCardSwipe,
         // Auf Karten, die man seitlich wischt (Routine), wechselt das Wischen nicht den Reiter (Daria, 2026-11-12)
+        // Aus der Routine wischt man nicht mehr in den Feed (Maria, 2026-12-21: „die Wischbewegung zum Feed abstellen“):
+        // Dort bewegen die Finger Karten, ein Wischen daneben riss die ganze Seite mit. In den Feed geht es über die
+        // Umschalter oder die Leiste unten.
         onMoveShouldSetPanResponderCapture: (_, g) =>
-          !cardSwipe.active && Math.abs(g.dx) > 16 && Math.abs(g.dx) > Math.abs(g.dy) * 2,
+          !routineShownRef.current && !cardSwipe.active && Math.abs(g.dx) > 16 && Math.abs(g.dx) > Math.abs(g.dy) * 2,
         onPanResponderGrant: () => swipeX.stopAnimation(),
         onPanResponderMove: (_, g) => {
           const order = tabOrderRef.current;
@@ -1383,7 +1399,8 @@ export default function FeedScreen() {
         </Animated.View>
       ) : null}
       {meActive && meBoth ? (
-        // Kein zusätzlicher Abstand zwischen den beiden Umschaltern (Daria, 2026-11-14)
+        <FadeAway shown={desktop || !routineActive || !meSwitchAway || meSwitchOpen}>
+        {/* Kein zusätzlicher Abstand zwischen den beiden Umschaltern (Daria, 2026-11-14) */}
         <View style={[styles.tabsRow, { paddingRight: tabsPaddingRight }, bigSwitchShown && !searching && styles.tabsRowJoined, desktop && (column ? styles.column : styles.tabsRowCentered)]}>
           <View style={[styles.flex, desktop && !column && styles.desktopSwitch]}>
             <PrivateSignalProvider value>
@@ -1400,6 +1417,7 @@ export default function FeedScreen() {
             </PrivateSignalProvider>
           </View>
         </View>
+        </FadeAway>
       ) : null}
       {/* Kalender als Teil der Seite, darunter die Pille zum Schieben (Daria, 2026-11-28) */}
       {routineActive && !composing && routineData ? (

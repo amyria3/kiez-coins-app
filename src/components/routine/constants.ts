@@ -27,3 +27,10 @@ export const UP_FACTOR = 0.4;
 /** Platz über der Reihe, in den die Karte beim Anheben und Hochziehen ragen darf, ohne abgeschnitten zu werden */
 export const UP_ROOM = 52;
 export const LIFT_MS = 350;
+
+/**
+ * Mindesthöhe einer Routine-Karte (Maria, 2026-12-21: „Größere Karten wären auf jeden Fall wichtig“, die Karten seien
+ * „zu klein zum Wischen“). Vorher richtete sich die Höhe nach dem Inhalt, eine Karte mit Titel und Knöpfen war am Handy
+ * rund 148 pt hoch.
+ */
+export const CARD_MIN_HEIGHT = 200;

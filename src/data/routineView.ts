@@ -62,8 +62,14 @@ export type CalendarLevel = 0 | 1 | 2 | 3 | 4;
 export const CALENDAR_TOP: CalendarLevel = 4;
 let calendarLevel: CalendarLevel = 1;
 const levelListeners = new Set<() => void>();
+/**
+ * Stufe 2 (Woche) ist ausgeblendet (Maria, 2026-12-21: „diese Ansicht (1 Woche) ausblenden“): Wer dorthin will, landet
+ * in Richtung der Bewegung auf der nächsten Stufe, also Kater → kurze Liste und zurück kurze Liste → Kater.
+ */
+const HIDDEN_LEVEL = 2;
 export function setCalendarLevel(level: number) {
-  const next = Math.max(0, Math.min(CALENDAR_TOP, Math.round(level))) as CalendarLevel;
+  let next = Math.max(0, Math.min(CALENDAR_TOP, Math.round(level))) as CalendarLevel;
+  if (next === HIDDEN_LEVEL) next = (next > calendarLevel ? HIDDEN_LEVEL + 1 : HIDDEN_LEVEL - 1) as CalendarLevel;
   if (calendarLevel === next) return;
   calendarLevel = next;
   levelListeners.forEach((l) => l());

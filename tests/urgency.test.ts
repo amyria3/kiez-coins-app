@@ -3,7 +3,7 @@ import { describe, it } from 'node:test';
 
 import type { Reminder } from '../src/data/reminders';
 import { isRelaxed, slackOf } from '../src/data/reminderDates';
-import { eventOver, isUrgent, sortAgenda, sortByUrgency, titleTime } from '../src/data/urgency';
+import { eventOver, isUrgent, sortAgenda, sortByUrgency, sortDay, titleTime } from '../src/data/urgency';
 
 const NOW = new Date(2026, 10, 18, 10, 0);
 const r = (id: string, patch: Partial<Reminder>): Reminder => ({ id, want: id, doneThisWeek: 0, doneToday: false, ...patch }) as Reminder;
@@ -113,5 +113,21 @@ describe('Vergangene Kalendertermine (2026-11-27)', () => {
     assert.equal(eventOver({ start, end: day(12).toISOString(), allDay: false }, day(12)), true);
     assert.equal(eventOver({ start, allDay: false }, day(10, 30)), false);
     assert.equal(eventOver({ start, allDay: false }, day(11)), true);
+  });
+});
+
+describe('Tagesstapel nach Zeit', () => {
+  it('Termine und Aufgaben in einer Zeitfolge, ohne Uhrzeit danach, später und ruhend zuletzt', () => {
+    const at = (h: number) => new Date(2026, 11, 21, h).getTime();
+    const order = sortDay([
+      { item: 'erledigt', at: at(9), rest: 2 },
+      { item: 'milch', at: null, rest: 0 },
+      { item: 'steuer bis 18', at: at(18), rest: 0 },
+      { item: 'spaeter', at: null, rest: 1 },
+      { item: 'zahnarzt 12:30', at: at(12.5), rest: 0 },
+      { item: 'sendung', at: null, rest: 0 },
+      { item: 'kalender 14', at: at(14), rest: 0 },
+    ]);
+    assert.deepEqual(order, ['zahnarzt 12:30', 'kalender 14', 'steuer bis 18', 'milch', 'sendung', 'spaeter', 'erledigt']);
   });
 });
