@@ -125,8 +125,10 @@ jobs:
           SIZE=$(stat -c %s kiez-coins.apk); LIMIT=52428800
           echo "APK: $SIZE Byte ($((SIZE / 1048576)) MiB), Grenze $LIMIT Byte (50 MiB)"
           if [ "$SIZE" -gt "$LIMIT" ]; then
-            echo "::error::APK ist $(( (SIZE - LIMIT) / 1024 )) KiB zu groß für den Eimer downloads (50 MiB). Sie liegt bei EAS: ${{ steps.build.outputs.url || steps.check.outputs.url }}"
-            exit 1
+            # Solange niemand die selbst geladene APK nutzt (Maria, 21.12.2026: Android ist nicht verifiziert),
+            # bleibt der Lauf grün und warnt nur. Die Store-Updates laufen weiter. Kleiner packen: PR #1058.
+            echo "::warning::APK ist $(( (SIZE - LIMIT) / 1024 )) KiB zu groß für den Eimer downloads (50 MiB), nicht hochgeladen. Sie liegt bei EAS: ${{ steps.build.outputs.url || steps.check.outputs.url }}"
+            exit 0
           fi
           # Neue Schlüssel (sb_secret_…) reichen im Header apikey, alte JWT-Schlüssel brauchen zusätzlich Authorization.
           set -- -H "apikey: $SUPABASE_SECRET_KEY"
