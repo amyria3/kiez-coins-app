@@ -180,7 +180,7 @@ export default function Account() {
   );
 
   /**
-   * Gruppen nach Rolle (Maria, 20.12.2026): „Deine Gruppen & Schaufenster“ sind die, die Du gegründet hast, „Du bist
+   * Gruppen nach Rolle (Maria, 20.12.2026): „Gruppen und Schaufenster, die Du gegründet hast“ (Maria, 21.12.2026, vorher „Deine Gruppen & Schaufenster“), „Du bist
    * Mitglied“ die übrigen. Je Gruppe eine Zeile; Schaufenster und Deine Karte zur Gruppe stehen in der Unterzeile, damit
    * jede Karte bei ihrer Gruppe steht. Bei mehr als FEW_GROUPS führt wieder eine Zeile zur Liste.
    */
@@ -325,7 +325,7 @@ export default function Account() {
       {/* Reihenfolge (Maria, 20.12.2026): Gruppen, die Du gegründet hast, Gruppen, in denen Du Mitglied bist, Kontakte;
           danach „Du on KiezCoins“ und die App */}
       {ownSection.length ? (
-        <FieldGroup heading label="Deine Gruppen & Schaufenster">
+        <FieldGroup heading label="Gruppen und Schaufenster, die Du gegründet hast">
           <NavGroup>{ownSection}</NavGroup>
         </FieldGroup>
       ) : null}
