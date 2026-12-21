@@ -10,15 +10,22 @@ self.addEventListener('push', (event) => {
   } catch (e) {
     data = { body: event.data ? event.data.text() : '' };
   }
-  event.waitUntil(
-    self.registration.showNotification(data.title || 'KiezCoins', {
-      body: data.body || '',
-      icon: '/icon-192.png',
-      badge: '/icon-192.png',
-      tag: data.tag,
-      data: { url: data.url || '/' },
-    }),
-  );
+  const shown = self.registration.showNotification(data.title || 'KiezCoins', {
+    body: data.body || '',
+    icon: '/icon-192.png',
+    badge: '/icon-192.png',
+    tag: data.tag,
+    data: { url: data.url || '/' },
+  });
+  // Erinnerungen und Termine miauen (Maria, 2026-12-21). Eigene Töne kann eine Mitteilung im Browser nicht spielen,
+  // darum spielt ein offenes Fenster der App den Laut (onReminderPush in src/data/pushNative.ts).
+  const meow =
+    typeof data.tag === 'string' && data.tag.indexOf('reminders-') === 0
+      ? self.clients.matchAll({ type: 'window' }).then((list) => {
+          for (const client of list) client.postMessage({ type: 'reminder' });
+        })
+      : Promise.resolve();
+  event.waitUntil(Promise.all([shown, meow]));
 });
 
 // Tippen öffnet die passende Seite: in einem offenen Fenster der App, sonst in einem neuen

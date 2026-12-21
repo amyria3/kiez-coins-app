@@ -79,7 +79,10 @@
         "expo-notifications",
         {
           "icon": "./assets/android-icon-monochrome.png",
-          "color": "#8F90FA"
+          "color": "#8F90FA",
+          "sounds": [
+            "./assets/kater/laute/kater_erinnerung.wav"
+          ]
         }
       ],
       "expo-secure-store",
