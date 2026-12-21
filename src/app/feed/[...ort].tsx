@@ -925,7 +925,9 @@ export default function FeedScreen() {
   // beiden Buttons“)
   const groupHead = tab === 'groups' && !loading && groups.length > 0;
   if (groupHead) items.push({ kind: 'groupBar' });
-  if (showAudience) items.push({ kind: 'audience' });
+  // Ab 1200 px stehen die Hinweise in der rechten Spalte unter dem Gruß des Katers (Daria, 2026-12-21)
+  const audienceInAside = wideNav && !composing && !routineActive;
+  if (showAudience && !audienceInAside) items.push({ kind: 'audience' });
   if (planned) items.push({ kind: 'planned' });
   if (!loading && !composing) running.forEach((challenge) => items.push({ kind: 'running', challenge }));
   if (tab === 'groups' && !loading) {
@@ -1098,8 +1100,8 @@ export default function FeedScreen() {
             {item.kind === 'searchError'
               ? t('Die Suche antwortet nicht. Das liegt bei uns, nicht an Dir.')
               : tab === 'nearby'
-                ? t('Kein öffentliches Schaufenster in Deinem Kiez passt dazu. Im Überall-Feed suchst Du überall.')
-                : t('Kein öffentliches Schaufenster passt dazu.')}
+                ? t('Kein öffentliches Schaufenster in Deinem Kiez passt zu Deiner Suche. Im Überall-Feed suchst Du überall.')
+                : t('Kein öffentliches Schaufenster passt zu Deiner Suche.')}
           </Text>
         );
       case 'moved': {
@@ -1514,6 +1516,7 @@ export default function FeedScreen() {
             onEvent={(e) => (mode === 'live' ? router.push(`/schaufenster/${e.showcaseId}`) : undefined)}
             onChallenge={openChallenge}
             onOwn={openRoutine}
+            notes={showAudience ? <AudienceHint aside audience={audience} onClose={closeAudienceHint} hidden={audienceHidden} onCloseLine={closeAudienceLine} /> : null}
           />
           {settingsPill(true)}
           </> : null}
