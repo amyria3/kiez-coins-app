@@ -7,3 +7,8 @@ import type { ReactNode } from 'react';
 export function DesktopAside(_props: { children: ReactNode }) {
   return null;
 }
+
+/** Untere Zelle der rechten Spalte: In der App gibt es sie nicht. Im Browser: DesktopAside.web.tsx. */
+export function DesktopDock(_props: { children: ReactNode }) {
+  return null;
+}
