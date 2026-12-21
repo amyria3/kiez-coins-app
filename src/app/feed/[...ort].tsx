@@ -21,7 +21,6 @@ import {
   Easing,
   FlatList,
   Keyboard,
-  PanResponder,
   Platform,
   RefreshControl,
   ScrollView,
@@ -76,6 +75,7 @@ import { styles } from '../../components/feed/feedStyles';
 import { useLook } from '../../theme/look';
 import { findGroup, groupSegment, placeParts, readPlace, sameParts } from '../../lib/appPlace';
 import { rememberFeedPlace } from '../../lib/feedLink';
+import { dragPan } from '../../lib/dragPan';
 
 /** Beim Start schon entschieden, ob die Routine aufgeht; gilt einmal pro App-Start */
 let startChecked = false;
@@ -233,7 +233,7 @@ export default function FeedScreen() {
   calendarStepRef.current = { step: calendarStep, back: calendarBack };
   // Senkrecht über den Umschaltern wischen: nach unten Kalender auf, nach oben zu. Tippen bleibt bei den Umschaltern.
   const switchPan = useRef(
-    PanResponder.create({
+    dragPan({
       onMoveShouldSetPanResponderCapture: (_e, g) => routineActiveRef.current && Math.abs(g.dy) > 12 && Math.abs(g.dy) > Math.abs(g.dx) * 1.5,
       onPanResponderRelease: (_e, g) => {
         // Nach unten: zu → Woche → Monat; nach oben ganz zu (Daria, 2026-11-14)
@@ -841,7 +841,7 @@ export default function FeedScreen() {
 
   const swipe = useMemo(
     () =>
-      PanResponder.create({
+      dragPan({
         // Neue Berührung: Ob sie auf wischbaren Karten liegt, setzen die Karten danach selbst (lib/cardSwipe.ts)
         onStartShouldSetPanResponderCapture: resetCardSwipe,
         // Auf Karten, die man seitlich wischt (Routine), wechselt das Wischen nicht den Reiter (Daria, 2026-11-12)

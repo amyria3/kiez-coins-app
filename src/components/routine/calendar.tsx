@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Animated, Easing, PanResponder, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Animated, Easing, Platform, Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Defs, Line, Path, Pattern, Rect } from 'react-native-svg';
 
 import { eventDate, eventTime, type CalendarEvent } from '../../data/calendar';
@@ -19,6 +19,7 @@ import { LEGEND_DAY } from './constants';
 import { Saved, useToday } from './shared';
 import { Drifting } from './stack';
 import { styles } from './styles';
+import { dragPan } from '../../lib/dragPan';
 
 export function RoutineCalendar({
   list,
@@ -118,7 +119,7 @@ export function RoutineCalendar({
   const goRef = useRef(go);
   goRef.current = go;
   const pan = useRef(
-    PanResponder.create({
+    dragPan({
       onMoveShouldSetPanResponderCapture: (_e, g) => Math.abs(g.dx) > 16 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
       onPanResponderRelease: (_e, g) => {
         if (g.dx < -40) goRef.current(1);
@@ -959,7 +960,7 @@ function CalendarHandle({ level }: { level: CalendarLevel }) {
   const [held, setHeld] = useState(false);
   const pan = useMemo(
     () =>
-      PanResponder.create({
+      dragPan({
         onStartShouldSetPanResponder: () => true,
         onMoveShouldSetPanResponderCapture: (_e, g) => Math.abs(g.dy) > 6,
         onPanResponderTerminationRequest: () => false,

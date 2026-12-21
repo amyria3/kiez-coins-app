@@ -1,11 +1,12 @@
 import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useRef } from 'react';
-import { Animated, Easing, PanResponder } from 'react-native';
+import { Animated, Easing } from 'react-native';
 import { useIsFocused } from 'expo-router';
 
 import { SWIPE_DISTANCE } from '../components/feed/feedConstants';
 import { useAppDimensions } from '../theme/layout';
 import { motion } from '../theme/tokens';
 import { cardSwipe, resetCardSwipe } from './cardSwipe';
+import { dragPan } from './dragPan';
 
 /**
  * Wischen und Wechsel zwischen den großen Seiten wie zwischen den Reitern im Feed (Daria, 2026-11-17: „zwischen meine
@@ -90,7 +91,7 @@ export function usePageSlide({ prev, next }: { prev?: () => void; next?: () => v
 
   const pan = useMemo(
     () =>
-      PanResponder.create({
+      dragPan({
         onStartShouldSetPanResponderCapture: resetCardSwipe,
         onMoveShouldSetPanResponderCapture: (_, g) => !cardSwipe.active && Math.abs(g.dx) > 16 && Math.abs(g.dx) > Math.abs(g.dy) * 2,
         onPanResponderGrant: () => x.stopAnimation(),

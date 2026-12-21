@@ -1,5 +1,5 @@
 import { useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Alert, Animated, Easing, Linking, PanResponder, Platform, Pressable, StyleSheet, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
+import { Alert, Animated, Easing, Linking, Platform, Pressable, StyleSheet, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { calCancelUrl, canCancel, minutesUntil, shortNoticeKind } from '../../data/calBooking';
@@ -25,6 +25,7 @@ import { Text } from '../T';
 import { cardMinHeight, DRAG_AT, LIFT_MS, UP_FACTOR, UP_ROOM } from './constants';
 import { CardHumble, CardVeil, DragLock, Motion, Saved, StackHead, tiltOf, useReduceMotion } from './shared';
 import { styles } from './styles';
+import { dragPan } from '../../lib/dragPan';
 
 type DragActions = { right?: () => void; left?: () => void; up?: () => void };
 
@@ -104,7 +105,7 @@ function useLiftDrag(actions: DragActions) {
     onPress?.();
   };
   const pan = useRef(
-    PanResponder.create({
+    dragPan({
       onMoveShouldSetPanResponderCapture: () => state.current.lifted,
       onPanResponderGrant: () => {
         state.current.dragging = true;

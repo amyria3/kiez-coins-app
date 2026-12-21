@@ -1,10 +1,11 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react';
-import { PanResponder, Platform, StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 
 import { t } from '../data/texts';
 import { themed, color, space } from '../theme/tokens';
 import { phXml } from './icons/phosphor';
+import { dragPan } from '../lib/dragPan';
 
 const web = Platform.OS === 'web';
 
@@ -108,7 +109,7 @@ function DragHandle({
   latest.current = { onDrag, onDrop };
   const pan = useMemo(
     () =>
-      PanResponder.create({
+      dragPan({
         onStartShouldSetPanResponder: () => true,
         onStartShouldSetPanResponderCapture: () => true,
         onPanResponderTerminationRequest: () => false,

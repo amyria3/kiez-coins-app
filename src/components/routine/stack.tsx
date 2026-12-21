@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactElement, type ReactNode } from 'react';
-import { Animated, Easing, PanResponder, Platform, Pressable, StyleSheet, View, type LayoutChangeEvent, type PanResponderGestureState } from 'react-native';
+import { Animated, Easing, Platform, Pressable, StyleSheet, View, type LayoutChangeEvent, type PanResponderGestureState } from 'react-native';
 
 import { getExpandedCard, setDayHeadHeight, setExpandedCard, setFocusCard, useComposeDay, useFocusCard } from '../../data/routineView';
 import { t } from '../../data/texts';
@@ -11,6 +11,7 @@ import { Icon } from '../icons/Icon';
 import { Text } from '../T';
 import { CardHumble, CardVeil, DragLock, Motion, PageLock, ScrollToView, StackHead, shiftOf, tiltOf, useReduceMotion } from './shared';
 import { stackStyles as styles } from './styles';
+import { dragPan } from '../../lib/dragPan';
 
 /**
  * Tagesstapel (Daria, 2026-11-28): „Die Karten legen wir übereinander und imitieren Swipe-Verhalten links rechts zur
@@ -396,7 +397,7 @@ export function DayStack({
   };
   const pan = useMemo(
     () =>
-      PanResponder.create({
+      dragPan({
         onMoveShouldSetPanResponderCapture: (_e, g) => decide(g),
         onMoveShouldSetPanResponder: (_e, g) => decide(g),
         onPanResponderGrant: () => page(true),
@@ -671,7 +672,7 @@ export function DayHead({ label, index, count, onDay }: { label: string; index: 
   goRef.current = go;
   const pan = useMemo(
     () =>
-      PanResponder.create({
+      dragPan({
         onMoveShouldSetPanResponder: (_e, g) => Math.abs(g.dx) > 20 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
         onPanResponderRelease: (_e, g) => {
           if (Math.abs(g.dx) > 50) goRef.current(g.dx < 0 ? 1 : -1);

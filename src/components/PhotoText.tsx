@@ -1,10 +1,11 @@
 import { useRef, useState } from 'react';
-import { PanResponder, Platform, StyleSheet, TextInput, View } from 'react-native';
+import { Platform, StyleSheet, TextInput, View } from 'react-native';
 
 import type { PhotoText as PhotoTextValue } from '../data/types';
 import { t } from '../data/texts';
 import { themed, color, radius, space, text, withAlpha } from '../theme/tokens';
 import { Text } from './T';
+import { dragPan } from '../lib/dragPan';
 
 /**
  * Text auf dem Foto, nur bei „Nur ein Bild“ (Daria, 29.10.2026). Gespeichert sind Text und Lage als Anteil der
@@ -82,7 +83,7 @@ export function PhotoTextOnPhoto({
   // Eine Geste für die ganze Ebene: kurz tippen setzt den Text (oder bearbeitet ihn, wenn man ihn trifft),
   // ziehen auf dem Text verschiebt ihn. Im Browser fehlen bei Pressable die Koordinaten, daher hier selbst gerechnet.
   const pan = useRef(
-    PanResponder.create({
+    dragPan({
       onStartShouldSetPanResponder: () => !latest.current.editing,
       onMoveShouldSetPanResponder: () => !latest.current.editing,
       // Nur wer den Text zieht, behält die Geste; sonst darf die Seite scrollen
