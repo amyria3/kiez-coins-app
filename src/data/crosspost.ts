@@ -76,8 +76,16 @@ export const EXCLUSIVE_PLATFORMS: LivePlatform[] = ['telegram'];
 /** Instagram und Facebook brauchen nur einen Zugangs-Token, kein zweites Feld */
 export const tokenOnly = (p: LivePlatform) => p === 'instagram' || p === 'facebook';
 
-/** LinkedIn verbindet per Anmeldung bei LinkedIn, Telegram per „Starten“ im Chat mit dem Bot, beide ohne Felder */
-export const viaLogin = (p: LivePlatform) => p === 'linkedin' || p === 'telegram';
+/**
+ * LinkedIn verbindet per Anmeldung bei LinkedIn, Telegram per „Starten“ im Chat mit dem Bot, beide ohne Felder.
+ * Instagram und Facebook per Anmeldung bei Meta, wenn die Funktion `weiterposten_meta_anmeldung` an ist (Maria
+ * Arkadieff, 2026-12-21); sonst mit dem Token aus der Anleitung.
+ */
+export const viaLogin = (p: LivePlatform, metaLogin = false) =>
+  p === 'linkedin' || p === 'telegram' || (metaLogin && (p === 'instagram' || p === 'facebook'));
+
+/** Plattformen, deren Anmeldung über eine fremde Seite läuft und mit ?<plattform>=ok zurückkehrt */
+export type LoginPlatform = 'linkedin' | 'instagram' | 'facebook';
 
 /** Darf die Person weiterposten? Feature `weiterposten` (unlock.ts), nur mit echten Daten. */
 export function useCrosspostAvailable(): boolean {
@@ -150,19 +158,26 @@ export async function connectCrosspost(
 export const expiresSoon = (account: CrosspostAccount) =>
   !!account.expires_at && new Date(account.expires_at).getTime() - Date.now() < 7 * 24 * 60 * 60 * 1000;
 
+const NOT_CONFIGURED: Record<LoginPlatform, string> = {
+  linkedin: 'LinkedIn ist bei KiezCoins noch nicht eingerichtet. Das liegt bei uns, nicht an Dir.',
+  instagram: 'Instagram ist bei KiezCoins noch nicht eingerichtet. Das liegt bei uns, nicht an Dir.',
+  facebook: 'Facebook ist bei KiezCoins noch nicht eingerichtet. Das liegt bei uns, nicht an Dir.',
+};
+
 /**
- * LinkedIn verbinden (Daria, 2026-11-28): Die Edge Function legt die Anmeldung an und gibt die Adresse von LinkedIn
- * zurück. Nach dem „Zulassen“ leitet `linkedin-anmeldung` zurück auf diese Seite, mit `?linkedin=ok` oder `fehler`.
+ * Per Anmeldung verbinden: LinkedIn (Daria, 2026-11-28), Instagram und Facebook (Maria Arkadieff, 2026-12-21). Die Edge
+ * Function legt die Anmeldung an und gibt die Adresse der Anmeldeseite zurück. Danach leiten `linkedin-anmeldung` bzw.
+ * `meta-anmeldung` zurück auf diese Seite, mit `?<plattform>=ok` oder `fehler` (Facebook auch `keine-seite`).
  * Web: im selben Fenster. App: im Browser, zurück über kiezcoins://.
  */
-export async function startLinkedin(): Promise<void> {
+export async function startLogin(platform: LoginPlatform): Promise<void> {
   // Zurück zum Abschnitt Weiterposten unter Dein Konto › Funktionen
   const returnTo =
     Platform.OS === 'web'
       ? `${window.location.origin}/account/features?abschnitt=weiterposten`
       : Linking.createURL('account/features', { queryParams: { abschnitt: 'weiterposten' } });
   const { data, error } = await supabase.functions.invoke<{ url?: string; error?: string }>('weiterposten', {
-    body: { action: 'linkedin_start', returnTo },
+    body: platform === 'linkedin' ? { action: 'linkedin_start', returnTo } : { action: 'meta_start', platform, returnTo },
   });
   if (!error && data?.url) {
     if (Platform.OS === 'web') window.location.assign(data.url);
@@ -170,11 +185,7 @@ export async function startLinkedin(): Promise<void> {
     return;
   }
   const reason = await reasonOf(error, data);
-  throw new Error(
-    reason === 'not_configured'
-      ? 'LinkedIn ist bei KiezCoins noch nicht eingerichtet. Das liegt bei uns, nicht an Dir.'
-      : 'Die Verbindung kam nicht zustande. Das liegt bei uns, nicht an Dir.',
-  );
+  throw new Error(reason === 'not_configured' ? NOT_CONFIGURED[platform] : 'Die Verbindung kam nicht zustande. Das liegt bei uns, nicht an Dir.');
 }
 
 /**
