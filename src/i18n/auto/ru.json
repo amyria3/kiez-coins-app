@@ -43,6 +43,7 @@
   "2. Bei LinkedIn anmelden und „Zulassen“ tippen. LinkedIn bringt Dich zurück zu KiezCoins.": "2. Войди в LinkedIn и нажми «Разрешить». LinkedIn вернёт тебя на страницу KiezCoins.",
   "2. Bei den Befugnissen nur diese drei anhaken: profile, write:media und write:statuses. Alles andere abwählen, auch read und write.": "2. В списке полномочий отметь только эти три: profile, write:media и write:statuses. Остальные отмени, включая read и write.",
   "2. Das angezeigte App-Passwort kopieren (vier Blöcke, z. B. abcd-efgh-ijkl-mnop). Dein normales Passwort brauchst Du hier nicht.": "2. Скопируй отобразившийся пароль приложения (четыре блока, например, abcd-efgh-ijkl-mnop). Твой обычный пароль здесь не понадобится.",
+  "2. Ich öffne für Dich Facebook.": "2. Я открою для тебя Facebook.",
   "2. In Telegram „Starten“ tippen und zurück zu KiezCoins wechseln. KiezCoins merkt die Verbindung von selbst.": "2. В Telegram нажми «Запустить» и вернись к KiezCoins. KiezCoins сам определит соединение.",
   "2. Instagram fragt gleich, ob KiezCoins für Dich posten darf. Tippe dort „Zulassen“.": "2. Instagram спросит, может ли KiezCoins публиковать за тебя. Нажми там «Разрешить».",
   "2. Kopiere den Link und trage ihn unten mit Titel und Betrag ein. Das Geld geht direkt an Dich, die Gebühr je Zahlung berechnet der Anbieter.": "2. Скопируй ссылку и введи её ниже, указав название и сумму. Деньги поступят прямо тебе, а комиссию за каждый платеж взимает поставщик.",
@@ -55,6 +56,7 @@
   "3. Füge den Abo-Link ein und bestätige. Deine Termine erscheinen, sobald Dein Kalender den Link abruft. Apple braucht dafür Minuten, Google und Outlook bis zu einen Tag.": "3. Вставь ссылку на подписку и подтверди. Твои встречи появятся, как только твой календарь загрузит ссылку. У Apple это займет несколько минут, а у Google и Outlook — до одного дня.",
   "3. Füge den Abo-Link ein und bestätige. Deine Termine erscheinen, sobald Dein Kalender den Link abruft. Das dauert je nach Kalender Minuten bis Stunden.": "3. Вставь ссылку на подписку и подтверди. Твои события появятся, как только календарь загрузит ссылку. В зависимости от календаря это может занять от нескольких минут до нескольких часов.",
   "3. Handle und App-Passwort unten eintragen.": "3. Введи в поле ниже свой ник и пароль от приложения.",
+  "3. Ich öffne für Dich Instagram.": "3. Я открою для тебя Instagram.",
   "3. In der App unter Rollen Dein Instagram-Konto als Tester eintragen und die Einladung in Instagram annehmen.": "3. В приложении в разделе «Роли» добавь свою учетную запись в Instagram в качестве тестера и прими приглашение в Instagram.",
   "3. Speichern, die Anwendung öffnen und „Dein Zugangs-Token“ kopieren. Client-Schlüssel und Client-Geheimnis brauchst Du nicht.": "3. Сохрани, открой приложение и скопируй «Твой токен доступа». Ключ клиента и секрет клиента тебе не понадобятся.",
   "3. Tippe noch einmal auf „Schreiben“ und halte das Handy an den Sticker: das iPhone mit der Oberkante, Android meist mit der Mitte der Rückseite. Halte zum Test ein anderes Handy daran, dann öffnet sich die Visitenkarte.": "3. Ещё раз нажми «Написать» и поднеси телефон к стикеру: iPhone — верхним краем, Android — обычно серединой задней панели. Для проверки поднеси к нему другой телефон — визитная карточка откроется.",
@@ -373,9 +375,11 @@
   "Das Team sind die Mitglieder der Gruppe, die die Gründer:in zum Posten ausgewählt hat. Das Team ist nicht die ganze Gruppe.": "Команда — это те участники группы, которых основатель(ница) выбрал(а) для этой должности. Команда — это не вся группа.",
   "Das Team öffnet einen Chat nur bei einer Meldung oder einem Hinweis auf Missbrauch. Jedes Öffnen wird dauerhaft mit Zeitpunkt, Person und Grund protokolliert.": "Команда открывает чат только в случае поступления сообщения или сигнала о нарушении. Каждое открытие чата фиксируется в журнале с указанием времени, имени пользователя и причины.",
   "Das Update kam nicht an. Prüfe Dein Internet. Ist das in Ordnung, liegt es bei uns, nicht an Dir.": "Обновление не пришло. Проверь свой интернет. Если с ним всё в порядке, то проблема у нас, а не у тебя.",
+  "Das Verbinden hat 2 Schritte. Du brauchst dafür Dein Facebook-Konto und eine Facebook-Seite. Möchtest Du jetzt loslegen?": "Подключение занимает 2 шага. Для этого нужны твой аккаунт Facebook и страница Facebook. Хочешь начать сейчас?",
   "Das Verbinden hat 2 Schritte. Du brauchst dafür Dein LinkedIn-Konto. Möchtest Du jetzt loslegen?": "Подключение состоит из двух шагов. Для этого тебе понадобится твой аккаунт в LinkedIn. Хочешь начать прямо сейчас?",
   "Das Verbinden hat 2 Schritte. Du brauchst dafür Telegram auf diesem Gerät oder am Computer. Möchtest Du jetzt loslegen?": "Подключение состоит из двух шагов. Для этого тебе понадобится Telegram на этом устройстве или на компьютере. Хочешь начать прямо сейчас?",
   "Das Verbinden hat 3 Schritte. Du brauchst dafür Dein BlueSky-Konto. Möchtest Du jetzt loslegen?": "Подключение состоит из 3 шагов. Для этого тебе понадобится твоя учетная запись BlueSky. Хочешь начать прямо сейчас?",
+  "Das Verbinden hat 3 Schritte. Du brauchst dafür Dein Instagram-Konto. Möchtest Du jetzt loslegen?": "Подключение занимает 3 шага. Для этого нужен твой аккаунт Instagram. Хочешь начать сейчас?",
   "Das Verbinden hat 4 Schritte. Du brauchst dafür Dein Facebook-Konto und ein Konto bei Meta for Developers. Möchtest Du jetzt loslegen?": "Подключение состоит из 4 шагов. Для этого тебе понадобится аккаунт в Facebook и аккаунт в Meta for Developers. Хочешь начать прямо сейчас?",
   "Das Verbinden hat 4 Schritte. Du brauchst dafür Dein Instagram-Konto und ein Konto bei Meta for Developers. Möchtest Du jetzt loslegen?": "Подключение состоит из 4 шагов. Для этого тебе понадобится твой аккаунт в Instagram и аккаунт на Meta for Developers. Хочешь начать прямо сейчас?",
   "Das Verbinden hat 4 Schritte. Du brauchst dafür Dein Instagram-Konto, Deine Handynummer und am besten einen Computer. Möchtest Du jetzt loslegen?": "Подключение занимает 4 шага. Тебе понадобятся аккаунт Instagram, номер телефона и желательно компьютер. Начать сейчас?",
@@ -2383,9 +2387,5 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "«{title}» исчезнет из витрины и у всех, кто его сохранил.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "«{want}» исчезает из списка и считается отменённым.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "«{want}» исчезает из списка. В календаре он остаётся отмеченным как выполненное.",
-  "• Liste": "• Список",
-  "3. Ich öffne für Dich Instagram.": "3. Я открою для тебя Instagram.",
-  "2. Ich öffne für Dich Facebook.": "2. Я открою для тебя Facebook.",
-  "Das Verbinden hat 3 Schritte. Du brauchst dafür Dein Instagram-Konto. Möchtest Du jetzt loslegen?": "Подключение занимает 3 шага. Для этого нужен твой аккаунт Instagram. Хочешь начать сейчас?",
-  "Das Verbinden hat 2 Schritte. Du brauchst dafür Dein Facebook-Konto und eine Facebook-Seite. Möchtest Du jetzt loslegen?": "Подключение занимает 2 шага. Для этого нужны твой аккаунт Facebook и страница Facebook. Хочешь начать сейчас?"
+  "• Liste": "• Список"
 }

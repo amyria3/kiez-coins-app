@@ -43,6 +43,7 @@
   "2. Bei LinkedIn anmelden und „Zulassen“ tippen. LinkedIn bringt Dich zurück zu KiezCoins.": "2. התחבר ל-LinkedIn ולחץ על \"אפשר\". LinkedIn יחזיר אותך ל-KiezCoins.",
   "2. Bei den Befugnissen nur diese drei anhaken: profile, write:media und write:statuses. Alles andere abwählen, auch read und write.": "2. תחת \"הרשאות\", סמן רק את שלושת אלה: profile, write:media ו-write:statuses. בטל את הסימון של כל השאר, כולל read ו-write.",
   "2. Das angezeigte App-Passwort kopieren (vier Blöcke, z. B. abcd-efgh-ijkl-mnop). Dein normales Passwort brauchst Du hier nicht.": "2. העתק את סיסמת האפליקציה המוצגת (ארבעה בלוקים, לדוגמה: abcd-efgh-ijkl-mnop). אין צורך להשתמש כאן בסיסמה הרגילה שלך.",
+  "2. Ich öffne für Dich Facebook.": "2. אני פותח בשבילך את פייסבוק.",
   "2. In Telegram „Starten“ tippen und zurück zu KiezCoins wechseln. KiezCoins merkt die Verbindung von selbst.": "2. ב-Telegram, הקלידו \"התחל\" וחזרו ל-KiezCoins. KiezCoins יזהה את החיבור באופן אוטומטי.",
   "2. Instagram fragt gleich, ob KiezCoins für Dich posten darf. Tippe dort „Zulassen“.": "2. אינסטגרם ישאל אם KiezCoins רשאי לפרסם בשמך. הקש/י שם „לאפשר“.",
   "2. Kopiere den Link und trage ihn unten mit Titel und Betrag ein. Das Geld geht direkt an Dich, die Gebühr je Zahlung berechnet der Anbieter.": "2. העתק את הקישור והזן אותו למטה יחד עם הכותרת והסכום. הכסף יועבר אליך ישירות, והספק יגבה את העמלה עבור כל תשלום.",
@@ -55,6 +56,7 @@
   "3. Füge den Abo-Link ein und bestätige. Deine Termine erscheinen, sobald Dein Kalender den Link abruft. Apple braucht dafür Minuten, Google und Outlook bis zu einen Tag.": "3. הוסף את קישור המנוי ואשר. הפגישות שלך יופיעו ברגע שהלוח השנה שלך יטען את הקישור. לאפל זה לוקח מספר דקות, ול-Google ו-Outlook זה יכול לקחת עד יום אחד.",
   "3. Füge den Abo-Link ein und bestätige. Deine Termine erscheinen, sobald Dein Kalender den Link abruft. Das dauert je nach Kalender Minuten bis Stunden.": "3. הוסף את קישור המנוי ואשר. הפגישות שלך יופיעו ברגע שהלוח השנה שלך יטען את הקישור. התהליך עשוי לארוך בין דקות לשעות, בהתאם ללוח השנה.",
   "3. Handle und App-Passwort unten eintragen.": "3. הזן את שם המשתמש ואת סיסמת האפליקציה בחלק התחתון.",
+  "3. Ich öffne für Dich Instagram.": "3. אני פותח בשבילך את אינסטגרם.",
   "3. In der App unter Rollen Dein Instagram-Konto als Tester eintragen und die Einladung in Instagram annehmen.": "3. באפליקציה, תחת \"תפקידים\", הוסף את חשבון האינסטגרם שלך כמשתמש בוחן וקבל את ההזמנה באינסטגרם.",
   "3. Speichern, die Anwendung öffnen und „Dein Zugangs-Token“ kopieren. Client-Schlüssel und Client-Geheimnis brauchst Du nicht.": "3. שמור, פתח את האפליקציה והעתק את \"אסימון הגישה שלך\". אין צורך במפתח הלקוח ובסוד הלקוח.",
   "3. Tippe noch einmal auf „Schreiben“ und halte das Handy an den Sticker: das iPhone mit der Oberkante, Android meist mit der Mitte der Rückseite. Halte zum Test ein anderes Handy daran, dann öffnet sich die Visitenkarte.": "3. הקש שוב על \"כתוב\" והצמד את הטלפון למדבקה: את האייפון עם הקצה העליון, ואת מכשיר האנדרואיד – לרוב – עם מרכז החלק האחורי. הצמד אליו טלפון אחר לבדיקה, ואז כרטיס הביקור ייפתח.",
@@ -372,9 +374,11 @@
   "Das Team sind die Mitglieder der Gruppe, die die Gründer:in zum Posten ausgewählt hat. Das Team ist nicht die ganze Gruppe.": "הצוות מורכב מחברי הקבוצה שהמייסד או המייסדת בחרו לפרסם את הפוסט. הצוות אינו הקבוצה כולה.",
   "Das Team öffnet einen Chat nur bei einer Meldung oder einem Hinweis auf Missbrauch. Jedes Öffnen wird dauerhaft mit Zeitpunkt, Person und Grund protokolliert.": "הצוות פותח צ'אט רק במקרה של דיווח או התראה על שימוש לרעה. כל פתיחה מתועדת באופן קבוע, כולל השעה, האדם והסיבה.",
   "Das Update kam nicht an. Prüfe Dein Internet. Ist das in Ordnung, liegt es bei uns, nicht an Dir.": "העדכון לא התקבל. בדוק את חיבור האינטרנט שלך. אם הוא תקין, הבעיה היא אצלנו, לא אצלך.",
+  "Das Verbinden hat 2 Schritte. Du brauchst dafür Dein Facebook-Konto und eine Facebook-Seite. Möchtest Du jetzt loslegen?": "החיבור כולל 2 שלבים. צריך את חשבון הפייסבוק שלך ודף פייסבוק. רוצה להתחיל עכשיו?",
   "Das Verbinden hat 2 Schritte. Du brauchst dafür Dein LinkedIn-Konto. Möchtest Du jetzt loslegen?": "תהליך החיבור כולל שני שלבים. לשם כך תזדקק לחשבון LinkedIn שלך. רוצה להתחיל עכשיו?",
   "Das Verbinden hat 2 Schritte. Du brauchst dafür Telegram auf diesem Gerät oder am Computer. Möchtest Du jetzt loslegen?": "תהליך החיבור כולל שני שלבים. לשם כך, אתה צריך את Telegram במכשיר זה או במחשב. האם אתה רוצה להתחיל עכשיו?",
   "Das Verbinden hat 3 Schritte. Du brauchst dafür Dein BlueSky-Konto. Möchtest Du jetzt loslegen?": "תהליך ההתחברות כולל 3 שלבים. לשם כך תזדקק לחשבון BlueSky שלך. רוצה להתחיל עכשיו?",
+  "Das Verbinden hat 3 Schritte. Du brauchst dafür Dein Instagram-Konto. Möchtest Du jetzt loslegen?": "החיבור כולל 3 שלבים. צריך את חשבון האינסטגרם שלך. רוצה להתחיל עכשיו?",
   "Das Verbinden hat 4 Schritte. Du brauchst dafür Dein Facebook-Konto und ein Konto bei Meta for Developers. Möchtest Du jetzt loslegen?": "תהליך החיבור כולל 4 שלבים. לשם כך תזדקק לחשבון הפייסבוק שלך ולחשבון ב-Meta for Developers. רוצה להתחיל עכשיו?",
   "Das Verbinden hat 4 Schritte. Du brauchst dafür Dein Instagram-Konto und ein Konto bei Meta for Developers. Möchtest Du jetzt loslegen?": "תהליך החיבור כולל 4 שלבים. לשם כך תזדקק לחשבון האינסטגרם שלך ולחשבון ב-Meta for Developers. רוצה להתחיל עכשיו?",
   "Das Verbinden hat 4 Schritte. Du brauchst dafür Dein Instagram-Konto, Deine Handynummer und am besten einen Computer. Möchtest Du jetzt loslegen?": "החיבור כולל 4 שלבים. צריך חשבון Instagram, מספר טלפון ועדיף מחשב. להתחיל עכשיו?",
@@ -2367,9 +2371,5 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "\"{title}\" נעלם מחלון הראווה ומכל מי ששמר אותו.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "\"{want}\" נעלם מהרשימה ונחשב כמבוטל.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "\"{want}\" נעלם מהרשימה. בלוח השנה הוא נשאר מסומן כ\"הושלם\".",
-  "• Liste": "• רשימה",
-  "3. Ich öffne für Dich Instagram.": "3. אני פותח בשבילך את אינסטגרם.",
-  "2. Ich öffne für Dich Facebook.": "2. אני פותח בשבילך את פייסבוק.",
-  "Das Verbinden hat 3 Schritte. Du brauchst dafür Dein Instagram-Konto. Möchtest Du jetzt loslegen?": "החיבור כולל 3 שלבים. צריך את חשבון האינסטגרם שלך. רוצה להתחיל עכשיו?",
-  "Das Verbinden hat 2 Schritte. Du brauchst dafür Dein Facebook-Konto und eine Facebook-Seite. Möchtest Du jetzt loslegen?": "החיבור כולל 2 שלבים. צריך את חשבון הפייסבוק שלך ודף פייסבוק. רוצה להתחיל עכשיו?"
+  "• Liste": "• רשימה"
 }

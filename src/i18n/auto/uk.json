@@ -43,6 +43,7 @@
   "2. Bei LinkedIn anmelden und „Zulassen“ tippen. LinkedIn bringt Dich zurück zu KiezCoins.": "2. Увійдіть у LinkedIn і натисніть «Дозволити». LinkedIn поверне вас на сторінку KiezCoins.",
   "2. Bei den Befugnissen nur diese drei anhaken: profile, write:media und write:statuses. Alles andere abwählen, auch read und write.": "2. У розділі «Повноваження» поставте галочки лише біля цих трьох пунктів: profile, write:media та write:statuses. Зніміть галочки з усього іншого, включаючи read та write.",
   "2. Das angezeigte App-Passwort kopieren (vier Blöcke, z. B. abcd-efgh-ijkl-mnop). Dein normales Passwort brauchst Du hier nicht.": "2. Скопіюй пароль додатка, що відображається (чотири блоки, наприклад, abcd-efgh-ijkl-mnop). Твій звичайний пароль тут не знадобиться.",
+  "2. Ich öffne für Dich Facebook.": "2. Я відкрию для тебе Facebook.",
   "2. In Telegram „Starten“ tippen und zurück zu KiezCoins wechseln. KiezCoins merkt die Verbindung von selbst.": "2. У Telegram натисніть «Запустити» і поверніться до KiezCoins. KiezCoins автоматично встановить з’єднання.",
   "2. Instagram fragt gleich, ob KiezCoins für Dich posten darf. Tippe dort „Zulassen“.": "2. Instagram запитає, чи може KiezCoins публікувати за тебе. Натисни там «Дозволити».",
   "2. Kopiere den Link und trage ihn unten mit Titel und Betrag ein. Das Geld geht direkt an Dich, die Gebühr je Zahlung berechnet der Anbieter.": "2. Скопіюйте посилання та введіть його нижче, вказавши назву та суму. Гроші надходять безпосередньо вам, а комісію за кожен платіж стягує постачальник послуг.",
@@ -55,6 +56,7 @@
   "3. Füge den Abo-Link ein und bestätige. Deine Termine erscheinen, sobald Dein Kalender den Link abruft. Apple braucht dafür Minuten, Google und Outlook bis zu einen Tag.": "3. Вставте посилання на підписку та підтвердьте. Ваші події з’являться, щойно ваш календар завантажить це посилання. У Apple це займає кілька хвилин, а в Google та Outlook — до одного дня.",
   "3. Füge den Abo-Link ein und bestätige. Deine Termine erscheinen, sobald Dein Kalender den Link abruft. Das dauert je nach Kalender Minuten bis Stunden.": "3. Встав посилання на підписку та підтвердь. Твої події з’являться, щойно твій календар завантажить посилання. Залежно від календаря це може зайняти від кількох хвилин до кількох годин.",
   "3. Handle und App-Passwort unten eintragen.": "3. Введіть внизу ім’я користувача та пароль додатка.",
+  "3. Ich öffne für Dich Instagram.": "3. Я відкрию для тебе Instagram.",
   "3. In der App unter Rollen Dein Instagram-Konto als Tester eintragen und die Einladung in Instagram annehmen.": "3. У додатку в розділі «Ролі» додай свій акаунт в Instagram як тестувальника та прийми запрошення в Instagram.",
   "3. Speichern, die Anwendung öffnen und „Dein Zugangs-Token“ kopieren. Client-Schlüssel und Client-Geheimnis brauchst Du nicht.": "3. Збережіть файл, відкрийте додаток і скопіюйте «Твій токен доступу». Ключ клієнта та секрет клієнта тобі не знадобляться.",
   "3. Tippe noch einmal auf „Schreiben“ und halte das Handy an den Sticker: das iPhone mit der Oberkante, Android meist mit der Mitte der Rückseite. Halte zum Test ein anderes Handy daran, dann öffnet sich die Visitenkarte.": "3. Натисніть ще раз на «Написати» і піднесіть телефон до наклейки: iPhone — верхнім краєм, Android — зазвичай серединою задньої панелі. Для перевірки піднесіть до наклейки інший телефон — візитна картка відкриється.",
@@ -372,9 +374,11 @@
   "Das Team sind die Mitglieder der Gruppe, die die Gründer:in zum Posten ausgewählt hat. Das Team ist nicht die ganze Gruppe.": "Команда — це члени групи, яких засновник або засновниця обрали для публікації. Команда — це не вся група.",
   "Das Team öffnet einen Chat nur bei einer Meldung oder einem Hinweis auf Missbrauch. Jedes Öffnen wird dauerhaft mit Zeitpunkt, Person und Grund protokolliert.": "Команда відкриває чат лише у разі надходження повідомлення або сигналу про зловживання. Кожне відкриття чату назавжди фіксується у журналі з зазначенням часу, особи та причини.",
   "Das Update kam nicht an. Prüfe Dein Internet. Ist das in Ordnung, liegt es bei uns, nicht an Dir.": "Оновлення не надійшло. Перевір свій інтернет. Якщо з ним усе гаразд, то проблема в нас, а не в тебе.",
+  "Das Verbinden hat 2 Schritte. Du brauchst dafür Dein Facebook-Konto und eine Facebook-Seite. Möchtest Du jetzt loslegen?": "Підключення має 2 кроки. Для цього потрібні твій акаунт Facebook і сторінка Facebook. Хочеш почати зараз?",
   "Das Verbinden hat 2 Schritte. Du brauchst dafür Dein LinkedIn-Konto. Möchtest Du jetzt loslegen?": "Процес підключення складається з 2 кроків. Для цього тобі знадобиться твій обліковий запис у LinkedIn. Хочеш почати прямо зараз?",
   "Das Verbinden hat 2 Schritte. Du brauchst dafür Telegram auf diesem Gerät oder am Computer. Möchtest Du jetzt loslegen?": "Підключення складається з 2 кроків. Для цього тобі знадобиться Telegram на цьому пристрої або на комп’ютері. Хочеш почати зараз?",
   "Das Verbinden hat 3 Schritte. Du brauchst dafür Dein BlueSky-Konto. Möchtest Du jetzt loslegen?": "Реєстрація складається з 3 кроків. Для цього тобі знадобиться твій обліковий запис BlueSky. Хочеш почати прямо зараз?",
+  "Das Verbinden hat 3 Schritte. Du brauchst dafür Dein Instagram-Konto. Möchtest Du jetzt loslegen?": "Підключення має 3 кроки. Для цього потрібен твій акаунт Instagram. Хочеш почати зараз?",
   "Das Verbinden hat 4 Schritte. Du brauchst dafür Dein Facebook-Konto und ein Konto bei Meta for Developers. Möchtest Du jetzt loslegen?": "Процес підключення складається з 4 кроків. Для цього тобі знадобиться твій обліковий запис у Facebook та обліковий запис у Meta for Developers. Хочеш почати вже зараз?",
   "Das Verbinden hat 4 Schritte. Du brauchst dafür Dein Instagram-Konto und ein Konto bei Meta for Developers. Möchtest Du jetzt loslegen?": "Процес підключення складається з 4 кроків. Для цього тобі знадобиться твій акаунт в Instagram та акаунт у Meta for Developers. Хочеш почати вже зараз?",
   "Das Verbinden hat 4 Schritte. Du brauchst dafür Dein Instagram-Konto, Deine Handynummer und am besten einen Computer. Möchtest Du jetzt loslegen?": "Підключення має 4 кроки. Тобі знадобляться акаунт Instagram, номер телефону й бажано комп’ютер. Почати зараз?",
@@ -2369,9 +2373,5 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "«{title}» зникає з вітрини та у всіх, хто його зберіг.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "«{want}» зникає зі списку і вважається скасованим.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "«{want}» зникає зі списку. У календарі він залишається позначеним як виконаний.",
-  "• Liste": "• Список",
-  "3. Ich öffne für Dich Instagram.": "3. Я відкрию для тебе Instagram.",
-  "2. Ich öffne für Dich Facebook.": "2. Я відкрию для тебе Facebook.",
-  "Das Verbinden hat 3 Schritte. Du brauchst dafür Dein Instagram-Konto. Möchtest Du jetzt loslegen?": "Підключення має 3 кроки. Для цього потрібен твій акаунт Instagram. Хочеш почати зараз?",
-  "Das Verbinden hat 2 Schritte. Du brauchst dafür Dein Facebook-Konto und eine Facebook-Seite. Möchtest Du jetzt loslegen?": "Підключення має 2 кроки. Для цього потрібні твій акаунт Facebook і сторінка Facebook. Хочеш почати зараз?"
+  "• Liste": "• Список"
 }
