@@ -15,8 +15,8 @@ import { Text } from '../T';
  * Eigene Karten im Team (Daria, 2026-12-01, Migration 20261201000800). Steht unter „Schaufenster verwalten“, unter der
  * Digitalen Visitenkarte, nicht in der Ansicht der Karte: Verwalten und Weitergeben sind getrennt (Daria, 01.12.2026:
  * „Ästhetisch ok und Text ok aber der Ort“). Jede Person im Team legt dort ihre eigene Karte an oder öffnet sie. Die
- * Gründer:in sieht alle Karten und schaltet einzelne aus; die Angaben ändert nur die Person selbst. Ohne Migration
- * bleibt der Abschnitt leer.
+ * Gründer:in sieht alle Karten und schaltet einzelne aus; die Angaben ändert nur die Person selbst. Lädt die eigene
+ * Karte nicht, bleibt der Abschnitt leer.
  */
 export function TeamCards({ showcaseId, userId, founder }: { showcaseId: string; userId: string; founder: boolean }) {
   const router = useRouter();
@@ -31,7 +31,7 @@ export function TeamCards({ showcaseId, userId, founder }: { showcaseId: string;
     }, [showcaseId, userId, founder]),
   );
 
-  // Ohne Migration (undefined) zeigt der Abschnitt nichts
+  // Nicht geladen (undefined): Der Abschnitt zeigt nichts
   if (own === undefined) return null;
   const others = all.filter((c) => c.id !== own?.id);
   const toggle = async (card: TeamCardPerson, on: boolean) => {

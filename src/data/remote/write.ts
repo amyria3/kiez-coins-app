@@ -405,12 +405,8 @@ export const rpc = async (fn: string, args: Record<string, unknown>) => {
 /** Gruppen (Migration 20261021000100). Gründen und Beitreten geben die id der Gruppe zurück. */
 export const groupActions = {
   create: async (name: string, options?: { forShowcase?: boolean }) => {
-    if (options?.forShowcase) {
-      const { data, error } = await supabase.rpc('create_showcase_group', { p_name: name });
-      // Solange Migration 20261129000400 aussteht, gibt es die Funktion nicht: dann wie bisher
-      if (error?.code !== 'PGRST202') return check({ data, error }).data as string;
-    }
-    return check(await supabase.rpc('create_group', { p_name: name })).data as string;
+    const fn = options?.forShowcase ? 'create_showcase_group' : 'create_group';
+    return check(await supabase.rpc(fn, { p_name: name })).data as string;
   },
   // Unbekannter Code: join_group gibt null zurück statt eines Fehlers, sonst würde die Datenbank den Versuch
   // mit zurückrollen und die Abrufgrenze zählte ihn nicht (Migration 20261209000100)

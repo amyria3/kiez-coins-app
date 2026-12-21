@@ -1,9 +1,12 @@
 import type { ReactNode, Ref } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Image } from 'expo-image';
 
 import { appLook } from '../theme/look';
 import { useFocusColor } from '../theme/signal';
-import { themed, color, radius, space, stroke, text, groundStyle } from '../theme/tokens';
+import { themed, color, radius, space, stroke, text, groundStyle, withAlpha } from '../theme/tokens';
+import type { ImageSource } from '../data/types';
+import { IconButton } from './IconButton';
 
 /**
  * Rahmen der Eingabezeile mit Senden (2026-12-08, Bestandsaufnahme Komponenten: vorher in Chat und Kommentaren je
@@ -41,7 +44,24 @@ export function ComposerFrame({
 
 export const composerInput = themed(() => ({ ...text.body, flex: 1, color: color.text.primary, maxHeight: 120, paddingVertical: space[8] }));
 
+/**
+ * Gewähltes, noch nicht gesendetes Bild über der Eingabezeile, mit Kreuz zum Entfernen (21.12.2026: vorher in
+ * Kommentaren und Chat je selbst gebaut). `style` für den Abstand, den die Seite braucht.
+ */
+export function ComposerPhoto({ source, removeLabel, onRemove, style }: { source: ImageSource; removeLabel: string; onRemove: () => void; style?: StyleProp<ViewStyle> }) {
+  return (
+    <View style={[styles.photo, style]}>
+      <Image source={source} style={StyleSheet.absoluteFill} contentFit="cover" />
+      <View style={styles.photoRemove}>
+        <IconButton icon="close" iconSize={14} iconColor={color.shade.white} accessibilityLabel={removeLabel} onPress={onRemove} />
+      </View>
+    </View>
+  );
+}
+
 const styles = themed(() => StyleSheet.create({
+  photo: { width: 96, height: 96, marginLeft: space[16], borderRadius: radius.md, overflow: 'hidden', backgroundColor: color.bg.surface },
+  photoRemove: { position: 'absolute', top: 2, right: 2, borderRadius: radius.full, backgroundColor: withAlpha(color.shade.black, 0.5) },
   frame: {
     flexDirection: 'row',
     gap: space[8],

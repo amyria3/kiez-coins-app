@@ -89,7 +89,7 @@ export default function OwnCardPage() {
     if (!Array.isArray(mine)) return null;
     const taken = new Set(mine.map((c) => c.groupId ?? NONE));
     // K5 (Daria, 02.12.2026): nur Gruppen mit „Etwas exklusiver“. Familie, WG und so weiter bleiben konspirativ und
-    // stehen hier nie. Ohne Migration 20261202000600 fehlt die Stufe, dann wie bisher alle Gruppen. Ebenso nie mit
+    // stehen hier nie. Ebenso nie mit
     // konspirativem Schaufenster: Dort gibt es keine Digitale Visitenkarte (Maria, 09.12.2026)
     const secret = new Set((showcases ?? []).filter((s) => s.visibility === 'hidden').map((s) => s.groupId));
     return [...(taken.has(NONE) ? [] : [NONE]), ...groups.filter((g) => !taken.has(g.id) && g.visibility !== 'hidden' && !secret.has(g.id)).map((g) => g.id)];

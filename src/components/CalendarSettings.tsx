@@ -374,8 +374,8 @@ export function CalendarSettings() {
         />
         {open ? (
           <View style={[styles.setup, styles.sub]}>
-            {/* Schalter dort, wo er wirkt; nur, solange der Kalender eingeblendet ist und die Spalte schon da ist */}
-            {c.shown && c.notify !== undefined ? (
+            {/* Schalter dort, wo er wirkt; nur, solange der Kalender eingeblendet ist */}
+            {c.shown ? (
               <SwitchRow
                 label="Mitteilungen von KiezCoins"
                 description="1 Stunde vor seinen Terminen und im Tagesplan um 8:00. Schalte sie ab, wenn Dein Kalender selbst schon erinnert."

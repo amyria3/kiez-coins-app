@@ -132,8 +132,6 @@ const COLUMNS: Record<PushCategory, string> = {
   // Migration 20261221000100_push_erinnerungen
   reminders: 'push_reminders',
 };
-/** Spalten, die erst mit neueren Migrationen kommen; fehlen sie, gelten die übrigen Schalter trotzdem */
-const NEWER = new Set([COLUMNS.mentions, COLUMNS.comments, COLUMNS.reminders]);
 export const ALL_ON: PushSettings = {
   messages: true,
   comments: true,
@@ -146,11 +144,7 @@ export const ALL_ON: PushSettings = {
 
 /** Schalter je Art. `null` bei einem Fehler. */
 export async function loadPushSettings(userId: string): Promise<PushSettings | null> {
-  const query = (columns: string[]) =>
-    supabase.from('profile_settings').select(columns.join(', ')).eq('user_id', userId).maybeSingle();
-  let { data, error } = await query(Object.values(COLUMNS));
-  // Solange die neueren Spalten fehlen, die übrigen Schalter trotzdem zeigen
-  if (error) ({ data, error } = await query(Object.values(COLUMNS).filter((c) => !NEWER.has(c))));
+  const { data, error } = await supabase.from('profile_settings').select(Object.values(COLUMNS).join(', ')).eq('user_id', userId).maybeSingle();
   if (error || !data) return null;
   const row = data as unknown as Record<string, boolean>;
   return Object.fromEntries(Object.entries(COLUMNS).map(([k, col]) => [k, row[col] !== false])) as PushSettings;
@@ -163,8 +157,7 @@ export async function savePushSetting(userId: string, category: PushCategory, on
 
 /**
  * Zeitzone des Geräts am Konto (Migration 20261221000100_push_erinnerungen): Der Server verschickt Erinnerungen und
- * Termine zur Ortszeit der Person. Unbekannte Zonen leert die Datenbank, dann gilt Europe/Berlin. Ohne die Spalte
- * schlägt das Schreiben still fehl.
+ * Termine zur Ortszeit der Person. Unbekannte Zonen leert die Datenbank, dann gilt Europe/Berlin.
  */
 export async function saveTimeZone(userId: string): Promise<void> {
   try {

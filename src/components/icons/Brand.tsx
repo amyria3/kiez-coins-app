@@ -12,10 +12,8 @@ import { iconSvgs } from './svgs';
 import { crownSvg } from './crownSvg';
 import { diamondSvgs, type DiamondVariant } from './diamondSvgs';
 import { edensteinLine } from './edensteinLine';
-import { ICON_SCALE } from './Icon';
 // Edenstein: Phosphor hat keinen Edelstein, daher bleibt Font Awesome Free „gem“ (CC BY 4.0)
 
-import { t } from '../../data/texts';
 
 type CatProps = {
   mood?: CatMood;
@@ -203,84 +201,6 @@ const crystalSvgs = ([1, 2, 3] as DiamondVariant[]).map((v) => {
 });
 /** Kristall je Typ: im Fashionable Look immer der glatte Stein */
 const stoneOf = (type: number) => crystalSvgs[type];
-
-/**
- * Lage der Kristalle im Haufen, in Kristallbreiten (x) und -höhen (y), in der Reihenfolge, wie sie dazukommen:
- * 1 steht, 2 daneben, 3 liegt davor, 4 liegt obendrauf, 5 und 6 hinten außen, 7 und 8 vorn außen,
- * 9 und 10 oben daneben. `z`: hinten 0, oben 1, vorn 2. Vorn größer, hinten etwas dunkler, jeder leicht gedreht,
- * die Typen wechseln sich ab.
- */
-const PILE: { x: number; y: number; z: number; rot: number; scale: number; type: 0 | 1 | 2 }[] = [
-  { x: 0, y: 0, z: 0, rot: -6, scale: 1, type: 0 },
-  { x: 0.8, y: 0.05, z: 0, rot: 10, scale: 0.95, type: 1 },
-  { x: 0.4, y: 0.45, z: 2, rot: -4, scale: 1.1, type: 2 },
-  { x: 0.42, y: -0.52, z: 1, rot: 16, scale: 0.9, type: 1 },
-  { x: -0.8, y: 0.1, z: 0, rot: -14, scale: 0.92, type: 2 },
-  { x: 1.6, y: 0.1, z: 0, rot: 14, scale: 0.92, type: 0 },
-  { x: -0.4, y: 0.48, z: 2, rot: 8, scale: 1.05, type: 1 },
-  { x: 1.2, y: 0.48, z: 2, rot: -10, scale: 1.05, type: 0 },
-  { x: -0.25, y: -0.46, z: 1, rot: -16, scale: 0.88, type: 0 },
-  { x: 1.05, y: -0.46, z: 1, rot: 12, scale: 0.88, type: 2 },
-];
-
-/**
- * Edensteine als Haufen: Jeder Stein ist ein Kristall, bis 10 übereinander und nebeneinander gestapelt.
- * Mehr als 10 zeigt den vollen Haufen. `height` ist die Höhe eines Kristalls.
- */
-export const EdensteinPile = memo(function EdensteinPile({ amount, height = 24 }: { amount: number; height?: number }) {
-  useLook();
-  const gid = 'g' + useId().replace(/\W/g, '');
-  const n = Math.max(1, Math.min(10, Math.round(amount)));
-  const w = height * 0.58;
-  const used = PILE.slice(0, n);
-  const minX = Math.min(...used.map((p) => p.x));
-  const maxX = Math.max(...used.map((p) => p.x));
-  const minY = Math.min(...used.map((p) => p.y));
-  const maxY = Math.max(...used.map((p) => p.y));
-  const order = used.map((p, i) => ({ ...p, i })).sort((a, b) => a.z - b.z || a.i - b.i);
-  return (
-    <View
-      style={{ width: (maxX - minX + 1.1) * w, height: (maxY - minY + 1.1) * height }}
-      accessible
-      accessibilityLabel={t('{amount} Edensteine', { amount })}
-    >
-      {order.map((p) => {
-        const h = height * p.scale;
-        const v = (p.type + 1) as DiamondVariant;
-        const lined = appLook.isKlartext ? inkStone(v, h, `${gid}s${p.i}`) : appLook.isMono ? lineStone(v, h) : undefined;
-        const crystal = stoneOf(p.type);
-        const cw = h * (lined ? lined.ratio : crystal.ratio);
-        return (
-          <View
-            key={p.i}
-            style={{
-              position: 'absolute',
-              left: (p.x - minX) * w + (w - cw) / 2,
-              top: (p.y - minY) * height + (height - h),
-              opacity: p.z === 0 && n > 2 ? 0.85 : 1,
-              // Glatter Stein liegt gerade, damit der Haufen ruhig und symmetrisch wirkt
-              transform: [{ rotate: `${p.rot}deg` }],
-            }}
-          >
-            {lined ? <SvgXml xml={lined.xml} width={lined.width} height={lined.height} /> : <SvgXml xml={crystal.svg} width={cw} height={h} />}
-          </View>
-        );
-      })}
-    </View>
-  );
-});
-
-/** Welcher Diamant zu wie vielen Edensteinen passt: 1–3 klein, 4–6 mittel, 7–10 groß */
-const diamondFor = (amount?: number): DiamondVariant => (!amount || amount <= 3 ? 1 : amount <= 6 ? 2 : 3);
-
-/**
- * Edenstein, ideelle Bounty in Gruppen. Zeigt den Diamanten aus Figma (DiamondIcon), etwas größer als
- * die angegebene Höhe (ICON_SCALE), damit er neben Text so kräftig wirkt wie die übrigen Icons.
- */
-export const EdensteinIcon = memo(function EdensteinIcon({ height = 18, amount }: { height?: number; amount?: number }) {
-  useLook();
-  return <DiamondIcon variant={diamondFor(amount)} height={Math.round(height * ICON_SCALE)} />;
-});
 
 const SPARKLE = '<svg viewBox="0 0 10 10" xmlns="http://www.w3.org/2000/svg"><path d="M5 0C5.4 3.3 6.7 4.6 10 5C6.7 5.4 5.4 6.7 5 10C4.6 6.7 3.3 5.4 0 5C3.3 4.6 4.6 3.3 5 0Z" fill="#FFFFFF"/></svg>';
 

@@ -1,5 +1,3 @@
-import { space } from '../../theme/tokens';
-
 /**
  * Maße der Routine (aus RoutineList.tsx, 2026-11-15). Ohne Abhängigkeiten, damit styles.ts sie beim Laden schon hat.
  * Die Farben der Karten und des Kalenders lesen die Komponenten direkt aus `color.routine` (tokens.ts), damit sie einem
@@ -7,15 +5,6 @@ import { space } from '../../theme/tokens';
  */
 /** Kreis in der Legende unter dem Monat: so hoch wie die Großbuchstaben daneben (14 px Schrift) */
 export const LEGEND_DAY = 10;
-export const CARD_MIN = 260;
-/**
- * Breiteste Karte in einer Reihe mit mehreren Karten (Daria, 2026-11-27: „Bei dieser Breite des Bildschirms müssen
- * die Karten nicht so krass breit sein“, danach „Karte muss weniger breit sein“): 300 ist knapp mehr, als Knöpfe,
- * „•••“ und Kater brauchen. Bis 376 pt Bildschirmbreite gilt weiter Spalte minus 36; breitere Spalten zeigen mehr von
- * der nächsten Karte, auf dem Tablet stehen mehrere Karten nebeneinander.
- */
-export const CARD_MAX = 300;
-export const GUTTER = space[20];
 /**
  * Karten anheben und ziehen (Daria, 2026-11-13): Kurz halten hebt die Karte an wie einen Zettel. Dann nach rechts
  * ziehen erledigt, nach links abbrechen, nach oben später. Normales Wischen blättert weiter durch die Karten.
