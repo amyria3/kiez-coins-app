@@ -191,7 +191,11 @@ function PostStep1() {
           fontKey={draft.sheetFont}
           onFontChange={(sheetFont) => setDraft((d) => ({ ...d, sheetFont }))}
           mentions={draft.private ? false : undefined}
+          // Sticker aufs erste Blatt wie beim Rätsel (Maria Arkadieff, 21.12.2026)
+          onSticker={stickerTool.onSticker}
+          stickerLayer={stickerTool.layer}
         />
+        {stickerTool.chooser}
         {showErrors && missingPhoto ? <Text style={styles.error}>Schreib etwas auf das Blatt.</Text> : null}
         <VeryPrivateSwitch value={!!draft.veryPrivate} onChange={(veryPrivate) => setDraft((d) => ({ ...d, veryPrivate }))} />
       </SubScreen>

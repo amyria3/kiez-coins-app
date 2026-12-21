@@ -56,12 +56,12 @@ export function useGroupPhotoForm(
   const [ownExtras, setOwnExtras] = useState<ExtraPhoto[]>(draft?.type === 'photo' ? (draft.extraImages ?? []) : []);
   const extras = (!draft && shared?.extras) || ownExtras;
   const setExtras = (!draft && shared?.setExtras) || setOwnExtras;
-  // Eigene Sticker auf dem Foto wie beim Bild im Kiez (Maria Arkadieff, 21.12.2026); ein Entwurf hält sie selbst
+  // Eigene Sticker auf dem Foto oder dem ersten Blatt wie im Kiez (Maria Arkadieff, 21.12.2026); ein Entwurf hält sie selbst
   const [ownStickers, setOwnStickers] = useState<PlacedSticker[]>(draft?.type === 'photo' && !draft.riddle ? (draft.stickers ?? []) : []);
   const stickers = !draft && shared?.setStickers ? (shared.stickers ?? []) : ownStickers;
   const setStickers = (!draft && shared?.setStickers) || setOwnStickers;
   const stickerTool = useStickerTool(stickers, setStickers);
-  const withStickers = photo && stickers.length ? stickers : undefined;
+  const withStickers = (textOnly || photo) && stickers.length ? stickers : undefined;
   const [days, setDays] = useState(7);
   // „Sehr privat“ (Daria, 15.11.2026)
   const [veryPrivate, setVeryPrivate] = useState(!!draft?.veryPrivate);
@@ -98,7 +98,7 @@ export function useGroupPhotoForm(
         ? { groupId, type: 'photo' as const, title: '', text: body, location: place.location, coords: place.coords, ...draftPhoto(photo, draft), stickers: reward.stickers ?? null, ...veryPrivateField, ...riddleField }
         : { groupId, type: 'photo' as const, title: '', text: '', location: place.location, coords: place.coords, pages: reward.pages, sheetFont: reward.sheetFont, stickers: reward.stickers ?? null, ...veryPrivateField, ...riddleField }
       : textOnly
-      ? { groupId, type: 'photo' as const, title, text: '', location: place.location, coords: place.coords, pages, sheetFont, ...veryPrivateField, ...riddleField }
+      ? { groupId, type: 'photo' as const, title, text: '', location: place.location, coords: place.coords, pages, sheetFont, stickers: withStickers ?? null, ...veryPrivateField, ...riddleField }
       : { groupId, type: 'photo' as const, title, text: body, location: place.location, coords: place.coords, extras, ...draftPhoto(photo, draft), stickers: withStickers ?? null, ...veryPrivateField, ...riddleField };
 
   const publish = async () => {
@@ -118,7 +118,7 @@ export function useGroupPhotoForm(
             ? await groupApi.createTask({ groupId: group.id, type: 'photo', title: '', text: body, deadline, photo, stickers: reward.stickers, location: place.location, coords: place.coords, veryPrivate, riddle: riddleInput(riddle) })
             : await groupApi.createTask({ groupId: group.id, type: 'photo', title: '', text: '', deadline, pages: reward.pages, sheetFont: reward.sheetFont, stickers: reward.stickers, location: place.location, coords: place.coords, veryPrivate, riddle: riddleInput(riddle) })
           : textOnly
-          ? await groupApi.createTask({ groupId: group.id, type: 'photo', title, text: '', deadline, pages, sheetFont, location: place.location, coords: place.coords, veryPrivate, riddle: riddleInput(riddle) })
+          ? await groupApi.createTask({ groupId: group.id, type: 'photo', title, text: '', deadline, pages, sheetFont, stickers: withStickers, location: place.location, coords: place.coords, veryPrivate, riddle: riddleInput(riddle) })
           : await groupApi.createTask({ groupId: group.id, type: 'photo', title, text: body, deadline, photo, extras, stickers: withStickers, location: place.location, coords: place.coords, veryPrivate, riddle: riddleInput(riddle) });
       celebratePost();
       onCreated(id);
@@ -164,7 +164,18 @@ export function useGroupPhotoForm(
   ) : textOnly ? (
     <>
       <Text style={styles.hint}>Hier ist nichts zu tun, nur Dein Text für Eure Gruppe.</Text>
-      <SheetEditor title={title} onTitleChange={setTitle} pages={pages} onPagesChange={setPages} fontKey={sheetFont} onFontChange={setSheetFont} mentions={{ groupId }} />
+      <SheetEditor
+        title={title}
+        onTitleChange={setTitle}
+        pages={pages}
+        onPagesChange={setPages}
+        fontKey={sheetFont}
+        onFontChange={setSheetFont}
+        mentions={{ groupId }}
+        onSticker={stickerTool.onSticker}
+        stickerLayer={stickerTool.layer}
+      />
+      {stickerTool.chooser}
       {showErrors && missingPhoto ? <Text style={styles.error}>Schreib etwas auf das Blatt.</Text> : null}
       <VeryPrivateSwitch value={veryPrivate} onChange={setVeryPrivate} />
       {place.field}

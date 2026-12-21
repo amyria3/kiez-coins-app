@@ -9,7 +9,7 @@ import { sampleProfile } from '../sample';
 import { clearStartCache, saveCachedFeed } from '../startCache';
 import { setGender, t } from '../texts';
 import { type Challenge, type Group, type GroupVisibility, type User } from '../types';
-import { MAX_SHEETS, createInParts } from '../textParts';
+import { MAX_SHEETS, createInParts, laterPart } from '../textParts';
 import { Action, emptyLive, persist, reducer, State } from './reducer';
 
 type Store = Omit<State, 'groups'> & {
@@ -264,7 +264,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   // Langer Text: mehrere Posts (data/textParts.ts, 2026-12-01)
   const createChallenge = useCallback(
     async (draft: remote.NewChallenge) => {
-      const first = await createInParts(draft.pages, (pages, series) => createOneChallenge({ ...draft, pages, series }));
+      const first = await createInParts(draft.pages, (pages, series) => createOneChallenge({ ...draft, pages, series, ...laterPart(series) }));
       if (stateRef.current.mode !== 'demo') {
         // Alle Teile gehören ins Schaufenster, danach gilt die Markierung nicht mehr (data/showcase.ts)
         clearShowcasePost();
@@ -380,6 +380,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         if (!series || series.part === 1) return publishOneDraft(id, { ...draft, ...(pages ? { pages } : {}), series }, deadline);
         const part = await saveDraft(undefined, {
           ...draft,
+          ...laterPart(series),
           pages,
           series,
           groupId: existing?.groupId,
@@ -387,7 +388,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           imagePath: undefined,
           photo: undefined,
         });
-        return publishOneDraft(part.id, { ...draft, pages, series, imagePath: undefined, photo: undefined }, deadline);
+        return publishOneDraft(part.id, { ...draft, ...laterPart(series), pages, series, imagePath: undefined, photo: undefined }, deadline);
       });
     },
     [saveDraft, publishOneDraft],
@@ -504,7 +505,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       },
       // Langer Text: mehrere Posts in der Gruppe (data/textParts.ts, 2026-12-01)
       createTask: (whole) => createInParts(whole.type === 'photo' ? whole.pages : undefined, async (pages, series) => {
-        const task = { ...whole, ...(pages ? { pages } : {}), series };
+        const task = { ...whole, ...(pages ? { pages } : {}), series, ...laterPart(series) };
         const s = stateRef.current;
         if (!isDemo()) {
           try {
