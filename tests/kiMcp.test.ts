@@ -19,6 +19,15 @@ import {
   parseSheetStyle,
   parseStickers,
   parseUncrosspostInput,
+  parseDay,
+  parseEventInput,
+  parseTime,
+  parseTodoEnd,
+  parseTodoInput,
+  parseWeekday,
+  eventWhen,
+  todoWhen,
+  zonedToUtc,
   postAudience,
   postKind,
   postPreview,
@@ -69,11 +78,24 @@ test('tools/list liefert die Werkzeuge, lesende mit readOnlyHint', async () => {
     'crosspost_post',
     'delete_crosspost',
     'delete_post',
+    'list_todos',
+    'create_todo',
+    'edit_todo',
+    'check_todo',
+    'delete_todo',
+    'create_stack',
+    'rename_stack',
+    'delete_stack',
+    'list_events',
+    'create_event',
+    'edit_event',
+    'cancel_event',
+    'delete_event',
   ]);
   const readOnly = res.result.tools.filter((t) => t.annotations.readOnlyHint).map((t) => t.name);
-  assert.deepEqual(readOnly, ['list_platforms', 'list_audiences', 'list_stickers', 'list_posts']);
+  assert.deepEqual(readOnly, ['list_platforms', 'list_audiences', 'list_stickers', 'list_posts', 'list_todos', 'list_events']);
   const destructive = res.result.tools.filter((t) => 'destructiveHint' in t.annotations && t.annotations.destructiveHint).map((t) => t.name);
-  assert.deepEqual(destructive, ['delete_crosspost', 'delete_post']);
+  assert.deepEqual(destructive, ['delete_crosspost', 'delete_post', 'delete_todo', 'delete_stack', 'cancel_event', 'delete_event']);
   // Keine Coins über die Schnittstelle (Maria Arkadieff, 12.12.2026)
   assert.ok(!JSON.stringify(res.result.tools).match(/"(coins|betrag|bounty)/i));
   // Rätsel gehen nicht weiter: kein Feld dafür
@@ -463,4 +485,118 @@ test('add_after: Bild oder Text, Text höchstens 240', () => {
 test('Rätsel: gelöst und falsche Versuche aus den Kommentaren', () => {
   assert.deepEqual(riddleStats([{ riddle_solved: true }, { riddle_solved: false }, { riddle_solved: null }]), { geloest: 1, versuche: 2 });
   assert.deepEqual(riddleStats([]), { geloest: 0, versuche: 0 });
+});
+
+// ---------------------------------------------------------------------------
+// Routine und Schaufenster-Termine (21.12.2026)
+// ---------------------------------------------------------------------------
+
+/** 21.12.2026, 12:00 in Berlin */
+const NOW = new Date('2026-12-21T11:00:00Z');
+const UUID_S = '33333333-3333-4333-8333-333333333333';
+
+test('Zeitzone: Berliner Ortszeit wird zum richtigen Zeitpunkt, Winter und Sommer', () => {
+  assert.equal(zonedToUtc('2026-12-24', '19:00').toISOString(), '2026-12-24T18:00:00.000Z');
+  assert.equal(zonedToUtc('2027-07-01', '19:00').toISOString(), '2027-07-01T17:00:00.000Z');
+  assert.equal(zonedToUtc('2027-03-28', '03:30').toISOString(), '2027-03-28T01:30:00.000Z');
+});
+
+test('Datum wie im Formular, vergangene Tage gehen nicht', () => {
+  assert.equal(parseDay('24.12.', NOW), '2026-12-24');
+  assert.equal(parseDay('24.12.2026', NOW), '2026-12-24');
+  assert.equal(parseDay('2027-01-05', NOW), '2027-01-05');
+  assert.equal(parseDay('morgen', NOW), '2026-12-22');
+  assert.equal(parseDay('heute', NOW), '2026-12-21');
+  // Ohne Jahr der nächste solche Tag
+  assert.equal(parseDay('2.1.', NOW), '2027-01-02');
+  assert.ok('error' in (parseDay('20.12.2026', NOW) as object));
+  assert.ok('error' in (parseDay('31.02.2027', NOW) as object));
+  assert.ok('error' in (parseDay('nächste Woche', NOW) as object));
+});
+
+test('Uhrzeit und Wochentag', () => {
+  assert.equal(parseTime('9:00'), '09:00');
+  assert.equal(parseTime('19.30 Uhr'), '19:30');
+  assert.equal(parseTime('24:00'), null);
+  assert.equal(parseWeekday(3), 3);
+  assert.equal(parseWeekday('Freitag'), 5);
+  assert.equal(parseWeekday(8), null);
+});
+
+test('create_todo: Termin, Frist, pro Woche, feste Tage, ohne Datum', () => {
+  const termin = parseTodoInput({ was: 'Ich will Zahnarzt', datum: '24.12.', um: '9:00' }, null, NOW);
+  assert.ok(!('error' in termin));
+  assert.equal(termin.row.want, 'Zahnarzt');
+  assert.equal(termin.row.on_date, '2026-12-24');
+  assert.equal(termin.row.at_time, '09:00');
+  assert.equal(todoWhen(termin.row), 'Termin am 24.12.2026 um 09:00');
+  const frist = parseTodoInput({ was: 'Steuer abgeben', datum: 'morgen', bis: '23:59', pflicht: false }, null, NOW);
+  assert.ok(!('error' in frist) && todoWhen(frist.row) === 'Aufgabe am 22.12.2026 bis Tagesende, optional');
+  const woche = parseTodoInput({ was: 'joggen', mal: 3, lieblingstag: 'Sa' }, null, NOW);
+  assert.ok(!('error' in woche) && woche.row.per_week === 3 && woche.row.preferred_day === 6 && woche.row.on_date === null);
+  const tage = parseTodoInput({ was: 'Yoga', tage: [3, 1, 3], um: '7:00', bis: '8:00' }, null, NOW);
+  assert.ok(!('error' in tage) && tage.row.weekdays?.join() === '1,3' && todoWhen(tage.row) === 'Mo, Mi von 07:00 bis 08:00');
+  const offen = parseTodoInput({ was: 'Kisten besorgen', neuer_stapel: 'Umzug' }, null, NOW);
+  assert.ok(!('error' in offen) && todoWhen(offen.row) === 'ohne Datum');
+  assert.deepEqual(offen.stack, { name: 'Umzug' });
+});
+
+test('create_todo: Grenzen und Felder, die nicht zur Art passen', () => {
+  assert.ok('error' in parseTodoInput({ was: '' }, null, NOW));
+  assert.ok('error' in parseTodoInput({ was: 'x'.repeat(61) }, null, NOW));
+  assert.ok('error' in parseTodoInput({ was: 'x', art: 'einmal' }, null, NOW));
+  assert.ok('error' in parseTodoInput({ was: 'x', art: 'ohne_datum', um: '9:00' }, null, NOW));
+  assert.ok('error' in parseTodoInput({ was: 'x', mal: 3, um: '9:00' }, null, NOW));
+  assert.ok('error' in parseTodoInput({ was: 'x', mal: 8 }, null, NOW));
+  assert.ok('error' in parseTodoInput({ was: 'x', tage: [] , art: 'feste_tage' }, null, NOW));
+  assert.ok('error' in parseTodoInput({ was: 'x', mal: 2, stapel_id: UUID_A }, null, NOW));
+  assert.ok('error' in parseTodoInput({ was: 'x', link: 'javascript:alert(1)' }, null, NOW));
+  const link = parseTodoInput({ was: 'x', link: 'kiezcoins.de' }, null, NOW);
+  assert.ok(!('error' in link) && link.row.link === 'https://kiezcoins.de');
+});
+
+test('edit_todo: Was fehlt, bleibt; neue Art leert die alten Zeiten und den Stapel', () => {
+  const old = {
+    want: 'Yoga', description: 'Matte mit', per_week: null, preferred_day: null, weekdays: [1, 3], on_date: null,
+    at_time: '07:00:00', until_time: null, required: true, place: null, phone: null, link: null, stack_id: null,
+  };
+  const keep = parseTodoInput({ was: 'Pilates' }, old, NOW);
+  assert.ok(!('error' in keep) && keep.row.weekdays?.join() === '1,3' && keep.row.at_time === '07:00' && keep.row.description === 'Matte mit');
+  const once = { ...old, weekdays: null, on_date: '2026-12-30', at_time: null, stack_id: UUID_S };
+  const toWeek = parseTodoInput({ art: 'pro_woche', mal: 2 }, once, NOW);
+  assert.ok(!('error' in toWeek) && toWeek.row.on_date === null && toWeek.row.per_week === 2 && toWeek.stack === null);
+  const dated = parseTodoInput({ datum: '2.1.' }, { ...once, on_date: null }, NOW);
+  assert.ok(!('error' in dated) && dated.row.on_date === '2027-01-02' && dated.stack === undefined);
+  const off = parseTodoInput({ stapel_id: '' }, once, NOW);
+  assert.ok(!('error' in off) && off.stack === null && off.row.on_date === '2026-12-30');
+});
+
+test('delete_todo: wie die Knöpfe an der Karte', () => {
+  assert.deepEqual(parseTodoEnd({ aufgabe_id: UUID_A }), { id: UUID_A, how: 'loeschen' });
+  assert.ok('error' in parseTodoEnd({ aufgabe_id: UUID_A, wie: 'weg' }));
+  assert.ok('error' in parseTodoEnd({ aufgabe_id: 'x' }));
+});
+
+test('create_event: Pflichtfelder, Ende über Mitternacht, Grenzen', () => {
+  const e = parseEventInput({ titel: 'Flohmarkt', datum: '24.12.', beginn: '22:00', ende: '1:00' }, null, NOW);
+  assert.ok(!('error' in e));
+  assert.equal(e.fields.starts_at, '2026-12-24T21:00:00.000Z');
+  assert.equal(e.fields.ends_at, '2026-12-25T00:00:00.000Z');
+  assert.equal(eventWhen(e.fields), '24.12.2026, 22:00 bis 25.12.2026, 01:00');
+  assert.ok('error' in parseEventInput({ datum: '24.12.', beginn: '19:00' }, null, NOW));
+  assert.ok('error' in parseEventInput({ titel: 'x', beginn: '19:00' }, null, NOW));
+  assert.ok('error' in parseEventInput({ titel: 'x', datum: '24.12.' }, null, NOW));
+  assert.ok('error' in parseEventInput({ titel: 'x'.repeat(81), datum: '24.12.', beginn: '19:00' }, null, NOW));
+  assert.ok('error' in parseEventInput({ titel: 'x', datum: '24.12.', beginn: '19:00', text: 'x'.repeat(1001) }, null, NOW));
+  assert.ok('error' in parseEventInput({ titel: 'x', datum: '24.12.', beginn: '19:00', weiterposten: ['x'] }, null, NOW));
+});
+
+test('edit_event: Zeit bleibt, ende "" entfernt das Ende', () => {
+  const old = { title: 'Flohmarkt', body: null, location: 'Hof', starts_at: '2026-12-24T18:00:00.000Z', ends_at: '2026-12-24T21:00:00.000Z' };
+  const t = parseEventInput({ titel: 'Hofflohmarkt' }, old, NOW);
+  assert.ok(!('error' in t) && t.fields.starts_at === old.starts_at && t.fields.ends_at === old.ends_at && t.fields.location === 'Hof');
+  const moved = parseEventInput({ beginn: '17:00' }, old, NOW);
+  assert.ok(!('error' in moved) && moved.fields.starts_at === '2026-12-24T16:00:00.000Z' && moved.fields.ends_at === old.ends_at);
+  const open = parseEventInput({ ende: '' }, old, NOW);
+  assert.ok(!('error' in open) && open.fields.ends_at === null);
 });
