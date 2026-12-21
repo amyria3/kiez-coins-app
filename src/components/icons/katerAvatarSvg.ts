@@ -15,6 +15,11 @@ export const KATER_AVATAR_YELLOW = '#F0FFA6';
 export const KATER_RING_FILL = KATER_AVATAR_YELLOW;
 /** Ring um den runden Kater: Tinte der Bildmarke, wie in assets/marke/bildmarke-ring-dick.svg */
 export const KATER_RING_INK = '#000027';
+/**
+ * Fläche und Kater enden in der Mitte des Rings (Strich von 2 bis 94 auf 2204), nicht an seiner Außenkante: sonst
+ * schimmert die Fläche beim Kantenglätten als gelber Saum außen um den Ring (Maria, 2026-12-21)
+ */
+export const KATER_RING_INSET = 48 / 2204;
 /** Kater im Ring etwas kleiner und unten bündig, damit die Ohren im Ring bleiben (2026-11-29) */
 export const KATER_RING_SCALE = 0.86;
 /**
@@ -58,7 +63,7 @@ const RING_TRANSFORM = `translate(${RING_SHIFT.toFixed(2)} ${(2 * RING_SHIFT).to
 export function katerRingSvg(): string {
   return (
     '<svg viewBox="0 0 2204 2204" fill="none" xmlns="http://www.w3.org/2000/svg">' +
-    '<defs><clipPath id="katerRing"><rect x="2" y="2" width="2200" height="2200" rx="1100" fill="white"/></clipPath></defs>' +
+    '<defs><clipPath id="katerRing"><rect x="48" y="48" width="2108" height="2108" rx="1054" fill="white"/></clipPath></defs>' +
     `<g clip-path="url(#katerRing)"><rect width="2204" height="2204" fill="${KATER_RING_FILL}"/>` +
     `<g transform="${RING_TRANSFORM}">${body(KATER)}${HEARTS}</g></g>` +
     RING + '</svg>'

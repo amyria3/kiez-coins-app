@@ -57,7 +57,8 @@ export function SearchField({
   }
   return (
     <View style={[styles.filled, appLook.isMono && styles.filledMono, focused && { borderColor: accent }, appLook.isMono && focused && styles.filledMonoFocused]}>
-      <SvgXml xml={phXml('magnifying-glass', color.text.secondary)} width={SEARCH_ICON} height={SEARCH_ICON} />
+      {/* Lupe behält ihre Größe, auch wenn das Feld schmal wird */}
+      <SvgXml xml={phXml('magnifying-glass', color.text.secondary)} width={SEARCH_ICON} height={SEARCH_ICON} style={styles.icon} />
       <TextInput
         value={value}
         onChangeText={onChangeText}
@@ -83,6 +84,11 @@ export function SearchField({
 }
 
 const SEARCH_ICON = 18;
+/**
+ * Was das Feld neben dem Platzhalter braucht: Innenabstand links (12), Lupe (18), Abstand (8) und rechts so viel Luft
+ * wie links (12). Mit der Breite des Platzhalters ergibt das die Breite, ab der er ganz zu lesen ist.
+ */
+export const SEARCH_FIELD_CHROME = space[12] + SEARCH_ICON + space[8] + space[12];
 
 const styles = themed(() => StyleSheet.create({
   filled: {
@@ -113,6 +119,7 @@ const styles = themed(() => StyleSheet.create({
     paddingLeft: space[12] - stroke.focus,
     paddingRight: space[4] - stroke.focus,
   },
+  icon: { flexShrink: 0 },
   filledInput: { ...text.body, flex: 1, color: color.text.primary, paddingVertical: space[8] },
   outlined: {
     flexDirection: 'row',

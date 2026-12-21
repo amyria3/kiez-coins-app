@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
 
-import { fitSpacing, labelCap, restLayouts, spaceOf, tracksOf } from '../src/lib/segmentTracks';
+import { fitSpacing, fullWidth, labelCap, restLayouts, spaceOf, tracksOf } from '../src/lib/segmentTracks';
 
 const M = { pad: 8, tightPad: 4, extra: 8, tightExtra: 4, barPad: 4 };
 
@@ -64,5 +64,14 @@ describe('Umschalter: Raumregel', () => {
   });
   it('nie unter die engen Maße, auch wenn danach gekürzt werden muss', () => {
     assert.deepEqual(fitSpacing(feed, 300, 8, M), { pad: 4, extra: 4 });
+  });
+});
+
+describe('Umschalter: volle Breite ohne Kürzen', () => {
+  it('ist genau die Breite, ab der fitSpacing nichts abgibt', () => {
+    const feed = [[76.2], [44.5, 89.6, 73]];
+    const w = fullWidth(feed, 8, M);
+    assert.deepEqual(fitSpacing(feed, w, 8, M), { pad: 8, extra: 8 });
+    assert.notDeepEqual(fitSpacing(feed, w - 2, 8, M), { pad: 8, extra: 8 });
   });
 });

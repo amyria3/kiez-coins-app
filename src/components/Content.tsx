@@ -10,7 +10,7 @@ import { openLink } from '../lib/places';
 import { type CatMood } from './icons/Brand';
 import { Icon, type IconName } from './icons/Icon';
 import Svg, { Path, Rect, SvgXml } from 'react-native-svg';
-import { KATER_RING_FILL, KATER_RING_SCALE, katerAvatarSvg, katerHeartsSvg, katerRingOnlySvg } from './icons/katerAvatarSvg';
+import { KATER_RING_FILL, KATER_RING_INSET, KATER_RING_SCALE, katerAvatarSvg, katerHeartsSvg, katerRingOnlySvg } from './icons/katerAvatarSvg';
 import { IconButton } from './IconButton';
 import { useSectionHeading } from './SectionIndex';
 import { HandFrame } from './HandFrame';
@@ -464,16 +464,19 @@ function FromSystem({
   children,
   style,
   opacity,
+  avatarSlot,
 }: {
   children: ReactNode;
   style?: StyleProp<ViewStyle>;
   /** Avatar und Blase erscheinen gemeinsam (useMessageIn) */
   opacity?: Animated.Value;
+  /** Breite des Platzes für den Avatar, z. B. so breit wie der Kater darüber, damit die Blasen untereinander bündig stehen */
+  avatarSlot?: number;
 }) {
 
   return (
     <Animated.View style={[styles.systemRow, style, opacity ? { opacity } : null]}>
-      <SystemAvatar />
+      {avatarSlot ? <View style={[styles.systemAvatarSlot, { width: avatarSlot }]}><SystemAvatar /></View> : <SystemAvatar />}
       {children}
     </Animated.View>
   );
@@ -491,9 +494,12 @@ export function Notice({
   feed = false,
   action,
   children,
+  avatarSlot,
 }: {
   message: string;
   variant?: 'info' | 'warning';
+  /** Siehe `FromSystem` */
+  avatarSlot?: number;
   onClose?: () => void;
   tail?: boolean;
   feed?: boolean;
@@ -506,7 +512,7 @@ export function Notice({
   const sky = useMessageIn(feed);
   const ink = feed ? tone.feedText : tone.skyText;
   return (
-    <FromSystem opacity={sky.opacity}>
+    <FromSystem opacity={sky.opacity} avatarSlot={avatarSlot}>
     <Animated.View
       style={[
         styles.notice,
@@ -678,7 +684,7 @@ export function InfoRow({ icon, value, placeholder }: { icon: IconName; value: s
 }
 
 /** Etwas größer als ein Profilbild in der Liste (Daria, 2026-11-11) */
-const KATER_AVATAR = 44;
+export const KATER_AVATAR = 44;
 
 /**
  * Der Kater spricht (Daria, 2026-11-11). Eine Komponente für alles, was der Kater sagt.
@@ -788,8 +794,9 @@ function KaterLaterIn({ children }: { children: ReactNode }) {
  * Kater im Kreis: Darias Kater-Avatar (2026-11-11), lila Kater mit grünen Herzen in der Brille.
  * In jedem Look und an jeder Stelle gleich (Maria, 2026-12-20: „Schwarzer Rand und mit diesem Hintergrund ÜBERALL in
  * diesem Look“): Fläche KATER_RING_FILL, dicker Ring in Tinte wie `bildmarke-ring-dick`, der Kater darin etwas kleiner.
- * Er fährt beim Erscheinen sanft von unten in den Kreis herein. Die Herzen in der Brille blenden ab und zu ein und
- * wieder aus (Daria, 2026-11-11: „Herzen nicht ständig zeigen“).
+ * Er fährt beim Erscheinen sanft von unten in den Kreis herein. Die Herzen in der Brille sind fast immer drin und
+ * gehen in unregelmäßigen Abständen kurz aus (Maria, 2026-12-21: „Überall herzchen. Wenn möglich blinken sie
+ * unregelmäßig im Zweifelsfall Herzen drin“; vorher 2026-11-11 „Herzen nicht ständig zeigen“).
  * Mit „Bewegung reduzieren“ sitzt der Kater still und die Herzen bleiben sichtbar.
  * Still als ein Bild, z. B. auf der Digitalen Visitenkarte: `katerRingSvg`.
  */
@@ -803,7 +810,7 @@ const RING_SHIFT = (1 - KATER_RING_SCALE) / 2;
 export function KaterCircle({ size = CIRCLE_SIZE, bg, glass }: { size?: number; bg?: string; glass?: string } = {}) {
   const [still, setStill] = useState<boolean | null>(null);
   const slideIn = useRef(new Animated.Value(0)).current;
-  const hearts = useRef(new Animated.Value(0)).current;
+  const hearts = useRef(new Animated.Value(1)).current;
   useEffect(() => {
     AccessibilityInfo.isReduceMotionEnabled()
       .catch(() => false)
@@ -820,7 +827,7 @@ export function KaterCircle({ size = CIRCLE_SIZE, bg, glass }: { size?: number; 
     a.start();
     return () => a.stop();
   }, [still, slideIn]);
-  // Herzen: nach einer Weile sanft einblenden, kurz stehen lassen, wieder ausblenden, dann länger Pause
+  // Herzen: meist drin, gehen in unregelmäßigen Abständen kurz aus, manchmal zweimal hintereinander wie ein Blinzeln
   useEffect(() => {
     if (still === null) return;
     if (still) {
@@ -831,11 +838,15 @@ export function KaterCircle({ size = CIRCLE_SIZE, bg, glass }: { size?: number; 
     let a: Animated.CompositeAnimation | null = null;
     const blink = () => {
       if (aus) return;
+      const off = () => [
+        Animated.timing(hearts, { toValue: 0, duration: 180, easing: Easing.in(Easing.quad), useNativeDriver: true }),
+        Animated.delay(randomBetween(120, 600)),
+        Animated.timing(hearts, { toValue: 1, duration: 260, easing: Easing.out(Easing.quad), useNativeDriver: true }),
+      ];
       a = Animated.sequence([
-        Animated.delay(randomBetween(2500, 7000)),
-        Animated.timing(hearts, { toValue: 1, duration: 700, easing: Easing.out(Easing.cubic), useNativeDriver: true }),
-        Animated.delay(randomBetween(1200, 2400)),
-        Animated.timing(hearts, { toValue: 0, duration: 900, easing: Easing.in(Easing.cubic), useNativeDriver: true }),
+        Animated.delay(randomBetween(1800, 8000)),
+        ...off(),
+        ...(Math.random() < 0.3 ? [Animated.delay(randomBetween(150, 400)), ...off()] : []),
       ]);
       a.start(({ finished }) => finished && blink());
     };
@@ -845,15 +856,17 @@ export function KaterCircle({ size = CIRCLE_SIZE, bg, glass }: { size?: number; 
       a?.stop();
     };
   }, [still, hearts]);
+  const inset = size * KATER_RING_INSET;
   return (
-    <View
-      style={[styles.circle, { width: size, height: size, borderRadius: size / 2 }]}
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-    >
-      <View style={[StyleSheet.absoluteFill, { backgroundColor: bg ?? KATER_RING_FILL }]} />
+    <View style={{ width: size, height: size }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      {/* Fläche und Kater enden in der Mitte des Rings, nicht an seiner Außenkante: Sonst schimmert die Fläche beim
+          Kantenglätten als feiner gelber Saum außen um den Ring (Maria, 2026-12-21: „woher kommt der Rand da?“) */}
+      <View style={[styles.circle, { top: inset, left: inset, right: inset, bottom: inset, borderRadius: size / 2 - inset, backgroundColor: bg ?? KATER_RING_FILL }]}>
       <Animated.View
         style={{
+          position: 'absolute',
+          top: -inset,
+          left: -inset,
           opacity: still === null ? 0 : 1,
           transform: [{ translateY: slideIn.interpolate({ inputRange: [0, 1], outputRange: [size, 0] }) }],
         }}
@@ -866,6 +879,7 @@ export function KaterCircle({ size = CIRCLE_SIZE, bg, glass }: { size?: number; 
           </Animated.View>
         </View>
       </Animated.View>
+      </View>
       <View style={StyleSheet.absoluteFill} pointerEvents="none">
         <SvgXml xml={katerRingOnlySvg()} width={size} height={size} />
       </View>
@@ -1051,6 +1065,7 @@ const styles = themed(() => StyleSheet.create({
   // Avatar unten bündig mit der Blase, die Blase schrumpft um seine Breite
   systemRow: { flexDirection: 'row', alignItems: 'flex-end', gap: space[8] },
   systemAvatar: { flexShrink: 0 },
+  systemAvatarSlot: { flexShrink: 0, alignItems: 'center' },
   // Kreuz ragt in den Innenabstand, damit die Blase nicht höher wird als der Text
   noticeIcon: { flexShrink: 0 },
   link: { textDecorationLine: 'underline' },
@@ -1140,7 +1155,7 @@ const styles = themed(() => StyleSheet.create({
   },
   speechTitle: { ...text.cardTitleCompact, color: color.kater.bubbleText ?? color.text.primary },
   speechText: { ...text.reading, color: color.text.primary },
-  circle: { overflow: 'hidden' },
+  circle: { position: 'absolute', overflow: 'hidden' },
   group: { gap: space[8] },
   // Linie zwischen Blöcken: 8 Abstand der Gruppe + 4 Polster der Zeile + 4 = 16 bis zur Schrift, auf beiden Seiten
   blockLine: { height: stroke.ultraThin, backgroundColor: color.line.hairline, marginVertical: space[4] },

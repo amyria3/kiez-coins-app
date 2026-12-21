@@ -3,7 +3,7 @@ import { AppState, StyleSheet, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 
-import { CHAT_GAP_SAME, Notice } from './Content';
+import { CHAT_GAP_SAME, KATER_AVATAR, Notice } from './Content';
 
 import { themed, color, radius, space, text } from '../theme/tokens';
 import { FEED_INSET } from '../theme/layout';
@@ -100,8 +100,11 @@ export function AudienceHint({
   onClose,
   hidden = [],
   onCloseLine,
+  aside = false,
 }: {
   audience: Audience;
+  /** In der rechten Spalte am Desktop: ohne den Rand der Feed-Zeile, die Spalte gibt ihn vor */
+  aside?: boolean;
   onClose: () => void;
   /** Bereits geschlossene Zeilen (Kiez-Look) */
   hidden?: number[];
@@ -112,9 +115,10 @@ export function AudienceHint({
   // Jede Blase trägt den Zipfel, da jede ihren Avatar hat.
   const shown = MESSAGE[audience].map((line, i) => ({ line, i })).filter(({ i }) => !hidden.includes(i));
   return (
-    <View style={[styles.wrap, styles.bubbles]}>
+    <View style={[aside ? null : styles.wrap, styles.bubbles]}>
       {shown.map(({ line, i }) => (
-        <Notice key={line} feed message={line} onClose={onCloseLine ? () => onCloseLine(i) : onClose} />
+        // In der Spalte unter dem Gruß des Katers: Avatar-Platz so breit wie der Kater, damit die Blasen bündig stehen
+        <Notice key={line} feed message={line} onClose={onCloseLine ? () => onCloseLine(i) : onClose} avatarSlot={aside ? KATER_AVATAR : undefined} />
       ))}
     </View>
   );
