@@ -209,7 +209,7 @@ export default function UserProfile() {
       ) : (
         <>
           {/* Knöpfe untereinander mit 12 Abstand (Maria, 09.12.2026: „kleineren Token zwischen Buttons“) */}
-          <View style={[styles.actions, desktop && styles.actionsHug]}>
+          <View style={styles.actions}>
             {/* Lob zuerst (Maria, 09.12.2026) */}
             {praise ? (
               <Button
@@ -297,8 +297,6 @@ const styles = themed(() => StyleSheet.create({
   bio: { ...text.body, color: color.text.primary, textAlign: 'center', maxWidth: COLUMN_WIDTH },
   link: { ...text.body, color: color.accent.primary },
   actions: { gap: space[12] },
-  // Desktop: Spalte so breit wie ihr breitester Knopf, alle Knöpfe darin gleich breit (Spalten hug, Knöpfe nach Inhalt)
-  actionsHug: { alignSelf: 'flex-start' },
   headStart: { alignItems: 'flex-start' },
   start: { alignItems: 'flex-start' },
   metaStart: { justifyContent: 'flex-start' },
