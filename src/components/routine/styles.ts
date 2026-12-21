@@ -276,8 +276,9 @@ export const stackStyles = themed(() => StyleSheet.create({
   // Tageszeile mit Punkten und Stapel: etwas mehr Luft (Daria, 2026-11-28: „Slightly more space would be nice“)
   dayWrap: { gap: space[16] },
   // Nach Typ: Überschrift mit Farbpunkt und Anzahl über jedem Stapel (Daria, 2026-11-28)
-  group: { gap: space[8], marginBottom: space[8] },
-  groupHead: { flexDirection: 'row', alignItems: 'center', gap: space[8] },
+  // Maria, 2026-12-21 („weniger gedrängt“): Kopf und Karten 16 auseinander statt 8, Punkt und Name 12 statt 8
+  group: { gap: space[16], marginBottom: space[8] },
+  groupHead: { flexDirection: 'row', alignItems: 'center', gap: space[12] },
   // Klartext: Farbpunkt mit Linie in Tinte wie die Icons (Daria, 02.12.2026: „need black stroke“)
   groupDot: { width: 10, height: 10, borderRadius: 5, ...(shapes.inkOutline ? { borderWidth: stroke.primary, borderColor: color.text.primary } : null) },
   groupName: { ...text.label, color: color.text.primary },
