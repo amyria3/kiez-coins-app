@@ -1547,6 +1547,7 @@
   "Privat: nur für Dich. Kiez: für alle im Umkreis von 5 km. Überall: für alle, die KiezCoins nutzen.": "Privé : rien que pour toi. Quartier : pour tous ceux qui se trouvent dans un rayon de 5 km. Partout : pour tous ceux qui utilisent KiezCoins.",
   "Profil ansehen": "Voir le profil",
   "Profil bearbeiten": "Modifier le profil",
+  "Profil wechseln": "Changer de profil",
   "Programme sammeln Mail-Adressen von öffentlichen Seiten: mehr Spam und gefälschte Mails, die Dich mit Namen ansprechen.": "Des programmes récupèrent des adresses e-mail sur des sites publics : ça veut dire plus de spam et de faux e-mails qui s'adressent à toi par ton nom.",
   "Programme sammeln Telefonnummern: Werbeanrufe, Betrugsanrufe und Nachrichten von Unbekannten.": "Des programmes collectent des numéros de téléphone : appels publicitaires, appels frauduleux et messages provenant d'inconnus.",
   "Protokoll nicht geladen: {error}": "Fichier non chargé : {error}",
@@ -2318,6 +2319,5 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "« {title} » disparaît de la vitrine et chez tous ceux qui l'ont enregistré.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "« {want} » disparaît de la liste et est considéré comme annulé.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "« {want} » disparaît de la liste. Dans le calendrier, il reste marqué comme terminé.",
-  "• Liste": "• Liste",
-  "Profil wechseln": "Changer de profil"
+  "• Liste": "• Liste"
 }
