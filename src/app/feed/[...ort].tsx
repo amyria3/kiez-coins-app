@@ -10,7 +10,7 @@ import { RoutineContent } from '../../components/RoutineContent';
 import { clearRoutinePost } from '../../data/reminders';
 import { clearShowcasePost, peekShowcasePost, SEARCH_MIN, searchShowcases, type ShowcaseHit } from '../../data/showcase';
 import { useFeature } from '../../data/unlock';
-import { SearchField } from '../../components/SearchField';
+import { SEARCH_FIELD_CHROME, SearchField } from '../../components/SearchField';
 import { ShowcaseHitList } from '../../components/ShowcaseSearch';
 import { nudgeCrystals } from '../../components/icons/Brand';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -39,7 +39,7 @@ import { takeComposeDone } from '../../components/compose/compose';
 import { IconButton } from '../../components/IconButton';
 import { Text } from '../../components/T';
 import { t } from '../../data/texts';
-import { DESKTOP_DAY_WIDTH, DESKTOP_FRAME_MAX, FEED_POST_MAX_WIDTH, FEED_WALL_FROM, FEED_WALL_WIDTH, useAppDimensions, useDesktop, usePageGutter, FEED_INSET } from '../../theme/layout';
+import { DESKTOP_DAY_WIDTH, DESKTOP_FRAME_MAX, DESKTOP_SWITCH_WIDTH, FEED_POST_MAX_WIDTH, FEED_WALL_FROM, FEED_WALL_WIDTH, useAppDimensions, useDesktop, usePageGutter, FEED_INSET } from '../../theme/layout';
 import { DesktopAside } from '../../components/DesktopAside';
 import { useDesktopContentWidth } from '../../components/DesktopNav';
 import { FeedAside } from '../../components/FeedAside';
@@ -65,12 +65,12 @@ import { useFeedViews } from '../../data/seen';
 import { editsDirectly, type Challenge } from '../../data/types';
 import { forgetMove, MOVE_LINK, useMovedPosts } from '../../data/movedPosts';
 import { Notice } from '../../components/Content';
-import { color, motion, space } from '../../theme/tokens';
+import { color, motion, space, text } from '../../theme/tokens';
 import { cardSwipe, resetCardSwipe } from '../../lib/cardSwipe';
 import { touchEnded, touchStarted, whenUntouched } from '../../lib/touching';
 import { useIntroDone } from '../../lib/intro';
 import { PageSlideProvider, slideNext, takeSlide, type SlideDir } from '../../lib/pageSlide';
-import { TAB_OF_PARAM, matchesTab, touchPoint, STORIES, HEADER_HIDE_MS, SEARCH_FADE_MS, PULL_SEARCH, PULL_HEADER, COMPOSE_HEADER, TAB_ORDER, ME_TABS, SWIPE_DISTANCE, EMPTY_KINDS, FeedItem } from '../../components/feed/feedConstants';
+import { TAB_OF_PARAM, matchesTab, touchPoint, STORIES, HEADER_HIDE_MS, SEARCH_FADE_MS, PULL_SEARCH, PULL_HEADER, COMPOSE_HEADER, TAB_ORDER, ME_TABS, SWIPE_DISTANCE, EMPTY_KINDS, FeedItem, SEARCH_GROW } from '../../components/feed/feedConstants';
 import { styles } from '../../components/feed/feedStyles';
 import { useLook } from '../../theme/look';
 import { findGroup, groupSegment, placeParts, readPlace, sameParts } from '../../lib/appPlace';
@@ -914,6 +914,11 @@ export default function FeedScreen() {
   const { desktop, wideNav } = useDesktop();
   const gutter = usePageGutter();
   const [listWidth, setListWidth] = useState(0);
+  // Switch und Suche nebeneinander: gemessene Breiten (siehe `inlineSearch`)
+  const [switchFull, setSwitchFull] = useState(0);
+  const [searchNeed, setSearchNeed] = useState(0);
+  const switchW = useRef(new Animated.Value(0)).current;
+  const switchPlaced = useRef(false);
   // Suchfeld unter den Schaltern (Kiez und Überall)
   const searchShown = searchOn && searchTab && !composing && !routineActive;
 
@@ -973,6 +978,30 @@ export default function FeedScreen() {
   // Desktop mit einer Spalte: Kopf, Hinweise und Liste stehen in derselben Spalte wie die Posts (Daria, 2026-12-21:
   // „wenn die Posts einspaltig sind sollte alles einspaltig sein“)
   const column = desktop && !wall;
+  /**
+   * Switch und Suche nebeneinander über der Wand (Daria, 2026-12-21: „Hier wäre eigentlich auch Platz für Search und
+   * Switch nebeneinander … Switch könnte schrumpfen, wenn Search active, und wenn sie inactive ist wächst Switch“).
+   * Nur wenn beides ganz passt: der Switch ohne Kürzen (`switchFull`) und das Feld mit ganzem Platzhalter
+   * (`searchNeed`). Sonst stehen sie untereinander wie bisher.
+   * - Ruhig: Der Switch nimmt seine volle Breite (höchstens `DESKTOP_SWITCH_WIDTH`), das Feld den Rest.
+   * - Aktiv (Fokus oder Text): Das Feld wächst um `SEARCH_GROW`, der Switch gibt so viel ab. Nach der Raumregel kürzt er
+   *   dann nur die nicht gewählten Reiter.
+   */
+  const rowInner = listWidth - 2 * FEED_INSET;
+  const inlineSearch = wall && searchShown && !composing && bigSwitchShown && switchFull > 0 && searchNeed > 0
+    && rowInner - space[8] - searchNeed >= switchFull;
+  const searchActive = searchFocused || !!query;
+  const switchRest = Math.min(DESKTOP_SWITCH_WIDTH, rowInner - space[8] - searchNeed);
+  const switchTarget = searchActive ? Math.max(0, switchRest - SEARCH_GROW) : switchRest;
+  useEffect(() => {
+    if (!inlineSearch) return;
+    if (!switchPlaced.current) {
+      switchW.setValue(switchTarget);
+      switchPlaced.current = true;
+      return;
+    }
+    Animated.timing(switchW, { toValue: switchTarget, duration: motion.barrier.duration, easing: Easing.bezier(...motion.barrier.bezier), useNativeDriver: false }).start();
+  }, [inlineSearch, switchTarget, switchW]);
   // Desktop: Ist die Spalte breit genug, stehen die Posts als Wand in zwei Spalten, je zwei in einer Zeile
   // (Daria, 2026-11-28). Alles andere, z. B. Hinweise und der Gruppen-Kopf, bleibt in voller Breite.
   const listItems: FeedItem[] = [];
@@ -1256,7 +1285,8 @@ export default function FeedScreen() {
       onTouchEnd={Platform.OS === 'web' ? undefined : touchEnded}
       onTouchCancel={Platform.OS === 'web' ? undefined : touchEnded}
     >
-      {searching ? null : (
+      {/* Suche unter dem Switch: Kopf weg, das Feld rückt nach oben. Suche neben dem Switch: alles bleibt stehen. */}
+      {searching && !inlineSearch ? null : (
       <Animated.View style={[styles.clip, headerStyle]}>
         {/* Höhe folgt dem Inhalt, z. B. wenn nach dem Laden die Zeile mit den Zahlen dazukommt */}
         <View style={styles.measured} onLayout={(e) => { const next = e.nativeEvent.layout.height; setHeaderHeight((h) => keepHeight(h, next)); }}>
@@ -1291,12 +1321,13 @@ export default function FeedScreen() {
       <View style={[styles.noBrowserPan, styles.headerLayer]} {...switchPan.panHandlers}>
       {/* Post für ein Schaufenster: keine Reiter, es gibt nichts zu wählen (Daria, 2026-12-01). Ziel bleibt der Reiter,
           mit dem das Schaufenster das Erstellen öffnet (Kiez). */}
-      {bigSwitchShown && !searching && !showcasePost ? (
-      <Animated.View style={[styles.tabsRow, { paddingRight: tabsPaddingRight }, desktop && (column ? styles.column : styles.tabsRowCentered)]}>
+      {bigSwitchShown && (!searching || inlineSearch) && !showcasePost ? (
+      <Animated.View style={[styles.tabsRow, { paddingRight: tabsPaddingRight }, desktop && (column ? styles.column : inlineSearch ? null : styles.tabsRowCentered)]}>
         {/* Desktop: Umschalter nur so breit, wie die Schrift es braucht (Daria, 2026-11-28: „viel zu breite Switch bei kleiner Schrift“).
             Über einer Spalte Posts so breit wie diese (Daria, 2026-12-21). */}
-        <View style={[styles.flex, desktop && !column && styles.desktopSwitch]}>
+        <Animated.View style={inlineSearch ? { width: switchW } : [styles.flex, desktop && !column && styles.desktopSwitch]}>
         <TabsNavigation
+          onFullWidth={setSwitchFull}
           selectedKey={switchingTo ?? tab}
           onChange={(key) => {
             if (composing) setPlaceTouched(true);
@@ -1317,10 +1348,21 @@ export default function FeedScreen() {
                 : undefined
           }
         />
-        </View>
+        </Animated.View>
+        {inlineSearch ? (
+          <View style={styles.flex}>
+            <SearchField value={query} onChangeText={setQuery} onClear={clearSearch} onFocusChange={setSearchFocused} placeholder={t('Schaufenster suchen')} />
+          </View>
+        ) : null}
       </Animated.View>
       ) : null}
-      {searchShown ? (
+      {/* Breite des Platzhalters, unsichtbar gemessen: ab ihr passt die Suche neben den Switch */}
+      {wall && searchShown ? (
+        <Text style={[text.body, styles.measureHidden]} onLayout={(e) => { const w = Math.ceil(e.nativeEvent.layout.width) + SEARCH_FIELD_CHROME; setSearchNeed((x) => (x === w ? x : w)); }} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          {t('Schaufenster suchen')}
+        </Text>
+      ) : null}
+      {searchShown && !inlineSearch ? (
         <Animated.View
           style={[
             styles.clip,
@@ -1451,7 +1493,7 @@ export default function FeedScreen() {
           scrollEventThrottle={16}
           // Wand: Abstand als Trenner statt als `gap`, sonst schiebt der leere Listenkopf die erste Reihe aus dem Raster
           ItemSeparatorComponent={wall ? WallGap : undefined}
-          contentContainerStyle={[wall ? null : styles.list, column && styles.column, wall && searching && [styles.routineDesktop, styles.centered], styles.listTop, wall && !searching && styles.listTopWall, wall && !searching && searchShown && styles.listTopWallSearch, emptyItem && styles.listGrow, { paddingBottom: insets.bottom + TAB_BAR_SPACE }]}
+          contentContainerStyle={[wall ? null : styles.list, column && styles.column, wall && searching && !inlineSearch && [styles.routineDesktop, styles.centered], styles.listTop, wall && (!searching || inlineSearch) && styles.listTopWall, wall && !searching && searchShown && !inlineSearch && styles.listTopWallSearch, emptyItem && styles.listGrow, { paddingBottom: insets.bottom + TAB_BAR_SPACE }]}
           // Kater erinnert an fällige Erinnerungen, vorerst nur mit Routine (Daria, 2026-11-10)
           // In der Wand steht unter der Blase dieselbe Fuge wie zwischen den Reihen (Daria, 2026-11-29: „Padding?“)
           ListHeaderComponent={routineOn ? <RoutineNudge enabled style={wall ? styles.wallHead : undefined} onOpen={routineOn && !composing && true ? openRoutine : undefined} /> : null}

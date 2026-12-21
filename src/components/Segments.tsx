@@ -5,7 +5,7 @@ import Svg, { Defs, G, Mask, Path, Rect } from 'react-native-svg';
 import { Text, withKarlaSpacing } from './T';
 import { fitShape, SWITCH_KNOB, SWITCH_TRACK } from './handSwitch';
 import { isRtl, t } from '../data/texts';
-import { fitSpacing, labelCap, restLayouts, tracksOf, type SegmentMetrics, type SegmentSpace } from '../lib/segmentTracks';
+import { fitSpacing, fullWidth, labelCap, restLayouts, tracksOf, type SegmentMetrics, type SegmentSpace } from '../lib/segmentTracks';
 import { DESKTOP_SWITCH_WIDTH, useDesktop } from '../theme/layout';
 import { useAccentColor, usePrivateSignal } from '../theme/signal';
 import { themed, color, motion, radius, space, stroke, text, shapes } from '../theme/tokens';
@@ -53,6 +53,8 @@ export type SegmentsProps<K extends string> = {
   /** Auswahl in der Akzentfarbe des Bereichs statt papierweiß: zeigt, was eingestellt ist (Daria, 2026-11-15) */
   accent?: boolean;
   lead?: SegmentLead;
+  /** Meldet, wie breit der Umschalter ohne Kürzen ist (`fullWidth`), sobald alle Beschriftungen gemessen sind */
+  onFullWidth?: (width: number) => void;
 };
 
 /**
@@ -78,7 +80,7 @@ const sameBox = (a: Box | undefined, b: Box) => !!a && a.x === b.x && a.width ==
 type Entry = { key: string; label: string; planned?: boolean; space?: SegmentSpace; lead?: boolean };
 type Pos = Animated.Value | Animated.AnimatedInterpolation<number>;
 
-export function Segments<K extends string>({ tabs, selectedKey, onChange, progress, accent = false, lead }: SegmentsProps<K>) {
+export function Segments<K extends string>({ tabs, selectedKey, onChange, progress, accent = false, lead, onFullWidth }: SegmentsProps<K>) {
   const signal = usePrivateSignal();
   const spaceAccent = useAccentColor();
   const maskId = useId().replace(/[^a-zA-Z0-9_-]/g, '');
@@ -148,6 +150,10 @@ export function Segments<K extends string>({ tabs, selectedKey, onChange, progre
       : { pad: METRICS.pad, extra: METRICS.extra };
   const extra = spacing.extra;
   const metrics: SegmentMetrics = { ...METRICS, extra };
+  const full = allMeasured ? fullWidth(tracks.map((members) => members.map((i) => widths[i]!)), TRACK_GAP, METRICS) : 0;
+  useEffect(() => {
+    if (full) onFullWidth?.(full);
+  }, [full, onFullWidth]);
 
   // Je Spur: Lagen der Reiter und Höchstbreite der Beschriftungen
   const layout = tracks.map((members, n) => {

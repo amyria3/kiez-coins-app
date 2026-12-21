@@ -46,6 +46,8 @@ export const styles = themed(() => StyleSheet.create({
   // ihm: DESKTOP_TOP plus die 8 der Switch-Zeile). Vorher klebte es mit 4 px am Fensterrand (Daria, 2026-12-21).
   searchSlotAlone: { paddingTop: DESKTOP_TOP + space[8] },
   centered: { alignSelf: 'center' },
+  // Unsichtbar messen: ohne Platz im Ablauf, ohne Klicks
+  measureHidden: { position: 'absolute', opacity: 0, left: 0, top: 0, pointerEvents: 'none' },
   // Etwas mehr Abstand zwischen den Posts (Daria, 2026-11-09)
   list: { gap: space[32] },
   listTop: { paddingTop: space[8] },

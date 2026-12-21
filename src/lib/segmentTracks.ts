@@ -51,6 +51,16 @@ export type SegmentSpacing = { pad: number; extra: number };
  *
  * `tracks`: Breiten der Beschriftungen je Spur. `gap`: Spalt zwischen zwei Spuren.
  */
+/**
+ * Breite, die der Umschalter braucht, damit keine Beschriftung gekürzt wird: Beschriftungen, volle Polsterung, Zuschlag
+ * je Spur, Rand der Spuren und Spalt dazwischen. Die Suche neben dem Switch fragt das ab (Daria, 2026-12-21).
+ */
+export function fullWidth(tracks: number[][], gap: number, m: SegmentMetrics): number {
+  const entries = tracks.reduce((a, t) => a + t.length, 0);
+  const fixed = tracks.reduce((a, t) => a + t.reduce((b, c) => b + c, 0) + 2 * m.barPad, 0) + gap * Math.max(0, tracks.length - 1);
+  return Math.ceil(fixed + 2 * m.pad * entries + 2 * m.extra * tracks.length);
+}
+
 export function fitSpacing(tracks: number[][], rowWidth: number, gap: number, m: SegmentMetrics): SegmentSpacing {
   const tightExtra = m.tightExtra ?? m.extra;
   const entries = tracks.reduce((a, t) => a + t.length, 0);

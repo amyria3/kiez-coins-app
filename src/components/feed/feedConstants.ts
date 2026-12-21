@@ -4,6 +4,12 @@ import type { ShowcaseHit } from '../../data/showcase';
 import type { Challenge } from '../../data/types';
 import type { FeedTab } from '../FeedHeader';
 
+/**
+ * Um so viel wird die Suche neben dem Switch breiter, sobald sie aktiv ist; der Switch gibt es ab (Daria, 2026-12-21).
+ * 96 = zwölf Rasterschritte: genug Platz zum Tippen, ohne dass der Switch mehr als die Hälfte seiner Reiter kürzt.
+ */
+export const SEARCH_GROW = 96;
+
 export const COMPLETED = new Set(['confirmed', 'payment_open', 'paid_marked', 'paid']);
 
 // Abgeschaltete Typen bleiben sichtbar, wenn es sie in der Datenbank gibt.

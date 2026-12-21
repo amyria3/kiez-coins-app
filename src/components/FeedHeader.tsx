@@ -205,6 +205,8 @@ type TabsNavigationProps = {
   visible: Mode[];
   /** Eintrag im Bereich „Me & Myself“ vor den Reitern, z. B. „Me & Myself“ oder „Routine“; bekommt eine eigene Spur */
   lead?: SegmentLead;
+  /** Siehe `Segments` */
+  onFullWidth?: (width: number) => void;
 };
 
 /**
@@ -212,11 +214,11 @@ type TabsNavigationProps = {
  * Abgeschaltete Challenge-Typen (data/features.ts) sind gedimmt, lassen sich aber öffnen:
  * Der Feed zeigt dann einen Hinweis und vorhandene Challenges dieses Typs.
  */
-export function TabsNavigation({ selectedKey, onChange, visible, accent, lead }: TabsNavigationProps) {
+export function TabsNavigation({ selectedKey, onChange, visible, accent, lead, onFullWidth }: TabsNavigationProps) {
   const shown = tabs.filter((tab) => visible.some((mode) => TAB_OF_MODE[mode] === tab.key));
   // Nur ein Modus sichtbar und nichts daneben: kein Umschalter
   if (shown.length < 2 && !lead) return null;
-  return <Segments tabs={shown} selectedKey={selectedKey} onChange={onChange} accent={accent} lead={lead} />;
+  return <Segments tabs={shown} selectedKey={selectedKey} onChange={onChange} accent={accent} lead={lead} onFullWidth={onFullWidth} />;
 }
 
 /** Inhalt eines geplanten Reiters: Systemhinweis mit Krabbe, dass das Feature später kommt (Daria, 2026-11-11). */
