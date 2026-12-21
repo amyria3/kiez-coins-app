@@ -178,7 +178,7 @@ export function ReminderForm({
         ? 'Dieser Tag ist schon vorbei.'
         : 'Das Datum verstehe ich nicht. Bitte so: 2.12. oder 2.12.2026';
   const timeReady = timesReady(timeKind, from, until, mode === 'once');
-  // „Wie lange vorher erinnern?“ nur bei einer Uhrzeit (eine Frist bis zu einem Tag steht im Tagesplan um 8:00) und nur
+  // „Erinnerung vorher?“ nur bei einer Uhrzeit (eine Frist bis zu einem Tag steht im Tagesplan um 8:00) und nur
   // mit Push an: untergeordnete Einstellungen verschwinden, wenn die übergeordnete aus ist (Maria, 2026-12-20)
   const clockUntil = timeKind === 'until' && (mode === 'once' ? !!untilParts?.time : true);
   const remindShown =
