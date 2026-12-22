@@ -5,6 +5,7 @@ import {
   setModeHidden,
   setPostsShown,
   setCardMotion,
+  setFaceShown,
   setKaterSound,
   setRoutineShown,
   setRoutineStandard,
@@ -13,6 +14,7 @@ import {
   useModes,
   usePostsShown,
   useCardMotion,
+  useFaceShown,
   useKaterSounds,
   useRoutineShown,
   type KaterSounds,
@@ -24,6 +26,7 @@ import { useCalendarAvailable, useCalendarOn, useRoutineAvailable, useRoutineIsS
 import { useShowcaseEnabled } from '../data/showcase';
 import { useStore } from '../data/store';
 import { t } from '../data/texts';
+import { useFeature } from '../data/unlock';
 import { PrivateSignalProvider } from '../theme/signal';
 import { color, text } from '../theme/tokens';
 import { FieldGroup, SettingsSections } from './Content';
@@ -53,6 +56,12 @@ const POST_SWITCHES: { feed: PostFeed; label: string }[] = [
   { feed: 'kiez', label: 'Bilder und Textposts im Kiez-Feed anzeigen' },
   { feed: 'everywhere', label: 'Bilder und Textposts im „Überall“-Feed anzeigen' },
 ];
+/** Stimmungsknopf „Schau mich an“ (Maria Arkadieff, 2026-12-22), gleicher Wortlaut im Onboarding (AreaSwitches) */
+export const FACE_SWITCH = {
+  label: 'Schau mich an',
+  description: 'Der Kater schaut Dich im „Moin! Wie geht’s?“ über die Kamera an und sagt, was er sieht. Das Bild bleibt auf Deinem Gerät.',
+};
+
 /** Katerlaute (Daria, 2026-11-30): bei Erinnerungen an, beim Hallo-Sagen aus */
 const KATER_SOUND_SWITCHES: { key: keyof KaterSounds; label: string; hint: string }[] = [
   { key: 'reminders', label: 'Bei Erinnerungen', hint: 'Der Kater miaut, wenn er Dich im Feed erinnert, knurrt, wenn es eilt, und trillert, wenn Du alles für heute geschafft hast.' },
@@ -71,6 +80,8 @@ export function useFunctionCount(): { on: number; all: number } | null {
   const routineShown = useRoutineShown();
   const cardMotion = useCardMotion();
   const katerSounds = useKaterSounds();
+  const faceAvailable = useFeature('gesicht');
+  const faceShown = useFaceShown();
   const showcaseAvailable = useShowcaseEnabled();
   const extras = useExtrasShown();
   const crosspostAvailable = useCrosspostAvailable();
@@ -85,7 +96,7 @@ export function useFunctionCount(): { on: number; all: number } | null {
     !available ? null : on && inner ? { on: inner.on + 1, all: inner.all + 1 } : { on: 0, all: 1 };
   const rows = [
     ...(showcaseAvailable ? [extras.schaufenster] : []),
-    ...(routineAvailable ? (routineShown ? [true, cardMotion] : [false]) : []),
+    ...(routineAvailable ? (routineShown ? [true, cardMotion, ...(faceAvailable ? [faceShown] : [])] : [false]) : []),
     ...SWITCHED_MODES.map((m) => modes.isVisible(m.key)),
     ...POST_SWITCHES.filter((p) => modes.isVisible(p.feed)).map((p) => postsShown[p.feed]),
     ...KATER_SOUND_SWITCHES.filter((k) => k.key !== 'reminders' || (routineAvailable && routineShown)).map((k) => katerSounds[k.key]),
@@ -108,6 +119,8 @@ export function FeatureSwitches({ children }: { children?: ReactNode } = {}) {
   const cardMotion = useCardMotion();
   const routineStandard = useRoutineIsStandard();
   const katerSounds = useKaterSounds();
+  const faceAvailable = useFeature('gesicht');
+  const faceShown = useFaceShown();
   // Derselbe Umschalter wie oben im Feed (Daria, 2026-11-17): „Me & Myself“ links als eigene Spur, darin Privat und
   // Routine; daneben Gruppen, Kiez, Überall mit denselben Namen. Hat „Me & Myself“ beides, wählt darunter derselbe
   // zweite Umschalter wie im Feed „Meine Struktur“ (Routine) oder „Mein Feed“ (Privat).
@@ -182,6 +195,16 @@ export function FeatureSwitches({ children }: { children?: ReactNode } = {}) {
             dimmed={!cardMotion}
             value={cardMotion}
             onValueChange={(v) => currentUserId && setCardMotion(currentUserId, v)}
+          />
+        ) : null}
+        {/* Stimmungsknopf gehört zur Routine wie die Bewegten Karten und verschwindet mit ihr */}
+        {routineAvailable && routineShown && faceAvailable ? (
+          <SwitchRow
+            label={FACE_SWITCH.label}
+            description={FACE_SWITCH.description}
+            dimmed={!faceShown}
+            value={faceShown}
+            onValueChange={(v) => currentUserId && setFaceShown(currentUserId, v)}
           />
         ) : null}
         {SWITCHED_MODES.map((m) => {

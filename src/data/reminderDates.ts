@@ -71,12 +71,13 @@ export function canSkip(r: Reminder, now = new Date()): boolean {
 }
 
 /**
- * Auf morgen schieben (Daria, 2026-11-29) geht bei offenen Aufgaben, die heute anstehen: einmalige von heute (sie
- * wandern auf morgen) und „x-mal pro Woche“, solange morgen noch in dieser Woche liegt und das Ziel ab morgen noch zu
+ * Auf morgen schieben (Daria, 2026-11-29) geht bei offenen Aufgaben, die heute anstehen: einmalige von heute und
+ * überfällige (sie wandern auf morgen) und „x-mal pro Woche“, solange morgen noch in dieser Woche liegt und das Ziel ab morgen noch zu
  * schaffen ist. Feste Wochentage nicht: Ihr Tag ist die Abmachung, dafür gibt es „Aussetzen“.
  */
 export function canPostpone(r: Reminder, now = new Date()): boolean {
   if (r.doneToday || r.skippedToday || r.postponedToday) return false;
+  if (isOverdue(r, now)) return true;
   if (r.onDate) return r.onDate === localDate(now) && r.doneThisWeek === 0;
   if (r.weekdays?.length || !r.perWeek) return false;
   const left = goalOf(r) - r.doneThisWeek;
@@ -109,9 +110,18 @@ export const addDays = (n: number, from = new Date()) => {
   return d;
 };
 
+/**
+ * Überfällig (Maria, 2026-12-22: „Verpasstes bleibt liegen“): eine Pflicht-Aufgabe, deren Tag vorbei ist und die nicht
+ * erledigt wurde. Sie fällt nicht mehr still aus der Liste, sondern liegt heute oben, bis sie erledigt, verschoben oder
+ * beendet ist. Termine („um“) nicht: Nach denen fragt der Kater (`RoutineDays.open`). Optionale auch nicht.
+ */
+export const isOverdue = (r: Pick<Reminder, 'onDate' | 'atTime' | 'untilTime' | 'required'>, now = new Date()) =>
+  !!r.onDate && r.onDate < localDate(now) && kindOf(r) === 'aufgabe' && r.required !== false;
+
 /** Fällig heute: feste Tage, wenn heute einer ist; x-mal pro Woche, solange das Ziel nicht erreicht ist */
 export function dueToday(r: Reminder, now = new Date()): boolean {
   if (r.doneToday || r.skippedToday || r.postponedToday) return false;
+  if (isOverdue(r, now)) return true;
   if (r.onDate) return r.onDate === localDate(now) && r.doneThisWeek === 0;
   if (r.weekdays) return r.weekdays.includes(isoWeekday(now));
   return r.doneThisWeek < goalOf(r);

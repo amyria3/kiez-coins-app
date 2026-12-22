@@ -15,6 +15,7 @@
     "@expo-google-fonts/space-grotesk": "^0.4.1",
     "@expo-google-fonts/space-mono": "^0.4.2",
     "@expo-google-fonts/unbounded": "^0.4.1",
+    "@mediapipe/tasks-vision": "1.5.0",
     "@react-native-async-storage/async-storage": "2.2.0",
     "@react-native-masked-view/masked-view": "0.3.2",
     "@supabase/supabase-js": "^2.118.0",
@@ -54,7 +55,8 @@
     "react-native-safe-area-context": "~5.11.1",
     "react-native-screens": "~4.30.1",
     "react-native-svg": "15.16.0",
-    "react-native-web": "~0.21.4"
+    "react-native-web": "~0.21.4",
+    "react-native-webview": "14.0.1"
   },
   "devDependencies": {
     "@phosphor-icons/core": "^2.1.1",

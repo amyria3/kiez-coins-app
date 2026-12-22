@@ -1,12 +1,12 @@
 import { useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Alert, Animated, Easing, Linking, Platform, Pressable, StyleSheet, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
+import { Alert, Animated, Easing, Linking, Platform, Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { calCancelUrl, canCancel, minutesUntil, shortNoticeKind } from '../../data/calBooking';
 import { addToMyCalendar, eventDate, eventTime, type CalendarEvent } from '../../data/calendar';
 import { hideEvent } from '../../data/hiddenEvents';
 import { dayName, goalText, katerLine, weekdayShort, whenText } from '../../data/katerRoutine';
-import { canPostpone, canSkip, capitalize, goalOf, isOnce, loadReminderWeek, outOfReachOf, plannedGoalOf, type Reminder } from '../../data/reminders';
+import { canPostpone, canSkip, capitalize, goalOf, isOnce, isOverdue, loadReminderWeek, outOfReachOf, plannedGoalOf, type Reminder } from '../../data/reminders';
 import { weekBreakdown, type WeekDayState } from '../../data/reminderDates';
 import { getExpandedCard, setExpandedCard, useExpandedCard } from '../../data/routineView';
 import { asSingleEvent, eventWhen, saveEvent } from '../../data/showcase';
@@ -22,7 +22,7 @@ import { KaterCircle } from '../Content';
 import { ManageButton, resolveActions } from '../ActionMenu';
 import { appointmentMenu, calendarEventMenu, taskMenu } from '../../data/actions';
 import { Text } from '../T';
-import { cardMinHeight, DRAG_AT, TITLE_LINES, LIFT_MS, UP_FACTOR, UP_ROOM } from './constants';
+import { CARD_MIN_HEIGHT, DRAG_AT, TITLE_LINES, titleFit, LIFT_MS, UP_FACTOR, UP_ROOM } from './constants';
 import { CardHumble, CardVeil, DragLock, Motion, Saved, StackHead, tiltOf, useReduceMotion } from './shared';
 import { styles } from './styles';
 import { useDesktop } from '../../theme/layout';
@@ -231,7 +231,6 @@ function Card({
   const humble = useContext(CardHumble);
   const veil = useContext(CardVeil);
   // Mindesthöhe nur für die vordere Karte: Hintere werden im Stapel auf die Höhe der vorderen gekappt
-  const { height: winH } = useWindowDimensions();
   const { desktop } = useDesktop();
   const canGrow = cuts.size > 0 && !expandable;
   const tap = expandable ? onPress : full ? () => setFull(false) : canGrow ? () => setFull(true) : onPress;
@@ -255,7 +254,7 @@ function Card({
       accessibilityState={expandable ? { expanded: !!open } : undefined}
       // Im Stapel zugeklappt ist eine hintere Karte ein leeres Blatt, so hoch wie die vordere: Fläche und Rahmen enden
       // dort (Hülle unten mit `maxHeight`), der Inhalt darüber hinaus ist ausgeblendet
-      style={[styles.card, styles.cardRoomy, desktop && styles.cardRoomyDesk, !veil && { minHeight: cardMinHeight(winH) }, open && (desktop ? styles.cardOpenDesk : styles.cardOpen), drag.lifted && styles.cardLifted, { backgroundColor: appLook.isKlartext ? 'transparent' : bg }, veil && { flexShrink: 1 }]}
+      style={[styles.card, styles.cardRoomy, desktop && styles.cardRoomyDesk, !veil && !desktop && { minHeight: CARD_MIN_HEIGHT }, open && (desktop ? styles.cardOpenDesk : styles.cardOpen), drag.lifted && styles.cardLifted, { backgroundColor: appLook.isKlartext ? 'transparent' : bg }, veil && { flexShrink: 1 }]}
     >
       {/* Klartext: gezeichneter Rahmen in Tinte, die Kartenfarbe liegt darin (2026-11-29) */}
       {appLook.isKlartext ? <HandFrame fill={bg} line={color.text.primary} seed={seedOf(tiltKey)} edge /> : null}
@@ -471,7 +470,8 @@ export function TaskCard({
       onDragUp={resting ? undefined : onLater}
       head={
         <>
-          <CardHead meta={r.onDate ? whenText(r) : goalText(r)} stack={stack} title={capitalize(r.want)} />
+          {/* Überfällig vorn im Kopf (Maria, 2026-12-22: „Verpasstes bleibt liegen“) */}
+          <CardHead meta={r.onDate ? (isOverdue(r) ? `${t('Überfällig')} · ${whenText(r)}` : whenText(r)) : goalText(r)} stack={stack} title={capitalize(r.want)} />
           {progress}
         </>
       }
@@ -749,8 +749,16 @@ function DoneState({ label, hint: hintText = 'Tippen nimmt den Haken zurück', o
 /** `stack`: Name des Stapels vor Zeit und Frist (Daria, 2026-11-30), in Karten des Tages */
 function CardHead({ meta, title, struck = false, stack }: { meta: string; title: string; struck?: boolean; stack?: string }) {
   const report = useContext(StackHead);
+  const [width, setWidth] = useState(0);
+  const fit = titleFit(title, width);
   return (
-    <View style={styles.head} onLayout={(e) => report?.(e.nativeEvent.layout.height)}>
+    <View
+      style={styles.head}
+      onLayout={(e) => {
+        report?.(e.nativeEvent.layout.height);
+        setWidth(e.nativeEvent.layout.width);
+      }}
+    >
       {stack ? (
         <Text style={styles.meta} numberOfLines={1}>
           <Text noTranslate style={styles.metaStack}>{stack}</Text>
@@ -760,7 +768,7 @@ function CardHead({ meta, title, struck = false, stack }: { meta: string; title:
       ) : (
         <Text style={styles.meta}>{meta}</Text>
       )}
-      <ClampText noTranslate style={[styles.title, styles.titleRoomy, struck && styles.struck]} lines={TITLE_LINES} balance>
+      <ClampText noTranslate style={[styles.title, styles.titleRoomy, fit === 'large' ? styles.titleLarge : fit === 'medium' ? styles.titleMedium : null, struck && styles.struck]} lines={TITLE_LINES} balance>
         {title}
       </ClampText>
     </View>

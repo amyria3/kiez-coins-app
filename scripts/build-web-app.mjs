@@ -5,11 +5,15 @@
 import { execSync } from 'node:child_process';
 import { readFileSync, rmSync } from 'node:fs';
 
+import { copyFaceFiles } from './gesicht-dateien.mjs';
+
 const out = 'web-app/dist';
 const env = { ...process.env };
 delete env.EXPO_WEB_BASE_URL;
 
 rmSync(out, { recursive: true, force: true });
+// MediaPipe für die Messseite des Stimmungsknopfs (public/gesicht/), wird mit public/ exportiert
+copyFaceFiles();
 execSync(`npx expo export -p web --output-dir ${out}`, { stdio: 'inherit', env });
 
 if (/["']\/app\//.test(readFileSync(`${out}/index.html`, 'utf8'))) {

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<meta name="robots" content="noindex">
+<!-- Nichts verlässt die Seite außer der Nachricht an die App: MediaPipe würde sonst Nutzungsdaten an Google senden
+     (odml.pa.googleapis.com, am 22.12.2026 beim Test gesehen). Gilt auch in der WebView, wo kein Server-Kopf greift. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Schau mich an</title>
+<!-- Messseite für den Stimmungsknopf „Schau mich an“ (Maria Arkadieff, 2026-12-22). Die App öffnet sie in einer
+     WebView (iPhone, Android) oder einem iframe (Web) als runden Ausschnitt. Ablauf und Datenschutz: gesicht.js. -->
+<style>
+  html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; }
+  /* Spiegelbild wie bei jeder Frontkamera; Video füllt den Ausschnitt, die App rundet ihn */
+  video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); opacity: 0; transition: opacity .25s; }
+  video.an { opacity: 1; }
+</style>
+</head>
+<body>
+<video id="bild" playsinline muted autoplay></video>
+<script type="module" src="./gesicht.js"></script>
+</body>
+</html>
