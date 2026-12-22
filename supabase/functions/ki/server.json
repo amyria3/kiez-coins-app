@@ -1,0 +1,14 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "de.kiezcoins/kiezcoins",
+  "title": "KiezCoins",
+  "description": "Free cross-posting to Bluesky, Mastodon, Instagram, Facebook, LinkedIn and Telegram.",
+  "websiteUrl": "https://kiezcoins.de/en/crossposting",
+  "version": "1.0.0",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://aqxzxpxrshizlaqyjplw.supabase.co/functions/v1/ki"
+    }
+  ]
+}
