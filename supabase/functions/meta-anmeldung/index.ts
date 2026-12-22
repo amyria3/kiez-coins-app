@@ -104,6 +104,8 @@ async function refreshInstagram(admin: SupabaseClient) {
     .from('crosspost_accounts')
     .select('user_id, handle, instance')
     .eq('platform', 'instagram')
+    // Nur Instagram-Login-Token laufen ab; Unified-Login-Token (instance graph.facebook.com/…) gelten ohne Ablauf
+    .eq('instance', INSTAGRAM)
     .or(`expires_at.is.null,expires_at.lt.${soon}`);
   let refreshed = 0;
   for (const row of due ?? []) {

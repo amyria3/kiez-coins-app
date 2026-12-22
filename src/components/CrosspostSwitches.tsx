@@ -47,11 +47,11 @@ const HOW_TO: Record<LivePlatform, string> = {
     '4. Hast Du die Befugnisse nachträglich geändert, das Zugangs-Token neu erzeugen.\n' +
     '5. Instanz und Zugangs-Token unten eintragen. Die Instanz ist der Teil Deiner Adresse nach dem zweiten @: Aus @kiezkatz@mastodon.social wird mastodon.social. Die Adresse steht auf Deinem Profil unter dem Namen.',
   instagram:
-    'Der Zugangs-Token hält 60 Tage. KiezCoins verlängert ihn von selbst, solange er gilt.\n' +
+    'Der Zugangs-Token aus dem Meta-Dashboard läuft nicht ab.\n' +
     '1. In Instagram in den Einstellungen zu einem professionellen Konto wechseln (Business oder Creator).\n' +
-    '2. Auf developers.facebook.com als Entwickler:in registrieren (Meta schickt dafür einen Code per SMS) und eine App anlegen (Typ Business, Anwendungsfall Instagram-API mit Instagram-Login).\n' +
-    '3. In der App unter Rollen Dein Instagram-Konto als Tester eintragen und die Einladung in Instagram annehmen.\n' +
-    '4. Im App-Dashboard unter Instagram › API-Einrichtung mit Instagram-Login neben Deinem Konto einen Zugangs-Token erzeugen, mit dem Recht instagram_business_content_publish, und unten eintragen.\n' +
+    '2. Auf developers.facebook.com als Entwickler:in registrieren (Meta schickt dafür einen Code per SMS) und eine App anlegen mit dem Anwendungsfall „Messaging und Content auf Instagram verwalten“. Unter „API setup with Unified login“ ein Business-Portfolio anlegen oder verknüpfen.\n' +
+    '3. In der App unter App-Rollen › Rollen Dein Instagram-Konto als Instagram-Tester eintragen und die Einladung annehmen: Instagram im Browser › Einstellungen › Apps und Websites › Tester-Einladungen.\n' +
+    '4. Unter „API setup with Unified login“ eine Konfiguration aus der Vorlage erstellen, dann neben Deinem Konto „Token generieren“. Den Token und die Zahl unter Deinem Kontonamen (Instagram-Konto-ID) unten eintragen.\n' +
     'Instagram nimmt nur Posts mit Foto. Der Link steht als Text in der Bildunterschrift.',
   facebook:
     'Facebook erlaubt das Weiterposten nur auf eine Seite, nicht auf Dein privates Profil.\n' +
@@ -129,7 +129,7 @@ const INTRO: Record<LivePlatform, string> = {
   bluesky: 'Das Verbinden hat 3 Schritte. Du brauchst dafür Dein BlueSky-Konto. Möchtest Du jetzt loslegen?',
   mastodon: 'Das Verbinden hat 5 Schritte. Du brauchst dafür Dein Mastodon-Konto. Möchtest Du jetzt loslegen?',
   instagram:
-    'Das Verbinden hat 4 Schritte. Du brauchst dafür Dein Instagram-Konto, Deine Handynummer und am besten einen Computer. Möchtest Du jetzt loslegen?',
+    'Das Verbinden hat 4 Schritte und dauert etwa 15 Minuten. Du brauchst dafür Dein Instagram-Konto, Deine Handynummer und am besten einen Computer. Möchtest Du jetzt loslegen?',
   facebook:
     'Das Verbinden hat 6 Schritte und dauert etwa 15 Minuten. Du brauchst dafür Dein Facebook-Konto, Deine Handynummer und am besten einen Computer. Möchtest Du jetzt loslegen?',
   linkedin: 'Das Verbinden hat 2 Schritte. Du brauchst dafür Dein LinkedIn-Konto. Möchtest Du jetzt loslegen?',
@@ -384,7 +384,9 @@ function PlatformSwitch({
           ? { handle: first, password: secret }
           : platform === 'mastodon'
             ? { instance: first.trim().replace(/^.*@/, ''), token: secret }
-            : { token: secret },
+            : platform === 'instagram' && first.trim()
+              ? { token: secret, account_id: first.trim() }
+              : { token: secret },
       );
       setFirst('');
       setSecret('');
@@ -569,6 +571,18 @@ function PlatformSwitch({
             </>
           ) : direct || (started && done) ? (
             <>
+        {platform === 'instagram' ? (
+        <TextField
+          label="Instagram-Konto-ID"
+          placeholder="17841400000000000"
+          value={first}
+          onChangeText={setFirst}
+          helperText="Die lange Zahl unter Deinem Kontonamen im Meta-Dashboard. Nur nötig beim Token aus „API setup with Unified login“."
+          autoCapitalize="none"
+          autoCorrect={false}
+          keyboardType="number-pad"
+        />
+        ) : null}
         {tokenOnly(platform) ? null : (
         <TextField
           label={platform === 'bluesky' ? 'Handle' : 'Instanz'}
