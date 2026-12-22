@@ -6,7 +6,7 @@ import { calCancelUrl, canCancel, minutesUntil, shortNoticeKind } from '../../da
 import { addToMyCalendar, eventDate, eventTime, type CalendarEvent } from '../../data/calendar';
 import { hideEvent } from '../../data/hiddenEvents';
 import { dayName, goalText, katerLine, weekdayShort, whenText } from '../../data/katerRoutine';
-import { canPostpone, canSkip, capitalize, goalOf, isOnce, loadReminderWeek, outOfReachOf, plannedGoalOf, type Reminder } from '../../data/reminders';
+import { canPostpone, canSkip, capitalize, goalOf, isOnce, isOverdue, loadReminderWeek, outOfReachOf, plannedGoalOf, type Reminder } from '../../data/reminders';
 import { weekBreakdown, type WeekDayState } from '../../data/reminderDates';
 import { getExpandedCard, setExpandedCard, useExpandedCard } from '../../data/routineView';
 import { asSingleEvent, eventWhen, saveEvent } from '../../data/showcase';
@@ -471,7 +471,8 @@ export function TaskCard({
       onDragUp={resting ? undefined : onLater}
       head={
         <>
-          <CardHead meta={r.onDate ? whenText(r) : goalText(r)} stack={stack} title={capitalize(r.want)} />
+          {/* Überfällig vorn im Kopf (Maria, 2026-12-22: „Verpasstes bleibt liegen“) */}
+          <CardHead meta={r.onDate ? (isOverdue(r) ? `${t('Überfällig')} · ${whenText(r)}` : whenText(r)) : goalText(r)} stack={stack} title={capitalize(r.want)} />
           {progress}
         </>
       }

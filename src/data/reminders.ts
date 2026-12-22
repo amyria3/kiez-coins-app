@@ -3,8 +3,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { normalizeLink } from '../lib/places';
 import { supabase } from '../lib/supabase';
 import { pastDayEntries, type PastEntry, type PastRow } from './pastDay';
-import { weekStart, dayStart, isoWeekday, kindOf, localDate, addDays, routineLabel } from './reminderDates';
-export { weekStart, isoWeekday, kindOf, isUndated, isOnce, onlyOnStack, dayState, goalOf, plannedGoalOf, canSkip, canPostpone, outOfReachOf, localDate, addDays, dueToday, dueAt, routineLabel, capitalize, TIME, parseDate, parseUntil, dateIssue, datePartial, END_OF_DAY, isRelaxed, slackOf } from './reminderDates';
+import { weekStart, dayStart, isoWeekday, isOverdue, kindOf, localDate, addDays, routineLabel } from './reminderDates';
+export { weekStart, isoWeekday, kindOf, isOverdue, isUndated, isOnce, onlyOnStack, dayState, goalOf, plannedGoalOf, canSkip, canPostpone, outOfReachOf, localDate, addDays, dueToday, dueAt, routineLabel, capitalize, TIME, parseDate, parseUntil, dateIssue, datePartial, END_OF_DAY, isRelaxed, slackOf } from './reminderDates';
 export type { ReminderKind } from './reminderDates';
 
 /**
@@ -106,12 +106,16 @@ export async function loadReminders(): Promise<Reminder[] | null> {
     .is('archived_at', null)
     .order('created_at');
   if (error || !data) return null;
-  // Einmalige von gestern und früher fallen aus der Liste
+  // Einmalige von gestern und früher fallen aus der Liste, außer überfälligen Pflicht-Aufgaben (Maria, 2026-12-22:
+  // „Verpasstes bleibt liegen“): Die liegen heute oben, bis sie erledigt, verschoben oder beendet sind.
   const today0 = localDate();
   const today = dayStart();
-  const dated = (data as Row[]).filter((r) => !r.on_date || r.on_date >= today0);
-  // Ohne Datum (Daria, 2026-11-30): erledigt an einem früheren Tag, fällt sie aus der Liste wie eine einmalige von gestern
-  const undatedIds = dated.filter((r) => !r.on_date && !r.per_week && !r.weekdays?.length).map((r) => r.id);
+  const overdue = (r: Row) =>
+    isOverdue({ onDate: r.on_date ?? undefined, atTime: r.at_time ?? undefined, untilTime: r.until_time ?? undefined, required: r.required ?? undefined });
+  const dated = (data as Row[]).filter((r) => !r.on_date || r.on_date >= today0 || overdue(r));
+  // Ohne Datum (Daria, 2026-11-30) und überfällig: erledigt an einem früheren Tag, fällt sie aus der Liste wie eine
+  // einmalige von gestern
+  const undatedIds = dated.filter((r) => (!r.on_date && !r.per_week && !r.weekdays?.length) || overdue(r)).map((r) => r.id);
   const { data: doneBefore } = undatedIds.length
     ? await supabase.from('reminder_done').select('reminder_id').in('reminder_id', undatedIds).lt('done_at', today.toISOString())
     : { data: [] as { reminder_id: string }[] };
