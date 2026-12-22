@@ -4,7 +4,8 @@
 // Anfragen (POST, mit Anmeldung der Person im Header Authorization):
 //   { action: 'connect', platform: 'bluesky', handle, password }      App-Passwort aus BlueSky › Einstellungen
 //   { action: 'connect', platform: 'mastodon', instance, token }      Zugangs-Token aus Mastodon › Entwicklung
-//   { action: 'connect', platform: 'instagram', token }               Zugangs-Token aus Meta for Developers (Instagram-Login)
+//   { action: 'connect', platform: 'instagram', token, account_id? }  Zugangs-Token aus Meta for Developers (Instagram-Login,
+//                                                                    oder Unified Login mit Kennung des Instagram-Kontos)
 //   { action: 'connect', platform: 'facebook', token }                Seiten-Zugangs-Token einer Facebook-Seite (pages_manage_posts)
 //   { action: 'post', challengeId, platforms: ['bluesky', 'mastodon', 'instagram', 'facebook'], look?: { frame, watermark } }
 //                                                                    look: Foto im Rahmen, mit Logo; ohne Angabe beides an
@@ -262,8 +263,13 @@ async function postMastodon(account: Account, post: Post): Promise<string> {
 // Instagram (Instagram-API mit Instagram-Login). Das Foto holt Instagram selbst über die öffentliche Adresse.
 // ---------------------------------------------------------------------------
 
-async function instagram(path: string, token: string, init?: { method?: string; params?: Record<string, string> }) {
-  const url = new URL(`${INSTAGRAM_API}/${path}`);
+async function instagram(
+  path: string,
+  token: string,
+  init?: { method?: string; params?: Record<string, string> },
+  api: string = INSTAGRAM_API,
+) {
+  const url = new URL(`${api}/${path}`);
   for (const [k, v] of Object.entries(init?.params ?? {})) url.searchParams.set(k, v);
   url.searchParams.set('access_token', token);
   const res = await fetch(url, { method: init?.method ?? 'GET' });
@@ -272,10 +278,27 @@ async function instagram(path: string, token: string, init?: { method?: string; 
   return body as Record<string, unknown>;
 }
 
-async function instagramAccount(token: string) {
+/**
+ * Zwei Arten Token (Maria Arkadieff, 2026-12-22): Instagram-Login (graph.instagram.com, „me“) und den Token, den das
+ * Meta-Dashboard bei „API setup with Unified login“ erzeugt. Letzterer ist ein Systemnutzer-Token ohne Ablauf; er gilt
+ * nur auf graph.facebook.com und kennt kein „me“, deshalb braucht er die Kennung des Instagram-Kontos (steht im
+ * Dashboard unter dem Kontonamen). instance hält dann `${FACEBOOK}/<Kennung>`, wie bei Facebook-Seiten.
+ */
+const instagramRoute = (account: Pick<Account, 'instance'>) =>
+  account.instance.startsWith(FACEBOOK)
+    ? { api: FACEBOOK_API, me: account.instance.slice(FACEBOOK.length + 1) }
+    : { api: INSTAGRAM_API, me: 'me' };
+
+async function instagramAccount(token: string, accountId: string) {
   try {
     const me = await instagram('me', token, { params: { fields: 'user_id,username' } });
-    return { username: String(me.username ?? '') };
+    return { username: String(me.username ?? ''), instance: INSTAGRAM };
+  } catch {
+    if (!/^\d{5,25}$/.test(accountId)) throw new Error('login');
+  }
+  try {
+    const ig = await instagram(accountId, token, { params: { fields: 'id,username' } }, FACEBOOK_API);
+    return { username: String(ig.username ?? ''), instance: `${FACEBOOK}/${accountId}` };
   } catch {
     throw new Error('login');
   }
@@ -284,18 +307,19 @@ async function instagramAccount(token: string) {
 async function postInstagram(account: Account, post: Post): Promise<string> {
   // Instagram nimmt nur Posts mit Foto, und nur JPEG
   if (!post.imageUrl || (post.image && !/jpe?g/.test(post.image.type))) throw new Error('no_photo');
+  const { api, me } = instagramRoute(account);
   const caption = `${clip([post.title, post.body].filter(Boolean).join('\n\n'), INSTAGRAM_TEXT_MAX - post.link.length - 4)}\n\n${post.link}`;
-  const container = await instagram('me/media', account.secret, { method: 'POST', params: { image_url: post.imageUrl, caption } });
+  const container = await instagram(`${me}/media`, account.secret, { method: 'POST', params: { image_url: post.imageUrl, caption } }, api);
   const creationId = String(container.id);
   // Instagram lädt das Foto erst herunter. Bis es fertig ist, kurz warten.
   for (let attempt = 0; attempt < 10; attempt++) {
-    const status = await instagram(creationId, account.secret, { params: { fields: 'status_code' } });
+    const status = await instagram(creationId, account.secret, { params: { fields: 'status_code' } }, api);
     if (status.status_code === 'FINISHED') break;
     if (status.status_code === 'ERROR' || status.status_code === 'EXPIRED') throw new Error(`media ${status.status_code}`);
     await wait(2000);
   }
-  const published = await instagram('me/media_publish', account.secret, { method: 'POST', params: { creation_id: creationId } });
-  const media = await instagram(String(published.id), account.secret, { params: { fields: 'permalink' } });
+  const published = await instagram(`${me}/media_publish`, account.secret, { method: 'POST', params: { creation_id: creationId } }, api);
+  const media = await instagram(String(published.id), account.secret, { params: { fields: 'permalink' } }, api);
   // Kennung vorne an den Link, damit das Löschen sie findet (Permalinks enthalten sie nicht)
   return `${media.permalink ?? 'https://www.instagram.com/'}#${published.id}`;
 }
@@ -303,7 +327,7 @@ async function postInstagram(account: Account, post: Post): Promise<string> {
 async function deleteInstagram(account: Account, link: string) {
   const id = link.split('#').pop();
   if (!id) throw new Error('delete id');
-  await instagram(id, account.secret, { method: 'DELETE' });
+  await instagram(id, account.secret, { method: 'DELETE' }, instagramRoute(account).api);
 }
 
 // ---------------------------------------------------------------------------
@@ -733,8 +757,8 @@ Deno.serve(async (req) => {
       } else if (platform === 'instagram') {
         const token = str('token');
         if (!token) return reply({ error: 'input' }, 400);
-        const { username } = await instagramAccount(token);
-        account = { handle: username || 'instagram', instance: INSTAGRAM, secret: token };
+        const { username, instance } = await instagramAccount(token, str('account_id'));
+        account = { handle: username || 'instagram', instance, secret: token };
       } else if (platform === 'facebook') {
         const token = str('token');
         if (!token) return reply({ error: 'input' }, 400);

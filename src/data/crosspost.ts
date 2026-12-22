@@ -132,7 +132,7 @@ async function reasonOf(error: unknown, data: { error?: string } | null): Promis
  */
 export async function connectCrosspost(
   platform: LivePlatform,
-  fields: { handle?: string; password?: string; instance?: string; token?: string },
+  fields: { handle?: string; password?: string; instance?: string; token?: string; account_id?: string },
 ): Promise<string> {
   const { data, error } = await supabase.functions.invoke<{ handle?: string; error?: string }>('weiterposten', {
     body: { action: 'connect', platform, ...fields },
@@ -146,7 +146,7 @@ export async function connectCrosspost(
         : platform === 'mastodon'
           ? 'Anmeldung bei Mastodon hat nicht geklappt. Prüfe Instanz und Zugangs-Token.'
           : platform === 'instagram'
-            ? 'Anmeldung bei Instagram hat nicht geklappt. Prüfe den Zugangs-Token.'
+            ? 'Anmeldung bei Instagram hat nicht geklappt. Prüfe den Zugangs-Token und, beim Token aus „Unified login“, die Instagram-Konto-ID.'
             : 'Anmeldung bei Facebook hat nicht geklappt. Prüfe den Seiten-Zugangs-Token.',
     );
   }
