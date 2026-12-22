@@ -51,8 +51,10 @@ const loadLettering = () => (lettering ??= Image.decode(decodeBase64(SCHRIFTZUG_
 /** Ring um das Profilbild wie beim runden Kater in der App (src/components/icons/katerAvatarSvg.ts) */
 const RING_INK = [0x00, 0x00, 0x27];
 const RING_SHARE = 92 / 2204;
-/** Schriftzug etwas größer als die Großbuchstaben des Namens (Maria, 22.12.2026: „Etwas größer“, dann „Größer und vertikal zentrierter gegenüber @“), wie in sheetImages.ts */
-const MARK_GROW = 1.35;
+/** Schriftzug etwas größer als die Großbuchstaben des Namens (Maria, 22.12.2026: „Etwas größer“, dann „Größer und vertikal zentrierter gegenüber @“, „Größer“), wie in sheetImages.ts */
+const MARK_GROW = 1.6;
+/** Schriftzug um 2,5 % seiner Höhe angehoben (Maria, 22.12.2026: „und 2.5% nach oben“), wie in sheetImages.ts */
+const MARK_LIFT = 0.025;
 /** Text in vierfacher Größe setzen und verkleinern: imagescript rundet jeden Vorschub auf, in Originalgröße stehen die Buchstaben sonst ~3 % zu weit auseinander (Maria, 22.12.2026: „Buchstaben etwas zusammenrücken“) */
 const TEXT_SUPERSAMPLE = 4;
 
@@ -203,7 +205,7 @@ export async function framePhoto(
         // Schriftzug mittig zum „@“: Mitte seiner Großbuchstaben auf die Mitte des „@“
         const atMiddle = baseline + ((atLines.top + atLines.baseline) / 2 - bigLines.baseline) / TEXT_SUPERSAMPLE;
         const markMiddle = ((SCHRIFTZUG_CAP_TOP + SCHRIFTZUG_BASELINE) / 2) * markScale;
-        canvas.composite(mark, x + text.width + space, Math.round(atMiddle - markMiddle));
+        canvas.composite(mark, x + text.width + space, Math.round(atMiddle - markMiddle - MARK_LIFT * mark.height));
       }
     }
   }
