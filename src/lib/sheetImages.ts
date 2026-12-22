@@ -52,6 +52,8 @@ onLookChange(logoImage);
 const MARK_GROW = 1.6;
 /** Schriftzug um 10 % seiner Höhe angehoben (Maria, 22.12.2026: „und 2.5% nach oben“, dann „nochmal höher“), wie in weiterposten/rahmen.ts */
 const MARK_LIFT = 0.1;
+/** Zusätzliche Luft zwischen „@“ und Schriftzug: 2,5 % seiner Breite (Maria, 22.12.2026: „hier 2.5% mehr Space“), wie in weiterposten/rahmen.ts */
+const MARK_GAP = 0.025;
 const LETTERING = { x: 22, y: 4, width: 83, height: 19, capTop: 2.03, baseline: 17.9 };
 const letteringImages = new Map<string, HTMLImageElement | null>();
 function letteringImage() {
@@ -207,7 +209,8 @@ function drawAuthorRow(
   const withMark = mark && !!lettering?.complete && !!lettering.naturalWidth;
   const unit = (cap * MARK_GROW) / (LETTERING.baseline - LETTERING.capTop);
   const markText = '@';
-  const markWidth = withMark ? space + ctx.measureText(markText).width + space + LETTERING.width * unit : 0;
+  const markGap = space + MARK_GAP * LETTERING.width * unit;
+  const markWidth = withMark ? space + ctx.measureText(markText).width + markGap + LETTERING.width * unit : 0;
   const nameWidth = Math.min(ctx.measureText(name).width, innerWidth - d - gap - markWidth);
   const rowWidth = d + gap + nameWidth + markWidth;
   const x = align === 'center' ? Math.round((W - rowWidth) / 2) : pad;
@@ -223,7 +226,7 @@ function drawAuthorRow(
   if (withMark) {
     const ax = nx + nameWidth + space;
     ctx.fillText(markText, ax, baseline);
-    const lx = ax + ctx.measureText(markText).width + space;
+    const lx = ax + ctx.measureText(markText).width + markGap;
     // Schriftzug mittig zum „@“: Mitte seiner Großbuchstaben auf die Mitte des „@“
     const at = ctx.measureText(markText);
     const atMiddle = baseline + (at.actualBoundingBoxDescent - at.actualBoundingBoxAscent) / 2;

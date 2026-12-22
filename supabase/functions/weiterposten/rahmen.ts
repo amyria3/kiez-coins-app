@@ -55,6 +55,8 @@ const RING_SHARE = 92 / 2204;
 const MARK_GROW = 1.6;
 /** Schriftzug um 10 % seiner Höhe angehoben (Maria, 22.12.2026: „und 2.5% nach oben“, dann „nochmal höher“), wie in sheetImages.ts */
 const MARK_LIFT = 0.1;
+/** Zusätzliche Luft zwischen „@“ und Schriftzug: 2,5 % seiner Breite (Maria, 22.12.2026: „hier 2.5% mehr Space“), wie in sheetImages.ts */
+const MARK_GAP = 0.025;
 /** Text in vierfacher Größe setzen und verkleinern: imagescript rundet jeden Vorschub auf, in Originalgröße stehen die Buchstaben sonst ~3 % zu weit auseinander (Maria, 22.12.2026: „Buchstaben etwas zusammenrücken“) */
 const TEXT_SUPERSAMPLE = 4;
 
@@ -191,7 +193,8 @@ export async function framePhoto(
         while (mark.width >= w * 2) mark.resize(Math.round(mark.width / 2), Math.round(mark.height / 2));
         mark.resize(w, h);
       }
-      const markWidth = mark ? space + mark.width : 0;
+      const markGap = mark ? space + Math.round(MARK_GAP * mark.width) : 0;
+      const markWidth = mark ? markGap + mark.width : 0;
       const maxWidth = inner - (x - side) - markWidth;
       const label = mark ? `${name} @` : name;
       const text = (await Image.renderText(font, big, label, INK, new TextLayout({ wrapStyle: 'char', maxWidth: 1_000_000 }))) as Image;
@@ -205,7 +208,7 @@ export async function framePhoto(
         // Schriftzug mittig zum „@“: Mitte seiner Großbuchstaben auf die Mitte des „@“
         const atMiddle = baseline + ((atLines.top + atLines.baseline) / 2 - bigLines.baseline) / TEXT_SUPERSAMPLE;
         const markMiddle = ((SCHRIFTZUG_CAP_TOP + SCHRIFTZUG_BASELINE) / 2) * markScale;
-        canvas.composite(mark, x + text.width + space, Math.round(atMiddle - markMiddle - MARK_LIFT * mark.height));
+        canvas.composite(mark, x + text.width + markGap, Math.round(atMiddle - markMiddle - MARK_LIFT * mark.height));
       }
     }
   }
