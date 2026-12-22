@@ -6,6 +6,7 @@
 //   → 200 { antwort, geaendert }   geaendert: Aufgaben oder Termine haben sich geändert, die App lädt neu
 //   Modus „gespraech“ (Kater-Seite, Maria 22.12.2026: „dass man mit ihm sprechen kann“): ohne Werkzeuge der
 //   Schnittstelle, als Figur aus dem Kater-Kanon (regeln.ts) → 200 { antwort, aktion }. Gleiche Tagesgrenze.
+//   Dazu sein Gedächtnis: die öffentlichen Posts des Kater-Kontos (KATER_KONTO), bei jeder Nachricht frisch gelesen.
 //   → 401 nicht angemeldet · 400 ohne eigene Nachricht · 403 Funktion für die Person aus
 //   → 429 { grund: 'grenze' } Tagesgrenze erreicht · 503 { grund: 'notaus' | 'nicht_eingerichtet' } · 502 Störung
 //
@@ -26,7 +27,12 @@ import {
   berlinDayStart,
   changesRoutine,
   DAY_LIMIT,
+  gedaechtnis,
+  GEDAECHTNIS_POSTS,
+  GEDAECHTNIS_SPALTEN,
   gespraechSystem,
+  KATER_KONTO,
+  type KaterPost,
   katerTools,
   MODEL,
   musterAus,
@@ -119,12 +125,23 @@ Deno.serve(async (req) => {
   if (modus === 'gespraech') {
     // Gespräch auf der Kater-Seite: keine Werkzeuge der Schnittstelle, nur `sagen` mit Text und Bewegung
     try {
+      // Kater-Gedächtnis: seine eigenen Posts, frisch bei jeder Nachricht. Störung beim Lesen: ohne Gedächtnis weiter
+      const { data: posts, error: postsError } = await admin
+        .from('challenges')
+        .select(GEDAECHTNIS_SPALTEN)
+        .eq('author_id', KATER_KONTO)
+        .order('created_at', { ascending: false })
+        .limit(GEDAECHTNIS_POSTS * 2);
+      if (postsError) console.error('kater gedaechtnis', postsError.message);
+      const erinnert = gedaechtnis((posts ?? []) as KaterPost[]);
       const response = await anthropic.messages.create({
         model: MODEL,
         max_tokens: 1000,
         output_config: { effort: 'low' },
         system: [
           { type: 'text', text: GESPRAECH, cache_control: { type: 'ephemeral' } },
+          // Ändert sich nur, wenn der Kater postet: eigener Zwischenspeicher-Punkt
+          ...(erinnert ? [{ type: 'text' as const, text: erinnert, cache_control: { type: 'ephemeral' as const } }] : []),
           { type: 'text', text: nowLine(now) },
         ],
         tools: [SAGEN_TOOL],

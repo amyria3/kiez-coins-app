@@ -4,8 +4,12 @@ import assert from 'node:assert/strict';
 import {
   berlinDayStart,
   changesRoutine,
+  gedaechtnis,
+  GEDAECHTNIS_POSTS,
+  GEDAECHTNIS_ZEICHEN,
   gespraechSystem,
   KANON,
+  postText,
   musterAus,
   MUSTER_MAX,
   parseModus,
@@ -121,4 +125,32 @@ test('sagen: Text mit gültiger Bewegung, unbekannte Bewegung fällt weg, ohne T
   assert.equal(parseSagen({ aktion: 'fegen' }), null);
   assert.equal(parseSagen(null), null);
   assert.deepEqual(SAGEN_TOOL.input_schema.required, ['text', 'aktion']);
+});
+
+test('Kater-Gedächtnis: nur öffentliche Posts, Rätsel ohne Lösung, neueste zuerst mit Datum', () => {
+  const pub = { status: 'open', visibility: 'public', very_private: false, group_id: null };
+  assert.equal(postText({ ...pub, body: '  Ahoi\n Kiez ' }), 'Ahoi Kiez');
+  assert.equal(postText({ ...pub, status: 'draft', body: 'Entwurf' }), '');
+  assert.equal(postText({ ...pub, status: 'deleted', body: 'weg' }), '');
+  assert.equal(postText({ ...pub, visibility: 'private', body: 'privat' }), '');
+  assert.equal(postText({ ...pub, very_private: true, body: 'sehr privat' }), '');
+  assert.equal(postText({ ...pub, group_id: 'g', body: 'Gruppe' }), '');
+  assert.equal(postText({ ...pub, pages: ['Blatt 1', 'Blatt 2'] }), 'Blatt 1 / Blatt 2');
+  assert.equal(postText({ ...pub, body: 'Bild', riddle_question: 'Wer fegt?' }), 'Bild / Rätsel: Wer fegt?');
+  assert.equal(postText({ ...pub, title: 'Gleich', body: 'Gleich' }), 'Gleich');
+  assert.equal(postText({ ...pub, body: 'x'.repeat(5000) }).length, GEDAECHTNIS_ZEICHEN);
+
+  assert.equal(gedaechtnis([]), '');
+  assert.equal(gedaechtnis([{ ...pub, status: 'draft', body: 'Entwurf' }]), '');
+  const g = gedaechtnis([
+    { ...pub, body: 'Neu', created_at: '2026-12-22T17:50:01Z' },
+    { ...pub, status: 'deleted', body: 'Gelöscht' },
+    { ...pub, body: 'Alt', created_at: '2026-12-01T10:00:00Z' },
+  ]);
+  assert.match(g, /^Dein Gedächtnis/);
+  assert.ok(g.includes('- 22. Dezember 2026: Neu'));
+  assert.ok(g.indexOf('Neu') < g.indexOf('Alt'));
+  assert.ok(!g.includes('Gelöscht'));
+  const viele = Array.from({ length: GEDAECHTNIS_POSTS + 5 }, (_, i) => ({ ...pub, body: `Post ${i}` }));
+  assert.equal(gedaechtnis(viele).split('\n').filter((l) => l.startsWith('- ')).length, GEDAECHTNIS_POSTS);
 });
