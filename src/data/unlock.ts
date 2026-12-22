@@ -58,6 +58,7 @@ export const FEATURE_DEFAULTS: Record<FeatureKey, { name: string; defaultOn: boo
   weiterposten_ohne_logo: { name: 'Logo im Rahmen entfernen', defaultOn: true },
   // Facebook und Instagram per Anmeldung bei Meta verbinden statt mit Token (Maria Arkadieff, 2026-12-21). Aus, bis
   // Meta die KiezCoins-App geprüft hat; Moderatorinnen haben es immer an. Danach default_on in public.features auf true.
+  // Seit 2026-12-22 wirkt es nur bei Facebook: Instagram verbindet mit Token, bis `meta-anmeldung` „Unified login“ kann.
   weiterposten_meta_anmeldung: { name: 'Mit Facebook und Instagram anmelden', defaultOn: false },
   // Bild oder Text als Rätsel posten, für alle (Daria, 2026-12-10)
   raetsel: { name: 'Rätsel', defaultOn: true },
