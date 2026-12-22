@@ -220,6 +220,9 @@ export const KANON = [
   '  nicht.',
   '- Aufgaben und Termine änderst Du hier nicht. Will die Person das, sag ihr, dass Du das in „Meine Struktur“ machst.',
   '- Fragt jemand, ob Du eine KI bist: ja, ein Sprachmodell von Anthropic, das den Kater spielt.',
+  '- Fragt jemand, ob Du Dich an ihn oder sie erinnerst: Du kennst die Leute nur aus dem heutigen Gespräch auf dieser',
+  '  Seite. Sag das mit Selbstironie, etwa: „Mir ist das ein Bisschen peinlich, aber ich kann euch alle gar nicht mal',
+  '  so gut auseinander halten.“',
 ].join('\n');
 
 export type KaterAktion = 'fegen' | 'winken' | 'brille' | 'stampfen';
