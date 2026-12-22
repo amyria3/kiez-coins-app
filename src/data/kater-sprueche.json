@@ -1,5 +1,5 @@
 {
-  "_hinweis": "Sprüche für die Seite /kater. Ein Eintrag oder beliebig viele. Text allein oder mit Aktion: fegen, brille, stampfen, winken. Listen „gesicht-…“: Sätze zum Stimmungsknopf „Schau mich an“, je sichtbarer Ausdruck (src/data/faceExpression.ts). Sie beschreiben nur, was das Gesicht tut, und raten kein Gefühl.",
+  "_hinweis": "Sprüche für die Seite /kater. Ein Eintrag oder beliebig viele. Text allein oder mit Aktion: fegen, brille, stampfen, winken.",
   "hallo": [
     { "text": "Ahoi! Was gibt’s Landratte?", "aktion": "winken" },
     { "text": "Na? Auch hier, um nichts zu tun? Hä hä.", "aktion": "brille" },
@@ -22,45 +22,5 @@
     { "text": "Ich hab heute schon drei Nickerchen gehalten. Du bist dran.", "aktion": "brille" },
     { "text": "Mülltrennung ist wie Seefahrt: Wer Tonnen verwechselt, geht unter.", "aktion": "stampfen" },
     { "text": "Teilen ist Kiez-Gold. Auch beim letzten Keks? Manchmal Schwierig. Das können Menschen tatsächlich besser, als Katzen.", "aktion": "winken" }
-  ],
-  "gesicht-laecheln": [
-    { "text": "Da ist ein Lächeln. Das nehm ich mit auf meinen Hof." },
-    { "text": "Mundwinkel oben. Hab ich gesehen, leugnen zwecklos." }
-  ],
-  "gesicht-augen-zu": [
-    { "text": "Augen zu? Dann schau ich eben für uns beide." },
-    { "text": "Du hast die Augen zu. Ich sag nichts, ich fege leise." }
-  ],
-  "gesicht-zwinkern": [
-    { "text": "Zwinkern! Ich zwinker zurück. Mit beiden Augen, anders kann ich es nicht." }
-  ],
-  "gesicht-mund-auf": [
-    { "text": "Mund auf. Ich warte, ob da noch ein Wort rauskommt." },
-    { "text": "Weit offen, der Mund. Fliegen gibt es hier keine, ich hab gefegt." }
-  ],
-  "gesicht-stirn-hoch": [
-    { "text": "Augenbrauen ganz oben. Was hab ich verpasst?" },
-    { "text": "Stirn hoch. Ich schau mich auch gleich um." }
-  ],
-  "gesicht-stirn-runzeln": [
-    { "text": "Falten auf der Stirn. Soll ich drüberfegen?" },
-    { "text": "Brauen zusammen. Ich bin ganz still, versprochen." }
-  ],
-  "gesicht-zunge": [
-    { "text": "Zunge raus! Meine ist auch draußen, Du siehst sie nur nicht." }
-  ],
-  "gesicht-backen": [
-    { "text": "Backen aufgeblasen. Bitte nicht platzen, ich hab gerade gefegt." }
-  ],
-  "gesicht-kussmund": [
-    { "text": "Kussmund? Ich bin ein Kater. Ich nehme nur Leckerli." }
-  ],
-  "gesicht-ruhig": [
-    { "text": "Ich sehe ein Gesicht, ganz in Ruhe. Mehr verrate ich nicht." },
-    { "text": "Ein ruhiges Gesicht. Und schon hab ich es wieder vergessen." }
-  ],
-  "gesicht-niemand": [
-    { "text": "Ich sehe niemanden. Versteckst Du Dich hinter dem Handy?" },
-    { "text": "Da ist kein Gesicht, nur Licht und Möbel. Komm mal näher." }
   ]
 }

@@ -1,88 +1,102 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useRef, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { faceExpression, type FacePageMessage } from '../../data/faceExpression';
-import { setFaceLooking, useFaceLookUsed } from '../../data/faceLook';
-import { faceSaying } from '../../data/kater';
-import { FACE_LOOK_TEXT } from '../../data/privacy';
+import { faceExpression, type FaceExpression, type FacePageMessage } from '../../data/faceExpression';
+import { useFaceLookUsed } from '../../data/faceLook';
+import { faceGuessLine } from '../../data/kater';
+import { FACE_LOOK_LOCAL_TEXT } from '../../data/privacy';
 import { t } from '../../data/texts';
 import { themed, color, radius, stroke } from '../../theme/tokens';
 import { CHAT_GAP_CHANGE, CHAT_GAP_SAME, ChatReply, KaterCard, QuestionHint } from '../Content';
 import { FaceCamera } from '../FaceCamera';
 
 /**
- * Stimmungsknopf „Schau mich an“ (Maria Arkadieff, 2026-12-22: „Kamera an, Erkennung läuft auf dem Gerät, nichts wird
- * gespeichert, der Kater antwortet mit einem Satz und rät kein Gefühl“). Wie eine Antwort im Chat:
- * 1. „Schau mich an“ steht unter den Antworten zum Antippen.
- * 2. Getippt: Rechts steht „Schau mich an“ als gesendete Antwort, darunter der runde Ausschnitt der Frontkamera,
- *    links der Kater mit „…“, bis die Messung fertig ist (etwa zwei Sekunden, beim ersten Mal lädt das Modell).
- * 3. Danach ist die Kamera aus und ihr Ausschnitt weg, der Kater sagt seinen Satz.
- * Vom Bild bleibt nichts: Die Messseite schickt nur Zahlen, hier wird daraus ein Ausdruck und ein Satz.
+ * „Gesicht zeigen“ (Maria Arkadieff, 2026-12-22): Die Frontkamera läuft etwa zwei Sekunden in einem runden Ausschnitt,
+ * das Gerät erkennt den sichtbaren Ausdruck. Vom Bild bleibt nichts: Die Messseite schickt nur Zahlen, hier wird daraus
+ * ein Ausdruck. Auf der Seite „Auf eine Frotzerei“ geht er an das Gesprächsmodell (cat.tsx), im Onboarding rät der
+ * Kater ohne Modell (`useKaterLook`).
  */
-export const FACE_LOOK_LABEL = 'Schau mich an';
-/** Durchmesser des Kameraausschnitts: so breit wie zwei Zeilen Antworten hoch, gut sichtbar, ohne die Frage zu verdrängen */
+export const FACE_LOOK_LABEL = 'Gesicht zeigen';
+/** Durchmesser des Kameraausschnitts: gut sichtbar, ohne die Seite zu verdrängen */
 const CAMERA_SIZE = 132;
 
-type Phase = { step: 'bereit' } | { step: 'kamera' } | { step: 'fertig'; line: string };
+export type FaceResult = { expression: FaceExpression } | { error: 'erlaubnis' | 'kamera' | 'laden' };
 
 const ERROR_LINE: Record<'erlaubnis' | 'kamera' | 'laden', string> = {
   erlaubnis: 'Ohne Kamera sehe ich nichts. Du kannst sie in den Einstellungen Deines Handys erlauben.',
   kamera: 'Ich finde keine Kamera an diesem Gerät.',
   laden: 'Da ist bei uns etwas schiefgegangen, ich sehe gerade nichts. Wir kümmern uns darum.',
 };
+export const faceErrorLine = (e: 'erlaubnis' | 'kamera' | 'laden') => t(ERROR_LINE[e]);
 
-/**
- * `start` für die Antwort „Schau mich an“, `view` für den Verlauf zwischen Frage und Antworten, `hint` für die
- * Erklärung unter den Antworten (bis zum ersten Mal), `step` für den Stand.
- */
-export function useKaterLook(): { step: Phase['step']; start: () => void; view: ReactNode; hint: ReactNode } {
-  const [phase, setPhase] = useState<Phase>({ step: 'bereit' });
-  const [used, markUsed] = useFaceLookUsed();
+/** Kamera an, bis der Ausdruck da ist. `camera` ist der runde Ausschnitt, solange sie läuft, sonst null. */
+export function useFaceLook(onResult: (r: FaceResult) => void): { looking: boolean; start: () => void; camera: ReactNode } {
+  const [looking, setLooking] = useState(false);
+  const [, markUsed] = useFaceLookUsed();
   const finished = useRef(false);
-  // Solange die Kamera läuft, klappt der Kater nicht weg; verschwindet er doch (Seite verlassen), ist sie aus
-  useEffect(() => {
-    setFaceLooking(phase.step === 'kamera');
-    return () => setFaceLooking(false);
-  }, [phase.step]);
   const onMessage = useCallback(
     (m: FacePageMessage) => {
       if (m.kiezGesicht === 'kamera' || finished.current) return;
       finished.current = true;
       markUsed();
-      const line = m.kiezGesicht === 'fertig' ? faceSaying(faceExpression(m.messung)) : ERROR_LINE[m.grund];
-      setPhase({ step: 'fertig', line: t(line) });
+      setLooking(false);
+      onResult(m.kiezGesicht === 'fertig' ? { expression: faceExpression(m.messung) } : { error: m.grund });
     },
-    [markUsed],
+    [markUsed, onResult],
   );
   const start = () => {
     finished.current = false;
-    setPhase({ step: 'kamera' });
+    setLooking(true);
   };
+  const camera = looking ? (
+    <View style={styles.camera} accessibilityLabel={t('Kamera, der Kater schaut Dich an')}>
+      <FaceCamera onMessage={onMessage} />
+    </View>
+  ) : null;
+  return { looking, start, camera };
+}
 
-  // „Schau mich an“ steht ab dem Tippen als gesendete Antwort da; darunter läuft die Kamera, bis der Kater spricht
-  const view: ReactNode =
-    phase.step === 'bereit' ? null : (
-      <>
-        <View key="gesendet" style={styles.change}>
-          <ChatReply label={FACE_LOOK_LABEL} sent onPress={noop} />
+/**
+ * Hallo im Onboarding wie ein Chat: „Gesicht zeigen“ als Antwort zum Antippen, danach rechts gesendet, darunter die
+ * Kamera, links der Kater mit „…“ und dann seiner Frage „Du wirkst auf mich ein wenig … . Liege ich richtig oder
+ * falsch?“ (Maria, 2026-12-22), ohne Modell geraten (`faceGuessLine`).
+ */
+export function useKaterLook(): { step: 'bereit' | 'kamera' | 'fertig'; start: () => void; view: ReactNode; hint: ReactNode } {
+  const [line, setLine] = useState<string | null>(null);
+  const [started, setStarted] = useState(false);
+  const [used] = useFaceLookUsed();
+  const onResult = useCallback((r: FaceResult) => {
+    setLine('expression' in r ? faceGuessLine(r.expression) : faceErrorLine(r.error));
+  }, []);
+  const look = useFaceLook(onResult);
+  const step = !started ? 'bereit' : look.looking || !line ? 'kamera' : 'fertig';
+  const start = () => {
+    setLine(null);
+    setStarted(true);
+    look.start();
+  };
+  const view: ReactNode = !started ? null : (
+    <>
+      <View key="gesendet" style={styles.change}>
+        <ChatReply label={FACE_LOOK_LABEL} sent onPress={noop} />
+      </View>
+      {look.camera ? (
+        <View key="kamera" style={styles.same}>
+          {look.camera}
         </View>
-        {phase.step === 'kamera' ? (
-          <View key="kamera" style={[styles.same, styles.camera]} accessibilityLabel={t('Kamera, der Kater schaut Dich an')}>
-            <FaceCamera onMessage={onMessage} />
-          </View>
-        ) : null}
-        <View key="kater" style={styles.change}>
-          <KaterCard>{phase.step === 'fertig' ? phase.line : '…'}</KaterCard>
-        </View>
-      </>
-    );
+      ) : null}
+      <View key="kater" style={styles.change}>
+        <KaterCard>{line ?? '…'}</KaterCard>
+      </View>
+    </>
+  );
   const hint =
     used === false ? (
       <View style={styles.hint}>
-        <QuestionHint question="Was passiert mit dem Bild?" answer={FACE_LOOK_TEXT} />
+        <QuestionHint question="Was passiert mit meinem Gesicht?" answer={FACE_LOOK_LOCAL_TEXT} />
       </View>
     ) : null;
-  return { step: phase.step, start, view, hint };
+  return { step, start, view, hint };
 }
 
 const noop = () => {};

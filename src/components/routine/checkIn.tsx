@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AppState, StyleSheet, View } from 'react-native';
 
 import { easyPlan, mergeCheckIn, sickPlan, type CheckInDay } from '../../data/checkIn';
@@ -29,8 +29,6 @@ import { playKaterSound, REPLY_DELAY_MS } from '../../lib/katerSound';
 import { CHAT_GAP_CHANGE, CHAT_GAP_SAME, ChatReply, KaterCard } from '../Content';
 import { themed } from '../../theme/tokens';
 import { KaterChat } from './katerChat';
-import { FACE_LOOK_LABEL, useKaterLook } from './katerLook';
-import { useFaceLookAvailable } from '../../data/faceLook';
 
 /**
  * Der Kater fragt nach (Daria, 2026-11-30: „wie kann die App Verbindlichkeit belohnen, aber unangenehmen Druck
@@ -74,8 +72,9 @@ const GO_EASY: { key: Go; label: string }[] = [
   { key: 'verschieben', label: 'Verschieben' },
 ];
 const OKAY: { key: 'ok'; label: string }[] = [{ key: 'ok', label: 'Okay' }];
-/** Antwort „Schau mich an“ neben den vier Befinden */
-const LOOK = 'schau';
+/** Einladung zum Plausch neben den vier Befinden: führt auf die Seite „Auf eine Frotzerei“ (Maria Arkadieff, 2026-12-22) */
+const PLAUSCH = 'plausch';
+export const PLAUSCH_LABEL = 'Lust auf einen Plausch?';
 
 /** Offene Termine der letzten sieben Tage, der jüngste zuerst */
 function useOpenAppointments(): OpenAppointment[] | undefined {
@@ -176,9 +175,6 @@ export function KaterCheckIn({ line, list }: { line: string; list: Reminder[] })
   const today = localDate();
   const open = useOpenAppointments();
   const [day, pickMood, answer] = useCheckInDay(today);
-  // Stimmungsknopf „Schau mich an“ als fünfte Antwort auf „Wie geht’s?“ (Maria Arkadieff, 2026-12-22)
-  const faceOn = useFaceLookAvailable();
-  const look = useKaterLook();
   const mood = day?.mood;
   const answered = day ? new Set(day.answers) : undefined;
   // Was der Kater nach einer Antwort sagt, bis die nächste Frage kommt oder der Tag weiterläuft
@@ -227,16 +223,14 @@ export function KaterCheckIn({ line, list }: { line: string; list: Reminder[] })
       } else if (m === 'exzellent') setSaid(t('Exzellent! Dann los.'));
       else if (m === 'gut') setSaid(null);
     };
-    // Kurz und locker (Daria, 2026-11-30: „Dir heute“ gestrichen). Der Kater sagt nach „Schau mich an“, was er sieht;
-    // das Befinden tippt die Person danach selbst, er rät es nicht.
-    const lookReady = faceOn && look.step === 'bereit';
+    // Kurz und locker (Daria, 2026-11-30: „Dir heute“ gestrichen). Als fünfte Antwort die Einladung zum Plausch: Sie
+    // führt zum Kater auf „Auf eine Frotzerei“, Hallo gesagt ist schon (Maria Arkadieff, 2026-12-22). Das Befinden
+    // bleibt offen und kommt nach dem Plausch wieder dran.
     return (
       <Ask
         question={t('Moin! Wie geht’s?')}
-        replies={lookReady ? [...MOODS, { key: LOOK, label: FACE_LOOK_LABEL }] : MOODS}
-        onPick={(k) => (k === LOOK ? look.start() : pick(k))}
-        between={faceOn ? look.view : null}
-        below={lookReady ? look.hint : null}
+        replies={[...MOODS, { key: PLAUSCH, label: PLAUSCH_LABEL }]}
+        onPick={(k) => (k === PLAUSCH ? router.push({ pathname: '/cat', params: { von: 'moin' } }) : pick(k))}
       />
     );
   }
@@ -293,33 +287,24 @@ export function KaterCheckIn({ line, list }: { line: string; list: Reminder[] })
   );
 }
 
-/**
- * Frage des Katers mit Antworten zum Antippen, rechts wie eigene Nachrichten. `between`: Verlauf zwischen Frage und
- * Antworten (Kamera und Satz des Katers bei „Schau mich an“), `below`: Erklärung unter den Antworten.
- */
+/** Frage des Katers mit Antworten zum Antippen, rechts wie eigene Nachrichten */
 function Ask<K extends string>({
   question,
   replies,
   onPick,
-  between,
-  below,
 }: {
   question: string;
   replies: { key: K; label: string }[];
   onPick: (k: K) => void;
-  between?: ReactNode;
-  below?: ReactNode;
 }) {
   return (
     <View>
       <KaterCard>{question}</KaterCard>
-      {between}
       <View style={styles.replies}>
         {replies.map((r) => (
           <ChatReply key={r.key} label={r.label} sent={false} onPress={() => onPick(r.key)} />
         ))}
       </View>
-      {below}
     </View>
   );
 }

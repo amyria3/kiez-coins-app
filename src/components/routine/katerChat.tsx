@@ -10,6 +10,7 @@ import { themed, color, radius, size, stroke } from '../../theme/tokens';
 import { ComposerFrame, composerInput } from '../Composer';
 import { CHAT_GAP_CHANGE, CHAT_GAP_SAME, ChatReply, KaterCard, QuestionHint } from '../Content';
 import { Icon } from '../icons/Icon';
+import { IconButton } from '../IconButton';
 
 const noop = () => {};
 
@@ -54,11 +55,27 @@ const HINT: Record<KaterModus, string> = {
     'Der Kater ist eine KI, Claude von Anthropic. Er bekommt nur Deine Nachrichten von heute auf dieser Seite, sonst nichts von Dir. Wir speichern sie nicht. Anthropic löscht sie in der Regel nach 30 Tagen und trainiert nicht damit.',
 };
 
+/** Dazu, wenn „Gesicht zeigen“ an ist (Einwilligung, KI-Verordnung Art. 50 Abs. 3) */
+const FACE_HINT =
+  'Tippst Du auf die Kamera, erkennt Dein Gerät Deinen Gesichtsausdruck. Der Kater bekommt nur diesen Ausdruck in ein paar Wörtern, etwa „ein Lächeln“, kein Bild, und rät daraus, wie Du wirkst. Das Gespräch verschwindet 12 Stunden nach Deiner letzten Nachricht.';
+
 /**
  * Eingabezeile an den Kater wie im Chat, darunter die Frage „Was passiert mit meiner Nachricht?“, solange heute noch
  * nichts geschrieben ist. Für den Helfer in „Meine Struktur“ und das Gespräch auf der Kater-Seite.
  */
-export function KaterComposer({ modus, style }: { modus: KaterModus; style?: StyleProp<ViewStyle> }) {
+export function KaterComposer({
+  modus,
+  style,
+  onCamera,
+  cameraOn,
+}: {
+  modus: KaterModus;
+  style?: StyleProp<ViewStyle>;
+  /** „Gesicht zeigen“: Kamera vor „Senden“ wie im Chat (Maria Arkadieff, 2026-12-22), nur mit Einwilligung */
+  onCamera?: () => void;
+  /** Die Kamera läuft gerade */
+  cameraOn?: boolean;
+}) {
   const { lines, waiting } = useKaterChat(modus);
   const [draft, setDraft] = useState('');
   const [focused, setFocused] = useState(false);
@@ -95,6 +112,15 @@ export function KaterComposer({ modus, style }: { modus: KaterModus; style?: Sty
           numberOfLines={1}
           accessibilityLabel={t('Nachricht an den Kater schreiben')}
         />
+        {onCamera ? (
+          <IconButton
+            icon="camera"
+            accessibilityLabel={t('Dem Kater Dein Gesicht zeigen')}
+            onPress={waiting || cameraOn ? noop : onCamera}
+            iconSize={size.icon}
+            style={styles.camera}
+          />
+        ) : null}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t('Senden')}
@@ -107,7 +133,7 @@ export function KaterComposer({ modus, style }: { modus: KaterModus; style?: Sty
       </ComposerFrame>
       {!lines.length ? (
         <View style={styles.hint}>
-          <QuestionHint question="Was passiert mit meiner Nachricht?" answer={HINT[modus]} />
+          <QuestionHint question="Was passiert mit meiner Nachricht?" answer={onCamera ? `${t(HINT[modus])} ${t(FACE_HINT)}` : HINT[modus]} />
         </View>
       ) : null}
     </View>
@@ -131,4 +157,6 @@ const styles = themed(() => StyleSheet.create({
   sendOff: { opacity: 0.35 },
   sendOffMono: { backgroundColor: 'transparent', borderWidth: stroke.primary, borderColor: color.text.primary },
   pressed: { opacity: 0.7 },
+  // Wie die Kamera im Chat (ChatThreadView)
+  camera: { alignSelf: 'flex-end' },
 }));

@@ -130,13 +130,14 @@ export const legalDocs: Record<LegalDocId, LegalDoc> = {
           'Rechtsgrundlage ist die Erfüllung des Nutzungsvertrags (Art. 6 Abs. 1 lit. b DSGVO). Schreibst Du dem Kater etwas über Deine Gesundheit, tust Du das freiwillig und ausdrücklich, indem Du es sendest (Art. 9 Abs. 2 lit. a DSGVO).',
         ],
       },
-      // Stimmungsknopf „Schau mich an“ (Maria Arkadieff, 2026-12-22): public/gesicht/, src/data/faceExpression.ts
+      // „Gesicht zeigen“ (Maria Arkadieff, 2026-12-22): public/gesicht/, src/data/faceExpression.ts, Function kater
       {
-        heading: 'Der Kater schaut Dich an',
+        heading: 'Gesicht zeigen',
         paragraphs: [
-          'Tippst Du bei „Moin! Wie geht’s?“ auf „Schau mich an“, schaltet die App für etwa zwei Sekunden die Frontkamera ein. Dein Gerät erkennt daraus, was Dein Gesicht sichtbar macht, zum Beispiel ob Du lächelst, die Augen schließt oder die Stirn hebst. Dafür nutzt es MediaPipe, eine Software von Google, die wir von unserem eigenen Server laden. Die Erkennung läuft vollständig auf Deinem Gerät.',
-          'Kein Bild und kein Video verlässt Dein Gerät. Wir speichern weder Bilder noch Messwerte noch den erkannten Ausdruck. Die Daten dienen nicht dazu, Dich zu erkennen, und der Kater rät kein Gefühl: Er sagt nur, was Dein Gesicht macht. Dein Gerät merkt sich lediglich, dass Du die Funktion schon einmal benutzt hast, damit die Erklärung nicht jedes Mal erscheint.',
-          'Die Funktion ist freiwillig. Rechtsgrundlage ist Deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO), die Du gibst, indem Du auf „Schau mich an“ tippst und die Kamera erlaubst. Du kannst die Kamera jederzeit in den Einstellungen Deines Handys oder Browsers sperren und die Funktion unter „Dein Konto › Funktionen“ ausschalten.',
+          'Hast Du „Gesicht zeigen“ eingeschaltet und tippst im Gespräch mit dem Kater auf die Kamera, schaltet die App für etwa zwei Sekunden die Frontkamera ein. Dein Gerät erkennt daraus, was Dein Gesicht sichtbar macht, zum Beispiel ein Lächeln, geschlossene Augen oder eine gerunzelte Stirn. Dafür nutzt es MediaPipe, eine Software von Google, die wir von unserem eigenen Server laden. Die Erkennung läuft vollständig auf Deinem Gerät. Kein Bild und kein Video verlässt es.',
+          'Nur der erkannte Ausdruck geht als kurze Beschreibung, etwa „ein Lächeln“, an den KI-Kater, Claude von Anthropic. Der Kater rät daraus, wie Du auf ihn wirkst, und fragt Dich, ob er richtig liegt. Das ist eine Emotionserkennung im Sinne der KI-Verordnung, darauf weisen wir Dich hiermit hin (Art. 50 Abs. 3). Sie dient dem Gespräch, nicht dazu, Dich zu erkennen oder zu bewerten.',
+          'Wir speichern weder Bilder noch Messwerte noch den Ausdruck. Das Gespräch liegt nur im Speicher der App und verschwindet 12 Stunden nach Deiner letzten Nachricht. Anthropic löscht Anfragen in der Regel nach 30 Tagen und nutzt sie nicht zum Trainieren. Dein Gerät merkt sich lediglich, dass Du die Funktion schon einmal benutzt hast.',
+          'Die Funktion ist aus, bis Du sie einschaltest. Rechtsgrundlage ist Deine ausdrückliche Einwilligung (Art. 6 Abs. 1 lit. a und Art. 9 Abs. 2 lit. a DSGVO), die Du mit dem Schalter „Gesicht zeigen“ unter „Dein Konto › Funktionen“ oder im Onboarding gibst. Dort kannst Du sie jederzeit widerrufen. Die Kamera kannst Du außerdem in den Einstellungen Deines Handys oder Browsers sperren.',
         ],
       },
       {
@@ -188,7 +189,7 @@ export const legalDocs: Record<LegalDocId, LegalDoc> = {
           'Supabase Pte. Ltd. hostet Datenbank, Anmeldung und Fotos. Die Server stehen in der EU (Paris, Frankreich). Für mögliche Zugriffe aus den USA gelten EU-Standardvertragsklauseln.',
           'Brevo (Sendinblue SAS, Paris, Frankreich) versendet die E-Mails mit Anmeldecodes. Brevo erhält dafür Deine E-Mail-Adresse und den Code.',
           'Vercel Inc. (USA) liefert die Download-Seite und die Web-App aus und verarbeitet dafür Deine IP-Adresse. Grundlage sind das EU-US Data Privacy Framework und EU-Standardvertragsklauseln.',
-          'Anthropic PBC (USA) betreibt das Sprachmodell hinter dem KI-Kater und erhält, was Du ihm schreibst, und die Aufgaben und Termine, die er dafür braucht. Grundlage sind EU-Standardvertragsklauseln.',
+          'Anthropic PBC (USA) betreibt das Sprachmodell hinter dem KI-Kater und erhält, was Du ihm schreibst, die Aufgaben und Termine, die er dafür braucht, und bei „Gesicht zeigen“ den erkannten Gesichtsausdruck. Grundlage sind EU-Standardvertragsklauseln.',
           'Mit diesen Diensten besteht ein Vertrag zur Auftragsverarbeitung nach Art. 28 DSGVO.',
         ],
       },
@@ -244,7 +245,7 @@ export const legalDocs: Record<LegalDocId, LegalDoc> = {
         paragraphs: [
           'Es gelten die Community-Regeln. Du stellst nur Challenges, Fotos und Kommentare ein, die Du einstellen darfst. Verboten sind rechtswidrige, beleidigende, diskriminierende oder gefährliche Inhalte, Spam und Fotos von Menschen ohne deren explizites Einverständnis. Werbung ist nur im Schaufenster und in seinen Posts erlaubt.',
           'Challenges beschreiben kleine, sichere Hilfen in der Nachbarschaft. Aufgaben, die eine Erlaubnis, eine Ausbildung oder besondere Gefahr voraussetzen (zum Beispiel Arbeiten an Strom, Gas oder auf Dächern), gehören nicht in die App.',
-          '„Schau mich an“ ist für Dein eigenes Gesicht gedacht. Richte die Kamera dabei nicht auf andere Menschen. Was der Kater dazu sagt, ist ein Spaß und keine Aussage über Deine Stimmung oder Gesundheit.',
+          '„Gesicht zeigen“ ist für Dein eigenes Gesicht gedacht. Richte die Kamera dabei nicht auf andere Menschen, und setze die Funktion nicht am Arbeitsplatz oder in Schule und Ausbildung ein, um andere einzuschätzen. Was der Kater dazu sagt, ist eine Vermutung im Gespräch und keine Aussage über Deine Gesundheit.',
           'Für das Anzeigen in der App räumst Du uns ein einfaches, kostenloses Recht an Deinen Inhalten ein. Für Inhalte eines öffentlichen Schaufensters gilt dieses Recht auch für die Seite unter kiezcoins.de und für Suchmaschinen. Es endet, wenn Du den Inhalt oder Dein Konto löschst.',
         ],
       },

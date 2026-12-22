@@ -20,6 +20,8 @@ export type KaterLine = { von: 'ich' | 'kater'; text: string };
  * nicht von selbst zu (`useQuietAfter` in calendar.tsx). `aktion`: Bewegung zur letzten Antwort (nur im Gespräch). */
 type State = {
   day: string;
+  /** Zeitpunkt der letzten Nachricht, für das Gespräch auf der Kater-Seite */
+  lastAt: number;
   lines: KaterLine[];
   waiting: boolean;
   unavailable: boolean;
@@ -39,19 +41,27 @@ export type KaterModus = 'helfer' | 'gespraech';
 
 type Answer = { antwort?: string; aktion?: string; geaendert?: boolean; grund?: string; error?: string };
 
+/** So lange bleibt das Gespräch auf der Kater-Seite nach der letzten Nachricht */
+const TALK_KEEP_MS = 12 * 60 * 60 * 1000;
+
 const AKTIONEN: readonly KaterAction[] = ['fegen', 'winken', 'brille', 'stampfen'];
 
 function createChat(modus: KaterModus) {
-  let state: State = { day: localDate(), lines: [], waiting: false, unavailable: false, focused: false, take: 0 };
+  let state: State = { day: localDate(), lastAt: 0, lines: [], waiting: false, unavailable: false, focused: false, take: 0 };
   const listeners = new Set<() => void>();
   const set = (next: Partial<State>) => {
     state = { ...state, ...next };
     listeners.forEach((l) => l());
   };
-  /** Neuer Tag, neuer Verlauf */
+  /**
+   * Helfer: neuer Tag, neuer Verlauf. Gespräch: Es verschwindet 12 Stunden nach der letzten Nachricht, mit ihm alles,
+   * was der Kater über das Gesicht erfahren hat (Maria Arkadieff, 2026-12-22: „die Unterhaltung wird nach 12h oder so
+   * automatisiert gelöscht“). Gespeichert wird der Verlauf ohnehin nur im Speicher der App.
+   */
   const current = (): State => {
     const today = localDate();
-    if (state.day !== today) state = { ...state, day: today, lines: [], aktion: undefined };
+    const stale = modus === 'gespraech' ? state.lines.length > 0 && Date.now() - state.lastAt > TALK_KEEP_MS : state.day !== today;
+    if (stale) state = { ...state, day: today, lines: [], aktion: undefined };
     return state;
   };
   const subscribe = (listener: () => void) => {
@@ -68,7 +78,7 @@ function createChat(modus: KaterModus) {
     const message = text.trim();
     if (!message || current().waiting) return;
     const lines: KaterLine[] = [...current().lines, { von: 'ich', text: message }];
-    set({ lines, waiting: true });
+    set({ lines, waiting: true, lastAt: Date.now() });
     let body: Answer | null = null;
     let offline = false;
     try {

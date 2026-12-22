@@ -1,7 +1,8 @@
 // Sprüche des Katers, gemeinsam mit der Website (/kater). Quelle: src/data/kater-sprueche.json.
 // Ein Eintrag oder beliebig viele; Text allein oder mit Aktion (fegen, winken, brille, stampfen).
 import raw from './kater-sprueche.json';
-import type { FaceExpression } from './faceExpression';
+import { FACE_GUESS, type FaceExpression } from './faceExpression';
+import { t } from './texts';
 
 export type KaterAction = 'fegen' | 'winken' | 'brille' | 'stampfen';
 export type KaterSaying = { text: string; aktion?: KaterAction };
@@ -21,12 +22,10 @@ export function katerSaying(list: SayingList): KaterSaying | null {
 }
 
 /**
- * Satz des Katers zum Stimmungsknopf „Schau mich an“ (Maria Arkadieff, 2026-12-22): aus den Listen „gesicht-…“ der
- * Spruchdatei, je sichtbarer Ausdruck. Feste Sätze statt KI, damit der Kater nie ein Gefühl rät.
+ * Frage des Katers nach „Gesicht zeigen“ ohne Modell (Hallo im Onboarding), in Marias Wortlaut vom 2026-12-22:
+ * „Du wirkst auf mich ein wenig … . Liege ich richtig oder falsch?“ Im Gespräch formuliert das Modell sie selbst.
  */
-export function faceSaying(expression: FaceExpression): string {
-  const entries = (raw as unknown as Record<string, (string | KaterSaying)[] | undefined>)[`gesicht-${expression}`] ?? [];
-  const texts = entries.map((e) => (typeof e === 'string' ? e : e.text)).filter(Boolean);
-  if (!texts.length) return expression === 'niemand' ? 'Ich sehe niemanden.' : 'Hab Dich gesehen.';
-  return texts[Math.floor(Math.random() * texts.length)];
+export function faceGuessLine(expression: FaceExpression): string {
+  if (expression === 'niemand') return t('Ich sehe niemanden. Bist Du noch da?');
+  return t('Du wirkst auf mich ein wenig {wie}. Liege ich richtig oder falsch?', { wie: t(FACE_GUESS[expression]) });
 }

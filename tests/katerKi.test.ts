@@ -23,6 +23,7 @@ import {
   nowLine,
   parseHistory,
   toolResult,
+  GESICHT,
 } from '../supabase/functions/kater/regeln';
 
 test('Verlauf: endet bei der Person, gleiche Sprecher zusammen, Kater am Anfang fällt weg', () => {
@@ -113,8 +114,10 @@ test('Muster: beide Listen der Spruchdatei, Text allein oder mit Aktion, ohne Do
   assert.equal(musterAus(viele).length, MUSTER_MAX);
 });
 
-test('Gespräch: Kanon zuerst, Muster dahinter; ohne Muster nur der Kanon', () => {
-  assert.equal(gespraechSystem([]), KANON);
+test('Gespräch: Kanon zuerst, dann „Gesicht zeigen“, Muster dahinter', () => {
+  assert.equal(gespraechSystem([]), `${KANON}\n\n${GESICHT}`);
+  assert.match(GESICHT, /\[Kamera\]/);
+  assert.match(GESICHT, /Liege ich richtig oder falsch\?/);
   const s = gespraechSystem(['Love to get stuff done.']);
   assert.ok(s.startsWith(KANON));
   assert.ok(s.endsWith('- Love to get stuff done.'));

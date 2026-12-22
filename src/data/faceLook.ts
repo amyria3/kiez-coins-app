@@ -1,15 +1,16 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useState } from 'react';
 
 import { supabase } from '../lib/supabase';
 import { useFaceShown } from './features';
 import { useFeature } from './unlock';
 
 /**
- * Stimmungsknopf „Schau mich an“ (Maria Arkadieff, 2026-12-22): ob er erscheint und ob die Erklärung schon gelesen
- * werden konnte. Er erscheint, wenn die Funktion freigeschaltet ist (`gesicht`, public.features), die Person ihn nicht
- * unter Dein Konto › Funktionen ausgeschaltet hat und kein Notaus gesetzt ist (public.notaus, Zeile `gesicht`).
- * Der Notaus wirkt hier in der App, weil die Erkennung auf dem Gerät läuft und keine Anfrage an den Server stellt.
+ * „Gesicht zeigen“ (Maria Arkadieff, 2026-12-22): ob die Kamera in der Eingabe an den Kater erscheint und ob die
+ * Erklärung schon gelesen werden konnte. Sie erscheint, wenn die Funktion freigeschaltet ist (`gesicht`,
+ * public.features), die Person sie unter Dein Konto › Funktionen oder im Onboarding eingeschaltet hat (Einwilligung)
+ * und kein Notaus gesetzt ist (public.notaus, Zeile `gesicht`). Der Notaus wirkt hier in der App, weil die Erkennung
+ * auf dem Gerät läuft; den Ausdruck nimmt die Function `kater` wie jede Nachricht an, ihr Notaus ist `kater_ki`.
  */
 let notausCache: boolean | undefined;
 let notausRequest: Promise<boolean> | null = null;
@@ -36,7 +37,7 @@ export function useFaceLookAvailable(): boolean {
   return unlocked && shown && !off;
 }
 
-/** Die Erklärung „Was passiert mit dem Bild?“ steht unter dem Knopf, bis er einmal benutzt wurde (auf dem Gerät) */
+/** Die Erklärung „Was passiert mit meinem Gesicht?“ steht im Onboarding, bis die Kamera einmal lief (auf dem Gerät) */
 const USED_KEY = 'gesicht-benutzt';
 let usedCache: boolean | undefined;
 export function useFaceLookUsed(): [boolean | undefined, () => void] {
@@ -54,22 +55,3 @@ export function useFaceLookUsed(): [boolean | undefined, () => void] {
   };
   return [used, markUsed];
 }
-
-/**
- * Läuft gerade die Kamera? Solange bleibt die Stufe „Kater“ über dem Tag offen (`useQuietAfter` in calendar.tsx),
- * danach beginnt ihre Ruhezeit neu, damit der Satz des Katers zu lesen ist.
- */
-let looking = false;
-const lookListeners = new Set<() => void>();
-export function setFaceLooking(on: boolean) {
-  if (looking === on) return;
-  looking = on;
-  lookListeners.forEach((l) => l());
-}
-const subscribeLooking = (l: () => void) => {
-  lookListeners.add(l);
-  return () => {
-    lookListeners.delete(l);
-  };
-};
-export const useFaceLooking = () => useSyncExternalStore(subscribeLooking, () => looking, () => looking);
