@@ -24,6 +24,16 @@ import { Drifting } from './stack';
 import { styles } from './styles';
 import { dragPan } from '../../lib/dragPan';
 
+/**
+ * „Neu anfangen“ nur, wenn der Monat schlecht lief (Maria, 2026-12-22: „Nur zeigen, wenn weniger als 80% Erfolgsrate“).
+ * Erfolgsrate: geschaffte Tage voll, teilweise geschaffte halb, geteilt durch alle Tage mit Aufgaben im Monat.
+ */
+const RESTART_BELOW = 0.8;
+function successRate({ done, partial, missed }: { done: number; partial: number; missed: number }) {
+  const all = done + partial + missed;
+  return all ? (done + partial / 2) / all : 1;
+}
+
 /** Bilanz unter dem Monat: zu, bis man sie aufklappt; bleibt offen, solange die App läuft (Maria, 2026-12-22) */
 let summaryOpen = false;
 
@@ -197,7 +207,7 @@ export function RoutineCalendar({
         hitSlop={8}
         style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [styles.calEndedRow, hovered && styles.calEndedHover, pressed && styles.pressed]}
       >
-        <BinGlyph ink={color.text.secondary} />
+        <BinGlyph ink={color.text.primary} />
         <Text style={styles.calEnded}>
           {[
             givenUpCount || cancelledCount ? t('{givenUp} aufgegeben · {cancelled} abgebrochen', { givenUp: givenUpCount, cancelled: cancelledCount }) : '',
@@ -244,8 +254,9 @@ export function RoutineCalendar({
           hitSlop={8}
           style={({ pressed }: { pressed: boolean }) => [styles.calSummaryToggle, pressed && styles.pressed]}
         >
-          <Text style={styles.groupCount}>{t('Bilanz')}</Text>
-          <Chevron open={summary} size={18} ink={color.icon.trail ?? color.text.secondary} />
+          <Text style={styles.calSummaryLabel}>{t('Bilanz')}</Text>
+          {/* Offen ein X zum Schließen statt des Pfeils nach oben (Maria, 2026-12-22, Pin auf dem Pfeil: „X“) */}
+          {summary ? <Icon name="close" size={18} color={color.text.primary} /> : <Chevron open={false} size={18} ink={color.text.primary} />}
         </Pressable>
       </View>
       ) : null}
@@ -259,7 +270,7 @@ export function RoutineCalendar({
           {/* Neu anfangen: ein schräger Knopf wie „Nach Typ sortieren“, der schwebt (Daria, 2026-11-30: „einer dieser
               runden schrägen, die rumschweben, auf Mobil weiter außerhalb des Bildschirms“): am Handy ragt sein rundes
               Ende über den rechten Rand. */}
-          {monthMode ? (
+          {monthMode && successRate(counts) < RESTART_BELOW ? (
             <Drifting angles={['4deg', '4deg']} reach={wide ? 1 : 2} phase={2} style={[styles.restart, { marginRight: wide ? -space[8] : -(gutter + space[12]) }]}>
             <HandButton label={t('Neu anfangen')} onPress={() => router.push('/routine/neustart')} tone={color.text.primary} glyph={(ink) => <RestartGlyph ink={ink} />} />
           </Drifting>
@@ -605,26 +616,26 @@ export function DayArc({ size, share, line = ARC_LINE }: { size: number; share: 
  * ausgefallen (Daria, 2026-11-30).
  */
 export function DayCount({ done, partial = 0, missed, style, small = false }: { done: number; partial?: number; missed: number; style?: object; small?: boolean }) {
-  // `small`: unter dem Monat in der Größe der Legende, nicht in der des Kopfs (aufgeklappte Bilanz, 2026-12-22)
-  if (!appLook.isKlartext) return <CountLine parts={[`${done} ${t('geschafft')}`, `${partial} ${t('teilweise')}`, `${missed} ${t('ausgefallen')}`]} textStyle={small ? styles.legendText : undefined} />;
+  // `small`: aufgeklappte Bilanz, kleiner als der Kopf, in Tinte und leichtem Schnitt (2026-12-22)
+  if (!appLook.isKlartext) return <CountLine parts={[`${done} ${t('geschafft')}`, `${partial} ${t('teilweise')}`, `${missed} ${t('ausgefallen')}`]} textStyle={small ? styles.calSummaryText : undefined} />;
   return (
     <WrapOrStack style={[styles.legend, style]} line={LEGEND_ROW}>
       <View style={styles.legendItem}>
         <View style={[styles.legendDay, styles.calDayDone]} />
-        <Text style={styles.legendText}>{`${done} ${t('geschafft')}`}</Text>
+        <Text style={small ? styles.calSummaryText : styles.legendText}>{`${done} ${t('geschafft')}`}</Text>
       </View>
       <View style={styles.legendItem}>
         <View style={styles.legendDay}>
           <DayArc size={LEGEND_DAY} share={0.5} line={2} />
         </View>
-        <Text style={styles.legendText}>{`${partial} ${t('teilweise')}`}</Text>
+        <Text style={small ? styles.calSummaryText : styles.legendText}>{`${partial} ${t('teilweise')}`}</Text>
       </View>
       <View style={styles.legendItem}>
         <View style={[styles.legendDay, styles.calDayMissed, styles.calDayClip]}>
           {/* Im kleinen Kreis enger, damit es als Schraffur lesbar bleibt (drei Linien statt einer) */}
           <Hatch id="legend" size={LEGEND_DAY} step={3} line={1} />
         </View>
-        <Text style={styles.legendText}>{`${missed} ${t('ausgefallen')}`}</Text>
+        <Text style={small ? styles.calSummaryText : styles.legendText}>{`${missed} ${t('ausgefallen')}`}</Text>
       </View>
     </WrapOrStack>
   );
