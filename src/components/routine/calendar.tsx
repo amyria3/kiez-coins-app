@@ -15,6 +15,7 @@ import { appLook } from '../../theme/look';
 import { Text } from '../T';
 import { KaterCheckIn } from './checkIn';
 import { useFaceLooking } from '../../data/faceLook';
+import { Icon } from '../icons/Icon';
 import { HandButton } from './cards';
 import { ComposeSlide } from './composeAside';
 import { LEGEND_DAY } from './constants';
@@ -184,6 +185,30 @@ export function RoutineCalendar({
   // Die Woche, die schon zu sehen war, bleibt stehen; die anderen Zeilen fallen heraus bzw. klappen ein
   const rowKey = (r: (Date | null)[]) => localDate(weekStart(r.find(Boolean) as Date));
 
+  // Papierkorb-Zeile: ohne Kopf wie bisher unter dem Tag, mit Kopf Teil der Bilanz
+  const ended =
+    (head ? summary : dayBar || monthMode) && (givenUpCount || cancelledCount || calledOffCount) ? (
+      // Ein Tipp öffnet den Papierkorb (erst „Eimer“, Daria 2026-11-30: „Papierkorb“) mit den beendeten Karten (Daria, 2026-11-30: „Wo sind die aufgegebenen Karten, wie
+      // wäre es mit nem kleinen Button mit nem Eimer“): Die Zahlen sind der Knopf, der Papierkorb davor zeigt, wohin er führt.
+      <Pressable
+        onPress={() => router.push('/routine/papierkorb')}
+        accessibilityRole="button"
+        accessibilityHint={t('Öffnet den Papierkorb, dort holst Du Karten zurück')}
+        hitSlop={8}
+        style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [styles.calEndedRow, hovered && styles.calEndedHover, pressed && styles.pressed]}
+      >
+        <BinGlyph ink={color.text.secondary} />
+        <Text style={styles.calEnded}>
+          {[
+            givenUpCount || cancelledCount ? t('{givenUp} aufgegeben · {cancelled} abgebrochen', { givenUp: givenUpCount, cancelled: cancelledCount }) : '',
+            calledOffCount ? t('{n} abgesagt', { n: calledOffCount }) : '',
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+        </Text>
+      </Pressable>
+    ) : null;
+
   return (
     <View style={styles.cal}>
       {head ? (
@@ -201,9 +226,11 @@ export function RoutineCalendar({
             hitSlop={8}
             style={styles.calHeadMonth}
           >
+            {/* Pfeil wie bei „Auffächern“ statt Dreieck aus der Schrift (Maria, 2026-12-22: „brauchen dafür ein adäquates Icon“) */}
             <Text noTranslate style={styles.groupTitle}>
-              {`${month} ${open ? '▴' : '▾'}`}
+              {month}
             </Text>
+            <Chevron open={open} size={20} ink={color.text.primary} />
           </Pressable>
         )}
         {/* Bilanz zum Aufklappen (Maria, 2026-12-22: „Das hier möchte ich aufklappen wenn ich das will, sonst ist das
@@ -217,9 +244,27 @@ export function RoutineCalendar({
           hitSlop={8}
           style={({ pressed }: { pressed: boolean }) => [styles.calSummaryToggle, pressed && styles.pressed]}
         >
-          <Text style={styles.groupCount}>{`${t('Bilanz')} ${summary ? '▴' : '▾'}`}</Text>
+          <Text style={styles.groupCount}>{t('Bilanz')}</Text>
+          <Chevron open={summary} size={18} ink={color.icon.trail ?? color.text.secondary} />
         </Pressable>
       </View>
+      ) : null}
+      {/* Bilanz aufgeklappt dort, wo man getippt hat (Maria, 2026-12-22: „Bilanz bitte nach dem aufklappen dort platzieren
+          wo man geklickt hat“): rechtsbündig direkt unter „Bilanz“, über dem Monat. Zählung, Papierkorb und „Neu anfangen“
+          gehen als ein Block auf und zu. */}
+      {head && summary ? (
+        <View style={styles.calSummary}>
+          <DayCount {...counts} small style={styles.calSummaryLegend} />
+          {ended}
+          {/* Neu anfangen: ein schräger Knopf wie „Nach Typ sortieren“, der schwebt (Daria, 2026-11-30: „einer dieser
+              runden schrägen, die rumschweben, auf Mobil weiter außerhalb des Bildschirms“): am Handy ragt sein rundes
+              Ende über den rechten Rand. */}
+          {monthMode ? (
+            <Drifting angles={['4deg', '4deg']} reach={wide ? 1 : 2} phase={2} style={[styles.restart, { marginRight: wide ? -space[8] : -(gutter + space[12]) }]}>
+            <HandButton label={t('Neu anfangen')} onPress={() => router.push('/routine/neustart')} tone={color.text.primary} glyph={(ink) => <RestartGlyph ink={ink} />} />
+          </Drifting>
+          ) : null}
+        </View>
       ) : null}
       <Animated.View
         style={[styles.calGrid, slideStyle]}
@@ -282,40 +327,7 @@ export function RoutineCalendar({
           );
         })}
       </Animated.View>
-      {/* Aufgeklappte Bilanz: Zählung unter dem Monat, wo man die Tage liest (Klartext als Legende mit Kreisen). Im Kopf
-          steht nur der Knopf, damit Zählung, Papierkorb und „Neu anfangen“ als ein Block auf- und zugehen. */}
-      {head && summary ? <DayCount {...counts} small /> : null}
-      {/* Ohne Textzeile auch in der Woche ohne Zählung, aus demselben Grund */}
-      {(head ? summary : dayBar || monthMode) && (givenUpCount || cancelledCount || calledOffCount) ? (
-        // Ein Tipp öffnet den Papierkorb (erst „Eimer“, Daria 2026-11-30: „Papierkorb“) mit den beendeten Karten (Daria, 2026-11-30: „Wo sind die aufgegebenen Karten, wie
-        // wäre es mit nem kleinen Button mit nem Eimer“): Die Zahlen sind der Knopf, der Papierkorb davor zeigt, wohin er führt.
-        <Pressable
-          onPress={() => router.push('/routine/papierkorb')}
-          accessibilityRole="button"
-          accessibilityHint={t('Öffnet den Papierkorb, dort holst Du Karten zurück')}
-          hitSlop={8}
-          style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [styles.calEndedRow, hovered && styles.calEndedHover, pressed && styles.pressed]}
-        >
-          <BinGlyph ink={color.text.secondary} />
-          <Text style={styles.calEnded}>
-            {[
-              givenUpCount || cancelledCount ? t('{givenUp} aufgegeben · {cancelled} abgebrochen', { givenUp: givenUpCount, cancelled: cancelledCount }) : '',
-              calledOffCount ? t('{n} abgesagt', { n: calledOffCount }) : '',
-            ]
-              .filter(Boolean)
-              .join(' · ')}
-          </Text>
-        </Pressable>
-      ) : null}
-      {/* Neu anfangen unter dem Monat, wo man sieht, wie es lief. Ein schräger Knopf wie „Nach Typ sortieren“, der
-          schwebt (Daria, 2026-11-30: „einer dieser runden schrägen, die rumschweben, auf Mobil weiter außerhalb des
-          Bildschirms“): am Handy ragt sein rundes Ende über den rechten Rand, er kippt zur anderen Seite und schwirrt
-          versetzt, damit er neben dem Sortierknopf eigenständig wirkt. */}
-      {monthMode && head && summary ? (
-        <Drifting angles={['4deg', '4deg']} reach={wide ? 1 : 2} phase={2} style={[styles.restart, { marginRight: wide ? -space[8] : -(gutter + space[12]) }]}>
-          <HandButton label={t('Neu anfangen')} onPress={() => router.push('/routine/neustart')} tone={color.text.primary} glyph={(ink) => <RestartGlyph ink={ink} />} />
-        </Drifting>
-      ) : null}
+      {head ? null : ended}
       {dayBar ? <DayBar day={shownDay} today={today} days={days} list={list} events={events} saved={saved} /> : null}
     </View>
   );
@@ -615,6 +627,15 @@ export function DayCount({ done, partial = 0, missed, style, small = false }: { 
         <Text style={styles.legendText}>{`${missed} ${t('ausgefallen')}`}</Text>
       </View>
     </WrapOrStack>
+  );
+}
+
+/** Pfeil zum Auf- und Zuklappen, derselbe wie bei „Auffächern“ im Stapel: zu nach unten, offen nach oben */
+function Chevron({ open, size, ink }: { open: boolean; size: number; ink: string }) {
+  return (
+    <View style={open ? styles.chevronUp : styles.chevronDown}>
+      <Icon name="chevron-right" size={size} color={ink} />
+    </View>
   );
 }
 

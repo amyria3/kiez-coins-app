@@ -11,8 +11,13 @@ export const styles = themed(() => StyleSheet.create({
   calEndedRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', alignSelf: 'flex-end', gap: space[6], borderRadius: radius.sm, paddingHorizontal: space[4], marginRight: -space[4] },
   calEndedHover: { backgroundColor: color.bg.surface },
   // Kopf: Monat links, „Bilanz ▾“ rechts; beide eigene Knöpfe, damit ein Tipp nur das eine aufklappt
-  calHeadMonth: { flexShrink: 1 },
-  calSummaryToggle: { flexShrink: 0 },
+  calHeadMonth: { flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: space[6] },
+  calSummaryToggle: { flexShrink: 0, flexDirection: 'row', alignItems: 'center', gap: space[6] },
+  // Aufgeklappte Bilanz unter dem Knopf, rechtsbündig
+  calSummary: { alignItems: 'flex-end', gap: space[8], marginBottom: space[8] },
+  calSummaryLegend: { justifyContent: 'flex-end', marginTop: 0 },
+  chevronDown: { transform: [{ rotate: '90deg' }] },
+  chevronUp: { transform: [{ rotate: '-90deg' }] },
   dayBar: { ...text.bodySm, marginTop: space[4], color: color.text.secondary },
   group: { gap: space[12] },
   groupHead: {
