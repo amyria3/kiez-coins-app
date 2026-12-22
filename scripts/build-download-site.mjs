@@ -2118,7 +2118,8 @@ ${s.items
 // scripts/site/crossposting.mjs und scripts/site/themen/*.mjs. Aufbau und Optik wie /faq: Abschnitte mit Überschrift
 // links, Inhalt rechts. Dazu strukturierte Daten (schema.org SoftwareApplication mit Preis 0 und FAQPage), damit
 // Suchmaschinen und KI-Suchen Preis, Funktionen und Antworten wörtlich übernehmen können. `{name}` in Links zeigt auf
-// die Themenseite mit diesem Dateinamen in der Sprache der Seite.
+// die Themenseite mit diesem Dateinamen in der Sprache der Seite. In der Überschrift bricht „To-do“ nicht am Bindestrich
+// (Wortverbinder), sonst steht am Handy „To-“ allein am Zeilenende.
 const themen = {
   crossposting: await import('./site/crossposting.mjs'),
   ...Object.fromEntries(
@@ -2188,11 +2189,11 @@ ${themenSprachen.map((c, i) => `<link rel="alternate" hreflang="${c}" href="http
 </header>
 <main>
 <section class="faq" aria-labelledby="cp-titel">
-  <h1 id="cp-titel">${esc(th.titel[n])}.</h1>
+  <h1 id="cp-titel">${esc(th.titel[n]).replace(/To-do/g, 'To-\u2060do')}.</h1>
   <p class="cp-vorspann">${verlinkt(th.vorspann[n])}</p>
   <div class="top-links cp-wege">${
     appStoreAn() ? `<a class="top-link is-haupt" href="${esc(config.appStoreUrl)}">${t('Im App Store laden', 'Get it on the App Store')}</a>` : ''
-  }<a class="top-link${appStoreAn() ? '' : ' is-haupt'}" href="https://app.kiezcoins.de${L === 'de' ? '' : '?sprache=en'}">${t('Im Browser öffnen', 'Open in your browser')}</a></div>
+  }<a class="top-link" href="${pfad(L)}#android">${t('Für Android (APK)', 'For Android (APK)')}</a><a class="top-link${appStoreAn() ? '' : ' is-haupt'}" href="https://app.kiezcoins.de${L === 'de' ? '' : '?sprache=en'}">${t('Im Browser öffnen', 'Open in your browser')}</a></div>
   <p class="cp-stand">${t('Stand', 'As of')}: <time datetime="${th.stand}">${themaDatum(th.stand, L)}</time></p>
 ${th.abschnitte
   .map((s, i) => {
