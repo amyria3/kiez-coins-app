@@ -5,6 +5,8 @@
 export const stand = '2026-12-22';
 export const pfad = ['/de/to-do-liste-app', '/en/to-do-list-app'];
 export const kurz = ['To-do-Liste', 'To-do list'];
+// Bildschirm aus der App (Web-App mit Beispieldaten, 22.12.2026), Datei scripts/site/bildschirme/to-do-liste.webp
+export const bild = { datei: 'to-do-liste.webp', alt: ['Routine in KiezCoins: die Aufgabe „Steuererklärung abschicken“ als Karte für heute, darunter der Stapel „Erledigungen“', 'Routine in KiezCoins: the task “Steuererklärung abschicken” as today’s card, below it the stack “Erledigungen”'] };
 export const kategorie = 'ProductivityApplication';
 
 export const titel = ['Die To-do-Liste, die Dich nicht hängen lässt', 'The to-do list app that doesn’t let you down'];

@@ -6,6 +6,8 @@
 export const stand = '2026-12-22';
 export const pfad = ['/de/nachbarschafts-app', '/en/neighborhood-app'];
 export const kurz = ['Nachbarschafts-App', 'Neighborhood app'];
+// Bildschirm aus der App (Web-App mit Beispieldaten, 22.12.2026), Datei scripts/site/bildschirme/nachbarschaft.webp
+export const bild = { datei: 'nachbarschaft.webp', alt: ['Feed „Kiez“ in KiezCoins mit einem Post vom Müllsammeln auf dem Tempelhofer Feld', 'The “Kiez” feed in KiezCoins with a post about a litter pick on Tempelhofer Feld'] };
 export const kategorie = 'SocialNetworkingApplication';
 
 export const titel = ['Die Nachbarschafts-App für Deinen Kiez', 'The neighborhood app for where you live'];

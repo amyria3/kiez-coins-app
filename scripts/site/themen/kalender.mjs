@@ -6,6 +6,8 @@
 export const stand = '2026-12-22';
 export const pfad = ['/de/kalender-app', '/en/calendar-app'];
 export const kurz = ['Kalender', 'Calendar'];
+// Bildschirm aus der App (Web-App mit Beispieldaten, 22.12.2026), Datei scripts/site/bildschirme/kalender.webp
+export const bild = { datei: 'kalender.webp', alt: ['Monatsansicht Dezember in KiezCoins mit Punkten an Tagen mit Terminen', 'December month view in KiezCoins with dots on days with events'] };
 export const kategorie = 'ProductivityApplication';
 
 export const titel = ['Kalender und To-dos in einer App', 'Your calendar and to-dos in one app'];

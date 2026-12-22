@@ -2130,6 +2130,9 @@ const themenSprachen = ['de', 'en'];
 const themaDatum = (stand, L) =>
   new Date(`${stand}T12:00:00Z`).toLocaleDateString(L === 'de' ? 'de-DE' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Berlin' });
 const ohneHtml = (s) => s.replace(/<[^>]+>/g, '');
+// Name eines Abschnitts für die Zählung: deutsche Überschrift ohne Umlaute und Satzzeichen („So geht es“ → so-geht-es)
+const zaehlName = (h) =>
+  h.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
 const themaSeite = (key, L) => {
   const th = themen[key];
   const t = uebersetzer(L);
@@ -2189,16 +2192,21 @@ ${themenSprachen.map((c, i) => `<link rel="alternate" hreflang="${c}" href="http
 </header>
 <main>
 <section class="faq" aria-labelledby="cp-titel">
-  <h1 id="cp-titel">${esc(th.titel[n]).replace(/To-do/g, 'To-\u2060do')}.</h1>
-  <p class="cp-vorspann">${verlinkt(th.vorspann[n])}</p>
-  <div class="top-links cp-wege">${
-    appStoreAn() ? `<a class="top-link is-haupt" href="${esc(config.appStoreUrl)}">${t('Im App Store laden', 'Get it on the App Store')}</a>` : ''
-  }<a class="top-link" href="${pfad(L)}#android">${t('Für Android (APK)', 'For Android (APK)')}</a><a class="top-link${appStoreAn() ? '' : ' is-haupt'}" href="https://app.kiezcoins.de${L === 'de' ? '' : '?sprache=en'}">${t('Im Browser öffnen', 'Open in your browser')}</a></div>
-  <p class="cp-stand">${t('Stand', 'As of')}: <time datetime="${th.stand}">${themaDatum(th.stand, L)}</time></p>
+  <div class="cp-kopf">
+  <div class="cp-kopf-text">
+    <h1 id="cp-titel">${esc(th.titel[n]).replace(/To-do/g, 'To-\u2060do')}.</h1>
+    <p class="cp-vorspann">${verlinkt(th.vorspann[n])}</p>
+    <div class="top-links cp-wege">${
+    appStoreAn() ? `<a class="top-link is-haupt" href="${esc(config.appStoreUrl)}" data-klick="app-store">${t('Im App Store laden', 'Get it on the App Store')}</a>` : ''
+  }<a class="top-link" href="${pfad(L)}#android" data-klick="android">${t('Für Android (APK)', 'For Android (APK)')}</a><a class="top-link${appStoreAn() ? '' : ' is-haupt'}" href="https://app.kiezcoins.de${L === 'de' ? '' : '?sprache=en'}" data-klick="browser">${t('Im Browser öffnen', 'Open in your browser')}</a></div>
+    <p class="cp-stand">${t('Stand', 'As of')}: <time datetime="${th.stand}">${themaDatum(th.stand, L)}</time></p>
+  </div>
+  <figure class="cp-bild"><img src="/bildschirme/${th.bild.datei}?v=${version(readFileSync(join(siteDir, 'bildschirme', th.bild.datei)))}" alt="${esc(th.bild.alt[n])}" width="390" height="844" fetchpriority="high"></figure>
+  </div>
 ${th.abschnitte
   .map((s, i) => {
     const liste = s.nummeriert ? 'ol' : 'ul';
-    return `  <section class="faq-abschnitt" aria-labelledby="cp-${i}">
+    return `  <section class="faq-abschnitt" aria-labelledby="cp-${i}" data-zaehlen="${zaehlName(s.h[0])}">
     <h2 id="cp-${i}">${esc(s.h[n])}</h2>
     <${liste} class="cp-punkte">
 ${s.punkte.map((p) => `      <li>${verlinkt(p[n])}</li>`).join('\n')}
@@ -2206,19 +2214,19 @@ ${s.punkte.map((p) => `      <li>${verlinkt(p[n])}</li>`).join('\n')}
   </section>`;
   })
   .join('\n')}
-  <section class="faq-abschnitt" aria-labelledby="cp-fragen">
+  <section class="faq-abschnitt" aria-labelledby="cp-fragen" data-zaehlen="fragen">
     <h2 id="cp-fragen">${t('Fragen', 'Questions')}</h2>
     <div class="faq-liste">
 ${th.fragen.map((f) => `      <details class="faq-frage"><summary>${esc(f.q[n])}</summary><ul><li>${verlinkt(f.a[n])}</li></ul></details>`).join('\n')}
     </div>
   </section>
-  <nav class="faq-abschnitt cp-mehr" aria-labelledby="cp-mehr">
+  <nav class="faq-abschnitt cp-mehr" aria-labelledby="cp-mehr" data-zaehlen="auch-in-kiezcoins">
     <h2 id="cp-mehr">${t('Auch in KiezCoins', 'Also in KiezCoins')}</h2>
     <ul class="cp-punkte">
-${andere.map(([, o]) => `      <li><a href="${o.pfad[n]}">${esc(o.kurz[n])}</a></li>`).join('\n')}
+${andere.map(([k, o]) => `      <li><a href="${o.pfad[n]}" data-klick="mehr-${k}">${esc(o.kurz[n])}</a></li>`).join('\n')}
     </ul>
   </nav>
-  <footer>
+  <footer data-zaehlen="ende">
     <a href="${pfad(L)}">${t('Start', 'Home')}</a>
     <a href="/impressum">${t('Impressum', 'Legal notice')}</a>
     <a href="/datenschutz">${t('Datenschutz', 'Privacy')}</a>
@@ -2233,6 +2241,43 @@ ${andere.map(([, o]) => `      <li><a href="${o.pfad[n]}">${esc(o.kurz[n])}</a><
     var sprache = document.querySelector('.sprachwahl');
     document.addEventListener('click', function (e) { if (sprache.open && !sprache.contains(e.target)) sprache.open = false; });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && sprache.open) { sprache.open = false; sprache.querySelector('summary').focus(); } });
+  })();
+  (function () {
+    // Anonyme Zählung (Maria Arkadieff, 22.12.2026, Migration 20261222000700_seiten_zaehlung.sql): Aufruf, Abschnitte,
+    // die ins Bild kommen, und angetippte Knöpfe und Fragen. Nur Summen je Tag, kein Cookie, keine Kennung. Zählt nur
+    // auf kiezcoins.de, nicht in Vorschauen und Tests.
+    if (!/(^|\.)kiezcoins\.de$/.test(location.hostname)) return;
+    var api = ${JSON.stringify(config.supabaseUrl + '/rest/v1/rpc/seite_zaehlen')};
+    var kopf = { apikey: ${JSON.stringify(config.publishableKey)}, 'Content-Type': 'application/json' };
+    var seite = ${JSON.stringify(th.pfad[n])};
+    function zaehle(ziel) {
+      try { fetch(api, { method: 'POST', headers: kopf, body: JSON.stringify({ p_seite: seite, p_ziel: ziel }), keepalive: true }).catch(function () {}); } catch (e) {}
+    }
+    zaehle('aufruf');
+    if ('IntersectionObserver' in window) {
+      // Ein Abschnitt zählt, wenn sein Anfang im oberen Teil des Fensters steht; das Ende der Seite, sobald es sichtbar ist
+      var beobachter = function (rand) {
+        var io = new IntersectionObserver(function (eintraege) {
+          eintraege.forEach(function (e) {
+            if (!e.isIntersecting) return;
+            io.unobserve(e.target);
+            zaehle('abschnitt:' + e.target.getAttribute('data-zaehlen'));
+          });
+        }, { rootMargin: rand });
+        return io;
+      };
+      var oben = beobachter('0px 0px -35% 0px'), unten = beobachter('0px');
+      document.querySelectorAll('[data-zaehlen]').forEach(function (el) { (el.tagName === 'FOOTER' ? unten : oben).observe(el); });
+    }
+    document.addEventListener('click', function (e) {
+      var a = e.target.closest && e.target.closest('[data-klick]');
+      if (a) zaehle('klick:' + a.getAttribute('data-klick'));
+    });
+    document.querySelectorAll('.faq-frage').forEach(function (d, i) {
+      d.addEventListener('toggle', function () {
+        if (d.open && !d.getAttribute('data-gezaehlt')) { d.setAttribute('data-gezaehlt', '1'); zaehle('klick:frage-' + (i + 1)); }
+      });
+    });
   })();
 </script>
 </body>
@@ -2446,6 +2491,9 @@ rmSync(join(out, 'blumen'), { recursive: true, force: true });
 mkdirSync(join(out, 'blumen'), { recursive: true });
 for (const t of blumen.teile) copyFileSync(join(blumenDir, t.datei), join(out, 'blumen', t.datei));
 for (const f of ['kater.png', 'kopf.png']) copyFileSync(join(siteDir, 'kater', f), join(out, 'kater', f));
+// Bildschirme aus der App für die Themenseiten
+mkdirSync(join(out, 'bildschirme'), { recursive: true });
+for (const th of Object.values(themen)) copyFileSync(join(siteDir, 'bildschirme', th.bild.datei), join(out, 'bildschirme', th.bild.datei));
 mkdirSync(join(out, 'leute'), { recursive: true });
 for (const f of readdirSync(join(siteDir, 'leute'))) copyFileSync(join(siteDir, 'leute', f), join(out, 'leute', f));
 mkdirSync(join(out, 'fonts'), { recursive: true });

@@ -1061,7 +1061,7 @@ footer a { color: var(--muted); }
    steht der Abschnitt links und bleibt beim Scrollen stehen, rechts die Fragen; am Handy untereinander. Jede Frage ist
    eine Zeile zwischen Haarlinien wie der Fuß, aufgeklappt darunter die Antwort in Grau. Der Pfeil ist der der Sprachwahl. */
 .faq { padding-top: 32px; }
-.faq > h1, .faq > h2 { font: 500 clamp(34px, 5vw, 56px)/1.05 var(--display); letter-spacing: -.025em; margin: 0 0 12px; max-width: 18ch; text-wrap: balance; }
+.faq > h1, .faq > h2, .cp-kopf-text > h1 { font: 500 clamp(34px, 5vw, 56px)/1.05 var(--display); letter-spacing: -.025em; margin: 0 0 12px; max-width: 18ch; text-wrap: balance; }
 .faq > p { color: var(--muted); margin: 0 0 56px; max-width: 46ch; }
 .faq > p a { color: var(--text); }
 .faq-abschnitt { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 40px; margin: 0 0 56px; }
@@ -1110,8 +1110,14 @@ footer a { color: var(--muted); }
 /* Seite /de/crossposting (Maria Arkadieff, 22.12.2026): Aufbau wie /faq. Der Vorspann ist die Antwort selbst und steht
    darum in Textfarbe, darunter klein das Datum. Rechts stehen die Punkte als Zeilen zwischen denselben Haarlinien wie die
    Fragen, in derselben Schrift, nur nicht fett; die Schritte tragen ihre Nummer in der Schrift des Fußes. */
-.faq > .cp-vorspann { color: var(--text); margin-bottom: 12px; max-width: 52ch; }
-.faq > .cp-stand { font: 400 12px/1.5 var(--mono); }
+.cp-kopf-text > p { color: var(--muted); margin: 0; max-width: 46ch; }
+.cp-kopf-text > .cp-vorspann { color: var(--text); margin-bottom: 12px; max-width: 52ch; }
+.cp-kopf-text > .cp-vorspann a { color: var(--text); }
+.cp-kopf-text > .cp-stand { font: 400 12px/1.5 var(--mono); }
+/* Themenseiten: Bildschirm aus der App rechts neben dem Kopf, am Handy darunter (Maria Arkadieff, 22.12.2026) */
+.cp-kopf { display: grid; grid-template-columns: minmax(0, 1fr) 280px; column-gap: 64px; align-items: start; margin: 0 0 56px; }
+.cp-bild { margin: 0; }
+.cp-bild img { display: block; width: 100%; height: auto; border-radius: 32px; border: 1px solid var(--line); }
 /* Themenseiten: App Store und Browser unter dem ersten Absatz, wie die Knöpfe im Kopf der Startseite (22.12.2026) */
 .cp-wege { flex-wrap: wrap; margin: 24px 0 20px; }
 .cp-punkte { list-style: none; margin: 0; padding: 0; border-bottom: 1px solid var(--line-grund); counter-reset: cp; }
@@ -1125,6 +1131,8 @@ ol.cp-punkte li::before { content: counter(cp); position: absolute; inset-inline
   .faq-abschnitt { grid-template-columns: minmax(0, 1fr); gap: 12px; margin-bottom: 48px; }
   .faq-abschnitt h3, .faq-abschnitt > h2 { position: static; padding-top: 0; }
   .faq > p { margin-bottom: 40px; }
+  .cp-kopf { grid-template-columns: minmax(0, 1fr); margin-bottom: 40px; }
+  .cp-bild { width: min(300px, 82%); margin-top: 32px; }
   .faq-suche { margin: -16px 0 40px; }
   #eigene-frage h3 { padding-top: 0; }
 }

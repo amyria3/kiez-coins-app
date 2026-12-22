@@ -5,6 +5,8 @@
 export const stand = '2026-12-22';
 export const pfad = ['/de/habit-tracker', '/en/habit-tracker'];
 export const kurz = ['Habit Tracker', 'Habit tracker'];
+// Bildschirm aus der App (Web-App mit Beispieldaten, 22.12.2026), Datei scripts/site/bildschirme/habit-tracker.webp
+export const bild = { datei: 'habit-tracker.webp', alt: ['Der Kater fragt „Moin! Wie geht’s?“, darunter die Gewohnheit „Pflanzen gießen“ an Di, Do und Sa', 'The cat asks “Moin! Wie geht’s?”, below it the habit “Pflanzen gießen” on Tue, Thu and Sat'] };
 export const kategorie = 'HealthApplication';
 
 export const titel = ['Habit Tracker mit Kater', 'A habit tracker with a cat'];

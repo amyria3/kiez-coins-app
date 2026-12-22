@@ -70,7 +70,7 @@ export const legalDocs: Record<LegalDocId, LegalDoc> = {
 
   datenschutz: {
     title: 'Datenschutz',
-    intro: 'Hier steht, welche Daten KiezCoins verarbeitet, wozu und wie lange. KiezCoins schaltet selbst keine Werbung und nutzt kein Tracking und keine Analyse-Werkzeuge.',
+    intro: 'Hier steht, welche Daten KiezCoins verarbeitet, wozu und wie lange. KiezCoins schaltet selbst keine Werbung und nutzt kein Tracking und keine fremden Analyse-Werkzeuge.',
     sections: [
       {
         heading: 'Verantwortlich ist die Anbieterin',
@@ -196,7 +196,10 @@ export const legalDocs: Record<LegalDocId, LegalDoc> = {
       {
         heading: 'Erheben von Nutzungsdaten',
         paragraphs: [
-          'Wir zählen anonym, wie oft einzelne Knöpfe gedrückt werden, zum Beispiel welcher Kamera-Knopf häufiger genutzt wird. Gespeichert werden nur Knopf, gewählter Look und Zeitpunkt, ohne Konto, ohne Gerät und ohne IP-Adresse. Daraus lässt sich niemand erkennen. Weitere Nutzungsdaten erheben wir nicht.',
+          'Wir zählen anonym, wie oft einzelne Knöpfe gedrückt werden, zum Beispiel welcher Kamera-Knopf häufiger genutzt wird. Gespeichert werden nur Knopf, gewählter Look und Zeitpunkt, ohne Konto, ohne Gerät und ohne IP-Adresse. Daraus lässt sich niemand erkennen.',
+          // Themenseiten auf kiezcoins.de (Maria Arkadieff, 2026-12-22), Migration 20261222000700_seiten_zaehlung.sql
+          'Auf den Themenseiten von kiezcoins.de, etwa kiezcoins.de/de/to-do-liste-app, zählen wir anonym, wie oft die Seite geöffnet wird, bis zu welchem Abschnitt gescrollt und welcher Knopf oder welche Frage angetippt wird. Gespeichert wird nur eine Summe je Tag, Seite und Abschnitt oder Knopf, ohne Cookie, ohne Kennung, ohne Uhrzeit und ohne IP-Adresse. Einzelne Besuche lassen sich daraus nicht zusammensetzen. So sehen wir, welche Texte verständlich sind.',
+          'Rechtsgrundlage ist unser berechtigtes Interesse, die Webseite und die App verständlich zu gestalten (Art. 6 Abs. 1 lit. f DSGVO). Weitere Nutzungsdaten erheben wir nicht.',
         ],
       },
       {

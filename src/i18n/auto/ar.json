@@ -2173,7 +2173,7 @@
   "Windows": "Windows",
   "Wir bereiten Deinen Post vor": "نقوم بإعداد منشورك",
   "Wir speichern den Text Deiner Nachrichten nicht. Für die Grenze von 30 Nachrichten am Tag speichern wir nur, wann Du geschrieben hast, und löschen das nach zwei Tagen. Anthropic löscht Nachrichten und Antworten in der Regel nach 30 Tagen und nutzt sie nicht zum Trainieren.": "لا نحفظ نص رسائلك. ومن أجل حد 30 رسالة في اليوم نحفظ فقط وقت كتابتك، ونحذفه بعد يومين. تحذف Anthropic الرسائل والردود عادةً بعد 30 يومًا ولا تستخدمها للتدريب.",
-  "Wir zählen anonym, wie oft einzelne Knöpfe gedrückt werden, zum Beispiel welcher Kamera-Knopf häufiger genutzt wird. Gespeichert werden nur Knopf, gewählter Look und Zeitpunkt, ohne Konto, ohne Gerät und ohne IP-Adresse. Daraus lässt sich niemand erkennen. Weitere Nutzungsdaten erheben wir nicht.": "نقوم بإحصاء عدد مرات الضغط على الأزرار الفردية بشكل مجهول، على سبيل المثال أي زر للكاميرا يتم استخدامه بشكل أكثر تكرارًا. ولا يتم تخزين سوى الزر والمظهر المختار والوقت، دون ربط ذلك بحساب أو جهاز أو عنوان IP. ولا يمكن التعرف على هوية أي شخص من خلال هذه البيانات. ولا نجمع أي بيانات استخدام أخرى.",
+  "Wir zählen anonym, wie oft einzelne Knöpfe gedrückt werden, zum Beispiel welcher Kamera-Knopf häufiger genutzt wird. Gespeichert werden nur Knopf, gewählter Look und Zeitpunkt, ohne Konto, ohne Gerät und ohne IP-Adresse. Daraus lässt sich niemand erkennen.": "نقوم بإحصاء عدد مرات الضغط على الأزرار الفردية بشكل مجهول، على سبيل المثال أي زر للكاميرا يتم استخدامه بشكل أكثر تكرارًا. ولا يتم تخزين سوى الزر والمظهر المختار والوقت، دون ربط ذلك بحساب أو جهاز أو عنوان IP. ولا يمكن التعرف على هوية أي شخص من خلال هذه البيانات.",
   "Wird gepostet …": "يتم النشر الآن …",
   "Wird gestartet …": "يتم التشغيل …",
   "Wird gestoppt …": "سيتم إيقافه …",
@@ -2502,5 +2502,7 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "\"{title}\" يختفي من نافذة العرض ومن أجهزة جميع من قاموا بحفظه.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "يختفي «{want}» من القائمة ويُعتبر ملغىً.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "يختفي «{want}» من القائمة. ويظل في التقويم مُعلَّمًا على أنه تم إنجازه.",
-  "• Liste": "• قائمة"
+  "• Liste": "• قائمة",
+  "Auf den Themenseiten von kiezcoins.de, etwa kiezcoins.de/de/to-do-liste-app, zählen wir anonym, wie oft die Seite geöffnet wird, bis zu welchem Abschnitt gescrollt und welcher Knopf oder welche Frage angetippt wird. Gespeichert wird nur eine Summe je Tag, Seite und Abschnitt oder Knopf, ohne Cookie, ohne Kennung, ohne Uhrzeit und ohne IP-Adresse. Einzelne Besuche lassen sich daraus nicht zusammensetzen. So sehen wir, welche Texte verständlich sind.": "في الصفحات المواضيعية على kiezcoins.de، مثل kiezcoins.de/en/to-do-list-app، نحصي بشكل مجهول عدد مرات فتح الصفحة، وإلى أي قسم يتم التمرير، وأي زر أو سؤال يتم النقر عليه. ولا نخزّن سوى مجموع لكل يوم وصفحة وقسم أو زر، دون ملفات تعريف الارتباط ودون معرّف ودون وقت ودون عنوان IP. ولا يمكن تجميع زيارات فردية من ذلك. هكذا نعرف أي النصوص مفهومة.",
+  "Rechtsgrundlage ist unser berechtigtes Interesse, die Webseite und die App verständlich zu gestalten (Art. 6 Abs. 1 lit. f DSGVO). Weitere Nutzungsdaten erheben wir nicht.": "الأساس القانوني هو مصلحتنا المشروعة في جعل الموقع والتطبيق مفهومين (المادة 6 الفقرة 1 البند و من اللائحة العامة لحماية البيانات). ولا نجمع أي بيانات استخدام أخرى."
 }

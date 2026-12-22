@@ -5,6 +5,8 @@
 export const stand = '2026-12-22';
 export const pfad = ['/de/digitale-visitenkarte', '/en/digital-business-card'];
 export const kurz = ['Digitale Visitenkarte', 'Digital business card'];
+// Bildschirm aus der App (Web-App mit Beispieldaten, 22.12.2026), Datei scripts/site/bildschirme/visitenkarte.webp
+export const bild = { datei: 'visitenkarte.webp', alt: ['Digitale Visitenkarte von Lina Hoffmann mit Mail, Telefon, Webseite und Instagram, darunter der Knopf „Digitale Visitenkarte teilen“', 'Lina Hoffmann’s digital business card with email, phone, website and Instagram, below it the button to share it'] };
 export const kategorie = 'BusinessApplication';
 
 export const titel = ['Digitale Visitenkarte, kostenlos', 'Free digital business card'];
