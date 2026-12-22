@@ -2386,5 +2386,12 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "\"{title}\" يختفي من نافذة العرض ومن أجهزة جميع من قاموا بحفظه.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "يختفي «{want}» من القائمة ويُعتبر ملغىً.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "يختفي «{want}» من القائمة. ويظل في التقويم مُعلَّمًا على أنه تم إنجازه.",
-  "• Liste": "• قائمة"
+  "• Liste": "• قائمة",
+  "Der Zugangs-Token aus dem Meta-Dashboard läuft nicht ab.": "رمز الوصول من لوحة Meta لا تنتهي صلاحيته.",
+  "2. Auf developers.facebook.com als Entwickler:in registrieren (Meta schickt dafür einen Code per SMS) und eine App anlegen mit dem Anwendungsfall „Messaging und Content auf Instagram verwalten“. Unter „API setup with Unified login“ ein Business-Portfolio anlegen oder verknüpfen.": "2. سجّل كمطوّر على developers.facebook.com (ترسل لك Meta رمزًا عبر SMS) وأنشئ تطبيقًا بحالة الاستخدام «إدارة الرسائل والمحتوى على Instagram». ضمن «API setup with Unified login» أنشئ محفظة أعمال أو اربطها.",
+  "3. In der App unter App-Rollen › Rollen Dein Instagram-Konto als Instagram-Tester eintragen und die Einladung annehmen: Instagram im Browser › Einstellungen › Apps und Websites › Tester-Einladungen.": "3. في التطبيق ضمن أدوار التطبيق › الأدوار أضف حسابك على Instagram كمختبِر Instagram واقبل الدعوة: Instagram في المتصفح › الإعدادات › التطبيقات والمواقع › دعوات المختبِرين.",
+  "4. Unter „API setup with Unified login“ eine Konfiguration aus der Vorlage erstellen, dann neben Deinem Konto „Token generieren“. Den Token und die Zahl unter Deinem Kontonamen (Instagram-Konto-ID) unten eintragen.": "4. ضمن «API setup with Unified login» أنشئ إعدادًا من القالب، ثم اضغط «إنشاء رمز» بجانب حسابك. أدخل أدناه الرمز والرقم الموجود تحت اسم حسابك (معرّف حساب Instagram).",
+  "Das Verbinden hat 4 Schritte und dauert etwa 15 Minuten. Du brauchst dafür Dein Instagram-Konto, Deine Handynummer und am besten einen Computer. Möchtest Du jetzt loslegen?": "يتكوّن الربط من 4 خطوات ويستغرق نحو 15 دقيقة. تحتاج إلى حسابك على Instagram ورقم هاتفك ويفضَّل جهاز كمبيوتر. هل تريد البدء الآن؟",
+  "Die lange Zahl unter Deinem Kontonamen im Meta-Dashboard. Nur nötig beim Token aus „API setup with Unified login“.": "الرقم الطويل تحت اسم حسابك في لوحة Meta. مطلوب فقط للرمز من «API setup with Unified login».",
+  "Anmeldung bei Instagram hat nicht geklappt. Prüfe den Zugangs-Token und, beim Token aus „Unified login“, die Instagram-Konto-ID.": "لم ينجح تسجيل الدخول إلى Instagram. تحقّق من رمز الوصول، ومن معرّف حساب Instagram إذا كان الرمز من «Unified login»."
 }

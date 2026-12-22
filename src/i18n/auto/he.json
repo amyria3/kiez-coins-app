@@ -2386,5 +2386,12 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "\"{title}\" נעלם מחלון הראווה ומכל מי ששמר אותו.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "\"{want}\" נעלם מהרשימה ונחשב כמבוטל.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "\"{want}\" נעלם מהרשימה. בלוח השנה הוא נשאר מסומן כ\"הושלם\".",
-  "• Liste": "• רשימה"
+  "• Liste": "• רשימה",
+  "Der Zugangs-Token aus dem Meta-Dashboard läuft nicht ab.": "אסימון הגישה מלוח הבקרה של Meta לא פג.",
+  "2. Auf developers.facebook.com als Entwickler:in registrieren (Meta schickt dafür einen Code per SMS) und eine App anlegen mit dem Anwendungsfall „Messaging und Content auf Instagram verwalten“. Unter „API setup with Unified login“ ein Business-Portfolio anlegen oder verknüpfen.": "2. להירשם כמפתח/ת ב-developers.facebook.com (Meta שולחת קוד ב-SMS) וליצור אפליקציה עם תרחיש השימוש „ניהול הודעות ותוכן ב-Instagram“. תחת „API setup with Unified login“ ליצור או לקשר תיק עסקי.",
+  "3. In der App unter App-Rollen › Rollen Dein Instagram-Konto als Instagram-Tester eintragen und die Einladung annehmen: Instagram im Browser › Einstellungen › Apps und Websites › Tester-Einladungen.": "3. באפליקציה תחת תפקידי אפליקציה › תפקידים להוסיף את חשבון ה-Instagram שלך כבודק/ת Instagram ולקבל את ההזמנה: Instagram בדפדפן › הגדרות › אפליקציות ואתרים › הזמנות לבודקים.",
+  "4. Unter „API setup with Unified login“ eine Konfiguration aus der Vorlage erstellen, dann neben Deinem Konto „Token generieren“. Den Token und die Zahl unter Deinem Kontonamen (Instagram-Konto-ID) unten eintragen.": "4. תחת „API setup with Unified login“ ליצור תצורה מהתבנית, ואז ללחוץ „יצירת אסימון“ ליד החשבון שלך. להזין למטה את האסימון ואת המספר שמתחת לשם החשבון (מזהה חשבון Instagram).",
+  "Das Verbinden hat 4 Schritte und dauert etwa 15 Minuten. Du brauchst dafür Dein Instagram-Konto, Deine Handynummer und am besten einen Computer. Möchtest Du jetzt loslegen?": "החיבור כולל 4 שלבים ולוקח כ-15 דקות. צריך את חשבון ה-Instagram שלך, מספר טלפון ועדיף מחשב. להתחיל עכשיו?",
+  "Die lange Zahl unter Deinem Kontonamen im Meta-Dashboard. Nur nötig beim Token aus „API setup with Unified login“.": "המספר הארוך שמתחת לשם החשבון שלך בלוח הבקרה של Meta. נחוץ רק לאסימון מ-„API setup with Unified login“.",
+  "Anmeldung bei Instagram hat nicht geklappt. Prüfe den Zugangs-Token und, beim Token aus „Unified login“, die Instagram-Konto-ID.": "ההתחברות ל-Instagram לא הצליחה. כדאי לבדוק את אסימון הגישה, ובאסימון מ-„Unified login“ גם את מזהה חשבון Instagram."
 }
