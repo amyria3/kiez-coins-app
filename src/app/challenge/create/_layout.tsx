@@ -6,6 +6,7 @@ import { findPlace, roundCoords, type Coords } from '../../../data/location';
 import { useStore } from '../../../data/store';
 import type { Challenge, ExtraPhoto, ImageSource, PhotoText, PlacedSticker } from '../../../data/types';
 import { parseStickers } from '../../../data/stickerPlacement';
+import { posterOf, withVideoParam } from '../../../data/video';
 import type { Participation, Riddle } from '../../../data/remote';
 import { LIVE_PLATFORMS, type LivePlatform } from '../../../data/crosspost';
 import { useSpaceOverride } from '../../../theme/signal';
@@ -112,7 +113,13 @@ function fromChallenge(c: Challenge): Draft {
   };
 }
 
-/** Kopie einer Challenge: ohne id und Pfade, damit die Fotos neu hochgeladen werden. */
+/** Foto und weitere Fotos aus den Parametern, mit den Videos an ihren Stellen */
+function slidesFromParams(photo: string | undefined, extraUris: string[], videoList: string | undefined) {
+  const [main, ...more] = withVideoParam<ImageSource | undefined>([photo ? { uri: photo } : undefined, ...extraUris.map((uri) => ({ uri }))], videoList);
+  return { ...(main ? { photo: main } : {}), extras: more.flatMap((p) => (p ? [{ photo: p }] : [])) };
+}
+
+/** Kopie einer Challenge: ohne id, Pfade und Videos, damit die Fotos neu hochgeladen werden. */
 function copyOf(c: Challenge): Draft {
   return {
     ...fromChallenge(c),
@@ -120,7 +127,8 @@ function copyOf(c: Challenge): Draft {
     imagePath: undefined,
     hadPhotoText: undefined,
     hadStickers: undefined,
-    extras: (c.extraImages ?? []).map((e) => ({ photo: e.photo })),
+    photo: c.image && posterOf(c.image),
+    extras: (c.extraImages ?? []).map((e) => ({ photo: posterOf(e.photo) })),
   };
 }
 
@@ -145,7 +153,8 @@ export function useSaveDraft() {
         bountyAmount: draft.type === 'photo' ? undefined : draft.bountyAmount,
         edensteine: draft.type === 'photo' ? undefined : draft.edensteine,
         participation: draft.type === 'photo' ? undefined : draft.participation,
-        photo: draft.imagePath ? undefined : draft.photo,
+        // Mit `imagePath` nicht neu hochgeladen, trägt aber ein Video am ersten Slide
+        photo: draft.photo,
         imagePath: draft.imagePath,
         coords: draft.coords,
         extras: draft.extras,
@@ -193,7 +202,7 @@ export default function CreateLayout() {
 }
 
 function CreateFlow() {
-  const { draftId, copyOf: copyId, title, text, photo, type, extras, privat: isPrivate, sehrprivat: veryPrivate, nurkiez: nearbyOnly, bildtext: imageText, sticker: stickerParam, seiten: pageList, schrift: sheetFont, ohne: without, raetsel: riddleParam } = useGlobalSearchParams<{
+  const { draftId, copyOf: copyId, title, text, photo, type, extras, privat: isPrivate, sehrprivat: veryPrivate, nurkiez: nearbyOnly, bildtext: imageText, sticker: stickerParam, seiten: pageList, schrift: sheetFont, ohne: without, raetsel: riddleParam, videos: videoList } = useGlobalSearchParams<{
     draftId?: string;
     copyOf?: string;
     /** Aus dem Erstellen-Blatt über dem Feed mitgebracht (components/compose) */
@@ -221,6 +230,8 @@ function CreateFlow() {
     ohne?: string;
     /** JSON: Rätsel ({ question, answers }) */
     raetsel?: string;
+    /** JSON-Liste: gewählte Videos je Slide (`videoParam`, Videos in Posts, 2026-12-22) */
+    videos?: string;
   }>();
   const { challenges, profile } = useStore();
   const draft = useState<Draft>(() => {
@@ -285,8 +296,7 @@ function CreateFlow() {
       localOnly: (nearbyOnly === '1' && isPrivate !== '1') || undefined,
       title: title ?? '',
       text: text ?? '',
-      ...(photo ? { photo: { uri: photo } } : {}),
-      extras: extraUris.map((uri) => ({ photo: { uri } })),
+      ...slidesFromParams(photo, extraUris, videoList),
       ...(photoText?.text ? { photoText } : {}),
       ...(stickers.length ? { stickers } : {}),
       ...(pages?.length ? { pages, type: 'photo' as const, sheetFont } : {}),

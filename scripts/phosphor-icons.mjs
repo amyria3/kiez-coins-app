@@ -18,8 +18,10 @@ const regular = [
   'sticker',
   // Glocke: Benachrichtigungen im Menü unter „App“ (Maria, 2026-12-21)
   'bell',
+  // Abspielen: Video in einem Slide (Maria Arkadieff, 2026-12-22)
+  'play',
 ];
-const fill = ['heart', 'bell'];
+const fill = ['heart', 'bell', 'play'];
 
 const path = (weight, name) => {
   const file = `node_modules/@phosphor-icons/core/assets/${weight}/${name}${weight === 'regular' ? '' : '-' + weight}.svg`;

@@ -46,7 +46,8 @@ export type IconName =
   | 'profile-circle'
   | 'pencil'
   | 'submit'
-  | 'sticker';
+  | 'sticker'
+  | 'play';
 
 type SvgFactory = (c: string) => string;
 
@@ -333,6 +334,14 @@ export const iconSvgs: Record<IconName, { width: number; height: number; svg: Sv
     height: 35,
     // Pfad aus phosphorSvgs.ts (Gewicht Regular) abgeschrieben: svgs.ts lädt auch der Webseiten-Build als einzelne Datei
     svg: (c) => `<svg width="35" height="35" viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg" fill="${c}"><path d="M168,32H88A56.06,56.06,0,0,0,32,88v80a56.06,56.06,0,0,0,56,56h48a8.07,8.07,0,0,0,2.53-.41c26.23-8.75,76.31-58.83,85.06-85.06A8.07,8.07,0,0,0,224,136V88A56.06,56.06,0,0,0,168,32ZM48,168V88A40,40,0,0,1,88,48h80a40,40,0,0,1,40,40v40H184a56.06,56.06,0,0,0-56,56v24H88A40,40,0,0,1,48,168Zm96,35.14V184a40,40,0,0,1,40-40h19.14C191,163.5,163.5,191,144,203.14Z"/></svg>`,
+  },
+  // Abspielen (Maria Arkadieff, 2026-12-22): Video in einem Slide. Darias Zeichnung fehlt noch, bis dahin wie beim
+  // Sticker das Phosphor-Icon, hier gefüllt wie Darias Icons (Icon-Regelwerk: Icons sind gefüllte Flächen).
+  play: {
+    width: 35,
+    height: 35,
+    // Pfad aus phosphorSvgs.ts (Gewicht Fill) abgeschrieben: svgs.ts lädt auch der Webseiten-Build als einzelne Datei
+    svg: (c) => `<svg width="35" height="35" viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg" fill="${c}"><path d="M240,128a15.74,15.74,0,0,1-7.6,13.51L88.32,229.65a16,16,0,0,1-16.2.3A15.86,15.86,0,0,1,64,216.13V39.87a15.86,15.86,0,0,1,8.12-13.82,16,16,0,0,1,16.2.3L232.4,114.49A15.74,15.74,0,0,1,240,128Z"/></svg>`,
   },
   pencil: {
     width: 35,

@@ -23,6 +23,7 @@ import { MAX_SHEETS, PAGES_PER_POST } from '../textParts';
 import { check, errorText, photoUrl, ShownError, toChallenge } from './mapping';
 import { bucketOf, isPrivateAudience, isPrivateChallenge, newPhotoPath, removePhotos, signChallengePhotos } from './photos';
 import { ChallengeRow } from './rows';
+import { videoRows } from './videos';
 
 // ---------------------------------------------------------------------------
 // Schreiben
@@ -264,6 +265,10 @@ async function uploadExtras(userId: string, extras: ExtraPhoto[] | undefined, is
   return Promise.all(extras.slice(0, 2).map((extra) => extra.path ?? uploadPhoto(userId, extra.photo, isPrivate)));
 }
 
+/** Slides eines Posts in ihrer Reihenfolge: erstes Foto, dann die weiteren (Stelle für `challenges.videos`) */
+const slidesOf = (photo: ImageSource | undefined, extras: ExtraPhoto[] | undefined) =>
+  photo || extras?.length ? [photo, ...(extras ?? []).slice(0, 2).map((e) => e.photo)] : undefined;
+
 /** Punkt und weitere Fotos, soweit vorhanden */
 const optionalFields = (coords?: { latitude: number; longitude: number }, extraPaths?: string[]) => ({
   ...coordFields(coords),
@@ -359,9 +364,13 @@ export async function createChallenge(userId: string, draft: NewChallenge): Prom
   // Fotos eines Rätsels nie im öffentlichen Speicher
   const isPrivate = isPrivateAudience(draft) || !!draft.riddle;
   // Hauptfoto und weitere Fotos gleichzeitig hochladen (2026-11-30)
-  const [imagePath, extraPaths] = draft.photo
-    ? await Promise.all([uploadPhoto(userId, draft.photo, isPrivate), uploadExtras(userId, draft.extras, isPrivate)])
-    : [null, undefined];
+  const [imagePath, extraPaths, videos] = draft.photo
+    ? await Promise.all([
+        uploadPhoto(userId, draft.photo, isPrivate),
+        uploadExtras(userId, draft.extras, isPrivate),
+        videoRows(slidesOf(draft.photo, draft.extras)),
+      ])
+    : [null, undefined, undefined];
   draft = { ...draft, riddle: await withRiddleImage(userId, draft.riddle) };
   const { data } = check(
       await supabase
@@ -377,6 +386,7 @@ export async function createChallenge(userId: string, draft: NewChallenge): Prom
           ...optionalFields(draft.coords, extraPaths),
           deadline: draft.deadline,
           image_path: imagePath,
+          ...(videos?.length ? { videos } : {}),
           ...pagesField(draft.pages, draft.sheetFont),
           ...seriesFields(draft.series),
           ...(draft.private ? { visibility: 'private' } : {}),
@@ -470,9 +480,10 @@ export type NewGroupTask = {
 /** Gruppenaufgabe oder Gruppenbild direkt veröffentlichen (ohne Entwurf). Ort nur in öffentlichen Gruppen. */
 export async function createGroupTask(userId: string, task: NewGroupTask): Promise<Challenge> {
   const isPhoto = task.type === 'photo';
-  const [imagePath, extraPaths] = await Promise.all([
+  const [imagePath, extraPaths, videos] = await Promise.all([
     task.photo ? uploadPhoto(userId, task.photo, true) : null,
     isPhoto ? uploadExtras(userId, task.extras, true) : undefined,
+    isPhoto ? videoRows(slidesOf(task.photo, task.extras)) : undefined,
   ]);
   task = { ...task, riddle: await withRiddleImage(userId, task.riddle) };
   const { data } = check(
@@ -491,6 +502,7 @@ export async function createGroupTask(userId: string, task: NewGroupTask): Promi
         ...(task.coords ? { lat: task.coords.latitude, lng: task.coords.longitude } : {}),
         deadline: task.deadline,
         image_path: imagePath,
+        ...(videos?.length ? { videos } : {}),
         ...(task.veryPrivate ? { very_private: true } : {}),
         ...(isPhoto ? pagesField(task.pages, task.sheetFont) : {}),
         ...(isPhoto ? seriesFields(task.series) : {}),
@@ -616,7 +628,10 @@ export type DraftInput = {
   /** Edensteine statt Euro, 1 bis 10 */
   edensteine?: number;
   coords?: { latitude: number; longitude: number };
-  /** Neues Foto vom Gerät. Ohne neues Foto bleibt `imagePath`. */
+  /**
+   * Neues Foto vom Gerät. Ohne neues Foto bleibt `imagePath`. Mit `imagePath` darf `photo` trotzdem mitkommen: Es wird
+   * dann nicht hochgeladen, trägt aber ein Video am ersten Slide.
+   */
   photo?: ImageSource;
   imagePath?: string;
   extras?: ExtraPhoto[];
@@ -646,9 +661,11 @@ export type DraftInput = {
 /** Entwurf anlegen (ohne id) oder aktualisieren. Lädt ein neues Foto hoch. Gibt den gespeicherten Entwurf zurück. */
 export async function saveDraft(userId: string, id: string | undefined, draft: DraftInput): Promise<Challenge> {
   const isPrivate = (id ? await isPrivateChallenge(id) : isPrivateAudience(draft)) || !!draft.veryPrivate || !!draft.riddle;
-  const [imagePath, extraPaths] = await Promise.all([
+  const [imagePath, extraPaths, videos] = await Promise.all([
     draft.imagePath ?? (draft.photo ? uploadPhoto(userId, draft.photo, isPrivate) : null),
     uploadExtras(userId, draft.extras, isPrivate),
+    // Auch mit `imagePath` kommt `photo` mit, damit ein Video am ersten Slide erhalten bleibt
+    draft.type === 'photo' ? videoRows(slidesOf(draft.photo, draft.extras) ?? []) : undefined,
   ]);
   draft = { ...draft, riddle: await withRiddleImage(userId, draft.riddle) };
   const fields = {
@@ -659,6 +676,8 @@ export async function saveDraft(userId: string, id: string | undefined, draft: D
     bounty_amount: draft.bountyAmount ?? null,
     edensteine: draft.edensteine ?? null,
     image_path: imagePath,
+    // Videos nur bei Bildern; ein leeres Feld löscht entfernte (Migration 20261222000500)
+    ...(videos ? { videos } : {}),
   };
   const isTask = draft.type !== 'photo';
   const write = async (withoutBounty: boolean) => {

@@ -9,6 +9,7 @@ import { VeryPrivateSwitch } from '../../../components/compose/VeryPrivateSwitch
 import { PHOTO_TAG } from '../../../components/WithMentions';
 import { TypeSwitch } from '../../../components/compose/TypeSwitch';
 import { RiddleFields, RiddleReward } from '../../../components/compose/RiddleFields';
+import { useVideoSlots } from '../../../components/compose/videoSlots';
 import { rewardDraftOf, rewardOf, riddleDraftOf, riddleInput, riddleProblem, type RiddleDraft } from '../../../data/riddle';
 import { PhotoTextOnPhoto } from '../../../components/PhotoText';
 import { useStickerTool } from '../../../components/sticker/useStickerTool';
@@ -140,6 +141,8 @@ function PostStep1() {
   const types = draft.private ? TYPES.filter((o) => o.key === 'photo') : TYPES;
 
   const isChallenge = draft.type !== 'photo';
+  // Bis zu zwei Videos als Slides (Maria Arkadieff, 2026-12-22)
+  const videoSlots = useVideoSlots(draft.photo, draft.extras.map((e) => e.photo));
   // Entwurf eines Posts nur mit Text: Blätter statt Foto (Daria, 07.11.2026)
   const isText = !isChallenge && !!draft.pages;
   const missingPhoto = isText ? !pagesText(draft.pages ?? []) : !draft.photo;
@@ -255,11 +258,13 @@ function PostStep1() {
         }
         // Nur Bild: eigene Sticker (Maria Arkadieff, 10.12.2026)
         onSticker={isChallenge ? undefined : stickerTool.onSticker}
+        video={!isChallenge && videoSlots.main}
       />
       {stickerTool.chooser}
       {draft.photo ? (
         <ExtraPhotos
           photos={draft.extras.map((e) => e.photo)}
+          video={!isChallenge && videoSlots.more}
           onAdd={(photo) => setDraft((d) => ({ ...d, extras: [...d.extras, { photo }].slice(0, 2) }))}
           onRemove={(index) => setDraft((d) => ({ ...d, extras: d.extras.filter((_, i) => i !== index) }))}
         />
