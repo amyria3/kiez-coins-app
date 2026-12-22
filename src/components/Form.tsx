@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { isTouchWeb } from '../lib/touchWeb';
 import { useKeyboardHeight } from './Keyboard';
-import { Alert, Animated, Platform, Pressable, StyleSheet, TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
+import { Alert, Animated, Linking, Platform, Pressable, StyleSheet, TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { Text } from './T';
 import * as Clipboard from 'expo-clipboard';
@@ -924,7 +924,10 @@ export function choosePhoto(
       source === 'camera'
         ? await ImagePicker.requestCameraPermissionsAsync()
         : await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!permission.granted) return;
+    if (!permission.granted) {
+      if (!permission.canAskAgain) deniedHint(source);
+      return;
+    }
     const options: ImagePicker.ImagePickerOptions = {
       mediaTypes: kind === 'video' ? ['videos'] : kind === 'any' ? ['images', 'videos'] : ['images'],
       quality: 0.8,
@@ -968,6 +971,24 @@ export function choosePhoto(
     ...(onRemove ? [{ text: 'Foto entfernen', style: 'destructive' as const, onPress: onRemove }] : []),
     { text: 'Abbrechen', style: 'cancel' as const },
   ]);
+}
+
+/**
+ * Erlaubnis einmal abgelehnt: Das System fragt nicht mehr, der Knopf täte sonst nichts. Hinweis mit dem Weg in die
+ * Einstellungen, wie bei „Gesicht zeigen“ (Generalprobe iOS, 2026-12-23).
+ */
+function deniedHint(source: 'camera' | 'library') {
+  if (Platform.OS === 'web') return;
+  Alert.alert(
+    source === 'camera' ? t('Kamera nicht erlaubt') : t('Fotos nicht erlaubt'),
+    source === 'camera'
+      ? t('Du kannst die Kamera in den Einstellungen Deines Handys für KiezCoins erlauben.')
+      : t('Du kannst den Zugriff auf Deine Fotos in den Einstellungen Deines Handys für KiezCoins erlauben.'),
+    [
+      { text: t('Abbrechen'), style: 'cancel' },
+      { text: t('Einstellungen öffnen'), onPress: () => void Linking.openSettings() },
+    ],
+  );
 }
 
 /** Gewähltes Video prüfen und mit Standbild zurückgeben. Zu lang, zu groß oder unlesbar: Hinweis und `undefined`. */
