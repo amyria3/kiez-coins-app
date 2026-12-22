@@ -39,10 +39,14 @@ export async function listFolder(client: AwsClient, config: R2Config, prefix: st
   }));
 }
 
-/** Größe einer Datei in Bytes, null wenn es sie nicht (mehr) gibt */
-export async function objectSize(client: AwsClient, config: R2Config, key: string): Promise<number | null> {
+/** Größe einer Datei in Bytes, null wenn es sie nicht (mehr) gibt, undefined bei einer Störung (Größe unbekannt) */
+export async function objectSize(client: AwsClient, config: R2Config, key: string): Promise<number | null | undefined> {
   const res = await client.fetch(`${config.base}/${key.split('/').map(encodeURIComponent).join('/')}`, { method: 'HEAD' });
-  if (!res.ok) return null;
+  if (res.status === 404) return null;
+  if (!res.ok) {
+    console.error('r2 head', res.status);
+    return undefined;
+  }
   return Number(res.headers.get('Content-Length') ?? 0);
 }
 
