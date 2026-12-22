@@ -374,7 +374,7 @@ export function ReminderForm({
       )}
       {missing ? <Notice variant="warning" message="Diese Erinnerung gibt es nicht mehr." /> : null}
       {/* Sichtbarkeit: vorerst nur für Dich (Annahme zu Frage 5, Daria, 2026-11-10: „lustig wie bei Duolingo“) */}
-      <QuestionHint question="Wer sieht meine Erinnerungen?" answer="Nur Du und der Kater. Er kann schweigen. Meistens." />
+      <QuestionHint question="Wer sieht meine Erinnerungen?" answer="Nur Du und der Kater. Er kann schweigen. Meistens. Schreibst Du dem KI-Kater, bekommt Anthropic die Aufgaben und Termine, die er dafür braucht, und löscht sie in der Regel nach 30 Tagen." />
       {failed ? <Notice variant="warning" message="Nicht gespeichert. Das liegt bei uns, nicht an Dir." /> : null}
     </>
   );

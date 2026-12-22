@@ -29,7 +29,8 @@ export type FeatureKey =
   | 'weiterposten_ohne_logo'
   | 'weiterposten_meta_anmeldung'
   | 'raetsel'
-  | 'sticker';
+  | 'sticker'
+  | 'kater_ki';
 
 /**
  * Standard, solange die Datenbank nichts liefert (offline). Muss zu `public.features.default_on`
@@ -62,6 +63,8 @@ export const FEATURE_DEFAULTS: Record<FeatureKey, { name: string; defaultOn: boo
   raetsel: { name: 'Rätsel', defaultOn: true },
   // Eigene Sticker-Kollektionen, Sticker auf das Foto eigener Posts; für alle an (Maria Arkadieff, 2026-12-10)
   sticker: { name: 'Eigene Sticker', defaultOn: true },
+  // Dem Kater in „Meine Struktur“ schreiben, er ändert Aufgaben und Termine; für alle an (Maria Arkadieff, 2026-12-22)
+  kater_ki: { name: 'KI-Kater', defaultOn: true },
 };
 
 type FeatureMap = Partial<Record<FeatureKey, boolean>>;
