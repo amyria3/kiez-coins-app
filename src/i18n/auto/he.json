@@ -1068,7 +1068,6 @@
   "Gutschein: Frühstück für zwei": "שובר: ארוחת בוקר לשניים",
   "Gäste einladen": "להזמין אורחים",
   "Hab Dich gesehen.": "ראיתי אותך.",
-  "Hallo hatten wir ja schon. Was gibt’s?": "כבר אמרנו שלום. מה קורה?",
   "Hallo zurück. Bin heute in so einer seltsam wortkargen Stimmung.": "גם לך שלום. אני היום במצב רוח שתקני באופן מוזר.",
   "Halte den Sticker jetzt an die Rückseite Deines Handys, meist an die Mitte.": "הצמד את המדבקה כעת לחלק האחורי של הטלפון הנייד שלך, לרוב במרכזו.",
   "Halte die Oberkante Deines iPhones an den Sticker.": "הצמד את הקצה העליון של האייפון שלך למדבקה.",
@@ -1163,7 +1162,6 @@
   "Im Browser: Google Kalender › Einstellungen › Deinen Kalender wählen › „Privatadresse im iCal-Format“ kopieren.": "בדפדפן: Google Calendar › הגדרות › בחר את היומן שלך › העתק את \"כתובת פרטית בפורמט iCal\".",
   "Im Browser: Outlook › Einstellungen › Kalender › Freigegebene Kalender › „Kalender veröffentlichen“, dann den ICS-Link kopieren.": "בדפדפן: Outlook › הגדרות › לוח שנה › לוחות שנה משותפים › \"פרסם לוח שנה\", ולאחר מכן העתק את קישור ה-ICS.",
   "Im Feed ansehen": "צפה בפיד",
-  "Im Gespräch auf „Auf eine Frotzerei“ zeigst Du dem Kater über die Kamera Dein Gesicht, und er rät, wie Du wirkst. Kein Bild verlässt Dein Gerät, nur der erkannte Ausdruck geht an die KI. Mit dem Einschalten willigst Du ein.": "בשיחה ב„קצת הקנטות“ אתה מראה לחתול את הפנים שלך דרך המצלמה, והוא מנחש איך אתה נראה לו. שום תמונה לא יוצאת מהמכשיר שלך, רק ההבעה שזוהתה נשלחת לבינה המלאכותית. בהפעלה אתה נותן את הסכמתך.",
   "Im Kalender abonnieren": "הירשם ללוח השנה",
   "Im Kiez gibt es etwas zu tun? Fotografiere die Ausgangslage und poste sie als We-Challenge. Dann können andere mit anpacken.": "יש מה לעשות בשכונה? צלם את המצב הנוכחי ופרסם את התמונה כ-We-Challenge. כך גם אחרים יוכלו להצטרף ולעזור.",
   "Im Kiez {kiez}": "בשכונה {kiez}",
@@ -2317,7 +2315,7 @@
   "braucht": "צריך",
   "c/o Online-Impressum 13086 Europaring 90": "c/o פרטי פרסום מקוונים 13086 Europaring 90",
   "charmant": "מקסים",
-  "dem Kater mein Gesicht zeigen": "להראות לחתול את הפנים שלי",
+  "mit dem Kater sprechen": "לדבר עם החתול",
   "den KiezCoins-Bot": "הבוט KiezCoins",
   "die Mail": "המייל",
   "die Nummer": "המספר",
@@ -2553,5 +2551,7 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "\"{title}\" נעלם מחלון הראווה ומכל מי ששמר אותו.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "\"{want}\" נעלם מהרשימה ונחשב כמבוטל.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "\"{want}\" נעלם מהרשימה. בלוח השנה הוא נשאר מסומן כ\"הושלם\".",
-  "• Liste": "• רשימה"
+  "• Liste": "• רשימה",
+  "Im Gespräch auf „Auf eine Frotzerei“ wertet eine KI auf Deinem Gerät Deinen Gesichtsausdruck aus und schickt nur den erkannten Ausdruck ohne Namen und Konto an Anthropic. Der Kater rät daraus, wie Du wirkst. Kein Bild verlässt Dein Gerät. Mit dem Einschalten willigst Du ein.": "בשיחה ב„Auf eine Frotzerei“ בינה מלאכותית במכשיר שלך מנתחת את הבעת הפנים שלך ושולחת ל-Anthropic רק את ההבעה שזוהתה, בלי שם ובלי חשבון. מזה החתול מנחש איך אתה נראה. אף תמונה לא יוצאת מהמכשיר שלך. בהפעלה אתה נותן הסכמה.",
+  "Schön, dass Du mitgekommen bist. Miau!": "כיף שבאת איתי. מיאו!"
 }

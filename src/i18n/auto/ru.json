@@ -1073,7 +1073,6 @@
   "Gutschein: Frühstück für zwei": "Подарочный сертификат: завтрак на двоих",
   "Gäste einladen": "Пригласить гостей",
   "Hab Dich gesehen.": "Видел тебя.",
-  "Hallo hatten wir ja schon. Was gibt’s?": "Поздоровались мы уже. Что там?",
   "Hallo zurück. Bin heute in so einer seltsam wortkargen Stimmung.": "И тебе привет. Я сегодня в каком-то странно немногословном настроении.",
   "Halte den Sticker jetzt an die Rückseite Deines Handys, meist an die Mitte.": "Приклей наклейку на заднюю панель своего телефона, лучше всего посередине.",
   "Halte die Oberkante Deines iPhones an den Sticker.": "Приложи верхний край своего iPhone к наклейке.",
@@ -1168,7 +1167,6 @@
   "Im Browser: Google Kalender › Einstellungen › Deinen Kalender wählen › „Privatadresse im iCal-Format“ kopieren.": "В браузере: Google Календарь › Настройки › Выбери свой календарь › Скопируй «Личный адрес в формате iCal».",
   "Im Browser: Outlook › Einstellungen › Kalender › Freigegebene Kalender › „Kalender veröffentlichen“, dann den ICS-Link kopieren.": "В браузере: Outlook › Настройки › Календарь › Общие календари › «Опубликовать календарь», затем скопируй ссылку ICS.",
   "Im Feed ansehen": "Посмотреть в ленте",
-  "Im Gespräch auf „Auf eine Frotzerei“ zeigst Du dem Kater über die Kamera Dein Gesicht, und er rät, wie Du wirkst. Kein Bild verlässt Dein Gerät, nur der erkannte Ausdruck geht an die KI. Mit dem Einschalten willigst Du ein.": "В разговоре на «Немного подразниться» ты показываешь коту своё лицо через камеру, а он угадывает, какое впечатление ты производишь. Ни одно изображение не покидает твоё устройство, к ИИ попадает только распознанное выражение. Включая это, ты даёшь согласие.",
   "Im Kalender abonnieren": "Подписаться на календарь",
   "Im Kiez gibt es etwas zu tun? Fotografiere die Ausgangslage und poste sie als We-Challenge. Dann können andere mit anpacken.": "В районе есть чем заняться? Сфотографируй, как всё выглядит, и выложи фото в виде We-Challenge. Тогда другие смогут присоединиться.",
   "Im Kiez {kiez}": "В районе {kiez}",
@@ -2333,7 +2331,7 @@
   "braucht": "нужно",
   "c/o Online-Impressum 13086 Europaring 90": "c/o Online-Impressum 13086 Europaring 90",
   "charmant": "очаровательным",
-  "dem Kater mein Gesicht zeigen": "показывать коту своё лицо",
+  "mit dem Kater sprechen": "разговаривать с котом",
   "den KiezCoins-Bot": "бот KiezCoins",
   "die Mail": "письмо",
   "die Nummer": "номер",
@@ -2569,5 +2567,7 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "«{title}» исчезнет из витрины и у всех, кто его сохранил.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "«{want}» исчезает из списка и считается отменённым.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "«{want}» исчезает из списка. В календаре он остаётся отмеченным как выполненное.",
-  "• Liste": "• Список"
+  "• Liste": "• Список",
+  "Im Gespräch auf „Auf eine Frotzerei“ wertet eine KI auf Deinem Gerät Deinen Gesichtsausdruck aus und schickt nur den erkannten Ausdruck ohne Namen und Konto an Anthropic. Der Kater rät daraus, wie Du wirkst. Kein Bild verlässt Dein Gerät. Mit dem Einschalten willigst Du ein.": "В разговоре «Auf eine Frotzerei» ИИ на твоём устройстве анализирует выражение твоего лица и отправляет в Anthropic только распознанное выражение, без имени и аккаунта. Кот по нему угадывает, какое впечатление ты производишь. Ни одно изображение не покидает твоё устройство. Включая это, ты даёшь согласие.",
+  "Schön, dass Du mitgekommen bist. Miau!": "Здорово, что ты пошёл со мной. Мяу!"
 }

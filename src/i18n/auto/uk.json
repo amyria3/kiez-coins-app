@@ -1068,7 +1068,6 @@
   "Gutschein: Frühstück für zwei": "Подарунковий сертифікат: сніданок на двох",
   "Gäste einladen": "Запросити гостей",
   "Hab Dich gesehen.": "Побачив тебе.",
-  "Hallo hatten wir ja schon. Was gibt’s?": "Привіталися ми вже. Що там?",
   "Hallo zurück. Bin heute in so einer seltsam wortkargen Stimmung.": "І тобі привіт. Я сьогодні якийсь дивно небагатослівний.",
   "Halte den Sticker jetzt an die Rückseite Deines Handys, meist an die Mitte.": "Приклади наклейку до задньої панелі свого мобільного телефону, зазвичай по центру.",
   "Halte die Oberkante Deines iPhones an den Sticker.": "Приклади верхній край свого iPhone до наклейки.",
@@ -1163,7 +1162,6 @@
   "Im Browser: Google Kalender › Einstellungen › Deinen Kalender wählen › „Privatadresse im iCal-Format“ kopieren.": "У браузері: «Календар Google» › «Налаштування» › «Вибрати свій календар» › скопіювати «Приватну адресу у форматі iCal».",
   "Im Browser: Outlook › Einstellungen › Kalender › Freigegebene Kalender › „Kalender veröffentlichen“, dann den ICS-Link kopieren.": "У браузері: Outlook › Налаштування › Календар › Спільні календарі › «Опублікувати календар», після чого скопіюйте посилання ICS.",
   "Im Feed ansehen": "Переглянути у стрічці",
-  "Im Gespräch auf „Auf eine Frotzerei“ zeigst Du dem Kater über die Kamera Dein Gesicht, und er rät, wie Du wirkst. Kein Bild verlässt Dein Gerät, nur der erkannte Ausdruck geht an die KI. Mit dem Einschalten willigst Du ein.": "У розмові на «Трохи подражнитися» ти показуєш котові своє обличчя через камеру, а він вгадує, яке враження ти справляєш. Жодне зображення не залишає твій пристрій, до ШІ потрапляє лише розпізнаний вираз. Увімкнувши це, ти даєш згоду.",
   "Im Kalender abonnieren": "Підписатися на календар",
   "Im Kiez gibt es etwas zu tun? Fotografiere die Ausgangslage und poste sie als We-Challenge. Dann können andere mit anpacken.": "У районі є що робити? Сфотографуй початковий стан справ і опублікуй фото у форматі We-Challenge. Тоді інші зможуть долучитися до справи.",
   "Im Kiez {kiez}": "У районі {kiez}",
@@ -2319,7 +2317,7 @@
   "braucht": "потрібно",
   "c/o Online-Impressum 13086 Europaring 90": "c/o Інтернет-видавнича інформація 13086 Європарінг 90",
   "charmant": "чарівним",
-  "dem Kater mein Gesicht zeigen": "показувати котові своє обличчя",
+  "mit dem Kater sprechen": "розмовляти з котом",
   "den KiezCoins-Bot": "бот KiezCoins",
   "die Mail": "лист",
   "die Nummer": "номер",
@@ -2555,5 +2553,7 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "«{title}» зникає з вітрини та у всіх, хто його зберіг.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "«{want}» зникає зі списку і вважається скасованим.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "«{want}» зникає зі списку. У календарі він залишається позначеним як виконаний.",
-  "• Liste": "• Список"
+  "• Liste": "• Список",
+  "Im Gespräch auf „Auf eine Frotzerei“ wertet eine KI auf Deinem Gerät Deinen Gesichtsausdruck aus und schickt nur den erkannten Ausdruck ohne Namen und Konto an Anthropic. Der Kater rät daraus, wie Du wirkst. Kein Bild verlässt Dein Gerät. Mit dem Einschalten willigst Du ein.": "У розмові «Auf eine Frotzerei» ШІ на твоєму пристрої аналізує вираз твого обличчя й надсилає до Anthropic лише розпізнаний вираз, без імені та акаунта. Кіт за ним вгадує, яке враження ти справляєш. Жодне зображення не залишає твій пристрій. Увімкнувши це, ти даєш згоду.",
+  "Schön, dass Du mitgekommen bist. Miau!": "Добре, що ти прийшов зі мною. Няв!"
 }

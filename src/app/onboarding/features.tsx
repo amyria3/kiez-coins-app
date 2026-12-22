@@ -26,7 +26,7 @@ import { themed, color, text } from '../../theme/tokens';
  *
  * Seit 2026-12-20 (Maria Arkadieff: „Also 1 und 5“) hat das Onboarding nur noch Anmelden, diesen Schritt und
  * „Wohin zuerst?“ (`onboarding/start`), dazwischen das Hallo des Katers (`onboarding/gesicht`), wenn hier „dem Kater
- * mein Gesicht zeigen“ an ist (Maria Arkadieff, 2026-12-22):
+ * sprechen“ an ist (Maria Arkadieff, 2026-12-22):
  * - Deckname: Das Konto heißt zuerst „Stranger-ksjg875“ (strangerHandle.ts); Schritt 3 bietet „Deckname & Profilbild
  *   anpassen“ an, dort auch das grammatische Geschlecht.
  * - Kiez: fragt die App, wenn er gebraucht wird (`useRequireKiez` in data/kiez.ts), sonst unter Dein Konto › Profil.
@@ -41,7 +41,7 @@ export default function OnboardingFeatures() {
   const goBack = useGoBack();
   const { dispatch, profile, mode } = useStore();
   const userId = useAuth().session?.user.id;
-  // „dem Kater mein Gesicht zeigen“ an: erst sein Hallo (onboarding/gesicht), dann „Wohin zuerst?“
+  // „mit dem Kater sprechen“ an: erst sein Hallo (onboarding/gesicht), dann „Wohin zuerst?“
   const faceShown = useFaceShown();
   const faceUnlocked = useFeature('gesicht');
   const talkUnlocked = useFeature('kater_ki');

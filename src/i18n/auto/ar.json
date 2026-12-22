@@ -1068,7 +1068,6 @@
   "Gutschein: Frühstück für zwei": "قسيمة: وجبة إفطار لشخصين",
   "Gäste einladen": "دعوة الضيوف",
   "Hab Dich gesehen.": "رأيتك.",
-  "Hallo hatten wir ja schon. Was gibt’s?": "سبق أن قلنا مرحبًا. ما الأخبار؟",
   "Hallo zurück. Bin heute in so einer seltsam wortkargen Stimmung.": "مرحبًا بك أيضًا. أنا اليوم في مزاج قليل الكلام على نحو غريب.",
   "Halte den Sticker jetzt an die Rückseite Deines Handys, meist an die Mitte.": "ضع الملصق الآن على الجزء الخلفي من هاتفك المحمول، وعادةً في المنتصف.",
   "Halte die Oberkante Deines iPhones an den Sticker.": "ضع الحافة العلوية لجهاز iPhone الخاص بك على الملصق.",
@@ -1163,7 +1162,6 @@
   "Im Browser: Google Kalender › Einstellungen › Deinen Kalender wählen › „Privatadresse im iCal-Format“ kopieren.": "في المتصفح: تقويم Google › الإعدادات › اختيار التقويم الخاص بك › نسخ «العنوان الخاص بتنسيق iCal».",
   "Im Browser: Outlook › Einstellungen › Kalender › Freigegebene Kalender › „Kalender veröffentlichen“, dann den ICS-Link kopieren.": "في المتصفح: Outlook › الإعدادات › التقويم › التقويمات المشتركة › «نشر التقويم»، ثم انسخ رابط ICS.",
   "Im Feed ansehen": "عرض في الخلاصة",
-  "Im Gespräch auf „Auf eine Frotzerei“ zeigst Du dem Kater über die Kamera Dein Gesicht, und er rät, wie Du wirkst. Kein Bild verlässt Dein Gerät, nur der erkannte Ausdruck geht an die KI. Mit dem Einschalten willigst Du ein.": "في المحادثة على «مشاكسة صغيرة» تُري القط وجهك عبر الكاميرا، فيخمّن كيف تبدو. لا تغادر أي صورة جهازك، ويصل إلى الذكاء الاصطناعي التعبير المُتعرَّف عليه فقط. بتفعيل هذا الخيار تمنح موافقتك.",
   "Im Kalender abonnieren": "الاشتراك في التقويم",
   "Im Kiez gibt es etwas zu tun? Fotografiere die Ausgangslage und poste sie als We-Challenge. Dann können andere mit anpacken.": "هل هناك ما يمكن فعله في الحي؟ التقط صورة للوضع الحالي وانشرها كـ We-Challenge. وبذلك يمكن للآخرين المشاركة في العمل.",
   "Im Kiez {kiez}": "في الحي {kiez}",
@@ -2317,7 +2315,7 @@
   "braucht": "يحتاج",
   "c/o Online-Impressum 13086 Europaring 90": "عن طريق: Online-Impressum 13086 Europaring 90",
   "charmant": "ساحرًا",
-  "dem Kater mein Gesicht zeigen": "أُري القط وجهي",
+  "mit dem Kater sprechen": "أتحدث مع القط",
   "den KiezCoins-Bot": "روبوت KiezCoins",
   "die Mail": "الرسالة الإلكترونية",
   "die Nummer": "الرقم",
@@ -2553,5 +2551,7 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "\"{title}\" يختفي من نافذة العرض ومن أجهزة جميع من قاموا بحفظه.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "يختفي «{want}» من القائمة ويُعتبر ملغىً.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "يختفي «{want}» من القائمة. ويظل في التقويم مُعلَّمًا على أنه تم إنجازه.",
-  "• Liste": "• قائمة"
+  "• Liste": "• قائمة",
+  "Im Gespräch auf „Auf eine Frotzerei“ wertet eine KI auf Deinem Gerät Deinen Gesichtsausdruck aus und schickt nur den erkannten Ausdruck ohne Namen und Konto an Anthropic. Der Kater rät daraus, wie Du wirkst. Kein Bild verlässt Dein Gerät. Mit dem Einschalten willigst Du ein.": "في المحادثة على «Auf eine Frotzerei» يحلّل ذكاء اصطناعي على جهازك تعبير وجهك ويرسل التعبير المكتشف فقط إلى Anthropic، دون اسمك أو حسابك. ومنه يخمّن القط كيف تبدو. لا تغادر أي صورة جهازك. بتشغيل هذا الخيار توافق.",
+  "Schön, dass Du mitgekommen bist. Miau!": "جميل أنك جئت معي. مياو!"
 }

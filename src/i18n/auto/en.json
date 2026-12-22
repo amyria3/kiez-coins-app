@@ -814,7 +814,6 @@
   "Gutschein: Frühstück für zwei": "Voucher: Breakfast for two",
   "Gäste einladen": "Invite guests",
   "Hab Dich gesehen.": "Saw you.",
-  "Hallo hatten wir ja schon. Was gibt’s?": "We already did hello. What’s up?",
   "Hallo zurück. Bin heute in so einer seltsam wortkargen Stimmung.": "Hello back. I'm in a strangely quiet mood today.",
   "Halte den Sticker jetzt an die Rückseite Deines Handys, meist an die Mitte.": "Now stick the sticker onto the back of your mobile phone, usually in the middle.",
   "Halte die Oberkante Deines iPhones an den Sticker.": "Hold the top edge of your iPhone against the sticker.",
@@ -881,7 +880,6 @@
   "Im Browser öffnen": "Open in browser",
   "Im Browser: Google Kalender › Einstellungen › Deinen Kalender wählen › „Privatadresse im iCal-Format“ kopieren.": "In your browser: Google Calendar › Settings › Select your calendar › Copy ‘Private address in iCal format’.",
   "Im Browser: Outlook › Einstellungen › Kalender › Freigegebene Kalender › „Kalender veröffentlichen“, dann den ICS-Link kopieren.": "In your browser: Outlook › Settings › Calendar › Shared calendars › ‘Publish calendar’, then copy the ICS link.",
-  "Im Gespräch auf „Auf eine Frotzerei“ zeigst Du dem Kater über die Kamera Dein Gesicht, und er rät, wie Du wirkst. Kein Bild verlässt Dein Gerät, nur der erkannte Ausdruck geht an die KI. Mit dem Einschalten willigst Du ein.": "In the chat on “Time for some banter” you show the cat your face through the camera, and he guesses how you come across. No image leaves your device, only the recognised expression goes to the AI. By switching this on, you give your consent.",
   "Im Kalender abonnieren": "Subscribe to the calendar",
   "Im Kiez {kiez}": "In the neighbourhood {kiez}",
   "Im Schaufenster posten": "Post in the showcase",
@@ -1749,7 +1747,7 @@
   "bis {day}": "up to {day}",
   "c/o Online-Impressum 13086 Europaring 90": "c/o Online Legal Notice 13086 Europaring 90",
   "charmant": "charming",
-  "dem Kater mein Gesicht zeigen": "show the cat my face",
+  "mit dem Kater sprechen": "talk to the cat",
   "den KiezCoins-Bot": "the KiezCoins bot",
   "die Mail": "the email",
   "die Nummer": "the number",
@@ -1938,5 +1936,7 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "\"{title}\" disappears from the showcase and from everyone who has saved it.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "\"{want}\" disappears from the list and is marked as cancelled.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "\"{want}\" disappears from the list. It remains marked as completed in the calendar.",
-  "• Liste": "• List"
+  "• Liste": "• List",
+  "Im Gespräch auf „Auf eine Frotzerei“ wertet eine KI auf Deinem Gerät Deinen Gesichtsausdruck aus und schickt nur den erkannten Ausdruck ohne Namen und Konto an Anthropic. Der Kater rät daraus, wie Du wirkst. Kein Bild verlässt Dein Gerät. Mit dem Einschalten willigst Du ein.": "In a chat on “Auf eine Frotzerei”, an AI on your device reads your facial expression and sends only the detected expression to Anthropic, without your name or account. The cat guesses from it how you come across. No image leaves your device. By switching this on, you consent.",
+  "Schön, dass Du mitgekommen bist. Miau!": "Nice of you to come along. Meow!"
 }

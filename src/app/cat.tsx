@@ -26,7 +26,7 @@ const STAGE_RATIO = 1696 / 1300;
 const STAGE_MIN = 160;
 const PSST = { text: 'Psst. Sage mal Hallo.', aktion: 'brille' as const };
 /** Wer über „Lust auf einen Plausch?“ aus dem „Moin! Wie geht’s?“ kommt, hat schon Hallo gesagt (Maria Arkadieff, 2026-12-22) */
-const AFTER_MOIN = { text: 'Hallo hatten wir ja schon. Was gibt’s?', aktion: 'winken' as const };
+const AFTER_MOIN = { text: 'Schön, dass Du mitgekommen bist. Miau!', aktion: 'winken' as const };
 
 /**
  * Route `cat`: dem Kater Hallo sagen. Er fegt, winkt, schiebt die Brille runter und klopft Sprüche.
