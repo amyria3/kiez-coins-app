@@ -270,12 +270,13 @@ function linkParts(value: string): (string | { label: string; url: string })[] {
  * Text mit Adressen als Links (Daria, 2026-11-09): unterstrichen, ein Tipp öffnet sie. Ohne Adresse ganz normaler
  * Text. Übersetzt wird vor dem Aufteilen, damit die Übersetzung den ganzen Satz findet.
  */
-export function LinkedText({ value, style }: { value: string; style?: StyleProp<TextStyle> }) {
+export function LinkedText({ value, style, own = false }: { value: string; style?: StyleProp<TextStyle>; own?: boolean }) {
   useTexts();
-  const text = translate(value);
+  // `own`: eigener Text der Person (z. B. Notiz an einer Erinnerung), wird nicht übersetzt
+  const text = own ? value : translate(value);
   const parts = linkParts(text);
   // Systemnachrichten lassen sich kopieren, z. B. Namen und Befugnisse aus Anleitungen (Daria, 2026-11-09)
-  if (parts.length === 1 && typeof parts[0] === 'string') return <Text style={style} selectable>{value}</Text>;
+  if (parts.length === 1 && typeof parts[0] === 'string') return <Text style={style} noTranslate={own} selectable>{value}</Text>;
   return (
     <Text style={style} noTranslate selectable>
       {parts.map((part, i) =>
