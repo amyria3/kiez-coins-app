@@ -19,3 +19,16 @@ export function refillInPlace(target: Record<string, unknown>, source: Record<st
     else target[k] = v;
   }
 }
+
+/**
+ * Füllt eine Sammlung von Stilen (`text`, `photoTag`) neu: Das Objekt selbst bleibt dasselbe, jeder Eintrag wird ein
+ * neues Objekt (2026-12-22). React Native überspringt beim Vergleich der Props einen Stil, der dasselbe Objekt ist wie
+ * beim letzten Zeichnen. Ein an Ort und Stelle neu gefülltes `text.body` in `style={[text.body, …]}` kam deshalb nie
+ * auf dem iPhone an: Nach dem Wechsel des Looks blieb die alte Schrift stehen, bis die App neu startete (iPhone-Prüfung
+ * 22.12.2026, Auswahlzeilen auf „Look“). Einträge darum nie über einen Wechsel hinweg festhalten, sondern beim Zeichnen
+ * lesen.
+ */
+export function refillEntries(target: Record<string, unknown>, source: Record<string, unknown>) {
+  for (const k of Object.keys(target)) if (!(k in source)) delete target[k];
+  Object.assign(target, source);
+}
