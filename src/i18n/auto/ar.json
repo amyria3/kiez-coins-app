@@ -207,6 +207,7 @@
   "Auf Deiner Seite steht „Termin buchen“.": "يوجد على صفحتك زر «حجز موعد».",
   "Auf NFC-Sticker schreiben": "الكتابة على ملصقات NFC",
   "Auf Stapel legen": "وضعها على الرف",
+  "Auf den Themenseiten von kiezcoins.de, etwa kiezcoins.de/de/to-do-liste-app, zählen wir anonym, wie oft die Seite geöffnet wird, bis zu welchem Abschnitt gescrollt und welcher Knopf oder welche Frage angetippt wird. Gespeichert wird nur eine Summe je Tag, Seite und Abschnitt oder Knopf, ohne Cookie, ohne Kennung, ohne Uhrzeit und ohne IP-Adresse. Einzelne Besuche lassen sich daraus nicht zusammensetzen. So sehen wir, welche Texte verständlich sind.": "في الصفحات المواضيعية على kiezcoins.de، مثل kiezcoins.de/en/to-do-list-app، نحصي بشكل مجهول عدد مرات فتح الصفحة، وإلى أي قسم يتم التمرير، وأي زر أو سؤال يتم النقر عليه. ولا نخزّن سوى مجموع لكل يوم وصفحة وقسم أو زر، دون ملفات تعريف الارتباط ودون معرّف ودون وقت ودون عنوان IP. ولا يمكن تجميع زيارات فردية من ذلك. هكذا نعرف أي النصوص مفهومة.",
   "Auf der Druckbaren Visitenkarte zeigen": "عرضها على بطاقة العمل القابلة للطباعة",
   "Auf der Karte gefunden: {place}. Stimmt das?": "تم العثور عليه على البطاقة: {place}. هل هذا صحيح؟",
   "Auf der Karte zeigen": "عرض الموقع على البطاقة",
@@ -1693,6 +1694,7 @@
   "Rahmen entfernen": "إزالة الإطار",
   "Rechtsgrundlage ist die Erfüllung des Nutzungsvertrags (Art. 6 Abs. 1 lit. b DSGVO), für das Öffnen bei Meldungen unser berechtigtes Interesse an einem sicheren Betrieb (Art. 6 Abs. 1 lit. f DSGVO).": "يتمثل الأساس القانوني في تنفيذ عقد الاستخدام (المادة 6، الفقرة 1، البند (ب) من اللائحة العامة لحماية البيانات)، أما فيما يتعلق بالوصول إلى البيانات في حالة الإبلاغ عن المشكلات، فيتمثل الأساس القانوني في مصلحتنا المشروعة في ضمان التشغيل الآمن (المادة 6، الفقرة 1، البند (و) من اللائحة العامة لحماية البيانات).",
   "Rechtsgrundlage ist die Erfüllung des Nutzungsvertrags (Art. 6 Abs. 1 lit. b DSGVO). Schreibst Du dem Kater etwas über Deine Gesundheit, tust Du das freiwillig und ausdrücklich, indem Du es sendest (Art. 9 Abs. 2 lit. a DSGVO).": "الأساس القانوني هو تنفيذ عقد الاستخدام (المادة 6 الفقرة 1 البند ب من اللائحة العامة لحماية البيانات). إذا كتبت إلى القط شيئًا عن صحتك، فإنك تفعل ذلك طوعًا وصراحةً بإرساله (المادة 9 الفقرة 2 البند أ من اللائحة العامة لحماية البيانات).",
+  "Rechtsgrundlage ist unser berechtigtes Interesse, die Webseite und die App verständlich zu gestalten (Art. 6 Abs. 1 lit. f DSGVO). Weitere Nutzungsdaten erheben wir nicht.": "الأساس القانوني هو مصلحتنا المشروعة في جعل الموقع والتطبيق مفهومين (المادة 6 الفقرة 1 البند و من اللائحة العامة لحماية البيانات). ولا نجمع أي بيانات استخدام أخرى.",
   "Regeln": "القواعد",
   "Reihenfolge ändern": "تغيير الترتيب",
   "Rolle": "الدور",
@@ -2503,7 +2505,5 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "\"{title}\" يختفي من نافذة العرض ومن أجهزة جميع من قاموا بحفظه.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "يختفي «{want}» من القائمة ويُعتبر ملغىً.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "يختفي «{want}» من القائمة. ويظل في التقويم مُعلَّمًا على أنه تم إنجازه.",
-  "• Liste": "• قائمة",
-  "Auf den Themenseiten von kiezcoins.de, etwa kiezcoins.de/de/to-do-liste-app, zählen wir anonym, wie oft die Seite geöffnet wird, bis zu welchem Abschnitt gescrollt und welcher Knopf oder welche Frage angetippt wird. Gespeichert wird nur eine Summe je Tag, Seite und Abschnitt oder Knopf, ohne Cookie, ohne Kennung, ohne Uhrzeit und ohne IP-Adresse. Einzelne Besuche lassen sich daraus nicht zusammensetzen. So sehen wir, welche Texte verständlich sind.": "في الصفحات المواضيعية على kiezcoins.de، مثل kiezcoins.de/en/to-do-list-app، نحصي بشكل مجهول عدد مرات فتح الصفحة، وإلى أي قسم يتم التمرير، وأي زر أو سؤال يتم النقر عليه. ولا نخزّن سوى مجموع لكل يوم وصفحة وقسم أو زر، دون ملفات تعريف الارتباط ودون معرّف ودون وقت ودون عنوان IP. ولا يمكن تجميع زيارات فردية من ذلك. هكذا نعرف أي النصوص مفهومة.",
-  "Rechtsgrundlage ist unser berechtigtes Interesse, die Webseite und die App verständlich zu gestalten (Art. 6 Abs. 1 lit. f DSGVO). Weitere Nutzungsdaten erheben wir nicht.": "الأساس القانوني هو مصلحتنا المشروعة في جعل الموقع والتطبيق مفهومين (المادة 6 الفقرة 1 البند و من اللائحة العامة لحماية البيانات). ولا نجمع أي بيانات استخدام أخرى."
+  "• Liste": "• قائمة"
 }
