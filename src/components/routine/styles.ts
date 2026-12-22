@@ -6,7 +6,11 @@ import { LEGEND_DAY } from './constants';
 import { baselineBottom } from '../../theme/fontMetrics';
 
 export const styles = themed(() => StyleSheet.create({
-  calEnded: { ...text.bodySm, color: color.text.secondary, textAlign: 'right' },
+  // Bilanz in der Tinte von „Neu anfangen“, dafür im leichten Schnitt (Maria, 2026-12-22: „Schrift gern das andere
+  // Schwarz, dafür dünner“, „Also diese Farbe mindestens“)
+  calEnded: { ...text.bodySm, fontFamily: font.light, color: color.text.primary, textAlign: 'right' },
+  calSummaryText: { ...text.bodySm, fontFamily: font.light, color: color.text.primary },
+  calSummaryLabel: { ...text.bodyLarge, fontFamily: font.light, color: color.text.primary },
   // Zählung beendeter Karten als Knopf zum Papierkorb, rechtsbündig wie bisher
   calEndedRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', alignSelf: 'flex-end', gap: space[6], borderRadius: radius.sm, paddingHorizontal: space[4], marginRight: -space[4] },
   calEndedHover: { backgroundColor: color.bg.surface },
@@ -14,7 +18,7 @@ export const styles = themed(() => StyleSheet.create({
   calHeadMonth: { flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: space[6] },
   calSummaryToggle: { flexShrink: 0, flexDirection: 'row', alignItems: 'center', gap: space[6] },
   // Aufgeklappte Bilanz unter dem Knopf, rechtsbündig
-  calSummary: { alignItems: 'flex-end', gap: space[8], marginBottom: space[8] },
+  calSummary: { alignItems: 'flex-end', gap: space[8], marginBottom: space[16] },
   calSummaryLegend: { justifyContent: 'flex-end', marginTop: 0 },
   chevronDown: { transform: [{ rotate: '90deg' }] },
   chevronUp: { transform: [{ rotate: '-90deg' }] },
