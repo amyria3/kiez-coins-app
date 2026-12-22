@@ -17,9 +17,11 @@ import {
   type PushSettings,
   type PushState,
 } from '../../data/push';
+import { useExtrasShown } from '../../data/features';
 import { useRoutineEnabled } from '../../data/routine';
 import { useStore } from '../../data/store';
-import { errorText } from '../../data/remote';
+import { errorText, isModerator } from '../../data/remote';
+import { useFeature } from '../../data/unlock';
 import { useGoBack } from '../../lib/goBack';
 import { themed, color, text } from '../../theme/tokens';
 import { useLook } from '../../theme/look';
@@ -51,6 +53,10 @@ const CATEGORIES: { key: PushCategory; label: string; description: string }[] = 
     label: 'Schaufenster',
     description: 'Neue Follower:innen, Anfragen und Fragen, neue Posts und Termine der Schaufenster, denen Du folgst, Absagen und Verschiebungen gemerkter Termine',
   },
+  // Maria, 2026-12-22 (Migration 20261222000900_push_moderation_weiterposten): nur mit der Funktion Weiterposten
+  { key: 'crosspost', label: 'Weiterposten', description: 'Ein Post oder Termin ist auf einer anderen Plattform nicht angekommen' },
+  // Maria, 2026-12-22 (dieselbe Migration): nur für Moderator:innen
+  { key: 'moderation', label: 'Meldungen', description: 'Neue Meldungen für die Moderation' },
 ];
 
 /** Was unter dem Hauptschalter steht, je nach Stand auf diesem Gerät */
@@ -77,11 +83,18 @@ export default function Notifications() {
   const [problem, setProblem] = useState<string | null>(null);
   const live = mode === 'live' && !!currentUserId;
   const routine = useRoutineEnabled();
-  const categories = CATEGORIES.filter((c) => c.key !== 'reminders' || routine);
+  const crosspostAvailable = useFeature('weiterposten');
+  const crosspostShown = useExtrasShown().weiterposten;
+  const crosspost = crosspostAvailable && crosspostShown;
+  const [moderator, setModerator] = useState(false);
+  // Schalter nur, wo es etwas zu melden gibt: Erinnerungen mit Routine, Weiterposten mit der Funktion, Meldungen für die Moderation
+  const shown: Partial<Record<PushCategory, boolean>> = { reminders: routine, crosspost, moderation: moderator };
+  const categories = CATEGORIES.filter((c) => shown[c.key] ?? true);
 
   useEffect(() => {
     pushState().then(setState, () => setState('unsupported'));
     if (live) loadPushSettings(currentUserId).then((s) => s && setSettings(s));
+    if (live) isModerator().then(setModerator, () => setModerator(false));
   }, [live, currentUserId]);
 
   const master = profile.push && state === 'on';

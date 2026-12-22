@@ -20,7 +20,9 @@ export type PushCategory =
   | 'friends'
   | 'showcase'
   | 'mentions'
-  | 'reminders';
+  | 'reminders'
+  | 'moderation'
+  | 'crosspost';
 export type PushSettings = Record<PushCategory, boolean>;
 
 /**
@@ -143,6 +145,9 @@ const COLUMNS: Record<PushCategory, string> = {
   mentions: 'push_mentions',
   // Migration 20261221000100_push_erinnerungen
   reminders: 'push_reminders',
+  // Migration 20261222000900_push_moderation_weiterposten
+  moderation: 'push_moderation',
+  crosspost: 'push_crosspost',
 };
 export const ALL_ON: PushSettings = {
   messages: true,
@@ -154,6 +159,8 @@ export const ALL_ON: PushSettings = {
   showcase: true,
   mentions: true,
   reminders: true,
+  moderation: true,
+  crosspost: true,
 };
 
 /** Schalter je Art. `null` bei einem Fehler. */

@@ -1935,5 +1935,8 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "\"{title}\" disappears from the showcase and from everyone who has saved it.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "\"{want}\" disappears from the list and is marked as cancelled.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "\"{want}\" disappears from the list. It remains marked as completed in the calendar.",
-  "• Liste": "• List"
+  "• Liste": "• List",
+  "Ein Post oder Termin ist auf einer anderen Plattform nicht angekommen": "A post or event didn't arrive on another platform",
+  "Meldungen": "Reports",
+  "Neue Meldungen für die Moderation": "New reports for moderation"
 }
