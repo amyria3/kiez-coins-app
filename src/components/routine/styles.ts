@@ -10,6 +10,9 @@ export const styles = themed(() => StyleSheet.create({
   // Zählung beendeter Karten als Knopf zum Papierkorb, rechtsbündig wie bisher
   calEndedRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', alignSelf: 'flex-end', gap: space[6], borderRadius: radius.sm, paddingHorizontal: space[4], marginRight: -space[4] },
   calEndedHover: { backgroundColor: color.bg.surface },
+  // Kopf: Monat links, „Bilanz ▾“ rechts; beide eigene Knöpfe, damit ein Tipp nur das eine aufklappt
+  calHeadMonth: { flexShrink: 1 },
+  calSummaryToggle: { flexShrink: 0 },
   dayBar: { ...text.bodySm, marginTop: space[4], color: color.text.secondary },
   group: { gap: space[12] },
   groupHead: {
