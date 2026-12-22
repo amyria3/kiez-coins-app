@@ -578,6 +578,7 @@
   "Der Termin beginnt {when}. Die Mail kommt vielleicht zu spät an, sag am besten auch direkt Bescheid.": "Le rendez-vous commence à {when}. Le mail arrivera peut-être trop tard, tu ferais mieux de me prévenir tout de suite.",
   "Der Termin läuft schon. Die Mail kommt vielleicht zu spät an, sag am besten auch direkt Bescheid.": "Le rendez-vous a déjà commencé. L'e-mail arrivera peut-être trop tard, tu ferais mieux de le prévenir tout de suite.",
   "Der Videospeicher ist noch nicht eingerichtet.": "Le stockage des vidéos n'est pas encore configuré.",
+  "Für heute sind genug Videos hochgeladen. Morgen geht es wieder.": "Assez de vidéos téléversées pour aujourd'hui. Ça repart demain.",
   "Der Zugangs-Token aus dem Meta-Dashboard läuft nicht ab.": "Le jeton d’accès du tableau de bord Meta n’expire pas.",
   "Der alte Link funktioniert danach nicht mehr. Abonniere den neuen in Deinem Kalender.": "L'ancien lien ne fonctionnera plus après ça. Ajoute le nouveau à ton agenda.",
   "Der letzte ist vom {date}.": "Le dernier vient de {date}.",

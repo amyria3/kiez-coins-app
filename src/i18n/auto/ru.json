@@ -579,6 +579,7 @@
   "Der Termin beginnt {when}. Die Mail kommt vielleicht zu spät an, sag am besten auch direkt Bescheid.": "Событие начинается {when}. Письмо может прийти с опозданием, так что лучше сразу дай знать.",
   "Der Termin läuft schon. Die Mail kommt vielleicht zu spät an, sag am besten auch direkt Bescheid.": "Событие уже истекло. Письмо, возможно, придет слишком поздно, так что лучше сразу дай знать.",
   "Der Videospeicher ist noch nicht eingerichtet.": "Хранилище для видео ещё не настроено.",
+  "Für heute sind genug Videos hochgeladen. Morgen geht es wieder.": "На сегодня загружено достаточно видео. Завтра можно снова.",
   "Der Zugangs-Token aus dem Meta-Dashboard läuft nicht ab.": "Токен доступа из панели Meta не истекает.",
   "Der alte Link funktioniert danach nicht mehr. Abonniere den neuen in Deinem Kalender.": "После этого старая ссылка перестанет работать. Добавь новую в свой календарь.",
   "Der letzte ist vom {date}.": "Последний — из {date}.",

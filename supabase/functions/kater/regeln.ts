@@ -344,7 +344,9 @@ export type KaterPost = {
   created_at?: string | null;
 };
 
-const SICHTBAR = new Set(['open', 'accepted', 'confirmed']);
+/** Status, in denen Leute einen Post sehen; die Function fragt nur diese ab (index.ts), postText prüft noch einmal */
+export const GEDAECHTNIS_STATUS = ['open', 'accepted', 'confirmed'];
+const SICHTBAR = new Set(GEDAECHTNIS_STATUS);
 const tag = new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', day: 'numeric', month: 'long', year: 'numeric' });
 
 /** Text eines Posts, wie Leute ihn sehen; leer, wenn er nicht öffentlich ist oder nichts drinsteht */

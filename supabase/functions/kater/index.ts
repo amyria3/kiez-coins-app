@@ -30,6 +30,7 @@ import {
   gedaechtnis,
   GEDAECHTNIS_POSTS,
   GEDAECHTNIS_SPALTEN,
+  GEDAECHTNIS_STATUS,
   gespraechSystem,
   KATER_KONTO,
   type KaterPost,
@@ -116,13 +117,15 @@ Deno.serve(async (req) => {
     .delete()
     .eq('user_id', user.id)
     .lt('created_at', new Date(dayStart.getTime() - 24 * 60 * 60 * 1000).toISOString());
+  // Erst eintragen, dann zählen: Zwei Nachrichten im selben Augenblick kommen so nicht beide unter der Grenze durch.
+  // Eine abgewiesene Nachricht zählt mit; das ändert nichts, die Grenze ist dann ohnehin erreicht.
+  await admin.from('kater_nachrichten').insert({ user_id: user.id });
   const { count } = await admin
     .from('kater_nachrichten')
     .select('id', { count: 'exact', head: true })
     .eq('user_id', user.id)
     .gte('created_at', dayStart.toISOString());
-  if ((count ?? 0) >= DAY_LIMIT) return reply({ grund: 'grenze', grenze: DAY_LIMIT }, 429);
-  await admin.from('kater_nachrichten').insert({ user_id: user.id });
+  if ((count ?? 0) > DAY_LIMIT) return reply({ grund: 'grenze', grenze: DAY_LIMIT }, 429);
 
   if (modus === 'gespraech') {
     // Gespräch auf der Kater-Seite: keine Werkzeuge der Schnittstelle, nur `sagen` mit Text und Bewegung
@@ -132,6 +135,10 @@ Deno.serve(async (req) => {
         .from('challenges')
         .select(GEDAECHTNIS_SPALTEN)
         .eq('author_id', KATER_KONTO)
+        // Nur Öffentliches verlässt die Datenbank (Lesen mit Dienstschlüssel, also ohne RLS); postText prüft noch einmal
+        .eq('visibility', 'public')
+        .is('group_id', null)
+        .in('status', GEDAECHTNIS_STATUS)
         .order('created_at', { ascending: false })
         .limit(GEDAECHTNIS_POSTS * 2);
       if (postsError) console.error('kater gedaechtnis', postsError.message);
