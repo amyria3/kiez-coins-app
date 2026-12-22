@@ -1162,6 +1162,7 @@
   "Im Browser: Google Kalender › Einstellungen › Deinen Kalender wählen › „Privatadresse im iCal-Format“ kopieren.": "У браузері: «Календар Google» › «Налаштування» › «Вибрати свій календар» › скопіювати «Приватну адресу у форматі iCal».",
   "Im Browser: Outlook › Einstellungen › Kalender › Freigegebene Kalender › „Kalender veröffentlichen“, dann den ICS-Link kopieren.": "У браузері: Outlook › Налаштування › Календар › Спільні календарі › «Опублікувати календар», після чого скопіюйте посилання ICS.",
   "Im Feed ansehen": "Переглянути у стрічці",
+  "Im Gespräch auf „Auf eine Frotzerei“ wertet eine KI auf Deinem Gerät Deinen Gesichtsausdruck aus und schickt nur den erkannten Ausdruck ohne Namen und Konto an Anthropic. Der Kater rät daraus, wie Du wirkst. Kein Bild verlässt Dein Gerät. Mit dem Einschalten willigst Du ein.": "У розмові «Auf eine Frotzerei» ШІ на твоєму пристрої аналізує вираз твого обличчя й надсилає до Anthropic лише розпізнаний вираз, без імені та акаунта. Кіт за ним вгадує, яке враження ти справляєш. Жодне зображення не залишає твій пристрій. Увімкнувши це, ти даєш згоду.",
   "Im Kalender abonnieren": "Підписатися на календар",
   "Im Kiez gibt es etwas zu tun? Fotografiere die Ausgangslage und poste sie als We-Challenge. Dann können andere mit anpacken.": "У районі є що робити? Сфотографуй початковий стан справ і опублікуй фото у форматі We-Challenge. Тоді інші зможуть долучитися до справи.",
   "Im Kiez {kiez}": "У районі {kiez}",
@@ -1790,6 +1791,7 @@
   "Schritt {n} von 3: {name}": "Крок {n} з 3: {name}",
   "Schwarz-weiß, schlichte Icons": "Чорно-білі, прості іконки",
   "Schön, dass Du da bist.": "Радий, що ти тут.",
+  "Schön, dass Du mitgekommen bist. Miau!": "Добре, що ти прийшов зі мною. Няв!",
   "Schönefeld, Leipzig": "Шенефельд, Лейпциг",
   "Seebär:in": "Морський вовк:ка",
   "Seit dem {date} hast Du an {some} Tagen etwas geschafft, an {all} davon alles.": "З моменту {date} ти щось зробив за {some} днів, а за {all} з них — усе.",
@@ -2317,7 +2319,6 @@
   "braucht": "потрібно",
   "c/o Online-Impressum 13086 Europaring 90": "c/o Інтернет-видавнича інформація 13086 Європарінг 90",
   "charmant": "чарівним",
-  "mit dem Kater sprechen": "розмовляти з котом",
   "den KiezCoins-Bot": "бот KiezCoins",
   "die Mail": "лист",
   "die Nummer": "номер",
@@ -2367,6 +2368,7 @@
   "mich selbst online präsentieren": "представити себе онлайн",
   "mich vom Kater anschauen lassen": "дозволити котові подивитися на мене",
   "mit abhängiger Visitenkarte von {name}": "з прикріпленою візитною карткою {name}",
+  "mit dem Kater sprechen": "розмовляти з котом",
   "morgen um {zeit}": "завтра о {zeit}",
   "müde": "втомленим",
   "nachdenklich": "замисленим",
@@ -2553,7 +2555,5 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "«{title}» зникає з вітрини та у всіх, хто його зберіг.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "«{want}» зникає зі списку і вважається скасованим.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "«{want}» зникає зі списку. У календарі він залишається позначеним як виконаний.",
-  "• Liste": "• Список",
-  "Im Gespräch auf „Auf eine Frotzerei“ wertet eine KI auf Deinem Gerät Deinen Gesichtsausdruck aus und schickt nur den erkannten Ausdruck ohne Namen und Konto an Anthropic. Der Kater rät daraus, wie Du wirkst. Kein Bild verlässt Dein Gerät. Mit dem Einschalten willigst Du ein.": "У розмові «Auf eine Frotzerei» ШІ на твоєму пристрої аналізує вираз твого обличчя й надсилає до Anthropic лише розпізнаний вираз, без імені та акаунта. Кіт за ним вгадує, яке враження ти справляєш. Жодне зображення не залишає твій пристрій. Увімкнувши це, ти даєш згоду.",
-  "Schön, dass Du mitgekommen bist. Miau!": "Добре, що ти прийшов зі мною. Няв!"
+  "• Liste": "• Список"
 }

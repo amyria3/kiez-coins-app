@@ -1162,6 +1162,7 @@
   "Im Browser: Google Kalender › Einstellungen › Deinen Kalender wählen › „Privatadresse im iCal-Format“ kopieren.": "في المتصفح: تقويم Google › الإعدادات › اختيار التقويم الخاص بك › نسخ «العنوان الخاص بتنسيق iCal».",
   "Im Browser: Outlook › Einstellungen › Kalender › Freigegebene Kalender › „Kalender veröffentlichen“, dann den ICS-Link kopieren.": "في المتصفح: Outlook › الإعدادات › التقويم › التقويمات المشتركة › «نشر التقويم»، ثم انسخ رابط ICS.",
   "Im Feed ansehen": "عرض في الخلاصة",
+  "Im Gespräch auf „Auf eine Frotzerei“ wertet eine KI auf Deinem Gerät Deinen Gesichtsausdruck aus und schickt nur den erkannten Ausdruck ohne Namen und Konto an Anthropic. Der Kater rät daraus, wie Du wirkst. Kein Bild verlässt Dein Gerät. Mit dem Einschalten willigst Du ein.": "في المحادثة على «Auf eine Frotzerei» يحلّل ذكاء اصطناعي على جهازك تعبير وجهك ويرسل التعبير المكتشف فقط إلى Anthropic، دون اسمك أو حسابك. ومنه يخمّن القط كيف تبدو. لا تغادر أي صورة جهازك. بتشغيل هذا الخيار توافق.",
   "Im Kalender abonnieren": "الاشتراك في التقويم",
   "Im Kiez gibt es etwas zu tun? Fotografiere die Ausgangslage und poste sie als We-Challenge. Dann können andere mit anpacken.": "هل هناك ما يمكن فعله في الحي؟ التقط صورة للوضع الحالي وانشرها كـ We-Challenge. وبذلك يمكن للآخرين المشاركة في العمل.",
   "Im Kiez {kiez}": "في الحي {kiez}",
@@ -1790,6 +1791,7 @@
   "Schritt {n} von 3: {name}": "الخطوة {n} من 3: {name}",
   "Schwarz-weiß, schlichte Icons": "أيقونات بسيطة بالأبيض والأسود",
   "Schön, dass Du da bist.": "يسعدنا وجودك معنا.",
+  "Schön, dass Du mitgekommen bist. Miau!": "جميل أنك جئت معي. مياو!",
   "Schönefeld, Leipzig": "شونيفيلد، لايبزيغ",
   "Seebär:in": "بحار/بحارة",
   "Seit dem {date} hast Du an {some} Tagen etwas geschafft, an {all} davon alles.": "منذ {date}، أنجزت شيئًا في {some} يومًا، وأنجزت كل شيء في {all} منها.",
@@ -2315,7 +2317,6 @@
   "braucht": "يحتاج",
   "c/o Online-Impressum 13086 Europaring 90": "عن طريق: Online-Impressum 13086 Europaring 90",
   "charmant": "ساحرًا",
-  "mit dem Kater sprechen": "أتحدث مع القط",
   "den KiezCoins-Bot": "روبوت KiezCoins",
   "die Mail": "الرسالة الإلكترونية",
   "die Nummer": "الرقم",
@@ -2365,6 +2366,7 @@
   "mich selbst online präsentieren": "أعرض نفسي على الإنترنت",
   "mich vom Kater anschauen lassen": "السماح للقط بأن ينظر إليّ",
   "mit abhängiger Visitenkarte von {name}": "مع بطاقة عمل مرفقة بـ {name}",
+  "mit dem Kater sprechen": "أتحدث مع القط",
   "morgen um {zeit}": "غدًا في الساعة {zeit}",
   "müde": "متعبًا",
   "nachdenklich": "متأملًا",
@@ -2551,7 +2553,5 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "\"{title}\" يختفي من نافذة العرض ومن أجهزة جميع من قاموا بحفظه.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "يختفي «{want}» من القائمة ويُعتبر ملغىً.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "يختفي «{want}» من القائمة. ويظل في التقويم مُعلَّمًا على أنه تم إنجازه.",
-  "• Liste": "• قائمة",
-  "Im Gespräch auf „Auf eine Frotzerei“ wertet eine KI auf Deinem Gerät Deinen Gesichtsausdruck aus und schickt nur den erkannten Ausdruck ohne Namen und Konto an Anthropic. Der Kater rät daraus, wie Du wirkst. Kein Bild verlässt Dein Gerät. Mit dem Einschalten willigst Du ein.": "في المحادثة على «Auf eine Frotzerei» يحلّل ذكاء اصطناعي على جهازك تعبير وجهك ويرسل التعبير المكتشف فقط إلى Anthropic، دون اسمك أو حسابك. ومنه يخمّن القط كيف تبدو. لا تغادر أي صورة جهازك. بتشغيل هذا الخيار توافق.",
-  "Schön, dass Du mitgekommen bist. Miau!": "جميل أنك جئت معي. مياو!"
+  "• Liste": "• قائمة"
 }

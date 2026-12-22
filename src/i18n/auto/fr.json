@@ -1162,6 +1162,7 @@
   "Im Browser: Google Kalender › Einstellungen › Deinen Kalender wählen › „Privatadresse im iCal-Format“ kopieren.": "Dans le navigateur : Google Agenda › Paramètres › Choisir ton agenda › Copier « Adresse privée au format iCal ».",
   "Im Browser: Outlook › Einstellungen › Kalender › Freigegebene Kalender › „Kalender veröffentlichen“, dann den ICS-Link kopieren.": "Dans le navigateur : Outlook › Paramètres › Calendrier › Calendriers partagés › « Publier le calendrier », puis copie le lien ICS.",
   "Im Feed ansehen": "Voir dans le fil d'actualité",
+  "Im Gespräch auf „Auf eine Frotzerei“ wertet eine KI auf Deinem Gerät Deinen Gesichtsausdruck aus und schickt nur den erkannten Ausdruck ohne Namen und Konto an Anthropic. Der Kater rät daraus, wie Du wirkst. Kein Bild verlässt Dein Gerät. Mit dem Einschalten willigst Du ein.": "Dans la conversation « Auf eine Frotzerei », une IA sur ton appareil analyse ton expression et n’envoie que l’expression détectée à Anthropic, sans ton nom ni ton compte. Le chat devine ainsi l’air que tu as. Aucune image ne quitte ton appareil. En activant cette option, tu donnes ton consentement.",
   "Im Kalender abonnieren": "S'abonner au calendrier",
   "Im Kiez gibt es etwas zu tun? Fotografiere die Ausgangslage und poste sie als We-Challenge. Dann können andere mit anpacken.": "Y a-t-il quelque chose à faire dans le quartier ? Prends une photo de la situation et poste-la sous la forme d'une image We-Challenge. Comme ça, d'autres pourront donner un coup de main.",
   "Im Kiez {kiez}": "Dans le quartier {kiez}",
@@ -1790,6 +1791,7 @@
   "Schritt {n} von 3: {name}": "Étape {n} sur 3 : {name}",
   "Schwarz-weiß, schlichte Icons": "En noir et blanc, des icônes simples",
   "Schön, dass Du da bist.": "Je suis content que tu sois là.",
+  "Schön, dass Du mitgekommen bist. Miau!": "Content que tu sois venu. Miaou !",
   "Schönefeld, Leipzig": "Schönefeld, Leipzig",
   "Seebär:in": "Loup de mer",
   "Seit dem {date} hast Du an {some} Tagen etwas geschafft, an {all} davon alles.": "Depuis {date}, tu as accompli quelque chose pendant {some} jours, et {all} d'entre eux, tu as tout fait.",
@@ -2316,7 +2318,6 @@
   "braucht": "il faut",
   "c/o Online-Impressum 13086 Europaring 90": "c/o Mentions légales en ligne 13086 Europaring 90",
   "charmant": "charmant",
-  "mit dem Kater sprechen": "parler avec le chat",
   "den KiezCoins-Bot": "le bot KiezCoins",
   "die Mail": "l'e-mail",
   "die Nummer": "le numéro",
@@ -2366,6 +2367,7 @@
   "mich selbst online präsentieren": "me présenter en ligne",
   "mich vom Kater anschauen lassen": "me laisser regarder par le chat",
   "mit abhängiger Visitenkarte von {name}": "avec une carte de visite associée à {name}",
+  "mit dem Kater sprechen": "parler avec le chat",
   "morgen um {zeit}": "demain à {zeit}",
   "müde": "fatigué",
   "nachdenklich": "pensif",
@@ -2552,7 +2554,5 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "« {title} » disparaît de la vitrine et chez tous ceux qui l'ont enregistré.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "« {want} » disparaît de la liste et est considéré comme annulé.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "« {want} » disparaît de la liste. Dans le calendrier, il reste marqué comme terminé.",
-  "• Liste": "• Liste",
-  "Im Gespräch auf „Auf eine Frotzerei“ wertet eine KI auf Deinem Gerät Deinen Gesichtsausdruck aus und schickt nur den erkannten Ausdruck ohne Namen und Konto an Anthropic. Der Kater rät daraus, wie Du wirkst. Kein Bild verlässt Dein Gerät. Mit dem Einschalten willigst Du ein.": "Dans la conversation « Auf eine Frotzerei », une IA sur ton appareil analyse ton expression et n’envoie que l’expression détectée à Anthropic, sans ton nom ni ton compte. Le chat devine ainsi l’air que tu as. Aucune image ne quitte ton appareil. En activant cette option, tu donnes ton consentement.",
-  "Schön, dass Du mitgekommen bist. Miau!": "Content que tu sois venu. Miaou !"
+  "• Liste": "• Liste"
 }
