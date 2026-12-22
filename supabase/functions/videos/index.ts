@@ -73,8 +73,11 @@ Deno.serve(async (req) => {
     const type = typeof input.type === 'string' ? input.type : 'video/mp4';
     const ext = TYPES[type];
     if (!ext) return reply({ error: 'type' }, 400);
-    const files = await listFolder(client, config, `${user.id}/`).catch(() => null);
-    if (!files) return reply({ error: 'storage' }, 502);
+    // Störung beim Nachsehen: Hochladen nicht sperren, nur im Log melden (die Grenze schützt, sie soll niemanden aussperren)
+    const files = await listFolder(client, config, `${user.id}/`).catch((e: Error) => {
+      console.error('videos list', e.message);
+      return [];
+    });
     await Promise.all(files.filter((f) => f.size > MAX_VIDEO_BYTES).map((f) => deleteObject(client, config, f.key)));
     if (files.filter((f) => f.modified > Date.now() - DAY_MS).length >= UPLOADS_PER_DAY) {
       return reply({ error: 'limit', limit: UPLOADS_PER_DAY }, 429);
