@@ -642,8 +642,9 @@ const HERO_DESKTOP_STACK_TEXT = 520;
 const HERO_DESKTOP_STACK_SHARE = 0.72;
 /** Blätterknöpfe unter dem Foto */
 const GALLERY_ARROW = size.touchTarget;
-/** Breite der Vorschaubilder unter dem Foto */
-const GALLERY_THUMB = 48;
+/** Schmalstes und breitestes Format der Fotokarte; was darüber hinausgeht, bekommt Ränder */
+const HERO_DESKTOP_RATIO_MIN = 9 / 16;
+const HERO_DESKTOP_RATIO_MAX = 2;
 
 /** Abzug um die Fotokarte, wenn der Look ihn hat */
 function Frame({ on, children }: { on: boolean; children: ReactNode }) {
@@ -652,8 +653,8 @@ function Frame({ on, children }: { on: boolean; children: ReactNode }) {
 
 /**
  * Detailseite am Desktop (Daria, 2026-11-28): Das Foto steht links als hohe Karte im Format der Posts, rechts daneben
- * steht alles, was am Handy im Blatt liegt, immer aufgeklappt. Pfeile und Pfeiltasten blättern durch mehrere Fotos,
- * Escape schließt.
+ * steht alles, was am Handy im Blatt liegt, immer aufgeklappt. Pfeile unter dem Foto und Pfeiltasten blättern durch
+ * mehrere Fotos, Escape schließt. Wird das Foto über dem Text deutlich größer, steht es dort (Maria, 2026-12-22).
  */
 function HeroDesktop({
   images,
@@ -698,13 +699,12 @@ function HeroDesktop({
   const framed = paperFrameOn();
   const edge = framed ? 2 * PAPER_FRAME : 0;
   const count = images.length;
-  const variant = galleryVariant();
-  // Blättern unter dem Foto statt darauf: Die Zeile nimmt unten Platz weg
-  const navBelow = count > 1 && variant.nav !== 'inside' && !hero;
-  const navHeight = navBelow ? space[16] + (variant.nav === 'strip' ? GALLERY_THUMB / HERO_DESKTOP_RATIO : GALLERY_ARROW) : 0;
-  // Ganzes Foto statt Ausschnitt: Die Karte nimmt das Format des ersten Fotos an
+  // Blättern unter dem Foto statt darauf (Maria, 2026-12-22: „Der Pfeil ist mitten im Bild“). Die Zeile nimmt unten Platz weg.
+  const navBelow = count > 1 && !hero;
+  const navHeight = navBelow ? space[16] + GALLERY_ARROW : 0;
+  // Ganzes Foto statt Ausschnitt (Maria, 2026-12-22): Die Karte nimmt das Format des ersten Fotos an, zwischen 9:16 und 2:1
   const [natural, setNatural] = useState<number>();
-  const ratio = variant.whole && natural && !hero ? Math.min(2, Math.max(HERO_DESKTOP_RATIO, natural)) : HERO_DESKTOP_RATIO;
+  const ratio = natural && !hero ? Math.min(HERO_DESKTOP_RATIO_MAX, Math.max(HERO_DESKTOP_RATIO_MIN, natural)) : HERO_DESKTOP_RATIO;
   // Karte so groß, wie sie ins Fenster passt: Höhe aus dem Fenster, nicht aus der Fläche (Daria, 2026-11-28)
   const sideHeight = Math.max(
     0,
@@ -715,7 +715,7 @@ function HeroDesktop({
     Math.min(windowHeight * HERO_DESKTOP_STACK_SHARE - navHeight, (stage.width - space[16] - HERO_DESKTOP_GAP - edge) / ratio + edge) - edge,
   );
   // Foto über dem Text, wenn es dort deutlich größer wird als neben dem Text
-  const stacked = variant.stack && stage.width > 0 && stackHeight * stackHeight > HERO_DESKTOP_STACK_GAIN * sideHeight * sideHeight;
+  const stacked = stage.width > 0 && stackHeight * stackHeight > HERO_DESKTOP_STACK_GAIN * sideHeight * sideHeight;
   const cardHeight = stacked ? stackHeight : sideHeight;
   const cardWidth = cardHeight * ratio;
   const go = (next: number) => setPage(Math.max(0, Math.min(count - 1, next)));
@@ -749,7 +749,7 @@ function HeroDesktop({
               <Image
                 source={images[page]}
                 style={StyleSheet.absoluteFill}
-                contentFit={variant.whole ? 'contain' : 'cover'}
+                contentFit="contain"
                 onLoad={page === 0 ? (e) => setNatural(e.source.width / e.source.height) : undefined}
                 accessibilityLabel={count > 1 ? t('{imageLabel}, {i} von {images}', { imageLabel: imageLabel ?? t('Foto'), i: page + 1, images: count }) : imageLabel}
               />
@@ -762,30 +762,11 @@ function HeroDesktop({
             ) : null}
             {imageTags?.[page] ? <PhotoTag label={imageTags[page]!} style={styles.desktopTag} /> : null}
             {imageOverlay ? <View style={styles.desktopOverlay}>{imageOverlay}</View> : null}
-            {count > 1 && !navBelow ? (
-              <>
-                <View style={styles.desktopDots} pointerEvents="none">
-                  {images.map((_, i) => (
-                    <View key={i} style={[styles.dot, i === page && styles.dotActive]} />
-                  ))}
-                </View>
-                {page > 0 ? (
-                  <View style={[styles.desktopArrow, styles.desktopArrowLeft]}>
-                    <GlassIconButton icon="chevron-left" accessibilityLabel={t('Voriges Foto')} onPress={() => go(page - 1)} />
-                  </View>
-                ) : null}
-                {page < count - 1 ? (
-                  <View style={[styles.desktopArrow, styles.desktopArrowRight]}>
-                    <GlassIconButton icon="chevron-right" accessibilityLabel={t('Nächstes Foto')} onPress={() => go(page + 1)} />
-                  </View>
-                ) : null}
-              </>
-            ) : null}
           </View>
         </Frame>
-        {navBelow && variant.nav === 'arrows' ? (
+        {navBelow ? (
           <View style={styles.galleryNav}>
-            <View style={!page && styles.galleryOff}>
+            <View style={!page && styles.galleryOff} pointerEvents={page ? 'auto' : 'none'}>
               <GlassIconButton diameter={GALLERY_ARROW} icon="chevron-left" accessibilityLabel={t('Voriges Foto')} onPress={() => go(page - 1)} />
             </View>
             <View style={styles.galleryDots} pointerEvents="none">
@@ -793,24 +774,9 @@ function HeroDesktop({
                 <View key={i} style={[styles.dot, styles.galleryDot, i === page && styles.dotActive]} />
               ))}
             </View>
-            <View style={page === count - 1 && styles.galleryOff}>
+            <View style={page === count - 1 && styles.galleryOff} pointerEvents={page < count - 1 ? 'auto' : 'none'}>
               <GlassIconButton diameter={GALLERY_ARROW} icon="chevron-right" accessibilityLabel={t('Nächstes Foto')} onPress={() => go(page + 1)} />
             </View>
-          </View>
-        ) : null}
-        {navBelow && variant.nav === 'strip' ? (
-          <View style={styles.galleryStrip}>
-            {images.map((source, i) => (
-              <Pressable
-                key={i}
-                onPress={() => go(i)}
-                accessibilityRole="button"
-                accessibilityLabel={t('{imageLabel}, {i} von {images}', { imageLabel: imageLabel ?? t('Foto'), i: i + 1, images: count })}
-                style={[styles.galleryThumb, i === page ? styles.galleryThumbOn : styles.galleryThumbOff]}
-              >
-                <Image source={source} style={StyleSheet.absoluteFill} contentFit="cover" />
-              </Pressable>
-            ))}
           </View>
         ) : null}
       </View>
@@ -893,13 +859,6 @@ function HeroDesktop({
       </View>
     </Animated.View>
   );
-}
-
-/** Entwurf: Varianten der Bildergalerie am Desktop, zum Vergleich über localStorage `galerie` und `stapel` */
-function galleryVariant(): { nav: 'inside' | 'arrows' | 'strip'; stack: boolean; whole: boolean } {
-  if (Platform.OS !== 'web' || typeof window === 'undefined') return { nav: 'inside', stack: false, whole: false };
-  const nav = window.localStorage?.getItem('galerie');
-  return { nav: nav === 'pfeile' ? 'arrows' : nav === 'leiste' ? 'strip' : 'inside', stack: window.localStorage?.getItem('stapel') === '1', whole: window.localStorage?.getItem('format') === 'ganz' };
 }
 
 /**
@@ -1019,19 +978,11 @@ const styles = themed(() => StyleSheet.create({
   desktopOverlay: { position: 'absolute', left: space[16], bottom: space[16] },
   // Marke auf dem Foto oben links, auf derselben Linie wie Etikett und Punkte unten (16)
   desktopTag: { top: space[16], left: space[16] },
-  desktopDots: { position: 'absolute', bottom: space[16], alignSelf: 'center', flexDirection: 'row', gap: space[6] },
-  desktopArrow: { position: 'absolute', top: '50%', marginTop: -24 },
-  desktopArrowLeft: { left: space[12] },
-  desktopArrowRight: { right: space[12] },
   // Die Pfeile selbst stehen an den Kanten des Fotos: Die Knöpfe rücken um ihren leeren Rand nach außen
   galleryNav: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: space[16], marginHorizontal: -(GALLERY_ARROW - size.icon) / 2 },
   galleryOff: { opacity: 0.3 },
   galleryDots: { flexDirection: 'row', gap: space[6], alignItems: 'center' },
   galleryDot: { backgroundColor: withAlpha(color.text.primary, 0.35) },
-  galleryStrip: { flexDirection: 'row', gap: space[8], marginTop: space[16] },
-  galleryThumb: { width: GALLERY_THUMB, height: GALLERY_THUMB / HERO_DESKTOP_RATIO, borderRadius: radius.sm, overflow: 'hidden', backgroundColor: color.bg.surface },
-  galleryThumbOn: { borderWidth: 2, borderColor: color.text.primary },
-  galleryThumbOff: { opacity: 0.5 },
   desktopStacked: { flex: 1, backgroundColor: color.bg.screen, ...groundStyle },
   stackedContent: { paddingLeft: space[16], paddingRight: HERO_DESKTOP_GAP, paddingTop: HERO_DESKTOP_EDGE, paddingBottom: space[48] },
   stackedSheet: { marginTop: space[24], gap: space[20] },
