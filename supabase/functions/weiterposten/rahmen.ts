@@ -1,6 +1,7 @@
 // Rahmen für Weiterposts (Daria, 13.11.2026): dasselbe Bild wie beim Teilen im Browser (src/lib/sheetImages.ts,
 // framePhotoFiles), hier auf dem Server gezeichnet, damit es auf allen Geräten gleich aussieht.
-// Weißer Rand, oben links Profilbild und Name, unten rechts das Logo (abschaltbar), Foto mit runden Ecken.
+// Weißer Rand, oben rechts Profilbild und „Name @ KiezCoins“ (ohne Namen unten rechts das Logo), Foto mit runden Ecken,
+// bei mehreren Fotos unten links die Seitenzahl.
 // Die Deno-Fassung: Die npm-Fassung braucht eine native Datei, die es im Supabase-Edge-Runtime nicht gibt
 // (Absturz beim Start, 13.11.2026).
 import { Image, TextLayout } from 'https://deno.land/x/imagescript@1.3.0/mod.ts';
@@ -28,6 +29,8 @@ export const FULL_LOOK: Look = { frame: true, watermark: true };
 const W = 1080;
 const PAPER = 0xffffffff;
 const INK = 0x232326ff;
+/** Seitenzahl in Grau wie beim Teilen (MARK in src/lib/sheetImages.ts) */
+const PAGE_INK = 0xa1a1a6ff;
 /** Schrift wie in der App (Karla, halbfett). Lädt beim ersten Rahmen, danach aus dem Speicher. */
 const FONT_URL = 'https://cdn.jsdelivr.net/npm/@expo-google-fonts/karla@0.4.2/600SemiBold/Karla_600SemiBold.ttf';
 
@@ -69,9 +72,9 @@ const TEXT_SUPERSAMPLE = 4;
  * Text stünde (Breite des Texts bis zu ihm minus seine eigene Breite, so bleibt die Unterschneidung), und dann um
  * `track` je vorangehenden Buchstaben verschoben. Alle Bilder dieser Schrift und Größe sind gleich hoch.
  */
-async function trackedText(font: Uint8Array, size: number, text: string, track: number): Promise<Image> {
+async function trackedText(font: Uint8Array, size: number, text: string, track: number, ink = INK): Promise<Image> {
   const layout = new TextLayout({ wrapStyle: 'char', maxWidth: 1_000_000 });
-  const render = async (t: string) => (await Image.renderText(font, size, t, INK, layout)) as Image;
+  const render = async (t: string) => (await Image.renderText(font, size, t, ink, layout)) as Image;
   const whole = await render(text);
   if (!track) return whole;
   const chars = Array.from(text);
@@ -176,10 +179,12 @@ export async function framePhoto(
   photoBytes: Uint8Array,
   author: { name: string; avatar?: Uint8Array } | undefined,
   look: Look,
+  page?: { index: number; count: number },
 ): Promise<{ bytes: Uint8Array; width: number; height: number }> {
   const photo = (await Image.decode(photoBytes)) as Image;
   const name = author?.name.trim();
-  const font = name ? await loadFont() : null;
+  const paged = !!page && page.count > 1;
+  const font = name || paged ? await loadFont() : null;
 
   const side = Math.round(W * 0.06);
   const inner = W - 2 * side;
@@ -190,7 +195,7 @@ export async function framePhoto(
   const headH = name ? Math.round(W * 0.17) : side;
   // Mit Namen steht die Marke oben als „@ KiezCoins“, unten fällt das Logo weg (Maria, 2026-12-22)
   const footLogo = look.watermark && !name;
-  const footH = footLogo ? Math.round(W * 0.15) : side;
+  const footH = footLogo || paged ? Math.round(W * 0.15) : side;
   const H = headH + ph + footH;
 
   const canvas = new Image(W, H).fill(PAPER);
@@ -246,10 +251,18 @@ export async function framePhoto(
   photo.roundCorners(Math.round(W * 0.02));
   canvas.composite(photo, side, headH);
 
+  const bottom = H - Math.round(footH * 0.36);
   if (footLogo) {
     const mark = await loadLogo();
-    const bottom = H - Math.round(footH * 0.36);
     canvas.composite(mark, W - side - mark.width, bottom - mark.height);
+  }
+  if (paged && font) {
+    // Seitenzahl wie beim Teilen: 3 % der Breite, Unterkante des Schriftfelds auf `bottom`
+    const size = Math.round(W * 0.03);
+    const big = size * TEXT_SUPERSAMPLE;
+    const label = await trackedText(font, big, `${page!.index + 1}/${page!.count}`, 0, PAGE_INK);
+    for (let f = TEXT_SUPERSAMPLE; f > 1; f /= 2) label.resize(Math.max(1, Math.round(label.width / 2)), Math.max(1, Math.round(label.height / 2)));
+    canvas.composite(label, side, bottom - label.height);
   }
 
   return { bytes: await canvas.encodeJPEG(90), width: W, height: H };
