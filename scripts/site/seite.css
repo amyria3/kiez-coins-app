@@ -1119,8 +1119,8 @@ footer a { color: var(--muted); }
    dem Bildschirm, damit die Kalender-Linie oben frei bleibt. Höhe folgt dem Bild. */
 .cp-kopf { display: grid; grid-template-columns: minmax(0, 1fr) 320px; column-gap: 64px; align-items: start; margin: 0 0 56px; }
 /* Themenseiten auf hellgelbem Grund, damit sich der App-Grund im Telefon abhebt (Maria, 22.12.2026: „wieso kann nicht der
-   Hintergrund der Webseite einfach gelber sein“). Maria: „irgendwas zwischen davor und dem hier“, also die Mitte zwischen Seitengrund #EDEBE2 und Aufgaben-Gelb #FFF1B8; das Telefon setzt sein eigenes --bg. */
-html:has(.cp-kopf) { --bg: #F6EECD; }
+   Hintergrund der Webseite einfach gelber sein“). Maria: „irgendwas zwischen davor und dem hier“, also die Mitte zwischen Seitengrund #EDEBE2 und Aufgaben-Gelb #FFF1B8, dann „bisschen heller“ (#FAF4D8); das Telefon setzt sein eigenes --bg. */
+html:has(.cp-kopf) { --bg: #FAF4D8; }
 .cp-bild { margin: 0; }
 .cp-phone { height: auto; }
 .cp-screen { height: auto; padding-top: 44px; }
