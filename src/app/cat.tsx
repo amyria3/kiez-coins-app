@@ -8,7 +8,6 @@ import { KeyboardArea } from '../components/Keyboard';
 import { NavigationBar } from '../components/NavigationBar';
 import { StageColumn } from '../components/Stage';
 import { useKater } from '../components/useKater';
-import { CHAT_GAP_CHANGE, ChatReply } from '../components/Content';
 import { KaterComposer } from '../components/routine/katerChat';
 import { useKaterChat } from '../data/katerKi';
 import { useFeature } from '../data/unlock';
@@ -17,8 +16,7 @@ import { themed, color, space, groundStyle } from '../theme/tokens';
 import { useGoBack } from '../lib/goBack';
 import { useLook } from '../theme/look';
 
-const noop = () => {};
-/** Platz für Navigationsleiste, Blase, Knöpfe, Eingabezeile und Abstände, wenn man mit dem Kater spricht */
+/** Platz für Navigationsleiste, Blase, Knöpfe, Eingabezeile, Hinweis und Abstände, wenn man mit dem Kater spricht */
 const TALK_ROOM = 560;
 const STAGE_RATIO = 1696 / 1300;
 const STAGE_MIN = 160;
@@ -54,7 +52,6 @@ export default function Kater() {
     if (chat.waiting) setFromChat(true);
   }, [chat.waiting]);
   const lastKater = [...chat.lines].reverse().find((l) => l.von === 'kater')?.text;
-  const lastMine = [...chat.lines].reverse().find((l) => l.von === 'ich');
   // Ein Objekt je Inhalt: Die Bühne spielt ihre Bewegung neu, sobald sich `saying` ändert, nicht bei jedem Tastendruck
   const saying = useMemo(
     () =>
@@ -86,10 +83,8 @@ export default function Kater() {
           <Button label="Noch ein Spruch" variant="secondary" onPress={kater.noch} />
         </StageColumn>
         {talking ? (
-          <View>
-            {lastMine ? <ChatReply label={lastMine.text} sent onPress={noop} /> : null}
-            <KaterComposer modus="gespraech" style={lastMine ? styles.afterMine : undefined} />
-          </View>
+          // Nur die Eingabezeile, die eigene Nachricht steht nicht darüber (Maria, 2026-12-22: „Das muss nicht sein“)
+          <KaterComposer modus="gespraech" />
         ) : null}
         </StageColumn>
       </ScrollView>
@@ -103,7 +98,5 @@ const styles = themed(() => StyleSheet.create({
   // Bühne: Rand aus `usePageGutter()`, Breite und Achse gibt `StageColumn` (Flex-Regel, Daria, 2026-12-03)
   // Oben Luft, damit die schräg gezeichnete Sprechblase bei langen Antworten nicht am Rand abgeschnitten wird
   content: { flexGrow: 1, justifyContent: 'center', paddingTop: space[16] },
-  // Abstand zwischen der eigenen Nachricht und der Eingabezeile wie im Gespräch des Katers
-  afterMine: { marginTop: CHAT_GAP_CHANGE },
   fill: { flex: 1 },
 }));
