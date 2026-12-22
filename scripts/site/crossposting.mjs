@@ -9,6 +9,12 @@
 // Je Eintrag Deutsch und Englisch. Antworten dürfen Links enthalten (HTML), Überschriften und Fragen nicht.
 
 export const stand = '2026-12-22';
+export const pfad = ['/de/crossposting', '/en/crossposting'];
+// Bildschirm aus der App (Web-App mit Beispieldaten, 22.12.2026), Datei scripts/site/bildschirme/crossposting.webp
+export const bild = { datei: 'crossposting.webp', alt: ['Weiterposten in KiezCoins: BlueSky, Mastodon und Instagram verbunden und eingeschaltet', 'Cross-posting in KiezCoins: Bluesky, Mastodon and Instagram connected and switched on'] };
+export const kategorie = 'SocialNetworkingApplication';
+// Kurzname im Fußbereich der anderen Themenseiten
+export const kurz = ['Weiterposten', 'Cross-posting'];
 
 export const titel = ['Kostenlos auf allen Kanälen posten', 'Free cross-posting to all your channels'];
 
@@ -39,6 +45,7 @@ export const abschnitte = [
   {
     // src/app/account/features.tsx (Funktionen › Weiterposten), src/data/crosspostLook.ts (Rahmen mit Logo)
     h: ['So geht es', 'How it works'],
+    nummeriert: true,
     punkte: [
       [
         'Lade die App oder öffne <a href="https://app.kiezcoins.de">app.kiezcoins.de</a> und lege ein Konto an.',
@@ -84,11 +91,11 @@ export const abschnitte = [
 // Fragen und Antworten, aufklappbar wie auf /faq
 export const fragen = [
   {
-    // src/data/legal.ts (Datenschutz): keine Werbung, kein Tracking, keine Analyse-Werkzeuge. src/data/crosspost.ts: „über die Edge Function `weiterposten` (kostenlos)“; scripts/site/faq.mjs „Was kostet KiezCoins?“
+    // src/data/legal.ts (Datenschutz): keine Werbung, kein Tracking, keine fremden Analyse-Werkzeuge. src/data/crosspost.ts: „über die Edge Function `weiterposten` (kostenlos)“; scripts/site/faq.mjs „Was kostet KiezCoins?“
     q: ['Ist Weiterposten kostenlos?', 'Is cross-posting free?'],
     a: [
-      'Ja. Weiterposten ist zurzeit komplett kostenlos, ohne Werbung und ohne Tracking. KiezCoins nutzt keine Analyse-Werkzeuge.',
-      'Yes. Cross-posting is currently completely free, with no ads and no tracking. KiezCoins uses no analytics tools.',
+      'Ja. Weiterposten ist zurzeit komplett kostenlos, ohne Werbung und ohne Tracking. KiezCoins nutzt keine fremden Analyse-Werkzeuge.',
+      'Yes. Cross-posting is currently completely free, with no ads and no tracking. KiezCoins uses no third-party analytics tools.',
     ],
   },
   {
