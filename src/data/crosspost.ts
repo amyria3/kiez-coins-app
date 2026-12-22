@@ -218,14 +218,39 @@ export async function startLoginWindow(platform: LoginPlatform): Promise<void> {
  * (t.me/<bot>?start=<code>, 10 Minuten gültig). „Starten“ in Telegram verbindet; die App merkt das beim Nachladen der
  * Konten (CrosspostSwitches fragt nach, bis die Verbindung da ist).
  */
-export async function startTelegram(): Promise<void> {
+/**
+ * Wo Telegram aufgeht (Maria Arkadieff, 2026-12-22): in der Telegram-App am Computer oder Handy oder in Telegram im
+ * Browser. Die Seite t.me mit „START BOT“ blieb am Computer ohne App stumm, darum öffnet KiezCoins beides direkt.
+ */
+export type TelegramWay = 'app' | 'web';
+
+/** Adressen zum Bot mit Start-Code: tg:// für die App, web.telegram.org für den Browser */
+export function telegramUrls(url: string): Record<TelegramWay, string> | null {
+  const m = /t\.me\/([A-Za-z0-9_]+)\?start=([A-Za-z0-9_-]+)/.exec(url);
+  if (!m) return null;
+  const app = `tg://resolve?domain=${m[1]}&start=${m[2]}`;
+  return { app, web: `https://web.telegram.org/k/#?tgaddr=${encodeURIComponent(app)}` };
+}
+
+/** Kein Programm für tg:// auf dem Gerät */
+const NO_TELEGRAM_APP = 'Die Telegram-App ist auf diesem Gerät nicht installiert. Öffne Telegram im Browser.';
+
+export async function startTelegram(way: TelegramWay = 'app'): Promise<void> {
   const { data, error } = await supabase.functions.invoke<{ url?: string; error?: string }>('weiterposten', {
     body: { action: 'telegram_start' },
   });
   if (!error && data?.url) {
-    // Web: neuer Tab, damit KiezCoins offen bleibt; auf dem Handy öffnet der Link die Telegram-App
-    if (Platform.OS === 'web') window.open(data.url, '_blank', 'noopener');
-    else await Linking.openURL(data.url);
+    const target = telegramUrls(data.url)?.[way] ?? data.url;
+    if (Platform.OS === 'web') {
+      // Browser: neuer Tab, damit KiezCoins offen bleibt. tg:// öffnet kein Fenster, nur die App, falls es sie gibt.
+      if (way === 'web') window.open(target, '_blank', 'noopener');
+      else window.location.assign(target);
+      return;
+    }
+    // Handy: Ohne App lehnt das System tg:// ab, dann sagen wir es gleich
+    await Linking.openURL(target).catch(() => {
+      throw new Error(NO_TELEGRAM_APP);
+    });
     return;
   }
   const reason = await reasonOf(error, data);
