@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import * as DocumentPicker from 'expo-document-picker';
 import { Alert, FlatList, Image, Linking, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { Image as PhotoImage } from 'expo-image';
 import { Text } from './T';
@@ -137,19 +138,16 @@ export function ChatThreadView({ id, name, embedded = false, onRead }: { id: str
   };
   const canSend = (!!draft.trim() || !!file) && !sending;
 
-  // Anhängen: Fotos überall (Kamera oder Mediathek, wie im Kommentar). Im Browser zusätzlich jede Datei bis 20 MB.
-  // In der App für iPhone und Android fehlt die Dateiauswahl noch, sie braucht ein neues natives Modul und damit eine
-  // neue App-Version (expo-document-picker).
+  // Anhängen: Fotos (Kamera oder Mediathek, wie im Kommentar) oder jede Datei bis 20 MB, im Browser wie in der App.
   const pickPhoto = () =>
     choosePhoto((photo) => {
       const uri = typeof photo === 'object' && photo && 'uri' in photo ? photo.uri : undefined;
       if (uri) replaceFile({ uri, name: t('Foto') + '.jpg', type: 'image/jpeg' });
     }, { title: t('Bild anhängen') });
   const attach = () => {
-    if (Platform.OS !== 'web') return pickPhoto();
     Alert.alert(t('Anhängen'), undefined, [
       { text: t('Bild auswählen'), onPress: pickPhoto },
-      { text: t('Datei auswählen'), onPress: () => pickWebFile(replaceFile) },
+      { text: t('Datei auswählen'), onPress: () => (Platform.OS === 'web' ? pickWebFile(replaceFile) : pickNativeFile(replaceFile)) },
       { text: t('Abbrechen'), style: 'cancel' },
     ]);
   };
@@ -304,6 +302,18 @@ function pickWebFile(onPicked: (f: PickedFile) => void) {
     onPicked({ uri: URL.createObjectURL(f), name: f.name, type: f.type, size: f.size });
   };
   input.click();
+}
+
+/** iPhone und Android: Dateiauswahl des Systems (expo-document-picker), jede Art bis 20 MB */
+async function pickNativeFile(onPicked: (f: PickedFile) => void) {
+  const result = await DocumentPicker.getDocumentAsync({ copyToCacheDirectory: true, multiple: false });
+  const f = result.canceled ? undefined : result.assets[0];
+  if (!f) return;
+  if (f.size != null && f.size > CHAT_FILE_MAX_BYTES) {
+    Alert.alert(t('Datei zu groß'), t('Im Chat gehen Dateien bis 20 MB.'));
+    return;
+  }
+  onPicked({ uri: f.uri, name: f.name, type: f.mimeType ?? 'application/octet-stream', size: f.size ?? undefined });
 }
 
 /** Breite eines Bildes in der Blase; die Höhe folgt dem Seitenverhältnis des Fotos */

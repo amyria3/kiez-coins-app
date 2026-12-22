@@ -19,7 +19,9 @@
       "bundleIdentifier": "de.kiezcoins.app",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
-        "UIViewControllerBasedStatusBarAppearance": true
+        "UIViewControllerBasedStatusBarAppearance": true,
+        "CFBundleDevelopmentRegion": "de",
+        "CFBundleLocalizations": ["de", "en", "fr", "uk", "ru", "ar", "he"]
       }
     },
     "android": {
@@ -47,7 +49,7 @@
         {
           "photosPermission": "KiezCoins braucht Zugriff auf Deine Fotos, damit Du ein Foto zur Challenge hinzufügen kannst.",
           "cameraPermission": "KiezCoins braucht die Kamera, damit Du ein Foto zur Challenge aufnehmen kannst und der Kater Dich bei „Schau mich an“ anschauen kann. Dabei wird kein Bild gespeichert oder verschickt.",
-          "microphonePermission": false
+          "microphonePermission": "KiezCoins braucht das Mikrofon, damit Dein Video zur Challenge mit Ton aufgenommen wird."
         }
       ],
       [
