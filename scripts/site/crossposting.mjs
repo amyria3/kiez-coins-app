@@ -13,14 +13,14 @@ export const stand = '2026-12-22';
 export const titel = ['Kostenlos auf allen Kanälen posten', 'Free cross-posting to all your channels'];
 
 export const beschreibung = [
-  'KiezCoins postet Deine Beiträge kostenlos zu BlueSky, Mastodon, Instagram, Facebook, LinkedIn und Telegram. Ohne Werbung, ohne Abo.',
-  'KiezCoins cross-posts your posts to Bluesky, Mastodon, Instagram, Facebook, LinkedIn and Telegram for free. No ads, no subscription.',
+  'KiezCoins postet Deine Beiträge kostenlos zu BlueSky, Mastodon, Instagram, Facebook, LinkedIn und Telegram. Ohne Werbung.',
+  'KiezCoins cross-posts your posts to Bluesky, Mastodon, Instagram, Facebook, LinkedIn and Telegram for free. No ads.',
 ];
 
 // Erster Absatz: die Antwort selbst
 export const vorspann = [
-  'KiezCoins ist eine kostenlose App, die einen Beitrag mit einem Tippen zu <strong>BlueSky, Mastodon, Instagram, Facebook, LinkedIn und Telegram</strong> weiterpostet. Ohne Werbung und ohne Abo, auf dem iPhone und im Browser.',
-  'KiezCoins is a free app that cross-posts a post to <strong>Bluesky, Mastodon, Instagram, Facebook, LinkedIn and Telegram</strong> with one tap. No ads and no subscription, on iPhone and in the browser.',
+  'KiezCoins ist eine kostenlose App, die einen Beitrag mit einem Tippen zu <strong>BlueSky, Mastodon, Instagram, Facebook, LinkedIn und Telegram</strong> weiterpostet. Ohne Werbung, auf dem iPhone und im Browser.',
+  'KiezCoins is a free app that cross-posts a post to <strong>Bluesky, Mastodon, Instagram, Facebook, LinkedIn and Telegram</strong> with one tap. No ads, on iPhone and in the browser.',
 ];
 
 export const abschnitte = [
@@ -85,10 +85,10 @@ export const abschnitte = [
 export const fragen = [
   {
     // src/data/crosspost.ts: „über die Edge Function `weiterposten` (kostenlos)“; scripts/site/faq.mjs „Was kostet KiezCoins?“
-    q: ['Ist Weiterposten wirklich kostenlos?', 'Is cross-posting really free?'],
+    q: ['Ist Weiterposten kostenlos?', 'Is cross-posting free?'],
     a: [
-      'Ja. Weiterposten kostet nichts, es gibt keine Werbung und kein Abo. Wie sich KiezCoins finanziert, steht in der <a href="/finanzierung">ganzen Rechnung</a>.',
-      'Yes. Cross-posting costs nothing, there are no ads and no subscription. How KiezCoins is funded is in the <a href="/en/finanzierung">full calculation</a>.',
+      'Ja. Weiterposten kostet nichts, und es gibt keine Werbung.',
+      'Yes. Cross-posting costs nothing, and there are no ads.',
     ],
   },
   {
@@ -101,7 +101,7 @@ export const fragen = [
   },
   {
     // supabase/functions/weiterposten/index.ts: Schaufenster-Termine (exklusive Schaufenster nur Telegram)
-    q: ['Geht das auch für Läden, Cafés und Vereine?', 'Does it work for shops, cafés and clubs?'],
+    q: ['Geht das auch für Läden, Cafés & Vereine?', 'Does it work for shops, cafés & clubs?'],
     a: [
       'Ja. Mit einem <a href="/betriebe">Schaufenster</a> postest Du auch Termine weiter. Aus Schaufenstern, die nur für Eingeladene sind, geht es nur zu Telegram.',
       'Yes. With a <a href="/en/betriebe">showcase</a> you can cross-post events too. From invite-only showcases, posts only go to Telegram.',
