@@ -124,7 +124,7 @@ Standard der App, wenn die Datenbank nichts liefert. Der echte Stand je Person s
 
 ## App, Builds und Stores
 
-- Version **1.0.0** ([app.json:5](../../app.json#L5))
+- Version **1.0.1** ([app.json:5](../../app.json#L5))
 - Paketname iPhone **de.kiezcoins.app** ([app.json:19](../../app.json#L19))
 - Paketname Android **de.kiezcoins.app** ([app.json:33](../../app.json#L33))
 - App Store Connect, App-ID **6842377908** ([eas.json:28](../../eas.json#L28))
