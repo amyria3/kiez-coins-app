@@ -38,6 +38,7 @@ import { ComposerFrame, ComposerPhoto, composerInput } from './Composer';
 import { KeyboardArea } from './Keyboard';
 import { appLook } from '../theme/look';
 import { HandFrame } from './HandFrame';
+import { DOUBLE_ENTER, doubleEnterText } from '../lib/doubleEnter';
 
 /**
  * Unterhaltung mit einer Freund:in (Route `chat/[id]`). Eigene Nachrichten rechts in Lila, die der anderen links.
@@ -116,8 +117,8 @@ export function ChatThreadView({ id, name, embedded = false, onRead }: { id: str
     };
   }, [currentUserId, params.id, live]);
 
-  const send = async () => {
-    const body = draft.trim();
+  const send = async (text = draft) => {
+    const body = text.trim();
     if ((!body && !file) || sending) return;
     const picked = file;
     setSending(true);
@@ -137,6 +138,12 @@ export function ChatThreadView({ id, name, embedded = false, onRead }: { id: str
     }
   };
   const canSend = (!!draft.trim() || !!file) && !sending;
+  // Zweimal Enter schickt ab, am Desktop (lib/doubleEnter.ts)
+  const change = (next: string) => {
+    const done = DOUBLE_ENTER ? doubleEnterText(draft, next) : null;
+    if (done !== null) void send(done);
+    else setDraft(next);
+  };
 
   // Anhängen: Fotos (Kamera oder Mediathek, wie im Kommentar) oder jede Datei bis 20 MB, im Browser wie in der App.
   const pickPhoto = () =>
@@ -247,7 +254,7 @@ export function ChatThreadView({ id, name, embedded = false, onRead }: { id: str
           <TextInput
             style={composerInput}
             value={draft}
-            onChangeText={setDraft}
+            onChangeText={change}
             placeholder={t('Nachricht an {name}', { name: friend.name })}
             placeholderTextColor={color.text.placeholder}
             selectionColor={focusColor}
@@ -262,7 +269,7 @@ export function ChatThreadView({ id, name, embedded = false, onRead }: { id: str
           <Pressable
             accessibilityRole="button"
             accessibilityLabel={t('Senden')}
-            onPress={send}
+            onPress={() => void send()}
             disabled={!canSend}
             style={({ pressed }) => [styles.send, !canSend && styles.sendOff, pressed && styles.pressed]}
           >
