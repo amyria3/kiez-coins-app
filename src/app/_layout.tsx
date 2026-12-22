@@ -8,6 +8,7 @@ import { NOTICE_DELAY_MS, playKaterSound } from '../lib/katerSound';
 import { katerSoundsNow } from '../data/features';
 import { onPushOpen, onReminderPush } from '../data/pushNative';
 import { StatusBar } from 'expo-status-bar';
+import * as SystemUI from 'expo-system-ui';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Inter_300Light } from '@expo-google-fonts/inter/300Light';
 import { Inter_400Regular } from '@expo-google-fonts/inter/400Regular';
@@ -190,6 +191,10 @@ function RootStack() {
     // die Statusleiste nach dem Erscheinungsbild des Fensters; `expo-status-bar` allein setzte sich dort nicht durch.
     // „Wie das Gerät“ gibt das Fenster wieder frei, sonst läse look.ts den eigenen Wert zurück.
     if (Platform.OS === 'ios') Appearance.setColorScheme(appLook.shade === 'system' ? 'unspecified' : appLook.scheme);
+    // Grund hinter den Seiten im Look (Flackern unter Android, 22.12.2026): Beim Seitenwechsel blendet Android die neue
+    // Seite aus dem Nichts ein und die alte halb aus (react-native-screens, Animation `default`). Dazwischen schien der
+    // Fenstergrund aus app.json durch (#1F2123), auf hellem Look ein dunkler Blitz bei jedem Wechsel.
+    if (Platform.OS !== 'web') SystemUI.setBackgroundColorAsync(color.bg.screen).catch(() => {});
     // Zahnräder aus public/index.html; sonst räumt sie StartKater weg
     if (Platform.OS === 'web' && typeof document !== 'undefined') {
       document.getElementById('boot')?.remove();
