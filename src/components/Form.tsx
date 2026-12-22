@@ -960,9 +960,7 @@ export function choosePhoto(
   }
   Alert.alert(title, undefined, [
     ...(offersCamera ? [{ text: 'Foto aufnehmen', onPress: () => pick('camera') }] : []),
-    // iOS nimmt Video mit Ton nur mit Erlaubnis fürs Mikrofon auf; die hat der Store-Build noch nicht (app.json,
-    // `microphonePermission: false`). Bis dahin wählt man auf dem iPhone ein Video aus der Mediathek.
-    ...(offersCamera && video && Platform.OS !== 'ios' ? [{ text: 'Video aufnehmen', onPress: () => pick('camera', 'video') }] : []),
+    ...(offersCamera && video ? [{ text: 'Video aufnehmen', onPress: () => pick('camera', 'video') }] : []),
     video
       ? { text: 'Foto oder Video auswählen', onPress: () => pick('library', 'any') }
       : { text: 'Foto auswählen', onPress: () => pick('library') },

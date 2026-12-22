@@ -29,6 +29,7 @@
     "expo-clipboard": "~58.0.4",
     "expo-constants": "~58.0.13",
     "expo-device": "~58.0.5",
+    "expo-document-picker": "~58.0.5",
     "expo-file-system": "~58.0.16",
     "expo-font": "~58.0.9",
     "expo-glass-effect": "~58.0.5",
@@ -73,7 +74,9 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
-    "build:website": "EXPO_WEB_BASE_URL=/app expo export -p web --output-dir website/app && node scripts/build-download-site.mjs",
+    "build:website": "node scripts/build-download-site.mjs",
+    "build:web-app": "node scripts/build-web-app.mjs",
+    "test": "node scripts/test.mjs",
     "lint": "expo lint"
   },
   "private": true
