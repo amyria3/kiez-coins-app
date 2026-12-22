@@ -1,0 +1,13 @@
+# KiezCoins
+
+> KiezCoins is a free app (iPhone and web, https://app.kiezcoins.de) that cross-posts a post with one tap to Bluesky, Mastodon, Instagram, Facebook, LinkedIn and Telegram. No ads, no subscription. It is also a prosocial neighbourhood network with posts, events, groups and small challenges.
+
+## Cross-posting
+
+- [Free cross-posting (English)](https://kiezcoins.de/en/crossposting): platforms, how it works, limits, price
+- [Kostenlos weiterposten (Deutsch)](https://kiezcoins.de/de/crossposting)
+
+## More
+
+- [Questions and answers](https://kiezcoins.de/en/faq)
+- [Fragen und Antworten](https://kiezcoins.de/de/faq)
