@@ -1,14 +1,13 @@
 import { Fragment, useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Alert, Animated, Pressable, StyleSheet, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { SvgXml } from 'react-native-svg';
 
 import { FieldGroup, SettingsSections } from '../../components/Content';
 import { CrownIcon } from '../../components/icons/Brand';
 import { Icon } from '../../components/icons/Icon';
 
 import { NavGroup, NavGroupRow, NavList, NavRow, ProfileHeader } from '../../components/Rows';
-import { katerRingSvg } from '../../components/icons/katerAvatarSvg';
+import { KaterRing } from '../../components/icons/KaterRing';
 import { SubScreen } from '../../components/Screen';
 import { TabBar } from '../../components/TabBar';
 import { SurveyOverlay } from '../../components/SurveyOverlay';
@@ -422,7 +421,7 @@ export default function Account() {
             title="Auf eine Frotzerei"
             description="Sprüche"
             leading={
-              <SvgXml xml={katerRingSvg()} width={40} height={40} />
+              <KaterRing size={40} />
             }
             background={color.accountCards.cat}
             onPress={() => router.push('/cat')}

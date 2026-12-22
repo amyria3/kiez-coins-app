@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { type LayoutChangeEvent, Pressable, StyleSheet, View } from 'react-native';
-import { SvgXml } from 'react-native-svg';
 
 import { contactGroups, placeLine, serviceItems, socialLink, telLink } from '../../data/digitalCard.mjs';
 import { shortLink, type Showcase } from '../../data/showcase';
@@ -10,7 +9,7 @@ import { openLink } from '../../lib/places';
 import { themed, font, radius, space, text } from '../../theme/tokens';
 import { ShowcaseLogo } from '../ShowcasePlaceholder';
 import { useReveal, Veiled } from '../Veiled';
-import { katerRingSvg } from '../icons/katerAvatarSvg';
+import { KaterRing } from '../icons/KaterRing';
 import { Text } from '../T';
 
 // Inhaltspalette der Visitenkarte (wie die Druckbare Visitenkarte und kiezcoins.de/s/…/visitenkarte): Gelbgrün, Tinte
@@ -188,7 +187,7 @@ export function DigitalCard({ showcase: s, onPress }: { showcase: Showcase; onPr
   const footLine = (
     <>
       <Text style={styles.brand}>KiezCoins</Text>
-      <SvgXml xml={katerRingSvg()} width={26} height={26} />
+      <KaterRing size={26} />
       <Text style={styles.kind}>{t('Digitale Visitenkarte')}</Text>
     </>
   );
@@ -198,7 +197,7 @@ export function DigitalCard({ showcase: s, onPress }: { showcase: Showcase; onPr
         <Text style={styles.brand}>KiezCoins</Text>
         <Text style={[styles.kind, styles.kindStacked]}>{t('Digitale Visitenkarte')}</Text>
       </View>
-      <SvgXml xml={katerRingSvg()} width={26} height={26} />
+      <KaterRing size={26} />
     </>
   );
   const card = (
