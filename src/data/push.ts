@@ -133,7 +133,7 @@ const COLUMNS: Record<PushCategory, string> = {
   messages: 'push_messages',
   // Migration 20261220000200_push_kommentare
   comments: 'push_comments',
-  // Migration 20261222000100_push_luecken
+  // Migration 20261222000200_push_luecken
   likes: 'push_likes',
   groups: 'push_groups',
   challenges: 'push_challenges',
