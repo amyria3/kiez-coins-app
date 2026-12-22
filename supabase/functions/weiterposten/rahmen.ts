@@ -51,14 +51,14 @@ const loadLettering = () => (lettering ??= Image.decode(decodeBase64(SCHRIFTZUG_
 /** Ring um das Profilbild wie beim runden Kater in der App (src/components/icons/katerAvatarSvg.ts) */
 const RING_INK = [0x00, 0x00, 0x27];
 const RING_SHARE = 92 / 2204;
-/** Schriftzug etwas größer als die Großbuchstaben des Namens (Maria, 22.12.2026: „Etwas größer“), wie in sheetImages.ts */
-const MARK_GROW = 1.15;
+/** Schriftzug etwas größer als die Großbuchstaben des Namens (Maria, 22.12.2026: „Etwas größer“, dann „Größer und vertikal zentrierter gegenüber @“), wie in sheetImages.ts */
+const MARK_GROW = 1.35;
 /** Text in vierfacher Größe setzen und verkleinern: imagescript rundet jeden Vorschub auf, in Originalgröße stehen die Buchstaben sonst ~3 % zu weit auseinander (Maria, 22.12.2026: „Buchstaben etwas zusammenrücken“) */
 const TEXT_SUPERSAMPLE = 4;
 
 /** Oberkante der Großbuchstaben und Grundlinie in einem Textbild dieser Schrift und Größe (am „H“ gemessen) */
-async function capLines(font: Uint8Array, size: number): Promise<{ top: number; baseline: number }> {
-  const h = (await Image.renderText(font, size, 'H', INK)) as Image;
+async function capLines(font: Uint8Array, size: number, glyph = 'H'): Promise<{ top: number; baseline: number }> {
+  const h = (await Image.renderText(font, size, glyph, INK)) as Image;
   let top = -1;
   let bottom = -1;
   for (let y = 1; y <= h.height; y++) {
@@ -177,8 +177,9 @@ export async function framePhoto(
       const space = Math.round(nameSize * 0.26);
       const big = nameSize * TEXT_SUPERSAMPLE;
       const bigLines = await capLines(font, big);
+      const atLines = await capLines(font, big, '@');
       const cap = (bigLines.baseline - bigLines.top) / TEXT_SUPERSAMPLE;
-      // Schriftzug: Großbuchstaben etwas höher als die des Namens, auf derselben Grundlinie
+      // Schriftzug: Großbuchstaben höher als die des Namens
       const mark = look.watermark ? ((await loadLettering()).clone() as Image) : undefined;
       const markScale = (cap * MARK_GROW) / (SCHRIFTZUG_BASELINE - SCHRIFTZUG_CAP_TOP);
       if (mark) {
@@ -198,7 +199,12 @@ export async function framePhoto(
       // Großbuchstaben des Namens mittig zum Profilbild
       const baseline = Math.round(top + d / 2 + cap / 2);
       canvas.composite(text, x, Math.round(baseline - bigLines.baseline / TEXT_SUPERSAMPLE));
-      if (mark) canvas.composite(mark, x + text.width + space, Math.round(baseline - SCHRIFTZUG_BASELINE * markScale));
+      if (mark) {
+        // Schriftzug mittig zum „@“: Mitte seiner Großbuchstaben auf die Mitte des „@“
+        const atMiddle = baseline + ((atLines.top + atLines.baseline) / 2 - bigLines.baseline) / TEXT_SUPERSAMPLE;
+        const markMiddle = ((SCHRIFTZUG_CAP_TOP + SCHRIFTZUG_BASELINE) / 2) * markScale;
+        canvas.composite(mark, x + text.width + space, Math.round(atMiddle - markMiddle));
+      }
     }
   }
 
