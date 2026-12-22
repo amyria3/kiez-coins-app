@@ -18,7 +18,8 @@ export const styles = themed(() => StyleSheet.create({
   calHeadMonth: { flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: space[6] },
   calSummaryToggle: { flexShrink: 0, flexDirection: 'row', alignItems: 'center', gap: space[6] },
   // Aufgeklappte Bilanz unter dem Knopf, rechtsbündig
-  calSummary: { alignItems: 'flex-end', gap: space[8], marginBottom: space[16] },
+  // Luft um „Neu anfangen“ (Maria, 2026-12-22, zwei Pins: „mehr space“ darüber und darunter)
+  calSummary: { alignItems: 'flex-end', gap: space[8], marginBottom: space[32] },
   calSummaryLegend: { justifyContent: 'flex-end', marginTop: 0 },
   chevronDown: { transform: [{ rotate: '90deg' }] },
   chevronUp: { transform: [{ rotate: '-90deg' }] },
@@ -206,7 +207,7 @@ export const styles = themed(() => StyleSheet.create({
   legend: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space[16], rowGap: space[4], marginTop: space[6] },
   // Neu anfangen unter der Legende, bündig mit der linken Linie des Monats
   // „Neu anfangen“ schwebt rechts unter dem Monat wie „Nach Typ sortieren“ (Daria, 2026-11-30)
-  restart: { alignSelf: 'flex-end', marginTop: space[8], opacity: 0.85 },
+  restart: { alignSelf: 'flex-end', marginTop: space[16], opacity: 0.85 },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: space[6] },
   // Wie die Textzeile zum Tag darunter: beide zusammen erklären, was im Monat steht
   legendText: { ...text.bodySm, color: color.text.secondary },
