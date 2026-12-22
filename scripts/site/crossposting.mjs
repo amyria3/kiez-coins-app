@@ -9,6 +9,10 @@
 // Je Eintrag Deutsch und Englisch. Antworten dürfen Links enthalten (HTML), Überschriften und Fragen nicht.
 
 export const stand = '2026-12-22';
+export const pfad = ['/de/crossposting', '/en/crossposting'];
+export const kategorie = 'SocialNetworkingApplication';
+// Kurzname im Fußbereich der anderen Themenseiten
+export const kurz = ['Weiterposten', 'Cross-posting'];
 
 export const titel = ['Kostenlos auf allen Kanälen posten', 'Free cross-posting to all your channels'];
 
@@ -39,6 +43,7 @@ export const abschnitte = [
   {
     // src/app/account/features.tsx (Funktionen › Weiterposten), src/data/crosspostLook.ts (Rahmen mit Logo)
     h: ['So geht es', 'How it works'],
+    nummeriert: true,
     punkte: [
       [
         'Lade die App oder öffne <a href="https://app.kiezcoins.de">app.kiezcoins.de</a> und lege ein Konto an.',

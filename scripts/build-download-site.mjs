@@ -2112,48 +2112,68 @@ ${s.items
 `;
 };
 
-// ---------- Unterseite /de/crossposting und /en/crossposting: kostenloses Weiterposten (Maria Arkadieff, 22.12.2026) ----------
-// Texte in scripts/site/crossposting.mjs. Aufbau und Optik wie /faq: Abschnitte mit Überschrift links, Inhalt rechts.
-// Dazu strukturierte Daten (schema.org SoftwareApplication mit Preis 0 und FAQPage), damit Suchmaschinen und KI-Suchen
-// Preis, Plattformen und Antworten wörtlich übernehmen können.
-const cp = await import('./site/crossposting.mjs');
-const cpSprachen = ['de', 'en'];
-const cpDatum = (L) =>
-  new Date(`${cp.stand}T12:00:00Z`).toLocaleDateString(L === 'de' ? 'de-DE' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Berlin' });
+// ---------- Themenseiten: /de/crossposting, /de/to-do-liste-app, /de/habit-tracker, /de/kalender-app,
+// /de/digitale-visitenkarte, /de/nachbarschafts-app und ihre englischen Gegenstücke (Maria Arkadieff, 22.12.2026) ----------
+// Je Thema eine Seite zu einem viel gesuchten Begriff (Recherche /mnt/project-files/suchbegriffe/). Texte in
+// scripts/site/crossposting.mjs und scripts/site/themen/*.mjs. Aufbau und Optik wie /faq: Abschnitte mit Überschrift
+// links, Inhalt rechts. Dazu strukturierte Daten (schema.org SoftwareApplication mit Preis 0 und FAQPage), damit
+// Suchmaschinen und KI-Suchen Preis, Funktionen und Antworten wörtlich übernehmen können. `{name}` in Links zeigt auf
+// die Themenseite mit diesem Dateinamen in der Sprache der Seite.
+const themen = {
+  crossposting: await import('./site/crossposting.mjs'),
+  ...Object.fromEntries(
+    await Promise.all(['to-do-liste', 'habit-tracker', 'kalender', 'visitenkarte', 'nachbarschaft'].map(async (k) => [k, await import(`./site/themen/${k}.mjs`)])),
+  ),
+};
+const themenSprachen = ['de', 'en'];
+const themaDatum = (stand, L) =>
+  new Date(`${stand}T12:00:00Z`).toLocaleDateString(L === 'de' ? 'de-DE' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Berlin' });
 const ohneHtml = (s) => s.replace(/<[^>]+>/g, '');
-const cpSeite = (L) => {
+const themaSeite = (key, L) => {
+  const th = themen[key];
   const t = uebersetzer(L);
   const n = L === 'de' ? 0 : 1;
+  const verlinkt = (s) =>
+    s.replace(/\{([a-z-]+)\}/g, (m, k) => {
+      if (!themen[k]) throw new Error(`Themenseite ${key}: unbekannter Link {${k}}`);
+      return themen[k].pfad[n];
+    });
+  const url = `https://kiezcoins.de${th.pfad[n]}`;
   const ld = [
     {
       '@context': 'https://schema.org',
       '@type': 'SoftwareApplication',
       name: 'KiezCoins',
-      url: `https://kiezcoins.de/${L}/crossposting`,
-      applicationCategory: 'SocialNetworkingApplication',
+      url,
+      applicationCategory: th.kategorie,
       operatingSystem: 'iOS, Web',
-      description: cp.beschreibung[n],
-      featureList: cp.abschnitte[0].punkte.map((p) => ohneHtml(p[n])),
+      description: th.beschreibung[n],
+      featureList: th.abschnitte[0].punkte.map((p) => ohneHtml(verlinkt(p[n]))),
       offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' },
-      dateModified: cp.stand,
+      dateModified: th.stand,
     },
     {
       '@context': 'https://schema.org',
       '@type': 'FAQPage',
-      mainEntity: cp.fragen.map((f) => ({ '@type': 'Question', name: f.q[n], acceptedAnswer: { '@type': 'Answer', text: ohneHtml(f.a[n]) } })),
+      mainEntity: th.fragen.map((f) => ({ '@type': 'Question', name: f.q[n], acceptedAnswer: { '@type': 'Answer', text: ohneHtml(verlinkt(f.a[n])) } })),
     },
   ];
+  const andere = Object.entries(themen).filter(([k]) => k !== key);
   return `<!doctype html>
 <html lang="${L}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#EDEBE2">
-<title>${esc(cp.titel[n])} – KiezCoins</title>
-<meta name="description" content="${esc(cp.beschreibung[n])}">
+<title>${esc(th.titel[n])} – KiezCoins</title>
+<meta name="description" content="${esc(th.beschreibung[n])}">
 <link rel="icon" href="/favicon.png">
-<link rel="canonical" href="https://kiezcoins.de/${L}/crossposting">
-${cpSprachen.map((c) => `<link rel="alternate" hreflang="${c}" href="https://kiezcoins.de/${c}/crossposting">`).join('\n')}
+<link rel="canonical" href="${url}">
+${themenSprachen.map((c, i) => `<link rel="alternate" hreflang="${c}" href="https://kiezcoins.de${th.pfad[i]}">`).join('\n')}
+<meta property="og:title" content="${esc(th.titel[n])}">
+<meta property="og:description" content="${esc(th.beschreibung[n])}">
+<meta property="og:url" content="${url}">
+<meta property="og:type" content="website">
 <link rel="preload" href="/fonts/SpaceGrotesk_400Regular.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="stylesheet" href="/seite.css?v=${version(seiteCss)}">
 <script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>
@@ -2162,31 +2182,41 @@ ${cpSprachen.map((c) => `<link rel="alternate" hreflang="${c}" href="https://kie
 <div class="wrap">
 <header class="top">
   <a class="brand" href="${pfad(L)}" aria-label="${t('KiezCoins, Startseite', 'KiezCoins, home')}">${sized(logoSeite, 48)}<span class="marke" lang="en">The Truly Prosocial App</span></a>
-  <details class="sprachwahl"><summary aria-label="${t('Sprache', 'Language')}: ${sprachen.find((l) => l.code === L).name}">${L.toUpperCase()}</summary><ul>${cpSprachen
-    .map((c) => `<li><a href="/${c}/crossposting" hreflang="${c}" lang="${c}"${c === L ? ' aria-current="true"' : ''}>${sprachen.find((l) => l.code === c).name}</a></li>`)
+  <details class="sprachwahl"><summary aria-label="${t('Sprache', 'Language')}: ${sprachen.find((l) => l.code === L).name}">${L.toUpperCase()}</summary><ul>${themenSprachen
+    .map((c, i) => `<li><a href="${th.pfad[i]}" hreflang="${c}" lang="${c}"${c === L ? ' aria-current="true"' : ''}>${sprachen.find((l) => l.code === c).name}</a></li>`)
     .join('')}</ul></details>
 </header>
 <main>
 <section class="faq" aria-labelledby="cp-titel">
-  <h2 id="cp-titel">${esc(cp.titel[n])}.</h2>
-  <p class="cp-vorspann">${cp.vorspann[n]}</p>
-  <p class="cp-stand">${t('Stand', 'As of')}: <time datetime="${cp.stand}">${cpDatum(L)}</time></p>
-${cp.abschnitte
-  .map(
-    (s, i) => `  <section class="faq-abschnitt" aria-labelledby="cp-${i}">
-    <h3 id="cp-${i}">${esc(s.h[n])}</h3>
-    <${i === 1 ? 'ol' : 'ul'} class="cp-punkte">
-${s.punkte.map((p) => `      <li>${p[n]}</li>`).join('\n')}
-    </${i === 1 ? 'ol' : 'ul'}>
-  </section>`,
-  )
+  <h1 id="cp-titel">${esc(th.titel[n])}.</h1>
+  <p class="cp-vorspann">${verlinkt(th.vorspann[n])}</p>
+  <div class="top-links cp-wege">${
+    appStoreAn() ? `<a class="top-link is-haupt" href="${esc(config.appStoreUrl)}">${t('Im App Store laden', 'Get it on the App Store')}</a>` : ''
+  }<a class="top-link${appStoreAn() ? '' : ' is-haupt'}" href="https://app.kiezcoins.de${L === 'de' ? '' : '?sprache=en'}">${t('Im Browser öffnen', 'Open in your browser')}</a></div>
+  <p class="cp-stand">${t('Stand', 'As of')}: <time datetime="${th.stand}">${themaDatum(th.stand, L)}</time></p>
+${th.abschnitte
+  .map((s, i) => {
+    const liste = s.nummeriert ? 'ol' : 'ul';
+    return `  <section class="faq-abschnitt" aria-labelledby="cp-${i}">
+    <h2 id="cp-${i}">${esc(s.h[n])}</h2>
+    <${liste} class="cp-punkte">
+${s.punkte.map((p) => `      <li>${verlinkt(p[n])}</li>`).join('\n')}
+    </${liste}>
+  </section>`;
+  })
   .join('\n')}
   <section class="faq-abschnitt" aria-labelledby="cp-fragen">
-    <h3 id="cp-fragen">${t('Fragen', 'Questions')}</h3>
+    <h2 id="cp-fragen">${t('Fragen', 'Questions')}</h2>
     <div class="faq-liste">
-${cp.fragen.map((f) => `      <details class="faq-frage"><summary>${esc(f.q[n])}</summary><ul><li>${f.a[n]}</li></ul></details>`).join('\n')}
+${th.fragen.map((f) => `      <details class="faq-frage"><summary>${esc(f.q[n])}</summary><ul><li>${verlinkt(f.a[n])}</li></ul></details>`).join('\n')}
     </div>
   </section>
+  <nav class="faq-abschnitt cp-mehr" aria-labelledby="cp-mehr">
+    <h2 id="cp-mehr">${t('Auch in KiezCoins', 'Also in KiezCoins')}</h2>
+    <ul class="cp-punkte">
+${andere.map(([, o]) => `      <li><a href="${o.pfad[n]}">${esc(o.kurz[n])}</a></li>`).join('\n')}
+    </ul>
+  </nav>
   <footer>
     <a href="${pfad(L)}">${t('Start', 'Home')}</a>
     <a href="/impressum">${t('Impressum', 'Legal notice')}</a>
@@ -2371,7 +2401,8 @@ for (const L of faqSprachen) {
   mkdirSync(join(out, L), { recursive: true });
   writeFileSync(join(out, L, 'faq.html'), faqSeite(L));
 }
-for (const L of cpSprachen) writeFileSync(join(out, L, 'crossposting.html'), cpSeite(L));
+for (const key of Object.keys(themen))
+  themenSprachen.forEach((L, n) => writeFileSync(join(out, `${themen[key].pfad[n].slice(1)}.html`), themaSeite(key, L)));
 // llms.txt: Kurzfassung für KI-Suchen (Vorschlag llmstxt.org), verweist auf /crossposting und /faq
 copyFileSync(join(siteDir, 'llms.txt'), join(out, 'llms.txt'));
 // Nachweis für das offizielle MCP-Verzeichnis (registry.modelcontextprotocol.io), dass kiezcoins.de den Eintrag
