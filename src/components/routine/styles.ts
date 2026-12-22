@@ -318,7 +318,8 @@ export const stackStyles = themed(() => StyleSheet.create({
   // Mono: Rand der Karten hinter der vordersten in zurückgenommener Tinte (Daria, 2026-11-28: „den Schwarzton der
   // Karten, die nicht oben liegen, pauschal auf 85 % setzen“). Nur ohne Handzeichnung angewendet, siehe stack.tsx
   slotBehind: { borderColor: withAlpha(color.text.primary, emphasis.humble) },
-  foot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[8] },
+  // Mehr Luft zwischen Stapel und „Auffächern“ (Maria, 2026-12-22, Pin: „Mehr Luft“)
+  foot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[8], marginTop: space[16] },
   // Leerer Tag: Satz und darunter der Knopf zum Anlegen, linksbündig
   empty: { alignItems: 'flex-start', gap: space[16] },
   toggle: { flexDirection: 'row', alignItems: 'center', gap: space[6], paddingVertical: space[6] },

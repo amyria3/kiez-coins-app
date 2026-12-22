@@ -254,7 +254,7 @@ function Card({
       accessibilityState={expandable ? { expanded: !!open } : undefined}
       // Im Stapel zugeklappt ist eine hintere Karte ein leeres Blatt, so hoch wie die vordere: Fläche und Rahmen enden
       // dort (Hülle unten mit `maxHeight`), der Inhalt darüber hinaus ist ausgeblendet
-      style={[styles.card, styles.cardRoomy, desktop && styles.cardRoomyDesk, !veil && !desktop && { minHeight: CARD_MIN_HEIGHT }, open && (desktop ? styles.cardOpenDesk : styles.cardOpen), drag.lifted && styles.cardLifted, { backgroundColor: appLook.isKlartext ? 'transparent' : bg }, veil && { flexShrink: 1 }]}
+      style={[styles.card, styles.cardRoomy, desktop && styles.cardRoomyDesk, !veil && { minHeight: CARD_MIN_HEIGHT }, open && (desktop ? styles.cardOpenDesk : styles.cardOpen), drag.lifted && styles.cardLifted, { backgroundColor: appLook.isKlartext ? 'transparent' : bg }, veil && { flexShrink: 1 }]}
     >
       {/* Klartext: gezeichneter Rahmen in Tinte, die Kartenfarbe liegt darin (2026-11-29) */}
       {appLook.isKlartext ? <HandFrame fill={bg} line={color.text.primary} seed={seedOf(tiltKey)} edge /> : null}
