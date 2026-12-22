@@ -25,8 +25,9 @@ export const LIFT_MS = 250;
  *
  * Zweite Runde (Maria, 2026-12-21, „alle Karten müssen nochmal wachsen“): 42 % der Fensterhöhe, bis 400 pt. Dritte Runde
  * (Maria, 2026-12-22, Pin: „auch bei wenig Inhalt einfach sehr viel Space da“): Die Karte wächst wieder mit ihrem Inhalt,
- * am Handy mindestens 260 pt (Fläche zum Wischen), am Desktop ohne Mindesthöhe (Maus). Die Größe trägt jetzt der Titel
- * (`titleFit`), nicht leere Fläche.
+ * mindestens 260 pt. Die Größe trägt jetzt der Titel (`titleFit`), nicht leere Fläche. Am Desktop zuerst ohne Mindesthöhe,
+ * Maria (2026-12-22, 21:26): „Wir wollten aber den Fokus auf die Karte setzen und zur Interaktion anregen“, zum Handy:
+ * „Gut!“. Seitdem gilt die Mindesthöhe auch dort.
  */
 export const CARD_MIN_HEIGHT = 260;
 /** Titel bis zu drei Zeilen, vorher zwei (Maria, 2026-12-21, Pin auf der großen Karte: „Hier passt wohl auch eine Zeile mehr rein“) */
