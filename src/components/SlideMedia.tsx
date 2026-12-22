@@ -9,11 +9,11 @@
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, View, type ImageSourcePropType } from 'react-native';
 import { Image, type ImageLoadEventData } from 'expo-image';
-import { useVideoPlayer, VideoView } from 'expo-video';
 
 import { t } from '../data/texts';
-import { videoOf, videoPlayable, type VideoRef } from '../data/video';
+import { videoOf, videoPlayable } from '../data/video';
 import { videoPlayUrl } from '../data/remote/videos';
+import { PlayingVideo } from './PlayingVideo';
 import { PlayBadge } from './PlayBadge';
 import { themed } from '../theme/tokens';
 
@@ -66,7 +66,7 @@ export function SlideMedia({ source, contentFit, accessibilityLabel, onLoad, act
     <>
       {poster}
       {url ? (
-        <PlayingVideo url={url} video={video} contentFit={contentFit} />
+        <PlayingVideo url={url} contentFit={contentFit} />
       ) : bare ? (
         <View pointerEvents="none" style={StyleSheet.absoluteFill}>
           {loading ? (
@@ -95,20 +95,6 @@ export function SlideMedia({ source, contentFit, accessibilityLabel, onLoad, act
         </Pressable>
       )}
     </>
-  );
-}
-
-function PlayingVideo({ url, contentFit }: { url: string; video: VideoRef; contentFit: 'cover' | 'contain' }) {
-  const player = useVideoPlayer(url, (p) => p.play());
-  return (
-    <VideoView
-      player={player}
-      style={StyleSheet.absoluteFill}
-      contentFit={contentFit}
-      nativeControls
-      playsInline
-      allowsPictureInPicture={false}
-    />
   );
 }
 
