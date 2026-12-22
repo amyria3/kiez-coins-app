@@ -135,6 +135,7 @@
   "Auf Deiner Seite steht „Termin buchen“.": "Your page says ‘Book an event’.",
   "Auf NFC-Sticker schreiben": "Writing on NFC stickers",
   "Auf Stapel legen": "Stack up",
+  "Auf den Themenseiten von kiezcoins.de, etwa kiezcoins.de/de/to-do-liste-app, zählen wir anonym, wie oft die Seite geöffnet wird, bis zu welchem Abschnitt gescrollt und welcher Knopf oder welche Frage angetippt wird. Gespeichert wird nur eine Summe je Tag, Seite und Abschnitt oder Knopf, ohne Cookie, ohne Kennung, ohne Uhrzeit und ohne IP-Adresse. Einzelne Besuche lassen sich daraus nicht zusammensetzen. So sehen wir, welche Texte verständlich sind.": "On the topic pages of kiezcoins.de, such as kiezcoins.de/en/to-do-list-app, we anonymously count how often the page is opened, which section people scroll to and which button or question they tap. We only store a total per day, page and section or button, with no cookie, no identifier, no time of day and no IP address. Individual visits cannot be pieced together from this. It shows us which texts are easy to understand.",
   "Auf der Karte gefunden: {place}. Stimmt das?": "Found on the card: {place}. Is that right?",
   "Auf der Karte zeigen": "Show on the map",
   "Auf diesem Gerät": "On this device",
@@ -1278,6 +1279,7 @@
   "Rahmen entfernen": "Remove the frame",
   "Rechtsgrundlage ist die Erfüllung des Nutzungsvertrags (Art. 6 Abs. 1 lit. b DSGVO), für das Öffnen bei Meldungen unser berechtigtes Interesse an einem sicheren Betrieb (Art. 6 Abs. 1 lit. f DSGVO).": "The legal basis is the performance of the user agreement (Article 6(1)(b) of the GDPR); for accessing the system when reports are made, it is our legitimate interest in ensuring secure operations (Article 6(1)(f) of the GDPR).",
   "Rechtsgrundlage ist die Erfüllung des Nutzungsvertrags (Art. 6 Abs. 1 lit. b DSGVO). Schreibst Du dem Kater etwas über Deine Gesundheit, tust Du das freiwillig und ausdrücklich, indem Du es sendest (Art. 9 Abs. 2 lit. a DSGVO).": "The legal basis is the performance of the user agreement (Art. 6(1)(b) GDPR). If you tell the cat something about your health, you do so voluntarily and explicitly by sending it (Art. 9(2)(a) GDPR).",
+  "Rechtsgrundlage ist unser berechtigtes Interesse, die Webseite und die App verständlich zu gestalten (Art. 6 Abs. 1 lit. f DSGVO). Weitere Nutzungsdaten erheben wir nicht.": "The legal basis is our legitimate interest in making the website and the app easy to understand (Art. 6(1)(f) GDPR). We do not collect any further usage data.",
   "Regeln": "Rules",
   "Rolle": "Role",
   "Rosa": "Pink",
@@ -1887,7 +1889,5 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "\"{title}\" disappears from the showcase and from everyone who has saved it.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "\"{want}\" disappears from the list and is marked as cancelled.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "\"{want}\" disappears from the list. It remains marked as completed in the calendar.",
-  "• Liste": "• List",
-  "Auf den Themenseiten von kiezcoins.de, etwa kiezcoins.de/de/to-do-liste-app, zählen wir anonym, wie oft die Seite geöffnet wird, bis zu welchem Abschnitt gescrollt und welcher Knopf oder welche Frage angetippt wird. Gespeichert wird nur eine Summe je Tag, Seite und Abschnitt oder Knopf, ohne Cookie, ohne Kennung, ohne Uhrzeit und ohne IP-Adresse. Einzelne Besuche lassen sich daraus nicht zusammensetzen. So sehen wir, welche Texte verständlich sind.": "On the topic pages of kiezcoins.de, such as kiezcoins.de/en/to-do-list-app, we anonymously count how often the page is opened, which section people scroll to and which button or question they tap. We only store a total per day, page and section or button, with no cookie, no identifier, no time of day and no IP address. Individual visits cannot be pieced together from this. It shows us which texts are easy to understand.",
-  "Rechtsgrundlage ist unser berechtigtes Interesse, die Webseite und die App verständlich zu gestalten (Art. 6 Abs. 1 lit. f DSGVO). Weitere Nutzungsdaten erheben wir nicht.": "The legal basis is our legitimate interest in making the website and the app easy to understand (Art. 6(1)(f) GDPR). We do not collect any further usage data."
+  "• Liste": "• List"
 }
