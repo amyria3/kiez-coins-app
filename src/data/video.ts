@@ -4,7 +4,7 @@
  * Maria, 2026-11-22: „sie müssen bei uns nicht ewig gespeichert werden“). Danach zeigt der Slide sein Standbild.
  *
  * Das Standbild ist ein gewöhnliches Foto an der Stelle des Slides (`image_path` oder `extra_image_paths`). Welche
- * Stelle ein Video hat, steht in `challenges.videos` (Migration 20261222000500_videos). In der App hängt das Video an
+ * Stelle ein Video hat, steht in `challenges.videos` (Migration 20261222000600_videos). In der App hängt das Video an
  * der Bildquelle des Standbilds, so laufen Entwürfe, Formulare und Galerien ohne eigene Liste mit.
  */
 import type { ImageSource } from './types';

@@ -676,7 +676,7 @@ export async function saveDraft(userId: string, id: string | undefined, draft: D
     bounty_amount: draft.bountyAmount ?? null,
     edensteine: draft.edensteine ?? null,
     image_path: imagePath,
-    // Videos nur bei Bildern; ein leeres Feld löscht entfernte (Migration 20261222000500)
+    // Videos nur bei Bildern; ein leeres Feld löscht entfernte (Migration 20261222000600)
     ...(videos ? { videos } : {}),
   };
   const isTask = draft.type !== 'photo';

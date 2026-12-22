@@ -1,5 +1,5 @@
 /**
- * Videos hochladen und abspielen (Migration 20261222000500_videos, Edge Function `videos`). Die Datei geht direkt von
+ * Videos hochladen und abspielen (Migration 20261222000600_videos, Edge Function `videos`). Die Datei geht direkt von
  * der App zu Cloudflare R2; die Funktion gibt nur die signierten Adressen heraus.
  */
 import { supabase } from '../../lib/supabase';

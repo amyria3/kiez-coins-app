@@ -68,7 +68,7 @@ export const FEATURE_DEFAULTS: Record<FeatureKey, { name: string; defaultOn: boo
   // Dem Kater in „Meine Struktur“ schreiben, er ändert Aufgaben und Termine; für alle an (Maria Arkadieff, 2026-12-22)
   kater_ki: { name: 'KI-Kater', defaultOn: true },
   // Bis zu zwei Videos je Post, 7 Tage abspielbar (Maria Arkadieff, 2026-12-22). Für alle an über die Zeile in
-  // public.features (Migration 20261222000500_videos); ohne die Zeile aus, denn ohne Spalte und Speicher geht nichts
+  // public.features (Migration 20261222000600_videos); ohne die Zeile aus, denn ohne Spalte und Speicher geht nichts
   videos: { name: 'Videos in Posts', defaultOn: false },
 };
 

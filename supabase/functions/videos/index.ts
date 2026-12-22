@@ -1,9 +1,9 @@
 // Videos in Posts (Maria Arkadieff, 2026-12-22): Links zum Hochladen und Abspielen für den Speicher Cloudflare R2.
 // Die Dateien liegen im Eimer `kiezcoins-videos` (EU), dessen Löschregel alles nach 7 Tagen entfernt (Maria,
-// 2026-11-22: „sie müssen bei uns nicht ewig gespeichert werden“). Migration 20261222000500_videos.
+// 2026-11-22: „sie müssen bei uns nicht ewig gespeichert werden“). Migration 20261222000600_videos.
 //
 // Aktionen (POST, JSON):
-//   { action: 'upload', type }        Angemeldete Person bekommt { key, url, until }: Adresse, an die die App das
+//   { action: 'upload', type }        Person mit Konto (auch Testkonto) bekommt { key, url, until }: Adresse, an die die App das
 //                                     Video per PUT schickt (15 Minuten gültig), Name im eigenen Ordner.
 //   { action: 'play', challengeId }   Links zum Abspielen (6 Stunden gültig) für die Videos eines Posts, nur wenn die
 //                                     fragende Person den Post lesen darf. Entscheidet die RLS von `challenges`, auch
@@ -12,6 +12,10 @@
 // Secrets (Supabase › Edge Functions › Secrets), angelegt von Maria:
 //   R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET (kiezcoins-videos)
 //   R2_ENDPOINT optional, sonst https://<account>.eu.r2.cloudflarestorage.com (Eimer mit Gerichtsstand EU)
+//
+// Ausrollen ohne JWT-Prüfung, die Funktion prüft selbst (Anmeldung beim Hochladen, RLS beim Abspielen). Gäste im Web
+// schicken sonst nur den Publishable Key und kämen nicht durch:
+//   npx supabase functions deploy videos --no-verify-jwt --project-ref aqxzxpxrshizlaqyjplw
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { AwsClient } from 'npm:aws4fetch@1.0.20';
 
@@ -43,23 +47,28 @@ Deno.serve(async (req) => {
   } catch {
     return reply({ error: 'input' }, 400);
   }
+  // Nur ein echtes Sitzungs-JWT weiterreichen; Gäste schicken den Publishable Key und lesen dann als anon
+  const auth = req.headers.get('Authorization') ?? '';
+  const isJwt = /^Bearer [\w-]+\.[\w-]+\.[\w-]+$/.test(auth);
   const asCaller = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY')!, {
-    global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } },
+    global: { headers: isJwt ? { Authorization: auth } : {} },
     auth: { persistSession: false },
   });
   const client = new AwsClient({ accessKeyId: config.accessKeyId, secretAccessKey: config.secretAccessKey, service: 's3', region: 'auto' });
 
   if (input.action === 'upload') {
-    const { data: auth } = await asCaller.auth.getUser();
-    const user = auth.user;
-    if (!user || user.is_anonymous) return reply({ error: 'auth' }, 401);
+    const { data: who } = isJwt ? await asCaller.auth.getUser() : { data: { user: null } };
+    const user = who.user;
+    // Auch Testkonten ohne Anmeldung: Sie dürfen Fotos posten, also auch Videos
+    if (!user) return reply({ error: 'auth' }, 401);
     const type = typeof input.type === 'string' ? input.type : 'video/mp4';
     const ext = TYPES[type];
     if (!ext) return reply({ error: 'type' }, 400);
     const key = `${user.id}/${crypto.randomUUID()}.${ext}`;
     const url = await signedUrl(client, config, key, 'PUT', UPLOAD_SECONDS);
-    // Ende der 7 Tage ab jetzt; die Löschregel des Eimers zählt ab dem Hochladen, also eher etwas später
-    const until = new Date(Date.now() + VIDEO_DAYS * 24 * 60 * 60 * 1000).toISOString();
+    // Ende der 7 Tage, eine Stunde vor der Löschregel des Eimers (zählt ab dem Hochladen): So zeigt die App nie einen
+    // Abspielknopf für eine schon gelöschte Datei
+    const until = new Date(Date.now() + VIDEO_DAYS * 24 * 60 * 60 * 1000 - 60 * 60 * 1000).toISOString();
     return reply({ key, url, until });
   }
 

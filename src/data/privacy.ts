@@ -388,7 +388,7 @@ export const PRIVACY_FAQ: { heading: string; items: { question: string; answer: 
         answer: 'Deine Kollektionen siehst nur Du. Klebst Du einen Sticker auf das Foto eines Posts, sehen ihn alle, die den Post sehen, und sonst niemand. Die Datei liegt im privaten Speicher, ein Link zu ihr funktioniert nur für sie.',
       },
       {
-        // Videos in Posts (Maria Arkadieff, 2026-12-22; Migration 20261222000500, Edge Function `videos`)
+        // Videos in Posts (Maria Arkadieff, 2026-12-22; Migration 20261222000600, Edge Function `videos`)
         question: 'Wer sieht meine Videos, und wie lange?',
         answer: 'Ein Video sehen alle, die den Post sehen, und sonst niemand. Den Link zum Abspielen gibt es nur, wenn man den Post lesen darf, und er gilt 6 Stunden. Das Video liegt 7 Tage bei Cloudflare in der EU und wird dann gelöscht. Danach zeigt der Slide sein Standbild, das bleibt wie ein Foto.',
       },

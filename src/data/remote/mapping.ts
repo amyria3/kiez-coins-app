@@ -87,7 +87,7 @@ export async function loadPayoutLines(challengeIds: string[]): Promise<Map<strin
   return byChallenge;
 }
 
-/** Standbild eines Slides, mit Video, wenn an dieser Stelle eins liegt (Migration 20261222000500) */
+/** Standbild eines Slides, mit Video, wenn an dieser Stelle eins liegt (Migration 20261222000600) */
 function slideOf(row: ChallengeRow, slot: number, poster: ImageSource | undefined): ImageSource | undefined {
   const video = poster ? parseVideoRows(row.videos).find((v) => v.slot === slot) : undefined;
   return video && poster ? withVideo(poster, { key: video.key, until: video.until, post: row.id }) : poster;

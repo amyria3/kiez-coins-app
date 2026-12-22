@@ -1,4 +1,4 @@
-// Zugang zum Speicher Cloudflare R2 für Videos (Migration 20261222000500_videos). Genutzt von `videos` (Hochladen,
+// Zugang zum Speicher Cloudflare R2 für Videos (Migration 20261222000600_videos). Genutzt von `videos` (Hochladen,
 // Abspielen) und `weiterposten` (Video an Instagram und Facebook als Adresse, an die übrigen als Datei).
 import type { AwsClient } from 'npm:aws4fetch@1.0.20';
 

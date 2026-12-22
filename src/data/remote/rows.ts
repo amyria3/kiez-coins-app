@@ -93,7 +93,7 @@ export type ChallengeRow = {
   /** Eigene Sticker auf dem Foto (Migration 20261210000200) */
   stickers?: { path?: string; x?: number; y?: number; s?: number; r?: number }[] | null;
   extra_image_paths?: string[] | null;
-  /** Videos je Slide, 7 Tage abspielbar (Migration 20261222000500) */
+  /** Videos je Slide, 7 Tage abspielbar (Migration 20261222000600) */
   videos?: unknown;
   /** Post nur mit Text (Migration 20261107000100) */
   pages?: string[] | null;
