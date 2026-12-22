@@ -3,6 +3,7 @@ import { Platform } from 'react-native';
 import { RICH, SHEET_RATIO, sheetMetrics } from '../components/TextSheets';
 import { brandArt } from '../components/icons/brandArt';
 import { tintWordmark } from '../components/icons/Brand';
+import { KATER_RING_INK } from '../components/icons/katerAvatarSvg';
 import { color, font } from '../theme/tokens';
 import { onLookChange } from '../theme/look';
 
@@ -43,6 +44,33 @@ function logoImage() {
 logoImage();
 onLookChange(logoImage);
 
+/**
+ * Schriftzug „KiezCoins“ ohne Kater, aus der Wortbildmarke geschnitten: steht als „@ KiezCoins“ hinter dem Namen
+ * (Maria, 2026-12-22). Maße in Einheiten der Wortbildmarke: oben Großbuchstaben, unten Grundlinie.
+ */
+const LETTERING = { x: 22, y: 4, width: 83, height: 19, capTop: 2.03, baseline: 17.9 };
+const letteringImages = new Map<string, HTMLImageElement | null>();
+function letteringImage() {
+  const ink = color.sheet.ink;
+  if (!letteringImages.has(ink)) {
+    const { x, y, width, height } = LETTERING;
+    letteringImages.set(
+      ink,
+      svgImage(
+        tintWordmark(LOGO.svg, ink)
+          .replace(/<g clip-path=[\s\S]*?<\/g>/, '')
+          .replace(/width="[^"]*" height="[^"]*" viewBox="[^"]*"/, `width="${width * 8}" height="${height * 8}" viewBox="${x} ${y} ${width} ${height}"`),
+      ),
+    );
+  }
+  return letteringImages.get(ink) ?? null;
+}
+letteringImage();
+onLookChange(letteringImage);
+
+/** Ring um das Profilbild wie beim runden Kater in der App (katerAvatarSvg.ts): Tinte, Strich 92 auf 2204 */
+const RING_SHARE = 92 / 2204;
+
 /** Wer den Post geschrieben hat: oben über dem Titel, Profilbild und Name (Daria, 07.11.2026) */
 export type SheetAuthor = { name: string; avatarUri?: string };
 
@@ -66,10 +94,17 @@ function loadAvatar(uri?: string): Promise<HTMLImageElement | null> {
   });
 }
 
+/**
+ * Profilbild rund im Ring wie überall in der App (Maria, 2026-12-22): Bild und Fläche enden in der Mitte des Rings,
+ * sonst schimmert ein Saum außen herum (wie KATER_RING_INSET).
+ */
 function drawAvatar(ctx: Ctx, img: HTMLImageElement | null, name: string, x: number, y: number, d: number) {
+  const stroke = d * RING_SHARE;
+  const cx = x + d / 2;
+  const cy = y + d / 2;
   ctx.save();
   ctx.beginPath();
-  ctx.arc(x + d / 2, y + d / 2, d / 2, 0, Math.PI * 2);
+  ctx.arc(cx, cy, d / 2 - stroke / 2, 0, Math.PI * 2);
   ctx.clip();
   if (img) {
     // Quadratisch aus der Mitte zuschneiden
@@ -94,6 +129,11 @@ function drawAvatar(ctx: Ctx, img: HTMLImageElement | null, name: string, x: num
     ctx.fillText(initials, x + d / 2, y + d / 2);
   }
   ctx.restore();
+  ctx.beginPath();
+  ctx.arc(cx, cy, d / 2 - stroke / 2, 0, Math.PI * 2);
+  ctx.lineWidth = stroke;
+  ctx.strokeStyle = KATER_RING_INK;
+  ctx.stroke();
 }
 
 /** Zeilen umbrechen wie im Blatt: an Leerzeichen, harte Umbrüche bleiben, zu lange Wörter werden geteilt */
@@ -138,7 +178,10 @@ function drawLine(ctx: Ctx, line: string, x: number, y: number, align: 'left' | 
   });
 }
 
-/** Profilbild und Name in einer Zeile ab `top`; gibt die Unterkante zurück */
+/**
+ * Profilbild und Name in einer Zeile ab `top`; gibt die Unterkante zurück. `mark`: dahinter „@“ und der Schriftzug
+ * „KiezCoins“, Großbuchstaben so hoch wie die des Namens, auf derselben Grundlinie (Maria, 2026-12-22).
+ */
 function drawAuthorRow(
   ctx: Ctx,
   name: string,
@@ -147,20 +190,38 @@ function drawAuthorRow(
   pad: number,
   innerWidth: number,
   align: 'left' | 'center',
+  mark: boolean,
 ): number {
   const W = ctx.canvas.width;
   const d = Math.round(SLIDE_WIDTH * 0.085);
   const nameSize = Math.round(SLIDE_WIDTH * 0.034);
   ctx.font = `600 ${nameSize}px "${font.regular}"`;
-  const nameWidth = Math.min(ctx.measureText(name).width, innerWidth - d - nameSize * 0.6);
-  const rowWidth = d + Math.round(nameSize * 0.6) + nameWidth;
+  const gap = Math.round(nameSize * 0.6);
+  const cap = ctx.measureText('H').actualBoundingBoxAscent;
+  const space = ctx.measureText(' ').width;
+  const lettering = letteringImage();
+  const withMark = mark && !!lettering?.complete && !!lettering.naturalWidth;
+  const unit = cap / (LETTERING.baseline - LETTERING.capTop);
+  const markText = '@';
+  const markWidth = withMark ? space + ctx.measureText(markText).width + space + LETTERING.width * unit : 0;
+  const nameWidth = Math.min(ctx.measureText(name).width, innerWidth - d - gap - markWidth);
+  const rowWidth = d + gap + nameWidth + markWidth;
   const x = align === 'center' ? Math.round((W - rowWidth) / 2) : pad;
   drawAvatar(ctx, avatar, name, x, top, d);
   ctx.font = `600 ${nameSize}px "${font.regular}"`;
   ctx.fillStyle = color.sheet.ink;
   ctx.textAlign = 'left';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(name, x + d + Math.round(nameSize * 0.6), top + d / 2, nameWidth);
+  ctx.textBaseline = 'alphabetic';
+  // Großbuchstaben mittig zum Profilbild
+  const baseline = top + d / 2 + cap / 2;
+  const nx = x + d + gap;
+  ctx.fillText(name, nx, baseline, nameWidth);
+  if (withMark) {
+    const ax = nx + nameWidth + space;
+    ctx.fillText(markText, ax, baseline);
+    const lx = ax + ctx.measureText(markText).width + space;
+    ctx.drawImage(lettering!, lx, baseline - LETTERING.baseline * unit, LETTERING.width * unit, LETTERING.height * unit);
+  }
   return top + d;
 }
 
@@ -212,7 +273,7 @@ function drawSheet(
   // Oben: Profilbild und Name, der Text rückt dafür etwas nach unten (Daria, 07.11.2026)
   if (author?.name.trim()) {
     const top = Math.round(m.padY * 0.42);
-    const bottomOfRow = drawAuthorRow(ctx, author.name.trim(), avatar, top, m.pad, m.innerWidth, align);
+    const bottomOfRow = drawAuthorRow(ctx, author.name.trim(), avatar, top, m.pad, m.innerWidth, align, true);
     y = Math.max(y, bottomOfRow + Math.round(W * 0.06));
   }
 
@@ -233,8 +294,9 @@ function drawSheet(
     y += m.body.lineHeight;
   }
 
-  // Unten: Seitenzahl links in Grau, Logo rechts (Daria, 07.11.2026)
-  drawFooter(ctx, H - Math.round(m.padY * 0.38), m.pad, index, count);
+  // Unten: Seitenzahl links in Grau, Logo rechts (Daria, 07.11.2026). Steht oben „@ KiezCoins“, fällt das Logo weg:
+  // zweimal dieselbe Marke ist zu viel (Maria, 2026-12-22).
+  drawFooter(ctx, H - Math.round(m.padY * 0.38), m.pad, index, count, !author?.name.trim());
   return canvas;
 }
 
@@ -308,7 +370,9 @@ export async function framePhotoFiles(files: File[], author?: SheetAuthor, look:
       const srcW = Math.min(photo.naturalWidth, photo.naturalHeight / ratio);
       const srcH = srcW * ratio;
       const headH = name ? Math.round(W * 0.17) : side;
-      const footH = look.watermark || files.length > 1 ? Math.round(W * 0.15) : side;
+      // Das Logo steht ohne Namen unten, mit Namen als „@ KiezCoins“ oben (Maria, 2026-12-22)
+      const footLogo = look.watermark && !name;
+      const footH = footLogo || files.length > 1 ? Math.round(W * 0.15) : side;
       const canvas = document.createElement('canvas');
       canvas.width = W;
       canvas.height = headH + ph + footH;
@@ -317,7 +381,7 @@ export async function framePhotoFiles(files: File[], author?: SheetAuthor, look:
       ctx.fillRect(0, 0, W, canvas.height);
       if (name) {
         const d = Math.round(W * 0.085);
-        drawAuthorRow(ctx, name, avatar, Math.round((headH - d) / 2), side, inner, 'left');
+        drawAuthorRow(ctx, name, avatar, Math.round((headH - d) / 2), side, inner, 'left', look.watermark);
       }
       ctx.save();
       ctx.beginPath();
@@ -326,7 +390,7 @@ export async function framePhotoFiles(files: File[], author?: SheetAuthor, look:
       ctx.clip();
       ctx.drawImage(photo, (photo.naturalWidth - srcW) / 2, (photo.naturalHeight - srcH) / 2, srcW, srcH, side, headH, inner, ph);
       ctx.restore();
-      drawFooter(ctx, canvas.height - Math.round(footH * 0.36), side, i, files.length, look.watermark);
+      drawFooter(ctx, canvas.height - Math.round(footH * 0.36), side, i, files.length, footLogo);
       URL.revokeObjectURL(photo.src);
       try {
         return canvasToFile(canvas, `kiezcoins-${String(i + 1).padStart(2, '0')}.jpg`, 'image/jpeg');

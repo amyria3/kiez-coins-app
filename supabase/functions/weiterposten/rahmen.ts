@@ -7,6 +7,7 @@ import { Image, TextLayout } from 'https://deno.land/x/imagescript@1.3.0/mod.ts'
 import { decodeBase64 } from 'jsr:@std/encoding@1/base64';
 
 import { LOGO_PNG } from './logo.ts';
+import { SCHRIFTZUG_BASELINE, SCHRIFTZUG_CAP_TOP, SCHRIFTZUG_PNG } from './schriftzug.ts';
 
 // imagescript schreibt Text über Deno.core.encode, das es seit Deno 2 nicht mehr gibt. Ersatz mit TextEncoder.
 const deno = Deno as unknown as { core?: { encode?: unknown; decode?: unknown } };
@@ -44,9 +45,32 @@ function loadFont() {
 
 let logo: Promise<Image> | undefined;
 const loadLogo = () => (logo ??= Image.decode(decodeBase64(LOGO_PNG)) as Promise<Image>);
+let lettering: Promise<Image> | undefined;
+const loadLettering = () => (lettering ??= Image.decode(decodeBase64(SCHRIFTZUG_PNG)) as Promise<Image>);
+
+/** Ring um das Profilbild wie beim runden Kater in der App (src/components/icons/katerAvatarSvg.ts) */
+const RING_INK = [0x00, 0x00, 0x27];
+const RING_SHARE = 92 / 2204;
+
+/** Oberkante der Großbuchstaben und Grundlinie in einem Textbild dieser Schrift und Größe (am „H“ gemessen) */
+async function capLines(font: Uint8Array, size: number): Promise<{ top: number; baseline: number }> {
+  const h = (await Image.renderText(font, size, 'H', INK)) as Image;
+  let top = -1;
+  let bottom = -1;
+  for (let y = 1; y <= h.height; y++) {
+    for (let x = 1; x <= h.width; x++) {
+      if ((h.getPixelAt(x, y) & 0xff) > 127) {
+        if (top < 0) top = y - 1;
+        bottom = y;
+        break;
+      }
+    }
+  }
+  return top < 0 ? { top: 0, baseline: h.height } : { top, baseline: bottom };
+}
 
 /** Profilbild rund; ohne Bild ein Verlauf in Lila und Rosa mit Initialen wie in der App */
-async function avatarImage(d: number, name: string, bytes: Uint8Array | undefined, font: Uint8Array | null): Promise<Image> {
+async function avatarFill(d: number, name: string, bytes: Uint8Array | undefined, font: Uint8Array | null): Promise<Image> {
   if (bytes) {
     try {
       const img = (await Image.decode(bytes)) as Image;
@@ -79,6 +103,40 @@ async function avatarImage(d: number, name: string, bytes: Uint8Array | undefine
 }
 
 /**
+ * Profilbild rund im Ring wie überall in der App (Maria, 2026-12-22): Bild und Fläche enden in der Mitte des Rings,
+ * der Ring ist an beiden Kanten geglättet.
+ */
+async function avatarImage(d: number, name: string, bytes: Uint8Array | undefined, font: Uint8Array | null): Promise<Image> {
+  const stroke = d * RING_SHARE;
+  const inner = Math.round(d - stroke);
+  const fill = await avatarFill(inner, name, bytes, font);
+  const out = new Image(d, d);
+  const offset = Math.round((d - inner) / 2);
+  out.composite(fill, offset, offset);
+  const c = d / 2;
+  const outer = d / 2;
+  const innerEdge = d / 2 - stroke;
+  const [r, g, b] = RING_INK;
+  for (let y = 1; y <= d; y++) {
+    for (let x = 1; x <= d; x++) {
+      const dist = Math.hypot(x - 0.5 - c, y - 0.5 - c);
+      const a = Math.max(0, Math.min(1, outer - dist, dist - innerEdge));
+      if (a <= 0) continue;
+      const under = out.getPixelAt(x, y);
+      const ua = (under & 0xff) / 255;
+      const oa = a + ua * (1 - a);
+      const mix = (ring: number, base: number) => Math.round((ring * a + base * ua * (1 - a)) / oa);
+      out.setPixelAt(
+        x,
+        y,
+        Image.rgbaToColor(mix(r, (under >>> 24) & 0xff), mix(g, (under >>> 16) & 0xff), mix(b, (under >>> 8) & 0xff), Math.round(oa * 255)),
+      );
+    }
+  }
+  return out;
+}
+
+/**
  * Foto im Rahmen als JPEG. `author.avatar`: Bytes des Profilbilds, falls vorhanden.
  * Maße wie in framePhotoFiles: 1080 breit, Rand 6 %, Foto zwischen 4:3 quer und 4:5 hoch, mittig beschnitten.
  */
@@ -98,7 +156,9 @@ export async function framePhoto(
   const srcW = Math.min(photo.width, photo.height / ratio);
   const srcH = srcW * ratio;
   const headH = name ? Math.round(W * 0.17) : side;
-  const footH = look.watermark ? Math.round(W * 0.15) : side;
+  // Mit Namen steht die Marke oben als „@ KiezCoins“, unten fällt das Logo weg (Maria, 2026-12-22)
+  const footLogo = look.watermark && !name;
+  const footH = footLogo ? Math.round(W * 0.15) : side;
   const H = headH + ph + footH;
 
   const canvas = new Image(W, H).fill(PAPER);
@@ -110,10 +170,22 @@ export async function framePhoto(
     if (font) {
       const nameSize = Math.round(W * 0.034);
       const x = side + d + Math.round(nameSize * 0.6);
-      const maxWidth = inner - (x - side);
-      const text = (await Image.renderText(font, nameSize, name, INK, new TextLayout({ wrapStyle: 'char', maxWidth: 100_000 }))) as Image;
+      const space = Math.round(nameSize * 0.26);
+      const lines = await capLines(font, nameSize);
+      const cap = lines.baseline - lines.top;
+      // Schriftzug: Großbuchstaben so hoch wie die des Namens, auf derselben Grundlinie
+      const mark = look.watermark ? ((await loadLettering()).clone() as Image) : undefined;
+      const markScale = cap / (SCHRIFTZUG_BASELINE - SCHRIFTZUG_CAP_TOP);
+      if (mark) mark.resize(Math.round(mark.width * markScale), Math.round(mark.height * markScale));
+      const markWidth = mark ? space + mark.width : 0;
+      const maxWidth = inner - (x - side) - markWidth;
+      const label = mark ? `${name} @` : name;
+      const text = (await Image.renderText(font, nameSize, label, INK, new TextLayout({ wrapStyle: 'char', maxWidth: 100_000 }))) as Image;
       if (text.width > maxWidth) text.crop(0, 0, maxWidth, text.height);
-      canvas.composite(text, x, Math.round(top + (d - text.height) / 2));
+      // Großbuchstaben mittig zum Profilbild
+      const baseline = Math.round(top + d / 2 + cap / 2);
+      canvas.composite(text, x, baseline - lines.baseline);
+      if (mark) canvas.composite(mark, x + text.width + space, Math.round(baseline - SCHRIFTZUG_BASELINE * markScale));
     }
   }
 
@@ -122,7 +194,7 @@ export async function framePhoto(
   photo.roundCorners(Math.round(W * 0.02));
   canvas.composite(photo, side, headH);
 
-  if (look.watermark) {
+  if (footLogo) {
     const mark = await loadLogo();
     const bottom = H - Math.round(footH * 0.36);
     canvas.composite(mark, W - side - mark.width, bottom - mark.height);
