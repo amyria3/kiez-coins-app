@@ -131,3 +131,23 @@ export const sendToKater = (text: string, modus: KaterModus = 'helfer') => chats
  */
 export const TELL_MARK = '[Erzähl mir was]';
 export const TELL_MESSAGE = `${TELL_MARK} Erzähl mir etwas Spannendes oder Drolliges aus Anthropologie oder Kulturgeschichte.`;
+
+/**
+ * So steht eine eigene Nachricht im Verlauf: Nachrichten, die die App mit einer Marke schickt („[Kamera] …“,
+ * „[Erzähl mir was] …“), zeigen nur, worauf die Person getippt hat.
+ */
+export function lineLabel(text: string): string {
+  if (text.startsWith('[Kamera]')) return 'Gesicht gezeigt';
+  if (text.startsWith(TELL_MARK)) return 'Erzähl mir was';
+  return text;
+}
+
+/**
+ * Verlauf auf der Kater-Seite: alles vor dem laufenden Wechsel. Die letzte eigene Nachricht und seine Antwort darauf
+ * stehen nicht im Verlauf, die Antwort zeigt die Sprechblase über dem Kater (Maria Arkadieff, 2026-12-22: eigene
+ * Nachricht über der Eingabe „muss nicht sein“; 2026-12-23: „we dont see at all what the conversation is“).
+ */
+export function earlierLines(lines: KaterLine[]): KaterLine[] {
+  for (let i = lines.length - 1; i >= 0; i--) if (lines[i].von === 'ich') return lines.slice(0, i);
+  return [];
+}
