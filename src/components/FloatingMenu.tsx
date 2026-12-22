@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { BlurView } from 'expo-blur';
 import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -47,11 +47,17 @@ export function FloatingMenu({
     margin: space[8],
   });
   const height = Math.min(menuHeight, p.maxHeight);
-  // Lage im Fenster melden, sobald sie feststeht
-  const report = (width: number) => {
-    if (!menuHeight || !onRect) return;
-    onRect({ x: area.x + area.w - p.right - width, y: area.y + p.top, w: width, h: height });
-  };
+  const [width, setWidth] = useState(0);
+  // Lage im Fenster melden, sobald Breite und Höhe feststehen. Nicht nur in onLayout: Im Browser kommt nach dem Messen
+  // der Höhe kein zweites onLayout, dann fehlte die Lage, jeder Tipp ins Menü galt als „außerhalb“ und schloss es,
+  // bevor der Eintrag reagierte (Löschen auf der Post-Seite tat nichts, 2026-12-22).
+  const x = area.x + area.w - p.right - width;
+  const y = area.y + p.top;
+  useEffect(() => {
+    if (menuHeight && width && onRect) onRect({ x, y, w: width, h: height });
+    // onRect wechselt bei jedem Zeichnen; entscheidend ist die Lage
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [menuHeight, width, x, y, height]);
   return (
     <View
       style={[
@@ -60,7 +66,7 @@ export function FloatingMenu({
         !menuHeight && styles.measuring,
       ]}
       accessibilityRole="menu"
-      onLayout={(e) => report(e.nativeEvent.layout.width)}
+      onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
     >
       <BlurView intensity={40} tint={appLook.scheme} style={StyleSheet.absoluteFill} pointerEvents="none" />
       <View style={[StyleSheet.absoluteFill, styles.tint]} pointerEvents="none" />

@@ -324,12 +324,6 @@ async function postInstagram(account: Account, post: Post): Promise<string> {
   return `${media.permalink ?? 'https://www.instagram.com/'}#${published.id}`;
 }
 
-async function deleteInstagram(account: Account, link: string) {
-  const id = link.split('#').pop();
-  if (!id) throw new Error('delete id');
-  await instagram(id, account.secret, { method: 'DELETE' }, instagramRoute(account).api);
-}
-
 // ---------------------------------------------------------------------------
 // Facebook-Seite (Graph-API mit Seiten-Zugangs-Token). Das Foto holt Facebook selbst über die öffentliche Adresse.
 // ---------------------------------------------------------------------------
@@ -1031,10 +1025,15 @@ Deno.serve(async (req) => {
         results[platform] = { error: 'not_connected' };
         continue;
       }
+      if (platform === 'instagram') {
+        // Die Instagram-API erlaubt das Löschen von Beiträgen nicht („(#10) Insufficient permissions“, 2026-12-22).
+        // Die Zeile bleibt „ok“, denn der Beitrag steht noch; die App verlinkt ihn zum Selbst-Löschen.
+        results[platform] = { error: 'by_hand' };
+        continue;
+      }
       try {
         if (platform === 'bluesky') await deleteBluesky(account, link);
         else if (platform === 'mastodon') await deleteMastodon(account, link);
-        else if (platform === 'instagram') await deleteInstagram(account, link);
         else if (platform === 'linkedin') await deleteLinkedin(account, link);
         else if (platform === 'telegram') await deleteTelegram(refs);
         else await deleteFacebook(account, link);

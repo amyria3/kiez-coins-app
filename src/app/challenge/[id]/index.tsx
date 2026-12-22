@@ -348,7 +348,7 @@ export default function ChallengeDetail() {
     crosspostTargets(challenge.id, 'delete').then((targets) => {
       // Weitergepostet: Rückfrage mit Schaltern pro Plattform
       if (targets.length) {
-        askCrosspost('delete', targets).then((crosspost) => {
+        askCrosspost('delete', targets, challenge.id).then((crosspost) => {
           if (!crosspost) return;
           goBack();
           dispatch({ type: 'delete', id: challenge.id, crosspost });

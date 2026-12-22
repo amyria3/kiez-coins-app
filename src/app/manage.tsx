@@ -269,7 +269,7 @@ export default function ManageChallenges() {
     // Weitergepostet: Rückfrage mit Schaltern pro Plattform
     crosspostTargets(c.id, 'delete').then((targets) => {
       if (!targets.length) return ask();
-      askCrosspost('delete', targets).then((crosspost) => crosspost && dispatch({ type: 'delete', id: c.id, crosspost }));
+      askCrosspost('delete', targets, c.id).then((crosspost) => crosspost && dispatch({ type: 'delete', id: c.id, crosspost }));
     });
   };
 
