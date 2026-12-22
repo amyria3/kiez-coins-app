@@ -27,6 +27,8 @@ async function uploadVideo(video: VideoRef): Promise<{ key: string; until: strin
     // Liegt bei uns, nicht am Netz der Person (Daria, 2026-12-02): kein Rat zum Wiederholen
     const context = (error as { context?: Response } | null)?.context;
     const detail = context ? ((await context.json().catch(() => null)) as { error?: string } | null) : null;
+    // Grenze je Person in 24 Stunden (Edge Function `videos`, UPLOADS_PER_DAY): passt zur Tagesgrenze der Posts
+    if (detail?.error === 'limit') throw new ShownError(t('Für heute sind genug Videos hochgeladen. Morgen geht es wieder.'));
     const reason = detail?.error === 'not_configured' ? t('Der Videospeicher ist noch nicht eingerichtet.') : (error?.message ?? '');
     throw new ShownError(`${t('Das Video ließ sich nicht hochladen, das liegt bei uns.')} ${reason}`.trim());
   }

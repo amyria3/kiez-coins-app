@@ -19,7 +19,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { AwsClient } from 'npm:aws4fetch@1.0.20';
 
-import { r2Config, signedUrl } from '../_shared/r2.ts';
+import { deleteObject, listFolder, objectSize, r2Config, signedUrl } from '../_shared/r2.ts';
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -34,6 +34,15 @@ const UPLOAD_SECONDS = 15 * 60;
 const PLAY_SECONDS = 6 * 60 * 60;
 const VIDEO_DAYS = 7;
 const TYPES: Record<string, string> = { 'video/mp4': 'mp4', 'video/quicktime': 'mov', 'video/webm': 'webm' };
+/**
+ * Grenzen je Person (2026-12-22, Code-Prüfung): Ein signierter PUT-Link begrenzt die Größe nicht, und Links gibt es auch
+ * für Testkonten. Darum gilt hier, was die App vorgibt (src/data/video.ts, MAX_VIDEO_BYTES: 50 MB je Datei), und
+ * höchstens so viele Hochlade-Links in 24 Stunden, wie die Tagesgrenze von 10 Posts mit je 2 Videos braucht.
+ * Größere Dateien löscht die Function, sobald sie sie sieht (beim nächsten Hochladen und beim Abspielen).
+ */
+const MAX_VIDEO_BYTES = 50 * 1024 * 1024;
+const UPLOADS_PER_DAY = 20;
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
@@ -64,6 +73,12 @@ Deno.serve(async (req) => {
     const type = typeof input.type === 'string' ? input.type : 'video/mp4';
     const ext = TYPES[type];
     if (!ext) return reply({ error: 'type' }, 400);
+    const files = await listFolder(client, config, `${user.id}/`).catch(() => null);
+    if (!files) return reply({ error: 'storage' }, 502);
+    await Promise.all(files.filter((f) => f.size > MAX_VIDEO_BYTES).map((f) => deleteObject(client, config, f.key)));
+    if (files.filter((f) => f.modified > Date.now() - DAY_MS).length >= UPLOADS_PER_DAY) {
+      return reply({ error: 'limit', limit: UPLOADS_PER_DAY }, 429);
+    }
     const key = `${user.id}/${crypto.randomUUID()}.${ext}`;
     const url = await signedUrl(client, config, key, 'PUT', UPLOAD_SECONDS);
     // Ende der 7 Tage, eine Stunde vor der Löschregel des Eimers (zählt ab dem Hochladen): So zeigt die App nie einen
@@ -82,6 +97,13 @@ Deno.serve(async (req) => {
     const urls: Record<string, string> = {};
     for (const v of videos) {
       if (typeof v?.key !== 'string' || !v.until || Date.parse(v.until) <= now) continue;
+      // Nur Dateien in der erlaubten Größe; zu große kamen am Formular vorbei und werden gelöscht
+      const size = await objectSize(client, config, v.key);
+      if (size === null) continue;
+      if (size > MAX_VIDEO_BYTES) {
+        await deleteObject(client, config, v.key);
+        continue;
+      }
       urls[v.key] = await signedUrl(client, config, v.key, 'GET', PLAY_SECONDS);
     }
     return reply({ urls });
