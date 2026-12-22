@@ -107,8 +107,11 @@ type Saved = {
   quick?: QuickAccess;
   /** Startwerte aus „Was möchtest Du?“ sind gesetzt (applyAreaStart, Maria Arkadieff, 2026-12-20) */
   areaStart?: boolean;
-  /** Stimmungsknopf „Schau mich an“ ausgeschaltet (Maria Arkadieff, 2026-12-22), Dein Konto › Funktionen und Onboarding */
-  faceOff?: boolean;
+  /**
+   * „Gesicht zeigen“ eingeschaltet: Einwilligung der Person, Dein Konto › Funktionen oder Onboarding. Ohne sie bleibt
+   * es aus (Maria Arkadieff, 2026-12-22: „Nur einschalten mit ausdrücklicher Erlaubnis“).
+   */
+  faceOn?: boolean;
 };
 
 /**
@@ -393,9 +396,6 @@ export function applyAreaStart(userId: string) {
     ...saved,
     areaStart: true,
     routineHidden: true,
-    // Die Kamera gehört zum Organisieren und braucht ein bewusstes Ja (Maria Arkadieff, 2026-12-22: „wenn beim
-    // Onboarding ausgewählt“). Wer das Onboarding schon hinter sich hat, behält den Knopf.
-    faceOff: true,
     routineStandard: false,
     extrasOff: { ...saved.extrasOff, kalender: true },
     hidden: { ...hiddenOf(saved), private: true, everywhere: true },
@@ -419,15 +419,16 @@ export function useQuickAccess(): QuickAccess | null {
 }
 
 /**
- * Stimmungsknopf „Schau mich an“ im „Moin! Wie geht’s?“ der Routine (Maria Arkadieff, 2026-12-22). Am Konto wie die
- * übrige Funktionswahl. Ob die Funktion für die Person freigeschaltet ist, sagt `useFaceLookAvailable` (faceLook.ts).
+ * „Gesicht zeigen“ auf der Seite „Auf eine Frotzerei“ (Maria Arkadieff, 2026-12-22). Am Konto wie die übrige
+ * Funktionswahl, aber aus, bis die Person es einschaltet: Einschalten ist ihre Einwilligung. Ob die Funktion für die
+ * Person freigeschaltet ist, sagt `useFaceLookAvailable` (faceLook.ts).
  */
 export function setFaceShown(userId: string, show: boolean) {
-  store(userId, { ...saved, faceOff: !show });
+  store(userId, { ...saved, faceOn: show });
 }
 export function useFaceShown(): boolean {
   useModes();
-  return !saved.faceOff;
+  return saved.faceOn === true;
 }
 
 export function useRoutineShown(): boolean {

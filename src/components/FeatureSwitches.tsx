@@ -56,10 +56,13 @@ const POST_SWITCHES: { feed: PostFeed; label: string }[] = [
   { feed: 'kiez', label: 'Bilder und Textposts im Kiez-Feed anzeigen' },
   { feed: 'everywhere', label: 'Bilder und Textposts im „Überall“-Feed anzeigen' },
 ];
-/** Stimmungsknopf „Schau mich an“ (Maria Arkadieff, 2026-12-22), gleicher Wortlaut im Onboarding (AreaSwitches) */
+/**
+ * „Gesicht zeigen“ (Maria Arkadieff, 2026-12-22), gleiche Beschreibung im Onboarding (AreaSwitches). Aus, bis die Person
+ * es einschaltet; der Schalter ist ihre Einwilligung („Nur einschalten mit ausdrücklicher Erlaubnis“).
+ */
 export const FACE_SWITCH = {
-  label: 'Schau mich an',
-  description: 'Der Kater schaut Dich im „Moin! Wie geht’s?“ über die Kamera an und sagt, was er sieht. Das Bild bleibt auf Deinem Gerät.',
+  label: 'Gesicht zeigen',
+  description: 'Im Gespräch auf „Auf eine Frotzerei“ zeigst Du dem Kater über die Kamera Dein Gesicht, und er rät, wie Du wirkst. Kein Bild verlässt Dein Gerät, nur der erkannte Ausdruck geht an die KI. Mit dem Einschalten willigst Du ein.',
 };
 
 /** Katerlaute (Daria, 2026-11-30): bei Erinnerungen an, beim Hallo-Sagen aus */
@@ -80,7 +83,9 @@ export function useFunctionCount(): { on: number; all: number } | null {
   const routineShown = useRoutineShown();
   const cardMotion = useCardMotion();
   const katerSounds = useKaterSounds();
-  const faceAvailable = useFeature('gesicht');
+  const faceUnlocked = useFeature('gesicht');
+  const talkUnlocked = useFeature('kater_ki');
+  const faceAvailable = faceUnlocked && talkUnlocked;
   const faceShown = useFaceShown();
   const showcaseAvailable = useShowcaseEnabled();
   const extras = useExtrasShown();
@@ -96,7 +101,8 @@ export function useFunctionCount(): { on: number; all: number } | null {
     !available ? null : on && inner ? { on: inner.on + 1, all: inner.all + 1 } : { on: 0, all: 1 };
   const rows = [
     ...(showcaseAvailable ? [extras.schaufenster] : []),
-    ...(routineAvailable ? (routineShown ? [true, cardMotion, ...(faceAvailable ? [faceShown] : [])] : [false]) : []),
+    ...(routineAvailable ? (routineShown ? [true, cardMotion] : [false]) : []),
+    ...(faceAvailable ? [faceShown] : []),
     ...SWITCHED_MODES.map((m) => modes.isVisible(m.key)),
     ...POST_SWITCHES.filter((p) => modes.isVisible(p.feed)).map((p) => postsShown[p.feed]),
     ...KATER_SOUND_SWITCHES.filter((k) => k.key !== 'reminders' || (routineAvailable && routineShown)).map((k) => katerSounds[k.key]),
@@ -119,7 +125,9 @@ export function FeatureSwitches({ children }: { children?: ReactNode } = {}) {
   const cardMotion = useCardMotion();
   const routineStandard = useRoutineIsStandard();
   const katerSounds = useKaterSounds();
-  const faceAvailable = useFeature('gesicht');
+  const faceUnlocked = useFeature('gesicht');
+  const talkUnlocked = useFeature('kater_ki');
+  const faceAvailable = faceUnlocked && talkUnlocked;
   const faceShown = useFaceShown();
   // Derselbe Umschalter wie oben im Feed (Daria, 2026-11-17): „Me & Myself“ links als eigene Spur, darin Privat und
   // Routine; daneben Gruppen, Kiez, Überall mit denselben Namen. Hat „Me & Myself“ beides, wählt darunter derselbe
@@ -197,16 +205,6 @@ export function FeatureSwitches({ children }: { children?: ReactNode } = {}) {
             onValueChange={(v) => currentUserId && setCardMotion(currentUserId, v)}
           />
         ) : null}
-        {/* Stimmungsknopf gehört zur Routine wie die Bewegten Karten und verschwindet mit ihr */}
-        {routineAvailable && routineShown && faceAvailable ? (
-          <SwitchRow
-            label={FACE_SWITCH.label}
-            description={FACE_SWITCH.description}
-            dimmed={!faceShown}
-            value={faceShown}
-            onValueChange={(v) => currentUserId && setFaceShown(currentUserId, v)}
-          />
-        ) : null}
         {SWITCHED_MODES.map((m) => {
           const visible = modes.isVisible(m.key);
           const locked = visible && lastVisible;
@@ -230,6 +228,18 @@ export function FeatureSwitches({ children }: { children?: ReactNode } = {}) {
           );
         })}
       </FieldGroup>
+      {/* „Gesicht zeigen“ gehört zum Gespräch mit dem Kater und erscheint nur, wenn es das gibt (Maria Arkadieff, 2026-12-22) */}
+      {faceAvailable ? (
+        <FieldGroup heading label="Gespräch mit dem Kater">
+          <SwitchRow
+            label={FACE_SWITCH.label}
+            description={FACE_SWITCH.description}
+            dimmed={!faceShown}
+            value={faceShown}
+            onValueChange={(v) => currentUserId && setFaceShown(currentUserId, v)}
+          />
+        </FieldGroup>
+      ) : null}
       {/* Katerlaute (Daria, 2026-11-30): Stummschalter hat Vorrang, laufende Musik läuft weiter (lib/katerSound.ts) */}
       <FieldGroup heading label="Katerlaute">
         {/* Erinnerungen gibt es nur mit sichtbarer Routine; ohne sie verschwindet der Schalter wie „Bewegte Karten“ (Maria, 20.12.2026) */}

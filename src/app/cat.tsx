@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useLocalSearchParams } from 'expo-router';
 
 import { Button } from '../components/Button';
 import { KaterStage } from '../components/KaterStage';
@@ -9,7 +10,10 @@ import { NavigationBar } from '../components/NavigationBar';
 import { StageColumn } from '../components/Stage';
 import { useKater } from '../components/useKater';
 import { KaterComposer } from '../components/routine/katerChat';
-import { useKaterChat } from '../data/katerKi';
+import { faceErrorLine, useFaceLook, type FaceResult } from '../components/routine/katerLook';
+import { faceMessage } from '../data/faceExpression';
+import { useFaceLookAvailable } from '../data/faceLook';
+import { sendToKater, useKaterChat } from '../data/katerKi';
 import { useFeature } from '../data/unlock';
 import { useAppDimensions, usePageGutter } from '../theme/layout';
 import { themed, color, space, groundStyle } from '../theme/tokens';
@@ -21,6 +25,8 @@ const TALK_ROOM = 560;
 const STAGE_RATIO = 1696 / 1300;
 const STAGE_MIN = 160;
 const PSST = { text: 'Psst. Sage mal Hallo.', aktion: 'brille' as const };
+/** Wer über „Lust auf einen Plausch?“ aus dem „Moin! Wie geht’s?“ kommt, hat schon Hallo gesagt (Maria Arkadieff, 2026-12-22) */
+const AFTER_MOIN = { text: 'Hallo hatten wir ja schon. Was gibt’s?', aktion: 'winken' as const };
 
 /**
  * Route `cat`: dem Kater Hallo sagen. Er fegt, winkt, schiebt die Brille runter und klopft Sprüche.
@@ -34,12 +40,22 @@ export default function Kater() {
   const insets = useSafeAreaInsets();
   const { width, height } = useAppDimensions();
   const gutter = usePageGutter();
+  const { von } = useLocalSearchParams<{ von?: string }>();
   const talkChat = useKaterChat('gespraech');
-  // Wer mit ihm spricht, wird nicht von selbst unterbrochen: kein Spruch nach 12 Sekunden Ruhe
-  const kater = useKater(null, talkChat.lines.length || talkChat.focused ? 0 : 12000);
   const talkOn = useFeature('kater_ki');
   const chat = talkChat;
   const talking = talkOn && !chat.unavailable;
+  // „Gesicht zeigen“ (Maria Arkadieff, 2026-12-22): Die Kamera erkennt den Ausdruck auf dem Gerät, nur der geht als
+  // Nachricht an das Gesprächsmodell, und der Kater rät, wie die Person wirkt. Kamerafehler sagt er selbst, ohne Modell.
+  const faceOn = useFaceLookAvailable() && talking;
+  const [faceError, setFaceError] = useState<string | null>(null);
+  const onFace = useCallback((r: FaceResult) => {
+    if ('expression' in r) sendToKater(faceMessage(r.expression), 'gespraech');
+    else setFaceError(faceErrorLine(r.error));
+  }, []);
+  const face = useFaceLook(onFace);
+  // Wer mit ihm spricht oder sich anschauen lässt, wird nicht von selbst unterbrochen: kein Spruch nach 12 Sekunden Ruhe
+  const kater = useKater(null, talkChat.lines.length || talkChat.focused || face.looking ? 0 : 12000);
   // Was zuletzt kam, steht in der Blase: Spruch aus der Datei oder Antwort im Gespräch
   const [fromChat, setFromChat] = useState(false);
   useEffect(() => {
@@ -49,18 +65,24 @@ export default function Kater() {
     if (kater.take) setFromChat(false);
   }, [kater.take]);
   useEffect(() => {
-    if (chat.waiting) setFromChat(true);
-  }, [chat.waiting]);
+    if (chat.waiting || face.looking) setFromChat(true);
+  }, [chat.waiting, face.looking]);
+  // Eine Meldung zur Kamera gilt, bis wieder jemand spricht
+  useEffect(() => {
+    setFaceError(null);
+  }, [chat.take, kater.take, face.looking]);
   const lastKater = [...chat.lines].reverse().find((l) => l.von === 'kater')?.text;
   // Ein Objekt je Inhalt: Die Bühne spielt ihre Bewegung neu, sobald sich `saying` ändert, nicht bei jedem Tastendruck
   const saying = useMemo(
     () =>
-      fromChat && chat.waiting
-        ? { text: '…', aktion: 'brille' as const }
-        : fromChat && lastKater
-          ? { text: lastKater, aktion: chat.aktion }
-          : (kater.spruch ?? PSST),
-    [fromChat, chat.waiting, lastKater, chat.aktion, kater.spruch],
+      faceError
+        ? { text: faceError, aktion: 'brille' as const }
+        : fromChat && (chat.waiting || face.looking)
+          ? { text: '…', aktion: 'brille' as const }
+          : fromChat && lastKater
+            ? { text: lastKater, aktion: chat.aktion }
+            : (kater.spruch ?? (von === 'moin' ? AFTER_MOIN : PSST)),
+    [faceError, fromChat, chat.waiting, face.looking, lastKater, chat.aktion, kater.spruch, von],
   );
   // Im Gespräch passen Blase, Kater, Knöpfe und Eingabezeile auf einen Bildschirm: Der Kater wird dafür bei wenig
   // Höhe kleiner (Höhe der Figur ≈ 1,3 × Breite, TALK_ROOM ist der Platz für alles andere), nie kleiner als STAGE_MIN
@@ -75,7 +97,7 @@ export default function Kater() {
         <KaterStage
           width={stageWidth}
           saying={saying}
-          take={kater.take + chat.take}
+          take={kater.take + chat.take + (faceError ? 1 : 0)}
           onPress={kater.noch}
         />
         <StageColumn gap={space[8]}>
@@ -84,7 +106,11 @@ export default function Kater() {
         </StageColumn>
         {talking ? (
           // Nur die Eingabezeile, die eigene Nachricht steht nicht darüber (Maria, 2026-12-22: „Das muss nicht sein“)
-          <KaterComposer modus="gespraech" />
+          <>
+            {/* Die Kamera rechts wie eine eigene Nachricht, solange sie läuft */}
+            {face.camera}
+            <KaterComposer modus="gespraech" onCamera={faceOn ? face.start : undefined} cameraOn={face.looking} />
+          </>
         ) : null}
         </StageColumn>
       </ScrollView>

@@ -1,18 +1,20 @@
 /**
- * Stimmungsknopf „Schau mich an“ (Maria Arkadieff, 2026-12-22): Die Kamera läuft etwa zwei Sekunden, MediaPipe
- * erkennt auf dem Gerät, was das Gesicht sichtbar tut, der Kater sagt dazu einen Satz. Er rät kein Gefühl
- * (Karte vom 22.12.: „nur verbale Reaktion“).
+ * „Gesicht zeigen“ auf der Seite „Auf eine Frotzerei“ (Maria Arkadieff, 2026-12-22): Die Kamera läuft etwa zwei
+ * Sekunden, MediaPipe erkennt auf dem Gerät, was das Gesicht sichtbar tut. Nur dieser Ausdruck geht als ein paar Wörter
+ * an das Modell, mit dem man redet (Maria: „Die augenblickliche Auswertung des Gesichtsausdrucks geht da an das
+ * Modell, mit dem man redet“). Der Kater rät daraus eine Stimmung und fragt nach: „Du wirkst auf mich ein wenig … .
+ * Liege ich richtig oder falsch?“ (Maria, 2026-12-22).
  *
- * Diese Datei übersetzt die Werte von MediaPipe (Blendshapes, 0 bis 1, gemittelt über alle Bilder mit Gesicht) in
- * einen sichtbaren Ausdruck. Ausdrücke beschreiben, was das Gesicht macht (Mundwinkel oben, Augen zu), nie, wie es der
- * Person geht: Das zu erschließen wäre Gefühlserkennung nach KI-Verordnung Art. 3 Nr. 39, und die ist bei Betrieben
- * und Schulen verboten (Art. 5 Abs. 1 Buchst. f). Neue Ausdrücke also nur aus Bewegungen, nie aus Deutungen.
+ * Das Raten ist Gefühlserkennung nach KI-Verordnung Art. 3 Nr. 39: privat erlaubt mit Hinweis (Art. 50 Abs. 3), bei
+ * Betrieben und Schulen verboten (Art. 5 Abs. 1 Buchst. f). Darum nur in „Meine Struktur“ und auf der Kater-Seite,
+ * freiwillig, und die Person korrigiert. Diese Datei übersetzt die Werte von MediaPipe (Blendshapes, 0 bis 1,
+ * gemittelt über alle Bilder mit Gesicht) in einen sichtbaren Ausdruck; gedeutet wird erst im Gespräch.
  *
  * Reine Logik ohne React Native, getestet in `tests/faceExpression.test.ts`. Die Seite, die misst, liegt unter
  * `public/gesicht/` und schickt genau die Namen aus `BLENDSHAPES`.
  */
 
-/** Sichtbare Ausdrücke, Schlüssel der Sätze in `kater-sprueche.json › gesicht` */
+/** Sichtbare Ausdrücke */
 export type FaceExpression =
   | 'laecheln'
   | 'augen-zu'
@@ -128,3 +130,41 @@ export function parseFacePage(data: unknown): FacePageMessage | null {
   }
   return null;
 }
+
+/** Was das Gerät sieht, so wie es an das Gesprächsmodell geht (Ergänzung von „Mein Gerät sieht: …“) */
+export const FACE_SEEN: Record<FaceExpression, string> = {
+  laecheln: 'ein Lächeln',
+  'augen-zu': 'geschlossene Augen',
+  zwinkern: 'ein Zwinkern',
+  'mund-auf': 'einen offenen Mund',
+  'stirn-hoch': 'hochgezogene Augenbrauen',
+  'stirn-runzeln': 'eine gerunzelte Stirn',
+  zunge: 'eine herausgestreckte Zunge',
+  backen: 'aufgeblasene Backen',
+  kussmund: 'einen Kussmund',
+  ruhig: 'ein ruhiges Gesicht ohne besonderen Ausdruck',
+  niemand: 'kein Gesicht im Bild',
+};
+
+/** Markierung der Nachricht, die die App nach „Gesicht zeigen“ an den Kater schickt; die Function kennt sie */
+export const FACE_MARK = '[Kamera]';
+
+/** Nachricht an das Gesprächsmodell nach „Gesicht zeigen“ */
+export const faceMessage = (e: FaceExpression) => `${FACE_MARK} Mein Gerät sieht: ${FACE_SEEN[e]}.`;
+
+/**
+ * Geratene Stimmung ohne Modell, für das Hallo im Onboarding: dieselbe Frage, wie sie der Kater im Gespräch stellt.
+ * `null` heißt: kein Gesicht im Bild.
+ */
+export const FACE_GUESS: Record<Exclude<FaceExpression, 'niemand'>, string> = {
+  laecheln: 'fröhlich',
+  'augen-zu': 'müde',
+  zwinkern: 'verschmitzt',
+  'mund-auf': 'überrascht',
+  'stirn-hoch': 'erstaunt',
+  'stirn-runzeln': 'nachdenklich',
+  zunge: 'albern',
+  backen: 'ungeduldig',
+  kussmund: 'charmant',
+  ruhig: 'entspannt',
+};

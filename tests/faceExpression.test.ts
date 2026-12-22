@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
 
-import { faceExpression, parseFacePage, type FaceScores } from '../src/data/faceExpression';
+import { FACE_MARK, FACE_SEEN, faceExpression, faceMessage, parseFacePage, type FaceScores } from '../src/data/faceExpression';
 
 const seen = (scores: FaceScores, faceFrames = 16, frames = 16) => faceExpression({ frames, faceFrames, scores });
 
@@ -44,4 +44,10 @@ describe('Nachricht der Messseite', () => {
     const m = parseFacePage({ kiezGesicht: 'fertig', messung: { frames: 12.7, faceFrames: 10, scores: { jawOpen: 0.5, bild: 'x', foo: 1 } } });
     assert.deepEqual(m, { kiezGesicht: 'fertig', messung: { frames: 12, faceFrames: 10, scores: { jawOpen: 0.5 } } });
   });
+});
+
+it('Nachricht an den Kater nennt nur den Ausdruck, mit Markierung', () => {
+  assert.equal(faceMessage('laecheln'), '[Kamera] Mein Gerät sieht: ein Lächeln.');
+  assert.ok(faceMessage('niemand').startsWith(FACE_MARK));
+  for (const e of Object.keys(FACE_SEEN)) assert.ok(FACE_SEEN[e as keyof typeof FACE_SEEN].length > 0);
 });

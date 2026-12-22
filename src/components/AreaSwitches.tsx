@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 
 import { FieldGroup } from './Content';
+import { FACE_SWITCH } from './FeatureSwitches';
 import { SwitchRow } from './Form';
 import { applyAreaStart, setExtraShown, setFaceShown, setModeHidden, setRoutineShown, useExtrasShown, useFaceShown, useModes, useRoutineShown, type Mode } from '../data/features';
 import { useFeature } from '../data/unlock';
@@ -13,12 +14,12 @@ import { useStore } from '../data/store';
  * Wortlaut der Zeilen von Maria. Jede Zeile setzt die vorhandenen Schalter unter Dein Konto › Funktionen, die dort
  * einzeln bleiben:
  * - mich organisieren: Routine und Kalender, beginnt aus. Schaufenster-Termine hängen am Schaufenster, nicht hier.
- *   Darunter, nur wenn es an ist: „Schau mich an“, der Stimmungsknopf der Routine (Maria Arkadieff, 2026-12-22), beginnt
- *   aus. Ist er an, kommt nach diesem Schritt das Hallo des Katers (onboarding/gesicht).
  * - privat speichern: Modus Privat, beginnt aus
  * - Gruppen: Modus Deine Gruppen
  * - online präsentieren: eigenes Schaufenster mit Digitaler Visitenkarte
  * - Posts von überall: Modus Überall, beginnt aus
+ * - dem Kater mein Gesicht zeigen: „Gesicht zeigen“ im Gespräch mit dem Kater (Maria Arkadieff, 2026-12-22), aus, bis
+ *   die Person es einschaltet (Einwilligung). Ist es an, kommt nach diesem Schritt das Hallo des Katers (onboarding/gesicht).
  * Der Kiez hat keine Zeile und bleibt an („es heißt ja KiezCoins“, Maria Arkadieff, 2026-12-20).
  */
 export function AreaSwitches() {
@@ -28,7 +29,8 @@ export function AreaSwitches() {
   const routineShown = useRoutineShown();
   const showcaseAvailable = useShowcaseEnabled();
   const extras = useExtrasShown();
-  const faceAvailable = useFeature('gesicht');
+  const faceUnlocked = useFeature('gesicht');
+  const talkUnlocked = useFeature('kater_ki');
   const faceShown = useFaceShown();
   // Organisieren, Privat und Überall beginnen aus (Maria Arkadieff, 2026-12-20), einmal je Konto, sobald der Stand geladen ist
   useEffect(() => {
@@ -64,15 +66,6 @@ export function AreaSwitches() {
           }}
         />
       ) : null}
-      {routineAvailable && routineShown && faceAvailable ? (
-        <SwitchRow
-          label="mich vom Kater anschauen lassen"
-          description="Er schaut Dich über die Kamera an und sagt, was er sieht. Das Bild bleibt auf Deinem Gerät."
-          dimmed={!faceShown}
-          value={faceShown}
-          onValueChange={(v) => setFaceShown(currentUserId, v)}
-        />
-      ) : null}
       {modeRow('private', 'privat für mich Fotos & Notizen speichern', 'Mein privater Feed mit Challenges & Posts')}
       {modeRow('groups', 'Aufgaben gemeinsam in Gruppen erledigen', 'Challenges & Posts für WG, Familie oder Betrieb')}
       {showcaseAvailable ? (
@@ -85,6 +78,15 @@ export function AreaSwitches() {
         />
       ) : null}
       {modeRow('everywhere', 'Posts von überall sehen', 'Der weite Feed')}
+      {faceUnlocked && talkUnlocked ? (
+        <SwitchRow
+          label="dem Kater mein Gesicht zeigen"
+          description={FACE_SWITCH.description}
+          dimmed={!faceShown}
+          value={faceShown}
+          onValueChange={(v) => setFaceShown(currentUserId, v)}
+        />
+      ) : null}
     </FieldGroup>
   );
 }

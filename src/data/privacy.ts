@@ -340,12 +340,16 @@ export function hiddenWhat(present: Partial<Record<PrivateField, boolean>>, hidd
  * die Sätze oben auf, damit Auswahl, Hinweise und FAQ dasselbe sagen.
  */
 /**
- * Stimmungsknopf „Schau mich an“ (Maria Arkadieff, 2026-12-22): was mit dem Bild passiert. Steht unter dem Knopf in
- * der Routine, im Onboarding und in der FAQ „Wer sieht was?“. Grundlage: public/gesicht/gesicht.js schickt nur
- * gemittelte Zahlen an die App, die App speichert weder sie noch den erkannten Ausdruck.
+ * „Gesicht zeigen“ (Maria Arkadieff, 2026-12-22): was mit dem Gesicht passiert. Steht in der FAQ „Wer sieht was?“ und
+ * in der Erklärung unter der Eingabe an den Kater. Grundlage: public/gesicht/gesicht.js schickt nur gemittelte Zahlen
+ * an die App, die App schickt nur den erkannten Ausdruck an den Kater (faceMessage) und speichert nichts.
  */
 export const FACE_LOOK_TEXT =
-  'Die Kamera läuft etwa zwei Sekunden. Ob Du lächelst, die Augen schließt oder die Stirn hebst, erkennt Dein Gerät selbst. Kein Bild wird gespeichert oder verschickt, auch nicht an uns. Was der Kater gesehen hat, merkt sich die App nicht. Er sagt nur, was Dein Gesicht macht, und rät nicht, wie es Dir geht.';
+  'Die Kamera läuft etwa zwei Sekunden. Was Dein Gesicht gerade macht, etwa ein Lächeln, erkennt Dein Gerät selbst. Kein Bild verlässt Dein Gerät. Nur dieser Ausdruck geht in ein paar Wörtern an den Kater, eine KI. Er rät daraus, wie Du wirkst, und fragt, ob er richtig liegt. Wir speichern nichts davon. Das Gespräch verschwindet 12 Stunden nach Deiner letzten Nachricht.';
+
+/** Dasselbe für das Hallo im Onboarding: Dort rät die App selbst, ohne KI */
+export const FACE_LOOK_LOCAL_TEXT =
+  'Die Kamera läuft etwa zwei Sekunden. Was Dein Gesicht gerade macht, etwa ein Lächeln, erkennt Dein Gerät selbst. Hier bleibt alles auf Deinem Gerät, nichts wird gespeichert. Später im Gespräch mit dem Kater geht nur dieser Ausdruck an die KI.';
 
 export const PRIVACY_FAQ: { heading: string; items: { question: string; answer: string }[] }[] = [
   {
@@ -406,8 +410,8 @@ export const PRIVACY_FAQ: { heading: string; items: { question: string; answer: 
         answer: 'Die Frage sehen alle, die den Post sehen, auch ein Bild und Sticker daran. Jeder Versuch ist ein öffentlicher Kommentar. Eine richtige Lösung steht dort nur als „Gelöst!“, damit niemandem das Rätsel verraten wird. Deine Belohnung, also Bild und Text, kommt als Kommentar der Krabbe unter „Gelöst!“. Diesen Kommentar sehen nur die Person, die gelöst hat, und Du. Bis dahin liegt die Belohnung auf dem Server und kommt gar nicht erst in die App.',
       },
       {
-        // Stimmungsknopf „Schau mich an“ (Maria Arkadieff, 2026-12-22)
-        question: 'Wer sieht mein Gesicht, wenn der Kater mich anschaut?',
+        // „Gesicht zeigen“ (Maria Arkadieff, 2026-12-22)
+        question: 'Wer sieht mein Gesicht, wenn ich es dem Kater zeige?',
         answer: `Niemand außer Dir. ${FACE_LOOK_TEXT}`,
       },
     ],

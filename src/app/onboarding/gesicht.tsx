@@ -11,10 +11,10 @@ import { useLook } from '../../theme/look';
 import { space, themed } from '../../theme/tokens';
 
 /**
- * Route `onboarding/gesicht`: Hallo vom Kater mit dem Stimmungsknopf (Maria Arkadieff, 2026-12-22: „Hallo-Screen im
- * Onboarding, wenn beim Onboarding ausgewählt“). Kommt nach „Was möchtest Du tun?“, wenn dort „mich organisieren“ und
- * „Schau mich an“ an sind, und vor „Wohin zuerst?“. Der Kater schaut einmal, wie später jeden Tag im „Moin! Wie geht’s?“
- * der Routine. Ausprobieren ist freiwillig, „Weiter“ geht immer. Ohne Schrittzahl wie „Wohin zuerst?“.
+ * Route `onboarding/gesicht`: Hallo vom Kater mit „Gesicht zeigen“ (Maria Arkadieff, 2026-12-22: „Hallo-Screen im
+ * Onboarding, wenn beim Onboarding ausgewählt“). Kommt nach „Was möchtest Du tun?“, wenn dort „dem Kater mein Gesicht
+ * zeigen“ an ist, und vor „Wohin zuerst?“. Der Kater rät hier ohne KI, wie die Person wirkt; später im Gespräch auf
+ * „Auf eine Frotzerei“ geht der Ausdruck an das Modell. Ausprobieren ist freiwillig, „Weiter“ geht immer.
  */
 export default function OnboardingFace() {
   useLook();

@@ -313,9 +313,28 @@ export function musterAus(raw: unknown): string[] {
 }
 
 /** Anleitung für das Gespräch: Figur, dann die Muster. Bleibt bei gleichen Sprüchen gleich und lässt sich zwischenspeichern. */
+// „Gesicht zeigen“ (Maria Arkadieff, 2026-12-22): „Die augenblickliche Auswertung des Gesichtsausdrucks geht da an
+// das Modell, mit dem man redet“, und der Kater fragt „Du wirkst auf mich ein wenig … . Liege ich richtig oder
+// falsch?“. Die App schickt nur den Ausdruck, den das Gerät erkannt hat (src/data/faceExpression.ts › faceMessage),
+// nie ein Bild. Die Person hat dafür ausdrücklich eingewilligt (Schalter „Gesicht zeigen“).
+export const GESICHT = [
+  'Gesicht zeigen:',
+  '- Eine Nachricht, die mit „[Kamera]“ beginnt, schickt die App, wenn die Person Dir über die Kamera ihr Gesicht',
+  '  zeigt. Darin steht nur, was ihr Gerät gerade sieht, etwa „ein Lächeln“ oder „eine gerunzelte Stirn“. Ein Bild',
+  '  bekommst Du nie.',
+  '- Hier, und nur hier, rätst Du, wie die Person wirkt: Sie hat Dich ausdrücklich darum gebeten. Sonst gilt weiter',
+  '  „Nichts über Befinden oder Gesundheit der Person“.',
+  '- Auf so eine Nachricht antwortest Du genau in dieser Form: „Du wirkst auf mich ein wenig … . Liege ich richtig oder falsch?“',
+  '  An die Stelle der Punkte setzt Du ein Adjektiv, das zum Ausdruck passt, etwa fröhlich, müde, nachdenklich,',
+  '  überrascht oder albern. Keine Krankheit, keine Diagnose, nichts über Körper oder Aussehen.',
+  '- Steht dort „kein Gesicht im Bild“, sagst Du kurz, dass Du niemanden siehst.',
+  '- Sagt die Person, dass Du falsch liegst, nimmst Du das in einem kurzen Satz hin, ohne Rechtfertigung. Liegst Du',
+  '  richtig, freust Du Dich trocken. Du kommst später nicht ungefragt auf den Ausdruck zurück.',
+].join('\n');
+
 export function gespraechSystem(muster: string[]): string {
-  if (!muster.length) return KANON;
-  return `${KANON}\n\nSo klingst Du, Sprüche von Dir (Muster für den Ton, nicht wörtlich wiederholen):\n${muster.map((m) => `- ${m}`).join('\n')}`;
+  if (!muster.length) return `${KANON}\n\n${GESICHT}`;
+  return `${KANON}\n\n${GESICHT}\n\nSo klingst Du, Sprüche von Dir (Muster für den Ton, nicht wörtlich wiederholen):\n${muster.map((m) => `- ${m}`).join('\n')}`;
 }
 
 // Kater-Gedächtnis (Maria 22.12.2026, „Ja“ zum Vorschlag im Projektchat): Der Kater kennt die Posts aus seinem

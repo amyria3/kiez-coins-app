@@ -48,7 +48,7 @@
         "expo-image-picker",
         {
           "photosPermission": "KiezCoins braucht Zugriff auf Deine Fotos, damit Du ein Foto zur Challenge hinzufügen kannst.",
-          "cameraPermission": "KiezCoins braucht die Kamera, damit Du ein Foto zur Challenge aufnehmen kannst und der Kater Dich bei „Schau mich an“ anschauen kann. Dabei wird kein Bild gespeichert oder verschickt.",
+          "cameraPermission": "KiezCoins braucht die Kamera, damit Du ein Foto zur Challenge aufnehmen kannst und Du dem Kater bei „Gesicht zeigen“ Dein Gesicht zeigen kannst. Dabei wird kein Bild gespeichert oder verschickt.",
           "microphonePermission": "KiezCoins braucht das Mikrofon, damit Dein Video zur Challenge mit Ton aufgenommen wird."
         }
       ],
