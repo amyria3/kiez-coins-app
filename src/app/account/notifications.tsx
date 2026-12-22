@@ -29,11 +29,15 @@ const CATEGORIES: { key: PushCategory; label: string; description: string }[] = 
   { key: 'messages', label: 'Nachrichten', description: 'Neue Nachrichten von Freund:innen' },
   // Maria, 2026-12-20 (Migration 20261220000200_push_kommentare)
   { key: 'comments', label: 'Kommentare', description: 'Kommentare zu Deinen Posts und Antworten auf Deine Kommentare' },
+  // Maria, 2026-12-22 (Migration 20261222000200_push_luecken): Likes zum selben Post höchstens alle 3 Stunden
+  { key: 'likes', label: 'Likes und Lob', description: 'Jemandem gefällt Dein Post oder Kommentar, jemand zollt Dir Lob' },
   {
     key: 'challenges',
-    label: 'Challenges',
-    description: 'Angenommen, Mitmachen, Erledigt gemeldet, Bestätigt, Bezahlt',
+    label: 'Challenges und Rätsel',
+    description: 'Angenommen, Mitmachen, Erledigt gemeldet, Bestätigt, Bezahlt, Dein Rätsel gelöst',
   },
+  // Maria, 2026-12-22 (Migration 20261222000200_push_luecken): dieselbe Gruppe höchstens alle 30 Minuten
+  { key: 'groups', label: 'Deine Gruppen', description: 'Neue Posts in Deinen Gruppen' },
   // Maria, 2026-12-21 (Migration 20261221000100_push_erinnerungen); nur mit Routine, sonst gibt es nichts zu erinnern
   {
     key: 'reminders',
@@ -42,7 +46,11 @@ const CATEGORIES: { key: PushCategory; label: string; description: string }[] = 
   },
   { key: 'mentions', label: 'Erwähnungen', description: 'Jemand nennt Dich mit @ in einem Post oder Kommentar' },
   { key: 'friends', label: 'Freundschaften und Einladungen', description: 'Freundschaftsanfragen, angenommene Einladungen' },
-  { key: 'showcase', label: 'Schaufenster', description: 'Neue Follower:innen, neue Fragen zu Deinen Posts' },
+  {
+    key: 'showcase',
+    label: 'Schaufenster',
+    description: 'Neue Follower:innen und Fragen, neue Posts und Termine der Schaufenster, denen Du folgst, Absagen gemerkter Termine',
+  },
 ];
 
 /** Was unter dem Hauptschalter steht, je nach Stand auf diesem Gerät */

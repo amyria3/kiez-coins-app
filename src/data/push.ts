@@ -11,7 +11,16 @@ import { disableNativePush, enableNativePush, nativePushDenied, nativePushOn } f
  * Die Datenbank entscheidet, wer wann etwas bekommt (`queue_push`), die App meldet nur Geräte an und ab.
  */
 
-export type PushCategory = 'messages' | 'comments' | 'challenges' | 'friends' | 'showcase' | 'mentions' | 'reminders';
+export type PushCategory =
+  | 'messages'
+  | 'comments'
+  | 'likes'
+  | 'challenges'
+  | 'groups'
+  | 'friends'
+  | 'showcase'
+  | 'mentions'
+  | 'reminders';
 export type PushSettings = Record<PushCategory, boolean>;
 
 /**
@@ -124,6 +133,9 @@ const COLUMNS: Record<PushCategory, string> = {
   messages: 'push_messages',
   // Migration 20261220000200_push_kommentare
   comments: 'push_comments',
+  // Migration 20261222000200_push_luecken
+  likes: 'push_likes',
+  groups: 'push_groups',
   challenges: 'push_challenges',
   friends: 'push_friends',
   showcase: 'push_showcase',
@@ -135,7 +147,9 @@ const COLUMNS: Record<PushCategory, string> = {
 export const ALL_ON: PushSettings = {
   messages: true,
   comments: true,
+  likes: true,
   challenges: true,
+  groups: true,
   friends: true,
   showcase: true,
   mentions: true,
