@@ -2374,6 +2374,11 @@ for (const L of faqSprachen) {
 for (const L of cpSprachen) writeFileSync(join(out, L, 'crossposting.html'), cpSeite(L));
 // llms.txt: Kurzfassung für KI-Suchen (Vorschlag llmstxt.org), verweist auf /crossposting und /faq
 copyFileSync(join(siteDir, 'llms.txt'), join(out, 'llms.txt'));
+// Nachweis für das offizielle MCP-Verzeichnis (registry.modelcontextprotocol.io), dass kiezcoins.de den Eintrag
+// de.kiezcoins/kiezcoins verantwortet: öffentlicher Schlüssel, den privaten hat nur, wer veröffentlicht (Maria Arkadieff,
+// 22.12.2026). Eintrag selbst: supabase/functions/ki/server.json
+mkdirSync(join(out, '.well-known'), { recursive: true });
+copyFileSync(join(siteDir, 'well-known', 'mcp-registry-auth'), join(out, '.well-known', 'mcp-registry-auth'));
 for (const L of finanzSprachen) {
   mkdirSync(join(out, L === 'de' ? '' : L), { recursive: true });
   writeFileSync(join(out, `${finanzPfad(L).slice(1)}.html`), finanzSeite(L));
