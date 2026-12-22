@@ -49,7 +49,7 @@ const CATEGORIES: { key: PushCategory; label: string; description: string }[] = 
   {
     key: 'showcase',
     label: 'Schaufenster',
-    description: 'Neue Follower:innen und Fragen, neue Posts und Termine der Schaufenster, denen Du folgst, Absagen gemerkter Termine',
+    description: 'Neue Follower:innen, Anfragen und Fragen, neue Posts und Termine der Schaufenster, denen Du folgst, Absagen und Verschiebungen gemerkter Termine',
   },
 ];
 
