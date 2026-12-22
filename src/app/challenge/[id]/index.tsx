@@ -39,7 +39,7 @@ import { coordsIfAllowed, distanceMeters, KIEZ_RADIUS_METERS, type Coords } from
 import { useChallenge, useStore } from '../../../data/store';
 import { isPostOnly, SHOW_OPERATION_NAME, type ChallengeStatus } from '../../../data/types';
 import { themed, color, radius, size, space, text } from '../../../theme/tokens';
-import { askCrosspost, restoreWithChoice } from '../../../components/CrosspostDialog';
+import { askCrosspost, DELETE_TEXT, DELETE_TITLE, nounOf, restoreWithChoice } from '../../../components/CrosspostDialog';
 import { crosspostTargets } from '../../../data/crosspost';
 import { t, tAbout } from '../../../data/texts';
 import { rememberMove, type MoveTarget } from '../../../data/movedPosts';
@@ -320,7 +320,7 @@ export default function ChallengeDetail() {
       return;
     }
     if (!needKiez()) return;
-    restoreWithChoice(challenge.id).then((crosspost) => crosspost && dispatch({ type: 'restore', id: challenge.id, crosspost }));
+    restoreWithChoice(challenge).then((crosspost) => crosspost && dispatch({ type: 'restore', id: challenge.id, crosspost }));
   };
 
   // Löschen: nur solange niemand angenommen hat. Sonst Hinweis mit Weg zum Kundenservice (wie in „Deine Challenges“).
@@ -348,14 +348,14 @@ export default function ChallengeDetail() {
     crosspostTargets(challenge.id, 'delete').then((targets) => {
       // Weitergepostet: Rückfrage mit Schaltern pro Plattform
       if (targets.length) {
-        askCrosspost('delete', targets, challenge.id).then((crosspost) => {
+        askCrosspost('delete', targets, challenge).then((crosspost) => {
           if (!crosspost) return;
           goBack();
           dispatch({ type: 'delete', id: challenge.id, crosspost });
         });
         return;
       }
-      Alert.alert('Challenge löschen?', 'Die Challenge verschwindet aus dem Feed.', [
+      Alert.alert(DELETE_TITLE[nounOf(challenge)], DELETE_TEXT[nounOf(challenge)], [
         { text: 'Abbrechen', style: 'cancel' },
         {
           text: 'Löschen',

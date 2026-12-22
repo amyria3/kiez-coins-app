@@ -22,7 +22,7 @@ import { FEED_WALL_WIDTH, useAppDimensions, useDesktop, useGap, usePageGutter } 
 import type { Gaps } from '../theme/gap';
 import { useDesktopContentWidth } from '../components/DesktopNav';
 import { themed, color, page, radius, size, space, stroke, text, withAlpha, groundStyle } from '../theme/tokens';
-import { askCrosspost, restoreWithChoice } from '../components/CrosspostDialog';
+import { askCrosspost, DELETE_TEXT, DELETE_TITLE, nounOf, restoreWithChoice } from '../components/CrosspostDialog';
 import { crosspostTargets, loadOwnCrossposts, platformLabel, type CrosspostState } from '../data/crosspost';
 import { t } from '../data/texts';
 import { useGoBack } from '../lib/goBack';
@@ -252,10 +252,8 @@ export default function ManageChallenges() {
     }
     const isDraft = c.status === 'draft';
     const ask = () => Alert.alert(
-      isDraft ? 'Entwurf löschen?' : 'Challenge löschen?',
-      isDraft
-        ? 'Das lässt sich nicht rückgängig machen.'
-        : 'Die Challenge verschwindet aus dem Feed.',
+      isDraft ? 'Entwurf löschen?' : DELETE_TITLE[nounOf(c)],
+      isDraft ? 'Das lässt sich nicht rückgängig machen.' : DELETE_TEXT[nounOf(c)],
       [
         { text: 'Abbrechen', style: 'cancel' },
         {
@@ -269,7 +267,7 @@ export default function ManageChallenges() {
     // Weitergepostet: Rückfrage mit Schaltern pro Plattform
     crosspostTargets(c.id, 'delete').then((targets) => {
       if (!targets.length) return ask();
-      askCrosspost('delete', targets, c.id).then((crosspost) => crosspost && dispatch({ type: 'delete', id: c.id, crosspost }));
+      askCrosspost('delete', targets, c).then((crosspost) => crosspost && dispatch({ type: 'delete', id: c.id, crosspost }));
     });
   };
 
@@ -359,7 +357,7 @@ export default function ManageChallenges() {
                       challenges={page.challenges}
                       onOpen={(c) => router.push(`/challenge/${c.id}`)}
                       onEdit={(c) => requireKiez() && router.push(`/challenge/${c.id}/edit`)}
-                      onRestore={(c) => (c.groupId || requireKiez()) && restoreWithChoice(c.id).then((crosspost) => crosspost && dispatch({ type: 'restore', id: c.id, crosspost }))}
+                      onRestore={(c) => (c.groupId || requireKiez()) && restoreWithChoice(c).then((crosspost) => crosspost && dispatch({ type: 'restore', id: c.id, crosspost }))}
                       onPurge={purge}
                     />
                   </View>
@@ -411,7 +409,7 @@ export default function ManageChallenges() {
           challenges={p.challenges}
           onOpen={(c) => router.push(`/challenge/${c.id}`)}
           onEdit={(c) => requireKiez() && router.push(`/challenge/${c.id}/edit`)}
-          onRestore={(c) => (c.groupId || requireKiez()) && restoreWithChoice(c.id).then((crosspost) => crosspost && dispatch({ type: 'restore', id: c.id, crosspost }))}
+          onRestore={(c) => (c.groupId || requireKiez()) && restoreWithChoice(c).then((crosspost) => crosspost && dispatch({ type: 'restore', id: c.id, crosspost }))}
           onPurge={purge}
           fill={false}
         />
