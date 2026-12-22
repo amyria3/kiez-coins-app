@@ -397,7 +397,8 @@ export async function framePhotoFiles(files: File[], author?: SheetAuthor, look:
       ctx.fillRect(0, 0, W, canvas.height);
       if (name) {
         const d = Math.round(W * 0.085);
-        drawAuthorRow(ctx, name, avatar, Math.round((headH - d) / 2), side, inner, 'left', look.watermark);
+        // Kopfzeile über dem Foto mittig (Maria, 22.12.2026: „Jetzt versuchen wir diese Überschrift zentriert“), wie in weiterposten/rahmen.ts
+        drawAuthorRow(ctx, name, avatar, Math.round((headH - d) / 2), side, inner, 'center', look.watermark);
       }
       ctx.save();
       ctx.beginPath();

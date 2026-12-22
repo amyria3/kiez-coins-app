@@ -198,10 +198,11 @@ export async function framePhoto(
   if (name) {
     const d = Math.round(W * 0.085);
     const top = Math.round((headH - d) / 2);
-    canvas.composite(await avatarImage(d, name, author?.avatar, font), side, top);
+    // Kopfzeile mittig (Maria, 22.12.2026: „Jetzt versuchen wir diese Überschrift zentriert“), wie in sheetImages.ts
+    if (!font) canvas.composite(await avatarImage(d, name, author?.avatar, font), Math.round((W - d) / 2), top);
     if (font) {
       const nameSize = Math.round(W * NAME_SHARE);
-      const x = side + d + Math.round(nameSize * 0.6);
+      const nameGap = Math.round(nameSize * 0.6);
       const space = Math.round(nameSize * 0.26);
       const big = nameSize * TEXT_SUPERSAMPLE;
       const bigLines = await capLines(font, big);
@@ -219,12 +220,15 @@ export async function framePhoto(
       }
       const markGap = mark ? space + Math.round(MARK_GAP * mark.width) : 0;
       const markWidth = mark ? markGap + mark.width : 0;
-      const maxWidth = inner - (x - side) - markWidth;
+      const maxWidth = inner - d - nameGap - markWidth;
       const label = mark ? `${name} @` : name;
       const text = await trackedText(font, big, label, Math.round(NAME_TRACKING * big));
       // in Halbschritten verkleinern: ein Sprung um 4 lässt bei bilinearer Skalierung Pixel aus, die Schrift wird dünn
       for (let f = TEXT_SUPERSAMPLE; f > 1; f /= 2) text.resize(Math.max(1, Math.round(text.width / 2)), Math.max(1, Math.round(text.height / 2)));
       if (text.width > maxWidth) text.crop(0, 0, maxWidth, text.height);
+      const left = side + Math.round((inner - (d + nameGap + text.width + markWidth)) / 2);
+      canvas.composite(await avatarImage(d, name, author?.avatar, font), left, top);
+      const x = left + d + nameGap;
       // Großbuchstaben des Namens mittig zum Profilbild
       const baseline = Math.round(top + d / 2 + cap / 2);
       canvas.composite(text, x, Math.round(baseline - bigLines.baseline / TEXT_SUPERSAMPLE));
