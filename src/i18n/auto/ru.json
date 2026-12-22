@@ -200,6 +200,7 @@
   "Auf Anfrage: Name, Logo und Kurztext sehen alle in KiezCoins. Adresse, Angaben, Posts und Termine sehen nur Dein Team und Deine Follower:innen.": "По запросу: имя, логотип и короткий текст видны всем в KiezCoins. Адрес, данные, посты и события видны только твоей команде и твоим подписчикам.",
   "Auf Anfrage: Name, Logo und Kurztext sehen alle in KiezCoins. Adresse, Angaben, Posts und Termine sehen nur Dein Team und Deine Gäste.": "По запросу: имя, логотип и краткий текст видны всем в KiezCoins. Адрес, данные, посты и события видны только твоей команде и твоим гостям.",
   "Auf Deinem System (Web-App) kann Dir KiezCoins gerade keine Benachrichtigungen senden. Benachrichtigungen einschalten und mit KiezCoins in Touch bleiben?": "На твоей системе (веб-приложение) KiezCoins сейчас не может отправлять тебе уведомления. Включить уведомления и оставаться на связи с KiezCoins?",
+  "Auf Deinem System ({system}) kann Dir KiezCoins gerade keine Benachrichtigungen senden. Benachrichtigungen einschalten und mit KiezCoins in Touch bleiben?": "На твоей системе ({system}) KiezCoins сейчас не может отправлять тебе уведомления. Включить уведомления и оставаться на связи с KiezCoins?",
   "Auf Deiner Seite erscheint kein Knopf zum Anfreunden.": "На твоей странице нет кнопки «Добавить в друзья».",
   "Auf Deiner Seite gibt es kein Kalender-Abo.": "На твоей странице нет подписки на календарь.",
   "Auf Deiner Seite gibt es keinen Knopf zum Bezahlen.": "На твоём сайте нет кнопки для оплаты.",
@@ -899,6 +900,7 @@
   "Einmal": "Однажды",
   "Einschalten": "Включить",
   "Einschalten?": "Включить?",
+  "Einstellungen › Apps › KiezCoins › Benachrichtigungen › Benachrichtigungen zulassen.": "Настройки › Приложения › KiezCoins › Уведомления › Разрешить уведомления.",
   "Einstellungen › Mitteilungen › KiezCoins › Mitteilungen erlauben.": "Настройки › Уведомления › KiezCoins › Допуск уведомлений.",
   "Elternabend": "Родительское собрание",
   "Ende": "Конец",
@@ -2570,7 +2572,5 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "«{title}» исчезнет из витрины и у всех, кто его сохранил.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "«{want}» исчезает из списка и считается отменённым.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "«{want}» исчезает из списка. В календаре он остаётся отмеченным как выполненное.",
-  "• Liste": "• Список",
-  "Auf Deinem System ({system}) kann Dir KiezCoins gerade keine Benachrichtigungen senden. Benachrichtigungen einschalten und mit KiezCoins in Touch bleiben?": "На твоей системе ({system}) KiezCoins сейчас не может отправлять тебе уведомления. Включить уведомления и оставаться на связи с KiezCoins?",
-  "Einstellungen › Apps › KiezCoins › Benachrichtigungen › Benachrichtigungen zulassen.": "Настройки › Приложения › KiezCoins › Уведомления › Разрешить уведомления."
+  "• Liste": "• Список"
 }
