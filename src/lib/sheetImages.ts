@@ -50,8 +50,8 @@ onLookChange(logoImage);
  */
 /** Schriftzug etwas größer als die Großbuchstaben des Namens (Maria, 22.12.2026: „Etwas größer“, dann „Größer und vertikal zentrierter gegenüber @“, „Größer“), wie in weiterposten/rahmen.ts */
 const MARK_GROW = 1.6;
-/** Schriftzug um 10 % seiner Höhe angehoben (Maria, 22.12.2026: „und 2.5% nach oben“, dann „nochmal höher“), wie in weiterposten/rahmen.ts */
-const MARK_LIFT = 0.1;
+/** Schriftzug um 11,25 % seiner Höhe angehoben (Maria, 22.12.2026: „und 2.5% nach oben“, „nochmal höher“, „1,25% höher“), wie in weiterposten/rahmen.ts */
+const MARK_LIFT = 0.1125;
 /** Zusätzliche Luft zwischen „@“ und Schriftzug: 2,5 % seiner Breite (Maria, 22.12.2026: „hier 2.5% mehr Space“), wie in weiterposten/rahmen.ts */
 const MARK_GAP = 0.025;
 const LETTERING = { x: 22, y: 4, width: 83, height: 19, capTop: 2.03, baseline: 17.9 };

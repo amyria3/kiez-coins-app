@@ -53,8 +53,8 @@ const RING_INK = [0x00, 0x00, 0x27];
 const RING_SHARE = 92 / 2204;
 /** Schriftzug etwas größer als die Großbuchstaben des Namens (Maria, 22.12.2026: „Etwas größer“, dann „Größer und vertikal zentrierter gegenüber @“, „Größer“), wie in sheetImages.ts */
 const MARK_GROW = 1.6;
-/** Schriftzug um 10 % seiner Höhe angehoben (Maria, 22.12.2026: „und 2.5% nach oben“, dann „nochmal höher“), wie in sheetImages.ts */
-const MARK_LIFT = 0.1;
+/** Schriftzug um 11,25 % seiner Höhe angehoben (Maria, 22.12.2026: „und 2.5% nach oben“, „nochmal höher“, „1,25% höher“), wie in sheetImages.ts */
+const MARK_LIFT = 0.1125;
 /** Zusätzliche Luft zwischen „@“ und Schriftzug: 2,5 % seiner Breite (Maria, 22.12.2026: „hier 2.5% mehr Space“), wie in sheetImages.ts */
 const MARK_GAP = 0.025;
 /** Text in vierfacher Größe setzen und verkleinern: imagescript rundet jeden Vorschub auf, in Originalgröße stehen die Buchstaben sonst ~3 % zu weit auseinander (Maria, 22.12.2026: „Buchstaben etwas zusammenrücken“) */
