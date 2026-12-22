@@ -9,6 +9,8 @@ import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 
 import type { ImageSource } from '../data/types';
+import { MAX_VIDEO_BYTES, MAX_VIDEO_SECONDS, videoOf, withVideo } from '../data/video';
+import { videoPoster } from '../lib/videoPoster';
 import { themed, color, radius, size, space, stroke, text, withAlpha, shapes, fields, palette } from '../theme/tokens';
 import { useAccentColor, useFocusColor, useSpaceText, useToggleOffColor } from '../theme/signal';
 import { BlurView } from 'expo-blur';
@@ -22,6 +24,7 @@ import { appLook } from '../theme/look';
 import { DropRing, useImageDrop } from './ImageDrop';
 import { SaveMark, type SaveState } from './SaveMark';
 import { usePhotoCrop } from './PhotoCropper';
+import { PlayBadge } from './PlayBadge';
 import { FEED_POST_MAX_WIDTH } from '../theme/layout';
 
 type TextFieldProps = Omit<TextInputProps, 'style'> & {
@@ -896,6 +899,8 @@ export const POST_PHOTO_ASPECT = (FEED_POST_MAX_WIDTH - 2 * space[16]) / 360;
 /**
  * Kamera oder Mediathek öffnen und das gewählte Foto zurückgeben.
  * `square`: Zuschnitt auf ein Quadrat (Profilbild). `onRemove`: zusätzlich „Foto entfernen“ anbieten.
+ * `video`: auch Videos anbieten (Videos in Posts, Maria Arkadieff, 2026-12-22). Ein Video kommt als Standbild mit
+ * angehängtem Video zurück (`withVideo`), höchstens 120 Sekunden und 50 MB.
  */
 export function choosePhoto(
   onPicked: (photo: ImageSource) => void,
@@ -904,46 +909,105 @@ export function choosePhoto(
     onRemove,
     title = 'Foto hinzufügen',
     extra,
+    video,
   }: {
     square?: boolean;
     onRemove?: () => void;
     title?: string;
     /** Weitere Wahl im Menü, z. B. „Ausschnitt ändern“ */
     extra?: { text: string; onPress: () => void };
+    video?: boolean;
   } = {},
 ) {
-  async function pick(source: 'camera' | 'library') {
+  async function pick(source: 'camera' | 'library', kind: 'image' | 'video' | 'any' = 'image') {
     const permission =
       source === 'camera'
         ? await ImagePicker.requestCameraPermissionsAsync()
         : await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permission.granted) return;
     const options: ImagePicker.ImagePickerOptions = {
-      mediaTypes: ['images'],
+      mediaTypes: kind === 'video' ? ['videos'] : kind === 'any' ? ['images', 'videos'] : ['images'],
       quality: 0.8,
       // Im Browser setzt `back` das Attribut capture="environment": So öffnet Android direkt die Rückkamera.
       ...(source === 'camera' ? { cameraType: ImagePicker.CameraType.back } : null),
       ...(square ? { allowsEditing: true, aspect: [1, 1] as [number, number] } : null),
+      ...(kind === 'image'
+        ? null
+        : {
+            videoMaxDuration: MAX_VIDEO_SECONDS,
+            // iOS rechnet gewählte Videos auf 960 × 540 um (H.264, .mp4): So bleiben 120 Sekunden unter 50 MB.
+            // Android und Browser rechnen nicht um, dort prüft `pickedVideo` die Größe.
+            videoExportPreset: ImagePicker.VideoExportPreset.H264_960x540,
+          }),
     };
     const result =
       source === 'camera' ? await ImagePicker.launchCameraAsync(options) : await ImagePicker.launchImageLibraryAsync(options);
     const asset = result.canceled ? undefined : result.assets[0];
-    if (asset) onPicked({ uri: asset.uri });
+    if (!asset) return;
+    if (asset.type === 'video') {
+      const picked = await pickedVideo(asset);
+      if (picked) onPicked(picked);
+      return;
+    }
+    onPicked({ uri: asset.uri });
   }
   // Web: Die Kamera-Option erscheint nur auf Touch-Geräten. Die Android-Fotoauswahl zeigt seit Android 14 keine Kamera mehr.
   const offersCamera =
     Platform.OS !== 'web' || (typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches);
   if (!offersCamera && !onRemove && !extra) {
-    pick('library');
+    pick('library', video ? 'any' : 'image');
     return;
   }
   Alert.alert(title, undefined, [
     ...(offersCamera ? [{ text: 'Foto aufnehmen', onPress: () => pick('camera') }] : []),
-    { text: 'Foto auswählen', onPress: () => pick('library') },
+    // iOS nimmt Video mit Ton nur mit Erlaubnis fürs Mikrofon auf; die hat der Store-Build noch nicht (app.json,
+    // `microphonePermission: false`). Bis dahin wählt man auf dem iPhone ein Video aus der Mediathek.
+    ...(offersCamera && video && Platform.OS !== 'ios' ? [{ text: 'Video aufnehmen', onPress: () => pick('camera', 'video') }] : []),
+    video
+      ? { text: 'Foto oder Video auswählen', onPress: () => pick('library', 'any') }
+      : { text: 'Foto auswählen', onPress: () => pick('library') },
     ...(extra ? [extra] : []),
     ...(onRemove ? [{ text: 'Foto entfernen', style: 'destructive' as const, onPress: onRemove }] : []),
     { text: 'Abbrechen', style: 'cancel' as const },
   ]);
+}
+
+/** Gewähltes Video prüfen und mit Standbild zurückgeben. Zu lang, zu groß oder unlesbar: Hinweis und `undefined`. */
+async function pickedVideo(asset: ImagePicker.ImagePickerAsset): Promise<ImageSource | undefined> {
+  // Im Browser liefert expo-image-picker die Länge in Sekunden, in der App in Millisekunden
+  const seconds = asset.duration ? (Platform.OS === 'web' ? asset.duration : asset.duration / 1000) : undefined;
+  if (seconds && seconds > MAX_VIDEO_SECONDS + 0.5) {
+    Alert.alert(
+      t('Video zu lang'),
+      t('Ein Video darf höchstens {n} Sekunden lang sein. Deins ist {s} Sekunden lang. Kürz es in Deiner Fotos-App und wähl es noch einmal.', {
+        n: MAX_VIDEO_SECONDS,
+        s: Math.round(seconds),
+      }),
+    );
+    return undefined;
+  }
+  const bytes = asset.fileSize ?? asset.file?.size;
+  if (bytes && bytes > MAX_VIDEO_BYTES) {
+    Alert.alert(
+      t('Video zu groß'),
+      t('Ein Video darf höchstens {n} MB groß sein. Deins hat {s} MB. Nimm es mit geringerer Auflösung auf oder kürz es.', {
+        n: Math.round(MAX_VIDEO_BYTES / 1024 / 1024),
+        s: Math.round(bytes / 1024 / 1024),
+      }),
+    );
+    return undefined;
+  }
+  try {
+    const poster = await videoPoster(asset.uri, seconds);
+    return withVideo({ uri: poster.uri, width: poster.width, height: poster.height }, {
+      uri: asset.uri,
+      type: asset.mimeType ?? undefined,
+      duration: seconds,
+    });
+  } catch (error) {
+    Alert.alert(t('Video nicht lesbar'), `${t('Aus dem Video ließ sich kein Standbild machen.')} ${(error as Error).message}`);
+    return undefined;
+  }
 }
 
 /** Weitere Fotos als kleine Kacheln: antippen entfernt, „+“ fügt hinzu (bis `max`). */
@@ -952,11 +1016,14 @@ export function ExtraPhotos({
   max = 2,
   onAdd,
   onRemove,
+  video,
 }: {
   photos: ImageSource[];
   max?: number;
   onAdd: (photo: ImageSource) => void;
   onRemove: (index: number) => void;
+  /** Auch ein Video anbieten (`choosePhoto`), solange der Post weniger als zwei hat */
+  video?: boolean;
 }) {
   const tone = useSpaceText();
   const accent = useFocusColor();
@@ -964,17 +1031,18 @@ export function ExtraPhotos({
   const drop = useImageDrop((dropped) => dropped.slice(0, max - photos.length).forEach(onAdd));
   return (
     <View style={styles.field}>
-      <Text style={styles.fieldLabel}>{t('Weitere Fotos (optional, bis zu {max})', { max })}</Text>
+      <Text style={styles.fieldLabel}>{video || photos.some((p) => videoOf(p)) ? t('Weitere Fotos oder Videos (optional, bis zu {max})', { max }) : t('Weitere Fotos (optional, bis zu {max})', { max })}</Text>
       <View style={styles.extraRow}>
         {photos.map((photo, i) => (
           <Pressable
             key={i}
             accessibilityRole="button"
-            accessibilityLabel={t('Foto {i} entfernen', { i: i + 2 })}
+            accessibilityLabel={videoOf(photo) ? t('Video {i} entfernen', { i: i + 2 }) : t('Foto {i} entfernen', { i: i + 2 })}
             onPress={() => onRemove(i)}
             style={styles.extraTile}
           >
             <Image source={photo} style={StyleSheet.absoluteFill} contentFit="cover" />
+            {videoOf(photo) ? <PlayBadge size={28} /> : null}
             <View style={styles.extraRemove}>
               <Icon name="close" size={12} color={color.text.primary} />
             </View>
@@ -985,7 +1053,7 @@ export function ExtraPhotos({
             ref={drop.dropRef}
             accessibilityRole="button"
             accessibilityLabel={t('Weiteres Foto hinzufügen')}
-            onPress={() => choosePhoto(onAdd)}
+            onPress={() => choosePhoto(onAdd, { video })}
             style={[
               styles.extraTile,
               styles.extraAdd,
@@ -1029,7 +1097,10 @@ export function PhotoPicker({
   title,
   overlay,
   onSticker,
+  video,
 }: PhotoPickerProps & {
+  /** Auch ein Video anbieten (Videos in Posts, Maria Arkadieff, 2026-12-22) */
+  video?: boolean;
   title?: PhotoTitle;
   /** Ebene über dem Foto, z. B. Text direkt auf dem Foto (`PhotoTextOnPhoto`). Fängt Tippen aufs Foto ab. */
   overlay?: ReactNode;
@@ -1039,7 +1110,13 @@ export function PhotoPicker({
   const tone = useSpaceText();
   // Ausschnitt über „Ausschnitt ändern“ im Menü des Fotos, im Format einer Feed-Karte (Daria, 01.12.2026)
   const crop = usePhotoCrop(onChange, POST_PHOTO_ASPECT);
-  const choose = () => choosePhoto(crop.picked, { title: photo ? t('Foto ändern') : undefined, extra: crop.cropOption(photo) });
+  // Ein Video wird nicht zugeschnitten, sein Standbild folgt dem Video
+  const choose = () =>
+    choosePhoto(crop.picked, {
+      title: photo ? (videoOf(photo) ? t('Video ändern') : t('Foto ändern')) : undefined,
+      extra: videoOf(photo) ? undefined : crop.cropOption(photo),
+      video,
+    });
   const [focused, setFocused] = useState(false);
   // Höhe des Titels folgt dem Text (Daria, 30.10.2026); im Browser wäre das Feld sonst zwei Zeilen hoch
   const [titleHeight, setTitleHeight] = useState<number>(TITLE_LINE);
@@ -1062,7 +1139,7 @@ export function PhotoPicker({
   const emptyText = (
     <>
       <Icon name="camera" />
-      <Text style={[text.body, { color: color.text.primary }]}>Foto aufnehmen oder auswählen</Text>
+      <Text style={[text.body, { color: color.text.primary }]}>{video ? t('Foto oder Video hinzufügen') : t('Foto aufnehmen oder auswählen')}</Text>
       <Text style={[text.caption, { color: error ? color.accent.error : color.text.secondary }]}>{hint}</Text>
     </>
   );
@@ -1088,7 +1165,7 @@ export function PhotoPicker({
         {/* Mit Foto und Titel: Tippen aufs Foto schreibt den Titel, das Foto ändert der Knopf oben rechts (Daria, 30.10.2026) */}
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={photo && title ? t('Titel eingeben') : photo ? t('Foto ändern') : t('Foto aufnehmen oder auswählen')}
+          accessibilityLabel={photo && title ? t('Titel eingeben') : photo ? (videoOf(photo) ? t('Video ändern') : t('Foto ändern')) : video ? t('Foto oder Video hinzufügen') : t('Foto aufnehmen oder auswählen')}
           accessibilityHint={photo && title ? undefined : hint}
           onPress={photo && title ? () => titleInputRef.current?.focus() : choose}
           onPressIn={() => setPressing(true)}
@@ -1096,6 +1173,7 @@ export function PhotoPicker({
           style={StyleSheet.absoluteFill}
         >
           {photo ? <Image source={photo} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
+          {videoOf(photo) ? <PlayBadge size={56} /> : null}
           {!photo && !title ? <View style={styles.photoEmptyText}>{emptyText}</View> : null}
         </Pressable>
         {photo && overlay ? overlay : null}

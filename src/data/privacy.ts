@@ -396,6 +396,11 @@ export const PRIVACY_FAQ: { heading: string; items: { question: string; answer: 
         answer: 'Deine Kollektionen siehst nur Du. Klebst Du einen Sticker auf das Foto eines Posts, sehen ihn alle, die den Post sehen, und sonst niemand. Die Datei liegt im privaten Speicher, ein Link zu ihr funktioniert nur für sie.',
       },
       {
+        // Videos in Posts (Maria Arkadieff, 2026-12-22; Migration 20261222000600, Edge Function `videos`)
+        question: 'Wer sieht meine Videos, und wie lange?',
+        answer: 'Ein Video sehen alle, die den Post sehen, und sonst niemand. Den Link zum Abspielen gibt es nur, wenn man den Post lesen darf, und er gilt 6 Stunden. Das Video liegt 7 Tage bei Cloudflare in der EU und wird dann gelöscht. Danach zeigt der Slide sein Standbild, das bleibt wie ein Foto.',
+      },
+      {
         // Rätsel (Daria, 2026-12-10 und 2026-12-12; Migrationen 20261210000100 und 20261210000300)
         question: 'Wer sieht bei einem Rätsel was?',
         answer: 'Die Frage sehen alle, die den Post sehen, auch ein Bild und Sticker daran. Jeder Versuch ist ein öffentlicher Kommentar. Eine richtige Lösung steht dort nur als „Gelöst!“, damit niemandem das Rätsel verraten wird. Deine Belohnung, also Bild und Text, kommt als Kommentar der Krabbe unter „Gelöst!“. Diesen Kommentar sehen nur die Person, die gelöst hat, und Du. Bis dahin liegt die Belohnung auf dem Server und kommt gar nicht erst in die App.',

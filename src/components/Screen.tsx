@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, LayoutAnimation, Platform, Pressable, ScrollView, StyleSheet, TextInput, View, type ImageSourcePropType } from 'react-native';
 import { BlurView } from 'expo-blur';
-import { Image } from 'expo-image';
+import { SlideMedia, slidePlayable } from './SlideMedia';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -378,7 +378,14 @@ export function HeroScreen({
     Animated.timing(chrome, { toValue: show ? 1 : 0, duration: 200, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
   };
   // Eingeklappt blendet ein Tipp aufs Foto alles aus oder wieder ein, ausgeklappt klappt er die Details zu
+  // Video im Slide (2026-12-22): Der erste Tipp auf ein Standbild mit Video spielt es ab, statt die Ansicht zu ändern
+  const [playRequest, setPlayRequest] = useState(0);
+  const [videoPlaying, setVideoPlaying] = useState(false);
+  // Wer weiterblättert, lässt das Video zurück (SlideMedia hält es an)
+  useEffect(() => setVideoPlaying(false), [page]);
+  const videoWaiting = !hero && slidePlayable(images[page]) && !videoPlaying;
   const onPhotoPress = () => {
+    if (videoWaiting) return setPlayRequest((n) => n + 1);
     if (!collapsedRef.current) return setCollapsedAnimated(true);
     // Die Leiste unten verschwindet ganz, damit das Foto bis zum Rand reicht
     LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
@@ -520,7 +527,7 @@ export function HeroScreen({
           <Pressable
             onPress={onPhotoPress}
             accessibilityRole="button"
-            accessibilityLabel={collapsed ? (chromeHidden ? t('Bedienelemente einblenden') : t('Bedienelemente ausblenden')) : t('Foto groß ansehen')}
+            accessibilityLabel={videoWaiting ? t('Video abspielen') : collapsed ? (chromeHidden ? t('Bedienelemente einblenden') : t('Bedienelemente ausblenden')) : t('Foto groß ansehen')}
             style={[styles.hero, { height: heroHeight }]}
           >
             {hero ? (
@@ -537,10 +544,13 @@ export function HeroScreen({
                 >
                   {images.map((source, i) => (
                     <View key={i} style={{ width, height: heroHeight }}>
-                      <Image
+                      <SlideMedia
                         source={source}
-                        style={StyleSheet.absoluteFill}
                         contentFit="cover"
+                        active={i === page}
+                        bare
+                        playRequest={i === page ? playRequest : undefined}
+                        onPlaying={i === page ? setVideoPlaying : undefined}
                         accessibilityLabel={t('{imageLabel}, {i} von {images}', { imageLabel: imageLabel ?? t('Foto'), i: i + 1, images: images.length })}
                       />
                       {i === 0 ? <StickerOverlay stickers={stickers} /> : null}
@@ -560,12 +570,7 @@ export function HeroScreen({
                 </Animated.View>
               </>
             ) : (
-              <Image
-                source={image}
-                style={StyleSheet.absoluteFill}
-                contentFit="cover"
-                accessibilityLabel={imageLabel}
-              />
+              <SlideMedia source={image} contentFit="cover" accessibilityLabel={imageLabel} bare playRequest={playRequest} onPlaying={setVideoPlaying} />
             )}
             {images.length === 1 ? tagFor(0) : null}
             {images.length === 1 ? <StickerOverlay stickers={stickers} /> : null}
@@ -746,9 +751,9 @@ function HeroDesktop({
             {hero ? (
               <View style={[StyleSheet.absoluteFill, styles.heroCustom]}>{hero}</View>
             ) : count ? (
-              <Image
+              <SlideMedia
+                key={page}
                 source={images[page]}
-                style={StyleSheet.absoluteFill}
                 contentFit="contain"
                 onLoad={page === 0 ? (e) => setNatural(e.source.width / e.source.height) : undefined}
                 accessibilityLabel={count > 1 ? t('{imageLabel}, {i} von {images}', { imageLabel: imageLabel ?? t('Foto'), i: page + 1, images: count }) : imageLabel}

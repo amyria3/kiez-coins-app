@@ -19,6 +19,7 @@ import { useGroupPlace } from './GroupPlaceField';
 import { VeryPrivateSwitch } from './VeryPrivateSwitch';
 import { RiddleFields, RiddleReward } from './RiddleFields';
 import { useStickerTool } from '../sticker/useStickerTool';
+import { useVideoSlots } from './videoSlots';
 import { emptyRiddle, rewardDraftOf, rewardOf, riddleDraftOf, riddleInput, riddleProblem, type RiddleDraft } from '../../data/riddle';
 
 const durations = [
@@ -56,6 +57,8 @@ export function useGroupPhotoForm(
   const [ownExtras, setOwnExtras] = useState<ExtraPhoto[]>(draft?.type === 'photo' ? (draft.extraImages ?? []) : []);
   const extras = (!draft && shared?.extras) || ownExtras;
   const setExtras = (!draft && shared?.setExtras) || setOwnExtras;
+  // Bis zu zwei Videos als Slides (Maria Arkadieff, 2026-12-22)
+  const videoSlots = useVideoSlots(photo, extras.map((e) => e.photo));
   // Eigene Sticker auf dem Foto oder dem ersten Blatt wie im Kiez (Maria Arkadieff, 21.12.2026); ein Entwurf hält sie selbst
   const [ownStickers, setOwnStickers] = useState<PlacedSticker[]>(draft?.type === 'photo' && !draft.riddle ? (draft.stickers ?? []) : []);
   const stickers = !draft && shared?.setStickers ? (shared.stickers ?? []) : ownStickers;
@@ -192,11 +195,13 @@ export function useGroupPhotoForm(
         title={{ value: title, onChange: setTitle, optional: true }}
         overlay={stickerTool.layer}
         onSticker={stickerTool.onSticker}
+        video={videoSlots.main}
       />
       {stickerTool.chooser}
       {photo ? (
         <ExtraPhotos
           photos={extras.map((e) => e.photo)}
+          video={videoSlots.more}
           onAdd={(p) => setExtras((all) => [...all, { photo: p }].slice(0, 2))}
           onRemove={(index) => setExtras((all) => all.filter((_, i) => i !== index))}
         />

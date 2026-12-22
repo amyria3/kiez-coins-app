@@ -31,7 +31,8 @@ export type FeatureKey =
   | 'raetsel'
   | 'sticker'
   | 'kater_ki'
-  | 'gesicht';
+  | 'gesicht'
+  | 'videos';
 
 /**
  * Standard, solange die Datenbank nichts liefert (offline). Muss zu `public.features.default_on`
@@ -69,6 +70,9 @@ export const FEATURE_DEFAULTS: Record<FeatureKey, { name: string; defaultOn: boo
   kater_ki: { name: 'KI-Kater', defaultOn: true },
   // Stimmungsknopf „Schau mich an“: Kamera auf dem Gerät, der Kater sagt einen Satz; für alle an (Maria Arkadieff, 2026-12-22)
   gesicht: { name: 'Schau mich an', defaultOn: true },
+  // Bis zu zwei Videos je Post, 7 Tage abspielbar (Maria Arkadieff, 2026-12-22). Für alle an über die Zeile in
+  // public.features (Migration 20261222000600_videos); ohne die Zeile aus, denn ohne Spalte und Speicher geht nichts
+  videos: { name: 'Videos in Posts', defaultOn: false },
 };
 
 type FeatureMap = Partial<Record<FeatureKey, boolean>>;
@@ -124,7 +128,8 @@ export function useFeature(feature: FeatureKey, groupId?: string): boolean {
     };
   }, [live, currentUserId, groupId]);
   if (!live) return FEATURE_DEFAULTS[feature].defaultOn;
-  // Während des Ladens der Standard; unbekannter Schlüssel: an
+  // Während des Ladens und für Schlüssel ohne Zeile in `public.features` der Standard. So bleibt eine neue Funktion
+  // aus, bis ihre Migration die Zeile anlegt (Videos, 2026-12-22)
   if (!map) return FEATURE_DEFAULTS[feature].defaultOn;
-  return map[feature] ?? true;
+  return map[feature] ?? FEATURE_DEFAULTS[feature].defaultOn;
 }
