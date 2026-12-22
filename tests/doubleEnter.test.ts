@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { doubleEnterText } from '../src/lib/doubleEnter';
+import { doubleEnterText } from '../src/lib/doubleEnterText';
 
 test('zweites Enter direkt nach dem ersten schickt den Text davor ab', () => {
   assert.equal(doubleEnterText('Hallo\n', 'Hallo\n\n')?.trim(), 'Hallo');
