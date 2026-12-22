@@ -198,7 +198,7 @@ function drawAuthorRow(
   top: number,
   pad: number,
   innerWidth: number,
-  align: 'left' | 'center',
+  align: 'left' | 'center' | 'right',
   mark: boolean,
 ): number {
   const W = ctx.canvas.width;
@@ -217,7 +217,7 @@ function drawAuthorRow(
   const markWidth = withMark ? space + ctx.measureText(markText).width + markGap + LETTERING.width * unit : 0;
   const nameWidth = Math.min(ctx.measureText(name).width, innerWidth - d - gap - markWidth);
   const rowWidth = d + gap + nameWidth + markWidth;
-  const x = align === 'center' ? Math.round((W - rowWidth) / 2) : pad;
+  const x = align === 'center' ? Math.round((W - rowWidth) / 2) : align === 'right' ? Math.round(pad + innerWidth - rowWidth) : pad;
   drawAvatar(ctx, avatar, name, x, top, d);
   ctx.font = `600 ${nameSize}px "${font.regular}"`;
   ctx.fillStyle = color.sheet.ink;
@@ -397,8 +397,8 @@ export async function framePhotoFiles(files: File[], author?: SheetAuthor, look:
       ctx.fillRect(0, 0, W, canvas.height);
       if (name) {
         const d = Math.round(W * 0.085);
-        // Kopfzeile über dem Foto mittig (Maria, 22.12.2026: „Jetzt versuchen wir diese Überschrift zentriert“), wie in weiterposten/rahmen.ts
-        drawAuthorRow(ctx, name, avatar, Math.round((headH - d) / 2), side, inner, 'center', look.watermark);
+        // Kopfzeile über dem Foto rechtsbündig (Maria, 22.12.2026: erst „zentriert“ versucht, dann „Rechtsbündig“), wie in weiterposten/rahmen.ts
+        drawAuthorRow(ctx, name, avatar, Math.round((headH - d) / 2), side, inner, 'right', look.watermark);
       }
       ctx.save();
       ctx.beginPath();

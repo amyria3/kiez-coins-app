@@ -198,8 +198,8 @@ export async function framePhoto(
   if (name) {
     const d = Math.round(W * 0.085);
     const top = Math.round((headH - d) / 2);
-    // Kopfzeile mittig (Maria, 22.12.2026: „Jetzt versuchen wir diese Überschrift zentriert“), wie in sheetImages.ts
-    if (!font) canvas.composite(await avatarImage(d, name, author?.avatar, font), Math.round((W - d) / 2), top);
+    // Kopfzeile rechtsbündig (Maria, 22.12.2026: erst „zentriert“ versucht, dann „Rechtsbündig“), wie in sheetImages.ts
+    if (!font) canvas.composite(await avatarImage(d, name, author?.avatar, font), side + inner - d, top);
     if (font) {
       const nameSize = Math.round(W * NAME_SHARE);
       const nameGap = Math.round(nameSize * 0.6);
@@ -226,7 +226,7 @@ export async function framePhoto(
       // in Halbschritten verkleinern: ein Sprung um 4 lässt bei bilinearer Skalierung Pixel aus, die Schrift wird dünn
       for (let f = TEXT_SUPERSAMPLE; f > 1; f /= 2) text.resize(Math.max(1, Math.round(text.width / 2)), Math.max(1, Math.round(text.height / 2)));
       if (text.width > maxWidth) text.crop(0, 0, maxWidth, text.height);
-      const left = side + Math.round((inner - (d + nameGap + text.width + markWidth)) / 2);
+      const left = side + inner - (d + nameGap + text.width + markWidth);
       canvas.composite(await avatarImage(d, name, author?.avatar, font), left, top);
       const x = left + d + nameGap;
       // Großbuchstaben des Namens mittig zum Profilbild
