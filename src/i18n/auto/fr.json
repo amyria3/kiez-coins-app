@@ -2555,5 +2555,7 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "« {title} » disparaît de la vitrine et chez tous ceux qui l'ont enregistré.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "« {want} » disparaît de la liste et est considéré comme annulé.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "« {want} » disparaît de la liste. Dans le calendrier, il reste marqué comme terminé.",
-  "• Liste": "• Liste"
+  "• Liste": "• Liste",
+  "Auf Deinem System ({system}) kann Dir KiezCoins gerade keine Benachrichtigungen senden. Benachrichtigungen einschalten und mit KiezCoins in Touch bleiben?": "Sur ton système ({system}), KiezCoins ne peut pas t’envoyer de notifications pour le moment. Activer les notifications et rester en contact avec KiezCoins ?",
+  "Einstellungen › Apps › KiezCoins › Benachrichtigungen › Benachrichtigungen zulassen.": "Paramètres › Applications › KiezCoins › Notifications › Autoriser les notifications."
 }

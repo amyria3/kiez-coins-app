@@ -1939,5 +1939,7 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "\"{title}\" disappears from the showcase and from everyone who has saved it.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "\"{want}\" disappears from the list and is marked as cancelled.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "\"{want}\" disappears from the list. It remains marked as completed in the calendar.",
-  "• Liste": "• List"
+  "• Liste": "• List",
+  "Auf Deinem System ({system}) kann Dir KiezCoins gerade keine Benachrichtigungen senden. Benachrichtigungen einschalten und mit KiezCoins in Touch bleiben?": "On your system ({system}), KiezCoins can’t send you notifications right now. Turn on notifications and stay in touch with KiezCoins?",
+  "Einstellungen › Apps › KiezCoins › Benachrichtigungen › Benachrichtigungen zulassen.": "Settings › Apps › KiezCoins › Notifications › Allow notifications."
 }

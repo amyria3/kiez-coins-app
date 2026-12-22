@@ -9,6 +9,7 @@ import { t } from '../data/texts';
 import { useDesktop, usePageGutter } from '../theme/layout';
 import { useColumnFrame, useDockReady } from './DesktopNav';
 import { DesktopDock } from './DesktopAside';
+import { BELL_STICKER_SIZE } from './BellSticker';
 
 /**
  * Nachricht der App (links, Krabbe), Nachricht des Katers (links, eigener Ton, optional mit Überschrift) oder
@@ -44,11 +45,14 @@ export function FloatingConversation({
   onClose,
   position = 'bottom',
   closable = true,
+  sticker,
 }: {
   items: ConversationItem[];
   onClose: () => void;
   position?: 'bottom' | 'top' | 'cover';
   closable?: boolean;
+  /** Sticker, der oben rechts auf die Konversation geklebt ist, z. B. die Glocke der Einladung zu Benachrichtigungen */
+  sticker?: ReactNode;
 }) {
   const insets = useSafeAreaInsets();
   const { desktop } = useDesktop();
@@ -85,6 +89,13 @@ export function FloatingConversation({
       </View>,
     );
   }
+  if (sticker) {
+    nodes.push(
+      <View key="sticker" style={[styles.sticker, desktop && (docked ? styles.stickerDock : styles.stickerDesk)]} pointerEvents="box-none">
+        {sticker}
+      </View>,
+    );
+  }
   if (position === 'cover') {
     return (
       <View style={[styles.cover, { paddingTop: insets.top + space[8] }]}>
@@ -100,7 +111,7 @@ export function FloatingConversation({
   if (desktop && docked) {
     return (
       <DesktopDock>
-        <View>{nodes}</View>
+        <View style={sticker ? styles.dockSticker : undefined}>{nodes}</View>
       </DesktopDock>
     );
   }
@@ -129,6 +140,9 @@ export function FloatingConversation({
 /** Breite des Textes der Konversation in der Inhaltsspalte (unter 1200 px), damit lange Wörter nicht mehrfach trennen */
 const CONVERSATION_MAX = 320;
 
+/** So weit greift der Sticker über die obere Linie der ersten Nachricht (die Zacken füllen sein Feld nicht ganz) */
+const STICKER_OVERLAP = 22;
+
 const styles = themed(() => StyleSheet.create({
   // Fläche über die volle Breite, Rand innen: sonst schauen Ränder des Inhalts darunter seitlich hervor
   wrap: { position: 'absolute', left: 0, right: 0, zIndex: 20 },
@@ -147,6 +161,14 @@ const styles = themed(() => StyleSheet.create({
   // Am Desktop ohne eigene Fläche: Unten rechts liegt nichts, das sie verdecken müsste, und ein Kasten ohne Funktion
   // stand sichtbar im Grund (Maria, 2026-12-21: „Welche Funktion erfüllt hier der graue Block? Richtig, keine“)
   panelDesk: { backgroundColor: 'transparent', paddingVertical: 0 },
+  // Rechts auf die Ecke der ersten Nachricht geklebt, wie die Sticker auf den Karten von kiezcoins.de: Die Zacken
+  // greifen über die Linie, bleiben aber im Innenabstand der Blase, damit er keinen Text verdeckt.
+  sticker: { position: 'absolute', top: space[12] + STICKER_OVERLAP - BELL_STICKER_SIZE, right: space[4] },
+  // Im Dock am Desktop braucht der Sticker oben Platz, sonst schneidet ihn die Zelle ab
+  dockSticker: { paddingTop: BELL_STICKER_SIZE - STICKER_OVERLAP },
+  stickerDock: { top: 0, right: -space[8] },
+  // Am Desktop ohne eigene Fläche (`panelDesk`, ohne Innenabstand oben): ganz über der ersten Nachricht
+  stickerDesk: { top: STICKER_OVERLAP - BELL_STICKER_SIZE, right: -space[8] },
   change: { marginTop: CHAT_GAP_CHANGE },
   same: { marginTop: CHAT_GAP_SAME },
 }));

@@ -3,10 +3,11 @@ import { Platform } from 'react-native';
 import { usePathname } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
+import { BellSticker } from './BellSticker';
 import { FloatingConversation, type ConversationItem } from './FloatingConversation';
 
 import { useAuth } from '../data/auth';
-import { enablePush, pushState, saveTimeZone } from '../data/push';
+import { enablePush, pushAllowed, pushState, saveTimeZone } from '../data/push';
 import { useStore } from '../data/store';
 import { t } from '../data/texts';
 
@@ -18,10 +19,14 @@ const askedKey = (userId: string) => `push-auto-asked:${userId}`;
  * einschalten“). In der Datenbank sind alle Schalter ab Werk an; es fehlte nur, dass das Gerät sich anmeldet, und die
  * App fragte nirgends danach (der Schritt im Onboarding ist seit 28.10.2026 ausgeblendet).
  *
- * - iPhone und Android: Beim ersten Start nach der Anmeldung meldet die App das Gerät an. Das System fragt dabei
- *   einmal nach der Erlaubnis; ohne dieses Tippen der Person geht es nicht. Ist sie schon erteilt, geht es still.
- * - Web-App: Browser fragen nur nach einem Tippen der Person (Safari zeigt die Frage sonst gar nicht). Eine sachliche
- *   Systemmeldung bietet es deshalb einmal an, mit „Ja, einschalten“ und bei Bedarf „nochmal fragen“.
+ * - Ist die Erlaubnis des Systems schon erteilt, meldet die App das Gerät still an.
+ * - Sonst lädt sie einmal dazu ein (Maria, 2026-12-22: „wir sollten unbedingt dazu einladen, Benachrichtigungen
+ *   einzuschalten“, mit einem Glocken-Sticker wie auf kiezcoins.de): eine Konversation mit „Ja, einschalten“, erst
+ *   dieses Tippen löst die Frage des Systems aus. Bis 2026-12-22 fragten iPhone und Android beim ersten Start sofort
+ *   ohne Erklärung; iOS fragt aber nur ein einziges Mal, ein „Nicht erlauben“ dort ist endgültig. Die Einladung davor
+ *   ist der übliche Weg (Apple, Human Interface Guidelines), damit die eine Frage nicht ins Leere geht. Browser fragen
+ *   ohnehin nur nach einem Tippen (Safari zeigt die Frage sonst gar nicht).
+ * - Alle Arten (Nachrichten, Kommentare …) sind in der Datenbank ab Werk an; die Einladung schaltet also alles ein.
  *
  * Nur, wenn der Hauptschalter `push` an ist (wer ihn ausgeschaltet hat, wird nicht gefragt), und je Konto und Gerät
  * höchstens einmal. Nicht während Onboarding und Tour und nicht auf der Seite Benachrichtigungen.
@@ -52,8 +57,8 @@ export function PushAutoOn() {
       try {
         if (await AsyncStorage.getItem(askedKey(currentUserId))) return;
         if ((await pushState()) !== 'off' || !active) return;
-        if (Platform.OS === 'web') {
-          setOffer(true);
+        if (!(await pushAllowed())) {
+          if (active) setOffer(true);
           return;
         }
         await AsyncStorage.setItem(askedKey(currentUserId), '1');
@@ -86,9 +91,15 @@ export function PushAutoOn() {
   // blockiert, fragt der Browser nie wieder; dann steht dort der Weg in seine Einstellungen. Erster Text wörtlich von ihr.
   const items: ConversationItem[] = [
     {
-      app: t(
-        'Auf Deinem System (Web-App) kann Dir KiezCoins gerade keine Benachrichtigungen senden. Benachrichtigungen einschalten und mit KiezCoins in Touch bleiben?',
-      ),
+      app:
+        Platform.OS === 'web'
+          ? t(
+              'Auf Deinem System (Web-App) kann Dir KiezCoins gerade keine Benachrichtigungen senden. Benachrichtigungen einschalten und mit KiezCoins in Touch bleiben?',
+            )
+          : t(
+              'Auf Deinem System ({system}) kann Dir KiezCoins gerade keine Benachrichtigungen senden. Benachrichtigungen einschalten und mit KiezCoins in Touch bleiben?',
+              { system },
+            ),
     },
     { reply: t('Ja, einschalten'), onPress: ask, sent: tries > 0 },
   ];
@@ -105,11 +116,13 @@ export function PushAutoOn() {
         weg: settingsPath(),
       }),
     });
-  return <FloatingConversation items={items} onClose={done} />;
+  return <FloatingConversation items={items} onClose={done} sticker={<BellSticker />} />;
 }
 
-/** Browser und Betriebssystem, z. B. „Chrome auf Android“ */
+/** Browser und Betriebssystem, z. B. „Chrome auf Android“; in der App nur das Betriebssystem */
 function systemName(): string {
+  if (Platform.OS === 'ios') return 'iOS';
+  if (Platform.OS === 'android') return 'Android';
   const ua = typeof navigator === 'undefined' ? '' : navigator.userAgent;
   const browser = /Edg\//.test(ua)
     ? 'Edge'
@@ -136,6 +149,8 @@ function systemName(): string {
 
 /** Weg in die Einstellungen, wenn der Browser Benachrichtigungen blockiert */
 function settingsPath(): string {
+  if (Platform.OS === 'ios') return t('Einstellungen › Mitteilungen › KiezCoins › Mitteilungen erlauben.');
+  if (Platform.OS === 'android') return t('Einstellungen › Apps › KiezCoins › Benachrichtigungen › Benachrichtigungen zulassen.');
   const ua = typeof navigator === 'undefined' ? '' : navigator.userAgent;
   if (/iPhone|iPad|iPod/.test(ua)) return t('Einstellungen › Mitteilungen › KiezCoins › Mitteilungen erlauben.');
   if (/Firefox\//.test(ua))

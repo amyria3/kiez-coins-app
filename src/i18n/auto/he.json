@@ -2554,5 +2554,7 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "\"{title}\" נעלם מחלון הראווה ומכל מי ששמר אותו.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "\"{want}\" נעלם מהרשימה ונחשב כמבוטל.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "\"{want}\" נעלם מהרשימה. בלוח השנה הוא נשאר מסומן כ\"הושלם\".",
-  "• Liste": "• רשימה"
+  "• Liste": "• רשימה",
+  "Auf Deinem System ({system}) kann Dir KiezCoins gerade keine Benachrichtigungen senden. Benachrichtigungen einschalten und mit KiezCoins in Touch bleiben?": "במערכת שלך ({system}) KiezCoins לא יכולה לשלוח לך התראות כרגע. להפעיל התראות ולהישאר בקשר עם KiezCoins?",
+  "Einstellungen › Apps › KiezCoins › Benachrichtigungen › Benachrichtigungen zulassen.": "הגדרות › אפליקציות › KiezCoins › התראות › לאפשר התראות."
 }

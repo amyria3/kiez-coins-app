@@ -2554,5 +2554,7 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "\"{title}\" يختفي من نافذة العرض ومن أجهزة جميع من قاموا بحفظه.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "يختفي «{want}» من القائمة ويُعتبر ملغىً.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "يختفي «{want}» من القائمة. ويظل في التقويم مُعلَّمًا على أنه تم إنجازه.",
-  "• Liste": "• قائمة"
+  "• Liste": "• قائمة",
+  "Auf Deinem System ({system}) kann Dir KiezCoins gerade keine Benachrichtigungen senden. Benachrichtigungen einschalten und mit KiezCoins in Touch bleiben?": "على نظامك ({system}) لا يستطيع KiezCoins إرسال إشعارات إليك حاليًا. هل تريد تشغيل الإشعارات والبقاء على تواصل مع KiezCoins؟",
+  "Einstellungen › Apps › KiezCoins › Benachrichtigungen › Benachrichtigungen zulassen.": "الإعدادات › التطبيقات › KiezCoins › الإشعارات › السماح بالإشعارات."
 }
