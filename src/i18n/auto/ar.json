@@ -850,6 +850,7 @@
   "Ein NFC-Sticker öffnet diese Digitale Visitenkarte, sobald jemand ein Handy daranhält. Der private Link auf dem Sticker ist 24 Stunden gültig; danach führt er nur noch zur öffentlichen Karte. Für eine neue private Freigabe musst Du den Sticker erneut beschreiben.": "تقوم ملصقة NFC بفتح هذه بطاقة العمل الرقمية بمجرد أن يضع شخص ما هاتفه المحمول بالقرب منها. يظل الرابط الخاص الموجود على الملصقة صالحًا لمدة 24 ساعة؛ وبعد ذلك، لا يؤدي إلا إلى البطاقة العامة. وللحصول على رابط خاص جديد، عليك إعادة كتابة البيانات على الملصقة.",
   "Ein NFC-Sticker öffnet diese Digitale Visitenkarte, sobald jemand ein Handy daranhält. Ein Sticker gehört zu genau einer Karte.": "تقوم ملصقة NFC بفتح بطاقة العمل الرقمية بمجرد أن يضع شخص ما هاتفه المحمول بالقرب منها. وترتبط كل ملصقة ببطاقة واحدة فقط.",
   "Ein Post für ein Schaufenster kann nicht privat sein.": "لا يمكن أن يكون المنشور المخصص لواجهة متجر منشوراً خاصاً.",
+  "Ein Post oder Termin ist auf einer anderen Plattform nicht angekommen": "لم يصل منشور أو موعد إلى منصة أخرى",
   "Ein Rätsel lässt sich nach dem Posten nicht mehr bearbeiten.": "لا يمكن تعديل اللغز بعد نشره.",
   "Ein Schaufenster mit Visitenkarte kannst Du jederzeit in Deinem Konto anlegen.": "يمكنك إنشاء واجهة عرض مع بطاقة عمل في أي وقت من خلال حسابك.",
   "Ein Tipp auf den gewählten Stapel nimmt die Karte herunter.": "النقر على المجموعة المختارة يؤدي إلى إزالة البطاقة منها.",
@@ -1433,6 +1434,7 @@
   "Melde Dich bei Outlook an und bestätige mit „Importieren“. Outlook ruft den Link alle paar Stunden ab, Deine Termine erscheinen spätestens nach einem Tag.": "سجّل الدخول إلى Outlook ثم اضغط على «استيراد» للتأكيد. يقوم Outlook بتحميل الرابط كل بضع ساعات، وستظهر مواعيدك في غضون يوم واحد على الأكثر.",
   "Melde Dich bei {name} bitte neu an.": "يرجى إعادة تسجيل الدخول إلى {name}.",
   "Meldest Du eine Person oder Challenge oder schreibst Du dem Support, speichern wir Deine Nachricht, um sie zu bearbeiten. Die gemeldete Person erfährt nicht, wer gemeldet hat. Blockierst Du eine Person, speichern wir, wen Du blockiert hast. Zollst Du Lob, speichern wir, wen Du gelobt hast. Andere sehen nur die Anzahl, nicht wer gelobt hat. Zum Schutz vor Missbrauch speichert unser Hosting-Dienst technische Protokolle mit IP-Adresse und Zeitpunkt für kurze Zeit. Legst Du ein Konto ohne E-Mail an, speichern wir einen Tag lang einen nicht umkehrbaren Fingerabdruck Deiner IP-Adresse, um Massenanmeldungen zu verhindern.": "إذا قمت بالإبلاغ عن شخص أو تحدي ما، أو إذا راسلت فريق الدعم، فإننا نحتفظ برسالتك لمعالجتها. لن يعلم الشخص المبلغ عنه هوية المبلغ. إذا قمت بحظر شخص ما، فإننا نحفظ هوية الشخص الذي قمت بحظره. وإذا قمت بالإشادة بشخص ما، فإننا نحفظ هوية الشخص الذي أشادته. لا يرى الآخرون سوى العدد، وليس هوية الشخص الذي أشاد به. للحماية من إساءة الاستخدام، يقوم مزود خدمة الاستضافة لدينا بتخزين السجلات الفنية التي تتضمن عنوان IP ووقت التسجيل لفترة قصيرة. إذا قمت بإنشاء حساب بدون بريد إلكتروني، فإننا نقوم بتخزين بصمة لا رجعة فيها لعنوان IP الخاص بك لمدة يوم واحد لمنع التسجيلات الجماعية.",
+  "Meldungen": "البلاغات",
   "Menschen aus Deinen Gruppen. Sende Einzelnen eine Freundschaftsanfrage.": "أشخاص من مجموعاتك. أرسل طلب صداقة إلى كل واحد منهم.",
   "Merken": "حفظ",
   "Mi": "الأربعاء",
@@ -1536,6 +1538,7 @@
   "Neue Freundschaft": "صداقة جديدة",
   "Neue Gruppe gründen": "إنشاء مجموعة جديدة",
   "Neue Kollektion": "مجموعة جديدة",
+  "Neue Meldungen für die Moderation": "بلاغات جديدة للإشراف",
   "Neue Posts in Deinen Gruppen": "منشورات جديدة في مجموعاتك",
   "Neue Version wird geladen …": "يتم تحميل الإصدار الجديد …",
   "Neue Visitenkarte anlegen": "إنشاء بطاقة عمل جديدة",
@@ -2550,8 +2553,5 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "\"{title}\" يختفي من نافذة العرض ومن أجهزة جميع من قاموا بحفظه.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "يختفي «{want}» من القائمة ويُعتبر ملغىً.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "يختفي «{want}» من القائمة. ويظل في التقويم مُعلَّمًا على أنه تم إنجازه.",
-  "• Liste": "• قائمة",
-  "Ein Post oder Termin ist auf einer anderen Plattform nicht angekommen": "لم يصل منشور أو موعد إلى منصة أخرى",
-  "Meldungen": "البلاغات",
-  "Neue Meldungen für die Moderation": "بلاغات جديدة للإشراف"
+  "• Liste": "• قائمة"
 }

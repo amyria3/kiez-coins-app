@@ -850,6 +850,7 @@
   "Ein NFC-Sticker öffnet diese Digitale Visitenkarte, sobald jemand ein Handy daranhält. Der private Link auf dem Sticker ist 24 Stunden gültig; danach führt er nur noch zur öffentlichen Karte. Für eine neue private Freigabe musst Du den Sticker erneut beschreiben.": "מדבקת NFC פותחת את כרטיס הביקור הדיגיטלי הזה ברגע שמישהו מקרב אליו טלפון נייד. הקישור הפרטי המופיע על המדבקה תקף למשך 24 שעות; לאחר מכן, הוא מפנה רק לכרטיס הציבורי. כדי לשתף אותו שוב באופן פרטי, עליך לכתוב מחדש על המדבקה.",
   "Ein NFC-Sticker öffnet diese Digitale Visitenkarte, sobald jemand ein Handy daranhält. Ein Sticker gehört zu genau einer Karte.": "מדבקת NFC פותחת את כרטיס הביקור הדיגיטלי הזה ברגע שמישהו מקרב אליו טלפון נייד. כל מדבקה משויכת לכרטיס אחד בלבד.",
   "Ein Post für ein Schaufenster kann nicht privat sein.": "פוסט המיועד לחלון ראווה אינו יכול להיות פרטי.",
+  "Ein Post oder Termin ist auf einer anderen Plattform nicht angekommen": "פוסט או פגישה לא הגיעו לפלטפורמה אחרת",
   "Ein Rätsel lässt sich nach dem Posten nicht mehr bearbeiten.": "אי אפשר לערוך חידה אחרי שפורסמה.",
   "Ein Schaufenster mit Visitenkarte kannst Du jederzeit in Deinem Konto anlegen.": "תוכל ליצור חלון ראווה עם כרטיס ביקור בכל עת בחשבונך.",
   "Ein Tipp auf den gewählten Stapel nimmt die Karte herunter.": "לחיצה על הערימה שנבחרה מסירה את הכרטיס ממנה.",
@@ -1433,6 +1434,7 @@
   "Melde Dich bei Outlook an und bestätige mit „Importieren“. Outlook ruft den Link alle paar Stunden ab, Deine Termine erscheinen spätestens nach einem Tag.": "התחבר ל-Outlook ואשר באמצעות \"ייבא\". Outlook יבדוק את הקישור כל כמה שעות, והפגישות שלך יופיעו תוך יום לכל היותר.",
   "Melde Dich bei {name} bitte neu an.": "אנא הירשם מחדש ב-{name}.",
   "Meldest Du eine Person oder Challenge oder schreibst Du dem Support, speichern wir Deine Nachricht, um sie zu bearbeiten. Die gemeldete Person erfährt nicht, wer gemeldet hat. Blockierst Du eine Person, speichern wir, wen Du blockiert hast. Zollst Du Lob, speichern wir, wen Du gelobt hast. Andere sehen nur die Anzahl, nicht wer gelobt hat. Zum Schutz vor Missbrauch speichert unser Hosting-Dienst technische Protokolle mit IP-Adresse und Zeitpunkt für kurze Zeit. Legst Du ein Konto ohne E-Mail an, speichern wir einen Tag lang einen nicht umkehrbaren Fingerabdruck Deiner IP-Adresse, um Massenanmeldungen zu verhindern.": "אם אתה מדווח על אדם או על אתגר, או אם אתה כותב לשירות התמיכה, אנו שומרים את ההודעה שלך כדי לטפל בה. האדם שדווח עליו לא ידע מי דיווח עליו. אם תחסום אדם, אנו נשמור את זהותו של מי שחסמת. אם תתן שבח, אנו נשמור את זהותו של מי ששיבחת. אחרים יראו רק את המספר, ולא מי נתן את השבח. כדי להגן מפני שימוש לרעה, שירות האחסון שלנו שומר פרוטוקולים טכניים הכוללים כתובת IP ותאריך ושעה למשך זמן קצר. אם אתה פותח חשבון ללא כתובת דוא\"ל, אנו שומרים למשך יום אחד טביעת אצבע בלתי הפיכה של כתובת ה-IP שלך, כדי למנוע הרשמות המוניות.",
+  "Meldungen": "דיווחים",
   "Menschen aus Deinen Gruppen. Sende Einzelnen eine Freundschaftsanfrage.": "אנשים מהקבוצות שלך. שלח בקשת חברות לאנשים בודדים.",
   "Merken": "שמור",
   "Mi": "יום רביעי",
@@ -1536,6 +1538,7 @@
   "Neue Freundschaft": "חברות חדשה",
   "Neue Gruppe gründen": "להקים קבוצה חדשה",
   "Neue Kollektion": "אוסף חדש",
+  "Neue Meldungen für die Moderation": "דיווחים חדשים לניהול",
   "Neue Posts in Deinen Gruppen": "פוסטים חדשים בקבוצות שלך",
   "Neue Version wird geladen …": "הגרסה החדשה נטענת…",
   "Neue Visitenkarte anlegen": "יצירת כרטיס ביקור חדש",
@@ -2550,8 +2553,5 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "\"{title}\" נעלם מחלון הראווה ומכל מי ששמר אותו.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "\"{want}\" נעלם מהרשימה ונחשב כמבוטל.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "\"{want}\" נעלם מהרשימה. בלוח השנה הוא נשאר מסומן כ\"הושלם\".",
-  "• Liste": "• רשימה",
-  "Ein Post oder Termin ist auf einer anderen Plattform nicht angekommen": "פוסט או פגישה לא הגיעו לפלטפורמה אחרת",
-  "Meldungen": "דיווחים",
-  "Neue Meldungen für die Moderation": "דיווחים חדשים לניהול"
+  "• Liste": "• רשימה"
 }
