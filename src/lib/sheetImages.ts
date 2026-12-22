@@ -44,16 +44,19 @@ function logoImage() {
 logoImage();
 onLookChange(logoImage);
 
-/**
- * Schriftzug „KiezCoins“ ohne Kater, aus der Wortbildmarke geschnitten: steht als „@ KiezCoins“ hinter dem Namen
- * (Maria, 2026-12-22). Maße in Einheiten der Wortbildmarke: oben Großbuchstaben, unten Grundlinie.
- */
-/** Schriftzug etwas größer als die Großbuchstaben des Namens (Maria, 22.12.2026: „Etwas größer“, dann „Größer und vertikal zentrierter gegenüber @“, „Größer“), wie in weiterposten/rahmen.ts */
-const MARK_GROW = 1.6;
+/** Name: 3,7 % der Bildbreite, Laufweite −0,03 em (Maria, 22.12.2026: „Cat The Cäptn - etwas größer, Buchstabenabstand etwas kleiner“; vorher 3,4 %, ohne Laufweite) */
+const NAME_SHARE = 0.037;
+const NAME_TRACKING = -0.03;
+/** Schriftzug so groß wie bei Namen in 0,034 Bildbreite mal 1,6 (Maria, 22.12.2026: „Etwas größer“, „Größer und vertikal zentrierter gegenüber @“, „Größer“). Seit der Name größer ist, bleibt der Schriftzug gleich groß. */
+const MARK_GROW = (1.6 * 0.034) / NAME_SHARE;
 /** Schriftzug um 11,25 % seiner Höhe angehoben (Maria, 22.12.2026: „und 2.5% nach oben“, „nochmal höher“, „1,25% höher“), wie in weiterposten/rahmen.ts */
 const MARK_LIFT = 0.1125;
 /** Zusätzliche Luft zwischen „@“ und Schriftzug: 2,5 % seiner Breite (Maria, 22.12.2026: „hier 2.5% mehr Space“), wie in weiterposten/rahmen.ts */
 const MARK_GAP = 0.025;
+/**
+ * Schriftzug „KiezCoins“ ohne Kater, aus der Wortbildmarke geschnitten: steht als „@ KiezCoins“ hinter dem Namen
+ * (Maria, 2026-12-22). Maße in Einheiten der Wortbildmarke: oben Großbuchstaben, unten Grundlinie.
+ */
 const LETTERING = { x: 22, y: 4, width: 83, height: 19, capTop: 2.03, baseline: 17.9 };
 const letteringImages = new Map<string, HTMLImageElement | null>();
 function letteringImage() {
@@ -200,8 +203,9 @@ function drawAuthorRow(
 ): number {
   const W = ctx.canvas.width;
   const d = Math.round(SLIDE_WIDTH * 0.085);
-  const nameSize = Math.round(SLIDE_WIDTH * 0.034);
+  const nameSize = Math.round(SLIDE_WIDTH * NAME_SHARE);
   ctx.font = `600 ${nameSize}px "${font.regular}"`;
+  ctx.letterSpacing = `${NAME_TRACKING * nameSize}px`;
   const gap = Math.round(nameSize * 0.6);
   const cap = ctx.measureText('H').actualBoundingBoxAscent;
   const space = ctx.measureText(' ').width;
@@ -233,6 +237,7 @@ function drawAuthorRow(
     const markTop = atMiddle - ((LETTERING.capTop + LETTERING.baseline) / 2) * unit - MARK_LIFT * LETTERING.height * unit;
     ctx.drawImage(lettering!, lx, markTop, LETTERING.width * unit, LETTERING.height * unit);
   }
+  ctx.letterSpacing = '0px';
   return top + d;
 }
 

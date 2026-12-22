@@ -51,8 +51,11 @@ const loadLettering = () => (lettering ??= Image.decode(decodeBase64(SCHRIFTZUG_
 /** Ring um das Profilbild wie beim runden Kater in der App (src/components/icons/katerAvatarSvg.ts) */
 const RING_INK = [0x00, 0x00, 0x27];
 const RING_SHARE = 92 / 2204;
-/** Schriftzug etwas größer als die Großbuchstaben des Namens (Maria, 22.12.2026: „Etwas größer“, dann „Größer und vertikal zentrierter gegenüber @“, „Größer“), wie in sheetImages.ts */
-const MARK_GROW = 1.6;
+/** Name: 3,7 % der Bildbreite, Laufweite −0,03 em (Maria, 22.12.2026: „Cat The Cäptn - etwas größer, Buchstabenabstand etwas kleiner“; vorher 3,4 %, ohne Laufweite) */
+const NAME_SHARE = 0.037;
+const NAME_TRACKING = -0.03;
+/** Schriftzug so groß wie bei Namen in 0,034 Bildbreite mal 1,6 (Maria, 22.12.2026: „Etwas größer“, „Größer und vertikal zentrierter gegenüber @“, „Größer“). Seit der Name größer ist, bleibt der Schriftzug gleich groß. */
+const MARK_GROW = (1.6 * 0.034) / NAME_SHARE;
 /** Schriftzug um 11,25 % seiner Höhe angehoben (Maria, 22.12.2026: „und 2.5% nach oben“, „nochmal höher“, „1,25% höher“), wie in sheetImages.ts */
 const MARK_LIFT = 0.1125;
 /** Zusätzliche Luft zwischen „@“ und Schriftzug: 2,5 % seiner Breite (Maria, 22.12.2026: „hier 2.5% mehr Space“), wie in sheetImages.ts */
@@ -61,6 +64,27 @@ const MARK_GAP = 0.025;
 const TEXT_SUPERSAMPLE = 4;
 
 /** Oberkante der Großbuchstaben und Grundlinie in einem Textbild dieser Schrift und Größe (am „H“ gemessen) */
+/**
+ * Text mit Laufweite: imagescript kennt keine. Jeder Buchstabe wird einzeln gesetzt, an der Stelle, an der er im ganzen
+ * Text stünde (Breite des Texts bis zu ihm minus seine eigene Breite, so bleibt die Unterschneidung), und dann um
+ * `track` je vorangehenden Buchstaben verschoben. Alle Bilder dieser Schrift und Größe sind gleich hoch.
+ */
+async function trackedText(font: Uint8Array, size: number, text: string, track: number): Promise<Image> {
+  const layout = new TextLayout({ wrapStyle: 'char', maxWidth: 1_000_000 });
+  const render = async (t: string) => (await Image.renderText(font, size, t, INK, layout)) as Image;
+  const whole = await render(text);
+  if (!track) return whole;
+  const chars = Array.from(text);
+  const out = new Image(Math.max(1, whole.width + track * (chars.length - 1)), whole.height);
+  for (let i = 0; i < chars.length; i++) {
+    if (!chars[i].trim()) continue;
+    const glyph = await render(chars[i]);
+    const upTo = i ? await render(chars.slice(0, i + 1).join('')) : glyph;
+    out.composite(glyph, upTo.width - glyph.width + track * i, 0);
+  }
+  return out;
+}
+
 async function capLines(font: Uint8Array, size: number, glyph = 'H'): Promise<{ top: number; baseline: number }> {
   const h = (await Image.renderText(font, size, glyph, INK)) as Image;
   let top = -1;
@@ -176,7 +200,7 @@ export async function framePhoto(
     const top = Math.round((headH - d) / 2);
     canvas.composite(await avatarImage(d, name, author?.avatar, font), side, top);
     if (font) {
-      const nameSize = Math.round(W * 0.034);
+      const nameSize = Math.round(W * NAME_SHARE);
       const x = side + d + Math.round(nameSize * 0.6);
       const space = Math.round(nameSize * 0.26);
       const big = nameSize * TEXT_SUPERSAMPLE;
@@ -197,7 +221,7 @@ export async function framePhoto(
       const markWidth = mark ? markGap + mark.width : 0;
       const maxWidth = inner - (x - side) - markWidth;
       const label = mark ? `${name} @` : name;
-      const text = (await Image.renderText(font, big, label, INK, new TextLayout({ wrapStyle: 'char', maxWidth: 1_000_000 }))) as Image;
+      const text = await trackedText(font, big, label, Math.round(NAME_TRACKING * big));
       // in Halbschritten verkleinern: ein Sprung um 4 lässt bei bilinearer Skalierung Pixel aus, die Schrift wird dünn
       for (let f = TEXT_SUPERSAMPLE; f > 1; f /= 2) text.resize(Math.max(1, Math.round(text.width / 2)), Math.max(1, Math.round(text.height / 2)));
       if (text.width > maxWidth) text.crop(0, 0, maxWidth, text.height);
