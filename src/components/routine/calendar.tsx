@@ -18,7 +18,7 @@ import { Icon } from '../icons/Icon';
 import { HandButton } from './cards';
 import { ComposeSlide } from './composeAside';
 import { LEGEND_DAY } from './constants';
-import { Saved, useToday } from './shared';
+import { Saved, useReduceMotion, useToday } from './shared';
 import { Drifting } from './stack';
 import { styles } from './styles';
 import { dragPan } from '../../lib/dragPan';
@@ -322,7 +322,7 @@ export function RoutineCalendar({
                   <CalDay
                     key={localDate(d)}
                     date={d}
-                    kinds={appLook.isKlartext ? kindsOf(localDate(d), today, list, events, saved) : undefined}
+                    kinds={color.routine.bubble ? kindsOf(localDate(d), today, list, events, saved) : undefined}
                     col={j}
                     today={today}
                     days={days}
@@ -388,6 +388,35 @@ export function kindsOf(day: string, today: string, list: Reminder[], events: Ca
  */
 const NUM_FREE = { two: 12.5, one: 7.5, high: 9.5 };
 
+/** Schwirren der Blasen: so weit (pt) um ihre Lage, eine Runde in `SWIRL_MS` */
+const SWIRL_REACH = 2;
+const SWIRL_MS = 7000;
+const SWIRL_STEPS = [0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1];
+/** Ein Takt für alle Blasen der Seite, damit nicht jede ihre eigene Animation braucht */
+const swirlValue = new Animated.Value(0);
+let swirlUsers = 0;
+let swirlLoop: Animated.CompositeAnimation | null = null;
+/** Gemeinsamer Takt; `null` bei „Bewegung reduzieren“, dann stehen die Blasen still */
+function useSwirl(): Animated.Value | null {
+  const reduce = useReduceMotion();
+  useEffect(() => {
+    if (reduce) return;
+    swirlUsers += 1;
+    if (!swirlLoop) {
+      swirlLoop = Animated.loop(Animated.timing(swirlValue, { toValue: 1, duration: SWIRL_MS, easing: Easing.linear, useNativeDriver: Platform.OS !== 'web' }));
+      swirlLoop.start();
+    }
+    return () => {
+      swirlUsers -= 1;
+      if (!swirlUsers && swirlLoop) {
+        swirlLoop.stop();
+        swirlLoop = null;
+      }
+    };
+  }, [reduce]);
+  return reduce ? null : swirlValue;
+}
+
 /** Lage der Blasen in Grad je Anzahl, 0° rechts, -90° oben: eine oben, zwei oben und unten, sonst paarweise */
 const SLOTS = [[-90], [-90, 90], [-120, -60, 90], [-120, -60, 60, 120]];
 
@@ -402,6 +431,7 @@ const outside = (x: number, y: number, a: number, b: number) => Math.hypot(Math.
  */
 export function Bubbles({ day, kinds, size }: { day: string; kinds: BubbleKind[]; size: number }) {
   const tone = color.routine.bubble;
+  const swirl = useSwirl();
   if (!tone) return null;
   const flip = jitterOf(day, 2) ? 1 : -1;
   const halfWide = Number(day.slice(8)) >= 10 ? NUM_FREE.two : NUM_FREE.one;
@@ -416,7 +446,17 @@ export function Bubbles({ day, kinds, size }: { day: string; kinds: BubbleKind[]
         while (outside(Math.cos(angle) * r, Math.sin(angle) * r, halfWide, NUM_FREE.high) < d / 2) r += 0.5;
         const cx = size / 2 + Math.cos(angle) * r;
         const cy = size / 2 + Math.sin(angle) * r;
-        return <View key={i} pointerEvents="none" style={[styles.calBubble, { width: d, height: d, left: cx - d / 2, top: cy - d / 2, backgroundColor: tone[k] }]} />;
+        // Leicht schwirren (Maria, 2026-12-22: „bewegliche kleine Blasen … hätte ich gern wieder“): ein kleiner Kreis um
+        // die feste Lage, je Blase versetzt, alle an einem gemeinsamen Takt
+        const p = jitterOf(`${day}p${i}`, 100) / 100;
+        const way = (f: (a: number) => number) => SWIRL_STEPS.map((u) => f(2 * Math.PI * (u + p)) * SWIRL_REACH);
+        const transform = swirl
+          ? [
+              { translateX: swirl.interpolate({ inputRange: SWIRL_STEPS, outputRange: way(Math.cos) }) },
+              { translateY: swirl.interpolate({ inputRange: SWIRL_STEPS, outputRange: way(Math.sin) }) },
+            ]
+          : undefined;
+        return <Animated.View key={i} pointerEvents="none" style={[styles.calBubble, { width: d, height: d, left: cx - d / 2, top: cy - d / 2, backgroundColor: tone[k], transform }]} />;
       })}
     </>
   );
@@ -555,7 +595,7 @@ function CalDay({
           // Klartext: Der gewählte Tag ist ein Kreis in Senf, kein Rechteck unter der Zahl (Daria, 2026-11-30: „Was macht
           // das Rechteck hier?“). Geschafft bleibt die Tinte, dann zeigt ein Ring in Senf die Wahl.
           appLook.isKlartext && picked && (done ? styles.calDayPickedDone : styles.calDayPickedOn),
-          appLook.isKlartext && styles.calDayClip,
+          (appLook.isKlartext || !!kinds?.length) && styles.calDayClip,
           fallStyle,
         ]}
       >

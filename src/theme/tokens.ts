@@ -676,6 +676,10 @@ const mono = {
   katerGelb: '#FFF4C2',
   /** Ausgeschaltete Schalter */
   aus: '#D4D4D4',
+  /** Blasen im Tageskreis, dieselben Töne wie in Klartext (`klartext.bubbleEvent` usw.) */
+  blaseTermin: '#C0DE71',
+  blaseAufgabe: '#F0D266',
+  blaseGespeichert: '#F9A782',
 } as const;
 
 const monoOverrides = {
@@ -752,6 +756,9 @@ const monoOverrides = {
     fixed: mono.oliveHell,
     saved: mono.puderHell,
     showcase: mono.gelbgruenHell,
+    // Blasen im Tageskreis wie im Kiez-Look (Maria, 2026-12-22: „Ja das wäre schön“): dieselben drei Töne, Termin,
+    // Aufgabe, gespeicherter Termin. Die hellen Kartentöne gingen auf dem grauen Tageskreis unter.
+    bubble: { event: mono.blaseTermin, task: mono.blaseAufgabe, saved: mono.blaseGespeichert },
     ink: mono.ink,
     pill: mono.inkSoft,
     // Schwarzer Ring um den Kater (Daria, 2026-11-27: „Katzenrand schwarz“)
