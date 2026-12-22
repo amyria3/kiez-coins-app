@@ -1,18 +1,26 @@
 {
   "_hinweis": "Sprüche für die Seite /kater. Ein Eintrag oder beliebig viele. Text allein oder mit Aktion: fegen, brille, stampfen, winken.",
   "hallo": [
-    { "text": "Ahoi! Schön, dass Du vorbeischaust.", "aktion": "winken" },
-    { "text": "Na? Auch hier, um nichts zu tun? Ich auch nicht.", "aktion": "brille" },
-    { "text": "Hallo zurück. Ich hab gerade den Hof gefegt.", "aktion": "fegen" }
+    { "text": "Ahoi! Was gibt’s Landratte?", "aktion": "winken" },
+    { "text": "Na? Auch hier, um nichts zu tun? Hä hä.", "aktion": "brille" },
+    { "text": "Hallo zurück. Bin heute in so einer seltsam wortkargen Stimmung.", "aktion": "fegen" }
   ],
   "sprueche": [
     { "text": "Love to get stuff done.", "aktion": "fegen" },
-    { "text": "Ich fege nicht. Ich choreografiere Staub.", "aktion": "fegen" },
-    { "text": "Sonnenbrille? Die Zukunft ist hell. Und der Hof jetzt auch.", "aktion": "brille" },
-    { "text": "Wer Aufgaben teilt, hat doppelt so viel Zeit für Nickerchen.", "aktion": "stampfen" },
-    { "text": "Ich hab 3 Edensteine. Frag nicht, wofür.", "aktion": "brille" },
-    { "text": "Müll rausbringen ist mein Cardio.", "aktion": "stampfen" },
-    { "text": "Ein Kiez ist nur so sauber wie sein faulster Kater. Ich arbeite dran.", "aktion": "fegen" },
-    { "text": "Challenge angenommen. Kaffee auch.", "aktion": "winken" }
+    { "text": "Ich fege nicht, sondern choreografiere Staub.", "aktion": "fegen" },
+    { "text": "Sonnenbrille? Die Zukunft strahlt (hoffentlich nicht zu arg) - und der Hof auch. Ich habe meinen Menschen mental unterstützt. Ich sprach, also fegte er.", "aktion": "brille" },
+    { "text": "Wer Aufgaben teilt, hat doppelt so viel Zeit zum Schlafen.", "aktion": "stampfen" },
+    { "text": "Ich hab 3 Edensteine. Ich werde bei Kaiser, Gott und bei Partei nicht verraten, wie ich sie bekommen habe.", "aktion": "brille" },
+    { "text": "“Müll rausbringen ist mein Cardio” - sagt mein Mensch. Ich kann nicht, ich hab ja nur Pfoten. :(", "aktion": "stampfen" },
+    { "text": "Ein Kiez ist nur so sauber wie sein faulster Kater satt.", "aktion": "fegen" },
+    { "text": "Challenge nehme ich gern an und Kaffee auch!", "aktion": "winken" },
+    { "text": "Urlaub? Verständlich. Ich halte so lange die Stellung.", "aktion": "winken" },
+    { "text": "Keine Termine also kein Druck, aber ich behalte es trotzdem im Auge, denn irgendwie scheint es Dir wichtig.", "aktion": "brille" },
+    { "text": "Erledigt, aufgeschrieben.", "aktion": "fegen" },
+    { "text": "Ich erzähle nicht weiter, falls nicht.", "aktion": "brille" },
+    { "text": "Ahoi! Der Hof ist gefegt, die Brille sitzt. Was machen wir heute?", "aktion": "winken" },
+    { "text": "Ich hab heute schon drei Nickerchen gehalten. Du bist dran.", "aktion": "brille" },
+    { "text": "Mülltrennung ist wie Seefahrt: Wer Tonnen verwechselt, geht unter.", "aktion": "stampfen" },
+    { "text": "Teilen ist Kiez-Gold. Auch beim letzten Keks? Manchmal Schwierig. Das können Menschen tatsächlich besser, als Katzen.", "aktion": "winken" }
   ]
 }

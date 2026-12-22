@@ -3,6 +3,7 @@ import { useSyncExternalStore } from 'react';
 import { supabase } from '../lib/supabase';
 import { localDate } from './reminders';
 import { bumpRoutine } from './routineView';
+import type { KaterAction } from './kater';
 import { t } from './texts';
 
 /**
@@ -16,70 +17,100 @@ import { t } from './texts';
 export type KaterLine = { von: 'ich' | 'kater'; text: string };
 
 /** `focused`: Die Person schreibt gerade. Solange sie schreibt oder auf die Antwort wartet, klappt die Stufe des Katers
- * nicht von selbst zu (`useQuietAfter` in calendar.tsx). */
-type State = { day: string; lines: KaterLine[]; waiting: boolean; unavailable: boolean; focused: boolean };
-
-let state: State = { day: localDate(), lines: [], waiting: false, unavailable: false, focused: false };
-const listeners = new Set<() => void>();
-
-function set(next: Partial<State>) {
-  state = { ...state, ...next };
-  listeners.forEach((l) => l());
-}
-
-/** Neuer Tag, neuer Verlauf */
-function current(): State {
-  const today = localDate();
-  if (state.day !== today) state = { ...state, day: today, lines: [] };
-  return state;
-}
-
-const subscribe = (listener: () => void) => {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
+ * nicht von selbst zu (`useQuietAfter` in calendar.tsx). `aktion`: Bewegung zur letzten Antwort (nur im Gespräch). */
+type State = {
+  day: string;
+  lines: KaterLine[];
+  waiting: boolean;
+  unavailable: boolean;
+  focused: boolean;
+  aktion?: KaterAction;
+  /** Zählt jede Antwort des Katers mit, damit die Bühne die Bewegung neu abspielt */
+  take: number;
 };
 
-export function useKaterChat(): State {
-  return useSyncExternalStore(subscribe, current, current);
+/**
+ * Wie die App den Kater anspricht (Edge Function `kater`, Feld `modus`): `helfer` in „Meine Struktur“ ändert Aufgaben
+ * und Termine, `gespraech` auf der Kater-Seite plaudert als Figur aus dem Kater-Kanon (Maria Arkadieff, 2026-12-22:
+ * „Ich will eigentlich, dass man mit ihm sprechen kann“). Jeder Modus hat seinen eigenen Verlauf; ein weiterer Modus
+ * ist ein weiterer Eintrag hier und in der Function.
+ */
+export type KaterModus = 'helfer' | 'gespraech';
+
+type Answer = { antwort?: string; aktion?: string; geaendert?: boolean; grund?: string; error?: string };
+
+const AKTIONEN: readonly KaterAction[] = ['fegen', 'winken', 'brille', 'stampfen'];
+
+function createChat(modus: KaterModus) {
+  let state: State = { day: localDate(), lines: [], waiting: false, unavailable: false, focused: false, take: 0 };
+  const listeners = new Set<() => void>();
+  const set = (next: Partial<State>) => {
+    state = { ...state, ...next };
+    listeners.forEach((l) => l());
+  };
+  /** Neuer Tag, neuer Verlauf */
+  const current = (): State => {
+    const today = localDate();
+    if (state.day !== today) state = { ...state, day: today, lines: [], aktion: undefined };
+    return state;
+  };
+  const subscribe = (listener: () => void) => {
+    listeners.add(listener);
+    return () => {
+      listeners.delete(listener);
+    };
+  };
+  const use = () => useSyncExternalStore(subscribe, current, current);
+  const setFocused = (focused: boolean) => set({ focused });
+
+  /** Nachricht an den Kater; seine Antwort oder eine Meldung landet im Verlauf */
+  async function send(text: string): Promise<void> {
+    const message = text.trim();
+    if (!message || current().waiting) return;
+    const lines: KaterLine[] = [...current().lines, { von: 'ich', text: message }];
+    set({ lines, waiting: true });
+    let body: Answer | null = null;
+    let offline = false;
+    try {
+      const { data, error } = await supabase.functions.invoke<Answer>('kater', { body: { verlauf: lines, modus } });
+      // Bei 4xx und 5xx steckt die Antwort im Fehler (FunctionsHttpError.context)
+      body = data ?? ((await (error as { context?: Response } | null)?.context?.json?.().catch(() => null)) as Answer | null);
+      offline = !body && !!error && (error as { name?: string }).name === 'FunctionsFetchError';
+    } catch {
+      offline = true;
+    }
+    if (body?.antwort) {
+      const aktion = AKTIONEN.find((a) => a === body.aktion);
+      set({ lines: [...lines, { von: 'kater', text: body.antwort }], waiting: false, aktion, take: state.take + 1 });
+      if (body.geaendert) bumpRoutine();
+      return;
+    }
+    if (body?.grund === 'nicht_eingerichtet' || body?.grund === 'notaus' || body?.error === 'aus') {
+      // Ohne Kater-KI: das Feld verschwindet, die eigene Nachricht mit ihm
+      set({ lines: current().lines.slice(0, -1), waiting: false, unavailable: true });
+      return;
+    }
+    const reason =
+      body?.grund === 'grenze'
+        ? t('Für heute hast Du mir genug geschrieben. Morgen bin ich wieder für Dich da.')
+        : offline
+          ? t('Ich erreiche gerade kein Netz. Schreib mir wieder, wenn Du online bist.')
+          : modus === 'helfer'
+            ? t('Da ist bei uns etwas schiefgegangen, ich komme gerade nicht an Deine Aufgaben.')
+            : t('Da ist bei uns etwas schiefgegangen. Ich mach kurz ein Nickerchen, versuch es gleich noch einmal.');
+    set({ lines: [...lines, { von: 'kater', text: reason }], waiting: false, aktion: 'brille', take: state.take + 1 });
+  }
+  return { use, setFocused, send };
 }
 
-export const setKaterFocused = (focused: boolean) => set({ focused });
+const chats: Record<KaterModus, ReturnType<typeof createChat>> = {
+  helfer: createChat('helfer'),
+  gespraech: createChat('gespraech'),
+};
 
-type Answer = { antwort?: string; geaendert?: boolean; grund?: string; error?: string };
-
-/** Nachricht an den Kater; seine Antwort oder eine Meldung landet im Verlauf */
-export async function sendToKater(text: string): Promise<void> {
-  const message = text.trim();
-  if (!message || current().waiting) return;
-  const lines: KaterLine[] = [...current().lines, { von: 'ich', text: message }];
-  set({ lines, waiting: true });
-  let body: Answer | null = null;
-  let offline = false;
-  try {
-    const { data, error } = await supabase.functions.invoke<Answer>('kater', { body: { verlauf: lines } });
-    // Bei 4xx und 5xx steckt die Antwort im Fehler (FunctionsHttpError.context)
-    body = data ?? ((await (error as { context?: Response } | null)?.context?.json?.().catch(() => null)) as Answer | null);
-    offline = !body && !!error && (error as { name?: string }).name === 'FunctionsFetchError';
-  } catch {
-    offline = true;
-  }
-  if (body?.antwort) {
-    set({ lines: [...lines, { von: 'kater', text: body.antwort }], waiting: false });
-    if (body.geaendert) bumpRoutine();
-    return;
-  }
-  if (body?.grund === 'nicht_eingerichtet' || body?.grund === 'notaus' || body?.error === 'aus') {
-    // Ohne Kater-KI: das Feld verschwindet, die eigene Nachricht mit ihm
-    set({ lines: current().lines.slice(0, -1), waiting: false, unavailable: true });
-    return;
-  }
-  const reason =
-    body?.grund === 'grenze'
-      ? t('Für heute hast Du mir genug geschrieben. Morgen bin ich wieder für Dich da.')
-      : offline
-        ? t('Ich erreiche gerade kein Netz. Schreib mir wieder, wenn Du online bist.')
-        : t('Da ist bei uns etwas schiefgegangen, ich komme gerade nicht an Deine Aufgaben.');
-  set({ lines: [...lines, { von: 'kater', text: reason }], waiting: false });
+/** Verlauf eines Modus, Vorgabe der Helfer in „Meine Struktur“ */
+export function useKaterChat(modus: KaterModus = 'helfer'): State {
+  return chats[modus].use();
 }
+export const setKaterFocused = (focused: boolean, modus: KaterModus = 'helfer') => chats[modus].setFocused(focused);
+export const sendToKater = (text: string, modus: KaterModus = 'helfer') => chats[modus].send(text);

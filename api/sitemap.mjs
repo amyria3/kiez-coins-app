@@ -8,9 +8,10 @@ const SUPABASE_KEY = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? 'sb_pub
 const SITE = 'https://kiezcoins.de';
 const SLUG = /^[a-z0-9][a-z0-9-]{2,39}$/;
 
-// Feste Seiten aus scripts/build-download-site.mjs, nur die ohne „noindex“. Startseite, /betriebe, /finanzierung und
-// /kater tragen bis jetzt noindex; fällt es dort weg, gehören sie hier dazu.
-export const SEITEN = ['/de/crossposting', '/en/crossposting', '/de/faq', '/en/faq'];
+// Feste Seiten aus scripts/build-download-site.mjs, nur die ohne „noindex“. Die Startseite in allen Sprachen ist seit
+// 22.12.2026 auffindbar (Maria Arkadieff: „Erstmal nur Startseite und Weiterposten“); /betriebe, /finanzierung und
+// /kater tragen weiter noindex.
+export const SEITEN = ['/', '/en/', '/fr/', '/ar/', '/he/', '/ru/', '/uk/', '/de/crossposting', '/en/crossposting', '/de/faq', '/en/faq'];
 
 // Keine Digitalen Visitenkarten: Sie sind ausschließlich über ihren Link erreichbar (Maria, 09.12.2026,
 // Entscheidungszweig Z1, Migration 20261209000300_karte_nur_per_link).

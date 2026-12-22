@@ -4,6 +4,17 @@ import assert from 'node:assert/strict';
 import {
   berlinDayStart,
   changesRoutine,
+  gedaechtnis,
+  GEDAECHTNIS_POSTS,
+  GEDAECHTNIS_ZEICHEN,
+  gespraechSystem,
+  KANON,
+  postText,
+  musterAus,
+  MUSTER_MAX,
+  parseModus,
+  parseSagen,
+  SAGEN_TOOL,
   HISTORY_MAX,
   katerTools,
   MESSAGE_MAX,
@@ -81,4 +92,66 @@ test('Ergebnis der KI-Schnittstelle als Text', () => {
     isError: true,
   });
   assert.deepEqual(toolResult({ error: { code: -32602, message: 'Unknown tool: x' } }), { text: 'Unknown tool: x', isError: true });
+});
+
+test('Modus: nur „gespraech“ schaltet um, alles andere ist der Helfer', () => {
+  assert.equal(parseModus({ modus: 'gespraech' }), 'gespraech');
+  assert.equal(parseModus({ modus: 'helfer' }), 'helfer');
+  assert.equal(parseModus({ modus: 'admin' }), 'helfer');
+  assert.equal(parseModus(null), 'helfer');
+});
+
+test('Muster: beide Listen der Spruchdatei, Text allein oder mit Aktion, ohne Doppelte und Leere', () => {
+  assert.deepEqual(
+    musterAus({ _hinweis: 'x', hallo: ['Ahoi!', { text: 'Na?', aktion: 'brille' }], sprueche: [{ text: 'Ahoi!' }, { text: ' ' }, 3] }),
+    ['Ahoi!', 'Na?'],
+  );
+  assert.deepEqual(musterAus(null), []);
+  const viele = { sprueche: Array.from({ length: MUSTER_MAX + 5 }, (_, i) => `Spruch ${i}`) };
+  assert.equal(musterAus(viele).length, MUSTER_MAX);
+});
+
+test('Gespräch: Kanon zuerst, Muster dahinter; ohne Muster nur der Kanon', () => {
+  assert.equal(gespraechSystem([]), KANON);
+  const s = gespraechSystem(['Love to get stuff done.']);
+  assert.ok(s.startsWith(KANON));
+  assert.ok(s.endsWith('- Love to get stuff done.'));
+  assert.match(KANON, /Telefonseelsorge/);
+});
+
+test('sagen: Text mit gültiger Bewegung, unbekannte Bewegung fällt weg, ohne Text null', () => {
+  assert.deepEqual(parseSagen({ text: ' Ahoi! ', aktion: 'winken' }), { text: 'Ahoi!', aktion: 'winken' });
+  assert.deepEqual(parseSagen({ text: 'Hm.', aktion: 'tanzen' }), { text: 'Hm.' });
+  assert.equal(parseSagen({ aktion: 'fegen' }), null);
+  assert.equal(parseSagen(null), null);
+  assert.deepEqual(SAGEN_TOOL.input_schema.required, ['text', 'aktion']);
+});
+
+test('Kater-Gedächtnis: nur öffentliche Posts, Rätsel ohne Lösung, neueste zuerst mit Datum', () => {
+  const pub = { status: 'open', visibility: 'public', very_private: false, group_id: null };
+  assert.equal(postText({ ...pub, body: '  Ahoi\n Kiez ' }), 'Ahoi Kiez');
+  assert.equal(postText({ ...pub, status: 'draft', body: 'Entwurf' }), '');
+  assert.equal(postText({ ...pub, status: 'deleted', body: 'weg' }), '');
+  assert.equal(postText({ ...pub, visibility: 'private', body: 'privat' }), '');
+  assert.equal(postText({ ...pub, very_private: true, body: 'sehr privat' }), '');
+  assert.equal(postText({ ...pub, group_id: 'g', body: 'Gruppe' }), '');
+  assert.equal(postText({ ...pub, pages: ['Blatt 1', 'Blatt 2'] }), 'Blatt 1 / Blatt 2');
+  assert.equal(postText({ ...pub, body: 'Bild', riddle_question: 'Wer fegt?' }), 'Bild / Rätsel: Wer fegt?');
+  assert.equal(postText({ ...pub, title: 'Gleich', body: 'Gleich' }), 'Gleich');
+  assert.equal(postText({ ...pub, body: 'x'.repeat(5000) }).length, GEDAECHTNIS_ZEICHEN);
+
+  assert.equal(gedaechtnis([]), '');
+  assert.equal(gedaechtnis([{ ...pub, status: 'draft', body: 'Entwurf' }]), '');
+  const g = gedaechtnis([
+    { ...pub, body: 'Neu', created_at: '2026-12-22T17:50:01Z' },
+    { ...pub, status: 'deleted', body: 'Gelöscht' },
+    { ...pub, body: 'Alt', created_at: '2026-12-01T10:00:00Z' },
+  ]);
+  assert.match(g, /^Dein Gedächtnis/);
+  assert.ok(g.includes('Hm, lass') && g.includes('nicht wie ein Protokoll'));
+  assert.ok(g.includes('- 22. Dezember 2026: Neu'));
+  assert.ok(g.indexOf('Neu') < g.indexOf('Alt'));
+  assert.ok(!g.includes('Gelöscht'));
+  const viele = Array.from({ length: GEDAECHTNIS_POSTS + 5 }, (_, i) => ({ ...pub, body: `Post ${i}` }));
+  assert.equal(gedaechtnis(viele).split('\n').filter((l) => l.startsWith('- ')).length, GEDAECHTNIS_POSTS);
 });

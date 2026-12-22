@@ -14,6 +14,7 @@
 // Deploy ohne JWT-Prüfung, denn der erste Aufruf kommt ohne Token und braucht den 401 mit Verweis; die Function
 // prüft das Token selbst:
 //   npx supabase functions deploy ki --no-verify-jwt --project-ref aqxzxpxrshizlaqyjplw
+// Notaus: Zeile `ki` in public.notaus.
 // SUPABASE_URL und SUPABASE_ANON_KEY stellt Supabase selbst bereit. Keine weiteren Secrets.
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
 
@@ -26,6 +27,7 @@ import {
   EVENTS_MAX,
   germanDay,
   given,
+  handleBatch,
   handleRpc,
   isAppointment,
   isoWeekdayOf,
@@ -1128,6 +1130,9 @@ Deno.serve(async (req) => {
   const { data: auth } = await db.auth.getUser();
   const user = auth.user;
   if (!user || user.is_anonymous) return unauthorized();
+  // Notaus (22.12.2026, Migration 20261222000300): Häkchen bei `ki` sperrt die Schnittstelle sofort. Fehler: nicht gesperrt.
+  const { data: off } = await db.rpc('notaus_aus', { p_key: 'ki' });
+  if (off === true) return json({ error: 'notaus', message: 'Die KI-Schnittstelle von KiezCoins ist gerade abgeschaltet.' }, 503);
 
   let message: unknown;
   try {
@@ -1137,7 +1142,8 @@ Deno.serve(async (req) => {
   }
   const handlers = tools({ db, userId: user.id, authorization });
   if (Array.isArray(message)) {
-    const answers = (await Promise.all(message.map((m) => handleRpc(m, handlers)))).filter((a) => a !== null);
+    const answers = await handleBatch(message, handlers);
+    if (!Array.isArray(answers)) return json(answers, 400);
     return answers.length ? json(answers) : new Response(null, { status: 202, headers: cors });
   }
   const answer = await handleRpc(message, handlers);

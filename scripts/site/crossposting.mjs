@@ -13,14 +13,14 @@ export const stand = '2026-12-22';
 export const titel = ['Kostenlos auf allen Kanälen posten', 'Free cross-posting to all your channels'];
 
 export const beschreibung = [
-  'KiezCoins postet Deine Beiträge kostenlos zu BlueSky, Mastodon, Instagram, Facebook, LinkedIn und Telegram. Ohne Werbung, ohne Abo.',
-  'KiezCoins cross-posts your posts to Bluesky, Mastodon, Instagram, Facebook, LinkedIn and Telegram for free. No ads, no subscription.',
+  'KiezCoins postet Deine Beiträge kostenlos zu BlueSky, Mastodon, Instagram, Facebook, LinkedIn und Telegram. Ohne Werbung und ohne Tracking.',
+  'KiezCoins cross-posts your posts to Bluesky, Mastodon, Instagram, Facebook, LinkedIn and Telegram for free. No ads and no tracking.',
 ];
 
 // Erster Absatz: die Antwort selbst
 export const vorspann = [
-  'KiezCoins ist eine kostenlose App, die einen Beitrag mit einem Tippen zu <strong>BlueSky, Mastodon, Instagram, Facebook, LinkedIn und Telegram</strong> weiterpostet. Ohne Werbung und ohne Abo, auf dem iPhone und im Browser.',
-  'KiezCoins is a free app that cross-posts a post to <strong>Bluesky, Mastodon, Instagram, Facebook, LinkedIn and Telegram</strong> with one tap. No ads and no subscription, on iPhone and in the browser.',
+  'KiezCoins ist eine kostenlose App, die einen Beitrag mit einem Tippen zu <strong>BlueSky, Mastodon, Instagram, Facebook, LinkedIn und Telegram</strong> weiterpostet. Ohne Werbung und ohne Tracking, auf dem iPhone und im Browser.',
+  'KiezCoins is a free app that cross-posts a post to <strong>Bluesky, Mastodon, Instagram, Facebook, LinkedIn and Telegram</strong> with one tap. No ads and no tracking, on iPhone and in the browser.',
 ];
 
 export const abschnitte = [
@@ -57,8 +57,8 @@ export const abschnitte = [
     h: ['Mit KI-Chats', 'With AI chats'],
     punkte: [
       [
-        'KiezCoins hat eine <strong>MCP-Schnittstelle</strong>. Verbinde sie als Connector mit Claude, ChatGPT oder einem anderen KI-Chat. Dann schreibt der Chat Deinen Post und postet ihn auf Wunsch weiter.',
-        'KiezCoins has an <strong>MCP server</strong>. Add it as a connector in Claude, ChatGPT or another AI chat. The chat then writes your post and cross-posts it if you ask.',
+        'KiezCoins hat eine <strong>MCP-Schnittstelle</strong>. Verbinde sie als Connector mit Claude, ChatGPT oder einem anderen KI-Chat. Dann schreibt der Chat Deine Posts und Termine und postet sie auf Wunsch weiter.',
+        'KiezCoins has an <strong>MCP server</strong>. Add it as a connector in Claude, ChatGPT or another AI chat. The chat then writes your posts and events and cross-posts them if you ask.',
       ],
       ['Adresse: <code>https://aqxzxpxrshizlaqyjplw.supabase.co/functions/v1/ki</code>', 'Address: <code>https://aqxzxpxrshizlaqyjplw.supabase.co/functions/v1/ki</code>'],
     ],
@@ -67,15 +67,15 @@ export const abschnitte = [
     // src/data/crosspost.ts (X nur Interesse-Knopf, LinkedIn persönlich, tokenOnly), src/components/CrosspostSwitches.tsx
     h: ['Was noch fehlt', 'What is missing'],
     punkte: [
-      ['<strong>X</strong> geht noch nicht.', '<strong>X</strong> is not supported yet.'],
+      ['<strong>X</strong> geht nicht, weil X für die Nutzung seiner Schnittstelle Geld verlangt.', '<strong>X</strong> is not supported, because X charges for using its API.'],
       [
-        '<strong>Instagram und Facebook</strong> verbindest Du noch mit einem Zugangs-Token. Die App führt Dich Schritt für Schritt hin; die Anmeldung mit einem Klick kommt, sobald Meta die App geprüft hat.',
-        '<strong>Instagram and Facebook</strong> still connect with an access token. The app walks you through it step by step; one-click sign-in follows once Meta has reviewed the app.',
+        '<strong>Instagram und Facebook</strong> verbindest Du mit einem Zugangs-Token. Anleitungen in der App führen Dich Schritt für Schritt hin; die Anmeldung mit einem Klick kommt, sobald Meta die App geprüft hat.',
+        '<strong>Instagram and Facebook</strong> connect with an access token. Guides in the app walk you through it step by step; one-click sign-in follows once Meta has reviewed the app.',
       ],
       ['<strong>LinkedIn</strong> geht nur auf persönliche Profile, nicht auf Unternehmensseiten.', '<strong>LinkedIn</strong> works for personal profiles only, not for company pages.'],
       [
-        '<strong>Android:</strong> Die App im Play Store kommt noch. Bis dahin läuft alles im Browser.',
-        '<strong>Android:</strong> The Play Store app is still to come. Until then everything runs in the browser.',
+        '<strong>Android:</strong> Die App ist im Play Store noch nicht verfügbar. Bis dahin läuft alles im Browser. Du kannst uns <a href="/de/support-by-testing">hier helfen</a>.',
+        '<strong>Android:</strong> The app is not available on the Play Store yet. Until then everything runs in the browser. You can <a href="/en/support-by-testing">help us here</a>.',
       ],
     ],
   },
@@ -84,11 +84,11 @@ export const abschnitte = [
 // Fragen und Antworten, aufklappbar wie auf /faq
 export const fragen = [
   {
-    // src/data/crosspost.ts: „über die Edge Function `weiterposten` (kostenlos)“; scripts/site/faq.mjs „Was kostet KiezCoins?“
-    q: ['Ist Weiterposten wirklich kostenlos?', 'Is cross-posting really free?'],
+    // src/data/legal.ts (Datenschutz): keine Werbung, kein Tracking, keine Analyse-Werkzeuge. src/data/crosspost.ts: „über die Edge Function `weiterposten` (kostenlos)“; scripts/site/faq.mjs „Was kostet KiezCoins?“
+    q: ['Ist Weiterposten kostenlos?', 'Is cross-posting free?'],
     a: [
-      'Ja. Weiterposten kostet nichts, es gibt keine Werbung und kein Abo. Wie sich KiezCoins finanziert, steht in der <a href="/finanzierung">ganzen Rechnung</a>.',
-      'Yes. Cross-posting costs nothing, there are no ads and no subscription. How KiezCoins is funded is in the <a href="/en/finanzierung">full calculation</a>.',
+      'Ja. Weiterposten ist zurzeit komplett kostenlos, ohne Werbung und ohne Tracking. KiezCoins nutzt keine Analyse-Werkzeuge.',
+      'Yes. Cross-posting is currently completely free, with no ads and no tracking. KiezCoins uses no analytics tools.',
     ],
   },
   {
@@ -101,7 +101,7 @@ export const fragen = [
   },
   {
     // supabase/functions/weiterposten/index.ts: Schaufenster-Termine (exklusive Schaufenster nur Telegram)
-    q: ['Geht das auch für Läden, Cafés und Vereine?', 'Does it work for shops, cafés and clubs?'],
+    q: ['Geht das auch für Läden, Cafés & Vereine?', 'Does it work for shops, cafés & clubs?'],
     a: [
       'Ja. Mit einem <a href="/betriebe">Schaufenster</a> postest Du auch Termine weiter. Aus Schaufenstern, die nur für Eingeladene sind, geht es nur zu Telegram.',
       'Yes. With a <a href="/en/betriebe">showcase</a> you can cross-post events too. From invite-only showcases, posts only go to Telegram.',

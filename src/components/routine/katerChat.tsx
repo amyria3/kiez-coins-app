@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, TextInput, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { sendToKater, setKaterFocused, useKaterChat } from '../../data/katerKi';
+import { sendToKater, setKaterFocused, useKaterChat, type KaterModus } from '../../data/katerKi';
 import { t } from '../../data/texts';
 import { useFeature } from '../../data/unlock';
 import { appLook } from '../../theme/look';
@@ -22,16 +22,7 @@ const noop = () => {};
 export function KaterChat() {
   const on = useFeature('kater_ki');
   const { lines, waiting, unavailable } = useKaterChat();
-  const [draft, setDraft] = useState('');
-  const [focused, setFocused] = useState(false);
-  const focusColor = useFocusColor();
   if (!on || unavailable) return null;
-  const canSend = !!draft.trim() && !waiting;
-  const send = () => {
-    if (!canSend) return;
-    sendToKater(draft);
-    setDraft('');
-  };
   return (
     <View>
       {lines.map((line, i) =>
@@ -50,7 +41,37 @@ export function KaterChat() {
           <KaterCard>…</KaterCard>
         </View>
       ) : null}
-      <ComposerFrame variant="chat" focused={focused} style={styles.composer}>
+      <KaterComposer modus="helfer" style={styles.composer} />
+    </View>
+  );
+}
+
+/** Was mit der Nachricht passiert, je Modus (Hinweispflicht, KI-Verordnung Art. 50) */
+const HINT: Record<KaterModus, string> = {
+  helfer:
+    'Der Kater ist eine KI, Claude von Anthropic. Er bekommt Deine Nachrichten von heute und die Aufgaben und Termine, die er dafür braucht. Er legt sie an, verschiebt und hakt sie ab. Löschen und Absagen machst Du selbst an der Karte. Wir speichern Deine Nachrichten nicht. Anthropic löscht sie in der Regel nach 30 Tagen und trainiert nicht damit.',
+  gespraech:
+    'Der Kater ist eine KI, Claude von Anthropic. Er bekommt nur Deine Nachrichten von heute auf dieser Seite, sonst nichts von Dir. Wir speichern sie nicht. Anthropic löscht sie in der Regel nach 30 Tagen und trainiert nicht damit.',
+};
+
+/**
+ * Eingabezeile an den Kater wie im Chat, darunter die Frage „Was passiert mit meiner Nachricht?“, solange heute noch
+ * nichts geschrieben ist. Für den Helfer in „Meine Struktur“ und das Gespräch auf der Kater-Seite.
+ */
+export function KaterComposer({ modus, style }: { modus: KaterModus; style?: StyleProp<ViewStyle> }) {
+  const { lines, waiting } = useKaterChat(modus);
+  const [draft, setDraft] = useState('');
+  const [focused, setFocused] = useState(false);
+  const focusColor = useFocusColor();
+  const canSend = !!draft.trim() && !waiting;
+  const send = () => {
+    if (!canSend) return;
+    sendToKater(draft, modus);
+    setDraft('');
+  };
+  return (
+    <View style={style}>
+      <ComposerFrame variant="chat" focused={focused}>
         <TextInput
           style={composerInput}
           value={draft}
@@ -60,11 +81,11 @@ export function KaterChat() {
           selectionColor={focusColor}
           onFocus={() => {
             setFocused(true);
-            setKaterFocused(true);
+            setKaterFocused(true, modus);
           }}
           onBlur={() => {
             setFocused(false);
-            setKaterFocused(false);
+            setKaterFocused(false, modus);
           }}
           onSubmitEditing={send}
           submitBehavior="blurAndSubmit"
@@ -86,10 +107,7 @@ export function KaterChat() {
       </ComposerFrame>
       {!lines.length ? (
         <View style={styles.hint}>
-          <QuestionHint
-            question="Was passiert mit meiner Nachricht?"
-            answer="Der Kater ist eine KI, Claude von Anthropic. Er bekommt Deine Nachrichten von heute und die Aufgaben und Termine, die er dafür braucht. Er legt sie an, verschiebt und hakt sie ab. Löschen und Absagen machst Du selbst an der Karte. Wir speichern Deine Nachrichten nicht. Anthropic löscht sie in der Regel nach 30 Tagen und trainiert nicht damit."
-          />
+          <QuestionHint question="Was passiert mit meiner Nachricht?" answer={HINT[modus]} />
         </View>
       ) : null}
     </View>

@@ -2,8 +2,11 @@
 // Termine und Stapel. Helfer, kein Gesprächspartner fürs Befinden (Karte vom 22.12.: „Nur Helfer, kein Gespräch“,
 // das Gespräch kommt später). Eingabe über die Tastatur, Diktieren über die Tastatur des Handys.
 //
-// POST { verlauf: [{ von: 'ich' | 'kater', text }] }, letzte Nachricht von der Person
+// POST { verlauf: [{ von: 'ich' | 'kater', text }], modus?: 'helfer' | 'gespraech' }, letzte Nachricht von der Person
 //   → 200 { antwort, geaendert }   geaendert: Aufgaben oder Termine haben sich geändert, die App lädt neu
+//   Modus „gespraech“ (Kater-Seite, Maria 22.12.2026: „dass man mit ihm sprechen kann“): ohne Werkzeuge der
+//   Schnittstelle, als Figur aus dem Kater-Kanon (regeln.ts) → 200 { antwort, aktion }. Gleiche Tagesgrenze.
+//   Dazu sein Gedächtnis: die öffentlichen Posts des Kater-Kontos (KATER_KONTO), bei jeder Nachricht frisch gelesen.
 //   → 401 nicht angemeldet · 400 ohne eigene Nachricht · 403 Funktion für die Person aus
 //   → 429 { grund: 'grenze' } Tagesgrenze erreicht · 503 { grund: 'notaus' | 'nicht_eingerichtet' } · 502 Störung
 //
@@ -24,14 +27,28 @@ import {
   berlinDayStart,
   changesRoutine,
   DAY_LIMIT,
+  gedaechtnis,
+  GEDAECHTNIS_POSTS,
+  GEDAECHTNIS_SPALTEN,
+  gespraechSystem,
+  KATER_KONTO,
+  type KaterPost,
   katerTools,
   MODEL,
+  musterAus,
   nowLine,
   parseHistory,
+  parseModus,
+  parseSagen,
+  SAGEN_TOOL,
   SYSTEM,
   TOOL_ROUNDS_MAX,
   toolResult,
 } from './regeln.ts';
+// Marias Spruchdatei, gemeinsam mit App und Webseite: Muster für den Ton im Gespräch (beim Ausrollen mitgebündelt)
+import spruecheRaw from '../../../src/data/kater-sprueche.json' with { type: 'json' };
+
+const GESPRAECH = gespraechSystem(musterAus(spruecheRaw));
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY')!;
@@ -72,8 +89,10 @@ Deno.serve(async (req) => {
   const user = auth.user;
   if (!user || user.is_anonymous) return reply({ error: 'unauthorized' }, 401);
 
-  const history = parseHistory(await req.json().catch(() => null));
+  const body = await req.json().catch(() => null);
+  const history = parseHistory(body);
   if (!history) return reply({ error: 'ohne_nachricht' }, 400);
+  const modus = parseModus(body);
 
   // Notaus und Freischaltung, wie in der App; Störung beim Nachsehen: weiter, damit sie den Kater nicht sperrt
   const [{ data: off }, { data: features }] = await Promise.all([
@@ -102,6 +121,45 @@ Deno.serve(async (req) => {
     .gte('created_at', dayStart.toISOString());
   if ((count ?? 0) >= DAY_LIMIT) return reply({ grund: 'grenze', grenze: DAY_LIMIT }, 429);
   await admin.from('kater_nachrichten').insert({ user_id: user.id });
+
+  if (modus === 'gespraech') {
+    // Gespräch auf der Kater-Seite: keine Werkzeuge der Schnittstelle, nur `sagen` mit Text und Bewegung
+    try {
+      // Kater-Gedächtnis: seine eigenen Posts, frisch bei jeder Nachricht. Störung beim Lesen: ohne Gedächtnis weiter
+      const { data: posts, error: postsError } = await admin
+        .from('challenges')
+        .select(GEDAECHTNIS_SPALTEN)
+        .eq('author_id', KATER_KONTO)
+        .order('created_at', { ascending: false })
+        .limit(GEDAECHTNIS_POSTS * 2);
+      if (postsError) console.error('kater gedaechtnis', postsError.message);
+      const erinnert = gedaechtnis((posts ?? []) as KaterPost[]);
+      const response = await anthropic.messages.create({
+        model: MODEL,
+        max_tokens: 1000,
+        output_config: { effort: 'low' },
+        system: [
+          { type: 'text', text: GESPRAECH, cache_control: { type: 'ephemeral' } },
+          // Ändert sich nur, wenn der Kater postet: eigener Zwischenspeicher-Punkt
+          ...(erinnert ? [{ type: 'text' as const, text: erinnert, cache_control: { type: 'ephemeral' as const } }] : []),
+          { type: 'text', text: nowLine(now) },
+        ],
+        tools: [SAGEN_TOOL],
+        tool_choice: { type: 'tool', name: SAGEN_TOOL.name },
+        messages: history.map((t) => ({ role: t.role, content: t.content })),
+      });
+      if (response.stop_reason === 'refusal') {
+        return reply({ antwort: 'Darüber rede ich nicht. Erzähl mir lieber, was im Kiez so los ist.', aktion: 'brille' });
+      }
+      const call = response.content.find((b): b is Anthropic.ToolUseBlock => b.type === 'tool_use');
+      const said = parseSagen(call?.input);
+      if (!said) throw new Error('ohne_antwort');
+      return reply({ antwort: said.text, aktion: said.aktion });
+    } catch (e) {
+      console.error('kater gespraech', (e as Error).message);
+      return reply({ error: 'stoerung' }, 502);
+    }
+  }
 
   try {
     const list = (await callKi(authorization, 'tools/list', {})) as { result?: { tools?: unknown } };
