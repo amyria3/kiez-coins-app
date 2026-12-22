@@ -18,7 +18,7 @@ import { appLook } from '../../theme/look';
 import { Icon, type IconName } from '../icons/Icon';
 import { ClampText, FullCard } from '../ClampText';
 import { ReminderExtrasRow } from '../ReminderExtras';
-import { KaterCircle } from '../Content';
+import { KaterCircle, LinkedText } from '../Content';
 import { ManageButton, resolveActions } from '../ActionMenu';
 import { appointmentMenu, calendarEventMenu, taskMenu } from '../../data/actions';
 import { Text } from '../T';
@@ -639,6 +639,8 @@ function TaskDetail({ r }: { r: Reminder }) {
         </View>
         <Text style={styles.detailKaterText}>{katerLine(r)}</Text>
       </View>
+      {/* Notiz auch bei Aufgaben, nicht nur bei Terminen (Maria, 2026-12-22: Umstieg vom Google Kalender) */}
+      {r.description ? <LinkedText own value={r.description} style={styles.detailText} /> : null}
       {days.length ? (
         <View style={styles.detailWeek}>
           <View style={styles.week} accessible accessibilityLabel={parts.join(', ')}>
@@ -687,7 +689,8 @@ function EventDetail({ r, onEdit }: { r: Reminder; onEdit: () => void }) {
   const has = !!(r.description || r.place || r.phone || r.link);
   return (
     <View style={styles.detail}>
-      {r.description ? <Text noTranslate style={styles.detailText}>{r.description}</Text> : null}
+      {/* Links in der Notiz antippbar (Maria, 2026-12-22: Notizen aus dem Google Kalender mit Teams- und Meet-Links) */}
+      {r.description ? <LinkedText own value={r.description} style={styles.detailText} /> : null}
       <View style={styles.actions}>
         <HandButton label={has ? 'Details bearbeiten' : 'Details hinzufügen'} icon={has ? undefined : 'plus'} onPress={onEdit} />
       </View>
