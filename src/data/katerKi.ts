@@ -124,3 +124,10 @@ export function useKaterChat(modus: KaterModus = 'helfer'): State {
 }
 export const setKaterFocused = (focused: boolean, modus: KaterModus = 'helfer') => chats[modus].setFocused(focused);
 export const sendToKater = (text: string, modus: KaterModus = 'helfer') => chats[modus].send(text);
+
+/**
+ * „Erzähl mir was“ auf /cat (Maria Arkadieff, 2026-12-23): fragt das Gesprächsmodell nach einer spannenden oder
+ * drolligen Tatsache aus Anthropologie oder Kulturgeschichte. Die Marke erkennt die Regel ERZAEHL in der Function.
+ */
+export const TELL_MARK = '[Erzähl mir was]';
+export const TELL_MESSAGE = `${TELL_MARK} Erzähl mir etwas Spannendes oder Drolliges aus Anthropologie oder Kulturgeschichte.`;

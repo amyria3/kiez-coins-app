@@ -60,7 +60,7 @@ const FACE_HINT =
   'Tippst Du auf die Kamera, erkennt Dein Gerät Deinen Gesichtsausdruck. Der Kater bekommt nur diesen Ausdruck in ein paar Wörtern, etwa „ein Lächeln“, kein Bild, und rät daraus, wie Du wirkst. Das Gespräch verschwindet 12 Stunden nach Deiner letzten Nachricht.';
 
 /**
- * Eingabezeile an den Kater wie im Chat, darunter die Frage „Was passiert mit meiner Nachricht?“, solange heute noch
+ * Eingabezeile an den Kater wie im Chat, darunter die Frage „Wie funktioniert das?“, solange heute noch
  * nichts geschrieben ist. Für den Helfer in „Meine Struktur“ und das Gespräch auf der Kater-Seite.
  */
 export function KaterComposer({
@@ -93,7 +93,7 @@ export function KaterComposer({
           style={composerInput}
           value={draft}
           onChangeText={setDraft}
-          placeholder={t('Schreib dem KI-Kater')}
+          placeholder={t('Mit Cat The Käptn schreiben')}
           placeholderTextColor={color.text.placeholder}
           selectionColor={focusColor}
           onFocus={() => {
@@ -133,7 +133,7 @@ export function KaterComposer({
       </ComposerFrame>
       {!lines.length ? (
         <View style={styles.hint}>
-          <QuestionHint question="Was passiert mit meiner Nachricht?" answer={onCamera ? `${t(HINT[modus])} ${t(FACE_HINT)}` : HINT[modus]} />
+          <QuestionHint question="Wie funktioniert das?" answer={onCamera ? `${t(HINT[modus])} ${t(FACE_HINT)}` : HINT[modus]} />
         </View>
       ) : null}
     </View>

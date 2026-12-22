@@ -1775,7 +1775,6 @@
   "Schon dabei": "أنا معكم بالفعل",
   "Schon zu jeder Gruppe": "بالنسبة لكل مجموعة",
   "Schreib Deine Lösung in das Feld.": "اكتب إجابتك في الحقل.",
-  "Schreib dem KI-Kater": "اكتب إلى القط الذكي",
   "Schreib eine Frage oder füge eine Belohnung hinzu, dann lässt sich der Entwurf speichern.": "اكتب سؤالًا أو أضف مكافأة، ثم يمكن حفظ المسودة.",
   "Schreib etwas auf das Blatt, dann lässt sich der Entwurf speichern.": "اكتب شيئًا ما على الورقة، ثم يمكنك حفظ المسودة.",
   "Schreib etwas auf das Blatt.": "اكتب شيئًا ما على الورقة.",
@@ -2090,7 +2089,6 @@
   "Was passiert mit den ausgefallenen Tagen?": "ماذا يحدث بالنسبة للأيام التي لم يتم العمل فيها؟",
   "Was passiert mit meinem Gesicht?": "ماذا يحدث لوجهي؟",
   "Was passiert mit meinen Angaben?": "ماذا يحدث لبياناتي؟",
-  "Was passiert mit meiner Nachricht?": "ماذا يحدث لرسالتي؟",
   "Was passiert mit meiner alten Adresse?": "ماذا سيحدث لعنواني القديم؟",
   "Was passiert mit offenen Coins?": "ماذا يحدث للعملات غير المستبدلة؟",
   "Was passiert nach dem Einladen?": "ماذا يحدث بعد التحميل؟",
@@ -2553,5 +2551,8 @@
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "يختفي «{want}» من القائمة. ويظل في التقويم مُعلَّمًا على أنه تم إنجازه.",
   "• Liste": "• قائمة",
   "Im Gespräch auf „Auf eine Frotzerei“ wertet eine KI auf Deinem Gerät Deinen Gesichtsausdruck aus und schickt nur den erkannten Ausdruck ohne Namen und Konto an Anthropic. Der Kater rät daraus, wie Du wirkst. Kein Bild verlässt Dein Gerät. Mit dem Einschalten willigst Du ein.": "في المحادثة على «Auf eine Frotzerei» يحلّل ذكاء اصطناعي على جهازك تعبير وجهك ويرسل التعبير المكتشف فقط إلى Anthropic، دون اسمك أو حسابك. ومنه يخمّن القط كيف تبدو. لا تغادر أي صورة جهازك. بتشغيل هذا الخيار توافق.",
-  "Schön, dass Du mitgekommen bist. Miau!": "جميل أنك جئت معي. مياو!"
+  "Schön, dass Du mitgekommen bist. Miau!": "جميل أنك جئت معي. مياو!",
+  "Mit Cat The Käptn schreiben": "اكتب إلى Cat The Käptn",
+  "Wie funktioniert das?": "كيف يعمل هذا؟",
+  "Erzähl mir was": "احكِ لي شيئًا"
 }

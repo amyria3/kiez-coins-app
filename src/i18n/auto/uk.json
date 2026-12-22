@@ -1775,7 +1775,6 @@
   "Schon dabei": "Вже в процесі",
   "Schon zu jeder Gruppe": "Вже до кожної групи",
   "Schreib Deine Lösung in das Feld.": "Напиши свою відповідь у поле.",
-  "Schreib dem KI-Kater": "Напиши ШІ-котові",
   "Schreib eine Frage oder füge eine Belohnung hinzu, dann lässt sich der Entwurf speichern.": "Напиши запитання або додай винагороду, тоді чернетку можна зберегти.",
   "Schreib etwas auf das Blatt, dann lässt sich der Entwurf speichern.": "Напишіть щось на аркуші, тоді можна буде зберегти чернетку.",
   "Schreib etwas auf das Blatt.": "Напиши щось на аркуші.",
@@ -2092,7 +2091,6 @@
   "Was passiert mit den ausgefallenen Tagen?": "Що відбувається з пропущеними днями?",
   "Was passiert mit meinem Gesicht?": "Що відбувається з моїм обличчям?",
   "Was passiert mit meinen Angaben?": "Що відбувається з моїми даними?",
-  "Was passiert mit meiner Nachricht?": "Що станеться з моїм повідомленням?",
   "Was passiert mit meiner alten Adresse?": "Що станеться з моєю старою адресою?",
   "Was passiert mit offenen Coins?": "Що станеться з незакритими монетами?",
   "Was passiert nach dem Einladen?": "Що відбувається після завантаження?",
@@ -2555,5 +2553,8 @@
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "«{want}» зникає зі списку. У календарі він залишається позначеним як виконаний.",
   "• Liste": "• Список",
   "Im Gespräch auf „Auf eine Frotzerei“ wertet eine KI auf Deinem Gerät Deinen Gesichtsausdruck aus und schickt nur den erkannten Ausdruck ohne Namen und Konto an Anthropic. Der Kater rät daraus, wie Du wirkst. Kein Bild verlässt Dein Gerät. Mit dem Einschalten willigst Du ein.": "У розмові «Auf eine Frotzerei» ШІ на твоєму пристрої аналізує вираз твого обличчя й надсилає до Anthropic лише розпізнаний вираз, без імені та акаунта. Кіт за ним вгадує, яке враження ти справляєш. Жодне зображення не залишає твій пристрій. Увімкнувши це, ти даєш згоду.",
-  "Schön, dass Du mitgekommen bist. Miau!": "Добре, що ти прийшов зі мною. Няв!"
+  "Schön, dass Du mitgekommen bist. Miau!": "Добре, що ти прийшов зі мною. Няв!",
+  "Mit Cat The Käptn schreiben": "Написати Cat The Käptn",
+  "Wie funktioniert das?": "Як це працює?",
+  "Erzähl mir was": "Розкажи щось"
 }

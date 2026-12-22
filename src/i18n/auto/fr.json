@@ -1775,7 +1775,6 @@
   "Schon dabei": "Je suis déjà partant",
   "Schon zu jeder Gruppe": "Pour chaque groupe",
   "Schreib Deine Lösung in das Feld.": "Écris ta réponse dans le champ.",
-  "Schreib dem KI-Kater": "Écris au chat IA",
   "Schreib eine Frage oder füge eine Belohnung hinzu, dann lässt sich der Entwurf speichern.": "Écris une question ou ajoute une récompense, ensuite le brouillon peut être enregistré.",
   "Schreib etwas auf das Blatt, dann lässt sich der Entwurf speichern.": "Écris quelque chose sur la feuille, ça te permettra d'enregistrer ton brouillon.",
   "Schreib etwas auf das Blatt.": "Écris quelque chose sur la feuille.",
@@ -2091,7 +2090,6 @@
   "Was passiert mit den ausgefallenen Tagen?": "Qu'est-ce qui se passe avec les jours manqués ?",
   "Was passiert mit meinem Gesicht?": "Que devient mon visage ?",
   "Was passiert mit meinen Angaben?": "Qu'est-ce qui arrive à mes données ?",
-  "Was passiert mit meiner Nachricht?": "Que devient mon message ?",
   "Was passiert mit meiner alten Adresse?": "Qu'est-ce qui va se passer avec mon ancienne adresse ?",
   "Was passiert mit offenen Coins?": "Qu'est-ce qui arrive aux Coins non utilisés ?",
   "Was passiert nach dem Einladen?": "Que se passe-t-il après le chargement ?",
@@ -2554,5 +2552,8 @@
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "« {want} » disparaît de la liste. Dans le calendrier, il reste marqué comme terminé.",
   "• Liste": "• Liste",
   "Im Gespräch auf „Auf eine Frotzerei“ wertet eine KI auf Deinem Gerät Deinen Gesichtsausdruck aus und schickt nur den erkannten Ausdruck ohne Namen und Konto an Anthropic. Der Kater rät daraus, wie Du wirkst. Kein Bild verlässt Dein Gerät. Mit dem Einschalten willigst Du ein.": "Dans la conversation « Auf eine Frotzerei », une IA sur ton appareil analyse ton expression et n’envoie que l’expression détectée à Anthropic, sans ton nom ni ton compte. Le chat devine ainsi l’air que tu as. Aucune image ne quitte ton appareil. En activant cette option, tu donnes ton consentement.",
-  "Schön, dass Du mitgekommen bist. Miau!": "Content que tu sois venu. Miaou !"
+  "Schön, dass Du mitgekommen bist. Miau!": "Content que tu sois venu. Miaou !",
+  "Mit Cat The Käptn schreiben": "Écrire à Cat The Käptn",
+  "Wie funktioniert das?": "Comment ça marche ?",
+  "Erzähl mir was": "Raconte-moi un truc"
 }

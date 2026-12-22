@@ -1774,7 +1774,6 @@
   "Schon dabei": "כבר שם",
   "Schon zu jeder Gruppe": "כבר לכל קבוצה",
   "Schreib Deine Lösung in das Feld.": "כתבו את הפתרון שלכם בשדה.",
-  "Schreib dem KI-Kater": "כתוב לחתול ה-AI",
   "Schreib eine Frage oder füge eine Belohnung hinzu, dann lässt sich der Entwurf speichern.": "כתוב שאלה או הוסף פרס, ואז אפשר לשמור את הטיוטה.",
   "Schreib etwas auf das Blatt, dann lässt sich der Entwurf speichern.": "כתוב משהו על הדף, ואז ניתן לשמור את הטיוטה.",
   "Schreib etwas auf das Blatt.": "כתוב משהו על הדף.",
@@ -2090,7 +2089,6 @@
   "Was passiert mit den ausgefallenen Tagen?": "מה קורה עם הימים שלא נוצלו?",
   "Was passiert mit meinem Gesicht?": "מה קורה עם הפנים שלי?",
   "Was passiert mit meinen Angaben?": "מה קורה עם הפרטים שלי?",
-  "Was passiert mit meiner Nachricht?": "מה קורה עם ההודעה שלי?",
   "Was passiert mit meiner alten Adresse?": "מה יקרה לכתובת הישנה שלי?",
   "Was passiert mit offenen Coins?": "מה קורה עם מטבעות פתוחים?",
   "Was passiert nach dem Einladen?": "מה קורה לאחר ההעמסה?",
@@ -2553,5 +2551,8 @@
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "\"{want}\" נעלם מהרשימה. בלוח השנה הוא נשאר מסומן כ\"הושלם\".",
   "• Liste": "• רשימה",
   "Im Gespräch auf „Auf eine Frotzerei“ wertet eine KI auf Deinem Gerät Deinen Gesichtsausdruck aus und schickt nur den erkannten Ausdruck ohne Namen und Konto an Anthropic. Der Kater rät daraus, wie Du wirkst. Kein Bild verlässt Dein Gerät. Mit dem Einschalten willigst Du ein.": "בשיחה ב„Auf eine Frotzerei“ בינה מלאכותית במכשיר שלך מנתחת את הבעת הפנים שלך ושולחת ל-Anthropic רק את ההבעה שזוהתה, בלי שם ובלי חשבון. מזה החתול מנחש איך אתה נראה. אף תמונה לא יוצאת מהמכשיר שלך. בהפעלה אתה נותן הסכמה.",
-  "Schön, dass Du mitgekommen bist. Miau!": "כיף שבאת איתי. מיאו!"
+  "Schön, dass Du mitgekommen bist. Miau!": "כיף שבאת איתי. מיאו!",
+  "Mit Cat The Käptn schreiben": "לכתוב ל-Cat The Käptn",
+  "Wie funktioniert das?": "איך זה עובד?",
+  "Erzähl mir was": "ספר לי משהו"
 }

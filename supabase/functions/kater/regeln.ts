@@ -332,9 +332,22 @@ export const GESICHT = [
   '  richtig, freust Du Dich trocken. Du kommst später nicht ungefragt auf den Ausdruck zurück.',
 ].join('\n');
 
+// „Erzähl mir was“ (Maria Arkadieff, 2026-12-23): Knopf auf /cat, die App schickt dann eine Nachricht mit dieser Marke
+export const ERZAEHL = [
+  'Erzähl mir was:',
+  '- Eine Nachricht, die mit „[Erzähl mir was]“ beginnt, schickt die App, wenn die Person auf „Erzähl mir was“ tippt.',
+  '- Dann erzählst Du eine spannende oder drollige Tatsache aus Anthropologie oder Kulturgeschichte: wie Menschen',
+  '  zusammenleben, sich organisieren, feiern, tauschen, wohnen, und gern auch, wie Menschen und Tiere, vor allem',
+  '  Katzen, miteinander leben. Zwei bis vier Sätze, mit einer trockenen Pointe oder Deinem Blick darauf.',
+  '- Nur, was unter Forschenden als gesichert gilt; die Grundlage nennst Du knapp („unter Forschenden gilt …“).',
+  '  Keine erfundenen Zahlen, Namen oder Zitate. Im Zweifel ein bekannteres Beispiel nehmen.',
+  '- Jedes Mal ein anderes Thema, eine andere Zeit, eine andere Weltgegend. Nichts wiederholen, was Du in diesem',
+  '  Gespräch schon erzählt hast.',
+].join('\n');
+
 export function gespraechSystem(muster: string[]): string {
-  if (!muster.length) return `${KANON}\n\n${GESICHT}`;
-  return `${KANON}\n\n${GESICHT}\n\nSo klingst Du, Sprüche von Dir (Muster für den Ton, nicht wörtlich wiederholen):\n${muster.map((m) => `- ${m}`).join('\n')}`;
+  if (!muster.length) return `${KANON}\n\n${GESICHT}\n\n${ERZAEHL}`;
+  return `${KANON}\n\n${GESICHT}\n\n${ERZAEHL}\n\nSo klingst Du, Sprüche von Dir (Muster für den Ton, nicht wörtlich wiederholen):\n${muster.map((m) => `- ${m}`).join('\n')}`;
 }
 
 // Kater-Gedächtnis (Maria 22.12.2026, „Ja“ zum Vorschlag im Projektchat): Der Kater kennt die Posts aus seinem

@@ -13,7 +13,7 @@ import { KaterComposer } from '../components/routine/katerChat';
 import { faceErrorLine, useFaceLook, type FaceResult } from '../components/routine/katerLook';
 import { faceMessage } from '../data/faceExpression';
 import { useFaceLookAvailable } from '../data/faceLook';
-import { sendToKater, useKaterChat } from '../data/katerKi';
+import { sendToKater, TELL_MESSAGE, useKaterChat } from '../data/katerKi';
 import { useFeature } from '../data/unlock';
 import { useAppDimensions, usePageGutter } from '../theme/layout';
 import { themed, color, space, groundStyle } from '../theme/tokens';
@@ -24,6 +24,7 @@ import { useLook } from '../theme/look';
 const TALK_ROOM = 560;
 const STAGE_RATIO = 1696 / 1300;
 const STAGE_MIN = 160;
+const noop = () => {};
 const PSST = { text: 'Psst. Sage mal Hallo.', aktion: 'brille' as const };
 /** Wer über „Lust auf einen Plausch?“ aus dem „Moin! Wie geht’s?“ kommt, hat schon Hallo gesagt (Maria Arkadieff, 2026-12-22) */
 const AFTER_MOIN = { text: 'Schön, dass Du mitgekommen bist. Miau!', aktion: 'winken' as const };
@@ -31,8 +32,9 @@ const AFTER_MOIN = { text: 'Schön, dass Du mitgekommen bist. Miau!', aktion: 'w
 /**
  * Route `cat`: dem Kater Hallo sagen. Er fegt, winkt, schiebt die Brille runter und klopft Sprüche.
  * Darunter spricht man mit ihm (Maria Arkadieff, 2026-12-22: „Ich will eigentlich, dass man mit ihm sprechen kann“):
- * Seine Antwort steht in der Sprechblase, dazu macht er die Bewegung, die die KI gewählt hat. „Hallo sagen“ und
- * „Noch ein Spruch“ holen weiter Sprüche aus Marias Spruchdatei, ohne KI. Die Blase zeigt, was zuletzt kam.
+ * Seine Antwort steht in der Sprechblase, dazu macht er die Bewegung, die die KI gewählt hat. „Hallo sagen“ holt
+ * weiter Sprüche aus Marias Spruchdatei, ohne KI. „Erzähl mir was“ fragt im Gespräch die KI nach einer Tatsache aus
+ * Anthropologie oder Kulturgeschichte; ohne Gespräch steht dort „Noch ein Spruch“ aus der Datei. Die Blase zeigt, was zuletzt kam.
  */
 export default function Kater() {
   useLook();
@@ -54,6 +56,7 @@ export default function Kater() {
     else setFaceError(faceErrorLine(r.error));
   }, []);
   const face = useFaceLook(onFace);
+  const tell = useCallback(() => sendToKater(TELL_MESSAGE, 'gespraech'), []);
   // Wer mit ihm spricht oder sich anschauen lässt, wird nicht von selbst unterbrochen: kein Spruch nach 12 Sekunden Ruhe
   const kater = useKater(null, talkChat.lines.length || talkChat.focused || face.looking ? 0 : 12000);
   // Was zuletzt kam, steht in der Blase: Spruch aus der Datei oder Antwort im Gespräch
@@ -102,7 +105,12 @@ export default function Kater() {
         />
         <StageColumn gap={space[8]}>
           <Button label="Hallo sagen" icon="hallo" onPress={kater.hallo} />
-          <Button label="Noch ein Spruch" variant="secondary" onPress={kater.noch} />
+          {/* Im Gespräch erzählt die KI (Maria Arkadieff, 2026-12-23), sonst kommt ein Spruch aus der Datei */}
+          {talking ? (
+            <Button label="Erzähl mir was" variant="secondary" onPress={chat.waiting || face.looking ? noop : tell} />
+          ) : (
+            <Button label="Noch ein Spruch" variant="secondary" onPress={kater.noch} />
+          )}
         </StageColumn>
         {talking ? (
           // Nur die Eingabezeile, die eigene Nachricht steht nicht darüber (Maria, 2026-12-22: „Das muss nicht sein“)

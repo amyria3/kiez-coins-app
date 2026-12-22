@@ -1785,7 +1785,6 @@
   "Schon dabei": "Уже в деле",
   "Schon zu jeder Gruppe": "Уже в каждой группе",
   "Schreib Deine Lösung in das Feld.": "Напиши свой ответ в поле.",
-  "Schreib dem KI-Kater": "Напиши ИИ-коту",
   "Schreib eine Frage oder füge eine Belohnung hinzu, dann lässt sich der Entwurf speichern.": "Напиши вопрос или добавь награду, тогда черновик можно сохранить.",
   "Schreib etwas auf das Blatt, dann lässt sich der Entwurf speichern.": "Напиши что-нибудь на листе — тогда черновик можно будет сохранить.",
   "Schreib etwas auf das Blatt.": "Напиши что-нибудь на листе.",
@@ -2102,7 +2101,6 @@
   "Was passiert mit den ausgefallenen Tagen?": "А что будет с пропущенными днями?",
   "Was passiert mit meinem Gesicht?": "Что происходит с моим лицом?",
   "Was passiert mit meinen Angaben?": "Что будет с моими данными?",
-  "Was passiert mit meiner Nachricht?": "Что будет с моим сообщением?",
   "Was passiert mit meiner alten Adresse?": "Что будет с моим старым адресом?",
   "Was passiert mit offenen Coins?": "Что будет с нереализованными монетами?",
   "Was passiert nach dem Einladen?": "Что будет после загрузки?",
@@ -2569,5 +2567,8 @@
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "«{want}» исчезает из списка. В календаре он остаётся отмеченным как выполненное.",
   "• Liste": "• Список",
   "Im Gespräch auf „Auf eine Frotzerei“ wertet eine KI auf Deinem Gerät Deinen Gesichtsausdruck aus und schickt nur den erkannten Ausdruck ohne Namen und Konto an Anthropic. Der Kater rät daraus, wie Du wirkst. Kein Bild verlässt Dein Gerät. Mit dem Einschalten willigst Du ein.": "В разговоре «Auf eine Frotzerei» ИИ на твоём устройстве анализирует выражение твоего лица и отправляет в Anthropic только распознанное выражение, без имени и аккаунта. Кот по нему угадывает, какое впечатление ты производишь. Ни одно изображение не покидает твоё устройство. Включая это, ты даёшь согласие.",
-  "Schön, dass Du mitgekommen bist. Miau!": "Здорово, что ты пошёл со мной. Мяу!"
+  "Schön, dass Du mitgekommen bist. Miau!": "Здорово, что ты пошёл со мной. Мяу!",
+  "Mit Cat The Käptn schreiben": "Написать Cat The Käptn",
+  "Wie funktioniert das?": "Как это работает?",
+  "Erzähl mir was": "Расскажи что-нибудь"
 }

@@ -1349,7 +1349,6 @@
   "Schnellzugriff in der Leiste unten": "Quick access in the bottom bar",
   "Schon zu jeder Gruppe": "For each group",
   "Schreib Deine Lösung in das Feld.": "Write your answer in the field.",
-  "Schreib dem KI-Kater": "Write to the AI cat",
   "Schreib eine Frage oder füge eine Belohnung hinzu, dann lässt sich der Entwurf speichern.": "Write a question or add a reward, then the draft can be saved.",
   "Schreib, was Du vorhast.": "Write down what you’re planning to do.",
   "Schreibst Du dem Kater in „Meine Struktur“, antwortet ein Sprachmodell: Claude von Anthropic. Dafür senden wir Deine Nachrichten von heute an Anthropic und, wenn der Kater sie braucht, Deine Aufgaben, Termine und Stapel. Mit Deinem Auftrag legt er Aufgaben und Termine an, ändert, verschiebt und hakt sie ab.": "When you write to the cat in “My structure”, a language model replies: Claude by Anthropic. For this we send your messages from today to Anthropic and, if the cat needs them, your tasks, appointments and stacks. At your request he creates, changes, moves and checks off tasks and appointments.",
@@ -1582,7 +1581,6 @@
   "Was passiert mit den ausgefallenen Tagen?": "What happens to the days missed?",
   "Was passiert mit meinem Gesicht?": "What happens to my face?",
   "Was passiert mit meinen Angaben?": "What happens to my details?",
-  "Was passiert mit meiner Nachricht?": "What happens to my message?",
   "Was passiert nach dem Einladen?": "What happens after loading?",
   "Was sind eigene Sticker?": "What are your own stickers?",
   "Was soll man erraten?": "What should people guess?",
@@ -1938,5 +1936,8 @@
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "\"{want}\" disappears from the list. It remains marked as completed in the calendar.",
   "• Liste": "• List",
   "Im Gespräch auf „Auf eine Frotzerei“ wertet eine KI auf Deinem Gerät Deinen Gesichtsausdruck aus und schickt nur den erkannten Ausdruck ohne Namen und Konto an Anthropic. Der Kater rät daraus, wie Du wirkst. Kein Bild verlässt Dein Gerät. Mit dem Einschalten willigst Du ein.": "In a chat on “Auf eine Frotzerei”, an AI on your device reads your facial expression and sends only the detected expression to Anthropic, without your name or account. The cat guesses from it how you come across. No image leaves your device. By switching this on, you consent.",
-  "Schön, dass Du mitgekommen bist. Miau!": "Nice of you to come along. Meow!"
+  "Schön, dass Du mitgekommen bist. Miau!": "Nice of you to come along. Meow!",
+  "Mit Cat The Käptn schreiben": "Write to Cat The Käptn",
+  "Wie funktioniert das?": "How does this work?",
+  "Erzähl mir was": "Tell me something"
 }

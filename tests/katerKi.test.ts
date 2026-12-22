@@ -8,6 +8,7 @@ import {
   GEDAECHTNIS_POSTS,
   GEDAECHTNIS_ZEICHEN,
   gespraechSystem,
+  ERZAEHL,
   KANON,
   postText,
   musterAus,
@@ -115,7 +116,8 @@ test('Muster: beide Listen der Spruchdatei, Text allein oder mit Aktion, ohne Do
 });
 
 test('Gespräch: Kanon zuerst, dann „Gesicht zeigen“, Muster dahinter', () => {
-  assert.equal(gespraechSystem([]), `${KANON}\n\n${GESICHT}`);
+  assert.equal(gespraechSystem([]), `${KANON}\n\n${GESICHT}\n\n${ERZAEHL}`);
+  assert.match(ERZAEHL, /\[Erzähl mir was\]/);
   assert.match(GESICHT, /\[Kamera\]/);
   assert.match(GESICHT, /Liege ich richtig oder falsch\?/);
   const s = gespraechSystem(['Love to get stuff done.']);
