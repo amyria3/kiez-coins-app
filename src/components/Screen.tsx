@@ -634,6 +634,16 @@ const HERO_DESKTOP_EDGE = space[24] + space[4];
 const HERO_DESKTOP_GAP = space[48];
 /** Seitenverhältnis der Fotokarte, wie die Posts im Feed (4:5) */
 const HERO_DESKTOP_RATIO = 4 / 5;
+/** Um so viel größer (Fläche) muss das Foto über dem Text werden, damit es dorthin rückt */
+const HERO_DESKTOP_STACK_GAIN = 1.3;
+/** Untereinander: Text höchstens so breit, damit die Zeilen lesbar bleiben */
+const HERO_DESKTOP_STACK_TEXT = 520;
+/** Untereinander: Anteil der Fensterhöhe für das Foto */
+const HERO_DESKTOP_STACK_SHARE = 0.72;
+/** Blätterknöpfe unter dem Foto */
+const GALLERY_ARROW = size.touchTarget;
+/** Breite der Vorschaubilder unter dem Foto */
+const GALLERY_THUMB = 48;
 
 /** Abzug um die Fotokarte, wenn der Look ihn hat */
 function Frame({ on, children }: { on: boolean; children: ReactNode }) {
@@ -683,18 +693,31 @@ function HeroDesktop({
   useEffect(() => {
     Animated.timing(fade, { toValue: 1, duration: 180, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
   }, [fade]);
-  // Karte so groß, wie sie ins Fenster passt: Höhe aus dem Fenster, nicht aus der Fläche. Die Fläche wuchs mit der
-  // Karte, das Foto lief oben und unten aus dem Fenster (Daria, 2026-11-28).
   const { height: windowHeight } = useAppDimensions();
   // Weißer Rahmen wie im Feed, ohne Antwort aufs Zeigen (Daria, 2026-12-01). Abzug samt Rand nimmt den Platz der Karte ein.
   const framed = paperFrameOn();
   const edge = framed ? 2 * PAPER_FRAME : 0;
-  const cardHeight = Math.max(
-    0,
-    Math.min(windowHeight - 2 * HERO_DESKTOP_EDGE, (stage.width - HERO_DESKTOP_PANEL - 2 * HERO_DESKTOP_GAP - space[16] - edge) / HERO_DESKTOP_RATIO + edge) - edge,
-  );
-  const cardWidth = cardHeight * HERO_DESKTOP_RATIO;
   const count = images.length;
+  const variant = galleryVariant();
+  // Blättern unter dem Foto statt darauf: Die Zeile nimmt unten Platz weg
+  const navBelow = count > 1 && variant.nav !== 'inside' && !hero;
+  const navHeight = navBelow ? space[16] + (variant.nav === 'strip' ? GALLERY_THUMB / HERO_DESKTOP_RATIO : GALLERY_ARROW) : 0;
+  // Ganzes Foto statt Ausschnitt: Die Karte nimmt das Format des ersten Fotos an
+  const [natural, setNatural] = useState<number>();
+  const ratio = variant.whole && natural && !hero ? Math.min(2, Math.max(HERO_DESKTOP_RATIO, natural)) : HERO_DESKTOP_RATIO;
+  // Karte so groß, wie sie ins Fenster passt: Höhe aus dem Fenster, nicht aus der Fläche (Daria, 2026-11-28)
+  const sideHeight = Math.max(
+    0,
+    Math.min(windowHeight - 2 * HERO_DESKTOP_EDGE - navHeight, (stage.width - HERO_DESKTOP_PANEL - 2 * HERO_DESKTOP_GAP - space[16] - edge) / ratio + edge) - edge,
+  );
+  const stackHeight = Math.max(
+    0,
+    Math.min(windowHeight * HERO_DESKTOP_STACK_SHARE - navHeight, (stage.width - space[16] - HERO_DESKTOP_GAP - edge) / ratio + edge) - edge,
+  );
+  // Foto über dem Text, wenn es dort deutlich größer wird als neben dem Text
+  const stacked = variant.stack && stage.width > 0 && stackHeight * stackHeight > HERO_DESKTOP_STACK_GAIN * sideHeight * sideHeight;
+  const cardHeight = stacked ? stackHeight : sideHeight;
+  const cardWidth = cardHeight * ratio;
   const go = (next: number) => setPage(Math.max(0, Math.min(count - 1, next)));
   const pageRef = useRef(page);
   pageRef.current = page;
@@ -715,14 +738,10 @@ function HeroDesktop({
     // `go` liest nur `count`
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [count]);
-  return (
-    <Animated.View
-      style={[styles.desktop, { opacity: fade }]}
-      onLayout={(e) => setStage({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })}
-    >
-      <View style={styles.desktopStage}>
-        {cardHeight > 0 ? (
-          <Frame on={framed}>
+  const photo =
+    cardHeight > 0 ? (
+      <View style={{ width: cardWidth + edge }}>
+        <Frame on={framed}>
           <View style={[styles.desktopCard, framed && styles.desktopCardFramed, { width: cardWidth, height: cardHeight }]}>
             {hero ? (
               <View style={[StyleSheet.absoluteFill, styles.heroCustom]}>{hero}</View>
@@ -730,7 +749,8 @@ function HeroDesktop({
               <Image
                 source={images[page]}
                 style={StyleSheet.absoluteFill}
-                contentFit="cover"
+                contentFit={variant.whole ? 'contain' : 'cover'}
+                onLoad={page === 0 ? (e) => setNatural(e.source.width / e.source.height) : undefined}
                 accessibilityLabel={count > 1 ? t('{imageLabel}, {i} von {images}', { imageLabel: imageLabel ?? t('Foto'), i: page + 1, images: count }) : imageLabel}
               />
             ) : null}
@@ -742,7 +762,7 @@ function HeroDesktop({
             ) : null}
             {imageTags?.[page] ? <PhotoTag label={imageTags[page]!} style={styles.desktopTag} /> : null}
             {imageOverlay ? <View style={styles.desktopOverlay}>{imageOverlay}</View> : null}
-            {count > 1 ? (
+            {count > 1 && !navBelow ? (
               <>
                 <View style={styles.desktopDots} pointerEvents="none">
                   {images.map((_, i) => (
@@ -762,14 +782,89 @@ function HeroDesktop({
               </>
             ) : null}
           </View>
-          </Frame>
+        </Frame>
+        {navBelow && variant.nav === 'arrows' ? (
+          <View style={styles.galleryNav}>
+            <View style={!page && styles.galleryOff}>
+              <GlassIconButton diameter={GALLERY_ARROW} icon="chevron-left" accessibilityLabel={t('Voriges Foto')} onPress={() => go(page - 1)} />
+            </View>
+            <View style={styles.galleryDots} pointerEvents="none">
+              {images.map((_, i) => (
+                <View key={i} style={[styles.dot, styles.galleryDot, i === page && styles.dotActive]} />
+              ))}
+            </View>
+            <View style={page === count - 1 && styles.galleryOff}>
+              <GlassIconButton diameter={GALLERY_ARROW} icon="chevron-right" accessibilityLabel={t('Nächstes Foto')} onPress={() => go(page + 1)} />
+            </View>
+          </View>
+        ) : null}
+        {navBelow && variant.nav === 'strip' ? (
+          <View style={styles.galleryStrip}>
+            {images.map((source, i) => (
+              <Pressable
+                key={i}
+                onPress={() => go(i)}
+                accessibilityRole="button"
+                accessibilityLabel={t('{imageLabel}, {i} von {images}', { imageLabel: imageLabel ?? t('Foto'), i: i + 1, images: count })}
+                style={[styles.galleryThumb, i === page ? styles.galleryThumbOn : styles.galleryThumbOff]}
+              >
+                <Image source={source} style={StyleSheet.absoluteFill} contentFit="cover" />
+              </Pressable>
+            ))}
+          </View>
         ) : null}
       </View>
+    ) : null;
+  const bar = (
+    <View style={[styles.desktopBar, appLook.isMono && styles.desktopBarBare]}>
+      {onBackPress ? <GlassIconButton diameter={space[48]} icon="close" accessibilityLabel={t('Schließen')} onPress={onBackPress} /> : <View />}
+      {onSharePress ? <GlassIconButton diameter={space[48]} icon="send" accessibilityLabel={t('Teilen')} onPress={onSharePress} /> : null}
+    </View>
+  );
+  const sheet = (
+    <>
+      <View style={styles.sheetHeadAbove}>{summary}</View>
+      {children}
+    </>
+  );
+  if (stacked) {
+    return (
+      <Animated.View
+        style={[styles.desktopStacked, { opacity: fade }]}
+        onLayout={(e) => setStage({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })}
+      >
+        <KeyboardArea style={styles.flex}>
+          <NudgeScrollProvider value={nudge}>
+            <ScrollView
+              ref={scrollRef}
+              style={styles.flex}
+              contentContainerStyle={styles.stackedContent}
+              keyboardShouldPersistTaps="handled"
+              scrollEventThrottle={16}
+              onScroll={(e) => nudge.onScroll(e.nativeEvent.contentOffset.y)}
+            >
+              <View style={{ width: cardWidth + edge }}>{bar}</View>
+              {photo}
+              <View style={[styles.stackedSheet, { width: Math.min(Math.max(cardWidth + edge, HERO_DESKTOP_PANEL), HERO_DESKTOP_STACK_TEXT) }]}>{sheet}</View>
+            </ScrollView>
+            {actions ? (
+              <View style={styles.desktopActions}>
+                <ActionBar>{actions}</ActionBar>
+              </View>
+            ) : null}
+          </NudgeScrollProvider>
+        </KeyboardArea>
+      </Animated.View>
+    );
+  }
+  return (
+    <Animated.View
+      style={[styles.desktop, { opacity: fade }]}
+      onLayout={(e) => setStage({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })}
+    >
+      <View style={styles.desktopStage}>{photo}</View>
       <View style={styles.desktopPanel}>
-        <View style={[styles.desktopBar, appLook.isMono && styles.desktopBarBare]}>
-          {onBackPress ? <GlassIconButton diameter={space[48]} icon="close" accessibilityLabel={t('Schließen')} onPress={onBackPress} /> : <View />}
-          {onSharePress ? <GlassIconButton diameter={space[48]} icon="send" accessibilityLabel={t('Teilen')} onPress={onSharePress} /> : null}
-        </View>
+        {bar}
         <KeyboardArea style={styles.flex}>
           <NudgeScrollProvider value={nudge}>
             <ScrollView
@@ -785,8 +880,7 @@ function HeroDesktop({
                 setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 350);
               }}
             >
-              <View style={styles.sheetHeadAbove}>{summary}</View>
-              {children}
+              {sheet}
             </ScrollView>
             {/* Knöpfe so breit wie die Spalte, Unterkante auf der Unterkante des Fotos */}
             {actions ? (
@@ -799,6 +893,13 @@ function HeroDesktop({
       </View>
     </Animated.View>
   );
+}
+
+/** Entwurf: Varianten der Bildergalerie am Desktop, zum Vergleich über localStorage `galerie` und `stapel` */
+function galleryVariant(): { nav: 'inside' | 'arrows' | 'strip'; stack: boolean; whole: boolean } {
+  if (Platform.OS !== 'web' || typeof window === 'undefined') return { nav: 'inside', stack: false, whole: false };
+  const nav = window.localStorage?.getItem('galerie');
+  return { nav: nav === 'pfeile' ? 'arrows' : nav === 'leiste' ? 'strip' : 'inside', stack: window.localStorage?.getItem('stapel') === '1', whole: window.localStorage?.getItem('format') === 'ganz' };
 }
 
 /**
@@ -922,6 +1023,18 @@ const styles = themed(() => StyleSheet.create({
   desktopArrow: { position: 'absolute', top: '50%', marginTop: -24 },
   desktopArrowLeft: { left: space[12] },
   desktopArrowRight: { right: space[12] },
+  // Die Pfeile selbst stehen an den Kanten des Fotos: Die Knöpfe rücken um ihren leeren Rand nach außen
+  galleryNav: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: space[16], marginHorizontal: -(GALLERY_ARROW - size.icon) / 2 },
+  galleryOff: { opacity: 0.3 },
+  galleryDots: { flexDirection: 'row', gap: space[6], alignItems: 'center' },
+  galleryDot: { backgroundColor: withAlpha(color.text.primary, 0.35) },
+  galleryStrip: { flexDirection: 'row', gap: space[8], marginTop: space[16] },
+  galleryThumb: { width: GALLERY_THUMB, height: GALLERY_THUMB / HERO_DESKTOP_RATIO, borderRadius: radius.sm, overflow: 'hidden', backgroundColor: color.bg.surface },
+  galleryThumbOn: { borderWidth: 2, borderColor: color.text.primary },
+  galleryThumbOff: { opacity: 0.5 },
+  desktopStacked: { flex: 1, backgroundColor: color.bg.screen, ...groundStyle },
+  stackedContent: { paddingLeft: space[16], paddingRight: HERO_DESKTOP_GAP, paddingTop: HERO_DESKTOP_EDGE, paddingBottom: space[48] },
+  stackedSheet: { marginTop: space[24], gap: space[20] },
   desktopPanel: { flex: 1, minWidth: HERO_DESKTOP_PANEL, marginTop: HERO_DESKTOP_EDGE },
   // Zeile 1 des Rasters: 48 px hoch, Kreuz und Teilen mittig wie das Logo
   desktopBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: space[48], marginBottom: space[8] },
