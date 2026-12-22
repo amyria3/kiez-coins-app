@@ -3,7 +3,7 @@ import { describe, it } from 'node:test';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { copy, refillInPlace } from '../src/theme/refill';
+import { copy, refillEntries, refillInPlace } from '../src/theme/refill';
 
 describe('Tokens beim Wechsel des Looks neu füllen', () => {
   it('füllt an Ort und Stelle, auch verschachtelt, und behält gehaltene Teile', () => {
@@ -26,6 +26,13 @@ describe('Tokens beim Wechsel des Looks neu füllen', () => {
     assert.equal(kiez.routine.task, '#ECCF55');
     assert.deepEqual(kiez.cover, ['#1', '#2']);
     assert.deepEqual(value.cover, ['#3']);
+  });
+  it('Stile wie text.body werden neue Objekte, sonst überspringt React Native sie beim Vergleich', () => {
+    const text: Record<string, unknown> = { body: { fontFamily: 'SpaceGrotesk' }, tag: { fontFamily: 'A' } };
+    const before = text.body;
+    refillEntries(text, copy({ body: { fontFamily: 'Karla' } }));
+    assert.notEqual(text.body, before);
+    assert.deepEqual(text, { body: { fontFamily: 'Karla' } });
   });
 });
 
