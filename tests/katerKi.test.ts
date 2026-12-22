@@ -4,6 +4,13 @@ import assert from 'node:assert/strict';
 import {
   berlinDayStart,
   changesRoutine,
+  gespraechSystem,
+  KANON,
+  musterAus,
+  MUSTER_MAX,
+  parseModus,
+  parseSagen,
+  SAGEN_TOOL,
   HISTORY_MAX,
   katerTools,
   MESSAGE_MAX,
@@ -81,4 +88,37 @@ test('Ergebnis der KI-Schnittstelle als Text', () => {
     isError: true,
   });
   assert.deepEqual(toolResult({ error: { code: -32602, message: 'Unknown tool: x' } }), { text: 'Unknown tool: x', isError: true });
+});
+
+test('Modus: nur „gespraech“ schaltet um, alles andere ist der Helfer', () => {
+  assert.equal(parseModus({ modus: 'gespraech' }), 'gespraech');
+  assert.equal(parseModus({ modus: 'helfer' }), 'helfer');
+  assert.equal(parseModus({ modus: 'admin' }), 'helfer');
+  assert.equal(parseModus(null), 'helfer');
+});
+
+test('Muster: beide Listen der Spruchdatei, Text allein oder mit Aktion, ohne Doppelte und Leere', () => {
+  assert.deepEqual(
+    musterAus({ _hinweis: 'x', hallo: ['Ahoi!', { text: 'Na?', aktion: 'brille' }], sprueche: [{ text: 'Ahoi!' }, { text: ' ' }, 3] }),
+    ['Ahoi!', 'Na?'],
+  );
+  assert.deepEqual(musterAus(null), []);
+  const viele = { sprueche: Array.from({ length: MUSTER_MAX + 5 }, (_, i) => `Spruch ${i}`) };
+  assert.equal(musterAus(viele).length, MUSTER_MAX);
+});
+
+test('Gespräch: Kanon zuerst, Muster dahinter; ohne Muster nur der Kanon', () => {
+  assert.equal(gespraechSystem([]), KANON);
+  const s = gespraechSystem(['Love to get stuff done.']);
+  assert.ok(s.startsWith(KANON));
+  assert.ok(s.endsWith('- Love to get stuff done.'));
+  assert.match(KANON, /Telefonseelsorge/);
+});
+
+test('sagen: Text mit gültiger Bewegung, unbekannte Bewegung fällt weg, ohne Text null', () => {
+  assert.deepEqual(parseSagen({ text: ' Ahoi! ', aktion: 'winken' }), { text: 'Ahoi!', aktion: 'winken' });
+  assert.deepEqual(parseSagen({ text: 'Hm.', aktion: 'tanzen' }), { text: 'Hm.' });
+  assert.equal(parseSagen({ aktion: 'fegen' }), null);
+  assert.equal(parseSagen(null), null);
+  assert.deepEqual(SAGEN_TOOL.input_schema.required, ['text', 'aktion']);
 });
