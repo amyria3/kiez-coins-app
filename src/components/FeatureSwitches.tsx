@@ -62,7 +62,7 @@ const POST_SWITCHES: { feed: PostFeed; label: string }[] = [
  */
 export const FACE_SWITCH = {
   label: 'Gesicht zeigen',
-  description: 'Im Gespräch auf „Auf eine Frotzerei“ zeigst Du dem Kater über die Kamera Dein Gesicht, und er rät, wie Du wirkst. Kein Bild verlässt Dein Gerät, nur der erkannte Ausdruck geht an die KI. Mit dem Einschalten willigst Du ein.',
+  description: 'Im Gespräch auf „Auf eine Frotzerei“ wertet eine KI auf Deinem Gerät Deinen Gesichtsausdruck aus und schickt nur den erkannten Ausdruck ohne Namen und Konto an Anthropic. Der Kater rät daraus, wie Du wirkst. Kein Bild verlässt Dein Gerät. Mit dem Einschalten willigst Du ein.',
 };
 
 /** Katerlaute (Daria, 2026-11-30): bei Erinnerungen an, beim Hallo-Sagen aus */

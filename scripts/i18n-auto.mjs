@@ -35,7 +35,8 @@ const LANGS = { en: 'EN-GB', fr: 'FR', uk: 'UK', ru: 'RU', ar: 'AR', he: 'HE' };
 // Bleiben in jeder Sprache gleich: KiezCoins, Me-Challenge, We-Challenge, Me & Myself (2026-11-14, DeepL machte daraus
 // „Moi et moi-même“). Mit XML-Tags steht das & hier schon als &amp; im Text.
 const FIXED_RE = /KiezCoins|KiezKoinz|[WM]e-Challenges?|Me (?:&amp;|&) Myself/g;
-// Keine sichtbaren Texte oder Namen, die gleich bleiben: SVG, CSS, Schriften, Marken, interne Namen
+// Keine sichtbaren Texte oder Namen, die gleich bleiben: SVG, CSS, Schriften, Marken, interne Namen, Marken in eckigen
+// Klammern wie „[Erzähl mir was]“ (Nachricht der App an den Kater)
 const SKIP = new Set([
   'X', 'A', 'KiezCoins', 'BlueSky', 'Mastodon', 'Instagram', 'Facebook', 'Maria Arkadieff',
   'Redaction', 'Rubik', 'Barriecito', 'Nothing You Could Do', 'Playwrite', 'Mono',
@@ -43,7 +44,7 @@ const SKIP = new Set([
 ]);
 // CSS-Werte: Eigenschaftslisten für Übergänge („background-color, transform“), Kurven, Positionen („top left“)
 const CSS_RE = /^[a-z]+(?:-[a-z]+)+(?:, ?[a-z]+(?:-[a-z]+)*)*$|cubic-bezier\(|^(?:top|bottom|left|right|center)(?: (?:top|bottom|left|right|center))?$/;
-const isTechnical = (k) => SKIP.has(k) || CSS_RE.test(k) || /^[<(*-]|rgba?\(|\dpx\b|-webkit-|backdrop-filter/.test(k);
+const isTechnical = (k) => SKIP.has(k) || CSS_RE.test(k) || /^[<(*[-]|rgba?\(|\dpx\b|-webkit-|backdrop-filter/.test(k);
 
 const norm = (s) => s.replace(/\s+/g, ' ').trim();
 const readJson = (p) => (existsSync(p) ? JSON.parse(readFileSync(p, 'utf8')) : {});

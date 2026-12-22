@@ -4,7 +4,6 @@ import { Pressable, StyleSheet, TextInput, View, type StyleProp, type ViewStyle 
 import { sendToKater, setKaterFocused, useKaterChat, type KaterModus } from '../../data/katerKi';
 import { t } from '../../data/texts';
 import { useFeature } from '../../data/unlock';
-import { appLook } from '../../theme/look';
 import { useFocusColor } from '../../theme/signal';
 import { themed, color, radius, size, stroke } from '../../theme/tokens';
 import { ComposerFrame, composerInput } from '../Composer';
@@ -60,7 +59,7 @@ const FACE_HINT =
   'Tippst Du auf die Kamera, erkennt Dein Gerät Deinen Gesichtsausdruck. Der Kater bekommt nur diesen Ausdruck in ein paar Wörtern, etwa „ein Lächeln“, kein Bild, und rät daraus, wie Du wirkst. Das Gespräch verschwindet 12 Stunden nach Deiner letzten Nachricht.';
 
 /**
- * Eingabezeile an den Kater wie im Chat, darunter die Frage „Was passiert mit meiner Nachricht?“, solange heute noch
+ * Eingabezeile an den Kater wie im Chat, darunter die Frage „Wie funktioniert das?“, solange heute noch
  * nichts geschrieben ist. Für den Helfer in „Meine Struktur“ und das Gespräch auf der Kater-Seite.
  */
 export function KaterComposer({
@@ -93,7 +92,7 @@ export function KaterComposer({
           style={composerInput}
           value={draft}
           onChangeText={setDraft}
-          placeholder={t('Schreib dem KI-Kater')}
+          placeholder={t('Mit Cat The Käptn schreiben')}
           placeholderTextColor={color.text.placeholder}
           selectionColor={focusColor}
           onFocus={() => {
@@ -126,14 +125,14 @@ export function KaterComposer({
           accessibilityLabel={t('Senden')}
           onPress={send}
           disabled={!canSend}
-          style={({ pressed }) => [styles.send, !canSend && (appLook.isMono ? styles.sendOffMono : styles.sendOff), pressed && styles.pressed]}
+          style={({ pressed }) => [styles.send, !canSend && styles.sendOff, pressed && styles.pressed]}
         >
-          <Icon name="submit" size={size.icon * 0.8} color={appLook.isMono && !canSend ? color.text.primary : color.text.onAccent} />
+          <Icon name="submit" size={size.icon * 0.8} color={canSend ? color.text.onAccent : color.text.primary} />
         </Pressable>
       </ComposerFrame>
       {!lines.length ? (
         <View style={styles.hint}>
-          <QuestionHint question="Was passiert mit meiner Nachricht?" answer={onCamera ? `${t(HINT[modus])} ${t(FACE_HINT)}` : HINT[modus]} />
+          <QuestionHint question="Wie funktioniert das?" answer={onCamera ? `${t(HINT[modus])} ${t(FACE_HINT)}` : HINT[modus]} />
         </View>
       ) : null}
     </View>
@@ -154,8 +153,8 @@ const styles = themed(() => StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  sendOff: { opacity: 0.35 },
-  sendOffMono: { backgroundColor: 'transparent', borderWidth: stroke.primary, borderColor: color.text.primary },
+  // Leeres Feld: nur Umriss wie die Kamera daneben, in jedem Look (2026-12-23, auf Marias Pin „Knopf vom Stil her anpassen“)
+  sendOff: { backgroundColor: 'transparent', borderWidth: stroke.primary, borderColor: color.text.primary },
   pressed: { opacity: 0.7 },
   // Wie die Kamera im Chat (ChatThreadView)
   camera: { alignSelf: 'flex-end' },

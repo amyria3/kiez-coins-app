@@ -18,7 +18,7 @@ import { useStore } from '../data/store';
  * - Gruppen: Modus Deine Gruppen
  * - online präsentieren: eigenes Schaufenster mit Digitaler Visitenkarte
  * - Posts von überall: Modus Überall, beginnt aus
- * - dem Kater mein Gesicht zeigen: „Gesicht zeigen“ im Gespräch mit dem Kater (Maria Arkadieff, 2026-12-22), aus, bis
+ * - mit dem Kater sprechen (Maria Arkadieff, 2026-12-23): schaltet „Gesicht zeigen“ im Gespräch mit dem Kater ein, aus, bis
  *   die Person es einschaltet (Einwilligung). Ist es an, kommt nach diesem Schritt das Hallo des Katers (onboarding/gesicht).
  * Der Kiez hat keine Zeile und bleibt an („es heißt ja KiezCoins“, Maria Arkadieff, 2026-12-20).
  */
@@ -80,7 +80,7 @@ export function AreaSwitches() {
       {modeRow('everywhere', 'Posts von überall sehen', 'Der weite Feed')}
       {faceUnlocked && talkUnlocked ? (
         <SwitchRow
-          label="dem Kater mein Gesicht zeigen"
+          label="mit dem Kater sprechen"
           description={FACE_SWITCH.description}
           dimmed={!faceShown}
           value={faceShown}
