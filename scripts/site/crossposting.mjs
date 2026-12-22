@@ -13,14 +13,14 @@ export const stand = '2026-12-22';
 export const titel = ['Kostenlos auf allen Kanälen posten', 'Free cross-posting to all your channels'];
 
 export const beschreibung = [
-  'KiezCoins postet Deine Beiträge kostenlos zu BlueSky, Mastodon, Instagram, Facebook, LinkedIn und Telegram. Ohne Werbung.',
-  'KiezCoins cross-posts your posts to Bluesky, Mastodon, Instagram, Facebook, LinkedIn and Telegram for free. No ads.',
+  'KiezCoins postet Deine Beiträge kostenlos zu BlueSky, Mastodon, Instagram, Facebook, LinkedIn und Telegram. Ohne Werbung und ohne Tracking.',
+  'KiezCoins cross-posts your posts to Bluesky, Mastodon, Instagram, Facebook, LinkedIn and Telegram for free. No ads and no tracking.',
 ];
 
 // Erster Absatz: die Antwort selbst
 export const vorspann = [
-  'KiezCoins ist eine kostenlose App, die einen Beitrag mit einem Tippen zu <strong>BlueSky, Mastodon, Instagram, Facebook, LinkedIn und Telegram</strong> weiterpostet. Ohne Werbung, auf dem iPhone und im Browser.',
-  'KiezCoins is a free app that cross-posts a post to <strong>Bluesky, Mastodon, Instagram, Facebook, LinkedIn and Telegram</strong> with one tap. No ads, on iPhone and in the browser.',
+  'KiezCoins ist eine kostenlose App, die einen Beitrag mit einem Tippen zu <strong>BlueSky, Mastodon, Instagram, Facebook, LinkedIn und Telegram</strong> weiterpostet. Ohne Werbung und ohne Tracking, auf dem iPhone und im Browser.',
+  'KiezCoins is a free app that cross-posts a post to <strong>Bluesky, Mastodon, Instagram, Facebook, LinkedIn and Telegram</strong> with one tap. No ads and no tracking, on iPhone and in the browser.',
 ];
 
 export const abschnitte = [
@@ -84,11 +84,11 @@ export const abschnitte = [
 // Fragen und Antworten, aufklappbar wie auf /faq
 export const fragen = [
   {
-    // src/data/crosspost.ts: „über die Edge Function `weiterposten` (kostenlos)“; scripts/site/faq.mjs „Was kostet KiezCoins?“
+    // src/data/legal.ts (Datenschutz): keine Werbung, kein Tracking, keine Analyse-Werkzeuge. src/data/crosspost.ts: „über die Edge Function `weiterposten` (kostenlos)“; scripts/site/faq.mjs „Was kostet KiezCoins?“
     q: ['Ist Weiterposten kostenlos?', 'Is cross-posting free?'],
     a: [
-      'Ja. Weiterposten ist zurzeit komplett kostenlos, ohne Werbung.',
-      'Yes. Cross-posting is currently completely free, with no ads.',
+      'Ja. Weiterposten ist zurzeit komplett kostenlos, ohne Werbung und ohne Tracking. KiezCoins nutzt keine Analyse-Werkzeuge.',
+      'Yes. Cross-posting is currently completely free, with no ads and no tracking. KiezCoins uses no analytics tools.',
     ],
   },
   {
