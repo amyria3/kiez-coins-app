@@ -28,6 +28,7 @@ import { katerSoundsNow } from '../../data/features';
 import { playKaterSound, REPLY_DELAY_MS } from '../../lib/katerSound';
 import { CHAT_GAP_CHANGE, CHAT_GAP_SAME, ChatReply, KaterCard } from '../Content';
 import { themed } from '../../theme/tokens';
+import { KaterChat } from './katerChat';
 
 /**
  * Der Kater fragt nach (Daria, 2026-11-30: „wie kann die App Verbindlichkeit belohnen, aber unangenehmen Druck
@@ -266,7 +267,13 @@ export function KaterCheckIn({ line, list }: { line: string; list: Reminder[] })
       );
     }
   }
-  return plain;
+  // Nach den Fragen zum Tag: dem Kater schreiben (Maria Arkadieff, 2026-12-22)
+  return (
+    <View>
+      {plain}
+      <KaterChat />
+    </View>
+  );
 }
 
 /** Frage des Katers mit Antworten zum Antippen, rechts wie eigene Nachrichten */

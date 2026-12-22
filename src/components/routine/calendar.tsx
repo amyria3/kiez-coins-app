@@ -4,6 +4,7 @@ import { Animated, Easing, Platform, Pressable, StyleSheet, View } from 'react-n
 import Svg, { Circle, Defs, Line, Path, Pattern, Rect } from 'react-native-svg';
 
 import { eventDate, eventTime, type CalendarEvent } from '../../data/calendar';
+import { useKaterChat } from '../../data/katerKi';
 import { weekdayShort } from '../../data/katerRoutine';
 import { addDays, capitalize, dayState, isoWeekday, loadRoutineDays, localDate, weekStart, type Reminder, type RoutineDays } from '../../data/reminders';
 import { CALENDAR_TOP, calendarLevelBy, getCalendarLevel, setCalendarLevel, setCalendarMonth, setComposeDay, setFocusCard, setRoutineDay, useCalendarLevel, useCalendarMonth, useExpandedCard, useKaterLine, useRoutineDay, type CalendarLevel } from '../../data/routineView';
@@ -741,7 +742,9 @@ export function RoutineCalendarStages({ list, events, saved }: { list: Reminder[
   const katerLine = useKaterLine();
   // Ist eine Karte ausgeklappt, spricht der Kater dort (Daria, 2026-11-28)
   const cardOpen = !!useExpandedCard();
-  const wake = useQuietAfter(level === 1 && !cardOpen);
+  // Schreibt die Person dem Kater oder wartet auf seine Antwort, bleibt er stehen (Maria Arkadieff, 2026-12-22)
+  const chat = useKaterChat();
+  const wake = useQuietAfter(level === 1 && !cardOpen && !chat.focused && !chat.waiting);
   return (
     <View>
       <GrowBox>
