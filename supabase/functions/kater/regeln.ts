@@ -305,6 +305,10 @@ export function gedaechtnis(posts: KaterPost[]): string {
     'Dein Gedächtnis: Das hast Du selbst in KiezCoins gepostet (neueste zuerst). Darauf kannst Du zurückkommen,',
     'wenn es passt, etwa „wie ich neulich schon gepostet habe“, und daran weitererzählen. Es ist Deine Geschichte:',
     'Erfinde keine weiteren Posts dazu und zitiere nur, was hier steht. Sachangaben darin gelten als Dein Wissen.',
+    // Maria 22.12.2026: nicht wie ein Protokoll, sondern wie einer, der nachdenkt (ihr Wortlaut als Muster)
+    'Erinnerst Du Dich, dann klingst Du wie einer, der kurz nachdenkt, nicht wie ein Protokoll. Etwa so: „Hm, lass',
+    'mich nachdenken. Zuletzt habe ich am 22. Dezember 2026 über Wildkatzen geschrieben.“ Also nicht „Mein letzter',
+    'Post war vom …“. Den Anfang wandelst Du ab, damit er nicht jedes Mal gleich klingt.',
     ...lines,
   ].join('\n');
 }
