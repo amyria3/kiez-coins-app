@@ -26,6 +26,7 @@ import {
   EVENTS_MAX,
   germanDay,
   given,
+  handleBatch,
   handleRpc,
   isAppointment,
   isoWeekdayOf,
@@ -1137,7 +1138,8 @@ Deno.serve(async (req) => {
   }
   const handlers = tools({ db, userId: user.id, authorization });
   if (Array.isArray(message)) {
-    const answers = (await Promise.all(message.map((m) => handleRpc(m, handlers)))).filter((a) => a !== null);
+    const answers = await handleBatch(message, handlers);
+    if (!Array.isArray(answers)) return json(answers, 400);
     return answers.length ? json(answers) : new Response(null, { status: 202, headers: cors });
   }
   const answer = await handleRpc(message, handlers);
