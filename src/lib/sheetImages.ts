@@ -48,6 +48,8 @@ onLookChange(logoImage);
  * Schriftzug „KiezCoins“ ohne Kater, aus der Wortbildmarke geschnitten: steht als „@ KiezCoins“ hinter dem Namen
  * (Maria, 2026-12-22). Maße in Einheiten der Wortbildmarke: oben Großbuchstaben, unten Grundlinie.
  */
+/** Schriftzug etwas größer als die Großbuchstaben des Namens (Maria, 22.12.2026: „Etwas größer“), wie in weiterposten/rahmen.ts */
+const MARK_GROW = 1.15;
 const LETTERING = { x: 22, y: 4, width: 83, height: 19, capTop: 2.03, baseline: 17.9 };
 const letteringImages = new Map<string, HTMLImageElement | null>();
 function letteringImage() {
@@ -201,7 +203,7 @@ function drawAuthorRow(
   const space = ctx.measureText(' ').width;
   const lettering = letteringImage();
   const withMark = mark && !!lettering?.complete && !!lettering.naturalWidth;
-  const unit = cap / (LETTERING.baseline - LETTERING.capTop);
+  const unit = (cap * MARK_GROW) / (LETTERING.baseline - LETTERING.capTop);
   const markText = '@';
   const markWidth = withMark ? space + ctx.measureText(markText).width + space + LETTERING.width * unit : 0;
   const nameWidth = Math.min(ctx.measureText(name).width, innerWidth - d - gap - markWidth);

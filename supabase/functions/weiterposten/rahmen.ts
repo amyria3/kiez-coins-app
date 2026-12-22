@@ -51,6 +51,10 @@ const loadLettering = () => (lettering ??= Image.decode(decodeBase64(SCHRIFTZUG_
 /** Ring um das Profilbild wie beim runden Kater in der App (src/components/icons/katerAvatarSvg.ts) */
 const RING_INK = [0x00, 0x00, 0x27];
 const RING_SHARE = 92 / 2204;
+/** Schriftzug etwas größer als die Großbuchstaben des Namens (Maria, 22.12.2026: „Etwas größer“), wie in sheetImages.ts */
+const MARK_GROW = 1.15;
+/** Text in vierfacher Größe setzen und verkleinern: imagescript rundet jeden Vorschub auf, in Originalgröße stehen die Buchstaben sonst ~3 % zu weit auseinander (Maria, 22.12.2026: „Buchstaben etwas zusammenrücken“) */
+const TEXT_SUPERSAMPLE = 4;
 
 /** Oberkante der Großbuchstaben und Grundlinie in einem Textbild dieser Schrift und Größe (am „H“ gemessen) */
 async function capLines(font: Uint8Array, size: number): Promise<{ top: number; baseline: number }> {
@@ -171,20 +175,29 @@ export async function framePhoto(
       const nameSize = Math.round(W * 0.034);
       const x = side + d + Math.round(nameSize * 0.6);
       const space = Math.round(nameSize * 0.26);
-      const lines = await capLines(font, nameSize);
-      const cap = lines.baseline - lines.top;
-      // Schriftzug: Großbuchstaben so hoch wie die des Namens, auf derselben Grundlinie
+      const big = nameSize * TEXT_SUPERSAMPLE;
+      const bigLines = await capLines(font, big);
+      const cap = (bigLines.baseline - bigLines.top) / TEXT_SUPERSAMPLE;
+      // Schriftzug: Großbuchstaben etwas höher als die des Namens, auf derselben Grundlinie
       const mark = look.watermark ? ((await loadLettering()).clone() as Image) : undefined;
-      const markScale = cap / (SCHRIFTZUG_BASELINE - SCHRIFTZUG_CAP_TOP);
-      if (mark) mark.resize(Math.round(mark.width * markScale), Math.round(mark.height * markScale));
+      const markScale = (cap * MARK_GROW) / (SCHRIFTZUG_BASELINE - SCHRIFTZUG_CAP_TOP);
+      if (mark) {
+        const w = Math.round(mark.width * markScale);
+        const h = Math.round(mark.height * markScale);
+        // in Halbschritten verkleinern, sonst franst der Schriftzug aus (bilineare Skalierung lässt Pixel aus)
+        while (mark.width >= w * 2) mark.resize(Math.round(mark.width / 2), Math.round(mark.height / 2));
+        mark.resize(w, h);
+      }
       const markWidth = mark ? space + mark.width : 0;
       const maxWidth = inner - (x - side) - markWidth;
       const label = mark ? `${name} @` : name;
-      const text = (await Image.renderText(font, nameSize, label, INK, new TextLayout({ wrapStyle: 'char', maxWidth: 100_000 }))) as Image;
+      const text = (await Image.renderText(font, big, label, INK, new TextLayout({ wrapStyle: 'char', maxWidth: 1_000_000 }))) as Image;
+      // in Halbschritten verkleinern: ein Sprung um 4 lässt bei bilinearer Skalierung Pixel aus, die Schrift wird dünn
+      for (let f = TEXT_SUPERSAMPLE; f > 1; f /= 2) text.resize(Math.max(1, Math.round(text.width / 2)), Math.max(1, Math.round(text.height / 2)));
       if (text.width > maxWidth) text.crop(0, 0, maxWidth, text.height);
-      // Großbuchstaben mittig zum Profilbild
+      // Großbuchstaben des Namens mittig zum Profilbild
       const baseline = Math.round(top + d / 2 + cap / 2);
-      canvas.composite(text, x, baseline - lines.baseline);
+      canvas.composite(text, x, Math.round(baseline - bigLines.baseline / TEXT_SUPERSAMPLE));
       if (mark) canvas.composite(mark, x + text.width + space, Math.round(baseline - SCHRIFTZUG_BASELINE * markScale));
     }
   }
