@@ -101,9 +101,10 @@ Deno.serve(async (req) => {
     for (const v of videos) {
       if (typeof v?.key !== 'string' || !v.until || Date.parse(v.until) <= now) continue;
       // Nur Dateien in der erlaubten Größe; zu große kamen am Formular vorbei und werden gelöscht
-      const size = await objectSize(client, config, v.key);
+      const size = await objectSize(client, config, v.key).catch(() => undefined);
       if (size === null) continue;
-      if (size > MAX_VIDEO_BYTES) {
+      // Größe unbekannt (Störung): abspielen lassen, die Grenze soll niemandem das Video nehmen
+      if (size !== undefined && size > MAX_VIDEO_BYTES) {
         await deleteObject(client, config, v.key);
         continue;
       }
