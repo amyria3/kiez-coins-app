@@ -6,7 +6,7 @@ import Svg, { Circle, Defs, Line, Path, Pattern, Rect } from 'react-native-svg';
 import { eventDate, eventTime, type CalendarEvent } from '../../data/calendar';
 import { useKaterChat } from '../../data/katerKi';
 import { weekdayShort } from '../../data/katerRoutine';
-import { addDays, capitalize, dayState, isoWeekday, loadRoutineDays, localDate, weekStart, type Reminder, type RoutineDays } from '../../data/reminders';
+import { addDays, capitalize, dayState, isOverdue, isoWeekday, loadRoutineDays, localDate, weekStart, type Reminder, type RoutineDays } from '../../data/reminders';
 import { CALENDAR_TOP, calendarLevelBy, getCalendarLevel, setCalendarLevel, setCalendarMonth, setComposeDay, setFocusCard, setRoutineDay, useCalendarLevel, useCalendarMonth, useExpandedCard, useKaterLine, useRoutineDay, type CalendarLevel } from '../../data/routineView';
 import { localeTag, t } from '../../data/texts';
 import { color, space } from '../../theme/tokens';
@@ -944,13 +944,19 @@ const dayMonth = (day: string) => {
  */
 export function shortItems(day: string, today: string, list: Reminder[], events: CalendarEvent[], saved: Saved[]) {
   const dayOf = (date?: string) => (!date || date < today ? today : date);
+  // Überfällige (Maria, 2026-12-22) stehen heute zuerst, ohne die Uhrzeit ihres alten Tages
+  const overdue = list.filter((r) => day === today && !r.doneToday && isOverdue(r, new Date(`${today}T12:00:00`)));
   const items: { key: string; time: string; text: string }[] = [
-    ...list.filter((r) => dayOf(r.onDate) === day).map((r) => ({ key: `r:${r.id}`, time: r.atTime ?? r.untilTime ?? '', text: capitalize(r.want) })),
+    ...list.filter((r) => dayOf(r.onDate) === day && !overdue.includes(r)).map((r) => ({ key: `r:${r.id}`, time: r.atTime ?? r.untilTime ?? '', text: capitalize(r.want) })),
     ...events.filter((e) => eventDate(e) === day).map((e) => ({ key: `e:${e.id}`, time: e.allDay ? '' : eventTime(e.start), text: e.title })),
     ...saved.filter((e) => dayOf(localDate(new Date(e.startsAt))) === day).map((e) => ({ key: `s:${e.id}`, time: eventTime(e.startsAt), text: e.title })),
   ];
   const timed = items.filter((i) => i.time).sort((a, b) => a.time.localeCompare(b.time));
-  return [...timed.map((i) => ({ ...i, text: `${i.time} ${i.text}` })), ...items.filter((i) => !i.time)];
+  return [
+    ...overdue.map((r) => ({ key: `r:${r.id}`, time: '', text: `${t('Überfällig')}: ${capitalize(r.want)}` })),
+    ...timed.map((i) => ({ ...i, text: `${i.time} ${i.text}` })),
+    ...items.filter((i) => !i.time),
+  ];
 }
 
 /**

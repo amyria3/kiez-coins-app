@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { describe, it, test } from 'node:test';
 
-import { addDays, canPostpone, canSkip, dayState, outOfReachOf, capitalize, dueAt, dueToday, goalOf, plannedGoalOf, isoWeekday, kindOf, localDate, parseDate, parseUntil, routineLabel, weekStart } from '../src/data/reminderDates';
+import { addDays, canPostpone, canSkip, dayState, outOfReachOf, capitalize, dueAt, dueToday, goalOf, isOverdue, plannedGoalOf, isoWeekday, kindOf, localDate, parseDate, parseUntil, routineLabel, weekStart } from '../src/data/reminderDates';
 import type { Reminder } from '../src/data/reminders';
 
 // Mittwoch, 2026-11-18, 10:00 Ortszeit
@@ -178,4 +178,26 @@ test('dayState: ganz, teilweise, ausgefallen', () => {
   assert.deepEqual(dayState(1, 3), { state: 'partial', share: 0.25 });
   assert.deepEqual(dayState(0, 2), { state: 'missed', share: 0 });
   assert.deepEqual(dayState(0, 0), { state: 'none', share: 0 });
+});
+
+describe('Überfällig (Maria, 2026-12-22: „Verpasstes bleibt liegen“)', () => {
+  const gestern = localDate(addDays(-1, NOW));
+  it('Pflicht-Aufgabe von gestern ist überfällig und heute fällig', () => {
+    const r = reminder({ onDate: gestern, untilTime: '23:59', required: true });
+    assert.equal(isOverdue(r, NOW), true);
+    assert.equal(dueToday(r, NOW), true);
+    assert.equal(canPostpone(r, NOW), true);
+  });
+  it('heute erledigt ruht sie', () => {
+    const r = reminder({ onDate: gestern, untilTime: '23:59', required: true, doneToday: true, doneThisWeek: 1 });
+    assert.equal(dueToday(r, NOW), false);
+    assert.equal(canPostpone(r, NOW), false);
+  });
+  it('Termine und optionale Aufgaben sind nie überfällig', () => {
+    assert.equal(isOverdue(reminder({ onDate: gestern, atTime: '9:00', required: true }), NOW), false);
+    assert.equal(isOverdue(reminder({ onDate: gestern, untilTime: '18:00', required: false }), NOW), false);
+  });
+  it('heute ist nicht überfällig', () => {
+    assert.equal(isOverdue(reminder({ onDate: localDate(NOW), untilTime: '18:00', required: true }), NOW), false);
+  });
 });
