@@ -1107,6 +1107,18 @@ footer a { color: var(--muted); }
 .faq-frage li + li { margin-top: 6px; }
 .faq-frage li::before { content: ''; position: absolute; inset-inline-start: 2px; top: .7em; width: 5px; height: 5px; border-radius: 50%; background: var(--text); }
 .faq-frage strong { color: var(--text); }
+/* Seite /de/crossposting (Maria Arkadieff, 22.12.2026): Aufbau wie /faq. Der Vorspann ist die Antwort selbst und steht
+   darum in Textfarbe, darunter klein das Datum. Rechts stehen die Punkte als Zeilen zwischen denselben Haarlinien wie die
+   Fragen, in derselben Schrift, nur nicht fett; die Schritte tragen ihre Nummer in der Schrift des Fußes. */
+.faq > .cp-vorspann { color: var(--text); margin-bottom: 12px; max-width: 52ch; }
+.faq > .cp-stand { font: 400 12px/1.5 var(--mono); }
+.cp-punkte { list-style: none; margin: 0; padding: 0; border-bottom: 1px solid var(--line-grund); counter-reset: cp; }
+.cp-punkte li { position: relative; border-top: 1px solid var(--line-grund); padding: 18px 0; font: 400 18px/1.35 var(--sans); }
+.cp-punkte strong { font-weight: 500; }
+.cp-punkte a { color: var(--text); }
+ol.cp-punkte li { counter-increment: cp; padding-inline-start: 28px; }
+ol.cp-punkte li::before { content: counter(cp); position: absolute; inset-inline-start: 0; top: 18px; font: 400 12px/2.05 var(--mono); color: var(--muted); }
+.cp-punkte code { font: 400 14px/1.5 var(--mono); overflow-wrap: anywhere; }
 @media (max-width: 900px) {
   .faq-abschnitt { grid-template-columns: minmax(0, 1fr); gap: 12px; margin-bottom: 48px; }
   .faq-abschnitt h3 { position: static; padding-top: 0; }
@@ -1118,6 +1130,8 @@ footer a { color: var(--muted); }
   .faq-abschnitt h3 { font-size: 22px; }
   .faq-frage summary { font-size: 17px; padding: 16px 0; gap: 16px; }
   .faq-frage ul, .faq-frage .faq-titel { padding-inline-end: 0; font-size: 16px; }
+  .cp-punkte li { font-size: 17px; padding-block: 16px; }
+  ol.cp-punkte li::before { top: 16px; line-height: 1.9; }
 }
 @media (prefers-reduced-motion: reduce) { .faq-frage summary::after { transition: none; } }
 

@@ -6,7 +6,7 @@ import { Platform, type TextStyle, type ViewStyle } from 'react-native';
 
 import { WIDE_FROM } from './gap';
 import { appLook, lookVersion, onLookChange } from './look';
-import { copy, refillInPlace } from './refill';
+import { copy, refillEntries, refillInPlace } from './refill';
 
 // Wechsel des Looks ohne Neustart (Daria, 2026-11-30): Alles, was vom Look abhängt, steht in einem Objekt aus `live`.
 // Beim Wechsel füllt `live` es an Ort und Stelle neu, in der Reihenfolge dieser Datei, so dass z. B. `text` schon die
@@ -18,6 +18,13 @@ onLookChange(() => refills.forEach((refill) => refill()));
 function live<T extends object>(make: () => T): T {
   const value = copy(make());
   refills.push(() => refillInPlace(value as Record<string, unknown>, copy(make()) as Record<string, unknown>));
+  return value;
+}
+
+/** Wie `live`, für Sammlungen von Stilen, die Komponenten direkt in `style` setzen: jeder Eintrag neu (refill.ts) */
+function liveStyles<T extends object>(make: () => T): T {
+  const value = copy(make());
+  refills.push(() => refillEntries(value as Record<string, unknown>, copy(make()) as Record<string, unknown>));
   return value;
 }
 
@@ -1552,7 +1559,7 @@ export const pair = live(() => ({
 const read = (fontSize: number, lineHeight: number, desk: number): { fontSize: number; lineHeight: number } =>
   DESKTOP_TYPE ? { fontSize: fontSize + 1, lineHeight: desk } : { fontSize, lineHeight };
 
-export const text = live(() => ({
+export const text = liveStyles(() => ({
   /**
    * Große Überschrift, z. B. „Chats“, „Was Du so machst“. Im Kiez-Look in der Unbounded wie die Begrüßung im Feed
    * (Daria, 2026-11-10).
@@ -1693,7 +1700,7 @@ type PhotoTag = {
   durationLabel: TextStyle;
   durationInk: string;
 };
-export const photoTag: PhotoTag = live((): PhotoTag => appLook.isKlartext
+export const photoTag: PhotoTag = liveStyles((): PhotoTag => appLook.isKlartext
   ? {
       box: { borderRadius: 0, paddingTop: space[4], paddingBottom: space[4], paddingHorizontal: space[8], backgroundColor: color.bg.surface },
       label: { fontFamily: font.meta, fontSize: typeScale.caption, lineHeight: 16, color: color.text.primary },

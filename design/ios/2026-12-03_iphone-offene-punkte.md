@@ -30,3 +30,14 @@ Nur JS-Änderungen gehen als Update (Workflow `android.yml`, Kanal production). 
 - #862 (gemergt): `userInterfaceStyle` automatic, iOS `Appearance.setColorScheme` nach Look, Nav-Abstände nach tatsächlichen Plätzen gezählt. Build 12 (Store-Build-Lauf 47128949825) enthält das.
 - Uhrzeit blieb im Simulator (iOS 26.5) trotzdem weiß. #865 (gemergt): `UIViewControllerBasedStatusBarAppearance: true`, `statusBarStyle` in den `screenOptions` des Stacks, `expo-status-bar` nur noch Android/Web. Ungeprüft, braucht Build 13. Vorher im Simulator prüfen.
 - Nav Klartext auf „Dein Konto“ (Simulator, mit #862): Vor dem Menü fehlt der Abstand (≈ 0 statt ≈ 29 pt), die übrigen stimmen, keine Namen. Ursache offen. Ansatz: in `TabBar.tsx` `barGap`, `spread`, `gaps`, `plain` und die Breiten von Chat und Menü loggen.
+
+## Stand 22.12.2026: alle Punkte erledigt
+Geprüft im Release-Build von main (30f1d59) im Simulator, iPhone 17 Pro, iOS 26.5. Ausschnitte ohne persönliche Angaben in `design/ios/2026-12-22_simulator/`.
+1. Uhrzeit und Batterie: behoben (#862, #865). Hell dunkel, dunkel hell, je nach Look.
+2. Untere Leiste in Klartext: behoben (#868, #870). Gleiche Abstände auf „Dein Konto“, auch vor dem Menü; Marker richtig, Mono ebenso.
+3. Zurück-Weg: behoben (#1052, Regel „Überall mit Namen“ vom 21.12.2026). „Was Du so machst“ ist Haupt-Reiter in der Leiste und hat darum keinen Pfeil.
+4. Hauptknopf auf dem Willkommensbildschirm: behoben (Svg mit `key` nach Größe). `welcome.png`.
+5. Text unter „Ahoi.“: behoben (kleine Fassung, wenn der Inhalt nicht passt). `welcome.png`.
+
+Neu gefunden und behoben: Nach einem Wechsel des Looks blieb die Schrift von Stilen aus `text` bis zum Neustart auf dem alten Look (Auswahlzeilen auf „Look“). `text` und `photoTag` bekommen beim Wechsel neue Objekte je Eintrag (`refillEntries`, src/theme/refill.ts). `look_vorher_nach_wechsel.png`, `look_nachher_nach_wechsel.png`.
+Nicht nachstellbar: Suchfeld im Feed in Mono angeschnitten (`feed_mono_oben_vorher.png`). Das Bild entstand mitten im Ausblenden des Kopfs; in mehreren Versuchen zog das Feld vollständig auf.

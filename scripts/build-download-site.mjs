@@ -655,6 +655,7 @@ ${leute.map((l) => `      <div class="person" tabindex="0"><svg class="ruf" view
       <a href="${P}nutzungsbedingungen.html">${t('Nutzungsbedingungen', 'Terms of use')}</a>
       <a href="${P}community-regeln.html">${t('Community-Regeln', 'Community rules')}</a>
       <a href="/${L === 'de' ? 'de' : 'en'}/faq">${t('Fragen und Antworten', 'Questions and answers')}</a>
+      <a href="/${L === 'de' ? 'de' : 'en'}/crossposting">${t('Kostenlos weiterposten', 'Free cross-posting')}</a>
       <a href="/co-founder">${t('Co-Founder:in gesucht', 'Co-founder wanted')}</a>
       <a href="https://waldentdeckenberlin.org/voll-der-mist/" rel="noopener">${t('Bildquellen', 'Photo credits')}</a>
     </footer>
@@ -2111,6 +2112,103 @@ ${s.items
 `;
 };
 
+// ---------- Unterseite /de/crossposting und /en/crossposting: kostenloses Weiterposten (Maria Arkadieff, 22.12.2026) ----------
+// Texte in scripts/site/crossposting.mjs. Aufbau und Optik wie /faq: Abschnitte mit Überschrift links, Inhalt rechts.
+// Dazu strukturierte Daten (schema.org SoftwareApplication mit Preis 0 und FAQPage), damit Suchmaschinen und KI-Suchen
+// Preis, Plattformen und Antworten wörtlich übernehmen können.
+const cp = await import('./site/crossposting.mjs');
+const cpSprachen = ['de', 'en'];
+const cpDatum = (L) =>
+  new Date(`${cp.stand}T12:00:00Z`).toLocaleDateString(L === 'de' ? 'de-DE' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Berlin' });
+const ohneHtml = (s) => s.replace(/<[^>]+>/g, '');
+const cpSeite = (L) => {
+  const t = uebersetzer(L);
+  const n = L === 'de' ? 0 : 1;
+  const ld = [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'SoftwareApplication',
+      name: 'KiezCoins',
+      url: `https://kiezcoins.de/${L}/crossposting`,
+      applicationCategory: 'SocialNetworkingApplication',
+      operatingSystem: 'iOS, Web',
+      description: cp.beschreibung[n],
+      featureList: cp.abschnitte[0].punkte.map((p) => ohneHtml(p[n])),
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' },
+      dateModified: cp.stand,
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'FAQPage',
+      mainEntity: cp.fragen.map((f) => ({ '@type': 'Question', name: f.q[n], acceptedAnswer: { '@type': 'Answer', text: ohneHtml(f.a[n]) } })),
+    },
+  ];
+  return `<!doctype html>
+<html lang="${L}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#EDEBE2">
+<title>${esc(cp.titel[n])} – KiezCoins</title>
+<meta name="description" content="${esc(cp.beschreibung[n])}">
+<link rel="icon" href="/favicon.png">
+<link rel="canonical" href="https://kiezcoins.de/${L}/crossposting">
+${cpSprachen.map((c) => `<link rel="alternate" hreflang="${c}" href="https://kiezcoins.de/${c}/crossposting">`).join('\n')}
+<link rel="preload" href="/fonts/SpaceGrotesk_400Regular.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="/seite.css?v=${version(seiteCss)}">
+<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <a class="brand" href="${pfad(L)}" aria-label="${t('KiezCoins, Startseite', 'KiezCoins, home')}">${sized(logoSeite, 48)}<span class="marke" lang="en">The Truly Prosocial App</span></a>
+  <details class="sprachwahl"><summary aria-label="${t('Sprache', 'Language')}: ${sprachen.find((l) => l.code === L).name}">${L.toUpperCase()}</summary><ul>${cpSprachen
+    .map((c) => `<li><a href="/${c}/crossposting" hreflang="${c}" lang="${c}"${c === L ? ' aria-current="true"' : ''}>${sprachen.find((l) => l.code === c).name}</a></li>`)
+    .join('')}</ul></details>
+</header>
+<main>
+<section class="faq" aria-labelledby="cp-titel">
+  <h2 id="cp-titel">${esc(cp.titel[n])}.</h2>
+  <p class="cp-vorspann">${cp.vorspann[n]}</p>
+  <p class="cp-stand">${t('Stand', 'As of')}: <time datetime="${cp.stand}">${cpDatum(L)}</time></p>
+${cp.abschnitte
+  .map(
+    (s, i) => `  <section class="faq-abschnitt" aria-labelledby="cp-${i}">
+    <h3 id="cp-${i}">${esc(s.h[n])}</h3>
+    <${i === 1 ? 'ol' : 'ul'} class="cp-punkte">
+${s.punkte.map((p) => `      <li>${p[n]}</li>`).join('\n')}
+    </${i === 1 ? 'ol' : 'ul'}>
+  </section>`,
+  )
+  .join('\n')}
+  <section class="faq-abschnitt" aria-labelledby="cp-fragen">
+    <h3 id="cp-fragen">${t('Fragen', 'Questions')}</h3>
+    <div class="faq-liste">
+${cp.fragen.map((f) => `      <details class="faq-frage"><summary>${esc(f.q[n])}</summary><ul><li>${f.a[n]}</li></ul></details>`).join('\n')}
+    </div>
+  </section>
+  <footer>
+    <a href="${pfad(L)}">${t('Start', 'Home')}</a>
+    <a href="/impressum">${t('Impressum', 'Legal notice')}</a>
+    <a href="/datenschutz">${t('Datenschutz', 'Privacy')}</a>
+    <a href="/${L}/faq">${t('Fragen und Antworten', 'Questions and answers')}</a>
+  </footer>
+</section>
+</main>
+</div>
+<script>
+  (function () {
+    // Sprachwahl schließt bei Klick daneben und mit Escape, wie auf /faq
+    var sprache = document.querySelector('.sprachwahl');
+    document.addEventListener('click', function (e) { if (sprache.open && !sprache.contains(e.target)) sprache.open = false; });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && sprache.open) { sprache.open = false; sprache.querySelector('summary').focus(); } });
+  })();
+</script>
+</body>
+</html>
+`;
+};
+
 // ---------- Unterseite /co-founder: Stellenanzeige Co-Founder:in (Daria, 03.11.2026) ----------
 const { coFounder } = await import('./site/co-founder.mjs');
 const coFounderTeil = (L) => {
@@ -2273,6 +2371,14 @@ for (const L of faqSprachen) {
   mkdirSync(join(out, L), { recursive: true });
   writeFileSync(join(out, L, 'faq.html'), faqSeite(L));
 }
+for (const L of cpSprachen) writeFileSync(join(out, L, 'crossposting.html'), cpSeite(L));
+// llms.txt: Kurzfassung für KI-Suchen (Vorschlag llmstxt.org), verweist auf /crossposting und /faq
+copyFileSync(join(siteDir, 'llms.txt'), join(out, 'llms.txt'));
+// Nachweis für das offizielle MCP-Verzeichnis (registry.modelcontextprotocol.io), dass kiezcoins.de den Eintrag
+// de.kiezcoins/kiezcoins verantwortet: öffentlicher Schlüssel, den privaten hat nur, wer veröffentlicht (Maria Arkadieff,
+// 22.12.2026). Eintrag selbst: supabase/functions/ki/server.json
+mkdirSync(join(out, '.well-known'), { recursive: true });
+copyFileSync(join(siteDir, 'well-known', 'mcp-registry-auth'), join(out, '.well-known', 'mcp-registry-auth'));
 for (const L of finanzSprachen) {
   mkdirSync(join(out, L === 'de' ? '' : L), { recursive: true });
   writeFileSync(join(out, `${finanzPfad(L).slice(1)}.html`), finanzSeite(L));
