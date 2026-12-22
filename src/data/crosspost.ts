@@ -78,11 +78,12 @@ export const tokenOnly = (p: LivePlatform) => p === 'instagram' || p === 'facebo
 
 /**
  * LinkedIn verbindet per Anmeldung bei LinkedIn, Telegram per „Starten“ im Chat mit dem Bot, beide ohne Felder.
- * Instagram und Facebook per Anmeldung bei Meta, wenn die Funktion `weiterposten_meta_anmeldung` an ist (Maria
- * Arkadieff, 2026-12-21); sonst mit dem Token aus der Anleitung.
+ * Facebook per Anmeldung bei Meta, wenn die Funktion `weiterposten_meta_anmeldung` an ist (Maria Arkadieff,
+ * 2026-12-21); sonst mit dem Token aus der Anleitung. Instagram immer mit Token, bis `meta-anmeldung` auf „Unified
+ * login“ umgebaut ist (2026-12-22): Den alten Instagram-Login bietet Meta neuen Apps nicht mehr an.
  */
 export const viaLogin = (p: LivePlatform, metaLogin = false) =>
-  p === 'linkedin' || p === 'telegram' || (metaLogin && (p === 'instagram' || p === 'facebook'));
+  p === 'linkedin' || p === 'telegram' || (metaLogin && p === 'facebook');
 
 /** Plattformen, deren Anmeldung über eine fremde Seite läuft und mit ?<plattform>=ok zurückkehrt */
 export type LoginPlatform = 'linkedin' | 'instagram' | 'facebook';
