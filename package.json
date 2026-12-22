@@ -1,6 +1,6 @@
 {
   "name": "kiez-coins-app",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "main": "expo-router/entry",
   "dependencies": {
     "@expo-google-fonts/barriecito": "^0.4.1",
