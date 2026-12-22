@@ -59,12 +59,14 @@ const RING_TRANSFORM = `translate(${RING_SHIFT.toFixed(2)} ${(2 * RING_SHIFT).to
  * Der runde Kater als ein Bild, wie KaterCircle ohne Bewegung: Fläche KATER_RING_FILL, Kater darin etwas kleiner,
  * dicker Ring in Tinte (Maria, 2026-12-20: überall derselbe Look). Für Stellen, an denen der Kater still steht, etwa
  * die Digitale Visitenkarte oder eine Zeile im Menü. Fläche 2204 × 2204.
+ * In der App immer über `KaterRing` (eigene `clipId` je Bild): Im Web gilt eine id im ganzen Dokument, und liegt das
+ * erste Bild mit derselben id auf einer versteckten Seite im Stapel, bleibt der Kreis leer (Maria, 2026-12-22).
  */
-export function katerRingSvg(): string {
+export function katerRingSvg(clipId = 'katerRing'): string {
   return (
     '<svg viewBox="0 0 2204 2204" fill="none" xmlns="http://www.w3.org/2000/svg">' +
-    '<defs><clipPath id="katerRing"><rect x="48" y="48" width="2108" height="2108" rx="1054" fill="white"/></clipPath></defs>' +
-    `<g clip-path="url(#katerRing)"><rect width="2204" height="2204" fill="${KATER_RING_FILL}"/>` +
+    `<defs><clipPath id="${clipId}"><rect x="48" y="48" width="2108" height="2108" rx="1054" fill="white"/></clipPath></defs>` +
+    `<g clip-path="url(#${clipId})"><rect width="2204" height="2204" fill="${KATER_RING_FILL}"/>` +
     `<g transform="${RING_TRANSFORM}">${body(KATER)}${HEARTS}</g></g>` +
     RING + '</svg>'
   );
