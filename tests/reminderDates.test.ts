@@ -3,6 +3,7 @@ import { describe, it, test } from 'node:test';
 
 import { addDays, canPostpone, canSkip, dayState, outOfReachOf, capitalize, dueAt, dueToday, goalOf, isOverdue, plannedGoalOf, isoWeekday, kindOf, localDate, parseDate, parseUntil, routineLabel, weekStart } from '../src/data/reminderDates';
 import type { Reminder } from '../src/data/reminders';
+import { titleFit } from '../src/components/routine/constants';
 
 // Mittwoch, 2026-11-18, 10:00 Ortszeit
 const NOW = new Date(2026, 10, 18, 10, 0);
@@ -199,5 +200,14 @@ describe('Überfällig (Maria, 2026-12-22: „Verpasstes bleibt liegen“)', () 
   });
   it('heute ist nicht überfällig', () => {
     assert.equal(isOverdue(reminder({ onDate: localDate(NOW), untilTime: '18:00', required: true }), NOW), false);
+  });
+});
+
+describe('Titelgröße nach Platz (Maria, 2026-12-22)', () => {
+  it('kurzer Titel groß, langer klein, kein Wort bricht', () => {
+    assert.equal(titleFit('Töpfe für Larisa besorgen', 342), 'large');
+    assert.equal(titleFit('Wohngeld-Unterlagen kopieren und zur Beratung mitnehmen, dazu Kontoauszüge der letzten drei Monate', 342), 'base');
+    assert.notEqual(titleFit('Steuererklärungsunterlagen', 300), 'large');
+    assert.equal(titleFit('Joggen', 0), 'base');
   });
 });

@@ -1619,6 +1619,10 @@ export const text = liveStyles(() => ({
   titleLarge: { fontFamily: font.regular, fontSize: typeScale.section, lineHeight: 26 },
   /** Titel auf Erinnerungskarten */
   listTitle: { fontFamily: font.medium, fontSize: typeScale.section, lineHeight: 24, letterSpacing: -0.2 },
+  /** Kurzer Titel auf der großen Routine-Karte, Rang Titel (Maria, 2026-12-22: Titel trägt die Karte wie ein Zettel) */
+  cardTitleLarge: { fontFamily: font.medium, fontSize: typeScale.title, lineHeight: 38, letterSpacing: -0.6 },
+  /** Mittellanger Titel auf der großen Routine-Karte, Rang Überschrift */
+  cardTitleMedium: { fontFamily: font.medium, fontSize: typeScale.heading, lineHeight: 31, letterSpacing: -0.4 },
   /** Kleine Überschrift in der Unbounded, z. B. Abschnitte im Inhalt, Kater-Nachricht */
   displaySm: { fontFamily: font.onPhoto, fontSize: typeScale.section, lineHeight: 26 },
   /** Sehr große Überschrift, z. B. Willkommen */

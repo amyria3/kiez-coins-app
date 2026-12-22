@@ -49,6 +49,9 @@ export const styles = themed(() => StyleSheet.create({
   // 400 hoch, 24 innen wirkt gedrängt. 32 ringsum, aufgeklappt unten 40, damit das Verhältnis zum Handy bleibt.
   cardRoomyDesk: { padding: space[32] },
   titleRoomy: { fontSize: 24, lineHeight: 30, letterSpacing: -0.3 },
+  // Kurze Titel größer (Maria, 2026-12-22), Schriftgröße je Stufe aus `titleFit`
+  titleLarge: { ...text.cardTitleLarge },
+  titleMedium: { ...text.cardTitleMedium },
   // Nur der Inhalt, die Kartenfarbe bleibt (Daria, 2026-11-28: „Gelb sollte gleich bleiben“)
   cardHumble: { opacity: emphasis.humble },
   // Aufgeklappt unten nach den Knöpfen etwas mehr Luft (Daria, 2026-11-28: „mehr Gap … das beim Antippen“)
