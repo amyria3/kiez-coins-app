@@ -87,8 +87,8 @@ export const fragen = [
     // src/data/crosspost.ts: „über die Edge Function `weiterposten` (kostenlos)“; scripts/site/faq.mjs „Was kostet KiezCoins?“
     q: ['Ist Weiterposten kostenlos?', 'Is cross-posting free?'],
     a: [
-      'Ja. Weiterposten kostet nichts, und es gibt keine Werbung.',
-      'Yes. Cross-posting costs nothing, and there are no ads.',
+      'Ja. Weiterposten ist zurzeit komplett kostenlos, ohne Werbung.',
+      'Yes. Cross-posting is currently completely free, with no ads.',
     ],
   },
   {
