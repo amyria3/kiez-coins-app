@@ -57,8 +57,8 @@ export const abschnitte = [
     h: ['Mit KI-Chats', 'With AI chats'],
     punkte: [
       [
-        'KiezCoins hat eine <strong>MCP-Schnittstelle</strong>. Verbinde sie als Connector mit Claude, ChatGPT oder einem anderen KI-Chat. Dann schreibt der Chat Deinen Post und postet ihn auf Wunsch weiter.',
-        'KiezCoins has an <strong>MCP server</strong>. Add it as a connector in Claude, ChatGPT or another AI chat. The chat then writes your post and cross-posts it if you ask.',
+        'KiezCoins hat eine <strong>MCP-Schnittstelle</strong>. Verbinde sie als Connector mit Claude, ChatGPT oder einem anderen KI-Chat. Dann schreibt der Chat Deine Posts und Termine und postet sie auf Wunsch weiter.',
+        'KiezCoins has an <strong>MCP server</strong>. Add it as a connector in Claude, ChatGPT or another AI chat. The chat then writes your posts and events and cross-posts them if you ask.',
       ],
       ['Adresse: <code>https://aqxzxpxrshizlaqyjplw.supabase.co/functions/v1/ki</code>', 'Address: <code>https://aqxzxpxrshizlaqyjplw.supabase.co/functions/v1/ki</code>'],
     ],
@@ -67,10 +67,10 @@ export const abschnitte = [
     // src/data/crosspost.ts (X nur Interesse-Knopf, LinkedIn persönlich, tokenOnly), src/components/CrosspostSwitches.tsx
     h: ['Was noch fehlt', 'What is missing'],
     punkte: [
-      ['<strong>X</strong> geht noch nicht.', '<strong>X</strong> is not supported yet.'],
+      ['<strong>X</strong> geht nicht, weil X für die Nutzung seiner Schnittstelle Geld verlangt.', '<strong>X</strong> is not supported, because X charges for using its API.'],
       [
-        '<strong>Instagram und Facebook</strong> verbindest Du noch mit einem Zugangs-Token. Die App führt Dich Schritt für Schritt hin; die Anmeldung mit einem Klick kommt, sobald Meta die App geprüft hat.',
-        '<strong>Instagram and Facebook</strong> still connect with an access token. The app walks you through it step by step; one-click sign-in follows once Meta has reviewed the app.',
+        '<strong>Instagram und Facebook</strong> verbindest Du mit einem Zugangs-Token. Anleitungen in der App führen Dich Schritt für Schritt hin; die Anmeldung mit einem Klick kommt, sobald Meta die App geprüft hat.',
+        '<strong>Instagram and Facebook</strong> connect with an access token. Guides in the app walk you through it step by step; one-click sign-in follows once Meta has reviewed the app.',
       ],
       ['<strong>LinkedIn</strong> geht nur auf persönliche Profile, nicht auf Unternehmensseiten.', '<strong>LinkedIn</strong> works for personal profiles only, not for company pages.'],
       [
