@@ -6,7 +6,6 @@ import { SvgXml } from 'react-native-svg';
 import { FieldGroup, SettingsSections } from '../../components/Content';
 import { CrownIcon } from '../../components/icons/Brand';
 import { Icon } from '../../components/icons/Icon';
-import { phXml } from '../../components/icons/phosphor';
 
 import { NavGroup, NavGroupRow, NavList, NavRow, ProfileHeader } from '../../components/Rows';
 import { katerRingSvg } from '../../components/icons/katerAvatarSvg';
@@ -377,12 +376,11 @@ export default function Account() {
             onPress={() => router.push('/account/features')}
           />
           {/* Benachrichtigungen auch hier, neben Funktionen (Maria, 2026-12-21: „gerne auch noch mal unter App“); die Zeile
-              unter Einstellungen bleibt. Glocke von Phosphor, solange es kein eigenes Icon gibt: als Linie wie die Icons
-              in Kiez und Mono, gefüllt nur im Look Light. */}
+              unter Einstellungen bleibt. Glocke seit 2026-12-21 als eigenes Icon in Kiez und Klartext, Phosphor nur in Mono. */}
           <NavGroupRow
             title="Benachrichtigungen"
             description={profile.push ? 'Push an' : 'Push aus'}
-            leading={<SvgXml xml={phXml('bell', color.accountCards.ink, !appLook.isMono && !appLook.isKlartext)} width={BELL_ICON} height={BELL_ICON} />}
+            leading={<Icon name="bell" size={ROW_ICON} color={color.accountCards.ink} />}
             background={color.accountCards.functional[1]}
             onPress={() => router.push('/account/notifications')}
           />
@@ -490,8 +488,6 @@ const FEW_GROUPS = 3;
 
 /** Icons in den Zeilen der Kontoseite, 24 pt hoch */
 const ROW_ICON = 16;
-/** Phosphor zeichnet mit Rand im Quadrat; so wirkt die Glocke so groß wie Darias Icons daneben */
-const BELL_ICON = 22;
 /** Pfeil hinter den Handlungen am Profil, so groß wie die Schrift */
 const ACTION_ICON = 16;
 
