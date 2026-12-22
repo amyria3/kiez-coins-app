@@ -259,6 +259,8 @@ export function errorText(error: unknown): string {
   if (e?.hint === 'invalid_transition') {
     return t('Das geht gerade nicht mehr. Jemand war schneller oder der Stand hat sich geändert. Ich lade neu.');
   }
+  // Tagesgrenze für Posts (Maria Arkadieff, 22.12.2026, Migration 20261222000400)
+  if (e?.hint === 'daily_limit') return t('Du hast heute schon 10 Posts angelegt. Morgen geht es weiter.');
   if (e?.code === 'P0001' && e.message) return t(e.message);
   // Doppelter Eintrag: nur beim Decknamen ein eigener Satz, sonst der allgemeine Fehler
   if (e?.code === '23505' && /profiles_handle_unique/.test(e.message ?? '')) {
