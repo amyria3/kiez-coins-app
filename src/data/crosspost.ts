@@ -362,6 +362,24 @@ export const platformLabel = (p: CrosspostPlatform) => CROSSPOST_PLATFORMS.find(
  * Plattformen für die Rückfrage beim Löschen (dort weitergepostet) oder Wiederherstellen (beim Löschen mitgelöscht).
  * Leer, wenn es keine gibt: Dann reicht die normale Rückfrage.
  */
+/**
+ * Hier löscht KiezCoins nicht selbst (2026-12-22): Die Instagram-API erlaubt das Löschen von Beiträgen nicht
+ * („(#10) Insufficient permissions“). Die Person löscht dort selbst, der Löschdialog verlinkt den Beitrag.
+ */
+export const DELETE_BY_HAND: LivePlatform[] = ['instagram'];
+
+/** Adresse des Weiterposts zum Selbst-Löschen, ohne die angehängte Kennung (#id); leer, wenn es keinen gibt */
+export async function crosspostLink(challengeId: string, platform: LivePlatform): Promise<string | undefined> {
+  const { data } = await supabase
+    .from('crosspost_posts')
+    .select('url')
+    .eq('challenge_id', challengeId)
+    .eq('platform', platform)
+    .eq('status', 'ok')
+    .maybeSingle();
+  return (data?.url as string | null | undefined)?.split('#')[0] || undefined;
+}
+
 export async function crosspostTargets(challengeId: string, kind: 'delete' | 'restore'): Promise<LivePlatform[]> {
   let query = supabase.from('crosspost_posts').select('platform').eq('challenge_id', challengeId);
   query = kind === 'delete' ? query.eq('status', 'ok') : query.eq('error', 'deleted');

@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet } from 'react-native';
+import { Platform, StyleSheet } from 'react-native';
+import * as Linking from 'expo-linking';
 
-import { CROSSPOST_PLATFORMS, crosspostTargets, type LivePlatform } from '../data/crosspost';
+import { CROSSPOST_PLATFORMS, crosspostLink, crosspostTargets, DELETE_BY_HAND, type LivePlatform } from '../data/crosspost';
+import { joinList } from '../data/daySummary';
 import { t } from '../data/texts';
 import { themed, color, space, text } from '../theme/tokens';
 import { Button } from './Button';
@@ -17,16 +19,21 @@ import { Text } from './T';
 type Request = {
   kind: 'delete' | 'restore';
   platforms: LivePlatform[];
+  /** Beim Löschen: für den Link zum Selbst-Löschen auf Instagram (DELETE_BY_HAND) */
+  challengeId?: string;
   resolve: (selected: LivePlatform[] | null) => void;
 };
 
 let show: ((request: Request) => void) | undefined;
 
-/** Gibt die gewählten Plattformen zurück, `null` bei „Abbrechen“. */
-export function askCrosspost(kind: Request['kind'], platforms: LivePlatform[]): Promise<LivePlatform[] | null> {
+/**
+ * Gibt die gewählten Plattformen zurück, `null` bei „Abbrechen“. Beim Löschen sind Plattformen, auf denen die Person
+ * selbst löschen muss (Instagram), nie dabei; der Dialog nennt sie mit Link zum Beitrag.
+ */
+export function askCrosspost(kind: Request['kind'], platforms: LivePlatform[], challengeId?: string): Promise<LivePlatform[] | null> {
   return new Promise((resolve) => {
-    if (show) show({ kind, platforms, resolve });
-    else resolve(platforms);
+    if (show) show({ kind, platforms, challengeId, resolve });
+    else resolve(kind === 'delete' ? platforms.filter((p) => !DELETE_BY_HAND.includes(p)) : platforms);
   });
 }
 
@@ -40,16 +47,24 @@ export async function restoreWithChoice(challengeId: string): Promise<LivePlatfo
 }
 
 const label = (p: LivePlatform) => CROSSPOST_PLATFORMS.find((x) => x.key === p)?.label ?? p;
-const list = (platforms: LivePlatform[]) => platforms.map(label).join(t(' und '));
+/** „BlueSky, Mastodon und Facebook“ (vorher ohne Komma und, übersetzt, ohne Leerzeichen: „BlueSkyandMastodon“) */
+const list = (platforms: LivePlatform[]) => joinList(platforms.map(label), t);
+
+const open = (url: string) => (Platform.OS === 'web' ? window.open(url, '_blank', 'noopener') : Linking.openURL(url));
 
 /** Einmal im Root-Layout einbinden. */
 export function CrosspostDialogHost() {
   const [request, setRequest] = useState<Request>();
   const [selected, setSelected] = useState<LivePlatform[]>([]);
+  // Instagram beim Löschen: Adresse des Beitrags zum Selbst-Löschen
+  const [handLink, setHandLink] = useState<string>();
 
   useEffect(() => {
     show = (r) => {
-      setSelected(r.platforms);
+      const byHand = r.kind === 'delete' ? r.platforms.filter((p) => DELETE_BY_HAND.includes(p)) : [];
+      setSelected(r.platforms.filter((p) => !byHand.includes(p)));
+      setHandLink(undefined);
+      if (byHand.length && r.challengeId) crosspostLink(r.challengeId, byHand[0]).then(setHandLink);
       setRequest(r);
     };
     return () => {
@@ -63,6 +78,8 @@ export function CrosspostDialogHost() {
     request.resolve(result);
   };
   const isDelete = request.kind === 'delete';
+  const byHand = isDelete ? request.platforms.filter((p) => DELETE_BY_HAND.includes(p)) : [];
+  const switchable = request.platforms.filter((p) => !byHand.includes(p));
   const message = isDelete
     ? selected.length
       ? t('Die Challenge verschwindet aus dem Feed und wird auch auf {platforms} gelöscht.', { platforms: list(selected) })
@@ -88,10 +105,12 @@ export function CrosspostDialogHost() {
         </>
       }
     >
-          <Text style={[text.caption, styles.message, styles.section]}>
-            {isDelete ? 'Auch löschen auf' : 'Wieder posten auf'}
-          </Text>
-          {request.platforms.map((p) => (
+          {switchable.length ? (
+            <Text style={[text.caption, styles.message, styles.section]}>
+              {isDelete ? 'Auch löschen auf' : 'Wieder posten auf'}
+            </Text>
+          ) : null}
+          {switchable.map((p) => (
             <SwitchRow
               key={p}
               label={label(p)}
@@ -101,6 +120,22 @@ export function CrosspostDialogHost() {
               style={styles.row}
             />
           ))}
+          {byHand.length ? (
+            <>
+              <Text noTranslate style={[text.caption, styles.message, styles.section]}>
+                {t('Auf {platforms} löscht KiezCoins nicht, das lässt {platforms} nicht zu. Lösch den Beitrag dort selbst.', {
+                  platforms: list(byHand),
+                })}
+              </Text>
+              {handLink ? (
+                <Button
+                  label={t('Beitrag auf {platform} öffnen', { platform: label(byHand[0]) })}
+                  variant="secondary"
+                  onPress={() => open(handLink)}
+                />
+              ) : null}
+            </>
+          ) : null}
     </Dialog>
   );
 }
