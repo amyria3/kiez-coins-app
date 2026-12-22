@@ -156,7 +156,7 @@ export function toolResult(answer: unknown): { text: string; isError: boolean } 
 //
 // Maria Arkadieff, 2026-12-22: „Ich will eigentlich, dass man mit ihm sprechen kann“ und „Wir müssen es halt so bauen,
 // dass sich das ausbauen lässt“. Darum ist der Kater hier aus Bausteinen gebaut: Figur (KANON), Muster (die Sprüche
-// aus src/data/kater-sprueche.json, die Maria selbst pflegt) und später das Kater-Gedächtnis aus seinen Posts. Jeder
+// aus src/data/kater-sprueche.json, die Maria selbst pflegt) und das Kater-Gedächtnis aus seinen Posts. Jeder
 // Modus (`helfer`, `gespraech`) setzt seine Anleitung daraus zusammen; ein neuer Baustein kommt in `gespraechSystem`.
 // Quelle des Kanons: Marias Dokument „Kater-Kanon“ vom 22.12.2026 (claude.ai/artifact/B741nJDtYwbb4k69KWeUkq).
 
@@ -247,6 +247,66 @@ export function musterAus(raw: unknown): string[] {
 export function gespraechSystem(muster: string[]): string {
   if (!muster.length) return KANON;
   return `${KANON}\n\nSo klingst Du, Sprüche von Dir (Muster für den Ton, nicht wörtlich wiederholen):\n${muster.map((m) => `- ${m}`).join('\n')}`;
+}
+
+// Kater-Gedächtnis (Maria 22.12.2026, „Ja“ zum Vorschlag im Projektchat): Der Kater kennt die Posts aus seinem
+// eigenen KiezCoins-Konto CatTheKäptn und kann im Gespräch darauf zurückkommen. Gefüllt wird es nur von dort: Was
+// Maria im Kater-Konto bearbeitet oder löscht, weiß er beim nächsten Satz anders oder nicht mehr. Nur, was ohnehin
+// öffentlich ist (keine Entwürfe, Gruppen, sehr privaten Posts), und von Rätseln nur die Frage, nie die Lösung.
+
+/** Das KiezCoins-Konto des Katers (CatTheKäptn, kiezkoins+captncat@protonmail.com) */
+export const KATER_KONTO = '42521682-cb54-400c-aedf-8f3aa9edb2ca';
+/** So viele seiner neuesten Posts kennt er */
+export const GEDAECHTNIS_POSTS = 30;
+/** Länge je Post im Gedächtnis */
+export const GEDAECHTNIS_ZEICHEN = 1200;
+/** Spalten, die die Function dafür liest */
+export const GEDAECHTNIS_SPALTEN = 'title, body, pages, riddle_question, status, visibility, very_private, group_id, created_at';
+
+export type KaterPost = {
+  title?: string | null;
+  body?: string | null;
+  pages?: unknown;
+  riddle_question?: string | null;
+  status?: string | null;
+  visibility?: string | null;
+  very_private?: boolean | null;
+  group_id?: string | null;
+  created_at?: string | null;
+};
+
+const SICHTBAR = new Set(['open', 'accepted', 'confirmed']);
+const tag = new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', day: 'numeric', month: 'long', year: 'numeric' });
+
+/** Text eines Posts, wie Leute ihn sehen; leer, wenn er nicht öffentlich ist oder nichts drinsteht */
+export function postText(p: KaterPost): string {
+  if (!SICHTBAR.has(p.status ?? '') || p.visibility !== 'public' || p.very_private || p.group_id) return '';
+  const pages = Array.isArray(p.pages) ? p.pages.filter((x): x is string => typeof x === 'string') : [];
+  const parts = [p.title, p.body, ...pages, p.riddle_question ? `Rätsel: ${p.riddle_question}` : null]
+    .map((x) => (x ?? '').replace(/\s+/g, ' ').trim())
+    .filter(Boolean);
+  const text = [...new Set(parts)].join(' / ');
+  return text.length > GEDAECHTNIS_ZEICHEN ? `${text.slice(0, GEDAECHTNIS_ZEICHEN - 1)}…` : text;
+}
+
+/** Baustein für die Anleitung: seine eigenen Posts, neueste zuerst; leer ohne Posts */
+export function gedaechtnis(posts: KaterPost[]): string {
+  const lines = posts
+    .map((p) => {
+      const text = postText(p);
+      if (!text) return '';
+      const d = p.created_at ? new Date(p.created_at) : null;
+      return d && !Number.isNaN(d.getTime()) ? `- ${tag.format(d)}: ${text}` : `- ${text}`;
+    })
+    .filter(Boolean)
+    .slice(0, GEDAECHTNIS_POSTS);
+  if (!lines.length) return '';
+  return [
+    'Dein Gedächtnis: Das hast Du selbst in KiezCoins gepostet (neueste zuerst). Darauf kannst Du zurückkommen,',
+    'wenn es passt, etwa „wie ich neulich schon gepostet habe“, und daran weitererzählen. Es ist Deine Geschichte:',
+    'Erfinde keine weiteren Posts dazu und zitiere nur, was hier steht. Sachangaben darin gelten als Dein Wissen.',
+    ...lines,
+  ].join('\n');
 }
 
 /** Werkzeug, mit dem der Kater im Gespräch antwortet: Text und die Bewegung, die er dazu macht */
