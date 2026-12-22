@@ -435,12 +435,12 @@ const startseite = (L) => {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex">
 <meta name="theme-color" content="#EDEBE2">
 <title>KiezCoins – ${t('Kleine Challenges für mehr echte Gemeinschaft', 'Small challenges for more real community')}</title>
 <meta name="description" content="${t('Kennst Du das? Irgendwas muss erledigt werden, doch wer in Gottes Namen soll das machen? KiezCoins bietet ein Interface, um Arbeit besser zu verteilen - zu Hause oder im Kiez. Zusammen sind wir stärker, gesünder, glücklicher, wohlhabender und bekommen sogar mehr gebacken!', 'Sound familiar? Something needs doing, but who on earth is going to do it? KiezCoins gives you an interface to share work better – at home or in your neighborhood. Together we’re stronger, healthier, happier, wealthier and we even get more done!')}">
 <link rel="icon" href="${P}favicon.png">
-${sprachen.map((l) => `<link rel="alternate" hreflang="${l.code}" href="${pfad(l.code)}">`).join('\n')}
+<link rel="canonical" href="https://kiezcoins.de${pfad(L)}">
+${sprachen.map((l) => `<link rel="alternate" hreflang="${l.code}" href="https://kiezcoins.de${pfad(l.code)}">`).join('\n')}
 <link rel="preload" href="${P}fonts/SpaceGrotesk_400Regular.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="stylesheet" href="${P}seite.css?v=${version(seiteCss)}">
 <script>document.documentElement.classList.add('js')</script>
