@@ -2201,7 +2201,7 @@ ${themenSprachen.map((c, i) => `<link rel="alternate" hreflang="${c}" href="http
   }<a class="top-link" href="${pfad(L)}#android" data-klick="android">${t('Für Android (APK)', 'For Android (APK)')}</a><a class="top-link${appStoreAn() ? '' : ' is-haupt'}" href="https://app.kiezcoins.de${L === 'de' ? '' : '?sprache=en'}" data-klick="browser">${t('Im Browser öffnen', 'Open in your browser')}</a></div>
     <p class="cp-stand">${t('Stand', 'As of')}: <time datetime="${th.stand}">${themaDatum(th.stand, L)}</time></p>
   </div>
-  <figure class="cp-bild"><img src="/bildschirme/${th.bild.datei}?v=${version(readFileSync(join(siteDir, 'bildschirme', th.bild.datei)))}" alt="${esc(th.bild.alt[n])}" width="390" height="844" fetchpriority="high"></figure>
+  <figure class="cp-bild"><div class="phone cp-phone"><div class="p-screen cp-screen"><div class="p-status" aria-hidden="true"><span>17:30</span><span class="p-island"></span><span class="p-battery"></span></div><img src="/bildschirme/${th.bild.datei}?v=${version(readFileSync(join(siteDir, 'bildschirme', th.bild.datei)))}" alt="${esc(th.bild.alt[n])}" width="390" height="844" fetchpriority="high"></div></div></figure>
   </div>
 ${th.abschnitte
   .map((s, i) => {

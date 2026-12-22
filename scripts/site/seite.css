@@ -1114,10 +1114,15 @@ footer a { color: var(--muted); }
 .cp-kopf-text > .cp-vorspann { color: var(--text); margin-bottom: 12px; max-width: 52ch; }
 .cp-kopf-text > .cp-vorspann a { color: var(--text); }
 .cp-kopf-text > .cp-stand { font: 400 12px/1.5 var(--mono); }
-/* Themenseiten: Bildschirm aus der App rechts neben dem Kopf, am Handy darunter (Maria Arkadieff, 22.12.2026) */
-.cp-kopf { display: grid; grid-template-columns: minmax(0, 1fr) 280px; column-gap: 64px; align-items: start; margin: 0 0 56px; }
+/* Themenseiten: Bildschirm aus der App rechts neben dem Kopf, am Handy darunter (Maria Arkadieff, 22.12.2026).
+   Im selben Telefon wie der Prototyp der Startseite (Maria: „besser ein Mock-up mit Handy“); die Statusleiste steht über
+   dem Bildschirm, damit die Kalender-Linie oben frei bleibt. Höhe folgt dem Bild. */
+.cp-kopf { display: grid; grid-template-columns: minmax(0, 1fr) 320px; column-gap: 64px; align-items: start; margin: 0 0 56px; }
 .cp-bild { margin: 0; }
-.cp-bild img { display: block; width: 100%; height: auto; border-radius: 32px; border: 1px solid var(--line); }
+.cp-phone { height: auto; }
+.cp-screen { height: auto; padding-top: 44px; }
+.cp-screen .p-status { background: var(--bg); }
+.cp-screen img { display: block; width: 100%; height: auto; }
 /* Themenseiten: App Store und Browser unter dem ersten Absatz, wie die Knöpfe im Kopf der Startseite (22.12.2026) */
 .cp-wege { flex-wrap: wrap; margin: 24px 0 20px; }
 .cp-punkte { list-style: none; margin: 0; padding: 0; border-bottom: 1px solid var(--line-grund); counter-reset: cp; }
@@ -1132,7 +1137,7 @@ ol.cp-punkte li::before { content: counter(cp); position: absolute; inset-inline
   .faq-abschnitt h3, .faq-abschnitt > h2 { position: static; padding-top: 0; }
   .faq > p { margin-bottom: 40px; }
   .cp-kopf { grid-template-columns: minmax(0, 1fr); margin-bottom: 40px; }
-  .cp-bild { width: min(300px, 82%); margin-top: 32px; }
+  .cp-bild { margin-top: 40px; }
   .faq-suche { margin: -16px 0 40px; }
   #eigene-frage h3 { padding-top: 0; }
 }
