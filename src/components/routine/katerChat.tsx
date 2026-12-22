@@ -4,7 +4,6 @@ import { Pressable, StyleSheet, TextInput, View, type StyleProp, type ViewStyle 
 import { sendToKater, setKaterFocused, useKaterChat, type KaterModus } from '../../data/katerKi';
 import { t } from '../../data/texts';
 import { useFeature } from '../../data/unlock';
-import { appLook } from '../../theme/look';
 import { useFocusColor } from '../../theme/signal';
 import { themed, color, radius, size, stroke } from '../../theme/tokens';
 import { ComposerFrame, composerInput } from '../Composer';
@@ -126,9 +125,9 @@ export function KaterComposer({
           accessibilityLabel={t('Senden')}
           onPress={send}
           disabled={!canSend}
-          style={({ pressed }) => [styles.send, !canSend && (appLook.isMono ? styles.sendOffMono : styles.sendOff), pressed && styles.pressed]}
+          style={({ pressed }) => [styles.send, !canSend && styles.sendOff, pressed && styles.pressed]}
         >
-          <Icon name="submit" size={size.icon * 0.8} color={appLook.isMono && !canSend ? color.text.primary : color.text.onAccent} />
+          <Icon name="submit" size={size.icon * 0.8} color={canSend ? color.text.onAccent : color.text.primary} />
         </Pressable>
       </ComposerFrame>
       {!lines.length ? (
@@ -154,8 +153,8 @@ const styles = themed(() => StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  sendOff: { opacity: 0.35 },
-  sendOffMono: { backgroundColor: 'transparent', borderWidth: stroke.primary, borderColor: color.text.primary },
+  // Leeres Feld: nur Umriss wie die Kamera daneben, in jedem Look (2026-12-23, auf Marias Pin „Knopf vom Stil her anpassen“)
+  sendOff: { backgroundColor: 'transparent', borderWidth: stroke.primary, borderColor: color.text.primary },
   pressed: { opacity: 0.7 },
   // Wie die Kamera im Chat (ChatThreadView)
   camera: { alignSelf: 'flex-end' },
