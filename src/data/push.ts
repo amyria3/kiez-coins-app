@@ -2,7 +2,7 @@ import { Platform } from 'react-native';
 
 import { SUPABASE_URL, supabase } from '../lib/supabase';
 import { readAccounts } from '../lib/accountVault';
-import { disableNativePush, enableNativePush, nativePushDenied, nativePushOn } from './pushNative';
+import { disableNativePush, enableNativePush, nativePushAllowed, nativePushDenied, nativePushOn } from './pushNative';
 
 /**
  * Push-Nachrichten (Daria, 2026-11-16, Migration 20261116000300_push, Edge Function `push`).
@@ -65,6 +65,15 @@ const toKey = (base64url: string) => {
   const raw = atob(base64url.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (base64url.length % 4)) % 4));
   return Uint8Array.from(raw, (c) => c.charCodeAt(0));
 };
+
+/**
+ * Ist die Erlaubnis des Systems schon erteilt? Dann meldet `enablePush` das Gerät an, ohne dass das System fragt, und
+ * eine Einladung ist überflüssig (z. B. nach dem Abmelden oder auf einem zweiten Konto).
+ */
+export async function pushAllowed(): Promise<boolean> {
+  if (Platform.OS !== 'web') return nativePushAllowed();
+  return webPushSupported() && Notification.permission === 'granted';
+}
 
 /**
  * Dieses Gerät anmelden. Muss direkt aus einem Tippen kommen, sonst zeigt Safari die Frage nach der Erlaubnis nicht.

@@ -62,6 +62,11 @@ export async function nativePushDenied(): Promise<boolean> {
   return status === 'denied' && !canAskAgain;
 }
 
+/** Hat die Person dem System schon erlaubt, Mitteilungen zu zeigen? Dann geht das Anmelden ohne Frage. */
+export async function nativePushAllowed(): Promise<boolean> {
+  return (await Notifications.getPermissionsAsync()).status === 'granted';
+}
+
 /** Gerät anmelden: Erlaubnis fragen, Expo-Token holen, speichern. Gibt false zurück, wenn es nicht erlaubt ist. */
 export async function enableNativePush(): Promise<boolean> {
   if (!Device.isDevice) throw new Error('Push geht nur auf einem echten Gerät.');
