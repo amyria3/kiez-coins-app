@@ -252,6 +252,7 @@ export const styles = themed(() => StyleSheet.create({
   growBox: { overflow: 'hidden' },
   // Desktop: Kater, Monat und nächste Tage untereinander in der rechten Spalte
   desktopColumn: { gap: space[16] },
+  shortAfterMonth: { marginTop: space[16] },
   growInner: { position: 'absolute', top: 0, left: 0, right: 0 },
   // Klartext: Tage untereinander mit 8 Luft, nach der Legende 16 (Daria, 2026-11-30: „nicht genug space“)
   // Drei Kacheln nebeneinander, gleich breit (Daria, 2026-12-01: kurze Liste und Liste des Tages sahen sich zu ähnlich)
