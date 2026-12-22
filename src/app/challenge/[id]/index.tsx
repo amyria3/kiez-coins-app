@@ -46,6 +46,16 @@ import { rememberMove, type MoveTarget } from '../../../data/movedPosts';
 import { useGoBack } from '../../../lib/goBack';
 import { useLook } from '../../../theme/look';
 
+/**
+ * Überschrift der Post-Seite je Art, wie im Löschdialog (2026-12-22): Ein Post heißt Post, ein Rätsel Rätsel.
+ * [ohne Gruppe, in einer Gruppe]
+ */
+const PAGE_TITLE: Record<ReturnType<typeof nounOf>, [string, string]> = {
+  post: ['Post', 'Post in der Gruppe'],
+  riddle: ['Rätsel', 'Rätsel in der Gruppe'],
+  challenge: ['Challenge', 'We-Challenge in der Gruppe'],
+};
+
 const REWARD_DONE = new Set(['confirmed', 'payment_open', 'paid_marked', 'paid']);
 
 // Vorschläge des Katers für den Operationsnamen (später aus einer Wortliste)
@@ -698,7 +708,7 @@ export default function ChallengeDetail() {
     return (
       <View ref={rootRef} collapsable={false} style={styles.flex} onStartShouldSetResponderCapture={closeMenuOnTouch}>
         <SubScreen
-          title={challenge.groupId ? 'We-Challenge in der Gruppe' : 'Challenge'}
+          title={PAGE_TITLE[nounOf(challenge)][challenge.groupId ? 1 : 0]}
           navigation="back"
           onLeadingPress={goBack}
           actions={actions}
