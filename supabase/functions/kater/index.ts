@@ -39,8 +39,10 @@ import {
   nowLine,
   parseHistory,
   parseModus,
+  ohneSmiley,
   parseSagen,
   SAGEN_TOOL,
+  smileyErlaubt,
   SYSTEM,
   TOOL_ROUNDS_MAX,
   toolResult,
@@ -154,7 +156,8 @@ Deno.serve(async (req) => {
       const call = response.content.find((b): b is Anthropic.ToolUseBlock => b.type === 'tool_use');
       const said = parseSagen(call?.input);
       if (!said) throw new Error('ohne_antwort');
-      return reply({ antwort: said.text, aktion: said.aktion });
+      const antwort = smileyErlaubt(history) ? said.text : ohneSmiley(said.text);
+      return reply({ antwort, aktion: said.aktion });
     } catch (e) {
       console.error('kater gespraech', (e as Error).message);
       return reply({ error: 'stoerung' }, 502);

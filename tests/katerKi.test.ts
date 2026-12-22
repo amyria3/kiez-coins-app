@@ -13,8 +13,10 @@ import {
   musterAus,
   MUSTER_MAX,
   parseModus,
+  ohneSmiley,
   parseSagen,
   SAGEN_TOOL,
+  smileyErlaubt,
   HISTORY_MAX,
   katerTools,
   MESSAGE_MAX,
@@ -154,4 +156,17 @@ test('Kater-Gedächtnis: nur öffentliche Posts, Rätsel ohne Lösung, neueste z
   assert.ok(!g.includes('Gelöscht'));
   const viele = Array.from({ length: GEDAECHTNIS_POSTS + 5 }, (_, i) => ({ ...pub, body: `Post ${i}` }));
   assert.equal(gedaechtnis(viele).split('\n').filter((l) => l.startsWith('- ')).length, GEDAECHTNIS_POSTS);
+});
+
+test('Smiley: höchstens in jeder dritten Antwort', () => {
+  const ich = (content: string) => ({ role: 'user' as const, content });
+  const kater = (content: string) => ({ role: 'assistant' as const, content });
+  assert.equal(smileyErlaubt([ich('Ahoi')]), true);
+  assert.equal(smileyErlaubt([ich('a'), kater('Ahoi :))'), ich('b')]), false);
+  assert.equal(smileyErlaubt([ich('a'), kater('Ahoi :))'), ich('b'), kater('Kaffee.'), ich('c')]), false);
+  assert.equal(smileyErlaubt([ich('a'), kater('Ahoi :))'), ich('b'), kater('Kaffee.'), ich('c'), kater('Gut.'), ich('d')]), true);
+  assert.equal(ohneSmiley('Oder auch nicht :))'), 'Oder auch nicht.');
+  assert.equal(ohneSmiley('Mehr verrate ich nicht, Landratte :))'), 'Mehr verrate ich nicht, Landratte.');
+  assert.equal(ohneSmiley('Gut gemacht! :)'), 'Gut gemacht!');
+  assert.equal(ohneSmiley('Nur Pfoten. :('), 'Nur Pfoten. :(');
 });

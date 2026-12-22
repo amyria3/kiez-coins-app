@@ -1,5 +1,5 @@
 import { getLanguage, localeTag, t } from './texts';
-import { addDays, capitalize, dueToday, END_OF_DAY, goalOf, isoWeekday, isRelaxed, isUndated, localDate, type Reminder } from './reminders';
+import { addDays, capitalize, dueToday, END_OF_DAY, goalOf, isOverdue, isoWeekday, isRelaxed, isUndated, localDate, type Reminder } from './reminders';
 
 /**
  * Was der Kater zu einer Erinnerung sagt (Daria, 2026-11-10): lustig wie bei Duolingo, nicht zu sachlich.
@@ -17,6 +17,8 @@ export function katerLine(r: Reminder, now = new Date()): string {
     if (done) return t('Erledigt: {want}. Ich hab es mir aufgeschrieben, mit Sternchen.', { want });
     // Am Satzanfang groß: „Bis Sa, 22.11. willst Du …“
     const when = capitalize(whenText(r, now));
+    // Überfällig (Maria, 2026-12-22): liegen geblieben, nicht verschwunden
+    if (isOverdue(r, now)) return t('{when} wolltest Du {want}. Das ist liegen geblieben, ich hab es Dir aufgehoben.', { when, want });
     const today = r.onDate === localDate(now);
     // Pflicht: Der Kater bleibt dran. Optional: Er stupst nur an (Daria, 2026-11-10).
     if (r.required === false)
