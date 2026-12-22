@@ -860,8 +860,11 @@ export function RoutineCalendarDesktop({ list, events, saved }: { list: Reminder
       calendar={
         <>
           <RoutineCalendar list={list} events={events} saved={saved} variant="month" dayBar={false} head />
-          {/* In der schmalen rechten Spalte untereinander: nebeneinander wurden Namen und Termine abgeschnitten */}
-          <ShortList list={list} events={events} saved={saved} stacked />
+          {/* In der schmalen rechten Spalte untereinander: nebeneinander wurden Namen und Termine abgeschnitten. Mehr Luft
+              zum Monat (Maria, 2026-12-22, Pin zwischen Monat und „Heute“: „auch hier etwas Space“): 16 dazu, also 32. */}
+          <View style={styles.shortAfterMonth}>
+            <ShortList list={list} events={events} saved={saved} stacked />
+          </View>
         </>
       }
     />
