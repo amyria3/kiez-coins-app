@@ -148,6 +148,7 @@ test('Kater-Gedächtnis: nur öffentliche Posts, Rätsel ohne Lösung, neueste z
     { ...pub, body: 'Alt', created_at: '2026-12-01T10:00:00Z' },
   ]);
   assert.match(g, /^Dein Gedächtnis/);
+  assert.ok(g.includes('Hm, lass') && g.includes('nicht wie ein Protokoll'));
   assert.ok(g.includes('- 22. Dezember 2026: Neu'));
   assert.ok(g.indexOf('Neu') < g.indexOf('Alt'));
   assert.ok(!g.includes('Gelöscht'));
