@@ -130,6 +130,15 @@ export const legalDocs: Record<LegalDocId, LegalDoc> = {
           'Rechtsgrundlage ist die Erfüllung des Nutzungsvertrags (Art. 6 Abs. 1 lit. b DSGVO). Schreibst Du dem Kater etwas über Deine Gesundheit, tust Du das freiwillig und ausdrücklich, indem Du es sendest (Art. 9 Abs. 2 lit. a DSGVO).',
         ],
       },
+      // Stimmungsknopf „Schau mich an“ (Maria Arkadieff, 2026-12-22): public/gesicht/, src/data/faceExpression.ts
+      {
+        heading: 'Der Kater schaut Dich an',
+        paragraphs: [
+          'Tippst Du bei „Moin! Wie geht’s?“ auf „Schau mich an“, schaltet die App für etwa zwei Sekunden die Frontkamera ein. Dein Gerät erkennt daraus, was Dein Gesicht sichtbar macht, zum Beispiel ob Du lächelst, die Augen schließt oder die Stirn hebst. Dafür nutzt es MediaPipe, eine Software von Google, die wir von unserem eigenen Server laden. Die Erkennung läuft vollständig auf Deinem Gerät.',
+          'Kein Bild und kein Video verlässt Dein Gerät. Wir speichern weder Bilder noch Messwerte noch den erkannten Ausdruck. Die Daten dienen nicht dazu, Dich zu erkennen, und der Kater rät kein Gefühl: Er sagt nur, was Dein Gesicht macht. Dein Gerät merkt sich lediglich, dass Du die Funktion schon einmal benutzt hast, damit die Erklärung nicht jedes Mal erscheint.',
+          'Die Funktion ist freiwillig. Rechtsgrundlage ist Deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO), die Du gibst, indem Du auf „Schau mich an“ tippst und die Kamera erlaubst. Du kannst die Kamera jederzeit in den Einstellungen Deines Handys oder Browsers sperren und die Funktion unter „Dein Konto › Funktionen“ ausschalten.',
+        ],
+      },
       {
         heading: 'Kalender verbindest Du selbst',
         paragraphs: [
@@ -232,6 +241,7 @@ export const legalDocs: Record<LegalDocId, LegalDoc> = {
         paragraphs: [
           'Es gelten die Community-Regeln. Du stellst nur Challenges, Fotos und Kommentare ein, die Du einstellen darfst. Verboten sind rechtswidrige, beleidigende, diskriminierende oder gefährliche Inhalte, Spam und Fotos von Menschen ohne deren explizites Einverständnis. Werbung ist nur im Schaufenster und in seinen Posts erlaubt.',
           'Challenges beschreiben kleine, sichere Hilfen in der Nachbarschaft. Aufgaben, die eine Erlaubnis, eine Ausbildung oder besondere Gefahr voraussetzen (zum Beispiel Arbeiten an Strom, Gas oder auf Dächern), gehören nicht in die App.',
+          '„Schau mich an“ ist für Dein eigenes Gesicht gedacht. Richte die Kamera dabei nicht auf andere Menschen. Was der Kater dazu sagt, ist ein Spaß und keine Aussage über Deine Stimmung oder Gesundheit.',
           'Für das Anzeigen in der App räumst Du uns ein einfaches, kostenloses Recht an Deinen Inhalten ein. Für Inhalte eines öffentlichen Schaufensters gilt dieses Recht auch für die Seite unter kiezcoins.de und für Suchmaschinen. Es endet, wenn Du den Inhalt oder Dein Konto löschst.',
         ],
       },

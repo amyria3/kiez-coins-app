@@ -107,6 +107,8 @@ type Saved = {
   quick?: QuickAccess;
   /** Startwerte aus „Was möchtest Du?“ sind gesetzt (applyAreaStart, Maria Arkadieff, 2026-12-20) */
   areaStart?: boolean;
+  /** Stimmungsknopf „Schau mich an“ ausgeschaltet (Maria Arkadieff, 2026-12-22), Dein Konto › Funktionen und Onboarding */
+  faceOff?: boolean;
 };
 
 /**
@@ -391,6 +393,9 @@ export function applyAreaStart(userId: string) {
     ...saved,
     areaStart: true,
     routineHidden: true,
+    // Die Kamera gehört zum Organisieren und braucht ein bewusstes Ja (Maria Arkadieff, 2026-12-22: „wenn beim
+    // Onboarding ausgewählt“). Wer das Onboarding schon hinter sich hat, behält den Knopf.
+    faceOff: true,
     routineStandard: false,
     extrasOff: { ...saved.extrasOff, kalender: true },
     hidden: { ...hiddenOf(saved), private: true, everywhere: true },
@@ -411,6 +416,18 @@ export function useQuickAccess(): QuickAccess | null {
   if (q.kind === 'group') return modes.isVisible('groups') ? q : null;
   if (saved.extrasOff?.schaufenster || !['showcase', 'card', 'person'].includes(q.kind)) return null;
   return q;
+}
+
+/**
+ * Stimmungsknopf „Schau mich an“ im „Moin! Wie geht’s?“ der Routine (Maria Arkadieff, 2026-12-22). Am Konto wie die
+ * übrige Funktionswahl. Ob die Funktion für die Person freigeschaltet ist, sagt `useFaceLookAvailable` (faceLook.ts).
+ */
+export function setFaceShown(userId: string, show: boolean) {
+  store(userId, { ...saved, faceOff: !show });
+}
+export function useFaceShown(): boolean {
+  useModes();
+  return !saved.faceOff;
 }
 
 export function useRoutineShown(): boolean {

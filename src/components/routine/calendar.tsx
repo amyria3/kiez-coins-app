@@ -14,6 +14,7 @@ import { useDesktop, usePageGutter } from '../../theme/layout';
 import { appLook } from '../../theme/look';
 import { Text } from '../T';
 import { KaterCheckIn } from './checkIn';
+import { useFaceLooking } from '../../data/faceLook';
 import { HandButton } from './cards';
 import { ComposeSlide } from './composeAside';
 import { LEGEND_DAY } from './constants';
@@ -744,7 +745,9 @@ export function RoutineCalendarStages({ list, events, saved }: { list: Reminder[
   const cardOpen = !!useExpandedCard();
   // Schreibt die Person dem Kater oder wartet auf seine Antwort, bleibt er stehen (Maria Arkadieff, 2026-12-22)
   const chat = useKaterChat();
-  const wake = useQuietAfter(level === 1 && !cardOpen && !chat.focused && !chat.waiting);
+  // Ebenso, solange er die Person über die Kamera anschaut (Maria Arkadieff, 2026-12-22)
+  const looking = useFaceLooking();
+  const wake = useQuietAfter(level === 1 && !cardOpen && !chat.focused && !chat.waiting && !looking);
   return (
     <View>
       <GrowBox>
