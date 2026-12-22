@@ -74,8 +74,8 @@ export const abschnitte = [
       ],
       ['<strong>LinkedIn</strong> geht nur auf persönliche Profile, nicht auf Unternehmensseiten.', '<strong>LinkedIn</strong> works for personal profiles only, not for company pages.'],
       [
-        '<strong>Android:</strong> Die App im Play Store kommt noch. Bis dahin läuft alles im Browser.',
-        '<strong>Android:</strong> The Play Store app is still to come. Until then everything runs in the browser.',
+        '<strong>Android:</strong> Die App ist im Play Store noch nicht verfügbar. Bis dahin läuft alles im Browser. Du kannst uns <a href="/de/support-by-testing">hier helfen</a>.',
+        '<strong>Android:</strong> The app is not available on the Play Store yet. Until then everything runs in the browser. You can <a href="/en/support-by-testing">help us here</a>.',
       ],
     ],
   },
