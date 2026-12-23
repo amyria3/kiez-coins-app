@@ -313,10 +313,10 @@ const CONTACT_MESSAGES: Record<Exclude<ContactResult, 'ok' | 'card_failed'>, str
   name: 'Bitte trage Deinen Namen ein.',
   phone: 'Bitte prüfe die Telefonnummer.',
   consent: 'Bitte bestätige die Einwilligung.',
-  limit: 'Für heute sind genug Nachrichten gesendet. Probier es morgen wieder.',
+  limit: 'Für heute ist die Höchstzahl an Nachrichten erreicht. Morgen kannst Du wieder senden.',
   no_contact: 'Dieses Schaufenster hat keine Kontakt-Mail.',
   off: 'Nachrichten über die Visitenkarte sind gerade abgeschaltet, weil wir etwas prüfen. Bald geht es wieder.',
-  error: 'Die Nachricht ging nicht raus. Das liegt bei uns, nicht an Dir.',
+  error: 'Die Nachricht wurde nicht gesendet. Das liegt bei uns, nicht an Dir.',
 };
 
 /**
@@ -387,11 +387,11 @@ function MessageForm({ showcase: s, met, onCancel }: { showcase: Showcase; met: 
 
 const PERSON_MAIL_MESSAGES: Record<Exclude<PersonMailResult, 'ok' | 'copy_failed'>, string> = {
   email: 'Bitte prüfe die Mail-Adresse.',
-  auth: 'Bitte melde Dich an, dann geht die Mail raus.',
-  limit: 'Für heute sind genug Mails gesendet. Probier es morgen wieder.',
+  auth: 'Melde Dich an, um die Mail zu senden.',
+  limit: 'Für heute ist die Höchstzahl an Mails erreicht. Morgen kannst Du wieder senden.',
   not_found: 'Diese Karte gibt es nicht mehr. Lade die Seite neu.',
   off: 'Mails mit der Visitenkarte sind gerade abgeschaltet, weil wir etwas prüfen. Bald geht es wieder.',
-  error: 'Die Mail ging nicht raus. Das liegt bei uns, nicht an Dir.',
+  error: 'Die Mail wurde nicht gesendet. Das liegt bei uns, nicht an Dir.',
 };
 
 /**
@@ -429,7 +429,7 @@ function PersonMailForm({ showcase, onCancel }: { showcase: Showcase; onCancel: 
       const done = t('Deine Visitenkarte ist unterwegs an {to}.', { to: to.trim() });
       setResult({
         ok: true,
-        message: r === 'copy_failed' ? `${done} ${t('Die Kopie an Dich ging nicht raus.')}` : withCopy ? `${done} ${t('Eine Kopie geht an {own}.', { own })}` : done,
+        message: r === 'copy_failed' ? `${done} ${t('Die Kopie an Dich wurde nicht gesendet.')}` : withCopy ? `${done} ${t('Eine Kopie geht an {own}.', { own })}` : done,
       });
       setName('');
       setTo('');

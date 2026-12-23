@@ -168,7 +168,7 @@ export function GroupDraftButton({ busy, disabled, onPress, onLeave, leaveLabel 
       variant="ghost"
       onPress={onPress}
       disabled={disabled}
-      whyDisabled={() => !busy && nothingToSave('Füge ein Foto hinzu oder gib einen Titel ein, dann lässt sich der Entwurf speichern.', onLeave, leaveLabel)}
+      whyDisabled={() => !busy && nothingToSave('Um den Entwurf zu speichern, füge ein Foto hinzu oder gib einen Titel ein.', onLeave, leaveLabel)}
     />
   );
 }

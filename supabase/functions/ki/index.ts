@@ -185,19 +185,42 @@ async function removeImages(ctx: Ctx, paths: string[]) {
 
 /**
  * Punkt zum Ort, wie die App ihn beim Anlegen mitschickt (Maria Arkadieff, 12.12.2026, Prüfung der Schnittstelle):
- * Ohne Punkt zeigt der Kiez-Feed einen Post allen, auch weit weg. Eine Anfrage an Nominatim mit Kennung, wie dessen
- * Regeln es verlangen. Klappt sie nicht, bleibt der Post ohne Punkt, wie in der App ohne Standortfreigabe.
+ * Ohne Punkt zeigt der Kiez-Feed einen Post allen, auch weit weg, und sortiert ihn ans Ende. Eine Anfrage an
+ * Nominatim mit Kennung, wie dessen Regeln es verlangen, bei Fehler ein zweiter Versuch. `undefined`, wenn beides
+ * scheitert; dann greift `lastCoords`.
  */
-async function placeCoords(place: string): Promise<{ lat: number; lng: number } | Record<string, never>> {
-  if (!place || place === 'Kiez') return {};
-  try {
-    const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&accept-language=de&q=${encodeURIComponent(place)}`;
-    const res = await fetch(url, { headers: { 'User-Agent': 'KiezCoins-KI (kiezcoins.de)' }, signal: AbortSignal.timeout(5000) });
-    if (!res.ok) return {};
-    return coordsFromNominatim(await res.json()) ?? {};
-  } catch {
-    return {};
+async function placeCoords(place: string): Promise<{ lat: number; lng: number } | undefined> {
+  if (!place || place === 'Kiez') return undefined;
+  const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&accept-language=de&q=${encodeURIComponent(place)}`;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const res = await fetch(url, { headers: { 'User-Agent': 'KiezCoins-KI (kiezcoins.de)' }, signal: AbortSignal.timeout(5000) });
+      if (res.ok) return coordsFromNominatim(await res.json()) ?? undefined;
+    } catch {
+      // Zeitlimit oder Netz: noch einmal versuchen
+    }
   }
+  return undefined;
+}
+
+/**
+ * Rückfall, wenn Nominatim nicht antwortet (2026-12-23: Hiroshige-Post stand ohne Punkt ganz unten im Kiez-Feed):
+ * der Punkt des letzten eigenen Posts am selben Ort.
+ */
+async function lastCoords(ctx: Ctx, place: string): Promise<{ lat: number; lng: number } | undefined> {
+  if (!place || place === 'Kiez') return undefined;
+  const { data } = await ctx.db
+    .from('challenges')
+    .select('lat, lng')
+    .eq('author_id', ctx.userId)
+    .eq('location', place)
+    .not('lat', 'is', null)
+    .not('lng', 'is', null)
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  const row = data as { lat: number; lng: number } | null;
+  return row ? { lat: row.lat, lng: row.lng } : undefined;
 }
 
 /** Darf die Gruppe gerade im Schaufenster posten? Schalter `schaufenster` und `schaufenster_posten` wie in der App */
@@ -254,7 +277,7 @@ async function resolveAudience(ctx: Ctx, a: Audience, location: string | null): 
     place = ((data as { kiez?: string | null } | null)?.kiez ?? '').trim() || 'Kiez';
   }
   const audience = a.kind === 'privat' ? { visibility: 'private' } : a.kind === 'kiez' ? { local_only: true } : {};
-  const coords = await placeCoords(place);
+  const coords = (await placeCoords(place)) ?? (await lastCoords(ctx, place)) ?? {};
   return { fields: { ...audience, ...veryPrivate, ...coords }, privatePhotos: privatePhotos(a), location: place };
 }
 

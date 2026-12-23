@@ -130,7 +130,7 @@ function ShowcaseBusinessCard() {
         <Notice
           message={
             data?.access.team && data.showcase.switches.karte === false
-              ? 'Die Digitale Visitenkarte ist ausgeschaltet. Einschalten kannst Du sie auf der Seite „Schaufenster“ unter „Funktionen“.'
+              ? 'Die Digitale Visitenkarte ist ausgeschaltet. Du kannst sie auf der Seite „Schaufenster“ unter „Funktionen“ einschalten.'
               : data?.access.team
               ? // Mit Namen, damit klar ist, welches der eigenen Schaufenster gemeint ist (Wechsel darüber)
                 t('Die Digitale Visitenkarte von „{name}“ gibt es, sobald das Schaufenster öffentlich und online ist. Öffentlich wird es mit der Sichtbarkeit „Demokratisch“.', { name: data.showcase.name })

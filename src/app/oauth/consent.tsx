@@ -110,7 +110,7 @@ export default function OAuthConsent() {
       ) : failed ? (
         <Notice variant="warning" message={t('Das hat nicht geklappt ({grund}). Starte die Verbindung in Deiner KI noch einmal.', { grund: failed })} />
       ) : (
-        <Notice message="Ich schau nach, wer sich verbinden möchte …" />
+        <Notice message="Es wird geprüft, wer sich verbinden möchte …" />
       )}
     </SubScreen>
   );

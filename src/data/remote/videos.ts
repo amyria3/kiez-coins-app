@@ -28,14 +28,14 @@ async function uploadVideo(video: VideoRef): Promise<{ key: string; until: strin
     const context = (error as { context?: Response } | null)?.context;
     const detail = context ? ((await context.json().catch(() => null)) as { error?: string } | null) : null;
     // Grenze je Person in 24 Stunden (Edge Function `videos`, UPLOADS_PER_DAY): passt zur Tagesgrenze der Posts
-    if (detail?.error === 'limit') throw new ShownError(t('Für heute sind genug Videos hochgeladen. Morgen geht es wieder.'));
+    if (detail?.error === 'limit') throw new ShownError(t('Für heute ist die Höchstzahl an Videos erreicht. Morgen kannst Du wieder Videos hochladen.'));
     const reason = detail?.error === 'not_configured' ? t('Der Videospeicher ist noch nicht eingerichtet.') : (error?.message ?? '');
-    throw new ShownError(`${t('Das Video ließ sich nicht hochladen, das liegt bei uns.')} ${reason}`.trim());
+    throw new ShownError(`${t('Das Video ließ sich nicht hochladen. Das liegt bei uns, nicht an Dir.')} ${reason}`.trim());
   }
   // fetch + arrayBuffer liest lokale Dateien (file://) in der App und blob:-Adressen im Browser
   const body = await (await fetch(video.uri)).arrayBuffer();
   const put = await fetch(data.url as string, { method: 'PUT', headers: { 'Content-Type': type }, body });
-  if (!put.ok) throw new ShownError(`${t('Das Video ließ sich nicht hochladen, das liegt bei uns.')} ${put.status}`);
+  if (!put.ok) throw new ShownError(`${t('Das Video ließ sich nicht hochladen. Das liegt bei uns, nicht an Dir.')} ${put.status}`);
   return { key: data.key as string, until: data.until as string };
 }
 

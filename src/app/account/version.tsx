@@ -73,13 +73,13 @@ export default function AppVersion() {
 
   const message =
     state === 'checking'
-      ? 'Ich schau mal nach, ob es was Neues gibt …'
+      ? 'Es wird geprüft, ob es eine neue Version gibt …'
       : state === 'offline'
-        ? 'Ich komme gerade nicht ins Netz. Versuch es gleich noch einmal.'
+        ? 'Keine Verbindung zum Internet. Versuch es gleich noch einmal.'
         : state.kind === 'apk'
           ? t('Es gibt Version {latest}! Lade sie herunter und installiere sie über die alte. Deine Daten bleiben.', { latest: state.latest })
           : state.kind === 'update'
-            ? 'Es gibt ein Update! Ich lade es und starte die App neu. Deine Daten bleiben.'
+            ? 'Es gibt ein Update. Die App lädt es und startet neu. Deine Daten bleiben.'
             : state.kind === 'web'
               ? 'Im Browser hast Du immer die neueste Version. Sie kommt beim Laden der Seite von selbst.'
               : state.kind === 'dev'

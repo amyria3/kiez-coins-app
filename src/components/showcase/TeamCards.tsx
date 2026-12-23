@@ -69,7 +69,7 @@ export function TeamCards({ showcaseId, userId, founder }: { showcaseId: string;
                 onValueChange={(on) => toggle(c, on)}
               />
             ))}
-            <Text style={styles.meta}>{t('Ausgeschaltet: Wer den Link der Karte öffnet, sieht die Karte des Schaufensters. Die Angaben ändert nur die Person selbst.')}</Text>
+            <Text style={styles.meta}>{t('Ausgeschaltet: Wer den Link der Karte öffnet, sieht die Karte des Schaufensters. Nur die Person selbst kann die Angaben ändern.')}</Text>
           </View>
         ) : null}
         {failed ? <Notice variant="warning" message={failed} onClose={() => setFailed(null)} /> : null}

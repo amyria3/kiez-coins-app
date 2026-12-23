@@ -63,7 +63,7 @@ export default function MemberCardPage() {
       passOn={false}
       notice={
         <Notice
-          message={t('Du siehst diese Digitale Visitenkarte, weil Du Mitglied der Gruppe {group} bist. Wenn Du den Kontakt zu {name} teilen möchtest, frag {name} nach einem entsprechenden Link.', {
+          message={t('Du siehst diese Digitale Visitenkarte, weil Du Mitglied der Gruppe {group} bist. Wenn Du den Kontakt zu {name} teilen möchtest, frag {name} nach dem Link zur Digitalen Visitenkarte.', {
             group: card.groupName,
             name: card.person.name,
           })}

@@ -124,7 +124,7 @@ export default function Email() {
 
   const requestCode = async () => {
     if (!emailValid) {
-      setEmailError('Diese E-Mail-Adresse klappt nicht. Prüfe sie bitte noch mal.');
+      setEmailError('Diese E-Mail-Adresse ist ungültig. Bitte prüfe sie.');
       return;
     }
     setBusy(true);
@@ -158,7 +158,7 @@ export default function Email() {
 
   const submitPassword = async () => {
     if (!emailValid) {
-      setEmailError('Diese E-Mail-Adresse klappt nicht. Prüfe sie bitte noch mal.');
+      setEmailError('Diese E-Mail-Adresse ist ungültig. Bitte prüfe sie.');
       return;
     }
     setBusy(true);
@@ -192,7 +192,7 @@ export default function Email() {
   const resend = async () => {
     const failure = await sendCode(address, true);
     if (failure) setError(failure);
-    else Alert.alert('Code neu gesendet', t('Schaue in Dein Postfach: {address}', { address }));
+    else Alert.alert('Code neu gesendet', t('Sieh in Deinem Postfach nach: {address}', { address }));
   };
 
   const lift = away.interpolate({ inputRange: [0, 1], outputRange: [LIFT, 0] });
@@ -209,7 +209,7 @@ export default function Email() {
     <SubScreen title={adding ? 'Konto hinzufügen' : 'Anmelden'} subtitle="Schritt 1 von 3" navigation="back" onLeadingPress={goBack}>
       <Explanation
         question="Wie melde ich mich an?"
-        answer="Zuerst Deine E-Mail-Adresse. Du bekommst einen Code und legst Dein Passwort fest."
+        answer="Gib zuerst Deine E-Mail-Adresse ein. Danach versendet das System einen Code an Dich, und Du legst Dein Passwort fest."
       />
       <Animated.View style={{ height: lift }} />
       <LoginForm form={form}>
@@ -269,7 +269,7 @@ export default function Email() {
 
       {mode === 'code' ? (
         <Animated.View style={[styles.choices, enter]}>
-          <Text style={styles.note}>Der Code ist unterwegs! Schaue in Dein Postfach.</Text>
+          <Text style={styles.note}>Der Code ist unterwegs. Sieh in Deinem Postfach nach.</Text>
           <TextField
             label="Code aus der E-Mail" required
             nativeID="one-time-code"

@@ -79,7 +79,7 @@ export default function Groups() {
       {groups.length === 0 ? (
         <Explanation
           question="Wozu sind Gruppen?"
-          answer="In einer Gruppe verteilt Ihr We-Challenges unter Euch, etwa im Verein, in der Hausgemeinschaft, der WG oder der Familie."
+          answer="In einer Gruppe verteilt Ihr We-Challenges unter Euch, zum Beispiel im Verein, in der Hausgemeinschaft, der WG oder der Familie."
         />
       ) : null}
       {indexed ? (
@@ -114,7 +114,7 @@ export default function Groups() {
         </View>
       ) : null}
       {indexed ? <GroupInvites /> : null}
-      {full ? <Text style={styles.meta}>{t('Du bist in {MAX_GROUPS} Gruppen. Mehr geht nicht.', { MAX_GROUPS })}</Text> : null}
+      {full ? <Text style={styles.meta}>{t('Du kannst in höchstens {MAX_GROUPS} Gruppen sein.', { MAX_GROUPS })}</Text> : null}
     </SubScreen>
   );
 }

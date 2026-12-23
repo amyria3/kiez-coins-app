@@ -50,7 +50,7 @@ export default function PersonalDetails() {
     if (!extras) return false;
     const next = { ...extras, ...patch, ...(patch.website !== undefined ? { website: normalizeWebsite(patch.website) } : {}) };
     if (next.website && !/^https?:\/\/[^\s]+\.[^\s]+$/i.test(next.website)) {
-      Alert.alert('Webseite nicht gespeichert', 'Das sieht nicht nach einer Webadresse aus, z. B. kiezcoins.de.');
+      Alert.alert('Webseite nicht gespeichert', 'Gib eine Webadresse ein, zum Beispiel kiezcoins.de.');
       return false;
     }
     setExtras(next);

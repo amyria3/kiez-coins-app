@@ -246,7 +246,7 @@ function BeforeAfterForm() {
           mentions={challenge.private ? false : { groupId: challenge.groupId }}
         />
         {canCrosspost ? (
-          <CrosspostRow off={crosspostOff} onChange={setCrosspostOff} caption="Geht mit „Abschließen und posten“ weiter. Abwählen gilt nur für diesen Post." />
+          <CrosspostRow off={crosspostOff} onChange={setCrosspostOff} caption="Wird mit „Abschließen und posten“ weitergepostet. Abwählen gilt nur für diesen Post." />
         ) : null}
         <View style={styles.previewWrap}>
           <Text style={styles.small}>So steht der Text im Beitrag</Text>
@@ -315,15 +315,15 @@ function BeforeAfterForm() {
           {over
             ? 'Die 48 Stunden sind um. Gleich postet die App den Beitrag, auch ohne Nachher-Foto.'
             : (isOpen
-                ? t('Spätestens {when} Uhr schließt die App die Me-Challenge ab, auch ohne Nachher-Foto.', { when: dayClock(end) })
-                : t('Spätestens {when} Uhr postet die App den Beitrag, auch ohne Nachher-Foto.', { when: dayClock(end) })) +
+                ? t('Spätestens am {when} Uhr schließt die App die Me-Challenge ab, auch ohne Nachher-Foto.', { when: dayClock(end) })
+                : t('Spätestens am {when} Uhr postet die App den Beitrag, auch ohne Nachher-Foto.', { when: dayClock(end) })) +
               ' ' +
-              t('Mit dem X oben nutzt Du die App normal weiter. Zurück zum Timer kommst Du oben im Feed.')}
+              t('Mit dem X oben kannst Du die App normal weiter nutzen. Den Timer findest Du oben im Feed.')}
         </Text>
       ) : isOpen && challenge.deadline ? (
         // Ohne Timer: Frist von 7 Tagen (Daria, 2026-11-09)
         <Text style={styles.note}>
-          {t('Ohne Nachher schließt die App die Me-Challenge {when} Uhr ab.', { when: dayClock(Date.parse(challenge.deadline)) })}
+          {t('Ohne Nachher-Foto schließt die App die Me-Challenge am {when} Uhr ab.', { when: dayClock(Date.parse(challenge.deadline)) })}
         </Text>
       ) : null}
     </SubScreen>

@@ -139,7 +139,7 @@ export default function OwnCardPage() {
     return frame(<Notice message={t('Diese Karte gibt es nicht mehr.')} />);
   }
   if (creating && free && !free.length) {
-    return frame(<Notice message={t('Du hast schon eine Karte ohne Bezug und eine zu jeder Deiner Gruppen. Ändern kannst Du sie unter „Deine Visitenkarten“.')} />);
+    return frame(<Notice message={t('Du hast schon eine Karte ohne Bezug und eine zu jeder Deiner Gruppen. Du kannst sie unter „Deine Visitenkarten“ ändern.')} />);
   }
   const frameShowcase = showcase ?? null;
   // Weitergeben lässt sich eine Karte mit Schaufenster nur, solange es „Demokratisch“ oder „Etwas exklusiver“ und online
@@ -163,7 +163,7 @@ export default function OwnCardPage() {
     return frame(
       <View style={styles.page}>
         {!shareable ? (
-          <Notice message={t('Deine Karte ist angelegt. Weitergeben kannst Du sie, sobald das Schaufenster öffentlich und online ist.')} />
+          <Notice message={t('Deine Karte ist angelegt. Du kannst sie weitergeben, sobald das Schaufenster öffentlich und online ist.')} />
         ) : null}
         {/* Gruppe konspirativ: Die Datenbank gibt die Karte dann gar nicht heraus, auch nicht an Dich (Maria, 09.12.2026) */}
         {!card.enabled ? (
@@ -398,8 +398,8 @@ function CardForm({
     showcase
       ? t(
           field === 'email'
-            ? 'Wenn leer, steht auf der Digitalen Visitenkarte die E-Mail-Adresse, die für das Schaufenster {name} hinterlegt ist.'
-            : 'Wenn leer, steht auf der Digitalen Visitenkarte die Telefonnummer, die für das Schaufenster {name} hinterlegt ist.',
+            ? 'Bleibt das Feld leer, steht auf der Digitalen Visitenkarte die E-Mail-Adresse, die für das Schaufenster {name} hinterlegt ist.'
+            : 'Bleibt das Feld leer, steht auf der Digitalen Visitenkarte die Telefonnummer, die für das Schaufenster {name} hinterlegt ist.',
           { name: showcase.name },
         )
       : undefined;
@@ -496,7 +496,7 @@ function CardForm({
           label={t('Angaben aus {name} übernehmen', { name: showcase.name })}
           description={
             sync
-              ? t('Name, Mail, Telefon, Links und Logo kommen aus „{name}“ und bleiben gleich. Ändern kannst Du sie dort.', { name: showcase.name })
+              ? t('Name, Mail, Telefon, Links und Logo kommen aus „{name}“ und bleiben gleich. Du kannst sie dort ändern.', { name: showcase.name })
               : t('Aus: Du trägst Deine Angaben selbst ein.')
           }
           value={sync}

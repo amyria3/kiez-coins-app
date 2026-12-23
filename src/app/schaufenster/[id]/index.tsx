@@ -385,7 +385,7 @@ function ShowcaseScreen() {
 
         {/* Schaufenster abgeschaltet (Feature `schaufenster`): Nur die Gruppe sieht es noch (Daria, 2026-11-10) */}
         {!s.switches.online ? (
-          <Notice variant="warning" message="Dieses Schaufenster ist offline. Nur Eure Gruppe sieht es, im Feed und unter dem Link erscheint es nicht." />
+          <Notice variant="warning" message="Dieses Schaufenster ist offline. Nur Eure Gruppe sieht es. Im Feed und unter dem Link erscheint es nicht." />
         ) : null}
 
         {access.team || access.canSee ? null : (

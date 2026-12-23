@@ -58,7 +58,7 @@ export function ParticipantsSection({ challenge: c, users, currentUserId, isAuth
       })}
       {joined.length > 1 ? (
         <Text style={styles.empty}>
-          {t('Jede teilnehmende Person kann erledigt melden, für alle.')}
+          {t('Jede teilnehmende Person kann die Challenge für alle als erledigt melden.')}
         </Text>
       ) : null}
       {requests.length ? (

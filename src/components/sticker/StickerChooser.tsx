@@ -206,7 +206,7 @@ export function StickerChooser({ onPick, onClose }: { onPick: (sticker: Sticker)
                     key={s.id}
                     accessibilityRole="button"
                     accessibilityLabel={t('Sticker aufkleben')}
-                    accessibilityHint={t('Lange drücken nimmt ihn aus der Kollektion.')}
+                    accessibilityHint={t('Drücke lange auf einen Sticker, um ihn aus der Kollektion zu nehmen.')}
                     onPress={() => onPick(s)}
                     onLongPress={() => setRemoving(s)}
                     delayLongPress={450}
@@ -233,7 +233,7 @@ export function StickerChooser({ onPick, onClose }: { onPick: (sticker: Sticker)
           ) : collections.length < MAX_COLLECTIONS ? (
             <AddSlot label="Neue Kollektion" hint={collections.length ? undefined : 'Nur Du siehst Deine Kollektionen.'} onPress={() => setNaming({ name: '' })} />
           ) : null}
-          {busy ? <Notice message="Einen Moment, ich speichere …" /> : null}
+          {busy ? <Notice message="Wird gespeichert …" /> : null}
           {problem ? <Notice variant="warning" message={problem} /> : null}
         </ScrollView>
       </Dialog>

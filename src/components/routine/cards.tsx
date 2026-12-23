@@ -819,14 +819,14 @@ export function CalendarCard({ event: e }: { event: CalendarEvent }) {
 function confirmCalCancel(e: CalendarEvent, booking: string) {
   const soon = shortNoticeKind(e);
   const minutes = minutesUntil(e) ?? 0;
-  const lead = t('Abgesagt wird bei Cal.com, dort wurde der Termin gebucht. Cal.com schreibt allen Gästen eine Mail und nimmt den Termin aus Deinem Kalender. Hier verschwindet er, sobald Dein Kalender das meldet.');
+  const lead = t('Du kannst den Termin nur bei Cal.com absagen, weil er dort gebucht wurde. Cal.com schreibt allen Gästen eine Mail und nimmt den Termin aus Deinem Kalender. Hier verschwindet er, sobald Dein Kalender das meldet.');
   const late =
     soon === 'running'
-      ? t('Der Termin läuft schon. Die Mail kommt vielleicht zu spät an, sag am besten auch direkt Bescheid.')
+      ? t('Der Termin läuft schon. Die Mail kommt vielleicht zu spät an. Sag den Gästen am besten auch direkt Bescheid.')
       : soon === 'soon'
         ? minutes < 60
-          ? t('Der Termin beginnt in {n} Minuten. Die Mail kommt vielleicht zu spät an, sag am besten auch direkt Bescheid.', { n: String(minutes) })
-          : t('Der Termin beginnt {when}. Die Mail kommt vielleicht zu spät an, sag am besten auch direkt Bescheid.', {
+          ? t('Der Termin beginnt in {n} Minuten. Die Mail kommt vielleicht zu spät an. Sag den Gästen am besten auch direkt Bescheid.', { n: String(minutes) })
+          : t('Der Termin beginnt {when}. Die Mail kommt vielleicht zu spät an. Sag den Gästen am besten auch direkt Bescheid.', {
               when: `${dayName(eventDate(e)).toLowerCase()} ${t('um {time}', { time: eventTime(e.start) })}`,
             })
         : '';

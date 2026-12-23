@@ -125,7 +125,7 @@ export default function CardList() {
     >
       {cards === null ? <ActivityIndicator color={color.text.secondary} /> : null}
       {cards && !cards.length ? (
-        <Explanation question="Wozu ist eine Visitenkarte?" answer="Du teilst Name, Kontakt und Links mit einem Tipp, per QR-Code oder Link." />
+        <Explanation question="Wozu ist eine Visitenkarte?" answer="Du teilst Name, Kontakt und Links mit einem Fingertipp, per QR-Code oder Link." />
       ) : null}
       {indexed && cards ? (
         <RegisterIndex

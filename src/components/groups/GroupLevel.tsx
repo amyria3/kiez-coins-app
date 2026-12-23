@@ -205,7 +205,7 @@ export function GroupFromOutside({ id }: { id: string }) {
             message={
               sent
                 ? 'Gibt es die Gruppe, liegt Deine Anfrage jetzt bei der Gründer:in. Nimmt sie an, bist Du dabei.'
-                : 'Diese Gruppe existiert nicht mehr oder aber sie ist inzwischen privat. Möchtest Du eine Beitrittsanfrage senden, wenn diese Gruppe existiert?'
+                : 'Diese Gruppe gibt es nicht mehr, oder sie ist inzwischen privat. Möchtest Du trotzdem eine Beitrittsanfrage senden? Sie kommt an, wenn es die Gruppe noch gibt.'
             }
           />
           {sent ? null : (
@@ -226,7 +226,7 @@ export function GroupFromOutside({ id }: { id: string }) {
         <Notice
           message={
             full
-              ? t('Die Gruppe ist voll. Mehr als {MAX_MEMBERS} Mitglieder geht nicht.', { MAX_MEMBERS })
+              ? t('Die Gruppe ist voll. Eine Gruppe hat höchstens {MAX_MEMBERS} Mitglieder.', { MAX_MEMBERS })
               : t('Dieser Gruppe trittst Du auf Anfrage bei. Sie hat {members} von {MAX_MEMBERS} Mitgliedern. Was in der Gruppe passiert, siehst Du, sobald die Gründer:in annimmt.', {
                   members: group.members,
                   MAX_MEMBERS,

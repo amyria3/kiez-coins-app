@@ -186,7 +186,7 @@ export const SHOW_SWITCH_NAMED: Record<'invite' | 'hidden', string> = {
 export const PRINT_CARD_LINK = {
   founder:
     'Der QR-Code enthält einen neuen Link zur Digitalen Visitenkarte, wie beim Teilen. Ausgeblendete Angaben zeigt er nur in den ersten 2 Std. ab jetzt und nur auf dem Gerät, das ihn zuerst öffnet.',
-  team: 'Ausgeblendete Angaben stehen nicht auf dieser Karte, und ihr QR-Code zeigt sie nicht. Mit ihnen druckt nur die Gründer:in.',
+  team: 'Ausgeblendete Angaben stehen nicht auf dieser Karte, und ihr QR-Code zeigt sie nicht. Nur die Gründer:in kann die Karte mit ihnen drucken.',
 } as const;
 
 /** Angaben, vor deren Veröffentlichung gewarnt wird (Daria, 03.12.2026: private Adresse, E-Mail, Telefonnummer) */
@@ -345,11 +345,11 @@ export function hiddenWhat(present: Partial<Record<PrivateField, boolean>>, hidd
  * an die App, die App schickt nur den erkannten Ausdruck an den Kater (faceMessage) und speichert nichts.
  */
 export const FACE_LOOK_TEXT =
-  'Die Kamera läuft etwa zwei Sekunden. Was Dein Gesicht gerade macht, etwa ein Lächeln, erkennt Dein Gerät selbst. Kein Bild verlässt Dein Gerät. Nur dieser Ausdruck geht in ein paar Wörtern an den Kater, eine KI. Er rät daraus, wie Du wirkst, und fragt, ob er richtig liegt. Wir speichern nichts davon. Das Gespräch verschwindet 12 Stunden nach Deiner letzten Nachricht.';
+  'Die Kamera läuft etwa zwei Sekunden. Was Dein Gesicht gerade macht, zum Beispiel ein Lächeln, erkennt Dein Gerät selbst. Kein Bild verlässt Dein Gerät. Nur dieser Ausdruck geht in ein paar Wörtern an den Kater, eine KI. Er rät daraus, wie Du wirkst, und fragt, ob er richtig liegt. Wir speichern nichts davon. Das Gespräch verschwindet 12 Stunden nach Deiner letzten Nachricht.';
 
 /** Dasselbe für das Hallo im Onboarding: Dort rät die App selbst, ohne KI */
 export const FACE_LOOK_LOCAL_TEXT =
-  'Die Kamera läuft etwa zwei Sekunden. Was Dein Gesicht gerade macht, etwa ein Lächeln, erkennt Dein Gerät selbst. Hier bleibt alles auf Deinem Gerät, nichts wird gespeichert. Später im Gespräch mit dem Kater geht nur dieser Ausdruck an die KI.';
+  'Die Kamera läuft etwa zwei Sekunden. Was Dein Gesicht gerade macht, zum Beispiel ein Lächeln, erkennt Dein Gerät selbst. Hier bleibt alles auf Deinem Gerät, nichts wird gespeichert. Später im Gespräch mit dem Kater geht nur dieser Ausdruck an die KI.';
 
 export const PRIVACY_FAQ: { heading: string; items: { question: string; answer: string }[] }[] = [
   {

@@ -71,7 +71,7 @@ export default function GroupDetail() {
     if (on) return run(() => groupApi.setShowcaseOn(group.id, true), 'Nicht gespeichert');
     Alert.alert(
       t('Schaufenster ausschalten?'),
-      t('Ein bestehendes Schaufenster geht sofort offline, nur die Mitglieder sehen es noch. Bleibt es {days} Tage aus, wird es mit allen Posts und Terminen gelöscht. Die Gruppe bleibt.', { days: SHOWCASE_KEEP_DAYS }),
+      t('Ein bestehendes Schaufenster geht sofort offline. Nur die Mitglieder sehen es noch. Bleibt es {days} Tage aus, wird es mit allen Posts und Terminen gelöscht. Die Gruppe bleibt.', { days: SHOWCASE_KEEP_DAYS }),
       [
         { text: t('Abbrechen'), style: 'cancel' },
         { text: t('Ausschalten'), style: 'destructive', onPress: () => run(() => groupApi.setShowcaseOn(group.id, false), 'Nicht gespeichert') },
@@ -112,7 +112,7 @@ export default function GroupDetail() {
   const leave = () => {
     const alone = group.members.length === 1;
     if (isFounder && !alone) {
-      Alert.alert('Erst die Rolle übertragen', 'Tippe ein Mitglied an und übertrage ihm Deine Rolle. Danach kannst Du gehen.');
+      Alert.alert('Erst die Rolle übertragen', 'Tippe ein Mitglied an und übertrage ihm Deine Rolle. Danach kannst Du die Gruppe verlassen.');
       return;
     }
     Alert.alert(
@@ -232,10 +232,10 @@ export default function GroupDetail() {
                   group.showcaseOn
                     ? 'Die Gruppe kann ein Schaufenster haben. Wer es sieht, stellst Du im Schaufenster ein.'
                     : group.showcaseOffAt
-                      ? t('Kein Schaufenster. Ein bestehendes ist offline, nur die Mitglieder sehen es noch. Am {date} wird es mit allen Posts und Terminen gelöscht, außer Du schaltest es vorher wieder ein.', {
+                      ? t('Kein Schaufenster. Ein bestehendes Schaufenster ist offline. Nur die Mitglieder sehen es noch. Am {date} wird es mit allen Posts und Terminen gelöscht, außer Du schaltest es vorher wieder ein.', {
                           date: formatDateLong(new Date(new Date(group.showcaseOffAt).getTime() + SHOWCASE_KEEP_DAYS * 86_400_000).toISOString()),
                         })
-                      : t('Kein Schaufenster. Ein bestehendes ist offline, nur die Mitglieder sehen es noch. Nach {days} Tagen wird es mit allen Posts und Terminen gelöscht.', { days: SHOWCASE_KEEP_DAYS })
+                      : t('Kein Schaufenster. Ein bestehendes Schaufenster ist offline. Nur die Mitglieder sehen es noch. Nach {days} Tagen wird es mit allen Posts und Terminen gelöscht.', { days: SHOWCASE_KEEP_DAYS })
                 }
                 value={group.showcaseOn}
                 onValueChange={switchShowcase}
@@ -285,8 +285,8 @@ function QuickAccessSwitch({ groupId }: { groupId: string }) {
       label={t('Schnellzugriff in der Leiste unten')}
       description={
         other
-          ? t('Ein Knopf zwischen Chats und Menü. Er führt mit einem Tipp in diese Gruppe. Er ersetzt „{name}“.', { name: other })
-          : t('Ein Knopf zwischen Chats und Menü. Er führt mit einem Tipp in diese Gruppe.')
+          ? t('Ein Knopf zwischen Chats und Menü. Er führt mit einem Fingertipp in diese Gruppe. Er ersetzt „{name}“.', { name: other })
+          : t('Ein Knopf zwischen Chats und Menü. Er führt mit einem Fingertipp in diese Gruppe.')
       }
       value={on}
       onValueChange={(v) => setQuickAccess(currentUserId, v ? { kind: 'group', id: groupId } : null)}

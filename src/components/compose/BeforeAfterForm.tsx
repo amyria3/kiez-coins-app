@@ -203,7 +203,7 @@ export function useBeforeAfterStartForm(
         <CrosspostRow
           off={crosspostOff}
           onChange={setCrosspostOff}
-          caption="Geht mit dem Nachher weiter, nicht schon jetzt. Abwählen gilt nur für diesen Post."
+          caption="Wird erst mit dem Nachher-Foto weitergepostet. Abwählen gilt nur für diesen Post."
         />
       ) : null}
     </>

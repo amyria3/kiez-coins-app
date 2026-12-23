@@ -63,7 +63,7 @@ export function InviteToGroup({ group }: { group: Group }) {
         <FieldGroup heading label="In die Gruppe einladen">
           <QuestionHint
             question="Wen finde ich hier?"
-            answer="Alle, die Du schon kennst: Deine Freund:innen, wessen Anfrage zum Folgen Du angenommen hast und wer mit Dir in einer anderen Gruppe ist. Alle anderen lädst Du mit Link oder QR-Code ein."
+            answer="Alle, die Du schon kennst: Deine Freund:innen, Menschen, deren Anfrage zum Folgen Du angenommen hast, und alle, die mit Dir in einer anderen Gruppe sind. Alle anderen lädst Du mit Link oder QR-Code ein."
           />
           <TextField label="Name suchen" value={query} onChangeText={setQuery} autoCapitalize="none" autoCorrect={false} returnKeyType="search" />
           {shown.map((u) => (

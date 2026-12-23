@@ -265,7 +265,7 @@ export function errorText(error: unknown): string {
   if (error instanceof ShownError) return error.message;
   const e = error as { message?: string; hint?: string; code?: string; details?: string } | null;
   if (e?.hint === 'invalid_transition') {
-    return t('Das geht gerade nicht mehr. Jemand war schneller oder der Stand hat sich geändert. Ich lade neu.');
+    return t('Das geht gerade nicht mehr. Jemand war schneller oder der Stand hat sich geändert. Die Seite wird neu geladen.');
   }
   // Tagesgrenze für Posts (Maria Arkadieff, 22.12.2026, Migration 20261222000400)
   if (e?.hint === 'daily_limit') return t('Du hast heute schon 10 Posts angelegt. Morgen geht es weiter.');

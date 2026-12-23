@@ -136,7 +136,7 @@ export default function UserProfile() {
       t('{name} blockieren?', { name: Name }),
       plural
         ? t('Du siehst ihre Challenges und Kommentare nicht mehr. {name} können Deine Challenges weder annehmen noch kommentieren und erfahren nichts davon. Du kannst die Blockierung unter „Dein Konto“ aufheben.', { name: Name })
-        : tAbout(user, 'Du siehst die Challenges und Kommentare nicht mehr. {name} kann Deine Challenges weder annehmen noch kommentieren und erfährt nichts davon. Du kannst die Blockierung unter „Dein Konto“ aufheben.', { name: Name }),
+        : tAbout(user, 'Du siehst die Challenges und Kommentare von {name} nicht mehr. {name} kann Deine Challenges weder annehmen noch kommentieren und erfährt nichts davon. Du kannst die Blockierung unter „Dein Konto“ aufheben.', { name: Name }),
       [
         { text: 'Abbrechen', style: 'cancel' },
         {
@@ -213,7 +213,7 @@ export default function UserProfile() {
             {/* Lob zuerst (Maria, 09.12.2026) */}
             {praise ? (
               <Button
-                label={praise.mine ? 'Lob gezollt' : 'Lob zollen'}
+                label={praise.mine ? 'Gelobt' : 'Loben'}
                 variant={praise.mine ? 'secondary' : 'primary'}
                 disabled={busy}
                 onPress={togglePraise}

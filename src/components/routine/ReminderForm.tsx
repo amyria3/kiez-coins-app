@@ -176,7 +176,7 @@ export function ReminderForm({
       ? undefined
       : issue === 'past'
         ? 'Dieser Tag ist schon vorbei.'
-        : 'Das Datum verstehe ich nicht. Bitte so: 2.12. oder 2.12.2026';
+        : 'Dieses Datum ist ungültig. Bitte so: 2.12. oder 2.12.2026';
   const timeReady = timesReady(timeKind, from, until, mode === 'once');
   // „Erinnerung vorher?“ nur bei einer Uhrzeit (eine Frist bis zu einem Tag steht im Tagesplan um 8:00) und nur
   // mit Push an: untergeordnete Einstellungen verschwinden, wenn die übergeordnete aus ist (Maria, 2026-12-20)
@@ -257,7 +257,7 @@ export function ReminderForm({
       {/* Erklärungen als Dialog mit Blasen statt als Hilfetext (Daria, 2026-11-10) */}
       <QuestionHint
         question="Wofür ist die Beschreibung?"
-        answer="Für Deine Me-Challenge: Postest Du nach dem Erledigen eine, steht die Beschreibung dort als Vorher-Text. Das Feld ist freiwillig."
+        answer="Postest Du nach dem Erledigen eine Me-Challenge, steht die Beschreibung dort als Vorher-Text. Das Feld ist freiwillig."
       />
       <FieldGroup label="Wie oft?">
         <ChipGroup>

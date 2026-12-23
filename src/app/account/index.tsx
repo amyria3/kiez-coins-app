@@ -98,7 +98,7 @@ export default function Account() {
     setSwitching(userId);
     const failure = await switchAccount(userId);
     setSwitching(null);
-    if (failure) Alert.alert(t('Wechsel klappt gerade nicht'), failure);
+    if (failure) Alert.alert(t('Wechsel hat nicht geklappt'), failure);
   };
   // Name und Bild des aktiven Kontos für die Liste aktuell halten
   const avatarUri = typeof me.avatar === 'object' && me.avatar && 'uri' in me.avatar ? (me.avatar.uri as string | undefined) : undefined;
@@ -295,7 +295,7 @@ export default function Account() {
             const name = a.name || t('Weiteres Konto');
             return profileAction(
               a.userId,
-              switching === a.userId ? t('Wechselt …') : switchLabel(name),
+              switching === a.userId ? t('Wird gewechselt …') : switchLabel(name),
               () => switchTo(a.userId),
               t('Zum Profil {name} wechseln', { name }),
               !!switching && switching !== a.userId,
@@ -384,7 +384,7 @@ export default function Account() {
           />
           {/* Tour mit Fragezeichen, Beispiele zum Ausprobieren (Daria, 31.10.2026) */}
           <NavGroupRow
-            title="Wie geht KiezCoins"
+            title="Wie funktioniert KiezCoins?"
             description="Beispiele zum Ausprobieren"
             leading={<Icon name="questionmark" size={ROW_ICON} color={color.accountCards.ink} />}
             background={color.accountCards.functional[2]}

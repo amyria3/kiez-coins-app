@@ -14,7 +14,7 @@ export default function SupportSuccess() {
   const { profile } = useStore();
   return (
     <ResultScreen
-      title="Anfrage ist raus!"
+      title="Anfrage gesendet"
       message={t('Danke, {anrede}. Wir melden uns per E-Mail bei Dir.', { anrede: salutation(profile) })}
       onFeedPress={() => router.dismissTo(feedHref())}
     />

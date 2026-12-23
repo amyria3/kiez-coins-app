@@ -55,7 +55,7 @@ const HOW_TO: Record<LivePlatform, string> = {
     '4. Unter „API setup with Unified login“ im Abschnitt „1. Deine App konfigurieren“ eine Konfiguration aus der Vorlage erstellen.\n' +
     '5. Im Abschnitt „2. Zugriffstokens generieren“ auf „Konto hinzufügen“ tippen und mit Deinem Instagram-Konto anmelden. Meta verknüpft Dein Instagram-Konto dabei mit dem Meta-Konto, mit dem Du gerade bei developers.facebook.com angemeldet bist. Soll es zu einem anderen Meta-Konto gehören, melde Dich vorher mit diesem an. Danach steht Dein Konto in der Tabelle, darunter in Blau die Instagram-Konto-ID, eine lange Zahl.\n' +
     '6. Neben Deinem Konto auf „Token generieren“ tippen, im Fenster bestätigen und den Token kopieren. Den Token und die Instagram-Konto-ID unten eintragen.\n' +
-    'Instagram nimmt nur Posts mit Foto. Der Link steht als Text in der Bildunterschrift.',
+    'Instagram erlaubt nur Posts mit Foto. Der Link steht als Text in der Bildunterschrift.',
   facebook:
     'Facebook erlaubt das Weiterposten nur auf eine Seite, nicht auf Dein privates Profil.\n' +
     'Am Ende steht ein Seiten-Zugangs-Token, der nicht abläuft. Änderst Du Dein Facebook-Passwort oder verlierst Du die Rolle auf der Seite, wird er ungültig. Dann gehst Du die Schritte 4 bis 6 noch einmal durch.\n' +
@@ -68,14 +68,14 @@ const HOW_TO: Record<LivePlatform, string> = {
     'Mit Foto erscheint der Post als Foto, ohne Foto als Text mit Link.',
   linkedin:
     'KiezCoins postet auf Dein persönliches LinkedIn-Profil, nicht auf eine Unternehmensseite.\n' +
-    'Die Verbindung hält 60 Tage. Danach meldest Du Dich mit zwei Tipps neu an.\n' +
+    'Die Verbindung gilt 60 Tage. Danach meldest Du Dich mit zwei Fingertipps neu an.\n' +
     '1. Unten auf „Mit LinkedIn verbinden“ tippen.\n' +
     '2. Bei LinkedIn anmelden und „Zulassen“ tippen. LinkedIn bringt Dich zurück zu KiezCoins.',
   telegram:
     'KiezCoins schickt jeden Post, den Du weiterpostest, fertig mit Foto, Text und Link in Deinen Chat mit dem KiezCoins-Bot. Von dort leitest Du ihn in Deine Gruppen weiter, auch in mehrere auf einmal.\n' +
     'Nimmst Du den Bot in Deinen Kanal auf, postet KiezCoins dort direkt mit.\n' +
     '1. Unten wählen, wo Telegram aufgehen soll: in der Telegram-App am Computer oder Handy, oder in Telegram im Browser, wenn Du die App hier nicht hast. Telegram öffnet den Chat mit dem KiezCoins-Bot.\n' +
-    '2. In Telegram „Starten“ tippen und zurück zu KiezCoins wechseln. KiezCoins merkt die Verbindung von selbst.',
+    '2. In Telegram „Starten“ tippen und zurück zu KiezCoins wechseln. KiezCoins erkennt die Verbindung von selbst.',
 };
 
 /**
@@ -280,7 +280,7 @@ export function CrosspostSwitches() {
         </View>
       </View>
       {counted ? (
-        <Text style={styles.thanks}>Du hast abgestimmt, dass Du die API für X-Konten nutzen möchtest. Danke! Wir zählen Dich mit.</Text>
+        <Text style={styles.thanks}>Du hast angegeben, dass Du das Weiterposten auf X nutzen möchtest. Danke! Wir zählen Dich mit.</Text>
       ) : (
         <Button label="Ich würde diese Funktion für X nutzen" variant="secondary" onPress={count} />
       )}
@@ -691,7 +691,7 @@ function TelegramChats() {
       <QuestionHint
         question="Wie postet KiezCoins direkt in meinen Kanal?"
         answer={t(
-          'Nimm {bot} in Deinem Kanal als Admin auf, mit dem Recht, Nachrichten zu posten. In einer Gruppe, die Bots erlaubt, genügt Mitglied; aufnehmen musst Du ihn dort als Admin der Gruppe. Der Kanal erscheint dann hier.',
+          'Nimm {bot} in Deinem Kanal als Admin auf, mit dem Recht, Nachrichten zu posten. In einer Gruppe, die Bots erlaubt, reicht es, den Bot als Mitglied aufzunehmen. Dafür musst Du Admin der Gruppe sein. Der Kanal erscheint danach hier.',
           { bot },
         )}
       />

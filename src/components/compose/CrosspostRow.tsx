@@ -64,10 +64,10 @@ export function CrosspostRow({
         <Text style={styles.title}>Weiterposten: aus</Text>
         <Text style={styles.caption}>
           {exclusive
-            ? 'Aus exklusiven Schaufenstern geht es nur nach Telegram. Unter Dein Konto › Funktionen verbindest Du Telegram.'
+            ? 'Aus exklusiven Schaufenstern kannst Du nur auf Telegram weiterposten. Unter „Dein Konto“ › „Funktionen“ verbindest Du Telegram.'
             : accounts.length
-              ? 'Keine Plattform ist eingeschaltet. Unter Dein Konto › Funktionen schaltest Du sie ein.'
-              : 'Unter Dein Konto › Funktionen verbindest Du BlueSky, Mastodon, Instagram, Facebook, LinkedIn oder Telegram.'}
+              ? 'Keine Plattform ist eingeschaltet. Unter „Dein Konto“ › „Funktionen“ schaltest Du sie ein.'
+              : 'Unter „Dein Konto“ › „Funktionen“ verbindest Du BlueSky, Mastodon, Instagram, Facebook, LinkedIn oder Telegram.'}
         </Text>
       </Pressable>
     );

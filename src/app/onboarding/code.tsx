@@ -62,7 +62,7 @@ export default function Code() {
   const resend = async () => {
     const failure = await sendCode(profile.email, !existing);
     if (failure) setError(failure);
-    else Alert.alert('Code neu gesendet', t('Schaue in Dein Postfach: {email}', { email: profile.email }));
+    else Alert.alert('Code neu gesendet', t('Sieh in Deinem Postfach nach: {email}', { email: profile.email }));
   };
 
   return (
@@ -85,7 +85,7 @@ export default function Code() {
     >
       <Explanation
         question="Wo finde ich den Code?"
-        answer="Der Code ist unterwegs! Schaue in Dein Postfach."
+        answer="Der Code ist unterwegs. Sieh in Deinem Postfach nach."
       />
       <TextField
         label="Code aus der E-Mail" required

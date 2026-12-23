@@ -92,7 +92,7 @@ export default function AcceptFriendInvite() {
       actions={
         <Button
           busy={busy}
-          label={busy ? 'Nehme an …' : 'Annehmen'}
+          label={busy ? 'Wird angenommen …' : 'Annehmen'}
           onPress={() => accept(clean)}
           disabled={busy || clean.length !== FRIEND_CODE_LENGTH}
           whyDisabled={() => !busy && codeField.nudge('Der Passcode hat 7 Zeichen.')}
