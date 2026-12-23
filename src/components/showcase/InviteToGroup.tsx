@@ -88,7 +88,7 @@ export function InviteToGroup({ group }: { group: Group }) {
         </FieldGroup>
       ) : null}
       {/* Dieselben Wege wie auf der Gruppenseite, als Fan unter derselben Überschrift */}
-      <FieldGroup heading label="Freunde und Familie einladen">
+      <FieldGroup heading label="Freund:innen und Familie einladen">
         <InviteFan group={group} inColumn />
       </FieldGroup>
     </>

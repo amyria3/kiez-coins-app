@@ -1097,7 +1097,7 @@ export default function FeedScreen() {
             onAction={createChallenge}
             secondary={
               group
-                ? { hint: 'Einsam hier? Lade Freunde und Familie zu Deiner Gruppe ein.', content: <InviteFan group={group} /> }
+                ? { hint: 'Einsam hier? Lade Freund:innen und Familie zu Deiner Gruppe ein.', content: <InviteFan group={group} /> }
                 : undefined
             }
           />

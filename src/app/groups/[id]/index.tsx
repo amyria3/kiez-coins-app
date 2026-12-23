@@ -191,7 +191,7 @@ export default function GroupDetail() {
                   </Text>
                   {member.role === 'founder' ? (
                     // Initiator:in nach dem Geschlecht der Person (Daria, 24.10.2026)
-                    <Text style={styles.meta}>{me ? t('Initiator:in') : tAbout(user, 'Initiator:in')}</Text>
+                    <Text style={styles.meta}>{me ? t('Gründer:in') : tAbout(user, 'Gründer:in')}</Text>
                   ) : null}
                 </View>
               </Pressable>
@@ -253,7 +253,7 @@ export default function GroupDetail() {
       <ShowcaseLink group={group} isFounder={isFounder} />
 
       {/* Einladen als Fan wie im leeren Gruppenfeed, mit der Überschrift der früheren Einladungsseite (Daria, 02.12.2026) */}
-      <FieldGroup heading label="Freunde und Familie einladen">
+      <FieldGroup heading label="Freund:innen und Familie einladen">
         <InviteFan group={group} inColumn />
       </FieldGroup>
 
