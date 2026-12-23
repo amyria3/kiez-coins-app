@@ -64,14 +64,15 @@ export function useGrowingInput() {
 }
 
 /**
- * Senden-Knopf: Das gezeichnete Rechteck ist so klein wie die Kamera daneben, das Flugzeug groß und ragt oben deutlich
+ * Senden-Knopf: Das gezeichnete Rechteck ist so hoch wie die Kamera daneben, flach und breit (Maria Arkadieff, 2026-12-23:
+ * „unten zu viel Luft“, „kann insgesamt länger sein, also breiter“), das Flugzeug groß und ragt oben deutlich
  * heraus (Maria Arkadieff, 2026-12-23: „Der Rechteck selbst dient dazu, dass das Button nicht so riesig sein muss oder
  * der Flugzeug darin nicht so mini klein sein muss“). Maße in pt, der Kasten darum ist die Tippfläche.
  */
-const SEND_BOX_W = 40;
+const SEND_BOX_W = 46;
 const SEND_BOX_H = 44;
-const RECT_W = 30;
-const RECT_H = 24;
+const RECT_W = 40;
+const RECT_H = 18;
 const RECT_X = (SEND_BOX_W - RECT_W) / 2;
 /** Unterkante des Rechtecks auf Höhe der Kamera-Unterkante */
 const RECT_Y = SEND_BOX_H - RECT_H - 6;
