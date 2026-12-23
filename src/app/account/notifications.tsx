@@ -6,7 +6,7 @@ import { SwitchRow } from '../../components/Form';
 import { SubScreen } from '../../components/Screen';
 import { Text } from '../../components/T';
 import {
-  ALL_ON,
+  PUSH_DEFAULTS,
   disablePush,
   enablePush,
   loadPushSettings,
@@ -103,7 +103,7 @@ export default function Notifications() {
   const goBack = useGoBack();
   const { profile, dispatch, currentUserId, mode } = useStore();
   const [state, setState] = useState<PushState | null>(null);
-  const [settings, setSettings] = useState<PushSettings>(ALL_ON);
+  const [settings, setSettings] = useState<PushSettings>(PUSH_DEFAULTS);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const live = mode === 'live' && !!currentUserId;

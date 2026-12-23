@@ -171,22 +171,26 @@ const COLUMNS: Record<PushCategory, string> = {
   messagePreview: 'push_message_preview',
   messageAvatar: 'push_message_avatar',
 };
-export const ALL_ON: PushSettings = {
+/**
+ * Ab Werk (Maria, 2026-12-23, Migration 20261223000500_push_standard): an, was jemanden direkt betrifft oder angefragt
+ * ist; aus, was nur nebenbei passiert. Gleich mit den Spalten-Standards, damit die Seite vor dem Laden nichts anderes zeigt.
+ */
+export const PUSH_DEFAULTS: PushSettings = {
   messages: true,
-  comments: true,
-  likes: true,
-  challenges: true,
-  groups: true,
-  friends: true,
-  showcase: true,
-  mentions: true,
+  messagePreview: false,
+  messageAvatar: true,
+  comments: false,
+  mentions: false,
   reminders: true,
   kater: true,
+  likes: false,
+  challenges: false,
+  groups: false,
+  friends: true,
+  showcase: true,
+  crosspost: false,
   moderation: true,
-  crosspost: true,
   news: true,
-  messagePreview: true,
-  messageAvatar: true,
 };
 
 /** Schalter je Art. `null` bei einem Fehler. */
@@ -195,7 +199,7 @@ export async function loadPushSettings(userId: string): Promise<PushSettings | n
   const { data, error } = await supabase.from('profile_settings').select('*').eq('user_id', userId).maybeSingle();
   if (error || !data) return null;
   const row = data as unknown as Record<string, boolean>;
-  return Object.fromEntries(Object.entries(COLUMNS).map(([k, col]) => [k, row[col] !== false])) as PushSettings;
+  return Object.fromEntries(Object.entries(COLUMNS).map(([k, col]) => [k, typeof row[col] === 'boolean' ? row[col] : PUSH_DEFAULTS[k as PushCategory]])) as PushSettings;
 }
 
 export async function savePushSetting(userId: string, category: PushCategory, on: boolean): Promise<boolean> {
