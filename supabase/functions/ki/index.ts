@@ -101,6 +101,10 @@ const fail = (message: string): never => {
 };
 
 /** Ruft `weiterposten` mit dem Token der Person auf, wie die App */
+/** Ergebnis von `weiterposten` delete je Plattform als Text. by_hand: Der Beitrag steht noch, die Person löscht ihn dort selbst. */
+const deleteResult = (r: { deleted?: boolean; error?: string }) =>
+  r.deleted ? 'gelöscht' : r.error === 'by_hand' ? 'nicht gelöscht, das lehnt die Plattform ab; bitte dort selbst löschen' : `Fehler ${r.error}`;
+
 async function callCrosspost(authorization: string, body: Record<string, unknown>) {
   const res = await fetch(`${SUPABASE_URL}/functions/v1/weiterposten`, {
     method: 'POST',
@@ -812,7 +816,7 @@ function tools(ctx: Ctx): Record<string, ToolHandler> {
       const results = answer.results as Record<string, { deleted?: boolean; error?: string }> | undefined;
       if (!results) return toolText(`Zurücknehmen ging nicht: ${answer.error ?? status}.`, { answer }, true);
       if (!Object.keys(results).length) return toolText('Dieser Post ist nirgends weitergepostet.', { results });
-      const lines = Object.entries(results).map(([p, r]) => `${p}: ${r.deleted ? 'gelöscht' : `Fehler ${r.error}`}`);
+      const lines = Object.entries(results).map(([p, r]) => `${p}: ${deleteResult(r)}`);
       return toolText(lines.join('\n'), { results });
     },
 
@@ -838,7 +842,7 @@ function tools(ctx: Ctx): Record<string, ToolHandler> {
       if (sent?.length) {
         const { answer } = await callCrosspost(authorization, { action: 'delete', challengeId: id });
         const results = (answer.results ?? {}) as Record<string, { deleted?: boolean; error?: string }>;
-        extra = ` Weiterposts: ${Object.entries(results).map(([p, r]) => `${p} ${r.deleted ? 'gelöscht' : `Fehler ${r.error}`}`).join(', ')}.`;
+        extra = ` Weiterposts: ${Object.entries(results).map(([p, r]) => `${p} ${deleteResult(r)}`).join(', ')}.`;
       }
       return toolText(`Post gelöscht. Wiederherstellen geht in KiezCoins.${extra}`, { id });
     },

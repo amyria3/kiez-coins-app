@@ -431,6 +431,36 @@ async function instagramAccount(token: string, accountId: string) {
   }
 }
 
+/** Hier löscht KiezCoins nicht, die Person löscht den Beitrag dort selbst. reason: warum (für die Meldung in der App). */
+class ByHand extends Error {
+  constructor(readonly reason: 'instagram_login' | 'permission') {
+    super('by_hand');
+  }
+}
+
+/**
+ * Instagram-Beitrag (Foto, Karussell, Reel) löschen: DELETE /<Medien-ID> (Meta, seit 03.12.2025). Das geht nur auf
+ * graph.facebook.com mit der Berechtigung instagram_manage_contents, also mit dem Token aus „Unified login“ bzw.
+ * Facebook-Login. Ein Token vom Instagram-Login (graph.instagram.com) kann es nicht, ein Token ohne die Berechtigung
+ * auch nicht („(#10) Insufficient permissions“, 2026-12-22). Dann bleibt es beim Selbst-Löschen.
+ */
+async function deleteInstagram(account: Account, link: string) {
+  const id = link.split('#').pop();
+  if (!id || !/^\d+$/.test(id)) throw new Error('delete id');
+  const { api } = instagramRoute(account);
+  if (api !== FACEBOOK_API) throw new ByHand('instagram_login');
+  try {
+    await instagram(id, account.secret, { method: 'DELETE' }, api);
+  } catch (e) {
+    const message = (e as Error).message;
+    // Erst die Berechtigung: Meta meldet fehlende Rechte auch als „does not exist … missing permissions“
+    if (/instagram 403|\(#10\)|\(#200\)|permission/i.test(message)) throw new ByHand('permission');
+    // Dort schon gelöscht
+    if (/instagram 404|does not exist/.test(message)) return;
+    throw e;
+  }
+}
+
 async function postInstagram(account: Account, post: Post): Promise<string> {
   if (post.video) return postInstagramReel(account, post, post.video.url);
   // Instagram nimmt nur Posts mit Foto, und nur JPEG
@@ -1372,21 +1402,16 @@ Deno.serve(async (req) => {
       .eq('status', 'ok');
     const { data: accounts } = await admin.rpc('crosspost_accounts_of', { p_user: user.id });
     const only = Array.isArray(input.platforms) ? (input.platforms as unknown[]) : null;
-    const results: Record<string, { deleted?: boolean; error?: string }> = {};
+    const results: Record<string, { deleted?: boolean; error?: string; reason?: string }> = {};
     for (const { platform, url: link, refs } of (posts ?? []).filter((p) => !only || only.includes(p.platform))) {
       const account = (accounts ?? []).find((a) => a.platform === platform) as Account | undefined;
       if (!account || !link) {
         results[platform] = { error: 'not_connected' };
         continue;
       }
-      if (platform === 'instagram') {
-        // Die Instagram-API erlaubt das Löschen von Beiträgen nicht („(#10) Insufficient permissions“, 2026-12-22).
-        // Die Zeile bleibt „ok“, denn der Beitrag steht noch; die App verlinkt ihn zum Selbst-Löschen.
-        results[platform] = { error: 'by_hand' };
-        continue;
-      }
       try {
-        if (platform === 'bluesky') await deleteBluesky(account, link);
+        if (platform === 'instagram') await deleteInstagram(account, link);
+        else if (platform === 'bluesky') await deleteBluesky(account, link);
         else if (platform === 'mastodon') await deleteMastodon(account, link);
         else if (platform === 'linkedin') await deleteLinkedin(account, link);
         else if (platform === 'telegram') await deleteTelegram(refs);
@@ -1398,6 +1423,11 @@ Deno.serve(async (req) => {
           .eq('platform', platform);
         results[platform] = { deleted: true };
       } catch (e) {
+        if (e instanceof ByHand) {
+          // Der Beitrag steht noch, die Zeile bleibt „ok“; die App verlinkt ihn zum Selbst-Löschen
+          results[platform] = { error: 'by_hand', reason: e.reason };
+          continue;
+        }
         const message = clip((e as Error).message || 'error', 500);
         await admin.from('crosspost_posts').update({ error: message }).eq('challenge_id', challengeId).eq('platform', platform);
         results[platform] = { error: message };
