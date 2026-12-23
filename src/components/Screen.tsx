@@ -651,6 +651,10 @@ const HERO_DESKTOP_GAP = space[48];
 const HERO_DESKTOP_SMALLEST = 280;
 /** Zeile mit Schließen, Regler und Teilen samt Abstand darunter */
 const HERO_DESKTOP_BAR = space[48] + space[8];
+/** Leerer Rand des Teilen-Knopfs rechts vom Zeichen: um ihn rückt der Knopf nach außen */
+const HERO_DESKTOP_SHARE_INSET = 9.5;
+/** Über dem großen Foto: Platz für Teilen rechts neben dem Regler */
+const HERO_DESKTOP_SHARE_SLOT = space[16] + space[48] - HERO_DESKTOP_SHARE_INSET;
 /** Seitenverhältnis der Fotokarte, wie die Posts im Feed (4:5) */
 const HERO_DESKTOP_RATIO = 4 / 5;
 /** Um so viel größer (Fläche) muss das Foto über dem Text werden, damit es dorthin rückt */
@@ -808,13 +812,24 @@ function HeroDesktop({
       </View>
     ) : null;
   const bar = (
-    <View style={[styles.desktopBar, appLook.isMono && styles.desktopBarBare]}>
+    // Zeile so breit wie Foto und Text zusammen: Teilen steht rechts an der Kante des Posts, nicht an der Rasterlinie
+    <View style={[styles.desktopBar, appLook.isMono && styles.desktopBarBare, { width: stacked ? cardWidth + edge : cardWidth + edge + HERO_DESKTOP_GAP + textWidth }]}>
       {/* Regler direkt neben Schließen: Er bleibt an seinem Platz, auch wenn der Text beim Ziehen unter das Foto wechselt */}
-      <View style={styles.barStart}>
-        {onBackPress ? <GlassIconButton diameter={space[48]} icon="close" accessibilityLabel={t('Schließen')} onPress={onBackPress} /> : null}
-        {!hero && count ? <PhotoSizeSlider value={value} onChange={setPicked} /> : null}
+      {/* X links bündig mit dem Foto, Regler rechts bündig mit ihm (Maria, 2026-12-23): Die Zeile ist so breit wie das Foto */}
+      <View style={[styles.barStart, { width: cardWidth + edge - (stacked && onSharePress ? HERO_DESKTOP_SHARE_SLOT : 0) }]}>
+        {onBackPress ? (
+          <View style={styles.barClose}>
+            <GlassIconButton diameter={space[48]} icon="close" accessibilityLabel={t('Schließen')} onPress={onBackPress} />
+          </View>
+        ) : null}
+        {!hero && count ? <PhotoSizeSlider value={value} grow={ratio * (largest - smallest)} onChange={setPicked} /> : null}
       </View>
-      {onSharePress ? <GlassIconButton diameter={space[48]} icon="send" accessibilityLabel={t('Teilen')} onPress={onSharePress} /> : <View />}
+      {/* Teilen rechts bündig mit dem Post: neben dem Text an dessen Kante, über dem großen Foto an der Kante des Fotos */}
+      {onSharePress ? (
+        <View style={styles.barShare}>
+          <GlassIconButton diameter={space[48]} icon="send" accessibilityLabel={t('Teilen')} onPress={onSharePress} />
+        </View>
+      ) : <View />}
     </View>
   );
   const sheet = (
@@ -866,7 +881,14 @@ function HeroDesktop({
                 </View>
               </View>
             )}
-            {below ? <View style={[styles.belowBlock, { width: Math.min(HERO_DESKTOP_STACK_TEXT, stacked ? textWidth : cardWidth + edge + HERO_DESKTOP_GAP + textWidth) }]}>{below}</View> : null}
+            {/* Kommentare unter Foto und Text, links bündig mit der Beschreibung (Maria, 2026-12-23) */}
+            {below ? (
+              <View style={[styles.belowBlock, { width: textWidth, marginLeft: stacked ? 0 : cardWidth + edge + HERO_DESKTOP_GAP }]}>
+                {/* Sehr dünne graue Linie, so breit wie die Beschreibung (Maria, 2026-12-23) */}
+                <View style={styles.belowLine} />
+                {below}
+              </View>
+            ) : null}
           </ScrollView>
         </NudgeScrollProvider>
       </KeyboardArea>
@@ -876,13 +898,26 @@ function HeroDesktop({
 
 /**
  * Regler für die Bildgröße, nach dem Regler der Schriftgröße in den Text-Blättern (SizeSlider): ein kleines und ein
- * großes Bild an den Enden zeigen die Spanne, Ziehen oder Tippen auf die Leiste stellt ein.
+ * großes Bild an den Enden zeigen die Spanne, Ziehen oder Tippen auf die Leiste stellt ein. Die Leiste endet an der
+ * rechten Kante des Fotos und wächst mit ihm (`grow`: so viel breiter wird sie von 0 bis 1). Damit der Knopf beim Ziehen
+ * unter dem Zeiger bleibt, rechnet der Regler den Wert aus der Lage des Zeigers samt diesem Wachsen zurück.
  */
-function PhotoSizeSlider({ value, onChange }: { value: number; onChange: (value: number) => void }) {
+function PhotoSizeSlider({ value, grow, onChange }: { value: number; grow: number; onChange: (value: number) => void }) {
   const [trackW, setTrackW] = useState(0);
-  const start = useRef({ x: 0, value: 0 });
+  const trackLeft = useRef(0);
   const clamp = (v: number) => Math.min(1, Math.max(0, v));
-  const KNOB = 16;
+  // Knopf wächst mit dem Wert (Maria, 2026-12-23: „Knobel wird größer, wenn man ihn nach rechts rückt“)
+  const KNOB_MIN = 10;
+  const KNOB_MAX = 22;
+  const knob = KNOB_MIN + value * (KNOB_MAX - KNOB_MIN);
+  const center = KNOB_MAX / 2 + value * Math.max(0, trackW - KNOB_MAX);
+  const valueAt = (pageX: number) => {
+    // Mitte des Knopfs c = K/2 + v·(T0 − K + v·grow), T0 = Breite der Leiste bei 0
+    const c = pageX - trackLeft.current - KNOB_MAX / 2;
+    const b = trackW - value * grow - KNOB_MAX;
+    if (grow < 0.5) return clamp(b > 0 ? c / b : 0);
+    return clamp((-b + Math.sqrt(Math.max(0, b * b + 4 * grow * c))) / (2 * grow));
+  };
   return (
     <View style={styles.sizeRow}>
       <View style={[styles.sizeGlyph, { width: 12, height: 10 }]} />
@@ -893,12 +928,14 @@ function PhotoSizeSlider({ value, onChange }: { value: number; onChange: (value:
         onMoveShouldSetResponder={() => true}
         onResponderTerminationRequest={() => false}
         onResponderGrant={(e) => {
-          const v = trackW ? clamp((e.nativeEvent.locationX - KNOB / 2) / (trackW - KNOB)) : value;
-          start.current = { x: e.nativeEvent.pageX, value: v };
-          onChange(v);
+          // Browser: Ziehen markiert sonst den Text der Seite
+          if (Platform.OS === 'web' && typeof document !== 'undefined') document.body.style.userSelect = 'none';
+          trackLeft.current = e.nativeEvent.pageX - e.nativeEvent.locationX;
+          onChange(valueAt(e.nativeEvent.pageX));
         }}
-        onResponderMove={(e) => {
-          if (trackW) onChange(clamp(start.current.value + (e.nativeEvent.pageX - start.current.x) / (trackW - KNOB)));
+        onResponderMove={(e) => onChange(valueAt(e.nativeEvent.pageX))}
+        onResponderRelease={() => {
+          if (Platform.OS === 'web' && typeof document !== 'undefined') document.body.style.userSelect = '';
         }}
         accessibilityRole="adjustable"
         accessibilityLabel={t('Bildgröße')}
@@ -907,7 +944,7 @@ function PhotoSizeSlider({ value, onChange }: { value: number; onChange: (value:
         onAccessibilityAction={(e) => onChange(clamp(value + (e.nativeEvent.actionName === 'increment' ? 0.1 : -0.1)))}
       >
         <View style={styles.sizeLine} pointerEvents="none" />
-        <View pointerEvents="none" style={[styles.sizeKnob, { width: KNOB, height: KNOB, borderRadius: KNOB / 2, left: value * Math.max(0, trackW - KNOB) }]} />
+        <View pointerEvents="none" style={[styles.sizeKnob, { width: knob, height: knob, borderRadius: knob / 2, left: center - knob / 2, top: (36 - knob) / 2 }]} />
       </View>
       <View style={[styles.sizeGlyph, { width: 20, height: 16 }]} />
     </View>
@@ -1050,13 +1087,18 @@ const styles = themed(() => StyleSheet.create({
   besideRow: { flexDirection: 'row', alignItems: 'flex-start' },
   besidePhoto: { marginRight: HERO_DESKTOP_GAP },
   besideText: { gap: space[20] },
-  barStart: { flexDirection: 'row', alignItems: 'center', gap: space[24] },
-  belowBlock: { marginTop: space[48], gap: space[20] },
-  sizeRow: { flexDirection: 'row', alignItems: 'center', gap: space[8], width: 200 },
-  sizeGlyph: { borderRadius: 2, backgroundColor: color.text.secondary },
+  barStart: { flexDirection: 'row', alignItems: 'center', gap: space[16] },
+  barShare: { marginRight: -HERO_DESKTOP_SHARE_INSET },
+  // Das Kreuz selbst steht an der Kante des Fotos: Der Knopf rückt um seinen leeren Rand nach außen
+  barClose: { marginLeft: -(space[48] - size.icon) / 2 - 3 },
+  belowBlock: { marginTop: space[32], gap: space[20] },
+  belowLine: { height: StyleSheet.hairlineWidth, backgroundColor: color.line.hairline, marginBottom: space[12] },
+  sizeRow: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space[8] },
+  // Bild als Umriss in der Farbe der Icons (Maria, 2026-12-23: „nur Linie, gleiche Farbe wie die Icons“)
+  sizeGlyph: { borderRadius: 2, borderWidth: 1.5, borderColor: color.text.primary },
   sizeTrack: { flex: 1, height: 36, justifyContent: 'center', cursor: 'pointer' } as object,
   sizeLine: { height: 2, borderRadius: 1, backgroundColor: color.line.hairline },
-  sizeKnob: { position: 'absolute', top: 10, backgroundColor: color.text.primary },
+  sizeKnob: { position: 'absolute', backgroundColor: color.text.primary },
   desktopSheet: { paddingTop: space[8], paddingBottom: space[24], gap: space[20] },
   sheetHead: { gap: space[12] },
   // Eingeklappt: durchscheinend wie Glas, das Foto liegt darunter
