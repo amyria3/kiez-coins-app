@@ -2523,5 +2523,9 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "« {title} » disparaît de la vitrine et chez tous ceux qui l'ont enregistré.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "« {want} » disparaît de la liste et est considéré comme annulé.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "« {want} » disparaît de la liste. Dans le calendrier, il reste marqué comme terminé.",
-  "• Liste": "• Liste"
+  "• Liste": "• Liste",
+  "Passcode eingeben": "Saisir le code",
+  "Passcode einer Einladung": "Code d’une invitation",
+  "6 Zeichen für eine Gruppe, 7 für eine Freundschaft. Du kannst auch den ganzen Link oder die Nachricht einfügen.": "6 caractères pour un groupe, 7 pour une amitié. Tu peux aussi coller le lien ou le message entier.",
+  "Einladung öffnen": "Ouvrir l’invitation"
 }

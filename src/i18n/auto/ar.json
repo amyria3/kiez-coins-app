@@ -2526,5 +2526,9 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "\"{title}\" يختفي من نافذة العرض ومن أجهزة جميع من قاموا بحفظه.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "يختفي «{want}» من القائمة ويُعتبر ملغىً.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "يختفي «{want}» من القائمة. ويظل في التقويم مُعلَّمًا على أنه تم إنجازه.",
-  "• Liste": "• قائمة"
+  "• Liste": "• قائمة",
+  "Passcode eingeben": "أدخل رمز المرور",
+  "Passcode einer Einladung": "رمز مرور الدعوة",
+  "6 Zeichen für eine Gruppe, 7 für eine Freundschaft. Du kannst auch den ganzen Link oder die Nachricht einfügen.": "6 أحرف للمجموعة، و7 للصداقة. يمكنك أيضًا لصق الرابط أو الرسالة كاملة.",
+  "Einladung öffnen": "افتح الدعوة"
 }

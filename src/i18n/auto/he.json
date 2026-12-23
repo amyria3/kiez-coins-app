@@ -2529,5 +2529,9 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "\"{title}\" נעלם מחלון הראווה ומכל מי ששמר אותו.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "\"{want}\" נעלם מהרשימה ונחשב כמבוטל.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "\"{want}\" נעלם מהרשימה. בלוח השנה הוא נשאר מסומן כ\"הושלם\".",
-  "• Liste": "• רשימה"
+  "• Liste": "• רשימה",
+  "Passcode eingeben": "הזן קוד גישה",
+  "Passcode einer Einladung": "קוד גישה של הזמנה",
+  "6 Zeichen für eine Gruppe, 7 für eine Freundschaft. Du kannst auch den ganzen Link oder die Nachricht einfügen.": "6 תווים לקבוצה, 7 לחברות. אפשר גם להדביק את כל הקישור או ההודעה.",
+  "Einladung öffnen": "פתח את ההזמנה"
 }
