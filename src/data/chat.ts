@@ -8,6 +8,7 @@ import { loadFriends, type FriendLists } from './remote';
 import { toJpeg } from './remote/write';
 import { localeTag, t } from './texts';
 import type { User } from './types';
+import { stripVideoMetadata } from '../lib/videoMetadata';
 
 export type ChatMessage = {
   id: string;
@@ -284,13 +285,15 @@ export const CHAT_FILE_MAX_BYTES = 20 * 1024 * 1024;
 export type PickedFile = { uri: string; name: string; type: string; size?: number };
 
 /**
- * Lädt einen Anhang in den eigenen Ordner. Fotos werden wie im Feed zu JPEG mit höchstens 2048 px (`toJpeg`), andere
- * Dateien gehen unverändert hoch. Gibt die Angaben für die Nachricht zurück.
+ * Lädt einen Anhang in den eigenen Ordner. Fotos werden wie im Feed zu JPEG mit höchstens 2048 px (`toJpeg`), Videos
+ * verlieren ihre eingebetteten Angaben, andere Dateien gehen unverändert hoch. Gibt die Angaben für die Nachricht zurück.
  */
 export async function uploadChatFile(meId: string, file: PickedFile): Promise<ChatAttachment> {
   const image = file.type.startsWith('image/') && !file.type.includes('gif') && !file.type.includes('svg');
   const uri = image ? await toJpeg(file.uri) : file.uri;
   const body = await (await fetch(uri)).arrayBuffer();
+  // Videos ohne Ort, Gerät und Aufnahmezeit, wie Fotos (`toJpeg`)
+  if (file.type.startsWith('video/')) stripVideoMetadata(body);
   if (body.byteLength > CHAT_FILE_MAX_BYTES) throw new Error(t('Die Datei ist größer als 20 MB.'));
   const type = image ? 'image/jpeg' : file.type || 'application/octet-stream';
   const ext = image ? 'jpg' : (file.name.match(/\.([a-z0-9]{1,8})$/i)?.[1] ?? 'bin').toLowerCase();
