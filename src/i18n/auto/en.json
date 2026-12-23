@@ -156,6 +156,7 @@
   "Auf morgen geschoben": "Postponed until tomorrow",
   "Auf morgen ist nicht gespeichert. Das liegt bei uns, nicht an Dir.": "It hasn’t been saved for tomorrow. That’s our fault, not yours.",
   "Auf morgen schieben ließ sich gerade nicht speichern.": "I just couldn’t save ‘Put it off until tomorrow’.",
+  "Auf unseren Servern speichern wir weder Bilder noch Messwerte noch den Ausdruck. Das Gespräch liegt nur auf Deinem Gerät und verschwindet 12 Stunden nach Deiner letzten Nachricht. Anthropic löscht Anfragen in der Regel nach 30 Tagen und nutzt sie nicht zum Trainieren. Dein Gerät merkt sich lediglich, dass Du die Funktion schon einmal benutzt hast.": "On our servers we store neither images nor measurements nor the expression. The chat exists only on your device and disappears 12 hours after your last message. Anthropic usually deletes requests after 30 days and does not use them for training. Your device only remembers that you have used the feature before.",
   "Auf welchen Geräten bekomme ich Mitteilungen?": "On which devices do I get notifications?",
   "Auf {platform} steht der Beitrag noch, {platform} hat das Löschen abgelehnt. Lösch ihn dort selbst.": "The post is still on {platform}, {platform} declined the deletion. Please delete it there yourself.",
   "Auffächern": "Fan out",
@@ -272,6 +273,8 @@
   "Challenge nehme ich gern an und Kaffee auch!": "I'll gladly take on a challenge, and a coffee too!",
   "Challenges & Posts für WG, Familie oder Betrieb": "Challenges & posts for flatshares, families or businesses",
   "Challenges und Rätsel": "Challenges and riddles",
+  "Chatliste ausklappen": "Expand chat list",
+  "Chatliste einklappen": "Collapse chat list",
   "Chorprobe": "Choir rehearsal",
   "Chrome": "Chrome",
   "Cloudflare, Inc. (USA) speichert die Videos aus Posts in Rechenzentren in der EU und löscht sie nach 7 Tagen. Beim Hochladen und Abspielen verbindet sich Dein Gerät direkt mit Cloudflare, das dafür Deine IP-Adresse verarbeitet. Grundlage sind das EU-US Data Privacy Framework und EU-Standardvertragsklauseln.": "Cloudflare, Inc. (USA) stores the videos from posts in data centres in the EU and deletes them after 7 days. When uploading and playing, your device connects directly to Cloudflare, which processes your IP address for this. The basis is the EU-US Data Privacy Framework and EU standard contractual clauses.",
@@ -1646,7 +1649,6 @@
   "Willkommen, {name}! Wo soll ich Dich als Erstes hinbringen?": "Welcome, {name}! Where shall I take you first?",
   "Windows": "Windows",
   "Wir speichern den Text Deiner Nachrichten nicht. Für die Grenze von 30 Nachrichten am Tag speichern wir nur, wann Du geschrieben hast, und löschen das nach zwei Tagen. Anthropic löscht Nachrichten und Antworten in der Regel nach 30 Tagen und nutzt sie nicht zum Trainieren.": "We don't store the text of your messages. For the limit of 30 messages a day we only store when you wrote, and delete that after two days. Anthropic usually deletes messages and replies after 30 days and doesn't use them for training.",
-  "Auf unseren Servern speichern wir weder Bilder noch Messwerte noch den Ausdruck. Das Gespräch liegt nur auf Deinem Gerät und verschwindet 12 Stunden nach Deiner letzten Nachricht. Anthropic löscht Anfragen in der Regel nach 30 Tagen und nutzt sie nicht zum Trainieren. Dein Gerät merkt sich lediglich, dass Du die Funktion schon einmal benutzt hast.": "On our servers we store neither images nor measurements nor the expression. The chat exists only on your device and disappears 12 hours after your last message. Anthropic usually deletes requests after 30 days and does not use them for training. Your device only remembers that you have used the feature before.",
   "Wir zählen anonym, wie oft einzelne Knöpfe gedrückt werden, zum Beispiel welcher Kamera-Knopf häufiger genutzt wird. Gespeichert werden nur Knopf, gewählter Look und Zeitpunkt, ohne Konto, ohne Gerät und ohne IP-Adresse. Daraus lässt sich niemand erkennen.": "We anonymously count how often individual buttons are pressed – for example, which camera button is used more frequently. We only store the button, the selected look and the time; no account details, device information or IP address are recorded. This data does not allow anyone to be identified.",
   "Wo finde ich die iCal-Adresse von {name}?": "Where can I find the iCal address for {name}?",
   "Wo finde ich die iCal-Adresse?": "Where can I find the iCal address?",
@@ -1909,7 +1911,5 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "\"{title}\" disappears from the showcase and from everyone who has saved it.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "\"{want}\" disappears from the list and is marked as cancelled.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "\"{want}\" disappears from the list. It remains marked as completed in the calendar.",
-  "• Liste": "• List",
-  "Chatliste ausklappen": "Expand chat list",
-  "Chatliste einklappen": "Collapse chat list"
+  "• Liste": "• List"
 }
