@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Platform, StyleSheet } from 'react-native';
 import * as Linking from 'expo-linking';
 
-import { CROSSPOST_PLATFORMS, crosspostLink, crosspostTargets, DELETE_BY_HAND, type LivePlatform } from '../data/crosspost';
+import { CROSSPOST_PLATFORMS, crosspostLink, crosspostTargets, deleteByHand, onDeleteByHand, type ByHandNotice, type LivePlatform } from '../data/crosspost';
 import { joinList } from '../data/daySummary';
 import { isPostOnly, type Challenge } from '../data/types';
 import { t } from '../data/texts';
@@ -65,6 +65,8 @@ const RESTORE_ONLY: Record<Noun, string> = {
 type Request = {
   kind: 'delete' | 'restore';
   platforms: LivePlatform[];
+  /** Beim Löschen: Hier löscht KiezCoins nicht, die Person löscht selbst (aus `deleteByHand`) */
+  byHand: LivePlatform[];
   item: Item;
   resolve: (selected: LivePlatform[] | null) => void;
 };
@@ -75,10 +77,11 @@ let show: ((request: Request) => void) | undefined;
  * Gibt die gewählten Plattformen zurück, `null` bei „Abbrechen“. Beim Löschen sind Plattformen, auf denen die Person
  * selbst löschen muss (Instagram), nie dabei; der Dialog nennt sie mit Link zum Beitrag.
  */
-export function askCrosspost(kind: Request['kind'], platforms: LivePlatform[], item: Item): Promise<LivePlatform[] | null> {
+export async function askCrosspost(kind: Request['kind'], platforms: LivePlatform[], item: Item): Promise<LivePlatform[] | null> {
+  const byHand = kind === 'delete' ? await deleteByHand(platforms) : [];
   return new Promise((resolve) => {
-    if (show) show({ kind, platforms, item, resolve });
-    else resolve(kind === 'delete' ? platforms.filter((p) => !DELETE_BY_HAND.includes(p)) : platforms);
+    if (show) show({ kind, platforms, byHand, item, resolve });
+    else resolve(platforms.filter((p) => !byHand.includes(p)));
   });
 }
 
@@ -103,27 +106,60 @@ export function CrosspostDialogHost() {
   const [selected, setSelected] = useState<LivePlatform[]>([]);
   // Instagram beim Löschen: Adresse des Beitrags zum Selbst-Löschen
   const [handLink, setHandLink] = useState<string>();
+  // Nach dem Löschen: Die Plattform hat das Löschen abgelehnt, der Beitrag steht dort noch
+  const [notice, setNotice] = useState<ByHandNotice & { link?: string }>();
 
   useEffect(() => {
     show = (r) => {
-      const byHand = r.kind === 'delete' ? r.platforms.filter((p) => DELETE_BY_HAND.includes(p)) : [];
-      setSelected(r.platforms.filter((p) => !byHand.includes(p)));
+      setSelected(r.platforms.filter((p) => !r.byHand.includes(p)));
       setHandLink(undefined);
-      if (byHand.length) crosspostLink(r.item.id, byHand[0]).then(setHandLink);
+      if (r.byHand.length) crosspostLink(r.item.id, r.byHand[0]).then(setHandLink);
       setRequest(r);
     };
+    onDeleteByHand((n) => {
+      setNotice(n);
+      crosspostLink(n.challengeId, n.platform).then((link) => setNotice((now) => (now?.challengeId === n.challengeId ? { ...now, link } : now)));
+    });
     return () => {
       show = undefined;
+      onDeleteByHand(undefined);
     };
   }, []);
 
+  if (!request && notice) {
+    return (
+      <Dialog
+        title="Nicht überall gelöscht"
+        message={t('Auf {platform} steht der Beitrag noch, {platform} hat das Löschen abgelehnt. Lösch ihn dort selbst.', {
+          platform: label(notice.platform),
+        })}
+        messageNoTranslate
+        onDismiss={() => setNotice(undefined)}
+        buttons={
+          <>
+            {notice.link ? (
+              <Button
+                label={t('Beitrag auf {platform} öffnen', { platform: label(notice.platform) })}
+                variant="primary"
+                onPress={() => {
+                  open(notice.link!);
+                  setNotice(undefined);
+                }}
+              />
+            ) : null}
+            <Button label="Schließen" variant="ghost" onPress={() => setNotice(undefined)} />
+          </>
+        }
+      />
+    );
+  }
   if (!request) return null;
   const close = (result: LivePlatform[] | null) => {
     setRequest(undefined);
     request.resolve(result);
   };
   const isDelete = request.kind === 'delete';
-  const byHand = isDelete ? request.platforms.filter((p) => DELETE_BY_HAND.includes(p)) : [];
+  const byHand = request.byHand;
   const switchable = request.platforms.filter((p) => !byHand.includes(p));
   const noun = nounOf(request.item);
   const message = isDelete

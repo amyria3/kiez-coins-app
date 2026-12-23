@@ -363,10 +363,25 @@ export const platformLabel = (p: CrosspostPlatform) => CROSSPOST_PLATFORMS.find(
  * Leer, wenn es keine gibt: Dann reicht die normale Rückfrage.
  */
 /**
- * Hier löscht KiezCoins nicht selbst (2026-12-22): Die Instagram-API erlaubt das Löschen von Beiträgen nicht
- * („(#10) Insufficient permissions“). Die Person löscht dort selbst, der Löschdialog verlinkt den Beitrag.
+ * Wo die Person selbst löschen muss (Maria Arkadieff, 2026-12-23). Instagram löscht seit Dezember 2025 über die API,
+ * aber nur mit dem Token aus „Unified login“ (graph.facebook.com). Ein Token vom alten Instagram-Login kann es nicht;
+ * dann nennt der Löschdialog Instagram mit Link zum Beitrag. Fehlt dem Token nur die Berechtigung, merkt das erst
+ * die Edge Function; die App zeigt danach den Hinweis aus `onDeleteByHand`.
  */
-export const DELETE_BY_HAND: LivePlatform[] = ['instagram'];
+export async function deleteByHand(platforms: LivePlatform[]): Promise<LivePlatform[]> {
+  if (!platforms.includes('instagram')) return [];
+  const instagram = (await loadCrosspostAccounts()).find((a) => a.platform === 'instagram');
+  return instagram && !instagram.instance.startsWith('https://graph.facebook.com') ? ['instagram'] : [];
+}
+
+/** Weiterpost, der beim Löschen stehen blieb, weil die Plattform das Löschen ablehnte */
+export type ByHandNotice = { challengeId: string; platform: LivePlatform };
+let byHandListener: ((notice: ByHandNotice) => void) | undefined;
+/** Der Löschdialog meldet sich hier an, um nach dem Löschen auf Stehengebliebenes hinzuweisen */
+export const onDeleteByHand = (listener: typeof byHandListener) => {
+  byHandListener = listener;
+};
+export const tellDeleteByHand = (notice: ByHandNotice) => byHandListener?.(notice);
 
 /** Adresse des Weiterposts zum Selbst-Löschen, ohne die angehängte Kennung (#id); leer, wenn es keinen gibt */
 export async function crosspostLink(challengeId: string, platform: LivePlatform): Promise<string | undefined> {
