@@ -40,12 +40,18 @@ async function call(action, extra = {}) {
   return res.json();
 }
 
+/**
+ * Eingang für ffprobe und ffmpeg: nur MP4/MOV und WebM (wie `videos_ok`), nur lokale Dateien. Das Original stammt von
+ * einer Person und kann statt eines Videos etwas anderes sein, etwa eine Wiedergabeliste, die weitere Dateien nachlädt.
+ */
+const INPUT = ['-format_whitelist', 'mov,matroska', '-protocol_whitelist', 'file'];
+
 const run = (cmd, args) => execFileSync(cmd, args, { stdio: ['ignore', 'pipe', 'inherit'] }).toString();
 
 /** Maße, wie das Video abgespielt wird: bei Drehung um 90 oder 270 Grad Breite und Höhe getauscht */
 function shownSize(file) {
   const info = JSON.parse(
-    run('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height:stream_side_data=rotation', '-of', 'json', file]),
+    run('ffprobe', ['-v', 'error', ...INPUT, '-select_streams', 'v:0', '-show_entries', 'stream=width,height:stream_side_data=rotation', '-of', 'json', file]),
   );
   const s = info.streams?.[0];
   if (!s?.width || !s?.height) throw new Error('keine Bildspur');
@@ -74,7 +80,7 @@ async function encode(video, src, { width, height }, reel) {
     `pad=${f.W}:${f.H}:${f.x}:${f.y}:color=white[v];[v][1:v]overlay=0:0,format=yuv420p[o]`;
   run('ffmpeg', [
     '-hide_banner', '-loglevel', 'error', '-y',
-    '-i', src, '-i', 'rahmen.png',
+    ...INPUT, '-i', src, '-i', 'rahmen.png',
     '-filter_complex', graph,
     '-map', '[o]', '-map', '0:a?',
     '-t', String(MAX_SECONDS),
@@ -107,7 +113,7 @@ try {
   // Immer weiterposten: Wo der Rahmen fehlt, geht das Original raus
   try {
     const { results } = await call('rahmen_fertig');
-    for (const [platform, r] of Object.entries(results ?? {})) console.log(`${platform}: ${r.url ? 'ok' : r.error}`);
+    for (const [platform, r] of Object.entries(results ?? {})) console.log(`${platform}: ${r.url ? 'ok' : 'Fehler'}`);
   } catch (e) {
     failed = true;
     console.error(e.message);

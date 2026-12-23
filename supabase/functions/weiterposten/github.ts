@@ -5,6 +5,8 @@
 import { createRemoteJWKSet, jwtVerify } from 'npm:jose@5.9.6';
 
 const REPO = 'amyria3/kiez-coins-app';
+/** Feste Kennung des Repos bei GitHub: Ein Name lässt sich nach Umbenennen oder Löschen neu vergeben, die Kennung nicht */
+const REPO_ID = '1412451784';
 const WORKFLOW = 'video-rahmen.yml';
 const ISSUER = 'https://token.actions.githubusercontent.com';
 /** Empfänger im OIDC-Token, gesetzt im Workflow beim Anfordern */
@@ -46,6 +48,7 @@ export async function fromFramingWorkflow(token: string): Promise<boolean> {
     const { payload } = await jwtVerify(token, keys, { issuer: ISSUER, audience: OIDC_AUDIENCE });
     return (
       payload.repository === REPO &&
+      payload.repository_id === REPO_ID &&
       payload.ref === 'refs/heads/main' &&
       payload.event_name === 'workflow_dispatch' &&
       payload.workflow_ref === `${REPO}/.github/workflows/${WORKFLOW}@refs/heads/main`
