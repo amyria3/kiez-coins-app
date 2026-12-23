@@ -68,7 +68,7 @@ Docs: https://docs.expo.dev/eas/index.md
 
 ## UI work
 
-Follow `kiez-coins/design/UX_UI_Regeln.md`, `kiez-coins/design/Icon_Regelwerk.md` and `kiez-coins/design/Designsystem.md` in Documentation. Every icon has exactly one meaning per look, and every meaning has exactly one icon.
+Follow `kiez-coins/design/UX_UI_Regeln.md`, `kiez-coins/design/Icon_Regelwerk.md` and `kiez-coins/design/Designsystem.md` in Documentation. Every icon has exactly one meaning per look, and every meaning has exactly one icon. Before drawing or changing an icon, read `kiez-coins/design/Icons_zeichnen.md` ("So entsteht ein neues Icon") and use the tools in `scripts/icons-kiez/` to measure and to build the sheet; the Klartext line is derived from the Kiez shape, never drawn separately.
 
 - Questions, answers and explanations always use their component (Daria, 2026-11-18): a question with its answer is a `QuestionHint` or `Explanation` from `src/components/Content.tsx`, a status or hint is a `Notice`. Never plain grey `Text` for them.
 
