@@ -1252,7 +1252,7 @@
   "Neuen Passcode erzeugen?": "Створити новий код доступу?",
   "Neuen Passcode erzeugen": "Створити новий код доступу",
   "Einladung per Link und Passcode": "Запрошення посиланням і кодом доступу",
-  "Oder gib in der App unter „Freundschaften“ diesen Passcode ein:": "Або введи цей код доступу в застосунку в розділі «Дружба»:",
+  "Oder gib in der App unter „Deine Kontakte“ diesen Passcode ein:": "Або введи цей код доступу в застосунку в розділі «Твої контакти»:",
   "Oder in der App unter „Gruppen“ mit diesem Passcode beitreten:": "Або приєднайся в застосунку в розділі «Групи» з цим кодом доступу:",
   "Diesen Passcode gibt es nicht. Prüfe ihn noch einmal.": "Такого коду доступу немає. Перевір його ще раз.",
   "Der bisherige Link, die Instant-Verbindung und der Passcode funktionieren danach nicht mehr.": "Поточні посилання, миттєве з’єднання і код доступу більше не працюватимуть.",
@@ -1586,5 +1586,8 @@
   "Du willst diese Woche {goal}× {want}, am liebsten am {day}. Bis dahin lehne ich mich zurück.": "Ти хочеш цього тижня {goal}× {want}, найкраще у {day}. А до того я відпочиваю.",
   "{day} um {at}": "{day} о {at}",
   "Sa": "Сб",
-  "So": "Нд"
+  "So": "Нд",
+  "Du in KiezCoins": "Ти в KiezCoins",
+  "neue Follower:innen": "нові підписники",
+  "neue:r Follower:in": "новий підписник"
 }

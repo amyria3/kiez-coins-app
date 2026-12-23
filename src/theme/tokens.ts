@@ -777,7 +777,7 @@ const monoOverrides = {
   showcasePlaceholder: { cover: ['#EDEDED', '#F7F7F7', '#E2E2E2'] },
   accountCards: {
     // Alle Bereiche ohne graue Fläche, Zeilen durch feine Linien getrennt (Daria, 2026-11-25: „maybe thin Trennlinien?“;
-    // Du on KiezCoins seit 2026-11-27 ebenso)
+    // Du in KiezCoins seit 2026-11-27 ebenso)
     activity: 'transparent',
     posts: 'transparent',
     friendship: ['transparent', 'transparent'],
