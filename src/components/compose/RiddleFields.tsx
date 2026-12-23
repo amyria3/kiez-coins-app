@@ -119,7 +119,7 @@ export function RiddleFields({
               maxLength={RIDDLE_ANSWER_MAX}
               autoCapitalize="none"
               autoCorrect={false}
-              helperText={variantCoveredBy(value, index) ? t('Zählt schon als richtig, diese Variante braucht es nicht.') : undefined}
+              helperText={variantCoveredBy(value, index) ? t('Diese Schreibweise zählt schon als richtig. Du brauchst keine eigene Variante dafür.') : undefined}
             />
           </View>
           <IconButton icon="close" accessibilityLabel={t('Variante entfernen')} onPress={() => removeVariant(index)} style={styles.remove} />

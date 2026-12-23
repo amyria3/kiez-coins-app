@@ -169,7 +169,7 @@ export function CrosspostDialogHost() {
           {byHand.length ? (
             <>
               <Text noTranslate style={[text.caption, styles.message, styles.section]}>
-                {t('Auf {platforms} löscht KiezCoins nicht, das lässt {platforms} nicht zu. Lösch den Beitrag dort selbst.', {
+                {t('KiezCoins kann den Beitrag auf {platforms} nicht löschen, weil {platforms} das nicht zulässt. Lösche den Beitrag dort selbst.', {
                   platforms: list(byHand),
                 })}
               </Text>

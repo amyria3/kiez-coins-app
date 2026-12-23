@@ -114,7 +114,7 @@ export function NfcSticker({ link, getLink, ready }: { link: string; getLink?: (
       )}
       <QuestionHint
         question={t('Welcher Sticker passt?')}
-        answer={t('Jeder NFC-Sticker mit dem Chip NTAG213, NTAG215 oder NTAG216. NTAG213 reicht für den Link. Auf Metall liest sich nur ein Anti-Metall-Sticker.')}
+        answer={t('Jeder NFC-Sticker mit dem Chip NTAG213, NTAG215 oder NTAG216. NTAG213 reicht für den Link. Auf Metall funktioniert nur ein Anti-Metall-Sticker.')}
       />
       <QuestionHint
         question={t('Kann jemand anderes den Sticker überschreiben?')}

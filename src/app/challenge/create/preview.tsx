@@ -140,7 +140,7 @@ export default function CreatePreview() {
     if (bountyAmount && !canOfferBounties) {
       Alert.alert(
         'Keine Coins möglich',
-        'Nach einer Meldung wegen nicht gezahlter Coins kannst Du keine Coins mehr anbieten. Challenges ohne Coins gehen weiterhin.',
+        'Nach einer Meldung wegen nicht gezahlter Coins kannst Du keine Coins mehr anbieten. Challenges ohne Coins kannst Du weiterhin erstellen.',
       );
       return;
     }

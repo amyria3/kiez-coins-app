@@ -44,7 +44,7 @@ export default function OnboardingStart() {
 
   const ways: Way[] = [
     { label: t('Deckname & Profilbild anpassen'), icon: 'pencil', to: '/account/profile' },
-    { label: t('Wie geht KiezCoins?'), icon: 'questionmark', to: '/tour', tour: true },
+    { label: t('Wie funktioniert KiezCoins?'), icon: 'questionmark', to: '/tour', tour: true },
     { label: t('Ersten Post erstellen'), icon: 'camera', to: feedHref({ erstellen: '1' }) as Href },
   ];
   if (routine) ways.push({ label: t('Erste Erinnerung anlegen'), icon: 'calendar', to: '/routine/new' });

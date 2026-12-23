@@ -42,7 +42,7 @@ export function inviteNotice(preview: GroupInvitePreview, where: 'welcome' | 'jo
       return {
         variant: 'warning',
         usable: false,
-        text: 'Du bist in eine Gruppe eingeladen, aber sie ist voll. Mehr als {max} Mitglieder geht nicht. Sobald jemand austritt, klappt der Link.',
+        text: 'Du bist in eine Gruppe eingeladen, aber sie ist voll. Eine Gruppe hat höchstens {max} Mitglieder. Sobald jemand austritt, funktioniert der Link wieder.',
         params: { max: String(maxMembers) },
       };
     }
@@ -52,7 +52,7 @@ export function inviteNotice(preview: GroupInvitePreview, where: 'welcome' | 'jo
     return {
       variant: 'warning',
       usable: false,
-      text: 'Du bist in die Gruppe „{name}“ eingeladen, aber sie ist voll. Mehr als {max} Mitglieder geht nicht. Sobald jemand austritt, klappt der Link.',
+      text: 'Du bist in die Gruppe „{name}“ eingeladen, aber sie ist voll. Eine Gruppe hat höchstens {max} Mitglieder. Sobald jemand austritt, funktioniert der Link wieder.',
       params: { name: preview.name, max: String(maxMembers) },
     };
   }

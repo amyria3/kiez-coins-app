@@ -198,7 +198,7 @@ export function usePublicComposeForm(
 
   const fields = riddleMode ? (
     <>
-      <Text style={styles.hint}>Zuerst sieht man nur Deine Frage. Wer die richtige Lösung in die Kommentare schreibt, bekommt Deine Belohnung.</Text>
+      <Text style={styles.hint}>Zuerst sehen alle nur Deine Frage. Wer die richtige Lösung in die Kommentare schreibt, bekommt Deine Belohnung.</Text>
       <RiddleFields value={riddle} onChange={setRiddle} showErrors={showErrors} />
       <RiddleReward value={riddle} onChange={setRiddle} photo={photo} onPhotoChange={setPhoto} text={text} onTextChange={setText} showErrors={showErrors} />
       <VeryPrivateSwitch value={veryPrivate} onChange={setVeryPrivate} />
@@ -227,7 +227,7 @@ export function usePublicComposeForm(
     <>
       {isChallenge ? (
         // Ohne Info-Icon (Daria, 30.10.2026)
-        <Text style={styles.hint}>Hier gibt es etwas zu tun! Dokumentiere die Ausgangslage und poste es im Kiez!</Text>
+        <Text style={styles.hint}>Dokumentiere die Ausgangslage mit einem Foto und poste die Challenge im Kiez.</Text>
       ) : (
         <Text style={styles.hint}>Hier ist nichts zu tun, nur ein schönes Bild.</Text>
       )}
@@ -285,8 +285,8 @@ export function usePublicComposeForm(
           !busy &&
           nothingToSave(
             riddleMode
-              ? 'Schreib eine Frage oder füge eine Belohnung hinzu, dann lässt sich der Entwurf speichern.'
-              : textOnly ? 'Schreib etwas auf das Blatt, dann lässt sich der Entwurf speichern.' : 'Füge ein Foto hinzu oder gib einen Titel ein, dann lässt sich der Entwurf speichern.',
+              ? 'Um den Entwurf zu speichern, schreib eine Frage oder füge eine Belohnung hinzu.'
+              : textOnly ? 'Um den Entwurf zu speichern, schreib etwas auf das Blatt.' : 'Um den Entwurf zu speichern, füge ein Foto hinzu oder gib einen Titel ein.',
             onSaved,
           )
         }

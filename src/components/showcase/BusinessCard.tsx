@@ -48,7 +48,7 @@ export function BusinessCard({ notice, wide, teamNote, after, fan, passOn = true
     <>
       {actions.viewer === 'team' && teamNote !== null ? (
         <Text style={styles.body}>
-          {teamNote ?? t('So sieht Eure Digitale Visitenkarte aus. Ändern kannst Du die Angaben unter „Inhalte bearbeiten“.')}
+          {teamNote ?? t('So sieht Eure Digitale Visitenkarte aus. Du kannst die Angaben unter „Inhalte bearbeiten“ ändern.')}
         </Text>
       ) : null}
       {notice}

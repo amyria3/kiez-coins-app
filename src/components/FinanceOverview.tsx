@@ -67,7 +67,7 @@ export function FinanceOverview() {
   return (
     <View style={styles.box}>
       {/* Text von Daria (2026-11-09, „werden … decken“ 2026-11-10): Einnahmen decken zuerst die Fixkosten, künftige Gewinne 30 / 70 auf Team und Community */}
-      <Text style={styles.body}>Einnahmen werden zuerst die Fixkosten decken. Die künftigen Gewinne verteilen sich auf das Team (30%) und die Community (70%).</Text>
+      <Text style={styles.body}>Einnahmen decken zuerst die Fixkosten. Künftige Gewinne gehen zu 30 % an das Team und zu 70 % an die Community.</Text>
 
       <View style={styles.bar} accessible accessibilityLabel={t('Team 30 %, Community 70 %')}>
         <View style={[styles.barPart, styles.barDev]} />

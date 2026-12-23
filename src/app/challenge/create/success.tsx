@@ -25,7 +25,7 @@ export default function CreateSuccess() {
         ? 'Dein Bild ist online'
         : 'Nice, 1 Challenge gepostet!';
   const message = post?.private
-    ? 'Es liegt in Deinem privaten Space. Nur Du siehst es.'
+    ? 'Es liegt in Deinem privaten Bereich. Nur Du siehst es.'
     : isPhoto
       ? 'Wir zeigen es den Nachbar:innen in Deinem Kiez.'
       : 'Wir zeigen sie den Nachbar:innen in Deinem Kiez.';

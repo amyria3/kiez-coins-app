@@ -274,7 +274,7 @@ export function ShowcaseFunctions({ showcase: s, onOpenInvite, onChanged }: { sh
         disabled={!online}
       >
         <QuestionHint
-          question="Wie finden mich Leute bei Google Maps?"
+          question="Wie finden mich andere Menschen bei Google Maps?"
           answer="Google liest Deine Seite im Web: Name, Adresse, Karte, Öffnungszeiten und Termine. Für Google Maps legst Du kostenlos ein Unternehmensprofil an und trägst dort den Link zu Deiner Seite als Website ein. Google prüft den Eintrag, das dauert einige Tage."
           then={<Button label="Bei Google Maps eintragen" variant="secondary" iconEnd="external" onPress={() => Linking.openURL(GOOGLE_PROFILE_URL)} />}
         />
@@ -317,7 +317,7 @@ export function ShowcaseFunctions({ showcase: s, onOpenInvite, onChanged }: { sh
               <RadioGroup>
                 {LEVELS.map((v) => (
                   <RadioOption key={v} label={VISIBILITY_LABELS[v]} description={LEVEL_TEXT[v]} selected={v === visibility} onPress={() => chooseVisibility(v)}>
-                    {pending ? null : v === 'public' ? publicRows : <Button label="Leute einladen" variant="secondary" icon="friends" onPress={onOpenInvite} />}
+                    {pending ? null : v === 'public' ? publicRows : <Button label="Menschen einladen" variant="secondary" icon="friends" onPress={onOpenInvite} />}
                   </RadioOption>
                 ))}
               </RadioGroup>
@@ -328,7 +328,7 @@ export function ShowcaseFunctions({ showcase: s, onOpenInvite, onChanged }: { sh
           {pending ? (
             <View style={styles.list}>
               <Notice
-                message={t('Wechsel auf „{level}“: Bisherige Follower:innen mitnehmen? {n} folgen Euch, ohne in der Gruppe zu sein. Mitgenommen folgen sie weiter und sehen alles wie bisher. Sonst folgen sie nicht mehr und können neu anfragen.', { n: pending.count, level: VISIBILITY_LABELS[pending.next] })}
+                message={t('Wechsel auf „{level}“: Bisherige Follower:innen mitnehmen? {n} folgen Euch, ohne in der Gruppe zu sein. Nimmst Du sie mit, folgen sie weiter und sehen alles wie bisher. Sonst folgen sie nicht mehr und können neu anfragen.', { n: pending.count, level: VISIBILITY_LABELS[pending.next] })}
               />
               <Button label="Mitnehmen" onPress={() => applyVisibility(pending.next, true)} />
               <Button label="Nicht mitnehmen" variant="secondary" onPress={() => applyVisibility(pending.next, false)} />
@@ -364,7 +364,7 @@ export function ShowcaseFunctions({ showcase: s, onOpenInvite, onChanged }: { sh
                 ? 'Auf Deiner Seite gibt es keinen Knopf zum Buchen.'
                 : booking
                   ? 'Auf Deiner Seite steht „Termin buchen“.'
-                  : 'Trag Deinen Buchungslink ein, dann steht auf Deiner Seite „Termin buchen“.'
+                  : 'Trage Deinen Buchungslink ein. Danach steht auf Deiner Seite „Termin buchen“.'
             }
             value={bookingOn}
             onValueChange={toggleBooking}
@@ -389,7 +389,7 @@ export function ShowcaseFunctions({ showcase: s, onOpenInvite, onChanged }: { sh
                 ? 'Auf Deiner Seite gibt es keinen Knopf zum Bezahlen.'
                 : payments.length
                   ? 'Auf Deiner Seite steht bei jedem Zahlungslink „Bezahlen“.'
-                  : 'Trag Deinen Zahlungslink ein, dann steht auf Deiner Seite „Bezahlen“.'
+                  : 'Trage Deinen Zahlungslink ein. Danach steht auf Deiner Seite „Bezahlen“.'
             }
             value={paymentsOn}
             onValueChange={togglePayments}
@@ -409,7 +409,7 @@ export function ShowcaseFunctions({ showcase: s, onOpenInvite, onChanged }: { sh
             label="Freundschaftsanfragen über das Schaufenster"
             description={
               friends
-                ? 'Wer Deine Seite oder Digitale Visitenkarte öffnet, kann Dir mit einem Tipp eine Freundschaftsanfrage senden.'
+                ? 'Wer Deine Seite oder Digitale Visitenkarte öffnet, kann Dir mit einem Fingertipp eine Freundschaftsanfrage senden.'
                 : 'Auf Deiner Seite erscheint kein Knopf zum Anfreunden.'
             }
             value={friends}

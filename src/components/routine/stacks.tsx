@@ -163,7 +163,7 @@ export function StackShelf({ shelf, actions }: { shelf: ShelfStack[]; actions: S
       ) : (
         <QuestionHint
           question="Wofür sind Stapel?"
-          answer="Für To-dos, die zusammengehören, z. B. alles für einen Umzug. Mit Frist oder ohne. Was eine Frist hat, liegt an seinem Tag zusätzlich im Tagesstapel."
+          answer="Für To-dos, die zusammengehören, zum Beispiel alles für einen Umzug. Mit Frist oder ohne. Eine Aufgabe mit Frist liegt an ihrem Tag zusätzlich im Tagesstapel."
         />
       )}
     </View>
@@ -245,7 +245,7 @@ export function StackDialogHost() {
   return (
     <Dialog
       title={request.title}
-      message={request.current ? 'Ein Tipp auf den gewählten Stapel nimmt die Karte herunter.' : undefined}
+      message={request.current ? 'Tippe auf den gewählten Stapel, um die Karte herunterzunehmen.' : undefined}
       onDismiss={cancel}
       avoidKeyboard
       buttons={

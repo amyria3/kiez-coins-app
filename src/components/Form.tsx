@@ -998,7 +998,7 @@ async function pickedVideo(asset: ImagePicker.ImagePickerAsset): Promise<ImageSo
   if (seconds && seconds > MAX_VIDEO_SECONDS + 0.5) {
     Alert.alert(
       t('Video zu lang'),
-      t('Ein Video darf höchstens {n} Sekunden lang sein. Deins ist {s} Sekunden lang. Kürz es in Deiner Fotos-App und wähl es noch einmal.', {
+      t('Ein Video darf höchstens {n} Sekunden lang sein. Deins ist {s} Sekunden lang. Kürze das Video in Deiner Fotos-App und wähle es noch einmal aus.', {
         n: MAX_VIDEO_SECONDS,
         s: Math.round(seconds),
       }),

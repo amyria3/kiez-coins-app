@@ -57,8 +57,8 @@ export default function PaymentScreen() {
       <View style={styles.block}>
         <Text style={styles.title}>Sind die Coins angekommen?</Text>
         <Text style={styles.secondary}>{day
-            ? tAbout(author, '{firstName} hat am {day} die {bountyAmount} als bezahlt markiert. Schaue auf Dein Konto oder in PayPal.', { firstName: author.firstName, day, bountyAmount })
-            : tAbout(author, '{firstName} hat die {bountyAmount} als bezahlt markiert. Schaue auf Dein Konto oder in PayPal.', { firstName: author.firstName, bountyAmount })}</Text>
+            ? tAbout(author, '{firstName} hat am {day} die {bountyAmount} als bezahlt markiert. Sieh auf Deinem Konto oder bei PayPal nach.', { firstName: author.firstName, day, bountyAmount })
+            : tAbout(author, '{firstName} hat die {bountyAmount} als bezahlt markiert. Sieh auf Deinem Konto oder bei PayPal nach.', { firstName: author.firstName, bountyAmount })}</Text>
       </View>
       <QuestionHint question="Was mache ich, wenn das Geld noch fehlt?" answer="Überweisungen brauchen bis zu 2 Werktage. Nur Geduld, my friend! Fehlt das Geld danach immer noch, melde Dich." />
     </SubScreen>

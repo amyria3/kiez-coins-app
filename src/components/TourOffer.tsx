@@ -36,7 +36,7 @@ export function TourOffer() {
       }
       const ask = () => {
         done();
-        Alert.alert('Willst Du die wichtigsten Funktionen sehen?', 'Ein paar Beispiele zum Ausprobieren. Du findest sie auch später in Deinem Konto unter „Wie geht KiezCoins“.', [
+        Alert.alert('Willst Du die wichtigsten Funktionen sehen?', 'Ein paar Beispiele zum Ausprobieren. Du findest sie auch später in Deinem Konto unter „Wie funktioniert KiezCoins?“.', [
           { text: 'Später', style: 'cancel' },
           { text: 'Zeigen', onPress: () => router.push('/tour') },
         ]);

@@ -124,7 +124,7 @@ export function RiddleRewardComment({ reward, authorId, style }: { reward: Riddl
   // Wortlaut von Daria (2026-12-12); in Klammern darunter, wer die Nachricht sieht
   const message = own
     ? t('Das bekommt, wer Dein Rätsel löst. Sehen können es nur Du und alle, die es gelöst haben.')
-    : t('Yes! Du hast es richtig! Gratulation! Die anderen raten weiter.');
+    : t('Richtig gelöst, herzlichen Glückwunsch! Die anderen raten weiter.');
   const pages = reward.pages?.length ? reward.pages : undefined;
   return (
     <View style={style}>

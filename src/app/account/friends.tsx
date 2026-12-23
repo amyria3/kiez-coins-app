@@ -184,7 +184,7 @@ export default function Friends() {
         />
         <Button
           busy={joining}
-          label={joining ? 'Nehme an …' : 'Annehmen'}
+          label={joining ? 'Wird angenommen …' : 'Annehmen'}
           variant="secondary"
           onPress={acceptInvite}
           disabled={joining || cleanCode.length !== FRIEND_CODE_LENGTH}
@@ -266,7 +266,7 @@ export default function Friends() {
             ))}
           </View>
         ) : (
-          <Text style={styles.secondary}>Noch niemand. Lade Leute unter „Einladen“ per Instant-Verbindung, Link oder Passcode ein.</Text>
+          <Text style={styles.secondary}>Noch niemand. Lade Menschen unter „Einladen“ per Instant-Verbindung, Link oder Passcode ein.</Text>
         )
       ) : null}
       {lists && lists.outgoing.length ? (

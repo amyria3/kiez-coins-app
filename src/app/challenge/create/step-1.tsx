@@ -108,12 +108,12 @@ function RiddleStep1() {
             variant="ghost"
             onPress={save}
             disabled={busy || !hasContent(draft)}
-            whyDisabled={() => !busy && nothingToSave('Schreib eine Frage oder füge eine Belohnung hinzu, dann lässt sich der Entwurf speichern.', goBack, 'Nichts posten und zurück')}
+            whyDisabled={() => !busy && nothingToSave('Um den Entwurf zu speichern, schreib eine Frage oder füge eine Belohnung hinzu.', goBack, 'Nichts posten und zurück')}
           />
         </>
       }
     >
-      <Text style={styles.hint}>Zuerst sieht man nur Deine Frage. Wer die richtige Lösung in die Kommentare schreibt, bekommt Deine Belohnung.</Text>
+      <Text style={styles.hint}>Zuerst sehen alle nur Deine Frage. Wer die richtige Lösung in die Kommentare schreibt, bekommt Deine Belohnung.</Text>
       <RiddleFields value={form} onChange={setForm} showErrors={showErrors} />
       <RiddleReward
         value={form}
@@ -177,7 +177,7 @@ function PostStep1() {
         variant="ghost"
         onPress={save}
         disabled={busy || !hasContent(draft)}
-        whyDisabled={() => !busy && nothingToSave('Schreib etwas auf das Blatt, dann lässt sich der Entwurf speichern.', goBack, 'Nichts posten und zurück')}
+        whyDisabled={() => !busy && nothingToSave('Um den Entwurf zu speichern, schreib etwas auf das Blatt.', goBack, 'Nichts posten und zurück')}
       />
     </>
   );
@@ -219,7 +219,7 @@ function PostStep1() {
             variant="ghost"
             onPress={save}
             disabled={busy || !hasContent(draft)}
-            whyDisabled={() => !busy && nothingToSave('Füge ein Foto hinzu oder gib einen Titel ein, dann lässt sich der Entwurf speichern.', goBack, 'Nichts posten und zurück')}
+            whyDisabled={() => !busy && nothingToSave('Um den Entwurf zu speichern, füge ein Foto hinzu oder gib einen Titel ein.', goBack, 'Nichts posten und zurück')}
           />
         </>
       }
@@ -232,7 +232,7 @@ function PostStep1() {
       /> : null}
       {isChallenge ? (
         // Ohne Info-Icon (Daria, 30.10.2026)
-        <Text style={styles.hint}>Hier gibt es etwas zu tun! Dokumentiere die Ausgangslage und poste es im Kiez!</Text>
+        <Text style={styles.hint}>Dokumentiere die Ausgangslage mit einem Foto und poste die Challenge im Kiez.</Text>
       ) : (
         <Text style={styles.hint}>Hier ist nichts zu tun, nur ein schönes Bild.</Text>
       )}

@@ -111,7 +111,7 @@ export default function JoinGroup() {
       title="Gruppe beitreten"
       navigation="back"
       onLeadingPress={() => (goBack())}
-      actions={<Button busy={busy} label={busy ? 'Trete bei …' : 'Beitreten'} onPress={() => join()} disabled={busy || clean.length !== 6} whyDisabled={() => !busy && codeField.nudge('Der Passcode hat 6 Zeichen.')} />}
+      actions={<Button busy={busy} label={busy ? 'Beitritt läuft …' : 'Beitreten'} onPress={() => join()} disabled={busy || clean.length !== 6} whyDisabled={() => !busy && codeField.nudge('Der Passcode hat 6 Zeichen.')} />}
     >
       {failure ? <Notice variant="warning" message={failure} /> : <GroupInviteNotice preview={invite} where="join" />}
       <TextField

@@ -54,7 +54,7 @@ export function BlockedList() {
 
   return (
     <>
-      <QuestionHint question="Merken Blockierte etwas davon?" answer="Blockierte Personen sehen nicht, dass Du sie blockiert hast. Sie können Deine Challenges weder annehmen noch kommentieren." />
+      <QuestionHint question="Merken blockierte Personen etwas davon?" answer="Blockierte Personen sehen nicht, dass Du sie blockiert hast. Sie können Deine Challenges weder annehmen noch kommentieren." />
       {blocked && blocked.length === 0 ? <Text style={styles.secondary}>Du hast niemanden blockiert.</Text> : null}
       {blocked?.map((user) => (
         <View key={user.id} style={styles.item}>

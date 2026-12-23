@@ -21,12 +21,12 @@ export default function Credentials() {
       <Explanation
         question="Wie melde ich mich an?"
         answer={isTest
-          ? 'Du nutzt ein Testkonto. Es verschwindet nach 7 Tagen oder beim Abmelden. Trage eine E-Mail ein, dann bleibt alles.'
+          ? 'Du nutzt ein Testkonto. Es verschwindet nach 7 Tagen oder beim Abmelden. Trage eine E-Mail ein, damit Dein Konto bleibt.'
           : noEmail
           ? 'Du meldest Dich mit Deckname und Passwort an. Trage eine E-Mail nach. Danach versendet das System bei einem vergessenen Passwort eine E-Mail mit einem Code an Dich.'
           : hasPassword
           ? 'Hier änderst Du Deine Adresse oder Dein Passwort. Du kannst immer auch den Code per Mail nutzen.'
-          : 'Du meldest Dich per Code an. Lege ein Passwort fest, dann geht es auch ohne Mail.'}
+          : 'Du meldest Dich per Code an. Mit einem Passwort kannst Du Dich auch ohne Code per Mail anmelden.'}
       />
       <View style={styles.list}>
         <NavRow label="E-Mail" value={isTest ? 'Testkonto' : noEmail ? 'Keine' : (session?.user.email ?? 'Nicht angemeldet')} onPress={() => router.push('/account/email')} />

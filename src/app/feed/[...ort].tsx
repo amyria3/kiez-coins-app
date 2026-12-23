@@ -1148,7 +1148,7 @@ export default function FeedScreen() {
             {item.kind === 'searchError'
               ? t('Die Suche antwortet nicht. Das liegt bei uns, nicht an Dir.')
               : tab === 'nearby'
-                ? t('Kein öffentliches Schaufenster in Deinem Kiez passt zu Deiner Suche. Im Überall-Feed suchst Du überall.')
+                ? t('Kein öffentliches Schaufenster in Deinem Kiez passt zu Deiner Suche. Im Feed „Überall“ suchst Du in allen Kiezen.')
                 : t('Kein öffentliches Schaufenster passt zu Deiner Suche.')}
           </Text>
         );

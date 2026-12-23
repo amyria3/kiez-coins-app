@@ -88,7 +88,7 @@ export default function Kiez() {
     ) : (
       <>
         <Button busy={step === 'searching'}
-          label={step === 'searching' ? 'Suche Deinen Kiez …' : 'Standort verwenden'}
+          label={step === 'searching' ? 'Kiez wird gesucht …' : 'Standort verwenden'}
           onPress={locate}
           disabled={step === 'searching'}
         />

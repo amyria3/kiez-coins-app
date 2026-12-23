@@ -691,8 +691,8 @@ export function SheetEditor({
           {maxSheets === 1
             ? 'Mehr passt nicht auf das Blatt.'
             : maxSheets > PAGES_PER_POST
-            ? t('Mehr als {n} Posts gehen nicht. Der Rest passt nicht mehr drauf.', { n: Math.ceil(maxSheets / PAGES_PER_POST) })
-            : 'Mehr als 10 Blätter gehen nicht. Der Rest passt nicht mehr drauf.'}
+            ? t('Ein Text hat höchstens {n} Posts. Der restliche Text passt nicht mehr hinein.', { n: Math.ceil(maxSheets / PAGES_PER_POST) })
+            : 'Ein Text hat höchstens 10 Blätter. Der restliche Text passt nicht mehr hinein.'}
         </Text>
       ) : null}
     </View>

@@ -152,7 +152,7 @@ export default function PayoutShareScreen() {
           />
           <SwitchRow
             label="In meinem Konto speichern"
-            description="Dann musst Du sie nächstes Mal nicht neu eingeben."
+            description="So musst Du sie beim nächsten Mal nicht neu eingeben."
             value={saveToAccount}
             onValueChange={setSaveToAccount}
           />

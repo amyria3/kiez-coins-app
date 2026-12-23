@@ -33,7 +33,7 @@ export function BadgeSettings() {
   if (!earned.length) {
     return (
       <FieldGroup heading label="Abzeichen">
-        <Text style={styles.empty}>Noch kein Abzeichen. Lade Leute ein, poste und packt gemeinsam an.</Text>
+        <Text style={styles.empty}>Noch kein Abzeichen. Lade Menschen ein, poste und pack mit anderen an.</Text>
       </FieldGroup>
     );
   }

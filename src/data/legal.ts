@@ -79,7 +79,7 @@ export const legalDocs: Record<LegalDocId, LegalDoc> = {
       {
         heading: 'Dein Konto',
         paragraphs: [
-          'Für das Konto speichern wir Deine E-Mail-Adresse und, wenn Du eines festlegst, Dein Passwort als verschlüsselten Hash. Die Anmeldung per Code sendet Dir einen Einmalcode per E-Mail. Auf Deinem Gerät bleibt die Sitzung gespeichert, damit Du angemeldet bleibst.',
+          'Für das Konto speichern wir Deine E-Mail-Adresse und, wenn Du eines festlegst, Dein Passwort als verschlüsselten Hash. Meldest Du Dich per Code an, bekommst Du einen Einmalcode per E-Mail. Auf Deinem Gerät bleibt die Sitzung gespeichert, damit Du angemeldet bleibst.',
           'Rechtsgrundlage ist die Erfüllung des Nutzungsvertrags (Art. 6 Abs. 1 lit. b DSGVO).',
         ],
       },
@@ -88,9 +88,9 @@ export const legalDocs: Record<LegalDocId, LegalDoc> = {
         paragraphs: [
           'Wir speichern Deinen Decknamen, Dein Profilbild, Deine Ansprache, Deinen Kiez (als Text, zum Beispiel „Prenzlauer Berg, 10435 Berlin“), Deine Einstellungen und die Zeitpunkte Deiner Zustimmung zu diesen Bedingungen.',
           'Zu Challenges speichern wir Titel, Text, Fotos, Ort als Text, Frist, Coins, Status und einen auf rund 100 Meter gerundeten Punkt. Dazu kommen Kommentare, Likes, private Operationsnamen und Gruppen samt Mitgliedschaft.',
-          'Andere angemeldete Personen sehen Deinen Decknamen, Dein Profilbild, Deinen Kiez, Deine Challenges und Kommentare. Challenges in Gruppen sehen nur die Mitglieder der Gruppe, private Posts nur Du. Fotos aus öffentlichen Posts liegen unter einer öffentlichen Adresse. Wer diese Adresse kennt, kann das Foto auch ohne Konto öffnen. Fotos aus privaten Posts, aus Gruppen und aus sehr privaten Posts liegen in einem geschützten Speicher. Die App zeigt sie nur Personen, die den Post sehen dürfen, über Links, die 24 Stunden gelten.',
+          'Andere angemeldete Personen sehen Deinen Decknamen, Dein Profilbild, Deinen Kiez, Deine Challenges und Kommentare. Challenges in Gruppen sehen nur die Mitglieder der Gruppe, private Posts nur Du. Fotos aus öffentlichen Posts liegen unter einer öffentlichen Adresse. Wer diese Adresse kennt, kann das Foto auch ohne Konto öffnen. Fotos aus privaten Posts, aus Gruppen und aus sehr privaten Posts liegen in einem geschützten Speicher. Die App zeigt sie nur Personen, die den Post sehen dürfen. Die Links dazu gelten 24 Stunden.',
           // Videos in Posts (Maria Arkadieff, 2026-12-22, #1100): Cloudflare R2, Eimer `kiezcoins-videos` (EU), Löschregel 7 Tage
-          'Zu einem Post mit Foto kannst Du bis zu zwei Videos hochladen. Sie liegen bei Cloudflare in der EU und werden 7 Tage nach dem Hochladen automatisch gelöscht. Danach zeigt der Post an ihrer Stelle das Standbild, das wie ein Foto gespeichert bleibt. Abspielen können ein Video nur Personen, die den Post sehen dürfen, über Links, die 6 Stunden gelten.',
+          'Zu einem Post mit Foto kannst Du bis zu zwei Videos hochladen. Sie liegen bei Cloudflare in der EU und werden 7 Tage nach dem Hochladen automatisch gelöscht. Danach zeigt der Post an ihrer Stelle das Standbild, das wie ein Foto gespeichert bleibt. Nur Personen, die den Post sehen dürfen, können ein Video abspielen. Die Links dazu gelten 6 Stunden.',
           'Mit „Teilen erlauben“ legst Du für jeden Post fest, ob er sich teilen lässt. Ist der Schalter aus, gibt es keinen Teilen-Knopf und keine öffentliche Seite. Schaltest Du „Teilen erlauben“ später aus, bekommen die Fotos neue Adressen, und schon versendete Links funktionieren nicht mehr. Kopien, die jemand vorher gespeichert oder weitergepostet hat, können wir nicht zurückholen.',
           'Teilst Du einen eigenen öffentlichen Post, steht er mit Foto, Deckname, Kiez, Titel und Text unter kiezcoins.de/c/ im Internet, auch für Menschen ohne Konto, solange der Post öffentlich ist. Suchmaschinen nehmen diese Seite nicht auf. Messenger zeigen beim Teilen eine Vorschau. Besuche der Seite zählen wir ohne Kennung.',
           'Rechtsgrundlage ist die Erfüllung des Nutzungsvertrags (Art. 6 Abs. 1 lit. b DSGVO).',
@@ -109,8 +109,8 @@ export const legalDocs: Record<LegalDocId, LegalDoc> = {
       {
         heading: 'Nachrichten an Freund:innen',
         paragraphs: [
-          'Nachrichten kannst Du nur Personen senden, mit denen Du befreundet bist. Wir speichern Absender:in, Empfänger:in, Text und Zeitpunkte. Lesen können sie in der App nur Ihr beide. Nach einem Monat löschen wir Nachrichten automatisch.',
-          'Das Team öffnet einen Chat nur bei einer Meldung oder einem Hinweis auf Missbrauch. Jedes Öffnen wird dauerhaft mit Zeitpunkt, Person und Grund protokolliert.',
+          'Nachrichten kannst Du nur Personen senden, mit denen Du befreundet bist. Wir speichern Absender:in, Empfänger:in, Text und Zeitpunkte. In der App können nur Ihr beide sie lesen. Nach einem Monat löschen wir Nachrichten automatisch.',
+          'Wir öffnen einen Chat nur bei einer Meldung oder einem Hinweis auf Missbrauch. Jedes Öffnen protokollieren wir dauerhaft mit Zeitpunkt, Person und Grund.',
           'Rechtsgrundlage ist die Erfüllung des Nutzungsvertrags (Art. 6 Abs. 1 lit. b DSGVO), für das Öffnen bei Meldungen unser berechtigtes Interesse an einem sicheren Betrieb (Art. 6 Abs. 1 lit. f DSGVO).',
         ],
       },
@@ -120,14 +120,14 @@ export const legalDocs: Record<LegalDocId, LegalDoc> = {
           'Für Erinnerungen und Termine in Routine speichern wir Titel, Beschreibung, Tag, Uhrzeit, Ort, Telefon und Link, soweit Du sie einträgst, und wann Du etwas erledigt, abgesagt oder gelöscht hast. Nur Du siehst sie.',
           'Was Du auf „später“ schiebst und welche importierten Termine Du ausblendest, merkt sich nur Dein Gerät.',
           'Rechtsgrundlage ist die Erfüllung des Nutzungsvertrags (Art. 6 Abs. 1 lit. b DSGVO).',
-          'Fragt Dich der Kater, wie es Dir heute geht, speichern wir Deine Antwort mit dem Tag in Deiner Statistik. „Bin krank“ ist eine Angabe zu Deiner Gesundheit. Du gibst sie freiwillig und ausdrücklich, indem Du die Antwort antippst (Art. 9 Abs. 2 lit. a DSGVO). Nur Du siehst sie, und sie verschwindet mit Deinem Konto. Du kannst die Frage auch einfach unbeantwortet lassen.',
+          'Fragt Dich der Kater, wie es Dir heute geht, speichern wir Deine Antwort mit dem Datum in Deiner Statistik. „Bin krank“ ist eine Angabe zu Deiner Gesundheit. Du gibst sie freiwillig und ausdrücklich, indem Du die Antwort antippst (Art. 9 Abs. 2 lit. a DSGVO). Nur Du siehst sie, und sie verschwindet mit Deinem Konto. Du kannst die Frage auch einfach unbeantwortet lassen.',
         ],
       },
       // KI-Kater (Maria Arkadieff, 2026-12-22): Edge Function kater, Migration 20261222000100
       {
         heading: 'Der KI-Kater',
         paragraphs: [
-          'Schreibst Du dem Kater in „Meine Struktur“, antwortet ein Sprachmodell: Claude von Anthropic. Dafür senden wir Deine Nachrichten von heute an Anthropic und, wenn der Kater sie braucht, Deine Aufgaben, Termine und Stapel. Mit Deinem Auftrag legt er Aufgaben und Termine an, ändert, verschiebt und hakt sie ab.',
+          'Schreibst Du dem Kater in „Meine Struktur“, antwortet ein Sprachmodell: Claude von Anthropic. Dafür senden wir Deine Nachrichten von heute an Anthropic und, wenn der Kater sie braucht, Deine Aufgaben, Termine und Stapel. In Deinem Auftrag legt er Aufgaben und Termine an, ändert, verschiebt und hakt sie ab.',
           'Wir speichern den Text Deiner Nachrichten nicht. Für die Grenze von 30 Nachrichten am Tag speichern wir nur, wann Du geschrieben hast, und löschen das nach zwei Tagen. Anthropic löscht Nachrichten und Antworten in der Regel nach 30 Tagen und nutzt sie nicht zum Trainieren.',
           'Rechtsgrundlage ist die Erfüllung des Nutzungsvertrags (Art. 6 Abs. 1 lit. b DSGVO). Schreibst Du dem Kater etwas über Deine Gesundheit, tust Du das freiwillig und ausdrücklich, indem Du es sendest (Art. 9 Abs. 2 lit. a DSGVO).',
         ],
@@ -136,8 +136,8 @@ export const legalDocs: Record<LegalDocId, LegalDoc> = {
       {
         heading: 'Gesicht zeigen',
         paragraphs: [
-          'Hast Du „Gesicht zeigen“ eingeschaltet und tippst im Gespräch mit dem Kater auf die Kamera, schaltet die App für etwa zwei Sekunden die Frontkamera ein. Dein Gerät erkennt daraus, was Dein Gesicht sichtbar macht, zum Beispiel ein Lächeln, geschlossene Augen oder eine gerunzelte Stirn. Dafür nutzt es MediaPipe, eine Software von Google, die wir von unserem eigenen Server laden. Die Erkennung läuft vollständig auf Deinem Gerät. Kein Bild und kein Video verlässt es.',
-          'Nur der erkannte Ausdruck geht als kurze Beschreibung, etwa „ein Lächeln“, an den KI-Kater, Claude von Anthropic. Der Kater rät daraus, wie Du auf ihn wirkst, und fragt Dich, ob er richtig liegt. Das ist eine Emotionserkennung im Sinne der KI-Verordnung, darauf weisen wir Dich hiermit hin (Art. 50 Abs. 3). Sie dient dem Gespräch, nicht dazu, Dich zu erkennen oder zu bewerten.',
+          'Hast Du „Gesicht zeigen“ eingeschaltet und tippst im Gespräch mit dem Kater auf die Kamera, schaltet die App für etwa zwei Sekunden die Frontkamera ein. Dein Gerät erkennt daran Deinen Gesichtsausdruck, zum Beispiel ein Lächeln, geschlossene Augen oder eine gerunzelte Stirn. Dafür nutzt es MediaPipe, eine Software von Google, die wir von unserem eigenen Server laden. Die Erkennung läuft vollständig auf Deinem Gerät. Kein Bild und kein Video verlässt es.',
+          'Nur der erkannte Ausdruck geht als kurze Beschreibung, zum Beispiel „ein Lächeln“, an den KI-Kater, Claude von Anthropic. Der Kater rät daraus, wie Du auf ihn wirkst, und fragt Dich, ob er richtig liegt. Das ist eine Emotionserkennung im Sinne der KI-Verordnung (Art. 50 Abs. 3). Darauf weisen wir Dich hiermit hin. Sie dient dem Gespräch, nicht dazu, Dich zu erkennen oder zu bewerten.',
           'Wir speichern weder Bilder noch Messwerte noch den Ausdruck. Das Gespräch liegt nur im Speicher der App und verschwindet 12 Stunden nach Deiner letzten Nachricht. Anthropic löscht Anfragen in der Regel nach 30 Tagen und nutzt sie nicht zum Trainieren. Dein Gerät merkt sich lediglich, dass Du die Funktion schon einmal benutzt hast.',
           'Die Funktion ist aus, bis Du sie einschaltest. Rechtsgrundlage ist Deine ausdrückliche Einwilligung (Art. 6 Abs. 1 lit. a und Art. 9 Abs. 2 lit. a DSGVO), die Du mit dem Schalter „Gesicht zeigen“ unter „Dein Konto › Funktionen“ oder im Onboarding gibst. Dort kannst Du sie jederzeit widerrufen. Die Kamera kannst Du außerdem in den Einstellungen Deines Handys oder Browsers sperren.',
         ],
@@ -145,7 +145,7 @@ export const legalDocs: Record<LegalDocId, LegalDoc> = {
       {
         heading: 'Kalender verbindest Du selbst',
         paragraphs: [
-          'Termine exportieren: Du bekommst einen persönlichen, geheimen Abo-Link. Dein Kalenderdienst, zum Beispiel Apple, Google oder Microsoft, ruft darüber regelmäßig Deine Termine aus KiezCoins ab und speichert sie nach seinen eigenen Regeln. Wer den Link kennt, sieht Deine Termine. „Neuen Link erstellen“ macht den alten ungültig, ausgeschaltet liefert der Link keine Termine mehr.',
+          'Termine exportieren: Du bekommst einen persönlichen, geheimen Abo-Link. Dein Kalenderdienst, zum Beispiel Apple, Google oder Microsoft, ruft darüber regelmäßig Deine Termine aus KiezCoins ab und speichert sie nach seinen eigenen Regeln. Wer den Link kennt, sieht Deine Termine. „Neuen Link erstellen“ macht den alten ungültig. Schaltest Du den Export aus, liefert der Link keine Termine mehr.',
           'Termine anzeigen über einen Link: Wir speichern die iCal-Adresse und den Namen, den Du dem Kalender gibst. Öffnest Du Routine, ruft unser Server bei Supabase die Adresse ab und sendet die Termine der nächsten 60 Tage an Deine App. Die Termine selbst speichern wir nicht. Der Kalenderdienst sieht dabei die Anfrage unseres Servers, nicht Deine IP-Adresse.',
           'Kalender auf dem Handy (Android): Gibst Du den Zugriff frei, liest die App die gewählten Kalender direkt auf dem Gerät. Die Termine verlassen Dein Handy nicht. Den Zugriff nimmst Du in den Einstellungen des Handys zurück.',
           'Rechtsgrundlage ist die Erfüllung des Nutzungsvertrags (Art. 6 Abs. 1 lit. b DSGVO).',
@@ -164,8 +164,8 @@ export const legalDocs: Record<LegalDocId, LegalDoc> = {
         heading: 'Schaufenster sind öffentlich',
         paragraphs: [
           'Für ein Schaufenster speichern wir Name, Kurzname, Logo, Titelbild, Kurztext, Services, Kiez, Adresse, Links, Öffnungszeiten, Impressum, Hintergrundfarbe, Sichtbarkeit, Posts und Termine. Dazu kommen, wer dem Schaufenster folgt, wer Zugang anfragt oder eingeladen ist und wer einen Termin gespeichert hat. Das Team sieht nur die Zahl der Speichernden, keine Namen.',
-          'Ein öffentliches Schaufenster sieht jede Person im Internet unter kiezcoins.de/s/, auch ohne Konto. Suchmaschinen wie Google dürfen die Seite aufnehmen. Das gilt auch für Namen und Anschrift im Impressum. Die Adresse des Schaufensters sehen in der App nur Personen mit Zugang. Ein Schaufenster „nur für Eingeladene“ zeigt Posts und Termine nur dem Team und den Eingeladenen.',
-          'Herzen an Terminen zählen wir ohne Kennung. Dein Browser merkt sich auf Deinem Gerät, welche Termine Du geliked hast. Das ist technisch nötig, damit das Herz gefüllt bleibt (§ 25 Abs. 2 Nr. 2 TDDDG).',
+          'Ein öffentliches Schaufenster sieht jede Person im Internet unter kiezcoins.de/s/, auch ohne Konto. Suchmaschinen dürfen die Seite aufnehmen. Das gilt auch für Namen und Anschrift im Impressum. Die Adresse des Schaufensters sehen in der App nur Personen mit Zugang. Ein Schaufenster „nur für Eingeladene“ zeigt Posts und Termine nur dem Team und den Eingeladenen.',
+          'Herzen an Terminen zählen wir ohne Kennung. Dein Browser merkt sich auf Deinem Gerät, welche Termine Du mit einem Herz markiert hast. Das ist technisch nötig, damit das Herz gefüllt bleibt (§ 25 Abs. 2 Nr. 2 TDDDG).',
           // Zahlen fürs Team (2026-11-23, Migration 20261123000100_schaufenster_zahlen)
           'Für das Team zählen wir, wie oft ein öffentliches Schaufenster und seine Visitenkarte aufgerufen werden, wie oft jemand die Visitenkarte in die eigenen Kontakte speichert und wie oft jemand dem Schaufenster den eigenen Kontakt sendet. Gespeichert wird nur eine Zahl pro Tag, ohne Kennung, ohne IP-Adresse und ohne etwas auf Deinem Gerät. Das Team sieht die Summen der letzten 30 Tage. Rechtsgrundlage ist unser berechtigtes Interesse, Teams zu zeigen, wie ihr Schaufenster ankommt (Art. 6 Abs. 1 lit. f DSGVO).',
           'Rechtsgrundlage ist die Erfüllung des Nutzungsvertrags (Art. 6 Abs. 1 lit. b DSGVO).',
@@ -181,7 +181,7 @@ export const legalDocs: Record<LegalDocId, LegalDoc> = {
       {
         heading: 'Meldungen, Support und Sicherheit',
         paragraphs: [
-          'Meldest Du eine Person oder Challenge oder schreibst Du dem Support, speichern wir Deine Nachricht, um sie zu bearbeiten. Die gemeldete Person erfährt nicht, wer gemeldet hat. Blockierst Du eine Person, speichern wir, wen Du blockiert hast. Zollst Du Lob, speichern wir, wen Du gelobt hast. Andere sehen nur die Anzahl, nicht wer gelobt hat. Zum Schutz vor Missbrauch speichert unser Hosting-Dienst technische Protokolle mit IP-Adresse und Zeitpunkt für kurze Zeit. Legst Du ein Konto ohne E-Mail an, speichern wir einen Tag lang einen nicht umkehrbaren Fingerabdruck Deiner IP-Adresse, um Massenanmeldungen zu verhindern.',
+          'Meldest Du eine Person oder Challenge oder schreibst Du dem Support, speichern wir Deine Nachricht, um sie zu bearbeiten. Die gemeldete Person erfährt nicht, wer gemeldet hat. Blockierst Du eine Person, speichern wir, wen Du blockiert hast. Lobst Du jemanden, speichern wir, wen Du gelobt hast. Andere sehen nur die Anzahl, nicht wer gelobt hat. Zum Schutz vor Missbrauch speichert unser Hosting-Dienst technische Protokolle mit IP-Adresse und Zeitpunkt für kurze Zeit. Legst Du ein Konto ohne E-Mail an, speichern wir einen Tag lang einen nicht umkehrbaren Fingerabdruck Deiner IP-Adresse, um Massenanmeldungen zu verhindern.',
           'Rechtsgrundlage ist unser berechtigtes Interesse an einem sicheren, fairen Betrieb (Art. 6 Abs. 1 lit. f DSGVO) und die Bearbeitung von Meldungen nach dem Digital Services Act (Art. 6 Abs. 1 lit. c DSGVO).',
         ],
       },
@@ -202,7 +202,7 @@ export const legalDocs: Record<LegalDocId, LegalDoc> = {
         paragraphs: [
           'Wir zählen anonym, wie oft einzelne Knöpfe gedrückt werden, zum Beispiel welcher Kamera-Knopf häufiger genutzt wird. Gespeichert werden nur Knopf, gewählter Look und Zeitpunkt, ohne Konto, ohne Gerät und ohne IP-Adresse. Daraus lässt sich niemand erkennen.',
           // Themenseiten auf kiezcoins.de (Maria Arkadieff, 2026-12-22), Migration 20261222000700_seiten_zaehlung.sql
-          'Auf den Themenseiten von kiezcoins.de, etwa kiezcoins.de/de/to-do-liste-app, zählen wir anonym, wie oft die Seite geöffnet wird, bis zu welchem Abschnitt gescrollt und welcher Knopf oder welche Frage angetippt wird. Gespeichert wird nur eine Summe je Tag, Seite und Abschnitt oder Knopf, ohne Cookie, ohne Kennung, ohne Uhrzeit und ohne IP-Adresse. Einzelne Besuche lassen sich daraus nicht zusammensetzen. So sehen wir, welche Texte verständlich sind.',
+          'Auf den Themenseiten von kiezcoins.de, zum Beispiel kiezcoins.de/de/to-do-liste-app, zählen wir anonym, wie oft die Seite geöffnet wird, bis zu welchem Abschnitt gescrollt wird und welcher Knopf oder welche Frage angetippt wird. Gespeichert wird nur eine Summe je Tag, Seite und Abschnitt oder Knopf, ohne Cookie, ohne Kennung, ohne Uhrzeit und ohne IP-Adresse. Einzelne Besuche lassen sich daraus nicht zusammensetzen. So sehen wir, welche Texte verständlich sind.',
           'Rechtsgrundlage ist unser berechtigtes Interesse, die Webseite und die App verständlich zu gestalten (Art. 6 Abs. 1 lit. f DSGVO). Weitere Nutzungsdaten erheben wir nicht.',
         ],
       },
@@ -247,7 +247,7 @@ export const legalDocs: Record<LegalDocId, LegalDoc> = {
         heading: '3. So gehen wir miteinander um',
         paragraphs: [
           'Es gelten die Community-Regeln. Du stellst nur Challenges, Fotos und Kommentare ein, die Du einstellen darfst. Verboten sind rechtswidrige, beleidigende, diskriminierende oder gefährliche Inhalte, Spam und Fotos von Menschen ohne deren explizites Einverständnis. Werbung ist nur im Schaufenster und in seinen Posts erlaubt.',
-          'Challenges beschreiben kleine, sichere Hilfen in der Nachbarschaft. Aufgaben, die eine Erlaubnis, eine Ausbildung oder besondere Gefahr voraussetzen (zum Beispiel Arbeiten an Strom, Gas oder auf Dächern), gehören nicht in die App.',
+          'Challenges beschreiben kleine, sichere Hilfen in der Nachbarschaft. Aufgaben, die eine Erlaubnis oder eine Ausbildung voraussetzen oder besonders gefährlich sind (zum Beispiel Arbeiten an Strom, Gas oder auf Dächern), gehören nicht in die App.',
           '„Gesicht zeigen“ ist für Dein eigenes Gesicht gedacht. Richte die Kamera dabei nicht auf andere Menschen, und setze die Funktion nicht am Arbeitsplatz oder in Schule und Ausbildung ein, um andere einzuschätzen. Was der Kater dazu sagt, ist eine Vermutung im Gespräch und keine Aussage über Deine Gesundheit.',
           'Für das Anzeigen in der App räumst Du uns ein einfaches, kostenloses Recht an Deinen Inhalten ein. Für Inhalte eines öffentlichen Schaufensters gilt dieses Recht auch für die Seite unter kiezcoins.de und für Suchmaschinen. Es endet, wenn Du den Inhalt oder Dein Konto löschst.',
         ],

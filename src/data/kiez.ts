@@ -13,7 +13,7 @@ export function useRequireKiez() {
   const { mode, profile } = useStore();
   return useCallback(() => {
     if (mode === 'demo' || profile.kiez) return true;
-    Alert.alert('Wo ist Dein Heimathafen?', 'Challenges erstellen und annehmen kannst Du, sobald Dein Kiez feststeht.', [
+    Alert.alert('Wo ist Dein Heimathafen?', 'Sobald Dein Kiez feststeht, kannst Du Challenges erstellen und annehmen.', [
       { text: 'Später', style: 'cancel' },
       { text: 'Kiez festlegen', onPress: () => router.push({ pathname: '/onboarding/kiez', params: { from: 'app' } }) },
     ]);

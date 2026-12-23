@@ -21,7 +21,7 @@ const statusStyles: Record<ChallengeStatus, { label: string; tint: string; fille
   draft: { label: 'Entwurf', tint: color.text.secondary },
   open: { label: 'Offen', tint: color.accent.confirmation },
   accepted: { label: 'Angenommen', tint: color.accent.primary, filled: true },
-  reported: { label: 'Yey, erledigt!', tint: color.accent.confirmation },
+  reported: { label: 'Erledigt!', tint: color.accent.confirmation },
   confirmed: { label: 'Bestätigt', tint: color.accent.confirmation },
   rejected: { label: 'Abgelehnt', tint: color.text.secondary },
   payment_open: { label: 'Zahlung offen', tint: color.accent.signal },

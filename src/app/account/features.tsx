@@ -36,7 +36,7 @@ export default function FeaturesScreen() {
   return (
     <SubScreen title="Funktionen" navigation="back" onLeadingPress={goBack}>
       {/* Gleich als Systemnachricht, ohne Frage davor (Maria, 20.12.2026: „Unnötige Frage“) */}
-      <Notice message="Du kannst die App so modifizieren, wie es Dir passt." />
+      <Notice message="Du kannst Funktionen der App ein- und ausschalten." />
       <FeatureSwitches>
         {/* Jede Plattform mit eigenem Schalter, die Einrichtung öffnet sich darunter (Daria, 2026-11-09) */}
         {/* Schalter für die ganze Funktion (Daria, 01.12.2026): Wer in der Einführung „Nein, danke“ sagt, schaltet sie hier wieder ein */}

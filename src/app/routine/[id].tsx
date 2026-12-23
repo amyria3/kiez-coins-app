@@ -153,7 +153,7 @@ function ReminderDone() {
                 {/* Leise wie ein Nebenweg (Daria, 2026-12-01, „leiser Button“) */}
                 {auto.running ? <Button label="Doch nicht, ist noch offen" variant="ghost" onPress={keepOpen} /> : null}
                 {auto.running ? (
-                  <Notice message={t('Ohne Post wird es in {n} Sekunden abgehakt, auch wenn Du die Seite verlässt.', { n: AUTO_CHECK_MS / 1000 })} />
+                  <Notice message={t('Ohne Post hakt die App die Erinnerung in {n} Sekunden ab, auch wenn Du die Seite verlässt.', { n: AUTO_CHECK_MS / 1000 })} />
                 ) : null}
                 {failed ? <Notice variant="warning" message="Nicht abgehakt. Das liegt bei uns, nicht an Dir." /> : null}
               </View>

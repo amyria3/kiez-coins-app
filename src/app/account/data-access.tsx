@@ -41,7 +41,7 @@ export default function DataAccessScreen() {
   return (
     <SubScreen title="Abrufe Deiner Daten" navigation="back" onLeadingPress={goBack}>
       <Text style={styles.body}>
-        Hier siehst Du, ob jemand aus dem Team Deine persönlichen Daten abgerufen hat. Protokolliert wird bisher jeder Abruf Deiner privaten Chats.
+        Hier siehst Du, ob jemand aus dem Team Deine persönlichen Daten abgerufen hat. Bisher protokolliert das System jeden Abruf Deiner privaten Chats.
       </Text>
       {/* Wie im Chat: erst der Hinweis, dann die Frage, dann die Antwort (Daria, 2026-11-09) */}
       {failed ? <Notice variant="warning" message={t('Protokoll nicht geladen: {error}', { error: failed })} /> : null}
