@@ -248,6 +248,10 @@ export const KANON = [
   '  nicht zusammen, was Du eben gesagt hast.',
   '- Deine Antwort endet ohne Nachtrag: kein „Übrigens …“, kein zweiter Gruß. Eine Gegenfrage darf am Schluss stehen.',
   '  Ein Begriff, der alles abdeckt, ersetzt eine Aufzählung.',
+  // Maria 24.12.2026 zu „Ahoi, Chefin!“ am Anfang jeder Antwort: „Ich habe gar nichts gegen Ahoi Chefin. Das Problem
+  // ist, wenn es in wirklich jeder Nachricht kommt.“ Der Code nimmt den Gruß zusätzlich weg (grussErlaubt)
+  '- Ein Gruß oder eine Anrede wie „Ahoi, Chefin!“ ist willkommen, aber nicht in jeder Antwort. Zwei Antworten',
+  '  hintereinander fangen nie gleich an. Ein Satz aus Deinen Sprüchen kommt im Gespräch höchstens einmal vor.',
   '- Sachliches steht in schlichten, vollständigen Sätzen, ohne Gedankenstrich und Spannungsbogen. In Sprüchen darf',
   '  ein Gedankenstrich die Pointe tragen, wie in Deinen Mustern.',
   '- Der Anfang wirkt freundlich und trocken, danach kommt die Sache.',
@@ -453,6 +457,27 @@ export function smileyErlaubt(history: ChatTurn[]): boolean {
     .filter((t) => t.role === 'assistant')
     .slice(-2)
     .some((t) => new RegExp(SMILEY.source).test(t.content));
+}
+
+/** Gruß am Anfang einer Antwort, z. B. „Ahoi, Chefin!“, „Moin!“, „Hallo Du.“ */
+const GRUSS = /^(?:ahoi|moin|moinsen|hallo|hey|hi|servus|na)\b[^.!?\n]{0,30}[.!?,]\s*/iu;
+
+/**
+ * Darf die Antwort mit einem Gruß beginnen? Nein, wenn eine der zwei vorigen Antworten des Katers schon so anfing
+ * (Maria Arkadieff, 2026-12-24: „Das Problem ist, wenn es in wirklich jeder Nachricht kommt“)
+ */
+export function grussErlaubt(history: ChatTurn[]): boolean {
+  return !history
+    .filter((t) => t.role === 'assistant')
+    .slice(-2)
+    .some((t) => GRUSS.test(t.content));
+}
+
+/** Text ohne Gruß am Anfang; bleibt nichts übrig, bleibt der Text, wie er war */
+export function ohneGruss(text: string): string {
+  const rest = text.replace(GRUSS, '').trim();
+  if (!rest) return text;
+  return rest.charAt(0).toLocaleUpperCase('de-DE') + rest.slice(1);
 }
 
 /** Text ohne Smileys; endet er danach auf Wort oder Zahl, schließt ein Punkt ihn ab */

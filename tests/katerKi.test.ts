@@ -15,6 +15,8 @@ import {
   MUSTER_MAX,
   parseModus,
   ohneSmiley,
+  grussErlaubt,
+  ohneGruss,
   parseSagen,
   SAGEN_TOOL,
   smileyErlaubt,
@@ -193,4 +195,15 @@ test('Fehler des SDK: Status, Typ, Code und Text aus dem Körper', () => {
   const e = { status: 429, message: '429 {…}', error: { type: 'error', error: { type: 'rate_limit_error', message: 'You have reached your API usage limits', details: { error_code: 'enforced_spend_limit_reached' } } } };
   assert.deepEqual(apiFehler(e), { status: 429, type: 'rate_limit_error', code: 'enforced_spend_limit_reached', message: 'You have reached your API usage limits' });
   assert.equal(apiFehler(new Error('fetch failed')).status, undefined);
+});
+
+test('Gruß nicht in jeder Antwort (Maria, 2026-12-24)', () => {
+  const v = (...k: string[]) => k.map((content, i) => ({ role: (i % 2 ? 'assistant' : 'user') as 'user' | 'assistant', content }));
+  assert.equal(grussErlaubt(v('Hi')), true);
+  assert.equal(grussErlaubt(v('Hi', 'Ahoi, Chefin! Dann halte ich die Stellung.', 'Ja genau')), false);
+  assert.equal(grussErlaubt(v('Hi', 'Ahoi! Schön.', 'a', 'Der Hof ist gefegt.', 'b', 'Heute nicht.', 'c')), true);
+  assert.equal(ohneGruss('Ahoi, Chefin! Dann bekommst Du den Kaffee.'), 'Dann bekommst Du den Kaffee.');
+  assert.equal(ohneGruss('Moin. schön, dass Du da bist.'), 'Schön, dass Du da bist.');
+  assert.equal(ohneGruss('Ahoi!'), 'Ahoi!');
+  assert.equal(ohneGruss('Natürlich fege ich weiter.'), 'Natürlich fege ich weiter.');
 });
