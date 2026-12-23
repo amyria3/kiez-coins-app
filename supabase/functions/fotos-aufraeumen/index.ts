@@ -96,7 +96,8 @@ async function files(admin: SupabaseClient, bucket: string): Promise<File[]> {
 // damit eine bekannte Adresse ins Leere geht. Wird er wiederhergestellt, kommen sie zurück, wenn der Post öffentlich
 // ist. Gleiche Regel wie challenge_photos_private (Migration 20261223000700). Die App kann Kommentarbilder anderer
 // nicht verschieben (nur im eigenen Ordner), darum macht das diese Funktion mit dem Dienstschlüssel. Aufrufen darf das
-// nur die Ersteller:in des Posts mit ihrem Token (App und `ki`), so wie nur sie löschen und wiederherstellen kann.
+// die Ersteller:in des Posts mit ihrem Token (App und `ki`), so wie nur sie löschen und wiederherstellen kann. Bei einem
+// gelöschten Post geht es auch ohne Token, denn dann kommen die Fotos nur in den privaten Speicher.
 //   POST { "post": "<id>" }    → { verschoben }   401 ohne Anmeldung, 403 bei einem fremden Post
 // Der nächtliche Lauf mit { "loeschen": true } holt das für alle gelöschten Posts nach (z. B. Löschen über die KI).
 // ---------------------------------------------------------------------------
@@ -205,9 +206,13 @@ Deno.serve(async (req) => {
       global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } },
     });
     const { data: who } = await caller.auth.getUser();
-    if (!who.user) return reply({ error: 'auth' }, 401);
-    const { data: owner } = await admin.from('challenges').select('author_id').eq('id', post).maybeSingle();
-    if (owner?.author_id !== who.user.id) return reply({ error: 'forbidden' }, 403);
+    const { data: row } = await admin.from('challenges').select('author_id, status').eq('id', post).maybeSingle();
+    // Fotos eines gelöschten Posts in den privaten Speicher bringen darf jeder Aufruf, das macht der nächtliche Lauf
+    // ohnehin. Alles andere nur die Ersteller:in.
+    if (row?.status !== 'deleted') {
+      if (!who.user) return reply({ error: 'auth' }, 401);
+      if (row?.author_id !== who.user.id) return reply({ error: 'forbidden' }, 403);
+    }
     try {
       return reply({ verschoben: await placePostPhotos(admin, post) });
     } catch (e) {
