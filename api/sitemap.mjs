@@ -46,7 +46,10 @@ export async function GET() {
     const lastmod = r.lastmod ? `<lastmod>${new Date(r.lastmod).toISOString()}</lastmod>` : '';
     return `  <url><loc>${SITE}/${pfad}/${r.slug}</loc>${lastmod}</url>`;
   };
-  const eintraege = [...SEITEN.map((p) => `  <url><loc>${SITE}${p}</loc></url>`), ...schaufenster.map(zeile('s'))].join('\n');
+  // Themenseiten tragen ihr Datum `stand` als lastmod, damit Suchmaschinen sehen, wann sich eine Seite geändert hat.
+  const stand = new Map(THEMEN.flatMap((t) => (t.stand ? t.pfad.map((p) => [p, t.stand]) : [])));
+  const fest = (p) => `  <url><loc>${SITE}${p}</loc>${stand.has(p) ? `<lastmod>${stand.get(p)}</lastmod>` : ''}</url>`;
+  const eintraege = [...SEITEN.map(fest), ...schaufenster.map(zeile('s'))].join('\n');
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${eintraege}
