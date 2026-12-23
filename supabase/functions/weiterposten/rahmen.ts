@@ -172,6 +172,9 @@ async function avatarImage(d: number, name: string, bytes: Uint8Array | undefine
   return out;
 }
 
+/** Kopfzeile über Fotos kleiner (Maria, 23.12.2026: „Kann der Schriftzug insgesamt kleiner?“, Vorschau mit 75 %: „klasse“), wie in sheetImages.ts */
+const PHOTO_HEAD_SCALE = 0.75;
+
 /**
  * Kopfzeile: Profilbild und „Name @ KiezCoins“, rechtsbündig an `right` (Maria, 22.12.2026: erst „zentriert“ versucht,
  * dann „Rechtsbündig“), wie in sheetImages.ts. `scale` verkleinert alles (Videos: 0,75, Maria 2026-12-23).
@@ -273,7 +276,9 @@ export async function framePhoto(
 
   const canvas = new Image(W, H).fill(PAPER);
 
-  if (name) await drawHead(canvas, name, author?.avatar, look, font, { top: shift, height: headH, right: side + inner, maxWidth: inner, scale: 1 });
+  // Kopfzeile, Logo und Seitenzahl bündig mit dem Foto, nicht mit dem Rand der Folie; ein hohes Foto ist schmaler
+  // (Maria, 23.12.2026: „macht keinen Sinn, wenn die Zeile so weit rechts ist“)
+  if (name) await drawHead(canvas, name, author?.avatar, look, font, { top: shift, height: headH, right: photoLeft + pw, maxWidth: pw, scale: PHOTO_HEAD_SCALE });
 
   photo.crop(Math.round((photo.width - srcW) / 2), Math.round((photo.height - srcH) / 2), Math.round(srcW), Math.round(srcH));
   photo.resize(pw, ph);
@@ -283,7 +288,7 @@ export async function framePhoto(
   const bottom = H - Math.round(footH * 0.36);
   if (footLogo) {
     const mark = await loadLogo();
-    canvas.composite(mark, W - side - mark.width, bottom - mark.height);
+    canvas.composite(mark, photoLeft + pw - mark.width, bottom - mark.height);
   }
   if (paged && font) {
     // Seitenzahl wie beim Teilen: 3 % der Breite, Unterkante des Schriftfelds auf `bottom`
@@ -291,7 +296,7 @@ export async function framePhoto(
     const big = size * TEXT_SUPERSAMPLE;
     const label = await trackedText(font, big, `${page!.index + 1}/${page!.count}`, 0, PAGE_INK);
     for (let f = TEXT_SUPERSAMPLE; f > 1; f /= 2) label.resize(Math.max(1, Math.round(label.width / 2)), Math.max(1, Math.round(label.height / 2)));
-    canvas.composite(label, side, bottom - label.height);
+    canvas.composite(label, photoLeft, bottom - label.height);
   }
 
   return { bytes: await canvas.encodeJPEG(90), width: W, height: H };

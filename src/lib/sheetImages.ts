@@ -51,6 +51,8 @@ const NAME_TRACKING = -0.03;
 const MARK_GROW = (1.6 * 0.034) / NAME_SHARE;
 /** Schriftzug um 11,25 % seiner Höhe angehoben (Maria, 22.12.2026: „und 2.5% nach oben“, „nochmal höher“, „1,25% höher“), wie in weiterposten/rahmen.ts */
 const MARK_LIFT = 0.1125;
+/** Kopfzeile über Fotos kleiner als auf Textblättern (Maria, 23.12.2026: „Kann der Schriftzug insgesamt kleiner?“, Vorschau mit 75 %: „klasse“), wie in weiterposten/rahmen.ts */
+const PHOTO_HEAD_SCALE = 0.75;
 /** Zusätzliche Luft zwischen „@“ und Schriftzug: 2,5 % seiner Breite (Maria, 22.12.2026: „hier 2.5% mehr Space“), wie in weiterposten/rahmen.ts */
 const MARK_GAP = 0.025;
 /**
@@ -200,10 +202,11 @@ function drawAuthorRow(
   innerWidth: number,
   align: 'left' | 'center' | 'right',
   mark: boolean,
+  scale = 1,
 ): number {
   const W = ctx.canvas.width;
-  const d = Math.round(SLIDE_WIDTH * 0.085);
-  const nameSize = Math.round(SLIDE_WIDTH * NAME_SHARE);
+  const d = Math.round(SLIDE_WIDTH * 0.085 * scale);
+  const nameSize = Math.round(SLIDE_WIDTH * NAME_SHARE * scale);
   ctx.font = `600 ${nameSize}px "${font.regular}"`;
   ctx.letterSpacing = `${NAME_TRACKING * nameSize}px`;
   const gap = Math.round(nameSize * 0.6);
@@ -408,9 +411,10 @@ export async function framePhotoFiles(files: File[], author?: SheetAuthor, look:
       ctx.fillStyle = color.sheet.paper;
       ctx.fillRect(0, 0, W, canvas.height);
       if (name) {
-        const d = Math.round(W * 0.085);
-        // Kopfzeile über dem Foto rechtsbündig (Maria, 22.12.2026: erst „zentriert“ versucht, dann „Rechtsbündig“), wie in weiterposten/rahmen.ts
-        drawAuthorRow(ctx, name, avatar, shift + Math.round((headH - d) / 2), side, inner, 'right', look.watermark);
+        const d = Math.round(W * 0.085 * PHOTO_HEAD_SCALE);
+        // Kopfzeile über dem Foto rechtsbündig (Maria, 22.12.2026: erst „zentriert“ versucht, dann „Rechtsbündig“), wie in weiterposten/rahmen.ts.
+        // Bündig mit dem Foto, nicht mit dem Rand der Folie (Maria, 23.12.2026: „macht keinen Sinn, wenn die Zeile so weit rechts ist“)
+        drawAuthorRow(ctx, name, avatar, shift + Math.round((headH - d) / 2), px, pw, 'right', look.watermark, PHOTO_HEAD_SCALE);
       }
       ctx.save();
       ctx.beginPath();
@@ -419,7 +423,8 @@ export async function framePhotoFiles(files: File[], author?: SheetAuthor, look:
       ctx.clip();
       ctx.drawImage(photo, (photo.naturalWidth - srcW) / 2, (photo.naturalHeight - srcH) / 2, srcW, srcH, px, headH + shift, pw, ph);
       ctx.restore();
-      drawFooter(ctx, canvas.height - Math.round(footH * 0.36), side, i, files.length, footLogo);
+      // Seitenzahl und Logo ebenso bündig mit dem Foto
+      drawFooter(ctx, canvas.height - Math.round(footH * 0.36), px, i, files.length, footLogo);
       URL.revokeObjectURL(photo.src);
       try {
         return canvasToFile(canvas, `kiezcoins-${String(i + 1).padStart(2, '0')}.jpg`, 'image/jpeg');
