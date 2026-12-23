@@ -32,6 +32,7 @@ import { PhotoTag } from './PhotoTag';
 import { PAPER_FRAME, PaperFrame, paperFrameOn } from './feed/GalleryFrame';
 import { dragPan } from '../lib/dragPan';
 import { useRegisterTitle } from '../lib/backLabel';
+import { loadPhotoSize, savePhotoSize } from '../lib/photoSize';
 
 type SubScreenProps = {
   title: string;
@@ -312,6 +313,8 @@ type HeroScreenProps = {
   summary: ReactNode;
   /** Details, die sich einklappen lassen */
   children: ReactNode;
+  /** Am Desktop unter Foto und Text über die ganze Breite des Blocks, am Handy nach den Details: die Kommentare */
+  below?: ReactNode;
   /** Beim Öffnen ans Ende scrollen, z. B. zu den Kommentaren */
   scrollToEndOnOpen?: boolean;
   /** Im Browser von rechts hereingleiten wie ein Overlay (iOS und Android machen das von selbst) */
@@ -335,10 +338,17 @@ export function HeroScreen({
   photoText,
   stickers,
   summary,
-  children,
+  children: details,
+  below,
   scrollToEndOnOpen,
   slideIn,
 }: HeroScreenProps) {
+  const children = (
+    <>
+      {details}
+      {below}
+    </>
+  );
   const insets = useSafeAreaInsets();
   const { height, width } = useAppDimensions();
   const { twoPane: desktop } = useDesktop();
@@ -481,8 +491,9 @@ export function HeroScreen({
         summary={summary}
         actions={actions}
         scrollToEndOnOpen={scrollToEndOnOpen}
+        below={below}
       >
-        {children}
+        {details}
       </HeroDesktop>
     );
   }
@@ -637,14 +648,18 @@ const HERO_DESKTOP_PANEL = 360;
 const HERO_DESKTOP_EDGE = space[24] + space[4];
 /** Fuge zwischen Foto und Spalte, wie überall im Raster */
 const HERO_DESKTOP_GAP = space[48];
+/** Kleinste Höhe des Fotos am Regler */
+const HERO_DESKTOP_SMALLEST = 280;
+/** Zeile mit Schließen, Regler und Teilen samt Abstand darunter */
+const HERO_DESKTOP_BAR = space[48] + space[8];
+/** Leerer Rand des Teilen-Knopfs rechts vom Zeichen: um ihn rückt der Knopf nach außen */
+const HERO_DESKTOP_SHARE_INSET = 9.5;
+/** Über dem großen Foto: Platz für Teilen rechts neben dem Regler */
+const HERO_DESKTOP_SHARE_SLOT = space[16] + space[48] - HERO_DESKTOP_SHARE_INSET;
 /** Seitenverhältnis der Fotokarte, wie die Posts im Feed (4:5) */
 const HERO_DESKTOP_RATIO = 4 / 5;
-/** Um so viel größer (Fläche) muss das Foto über dem Text werden, damit es dorthin rückt */
-const HERO_DESKTOP_STACK_GAIN = 1.3;
 /** Untereinander: Text höchstens so breit, damit die Zeilen lesbar bleiben */
 const HERO_DESKTOP_STACK_TEXT = 520;
-/** Untereinander: Anteil der Fensterhöhe für das Foto */
-const HERO_DESKTOP_STACK_SHARE = 0.72;
 /** Blätterknöpfe unter dem Foto */
 const GALLERY_ARROW = size.touchTarget;
 /** Schmalstes und breitestes Format der Fotokarte; was darüber hinausgeht, bekommt Ränder */
@@ -674,8 +689,10 @@ function HeroDesktop({
   summary,
   actions,
   scrollToEndOnOpen,
+  below,
   children,
 }: {
+  below?: ReactNode;
   images: ImageSourcePropType[];
   hero?: ReactNode;
   imageLabel?: string;
@@ -710,19 +727,41 @@ function HeroDesktop({
   // Ganzes Foto statt Ausschnitt (Maria, 2026-12-22): Die Karte nimmt das Format des ersten Fotos an, zwischen 9:16 und 2:1
   const [natural, setNatural] = useState<number>();
   const ratio = natural && !hero ? Math.min(HERO_DESKTOP_RATIO_MAX, Math.max(HERO_DESKTOP_RATIO_MIN, natural)) : HERO_DESKTOP_RATIO;
-  // Karte so groß, wie sie ins Fenster passt: Höhe aus dem Fenster, nicht aus der Fläche (Daria, 2026-11-28)
-  const sideHeight = Math.max(
-    0,
-    Math.min(windowHeight - 2 * HERO_DESKTOP_EDGE - navHeight, (stage.width - HERO_DESKTOP_PANEL - 2 * HERO_DESKTOP_GAP - space[16] - edge) / ratio + edge) - edge,
-  );
-  const stackHeight = Math.max(
-    0,
-    Math.min(windowHeight * HERO_DESKTOP_STACK_SHARE - navHeight, (stage.width - space[16] - HERO_DESKTOP_GAP - edge) / ratio + edge) - edge,
-  );
-  // Foto über dem Text, wenn es dort deutlich größer wird als neben dem Text
-  const stacked = stage.width > 0 && stackHeight * stackHeight > HERO_DESKTOP_STACK_GAIN * sideHeight * sideHeight;
-  const cardHeight = stacked ? stackHeight : sideHeight;
+  // Bildgröße selbst steuern (Maria, 2026-12-23): Der Regler führt die Höhe des Fotos von klein bis so groß, wie es in
+  // Breite und Fenster passt. Ohne Eingriff steht er dort, wo das Foto heute neben dem Text steht.
+  const inner = Math.max(0, stage.width - space[16] - HERO_DESKTOP_GAP);
+  const fitHeight = (width: number, height: number) => Math.max(0, Math.min(height, (width - edge) / ratio + edge) - edge);
+  // Unter der Zeile mit Schließen, Regler und Teilen; unten bleibt die Linie von Zeile 1 frei
+  const tall = windowHeight - 2 * HERO_DESKTOP_EDGE - HERO_DESKTOP_BAR - navHeight;
+  const sideHeight = fitHeight(inner - HERO_DESKTOP_GAP - HERO_DESKTOP_PANEL, tall);
+  const largest = fitHeight(inner, tall);
+  const smallest = Math.min(HERO_DESKTOP_SMALLEST, sideHeight);
+  // Gewählte Größe gilt für alle Posts und bleibt auf dem Gerät (src/lib/photoSize.ts)
+  const [picked, setPickedState] = useState<number>();
+  useEffect(() => {
+    let live = true;
+    void loadPhotoSize().then((saved) => {
+      if (live && saved !== undefined) setPickedState((now) => now ?? saved);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const setPicked = (next: number) => {
+    setPickedState(next);
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    saveTimer.current = setTimeout(() => savePhotoSize(next), 300);
+  };
+  const startValue = largest > smallest ? (sideHeight - smallest) / (largest - smallest) : 0;
+  // Text-Blätter (hero) und Posts ohne Foto haben keinen Regler, dort gilt immer die Startgröße
+  const value = !hero && count ? (picked ?? startValue) : startValue;
+  const cardHeight = smallest + value * (largest - smallest);
   const cardWidth = cardHeight * ratio;
+  // Text daneben, solange er dort seine Mindestbreite hat; sonst darunter. Kommentare stehen immer unter beidem.
+  const textRoom = inner - cardWidth - edge - HERO_DESKTOP_GAP;
+  const stacked = stage.width > 0 && textRoom < HERO_DESKTOP_PANEL - 0.5;
+  const textWidth = stacked ? Math.min(Math.max(cardWidth + edge, HERO_DESKTOP_PANEL), HERO_DESKTOP_STACK_TEXT) : Math.min(textRoom, HERO_DESKTOP_STACK_TEXT);
   const go = (next: number) => setPage(Math.max(0, Math.min(count - 1, next)));
   const pageRef = useRef(page);
   pageRef.current = page;
@@ -787,9 +826,24 @@ function HeroDesktop({
       </View>
     ) : null;
   const bar = (
-    <View style={[styles.desktopBar, appLook.isMono && styles.desktopBarBare]}>
-      {onBackPress ? <GlassIconButton diameter={space[48]} icon="close" accessibilityLabel={t('Schließen')} onPress={onBackPress} /> : <View />}
-      {onSharePress ? <GlassIconButton diameter={space[48]} icon="send" accessibilityLabel={t('Teilen')} onPress={onSharePress} /> : null}
+    // Zeile so breit wie Foto und Text zusammen: Teilen steht rechts an der Kante des Posts, nicht an der Rasterlinie
+    <View style={[styles.desktopBar, { width: stacked ? cardWidth + edge : cardWidth + edge + HERO_DESKTOP_GAP + textWidth }]}>
+      {/* Regler direkt neben Schließen: Er bleibt an seinem Platz, auch wenn der Text beim Ziehen unter das Foto wechselt */}
+      {/* X links bündig mit dem Foto, Regler rechts bündig mit ihm (Maria, 2026-12-23): Die Zeile ist so breit wie das Foto */}
+      <View style={[styles.barStart, { width: cardWidth + edge - (stacked && onSharePress ? HERO_DESKTOP_SHARE_SLOT : 0) }]}>
+        {onBackPress ? (
+          <View style={styles.barClose}>
+            <GlassIconButton diameter={space[48]} icon="close" accessibilityLabel={t('Schließen')} onPress={onBackPress} />
+          </View>
+        ) : null}
+        {!hero && count ? <PhotoSizeSlider value={value} grow={ratio * (largest - smallest)} onChange={setPicked} /> : null}
+      </View>
+      {/* Teilen rechts bündig mit dem Post: neben dem Text an dessen Kante, über dem großen Foto an der Kante des Fotos */}
+      {onSharePress ? (
+        <View style={styles.barShare}>
+          <GlassIconButton diameter={space[48]} icon="send" accessibilityLabel={t('Teilen')} onPress={onSharePress} />
+        </View>
+      ) : <View />}
     </View>
   );
   const sheet = (
@@ -798,71 +852,114 @@ function HeroDesktop({
       {children}
     </>
   );
-  if (stacked) {
-    return (
-      <Animated.View
-        style={[styles.desktopStacked, { opacity: fade }]}
-        onLayout={(e) => setStage({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })}
-      >
-        <KeyboardArea style={styles.flex}>
-          <NudgeScrollProvider value={nudge}>
-            <ScrollView
-              ref={scrollRef}
-              style={styles.flex}
-              contentContainerStyle={styles.stackedContent}
-              keyboardShouldPersistTaps="handled"
-              scrollEventThrottle={16}
-              onScroll={(e) => nudge.onScroll(e.nativeEvent.contentOffset.y)}
-            >
-              <View style={{ width: cardWidth + edge }}>{bar}</View>
-              {photo}
-              <View style={[styles.stackedSheet, { width: Math.min(Math.max(cardWidth + edge, HERO_DESKTOP_PANEL), HERO_DESKTOP_STACK_TEXT) }]}>{sheet}</View>
-            </ScrollView>
-            {actions ? (
-              <View style={styles.desktopActions}>
-                <ActionBar>{actions}</ActionBar>
-              </View>
-            ) : null}
-          </NudgeScrollProvider>
-        </KeyboardArea>
-      </Animated.View>
-    );
-  }
+  // Knöpfe wie bisher: neben dem Foto unten in der Textspalte (Unterkante auf der Unterkante des Fotos), beim Foto
+  // über dem Text fest am unteren Rand
+  const actionBar = actions ? <ActionBar>{actions}</ActionBar> : null;
   return (
     <Animated.View
-      style={[styles.desktop, { opacity: fade }]}
+      style={[styles.desktopStacked, { opacity: fade }]}
       onLayout={(e) => setStage({ width: e.nativeEvent.layout.width, height: e.nativeEvent.layout.height })}
     >
-      <View style={styles.desktopStage}>{photo}</View>
-      <View style={styles.desktopPanel}>
-        {bar}
-        <KeyboardArea style={styles.flex}>
-          <NudgeScrollProvider value={nudge}>
-            <ScrollView
-              ref={scrollRef}
-              style={styles.flex}
-              contentContainerStyle={styles.desktopSheet}
-              keyboardShouldPersistTaps="handled"
-              scrollEventThrottle={16}
-              onScroll={(e) => nudge.onScroll(e.nativeEvent.contentOffset.y)}
-              onContentSizeChange={() => {
-                if (!scrollToEndOnOpen || scrolledToEnd.current) return;
-                scrolledToEnd.current = true;
-                setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 350);
-              }}
-            >
-              {sheet}
-            </ScrollView>
-            {/* Knöpfe so breit wie die Spalte, Unterkante auf der Unterkante des Fotos */}
-            {actions ? (
-              <View style={styles.desktopActions}>
-                <ActionBar>{actions}</ActionBar>
+      <KeyboardArea style={styles.flex}>
+        <NudgeScrollProvider value={nudge}>
+          <ScrollView
+            ref={scrollRef}
+            style={styles.flex}
+            contentContainerStyle={styles.stackedContent}
+            keyboardShouldPersistTaps="handled"
+            scrollEventThrottle={16}
+            onScroll={(e) => nudge.onScroll(e.nativeEvent.contentOffset.y)}
+            onContentSizeChange={() => {
+              if (!scrollToEndOnOpen || scrolledToEnd.current) return;
+              scrolledToEnd.current = true;
+              setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 350);
+            }}
+          >
+            {bar}
+            {stacked ? (
+              <>
+                {photo}
+                <View style={[styles.stackedSheet, { width: textWidth }]}>{sheet}</View>
+              </>
+            ) : (
+              <View style={styles.besideRow}>
+                <View style={styles.besidePhoto}>{photo}</View>
+                <View style={[styles.besideText, { width: textWidth, minHeight: cardHeight + edge }]}>
+                  {sheet}
+                  {actionBar ? <View style={styles.besideActions}>{actionBar}</View> : null}
+                </View>
+              </View>
+            )}
+            {/* Kommentare unter Foto und Text, links bündig mit der Beschreibung (Maria, 2026-12-23) */}
+            {below ? (
+              <View style={[styles.belowBlock, { width: textWidth, marginLeft: stacked ? 0 : cardWidth + edge + HERO_DESKTOP_GAP }]}>
+                {/* Sehr dünne graue Linie, so breit wie die Beschreibung (Maria, 2026-12-23) */}
+                <View style={styles.belowLine} />
+                {below}
               </View>
             ) : null}
-          </NudgeScrollProvider>
-        </KeyboardArea>
-      </View>
+          </ScrollView>
+          {stacked && actionBar ? <View style={[styles.desktopActions, { width: textWidth + 2 * space[16] }]}>{actionBar}</View> : null}
+        </NudgeScrollProvider>
+      </KeyboardArea>
     </Animated.View>
+  );
+}
+
+/**
+ * Regler für die Bildgröße, nach dem Regler der Schriftgröße in den Text-Blättern (SizeSlider), ohne Zeichen an den
+ * Enden (Maria, 2026-12-23): Der wachsende Knopf zeigt die Größe. Ziehen oder Tippen auf die Leiste stellt ein. Die Leiste endet an der
+ * rechten Kante des Fotos und wächst mit ihm (`grow`: so viel breiter wird sie von 0 bis 1). Damit der Knopf beim Ziehen
+ * unter dem Zeiger bleibt, rechnet der Regler den Wert aus der Lage des Zeigers samt diesem Wachsen zurück.
+ */
+function PhotoSizeSlider({ value, grow, onChange }: { value: number; grow: number; onChange: (value: number) => void }) {
+  const [trackW, setTrackW] = useState(0);
+  const trackLeft = useRef(0);
+  const clamp = (v: number) => Math.min(1, Math.max(0, v));
+  // Knopf wächst mit dem Wert (Maria, 2026-12-23: „Knobel wird größer, wenn man ihn nach rechts rückt“)
+  const KNOB_MIN = 10;
+  const KNOB_MAX = 18;
+  const knob = KNOB_MIN + value * (KNOB_MAX - KNOB_MIN);
+  // Linie von Kante zu Kante: Ganz links steht der Punkt mit seinem Rand am Anfang, ganz rechts am Ende der Linie
+  const center = knob / 2 + value * Math.max(0, trackW - knob);
+  const valueAt = (pageX: number) => {
+    // Mitte des Punkts c = k/2 + v·(T − k) mit k = KNOB_MIN + v·dk und T = T0 + v·grow (T0: Breite der Leiste bei 0)
+    const dk = KNOB_MAX - KNOB_MIN;
+    const c = pageX - trackLeft.current;
+    const qa = grow - dk;
+    const qb = trackW - value * grow - KNOB_MIN + dk / 2;
+    const qc = KNOB_MIN / 2 - c;
+    if (Math.abs(qa) < 0.01) return clamp(qb > 0 ? -qc / qb : 0);
+    return clamp((-qb + Math.sqrt(Math.max(0, qb * qb - 4 * qa * qc))) / (2 * qa));
+  };
+  return (
+    <View style={styles.sizeRow}>
+      <View
+        style={styles.sizeTrack}
+        onLayout={(e) => setTrackW(e.nativeEvent.layout.width)}
+        onStartShouldSetResponder={() => true}
+        onMoveShouldSetResponder={() => true}
+        onResponderTerminationRequest={() => false}
+        onResponderGrant={(e) => {
+          // Browser: Ziehen markiert sonst den Text der Seite
+          if (Platform.OS === 'web' && typeof document !== 'undefined') document.body.style.userSelect = 'none';
+          trackLeft.current = e.nativeEvent.pageX - e.nativeEvent.locationX;
+          onChange(valueAt(e.nativeEvent.pageX));
+        }}
+        onResponderMove={(e) => onChange(valueAt(e.nativeEvent.pageX))}
+        onResponderRelease={() => {
+          if (Platform.OS === 'web' && typeof document !== 'undefined') document.body.style.userSelect = '';
+        }}
+        accessibilityRole="adjustable"
+        accessibilityLabel={t('Bildgröße')}
+        accessibilityValue={{ text: `${Math.round(value * 100)} %` }}
+        accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+        onAccessibilityAction={(e) => onChange(clamp(value + (e.nativeEvent.actionName === 'increment' ? 0.1 : -0.1)))}
+      >
+        <View style={styles.sizeLine} pointerEvents="none" />
+        <View pointerEvents="none" style={[styles.sizeKnob, { width: knob, height: knob, borderRadius: knob / 2, left: center - knob / 2, top: (36 - knob) / 2 }]} />
+      </View>
+    </View>
   );
 }
 
@@ -972,11 +1069,6 @@ const styles = themed(() => StyleSheet.create({
     gap: space[20],
   },
   sheetHeadAbove: { zIndex: 10 },
-  // Desktop: Foto als hohe Karte links, Spalte mit Text und Knöpfen rechts
-  // Foto und Spalte sind gleich hoch: oben und unten dieselbe Linie, rechts die Linie der rechten Spalte
-  desktop: { flex: 1, flexDirection: 'row', backgroundColor: color.bg.screen, ...groundStyle, paddingRight: HERO_DESKTOP_GAP, paddingBottom: HERO_DESKTOP_EDGE },
-  // Foto an der linken Linie des Rasters und an der Linie von Zeile 1, die Spalte direkt daneben
-  desktopStage: { paddingLeft: space[16], paddingTop: HERO_DESKTOP_EDGE, marginRight: HERO_DESKTOP_GAP },
   desktopCard: { borderRadius: radius.xl, overflow: 'hidden', backgroundColor: color.bg.surface },
   // Im Abzug eckig wie die Bilder in der Wand
   desktopCardFramed: { borderRadius: 0 },
@@ -991,14 +1083,26 @@ const styles = themed(() => StyleSheet.create({
   desktopStacked: { flex: 1, backgroundColor: color.bg.screen, ...groundStyle },
   stackedContent: { paddingLeft: space[16], paddingRight: HERO_DESKTOP_GAP, paddingTop: HERO_DESKTOP_EDGE, paddingBottom: space[48] },
   stackedSheet: { marginTop: space[24], gap: space[20] },
-  desktopPanel: { flex: 1, minWidth: HERO_DESKTOP_PANEL, marginTop: HERO_DESKTOP_EDGE },
   // Zeile 1 des Rasters: 48 px hoch, Kreuz und Teilen mittig wie das Logo
   desktopBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: space[48], marginBottom: space[8] },
-  // Mono: Die Knöpfe haben keine Fläche. Die Zeichen selbst stehen an den Kanten von Foto und Text (Daria,
-  // 2026-11-28: „Padding?“), dafür rückt die Leiste um den leeren Rand der Knöpfe (48 − 26) / 2 nach außen.
-  desktopBarBare: { marginHorizontal: -11 },
-  desktopActions: { marginHorizontal: -space[16], marginBottom: -space[16] },
-  desktopSheet: { paddingTop: space[8], paddingBottom: space[24], gap: space[20] },
+  // Unten fest, die Knöpfe auf der Kante von Foto und Text (ActionBar polstert 16 nach innen)
+  desktopActions: { marginBottom: -space[16] },
+  besideActions: { marginTop: 'auto', marginHorizontal: -space[16], marginBottom: -space[16] },
+  besideRow: { flexDirection: 'row', alignItems: 'flex-start' },
+  besidePhoto: { marginRight: HERO_DESKTOP_GAP },
+  besideText: { gap: space[20] },
+  barStart: { flexDirection: 'row', alignItems: 'center', gap: space[16] },
+  barShare: { marginRight: -HERO_DESKTOP_SHARE_INSET },
+  // Das Kreuz selbst steht an der Kante des Fotos: Der Knopf rückt um seinen leeren Rand nach außen
+  barClose: { marginLeft: -(space[48] - size.icon) / 2 - 3 },
+  belowBlock: { marginTop: space[32], gap: space[20] },
+  belowLine: { height: StyleSheet.hairlineWidth, backgroundColor: color.line.hairline, marginBottom: space[12] },
+  sizeRow: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space[8] },
+  sizeTrack: { flex: 1, height: 36, justifyContent: 'center', cursor: 'pointer' } as object,
+  // Linie in der Farbe der Icons, nur wenig dünner als ihr Strich (Maria, 2026-12-23)
+  sizeLine: { height: 1, backgroundColor: color.text.primary },
+  // Punkt mit Rand in Tinte, innen der Hintergrund (Maria, 2026-12-23: „Outline Tinte und innen BG“)
+  sizeKnob: { position: 'absolute', backgroundColor: color.bg.screen, borderWidth: 1.5, borderColor: color.text.primary },
   sheetHead: { gap: space[12] },
   // Eingeklappt: durchscheinend wie Glas, das Foto liegt darunter
   sheetGlass: { backgroundColor: color.bg.sheet, overflow: 'hidden' },

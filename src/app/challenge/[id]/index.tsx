@@ -648,6 +648,10 @@ export default function ChallengeDetail() {
       {isAuthor && challenge.status === 'deleted' ? (
         <Button label={isPhoto ? 'Post wiederherstellen' : 'Challenge wiederherstellen'} variant="secondary" onPress={restore} />
       ) : null}
+    </>
+  );
+  const comments = (
+    <>
       {challenge.status !== 'draft' ? (
         <CommentSection
           comments={challenge.comments}
@@ -715,6 +719,7 @@ export default function ChallengeDetail() {
         >
           {summary}
           {details}
+          {comments}
         </SubScreen>
         {menu}
       </View>
@@ -744,6 +749,7 @@ export default function ChallengeDetail() {
       imageOverlay={SHOW_OPERATION_NAME && acceptedByMe && challenge.operationName ? <OperationTag name={challenge.operationName} /> : undefined}
       actions={actions}
       summary={summary}
+      below={comments}
     >
       {details}
     </HeroScreen>
