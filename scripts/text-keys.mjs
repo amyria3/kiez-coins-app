@@ -14,6 +14,7 @@ export async function collectKeys() {
       // .mjs: reine Regeln, die auch die Webseite nutzt (z. B. data/cardActions.mjs mit den Knopfnamen der Visitenkarte)
       return statSync(p).isDirectory() ? walk(p) : /\.(tsx?|mjs)$/.test(n) ? [p] : [];
     });
+  // lib/wordJoints.ts: Wortfugen zum Trennen („Benach-richtigung“), keine Texte der App
   const skipFile = (f) => /data\/(sample|texts)\.ts$|lib\/wordJoints\.ts$|icons\/|i18n\//.test(f);
 
   const keys = new Map(); // Text → erster Fundort

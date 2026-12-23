@@ -30,7 +30,8 @@ const STAGE_RATIO = 1696 / 1300;
 const STAGE_MIN = 160;
 /** Höhe der Navigationsleiste, mit der TALK_ROOM gerechnet ist; neben der Chatliste zählt stattdessen der Kopf */
 const BAR_IN_ROOM = 52;
-const PSST = { text: 'Psst. Sage mal Hallo.', aktion: 'brille' as const };
+/** Begrüßung, bevor man ihm schreibt (Maria Arkadieff, 2026-12-23: „Psst. Sage mal Hallo.“ raus, „Moin! reicht“) */
+const MOIN = { text: 'Moin!', aktion: 'winken' as const };
 /** Wer über „Lust auf einen Plausch?“ aus dem „Moin! Wie geht’s?“ kommt, hat schon Hallo gesagt (Maria Arkadieff, 2026-12-22) */
 const AFTER_MOIN = { text: 'Schön, dass Du mitgekommen bist. Miau!', aktion: 'winken' as const };
 
@@ -103,7 +104,7 @@ export function KaterTalk({ embedded = false, von }: { embedded?: boolean; von?:
           ? { text: '…', aktion: 'brille' as const }
           : fromChat && lastKater
             ? { text: lastKater, aktion: chat.aktion }
-            : (kater.spruch ?? (von === 'moin' ? AFTER_MOIN : PSST)),
+            : (kater.spruch ?? (von === 'moin' ? AFTER_MOIN : MOIN)),
     [offline, faceError, fromChat, chat.waiting, face.looking, lastKater, chat.aktion, kater.spruch, von],
   );
   // Im Gespräch passen Blase, Kater, Knöpfe und Eingabezeile auf einen Bildschirm: Der Kater wird dafür bei wenig

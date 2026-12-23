@@ -53,3 +53,7 @@ bun.lockb
 yarn.lock
 pnpm-lock.yaml
 public/gesicht/mediapipe/
+
+# Python
+__pycache__/
+*.pyc

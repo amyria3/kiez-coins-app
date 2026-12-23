@@ -95,9 +95,9 @@ async function files(admin: SupabaseClient, bucket: string): Promise<File[]> {
 // niemandem mehr, also gehören sie samt Kommentarbildern und Meldefoto in den privaten Speicher, unter neuen Namen,
 // damit eine bekannte Adresse ins Leere geht. Wird er wiederhergestellt, kommen sie zurück, wenn der Post öffentlich
 // ist. Gleiche Regel wie challenge_photos_private (Migration 20261223000700). Die App kann Kommentarbilder anderer
-// nicht verschieben (nur im eigenen Ordner), darum macht das diese Funktion mit dem Dienstschlüssel. Der Aufruf ohne
-// Anmeldung ist unkritisch: Er bringt Fotos nur in den Speicher, den der Post ohnehin verlangt.
-//   POST { "post": "<id>" }    → { verschoben }
+// nicht verschieben (nur im eigenen Ordner), darum macht das diese Funktion mit dem Dienstschlüssel. Aufrufen darf das
+// nur die Ersteller:in des Posts mit ihrem Token (App und `ki`), so wie nur sie löschen und wiederherstellen kann.
+//   POST { "post": "<id>" }    → { verschoben }   401 ohne Anmeldung, 403 bei einem fremden Post
 // Der nächtliche Lauf mit { "loeschen": true } holt das für alle gelöschten Posts nach (z. B. Löschen über die KI).
 // ---------------------------------------------------------------------------
 
@@ -200,6 +200,14 @@ Deno.serve(async (req) => {
   });
   if (post !== undefined) {
     if (typeof post !== 'string' || !UUID.test(post)) return reply({ error: 'post' }, 400);
+    const caller = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY')!, {
+      auth: { persistSession: false },
+      global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } },
+    });
+    const { data: who } = await caller.auth.getUser();
+    if (!who.user) return reply({ error: 'auth' }, 401);
+    const { data: owner } = await admin.from('challenges').select('author_id').eq('id', post).maybeSingle();
+    if (owner?.author_id !== who.user.id) return reply({ error: 'forbidden' }, 403);
     try {
       return reply({ verschoben: await placePostPhotos(admin, post) });
     } catch (e) {
