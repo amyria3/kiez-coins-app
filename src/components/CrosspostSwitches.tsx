@@ -69,7 +69,7 @@ const HOW_TO: Record<LivePlatform, string> = {
     'Mit Foto erscheint der Post als Foto, mit Video als Reel (bis 90 Sekunden, längere als Video), ohne beides als Text mit Link.',
   linkedin:
     'KiezCoins postet auf Dein persönliches LinkedIn-Profil, nicht auf eine Unternehmensseite.\n' +
-    'Die Verbindung gilt 60 Tage. Danach lässt sich die Verbindung mit zwei Fingertipps erneuern.\n' +
+    'Die Verbindung gilt 60 Tage. Danach kannst Du die Verbindung mit 2 Klicks erneuern: „Trennen oder neu verbinden“.\n' +
     '1. LinkedIn fragt gleich, ob KiezCoins für Dich posten darf. Tippe dort „Zulassen“.\n' +
     '2. Ich öffne für Dich LinkedIn.',
   telegram:
