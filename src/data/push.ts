@@ -24,7 +24,11 @@ export type PushCategory =
   | 'kater'
   | 'moderation'
   | 'crosspost'
-  | 'news';
+  | 'news'
+  // Unter-Schalter von „Nachrichten“ (Maria, 2026-12-23, Migration 20261223000400_push_chat_vorschau): wie die
+  // Mitteilung aussieht, nicht ob sie kommt
+  | 'messagePreview'
+  | 'messageAvatar';
 export type PushSettings = Record<PushCategory, boolean>;
 
 /**
@@ -163,6 +167,9 @@ const COLUMNS: Record<PushCategory, string> = {
   crosspost: 'push_crosspost',
   // Migration 20261223000200_neuigkeiten
   news: 'push_news',
+  // Migration 20261223000400_push_chat_vorschau
+  messagePreview: 'push_message_preview',
+  messageAvatar: 'push_message_avatar',
 };
 export const ALL_ON: PushSettings = {
   messages: true,
@@ -178,6 +185,8 @@ export const ALL_ON: PushSettings = {
   moderation: true,
   crosspost: true,
   news: true,
+  messagePreview: true,
+  messageAvatar: true,
 };
 
 /** Schalter je Art. `null` bei einem Fehler. */

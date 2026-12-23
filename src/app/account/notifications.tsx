@@ -178,16 +178,39 @@ export default function Notifications() {
                 value={settings[c.key]}
                 onValueChange={(on) => toggleCategory(c.key, on)}
               >
-                {c.key === 'reminders' ? (
+                {c.key === 'messages' ? (
                   <>
-                    <QuestionHint question="Wann kommen Erinnerungen?" answer={REMINDERS_ANSWER} />
+                    <SwitchRow
+                      label="Textvorschau"
+                      description={
+                        settings.messagePreview
+                          ? 'Die Mitteilung zeigt, was geschrieben wurde'
+                          : 'Die Mitteilung nennt nur, wer Dir geschrieben hat'
+                      }
+                      value={settings.messagePreview}
+                      onValueChange={(on) => toggleCategory('messagePreview', on)}
+                    />
+                    <SwitchRow
+                      label="Profilbild"
+                      description={
+                        settings.messageAvatar
+                          ? 'Am iPhone mit dem Profilbild der Person, die schreibt'
+                          : 'Mit dem Symbol von KiezCoins'
+                      }
+                      value={settings.messageAvatar}
+                      onValueChange={(on) => toggleCategory('messageAvatar', on)}
+                    />
+                  </>
+                ) : c.key === 'reminders' ? (
+                  <>
+                    <QuestionHint question="Wann werde ich erinnert?" answer={REMINDERS_ANSWER} />
                     <SwitchRow
                       label={KATER.label}
                       description={KATER.description}
                       value={settings.kater}
                       onValueChange={(on) => toggleCategory(KATER.key, on)}
                     >
-                      <QuestionHint question="Wann schubst der Kater?" answer={KATER_ANSWER} />
+                      <QuestionHint question="Wann meldet sich der Kater?" answer={KATER_ANSWER} />
                     </SwitchRow>
                   </>
                 ) : undefined}
@@ -197,7 +220,7 @@ export default function Notifications() {
         ) : null}
         {master ? (
           <QuestionHint
-            question="Was kommt nachts?"
+            question="Was bekomme ich nachts?"
             answer={
               moderator
                 ? 'Nachrichten, Kommentare, Erwähnungen, Erinnerungen, Termine und Meldungen für die Moderation kommen sofort, auch nachts. Alles andere, etwa Likes, neue Posts in Gruppen und Schaufenstern oder neue Funktionen, wartet zwischen 22 und 8 Uhr und kommt um 8 Uhr gesammelt. Solange Du einen Chat offen hast, kommt keine Mitteilung zu Nachrichten, denn die siehst Du dort schon.'
@@ -206,7 +229,7 @@ export default function Notifications() {
           />
         ) : null}
         <QuestionHint
-          question="Auf welchen Geräten kommen sie an?"
+          question="Auf welchen Geräten bekomme ich Mitteilungen?"
           answer="Auf jedem Gerät, auf dem Du Push-Nachrichten hier eingeschaltet hast. Ausschalten gilt nur für das Gerät, auf dem Du es tust. Die Schalter unter „Wofür?“ erscheinen, sobald Push-Nachrichten auf diesem Gerät an sind, und gelten für alle Deine Geräte."
         />
       </SettingsSections>
