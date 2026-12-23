@@ -65,7 +65,7 @@ const HINT: Record<KaterModus, string> = {
   helfer:
     'Der Kater ist eine KI, Claude von Anthropic. Er bekommt Deine Nachrichten von heute und die Aufgaben und Termine, die er dafür braucht. Er legt sie an, verschiebt und hakt sie ab. Löschen und Absagen machst Du selbst an der Karte. Wir speichern Deine Nachrichten nicht. Anthropic löscht sie in der Regel nach 30 Tagen und trainiert nicht damit.',
   gespraech:
-    'Der Kater ist eine KI, Claude von Anthropic. Er bekommt nur Deine Nachrichten von heute auf dieser Seite, sonst nichts von Dir. Wir speichern sie nicht. Anthropic löscht sie in der Regel nach 30 Tagen und trainiert nicht damit.',
+    'Der Kater ist eine KI, Claude von Anthropic. Er bekommt nur Deine Nachrichten auf dieser Seite, sonst nichts von Dir. Das Gespräch bleibt nur auf Deinem Gerät und ist 12 Stunden nach der letzten Nachricht gelöscht. Anthropic löscht Deine Nachrichten in der Regel nach 30 Tagen und trainiert nicht damit.',
 };
 
 /** Dazu, wenn „Gesicht zeigen“ an ist (Einwilligung, KI-Verordnung Art. 50 Abs. 3) */

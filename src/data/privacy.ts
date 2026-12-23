@@ -345,7 +345,7 @@ export function hiddenWhat(present: Partial<Record<PrivateField, boolean>>, hidd
  * an die App, die App schickt nur den erkannten Ausdruck an den Kater (faceMessage) und speichert nichts.
  */
 export const FACE_LOOK_TEXT =
-  'Die Kamera läuft etwa zwei Sekunden. Was Dein Gesicht gerade macht, zum Beispiel ein Lächeln, erkennt Dein Gerät selbst. Bilder verlassen Dein Gerät nicht. Nur dieser Ausdruck geht in ein paar Wörtern an den Kater, eine KI. Das Cat The Käptn Modell errät daraus, wie es Dir möglicherweise geht, und fragt, ob es richtig liegt. Wir speichern nichts davon. Das Gespräch verschwindet 12 Stunden nach Deiner letzten Nachricht.';
+  'Die Kamera läuft etwa zwei Sekunden. Was Dein Gesicht gerade macht, zum Beispiel ein Lächeln, erkennt Dein Gerät selbst. Bilder verlassen Dein Gerät nicht. Nur dieser Ausdruck geht in ein paar Wörtern an den Kater, eine KI. Das Cat The Käptn Modell errät daraus, wie es Dir möglicherweise geht, und fragt, ob es richtig liegt. Wir speichern nichts davon auf unseren Servern. Das Gespräch bleibt auf Deinem Gerät und verschwindet 12 Stunden nach Deiner letzten Nachricht.';
 
 /** Dasselbe für das Hallo im Onboarding: Dort rät die App selbst, ohne KI */
 export const FACE_LOOK_LOCAL_TEXT =

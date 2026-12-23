@@ -552,7 +552,7 @@
   "Der Kanal ließ sich nicht entfernen. Das liegt bei uns, nicht an Dir.": "لم نتمكن من إزالة القناة. السبب يعود إلينا، وليس إليك.",
   "Der Kater gurrt, wenn Du ihn antippst oder Hallo sagst.": "يغرد القط عندما تلمسه أو تقول له «مرحبًا».",
   "Der Kater ist eine KI, Claude von Anthropic. Er bekommt Deine Nachrichten von heute und die Aufgaben und Termine, die er dafür braucht. Er legt sie an, verschiebt und hakt sie ab. Löschen und Absagen machst Du selbst an der Karte. Wir speichern Deine Nachrichten nicht. Anthropic löscht sie in der Regel nach 30 Tagen und trainiert nicht damit.": "القط ذكاء اصطناعي، Claude من Anthropic. يتلقى رسائلك لهذا اليوم والمهام والمواعيد التي يحتاجها لذلك. ينشئها وينقلها ويضع عليها علامة الإنجاز. أما الحذف والإلغاء فتقوم بهما بنفسك على البطاقة. نحن لا نحفظ رسائلك. تحذفها Anthropic عادةً بعد 30 يومًا ولا تستخدمها للتدريب.",
-  "Der Kater ist eine KI, Claude von Anthropic. Er bekommt nur Deine Nachrichten von heute auf dieser Seite, sonst nichts von Dir. Wir speichern sie nicht. Anthropic löscht sie in der Regel nach 30 Tagen und trainiert nicht damit.": "القط ذكاء اصطناعي، Claude من Anthropic. يتلقى فقط رسائلك اليوم على هذه الصفحة، ولا شيء آخر عنك. نحن لا نحفظها. تحذفها Anthropic عادةً بعد 30 يومًا ولا تستخدمها للتدريب.",
+  "Der Kater ist eine KI, Claude von Anthropic. Er bekommt nur Deine Nachrichten auf dieser Seite, sonst nichts von Dir. Das Gespräch bleibt nur auf Deinem Gerät und ist 12 Stunden nach der letzten Nachricht gelöscht. Anthropic löscht Deine Nachrichten in der Regel nach 30 Tagen und trainiert nicht damit.": "القط ذكاء اصطناعي، Claude من Anthropic. يتلقى فقط رسائلك على هذه الصفحة، ولا شيء آخر عنك. تبقى المحادثة على جهازك فقط وتُحذف بعد 12 ساعة من آخر رسالة. تحذف Anthropic رسائلك عادةً بعد 30 يومًا ولا تستخدمها للتدريب.",
   "Der Kater miaut, wenn er Dich im Feed erinnert, knurrt, wenn es eilt, und trillert, wenn Du alles für heute geschafft hast.": "يموء القط عندما يذكّرك بشيء في الموجز، ويزمجر عندما يكون الأمر عاجلاً، ويخرخر فرحاً عندما تنجز كل شيء لليوم.",
   "Der Kater schaut Dich an": "القط ينظر إليك",
   "Der Kater schaut Dich im „Moin! Wie geht’s?“ über die Kamera an und sagt, was er sieht. Das Bild bleibt auf Deinem Gerät.": "في «مرحبًا! كيف حالك؟» ينظر إليك القط عبر الكاميرا ويقول ما يراه. تبقى الصورة على جهازك.",
@@ -2198,7 +2198,7 @@
   "Windows": "Windows",
   "Wir bereiten Deinen Post vor": "نقوم بإعداد منشورك",
   "Wir speichern den Text Deiner Nachrichten nicht. Für die Grenze von 30 Nachrichten am Tag speichern wir nur, wann Du geschrieben hast, und löschen das nach zwei Tagen. Anthropic löscht Nachrichten und Antworten in der Regel nach 30 Tagen und nutzt sie nicht zum Trainieren.": "لا نحفظ نص رسائلك. ومن أجل حد 30 رسالة في اليوم نحفظ فقط وقت كتابتك، ونحذفه بعد يومين. تحذف Anthropic الرسائل والردود عادةً بعد 30 يومًا ولا تستخدمها للتدريب.",
-  "Wir speichern weder Bilder noch Messwerte noch den Ausdruck. Das Gespräch liegt nur im Speicher der App und verschwindet 12 Stunden nach Deiner letzten Nachricht. Anthropic löscht Anfragen in der Regel nach 30 Tagen und nutzt sie nicht zum Trainieren. Dein Gerät merkt sich lediglich, dass Du die Funktion schon einmal benutzt hast.": "لا نحفظ صورًا ولا قياسات ولا التعبير. توجد المحادثة في ذاكرة التطبيق فقط وتختفي بعد 12 ساعة من آخر رسالة لك. تحذف Anthropic الطلبات عادةً بعد 30 يومًا ولا تستخدمها للتدريب. يتذكّر جهازك فقط أنك استخدمت الميزة من قبل.",
+  "Auf unseren Servern speichern wir weder Bilder noch Messwerte noch den Ausdruck. Das Gespräch liegt nur auf Deinem Gerät und verschwindet 12 Stunden nach Deiner letzten Nachricht. Anthropic löscht Anfragen in der Regel nach 30 Tagen und nutzt sie nicht zum Trainieren. Dein Gerät merkt sich lediglich, dass Du die Funktion schon einmal benutzt hast.": "لا نحفظ على خوادمنا صورًا ولا قياسات ولا التعبير. توجد المحادثة على جهازك فقط وتختفي بعد 12 ساعة من آخر رسالة لك. تحذف Anthropic الطلبات عادةً بعد 30 يومًا ولا تستخدمها للتدريب. يتذكّر جهازك فقط أنك استخدمت الميزة من قبل.",
   "Wir zählen anonym, wie oft einzelne Knöpfe gedrückt werden, zum Beispiel welcher Kamera-Knopf häufiger genutzt wird. Gespeichert werden nur Knopf, gewählter Look und Zeitpunkt, ohne Konto, ohne Gerät und ohne IP-Adresse. Daraus lässt sich niemand erkennen.": "نقوم بإحصاء عدد مرات الضغط على الأزرار الفردية بشكل مجهول، على سبيل المثال أي زر للكاميرا يتم استخدامه بشكل أكثر تكرارًا. ولا يتم تخزين سوى الزر والمظهر المختار والوقت، دون ربط ذلك بحساب أو جهاز أو عنوان IP. ولا يمكن التعرف على هوية أي شخص من خلال هذه البيانات.",
   "Wird angenommen …": "لنفترض أن…",
   "Wird gepostet …": "يتم النشر الآن …",
@@ -2537,5 +2537,7 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "\"{title}\" يختفي من نافذة العرض ومن أجهزة جميع من قاموا بحفظه.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "يختفي «{want}» من القائمة ويُعتبر ملغىً.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "يختفي «{want}» من القائمة. ويظل في التقويم مُعلَّمًا على أنه تم إنجازه.",
-  "• Liste": "• قائمة"
+  "• Liste": "• قائمة",
+  "Chatliste ausklappen": "توسيع قائمة الدردشات",
+  "Chatliste einklappen": "طي قائمة الدردشات"
 }
