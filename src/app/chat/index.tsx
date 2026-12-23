@@ -28,6 +28,8 @@ import { PageSlideProvider, usePageSlide } from '../../lib/pageSlide';
 import { useLook } from '../../theme/look';
 import { feedHref } from '../../lib/feedLink';
 import { hoverTone } from '../../components/HoverFill';
+import { IconButton } from '../../components/IconButton';
+import { UnreadBadge } from '../../components/UnreadBadge';
 
 /**
  * Route `chat` (Tab „Chats“, Sprechblase in der Tab-Leiste): Freundschaftsanfragen oben, darunter alle
@@ -40,6 +42,16 @@ const previewOf = (m: ChatMessage) =>
 /** Desktop: Breite der Seite und der Liste links */
 const CHAT_DESKTOP_WIDTH = 1040;
 const CHAT_LIST_WIDTH = 380;
+/** Eingeklappt (Maria Arkadieff, 2026-12-23: „collapse this, so that I only see the icons“): nur die Profilbilder, 52
+ *  breit mit 24 Luft zu beiden Seiten */
+const AVATAR = 52;
+const CHAT_RAIL_AIR = 24;
+const CHAT_RAIL_WIDTH = AVATAR + 2 * CHAT_RAIL_AIR;
+/** Eingeklappt bleibt eingeklappt, solange die App offen ist */
+let railMemory = false;
+/** Höhe eines Bilds in der eingeklappten Liste samt Rand (4) und Abstand zum nächsten (8) */
+const RAIL_ITEM = AVATAR + 2 * space[4];
+const RAIL_STEP = RAIL_ITEM + space[8];
 /**
  * Desktop: Der Titel steht in Zeile 2 des Rasters auf derselben Höhe und im selben Rang wie auf jeder anderen Seite
  * (`ROW_TWO` + `pageHeadDeskTop`, Rang `pageTitleLong` wie lange Titel im PageHead). Die Zeile 1 auf Höhe des Logos gehört Pfeil und Schaltern,
@@ -138,11 +150,22 @@ export default function Chats({ chosenId }: { chosenId?: string }) {
   const [tab, setTab] = useState<'chats' | 'friends'>('chats');
   // Desktop (Daria, 2026-11-28): Liste links, der gewählte Verlauf rechts daneben, ohne Seitenwechsel
   const { twoPane: desktop } = useDesktop();
+  const [railState, setRail] = useState(railMemory);
+  const rail = desktop && railState;
+  const [railHover, setRailHover] = useState<{ index: number; name: string } | null>(null);
+  const [railScroll, setRailScroll] = useState(0);
+  const hoverAt = (index: number, name: string) => (on: boolean) =>
+    setRailHover((h) => (on ? { index, name } : h?.index === index ? null : h));
+  const toggleRail = () => {
+    railMemory = !railState;
+    setRail(railMemory);
+  };
   useDesktopContentWidth(desktop ? CHAT_DESKTOP_WIDTH : undefined);
   // Gewählte Unterhaltung steht in der Adresse, `/chat/<id>`, am Desktop wie am Handy (Daria, 01.12.2026). Am Desktop
   // ersetzt ein Wechsel die Adresse, ohne neuen Schritt im Verlauf; ohne Wahl steht die neueste da.
   const navigation = useNavigation();
   const katerChosen = desktop && chosenId === KATER_CHAT_ID;
+  const katerOffline = useKaterOffline();
   const shown = desktop && !katerChosen ? (data?.conversations.find((c) => c.friend.id === chosenId) ?? data?.conversations[0]) : undefined;
   const open = (friend: User) => {
     if (!desktop) router.push({ pathname: '/chat/[id]', params: { id: friend.id, name: friend.name } });
@@ -158,7 +181,37 @@ export default function Chats({ chosenId }: { chosenId?: string }) {
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top }, desktop && styles.panes]}>
-      <Animated.View style={[styles.slide, slide.style, desktop && styles.listPane]} {...(desktop ? null : slide.panHandlers)}>
+      {rail ? (
+        <View style={[styles.rail, { paddingTop: chatDesktopTop() }]}>
+          <IconButton icon="chevron-right" accessibilityLabel={t('Chatliste ausklappen')} onPress={toggleRail} style={styles.railToggle} />
+          {/* Name beim Drüberfahren rechts neben dem Bild, außerhalb der Rolle, damit er nicht abgeschnitten wird */}
+          {railHover ? (
+            <View style={[styles.railName, { top: chatDesktopTop() + railHover.index * RAIL_STEP - railScroll + RAIL_ITEM / 2 - 14 }]} pointerEvents="none">
+              <Text noTranslate style={styles.railNameText} numberOfLines={1}>
+                {railHover.name}
+              </Text>
+            </View>
+          ) : null}
+          <ScrollView onScroll={(e) => setRailScroll(e.nativeEvent.contentOffset.y)} scrollEventThrottle={16} contentContainerStyle={styles.railList}>
+            <RailItem onHover={hoverAt(0, 'Cat The Käptn')} label={t('Chat mit {name}', { name: 'Cat The Käptn' })} chosen={katerChosen} onPress={openKater}>
+              <KaterRing size={AVATAR} offline={katerOffline} />
+            </RailItem>
+            {data?.conversations.map(({ friend, unread }, i) => (
+              <RailItem
+                key={friend.id}
+                onHover={hoverAt(i + 1, friend.name)}
+                label={unread ? t('Chat mit {name}, {n} ungelesen', { name: friend.name, n: unread }) : t('Chat mit {name}', { name: friend.name })}
+                chosen={shown?.friend.id === friend.id}
+                onPress={() => open(friend)}
+              >
+                <Avatar user={friend} diameter={AVATAR} />
+                {unread ? <UnreadBadge count={unread} ring={color.bg.screen} style={styles.railBadge} /> : null}
+              </RailItem>
+            ))}
+          </ScrollView>
+        </View>
+      ) : null}
+      <Animated.View style={[styles.slide, slide.style, desktop && styles.listPane, rail && styles.hidden]} {...(desktop ? null : slide.panHandlers)}>
       {/* Desktop: Die Liste hält zur Linie rechts dieselbe Luft wie links zur Seitenleiste (48, Mitte bis zu beiden
           Trennlinien), sonst klebte sie an der Linie und lief optisch ins Gespräch hinein (Maria, 21.12.2026: „im Chat
           so überhaupt nicht klar was wo anfängt“) */}
@@ -279,6 +332,10 @@ export default function Chats({ chosenId }: { chosenId?: string }) {
         {/* Am Desktop an der Kante der Liste wie jeder Ghost-Knopf in einer Spalte, um die halbe Polsterung nach links gerückt */}
         <Button label="Kontakte verwalten" variant="ghost" onPress={() => router.push('/account/friends')} style={desktop && styles.ghostLine} />
       </ScrollView>
+      {/* Einklappen in Zeile 1 des Rasters, auf Höhe des Logos, wo Pfeile und Schalter stehen (nie am Titel) */}
+      {desktop ? (
+        <IconButton icon="chevron-left" accessibilityLabel={t('Chatliste einklappen')} onPress={toggleRail} style={[styles.toggle, { right: gutter + DESKTOP_COLUMN_AIR - space[12] }]} />
+      ) : null}
       </Animated.View>
       {desktop ? (
         // Links 48 bis zur Linie wie jede Spalte (der Verlauf bringt 16 mit). Rechts derselbe Rand wie bei jeder Seite: Der Verlauf bringt 16 mit, es fehlen bis zum Seitenrand noch 8. Sonst
@@ -299,6 +356,22 @@ export default function Chats({ chosenId }: { chosenId?: string }) {
         <TabBar active="chat" onFeedPress={toFeed} onMenuPress={() => router.push('/account')} />
       </PageSlideProvider>
     </View>
+  );
+}
+
+/** Ein Profilbild in der eingeklappten Liste, gewählt mit derselben Fläche wie die gewählte Zeile */
+function RailItem({ label, chosen, onPress, onHover, children }: { label: string; chosen: boolean; onPress: () => void; onHover: (on: boolean) => void; children: React.ReactNode }) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      onHoverIn={() => onHover(true)}
+      onHoverOut={() => onHover(false)}
+      style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [styles.railItem, hovered && styles.rowHover, chosen && styles.rowChosen, pressed && styles.pressed]}
+    >
+      {children}
+    </Pressable>
   );
 }
 
@@ -360,6 +433,24 @@ const styles = themed(() => StyleSheet.create({
   panes: { flexDirection: 'row' },
   listPane: { flex: 0, flexBasis: CHAT_LIST_WIDTH, width: CHAT_LIST_WIDTH, borderRightWidth: StyleSheet.hairlineWidth, borderRightColor: color.line.hairline },
   threadPane: { flex: 1, minWidth: 0 },
+  hidden: { display: 'none' },
+  rail: { zIndex: 5, width: CHAT_RAIL_WIDTH, alignItems: 'center', borderRightWidth: StyleSheet.hairlineWidth, borderRightColor: color.line.hairline },
+  // Zeile 1 des Rasters: 28 Rand, 48 hoch (ROW_TWO in DesktopNav.tsx)
+  railToggle: { position: 'absolute', top: space[24] + space[4] },
+  toggle: { position: 'absolute', top: space[24] + space[4] },
+  railName: {
+    position: 'absolute',
+    left: CHAT_RAIL_WIDTH - CHAT_RAIL_AIR + space[8],
+    paddingHorizontal: space[8],
+    paddingVertical: space[4],
+    borderRadius: radius.sm,
+    backgroundColor: color.text.primary,
+    zIndex: 10,
+  },
+  railNameText: { ...text.caption, color: color.bg.screen },
+  railList: { alignItems: 'center', gap: space[8], paddingBottom: space[24] },
+  railItem: { padding: space[4], borderRadius: radius.md },
+  railBadge: { top: 0, right: 0 },
   threadEmpty: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: space[32] },
   rowDesktop: { marginHorizontal: -space[8], paddingHorizontal: space[8], paddingVertical: space[8], borderRadius: radius.md },
   rowHover: { backgroundColor: hoverTone() },
