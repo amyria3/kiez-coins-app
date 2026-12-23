@@ -118,6 +118,12 @@ const chats: Record<KaterModus, ReturnType<typeof createChat>> = {
   gespraech: createChat('gespraech'),
 };
 
+/**
+ * Der Kater in den Chats (Maria Arkadieff, 2026-12-23): `/chat/kater` zeigt am Desktop das Gespräch rechts neben der
+ * Liste. Keine Profil-id, eine uuid kann nie so heißen.
+ */
+export const KATER_CHAT_ID = 'kater';
+
 /** Verlauf eines Modus, Vorgabe der Helfer in „Meine Struktur“ */
 export function useKaterChat(modus: KaterModus = 'helfer'): State {
   return chats[modus].use();
