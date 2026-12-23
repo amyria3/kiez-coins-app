@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { StyleSheet, TextInput, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { Text } from '../T';
@@ -39,13 +39,13 @@ export function KaterChat() {
 }
 
 /** Nachrichten an den Kater und seine Antworten: eigene rechts wie gesendete Antworten, seine links in der Kater-Blase */
-export function KaterLines({ lines, face }: { lines: KaterLine[]; face?: { source: number; label: string } }) {
+export function KaterLines({ lines, avatar }: { lines: KaterLine[]; avatar?: ReactNode }) {
   return (
     <>
       {lines.map((line, i) =>
         line.von === 'kater' ? (
           <View key={i} style={styles.change}>
-            <KaterCard face={face}>{line.text}</KaterCard>
+            <KaterCard avatar={avatar}>{line.text}</KaterCard>
           </View>
         ) : (
           <View key={i} style={lines[i - 1]?.von === 'ich' ? styles.same : styles.change}>
