@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, Animated, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../../components/T';
+import { unbreakablePieces, useWordFit } from '../../components/WordFit';
 import { useFocusEffect, useNavigation, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -156,6 +157,9 @@ export default function Chats({ chosenId }: { chosenId?: string }) {
     else router.replace({ pathname: '/chat/[id]', params: { id: KATER_CHAT_ID } });
   };
 
+  // Passt ein Wort des Titels nicht in die Zeile (große Systemschrift), steht er eine Stufe kleiner (WordFit, 2026-12-24)
+  const titleFit = useWordFit(unbreakablePieces(t('Chats & Freund:innen'), true), [desktop ? text.pageTitleLong : text.display, text.pageTitleVeryLong]);
+
   return (
     <View style={[styles.screen, { paddingTop: insets.top }, desktop && styles.panes]}>
       <Animated.View style={[styles.slide, slide.style, desktop && styles.listPane]} {...(desktop ? null : slide.panHandlers)}>
@@ -164,7 +168,8 @@ export default function Chats({ chosenId }: { chosenId?: string }) {
           so überhaupt nicht klar was wo anfängt“) */}
       <ScrollView contentContainerStyle={[styles.content, { paddingHorizontal: gutter, paddingBottom: insets.bottom + TAB_BAR_SPACE }, desktop && { paddingRight: gutter + DESKTOP_COLUMN_AIR, paddingTop: chatDesktopTop() }]}>
         {/* Seitentitel wie der Eintrag in Seitenleiste und Nav (Maria, 21.12.2026, „Chats & Friends“) */}
-        <Text style={[styles.title, desktop && styles.titleDesk]} accessibilityRole="header">
+        {titleFit.probe}
+        <Text onLayout={titleFit.onSpace} style={[styles.title, desktop && styles.titleDesk, titleFit.rank === 1 && styles.titleSmall]} accessibilityRole="header">
           Chats & Freund:innen
         </Text>
         <Segments
@@ -369,6 +374,7 @@ const styles = themed(() => StyleSheet.create({
   title: { ...text.display, color: color.text.primary },
   // Rang „langer Titel“ wie im PageHead: In der Liste (308) passt „Chats & Freund:innen“ im großen Rang nicht in eine Zeile
   titleDesk: { ...text.pageTitleLong },
+  titleSmall: { ...text.pageTitleVeryLong },
   section: { gap: space[12] },
   label: { ...text.caption, color: color.text.secondary },
   friends: { gap: space[16] },

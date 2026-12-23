@@ -1,6 +1,7 @@
 import { Children, Fragment, isValidElement, useState, type ReactElement, type ReactNode } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from './T';
+import { unbreakablePieces, useWordFit } from './WordFit';
 
 import { myEdensteine } from '../data/groups';
 import { useStore } from '../data/store';
@@ -114,6 +115,9 @@ export function RegisterRow({
   onOpen: () => void;
   links: ReactNode;
 }) {
+  // Namen werden nie getrennt (UX-Regeln). Passt das längste Wort nicht in die Zeile, etwa bei großer Systemschrift,
+  // steht der Name eine Stufe kleiner (WordFit, 2026-12-24).
+  const nameFit = useWordFit(unbreakablePieces(name, false), [styles.name, [styles.name, styles.nameSmall], [styles.name, styles.nameSmaller]]);
   return (
     <View style={[styles.row, index === 0 && styles.rowFirst]}>
       <Text style={styles.nr}>{nr(index)}</Text>
@@ -122,8 +126,9 @@ export function RegisterRow({
           {({ hovered }: { pressed: boolean; hovered?: boolean }) => (
           <>
           <HoverFill on={hovered} />
-          <View style={styles.flex}>
-            <Text noTranslate style={styles.name} numberOfLines={2}>
+          <View style={styles.flex} onLayout={nameFit.onSpace}>
+            {nameFit.probe}
+            <Text noTranslate style={[styles.name, nameFit.rank === 1 && styles.nameSmall, nameFit.rank === 2 && styles.nameSmaller]} numberOfLines={2}>
               {name}
             </Text>
             {level || meta ? (
@@ -563,6 +568,8 @@ const styles = themed(() => {
   flex: { flex: 1, gap: space[8] },
   nr: { ...text.meta, color: color.text.secondary, width: 32 },
   name: { ...text.cardTitle, color: color.text.primary },
+  nameSmall: { ...text.cardTitleCompact },
+  nameSmaller: { ...text.cardTitleSmall },
   meta: { ...text.meta, color: color.text.secondary },
   level: { ...text.meta, color: color.text.primary },
   eden: { flexDirection: 'row', alignItems: 'center', gap: space[8], minHeight: 40 },

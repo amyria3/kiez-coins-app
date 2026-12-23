@@ -3,6 +3,7 @@ import { AccessibilityInfo, Animated, Easing, Platform, Pressable, StyleSheet, V
 import { Image } from 'expo-image';
 import * as Clipboard from 'expo-clipboard';
 import { Text } from './T';
+import { unbreakablePieces, useWordFit } from './WordFit';
 
 import { themed, bubbles, color, pair, radius, space, stroke, text, withAlpha } from '../theme/tokens';
 import { useColumnGap } from '../theme/layout';
@@ -707,6 +708,10 @@ export function InfoRow({ icon, value, placeholder }: { icon: IconName; value: s
 
 /** Etwas größer als ein Profilbild in der Liste (Daria, 2026-11-11) */
 export const KATER_AVATAR = 44;
+/** Innenabstand der Kater-Blase links und rechts */
+const BUBBLE_PADDING_X = 14;
+/** Platz, den das Kreuz in der Blase braucht (14 Icon, 4 Abstand, Rest im Innenabstand) */
+const KATER_CLOSE_ROOM = 28;
 
 /**
  * Der Kater spricht (Daria, 2026-11-11). Eine Komponente für alles, was der Kater sagt.
@@ -757,11 +762,16 @@ export function KaterCard({
   // dieselbe ruhige Fläche im Ring (Maria: „ÜBERALL in diesem Look“).
   const katerFancy = bubbles.kater === 'fancy';
   const breath = useKaterBreath(katerFancy);
+  // Große Systemschrift (2026-12-24): Passt das längste Wort neben dem Kater nicht in die Blase, sitzt der Kater über ihr
+  // und die Blase nimmt die ganze Breite. Sonst brach „hinbringen?“ mitten im Wort. Gemessen in der Schrift der Blase.
+  const fit = useWordFit(typeof children === 'string' ? unbreakablePieces(children, false) : [], [styles.katerText]);
+  const reserve = KATER_AVATAR + space[8] + BUBBLE_PADDING_X * 2 + (onClose ? KATER_CLOSE_ROOM : 0);
+  const stacked = fit.space > 0 && (fit.widths[0] ?? 0) > fit.space - reserve;
   const bubble = (content: ReactNode, opts: { title?: string; close?: boolean; tail: boolean; seed: number; wide: boolean }) => (
-    <Pressable accessibilityRole={role} accessibilityHint={accessibilityHint} onPress={onPress} disabled={!onPress} style={[styles.katerBubble, opts.wide && styles.katerBubbleInColumn, floating && styles.katerBubbleSolid, katerFancy && styles.katerBubbleGradient, tone.drawn && styles.katerBubbleDrawn]}>
+    <Pressable accessibilityRole={role} accessibilityHint={accessibilityHint} onPress={onPress} disabled={!onPress} style={[styles.katerBubble, (opts.wide || stacked) && styles.katerBubbleInColumn, floating && styles.katerBubbleSolid, katerFancy && styles.katerBubbleGradient, tone.drawn && styles.katerBubbleDrawn]}>
       {/* Klartext: Blase mit gezeichneter Linie wie die Hinweise (Daria, 2026-11-29: „Bewusste abweichung, dass diese Sprechblase keinen Rand hat?“).
           Weiß statt Gelb: Gelb mit Linie wirkte wie ein Klebezettel neben dem lila Kater („nicht zufrieden, irgendwie“) */}
-      {tone.drawn ? <HandFrame fill={color.bg.screen} line={color.text.primary} seed={opts.seed} tail={opts.tail} /> : null}
+      {tone.drawn ? <HandFrame fill={color.bg.screen} line={color.text.primary} seed={opts.seed} tail={opts.tail && !stacked} /> : null}
       {katerFancy ? <FancyFill pulse={breath} /> : null}
       <View style={styles.speechTexts}>
         {opts.title ? <Text style={styles.speechTitle}>{opts.title}</Text> : null}
@@ -787,16 +797,18 @@ export function KaterCard({
   );
   if (!then?.length) {
     return (
-      <View style={styles.katerRow}>
+      <View style={[styles.katerRow, stacked && styles.katerRowStacked]} onLayout={fit.onSpace}>
+        {fit.probe}
         {avatar}
         {bubble(children, { title, close: true, tail: true, seed: 1, wide: false })}
       </View>
     );
   }
   return (
-    <View style={styles.katerRow}>
+    <View style={[styles.katerRow, stacked && styles.katerRowStacked]} onLayout={fit.onSpace}>
+      {fit.probe}
       {avatar}
-      <View style={styles.katerColumn}>
+      <View style={[styles.katerColumn, stacked && styles.katerColumnStacked]}>
         {bubble(children, { title, close: true, tail: false, seed: 1, wide: true })}
         {then.map((line, i) => (
           <KaterLaterIn key={i}>{bubble(tx(line), { tail: i === then.length - 1, seed: i + 2, wide: true })}</KaterLaterIn>
@@ -1140,6 +1152,8 @@ const styles = themed(() => StyleSheet.create({
   },
   speechTexts: { flex: 1, gap: space[4] },
   katerRow: { flexDirection: 'row', alignItems: 'flex-end', gap: space[8] },
+  katerRowStacked: { flexDirection: 'column', alignItems: 'flex-start' },
+  katerColumnStacked: { maxWidth: '100%', alignSelf: 'stretch' },
   // Mehrere Nachrichten: Spalte statt Blase nimmt die 88 %, dazwischen der kleine Abstand derselben Seite
   face: { width: KATER_AVATAR, height: KATER_AVATAR, borderRadius: KATER_AVATAR / 2 },
   katerColumn: { flexShrink: 1, maxWidth: '88%', gap: CHAT_GAP_SAME, alignItems: 'flex-start' },
@@ -1150,7 +1164,7 @@ const styles = themed(() => StyleSheet.create({
     flexShrink: 1,
     maxWidth: '88%',
     paddingVertical: 10,
-    paddingHorizontal: 14,
+    paddingHorizontal: BUBBLE_PADDING_X,
     borderRadius: CHAT_RADIUS,
     borderBottomLeftRadius: space[4],
     backgroundColor: tone.katerBubble,

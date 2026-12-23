@@ -59,7 +59,9 @@ type ButtonProps = {
    * Knöpfe untereinander mit gleich breitem Inhalt (Maria Arkadieff, 2026-12-21, „alle Divs mit Icon und Text gleich
    * breit“): Beschriftung links, Icon rechts in einem festen Platz, sodass die Icons eine Spalte bilden. Die Breite kommt
    * bewusst vom Container (der ganze Knopf ohne Polsterung), nicht von der Beschriftung: So stimmt sie bei jeder
-   * Schrift und Sprache ohne Messen. Die Beschriftung bleibt einzeilig und wird gekürzt, wenn sie nicht passt.
+   * Schrift und Sprache ohne Messen. Passt die Beschriftung nicht in eine Zeile, bricht sie um wie in jedem Knopf, statt
+   * mit „…“ gekürzt zu werden: Bei großer Systemschrift war sie sonst genau für die unlesbar, die sie gewählt haben
+   * (2026-12-24).
    */
   aligned?: boolean;
 };
@@ -139,7 +141,6 @@ export function Button({ label: original, onPress: press, onPressIn, variant = '
           <IconSlot size={22}><Icon name={icon} size={22} color={v.label} flip={iconFlip} /></IconSlot>
         ) : null}
         <Text
-          numberOfLines={aligned ? 1 : undefined}
           style={[v.filled ? text.buttonDarkOnLight : text.buttonLightOnDark, styles.label, aligned && styles.labelAligned, { color: v.label }]}
         >
           {label}

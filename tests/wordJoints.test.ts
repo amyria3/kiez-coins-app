@@ -26,3 +26,13 @@ test('Doppelpunkt beim Gendern hält das Wort zusammen, sonst bleibt der Text', 
   assert.equal(withGenderColon('um 17:00'), 'um 17:00');
   assert.equal(withGenderColon('https://kiezcoins.de'), 'https://kiezcoins.de');
 });
+
+test('„&“ bricht bei langen Wörtern davor oder danach, nie mitten im Wort', async () => {
+  const { protectSpaces, withFrenchSpaces } = await import('../src/lib/wordJoints');
+  const nb = (s: string) => s.replace(/_/g, '\u00A0');
+  assert.equal(protectSpaces('Fotos & Notizen'), nb('Fotos_&_Notizen'));
+  assert.equal(protectSpaces('Chats & Freund:innen'), nb('Chats_& Freund:innen'));
+  assert.equal(protectSpaces('Discussions & Ami·e·s'), nb('Discussions &_Ami·e·s'));
+  assert.equal(withFrenchSpaces('Par où commencer ?', 'fr'), nb('Par où commencer_?'));
+  assert.equal(withFrenchSpaces('Wohin zuerst ?', 'de'), 'Wohin zuerst ?');
+});

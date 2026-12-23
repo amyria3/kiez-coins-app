@@ -10,6 +10,7 @@ import type { IconName } from '../../components/icons/svgs';
 import { KaterCard } from '../../components/Content';
 import { PageHead, SubScreen } from '../../components/Screen';
 import { Text } from '../../components/T';
+import { unbreakablePieces, useWordFit } from '../../components/WordFit';
 import { useCrosspostEnabled } from '../../data/crosspost';
 import { useModes } from '../../data/features';
 import { useRoutineEnabled } from '../../data/routine';
@@ -65,6 +66,9 @@ export default function OnboardingStart() {
     if (way) router.push(way.to);
   };
 
+  // Längstes Wort der Kachel „Einfach in die App“, gemessen in ihrer Schrift (WordFit)
+  const tileWords = useWordFit(unbreakablePieces(t('Einfach in die App'), false), [styles.tileLabel]);
+
   return (
     <SubScreen
       title=""
@@ -79,8 +83,11 @@ export default function OnboardingStart() {
       <View style={styles.greeting}>
         <KaterCard>{t('Willkommen, {name}! Wo soll ich Dich als Erstes hinbringen?', { name: profile.handle || '' })}</KaterCard>
       </View>
+      {tileWords.probe}
       <PageHead
         title={t('Wohin zuerst?')}
+        // Die Kachel bleibt so breit wie ihr längstes Wort samt Rand, sonst steht sie unter der Überschrift
+        asideMinWidth={(tileWords.widths[0] ?? 0) + space[16] * 2}
         aside={
           <Pressable accessibilityRole="button" onPress={() => go(null)} style={({ pressed }) => [styles.tile, pressed && styles.pressed]}>
             {/* Gezeichnetes Rechteck mit Linie und Schrift der Knöpfe darunter (Maria Arkadieff, 2026-12-20) */}
