@@ -155,7 +155,7 @@ export const legalDocs: Record<LegalDocId, LegalDoc> = {
         heading: 'Weiterposten nur auf Deinen Wunsch',
         paragraphs: [
           'Verbindest Du ein Konto bei BlueSky, Mastodon, Instagram oder Facebook, speichern wir Deinen Namen dort, die Adresse des Dienstes und den Zugang. Den Zugang speichern wir verschlüsselt. Verbindest Du einen Telegram-Kanal, speichern wir seinen Namen und seine Kennung. In den Kanal postet der Bot von KiezCoins.',
-          'Teilst Du einen Post über „Weiterposten“, senden wir Titel, Text, Fotos und den Link zu Deinem Post an diesen Dienst. Dort gelten dessen Datenschutzregeln. Meta (Instagram, Facebook) verarbeitet Daten auch in den USA. Hat der Post ein Video, holt Meta das erste Video über einen Link, der 6 Stunden gilt, bei Cloudflare ab und zeigt es auf Instagram und Facebook als Reel. Das Reel bleibt dort, bis Du es löschst. „Trennen“ löscht den Zugang bei uns.',
+          'Teilst Du einen Post über „Weiterposten“, senden wir Titel, Text, Fotos, Videos und den Link zu Deinem Post an diesen Dienst. Dort gelten dessen Datenschutzregeln. Meta (Instagram, Facebook) verarbeitet Daten auch in den USA. BlueSky und Mastodon bekommen das erste Video statt der Fotos, Telegram alle Videos an ihrer Stelle im Album. Das erste Video holt Meta über einen Link, der 6 Stunden gilt, bei Cloudflare ab und zeigt es auf Instagram und Facebook als Reel. Weitergepostete Videos bleiben dort, bis Du sie löschst. „Trennen“ löscht den Zugang bei uns.',
           'Rechtsgrundlage ist die Erfüllung des Nutzungsvertrags (Art. 6 Abs. 1 lit. b DSGVO).',
         ],
       },
