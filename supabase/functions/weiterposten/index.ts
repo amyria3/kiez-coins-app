@@ -444,21 +444,30 @@ class ByHand extends Error {
  * Facebook-Login. Ein Token vom Instagram-Login (graph.instagram.com) kann es nicht, ein Token ohne die Berechtigung
  * auch nicht („(#10) Insufficient permissions“, 2026-12-22). Dann bleibt es beim Selbst-Löschen.
  */
-async function deleteInstagram(account: Account, link: string) {
+async function deleteInstagram(account: Account, link: string, page?: Account) {
   const id = link.split('#').pop();
   if (!id || !/^\d+$/.test(id)) throw new Error('delete id');
-  const { api } = instagramRoute(account);
-  if (api !== FACEBOOK_API) throw new ByHand('instagram_login');
-  try {
-    await instagram(id, account.secret, { method: 'DELETE' }, api);
-  } catch (e) {
-    const message = (e as Error).message;
-    // Erst die Berechtigung: Meta meldet fehlende Rechte auch als „does not exist … missing permissions“
-    if (/instagram 403|\(#10\)|\(#200\)|permission/i.test(message)) throw new ByHand('permission');
-    // Dort schon gelöscht
-    if (/instagram 404|does not exist/.test(message)) return;
-    throw e;
+  // Der Systemnutzer-Token aus „Unified login“ bekommt instagram_manage_contents nicht (Meta-Dashboard, 23.12.2026).
+  // Darum zuerst der Token der verbundenen Facebook-Seite: Er darf es, wenn das Instagram-Konto mit der Seite verknüpft
+  // ist und die Anmeldung „Weiterposten auf Seiten“ instagram_manage_contents enthält. Sonst der Instagram-Token.
+  const tokens = [page?.secret, instagramRoute(account).api === FACEBOOK_API ? account.secret : undefined].filter(
+    (t): t is string => !!t,
+  );
+  if (!tokens.length) throw new ByHand('instagram_login');
+  for (const token of tokens) {
+    try {
+      await instagram(id, token, { method: 'DELETE' }, FACEBOOK_API);
+      return;
+    } catch (e) {
+      const message = (e as Error).message;
+      // Erst die Berechtigung: Meta meldet fehlende Rechte auch als „does not exist … missing permissions“
+      if (/instagram 403|\(#10\)|\(#200\)|permission/i.test(message)) continue;
+      // Dort schon gelöscht
+      if (/instagram 404|does not exist/.test(message)) return;
+      throw e;
+    }
   }
+  throw new ByHand('permission');
 }
 
 async function postInstagram(account: Account, post: Post): Promise<string> {
@@ -1410,8 +1419,10 @@ Deno.serve(async (req) => {
         continue;
       }
       try {
-        if (platform === 'instagram') await deleteInstagram(account, link);
-        else if (platform === 'bluesky') await deleteBluesky(account, link);
+        if (platform === 'instagram') {
+          const page = (accounts ?? []).find((a) => a.platform === 'facebook') as Account | undefined;
+          await deleteInstagram(account, link, page);
+        } else if (platform === 'bluesky') await deleteBluesky(account, link);
         else if (platform === 'mastodon') await deleteMastodon(account, link);
         else if (platform === 'linkedin') await deleteLinkedin(account, link);
         else if (platform === 'telegram') await deleteTelegram(refs);
