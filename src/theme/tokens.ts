@@ -206,6 +206,11 @@ const kiezColor = {
     /** Kräftigere Linie zwischen Abschnitten und zwischen Einträgen ohne Karte */
     section: withAlpha(kiezPalette.white, 0.28),
   },
+  /**
+   * Markierter Text (Maus oder langes Drücken): Fläche wie ein Textmarker, Schrift darauf in Tinte, in jedem Look und
+   * Erscheinungsbild lesbar. Im Web über `::selection` (public/index.html, Variablen aus `paintLookPage` in look.ts).
+   */
+  selection: { fill: swatch.senf, text: swatch.tinte },
   text: {
     primary: palette.white,
     secondary: palette.grey,
@@ -560,6 +565,7 @@ const light = {
 } as const;
 
 const lightOverrides = {
+  selection: { fill: light.senf, text: light.ink },
   paper: light.card,
   segmentSelected: light.icon,
   sheet: { paper: light.card },
@@ -683,6 +689,8 @@ const mono = {
 } as const;
 
 const monoOverrides = {
+  /** Markierter Text in der zarten Tönung für Ausgewähltes, Schrift in Tinte */
+  selection: { fill: mono.lila, text: mono.ink },
   paper: mono.white,
   segmentSelected: mono.ink,
   sheet: { paper: mono.white },
@@ -777,7 +785,7 @@ const monoOverrides = {
   showcasePlaceholder: { cover: ['#EDEDED', '#F7F7F7', '#E2E2E2'] },
   accountCards: {
     // Alle Bereiche ohne graue Fläche, Zeilen durch feine Linien getrennt (Daria, 2026-11-25: „maybe thin Trennlinien?“;
-    // Du on KiezCoins seit 2026-11-27 ebenso)
+    // Du in KiezCoins seit 2026-11-27 ebenso)
     activity: 'transparent',
     posts: 'transparent',
     friendship: ['transparent', 'transparent'],
@@ -852,6 +860,8 @@ const klartext = {
 } as const;
 
 const klartextOverrides = {
+  /** Markierter Text in Senf wie mit Textmarker, Tinte darauf 13,2 : 1 (Designsystem: „Senf als Marker für Gewähltes“) */
+  selection: { fill: klartext.marker, text: klartext.ink },
   paper: klartext.white,
   segmentSelected: klartext.ink,
   sheet: { paper: klartext.white },
@@ -997,6 +1007,8 @@ const nacht = {
 } as const;
 
 const nachtOverrides = {
+  /** Markierter Text auf dem gedämpften Senf der Nacht, Tinte darauf über 7,5 : 1 */
+  selection: { fill: nacht.marker, text: nacht.dark },
   paper: nacht.surface,
   segmentSelected: nacht.ink,
   // Papier bleibt weiß wie am Tag (Daria, 2026-11-30: „Bilderrahmen und Papier weiterhin weiß“)

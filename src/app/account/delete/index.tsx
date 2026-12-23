@@ -54,7 +54,7 @@ export default function DeleteAccount() {
       onLeadingPress={goBack}
       actions={
         <>
-          <Button busy={busy} label="Konto endgültig löschen" onPress={remove} disabled={confirm.trim() !== 'LÖSCHEN' || busy}
+          <Button busy={busy} label="Konto endgültig löschen" onPress={remove} disabled={confirm.trim() !== t('LÖSCHEN') || busy}
             whyDisabled={() => !busy && confirmField.nudge('Tippe LÖSCHEN in Großbuchstaben ein.')}
           />
           <Button label="Abbrechen" variant="secondary" onPress={() => goBack()} />

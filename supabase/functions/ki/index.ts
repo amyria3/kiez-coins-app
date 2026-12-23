@@ -100,6 +100,19 @@ const fail = (message: string): never => {
   throw new Error(message);
 };
 
+/** Ergebnis von `weiterposten` delete je Plattform als Text. by_hand: Der Beitrag steht noch, die Person löscht ihn dort selbst. */
+const deleteResult = (r: { deleted?: boolean; error?: string }) =>
+  r.deleted ? 'gelöscht' : r.error === 'by_hand' ? 'nicht gelöscht, das lehnt die Plattform ab; bitte dort selbst löschen' : `Fehler ${r.error}`;
+
+/** Fotos eines gelöschten Posts samt Kommentarbildern in den privaten Speicher, wie die App (`fotos-aufraeumen`) */
+async function hidePostPhotos(id: string) {
+  await fetch(`${SUPABASE_URL}/functions/v1/fotos-aufraeumen`, {
+    method: 'POST',
+    headers: { apikey: ANON_KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ post: id }),
+  }).catch(() => undefined);
+}
+
 /** Ruft `weiterposten` mit dem Token der Person auf, wie die App */
 async function callCrosspost(authorization: string, body: Record<string, unknown>) {
   const res = await fetch(`${SUPABASE_URL}/functions/v1/weiterposten`, {
@@ -812,7 +825,7 @@ function tools(ctx: Ctx): Record<string, ToolHandler> {
       const results = answer.results as Record<string, { deleted?: boolean; error?: string }> | undefined;
       if (!results) return toolText(`Zurücknehmen ging nicht: ${answer.error ?? status}.`, { answer }, true);
       if (!Object.keys(results).length) return toolText('Dieser Post ist nirgends weitergepostet.', { results });
-      const lines = Object.entries(results).map(([p, r]) => `${p}: ${r.deleted ? 'gelöscht' : `Fehler ${r.error}`}`);
+      const lines = Object.entries(results).map(([p, r]) => `${p}: ${deleteResult(r)}`);
       return toolText(lines.join('\n'), { results });
     },
 
@@ -833,12 +846,13 @@ function tools(ctx: Ctx): Record<string, ToolHandler> {
       // Wie die App: löschen (wiederherstellbar), dann Weiterposts dort entfernen
       const { error: e3 } = await db.rpc('delete_challenge', { p_challenge_id: id });
       if (e3) return toolText(`Löschen ging nicht: ${e3.message}`, undefined, true);
+      await hidePostPhotos(id);
       const { data: sent } = await db.from('crosspost_posts').select('platform').eq('challenge_id', id).eq('status', 'ok');
       let extra = '';
       if (sent?.length) {
         const { answer } = await callCrosspost(authorization, { action: 'delete', challengeId: id });
         const results = (answer.results ?? {}) as Record<string, { deleted?: boolean; error?: string }>;
-        extra = ` Weiterposts: ${Object.entries(results).map(([p, r]) => `${p} ${r.deleted ? 'gelöscht' : `Fehler ${r.error}`}`).join(', ')}.`;
+        extra = ` Weiterposts: ${Object.entries(results).map(([p, r]) => `${p} ${deleteResult(r)}`).join(', ')}.`;
       }
       return toolText(`Post gelöscht. Wiederherstellen geht in KiezCoins.${extra}`, { id });
     },

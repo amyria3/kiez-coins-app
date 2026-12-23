@@ -1,6 +1,6 @@
 import { supabase } from '../../lib/supabase';
 
-import { DELETE_BY_HAND } from '../crosspost';
+import { deleteByHand, tellDeleteByHand, type LivePlatform } from '../crosspost';
 import { loadCrosspostLook } from '../crosspostLook';
 import { t } from '../texts';
 import type {
@@ -21,19 +21,24 @@ import { rpc } from './write';
 export const deleteChallenge = (id: string) => rpc('delete_challenge', { p_challenge_id: id });
 
 /**
- * Weiterposts (BlueSky, Mastodon) eines gelöschten Posts dort mitlöschen. Ruft die Edge Function `weiterposten`
- * nur, wenn es eigene Weiterposts gibt. Fehler bleiben in `crosspost_posts` stehen.
+ * Weiterposts eines gelöschten Posts dort mitlöschen. Ruft die Edge Function `weiterposten` nur, wenn es eigene
+ * Weiterposts gibt. Fehler bleiben in `crosspost_posts` stehen. Lehnt eine Plattform das Löschen ab (Instagram ohne
+ * Berechtigung), weist die App danach darauf hin, statt still nichts zu tun (Maria Arkadieff, 2026-12-23).
  */
 export async function deleteCrossposts(id: string, chosen?: string[]) {
   if (chosen && !chosen.length) return;
   const { data, error } = await supabase.from('crosspost_posts').select('platform').eq('challenge_id', id).eq('status', 'ok');
   if (error || !data?.length) return;
-  // Instagram löscht nicht über die API, das macht die Person dort selbst (DELETE_BY_HAND)
-  const platforms = data
-    .map((d) => d.platform as string)
-    .filter((p) => (!chosen || chosen.includes(p)) && !(DELETE_BY_HAND as string[]).includes(p));
+  const all = data.map((d) => d.platform as LivePlatform);
+  // Wo KiezCoins gar nicht löschen kann, löscht die Person selbst; der Löschdialog hat das schon gesagt
+  const byHand = await deleteByHand(all);
+  const platforms = all.filter((p) => (!chosen || chosen.includes(p)) && !byHand.includes(p));
   if (!platforms.length) return;
-  await supabase.functions.invoke('weiterposten', { body: { action: 'delete', challengeId: id, platforms } });
+  const { data: answer } = await supabase.functions.invoke('weiterposten', { body: { action: 'delete', challengeId: id, platforms } });
+  const results = (answer?.results ?? {}) as Record<string, { error?: string }>;
+  for (const [platform, r] of Object.entries(results)) {
+    if (r.error === 'by_hand') tellDeleteByHand({ challengeId: id, platform: platform as LivePlatform });
+  }
 }
 
 /**

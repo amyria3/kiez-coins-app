@@ -14,7 +14,7 @@ const OPEN_KEY = 'schaufenster-statistik-offen';
 
 /**
  * „Statistik“ der Schaufenster-Verwaltung (Daria, 2026-11-23: eingeklappt, schöner als Sätze in einem grauen
- * Kasten; seit 2026-11-28 unter der Digitalen Visitenkarte). Vier Kacheln mit großer Zahl, Bezeichnung und einer Zeile Detail: Posts, neue Abonnent:innen, Aufrufe,
+ * Kasten; seit 2026-11-28 unter der Digitalen Visitenkarte). Vier Kacheln mit großer Zahl, Bezeichnung und einer Zeile Detail: Posts, neue Follower:innen, Aufrufe,
  * Anfragen der Digitalen Visitenkarte (geöffnet, gespeichert, Kontakt erhalten). Posts zählen gesamt, die übrigen die letzten
  * 30 Tage, gleich auf jedem Gerät und für das ganze Team. Eingeklappt steht eine Zeile mit den wichtigsten Zahlen unter
  * der Überschrift.
@@ -55,7 +55,7 @@ export function ShowcaseSummary({ showcaseId }: { showcaseId: string }) {
       label="Statistik"
       open={open}
       onToggle={toggle}
-      closedHint={t('{views} Aufrufe · {followers} neue Abonnent:innen · {requests} Anfragen der Digitalen Visitenkarte', {
+      closedHint={t('{views} Aufrufe · {followers} neue Follower:innen · {requests} Anfragen der Digitalen Visitenkarte', {
         views: String(x.pageViews),
         followers: String(x.newFollowers),
         requests: String(requests),
@@ -69,7 +69,7 @@ export function ShowcaseSummary({ showcaseId }: { showcaseId: string }) {
         />
         <Tile
           value={x.newFollowers}
-          label={x.newFollowers === 1 ? t('neue:r Abonnent:in') : t('neue Abonnent:innen')}
+          label={x.newFollowers === 1 ? t('neue:r Follower:in') : t('neue Follower:innen')}
           detail={t('{count} insgesamt', { count: String(x.followers) })}
         />
         <Tile value={x.pageViews} label={x.pageViews === 1 ? t('Aufruf') : t('Aufrufe')} detail={t('Deine Seite in der App und im Web')} />

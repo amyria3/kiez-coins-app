@@ -60,7 +60,7 @@ export function QuickAccessChoice() {
   return (
     <SwitchRow
       label={t('Schnellzugriff in der Leiste unten')}
-      description={t('Ein Knopf zwischen Chats und Menü. Er führt mit einem Fingertipp dorthin.')}
+      description={t('Am Handy ein Knopf zwischen Chats und Menü. Er führt mit einem Fingertipp dorthin.')}
       value={!!quick}
       onValueChange={(on) => setQuickAccess(currentUserId, on ? shown[0].quick : null)}
     >

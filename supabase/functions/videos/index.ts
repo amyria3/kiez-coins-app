@@ -3,8 +3,9 @@
 // 2026-11-22: „sie müssen bei uns nicht ewig gespeichert werden“). Migration 20261222000600_videos.
 //
 // Aktionen (POST, JSON):
-//   { action: 'upload', type }        Person mit Konto (auch Testkonto) bekommt { key, url, until }: Adresse, an die die App das
-//                                     Video per PUT schickt (15 Minuten gültig), Name im eigenen Ordner.
+//   { action: 'upload', type, size }  Person mit Konto (kein Testkonto) bekommt { key, url, until }: Adresse, an die die App
+//                                     das Video per PUT schickt (15 Minuten gültig), Name im eigenen Ordner. `size` (Bytes,
+//                                     höchstens 50 MB) steht in der Signatur, R2 nimmt nur eine Datei genau dieser Größe an.
 //   { action: 'play', challengeId }   Links zum Abspielen (6 Stunden gültig) für die Videos eines Posts, nur wenn die
 //                                     fragende Person den Post lesen darf. Entscheidet die RLS von `challenges`, auch
 //                                     für Gäste im Web bei öffentlichen Posts. Antwort { urls: { <key>: <url> } }.
@@ -35,10 +36,11 @@ const PLAY_SECONDS = 6 * 60 * 60;
 const VIDEO_DAYS = 7;
 const TYPES: Record<string, string> = { 'video/mp4': 'mp4', 'video/quicktime': 'mov', 'video/webm': 'webm' };
 /**
- * Grenzen je Person (2026-12-22, Code-Prüfung): Ein signierter PUT-Link begrenzt die Größe nicht, und Links gibt es auch
- * für Testkonten. Darum gilt hier, was die App vorgibt (src/data/video.ts, MAX_VIDEO_BYTES: 50 MB je Datei), und
- * höchstens so viele Hochlade-Links in 24 Stunden, wie die Tagesgrenze von 10 Posts mit je 2 Videos braucht.
- * Größere Dateien löscht die Function, sobald sie sie sieht (beim nächsten Hochladen und beim Abspielen).
+ * Grenzen je Person (2026-12-22, Code-Prüfung; 2026-12-23, Sicherheitscheck vor 1.0.1): Es gilt, was die App vorgibt
+ * (src/data/video.ts, MAX_VIDEO_BYTES: 50 MB je Datei), seit 2026-12-23 fest in der Signatur des Links. Dazu höchstens so
+ * viele Hochlade-Links in 24 Stunden, wie die Tagesgrenze von 10 Posts mit je 2 Videos braucht. Testkonten bekommen
+ * keinen Link: Sie lassen sich ohne Mail beliebig anlegen. Größere Dateien aus der Zeit davor löscht die Function, sobald
+ * sie sie sieht (beim nächsten Hochladen und beim Abspielen).
  */
 const MAX_VIDEO_BYTES = 50 * 1024 * 1024;
 const UPLOADS_PER_DAY = 20;
@@ -68,11 +70,14 @@ Deno.serve(async (req) => {
   if (input.action === 'upload') {
     const { data: who } = isJwt ? await asCaller.auth.getUser() : { data: { user: null } };
     const user = who.user;
-    // Auch Testkonten ohne Anmeldung: Sie dürfen Fotos posten, also auch Videos
     if (!user) return reply({ error: 'auth' }, 401);
+    if (user.is_anonymous) return reply({ error: 'test_account' }, 403);
     const type = typeof input.type === 'string' ? input.type : 'video/mp4';
     const ext = TYPES[type];
     if (!ext) return reply({ error: 'type' }, 400);
+    const size = input.size;
+    if (typeof size !== 'number' || !Number.isInteger(size) || size <= 0) return reply({ error: 'size' }, 400);
+    if (size > MAX_VIDEO_BYTES) return reply({ error: 'too_big', max: MAX_VIDEO_BYTES }, 413);
     // Störung beim Nachsehen: Hochladen nicht sperren, nur im Log melden (die Grenze schützt, sie soll niemanden aussperren)
     const files = await listFolder(client, config, `${user.id}/`).catch((e: Error) => {
       console.error('videos list', e.message);
@@ -83,7 +88,7 @@ Deno.serve(async (req) => {
       return reply({ error: 'limit', limit: UPLOADS_PER_DAY }, 429);
     }
     const key = `${user.id}/${crypto.randomUUID()}.${ext}`;
-    const url = await signedUrl(client, config, key, 'PUT', UPLOAD_SECONDS);
+    const url = await signedUrl(client, config, key, 'PUT', UPLOAD_SECONDS, size);
     // Ende der 7 Tage, eine Stunde vor der Löschregel des Eimers (zählt ab dem Hochladen): So zeigt die App nie einen
     // Abspielknopf für eine schon gelöschte Datei
     const until = new Date(Date.now() + VIDEO_DAYS * 24 * 60 * 60 * 1000 - 60 * 60 * 1000).toISOString();

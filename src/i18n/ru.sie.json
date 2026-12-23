@@ -1,7 +1,7 @@
 {
   "Überweisungen brauchen bis zu 2 Werktage. Nur Geduld, my friend! Fehlt das Geld danach immer noch, melde Dich.": "Переводы идут до 2 рабочих дней. Терпение, подруга! Обращайся, только если деньги и после этого не пришли.",
   "Ohne Zahlungsdaten kann {name} nicht zahlen. {name} sieht Deine Daten erst, wenn Du die Challenge erledigt hast und {name} sie bestätigt hat. Alles beruht auf Vertrauen.": "Без платёжных данных {name} не сможет заплатить. {name} увидит твои данные только тогда, когда ты выполнишь челлендж и она его подтвердит. Всё держится на доверии.",
-  "Initiator:in": "Инициаторка",
+  "Gründer:in": "Основательница",
   "{firstName} hat noch keine Zahlungsdaten freigegeben. Frage am besten in den Kommentaren nach.": "{firstName} ещё не поделилась платёжными данными. Лучше всего спроси в комментариях.",
   "Diese Challenge lässt sich nicht mehr bearbeiten, weil {name} sie schon angenommen hat.": "Этот челлендж уже нельзя редактировать, потому что {name} его уже взяла.",
   "{firstName} hat am {day} die {bountyAmount} als bezahlt markiert. Sieh auf Deinem Konto oder bei PayPal nach.": "{firstName} {day} отметила {bountyAmount} как оплаченные. Проверь свой счёт или PayPal.",

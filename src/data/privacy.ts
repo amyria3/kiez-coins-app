@@ -25,8 +25,8 @@ export const LEVEL_WORD: Record<PrivacyLevel, string> = {
 /** Erklärsatz je Stufe des Schaufensters, unter der Auswahl und im FAQ (Daria, 02.12.2026, S4) */
 export const SHOWCASE_LEVEL_TEXT: Record<'public' | 'invite' | 'hidden', string> = {
   public: 'Alle sehen Deine Posts und Termine, in der App und auf Deiner Seite im Web.',
-  invite: 'Alle sehen Name, Logo und Kurztext, in KiezCoins und im Web. Wer folgen möchte, stellt eine Anfrage. Nur Mitglieder der Gruppe und angenommene Follower des Schaufensters sehen Adresse, Angaben, Posts und Termine. Ist die Digitale Visitenkarte eingeschaltet, sehen auch alle, die ihren Link oder QR-Code öffnen, die Angaben, die nicht ausgeblendet sind.',
-  hidden: 'Niemand findet Dein Schaufenster. Nur Mitglieder der Gruppe und eingeladene Follower des Schaufensters sehen es.',
+  invite: 'Alle sehen Name, Logo und Kurztext, in KiezCoins und im Web. Wer folgen möchte, stellt eine Anfrage. Nur Mitglieder der Gruppe und angenommene Follower:innen des Schaufensters sehen Adresse, Angaben, Posts und Termine. Ist die Digitale Visitenkarte eingeschaltet, sehen auch alle, die ihren Link oder QR-Code öffnen, die Angaben, die nicht ausgeblendet sind.',
+  hidden: 'Niemand findet Dein Schaufenster. Nur Mitglieder der Gruppe und eingeladene Follower:innen des Schaufensters sehen es.',
 };
 
 /**
@@ -89,12 +89,12 @@ export const REACH = {
    * 2026-12-09, Fund 2; Migration 20261209001100, showcase_frame) */
   inviteOpen: 'Sichtbar für alle, auch im Web, und für Google und andere Suchmaschinen als „nicht aufnehmen“ markiert',
   /** „Etwas exklusiver“: alles andere, nicht ausgeblendet (S4, S6) */
-  invite: 'Sichtbar für Mitglieder der Gruppe {name} und angenommene Follower des Schaufensters',
+  invite: 'Sichtbar für Mitglieder der Gruppe {name} und angenommene Follower:innen des Schaufensters',
   /** „Etwas exklusiver“ mit Digitaler Visitenkarte, nicht ausgeblendet: Auch wer den Link zur Karte hat, sieht es, auf
    * jedem Gerät und dauerhaft (Maria Arkadieff, 2026-12-09: „nur bei An die vollständige Liste“) */
-  inviteCard: 'Sichtbar für angenommene Follower des Schaufensters, Mitglieder der Gruppe {name} und alle, die den Link zur Digitalen Visitenkarte oder ihren QR-Code öffnen',
+  inviteCard: 'Sichtbar für angenommene Follower:innen des Schaufensters, Mitglieder der Gruppe {name} und alle, die den Link zur Digitalen Visitenkarte oder ihren QR-Code öffnen',
   /** „Konspirativ“, nicht ausgeblendet (S4; Daria, 07.12.2026: „Mitglieder der Gruppe und eingeladene Follower des Schaufensters“) */
-  hidden: 'Sichtbar für Mitglieder der Gruppe {name} und eingeladene Follower des Schaufensters',
+  hidden: 'Sichtbar für Mitglieder der Gruppe {name} und eingeladene Follower:innen des Schaufensters',
 } as const;
 
 /**
@@ -111,12 +111,12 @@ export const REACH = {
 // Steht davor keine Aufzählung, etwa unter dem Absatz einer gekoppelten Angabe, heißt der Schalter ohne „auch“
 // (SHOW_SWITCH_PLAIN; Maria Arkadieff, 2026-12-09: „wieso ‚auch‘, da stand ja davor nix“, „dort gab es ja davor eine Aufzählung“).
 export const SHOW_SWITCH: Record<'invite' | 'hidden', string> = {
-  invite: 'Sichtbar auch für angenommene Follower des Schaufensters',
-  hidden: 'Sichtbar auch für eingeladene Follower des Schaufensters',
+  invite: 'Sichtbar auch für angenommene Follower:innen des Schaufensters',
+  hidden: 'Sichtbar auch für eingeladene Follower:innen des Schaufensters',
 };
 export const SHOW_SWITCH_PLAIN: Record<'invite' | 'hidden', string> = {
-  invite: 'Sichtbar für angenommene Follower des Schaufensters',
-  hidden: 'Sichtbar für eingeladene Follower des Schaufensters',
+  invite: 'Sichtbar für angenommene Follower:innen des Schaufensters',
+  hidden: 'Sichtbar für eingeladene Follower:innen des Schaufensters',
 };
 
 /**
@@ -133,12 +133,12 @@ export const COUPLED_FIELD: Record<'email' | 'phone', string> = {
 };
 export const COUPLED_FIELD_FOLLOWERS: Record<'invite' | 'hidden', Record<'email' | 'phone', string>> = {
   invite: {
-    email: 'Diese E-Mail-Adresse ist in der Digitalen Visitenkarte und hier im Schaufenster ausgeblendet, außer für angenommene Follower des Schaufensters {name}',
-    phone: 'Diese Telefonnummer ist in der Digitalen Visitenkarte und hier im Schaufenster ausgeblendet, außer für angenommene Follower des Schaufensters {name}',
+    email: 'Diese E-Mail-Adresse ist in der Digitalen Visitenkarte und hier im Schaufenster ausgeblendet, außer für angenommene Follower:innen des Schaufensters {name}',
+    phone: 'Diese Telefonnummer ist in der Digitalen Visitenkarte und hier im Schaufenster ausgeblendet, außer für angenommene Follower:innen des Schaufensters {name}',
   },
   hidden: {
-    email: 'Diese E-Mail-Adresse ist in der Digitalen Visitenkarte und hier im Schaufenster ausgeblendet, außer für eingeladene Follower des Schaufensters {name}',
-    phone: 'Diese Telefonnummer ist in der Digitalen Visitenkarte und hier im Schaufenster ausgeblendet, außer für eingeladene Follower des Schaufensters {name}',
+    email: 'Diese E-Mail-Adresse ist in der Digitalen Visitenkarte und hier im Schaufenster ausgeblendet, außer für eingeladene Follower:innen des Schaufensters {name}',
+    phone: 'Diese Telefonnummer ist in der Digitalen Visitenkarte und hier im Schaufenster ausgeblendet, außer für eingeladene Follower:innen des Schaufensters {name}',
   },
 };
 
@@ -156,12 +156,12 @@ export const COUPLED_CARD: Record<'email' | 'phone', string> = {
 };
 export const COUPLED_CARD_FOLLOWERS: Record<'invite' | 'hidden', Record<'email' | 'phone', string>> = {
   invite: {
-    email: 'Diese E-Mail-Adresse ist hier in der Digitalen Visitenkarte und im Schaufenster {name} ausgeblendet, außer für angenommene Follower des Schaufensters',
-    phone: 'Diese Telefonnummer ist hier in der Digitalen Visitenkarte und im Schaufenster {name} ausgeblendet, außer für angenommene Follower des Schaufensters',
+    email: 'Diese E-Mail-Adresse ist hier in der Digitalen Visitenkarte und im Schaufenster {name} ausgeblendet, außer für angenommene Follower:innen des Schaufensters',
+    phone: 'Diese Telefonnummer ist hier in der Digitalen Visitenkarte und im Schaufenster {name} ausgeblendet, außer für angenommene Follower:innen des Schaufensters',
   },
   hidden: {
-    email: 'Diese E-Mail-Adresse ist hier in der Digitalen Visitenkarte und im Schaufenster {name} ausgeblendet, außer für eingeladene Follower des Schaufensters',
-    phone: 'Diese Telefonnummer ist hier in der Digitalen Visitenkarte und im Schaufenster {name} ausgeblendet, außer für eingeladene Follower des Schaufensters',
+    email: 'Diese E-Mail-Adresse ist hier in der Digitalen Visitenkarte und im Schaufenster {name} ausgeblendet, außer für eingeladene Follower:innen des Schaufensters',
+    phone: 'Diese Telefonnummer ist hier in der Digitalen Visitenkarte und im Schaufenster {name} ausgeblendet, außer für eingeladene Follower:innen des Schaufensters',
   },
 };
 export const COUPLED_CARD_MANY: Record<'email' | 'phone', string> = {
@@ -170,13 +170,13 @@ export const COUPLED_CARD_MANY: Record<'email' | 'phone', string> = {
 };
 export const COUPLED_CARD_EXCEPT = '{text}, außer für {list}';
 export const FOLLOWERS_OF: Record<'invite' | 'hidden', string> = {
-  invite: 'angenommene Follower des Schaufensters {name}',
-  hidden: 'eingeladene Follower des Schaufensters {name}',
+  invite: 'angenommene Follower:innen des Schaufensters {name}',
+  hidden: 'eingeladene Follower:innen des Schaufensters {name}',
 };
 /** Schalter eines Schaufensters auf Deiner Digitalen Visitenkarte: mit Namen, denn dort ist nicht „hier“ */
 export const SHOW_SWITCH_NAMED: Record<'invite' | 'hidden', string> = {
-  invite: 'Sichtbar für angenommene Follower des Schaufensters {name}',
-  hidden: 'Sichtbar für eingeladene Follower des Schaufensters {name}',
+  invite: 'Sichtbar für angenommene Follower:innen des Schaufensters {name}',
+  hidden: 'Sichtbar für eingeladene Follower:innen des Schaufensters {name}',
 };
 
 /**
@@ -345,7 +345,7 @@ export function hiddenWhat(present: Partial<Record<PrivateField, boolean>>, hidd
  * an die App, die App schickt nur den erkannten Ausdruck an den Kater (faceMessage) und speichert nichts.
  */
 export const FACE_LOOK_TEXT =
-  'Die Kamera läuft etwa zwei Sekunden. Was Dein Gesicht gerade macht, zum Beispiel ein Lächeln, erkennt Dein Gerät selbst. Kein Bild verlässt Dein Gerät. Nur dieser Ausdruck geht in ein paar Wörtern an den Kater, eine KI. Er rät daraus, wie Du wirkst, und fragt, ob er richtig liegt. Wir speichern nichts davon. Das Gespräch verschwindet 12 Stunden nach Deiner letzten Nachricht.';
+  'Die Kamera läuft etwa zwei Sekunden. Was Dein Gesicht gerade macht, zum Beispiel ein Lächeln, erkennt Dein Gerät selbst. Bilder verlassen Dein Gerät nicht. Nur dieser Ausdruck geht in ein paar Wörtern an den Kater, eine KI. Das Cat The Käptn Modell errät daraus, wie es Dir möglicherweise geht, und fragt, ob es richtig liegt. Wir speichern nichts davon. Das Gespräch verschwindet 12 Stunden nach Deiner letzten Nachricht.';
 
 /** Dasselbe für das Hallo im Onboarding: Dort rät die App selbst, ohne KI */
 export const FACE_LOOK_LOCAL_TEXT =
@@ -379,7 +379,7 @@ export const PRIVACY_FAQ: { heading: string; items: { question: string; answer: 
       {
         question: 'Wer sieht Angaben, die ich ausblende?',
         answer:
-          'Im Schaufenster sehen auf jeder Stufe nur Mitglieder der Gruppe die ausgeblendeten Angaben. Follower des Schaufensters sehen sie nicht. Auf einer Digitalen Visitenkarte sieht sie, wer den Link zur Digitalen Visitenkarte in den ersten 2 Stunden nach dem Teilen öffnet, und nur auf dem Gerät, das ihn zuerst öffnet. Ist die Digitale Visitenkarte mit einer Gruppe verbunden, sehen sie auch die Gründer:in und alle anderen Mitglieder Deiner Gruppe. Hast Du als Gründer:in E-Mail-Adresse oder Telefonnummer auf Deiner eigenen Digitalen Visitenkarte ausgeblendet, bleibt dieselbe Angabe auch im Schaufenster ausgeblendet. Bei „Etwas exklusiver“ sehen sie angenommene Follower des Schaufensters, bei „Konspirativ“ eingeladene Follower, jeweils wenn ihr Schalter an ist.',
+          'Im Schaufenster sehen auf jeder Stufe nur Mitglieder der Gruppe die ausgeblendeten Angaben. Follower:innen des Schaufensters sehen sie nicht. Auf einer Digitalen Visitenkarte sieht sie, wer den Link zur Digitalen Visitenkarte in den ersten 2 Stunden nach dem Teilen öffnet, und nur auf dem Gerät, das ihn zuerst öffnet. Ist die Digitale Visitenkarte mit einer Gruppe verbunden, sehen sie auch die Gründer:in und alle anderen Mitglieder Deiner Gruppe. Hast Du als Gründer:in E-Mail-Adresse oder Telefonnummer auf Deiner eigenen Digitalen Visitenkarte ausgeblendet, bleibt dieselbe Angabe auch im Schaufenster ausgeblendet. Bei „Etwas exklusiver“ sehen sie angenommene Follower:innen des Schaufensters, bei „Konspirativ“ eingeladene Follower:innen, jeweils wenn ihr Schalter an ist.',
       },
       {
         question: 'Warum sehe ich Angaben, die ausgeblendet sind?',
