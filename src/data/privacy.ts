@@ -403,7 +403,7 @@ export const PRIVACY_FAQ: { heading: string; items: { question: string; answer: 
         // Videos in Posts (Maria Arkadieff, 2026-12-22; Migration 20261222000600, Edge Function `videos`); Reels beim
         // Weiterposten (2026-12-23)
         question: 'Wer sieht meine Videos, und wie lange?',
-        answer: 'Ein Video sehen alle, die den Post sehen, und sonst niemand. Den Link zum Abspielen gibt es nur, wenn man den Post lesen darf, und er gilt 6 Stunden. Das Video liegt 7 Tage bei Cloudflare in der EU und wird dann gelöscht. Danach zeigt der Slide sein Standbild, das bleibt wie ein Foto. Postest Du den Post auf Instagram oder Facebook weiter, geht das erste Video dort als Reel raus und bleibt, bis Du es löschst.',
+        answer: 'Ein Video sehen alle, die den Post sehen, und sonst niemand. Den Link zum Abspielen gibt es nur, wenn man den Post lesen darf, und er gilt 6 Stunden. Das Video liegt 7 Tage bei Cloudflare in der EU und wird dann gelöscht. Danach zeigt der Slide sein Standbild, das bleibt wie ein Foto. Postest Du den Post weiter, gehen die Videos mit: auf Instagram und Facebook das erste als Reel, auf BlueSky und Mastodon das erste statt der Fotos, auf Telegram alle im Album. Dort bleiben sie, bis Du sie löschst.',
       },
       {
         // Rätsel (Daria, 2026-12-10 und 2026-12-12; Migrationen 20261210000100 und 20261210000300)

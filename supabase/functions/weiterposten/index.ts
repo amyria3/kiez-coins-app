@@ -1,6 +1,7 @@
 // Weiterposten auf BlueSky, Mastodon, Instagram, Facebook, LinkedIn und Telegram (Daria, 05.11.2026; Facebook
 // 09.11.2026; LinkedIn und Telegram 2026-11-28). Alle sechs Schnittstellen kosten nichts. Hat der Post ein Video, geht
-// es auf Instagram und Facebook als Reel raus (Maria Arkadieff, 2026-12-23).
+// es auf Instagram und Facebook als Reel raus, auf BlueSky und Mastodon als Video statt der Fotos (beide mischen nicht),
+// auf Telegram im Album an der Stelle seines Standbilds (Maria Arkadieff, 2026-12-23).
 //
 // Anfragen (POST, mit Anmeldung der Person im Header Authorization):
 //   { action: 'connect', platform: 'bluesky', handle, password }      App-Passwort aus BlueSky › Einstellungen
@@ -44,6 +45,7 @@ import { r2Config, signedUrl } from '../_shared/r2.ts';
 import { Image } from 'https://deno.land/x/imagescript@1.3.0/mod.ts';
 
 import { FULL_LOOK, framePhoto, type Look } from './rahmen.ts';
+import { videoSize, videoType } from './video.ts';
 import {
   alreadyGone,
   TELEGRAM_CAPTION_MAX,
@@ -75,8 +77,12 @@ type Post = {
    * R2. Instagram und Facebook posten es als Reel statt der Fotos (Maria Arkadieff, 2026-12-23: „Weiterposten von
    * Videos als Shorts“).
    */
-  video?: { url: string; key: string };
+  video?: Video;
+  /** Alle noch abspielbaren Videos nach Stelle im Post (`slot` = Stelle des Standbilds in `photos`) */
+  videos?: Video[];
 };
+/** Video in R2: signierte Adresse und die Datei selbst, einmal je Anfrage geladen und von allen Plattformen geteilt */
+type Video = { url: string; key: string; slot: number; bytes: () => Promise<Uint8Array<ArrayBuffer>> };
 type Photo = { image: NonNullable<Post['image']>; url?: string };
 /** Fotos des Posts; ältere Aufrufer kennen nur `image` */
 const photosOf = (post: Post): Photo[] => post.photos?.length ? post.photos : post.image ? [{ image: post.image, url: post.imageUrl }] : [];
@@ -94,6 +100,15 @@ const BLUESKY_IMAGE_MAX = 1_000_000;
 /** Kantenlängen und JPEG-Qualitäten, mit denen ein zu großes Foto für BlueSky verkleinert wird, der Reihe nach */
 const BLUESKY_SHRINK: [number, number][] = [[2000, 85], [1600, 80], [1600, 70], [1200, 70], [1000, 60]];
 const BLUESKY_TEXT_MAX = 300;
+/** Videodienst von BlueSky; ein kurzes Video ist meist nach Sekunden fertig, gewartet wird höchstens 60 Sekunden */
+const BLUESKY_VIDEO = 'https://video.bsky.app';
+const BLUESKY_VIDEO_TRIES = 30;
+const BLUESKY_VIDEO_WAIT_MS = 2000;
+/** Mastodon wandelt Videos im Hintergrund um; gewartet wird höchstens 60 Sekunden */
+const MASTODON_VIDEO_TRIES = 30;
+const MASTODON_VIDEO_WAIT_MS = 2000;
+/** Telegram nimmt beim Hochladen durch den Bot Dateien bis 50 MB, so groß ist auch ein Video in KiezCoins höchstens */
+const TELEGRAM_FILE_MAX = 50 * 1024 * 1024;
 const MASTODON_TEXT_MAX = 500;
 /** Instagram: Bildunterschrift bis 2200 Zeichen, nur JPEG, Foto ist Pflicht. */
 const INSTAGRAM = 'https://graph.instagram.com';
@@ -122,6 +137,7 @@ const reply = (body: Record<string, unknown>, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
 
 const clip = (value: string, max: number) => value.slice(0, max);
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /**
  * Abruf bei der Instanz der Person (BlueSky, Mastodon). Folgt keiner Weiterleitung: Eine Weiterleitung könnte auf
@@ -157,8 +173,15 @@ async function blueskySession(instance: string, identifier: string, password: st
     body: JSON.stringify({ identifier, password }),
   });
   if (!res.ok) throw new Error('login');
-  return (await res.json()) as { accessJwt: string; did: string; handle: string };
+  return (await res.json()) as BlueskySession;
 }
+
+type BlueskySession = {
+  accessJwt: string;
+  did: string;
+  handle: string;
+  didDoc?: { service?: { id?: string; type?: string; serviceEndpoint?: string }[] };
+};
 
 const graphemes = (value: string) => [...new Intl.Segmenter('de', { granularity: 'grapheme' }).segment(value)].map((s) => s.segment);
 
@@ -209,7 +232,15 @@ async function postBluesky(account: Account, post: Post): Promise<string> {
   ];
 
   let embed: Record<string, unknown> | undefined;
-  const photos = photosOf(post).slice(0, BLUESKY_PHOTOS_MAX);
+  // Video statt der Fotos: BlueSky zeigt je Post ein Video oder Fotos, nicht beides. Scheitert das Video (etwa die
+  // Tagesgrenze von BlueSky), gehen die Fotos raus.
+  if (post.video) {
+    embed = await blueskyVideo(account, session, post, post.video).catch((e) => {
+      console.error('bluesky video', (e as Error).message);
+      return undefined;
+    });
+  }
+  const photos = embed ? [] : photosOf(post).slice(0, BLUESKY_PHOTOS_MAX);
   const images: Record<string, unknown>[] = [];
   for (const [i, { image }] of photos.entries()) {
     // Fotos aus der App haben oft 1 bis 2,5 MB, BlueSky nimmt nur bis 1 MB: dann erst verkleinern (Daria, 13.11.2026)
@@ -246,6 +277,46 @@ async function postBluesky(account: Account, post: Post): Promise<string> {
   return `https://bsky.app/profile/${session.handle}/post/${uri.split('/').pop()}`;
 }
 
+/**
+ * Video für BlueSky über den Videodienst video.bsky.app: Er wandelt das Video um und legt es beim eigenen Server der
+ * Person (PDS) ab. Dafür braucht es einen kurzlebigen Dienst-Token des PDS. Gibt das fertige Embed zurück.
+ */
+async function blueskyVideo(account: Account, session: BlueskySession, post: Post, video: Video): Promise<Record<string, unknown>> {
+  const pds =
+    session.didDoc?.service?.find((s) => s.id === '#atproto_pds' || s.type === 'AtprotoPersonalDataServer')?.serviceEndpoint ??
+    account.instance;
+  const params = new URLSearchParams({
+    aud: `did:web:${new URL(pds).hostname}`,
+    lxm: 'com.atproto.repo.uploadBlob',
+    exp: String(Math.floor(Date.now() / 1000) + 30 * 60),
+  });
+  const authRes = await instanceFetch(`${account.instance}/xrpc/com.atproto.server.getServiceAuth?${params}`, {
+    headers: { Authorization: `Bearer ${session.accessJwt}` },
+  });
+  if (!authRes.ok) throw new Error(`auth ${authRes.status}`);
+  const { token } = (await authRes.json()) as { token: string };
+  const bytes = await video.bytes();
+  const name = `${crypto.randomUUID()}.${video.key.split('.').pop()}`;
+  const upload = await fetch(
+    `${BLUESKY_VIDEO}/xrpc/app.bsky.video.uploadVideo?did=${encodeURIComponent(session.did)}&name=${encodeURIComponent(name)}`,
+    { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'Content-Type': videoType(video.key) }, body: bytes },
+  );
+  type Job = { jobId?: string; state?: string; blob?: unknown; error?: string; message?: string };
+  const answer = (await upload.json().catch(() => ({}))) as Job & { jobStatus?: Job };
+  // Dasselbe Video schon einmal hochgeladen: BlueSky antwortet mit dem alten Auftrag
+  let job: Job = answer.jobStatus ?? answer;
+  if (!job.jobId && !job.blob) throw new Error(`upload ${upload.status} ${clip(job.message ?? job.error ?? '', 200)}`.trim());
+  for (let i = 0; !job.blob && i < BLUESKY_VIDEO_TRIES; i++) {
+    if (job.state === 'JOB_STATE_FAILED') throw new Error(`failed ${clip(job.error ?? job.message ?? '', 200)}`.trim());
+    await wait(BLUESKY_VIDEO_WAIT_MS);
+    const res = await fetch(`${BLUESKY_VIDEO}/xrpc/app.bsky.video.getJobStatus?jobId=${encodeURIComponent(job.jobId ?? '')}`);
+    if (res.ok) job = ((await res.json()) as { jobStatus: Job }).jobStatus;
+  }
+  if (!job.blob) throw new Error('processing');
+  const size = videoSize(bytes);
+  return { $type: 'app.bsky.embed.video', video: job.blob, alt: post.title, ...(size ? { aspectRatio: size } : {}) };
+}
+
 // ---------------------------------------------------------------------------
 // Mastodon
 // ---------------------------------------------------------------------------
@@ -256,12 +327,19 @@ async function mastodonAccount(instance: string, token: string) {
   return (await res.json()) as { acct: string };
 }
 
-const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 async function postMastodon(account: Account, post: Post): Promise<string> {
   const auth = { Authorization: `Bearer ${account.secret}` };
   const mediaIds: string[] = [];
-  const photos = photosOf(post).slice(0, MASTODON_PHOTOS_MAX);
+  // Mastodon nimmt je Beitrag ein Video oder bis zu 4 Fotos. Scheitert das Video, gehen die Fotos raus.
+  if (post.video) {
+    const id = await mastodonVideo(account, post, post.video).catch((e) => {
+      console.error('mastodon video', (e as Error).message);
+      return undefined;
+    });
+    if (id) mediaIds.push(id);
+  }
+  const photos = mediaIds.length ? [] : photosOf(post).slice(0, MASTODON_PHOTOS_MAX);
   for (const [i, { image }] of photos.entries()) {
     const form = new FormData();
     form.append('file', new Blob([image.bytes], { type: image.type }), 'foto');
@@ -287,6 +365,25 @@ async function postMastodon(account: Account, post: Post): Promise<string> {
     await wait(2000);
   }
   throw new Error('media');
+}
+
+/** Video zu Mastodon hochladen; Mastodon wandelt es im Hintergrund um (202), bis dahin fehlt `url` */
+async function mastodonVideo(account: Account, post: Post, video: Video): Promise<string> {
+  const auth = { Authorization: `Bearer ${account.secret}` };
+  const form = new FormData();
+  form.append('file', new Blob([await video.bytes()], { type: videoType(video.key) }), `video.${video.key.split('.').pop()}`);
+  form.append('description', post.title);
+  const res = await instanceFetch(`${account.instance}/api/v2/media`, { method: 'POST', headers: auth, body: form });
+  if (!res.ok) throw new Error(`upload ${res.status}`);
+  const media = (await res.json()) as { id: string; url: string | null };
+  for (let i = 0; !media.url && i < MASTODON_VIDEO_TRIES; i++) {
+    await wait(MASTODON_VIDEO_WAIT_MS);
+    const check = await instanceFetch(`${account.instance}/api/v1/media/${media.id}`, { headers: auth });
+    // 206: noch in Arbeit, 200: fertig
+    if (check.status === 200) media.url = ((await check.json()) as { url: string | null }).url;
+  }
+  if (!media.url) throw new Error('processing');
+  return media.id;
 }
 
 // ---------------------------------------------------------------------------
@@ -613,8 +710,18 @@ async function telegramChatsOf(admin: SupabaseClient, telegramUser: string): Pro
 }
 
 /** Sendet den Post in einen Chat. Bei mehreren Fotos ein Album, der Text steht am ersten Foto. Erste Nachricht zuerst. */
-async function sendTelegram(chat: number, post: Post): Promise<TelegramRef[]> {
+async function sendTelegram(chat: number, post: Post, withVideos = true): Promise<TelegramRef[]> {
   const photos = photosOf(post).slice(0, TELEGRAM_PHOTOS_MAX);
+  // Videos stehen im Album an der Stelle ihres Standbilds; Telegram mischt Fotos und Videos in einem Album
+  const videos = withVideos ? (post.videos ?? []).filter((v) => v.slot < photos.length) : [];
+  if (videos.length) {
+    try {
+      return await sendTelegramMedia(chat, post, photos, videos);
+    } catch (e) {
+      console.error('telegram video', chat, (e as Error).message);
+      return sendTelegram(chat, post, false);
+    }
+  }
   if (photos.length > 1) {
     const form = new FormData();
     form.set('chat_id', String(chat));
@@ -639,6 +746,46 @@ async function sendTelegram(chat: number, post: Post): Promise<TelegramRef[]> {
       text: telegramText(post.title, post.body, post.link, TELEGRAM_TEXT_MAX),
     })) as { message_id: number };
   }
+  return [{ chat, message: result.message_id }];
+}
+
+/** Album oder einzelnes Video mit Videos an der Stelle ihrer Standbilder, Text am ersten Teil */
+async function sendTelegramMedia(chat: number, post: Post, photos: Photo[], videos: Video[]): Promise<TelegramRef[]> {
+  const form = new FormData();
+  form.set('chat_id', String(chat));
+  const caption = telegramText(post.title, post.body, post.link, TELEGRAM_CAPTION_MAX);
+  const media: Record<string, unknown>[] = [];
+  for (const [i, { image }] of photos.entries()) {
+    const video = videos.find((v) => v.slot === i);
+    if (video) {
+      const bytes = await video.bytes();
+      if (bytes.length > TELEGRAM_FILE_MAX) throw new Error('too_large');
+      const ext = video.key.split('.').pop();
+      form.set(`v${i}`, new Blob([bytes], { type: videoType(video.key) }), `kiezcoins-${i + 1}.${ext}`);
+      const size = videoSize(bytes);
+      media.push({ type: 'video', media: `attach://v${i}`, supports_streaming: true, ...(size ?? {}) });
+    } else {
+      form.set(`p${i}`, new Blob([image.bytes], { type: image.type }), `kiezcoins-${i + 1}.jpg`);
+      media.push({ type: 'photo', media: `attach://p${i}` });
+    }
+  }
+  media[0] = { ...media[0], caption };
+  if (media.length > 1) {
+    form.set('media', JSON.stringify(media));
+    const messages = (await telegram('sendMediaGroup', form)) as { message_id: number }[];
+    return messages.map((m) => ({ chat, message: m.message_id }));
+  }
+  // Nur ein Video: sendVideo mit der Datei unter dem Feld `video`
+  const { width, height } = media[0] as { width?: number; height?: number };
+  form.set('video', form.get('v0') as File);
+  form.delete('v0');
+  form.set('caption', caption);
+  form.set('supports_streaming', 'true');
+  if (width && height) {
+    form.set('width', String(width));
+    form.set('height', String(height));
+  }
+  const result = (await telegram('sendVideo', form)) as { message_id: number };
   return [{ chat, message: result.message_id }];
 }
 
@@ -728,24 +875,43 @@ async function loadPost(admin: SupabaseClient, challengeId: string, look: Look):
     const loaded = await loadImage(admin, p, i ? `${c.id}-${i + 1}` : c.id, c.author_id, look, { index: i, count: paths.length }, author);
     if (loaded.image) photos.push({ image: loaded.image, url: loaded.imageUrl });
   }
-  const video = await loadVideo(c.videos);
-  return { id: c.id, title: (c.title ?? '').trim(), body, image: photos[0]?.image, imageUrl: photos[0]?.url, photos, video };
+  const videos = await loadVideos(c.videos);
+  return { id: c.id, title: (c.title ?? '').trim(), body, image: photos[0]?.image, imageUrl: photos[0]?.url, photos, video: videos[0], videos };
 }
 
 /** Signierte Adresse gilt 6 Stunden: genug, bis Instagram und Facebook das Video geholt haben */
 const VIDEO_URL_SECONDS = 6 * 60 * 60;
 
-/** Erstes Video (nach Stelle im Post), dessen 7 Tage noch laufen; ohne R2-Zugang oder Video undefined */
-async function loadVideo(videos: unknown): Promise<Post['video']> {
-  const rows = Array.isArray(videos) ? (videos as { slot?: unknown; key?: unknown; until?: unknown }[]) : [];
-  const first = rows
+/** Videos (nach Stelle im Post), deren 7 Tage noch laufen; ohne R2-Zugang oder Video eine leere Liste */
+async function loadVideos(videos: unknown): Promise<Video[]> {
+  const rows = (Array.isArray(videos) ? (videos as { slot?: unknown; key?: unknown; until?: unknown }[]) : [])
     .filter((v) => typeof v?.key === 'string' && typeof v.until === 'string' && Date.parse(v.until) > Date.now())
-    .sort((a, b) => Number(a.slot ?? 0) - Number(b.slot ?? 0))[0];
+    .sort((a, b) => Number(a.slot ?? 0) - Number(b.slot ?? 0));
   const config = r2Config();
-  if (!first || !config) return undefined;
+  if (!rows.length || !config) return [];
   const client = new AwsClient({ accessKeyId: config.accessKeyId, secretAccessKey: config.secretAccessKey, service: 's3', region: 'auto' });
-  const key = first.key as string;
-  return { key, url: await signedUrl(client, config, key, 'GET', VIDEO_URL_SECONDS) };
+  return Promise.all(
+    rows.map(async (row) => {
+      const key = row.key as string;
+      const url = await signedUrl(client, config, key, 'GET', VIDEO_URL_SECONDS);
+      let bytes: Promise<Uint8Array<ArrayBuffer>> | undefined;
+      const load = async () => {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`r2 ${res.status}`);
+        return new Uint8Array(await res.arrayBuffer());
+      };
+      return {
+        key,
+        url,
+        slot: Number(row.slot ?? 0),
+        // Einmal laden, auch wenn mehrere Plattformen es brauchen; nach einem Fehler beim nächsten Mal neu versuchen
+        bytes: () => (bytes ??= load().catch((e) => {
+          bytes = undefined;
+          throw e;
+        })),
+      };
+    }),
+  );
 }
 
 /**
@@ -1066,21 +1232,23 @@ Deno.serve(async (req) => {
     };
     // Das Foto (mit Rahmen) einmal für alle Plattformen vorbereiten
     let base: Promise<Omit<Post, 'link'>> | undefined;
-    for (const platform of platforms) {
+    // Plattformen gleichzeitig: Reels und Videos warten bei jedem Dienst auf die Umwandlung, nacheinander käme das
+    // über die Laufzeitgrenze der Edge Function. Fotos und Videodateien lädt base einmal für alle.
+    await Promise.all(platforms.map(async (platform) => {
       if (exclusive && !EXCLUSIVE_PLATFORMS.includes(platform)) {
         results[platform] = { error: 'exclusive' };
-        continue;
+        return;
       }
       const account = (accounts ?? []).find((a) => a.platform === platform) as Account | undefined;
       if (!account) {
         results[platform] = { error: 'not_connected' };
-        continue;
+        return;
       }
       // Jeder Post höchstens einmal pro Plattform; nach einem Fehler darf es noch einmal klappen
       const previous = (done ?? []).find((d) => d.platform === platform);
       if (previous && previous.status !== 'error') {
         results[platform] = previous.url ? { url: previous.url } : { error: 'running' };
-        continue;
+        return;
       }
       await admin
         .from('crosspost_posts')
@@ -1101,7 +1269,7 @@ Deno.serve(async (req) => {
         await admin.from('crosspost_posts').update({ status: 'error', error: message }).eq('challenge_id', challengeId).eq('platform', platform);
         results[platform] = { error: message };
       }
-    }
+    }));
     return reply({ results });
   }
 
