@@ -1252,7 +1252,7 @@
   "Neuen Passcode erzeugen?": "Créer un nouveau code d’accès ?",
   "Neuen Passcode erzeugen": "Créer un nouveau code d’accès",
   "Einladung per Link und Passcode": "Invitation par lien et code d’accès",
-  "Oder gib in der App unter „Freundschaften“ diesen Passcode ein:": "Ou saisis ce code d’accès dans l’app sous « Amitiés » :",
+  "Oder gib in der App unter „Deine Kontakte“ diesen Passcode ein:": "Ou saisis ce code d’accès dans l’app sous « Tes contacts » :",
   "Oder in der App unter „Gruppen“ mit diesem Passcode beitreten:": "Ou rejoins dans l’app sous « Groupes » avec ce code d’accès :",
   "Diesen Passcode gibt es nicht. Prüfe ihn noch einmal.": "Ce code d’accès n’existe pas. Vérifie-le encore une fois.",
   "Der bisherige Link, die Instant-Verbindung und der Passcode funktionieren danach nicht mehr.": "Le lien, la connexion instantanée et le code d’accès actuels ne fonctionneront plus.",
@@ -1595,5 +1595,6 @@
   "Freitag": "vendredi",
   "Ein Kiez ist nur so sauber wie sein faulster Kater satt.": "Un quartier n’est aussi propre que son chat le plus paresseux est repu.",
   "Urlaub? Verständlich. Ich halte so lange die Stellung.": "Des vacances ? Je comprends. Je tiens la position en attendant.",
-  "Ich erzähle nicht weiter, falls nicht.": "Si ce n’est pas le cas, je ne le dirai à personne."
+  "Ich erzähle nicht weiter, falls nicht.": "Si ce n’est pas le cas, je ne le dirai à personne.",
+  "Du in KiezCoins": "Toi dans KiezCoins"
 }

@@ -321,7 +321,7 @@ export default function Account() {
         </NavList>
       </FieldGroup>
       {/* Reihenfolge (Maria, 20.12.2026): Gruppen, die Du gegründet hast, Gruppen, in denen Du Mitglied bist, Kontakte;
-          danach „Du on KiezCoins“ und die App */}
+          danach „Du in KiezCoins“ und die App */}
       {ownSection.length ? (
         <FieldGroup heading label="Gruppen und Schaufenster, die Du gegründet hast">
           <NavGroup>{ownSection}</NavGroup>
@@ -350,7 +350,7 @@ export default function Account() {
         </NavGroup>
       </FieldGroup>
       {/* Gruppen nach dem Farbcode der App (Daria, 2026-11-17) */}
-      <FieldGroup heading label="Du on KiezCoins">
+      <FieldGroup heading label="Du in KiezCoins">
         {oneGroup ? (
           <NavGroup>
             {desktop ? null : activityRow}

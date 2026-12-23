@@ -1252,7 +1252,7 @@
   "Neuen Passcode erzeugen?": "ליצור קוד גישה חדש?",
   "Neuen Passcode erzeugen": "יצירת קוד גישה חדש",
   "Einladung per Link und Passcode": "הזמנה בקישור ובקוד גישה",
-  "Oder gib in der App unter „Freundschaften“ diesen Passcode ein:": "או הקלידו את קוד הגישה הזה באפליקציה תחת „חברויות“:",
+  "Oder gib in der App unter „Deine Kontakte“ diesen Passcode ein:": "או הקלידו את קוד הגישה הזה באפליקציה תחת „אנשי הקשר שלך“:",
   "Oder in der App unter „Gruppen“ mit diesem Passcode beitreten:": "או הצטרפו באפליקציה תחת „קבוצות“ עם קוד הגישה הזה:",
   "Diesen Passcode gibt es nicht. Prüfe ihn noch einmal.": "קוד הגישה הזה לא קיים. כדאי לבדוק אותו שוב.",
   "Der bisherige Link, die Instant-Verbindung und der Passcode funktionieren danach nicht mehr.": "הקישור, החיבור המיידי וקוד הגישה הנוכחיים יפסיקו לעבוד.",
@@ -1584,5 +1584,9 @@
   "Do": "ה'",
   "Fr": "ו'",
   "Sa": "ש'",
-  "So": "א'"
+  "So": "א'",
+  "Du in KiezCoins": "את/ה ב-KiezCoins",
+  "neue Follower:innen": "עוקבים חדשים",
+  "neue:r Follower:in": "עוקב/ת חדש/ה",
+  "{views} Aufrufe · {followers} neue Follower:innen · {requests} Anfragen der Digitalen Visitenkarte": "{views} צפיות · {followers} עוקבים חדשים · {requests} בקשות לקבלת כרטיס ביקור דיגיטלי"
 }
