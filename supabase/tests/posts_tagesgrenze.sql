@@ -1,5 +1,5 @@
--- Prüft die Tagesgrenze für Posts (Migration 20261222000400, Maria Arkadieff, 22.12.2026): höchstens 10 pro Tag,
--- ein Text in Teilen zählt einmal, andere Personen sind nicht betroffen. Bricht mit „FAIL: …“ ab, wird zurückgerollt.
+-- Prüft die Tagesgrenze für Posts (Migrationen 20261222000400 und 20261223001000, Maria Arkadieff): höchstens 10
+-- stehende Posts pro Tag, zusammen mit gelöschten höchstens 20, ein Text in Teilen zählt einmal, andere Personen sind nicht betroffen. Bricht mit „FAIL: …“ ab, wird zurückgerollt.
 begin;
 insert into auth.users (id, instance_id, aud, role, email) values
  ('00000000-0000-4000-e100-00000000000a','00000000-0000-0000-0000-000000000000','authenticated','authenticated','g1@test.local'),
@@ -22,6 +22,32 @@ do $$ begin
   insert into public.challenges (author_id, type, title, location, deadline, status)
   values ('00000000-0000-4000-e100-00000000000a', 'photo', 'Elfter', 'Hof', now() + interval '3 days', 'draft');
   raise exception 'FAIL: elfter Post angenommen';
+exception when sqlstate 'P0001' then
+  if sqlerrm like 'FAIL%' then raise; end if;
+end $$;
+
+-- Gelöschte zählen getrennt: zehn löschen, dann gehen wieder zehn
+update public.challenges set status = 'deleted', deleted_at = now()
+where author_id = '00000000-0000-4000-e100-00000000000a' and title like 'Post %';
+update public.challenges set status = 'deleted', deleted_at = now()
+where author_id = '00000000-0000-4000-e100-00000000000a' and title = 'Teil';
+insert into public.challenges (author_id, type, title, location, deadline, status)
+select '00000000-0000-4000-e100-00000000000a', 'photo', 'Neu ' || n, 'Hof', now() + interval '3 days', 'draft'
+from generate_series(1, 10) n;
+do $$ begin
+  insert into public.challenges (author_id, type, title, location, deadline, status)
+  values ('00000000-0000-4000-e100-00000000000a', 'photo', 'Elfter neu', 'Hof', now() + interval '3 days', 'draft');
+  raise exception 'FAIL: elfter stehender Post angenommen';
+exception when sqlstate 'P0001' then
+  if sqlerrm like 'FAIL%' then raise; end if;
+end $$;
+-- 10 stehen, 11 gelöscht: zusammen über 20, also kein weiterer Post
+update public.challenges set status = 'deleted', deleted_at = now()
+where author_id = '00000000-0000-4000-e100-00000000000a' and title = 'Neu 1';
+do $$ begin
+  insert into public.challenges (author_id, type, title, location, deadline, status)
+  values ('00000000-0000-4000-e100-00000000000a', 'photo', 'Nach Löschen', 'Hof', now() + interval '3 days', 'draft');
+  raise exception 'FAIL: Post trotz 10 gelöschten angenommen';
 exception when sqlstate 'P0001' then
   if sqlerrm like 'FAIL%' then raise; end if;
 end $$;

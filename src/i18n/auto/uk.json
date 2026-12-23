@@ -2541,5 +2541,6 @@
   "KiezCoins wartet auf die Rückmeldung von LinkedIn.": "KiezCoins чекає на відповідь від LinkedIn.",
   "Noch keine Verbindung. Hat sich nichts geöffnet, fehlt hier vielleicht die Telegram-App: Nimm dann „In Telegram im Browser öffnen“. Danach in Telegram auf „Starten“ tippen.": "Підключення ще немає. Якщо нічого не відкрилося, тут, можливо, немає застосунку Telegram: тоді вибери «Відкрити Telegram у браузері». Після цього натиснути «Запустити» в Telegram.",
   "Nimm {bot} in Deinem Kanal als Admin auf, mit dem Recht, Nachrichten zu posten. In einer Gruppe, die Bots erlaubt, reicht es, den Bot als Mitglied aufzunehmen. Das geht nur als Admin der Gruppe. Der Kanal erscheint danach hier.": "Додай {bot} у свій канал як адміністратора з правом публікувати повідомлення. У групі, яка дозволяє ботів, достатньо додати бота як учасника. Це можливо лише як адміністратор групи. Після цього канал з’явиться тут.",
-  "Die Verbindung gilt 60 Tage. Danach kannst Du die Verbindung mit 2 Klicks erneuern: „Trennen oder neu verbinden“.": "Підключення діє 60 днів. Після цього ти можеш оновити підключення 2 кліками: «Від’єднати або підключити знову»."
+  "Die Verbindung gilt 60 Tage. Danach kannst Du die Verbindung mit 2 Klicks erneuern: „Trennen oder neu verbinden“.": "Підключення діє 60 днів. Після цього ти можеш оновити підключення 2 кліками: «Від’єднати або підключити знову».",
+  "Du hast heute schon 20 Posts angelegt, gelöschte zählen mit. Morgen geht es weiter.": "Сьогодні ти вже створив(-ла) 20 дописів, видалені теж рахуються. Завтра можна буде знову."
 }
