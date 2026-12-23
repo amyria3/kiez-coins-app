@@ -156,6 +156,19 @@ type Payload = { title: string; body: string; url: string; tag: string };
  * Erinnerungen und Termine miauen (Maria, 2026-12-21). Ton und Kanal sind in der App angelegt
  * (src/data/pushNative.native.ts, app.json `sounds`). Ältere Builds ohne die Datei spielen den Standardton.
  */
+/**
+ * Knöpfe in der Mitteilung (2026-12-22): eigene Erinnerung „Erledigt“/„In einer Stunde“, Nachricht „Antworten“.
+ * Die Kategorien legt die App an (src/data/pushActions.native.ts); gleiche Zuordnung wie src/data/pushTarget.ts.
+ * Ältere Builds kennen die Kategorie nicht und zeigen die Mitteilung ohne Knöpfe.
+ */
+function expoCategory(p: Payload): string | null {
+  const category = p.tag.slice(0, p.tag.indexOf('-'));
+  const url = p.url;
+  if (category === 'reminders' && /^\/routine\/[0-9a-f-]{36}([?#]|$)/i.test(url)) return 'erinnerung';
+  if (category === 'messages' && /^\/chat\/[0-9a-f-]{36}([?#]|$)/i.test(url)) return 'nachricht';
+  return null;
+}
+
 const expoSound = (p: Payload) =>
   p.tag.startsWith('reminders-') ? { sound: 'kater_erinnerung.wav', channelId: 'erinnerungen' } : { sound: 'default' };
 
@@ -179,7 +192,14 @@ async function sendExpo(d: Device, payload: Payload): Promise<string | null> {
   const res = await fetch('https://exp.host/--/api/v2/push/send', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify({ to: d.endpoint, title: payload.title, body: payload.body, data: { url: payload.url }, ...expoSound(payload) }),
+    body: JSON.stringify({
+      to: d.endpoint,
+      title: payload.title,
+      body: payload.body,
+      data: { url: payload.url },
+      ...expoSound(payload),
+      ...(expoCategory(payload) ? { categoryId: expoCategory(payload) } : {}),
+    }),
   });
   const json = (await res.json().catch(() => ({}))) as {
     data?: { status?: string; id?: string; details?: { error?: string }; message?: string };
