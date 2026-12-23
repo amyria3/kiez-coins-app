@@ -212,7 +212,7 @@ export function ShareDialogHost() {
     body = <Button label={t('OK')} onPress={close} />;
   } else if (state.phase === 'ready' && showAll) {
     // „Alle“: ganze Freundesliste mit Suche (Daria, 2026-11-29)
-    title = t('An Freunde senden');
+    title = t('An Freund:innen senden');
     body = <AllFriends friends={friendList} selected={selected} onToggle={toggle} onDone={() => setShowAll(false)} />;
   } else if (state.phase === 'ready') {
     const { prepared } = state;
@@ -241,7 +241,7 @@ export function ShareDialogHost() {
         ? t('An {name} senden', { name: names[0] })
         : names.length === 2
           ? t('An {a} und {b} senden', { a: names[0], b: names[1] })
-          : t('An {count} Freunde senden', { count: names.length });
+          : t('An {count} Freund:innen senden', { count: names.length });
     // Nach außen: Bilder im Browser, sonst Link über das Teilen-Menü des Systems
     const shareLabel = !n ? t('Teilen') : prepared.slides ? t('Als Slide teilen') : n > 1 ? t('Bilder teilen') : t('Bild teilen');
     const shareOut = () => {
@@ -259,7 +259,7 @@ export function ShareDialogHost() {
       <>
         {withFriends ? (
           <>
-            <Text style={[text.labelSm, styles.label]}>{t('An Freunde in KiezCoins')}</Text>
+            <Text style={[text.labelSm, styles.label]}>{t('An Freund:innen in KiezCoins')}</Text>
             <View style={styles.friendRow}>
               {row.map((f) => (
                 <FriendChoice key={f.id} user={f} chosen={selected.includes(f.id)} onPress={() => toggle(f.id)} />
@@ -291,7 +291,7 @@ export function ShareDialogHost() {
     message =
       names.length === 1
         ? t('{name} findet Deinen Post im Chat.', { name: names[0] })
-        : t('{count} Freunde finden Deinen Post im Chat.', { count: names.length });
+        : t('{count} Freund:innen finden Deinen Post im Chat.', { count: names.length });
     body = <Button label={t('Fertig')} onPress={close} />;
   } else {
     const { prepared, copied } = state;
@@ -386,7 +386,7 @@ function AllFriends({ friends, selected, onToggle, onDone }: { friends: User[]; 
   const shown = q ? friends.filter((f) => f.name.toLowerCase().includes(q)) : friends;
   return (
     <>
-      <SearchField variant="outlined" value={query} onChangeText={setQuery} placeholder={t('Suchen')} accessibilityLabel={t('Freunde suchen')} />
+      <SearchField variant="outlined" value={query} onChangeText={setQuery} placeholder={t('Suchen')} accessibilityLabel={t('Freund:innen suchen')} />
       <ScrollView style={styles.list} keyboardShouldPersistTaps="handled">
         {shown.map((f) => (
           <CheckOption

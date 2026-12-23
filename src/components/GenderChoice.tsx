@@ -21,7 +21,7 @@ export function GenderChoice({ value, onChange }: { value: Gender; onChange: (g:
         ))}
       </View>
       <Text style={{ ...text.caption, color: color.text.secondary }}>
-        Danach richten sich Wörter wie „Initiator“, „Initiatorin“ oder „Initiator:in“. Andere sehen Deine Wahl nur an diesen Wörtern.
+        Danach richten sich Wörter wie „Gründer“, „Gründerin“ oder „Gründer:in“. Andere sehen Deine Wahl nur an diesen Wörtern.
       </Text>
     </FieldGroup>
   );
