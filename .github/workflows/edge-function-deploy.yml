@@ -1,0 +1,47 @@
+# Edge Function ausrollen (Maria Arkadieff, 2026-12-23: „ja gern“ auf einen Workflow zum Ausrollen). Startet nur von
+# Hand (Actions › Edge Function ausrollen › Run workflow) oder per Schnittstelle durch jemanden mit Schreibrecht im
+# Repo. So muss niemand den Code einer Function in ein Werkzeug abschreiben. Braucht das Repository-Secret
+# SUPABASE_ACCESS_TOKEN (persönliches Token aus https://supabase.com/dashboard/account/tokens).
+name: Edge Function ausrollen
+
+on:
+  workflow_dispatch:
+    inputs:
+      function:
+        description: Name der Function (Ordner unter supabase/functions)
+        required: true
+      verify_jwt:
+        description: JWT-Prüfung von Supabase an (nur kater und apk-einmalig-hochladen)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: edge-function-${{ inputs.function }}
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Name prüfen
+        env:
+          FUNCTION: ${{ inputs.function }}
+        run: |
+          [[ "$FUNCTION" =~ ^[a-z0-9-]+$ ]] || { echo "Ungültiger Name"; exit 1; }
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Ausrollen
+        env:
+          FUNCTION: ${{ inputs.function }}
+          VERIFY_JWT: ${{ inputs.verify_jwt }}
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: |
+          test -f "supabase/functions/$FUNCTION/index.ts" || { echo "Keine Function $FUNCTION"; exit 1; }
+          flag=--no-verify-jwt
+          [ "$VERIFY_JWT" = true ] && flag=
+          supabase functions deploy "$FUNCTION" $flag --project-ref aqxzxpxrshizlaqyjplw
