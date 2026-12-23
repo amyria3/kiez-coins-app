@@ -111,7 +111,12 @@ export function KaterTalk({ embedded = false, von }: { embedded?: boolean; von?:
   }, [history]);
   const shrink = useRef(new Animated.Value(1)).current;
   const [stageH, setStageH] = useState(0);
+  // Breite der Bühne ohne Maßstab: jetzt und zuletzt vor dem Gespräch
+  const [stageW, setStageW] = useState(0);
+  const [restW, setRestW] = useState(0);
   const [hidden, setHidden] = useState(false);
+  const shrinking = useRef(false);
+  const contentH = useRef(0);
   const lastKater = [...chat.lines].reverse().find((l) => l.von === 'kater')?.text;
   // Ein Objekt je Inhalt: Die Bühne spielt ihre Bewegung neu, sobald sich `saying` ändert, nicht bei jedem Tastendruck
   const saying = useMemo(
@@ -129,21 +134,31 @@ export function KaterTalk({ embedded = false, von }: { embedded?: boolean; von?:
   );
   // Im Gespräch passen Blase, Kater, Knöpfe und Eingabezeile auf einen Bildschirm: Der Kater wird dafür bei wenig
   // Höhe kleiner (Höhe der Figur ≈ 1,3 × Breite, TALK_ROOM ist der Platz für alles andere), nie kleiner als STAGE_MIN
-  const restWidth = Math.min(width * 0.78, 340);
-  const stageWidth = Math.min(restWidth, talking ? Math.max(STAGE_MIN, (height - insets.top - insets.bottom - room) / STAGE_RATIO) : Infinity);
+  const stageWidth = Math.min(width * 0.78, 340, talking ? Math.max(STAGE_MIN, (height - insets.top - insets.bottom - room) / STAGE_RATIO) : Infinity);
   // Im Verlauf misst sich der Maßstab am Kater vor dem Gespräch: 60 % seiner Fläche, egal wie die Höhe ihn schon verkleinert
-  const historyScale = Math.min(1, (SCALE_TALKING * restWidth) / stageWidth);
+  // Gemessen, nicht gerechnet: Am Desktop begrenzt die Spalte den Kater schon vor dem Gespräch
+  const historyScale = restW && stageW ? Math.min(1, (SCALE_TALKING * restW) / stageW) : SCALE_TALKING;
   useEffect(() => {
     const to = !history ? 1 : gone ? 0 : historyScale;
     if (to > 0) setHidden(false);
-    Animated.timing(shrink, { toValue: to, duration: SHRINK_MS, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start(
-      ({ finished }) => finished && to === 0 && setHidden(true),
-    );
-  }, [history, gone, historyScale, shrink]);
+    shrinking.current = true;
+    Animated.timing(shrink, { toValue: to, duration: SHRINK_MS, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start(({ finished }) => {
+      shrinking.current = false;
+      if (!finished) return;
+      if (to === 0) setHidden(true);
+      else if (history && viewH && contentH.current > viewH + 1) setGone(true);
+    });
+  }, [history, gone, historyScale, shrink, viewH]);
   return (
     <View style={[styles.screen, { paddingTop: embedded ? 0 : insets.top }]}>
       {embedded ? (
-        <View style={styles.headerEmbedded} onLayout={(e) => setHeadHeight(e.nativeEvent.layout.height)}>
+        // Kopf erst, wenn der große Kater weg ist: Neben ihm stünde er doppelt (Maria Arkadieff, 2026-12-24: „bitte nur
+        // zeigen, wenn das große Bild nicht mehr da ist“). Der Platz bleibt, damit nichts springt; er blendet mit dem Kater über.
+        // Offline bleibt er stehen: Nur dort steht „Offline“ in Worten
+        <Animated.View
+          style={[styles.headerEmbedded, !offline && { opacity: shrink.interpolate({ inputRange: [0, 0.3], outputRange: [1, 0], extrapolate: 'clamp' }) }]}
+          onLayout={(e) => setHeadHeight(e.nativeEvent.layout.height)}
+        >
           <KaterProfilbild size={36} offline={offline} />
           <View style={styles.nameBlock}>
             <Text noTranslate style={styles.name} numberOfLines={1}>
@@ -151,7 +166,7 @@ export function KaterTalk({ embedded = false, von }: { embedded?: boolean; von?:
             </Text>
             {offline ? <Text style={styles.status}>{t('Offline')}</Text> : null}
           </View>
-        </View>
+        </Animated.View>
       ) : (
         <NavigationBar title="Cat The Käptn" subtitle={offline ? t('Offline') : undefined} variant="back" onLeadingPress={goBack} />
       )}
@@ -161,8 +176,11 @@ export function KaterTalk({ embedded = false, von }: { embedded?: boolean; von?:
         ref={scroller}
         onLayout={(e) => setViewH(e.nativeEvent.layout.height)}
         onContentSizeChange={(_, h) => {
+          contentH.current = h;
           if (!history) return;
-          if (viewH && h > viewH + 1) setGone(true);
+          // Erst messen, wenn der Kater seine Größe erreicht hat: Beim Öffnen eines gespeicherten Gesprächs ist er
+          // anfangs noch groß, sonst ginge er, obwohl der Verlauf neben den kleinen Kater passt
+          if (!shrinking.current && viewH && h > viewH + 1) setGone(true);
           scroller.current?.scrollToEnd({ animated: false });
         }}
         keyboardShouldPersistTaps="handled"
@@ -182,7 +200,12 @@ export function KaterTalk({ embedded = false, von }: { embedded?: boolean; von?:
             ]}
           >
             <Animated.View
-              onLayout={(e) => setStageH(e.nativeEvent.layout.height)}
+              onLayout={(e) => {
+                const { width: w, height: h } = e.nativeEvent.layout;
+                setStageH(h);
+                setStageW(w);
+                if (!history) setRestW(w);
+              }}
               style={{ transform: [{ translateY: shrink.interpolate({ inputRange: [0, 1], outputRange: [-stageH / 2, 0] }) }, { scale: shrink }] }}
             >
               <KaterStage

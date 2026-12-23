@@ -553,7 +553,7 @@
   "Der Kanal ließ sich nicht entfernen. Das liegt bei uns, nicht an Dir.": "לא הצלחנו להסיר את הערוץ. זה באשמתנו, לא באשמתך.",
   "Der Kater gurrt, wenn Du ihn antippst oder Hallo sagst.": "החתול מגרגר כשאתה נוגע בו או אומר לו \"שלום\".",
   "Der Kater ist eine KI, Claude von Anthropic. Er bekommt Deine Nachrichten von heute und die Aufgaben und Termine, die er dafür braucht. Er legt sie an, verschiebt und hakt sie ab. Löschen und Absagen machst Du selbst an der Karte. Wir speichern Deine Nachrichten nicht. Anthropic löscht sie in der Regel nach 30 Tagen und trainiert nicht damit.": "החתול הוא בינה מלאכותית, Claude של Anthropic. הוא מקבל את ההודעות שלך מהיום ואת המשימות והפגישות שהוא צריך לשם כך. הוא יוצר אותן, מזיז אותן ומסמן אותן כבוצעו. מחיקה וביטול אתה עושה בעצמך בכרטיס. איננו שומרים את ההודעות שלך. Anthropic מוחקת אותן בדרך כלל אחרי 30 יום ואינה מאמנת עליהן.",
-  "Der Kater ist eine KI, Claude von Anthropic. Er bekommt nur Deine Nachrichten von heute auf dieser Seite, sonst nichts von Dir. Wir speichern sie nicht. Anthropic löscht sie in der Regel nach 30 Tagen und trainiert nicht damit.": "החתול הוא בינה מלאכותית, Claude של Anthropic. הוא מקבל רק את ההודעות שלך מהיום בעמוד הזה, שום דבר אחר עליך. אנחנו לא שומרים אותן. Anthropic מוחקת אותן בדרך כלל אחרי 30 יום ולא מאמנת עליהן.",
+  "Der Kater ist eine KI, Claude von Anthropic. Er bekommt nur Deine Nachrichten auf dieser Seite, sonst nichts von Dir. Das Gespräch bleibt nur auf Deinem Gerät und ist 12 Stunden nach der letzten Nachricht gelöscht. Anthropic löscht Deine Nachrichten in der Regel nach 30 Tagen und trainiert nicht damit.": "החתול הוא בינה מלאכותית, Claude של Anthropic. הוא מקבל רק את ההודעות שלך בעמוד הזה, שום דבר אחר עליך. השיחה נשמרת רק במכשיר שלך ונמחקת 12 שעות אחרי ההודעה האחרונה. Anthropic מוחקת את ההודעות שלך בדרך כלל אחרי 30 יום ולא מאמנת עליהן.",
   "Der Kater miaut, wenn er Dich im Feed erinnert, knurrt, wenn es eilt, und trillert, wenn Du alles für heute geschafft hast.": "החתול מיילל כשהוא מזכיר לך משהו בפיד, נוהם כשזה דחוף, ומגרגר בשמחה כשסיימת את כל מה שהיה להיום.",
   "Der Kater schaut Dich an": "החתול מסתכל עליך",
   "Der Kater schaut Dich im „Moin! Wie geht’s?“ über die Kamera an und sagt, was er sieht. Das Bild bleibt auf Deinem Gerät.": "ב„היי! מה שלומך?“ החתול מסתכל עליך דרך המצלמה ואומר מה הוא רואה. התמונה נשארת במכשיר שלך.",
@@ -2195,7 +2195,7 @@
   "Windows": "Windows",
   "Wir bereiten Deinen Post vor": "אנו מכינים את ההודעה שלך",
   "Wir speichern den Text Deiner Nachrichten nicht. Für die Grenze von 30 Nachrichten am Tag speichern wir nur, wann Du geschrieben hast, und löschen das nach zwei Tagen. Anthropic löscht Nachrichten und Antworten in der Regel nach 30 Tagen und nutzt sie nicht zum Trainieren.": "איננו שומרים את הטקסט של ההודעות שלך. לצורך המגבלה של 30 הודעות ביום אנחנו שומרים רק מתי כתבת, ומוחקים זאת אחרי יומיים. Anthropic מוחקת בדרך כלל הודעות ותשובות אחרי 30 יום ואינה משתמשת בהן לאימון.",
-  "Wir speichern weder Bilder noch Messwerte noch den Ausdruck. Das Gespräch liegt nur im Speicher der App und verschwindet 12 Stunden nach Deiner letzten Nachricht. Anthropic löscht Anfragen in der Regel nach 30 Tagen und nutzt sie nicht zum Trainieren. Dein Gerät merkt sich lediglich, dass Du die Funktion schon einmal benutzt hast.": "איננו שומרים תמונות, מדידות או את ההבעה. השיחה נמצאת רק בזיכרון האפליקציה ונעלמת 12 שעות אחרי ההודעה האחרונה שלך. Anthropic מוחקת בקשות בדרך כלל אחרי 30 יום ואינה משתמשת בהן לאימון. המכשיר שלך זוכר רק שכבר השתמשת בתכונה.",
+  "Auf unseren Servern speichern wir weder Bilder noch Messwerte noch den Ausdruck. Das Gespräch liegt nur auf Deinem Gerät und verschwindet 12 Stunden nach Deiner letzten Nachricht. Anthropic löscht Anfragen in der Regel nach 30 Tagen und nutzt sie nicht zum Trainieren. Dein Gerät merkt sich lediglich, dass Du die Funktion schon einmal benutzt hast.": "איננו שומרים בשרתים שלנו תמונות, מדידות או את ההבעה. השיחה נמצאת רק במכשיר שלך ונעלמת 12 שעות אחרי ההודעה האחרונה שלך. Anthropic מוחקת בקשות בדרך כלל אחרי 30 יום ואינה משתמשת בהן לאימון. המכשיר שלך זוכר רק שכבר השתמשת בתכונה.",
   "Wir zählen anonym, wie oft einzelne Knöpfe gedrückt werden, zum Beispiel welcher Kamera-Knopf häufiger genutzt wird. Gespeichert werden nur Knopf, gewählter Look und Zeitpunkt, ohne Konto, ohne Gerät und ohne IP-Adresse. Daraus lässt sich niemand erkennen.": "אנו סופרים באופן אנונימי את תדירות הלחיצה על כל כפתור, למשל איזה כפתור מצלמה נמצא בשימוש תכוף יותר. נשמרים רק הכפתור, המראה שנבחר והמועד, ללא חשבון, ללא מכשיר וללא כתובת IP. לא ניתן לזהות אף אחד על סמך נתונים אלה.",
   "Wird angenommen …": "אני מניח ש…",
   "Wird gepostet …": "מתפרסם כעת…",
@@ -2540,5 +2540,7 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "\"{title}\" נעלם מחלון הראווה ומכל מי ששמר אותו.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "\"{want}\" נעלם מהרשימה ונחשב כמבוטל.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "\"{want}\" נעלם מהרשימה. בלוח השנה הוא נשאר מסומן כ\"הושלם\".",
-  "• Liste": "• רשימה"
+  "• Liste": "• רשימה",
+  "Chatliste ausklappen": "הרחבת רשימת הצ׳אטים",
+  "Chatliste einklappen": "כיווץ רשימת הצ׳אטים"
 }
