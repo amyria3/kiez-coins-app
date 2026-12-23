@@ -234,6 +234,7 @@
   "Auf morgen geschoben: {want}. Morgen schau ich wieder vorbei.": "Відкладено на завтра: {want}. Завтра знову загляну.",
   "Auf morgen ist nicht gespeichert. Das liegt bei uns, nicht an Dir.": "«Auf morgen» не збережено. Це наша провина, а не твоя.",
   "Auf morgen schieben ließ sich gerade nicht speichern.": "Файл «Auf morgen schieben» не вдалося зберегти.",
+  "Auf unseren Servern speichern wir weder Bilder noch Messwerte noch den Ausdruck. Das Gespräch liegt nur auf Deinem Gerät und verschwindet 12 Stunden nach Deiner letzten Nachricht. Anthropic löscht Anfragen in der Regel nach 30 Tagen und nutzt sie nicht zum Trainieren. Dein Gerät merkt sich lediglich, dass Du die Funktion schon einmal benutzt hast.": "На наших серверах ми не зберігаємо ні зображень, ні вимірів, ні виразу. Розмова є лише на твоєму пристрої й зникає через 12 годин після твого останнього повідомлення. Anthropic зазвичай видаляє запити через 30 днів і не використовує їх для навчання. Твій пристрій лише запам’ятовує, що ти вже користувався функцією.",
   "Auf welchen Geräten bekomme ich Mitteilungen?": "На яких пристроях я отримую сповіщення?",
   "Auf {platform} steht der Beitrag noch, {platform} hat das Löschen abgelehnt. Lösch ihn dort selbst.": "Допис досі на {platform}, {platform} відхилив видалення. Видали його там сам.",
   "Auffächern": "Розгортання",
@@ -2205,7 +2206,6 @@
   "Windows": "Windows",
   "Wir bereiten Deinen Post vor": "Ми готуємо твій допис",
   "Wir speichern den Text Deiner Nachrichten nicht. Für die Grenze von 30 Nachrichten am Tag speichern wir nur, wann Du geschrieben hast, und löschen das nach zwei Tagen. Anthropic löscht Nachrichten und Antworten in der Regel nach 30 Tagen und nutzt sie nicht zum Trainieren.": "Ми не зберігаємо текст твоїх повідомлень. Для ліміту 30 повідомлень на день ми зберігаємо лише час, коли ти писав, і видаляємо його через два дні. Anthropic зазвичай видаляє повідомлення та відповіді через 30 днів і не використовує їх для навчання.",
-  "Auf unseren Servern speichern wir weder Bilder noch Messwerte noch den Ausdruck. Das Gespräch liegt nur auf Deinem Gerät und verschwindet 12 Stunden nach Deiner letzten Nachricht. Anthropic löscht Anfragen in der Regel nach 30 Tagen und nutzt sie nicht zum Trainieren. Dein Gerät merkt sich lediglich, dass Du die Funktion schon einmal benutzt hast.": "На наших серверах ми не зберігаємо ні зображень, ні вимірів, ні виразу. Розмова є лише на твоєму пристрої й зникає через 12 годин після твого останнього повідомлення. Anthropic зазвичай видаляє запити через 30 днів і не використовує їх для навчання. Твій пристрій лише запам’ятовує, що ти вже користувався функцією.",
   "Wir zählen anonym, wie oft einzelne Knöpfe gedrückt werden, zum Beispiel welcher Kamera-Knopf häufiger genutzt wird. Gespeichert werden nur Knopf, gewählter Look und Zeitpunkt, ohne Konto, ohne Gerät und ohne IP-Adresse. Daraus lässt sich niemand erkennen.": "Ми анонімно підраховуємо, як часто натискаються окремі кнопки, наприклад, яка кнопка камери використовується частіше. Зберігаються лише інформація про кнопку, обраний стиль та час, без прив’язки до облікового запису, пристрою чи IP-адреси. На основі цих даних неможливо ідентифікувати особу.",
   "Wird angenommen …": "Припустимо…",
   "Wird gepostet …": "Публікується…",
@@ -2546,7 +2546,5 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "«{title}» зникає з вітрини та у всіх, хто його зберіг.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "«{want}» зникає зі списку і вважається скасованим.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "«{want}» зникає зі списку. У календарі він залишається позначеним як виконаний.",
-  "• Liste": "• Список",
-  "Chatliste ausklappen": "Розгорнути список чатів",
-  "Chatliste einklappen": "Згорнути список чатів"
+  "• Liste": "• Список"
 }

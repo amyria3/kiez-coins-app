@@ -234,6 +234,7 @@
   "Auf morgen geschoben: {want}. Morgen schau ich wieder vorbei.": "נדחה למחר: {want}. מחר אעבור כאן שוב.",
   "Auf morgen ist nicht gespeichert. Das liegt bei uns, nicht an Dir.": "\"למחר\" לא נשמר. זה באשמתנו, לא באשמתך.",
   "Auf morgen schieben ließ sich gerade nicht speichern.": "לא הצלחתי לשמור את \"לדחות למחר\".",
+  "Auf unseren Servern speichern wir weder Bilder noch Messwerte noch den Ausdruck. Das Gespräch liegt nur auf Deinem Gerät und verschwindet 12 Stunden nach Deiner letzten Nachricht. Anthropic löscht Anfragen in der Regel nach 30 Tagen und nutzt sie nicht zum Trainieren. Dein Gerät merkt sich lediglich, dass Du die Funktion schon einmal benutzt hast.": "איננו שומרים בשרתים שלנו תמונות, מדידות או את ההבעה. השיחה נמצאת רק במכשיר שלך ונעלמת 12 שעות אחרי ההודעה האחרונה שלך. Anthropic מוחקת בקשות בדרך כלל אחרי 30 יום ואינה משתמשת בהן לאימון. המכשיר שלך זוכר רק שכבר השתמשת בתכונה.",
   "Auf welchen Geräten bekomme ich Mitteilungen?": "באילו מכשירים אני מקבל/ת התראות?",
   "Auf {platform} steht der Beitrag noch, {platform} hat das Löschen abgelehnt. Lösch ihn dort selbst.": "הפוסט עדיין ב-{platform}, ‏{platform} דחה את המחיקה. מחק אותו שם בעצמך.",
   "Auffächern": "פיזור",
@@ -376,8 +377,8 @@
   "Challenges & Posts für WG, Familie oder Betrieb": "אתגרים ופוסטים לדירה משותפת, משפחה או עסק",
   "Challenges und Rätsel": "אתגרים וחידות",
   "Chat geöffnet von {actor}": "הצ'אט פתוח מ-{actor}",
-  "Chatliste ausklappen": "הרחבת רשימת הצ'אטים",
-  "Chatliste einklappen": "כיווץ רשימת הצ'אטים",
+  "Chatliste ausklappen": "הרחבת רשימת הצ׳אטים",
+  "Chatliste einklappen": "כיווץ רשימת הצ׳אטים",
   "Chorprobe": "חזרות מקהלה",
   "Chrome": "Chrome",
   "Cloudflare, Inc. (USA) speichert die Videos aus Posts in Rechenzentren in der EU und löscht sie nach 7 Tagen. Beim Hochladen und Abspielen verbindet sich Dein Gerät direkt mit Cloudflare, das dafür Deine IP-Adresse verarbeitet. Grundlage sind das EU-US Data Privacy Framework und EU-Standardvertragsklauseln.": "Cloudflare, Inc. (ארה״ב) שומרת את הסרטונים מהפוסטים במרכזי נתונים באיחוד האירופי ומוחקת אותם אחרי 7 ימים. בזמן ההעלאה והניגון המכשיר שלך מתחבר ישירות ל־Cloudflare, שמעבדת לשם כך את כתובת ה־IP שלך. הבסיס הוא EU-US Data Privacy Framework והסעיפים החוזיים התקניים של האיחוד.",
@@ -2197,7 +2198,6 @@
   "Windows": "Windows",
   "Wir bereiten Deinen Post vor": "אנו מכינים את ההודעה שלך",
   "Wir speichern den Text Deiner Nachrichten nicht. Für die Grenze von 30 Nachrichten am Tag speichern wir nur, wann Du geschrieben hast, und löschen das nach zwei Tagen. Anthropic löscht Nachrichten und Antworten in der Regel nach 30 Tagen und nutzt sie nicht zum Trainieren.": "איננו שומרים את הטקסט של ההודעות שלך. לצורך המגבלה של 30 הודעות ביום אנחנו שומרים רק מתי כתבת, ומוחקים זאת אחרי יומיים. Anthropic מוחקת בדרך כלל הודעות ותשובות אחרי 30 יום ואינה משתמשת בהן לאימון.",
-  "Auf unseren Servern speichern wir weder Bilder noch Messwerte noch den Ausdruck. Das Gespräch liegt nur auf Deinem Gerät und verschwindet 12 Stunden nach Deiner letzten Nachricht. Anthropic löscht Anfragen in der Regel nach 30 Tagen und nutzt sie nicht zum Trainieren. Dein Gerät merkt sich lediglich, dass Du die Funktion schon einmal benutzt hast.": "איננו שומרים בשרתים שלנו תמונות, מדידות או את ההבעה. השיחה נמצאת רק במכשיר שלך ונעלמת 12 שעות אחרי ההודעה האחרונה שלך. Anthropic מוחקת בקשות בדרך כלל אחרי 30 יום ואינה משתמשת בהן לאימון. המכשיר שלך זוכר רק שכבר השתמשת בתכונה.",
   "Wir zählen anonym, wie oft einzelne Knöpfe gedrückt werden, zum Beispiel welcher Kamera-Knopf häufiger genutzt wird. Gespeichert werden nur Knopf, gewählter Look und Zeitpunkt, ohne Konto, ohne Gerät und ohne IP-Adresse. Daraus lässt sich niemand erkennen.": "אנו סופרים באופן אנונימי את תדירות הלחיצה על כל כפתור, למשל איזה כפתור מצלמה נמצא בשימוש תכוף יותר. נשמרים רק הכפתור, המראה שנבחר והמועד, ללא חשבון, ללא מכשיר וללא כתובת IP. לא ניתן לזהות אף אחד על סמך נתונים אלה.",
   "Wird angenommen …": "אני מניח ש…",
   "Wird gepostet …": "מתפרסם כעת…",
@@ -2542,7 +2542,5 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "\"{title}\" נעלם מחלון הראווה ומכל מי ששמר אותו.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "\"{want}\" נעלם מהרשימה ונחשב כמבוטל.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "\"{want}\" נעלם מהרשימה. בלוח השנה הוא נשאר מסומן כ\"הושלם\".",
-  "• Liste": "• רשימה",
-  "Chatliste ausklappen": "הרחבת רשימת הצ׳אטים",
-  "Chatliste einklappen": "כיווץ רשימת הצ׳אטים"
+  "• Liste": "• רשימה"
 }
