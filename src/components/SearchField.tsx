@@ -1,21 +1,21 @@
 import { useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
-import { SvgXml } from 'react-native-svg';
 
 import { t } from '../data/texts';
 import { appLook } from '../theme/look';
 import { useFocusColor } from '../theme/signal';
 import { themed, color, radius, space, stroke, text, groundStyle } from '../theme/tokens';
 import { IconButton } from './IconButton';
-import { phXml } from './icons/phosphor';
+import { Icon } from './icons/Icon';
 
 /**
  * Das eine Suchfeld der App (2026-12-08, Bestandsaufnahme Komponenten: vorher im Feed und im Teilen-Dialog je selbst
  * gebaut). Breite und Abstand nach außen gibt der Container vor.
  *
  * - `filled` (Standard): Suche im Kiez- und Überall-Feed unter dem Umschalter (Daria, 2026-11-13). Fläche wie der
- *   Umschalter darüber, Rand nur im aktiven Feld, Lupe vorn (Daria, 2026-11-13). Die Lupe kommt aus Phosphor, bis es
- *   ein eigenes Such-Icon gibt. Das Kreuz leert die Suche. Die Webseite liest dieselben Maße (`.suchfeld`).
+ *   Umschalter darüber, Rand nur im aktiven Feld, Lupe vorn (Daria, 2026-11-13). Die Lupe ist seit 2026-12-23 das
+ *   eigene Icon `search` (Kiez gefüllt, Klartext als Linie, Mono Phosphor). Das Kreuz leert die Suche. Die Webseite
+ *   liest dieselben Maße (`.suchfeld`).
  * - `outlined`: Suche in einer Liste innerhalb eines Dialogs (An Freunde senden, Daria, 2026-11-29): feine Linie in der
  *   Farbe der Zeilen, keine Fläche, keine Lupe, kein Kreuz.
  */
@@ -58,7 +58,9 @@ export function SearchField({
   return (
     <View style={[styles.filled, appLook.isMono && styles.filledMono, focused && { borderColor: accent }, appLook.isMono && focused && styles.filledMonoFocused]}>
       {/* Lupe behält ihre Größe, auch wenn das Feld schmal wird */}
-      <SvgXml xml={phXml('magnifying-glass', color.text.secondary)} width={SEARCH_ICON} height={SEARCH_ICON} style={styles.icon} />
+      <View style={styles.icon}>
+        <Icon name="search" size={SEARCH_SIZE} color={color.text.secondary} />
+      </View>
       <TextInput
         value={value}
         onChangeText={onChangeText}
@@ -83,9 +85,12 @@ export function SearchField({
   );
 }
 
-const SEARCH_ICON = 18;
+/** `Icon` zeichnet die Lupe 1,5-mal so hoch (18 pt), in Mono 1,3-mal (16 pt) */
+const SEARCH_SIZE = 12;
+/** Breite der Lupe im Layout: Klartext ist am breitesten (37/35 der Höhe plus die Luft rundum aus `Icon`) */
+const SEARCH_ICON = 23;
 /**
- * Was das Feld neben dem Platzhalter braucht: Innenabstand links (12), Lupe (18), Abstand (8) und rechts so viel Luft
+ * Was das Feld neben dem Platzhalter braucht: Innenabstand links (12), Lupe (23), Abstand (8) und rechts so viel Luft
  * wie links (12). Mit der Breite des Platzhalters ergibt das die Breite, ab der er ganz zu lesen ist.
  */
 export const SEARCH_FIELD_CHROME = space[12] + SEARCH_ICON + space[8] + space[12];

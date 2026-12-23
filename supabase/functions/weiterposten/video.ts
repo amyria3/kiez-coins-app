@@ -70,16 +70,22 @@ const FRAME_WIDTH = 1080;
 /** Kopf bei Videos kleiner als bei Fotos (Maria, 2026-12-23: „kann kleiner sein als bei den Bildern“, Vorschau mit 75 %: „Gut!“) */
 export const VIDEO_HEAD_SCALE = 0.75;
 
-/** Maße des Rahmens um ein Video: ganze Folie W × H, Fenster für das Video bei (x, y) mit w × h. Alles gerade (H.264). */
-export type VideoFrame = { W: number; H: number; x: number; y: number; w: number; h: number };
+/**
+ * Maße des Rahmens um ein Video: ganze Folie W × H, Fenster für das Video bei (x, y) mit w × h, Kopfzeile ab `top`,
+ * darunter `foot` Rand (mit Logo, wenn ohne Namen). Alles gerade (H.264).
+ */
+export type VideoFrame = { W: number; H: number; x: number; y: number; w: number; h: number; top: number; foot: number };
 
 const even = (n: number) => 2 * Math.round(n / 2);
 
 /**
  * Maße für ein Video von `vw` × `vh` (so, wie es abgespielt wird): Rand wie bei Fotos, Kopf auf 75 %, unten der Rand.
  * Die Folie wächst mit dem Video mit, höchstens bis 9:16 (Maria, 2026-12-23); ein höheres Video wird dann schmaler.
+ * Mit `reel` ist die Folie genau 9:16 (Maria Arkadieff, 2026-12-23: „ja“ auf „Soll die Folie für Instagram-Reels genau
+ * 9:16 werden?“): Instagram und Facebook zeigen Reels immer so, eine niedrigere Folie bekam oben und unten graue
+ * Streifen. Kopf, Video und Rand stehen dann zusammen in der Mitte, darüber und darunter Papier, wie bei Fotos.
  */
-export function videoFrameSize(vw: number, vh: number, withHead: boolean, footLogo: boolean): VideoFrame {
+export function videoFrameSize(vw: number, vh: number, withHead: boolean, footLogo: boolean, reel = false): VideoFrame {
   const W = FRAME_WIDTH;
   const side = Math.round(W * 0.06);
   const inner = W - 2 * side;
@@ -95,12 +101,28 @@ export function videoFrameSize(vw: number, vh: number, withHead: boolean, footLo
     x = even((W - (h * vw) / vh) / 2);
     w = W - 2 * x;
   }
-  return { W, H: headH + h + footH, x, y: headH, w, h };
+  const top = reel ? even((maxH - (headH + h + footH)) / 2) : 0;
+  return { W, H: reel ? maxH : headH + h + footH, x, y: top + headH, w, h, top, foot: footH };
 }
 
+/** Gerahmtes Video in R2 (`-reel`: Fassung in genau 9:16 für Instagram und Facebook): eigener Ordner, damit es nicht zu den Grenzen der Person zählt. Die Löschregel des Eimers gilt auch hier. */
+export const framedKey = (key: string, reel = false) => `rahmen/${key.replace(/\.[^./]+$/, '')}${reel ? '-reel' : ''}.mp4`;
 
-/** Gerahmtes Video in R2: eigener Ordner, damit es nicht zu den Grenzen der Person zählt. Die Löschregel des Eimers gilt auch hier. */
-export const framedKey = (key: string) => `rahmen/${key.replace(/\.[^./]+$/, '')}.mp4`;
+/** Plattformen, die das erste Video als Reel zeigen, immer in 9:16 (Instagram, Facebook) */
+export const REEL_PLATFORMS = ['instagram', 'facebook'];
+
+/**
+ * Welche gerahmten Fassungen der Workflow für die wartenden Plattformen baut: die mitwachsende Folie für jedes Video,
+ * wenn eine Plattform ohne Reel wartet; die 9:16-Folie nur für das erste Video, wenn Instagram oder Facebook warten.
+ */
+export function framingsNeeded(slots: number[], platforms: string[]): { slot: number; plain: boolean; reel: boolean }[] {
+  const plain = platforms.some((p) => !REEL_PLATFORMS.includes(p));
+  const reel = platforms.some((p) => REEL_PLATFORMS.includes(p));
+  const first = Math.min(...slots);
+  return slots
+    .map((slot) => ({ slot, plain, reel: reel && slot === first }))
+    .filter((f) => f.plain || f.reel);
+}
 
 /**
  * Wartende Weiterposts stehen in `crosspost_posts` als 'running' mit diesem Vermerk statt eines Fehlers: Logo ja/nein,

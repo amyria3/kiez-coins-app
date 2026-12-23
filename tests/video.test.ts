@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
 
-import { framedKey, parseWaiting, videoFrameSize, videoSize, videoType, waitingMark } from '../supabase/functions/weiterposten/video';
+import { framedKey, framingsNeeded, parseWaiting, videoFrameSize, videoSize, videoType, waitingMark } from '../supabase/functions/weiterposten/video';
 
 /** Kleinste Datei mit moov › trak › tkhd (Version 0), Maße und Drehung wie in einer echten Aufnahme */
 function movie(width: number, height: number, turned: boolean): Uint8Array {
@@ -81,6 +81,29 @@ describe('Rahmen um Videos', () => {
   });
   it('Gerahmtes Video im eigenen Ordner, immer mp4', () => {
     assert.equal(framedKey('a1/b2.mov'), 'rahmen/a1/b2.mp4');
+    assert.equal(framedKey('a1/b2.mov', true), 'rahmen/a1/b2-reel.mp4');
+  });
+  it('Reel: Folie genau 9:16, Kopf, Video und Rand mittig', () => {
+    for (const [vw, vh] of [[1920, 1080], [1080, 1920], [1080, 2400], [1000, 1000]]) {
+      for (const head of [true, false]) {
+        const f = videoFrameSize(vw, vh, head, !head, true);
+        const plain = videoFrameSize(vw, vh, head, !head);
+        assert.equal(f.H, 1920);
+        assert.deepEqual([f.w, f.h, f.x, f.foot], [plain.w, plain.h, plain.x, plain.foot]);
+        assert.equal(f.y - f.top, plain.y);
+        assert.ok(Math.abs(f.top - (f.H - f.y - f.h - f.foot)) <= 2, 'oben und unten gleich viel Papier');
+        for (const n of [f.top, f.y, f.h]) assert.ok(even(n), `${n} ungerade`);
+      }
+    }
+  });
+  it('Welche Fassungen der Workflow baut', () => {
+    assert.deepEqual(framingsNeeded([0, 2], ['bluesky', 'instagram']), [
+      { slot: 0, plain: true, reel: true },
+      { slot: 2, plain: true, reel: false },
+    ]);
+    assert.deepEqual(framingsNeeded([1, 2], ['facebook']), [{ slot: 1, plain: false, reel: true }]);
+    assert.deepEqual(framingsNeeded([0], ['telegram']), [{ slot: 0, plain: true, reel: false }]);
+    assert.deepEqual(framingsNeeded([], ['instagram']), []);
   });
   it('Vermerk für wartende Weiterposts hin und zurück', () => {
     const w = { watermark: false, showcase: '42521682-cb54-400c-aedf-8f3aa9edb2ca', at: 1798052805089 };
