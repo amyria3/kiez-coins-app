@@ -53,15 +53,21 @@ function shownSize(file) {
   return rotation === 90 ? { width: s.height, height: s.width } : { width: s.width, height: s.height };
 }
 
+/** Original laden und jede bestellte Fassung bauen: mitwachsende Folie, 9:16 für Reels (Instagram, Facebook) */
 async function frame(video) {
   const src = `in-${video.slot}`;
   const res = await fetch(video.src);
   if (!res.ok) throw new Error(`Original ${res.status}`);
   writeFileSync(src, Buffer.from(await res.arrayBuffer()));
-  const { width, height } = shownSize(src);
-  const f = await call('rahmen_bild', { slot: video.slot, width, height });
+  const size = shownSize(src);
+  if (video.plain) await encode(video, src, size, false);
+  if (video.reel) await encode(video, src, size, true);
+}
+
+async function encode(video, src, { width, height }, reel) {
+  const f = await call('rahmen_bild', { slot: video.slot, width, height, reel });
   writeFileSync('rahmen.png', Buffer.from(f.png, 'base64'));
-  const out = `out-${video.slot}.mp4`;
+  const out = `out-${video.slot}${reel ? '-reel' : ''}.mp4`;
   // Video auf das Fenster zuschneiden, auf die Folie setzen, Rahmen darüber (Ecken des Fensters weich)
   const graph =
     `[0:v]scale=${f.w}:${f.h}:force_original_aspect_ratio=increase,crop=${f.w}:${f.h},setsar=1,` +
@@ -80,7 +86,7 @@ async function frame(video) {
   const bytes = readFileSync(out);
   const put = await fetch(f.dst, { method: 'PUT', headers: { 'Content-Type': 'video/mp4' }, body: bytes });
   if (!put.ok) throw new Error(`Hochladen ${put.status}`);
-  console.log(`Video ${video.slot + 1}: ${width}×${height} → ${f.W}×${f.H}, ${(bytes.length / 1e6).toFixed(1)} MB`);
+  console.log(`Video ${video.slot + 1}${reel ? ' (Reel)' : ''}: ${width}×${height} → ${f.W}×${f.H}, ${(bytes.length / 1e6).toFixed(1)} MB`);
 }
 
 let failed = false;
