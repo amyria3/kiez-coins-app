@@ -78,11 +78,12 @@ export const tokenOnly = (p: LivePlatform) => p === 'instagram' || p === 'facebo
 
 /**
  * LinkedIn verbindet per Anmeldung bei LinkedIn, Telegram per „Starten“ im Chat mit dem Bot, beide ohne Felder.
- * Instagram und Facebook per Anmeldung bei Meta, wenn die Funktion `weiterposten_meta_anmeldung` an ist (Maria
- * Arkadieff, 2026-12-21); sonst mit dem Token aus der Anleitung.
+ * Facebook per Anmeldung bei Meta, wenn die Funktion `weiterposten_meta_anmeldung` an ist (Maria Arkadieff,
+ * 2026-12-21); sonst mit dem Token aus der Anleitung. Instagram immer mit Token, bis `meta-anmeldung` auf „Unified
+ * login“ umgebaut ist (2026-12-22): Den alten Instagram-Login bietet Meta neuen Apps nicht mehr an.
  */
 export const viaLogin = (p: LivePlatform, metaLogin = false) =>
-  p === 'linkedin' || p === 'telegram' || (metaLogin && (p === 'instagram' || p === 'facebook'));
+  p === 'linkedin' || p === 'telegram' || (metaLogin && p === 'facebook');
 
 /** Plattformen, deren Anmeldung über eine fremde Seite läuft und mit ?<plattform>=ok zurückkehrt */
 export type LoginPlatform = 'linkedin' | 'instagram' | 'facebook';
@@ -132,7 +133,7 @@ async function reasonOf(error: unknown, data: { error?: string } | null): Promis
  */
 export async function connectCrosspost(
   platform: LivePlatform,
-  fields: { handle?: string; password?: string; instance?: string; token?: string },
+  fields: { handle?: string; password?: string; instance?: string; token?: string; account_id?: string },
 ): Promise<string> {
   const { data, error } = await supabase.functions.invoke<{ handle?: string; error?: string }>('weiterposten', {
     body: { action: 'connect', platform, ...fields },
@@ -146,7 +147,7 @@ export async function connectCrosspost(
         : platform === 'mastodon'
           ? 'Anmeldung bei Mastodon hat nicht geklappt. Prüfe Instanz und Zugangs-Token.'
           : platform === 'instagram'
-            ? 'Anmeldung bei Instagram hat nicht geklappt. Prüfe den Zugangs-Token.'
+            ? 'Anmeldung bei Instagram hat nicht geklappt. Prüfe den Zugangs-Token und, beim Token aus „Unified login“, die Instagram-Konto-ID.'
             : 'Anmeldung bei Facebook hat nicht geklappt. Prüfe den Seiten-Zugangs-Token.',
     );
   }
@@ -217,14 +218,39 @@ export async function startLoginWindow(platform: LoginPlatform): Promise<void> {
  * (t.me/<bot>?start=<code>, 10 Minuten gültig). „Starten“ in Telegram verbindet; die App merkt das beim Nachladen der
  * Konten (CrosspostSwitches fragt nach, bis die Verbindung da ist).
  */
-export async function startTelegram(): Promise<void> {
+/**
+ * Wo Telegram aufgeht (Maria Arkadieff, 2026-12-22): in der Telegram-App am Computer oder Handy oder in Telegram im
+ * Browser. Die Seite t.me mit „START BOT“ blieb am Computer ohne App stumm, darum öffnet KiezCoins beides direkt.
+ */
+export type TelegramWay = 'app' | 'web';
+
+/** Adressen zum Bot mit Start-Code: tg:// für die App, web.telegram.org für den Browser */
+export function telegramUrls(url: string): Record<TelegramWay, string> | null {
+  const m = /t\.me\/([A-Za-z0-9_]+)\?start=([A-Za-z0-9_-]+)/.exec(url);
+  if (!m) return null;
+  const app = `tg://resolve?domain=${m[1]}&start=${m[2]}`;
+  return { app, web: `https://web.telegram.org/k/#?tgaddr=${encodeURIComponent(app)}` };
+}
+
+/** Kein Programm für tg:// auf dem Gerät */
+const NO_TELEGRAM_APP = 'Die Telegram-App ist auf diesem Gerät nicht installiert. Öffne Telegram im Browser.';
+
+export async function startTelegram(way: TelegramWay = 'app'): Promise<void> {
   const { data, error } = await supabase.functions.invoke<{ url?: string; error?: string }>('weiterposten', {
     body: { action: 'telegram_start' },
   });
   if (!error && data?.url) {
-    // Web: neuer Tab, damit KiezCoins offen bleibt; auf dem Handy öffnet der Link die Telegram-App
-    if (Platform.OS === 'web') window.open(data.url, '_blank', 'noopener');
-    else await Linking.openURL(data.url);
+    const target = telegramUrls(data.url)?.[way] ?? data.url;
+    if (Platform.OS === 'web') {
+      // Browser: neuer Tab, damit KiezCoins offen bleibt. tg:// öffnet kein Fenster, nur die App, falls es sie gibt.
+      if (way === 'web') window.open(target, '_blank', 'noopener');
+      else window.location.assign(target);
+      return;
+    }
+    // Handy: Ohne App lehnt das System tg:// ab, dann sagen wir es gleich
+    await Linking.openURL(target).catch(() => {
+      throw new Error(NO_TELEGRAM_APP);
+    });
     return;
   }
   const reason = await reasonOf(error, data);
@@ -336,6 +362,24 @@ export const platformLabel = (p: CrosspostPlatform) => CROSSPOST_PLATFORMS.find(
  * Plattformen für die Rückfrage beim Löschen (dort weitergepostet) oder Wiederherstellen (beim Löschen mitgelöscht).
  * Leer, wenn es keine gibt: Dann reicht die normale Rückfrage.
  */
+/**
+ * Hier löscht KiezCoins nicht selbst (2026-12-22): Die Instagram-API erlaubt das Löschen von Beiträgen nicht
+ * („(#10) Insufficient permissions“). Die Person löscht dort selbst, der Löschdialog verlinkt den Beitrag.
+ */
+export const DELETE_BY_HAND: LivePlatform[] = ['instagram'];
+
+/** Adresse des Weiterposts zum Selbst-Löschen, ohne die angehängte Kennung (#id); leer, wenn es keinen gibt */
+export async function crosspostLink(challengeId: string, platform: LivePlatform): Promise<string | undefined> {
+  const { data } = await supabase
+    .from('crosspost_posts')
+    .select('url')
+    .eq('challenge_id', challengeId)
+    .eq('platform', platform)
+    .eq('status', 'ok')
+    .maybeSingle();
+  return (data?.url as string | null | undefined)?.split('#')[0] || undefined;
+}
+
 export async function crosspostTargets(challengeId: string, kind: 'delete' | 'restore'): Promise<LivePlatform[]> {
   let query = supabase.from('crosspost_posts').select('platform').eq('challenge_id', challengeId);
   query = kind === 'delete' ? query.eq('status', 'ok') : query.eq('error', 'deleted');

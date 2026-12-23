@@ -6,7 +6,7 @@ import { Platform, type TextStyle, type ViewStyle } from 'react-native';
 
 import { WIDE_FROM } from './gap';
 import { appLook, lookVersion, onLookChange } from './look';
-import { copy, refillInPlace } from './refill';
+import { copy, refillEntries, refillInPlace } from './refill';
 
 // Wechsel des Looks ohne Neustart (Daria, 2026-11-30): Alles, was vom Look abhängt, steht in einem Objekt aus `live`.
 // Beim Wechsel füllt `live` es an Ort und Stelle neu, in der Reihenfolge dieser Datei, so dass z. B. `text` schon die
@@ -18,6 +18,13 @@ onLookChange(() => refills.forEach((refill) => refill()));
 function live<T extends object>(make: () => T): T {
   const value = copy(make());
   refills.push(() => refillInPlace(value as Record<string, unknown>, copy(make()) as Record<string, unknown>));
+  return value;
+}
+
+/** Wie `live`, für Sammlungen von Stilen, die Komponenten direkt in `style` setzen: jeder Eintrag neu (refill.ts) */
+function liveStyles<T extends object>(make: () => T): T {
+  const value = copy(make());
+  refills.push(() => refillEntries(value as Record<string, unknown>, copy(make()) as Record<string, unknown>));
   return value;
 }
 
@@ -669,6 +676,10 @@ const mono = {
   katerGelb: '#FFF4C2',
   /** Ausgeschaltete Schalter */
   aus: '#D4D4D4',
+  /** Blasen im Tageskreis, dieselben Töne wie in Klartext (`klartext.bubbleEvent` usw.) */
+  blaseTermin: '#C0DE71',
+  blaseAufgabe: '#F0D266',
+  blaseGespeichert: '#F9A782',
 } as const;
 
 const monoOverrides = {
@@ -745,6 +756,9 @@ const monoOverrides = {
     fixed: mono.oliveHell,
     saved: mono.puderHell,
     showcase: mono.gelbgruenHell,
+    // Blasen im Tageskreis wie im Kiez-Look (Maria, 2026-12-22: „Ja das wäre schön“): dieselben drei Töne, Termin,
+    // Aufgabe, gespeicherter Termin. Die hellen Kartentöne gingen auf dem grauen Tageskreis unter.
+    bubble: { event: mono.blaseTermin, task: mono.blaseAufgabe, saved: mono.blaseGespeichert },
     ink: mono.ink,
     pill: mono.inkSoft,
     // Schwarzer Ring um den Kater (Daria, 2026-11-27: „Katzenrand schwarz“)
@@ -1552,7 +1566,7 @@ export const pair = live(() => ({
 const read = (fontSize: number, lineHeight: number, desk: number): { fontSize: number; lineHeight: number } =>
   DESKTOP_TYPE ? { fontSize: fontSize + 1, lineHeight: desk } : { fontSize, lineHeight };
 
-export const text = live(() => ({
+export const text = liveStyles(() => ({
   /**
    * Große Überschrift, z. B. „Chats“, „Was Du so machst“. Im Kiez-Look in der Unbounded wie die Begrüßung im Feed
    * (Daria, 2026-11-10).
@@ -1612,6 +1626,10 @@ export const text = live(() => ({
   titleLarge: { fontFamily: font.regular, fontSize: typeScale.section, lineHeight: 26 },
   /** Titel auf Erinnerungskarten */
   listTitle: { fontFamily: font.medium, fontSize: typeScale.section, lineHeight: 24, letterSpacing: -0.2 },
+  /** Kurzer Titel auf der großen Routine-Karte, Rang Titel (Maria, 2026-12-22: Titel trägt die Karte wie ein Zettel) */
+  cardTitleLarge: { fontFamily: font.medium, fontSize: typeScale.title, lineHeight: 38, letterSpacing: -0.6 },
+  /** Mittellanger Titel auf der großen Routine-Karte, Rang Überschrift */
+  cardTitleMedium: { fontFamily: font.medium, fontSize: typeScale.heading, lineHeight: 31, letterSpacing: -0.4 },
   /** Kleine Überschrift in der Unbounded, z. B. Abschnitte im Inhalt, Kater-Nachricht */
   displaySm: { fontFamily: font.onPhoto, fontSize: typeScale.section, lineHeight: 26 },
   /** Sehr große Überschrift, z. B. Willkommen */
@@ -1693,7 +1711,7 @@ type PhotoTag = {
   durationLabel: TextStyle;
   durationInk: string;
 };
-export const photoTag: PhotoTag = live((): PhotoTag => appLook.isKlartext
+export const photoTag: PhotoTag = liveStyles((): PhotoTag => appLook.isKlartext
   ? {
       box: { borderRadius: 0, paddingTop: space[4], paddingBottom: space[4], paddingHorizontal: space[8], backgroundColor: color.bg.surface },
       label: { fontFamily: font.meta, fontSize: typeScale.caption, lineHeight: 16, color: color.text.primary },

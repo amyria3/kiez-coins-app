@@ -4,22 +4,37 @@ import { Animated, Easing, Platform, Pressable, StyleSheet, View } from 'react-n
 import Svg, { Circle, Defs, Line, Path, Pattern, Rect } from 'react-native-svg';
 
 import { eventDate, eventTime, type CalendarEvent } from '../../data/calendar';
+import { useKaterChat } from '../../data/katerKi';
 import { weekdayShort } from '../../data/katerRoutine';
-import { addDays, capitalize, dayState, isoWeekday, loadRoutineDays, localDate, weekStart, type Reminder, type RoutineDays } from '../../data/reminders';
-import { CALENDAR_TOP, getCalendarLevel, setCalendarLevel, setCalendarMonth, setComposeDay, setFocusCard, setRoutineDay, useCalendarLevel, useCalendarMonth, useExpandedCard, useKaterLine, useRoutineDay, type CalendarLevel } from '../../data/routineView';
+import { addDays, capitalize, dayState, isOverdue, isoWeekday, loadRoutineDays, localDate, weekStart, type Reminder, type RoutineDays } from '../../data/reminders';
+import { CALENDAR_TOP, calendarLevelBy, getCalendarLevel, setCalendarLevel, setCalendarMonth, setComposeDay, setFocusCard, setRoutineDay, useCalendarLevel, useCalendarMonth, useExpandedCard, useKaterLine, useRoutineDay, type CalendarLevel } from '../../data/routineView';
 import { localeTag, t } from '../../data/texts';
 import { color, space } from '../../theme/tokens';
 import { useDesktop, usePageGutter } from '../../theme/layout';
 import { appLook } from '../../theme/look';
 import { Text } from '../T';
 import { KaterCheckIn } from './checkIn';
+import { Icon } from '../icons/Icon';
 import { HandButton } from './cards';
 import { ComposeSlide } from './composeAside';
 import { LEGEND_DAY } from './constants';
-import { Saved, useToday } from './shared';
+import { Saved, useReduceMotion, useToday } from './shared';
 import { Drifting } from './stack';
 import { styles } from './styles';
 import { dragPan } from '../../lib/dragPan';
+
+/**
+ * „Neu anfangen“ nur, wenn der Monat schlecht lief (Maria, 2026-12-22: „Nur zeigen, wenn weniger als 80% Erfolgsrate“).
+ * Erfolgsrate: geschaffte Tage voll, teilweise geschaffte halb, geteilt durch alle Tage mit Aufgaben im Monat.
+ */
+const RESTART_BELOW = 0.8;
+function successRate({ done, partial, missed }: { done: number; partial: number; missed: number }) {
+  const all = done + partial + missed;
+  return all ? (done + partial / 2) / all : 1;
+}
+
+/** Bilanz unter dem Monat: zu, bis man sie aufklappt; bleibt offen, solange die App läuft (Maria, 2026-12-22) */
+let summaryOpen = false;
 
 export function RoutineCalendar({
   list,
@@ -80,6 +95,11 @@ export function RoutineCalendar({
     else setPicked(day === localDate() ? null : day);
   };
   const [days, setDays] = useState<RoutineDays | null>(null);
+  const [summary, setSummaryState] = useState(summaryOpen);
+  const setSummary = (next: boolean) => {
+    summaryOpen = next;
+    setSummaryState(next);
+  };
   // Blättern (Daria, 2026-11-14): nach links wischen zeigt den nächsten Monat bzw. die nächste Woche, nach rechts den
   // vorigen. Wechsel zwischen Woche und Monat springt zurück zu heute.
   const [shift, setShift] = useState(0);
@@ -174,29 +194,87 @@ export function RoutineCalendar({
   // Die Woche, die schon zu sehen war, bleibt stehen; die anderen Zeilen fallen heraus bzw. klappen ein
   const rowKey = (r: (Date | null)[]) => localDate(weekStart(r.find(Boolean) as Date));
 
+  // Papierkorb-Zeile: ohne Kopf wie bisher unter dem Tag, mit Kopf Teil der Bilanz
+  const ended =
+    (head ? summary : dayBar || monthMode) && (givenUpCount || cancelledCount || calledOffCount) ? (
+      // Ein Tipp öffnet den Papierkorb (erst „Eimer“, Daria 2026-11-30: „Papierkorb“) mit den beendeten Karten (Daria, 2026-11-30: „Wo sind die aufgegebenen Karten, wie
+      // wäre es mit nem kleinen Button mit nem Eimer“): Die Zahlen sind der Knopf, der Papierkorb davor zeigt, wohin er führt.
+      <Pressable
+        onPress={() => router.push('/routine/papierkorb')}
+        accessibilityRole="button"
+        accessibilityHint={t('Öffnet den Papierkorb, dort holst Du Karten zurück')}
+        hitSlop={8}
+        style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [styles.calEndedRow, hovered && styles.calEndedHover, pressed && styles.pressed]}
+      >
+        <BinGlyph ink={color.text.primary} />
+        <Text style={styles.calEnded}>
+          {[
+            givenUpCount || cancelledCount ? t('{givenUp} aufgegeben · {cancelled} abgebrochen', { givenUp: givenUpCount, cancelled: cancelledCount }) : '',
+            calledOffCount ? t('{n} abgesagt', { n: calledOffCount }) : '',
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+        </Text>
+      </Pressable>
+    ) : null;
+
   return (
     <View style={styles.cal}>
-      {head && fixed ? (
+      {head ? (
       <View style={styles.calHead} accessibilityRole="header">
-        <Text noTranslate style={styles.groupTitle}>
-          {month}
-        </Text>
-        {appLook.isKlartext ? null : <DayCount {...counts} />}
+        {fixed ? (
+          <Text noTranslate style={styles.groupTitle}>
+            {month}
+          </Text>
+        ) : (
+          <Pressable
+            onPress={() => settled() && setOpen(!open)}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: open }}
+            accessibilityLabel={t(open ? 'Kalender einklappen' : 'Ganzen Monat zeigen')}
+            hitSlop={8}
+            style={styles.calHeadMonth}
+          >
+            {/* Pfeil wie bei „Auffächern“ statt Dreieck aus der Schrift (Maria, 2026-12-22: „brauchen dafür ein adäquates Icon“) */}
+            <Text noTranslate style={styles.groupTitle}>
+              {month}
+            </Text>
+            <Chevron open={open} size={20} ink={color.text.primary} />
+          </Pressable>
+        )}
+        {/* Bilanz zum Aufklappen (Maria, 2026-12-22: „Das hier möchte ich aufklappen wenn ich das will, sonst ist das
+            Surface überlastet“): Zählung, Papierkorb und „Neu anfangen“ stehen erst nach einem Tipp unter dem Monat.
+            Zu sieht man nur das Wort, im Ton und in der Größe der Zählung, die vorher hier stand. */}
+        <Pressable
+          onPress={() => setSummary(!summary)}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: summary }}
+          accessibilityLabel={t(summary ? 'Bilanz einklappen' : 'Bilanz zeigen')}
+          hitSlop={8}
+          style={({ pressed }: { pressed: boolean }) => [styles.calSummaryToggle, pressed && styles.pressed]}
+        >
+          <Text style={styles.calSummaryLabel}>{t('Bilanz')}</Text>
+          {/* Offen ein X zum Schließen statt des Pfeils nach oben (Maria, 2026-12-22, Pin auf dem Pfeil: „X“) */}
+          {summary ? <Icon name="close" size={18} color={color.text.primary} /> : <Chevron open={false} size={18} ink={color.text.primary} />}
+        </Pressable>
       </View>
-      ) : head ? (
-      <Pressable
-        onPress={() => settled() && setOpen(!open)}
-        accessibilityRole="button"
-        accessibilityState={{ expanded: open }}
-        accessibilityLabel={t(open ? 'Kalender einklappen' : 'Ganzen Monat zeigen')}
-        style={styles.calHead}
-        hitSlop={8}
-      >
-        <Text noTranslate style={styles.groupTitle}>
-          {`${month} ${open ? '▴' : '▾'}`}
-        </Text>
-        {appLook.isKlartext ? null : <DayCount {...counts} />}
-      </Pressable>
+      ) : null}
+      {/* Bilanz aufgeklappt dort, wo man getippt hat (Maria, 2026-12-22: „Bilanz bitte nach dem aufklappen dort platzieren
+          wo man geklickt hat“): rechtsbündig direkt unter „Bilanz“, über dem Monat. Zählung, Papierkorb und „Neu anfangen“
+          gehen als ein Block auf und zu. */}
+      {head && summary ? (
+        <View style={styles.calSummary}>
+          <DayCount {...counts} small style={styles.calSummaryLegend} />
+          {ended}
+          {/* Neu anfangen: ein schräger Knopf wie „Nach Typ sortieren“, der schwebt (Daria, 2026-11-30: „einer dieser
+              runden schrägen, die rumschweben, auf Mobil weiter außerhalb des Bildschirms“): am Handy ragt sein rundes
+              Ende über den rechten Rand. */}
+          {monthMode && successRate(counts) < RESTART_BELOW ? (
+            <Drifting angles={['4deg', '4deg']} reach={wide ? 1 : 2} phase={2} style={[styles.restart, { marginRight: wide ? -space[8] : -(gutter + space[12]) }]}>
+            <HandButton label={t('Neu anfangen')} onPress={() => router.push('/routine/neustart')} tone={color.text.primary} glyph={(ink) => <RestartGlyph ink={ink} />} />
+          </Drifting>
+          ) : null}
+        </View>
       ) : null}
       <Animated.View
         style={[styles.calGrid, slideStyle]}
@@ -244,7 +322,7 @@ export function RoutineCalendar({
                   <CalDay
                     key={localDate(d)}
                     date={d}
-                    kinds={appLook.isKlartext ? kindsOf(localDate(d), today, list, events, saved) : undefined}
+                    kinds={color.routine.bubble ? kindsOf(localDate(d), today, list, events, saved) : undefined}
                     col={j}
                     today={today}
                     days={days}
@@ -259,40 +337,7 @@ export function RoutineCalendar({
           );
         })}
       </Animated.View>
-      {/* Klartext: Zählung als Legende unter dem Monat, wo man die Kreise liest. Im Kopf neben dem Monat reicht der
-          Platz am Handy für Kreise und Wörter nicht. */}
-      {appLook.isKlartext && head ? <DayCount {...counts} /> : null}
-      {/* Ohne Textzeile auch in der Woche ohne Zählung, aus demselben Grund */}
-      {(dayBar || monthMode) && (givenUpCount || cancelledCount || calledOffCount) ? (
-        // Ein Tipp öffnet den Papierkorb (erst „Eimer“, Daria 2026-11-30: „Papierkorb“) mit den beendeten Karten (Daria, 2026-11-30: „Wo sind die aufgegebenen Karten, wie
-        // wäre es mit nem kleinen Button mit nem Eimer“): Die Zahlen sind der Knopf, der Papierkorb davor zeigt, wohin er führt.
-        <Pressable
-          onPress={() => router.push('/routine/papierkorb')}
-          accessibilityRole="button"
-          accessibilityHint={t('Öffnet den Papierkorb, dort holst Du Karten zurück')}
-          hitSlop={8}
-          style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [styles.calEndedRow, hovered && styles.calEndedHover, pressed && styles.pressed]}
-        >
-          <BinGlyph ink={color.text.secondary} />
-          <Text style={styles.calEnded}>
-            {[
-              givenUpCount || cancelledCount ? t('{givenUp} aufgegeben · {cancelled} abgebrochen', { givenUp: givenUpCount, cancelled: cancelledCount }) : '',
-              calledOffCount ? t('{n} abgesagt', { n: calledOffCount }) : '',
-            ]
-              .filter(Boolean)
-              .join(' · ')}
-          </Text>
-        </Pressable>
-      ) : null}
-      {/* Neu anfangen unter dem Monat, wo man sieht, wie es lief. Ein schräger Knopf wie „Nach Typ sortieren“, der
-          schwebt (Daria, 2026-11-30: „einer dieser runden schrägen, die rumschweben, auf Mobil weiter außerhalb des
-          Bildschirms“): am Handy ragt sein rundes Ende über den rechten Rand, er kippt zur anderen Seite und schwirrt
-          versetzt, damit er neben dem Sortierknopf eigenständig wirkt. */}
-      {monthMode && head ? (
-        <Drifting angles={['4deg', '4deg']} reach={wide ? 1 : 2} phase={2} style={[styles.restart, { marginRight: wide ? -space[8] : -(gutter + space[12]) }]}>
-          <HandButton label={t('Neu anfangen')} onPress={() => router.push('/routine/neustart')} tone={color.text.primary} glyph={(ink) => <RestartGlyph ink={ink} />} />
-        </Drifting>
-      ) : null}
+      {head ? null : ended}
       {dayBar ? <DayBar day={shownDay} today={today} days={days} list={list} events={events} saved={saved} /> : null}
     </View>
   );
@@ -343,6 +388,35 @@ export function kindsOf(day: string, today: string, list: Reminder[], events: Ca
  */
 const NUM_FREE = { two: 12.5, one: 7.5, high: 9.5 };
 
+/** Schwirren der Blasen: so weit (pt) um ihre Lage, eine Runde in `SWIRL_MS` */
+const SWIRL_REACH = 2;
+const SWIRL_MS = 7000;
+const SWIRL_STEPS = [0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1];
+/** Ein Takt für alle Blasen der Seite, damit nicht jede ihre eigene Animation braucht */
+const swirlValue = new Animated.Value(0);
+let swirlUsers = 0;
+let swirlLoop: Animated.CompositeAnimation | null = null;
+/** Gemeinsamer Takt; `null` bei „Bewegung reduzieren“, dann stehen die Blasen still */
+function useSwirl(): Animated.Value | null {
+  const reduce = useReduceMotion();
+  useEffect(() => {
+    if (reduce) return;
+    swirlUsers += 1;
+    if (!swirlLoop) {
+      swirlLoop = Animated.loop(Animated.timing(swirlValue, { toValue: 1, duration: SWIRL_MS, easing: Easing.linear, useNativeDriver: Platform.OS !== 'web' }));
+      swirlLoop.start();
+    }
+    return () => {
+      swirlUsers -= 1;
+      if (!swirlUsers && swirlLoop) {
+        swirlLoop.stop();
+        swirlLoop = null;
+      }
+    };
+  }, [reduce]);
+  return reduce ? null : swirlValue;
+}
+
 /** Lage der Blasen in Grad je Anzahl, 0° rechts, -90° oben: eine oben, zwei oben und unten, sonst paarweise */
 const SLOTS = [[-90], [-90, 90], [-120, -60, 90], [-120, -60, 60, 120]];
 
@@ -357,6 +431,7 @@ const outside = (x: number, y: number, a: number, b: number) => Math.hypot(Math.
  */
 export function Bubbles({ day, kinds, size }: { day: string; kinds: BubbleKind[]; size: number }) {
   const tone = color.routine.bubble;
+  const swirl = useSwirl();
   if (!tone) return null;
   const flip = jitterOf(day, 2) ? 1 : -1;
   const halfWide = Number(day.slice(8)) >= 10 ? NUM_FREE.two : NUM_FREE.one;
@@ -371,7 +446,17 @@ export function Bubbles({ day, kinds, size }: { day: string; kinds: BubbleKind[]
         while (outside(Math.cos(angle) * r, Math.sin(angle) * r, halfWide, NUM_FREE.high) < d / 2) r += 0.5;
         const cx = size / 2 + Math.cos(angle) * r;
         const cy = size / 2 + Math.sin(angle) * r;
-        return <View key={i} pointerEvents="none" style={[styles.calBubble, { width: d, height: d, left: cx - d / 2, top: cy - d / 2, backgroundColor: tone[k] }]} />;
+        // Leicht schwirren (Maria, 2026-12-22: „bewegliche kleine Blasen … hätte ich gern wieder“): ein kleiner Kreis um
+        // die feste Lage, je Blase versetzt, alle an einem gemeinsamen Takt
+        const p = jitterOf(`${day}p${i}`, 100) / 100;
+        const way = (f: (a: number) => number) => SWIRL_STEPS.map((u) => f(2 * Math.PI * (u + p)) * SWIRL_REACH);
+        const transform = swirl
+          ? [
+              { translateX: swirl.interpolate({ inputRange: SWIRL_STEPS, outputRange: way(Math.cos) }) },
+              { translateY: swirl.interpolate({ inputRange: SWIRL_STEPS, outputRange: way(Math.sin) }) },
+            ]
+          : undefined;
+        return <Animated.View key={i} pointerEvents="none" style={[styles.calBubble, { width: d, height: d, left: cx - d / 2, top: cy - d / 2, backgroundColor: tone[k], transform }]} />;
       })}
     </>
   );
@@ -510,7 +595,7 @@ function CalDay({
           // Klartext: Der gewählte Tag ist ein Kreis in Senf, kein Rechteck unter der Zahl (Daria, 2026-11-30: „Was macht
           // das Rechteck hier?“). Geschafft bleibt die Tinte, dann zeigt ein Ring in Senf die Wahl.
           appLook.isKlartext && picked && (done ? styles.calDayPickedDone : styles.calDayPickedOn),
-          appLook.isKlartext && styles.calDayClip,
+          (appLook.isKlartext || !!kinds?.length) && styles.calDayClip,
           fallStyle,
         ]}
       >
@@ -569,28 +654,38 @@ export function DayArc({ size, share, line = ARC_LINE }: { size: number; share: 
  * jeder Zahl der Kreis, so wie er im Monat steht. Gefüllt heißt alles geschafft, der Bogen teilweise, schraffiert
  * ausgefallen (Daria, 2026-11-30).
  */
-export function DayCount({ done, partial = 0, missed, style }: { done: number; partial?: number; missed: number; style?: object }) {
-  if (!appLook.isKlartext) return <CountLine parts={[`${done} ${t('geschafft')}`, `${partial} ${t('teilweise')}`, `${missed} ${t('ausgefallen')}`]} />;
+export function DayCount({ done, partial = 0, missed, style, small = false }: { done: number; partial?: number; missed: number; style?: object; small?: boolean }) {
+  // `small`: aufgeklappte Bilanz, kleiner als der Kopf, in Tinte und leichtem Schnitt (2026-12-22)
+  if (!appLook.isKlartext) return <CountLine parts={[`${done} ${t('geschafft')}`, `${partial} ${t('teilweise')}`, `${missed} ${t('ausgefallen')}`]} textStyle={small ? styles.calSummaryText : undefined} />;
   return (
     <WrapOrStack style={[styles.legend, style]} line={LEGEND_ROW}>
       <View style={styles.legendItem}>
         <View style={[styles.legendDay, styles.calDayDone]} />
-        <Text style={styles.legendText}>{`${done} ${t('geschafft')}`}</Text>
+        <Text style={small ? styles.calSummaryText : styles.legendText}>{`${done} ${t('geschafft')}`}</Text>
       </View>
       <View style={styles.legendItem}>
         <View style={styles.legendDay}>
           <DayArc size={LEGEND_DAY} share={0.5} line={2} />
         </View>
-        <Text style={styles.legendText}>{`${partial} ${t('teilweise')}`}</Text>
+        <Text style={small ? styles.calSummaryText : styles.legendText}>{`${partial} ${t('teilweise')}`}</Text>
       </View>
       <View style={styles.legendItem}>
         <View style={[styles.legendDay, styles.calDayMissed, styles.calDayClip]}>
           {/* Im kleinen Kreis enger, damit es als Schraffur lesbar bleibt (drei Linien statt einer) */}
           <Hatch id="legend" size={LEGEND_DAY} step={3} line={1} />
         </View>
-        <Text style={styles.legendText}>{`${missed} ${t('ausgefallen')}`}</Text>
+        <Text style={small ? styles.calSummaryText : styles.legendText}>{`${missed} ${t('ausgefallen')}`}</Text>
       </View>
     </WrapOrStack>
+  );
+}
+
+/** Pfeil zum Auf- und Zuklappen, derselbe wie bei „Auffächern“ im Stapel: zu nach unten, offen nach oben */
+function Chevron({ open, size, ink }: { open: boolean; size: number; ink: string }) {
+  return (
+    <View style={open ? styles.chevronUp : styles.chevronDown}>
+      <Icon name="chevron-right" size={size} color={ink} />
+    </View>
   );
 }
 
@@ -598,11 +693,11 @@ export function DayCount({ done, partial = 0, missed, style }: { done: number; p
  * Zählung neben dem Monat ohne Kreise (Daria, 2026-11-30: „Aufbau“, „teil-weise“ brach mitten im Wort um): jede Angabe
  * bleibt ganz. Passen alle drei in eine Zeile, stehen sie dort mit Punkt dazwischen, sonst gleichmäßig untereinander.
  */
-function CountLine({ parts }: { parts: string[] }) {
+function CountLine({ parts, textStyle }: { parts: string[]; textStyle?: object }) {
   return (
     <WrapOrStack style={styles.countLine} line={COUNT_LINE} render={(stacked) =>
       parts.map((p, i) => (
-        <Text key={i} noTranslate style={styles.groupCount} numberOfLines={1}>
+        <Text key={i} noTranslate style={textStyle ?? styles.groupCount} numberOfLines={1}>
           {!stacked && i > 0 ? `· ${p}` : p}
         </Text>
       ))
@@ -741,7 +836,9 @@ export function RoutineCalendarStages({ list, events, saved }: { list: Reminder[
   const katerLine = useKaterLine();
   // Ist eine Karte ausgeklappt, spricht der Kater dort (Daria, 2026-11-28)
   const cardOpen = !!useExpandedCard();
-  const wake = useQuietAfter(level === 1 && !cardOpen);
+  // Schreibt die Person dem Kater oder wartet auf seine Antwort, bleibt er stehen (Maria Arkadieff, 2026-12-22)
+  const chat = useKaterChat();
+  const wake = useQuietAfter(level === 1 && !cardOpen && !chat.focused && !chat.waiting);
   return (
     <View>
       <GrowBox>
@@ -803,8 +900,11 @@ export function RoutineCalendarDesktop({ list, events, saved }: { list: Reminder
       calendar={
         <>
           <RoutineCalendar list={list} events={events} saved={saved} variant="month" dayBar={false} head />
-          {/* In der schmalen rechten Spalte untereinander: nebeneinander wurden Namen und Termine abgeschnitten */}
-          <ShortList list={list} events={events} saved={saved} stacked />
+          {/* In der schmalen rechten Spalte untereinander: nebeneinander wurden Namen und Termine abgeschnitten. Mehr Luft
+              zum Monat (Maria, 2026-12-22, Pin zwischen Monat und „Heute“: „auch hier etwas Space“): 16 dazu, also 32. */}
+          <View style={styles.shortAfterMonth}>
+            <ShortList list={list} events={events} saved={saved} stacked />
+          </View>
         </>
       }
     />
@@ -880,7 +980,9 @@ export function ShortList({ list, events, saved, stacked = false }: { list: Remi
                       key={item.key}
                       noTranslate
                       style={[styles.shortText, on && styles.shortTextOn]}
-                      numberOfLines={1}
+                      // Rechte Spalte: ganze Titel, umgebrochen statt „…“ (Maria, 2026-12-21: „Bitte keine
+                      // overflow-hidden“). In den Kacheln nebeneinander am Handy bleibt es bei einer Zeile.
+                      numberOfLines={stacked ? undefined : 1}
                       // Tippen auf einen Termin springt zu seiner Karte und holt sie nach vorn (Daria, 2026-11-28)
                       onPress={() => {
                         setRoutineDay(day === today ? null : day);
@@ -939,13 +1041,19 @@ const dayMonth = (day: string) => {
  */
 export function shortItems(day: string, today: string, list: Reminder[], events: CalendarEvent[], saved: Saved[]) {
   const dayOf = (date?: string) => (!date || date < today ? today : date);
+  // Überfällige (Maria, 2026-12-22) stehen heute zuerst, ohne die Uhrzeit ihres alten Tages
+  const overdue = list.filter((r) => day === today && !r.doneToday && isOverdue(r, new Date(`${today}T12:00:00`)));
   const items: { key: string; time: string; text: string }[] = [
-    ...list.filter((r) => dayOf(r.onDate) === day).map((r) => ({ key: `r:${r.id}`, time: r.atTime ?? r.untilTime ?? '', text: capitalize(r.want) })),
+    ...list.filter((r) => dayOf(r.onDate) === day && !overdue.includes(r)).map((r) => ({ key: `r:${r.id}`, time: r.atTime ?? r.untilTime ?? '', text: capitalize(r.want) })),
     ...events.filter((e) => eventDate(e) === day).map((e) => ({ key: `e:${e.id}`, time: e.allDay ? '' : eventTime(e.start), text: e.title })),
     ...saved.filter((e) => dayOf(localDate(new Date(e.startsAt))) === day).map((e) => ({ key: `s:${e.id}`, time: eventTime(e.startsAt), text: e.title })),
   ];
   const timed = items.filter((i) => i.time).sort((a, b) => a.time.localeCompare(b.time));
-  return [...timed.map((i) => ({ ...i, text: `${i.time} ${i.text}` })), ...items.filter((i) => !i.time)];
+  return [
+    ...overdue.map((r) => ({ key: `r:${r.id}`, time: '', text: `${t('Überfällig')}: ${capitalize(r.want)}` })),
+    ...timed.map((i) => ({ ...i, text: `${i.time} ${i.text}` })),
+    ...items.filter((i) => !i.time),
+  ];
 }
 
 /**
@@ -953,7 +1061,7 @@ export function shortItems(day: string, today: string, list: Reminder[], events:
  * Tippen geht eine Stufe weiter, vom Monat zurück auf zu.
  */
 function CalendarHandle({ level }: { level: CalendarLevel }) {
-  const start = useRef<{ level: number; moved: boolean }>({ level, moved: false });
+  const start = useRef<{ level: CalendarLevel; moved: boolean }>({ level, moved: false });
   const levelRef = useRef(level);
   levelRef.current = level;
   // Angefasst: Linie und Pille etwas dicker (Daria, 2026-11-28)
@@ -970,7 +1078,7 @@ function CalendarHandle({ level }: { level: CalendarLevel }) {
         },
         onPanResponderMove: (_e, g) => {
           if (Math.abs(g.dy) > 6) start.current.moved = true;
-          setCalendarLevel(start.current.level + Math.round(g.dy / LEVEL_STEP));
+          setCalendarLevel(calendarLevelBy(start.current.level, Math.round(g.dy / LEVEL_STEP)));
         },
         onPanResponderRelease: () => {
           setHeld(false);

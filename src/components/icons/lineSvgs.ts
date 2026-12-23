@@ -98,6 +98,8 @@ export const lineSvgs: Partial<Record<IconName, LineSvg>> = {
   'more-vertical': ph('dots-three-vertical'),
   pencil: ph('pencil-simple'),
   sticker: ph('sticker'),
+  // Abspielen: immer gefüllt, ein offenes Dreieck liest sich auf dem Foto zu schwach (2026-12-22)
+  play: (c) => phXml('play', c, true),
   'clock-filled': ph('clock'),
   'info-filled': ph('info'),
   copy: ph('copy'),

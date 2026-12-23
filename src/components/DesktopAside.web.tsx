@@ -7,6 +7,7 @@ import { View } from 'react-native';
 
 import { claimAside, claimDock, useAsideHost, useDockHost, usePillAnchor, usePillHost } from './DesktopNav';
 import { space } from '../theme/tokens';
+import { PILL_HEIGHT } from './FloatingPill';
 
 /**
  * Inhalt für die rechte Spalte der Desktop-Fassung (Daria, 2026-11-28): Die Seite, die vorn ist, legt ihn dort ab.
@@ -39,7 +40,6 @@ export function DesktopDock({ children }: { children: ReactNode }) {
 const PILL_DROP_LEFT = space[16];
 /** Abstand der Pille über der Hauptaktion */
 const PILL_DROP_GAP = space[16];
-const PILL_HEIGHT = 48;
 
 /**
  * Pille mit den Einstellungen der Seite, abgelegt über „Etwas posten“ in der Seitenleiste und leicht nach links versetzt

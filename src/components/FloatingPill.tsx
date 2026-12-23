@@ -29,7 +29,8 @@ const subscribeDock = (l: () => void) => {
 };
 /** Höhe, die eine angedockte Pille unten in der rechten Spalte belegt, samt Rand unten; 0 ohne Pille */
 export const usePillDockHeight = () => useSyncExternalStore(subscribeDock, () => (docked > 0 ? PILL_BOTTOM + PILL_HEIGHT : 0), () => 0);
-const PILL_HEIGHT = 48;
+/** Höhe der Pille; die Ablage über der Seitenleiste (`DesktopPill`) rechnet mit demselben Wert */
+export const PILL_HEIGHT = 48;
 const PILL_BOTTOM = space[24] + space[4];
 /** Ab so vielen Punkten Bewegung ist es Ziehen statt Tippen; darunter zittert nur die Hand beim Klicken */
 const DRAG_SLOP = 4;

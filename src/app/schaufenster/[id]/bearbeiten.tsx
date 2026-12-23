@@ -69,6 +69,7 @@ import { useGoBack } from '../../../lib/goBack';
 import { shareText } from '../../../lib/share';
 import { themed, color, font, radius, space, text } from '../../../theme/tokens';
 import { useDesktop } from '../../../theme/layout';
+import { useSettingsWidth } from '../../../components/DesktopNav';
 import { Pill } from '../../../components/Pill';
 import { useAccentColor } from '../../../theme/signal';
 import { useLook } from '../../../theme/look';
@@ -100,6 +101,7 @@ type PersistOptions = { choice?: { coords: Coords | null }; lookAgain?: boolean 
 
 function EditShowcase() {
   useLook();
+  useSettingsWidth();
   const { desktop } = useDesktop();
   // `feld`: aus dem Menü an einem Teil des Schaufensters, die Seite springt zu diesem Feld (Daria, 01.12.2026)
   const { bereich, feld } = useLocalSearchParams<{ bereich?: string; feld?: string }>();

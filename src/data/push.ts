@@ -2,7 +2,7 @@ import { Platform } from 'react-native';
 
 import { SUPABASE_URL, supabase } from '../lib/supabase';
 import { readAccounts } from '../lib/accountVault';
-import { disableNativePush, enableNativePush, nativePushDenied, nativePushOn } from './pushNative';
+import { disableNativePush, enableNativePush, nativePushAllowed, nativePushDenied, nativePushOn } from './pushNative';
 
 /**
  * Push-Nachrichten (Daria, 2026-11-16, Migration 20261116000300_push, Edge Function `push`).
@@ -11,7 +11,18 @@ import { disableNativePush, enableNativePush, nativePushDenied, nativePushOn } f
  * Die Datenbank entscheidet, wer wann etwas bekommt (`queue_push`), die App meldet nur Geräte an und ab.
  */
 
-export type PushCategory = 'messages' | 'comments' | 'challenges' | 'friends' | 'showcase' | 'mentions' | 'reminders';
+export type PushCategory =
+  | 'messages'
+  | 'comments'
+  | 'likes'
+  | 'challenges'
+  | 'groups'
+  | 'friends'
+  | 'showcase'
+  | 'mentions'
+  | 'reminders'
+  | 'moderation'
+  | 'crosspost';
 export type PushSettings = Record<PushCategory, boolean>;
 
 /**
@@ -54,6 +65,15 @@ const toKey = (base64url: string) => {
   const raw = atob(base64url.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (base64url.length % 4)) % 4));
   return Uint8Array.from(raw, (c) => c.charCodeAt(0));
 };
+
+/**
+ * Ist die Erlaubnis des Systems schon erteilt? Dann meldet `enablePush` das Gerät an, ohne dass das System fragt, und
+ * eine Einladung ist überflüssig (z. B. nach dem Abmelden oder auf einem zweiten Konto).
+ */
+export async function pushAllowed(): Promise<boolean> {
+  if (Platform.OS !== 'web') return nativePushAllowed();
+  return webPushSupported() && Notification.permission === 'granted';
+}
 
 /**
  * Dieses Gerät anmelden. Muss direkt aus einem Tippen kommen, sonst zeigt Safari die Frage nach der Erlaubnis nicht.
@@ -124,6 +144,9 @@ const COLUMNS: Record<PushCategory, string> = {
   messages: 'push_messages',
   // Migration 20261220000200_push_kommentare
   comments: 'push_comments',
+  // Migration 20261222000200_push_luecken
+  likes: 'push_likes',
+  groups: 'push_groups',
   challenges: 'push_challenges',
   friends: 'push_friends',
   showcase: 'push_showcase',
@@ -131,26 +154,27 @@ const COLUMNS: Record<PushCategory, string> = {
   mentions: 'push_mentions',
   // Migration 20261221000100_push_erinnerungen
   reminders: 'push_reminders',
+  // Migration 20261222000900_push_moderation_weiterposten
+  moderation: 'push_moderation',
+  crosspost: 'push_crosspost',
 };
-/** Spalten, die erst mit neueren Migrationen kommen; fehlen sie, gelten die übrigen Schalter trotzdem */
-const NEWER = new Set([COLUMNS.mentions, COLUMNS.comments, COLUMNS.reminders]);
 export const ALL_ON: PushSettings = {
   messages: true,
   comments: true,
+  likes: true,
   challenges: true,
+  groups: true,
   friends: true,
   showcase: true,
   mentions: true,
   reminders: true,
+  moderation: true,
+  crosspost: true,
 };
 
 /** Schalter je Art. `null` bei einem Fehler. */
 export async function loadPushSettings(userId: string): Promise<PushSettings | null> {
-  const query = (columns: string[]) =>
-    supabase.from('profile_settings').select(columns.join(', ')).eq('user_id', userId).maybeSingle();
-  let { data, error } = await query(Object.values(COLUMNS));
-  // Solange die neueren Spalten fehlen, die übrigen Schalter trotzdem zeigen
-  if (error) ({ data, error } = await query(Object.values(COLUMNS).filter((c) => !NEWER.has(c))));
+  const { data, error } = await supabase.from('profile_settings').select(Object.values(COLUMNS).join(', ')).eq('user_id', userId).maybeSingle();
   if (error || !data) return null;
   const row = data as unknown as Record<string, boolean>;
   return Object.fromEntries(Object.entries(COLUMNS).map(([k, col]) => [k, row[col] !== false])) as PushSettings;
@@ -163,8 +187,7 @@ export async function savePushSetting(userId: string, category: PushCategory, on
 
 /**
  * Zeitzone des Geräts am Konto (Migration 20261221000100_push_erinnerungen): Der Server verschickt Erinnerungen und
- * Termine zur Ortszeit der Person. Unbekannte Zonen leert die Datenbank, dann gilt Europe/Berlin. Ohne die Spalte
- * schlägt das Schreiben still fehl.
+ * Termine zur Ortszeit der Person. Unbekannte Zonen leert die Datenbank, dann gilt Europe/Berlin.
  */
 export async function saveTimeZone(userId: string): Promise<void> {
   try {

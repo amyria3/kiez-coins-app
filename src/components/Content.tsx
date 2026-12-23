@@ -1,6 +1,7 @@
 import { Children, Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, Animated, Easing, Platform, Pressable, StyleSheet, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { Image } from 'expo-image';
+import * as Clipboard from 'expo-clipboard';
 import { Text } from './T';
 
 import { themed, bubbles, color, pair, radius, space, stroke, text, withAlpha } from '../theme/tokens';
@@ -233,32 +234,6 @@ export function SectionBlock({ label, children, first }: { label: string; childr
 }
 
 /**
- * Abschnitt, der sich auf Wunsch einklappen lässt (Daria, 2026-11-10: Services im Schaufenster). Mit `collapsible`
- * steht nur die Überschrift mit Pfeil da; ein Tipp klappt den Inhalt auf und wieder zu. Ohne wie `SectionBlock`.
- */
-export function CollapsibleSection({ label, collapsible, children }: { label: string; collapsible: boolean; children: ReactNode }) {
-  const [open, setOpen] = useState(false);
-  if (!collapsible) return <SectionBlock label={label}>{children}</SectionBlock>;
-  return (
-    <View style={styles.sectionBlock}>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityState={{ expanded: open }}
-        accessibilityLabel={translate(label)}
-        onPress={() => setOpen((o) => !o)}
-        style={({ pressed }) => [styles.collapseHead, pressed && { opacity: 0.6 }]}
-      >
-        <SectionLabel>{label}</SectionLabel>
-        <View style={styles.collapseIcon}>
-          <CollapseArrow open={open} color={color.text.primary} />
-        </View>
-      </Pressable>
-      {open ? children : null}
-    </View>
-  );
-}
-
-/**
  * Pfeil für aufklappbare Abschnitte: der Pfeil nach rechts, gedreht. Zu zeigt er nach unten, offen nach oben
  * (Daria, 2026-11-23). Der Pfeil nach rechts allein bleibt Knöpfen, die eine andere Seite öffnen.
  */
@@ -295,12 +270,13 @@ function linkParts(value: string): (string | { label: string; url: string })[] {
  * Text mit Adressen als Links (Daria, 2026-11-09): unterstrichen, ein Tipp öffnet sie. Ohne Adresse ganz normaler
  * Text. Übersetzt wird vor dem Aufteilen, damit die Übersetzung den ganzen Satz findet.
  */
-export function LinkedText({ value, style }: { value: string; style?: StyleProp<TextStyle> }) {
+export function LinkedText({ value, style, own = false }: { value: string; style?: StyleProp<TextStyle>; own?: boolean }) {
   useTexts();
-  const text = translate(value);
+  // `own`: eigener Text der Person (z. B. Notiz an einer Erinnerung), wird nicht übersetzt
+  const text = own ? value : translate(value);
   const parts = linkParts(text);
   // Systemnachrichten lassen sich kopieren, z. B. Namen und Befugnisse aus Anleitungen (Daria, 2026-11-09)
-  if (parts.length === 1 && typeof parts[0] === 'string') return <Text style={style} selectable>{value}</Text>;
+  if (parts.length === 1 && typeof parts[0] === 'string') return <Text style={style} noTranslate={own} selectable>{value}</Text>;
   return (
     <Text style={style} noTranslate selectable>
       {parts.map((part, i) =>
@@ -487,16 +463,33 @@ function FromSystem({
  * Jede Blase hat unten links die spitze Ecke wie eine Sprechblase, da jede ihren Avatar hat (Daria, 2026-11-09).
  * `tail` ist deshalb ohne Wirkung. `feed` macht die Blase grau statt gelbgrün, nur für Hinweise im Feed (Daria, 2026-11-12).
  */
+/** „https://www.facebook.com/v21.0/dialog/oauth?client_id=…“ → „facebook.com/v21.0/dialog/oauth…“ */
+export function shortAddress(link: string): string {
+  try {
+    const url = new URL(link);
+    const path = url.pathname.replace(/\/$/, '');
+    return `${url.hostname.replace(/^www\./, '')}${path}${url.search || url.hash ? '…' : ''}`;
+  } catch {
+    return link;
+  }
+}
+
 export function Notice({
   message,
   variant = 'info',
   onClose,
   feed = false,
   action,
+  link,
   children,
   avatarSlot,
 }: {
   message: string;
+  /**
+   * Adresse unter dem Text, gekürzt angezeigt, mit Kopieren-Icon daneben; kopiert wird die volle Adresse
+   * (Maria Arkadieff, 2026-12-21: „kopieren-Icon … Adresse abkürzen, wie auf guten Plattformen“)
+   */
+  link?: string;
   variant?: 'info' | 'warning';
   /** Siehe `FromSystem` */
   avatarSlot?: number;
@@ -509,6 +502,7 @@ export function Notice({
   children?: ReactNode;
 }) {
   const t = useTexts();
+  const [copied, setCopied] = useState(false);
   const sky = useMessageIn(feed);
   const ink = feed ? tone.feedText : tone.skyText;
   return (
@@ -541,6 +535,34 @@ export function Notice({
           <Text accessibilityRole="link" onPress={action.onPress} style={[styles.noticeText, styles.noticeTextSky, feed && styles.noticeTextFeed, styles.noticeAction, { color: ink }]}>
             {t(action.label)}
           </Text>
+        </View>
+      ) : link ? (
+        <View style={styles.noticeWithAction}>
+          <LinkedText style={[styles.noticeText, styles.noticeTextSky, feed && styles.noticeTextFeed]} value={message} />
+          <View style={styles.noticeLinkRow}>
+            <Text
+              noTranslate
+              numberOfLines={1}
+              accessibilityRole="link"
+              onPress={() => openLink(link)}
+              style={[styles.noticeText, styles.noticeTextSky, feed && styles.noticeTextFeed, styles.noticeAction, styles.noticeLinkText, { color: ink }]}
+            >
+              {shortAddress(link)}
+            </Text>
+            <IconButton
+              icon={copied ? 'check' : 'copy'}
+              iconSize={18}
+              iconColor={ink}
+              accessibilityLabel={t(copied ? 'Kopiert' : 'Adresse kopieren')}
+              onPress={() =>
+                Clipboard.setStringAsync(link).then(() => {
+                  setCopied(true);
+                  setTimeout(() => setCopied(false), 1500);
+                })
+              }
+              style={styles.noticeCopy}
+            />
+          </View>
         </View>
       ) : children ? (
         <View style={styles.noticeWithContent}>
@@ -1002,8 +1024,6 @@ const styles = themed(() => StyleSheet.create({
   sectionLabel: { ...text.displaySm, color: color.text.primary, marginTop: space[16] },
   sectionLine: { borderTopWidth: 1, borderTopColor: color.line.section, paddingTop: space[24], marginTop: space[8] },
   sectionBlock: {},
-  collapseHead: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: space[12] },
-  collapseIcon: { paddingBottom: space[2] },
   arrowDown: { transform: [{ rotate: '90deg' }] },
   arrowUp: { transform: [{ rotate: '-90deg' }] },
   groupToggle: { flexDirection: 'row', alignItems: 'center', gap: space[12] },
@@ -1075,6 +1095,10 @@ const styles = themed(() => StyleSheet.create({
   noticeFull: { flexGrow: 1 },
   noticeWithContent: { flexShrink: 1, flexGrow: 1, gap: space[8] },
   noticeAction: { textDecorationLine: 'underline' },
+  noticeLinkRow: { flexDirection: 'row', alignItems: 'center', gap: space[8] },
+  noticeLinkText: { flexShrink: 1 },
+  // Wie das Kreuz: ragt in den Innenabstand, damit die Zeile nicht höher wird als der Text
+  noticeCopy: { marginVertical: -10, marginRight: -6 },
   noticeTextSky: { ...text.bodyDarkOnColor, color: tone.skyText, flexGrow: 0, flexShrink: 1, flexBasis: 'auto' },
   /** Hinweise im Feed: helle Schrift auf Grau, daher wieder der leichte Fließtext */
   noticeTextFeed: { fontFamily: text.body.fontFamily, color: tone.feedText },

@@ -2,7 +2,7 @@
   "expo": {
     "name": "KiezCoins",
     "slug": "kiez-coins-app",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "runtimeVersion": {
       "policy": "fingerprint"
     },
@@ -19,12 +19,14 @@
       "bundleIdentifier": "de.kiezcoins.app",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
-        "UIViewControllerBasedStatusBarAppearance": true
+        "UIViewControllerBasedStatusBarAppearance": true,
+        "CFBundleDevelopmentRegion": "de",
+        "CFBundleLocalizations": ["de", "en", "fr", "uk", "ru", "ar", "he"]
       }
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#1E1E1E",
+        "backgroundColor": "#ECCF55",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
@@ -45,9 +47,9 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "KiezCoins braucht Zugriff auf Deine Fotos, damit Du ein Foto zur Challenge hinzufügen kannst.",
-          "cameraPermission": "KiezCoins braucht die Kamera, damit Du ein Foto zur Challenge aufnehmen kannst.",
-          "microphonePermission": false
+          "photosPermission": "KiezCoins braucht Zugriff auf Deine Fotos, damit Du Bilder und Videos zu Posts, Challenges, Kommentaren, Chats, Deinem Profil oder Deinem Schaufenster hinzufügen kannst.",
+          "cameraPermission": "KiezCoins braucht die Kamera, damit Du Fotos und Videos aufnehmen kannst, etwa zu einer Challenge oder im Chat. Bei „Gesicht zeigen“ schaut der Kater über die Kamera, davon wird kein Bild gespeichert oder verschickt.",
+          "microphonePermission": "KiezCoins braucht das Mikrofon, damit Deine Videos mit Ton aufgenommen werden."
         }
       ],
       [
@@ -55,13 +57,16 @@
         {
           "locationWhenInUsePermission": "KiezCoins nutzt Deinen Standort, um Deinen Kiez zu finden, einen Ort für Deine Challenge vorzuschlagen und Entfernungen im Feed zu zeigen. Dein genauer Standort verlässt Dein Handy nicht.",
           "locationAlwaysAndWhenInUsePermission": false,
-          "locationAlwaysPermission": false
+          "locationAlwaysPermission": false,
+          "locationFullAccuracyPermission": false,
+          "motionUsagePermission": false
         }
       ],
       [
         "expo-calendar",
         {
-          "calendarPermission": "KiezCoins zeigt Termine aus Deinen Kalendern in Routine, wenn Du sie dort auswählst. Die Termine verlassen Dein Handy nicht."
+          "calendarPermission": "KiezCoins zeigt Termine aus Deinen Kalendern in Routine, wenn Du sie dort auswählst. Die Termine verlassen Dein Handy nicht.",
+          "remindersPermission": false
         }
       ],
       [
@@ -79,10 +84,19 @@
         "expo-notifications",
         {
           "icon": "./assets/android-icon-monochrome.png",
-          "color": "#8F90FA"
+          "color": "#8F90FA",
+          "sounds": [
+            "./assets/kater/laute/kater_erinnerung.wav"
+          ]
         }
       ],
-      "expo-secure-store",
+      [
+        "@pierrecapo/expo-notification-service-extension",
+        {
+          "appGroupId": "group.de.kiezcoins.app"
+        }
+      ],
+      ["expo-secure-store", { "faceIDPermission": false }],
       [
         "react-native-nfc-manager",
         {
@@ -96,7 +110,22 @@
     "extra": {
       "router": {},
       "eas": {
-        "projectId": "e35cf809-b06f-4797-9ef0-d906e655123e"
+        "projectId": "e35cf809-b06f-4797-9ef0-d906e655123e",
+        "build": {
+          "experimental": {
+            "ios": {
+              "appExtensions": [
+                {
+                  "targetName": "NotificationServiceExtension",
+                  "bundleIdentifier": "de.kiezcoins.app.NotificationServiceExtension",
+                  "entitlements": {
+                    "com.apple.security.application-groups": ["group.de.kiezcoins.app"]
+                  }
+                }
+              ]
+            }
+          }
+        }
       },
       "supportsRTL": true
     },

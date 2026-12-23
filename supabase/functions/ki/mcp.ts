@@ -1792,3 +1792,25 @@ export async function handleRpc(msg: unknown, tools: Record<string, ToolHandler>
       return rpcError(req.id, -32601, `Method not found: ${req.method}`);
   }
 }
+
+/**
+ * Höchstens so viele Nachrichten in einer JSON-RPC-Liste (Prüfung der Schnittstelle, 22.12.2026). Seit Protokoll
+ * 2025-06-18 schicken Clients keine Listen mehr; ältere schicken wenige. Ohne Grenze startete eine einzige Anfrage
+ * beliebig viele Posts, Bild-Downloads und Ortssuchen auf einmal.
+ */
+export const BATCH_MAX = 10;
+
+/**
+ * Beantwortet eine JSON-RPC-Liste der Reihe nach, nicht gleichzeitig, damit Bilder und Ortssuchen nicht parallel laufen.
+ * Leer oder zu lang: ein einzelner Fehler (JSON-RPC 2.0, Abschnitt 6).
+ */
+export async function handleBatch(msgs: unknown[], tools: Record<string, ToolHandler>): Promise<unknown | unknown[]> {
+  if (!msgs.length) return rpcError(null, -32600, 'Invalid Request');
+  if (msgs.length > BATCH_MAX) return rpcError(null, -32600, `Invalid Request: at most ${BATCH_MAX} messages per batch`);
+  const answers: unknown[] = [];
+  for (const m of msgs) {
+    const a = await handleRpc(m, tools);
+    if (a !== null) answers.push(a);
+  }
+  return answers;
+}

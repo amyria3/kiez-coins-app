@@ -12,15 +12,11 @@ export type PublicGroup = { id: string; member: true } | { id: string; member?: 
 
 export type JoinRequest = { userId: string; handle: string; createdAt: string };
 
-/** Ohne Migration den Grund nennen statt „noch einmal versuchen“ (Daria, 02.12.2026) */
-function fail(error: { code?: string; message: string }, fn: string): never {
-  if (error.code === 'PGRST202' || new RegExp(fn).test(error.message)) {
-    throw new Error('Anfragen für Gruppen sind in der Datenbank noch nicht eingerichtet (Migration 20261202000600). Das liegt bei uns, nicht an Dir.');
-  }
+function fail(error: { code?: string; message: string }): never {
   throw new Error(errorText(error));
 }
 
-/** null: gibt es nicht, ist konspirativ oder die Migration fehlt */
+/** null: gibt es nicht, ist konspirativ oder nicht ladbar */
 export async function loadPublicGroup(groupId: string): Promise<PublicGroup | null> {
   const { data, error } = await supabase.rpc('public_group', { p_group: groupId });
   if (error || !data) return null;
@@ -31,7 +27,7 @@ export async function loadPublicGroup(groupId: string): Promise<PublicGroup | nu
 
 export async function requestJoin(groupId: string): Promise<void> {
   const { error } = await supabase.rpc('request_group_join', { p_group: groupId });
-  if (error) fail(error, 'request_group_join');
+  if (error) fail(error);
 }
 
 /**
@@ -40,15 +36,15 @@ export async function requestJoin(groupId: string): Promise<void> {
  */
 export async function requestJoinBlind(groupId: string): Promise<void> {
   const { error } = await supabase.rpc('request_group_join_blind', { p_group: groupId });
-  if (error) fail(error, 'request_group_join_blind');
+  if (error) fail(error);
 }
 
 export async function withdrawJoin(groupId: string): Promise<void> {
   const { error } = await supabase.rpc('withdraw_group_join', { p_group: groupId });
-  if (error) fail(error, 'withdraw_group_join');
+  if (error) fail(error);
 }
 
-/** Offene Anfragen, nur für die Gründer:in; leer, solange die Migration fehlt */
+/** Offene Anfragen, nur für die Gründer:in; leer bei einem Fehler */
 export async function loadJoinRequests(groupId: string): Promise<JoinRequest[]> {
   const { data, error } = await supabase.rpc('group_join_requests_of', { p_group: groupId });
   if (error || !data) return [];
@@ -57,5 +53,5 @@ export async function loadJoinRequests(groupId: string): Promise<JoinRequest[]> 
 
 export async function answerJoin(groupId: string, userId: string, accept: boolean): Promise<void> {
   const { error } = await supabase.rpc('answer_group_join', { p_group: groupId, p_user: userId, p_accept: accept });
-  if (error) fail(error, 'answer_group_join');
+  if (error) fail(error);
 }

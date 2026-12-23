@@ -51,6 +51,8 @@ const CONNECTED =
   'Direkt in Deinen Kanal: Nimm mich dort als Admin auf. In Gruppen, die Bots erlauben, genügt Mitglied, wenn Du ' +
   `dort Admin bist.\n\nZurück zu KiezCoins: ${APP}`;
 
+const ALREADY = `Du bist schon mit KiezCoins verbunden. Jeden öffentlichen Post, den Du weiterpostest, schicke ich Dir hier.\n\n${APP}`;
+
 const HELLO = `Hallo! Ich bin der Bot von KiezCoins. Verbinden kannst Du mich in KiezCoins unter Dein Konto › Funktionen › Weiterposten › Telegram.\n\n${APP}`;
 
 Deno.serve(async (req) => {
@@ -84,6 +86,18 @@ Deno.serve(async (req) => {
         .select('user_id, created_at')
         .maybeSingle();
       if (!row || Date.now() - new Date(row.created_at).getTime() > CODE_MAX_AGE_MS) {
+        // Jeder Code gilt nur einmal. Ist dieser Chat schon verbunden, ist das zweite „Starten“ kein Fehler
+        // (Maria Arkadieff, 2026-12-22)
+        const { data: linked } = await admin
+          .from('crosspost_accounts')
+          .select('user_id')
+          .eq('platform', 'telegram')
+          .eq('instance', String(message.chat.id))
+          .limit(1);
+        if (linked?.length) {
+          await say(message.chat.id, ALREADY);
+          return new Response('ok');
+        }
         await say(message.chat.id, `Dieser Link ist abgelaufen. Starte das Verbinden bitte in KiezCoins neu.\n\n${APP}`);
         return new Response('ok');
       }

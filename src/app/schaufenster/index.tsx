@@ -25,11 +25,11 @@ import { createShowcase, currentOwnShowcaseOf, handleFromShowcase, hasDigitalCar
 import { useStore } from '../../data/store';
 import { t } from '../../data/texts';
 import { LEVEL_WORD, showcaseLevelText } from '../../data/privacy';
-import { supabase } from '../../lib/supabase';
 import { themed, color, radius, space, stroke, text } from '../../theme/tokens';
 import { useDesktop, usePageGutter } from '../../theme/layout';
 import { xHeightTop } from '../../theme/fontMetrics';
 import { useLook } from '../../theme/look';
+import { useSettingsWidth } from '../../components/DesktopNav';
 
 const isEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 
@@ -53,6 +53,7 @@ function useBack() {
  */
 export default function ShowcaseHub() {
   useLook();
+  useSettingsWidth();
   const back = useBack();
   const { session } = useAuth();
   const [consented, setConsented] = useState<boolean | undefined>(undefined);
@@ -326,8 +327,7 @@ function Mine({ header, compactHeader }: { header: React.ReactNode; compactHeade
       // Schaufensters und steht von Anfang an unter den Gruppen (Daria, 2026-12-01)
       const groupId = groupRef.current ?? (await groupApi.create(name.trim(), { forShowcase: true }));
       groupRef.current = groupId;
-      const id = await createShowcase(groupId, name.trim());
-      if (kiez.trim()) await supabase.from('showcases').update({ kiez: kiez.trim() }).eq('id', id);
+      const id = await createShowcase(groupId, name.trim(), kiez.trim() || undefined);
       groupRef.current = null;
       router.push({ pathname: '/schaufenster/[id]/bearbeiten', params: { id, von: 'schaufenster' } });
     } catch (error) {

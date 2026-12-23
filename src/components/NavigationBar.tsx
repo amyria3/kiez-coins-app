@@ -10,6 +10,7 @@ import { t } from '../data/texts';
 import { SectionIndexAside, SectionIndexButton, SectionIndexMenu, useSectionIndex } from './SectionIndex';
 import { DesktopAside } from './DesktopAside';
 import { useDesktop, usePageGutter } from '../theme/layout';
+import { useBackLabel } from '../lib/backLabel';
 
 type NavigationBarProps =
   | {
@@ -46,6 +47,10 @@ type NavigationBarProps =
  */
 export function NavigationBar({ title, subtitle, variant, onLeadingPress, trailing, asideTitle, afterTitle, backLabel }: NavigationBarProps) {
   const found = useSectionIndex();
+  // Jede Unterseite sagt, wohin der Pfeil führt (Maria Arkadieff, 2026-12-21). Nur ohne Titel in der Leiste: Steht dort
+  // ein Titel, bliebe für beides kein Platz; der Seitentitel steht dann darunter (`PageHead`).
+  const autoLabel = useBackLabel();
+  const label = backLabel ?? (variant === 'back' && !title ? autoLabel : undefined);
   // Ab 1200 px: Kopf in Zeile 1 des Rasters, Titel links, die Abschnitte stehen fest in der rechten Spalte
   const { wideNav } = useDesktop();
   const gutter = usePageGutter();
@@ -97,18 +102,18 @@ export function NavigationBar({ title, subtitle, variant, onLeadingPress, traili
   );
   return (
     <View ref={bar} style={[styles.bar, wideNav && styles.barWide, { paddingHorizontal: gutter }]} collapsable={false}>
-      {variant === 'back' && backLabel ? (
+      {variant === 'back' && label ? (
         // Weg zurück mit Namen (Daria, 02.12.2026: „Zurück zu den anderen Gruppen“): Pfeil vor dem Text, wie „‹ Deine Gruppen“
         <Pressable
           style={({ pressed }) => [styles.backLabelled, pressed && styles.pressed]}
           onPress={onLeadingPress}
           accessibilityRole="link"
-          accessibilityLabel={backLabel}
+          accessibilityLabel={label}
           hitSlop={{ top: 4, bottom: 4 }}
         >
           <Icon name="chevron-left" />
           <Text style={styles.backText} numberOfLines={1}>
-            {backLabel}
+            {label}
           </Text>
         </Pressable>
       ) : (

@@ -1341,7 +1341,7 @@
   "7. Haftung": "7. Відповідальність",
   "8. Ende der Nutzung": "8. Припинення використання",
   "9. Änderungen und Recht": "9. Зміни й право",
-  "Hier steht, welche Daten KiezCoins verarbeitet, wozu und wie lange. KiezCoins schaltet selbst keine Werbung und nutzt kein Tracking und keine Analyse-Werkzeuge.": "Тут описано, які дані обробляє KiezCoins, для чого і як довго. KiezCoins сам не показує рекламу й не використовує відстеження чи інструменти аналітики.",
+  "Hier steht, welche Daten KiezCoins verarbeitet, wozu und wie lange. KiezCoins schaltet selbst keine Werbung und nutzt kein Tracking und keine fremden Analyse-Werkzeuge.": "Тут описано, які дані обробляє KiezCoins, для чого і як довго. KiezCoins сам не показує рекламу й не використовує відстеження чи сторонні інструменти аналітики.",
   "Schaufenster sind öffentlich": "Вітрини публічні",
   "Für ein Schaufenster speichern wir Name, Kurzname, Logo, Titelbild, Kurztext, Services, Kiez, Adresse, Links, Öffnungszeiten, Impressum, Hintergrundfarbe, Sichtbarkeit, Posts und Termine. Dazu kommen, wer dem Schaufenster folgt, wer Zugang anfragt oder eingeladen ist und wer einen Termin gespeichert hat. Das Team sieht nur die Zahl der Speichernden, keine Namen.": "Для вітрини ми зберігаємо назву, коротку назву, логотип, титульне зображення, короткий текст, послуги, район, адресу, посилання, години роботи, Impressum, колір фону, видимість, дописи й події. Крім того, ми зберігаємо, хто стежить за вітриною, хто просить доступ або запрошений і хто зберіг подію. Команда бачить лише кількість тих, хто зберіг подію, без імен.",
   "Ein öffentliches Schaufenster sieht jede Person im Internet unter kiezcoins.de/s/, auch ohne Konto. Suchmaschinen wie Google dürfen die Seite aufnehmen. Das gilt auch für Namen und Anschrift im Impressum. Die Adresse des Schaufensters sehen in der App nur Personen mit Zugang. Ein Schaufenster „nur für Eingeladene“ zeigt Posts und Termine nur dem Team und den Eingeladenen.": "Публічну вітрину бачить кожен в інтернеті за адресою kiezcoins.de/s/, навіть без акаунта. Пошукові системи, як-от Google, можуть індексувати сторінку. Це стосується й імені та адреси в Impressum. У застосунку адресу вітрини бачать лише люди з доступом. Вітрина «лише для запрошених» показує дописи й події тільки команді та запрошеним.",
@@ -1375,7 +1375,6 @@
   "Me-Challenge bearbeiten": "Редагувати Me-челендж",
   "Weiterposten: aus": "Пересилання: вимкнено",
   "Keine Plattform ist eingeschaltet. Unter Dein Konto › Funktionen schaltest Du sie ein.": "Жодну платформу не ввімкнено. Увімкни їх у «Твій акаунт › Функції».",
-  "Unter Dein Konto › Funktionen verbindest Du BlueSky, Mastodon, Instagram oder Facebook.": "Підключи BlueSky, Mastodon, Instagram або Facebook у «Твій акаунт › Функції».",
   "Neue Nachrichten von Freund:innen": "Нові повідомлення від друзів",
   "Challenges": "Челенджі",
   "Angenommen, Mitmachen, Erledigt gemeldet, Bestätigt, Bezahlt": "Прийнято, участь, виконано, підтверджено, оплачено",
@@ -1528,5 +1527,6 @@
   "Bild groß ansehen": "Переглянути зображення повністю",
   "Datei herunterladen: {name}": "Завантажити файл: {name}",
   "Anhang nicht mehr da": "Вкладення більше недоступне",
-  "Anhänge verschwinden nach einem Monat.": "Вкладення зникають через місяць."
+  "Anhänge verschwinden nach einem Monat.": "Вкладення зникають через місяць.",
+  "Am Avatar": "На аватарі"
 }

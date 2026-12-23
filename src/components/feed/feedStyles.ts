@@ -1,7 +1,7 @@
 // Styles des Feeds (aus src/app/feed.tsx, 2026-11-15).
 import { Platform, StyleSheet } from 'react-native';
 import { themed, color, space, text, groundStyle } from '../../theme/tokens';
-import { DESKTOP_SWITCH_WIDTH, FEED_INSET, FEED_POST_MAX_WIDTH } from '../../theme/layout';
+import { DESKTOP_DAY_WIDTH, DESKTOP_SWITCH_WIDTH, FEED_INSET, FEED_POST_MAX_WIDTH } from '../../theme/layout';
 import { COMPOSE_HEADER } from './feedConstants';
 import { ROW_TWO } from '../DesktopNav';
 
@@ -36,6 +36,9 @@ export const styles = themed(() => StyleSheet.create({
   // Breite gibt der Post vor (FEED_POST_MAX_WIDTH, begründet in theme/layout.ts), jede Zeile bringt ihre 16 Rand mit.
   // Vorher standen drei Breiten untereinander: Gruß an der Seitenkante, Umschalter 460, Post 420.
   column: { width: '100%', maxWidth: FEED_POST_MAX_WIDTH, alignSelf: 'center' },
+  // Desktop, Routine: eine Spalte so breit wie der Tag (`DESKTOP_DAY_WIDTH`), jede Zeile bringt ihre 16 Rand mit.
+  // Umschalter, Tageskopf, Karten und Stapel teilen Breite und Kanten wie in `column`.
+  routineColumn: { width: '100%', maxWidth: DESKTOP_DAY_WIDTH + 2 * FEED_INSET, alignSelf: 'center' },
   clip: { overflow: 'hidden' },
   // Inhalt in `clip` behält seine eigene Höhe, auch wenn der Rahmen beim Zufahren kleiner wird (2026-12-03, iOS)
   measured: { flexShrink: 0 },

@@ -1,6 +1,5 @@
 import type { Href } from 'expo-router';
 
-import type { CatMood } from '../components/icons/Brand';
 import { SHOW_OPERATION_NAME, type Challenge } from './types';
 import { t } from './texts';
 import { isParticipant } from './weChallenge';
@@ -114,10 +113,4 @@ export function journeyMoodText(mood: JourneyMood, salutation: string): string {
     case 'Lazy':
       return t('Ganz schön ruhig hier. Ich leg mich so lange in die Sonne.');
   }
-}
-
-/** Kater-Stimmungen von Daria: gierig mit Dollar in der Brille, stolz und verliebt aufgeregt, sonst normal. */
-export function catVariant(mood: JourneyMood): CatMood {
-  if (mood === 'Greedy') return 'money';
-  return mood === 'Proud' || mood === 'InLove' ? 'high' : 'default';
 }

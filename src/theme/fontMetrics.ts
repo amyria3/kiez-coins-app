@@ -37,3 +37,17 @@ export function xHeightTop(style: { fontFamily?: string; fontSize?: number; line
   const line = style.lineHeight ?? (m.ascent + m.descent) * size;
   return Math.round((line - (m.ascent + m.descent) * size) / 2 + (m.ascent - m.xHeight) * size);
 }
+
+/**
+ * Abstand von der Grundlinie der letzten Zeile bis zur Unterkante ihrer Zeile (halber Durchschuss plus Unterlänge).
+ * Mit diesem Wert als Abstand unten steht ein Kasten neben dem Text auf dessen Grundlinie, nicht auf der Unterlänge
+ * von „y“ oder „g“ (Maria, 2026-12-21: „Alignment – immer die base, nie die Großbuchstaben oder die Ypsilons“).
+ * Unbekannte Schrift: 0.
+ */
+export function baselineBottom(style: { fontFamily?: string; fontSize?: number; lineHeight?: number }): number {
+  const m = style.fontFamily ? METRICS[style.fontFamily] : undefined;
+  if (!m || !style.fontSize) return 0;
+  const size = style.fontSize;
+  const line = style.lineHeight ?? (m.ascent + m.descent) * size;
+  return Math.round((line - (m.ascent + m.descent) * size) / 2 + m.descent * size);
+}

@@ -89,6 +89,3 @@ export function subscribeAccounts(listener: (accounts: StoredAccount[]) => void)
   listeners.add(listener);
   return () => listeners.delete(listener);
 }
-
-/** Aktuelle Liste ohne Warten, `null` vor dem ersten Lesen */
-export const accountsNow = () => cache;

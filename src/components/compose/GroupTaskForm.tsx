@@ -30,7 +30,8 @@ type Initial = { photo?: ImageSource; title?: string; text?: string; edensteine?
 
 /** Foto eines Entwurfs: unverändert bleibt sein Pfad, ein neues lädt die App hoch. */
 export const draftPhoto = (photo: ImageSource | undefined, draft: Challenge | undefined) =>
-  photo && draft?.imagePath && photo === draft.image ? { imagePath: draft.imagePath } : { photo };
+  // Unverändert: Pfad behalten; das Foto kommt trotzdem mit, es trägt ein Video am ersten Slide (2026-12-22)
+  photo && draft?.imagePath && photo === draft.image ? { imagePath: draft.imagePath, photo } : { photo };
 
 /**
  * Gruppenaufgabe mit 1 bis 10 Edensteinen: Felder, Button „We-Challenge veröffentlichen“ und „Als Entwurf speichern“.

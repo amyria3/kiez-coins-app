@@ -1363,7 +1363,7 @@
   "7. Haftung": "7. المسؤولية",
   "8. Ende der Nutzung": "8. انتهاء الاستخدام",
   "9. Änderungen und Recht": "9. التعديلات والقانون",
-  "Hier steht, welche Daten KiezCoins verarbeitet, wozu und wie lange. KiezCoins schaltet selbst keine Werbung und nutzt kein Tracking und keine Analyse-Werkzeuge.": "هنا نوضح البيانات التي تعالجها KiezCoins ولأي غرض ولأي مدة. لا تعرض KiezCoins بنفسها إعلانات ولا تستخدم تتبّعًا ولا أدوات تحليل.",
+  "Hier steht, welche Daten KiezCoins verarbeitet, wozu und wie lange. KiezCoins schaltet selbst keine Werbung und nutzt kein Tracking und keine fremden Analyse-Werkzeuge.": "هنا نوضح البيانات التي تعالجها KiezCoins ولأي غرض ولأي مدة. لا تعرض KiezCoins بنفسها إعلانات ولا تستخدم تتبّعًا ولا أدوات تحليل من جهات أخرى.",
   "Schaufenster sind öffentlich": "واجهات العرض علنية",
   "Für ein Schaufenster speichern wir Name, Kurzname, Logo, Titelbild, Kurztext, Services, Kiez, Adresse, Links, Öffnungszeiten, Impressum, Hintergrundfarbe, Sichtbarkeit, Posts und Termine. Dazu kommen, wer dem Schaufenster folgt, wer Zugang anfragt oder eingeladen ist und wer einen Termin gespeichert hat. Das Team sieht nur die Zahl der Speichernden, keine Namen.": "لواجهة العرض نحفظ الاسم والاسم المختصر والشعار وصورة الغلاف والنص القصير والخدمات والحي والعنوان والروابط وساعات العمل وبيانات الناشر ولون الخلفية والظهور والمنشورات والمواعيد. ونحفظ أيضًا من يتابع واجهة العرض ومن يطلب الوصول أو مدعو ومن حفظ موعدًا. يرى الفريق عدد من حفظوا الموعد فقط، دون أسماء.",
   "Ein öffentliches Schaufenster sieht jede Person im Internet unter kiezcoins.de/s/, auch ohne Konto. Suchmaschinen wie Google dürfen die Seite aufnehmen. Das gilt auch für Namen und Anschrift im Impressum. Die Adresse des Schaufensters sehen in der App nur Personen mit Zugang. Ein Schaufenster „nur für Eingeladene“ zeigt Posts und Termine nur dem Team und den Eingeladenen.": "يرى أي شخص على الإنترنت واجهة العرض العلنية على kiezcoins.de/s/، حتى دون حساب. يجوز لمحركات البحث مثل Google فهرسة الصفحة. ويشمل ذلك الاسم والعنوان في بيانات الناشر. في التطبيق لا يرى عنوان واجهة العرض إلا من لديهم وصول. واجهة العرض «للمدعوين فقط» تعرض المنشورات والمواعيد للفريق والمدعوين فقط.",
@@ -1397,7 +1397,6 @@
   "Me-Challenge bearbeiten": "تعديل تحدي Me",
   "Weiterposten: aus": "إعادة النشر: متوقفة",
   "Keine Plattform ist eingeschaltet. Unter Dein Konto › Funktionen schaltest Du sie ein.": "لا توجد منصة مفعّلة. فعّلها من «حسابك › الميزات».",
-  "Unter Dein Konto › Funktionen verbindest Du BlueSky, Mastodon, Instagram oder Facebook.": "اربط BlueSky أو Mastodon أو Instagram أو Facebook من «حسابك › الميزات».",
   "Neue Nachrichten von Freund:innen": "رسائل جديدة من الأصدقاء",
   "Challenges": "التحديات",
   "Angenommen, Mitmachen, Erledigt gemeldet, Bestätigt, Bezahlt": "قُبل، مشاركة، أُبلغ بالإنجاز، تأكيد، دفع",
@@ -1549,5 +1548,6 @@
   "Bild groß ansehen": "عرض الصورة بالحجم الكامل",
   "Datei herunterladen: {name}": "تنزيل الملف: {name}",
   "Anhang nicht mehr da": "المرفق لم يعد متاحًا",
-  "Anhänge verschwinden nach einem Monat.": "تختفي المرفقات بعد شهر."
+  "Anhänge verschwinden nach einem Monat.": "تختفي المرفقات بعد شهر.",
+  "Am Avatar": "على الصورة الرمزية"
 }

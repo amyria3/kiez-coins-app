@@ -1,5 +1,5 @@
 import { getLanguage, localeTag, t } from './texts';
-import { addDays, capitalize, dueToday, END_OF_DAY, goalOf, isoWeekday, isRelaxed, isUndated, localDate, weekStart, type Reminder } from './reminders';
+import { addDays, capitalize, dueToday, END_OF_DAY, goalOf, isOverdue, isoWeekday, isRelaxed, isUndated, localDate, type Reminder } from './reminders';
 
 /**
  * Was der Kater zu einer Erinnerung sagt (Daria, 2026-11-10): lustig wie bei Duolingo, nicht zu sachlich.
@@ -17,6 +17,8 @@ export function katerLine(r: Reminder, now = new Date()): string {
     if (done) return t('Erledigt: {want}. Ich hab es mir aufgeschrieben, mit Sternchen.', { want });
     // Am Satzanfang groß: „Bis Sa, 22.11. willst Du …“
     const when = capitalize(whenText(r, now));
+    // Überfällig (Maria, 2026-12-22): liegen geblieben, nicht verschwunden
+    if (isOverdue(r, now)) return t('{when} wolltest Du {want}. Das ist liegen geblieben, ich hab es Dir aufgehoben.', { when, want });
     const today = r.onDate === localDate(now);
     // Pflicht: Der Kater bleibt dran. Optional: Er stupst nur an (Daria, 2026-11-10).
     if (r.required === false)
@@ -159,75 +161,3 @@ export type KaterMood =
   | 'enttäuscht'
   | 'verzweifelt';
 
-const minutesOf = (hhmm: string) => {
-  const [h, m] = hhmm.split(':').map(Number);
-  return h * 60 + m;
-};
-
-export function katerMood(r: Reminder, now = new Date()): KaterMood {
-  const goal = goalOf(r);
-  if (r.doneToday) return 'freut sich';
-  // Ausgesetzt: Der Kater ist nicht enttäuscht (Daria, 2026-11-27)
-  if (r.skippedToday || r.postponedToday || goal === 0) return 'chillig';
-  if (r.doneThisWeek >= goal) return 'zufrieden';
-  const nowMin = now.getHours() * 60 + now.getMinutes();
-  const today = localDate(now);
-
-  // Einmalig: Termin „um“ oder Aufgabe „bis“
-  if (r.onDate) {
-    if (r.onDate > today) return r.required === false ? 'neugierig' : 'chillig';
-    const at = r.untilTime ?? r.atTime;
-    if (!at) return nowMin < 14 * 60 ? 'entspannt' : 'ungeduldig';
-    const left = minutesOf(at) - nowMin;
-    if (left < 0) return r.required === false ? 'gelangweilt' : 'enttäuscht';
-    if (r.required === false) return 'neugierig';
-    if (left <= 60) return 'unruhig';
-    if (left <= 180) return 'ungeduldig';
-    return 'entspannt';
-  }
-
-  if (isUndated(r)) return 'entspannt';
-
-  // Wiederkehrend: erst ab Anlegen zählen
-  const week0 = weekStart(now);
-  const created = r.createdAt ? new Date(r.createdAt) : week0;
-  const from = created > week0 ? created : week0;
-  const fromDay = isoWeekday(from);
-  const todayDay = isoWeekday(now);
-  const doneBefore = r.doneThisWeek; // heute ist noch nichts erledigt (oben abgefangen)
-
-  if (r.weekdays?.length) {
-    const passed = r.weekdays.filter((d) => d >= fromDay && d < todayDay).length;
-    // Ausgesetzte Tage zählen nicht als verpasst; heute ausgesetzt ist oben abgefangen
-    const missed = Math.max(0, passed - doneBefore - (r.skippedThisWeek ?? 0));
-    const dueToday = r.weekdays.includes(todayDay);
-    if (missed >= 4) return 'verzweifelt';
-    if (missed === 3) return 'enttäuscht';
-    if (missed === 2) return dueToday ? 'sauer' : 'enttäuscht';
-    if (missed === 1) return 'etwas besorgt';
-    if (!dueToday) return doneBefore > 0 ? 'optimistisch' : 'chillig';
-    // Mit „bis“ zählt die Zeit bis dahin, wie bei einmaligen (Daria, 2026-11-16)
-    if (r.untilTime) {
-      const left = minutesOf(r.untilTime) - nowMin;
-      if (left < 0) return 'enttäuscht';
-      if (left <= 60) return 'unruhig';
-      if (left <= 180) return 'ungeduldig';
-      return doneBefore > 0 ? 'optimistisch' : 'entspannt';
-    }
-    if (nowMin >= 20 * 60) return 'unruhig';
-    if (nowMin >= 15 * 60) return 'ungeduldig';
-    return doneBefore > 0 ? 'optimistisch' : 'entspannt';
-  }
-
-  // x-mal pro Woche: Wie viel Luft bleibt bis Sonntag?
-  const daysLeft = 8 - todayDay;
-  const possible = 8 - Math.max(fromDay, 1);
-  const remaining = Math.min(goal, possible) - doneBefore;
-  const slack = daysLeft - remaining;
-  if (slack < 0) return remaining - daysLeft >= 2 ? 'verzweifelt' : 'enttäuscht';
-  if (slack === 0) return nowMin >= 18 * 60 ? 'unruhig' : 'ungeduldig';
-  if (doneBefore > 0) return 'optimistisch';
-  if (slack >= 4) return 'gelangweilt';
-  if (slack >= 2) return 'chillig';
-  return 'entspannt';
-}

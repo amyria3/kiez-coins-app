@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from './T';
 
@@ -185,28 +184,12 @@ export function VeryPrivateBadge() {
   return <SettingBadge label="Nicht teilbar" />;
 }
 
-/** Marke „Link an“ (Daria, 15.11.2026): Der Post lässt sich teilen, Gegenstück zu „Nicht teilbar“ in „Meine Posts“ */
-export function LinkOnBadge() {
-  return <SettingBadge label="Link an" />;
-}
-
 function SettingBadge({ label }: { label: string }) {
   return (
     <View style={[styles.status, styles.test, badgeLook(color.text.secondary).box]} accessible>
       <Text style={[text.caption, { color: color.text.secondary }]} numberOfLines={1}>
         {label}
       </Text>
-    </View>
-  );
-}
-
-/** Deckname mit Marke „Testaccount“ dahinter, wenn die Person ein Testkonto nutzt. */
-export function NameWithTestMark({ test, children }: { test?: boolean; children: ReactNode }) {
-  if (!test) return <>{children}</>;
-  return (
-    <View style={styles.nameRow}>
-      <View style={styles.nameShrink}>{children}</View>
-      <TestAccountBadge />
     </View>
   );
 }

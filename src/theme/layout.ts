@@ -82,6 +82,8 @@ export const FEED_INSET = 16;
  * 13 % weniger als die Umschalter im Feed. Schmaler bräche „Monat“ ab.
  * Maria, 2026-12-21: „In diesem Layout: Das Zentrum mehr Platz“. Seit die Karten mit der Fensterhöhe wachsen, wirkte die
  * Spalte mit 400 zu schmal: jetzt 480 (8er-Raster, gut 20 % mehr). Die Außenleisten bleiben 336.
+ * Die Zahl ist die Breite des Inhalts: Umschalter, Tageskopf, Karten und Stapel stehen in dieser einen Spalte
+ * (`routineColumn` in feedStyles.ts), jede Zeile bringt ihre 16 Rand mit. Die Spalte der Mitte meldet dazu 2 × Seitenrand.
  */
 export const DESKTOP_DAY_WIDTH = 480;
 /** Desktop: Breite des Tages, solange „Neue Erinnerung“ daneben steht: 40 % schmaler als die Umschalter im Feed */

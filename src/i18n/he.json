@@ -1338,7 +1338,7 @@
   "7. Haftung": "7. אחריות",
   "8. Ende der Nutzung": "8. סיום השימוש",
   "9. Änderungen und Recht": "9. שינויים ודין",
-  "Hier steht, welche Daten KiezCoins verarbeitet, wozu und wie lange. KiezCoins schaltet selbst keine Werbung und nutzt kein Tracking und keine Analyse-Werkzeuge.": "כאן מוסבר אילו נתונים KiezCoins מעבדת, לאיזו מטרה ולכמה זמן. KiezCoins עצמה לא מציגה פרסומות ולא משתמשת במעקב או בכלי ניתוח.",
+  "Hier steht, welche Daten KiezCoins verarbeitet, wozu und wie lange. KiezCoins schaltet selbst keine Werbung und nutzt kein Tracking und keine fremden Analyse-Werkzeuge.": "כאן מוסבר אילו נתונים KiezCoins מעבדת, לאיזו מטרה ולכמה זמן. KiezCoins עצמה לא מציגה פרסומות ולא משתמשת במעקב או בכלי ניתוח של צד שלישי.",
   "Schaufenster sind öffentlich": "חלונות ראווה הם ציבוריים",
   "Für ein Schaufenster speichern wir Name, Kurzname, Logo, Titelbild, Kurztext, Services, Kiez, Adresse, Links, Öffnungszeiten, Impressum, Hintergrundfarbe, Sichtbarkeit, Posts und Termine. Dazu kommen, wer dem Schaufenster folgt, wer Zugang anfragt oder eingeladen ist und wer einen Termin gespeichert hat. Das Team sieht nur die Zahl der Speichernden, keine Namen.": "עבור חלון ראווה אנחנו שומרים שם, שם קצר, לוגו, תמונת שער, טקסט קצר, שירותים, שכונה, כתובת, קישורים, שעות פתיחה, Impressum, צבע רקע, נראות, פוסטים ואירועים. בנוסף אנחנו שומרים מי עוקב אחרי חלון הראווה, מי מבקש גישה או מוזמן ומי שמר אירוע. הצוות רואה רק את מספר השומרים, בלי שמות.",
   "Ein öffentliches Schaufenster sieht jede Person im Internet unter kiezcoins.de/s/, auch ohne Konto. Suchmaschinen wie Google dürfen die Seite aufnehmen. Das gilt auch für Namen und Anschrift im Impressum. Die Adresse des Schaufensters sehen in der App nur Personen mit Zugang. Ein Schaufenster „nur für Eingeladene“ zeigt Posts und Termine nur dem Team und den Eingeladenen.": "כל אדם באינטרנט רואה חלון ראווה ציבורי בכתובת kiezcoins.de/s/, גם בלי חשבון. מנועי חיפוש כמו Google רשאים לאנדקס את הדף. זה חל גם על השם והכתובת ב-Impressum. באפליקציה רק אנשים עם גישה רואים את כתובת חלון הראווה. חלון ראווה „למוזמנים בלבד“ מציג פוסטים ואירועים רק לצוות ולמוזמנים.",
@@ -1372,7 +1372,6 @@
   "Me-Challenge bearbeiten": "עריכת אתגר Me",
   "Weiterposten: aus": "פרסום חוזר: כבוי",
   "Keine Plattform ist eingeschaltet. Unter Dein Konto › Funktionen schaltest Du sie ein.": "אף פלטפורמה לא מופעלת. מפעילים אותן ב„החשבון שלך › תכונות”.",
-  "Unter Dein Konto › Funktionen verbindest Du BlueSky, Mastodon, Instagram oder Facebook.": "מחברים BlueSky, Mastodon, Instagram או Facebook ב„החשבון שלך › תכונות”.",
   "Neue Nachrichten von Freund:innen": "הודעות חדשות מחברים",
   "Challenges": "אתגרים",
   "Angenommen, Mitmachen, Erledigt gemeldet, Bestätigt, Bezahlt": "התקבל, הצטרפות, דווח שבוצע, אושר, שולם",
@@ -1524,5 +1523,6 @@
   "Bild groß ansehen": "הצגת התמונה בגודל מלא",
   "Datei herunterladen: {name}": "הורדת הקובץ: {name}",
   "Anhang nicht mehr da": "הקובץ המצורף כבר לא זמין",
-  "Anhänge verschwinden nach einem Monat.": "קבצים מצורפים נעלמים אחרי חודש."
+  "Anhänge verschwinden nach einem Monat.": "קבצים מצורפים נעלמים אחרי חודש.",
+  "Am Avatar": "על האווטאר"
 }

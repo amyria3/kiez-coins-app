@@ -211,7 +211,7 @@ function EditChallengeForm() {
       return;
     }
     const edit = editOf();
-    restoreWithChoice(challenge.id).then((crosspost) => {
+    restoreWithChoice(challenge).then((crosspost) => {
       if (!crosspost) return;
       dispatch({ type: 'restore', id: challenge.id, deadline: edit.deadline, crosspost });
       if (changed || expired) dispatch({ type: 'edit', id: challenge.id, edit });

@@ -1,4 +1,3 @@
-import * as Clipboard from 'expo-clipboard';
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
@@ -24,6 +23,7 @@ import {
   type LoginPlatform,
   startTelegram,
   type TelegramChat,
+  type TelegramWay,
   useCrosspostInterest,
   type CrosspostAccount,
   tokenOnly,
@@ -48,11 +48,13 @@ const HOW_TO: Record<LivePlatform, string> = {
     '4. Hast Du die Befugnisse nachträglich geändert, das Zugangs-Token neu erzeugen.\n' +
     '5. Instanz und Zugangs-Token unten eintragen. Die Instanz ist der Teil Deiner Adresse nach dem zweiten @: Aus @kiezkatz@mastodon.social wird mastodon.social. Die Adresse steht auf Deinem Profil unter dem Namen.',
   instagram:
-    'Der Zugangs-Token hält 60 Tage. KiezCoins verlängert ihn von selbst, solange er gilt.\n' +
+    'Der Zugangs-Token aus dem Meta-Dashboard läuft nicht ab.\n' +
     '1. In Instagram in den Einstellungen zu einem professionellen Konto wechseln (Business oder Creator).\n' +
-    '2. Auf developers.facebook.com als Entwickler:in registrieren (Meta schickt dafür einen Code per SMS) und eine App anlegen (Typ Business, Anwendungsfall Instagram-API mit Instagram-Login).\n' +
-    '3. In der App unter Rollen Dein Instagram-Konto als Tester eintragen und die Einladung in Instagram annehmen.\n' +
-    '4. Im App-Dashboard unter Instagram › API-Einrichtung mit Instagram-Login neben Deinem Konto einen Zugangs-Token erzeugen, mit dem Recht instagram_business_content_publish, und unten eintragen.\n' +
+    '2. Auf developers.facebook.com als Entwickler:in registrieren (Meta schickt dafür einen Code per SMS) und eine App anlegen mit dem Anwendungsfall „Messaging und Content auf Instagram verwalten“. Links im Menü „API setup with Unified login“ wählen und ein Business-Portfolio anlegen oder verknüpfen.\n' +
+    '3. In der App unter App-Rollen › Rollen Dein Instagram-Konto als Instagram-Tester eintragen und die Einladung annehmen: Instagram im Browser › Einstellungen › Apps und Websites › Tester-Einladungen. Solange Deine App „In Entwicklung“ ist, postet sie nur auf Konten, die als Tester eingetragen sind.\n' +
+    '4. Unter „API setup with Unified login“ im Abschnitt „1. Deine App konfigurieren“ eine Konfiguration aus der Vorlage erstellen.\n' +
+    '5. Im Abschnitt „2. Zugriffstokens generieren“ auf „Konto hinzufügen“ tippen und mit Deinem Instagram-Konto anmelden. Meta verknüpft Dein Instagram-Konto dabei mit dem Meta-Konto, mit dem Du gerade bei developers.facebook.com angemeldet bist. Soll es zu einem anderen Meta-Konto gehören, melde Dich vorher mit diesem an. Danach steht Dein Konto in der Tabelle, darunter in Blau die Instagram-Konto-ID, eine lange Zahl.\n' +
+    '6. Neben Deinem Konto auf „Token generieren“ tippen, im Fenster bestätigen und den Token kopieren. Den Token und die Instagram-Konto-ID unten eintragen.\n' +
     'Instagram nimmt nur Posts mit Foto. Der Link steht als Text in der Bildunterschrift.',
   facebook:
     'Facebook erlaubt das Weiterposten nur auf eine Seite, nicht auf Dein privates Profil.\n' +
@@ -72,29 +74,23 @@ const HOW_TO: Record<LivePlatform, string> = {
   telegram:
     'KiezCoins schickt jeden Post, den Du weiterpostest, fertig mit Foto, Text und Link in Deinen Chat mit dem KiezCoins-Bot. Von dort leitest Du ihn in Deine Gruppen weiter, auch in mehrere auf einmal.\n' +
     'Nimmst Du den Bot in Deinen Kanal auf, postet KiezCoins dort direkt mit.\n' +
-    '1. Unten auf „Mit Telegram verbinden“ tippen. Telegram öffnet den Chat mit dem KiezCoins-Bot.\n' +
+    '1. Unten wählen, wo Telegram aufgehen soll: in der Telegram-App am Computer oder Handy, oder in Telegram im Browser, wenn Du die App hier nicht hast. Telegram öffnet den Chat mit dem KiezCoins-Bot.\n' +
     '2. In Telegram „Starten“ tippen und zurück zu KiezCoins wechseln. KiezCoins merkt die Verbindung von selbst.',
 };
 
 /**
- * Facebook und Instagram per Anmeldung bei Meta (Maria Arkadieff, 2026-12-21: „Ja, vereinfachen, unbedingt“), solange
- * die Funktion `weiterposten_meta_anmeldung` an ist. Ersetzt dann Anleitung, Einleitung und Abkürzung oben.
+ * Facebook per Anmeldung bei Meta (Maria Arkadieff, 2026-12-21: „Ja, vereinfachen, unbedingt“), solange die Funktion
+ * `weiterposten_meta_anmeldung` an ist. Ersetzt dann Anleitung, Einleitung und Abkürzung oben. Instagram ist hier
+ * vorerst nicht dabei (2026-12-22): `meta-anmeldung` nutzt den alten Instagram-Login, den Meta neuen Apps nicht mehr
+ * anbietet. Bis zum Umbau auf „Unified login“ verbindet Instagram nur mit dem Token aus der Anleitung.
  */
-type MetaPlatform = 'instagram' | 'facebook';
-const isMeta = (p: LivePlatform): p is MetaPlatform => p === 'instagram' || p === 'facebook';
+type MetaPlatform = 'facebook';
+const isMeta = (p: LivePlatform): p is MetaPlatform => p === 'facebook';
 const HOW_TO_LOGIN: Record<MetaPlatform, string> = {
-  instagram:
-    'Dein Instagram-Konto muss ein Business- oder Creator-Konto sein.\n' +
-    '1. In Instagram in den Einstellungen zu einem professionellen Konto wechseln (Business oder Creator), falls noch nicht geschehen.\n' +
-    '2. Instagram fragt gleich, ob KiezCoins für Dich posten darf. Tippe dort „Zulassen“.\n' +
-    '3. Danach zeigt KiezCoins unter „Instagram“ die grüne Lampe mit Deinem Instagram-Namen.\n' +
-    '4. Ich öffne für Dich Instagram.\n' +
-    'Instagram nimmt nur Posts mit Foto. Der Link steht als Text in der Bildunterschrift.',
   facebook:
     'Facebook erlaubt das Weiterposten nur auf eine Seite, nicht auf Dein privates Profil.\n' +
     '1. Facebook fragt gleich, auf welche Seiten KiezCoins zugreifen darf. Hake dort nur die Seite an, auf die KiezCoins posten soll, und bestätige.\n' +
-    '2. Danach zeigt KiezCoins unter „Facebook“ die grüne Lampe mit dem Namen der Seite.\n' +
-    '3. Ich öffne für Dich Facebook.\n' +
+    '2. Ich öffne für Dich Facebook.\n' +
     'Mit Foto erscheint der Post als Foto, ohne Foto als Text mit Link.',
 };
 /**
@@ -102,17 +98,14 @@ const HOW_TO_LOGIN: Record<MetaPlatform, string> = {
  * zwischen den Fenstern hin und her muss (Maria Arkadieff, 2026-12-21). Statt „Verstanden, weiter“ zwei Antworten,
  * öffnen im neuen Fenster oder die Adresse in der Sprechblase zum Selbst-Kopieren.
  */
-const OPEN_STEP: Record<MetaPlatform, number> = { instagram: 3, facebook: 2 };
+const OPEN_STEP: Record<MetaPlatform, number> = { facebook: 1 };
 const WAITING_LOGIN: Record<MetaPlatform, string> = {
-  instagram: 'KiezCoins wartet, bis Du bei Instagram fertig bist.',
   facebook: 'KiezCoins wartet, bis Du bei Facebook fertig bist.',
 };
 const INTRO_LOGIN: Record<MetaPlatform, string> = {
-  instagram: 'Das Verbinden hat 4 Schritte. Du brauchst dafür Dein Instagram-Konto. Möchtest Du jetzt loslegen?',
-  facebook: 'Das Verbinden hat 3 Schritte. Du brauchst dafür Dein Facebook-Konto und eine Facebook-Seite. Möchtest Du jetzt loslegen?',
+  facebook: 'Das Verbinden hat 2 Schritte. Du brauchst dafür Dein Facebook-Konto und eine Facebook-Seite. Möchtest Du jetzt loslegen?',
 };
 const SHORTCUT_LOGIN: Record<MetaPlatform, string> = {
-  instagram: 'Gleich mit Instagram verbinden',
   facebook: 'Gleich mit Facebook verbinden',
 };
 
@@ -132,7 +125,7 @@ const INTRO: Record<LivePlatform, string> = {
   bluesky: 'Das Verbinden hat 3 Schritte. Du brauchst dafür Dein BlueSky-Konto. Möchtest Du jetzt loslegen?',
   mastodon: 'Das Verbinden hat 5 Schritte. Du brauchst dafür Dein Mastodon-Konto. Möchtest Du jetzt loslegen?',
   instagram:
-    'Das Verbinden hat 4 Schritte. Du brauchst dafür Dein Instagram-Konto, Deine Handynummer und am besten einen Computer. Möchtest Du jetzt loslegen?',
+    'Das Verbinden hat 6 Schritte und dauert etwa 15 Minuten. Du brauchst dafür Dein Instagram-Konto, Deine Handynummer und am besten einen Computer. Möchtest Du jetzt loslegen?',
   facebook:
     'Das Verbinden hat 6 Schritte und dauert etwa 15 Minuten. Du brauchst dafür Dein Facebook-Konto, Deine Handynummer und am besten einen Computer. Möchtest Du jetzt loslegen?',
   linkedin: 'Das Verbinden hat 2 Schritte. Du brauchst dafür Dein LinkedIn-Konto. Möchtest Du jetzt loslegen?',
@@ -156,6 +149,13 @@ const SHORTCUT: Record<LivePlatform, string> = {
 /** Nach dem Öffnen von Telegram: alle 3 Sekunden nachsehen, ob „Starten“ getippt ist, höchstens 10 Minuten (Gültigkeit des Codes) */
 const TELEGRAM_POLL_MS = 3000;
 const TELEGRAM_POLL_MAX = 200;
+/**
+ * Rückmeldung, wenn nichts ankommt (Maria Arkadieff, 2026-12-22: „es wäre schön, Feedback zu bekommen, wenn es nicht
+ * klappt“): nach 20 Sekunden ein Hinweis, nach 10 Minuten, dass der Code abgelaufen ist.
+ */
+const TELEGRAM_HINT_TRIES = 7;
+const TELEGRAM_HINT = 'Noch keine Verbindung. Hat sich nichts geöffnet, fehlt hier vielleicht die Telegram-App: Nimm dann „In Telegram im Browser öffnen“. In Telegram tippst Du auf „Starten“.';
+const TELEGRAM_EXPIRED = 'Telegram hat sich in 10 Minuten nicht gemeldet, der Link ist abgelaufen. Öffne Telegram unten noch einmal.';
 
 /**
  * Weiterposten unter Dein Konto › Funktionen (Daria, 2026-11-09): je Plattform ein Schalter. An öffnet darunter die
@@ -320,10 +320,11 @@ function PlatformSwitch({
   const meta = metaLogin && isMeta(platform);
   // Telegram ist offen, KiezCoins wartet auf „Starten“ (Daria, 2026-11-28)
   const [waiting, setWaiting] = useState(false);
+  // Rückmeldung beim Warten auf Telegram: Hinweis nach 20 Sekunden, abgelaufen nach 10 Minuten (Maria Arkadieff, 2026-12-22)
+  const [stalled, setStalled] = useState<'hint' | 'expired'>();
   // Antwort auf „Ich öffne für Dich …“ und die Adresse zum Selbst-Kopieren (Maria Arkadieff, 2026-12-21)
   const [choice, setChoice] = useState<'open' | 'show'>();
   const [address, setAddress] = useState<string>();
-  const [copied, setCopied] = useState(false);
   useEffect(() => {
     if (!waiting) return;
     let tries = 0;
@@ -331,8 +332,10 @@ function PlatformSwitch({
       tries += 1;
       if (tries > TELEGRAM_POLL_MAX) {
         setWaiting(false);
+        if (platform === 'telegram') setStalled('expired');
         return;
       }
+      if (tries === TELEGRAM_HINT_TRIES && platform === 'telegram') setStalled('hint');
       loadCrosspostAccounts().then((list) => {
         if (!list.some((a) => a.platform === platform)) return;
         setWaiting(false);
@@ -361,13 +364,16 @@ function PlatformSwitch({
       setBusy(false);
     }
   };
-  const connect = async () => {
+  const connect = async (way: TelegramWay = 'app') => {
     setBusy(true);
     setError(undefined);
+    setStalled(undefined);
     try {
       if (platform === 'telegram') {
-        // Weiter geht es nach „Starten“ in Telegram; beim Neu-Verbinden ersetzt der neue Chat den alten
-        await startTelegram();
+        // Weiter geht es nach „Starten“ in Telegram; beim Neu-Verbinden ersetzt der neue Chat den alten.
+        // Erneut öffnen beginnt das Warten von vorn, mit neuem Code.
+        setWaiting(false);
+        await startTelegram(way);
         setWaiting(true);
         return;
       }
@@ -388,7 +394,9 @@ function PlatformSwitch({
           ? { handle: first, password: secret }
           : platform === 'mastodon'
             ? { instance: first.trim().replace(/^.*@/, ''), token: secret }
-            : { token: secret },
+            : platform === 'instagram' && first.trim()
+              ? { token: secret, account_id: first.trim() }
+              : { token: secret },
       );
       setFirst('');
       setSecret('');
@@ -441,7 +449,7 @@ function PlatformSwitch({
       setDirect(false);
       setChoice(undefined);
       setAddress(undefined);
-      setCopied(false);
+      setStalled(undefined);
     }
   }, [setupOpen]);
   const done = shown >= steps.length;
@@ -451,7 +459,8 @@ function PlatformSwitch({
   const toggleSetup = () => (open ? (setOpen(false), setShown(0), setReconnect(false)) : setOpen(true));
   const takeShortcut = () => {
     setDirect(true);
-    if (login) connect();
+    // Bei Telegram wählt die Person erst, ob App oder Browser (Maria Arkadieff, 2026-12-22)
+    if (login && platform !== 'telegram') connect();
   };
 
   return (
@@ -545,8 +554,7 @@ function PlatformSwitch({
                   </View>
                   {choice === 'show' && address ? (
                     <View style={[styles.afterReply, styles.steps]}>
-                      <Notice message="Hier ist die Adresse. Sie gilt 10 Minuten." />
-                      <Notice message={address} action={{ label: copied ? 'Kopiert' : 'Adresse kopieren', onPress: () => Clipboard.setStringAsync(address).then(() => setCopied(true)) }} />
+                      <Notice message="Hier ist die Adresse. Sie gilt 10 Minuten." link={address} />
                     </View>
                   ) : null}
                 </>
@@ -563,18 +571,36 @@ function PlatformSwitch({
             <>
               {error ? <Notice message={error} /> : null}
               {waiting ? <Notice message={meta ? WAITING_LOGIN[platform] : 'KiezCoins wartet auf „Starten“ in Telegram.'} /> : null}
-              {/* Bei Facebook und Instagram öffnen die Antworten oben; der Knopf nur auf der Abkürzung oder nach einem Fehler */}
-              {meta && !direct && !error ? null : (
+              {stalled ? <Notice message={stalled === 'hint' ? TELEGRAM_HINT : TELEGRAM_EXPIRED} /> : null}
+              {platform === 'telegram' ? (
+                <>
+                  <Button busy={busy} label="In der Telegram-App öffnen" onPress={() => connect('app')} disabled={busy} />
+                  <Button label="In Telegram im Browser öffnen" variant="secondary" onPress={() => connect('web')} disabled={busy} />
+                </>
+              ) : /* Bei Facebook öffnen die Antworten oben; der Knopf nur auf der Abkürzung oder nach einem Fehler */
+              meta && !direct && !error ? null : (
               <Button
                 busy={busy}
                 label={waiting ? t('{label} noch mal öffnen', { label }) : t('Mit {label} verbinden', { label })}
-                onPress={connect}
+                onPress={() => connect()}
                 disabled={busy}
               />
               )}
             </>
           ) : direct || (started && done) ? (
             <>
+        {platform === 'instagram' ? (
+        <TextField
+          label="Instagram-Konto-ID"
+          placeholder="17841400000000000"
+          value={first}
+          onChangeText={setFirst}
+          helperText="Die lange blaue Zahl unter Deinem Kontonamen im Abschnitt „2. Zugriffstokens generieren“"
+          autoCapitalize="none"
+          autoCorrect={false}
+          keyboardType="number-pad"
+        />
+        ) : null}
         {tokenOnly(platform) ? null : (
         <TextField
           label={platform === 'bluesky' ? 'Handle' : 'Instanz'}
@@ -598,7 +624,7 @@ function PlatformSwitch({
               : platform === 'mastodon'
                 ? '„Dein Zugangs-Token“ aus der Anwendung'
                 : platform === 'instagram'
-                  ? 'Aus dem App-Dashboard bei Meta for Developers'
+                  ? 'Aus „Token generieren“ neben Deinem Konto bei Meta for Developers'
                   : 'Seiten-Zugangs-Token aus dem Graph API Explorer'
           }
           value={secret}
@@ -612,7 +638,7 @@ function PlatformSwitch({
         <Button
           busy={busy}
           label={busy ? 'Wird geprüft …' : 'Verbinden'}
-          onPress={connect}
+          onPress={() => connect()}
           disabled={busy || (!tokenOnly(platform) && !first.trim()) || !secret.trim()}
         />
             </>

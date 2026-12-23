@@ -81,7 +81,7 @@ const GOOGLE_PROFILE_URL = 'https://business.google.com/create';
  *   der Schalter erst an, wenn die Einrichtung offen ist. Ausschalten entfernt alle Links, die Felder bleiben bis zum
  *   Verlassen der Seite stehen. Nur mit Funktion `schaufenster_bezahlen`.
  * - „Freundschaftsanfragen über das Schaufenster“.
- * Ohne die Migrationen fehlen die jeweiligen Schalter.
+ * Liefert die Datenbank einen Wert nicht, fehlt der jeweilige Schalter.
  */
 /** Stufen in der Reihenfolge der Auswahl (Daria, 02.12.2026, S4) */
 const LEVELS: Visibility[] = ['public', 'invite', 'hidden'];
@@ -104,7 +104,7 @@ export function ShowcaseFunctions({ showcase: s, onOpenInvite, onChanged }: { sh
   const [paymentSetup, setPaymentSetup] = useState(false);
   const [savingPayments, setSavingPayments] = useState(false);
   const [failed, setFailed] = useState(false);
-  // Digitale Visitenkarte an (Migration 20261201001000); undefined, solange die Migration fehlt: dann kein Schalter
+  // Digitale Visitenkarte an (Migration 20261201001000); undefined ohne Wert: dann kein Schalter
   const [card, setCard] = useState<boolean | undefined>(s.switches.karte);
   const visibilityRow = useRef<View>(null);
   const online = s.switches.online;

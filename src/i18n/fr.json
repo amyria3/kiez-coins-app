@@ -1338,7 +1338,7 @@
   "7. Haftung": "7. Responsabilité",
   "8. Ende der Nutzung": "8. Fin de l’utilisation",
   "9. Änderungen und Recht": "9. Modifications et droit applicable",
-  "Hier steht, welche Daten KiezCoins verarbeitet, wozu und wie lange. KiezCoins schaltet selbst keine Werbung und nutzt kein Tracking und keine Analyse-Werkzeuge.": "Ici, tu découvres quelles données KiezCoins traite, dans quel but et pendant combien de temps. KiezCoins ne diffuse pas de publicité de son côté et n’utilise ni suivi ni outils d’analyse.",
+  "Hier steht, welche Daten KiezCoins verarbeitet, wozu und wie lange. KiezCoins schaltet selbst keine Werbung und nutzt kein Tracking und keine fremden Analyse-Werkzeuge.": "Ici, tu découvres quelles données KiezCoins traite, dans quel but et pendant combien de temps. KiezCoins ne diffuse pas de publicité de son côté et n’utilise ni suivi ni outils d’analyse tiers.",
   "Schaufenster sind öffentlich": "Les vitrines sont publiques",
   "Für ein Schaufenster speichern wir Name, Kurzname, Logo, Titelbild, Kurztext, Services, Kiez, Adresse, Links, Öffnungszeiten, Impressum, Hintergrundfarbe, Sichtbarkeit, Posts und Termine. Dazu kommen, wer dem Schaufenster folgt, wer Zugang anfragt oder eingeladen ist und wer einen Termin gespeichert hat. Das Team sieht nur die Zahl der Speichernden, keine Namen.": "Pour une vitrine, nous enregistrons le nom, le nom court, le logo, l’image de couverture, le texte court, les services, le quartier, l’adresse, les liens, les horaires d’ouverture, les mentions légales, la couleur de fond, la visibilité, les posts et les événements. S’y ajoutent qui suit la vitrine, qui demande l’accès ou est invité·e et qui a enregistré un événement. L’équipe voit seulement le nombre de personnes qui ont enregistré un événement, pas leurs noms.",
   "Ein öffentliches Schaufenster sieht jede Person im Internet unter kiezcoins.de/s/, auch ohne Konto. Suchmaschinen wie Google dürfen die Seite aufnehmen. Das gilt auch für Namen und Anschrift im Impressum. Die Adresse des Schaufensters sehen in der App nur Personen mit Zugang. Ein Schaufenster „nur für Eingeladene“ zeigt Posts und Termine nur dem Team und den Eingeladenen.": "Une vitrine publique est visible par toute personne sur Internet sous kiezcoins.de/s/, même sans compte. Les moteurs de recherche comme Google peuvent indexer la page. Cela vaut aussi pour le nom et l’adresse des mentions légales. Dans l’appli, seules les personnes ayant accès voient l’adresse de la vitrine. Une vitrine « sur invitation » ne montre les posts et événements qu’à l’équipe et aux personnes invitées.",
@@ -1373,7 +1373,6 @@
   "Me-Challenge bearbeiten": "Modifier le Me-Challenge",
   "Weiterposten: aus": "Republication : désactivée",
   "Keine Plattform ist eingeschaltet. Unter Dein Konto › Funktionen schaltest Du sie ein.": "Aucune plateforme n’est activée. Active-les dans Ton compte › Fonctions.",
-  "Unter Dein Konto › Funktionen verbindest Du BlueSky, Mastodon, Instagram oder Facebook.": "Connecte BlueSky, Mastodon, Instagram ou Facebook dans Ton compte › Fonctions.",
   "Neue Nachrichten von Freund:innen": "Nouveaux messages de tes ami·es",
   "Challenges": "Défis",
   "Angenommen, Mitmachen, Erledigt gemeldet, Bestätigt, Bezahlt": "Accepté, participation, signalé terminé, confirmé, payé",
@@ -1525,5 +1524,6 @@
   "Bild groß ansehen": "Voir l’image en grand",
   "Datei herunterladen: {name}": "Télécharger le fichier : {name}",
   "Anhang nicht mehr da": "Pièce jointe plus disponible",
-  "Anhänge verschwinden nach einem Monat.": "Les pièces jointes disparaissent au bout d’un mois."
+  "Anhänge verschwinden nach einem Monat.": "Les pièces jointes disparaissent au bout d’un mois.",
+  "Am Avatar": "Sur l’avatar"
 }

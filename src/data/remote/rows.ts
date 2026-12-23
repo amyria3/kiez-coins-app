@@ -93,6 +93,8 @@ export type ChallengeRow = {
   /** Eigene Sticker auf dem Foto (Migration 20261210000200) */
   stickers?: { path?: string; x?: number; y?: number; s?: number; r?: number }[] | null;
   extra_image_paths?: string[] | null;
+  /** Videos je Slide, 7 Tage abspielbar (Migration 20261222000600) */
+  videos?: unknown;
   /** Post nur mit Text (Migration 20261107000100) */
   pages?: string[] | null;
   sheet_font?: string | null;
@@ -132,7 +134,7 @@ export type ChallengeRow = {
   comments: CommentRow[];
   /** Schaufenster des Posts (CHALLENGE_COLUMNS), sonst null */
   showcase?: { id: string; name: string; logo_path: string | null; group_id?: string } | null;
-  /** Auch im Feed der Gruppe des Schaufensters (Migration 20261202000500); fehlt ohne Migration */
+  /** Auch im Feed der Gruppe des Schaufensters (Migration 20261202000500) */
   in_group?: boolean;
 };
 

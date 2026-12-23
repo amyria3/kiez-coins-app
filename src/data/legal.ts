@@ -7,7 +7,7 @@
  */
 
 /** Stand aller Texte (TT.MM.JJJJ). */
-export const LEGAL_STAND = '09.12.2026';
+export const LEGAL_STAND = '22.12.2026';
 
 /** Angaben zur Anbieterin. Leere Felder erscheinen in der App als „[offen: …]“. */
 export const OPERATOR = {
@@ -70,7 +70,7 @@ export const legalDocs: Record<LegalDocId, LegalDoc> = {
 
   datenschutz: {
     title: 'Datenschutz',
-    intro: 'Hier steht, welche Daten KiezCoins verarbeitet, wozu und wie lange. KiezCoins schaltet selbst keine Werbung und nutzt kein Tracking und keine Analyse-Werkzeuge.',
+    intro: 'Hier steht, welche Daten KiezCoins verarbeitet, wozu und wie lange. KiezCoins schaltet selbst keine Werbung und nutzt kein Tracking und keine fremden Analyse-Werkzeuge.',
     sections: [
       {
         heading: 'Verantwortlich ist die Anbieterin',
@@ -119,6 +119,25 @@ export const legalDocs: Record<LegalDocId, LegalDoc> = {
           'Was Du auf „später“ schiebst und welche importierten Termine Du ausblendest, merkt sich nur Dein Gerät.',
           'Rechtsgrundlage ist die Erfüllung des Nutzungsvertrags (Art. 6 Abs. 1 lit. b DSGVO).',
           'Fragt Dich der Kater, wie es Dir heute geht, speichern wir Deine Antwort mit dem Tag in Deiner Statistik. „Bin krank“ ist eine Angabe zu Deiner Gesundheit. Du gibst sie freiwillig und ausdrücklich, indem Du die Antwort antippst (Art. 9 Abs. 2 lit. a DSGVO). Nur Du siehst sie, und sie verschwindet mit Deinem Konto. Du kannst die Frage auch einfach unbeantwortet lassen.',
+        ],
+      },
+      // KI-Kater (Maria Arkadieff, 2026-12-22): Edge Function kater, Migration 20261222000100
+      {
+        heading: 'Der KI-Kater',
+        paragraphs: [
+          'Schreibst Du dem Kater in „Meine Struktur“, antwortet ein Sprachmodell: Claude von Anthropic. Dafür senden wir Deine Nachrichten von heute an Anthropic und, wenn der Kater sie braucht, Deine Aufgaben, Termine und Stapel. Mit Deinem Auftrag legt er Aufgaben und Termine an, ändert, verschiebt und hakt sie ab.',
+          'Wir speichern den Text Deiner Nachrichten nicht. Für die Grenze von 30 Nachrichten am Tag speichern wir nur, wann Du geschrieben hast, und löschen das nach zwei Tagen. Anthropic löscht Nachrichten und Antworten in der Regel nach 30 Tagen und nutzt sie nicht zum Trainieren.',
+          'Rechtsgrundlage ist die Erfüllung des Nutzungsvertrags (Art. 6 Abs. 1 lit. b DSGVO). Schreibst Du dem Kater etwas über Deine Gesundheit, tust Du das freiwillig und ausdrücklich, indem Du es sendest (Art. 9 Abs. 2 lit. a DSGVO).',
+        ],
+      },
+      // „Gesicht zeigen“ (Maria Arkadieff, 2026-12-22): public/gesicht/, src/data/faceExpression.ts, Function kater
+      {
+        heading: 'Gesicht zeigen',
+        paragraphs: [
+          'Hast Du „Gesicht zeigen“ eingeschaltet und tippst im Gespräch mit dem Kater auf die Kamera, schaltet die App für etwa zwei Sekunden die Frontkamera ein. Dein Gerät erkennt daraus, was Dein Gesicht sichtbar macht, zum Beispiel ein Lächeln, geschlossene Augen oder eine gerunzelte Stirn. Dafür nutzt es MediaPipe, eine Software von Google, die wir von unserem eigenen Server laden. Die Erkennung läuft vollständig auf Deinem Gerät. Kein Bild und kein Video verlässt es.',
+          'Nur der erkannte Ausdruck geht als kurze Beschreibung, etwa „ein Lächeln“, an den KI-Kater, Claude von Anthropic. Der Kater rät daraus, wie Du auf ihn wirkst, und fragt Dich, ob er richtig liegt. Das ist eine Emotionserkennung im Sinne der KI-Verordnung, darauf weisen wir Dich hiermit hin (Art. 50 Abs. 3). Sie dient dem Gespräch, nicht dazu, Dich zu erkennen oder zu bewerten.',
+          'Wir speichern weder Bilder noch Messwerte noch den Ausdruck. Das Gespräch liegt nur im Speicher der App und verschwindet 12 Stunden nach Deiner letzten Nachricht. Anthropic löscht Anfragen in der Regel nach 30 Tagen und nutzt sie nicht zum Trainieren. Dein Gerät merkt sich lediglich, dass Du die Funktion schon einmal benutzt hast.',
+          'Die Funktion ist aus, bis Du sie einschaltest. Rechtsgrundlage ist Deine ausdrückliche Einwilligung (Art. 6 Abs. 1 lit. a und Art. 9 Abs. 2 lit. a DSGVO), die Du mit dem Schalter „Gesicht zeigen“ unter „Dein Konto › Funktionen“ oder im Onboarding gibst. Dort kannst Du sie jederzeit widerrufen. Die Kamera kannst Du außerdem in den Einstellungen Deines Handys oder Browsers sperren.',
         ],
       },
       {
@@ -170,6 +189,7 @@ export const legalDocs: Record<LegalDocId, LegalDoc> = {
           'Supabase Pte. Ltd. hostet Datenbank, Anmeldung und Fotos. Die Server stehen in der EU (Paris, Frankreich). Für mögliche Zugriffe aus den USA gelten EU-Standardvertragsklauseln.',
           'Brevo (Sendinblue SAS, Paris, Frankreich) versendet die E-Mails mit Anmeldecodes. Brevo erhält dafür Deine E-Mail-Adresse und den Code.',
           'Vercel Inc. (USA) liefert die Download-Seite und die Web-App aus und verarbeitet dafür Deine IP-Adresse. Grundlage sind das EU-US Data Privacy Framework und EU-Standardvertragsklauseln.',
+          'Anthropic PBC (USA) betreibt das Sprachmodell hinter dem KI-Kater und erhält, was Du ihm schreibst, die Aufgaben und Termine, die er dafür braucht, und bei „Gesicht zeigen“ den erkannten Gesichtsausdruck. Grundlage sind EU-Standardvertragsklauseln.',
           'Mit diesen Diensten besteht ein Vertrag zur Auftragsverarbeitung nach Art. 28 DSGVO.',
         ],
       },
@@ -177,13 +197,16 @@ export const legalDocs: Record<LegalDocId, LegalDoc> = {
       {
         heading: 'Erheben von Nutzungsdaten',
         paragraphs: [
-          'Wir zählen anonym, wie oft einzelne Knöpfe gedrückt werden, zum Beispiel welcher Kamera-Knopf häufiger genutzt wird. Gespeichert werden nur Knopf, gewählter Look und Zeitpunkt, ohne Konto, ohne Gerät und ohne IP-Adresse. Daraus lässt sich niemand erkennen. Weitere Nutzungsdaten erheben wir nicht.',
+          'Wir zählen anonym, wie oft einzelne Knöpfe gedrückt werden, zum Beispiel welcher Kamera-Knopf häufiger genutzt wird. Gespeichert werden nur Knopf, gewählter Look und Zeitpunkt, ohne Konto, ohne Gerät und ohne IP-Adresse. Daraus lässt sich niemand erkennen.',
+          // Themenseiten auf kiezcoins.de (Maria Arkadieff, 2026-12-22), Migration 20261222000700_seiten_zaehlung.sql
+          'Auf den Themenseiten von kiezcoins.de, etwa kiezcoins.de/de/to-do-liste-app, zählen wir anonym, wie oft die Seite geöffnet wird, bis zu welchem Abschnitt gescrollt und welcher Knopf oder welche Frage angetippt wird. Gespeichert wird nur eine Summe je Tag, Seite und Abschnitt oder Knopf, ohne Cookie, ohne Kennung, ohne Uhrzeit und ohne IP-Adresse. Einzelne Besuche lassen sich daraus nicht zusammensetzen. So sehen wir, welche Texte verständlich sind.',
+          'Rechtsgrundlage ist unser berechtigtes Interesse, die Webseite und die App verständlich zu gestalten (Art. 6 Abs. 1 lit. f DSGVO). Weitere Nutzungsdaten erheben wir nicht.',
         ],
       },
       {
         heading: 'So lange bleiben Deine Daten',
         paragraphs: [
-          'Deine Daten bleiben, bis Du Dein Konto löschst. „Konto löschen“ entfernt Konto, Profil, Fotos, Challenges, Kommentare, Nachrichten, Erinnerungen, verbundene Kalender und Konten fürs Weiterposten, Zahlungsdaten, Meldungen, Blockierungen, Lob und Support-Anfragen sofort. Reste in Sicherungskopien verschwinden, wenn Supabase diese turnusmäßig überschreibt.',
+          'Deine Daten bleiben, bis Du Dein Konto löschst. „Konto löschen“ entfernt Konto, Profil, Fotos, Challenges, Kommentare, Nachrichten, Erinnerungen, Zeitpunkte der Nachrichten an den KI-Kater, verbundene Kalender und Konten fürs Weiterposten, Zahlungsdaten, Meldungen, Blockierungen, Lob und Support-Anfragen sofort. Reste in Sicherungskopien verschwinden, wenn Supabase diese turnusmäßig überschreibt.',
           'Am Ende der Testphase können wir alle Daten löschen. Darüber informieren wir Dich vorher per E-Mail.',
         ],
       },
@@ -222,6 +245,7 @@ export const legalDocs: Record<LegalDocId, LegalDoc> = {
         paragraphs: [
           'Es gelten die Community-Regeln. Du stellst nur Challenges, Fotos und Kommentare ein, die Du einstellen darfst. Verboten sind rechtswidrige, beleidigende, diskriminierende oder gefährliche Inhalte, Spam und Fotos von Menschen ohne deren explizites Einverständnis. Werbung ist nur im Schaufenster und in seinen Posts erlaubt.',
           'Challenges beschreiben kleine, sichere Hilfen in der Nachbarschaft. Aufgaben, die eine Erlaubnis, eine Ausbildung oder besondere Gefahr voraussetzen (zum Beispiel Arbeiten an Strom, Gas oder auf Dächern), gehören nicht in die App.',
+          '„Gesicht zeigen“ ist für Dein eigenes Gesicht gedacht. Richte die Kamera dabei nicht auf andere Menschen, und setze die Funktion nicht am Arbeitsplatz oder in Schule und Ausbildung ein, um andere einzuschätzen. Was der Kater dazu sagt, ist eine Vermutung im Gespräch und keine Aussage über Deine Gesundheit.',
           'Für das Anzeigen in der App räumst Du uns ein einfaches, kostenloses Recht an Deinen Inhalten ein. Für Inhalte eines öffentlichen Schaufensters gilt dieses Recht auch für die Seite unter kiezcoins.de und für Suchmaschinen. Es endet, wenn Du den Inhalt oder Dein Konto löschst.',
         ],
       },

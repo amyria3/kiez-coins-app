@@ -4,6 +4,8 @@ import { test } from 'node:test';
 import {
   authenticateHeader,
   coordsFromNominatim,
+  BATCH_MAX,
+  handleBatch,
   handleRpc,
   normalizeGuess,
   parseAudience,
@@ -599,4 +601,18 @@ test('edit_event: Zeit bleibt, ende "" entfernt das Ende', () => {
   assert.ok(!('error' in moved) && moved.fields.starts_at === '2026-12-24T16:00:00.000Z' && moved.fields.ends_at === old.ends_at);
   const open = parseEventInput({ ende: '' }, old, NOW);
   assert.ok(!('error' in open) && open.fields.ends_at === null);
+});
+
+test('JSON-RPC-Liste: der Reihe nach, leer oder zu lang ein Fehler', async () => {
+  const order: number[] = [];
+  const tools = { x: async (args: Record<string, unknown>) => (order.push(args.n as number), toolText('ok')) };
+  const call = (n: number) => ({ jsonrpc: '2.0', id: n, method: 'tools/call', params: { name: 'x', arguments: { n } } });
+  const ok = (await handleBatch([call(1), call(2), { jsonrpc: '2.0', method: 'notifications/initialized' }], tools)) as unknown[];
+  assert.equal(ok.length, 2);
+  assert.deepEqual(order, [1, 2]);
+  const empty = (await handleBatch([], tools)) as { error: { code: number } };
+  assert.equal(empty.error.code, -32600);
+  const many = (await handleBatch(Array.from({ length: BATCH_MAX + 1 }, (_, i) => call(i)), tools)) as { error: { code: number } };
+  assert.equal(many.error.code, -32600);
+  assert.equal(order.length, 2);
 });

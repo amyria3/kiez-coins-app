@@ -1,4 +1,6 @@
 import { RoutinePill } from './RoutinePill';
+import { PlayBadge } from './PlayBadge';
+import { videoOf, videoPlayable } from '../data/video';
 import { memo, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Pressable, StyleSheet, View } from 'react-native';
 import { useCanShare, useShareChallenge } from '../data/shareChallenge';
@@ -311,6 +313,8 @@ function KiezPost({
           style={({ pressed }) => [styles.cardPress, !image && styles.cardPressNoPhoto, inCard && styles.cardPressWithActions, pressed && styles.pressed]}
         >
           {image ? <Image source={image} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
+          {/* Erstes Slide ein Video, das noch läuft: Zeichen in der Mitte, abgespielt wird in der Ansicht des Posts */}
+          {image && videoPlayable(videoOf(image)) ? <PlayBadge size={48} /> : null}
           {image && challenge.type === 'photo' ? <StickerOverlay stickers={challenge.stickers} /> : null}
           {image && challenge.type === 'photo' ? <PhotoTextOverlay value={challenge.photoText} /> : null}
           {image ? rewards : null}

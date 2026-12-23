@@ -48,8 +48,6 @@ export const HEADER_HIDE_MS = 3500;
 export const SEARCH_FADE_MS = 380;
 /** Zug nach unten ganz oben: ab hier kommt das Suchfeld, ab `PULL_HEADER` der Kopf (Daria, 2026-11-13) */
 export const PULL_SEARCH = 24;
-/** Auf- und Zuklappen des Kalenders, etwas ruhiger als das Suchfeld (Daria, 2026-11-14) */
-export const CALENDAR_MS = 520;
 export const PULL_HEADER = 96;
 /** Höhe des schmalen Kopfs beim Erstellen */
 export const COMPOSE_HEADER = 52;

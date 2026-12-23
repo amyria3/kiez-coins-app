@@ -24,9 +24,11 @@ import {
 } from '../../data/reminders';
 import { bumpRoutine, useRoutineVersion } from '../../data/routineView';
 import { t } from '../../data/texts';
-import { playKaterSound } from '../../lib/katerSound';
+import { katerSoundsNow } from '../../data/features';
+import { playKaterSound, REPLY_DELAY_MS } from '../../lib/katerSound';
 import { CHAT_GAP_CHANGE, CHAT_GAP_SAME, ChatReply, KaterCard } from '../Content';
 import { themed } from '../../theme/tokens';
+import { KaterChat } from './katerChat';
 
 /**
  * Der Kater fragt nach (Daria, 2026-11-30: „wie kann die App Verbindlichkeit belohnen, aber unangenehmen Druck
@@ -70,6 +72,9 @@ const GO_EASY: { key: Go; label: string }[] = [
   { key: 'verschieben', label: 'Verschieben' },
 ];
 const OKAY: { key: 'ok'; label: string }[] = [{ key: 'ok', label: 'Okay' }];
+/** Einladung zum Plausch neben den vier Befinden: führt auf die Seite „Auf eine Frotzerei“ (Maria Arkadieff, 2026-12-22) */
+const PLAUSCH = 'plausch';
+export const PLAUSCH_LABEL = 'Lust auf einen Plausch?';
 
 /** Offene Termine der letzten sieben Tage, der jüngste zuerst */
 function useOpenAppointments(): OpenAppointment[] | undefined {
@@ -192,9 +197,10 @@ export function KaterCheckIn({ line, list }: { line: string; list: Reminder[] })
         router.push({ pathname: '/routine/bearbeiten', params: { id: appointment.id } });
         return;
       }
-      // Gurren, wenn Du da warst: Wahrgenommen ist das, was der Kater feiert
+      // Trillern, wenn Du da warst: Wahrgenommen ist das, was der Kater feiert. Wie alle Laute der Routine hängt es am
+      // Schalter „Bei Erinnerungen“ (Maria, 21.12.2026).
       if (a === 'da') {
-        playKaterSound('begruessung');
+        if (katerSoundsNow().reminders) playKaterSound('geschafft', REPLY_DELAY_MS);
         setSaid(t('Stark, dass Du da warst!'));
       } else setSaid(t('Kommt vor. Gut, dass Du es sagst.'));
       await (a === 'da' ? attendAppointment(appointment) : missAppointment(appointment));
@@ -207,7 +213,7 @@ export function KaterCheckIn({ line, list }: { line: string; list: Reminder[] })
   if (!mood) {
     const pick = async (m: Mood) => {
       pickMood(m);
-      if (m === 'exzellent') playKaterSound('begruessung');
+      if (m === 'exzellent' && katerSoundsNow().reminders) playKaterSound('begruessung', REPLY_DELAY_MS);
       if (m === 'krank') {
         // Alles außer Terminen ruht heute; nach den Terminen fragt der Kater gleich einzeln
         const plan = sickPlan(list);
@@ -217,8 +223,16 @@ export function KaterCheckIn({ line, list }: { line: string; list: Reminder[] })
       } else if (m === 'exzellent') setSaid(t('Exzellent! Dann los.'));
       else if (m === 'gut') setSaid(null);
     };
-    // Kurz und locker (Daria, 2026-11-30: „Dir heute“ gestrichen)
-    return <Ask question={t('Moin! Wie geht’s?')} replies={MOODS} onPick={pick} />;
+    // Kurz und locker (Daria, 2026-11-30: „Dir heute“ gestrichen). Als fünfte Antwort die Einladung zum Plausch: Sie
+    // führt zum Kater auf „Auf eine Frotzerei“, Hallo gesagt ist schon (Maria Arkadieff, 2026-12-22). Das Befinden
+    // bleibt offen und kommt nach dem Plausch wieder dran.
+    return (
+      <Ask
+        question={t('Moin! Wie geht’s?')}
+        replies={[...MOODS, { key: PLAUSCH, label: PLAUSCH_LABEL }]}
+        onPick={(k) => (k === PLAUSCH ? router.push({ pathname: '/cat', params: { von: 'moin' } }) : pick(k))}
+      />
+    );
   }
 
   if (mood === 'geht-so' || mood === 'krank') {
@@ -264,11 +278,25 @@ export function KaterCheckIn({ line, list }: { line: string; list: Reminder[] })
       );
     }
   }
-  return plain;
+  // Nach den Fragen zum Tag: dem Kater schreiben (Maria Arkadieff, 2026-12-22)
+  return (
+    <View>
+      {plain}
+      <KaterChat />
+    </View>
+  );
 }
 
 /** Frage des Katers mit Antworten zum Antippen, rechts wie eigene Nachrichten */
-function Ask<K extends string>({ question, replies, onPick }: { question: string; replies: { key: K; label: string }[]; onPick: (k: K) => void }) {
+function Ask<K extends string>({
+  question,
+  replies,
+  onPick,
+}: {
+  question: string;
+  replies: { key: K; label: string }[];
+  onPick: (k: K) => void;
+}) {
   return (
     <View>
       <KaterCard>{question}</KaterCard>

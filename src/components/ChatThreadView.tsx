@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import * as DocumentPicker from 'expo-document-picker';
 import { Alert, FlatList, Image, Linking, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { Image as PhotoImage } from 'expo-image';
 import { Text } from './T';
@@ -33,10 +34,11 @@ import { ROW_TWO } from './DesktopNav';
 import { pageHeadDeskTop } from './Screen';
 import { localeTag, t } from '../data/texts';
 import { useGoBack } from '../lib/goBack';
-import { ComposerFrame, composerInput } from './Composer';
+import { ComposerFrame, ComposerPhoto, ComposerSend, composerInput, useGrowingInput } from './Composer';
 import { KeyboardArea } from './Keyboard';
 import { appLook } from '../theme/look';
 import { HandFrame } from './HandFrame';
+import { DOUBLE_ENTER, doubleEnterText } from '../lib/doubleEnter';
 
 /**
  * Unterhaltung mit einer Freund:in (Route `chat/[id]`). Eigene Nachrichten rechts in Lila, die der anderen links.
@@ -63,6 +65,12 @@ export function ChatThreadView({ id, name, embedded = false, onRead }: { id: str
   const [focused, setFocused] = useState(false);
   // Gewählter Anhang, noch nicht gesendet (Maria, 21.12.2026: „Bilder / Anhänge per Chat verschicken“)
   const [file, setFile] = useState<PickedFile | null>(null);
+  // Eine Datei aus dem Browser belegt als blob:-Adresse Speicher, bis sie freigegeben wird: beim Entfernen, Ersetzen
+  // und nach dem Senden. Im Beispielmodus bleibt sie, dort zeigt die Nachricht sie weiter (demoUris).
+  const replaceFile = (next: PickedFile | null) => {
+    releaseBlob(file);
+    setFile(next);
+  };
   // Angetippte Nachrichten zeigen Tag und Uhrzeit statt nur der Uhrzeit (Daria, 2026-11-29)
   const [dated, setDated] = useState<Set<string>>(() => new Set());
   const toggleDate = (id: string) =>
@@ -109,8 +117,8 @@ export function ChatThreadView({ id, name, embedded = false, onRead }: { id: str
     };
   }, [currentUserId, params.id, live]);
 
-  const send = async () => {
-    const body = draft.trim();
+  const send = async (text = draft) => {
+    const body = text.trim();
     if ((!body && !file) || sending) return;
     const picked = file;
     setSending(true);
@@ -119,6 +127,7 @@ export function ChatThreadView({ id, name, embedded = false, onRead }: { id: str
     try {
       const attachment = picked ? (live ? await uploadChatFile(currentUserId, picked) : demoAttachment(picked)) : undefined;
       const m = await sendMessage(currentUserId, params.id, body, live, undefined, attachment);
+      if (live) releaseBlob(picked);
       setMessages((list) => (list && !list.some((x) => x.id === m.id) ? [...list, m] : list));
     } catch (error) {
       setDraft((d) => d || body);
@@ -129,20 +138,24 @@ export function ChatThreadView({ id, name, embedded = false, onRead }: { id: str
     }
   };
   const canSend = (!!draft.trim() || !!file) && !sending;
+  const grow = useGrowingInput();
+  // Zweimal Enter schickt ab, am Desktop (lib/doubleEnter.ts)
+  const change = (next: string) => {
+    const done = DOUBLE_ENTER ? doubleEnterText(draft, next) : null;
+    if (done !== null) void send(done);
+    else setDraft(next);
+  };
 
-  // Anhängen: Fotos überall (Kamera oder Mediathek, wie im Kommentar). Im Browser zusätzlich jede Datei bis 20 MB.
-  // In der App für iPhone und Android fehlt die Dateiauswahl noch, sie braucht ein neues natives Modul und damit eine
-  // neue App-Version (expo-document-picker).
+  // Anhängen: Fotos (Kamera oder Mediathek, wie im Kommentar) oder jede Datei bis 20 MB, im Browser wie in der App.
   const pickPhoto = () =>
     choosePhoto((photo) => {
       const uri = typeof photo === 'object' && photo && 'uri' in photo ? photo.uri : undefined;
-      if (uri) setFile({ uri, name: t('Foto') + '.jpg', type: 'image/jpeg' });
+      if (uri) replaceFile({ uri, name: t('Foto') + '.jpg', type: 'image/jpeg' });
     }, { title: t('Bild anhängen') });
   const attach = () => {
-    if (Platform.OS !== 'web') return pickPhoto();
     Alert.alert(t('Anhängen'), undefined, [
       { text: t('Bild auswählen'), onPress: pickPhoto },
-      { text: t('Datei auswählen'), onPress: () => pickWebFile(setFile) },
+      { text: t('Datei auswählen'), onPress: () => (Platform.OS === 'web' ? pickWebFile(replaceFile) : pickNativeFile(replaceFile)) },
       { text: t('Abbrechen'), style: 'cancel' },
     ]);
   };
@@ -227,27 +240,23 @@ export function ChatThreadView({ id, name, embedded = false, onRead }: { id: str
         {file ? (
           // Gewählter Anhang über dem Feld, wie das Bild im Kommentar: Foto als Kachel, Datei mit Name und Größe
           file.type.startsWith('image/') ? (
-            <View style={styles.draftImage}>
-              <PhotoImage source={{ uri: file.uri }} style={StyleSheet.absoluteFill} contentFit="cover" />
-              <View style={styles.draftRemove}>
-                <IconButton icon="close" iconSize={14} iconColor={color.shade.white} accessibilityLabel={t('Anhang entfernen')} onPress={() => setFile(null)} />
-              </View>
-            </View>
+            <ComposerPhoto source={{ uri: file.uri }} removeLabel={t('Anhang entfernen')} onRemove={() => replaceFile(null)} style={styles.draftImage} />
           ) : (
             <View style={styles.draftFile}>
               <Text noTranslate style={styles.draftFileName} numberOfLines={1}>
                 {file.name}
               </Text>
               {file.size ? <Text style={styles.fileMeta}>{fileSize(file.size)}</Text> : null}
-              <IconButton icon="close" iconSize={14} accessibilityLabel={t('Anhang entfernen')} onPress={() => setFile(null)} />
+              <IconButton icon="close" iconSize={14} accessibilityLabel={t('Anhang entfernen')} onPress={() => replaceFile(null)} />
             </View>
           )
         ) : null}
         <ComposerFrame variant="chat" focused={focused} style={[styles.composerPlace, { marginBottom: Math.max(insets.bottom, space[12]) }]}>
           <TextInput
-            style={composerInput}
+            style={[composerInput, grow.style]}
+            onContentSizeChange={grow.onContentSizeChange}
             value={draft}
-            onChangeText={setDraft}
+            onChangeText={change}
             placeholder={t('Nachricht an {name}', { name: friend.name })}
             placeholderTextColor={color.text.placeholder}
             selectionColor={focusColor}
@@ -259,15 +268,7 @@ export function ChatThreadView({ id, name, embedded = false, onRead }: { id: str
           />
           {/* Kamera wie im Kommentar: hängt ein Bild an, im Browser auch eine Datei */}
           <IconButton icon="camera" accessibilityLabel={file ? t('Anhang ändern') : t('Bild oder Datei anhängen')} onPress={attach} iconSize={size.icon} style={styles.attach} />
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('Senden')}
-            onPress={send}
-            disabled={!canSend}
-            style={({ pressed }) => [styles.send, !canSend && (appLook.isMono ? styles.sendOffMono : styles.sendOff), pressed && styles.pressed]}
-          >
-            <Icon name="submit" size={size.icon * 0.8} color={appLook.isMono && !canSend ? color.text.primary : color.text.onAccent} />
-          </Pressable>
+          <ComposerSend canSend={canSend} onPress={() => void send()} accessibilityLabel={t('Senden')} />
         </ComposerFrame>
       </KeyboardArea>
     </View>
@@ -280,6 +281,11 @@ function demoAttachment(f: PickedFile): ChatAttachment {
   const path = `demo/${Date.now()}`;
   demoUris.set(path, f.uri);
   return { path, name: f.name, type: f.type, size: f.size ?? 0 };
+}
+
+/** Gibt die blob:-Adresse einer im Browser gewählten Datei frei */
+function releaseBlob(f: PickedFile | null) {
+  if (Platform.OS === 'web' && f?.uri.startsWith('blob:')) URL.revokeObjectURL(f.uri);
 }
 
 /** Browser: Dateiauswahl des Systems, jede Art bis 20 MB */
@@ -297,6 +303,18 @@ function pickWebFile(onPicked: (f: PickedFile) => void) {
     onPicked({ uri: URL.createObjectURL(f), name: f.name, type: f.type, size: f.size });
   };
   input.click();
+}
+
+/** iPhone und Android: Dateiauswahl des Systems (expo-document-picker), jede Art bis 20 MB */
+async function pickNativeFile(onPicked: (f: PickedFile) => void) {
+  const result = await DocumentPicker.getDocumentAsync({ copyToCacheDirectory: true, multiple: false });
+  const f = result.canceled ? undefined : result.assets[0];
+  if (!f) return;
+  if (f.size != null && f.size > CHAT_FILE_MAX_BYTES) {
+    Alert.alert(t('Datei zu groß'), t('Im Chat gehen Dateien bis 20 MB.'));
+    return;
+  }
+  onPicked({ uri: f.uri, name: f.name, type: f.mimeType ?? 'application/octet-stream', size: f.size ?? undefined });
 }
 
 /** Breite eines Bildes in der Blase; die Höhe folgt dem Seitenverhältnis des Fotos */
@@ -425,19 +443,9 @@ const styles = themed(() => StyleSheet.create({
   timeMine: { color: color.text.onAccent, opacity: 0.6 },
   // Lage der Eingabezeile im Chat; Rahmen und Feld aus Composer.tsx
   composerPlace: { marginHorizontal: space[16], marginTop: space[4] },
-  send: {
-    width: 40,
-    height: 40,
-    borderRadius: radius.full,
-    backgroundColor: color.accent.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  sendOff: { opacity: 0.35 },
   attach: { alignSelf: 'flex-end' },
-  // Gewählter Anhang über dem Feld, Maße wie das Bild im Kommentar (Comments.tsx, draftImage)
-  draftImage: { width: 96, height: 96, marginLeft: space[16], marginTop: space[8], borderRadius: radius.md, overflow: 'hidden', backgroundColor: color.bg.surface },
-  draftRemove: { position: 'absolute', top: 2, right: 2, borderRadius: radius.full, backgroundColor: withAlpha(color.shade.black, 0.5) },
+  // Gewählter Anhang über dem Feld (ComposerPhoto wie im Kommentar), hier mit Luft zur Liste darüber
+  draftImage: { marginTop: space[8] },
   draftFile: { flexDirection: 'row', alignItems: 'center', gap: space[8], marginHorizontal: space[16], marginTop: space[8], paddingLeft: space[12], borderRadius: radius.md, backgroundColor: color.bg.surface, alignSelf: 'flex-start', maxWidth: '80%' },
   draftFileName: { ...text.body, color: color.text.primary, flexShrink: 1 },
   fileMeta: { ...text.caption, color: color.text.secondary },
@@ -447,5 +455,4 @@ const styles = themed(() => StyleSheet.create({
   fileName: { fontFamily: text.bodyStrong.fontFamily },
   fileSize: { alignSelf: 'flex-start' },
   // Mono: Senden ohne Text als Umriss statt blass, mit Text voll schwarz (Daria, 2026-11-28: „This looks inactive“)
-  sendOffMono: { backgroundColor: 'transparent', borderWidth: stroke.primary, borderColor: color.text.primary },
 }));

@@ -339,6 +339,18 @@ export function hiddenWhat(present: Partial<Record<PrivateField, boolean>>, hidd
  * FAQ „Wer sieht was?“ (Daria, 03.12.2026: „Wir brauchen ein FAQ“), Route `account/privatheit`. Die Antworten nehmen
  * die Sätze oben auf, damit Auswahl, Hinweise und FAQ dasselbe sagen.
  */
+/**
+ * „Gesicht zeigen“ (Maria Arkadieff, 2026-12-22): was mit dem Gesicht passiert. Steht in der FAQ „Wer sieht was?“ und
+ * in der Erklärung unter der Eingabe an den Kater. Grundlage: public/gesicht/gesicht.js schickt nur gemittelte Zahlen
+ * an die App, die App schickt nur den erkannten Ausdruck an den Kater (faceMessage) und speichert nichts.
+ */
+export const FACE_LOOK_TEXT =
+  'Die Kamera läuft etwa zwei Sekunden. Was Dein Gesicht gerade macht, etwa ein Lächeln, erkennt Dein Gerät selbst. Kein Bild verlässt Dein Gerät. Nur dieser Ausdruck geht in ein paar Wörtern an den Kater, eine KI. Er rät daraus, wie Du wirkst, und fragt, ob er richtig liegt. Wir speichern nichts davon. Das Gespräch verschwindet 12 Stunden nach Deiner letzten Nachricht.';
+
+/** Dasselbe für das Hallo im Onboarding: Dort rät die App selbst, ohne KI */
+export const FACE_LOOK_LOCAL_TEXT =
+  'Die Kamera läuft etwa zwei Sekunden. Was Dein Gesicht gerade macht, etwa ein Lächeln, erkennt Dein Gerät selbst. Hier bleibt alles auf Deinem Gerät, nichts wird gespeichert. Später im Gespräch mit dem Kater geht nur dieser Ausdruck an die KI.';
+
 export const PRIVACY_FAQ: { heading: string; items: { question: string; answer: string }[] }[] = [
   {
     heading: 'Die Stufen der Sichtbarkeit',
@@ -388,9 +400,19 @@ export const PRIVACY_FAQ: { heading: string; items: { question: string; answer: 
         answer: 'Deine Kollektionen siehst nur Du. Klebst Du einen Sticker auf das Foto eines Posts, sehen ihn alle, die den Post sehen, und sonst niemand. Die Datei liegt im privaten Speicher, ein Link zu ihr funktioniert nur für sie.',
       },
       {
+        // Videos in Posts (Maria Arkadieff, 2026-12-22; Migration 20261222000600, Edge Function `videos`)
+        question: 'Wer sieht meine Videos, und wie lange?',
+        answer: 'Ein Video sehen alle, die den Post sehen, und sonst niemand. Den Link zum Abspielen gibt es nur, wenn man den Post lesen darf, und er gilt 6 Stunden. Das Video liegt 7 Tage bei Cloudflare in der EU und wird dann gelöscht. Danach zeigt der Slide sein Standbild, das bleibt wie ein Foto.',
+      },
+      {
         // Rätsel (Daria, 2026-12-10 und 2026-12-12; Migrationen 20261210000100 und 20261210000300)
         question: 'Wer sieht bei einem Rätsel was?',
         answer: 'Die Frage sehen alle, die den Post sehen, auch ein Bild und Sticker daran. Jeder Versuch ist ein öffentlicher Kommentar. Eine richtige Lösung steht dort nur als „Gelöst!“, damit niemandem das Rätsel verraten wird. Deine Belohnung, also Bild und Text, kommt als Kommentar der Krabbe unter „Gelöst!“. Diesen Kommentar sehen nur die Person, die gelöst hat, und Du. Bis dahin liegt die Belohnung auf dem Server und kommt gar nicht erst in die App.',
+      },
+      {
+        // „Gesicht zeigen“ (Maria Arkadieff, 2026-12-22)
+        question: 'Wer sieht mein Gesicht, wenn ich es dem Kater zeige?',
+        answer: `Niemand außer Dir. ${FACE_LOOK_TEXT}`,
       },
     ],
   },

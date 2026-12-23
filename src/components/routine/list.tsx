@@ -6,7 +6,7 @@ import { daySummary } from '../../data/daySummary';
 import type { PastEntry } from '../../data/pastDay';
 import { useCardMotion } from '../../data/features';
 import { allDoneLine, dayName } from '../../data/katerRoutine';
-import { addDays, capitalize, dueAt, isOnce, kindOf, loadPastDay, localDate, onlyOnStack, type Reminder, type ReminderEnd } from '../../data/reminders';
+import { addDays, capitalize, dueAt, isOnce, isOverdue, kindOf, loadPastDay, localDate, onlyOnStack, type Reminder, type ReminderEnd } from '../../data/reminders';
 import type { Stack } from '../../data/stacks';
 import { stackNameOf, stackShelf } from '../../data/stackView';
 import { localeTag, t } from '../../data/texts';
@@ -84,7 +84,7 @@ export const RoutineList = memo(function RoutineList({
   onDragLock?: (on: boolean) => void;
   /** Kalender in der Liste; im Feed liegt er hinter den Umschaltern (Daria, 2026-11-14) */
   showCalendar?: boolean;
-  /** Stapel (Daria, 2026-11-30); `null` ohne Migration, dann gibt es keine */
+  /** Stapel (Daria, 2026-11-30); `null`, wenn sie nicht geladen sind, dann gibt es keine */
   stacks?: Stack[] | null;
   /** „Auf einen Stapel legen“ im Kartenmenü */
   onStack?: (r: Reminder) => void;
@@ -190,7 +190,8 @@ export const RoutineList = memo(function RoutineList({
   if (cardsOfDay) {
     const d = cardsOfDay;
     const restOf = (r: Reminder): DayEntry<ReactElement>['rest'] => (restingOf(r) ? 2 : isLater(r, now, later) ? 1 : 0);
-    const timeOf = (r: Reminder) => dueAt(r, now)?.getTime() ?? null;
+    // Überfällige ohne Uhrzeit liegen mit dem Beginn ihres Tages vorn (Maria, 2026-12-22)
+    const timeOf = (r: Reminder) => dueAt(r, now)?.getTime() ?? (r.onDate && isOverdue(r, now) ? new Date(`${r.onDate}T00:00:00`).getTime() : null);
     const openAgenda = d.fixed.filter((r) => !restingOf(r));
     cards.push(
       ...sortDay<ReactElement>([

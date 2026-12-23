@@ -4,7 +4,8 @@
 // Anfragen (POST, mit Anmeldung der Person im Header Authorization):
 //   { action: 'connect', platform: 'bluesky', handle, password }      App-Passwort aus BlueSky › Einstellungen
 //   { action: 'connect', platform: 'mastodon', instance, token }      Zugangs-Token aus Mastodon › Entwicklung
-//   { action: 'connect', platform: 'instagram', token }               Zugangs-Token aus Meta for Developers (Instagram-Login)
+//   { action: 'connect', platform: 'instagram', token, account_id? }  Zugangs-Token aus Meta for Developers (Instagram-Login,
+//                                                                    oder Unified Login mit Kennung des Instagram-Kontos)
 //   { action: 'connect', platform: 'facebook', token }                Seiten-Zugangs-Token einer Facebook-Seite (pages_manage_posts)
 //   { action: 'post', challengeId, platforms: ['bluesky', 'mastodon', 'instagram', 'facebook'], look?: { frame, watermark } }
 //                                                                    look: Foto im Rahmen, mit Logo; ohne Angabe beides an
@@ -60,7 +61,22 @@ type Post = {
   link: string;
   image?: { bytes: Uint8Array; type: string; width?: number; height?: number };
   imageUrl?: string;
+  /**
+   * Alle Fotos des Posts in der Reihenfolge der App (bis zu 3, Migration 20261020000700), das erste ist `image`.
+   * Weiterposten nimmt alle mit, nicht nur das erste (Maria Arkadieff, 22.12.2026).
+   */
+  photos?: Photo[];
 };
+type Photo = { image: NonNullable<Post['image']>; url?: string };
+/** Fotos des Posts; ältere Aufrufer kennen nur `image` */
+const photosOf = (post: Post): Photo[] => post.photos?.length ? post.photos : post.image ? [{ image: post.image, url: post.imageUrl }] : [];
+/** Höchstzahl Fotos je Post: BlueSky 4 (app.bsky.embed.images), Mastodon 4, Telegram 10, Instagram 20 */
+const BLUESKY_PHOTOS_MAX = 4;
+const MASTODON_PHOTOS_MAX = 4;
+const TELEGRAM_PHOTOS_MAX = 10;
+const INSTAGRAM_PHOTOS_MAX = 20;
+/** Alt-Text eines Fotos: Titel, bei mehreren mit Nummer */
+const altOf = (post: Post, i: number, n: number) => (n > 1 ? `${post.title} (${i + 1}/${n})`.trim() : post.title);
 
 const BLUESKY = 'https://bsky.social';
 /** BlueSky nimmt Bilder bis 1 MB, Texte bis 300 Zeichen. Mastodon Texte bis 500 Zeichen. */
@@ -183,9 +199,12 @@ async function postBluesky(account: Account, post: Post): Promise<string> {
   ];
 
   let embed: Record<string, unknown> | undefined;
-  // Fotos aus der App haben oft 1 bis 2,5 MB, BlueSky nimmt nur bis 1 MB: dann erst verkleinern (Daria, 13.11.2026)
-  const photo = post.image ? await blueskyPhoto(post.image).catch(() => undefined) : undefined;
-  if (photo) {
+  const photos = photosOf(post).slice(0, BLUESKY_PHOTOS_MAX);
+  const images: Record<string, unknown>[] = [];
+  for (const [i, { image }] of photos.entries()) {
+    // Fotos aus der App haben oft 1 bis 2,5 MB, BlueSky nimmt nur bis 1 MB: dann erst verkleinern (Daria, 13.11.2026)
+    const photo = await blueskyPhoto(image).catch(() => undefined);
+    if (!photo) continue;
     const upload = await instanceFetch(`${account.instance}/xrpc/com.atproto.repo.uploadBlob`, {
       method: 'POST',
       headers: { ...auth, 'Content-Type': photo.type },
@@ -194,11 +213,12 @@ async function postBluesky(account: Account, post: Post): Promise<string> {
     if (upload.ok) {
       const { blob } = await upload.json();
       const aspectRatio = photo.width && photo.height ? { width: photo.width, height: photo.height } : undefined;
-      embed = { $type: 'app.bsky.embed.images', images: [{ alt: post.title, image: blob, aspectRatio }] };
+      images.push({ alt: altOf(post, i, photos.length), image: blob, aspectRatio });
     } else {
       console.error('bluesky uploadBlob', upload.status, await upload.text().catch(() => ''));
     }
   }
+  if (images.length) embed = { $type: 'app.bsky.embed.images', images };
   // Verkleinern oder Upload gescheitert: Linkkarte ohne Bild
   embed ??= { $type: 'app.bsky.embed.external', external: { uri: post.link, title: post.title, description: clip(post.body, 300) } };
 
@@ -231,10 +251,11 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 async function postMastodon(account: Account, post: Post): Promise<string> {
   const auth = { Authorization: `Bearer ${account.secret}` };
   const mediaIds: string[] = [];
-  if (post.image) {
+  const photos = photosOf(post).slice(0, MASTODON_PHOTOS_MAX);
+  for (const [i, { image }] of photos.entries()) {
     const form = new FormData();
-    form.append('file', new Blob([post.image.bytes], { type: post.image.type }), 'foto');
-    form.append('description', post.title);
+    form.append('file', new Blob([image.bytes], { type: image.type }), 'foto');
+    form.append('description', altOf(post, i, photos.length));
     const media = await instanceFetch(`${account.instance}/api/v2/media`, { method: 'POST', headers: auth, body: form });
     if (media.ok) mediaIds.push(((await media.json()) as { id: string }).id);
   }
@@ -262,8 +283,13 @@ async function postMastodon(account: Account, post: Post): Promise<string> {
 // Instagram (Instagram-API mit Instagram-Login). Das Foto holt Instagram selbst über die öffentliche Adresse.
 // ---------------------------------------------------------------------------
 
-async function instagram(path: string, token: string, init?: { method?: string; params?: Record<string, string> }) {
-  const url = new URL(`${INSTAGRAM_API}/${path}`);
+async function instagram(
+  path: string,
+  token: string,
+  init?: { method?: string; params?: Record<string, string> },
+  api: string = INSTAGRAM_API,
+) {
+  const url = new URL(`${api}/${path}`);
   for (const [k, v] of Object.entries(init?.params ?? {})) url.searchParams.set(k, v);
   url.searchParams.set('access_token', token);
   const res = await fetch(url, { method: init?.method ?? 'GET' });
@@ -272,10 +298,27 @@ async function instagram(path: string, token: string, init?: { method?: string; 
   return body as Record<string, unknown>;
 }
 
-async function instagramAccount(token: string) {
+/**
+ * Zwei Arten Token (Maria Arkadieff, 2026-12-22): Instagram-Login (graph.instagram.com, „me“) und den Token, den das
+ * Meta-Dashboard bei „API setup with Unified login“ erzeugt. Letzterer ist ein Systemnutzer-Token ohne Ablauf; er gilt
+ * nur auf graph.facebook.com und kennt kein „me“, deshalb braucht er die Kennung des Instagram-Kontos (steht im
+ * Dashboard unter dem Kontonamen). instance hält dann `${FACEBOOK}/<Kennung>`, wie bei Facebook-Seiten.
+ */
+const instagramRoute = (account: Pick<Account, 'instance'>) =>
+  account.instance.startsWith(FACEBOOK)
+    ? { api: FACEBOOK_API, me: account.instance.slice(FACEBOOK.length + 1) }
+    : { api: INSTAGRAM_API, me: 'me' };
+
+async function instagramAccount(token: string, accountId: string) {
   try {
     const me = await instagram('me', token, { params: { fields: 'user_id,username' } });
-    return { username: String(me.username ?? '') };
+    return { username: String(me.username ?? ''), instance: INSTAGRAM };
+  } catch {
+    if (!/^\d{5,25}$/.test(accountId)) throw new Error('login');
+  }
+  try {
+    const ig = await instagram(accountId, token, { params: { fields: 'id,username' } }, FACEBOOK_API);
+    return { username: String(ig.username ?? ''), instance: `${FACEBOOK}/${accountId}` };
   } catch {
     throw new Error('login');
   }
@@ -284,26 +327,46 @@ async function instagramAccount(token: string) {
 async function postInstagram(account: Account, post: Post): Promise<string> {
   // Instagram nimmt nur Posts mit Foto, und nur JPEG
   if (!post.imageUrl || (post.image && !/jpe?g/.test(post.image.type))) throw new Error('no_photo');
+  const { api, me } = instagramRoute(account);
   const caption = `${clip([post.title, post.body].filter(Boolean).join('\n\n'), INSTAGRAM_TEXT_MAX - post.link.length - 4)}\n\n${post.link}`;
-  const container = await instagram('me/media', account.secret, { method: 'POST', params: { image_url: post.imageUrl, caption } });
-  const creationId = String(container.id);
-  // Instagram lädt das Foto erst herunter. Bis es fertig ist, kurz warten.
-  for (let attempt = 0; attempt < 10; attempt++) {
-    const status = await instagram(creationId, account.secret, { params: { fields: 'status_code' } });
-    if (status.status_code === 'FINISHED') break;
-    if (status.status_code === 'ERROR' || status.status_code === 'EXPIRED') throw new Error(`media ${status.status_code}`);
-    await wait(2000);
+  // Instagram lädt jedes Foto erst herunter. Bis es fertig ist, kurz warten.
+  const ready = async (id: string) => {
+    for (let attempt = 0; attempt < 10; attempt++) {
+      const status = await instagram(id, account.secret, { params: { fields: 'status_code' } }, api);
+      if (status.status_code === 'FINISHED') return;
+      if (status.status_code === 'ERROR' || status.status_code === 'EXPIRED') throw new Error(`media ${status.status_code}`);
+      await wait(2000);
+    }
+  };
+  const urls = photosOf(post)
+    .filter((p) => p.url && /jpe?g/.test(p.image.type))
+    .map((p) => p.url!)
+    .slice(0, INSTAGRAM_PHOTOS_MAX);
+  let creationId: string;
+  if (urls.length > 1) {
+    // Mehrere Fotos als Karussell: erst jedes Foto als Teil, dann der Beitrag mit der Bildunterschrift
+    const children: string[] = [];
+    for (const url of urls) {
+      const child = await instagram(`${me}/media`, account.secret, { method: 'POST', params: { image_url: url, is_carousel_item: 'true' } }, api);
+      children.push(String(child.id));
+    }
+    for (const child of children) await ready(child);
+    const container = await instagram(
+      `${me}/media`,
+      account.secret,
+      { method: 'POST', params: { media_type: 'CAROUSEL', children: children.join(','), caption } },
+      api,
+    );
+    creationId = String(container.id);
+  } else {
+    const container = await instagram(`${me}/media`, account.secret, { method: 'POST', params: { image_url: post.imageUrl, caption } }, api);
+    creationId = String(container.id);
   }
-  const published = await instagram('me/media_publish', account.secret, { method: 'POST', params: { creation_id: creationId } });
-  const media = await instagram(String(published.id), account.secret, { params: { fields: 'permalink' } });
+  await ready(creationId);
+  const published = await instagram(`${me}/media_publish`, account.secret, { method: 'POST', params: { creation_id: creationId } }, api);
+  const media = await instagram(String(published.id), account.secret, { params: { fields: 'permalink' } }, api);
   // Kennung vorne an den Link, damit das Löschen sie findet (Permalinks enthalten sie nicht)
   return `${media.permalink ?? 'https://www.instagram.com/'}#${published.id}`;
-}
-
-async function deleteInstagram(account: Account, link: string) {
-  const id = link.split('#').pop();
-  if (!id) throw new Error('delete id');
-  await instagram(id, account.secret, { method: 'DELETE' });
 }
 
 // ---------------------------------------------------------------------------
@@ -335,9 +398,21 @@ async function postFacebook(account: Account, post: Post): Promise<string> {
   const message = [post.title, post.body, post.link].filter(Boolean).join('\n\n');
   // instance enthält die Kennung der Seite
   const page = account.instance.split('/').pop()!;
-  const created = post.imageUrl
-    ? await facebook(`${page}/photos`, account.secret, { method: 'POST', params: { url: post.imageUrl, caption: message } })
-    : await facebook(`${page}/feed`, account.secret, { method: 'POST', params: { message, link: post.link } });
+  const urls = photosOf(post).flatMap((p) => (p.url ? [p.url] : []));
+  let created: Record<string, unknown>;
+  if (urls.length > 1) {
+    // Mehrere Fotos in einem Beitrag: erst unveröffentlicht hochladen, dann der Beitrag mit allen (Graph-API, attached_media)
+    const params: Record<string, string> = { message };
+    for (const [i, url] of urls.entries()) {
+      const photo = await facebook(`${page}/photos`, account.secret, { method: 'POST', params: { url, published: 'false' } });
+      params[`attached_media[${i}]`] = JSON.stringify({ media_fbid: String(photo.id) });
+    }
+    created = await facebook(`${page}/feed`, account.secret, { method: 'POST', params });
+  } else {
+    created = post.imageUrl
+      ? await facebook(`${page}/photos`, account.secret, { method: 'POST', params: { url: post.imageUrl, caption: message } })
+      : await facebook(`${page}/feed`, account.secret, { method: 'POST', params: { message, link: post.link } });
+  }
   const id = String(created.post_id ?? created.id);
   const info = await facebook(id, account.secret, { params: { fields: 'permalink_url' } }).catch(() => ({}) as Record<string, unknown>);
   // Kennung hinten an den Link, damit das Löschen sie findet
@@ -466,7 +541,20 @@ async function telegramChatsOf(admin: SupabaseClient, telegramUser: string): Pro
   return (data ?? []) as TelegramChat[];
 }
 
-async function sendTelegram(chat: number, post: Post): Promise<TelegramRef> {
+/** Sendet den Post in einen Chat. Bei mehreren Fotos ein Album, der Text steht am ersten Foto. Erste Nachricht zuerst. */
+async function sendTelegram(chat: number, post: Post): Promise<TelegramRef[]> {
+  const photos = photosOf(post).slice(0, TELEGRAM_PHOTOS_MAX);
+  if (photos.length > 1) {
+    const form = new FormData();
+    form.set('chat_id', String(chat));
+    const media = photos.map(({ image }, i) => {
+      form.set(`p${i}`, new Blob([image.bytes], { type: image.type }), `kiezcoins-${i + 1}.jpg`);
+      return { type: 'photo', media: `attach://p${i}`, ...(i ? {} : { caption: telegramText(post.title, post.body, post.link, TELEGRAM_CAPTION_MAX) }) };
+    });
+    form.set('media', JSON.stringify(media));
+    const messages = (await telegram('sendMediaGroup', form)) as { message_id: number }[];
+    return messages.map((m) => ({ chat, message: m.message_id }));
+  }
   let result: { message_id: number };
   if (post.image) {
     const form = new FormData();
@@ -480,7 +568,7 @@ async function sendTelegram(chat: number, post: Post): Promise<TelegramRef> {
       text: telegramText(post.title, post.body, post.link, TELEGRAM_TEXT_MAX),
     })) as { message_id: number };
   }
-  return { chat, message: result.message_id };
+  return [{ chat, message: result.message_id }];
 }
 
 /**
@@ -493,10 +581,13 @@ async function postTelegram(admin: SupabaseClient, account: Account, post: Post)
     ...(await telegramChatsOf(admin, account.instance)).map((c) => ({ chat: Number(c.chat_id), username: c.username })),
   ];
   const sent: { ref: TelegramRef; username: string | null }[] = [];
+  const refs: TelegramRef[] = [];
   let firstError: Error | undefined;
   for (const [i, target] of targets.entries()) {
     try {
-      sent.push({ ref: await sendTelegram(target.chat, post), username: target.username });
+      const messages = await sendTelegram(target.chat, post);
+      sent.push({ ref: messages[0], username: target.username });
+      refs.push(...messages);
     } catch (e) {
       // Privater Chat gesperrt (403): Die Person hat den Bot blockiert oder den Chat gelöscht
       const error = i === 0 && /telegram 403/.test((e as Error).message) ? new Error('blocked') : (e as Error);
@@ -505,7 +596,7 @@ async function postTelegram(admin: SupabaseClient, account: Account, post: Post)
     }
   }
   if (!sent.length) throw firstError ?? new Error('telegram');
-  return { url: telegramLink(sent, await telegramBot()), refs: sent.map((s) => s.ref) };
+  return { url: telegramLink(sent, await telegramBot()), refs };
 }
 
 /** Alle Nachrichten eines Weiterposts löschen. Weitergeleitete Kopien in Gruppen bleiben, die hat die Person gesendet. */
@@ -549,7 +640,7 @@ async function deleteMastodon(account: Account, link: string) {
 async function loadPost(admin: SupabaseClient, challengeId: string, look: Look): Promise<Omit<Post, 'link'>> {
   const { data: c, error } = await admin
     .from('challenges')
-    .select('id, title, body, pages, author_id, image_path, image_after_path, image_before_path')
+    .select('id, title, body, pages, author_id, image_path, image_after_path, image_before_path, extra_image_paths')
     .eq('id', challengeId)
     .single();
   if (error || !c) throw new Error('challenge');
@@ -557,14 +648,31 @@ async function loadPost(admin: SupabaseClient, challengeId: string, look: Look):
   // Post nur mit Text (Migration 20261107000100): Ohne Beschreibung gehen die Blätter als Text weiter (2026-11-29)
   const pages = Array.isArray(c.pages) ? (c.pages as unknown[]).filter((x): x is string => typeof x === 'string') : [];
   const body = (c.body ?? '').trim() || pages.map((x) => x.trim()).filter(Boolean).join('\n\n');
-  return { id: c.id, title: (c.title ?? '').trim(), body, ...(await loadImage(admin, path, c.id, c.author_id, look)) };
+  const extras = Array.isArray(c.extra_image_paths) ? (c.extra_image_paths as unknown[]).filter((x): x is string => typeof x === 'string' && !!x) : [];
+  // Mehrere Fotos (Hauptfoto + bis zu 2 weitere): alle weiterposten, jedes mit Seitenzahl im Rahmen (Maria, 22.12.2026)
+  const paths = c.image_path && extras.length ? [c.image_path, ...extras] : [path];
+  const author = look.frame ? await loadAuthor(admin, c.author_id) : undefined;
+  const photos: Photo[] = [];
+  for (const [i, p] of paths.entries()) {
+    const loaded = await loadImage(admin, p, i ? `${c.id}-${i + 1}` : c.id, c.author_id, look, { index: i, count: paths.length }, author);
+    if (loaded.image) photos.push({ image: loaded.image, url: loaded.imageUrl });
+  }
+  return { id: c.id, title: (c.title ?? '').trim(), body, image: photos[0]?.image, imageUrl: photos[0]?.url, photos };
 }
 
 /**
  * Foto eines Posts oder Termins laden und, wenn gewünscht, rahmen. Gibt die Bytes (BlueSky, Mastodon) und eine
  * öffentliche Adresse (Instagram, Facebook) zurück.
  */
-async function loadImage(admin: SupabaseClient, path: string | null, id: string, authorId: string | null, look: Look) {
+async function loadImage(
+  admin: SupabaseClient,
+  path: string | null,
+  id: string,
+  authorId: string | null,
+  look: Look,
+  page?: { index: number; count: number },
+  author?: Awaited<ReturnType<typeof loadAuthor>>,
+) {
   let image: Post['image'];
   // Private Fotos (`<ordner>/p_<datei>`, Migration 20261116000100) liegen nicht öffentlich. Normal zieht die App sie
   // beim Wechsel auf Kiez/Überall um; klappte das nicht, lädt die Funktion sie aus dem privaten Speicher.
@@ -576,7 +684,7 @@ async function loadImage(admin: SupabaseClient, path: string | null, id: string,
   }
   if (image && look.frame) {
     try {
-      const framed = await framePhoto(image.bytes, await loadAuthor(admin, authorId), look);
+      const framed = await framePhoto(image.bytes, author ?? (await loadAuthor(admin, authorId)), look, page);
       image = { bytes: framed.bytes, type: 'image/jpeg', width: framed.width, height: framed.height };
       // Instagram und Facebook holen das Foto über eine öffentliche Adresse
       const framedPath = `weiterposten/${id}.jpg`;
@@ -733,8 +841,8 @@ Deno.serve(async (req) => {
       } else if (platform === 'instagram') {
         const token = str('token');
         if (!token) return reply({ error: 'input' }, 400);
-        const { username } = await instagramAccount(token);
-        account = { handle: username || 'instagram', instance: INSTAGRAM, secret: token };
+        const { username, instance } = await instagramAccount(token, str('account_id'));
+        account = { handle: username || 'instagram', instance, secret: token };
       } else if (platform === 'facebook') {
         const token = str('token');
         if (!token) return reply({ error: 'input' }, 400);
@@ -1007,10 +1115,15 @@ Deno.serve(async (req) => {
         results[platform] = { error: 'not_connected' };
         continue;
       }
+      if (platform === 'instagram') {
+        // Die Instagram-API erlaubt das Löschen von Beiträgen nicht („(#10) Insufficient permissions“, 2026-12-22).
+        // Die Zeile bleibt „ok“, denn der Beitrag steht noch; die App verlinkt ihn zum Selbst-Löschen.
+        results[platform] = { error: 'by_hand' };
+        continue;
+      }
       try {
         if (platform === 'bluesky') await deleteBluesky(account, link);
         else if (platform === 'mastodon') await deleteMastodon(account, link);
-        else if (platform === 'instagram') await deleteInstagram(account, link);
         else if (platform === 'linkedin') await deleteLinkedin(account, link);
         else if (platform === 'telegram') await deleteTelegram(refs);
         else await deleteFacebook(account, link);

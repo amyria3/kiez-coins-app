@@ -10,6 +10,8 @@
 #   Die installierten APKs laden ihn beim nächsten Start und zeigen ihn beim Start danach.
 # - Sonst baut EAS eine neue APK, sie landet als downloads/kiez-coins.apk in Supabase und
 #   download_settings.latest_version_code wird gesetzt. Die App zeigt dann den Hinweis „Neue Version da“.
+# - Gibt es die APK bei EAS, aber Supabase kennt eine ältere Nummer (Hochladen war gescheitert), lädt der
+#   nächste Lauf sie ohne neuen Build hoch (2026-12-21).
 #
 # Braucht zwei Secrets im GitHub-Repo (Settings › Secrets and variables › Actions):
 #   EXPO_TOKEN           Zugriffstoken von expo.dev (Konto kiezcoins › Settings › Access tokens)
@@ -43,6 +45,8 @@ jobs:
       EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
       EAS_CLI: 27.10.0
       SUPABASE_URL: https://aqxzxpxrshizlaqyjplw.supabase.co
+      # Öffentlicher Schlüssel (steht auch in der App), nur zum Lesen von app_release().
+      SUPABASE_PUBLISHABLE_KEY: sb_publishable_WqrL7Y7Wm0l9cq4tHQpjAQ_iooAaNe0
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
@@ -63,8 +67,9 @@ jobs:
           fi
           HASH=$(npx expo-updates fingerprint:generate --platform android | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).hash))')
           echo "Fingerabdruck: $HASH"
-          COUNT=$(npx eas-cli@$EAS_CLI build:list --platform android --build-profile preview --status finished \
-            --runtime-version "$HASH" --limit 1 --json --non-interactive | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).length))')
+          npx eas-cli@$EAS_CLI build:list --platform android --build-profile preview --status finished \
+            --runtime-version "$HASH" --limit 1 --json --non-interactive > finished.json
+          COUNT=$(node -e 'console.log(JSON.parse(require("fs").readFileSync("finished.json","utf8")).length)')
           # Läuft gerade schon ein Build mit diesem Fingerabdruck, zählt er mit (kein zweiter Build).
           RUNNING=0
           for STATUS in new in-queue in-progress; do
@@ -72,12 +77,21 @@ jobs:
               --runtime-version "$HASH" --limit 1 --json --non-interactive | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).length))')
             RUNNING=$((RUNNING + N))
           done
-          if [ "$COUNT" -gt 0 ]; then echo "mode=update" >> "$GITHUB_OUTPUT"
+          if [ "$COUNT" -gt 0 ]; then
+            # Die APK gibt es bei EAS schon. Liegt sie auch in Supabase? Wenn ein früheres Hochladen gescheitert ist
+            # (etwa an der Größengrenze des Eimers), holt dieser Lauf es nach, statt nur das Update zu veröffentlichen.
+            node -e 'const b=JSON.parse(require("fs").readFileSync("finished.json","utf8"))[0];console.log("url="+b.artifacts.buildUrl);console.log("version="+b.appBuildVersion)' >> "$GITHUB_OUTPUT"
+            BUILT=$(node -e 'console.log(JSON.parse(require("fs").readFileSync("finished.json","utf8"))[0].appBuildVersion)')
+            LIVE=$(curl -sSf -X POST "$SUPABASE_URL/rest/v1/rpc/app_release" -H "apikey: $SUPABASE_PUBLISHABLE_KEY" \
+              -H "Content-Type: application/json" -d '{}' | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const r=[].concat(JSON.parse(s))[0]||{};console.log(r.latest_version_code||0)})') || LIVE=$BUILT
+            # Ist Supabase nicht zu erreichen, gilt die APK als hochgeladen: das Update geht trotzdem raus.
+            echo "APK bei EAS: $BUILT, in Supabase: $LIVE"
+            if [ "$BUILT" -gt "$LIVE" ]; then echo "mode=upload" >> "$GITHUB_OUTPUT"; else echo "mode=update" >> "$GITHUB_OUTPUT"; fi
           elif [ "$RUNNING" -gt 0 ]; then echo "mode=wait" >> "$GITHUB_OUTPUT"
           else echo "mode=build" >> "$GITHUB_OUTPUT"; fi
 
       - name: Update veröffentlichen
-        if: steps.check.outputs.mode == 'update'
+        if: steps.check.outputs.mode == 'update' || steps.check.outputs.mode == 'upload'
         run: |
           set -eu
           npx eas-cli@$EAS_CLI update --channel preview --platform android --environment preview \
@@ -96,16 +110,26 @@ jobs:
           node -e 'const b=JSON.parse(require("fs").readFileSync("build.json","utf8"))[0];console.log("url="+b.artifacts.buildUrl);console.log("version="+b.appBuildVersion)' >> "$GITHUB_OUTPUT"
 
       - name: APK in Supabase hochladen und Versionsnummer setzen
-        if: steps.check.outputs.mode == 'build'
+        if: steps.check.outputs.mode == 'build' || steps.check.outputs.mode == 'upload'
         env:
           SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
         run: |
           set -eu
           if [ -z "${SUPABASE_SECRET_KEY:-}" ]; then
-            echo "::error::Secret SUPABASE_SECRET_KEY fehlt. Die APK liegt bei EAS: ${{ steps.build.outputs.url }}"
+            echo "::error::Secret SUPABASE_SECRET_KEY fehlt. Die APK liegt bei EAS: ${{ steps.build.outputs.url || steps.check.outputs.url }}"
             exit 1
           fi
-          curl -sSfL -o kiez-coins.apk "${{ steps.build.outputs.url }}"
+          curl -sSfL -o kiez-coins.apk "${{ steps.build.outputs.url || steps.check.outputs.url }}"
+          # Der Eimer `downloads` nimmt höchstens 50 MiB (Grenze des kostenlosen Supabase-Plans). Größere APKs lehnt
+          # Supabase mit 413 ab; hier steht dann gleich, um wie viel sie zu groß ist.
+          SIZE=$(stat -c %s kiez-coins.apk); LIMIT=52428800
+          echo "APK: $SIZE Byte ($((SIZE / 1048576)) MiB), Grenze $LIMIT Byte (50 MiB)"
+          if [ "$SIZE" -gt "$LIMIT" ]; then
+            # Solange niemand die selbst geladene APK nutzt (Maria, 21.12.2026: Android ist nicht verifiziert),
+            # bleibt der Lauf grün und warnt nur. Die Store-Updates laufen weiter. Kleiner packen: PR #1058.
+            echo "::warning::APK ist $(( (SIZE - LIMIT) / 1024 )) KiB zu groß für den Eimer downloads (50 MiB), nicht hochgeladen. Sie liegt bei EAS: ${{ steps.build.outputs.url || steps.check.outputs.url }}"
+            exit 0
+          fi
           # Neue Schlüssel (sb_secret_…) reichen im Header apikey, alte JWT-Schlüssel brauchen zusätzlich Authorization.
           set -- -H "apikey: $SUPABASE_SECRET_KEY"
           case "$SUPABASE_SECRET_KEY" in eyJ*) set -- "$@" -H "Authorization: Bearer $SUPABASE_SECRET_KEY" ;; esac
@@ -114,8 +138,8 @@ jobs:
             --data-binary "@kiez-coins.apk"
           curl --fail-with-body -sS -X PATCH "$SUPABASE_URL/rest/v1/download_settings?id=eq.1" "$@" \
             -H "Content-Type: application/json" -H "Prefer: return=minimal" \
-            -d "{\"latest_version_code\": ${{ steps.build.outputs.version }}, \"updated_at\": \"$(date -u +%Y-%m-%dT%H:%M:%SZ)\"}"
-          echo "APK ${{ steps.build.outputs.version }} liegt in Supabase."
+            -d "{\"latest_version_code\": ${{ steps.build.outputs.version || steps.check.outputs.version }}, \"updated_at\": \"$(date -u +%Y-%m-%dT%H:%M:%SZ)\"}"
+          echo "APK ${{ steps.build.outputs.version || steps.check.outputs.version }} liegt in Supabase."
 
       # Store-Versionen (Google Play und iPhone, Profil production, Kanal production) bekommen jeden Code-Stand
       # ebenso schnell wie die APKs (Daria, 2026-12-02). Läuft bei jedem Push, auch wenn gerade eine APK gebaut

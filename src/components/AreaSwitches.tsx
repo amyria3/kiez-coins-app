@@ -1,8 +1,10 @@
 import { useEffect } from 'react';
 
 import { FieldGroup } from './Content';
+import { FACE_SWITCH } from './FeatureSwitches';
 import { SwitchRow } from './Form';
-import { applyAreaStart, setExtraShown, setModeHidden, setRoutineShown, useExtrasShown, useModes, useRoutineShown, type Mode } from '../data/features';
+import { applyAreaStart, setExtraShown, setFaceShown, setModeHidden, setRoutineShown, useExtrasShown, useFaceShown, useModes, useRoutineShown, type Mode } from '../data/features';
+import { useFeature } from '../data/unlock';
 import { useRoutineAvailable } from '../data/routine';
 import { useShowcaseEnabled } from '../data/showcase';
 import { useStore } from '../data/store';
@@ -16,6 +18,8 @@ import { useStore } from '../data/store';
  * - Gruppen: Modus Deine Gruppen
  * - online präsentieren: eigenes Schaufenster mit Digitaler Visitenkarte
  * - Posts von überall: Modus Überall, beginnt aus
+ * - mit dem Kater sprechen (Maria Arkadieff, 2026-12-23): schaltet „Gesicht zeigen“ im Gespräch mit dem Kater ein, aus, bis
+ *   die Person es einschaltet (Einwilligung). Ist es an, kommt nach diesem Schritt das Hallo des Katers (onboarding/gesicht).
  * Der Kiez hat keine Zeile und bleibt an („es heißt ja KiezCoins“, Maria Arkadieff, 2026-12-20).
  */
 export function AreaSwitches() {
@@ -25,6 +29,9 @@ export function AreaSwitches() {
   const routineShown = useRoutineShown();
   const showcaseAvailable = useShowcaseEnabled();
   const extras = useExtrasShown();
+  const faceUnlocked = useFeature('gesicht');
+  const talkUnlocked = useFeature('kater_ki');
+  const faceShown = useFaceShown();
   // Organisieren, Privat und Überall beginnen aus (Maria Arkadieff, 2026-12-20), einmal je Konto, sobald der Stand geladen ist
   useEffect(() => {
     if (currentUserId && modes.ready) applyAreaStart(currentUserId);
@@ -71,6 +78,15 @@ export function AreaSwitches() {
         />
       ) : null}
       {modeRow('everywhere', 'Posts von überall sehen', 'Der weite Feed')}
+      {faceUnlocked && talkUnlocked ? (
+        <SwitchRow
+          label="mit dem Kater sprechen"
+          description={FACE_SWITCH.description}
+          dimmed={!faceShown}
+          value={faceShown}
+          onValueChange={(v) => setFaceShown(currentUserId, v)}
+        />
+      ) : null}
     </FieldGroup>
   );
 }

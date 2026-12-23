@@ -3,12 +3,26 @@ import { StyleSheet } from 'react-native';
 import { appLook } from '../../theme/look';
 import { themed, color, emphasis, font, radius, space, stroke, text, withAlpha, groundStyle, shapes } from '../../theme/tokens';
 import { LEGEND_DAY } from './constants';
+import { baselineBottom } from '../../theme/fontMetrics';
 
 export const styles = themed(() => StyleSheet.create({
-  calEnded: { ...text.bodySm, color: color.text.secondary, textAlign: 'right' },
+  // Bilanz in der Tinte von „Neu anfangen“, dafür im leichten Schnitt (Maria, 2026-12-22: „Schrift gern das andere
+  // Schwarz, dafür dünner“, „Also diese Farbe mindestens“)
+  calEnded: { ...text.bodySm, fontFamily: font.light, color: color.text.primary, textAlign: 'right' },
+  calSummaryText: { ...text.bodySm, fontFamily: font.light, color: color.text.primary },
+  calSummaryLabel: { ...text.bodyLarge, fontFamily: font.light, color: color.text.primary },
   // Zählung beendeter Karten als Knopf zum Papierkorb, rechtsbündig wie bisher
   calEndedRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', alignSelf: 'flex-end', gap: space[6], borderRadius: radius.sm, paddingHorizontal: space[4], marginRight: -space[4] },
   calEndedHover: { backgroundColor: color.bg.surface },
+  // Kopf: Monat links, „Bilanz ▾“ rechts; beide eigene Knöpfe, damit ein Tipp nur das eine aufklappt
+  calHeadMonth: { flexShrink: 1, flexDirection: 'row', alignItems: 'center', gap: space[6] },
+  calSummaryToggle: { flexShrink: 0, flexDirection: 'row', alignItems: 'center', gap: space[6] },
+  // Aufgeklappte Bilanz unter dem Knopf, rechtsbündig
+  // Luft um „Neu anfangen“ (Maria, 2026-12-22, zwei Pins: „mehr space“ darüber und darunter)
+  calSummary: { alignItems: 'flex-end', gap: space[8], marginBottom: space[32] },
+  calSummaryLegend: { justifyContent: 'flex-end', marginTop: 0 },
+  chevronDown: { transform: [{ rotate: '90deg' }] },
+  chevronUp: { transform: [{ rotate: '-90deg' }] },
   dayBar: { ...text.bodySm, marginTop: space[4], color: color.text.secondary },
   group: { gap: space[12] },
   groupHead: {
@@ -44,11 +58,18 @@ export const styles = themed(() => StyleSheet.create({
   // Seit 2026-12-21 auch am Handy, mit Mindesthöhe (Maria: „Größere Karten wären auf jeden Fall wichtig“): Die Karte ist
   // die Fläche zum Wischen und Ziehen, die Knöpfe stehen unten, der Titel oben.
   cardRoomy: { padding: space[24], gap: space[12] },
+  // Desktop (Maria, 2026-12-21: „In dieser Ansicht brauchen Karten mehr Padding“): Die Karte ist dort 480 breit und bis
+  // 400 hoch, 24 innen wirkt gedrängt. 32 ringsum, aufgeklappt unten 40, damit das Verhältnis zum Handy bleibt.
+  cardRoomyDesk: { padding: space[32] },
   titleRoomy: { fontSize: 24, lineHeight: 30, letterSpacing: -0.3 },
+  // Kurze Titel größer (Maria, 2026-12-22), Schriftgröße je Stufe aus `titleFit`
+  titleLarge: { ...text.cardTitleLarge },
+  titleMedium: { ...text.cardTitleMedium },
   // Nur der Inhalt, die Kartenfarbe bleibt (Daria, 2026-11-28: „Gelb sollte gleich bleiben“)
   cardHumble: { opacity: emphasis.humble },
   // Aufgeklappt unten nach den Knöpfen etwas mehr Luft (Daria, 2026-11-28: „mehr Gap … das beim Antippen“)
   cardOpen: { paddingBottom: space[32] },
+  cardOpenDesk: { paddingBottom: space[40] },
   cardRest: { gap: space[8], flexGrow: 1 },
   head: { gap: space[2] },
   meta: {
@@ -82,6 +103,8 @@ export const styles = themed(() => StyleSheet.create({
   detail: { gap: space[16], marginTop: space[12], marginBottom: space[8] },
   detailWeek: { gap: space[8] },
   detailKater: { flexDirection: 'row', alignItems: 'flex-end', gap: space[8] },
+  // Kater steht auf der Grundlinie der letzten Zeile, nicht auf der Unterlänge (Maria, 2026-12-21: „immer die base“)
+  detailKaterAvatar: { marginBottom: baselineBottom(text.bodySm) },
   detailKaterText: { ...text.bodySm, color: color.routine.ink, flex: 1 },
   detailText: { ...text.bodySm, color: color.routine.ink },
   week: { flexDirection: 'row', justifyContent: 'space-between' },
@@ -111,6 +134,7 @@ export const styles = themed(() => StyleSheet.create({
   aside: { overflow: 'hidden' },
   dragFace: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, borderRadius: radius.md, overflow: 'hidden' },
   dragFaceLayer: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, justifyContent: 'center', paddingHorizontal: space[24] },
+  dragFaceLayerDesk: { paddingHorizontal: space[32] },
   dragFaceLabel: { alignItems: 'center', gap: space[4] },
   dragFaceText: { ...text.listTitle },
   cardLifted: {
@@ -183,7 +207,7 @@ export const styles = themed(() => StyleSheet.create({
   legend: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space[16], rowGap: space[4], marginTop: space[6] },
   // Neu anfangen unter der Legende, bündig mit der linken Linie des Monats
   // „Neu anfangen“ schwebt rechts unter dem Monat wie „Nach Typ sortieren“ (Daria, 2026-11-30)
-  restart: { alignSelf: 'flex-end', marginTop: space[8], opacity: 0.85 },
+  restart: { alignSelf: 'flex-end', marginTop: space[16], opacity: 0.85 },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: space[6] },
   // Wie die Textzeile zum Tag darunter: beide zusammen erklären, was im Monat steht
   legendText: { ...text.bodySm, color: color.text.secondary },
@@ -228,6 +252,7 @@ export const styles = themed(() => StyleSheet.create({
   growBox: { overflow: 'hidden' },
   // Desktop: Kater, Monat und nächste Tage untereinander in der rechten Spalte
   desktopColumn: { gap: space[16] },
+  shortAfterMonth: { marginTop: space[16] },
   growInner: { position: 'absolute', top: 0, left: 0, right: 0 },
   // Klartext: Tage untereinander mit 8 Luft, nach der Legende 16 (Daria, 2026-11-30: „nicht genug space“)
   // Drei Kacheln nebeneinander, gleich breit (Daria, 2026-12-01: kurze Liste und Liste des Tages sahen sich zu ähnlich)
@@ -307,7 +332,8 @@ export const stackStyles = themed(() => StyleSheet.create({
   // Mono: Rand der Karten hinter der vordersten in zurückgenommener Tinte (Daria, 2026-11-28: „den Schwarzton der
   // Karten, die nicht oben liegen, pauschal auf 85 % setzen“). Nur ohne Handzeichnung angewendet, siehe stack.tsx
   slotBehind: { borderColor: withAlpha(color.text.primary, emphasis.humble) },
-  foot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[8] },
+  // Mehr Luft zwischen Stapel und „Auffächern“ (Maria, 2026-12-22, Pin: „Mehr Luft“)
+  foot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space[8], marginTop: space[16] },
   // Leerer Tag: Satz und darunter der Knopf zum Anlegen, linksbündig
   empty: { alignItems: 'flex-start', gap: space[16] },
   toggle: { flexDirection: 'row', alignItems: 'center', gap: space[6], paddingVertical: space[6] },

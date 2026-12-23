@@ -1,9 +1,7 @@
 // Baut die Download-Seite in den Ordner `website/`: Startseite mit Formular für den Einladungscode plus
 // Impressum, Datenschutz, Nutzungsbedingungen und Community-Regeln aus `src/data/legal.ts` (dieselben Texte wie in der App).
 // Aufruf: `node scripts/build-download-site.mjs` (so auch in vercel.json). Die Web-App baut ein eigenes
-// Vercel-Projekt für app.kiezcoins.de (scripts/build-web-app.mjs). `npm run build:website` in package.json ist
-// veraltet und baut noch die alte Web-App unter website/app. Es bleibt bis zum nächsten nativen Build stehen, weil
-// die Skripte in package.json zum Fingerprint von expo-updates zählen.
+// Vercel-Projekt für app.kiezcoins.de (scripts/build-web-app.mjs, `npm run build:web-app`).
 // Die Startseite zeigt einen klickbaren Prototyp der App (scripts/site/prototyp.js) und Illustrationen
 // (scripts/site/kunst.mjs). Icons, Kater und Coins kommen aus denselben SVGs wie die App.
 // Vercel baut und veröffentlicht `website/` bei jedem Push (vercel.json). Ablauf: Documentation,
@@ -435,12 +433,12 @@ const startseite = (L) => {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex">
 <meta name="theme-color" content="#EDEBE2">
 <title>KiezCoins – ${t('Kleine Challenges für mehr echte Gemeinschaft', 'Small challenges for more real community')}</title>
 <meta name="description" content="${t('Kennst Du das? Irgendwas muss erledigt werden, doch wer in Gottes Namen soll das machen? KiezCoins bietet ein Interface, um Arbeit besser zu verteilen - zu Hause oder im Kiez. Zusammen sind wir stärker, gesünder, glücklicher, wohlhabender und bekommen sogar mehr gebacken!', 'Sound familiar? Something needs doing, but who on earth is going to do it? KiezCoins gives you an interface to share work better – at home or in your neighborhood. Together we’re stronger, healthier, happier, wealthier and we even get more done!')}">
 <link rel="icon" href="${P}favicon.png">
-${sprachen.map((l) => `<link rel="alternate" hreflang="${l.code}" href="${pfad(l.code)}">`).join('\n')}
+<link rel="canonical" href="https://kiezcoins.de${pfad(L)}">
+${sprachen.map((l) => `<link rel="alternate" hreflang="${l.code}" href="https://kiezcoins.de${pfad(l.code)}">`).join('\n')}
 <link rel="preload" href="${P}fonts/SpaceGrotesk_400Regular.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="stylesheet" href="${P}seite.css?v=${version(seiteCss)}">
 <script>document.documentElement.classList.add('js')</script>
@@ -655,6 +653,7 @@ ${leute.map((l) => `      <div class="person" tabindex="0"><svg class="ruf" view
       <a href="${P}nutzungsbedingungen.html">${t('Nutzungsbedingungen', 'Terms of use')}</a>
       <a href="${P}community-regeln.html">${t('Community-Regeln', 'Community rules')}</a>
       <a href="/${L === 'de' ? 'de' : 'en'}/faq">${t('Fragen und Antworten', 'Questions and answers')}</a>
+      <a href="/${L === 'de' ? 'de' : 'en'}/crossposting">${t('Kostenlos weiterposten', 'Free cross-posting')}</a>
       <a href="/co-founder">${t('Co-Founder:in gesucht', 'Co-founder wanted')}</a>
       <a href="https://waldentdeckenberlin.org/voll-der-mist/" rel="noopener">${t('Bildquellen', 'Photo credits')}</a>
     </footer>
@@ -2111,6 +2110,179 @@ ${s.items
 `;
 };
 
+// ---------- Themenseiten: /de/crossposting, /de/to-do-liste-app, /de/habit-tracker, /de/kalender-app,
+// /de/digitale-visitenkarte, /de/nachbarschafts-app und ihre englischen Gegenstücke (Maria Arkadieff, 22.12.2026) ----------
+// Je Thema eine Seite zu einem viel gesuchten Begriff (Recherche /mnt/project-files/suchbegriffe/). Texte in
+// scripts/site/crossposting.mjs und scripts/site/themen/*.mjs. Aufbau und Optik wie /faq: Abschnitte mit Überschrift
+// links, Inhalt rechts. Dazu strukturierte Daten (schema.org SoftwareApplication mit Preis 0 und FAQPage), damit
+// Suchmaschinen und KI-Suchen Preis, Funktionen und Antworten wörtlich übernehmen können. `{name}` in Links zeigt auf
+// die Themenseite mit diesem Dateinamen in der Sprache der Seite. In der Überschrift bricht „To-do“ nicht am Bindestrich
+// (Wortverbinder), sonst steht am Handy „To-“ allein am Zeilenende.
+const themen = {
+  crossposting: await import('./site/crossposting.mjs'),
+  ...Object.fromEntries(
+    await Promise.all(['to-do-liste', 'habit-tracker', 'kalender', 'visitenkarte', 'nachbarschaft'].map(async (k) => [k, await import(`./site/themen/${k}.mjs`)])),
+  ),
+};
+const themenSprachen = ['de', 'en'];
+const themaDatum = (stand, L) =>
+  new Date(`${stand}T12:00:00Z`).toLocaleDateString(L === 'de' ? 'de-DE' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Berlin' });
+const ohneHtml = (s) => s.replace(/<[^>]+>/g, '');
+// Name eines Abschnitts für die Zählung: deutsche Überschrift ohne Umlaute und Satzzeichen („So geht es“ → so-geht-es)
+const zaehlName = (h) =>
+  h.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
+const themaSeite = (key, L) => {
+  const th = themen[key];
+  const t = uebersetzer(L);
+  const n = L === 'de' ? 0 : 1;
+  const verlinkt = (s) =>
+    s.replace(/\{([a-z-]+)\}/g, (m, k) => {
+      if (!themen[k]) throw new Error(`Themenseite ${key}: unbekannter Link {${k}}`);
+      return themen[k].pfad[n];
+    });
+  const url = `https://kiezcoins.de${th.pfad[n]}`;
+  const ld = [
+    {
+      '@context': 'https://schema.org',
+      '@type': 'SoftwareApplication',
+      name: 'KiezCoins',
+      url,
+      applicationCategory: th.kategorie,
+      operatingSystem: 'iOS, Web',
+      description: th.beschreibung[n],
+      featureList: th.abschnitte[0].punkte.map((p) => ohneHtml(verlinkt(p[n]))),
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' },
+      dateModified: th.stand,
+    },
+    {
+      '@context': 'https://schema.org',
+      '@type': 'FAQPage',
+      mainEntity: th.fragen.map((f) => ({ '@type': 'Question', name: f.q[n], acceptedAnswer: { '@type': 'Answer', text: ohneHtml(verlinkt(f.a[n])) } })),
+    },
+  ];
+  const andere = Object.entries(themen).filter(([k]) => k !== key);
+  return `<!doctype html>
+<html lang="${L}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#EDEBE2">
+<title>${esc(th.titel[n])} – KiezCoins</title>
+<meta name="description" content="${esc(th.beschreibung[n])}">
+<link rel="icon" href="/favicon.png">
+<link rel="canonical" href="${url}">
+${themenSprachen.map((c, i) => `<link rel="alternate" hreflang="${c}" href="https://kiezcoins.de${th.pfad[i]}">`).join('\n')}
+<meta property="og:title" content="${esc(th.titel[n])}">
+<meta property="og:description" content="${esc(th.beschreibung[n])}">
+<meta property="og:url" content="${url}">
+<meta property="og:type" content="website">
+<link rel="preload" href="/fonts/SpaceGrotesk_400Regular.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="/seite.css?v=${version(seiteCss)}">
+<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <a class="brand" href="${pfad(L)}" aria-label="${t('KiezCoins, Startseite', 'KiezCoins, home')}">${sized(logoSeite, 48)}<span class="marke" lang="en">The Truly Prosocial App</span></a>
+  <details class="sprachwahl"><summary aria-label="${t('Sprache', 'Language')}: ${sprachen.find((l) => l.code === L).name}">${L.toUpperCase()}</summary><ul>${themenSprachen
+    .map((c, i) => `<li><a href="${th.pfad[i]}" hreflang="${c}" lang="${c}"${c === L ? ' aria-current="true"' : ''}>${sprachen.find((l) => l.code === c).name}</a></li>`)
+    .join('')}</ul></details>
+</header>
+<main>
+<section class="faq" aria-labelledby="cp-titel">
+  <div class="cp-kopf">
+  <div class="cp-kopf-text">
+    <h1 id="cp-titel">${esc(th.titel[n]).replace(/To-do/g, 'To-\u2060do')}.</h1>
+    <p class="cp-vorspann">${verlinkt(th.vorspann[n])}</p>
+    <div class="top-links cp-wege">${
+    appStoreAn() ? `<a class="top-link is-haupt" href="${esc(config.appStoreUrl)}" data-klick="app-store">${t('Im App Store laden', 'Get it on the App Store')}</a>` : ''
+  }<a class="top-link" href="${pfad(L)}#android" data-klick="android">${t('Für Android (APK)', 'For Android (APK)')}</a><a class="top-link${appStoreAn() ? '' : ' is-haupt'}" href="https://app.kiezcoins.de${L === 'de' ? '' : '?sprache=en'}" data-klick="browser">${t('Im Browser öffnen', 'Open in your browser')}</a></div>
+    <p class="cp-stand">${t('Stand', 'As of')}: <time datetime="${th.stand}">${themaDatum(th.stand, L)}</time></p>
+  </div>
+  <figure class="cp-bild"><div class="phone cp-phone"><div class="p-screen cp-screen"><div class="p-status" aria-hidden="true"><span>17:30</span><span class="p-island"></span><span class="p-battery"></span></div><img src="/bildschirme/${th.bild.datei}?v=${version(readFileSync(join(siteDir, 'bildschirme', th.bild.datei)))}" alt="${esc(th.bild.alt[n])}" width="390" height="844" fetchpriority="high"></div></div></figure>
+  </div>
+${th.abschnitte
+  .map((s, i) => {
+    const liste = s.nummeriert ? 'ol' : 'ul';
+    return `  <section class="faq-abschnitt" aria-labelledby="cp-${i}" data-zaehlen="${zaehlName(s.h[0])}">
+    <h2 id="cp-${i}">${esc(s.h[n])}</h2>
+    <${liste} class="cp-punkte">
+${s.punkte.map((p) => `      <li>${verlinkt(p[n])}</li>`).join('\n')}
+    </${liste}>
+  </section>`;
+  })
+  .join('\n')}
+  <section class="faq-abschnitt" aria-labelledby="cp-fragen" data-zaehlen="fragen">
+    <h2 id="cp-fragen">${t('Fragen', 'Questions')}</h2>
+    <div class="faq-liste">
+${th.fragen.map((f) => `      <details class="faq-frage"><summary>${esc(f.q[n])}</summary><ul><li>${verlinkt(f.a[n])}</li></ul></details>`).join('\n')}
+    </div>
+  </section>
+  <nav class="faq-abschnitt cp-mehr" aria-labelledby="cp-mehr" data-zaehlen="auch-in-kiezcoins">
+    <h2 id="cp-mehr">${t('Auch in KiezCoins', 'Also in KiezCoins')}</h2>
+    <ul class="cp-punkte">
+${andere.map(([k, o]) => `      <li><a href="${o.pfad[n]}" data-klick="mehr-${k}">${esc(o.kurz[n])}</a></li>`).join('\n')}
+    </ul>
+  </nav>
+  <footer data-zaehlen="ende">
+    <a href="${pfad(L)}">${t('Start', 'Home')}</a>
+    <a href="/impressum">${t('Impressum', 'Legal notice')}</a>
+    <a href="/datenschutz">${t('Datenschutz', 'Privacy')}</a>
+    <a href="/${L}/faq">${t('Fragen und Antworten', 'Questions and answers')}</a>
+  </footer>
+</section>
+</main>
+</div>
+<script>
+  (function () {
+    // Sprachwahl schließt bei Klick daneben und mit Escape, wie auf /faq
+    var sprache = document.querySelector('.sprachwahl');
+    document.addEventListener('click', function (e) { if (sprache.open && !sprache.contains(e.target)) sprache.open = false; });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && sprache.open) { sprache.open = false; sprache.querySelector('summary').focus(); } });
+  })();
+  (function () {
+    // Anonyme Zählung (Maria Arkadieff, 22.12.2026, Migration 20261222000700_seiten_zaehlung.sql): Aufruf, Abschnitte,
+    // die ins Bild kommen, und angetippte Knöpfe und Fragen. Nur Summen je Tag, kein Cookie, keine Kennung. Zählt nur
+    // auf kiezcoins.de, nicht in Vorschauen und Tests.
+    if (!/(^|\.)kiezcoins\.de$/.test(location.hostname)) return;
+    var api = ${JSON.stringify(config.supabaseUrl + '/rest/v1/rpc/seite_zaehlen')};
+    var kopf = { apikey: ${JSON.stringify(config.publishableKey)}, 'Content-Type': 'application/json' };
+    var seite = ${JSON.stringify(th.pfad[n])};
+    function zaehle(ziel) {
+      try { fetch(api, { method: 'POST', headers: kopf, body: JSON.stringify({ p_seite: seite, p_ziel: ziel }), keepalive: true }).catch(function () {}); } catch (e) {}
+    }
+    zaehle('aufruf');
+    if ('IntersectionObserver' in window) {
+      // Ein Abschnitt zählt, wenn sein Anfang im oberen Teil des Fensters steht; das Ende der Seite, sobald es sichtbar ist
+      var beobachter = function (rand) {
+        var io = new IntersectionObserver(function (eintraege) {
+          eintraege.forEach(function (e) {
+            if (!e.isIntersecting) return;
+            io.unobserve(e.target);
+            zaehle('abschnitt:' + e.target.getAttribute('data-zaehlen'));
+          });
+        }, { rootMargin: rand });
+        return io;
+      };
+      var oben = beobachter('0px 0px -35% 0px'), unten = beobachter('0px');
+      document.querySelectorAll('[data-zaehlen]').forEach(function (el) { (el.tagName === 'FOOTER' ? unten : oben).observe(el); });
+    }
+    document.addEventListener('click', function (e) {
+      var a = e.target.closest && e.target.closest('[data-klick]');
+      if (a) zaehle('klick:' + a.getAttribute('data-klick'));
+    });
+    document.querySelectorAll('.faq-frage').forEach(function (d, i) {
+      d.addEventListener('toggle', function () {
+        if (d.open && !d.getAttribute('data-gezaehlt')) { d.setAttribute('data-gezaehlt', '1'); zaehle('klick:frage-' + (i + 1)); }
+      });
+    });
+  })();
+</script>
+</body>
+</html>
+`;
+};
+
 // ---------- Unterseite /co-founder: Stellenanzeige Co-Founder:in (Daria, 03.11.2026) ----------
 const { coFounder } = await import('./site/co-founder.mjs');
 const coFounderTeil = (L) => {
@@ -2273,6 +2445,15 @@ for (const L of faqSprachen) {
   mkdirSync(join(out, L), { recursive: true });
   writeFileSync(join(out, L, 'faq.html'), faqSeite(L));
 }
+for (const key of Object.keys(themen))
+  themenSprachen.forEach((L, n) => writeFileSync(join(out, `${themen[key].pfad[n].slice(1)}.html`), themaSeite(key, L)));
+// llms.txt: Kurzfassung für KI-Suchen (Vorschlag llmstxt.org), verweist auf /crossposting und /faq
+copyFileSync(join(siteDir, 'llms.txt'), join(out, 'llms.txt'));
+// Nachweis für das offizielle MCP-Verzeichnis (registry.modelcontextprotocol.io), dass kiezcoins.de den Eintrag
+// de.kiezcoins/kiezcoins verantwortet: öffentlicher Schlüssel, den privaten hat nur, wer veröffentlicht (Maria Arkadieff,
+// 22.12.2026). Eintrag selbst: supabase/functions/ki/server.json
+mkdirSync(join(out, '.well-known'), { recursive: true });
+copyFileSync(join(siteDir, 'well-known', 'mcp-registry-auth'), join(out, '.well-known', 'mcp-registry-auth'));
 for (const L of finanzSprachen) {
   mkdirSync(join(out, L === 'de' ? '' : L), { recursive: true });
   writeFileSync(join(out, `${finanzPfad(L).slice(1)}.html`), finanzSeite(L));
@@ -2308,6 +2489,9 @@ rmSync(join(out, 'blumen'), { recursive: true, force: true });
 mkdirSync(join(out, 'blumen'), { recursive: true });
 for (const t of blumen.teile) copyFileSync(join(blumenDir, t.datei), join(out, 'blumen', t.datei));
 for (const f of ['kater.png', 'kopf.png']) copyFileSync(join(siteDir, 'kater', f), join(out, 'kater', f));
+// Bildschirme aus der App für die Themenseiten
+mkdirSync(join(out, 'bildschirme'), { recursive: true });
+for (const th of Object.values(themen)) copyFileSync(join(siteDir, 'bildschirme', th.bild.datei), join(out, 'bildschirme', th.bild.datei));
 mkdirSync(join(out, 'leute'), { recursive: true });
 for (const f of readdirSync(join(siteDir, 'leute'))) copyFileSync(join(siteDir, 'leute', f), join(out, 'leute', f));
 mkdirSync(join(out, 'fonts'), { recursive: true });

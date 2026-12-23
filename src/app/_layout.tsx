@@ -3,8 +3,12 @@ import { useEffect, useRef, useState } from 'react';
 import { Appearance, AppState, Platform } from 'react-native';
 import { useFonts } from 'expo-font';
 import { SplashScreen, Stack, useGlobalSearchParams, usePathname, useRouter, type Href } from 'expo-router';
-import { onPushOpen } from '../data/pushNative';
+import { trackPath } from '../lib/backLabel';
+import { NOTICE_DELAY_MS, playKaterSound } from '../lib/katerSound';
+import { katerSoundsNow } from '../data/features';
+import { onPushOpen, onReminderPush } from '../data/pushNative';
 import { StatusBar } from 'expo-status-bar';
+import * as SystemUI from 'expo-system-ui';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Inter_300Light } from '@expo-google-fonts/inter/300Light';
 import { Inter_400Regular } from '@expo-google-fonts/inter/400Regular';
@@ -187,6 +191,10 @@ function RootStack() {
     // die Statusleiste nach dem Erscheinungsbild des Fensters; `expo-status-bar` allein setzte sich dort nicht durch.
     // „Wie das Gerät“ gibt das Fenster wieder frei, sonst läse look.ts den eigenen Wert zurück.
     if (Platform.OS === 'ios') Appearance.setColorScheme(appLook.shade === 'system' ? 'unspecified' : appLook.scheme);
+    // Grund hinter den Seiten im Look (Flackern unter Android, 22.12.2026): Beim Seitenwechsel blendet Android die neue
+    // Seite aus dem Nichts ein und die alte halb aus (react-native-screens, Animation `default`). Dazwischen schien der
+    // Fenstergrund aus app.json durch (#1F2123), auf hellem Look ein dunkler Blitz bei jedem Wechsel.
+    if (Platform.OS !== 'web') SystemUI.setBackgroundColorAsync(color.bg.screen).catch(() => {});
     // Zahnräder aus public/index.html; sonst räumt sie StartKater weg
     if (Platform.OS === 'web' && typeof document !== 'undefined') {
       document.getElementById('boot')?.remove();
@@ -194,9 +202,19 @@ function RootStack() {
     }
   }, [intro, lookChanges]);
   useEffect(() => setLastScreen(pathname), [pathname]);
+  // Wohin der Pfeil „‹ Zurück zu …“ führt (lib/backLabel.ts)
+  useEffect(() => trackPath(pathname), [pathname]);
   // Android-App: Tippen auf eine Push-Nachricht öffnet ihre Seite (Daria, 2026-11-16; Web macht das der Service Worker)
   const router = useRouter();
   useEffect(() => onPushOpen((url) => router.push(url as Href)), [router]);
+  // Web-App: Erinnerung kommt an, während die App offen ist → der Kater miaut (Maria, 2026-12-21)
+  useEffect(
+    () =>
+      onReminderPush(() => {
+        if (katerSoundsNow().reminders) playKaterSound('erinnerung', NOTICE_DELAY_MS);
+      }),
+    [],
+  );
   useAccountFromLink();
   // Erst rendern, wenn die gespeicherte Sitzung gelesen ist, sonst springt der Start kurz ins Onboarding.
   setStartInfo(loading ? 'Anmeldung lädt' : 'App gerendert');

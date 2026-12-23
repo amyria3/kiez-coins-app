@@ -107,6 +107,11 @@ type Saved = {
   quick?: QuickAccess;
   /** Startwerte aus „Was möchtest Du?“ sind gesetzt (applyAreaStart, Maria Arkadieff, 2026-12-20) */
   areaStart?: boolean;
+  /**
+   * „Gesicht zeigen“ eingeschaltet: Einwilligung der Person, Dein Konto › Funktionen oder Onboarding. Ohne sie bleibt
+   * es aus (Maria Arkadieff, 2026-12-22: „Nur einschalten mit ausdrücklicher Erlaubnis“).
+   */
+  faceOn?: boolean;
 };
 
 /**
@@ -176,8 +181,7 @@ async function signedIn(userId: string): Promise<boolean> {
 }
 
 /**
- * Stand vom Konto holen und mit dem Gerät zusammenführen (combine). Ohne Netz oder ohne die Spalte (Migration noch
- * nicht eingespielt) bleibt still der Stand vom Gerät; beim nächsten Schalten fragt die App erneut.
+ * Stand vom Konto holen und mit dem Gerät zusammenführen (combine). Ohne Netz bleibt still der Stand vom Gerät; beim nächsten Schalten fragt die App erneut.
  */
 async function syncAccount(userId: string) {
   if (syncing === userId || accountFor === userId) return;
@@ -412,6 +416,19 @@ export function useQuickAccess(): QuickAccess | null {
   if (q.kind === 'group') return modes.isVisible('groups') ? q : null;
   if (saved.extrasOff?.schaufenster || !['showcase', 'card', 'person'].includes(q.kind)) return null;
   return q;
+}
+
+/**
+ * „Gesicht zeigen“ auf der Seite „Auf eine Frotzerei“ (Maria Arkadieff, 2026-12-22). Am Konto wie die übrige
+ * Funktionswahl, aber aus, bis die Person es einschaltet: Einschalten ist ihre Einwilligung. Ob die Funktion für die
+ * Person freigeschaltet ist, sagt `useFaceLookAvailable` (faceLook.ts).
+ */
+export function setFaceShown(userId: string, show: boolean) {
+  store(userId, { ...saved, faceOn: show });
+}
+export function useFaceShown(): boolean {
+  useModes();
+  return saved.faceOn === true;
 }
 
 export function useRoutineShown(): boolean {

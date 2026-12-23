@@ -53,7 +53,7 @@ export function ReminderForm({
   const [mode, setMode] = useState<'once' | 'week' | 'days'>('once');
   // „Irgendwann“: einmalig ohne Datum (Daria, 2026-11-30: „To-dos mit Fälligkeit oder ohne“)
   const [day, setDay] = useState<'today' | 'tomorrow' | 'other' | 'someday'>('today');
-  // Stapel (Daria, 2026-11-30). `null`: Es gibt keine (ohne Migration), dann fehlen Zeile und „Irgendwann“.
+  // Stapel (Daria, 2026-11-30). `null`: nicht geladen (ohne Netz), dann fehlen Zeile und „Irgendwann“.
   const [stacks, setStacks] = useState<Stack[] | null>(null);
   const [pick, setPick] = useState<StackPick>(noStack);
   const [date, setDate] = useState('');
@@ -374,7 +374,7 @@ export function ReminderForm({
       )}
       {missing ? <Notice variant="warning" message="Diese Erinnerung gibt es nicht mehr." /> : null}
       {/* Sichtbarkeit: vorerst nur für Dich (Annahme zu Frage 5, Daria, 2026-11-10: „lustig wie bei Duolingo“) */}
-      <QuestionHint question="Wer sieht meine Erinnerungen?" answer="Nur Du und der Kater. Er kann schweigen. Meistens." />
+      <QuestionHint question="Wer sieht meine Erinnerungen?" answer="Nur Du und der Kater. Er kann schweigen. Meistens. Schreibst Du dem KI-Kater, bekommt Anthropic die Aufgaben und Termine, die er dafür braucht, und löscht sie in der Regel nach 30 Tagen." />
       {failed ? <Notice variant="warning" message="Nicht gespeichert. Das liegt bei uns, nicht an Dir." /> : null}
     </>
   );

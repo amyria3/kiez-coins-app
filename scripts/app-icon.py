@@ -3,12 +3,12 @@
 Baut die App-Icons aus der Bildmarke (assets/marke/bildmarke.svg, Daria 2026-11-15).
 
 Web und Favicon (immer):
-  public/apple-touch-icon.png, public/icon-192.png, public/icon-512.png: quadratisch, Grund Gelbgrün,
+  public/apple-touch-icon.png, public/icon-192.png, public/icon-512.png: quadratisch, Grund Senf,
   der Kater reicht bis an den unteren Rand.
   assets/favicon.png, website/favicon.png: die Bildmarke rund, Ecken durchsichtig.
   ../store-grafiken/app-icon-512.png: Icon für Google Play, falls der Ordner da ist.
 Android und iOS (nur mit --nativ):
-  assets/icon.png und das adaptive Android-Icon (Kater auf durchsichtigem Grund, Hintergrund Gelbgrün, Monochrom weiß).
+  assets/icon.png und das adaptive Android-Icon (Kater auf durchsichtigem Grund, Hintergrund Senf, Monochrom weiß).
   Diese Dateien zählen zum Fingerprint von expo-updates. Neue native Icons bekommen vorhandene APKs deshalb nicht
   per Update, sondern erst mit dem nächsten Build. Darum nur zusammen mit einem neuen Build erzeugen.
 
@@ -22,7 +22,9 @@ import tempfile
 
 from PIL import Image
 
-GRUND = '#F0FFA6'
+# Senf wie Me & Myself in src/theme/tokens.ts (Maria, 2026-12-21: gelber Grund statt dunkel). Liegt dem Lila des
+# Katers fast gegenüber; Gelbgrün ging auf hellen Startbildschirmen unter, Grün #7EE798 ist die Farbe der Herzen.
+GRUND = '#ECCF55'
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 quelle = open(os.path.join(root, 'assets', 'marke', 'bildmarke.svg')).read()
 m = re.search(r'viewBox="0 0 ([\d.]+) ([\d.]+)"', quelle)
@@ -46,7 +48,7 @@ def png(svg, groesse, ziel, rgb=False):
     print(ziel)
 
 
-# Quadratisch, ohne Kreis: Der Grund hat dieselbe Farbe wie der Kreis der Bildmarke
+# Quadratisch, ohne Kreis, auf Senf
 quadrat = f'<svg viewBox="0 0 {W:g} {H:g}" xmlns="http://www.w3.org/2000/svg"><rect width="{W:g}" height="{H:g}" fill="{GRUND}"/>{pfade}</svg>'
 ziele = [(180, 'public/apple-touch-icon.png'), (192, 'public/icon-192.png'), (512, 'public/icon-512.png')]
 if os.path.isdir(os.path.join(root, '..', 'store-grafiken')):

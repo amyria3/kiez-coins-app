@@ -11,6 +11,8 @@ import { claimStrangerHandle } from '../../data/remote';
 import { t } from '../../data/texts';
 import { homeAfterOnboarding } from '../../data/pendingInvite';
 import { useStore } from '../../data/store';
+import { useFaceShown } from '../../data/features';
+import { useFeature } from '../../data/unlock';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { TOUR_OFFER_DELAY_MS, TOUR_OFFER_KEY } from '../../data/tour';
 import { useGoBack } from '../../lib/goBack';
@@ -23,7 +25,8 @@ import { themed, color, text } from '../../theme/tokens';
  * „Dein Konto › Funktionen“. Die Wahl liegt am Konto (featuresAccount.ts).
  *
  * Seit 2026-12-20 (Maria Arkadieff: „Also 1 und 5“) hat das Onboarding nur noch Anmelden, diesen Schritt und
- * „Wohin zuerst?“ (`onboarding/start`):
+ * „Wohin zuerst?“ (`onboarding/start`), dazwischen das Hallo des Katers (`onboarding/gesicht`), wenn hier „dem Kater
+ * sprechen“ an ist (Maria Arkadieff, 2026-12-22):
  * - Deckname: Das Konto heißt zuerst „Stranger-ksjg875“ (strangerHandle.ts); Schritt 3 bietet „Deckname & Profilbild
  *   anpassen“ an, dort auch das grammatische Geschlecht.
  * - Kiez: fragt die App, wenn er gebraucht wird (`useRequireKiez` in data/kiez.ts), sonst unter Dein Konto › Profil.
@@ -38,6 +41,11 @@ export default function OnboardingFeatures() {
   const goBack = useGoBack();
   const { dispatch, profile, mode } = useStore();
   const userId = useAuth().session?.user.id;
+  // „mit dem Kater sprechen“ an: erst sein Hallo (onboarding/gesicht), dann „Wohin zuerst?“
+  const faceShown = useFaceShown();
+  const faceUnlocked = useFeature('gesicht');
+  const talkUnlocked = useFeature('kater_ki');
+  const faceChosen = faceShown && faceUnlocked && talkUnlocked;
   // Der Schritt „Nachrichten“ (Berechtigungen, onboarding/push) ist ausgeblendet (Daria, 28.10.2026).
   // Hier endet das Onboarding; Push bleibt aus und lässt sich später im Konto einschalten.
   const finish = async () => {
@@ -52,7 +60,7 @@ export default function OnboardingFeatures() {
     const target = await homeAfterOnboarding();
     // Einladung oder Zustimmung für eine KI wartet: gleich dorthin. Sonst Schritt 3 „Wohin zuerst?“ (onboarding/start).
     if (target === '/feed') {
-      router.push('/onboarding/start');
+      router.push(faceChosen ? '/onboarding/gesicht' : '/onboarding/start');
       return;
     }
     // Die Tour kommt nicht mehr sofort, sondern als Frage etwa 5 Minuten später (TourOffer, Daria, 28.10.2026)

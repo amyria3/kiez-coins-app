@@ -4,6 +4,7 @@ import { t } from '../texts';
 import type {
   Challenge,
   ChallengeStatus,
+  ImageSource,
   Participant,
   Payout,
   PayoutLine,
@@ -13,6 +14,7 @@ import type {
 } from '../types';
 import { parseStickers } from '../stickerPlacement';
 import { photoUrl } from './photos';
+import { parseVideoRows, withVideo } from '../video';
 import { ChallengeRow, PayoutLineRow, PayoutRow, ProfileRow, ShareRow } from './rows';
 
 export { photoUrl };
@@ -85,6 +87,12 @@ export async function loadPayoutLines(challengeIds: string[]): Promise<Map<strin
   return byChallenge;
 }
 
+/** Standbild eines Slides, mit Video, wenn an dieser Stelle eins liegt (Migration 20261222000600) */
+function slideOf(row: ChallengeRow, slot: number, poster: ImageSource | undefined): ImageSource | undefined {
+  const video = poster ? parseVideoRows(row.videos).find((v) => v.slot === slot) : undefined;
+  return video && poster ? withVideo(poster, { key: video.key, until: video.until, post: row.id }) : poster;
+}
+
 /** Status, in denen es Auszahlungen gibt */
 export const PAYMENT_STATUSES = new Set<ChallengeStatus>(['payment_open', 'paid_marked', 'paid']);
 
@@ -115,11 +123,11 @@ export function toChallenge(
     kiez: row.kiez ?? undefined,
     bountyAmount: row.bounty_amount ?? undefined,
     status: row.status,
-    image: photoUrl(row.image_path),
+    image: slideOf(row, 0, photoUrl(row.image_path)),
     imagePath: row.image_path ?? undefined,
     groupId: row.group_id ?? undefined,
     showcase: row.showcase
-      ? { id: row.showcase.id, name: row.showcase.name, logo: photoUrl(row.showcase.logo_path), // Im Feed der Gruppe nur mit „Auch in unserer Gruppe posten“ (S10); ohne Migration wie bisher immer
+      ? { id: row.showcase.id, name: row.showcase.name, logo: photoUrl(row.showcase.logo_path), // Im Feed der Gruppe nur mit „Auch in unserer Gruppe posten“ (S10)
           groupId: row.in_group === false ? undefined : row.showcase.group_id }
       : undefined,
     private: row.visibility === 'private' || undefined,
@@ -155,8 +163,8 @@ export function toChallenge(
           })(),
         }
       : undefined,
-    extraImages: (row.extra_image_paths ?? []).flatMap((path) => {
-      const photo = photoUrl(path);
+    extraImages: (row.extra_image_paths ?? []).flatMap((path, i) => {
+      const photo = slideOf(row, i + 1, photoUrl(path));
       return photo ? [{ photo, path }] : [];
     }),
     imageBefore: photoUrl(row.image_before_path),
@@ -259,6 +267,8 @@ export function errorText(error: unknown): string {
   if (e?.hint === 'invalid_transition') {
     return t('Das geht gerade nicht mehr. Jemand war schneller oder der Stand hat sich geändert. Ich lade neu.');
   }
+  // Tagesgrenze für Posts (Maria Arkadieff, 22.12.2026, Migration 20261222000400)
+  if (e?.hint === 'daily_limit') return t('Du hast heute schon 10 Posts angelegt. Morgen geht es weiter.');
   if (e?.code === 'P0001' && e.message) return t(e.message);
   // Doppelter Eintrag: nur beim Decknamen ein eigener Satz, sonst der allgemeine Fehler
   if (e?.code === '23505' && /profiles_handle_unique/.test(e.message ?? '')) {

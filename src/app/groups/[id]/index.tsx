@@ -26,6 +26,7 @@ import { setQuickAccess, turnOnGroups, useQuickAccess } from '../../../data/feat
 import { quickLabel } from '../../../components/TabBar';
 import { useLook } from '../../../theme/look';
 import { feedHref } from '../../../lib/feedLink';
+import { useSettingsWidth } from '../../../components/DesktopNav';
 
 /**
  * Route `groups/[id]`: Mitglieder, Einladung per QR-Code oder Link und Passcode, unten „Zurück zum Feed“.
@@ -35,6 +36,7 @@ import { feedHref } from '../../../lib/feedLink';
  */
 export default function GroupDetail() {
   useLook();
+  useSettingsWidth();
   const { id, neu, beigetreten } = useLocalSearchParams<{ id: string; neu?: string; beigetreten?: string }>();
   // Gerade beigetreten oder gegründet (Code, Einladungslink, neue Gruppe): Es gibt kein Zurück, der Knopf führt nach
   // vorn in den Feed der Gruppe (Daria, 01.12.2026: „I should be able to go forward to this groups feed“)

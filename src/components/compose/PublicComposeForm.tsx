@@ -19,6 +19,8 @@ import { ShowcaseGroupRow } from './ShowcaseGroupRow';
 import { nothingToSave } from '../Nudge';
 import { useComposeContent, type ComposeContent } from './compose';
 import { RiddleFields, RiddleReward } from './RiddleFields';
+import { useVideoSlots } from './videoSlots';
+import { videoParam } from '../../data/video';
 import { emptyRiddle, rewardOf, riddleInput, riddleProblem, type RiddleDraft } from '../../data/riddle';
 import { themed, color, text } from '../../theme/tokens';
 
@@ -55,6 +57,8 @@ export function usePublicComposeForm(
   const extraPhotos = shared?.extras ?? ownExtras;
   const setExtras = shared?.setExtras ?? setOwnExtras;
   const extras = extraPhotos.map((e) => e.photo);
+  // Bis zu zwei Videos als Slides (Maria Arkadieff, 2026-12-22), nicht im Rätsel
+  const videoSlots = useVideoSlots(photo, extras);
   // Nur Bild: Text auf dem Foto (Daria, 29.10.2026)
   const [ownPhotoText, setOwnPhotoText] = useState<PhotoText | undefined>();
   const photoText = shared?.setPhotoText ? shared.photoText : ownPhotoText;
@@ -162,6 +166,7 @@ export function usePublicComposeForm(
         ...(isPrivate ? { privat: '1' } : {}),
         ...audienceParam,
         ...(extraUris.length ? { extras: JSON.stringify(extraUris) } : {}),
+        ...(videoParam([photo, ...extras]) ? { videos: videoParam([photo, ...extras]) } : {}),
         ...(withPhotoText ? { bildtext: JSON.stringify(withPhotoText) } : {}),
         ...(withStickers ? { sticker: JSON.stringify(withStickers) } : {}),
         ...(crosspostOff.length && !isPrivate && !veryPrivate ? { ohne: JSON.stringify(crosspostOff) } : {}),
@@ -242,12 +247,14 @@ export function usePublicComposeForm(
           )
         }
         onSticker={isChallenge ? undefined : stickerTool.onSticker}
+        video={!isChallenge && videoSlots.main}
       />
       {stickerTool.chooser}
       {!isChallenge && photo ? <Text style={styles.hint}>Tippe aufs Foto, um Text darauf zu schreiben. Ziehe ihn mit dem Finger an seinen Platz.</Text> : null}
       {photo ? (
         <ExtraPhotos
           photos={extras}
+          video={!isChallenge && videoSlots.more}
           onAdd={(p) => setExtras((all) => [...all, { photo: p }].slice(0, 2))}
           onRemove={(index) => setExtras((all) => all.filter((_, i) => i !== index))}
         />

@@ -5,6 +5,7 @@ import {
   setModeHidden,
   setPostsShown,
   setCardMotion,
+  setFaceShown,
   setKaterSound,
   setRoutineShown,
   setRoutineStandard,
@@ -13,6 +14,7 @@ import {
   useModes,
   usePostsShown,
   useCardMotion,
+  useFaceShown,
   useKaterSounds,
   useRoutineShown,
   type KaterSounds,
@@ -24,6 +26,7 @@ import { useCalendarAvailable, useCalendarOn, useRoutineAvailable, useRoutineIsS
 import { useShowcaseEnabled } from '../data/showcase';
 import { useStore } from '../data/store';
 import { t } from '../data/texts';
+import { useFeature } from '../data/unlock';
 import { PrivateSignalProvider } from '../theme/signal';
 import { color, text } from '../theme/tokens';
 import { FieldGroup, SettingsSections } from './Content';
@@ -53,9 +56,18 @@ const POST_SWITCHES: { feed: PostFeed; label: string }[] = [
   { feed: 'kiez', label: 'Bilder und Textposts im Kiez-Feed anzeigen' },
   { feed: 'everywhere', label: 'Bilder und Textposts im „Überall“-Feed anzeigen' },
 ];
+/**
+ * „Gesicht zeigen“ (Maria Arkadieff, 2026-12-22), gleiche Beschreibung im Onboarding (AreaSwitches). Aus, bis die Person
+ * es einschaltet; der Schalter ist ihre Einwilligung („Nur einschalten mit ausdrücklicher Erlaubnis“).
+ */
+export const FACE_SWITCH = {
+  label: 'Gesicht zeigen',
+  description: 'Im Gespräch auf „Auf eine Frotzerei“ wertet eine KI auf Deinem Gerät Deinen Gesichtsausdruck aus und schickt nur den erkannten Ausdruck ohne Namen und Konto an Anthropic. Der Kater rät daraus, wie Du wirkst. Kein Bild verlässt Dein Gerät. Mit dem Einschalten willigst Du ein.',
+};
+
 /** Katerlaute (Daria, 2026-11-30): bei Erinnerungen an, beim Hallo-Sagen aus */
 const KATER_SOUND_SWITCHES: { key: keyof KaterSounds; label: string; hint: string }[] = [
-  { key: 'reminders', label: 'Bei Erinnerungen', hint: 'Der Kater miaut, wenn er Dich im Feed erinnert, und knurrt, wenn es eilt.' },
+  { key: 'reminders', label: 'Bei Erinnerungen', hint: 'Der Kater miaut, wenn er Dich im Feed erinnert, knurrt, wenn es eilt, und trillert, wenn Du alles für heute geschafft hast.' },
   { key: 'hello', label: 'Beim Hallo-Sagen', hint: 'Der Kater gurrt, wenn Du ihn antippst oder Hallo sagst.' },
 ];
 
@@ -71,6 +83,10 @@ export function useFunctionCount(): { on: number; all: number } | null {
   const routineShown = useRoutineShown();
   const cardMotion = useCardMotion();
   const katerSounds = useKaterSounds();
+  const faceUnlocked = useFeature('gesicht');
+  const talkUnlocked = useFeature('kater_ki');
+  const faceAvailable = faceUnlocked && talkUnlocked;
+  const faceShown = useFaceShown();
   const showcaseAvailable = useShowcaseEnabled();
   const extras = useExtrasShown();
   const crosspostAvailable = useCrosspostAvailable();
@@ -86,6 +102,7 @@ export function useFunctionCount(): { on: number; all: number } | null {
   const rows = [
     ...(showcaseAvailable ? [extras.schaufenster] : []),
     ...(routineAvailable ? (routineShown ? [true, cardMotion] : [false]) : []),
+    ...(faceAvailable ? [faceShown] : []),
     ...SWITCHED_MODES.map((m) => modes.isVisible(m.key)),
     ...POST_SWITCHES.filter((p) => modes.isVisible(p.feed)).map((p) => postsShown[p.feed]),
     ...KATER_SOUND_SWITCHES.filter((k) => k.key !== 'reminders' || (routineAvailable && routineShown)).map((k) => katerSounds[k.key]),
@@ -108,6 +125,10 @@ export function FeatureSwitches({ children }: { children?: ReactNode } = {}) {
   const cardMotion = useCardMotion();
   const routineStandard = useRoutineIsStandard();
   const katerSounds = useKaterSounds();
+  const faceUnlocked = useFeature('gesicht');
+  const talkUnlocked = useFeature('kater_ki');
+  const faceAvailable = faceUnlocked && talkUnlocked;
+  const faceShown = useFaceShown();
   // Derselbe Umschalter wie oben im Feed (Daria, 2026-11-17): „Me & Myself“ links als eigene Spur, darin Privat und
   // Routine; daneben Gruppen, Kiez, Überall mit denselben Namen. Hat „Me & Myself“ beides, wählt darunter derselbe
   // zweite Umschalter wie im Feed „Meine Struktur“ (Routine) oder „Mein Feed“ (Privat).
@@ -207,6 +228,18 @@ export function FeatureSwitches({ children }: { children?: ReactNode } = {}) {
           );
         })}
       </FieldGroup>
+      {/* „Gesicht zeigen“ gehört zum Gespräch mit dem Kater und erscheint nur, wenn es das gibt (Maria Arkadieff, 2026-12-22) */}
+      {faceAvailable ? (
+        <FieldGroup heading label="Gespräch mit dem Kater">
+          <SwitchRow
+            label={FACE_SWITCH.label}
+            description={FACE_SWITCH.description}
+            dimmed={!faceShown}
+            value={faceShown}
+            onValueChange={(v) => currentUserId && setFaceShown(currentUserId, v)}
+          />
+        </FieldGroup>
+      ) : null}
       {/* Katerlaute (Daria, 2026-11-30): Stummschalter hat Vorrang, laufende Musik läuft weiter (lib/katerSound.ts) */}
       <FieldGroup heading label="Katerlaute">
         {/* Erinnerungen gibt es nur mit sichtbarer Routine; ohne sie verschwindet der Schalter wie „Bewegte Karten“ (Maria, 20.12.2026) */}

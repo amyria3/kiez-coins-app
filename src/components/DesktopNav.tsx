@@ -226,6 +226,15 @@ export function useDesktopContentWidth(width: number | undefined) {
 }
 
 /**
+ * Einstellungsseiten außerhalb von „Dein Konto“ (Gruppe, Schaufenster verwalten und bearbeiten, Visitenkarte
+ * bearbeiten) stehen so breit wie die Menü- und Kontoseiten (Maria Arkadieff, 2026-12-21: „Alle auf 420“). Sie sind
+ * gleich gebaut (SettingsSections), also gleich breit. `on` für Seiten, die nur zeitweise Einstellungsseite sind.
+ */
+export function useSettingsWidth(on = true) {
+  useDesktopContentWidth(on ? DESKTOP_MENU_WIDTH : undefined);
+}
+
+/**
  * Zusätzliche Breite der rechten Spalte, die die Mitte abgibt (Daria, 2026-11-30: „Die Spalte mit dem Tag kann locker
  * 40% schmaler werden“): Solange „Neue Erinnerung“ neben dem Tag steht, wird die Mitte schmaler und die Spalte um
  * genau so viel breiter. Das Ganze bleibt gleich breit und steht still (`stageMax` rechnet ohne), nur die Grenze
@@ -406,17 +415,20 @@ export function DesktopFrame({ children }: { children: ReactNode }) {
   const asideOn = wideNav && (asideUsed || dockUsed);
   const asideW = dockUsed ? Math.max(fit || DESKTOP_ASIDE_WIDTH, DOCK_MIN_WIDTH) : fit || DESKTOP_ASIDE_WIDTH;
   const grow = labels ? innerGrow(windowWidth) : 0;
-  const stageMax = width + 2 * COLUMN_AIR + (asideOn ? asideW + GRID + ASIDE_PAD + grow : tail);
+  // Die Mitte wächst innen mit wie Seitenleiste und rechte Spalte (Maria Arkadieff, 2026-12-21, Routine bei 1920 px: „Da
+  // könnte immer noch mehr Platz rechts und links“): Luft zu beiden Linien 48 + `grow`, der Inhalt bleibt so breit.
+  const columnAir = COLUMN_AIR + grow;
+  const stageMax = width + 2 * columnAir + (asideOn ? asideW + GRID + ASIDE_PAD + grow : tail);
   return (
     <View style={styles.window}>
-    <View style={[styles.frame, nav && styles.frameGrid, nav && grow ? { maxWidth: DESKTOP_FRAME_MAX + 2 * grow } : null, nav && labels && !asideOn && styles.frameNoAside]}>
+    <View style={[styles.frame, nav && styles.frameGrid, nav && grow ? { maxWidth: DESKTOP_FRAME_MAX + 4 * grow } : null, nav && labels && !asideOn && styles.frameNoAside]}>
       {nav ? <Sidebar wide={labels} grow={grow} /> : null}
       {/* Ab 1200 px ein festes Raster (Designprinzipien 2026-11-29): Seitenleiste, Inhalt und rechte Spalte liegen je
           48 px auseinander. Hat die Seite rechts etwas, füllt der Inhalt den Platz bis dorthin, damit zwischen Inhalt
           und rechter Spalte kein leerer Streifen bleibt (Daria, 2026-11-29). Breiter als `DESKTOP_FRAME_MAX` wächst
           nur der Rand links und rechts vom Ganzen. */}
       <View style={[styles.stage, nav && styles.stageGrid, nav && { maxWidth: stageMax }]}>
-        <View ref={columnRef} style={[styles.column, nav && styles.columnNav, { maxWidth: width + (nav ? 2 * COLUMN_AIR : 0) }]}>{children}</View>
+        <View ref={columnRef} style={[styles.column, nav && styles.columnNav, nav && grow ? { paddingLeft: columnAir, paddingRight: columnAir } : null, { maxWidth: width + (nav ? 2 * columnAir : 0) }]}>{children}</View>
         {/* Rechte Spalte ab 1200 px. Sie nimmt nur Platz ein, wenn die Seite vorn etwas hineinlegt. */}
         {/* Ohne rechte Spalte derselbe Rand rechts wie links: 48 px bis zum Rand (Daria, 2026-11-29: „Wieder kein Space zur Scrolleiste“) */}
         {/* Zwei Zellen übereinander: oben der Inhalt der Seite, unten Konversationen (`DesktopDock`). Die untere gibt es
@@ -897,6 +909,8 @@ const COLUMN_AIR = DESKTOP_COLUMN_AIR;
 const SIDE_AIR = DESKTOP_SIDE_AIR;
 /** Abstand von der Trennlinie bis zum Text der rechten Spalte */
 export const ASIDE_PAD = GRID - PAGE_GUTTER_DESK + SIDE_AIR;
+/** So weit darf Inhalt der rechten Spalte über ihre Kante ragen (schräge Knöpfe, Schatten), kleiner als der Rand außen */
+const ASIDE_BLEED = space[16];
 /** Innenabstand der Einträge (`itemWide`, `itemHug`): Ihr Rahmen reicht so weit über Icon und Text hinaus */
 const ITEM_PAD = space[8];
 // Rechts in der Leiste 24 bis zur Trennlinie, plus der unsichtbare Rahmen der Einträge als optischer Ausgleich
@@ -948,6 +962,11 @@ const styles = themed(() => StyleSheet.create({
     // Nur senkrecht: Mit `overflowY` allein macht der Browser auch waagerecht `auto`, und Kästen, die ein paar Pixel über
     // die Kante ragen, ließen die Zelle seitlich scrollen (Maria, 2026-12-21: „horizontale Scrollbarkeit … unnütz“)
     ...(Platform.OS === 'web' ? ({ overflowY: 'auto', overflowX: 'hidden' } as object) : null),
+    // Eine Rollfläche schneidet auch waagerecht ab. Damit schräge Knöpfe („Neu anfangen“) und Schatten ganz zu sehen
+    // sind, reicht die Fläche rechts um `ASIDE_BLEED` in den Rand hinein, der Inhalt behält seine Breite (Maria,
+    // 2026-12-21: „Bitte keine overflow-hidden“)
+    paddingRight: ASIDE_BLEED,
+    marginRight: -ASIDE_BLEED,
   },
   // Obere Zelle außen: füllt, was die untere übrig lässt. Ohne Inhalt (nur eine Konversation) bleibt sie als Platz stehen.
   asideTopEmpty: { flexGrow: 1, flexShrink: 1, minHeight: 0 },

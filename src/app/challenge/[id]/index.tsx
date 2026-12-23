@@ -39,12 +39,22 @@ import { coordsIfAllowed, distanceMeters, KIEZ_RADIUS_METERS, type Coords } from
 import { useChallenge, useStore } from '../../../data/store';
 import { isPostOnly, SHOW_OPERATION_NAME, type ChallengeStatus } from '../../../data/types';
 import { themed, color, radius, size, space, text } from '../../../theme/tokens';
-import { askCrosspost, restoreWithChoice } from '../../../components/CrosspostDialog';
+import { askCrosspost, DELETE_TEXT, DELETE_TITLE, nounOf, restoreWithChoice } from '../../../components/CrosspostDialog';
 import { crosspostTargets } from '../../../data/crosspost';
 import { t, tAbout } from '../../../data/texts';
 import { rememberMove, type MoveTarget } from '../../../data/movedPosts';
 import { useGoBack } from '../../../lib/goBack';
 import { useLook } from '../../../theme/look';
+
+/**
+ * Überschrift der Post-Seite je Art, wie im Löschdialog (2026-12-22): Ein Post heißt Post, ein Rätsel Rätsel.
+ * [ohne Gruppe, in einer Gruppe]
+ */
+const PAGE_TITLE: Record<ReturnType<typeof nounOf>, [string, string]> = {
+  post: ['Post', 'Post in der Gruppe'],
+  riddle: ['Rätsel', 'Rätsel in der Gruppe'],
+  challenge: ['Challenge', 'We-Challenge in der Gruppe'],
+};
 
 const REWARD_DONE = new Set(['confirmed', 'payment_open', 'paid_marked', 'paid']);
 
@@ -320,7 +330,7 @@ export default function ChallengeDetail() {
       return;
     }
     if (!needKiez()) return;
-    restoreWithChoice(challenge.id).then((crosspost) => crosspost && dispatch({ type: 'restore', id: challenge.id, crosspost }));
+    restoreWithChoice(challenge).then((crosspost) => crosspost && dispatch({ type: 'restore', id: challenge.id, crosspost }));
   };
 
   // Löschen: nur solange niemand angenommen hat. Sonst Hinweis mit Weg zum Kundenservice (wie in „Deine Challenges“).
@@ -348,14 +358,14 @@ export default function ChallengeDetail() {
     crosspostTargets(challenge.id, 'delete').then((targets) => {
       // Weitergepostet: Rückfrage mit Schaltern pro Plattform
       if (targets.length) {
-        askCrosspost('delete', targets).then((crosspost) => {
+        askCrosspost('delete', targets, challenge).then((crosspost) => {
           if (!crosspost) return;
           goBack();
           dispatch({ type: 'delete', id: challenge.id, crosspost });
         });
         return;
       }
-      Alert.alert('Challenge löschen?', 'Die Challenge verschwindet aus dem Feed.', [
+      Alert.alert(DELETE_TITLE[nounOf(challenge)], DELETE_TEXT[nounOf(challenge)], [
         { text: 'Abbrechen', style: 'cancel' },
         {
           text: 'Löschen',
@@ -698,7 +708,7 @@ export default function ChallengeDetail() {
     return (
       <View ref={rootRef} collapsable={false} style={styles.flex} onStartShouldSetResponderCapture={closeMenuOnTouch}>
         <SubScreen
-          title={challenge.groupId ? 'We-Challenge in der Gruppe' : 'Challenge'}
+          title={PAGE_TITLE[nounOf(challenge)][challenge.groupId ? 1 : 0]}
           navigation="back"
           onLeadingPress={goBack}
           actions={actions}

@@ -1,5 +1,6 @@
 import { supabase } from '../../lib/supabase';
 
+import { DELETE_BY_HAND } from '../crosspost';
 import { loadCrosspostLook } from '../crosspostLook';
 import { t } from '../texts';
 import type {
@@ -23,10 +24,15 @@ export const deleteChallenge = (id: string) => rpc('delete_challenge', { p_chall
  * Weiterposts (BlueSky, Mastodon) eines gelöschten Posts dort mitlöschen. Ruft die Edge Function `weiterposten`
  * nur, wenn es eigene Weiterposts gibt. Fehler bleiben in `crosspost_posts` stehen.
  */
-export async function deleteCrossposts(id: string, platforms?: string[]) {
-  if (platforms && !platforms.length) return;
+export async function deleteCrossposts(id: string, chosen?: string[]) {
+  if (chosen && !chosen.length) return;
   const { data, error } = await supabase.from('crosspost_posts').select('platform').eq('challenge_id', id).eq('status', 'ok');
   if (error || !data?.length) return;
+  // Instagram löscht nicht über die API, das macht die Person dort selbst (DELETE_BY_HAND)
+  const platforms = data
+    .map((d) => d.platform as string)
+    .filter((p) => (!chosen || chosen.includes(p)) && !(DELETE_BY_HAND as string[]).includes(p));
+  if (!platforms.length) return;
   await supabase.functions.invoke('weiterposten', { body: { action: 'delete', challengeId: id, platforms } });
 }
 

@@ -1,6 +1,8 @@
 // Sprüche des Katers, gemeinsam mit der Website (/kater). Quelle: src/data/kater-sprueche.json.
 // Ein Eintrag oder beliebig viele; Text allein oder mit Aktion (fegen, winken, brille, stampfen).
 import raw from './kater-sprueche.json';
+import { FACE_GUESS, type FaceExpression } from './faceExpression';
+import { t } from './texts';
 
 export type KaterAction = 'fegen' | 'winken' | 'brille' | 'stampfen';
 export type KaterSaying = { text: string; aktion?: KaterAction };
@@ -17,4 +19,13 @@ export function katerSaying(list: SayingList): KaterSaying | null {
   if (entries.length > 1 && i === lastShown[list]) i = (i + 1) % entries.length;
   lastShown[list] = i;
   return entries[i];
+}
+
+/**
+ * Frage des Katers nach „Gesicht zeigen“ ohne Modell (Hallo im Onboarding), in Marias Wortlaut vom 2026-12-22:
+ * „Du wirkst auf mich ein wenig … . Liege ich richtig oder falsch?“ Im Gespräch formuliert das Modell sie selbst.
+ */
+export function faceGuessLine(expression: FaceExpression): string {
+  if (expression === 'niemand') return t('Ich sehe niemanden. Bist Du noch da?');
+  return t('Du wirkst auf mich ein wenig {wie}. Liege ich richtig oder falsch?', { wie: t(FACE_GUESS[expression]) });
 }
