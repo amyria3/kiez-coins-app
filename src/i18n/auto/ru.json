@@ -234,6 +234,7 @@
   "Auf morgen geschoben": "Отложено на завтра",
   "Auf morgen ist nicht gespeichert. Das liegt bei uns, nicht an Dir.": "«Auf morgen» не сохранилось. Это наша вина, а не твоя.",
   "Auf morgen schieben ließ sich gerade nicht speichern.": "Не удалось сохранить «Отложить на завтра».",
+  "Auf unseren Servern speichern wir weder Bilder noch Messwerte noch den Ausdruck. Das Gespräch liegt nur auf Deinem Gerät und verschwindet 12 Stunden nach Deiner letzten Nachricht. Anthropic löscht Anfragen in der Regel nach 30 Tagen und nutzt sie nicht zum Trainieren. Dein Gerät merkt sich lediglich, dass Du die Funktion schon einmal benutzt hast.": "На наших серверах мы не храним ни изображений, ни измерений, ни выражения. Разговор есть только на твоём устройстве и исчезает через 12 часов после твоего последнего сообщения. Anthropic обычно удаляет запросы через 30 дней и не использует их для обучения. Твоё устройство лишь запоминает, что ты уже пользовался функцией.",
   "Auf welchen Geräten bekomme ich Mitteilungen?": "На каких устройствах я получаю уведомления?",
   "Auf {platform} steht der Beitrag noch, {platform} hat das Löschen abgelehnt. Lösch ihn dort selbst.": "Публикация всё ещё на {platform}, {platform} отклонил удаление. Удали её там сам.",
   "Auffächern": "Распределение",
@@ -377,6 +378,8 @@
   "Challenges & Posts für WG, Familie oder Betrieb": "Челленджи и посты для общей квартиры, семьи или предприятия",
   "Challenges und Rätsel": "Челленджи и загадки",
   "Chat geöffnet von {actor}": "Чат открыт пользователем {actor}",
+  "Chatliste ausklappen": "Развернуть список чатов",
+  "Chatliste einklappen": "Свернуть список чатов",
   "Chorprobe": "Репетиция хора",
   "Chrome": "Chrome",
   "Cloudflare, Inc. (USA) speichert die Videos aus Posts in Rechenzentren in der EU und löscht sie nach 7 Tagen. Beim Hochladen und Abspielen verbindet sich Dein Gerät direkt mit Cloudflare, das dafür Deine IP-Adresse verarbeitet. Grundlage sind das EU-US Data Privacy Framework und EU-Standardvertragsklauseln.": "Cloudflare, Inc. (США) хранит видео из постов в дата-центрах в ЕС и удаляет их через 7 дней. При загрузке и воспроизведении твоё устройство соединяется напрямую с Cloudflare, который для этого обрабатывает твой IP-адрес. Основание — EU-US Data Privacy Framework и стандартные договорные положения ЕС.",
@@ -2217,7 +2220,6 @@
   "Windows": "Windows",
   "Wir bereiten Deinen Post vor": "Мы готовим твой пост",
   "Wir speichern den Text Deiner Nachrichten nicht. Für die Grenze von 30 Nachrichten am Tag speichern wir nur, wann Du geschrieben hast, und löschen das nach zwei Tagen. Anthropic löscht Nachrichten und Antworten in der Regel nach 30 Tagen und nutzt sie nicht zum Trainieren.": "Мы не храним текст твоих сообщений. Для лимита в 30 сообщений в день мы сохраняем только время, когда ты писал, и удаляем его через два дня. Anthropic обычно удаляет сообщения и ответы через 30 дней и не использует их для обучения.",
-  "Auf unseren Servern speichern wir weder Bilder noch Messwerte noch den Ausdruck. Das Gespräch liegt nur auf Deinem Gerät und verschwindet 12 Stunden nach Deiner letzten Nachricht. Anthropic löscht Anfragen in der Regel nach 30 Tagen und nutzt sie nicht zum Trainieren. Dein Gerät merkt sich lediglich, dass Du die Funktion schon einmal benutzt hast.": "На наших серверах мы не храним ни изображений, ни измерений, ни выражения. Разговор есть только на твоём устройстве и исчезает через 12 часов после твоего последнего сообщения. Anthropic обычно удаляет запросы через 30 дней и не использует их для обучения. Твоё устройство лишь запоминает, что ты уже пользовался функцией.",
   "Wir zählen anonym, wie oft einzelne Knöpfe gedrückt werden, zum Beispiel welcher Kamera-Knopf häufiger genutzt wird. Gespeichert werden nur Knopf, gewählter Look und Zeitpunkt, ohne Konto, ohne Gerät und ohne IP-Adresse. Daraus lässt sich niemand erkennen.": "Мы анонимно подсчитываем, как часто нажимают отдельные кнопки, например, какую кнопку камеры используют чаще. Сохраняются только данные о кнопке, выбранном образе и времени, без привязки к аккаунту, устройству или IP-адресу. По этим данным никого не удастся идентифицировать.",
   "Wird angenommen …": "Предположим…",
   "Wird gepostet …": "Сейчас публикую…",
@@ -2561,7 +2563,5 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "«{title}» исчезнет из витрины и у всех, кто его сохранил.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "«{want}» исчезает из списка и считается отменённым.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "«{want}» исчезает из списка. В календаре он остаётся отмеченным как выполненное.",
-  "• Liste": "• Список",
-  "Chatliste ausklappen": "Развернуть список чатов",
-  "Chatliste einklappen": "Свернуть список чатов"
+  "• Liste": "• Список"
 }
