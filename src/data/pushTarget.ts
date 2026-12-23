@@ -42,3 +42,15 @@ export function pushCategory(category: string, url: string): string | null {
   if (category === 'messages' && target?.kind === 'chat') return MESSAGE_CATEGORY;
   return null;
 }
+
+/** Chat-Liste oder ein Chat (`/chat`, `/chat/<id>`), auch mit `?…` dahinter */
+export const isChatPath = (path: string | undefined | null): boolean => /^\/chat(?:[/?#]|$)/i.test(path ?? '');
+
+/**
+ * Still, solange ein Chat offen ist (Maria, 2026-12-23: „Keine Mitteilungen bei offenem Chat, egal ob mit dieser Person
+ * oder nicht“): Nachrichten erscheinen dann ohnehin in der Liste bzw. im Verlauf. Termine und alle anderen Arten kommen
+ * weiter, denn die sieht man im Chat nicht. Gilt nur für die offene App; im Hintergrund zeigt das System alles.
+ */
+export function quietInOpenApp(url: string | undefined | null, openPath: string | undefined | null): boolean {
+  return pushTarget(url)?.kind === 'chat' && isChatPath(openPath);
+}

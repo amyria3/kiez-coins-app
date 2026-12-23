@@ -79,7 +79,8 @@ const STATE_HINT: Record<PushState, string | null> = {
 
 /**
  * Route `account/notifications` (Dein Konto › Benachrichtigungen, Daria, 2026-11-16): Hauptschalter für Push auf
- * diesem Gerät und je Art ein Schalter. Der Hauptschalter (`push` in profile_settings) gilt für alle Geräte.
+ * diesem Gerät und je Art ein Schalter. Der Hauptschalter meldet nur dieses Gerät an oder ab; `push` in
+ * profile_settings bleibt dabei an (seit 2026-12-23) und wird nur beim Einschalten wieder gesetzt, falls er aus war.
  */
 export default function Notifications() {
   useLook();
@@ -120,7 +121,9 @@ export default function Notifications() {
       // Direkt aus dem Tippen: Safari fragt nur dann nach der Erlaubnis
       const next = on ? await enablePush() : await disablePush();
       setState(next);
-      dispatch({ type: 'updateProfile', patch: { push: on && next === 'on' } });
+      // Ausschalten meldet nur dieses Gerät ab (2026-12-23): Bis dahin setzte es auch den Schalter am Konto auf aus,
+      // und dann kam auf keinem Gerät mehr etwas an, obwohl hier „Auf diesem Gerät“ steht.
+      if (on && next === 'on' && !profile.push) dispatch({ type: 'updateProfile', patch: { push: true } });
     } catch (error) {
       setProblem(errorText(error));
     } finally {
@@ -178,9 +181,15 @@ export default function Notifications() {
             answer="Hinkt ein Wochenziel wie „3-mal pro Woche“ hinterher, meldet er sich höchstens einmal am Tag, zu der Uhrzeit, zu der Du es sonst abhakst. Zum selben Ding höchstens zweimal in der Woche, danach ist bis Montag Ruhe. Abends kommt ein kurzer Rückblick, wenn heute noch etwas offen ist. Zwischen 22 und 8 Uhr schweigt er, und hast Du die App drei Tage nicht geöffnet, auch."
           />
         ) : null}
+        {master ? (
+          <QuestionHint
+            question="Was kommt nachts?"
+            answer="Nachrichten, Kommentare, Erwähnungen, Erinnerungen und Termine kommen sofort, auch nachts. Alles andere, etwa Likes, neue Posts in Gruppen und Schaufenstern oder neue Funktionen, wartet zwischen 22 und 8 Uhr und kommt um 8 Uhr gesammelt. Solange Du einen Chat offen hast, kommt keine Mitteilung zu Nachrichten, denn die siehst Du dort schon."
+          />
+        ) : null}
         <QuestionHint
           question="Auf welchen Geräten kommen sie an?"
-          answer="Auf jedem Gerät, auf dem Du Push-Nachrichten hier eingeschaltet hast. Die Schalter unter „Wofür?“ erscheinen, sobald sie auf diesem Gerät an sind, und gelten für alle Deine Geräte."
+          answer="Auf jedem Gerät, auf dem Du Push-Nachrichten hier eingeschaltet hast. Ausschalten gilt nur für das Gerät, auf dem Du es tust. Die Schalter unter „Wofür?“ erscheinen, sobald sie auf diesem Gerät an sind, und gelten für alle Deine Geräte."
         />
       </SettingsSections>
     </SubScreen>

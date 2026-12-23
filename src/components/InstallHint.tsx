@@ -4,6 +4,7 @@ import { usePathname } from 'expo-router';
 
 import { FloatingConversation } from './FloatingConversation';
 import { t } from '../data/texts';
+import { useHintTurn } from '../data/hintTurn';
 
 /**
  * Hinweis „Auf den Home-Bildschirm legen“ (Daria, 23.10.2026).
@@ -54,7 +55,9 @@ export function InstallHint() {
 
   // Über den Abzeichen-Szenen bleibt der Hinweis weg, damit er die Animation nicht verdeckt (Daria, 2026-11-02)
   const pathname = usePathname();
-  if (!mode || pathname.startsWith('/badge')) return null;
+  // Immer nur ein Hinweis zur Zeit (src/data/hintOrder.ts)
+  const turn = useHintTurn('install', !!mode && !pathname.startsWith('/badge'));
+  if (!turn || !mode) return null;
 
   const close = () => {
     try {

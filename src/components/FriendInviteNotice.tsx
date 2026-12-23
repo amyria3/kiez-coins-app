@@ -8,6 +8,7 @@ import { useAuth } from '../data/auth';
 import { takeNewInviteFriends } from '../data/remote';
 import { useStore } from '../data/store';
 import { t } from '../data/texts';
+import { useHintTurn } from '../data/hintTurn';
 
 /**
  * Hinweis an die einladende Person: Wer ihre Freundschaftseinladung angenommen hat, meldet die App beim Start
@@ -49,7 +50,9 @@ export function FriendInviteNotice() {
     return () => sub.remove();
   }, [live]);
 
-  if (!line) return null;
+  // Immer nur ein Hinweis zur Zeit (src/data/hintOrder.ts)
+  const turn = useHintTurn('invite', !!line);
+  if (!turn || !line) return null;
   return (
     <FloatingConversation
       items={[
