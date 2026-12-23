@@ -1,5 +1,5 @@
 import { useEffect, useSyncExternalStore } from 'react';
-import { usePathname, useRouter } from 'expo-router';
+import { useIsFocused, usePathname, useRouter } from 'expo-router';
 
 import { t } from '../data/texts';
 import { parentOf } from './goBack';
@@ -26,9 +26,32 @@ const subscribe = (l: () => void) => {
   return () => listeners.delete(l);
 };
 
+/** Adresse, die gleich umbenannt wird (siehe `renamePath`) */
+let renaming: string | undefined;
+
+/**
+ * Vor einem Umbenennen der Adresse ohne neuen Schritt im Verlauf aufrufen (Id → Kurzname, ShowcaseRoute): Die nächste
+ * Adresse nach `from` ersetzt `from`, statt ein Schritt zu sein. Sonst zählte die alte Adresse als vorige Seite: Auf der
+ * Visitenkarte stand „Zurück zu „Digitale Visitenkarte““ statt „Zurück zum Schaufenster“ (Maria Arkadieff, 2026-12-23).
+ */
+export function renamePath(from: string) {
+  renaming = from;
+}
+
 /** Im Wurzel-Layout: führt die Liste der besuchten Adressen */
 export function trackPath(pathname: string) {
   if (visited[visited.length - 1] === pathname) return;
+  // Die Seite meldet das Umbenennen, bevor das Layout ihre alte Adresse eingetragen hat; ersetzt wird erst danach
+  if (renaming && renaming !== pathname && visited[visited.length - 1] === renaming) {
+    const old = renaming;
+    renaming = undefined;
+    const title = titles.get(old);
+    if (title) titles.set(pathname, title);
+    visited[visited.length - 1] = pathname;
+    version += 1;
+    listeners.forEach((l) => l());
+    return;
+  }
   if (visited[visited.length - 2] === pathname) visited.pop();
   else visited.push(pathname);
   if (visited.length > 50) visited.shift();
@@ -36,12 +59,16 @@ export function trackPath(pathname: string) {
   listeners.forEach((l) => l());
 }
 
-/** Von `PageHead`: so heißt diese Seite */
+/**
+ * Von `PageHead`: so heißt diese Seite. Nur die sichtbare Seite meldet sich an: `usePathname` ist die Adresse ganz oben,
+ * Seiten darunter im Stapel trügen ihren Titel sonst unter fremder Adresse ein (2026-12-23).
+ */
 export function useRegisterTitle(title: string) {
   const pathname = usePathname();
+  const focused = useIsFocused();
   useEffect(() => {
-    if (title) titles.set(pathname, title);
-  }, [pathname, title]);
+    if (title && focused) titles.set(pathname, title);
+  }, [pathname, title, focused]);
 }
 
 /** Feste Ziele: Haupt-Reiter und Übersichten, als ganzer Satz (Deutsch beugt den Namen). Gehen dem Titel vor. */
@@ -53,13 +80,14 @@ const FIXED: { match: (p: string) => boolean; label: string }[] = [
   { match: (p) => p === '/groups', label: 'Zurück zu Deinen Gruppen' },
   { match: (p) => p === '/visitenkarten', label: 'Zurück zu Deinen Visitenkarten' },
   { match: (p) => p === '/schaufenster', label: 'Zurück zu Schaufenster verwalten' },
+  // Ein Schaufenster zeigt seinen Namen ohne Seitentitel; angemeldet wäre nur „Schaufenster“ vom Laden (2026-12-23)
+  { match: (p) => /^\/schaufenster\/[^/]+$/.test(p) && p !== '/schaufenster/alle' && p !== '/schaufenster/beitreten', label: 'Zurück zum Schaufenster' },
   { match: (p) => p === '/chat' || p.startsWith('/chat/'), label: 'Zurück zu den Chats' },
   { match: (p) => p === '/routine', label: 'Zurück zur Routine' },
 ];
 
 /** Einzelne Dinge ohne bekannten Titel (vor dem ersten Besuch): nach ihrer Art */
 const KIND: { match: (p: string) => boolean; label: string }[] = [
-  { match: (p) => /^\/schaufenster\/[^/]+$/.test(p), label: 'Zurück zum Schaufenster' },
   { match: (p) => /^\/groups\/[^/]+$/.test(p), label: 'Zurück zur Gruppe' },
   { match: (p) => /^\/user\/[^/]+$/.test(p), label: 'Zurück zum Profil' },
   { match: (p) => /^\/challenge\/[^/]+$/.test(p), label: 'Zurück zum Post' },
