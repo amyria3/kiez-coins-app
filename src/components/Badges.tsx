@@ -31,8 +31,9 @@ const statusStyles: Record<ChallengeStatus, { label: string; tint: string; fille
   deleted: { label: 'Gelöscht', tint: color.accent.signal },
 }));
 
-// Posts ohne Aufgabe: Herzfarbe im Kiez-Look, in Mono Tinte, weil Rot dort wie ein Fehler wirkt (Daria, 2026-11-28)
-const postTint = () => (appLook.isMono ? color.text.primary : color.accent.affection);
+// Posts ohne Aufgabe: Herzfarbe im Kiez-Look, auf hellem Grund Tinte, weil Rot dort wie ein Fehler wirkt
+// (Daria, 2026-11-28 für Mono; Maria, 2026-12-23 für Hell: „diese Farbe wirkt wie ein Fehler“)
+const postTint = () => (appLook.isLight && !appLook.isDark ? color.text.primary : color.accent.affection);
 
 /** Deckende Mischung zweier Farben „#RRGGBB“: `share` Anteil von `a` auf `b` */
 function mixHex(a: string, b: string, share: number): string {
