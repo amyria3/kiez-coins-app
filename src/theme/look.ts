@@ -201,7 +201,15 @@ export function pillPath(width: number, height: number, inset = 0): string {
 // Seite hinter der App und Statusleiste der PWA in den Farben des Looks (public/index.html setzt das Kiez-Grau).
 // Erst nach der Startanimation, deren Grund in jedem Look dunkel ist (Daria, 2026-11-28); _layout.tsx ruft das mit
 // den Tokens auf (`page` in tokens.ts), damit die Farben nur an einer Stelle stehen.
-export function paintLookPage(page: { ground: string; ink: string; hover: string; scheme: 'light' | 'dark'; grain?: string; grainSize?: string }) {
+export function paintLookPage(page: {
+  ground: string;
+  ink: string;
+  hover: string;
+  selection: { fill: string; text: string };
+  scheme: 'light' | 'dark';
+  grain?: string;
+  grainSize?: string;
+}) {
   if (!appLook.isLight || typeof document === 'undefined') return;
   const root = document.documentElement.style;
   root.backgroundColor = page.ground;
@@ -211,6 +219,9 @@ export function paintLookPage(page: { ground: string; ink: string; hover: string
   root.setProperty('--kc-focus', page.ink);
   // Hover der Textlinks am Desktop in der Fläche aller Links (HoverFill.tsx, Daria, 02.12.2026), public/index.html
   root.setProperty('--kc-hover', page.hover);
+  // Markierter Text wie mit Textmarker statt Browser-Blau (Maria, 23.12.2026), `color.selection`, public/index.html
+  root.setProperty('--kc-selection', page.selection.fill);
+  root.setProperty('--kc-on-selection', page.selection.text);
   if (document.body) {
     document.body.style.backgroundColor = page.ground;
     document.body.style.backgroundImage = page.grain ?? '';
