@@ -32,6 +32,7 @@ import { PhotoTag } from './PhotoTag';
 import { PAPER_FRAME, PaperFrame, paperFrameOn } from './feed/GalleryFrame';
 import { dragPan } from '../lib/dragPan';
 import { useRegisterTitle } from '../lib/backLabel';
+import { loadPhotoSize, savePhotoSize } from '../lib/photoSize';
 
 type SubScreenProps = {
   title: string;
@@ -657,12 +658,8 @@ const HERO_DESKTOP_SHARE_INSET = 9.5;
 const HERO_DESKTOP_SHARE_SLOT = space[16] + space[48] - HERO_DESKTOP_SHARE_INSET;
 /** Seitenverhältnis der Fotokarte, wie die Posts im Feed (4:5) */
 const HERO_DESKTOP_RATIO = 4 / 5;
-/** Um so viel größer (Fläche) muss das Foto über dem Text werden, damit es dorthin rückt */
-const HERO_DESKTOP_STACK_GAIN = 1.3;
 /** Untereinander: Text höchstens so breit, damit die Zeilen lesbar bleiben */
 const HERO_DESKTOP_STACK_TEXT = 520;
-/** Untereinander: Anteil der Fensterhöhe für das Foto */
-const HERO_DESKTOP_STACK_SHARE = 0.72;
 /** Blätterknöpfe unter dem Foto */
 const GALLERY_ARROW = size.touchTarget;
 /** Schmalstes und breitestes Format der Fotokarte; was darüber hinausgeht, bekommt Ränder */
@@ -739,7 +736,23 @@ function HeroDesktop({
   const sideHeight = fitHeight(inner - HERO_DESKTOP_GAP - HERO_DESKTOP_PANEL, tall);
   const largest = fitHeight(inner, tall);
   const smallest = Math.min(HERO_DESKTOP_SMALLEST, sideHeight);
-  const [picked, setPicked] = useState<number>();
+  // Gewählte Größe gilt für alle Posts und bleibt auf dem Gerät (src/lib/photoSize.ts)
+  const [picked, setPickedState] = useState<number>();
+  useEffect(() => {
+    let live = true;
+    void loadPhotoSize().then((saved) => {
+      if (live && saved !== undefined) setPickedState((now) => now ?? saved);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const setPicked = (next: number) => {
+    setPickedState(next);
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    saveTimer.current = setTimeout(() => savePhotoSize(next), 300);
+  };
   const startValue = largest > smallest ? (sideHeight - smallest) / (largest - smallest) : 0;
   const value = picked ?? startValue;
   const cardHeight = smallest + value * (largest - smallest);

@@ -106,12 +106,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
   const stateRef = useRef(state);
   stateRef.current = state;
-  // ENTWURF: Beispieldaten per ?beispiel=1 (nur für Screenshots)
-  useEffect(() => {
-    if (typeof window === 'undefined' || !window.location?.search.includes('beispiel=1')) return;
-    const ids = [500, 3000, 6000].map((ms) => setTimeout(() => localDispatch({ type: 'useSampleData' }), ms));
-    return () => ids.forEach(clearTimeout);
-  }, [localDispatch]);
   // Geschlecht aus dem Profil steuert die Texte an Dich (src/data/texts.ts)
   const profileGender = state.profile.gender;
   useEffect(() => {
