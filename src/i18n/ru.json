@@ -1571,5 +1571,6 @@
   "bis heute": "до сегодня",
   "{day} um {at}": "{day} в {at}",
   "So": "Вс",
-  "Du in KiezCoins": "Ты в KiezCoins"
+  "Du in KiezCoins": "Ты в KiezCoins",
+  "Im Gespräch mit Cat The Käptn wertet eine KI auf Deinem Gerät Deinen Gesichtsausdruck aus und schickt nur den erkannten Ausdruck ohne Namen und Konto an Anthropic. Das Cat The Käptn Modell errät daraus, wie es Dir möglicherweise geht. Bilder verlassen Dein Gerät nicht. Mit dem Einschalten willigst Du ein.": "В разговоре с Cat The Käptn ИИ на твоём устройстве анализирует выражение твоего лица и отправляет в Anthropic только распознанное выражение, без имени и аккаунта. Модель Cat The Käptn угадывает по нему, как ты, возможно, себя чувствуешь. Изображения не покидают твоё устройство. Включая это, ты даёшь согласие."
 }

@@ -1588,5 +1588,6 @@
   "Du in KiezCoins": "את/ה ב-KiezCoins",
   "neue Follower:innen": "עוקבים חדשים",
   "neue:r Follower:in": "עוקב/ת חדש/ה",
-  "{views} Aufrufe · {followers} neue Follower:innen · {requests} Anfragen der Digitalen Visitenkarte": "{views} צפיות · {followers} עוקבים חדשים · {requests} בקשות לקבלת כרטיס ביקור דיגיטלי"
+  "{views} Aufrufe · {followers} neue Follower:innen · {requests} Anfragen der Digitalen Visitenkarte": "{views} צפיות · {followers} עוקבים חדשים · {requests} בקשות לקבלת כרטיס ביקור דיגיטלי",
+  "Im Gespräch mit Cat The Käptn wertet eine KI auf Deinem Gerät Deinen Gesichtsausdruck aus und schickt nur den erkannten Ausdruck ohne Namen und Konto an Anthropic. Das Cat The Käptn Modell errät daraus, wie es Dir möglicherweise geht. Bilder verlassen Dein Gerät nicht. Mit dem Einschalten willigst Du ein.": "בשיחה עם Cat The Käptn בינה מלאכותית במכשיר שלך מנתחת את הבעת הפנים שלך ושולחת ל-Anthropic רק את ההבעה שזוהתה, בלי שם ובלי חשבון. מזה המודל של Cat The Käptn מנחש איך ייתכן שאתה מרגיש. תמונות לא יוצאות מהמכשיר שלך. בהפעלה אתה נותן הסכמה."
 }

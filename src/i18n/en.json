@@ -2261,5 +2261,6 @@
   "Urlaub? Verständlich. Ich halte so lange die Stellung.": "Holiday? Understandable. I'll hold the fort in the meantime.",
   "neue Follower:innen": "new followers",
   "neue:r Follower:in": "new follower",
-  "{views} Aufrufe · {followers} neue Follower:innen · {requests} Anfragen der Digitalen Visitenkarte": "{views} views · {followers} new followers · {requests} enquiries via the Digital Business Card"
+  "{views} Aufrufe · {followers} neue Follower:innen · {requests} Anfragen der Digitalen Visitenkarte": "{views} views · {followers} new followers · {requests} enquiries via the Digital Business Card",
+  "Im Gespräch mit Cat The Käptn wertet eine KI auf Deinem Gerät Deinen Gesichtsausdruck aus und schickt nur den erkannten Ausdruck ohne Namen und Konto an Anthropic. Das Cat The Käptn Modell errät daraus, wie es Dir möglicherweise geht. Bilder verlassen Dein Gerät nicht. Mit dem Einschalten willigst Du ein.": "In a chat with Cat The Käptn, an AI on your device reads your facial expression and sends only the detected expression to Anthropic, without your name or account. From it, the Cat The Käptn model guesses how you might be feeling. Images don’t leave your device. By switching this on, you consent."
 }

@@ -1613,5 +1613,6 @@
   "“Müll rausbringen ist mein Cardio” - sagt mein Mensch. Ich kann nicht, ich hab ja nur Pfoten. :(": "«إخراج القمامة هو تمريني الرياضي» – يقول إنساني. أنا لا أستطيع، فليس لديّ سوى كفوف. :(",
   "neue Follower:innen": "متابعون جدد",
   "neue:r Follower:in": "متابع/ة جديد/ة",
-  "{views} Aufrufe · {followers} neue Follower:innen · {requests} Anfragen der Digitalen Visitenkarte": "{views} عدد الزيارات · {followers} عدد المتابعين الجدد · {requests} عدد طلبات الحصول على بطاقة العمل الرقمية"
+  "{views} Aufrufe · {followers} neue Follower:innen · {requests} Anfragen der Digitalen Visitenkarte": "{views} عدد الزيارات · {followers} عدد المتابعين الجدد · {requests} عدد طلبات الحصول على بطاقة العمل الرقمية",
+  "Im Gespräch mit Cat The Käptn wertet eine KI auf Deinem Gerät Deinen Gesichtsausdruck aus und schickt nur den erkannten Ausdruck ohne Namen und Konto an Anthropic. Das Cat The Käptn Modell errät daraus, wie es Dir möglicherweise geht. Bilder verlassen Dein Gerät nicht. Mit dem Einschalten willigst Du ein.": "في المحادثة مع Cat The Käptn يحلّل ذكاء اصطناعي على جهازك تعبير وجهك ويرسل التعبير المكتشف فقط إلى Anthropic، دون اسمك أو حسابك. ومنه يخمّن نموذج Cat The Käptn كيف قد تشعر. لا تغادر الصور جهازك. بتشغيل هذا الخيار توافق."
 }

@@ -1596,5 +1596,6 @@
   "Ein Kiez ist nur so sauber wie sein faulster Kater satt.": "Un quartier n’est aussi propre que son chat le plus paresseux est repu.",
   "Urlaub? Verständlich. Ich halte so lange die Stellung.": "Des vacances ? Je comprends. Je tiens la position en attendant.",
   "Ich erzähle nicht weiter, falls nicht.": "Si ce n’est pas le cas, je ne le dirai à personne.",
-  "Du in KiezCoins": "Toi dans KiezCoins"
+  "Du in KiezCoins": "Toi dans KiezCoins",
+  "Im Gespräch mit Cat The Käptn wertet eine KI auf Deinem Gerät Deinen Gesichtsausdruck aus und schickt nur den erkannten Ausdruck ohne Namen und Konto an Anthropic. Das Cat The Käptn Modell errät daraus, wie es Dir möglicherweise geht. Bilder verlassen Dein Gerät nicht. Mit dem Einschalten willigst Du ein.": "Dans la conversation avec Cat The Käptn, une IA sur ton appareil analyse ton expression et n’envoie que l’expression détectée à Anthropic, sans ton nom ni ton compte. Le modèle Cat The Käptn en déduit comment tu te sens peut-être. Les images ne quittent pas ton appareil. En activant cette option, tu donnes ton consentement."
 }
