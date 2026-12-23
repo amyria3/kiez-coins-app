@@ -2582,5 +2582,10 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "«{title}» зникає з вітрини та у всіх, хто його зберіг.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "«{want}» зникає зі списку і вважається скасованим.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "«{want}» зникає зі списку. У календарі він залишається позначеним як виконаний.",
-  "• Liste": "• Список"
+  "• Liste": "• Список",
+  "Wenn KiezCoins etwas Neues kann und ob Du dafür die App aktualisieren musst": "Коли KiezCoins уміє щось нове і чи потрібно для цього оновити застосунок",
+  "Schubser vom Kater": "Нагадування від кота",
+  "Wenn ein Wochenziel hinterherhinkt und abends, wenn heute noch etwas offen ist, höchstens zweimal am Tag": "Коли тижнева мета відстає і ввечері, якщо сьогодні ще щось не зроблено, не частіше двох разів на день",
+  "Nachrichten, Kommentare, Erwähnungen, Erinnerungen, Termine und Meldungen für die Moderation kommen sofort, auch nachts. Alles andere, etwa Likes, neue Posts in Gruppen und Schaufenstern oder neue Funktionen, wartet zwischen 22 und 8 Uhr und kommt um 8 Uhr gesammelt. Solange Du einen Chat offen hast, kommt keine Mitteilung zu Nachrichten, denn die siehst Du dort schon.": "Повідомлення, коментарі, згадки, нагадування, зустрічі й скарги для модерації приходять одразу, навіть уночі. Усе інше, як-от вподобання, нові дописи в групах і вітринах чи нові функції, чекає з 22:00 до 8:00 і приходить разом о 8:00. Поки в тебе відкритий чат, сповіщень про повідомлення не буде, бо ти й так бачиш їх там.",
+  "Auf jedem Gerät, auf dem Du Push-Nachrichten hier eingeschaltet hast. Ausschalten gilt nur für das Gerät, auf dem Du es tust. Die Schalter unter „Wofür?“ erscheinen, sobald Push-Nachrichten auf diesem Gerät an sind, und gelten für alle Deine Geräte.": "На кожному пристрої, де ти тут увімкнув(-ла) push-сповіщення. Вимкнення діє лише на тому пристрої, де ти це робиш. Перемикачі в розділі «Для чого?» з’являються, щойно push-сповіщення увімкнено на цьому пристрої, і діють для всіх твоїх пристроїв."
 }

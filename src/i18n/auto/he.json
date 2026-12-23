@@ -2580,5 +2580,10 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "\"{title}\" נעלם מחלון הראווה ומכל מי ששמר אותו.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "\"{want}\" נעלם מהרשימה ונחשב כמבוטל.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "\"{want}\" נעלם מהרשימה. בלוח השנה הוא נשאר מסומן כ\"הושלם\".",
-  "• Liste": "• רשימה"
+  "• Liste": "• רשימה",
+  "Wenn KiezCoins etwas Neues kann und ob Du dafür die App aktualisieren musst": "כש-KiezCoins יודעת לעשות משהו חדש והאם צריך לעדכן בשביל זה את האפליקציה",
+  "Schubser vom Kater": "דחיפות מהחתול",
+  "Wenn ein Wochenziel hinterherhinkt und abends, wenn heute noch etwas offen ist, höchstens zweimal am Tag": "כשיעד שבועי מפגר ובערב אם משהו עדיין פתוח היום, לכל היותר פעמיים ביום",
+  "Nachrichten, Kommentare, Erwähnungen, Erinnerungen, Termine und Meldungen für die Moderation kommen sofort, auch nachts. Alles andere, etwa Likes, neue Posts in Gruppen und Schaufenstern oder neue Funktionen, wartet zwischen 22 und 8 Uhr und kommt um 8 Uhr gesammelt. Solange Du einen Chat offen hast, kommt keine Mitteilung zu Nachrichten, denn die siehst Du dort schon.": "הודעות, תגובות, אזכורים, תזכורות, פגישות ודיווחים לניהול מגיעים מיד, גם בלילה. כל השאר, כמו לייקים, פוסטים חדשים בקבוצות ובחלונות ראווה או פיצ'רים חדשים, ממתין בין 22:00 ל־8:00 ומגיע יחד ב־8:00. כל עוד צ'אט פתוח אצלך, לא תגיע התראה על הודעות, כי ממילא רואים אותן שם.",
+  "Auf jedem Gerät, auf dem Du Push-Nachrichten hier eingeschaltet hast. Ausschalten gilt nur für das Gerät, auf dem Du es tust. Die Schalter unter „Wofür?“ erscheinen, sobald Push-Nachrichten auf diesem Gerät an sind, und gelten für alle Deine Geräte.": "בכל מכשיר שבו הפעלת כאן התראות פוש. כיבוי חל רק על המכשיר שבו עושים זאת. המתגים תחת „בשביל מה?” מופיעים ברגע שהתראות הפוש מופעלות במכשיר הזה, והם חלים על כל המכשירים שלך."
 }

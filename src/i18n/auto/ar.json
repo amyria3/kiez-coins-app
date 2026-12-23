@@ -2580,5 +2580,10 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "\"{title}\" يختفي من نافذة العرض ومن أجهزة جميع من قاموا بحفظه.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "يختفي «{want}» من القائمة ويُعتبر ملغىً.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "يختفي «{want}» من القائمة. ويظل في التقويم مُعلَّمًا على أنه تم إنجازه.",
-  "• Liste": "• قائمة"
+  "• Liste": "• قائمة",
+  "Wenn KiezCoins etwas Neues kann und ob Du dafür die App aktualisieren musst": "عندما يستطيع KiezCoins فعل شيء جديد وهل تحتاج إلى تحديث التطبيق لذلك",
+  "Schubser vom Kater": "تذكيرات من القط",
+  "Wenn ein Wochenziel hinterherhinkt und abends, wenn heute noch etwas offen ist, höchstens zweimal am Tag": "عندما يتأخر هدف أسبوعي وفي المساء إذا بقي شيء مفتوح اليوم، مرتين في اليوم على الأكثر",
+  "Nachrichten, Kommentare, Erwähnungen, Erinnerungen, Termine und Meldungen für die Moderation kommen sofort, auch nachts. Alles andere, etwa Likes, neue Posts in Gruppen und Schaufenstern oder neue Funktionen, wartet zwischen 22 und 8 Uhr und kommt um 8 Uhr gesammelt. Solange Du einen Chat offen hast, kommt keine Mitteilung zu Nachrichten, denn die siehst Du dort schon.": "تصل الرسائل والتعليقات والإشارات والتذكيرات والمواعيد والبلاغات الموجّهة للإشراف فورًا، حتى في الليل. أما كل ما عدا ذلك، مثل الإعجابات والمنشورات الجديدة في المجموعات والواجهات أو الميزات الجديدة، فينتظر بين الساعة 22 والساعة 8 ويصل مجمّعًا في الساعة 8. وما دامت لديك محادثة مفتوحة، لا يصلك إشعار بالرسائل، لأنك تراها هناك بالفعل.",
+  "Auf jedem Gerät, auf dem Du Push-Nachrichten hier eingeschaltet hast. Ausschalten gilt nur für das Gerät, auf dem Du es tust. Die Schalter unter „Wofür?“ erscheinen, sobald Push-Nachrichten auf diesem Gerät an sind, und gelten für alle Deine Geräte.": "على كل جهاز فعّلت عليه إشعارات الدفع هنا. الإيقاف يسري فقط على الجهاز الذي تقوم به عليه. تظهر المفاتيح تحت «لماذا؟» بمجرد تفعيل إشعارات الدفع على هذا الجهاز، وتسري على جميع أجهزتك."
 }

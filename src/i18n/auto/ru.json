@@ -2596,5 +2596,10 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "«{title}» исчезнет из витрины и у всех, кто его сохранил.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "«{want}» исчезает из списка и считается отменённым.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "«{want}» исчезает из списка. В календаре он остаётся отмеченным как выполненное.",
-  "• Liste": "• Список"
+  "• Liste": "• Список",
+  "Wenn KiezCoins etwas Neues kann und ob Du dafür die App aktualisieren musst": "Когда KiezCoins умеет что-то новое и нужно ли для этого обновить приложение",
+  "Schubser vom Kater": "Напоминания от кота",
+  "Wenn ein Wochenziel hinterherhinkt und abends, wenn heute noch etwas offen ist, höchstens zweimal am Tag": "Когда недельная цель отстаёт и вечером, если сегодня ещё что-то не сделано, не чаще двух раз в день",
+  "Nachrichten, Kommentare, Erwähnungen, Erinnerungen, Termine und Meldungen für die Moderation kommen sofort, auch nachts. Alles andere, etwa Likes, neue Posts in Gruppen und Schaufenstern oder neue Funktionen, wartet zwischen 22 und 8 Uhr und kommt um 8 Uhr gesammelt. Solange Du einen Chat offen hast, kommt keine Mitteilung zu Nachrichten, denn die siehst Du dort schon.": "Сообщения, комментарии, упоминания, напоминания, встречи и жалобы для модерации приходят сразу, даже ночью. Всё остальное, например лайки, новые посты в группах и витринах или новые функции, ждёт с 22:00 до 8:00 и приходит вместе в 8:00. Пока у тебя открыт чат, уведомлений о сообщениях не будет, ведь ты и так видишь их там.",
+  "Auf jedem Gerät, auf dem Du Push-Nachrichten hier eingeschaltet hast. Ausschalten gilt nur für das Gerät, auf dem Du es tust. Die Schalter unter „Wofür?“ erscheinen, sobald Push-Nachrichten auf diesem Gerät an sind, und gelten für alle Deine Geräte.": "На каждом устройстве, где ты здесь включил(а) push-уведомления. Выключение действует только на том устройстве, где ты это делаешь. Переключатели в разделе «Для чего?» появляются, как только push-уведомления включены на этом устройстве, и действуют для всех твоих устройств."
 }

@@ -1965,5 +1965,10 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "\"{title}\" disappears from the showcase and from everyone who has saved it.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "\"{want}\" disappears from the list and is marked as cancelled.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "\"{want}\" disappears from the list. It remains marked as completed in the calendar.",
-  "• Liste": "• List"
+  "• Liste": "• List",
+  "Wenn KiezCoins etwas Neues kann und ob Du dafür die App aktualisieren musst": "When KiezCoins can do something new and whether you need to update the app for it",
+  "Schubser vom Kater": "Nudges from the cat",
+  "Wenn ein Wochenziel hinterherhinkt und abends, wenn heute noch etwas offen ist, höchstens zweimal am Tag": "When a weekly goal falls behind and in the evening if something is still open today, at most twice a day",
+  "Nachrichten, Kommentare, Erwähnungen, Erinnerungen, Termine und Meldungen für die Moderation kommen sofort, auch nachts. Alles andere, etwa Likes, neue Posts in Gruppen und Schaufenstern oder neue Funktionen, wartet zwischen 22 und 8 Uhr und kommt um 8 Uhr gesammelt. Solange Du einen Chat offen hast, kommt keine Mitteilung zu Nachrichten, denn die siehst Du dort schon.": "Messages, comments, mentions, reminders, appointments and reports for moderation arrive right away, even at night. Everything else, such as likes, new posts in groups and showcases or new features, waits between 10 pm and 8 am and arrives together at 8 am. While you have a chat open, you get no notification for messages, because you already see them there.",
+  "Auf jedem Gerät, auf dem Du Push-Nachrichten hier eingeschaltet hast. Ausschalten gilt nur für das Gerät, auf dem Du es tust. Die Schalter unter „Wofür?“ erscheinen, sobald Push-Nachrichten auf diesem Gerät an sind, und gelten für alle Deine Geräte.": "On every device where you have turned on push notifications here. Turning them off only applies to the device you do it on. The switches under “For what?” appear as soon as push notifications are on for this device, and apply to all your devices."
 }

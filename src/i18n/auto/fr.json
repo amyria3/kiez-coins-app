@@ -2581,5 +2581,10 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "« {title} » disparaît de la vitrine et chez tous ceux qui l'ont enregistré.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "« {want} » disparaît de la liste et est considéré comme annulé.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "« {want} » disparaît de la liste. Dans le calendrier, il reste marqué comme terminé.",
-  "• Liste": "• Liste"
+  "• Liste": "• Liste",
+  "Wenn KiezCoins etwas Neues kann und ob Du dafür die App aktualisieren musst": "Quand KiezCoins sait faire quelque chose de nouveau et si tu dois mettre l’appli à jour pour cela",
+  "Schubser vom Kater": "Coups de pouce du chat",
+  "Wenn ein Wochenziel hinterherhinkt und abends, wenn heute noch etwas offen ist, höchstens zweimal am Tag": "Quand un objectif hebdomadaire prend du retard et le soir s’il reste quelque chose à faire aujourd’hui, au maximum deux fois par jour",
+  "Nachrichten, Kommentare, Erwähnungen, Erinnerungen, Termine und Meldungen für die Moderation kommen sofort, auch nachts. Alles andere, etwa Likes, neue Posts in Gruppen und Schaufenstern oder neue Funktionen, wartet zwischen 22 und 8 Uhr und kommt um 8 Uhr gesammelt. Solange Du einen Chat offen hast, kommt keine Mitteilung zu Nachrichten, denn die siehst Du dort schon.": "Les messages, commentaires, mentions, rappels, rendez-vous et signalements pour la modération arrivent tout de suite, même la nuit. Tout le reste, comme les likes, les nouvelles publications dans les groupes et les vitrines ou les nouvelles fonctions, attend entre 22 h et 8 h et arrive regroupé à 8 h. Tant qu’une discussion est ouverte, tu ne reçois pas de notification pour les messages, car tu les vois déjà là.",
+  "Auf jedem Gerät, auf dem Du Push-Nachrichten hier eingeschaltet hast. Ausschalten gilt nur für das Gerät, auf dem Du es tust. Die Schalter unter „Wofür?“ erscheinen, sobald Push-Nachrichten auf diesem Gerät an sind, und gelten für alle Deine Geräte.": "Sur chaque appareil où tu as activé les notifications push ici. Les désactiver ne concerne que l’appareil sur lequel tu le fais. Les interrupteurs sous « Pour quoi ? » apparaissent dès que les notifications push sont activées sur cet appareil et valent pour tous tes appareils."
 }
