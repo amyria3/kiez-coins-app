@@ -2534,5 +2534,6 @@
   "KiezCoins wartet auf die Rückmeldung von LinkedIn.": "ينتظر KiezCoins رد LinkedIn.",
   "Noch keine Verbindung. Hat sich nichts geöffnet, fehlt hier vielleicht die Telegram-App: Nimm dann „In Telegram im Browser öffnen“. Danach in Telegram auf „Starten“ tippen.": "لا يوجد اتصال بعد. إن لم يُفتح شيء، فقد لا يكون تطبيق Telegram مثبّتًا هنا: اختر عندها «فتح Telegram في المتصفح». بعد ذلك اضغط على «بدء» في Telegram.",
   "Nimm {bot} in Deinem Kanal als Admin auf, mit dem Recht, Nachrichten zu posten. In einer Gruppe, die Bots erlaubt, reicht es, den Bot als Mitglied aufzunehmen. Das geht nur als Admin der Gruppe. Der Kanal erscheint danach hier.": "أضف {bot} إلى قناتك كمشرف مع صلاحية نشر الرسائل. في مجموعة تسمح بالبوتات يكفي إضافة البوت كعضو. هذا ممكن فقط كمشرف على المجموعة. بعدها تظهر القناة هنا.",
-  "Die Verbindung gilt 60 Tage. Danach kannst Du die Verbindung mit 2 Klicks erneuern: „Trennen oder neu verbinden“.": "يبقى الاتصال صالحًا 60 يومًا. بعدها يمكنك تجديد الاتصال بنقرتين: «فصل أو إعادة الربط»."
+  "Die Verbindung gilt 60 Tage. Danach kannst Du die Verbindung mit 2 Klicks erneuern: „Trennen oder neu verbinden“.": "يبقى الاتصال صالحًا 60 يومًا. بعدها يمكنك تجديد الاتصال بنقرتين: «فصل أو إعادة الربط».",
+  "Du hast heute schon 20 Posts angelegt, gelöschte zählen mit. Morgen geht es weiter.": "لقد أنشأت اليوم 20 منشورًا، بما فيها المحذوفة. يمكنك النشر مجددًا غدًا."
 }
