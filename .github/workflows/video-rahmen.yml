@@ -1,0 +1,37 @@
+# Rahmen um Videos beim Weiterposten (Maria Arkadieff, 2026-12-23). Startet die Edge Function `weiterposten` für einen
+# Post mit Video; Ablauf in scripts/video-rahmen.mjs. Anmeldung bei der Edge Function über das OIDC-Token von GitHub.
+name: Video-Rahmen
+
+on:
+  workflow_dispatch:
+    inputs:
+      challenge:
+        description: ID des Posts
+        required: true
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: video-rahmen-${{ inputs.challenge }}
+
+jobs:
+  rahmen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/video-rahmen.mjs
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+      - name: Rahmen einbrennen und weiterposten
+        working-directory: ${{ runner.temp }}
+        env:
+          CHALLENGE: ${{ inputs.challenge }}
+        run: node "$GITHUB_WORKSPACE/scripts/video-rahmen.mjs"

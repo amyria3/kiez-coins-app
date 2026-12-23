@@ -28,6 +28,9 @@
 //   { action: 'telegram_chats' }                                     Kanäle und Gruppen, in denen der Bot für die Person postet:
 //                                                                    { bot, chats: [{ chat_id, title, kind, username }] }
 //   { action: 'telegram_remove', chatId }                            Dort nicht mehr posten; der Bot verlässt den Chat
+//   Hat der Post ein Video und ist der Rahmen gewählt, brennt erst der Workflow `video-rahmen` (GitHub Actions) den
+//   Rahmen ein; bis dahin antwortet post mit { error: 'running' } und die Zeilen in crosspost_posts stehen auf „läuft“.
+//   Der Workflow meldet sich mit seinem OIDC-Token (Header X-GitHub-OIDC), siehe framingRequest und github.ts.
 // Antworten: { handle } bei connect, { results: { bluesky: { url } | { error } } } bei post, sonst { error }.
 //
 // Gepostet werden nur eigene Posts, die eine öffentliche Seite bekommen dürfen (share_challenge, Migration
@@ -37,15 +40,18 @@
 //
 // SUPABASE_URL, SUPABASE_ANON_KEY und SUPABASE_SERVICE_ROLE_KEY stellt Supabase selbst bereit. Für LinkedIn zusätzlich
 // LINKEDIN_CLIENT_ID (Secret der Edge Functions, aus dem LinkedIn Developer Portal). Für Telegram TELEGRAM_BOT_TOKEN
-// (von @BotFather); den Benutzernamen des Bots fragt die Funktion bei Telegram ab (getMe).
+// (von @BotFather); den Benutzernamen des Bots fragt die Funktion bei Telegram ab (getMe). Für den Rahmen um Videos
+// GITHUB_DISPATCH_TOKEN (github.ts); ohne ihn gehen Videos ohne Rahmen raus.
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import { AwsClient } from 'npm:aws4fetch@1.0.20';
 
-import { r2Config, signedUrl } from '../_shared/r2.ts';
+import { objectSize, r2Config, signedUrl } from '../_shared/r2.ts';
+import { encodeBase64 } from 'jsr:@std/encoding@1/base64';
 import { Image } from 'https://deno.land/x/imagescript@1.3.0/mod.ts';
 
-import { FULL_LOOK, framePhoto, type Look } from './rahmen.ts';
-import { videoSize, videoType } from './video.ts';
+import { fromFramingWorkflow, startFraming } from './github.ts';
+import { FULL_LOOK, framePhoto, frameVideo, type Look } from './rahmen.ts';
+import { framedKey, parseWaiting, videoSize, videoType, WAITING_STALE_MS, waitingMark } from './video.ts';
 import {
   alreadyGone,
   TELEGRAM_CAPTION_MAX,
@@ -914,7 +920,7 @@ async function loadPost(admin: SupabaseClient, challengeId: string, look: Look):
     const loaded = await loadImage(admin, p, i ? `${c.id}-${i + 1}` : c.id, c.author_id, look, { index: i, count: paths.length }, author);
     if (loaded.image) photos.push({ image: loaded.image, url: loaded.imageUrl });
   }
-  const videos = await loadVideos(c.videos);
+  const videos = await loadVideos(c.videos, look.frame);
   return { id: c.id, title: (c.title ?? '').trim(), body, image: photos[0]?.image, imageUrl: photos[0]?.url, photos, video: videos[0], videos };
 }
 
@@ -924,17 +930,31 @@ const VIDEO_MAX_BYTES = 50 * 1024 * 1024;
 /** Signierte Adresse gilt 6 Stunden: genug, bis Instagram und Facebook das Video geholt haben */
 const VIDEO_URL_SECONDS = 6 * 60 * 60;
 
-/** Videos (nach Stelle im Post), deren 7 Tage noch laufen; ohne R2-Zugang oder Video eine leere Liste */
-async function loadVideos(videos: unknown): Promise<Video[]> {
-  const rows = (Array.isArray(videos) ? (videos as { slot?: unknown; key?: unknown; until?: unknown }[]) : [])
+type VideoRow = { slot: number; key: string; until: string };
+
+/** Videos (nach Stelle im Post), deren 7 Tage noch laufen */
+function playableVideos(videos: unknown): VideoRow[] {
+  return (Array.isArray(videos) ? (videos as { slot?: unknown; key?: unknown; until?: unknown }[]) : [])
     .filter((v) => typeof v?.key === 'string' && typeof v.until === 'string' && Date.parse(v.until) > Date.now())
-    .sort((a, b) => Number(a.slot ?? 0) - Number(b.slot ?? 0));
+    .map((v) => ({ slot: Number(v.slot ?? 0), key: v.key as string, until: v.until as string }))
+    .sort((a, b) => a.slot - b.slot);
+}
+
+const r2Client = (config: NonNullable<ReturnType<typeof r2Config>>) =>
+  new AwsClient({ accessKeyId: config.accessKeyId, secretAccessKey: config.secretAccessKey, service: 's3', region: 'auto' });
+
+/**
+ * Abspielbare Videos; ohne R2-Zugang oder Video eine leere Liste. Mit `framed` das gerahmte Video aus dem Workflow
+ * `video-rahmen`, wo es eins gibt (Maria Arkadieff, 2026-12-23), sonst das Original.
+ */
+async function loadVideos(videos: unknown, framed = false): Promise<Video[]> {
+  const rows = playableVideos(videos);
   const config = r2Config();
   if (!rows.length || !config) return [];
-  const client = new AwsClient({ accessKeyId: config.accessKeyId, secretAccessKey: config.secretAccessKey, service: 's3', region: 'auto' });
+  const client = r2Client(config);
   return Promise.all(
     rows.map(async (row) => {
-      const key = row.key as string;
+      const key = framed && (await objectSize(client, config, framedKey(row.key))) ? framedKey(row.key) : row.key;
       const url = await signedUrl(client, config, key, 'GET', VIDEO_URL_SECONDS);
       let bytes: Promise<Uint8Array<ArrayBuffer>> | undefined;
       const load = async () => {
@@ -950,7 +970,7 @@ async function loadVideos(videos: unknown): Promise<Video[]> {
       return {
         key,
         url,
-        slot: Number(row.slot ?? 0),
+        slot: row.slot,
         // Einmal laden, auch wenn mehrere Plattformen es brauchen; nach einem Fehler beim nächsten Mal neu versuchen
         bytes: () => (bytes ??= load().catch((e) => {
           bytes = undefined;
@@ -1100,9 +1120,202 @@ const parseLook = (value: unknown): Look => {
   return { frame: v.frame !== false, watermark: v.watermark !== false };
 };
 
+type Results = Record<string, { url?: string; error?: string }>;
+
+/**
+ * Darf der Post auf dieser Plattform (noch einmal) raus? Ja, wenn es dort nichts gibt oder es scheiterte. Ein Post,
+ * der auf seinen Video-Rahmen wartet, geht weiter, wenn der Workflow fertig ist (`resume`) oder sich 30 Minuten nicht
+ * gemeldet hat.
+ */
+function isOpen(previous: { status: string; error: string | null } | undefined, resume: boolean) {
+  if (!previous || previous.status === 'error') return true;
+  const waiting = previous.status === 'running' ? parseWaiting(previous.error) : null;
+  return !!waiting && (resume || Date.now() - waiting.at > WAITING_STALE_MS);
+}
+
+/** Braucht ein Video des Posts noch seinen Rahmen? Nur, wenn der Workflow sich starten lässt (Token gesetzt). */
+async function needsFraming(admin: SupabaseClient, challengeId: string): Promise<boolean> {
+  const config = r2Config();
+  if (!config || !Deno.env.get('GITHUB_DISPATCH_TOKEN')) return false;
+  const { data } = await admin.from('challenges').select('videos').eq('id', challengeId).maybeSingle();
+  const rows = playableVideos(data?.videos);
+  if (!rows.length) return false;
+  const client = r2Client(config);
+  const sizes = await Promise.all(rows.map((row) => objectSize(client, config, framedKey(row.key))));
+  return sizes.some((size) => !size);
+}
+
+/**
+ * Post auf die gewählten Plattformen. Hat er ein Video ohne Rahmen und ist der Rahmen gewählt, startet erst der
+ * Workflow `video-rahmen` (Maria Arkadieff, 2026-12-23); die Plattformen stehen bis dahin auf „läuft“, der Workflow
+ * ruft danach `rahmen_fertig`. Startet er nicht, geht das Video ohne Rahmen raus.
+ */
+async function postPlatforms(
+  admin: SupabaseClient,
+  userId: string,
+  challengeId: string,
+  platforms: Platform[],
+  look: Look,
+  exclusive: string | null,
+  options: { frameVideos?: boolean; resume?: boolean },
+): Promise<Results> {
+  const { data: all } = await admin.rpc('crosspost_accounts_of', { p_user: userId });
+  const accounts = ((all ?? []) as Account[]).filter((a) => platforms.includes(a.platform));
+  const { data: done } = await admin
+    .from('crosspost_posts')
+    .select('platform, status, url, error')
+    .eq('challenge_id', challengeId);
+
+  const results: Results = {};
+  const open: { platform: Platform; account: Account }[] = [];
+  for (const platform of platforms) {
+    if (exclusive && !EXCLUSIVE_PLATFORMS.includes(platform)) {
+      results[platform] = { error: 'exclusive' };
+      continue;
+    }
+    const account = accounts.find((a) => a.platform === platform);
+    if (!account) {
+      results[platform] = { error: 'not_connected' };
+      continue;
+    }
+    // Jeder Post höchstens einmal pro Plattform; nach einem Fehler darf es noch einmal klappen
+    const previous = (done ?? []).find((d) => d.platform === platform);
+    if (!isOpen(previous, !!options.resume)) {
+      results[platform] = previous?.url ? { url: previous.url } : { error: 'running' };
+      continue;
+    }
+    open.push({ platform, account });
+  }
+  if (!open.length) return results;
+
+  if (options.frameVideos && look.frame && (await needsFraming(admin, challengeId))) {
+    const error = waitingMark({ watermark: look.watermark, showcase: exclusive, at: Date.now() });
+    await admin
+      .from('crosspost_posts')
+      .upsert(open.map(({ platform }) => ({ challenge_id: challengeId, platform, user_id: userId, status: 'running', url: null, error })));
+    if (await startFraming(challengeId)) {
+      for (const { platform } of open) results[platform] = { error: 'running' };
+      return results;
+    }
+  }
+
+  // Das Foto (mit Rahmen) einmal für alle Plattformen vorbereiten
+  let base: Promise<Omit<Post, 'link'>> | undefined;
+  // Plattformen gleichzeitig: Reels und Videos warten bei jedem Dienst auf die Umwandlung, nacheinander käme das
+  // über die Laufzeitgrenze der Edge Function. Fotos und Videodateien lädt base einmal für alle.
+  await Promise.all(open.map(async ({ platform, account }) => {
+    await admin
+      .from('crosspost_posts')
+      .upsert({ challenge_id: challengeId, platform, user_id: userId, status: 'running', url: null, error: null });
+    try {
+      base ??= loadPost(admin, challengeId, look);
+      const link = exclusive ? appShowcaseLink(exclusive) : `https://kiezcoins.de/c/${challengeId}?von=${platform}`;
+      const post: Post = { ...(await base), link };
+      const sent = await sendTo(admin, platform, account, post);
+      await admin
+        .from('crosspost_posts')
+        .update({ status: 'ok', url: sent.url, refs: sent.refs ?? null })
+        .eq('challenge_id', challengeId)
+        .eq('platform', platform);
+      results[platform] = { url: sent.url };
+    } catch (e) {
+      const message = clip((e as Error).message || 'error', 500);
+      await admin.from('crosspost_posts').update({ status: 'error', error: message }).eq('challenge_id', challengeId).eq('platform', platform);
+      results[platform] = { error: message };
+    }
+  }));
+  return results;
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+/** Gerahmtes Video: Link zum Hochladen gilt 30 Minuten */
+const FRAMED_UPLOAD_SECONDS = 30 * 60;
+
+/**
+ * Anfragen des Workflows `video-rahmen` (Maria Arkadieff, 2026-12-23), angemeldet mit seinem OIDC-Token von GitHub im
+ * Header X-GitHub-OIDC. Gilt nur für Posts, deren Weiterposts auf den Rahmen warten.
+ *   { action: 'rahmen_auftrag', challengeId }                 → { videos: [{ slot, src }] }  Original, 1 Stunde lesbar
+ *   { action: 'rahmen_bild', challengeId, slot, width, height } → { png (Base64), W, H, x, y, w, h, dst }
+ *                                                                Rahmen als PNG mit Fenster, dst: Link zum Hochladen
+ *   { action: 'rahmen_fertig', challengeId }                  → { results }  jetzt weiterposten, mit Rahmen, wo es einen gibt
+ * Die Antworten enthalten Namen, Profilbild und Links: Der Workflow schreibt sie nicht ins Protokoll (Repo ist öffentlich).
+ */
+async function framingRequest(req: Request, oidc: string): Promise<Response> {
+  if (!(await fromFramingWorkflow(oidc))) return reply({ error: 'auth' }, 401);
+  let input: Record<string, unknown>;
+  try {
+    input = await req.json();
+  } catch {
+    return reply({ error: 'input' }, 400);
+  }
+  const challengeId = typeof input.challengeId === 'string' ? input.challengeId : '';
+  if (!UUID.test(challengeId)) return reply({ error: 'input' }, 400);
+  const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
+  const { data: rows } = await admin
+    .from('crosspost_posts')
+    .select('platform, user_id, status, error')
+    .eq('challenge_id', challengeId)
+    .eq('status', 'running');
+  const waiting = (rows ?? [])
+    .map((r) => ({ ...r, waiting: parseWaiting(r.error) }))
+    .filter((r): r is typeof r & { waiting: NonNullable<ReturnType<typeof parseWaiting>> } => !!r.waiting);
+  if (!waiting.length) return reply({ error: 'nothing_waiting' }, 409);
+  const { data: c } = await admin.from('challenges').select('author_id, status, videos').eq('id', challengeId).maybeSingle();
+  const config = r2Config();
+  if (!c || !config) return reply({ error: 'challenge' }, 404);
+  const videos = playableVideos(c.videos);
+  const client = r2Client(config);
+  const { watermark, showcase } = waiting[0].waiting;
+
+  if (input.action === 'rahmen_auftrag') {
+    return reply({
+      videos: await Promise.all(videos.map(async (v) => ({ slot: v.slot, src: await signedUrl(client, config, v.key, 'GET', 60 * 60) }))),
+    });
+  }
+
+  if (input.action === 'rahmen_bild') {
+    const video = videos.find((v) => v.slot === Number(input.slot));
+    const width = Number(input.width);
+    const height = Number(input.height);
+    const ok = (n: number) => Number.isInteger(n) && n >= 16 && n <= 8192;
+    if (!video || !ok(width) || !ok(height)) return reply({ error: 'input' }, 400);
+    const frame = await frameVideo(width, height, await loadAuthor(admin, c.author_id), { frame: true, watermark });
+    const dst = await signedUrl(client, config, framedKey(video.key), 'PUT', FRAMED_UPLOAD_SECONDS);
+    const { png, ...size } = frame;
+    return reply({ png: encodeBase64(png), ...size, dst });
+  }
+
+  if (input.action === 'rahmen_fertig') {
+    if (['draft', 'deleted'].includes(c.status)) {
+      // Inzwischen gelöscht: nichts mehr weiterposten
+      await admin
+        .from('crosspost_posts')
+        .update({ status: 'error', error: 'deleted' })
+        .eq('challenge_id', challengeId)
+        .in('platform', waiting.map((r) => r.platform));
+      return reply({ results: {} });
+    }
+    const results = await postPlatforms(
+      admin,
+      waiting[0].user_id,
+      challengeId,
+      waiting.map((r) => r.platform as Platform),
+      { frame: true, watermark },
+      showcase,
+      { resume: true },
+    );
+    return reply({ results });
+  }
+
+  return reply({ error: 'input' }, 400);
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   if (req.method !== 'POST') return reply({ error: 'method' }, 405);
+  // Workflow `video-rahmen` (GitHub Actions) meldet sich mit seinem eigenen Token, nicht als Person
+  const oidc = req.headers.get('X-GitHub-OIDC');
+  if (oidc) return framingRequest(req, oidc);
 
   const authorization = req.headers.get('Authorization') ?? '';
   const url = Deno.env.get('SUPABASE_URL')!;
@@ -1258,14 +1471,6 @@ Deno.serve(async (req) => {
       if (shareError) return reply({ error: 'not_shareable' }, 403);
     }
 
-    const { data: all } = await admin.rpc('crosspost_accounts_of', { p_user: user.id });
-    const accounts = ((all ?? []) as Account[]).filter((a) => platforms.includes(a.platform));
-    const { data: done } = await admin
-      .from('crosspost_posts')
-      .select('platform, status, url')
-      .eq('challenge_id', challengeId);
-
-    const results: Record<string, { url?: string; error?: string }> = {};
     // Rahmen und Logo, wie unter Funktionen gewählt; erlaubt ist, was die Freischaltung hergibt (Daria, 2026-11-13):
     // beides eigene Funktionen, im Moment für alle an; gesperrt wird später über public.features.default_on
     const wanted = input.look === undefined ? FULL_LOOK : parseLook(input.look);
@@ -1277,46 +1482,7 @@ Deno.serve(async (req) => {
       frame: wanted.frame && (await feature('weiterposten_rahmen', true)),
       watermark: wanted.watermark || !(await feature('weiterposten_ohne_logo', true)),
     };
-    // Das Foto (mit Rahmen) einmal für alle Plattformen vorbereiten
-    let base: Promise<Omit<Post, 'link'>> | undefined;
-    // Plattformen gleichzeitig: Reels und Videos warten bei jedem Dienst auf die Umwandlung, nacheinander käme das
-    // über die Laufzeitgrenze der Edge Function. Fotos und Videodateien lädt base einmal für alle.
-    await Promise.all(platforms.map(async (platform) => {
-      if (exclusive && !EXCLUSIVE_PLATFORMS.includes(platform)) {
-        results[platform] = { error: 'exclusive' };
-        return;
-      }
-      const account = (accounts ?? []).find((a) => a.platform === platform) as Account | undefined;
-      if (!account) {
-        results[platform] = { error: 'not_connected' };
-        return;
-      }
-      // Jeder Post höchstens einmal pro Plattform; nach einem Fehler darf es noch einmal klappen
-      const previous = (done ?? []).find((d) => d.platform === platform);
-      if (previous && previous.status !== 'error') {
-        results[platform] = previous.url ? { url: previous.url } : { error: 'running' };
-        return;
-      }
-      await admin
-        .from('crosspost_posts')
-        .upsert({ challenge_id: challengeId, platform, user_id: user.id, status: 'running', url: null, error: null });
-      try {
-        base ??= loadPost(admin, challengeId, look);
-        const link = exclusive ? appShowcaseLink(exclusive) : `https://kiezcoins.de/c/${challengeId}?von=${platform}`;
-        const post: Post = { ...(await base), link };
-        const sent = await sendTo(admin, platform, account, post);
-        await admin
-          .from('crosspost_posts')
-          .update({ status: 'ok', url: sent.url, refs: sent.refs ?? null })
-          .eq('challenge_id', challengeId)
-          .eq('platform', platform);
-        results[platform] = { url: sent.url };
-      } catch (e) {
-        const message = clip((e as Error).message || 'error', 500);
-        await admin.from('crosspost_posts').update({ status: 'error', error: message }).eq('challenge_id', challengeId).eq('platform', platform);
-        results[platform] = { error: message };
-      }
-    }));
+    const results = await postPlatforms(admin, user.id, challengeId, platforms, look, exclusive || null, { frameVideos: true });
     return reply({ results });
   }
 

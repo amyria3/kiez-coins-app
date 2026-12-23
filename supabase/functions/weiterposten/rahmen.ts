@@ -8,6 +8,7 @@ import { Image, TextLayout } from 'https://deno.land/x/imagescript@1.3.0/mod.ts'
 import { decodeBase64 } from 'jsr:@std/encoding@1/base64';
 
 import { LOGO_PNG } from './logo.ts';
+import { VIDEO_HEAD_SCALE, type VideoFrame, videoFrameSize } from './video.ts';
 import { SCHRIFTZUG_BASELINE, SCHRIFTZUG_CAP_TOP, SCHRIFTZUG_PNG } from './schriftzug.ts';
 
 // imagescript schreibt Text über Deno.core.encode, das es seit Deno 2 nicht mehr gibt. Ersatz mit TextEncoder.
@@ -172,6 +173,70 @@ async function avatarImage(d: number, name: string, bytes: Uint8Array | undefine
 }
 
 /**
+ * Kopfzeile: Profilbild und „Name @ KiezCoins“, rechtsbündig an `right` (Maria, 22.12.2026: erst „zentriert“ versucht,
+ * dann „Rechtsbündig“), wie in sheetImages.ts. `scale` verkleinert alles (Videos: 0,75, Maria 2026-12-23).
+ */
+async function drawHead(
+  canvas: Image,
+  name: string,
+  avatar: Uint8Array | undefined,
+  look: Look,
+  font: Uint8Array | null,
+  box: { top: number; height: number; right: number; maxWidth: number; scale: number },
+) {
+  const d = Math.round(W * 0.085 * box.scale);
+  const top = box.top + Math.round((box.height - d) / 2);
+  if (!font) {
+    canvas.composite(await avatarImage(d, name, avatar, font), box.right - d, top);
+    return;
+  }
+  const nameSize = Math.round(W * NAME_SHARE * box.scale);
+  const nameGap = Math.round(nameSize * 0.6);
+  const space = Math.round(nameSize * 0.26);
+  const big = nameSize * TEXT_SUPERSAMPLE;
+  const bigLines = await capLines(font, big);
+  const atLines = await capLines(font, big, '@');
+  const cap = (bigLines.baseline - bigLines.top) / TEXT_SUPERSAMPLE;
+  // Schriftzug: Großbuchstaben höher als die des Namens
+  const mark = look.watermark ? ((await loadLettering()).clone() as Image) : undefined;
+  const markScale = (cap * MARK_GROW) / (SCHRIFTZUG_BASELINE - SCHRIFTZUG_CAP_TOP);
+  if (mark) {
+    const w = Math.round(mark.width * markScale);
+    const h = Math.round(mark.height * markScale);
+    // in Halbschritten verkleinern, sonst franst der Schriftzug aus (bilineare Skalierung lässt Pixel aus)
+    while (mark.width >= w * 2) mark.resize(Math.round(mark.width / 2), Math.round(mark.height / 2));
+    mark.resize(w, h);
+  }
+  const markGap = mark ? space + Math.round(MARK_GAP * mark.width) : 0;
+  const markWidth = mark ? markGap + mark.width : 0;
+  const maxWidth = box.maxWidth - d - nameGap - markWidth;
+  // Zu langer Name: mit „…“ kürzen statt mitten im Buchstaben abschneiden; das „@“ bleibt stehen (23.12.2026)
+  const render = async (shown: string) => {
+    const t = await trackedText(font, big, mark ? `${shown} @` : shown, Math.round(NAME_TRACKING * big));
+    // in Halbschritten verkleinern: ein Sprung um 4 lässt bei bilinearer Skalierung Pixel aus, die Schrift wird dünn
+    for (let f = TEXT_SUPERSAMPLE; f > 1; f /= 2) t.resize(Math.max(1, Math.round(t.width / 2)), Math.max(1, Math.round(t.height / 2)));
+    return t;
+  };
+  let text = await render(name);
+  for (let chars = Array.from(name), n = chars.length - 1; text.width > maxWidth && n > 0; n--) {
+    text = await render(`${chars.slice(0, n).join('').trimEnd()}…`);
+  }
+  if (text.width > maxWidth) text.crop(0, 0, maxWidth, text.height);
+  const left = box.right - (d + nameGap + text.width + markWidth);
+  canvas.composite(await avatarImage(d, name, avatar, font), left, top);
+  const x = left + d + nameGap;
+  // Großbuchstaben des Namens mittig zum Profilbild
+  const baseline = Math.round(top + d / 2 + cap / 2);
+  canvas.composite(text, x, Math.round(baseline - bigLines.baseline / TEXT_SUPERSAMPLE));
+  if (mark) {
+    // Schriftzug mittig zum „@“: Mitte seiner Großbuchstaben auf die Mitte des „@“
+    const atMiddle = baseline + ((atLines.top + atLines.baseline) / 2 - bigLines.baseline) / TEXT_SUPERSAMPLE;
+    const markMiddle = ((SCHRIFTZUG_CAP_TOP + SCHRIFTZUG_BASELINE) / 2) * markScale;
+    canvas.composite(mark, x + text.width + markGap, Math.round(atMiddle - markMiddle - MARK_LIFT * mark.height));
+  }
+}
+
+/**
  * Foto im Rahmen als JPEG. `author.avatar`: Bytes des Profilbilds, falls vorhanden.
  * Maße wie in framePhotoFiles: 1080 breit, Rand 6 %, Foto zwischen 4:3 quer und 4:5 hoch, mittig beschnitten;
  * die ganze Folie ist immer 1080 × 1350 (4:5, Instagram).
@@ -208,58 +273,7 @@ export async function framePhoto(
 
   const canvas = new Image(W, H).fill(PAPER);
 
-  if (name) {
-    const d = Math.round(W * 0.085);
-    const top = shift + Math.round((headH - d) / 2);
-    // Kopfzeile rechtsbündig (Maria, 22.12.2026: erst „zentriert“ versucht, dann „Rechtsbündig“), wie in sheetImages.ts
-    if (!font) canvas.composite(await avatarImage(d, name, author?.avatar, font), side + inner - d, top);
-    if (font) {
-      const nameSize = Math.round(W * NAME_SHARE);
-      const nameGap = Math.round(nameSize * 0.6);
-      const space = Math.round(nameSize * 0.26);
-      const big = nameSize * TEXT_SUPERSAMPLE;
-      const bigLines = await capLines(font, big);
-      const atLines = await capLines(font, big, '@');
-      const cap = (bigLines.baseline - bigLines.top) / TEXT_SUPERSAMPLE;
-      // Schriftzug: Großbuchstaben höher als die des Namens
-      const mark = look.watermark ? ((await loadLettering()).clone() as Image) : undefined;
-      const markScale = (cap * MARK_GROW) / (SCHRIFTZUG_BASELINE - SCHRIFTZUG_CAP_TOP);
-      if (mark) {
-        const w = Math.round(mark.width * markScale);
-        const h = Math.round(mark.height * markScale);
-        // in Halbschritten verkleinern, sonst franst der Schriftzug aus (bilineare Skalierung lässt Pixel aus)
-        while (mark.width >= w * 2) mark.resize(Math.round(mark.width / 2), Math.round(mark.height / 2));
-        mark.resize(w, h);
-      }
-      const markGap = mark ? space + Math.round(MARK_GAP * mark.width) : 0;
-      const markWidth = mark ? markGap + mark.width : 0;
-      const maxWidth = inner - d - nameGap - markWidth;
-      // Zu langer Name: mit „…“ kürzen statt mitten im Buchstaben abschneiden; das „@“ bleibt stehen (23.12.2026)
-      const render = async (shown: string) => {
-        const t = await trackedText(font, big, mark ? `${shown} @` : shown, Math.round(NAME_TRACKING * big));
-        // in Halbschritten verkleinern: ein Sprung um 4 lässt bei bilinearer Skalierung Pixel aus, die Schrift wird dünn
-        for (let f = TEXT_SUPERSAMPLE; f > 1; f /= 2) t.resize(Math.max(1, Math.round(t.width / 2)), Math.max(1, Math.round(t.height / 2)));
-        return t;
-      };
-      let text = await render(name);
-      for (let chars = Array.from(name), n = chars.length - 1; text.width > maxWidth && n > 0; n--) {
-        text = await render(`${chars.slice(0, n).join('').trimEnd()}…`);
-      }
-      if (text.width > maxWidth) text.crop(0, 0, maxWidth, text.height);
-      const left = side + inner - (d + nameGap + text.width + markWidth);
-      canvas.composite(await avatarImage(d, name, author?.avatar, font), left, top);
-      const x = left + d + nameGap;
-      // Großbuchstaben des Namens mittig zum Profilbild
-      const baseline = Math.round(top + d / 2 + cap / 2);
-      canvas.composite(text, x, Math.round(baseline - bigLines.baseline / TEXT_SUPERSAMPLE));
-      if (mark) {
-        // Schriftzug mittig zum „@“: Mitte seiner Großbuchstaben auf die Mitte des „@“
-        const atMiddle = baseline + ((atLines.top + atLines.baseline) / 2 - bigLines.baseline) / TEXT_SUPERSAMPLE;
-        const markMiddle = ((SCHRIFTZUG_CAP_TOP + SCHRIFTZUG_BASELINE) / 2) * markScale;
-        canvas.composite(mark, x + text.width + markGap, Math.round(atMiddle - markMiddle - MARK_LIFT * mark.height));
-      }
-    }
-  }
+  if (name) await drawHead(canvas, name, author?.avatar, look, font, { top: shift, height: headH, right: side + inner, maxWidth: inner, scale: 1 });
 
   photo.crop(Math.round((photo.width - srcW) / 2), Math.round((photo.height - srcH) / 2), Math.round(srcW), Math.round(srcH));
   photo.resize(pw, ph);
@@ -281,4 +295,47 @@ export async function framePhoto(
   }
 
   return { bytes: await canvas.encodeJPEG(90), width: W, height: H };
+}
+
+/**
+ * Rahmen für ein Video als PNG mit durchsichtigem Fenster (runde Ecken wie bei Fotos). Das Video selbst setzt der
+ * Workflow `video-rahmen` mit ffmpeg darunter; hier fehlt dafür die Rechenzeit.
+ */
+export async function frameVideo(
+  vw: number,
+  vh: number,
+  author: { name: string; avatar?: Uint8Array } | undefined,
+  look: Look,
+): Promise<{ png: Uint8Array } & VideoFrame> {
+  const name = author?.name.trim();
+  const footLogo = look.watermark && !name;
+  const size = videoFrameSize(vw, vh, !!name, footLogo);
+  const canvas = new Image(size.W, size.H).fill(PAPER);
+  if (name) {
+    const font = await loadFont();
+    await drawHead(canvas, name, author?.avatar, look, font, {
+      top: 0,
+      height: size.y,
+      right: size.x + size.w,
+      maxWidth: size.w,
+      scale: VIDEO_HEAD_SCALE,
+    });
+  }
+  if (footLogo) {
+    const mark = (await loadLogo()).clone() as Image;
+    mark.resize(Math.round(mark.width * VIDEO_HEAD_SCALE), Math.round(mark.height * VIDEO_HEAD_SCALE));
+    const footH = size.H - size.y - size.h;
+    canvas.composite(mark, size.x + size.w - mark.width, size.H - Math.round(footH * 0.36) - mark.height);
+  }
+  // Fenster ausstanzen: innen durchsichtig, an den Ecken weich in die Papierfarbe
+  const r = Math.round(W * 0.02);
+  for (let y = 0; y < size.h; y++) {
+    for (let x = 0; x < size.w; x++) {
+      const cx = x < r ? r - x - 0.5 : x >= size.w - r ? x - (size.w - r) + 0.5 : 0;
+      const cy = y < r ? r - y - 0.5 : y >= size.h - r ? y - (size.h - r) + 0.5 : 0;
+      const a = cx && cy ? Math.max(0, Math.min(1, Math.hypot(cx, cy) - r + 0.5)) : 0;
+      canvas.setPixelAt(size.x + x + 1, size.y + y + 1, (PAPER & 0xffffff00) | Math.round(a * 255));
+    }
+  }
+  return { png: await canvas.encode(), ...size };
 }
