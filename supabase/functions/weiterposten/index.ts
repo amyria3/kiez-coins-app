@@ -1,5 +1,6 @@
 // Weiterposten auf BlueSky, Mastodon, Instagram, Facebook, LinkedIn und Telegram (Daria, 05.11.2026; Facebook
-// 09.11.2026; LinkedIn und Telegram 2026-11-28). Alle sechs Schnittstellen kosten nichts.
+// 09.11.2026; LinkedIn und Telegram 2026-11-28). Alle sechs Schnittstellen kosten nichts. Hat der Post ein Video, geht
+// es auf Instagram und Facebook als Reel raus (Maria Arkadieff, 2026-12-23).
 //
 // Anfragen (POST, mit Anmeldung der Person im Header Authorization):
 //   { action: 'connect', platform: 'bluesky', handle, password }      App-Passwort aus BlueSky › Einstellungen
@@ -37,6 +38,9 @@
 // LINKEDIN_CLIENT_ID (Secret der Edge Functions, aus dem LinkedIn Developer Portal). Für Telegram TELEGRAM_BOT_TOKEN
 // (von @BotFather); den Benutzernamen des Bots fragt die Funktion bei Telegram ab (getMe).
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
+import { AwsClient } from 'npm:aws4fetch@1.0.20';
+
+import { r2Config, signedUrl } from '../_shared/r2.ts';
 import { Image } from 'https://deno.land/x/imagescript@1.3.0/mod.ts';
 
 import { FULL_LOOK, framePhoto, type Look } from './rahmen.ts';
@@ -66,6 +70,12 @@ type Post = {
    * Weiterposten nimmt alle mit, nicht nur das erste (Maria Arkadieff, 22.12.2026).
    */
   photos?: Photo[];
+  /**
+   * Erstes noch abspielbares Video des Posts (Migration 20261222000600_videos), als signierte Adresse bei Cloudflare
+   * R2. Instagram und Facebook posten es als Reel statt der Fotos (Maria Arkadieff, 2026-12-23: „Weiterposten von
+   * Videos als Shorts“).
+   */
+  video?: { url: string; key: string };
 };
 type Photo = { image: NonNullable<Post['image']>; url?: string };
 /** Fotos des Posts; ältere Aufrufer kennen nur `image` */
@@ -325,6 +335,7 @@ async function instagramAccount(token: string, accountId: string) {
 }
 
 async function postInstagram(account: Account, post: Post): Promise<string> {
+  if (post.video) return postInstagramReel(account, post, post.video.url);
   // Instagram nimmt nur Posts mit Foto, und nur JPEG
   if (!post.imageUrl || (post.image && !/jpe?g/.test(post.image.type))) throw new Error('no_photo');
   const { api, me } = instagramRoute(account);
@@ -369,6 +380,36 @@ async function postInstagram(account: Account, post: Post): Promise<string> {
   return `${media.permalink ?? 'https://www.instagram.com/'}#${published.id}`;
 }
 
+/**
+ * Video als Reel. Instagram lädt das Video selbst von der signierten Adresse und verarbeitet es; das dauert länger als
+ * ein Foto, deshalb bis gut eine Minute warten. share_to_feed: das Reel erscheint auch im Profilraster.
+ */
+async function postInstagramReel(account: Account, post: Post, videoUrl: string): Promise<string> {
+  const { api, me } = instagramRoute(account);
+  const caption = `${clip([post.title, post.body].filter(Boolean).join('\n\n'), INSTAGRAM_TEXT_MAX - post.link.length - 4)}\n\n${post.link}`;
+  const container = await instagram(
+    `${me}/media`,
+    account.secret,
+    { method: 'POST', params: { media_type: 'REELS', video_url: videoUrl, caption, share_to_feed: 'true' } },
+    api,
+  );
+  const id = String(container.id);
+  for (let attempt = 0; ; attempt++) {
+    const status = await instagram(id, account.secret, { params: { fields: 'status_code' } }, api);
+    if (status.status_code === 'FINISHED') break;
+    if (status.status_code === 'ERROR' || status.status_code === 'EXPIRED') throw new Error(`reel ${status.status_code}`);
+    if (attempt >= REEL_WAIT_TRIES) throw new Error('reel timeout');
+    await wait(REEL_WAIT_MS);
+  }
+  const published = await instagram(`${me}/media_publish`, account.secret, { method: 'POST', params: { creation_id: id } }, api);
+  const media = await instagram(String(published.id), account.secret, { params: { fields: 'permalink' } }, api);
+  return `${media.permalink ?? 'https://www.instagram.com/'}#${published.id}`;
+}
+
+/** Warten auf die Verarbeitung eines Videos bei Meta: 25 × 3 Sekunden. Mehr nicht: Die Funktion darf insgesamt nur 150 Sekunden laufen (Supabase Free) */
+const REEL_WAIT_TRIES = 25;
+const REEL_WAIT_MS = 3000;
+
 // ---------------------------------------------------------------------------
 // Facebook-Seite (Graph-API mit Seiten-Zugangs-Token). Das Foto holt Facebook selbst über die öffentliche Adresse.
 // ---------------------------------------------------------------------------
@@ -398,6 +439,7 @@ async function postFacebook(account: Account, post: Post): Promise<string> {
   const message = [post.title, post.body, post.link].filter(Boolean).join('\n\n');
   // instance enthält die Kennung der Seite
   const page = account.instance.split('/').pop()!;
+  if (post.video) return postFacebookVideo(account, page, post.video.url, message);
   const urls = photosOf(post).flatMap((p) => (p.url ? [p.url] : []));
   let created: Record<string, unknown>;
   if (urls.length > 1) {
@@ -417,6 +459,35 @@ async function postFacebook(account: Account, post: Post): Promise<string> {
   const info = await facebook(id, account.secret, { params: { fields: 'permalink_url' } }).catch(() => ({}) as Record<string, unknown>);
   // Kennung hinten an den Link, damit das Löschen sie findet
   return `${info.permalink_url ?? `https://www.facebook.com/${id}`}#${id}`;
+}
+
+/**
+ * Video auf der Seite: als Reel (Reels Publishing API, höchstens 90 Sekunden und 30 am Tag). Nimmt Facebook es als
+ * Reel nicht an, etwa weil es länger ist (unsere Videos dürfen bis 120 Sekunden), geht es als normales Video raus.
+ * Facebook holt das Video selbst von der signierten Adresse (file_url).
+ */
+async function postFacebookVideo(account: Account, page: string, videoUrl: string, message: string): Promise<string> {
+  let id: string;
+  try {
+    const start = await facebook(`${page}/video_reels`, account.secret, { method: 'POST', params: { upload_phase: 'start' } });
+    id = String(start.video_id);
+    const upload = await fetch(`https://rupload.facebook.com/video-upload/v21.0/${id}`, {
+      method: 'POST',
+      headers: { Authorization: `OAuth ${account.secret}`, file_url: videoUrl },
+    });
+    if (!upload.ok) throw new Error(`facebook upload ${upload.status}`);
+    await facebook(`${page}/video_reels`, account.secret, {
+      method: 'POST',
+      params: { upload_phase: 'finish', video_id: id, video_state: 'PUBLISHED', description: message },
+    });
+  } catch (e) {
+    console.error('facebook reel', (e as Error).message);
+    const video = await facebook(`${page}/videos`, account.secret, { method: 'POST', params: { file_url: videoUrl, description: message } });
+    id = String(video.id);
+  }
+  const info = await facebook(id, account.secret, { params: { fields: 'permalink_url' } }).catch(() => ({}) as Record<string, unknown>);
+  const link = String(info.permalink_url ?? `/${id}`);
+  return `${link.startsWith('http') ? link : `https://www.facebook.com${link}`}#${id}`;
 }
 
 async function deleteFacebook(account: Account, link: string) {
@@ -640,7 +711,7 @@ async function deleteMastodon(account: Account, link: string) {
 async function loadPost(admin: SupabaseClient, challengeId: string, look: Look): Promise<Omit<Post, 'link'>> {
   const { data: c, error } = await admin
     .from('challenges')
-    .select('id, title, body, pages, author_id, image_path, image_after_path, image_before_path, extra_image_paths')
+    .select('id, title, body, pages, author_id, image_path, image_after_path, image_before_path, extra_image_paths, videos')
     .eq('id', challengeId)
     .single();
   if (error || !c) throw new Error('challenge');
@@ -657,7 +728,24 @@ async function loadPost(admin: SupabaseClient, challengeId: string, look: Look):
     const loaded = await loadImage(admin, p, i ? `${c.id}-${i + 1}` : c.id, c.author_id, look, { index: i, count: paths.length }, author);
     if (loaded.image) photos.push({ image: loaded.image, url: loaded.imageUrl });
   }
-  return { id: c.id, title: (c.title ?? '').trim(), body, image: photos[0]?.image, imageUrl: photos[0]?.url, photos };
+  const video = await loadVideo(c.videos);
+  return { id: c.id, title: (c.title ?? '').trim(), body, image: photos[0]?.image, imageUrl: photos[0]?.url, photos, video };
+}
+
+/** Signierte Adresse gilt 6 Stunden: genug, bis Instagram und Facebook das Video geholt haben */
+const VIDEO_URL_SECONDS = 6 * 60 * 60;
+
+/** Erstes Video (nach Stelle im Post), dessen 7 Tage noch laufen; ohne R2-Zugang oder Video undefined */
+async function loadVideo(videos: unknown): Promise<Post['video']> {
+  const rows = Array.isArray(videos) ? (videos as { slot?: unknown; key?: unknown; until?: unknown }[]) : [];
+  const first = rows
+    .filter((v) => typeof v?.key === 'string' && typeof v.until === 'string' && Date.parse(v.until) > Date.now())
+    .sort((a, b) => Number(a.slot ?? 0) - Number(b.slot ?? 0))[0];
+  const config = r2Config();
+  if (!first || !config) return undefined;
+  const client = new AwsClient({ accessKeyId: config.accessKeyId, secretAccessKey: config.secretAccessKey, service: 's3', region: 'auto' });
+  const key = first.key as string;
+  return { key, url: await signedUrl(client, config, key, 'GET', VIDEO_URL_SECONDS) };
 }
 
 /**

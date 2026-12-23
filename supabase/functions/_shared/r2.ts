@@ -1,5 +1,5 @@
 // Zugang zum Speicher Cloudflare R2 für Videos (Migration 20261222000600_videos). Genutzt von `videos` (Hochladen,
-// Abspielen). Weiterposten mit Video ist noch nicht gebaut (Stand 2026-12-22).
+// Abspielen) und `weiterposten` (Reels auf Instagram und Facebook, 2026-12-23).
 import type { AwsClient } from 'npm:aws4fetch@1.0.20';
 
 export type R2Config = { accessKeyId: string; secretAccessKey: string; base: string };
