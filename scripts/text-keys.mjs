@@ -14,7 +14,7 @@ export async function collectKeys() {
       // .mjs: reine Regeln, die auch die Webseite nutzt (z. B. data/cardActions.mjs mit den Knopfnamen der Visitenkarte)
       return statSync(p).isDirectory() ? walk(p) : /\.(tsx?|mjs)$/.test(n) ? [p] : [];
     });
-  const skipFile = (f) => /data\/(sample|texts)\.ts$|icons\/|i18n\//.test(f);
+  const skipFile = (f) => /data\/(sample|texts)\.ts$|lib\/wordJoints\.ts$|icons\/|i18n\//.test(f);
 
   const keys = new Map(); // Text → erster Fundort
   const all = new Map(); // Text → alle Fundorte (scripts/text-pages.mjs)

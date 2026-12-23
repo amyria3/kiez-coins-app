@@ -2,7 +2,7 @@ import { createContext, forwardRef, Children, useCallback, useContext, type Reac
 import { Alert, Platform, StyleSheet, Text as RNText, type TextProps } from 'react-native';
 
 import { getLanguage, tPadded, t, useTexts } from '../data/texts';
-import { withWordJoints } from '../lib/wordJoints';
+import { withGenderColon, withWordJoints } from '../lib/wordJoints';
 import { useSpaceText } from '../theme/signal';
 import { color } from '../theme/tokens';
 
@@ -117,16 +117,23 @@ const NBSP = '\u00A0';
  * Ein „&“ hält die Wörter links und rechts zusammen („Fotos & Notizen“), statt allein am Zeilenende zu stehen (Maria
  * Arkadieff, 2026-12-20: „Umbruch vor Fotos“).
  */
+/** Längstes Wort, das ein „&“ noch an sich bindet */
+const AMP_GLUE_MAX = 8;
+
 export function protectSpaces(value: string): string {
   return value
     .replace(/(\d) (?=[\p{L}€%°])/gu, `$1${NBSP}`)
     .replace(/(^|[\s(])(\p{L}{1,3}\.?,?) (?=\d)/gu, `$1$2${NBSP}`)
     .replace(/ ·/g, `${NBSP}·`)
-    .replace(/ & /g, `${NBSP}&${NBSP}`);
+    // „&“ hält ein kurzes Wort dahinter fest („Fotos & Notizen“). Bei einem langen Wort darf die Zeile nach dem „&“
+    // umbrechen: Sonst wurde „Chats & Freund:innen“ ein einziges Wort, das mitten in „innen“ brach (Maria Arkadieff,
+    // 2026-12-23).
+    .replace(/ & (?=(\S+))/g, (_, next: string) => `${NBSP}&${next.length <= AMP_GLUE_MAX ? NBSP : ' '}`);
 }
 
 /** Trennen an der Wortfuge, nur im Web, wo der Browser trennt (lib/wordJoints.ts) */
-const withJoints = (value: string) => protectSpaces(Platform.OS === 'web' ? withWordJoints(value, getLanguage()) : value);
+const withJoints = (value: string) =>
+  protectSpaces(Platform.OS === 'web' ? withGenderColon(withWordJoints(value, getLanguage())) : value);
 
 function mapStrings(children: ReactNode, fn: (s: string) => string): ReactNode {
   if (typeof children === 'string') return fn(children);
