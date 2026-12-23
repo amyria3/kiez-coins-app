@@ -56,7 +56,7 @@ const styles = themed(() =>
       height: DOT + 2 * RING,
       borderRadius: radius.full,
       borderWidth: RING,
-      backgroundColor: color.accent.signal,
+      backgroundColor: color.accent.unread,
     },
     count: {
       position: 'absolute',
@@ -65,7 +65,7 @@ const styles = themed(() =>
       paddingHorizontal: space[4],
       borderRadius: radius.full,
       borderWidth: RING,
-      backgroundColor: color.accent.signal,
+      backgroundColor: color.accent.unread,
       alignItems: 'center',
       justifyContent: 'center',
     },
@@ -73,7 +73,7 @@ const styles = themed(() =>
     // Ziffern gleich breit, damit „1“ und „8“ denselben Kreis füllen
     number: {
       ...text.tag,
-      color: color.text.onSignal,
+      color: color.text.onUnread,
       fontVariant: ['tabular-nums'],
       includeFontPadding: false,
     },
