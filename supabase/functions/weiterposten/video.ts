@@ -59,3 +59,57 @@ function readTkhd(view: DataView, start: number, end: number): { width: number; 
   const turned = view.getInt32(matrix + 4) !== 0;
   return turned ? { width: height, height: width } : { width, height };
 }
+
+// ---------- Rahmen um Videos (Maria Arkadieff, 2026-12-23) ----------
+// Eingebrannt vom Workflow `.github/workflows/video-rahmen.yml` mit ffmpeg; die Edge Function hat dafür zu wenig
+// Rechenzeit. Sie zeichnet den Rahmen (rahmen.ts, frameVideo) und postet weiter, sobald das Video fertig ist.
+
+/** Breite jeder Folie, wie bei Fotos (rahmen.ts) */
+const FRAME_WIDTH = 1080;
+
+/** Kopf bei Videos kleiner als bei Fotos (Maria, 2026-12-23: „kann kleiner sein als bei den Bildern“, Vorschau mit 75 %: „Gut!“) */
+export const VIDEO_HEAD_SCALE = 0.75;
+
+/** Maße des Rahmens um ein Video: ganze Folie W × H, Fenster für das Video bei (x, y) mit w × h. Alles gerade (H.264). */
+export type VideoFrame = { W: number; H: number; x: number; y: number; w: number; h: number };
+
+const even = (n: number) => 2 * Math.round(n / 2);
+
+/**
+ * Maße für ein Video von `vw` × `vh` (so, wie es abgespielt wird): Rand wie bei Fotos, Kopf auf 75 %, unten der Rand.
+ * Die Folie wächst mit dem Video mit, höchstens bis 9:16 (Maria, 2026-12-23); ein höheres Video wird dann schmaler.
+ */
+export function videoFrameSize(vw: number, vh: number, withHead: boolean, footLogo: boolean): VideoFrame {
+  const W = FRAME_WIDTH;
+  const side = Math.round(W * 0.06);
+  const inner = W - 2 * side;
+  const headH = even(withHead ? W * 0.17 * VIDEO_HEAD_SCALE : side);
+  const footH = even(footLogo ? W * 0.15 * VIDEO_HEAD_SCALE : side);
+  const maxH = even((W * 16) / 9);
+  // Seitenrand gerade, das Fenster also links und rechts gleich weit vom Rand
+  let x = even((W - inner) / 2);
+  let w = W - 2 * x;
+  let h = even((w * vh) / vw);
+  if (headH + h + footH > maxH) {
+    h = maxH - headH - footH;
+    x = even((W - (h * vw) / vh) / 2);
+    w = W - 2 * x;
+  }
+  return { W, H: headH + h + footH, x, y: headH, w, h };
+}
+
+
+/** Gerahmtes Video in R2: eigener Ordner, damit es nicht zu den Grenzen der Person zählt. Die Löschregel des Eimers gilt auch hier. */
+export const framedKey = (key: string) => `rahmen/${key.replace(/\.[^./]+$/, '')}.mp4`;
+
+/**
+ * Wartende Weiterposts stehen in `crosspost_posts` als 'running' mit diesem Vermerk statt eines Fehlers: Logo ja/nein,
+ * exklusives Schaufenster (Link in die App) und Zeitpunkt. Nach 30 Minuten ohne Rückmeldung darf es neu losgehen.
+ */
+export type Waiting = { watermark: boolean; showcase: string | null; at: number };
+export const WAITING_STALE_MS = 30 * 60 * 1000;
+export const waitingMark = (w: Waiting) => `rahmen|w=${w.watermark ? 1 : 0}|s=${w.showcase ?? ''}|t=${w.at}`;
+export function parseWaiting(error: string | null | undefined): Waiting | null {
+  const m = /^rahmen\|w=([01])\|s=([0-9a-f-]*)\|t=(\d+)$/.exec(error ?? '');
+  return m ? { watermark: m[1] === '1', showcase: m[2] || null, at: Number(m[3]) } : null;
+}

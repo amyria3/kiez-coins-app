@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
 
-import { videoSize, videoType } from '../supabase/functions/weiterposten/video';
+import { framedKey, parseWaiting, videoFrameSize, videoSize, videoType, waitingMark } from '../supabase/functions/weiterposten/video';
 
 /** Kleinste Datei mit moov › trak › tkhd (Version 0), Maße und Drehung wie in einer echten Aufnahme */
 function movie(width: number, height: number, turned: boolean): Uint8Array {
@@ -51,5 +51,42 @@ describe('Videos beim Weiterposten', () => {
     assert.equal(videoType('a/b.mp4'), 'video/mp4');
     assert.equal(videoType('a/b.MOV'), 'video/quicktime');
     assert.equal(videoType('a/b.webm'), 'video/webm');
+  });
+});
+
+describe('Rahmen um Videos', () => {
+  const even = (n: number) => n % 2 === 0;
+  it('Querformat: volle Breite, Folie wächst mit, alles gerade', () => {
+    const f = videoFrameSize(1920, 1080, true, false);
+    assert.equal(f.W, 1080);
+    assert.equal(f.x, 1080 - f.x - f.w);
+    for (const n of [f.H, f.x, f.y, f.w, f.h]) assert.ok(even(n), `${n} ungerade`);
+    assert.ok(Math.abs(f.w / f.h - 16 / 9) < 0.01);
+  });
+  it('Hochformat 9:16: volle Breite, Folie bleibt unter 9:16', () => {
+    const f = videoFrameSize(1080, 1920, true, false);
+    assert.equal(f.w, 948);
+    assert.ok(f.H <= 1920);
+  });
+  it('Höher als 9:16: Folie genau 9:16, Video wird schmaler und bleibt mittig', () => {
+    const f = videoFrameSize(1080, 2400, true, false);
+    assert.equal(f.H, 1920);
+    assert.ok(f.w < 948);
+    assert.ok(Math.abs(f.w / f.h - 1080 / 2400) < 0.01);
+    assert.equal(f.x, 1080 - f.x - f.w);
+  });
+  it('Kopf auf 75 % der Höhe bei Fotos', () => {
+    assert.equal(videoFrameSize(1, 1, true, false).y, 138);
+    assert.equal(videoFrameSize(1, 1, false, false).y, 66);
+  });
+  it('Gerahmtes Video im eigenen Ordner, immer mp4', () => {
+    assert.equal(framedKey('a1/b2.mov'), 'rahmen/a1/b2.mp4');
+  });
+  it('Vermerk für wartende Weiterposts hin und zurück', () => {
+    const w = { watermark: false, showcase: '42521682-cb54-400c-aedf-8f3aa9edb2ca', at: 1798052805089 };
+    assert.deepEqual(parseWaiting(waitingMark(w)), w);
+    assert.deepEqual(parseWaiting(waitingMark({ ...w, showcase: null })), { ...w, showcase: null });
+    assert.equal(parseWaiting('Anmeldung hat nicht geklappt'), null);
+    assert.equal(parseWaiting(null), null);
   });
 });
