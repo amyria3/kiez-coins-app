@@ -82,6 +82,7 @@ export const lineSvgs: Partial<Record<IconName, LineSvg>> = {
   send: ph('paper-plane-tilt'),
   submit: ph('paper-plane'),
   camera: ph('camera'),
+  search: ph('magnifying-glass'),
   'map-pin': ph('map-pin'),
   burger: ph('list'),
   message: ph('chats'),
