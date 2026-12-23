@@ -550,6 +550,7 @@
   "Der Kater miaut, wenn er Dich im Feed erinnert, knurrt, wenn es eilt, und trillert, wenn Du alles für heute geschafft hast.": "Le chat miaule quand il te le rappelle dans ton fil d'actualité, grogne quand c'est urgent et ronronne de joie quand tu as tout fait pour aujourd'hui.",
   "Der Kater schaut Dich an": "Le chat te regarde",
   "Der Kater schaut Dich im „Moin! Wie geht’s?“ über die Kamera an und sagt, was er sieht. Das Bild bleibt auf Deinem Gerät.": "Dans « Salut ! Comment ça va ? », le chat te regarde à travers la caméra et dit ce qu’il voit. L’image reste sur ton appareil.",
+  "Der Kater schubst": "Le chat te pousse",
   "Der KiezCoins-Bot verlässt den Kanal oder die Gruppe.": "Le bot KiezCoins quitte le canal ou le groupe.",
   "Der Kommentar ließ sich nicht löschen.": "Je n'ai pas réussi à supprimer ce commentaire.",
   "Der Kontakt ist gespeichert.": "Le contact est enregistré.",
@@ -1125,6 +1126,7 @@
   "Hier zu finden": "À trouver ici",
   "Hier änderst Du Deine Adresse oder Dein Passwort. Du kannst immer auch den Code per Mail nutzen.": "C'est ici que tu peux modifier ton adresse ou ton mot de passe. Tu peux aussi toujours utiliser le code envoyé par e-mail.",
   "Himmelblau": "Bleu ciel",
+  "Hinkt ein Wochenziel wie „3-mal pro Woche“ hinterher, meldet er sich höchstens einmal am Tag, zu der Uhrzeit, zu der Du es sonst abhakst. Zum selben Ding höchstens zweimal in der Woche, danach ist bis Montag Ruhe. Abends kommt ein kurzer Rückblick, wenn heute noch etwas offen ist. Zwischen 22 und 8 Uhr schweigt er, und hast Du die App drei Tage nicht geöffnet, auch.": "Si un objectif hebdomadaire comme « 3 fois par semaine » prend du retard, il se manifeste au maximum une fois par jour, à l’heure où tu le coches d’habitude. Au maximum deux fois par semaine pour la même chose, puis il se tait jusqu’à lundi. Le soir, un court bilan arrive s’il reste quelque chose à faire aujourd’hui. Entre 22 h et 8 h, il se tait, et aussi si tu n’as pas ouvert l’appli depuis trois jours.",
   "Hinten": "À l'arrière",
   "Hintergrund von kiezcoins.de/s/": "Contexte d'kiezcoins.de/s/",
   "Hinterhof, Karl-Liebknecht-Str. 1": "Cour arrière, 1, rue Karl-Liebknecht",
@@ -2064,6 +2066,7 @@
   "Vorschau der öffentlichen Seite": "Aperçu de la page publique",
   "Vorschau in Suchmaschinen": "Aperçu dans les moteurs de recherche",
   "Wann kommen Erinnerungen?": "Quand les rappels arrivent-ils ?",
+  "Wann schubst der Kater?": "Quand le chat te pousse-t-il ?",
   "Wann?": "Quand ?",
   "War da": "C'était là",
   "Warum hat eine Digitale Visitenkarte keine Stufe?": "Pourquoi une carte de visite numérique n’a-t-elle pas de niveau ?",
@@ -2154,6 +2157,7 @@
   "Welcher Sticker passt?": "Quel autocollant choisir ?",
   "Wen finde ich hier?": "Qui est-ce que je vais trouver ici ?",
   "Weniger anzeigen": "Afficher moins",
+  "Wenn ein Wochenziel hinterherhinkt, und abends, wenn heute noch etwas offen ist. Höchstens zweimal am Tag": "Quand un objectif hebdomadaire prend du retard, et le soir s’il reste quelque chose à faire aujourd’hui. Au maximum deux fois par jour",
   "Wenn leer, steht auf der Digitalen Visitenkarte die E-Mail-Adresse, die für das Schaufenster {name} hinterlegt ist.": "Si le champ est vide, la carte de visite numérique affiche l’adresse e-mail enregistrée pour la vitrine {name}.",
   "Wenn leer, steht auf der Digitalen Visitenkarte die Telefonnummer, die für das Schaufenster {name} hinterlegt ist.": "Si le champ est vide, la carte de visite numérique affiche le numéro de téléphone enregistré pour la vitrine {name}.",
   "Wer Aufgaben teilt, hat doppelt so viel Zeit zum Schlafen.": "Qui partage les tâches a deux fois plus de temps pour dormir.",
@@ -2564,9 +2568,5 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "« {title} » disparaît de la vitrine et chez tous ceux qui l'ont enregistré.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "« {want} » disparaît de la liste et est considéré comme annulé.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "« {want} » disparaît de la liste. Dans le calendrier, il reste marqué comme terminé.",
-  "• Liste": "• Liste",
-  "Der Kater schubst": "Le chat te pousse",
-  "Wenn ein Wochenziel hinterherhinkt, und abends, wenn heute noch etwas offen ist. Höchstens zweimal am Tag": "Quand un objectif hebdomadaire prend du retard, et le soir s’il reste quelque chose à faire aujourd’hui. Au maximum deux fois par jour",
-  "Wann schubst der Kater?": "Quand le chat te pousse-t-il ?",
-  "Hinkt ein Wochenziel wie „3-mal pro Woche“ hinterher, meldet er sich höchstens einmal am Tag, zu der Uhrzeit, zu der Du es sonst abhakst. Zum selben Ding höchstens zweimal in der Woche, danach ist bis Montag Ruhe. Abends kommt ein kurzer Rückblick, wenn heute noch etwas offen ist. Zwischen 22 und 8 Uhr schweigt er, und hast Du die App drei Tage nicht geöffnet, auch.": "Si un objectif hebdomadaire comme « 3 fois par semaine » prend du retard, il se manifeste au maximum une fois par jour, à l’heure où tu le coches d’habitude. Au maximum deux fois par semaine pour la même chose, puis il se tait jusqu’à lundi. Le soir, un court bilan arrive s’il reste quelque chose à faire aujourd’hui. Entre 22 h et 8 h, il se tait, et aussi si tu n’as pas ouvert l’appli depuis trois jours."
+  "• Liste": "• Liste"
 }

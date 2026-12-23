@@ -405,6 +405,7 @@
   "Der Kater miaut, wenn er Dich im Feed erinnert, knurrt, wenn es eilt, und trillert, wenn Du alles für heute geschafft hast.": "The cat meows when he reminds you in the feed, growls when it’s urgent, and trills when you’ve done everything for today.",
   "Der Kater schaut Dich an": "The cat looks at you",
   "Der Kater schaut Dich im „Moin! Wie geht’s?“ über die Kamera an und sagt, was er sieht. Das Bild bleibt auf Deinem Gerät.": "In “Hi there! How are you?” the cat looks at you through the camera and says what he sees. The image stays on your device.",
+  "Der Kater schubst": "The cat nudges you",
   "Der KiezCoins-Bot verlässt den Kanal oder die Gruppe.": "The KiezCoins bot is leaving the channel or group.",
   "Der Kommentar ließ sich nicht löschen.": "It was not possible to delete the comment.",
   "Der Kontakt ist gespeichert.": "The contact has been saved.",
@@ -852,6 +853,7 @@
   "Hier steht der Verlauf, sobald Du mit jemandem schreibst.": "This is where the chat history appears as soon as you start messaging someone.",
   "Hier zu finden": "You can find it here",
   "Himmelblau": "Sky blue",
+  "Hinkt ein Wochenziel wie „3-mal pro Woche“ hinterher, meldet er sich höchstens einmal am Tag, zu der Uhrzeit, zu der Du es sonst abhakst. Zum selben Ding höchstens zweimal in der Woche, danach ist bis Montag Ruhe. Abends kommt ein kurzer Rückblick, wenn heute noch etwas offen ist. Zwischen 22 und 8 Uhr schweigt er, und hast Du die App drei Tage nicht geöffnet, auch.": "If a weekly goal like “3 times a week” falls behind, he speaks up at most once a day, at the time you usually tick it off. At most twice a week for the same thing, then he stays quiet until Monday. In the evening there is a short review if something is still open today. Between 10 pm and 8 am he stays quiet, and also if you haven’t opened the app for three days.",
   "Hinten": "Rear",
   "Hintergrund von kiezcoins.de/s/": "Background to kiezcoins.de/s/",
   "Hinterhof, Karl-Liebknecht-Str. 1": "Backyard, Karl-Liebknecht-Str. 1",
@@ -1562,6 +1564,7 @@
   "Vorne stehen Name, Kiez und ein Instant-Code zu Eurer Visitenkarte, hinten Adresse, Öffnungszeiten, Services und Links. Ändern kannst Du die Angaben unter „Schaufenster bearbeiten“.": "On the front are your name, neighbourhood and a QR code for your business card; on the back are your address, opening hours, services and links. You can edit this information under ‘Edit showcase’.",
   "Vorschau der öffentlichen Seite": "Preview of the public page",
   "Wann kommen Erinnerungen?": "When do reminders arrive?",
+  "Wann schubst der Kater?": "When does the cat nudge you?",
   "Wann?": "When?",
   "War da": "Was there",
   "Warum hat eine Digitale Visitenkarte keine Stufe?": "Why doesn’t a Digital Business Card have a level?",
@@ -1629,6 +1632,7 @@
   "Welcher Sticker passt?": "Which sticker is the right one?",
   "Wen finde ich hier?": "Who can I find here?",
   "Weniger anzeigen": "Show fewer",
+  "Wenn ein Wochenziel hinterherhinkt, und abends, wenn heute noch etwas offen ist. Höchstens zweimal am Tag": "When a weekly goal falls behind, and in the evening if something is still open today. At most twice a day",
   "Wer Aufgaben teilt, hat doppelt so viel Zeit zum Schlafen.": "Whoever shares tasks has twice as much time to sleep.",
   "Wer Deine Seite oder Digitale Visitenkarte öffnet, kann Dir mit einem Tipp eine Freundschaftsanfrage senden.": "Anyone who visits your page or Digital Business Card can send you a friend request with a tap.",
   "Wer darf posten?": "Who is allowed to post?",
@@ -1948,9 +1952,5 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "\"{title}\" disappears from the showcase and from everyone who has saved it.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "\"{want}\" disappears from the list and is marked as cancelled.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "\"{want}\" disappears from the list. It remains marked as completed in the calendar.",
-  "• Liste": "• List",
-  "Der Kater schubst": "The cat nudges you",
-  "Wenn ein Wochenziel hinterherhinkt, und abends, wenn heute noch etwas offen ist. Höchstens zweimal am Tag": "When a weekly goal falls behind, and in the evening if something is still open today. At most twice a day",
-  "Wann schubst der Kater?": "When does the cat nudge you?",
-  "Hinkt ein Wochenziel wie „3-mal pro Woche“ hinterher, meldet er sich höchstens einmal am Tag, zu der Uhrzeit, zu der Du es sonst abhakst. Zum selben Ding höchstens zweimal in der Woche, danach ist bis Montag Ruhe. Abends kommt ein kurzer Rückblick, wenn heute noch etwas offen ist. Zwischen 22 und 8 Uhr schweigt er, und hast Du die App drei Tage nicht geöffnet, auch.": "If a weekly goal like “3 times a week” falls behind, he speaks up at most once a day, at the time you usually tick it off. At most twice a week for the same thing, then he stays quiet until Monday. In the evening there is a short review if something is still open today. Between 10 pm and 8 am he stays quiet, and also if you haven’t opened the app for three days."
+  "• Liste": "• List"
 }

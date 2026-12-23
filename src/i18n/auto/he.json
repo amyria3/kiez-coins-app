@@ -550,6 +550,7 @@
   "Der Kater miaut, wenn er Dich im Feed erinnert, knurrt, wenn es eilt, und trillert, wenn Du alles für heute geschafft hast.": "החתול מיילל כשהוא מזכיר לך משהו בפיד, נוהם כשזה דחוף, ומגרגר בשמחה כשסיימת את כל מה שהיה להיום.",
   "Der Kater schaut Dich an": "החתול מסתכל עליך",
   "Der Kater schaut Dich im „Moin! Wie geht’s?“ über die Kamera an und sagt, was er sieht. Das Bild bleibt auf Deinem Gerät.": "ב„היי! מה שלומך?“ החתול מסתכל עליך דרך המצלמה ואומר מה הוא רואה. התמונה נשארת במכשיר שלך.",
+  "Der Kater schubst": "החתול מזכיר",
   "Der KiezCoins-Bot verlässt den Kanal oder die Gruppe.": "הבוט KiezCoins עוזב את הערוץ או את הקבוצה.",
   "Der Kommentar ließ sich nicht löschen.": "לא ניתן היה למחוק את התגובה.",
   "Der Kontakt ist gespeichert.": "הפרטים נשמרו.",
@@ -1125,6 +1126,7 @@
   "Hier zu finden": "ניתן למצוא כאן",
   "Hier änderst Du Deine Adresse oder Dein Passwort. Du kannst immer auch den Code per Mail nutzen.": "כאן תוכל לשנות את כתובתך או את סיסמתך. תוכל תמיד להשתמש בקוד שנשלח אליך בדוא\"ל.",
   "Himmelblau": "כחול שמיים",
+  "Hinkt ein Wochenziel wie „3-mal pro Woche“ hinterher, meldet er sich höchstens einmal am Tag, zu der Uhrzeit, zu der Du es sonst abhakst. Zum selben Ding höchstens zweimal in der Woche, danach ist bis Montag Ruhe. Abends kommt ein kurzer Rückblick, wenn heute noch etwas offen ist. Zwischen 22 und 8 Uhr schweigt er, und hast Du die App drei Tage nicht geöffnet, auch.": "אם יעד שבועי כמו „3 פעמים בשבוע“ מפגר, הוא מזכיר לכל היותר פעם ביום, בשעה שבה את/ה בדרך כלל מסמן/ת אותו. לכל היותר פעמיים בשבוע לאותו דבר, ואז שקט עד יום שני. בערב מגיע סיכום קצר אם משהו עדיין פתוח היום. בין 22:00 ל־8:00 הוא שותק, וגם אם לא פתחת את האפליקציה שלושה ימים.",
   "Hinten": "מאחור",
   "Hintergrund von kiezcoins.de/s/": "רקע על kiezcoins.de/s/",
   "Hinterhof, Karl-Liebknecht-Str. 1": "חצר אחורית, רחוב קרל ליבנכט 1",
@@ -2063,6 +2065,7 @@
   "Vorschau der öffentlichen Seite": "תצוגה מקדימה של הדף הציבורי",
   "Vorschau in Suchmaschinen": "תצוגה מקדימה במנועי חיפוש",
   "Wann kommen Erinnerungen?": "מתי מגיעות תזכורות?",
+  "Wann schubst der Kater?": "מתי החתול מזכיר?",
   "Wann?": "מתי?",
   "War da": "היה שם",
   "Warum hat eine Digitale Visitenkarte keine Stufe?": "למה לכרטיס ביקור דיגיטלי אין רמה?",
@@ -2153,6 +2156,7 @@
   "Welcher Sticker passt?": "איזה מדבקה מתאימה?",
   "Wen finde ich hier?": "את מי אמצא כאן?",
   "Weniger anzeigen": "הצג פחות",
+  "Wenn ein Wochenziel hinterherhinkt, und abends, wenn heute noch etwas offen ist. Höchstens zweimal am Tag": "כשיעד שבועי מפגר, ובערב אם משהו עדיין פתוח היום. לכל היותר פעמיים ביום",
   "Wenn leer, steht auf der Digitalen Visitenkarte die E-Mail-Adresse, die für das Schaufenster {name} hinterlegt ist.": "אם השדה ריק, בכרטיס הביקור הדיגיטלי מופיעה כתובת הדוא\"ל ששמורה עבור חלון הראווה {name}.",
   "Wenn leer, steht auf der Digitalen Visitenkarte die Telefonnummer, die für das Schaufenster {name} hinterlegt ist.": "אם השדה ריק, בכרטיס הביקור הדיגיטלי מופיע מספר הטלפון ששמור עבור חלון הראווה {name}.",
   "Wer Aufgaben teilt, hat doppelt so viel Zeit zum Schlafen.": "מי שמחלק משימות מקבל פי שניים זמן לישון.",
@@ -2563,9 +2567,5 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "\"{title}\" נעלם מחלון הראווה ומכל מי ששמר אותו.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "\"{want}\" נעלם מהרשימה ונחשב כמבוטל.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "\"{want}\" נעלם מהרשימה. בלוח השנה הוא נשאר מסומן כ\"הושלם\".",
-  "• Liste": "• רשימה",
-  "Der Kater schubst": "החתול מזכיר",
-  "Wenn ein Wochenziel hinterherhinkt, und abends, wenn heute noch etwas offen ist. Höchstens zweimal am Tag": "כשיעד שבועי מפגר, ובערב אם משהו עדיין פתוח היום. לכל היותר פעמיים ביום",
-  "Wann schubst der Kater?": "מתי החתול מזכיר?",
-  "Hinkt ein Wochenziel wie „3-mal pro Woche“ hinterher, meldet er sich höchstens einmal am Tag, zu der Uhrzeit, zu der Du es sonst abhakst. Zum selben Ding höchstens zweimal in der Woche, danach ist bis Montag Ruhe. Abends kommt ein kurzer Rückblick, wenn heute noch etwas offen ist. Zwischen 22 und 8 Uhr schweigt er, und hast Du die App drei Tage nicht geöffnet, auch.": "אם יעד שבועי כמו „3 פעמים בשבוע“ מפגר, הוא מזכיר לכל היותר פעם ביום, בשעה שבה את/ה בדרך כלל מסמן/ת אותו. לכל היותר פעמיים בשבוע לאותו דבר, ואז שקט עד יום שני. בערב מגיע סיכום קצר אם משהו עדיין פתוח היום. בין 22:00 ל־8:00 הוא שותק, וגם אם לא פתחת את האפליקציה שלושה ימים."
+  "• Liste": "• רשימה"
 }
