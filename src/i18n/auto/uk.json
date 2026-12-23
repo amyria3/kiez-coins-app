@@ -2559,5 +2559,10 @@
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "«{want}» зникає зі списку і вважається скасованим.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "«{want}» зникає зі списку. У календарі він залишається позначеним як виконаний.",
   "• Liste": "• Список",
-  "In einer Stunde": "Через годину"
+  "In einer Stunde": "Через годину",
+  "Kamera nicht erlaubt": "Камеру не дозволено",
+  "Fotos nicht erlaubt": "Фото не дозволено",
+  "Du kannst die Kamera in den Einstellungen Deines Handys für KiezCoins erlauben.": "Ти можеш дозволити KiezCoins камеру в налаштуваннях свого телефона.",
+  "Du kannst den Zugriff auf Deine Fotos in den Einstellungen Deines Handys für KiezCoins erlauben.": "Ти можеш дозволити KiezCoins доступ до своїх фото в налаштуваннях свого телефона.",
+  "Einstellungen öffnen": "Відкрити налаштування"
 }

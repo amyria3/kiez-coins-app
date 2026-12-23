@@ -1942,5 +1942,10 @@
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "\"{want}\" disappears from the list and is marked as cancelled.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "\"{want}\" disappears from the list. It remains marked as completed in the calendar.",
   "• Liste": "• List",
-  "In einer Stunde": "In an hour"
+  "In einer Stunde": "In an hour",
+  "Kamera nicht erlaubt": "Camera not allowed",
+  "Fotos nicht erlaubt": "Photos not allowed",
+  "Du kannst die Kamera in den Einstellungen Deines Handys für KiezCoins erlauben.": "You can allow KiezCoins to use the camera in your phone’s settings.",
+  "Du kannst den Zugriff auf Deine Fotos in den Einstellungen Deines Handys für KiezCoins erlauben.": "You can allow KiezCoins to access your photos in your phone’s settings.",
+  "Einstellungen öffnen": "Open settings"
 }
