@@ -754,7 +754,8 @@ function HeroDesktop({
     saveTimer.current = setTimeout(() => savePhotoSize(next), 300);
   };
   const startValue = largest > smallest ? (sideHeight - smallest) / (largest - smallest) : 0;
-  const value = picked ?? startValue;
+  // Text-Blätter (hero) und Posts ohne Foto haben keinen Regler, dort gilt immer die Startgröße
+  const value = !hero && count ? (picked ?? startValue) : startValue;
   const cardHeight = smallest + value * (largest - smallest);
   const cardWidth = cardHeight * ratio;
   // Text daneben, solange er dort seine Mindestbreite hat; sonst darunter. Kommentare stehen immer unter beidem.
