@@ -39,13 +39,13 @@ import { themed, color, space, stroke, text } from '../theme/tokens';
 const HOW_TO: Record<LivePlatform, string> = {
   bluesky:
     '1. In BlueSky: Einstellungen › Datenschutz und Sicherheit › App-Passwörter › App-Passwort hinzufügen. Name zum Beispiel „KiezCoins“.\n' +
-    '2. Das angezeigte App-Passwort kopieren (vier Blöcke, z. B. abcd-efgh-ijkl-mnop). Dein normales Passwort brauchst Du hier nicht.\n' +
+    '2. Das angezeigte App-Passwort kopieren (vier Blöcke, z. B. abcd-efgh-ijkl-mnop). Das normale Passwort ist hier nicht nötig.\n' +
     '3. Handle und App-Passwort unten eintragen.',
   mastodon:
     '1. In Mastodon: Einstellungen › Entwicklung › Neue Anwendung. Name „KiezCoins“.\n' +
     '2. Bei den Befugnissen nur diese drei anhaken: profile, write:media und write:statuses. Alles andere abwählen, auch read und write.\n' +
-    '3. Speichern, die Anwendung öffnen und „Dein Zugangs-Token“ kopieren. Client-Schlüssel und Client-Geheimnis brauchst Du nicht.\n' +
-    '4. Hast Du die Befugnisse nachträglich geändert, das Zugangs-Token neu erzeugen.\n' +
+    '3. Speichern, die Anwendung öffnen und „Dein Zugangs-Token“ kopieren. Client-Schlüssel und Client-Geheimnis sind nicht nötig.\n' +
+    '4. Nach einer Änderung der Befugnisse das Zugangs-Token neu erzeugen.\n' +
     '5. Instanz und Zugangs-Token unten eintragen. Die Instanz ist der Teil Deiner Adresse nach dem zweiten @: Aus @kiezkatz@mastodon.social wird mastodon.social. Die Adresse steht auf Deinem Profil unter dem Namen.',
   instagram:
     'Der Zugangs-Token aus dem Meta-Dashboard läuft nicht ab.\n' +
@@ -56,26 +56,26 @@ const HOW_TO: Record<LivePlatform, string> = {
     '5. Im Abschnitt „2. Zugriffstokens generieren“ auf „Konto hinzufügen“ tippen und mit Deinem Instagram-Konto anmelden. Meta verknüpft Dein Instagram-Konto dabei mit dem Meta-Konto, mit dem Du gerade bei developers.facebook.com angemeldet bist. Soll es zu einem anderen Meta-Konto gehören, melde Dich vorher mit diesem an. Danach steht Dein Konto in der Tabelle, darunter in Blau die Instagram-Konto-ID, eine lange Zahl.\n' +
     '6. Neben Deinem Konto auf „Token generieren“ tippen, im Fenster bestätigen und den Token kopieren. Den Token und die Instagram-Konto-ID unten eintragen.\n' +
     'Instagram erlaubt nur Posts mit Foto oder Video. Ein Video erscheint als Reel. Der Link steht als Text in der Bildunterschrift.\n' +
-    'Damit KiezCoins Deine Posts auf Instagram auch wieder löschen kann, verknüpfe Instagram mit Deiner Facebook-Seite und verbinde die Seite hier unter Facebook. Das Verknüpfen geht in der Instagram-App: Einstellungen › Profiltyp und Tools › Weitere › Mit Facebook verknüpfen. Sonst löschst Du sie auf Instagram selbst.',
+    'Verknüpfe Instagram mit Deiner Facebook-Seite und verbinde die Seite hier unter Facebook. Nur so kann das System Deine Posts auf Instagram für Dich löschen. Das Verknüpfen geht in der Instagram-App: Einstellungen › Profiltyp und Tools › Weitere › „Mit Facebook verknüpfen“.',
   facebook:
     'Facebook erlaubt das Weiterposten nur auf eine Seite, nicht auf Dein privates Profil.\n' +
-    'Am Ende steht ein Seiten-Zugangs-Token, der nicht abläuft. Änderst Du Dein Facebook-Passwort oder verlierst Du die Rolle auf der Seite, wird er ungültig. Dann gehst Du die Schritte 4 bis 6 noch einmal durch.\n' +
+    'Am Ende steht ein Seiten-Zugangs-Token, der nicht abläuft. Nach einem neuen Facebook-Passwort oder ohne Rolle auf der Seite ist der Token ungültig. Einen neuen Token gibt es mit den Schritten 4 bis 6.\n' +
     '1. Eine Facebook-Seite anlegen oder eine vorhandene nutzen (Facebook › Seiten › Neue Seite).\n' +
     '2. Auf developers.facebook.com mit Deinem Facebook-Konto als Entwickler:in registrieren. Meta schickt dafür einen Code per SMS an Deine Handynummer.\n' +
-    '3. Eine App anlegen mit dem Anwendungsfall „Alles auf deiner Seite verwalten“. Beim Anwendungsfall auf „Anpassen“ tippen und die Rechte pages_manage_posts und pages_read_engagement hinzufügen. Postest Du auch auf Instagram weiter, dazu instagram_basic und instagram_manage_contents, damit KiezCoins dort auch löschen kann.\n' +
-    '4. Den Graph API Explorer öffnen: developers.facebook.com/tools/explorer. Oben Deine App wählen, bei „User or Page“ den User Token lassen, unter Permissions die Rechte aus Schritt 3 hinzufügen und „Generate Access Token“ tippen. Im Fenster meldest Du Dich mit Deinem persönlichen Profil an, wählst Deine Seite und bestätigst. Dieser Token gilt nur eine Stunde.\n' +
+    '3. Eine App anlegen mit dem Anwendungsfall „Alles auf deiner Seite verwalten“. Beim Anwendungsfall auf „Anpassen“ tippen und die Rechte pages_manage_posts und pages_read_engagement hinzufügen. Für das Löschen auf Instagram dazu instagram_basic und instagram_manage_contents hinzufügen.\n' +
+    '4. Den Graph API Explorer öffnen: developers.facebook.com/tools/explorer. Oben Deine App wählen, bei „User or Page“ den User Token lassen, unter Permissions die Rechte aus Schritt 3 hinzufügen und „Generate Access Token“ tippen. Im Fenster mit dem persönlichen Profil anmelden, die Seite wählen und bestätigen. Dieser Token gilt nur eine Stunde.\n' +
     '5. Den Token im Access Token Debugger verlängern: developers.facebook.com/tools/debug/accesstoken. Token einfügen, „Debug“ und unten „Extend Access Token“ tippen. Der neue Token gilt 60 Tage.\n' +
     '6. Zurück im Graph API Explorer den verlängerten Token oben ins Feld „Access Token“ einfügen und die Abfrage me/accounts senden. Bei Deiner Seite steht unter access_token der Seiten-Zugangs-Token. Den unten eintragen.\n' +
     'Mit Foto erscheint der Post als Foto, mit Video als Reel (bis 90 Sekunden, längere als Video), ohne beides als Text mit Link.',
   linkedin:
     'KiezCoins postet auf Dein persönliches LinkedIn-Profil, nicht auf eine Unternehmensseite.\n' +
-    'Die Verbindung gilt 60 Tage. Danach meldest Du Dich mit zwei Fingertipps neu an.\n' +
+    'Die Verbindung gilt 60 Tage. Danach reicht eine neue Anmeldung mit zwei Fingertipps.\n' +
     '1. LinkedIn fragt gleich, ob KiezCoins für Dich posten darf. Tippe dort „Zulassen“.\n' +
     '2. Ich öffne für Dich LinkedIn.',
   telegram:
-    'KiezCoins schickt jeden Post, den Du weiterpostest, fertig mit Fotos oder Video, Text und Link in Deinen Chat mit dem KiezCoins-Bot. Von dort leitest Du ihn in Deine Gruppen weiter, auch in mehrere auf einmal.\n' +
-    'Nimmst Du den Bot in Deinen Kanal auf, postet KiezCoins dort direkt mit.\n' +
-    '1. In Telegram tippst Du gleich auf „Starten“. KiezCoins erkennt die Verbindung dann von selbst.\n' +
+    'KiezCoins schickt jeden Weiterpost fertig mit Fotos oder Video, Text und Link in Deinen Chat mit dem KiezCoins-Bot. Von dort lässt sich der Weiterpost in Deine Gruppen weiterleiten, auch in mehrere auf einmal.\n' +
+    'Ist der Bot in Deinem Kanal, postet KiezCoins dort direkt mit.\n' +
+    '1. In Telegram gleich auf „Starten“ tippen. KiezCoins erkennt die Verbindung danach von selbst.\n' +
     '2. Ich öffne für Dich Telegram.',
 };
 
@@ -91,7 +91,7 @@ const HOW_TO_LOGIN: Record<MetaPlatform, string> = {
   facebook:
     'Facebook erlaubt das Weiterposten nur auf eine Seite, nicht auf Dein privates Profil.\n' +
     '1. Facebook fragt gleich, auf welche Seiten KiezCoins zugreifen darf. Hake dort nur die Seite an, auf die KiezCoins posten soll, und bestätige.\n' +
-    '2. Ist Instagram mit der Seite verknüpft, fragt Facebook danach auch nach Deinem Instagram-Konto. Hake es an, dann kann KiezCoins Weiterposts auf Instagram auch wieder löschen.\n' +
+    '2. Ist Instagram mit der Seite verknüpft, fragt Facebook danach auch nach Deinem Instagram-Konto. Hake das Instagram-Konto an. Nur so kann das System Weiterposts auf Instagram für Dich löschen.\n' +
     '3. Ich öffne für Dich Facebook.\n' +
     'Mit Foto erscheint der Post als Foto, mit Video als Reel (bis 90 Sekunden, längere als Video), ohne beides als Text mit Link.',
 };
@@ -103,8 +103,8 @@ const HOW_TO_LOGIN: Record<MetaPlatform, string> = {
 const OPEN_STEP: Partial<Record<LivePlatform, number>> = { facebook: 2, linkedin: 1, telegram: 1 };
 /** Dasselbe Muster für LinkedIn und Telegram (2026-12-23); Telegram mit App oder Browser (Maria Arkadieff, 2026-12-22) */
 const WAITING_LOGIN: Partial<Record<LivePlatform, string>> = {
-  facebook: 'KiezCoins wartet, bis Du bei Facebook fertig bist.',
-  linkedin: 'KiezCoins wartet, bis Du bei LinkedIn fertig bist.',
+  facebook: 'KiezCoins wartet auf die Rückmeldung von Facebook.',
+  linkedin: 'KiezCoins wartet auf die Rückmeldung von LinkedIn.',
   telegram: 'KiezCoins wartet auf „Starten“ in Telegram.',
 };
 const INTRO_LOGIN: Record<MetaPlatform, string> = {
@@ -159,7 +159,7 @@ const TELEGRAM_POLL_MAX = 200;
  * klappt“): nach 20 Sekunden ein Hinweis, nach 10 Minuten, dass der Code abgelaufen ist.
  */
 const TELEGRAM_HINT_TRIES = 7;
-const TELEGRAM_HINT = 'Noch keine Verbindung. Hat sich nichts geöffnet, fehlt hier vielleicht die Telegram-App: Nimm dann „In Telegram im Browser öffnen“. In Telegram tippst Du auf „Starten“.';
+const TELEGRAM_HINT = 'Noch keine Verbindung. Hat sich nichts geöffnet, fehlt hier vielleicht die Telegram-App: Nimm dann „In Telegram im Browser öffnen“. Danach in Telegram auf „Starten“ tippen.';
 const TELEGRAM_EXPIRED = 'Telegram hat sich in 10 Minuten nicht gemeldet, der Link ist abgelaufen. Öffne Telegram unten noch einmal.';
 
 /**
@@ -704,7 +704,7 @@ function TelegramChats() {
       <QuestionHint
         question="Wie postet KiezCoins direkt in meinen Kanal?"
         answer={t(
-          'Nimm {bot} in Deinem Kanal als Admin auf, mit dem Recht, Nachrichten zu posten. In einer Gruppe, die Bots erlaubt, reicht es, den Bot als Mitglied aufzunehmen. Dafür musst Du Admin der Gruppe sein. Der Kanal erscheint danach hier.',
+          'Nimm {bot} in Deinem Kanal als Admin auf, mit dem Recht, Nachrichten zu posten. In einer Gruppe, die Bots erlaubt, reicht es, den Bot als Mitglied aufzunehmen. Das geht nur als Admin der Gruppe. Der Kanal erscheint danach hier.',
           { bot },
         )}
       />
