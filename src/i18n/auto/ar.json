@@ -2563,5 +2563,11 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "\"{title}\" يختفي من نافذة العرض ومن أجهزة جميع من قاموا بحفظه.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "يختفي «{want}» من القائمة ويُعتبر ملغىً.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "يختفي «{want}» من القائمة. ويظل في التقويم مُعلَّمًا على أنه تم إنجازه.",
-  "• Liste": "• قائمة"
+  "• Liste": "• قائمة",
+  "In einer Stunde": "بعد ساعة",
+  "Kamera nicht erlaubt": "الكاميرا غير مسموح بها",
+  "Fotos nicht erlaubt": "الصور غير مسموح بها",
+  "Du kannst die Kamera in den Einstellungen Deines Handys für KiezCoins erlauben.": "يمكنك السماح لـ KiezCoins باستخدام الكاميرا في إعدادات هاتفك.",
+  "Du kannst den Zugriff auf Deine Fotos in den Einstellungen Deines Handys für KiezCoins erlauben.": "يمكنك السماح لـ KiezCoins بالوصول إلى صورك في إعدادات هاتفك.",
+  "Einstellungen öffnen": "فتح الإعدادات"
 }
