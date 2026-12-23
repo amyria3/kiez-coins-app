@@ -77,6 +77,25 @@ export const sampleProfile: Profile = {
 
 export const sampleChallenges: Challenge[] = [
   {
+    id: 'hiroshige',
+    type: 'photo',
+    title: 'Reisfelder von Asakusa und Torinomachi-Fest',
+    text: 'Hiroshige 1857: ein Massendruck, laut einer Faustregel der Kunsthistorikerin Chelsea Foxwell etwa so teuer wie eine Schüssel Nudeln. Den Kollegen am Fenster sieht man von hinten und schaut darum mit ihm hinaus, Rückenfigur nennen das Kunsthistoriker:innen.\n\nWem das Zimmer gehört, zeigt das Bild nicht, nur ein Tuch und Haarnadeln erzählen von ihr.\n\nIch sitze auch oft so (nur ohne Fuji – so heißt der berühmte Berg).\n\nBild: Brooklyn Museum · gemeinfrei, via Wikimedia Commons',
+    authorId: 'lena',
+    location: 'Altlindenau, 04177 Leipzig',
+    status: 'open',
+    image: require('../../assets/sample/hiroshige.jpg'),
+    extraImages: [{ photo: require('../../assets/sample/hiroshige2.jpg') }],
+    likedByMe: false,
+    comments: [
+      { id: 'h1', authorId: 'peter', body: 'Die Katze sitzt genau wie unsere am Küchenfenster, wenn die Tauben kommen.', createdAt: inPast(50 * 60 * 1000), likeCount: 3, likedByMe: false },
+      { id: 'h2', authorId: 'lena', replyToId: 'h1', body: 'Ja! Und nie dreht sie sich um.', createdAt: inPast(40 * 60 * 1000), likeCount: 1, likedByMe: false },
+      { id: 'h3', authorId: 'gardeners', body: 'Gibt es den Druck irgendwo in Leipzig zu sehen?', createdAt: inPast(20 * 60 * 1000), likeCount: 0, likedByMe: false },
+    ],
+    createdAt: inPast(60 * 60 * 1000),
+    deadline: inFuture(7 * DAY),
+  },
+  {
     id: 'vorher-nachher-hof',
     type: 'before_after',
     title: 'Hinterhof aufgeräumt',
