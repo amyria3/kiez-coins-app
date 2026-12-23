@@ -2,7 +2,7 @@
 // groß und in Zeilengröße, aus den Icon-Quellen der App gelesen und so skaliert wie Icon.tsx. Ein neues Icon kommt
 // neben Kamera, Haus und Herz (Doku: design/Icons_zeichnen.md, „So entsteht ein neues Icon“).
 // Aufruf: node scripts/icons-kiez/blatt-drei-looks.mjs <app-repo> <blatt.png> [name:phosphor-name:Beschriftung …]
-// Beispiel: node scripts/icons-kiez/blatt-drei-looks.mjs . /tmp/blatt.png bell:bell:Glocke
+// Beispiel: node scripts/icons-kiez/blatt-drei-looks.mjs . /tmp/blatt.png bell:bell:Glocke   (SENDEN=1 hängt den Senden-Knopf an)
 import fs from 'fs'; import path from 'path';
 const pw = await import('playwright').catch(() => import('/opt/node-tools/node_modules/playwright/index.js'));
 const { chromium } = pw.default ?? pw;
@@ -27,6 +27,6 @@ const block = (bgKey, inkKey) => LOOKS.map(([look, label, lbg, lin, dbg, din]) =
 const send = (bg, fg) => `<span class="btn" style="background:${bg}">${cell('submit', 18, 'kiez', fg)}</span>`;
 const html = `<!doctype html><meta charset="utf-8"><style>body{margin:0;font:15px Inter,system-ui,sans-serif;width:1500px}.row{display:flex;align-items:flex-end;gap:36px;padding:26px 28px 18px}.lab{width:80px;font-weight:600;align-self:center}.col{display:flex;flex-direction:column;align-items:center;gap:10px;min-width:130px}.small{align-items:flex-start;gap:8px}.small .ics{display:flex;align-items:center;gap:14px;height:40px}.ic{display:inline-block;vertical-align:middle}.ic svg{width:100%;height:100%;display:block}.t{opacity:.65;font-size:13px}.btn{display:inline-flex;align-items:center;justify-content:center;width:48px;height:32px;border-radius:12px}.foot{display:flex;gap:40px;align-items:center;padding:14px 28px 26px;background:#EEE9E0;color:#1b1b1b}</style>
 <div class="half">${block('light', 'light')}</div><div class="half">${block('dark', 'dark')}</div>
-<div class="foot"><div>Senden-Knopf, Linie im Raster:</div>${send('#1b1b1b', '#EEE9E0')} ${send('#7ED99A', '#1b1b1b')}</div>`;
+${process.env.SENDEN ? `<div class="foot"><div>Senden-Knopf, Linie im Raster:</div>${send('#1b1b1b', '#EEE9E0')} ${send('#7ED99A', '#1b1b1b')}</div>` : ''}`;
 const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1500, height: 900 }, deviceScaleFactor: 2 });
 await p.setContent(html); await p.screenshot({ path: OUTPNG, fullPage: true }); await b.close(); console.log('Blatt:', OUTPNG);
