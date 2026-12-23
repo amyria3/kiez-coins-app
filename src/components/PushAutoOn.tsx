@@ -7,9 +7,9 @@ import { BellSticker } from './BellSticker';
 import { FloatingConversation, type ConversationItem } from './FloatingConversation';
 
 import { useAuth } from '../data/auth';
-import { enablePush, pushAllowed, pushState, saveTimeZone } from '../data/push';
+import { enablePush, pushAllowed, pushState, savePushLanguage, saveTimeZone } from '../data/push';
 import { useStore } from '../data/store';
-import { t } from '../data/texts';
+import { getLanguage, t, useTexts } from '../data/texts';
 import { useHintTurn } from '../data/hintTurn';
 
 /** Je Konto und Gerät einmal: danach entscheidet die Person unter Dein Konto › Benachrichtigungen */
@@ -50,6 +50,13 @@ export function PushAutoOn() {
   useEffect(() => {
     if (live && currentUserId) saveTimeZone(currentUserId);
   }, [live, currentUserId]);
+
+  // Sprache für Mitteilungen auf diesem Gerät (Maria, 2026-12-23): je Start und Konto und bei jedem Sprachwechsel
+  useTexts();
+  const lang = getLanguage();
+  useEffect(() => {
+    if (live && currentUserId) savePushLanguage(lang);
+  }, [live, currentUserId, lang]);
 
   useEffect(() => {
     if (!ready || !currentUserId) return;

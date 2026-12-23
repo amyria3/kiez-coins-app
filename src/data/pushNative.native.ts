@@ -114,6 +114,12 @@ export async function enableNativePush(): Promise<boolean> {
   return true;
 }
 
+/** Expo-Token dieses Geräts, nur wenn Mitteilungen erlaubt sind (sonst fragt nichts und es gibt keinen Eintrag) */
+export async function nativePushToken(): Promise<string | null> {
+  if (!Device.isDevice || (await Notifications.getPermissionsAsync()).status !== 'granted') return null;
+  return (await Notifications.getExpoPushTokenAsync({ projectId: projectId() }).catch(() => null))?.data ?? null;
+}
+
 export async function disableNativePush(): Promise<void> {
   const token = (await Notifications.getExpoPushTokenAsync({ projectId: projectId() }).catch(() => null))?.data;
   if (token) await supabase.rpc('remove_push_subscription', { p_endpoint: token });
