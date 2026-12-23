@@ -1099,8 +1099,8 @@ const styles = themed(() => StyleSheet.create({
   sizeTrack: { flex: 1, height: 36, justifyContent: 'center', cursor: 'pointer' } as object,
   // Linie in der Farbe der Icons, nur wenig dünner als ihr Strich (Maria, 2026-12-23)
   sizeLine: { height: 1, backgroundColor: color.text.primary },
-  // Roter Punkt wie der Regler auf Marias Seite, in der Farbe von #InDiesemMoment (Maria, 2026-12-23)
-  sizeKnob: { position: 'absolute', backgroundColor: color.accent.affection },
+  // Punkt mit Rand in Tinte, innen der Hintergrund (Maria, 2026-12-23: „Outline Tinte und innen BG“)
+  sizeKnob: { position: 'absolute', backgroundColor: color.bg.screen, borderWidth: 1.5, borderColor: color.text.primary },
   desktopSheet: { paddingTop: space[8], paddingBottom: space[24], gap: space[20] },
   sheetHead: { gap: space[12] },
   // Eingeklappt: durchscheinend wie Glas, das Foto liegt darunter
