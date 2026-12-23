@@ -2534,5 +2534,7 @@
   "KiezCoins wartet auf die Rückmeldung von Facebook.": "ينتظر KiezCoins رد فيسبوك.",
   "KiezCoins wartet auf die Rückmeldung von LinkedIn.": "ينتظر KiezCoins رد LinkedIn.",
   "Noch keine Verbindung. Hat sich nichts geöffnet, fehlt hier vielleicht die Telegram-App: Nimm dann „In Telegram im Browser öffnen“. Danach in Telegram auf „Starten“ tippen.": "لا يوجد اتصال بعد. إن لم يُفتح شيء، فقد لا يكون تطبيق Telegram مثبّتًا هنا: اختر عندها «فتح Telegram في المتصفح». بعد ذلك اضغط على «بدء» في Telegram.",
-  "Nimm {bot} in Deinem Kanal als Admin auf, mit dem Recht, Nachrichten zu posten. In einer Gruppe, die Bots erlaubt, reicht es, den Bot als Mitglied aufzunehmen. Das geht nur als Admin der Gruppe. Der Kanal erscheint danach hier.": "أضف {bot} إلى قناتك كمشرف مع صلاحية نشر الرسائل. في مجموعة تسمح بالبوتات يكفي إضافة البوت كعضو. هذا ممكن فقط كمشرف على المجموعة. بعدها تظهر القناة هنا."
+  "Nimm {bot} in Deinem Kanal als Admin auf, mit dem Recht, Nachrichten zu posten. In einer Gruppe, die Bots erlaubt, reicht es, den Bot als Mitglied aufzunehmen. Das geht nur als Admin der Gruppe. Der Kanal erscheint danach hier.": "أضف {bot} إلى قناتك كمشرف مع صلاحية نشر الرسائل. في مجموعة تسمح بالبوتات يكفي إضافة البوت كعضو. هذا ممكن فقط كمشرف على المجموعة. بعدها تظهر القناة هنا.",
+  "Nur Bilder": "صور فقط",
+  "Bildunterschrift zu Foto {i} (optional)": "تعليق على الصورة {i} (اختياري)"
 }

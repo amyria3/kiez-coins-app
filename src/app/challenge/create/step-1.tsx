@@ -3,7 +3,8 @@ import { Alert, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 
 import { Button } from '../../../components/Button';
-import { ExtraPhotos, PhotoPicker } from '../../../components/Form';
+import { ExtraPhotos, PhotoCaptions, PhotoPicker } from '../../../components/Form';
+import { setCaption, withoutCaption } from '../../../data/captions';
 import { TagTextField } from '../../../components/compose/BeforeAfterForm';
 import { VeryPrivateSwitch } from '../../../components/compose/VeryPrivateSwitch';
 import { PHOTO_TAG } from '../../../components/WithMentions';
@@ -266,10 +267,18 @@ function PostStep1() {
           photos={draft.extras.map((e) => e.photo)}
           video={!isChallenge && videoSlots.more}
           onAdd={(photo) => setDraft((d) => ({ ...d, extras: [...d.extras, { photo }].slice(0, 2) }))}
-          onRemove={(index) => setDraft((d) => ({ ...d, extras: d.extras.filter((_, i) => i !== index) }))}
+          onRemove={(index) => setDraft((d) => ({ ...d, extras: d.extras.filter((_, i) => i !== index), captions: withoutCaption(d.captions, index + 1) }))}
         />
       ) : null}
       {!isChallenge && draft.photo ? <Text style={styles.photoTextHint}>Tippe aufs Foto, um Text darauf zu schreiben. Ziehe ihn mit dem Finger an seinen Platz.</Text> : null}
+      {/* Nur Bild mit 2 bis 3 Fotos: Bildunterschrift je Foto (Maria Arkadieff, 2026-12-23) */}
+      {!isChallenge && draft.photo ? (
+        <PhotoCaptions
+          photos={[draft.photo, ...draft.extras.map((e) => e.photo)]}
+          captions={draft.captions}
+          onChange={(index, value) => setDraft((d) => ({ ...d, captions: setCaption(d.captions, index, value) }))}
+        />
+      ) : null}
       {/* We-Challenge: Die Beschreibung ist das Vorher (Daria, 27.10.2026). Bild: #InDiesemMoment */}
       <TagTextField
         label={isChallenge ? 'Beschreibung' : 'Dein Text'}

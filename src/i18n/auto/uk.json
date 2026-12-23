@@ -2541,5 +2541,7 @@
   "KiezCoins wartet auf die Rückmeldung von Facebook.": "KiezCoins чекає на відповідь від Facebook.",
   "KiezCoins wartet auf die Rückmeldung von LinkedIn.": "KiezCoins чекає на відповідь від LinkedIn.",
   "Noch keine Verbindung. Hat sich nichts geöffnet, fehlt hier vielleicht die Telegram-App: Nimm dann „In Telegram im Browser öffnen“. Danach in Telegram auf „Starten“ tippen.": "Підключення ще немає. Якщо нічого не відкрилося, тут, можливо, немає застосунку Telegram: тоді вибери «Відкрити Telegram у браузері». Після цього натиснути «Запустити» в Telegram.",
-  "Nimm {bot} in Deinem Kanal als Admin auf, mit dem Recht, Nachrichten zu posten. In einer Gruppe, die Bots erlaubt, reicht es, den Bot als Mitglied aufzunehmen. Das geht nur als Admin der Gruppe. Der Kanal erscheint danach hier.": "Додай {bot} у свій канал як адміністратора з правом публікувати повідомлення. У групі, яка дозволяє ботів, достатньо додати бота як учасника. Це можливо лише як адміністратор групи. Після цього канал з’явиться тут."
+  "Nimm {bot} in Deinem Kanal als Admin auf, mit dem Recht, Nachrichten zu posten. In einer Gruppe, die Bots erlaubt, reicht es, den Bot als Mitglied aufzunehmen. Das geht nur als Admin der Gruppe. Der Kanal erscheint danach hier.": "Додай {bot} у свій канал як адміністратора з правом публікувати повідомлення. У групі, яка дозволяє ботів, достатньо додати бота як учасника. Це можливо лише як адміністратор групи. Після цього канал з’явиться тут.",
+  "Nur Bilder": "Лише фото",
+  "Bildunterschrift zu Foto {i} (optional)": "Підпис до фото {i} (необов’язково)"
 }

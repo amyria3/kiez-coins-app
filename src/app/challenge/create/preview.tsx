@@ -19,7 +19,7 @@ import { formatBountyShort } from '../../../data/format';
 import { useCurrentUser, useStore } from '../../../data/store';
 import { themed, color, motion, radius, size, space, stroke, text, groundStyle } from '../../../theme/tokens';
 import { useAppDimensions } from '../../../theme/layout';
-import { photoTextInput, stickersInput, useDraft } from './_layout';
+import { photoTextInput, captionsInput, stickersInput, useDraft } from './_layout';
 import { useGoBack } from '../../../lib/goBack';
 import { PHOTO_TAG, WithMentions } from '../../../components/WithMentions';
 import { TextHero } from '../../../components/TextSheets';
@@ -164,6 +164,7 @@ export default function CreatePreview() {
               localOnly: draft.localOnly,
               veryPrivate: draft.veryPrivate,
               photoText: photoTextInput(draft),
+              photoCaptions: captionsInput(draft),
               stickers: stickersInput(draft),
               pages: draft.pages,
               sheetFont: draft.sheetFont,
@@ -189,6 +190,7 @@ export default function CreatePreview() {
             localOnly: draft.localOnly,
             veryPrivate: draft.veryPrivate,
             photoText: photoTextInput(draft) ?? undefined,
+            photoCaptions: isText ? undefined : captionsInput(draft),
             ...(isPhoto && draft.riddle ? { riddle: draft.riddle } : {}),
             stickers: stickersInput(draft) ?? undefined,
           });
@@ -289,6 +291,7 @@ export default function CreatePreview() {
         moreImages={riddle ? [] : draft.extras.map((e) => e.photo)}
         imageLabel={draft.title.trim() || t('Foto')}
         photoText={isPhoto && !riddle ? draft.photoText : undefined}
+        captions={isPhoto && !riddle && !isText ? captionsInput(draft) : undefined}
         stickers={riddle ? (riddleImage ? riddle.stickers : undefined) : isPhoto && !isText ? draft.stickers : undefined}
         // Kein Zurück-Pfeil im Foto: Zurück geht über „Bearbeiten“, oben steht nur der Kater (Daria, 30.10.2026)
         summary={summary}

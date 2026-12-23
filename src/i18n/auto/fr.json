@@ -2531,5 +2531,7 @@
   "KiezCoins wartet auf die Rückmeldung von Facebook.": "KiezCoins attend la réponse de Facebook.",
   "KiezCoins wartet auf die Rückmeldung von LinkedIn.": "KiezCoins attend la réponse de LinkedIn.",
   "Noch keine Verbindung. Hat sich nichts geöffnet, fehlt hier vielleicht die Telegram-App: Nimm dann „In Telegram im Browser öffnen“. Danach in Telegram auf „Starten“ tippen.": "Pas encore de connexion. Si rien ne s’est ouvert, l’app Telegram manque peut-être ici : choisis alors « Ouvrir Telegram dans le navigateur ». Ensuite, appuyer sur « Démarrer » dans Telegram.",
-  "Nimm {bot} in Deinem Kanal als Admin auf, mit dem Recht, Nachrichten zu posten. In einer Gruppe, die Bots erlaubt, reicht es, den Bot als Mitglied aufzunehmen. Das geht nur als Admin der Gruppe. Der Kanal erscheint danach hier.": "Ajoute {bot} à ta chaîne comme admin, avec le droit de publier des messages. Dans un groupe qui autorise les bots, il suffit d’ajouter le bot comme membre. Cela n’est possible qu’en tant qu’admin du groupe. La chaîne apparaît ensuite ici."
+  "Nimm {bot} in Deinem Kanal als Admin auf, mit dem Recht, Nachrichten zu posten. In einer Gruppe, die Bots erlaubt, reicht es, den Bot als Mitglied aufzunehmen. Das geht nur als Admin der Gruppe. Der Kanal erscheint danach hier.": "Ajoute {bot} à ta chaîne comme admin, avec le droit de publier des messages. Dans un groupe qui autorise les bots, il suffit d’ajouter le bot comme membre. Cela n’est possible qu’en tant qu’admin du groupe. La chaîne apparaît ensuite ici.",
+  "Nur Bilder": "Images uniquement",
+  "Bildunterschrift zu Foto {i} (optional)": "Légende de la photo {i} (facultatif)"
 }

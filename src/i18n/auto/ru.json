@@ -2558,5 +2558,7 @@
   "KiezCoins wartet auf die Rückmeldung von Facebook.": "KiezCoins ждёт ответа от Facebook.",
   "KiezCoins wartet auf die Rückmeldung von LinkedIn.": "KiezCoins ждёт ответа от LinkedIn.",
   "Noch keine Verbindung. Hat sich nichts geöffnet, fehlt hier vielleicht die Telegram-App: Nimm dann „In Telegram im Browser öffnen“. Danach in Telegram auf „Starten“ tippen.": "Подключения пока нет. Если ничего не открылось, здесь, возможно, нет приложения Telegram: тогда выбери «Открыть Telegram в браузере». После этого нажать «Запустить» в Telegram.",
-  "Nimm {bot} in Deinem Kanal als Admin auf, mit dem Recht, Nachrichten zu posten. In einer Gruppe, die Bots erlaubt, reicht es, den Bot als Mitglied aufzunehmen. Das geht nur als Admin der Gruppe. Der Kanal erscheint danach hier.": "Добавь {bot} в свой канал как администратора с правом публиковать сообщения. В группе, которая разрешает ботов, достаточно добавить бота как участника. Это возможно только как администратор группы. После этого канал появится здесь."
+  "Nimm {bot} in Deinem Kanal als Admin auf, mit dem Recht, Nachrichten zu posten. In einer Gruppe, die Bots erlaubt, reicht es, den Bot als Mitglied aufzunehmen. Das geht nur als Admin der Gruppe. Der Kanal erscheint danach hier.": "Добавь {bot} в свой канал как администратора с правом публиковать сообщения. В группе, которая разрешает ботов, достаточно добавить бота как участника. Это возможно только как администратор группы. После этого канал появится здесь.",
+  "Nur Bilder": "Только фото",
+  "Bildunterschrift zu Foto {i} (optional)": "Подпись к фото {i} (необязательно)"
 }

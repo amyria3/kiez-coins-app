@@ -6,7 +6,8 @@ import type { Challenge, ExtraPhoto, PlacedSticker } from '../../data/types';
 import { themed, color, text } from '../../theme/tokens';
 import { Button } from '../Button';
 import { FieldGroup } from '../Content';
-import { Chip, ChipGroup, ExtraPhotos, PhotoPicker } from '../Form';
+import { Chip, ChipGroup, ExtraPhotos, PhotoCaptions, PhotoPicker } from '../Form';
+import { captionsFor, setCaption, withoutCaption } from '../../data/captions';
 import { celebratePost } from '../HeartBurst';
 import { explain } from '../Nudge';
 import { Text } from '../T';
@@ -57,6 +58,11 @@ export function useGroupPhotoForm(
   const [ownExtras, setOwnExtras] = useState<ExtraPhoto[]>(draft?.type === 'photo' ? (draft.extraImages ?? []) : []);
   const extras = (!draft && shared?.extras) || ownExtras;
   const setExtras = (!draft && shared?.setExtras) || setOwnExtras;
+  // Bildunterschrift je Foto (Maria Arkadieff, 2026-12-23)
+  const [captions, setCaptions] = useState<string[] | undefined>(draft?.type === 'photo' ? draft.photoCaptions : undefined);
+  const slideCount = (photo ? 1 : 0) + extras.length;
+  const captionList = captionsFor(captions, slideCount);
+  const captionField = captionList.length || draft?.photoCaptions?.length ? { photoCaptions: captionList } : {};
   // Bis zu zwei Videos als Slides (Maria Arkadieff, 2026-12-22)
   const videoSlots = useVideoSlots(photo, extras.map((e) => e.photo));
   // Eigene Sticker auf dem Foto oder dem ersten Blatt wie im Kiez (Maria Arkadieff, 21.12.2026); ein Entwurf hält sie selbst
@@ -102,7 +108,7 @@ export function useGroupPhotoForm(
         : { groupId, type: 'photo' as const, title: '', text: '', location: place.location, coords: place.coords, pages: reward.pages, sheetFont: reward.sheetFont, stickers: reward.stickers ?? null, ...veryPrivateField, ...riddleField }
       : textOnly
       ? { groupId, type: 'photo' as const, title, text: '', location: place.location, coords: place.coords, pages, sheetFont, stickers: withStickers ?? null, ...veryPrivateField, ...riddleField }
-      : { groupId, type: 'photo' as const, title, text: body, location: place.location, coords: place.coords, extras, ...draftPhoto(photo, draft), stickers: withStickers ?? null, ...veryPrivateField, ...riddleField };
+      : { groupId, type: 'photo' as const, title, text: body, location: place.location, coords: place.coords, extras, ...draftPhoto(photo, draft), ...captionField, stickers: withStickers ?? null, ...veryPrivateField, ...riddleField };
 
   const publish = async () => {
     if (!group) return;
@@ -122,7 +128,7 @@ export function useGroupPhotoForm(
             : await groupApi.createTask({ groupId: group.id, type: 'photo', title: '', text: '', deadline, pages: reward.pages, sheetFont: reward.sheetFont, stickers: reward.stickers, location: place.location, coords: place.coords, veryPrivate, riddle: riddleInput(riddle) })
           : textOnly
           ? await groupApi.createTask({ groupId: group.id, type: 'photo', title, text: '', deadline, pages, sheetFont, stickers: withStickers, location: place.location, coords: place.coords, veryPrivate, riddle: riddleInput(riddle) })
-          : await groupApi.createTask({ groupId: group.id, type: 'photo', title, text: body, deadline, photo, extras, stickers: withStickers, location: place.location, coords: place.coords, veryPrivate, riddle: riddleInput(riddle) });
+          : await groupApi.createTask({ groupId: group.id, type: 'photo', title, text: body, deadline, photo, extras, ...captionField, stickers: withStickers, location: place.location, coords: place.coords, veryPrivate, riddle: riddleInput(riddle) });
       celebratePost();
       onCreated(id);
     } catch (error) {
@@ -203,7 +209,17 @@ export function useGroupPhotoForm(
           photos={extras.map((e) => e.photo)}
           video={videoSlots.more}
           onAdd={(p) => setExtras((all) => [...all, { photo: p }].slice(0, 2))}
-          onRemove={(index) => setExtras((all) => all.filter((_, i) => i !== index))}
+          onRemove={(index) => {
+            setExtras((all) => all.filter((_, i) => i !== index));
+            setCaptions((all) => withoutCaption(all, index + 1));
+          }}
+        />
+      ) : null}
+      {photo ? (
+        <PhotoCaptions
+          photos={[photo, ...extras.map((e) => e.photo)]}
+          captions={captions}
+          onChange={(index, value) => setCaptions((all) => setCaption(all, index, value))}
         />
       ) : null}
       {/* Wie beim Bild im Kiez: #InDiesemMoment fest vorn (Daria, 07.11.2026) */}
