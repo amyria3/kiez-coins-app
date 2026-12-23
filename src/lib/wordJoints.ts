@@ -46,3 +46,13 @@ export function withWordJoints(text: string, lang: string): string {
   if (lang !== 'de' || text.length < 10) return text;
   return text.replace(DE.re, (m) => DE.joined.get(m) ?? m);
 }
+
+/**
+ * Gendern mit Doppelpunkt (Maria Arkadieff, 2026-12-23: „Freund:inn / en“): Der Browser bricht sonst vor dem
+ * Doppelpunkt um („Freund“ / „:innen“), ganz ohne Strich. Ein Wortverbinder (U+2060) vor dem Doppelpunkt hält
+ * „Freund:innen“, „Gründer:in“, „Follower:innen“ als ein Wort zusammen. Nur wenn das Wort allein nicht in die Zeile
+ * passt, bricht der Browser es noch, dann vor dem Doppelpunkt.
+ */
+const WORD_JOINER = '\u2060';
+export const withGenderColon = (text: string): string =>
+  text.includes(':') ? text.replace(/(\p{L}):(?=\p{Ll})/gu, `$1${WORD_JOINER}:`) : text;
