@@ -7,7 +7,7 @@
  */
 
 /** Stand aller Texte (TT.MM.JJJJ). */
-export const LEGAL_STAND = '22.12.2026';
+export const LEGAL_STAND = '23.12.2026';
 
 /** Angaben zur Anbieterin. Leere Felder erscheinen in der App als „[offen: …]“. */
 export const OPERATOR = {
@@ -89,6 +89,8 @@ export const legalDocs: Record<LegalDocId, LegalDoc> = {
           'Wir speichern Deinen Decknamen, Dein Profilbild, Deine Ansprache, Deinen Kiez (als Text, zum Beispiel „Prenzlauer Berg, 10435 Berlin“), Deine Einstellungen und die Zeitpunkte Deiner Zustimmung zu diesen Bedingungen.',
           'Zu Challenges speichern wir Titel, Text, Fotos, Ort als Text, Frist, Coins, Status und einen auf rund 100 Meter gerundeten Punkt. Dazu kommen Kommentare, Likes, private Operationsnamen und Gruppen samt Mitgliedschaft.',
           'Andere angemeldete Personen sehen Deinen Decknamen, Dein Profilbild, Deinen Kiez, Deine Challenges und Kommentare. Challenges in Gruppen sehen nur die Mitglieder der Gruppe, private Posts nur Du. Fotos aus öffentlichen Posts liegen unter einer öffentlichen Adresse. Wer diese Adresse kennt, kann das Foto auch ohne Konto öffnen. Fotos aus privaten Posts, aus Gruppen und aus sehr privaten Posts liegen in einem geschützten Speicher. Die App zeigt sie nur Personen, die den Post sehen dürfen, über Links, die 24 Stunden gelten.',
+          // Videos in Posts (Maria Arkadieff, 2026-12-22, #1100): Cloudflare R2, Eimer `kiezcoins-videos` (EU), Löschregel 7 Tage
+          'Zu einem Post mit Foto kannst Du bis zu zwei Videos hochladen. Sie liegen bei Cloudflare in der EU und werden 7 Tage nach dem Hochladen automatisch gelöscht. Danach zeigt der Post an ihrer Stelle das Standbild, das wie ein Foto gespeichert bleibt. Abspielen können ein Video nur Personen, die den Post sehen dürfen, über Links, die 6 Stunden gelten.',
           'Mit „Teilen erlauben“ legst Du für jeden Post fest, ob er sich teilen lässt. Ist der Schalter aus, gibt es keinen Teilen-Knopf und keine öffentliche Seite. Schaltest Du „Teilen erlauben“ später aus, bekommen die Fotos neue Adressen, und schon versendete Links funktionieren nicht mehr. Kopien, die jemand vorher gespeichert oder weitergepostet hat, können wir nicht zurückholen.',
           'Teilst Du einen eigenen öffentlichen Post, steht er mit Foto, Deckname, Kiez, Titel und Text unter kiezcoins.de/c/ im Internet, auch für Menschen ohne Konto, solange der Post öffentlich ist. Suchmaschinen nehmen diese Seite nicht auf. Messenger zeigen beim Teilen eine Vorschau. Besuche der Seite zählen wir ohne Kennung.',
           'Rechtsgrundlage ist die Erfüllung des Nutzungsvertrags (Art. 6 Abs. 1 lit. b DSGVO).',
@@ -152,8 +154,8 @@ export const legalDocs: Record<LegalDocId, LegalDoc> = {
       {
         heading: 'Weiterposten nur auf Deinen Wunsch',
         paragraphs: [
-          'Verbindest Du ein Konto bei BlueSky, Mastodon, Instagram oder Facebook, speichern wir Deinen Namen dort, die Adresse des Dienstes und den Zugang. Den Zugang speichern wir verschlüsselt.',
-          'Teilst Du einen Post über „Weiterposten“, senden wir Titel, Text, Foto und den Link zu Deinem Post an diesen Dienst. Dort gelten dessen Datenschutzregeln. Meta (Instagram, Facebook) verarbeitet Daten auch in den USA. „Trennen“ löscht den Zugang bei uns.',
+          'Verbindest Du ein Konto bei BlueSky, Mastodon, Instagram oder Facebook, speichern wir Deinen Namen dort, die Adresse des Dienstes und den Zugang. Den Zugang speichern wir verschlüsselt. Verbindest Du einen Telegram-Kanal, speichern wir seinen Namen und seine Kennung. In den Kanal postet der Bot von KiezCoins.',
+          'Teilst Du einen Post über „Weiterposten“, senden wir Titel, Text, Fotos und den Link zu Deinem Post an diesen Dienst. Dort gelten dessen Datenschutzregeln. Meta (Instagram, Facebook) verarbeitet Daten auch in den USA. Hat der Post ein Video, holt Meta das erste Video über einen Link, der 6 Stunden gilt, bei Cloudflare ab und zeigt es auf Instagram und Facebook als Reel. Das Reel bleibt dort, bis Du es löschst. „Trennen“ löscht den Zugang bei uns.',
           'Rechtsgrundlage ist die Erfüllung des Nutzungsvertrags (Art. 6 Abs. 1 lit. b DSGVO).',
         ],
       },
@@ -189,6 +191,7 @@ export const legalDocs: Record<LegalDocId, LegalDoc> = {
           'Supabase Pte. Ltd. hostet Datenbank, Anmeldung und Fotos. Die Server stehen in der EU (Paris, Frankreich). Für mögliche Zugriffe aus den USA gelten EU-Standardvertragsklauseln.',
           'Brevo (Sendinblue SAS, Paris, Frankreich) versendet die E-Mails mit Anmeldecodes. Brevo erhält dafür Deine E-Mail-Adresse und den Code.',
           'Vercel Inc. (USA) liefert die Download-Seite und die Web-App aus und verarbeitet dafür Deine IP-Adresse. Grundlage sind das EU-US Data Privacy Framework und EU-Standardvertragsklauseln.',
+          'Cloudflare, Inc. (USA) speichert die Videos aus Posts in Rechenzentren in der EU und löscht sie nach 7 Tagen. Beim Hochladen und Abspielen verbindet sich Dein Gerät direkt mit Cloudflare, das dafür Deine IP-Adresse verarbeitet. Grundlage sind das EU-US Data Privacy Framework und EU-Standardvertragsklauseln.',
           'Anthropic PBC (USA) betreibt das Sprachmodell hinter dem KI-Kater und erhält, was Du ihm schreibst, die Aufgaben und Termine, die er dafür braucht, und bei „Gesicht zeigen“ den erkannten Gesichtsausdruck. Grundlage sind EU-Standardvertragsklauseln.',
           'Mit diesen Diensten besteht ein Vertrag zur Auftragsverarbeitung nach Art. 28 DSGVO.',
         ],
@@ -206,7 +209,7 @@ export const legalDocs: Record<LegalDocId, LegalDoc> = {
       {
         heading: 'So lange bleiben Deine Daten',
         paragraphs: [
-          'Deine Daten bleiben, bis Du Dein Konto löschst. „Konto löschen“ entfernt Konto, Profil, Fotos, Challenges, Kommentare, Nachrichten, Erinnerungen, Zeitpunkte der Nachrichten an den KI-Kater, verbundene Kalender und Konten fürs Weiterposten, Zahlungsdaten, Meldungen, Blockierungen, Lob und Support-Anfragen sofort. Reste in Sicherungskopien verschwinden, wenn Supabase diese turnusmäßig überschreibt.',
+          'Deine Daten bleiben, bis Du Dein Konto löschst. „Konto löschen“ entfernt Konto, Profil, Fotos, Challenges, Kommentare, Nachrichten, Erinnerungen, Zeitpunkte der Nachrichten an den KI-Kater, verbundene Kalender und Konten fürs Weiterposten, Zahlungsdaten, Meldungen, Blockierungen, Lob und Support-Anfragen sofort. Reste in Sicherungskopien verschwinden, wenn Supabase diese turnusmäßig überschreibt. Videos löscht Cloudflare spätestens 7 Tage nach dem Hochladen.',
           'Am Ende der Testphase können wir alle Daten löschen. Darüber informieren wir Dich vorher per E-Mail.',
         ],
       },
