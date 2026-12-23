@@ -3,7 +3,7 @@ import { StyleSheet, TextInput, View, type StyleProp, type ViewStyle } from 'rea
 
 import { Text } from '../T';
 
-import { lineLabel, sendToKater, setKaterFocused, useKaterChat, useKaterOffline, type KaterLine, type KaterModus } from '../../data/katerKi';
+import { lineLabel, sendToKater, setKaterFocused, useKaterChat, type KaterLine, type KaterModus } from '../../data/katerKi';
 import { t } from '../../data/texts';
 import { useFeature } from '../../data/unlock';
 import { useFocusColor } from '../../theme/signal';
@@ -16,12 +16,6 @@ import { DOUBLE_ENTER, doubleEnterText } from '../../lib/doubleEnter';
 const noop = () => {};
 
 /**
- * Was der Kater offline sagt (Vorschlag, Marias Wortlaut steht aus): im Gespräch in seiner Blase, in „Meine Struktur“
- * als Zeile über der Eingabe. Er nimmt die Nachricht trotzdem an, sie bleibt ungelesen, bis er zurück ist.
- */
-export const KATER_OFFLINE = 'Bin gerade offline. Schreib mir trotzdem, ich lese alles, sobald ich zurück bin.';
-
-/**
  * Dem Kater schreiben (Maria Arkadieff, 2026-12-22): unter dem Kater in „Meine Struktur“, nach seinen Fragen zum Tag.
  * Eigene Nachrichten rechts wie gesendete Antworten, seine links in der Kater-Blase, darunter die Eingabezeile wie im
  * Chat. Dass er eine KI ist, steht schon im Feld (Hinweispflicht, KI-Verordnung Art. 50), was mit der Nachricht
@@ -30,12 +24,10 @@ export const KATER_OFFLINE = 'Bin gerade offline. Schreib mir trotzdem, ich lese
 export function KaterChat() {
   const on = useFeature('kater_ki');
   const { lines, waiting, unavailable } = useKaterChat();
-  const offline = useKaterOffline();
   if (!on || unavailable) return null;
   return (
     <View>
       <KaterLines lines={lines} />
-      {offline ? <Text style={styles.offline}>{t(KATER_OFFLINE)}</Text> : null}
       {waiting ? (
         <View style={styles.change}>
           <KaterCard>…</KaterCard>
@@ -172,6 +164,5 @@ const styles = themed(() => StyleSheet.create({
   same: { marginTop: CHAT_GAP_SAME },
   // „Ungelesen“ rechts unter der eigenen Blase, klein wie die Zeit in der Chatliste
   unread: { ...text.caption, color: color.text.secondary, textAlign: 'right', marginTop: space[4] },
-  offline: { ...text.caption, color: color.text.secondary, marginTop: CHAT_GAP_CHANGE },
   pressed: { opacity: 0.7 },
 }));
