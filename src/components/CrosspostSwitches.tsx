@@ -62,8 +62,8 @@ const HOW_TO: Record<LivePlatform, string> = {
     '1. Eine Facebook-Seite anlegen oder eine vorhandene nutzen (Facebook › Seiten › Neue Seite).\n' +
     '2. Auf developers.facebook.com mit Deinem Facebook-Konto als Entwickler:in registrieren. Meta schickt dafür einen Code per SMS an Deine Handynummer.\n' +
     '3. Eine App anlegen mit dem Anwendungsfall „Alles auf deiner Seite verwalten“. Beim Anwendungsfall auf „Anpassen“ tippen und die Rechte pages_manage_posts und pages_read_engagement hinzufügen.\n' +
-    '4. Den Graph API Explorer öffnen: developers.facebook.com/tools/explorer. Oben Deine App wählen, bei „User or Page“ den User Token lassen, unter Permissions die beiden Rechte hinzufügen und „Generate Access Token“ tippen. Im Fenster meldest Du Dich mit Deinem persönlichen Profil an, wählst Deine Seite und bestätigst. Dieser Token hält nur eine Stunde.\n' +
-    '5. Den Token im Access Token Debugger verlängern: developers.facebook.com/tools/debug/accesstoken. Token einfügen, „Debug“ und unten „Extend Access Token“ tippen. Der neue Token hält 60 Tage.\n' +
+    '4. Den Graph API Explorer öffnen: developers.facebook.com/tools/explorer. Oben Deine App wählen, bei „User or Page“ den User Token lassen, unter Permissions die beiden Rechte hinzufügen und „Generate Access Token“ tippen. Im Fenster meldest Du Dich mit Deinem persönlichen Profil an, wählst Deine Seite und bestätigst. Dieser Token gilt nur eine Stunde.\n' +
+    '5. Den Token im Access Token Debugger verlängern: developers.facebook.com/tools/debug/accesstoken. Token einfügen, „Debug“ und unten „Extend Access Token“ tippen. Der neue Token gilt 60 Tage.\n' +
     '6. Zurück im Graph API Explorer den verlängerten Token oben ins Feld „Access Token“ einfügen und die Abfrage me/accounts senden. Bei Deiner Seite steht unter access_token der Seiten-Zugangs-Token. Den unten eintragen.\n' +
     'Mit Foto erscheint der Post als Foto, ohne Foto als Text mit Link.',
   linkedin:

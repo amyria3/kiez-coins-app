@@ -23,7 +23,6 @@
   "Konto endgültig löschen": "حذف الحساب نهائيًا",
   "Du willst von Bord? Schade, {anrede}. Bevor Du gehst:": "ستغادر السفينة؟ يا للأسف يا {anrede}. قبل أن تذهب:",
   "Dein Profil, Deine Fotos, Challenges, Kommentare und Zahlungsdaten werden gelöscht. Das lässt sich nicht rückgängig machen.": "سيُحذف ملفك الشخصي وصورك وتحدياتك وتعليقاتك وبيانات الدفع. لا يمكن التراجع عن ذلك.",
-  "Zum Bestätigen LÖSCHEN eintippen": "اكتب LÖSCHEN للتأكيد",
   "Erst dann wird der Button aktiv.": "عندها فقط يصبح الزر فعّالًا.",
   "Konto gelöscht": "تم حذف الحساب",
   "Mach’s gut, {anrede}. Wenn Du zurückkommst, heuerst Du einfach neu an.": "اعتنِ بنفسك يا {anrede}. إن عدت، انضم إلى الطاقم من جديد ببساطة.",
@@ -834,7 +833,6 @@
   "Schreibe kurz, worum es geht.": "اكتب باختصار موضوع الطلب.",
   "Schreibe uns, was nicht klappt. Wir antworten per E-Mail.": "اكتب لنا ما الذي لا يعمل. نردّ عبر البريد.",
   "Schreibe {name} die erste Nachricht. Nachrichten verschwinden nach einem Monat.": "اكتب أول رسالة إلى {name}. تختفي الرسائل بعد شهر.",
-  "Tippe LÖSCHEN in Großbuchstaben ein.": "اكتب LÖSCHEN بأحرف كبيرة.",
   "Tippe in Safari auf Teilen (zuerst auf „…“, falls Du es nicht siehst) und dann auf „Zum Home-Bildschirm“.": "في Safari اضغط على مشاركة (اضغط أولاً على «…» إن لم تجدها)، ثم على «إضافة إلى الشاشة الرئيسية».",
   "Wiederhole das Passwort genau so.": "كرّر كلمة المرور كما هي تمامًا.",
   "Wähle ein neues Passwort. Das alte gilt danach nicht mehr.": "اختر كلمة مرور جديدة. لن تعمل القديمة بعد ذلك.",
@@ -1618,5 +1616,8 @@
   "Tippst Du auf die Kamera, erkennt Dein Gerät Deinen Gesichtsausdruck. Der Kater bekommt nur diesen Ausdruck in ein paar Wörtern, zum Beispiel „ein Lächeln“. Das Cat The Käptn Modell errät daraus, wie es Dir möglicherweise geht. Bilder verlassen Dein Gerät nicht. Das Gespräch verschwindet 12 Stunden nach Deiner letzten Nachricht.": "إذا نقرت على الكاميرا، يتعرّف جهازك على تعبير وجهك. لا يتلقى القط إلا هذا التعبير في كلمات قليلة، مثل «ابتسامة». ومنه يخمّن نموذج Cat The Käptn كيف قد تشعر. لا تغادر الصور جهازك. تختفي المحادثة بعد 12 ساعة من آخر رسالة لك.",
   "Die Kamera läuft etwa zwei Sekunden. Was Dein Gesicht gerade macht, zum Beispiel ein Lächeln, erkennt Dein Gerät selbst. Bilder verlassen Dein Gerät nicht. Nur dieser Ausdruck geht in ein paar Wörtern an den Kater, eine KI. Das Cat The Käptn Modell errät daraus, wie es Dir möglicherweise geht, und fragt, ob es richtig liegt. Wir speichern nichts davon. Das Gespräch verschwindet 12 Stunden nach Deiner letzten Nachricht.": "تعمل الكاميرا نحو ثانيتين. يتعرّف جهازك بنفسه على ما يفعله وجهك، مثل ابتسامة. لا تغادر الصور جهازك. يصل هذا التعبير وحده في كلمات قليلة إلى القط، وهو ذكاء اصطناعي. ومنه يخمّن نموذج Cat The Käptn كيف قد تشعر ويسأل إن كان محقًا. لا نحفظ شيئًا من ذلك. تختفي المحادثة بعد 12 ساعة من آخر رسالة لك.",
   "Niemand außer Dir. Die Kamera läuft etwa zwei Sekunden. Was Dein Gesicht gerade macht, zum Beispiel ein Lächeln, erkennt Dein Gerät selbst. Bilder verlassen Dein Gerät nicht. Nur dieser Ausdruck geht in ein paar Wörtern an den Kater, eine KI. Das Cat The Käptn Modell errät daraus, wie es Dir möglicherweise geht, und fragt, ob es richtig liegt. Wir speichern nichts davon. Das Gespräch verschwindet 12 Stunden nach Deiner letzten Nachricht.": "لا أحد سواك. تعمل الكاميرا نحو ثانيتين. يتعرّف جهازك بنفسه على ما يفعله وجهك، مثل ابتسامة. لا تغادر الصور جهازك. يصل هذا التعبير وحده في كلمات قليلة إلى القط، وهو ذكاء اصطناعي. ومنه يخمّن نموذج Cat The Käptn كيف قد تشعر ويسأل إن كان محقًا. لا نحفظ شيئًا من ذلك. تختفي المحادثة بعد 12 ساعة من آخر رسالة لك.",
-  "Nur der erkannte Ausdruck geht als kurze Beschreibung, zum Beispiel „ein Lächeln“, an den KI-Kater, Claude von Anthropic. Das Cat The Käptn Modell errät daraus, wie es Dir möglicherweise geht, und fragt Dich, ob es richtig liegt. Das ist eine Emotionserkennung im Sinne der KI-Verordnung (Art. 50 Abs. 3). Darauf weisen wir Dich hiermit hin. Sie dient dem Gespräch, nicht dazu, Dich zu erkennen oder zu bewerten.": "لا يصل إلى القط الذكي، Claude من Anthropic، إلا التعبير المُتعرَّف عليه في وصف قصير مثل «ابتسامة». يخمّن نموذج Cat The Käptn منه كيف قد تشعر ويسألك إن كان محقًا. هذا تعرّف على المشاعر بمفهوم لائحة الذكاء الاصطناعي، ونُعلمك بذلك هنا (المادة 50 الفقرة 3). وهو يخدم المحادثة، لا التعرّف عليك أو تقييمك."
+  "Nur der erkannte Ausdruck geht als kurze Beschreibung, zum Beispiel „ein Lächeln“, an den KI-Kater, Claude von Anthropic. Das Cat The Käptn Modell errät daraus, wie es Dir möglicherweise geht, und fragt Dich, ob es richtig liegt. Das ist eine Emotionserkennung im Sinne der KI-Verordnung (Art. 50 Abs. 3). Darauf weisen wir Dich hiermit hin. Sie dient dem Gespräch, nicht dazu, Dich zu erkennen oder zu bewerten.": "لا يصل إلى القط الذكي، Claude من Anthropic، إلا التعبير المُتعرَّف عليه في وصف قصير مثل «ابتسامة». يخمّن نموذج Cat The Käptn منه كيف قد تشعر ويسألك إن كان محقًا. هذا تعرّف على المشاعر بمفهوم لائحة الذكاء الاصطناعي، ونُعلمك بذلك هنا (المادة 50 الفقرة 3). وهو يخدم المحادثة، لا التعرّف عليك أو تقييمك.",
+  "LÖSCHEN": "حذف",
+  "Zum Bestätigen LÖSCHEN eintippen": "اكتب «حذف» للتأكيد",
+  "Tippe LÖSCHEN in Großbuchstaben ein.": "اكتب كلمة «حذف»."
 }
