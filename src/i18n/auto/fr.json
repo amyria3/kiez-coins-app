@@ -2564,5 +2564,9 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "« {title} » disparaît de la vitrine et chez tous ceux qui l'ont enregistré.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "« {want} » disparaît de la liste et est considéré comme annulé.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "« {want} » disparaît de la liste. Dans le calendrier, il reste marqué comme terminé.",
-  "• Liste": "• Liste"
+  "• Liste": "• Liste",
+  "Der Kater schubst": "Le chat te pousse",
+  "Wenn ein Wochenziel hinterherhinkt, und abends, wenn heute noch etwas offen ist. Höchstens zweimal am Tag": "Quand un objectif hebdomadaire prend du retard, et le soir s’il reste quelque chose à faire aujourd’hui. Au maximum deux fois par jour",
+  "Wann schubst der Kater?": "Quand le chat te pousse-t-il ?",
+  "Hinkt ein Wochenziel wie „3-mal pro Woche“ hinterher, meldet er sich höchstens einmal am Tag, zu der Uhrzeit, zu der Du es sonst abhakst. Zum selben Ding höchstens zweimal in der Woche, danach ist bis Montag Ruhe. Abends kommt ein kurzer Rückblick, wenn heute noch etwas offen ist. Zwischen 22 und 8 Uhr schweigt er, und hast Du die App drei Tage nicht geöffnet, auch.": "Si un objectif hebdomadaire comme « 3 fois par semaine » prend du retard, il se manifeste au maximum une fois par jour, à l’heure où tu le coches d’habitude. Au maximum deux fois par semaine pour la même chose, puis il se tait jusqu’à lundi. Le soir, un court bilan arrive s’il reste quelque chose à faire aujourd’hui. Entre 22 h et 8 h, il se tait, et aussi si tu n’as pas ouvert l’appli depuis trois jours."
 }

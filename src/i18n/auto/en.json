@@ -1948,5 +1948,9 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "\"{title}\" disappears from the showcase and from everyone who has saved it.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "\"{want}\" disappears from the list and is marked as cancelled.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "\"{want}\" disappears from the list. It remains marked as completed in the calendar.",
-  "• Liste": "• List"
+  "• Liste": "• List",
+  "Der Kater schubst": "The cat nudges you",
+  "Wenn ein Wochenziel hinterherhinkt, und abends, wenn heute noch etwas offen ist. Höchstens zweimal am Tag": "When a weekly goal falls behind, and in the evening if something is still open today. At most twice a day",
+  "Wann schubst der Kater?": "When does the cat nudge you?",
+  "Hinkt ein Wochenziel wie „3-mal pro Woche“ hinterher, meldet er sich höchstens einmal am Tag, zu der Uhrzeit, zu der Du es sonst abhakst. Zum selben Ding höchstens zweimal in der Woche, danach ist bis Montag Ruhe. Abends kommt ein kurzer Rückblick, wenn heute noch etwas offen ist. Zwischen 22 und 8 Uhr schweigt er, und hast Du die App drei Tage nicht geöffnet, auch.": "If a weekly goal like “3 times a week” falls behind, he speaks up at most once a day, at the time you usually tick it off. At most twice a week for the same thing, then he stays quiet until Monday. In the evening there is a short review if something is still open today. Between 10 pm and 8 am he stays quiet, and also if you haven’t opened the app for three days."
 }

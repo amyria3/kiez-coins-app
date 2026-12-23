@@ -2563,5 +2563,9 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "\"{title}\" يختفي من نافذة العرض ومن أجهزة جميع من قاموا بحفظه.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "يختفي «{want}» من القائمة ويُعتبر ملغىً.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "يختفي «{want}» من القائمة. ويظل في التقويم مُعلَّمًا على أنه تم إنجازه.",
-  "• Liste": "• قائمة"
+  "• Liste": "• قائمة",
+  "Der Kater schubst": "القط يذكّرك",
+  "Wenn ein Wochenziel hinterherhinkt, und abends, wenn heute noch etwas offen ist. Höchstens zweimal am Tag": "عندما يتأخر هدف أسبوعي، وفي المساء إذا بقي شيء مفتوح اليوم. مرتين في اليوم على الأكثر",
+  "Wann schubst der Kater?": "متى يذكّرك القط؟",
+  "Hinkt ein Wochenziel wie „3-mal pro Woche“ hinterher, meldet er sich höchstens einmal am Tag, zu der Uhrzeit, zu der Du es sonst abhakst. Zum selben Ding höchstens zweimal in der Woche, danach ist bis Montag Ruhe. Abends kommt ein kurzer Rückblick, wenn heute noch etwas offen ist. Zwischen 22 und 8 Uhr schweigt er, und hast Du die App drei Tage nicht geöffnet, auch.": "إذا تأخر هدف أسبوعي مثل «3 مرات في الأسبوع»، يذكّرك مرة واحدة في اليوم على الأكثر، في الوقت الذي تنجزه فيه عادةً. مرتين في الأسبوع على الأكثر للأمر نفسه، ثم يسكت حتى يوم الاثنين. في المساء تصلك مراجعة قصيرة إذا بقي شيء مفتوح اليوم. بين الساعة 10 مساءً و8 صباحًا يسكت، وكذلك إذا لم تفتح التطبيق منذ ثلاثة أيام."
 }

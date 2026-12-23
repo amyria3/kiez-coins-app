@@ -2579,5 +2579,9 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "«{title}» исчезнет из витрины и у всех, кто его сохранил.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "«{want}» исчезает из списка и считается отменённым.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "«{want}» исчезает из списка. В календаре он остаётся отмеченным как выполненное.",
-  "• Liste": "• Список"
+  "• Liste": "• Список",
+  "Der Kater schubst": "Кот подталкивает",
+  "Wenn ein Wochenziel hinterherhinkt, und abends, wenn heute noch etwas offen ist. Höchstens zweimal am Tag": "Когда недельная цель отстаёт, и вечером, если сегодня ещё что-то не сделано. Не чаще двух раз в день",
+  "Wann schubst der Kater?": "Когда кот подталкивает?",
+  "Hinkt ein Wochenziel wie „3-mal pro Woche“ hinterher, meldet er sich höchstens einmal am Tag, zu der Uhrzeit, zu der Du es sonst abhakst. Zum selben Ding höchstens zweimal in der Woche, danach ist bis Montag Ruhe. Abends kommt ein kurzer Rückblick, wenn heute noch etwas offen ist. Zwischen 22 und 8 Uhr schweigt er, und hast Du die App drei Tage nicht geöffnet, auch.": "Если недельная цель вроде «3 раза в неделю» отстаёт, он напоминает не чаще раза в день, в то время, когда ты обычно её отмечаешь. По одному делу не больше двух раз в неделю, потом до понедельника тишина. Вечером приходит короткий итог, если сегодня ещё что-то не сделано. С 22 до 8 часов он молчит, а также если ты три дня не открывал приложение."
 }

@@ -21,6 +21,7 @@ export type PushCategory =
   | 'showcase'
   | 'mentions'
   | 'reminders'
+  | 'kater'
   | 'moderation'
   | 'crosspost';
 export type PushSettings = Record<PushCategory, boolean>;
@@ -154,6 +155,8 @@ const COLUMNS: Record<PushCategory, string> = {
   mentions: 'push_mentions',
   // Migration 20261221000100_push_erinnerungen
   reminders: 'push_reminders',
+  // Migration 20261223000100_kater_schubser: kein eigener Kanal, die Schubser laufen als Erinnerungen
+  kater: 'push_kater',
   // Migration 20261222000900_push_moderation_weiterposten
   moderation: 'push_moderation',
   crosspost: 'push_crosspost',
@@ -168,13 +171,15 @@ export const ALL_ON: PushSettings = {
   showcase: true,
   mentions: true,
   reminders: true,
+  kater: true,
   moderation: true,
   crosspost: true,
 };
 
 /** Schalter je Art. `null` bei einem Fehler. */
 export async function loadPushSettings(userId: string): Promise<PushSettings | null> {
-  const { data, error } = await supabase.from('profile_settings').select(Object.values(COLUMNS).join(', ')).eq('user_id', userId).maybeSingle();
+  // Alle Spalten: Eine Migration, die noch nicht eingespielt ist, lässt nur ihren Schalter auf „an“, statt alle zu verlieren
+  const { data, error } = await supabase.from('profile_settings').select('*').eq('user_id', userId).maybeSingle();
   if (error || !data) return null;
   const row = data as unknown as Record<string, boolean>;
   return Object.fromEntries(Object.entries(COLUMNS).map(([k, col]) => [k, row[col] !== false])) as PushSettings;

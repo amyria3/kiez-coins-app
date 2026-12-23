@@ -2563,5 +2563,9 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "\"{title}\" נעלם מחלון הראווה ומכל מי ששמר אותו.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "\"{want}\" נעלם מהרשימה ונחשב כמבוטל.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "\"{want}\" נעלם מהרשימה. בלוח השנה הוא נשאר מסומן כ\"הושלם\".",
-  "• Liste": "• רשימה"
+  "• Liste": "• רשימה",
+  "Der Kater schubst": "החתול מזכיר",
+  "Wenn ein Wochenziel hinterherhinkt, und abends, wenn heute noch etwas offen ist. Höchstens zweimal am Tag": "כשיעד שבועי מפגר, ובערב אם משהו עדיין פתוח היום. לכל היותר פעמיים ביום",
+  "Wann schubst der Kater?": "מתי החתול מזכיר?",
+  "Hinkt ein Wochenziel wie „3-mal pro Woche“ hinterher, meldet er sich höchstens einmal am Tag, zu der Uhrzeit, zu der Du es sonst abhakst. Zum selben Ding höchstens zweimal in der Woche, danach ist bis Montag Ruhe. Abends kommt ein kurzer Rückblick, wenn heute noch etwas offen ist. Zwischen 22 und 8 Uhr schweigt er, und hast Du die App drei Tage nicht geöffnet, auch.": "אם יעד שבועי כמו „3 פעמים בשבוע“ מפגר, הוא מזכיר לכל היותר פעם ביום, בשעה שבה את/ה בדרך כלל מסמן/ת אותו. לכל היותר פעמיים בשבוע לאותו דבר, ואז שקט עד יום שני. בערב מגיע סיכום קצר אם משהו עדיין פתוח היום. בין 22:00 ל־8:00 הוא שותק, וגם אם לא פתחת את האפליקציה שלושה ימים."
 }
