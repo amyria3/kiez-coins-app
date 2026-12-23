@@ -652,8 +652,14 @@ export function HeroScreen({
 
 /** Desktop: Breite der Detailseite, Foto und Spalte daneben */
 const HERO_DESKTOP_WIDTH = 1400;
-/** Mindestbreite der Spalte neben dem Foto. Sie reicht bis zur rechten Linie des Rasters. */
+/** Grundbreite der Spalte neben dem Foto. Sie reicht bis zur rechten Linie des Rasters. */
 const HERO_DESKTOP_PANEL = 360;
+/**
+ * So schmal darf die Spalte neben dem Foto werden, bevor der Text unter das Foto bricht (Maria, 2026-12-23: „nach
+ * Flex-Prinzipien kann der rechte Teil ein wenig schrumpfen oder wachsen, bis der Container wrapped“). 280 trägt noch
+ * etwa 40 Zeichen je Zeile und die Kopfzeile des Posts in einer Zeile, so klein wie das kleinste Foto.
+ */
+const HERO_DESKTOP_PANEL_MIN = 280;
 /** Oben und unten frei: die Linie von Zeile 1 des Desktop-Rasters */
 const HERO_DESKTOP_EDGE = space[24] + space[4];
 /** Fuge zwischen Foto und Spalte, wie überall im Raster */
@@ -772,10 +778,37 @@ function HeroDesktop({
   const value = !hero && count ? (picked ?? startValue) : startValue;
   const cardHeight = smallest + value * (largest - smallest);
   const cardWidth = cardHeight * ratio;
-  // Text daneben, solange er dort seine Mindestbreite hat; sonst darunter. Kommentare stehen immer unter beidem.
+  // Text daneben wie flex-row wrap: Die Spalte wächst bis 520 und schrumpft bis 280, erst darunter bricht sie unter das
+  // Foto. Ohne Eingriff hat sie ihre Grundbreite 360. Kommentare stehen immer unter beidem.
   const textRoom = inner - cardWidth - edge - HERO_DESKTOP_GAP;
-  const stacked = stage.width > 0 && textRoom < HERO_DESKTOP_PANEL - 0.5;
+  const stacked = stage.width > 0 && textRoom < HERO_DESKTOP_PANEL_MIN - 0.5;
   const textWidth = stacked ? Math.min(Math.max(cardWidth + edge, HERO_DESKTOP_PANEL), HERO_DESKTOP_STACK_TEXT) : Math.min(textRoom, HERO_DESKTOP_STACK_TEXT);
+  // Steht der Text unter dem Foto, klebt der Block nicht am linken Rand: Ein Drittel des freien Platzes liegt links, zwei
+  // Drittel rechts (Maria, 2026-12-23: „nicht komplett zentral aber mind 33% links und 66% rechts“)
+  // Der Block gleitet weich an seinen Platz (Maria, 2026-12-23: „Bitte weich“). Beim Ziehen rückt er nur nach links und
+  // nie weiter nach rechts, damit nichts über den Rand läuft und der Regler beim Zeiger bleibt; nach dem Loslassen
+  // gleitet er an seinen Platz.
+  const stackedText = Math.min(Math.max(cardWidth + edge, HERO_DESKTOP_PANEL), HERO_DESKTOP_STACK_TEXT);
+  const lead = stacked ? Math.max(0, inner - Math.max(cardWidth + edge, stackedText)) / 3 : 0;
+  const [dragging, setDragging] = useState(false);
+  const leadShift = useRef(new Animated.Value(lead)).current;
+  const shown = useRef(lead);
+  const wasDragging = useRef(false);
+  useEffect(() => {
+    const released = wasDragging.current && !dragging;
+    wasDragging.current = dragging;
+    if (stage.width <= 0) return;
+    const from = shown.current;
+    // Beim Ziehen nur nach links
+    const to = dragging ? Math.min(from, lead) : lead;
+    if (Math.abs(to - from) < 0.5) return;
+    shown.current = to;
+    // Gleiten nur am Regler: beim Umbruch während des Ziehens und nach dem Loslassen. Kleine Schritte beim Ziehen,
+    // Öffnen und Fenstergröße folgen sofort.
+    const glide = dragging ? from - to >= space[8] : released;
+    if (!glide) leadShift.setValue(to);
+    else Animated.timing(leadShift, { toValue: to, duration: 320, easing: Easing.inOut(Easing.cubic), useNativeDriver: false }).start();
+  }, [dragging, lead, leadShift, stage.width]);
   const go = (next: number) => setPage(Math.max(0, Math.min(count - 1, next)));
   const pageRef = useRef(page);
   pageRef.current = page;
@@ -856,7 +889,7 @@ function HeroDesktop({
             <GlassIconButton diameter={space[48]} icon="close" accessibilityLabel={t('Schließen')} onPress={onBackPress} />
           </View>
         ) : null}
-        {!hero && count ? <PhotoSizeSlider value={value} grow={ratio * (largest - smallest)} onChange={setPicked} /> : null}
+        {!hero && count ? <PhotoSizeSlider value={value} grow={ratio * (largest - smallest)} onChange={setPicked} onDrag={setDragging} /> : null}
       </View>
       {/* Teilen rechts bündig mit dem Post: neben dem Text an dessen Kante, über dem großen Foto an der Kante des Fotos */}
       {onSharePress ? (
@@ -895,31 +928,33 @@ function HeroDesktop({
               setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 350);
             }}
           >
-            {bar}
-            {stacked ? (
-              <>
-                {photo}
-                <View style={[styles.stackedSheet, { width: textWidth }]}>{sheet}</View>
-              </>
-            ) : (
-              <View style={styles.besideRow}>
-                <View style={styles.besidePhoto}>{photo}</View>
-                <View style={[styles.besideText, { width: textWidth, minHeight: cardHeight + edge }]}>
-                  {sheet}
-                  {actionBar ? <View style={styles.besideActions}>{actionBar}</View> : null}
+            <Animated.View style={{ marginLeft: leadShift }}>
+              {bar}
+              {stacked ? (
+                <>
+                  {photo}
+                  <View style={[styles.stackedSheet, { width: textWidth }]}>{sheet}</View>
+                </>
+              ) : (
+                <View style={styles.besideRow}>
+                  <View style={styles.besidePhoto}>{photo}</View>
+                  <View style={[styles.besideText, { width: textWidth, minHeight: cardHeight + edge }]}>
+                    {sheet}
+                    {actionBar ? <View style={styles.besideActions}>{actionBar}</View> : null}
+                  </View>
                 </View>
-              </View>
-            )}
-            {/* Kommentare unter Foto und Text, links bündig mit der Beschreibung (Maria, 2026-12-23) */}
-            {below ? (
-              <View style={[styles.belowBlock, { width: textWidth, marginLeft: stacked ? 0 : cardWidth + edge + HERO_DESKTOP_GAP }]}>
-                {/* Sehr dünne graue Linie, so breit wie die Beschreibung (Maria, 2026-12-23) */}
-                <View style={styles.belowLine} />
-                {below}
-              </View>
-            ) : null}
+              )}
+              {/* Kommentare unter Foto und Text, links bündig mit der Beschreibung (Maria, 2026-12-23) */}
+              {below ? (
+                <View style={[styles.belowBlock, { width: textWidth, marginLeft: stacked ? 0 : cardWidth + edge + HERO_DESKTOP_GAP }]}>
+                  {/* Sehr dünne graue Linie, so breit wie die Beschreibung (Maria, 2026-12-23) */}
+                  <View style={styles.belowLine} />
+                  {below}
+                </View>
+              ) : null}
+            </Animated.View>
           </ScrollView>
-          {stacked && actionBar ? <View style={[styles.desktopActions, { width: textWidth + 2 * space[16] }]}>{actionBar}</View> : null}
+          {stacked && actionBar ? <Animated.View style={[styles.desktopActions, { width: textWidth + 2 * space[16], marginLeft: leadShift }]}>{actionBar}</Animated.View> : null}
         </NudgeScrollProvider>
       </KeyboardArea>
     </Animated.View>
@@ -932,9 +967,26 @@ function HeroDesktop({
  * rechten Kante des Fotos und wächst mit ihm (`grow`: so viel breiter wird sie von 0 bis 1). Damit der Knopf beim Ziehen
  * unter dem Zeiger bleibt, rechnet der Regler den Wert aus der Lage des Zeigers samt diesem Wachsen zurück.
  */
-function PhotoSizeSlider({ value, grow, onChange }: { value: number; grow: number; onChange: (value: number) => void }) {
+function PhotoSizeSlider({
+  value,
+  grow,
+  onChange,
+  onDrag,
+}: {
+  value: number;
+  grow: number;
+  onChange: (value: number) => void;
+  /** Ziehen beginnt (true) oder endet (false) */
+  onDrag?: (dragging: boolean) => void;
+}) {
   const [trackW, setTrackW] = useState(0);
   const trackLeft = useRef(0);
+  const trackRef = useRef<View>(null);
+  // Browser: Die Leiste kann beim Ziehen nach links mitwandern (Block unter dem Foto), darum ihre Lage bei jeder Bewegung lesen
+  const readLeft = () => {
+    const node = trackRef.current as unknown as { getBoundingClientRect?: () => { left: number } } | null;
+    if (Platform.OS === 'web' && node?.getBoundingClientRect) trackLeft.current = node.getBoundingClientRect().left;
+  };
   const clamp = (v: number) => Math.min(1, Math.max(0, v));
   // Knopf wächst mit dem Wert (Maria, 2026-12-23: „Knobel wird größer, wenn man ihn nach rechts rückt“)
   const KNOB_MIN = 10;
@@ -955,19 +1007,26 @@ function PhotoSizeSlider({ value, grow, onChange }: { value: number; grow: numbe
   return (
     <View style={styles.sizeRow}>
       <View
+        ref={trackRef}
         style={styles.sizeTrack}
         onLayout={(e) => setTrackW(e.nativeEvent.layout.width)}
         onStartShouldSetResponder={() => true}
         onMoveShouldSetResponder={() => true}
         onResponderTerminationRequest={() => false}
+        onResponderTerminate={() => onDrag?.(false)}
         onResponderGrant={(e) => {
           // Browser: Ziehen markiert sonst den Text der Seite
           if (Platform.OS === 'web' && typeof document !== 'undefined') document.body.style.userSelect = 'none';
           trackLeft.current = e.nativeEvent.pageX - e.nativeEvent.locationX;
+          onDrag?.(true);
           onChange(valueAt(e.nativeEvent.pageX));
         }}
-        onResponderMove={(e) => onChange(valueAt(e.nativeEvent.pageX))}
+        onResponderMove={(e) => {
+          readLeft();
+          onChange(valueAt(e.nativeEvent.pageX));
+        }}
         onResponderRelease={() => {
+          onDrag?.(false);
           if (Platform.OS === 'web' && typeof document !== 'undefined') document.body.style.userSelect = '';
         }}
         accessibilityRole="adjustable"
