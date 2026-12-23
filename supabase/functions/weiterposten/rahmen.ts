@@ -173,7 +173,8 @@ async function avatarImage(d: number, name: string, bytes: Uint8Array | undefine
 
 /**
  * Foto im Rahmen als JPEG. `author.avatar`: Bytes des Profilbilds, falls vorhanden.
- * Maße wie in framePhotoFiles: 1080 breit, Rand 6 %, Foto zwischen 4:3 quer und 4:5 hoch, mittig beschnitten.
+ * Maße wie in framePhotoFiles: 1080 breit, Rand 6 %, Foto zwischen 4:3 quer und 4:5 hoch, mittig beschnitten;
+ * die ganze Folie ist mindestens 4:5 hoch (Instagram).
  */
 export async function framePhoto(
   photoBytes: Uint8Array,
@@ -196,13 +197,19 @@ export async function framePhoto(
   // Mit Namen steht die Marke oben als „@ KiezCoins“, unten fällt das Logo weg (Maria, 2026-12-22)
   const footLogo = look.watermark && !name;
   const footH = footLogo || paged ? Math.round(W * 0.15) : side;
-  const H = headH + ph + footH;
+  // Instagram zeigt Beiträge in der großen Ansicht im Hochformat; flachere Folien bekamen dort schwarze Streifen
+  // (Maria, 23.12.2026). Darum ist jede Folie mindestens 4:5, der Rest in Papierfarbe; Kopfzeile und Foto rücken
+  // zusammen in die Mitte, die Seitenzahl bleibt unten.
+  const natural = headH + ph + footH;
+  const H = Math.max(natural, Math.round(W * 1.25));
+  const shift = Math.floor((H - natural) / 2);
+  const photoTop = headH + shift;
 
   const canvas = new Image(W, H).fill(PAPER);
 
   if (name) {
     const d = Math.round(W * 0.085);
-    const top = Math.round((headH - d) / 2);
+    const top = shift + Math.round((headH - d) / 2);
     // Kopfzeile rechtsbündig (Maria, 22.12.2026: erst „zentriert“ versucht, dann „Rechtsbündig“), wie in sheetImages.ts
     if (!font) canvas.composite(await avatarImage(d, name, author?.avatar, font), side + inner - d, top);
     if (font) {
@@ -249,7 +256,7 @@ export async function framePhoto(
   photo.crop(Math.round((photo.width - srcW) / 2), Math.round((photo.height - srcH) / 2), Math.round(srcW), Math.round(srcH));
   photo.resize(inner, ph);
   photo.roundCorners(Math.round(W * 0.02));
-  canvas.composite(photo, side, headH);
+  canvas.composite(photo, side, photoTop);
 
   const bottom = H - Math.round(footH * 0.36);
   if (footLogo) {
