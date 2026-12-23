@@ -187,7 +187,15 @@ function RootStack() {
   useEffect(() => {
     if (intro) return;
     markIntroDone();
-    paintLookPage({ ground: color.bg.screen, ink: color.text.primary, hover: hoverTone(), scheme: appLook.scheme, grain: grain(), grainSize: grainSize() });
+    paintLookPage({
+      ground: color.bg.screen,
+      ink: color.text.primary,
+      hover: hoverTone(),
+      selection: color.selection,
+      scheme: appLook.scheme,
+      grain: grain(),
+      grainSize: grainSize(),
+    });
     // iPhone: Uhrzeit und Batterie folgen dem Look, nicht dem System (Daria, 03.12.2026: weiß auf hellem Grund). iOS färbt
     // die Statusleiste nach dem Erscheinungsbild des Fensters; `expo-status-bar` allein setzte sich dort nicht durch.
     // „Wie das Gerät“ gibt das Fenster wieder frei, sonst läse look.ts den eigenen Wert zurück.

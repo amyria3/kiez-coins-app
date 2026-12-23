@@ -60,6 +60,16 @@
       :root {
         accent-color: #8f90fa;
       }
+      /* Markierter Text wie mit Textmarker: Fläche und Schrift aus dem Look (color.selection in tokens.ts, gesetzt in
+         look.ts), sonst Senf mit Tinte wie in Klartext. Gilt auch in Eingabefeldern (Maria, 23.12.2026). */
+      ::selection {
+        background-color: var(--kc-selection, #f0d266);
+        color: var(--kc-on-selection, #0d0e19);
+      }
+      ::-moz-selection {
+        background-color: var(--kc-selection, #f0d266);
+        color: var(--kc-on-selection, #0d0e19);
+      }
       /* Eingabefelder zeigen den Fokus über ihren eigenen Rahmen, ohne Browser-Umrandung */
       input:focus,
       textarea:focus {
