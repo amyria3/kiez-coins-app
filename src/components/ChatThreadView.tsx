@@ -29,7 +29,7 @@ import { errorText } from '../data/remote';
 import { useChallenge, useStore } from '../data/store';
 import type { User } from '../data/types';
 import { useFocusColor } from '../theme/signal';
-import { themed, color, radius, size, space, stroke, text, groundStyle, withAlpha } from '../theme/tokens';
+import { themed, color, radius, size, space, text, groundStyle, withAlpha } from '../theme/tokens';
 import { ROW_TWO } from './DesktopNav';
 import { pageHeadDeskTop } from './Screen';
 import { localeTag, t } from '../data/texts';
@@ -251,7 +251,13 @@ export function ChatThreadView({ id, name, embedded = false, onRead }: { id: str
             </View>
           )
         ) : null}
-        <ComposerFrame variant="chat" focused={focused} style={[styles.composerPlace, { marginBottom: Math.max(insets.bottom, space[12]) }]}>
+        <ComposerFrame
+          variant="chat"
+          focused={focused}
+          style={[styles.composerPlace, { marginBottom: Math.max(insets.bottom, space[12]) }]}
+          // Kamera links neben dem Feld: hängt ein Bild an, im Browser auch eine Datei
+          before={<IconButton icon="camera" accessibilityLabel={file ? t('Anhang ändern') : t('Bild oder Datei anhängen')} onPress={attach} iconSize={size.icon} />}
+        >
           <TextInput
             style={[composerInput, grow.style]}
             onContentSizeChange={grow.onContentSizeChange}
@@ -266,8 +272,6 @@ export function ChatThreadView({ id, name, embedded = false, onRead }: { id: str
             maxLength={1000}
             accessibilityLabel={t('Nachricht schreiben')}
           />
-          {/* Kamera wie im Kommentar: hängt ein Bild an, im Browser auch eine Datei */}
-          <IconButton icon="camera" accessibilityLabel={file ? t('Anhang ändern') : t('Bild oder Datei anhängen')} onPress={attach} iconSize={size.icon} style={styles.attach} />
           <ComposerSend canSend={canSend} onPress={() => void send()} accessibilityLabel={t('Senden')} />
         </ComposerFrame>
       </KeyboardArea>
@@ -443,7 +447,6 @@ const styles = themed(() => StyleSheet.create({
   timeMine: { color: color.text.onAccent, opacity: 0.6 },
   // Lage der Eingabezeile im Chat; Rahmen und Feld aus Composer.tsx
   composerPlace: { marginHorizontal: space[16], marginTop: space[4] },
-  attach: { alignSelf: 'flex-end' },
   // Gewählter Anhang über dem Feld (ComposerPhoto wie im Kommentar), hier mit Luft zur Liste darüber
   draftImage: { marginTop: space[8] },
   draftFile: { flexDirection: 'row', alignItems: 'center', gap: space[8], marginHorizontal: space[16], marginTop: space[8], paddingLeft: space[12], borderRadius: radius.md, backgroundColor: color.bg.surface, alignSelf: 'flex-start', maxWidth: '80%' },

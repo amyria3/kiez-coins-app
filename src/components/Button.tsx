@@ -199,8 +199,8 @@ function recolor<T extends Record<string, string | boolean | undefined>>(v: T, a
 /** Konturbreite der Form: etwas kräftiger als die alte Haarlinie, damit die Zeichnung erkennbar bleibt */
 const SHAPE_LINE = 1.5;
 
-/** Die Form liegt hinter der Beschriftung und füllt den Button ganz aus. */
-function HandShape({ w, h, fill: ownFill, line: ownLine }: { w: number; h: number; fill?: string; line?: string }) {
+/** Die Form liegt hinter der Beschriftung und füllt den Button ganz aus. Auch für Senden in der Chat-Eingabe. */
+export function HandShape({ w, h, fill: ownFill, line: ownLine }: { w: number; h: number; fill?: string; line?: string }) {
   // Bei Nacht steht die Kontur als Fläche (`shapes`, Daria, 2026-11-30)
   const fill = !shapes.outlined && ownLine && !ownFill ? shapes.fill : ownFill;
   const line = shapes.outlined ? ownLine : undefined;
