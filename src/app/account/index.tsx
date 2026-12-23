@@ -7,7 +7,6 @@ import { CrownIcon } from '../../components/icons/Brand';
 import { Icon } from '../../components/icons/Icon';
 
 import { NavGroup, NavGroupRow, NavList, NavRow, ProfileHeader } from '../../components/Rows';
-import { KaterRing } from '../../components/icons/KaterRing';
 import { SubScreen } from '../../components/Screen';
 import { TabBar } from '../../components/TabBar';
 import { SurveyOverlay } from '../../components/SurveyOverlay';
@@ -270,9 +269,9 @@ export default function Account() {
       <Animated.View style={[styles.slide, slide.style]} {...slide.panHandlers}>
       {/* Abschnitte wie auf „Funktionen“: ein Rahmen für alle Einstellungsseiten (SettingsSections, Daria, 2026-12-02) */}
       <SettingsSections>
-      {/* Der Kater spricht oben wie in „Was Du so machst“, ein Tipp führt zu seinen Sprüchen (Daria, 2026-11-28).
-          Mono behält die Zeile „Auf eine Frotzerei“ weiter unten. */}
-      {!oneGroup && catSaying ? <Text style={styles.saying} onPress={() => router.push('/cat')}>{catSaying}</Text> : null}
+      {/* Der Kater spricht oben wie in „Was Du so machst“ (Daria, 2026-11-28). Zu ihm führt kein Tipp mehr von hier:
+          Sein Gespräch steht in den Chats (Maria Arkadieff, 2026-12-23, „Ja“ zu: der Weg über das Menü fällt weg). */}
+      {!oneGroup && catSaying ? <Text style={styles.saying}>{catSaying}</Text> : null}
       {/* Ansehen als ruhige Liste statt vier umrandeter Knöpfe (Daria, 2026-11-28). Das eigene Profil so, wie andere
           es sehen, und die Karte ohne Gruppe. */}
       <FieldGroup heading label="So sehen Dich andere">
@@ -413,22 +412,6 @@ export default function Account() {
           />
         </NavGroup>
       </FieldGroup>
-      {/* Mono: Der Kater steht allein, in der Farbe seiner Sprechblase (Daria, 2026-11-17); der runde Kater wie überall (2026-12-20) */}
-      {oneGroup ? (
-      <View style={styles.catGap}>
-        <NavGroup>
-          <NavGroupRow
-            title="Auf eine Frotzerei"
-            description="Sprüche"
-            leading={
-              <KaterRing size={40} />
-            }
-            background={color.accountCards.cat}
-            onPress={() => router.push('/cat')}
-          />
-        </NavGroup>
-      </View>
-      ) : null}
       <FieldGroup heading label="Einstellungen">
         <NavList>
           <NavRow label="Benachrichtigungen" value={profile.push ? 'Push an' : 'Push aus'} onPress={() => router.push('/account/notifications')} />
@@ -504,5 +487,4 @@ const styles = themed(() => StyleSheet.create({
   // Kater der Bildmarke größer als sein gelbgrüner Kreis, der Kreis schneidet Ohren und Unterkante ab
   // Rund und beschnitten wie jedes Avatar (Daria, 2026-12-02: „sauberes Avatar im Kreis“)
   // Etwas Abstand nach oben, der Kater steht allein
-  catGap: { marginTop: space[8] },
 }));

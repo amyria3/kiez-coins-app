@@ -454,11 +454,12 @@ export function DesktopFrame({ children }: { children: ReactNode }) {
 }
 
 /** Bereich der Seitenleiste zu einer Adresse: Menü für Konto und Einstellungen, sonst Chats, „Was Du so machst“ oder Feed */
-const MENU_PATHS = ['/account', '/legal', '/friends', '/manage', '/texts', '/moderation', '/cat'];
+const MENU_PATHS = ['/account', '/legal', '/friends', '/manage', '/texts', '/moderation'];
 const ME_PATHS = ['/me', '/badge', '/badges'];
 const under = (pathname: string, roots: string[]) => roots.some((r) => pathname === r || pathname.startsWith(`${r}/`));
 function areaOf(pathname: string): TabKey {
-  if (under(pathname, ['/chat'])) return 'chat';
+  // Die Kater-Seite gehört zu den Chats, dort steht sein Gespräch (Maria Arkadieff, 2026-12-23)
+  if (under(pathname, ['/chat', '/cat'])) return 'chat';
   if (under(pathname, ME_PATHS)) return 'reise';
   if (under(pathname, MENU_PATHS)) return 'menu';
   return 'feed';
