@@ -652,8 +652,14 @@ export function HeroScreen({
 
 /** Desktop: Breite der Detailseite, Foto und Spalte daneben */
 const HERO_DESKTOP_WIDTH = 1400;
-/** Mindestbreite der Spalte neben dem Foto. Sie reicht bis zur rechten Linie des Rasters. */
+/** Grundbreite der Spalte neben dem Foto. Sie reicht bis zur rechten Linie des Rasters. */
 const HERO_DESKTOP_PANEL = 360;
+/**
+ * So schmal darf die Spalte neben dem Foto werden, bevor der Text unter das Foto bricht (Maria, 2026-12-23: „nach
+ * Flex-Prinzipien kann der rechte Teil ein wenig schrumpfen oder wachsen, bis der Container wrapped“). 280 trägt noch
+ * etwa 40 Zeichen je Zeile und die Kopfzeile des Posts in einer Zeile, so klein wie das kleinste Foto.
+ */
+const HERO_DESKTOP_PANEL_MIN = 280;
 /** Oben und unten frei: die Linie von Zeile 1 des Desktop-Rasters */
 const HERO_DESKTOP_EDGE = space[24] + space[4];
 /** Fuge zwischen Foto und Spalte, wie überall im Raster */
@@ -772,10 +778,14 @@ function HeroDesktop({
   const value = !hero && count ? (picked ?? startValue) : startValue;
   const cardHeight = smallest + value * (largest - smallest);
   const cardWidth = cardHeight * ratio;
-  // Text daneben, solange er dort seine Mindestbreite hat; sonst darunter. Kommentare stehen immer unter beidem.
+  // Text daneben wie flex-row wrap: Die Spalte wächst bis 520 und schrumpft bis 280, erst darunter bricht sie unter das
+  // Foto. Ohne Eingriff hat sie ihre Grundbreite 360. Kommentare stehen immer unter beidem.
   const textRoom = inner - cardWidth - edge - HERO_DESKTOP_GAP;
-  const stacked = stage.width > 0 && textRoom < HERO_DESKTOP_PANEL - 0.5;
+  const stacked = stage.width > 0 && textRoom < HERO_DESKTOP_PANEL_MIN - 0.5;
   const textWidth = stacked ? Math.min(Math.max(cardWidth + edge, HERO_DESKTOP_PANEL), HERO_DESKTOP_STACK_TEXT) : Math.min(textRoom, HERO_DESKTOP_STACK_TEXT);
+  // Steht der Text unter dem Foto, klebt der Block nicht am linken Rand: Ein Drittel des freien Platzes liegt links, zwei
+  // Drittel rechts (Maria, 2026-12-23: „nicht komplett zentral aber mind 33% links und 66% rechts“)
+  const lead = stacked ? Math.max(0, inner - Math.max(cardWidth + edge, textWidth)) / 3 : 0;
   const go = (next: number) => setPage(Math.max(0, Math.min(count - 1, next)));
   const pageRef = useRef(page);
   pageRef.current = page;
@@ -885,7 +895,7 @@ function HeroDesktop({
           <ScrollView
             ref={scrollRef}
             style={styles.flex}
-            contentContainerStyle={styles.stackedContent}
+            contentContainerStyle={[styles.stackedContent, lead > 0 && { paddingLeft: space[16] + lead }]}
             keyboardShouldPersistTaps="handled"
             scrollEventThrottle={16}
             onScroll={(e) => nudge.onScroll(e.nativeEvent.contentOffset.y)}
@@ -919,7 +929,7 @@ function HeroDesktop({
               </View>
             ) : null}
           </ScrollView>
-          {stacked && actionBar ? <View style={[styles.desktopActions, { width: textWidth + 2 * space[16] }]}>{actionBar}</View> : null}
+          {stacked && actionBar ? <View style={[styles.desktopActions, { width: textWidth + 2 * space[16], marginLeft: lead }]}>{actionBar}</View> : null}
         </NudgeScrollProvider>
       </KeyboardArea>
     </Animated.View>
