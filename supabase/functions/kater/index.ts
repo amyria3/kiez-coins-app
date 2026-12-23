@@ -51,6 +51,8 @@ import {
   parseSagen,
   SAGEN_TOOL,
   smileyErlaubt,
+  grussErlaubt,
+  ohneGruss,
   SYSTEM,
   TOOL_ROUNDS_MAX,
   toolResult,
@@ -193,7 +195,8 @@ Deno.serve(async (req) => {
       const call = response.content.find((b): b is Anthropic.ToolUseBlock => b.type === 'tool_use');
       const said = parseSagen(call?.input);
       if (!said) throw new Error('ohne_antwort');
-      const antwort = smileyErlaubt(history) ? said.text : ohneSmiley(said.text);
+      const gegruesst = grussErlaubt(history) ? said.text : ohneGruss(said.text);
+      const antwort = smileyErlaubt(history) ? gegruesst : ohneSmiley(gegruesst);
       return reply({ antwort, aktion: said.aktion });
     } catch (e) {
       const ohneGuthaben = await leer(e);
