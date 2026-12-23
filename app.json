@@ -90,6 +90,12 @@
           ]
         }
       ],
+      [
+        "@pierrecapo/expo-notification-service-extension",
+        {
+          "appGroupId": "group.de.kiezcoins.app"
+        }
+      ],
       ["expo-secure-store", { "faceIDPermission": false }],
       [
         "react-native-nfc-manager",
@@ -104,7 +110,22 @@
     "extra": {
       "router": {},
       "eas": {
-        "projectId": "e35cf809-b06f-4797-9ef0-d906e655123e"
+        "projectId": "e35cf809-b06f-4797-9ef0-d906e655123e",
+        "build": {
+          "experimental": {
+            "ios": {
+              "appExtensions": [
+                {
+                  "targetName": "NotificationServiceExtension",
+                  "bundleIdentifier": "de.kiezcoins.app.NotificationServiceExtension",
+                  "entitlements": {
+                    "com.apple.security.application-groups": ["group.de.kiezcoins.app"]
+                  }
+                }
+              ]
+            }
+          }
+        }
       },
       "supportsRTL": true
     },
