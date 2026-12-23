@@ -107,7 +107,7 @@ function createChat(modus: KaterModus) {
           ? t('Ich erreiche gerade kein Netz. Schreib mir wieder, wenn Du online bist.')
           : modus === 'helfer'
             ? t('Da ist bei uns etwas schiefgegangen, ich komme gerade nicht an Deine Aufgaben.')
-            : t('Da ist bei uns etwas schiefgegangen. Ich mach kurz ein Nickerchen, versuch es gleich noch einmal.');
+            : t('Da ist bei uns etwas schiefgegangen, das liegt nicht an Dir. Ich mach kurz ein Nickerchen.');
     set({ lines: [...lines, { von: 'kater', text: reason }], waiting: false, aktion: 'brille', take: state.take + 1 });
   }
   return { use, setFocused, send };

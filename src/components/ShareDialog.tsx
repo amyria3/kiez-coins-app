@@ -58,7 +58,7 @@ type State =
   | { phase: 'ready'; prepared: SharePrepared; look: PhotoLook; busy?: boolean }
   | { phase: 'done'; prepared: SharePrepared; copied: boolean }
   | { phase: 'sent'; names: string[] }
-  | { phase: 'failed' };
+  | { phase: 'failed'; reason: unknown };
 
 let open: ((job: Promise<SharePrepared>, fallback: (message: string) => void) => void) | undefined;
 
@@ -154,7 +154,7 @@ export function ShareDialogHost() {
               .then((look) => id === current && applyLookRef.current(prepared, look));
           }
         })
-        .catch(() => id === current && setState({ phase: 'failed' }));
+        .catch((reason) => id === current && setState({ phase: 'failed', reason }));
     };
     return () => {
       open = undefined;
@@ -208,7 +208,8 @@ export function ShareDialogHost() {
     body = <ActivityIndicator color={color.text.primary} style={styles.spinner} />;
   } else if (state.phase === 'failed') {
     title = t('Teilen hat nicht geklappt');
-    message = t('Bitte versuche es gleich noch einmal.');
+    // Grund statt „Versuche es noch mal“ (Daria, 2026-12-02): errorText sagt, ob es am Netz oder an uns liegt
+    message = errorText(state.reason);
     body = <Button label={t('OK')} onPress={close} />;
   } else if (state.phase === 'ready' && showAll) {
     // „Alle“: ganze Freundesliste mit Suche (Daria, 2026-11-29)
