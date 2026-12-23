@@ -39,13 +39,13 @@ export function KaterChat() {
 }
 
 /** Nachrichten an den Kater und seine Antworten: eigene rechts wie gesendete Antworten, seine links in der Kater-Blase */
-export function KaterLines({ lines }: { lines: KaterLine[] }) {
+export function KaterLines({ lines, face }: { lines: KaterLine[]; face?: { source: number; label: string } }) {
   return (
     <>
       {lines.map((line, i) =>
         line.von === 'kater' ? (
           <View key={i} style={styles.change}>
-            <KaterCard>{line.text}</KaterCard>
+            <KaterCard face={face}>{line.text}</KaterCard>
           </View>
         ) : (
           <View key={i} style={lines[i - 1]?.von === 'ich' ? styles.same : styles.change}>
