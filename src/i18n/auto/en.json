@@ -599,6 +599,7 @@
   "Du hast es gegründet": "You set it up",
   "Du hast heute außerdem {what}.": "You also have {what} today.",
   "Du hast heute schon 10 Posts angelegt. Morgen geht es weiter.": "You've already created 10 posts today. You can post again tomorrow.",
+  "Du hast heute schon 20 Posts angelegt, gelöschte zählen mit. Morgen geht es weiter.": "You've already created 20 posts today, deleted ones included. You can post again tomorrow.",
   "Du hast heute {what}.": "You have {what} today.",
   "Du hast in dieser Stunde schon oft geraten. In {minutes} Minuten geht es weiter.": "You’ve guessed a lot this hour. You can carry on in {minutes} minutes.",
   "Du hast keine neuen Abonnent:innen.": "You haven't got any new subscribers.",
@@ -1906,6 +1907,5 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "\"{title}\" disappears from the showcase and from everyone who has saved it.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "\"{want}\" disappears from the list and is marked as cancelled.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "\"{want}\" disappears from the list. It remains marked as completed in the calendar.",
-  "• Liste": "• List",
-  "Du hast heute schon 20 Posts angelegt, gelöschte zählen mit. Morgen geht es weiter.": "You've already created 20 posts today, deleted ones included. You can post again tomorrow."
+  "• Liste": "• List"
 }
