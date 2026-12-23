@@ -12,7 +12,7 @@ import { pageHeadDeskTop } from './Screen';
 import { StageColumn } from './Stage';
 import { Text } from './T';
 import { useKater } from './useKater';
-import { KATER_OFFLINE, KaterComposer, KaterLines } from './routine/katerChat';
+import { KaterComposer, KaterLines } from './routine/katerChat';
 import { faceErrorLine, useFaceLook, type FaceResult } from './routine/katerLook';
 import { faceMessage } from '../data/faceExpression';
 import { useFaceLookAvailable } from '../data/faceLook';
@@ -57,7 +57,8 @@ export function KaterTalk({ embedded = false, von }: { embedded?: boolean; von?:
   const talkOn = useFeature('kater_ki');
   const chat = talkChat;
   const talking = talkOn && !chat.unavailable;
-  // Ohne Guthaben offline (Maria Arkadieff, 2026-12-23): blass, „Offline“ unter dem Namen, seine Blase sagt es
+  // Ohne Guthaben offline (Maria Arkadieff, 2026-12-23): blass, „Offline“ unter dem Namen. Er sagt nichts, keine Blase
+  // („Nichts sagen, einfach nicht da sein“), die eigene Nachricht bleibt als „Ungelesen“ stehen
   const offline = useKaterOffline() && talking;
   // „Gesicht zeigen“ (Maria Arkadieff, 2026-12-22): Die Kamera erkennt den Ausdruck auf dem Gerät, nur der geht als
   // Nachricht an das Gesprächsmodell, und der Kater rät, wie die Person wirkt. Kamerafehler sagt er selbst, ohne Modell.
@@ -95,7 +96,7 @@ export function KaterTalk({ embedded = false, von }: { embedded?: boolean; von?:
   const saying = useMemo(
     () =>
       offline
-        ? { text: KATER_OFFLINE, aktion: 'brille' as const }
+        ? null
         : faceError
         ? { text: faceError, aktion: 'brille' as const }
         : fromChat && (chat.waiting || face.looking)
@@ -130,6 +131,7 @@ export function KaterTalk({ embedded = false, von }: { embedded?: boolean; von?:
         <KaterStage
           width={stageWidth}
           saying={saying}
+          withoutBubble={offline}
           take={kater.take + chat.take + (faceError ? 1 : 0)}
           onPress={kater.noch}
         />
