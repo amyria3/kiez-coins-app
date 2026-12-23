@@ -1,7 +1,8 @@
 import { createContext, useContext, useEffect, useState, type ComponentType } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { useLocalSearchParams, useNavigation } from 'expo-router';
+import { useIsFocused, useLocalSearchParams, useNavigation, usePathname } from 'expo-router';
 
+import { renamePath } from '../../lib/backLabel';
 import { isShowcaseId, knownShowcaseRef, showcaseRef } from '../../data/showcase';
 import { themed, color, groundStyle } from '../../theme/tokens';
 import { useLook } from '../../theme/look';
@@ -23,6 +24,8 @@ export function withShowcaseRoute(Page: ComponentType) {
     useLook();
     const { id: param = '' } = useLocalSearchParams<{ id: string }>();
     const navigation = useNavigation();
+    const pathname = usePathname();
+    const focused = useIsFocused();
     const [ref, setRef] = useState<{ id: string; slug: string } | null | undefined>(() => knownShowcaseRef(param));
     useEffect(() => {
       let on = true;
@@ -35,8 +38,11 @@ export function withShowcaseRoute(Page: ComponentType) {
       };
     }, [param]);
     useEffect(() => {
-      if (ref && ref.slug && ref.slug !== param) navigation.setParams({ id: ref.slug } as never);
-    }, [ref, param, navigation]);
+      if (!ref || !ref.slug || ref.slug === param) return;
+      // Kein neuer Schritt, also auch keine vorige Seite für „‹ Zurück zu …“ (lib/backLabel.ts)
+      if (focused) renamePath(pathname);
+      navigation.setParams({ id: ref.slug } as never);
+    }, [ref, param, navigation, focused, pathname]);
     // Ein Kurzname wird erst aufgelöst; eine Id kann die Seite gleich laden
     if (ref === undefined && !isShowcaseId(param)) return <View style={styles.screen} />;
     const id = ref?.id ?? param;

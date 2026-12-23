@@ -285,8 +285,8 @@ function QuickAccessSwitch({ groupId }: { groupId: string }) {
       label={t('Schnellzugriff in der Leiste unten')}
       description={
         other
-          ? t('Ein Knopf zwischen Chats und Menü. Er führt mit einem Fingertipp in diese Gruppe. Er ersetzt „{name}“.', { name: other })
-          : t('Ein Knopf zwischen Chats und Menü. Er führt mit einem Fingertipp in diese Gruppe.')
+          ? t('Am Handy ein Knopf zwischen Chats und Menü. Er führt mit einem Fingertipp in diese Gruppe. Er ersetzt „{name}“.', { name: other })
+          : t('Am Handy ein Knopf zwischen Chats und Menü. Er führt mit einem Fingertipp in diese Gruppe.')
       }
       value={on}
       onValueChange={(v) => setQuickAccess(currentUserId, v ? { kind: 'group', id: groupId } : null)}
