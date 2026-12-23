@@ -421,10 +421,17 @@ export async function persist(action: Action, before: State): Promise<string | n
     case 'delete':
       await remote.deleteChallenge(action.id);
       remote.deleteCrossposts(action.id, action.crosspost).catch(() => undefined);
+      // Fotos unter neuen Namen in den privaten Speicher: Die alten Adressen gehen ins Leere (Maria Arkadieff, 23.12.2026)
+      remote.syncChallengePhotos(action.id, userId, true).catch((e) => console.warn('Fotos nicht verschoben', e));
       return action.id;
     case 'restore':
       await remote.restoreChallenge(action.id, action.deadline);
-      remote.restoreCrossposts(action.id, action.crosspost).catch(() => undefined);
+      // Erst die Fotos zurück in den passenden Speicher, dann neu weiterposten (Instagram holt das Foto über die Adresse)
+      void remote
+        .syncChallengePhotos(action.id, userId)
+        .catch((e) => console.warn('Fotos nicht verschoben', e))
+        .then(() => remote.restoreCrossposts(action.id, action.crosspost))
+        .catch(() => undefined);
       return action.id;
     case 'accept':
       await remote.challengeActions.accept(action.id);
