@@ -50,7 +50,18 @@ function sector(cx: number, cy: number, r0: number, r1: number, a0: number, a1: 
  * HSL-Farbrad (Daria, 2026-11-10): Farbton rundherum, Sättigung von innen (grau) nach außen (kräftig).
  * Darunter ein Regler für die Helligkeit. Ziehen oder Tippen wählt die Farbe.
  */
-export function ColorWheel({ value, onChange, size = 240 }: { value: string; onChange: (hex: string) => void; size?: number }) {
+/** `onDone`: Rad oder Regler losgelassen, z. B. zum Speichern (ein Schreibvorgang statt einer je Bewegung) */
+export function ColorWheel({
+  value,
+  onChange,
+  onDone,
+  size = 240,
+}: {
+  value: string;
+  onChange: (hex: string) => void;
+  onDone?: () => void;
+  size?: number;
+}) {
   const [hsl, setHsl] = useState<Hsl>(() => (/^#[0-9A-Fa-f]{6}$/.test(value) ? hexToHsl(value) : { h: 230, s: 60, l: 90 }));
   // Von außen gesetzte Farbe übernehmen (Palette, Hex-Feld), ohne eigene Bewegungen zu stören
   const last = useRef(value);
@@ -114,6 +125,7 @@ export function ColorWheel({ value, onChange, size = 240 }: { value: string; onC
         onResponderTerminationRequest={() => false}
         onResponderGrant={pick}
         onResponderMove={pick}
+        onResponderRelease={onDone}
         accessibilityRole="adjustable"
         accessibilityLabel={t('Farbrad')}
       >
@@ -140,6 +152,7 @@ export function ColorWheel({ value, onChange, size = 240 }: { value: string; onC
         onResponderTerminationRequest={() => false}
         onResponderGrant={pickL}
         onResponderMove={pickL}
+        onResponderRelease={onDone}
         accessibilityRole="adjustable"
         accessibilityLabel={t('Helligkeit')}
       >

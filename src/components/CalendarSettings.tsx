@@ -6,6 +6,7 @@ import * as Clipboard from 'expo-clipboard';
 import { Button } from './Button';
 import { Notice, QuestionHint } from './Content';
 import { Chip, StatusRow, SwitchRow, TextField } from './Form';
+import { useSaveMarks } from './SaveMark';
 import { SetupSteps } from './SetupSteps';
 import { Text } from './T';
 import {
@@ -296,17 +297,26 @@ export function CalendarSettings() {
     loadLinkedCalendars().then(setLinked);
   };
 
-  /** Name und Adresse speichern; dieselbe Adresse wie ein anderer verbundener Kalender geht nicht */
-  const saveLinked = async (c: LinkedCalendar) => {
-    if ((linked ?? []).some((x) => x.id !== c.id && calendarUrl(x.url) === calendarUrl(editUrl))) return setEditFailed('dup');
-    setBusy(true);
+  /**
+   * Live speichern (UX_UI_Regeln › „So speichern Formulare“, Maria Arkadieff, 2026-12-21): Name und Adresse speichern
+   * beim Verlassen des Felds, ohne Knopf. Gespeichert wird jeweils der gültige Stand beider Felder; eine ungültige
+   * Adresse bleibt beim alten Wert und zeigt ihren Fehler am Feld. Dieselbe Adresse wie ein anderer Kalender geht nicht.
+   */
+  const saveMarks = useSaveMarks();
+  const saveLinked = (c: LinkedCalendar, field: 'name' | 'url') => {
+    const nextName = (rename.trim() || c.name).slice(0, 40);
+    const urlOk = /^(https|webcal):\/\/\S+$/i.test(editUrl.trim());
+    const nextUrl = urlOk ? calendarUrl(editUrl) : c.url;
+    if (nextName === c.name && nextUrl === c.url) return;
+    if (field === 'url' && !urlOk) return;
+    if ((linked ?? []).some((x) => x.id !== c.id && calendarUrl(x.url) === nextUrl)) return setEditFailed('dup');
     setEditFailed(null);
-    const ok = await updateLinkedCalendar(c.id, rename.trim() || c.name, editUrl);
-    setBusy(false);
-    if (!ok) return setEditFailed('fail');
-    setRename((rename.trim() || c.name).slice(0, 40));
-    setEditUrl(calendarUrl(editUrl));
-    loadLinkedCalendars().then(setLinked);
+    const work = updateLinkedCalendar(c.id, nextName, nextUrl).then((ok) => {
+      if (!ok) setEditFailed('fail');
+      else loadLinkedCalendars().then(setLinked);
+      return ok;
+    });
+    saveMarks.track(`${c.id}-${field}`, work);
   };
 
   const toggleDevice = (id: string, on: boolean) => {
@@ -359,7 +369,6 @@ export function CalendarSettings() {
   const linkedRow = (c: LinkedCalendar) => {
     const open = openKey === c.id;
     const editUrlOk = /^(https|webcal):\/\/\S+$/i.test(editUrl.trim());
-    const changed = (!!rename.trim() && rename.trim() !== c.name) || (editUrlOk && calendarUrl(editUrl) !== c.url);
     return (
       <View key={c.id}>
         <SwitchRow
@@ -383,19 +392,28 @@ export function CalendarSettings() {
                 onValueChange={(v) => notifyLinked(c, v)}
               />
             ) : null}
-            <TextField label="Name" placeholder={c.name} value={rename} onChangeText={setRename} maxLength={40} />
+            <TextField
+              label="Name"
+              placeholder={c.name}
+              value={rename}
+              onChangeText={setRename}
+              onBlur={() => saveLinked(c, 'name')}
+              saveState={saveMarks.mark(`${c.id}-name`)}
+              maxLength={40}
+            />
             {/* Link aktualisieren (Daria, 2026-11-14), z. B. nach einer neuen geheimen Adresse bei Google */}
             <TextField
               label="iCal-Adresse"
               placeholder={c.url}
               value={editUrl}
               onChangeText={(v) => (setEditUrl(v), setEditFailed(null))}
+              onBlur={() => saveLinked(c, 'url')}
+              saveState={saveMarks.mark(`${c.id}-url`)}
               autoCapitalize="none"
               autoCorrect={false}
               keyboardType="url"
               error={!editUrl.trim() || editUrlOk ? undefined : 'Die Adresse beginnt mit https:// oder webcal://'}
             />
-            {changed ? <Button label="Speichern" variant="secondary" busy={busy} disabled={busy} onPress={() => saveLinked(c)} /> : null}
             {editFailed ? (
               <Notice variant="warning" message={editFailed === 'dup' ? 'Dieser Kalender ist schon verbunden.' : 'Das hat nicht geklappt. Prüfe bitte die Adresse.'} />
             ) : null}

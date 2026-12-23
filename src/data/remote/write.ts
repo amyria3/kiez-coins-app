@@ -101,6 +101,9 @@ const MAX_EDGE = 2048;
  * Lädt ein Foto vom Gerät in den eigenen Ordner hoch und gibt den Pfad zurück.
  * Jedes Foto wird vorher zu JPEG umgewandelt und auf höchstens 2048 px verkleinert. So klappen auch
  * Formate, die der Speicher nicht annimmt (z. B. Apple ProRAW als image/x-adobe-dng), und Uploads bleiben klein.
+ * Das Umwandeln entfernt auch alle eingebetteten Angaben (EXIF: Ort, Gerät, Aufnahmezeit), weil expo-image-manipulator
+ * nur die Pixel neu schreibt (iOS `jpegData`, Android `Bitmap.compress`, Web Canvas). Deshalb nie ein Foto ohne `toJpeg`
+ * hochladen, auch kein kleines JPEG (Maria Arkadieff, 2026-12-09: kein Foto soll seine Herkunft verraten).
  * `isPrivate`: Foto für einen privaten Post oder eine Gruppe, es kommt in den privaten Speicher (photos.ts).
  */
 export async function uploadPhoto(userId: string, photo: ImageSource, isPrivate = false): Promise<string> {
