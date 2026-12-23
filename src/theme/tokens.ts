@@ -218,6 +218,8 @@ const kiezColor = {
     placeholder: 'rgba(224, 201, 208, 0.45)',
     /** Schrift auf der Akzentfläche (Primary-Button, eigene Chatblase) */
     onAccent: palette.black,
+    /** Zahl auf `accent.unread` (Ungelesenes am Chat-Icon, UnreadBadge): Orange ist hell, darauf Schwarz */
+    onUnread: palette.black,
     /** Schrift auf Fotos, in beiden Looks hell. Im Kiez-Look helles Puder wie die Hauptschrift, kein Grau (Daria, 2026-11-11) */
     onPhoto: kiezPalette.white,
     /** @-Namen in Beiträgen und Kommentaren: im Kiez-Look Grün (Daria, 2026-11-09), im Light-Modus Tannengrün */
@@ -330,6 +332,8 @@ const kiezColor = {
      */
     showcase: swatch.gelbgruen,
     signal: palette.orange,
+    /** Zeichen für Ungelesenes am Chat-Icon (UnreadBadge), in diesem Look die Signalfarbe */
+    unread: palette.orange,
     /**
      * Fehler und Pflichtfeld-Hinweise: im Kiez-Look Orange wie die Signalfarbe (Daria, 2026-11-12). Das alte Korallrot
      * #FF7E8B lag zu nah am Herz-Rosa #FFB2E5. Fashionable bleibt Rot.
@@ -590,6 +594,8 @@ const lightOverrides = {
     secondary: light.inkSoft,
     placeholder: withAlpha(light.inkSoft, 0.6),
     onAccent: light.ink,
+    /** Zahl auf Rost (UnreadBadge) */
+    onUnread: light.paper,
     mention: light.tanne,
     onPhotoAccent: light.rosa,
   },
@@ -617,6 +623,8 @@ const lightOverrides = {
     functional: light.gruen,
     showcase: light.gelbgruen,
     signal: light.rost,
+    /** Zeichen für Ungelesenes am Chat-Icon (UnreadBadge), in diesem Look die Signalfarbe */
+    unread: light.rost,
     error: light.rost,
   },
   routine: {
@@ -715,6 +723,8 @@ const monoOverrides = {
     secondary: mono.inkSoft,
     placeholder: withAlpha(mono.inkSoft, 0.6),
     onAccent: mono.white,
+    /** Zahl auf Fehlerrot (UnreadBadge) */
+    onUnread: mono.white,
     mention: mono.ink,
     onPhotoAccent: mono.white,
     // #InDiesemMoment auf dem Foto weiß mit weichem Schatten (Daria, 2026-11-25: „change to white“)
@@ -754,6 +764,8 @@ const monoOverrides = {
     functional: mono.ink,
     showcase: mono.ink,
     signal: mono.fehler,
+    /** Zeichen für Ungelesenes am Chat-Icon (UnreadBadge), in diesem Look die Signalfarbe */
+    unread: mono.fehler,
     error: mono.fehler,
   },
   // Kartenfarben wie im Kiez-Look, nur heller (Daria, 2026-11-28). Schwarz darauf über 14 : 1.
@@ -890,6 +902,7 @@ const klartextOverrides = {
      * Style?“).
      */
     onAccent: klartext.white,
+    onUnread: klartext.white,
   },
   icon: { large: klartext.ink, trail: klartext.ink, startGears: { 3: klartext.ink, 4: klartext.ink, 5: klartext.ink } as Record<number, string> },
   nav: {
@@ -928,6 +941,9 @@ const klartextOverrides = {
     focus: klartext.ink,
     functional: klartext.ink,
     showcase: klartext.ink,
+    /** Zeichen für Ungelesenes (Maria Arkadieff, 2026-12-23: „Zahl im Kreis“, aber „ne andere Farbe“ als Fehlerrot) */
+    /** Zahl für Ungelesenes in Tinte mit weißer Ziffer (Maria Arkadieff, 2026-12-23, statt Fehler-Rot) */
+    unread: klartext.ink,
   },
   routine: {
     ink: klartext.ink,
@@ -1034,6 +1050,8 @@ const nachtOverrides = {
     secondary: nacht.inkSoft,
     placeholder: withAlpha(nacht.inkSoft, 0.8),
     onAccent: nacht.ground,
+    /** Zahl auf hellem Nacht-Orange (UnreadBadge) */
+    onUnread: nacht.ground,
     mention: nacht.ink,
   },
   icon: { large: nacht.ink, trail: nacht.ink, startGears: { 3: nacht.ink, 4: nacht.ink, 5: nacht.ink } as Record<number, string> },
@@ -1069,6 +1087,8 @@ const nachtOverrides = {
     functional: nacht.ink,
     showcase: nacht.ink,
     signal: nacht.fehler,
+    /** Zeichen für Ungelesenes am Chat-Icon (UnreadBadge), in diesem Look die Signalfarbe */
+    unread: nacht.fehler,
     error: nacht.fehler,
   },
   routine: {

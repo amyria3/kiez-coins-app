@@ -10,9 +10,10 @@ import { themed, color, markerShape, navBar, radius, size, space, stroke, text, 
 import { Icon, type IconName } from './icons/Icon';
 import { FancyFill } from './FancyFill';
 import { Text } from './T';
+import { UnreadBadge } from './UnreadBadge';
 import { useKeyboardHeight } from './Keyboard';
 import { t } from '../data/texts';
-import { refreshUnread, useFriendRequests, useUnreadMessages } from '../data/chat';
+import { useFriendRequests, useUnreadLive, useUnreadMessages } from '../data/chat';
 import { useStore } from '../data/store';
 import { useQuickAccess, type QuickAccess } from '../data/features';
 
@@ -93,9 +94,7 @@ function MobileTabBar({ active, onFeedPress, onMenuPress, onCreatePress, routine
   const cameraFill = useFrontSpace() === 'me' ? color.accent.private : color.nav.create;
   const unread = useUnreadMessages();
   const requests = useFriendRequests();
-  useEffect(() => {
-    if (currentUserId) refreshUnread(currentUserId, mode === 'live').catch(() => {});
-  }, [currentUserId, mode]);
+  useUnreadLive(currentUserId, mode === 'live');
 
   const plusOn = routineOn && routineActive && !hidePlus;
   // Schnellzugriff (Daria, 01.12.2026): sechster Platz, dafür rücken die Knöpfe zusammen wie neben Plus und Kamera
@@ -214,6 +213,8 @@ function MobileTabBar({ active, onFeedPress, onMenuPress, onCreatePress, routine
     accessibilityLabel: string;
     onPress: () => void;
     badge?: boolean;
+    /** Zahl ungelesener Nachrichten im Zeichen; 0 mit `badge`: nur der Punkt (z. B. Freundschaftsanfrage) */
+    badgeCount?: number;
   }) => {
     const symbol = <Icon name={icon} size={navSize(base, selected)} color={selected ? role : color.nav.icon} />;
     // Punkt für Ungelesenes oben rechts am Icon
@@ -221,7 +222,7 @@ function MobileTabBar({ active, onFeedPress, onMenuPress, onCreatePress, routine
       a11y.badge !== undefined ? (
         <View>
           {symbol}
-          {a11y.badge ? <View style={styles.dot} /> : null}
+          {a11y.badge ? <UnreadBadge count={a11y.badgeCount ?? 0} ring={color.nav.bar} style={styles.badgeAt} /> : null}
         </View>
       ) : (
         symbol
@@ -342,6 +343,7 @@ function MobileTabBar({ active, onFeedPress, onMenuPress, onCreatePress, routine
     selected: chatOn,
     name: t('Chats & Freund:innen'),
     badge: !!(unread || requests),
+    badgeCount: unread,
     accessibilityRole: 'tab',
     accessibilityLabel: unread ? t('Chats, {n} ungelesen', { n: unread }) : requests ? t('Chats, neue Freundschaftsanfrage') : t('Chats & Freund:innen'),
     // Vom Konto aus liegt der Chat links, sonst rechts (Daria, 2026-11-17)
@@ -697,17 +699,8 @@ const styles = themed(() => StyleSheet.create({
   // Dein Bild in der Leiste: aktiv mit dunklem Ring
   me: { borderRadius: 999, padding: 1.5, borderWidth: 1.5, borderColor: 'transparent' },
   meActive: { borderColor: color.text.primary },
-  dot: {
-    position: 'absolute',
-    top: -2,
-    right: -4,
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: color.accent.signal,
-    borderWidth: stroke.thin,
-    borderColor: color.nav.bar,
-  },
+  // Zeichen für Ungelesenes oben rechts am Icon, es wächst nach rechts (UnreadBadge)
+  badgeAt: { top: -6, left: '55%' },
 }));
 
 /**

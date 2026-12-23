@@ -469,3 +469,32 @@ export function parseSagen(input: unknown): { text: string; aktion?: KaterAktion
   const aktion = AKTIONEN.find((a) => a === i.aktion);
   return aktion ? { text, aktion } : { text };
 }
+
+/**
+ * Guthaben des Kontos bei Anthropic aufgebraucht (Maria Arkadieff, 2026-12-23: „Danach ist er offline und nimmt keine
+ * Nachrichten an, sie werden als ungelesen angezeigt“). Das ist etwas anderes als die Tagesgrenze je Person: Es gilt
+ * für alle zugleich. Anthropic meldet es so (platform.claude.com/docs/en/api/rate-limits, Stand 2026-12-23):
+ * - selbst gesetzte Ausgabengrenze des Kontos oder Workspace: 400 `invalid_request_error`, Text beginnt mit
+ *   „You have reached your specified (workspace) API usage limits“; einen Code dafür gibt es nicht
+ * - Obergrenze der Stufe im Monat: 429 `rate_limit_error` mit `error.details.error_code` `enforced_spend_limit_reached`
+ * - Zahlung oder Abrechnung: 402 `billing_error`; vorausbezahltes Guthaben leer: 400 mit „credit balance is too low“
+ * Ein Abfragen des Restguthabens vorab gibt es für ein Konto in der Console nicht (Admin-Schlüssel, Vorschau).
+ */
+export type ApiFehler = { status?: number; type?: string; code?: string; message?: string };
+export function guthabenLeer(f: ApiFehler): boolean {
+  if (f.status === 402 || f.type === 'billing_error') return true;
+  if (f.status === 429) return f.code === 'enforced_spend_limit_reached';
+  if (f.status === 400) return /reached your specified (workspace )?API usage limits|credit balance is too low/i.test(f.message ?? '');
+  return false;
+}
+
+/** So lange gilt der Kater nach einem Fehlschlag als offline, ohne dass die Function es neu versucht. Ein abgewiesener
+ *  Versuch kostet nichts; danach geht die nächste Nachricht wieder an Anthropic und prüft, ob er zurück ist. */
+export const OFFLINE_PRUEFEN_MS = 10 * 60 * 1000;
+
+/** Fehler des SDK (Anthropic.APIError) in die Form für `guthabenLeer` bringen */
+export function apiFehler(e: unknown): ApiFehler {
+  const x = e as { status?: number; error?: { error?: { type?: string; message?: string; details?: { error_code?: string } } }; message?: string };
+  const inner = x?.error?.error;
+  return { status: x?.status, type: inner?.type, code: inner?.details?.error_code, message: inner?.message ?? x?.message };
+}

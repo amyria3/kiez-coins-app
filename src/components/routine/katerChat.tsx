@@ -1,17 +1,25 @@
 import { useState } from 'react';
 import { StyleSheet, TextInput, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { lineLabel, sendToKater, setKaterFocused, useKaterChat, type KaterLine, type KaterModus } from '../../data/katerKi';
+import { Text } from '../T';
+
+import { lineLabel, sendToKater, setKaterFocused, useKaterChat, useKaterOffline, type KaterLine, type KaterModus } from '../../data/katerKi';
 import { t } from '../../data/texts';
 import { useFeature } from '../../data/unlock';
 import { useFocusColor } from '../../theme/signal';
-import { themed, color, size } from '../../theme/tokens';
+import { themed, color, size, space, text } from '../../theme/tokens';
 import { ComposerFrame, ComposerSend, composerInput, useGrowingInput } from '../Composer';
 import { CHAT_GAP_CHANGE, CHAT_GAP_SAME, ChatReply, KaterCard, QuestionHint } from '../Content';
 import { IconButton } from '../IconButton';
 import { DOUBLE_ENTER, doubleEnterText } from '../../lib/doubleEnter';
 
 const noop = () => {};
+
+/**
+ * Was der Kater offline sagt (Vorschlag, Marias Wortlaut steht aus): im Gespräch in seiner Blase, in „Meine Struktur“
+ * als Zeile über der Eingabe. Er nimmt die Nachricht trotzdem an, sie bleibt ungelesen, bis er zurück ist.
+ */
+export const KATER_OFFLINE = 'Bin gerade offline. Schreib mir trotzdem, ich lese alles, sobald ich zurück bin.';
 
 /**
  * Dem Kater schreiben (Maria Arkadieff, 2026-12-22): unter dem Kater in „Meine Struktur“, nach seinen Fragen zum Tag.
@@ -22,10 +30,12 @@ const noop = () => {};
 export function KaterChat() {
   const on = useFeature('kater_ki');
   const { lines, waiting, unavailable } = useKaterChat();
+  const offline = useKaterOffline();
   if (!on || unavailable) return null;
   return (
     <View>
       <KaterLines lines={lines} />
+      {offline ? <Text style={styles.offline}>{t(KATER_OFFLINE)}</Text> : null}
       {waiting ? (
         <View style={styles.change}>
           <KaterCard>…</KaterCard>
@@ -46,8 +56,11 @@ export function KaterLines({ lines }: { lines: KaterLine[] }) {
             <KaterCard>{line.text}</KaterCard>
           </View>
         ) : (
-          <View key={i} style={styles.change}>
+          <View key={i} style={lines[i - 1]?.von === 'ich' ? styles.same : styles.change}>
             <ChatReply label={lineLabel(line.text)} sent onPress={noop} />
+            {/* Offline ohne Guthaben (Maria Arkadieff, 2026-12-23): „sie werden als ungelesen angezeigt“, unter der
+                letzten ungelesenen wie „Zugestellt“ in Messengern */}
+            {line.ungelesen && !lines[i + 1]?.ungelesen ? <Text style={styles.unread}>{t('Ungelesen')}</Text> : null}
           </View>
         ),
       )}
@@ -156,5 +169,9 @@ const styles = themed(() => StyleSheet.create({
   change: { marginTop: CHAT_GAP_CHANGE },
   composer: { marginTop: CHAT_GAP_CHANGE },
   hint: { marginTop: CHAT_GAP_SAME },
+  same: { marginTop: CHAT_GAP_SAME },
+  // „Ungelesen“ rechts unter der eigenen Blase, klein wie die Zeit in der Chatliste
+  unread: { ...text.caption, color: color.text.secondary, textAlign: 'right', marginTop: space[4] },
+  offline: { ...text.caption, color: color.text.secondary, marginTop: CHAT_GAP_CHANGE },
   pressed: { opacity: 0.7 },
 }));

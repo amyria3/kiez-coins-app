@@ -9,6 +9,10 @@
 //   Dazu sein Gedächtnis: die öffentlichen Posts des Kater-Kontos (KATER_KONTO), bei jeder Nachricht frisch gelesen.
 //   → 401 nicht angemeldet · 400 ohne eigene Nachricht · 403 Funktion für die Person aus
 //   → 429 { grund: 'grenze' } Tagesgrenze erreicht · 503 { grund: 'notaus' | 'nicht_eingerichtet' } · 502 Störung
+//   → 503 { grund: 'guthaben' } Guthaben des Kontos bei Anthropic aufgebraucht: Der Kater ist für alle offline
+//     (public.kater_status, Migration 20261223000900). Die App behält die Nachricht als ungelesen und schickt sie
+//     später noch einmal. Höchstens alle zehn Minuten geht eine Nachricht trotzdem an Anthropic und prüft, ob er
+//     zurück ist; klappt sie, ist er wieder online.
 //
 // Die Werkzeuge kommen aus der KI-Schnittstelle (`ki`, MCP): Der Kater ruft sie mit dem Token der Person auf, die
 // Regeln der Datenbank (RLS) gelten wie in der App. Welche er darf, steht in regeln.ts.
@@ -24,6 +28,7 @@ import Anthropic from 'npm:@anthropic-ai/sdk@1.24.0';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 import {
+  apiFehler,
   berlinDayStart,
   changesRoutine,
   DAY_LIMIT,
@@ -32,12 +37,14 @@ import {
   GEDAECHTNIS_SPALTEN,
   GEDAECHTNIS_STATUS,
   gespraechSystem,
+  guthabenLeer,
   KATER_KONTO,
   type KaterPost,
   katerTools,
   MODEL,
   musterAus,
   nowLine,
+  OFFLINE_PRUEFEN_MS,
   parseHistory,
   parseModus,
   ohneSmiley,
@@ -108,9 +115,31 @@ Deno.serve(async (req) => {
   }
   if (!anthropic) return reply({ grund: 'nicht_eingerichtet' }, 503);
 
-  // Tagesgrenze: nur Zeitpunkte, kein Text. Ältere als zwei Tage räumt jeder Aufruf der Person mit weg.
   const admin = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });
   const now = new Date();
+
+  // Guthaben aufgebraucht: offline für alle. Vor der Tagesgrenze, damit abgewiesene Nachrichten nicht mitzählen.
+  // Ohne Tabelle (Migration noch nicht eingespielt) oder bei einer Störung: weiter wie bisher.
+  const { data: status } = await admin.from('kater_status').select('offline_seit, geprueft_am').eq('id', true).maybeSingle();
+  const offline = !!status?.offline_seit;
+  if (offline && now.getTime() - new Date(status.geprueft_am ?? status.offline_seit).getTime() < OFFLINE_PRUEFEN_MS) {
+    return reply({ grund: 'guthaben' }, 503);
+  }
+  /** Fehler von Anthropic: Guthaben leer → offline merken und melden, sonst null */
+  const leer = async (e: unknown): Promise<Response | null> => {
+    if (!guthabenLeer(apiFehler(e))) return null;
+    console.error('kater guthaben', (e as Error).message);
+    await admin
+      .from('kater_status')
+      .upsert({ id: true, offline_seit: status?.offline_seit ?? now.toISOString(), geprueft_am: now.toISOString() });
+    return reply({ grund: 'guthaben' }, 503);
+  };
+  /** Antwort kam durch: Ist er als offline vermerkt, ist er jetzt wieder da */
+  const zurueck = async () => {
+    if (offline) await admin.from('kater_status').upsert({ id: true, offline_seit: null, geprueft_am: now.toISOString() });
+  };
+
+  // Tagesgrenze: nur Zeitpunkte, kein Text. Ältere als zwei Tage räumt jeder Aufruf der Person mit weg.
   const dayStart = berlinDayStart(now);
   await admin
     .from('kater_nachrichten')
@@ -157,6 +186,7 @@ Deno.serve(async (req) => {
         tool_choice: { type: 'tool', name: SAGEN_TOOL.name },
         messages: history.map((t) => ({ role: t.role, content: t.content })),
       });
+      await zurueck();
       if (response.stop_reason === 'refusal') {
         return reply({ antwort: 'Darüber rede ich nicht. Erzähl mir lieber, was im Kiez so los ist.', aktion: 'brille' });
       }
@@ -166,6 +196,8 @@ Deno.serve(async (req) => {
       const antwort = smileyErlaubt(history) ? said.text : ohneSmiley(said.text);
       return reply({ antwort, aktion: said.aktion });
     } catch (e) {
+      const ohneGuthaben = await leer(e);
+      if (ohneGuthaben) return ohneGuthaben;
       console.error('kater gespraech', (e as Error).message);
       return reply({ error: 'stoerung' }, 502);
     }
@@ -193,6 +225,7 @@ Deno.serve(async (req) => {
         ...(last ? { tool_choice: { type: 'none' as const } } : {}),
         messages,
       });
+      if (round === 0) await zurueck();
       if (response.stop_reason === 'refusal') {
         return reply({ antwort: 'Dabei kann ich Dir nicht helfen. Frag mich gern etwas zu Deinen Aufgaben und Terminen.', geaendert: changed });
       }
@@ -220,6 +253,8 @@ Deno.serve(async (req) => {
     }
     return reply({ antwort: 'Erledigt.', geaendert: changed });
   } catch (e) {
+    const ohneGuthaben = await leer(e);
+    if (ohneGuthaben) return ohneGuthaben;
     console.error('kater', (e as Error).message);
     return reply({ error: 'stoerung' }, 502);
   }
