@@ -16,11 +16,26 @@ export function r2Config(): R2Config | null {
   return { accessKeyId, secretAccessKey, base: `${endpoint}/${bucket}` };
 }
 
-/** Vorab signierte Adresse (S3, Signatur in der Adresse) für eine Datei im Eimer */
-export async function signedUrl(client: AwsClient, config: R2Config, key: string, method: 'GET' | 'PUT', seconds: number) {
+/**
+ * Vorab signierte Adresse (S3, Signatur in der Adresse) für eine Datei im Eimer. Mit `bytes` (nur PUT) steht die Größe
+ * in der Signatur (SignedHeaders content-length): R2 nimmt dann nur eine Datei genau dieser Größe an. aws4fetch lässt
+ * content-length sonst aus, darum `allHeaders`.
+ */
+export async function signedUrl(
+  client: AwsClient,
+  config: R2Config,
+  key: string,
+  method: 'GET' | 'PUT',
+  seconds: number,
+  bytes?: number,
+) {
   const path = key.split('/').map(encodeURIComponent).join('/');
-  const request = await client.sign(new Request(`${config.base}/${path}?X-Amz-Expires=${seconds}`, { method }), {
-    aws: { signQuery: true },
+  const url = `${config.base}/${path}?X-Amz-Expires=${seconds}`;
+  if (bytes === undefined) return (await client.sign(url, { method, aws: { signQuery: true } })).url;
+  const request = await client.sign(url, {
+    method,
+    headers: { 'content-length': String(bytes) },
+    aws: { signQuery: true, allHeaders: true },
   });
   return request.url;
 }

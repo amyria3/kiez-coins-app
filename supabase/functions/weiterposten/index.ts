@@ -879,6 +879,9 @@ async function loadPost(admin: SupabaseClient, challengeId: string, look: Look):
   return { id: c.id, title: (c.title ?? '').trim(), body, image: photos[0]?.image, imageUrl: photos[0]?.url, photos, video: videos[0], videos };
 }
 
+/** Höchstgröße eines Videos, wie in der App und in der Edge Function `videos` */
+const VIDEO_MAX_BYTES = 50 * 1024 * 1024;
+
 /** Signierte Adresse gilt 6 Stunden: genug, bis Instagram und Facebook das Video geholt haben */
 const VIDEO_URL_SECONDS = 6 * 60 * 60;
 
@@ -898,6 +901,11 @@ async function loadVideos(videos: unknown): Promise<Video[]> {
       const load = async () => {
         const res = await fetch(url);
         if (!res.ok) throw new Error(`r2 ${res.status}`);
+        // Nicht mehr in den Speicher laden als die App hochladen lässt (src/data/video.ts, MAX_VIDEO_BYTES)
+        if (Number(res.headers.get('Content-Length') ?? 0) > VIDEO_MAX_BYTES) {
+          await res.body?.cancel();
+          throw new Error('video zu groß');
+        }
         return new Uint8Array(await res.arrayBuffer());
       };
       return {
