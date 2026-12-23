@@ -3,6 +3,8 @@ import { useLocalSearchParams } from 'expo-router';
 import { ChatThreadView } from '../../components/ChatThreadView';
 import { useDesktop } from '../../theme/layout';
 import { useLook } from '../../theme/look';
+import { KATER_CHAT_ID } from '../../data/katerKi';
+import { KaterTalk } from '../../components/KaterTalk';
 import Chats from './index';
 
 /**
@@ -14,5 +16,7 @@ export default function ChatThread() {
   const params = useLocalSearchParams<{ id: string; name?: string }>();
   const { twoPane } = useDesktop();
   if (twoPane) return <Chats chosenId={params.id} />;
+  // Der Kater in den Chats (Maria Arkadieff, 2026-12-23): am Handy dasselbe Gespräch wie auf der Seite `cat`
+  if (params.id === KATER_CHAT_ID) return <KaterTalk />;
   return <ChatThreadView id={params.id} name={params.name} />;
 }

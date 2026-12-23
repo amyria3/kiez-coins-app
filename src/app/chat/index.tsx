@@ -10,11 +10,15 @@ import { Button } from '../../components/Button';
 import { Explanation, Notice } from '../../components/Content';
 import { TAB_BAR_SPACE, TabBar } from '../../components/TabBar';
 import { ChatThreadView } from '../../components/ChatThreadView';
+import { KaterRing } from '../../components/icons/KaterRing';
+import { KaterTalk } from '../../components/KaterTalk';
 import { ROW_TWO, useDesktopContentWidth } from '../../components/DesktopNav';
 import { pageHeadDeskTop } from '../../components/Screen';
 import { useDesktop, usePageGutter, DESKTOP_COLUMN_AIR, FEED_INSET } from '../../theme/layout';
 import { loadConversations, subscribeMessages, type ChatMessage, type Conversation } from '../../data/chat';
 import { formatRelative } from '../../data/format';
+import { KATER_CHAT_ID, lineLabel, useKaterChat } from '../../data/katerKi';
+import { useFeature } from '../../data/unlock';
 import { acceptFriend, errorDetail, errorText, removeFriend, type FriendLists } from '../../data/remote';
 import { useStore } from '../../data/store';
 import type { User } from '../../data/types';
@@ -138,11 +142,18 @@ export default function Chats({ chosenId }: { chosenId?: string }) {
   // Gewählte Unterhaltung steht in der Adresse, `/chat/<id>`, am Desktop wie am Handy (Daria, 01.12.2026). Am Desktop
   // ersetzt ein Wechsel die Adresse, ohne neuen Schritt im Verlauf; ohne Wahl steht die neueste da.
   const navigation = useNavigation();
-  const shown = desktop ? (data?.conversations.find((c) => c.friend.id === chosenId) ?? data?.conversations[0]) : undefined;
+  const katerChosen = desktop && chosenId === KATER_CHAT_ID;
+  const shown = desktop && !katerChosen ? (data?.conversations.find((c) => c.friend.id === chosenId) ?? data?.conversations[0]) : undefined;
   const open = (friend: User) => {
     if (!desktop) router.push({ pathname: '/chat/[id]', params: { id: friend.id, name: friend.name } });
     else if (chosenId) navigation.setParams({ id: friend.id, name: undefined } as never);
     else router.replace({ pathname: '/chat/[id]', params: { id: friend.id } });
+  };
+  // Der Kater: am Handy seine Seite `cat`, am Desktop rechts neben der Liste wie jede Unterhaltung
+  const openKater = () => {
+    if (!desktop) router.push('/cat');
+    else if (chosenId) navigation.setParams({ id: KATER_CHAT_ID, name: undefined } as never);
+    else router.replace({ pathname: '/chat/[id]', params: { id: KATER_CHAT_ID } });
   };
 
   return (
@@ -202,6 +213,9 @@ export default function Chats({ chosenId }: { chosenId?: string }) {
             ))}
           </View>
         ) : null}
+
+        {/* Der Kater als erste Zeile, wie eine Unterhaltung mit einer Freund:in (Maria Arkadieff, 2026-12-23) */}
+        <KaterRow onPress={openKater} chosen={katerChosen} desktop={desktop} />
 
         {data && data.conversations.length === 0 ? (
           <Explanation
@@ -270,7 +284,9 @@ export default function Chats({ chosenId }: { chosenId?: string }) {
         // Links 48 bis zur Linie wie jede Spalte (der Verlauf bringt 16 mit). Rechts derselbe Rand wie bei jeder Seite: Der Verlauf bringt 16 mit, es fehlen bis zum Seitenrand noch 8. Sonst
         // steht rechts weniger Luft als links (Daria, 2026-11-30: „Again Layout“, einzeln nachgemessen)
         <View style={[styles.threadPane, { marginRight: Math.max(0, gutter - FEED_INSET), paddingLeft: gutter + DESKTOP_COLUMN_AIR - FEED_INSET }]}>
-          {shown ? (
+          {katerChosen ? (
+            <KaterTalk embedded />
+          ) : shown ? (
             <ChatThreadView key={shown.friend.id} id={shown.friend.id} name={shown.friend.name} embedded onRead={refresh} />
           ) : (
             <View style={styles.threadEmpty}>
@@ -283,6 +299,54 @@ export default function Chats({ chosenId }: { chosenId?: string }) {
         <TabBar active="chat" onFeedPress={toFeed} onMenuPress={() => router.push('/account')} />
       </PageSlideProvider>
     </View>
+  );
+}
+
+/**
+ * Zeile des Katers ganz oben in „Chats“ (Maria Arkadieff, 2026-12-23: das Gespräch mit dem Kater „in die Chats
+ * bringen“). Gebaut wie die Zeile einer Unterhaltung: runder Kater 52 statt Profilbild, Name, Zeit und letzte Nachricht
+ * aus dem Gespräch der Seite `cat`. Er steht immer oben, denn sein Verlauf liegt nur im Speicher der App und wäre nach
+ * jedem Neustart sonst ganz unten. Der Kater schreibt nicht von sich aus, darum nie eine Zahl für Ungelesenes.
+ */
+function KaterRow({ onPress, chosen, desktop }: { onPress: () => void; chosen: boolean; desktop: boolean }) {
+  const { lines, lastAt, unavailable } = useKaterChat('gespraech');
+  const talking = useFeature('kater_ki') && !unavailable;
+  const last = lines[lines.length - 1];
+  // Eigene Nachricht wie bei Freund:innen mit „Du:“; was die App mit einer Marke schickt, heißt wie der Knopf
+  const label = last ? lineLabel(last.text) : '';
+  const preview = last
+    ? last.von === 'ich'
+      ? t('Du: {body}', { body: label === last.text ? label : t(label) })
+      : last.text
+    : talking
+      ? t('Schreibe die erste Nachricht')
+      : t('Psst. Sage mal Hallo.');
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={t('Chat mit {name}', { name: 'Cat The Käptn' })}
+      onPress={onPress}
+      style={({ pressed, hovered }: { pressed: boolean; hovered?: boolean }) => [
+        styles.row,
+        desktop && styles.rowDesktop,
+        desktop && hovered && styles.rowHover,
+        chosen && styles.rowChosen,
+        pressed && styles.pressed,
+      ]}
+    >
+      <KaterRing size={52} />
+      <View style={styles.flex}>
+        <View style={styles.rowTop}>
+          <Text noTranslate style={styles.name} numberOfLines={1}>
+            Cat The Käptn
+          </Text>
+          {last && lastAt ? <Text style={styles.time}>{formatRelative(new Date(lastAt).toISOString())}</Text> : null}
+        </View>
+        <Text style={styles.preview} numberOfLines={1}>
+          {preview}
+        </Text>
+      </View>
+    </Pressable>
   );
 }
 
