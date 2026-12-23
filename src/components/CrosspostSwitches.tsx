@@ -62,21 +62,21 @@ const HOW_TO: Record<LivePlatform, string> = {
     'Am Ende steht ein Seiten-Zugangs-Token, der nicht abläuft. Änderst Du Dein Facebook-Passwort oder verlierst Du die Rolle auf der Seite, wird er ungültig. Dann gehst Du die Schritte 4 bis 6 noch einmal durch.\n' +
     '1. Eine Facebook-Seite anlegen oder eine vorhandene nutzen (Facebook › Seiten › Neue Seite).\n' +
     '2. Auf developers.facebook.com mit Deinem Facebook-Konto als Entwickler:in registrieren. Meta schickt dafür einen Code per SMS an Deine Handynummer.\n' +
-    '3. Eine App anlegen mit dem Anwendungsfall „Alles auf deiner Seite verwalten“. Beim Anwendungsfall auf „Anpassen“ tippen und die Rechte pages_manage_posts und pages_read_engagement hinzufügen.\n' +
-    '4. Den Graph API Explorer öffnen: developers.facebook.com/tools/explorer. Oben Deine App wählen, bei „User or Page“ den User Token lassen, unter Permissions die beiden Rechte hinzufügen und „Generate Access Token“ tippen. Im Fenster meldest Du Dich mit Deinem persönlichen Profil an, wählst Deine Seite und bestätigst. Dieser Token gilt nur eine Stunde.\n' +
+    '3. Eine App anlegen mit dem Anwendungsfall „Alles auf deiner Seite verwalten“. Beim Anwendungsfall auf „Anpassen“ tippen und die Rechte pages_manage_posts und pages_read_engagement hinzufügen. Postest Du auch auf Instagram weiter, dazu instagram_basic und instagram_manage_contents, damit KiezCoins dort auch löschen kann.\n' +
+    '4. Den Graph API Explorer öffnen: developers.facebook.com/tools/explorer. Oben Deine App wählen, bei „User or Page“ den User Token lassen, unter Permissions die Rechte aus Schritt 3 hinzufügen und „Generate Access Token“ tippen. Im Fenster meldest Du Dich mit Deinem persönlichen Profil an, wählst Deine Seite und bestätigst. Dieser Token gilt nur eine Stunde.\n' +
     '5. Den Token im Access Token Debugger verlängern: developers.facebook.com/tools/debug/accesstoken. Token einfügen, „Debug“ und unten „Extend Access Token“ tippen. Der neue Token gilt 60 Tage.\n' +
     '6. Zurück im Graph API Explorer den verlängerten Token oben ins Feld „Access Token“ einfügen und die Abfrage me/accounts senden. Bei Deiner Seite steht unter access_token der Seiten-Zugangs-Token. Den unten eintragen.\n' +
     'Mit Foto erscheint der Post als Foto, mit Video als Reel (bis 90 Sekunden, längere als Video), ohne beides als Text mit Link.',
   linkedin:
     'KiezCoins postet auf Dein persönliches LinkedIn-Profil, nicht auf eine Unternehmensseite.\n' +
     'Die Verbindung gilt 60 Tage. Danach meldest Du Dich mit zwei Fingertipps neu an.\n' +
-    '1. Unten auf „Mit LinkedIn verbinden“ tippen.\n' +
-    '2. Bei LinkedIn anmelden und „Zulassen“ tippen. LinkedIn bringt Dich zurück zu KiezCoins.',
+    '1. LinkedIn fragt gleich, ob KiezCoins für Dich posten darf. Tippe dort „Zulassen“.\n' +
+    '2. Ich öffne für Dich LinkedIn.',
   telegram:
-    'KiezCoins schickt jeden Post, den Du weiterpostest, fertig mit Foto, Text und Link in Deinen Chat mit dem KiezCoins-Bot. Von dort leitest Du ihn in Deine Gruppen weiter, auch in mehrere auf einmal.\n' +
+    'KiezCoins schickt jeden Post, den Du weiterpostest, fertig mit Fotos oder Video, Text und Link in Deinen Chat mit dem KiezCoins-Bot. Von dort leitest Du ihn in Deine Gruppen weiter, auch in mehrere auf einmal.\n' +
     'Nimmst Du den Bot in Deinen Kanal auf, postet KiezCoins dort direkt mit.\n' +
-    '1. Unten wählen, wo Telegram aufgehen soll: in der Telegram-App am Computer oder Handy, oder in Telegram im Browser, wenn Du die App hier nicht hast. Telegram öffnet den Chat mit dem KiezCoins-Bot.\n' +
-    '2. In Telegram „Starten“ tippen und zurück zu KiezCoins wechseln. KiezCoins erkennt die Verbindung von selbst.',
+    '1. In Telegram tippst Du gleich auf „Starten“. KiezCoins erkennt die Verbindung dann von selbst.\n' +
+    '2. Ich öffne für Dich Telegram.',
 };
 
 /**
@@ -91,7 +91,8 @@ const HOW_TO_LOGIN: Record<MetaPlatform, string> = {
   facebook:
     'Facebook erlaubt das Weiterposten nur auf eine Seite, nicht auf Dein privates Profil.\n' +
     '1. Facebook fragt gleich, auf welche Seiten KiezCoins zugreifen darf. Hake dort nur die Seite an, auf die KiezCoins posten soll, und bestätige.\n' +
-    '2. Ich öffne für Dich Facebook.\n' +
+    '2. Ist Instagram mit der Seite verknüpft, fragt Facebook danach auch nach Deinem Instagram-Konto. Hake es an, dann kann KiezCoins Weiterposts auf Instagram auch wieder löschen.\n' +
+    '3. Ich öffne für Dich Facebook.\n' +
     'Mit Foto erscheint der Post als Foto, mit Video als Reel (bis 90 Sekunden, längere als Video), ohne beides als Text mit Link.',
 };
 /**
@@ -99,12 +100,15 @@ const HOW_TO_LOGIN: Record<MetaPlatform, string> = {
  * zwischen den Fenstern hin und her muss (Maria Arkadieff, 2026-12-21). Statt „Verstanden, weiter“ zwei Antworten,
  * öffnen im neuen Fenster oder die Adresse in der Sprechblase zum Selbst-Kopieren.
  */
-const OPEN_STEP: Record<MetaPlatform, number> = { facebook: 1 };
-const WAITING_LOGIN: Record<MetaPlatform, string> = {
+const OPEN_STEP: Partial<Record<LivePlatform, number>> = { facebook: 2, linkedin: 1, telegram: 1 };
+/** Dasselbe Muster für LinkedIn und Telegram (2026-12-23); Telegram mit App oder Browser (Maria Arkadieff, 2026-12-22) */
+const WAITING_LOGIN: Partial<Record<LivePlatform, string>> = {
   facebook: 'KiezCoins wartet, bis Du bei Facebook fertig bist.',
+  linkedin: 'KiezCoins wartet, bis Du bei LinkedIn fertig bist.',
+  telegram: 'KiezCoins wartet auf „Starten“ in Telegram.',
 };
 const INTRO_LOGIN: Record<MetaPlatform, string> = {
-  facebook: 'Das Verbinden hat 2 Schritte. Du brauchst dafür Dein Facebook-Konto und eine Facebook-Seite. Möchtest Du jetzt loslegen?',
+  facebook: 'Das Verbinden hat 3 Schritte. Du brauchst dafür Dein Facebook-Konto und eine Facebook-Seite. Möchtest Du jetzt loslegen?',
 };
 const SHORTCUT_LOGIN: Record<MetaPlatform, string> = {
   facebook: 'Gleich mit Facebook verbinden',
@@ -319,6 +323,8 @@ function PlatformSwitch({
   const metaLogin = useFeature('weiterposten_meta_anmeldung');
   const login = viaLogin(platform, metaLogin);
   const meta = metaLogin && isMeta(platform);
+  // Schritt „Ich öffne für Dich …“: Facebook nur mit Anmeldung, LinkedIn und Telegram immer
+  const openStep = platform === 'facebook' && !meta ? undefined : OPEN_STEP[platform];
   // Telegram ist offen, KiezCoins wartet auf „Starten“ (Daria, 2026-11-28)
   const [waiting, setWaiting] = useState(false);
   // Rückmeldung beim Warten auf Telegram: Hinweis nach 20 Sekunden, abgelaufen nach 10 Minuten (Maria Arkadieff, 2026-12-22)
@@ -353,7 +359,7 @@ function PlatformSwitch({
   }, [waiting, platform]);
 
   const showAddress = async () => {
-    if (!isMeta(platform)) return;
+    if (platform !== 'facebook' && platform !== 'linkedin') return;
     setBusy(true);
     setError(undefined);
     try {
@@ -378,8 +384,8 @@ function PlatformSwitch({
         setWaiting(true);
         return;
       }
-      if (meta) {
-        // Meta im neuen Fenster; dieses Fenster fragt nach, bis die Verbindung steht (wie bei Telegram)
+      if (meta || platform === 'linkedin') {
+        // Facebook und LinkedIn im neuen Fenster; dieses Fenster fragt nach, bis die Verbindung steht (wie bei Telegram)
         await startLoginWindow(platform);
         setWaiting(true);
         return;
@@ -527,28 +533,33 @@ function PlatformSwitch({
                   <Notice key={line} message={line} />
                 ))}
               </View>
-              {meta && i === OPEN_STEP[platform] ? (
+              {i === openStep ? (
                 <>
                   <View style={[styles.replyInGroup, styles.steps]}>
                     {choice === 'show' ? null : (
                       <ChatReply
-                        label={t('Alles klar, öffne die richtige {label}-Adresse für mich im neuen Fenster', { label })}
+                        label={
+                          platform === 'telegram'
+                            ? 'Alles klar, öffne Telegram in der App'
+                            : t('Alles klar, öffne die richtige {label}-Adresse für mich im neuen Fenster', { label })
+                        }
                         sent={choice === 'open'}
                         onPress={() => {
                           setChoice('open');
                           setShown(i + 2);
-                          connect();
+                          connect('app');
                         }}
                       />
                     )}
                     {choice === 'open' ? null : (
                       <ChatReply
-                        label="Zeig mir die Adresse, ich kopiere sie selbst"
+                        label={platform === 'telegram' ? 'Öffne Telegram im Browser, die App habe ich hier nicht' : 'Zeig mir die Adresse, ich kopiere sie selbst'}
                         sent={choice === 'show'}
                         onPress={() => {
                           setChoice('show');
                           setShown(i + 2);
-                          showAddress();
+                          if (platform === 'telegram') connect('web');
+                          else showAddress();
                         }}
                       />
                     )}
@@ -571,15 +582,16 @@ function PlatformSwitch({
           {(direct || (started && done)) && login ? (
             <>
               {error ? <Notice message={error} /> : null}
-              {waiting ? <Notice message={meta ? WAITING_LOGIN[platform] : 'KiezCoins wartet auf „Starten“ in Telegram.'} /> : null}
+              {waiting ? <Notice message={WAITING_LOGIN[platform] ?? 'KiezCoins wartet auf „Starten“ in Telegram.'} /> : null}
               {stalled ? <Notice message={stalled === 'hint' ? TELEGRAM_HINT : TELEGRAM_EXPIRED} /> : null}
-              {platform === 'telegram' ? (
+              {/* Nach „Ich öffne für Dich …“ öffnen die Antworten oben; die Knöpfe nur auf der Abkürzung, nach einem Fehler
+                  oder wenn Telegram sich nicht meldet (der Hinweis nennt „In Telegram im Browser öffnen“) */}
+              {openStep !== undefined && !direct && !error && !stalled ? null : platform === 'telegram' ? (
                 <>
                   <Button busy={busy} label="In der Telegram-App öffnen" onPress={() => connect('app')} disabled={busy} />
                   <Button label="In Telegram im Browser öffnen" variant="secondary" onPress={() => connect('web')} disabled={busy} />
                 </>
-              ) : /* Bei Facebook öffnen die Antworten oben; der Knopf nur auf der Abkürzung oder nach einem Fehler */
-              meta && !direct && !error ? null : (
+              ) : (
               <Button
                 busy={busy}
                 label={waiting ? t('{label} noch mal öffnen', { label }) : t('Mit {label} verbinden', { label })}
