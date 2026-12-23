@@ -181,7 +181,7 @@ export default function Notifications() {
                 {c.key === 'messages' ? (
                   <>
                     <SwitchRow
-                      label="Vorschau"
+                      label="Textvorschau"
                       description={
                         settings.messagePreview
                           ? 'Die Mitteilung zeigt, was geschrieben wurde'
