@@ -1,7 +1,8 @@
 import { createContext, forwardRef, Children, useCallback, useContext, type ReactNode } from 'react';
 import { Alert, Platform, StyleSheet, Text as RNText, type TextProps } from 'react-native';
 
-import { tPadded, t, useTexts } from '../data/texts';
+import { getLanguage, tPadded, t, useTexts } from '../data/texts';
+import { withWordJoints } from '../lib/wordJoints';
 import { useSpaceText } from '../theme/signal';
 import { color } from '../theme/tokens';
 
@@ -40,6 +41,7 @@ export function withKarlaSpacing<S>(style: S): S {
  *   bleiben jetzt ganz, lange Lesewörter trennen weiter). Erst wenn ein Wort auch so nicht passt, bricht es hart um
  *   (`overflow-wrap: break-word`). `text-wrap: pretty` vermeidet einzelne
  *   Wörter allein in der letzten Zeile. Browser ohne diese Angaben ignorieren sie.
+ * - Lange Wörter der App trennen im Web an der Wortfuge („Benach-richtigungen“, `lib/wordJoints.ts`).
  * - Android: Silbentrennung des Systems (`android_hyphenationFrequency`).
  * - Namen, Adressen, Mail und Links (`noTranslate`) werden nie getrennt, nur im Notfall umgebrochen.
  * Die Layouts geben Text trotzdem genug Breite (UX-Regeln, „So brechen Texte um“).
@@ -101,7 +103,7 @@ export const Text = forwardRef<RNText, Props>(function Text({ children, accessib
       ]}
       {...props}
     >
-      <InText.Provider value>{mapStrings(noTranslate ? children : translateChildren(children), protectSpaces)}</InText.Provider>
+      <InText.Provider value>{mapStrings(noTranslate ? children : translateChildren(children), noTranslate ? protectSpaces : withJoints)}</InText.Provider>
     </RNText>
   );
 });
@@ -122,6 +124,9 @@ export function protectSpaces(value: string): string {
     .replace(/ ·/g, `${NBSP}·`)
     .replace(/ & /g, `${NBSP}&${NBSP}`);
 }
+
+/** Trennen an der Wortfuge, nur im Web, wo der Browser trennt (lib/wordJoints.ts) */
+const withJoints = (value: string) => protectSpaces(Platform.OS === 'web' ? withWordJoints(value, getLanguage()) : value);
 
 function mapStrings(children: ReactNode, fn: (s: string) => string): ReactNode {
   if (typeof children === 'string') return fn(children);
