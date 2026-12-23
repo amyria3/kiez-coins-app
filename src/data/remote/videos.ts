@@ -6,6 +6,7 @@ import { supabase } from '../../lib/supabase';
 import { t } from '../texts';
 import type { ImageSource } from '../types';
 import { videoOf, type VideoRef, type VideoRow } from '../video';
+import { stripVideoMetadata } from '../../lib/videoMetadata';
 import { ShownError } from './mapping';
 
 /** Typ aus der Dateiendung, falls die Auswahl keinen liefert */
@@ -25,6 +26,8 @@ async function uploadVideo(video: VideoRef): Promise<{ key: string; until: strin
   // fetch + arrayBuffer liest lokale Dateien (file://) in der App und blob:-Adressen im Browser. Die Größe geht mit:
   // Die Edge Function legt sie im Link fest, Cloudflare nimmt dann nur genau diese Datei an (höchstens MAX_VIDEO_BYTES).
   const body = await (await fetch(video.uri)).arrayBuffer();
+  // Ort, Gerät und Aufnahmezeit aus der Datei nehmen, wie bei Fotos (`toJpeg`); Größe und Bild bleiben gleich
+  stripVideoMetadata(body);
   const { data, error } = await supabase.functions.invoke('videos', { body: { action: 'upload', type, size: body.byteLength } });
   if (error || !data?.url) {
     // Liegt bei uns, nicht am Netz der Person (Daria, 2026-12-02): kein Rat zum Wiederholen
