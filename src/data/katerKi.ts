@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useSyncExternalStore } from 'react';
 
 import { supabase } from '../lib/supabase';
@@ -11,7 +12,9 @@ import { t } from './texts';
  * „Meine Struktur“, die Edge Function `kater` ändert damit Aufgaben, Termine und Stapel. Eingabe über die Tastatur
  * („bauen jetzt aber erstmal mit der Tastatur“), Diktieren geht über das Mikrofon der Tastatur.
  *
- * Der Verlauf gilt für einen Tag und liegt nur im Speicher der App, nicht auf dem Gerät und nicht in der Datenbank.
+ * Der Verlauf gilt für einen Tag und liegt nur im Speicher der App, nicht in der Datenbank. Das Gespräch auf der
+ * Kater-Seite liegt zusätzlich auf dem Gerät, je Konto, und ist nach 12 Stunden ohne Nachricht gelöscht (Maria
+ * Arkadieff, 2026-12-24, Karte „Auf dem Gerät speichern“: Es soll wie ein normaler Chat wirken, auch nach dem Neuladen).
  * Ist die Funktion nicht eingerichtet, im Notaus oder für die Person aus, verschwindet das Feld für diese Sitzung.
  */
 export type KaterLine = { von: 'ich' | 'kater'; text: string; ungelesen?: boolean };
@@ -97,7 +100,45 @@ function createChat(modus: KaterModus) {
   const set = (next: Partial<State>) => {
     state = { ...state, ...next };
     listeners.forEach((l) => l());
+    if (modus === 'gespraech' && ('lines' in next || 'lastAt' in next)) void keep();
   };
+
+  // Gespräch auf dem Gerät: ein Eintrag je Konto, damit ein Kontowechsel kein fremdes Gespräch zeigt
+  let owner: string | null = null;
+  const storageKey = (id: string) => `kater-gespraech:${id}`;
+  async function keep(): Promise<void> {
+    if (!owner) return;
+    const { lines, lastAt } = state;
+    await (lines.length
+      ? AsyncStorage.setItem(storageKey(owner), JSON.stringify({ lines, lastAt }))
+      : AsyncStorage.removeItem(storageKey(owner))
+    ).catch(() => undefined);
+  }
+  async function restore(id: string | null): Promise<void> {
+    if (id === owner) return;
+    owner = id;
+    state = { ...state, lines: [], lastAt: 0, waiting: false, aktion: undefined };
+    if (id) {
+      const raw = await AsyncStorage.getItem(storageKey(id)).catch(() => null);
+      try {
+        const saved = raw ? (JSON.parse(raw) as { lines?: KaterLine[]; lastAt?: number }) : null;
+        const fresh = saved?.lastAt && Date.now() - saved.lastAt <= TALK_KEEP_MS;
+        if (id === owner && fresh && Array.isArray(saved.lines)) state = { ...state, lines: saved.lines, lastAt: saved.lastAt! };
+        else if (!fresh) await AsyncStorage.removeItem(storageKey(id)).catch(() => undefined);
+      } catch {
+        // Kaputter Eintrag: neu anfangen
+      }
+    }
+    listeners.forEach((l) => l());
+    if (state.lines.some((l) => l.ungelesen)) void deliver(state.lines);
+  }
+  if (modus === 'gespraech') {
+    void supabase.auth.getSession().then(({ data }) => restore(data.session?.user.id ?? null));
+    supabase.auth.onAuthStateChange((_event, next) => {
+      // Supabase empfiehlt, im Rückruf nichts abzuwarten
+      setTimeout(() => void restore(next?.user.id ?? null), 0);
+    });
+  }
   /**
    * Helfer: neuer Tag, neuer Verlauf. Gespräch: Es verschwindet 12 Stunden nach der letzten Nachricht, mit ihm alles,
    * was der Kater über das Gesicht erfahren hat (Maria Arkadieff, 2026-12-22: „die Unterhaltung wird nach 12h oder so

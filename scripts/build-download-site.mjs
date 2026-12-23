@@ -439,6 +439,7 @@ const startseite = (L) => {
 <link rel="icon" href="${P}favicon.png">
 <link rel="canonical" href="https://kiezcoins.de${pfad(L)}">
 ${sprachen.map((l) => `<link rel="alternate" hreflang="${l.code}" href="https://kiezcoins.de${pfad(l.code)}">`).join('\n')}
+<link rel="alternate" hreflang="x-default" href="https://kiezcoins.de/">
 <link rel="preload" href="${P}fonts/SpaceGrotesk_400Regular.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="stylesheet" href="${P}seite.css?v=${version(seiteCss)}">
 <script>document.documentElement.classList.add('js')</script>
@@ -1947,7 +1948,9 @@ const faqSeite = (L) => {
 <title>${esc(titel)} – KiezCoins</title>
 <meta name="description" content="${esc(t('Was KiezCoins ist, was es kostet, wer was sieht und wie Du Deine Angaben schützt.', 'What KiezCoins is, what it costs, who sees what and how you protect your details.'))}">
 <link rel="icon" href="/favicon.png">
-${faqSprachen.map((c) => `<link rel="alternate" hreflang="${c}" href="/${c}/faq">`).join('\n')}
+<link rel="canonical" href="https://kiezcoins.de/${L}/faq">
+${faqSprachen.map((c) => `<link rel="alternate" hreflang="${c}" href="https://kiezcoins.de/${c}/faq">`).join('\n')}
+<link rel="alternate" hreflang="x-default" href="https://kiezcoins.de/de/faq">
 <link rel="preload" href="/fonts/SpaceGrotesk_400Regular.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="stylesheet" href="/seite.css?v=${version(seiteCss)}">
 </head>
@@ -2172,6 +2175,7 @@ const themaSeite = (key, L) => {
 <link rel="icon" href="/favicon.png">
 <link rel="canonical" href="${url}">
 ${themenSprachen.map((c, i) => `<link rel="alternate" hreflang="${c}" href="https://kiezcoins.de${th.pfad[i]}">`).join('\n')}
+<link rel="alternate" hreflang="x-default" href="https://kiezcoins.de${th.pfad[0]}">
 <meta property="og:title" content="${esc(th.titel[n])}">
 <meta property="og:description" content="${esc(th.beschreibung[n])}">
 <meta property="og:url" content="${url}">
@@ -2560,4 +2564,24 @@ writeFileSync(
 // Logo: die bunten Coins aus der App (src/components/icons/brandSvgs.ts)
 const coins = readFileSync(join(root, 'src/components/icons/brandSvgs.ts'), 'utf8').match(/coinsSvg = `([^`]+)`/);
 writeFileSync(join(out, 'logo.svg'), coins[1]);
+// Sitemap-Abgleich (23.12.2026): Jede gebaute Seite ohne „noindex“, die eine kanonische Adresse trägt, gehört in die
+// Sitemap (api/sitemap.mjs, SEITEN), und keine Adresse der Sitemap darf auf noindex stehen. Sonst bricht der Build ab.
+{
+  const { SEITEN } = await import('../api/sitemap.mjs');
+  const fehler = [];
+  const html = (d) => readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? html(join(d, e.name)) : e.name.endsWith('.html') ? [join(d, e.name)] : []));
+  const kanonisch = new Map();
+  for (const f of html(out)) {
+    const h = readFileSync(f, 'utf8');
+    const can = h.match(/<link rel="canonical" href="https:\/\/kiezcoins\.de([^"]*)"/)?.[1];
+    if (can) kanonisch.set(can, /<meta name="robots" content="[^"]*noindex/.test(h));
+  }
+  for (const [p, noindex] of kanonisch) if (!noindex && !SEITEN.includes(p)) fehler.push(`${p} fehlt in der Sitemap`);
+  for (const p of SEITEN) if (!kanonisch.has(p)) fehler.push(`${p} steht in der Sitemap, aber keine gebaute Seite trägt diese kanonische Adresse`);
+  else if (kanonisch.get(p)) fehler.push(`${p} steht in der Sitemap, trägt aber noindex`);
+  if (fehler.length) {
+    console.error(`Sitemap passt nicht zu den Seiten:\n  ${fehler.join('\n  ')}`);
+    process.exit(1);
+  }
+}
 console.log(`Fertig: ${out}`);

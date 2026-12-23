@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Animated, Easing, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ROW_TWO } from './DesktopNav';
-import { KaterRing } from './icons/KaterRing';
-import { CHAT_GAP_CHANGE } from './Content';
+import { KaterProfilbild } from './icons/KaterProfilbild';
+import { CHAT_GAP_CHANGE, KATER_AVATAR, KaterCard } from './Content';
 import { KaterStage } from './KaterStage';
 import { KeyboardArea } from './Keyboard';
 import { NavigationBar } from './NavigationBar';
@@ -48,6 +48,15 @@ const AFTER_MOIN = { text: 'Schön, dass Du mitgekommen bist. Miau!', aktion: 'w
  * ohne Zurück-Pfeil, Kopf mit rundem Kater und Namen auf der Höhe des Seitentitels wie jede Unterhaltung
  * (`ChatThreadView`). Verlauf, Regeln und Wissen sind dieselben, es ist dasselbe Gespräch (`useKaterChat('gespraech')`).
  */
+/**
+ * Gespräch als Verlauf (Maria Arkadieff, 2026-12-23: „Ich würde gern die Konversation als solche sehen“): Sobald
+ * geschrieben ist, stehen alle Nachrichten untereinander wie in jedem Chat, seine Antwort auch, ohne Blase über ihm.
+ * Der Kater „schrumpft auf 60 % der Fläche, danach verschwindet er, am besten animiert“: mit der ersten Nachricht auf
+ * 60 % der Fläche (Seitenlänge √0,6), und sobald der Verlauf nicht mehr neben ihm auf den Bildschirm passt, ganz weg.
+ */
+const SCALE_TALKING = Math.sqrt(0.6);
+const SHRINK_MS = 320;
+
 export function KaterTalk({ embedded = false, von }: { embedded?: boolean; von?: string }) {
   const goBack = useGoBack();
   const insets = useSafeAreaInsets();
@@ -91,7 +100,23 @@ export function KaterTalk({ embedded = false, von }: { embedded?: boolean; von?:
   useEffect(() => {
     setFaceError(null);
   }, [chat.take, kater.take, face.looking]);
-  const earlier = useMemo(() => earlierLines(chat.lines), [chat.lines]);
+  const history = talking && chat.lines.length > 0;
+  const shown = useMemo(() => (history ? chat.lines : earlierLines(chat.lines)), [history, chat.lines]);
+  const scroller = useRef<ScrollView>(null);
+  // Passt der Verlauf nicht mehr neben den Kater, geht er; bis das Gespräch endet, bleibt er weg
+  const [gone, setGone] = useState(false);
+  const [viewH, setViewH] = useState(0);
+  useEffect(() => {
+    if (!history) setGone(false);
+  }, [history]);
+  const shrink = useRef(new Animated.Value(1)).current;
+  const [stageH, setStageH] = useState(0);
+  // Breite der Bühne ohne Maßstab: jetzt und zuletzt vor dem Gespräch
+  const [stageW, setStageW] = useState(0);
+  const [restW, setRestW] = useState(0);
+  const [hidden, setHidden] = useState(false);
+  const shrinking = useRef(false);
+  const contentH = useRef(0);
   const lastKater = [...chat.lines].reverse().find((l) => l.von === 'kater')?.text;
   // Ein Objekt je Inhalt: Die Bühne spielt ihre Bewegung neu, sobald sich `saying` ändert, nicht bei jedem Tastendruck
   const saying = useMemo(
@@ -110,42 +135,104 @@ export function KaterTalk({ embedded = false, von }: { embedded?: boolean; von?:
   // Im Gespräch passen Blase, Kater, Knöpfe und Eingabezeile auf einen Bildschirm: Der Kater wird dafür bei wenig
   // Höhe kleiner (Höhe der Figur ≈ 1,3 × Breite, TALK_ROOM ist der Platz für alles andere), nie kleiner als STAGE_MIN
   const stageWidth = Math.min(width * 0.78, 340, talking ? Math.max(STAGE_MIN, (height - insets.top - insets.bottom - room) / STAGE_RATIO) : Infinity);
+  // Im Verlauf misst sich der Maßstab am Kater vor dem Gespräch: 60 % seiner Fläche, egal wie die Höhe ihn schon verkleinert
+  // Gemessen, nicht gerechnet: Am Desktop begrenzt die Spalte den Kater schon vor dem Gespräch
+  const historyScale = restW && stageW ? Math.min(1, (SCALE_TALKING * restW) / stageW) : SCALE_TALKING;
+  useEffect(() => {
+    const to = !history ? 1 : gone ? 0 : historyScale;
+    if (to > 0) setHidden(false);
+    shrinking.current = true;
+    Animated.timing(shrink, { toValue: to, duration: SHRINK_MS, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start(({ finished }) => {
+      shrinking.current = false;
+      if (!finished) return;
+      if (to === 0) setHidden(true);
+      else if (history && viewH && contentH.current > viewH + 1) setGone(true);
+    });
+  }, [history, gone, historyScale, shrink, viewH]);
   return (
     <View style={[styles.screen, { paddingTop: embedded ? 0 : insets.top }]}>
       {embedded ? (
-        <View style={styles.headerEmbedded} onLayout={(e) => setHeadHeight(e.nativeEvent.layout.height)}>
-          <KaterRing size={36} offline={offline} />
+        // Kopf erst, wenn der große Kater weg ist: Neben ihm stünde er doppelt (Maria Arkadieff, 2026-12-24: „bitte nur
+        // zeigen, wenn das große Bild nicht mehr da ist“). Der Platz bleibt, damit nichts springt; er blendet mit dem Kater über.
+        // Offline bleibt er stehen: Nur dort steht „Offline“ in Worten
+        <Animated.View
+          style={[styles.headerEmbedded, !offline && { opacity: shrink.interpolate({ inputRange: [0, 0.3], outputRange: [1, 0], extrapolate: 'clamp' }) }]}
+          onLayout={(e) => setHeadHeight(e.nativeEvent.layout.height)}
+        >
+          <KaterProfilbild size={36} offline={offline} />
           <View style={styles.nameBlock}>
             <Text noTranslate style={styles.name} numberOfLines={1}>
               Cat The Käptn
             </Text>
             {offline ? <Text style={styles.status}>{t('Offline')}</Text> : null}
           </View>
-        </View>
+        </Animated.View>
       ) : (
         <NavigationBar title="Cat The Käptn" subtitle={offline ? t('Offline') : undefined} variant="back" onLeadingPress={goBack} />
       )}
       {/* Eingabe an den Kater: Die Seite rückt über die Tastatur wie alle Seiten mit Eingabefeld (Keyboard.tsx) */}
       <KeyboardArea style={styles.fill}>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, { paddingHorizontal: gutter, paddingBottom: insets.bottom + space[24] }]}>
+      <ScrollView
+        ref={scroller}
+        onLayout={(e) => setViewH(e.nativeEvent.layout.height)}
+        onContentSizeChange={(_, h) => {
+          contentH.current = h;
+          if (!history) return;
+          // Erst messen, wenn der Kater seine Größe erreicht hat: Beim Öffnen eines gespeicherten Gesprächs ist er
+          // anfangs noch groß, sonst ginge er, obwohl der Verlauf neben den kleinen Kater passt
+          if (!shrinking.current && viewH && h > viewH + 1) setGone(true);
+          scroller.current?.scrollToEnd({ animated: false });
+        }}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={[styles.content, history && styles.contentHistory, { paddingHorizontal: gutter, paddingBottom: insets.bottom + space[24] }]}>
         <StageColumn gap={space[24]} style={desktop && styles.deskColumn}>
-        <KaterStage
-          width={stageWidth}
-          saying={saying}
-          withoutBubble={offline}
-          take={kater.take + chat.take + (faceError ? 1 : 0)}
-          onPress={kater.noch}
-        />
+        {hidden ? null : (
+          // Schrumpft von oben her: Höhe und Maßstab laufen zusammen, die Oberkante bleibt stehen
+          <Animated.View
+            style={[
+              styles.stageBox,
+              stageH
+                ? {
+                    height: shrink.interpolate({ inputRange: [0, 1], outputRange: [0, stageH] }),
+                    opacity: shrink.interpolate({ inputRange: [0, 0.4, 1], outputRange: [0, 1, 1] }),
+                  }
+                : null,
+            ]}
+          >
+            <Animated.View
+              onLayout={(e) => {
+                const { width: w, height: h } = e.nativeEvent.layout;
+                setStageH(h);
+                setStageW(w);
+                if (!history) setRestW(w);
+              }}
+              style={{ transform: [{ translateY: shrink.interpolate({ inputRange: [0, 1], outputRange: [-stageH / 2, 0] }) }, { scale: shrink }] }}
+            >
+              <KaterStage
+                width={stageWidth}
+                saying={saying}
+                withoutBubble={offline || history}
+                take={kater.take + chat.take + (faceError ? 1 : 0)}
+                onPress={kater.noch}
+              />
+            </Animated.View>
+          </Animated.View>
+        )}
         {/* Keine Knöpfe unter dem Kater (Maria Arkadieff, 2026-12-23: „Beide Knöpfe“ löschen): ein Tipp auf den Kater
             holt den nächsten Spruch, im Gespräch schreibt man ihm */}
         {talking ? (
           // Über der Eingabe der bisherige Verlauf; der laufende Wechsel steht nicht darin, seine Antwort zeigt die
           // Blase über dem Kater (Maria Arkadieff, 2026-12-22 und 2026-12-23, earlierLines in data/katerKi.ts)
           <View>
-            <KaterLines lines={earlier} />
+            <KaterLines lines={shown} avatar={<KaterProfilbild size={KATER_AVATAR} />} />
+            {history && chat.waiting ? (
+              <View style={styles.waiting}>
+                <KaterCard avatar={<KaterProfilbild size={KATER_AVATAR} />}>…</KaterCard>
+              </View>
+            ) : null}
             {/* Die Kamera rechts wie eine eigene Nachricht, solange sie läuft */}
             {face.camera}
-            <View style={earlier.length ? styles.composer : undefined}>
+            <View style={shown.length ? styles.composer : undefined}>
               <KaterComposer modus="gespraech" onCamera={faceOn ? face.start : undefined} cameraOn={face.looking} />
             </View>
           </View>
@@ -163,6 +250,10 @@ const styles = themed(() => StyleSheet.create({
   // Oben Luft, damit die schräg gezeichnete Sprechblase bei langen Antworten nicht am Rand abgeschnitten wird
   content: { flexGrow: 1, justifyContent: 'center', paddingTop: space[16] },
   fill: { flex: 1 },
+  stageBox: { alignSelf: 'stretch', alignItems: 'center', overflow: 'hidden' },
+  // Mit Verlauf beginnt die Seite oben und rollt ans Ende wie jeder Chat
+  contentHistory: { justifyContent: 'flex-end' },
+  waiting: { marginTop: CHAT_GAP_CHANGE },
   // Am Desktop neben der Chatliste: Kopf wie in jeder Unterhaltung (ChatThreadView, `headerEmbedded`), runder Kater 36
   // mittig auf der Zeile des Seitentitels links
   headerEmbedded: {

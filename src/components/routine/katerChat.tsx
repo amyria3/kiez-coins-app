@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { StyleSheet, TextInput, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { Text } from '../T';
@@ -39,13 +39,13 @@ export function KaterChat() {
 }
 
 /** Nachrichten an den Kater und seine Antworten: eigene rechts wie gesendete Antworten, seine links in der Kater-Blase */
-export function KaterLines({ lines }: { lines: KaterLine[] }) {
+export function KaterLines({ lines, avatar }: { lines: KaterLine[]; avatar?: ReactNode }) {
   return (
     <>
       {lines.map((line, i) =>
         line.von === 'kater' ? (
           <View key={i} style={styles.change}>
-            <KaterCard>{line.text}</KaterCard>
+            <KaterCard avatar={avatar}>{line.text}</KaterCard>
           </View>
         ) : (
           <View key={i} style={lines[i - 1]?.von === 'ich' ? styles.same : styles.change}>
@@ -65,7 +65,7 @@ const HINT: Record<KaterModus, string> = {
   helfer:
     'Der Kater ist eine KI, Claude von Anthropic. Er bekommt Deine Nachrichten von heute und die Aufgaben und Termine, die er dafür braucht. Er legt sie an, verschiebt und hakt sie ab. Löschen und Absagen machst Du selbst an der Karte. Wir speichern Deine Nachrichten nicht. Anthropic löscht sie in der Regel nach 30 Tagen und trainiert nicht damit.',
   gespraech:
-    'Der Kater ist eine KI, Claude von Anthropic. Er bekommt nur Deine Nachrichten von heute auf dieser Seite, sonst nichts von Dir. Wir speichern sie nicht. Anthropic löscht sie in der Regel nach 30 Tagen und trainiert nicht damit.',
+    'Der Kater ist eine KI, Claude von Anthropic. Er bekommt nur Deine Nachrichten auf dieser Seite, sonst nichts von Dir. Das Gespräch bleibt nur auf Deinem Gerät und ist 12 Stunden nach der letzten Nachricht gelöscht. Anthropic löscht Deine Nachrichten in der Regel nach 30 Tagen und trainiert nicht damit.',
 };
 
 /** Dazu, wenn „Gesicht zeigen“ an ist (Einwilligung, KI-Verordnung Art. 50 Abs. 3) */

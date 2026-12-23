@@ -272,6 +272,8 @@
   "Challenge nehme ich gern an und Kaffee auch!": "I'll gladly take on a challenge, and a coffee too!",
   "Challenges & Posts für WG, Familie oder Betrieb": "Challenges & posts for flatshares, families or businesses",
   "Challenges und Rätsel": "Challenges and riddles",
+  "Chatliste ausklappen": "Expand chat list",
+  "Chatliste einklappen": "Collapse chat list",
   "Chorprobe": "Choir rehearsal",
   "Chrome": "Chrome",
   "Cloudflare, Inc. (USA) speichert die Videos aus Posts in Rechenzentren in der EU und löscht sie nach 7 Tagen. Beim Hochladen und Abspielen verbindet sich Dein Gerät direkt mit Cloudflare, das dafür Deine IP-Adresse verarbeitet. Grundlage sind das EU-US Data Privacy Framework und EU-Standardvertragsklauseln.": "Cloudflare, Inc. (USA) stores the videos from posts in data centres in the EU and deletes them after 7 days. When uploading and playing, your device connects directly to Cloudflare, which processes your IP address for this. The basis is the EU-US Data Privacy Framework and EU standard contractual clauses.",
@@ -405,7 +407,7 @@
   "Der Kanal ließ sich nicht entfernen. Das liegt bei uns, nicht an Dir.": "We couldn’t remove the channel. It’s down to us, not you.",
   "Der Kater gurrt, wenn Du ihn antippst oder Hallo sagst.": "The cat purrs when you tap it or say hello.",
   "Der Kater ist eine KI, Claude von Anthropic. Er bekommt Deine Nachrichten von heute und die Aufgaben und Termine, die er dafür braucht. Er legt sie an, verschiebt und hakt sie ab. Löschen und Absagen machst Du selbst an der Karte. Wir speichern Deine Nachrichten nicht. Anthropic löscht sie in der Regel nach 30 Tagen und trainiert nicht damit.": "The cat is an AI, Claude by Anthropic. He receives your messages from today and the tasks and appointments he needs for them. He creates, moves and checks them off. You delete and cancel things yourself on the card. We don't store your messages. Anthropic usually deletes them after 30 days and doesn't train on them.",
-  "Der Kater ist eine KI, Claude von Anthropic. Er bekommt nur Deine Nachrichten von heute auf dieser Seite, sonst nichts von Dir. Wir speichern sie nicht. Anthropic löscht sie in der Regel nach 30 Tagen und trainiert nicht damit.": "The cat is an AI, Claude by Anthropic. He only gets your messages from today on this page, nothing else about you. We don't store them. Anthropic usually deletes them after 30 days and doesn't train on them.",
+  "Der Kater ist eine KI, Claude von Anthropic. Er bekommt nur Deine Nachrichten auf dieser Seite, sonst nichts von Dir. Das Gespräch bleibt nur auf Deinem Gerät und ist 12 Stunden nach der letzten Nachricht gelöscht. Anthropic löscht Deine Nachrichten in der Regel nach 30 Tagen und trainiert nicht damit.": "The cat is an AI, Claude by Anthropic. He only gets your messages on this page, nothing else about you. The conversation stays on your device only and is deleted 12 hours after the last message. Anthropic usually deletes your messages after 30 days and doesn't train on them.",
   "Der Kater miaut, wenn er Dich im Feed erinnert, knurrt, wenn es eilt, und trillert, wenn Du alles für heute geschafft hast.": "The cat meows when he reminds you in the feed, growls when it’s urgent, and trills when you’ve done everything for today.",
   "Der Kater schaut Dich an": "The cat looks at you",
   "Der Kater schaut Dich im „Moin! Wie geht’s?“ über die Kamera an und sagt, was er sieht. Das Bild bleibt auf Deinem Gerät.": "In “Hi there! How are you?” the cat looks at you through the camera and says what he sees. The image stays on your device.",
@@ -1646,7 +1648,7 @@
   "Willkommen, {name}! Wo soll ich Dich als Erstes hinbringen?": "Welcome, {name}! Where shall I take you first?",
   "Windows": "Windows",
   "Wir speichern den Text Deiner Nachrichten nicht. Für die Grenze von 30 Nachrichten am Tag speichern wir nur, wann Du geschrieben hast, und löschen das nach zwei Tagen. Anthropic löscht Nachrichten und Antworten in der Regel nach 30 Tagen und nutzt sie nicht zum Trainieren.": "We don't store the text of your messages. For the limit of 30 messages a day we only store when you wrote, and delete that after two days. Anthropic usually deletes messages and replies after 30 days and doesn't use them for training.",
-  "Wir speichern weder Bilder noch Messwerte noch den Ausdruck. Das Gespräch liegt nur im Speicher der App und verschwindet 12 Stunden nach Deiner letzten Nachricht. Anthropic löscht Anfragen in der Regel nach 30 Tagen und nutzt sie nicht zum Trainieren. Dein Gerät merkt sich lediglich, dass Du die Funktion schon einmal benutzt hast.": "We store neither images nor measurements nor the expression. The chat exists only in the app’s memory and disappears 12 hours after your last message. Anthropic usually deletes requests after 30 days and does not use them for training. Your device only remembers that you have used the feature before.",
+  "Auf unseren Servern speichern wir weder Bilder noch Messwerte noch den Ausdruck. Das Gespräch liegt nur auf Deinem Gerät und verschwindet 12 Stunden nach Deiner letzten Nachricht. Anthropic löscht Anfragen in der Regel nach 30 Tagen und nutzt sie nicht zum Trainieren. Dein Gerät merkt sich lediglich, dass Du die Funktion schon einmal benutzt hast.": "On our servers we store neither images nor measurements nor the expression. The chat exists only on your device and disappears 12 hours after your last message. Anthropic usually deletes requests after 30 days and does not use them for training. Your device only remembers that you have used the feature before.",
   "Wir zählen anonym, wie oft einzelne Knöpfe gedrückt werden, zum Beispiel welcher Kamera-Knopf häufiger genutzt wird. Gespeichert werden nur Knopf, gewählter Look und Zeitpunkt, ohne Konto, ohne Gerät und ohne IP-Adresse. Daraus lässt sich niemand erkennen.": "We anonymously count how often individual buttons are pressed – for example, which camera button is used more frequently. We only store the button, the selected look and the time; no account details, device information or IP address are recorded. This data does not allow anyone to be identified.",
   "Wo finde ich die iCal-Adresse von {name}?": "Where can I find the iCal address for {name}?",
   "Wo finde ich die iCal-Adresse?": "Where can I find the iCal address?",
@@ -1909,5 +1911,7 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "\"{title}\" disappears from the showcase and from everyone who has saved it.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "\"{want}\" disappears from the list and is marked as cancelled.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "\"{want}\" disappears from the list. It remains marked as completed in the calendar.",
-  "• Liste": "• List"
+  "• Liste": "• List",
+  "Chatliste ausklappen": "Expand chat list",
+  "Chatliste einklappen": "Collapse chat list"
 }

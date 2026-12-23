@@ -283,6 +283,13 @@ export function setAsideFit(px: number) {
 const INNER_GROW = space[32] + space[32];
 const INNER_FROM = 1200;
 const INNER_TO = 1920;
+/** Luft der Mitte zu den Trennlinien wie in `DesktopNav` (`columnAir`): 24 plus das Mitwachsen breiter Fenster */
+export function useColumnAir(): number {
+  const { labels } = useDesktop();
+  const { width } = useWindowDimensions();
+  return COLUMN_AIR + (labels ? innerGrow(width) : 0);
+}
+
 export function innerGrow(windowWidth: number) {
   const t = Math.min(1, Math.max(0, (windowWidth - INNER_FROM) / (INNER_TO - INNER_FROM)));
   return Math.round(INNER_GROW * t * t);
