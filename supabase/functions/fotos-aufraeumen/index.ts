@@ -20,8 +20,14 @@ const BUCKETS = ['photos', 'photos-private', 'chat-anhaenge'] as const;
 const MIN_AGE_MS = 24 * 60 * 60 * 1000;
 const PAGE = 1000;
 
+// Die App ruft { post } aus dem Browser auf
+const cors = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+};
 const reply = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } });
+  new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
 
 /** Spalten, die auf ein Foto zeigen. Kommt eine neue dazu, gehört sie hierher, sonst löscht die Funktion ihre Fotos. */
 const REFERENCES: { table: string; columns: string[]; arrays?: string[] }[] = [
@@ -84,18 +90,126 @@ async function files(admin: SupabaseClient, bucket: string): Promise<File[]> {
   return out;
 }
 
+// ---------------------------------------------------------------------------
+// Fotos eines Posts in den passenden Speicher (Maria Arkadieff, 23.12.2026): Ein gelöschter Post zeigt seine Fotos
+// niemandem mehr, also gehören sie samt Kommentarbildern und Meldefoto in den privaten Speicher, unter neuen Namen,
+// damit eine bekannte Adresse ins Leere geht. Wird er wiederhergestellt, kommen sie zurück, wenn der Post öffentlich
+// ist. Gleiche Regel wie challenge_photos_private (Migration 20261223000700). Die App kann Kommentarbilder anderer
+// nicht verschieben (nur im eigenen Ordner), darum macht das diese Funktion mit dem Dienstschlüssel. Der Aufruf ohne
+// Anmeldung ist unkritisch: Er bringt Fotos nur in den Speicher, den der Post ohnehin verlangt.
+//   POST { "post": "<id>" }    → { verschoben }
+// Der nächtliche Lauf mit { "loeschen": true } holt das für alle gelöschten Posts nach (z. B. Löschen über die KI).
+// ---------------------------------------------------------------------------
+
+const PHOTO_BUCKET = 'photos';
+const PRIVATE_BUCKET = 'photos-private';
+const isPrivatePath = (path: string) => (path.split('/')[1] ?? '').startsWith('p_');
+const bucketOf = (path: string) => (isPrivatePath(path) ? PRIVATE_BUCKET : PHOTO_BUCKET);
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const POST_COLUMNS = ['image_path', 'image_before_path', 'image_after_path', 'report_photo_path'] as const;
+
+type PostRow = Record<(typeof POST_COLUMNS)[number], string | null> & {
+  id: string;
+  status: string;
+  visibility: string | null;
+  group_id: string | null;
+  very_private: boolean | null;
+  extra_image_paths: string[] | null;
+};
+
+/** Kopiert ein Foto in den gewünschten Speicher (neuer Name im selben Ordner) und gibt den neuen Pfad zurück */
+async function placePhoto(admin: SupabaseClient, path: string, wantPrivate: boolean, moved: Map<string, string>): Promise<string> {
+  if (isPrivatePath(path) === wantPrivate) return path;
+  const known = moved.get(path);
+  if (known) return known;
+  const folder = path.split('/')[0];
+  const target = `${folder}/${wantPrivate ? 'p_' : ''}${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
+  const { data, error } = await admin.storage.from(bucketOf(path)).download(path);
+  // Datei fehlt schon: Pfad bleibt, das Aufräumen kümmert sich nicht darum
+  if (error || !data) return path;
+  const up = await admin.storage.from(bucketOf(target)).upload(target, data, { contentType: data.type || 'image/jpeg', upsert: false });
+  if (up.error) throw new Error(`upload: ${up.error.message}`);
+  moved.set(path, target);
+  return target;
+}
+
+async function placePostPhotos(admin: SupabaseClient, id: string): Promise<number> {
+  const { data } = await admin
+    .from('challenges')
+    .select(`id, status, visibility, group_id, very_private, extra_image_paths, ${POST_COLUMNS.join(', ')}`)
+    .eq('id', id)
+    .maybeSingle();
+  const post = data as PostRow | null;
+  if (!post) return 0;
+  const wantPrivate = post.status === 'deleted' || post.visibility === 'private' || !!post.group_id || !!post.very_private;
+  const moved = new Map<string, string>();
+  const patch: Record<string, unknown> = {};
+  for (const column of POST_COLUMNS) {
+    const path = post[column];
+    if (path && isPrivatePath(path) !== wantPrivate) patch[column] = await placePhoto(admin, path, wantPrivate, moved);
+  }
+  const extras = post.extra_image_paths ?? [];
+  if (extras.some((p) => isPrivatePath(p) !== wantPrivate)) {
+    patch.extra_image_paths = await Promise.all(extras.map((p) => placePhoto(admin, p, wantPrivate, moved)));
+  }
+  if (Object.keys(patch).length) {
+    const { error } = await admin.from('challenges').update(patch).eq('id', id);
+    if (error) throw new Error(`challenges: ${error.message}`);
+  }
+  const { data: comments } = await admin.from('comments').select('id, image_path').eq('challenge_id', id).not('image_path', 'is', null);
+  for (const c of (comments ?? []) as { id: string; image_path: string }[]) {
+    if (isPrivatePath(c.image_path) === wantPrivate) continue;
+    const target = await placePhoto(admin, c.image_path, wantPrivate, moved);
+    const { error } = await admin.from('comments').update({ image_path: target }).eq('id', c.id);
+    if (error) throw new Error(`comments: ${error.message}`);
+  }
+  // Alte Dateien erst löschen, wenn die Zeilen auf die neuen zeigen
+  for (const bucket of [PHOTO_BUCKET, PRIVATE_BUCKET]) {
+    const old = [...moved.keys()].filter((p) => bucketOf(p) === bucket);
+    if (old.length) await admin.storage.from(bucket).remove(old);
+  }
+  return moved.size;
+}
+
+/** Nächtlich: Fotos aller gelöschten Posts, die noch öffentlich liegen */
+async function placeDeletedPosts(admin: SupabaseClient): Promise<number> {
+  const { data } = await admin.from('challenges').select(`id, extra_image_paths, ${POST_COLUMNS.join(', ')}`).eq('status', 'deleted');
+  let count = 0;
+  for (const row of (data ?? []) as PostRow[]) {
+    const { data: comments } = await admin.from('comments').select('image_path').eq('challenge_id', row.id).not('image_path', 'is', null);
+    const paths = [...POST_COLUMNS.map((c) => row[c]), ...(row.extra_image_paths ?? []), ...(comments ?? []).map((c) => c.image_path as string)];
+    if (paths.some((p) => p && !isPrivatePath(p))) count += await placePostPhotos(admin, row.id);
+  }
+  return count;
+}
+
 Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   if (req.method !== 'POST') return reply({ error: 'method' }, 405);
   let remove = false;
+  let post: unknown;
   try {
-    remove = (await req.json())?.loeschen === true;
+    const body = await req.json();
+    remove = body?.loeschen === true;
+    post = body?.post;
   } catch {
     // leerer Body: nur zeigen
   }
   const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
     auth: { persistSession: false },
   });
+  if (post !== undefined) {
+    if (typeof post !== 'string' || !UUID.test(post)) return reply({ error: 'post' }, 400);
+    try {
+      return reply({ verschoben: await placePostPhotos(admin, post) });
+    } catch (e) {
+      console.error('fotos-aufraeumen post', (e as Error).message);
+      return reply({ error: 'move' }, 500);
+    }
+  }
   try {
+    // Erst Fotos gelöschter Posts privat machen; was dabei frei wird, löscht der nächste Lauf (jünger als 24 Stunden)
+    if (remove) await placeDeletedPosts(admin).catch((e) => console.error('fotos-aufraeumen gelöscht', (e as Error).message));
     const keep = await referenced(admin);
     const now = Date.now();
     let checked = 0;

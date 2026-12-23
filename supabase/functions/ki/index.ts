@@ -100,11 +100,20 @@ const fail = (message: string): never => {
   throw new Error(message);
 };
 
-/** Ruft `weiterposten` mit dem Token der Person auf, wie die App */
 /** Ergebnis von `weiterposten` delete je Plattform als Text. by_hand: Der Beitrag steht noch, die Person löscht ihn dort selbst. */
 const deleteResult = (r: { deleted?: boolean; error?: string }) =>
   r.deleted ? 'gelöscht' : r.error === 'by_hand' ? 'nicht gelöscht, das lehnt die Plattform ab; bitte dort selbst löschen' : `Fehler ${r.error}`;
 
+/** Fotos eines gelöschten Posts samt Kommentarbildern in den privaten Speicher, wie die App (`fotos-aufraeumen`) */
+async function hidePostPhotos(id: string) {
+  await fetch(`${SUPABASE_URL}/functions/v1/fotos-aufraeumen`, {
+    method: 'POST',
+    headers: { apikey: ANON_KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ post: id }),
+  }).catch(() => undefined);
+}
+
+/** Ruft `weiterposten` mit dem Token der Person auf, wie die App */
 async function callCrosspost(authorization: string, body: Record<string, unknown>) {
   const res = await fetch(`${SUPABASE_URL}/functions/v1/weiterposten`, {
     method: 'POST',
@@ -837,6 +846,7 @@ function tools(ctx: Ctx): Record<string, ToolHandler> {
       // Wie die App: löschen (wiederherstellbar), dann Weiterposts dort entfernen
       const { error: e3 } = await db.rpc('delete_challenge', { p_challenge_id: id });
       if (e3) return toolText(`Löschen ging nicht: ${e3.message}`, undefined, true);
+      await hidePostPhotos(id);
       const { data: sent } = await db.from('crosspost_posts').select('platform').eq('challenge_id', id).eq('status', 'ok');
       let extra = '';
       if (sent?.length) {
