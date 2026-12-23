@@ -64,9 +64,10 @@ export function FloatingPill({ icon, label, onPress, dock }: { icon: IconName; l
 /**
  * Hülle jeder schwebenden Pille: Form aus der Hand, Punkte links, Ziehen an der ganzen Fläche. Den Inhalt rechts der
  * Punkte gibt die Pille selbst (Knopf in `FloatingPill`, Feld in `CodePill`). `hover` füllt die Fläche wie beim Zeigen,
- * `focus` zieht den Rand eines aktiven Felds (2 pt, im hellen Look 3) in der übergebenen Farbe.
+ * `focus` zieht den Rand eines aktiven Felds (2 pt, im hellen Look 3) in der übergebenen Farbe. `width` setzt eine feste
+ * Breite, sonst ist die Pille so breit wie ihr Inhalt.
  */
-export function PillShell({ label, dock, hover, focus, children }: { label: string; dock?: boolean | 'side'; hover?: boolean; focus?: string; children: ReactNode }) {
+export function PillShell({ label, dock, width, hover, focus, children }: { label: string; dock?: boolean | 'side'; width?: number; hover?: boolean; focus?: string; children: ReactNode }) {
   const pos = useRef(new Animated.ValueXY()).current;
   useEffect(() => {
     if (dock !== true) return;
@@ -94,7 +95,7 @@ export function PillShell({ label, dock, hover, focus, children }: { label: stri
   const edge = focus ? stroke.focus : shapes.outlined ? stroke.primary : 0;
   return (
     <Animated.View
-      style={[styles.wrap, dock === true && styles.dock, dock === 'side' && styles.side, { transform: pos.getTranslateTransform() }]}
+      style={[styles.wrap, dock === true && styles.dock, dock === 'side' && styles.side, width ? { width } : null, { transform: pos.getTranslateTransform() }]}
       {...pan.panHandlers}
       onLayout={(e) => setBox({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
     >
