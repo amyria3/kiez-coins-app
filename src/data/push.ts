@@ -22,6 +22,8 @@ export type PushCategory =
   | 'mentions'
   | 'reminders'
   | 'kater'
+  | 'messagePreview'
+  | 'messageAvatar'
   | 'moderation'
   | 'crosspost'
   | 'news';
@@ -158,6 +160,9 @@ const COLUMNS: Record<PushCategory, string> = {
   reminders: 'push_reminders',
   // Migration 20261223000100_kater_schubser: kein eigener Kanal, die Schubser laufen als Erinnerungen
   kater: 'push_kater',
+  // Migration 20261223000400_push_nachrichten_vorschau: wie Nachrichten-Mitteilungen aussehen, keine eigene Art
+  messagePreview: 'push_message_preview',
+  messageAvatar: 'push_message_avatar',
   // Migration 20261222000900_push_moderation_weiterposten
   moderation: 'push_moderation',
   crosspost: 'push_crosspost',
@@ -175,6 +180,8 @@ export const ALL_ON: PushSettings = {
   mentions: true,
   reminders: true,
   kater: true,
+  messagePreview: true,
+  messageAvatar: true,
   moderation: true,
   crosspost: true,
   news: true,

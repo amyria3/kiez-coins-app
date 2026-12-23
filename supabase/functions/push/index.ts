@@ -71,7 +71,11 @@ Deno.serve(async (req) => {
     // Mehrere Konten auf einem Gerät (Migration 20261130000200): Dort nennt der Titel das Konto, und der Link wechselt
     // beim Tippen in dieses Konto (`?konto=`, src/app/_layout.tsx).
     const list = (devices ?? []) as Device[];
-    if (row.category === 'messages' && list.some((d) => d.kind === 'expo')) payload.sender = await sender(admin, row.url);
+    if (row.category === 'messages') {
+      const look = await messageLook(admin, row.user_id);
+      if (!look.preview) payload.body = 'Neue Nachricht';
+      if (look.avatar && list.some((d) => d.kind === 'expo')) payload.sender = await sender(admin, row.url);
+    }
     const { data: shared } = list.length
       ? await admin
           .from('push_subscriptions')
@@ -153,6 +157,16 @@ async function checkReceipts(
 
 type Payload = { title: string; body: string; url: string; tag: string; sender?: Sender };
 type Sender = { id: string; avatar: string | null };
+
+/**
+ * Wie Nachrichten-Mitteilungen aussehen (Maria, 2026-12-23, Migration 20261223000400_push_nachrichten_vorschau): mit
+ * oder ohne Vorschau des Textes, mit oder ohne Profilbild. Fehlt die Zeile oder die Spalte, bleibt beides an.
+ */
+async function messageLook(admin: ReturnType<typeof createClient>, userId: string) {
+  const { data } = await admin.from('profile_settings').select('*').eq('user_id', userId).maybeSingle();
+  const s = (data ?? {}) as { push_message_preview?: boolean; push_message_avatar?: boolean };
+  return { preview: s.push_message_preview !== false, avatar: s.push_message_avatar !== false };
+}
 
 /**
  * Profilbild in der Nachrichten-Mitteilung (Maria, 2026-12-22: Bild der Absender:in groß, App-Symbol klein ist „okay“).

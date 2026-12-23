@@ -77,6 +77,23 @@ const KATER = {
   description: 'Wenn ein Wochenziel hinterherhinkt und abends, wenn heute noch etwas offen ist, höchstens zweimal am Tag',
 };
 
+/**
+ * Unter-Schalter von „Nachrichten“ (Maria, 2026-12-23, Migration 20261223000400_push_nachrichten_vorschau): wie die
+ * Mitteilung aussieht. Ab Werk beide an. Das Profilbild kann nur die iPhone-App zeigen (Notification Service Extension).
+ */
+const MESSAGE_LOOK: { key: 'messagePreview' | 'messageAvatar'; label: string; description: string }[] = [
+  {
+    key: 'messagePreview',
+    label: 'Textvorschau',
+    description: 'Der Anfang der Nachricht steht in der Mitteilung. Aus: nur der Name und „Neue Nachricht“',
+  },
+  {
+    key: 'messageAvatar',
+    label: 'Profilbild',
+    description: 'Auf dem iPhone das Bild der Absender:in statt des App-Symbols',
+  },
+];
+
 const REMINDERS_ANSWER =
   'Um 8:00 kommt ein Tagesplan mit allem, was heute ansteht, aber nur an Tagen, an denen etwas ansteht. Dazu vor jedem Termin mit Uhrzeit und jeder Frist wie „bis 18:00“, solange sie nicht erledigt oder ausgesetzt ist: ab Werk 1 Stunde vor einem Termin und 3 Stunden vor einer Frist, bei jeder Erinnerung unter „Erinnerung vorher?“ änderbar. „x-mal pro Woche“ steht im Tagesplan, wenn die Woche knapp wird oder Dein Lieblingstag ist. Gemerkte Termine aus Schaufenstern und Termine aus eingebundenen Kalendern zählen mit; unter Funktionen › Kalender lässt sich das je Kalender abschalten.';
 
@@ -178,7 +195,17 @@ export default function Notifications() {
                 value={settings[c.key]}
                 onValueChange={(on) => toggleCategory(c.key, on)}
               >
-                {c.key === 'reminders' ? (
+                {c.key === 'messages' ? (
+                  MESSAGE_LOOK.map((m) => (
+                    <SwitchRow
+                      key={m.key}
+                      label={m.label}
+                      description={m.description}
+                      value={settings[m.key]}
+                      onValueChange={(on) => toggleCategory(m.key, on)}
+                    />
+                  ))
+                ) : c.key === 'reminders' ? (
                   <>
                     <QuestionHint question="Wann kommen Erinnerungen?" answer={REMINDERS_ANSWER} />
                     <SwitchRow
