@@ -51,7 +51,7 @@ import { Image } from 'https://deno.land/x/imagescript@1.3.0/mod.ts';
 
 import { fromFramingWorkflow, startFraming } from './github.ts';
 import { FULL_LOOK, framePhoto, frameVideo, type Look } from './rahmen.ts';
-import { framedKey, parseWaiting, videoSize, videoType, WAITING_STALE_MS, waitingMark } from './video.ts';
+import { framedKey, framingsNeeded, parseWaiting, videoSize, videoType, WAITING_STALE_MS, waitingMark } from './video.ts';
 import {
   alreadyGone,
   TELEGRAM_CAPTION_MAX,
@@ -84,6 +84,8 @@ type Post = {
    * Videos als Shorts“).
    */
   video?: Video;
+  /** Gerahmte Fassung des ersten Videos in genau 9:16 für die Reels bei Instagram und Facebook, wenn es sie gibt */
+  reelUrl?: string;
   /** Alle noch abspielbaren Videos nach Stelle im Post (`slot` = Stelle des Standbilds in `photos`) */
   videos?: Video[];
 };
@@ -477,7 +479,7 @@ async function deleteInstagram(account: Account, link: string, page?: Account) {
 }
 
 async function postInstagram(account: Account, post: Post): Promise<string> {
-  if (post.video) return postInstagramReel(account, post, post.video.url);
+  if (post.video) return postInstagramReel(account, post, post.reelUrl ?? post.video.url);
   // Instagram nimmt nur Posts mit Foto, und nur JPEG
   if (!post.imageUrl || (post.image && !/jpe?g/.test(post.image.type))) throw new Error('no_photo');
   const { api, me } = instagramRoute(account);
@@ -581,7 +583,7 @@ async function postFacebook(account: Account, post: Post): Promise<string> {
   const message = [post.title, post.body, post.link].filter(Boolean).join('\n\n');
   // instance enthält die Kennung der Seite
   const page = account.instance.split('/').pop()!;
-  if (post.video) return postFacebookVideo(account, page, post.video.url, message);
+  if (post.video) return postFacebookVideo(account, page, post.reelUrl ?? post.video.url, message);
   const urls = photosOf(post).flatMap((p) => (p.url ? [p.url] : []));
   let created: Record<string, unknown>;
   if (urls.length > 1) {
@@ -921,7 +923,8 @@ async function loadPost(admin: SupabaseClient, challengeId: string, look: Look):
     if (loaded.image) photos.push({ image: loaded.image, url: loaded.imageUrl });
   }
   const videos = await loadVideos(c.videos, look.frame);
-  return { id: c.id, title: (c.title ?? '').trim(), body, image: photos[0]?.image, imageUrl: photos[0]?.url, photos, video: videos[0], videos };
+  const reelUrl = look.frame ? await loadReelUrl(c.videos) : undefined;
+  return { id: c.id, title: (c.title ?? '').trim(), body, image: photos[0]?.image, imageUrl: photos[0]?.url, photos, video: videos[0], reelUrl, videos };
 }
 
 /** Höchstgröße eines Videos, wie in der App und in der Edge Function `videos` */
@@ -979,6 +982,16 @@ async function loadVideos(videos: unknown, framed = false): Promise<Video[]> {
       };
     }),
   );
+}
+
+/** Adresse der 9:16-Fassung des ersten Videos (Reels), wenn der Workflow sie gebaut hat */
+async function loadReelUrl(videos: unknown): Promise<string | undefined> {
+  const first = playableVideos(videos)[0];
+  const config = r2Config();
+  if (!first || !config) return undefined;
+  const client = r2Client(config);
+  const key = framedKey(first.key, true);
+  return (await objectSize(client, config, key)) ? signedUrl(client, config, key, 'GET', VIDEO_URL_SECONDS) : undefined;
 }
 
 /**
@@ -1133,15 +1146,22 @@ function isOpen(previous: { status: string; error: string | null } | undefined, 
   return !!waiting && (resume || Date.now() - waiting.at > WAITING_STALE_MS);
 }
 
-/** Braucht ein Video des Posts noch seinen Rahmen? Nur, wenn der Workflow sich starten lässt (Token gesetzt). */
-async function needsFraming(admin: SupabaseClient, challengeId: string): Promise<boolean> {
+/**
+ * Fehlt für diese Plattformen noch eine gerahmte Fassung (mitwachsend oder 9:16 für Reels)? Nur, wenn der Workflow
+ * sich starten lässt (Token gesetzt).
+ */
+async function needsFraming(admin: SupabaseClient, challengeId: string, platforms: Platform[]): Promise<boolean> {
   const config = r2Config();
   if (!config || !Deno.env.get('GITHUB_DISPATCH_TOKEN')) return false;
   const { data } = await admin.from('challenges').select('videos').eq('id', challengeId).maybeSingle();
   const rows = playableVideos(data?.videos);
   if (!rows.length) return false;
   const client = r2Client(config);
-  const sizes = await Promise.all(rows.map((row) => objectSize(client, config, framedKey(row.key))));
+  const keys = framingsNeeded(rows.map((r) => r.slot), platforms).flatMap((f) => {
+    const key = rows.find((r) => r.slot === f.slot)!.key;
+    return [...(f.plain ? [framedKey(key)] : []), ...(f.reel ? [framedKey(key, true)] : [])];
+  });
+  const sizes = await Promise.all(keys.map((key) => objectSize(client, config, key)));
   return sizes.some((size) => !size);
 }
 
@@ -1188,7 +1208,7 @@ async function postPlatforms(
   }
   if (!open.length) return results;
 
-  if (options.frameVideos && look.frame && (await needsFraming(admin, challengeId))) {
+  if (options.frameVideos && look.frame && (await needsFraming(admin, challengeId, open.map((o) => o.platform)))) {
     const error = waitingMark({ watermark: look.watermark, showcase: exclusive, at: Date.now() });
     await admin
       .from('crosspost_posts')
@@ -1234,9 +1254,10 @@ const FRAMED_UPLOAD_SECONDS = 30 * 60;
 /**
  * Anfragen des Workflows `video-rahmen` (Maria Arkadieff, 2026-12-23), angemeldet mit seinem OIDC-Token von GitHub im
  * Header X-GitHub-OIDC. Gilt nur für Posts, deren Weiterposts auf den Rahmen warten.
- *   { action: 'rahmen_auftrag', challengeId }                 → { videos: [{ slot, src }] }  Original, 1 Stunde lesbar
- *   { action: 'rahmen_bild', challengeId, slot, width, height } → { png (Base64), W, H, x, y, w, h, dst }
- *                                                                Rahmen als PNG mit Fenster, dst: Link zum Hochladen
+ *   { action: 'rahmen_auftrag', challengeId }  → { videos: [{ slot, src, plain, reel }] }  Original, 1 Stunde lesbar;
+ *                                               plain: mitwachsende Folie bauen, reel: Folie in 9:16 für Reels bauen
+ *   { action: 'rahmen_bild', challengeId, slot, width, height, reel? } → { png (Base64), W, H, x, y, w, h, dst }
+ *                                               Rahmen als PNG mit Fenster, dst: Link zum Hochladen
  *   { action: 'rahmen_fertig', challengeId }                  → { results }  jetzt weiterposten, mit Rahmen, wo es einen gibt
  * Die Antworten enthalten Namen, Profilbild und Links: Der Workflow schreibt sie nicht ins Protokoll (Repo ist öffentlich).
  */
@@ -1268,8 +1289,12 @@ async function framingRequest(req: Request, oidc: string): Promise<Response> {
   const { watermark, showcase } = waiting[0].waiting;
 
   if (input.action === 'rahmen_auftrag') {
+    const needed = framingsNeeded(videos.map((v) => v.slot), waiting.map((r) => r.platform));
     return reply({
-      videos: await Promise.all(videos.map(async (v) => ({ slot: v.slot, src: await signedUrl(client, config, v.key, 'GET', 60 * 60) }))),
+      videos: await Promise.all(needed.map(async (f) => ({
+        ...f,
+        src: await signedUrl(client, config, videos.find((v) => v.slot === f.slot)!.key, 'GET', 60 * 60),
+      }))),
     });
   }
 
@@ -1279,8 +1304,9 @@ async function framingRequest(req: Request, oidc: string): Promise<Response> {
     const height = Number(input.height);
     const ok = (n: number) => Number.isInteger(n) && n >= 16 && n <= 8192;
     if (!video || !ok(width) || !ok(height)) return reply({ error: 'input' }, 400);
-    const frame = await frameVideo(width, height, await loadAuthor(admin, c.author_id), { frame: true, watermark });
-    const dst = await signedUrl(client, config, framedKey(video.key), 'PUT', FRAMED_UPLOAD_SECONDS);
+    const reel = input.reel === true;
+    const frame = await frameVideo(width, height, await loadAuthor(admin, c.author_id), { frame: true, watermark }, reel);
+    const dst = await signedUrl(client, config, framedKey(video.key, reel), 'PUT', FRAMED_UPLOAD_SECONDS);
     const { png, ...size } = frame;
     return reply({ png: encodeBase64(png), ...size, dst });
   }

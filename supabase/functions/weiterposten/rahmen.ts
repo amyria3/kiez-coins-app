@@ -311,16 +311,17 @@ export async function frameVideo(
   vh: number,
   author: { name: string; avatar?: Uint8Array } | undefined,
   look: Look,
+  reel = false,
 ): Promise<{ png: Uint8Array } & VideoFrame> {
   const name = author?.name.trim();
   const footLogo = look.watermark && !name;
-  const size = videoFrameSize(vw, vh, !!name, footLogo);
+  const size = videoFrameSize(vw, vh, !!name, footLogo, reel);
   const canvas = new Image(size.W, size.H).fill(PAPER);
   if (name) {
     const font = await loadFont();
     await drawHead(canvas, name, author?.avatar, look, font, {
-      top: 0,
-      height: size.y,
+      top: size.top,
+      height: size.y - size.top,
       right: size.x + size.w,
       maxWidth: size.w,
       scale: VIDEO_HEAD_SCALE,
@@ -329,8 +330,8 @@ export async function frameVideo(
   if (footLogo) {
     const mark = (await loadLogo()).clone() as Image;
     mark.resize(Math.round(mark.width * VIDEO_HEAD_SCALE), Math.round(mark.height * VIDEO_HEAD_SCALE));
-    const footH = size.H - size.y - size.h;
-    canvas.composite(mark, size.x + size.w - mark.width, size.H - Math.round(footH * 0.36) - mark.height);
+    const bottom = size.y + size.h + size.foot - Math.round(size.foot * 0.36);
+    canvas.composite(mark, size.x + size.w - mark.width, bottom - mark.height);
   }
   // Fenster ausstanzen: innen durchsichtig, an den Ecken weich in die Papierfarbe
   const r = Math.round(W * 0.02);
