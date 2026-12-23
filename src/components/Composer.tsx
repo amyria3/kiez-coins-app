@@ -1,6 +1,5 @@
-import { useId, useState, type ReactNode, type Ref } from 'react';
+import { useState, type ReactNode, type Ref } from 'react';
 import { Platform, Pressable, StyleSheet, View, type NativeSyntheticEvent, type StyleProp, type TextInputContentSizeChangeEventData, type ViewStyle } from 'react-native';
-import Svg, { Defs, Mask, Path, Rect } from 'react-native-svg';
 import { Image } from 'expo-image';
 
 import { appLook } from '../theme/look';
@@ -9,7 +8,7 @@ import { themed, color, radius, size, space, stroke, text, groundStyle, withAlph
 import type { ImageSource } from '../data/types';
 import { IconButton } from './IconButton';
 import { Icon } from './icons/Icon';
-import { handRectPath } from './HandFrame';
+import { HandShape } from './Button';
 
 /**
  * Rahmen der Eingabezeile mit Senden (2026-12-08, Bestandsaufnahme Komponenten: vorher in Chat und Kommentaren je
@@ -26,6 +25,7 @@ export function ComposerFrame({
   focused,
   style,
   frameRef,
+  before,
   children,
 }: {
   variant: 'comment' | 'chat';
@@ -34,13 +34,25 @@ export function ComposerFrame({
   /** Lage im Container (Außenabstände) */
   style?: StyleProp<ViewStyle>;
   frameRef?: Ref<View>;
+  /**
+   * Knopf links neben dem Feld, außerhalb des Rahmens (Kamera, Anhang). Maria Arkadieff, 2026-12-23: „Kamera als
+   * getrenntes Icon links vom Feld“, wie Telegram am iPhone.
+   */
+  before?: ReactNode;
   children: ReactNode;
 }) {
   const focusColor = useFocusColor();
   const mono = variant === 'chat' && appLook.isMono;
-  return (
-    <View ref={frameRef} style={[styles.frame, variant === 'chat' ? styles.chat : styles.comment, mono && styles.chatMono, focused && { borderColor: focusColor }, style]}>
+  const frame = (
+    <View ref={frameRef} style={[styles.frame, variant === 'chat' ? styles.chat : styles.comment, mono && styles.chatMono, focused && { borderColor: focusColor }, before ? styles.besideBefore : style]}>
       {children}
+    </View>
+  );
+  if (!before) return frame;
+  return (
+    <View style={[styles.withBefore, style]}>
+      {before}
+      {frame}
     </View>
   );
 }
@@ -63,61 +75,27 @@ export function useGrowingInput() {
   };
 }
 
-/** Größe des Senden-Knopfs in der Chat-Eingabe: etwas breiter als hoch, damit er als Rechteck lesbar ist */
-const SEND_W = 44;
-const SEND_H = 38;
-
-/** Das Papierflugzeug: Größe und wie weit seine Spitze über die Oberkante ragt (Anteil der Größe) */
-const PLANE = 22;
-const PLANE_OUT = 0.2;
-/** Spitze des Flugzeugs im Icon: 5 % unter dessen Oberkante (icons/svgs.ts, submit) */
-const PLANE_TIP = 0.05;
-/** So weit rückt das mittig stehende Flugzeug nach oben, damit die Spitze PLANE_OUT über die Oberkante ragt */
-const PLANE_LIFT = (SEND_H - PLANE) / 2 + PLANE * (PLANE_TIP + PLANE_OUT);
-
 /**
- * Senden in der Chat-Eingabe, im Chat mit Menschen und beim Kater: ein Rechteck im selben gezeichneten Strich wie die
- * Karten und Blasen (handRectPath, Maria Arkadieff, 2026-12-23: „in einem ebenso gezeichneten Rechteck wäre gut“).
- * - Leeres Feld: nur Umriss wie die Kamera daneben. Das Flugzeug schaut oben über das Rechteck hinaus, die Linie ist
- *   dort unterbrochen (Maria Arkadieff, 2026-12-23).
- * - Gibt es etwas zu senden: gefüllt, das Flugzeug sitzt in der Fläche, damit es in der Akzentfläche lesbar bleibt.
+ * Senden in der Chat-Eingabe, im Chat mit Menschen und beim Kater: erscheint erst, wenn etwas zu senden ist, dann als
+ * Primary-Knopf mit dem Flugzeug (Maria Arkadieff, 2026-12-23: „Flugzeugknopf erst, wenn irgendwas drin steht. Als
+ * Primary-Knopf.“). Vorher stehen leere Knöpfe nicht herum; Enter sendet am Desktop ohnehin.
  */
 export function ComposerSend({ canSend, onPress, accessibilityLabel }: { canSend: boolean; onPress: () => void; accessibilityLabel: string }) {
-  const id = `send${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
-  const inset = stroke.primary / 2;
-  // Lücke in der Oberkante, so breit wie das Flugzeug dort, plus etwas Luft
-  const gap = PLANE * 0.2 + space[4];
-  const out = !canSend;
+  if (!canSend) return null;
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}
-      accessibilityState={{ disabled: !canSend }}
-      onPress={onPress}
-      disabled={!canSend}
-      style={({ pressed }) => [styles.send, pressed && styles.sendPressed]}
-    >
-      <Svg width={SEND_W} height={SEND_H} style={StyleSheet.absoluteFill} pointerEvents="none">
-        <Defs>
-          <Mask id={id} x="0" y="0" width={SEND_W} height={SEND_H} maskUnits="userSpaceOnUse">
-            <Rect x="0" y="0" width={SEND_W} height={SEND_H} fill="white" />
-            {out ? <Rect x={SEND_W / 2 - gap} y="0" width={gap * 2} height={stroke.primary * 2 + 1} fill="black" /> : null}
-          </Mask>
-        </Defs>
-        <Path
-          d={handRectPath(SEND_W, SEND_H, 1, inset, false, 0.7)}
-          fill={canSend ? color.accent.primary : 'none'}
-          stroke={canSend ? color.accent.primaryLine : color.text.primary}
-          strokeWidth={stroke.primary}
-          mask={`url(#${id})`}
-        />
-      </Svg>
-      <View style={out ? styles.planeOut : undefined}>
-        <Icon name="submit" size={canSend ? size.icon * 0.8 : PLANE} color={canSend ? color.text.onAccent : color.text.primary} />
+    <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} onPress={onPress} hitSlop={4} style={({ pressed }) => [styles.send, pressed && styles.sendPressed]}>
+      <HandShape w={SEND_W} h={SEND_H} fill={color.accent.primary} line={color.accent.primaryLine} />
+      {/* In einer View, damit das Flugzeug im Web über der absolut liegenden Form gezeichnet wird */}
+      <View>
+        <Icon name="submit" size={size.icon * 0.9} color={color.text.onAccent} />
       </View>
     </Pressable>
   );
 }
+
+/** Primary-Knopf zum Senden: Fläche mit Luft zum Rahmen des Felds rundum, etwas breiter für die gezeichnete Form */
+const SEND_W = 48;
+const SEND_H = 32;
 
 /**
  * Gewähltes, noch nicht gesendetes Bild über der Eingabezeile, mit Kreuz zum Entfernen (21.12.2026: vorher in
@@ -137,10 +115,10 @@ export function ComposerPhoto({ source, removeLabel, onRemove, style }: { source
 const styles = themed(() => StyleSheet.create({
   photo: { width: 96, height: 96, marginLeft: space[16], borderRadius: radius.md, overflow: 'hidden', backgroundColor: color.bg.surface },
   photoRemove: { position: 'absolute', top: 2, right: 2, borderRadius: radius.full, backgroundColor: withAlpha(color.shade.black, 0.5) },
-  send: { width: SEND_W, height: SEND_H, alignItems: 'center', justifyContent: 'center' },
+  send: { width: SEND_W, height: SEND_H, alignSelf: 'flex-end', alignItems: 'center', justifyContent: 'center', marginVertical: (size.touchTarget - SEND_H) / 2, marginRight: space[4] },
   sendPressed: { opacity: 0.7 },
-  // Spitze des Flugzeugs über der Oberkante
-  planeOut: { transform: [{ translateY: -PLANE_LIFT }] },
+  withBefore: { flexDirection: 'row', alignItems: 'flex-end', gap: space[4] },
+  besideBefore: { flex: 1 },
   frame: {
     flexDirection: 'row',
     gap: space[8],

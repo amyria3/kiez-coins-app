@@ -136,7 +136,7 @@ function WideDay({
               routineStyles.calDayClip,
             ]}
           >
-            {kinds.length ? <Bubbles day={d} kinds={kinds} size={DAY} /> : null}
+            {kinds.length ? <Bubbles day={d} kinds={kinds} size={DAY} dive={!done} /> : null}
             {/* Schraffur wie im kleinen Monat und in der Legende darunter */}
             {missed ? <Hatch id={`wide${d}`} size={DAY} /> : null}
             {partial ? <DayArc size={DAY} share={st.share} /> : null}

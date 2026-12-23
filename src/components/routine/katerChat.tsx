@@ -1,14 +1,13 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, TextInput, View, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, TextInput, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { lineLabel, sendToKater, setKaterFocused, useKaterChat, type KaterLine, type KaterModus } from '../../data/katerKi';
 import { t } from '../../data/texts';
 import { useFeature } from '../../data/unlock';
 import { useFocusColor } from '../../theme/signal';
-import { themed, color, radius, size, stroke } from '../../theme/tokens';
+import { themed, color, size } from '../../theme/tokens';
 import { ComposerFrame, ComposerSend, composerInput, useGrowingInput } from '../Composer';
 import { CHAT_GAP_CHANGE, CHAT_GAP_SAME, ChatReply, KaterCard, QuestionHint } from '../Content';
-import { Icon } from '../icons/Icon';
 import { IconButton } from '../IconButton';
 import { DOUBLE_ENTER, doubleEnterText } from '../../lib/doubleEnter';
 
@@ -103,7 +102,20 @@ export function KaterComposer({
   };
   return (
     <View style={style}>
-      <ComposerFrame variant="chat" focused={focused}>
+      <ComposerFrame
+        variant="chat"
+        focused={focused}
+        before={
+          onCamera ? (
+            <IconButton
+              icon="camera"
+              accessibilityLabel={t('Dem Kater Dein Gesicht zeigen')}
+              onPress={waiting || cameraOn ? noop : onCamera}
+              iconSize={size.icon}
+            />
+          ) : undefined
+        }
+      >
         <TextInput
           style={[composerInput, grow.style]}
           onContentSizeChange={grow.onContentSizeChange}
@@ -128,15 +140,6 @@ export function KaterComposer({
           numberOfLines={1}
           accessibilityLabel={t('Nachricht an den Kater schreiben')}
         />
-        {onCamera ? (
-          <IconButton
-            icon="camera"
-            accessibilityLabel={t('Dem Kater Dein Gesicht zeigen')}
-            onPress={waiting || cameraOn ? noop : onCamera}
-            iconSize={size.icon}
-            style={styles.camera}
-          />
-        ) : null}
         <ComposerSend canSend={canSend} onPress={() => send()} accessibilityLabel={t('Senden')} />
       </ComposerFrame>
       {!lines.length ? (
@@ -154,6 +157,4 @@ const styles = themed(() => StyleSheet.create({
   composer: { marginTop: CHAT_GAP_CHANGE },
   hint: { marginTop: CHAT_GAP_SAME },
   pressed: { opacity: 0.7 },
-  // Wie die Kamera im Chat (ChatThreadView)
-  camera: { alignSelf: 'flex-end' },
 }));

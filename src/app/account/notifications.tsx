@@ -46,7 +46,15 @@ const CATEGORIES: { key: PushCategory; label: string; description: string }[] = 
     label: 'Erinnerungen und Termine',
     description: 'Tagesplan um 8:00 und kurz vor Deinen Terminen und Fristen',
   },
+  // Maria, 2026-12-22/23 (Migration 20261223000100_kater_schubser); nur, wenn Erinnerungen an sind
+  {
+    key: 'kater',
+    label: 'Der Kater schubst',
+    description: 'Wenn ein Wochenziel hinterherhinkt, und abends, wenn heute noch etwas offen ist. Höchstens zweimal am Tag',
+  },
   { key: 'mentions', label: 'Erwähnungen', description: 'Jemand nennt Dich mit @ in einem Post oder Kommentar' },
+  // Maria, 2026-12-23 (Migration 20261223000200_neuigkeiten)
+  { key: 'news', label: 'Neue Funktionen', description: 'Wenn KiezCoins etwas Neues kann, und ob Du dafür die App aktualisieren musst' },
   { key: 'friends', label: 'Freundschaften und Einladungen', description: 'Freundschaftsanfragen, angenommene Einladungen' },
   {
     key: 'showcase',
@@ -88,7 +96,12 @@ export default function Notifications() {
   const crosspost = crosspostAvailable && crosspostShown;
   const [moderator, setModerator] = useState(false);
   // Schalter nur, wo es etwas zu melden gibt: Erinnerungen mit Routine, Weiterposten mit der Funktion, Meldungen für die Moderation
-  const shown: Partial<Record<PushCategory, boolean>> = { reminders: routine, crosspost, moderation: moderator };
+  const shown: Partial<Record<PushCategory, boolean>> = {
+    reminders: routine,
+    kater: routine && settings.reminders,
+    crosspost,
+    moderation: moderator,
+  };
   const categories = CATEGORIES.filter((c) => shown[c.key] ?? true);
 
   useEffect(() => {
@@ -157,6 +170,12 @@ export default function Notifications() {
           <QuestionHint
             question="Wann kommen Erinnerungen?"
             answer="Um 8:00 kommt ein Tagesplan mit allem, was heute ansteht, aber nur an Tagen, an denen etwas ansteht. Dazu vor jedem Termin mit Uhrzeit und jeder Frist wie „bis 18:00“, solange sie nicht erledigt oder ausgesetzt ist: ab Werk 1 Stunde vor einem Termin und 3 Stunden vor einer Frist, bei jeder Erinnerung unter „Erinnerung vorher?“ änderbar. „x-mal pro Woche“ steht im Tagesplan, wenn die Woche knapp wird oder Dein Lieblingstag ist. Gemerkte Termine aus Schaufenstern und Termine aus eingebundenen Kalendern zählen mit; unter Funktionen › Kalender lässt sich das je Kalender abschalten."
+          />
+        ) : null}
+        {master && routine && settings.reminders && settings.kater ? (
+          <QuestionHint
+            question="Wann schubst der Kater?"
+            answer="Hinkt ein Wochenziel wie „3-mal pro Woche“ hinterher, meldet er sich höchstens einmal am Tag, zu der Uhrzeit, zu der Du es sonst abhakst. Zum selben Ding höchstens zweimal in der Woche, danach ist bis Montag Ruhe. Abends kommt ein kurzer Rückblick, wenn heute noch etwas offen ist. Zwischen 22 und 8 Uhr schweigt er, und hast Du die App drei Tage nicht geöffnet, auch."
           />
         ) : null}
         <QuestionHint

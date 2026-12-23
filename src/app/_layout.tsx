@@ -49,6 +49,7 @@ import { KeyboardProvider } from '../components/Keyboard';
 import { FriendInviteNotice } from '../components/FriendInviteNotice';
 import { PushAutoOn } from '../components/PushAutoOn';
 import { BadgeNotice } from '../components/BadgeNotice';
+import { NewsHint } from '../components/NewsHint';
 import { UpdateHint } from '../components/UpdateHint';
 import { color, grain, grainSize, groundStyle } from '../theme/tokens';
 import { ErrorScreen, ScreenError } from '../components/ErrorScreen';
@@ -280,6 +281,7 @@ function RootStack() {
               <FriendInviteNotice />
               <PushAutoOn />
               <UpdateHint />
+              <NewsHint />
             </>
           )}
           {/* Dialoge über der App in der Farbe der vorderen Seite, z. B. gelb in „Me & Myself“ (Daria, 2026-11-13) */}
