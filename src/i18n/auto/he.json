@@ -327,6 +327,7 @@
   "Bilder, Angaben, Sichtbarkeit": "תמונות, פרטים, נראות",
   "Bildgröße": "גודל התמונה",
   "Bildkommentare": "הערות לתמונות",
+  "Bildunterschrift zu Foto {i} (optional)": "כיתוב לתמונה {i} (לא חובה)",
   "Bin krank": "אני חולה",
   "Bis": "עד",
   "Bis zum ersten Post stehen hier für alle diese Plakate.": "עד לפרסום הראשון, כל הכרזות הללו מוצגות כאן.",
@@ -1589,6 +1590,7 @@
   "Notification": "הודעה",
   "Notiz für Dich": "הערה בשבילך",
   "Notiz zum Post": "הערה על הפוסט",
+  "Nur Bilder": "תמונות בלבד",
   "Nur Deinen Kiez, nie Deinen genauen Standort. Ohne Kiez liest Du mit und postest Bilder und Me-Challenges. Für We-Challenges braucht die App Deinen Kiez.": "רק את השכונה שלך, לעולם לא את המיקום המדויק שלך. בלי לציין את השכונה, תוכל לקרוא, לפרסם תמונות וללחוץ על Me-Challenges. כדי ללחוץ על We-Challenges, האפליקציה זקוקה לשכונה שלך.",
   "Nur Du siehst Deine Kollektionen.": "רק אתה רואה את האוספים שלך.",
   "Nur Du und der Kater. Er kann schweigen. Meistens.": "רק אתה והחתול. הוא יודע לשתוק. ברוב המקרים.",
@@ -2538,7 +2540,5 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "\"{title}\" נעלם מחלון הראווה ומכל מי ששמר אותו.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "\"{want}\" נעלם מהרשימה ונחשב כמבוטל.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "\"{want}\" נעלם מהרשימה. בלוח השנה הוא נשאר מסומן כ\"הושלם\".",
-  "• Liste": "• רשימה",
-  "Nur Bilder": "תמונות בלבד",
-  "Bildunterschrift zu Foto {i} (optional)": "כיתוב לתמונה {i} (לא חובה)"
+  "• Liste": "• רשימה"
 }

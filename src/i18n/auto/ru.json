@@ -328,6 +328,7 @@
   "Bilder, Angaben, Sichtbarkeit": "Изображения, данные, видимость",
   "Bildgröße": "Размер изображения",
   "Bildkommentare": "Подписи к фотографиям",
+  "Bildunterschrift zu Foto {i} (optional)": "Подпись к фото {i} (необязательно)",
   "Bin krank": "Я заболел",
   "Bis": "До",
   "Bis zum ersten Post stehen hier für alle diese Plakate.": "Пока не появится первый пост, все эти плакаты будут вывешены здесь.",
@@ -1606,6 +1607,7 @@
   "Notification": "Уведомление",
   "Notiz für Dich": "Заметка для тебя",
   "Notiz zum Post": "Примечание к посту",
+  "Nur Bilder": "Только фото",
   "Nur Deinen Kiez, nie Deinen genauen Standort. Ohne Kiez liest Du mit und postest Bilder und Me-Challenges. Für We-Challenges braucht die App Deinen Kiez.": "Только твой район, но не точное местоположение. Без указания района ты можешь читать посты и публиковать картинки и Me-Challenges. А для We-Challenges приложению нужен твой район.",
   "Nur Du siehst Deine Kollektionen.": "Твои коллекции видишь только ты.",
   "Nur Du und der Kater. Er kann schweigen. Meistens.": "Только ты и кот. Он умеет молчать. По крайней мере, чаще всего.",
@@ -2559,7 +2561,5 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "«{title}» исчезнет из витрины и у всех, кто его сохранил.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "«{want}» исчезает из списка и считается отменённым.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "«{want}» исчезает из списка. В календаре он остаётся отмеченным как выполненное.",
-  "• Liste": "• Список",
-  "Nur Bilder": "Только фото",
-  "Bildunterschrift zu Foto {i} (optional)": "Подпись к фото {i} (необязательно)"
+  "• Liste": "• Список"
 }
