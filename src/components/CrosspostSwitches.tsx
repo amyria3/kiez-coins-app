@@ -55,7 +55,8 @@ const HOW_TO: Record<LivePlatform, string> = {
     '4. Unter „API setup with Unified login“ im Abschnitt „1. Deine App konfigurieren“ eine Konfiguration aus der Vorlage erstellen.\n' +
     '5. Im Abschnitt „2. Zugriffstokens generieren“ auf „Konto hinzufügen“ tippen und mit Deinem Instagram-Konto anmelden. Meta verknüpft Dein Instagram-Konto dabei mit dem Meta-Konto, mit dem Du gerade bei developers.facebook.com angemeldet bist. Soll es zu einem anderen Meta-Konto gehören, melde Dich vorher mit diesem an. Danach steht Dein Konto in der Tabelle, darunter in Blau die Instagram-Konto-ID, eine lange Zahl.\n' +
     '6. Neben Deinem Konto auf „Token generieren“ tippen, im Fenster bestätigen und den Token kopieren. Den Token und die Instagram-Konto-ID unten eintragen.\n' +
-    'Instagram erlaubt nur Posts mit Foto. Der Link steht als Text in der Bildunterschrift.',
+    'Instagram erlaubt nur Posts mit Foto oder Video. Ein Video erscheint als Reel. Der Link steht als Text in der Bildunterschrift.\n' +
+    'Damit KiezCoins Deine Posts auf Instagram auch wieder löschen kann, verknüpfe Instagram mit Deiner Facebook-Seite und verbinde die Seite hier unter Facebook. Das Verknüpfen geht in der Instagram-App: Einstellungen › Profiltyp und Tools › Weitere › Mit Facebook verknüpfen. Sonst löschst Du sie auf Instagram selbst.',
   facebook:
     'Facebook erlaubt das Weiterposten nur auf eine Seite, nicht auf Dein privates Profil.\n' +
     'Am Ende steht ein Seiten-Zugangs-Token, der nicht abläuft. Änderst Du Dein Facebook-Passwort oder verlierst Du die Rolle auf der Seite, wird er ungültig. Dann gehst Du die Schritte 4 bis 6 noch einmal durch.\n' +
@@ -65,7 +66,7 @@ const HOW_TO: Record<LivePlatform, string> = {
     '4. Den Graph API Explorer öffnen: developers.facebook.com/tools/explorer. Oben Deine App wählen, bei „User or Page“ den User Token lassen, unter Permissions die beiden Rechte hinzufügen und „Generate Access Token“ tippen. Im Fenster meldest Du Dich mit Deinem persönlichen Profil an, wählst Deine Seite und bestätigst. Dieser Token gilt nur eine Stunde.\n' +
     '5. Den Token im Access Token Debugger verlängern: developers.facebook.com/tools/debug/accesstoken. Token einfügen, „Debug“ und unten „Extend Access Token“ tippen. Der neue Token gilt 60 Tage.\n' +
     '6. Zurück im Graph API Explorer den verlängerten Token oben ins Feld „Access Token“ einfügen und die Abfrage me/accounts senden. Bei Deiner Seite steht unter access_token der Seiten-Zugangs-Token. Den unten eintragen.\n' +
-    'Mit Foto erscheint der Post als Foto, ohne Foto als Text mit Link.',
+    'Mit Foto erscheint der Post als Foto, mit Video als Reel (bis 90 Sekunden, längere als Video), ohne beides als Text mit Link.',
   linkedin:
     'KiezCoins postet auf Dein persönliches LinkedIn-Profil, nicht auf eine Unternehmensseite.\n' +
     'Die Verbindung gilt 60 Tage. Danach meldest Du Dich mit zwei Fingertipps neu an.\n' +
@@ -91,7 +92,7 @@ const HOW_TO_LOGIN: Record<MetaPlatform, string> = {
     'Facebook erlaubt das Weiterposten nur auf eine Seite, nicht auf Dein privates Profil.\n' +
     '1. Facebook fragt gleich, auf welche Seiten KiezCoins zugreifen darf. Hake dort nur die Seite an, auf die KiezCoins posten soll, und bestätige.\n' +
     '2. Ich öffne für Dich Facebook.\n' +
-    'Mit Foto erscheint der Post als Foto, ohne Foto als Text mit Link.',
+    'Mit Foto erscheint der Post als Foto, mit Video als Reel (bis 90 Sekunden, längere als Video), ohne beides als Text mit Link.',
 };
 /**
  * Der letzte Schritt öffnet Facebook bzw. Instagram, damit alles, was dort zu tun ist, vorher dasteht und niemand
@@ -243,7 +244,7 @@ export function CrosspostSwitches() {
 
   return (
     <View style={styles.list}>
-      <QuestionHint question="Was postet KiezCoins für mich weiter?" answer="Deine öffentlichen Posts, mit Foto und einem Link zu KiezCoins. Private Posts und Posts in Gruppen bleiben in der App." />
+      <QuestionHint question="Was postet KiezCoins für mich weiter?" answer="Deine öffentlichen Posts, mit Fotos oder Video und einem Link zu KiezCoins. Private Posts und Posts in Gruppen bleiben in der App." />
       {CROSSPOST_PLATFORMS.filter((p) => isLivePlatform(p.key)).map((p) => (
         <PlatformSwitch
           key={p.key}

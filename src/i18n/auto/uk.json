@@ -536,7 +536,6 @@
   "Deine {name} Gruppe verwalten": "Керувати своєю групою {name}",
   "Deine {name} Visitenkarte": "Твоя візитна картка {name}",
   "Deine {name} Visitenkarte verwalten": "Керувати своєю візитною карткою {name}",
-  "Deine öffentlichen Posts, mit Foto und einem Link zu KiezCoins. Private Posts und Posts in Gruppen bleiben in der App.": "Твої публічні дописи, що містять фото та посилання на KiezCoins. Приватні дописи та дописи в групах залишаються в додатку.",
   "Deinen Decknamen kannst Du später jederzeit ändern.": "Свій псевдонім ти можеш пізніше змінити будь-коли.",
   "Deinen Kontakt senden": "Надіслати свої контактні дані",
   "Deinen Post zusätzlich auf anderen Plattformen veröffentlichen, mit Link zurück zu KiezCoins.": "Опублікуй свій допис також на інших платформах, додавши посилання на KiezCoins.",
@@ -1193,7 +1192,6 @@
   "In {duration} geschafft": "Зроблено в {duration}",
   "Inhaberin, Barista, Vorstand …": "Власниця, бариста, член правління …",
   "Inhalte bearbeiten": "Редагувати вміст",
-  "Instagram erlaubt nur Posts mit Foto. Der Link steht als Text in der Bildunterschrift.": "Instagram приймає лише дописи з фотографіями. Посилання вказано у вигляді тексту в підписі до фотографії.",
   "Instagram hat die Verbindung nicht bestätigt. Prüfe, ob Dein Konto ein Business- oder Creator-Konto ist. Sonst schreib uns, wenn es beim zweiten Mal wieder passiert.": "Instagram не підтвердив підключення. Перевір, чи твій акаунт — бізнес-акаунт або акаунт автора. Інакше напиши нам, якщо це повториться з другої спроби.",
   "Instagram ist bei KiezCoins noch nicht eingerichtet. Das liegt bei uns, nicht an Dir.": "Instagram у KiezCoins ще не налаштовано. Це наша справа, не твоя.",
   "Instagram verbinden hat nicht geklappt": "Не вдалося підключити Instagram",
@@ -1435,7 +1433,6 @@
   "Mit Bezug steht die Karte im Rahmen des Schaufensters der Gruppe. Verlässt Du die Gruppe, ist diese Karte weg. Zur Auswahl stehen Gruppen mit der Stufe „Etwas exklusiver“.": "З прив’язкою картка стоїть у межах вітрини групи. Якщо ти покинеш групу, ця картка зникне. На вибір — групи з рівнем «Трохи ексклюзивніше».",
   "Mit Cat The Käptn schreiben": "Написати Cat The Käptn",
   "Mit Facebook und Instagram anmelden": "Вхід через Facebook та Instagram",
-  "Mit Foto erscheint der Post als Foto, ohne Foto als Text mit Link.": "Якщо є фото, публікація відображається як фото; якщо фото немає — як текст із посиланням.",
   "Mit LinkedIn verbinden": "Підключити до LinkedIn",
   "Mit dem Symbol von KiezCoins": "Зі значком KiezCoins",
   "Mit dem X oben kannst Du die App normal weiter nutzen. Den Timer findest Du oben im Feed.": "Натиснувши «X» у верхній частині екрана, ти зможеш продовжувати користуватися додатком у звичайному режимі. Повернутися до таймера можна у верхній частині стрічки.",
@@ -2535,5 +2532,9 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "«{title}» зникає з вітрини та у всіх, хто його зберіг.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "«{want}» зникає зі списку і вважається скасованим.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "«{want}» зникає зі списку. У календарі він залишається позначеним як виконаний.",
-  "• Liste": "• Список"
+  "• Liste": "• Список",
+  "Instagram erlaubt nur Posts mit Foto oder Video. Ein Video erscheint als Reel. Der Link steht als Text in der Bildunterschrift.": "Instagram дозволяє лише дописи з фото або відео. Відео з’являється як Reel. Посилання стоїть текстом у підписі.",
+  "Mit Foto erscheint der Post als Foto, mit Video als Reel (bis 90 Sekunden, längere als Video), ohne beides als Text mit Link.": "З фото допис з’являється як фото, з відео — як Reel (до 90 секунд, довші — як відео), без них — як текст із посиланням.",
+  "Deine öffentlichen Posts, mit Fotos oder Video und einem Link zu KiezCoins. Private Posts und Posts in Gruppen bleiben in der App.": "Твої публічні дописи з фото або відео та посиланням на KiezCoins. Приватні дописи й дописи в групах лишаються в застосунку.",
+  "Damit KiezCoins Deine Posts auf Instagram auch wieder löschen kann, verknüpfe Instagram mit Deiner Facebook-Seite und verbinde die Seite hier unter Facebook. Das Verknüpfen geht in der Instagram-App: Einstellungen › Profiltyp und Tools › Weitere › Mit Facebook verknüpfen. Sonst löschst Du sie auf Instagram selbst.": "Щоб KiezCoins міг і видаляти твої дописи в Instagram, пов’яжи Instagram зі своєю сторінкою Facebook і підключи сторінку тут у розділі Facebook. Пов’язати можна в застосунку Instagram: Налаштування › Тип акаунта та інструменти › Більше › Пов’язати з Facebook. Інакше видаляй їх в Instagram сам(-а)."
 }

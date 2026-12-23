@@ -534,7 +534,6 @@
   "Deine {name} Gruppe verwalten": "إدارة مجموعتك {name}",
   "Deine {name} Visitenkarte": "بطاقة عملك {name}",
   "Deine {name} Visitenkarte verwalten": "إدارة بطاقة العمل الخاصة بك {name}",
-  "Deine öffentlichen Posts, mit Foto und einem Link zu KiezCoins. Private Posts und Posts in Gruppen bleiben in der App.": "منشوراتك العامة، مع صورة ورابط إلى KiezCoins. أما المنشورات الخاصة والمنشورات في المجموعات فتبقى داخل التطبيق.",
   "Deinen Decknamen kannst Du später jederzeit ändern.": "يمكنك تغيير اسمك المستعار لاحقًا في أي وقت.",
   "Deinen Kontakt senden": "إرسال بيانات الاتصال الخاصة بك",
   "Deinen Post zusätzlich auf anderen Plattformen veröffentlichen, mit Link zurück zu KiezCoins.": "انشر منشورك أيضًا على منصات أخرى، مع تضمين رابط يعود إلى KiezCoins.",
@@ -1191,7 +1190,6 @@
   "In {duration} geschafft": "تم إنجازه في {duration}",
   "Inhaberin, Barista, Vorstand …": "مالكة، باريستا، عضو مجلس الإدارة …",
   "Inhalte bearbeiten": "تحرير المحتوى",
-  "Instagram erlaubt nur Posts mit Foto. Der Link steht als Text in der Bildunterschrift.": "لا يقبل «إنستغرام» سوى المنشورات التي تحتوي على صورة. ويظهر الرابط كنص في تعليق الصورة.",
   "Instagram hat die Verbindung nicht bestätigt. Prüfe, ob Dein Konto ein Business- oder Creator-Konto ist. Sonst schreib uns, wenn es beim zweiten Mal wieder passiert.": "لم يؤكّد Instagram الربط. تحقّق من أن حسابك حساب أعمال أو صانع محتوى. وإلا فراسلنا إن تكرّر ذلك في المحاولة الثانية.",
   "Instagram ist bei KiezCoins noch nicht eingerichtet. Das liegt bei uns, nicht an Dir.": "لم يُجهَّز Instagram في KiezCoins بعد. الأمر من جهتنا وليس منك.",
   "Instagram verbinden hat nicht geklappt": "لم ينجح ربط Instagram",
@@ -1431,7 +1429,6 @@
   "Mit Bezug steht die Karte im Rahmen des Schaufensters der Gruppe. Verlässt Du die Gruppe, ist diese Karte weg. Zur Auswahl stehen Gruppen mit der Stufe „Etwas exklusiver“.": "مع الربط تظهر البطاقة ضمن واجهة العرض الخاصة بالمجموعة. إذا غادرت المجموعة، تختفي هذه البطاقة. يمكنك الاختيار من المجموعات ذات المستوى «أكثر حصرية قليلًا».",
   "Mit Cat The Käptn schreiben": "اكتب إلى Cat The Käptn",
   "Mit Facebook und Instagram anmelden": "تسجيل الدخول عبر Facebook وInstagram",
-  "Mit Foto erscheint der Post als Foto, ohne Foto als Text mit Link.": "إذا كانت المنشورة تحتوي على صورة، فستظهر كصورة؛ أما إذا لم تحتوي على صورة، فستظهر كنص مع رابط.",
   "Mit LinkedIn verbinden": "الربط بـ LinkedIn",
   "Mit dem Symbol von KiezCoins": "مع أيقونة KiezCoins",
   "Mit dem X oben kannst Du die App normal weiter nutzen. Den Timer findest Du oben im Feed.": "بالنقر على علامة «X» في الأعلى، يمكنك الاستمرار في استخدام التطبيق كالمعتاد. يمكنك العودة إلى المؤقت من الجزء العلوي من صفحة الأخبار.",
@@ -2528,5 +2525,9 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "\"{title}\" يختفي من نافذة العرض ومن أجهزة جميع من قاموا بحفظه.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "يختفي «{want}» من القائمة ويُعتبر ملغىً.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "يختفي «{want}» من القائمة. ويظل في التقويم مُعلَّمًا على أنه تم إنجازه.",
-  "• Liste": "• قائمة"
+  "• Liste": "• قائمة",
+  "Instagram erlaubt nur Posts mit Foto oder Video. Ein Video erscheint als Reel. Der Link steht als Text in der Bildunterschrift.": "لا يسمح إنستغرام إلا بالمنشورات التي فيها صورة أو فيديو. يظهر الفيديو على شكل Reel. يأتي الرابط نصًّا في التعليق.",
+  "Mit Foto erscheint der Post als Foto, mit Video als Reel (bis 90 Sekunden, längere als Video), ohne beides als Text mit Link.": "مع صورة يظهر المنشور صورةً، ومع فيديو على شكل Reel (حتى 90 ثانية، والأطول فيديو عاديًّا)، ومن دونهما نصًّا مع رابط.",
+  "Deine öffentlichen Posts, mit Fotos oder Video und einem Link zu KiezCoins. Private Posts und Posts in Gruppen bleiben in der App.": "منشوراتك العامة، مع صور أو فيديو ورابط إلى KiezCoins. المنشورات الخاصة ومنشورات المجموعات تبقى في التطبيق.",
+  "Damit KiezCoins Deine Posts auf Instagram auch wieder löschen kann, verknüpfe Instagram mit Deiner Facebook-Seite und verbinde die Seite hier unter Facebook. Das Verknüpfen geht in der Instagram-App: Einstellungen › Profiltyp und Tools › Weitere › Mit Facebook verknüpfen. Sonst löschst Du sie auf Instagram selbst.": "لكي يستطيع KiezCoins حذف منشوراتك على إنستغرام أيضًا، اربط إنستغرام بصفحتك على فيسبوك واربط الصفحة هنا تحت Facebook. يتم الربط في تطبيق إنستغرام: الإعدادات › نوع الحساب والأدوات › المزيد › الربط بفيسبوك. وإلا فاحذفها بنفسك على إنستغرام."
 }

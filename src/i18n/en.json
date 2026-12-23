@@ -1263,7 +1263,6 @@
   "2. Bei den Befugnissen nur diese drei anhaken: profile, write:media und write:statuses. Alles andere abwählen, auch read und write.": "2. Under scopes, tick only these three: profile, write:media and write:statuses. Untick everything else, including read and write.",
   "3. Speichern, die Anwendung öffnen und „Dein Zugangs-Token“ kopieren. Client-Schlüssel und Client-Geheimnis brauchst Du nicht.": "3. Save, open the application and copy “Your access token”. You don’t need the client key or client secret.",
   "4. Hast Du die Befugnisse nachträglich geändert, das Zugangs-Token neu erzeugen.": "4. If you changed the scopes afterwards, regenerate the access token.",
-  "Instagram erlaubt nur Posts mit Foto. Der Link steht als Text in der Bildunterschrift.": "Instagram only takes posts with a photo. The link goes into the caption as text.",
   "Kostenlos": "Free",
   "Facebook und X": "Facebook and X",
   "Danke! Wir zählen Dich mit.": "Thanks! We’re counting you in.",
@@ -1554,7 +1553,6 @@
   "Seiten-Zugangs-Token aus dem Graph API Explorer": "Page access token from the Graph API Explorer",
   "Anmeldung bei Facebook hat nicht geklappt. Prüfe den Seiten-Zugangs-Token.": "Signing in to Facebook didn’t work. Check the page access token.",
   "Facebook erlaubt das Weiterposten nur auf eine Seite, nicht auf Dein privates Profil.": "Facebook only allows reposting to a Page, not to your personal profile.",
-  "Mit Foto erscheint der Post als Foto, ohne Foto als Text mit Link.": "With a photo, the post appears as a photo; without one, as text with a link.",
   "Bilder und Textposts im Kiez-Feed anzeigen": "Show photos and text posts in the neighborhood feed",
   "Geht nur, wenn „Dein Kiez“ an ist.": "Only works when “Your neighborhood” is on.",
   "Bilder und Textposts im „Überall“-Feed anzeigen": "Show photos and text posts in the “Everywhere” feed",
@@ -1589,7 +1587,6 @@
   "Das Verbinden hat 3 Schritte. Du brauchst dafür Dein BlueSky-Konto. Möchtest Du jetzt loslegen?": "Connecting takes 3 steps. You need your BlueSky account. Do you want to start now?",
   "Das Verbinden hat 5 Schritte. Du brauchst dafür Dein Mastodon-Konto. Möchtest Du jetzt loslegen?": "Connecting takes 5 steps. You need your Mastodon account. Do you want to start now?",
   "Dein Profil ist 3 Monate lang unsichtbar. Du bekommst in dieser Zeit keine Push-Nachrichten. Danach ist Dein Konto von selbst wieder aktiv. Meldest Du Dich vorher an, bist Du sofort zurück.": "Your profile is invisible for 3 months, and you get no push notifications. After that, your account becomes active again by itself. Log in earlier and you’re back right away.",
-  "Deine öffentlichen Posts, mit Foto und einem Link zu KiezCoins. Private Posts und Posts in Gruppen bleiben in der App.": "Your public posts, with photo and a link to KiezCoins. Private posts and posts in groups stay in the app.",
   "Die KiezCoins App ist kostenlos und noch in der Testphase. Funktionen können sich ändern. Am Ende der Testphase setzen wir die Daten zurück und kündigen das vorher per E-Mail an.": "The KiezCoins app is free and still in its test phase. Features may change. At the end of the test phase we reset the data and announce this by email beforehand.",
   "Die deutsche Fassung ist verbindlich. Die Übersetzung dient zur Orientierung.": "The German version is binding. The translation is for guidance only.",
   "Die öffentliche Seite Eurer Gruppe, zum Beispiel für einen Laden, Verein oder Club. Dort zeigt Ihr Posts, Termine, Öffnungszeiten und Adresse. Andere folgen Euch und speichern Eure Termine. Ihr bestimmt, ob alle das Schaufenster sehen oder nur eingeladene Follower:innen des Schaufensters. Jede Gruppe hat höchstens ein Schaufenster.": "Your group’s public page, for example for a shop, association or club. There you show posts, events, opening hours and your address. Others follow you and save your events. You decide whether everyone sees it or only invited people. Each group has at most one showcase.",
@@ -2267,5 +2264,9 @@
   "Nur der erkannte Ausdruck geht als kurze Beschreibung, zum Beispiel „ein Lächeln“, an den KI-Kater, Claude von Anthropic. Das Cat The Käptn Modell errät daraus, wie es Dir möglicherweise geht, und fragt Dich, ob es richtig liegt. Das ist eine Emotionserkennung im Sinne der KI-Verordnung (Art. 50 Abs. 3). Darauf weisen wir Dich hiermit hin. Sie dient dem Gespräch, nicht dazu, Dich zu erkennen oder zu bewerten.": "Only the recognised expression goes to the AI cat, Claude by Anthropic, as a short description such as “a smile”. From it, the Cat The Käptn model guesses how you might be feeling and asks you whether it is right. This is emotion recognition within the meaning of the AI Act, which we hereby inform you of (Art. 50(3)). It serves the conversation, not to identify or assess you.",
   "LÖSCHEN": "DELETE",
   "Zum Bestätigen LÖSCHEN eintippen": "Type DELETE to confirm",
-  "Tippe LÖSCHEN in Großbuchstaben ein.": "Type DELETE in capital letters."
+  "Tippe LÖSCHEN in Großbuchstaben ein.": "Type DELETE in capital letters.",
+  "Instagram erlaubt nur Posts mit Foto oder Video. Ein Video erscheint als Reel. Der Link steht als Text in der Bildunterschrift.": "Instagram only allows posts with a photo or video. A video appears as a Reel. The link goes into the caption as text.",
+  "Mit Foto erscheint der Post als Foto, mit Video als Reel (bis 90 Sekunden, längere als Video), ohne beides als Text mit Link.": "With a photo, the post appears as a photo; with a video, as a Reel (up to 90 seconds, longer ones as a video); without either, as text with a link.",
+  "Deine öffentlichen Posts, mit Fotos oder Video und einem Link zu KiezCoins. Private Posts und Posts in Gruppen bleiben in der App.": "Your public posts, with photos or a video and a link to KiezCoins. Private posts and posts in groups stay in the app.",
+  "Damit KiezCoins Deine Posts auf Instagram auch wieder löschen kann, verknüpfe Instagram mit Deiner Facebook-Seite und verbinde die Seite hier unter Facebook. Das Verknüpfen geht in der Instagram-App: Einstellungen › Profiltyp und Tools › Weitere › Mit Facebook verknüpfen. Sonst löschst Du sie auf Instagram selbst.": "So that KiezCoins can also delete your Instagram posts again, link Instagram to your Facebook Page and connect the Page here under Facebook. You link them in the Instagram app: Settings › Account type and tools › More › Link to Facebook. Otherwise you delete them on Instagram yourself."
 }
