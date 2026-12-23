@@ -174,7 +174,7 @@ async function avatarImage(d: number, name: string, bytes: Uint8Array | undefine
 /**
  * Foto im Rahmen als JPEG. `author.avatar`: Bytes des Profilbilds, falls vorhanden.
  * Maße wie in framePhotoFiles: 1080 breit, Rand 6 %, Foto zwischen 4:3 quer und 4:5 hoch, mittig beschnitten;
- * die ganze Folie ist mindestens 4:5 hoch (Instagram).
+ * die ganze Folie ist immer 1080 × 1350 (4:5, Instagram).
  */
 export async function framePhoto(
   photoBytes: Uint8Array,
@@ -190,19 +190,20 @@ export async function framePhoto(
   const side = Math.round(W * 0.06);
   const inner = W - 2 * side;
   const ratio = Math.min(1.25, Math.max(0.75, photo.height / photo.width));
-  const ph = Math.round(inner * ratio);
   const srcW = Math.min(photo.width, photo.height / ratio);
   const srcH = srcW * ratio;
   const headH = name ? Math.round(W * 0.17) : side;
   // Mit Namen steht die Marke oben als „@ KiezCoins“, unten fällt das Logo weg (Maria, 2026-12-22)
   const footLogo = look.watermark && !name;
   const footH = footLogo || paged ? Math.round(W * 0.15) : side;
-  // Instagram zeigt Beiträge in der großen Ansicht im Hochformat; flachere Folien bekamen dort schwarze Streifen
-  // (Maria, 23.12.2026). Darum ist jede Folie mindestens 4:5, der Rest in Papierfarbe; Kopfzeile und Foto rücken
-  // zusammen in die Mitte, die Seitenzahl bleibt unten.
-  const natural = headH + ph + footH;
-  const H = Math.max(natural, Math.round(W * 1.25));
-  const shift = Math.floor((H - natural) / 2);
+  // Jede Folie ist genau 4:5 wie eine Instagram-Slide (Maria, 23.12.2026): flachere Folien bekamen in der großen
+  // Instagram-Ansicht schwarze Streifen, höhere schneidet Instagram im Feed ab. Der Rest ist Papierfarbe; Kopfzeile
+  // und Foto stehen zusammen in der Mitte, die Seitenzahl bleibt unten. Ein hohes Foto wird kleiner und mittig gesetzt.
+  const H = Math.round(W * 1.25);
+  const ph = Math.min(Math.round(inner * ratio), H - headH - footH);
+  const pw = Math.round(ph / ratio);
+  const photoLeft = Math.round((W - pw) / 2);
+  const shift = Math.floor((H - headH - ph - footH) / 2);
   const photoTop = headH + shift;
 
   const canvas = new Image(W, H).fill(PAPER);
@@ -233,10 +234,17 @@ export async function framePhoto(
       const markGap = mark ? space + Math.round(MARK_GAP * mark.width) : 0;
       const markWidth = mark ? markGap + mark.width : 0;
       const maxWidth = inner - d - nameGap - markWidth;
-      const label = mark ? `${name} @` : name;
-      const text = await trackedText(font, big, label, Math.round(NAME_TRACKING * big));
-      // in Halbschritten verkleinern: ein Sprung um 4 lässt bei bilinearer Skalierung Pixel aus, die Schrift wird dünn
-      for (let f = TEXT_SUPERSAMPLE; f > 1; f /= 2) text.resize(Math.max(1, Math.round(text.width / 2)), Math.max(1, Math.round(text.height / 2)));
+      // Zu langer Name: mit „…“ kürzen statt mitten im Buchstaben abschneiden; das „@“ bleibt stehen (23.12.2026)
+      const render = async (shown: string) => {
+        const t = await trackedText(font, big, mark ? `${shown} @` : shown, Math.round(NAME_TRACKING * big));
+        // in Halbschritten verkleinern: ein Sprung um 4 lässt bei bilinearer Skalierung Pixel aus, die Schrift wird dünn
+        for (let f = TEXT_SUPERSAMPLE; f > 1; f /= 2) t.resize(Math.max(1, Math.round(t.width / 2)), Math.max(1, Math.round(t.height / 2)));
+        return t;
+      };
+      let text = await render(name);
+      for (let chars = Array.from(name), n = chars.length - 1; text.width > maxWidth && n > 0; n--) {
+        text = await render(`${chars.slice(0, n).join('').trimEnd()}…`);
+      }
       if (text.width > maxWidth) text.crop(0, 0, maxWidth, text.height);
       const left = side + inner - (d + nameGap + text.width + markWidth);
       canvas.composite(await avatarImage(d, name, author?.avatar, font), left, top);
@@ -254,9 +262,9 @@ export async function framePhoto(
   }
 
   photo.crop(Math.round((photo.width - srcW) / 2), Math.round((photo.height - srcH) / 2), Math.round(srcW), Math.round(srcH));
-  photo.resize(inner, ph);
+  photo.resize(pw, ph);
   photo.roundCorners(Math.round(W * 0.02));
-  canvas.composite(photo, side, photoTop);
+  canvas.composite(photo, photoLeft, photoTop);
 
   const bottom = H - Math.round(footH * 0.36);
   if (footLogo) {

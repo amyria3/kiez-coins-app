@@ -215,7 +215,13 @@ function drawAuthorRow(
   const markText = '@';
   const markGap = space + MARK_GAP * LETTERING.width * unit;
   const markWidth = withMark ? space + ctx.measureText(markText).width + markGap + LETTERING.width * unit : 0;
-  const nameWidth = Math.min(ctx.measureText(name).width, innerWidth - d - gap - markWidth);
+  // Zu langer Name: mit „…“ kürzen statt zusammenzustauchen, wie in weiterposten/rahmen.ts (23.12.2026)
+  const room = innerWidth - d - gap - markWidth;
+  let shown = name;
+  for (let chars = Array.from(name), n = chars.length - 1; ctx.measureText(shown).width > room && n > 0; n--) {
+    shown = `${chars.slice(0, n).join('').trimEnd()}…`;
+  }
+  const nameWidth = Math.min(ctx.measureText(shown).width, room);
   const rowWidth = d + gap + nameWidth + markWidth;
   const x = align === 'center' ? Math.round((W - rowWidth) / 2) : align === 'right' ? Math.round(pad + innerWidth - rowWidth) : pad;
   drawAvatar(ctx, avatar, name, x, top, d);
@@ -226,7 +232,7 @@ function drawAuthorRow(
   // Großbuchstaben mittig zum Profilbild
   const baseline = top + d / 2 + cap / 2;
   const nx = x + d + gap;
-  ctx.fillText(name, nx, baseline, nameWidth);
+  ctx.fillText(shown, nx, baseline, nameWidth);
   if (withMark) {
     const ax = nx + nameWidth + space;
     ctx.fillText(markText, ax, baseline);
@@ -382,30 +388,36 @@ export async function framePhotoFiles(files: File[], author?: SheetAuthor, look:
       const inner = W - 2 * side;
       // Seitenverhältnis bleibt zwischen 4:3 quer und 4:5 hoch; was darüber hinausgeht, wird mittig beschnitten
       const ratio = Math.min(1.25, Math.max(0.75, photo.naturalHeight / photo.naturalWidth));
-      const ph = Math.round(inner * ratio);
       const srcW = Math.min(photo.naturalWidth, photo.naturalHeight / ratio);
       const srcH = srcW * ratio;
       const headH = name ? Math.round(W * 0.17) : side;
       // Das Logo steht ohne Namen unten, mit Namen als „@ KiezCoins“ oben (Maria, 2026-12-22)
       const footLogo = look.watermark && !name;
       const footH = footLogo || files.length > 1 ? Math.round(W * 0.15) : side;
+      // Jede Folie genau 4:5 wie die Textblätter, wie in weiterposten/rahmen.ts (Maria, 23.12.2026: schwarze Streifen
+      // auf Instagram). Rest in Papierfarbe, Kopfzeile und Foto zusammen in der Mitte, ein hohes Foto kleiner.
+      const H = Math.round(W * SHEET_RATIO);
+      const ph = Math.min(Math.round(inner * ratio), H - headH - footH);
+      const pw = Math.round(ph / ratio);
+      const px = Math.round((W - pw) / 2);
+      const shift = Math.floor((H - headH - ph - footH) / 2);
       const canvas = document.createElement('canvas');
       canvas.width = W;
-      canvas.height = headH + ph + footH;
+      canvas.height = H;
       const ctx = canvas.getContext('2d')!;
       ctx.fillStyle = color.sheet.paper;
       ctx.fillRect(0, 0, W, canvas.height);
       if (name) {
         const d = Math.round(W * 0.085);
         // Kopfzeile über dem Foto rechtsbündig (Maria, 22.12.2026: erst „zentriert“ versucht, dann „Rechtsbündig“), wie in weiterposten/rahmen.ts
-        drawAuthorRow(ctx, name, avatar, Math.round((headH - d) / 2), side, inner, 'right', look.watermark);
+        drawAuthorRow(ctx, name, avatar, shift + Math.round((headH - d) / 2), side, inner, 'right', look.watermark);
       }
       ctx.save();
       ctx.beginPath();
       const r = Math.round(W * 0.02);
-      ctx.roundRect(side, headH, inner, ph, r);
+      ctx.roundRect(px, headH + shift, pw, ph, r);
       ctx.clip();
-      ctx.drawImage(photo, (photo.naturalWidth - srcW) / 2, (photo.naturalHeight - srcH) / 2, srcW, srcH, side, headH, inner, ph);
+      ctx.drawImage(photo, (photo.naturalWidth - srcW) / 2, (photo.naturalHeight - srcH) / 2, srcW, srcH, px, headH + shift, pw, ph);
       ctx.restore();
       drawFooter(ctx, canvas.height - Math.round(footH * 0.36), side, i, files.length, footLogo);
       URL.revokeObjectURL(photo.src);
