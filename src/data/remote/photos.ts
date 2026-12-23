@@ -105,6 +105,15 @@ export async function removePhotos(paths: string[]): Promise<void> {
 }
 
 /**
+ * Fotos eines Posts samt Kommentarbildern und Meldefoto in den Speicher, den er verlangt; nach dem Löschen und
+ * Wiederherstellen. Kommentarbilder liegen in den Ordnern anderer, darum macht das die Edge Function `fotos-aufraeumen`.
+ */
+export async function placePostPhotos(id: string): Promise<void> {
+  const { error } = await supabase.functions.invoke('fotos-aufraeumen', { body: { post: id } });
+  if (error) throw error;
+}
+
+/**
  * Gehören die Fotos dieses Posts in den privaten Speicher? Privat, Gruppe, sehr privat oder gelöscht (Maria Arkadieff,
  * 23.12.2026: Fotos eines gelöschten Posts sind nicht mehr über ihre Adresse abrufbar). Wie challenge_photos_private.
  */
