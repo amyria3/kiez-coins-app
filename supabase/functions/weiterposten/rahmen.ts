@@ -172,6 +172,9 @@ async function avatarImage(d: number, name: string, bytes: Uint8Array | undefine
   return out;
 }
 
+/** Kopfzeile über Fotos kleiner (Maria, 23.12.2026: „Kann der Schriftzug insgesamt kleiner?“, Vorschau mit 75 %: „klasse“), wie in sheetImages.ts */
+const PHOTO_HEAD_SCALE = 0.75;
+
 /**
  * Kopfzeile: Profilbild und „Name @ KiezCoins“, rechtsbündig an `right` (Maria, 22.12.2026: erst „zentriert“ versucht,
  * dann „Rechtsbündig“), wie in sheetImages.ts. `scale` verkleinert alles (Videos: 0,75, Maria 2026-12-23).
@@ -275,7 +278,7 @@ export async function framePhoto(
 
   // Kopfzeile, Logo und Seitenzahl bündig mit dem Foto, nicht mit dem Rand der Folie; ein hohes Foto ist schmaler
   // (Maria, 23.12.2026: „macht keinen Sinn, wenn die Zeile so weit rechts ist“)
-  if (name) await drawHead(canvas, name, author?.avatar, look, font, { top: shift, height: headH, right: photoLeft + pw, maxWidth: pw, scale: 1 });
+  if (name) await drawHead(canvas, name, author?.avatar, look, font, { top: shift, height: headH, right: photoLeft + pw, maxWidth: pw, scale: PHOTO_HEAD_SCALE });
 
   photo.crop(Math.round((photo.width - srcW) / 2), Math.round((photo.height - srcH) / 2), Math.round(srcW), Math.round(srcH));
   photo.resize(pw, ph);
