@@ -8,6 +8,7 @@ import { apkDownloadUrl, fetchRelease, installedVersionCode, offersApkUpdates } 
 import { useAuth } from '../data/auth';
 import { useStore } from '../data/store';
 import { FloatingConversation } from './FloatingConversation';
+import { useHintTurn } from '../data/hintTurn';
 
 /**
  * Hinweis „Neue Version da“ in der Android-App (Daria, 2026-10-25).
@@ -64,7 +65,9 @@ export function UpdateHint() {
     return () => sub.remove();
   }, [live, installed]);
 
-  if (!hint) return null;
+  // Immer nur ein Hinweis zur Zeit (src/data/hintOrder.ts)
+  const turn = useHintTurn('update', !!hint);
+  if (!turn || !hint) return null;
 
   const close = () => {
     AsyncStorage.setItem(KEY, JSON.stringify({ version: hint.latest, at: Date.now() })).catch(() => {});

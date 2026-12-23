@@ -10,12 +10,24 @@ self.addEventListener('push', (event) => {
   } catch (e) {
     data = { body: event.data ? event.data.text() : '' };
   }
-  const shown = self.registration.showNotification(data.title || 'KiezCoins', {
-    body: data.body || '',
-    icon: '/icon-192.png',
-    badge: '/icon-192.png',
-    tag: data.tag,
-    data: { url: data.url || '/' },
+  const url = typeof data.url === 'string' ? data.url : '/';
+  const chat = /^\/chat\/([0-9a-f-]{36})(?:[?#]|$)/i.exec(url);
+  // Keine Nachricht, solange ein Chat sichtbar offen ist (Maria, 2026-12-23: „Keine Mitteilungen bei offenem Chat, egal
+  // ob mit dieser Person oder nicht“; gleiche Regel wie quietInOpenApp in src/data/pushTarget.ts). Termine und alles
+  // andere kommen weiter. Mehrere Nachrichten derselben Person ersetzen einander, statt sich zu stapeln.
+  const shown = self.clients.matchAll({ type: 'window' }).then((list) => {
+    const chatOpen = list.some(
+      (c) => c.visibilityState === 'visible' && /^\/chat(?:[/?#]|$)/i.test(new URL(c.url).pathname),
+    );
+    if (chat && chatOpen) return undefined;
+    return self.registration.showNotification(data.title || 'KiezCoins', {
+      body: data.body || '',
+      icon: '/icon-192.png',
+      badge: '/icon-192.png',
+      tag: chat ? 'chat-' + chat[1].toLowerCase() : data.tag,
+      renotify: !!chat,
+      data: { url },
+    });
   });
   // Erinnerungen und Termine miauen (Maria, 2026-12-21). Eigene Töne kann eine Mitteilung im Browser nicht spielen,
   // darum spielt ein offenes Fenster der App den Laut (onReminderPush in src/data/pushNative.ts).

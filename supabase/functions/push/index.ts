@@ -187,6 +187,14 @@ function expoCategory(p: Payload): string | null {
   return null;
 }
 
+/**
+ * Dringlichkeit (2026-12-23, Maria: „Wichtig ist: Mitteilungen, wenn jemand schreibt und bei Terminen“): Nachrichten
+ * und Erinnerungen gehen mit hoher Priorität an Android, sonst darf das System sie im Ruhezustand verzögern. Alles
+ * andere mit normaler, damit Android die App nicht wegen zu vieler dringender Mitteilungen herabstuft.
+ */
+const expoPriority = (p: Payload) =>
+  p.tag.startsWith('messages-') || p.tag.startsWith('reminders-') ? 'high' : 'normal';
+
 const expoSound = (p: Payload) =>
   p.tag.startsWith('reminders-') ? { sound: 'kater_erinnerung.wav', channelId: 'erinnerungen' } : { sound: 'default' };
 
@@ -218,6 +226,7 @@ async function sendExpo(d: Device, payload: Payload): Promise<string | null> {
         ? { url: payload.url, senderId: payload.sender.id, senderAvatar: payload.sender.avatar }
         : { url: payload.url },
       ...(payload.sender ? { mutableContent: true } : {}),
+      priority: expoPriority(payload),
       ...expoSound(payload),
       ...(expoCategory(payload) ? { categoryId: expoCategory(payload) } : {}),
     }),

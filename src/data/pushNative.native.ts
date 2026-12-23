@@ -5,7 +5,7 @@ import * as Notifications from 'expo-notifications';
 
 import { supabase } from '../lib/supabase';
 import { sendMessage } from './chat';
-import { MESSAGE_CATEGORY, REMINDER_CATEGORY, pushAccount, pushTarget } from './pushTarget';
+import { MESSAGE_CATEGORY, REMINDER_CATEGORY, pushAccount, pushTarget, quietInOpenApp } from './pushTarget';
 import { markReminderDone } from './reminders';
 import { t } from './texts';
 
@@ -15,9 +15,19 @@ import { t } from './texts';
  * des Firebase-Projekts (`npx eas-cli credentials`) und die App `google-services.json` (app.json, android).
  */
 
-// Mitteilungen auch zeigen, wenn die App offen ist
+/** Seite, die gerade offen ist (src/app/_layout.tsx meldet sie bei jedem Wechsel) */
+let openPath = '';
+export function setOpenPath(path: string): void {
+  openPath = path;
+}
+
+// Mitteilungen auch zeigen, wenn die App offen ist, außer Nachrichten, solange ein Chat offen ist (quietInOpenApp)
 Notifications.setNotificationHandler({
-  handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: false }),
+  handleNotification: async (notification) => {
+    const url = (notification.request.content.data as { url?: string } | undefined)?.url;
+    const show = !quietInOpenApp(url, openPath);
+    return { shouldShowBanner: show, shouldShowList: show, shouldPlaySound: show, shouldSetBadge: false };
+  },
 });
 
 /**

@@ -6,7 +6,7 @@ import { SplashScreen, Stack, useGlobalSearchParams, usePathname, useRouter, typ
 import { trackPath } from '../lib/backLabel';
 import { NOTICE_DELAY_MS, playKaterSound } from '../lib/katerSound';
 import { katerSoundsNow } from '../data/features';
-import { onPushOpen, onReminderPush } from '../data/pushNative';
+import { onPushOpen, onReminderPush, setOpenPath } from '../data/pushNative';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -208,6 +208,8 @@ function RootStack() {
   // Android-App: Tippen auf eine Push-Nachricht öffnet ihre Seite (Daria, 2026-11-16; Web macht das der Service Worker)
   const router = useRouter();
   useEffect(() => onPushOpen((url) => router.push(url as Href)), [router]);
+  // Für die Stille im offenen Chat (quietInOpenApp in src/data/pushTarget.ts)
+  useEffect(() => setOpenPath(pathname), [pathname]);
   // Web-App: Erinnerung kommt an, während die App offen ist → der Kater miaut (Maria, 2026-12-21)
   useEffect(
     () =>

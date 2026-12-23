@@ -10,6 +10,7 @@ import { useAuth } from '../data/auth';
 import { enablePush, pushAllowed, pushState, saveTimeZone } from '../data/push';
 import { useStore } from '../data/store';
 import { t } from '../data/texts';
+import { useHintTurn } from '../data/hintTurn';
 
 /** Je Konto und Gerät einmal: danach entscheidet die Person unter Dein Konto › Benachrichtigungen */
 const askedKey = (userId: string) => `push-auto-asked:${userId}`;
@@ -72,7 +73,9 @@ export function PushAutoOn() {
     };
   }, [ready, currentUserId]);
 
-  if (!offer || !currentUserId) return null;
+  // Immer nur ein Hinweis zur Zeit (src/data/hintOrder.ts)
+  const turn = useHintTurn('push', !!offer && !!currentUserId);
+  if (!turn || !offer || !currentUserId) return null;
   const done = () => {
     setOffer(false);
     AsyncStorage.setItem(askedKey(currentUserId), '1').catch(() => undefined);
