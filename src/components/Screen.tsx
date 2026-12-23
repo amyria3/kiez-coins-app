@@ -826,7 +826,7 @@ function HeroDesktop({
     ) : null;
   const bar = (
     // Zeile so breit wie Foto und Text zusammen: Teilen steht rechts an der Kante des Posts, nicht an der Rasterlinie
-    <View style={[styles.desktopBar, appLook.isMono && styles.desktopBarBare, { width: stacked ? cardWidth + edge : cardWidth + edge + HERO_DESKTOP_GAP + textWidth }]}>
+    <View style={[styles.desktopBar, { width: stacked ? cardWidth + edge : cardWidth + edge + HERO_DESKTOP_GAP + textWidth }]}>
       {/* Regler direkt neben Schließen: Er bleibt an seinem Platz, auch wenn der Text beim Ziehen unter das Foto wechselt */}
       {/* X links bündig mit dem Foto, Regler rechts bündig mit ihm (Maria, 2026-12-23): Die Zeile ist so breit wie das Foto */}
       <View style={[styles.barStart, { width: cardWidth + edge - (stacked && onSharePress ? HERO_DESKTOP_SHARE_SLOT : 0) }]}>
@@ -851,11 +851,9 @@ function HeroDesktop({
       {children}
     </>
   );
-  const actionRow = actions ? (
-    <View style={styles.desktopActionsInline}>
-      <ActionBar>{actions}</ActionBar>
-    </View>
-  ) : null;
+  // Knöpfe wie bisher: neben dem Foto unten in der Textspalte (Unterkante auf der Unterkante des Fotos), beim Foto
+  // über dem Text fest am unteren Rand
+  const actionBar = actions ? <ActionBar>{actions}</ActionBar> : null;
   return (
     <Animated.View
       style={[styles.desktopStacked, { opacity: fade }]}
@@ -880,17 +878,14 @@ function HeroDesktop({
             {stacked ? (
               <>
                 {photo}
-                <View style={[styles.stackedSheet, { width: textWidth }]}>
-                  {sheet}
-                  {actionRow}
-                </View>
+                <View style={[styles.stackedSheet, { width: textWidth }]}>{sheet}</View>
               </>
             ) : (
               <View style={styles.besideRow}>
                 <View style={styles.besidePhoto}>{photo}</View>
-                <View style={[styles.besideText, { width: textWidth }]}>
+                <View style={[styles.besideText, { width: textWidth, minHeight: cardHeight + edge }]}>
                   {sheet}
-                  {actionRow}
+                  {actionBar ? <View style={styles.besideActions}>{actionBar}</View> : null}
                 </View>
               </View>
             )}
@@ -903,6 +898,7 @@ function HeroDesktop({
               </View>
             ) : null}
           </ScrollView>
+          {stacked && actionBar ? <View style={[styles.desktopActions, { width: textWidth + 2 * space[16] }]}>{actionBar}</View> : null}
         </NudgeScrollProvider>
       </KeyboardArea>
     </Animated.View>
@@ -1072,11 +1068,6 @@ const styles = themed(() => StyleSheet.create({
     gap: space[20],
   },
   sheetHeadAbove: { zIndex: 10 },
-  // Desktop: Foto als hohe Karte links, Spalte mit Text und Knöpfen rechts
-  // Foto und Spalte sind gleich hoch: oben und unten dieselbe Linie, rechts die Linie der rechten Spalte
-  desktop: { flex: 1, flexDirection: 'row', backgroundColor: color.bg.screen, ...groundStyle, paddingRight: HERO_DESKTOP_GAP, paddingBottom: HERO_DESKTOP_EDGE },
-  // Foto an der linken Linie des Rasters und an der Linie von Zeile 1, die Spalte direkt daneben
-  desktopStage: { paddingLeft: space[16], paddingTop: HERO_DESKTOP_EDGE, marginRight: HERO_DESKTOP_GAP },
   desktopCard: { borderRadius: radius.xl, overflow: 'hidden', backgroundColor: color.bg.surface },
   // Im Abzug eckig wie die Bilder in der Wand
   desktopCardFramed: { borderRadius: 0 },
@@ -1091,14 +1082,11 @@ const styles = themed(() => StyleSheet.create({
   desktopStacked: { flex: 1, backgroundColor: color.bg.screen, ...groundStyle },
   stackedContent: { paddingLeft: space[16], paddingRight: HERO_DESKTOP_GAP, paddingTop: HERO_DESKTOP_EDGE, paddingBottom: space[48] },
   stackedSheet: { marginTop: space[24], gap: space[20] },
-  desktopPanel: { flex: 1, minWidth: HERO_DESKTOP_PANEL, marginTop: HERO_DESKTOP_EDGE },
   // Zeile 1 des Rasters: 48 px hoch, Kreuz und Teilen mittig wie das Logo
   desktopBar: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: space[48], marginBottom: space[8] },
-  // Mono: Die Knöpfe haben keine Fläche. Die Zeichen selbst stehen an den Kanten von Foto und Text (Daria,
-  // 2026-11-28: „Padding?“), dafür rückt die Leiste um den leeren Rand der Knöpfe (48 − 26) / 2 nach außen.
-  desktopBarBare: { marginHorizontal: -11 },
-  desktopActions: { marginHorizontal: -space[16], marginBottom: -space[16] },
-  desktopActionsInline: { marginHorizontal: -space[16], marginTop: space[8] },
+  // Unten fest, die Knöpfe auf der Kante von Foto und Text (ActionBar polstert 16 nach innen)
+  desktopActions: { marginBottom: -space[16] },
+  besideActions: { marginTop: 'auto', marginHorizontal: -space[16], marginBottom: -space[16] },
   besideRow: { flexDirection: 'row', alignItems: 'flex-start' },
   besidePhoto: { marginRight: HERO_DESKTOP_GAP },
   besideText: { gap: space[20] },
@@ -1114,7 +1102,6 @@ const styles = themed(() => StyleSheet.create({
   sizeLine: { height: 1, backgroundColor: color.text.primary },
   // Punkt mit Rand in Tinte, innen der Hintergrund (Maria, 2026-12-23: „Outline Tinte und innen BG“)
   sizeKnob: { position: 'absolute', backgroundColor: color.bg.screen, borderWidth: 1.5, borderColor: color.text.primary },
-  desktopSheet: { paddingTop: space[8], paddingBottom: space[24], gap: space[20] },
   sheetHead: { gap: space[12] },
   // Eingeklappt: durchscheinend wie Glas, das Foto liegt darunter
   sheetGlass: { backgroundColor: color.bg.sheet, overflow: 'hidden' },
