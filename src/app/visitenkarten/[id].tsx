@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, StyleSheet, View } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 
@@ -16,6 +16,7 @@ import { BusinessCard } from '../../components/showcase/BusinessCard';
 import { CardFanBar, useCardFan } from '../../components/showcase/CardActions';
 import { ImageSlot } from '../../components/showcase/ImageSlot';
 import { SeenBecause } from '../../components/showcase/SeenBecause';
+import { LiveSave, SaveMark, useSaveMarks } from '../../components/SaveMark';
 import { Text } from '../../components/T';
 import { PHONE_PATTERN } from '../../data/digitalCard.mjs';
 import { cardVisibility, loadShowcase, setShowcaseCardOnly, useMyShowcases, type CardOnlyField, type Showcase, type TeamCardPerson } from '../../data/showcase';
@@ -215,8 +216,8 @@ export default function OwnCardPage() {
       onSaved={(saved) => {
         setSavedCount((n) => n + 1);
         if (creating) return router.replace({ pathname: '/visitenkarten/[id]', params: { id: saved.id } });
+        // Live gespeichert: Das Formular bleibt offen, die Ansicht zeigt beim Zurückgehen den neuen Stand
         setCard(saved);
-        setEditing(false);
       }}
       onDeleted={() => router.replace('/visitenkarten')}
     />
@@ -303,6 +304,7 @@ function CardForm({
     const drop = <T,>(all: T[]) => (all.length > 1 ? all.filter((_, k) => k !== i) : all);
     setLinks((all) => (all.length > 1 ? drop(all) : ['']));
     setHiddenLinks((all) => (links.length > 1 ? drop(links.map((_, k) => !!all[k])) : [false]));
+    requestSave(`link-${Math.max(0, Math.min(i, links.length - 2))}`);
   };
   const deskForm = useDesktop().desktop;
   // Geänderte Schalter „Sichtbar für … Follower des Schaufensters“ je Schaufenster (card_only), gespeichert mit der Karte
@@ -310,6 +312,34 @@ function CardForm({
   const [focusedField, setFocusedField] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
+
+  /**
+   * Live speichern, sobald es die Karte gibt (Maria Arkadieff, 2026-12-21, Regel „So speichern Formulare“ in
+   * design/UX_UI_Regeln.md, Muster aus `schaufenster/[id]/bearbeiten`): Ein Textfeld speichert beim Verlassen, ein
+   * Schalter, das Foto und das Löschen eines Links sofort; dann steht am Feld „✓ Gespeichert“. Das Anlegen behält
+   * „Karte anlegen“. Wer die Seite verlässt, ehe ein Feld gespeichert hat, dem speichert sie den Rest ohne Rückfrage;
+   * Mail und Telefon, die dabei neu sichtbar würden, bleiben ausgeblendet (die sichere Wahl der Rückfrage).
+   */
+  const live = !!card;
+  const saves = useSaveMarks();
+  const [saveTick, setSaveTick] = useState(0);
+  // Felder, die seit dem letzten Speichern verlassen oder umgeschaltet wurden
+  const pending = useRef<Set<string>>(new Set());
+  const requestSave = (key: string) => {
+    if (!live) return;
+    pending.current.add(key);
+    setSaveTick((n) => n + 1);
+  };
+  const autosave = (key: string) => (live ? { onBlur: () => requestSave(key), saveState: saves.mark(key) } : {});
+  // Zuletzt gespeicherter Stand, sofort nach jedem Speichern (die Eigenschaft `card` folgt erst beim nächsten Rendern)
+  const savedRef = useRef<TeamCardPerson | null>(card);
+  // Foto, das schon geschickt ist: nicht bei jedem Speichern neu hochladen
+  const sentPhoto = useRef<ImageSource | null | undefined>(card?.photo);
+  // Mail oder Telefon, deren Schalter „Sichtbar für alle …“ eben mit „Trotzdem öffentlich“ bestätigt wurde: keine
+  // zweite Rückfrage für dieselbe Wahl
+  const confirmed = useRef<Set<'email' | 'phone'>>(new Set());
+  // Schalter der Schaufenster (card_only), die schon gespeichert sind
+  const appliedCardOnly = useRef<Record<string, CardOnlyField[]>>({});
 
   const set = (key: keyof Form) => (value: string) => setForm((f) => ({ ...f, [key]: value }));
   const nameOk = sync || !!form.name.trim();
@@ -320,6 +350,7 @@ function CardForm({
 
   const switchSync = (on: boolean) => {
     setSync(on);
+    requestSave('sync');
     if (on || !showcase) return;
     // Aus: Was die Karte eben noch zeigte, bleibt als eigene Angabe stehen (wie in der Datenbank)
     setForm((f) => ({
@@ -333,7 +364,12 @@ function CardForm({
   const pickPhoto = () =>
     choosePhoto((p) => setPhotoCrop(uriOf(p)), {
       title: photo ? t('Foto ändern') : t('Foto hinzufügen'),
-      onRemove: photo ? () => setPhoto(null) : undefined,
+      onRemove: photo
+        ? () => {
+            setPhoto(null);
+            requestSave('foto');
+          }
+        : undefined,
       extra: uriOf(photo) ? { text: t('Ausschnitt ändern'), onPress: () => setPhotoCrop(uriOf(photo)) } : undefined,
     });
 
@@ -391,6 +427,116 @@ function CardForm({
     }
   };
 
+  /**
+   * Live speichern (s. `requestSave`): vergleicht mit dem zuletzt gespeicherten Stand und schickt nur, was sich
+   * geändert hat. Ungültige Angaben bleiben liegen, der Fehler steht am Feld, der Rest speichert. Werden Mail oder
+   * Telefon neu sichtbar für alle mit dem Link, kommt beim Verlassen des Felds dieselbe Rückfrage wie bisher beim
+   * Speichern; „Abbrechen“ setzt die Angabe auf den gespeicherten Stand zurück.
+   */
+  const persist = async ({ leaving }: { leaving: boolean }) => {
+    const base = savedRef.current;
+    if (!base) return;
+    const keys = [...pending.current];
+    pending.current = new Set();
+    const agreed = confirmed.current;
+    confirmed.current = new Set();
+    const on = sync && !!showcase;
+    const trimmed = (v?: string) => (v ?? '').trim();
+    // Ungültige Angaben speichern nicht: Für sie bleibt der gespeicherte Wert
+    let next = {
+      name: form.name.trim() ? form.name : base.name,
+      role: form.role,
+      email: !form.email.trim() || isEmail(form.email) ? form.email : (base.email ?? ''),
+      phone: !form.phone.trim() || PHONE_PATTERN.test(form.phone.trim()) ? form.phone : (base.phone ?? ''),
+    };
+    const validLinks = links.every(linkOk);
+    const cleanLinks = validLinks ? links.map((l) => l.trim()).filter(Boolean) : base.links;
+    let wantHidden = hidden;
+    if (!on) {
+      const fields = newlyPublic(
+        { email: { value: base.email, hidden: base.hidden?.includes('email') }, phone: { value: base.phone, hidden: base.hidden?.includes('phone') } },
+        { email: { value: next.email, hidden: hidden.includes('email') }, phone: { value: next.phone, hidden: hidden.includes('phone') } },
+      ).filter((f): f is 'email' | 'phone' => (f === 'email' || f === 'phone') && !agreed.has(f));
+      const answer = leaving ? 'hide' : await askPublish(fields, 'card');
+      if (answer === 'hide') {
+        wantHidden = [...hidden.filter((f) => !fields.includes(f)), ...fields];
+        if (!leaving) setHidden(wantHidden);
+      }
+      if (answer === 'cancel') {
+        // Zurück auf den gespeicherten Stand der genannten Angaben, der Rest speichert
+        const back = Object.fromEntries(fields.map((f) => [f, base[f] ?? '']));
+        next = { ...next, ...back };
+        wantHidden = [...hidden.filter((f) => !fields.includes(f)), ...(base.hidden ?? []).filter((f) => fields.includes(f))];
+        setForm((f) => ({ ...f, ...back }));
+        setHidden(wantHidden);
+      }
+    }
+    const photoChanged = photo !== sentPhoto.current;
+    const cardChanged =
+      on !== !!base.fromShowcase ||
+      trimmed(next.role) !== trimmed(base.role) ||
+      (!on &&
+        (trimmed(next.name) !== trimmed(base.name) ||
+          trimmed(next.email) !== trimmed(base.email) ||
+          trimmed(next.phone) !== trimmed(base.phone) ||
+          cleanLinks.join('\n') !== base.links.join('\n') ||
+          photoChanged));
+    const linksHidden = on ? [] : validLinks ? links.map((l, i) => (hiddenLinks[i] ? l.trim() : '')).filter(Boolean) : (base.hiddenLinks ?? []);
+    const hiddenNow = on ? [] : wantHidden;
+    // Schalter der Schaufenster nur, wo sie zu sehen sind: unter einer ausgeblendeten, gekoppelten Angabe
+    const cardOnlyChanges = founded
+      .map((s) => {
+        const chosen = showcaseCardOnly[s.id];
+        if (!chosen) return null;
+        const stored = appliedCardOnly.current[s.id] ?? s.cardOnly;
+        const shownHere: CardOnlyField[] = (['email', 'phone'] as const).filter((f) => hiddenNow.includes(f) && coupledShowcases(f).includes(s));
+        const merged = [...stored.filter((f) => !shownHere.includes(f)), ...chosen.filter((f) => shownHere.includes(f))];
+        return [...merged].sort().join() === [...stored].sort().join() ? null : { id: s.id, merged };
+      })
+      .filter((c): c is { id: string; merged: CardOnlyField[] } => !!c);
+    const sortedSame = (a: string[], b: string[]) => [...a].sort().join('\n') === [...b].sort().join('\n');
+    const hiddenChanged = !sortedSame(hiddenNow, base.hidden ?? []) || !sortedSame(linksHidden, base.hiddenLinks ?? []);
+    if (!cardChanged && !hiddenChanged && !cardOnlyChanges.length) return;
+    const work = (async () => {
+      let saved = base;
+      if (cardChanged) {
+        if (base.fromShowcase && !on) await setCardFromShowcase(base.id, false);
+        saved = await onSave(
+          {
+            name: on ? showcase!.name.slice(0, 60) : next.name,
+            role: next.role,
+            // Das Foto geht nur neu hoch, wenn es sich geändert hat; sonst bleibt der gespeicherte Pfad
+            photo: on || photo === null ? undefined : photoChanged ? (photo ?? undefined) : base.photo,
+            photoPath: on || photo === null ? undefined : base.photoPath,
+            email: on ? '' : next.email,
+            phone: on ? '' : next.phone,
+            links: on ? [] : cleanLinks,
+          },
+          on,
+        );
+      }
+      // Ausblenden danach, denn es gilt nur für Links, die schon auf der Karte stehen
+      if (!sortedSame(hiddenNow, saved.hidden ?? []) || !sortedSame(linksHidden, saved.hiddenLinks ?? [])) {
+        saved = await setPersonCardHidden(saved.id, hiddenNow, linksHidden);
+      }
+      for (const c of cardOnlyChanges) {
+        await setShowcaseCardOnly(c.id, c.merged);
+        appliedCardOnly.current[c.id] = c.merged;
+      }
+      return saved;
+    })();
+    keys.forEach((k) => saves.track(k, work));
+    if (!leaving) setFailed(null);
+    try {
+      const saved = await work;
+      if (cardChanged) sentPhoto.current = photo;
+      savedRef.current = saved;
+      onSaved(saved);
+    } catch (error) {
+      if (!leaving) setFailed((error as Error).message);
+    }
+  };
+
   // Ohne eigene Angabe steht die des Schaufensters auf der Karte; ohne Schaufenster bleibt das Feld einfach leer
   // Wortlaut Daria, 07.12.2026: „Wenn leer, steht auf der Karte die Emailadresse, die für das Schaufenster Auentee
   // hinterlegt ist“; „Digitale Visitenkarte“ statt „Karte“ nach ihrer Begriffsliste
@@ -425,7 +571,12 @@ function CardForm({
   // Follower-Schalter jedes gekoppelten Schaufensters, mit dessen Namen. Ohne Follower-Schalter („Demokratisch“) und
   // wenn die Angabe hier sichtbar ist, gilt der übliche Text.
   const hideHint = (field: 'email' | 'phone', note?: string) => {
-    const setFieldHidden = (off: boolean) => setHidden((all) => (off ? [...all.filter((f) => f !== field), field] : all.filter((f) => f !== field)));
+    const setFieldHidden = (off: boolean) => {
+      setHidden((all) => (off ? [...all.filter((f) => f !== field), field] : all.filter((f) => f !== field)));
+      // Sichtbar geschaltet heißt: Die Warnung am Schalter ist mit „Trotzdem öffentlich“ bestätigt
+      if (!off) confirmed.current.add(field);
+      requestSave(field);
+    };
     const hiddenNow = hidden.includes(field);
     const coupled = coupledShowcases(field);
     const withFollowers = coupled.filter((s) => s.visibility !== 'public' && s.cardReady && s.switches.online);
@@ -437,7 +588,10 @@ function CardForm({
         (s): PrivacySwitch => ({
           label: t(SHOW_SWITCH_NAMED[level(s)], { name: s.name }),
           value: !cardOnlyOf(s).includes(field),
-          onChange: (on) => setShowcaseCardOnlyState((all) => ({ ...all, [s.id]: [...cardOnlyOf(s).filter((f) => f !== field), ...(on ? [] : [field])] })),
+          onChange: (on) => {
+            setShowcaseCardOnlyState((all) => ({ ...all, [s.id]: [...cardOnlyOf(s).filter((f) => f !== field), ...(on ? [] : [field])] }));
+            requestSave(field);
+          },
           shown: hiddenNow,
         }),
       ),
@@ -464,7 +618,16 @@ function CardForm({
         text={([web]) => (web ? t(REACH.card) : hiddenText)}
         note={i === 0 && showcase ? t('Steht vor den Links des Schaufensters.') : undefined}
         reveal={focusedField === `link-${i}`}
-        switches={[{ label: REACH.card, value: !hiddenLinks[i], onChange: (on) => setHiddenLinks((all) => links.map((_, k) => (k === i ? !on : !!all[k]))) }]}
+        switches={[
+          {
+            label: REACH.card,
+            value: !hiddenLinks[i],
+            onChange: (on) => {
+              setHiddenLinks((all) => links.map((_, k) => (k === i ? !on : !!all[k])));
+              requestSave(`link-${i}`);
+            },
+          },
+        ]}
       />
     ),
     onFocus: () => setFocusedField(`link-${i}`),
@@ -478,6 +641,7 @@ function CardForm({
         onDone={(uri) => {
           setPhotoCrop(undefined);
           setPhoto({ uri });
+          requestSave('foto');
         }}
       />
       <Text style={styles.body}>
@@ -524,7 +688,14 @@ function CardForm({
         <View style={styles.fields}>
           {sync ? null : (
             <>
-          <ImageSlot label={t('Foto')} round image={photo ?? undefined} onPress={pickPhoto} onDrop={(p) => setPhotoCrop(uriOf(p))} />
+          <View>
+            <ImageSlot label={t('Foto')} round image={photo ?? undefined} onPress={pickPhoto} onDrop={(p) => setPhotoCrop(uriOf(p))} />
+            {saves.mark('foto') ? (
+              <View style={styles.photoMark} pointerEvents="none">
+                <SaveMark state={saves.mark('foto')} />
+              </View>
+            ) : null}
+          </View>
           {showcase ? <Text style={styles.meta}>{t('Ohne Foto steht das Logo des Schaufensters auf der Karte.')}</Text> : null}
           <TextField
             label={t('Name')}
@@ -534,11 +705,13 @@ function CardForm({
             maxLength={60}
             placeholder="Mia Muster"
             helperText={t('Steht so auf der Karte. Dein Deckname in KiezCoins bleibt davon getrennt.')}
+            error={live && !form.name.trim() ? t('Bleibt das Feld leer, bleibt der bisherige Name gespeichert.') : undefined}
             {...NAME_FIELD}
+            {...autosave('name')}
           />
             </>
           )}
-          <TextField label={t('Rolle')} value={form.role} onChangeText={set('role')} maxLength={60} placeholder={t('Inhaberin, Barista, Vorstand …')} />
+          <TextField label={t('Rolle')} value={form.role} onChangeText={set('role')} maxLength={60} placeholder={t('Inhaberin, Barista, Vorstand …')} {...autosave('role')} />
         </View>
       </FieldGroup>
       {sync ? null : (
@@ -552,6 +725,7 @@ function CardForm({
             placeholder="mia@kiezblick.de"
             {...EMAIL_FIELD}
             {...hideHint('email', fromShowcase('email'))}
+            {...autosave('email')}
             error={emailOk ? undefined : t('Bitte eine E-Mail-Adresse wie mia@kiezblick.de eintragen')}
           />
           <TextField
@@ -562,6 +736,7 @@ function CardForm({
             placeholder="0341 123456"
             {...PHONE_FIELD}
             {...hideHint('phone', fromShowcase('phone'))}
+            {...autosave('phone')}
             error={phoneOk ? undefined : t('Bitte nur Ziffern, Leerzeichen und + ( ) / - eintragen')}
           />
           <View style={styles.links}>
@@ -578,6 +753,7 @@ function CardForm({
                 keyboardType="url"
                 placeholder="https://linkedin.com/in/mia"
                 {...linkHint(i)}
+                {...autosave(`link-${i}`)}
                 error={linkOk(l) ? undefined : t('Der Link beginnt mit https://')}
               />
               </View>
@@ -601,8 +777,10 @@ function CardForm({
       </SettingsSections>
       {failed ? <Notice variant="warning" message={failed} onClose={() => setFailed(null)} /> : null}
       {card ? <DeleteCard cardId={card.id} onDeleted={onDeleted} /> : null}
+      {live ? <LiveSave tick={saveTick} persist={persist} /> : null}
     </View>,
-    <Button label={card ? t('Speichern') : t('Karte anlegen')} busy={busy} disabled={!nameOk || !emailOk || !phoneOk || !linksOk} onPress={save} />,
+    // Nur das Anlegen hat einen Knopf (Regel „So speichern Formulare“), bearbeitet wird live
+    live ? undefined : <Button label={t('Karte anlegen')} busy={busy} disabled={!nameOk || !emailOk || !phoneOk || !linksOk} onPress={save} />,
   );
 }
 
@@ -638,6 +816,8 @@ const styles = themed(() => StyleSheet.create({
   linkItem: { flexDirection: 'row', alignItems: 'flex-start', gap: space[8] },
   linkField: { flex: 1 },
   linkRemove: { paddingTop: SIDE_PILL_TOP },
+  // „✓ Gespeichert“ rechts oben neben dem Foto, wie an den Bildern des Schaufensters
+  photoMark: { position: 'absolute', top: 0, right: 0 },
   // Rechtsbündig, das Plus mittig unter dem Kreuz der Pille (Maria, 21.12.2026)
   addLink: { alignSelf: 'flex-end', marginRight: -ghostUnderPill(space[24]) },
   addLinkDesk: { marginRight: -ghostUnderPill(space[12]) },
