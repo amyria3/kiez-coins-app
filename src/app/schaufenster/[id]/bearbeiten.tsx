@@ -306,7 +306,8 @@ function EditShowcase() {
   }
 
   const group = allGroups.find((g) => g.id === showcase.groupId);
-  const live = !area;
+  // „Inhalte bearbeiten“ und „Aussehen“ speichern live (Maria Arkadieff, 2026-12-21), die übrigen Bereiche haben eigene Wege
+  const live = !area || area === 'aussehen';
   // Feld, das beim Verlassen speichert: „Gespeichert ✓“ an der Beschriftung
   const autosave = (key: string) => (live ? { onBlur: () => requestSave(key), saveState: saves.mark(key) } : {});
   const set = (key: keyof typeof form) => (value: string) => setForm((f) => ({ ...f, [key]: value }));
@@ -505,9 +506,13 @@ function EditShowcase() {
     }));
     const cardsChanged = cardHidden.filter(({ card, want }) => want.join() !== (appliedHidden.current[card.id] ?? card.hidden ?? []).join());
     const fieldsChanged = (Object.keys(next) as (keyof typeof next)[]).some((k) => trimmed(next[k]) !== trimmed(base[k]));
+    // Aussehen: eine ungültige eigene Farbe speichert nicht, der Fehler steht am Feld
+    const nextBg = bgOk ? bgColor.trim() : (base.bgColor ?? '');
+    const lookChanged = servicesCollapsed !== base.servicesCollapsed || nextBg !== (base.bgColor ?? '');
     const same = (a: string[], b: string[]) => [...a].sort().join('\n') === [...b].sort().join('\n');
     const showcaseChanged =
       fieldsChanged ||
+      lookChanged ||
       cleanLinks.join('\n') !== base.links.join('\n') ||
       (base.cardReady && (!same(hiddenNow, base.cardOnly) || !same(linksHidden, base.cardOnlyLinks))) ||
       coords !== undefined ||
@@ -524,7 +529,7 @@ function EditShowcase() {
           terms: next.terms,
           seoTitle: base.seoReady ? seoTitle : undefined,
           seoDescription: base.seoReady ? seoDescription : undefined,
-          links: cleanLinks, servicesCollapsed, bgColor, logo: sendLogo, cover: sendCover,
+          links: cleanLinks, servicesCollapsed, bgColor: nextBg, logo: sendLogo, cover: sendCover,
           cardOnly: base.cardReady ? hiddenNow : undefined,
           cardOnlyLinks: base.cardReady ? linksHidden : undefined,
         });
@@ -558,6 +563,8 @@ function EditShowcase() {
       cardOnly: base.cardReady ? hiddenNow : base.cardOnly,
       cardOnlyLinks: base.cardReady ? linksHidden : base.cardOnlyLinks,
       coords: coords === undefined ? base.coords : (coords ?? undefined),
+      servicesCollapsed,
+      bgColor: nextBg || undefined,
       logo: logo ?? undefined,
       cover,
     };
@@ -695,8 +702,8 @@ function EditShowcase() {
       onLeadingPress={goBack}
       actions={
         // „Wer darf posten?“ speichert jeden Schalter sofort, „Leute einladen“ und „NFC-Sticker“ haben nichts zu speichern
-        // „Inhalte bearbeiten“ speichert live (Maria Arkadieff, 2026-12-21), ohne Knopf
-        !area || area === 'posten' || area === 'sichtbarkeit' || area === 'nfc' ? undefined : (
+        // „Inhalte bearbeiten“ und „Aussehen“ speichern live (Maria Arkadieff, 2026-12-21), ohne Knopf
+        live || area === 'posten' || area === 'sichtbarkeit' || area === 'nfc' ? undefined : (
           <Button label="Speichern" busy={busy} disabled={!form.name.trim() || !linksOk || !emailOk || !phoneOk || !bgOk || !slugOk} onPress={() => save()} />
         )
       }
@@ -885,6 +892,7 @@ function EditShowcase() {
 
       {area === 'aussehen' ? (
       <>
+      <LiveSave tick={saveTick} persist={persist} />
       <FieldGroup heading label="Services">
         <SwitchRow
           label="Services einklappen"
@@ -894,7 +902,10 @@ function EditShowcase() {
               : 'Die Services stehen offen auf der Seite.'
           }
           value={servicesCollapsed}
-          onValueChange={setServicesCollapsed}
+          onValueChange={(on) => {
+            setServicesCollapsed(on);
+            requestSave('services');
+          }}
         />
       </FieldGroup>
       <FieldGroup heading label="Farbe der öffentlichen Seite">
@@ -904,7 +915,10 @@ function EditShowcase() {
             accessibilityRole="button"
             accessibilityState={{ selected: !bgColor }}
             accessibilityLabel={t('Standard')}
-            onPress={() => setBgColor('')}
+            onPress={() => {
+              setBgColor('');
+              requestSave('farbe');
+            }}
             style={[styles.swatch, styles.swatchDefault, !bgColor && [styles.swatchOn, { borderColor: accent }]]}
           >
             <Text style={styles.swatchText}>Standard</Text>
@@ -915,7 +929,10 @@ function EditShowcase() {
               accessibilityRole="button"
               accessibilityState={{ selected: bgColor.toUpperCase() === c.hex }}
               accessibilityLabel={t(c.name)}
-              onPress={() => setBgColor(c.hex)}
+              onPress={() => {
+                setBgColor(c.hex);
+                requestSave('farbe');
+              }}
               style={[styles.swatch, { backgroundColor: c.hex }, bgColor.toUpperCase() === c.hex && [styles.swatchOn, { borderColor: accent }]]}
             />
           ))}
@@ -929,9 +946,10 @@ function EditShowcase() {
           maxLength={7}
           placeholder="#DCE1FF"
           error={bgOk ? undefined : 'Bitte so: #DCE1FF'}
+          {...autosave('farbe')}
         />
         {/* HSL-Rad und Vorschau (Daria, 2026-11-10) */}
-        <ColorWheel value={bgColor || PAGE_DEFAULT} onChange={setBgColor} />
+        <ColorWheel value={bgColor || PAGE_DEFAULT} onChange={setBgColor} onDone={() => requestSave('farbe')} />
         <Text style={styles.meta}>Vorschau</Text>
         <PagePreview bg={bgOk && bgColor ? bgColor : PAGE_DEFAULT} name={form.name} about={form.about} kiez={form.kiez} cover={cover} logo={logo ?? undefined} />
       </FieldGroup>
