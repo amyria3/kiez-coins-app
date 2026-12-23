@@ -4,18 +4,19 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLocalSearchParams } from 'expo-router';
 
 import { Button } from '../components/Button';
+import { CHAT_GAP_CHANGE } from '../components/Content';
 import { KaterStage } from '../components/KaterStage';
 import { KeyboardArea } from '../components/Keyboard';
 import { NavigationBar } from '../components/NavigationBar';
 import { StageColumn } from '../components/Stage';
 import { useKater } from '../components/useKater';
-import { KaterComposer } from '../components/routine/katerChat';
+import { KaterComposer, KaterLines } from '../components/routine/katerChat';
 import { faceErrorLine, useFaceLook, type FaceResult } from '../components/routine/katerLook';
 import { faceMessage } from '../data/faceExpression';
 import { useFaceLookAvailable } from '../data/faceLook';
-import { sendToKater, TELL_MESSAGE, useKaterChat } from '../data/katerKi';
+import { earlierLines, sendToKater, TELL_MESSAGE, useKaterChat } from '../data/katerKi';
 import { useFeature } from '../data/unlock';
-import { useAppDimensions, usePageGutter } from '../theme/layout';
+import { DESKTOP_MENU_WIDTH, useAppDimensions, useDesktop, usePageGutter } from '../theme/layout';
 import { themed, color, space, groundStyle } from '../theme/tokens';
 import { useGoBack } from '../lib/goBack';
 import { useLook } from '../theme/look';
@@ -42,6 +43,7 @@ export default function Kater() {
   const insets = useSafeAreaInsets();
   const { width, height } = useAppDimensions();
   const gutter = usePageGutter();
+  const { desktop } = useDesktop();
   const { von } = useLocalSearchParams<{ von?: string }>();
   const talkChat = useKaterChat('gespraech');
   const talkOn = useFeature('kater_ki');
@@ -74,6 +76,7 @@ export default function Kater() {
   useEffect(() => {
     setFaceError(null);
   }, [chat.take, kater.take, face.looking]);
+  const earlier = useMemo(() => earlierLines(chat.lines), [chat.lines]);
   const lastKater = [...chat.lines].reverse().find((l) => l.von === 'kater')?.text;
   // Ein Objekt je Inhalt: Die Bühne spielt ihre Bewegung neu, sobald sich `saying` ändert, nicht bei jedem Tastendruck
   const saying = useMemo(
@@ -96,14 +99,14 @@ export default function Kater() {
       {/* Eingabe an den Kater: Die Seite rückt über die Tastatur wie alle Seiten mit Eingabefeld (Keyboard.tsx) */}
       <KeyboardArea style={styles.fill}>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, { paddingHorizontal: gutter, paddingBottom: insets.bottom + space[24] }]}>
-        <StageColumn gap={space[24]}>
+        <StageColumn gap={space[24]} style={desktop && styles.deskColumn}>
         <KaterStage
           width={stageWidth}
           saying={saying}
           take={kater.take + chat.take + (faceError ? 1 : 0)}
           onPress={kater.noch}
         />
-        <StageColumn gap={space[8]}>
+        <StageColumn gap={space[8]} style={desktop && styles.deskColumn}>
           <Button label="Hallo sagen" icon="hallo" onPress={kater.hallo} />
           {/* Im Gespräch erzählt die KI (Maria Arkadieff, 2026-12-23), sonst kommt ein Spruch aus der Datei */}
           {talking ? (
@@ -113,12 +116,16 @@ export default function Kater() {
           )}
         </StageColumn>
         {talking ? (
-          // Nur die Eingabezeile, die eigene Nachricht steht nicht darüber (Maria, 2026-12-22: „Das muss nicht sein“)
-          <>
+          // Über der Eingabe der bisherige Verlauf; der laufende Wechsel steht nicht darin, seine Antwort zeigt die
+          // Blase über dem Kater (Maria Arkadieff, 2026-12-22 und 2026-12-23, earlierLines in data/katerKi.ts)
+          <View>
+            <KaterLines lines={earlier} />
             {/* Die Kamera rechts wie eine eigene Nachricht, solange sie läuft */}
             {face.camera}
-            <KaterComposer modus="gespraech" onCamera={faceOn ? face.start : undefined} cameraOn={face.looking} />
-          </>
+            <View style={earlier.length ? styles.composer : undefined}>
+              <KaterComposer modus="gespraech" onCamera={faceOn ? face.start : undefined} cameraOn={face.looking} />
+            </View>
+          </View>
         ) : null}
         </StageColumn>
       </ScrollView>
@@ -133,4 +140,9 @@ const styles = themed(() => StyleSheet.create({
   // Oben Luft, damit die schräg gezeichnete Sprechblase bei langen Antworten nicht am Rand abgeschnitten wird
   content: { flexGrow: 1, justifyContent: 'center', paddingTop: space[16] },
   fill: { flex: 1 },
+  // Am Desktop so breit wie die Einstellungsseiten, damit Gespräch und Eingabe Platz haben (2026-12-23); die
+  // Knopf-Säule der Bühne (320) wäre für einen Chat zu schmal
+  deskColumn: { maxWidth: DESKTOP_MENU_WIDTH },
+  // Abstand Verlauf zur Eingabe wie im Helfer (katerChat.tsx)
+  composer: { marginTop: CHAT_GAP_CHANGE },
 }));

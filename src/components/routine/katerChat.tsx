@@ -1,15 +1,16 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { sendToKater, setKaterFocused, useKaterChat, type KaterModus } from '../../data/katerKi';
+import { lineLabel, sendToKater, setKaterFocused, useKaterChat, type KaterLine, type KaterModus } from '../../data/katerKi';
 import { t } from '../../data/texts';
 import { useFeature } from '../../data/unlock';
 import { useFocusColor } from '../../theme/signal';
 import { themed, color, radius, size, stroke } from '../../theme/tokens';
-import { ComposerFrame, composerInput } from '../Composer';
+import { ComposerFrame, ComposerSend, composerInput, useGrowingInput } from '../Composer';
 import { CHAT_GAP_CHANGE, CHAT_GAP_SAME, ChatReply, KaterCard, QuestionHint } from '../Content';
 import { Icon } from '../icons/Icon';
 import { IconButton } from '../IconButton';
+import { DOUBLE_ENTER, doubleEnterText } from '../../lib/doubleEnter';
 
 const noop = () => {};
 
@@ -25,17 +26,7 @@ export function KaterChat() {
   if (!on || unavailable) return null;
   return (
     <View>
-      {lines.map((line, i) =>
-        line.von === 'kater' ? (
-          <View key={i} style={styles.change}>
-            <KaterCard>{line.text}</KaterCard>
-          </View>
-        ) : (
-          <View key={i} style={styles.change}>
-            <ChatReply label={line.text} sent onPress={noop} />
-          </View>
-        ),
-      )}
+      <KaterLines lines={lines} />
       {waiting ? (
         <View style={styles.change}>
           <KaterCard>…</KaterCard>
@@ -43,6 +34,25 @@ export function KaterChat() {
       ) : null}
       <KaterComposer modus="helfer" style={styles.composer} />
     </View>
+  );
+}
+
+/** Nachrichten an den Kater und seine Antworten: eigene rechts wie gesendete Antworten, seine links in der Kater-Blase */
+export function KaterLines({ lines }: { lines: KaterLine[] }) {
+  return (
+    <>
+      {lines.map((line, i) =>
+        line.von === 'kater' ? (
+          <View key={i} style={styles.change}>
+            <KaterCard>{line.text}</KaterCard>
+          </View>
+        ) : (
+          <View key={i} style={styles.change}>
+            <ChatReply label={lineLabel(line.text)} sent onPress={noop} />
+          </View>
+        ),
+      )}
+    </>
   );
 }
 
@@ -79,19 +89,26 @@ export function KaterComposer({
   const [draft, setDraft] = useState('');
   const [focused, setFocused] = useState(false);
   const focusColor = useFocusColor();
+  const grow = useGrowingInput();
   const canSend = !!draft.trim() && !waiting;
-  const send = () => {
-    if (!canSend) return;
-    sendToKater(draft, modus);
+  const send = (text = draft) => {
+    if (!text.trim() || waiting) return;
+    sendToKater(text, modus);
     setDraft('');
+  };
+  const change = (next: string) => {
+    const done = DOUBLE_ENTER ? doubleEnterText(draft, next) : null;
+    if (done !== null) send(done);
+    else setDraft(next);
   };
   return (
     <View style={style}>
       <ComposerFrame variant="chat" focused={focused}>
         <TextInput
-          style={composerInput}
+          style={[composerInput, grow.style]}
+          onContentSizeChange={grow.onContentSizeChange}
           value={draft}
-          onChangeText={setDraft}
+          onChangeText={change}
           placeholder={t('Mit Cat The Käptn schreiben')}
           placeholderTextColor={color.text.placeholder}
           selectionColor={focusColor}
@@ -103,7 +120,7 @@ export function KaterComposer({
             setFocused(false);
             setKaterFocused(false, modus);
           }}
-          onSubmitEditing={send}
+          onSubmitEditing={() => send()}
           submitBehavior="blurAndSubmit"
           returnKeyType="send"
           maxLength={1000}
@@ -120,15 +137,7 @@ export function KaterComposer({
             style={styles.camera}
           />
         ) : null}
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('Senden')}
-          onPress={send}
-          disabled={!canSend}
-          style={({ pressed }) => [styles.send, !canSend && styles.sendOff, pressed && styles.pressed]}
-        >
-          <Icon name="submit" size={size.icon * 0.8} color={canSend ? color.text.onAccent : color.text.primary} />
-        </Pressable>
+        <ComposerSend canSend={canSend} onPress={() => send()} accessibilityLabel={t('Senden')} />
       </ComposerFrame>
       {!lines.length ? (
         <View style={styles.hint}>
@@ -144,17 +153,6 @@ const styles = themed(() => StyleSheet.create({
   change: { marginTop: CHAT_GAP_CHANGE },
   composer: { marginTop: CHAT_GAP_CHANGE },
   hint: { marginTop: CHAT_GAP_SAME },
-  // Senden wie im Chat (ChatThreadView)
-  send: {
-    width: 40,
-    height: 40,
-    borderRadius: radius.full,
-    backgroundColor: color.accent.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  // Leeres Feld: nur Umriss wie die Kamera daneben, in jedem Look (2026-12-23, auf Marias Pin „Knopf vom Stil her anpassen“)
-  sendOff: { backgroundColor: 'transparent', borderWidth: stroke.primary, borderColor: color.text.primary },
   pressed: { opacity: 0.7 },
   // Wie die Kamera im Chat (ChatThreadView)
   camera: { alignSelf: 'flex-end' },

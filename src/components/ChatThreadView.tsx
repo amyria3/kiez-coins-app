@@ -34,10 +34,11 @@ import { ROW_TWO } from './DesktopNav';
 import { pageHeadDeskTop } from './Screen';
 import { localeTag, t } from '../data/texts';
 import { useGoBack } from '../lib/goBack';
-import { ComposerFrame, ComposerPhoto, composerInput } from './Composer';
+import { ComposerFrame, ComposerPhoto, ComposerSend, composerInput, useGrowingInput } from './Composer';
 import { KeyboardArea } from './Keyboard';
 import { appLook } from '../theme/look';
 import { HandFrame } from './HandFrame';
+import { DOUBLE_ENTER, doubleEnterText } from '../lib/doubleEnter';
 
 /**
  * Unterhaltung mit einer Freund:in (Route `chat/[id]`). Eigene Nachrichten rechts in Lila, die der anderen links.
@@ -116,8 +117,8 @@ export function ChatThreadView({ id, name, embedded = false, onRead }: { id: str
     };
   }, [currentUserId, params.id, live]);
 
-  const send = async () => {
-    const body = draft.trim();
+  const send = async (text = draft) => {
+    const body = text.trim();
     if ((!body && !file) || sending) return;
     const picked = file;
     setSending(true);
@@ -137,6 +138,13 @@ export function ChatThreadView({ id, name, embedded = false, onRead }: { id: str
     }
   };
   const canSend = (!!draft.trim() || !!file) && !sending;
+  const grow = useGrowingInput();
+  // Zweimal Enter schickt ab, am Desktop (lib/doubleEnter.ts)
+  const change = (next: string) => {
+    const done = DOUBLE_ENTER ? doubleEnterText(draft, next) : null;
+    if (done !== null) void send(done);
+    else setDraft(next);
+  };
 
   // Anhängen: Fotos (Kamera oder Mediathek, wie im Kommentar) oder jede Datei bis 20 MB, im Browser wie in der App.
   const pickPhoto = () =>
@@ -245,9 +253,10 @@ export function ChatThreadView({ id, name, embedded = false, onRead }: { id: str
         ) : null}
         <ComposerFrame variant="chat" focused={focused} style={[styles.composerPlace, { marginBottom: Math.max(insets.bottom, space[12]) }]}>
           <TextInput
-            style={composerInput}
+            style={[composerInput, grow.style]}
+            onContentSizeChange={grow.onContentSizeChange}
             value={draft}
-            onChangeText={setDraft}
+            onChangeText={change}
             placeholder={t('Nachricht an {name}', { name: friend.name })}
             placeholderTextColor={color.text.placeholder}
             selectionColor={focusColor}
@@ -259,15 +268,7 @@ export function ChatThreadView({ id, name, embedded = false, onRead }: { id: str
           />
           {/* Kamera wie im Kommentar: hängt ein Bild an, im Browser auch eine Datei */}
           <IconButton icon="camera" accessibilityLabel={file ? t('Anhang ändern') : t('Bild oder Datei anhängen')} onPress={attach} iconSize={size.icon} style={styles.attach} />
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t('Senden')}
-            onPress={send}
-            disabled={!canSend}
-            style={({ pressed }) => [styles.send, !canSend && styles.sendOff, pressed && styles.pressed]}
-          >
-            <Icon name="submit" size={size.icon * 0.8} color={canSend ? color.text.onAccent : color.text.primary} />
-          </Pressable>
+          <ComposerSend canSend={canSend} onPress={() => void send()} accessibilityLabel={t('Senden')} />
         </ComposerFrame>
       </KeyboardArea>
     </View>
@@ -442,14 +443,6 @@ const styles = themed(() => StyleSheet.create({
   timeMine: { color: color.text.onAccent, opacity: 0.6 },
   // Lage der Eingabezeile im Chat; Rahmen und Feld aus Composer.tsx
   composerPlace: { marginHorizontal: space[16], marginTop: space[4] },
-  send: {
-    width: 40,
-    height: 40,
-    borderRadius: radius.full,
-    backgroundColor: color.accent.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   attach: { alignSelf: 'flex-end' },
   // Gewählter Anhang über dem Feld (ComposerPhoto wie im Kommentar), hier mit Luft zur Liste darüber
   draftImage: { marginTop: space[8] },
@@ -462,6 +455,4 @@ const styles = themed(() => StyleSheet.create({
   fileName: { fontFamily: text.bodyStrong.fontFamily },
   fileSize: { alignSelf: 'flex-start' },
   // Mono: Senden ohne Text als Umriss statt blass, mit Text voll schwarz (Daria, 2026-11-28: „This looks inactive“)
-  // Leeres Feld: nur Umriss wie die Kamera daneben, in jedem Look (2026-12-23, auf Marias Pin „Knopf vom Stil her anpassen“)
-  sendOff: { backgroundColor: 'transparent', borderWidth: stroke.primary, borderColor: color.text.primary },
 }));
