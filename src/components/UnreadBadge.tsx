@@ -8,22 +8,16 @@ import { themed, color, radius, space, text } from '../theme/tokens';
  * „muss etwas dominanter sein. Geht sehr unter. Elegant und unaufdringlich … mehr an dem orientieren, was gerade
  * standard ist“. Üblich ist heute eine Zahl im Kreis am Icon (iOS, WhatsApp, Telegram, Instagram); in Seitenleisten
  * mit Namen steht die Zahl am Ende der Zeile (Slack, Gmail, Mail). Ohne Zahl (nur eine Freundschaftsanfrage) bleibt es
- * ein Punkt, etwas größer als vorher.
- *
- * `BADGE_STYLE` wählt die Fassung, bis Maria entschieden hat:
- * - `dot`: größerer Punkt (10 statt 8), Ring in der Farbe der Leiste
- * - `count`: Zahl im Kreis am Icon, auch am Desktop
- * - `countLine`: Zahl im Kreis am Icon am Handy, am Desktop mit Namen am Ende der Zeile
+ * ein Punkt, etwas größer als vorher. Maria hat am 2026-12-23 „Zahl im Kreis“ gewählt (am Desktop mit Namen am Ende
+ * der Zeile), in Klartext in Tinte mit weißer Ziffer (`color.accent.unread`, `color.text.onUnread`).
  */
-export type BadgeStyle = 'dot' | 'count' | 'countLine';
-export const BADGE_STYLE: BadgeStyle = 'countLine';
 
 /** Mehr als 99 schreibt man „99+“ */
 const label = (n: number) => (n > 99 ? '99+' : String(n));
 
 /** Am Icon oben rechts, `ring`: Farbe des Grunds dahinter, damit sich das Zeichen vom Icon löst. `count` 0: nur der Punkt. */
 export function UnreadBadge({ count, ring, style }: { count: number; ring: string; style?: object }) {
-  const asNumber = BADGE_STYLE !== 'dot' && count > 0;
+  const asNumber = count > 0;
   return (
     <View
       pointerEvents="none"

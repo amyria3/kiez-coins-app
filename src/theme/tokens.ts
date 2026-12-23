@@ -871,9 +871,6 @@ const klartext = {
   bubbleSaved: '#F9A782',
 } as const;
 
-/** Farbe der Zahl für Ungelesenes im Kiez-Look, Wahl offen */
-const UNREAD_KLARTEXT: string = klartext.ink;
-
 const klartextOverrides = {
   /** Markierter Text in Senf wie mit Textmarker, Tinte darauf 13,2 : 1 (Designsystem: „Senf als Marker für Gewähltes“) */
   selection: { fill: klartext.marker, text: klartext.ink },
@@ -905,7 +902,7 @@ const klartextOverrides = {
      * Style?“).
      */
     onAccent: klartext.white,
-    onUnread: UNREAD_KLARTEXT === klartext.ink ? klartext.white : klartext.ink,
+    onUnread: klartext.white,
   },
   icon: { large: klartext.ink, trail: klartext.ink, startGears: { 3: klartext.ink, 4: klartext.ink, 5: klartext.ink } as Record<number, string> },
   nav: {
@@ -945,7 +942,8 @@ const klartextOverrides = {
     functional: klartext.ink,
     showcase: klartext.ink,
     /** Zeichen für Ungelesenes (Maria Arkadieff, 2026-12-23: „Zahl im Kreis“, aber „ne andere Farbe“ als Fehlerrot) */
-    unread: UNREAD_KLARTEXT,
+    /** Zahl für Ungelesenes in Tinte mit weißer Ziffer (Maria Arkadieff, 2026-12-23, statt Fehler-Rot) */
+    unread: klartext.ink,
   },
   routine: {
     ink: klartext.ink,

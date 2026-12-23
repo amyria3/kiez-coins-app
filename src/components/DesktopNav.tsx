@@ -20,7 +20,7 @@ import { Icon, LINE_SCALE, type IconName } from './icons/Icon';
 import { CrownIcon } from './icons/Brand';
 import { WORDMARK_BOTTOM, WORDMARK_LEFT, WORDMARK_LETTERS, WORDMARK_RIGHT, WORDMARK_TOP } from './icons/wordmarkLetters';
 import { Text } from './T';
-import { BADGE_STYLE, UnreadBadge, UnreadCount } from './UnreadBadge';
+import { UnreadBadge, UnreadCount } from './UnreadBadge';
 import { KaterCircle } from './Content';
 import type { TabKey } from './TabBar';
 import { feedHref, groupFeedHref } from '../lib/feedLink';
@@ -795,7 +795,7 @@ function NavItem({
   const [hover, setHover] = useState(false);
   const drawnFill = sideNav.main === 'drawn' && filled;
   // Mit Namen steht die Zahl am Ende der Zeile wie in Slack oder Gmail (UnreadBadge, Fassung `countLine`)
-  const countAtEnd = dot && wide && count > 0 && BADGE_STYLE === 'countLine';
+  const countAtEnd = dot && wide && count > 0;
   const labelText = (
     <Text style={[styles.label, sideNav.labelFirst && styles.labelCentered, { color: ink }]} numberOfLines={1}>
       {label}
