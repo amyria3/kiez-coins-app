@@ -19,6 +19,8 @@ import { t } from '../../data/texts';
 import { useGoBack } from '../../lib/goBack';
 import { shareText } from '../../lib/share';
 import { BlockedList } from '../../components/BlockedList';
+import { CodePill } from '../../components/CodePill';
+import { DesktopPill, useDesktopPillReady } from '../../components/DesktopAside';
 import { Segments } from '../../components/FeedHeader';
 import { useLook } from '../../theme/look';
 
@@ -44,6 +46,7 @@ export default function Friends() {
   );
   const router = useRouter();
   const goBack = useGoBack();
+  const pillReady = useDesktopPillReady();
   const { mode, users, currentUserId, groups, blockedIds } = useStore();
   // undefined: lädt, null: Fehler
   const [lists, setLists] = useState<FriendLists | null | undefined>(undefined);
@@ -301,6 +304,8 @@ export default function Friends() {
       <SettingsSections>
         {section === 'invite' ? invitePage : section === 'blocked' ? <BlockedList /> : section === 'groups' ? groupsPage : friendsPage}
       </SettingsSections>
+      {/* Passcode am Desktop als schwebendes Feld über „Etwas posten“ (Maria Arkadieff, 2026-12-23) */}
+      {pillReady ? <DesktopPill><CodePill /></DesktopPill> : null}
     </SubScreen>
   );
 }

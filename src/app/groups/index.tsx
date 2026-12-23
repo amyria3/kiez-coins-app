@@ -8,6 +8,8 @@ import { Explanation } from '../../components/Content';
 import { useDesktopContentWidth } from '../../components/DesktopNav';
 import { GroupIndex, GroupRow, GroupSortList, GroupsHead } from '../../components/GroupCard';
 import { GroupInvites } from '../../components/GroupInvites';
+import { CodePill } from '../../components/CodePill';
+import { DesktopPill, useDesktopPillReady } from '../../components/DesktopAside';
 import { FEED_WALL_WIDTH, useDesktop } from '../../theme/layout';
 import { SubScreen } from '../../components/Screen';
 import { countsTowardLimit, MAX_GROUPS } from '../../data/groups';
@@ -28,6 +30,7 @@ export default function Groups() {
   useLook();
   const router = useRouter();
   const goBack = useGoBack();
+  const pillReady = useDesktopPillReady();
   const { groups, groupApi } = useStore();
   const showcases = useMyShowcases();
   const full = groups.filter(countsTowardLimit).length >= MAX_GROUPS;
@@ -115,6 +118,8 @@ export default function Groups() {
       ) : null}
       {indexed ? <GroupInvites /> : null}
       {full ? <Text style={styles.meta}>{t('Du kannst in höchstens {MAX_GROUPS} Gruppen sein.', { MAX_GROUPS })}</Text> : null}
+      {/* Passcode am Desktop als schwebendes Feld über „Etwas posten“ (Maria Arkadieff, 2026-12-23) */}
+      {pillReady ? <DesktopPill><CodePill /></DesktopPill> : null}
     </SubScreen>
   );
 }
