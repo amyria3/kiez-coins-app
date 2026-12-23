@@ -1,6 +1,6 @@
 import { useId, useState, type ReactNode, type Ref } from 'react';
 import { Platform, Pressable, StyleSheet, View, type NativeSyntheticEvent, type StyleProp, type TextInputContentSizeChangeEventData, type ViewStyle } from 'react-native';
-import Svg, { Defs, Mask, Path, Rect } from 'react-native-svg';
+import Svg, { Defs, G, Mask, Path, Rect } from 'react-native-svg';
 import { Image } from 'expo-image';
 
 import { appLook } from '../theme/look';
@@ -8,7 +8,7 @@ import { useFocusColor } from '../theme/signal';
 import { themed, color, radius, size, space, stroke, text, groundStyle, withAlpha } from '../theme/tokens';
 import type { ImageSource } from '../data/types';
 import { IconButton } from './IconButton';
-import { Icon } from './icons/Icon';
+import { Icon, ICON_AIR, ICON_SCALE } from './icons/Icon';
 import { handRectPath } from './HandFrame';
 
 /**
@@ -63,31 +63,42 @@ export function useGrowingInput() {
   };
 }
 
-/** Größe des Senden-Knopfs in der Chat-Eingabe: etwas breiter als hoch, damit er als Rechteck lesbar ist */
-const SEND_W = 44;
-const SEND_H = 38;
-
-/** Das Papierflugzeug: Größe und wie weit seine Spitze über die Oberkante ragt (Anteil der Größe) */
-const PLANE = 22;
-const PLANE_OUT = 0.2;
-/** Spitze des Flugzeugs im Icon: 5 % unter dessen Oberkante (icons/svgs.ts, submit) */
-const PLANE_TIP = 0.05;
-/** So weit rückt das mittig stehende Flugzeug nach oben, damit die Spitze PLANE_OUT über die Oberkante ragt */
-const PLANE_LIFT = (SEND_H - PLANE) / 2 + PLANE * (PLANE_TIP + PLANE_OUT);
+/**
+ * Senden-Knopf: Das gezeichnete Rechteck ist so klein wie die Kamera daneben, das Flugzeug groß und ragt oben deutlich
+ * heraus (Maria Arkadieff, 2026-12-23: „Der Rechteck selbst dient dazu, dass das Button nicht so riesig sein muss oder
+ * der Flugzeug darin nicht so mini klein sein muss“). Maße in pt, der Kasten darum ist die Tippfläche.
+ */
+const SEND_BOX_W = 40;
+const SEND_BOX_H = 44;
+const RECT_W = 30;
+const RECT_H = 24;
+const RECT_X = (SEND_BOX_W - RECT_W) / 2;
+/** Unterkante des Rechtecks auf Höhe der Kamera-Unterkante */
+const RECT_Y = SEND_BOX_H - RECT_H - 6;
+const PLANE = 18;
+/** Gezeichnete Höhe des Flugzeugs: Icon rechnet `size` × ICON_SCALE, im Klartext-Look mit ICON_AIR Rand rundum */
+const PLANE_DRAWN = Math.round(PLANE * ICON_SCALE);
+/** Spitze des Flugzeugs im Icon (icons/svgs.ts, submit: 18,4 | 1,7 von 35) */
+const TIP_X = 0.525;
+const TIP_Y = 0.05;
+/** So weit ragt das Flugzeug über die Oberkante des Rechtecks (Anteil seiner gezeichneten Höhe) */
+const PLANE_OUT = 0.4;
+/** Lücke in der Oberkante: halbe Breite des Flugzeugs dort, plus Luft */
+const GAP = PLANE_DRAWN * 0.25 + space[4] / 2;
 
 /**
- * Senden in der Chat-Eingabe, im Chat mit Menschen und beim Kater: ein Rechteck im selben gezeichneten Strich wie die
- * Karten und Blasen (handRectPath, Maria Arkadieff, 2026-12-23: „in einem ebenso gezeichneten Rechteck wäre gut“).
- * - Leeres Feld: nur Umriss wie die Kamera daneben. Das Flugzeug schaut oben über das Rechteck hinaus, die Linie ist
- *   dort unterbrochen (Maria Arkadieff, 2026-12-23).
- * - Gibt es etwas zu senden: gefüllt, das Flugzeug sitzt in der Fläche, damit es in der Akzentfläche lesbar bleibt.
+ * Senden in der Chat-Eingabe, im Chat mit Menschen und beim Kater: ein kleines Rechteck im selben gezeichneten Strich
+ * wie Karten und Blasen (handRectPath, Maria Arkadieff, 2026-12-23: „in einem ebenso gezeichneten Rechteck wäre gut“),
+ * darüber das Flugzeug. Wo es die Oberkante kreuzt, ist die Linie unterbrochen (Maria Arkadieff, 2026-12-23).
+ * - Leeres Feld: Rechteck als Umriss wie die Kamera daneben.
+ * - Gibt es etwas zu senden: Rechteck gefüllt; im Rechteck ist das Flugzeug hell, darüber bleibt es in Tinte.
  */
 export function ComposerSend({ canSend, onPress, accessibilityLabel }: { canSend: boolean; onPress: () => void; accessibilityLabel: string }) {
   const id = `send${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   const inset = stroke.primary / 2;
-  // Lücke in der Oberkante, so breit wie das Flugzeug dort, plus etwas Luft
-  const gap = PLANE * 0.2 + space[4];
-  const out = !canSend;
+  // Spitze mittig über dem Rechteck
+  const air = appLook.isKlartext ? ICON_AIR : 0;
+  const planeAt = { left: SEND_BOX_W / 2 - TIP_X * PLANE_DRAWN - air, top: RECT_Y - PLANE_DRAWN * (TIP_Y + PLANE_OUT) - air };
   return (
     <Pressable
       accessibilityRole="button"
@@ -97,24 +108,33 @@ export function ComposerSend({ canSend, onPress, accessibilityLabel }: { canSend
       disabled={!canSend}
       style={({ pressed }) => [styles.send, pressed && styles.sendPressed]}
     >
-      <Svg width={SEND_W} height={SEND_H} style={StyleSheet.absoluteFill} pointerEvents="none">
+      <Svg width={SEND_BOX_W} height={SEND_BOX_H} style={StyleSheet.absoluteFill} pointerEvents="none">
         <Defs>
-          <Mask id={id} x="0" y="0" width={SEND_W} height={SEND_H} maskUnits="userSpaceOnUse">
-            <Rect x="0" y="0" width={SEND_W} height={SEND_H} fill="white" />
-            {out ? <Rect x={SEND_W / 2 - gap} y="0" width={gap * 2} height={stroke.primary * 2 + 1} fill="black" /> : null}
+          <Mask id={id} x="0" y="0" width={SEND_BOX_W} height={SEND_BOX_H} maskUnits="userSpaceOnUse">
+            <Rect x="0" y="0" width={SEND_BOX_W} height={SEND_BOX_H} fill="white" />
+            <Rect x={SEND_BOX_W / 2 - GAP} y={RECT_Y - 1} width={GAP * 2} height={stroke.primary * 2 + 2} fill="black" />
           </Mask>
         </Defs>
-        <Path
-          d={handRectPath(SEND_W, SEND_H, 1, inset, false, 0.7)}
-          fill={canSend ? color.accent.primary : 'none'}
-          stroke={canSend ? color.accent.primaryLine : color.text.primary}
-          strokeWidth={stroke.primary}
-          mask={`url(#${id})`}
-        />
+        <G transform={`translate(${RECT_X} ${RECT_Y})`}>
+          <Path d={handRectPath(RECT_W, RECT_H, 1, inset, false, 0.5)} fill={canSend ? color.accent.primary : 'none'} />
+        </G>
+        <G mask={`url(#${id})`}>
+          <G transform={`translate(${RECT_X} ${RECT_Y})`}>
+            <Path d={handRectPath(RECT_W, RECT_H, 1, inset, false, 0.5)} fill="none" stroke={color.text.primary} strokeWidth={stroke.primary} />
+          </G>
+        </G>
       </Svg>
-      <View style={out ? styles.planeOut : undefined}>
-        <Icon name="submit" size={canSend ? size.icon * 0.8 : PLANE} color={canSend ? color.text.onAccent : color.text.primary} />
+      <View style={[styles.plane, planeAt]} pointerEvents="none">
+        <Icon name="submit" size={PLANE} color={color.text.primary} />
       </View>
+      {canSend ? (
+        // Im gefüllten Rechteck hell: dasselbe Flugzeug, auf die Fläche zugeschnitten
+        <View style={styles.planeClip} pointerEvents="none">
+          <View style={[styles.plane, { left: planeAt.left - RECT_X - stroke.primary, top: planeAt.top - RECT_Y - stroke.primary }]}>
+            <Icon name="submit" size={PLANE} color={color.text.onAccent} />
+          </View>
+        </View>
+      ) : null}
     </Pressable>
   );
 }
@@ -137,10 +157,11 @@ export function ComposerPhoto({ source, removeLabel, onRemove, style }: { source
 const styles = themed(() => StyleSheet.create({
   photo: { width: 96, height: 96, marginLeft: space[16], borderRadius: radius.md, overflow: 'hidden', backgroundColor: color.bg.surface },
   photoRemove: { position: 'absolute', top: 2, right: 2, borderRadius: radius.full, backgroundColor: withAlpha(color.shade.black, 0.5) },
-  send: { width: SEND_W, height: SEND_H, alignItems: 'center', justifyContent: 'center' },
+  send: { width: SEND_BOX_W, height: SEND_BOX_H },
   sendPressed: { opacity: 0.7 },
-  // Spitze des Flugzeugs über der Oberkante
-  planeOut: { transform: [{ translateY: -PLANE_LIFT }] },
+  plane: { position: 'absolute' },
+  // Fläche des Rechtecks ohne seine Linie
+  planeClip: { position: 'absolute', left: RECT_X + stroke.primary, top: RECT_Y + stroke.primary, width: RECT_W - 2 * stroke.primary, height: RECT_H - 2 * stroke.primary, overflow: 'hidden' },
   frame: {
     flexDirection: 'row',
     gap: space[8],
