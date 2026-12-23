@@ -6,7 +6,7 @@ import { t } from '../../data/texts';
 import { useFeature } from '../../data/unlock';
 import { useFocusColor } from '../../theme/signal';
 import { themed, color, radius, size, stroke } from '../../theme/tokens';
-import { ComposerFrame, composerInput } from '../Composer';
+import { ComposerFrame, ComposerSend, composerInput, useGrowingInput } from '../Composer';
 import { CHAT_GAP_CHANGE, CHAT_GAP_SAME, ChatReply, KaterCard, QuestionHint } from '../Content';
 import { Icon } from '../icons/Icon';
 import { IconButton } from '../IconButton';
@@ -89,6 +89,7 @@ export function KaterComposer({
   const [draft, setDraft] = useState('');
   const [focused, setFocused] = useState(false);
   const focusColor = useFocusColor();
+  const grow = useGrowingInput();
   const canSend = !!draft.trim() && !waiting;
   const send = (text = draft) => {
     if (!text.trim() || waiting) return;
@@ -104,7 +105,8 @@ export function KaterComposer({
     <View style={style}>
       <ComposerFrame variant="chat" focused={focused}>
         <TextInput
-          style={composerInput}
+          style={[composerInput, grow.style]}
+          onContentSizeChange={grow.onContentSizeChange}
           value={draft}
           onChangeText={change}
           placeholder={t('Mit Cat The Käptn schreiben')}
@@ -135,15 +137,7 @@ export function KaterComposer({
             style={styles.camera}
           />
         ) : null}
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={t('Senden')}
-          onPress={() => send()}
-          disabled={!canSend}
-          style={({ pressed }) => [styles.send, !canSend && styles.sendOff, pressed && styles.pressed]}
-        >
-          <Icon name="submit" size={size.icon * 0.8} color={canSend ? color.text.onAccent : color.text.primary} />
-        </Pressable>
+        <ComposerSend canSend={canSend} onPress={() => send()} accessibilityLabel={t('Senden')} />
       </ComposerFrame>
       {!lines.length ? (
         <View style={styles.hint}>
@@ -159,17 +153,6 @@ const styles = themed(() => StyleSheet.create({
   change: { marginTop: CHAT_GAP_CHANGE },
   composer: { marginTop: CHAT_GAP_CHANGE },
   hint: { marginTop: CHAT_GAP_SAME },
-  // Senden wie im Chat (ChatThreadView)
-  send: {
-    width: 40,
-    height: 40,
-    borderRadius: radius.full,
-    backgroundColor: color.accent.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  // Leeres Feld: nur Umriss wie die Kamera daneben, in jedem Look (2026-12-23, auf Marias Pin „Knopf vom Stil her anpassen“)
-  sendOff: { backgroundColor: 'transparent', borderWidth: stroke.primary, borderColor: color.text.primary },
   pressed: { opacity: 0.7 },
   // Wie die Kamera im Chat (ChatThreadView)
   camera: { alignSelf: 'flex-end' },

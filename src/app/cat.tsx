@@ -16,7 +16,7 @@ import { faceMessage } from '../data/faceExpression';
 import { useFaceLookAvailable } from '../data/faceLook';
 import { earlierLines, sendToKater, TELL_MESSAGE, useKaterChat } from '../data/katerKi';
 import { useFeature } from '../data/unlock';
-import { useAppDimensions, usePageGutter } from '../theme/layout';
+import { DESKTOP_MENU_WIDTH, useAppDimensions, useDesktop, usePageGutter } from '../theme/layout';
 import { themed, color, space, groundStyle } from '../theme/tokens';
 import { useGoBack } from '../lib/goBack';
 import { useLook } from '../theme/look';
@@ -43,6 +43,7 @@ export default function Kater() {
   const insets = useSafeAreaInsets();
   const { width, height } = useAppDimensions();
   const gutter = usePageGutter();
+  const { desktop } = useDesktop();
   const { von } = useLocalSearchParams<{ von?: string }>();
   const talkChat = useKaterChat('gespraech');
   const talkOn = useFeature('kater_ki');
@@ -98,14 +99,14 @@ export default function Kater() {
       {/* Eingabe an den Kater: Die Seite rückt über die Tastatur wie alle Seiten mit Eingabefeld (Keyboard.tsx) */}
       <KeyboardArea style={styles.fill}>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, { paddingHorizontal: gutter, paddingBottom: insets.bottom + space[24] }]}>
-        <StageColumn gap={space[24]}>
+        <StageColumn gap={space[24]} style={desktop && styles.deskColumn}>
         <KaterStage
           width={stageWidth}
           saying={saying}
           take={kater.take + chat.take + (faceError ? 1 : 0)}
           onPress={kater.noch}
         />
-        <StageColumn gap={space[8]}>
+        <StageColumn gap={space[8]} style={desktop && styles.deskColumn}>
           <Button label="Hallo sagen" icon="hallo" onPress={kater.hallo} />
           {/* Im Gespräch erzählt die KI (Maria Arkadieff, 2026-12-23), sonst kommt ein Spruch aus der Datei */}
           {talking ? (
@@ -139,6 +140,9 @@ const styles = themed(() => StyleSheet.create({
   // Oben Luft, damit die schräg gezeichnete Sprechblase bei langen Antworten nicht am Rand abgeschnitten wird
   content: { flexGrow: 1, justifyContent: 'center', paddingTop: space[16] },
   fill: { flex: 1 },
+  // Am Desktop so breit wie die Einstellungsseiten, damit Gespräch und Eingabe Platz haben (2026-12-23); die
+  // Knopf-Säule der Bühne (320) wäre für einen Chat zu schmal
+  deskColumn: { maxWidth: DESKTOP_MENU_WIDTH },
   // Abstand Verlauf zur Eingabe wie im Helfer (katerChat.tsx)
   composer: { marginTop: CHAT_GAP_CHANGE },
 }));
