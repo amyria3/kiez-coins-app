@@ -269,7 +269,7 @@ export function errorText(error: unknown): string {
     return t('Das geht gerade nicht mehr. Jemand war schneller oder der Stand hat sich geändert. Die Seite wird neu geladen.');
   }
   // Tagesgrenze für Posts (Maria Arkadieff, 22.12.2026, Migration 20261222000400): 10 stehende Posts am Tag, seit
-  // 23.12.2026 dazu 10 gelöschte (Migration 20261223001000)
+  // 23.12.2026 dazu 10 gelöschte (Migration 20261223001100)
   if (e?.hint === 'daily_limit') return t('Du hast heute schon 10 Posts angelegt. Morgen geht es weiter.');
   if (e?.hint === 'daily_limit_deleted') return t('Du hast heute schon 20 Posts angelegt, gelöschte zählen mit. Morgen geht es weiter.');
   if (e?.code === 'P0001' && e.message) return t(e.message);

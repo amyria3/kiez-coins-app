@@ -1,5 +1,5 @@
 /**
- * Bildunterschrift je Foto (Maria Arkadieff, 2026-12-23, Migration 20261223001000): bei „Nur ein Bild“ mit zwei oder
+ * Bildunterschrift je Foto (Maria Arkadieff, 2026-12-23, Migration 20261223001100): bei „Nur ein Bild“ mit zwei oder
  * drei Fotos optional eine kurze Zeile je Foto. Die Liste steht in der Reihenfolge der Fotos (Hauptfoto, dann die
  * weiteren); ein leerer Eintrag heißt, das Foto hat keine Unterschrift.
  */

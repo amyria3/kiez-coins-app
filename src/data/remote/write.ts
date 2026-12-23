@@ -193,7 +193,7 @@ export type NewChallenge = {
   veryPrivate?: boolean;
   /** Nur „Nur ein Bild“: Text auf dem Foto (Migration 20261029000200). `null` löscht ihn im Entwurf. */
   photoText?: PhotoText | null;
-  /** Nur „Nur ein Bild“: Bildunterschrift je Foto (Migration 20261223001000). `[]` löscht sie im Entwurf. */
+  /** Nur „Nur ein Bild“: Bildunterschrift je Foto (Migration 20261223001100). `[]` löscht sie im Entwurf. */
   photoCaptions?: string[];
   /** Nur „Nur ein Bild“: eigene Sticker auf dem Foto (Migration 20261210000200). `null` löscht sie im Entwurf. */
   stickers?: PlacedSticker[] | null;
@@ -292,7 +292,7 @@ function photoTextFields(type: ChallengeType | undefined, value: PhotoText | nul
 
 /**
  * Bildunterschriften nur mitschicken, wenn gesetzt oder ausdrücklich geleert (`[]`). Nur bei „Nur ein Bild“. Ohne
- * Eingabe bleibt die Spalte unberührt, so speichern Posts auch, solange die Migration 20261223001000 fehlt.
+ * Eingabe bleibt die Spalte unberührt, so speichern Posts auch, solange die Migration 20261223001100 fehlt.
  */
 function captionFields(type: ChallengeType | undefined, value: string[] | undefined): { photo_captions?: string[] } {
   if (value === undefined) return {};
@@ -492,7 +492,7 @@ export type NewGroupTask = {
   riddle?: Riddle;
   /** Eigene Sticker auf dem Foto oder dem ersten Blatt (Migration 20261210000200) */
   stickers?: PlacedSticker[];
-  /** Bildunterschrift je Foto (Migration 20261223001000) */
+  /** Bildunterschrift je Foto (Migration 20261223001100) */
   photoCaptions?: string[];
 };
 
@@ -663,7 +663,7 @@ export type DraftInput = {
   veryPrivate?: boolean;
   /** Nur „Nur ein Bild“: Text auf dem Foto (Migration 20261029000200). `null` löscht ihn im Entwurf. */
   photoText?: PhotoText | null;
-  /** Nur „Nur ein Bild“: Bildunterschrift je Foto (Migration 20261223001000). `[]` löscht sie im Entwurf. */
+  /** Nur „Nur ein Bild“: Bildunterschrift je Foto (Migration 20261223001100). `[]` löscht sie im Entwurf. */
   photoCaptions?: string[];
   /** Nur „Nur ein Bild“: eigene Sticker auf dem Foto (Migration 20261210000200). `null` löscht sie im Entwurf. */
   stickers?: PlacedSticker[] | null;

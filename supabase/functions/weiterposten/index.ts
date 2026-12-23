@@ -91,7 +91,7 @@ type Post = {
 };
 /** Video in R2: signierte Adresse und die Datei selbst, einmal je Anfrage geladen und von allen Plattformen geteilt */
 type Video = { url: string; key: string; slot: number; bytes: () => Promise<Uint8Array<ArrayBuffer>> };
-/** `caption`: Bildunterschrift dieses Fotos (Migration 20261223001000), leer = keine */
+/** `caption`: Bildunterschrift dieses Fotos (Migration 20261223001100), leer = keine */
 type Photo = { image: NonNullable<Post['image']>; url?: string; caption?: string };
 /** Fotos des Posts; ältere Aufrufer kennen nur `image` */
 const photosOf = (post: Post): Photo[] => post.photos?.length ? post.photos : post.image ? [{ image: post.image, url: post.imageUrl }] : [];
@@ -940,7 +940,7 @@ async function loadPost(admin: SupabaseClient, challengeId: string, look: Look):
   // Mehrere Fotos (Hauptfoto + bis zu 2 weitere): alle weiterposten, jedes mit Seitenzahl im Rahmen (Maria, 22.12.2026)
   const paths = c.image_path && extras.length ? [c.image_path, ...extras] : [path];
   const author = look.frame ? await loadAuthor(admin, c.author_id) : undefined;
-  // Bildunterschrift je Foto (Migration 20261223001000); `*` oben, damit das Laden auch ohne die Spalte klappt
+  // Bildunterschrift je Foto (Migration 20261223001100); `*` oben, damit das Laden auch ohne die Spalte klappt
   const captions = Array.isArray(c.photo_captions) && paths.length > 1 ? (c.photo_captions as unknown[]) : [];
   const photos: Photo[] = [];
   for (const [i, p] of paths.entries()) {
