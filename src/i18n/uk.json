@@ -1569,5 +1569,22 @@
   "Teilst Du einen Post über „Weiterposten“, senden wir Titel, Text, Fotos, Videos und den Link zu Deinem Post an diesen Dienst. Dort gelten dessen Datenschutzregeln. Meta (Instagram, Facebook) verarbeitet Daten auch in den USA. BlueSky und Mastodon bekommen das erste Video statt der Fotos, Telegram alle Videos an ihrer Stelle im Album. Das erste Video holt Meta über einen Link, der 6 Stunden gilt, bei Cloudflare ab und zeigt es auf Instagram und Facebook als Reel. Weitergepostete Videos bleiben dort, bis Du sie löschst. „Trennen“ löscht den Zugang bei uns.": "Якщо ти ділишся постом через «Кроспостинг», ми надсилаємо цьому сервісу заголовок, текст, фото, відео й посилання на твій пост. Там діють його правила захисту даних. Meta (Instagram, Facebook) обробляє дані також у США. BlueSky і Mastodon отримують перше відео замість фото, Telegram — усі відео на їхніх місцях в альбомі. Перше відео Meta забирає з Cloudflare за посиланням, що діє 6 годин, і показує його в Instagram і Facebook як Reel. Репостнуті відео залишаються там, доки ти їх не видалиш. «Від’єднати» видаляє дані доступу в нас.",
   "Maria Arkadieff, c/o Online-Impressum 13086, Europaring 90, 53757 Sankt Augustin, E-Mail: kontakt@kiezcoins.de": "Maria Arkadieff, c/o Online-Impressum 13086, Europaring 90, 53757 Sankt Augustin, Ел. пошта: kontakt@kiezcoins.de",
   "Maria Arkadieff c/o Online-Impressum 13086 Europaring 90 53757 Sankt Augustin Deutschland": "Maria Arkadieff c/o Online-Impressum 13086 Europaring 90 53757 Sankt Augustin Німеччина",
-  "Für Erinnerungen und Termine in Routine speichern wir Titel, Beschreibung, Tag, Uhrzeit, Ort, Telefon und Link, soweit Du sie einträgst, und wann Du etwas erledigt, abgesagt oder gelöscht hast. Nur Du siehst sie.": "Для нагадувань та подій у Routine ми зберігаємо назву, опис, день, час, місце, номер телефону та посилання, якщо ти їх вводиш, а також інформацію про те, коли ти щось виконав, скасував або видалив. Їх бачиш лише ти."
+  "Für Erinnerungen und Termine in Routine speichern wir Titel, Beschreibung, Tag, Uhrzeit, Ort, Telefon und Link, soweit Du sie einträgst, und wann Du etwas erledigt, abgesagt oder gelöscht hast. Nur Du siehst sie.": "Для нагадувань та подій у Routine ми зберігаємо назву, опис, день, час, місце, номер телефону та посилання, якщо ти їх вводиш, а також інформацію про те, коли ти щось виконав, скасував або видалив. Їх бачиш лише ти.",
+  "Öffnet Deine Routine": "Відкриває твою рутину",
+  "Geht so": "Так собі",
+  "War da": "Я був там",
+  "am {day}": "у {day}",
+  "Gute Besserung! Deine Aufgaben ruhen heute, das zählt nicht als ausgefallen.": "Швидкого одужання! Сьогодні твої завдання на паузі, це не вважається пропуском.",
+  "{n} Vorhaben": "{n, plural, one {# справа} few {# справи} many {# справ} other {# справи}}",
+  "Aussetzen": "Призупинити",
+  "{when} könntest Du {want}. Kein Muss, nur ein Schnurren in Deine Richtung.": "{when} ти міг би {want}. Не обов’язково, просто муркотіння в твій бік.",
+  "{when} könntest Du {want}. Wenn nicht, verrate ich es niemandem.": "{when} ти міг би {want}. Якщо ні, я нікому не скажу.",
+  "Irgendwann willst Du {want}. Kein Termin, kein Druck. Ich behalte es trotzdem im Auge.": "Колись ти хочеш {want}. Без дати, без тиску. Але я все одно стежу за цим.",
+  "Diese Woche ausgesetzt: {want}. Nächste Woche bin ich wieder dabei.": "Цього тижня на паузі: {want}. Наступного тижня я знову тут.",
+  "{goal} von {goal}! Du wolltest {want}, und Du hast es durchgezogen. Ich schnurre.": "{goal} з {goal}! Ти хотів {want}, і ти це зробив. Я муркочу.",
+  "{done} von {goal}! Du wolltest {want}, und es läuft. Noch {rest}×.": "{done} з {goal}! Ти хотів {want}, і все йде добре. Ще {rest}×.",
+  "Du willst diese Woche {goal}× {want}, am liebsten am {day}. Bis dahin lehne ich mich zurück.": "Ти хочеш цього тижня {goal}× {want}, найкраще у {day}. А до того я відпочиваю.",
+  "{day} um {at}": "{day} о {at}",
+  "Sa": "Сб",
+  "So": "Нд"
 }

@@ -65,7 +65,7 @@ const HINT: Record<KaterModus, string> = {
 
 /** Dazu, wenn „Gesicht zeigen“ an ist (Einwilligung, KI-Verordnung Art. 50 Abs. 3) */
 const FACE_HINT =
-  'Tippst Du auf die Kamera, erkennt Dein Gerät Deinen Gesichtsausdruck. Der Kater bekommt nur diesen Ausdruck in ein paar Wörtern, etwa „ein Lächeln“, kein Bild, und rät daraus, wie Du wirkst. Das Gespräch verschwindet 12 Stunden nach Deiner letzten Nachricht.';
+  'Tippst Du auf die Kamera, erkennt Dein Gerät Deinen Gesichtsausdruck. Der Kater bekommt nur diesen Ausdruck in ein paar Wörtern, zum Beispiel „ein Lächeln“, kein Bild, und rät daraus, wie Du wirkst. Das Gespräch verschwindet 12 Stunden nach Deiner letzten Nachricht.';
 
 /**
  * Eingabezeile an den Kater wie im Chat, darunter die Frage „Wie funktioniert das?“, solange heute noch

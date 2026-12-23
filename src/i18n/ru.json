@@ -1553,5 +1553,22 @@
   "Verbindest Du ein Konto bei BlueSky, Mastodon, Instagram oder Facebook, speichern wir Deinen Namen dort, die Adresse des Dienstes und den Zugang. Den Zugang speichern wir verschlüsselt. Verbindest Du einen Telegram-Kanal, speichern wir seinen Namen und seine Kennung. In den Kanal postet der Bot von KiezCoins.": "Если ты подключаешь аккаунт в BlueSky, Mastodon, Instagram или Facebook, мы сохраняем твоё имя там, адрес сервиса и данные доступа. Данные доступа мы храним в зашифрованном виде. Если ты подключаешь Telegram-канал, мы сохраняем его название и идентификатор. В канал публикует бот KiezCoins.",
   "Teilst Du einen Post über „Weiterposten“, senden wir Titel, Text, Fotos, Videos und den Link zu Deinem Post an diesen Dienst. Dort gelten dessen Datenschutzregeln. Meta (Instagram, Facebook) verarbeitet Daten auch in den USA. BlueSky und Mastodon bekommen das erste Video statt der Fotos, Telegram alle Videos an ihrer Stelle im Album. Das erste Video holt Meta über einen Link, der 6 Stunden gilt, bei Cloudflare ab und zeigt es auf Instagram und Facebook als Reel. Weitergepostete Videos bleiben dort, bis Du sie löschst. „Trennen“ löscht den Zugang bei uns.": "Если ты делишься постом через «Кросспостинг», мы отправляем этому сервису заголовок, текст, фото, видео и ссылку на твой пост. Там действуют его правила защиты данных. Meta (Instagram, Facebook) обрабатывает данные также в США. BlueSky и Mastodon получают первое видео вместо фото, Telegram — все видео на их местах в альбоме. Первое видео Meta забирает из Cloudflare по ссылке, действующей 6 часов, и показывает его в Instagram и Facebook как Reel. Опубликованные там видео остаются, пока ты их не удалишь. «Отключить» удаляет данные доступа у нас.",
   "Maria Arkadieff, c/o Online-Impressum 13086, Europaring 90, 53757 Sankt Augustin, E-Mail: kontakt@kiezcoins.de": "Maria Arkadieff, c/o Online-Impressum 13086, Europaring 90, 53757 Sankt Augustin, Эл. почта: kontakt@kiezcoins.de",
-  "Maria Arkadieff c/o Online-Impressum 13086 Europaring 90 53757 Sankt Augustin Deutschland": "Maria Arkadieff c/o Online-Impressum 13086 Europaring 90 53757 Sankt Augustin Германия"
+  "Maria Arkadieff c/o Online-Impressum 13086 Europaring 90 53757 Sankt Augustin Deutschland": "Maria Arkadieff c/o Online-Impressum 13086 Europaring 90 53757 Sankt Augustin Германия",
+  "Öffnet Deine Routine": "Открывает твою рутину",
+  "War da": "Я был там",
+  "am {day}": "в {day}",
+  "Gute Besserung! Deine Aufgaben ruhen heute, das zählt nicht als ausgefallen.": "Выздоравливай! Сегодня твои задачи на паузе, это не считается пропуском.",
+  "{n} Vorhaben": "{n, plural, one {# дело} few {# дела} many {# дел} other {# дела}}",
+  "{when} könntest Du {want}. Kein Muss, nur ein Schnurren in Deine Richtung.": "{when} ты мог бы {want}. Не обязательно, просто мурлыканье в твою сторону.",
+  "{when} willst Du {want}. Pflichttermin, ich stell schon mal den Wecker.": "{when} ты хочешь {want}. Обязательный пункт, я уже ставлю будильник.",
+  "Irgendwann willst Du {want}. Kein Termin, kein Druck. Ich behalte es trotzdem im Auge.": "Когда-нибудь ты хочешь {want}. Без срока, без давления. Но я всё равно слежу за этим.",
+  "Auf morgen geschoben: {want}. Morgen schau ich wieder vorbei.": "Перенесено на завтра: {want}. Завтра снова загляну.",
+  "Diese Woche ausgesetzt: {want}. Nächste Woche bin ich wieder dabei.": "На этой неделе на паузе: {want}. На следующей неделе я снова тут.",
+  "Miau! Vergiss nicht: Heute um {time} wolltest Du {want}.": "Мяу! Не забудь: сегодня в {time} ты хотел {want}.",
+  "{goal} von {goal}! Du wolltest {want}, und Du hast es durchgezogen. Ich schnurre.": "{goal} из {goal}! Ты хотел {want} — и сделал это. Я мурлычу.",
+  "{done} von {goal}! Du wolltest {want}, und es läuft. Noch {rest}×.": "{done} из {goal}! Ты хотел {want}, и всё идёт хорошо. Ещё {rest}×.",
+  "Shshshsh, Du wolltest diese Woche {goal}× {want}. Ich sehe noch keinen einzigen Strich.": "Ш-ш-ш-ш, ты же хотел на этой неделе {goal}× {want}. А я пока ни одной чёрточки не вижу.",
+  "bis heute": "до сегодня",
+  "{day} um {at}": "{day} в {at}",
+  "So": "Вс"
 }
