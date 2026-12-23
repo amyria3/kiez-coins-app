@@ -409,8 +409,9 @@ export async function framePhotoFiles(files: File[], author?: SheetAuthor, look:
       ctx.fillRect(0, 0, W, canvas.height);
       if (name) {
         const d = Math.round(W * 0.085);
-        // Kopfzeile über dem Foto rechtsbündig (Maria, 22.12.2026: erst „zentriert“ versucht, dann „Rechtsbündig“), wie in weiterposten/rahmen.ts
-        drawAuthorRow(ctx, name, avatar, shift + Math.round((headH - d) / 2), side, inner, 'right', look.watermark);
+        // Kopfzeile über dem Foto rechtsbündig (Maria, 22.12.2026: erst „zentriert“ versucht, dann „Rechtsbündig“), wie in weiterposten/rahmen.ts.
+        // Bündig mit dem Foto, nicht mit dem Rand der Folie (Maria, 23.12.2026: „macht keinen Sinn, wenn die Zeile so weit rechts ist“)
+        drawAuthorRow(ctx, name, avatar, shift + Math.round((headH - d) / 2), px, pw, 'right', look.watermark);
       }
       ctx.save();
       ctx.beginPath();
@@ -419,7 +420,8 @@ export async function framePhotoFiles(files: File[], author?: SheetAuthor, look:
       ctx.clip();
       ctx.drawImage(photo, (photo.naturalWidth - srcW) / 2, (photo.naturalHeight - srcH) / 2, srcW, srcH, px, headH + shift, pw, ph);
       ctx.restore();
-      drawFooter(ctx, canvas.height - Math.round(footH * 0.36), side, i, files.length, footLogo);
+      // Seitenzahl und Logo ebenso bündig mit dem Foto
+      drawFooter(ctx, canvas.height - Math.round(footH * 0.36), px, i, files.length, footLogo);
       URL.revokeObjectURL(photo.src);
       try {
         return canvasToFile(canvas, `kiezcoins-${String(i + 1).padStart(2, '0')}.jpg`, 'image/jpeg');
