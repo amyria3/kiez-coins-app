@@ -54,6 +54,7 @@
   "Adresse und Suchmaschinen": "Address and search engines",
   "Ahoi! Der Hof ist gefegt, die Brille sitzt. Was machen wir heute?": "Ahoy! The yard is swept, the glasses are on. What are we doing today?",
   "Ahoi! Was gibt’s Landratte?": "Ahoy! What's up, landlubber?",
+  "Aktualisieren": "Update",
   "Aktualisieren und neu starten": "Refresh and restart",
   "Aktuellen Ort einsetzen": "Insert current location",
   "Alle Inhalte bearbeiten": "Edit all content",
@@ -1166,8 +1167,10 @@
   "Neu anfangen hat nicht geklappt. Versuch es bitte noch einmal.": "Starting over didn’t work. Please try again.",
   "Neu im Kiez.": "New to the neighbourhood.",
   "Neu im Schaufenster": "New in the showcase",
+  "Neu: {titel}": "New: {titel}",
   "Neue Erinnerung": "New reminder",
   "Neue Follower:innen, Anfragen und Fragen, neue Posts und Termine der Schaufenster, denen Du folgst, Absagen und Verschiebungen gemerkter Termine": "New followers, requests and questions, new posts and events of showcases you follow, cancellations and changes of saved events",
+  "Neue Funktionen": "New features",
   "Neue Gruppe gründen": "Create a new group",
   "Neue Kollektion": "New collection",
   "Neue Meldungen für die Moderation": "New reports for moderation",
@@ -1632,6 +1635,7 @@
   "Welcher Sticker passt?": "Which sticker is the right one?",
   "Wen finde ich hier?": "Who can I find here?",
   "Weniger anzeigen": "Show fewer",
+  "Wenn KiezCoins etwas Neues kann, und ob Du dafür die App aktualisieren musst": "When KiezCoins can do something new, and whether you need to update the app for it",
   "Wenn ein Wochenziel hinterherhinkt, und abends, wenn heute noch etwas offen ist. Höchstens zweimal am Tag": "When a weekly goal falls behind, and in the evening if something is still open today. At most twice a day",
   "Wer Aufgaben teilt, hat doppelt so viel Zeit zum Schlafen.": "Whoever shares tasks has twice as much time to sleep.",
   "Wer Deine Seite oder Digitale Visitenkarte öffnet, kann Dir mit einem Tipp eine Freundschaftsanfrage senden.": "Anyone who visits your page or Digital Business Card can send you a friend request with a tap.",
@@ -1952,9 +1956,5 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "\"{title}\" disappears from the showcase and from everyone who has saved it.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "\"{want}\" disappears from the list and is marked as cancelled.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "\"{want}\" disappears from the list. It remains marked as completed in the calendar.",
-  "• Liste": "• List",
-  "Neue Funktionen": "New features",
-  "Wenn KiezCoins etwas Neues kann, und ob Du dafür die App aktualisieren musst": "When KiezCoins can do something new, and whether you need to update the app for it",
-  "Neu: {titel}": "New: {titel}",
-  "Aktualisieren": "Update"
+  "• Liste": "• List"
 }

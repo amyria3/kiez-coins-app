@@ -98,6 +98,7 @@
   "Ahoi! Der Hof ist gefegt, die Brille sitzt. Was machen wir heute?": "Ohé ! La cour est balayée, les lunettes sont en place. Qu’est-ce qu’on fait aujourd’hui ?",
   "Ahoi! Lass uns bei KiezCoins befreundet sein. Mit diesem Link bist Du dabei:": "Salut ! Devenons amis sur KiezCoins. Clique sur ce lien pour nous rejoindre :",
   "Ahoi! Was gibt’s Landratte?": "Ohé ! Quoi de neuf, marin d’eau douce ?",
+  "Aktualisieren": "Mettre à jour",
   "Aktualisieren und neu starten": "Actualiser et redémarrer",
   "Aktuellen Ort einsetzen": "Insérer ta position actuelle",
   "Alle Inhalte bearbeiten": "Modifier tout le contenu",
@@ -1545,9 +1546,11 @@
   "Neu erzeugen": "Recréer",
   "Neu im Kiez.": "Nouveau dans le quartier.",
   "Neu im Schaufenster": "Nouveautés en vitrine",
+  "Neu: {titel}": "Nouveau : {titel}",
   "Neue Erinnerung": "Nouveau rappel",
   "Neue Follower:innen, Anfragen und Fragen, neue Posts und Termine der Schaufenster, denen Du folgst, Absagen und Verschiebungen gemerkter Termine": "Nouveaux abonné·es, demandes et questions, nouveaux posts et rendez-vous des vitrines que tu suis, annulations et reports de rendez-vous enregistrés",
   "Neue Freundschaft": "Une nouvelle amitié",
+  "Neue Funktionen": "Nouvelles fonctions",
   "Neue Gruppe gründen": "Créer un nouveau groupe",
   "Neue Kollektion": "Nouvelle collection",
   "Neue Meldungen für die Moderation": "Nouveaux signalements pour la modération",
@@ -2157,6 +2160,7 @@
   "Welcher Sticker passt?": "Quel autocollant choisir ?",
   "Wen finde ich hier?": "Qui est-ce que je vais trouver ici ?",
   "Weniger anzeigen": "Afficher moins",
+  "Wenn KiezCoins etwas Neues kann, und ob Du dafür die App aktualisieren musst": "Quand KiezCoins sait faire quelque chose de nouveau, et si tu dois mettre l’appli à jour pour cela",
   "Wenn ein Wochenziel hinterherhinkt, und abends, wenn heute noch etwas offen ist. Höchstens zweimal am Tag": "Quand un objectif hebdomadaire prend du retard, et le soir s’il reste quelque chose à faire aujourd’hui. Au maximum deux fois par jour",
   "Wenn leer, steht auf der Digitalen Visitenkarte die E-Mail-Adresse, die für das Schaufenster {name} hinterlegt ist.": "Si le champ est vide, la carte de visite numérique affiche l’adresse e-mail enregistrée pour la vitrine {name}.",
   "Wenn leer, steht auf der Digitalen Visitenkarte die Telefonnummer, die für das Schaufenster {name} hinterlegt ist.": "Si le champ est vide, la carte de visite numérique affiche le numéro de téléphone enregistré pour la vitrine {name}.",
@@ -2568,9 +2572,5 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "« {title} » disparaît de la vitrine et chez tous ceux qui l'ont enregistré.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "« {want} » disparaît de la liste et est considéré comme annulé.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "« {want} » disparaît de la liste. Dans le calendrier, il reste marqué comme terminé.",
-  "• Liste": "• Liste",
-  "Neue Funktionen": "Nouvelles fonctions",
-  "Wenn KiezCoins etwas Neues kann, und ob Du dafür die App aktualisieren musst": "Quand KiezCoins sait faire quelque chose de nouveau, et si tu dois mettre l’appli à jour pour cela",
-  "Neu: {titel}": "Nouveau : {titel}",
-  "Aktualisieren": "Mettre à jour"
+  "• Liste": "• Liste"
 }

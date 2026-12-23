@@ -98,6 +98,7 @@
   "Ahoi! Der Hof ist gefegt, die Brille sitzt. Was machen wir heute?": "Агов! Подвір’я виметене, окуляри на місці. Що робимо сьогодні?",
   "Ahoi! Lass uns bei KiezCoins befreundet sein. Mit diesem Link bist Du dabei:": "Ахой! Давай подружимося на KiezCoins. За цим посиланням ти зможеш приєднатися:",
   "Ahoi! Was gibt’s Landratte?": "Агов! Що там, сухопутний щуре?",
+  "Aktualisieren": "Оновити",
   "Aktualisieren und neu starten": "Оновити та перезапустити",
   "Aktuellen Ort einsetzen": "Ввести поточне місцезнаходження",
   "Alle Inhalte bearbeiten": "Редагувати весь вміст",
@@ -1545,9 +1546,11 @@
   "Neu erzeugen": "Створити новий",
   "Neu im Kiez.": "Новий мешканець району.",
   "Neu im Schaufenster": "Новинки у вітрині",
+  "Neu: {titel}": "Нове: {titel}",
   "Neue Erinnerung": "Нове нагадування",
   "Neue Follower:innen, Anfragen und Fragen, neue Posts und Termine der Schaufenster, denen Du folgst, Absagen und Verschiebungen gemerkter Termine": "Нові підписники, запити й питання, нові дописи та зустрічі вітрин, за якими ти стежиш, скасування й перенесення збережених зустрічей",
   "Neue Freundschaft": "Нова дружба",
+  "Neue Funktionen": "Нові функції",
   "Neue Gruppe gründen": "Створити нову групу",
   "Neue Kollektion": "Нова колекція",
   "Neue Meldungen für die Moderation": "Нові скарги для модерації",
@@ -2158,6 +2161,7 @@
   "Welcher Sticker passt?": "Яка наклейка підійде?",
   "Wen finde ich hier?": "Кого я тут знайду?",
   "Weniger anzeigen": "Показати менше",
+  "Wenn KiezCoins etwas Neues kann, und ob Du dafür die App aktualisieren musst": "Коли KiezCoins уміє щось нове і чи потрібно для цього оновити застосунок",
   "Wenn ein Wochenziel hinterherhinkt, und abends, wenn heute noch etwas offen ist. Höchstens zweimal am Tag": "Коли тижнева мета відстає, і ввечері, якщо сьогодні ще щось не зроблено. Не частіше двох разів на день",
   "Wenn leer, steht auf der Digitalen Visitenkarte die E-Mail-Adresse, die für das Schaufenster {name} hinterlegt ist.": "Якщо поле порожнє, на цифровій візитці стоїть електронна адреса, вказана для вітрини {name}.",
   "Wenn leer, steht auf der Digitalen Visitenkarte die Telefonnummer, die für das Schaufenster {name} hinterlegt ist.": "Якщо поле порожнє, на цифровій візитці стоїть номер телефону, вказаний для вітрини {name}.",
@@ -2569,9 +2573,5 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "«{title}» зникає з вітрини та у всіх, хто його зберіг.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "«{want}» зникає зі списку і вважається скасованим.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "«{want}» зникає зі списку. У календарі він залишається позначеним як виконаний.",
-  "• Liste": "• Список",
-  "Neue Funktionen": "Нові функції",
-  "Wenn KiezCoins etwas Neues kann, und ob Du dafür die App aktualisieren musst": "Коли KiezCoins уміє щось нове і чи потрібно для цього оновити застосунок",
-  "Neu: {titel}": "Нове: {titel}",
-  "Aktualisieren": "Оновити"
+  "• Liste": "• Список"
 }
