@@ -387,23 +387,40 @@ export function kindsOf(day: string, today: string, list: Reminder[], events: Ca
  * wie 10 (zwei) bzw. 5 (eine) und halb so hoch wie 7, dazu 2,5 px Luft. Am Desktop (18 px) bleiben gut 2 px.
  */
 const NUM_FREE = { two: 12.5, one: 7.5, high: 9.5 };
+/** Wie weit (Anteil des Durchmessers) eine ruhende Blase in den Freiraum der Zahl reichen darf (2026-12-23) */
+const TUCK = 0.12;
 
 /** Schwirren der Blasen: so weit (pt) um ihre Lage, eine Runde in `SWIRL_MS` */
 const SWIRL_REACH = 2;
 const SWIRL_MS = 7000;
 const SWIRL_STEPS = [0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875, 1];
-/** Ein Takt für alle Blasen der Seite, damit nicht jede ihre eigene Animation braucht */
+/**
+ * Ab und zu taucht eine Blase unter die Zahl (Maria, 2026-12-23: „ab und zu unter die Schrift … runterschwirren“):
+ * Jede Blase einmal je `DIVE_MS`, Hin- und Rückweg zusammen `DIVE_SPAN` der Runde (gut 3 s), so tief, dass ihr
+ * Mittelpunkt bis auf `DIVE_DEPTH` an die Mitte kommt. Die Blasen eines Tages tauchen nacheinander, nie zugleich.
+ */
+const DIVE_MS = 32000;
+const DIVE_SPAN = 0.1;
+const DIVE_DEPTH = 0.85;
+/** Weicher Weg hinab, kurz verweilen, wieder hinauf (Anteile der Tauchzeit und der Tiefe) */
+const DIVE_PATH: [number, number][] = [[0, 0], [0.15, 0.2], [0.3, 0.75], [0.4, 1], [0.6, 1], [0.7, 0.75], [0.85, 0.2], [1, 0]];
+/** Ein Takt je Bewegung für alle Blasen der Seite, damit nicht jede ihre eigene Animation braucht */
 const swirlValue = new Animated.Value(0);
+const diveValue = new Animated.Value(0);
 let swirlUsers = 0;
 let swirlLoop: Animated.CompositeAnimation | null = null;
-/** Gemeinsamer Takt; `null` bei „Bewegung reduzieren“, dann stehen die Blasen still */
-function useSwirl(): Animated.Value | null {
+const nativeDriver = Platform.OS !== 'web';
+/** Gemeinsame Takte; `null` bei „Bewegung reduzieren“, dann stehen die Blasen still */
+function useSwirl(): { swirl: Animated.Value; dive: Animated.Value } | null {
   const reduce = useReduceMotion();
   useEffect(() => {
     if (reduce) return;
     swirlUsers += 1;
     if (!swirlLoop) {
-      swirlLoop = Animated.loop(Animated.timing(swirlValue, { toValue: 1, duration: SWIRL_MS, easing: Easing.linear, useNativeDriver: Platform.OS !== 'web' }));
+      swirlLoop = Animated.parallel([
+        Animated.loop(Animated.timing(swirlValue, { toValue: 1, duration: SWIRL_MS, easing: Easing.linear, useNativeDriver: nativeDriver })),
+        Animated.loop(Animated.timing(diveValue, { toValue: 1, duration: DIVE_MS, easing: Easing.linear, useNativeDriver: nativeDriver })),
+      ]);
       swirlLoop.start();
     }
     return () => {
@@ -414,7 +431,7 @@ function useSwirl(): Animated.Value | null {
       }
     };
   }, [reduce]);
-  return reduce ? null : swirlValue;
+  return reduce ? null : { swirl: swirlValue, dive: diveValue };
 }
 
 /** Lage der Blasen in Grad je Anzahl, 0° rechts, -90° oben: eine oben, zwei oben und unten, sonst paarweise */
@@ -429,10 +446,12 @@ const outside = (x: number, y: number, a: number, b: number) => Math.hypot(Math.
  * Größe hängen fest am Tag, damit nichts springt. Die Zahl bleibt frei (Daria, 2026-11-29, „Tageskreise lesbar“):
  * Die Blasen sitzen über, unter oder neben der Zahl und rücken nach außen, bis sie die Ziffern nicht mehr berühren.
  */
-export function Bubbles({ day, kinds, size }: { day: string; kinds: BubbleKind[]; size: number }) {
+export function Bubbles({ day, kinds, size, dive = true }: { day: string; kinds: BubbleKind[]; size: number; dive?: boolean }) {
   const tone = color.routine.bubble;
-  const swirl = useSwirl();
+  const clock = useSwirl();
   if (!tone) return null;
+  // Wann die erste Blase des Tages taucht; die übrigen folgen gleichmäßig verteilt über die Runde
+  const diveStart = jitterOf(`${day}t`, 100) / 100;
   const flip = jitterOf(day, 2) ? 1 : -1;
   const halfWide = Number(day.slice(8)) >= 10 ? NUM_FREE.two : NUM_FREE.one;
   return (
@@ -441,21 +460,29 @@ export function Bubbles({ day, kinds, size }: { day: string; kinds: BubbleKind[]
         // Über und unter der Zahl, wo der Kreis am meisten Platz hat; daneben und in den Ecken bliebe nur ein Splitter
         const slot = SLOTS[kinds.length - 1][i] * flip;
         const angle = ((slot + jitterOf(`${day}${i}`, 20) - 10) * Math.PI) / 180;
-        const d = size * (0.32 + jitterOf(`${day}d${i}`, 10) / 100);
+        // Größer (Maria, 2026-12-23: „Die Blasen dürfen gerne größer sein“), vorher 0,32 bis 0,41
+        const d = size * (0.42 + jitterOf(`${day}d${i}`, 10) / 100);
         let r = size / 2 + d * (0.05 + jitterOf(`${day}r${i}`, 15) / 100) - d / 2;
-        while (outside(Math.cos(angle) * r, Math.sin(angle) * r, halfWide, NUM_FREE.high) < d / 2) r += 0.5;
+        // Die Blasen dürfen die Ziffern um `TUCK` ihres Durchmessers berühren (nicht an geschafften Tagen mit heller Zahl), sonst bliebe von der größeren Blase nur
+        // derselbe schmale Streifen zwischen Zahl und Rand
+        while (outside(Math.cos(angle) * r, Math.sin(angle) * r, halfWide, NUM_FREE.high) < d * (0.5 - (dive ? TUCK : 0))) r += 0.5;
         const cx = size / 2 + Math.cos(angle) * r;
         const cy = size / 2 + Math.sin(angle) * r;
         // Leicht schwirren (Maria, 2026-12-22: „bewegliche kleine Blasen … hätte ich gern wieder“): ein kleiner Kreis um
         // die feste Lage, je Blase versetzt, alle an einem gemeinsamen Takt
         const p = jitterOf(`${day}p${i}`, 100) / 100;
         const way = (f: (a: number) => number) => SWIRL_STEPS.map((u) => f(2 * Math.PI * (u + p)) * SWIRL_REACH);
-        const transform = swirl
-          ? [
-              { translateX: swirl.interpolate({ inputRange: SWIRL_STEPS, outputRange: way(Math.cos) }) },
-              { translateY: swirl.interpolate({ inputRange: SWIRL_STEPS, outputRange: way(Math.sin) }) },
-            ]
-          : undefined;
+        if (!clock) return <Animated.View key={i} pointerEvents="none" style={[styles.calBubble, { width: d, height: d, left: cx - d / 2, top: cy - d / 2, backgroundColor: tone[k] }]} />;
+        const swirlX = clock.swirl.interpolate({ inputRange: SWIRL_STEPS, outputRange: way(Math.cos) });
+        const swirlY = clock.swirl.interpolate({ inputRange: SWIRL_STEPS, outputRange: way(Math.sin) });
+        // Tauchen: zur Mitte hin und zurück, versetzt je Blase; ragte der Weg übers Rundenende, rückt er davor.
+        // Geschaffte Tage tauchen nicht: Dort steht die Zahl hell auf dunkler Fläche und verschwände in der Blase.
+        const s = (diveStart + i / kinds.length) % 1;
+        const at = Math.max(Math.min(s, 1 - DIVE_SPAN - 0.001), 0.001);
+        const inputRange = [0, ...DIVE_PATH.map(([u]) => at + u * DIVE_SPAN), 1];
+        const along = (to: number, base: Animated.AnimatedInterpolation<number>) =>
+          dive ? Animated.add(base, clock.dive.interpolate({ inputRange, outputRange: [0, ...DIVE_PATH.map(([, v]) => v * to * DIVE_DEPTH), 0] })) : base;
+        const transform = [{ translateX: along(size / 2 - cx, swirlX) }, { translateY: along(size / 2 - cy, swirlY) }];
         return <Animated.View key={i} pointerEvents="none" style={[styles.calBubble, { width: d, height: d, left: cx - d / 2, top: cy - d / 2, backgroundColor: tone[k], transform }]} />;
       })}
     </>
@@ -599,7 +626,7 @@ function CalDay({
           fallStyle,
         ]}
       >
-        {kinds?.length && size ? <Bubbles day={d} kinds={kinds} size={size} /> : null}
+        {kinds?.length && size ? <Bubbles day={d} kinds={kinds} size={size} dive={!done} /> : null}
         {missed && size ? <Hatch id={d} size={size} /> : null}
         {partial && size ? <DayArc size={size} share={st.share} /> : null}
         <Text noTranslate style={[styles.calNum, done && styles.calNumDone, (missed || (partial && appLook.isKlartext)) && styles.calNumMissed, appLook.isKlartext && picked && !done && styles.calNumPicked]}>
