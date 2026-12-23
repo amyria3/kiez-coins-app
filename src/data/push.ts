@@ -23,7 +23,8 @@ export type PushCategory =
   | 'reminders'
   | 'kater'
   | 'moderation'
-  | 'crosspost';
+  | 'crosspost'
+  | 'news';
 export type PushSettings = Record<PushCategory, boolean>;
 
 /**
@@ -160,6 +161,8 @@ const COLUMNS: Record<PushCategory, string> = {
   // Migration 20261222000900_push_moderation_weiterposten
   moderation: 'push_moderation',
   crosspost: 'push_crosspost',
+  // Migration 20261223000200_neuigkeiten
+  news: 'push_news',
 };
 export const ALL_ON: PushSettings = {
   messages: true,
@@ -174,6 +177,7 @@ export const ALL_ON: PushSettings = {
   kater: true,
   moderation: true,
   crosspost: true,
+  news: true,
 };
 
 /** Schalter je Art. `null` bei einem Fehler. */

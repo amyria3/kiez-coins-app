@@ -2568,5 +2568,9 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "« {title} » disparaît de la vitrine et chez tous ceux qui l'ont enregistré.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "« {want} » disparaît de la liste et est considéré comme annulé.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "« {want} » disparaît de la liste. Dans le calendrier, il reste marqué comme terminé.",
-  "• Liste": "• Liste"
+  "• Liste": "• Liste",
+  "Neue Funktionen": "Nouvelles fonctions",
+  "Wenn KiezCoins etwas Neues kann, und ob Du dafür die App aktualisieren musst": "Quand KiezCoins sait faire quelque chose de nouveau, et si tu dois mettre l’appli à jour pour cela",
+  "Neu: {titel}": "Nouveau : {titel}",
+  "Aktualisieren": "Mettre à jour"
 }

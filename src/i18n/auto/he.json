@@ -2567,5 +2567,9 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "\"{title}\" נעלם מחלון הראווה ומכל מי ששמר אותו.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "\"{want}\" נעלם מהרשימה ונחשב כמבוטל.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "\"{want}\" נעלם מהרשימה. בלוח השנה הוא נשאר מסומן כ\"הושלם\".",
-  "• Liste": "• רשימה"
+  "• Liste": "• רשימה",
+  "Neue Funktionen": "פונקציות חדשות",
+  "Wenn KiezCoins etwas Neues kann, und ob Du dafür die App aktualisieren musst": "כש-KiezCoins יודעת לעשות משהו חדש, והאם צריך לעדכן בשביל זה את האפליקציה",
+  "Neu: {titel}": "חדש: {titel}",
+  "Aktualisieren": "עדכון"
 }

@@ -2569,5 +2569,9 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "«{title}» зникає з вітрини та у всіх, хто його зберіг.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "«{want}» зникає зі списку і вважається скасованим.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "«{want}» зникає зі списку. У календарі він залишається позначеним як виконаний.",
-  "• Liste": "• Список"
+  "• Liste": "• Список",
+  "Neue Funktionen": "Нові функції",
+  "Wenn KiezCoins etwas Neues kann, und ob Du dafür die App aktualisieren musst": "Коли KiezCoins уміє щось нове і чи потрібно для цього оновити застосунок",
+  "Neu: {titel}": "Нове: {titel}",
+  "Aktualisieren": "Оновити"
 }

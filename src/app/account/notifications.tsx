@@ -53,6 +53,8 @@ const CATEGORIES: { key: PushCategory; label: string; description: string }[] = 
     description: 'Wenn ein Wochenziel hinterherhinkt, und abends, wenn heute noch etwas offen ist. Höchstens zweimal am Tag',
   },
   { key: 'mentions', label: 'Erwähnungen', description: 'Jemand nennt Dich mit @ in einem Post oder Kommentar' },
+  // Maria, 2026-12-23 (Migration 20261223000200_neuigkeiten)
+  { key: 'news', label: 'Neue Funktionen', description: 'Wenn KiezCoins etwas Neues kann, und ob Du dafür die App aktualisieren musst' },
   { key: 'friends', label: 'Freundschaften und Einladungen', description: 'Freundschaftsanfragen, angenommene Einladungen' },
   {
     key: 'showcase',

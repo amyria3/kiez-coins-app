@@ -1952,5 +1952,9 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "\"{title}\" disappears from the showcase and from everyone who has saved it.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "\"{want}\" disappears from the list and is marked as cancelled.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "\"{want}\" disappears from the list. It remains marked as completed in the calendar.",
-  "• Liste": "• List"
+  "• Liste": "• List",
+  "Neue Funktionen": "New features",
+  "Wenn KiezCoins etwas Neues kann, und ob Du dafür die App aktualisieren musst": "When KiezCoins can do something new, and whether you need to update the app for it",
+  "Neu: {titel}": "New: {titel}",
+  "Aktualisieren": "Update"
 }
