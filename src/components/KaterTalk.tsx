@@ -3,8 +3,8 @@ import { Animated, Easing, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ROW_TWO } from './DesktopNav';
-import { KATER_PROFILBILD, KaterProfilbild } from './icons/KaterProfilbild';
-import { CHAT_GAP_CHANGE, KaterCard } from './Content';
+import { KaterProfilbild } from './icons/KaterProfilbild';
+import { CHAT_GAP_CHANGE, KATER_AVATAR, KaterCard } from './Content';
 import { KaterStage } from './KaterStage';
 import { KeyboardArea } from './Keyboard';
 import { NavigationBar } from './NavigationBar';
@@ -224,10 +224,10 @@ export function KaterTalk({ embedded = false, von }: { embedded?: boolean; von?:
           // Über der Eingabe der bisherige Verlauf; der laufende Wechsel steht nicht darin, seine Antwort zeigt die
           // Blase über dem Kater (Maria Arkadieff, 2026-12-22 und 2026-12-23, earlierLines in data/katerKi.ts)
           <View>
-            <KaterLines lines={shown} face={KATER_PROFILBILD} />
+            <KaterLines lines={shown} avatar={<KaterProfilbild size={KATER_AVATAR} />} />
             {history && chat.waiting ? (
               <View style={styles.waiting}>
-                <KaterCard face={KATER_PROFILBILD}>…</KaterCard>
+                <KaterCard avatar={<KaterProfilbild size={KATER_AVATAR} />}>…</KaterCard>
               </View>
             ) : null}
             {/* Die Kamera rechts wie eine eigene Nachricht, solange sie läuft */}

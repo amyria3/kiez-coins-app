@@ -726,6 +726,7 @@ export function KaterCard({
   floating,
   then,
   face,
+  avatar: ownAvatar,
 }: {
   children: ReactNode;
   title?: string;
@@ -745,6 +746,8 @@ export function KaterCard({
    * (Maria, 2026-12-20: „mein Avatar aus meiner Visitenkarte“). Gleiche Blase, gleicher Platz, runder Ausschnitt.
    */
   face?: { source: number; label: string };
+  /** Eigenes Bild statt des runden Katers, z. B. sein Profilbild im Gespräch mit ihm */
+  avatar?: ReactNode;
 }) {
   // Texte aus dem CMS (Tabelle app_texts). Nur reiner Text lässt sich ersetzen; Texte mit Namen
   // setzen die Screens selbst über t() mit Platzhaltern zusammen.
@@ -780,7 +783,9 @@ export function KaterCard({
     </Pressable>
   );
 
-  const avatar = face ? (
+  const avatar = ownAvatar ? (
+    ownAvatar
+  ) : face ? (
     <Image source={face.source} accessibilityLabel={tx(face.label)} style={styles.face} contentFit="cover" />
   ) : (
     <KaterCircle size={KATER_AVATAR} />
