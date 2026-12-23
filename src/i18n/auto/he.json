@@ -535,7 +535,6 @@
   "Deine {name} Gruppe verwalten": "ניהול הקבוצה שלך {name}",
   "Deine {name} Visitenkarte": "כרטיס הביקור שלך {name}",
   "Deine {name} Visitenkarte verwalten": "ניהול כרטיס הביקור שלך {name}",
-  "Deine öffentlichen Posts, mit Foto und einem Link zu KiezCoins. Private Posts und Posts in Gruppen bleiben in der App.": "הפוסטים הציבוריים שלך, הכוללים תמונה וקישור ל-KiezCoins. פוסטים פרטיים ופוסטים בקבוצות נשארים באפליקציה.",
   "Deinen Decknamen kannst Du später jederzeit ändern.": "אפשר לשנות את הכינוי שלך מאוחר יותר בכל עת.",
   "Deinen Kontakt senden": "שלח את פרטי הקשר שלך",
   "Deinen Post zusätzlich auf anderen Plattformen veröffentlichen, mit Link zurück zu KiezCoins.": "פרסם את הפוסט שלך גם בפלטפורמות אחרות, עם קישור חזרה ל-KiezCoins.",
@@ -1189,7 +1188,6 @@
   "In {duration} geschafft": "הושלם ב-{duration}",
   "Inhaberin, Barista, Vorstand …": "בעלת המקום, בריסטה, חברה בהנהלה…",
   "Inhalte bearbeiten": "ערוך תוכן",
-  "Instagram erlaubt nur Posts mit Foto. Der Link steht als Text in der Bildunterschrift.": "אינסטגרם מקבלת רק פוסטים עם תמונה. הקישור מופיע כטקסט בכיתוב התמונה.",
   "Instagram hat die Verbindung nicht bestätigt. Prüfe, ob Dein Konto ein Business- oder Creator-Konto ist. Sonst schreib uns, wenn es beim zweiten Mal wieder passiert.": "‏Instagram לא אישרה את החיבור. כדאי לבדוק שהחשבון עסקי או חשבון יוצר. אחרת אפשר לכתוב לנו אם זה קורה שוב בניסיון השני.",
   "Instagram ist bei KiezCoins noch nicht eingerichtet. Das liegt bei uns, nicht an Dir.": "‏Instagram עוד לא הוגדרה ב-KiezCoins. זה אצלנו, לא אצלך.",
   "Instagram verbinden hat nicht geklappt": "החיבור ל-Instagram לא הצליח",
@@ -1430,7 +1428,6 @@
   "Mit Bezug steht die Karte im Rahmen des Schaufensters der Gruppe. Verlässt Du die Gruppe, ist diese Karte weg. Zur Auswahl stehen Gruppen mit der Stufe „Etwas exklusiver“.": "עם קישור לקבוצה הכרטיס מופיע במסגרת חלון הראווה של הקבוצה. אם תעזוב את הקבוצה, הכרטיס הזה ייעלם. אפשר לבחור קבוצות ברמה \"קצת יותר אקסקלוסיבי\".",
   "Mit Cat The Käptn schreiben": "לכתוב ל-Cat The Käptn",
   "Mit Facebook und Instagram anmelden": "כניסה עם Facebook ו-Instagram",
-  "Mit Foto erscheint der Post als Foto, ohne Foto als Text mit Link.": "עם תמונה, הפוסט יופיע כתמונה; ללא תמונה, הוא יופיע כטקסט עם קישור.",
   "Mit LinkedIn verbinden": "התחבר ל-LinkedIn",
   "Mit dem Symbol von KiezCoins": "עם הסמל של KiezCoins",
   "Mit dem X oben kannst Du die App normal weiter nutzen. Den Timer findest Du oben im Feed.": "באמצעות ה-X שבחלק העליון תוכל להמשיך להשתמש באפליקציה כרגיל. תוכל לחזור לטיימר בחלק העליון של הפיד.",
@@ -2531,5 +2528,9 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "\"{title}\" נעלם מחלון הראווה ומכל מי ששמר אותו.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "\"{want}\" נעלם מהרשימה ונחשב כמבוטל.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "\"{want}\" נעלם מהרשימה. בלוח השנה הוא נשאר מסומן כ\"הושלם\".",
-  "• Liste": "• רשימה"
+  "• Liste": "• רשימה",
+  "Instagram erlaubt nur Posts mit Foto oder Video. Ein Video erscheint als Reel. Der Link steht als Text in der Bildunterschrift.": "אינסטגרם מאפשר רק פוסטים עם תמונה או וידאו. וידאו מופיע כ-Reel. הקישור מופיע כטקסט בכיתוב.",
+  "Mit Foto erscheint der Post als Foto, mit Video als Reel (bis 90 Sekunden, längere als Video), ohne beides als Text mit Link.": "עם תמונה הפוסט מופיע כתמונה, עם וידאו כ-Reel (עד 90 שניות, ארוכים יותר כווידאו), בלי שניהם כטקסט עם קישור.",
+  "Deine öffentlichen Posts, mit Fotos oder Video und einem Link zu KiezCoins. Private Posts und Posts in Gruppen bleiben in der App.": "הפוסטים הציבוריים שלך, עם תמונות או וידאו וקישור ל-KiezCoins. פוסטים פרטיים ופוסטים בקבוצות נשארים באפליקציה.",
+  "Damit KiezCoins Deine Posts auf Instagram auch wieder löschen kann, verknüpfe Instagram mit Deiner Facebook-Seite und verbinde die Seite hier unter Facebook. Das Verknüpfen geht in der Instagram-App: Einstellungen › Profiltyp und Tools › Weitere › Mit Facebook verknüpfen. Sonst löschst Du sie auf Instagram selbst.": "כדי ש-KiezCoins יוכל גם למחוק את הפוסטים שלך באינסטגרם, קשר/י את אינסטגרם לדף הפייסבוק שלך וחבר/י את הדף כאן תחת Facebook. הקישור נעשה באפליקציית אינסטגרם: הגדרות › סוג חשבון וכלים › עוד › קישור לפייסבוק. אחרת מוחקים אותם באינסטגרם בעצמך."
 }
