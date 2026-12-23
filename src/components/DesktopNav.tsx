@@ -841,7 +841,7 @@ function NavItem({
       {/* Feste Breite für jedes Icon, damit die Namen bündig stehen: Die Kiez-Icons sind unterschiedlich breit */}
       {icon || glyph || dot ? (
         <View style={styles.iconBox}>
-          {/* Alle Icons auf dieselbe Grundfläche (`sideNav.iconBalance`, Daria, 02.12.2026) */}
+          {/* Krone und Menü auf die Höhe der Flächen-Icons (`sideNav.iconBalance`); die Flächen-Icons selbst füllen seit 2026-12-23 das Raster an der Quelle */}
           {glyph ? glyph(tint) : icon ? <Icon name={icon} size={size.icon * (sideNav.iconBalance[icon] ?? 1)} color={tint} /> : null}
           {dot ? <View style={styles.dot} /> : null}
         </View>

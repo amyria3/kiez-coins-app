@@ -1334,10 +1334,11 @@ const kiezNavBar = {
     idle: 0.8 as number,
     selected: 1 as number,
     /**
-     * Sprechblase und drei Striche gleich hoch wie Kalender und Herz, gemessen an der sichtbaren Form (Daria,
-     * 2026-11-13): Die Blase füllt 30,3 von 35, die Striche 21,5 von 35
+     * Drei Striche gleich hoch wie Kalender und Herz, gemessen an der sichtbaren Form (Daria, 2026-11-13): die
+     * Striche füllen 21,5 von 35. Die Sprechblase brauchte denselben Ausgleich (30,3 von 35), seit 2026-12-23 füllt
+     * sie das Raster an der Quelle (Icon-Regelwerk, „Raster für Höhe und Federbreite“) und steht wie alle anderen.
      */
-    message: Math.round(((size.icon * 35) / 30.3) * 10) / 10,
+    message: size.icon as number,
     burger: Math.round(((size.icon * 35) / 21.5) * 10) / 10,
     /** Kamera ohne Pille, mit eigenem Maßstab in Icon.tsx (CAMERA_SCALE 1,2) so hoch wie die anderen */
     camera: 25 as number,
@@ -1400,10 +1401,11 @@ const klartextSideNav = {
   selection: 'marker',
   main: 'drawn',
   labelMedium: true,
-  // Gemessen in der Leiste (Breite × Höhe in pt): Kalender 33 × 26, Herz 34 × 28, Haus 27 × 29, Dorf 38 × 29,
-  // Visitenkarte 38 × 25, Umschlag 35 × 25, Krone 28 × 28, Menü 25 × 17. Das Menü ist ein leichtes Zeichen aus drei
-  // Strichen und bleibt flacher, sonst würde es so breit wie das Dorf.
-  iconBalance: { feed: 0.94, behausung: 1.04, village: 0.87, 'business-card': 0.94, crown: 1.04, burger: 1.15 },
+  // Bis 2026-12-23 glich dieser Faktor die Grundfläche (Breite × Höhe) aus und machte breite Icons kleiner (Dorf 0,87,
+  // Visitenkarte 0,94, Feed 0,94). Das widersprach Marias Raster vom 2026-12-23 („Breite darf abweichen, Höhe nicht“):
+  // Die Flächen-Icons füllen jetzt alle dieselbe Höhe an der Quelle und stehen ohne Faktor. Nur die Krone (30 hoch
+  // gezeichnet) und das Menü (drei Striche, 21,5 von 35) behalten ihren Ausgleich.
+  iconBalance: { crown: 1.04, burger: 1.15 },
 };
 export const sideNav: typeof kiezSideNav = live(() =>
   appLook.isKlartext ? override(kiezSideNav, klartextSideNav) : appLook.isMono ? override(kiezSideNav, monoSideNav) : kiezSideNav,
