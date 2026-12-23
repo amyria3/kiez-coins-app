@@ -7,6 +7,7 @@ import { parseInviteCode } from '../data/groups';
 import { t } from '../data/texts';
 import { useFocusColor } from '../theme/signal';
 import { themed, color, space, text } from '../theme/tokens';
+import { usePillAnchor } from './DesktopNav';
 import { PillShell } from './FloatingPill';
 import { Icon } from './icons/Icon';
 import { Text } from './T';
@@ -33,9 +34,16 @@ export function CodePill() {
   const input = useRef<TextInput>(null);
   const [value, setValue] = useState('');
   const [focused, setFocused] = useState(false);
-  // Das Feld ist so breit wie sein Platzhalter, gemessen in derselben Schrift: Die Pille hugt ihren Inhalt
-  const [fit, setFit] = useState(0);
-  const placeholder = t('Passcode eingeben');
+  // So breit wie die Hauptaktion darunter („Etwas posten“), nur die Lage ist versetzt (Maria Arkadieff, 2026-12-23: „In
+  // der Breite muss das so sein wie der Knopf darunter (Position kann abweichen)“). Ein Feld wächst mit seinem Inhalt
+  // nicht mit, darum misst es sich nicht wie die Pillen mit Knopf am eigenen Text.
+  const width = usePillAnchor()?.width;
+  // Passt „Passcode eingeben“ nicht ganz ins Feld, steht nur „Passcode“ (Raumregel: gemessen wird die Zeile, gekürzt
+  // wird der Text, nie die Polsterung). Gemessen am ganzen Satz in derselben Schrift.
+  const [need, setNeed] = useState(0);
+  const [room, setRoom] = useState(0);
+  const full = t('Passcode eingeben');
+  const placeholder = need && room && need > room ? t('Passcode') : full;
   const target = codeTarget(value);
 
   const send = () => {
@@ -46,14 +54,15 @@ export function CodePill() {
   };
 
   return (
-    <PillShell label={placeholder} dock="side" focus={focused ? focusColor : undefined}>
+    <PillShell label={full} dock="side" width={width} focus={focused ? focusColor : undefined}>
       <View style={styles.body}>
-        <Text style={[styles.label, styles.measure]} onLayout={(e) => setFit(Math.ceil(e.nativeEvent.layout.width))} aria-hidden>
-          {placeholder}
+        <Text style={[styles.label, styles.measure]} onLayout={(e) => setNeed(Math.ceil(e.nativeEvent.layout.width))} aria-hidden>
+          {full}
         </Text>
         <TextInput
+          onLayout={(e) => setRoom(Math.floor(e.nativeEvent.layout.width))}
           ref={input}
-          style={[styles.label, styles.input, fit ? { width: fit } : null, { outlineStyle: 'none' } as object]}
+          style={[styles.label, styles.input, { outlineStyle: 'none' } as object]}
           placeholder={placeholder}
           placeholderTextColor={color.text.placeholder}
           value={value}
@@ -90,10 +99,10 @@ export function CodePill() {
 
 const styles = themed(() => StyleSheet.create({
   // Wie `body` in FloatingPill: 8 zwischen Text und Icon, 24 rechts
-  body: { flexDirection: 'row', alignItems: 'center', gap: space[8], height: '100%', paddingRight: space[24] },
+  body: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space[8], height: '100%', paddingRight: space[24] },
   label: { ...text.label, color: color.text.primary },
   measure: { position: 'absolute', opacity: 0, left: 0, top: 0 },
-  input: { padding: 0, margin: 0, borderWidth: 0, backgroundColor: 'transparent' },
+  input: { flex: 1, minWidth: 0, padding: 0, margin: 0, borderWidth: 0, backgroundColor: 'transparent' },
   submit: { cursor: 'pointer' } as object,
   pressed: { opacity: 0.6 },
 }));

@@ -154,7 +154,7 @@ function setDockReady(next: boolean) {
  * überallhin ziehen kann, ohne dass die Leiste sie abschneidet.
  */
 let pillHost: HTMLElement | null = null;
-let pillAnchor: { left: number; top: number } | null = null;
+let pillAnchor: { left: number; top: number; width: number } | null = null;
 const pillListeners = new Set<() => void>();
 const subscribePill = (l: () => void) => {
   pillListeners.add(l);
@@ -168,10 +168,10 @@ const setPillHost = (el: unknown) => {
   notifyPill();
 };
 export const usePillHost = () => useSyncExternalStore(subscribePill, () => pillHost, () => null);
-/** Linke obere Ecke der Hauptaktion unten in der Seitenleiste, gemessen an der Ebene der Pille */
+/** Linke obere Ecke und Breite der Hauptaktion unten in der Seitenleiste, gemessen an der Ebene der Pille */
 export const usePillAnchor = () => useSyncExternalStore(subscribePill, () => pillAnchor, () => null);
-function setPillAnchor(next: { left: number; top: number } | null) {
-  if (next === pillAnchor || (next && pillAnchor && next.left === pillAnchor.left && next.top === pillAnchor.top)) return;
+function setPillAnchor(next: { left: number; top: number; width: number } | null) {
+  if (next === pillAnchor || (next && pillAnchor && next.left === pillAnchor.left && next.top === pillAnchor.top && next.width === pillAnchor.width)) return;
   pillAnchor = next;
   notifyPill();
 }
@@ -564,7 +564,7 @@ function Sidebar({ wide, grow = 0 }: { wide: boolean; grow?: number }) {
       const target = (el.firstElementChild as HTMLElement | null) ?? el;
       const r = target.getBoundingClientRect();
       const base = pillHost?.getBoundingClientRect();
-      setPillAnchor(r.height ? { left: Math.round(r.left - (base?.left ?? 0)), top: Math.round(r.top - (base?.top ?? 0)) } : null);
+      setPillAnchor(r.height ? { left: Math.round(r.left - (base?.left ?? 0)), top: Math.round(r.top - (base?.top ?? 0)), width: Math.round(r.width) } : null);
     };
     measure();
     const ro = new ResizeObserver(measure);
