@@ -1,7 +1,7 @@
 // Direktnachrichten unter Freund:innen (Migration 20261022000600_messages.sql).
 // Nur bestätigte Freund:innen schreiben sich. Inhalte verschwinden nach einem Monat.
 // Neue Nachrichten kommen über Supabase Realtime; die Zahl ungelesener Nachrichten teilen sich Tab-Leiste und Liste.
-import { useSyncExternalStore } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 
 import { supabase } from '../lib/supabase';
 import { loadFriends, type FriendLists } from './remote';
@@ -248,6 +248,21 @@ export async function refreshUnread(meId: string, live: boolean) {
   ]);
   if (!messages.error) setUnread(messages.count ?? 0);
   if (!asks.error) setFriendRequests(asks.count ?? 0);
+}
+
+/**
+ * Zeichen für Ungelesenes aktuell halten, wo auch immer man in der App ist (Tab-Leiste am Handy, Seitenleiste am
+ * Desktop): beim Start zählen und bei jeder neuen Nachricht neu zählen. Vorher kam eine neue Nachricht nur an, solange
+ * Chatliste oder Unterhaltung offen waren, und am Desktop wurde gar nicht gezählt (Maria Arkadieff, 2026-12-23: die
+ * Lampe „geht sehr unter“).
+ */
+export function useUnreadLive(meId: string | null | undefined, live: boolean) {
+  useEffect(() => {
+    if (!meId) return;
+    refreshUnread(meId, live).catch(() => {});
+    if (!live) return;
+    return subscribeMessages(meId, () => void refreshUnread(meId, live).catch(() => {}), 'zaehler');
+  }, [meId, live]);
 }
 
 /** Zähler für eindeutige Kanalnamen, siehe subscribeMessages */

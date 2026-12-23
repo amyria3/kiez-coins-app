@@ -218,6 +218,8 @@ const kiezColor = {
     placeholder: 'rgba(224, 201, 208, 0.45)',
     /** Schrift auf der Akzentfläche (Primary-Button, eigene Chatblase) */
     onAccent: palette.black,
+    /** Zahl auf der Signalfarbe (Ungelesenes am Chat-Icon, UnreadBadge): Orange ist hell, darauf Schwarz */
+    onSignal: palette.black,
     /** Schrift auf Fotos, in beiden Looks hell. Im Kiez-Look helles Puder wie die Hauptschrift, kein Grau (Daria, 2026-11-11) */
     onPhoto: kiezPalette.white,
     /** @-Namen in Beiträgen und Kommentaren: im Kiez-Look Grün (Daria, 2026-11-09), im Light-Modus Tannengrün */
@@ -590,6 +592,8 @@ const lightOverrides = {
     secondary: light.inkSoft,
     placeholder: withAlpha(light.inkSoft, 0.6),
     onAccent: light.ink,
+    /** Zahl auf Rost (UnreadBadge) */
+    onSignal: light.paper,
     mention: light.tanne,
     onPhotoAccent: light.rosa,
   },
@@ -715,6 +719,8 @@ const monoOverrides = {
     secondary: mono.inkSoft,
     placeholder: withAlpha(mono.inkSoft, 0.6),
     onAccent: mono.white,
+    /** Zahl auf Fehlerrot (UnreadBadge) */
+    onSignal: mono.white,
     mention: mono.ink,
     onPhotoAccent: mono.white,
     // #InDiesemMoment auf dem Foto weiß mit weichem Schatten (Daria, 2026-11-25: „change to white“)
@@ -890,6 +896,7 @@ const klartextOverrides = {
      * Style?“).
      */
     onAccent: klartext.white,
+    onSignal: klartext.white,
   },
   icon: { large: klartext.ink, trail: klartext.ink, startGears: { 3: klartext.ink, 4: klartext.ink, 5: klartext.ink } as Record<number, string> },
   nav: {
@@ -1034,6 +1041,8 @@ const nachtOverrides = {
     secondary: nacht.inkSoft,
     placeholder: withAlpha(nacht.inkSoft, 0.8),
     onAccent: nacht.ground,
+    /** Zahl auf hellem Nacht-Orange (UnreadBadge) */
+    onSignal: nacht.ground,
     mention: nacht.ink,
   },
   icon: { large: nacht.ink, trail: nacht.ink, startGears: { 3: nacht.ink, 4: nacht.ink, 5: nacht.ink } as Record<number, string> },

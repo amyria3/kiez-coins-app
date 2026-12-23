@@ -12,11 +12,12 @@ import { pageHeadDeskTop } from './Screen';
 import { StageColumn } from './Stage';
 import { Text } from './T';
 import { useKater } from './useKater';
-import { KaterComposer, KaterLines } from './routine/katerChat';
+import { KATER_OFFLINE, KaterComposer, KaterLines } from './routine/katerChat';
 import { faceErrorLine, useFaceLook, type FaceResult } from './routine/katerLook';
 import { faceMessage } from '../data/faceExpression';
 import { useFaceLookAvailable } from '../data/faceLook';
-import { earlierLines, sendToKater, useKaterChat } from '../data/katerKi';
+import { earlierLines, sendToKater, useKaterChat, useKaterOffline } from '../data/katerKi';
+import { t } from '../data/texts';
 import { useFeature } from '../data/unlock';
 import { DESKTOP_MENU_WIDTH, useAppDimensions, useDesktop, usePageGutter } from '../theme/layout';
 import { themed, color, space, text, groundStyle } from '../theme/tokens';
@@ -56,6 +57,8 @@ export function KaterTalk({ embedded = false, von }: { embedded?: boolean; von?:
   const talkOn = useFeature('kater_ki');
   const chat = talkChat;
   const talking = talkOn && !chat.unavailable;
+  // Ohne Guthaben offline (Maria Arkadieff, 2026-12-23): blass, „Offline“ unter dem Namen, seine Blase sagt es
+  const offline = useKaterOffline() && talking;
   // „Gesicht zeigen“ (Maria Arkadieff, 2026-12-22): Die Kamera erkennt den Ausdruck auf dem Gerät, nur der geht als
   // Nachricht an das Gesprächsmodell, und der Kater rät, wie die Person wirkt. Kamerafehler sagt er selbst, ohne Modell.
   const faceOn = useFaceLookAvailable() && talking;
@@ -91,14 +94,16 @@ export function KaterTalk({ embedded = false, von }: { embedded?: boolean; von?:
   // Ein Objekt je Inhalt: Die Bühne spielt ihre Bewegung neu, sobald sich `saying` ändert, nicht bei jedem Tastendruck
   const saying = useMemo(
     () =>
-      faceError
+      offline
+        ? { text: KATER_OFFLINE, aktion: 'brille' as const }
+        : faceError
         ? { text: faceError, aktion: 'brille' as const }
         : fromChat && (chat.waiting || face.looking)
           ? { text: '…', aktion: 'brille' as const }
           : fromChat && lastKater
             ? { text: lastKater, aktion: chat.aktion }
             : (kater.spruch ?? (von === 'moin' ? AFTER_MOIN : PSST)),
-    [faceError, fromChat, chat.waiting, face.looking, lastKater, chat.aktion, kater.spruch, von],
+    [offline, faceError, fromChat, chat.waiting, face.looking, lastKater, chat.aktion, kater.spruch, von],
   );
   // Im Gespräch passen Blase, Kater, Knöpfe und Eingabezeile auf einen Bildschirm: Der Kater wird dafür bei wenig
   // Höhe kleiner (Höhe der Figur ≈ 1,3 × Breite, TALK_ROOM ist der Platz für alles andere), nie kleiner als STAGE_MIN
@@ -107,13 +112,16 @@ export function KaterTalk({ embedded = false, von }: { embedded?: boolean; von?:
     <View style={[styles.screen, { paddingTop: embedded ? 0 : insets.top }]}>
       {embedded ? (
         <View style={styles.headerEmbedded} onLayout={(e) => setHeadHeight(e.nativeEvent.layout.height)}>
-          <KaterRing size={36} />
-          <Text noTranslate style={styles.name} numberOfLines={1}>
-            Cat The Käptn
-          </Text>
+          <KaterRing size={36} offline={offline} />
+          <View style={styles.nameBlock}>
+            <Text noTranslate style={styles.name} numberOfLines={1}>
+              Cat The Käptn
+            </Text>
+            {offline ? <Text style={styles.status}>{t('Offline')}</Text> : null}
+          </View>
         </View>
       ) : (
-        <NavigationBar title="Cat The Käptn" variant="back" onLeadingPress={goBack} />
+        <NavigationBar title="Cat The Käptn" subtitle={offline ? t('Offline') : undefined} variant="back" onLeadingPress={goBack} />
       )}
       {/* Eingabe an den Kater: Die Seite rückt über die Tastatur wie alle Seiten mit Eingabefeld (Keyboard.tsx) */}
       <KeyboardArea style={styles.fill}>
@@ -163,6 +171,8 @@ const styles = themed(() => StyleSheet.create({
     paddingBottom: space[16],
   },
   name: { ...text.cardTitleCompact, color: color.text.primary, flexShrink: 1 },
+  nameBlock: { flexShrink: 1 },
+  status: { ...text.caption, color: color.text.secondary },
   // Am Desktop so breit wie die Einstellungsseiten, damit Gespräch und Eingabe Platz haben (2026-12-23); die
   // Knopf-Säule der Bühne (320) wäre für einen Chat zu schmal
   deskColumn: { maxWidth: DESKTOP_MENU_WIDTH },

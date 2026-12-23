@@ -17,7 +17,7 @@ import { pageHeadDeskTop } from '../../components/Screen';
 import { useDesktop, usePageGutter, DESKTOP_COLUMN_AIR, FEED_INSET } from '../../theme/layout';
 import { loadConversations, subscribeMessages, type ChatMessage, type Conversation } from '../../data/chat';
 import { formatRelative } from '../../data/format';
-import { KATER_CHAT_ID, lineLabel, useKaterChat } from '../../data/katerKi';
+import { KATER_CHAT_ID, lineLabel, useKaterChat, useKaterOffline } from '../../data/katerKi';
 import { useFeature } from '../../data/unlock';
 import { acceptFriend, errorDetail, errorText, removeFriend, type FriendLists } from '../../data/remote';
 import { useStore } from '../../data/store';
@@ -311,6 +311,7 @@ export default function Chats({ chosenId }: { chosenId?: string }) {
 function KaterRow({ onPress, chosen, desktop }: { onPress: () => void; chosen: boolean; desktop: boolean }) {
   const { lines, lastAt, unavailable } = useKaterChat('gespraech');
   const talking = useFeature('kater_ki') && !unavailable;
+  const offline = useKaterOffline() && talking;
   const last = lines[lines.length - 1];
   // Eigene Nachricht wie bei Freund:innen mit „Du:“; was die App mit einer Marke schickt, heißt wie der Knopf
   const label = last ? lineLabel(last.text) : '';
@@ -334,7 +335,9 @@ function KaterRow({ onPress, chosen, desktop }: { onPress: () => void; chosen: b
         pressed && styles.pressed,
       ]}
     >
-      <KaterRing size={52} />
+      {/* Ohne Guthaben offline (Maria Arkadieff, 2026-12-23): blass; „Offline“ in Worten steht im Gespräch unter dem
+          Namen, in der Zeile wäre neben Name und Zeit am Desktop kein Platz */}
+      <KaterRing size={52} offline={offline} />
       <View style={styles.flex}>
         <View style={styles.rowTop}>
           <Text noTranslate style={styles.name} numberOfLines={1}>

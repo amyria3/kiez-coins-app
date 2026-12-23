@@ -25,6 +25,8 @@ import {
   parseHistory,
   toolResult,
   GESICHT,
+  guthabenLeer,
+  apiFehler,
 } from '../supabase/functions/kater/regeln';
 
 test('Verlauf: endet bei der Person, gleiche Sprecher zusammen, Kater am Anfang fällt weg', () => {
@@ -174,4 +176,21 @@ test('Smiley: höchstens in jeder dritten Antwort', () => {
   assert.equal(ohneSmiley('Mehr verrate ich nicht, Landratte :))'), 'Mehr verrate ich nicht, Landratte.');
   assert.equal(ohneSmiley('Gut gemacht! :)'), 'Gut gemacht!');
   assert.equal(ohneSmiley('Nur Pfoten. :('), 'Nur Pfoten. :(');
+});
+
+test('Guthaben leer: Ausgabengrenze, Monatsobergrenze, Abrechnung; Ratenlimit und andere 400 nicht', () => {
+  assert.equal(guthabenLeer({ status: 400, type: 'invalid_request_error', message: 'You have reached your specified API usage limits. You will regain access on 2027-01-01 at 00:00 UTC.' }), true);
+  assert.equal(guthabenLeer({ status: 400, message: 'You have reached your specified workspace API usage limits.' }), true);
+  assert.equal(guthabenLeer({ status: 400, message: 'Your credit balance is too low to access the Anthropic API.' }), true);
+  assert.equal(guthabenLeer({ status: 429, type: 'rate_limit_error', code: 'enforced_spend_limit_reached' }), true);
+  assert.equal(guthabenLeer({ status: 402, type: 'billing_error' }), true);
+  assert.equal(guthabenLeer({ status: 429, type: 'rate_limit_error', code: 'ramp_limit_exceeded' }), false);
+  assert.equal(guthabenLeer({ status: 400, message: 'messages: text content blocks must be non-empty' }), false);
+  assert.equal(guthabenLeer({ status: 529 }), false);
+});
+
+test('Fehler des SDK: Status, Typ, Code und Text aus dem Körper', () => {
+  const e = { status: 429, message: '429 {…}', error: { type: 'error', error: { type: 'rate_limit_error', message: 'You have reached your API usage limits', details: { error_code: 'enforced_spend_limit_reached' } } } };
+  assert.deepEqual(apiFehler(e), { status: 429, type: 'rate_limit_error', code: 'enforced_spend_limit_reached', message: 'You have reached your API usage limits' });
+  assert.equal(apiFehler(new Error('fetch failed')).status, undefined);
 });

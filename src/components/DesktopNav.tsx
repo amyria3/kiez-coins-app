@@ -11,7 +11,7 @@ import { DESKTOP_ASIDE_WIDTH, DESKTOP_CONTENT_WIDTH, DESKTOP_FRAME_MAX, DESKTOP_
 import { gapsFor } from '../theme/gap';
 import { t } from '../data/texts';
 import { useStore } from '../data/store';
-import { useFriendRequests, useUnreadMessages } from '../data/chat';
+import { useFriendRequests, useUnreadLive, useUnreadMessages } from '../data/chat';
 import { useRoutineEnabled } from '../data/routine';
 import { countButton } from '../data/remote';
 import { useModes } from '../data/features';
@@ -20,6 +20,7 @@ import { Icon, LINE_SCALE, type IconName } from './icons/Icon';
 import { CrownIcon } from './icons/Brand';
 import { WORDMARK_BOTTOM, WORDMARK_LEFT, WORDMARK_LETTERS, WORDMARK_RIGHT, WORDMARK_TOP } from './icons/wordmarkLetters';
 import { Text } from './T';
+import { BADGE_STYLE, UnreadBadge, UnreadCount } from './UnreadBadge';
 import { KaterCircle } from './Content';
 import type { TabKey } from './TabBar';
 import { feedHref, groupFeedHref } from '../lib/feedLink';
@@ -580,6 +581,8 @@ function Sidebar({ wide, grow = 0 }: { wide: boolean; grow?: number }) {
       setPillAnchor(null);
     };
   }, []);
+  const { currentUserId: me, mode } = useStore();
+  useUnreadLive(me, mode === 'live');
   const unread = useUnreadMessages();
   const requests = useFriendRequests();
   // Ohne Meldung einer Seite, z. B. nach direktem Laden einer Unterseite, sagt die Adresse, welcher Bereich vorn ist.
@@ -698,6 +701,7 @@ function Sidebar({ wide, grow = 0 }: { wide: boolean; grow?: number }) {
         role={color.nav.chat}
         selected={active === 'chat'}
         dot={!!(unread || requests)}
+        count={unread}
         onPress={toChat}
       />
       {/* „Was Du so machst“: am Handy führt das Logo über dem Feed dorthin, hier steht es in der Leiste,
@@ -750,6 +754,7 @@ function NavItem({
   role,
   selected,
   dot = false,
+  count = 0,
   onPress,
   back = false,
   lit = false,
@@ -767,6 +772,8 @@ function NavItem({
   role: string;
   selected: boolean;
   dot?: boolean;
+  /** Ungelesene Nachrichten: Zahl im Zeichen am Icon oder am Ende der Zeile (UnreadBadge) */
+  count?: number;
   onPress: () => void;
   /**
    * Zurück zur Übersicht (Daria, 02.12.2026): Pfeil nach links vor dem Text, kein Icon dahinter, Fläche wie beim Hover.
@@ -787,6 +794,8 @@ function NavItem({
   const [box, setBox] = useState({ w: 0, h: 0 });
   const [hover, setHover] = useState(false);
   const drawnFill = sideNav.main === 'drawn' && filled;
+  // Mit Namen steht die Zahl am Ende der Zeile wie in Slack oder Gmail (UnreadBadge, Fassung `countLine`)
+  const countAtEnd = dot && wide && count > 0 && BADGE_STYLE === 'countLine';
   const labelText = (
     <Text style={[styles.label, sideNav.labelFirst && styles.labelCentered, { color: ink }]} numberOfLines={1}>
       {label}
@@ -844,10 +853,11 @@ function NavItem({
         <View style={styles.iconBox}>
           {/* Krone und Menü auf die Höhe der Flächen-Icons (`sideNav.iconBalance`); die Flächen-Icons selbst füllen seit 2026-12-23 das Raster an der Quelle */}
           {glyph ? glyph(tint) : icon ? <Icon name={icon} size={size.icon * (sideNav.iconBalance[icon] ?? 1)} color={tint} /> : null}
-          {dot ? <View style={styles.dot} /> : null}
+          {dot && !countAtEnd ? <UnreadBadge count={count} ring={color.bg.screen} style={styles.badgeAt} /> : null}
         </View>
       ) : null}
       {wide && !sideNav.labelFirst && (icon || glyph) ? labelText : null}
+      {countAtEnd ? <UnreadCount count={count} /> : null}
     </Pressable>
   );
 }
@@ -1053,15 +1063,6 @@ const styles = themed(() => StyleSheet.create({
   // Klartext: Das Icon steht hinter dem Text und braucht keine feste Breite für bündige Namen; mit fester Breite
   // blieb rechts neben schmalen Icons Luft im Marker
   iconBox: { ...(sideNav.labelFirst ? null : { width: ICON_BOX }), alignItems: 'center', justifyContent: 'center' },
-  dot: {
-    position: 'absolute',
-    top: -2,
-    right: 4,
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: color.accent.signal,
-    borderWidth: stroke.thin,
-    borderColor: color.bg.screen,
-  },
+  // Zeichen für Ungelesenes oben rechts am Icon, es wächst nach rechts (UnreadBadge)
+  badgeAt: { top: -6, left: '55%' },
 }));
