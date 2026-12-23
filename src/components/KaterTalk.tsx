@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Button } from './Button';
 import { ROW_TWO } from './DesktopNav';
 import { KaterRing } from './icons/KaterRing';
 import { CHAT_GAP_CHANGE } from './Content';
@@ -17,19 +16,19 @@ import { KaterComposer, KaterLines } from './routine/katerChat';
 import { faceErrorLine, useFaceLook, type FaceResult } from './routine/katerLook';
 import { faceMessage } from '../data/faceExpression';
 import { useFaceLookAvailable } from '../data/faceLook';
-import { earlierLines, sendToKater, TELL_MESSAGE, useKaterChat } from '../data/katerKi';
+import { earlierLines, sendToKater, useKaterChat } from '../data/katerKi';
 import { useFeature } from '../data/unlock';
 import { DESKTOP_MENU_WIDTH, useAppDimensions, useDesktop, usePageGutter } from '../theme/layout';
 import { themed, color, space, text, groundStyle } from '../theme/tokens';
 import { useGoBack } from '../lib/goBack';
 
-/** Platz für Navigationsleiste, Blase, Knöpfe, Eingabezeile, Hinweis und Abstände, wenn man mit dem Kater spricht */
-const TALK_ROOM = 560;
+/** Platz für Navigationsleiste, Blase, Eingabezeile, Hinweis und Abstände, wenn man mit dem Kater spricht; seit dem
+ *  2026-12-23 ohne die zwei Knöpfe unter dem Kater (zwei Zeilen zu 48 plus Abstände, 128 weniger) */
+const TALK_ROOM = 432;
 const STAGE_RATIO = 1696 / 1300;
 const STAGE_MIN = 160;
 /** Höhe der Navigationsleiste, mit der TALK_ROOM gerechnet ist; neben der Chatliste zählt stattdessen der Kopf */
 const BAR_IN_ROOM = 52;
-const noop = () => {};
 const PSST = { text: 'Psst. Sage mal Hallo.', aktion: 'brille' as const };
 /** Wer über „Lust auf einen Plausch?“ aus dem „Moin! Wie geht’s?“ kommt, hat schon Hallo gesagt (Maria Arkadieff, 2026-12-22) */
 const AFTER_MOIN = { text: 'Schön, dass Du mitgekommen bist. Miau!', aktion: 'winken' as const };
@@ -66,7 +65,6 @@ export function KaterTalk({ embedded = false, von }: { embedded?: boolean; von?:
     else setFaceError(faceErrorLine(r.error));
   }, []);
   const face = useFaceLook(onFace);
-  const tell = useCallback(() => sendToKater(TELL_MESSAGE, 'gespraech'), []);
   // Wer mit ihm spricht oder sich anschauen lässt, wird nicht von selbst unterbrochen: kein Spruch nach 12 Sekunden Ruhe
   // Neben der Chatliste steht der Kopf auf der Titelzeile und ist höher als die Leiste: gemessen, damit die Eingabe
   // auch dort ohne Scrollen auf den Bildschirm passt
@@ -127,15 +125,8 @@ export function KaterTalk({ embedded = false, von }: { embedded?: boolean; von?:
           take={kater.take + chat.take + (faceError ? 1 : 0)}
           onPress={kater.noch}
         />
-        <StageColumn gap={space[8]} style={desktop && styles.deskColumn}>
-          <Button label="Hallo sagen" icon="hallo" onPress={kater.hallo} />
-          {/* Im Gespräch erzählt die KI (Maria Arkadieff, 2026-12-23), sonst kommt ein Spruch aus der Datei */}
-          {talking ? (
-            <Button label="Erzähl mir was" variant="secondary" onPress={chat.waiting || face.looking ? noop : tell} />
-          ) : (
-            <Button label="Noch ein Spruch" variant="secondary" onPress={kater.noch} />
-          )}
-        </StageColumn>
+        {/* Keine Knöpfe unter dem Kater (Maria Arkadieff, 2026-12-23: „Beide Knöpfe“ löschen): ein Tipp auf den Kater
+            holt den nächsten Spruch, im Gespräch schreibt man ihm */}
         {talking ? (
           // Über der Eingabe der bisherige Verlauf; der laufende Wechsel steht nicht darin, seine Antwort zeigt die
           // Blase über dem Kater (Maria Arkadieff, 2026-12-22 und 2026-12-23, earlierLines in data/katerKi.ts)
