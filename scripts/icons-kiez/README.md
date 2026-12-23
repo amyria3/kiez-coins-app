@@ -4,6 +4,7 @@ Wie ein neues Icon entsteht, steht in der Doku `kiez-coins/design/Icons_zeichnen
 
 - `icon-mass.py <repo> [icon …]`: misst je Kiez-Icon Tintenhöhe, Federbreite, Spiegelasymmetrie und Kantenunruhe gegen Marias Icons. Braucht Python mit numpy, pillow, scikit-image, scipy und Node mit Playwright (Chromium).
 - `hand-nachziehen.py <repo> [--write] [--params seed,neigung,biegung,kippen,ausrutscher] [icon …]`: gibt einem Icon in Kiez und Klartext dieselbe schiefe Grundform und wenige Ausrutscher, Tintenhöhe bleibt. Ohne `--write` nur Probelauf.
+- `beispiel-lupe.py <repo> <aus.json>`: Vorbild für ein gezeichnetes Icon (Lupe aus dem zweiten Doku-Test, 2026-12-23): Glas aus Marias Kamera-Ring, Hals, Griff und Glanz von Hand gesetzt, Klartext aus derselben Form. Nicht in der App.
 - `blatt-drei-looks.mjs <repo> <blatt.png> [name:phosphor-name:Beschriftung …]`: Blatt mit dem neuen Icon neben Kamera, Haus und Herz in Kiez, Klartext und Mono, hell und dunkel, groß und in Zeilengröße. Vor dem Zeigen selbst ansehen.
 
 ## Verworfen: Leisten-Icons nach einer Vorlage (2026-11-29)
