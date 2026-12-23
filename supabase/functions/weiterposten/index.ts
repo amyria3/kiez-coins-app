@@ -91,7 +91,8 @@ type Post = {
 };
 /** Video in R2: signierte Adresse und die Datei selbst, einmal je Anfrage geladen und von allen Plattformen geteilt */
 type Video = { url: string; key: string; slot: number; bytes: () => Promise<Uint8Array<ArrayBuffer>> };
-type Photo = { image: NonNullable<Post['image']>; url?: string };
+/** `caption`: Bildunterschrift dieses Fotos (Migration 20261223001100), leer = keine */
+type Photo = { image: NonNullable<Post['image']>; url?: string; caption?: string };
 /** Fotos des Posts; ältere Aufrufer kennen nur `image` */
 const photosOf = (post: Post): Photo[] => post.photos?.length ? post.photos : post.image ? [{ image: post.image, url: post.imageUrl }] : [];
 /** Höchstzahl Fotos je Post: BlueSky 4 (app.bsky.embed.images), Mastodon 4, Telegram 10, Instagram 20 */
@@ -100,7 +101,19 @@ const MASTODON_PHOTOS_MAX = 4;
 const TELEGRAM_PHOTOS_MAX = 10;
 const INSTAGRAM_PHOTOS_MAX = 20;
 /** Alt-Text eines Fotos: Titel, bei mehreren mit Nummer */
-const altOf = (post: Post, i: number, n: number) => (n > 1 ? `${post.title} (${i + 1}/${n})`.trim() : post.title);
+const altOf = (post: Post, i: number, n: number) =>
+  photosOf(post)[i]?.caption || (n > 1 ? `${post.title} (${i + 1}/${n})`.trim() : post.title);
+
+/**
+ * Text mit den Bildunterschriften nummeriert am Ende, für Kanäle mit nur einem Text je Post (Instagram) und für das
+ * erste Foto eines Telegram-Albums: „1/3 Asakusa …“ (Maria Arkadieff, 2026-12-23). Ohne Unterschriften der Text selbst.
+ */
+const withCaptions = (body: string, photos: Photo[], only?: number[]) => {
+  const lines = photos
+    .map((p, i) => (p.caption && (!only || only.includes(i)) ? `${i + 1}/${photos.length} ${p.caption}` : ''))
+    .filter(Boolean);
+  return lines.length ? [body, lines.join('\n')].filter(Boolean).join('\n\n') : body;
+};
 
 const BLUESKY = 'https://bsky.social';
 /** BlueSky nimmt Bilder bis 1 MB, Texte bis 300 Zeichen. Mastodon Texte bis 500 Zeichen. */
@@ -493,12 +506,15 @@ async function postInstagram(account: Account, post: Post): Promise<string> {
       await wait(2000);
     }
   };
-  const urls = photosOf(post)
+  const usable = photosOf(post)
     .filter((p) => p.url && /jpe?g/.test(p.image.type))
-    .map((p) => p.url!)
     .slice(0, INSTAGRAM_PHOTOS_MAX);
+  const urls = usable.map((p) => p.url!);
   let creationId: string;
   if (urls.length > 1) {
+    // Instagram hat nur einen Text fürs Karussell: Bildunterschriften nummeriert ans Ende (Maria Arkadieff, 2026-12-23)
+    const text = withCaptions([post.title, post.body].filter(Boolean).join('\n\n'), usable);
+    const caption = `${clip(text, INSTAGRAM_TEXT_MAX - post.link.length - 4)}\n\n${post.link}`;
     // Mehrere Fotos als Karussell: erst jedes Foto als Teil, dann der Beitrag mit der Bildunterschrift
     const children: string[] = [];
     for (const url of urls) {
@@ -584,13 +600,16 @@ async function postFacebook(account: Account, post: Post): Promise<string> {
   // instance enthält die Kennung der Seite
   const page = account.instance.split('/').pop()!;
   if (post.video) return postFacebookVideo(account, page, post.reelUrl ?? post.video.url, message);
-  const urls = photosOf(post).flatMap((p) => (p.url ? [p.url] : []));
+  const withUrl = photosOf(post).filter((p) => p.url);
+  const urls = withUrl.map((p) => p.url!);
   let created: Record<string, unknown>;
   if (urls.length > 1) {
-    // Mehrere Fotos in einem Beitrag: erst unveröffentlicht hochladen, dann der Beitrag mit allen (Graph-API, attached_media)
+    // Mehrere Fotos in einem Beitrag: erst unveröffentlicht hochladen, dann der Beitrag mit allen (Graph-API, attached_media).
+    // Jedes Foto trägt seine Bildunterschrift (Maria Arkadieff, 2026-12-23).
     const params: Record<string, string> = { message };
     for (const [i, url] of urls.entries()) {
-      const photo = await facebook(`${page}/photos`, account.secret, { method: 'POST', params: { url, published: 'false' } });
+      const caption = withUrl[i].caption;
+      const photo = await facebook(`${page}/photos`, account.secret, { method: 'POST', params: { url, published: 'false', ...(caption ? { caption } : {}) } });
       params[`attached_media[${i}]`] = JSON.stringify({ media_fbid: String(photo.id) });
     }
     created = await facebook(`${page}/feed`, account.secret, { method: 'POST', params });
@@ -774,7 +793,9 @@ async function sendTelegram(chat: number, post: Post, withVideos = true): Promis
     form.set('chat_id', String(chat));
     const media = photos.map(({ image }, i) => {
       form.set(`p${i}`, new Blob([image.bytes], { type: image.type }), `kiezcoins-${i + 1}.jpg`);
-      return { type: 'photo', media: `attach://p${i}`, ...(i ? {} : { caption: telegramText(post.title, post.body, post.link, TELEGRAM_CAPTION_MAX) }) };
+      // Text des Posts am ersten Foto, dazu dessen Bildunterschrift; die weiteren Fotos tragen ihre eigene (2026-12-23)
+      const caption = i ? photos[i].caption : telegramText(post.title, withCaptions(post.body, photos, [0]), post.link, TELEGRAM_CAPTION_MAX);
+      return { type: 'photo', media: `attach://p${i}`, ...(caption ? { caption } : {}) };
     });
     form.set('media', JSON.stringify(media));
     const messages = (await telegram('sendMediaGroup', form)) as { message_id: number }[];
@@ -800,7 +821,7 @@ async function sendTelegram(chat: number, post: Post, withVideos = true): Promis
 async function sendTelegramMedia(chat: number, post: Post, photos: Photo[], videos: Video[]): Promise<TelegramRef[]> {
   const form = new FormData();
   form.set('chat_id', String(chat));
-  const caption = telegramText(post.title, post.body, post.link, TELEGRAM_CAPTION_MAX);
+  const caption = telegramText(post.title, photos.length > 1 ? withCaptions(post.body, photos, [0]) : post.body, post.link, TELEGRAM_CAPTION_MAX);
   const media: Record<string, unknown>[] = [];
   for (const [i, { image }] of photos.entries()) {
     const video = videos.find((v) => v.slot === i);
@@ -815,6 +836,8 @@ async function sendTelegramMedia(chat: number, post: Post, photos: Photo[], vide
       form.set(`p${i}`, new Blob([image.bytes], { type: image.type }), `kiezcoins-${i + 1}.jpg`);
       media.push({ type: 'photo', media: `attach://p${i}` });
     }
+    const own = photos[i].caption;
+    if (i && own) media[i] = { ...media[i], caption: own };
   }
   media[0] = { ...media[0], caption };
   if (media.length > 1) {
@@ -905,7 +928,7 @@ async function deleteMastodon(account: Account, link: string) {
 async function loadPost(admin: SupabaseClient, challengeId: string, look: Look): Promise<Omit<Post, 'link'>> {
   const { data: c, error } = await admin
     .from('challenges')
-    .select('id, title, body, pages, author_id, image_path, image_after_path, image_before_path, extra_image_paths, videos')
+    .select('*')
     .eq('id', challengeId)
     .single();
   if (error || !c) throw new Error('challenge');
@@ -917,10 +940,13 @@ async function loadPost(admin: SupabaseClient, challengeId: string, look: Look):
   // Mehrere Fotos (Hauptfoto + bis zu 2 weitere): alle weiterposten, jedes mit Seitenzahl im Rahmen (Maria, 22.12.2026)
   const paths = c.image_path && extras.length ? [c.image_path, ...extras] : [path];
   const author = look.frame ? await loadAuthor(admin, c.author_id) : undefined;
+  // Bildunterschrift je Foto (Migration 20261223001100); `*` oben, damit das Laden auch ohne die Spalte klappt
+  const captions = Array.isArray(c.photo_captions) && paths.length > 1 ? (c.photo_captions as unknown[]) : [];
   const photos: Photo[] = [];
   for (const [i, p] of paths.entries()) {
     const loaded = await loadImage(admin, p, i ? `${c.id}-${i + 1}` : c.id, c.author_id, look, { index: i, count: paths.length }, author);
-    if (loaded.image) photos.push({ image: loaded.image, url: loaded.imageUrl });
+    const caption = typeof captions[i] === 'string' ? (captions[i] as string).trim() : '';
+    if (loaded.image) photos.push({ image: loaded.image, url: loaded.imageUrl, ...(caption ? { caption } : {}) });
   }
   const videos = await loadVideos(c.videos, look.frame);
   const reelUrl = look.frame ? await loadReelUrl(c.videos) : undefined;

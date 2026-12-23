@@ -9,7 +9,8 @@ import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 
 import type { ImageSource } from '../data/types';
-import { MAX_VIDEO_BYTES, MAX_VIDEO_SECONDS, videoOf, withVideo } from '../data/video';
+import { MAX_VIDEO_BYTES, MAX_VIDEO_SECONDS, posterOf, videoOf, withVideo } from '../data/video';
+import { PHOTO_CAPTION_MAX } from '../data/captions';
 import { videoPoster } from '../lib/videoPoster';
 import { themed, color, radius, size, space, stroke, text, withAlpha, shapes, fields, palette } from '../theme/tokens';
 import { useAccentColor, useFocusColor, useSpaceText, useToggleOffColor } from '../theme/signal';
@@ -1089,6 +1090,45 @@ export function ExtraPhotos({
 }
 
 /**
+ * Bildunterschrift je Foto (Maria Arkadieff, 2026-12-23): ab zwei Fotos eine Zeile je Foto, links das Foto klein
+ * daneben, damit klar ist, welche Unterschrift wohin gehört. Optional; die Ansicht zeigt sie unter dem Foto.
+ */
+export function PhotoCaptions({
+  photos,
+  captions,
+  onChange,
+}: {
+  /** Alle Fotos in ihrer Reihenfolge: Hauptfoto, dann die weiteren */
+  photos: ImageSource[];
+  captions?: string[];
+  onChange: (index: number, value: string) => void;
+}) {
+  // Das kleine Foto ist so hoch wie das Feld daneben, in jeder Schriftgröße
+  const [fieldHeight, setFieldHeight] = useState(0);
+  if (photos.length < 2) return null;
+  return (
+    <View style={styles.captionList}>
+      {photos.map((photo, i) => (
+        <View key={i} style={styles.captionRow}>
+          <View style={[styles.captionThumb, fieldHeight ? { width: fieldHeight, height: fieldHeight } : null]}>
+            <Image source={posterOf(photo)} style={StyleSheet.absoluteFill} contentFit="cover" />
+          </View>
+          <View style={styles.flexFill}>
+            <TextField
+              label={t('Bildunterschrift zu Foto {i} (optional)', { i: i + 1 })}
+              value={captions?.[i] ?? ''}
+              onChangeText={(value) => onChange(i, value)}
+              onLayout={i ? undefined : (e) => setFieldHeight(Math.round(e.nativeEvent.layout.height))}
+              maxLength={PHOTO_CAPTION_MAX}
+            />
+          </View>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/**
  * Titel direkt auf dem Foto, wie später im Feed (Daria, 22.10.2026): Glasfläche unten im Bild.
  * Tippen ins Feld schreibt den Titel, Tippen aufs Bild daneben wählt das Foto.
  */
@@ -1327,6 +1367,11 @@ const styles = themed(() => StyleSheet.create({
   // Fehler: Feld hebt sich mit heller Fläche ab, der Text bleibt gut lesbar
   inputError: { backgroundColor: color.bg.surface },
   extraRow: { flexDirection: 'row', gap: space[8] },
+  captionList: { gap: space[16] },
+  // Foto unten bündig mit dem Feld, die Beschriftung steht darüber
+  captionRow: { flexDirection: 'row', alignItems: 'flex-end', gap: space[12] },
+  captionThumb: { width: 48, height: 48, borderRadius: radius.md, overflow: 'hidden' },
+  flexFill: { flex: 1 },
   extraTile: { width: 88, height: 88, borderRadius: radius.md, overflow: 'hidden' },
   extraAdd: {
     alignItems: 'center',

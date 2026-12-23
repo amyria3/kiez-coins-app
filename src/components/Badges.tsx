@@ -31,8 +31,9 @@ const statusStyles: Record<ChallengeStatus, { label: string; tint: string; fille
   deleted: { label: 'Gelöscht', tint: color.accent.signal },
 }));
 
-// Posts ohne Aufgabe: Herzfarbe im Kiez-Look, in Mono Tinte, weil Rot dort wie ein Fehler wirkt (Daria, 2026-11-28)
-const postTint = () => (appLook.isMono ? color.text.primary : color.accent.affection);
+// Posts ohne Aufgabe: Herzfarbe im Kiez-Look, auf hellem Grund Tinte, weil Rot dort wie ein Fehler wirkt
+// (Daria, 2026-11-28 für Mono; Maria, 2026-12-23 für Hell: „diese Farbe wirkt wie ein Fehler“)
+const postTint = () => (appLook.isLight && !appLook.isDark ? color.text.primary : color.accent.affection);
 
 /** Deckende Mischung zweier Farben „#RRGGBB“: `share` Anteil von `a` auf `b` */
 function mixHex(a: string, b: string, share: number): string {
@@ -93,8 +94,10 @@ export function StatusBadge({
 }) {
   // Nur ein Bild oder Vorher-Nachher, keine Aufgabe: eigenes Badge, solange es online ist
   const postOnly = (photo || beforeAfter) && (status === 'open' || status === 'draft');
+  // Mit zwei oder drei Fotos stimmt „Nur ein Bild“ nicht mehr: dann „Nur Bilder“ wie „Nur Text“ (2026-12-23)
+  const photoLabel = (challenge?.extraImages?.length ?? 0) > 0 ? 'Nur Bilder' : 'Nur ein Bild';
   const { label, tint } = postOnly
-    ? { label: beforeAfter ? 'Me-Challenge' : riddle || challenge?.riddle ? 'Rätsel' : textOnly ? 'Nur Text' : 'Nur ein Bild', tint: postTint() }
+    ? { label: beforeAfter ? 'Me-Challenge' : riddle || challenge?.riddle ? 'Rätsel' : textOnly ? 'Nur Text' : photoLabel, tint: postTint() }
     : statusStyles[status];
   const look = badgeLook(tint);
   const { users } = useStore();

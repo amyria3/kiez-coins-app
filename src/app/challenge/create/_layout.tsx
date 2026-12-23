@@ -4,6 +4,7 @@ import { Stack, useGlobalSearchParams, useRouter } from 'expo-router';
 
 import { findPlace, roundCoords, type Coords } from '../../../data/location';
 import { useStore } from '../../../data/store';
+import { captionsFor } from '../../../data/captions';
 import type { Challenge, ExtraPhoto, ImageSource, PhotoText, PlacedSticker } from '../../../data/types';
 import { parseStickers } from '../../../data/stickerPlacement';
 import { posterOf, withVideoParam } from '../../../data/video';
@@ -49,6 +50,10 @@ export type Draft = {
   photoText?: PhotoText;
   /** Der gespeicherte Entwurf hatte schon Text auf dem Foto: Leeren löscht ihn dann auch in der Datenbank. */
   hadPhotoText?: boolean;
+  /** Nur Bild mit 2 bis 3 Fotos: Bildunterschrift je Foto (Maria Arkadieff, 2026-12-23) */
+  captions?: string[];
+  /** Der gespeicherte Entwurf hatte schon Bildunterschriften: Leeren löscht sie dann auch in der Datenbank. */
+  hadCaptions?: boolean;
   /** Nur Bild: eigene Sticker auf dem Foto (Maria Arkadieff, 10.12.2026) */
   stickers?: PlacedSticker[];
   /** Der gespeicherte Entwurf hatte schon Sticker: Abziehen aller löscht sie dann auch in der Datenbank. */
@@ -68,6 +73,12 @@ export type Draft = {
  */
 export const photoTextInput = (d: Draft): PhotoText | null | undefined =>
   d.type === 'photo' && d.photoText?.text.trim() ? d.photoText : d.hadPhotoText ? null : undefined;
+
+/** Bildunterschriften zum Speichern: nur bei Bildern. `[]` löscht gespeicherte, `undefined` schickt nichts. */
+export const captionsInput = (d: Draft): string[] | undefined => {
+  const list = d.type === 'photo' ? captionsFor(d.captions, (d.photo ? 1 : 0) + d.extras.length) : [];
+  return list.length ? list : d.hadCaptions ? [] : undefined;
+};
 
 /** Sticker zum Speichern: nur bei Bildern. `null` löscht gespeicherte, `undefined` schickt nichts. */
 export const stickersInput = (d: Draft): PlacedSticker[] | null | undefined =>
@@ -95,6 +106,8 @@ function fromChallenge(c: Challenge): Draft {
     veryPrivate: c.veryPrivate,
     photoText: c.photoText,
     hadPhotoText: !!c.photoText,
+    captions: c.photoCaptions,
+    hadCaptions: !!c.photoCaptions?.length,
     stickers: c.stickers,
     hadStickers: !!c.stickers?.length,
     pages: c.pages,
@@ -126,6 +139,7 @@ function copyOf(c: Challenge): Draft {
     id: undefined,
     imagePath: undefined,
     hadPhotoText: undefined,
+    hadCaptions: undefined,
     hadStickers: undefined,
     photo: c.image && posterOf(c.image),
     extras: (c.extraImages ?? []).map((e) => ({ photo: posterOf(e.photo) })),
@@ -162,12 +176,13 @@ export function useSaveDraft() {
         localOnly: draft.localOnly,
         veryPrivate: draft.veryPrivate,
         photoText: photoTextInput(draft),
+        photoCaptions: captionsInput(draft),
         stickers: stickersInput(draft),
         pages: draft.pages,
         sheetFont: draft.sheetFont,
         ...(draft.type === 'photo' && draft.riddle ? { riddle: draft.riddle } : {}),
       });
-      setDraft((d) => ({ ...d, id: saved.id, hadPhotoText: !!saved.photoText, hadStickers: !!saved.stickers?.length, imagePath: saved.imagePath, extras: saved.extraImages?.length ? saved.extraImages : d.extras }));
+      setDraft((d) => ({ ...d, id: saved.id, hadPhotoText: !!saved.photoText, hadCaptions: !!saved.photoCaptions?.length, hadStickers: !!saved.stickers?.length, imagePath: saved.imagePath, extras: saved.extraImages?.length ? saved.extraImages : d.extras }));
       router.dismissTo(feedHref());
       router.push('/manage');
     } catch (error) {

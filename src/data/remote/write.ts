@@ -1,5 +1,6 @@
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
 import { Image } from 'react-native';
+import { PHOTO_CAPTION_MAX } from '../captions';
 import { supabase } from '../../lib/supabase';
 
 import { bountyFits } from '../coins';
@@ -192,6 +193,8 @@ export type NewChallenge = {
   veryPrivate?: boolean;
   /** Nur „Nur ein Bild“: Text auf dem Foto (Migration 20261029000200). `null` löscht ihn im Entwurf. */
   photoText?: PhotoText | null;
+  /** Nur „Nur ein Bild“: Bildunterschrift je Foto (Migration 20261223001100). `[]` löscht sie im Entwurf. */
+  photoCaptions?: string[];
   /** Nur „Nur ein Bild“: eigene Sticker auf dem Foto (Migration 20261210000200). `null` löscht sie im Entwurf. */
   stickers?: PlacedSticker[] | null;
   participation?: Participation;
@@ -285,6 +288,16 @@ function photoTextFields(type: ChallengeType | undefined, value: PhotoText | nul
   if (!text) return { photo_text: null, photo_text_x: null, photo_text_y: null };
   const round = (v: number) => Math.round(Math.min(1, Math.max(0, v)) * 1000) / 1000;
   return { photo_text: text.slice(0, 80), photo_text_x: round(value!.x), photo_text_y: round(value!.y) };
+}
+
+/**
+ * Bildunterschriften nur mitschicken, wenn gesetzt oder ausdrücklich geleert (`[]`). Nur bei „Nur ein Bild“. Ohne
+ * Eingabe bleibt die Spalte unberührt, so speichern Posts auch, solange die Migration 20261223001100 fehlt.
+ */
+function captionFields(type: ChallengeType | undefined, value: string[] | undefined): { photo_captions?: string[] } {
+  if (value === undefined) return {};
+  const list = type === 'photo' ? value.slice(0, 3).map((c) => c.trim().slice(0, PHOTO_CAPTION_MAX)) : [];
+  return { photo_captions: list.some(Boolean) ? list : [] };
 }
 
 /** Sticker nur mitschicken, wenn gesetzt oder ausdrücklich gelöscht (`null`). Nur bei „Nur ein Bild“. */
@@ -399,6 +412,7 @@ export async function createChallenge(userId: string, draft: NewChallenge): Prom
           ...(draft.showcaseId && draft.inGroup ? { in_group: true } : {}),
           ...(draft.localOnly && !draft.private ? { local_only: true } : {}),
           ...photoTextFields(draft.type, draft.photoText),
+          ...captionFields(draft.type, draft.photoCaptions),
           ...stickerFields(draft.type, draft.stickers),
           ...(draft.type === 'photo' ? {} : participationFields(draft.participation)),
           ...(draft.riddle && draft.type === 'photo' ? { ...riddleFields(draft.riddle), status: 'draft' } : {}),
@@ -478,6 +492,8 @@ export type NewGroupTask = {
   riddle?: Riddle;
   /** Eigene Sticker auf dem Foto oder dem ersten Blatt (Migration 20261210000200) */
   stickers?: PlacedSticker[];
+  /** Bildunterschrift je Foto (Migration 20261223001100) */
+  photoCaptions?: string[];
 };
 
 /** Gruppenaufgabe oder Gruppenbild direkt veröffentlichen (ohne Entwurf). Ort nur in öffentlichen Gruppen. */
@@ -499,6 +515,7 @@ export async function createGroupTask(userId: string, task: NewGroupTask): Promi
         edensteine: isPhoto ? null : task.edensteine,
         ...(isPhoto ? {} : participationFields(task.participation)),
         ...(extraPaths?.length ? { extra_image_paths: extraPaths } : {}),
+        ...(isPhoto ? captionFields('photo', task.photoCaptions) : {}),
         title: task.title.trim(),
         body: task.text.trim(),
         location: task.location?.trim() ?? '',
@@ -646,6 +663,8 @@ export type DraftInput = {
   veryPrivate?: boolean;
   /** Nur „Nur ein Bild“: Text auf dem Foto (Migration 20261029000200). `null` löscht ihn im Entwurf. */
   photoText?: PhotoText | null;
+  /** Nur „Nur ein Bild“: Bildunterschrift je Foto (Migration 20261223001100). `[]` löscht sie im Entwurf. */
+  photoCaptions?: string[];
   /** Nur „Nur ein Bild“: eigene Sticker auf dem Foto (Migration 20261210000200). `null` löscht sie im Entwurf. */
   stickers?: PlacedSticker[] | null;
   /** Post nur mit Text (Migration 20261107000100). Im Entwurf der ganze Text, auch über 10 Blätter. */
@@ -692,6 +711,7 @@ export async function saveDraft(userId: string, id: string | undefined, draft: D
       ...(draft.localOnly !== undefined && !draft.private ? { local_only: draft.localOnly } : {}),
       ...(draft.veryPrivate !== undefined ? { very_private: draft.veryPrivate } : {}),
       ...photoTextFields(draft.type, draft.photoText),
+      ...captionFields(draft.type, draft.photoCaptions),
       // Fehlte bis 12.12.2026: Sticker gingen beim Speichern eines Entwurfs verloren
       ...stickerFields(draft.type, draft.stickers),
       ...(draft.type === 'photo' ? pagesField(draft.pages, draft.sheetFont, MAX_SHEETS) : {}),

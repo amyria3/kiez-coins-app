@@ -86,6 +86,8 @@ export type ChallengeRow = {
   local_only?: boolean | null;
   /** Migration 20261116000200 */
   very_private?: boolean | null;
+  /** Bildunterschrift je Foto (Migration 20261223001100) */
+  photo_captions?: string[] | null;
   /** Text auf dem Foto (Migration 20261029000200) */
   photo_text?: string | null;
   photo_text_x?: number | null;

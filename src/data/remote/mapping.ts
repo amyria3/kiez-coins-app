@@ -133,6 +133,7 @@ export function toChallenge(
     private: row.visibility === 'private' || undefined,
     localOnly: row.local_only || undefined,
     veryPrivate: row.very_private || undefined,
+    photoCaptions: row.photo_captions?.some((c) => c.trim()) ? row.photo_captions.map((c) => c.trim()) : undefined,
     photoText: row.photo_text?.trim()
       ? { text: row.photo_text, x: row.photo_text_x ?? 0.5, y: row.photo_text_y ?? 0.5 }
       : undefined,
