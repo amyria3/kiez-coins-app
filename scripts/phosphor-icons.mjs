@@ -20,6 +20,8 @@ const regular = [
   'bell',
   // Abspielen: Video in einem Slide (Maria Arkadieff, 2026-12-22)
   'play',
+  // Büroklammer: Anhang im Chat, Look Mono (Maria, 2026-12-23)
+  'paperclip',
 ];
 const fill = ['heart', 'bell', 'play'];
 

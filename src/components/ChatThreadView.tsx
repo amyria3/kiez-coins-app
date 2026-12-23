@@ -267,7 +267,7 @@ export function ChatThreadView({ id, name, embedded = false, onRead }: { id: str
             accessibilityLabel={t('Nachricht schreiben')}
           />
           {/* Kamera wie im Kommentar: hängt ein Bild an, im Browser auch eine Datei */}
-          <IconButton icon="camera" accessibilityLabel={file ? t('Anhang ändern') : t('Bild oder Datei anhängen')} onPress={attach} iconSize={size.icon} style={styles.attach} />
+          <IconButton icon="attach" accessibilityLabel={file ? t('Anhang ändern') : t('Bild oder Datei anhängen')} onPress={attach} iconSize={size.icon} style={styles.attach} />
           <ComposerSend canSend={canSend} onPress={() => void send()} accessibilityLabel={t('Senden')} />
         </ComposerFrame>
       </KeyboardArea>
