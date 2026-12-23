@@ -2563,11 +2563,5 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "\"{title}\" נעלם מחלון הראווה ומכל מי ששמר אותו.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "\"{want}\" נעלם מהרשימה ונחשב כמבוטל.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "\"{want}\" נעלם מהרשימה. בלוח השנה הוא נשאר מסומן כ\"הושלם\".",
-  "• Liste": "• רשימה",
-  "In einer Stunde": "בעוד שעה",
-  "Kamera nicht erlaubt": "המצלמה לא מורשית",
-  "Fotos nicht erlaubt": "התמונות לא מורשות",
-  "Du kannst die Kamera in den Einstellungen Deines Handys für KiezCoins erlauben.": "אפשר לאשר ל-KiezCoins להשתמש במצלמה בהגדרות הטלפון שלך.",
-  "Du kannst den Zugriff auf Deine Fotos in den Einstellungen Deines Handys für KiezCoins erlauben.": "אפשר לאשר ל-KiezCoins גישה לתמונות שלך בהגדרות הטלפון שלך.",
-  "Einstellungen öffnen": "פתיחת ההגדרות"
+  "• Liste": "• רשימה"
 }
