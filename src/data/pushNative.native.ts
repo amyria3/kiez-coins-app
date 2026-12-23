@@ -66,6 +66,8 @@ createChannels().catch(() => undefined);
  * (`@pierrecapo/expo-notification-service-extension`, app.json) liest aus dieser Zuordnung, wo Absender:in und Bild in
  * der Nachricht stehen. Expo legt `data` unter `body` ab. Die Edge Function `push` setzt beides bei der Art `messages`.
  * Android hat dafür keinen Weg ohne eigenen nativen Code und zeigt weiter das App-Symbol.
+ * Seit 2026-12-23 ist die Erweiterung in app.json wieder ausgetragen: EAS legt ihr Provisioning-Profil im Store-Build
+ * aus GitHub nicht an. Sie kommt zurück, sobald die Zugangsdaten einmal interaktiv (`eas credentials`) angelegt sind.
  */
 if (Platform.OS === 'ios') {
   try {
