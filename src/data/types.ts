@@ -206,6 +206,8 @@ export type Challenge = {
   veryPrivate?: boolean;
   /** Bis zu 2 weitere Fotos (Migration 20261020000700) */
   extraImages?: ExtraPhoto[];
+  /** Bildunterschrift je Foto in der Reihenfolge der Fotos (Hauptfoto, dann die weiteren). Nur „Nur ein Bild“. */
+  photoCaptions?: string[];
   /** Nur „Nur ein Bild“: Text auf dem ersten Foto (Migration 20261029000200) */
   photoText?: PhotoText;
   /** Nur „Nur ein Bild“: eigene Sticker auf dem ersten Foto (Migration 20261210000200) */

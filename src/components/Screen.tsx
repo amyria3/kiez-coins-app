@@ -309,6 +309,8 @@ type HeroScreenProps = {
   photoText?: PhotoTextValue;
   /** Nur Bild: eigene Sticker auf dem ersten Foto (Maria Arkadieff, 2026-12-10) */
   stickers?: PlacedSticker[];
+  /** Bildunterschrift je Foto in der Reihenfolge der Fotos; wechselt beim Blättern mit (2026-12-23) */
+  captions?: (string | undefined)[];
   /** Immer sichtbar: Status, Titel, Kennzahlen */
   summary: ReactNode;
   /** Details, die sich einklappen lassen */
@@ -337,6 +339,7 @@ export function HeroScreen({
   imageOverlay,
   photoText,
   stickers,
+  captions,
   summary,
   children: details,
   below,
@@ -485,6 +488,7 @@ export function HeroScreen({
         imageTags={hero ? undefined : imageTags}
         photoText={photoText}
         stickers={stickers}
+        captions={hero ? undefined : captions}
         imageOverlay={imageOverlay}
         onBackPress={onBackPress}
         onSharePress={onSharePress}
@@ -612,6 +616,12 @@ export function HeroScreen({
             >
               <View style={styles.grabber} />
             </Pressable>
+            {/* Bildunterschrift direkt unter dem Foto, über Titel und Text des Posts; wechselt beim Wischen (2026-12-23) */}
+            {captions?.[page] && !hero ? (
+              <Text noTranslate selectable style={styles.sheetCaption}>
+                {captions[page]}
+              </Text>
+            ) : null}
             {/* Eingeklappt klappt Tippen auf die Zusammenfassung die Details auf */}
             <Pressable
               onPress={toggle}
@@ -683,6 +693,7 @@ function HeroDesktop({
   imageTags,
   photoText,
   stickers,
+  captions,
   imageOverlay,
   onBackPress,
   onSharePress,
@@ -699,6 +710,7 @@ function HeroDesktop({
   imageTags?: (string | undefined)[];
   photoText?: PhotoTextValue;
   stickers?: PlacedSticker[];
+  captions?: (string | undefined)[];
   imageOverlay?: ReactNode;
   onBackPress?: () => void;
   onSharePress?: () => void;
@@ -723,7 +735,9 @@ function HeroDesktop({
   const count = images.length;
   // Blättern unter dem Foto statt darauf (Maria, 2026-12-22: „Der Pfeil ist mitten im Bild“). Die Zeile nimmt unten Platz weg.
   const navBelow = count > 1 && !hero;
-  const navHeight = navBelow ? space[16] + GALLERY_ARROW : 0;
+  // Bildunterschrift darunter: Platz für zwei Zeilen, damit sie ohne Scrollen im Fenster steht
+  const captionHeight = !hero && captions?.some((c) => c?.trim()) ? space[12] + 2 * text.bodySm.lineHeight : 0;
+  const navHeight = (navBelow ? space[16] + GALLERY_ARROW : 0) + captionHeight;
   // Ganzes Foto statt Ausschnitt (Maria, 2026-12-22): Die Karte nimmt das Format des ersten Fotos an, zwischen 9:16 und 2:1
   const [natural, setNatural] = useState<number>();
   const ratio = natural && !hero ? Math.min(HERO_DESKTOP_RATIO_MAX, Math.max(HERO_DESKTOP_RATIO_MIN, natural)) : HERO_DESKTOP_RATIO;
@@ -822,6 +836,12 @@ function HeroDesktop({
               <GlassIconButton diameter={GALLERY_ARROW} icon="chevron-right" accessibilityLabel={t('Nächstes Foto')} onPress={() => go(page + 1)} />
             </View>
           </View>
+        ) : null}
+        {/* Bildunterschrift unter Pfeilen und Punkten, wechselt mit dem Foto (2026-12-23) */}
+        {captions?.[page] ? (
+          <Text noTranslate selectable style={styles.galleryCaption}>
+            {captions[page]}
+          </Text>
         ) : null}
       </View>
     ) : null;
@@ -1080,6 +1100,8 @@ const styles = themed(() => StyleSheet.create({
   galleryOff: { opacity: 0.3 },
   galleryDots: { flexDirection: 'row', gap: space[6], alignItems: 'center' },
   galleryDot: { backgroundColor: withAlpha(color.text.primary, 0.35) },
+  galleryCaption: { ...text.bodySm, color: color.text.secondary, marginTop: space[12] },
+  sheetCaption: { ...text.bodySm, color: color.text.secondary, marginBottom: space[12] },
   desktopStacked: { flex: 1, backgroundColor: color.bg.screen, ...groundStyle },
   stackedContent: { paddingLeft: space[16], paddingRight: HERO_DESKTOP_GAP, paddingTop: HERO_DESKTOP_EDGE, paddingBottom: space[48] },
   stackedSheet: { marginTop: space[24], gap: space[20] },

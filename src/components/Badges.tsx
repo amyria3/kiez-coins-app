@@ -93,8 +93,10 @@ export function StatusBadge({
 }) {
   // Nur ein Bild oder Vorher-Nachher, keine Aufgabe: eigenes Badge, solange es online ist
   const postOnly = (photo || beforeAfter) && (status === 'open' || status === 'draft');
+  // Mit zwei oder drei Fotos stimmt „Nur ein Bild“ nicht mehr: dann „Nur Bilder“ wie „Nur Text“ (2026-12-23)
+  const photoLabel = (challenge?.extraImages?.length ?? 0) > 0 ? 'Nur Bilder' : 'Nur ein Bild';
   const { label, tint } = postOnly
-    ? { label: beforeAfter ? 'Me-Challenge' : riddle || challenge?.riddle ? 'Rätsel' : textOnly ? 'Nur Text' : 'Nur ein Bild', tint: postTint() }
+    ? { label: beforeAfter ? 'Me-Challenge' : riddle || challenge?.riddle ? 'Rätsel' : textOnly ? 'Nur Text' : photoLabel, tint: postTint() }
     : statusStyles[status];
   const look = badgeLook(tint);
   const { users } = useStore();
