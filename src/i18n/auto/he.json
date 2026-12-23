@@ -2585,5 +2585,14 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "\"{title}\" נעלם מחלון הראווה ומכל מי ששמר אותו.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "\"{want}\" נעלם מהרשימה ונחשב כמבוטל.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "\"{want}\" נעלם מהרשימה. בלוח השנה הוא נשאר מסומן כ\"הושלם\".",
-  "• Liste": "• רשימה"
+  "• Liste": "• רשימה",
+  "Die Mitteilung zeigt, was geschrieben wurde": "ההתראה מציגה מה נכתב",
+  "Die Mitteilung nennt nur, wer Dir geschrieben hat": "ההתראה מציינת רק מי כתב לך",
+  "Profilbild": "תמונת פרופיל",
+  "Am iPhone mit dem Profilbild der Person, die schreibt": "ב-iPhone עם תמונת הפרופיל של מי שכותב",
+  "Mit dem Symbol von KiezCoins": "עם הסמל של KiezCoins",
+  "Wann werde ich erinnert?": "מתי אני מקבל/ת תזכורות?",
+  "Wann meldet sich der Kater?": "מתי החתול יוצר קשר?",
+  "Was bekomme ich nachts?": "מה אני מקבל/ת בלילה?",
+  "Auf welchen Geräten bekomme ich Mitteilungen?": "באילו מכשירים אני מקבל/ת התראות?"
 }

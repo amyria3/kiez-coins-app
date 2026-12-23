@@ -1970,5 +1970,14 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "\"{title}\" disappears from the showcase and from everyone who has saved it.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "\"{want}\" disappears from the list and is marked as cancelled.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "\"{want}\" disappears from the list. It remains marked as completed in the calendar.",
-  "• Liste": "• List"
+  "• Liste": "• List",
+  "Die Mitteilung zeigt, was geschrieben wurde": "The notification shows what was written",
+  "Die Mitteilung nennt nur, wer Dir geschrieben hat": "The notification only says who wrote to you",
+  "Profilbild": "Profile picture",
+  "Am iPhone mit dem Profilbild der Person, die schreibt": "On iPhone with the profile picture of the person writing",
+  "Mit dem Symbol von KiezCoins": "With the KiezCoins icon",
+  "Wann werde ich erinnert?": "When do I get reminded?",
+  "Wann meldet sich der Kater?": "When does the cat get in touch?",
+  "Was bekomme ich nachts?": "What do I get at night?",
+  "Auf welchen Geräten bekomme ich Mitteilungen?": "On which devices do I get notifications?"
 }

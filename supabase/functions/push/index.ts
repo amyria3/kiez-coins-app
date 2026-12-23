@@ -71,7 +71,7 @@ Deno.serve(async (req) => {
     // Mehrere Konten auf einem Gerät (Migration 20261130000200): Dort nennt der Titel das Konto, und der Link wechselt
     // beim Tippen in dieses Konto (`?konto=`, src/app/_layout.tsx).
     const list = (devices ?? []) as Device[];
-    if (row.category === 'messages' && list.some((d) => d.kind === 'expo')) payload.sender = await sender(admin, row.url);
+    if (row.category === 'messages' && list.some((d) => d.kind === 'expo')) payload.sender = await sender(admin, row.url, row.user_id);
     const { data: shared } = list.length
       ? await admin
           .from('push_subscriptions')
@@ -160,9 +160,14 @@ type Sender = { id: string; avatar: string | null };
  * macht daraus eine Communication Notification (app.json, src/data/pushNative.native.ts). Dafür braucht die Nachricht
  * `mutableContent`. Profilbilder liegen im öffentlichen Speicher `photos`; ohne Bild zeigt iOS die Initialen.
  */
-async function sender(admin: ReturnType<typeof createClient>, url: string): Promise<Sender | undefined> {
+async function sender(admin: ReturnType<typeof createClient>, url: string, recipient: string): Promise<Sender | undefined> {
   const id = /^\/chat\/([0-9a-f-]{36})/i.exec(url)?.[1];
   if (!id) return undefined;
+  // Schalter „Profilbild“ unter Nachrichten (Maria, 2026-12-23, Migration 20261223000400_push_chat_vorschau): aus →
+  // ohne Bild und ohne mutableContent, die Mitteilung kommt mit dem App-Symbol. `select('*')`, damit eine noch nicht
+  // eingespielte Migration nicht jedes Bild verhindert.
+  const { data: settings } = await admin.from('profile_settings').select('*').eq('user_id', recipient).maybeSingle();
+  if ((settings as { push_message_avatar?: boolean } | null)?.push_message_avatar === false) return undefined;
   const { data } = await admin.from('profiles').select('avatar_path').eq('id', id).maybeSingle();
   const path = (data as { avatar_path?: string | null } | null)?.avatar_path ?? null;
   // Private Fotos (`<id>/p_…`) bekäme die Erweiterung ohne Anmeldung nicht

@@ -2587,5 +2587,14 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "«{title}» зникає з вітрини та у всіх, хто його зберіг.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "«{want}» зникає зі списку і вважається скасованим.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "«{want}» зникає зі списку. У календарі він залишається позначеним як виконаний.",
-  "• Liste": "• Список"
+  "• Liste": "• Список",
+  "Die Mitteilung zeigt, was geschrieben wurde": "Сповіщення показує, що написано",
+  "Die Mitteilung nennt nur, wer Dir geschrieben hat": "Сповіщення називає лише, хто тобі написав",
+  "Profilbild": "Фото профілю",
+  "Am iPhone mit dem Profilbild der Person, die schreibt": "На iPhone з фото профілю людини, яка пише",
+  "Mit dem Symbol von KiezCoins": "Зі значком KiezCoins",
+  "Wann werde ich erinnert?": "Коли мені приходять нагадування?",
+  "Wann meldet sich der Kater?": "Коли кіт дає про себе знати?",
+  "Was bekomme ich nachts?": "Що я отримую вночі?",
+  "Auf welchen Geräten bekomme ich Mitteilungen?": "На яких пристроях я отримую сповіщення?"
 }

@@ -2585,5 +2585,14 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "\"{title}\" يختفي من نافذة العرض ومن أجهزة جميع من قاموا بحفظه.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "يختفي «{want}» من القائمة ويُعتبر ملغىً.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "يختفي «{want}» من القائمة. ويظل في التقويم مُعلَّمًا على أنه تم إنجازه.",
-  "• Liste": "• قائمة"
+  "• Liste": "• قائمة",
+  "Die Mitteilung zeigt, was geschrieben wurde": "يعرض الإشعار ما كُتب",
+  "Die Mitteilung nennt nur, wer Dir geschrieben hat": "يذكر الإشعار فقط من كتب لك",
+  "Profilbild": "صورة الملف الشخصي",
+  "Am iPhone mit dem Profilbild der Person, die schreibt": "على iPhone مع صورة الملف الشخصي لمن يكتب",
+  "Mit dem Symbol von KiezCoins": "مع أيقونة KiezCoins",
+  "Wann werde ich erinnert?": "متى أتلقى التذكيرات؟",
+  "Wann meldet sich der Kater?": "متى يتواصل القط معي؟",
+  "Was bekomme ich nachts?": "ماذا أتلقى في الليل؟",
+  "Auf welchen Geräten bekomme ich Mitteilungen?": "على أي أجهزة أتلقى الإشعارات؟"
 }

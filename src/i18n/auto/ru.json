@@ -2601,5 +2601,14 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "«{title}» исчезнет из витрины и у всех, кто его сохранил.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "«{want}» исчезает из списка и считается отменённым.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "«{want}» исчезает из списка. В календаре он остаётся отмеченным как выполненное.",
-  "• Liste": "• Список"
+  "• Liste": "• Список",
+  "Die Mitteilung zeigt, was geschrieben wurde": "Уведомление показывает, что написано",
+  "Die Mitteilung nennt nur, wer Dir geschrieben hat": "Уведомление называет только, кто тебе написал",
+  "Profilbild": "Фото профиля",
+  "Am iPhone mit dem Profilbild der Person, die schreibt": "На iPhone с фото профиля человека, который пишет",
+  "Mit dem Symbol von KiezCoins": "Со значком KiezCoins",
+  "Wann werde ich erinnert?": "Когда мне приходят напоминания?",
+  "Wann meldet sich der Kater?": "Когда кот даёт о себе знать?",
+  "Was bekomme ich nachts?": "Что я получаю ночью?",
+  "Auf welchen Geräten bekomme ich Mitteilungen?": "На каких устройствах я получаю уведомления?"
 }
