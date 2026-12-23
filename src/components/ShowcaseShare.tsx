@@ -21,11 +21,11 @@ const isEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim(
 
 const MESSAGES: Record<Exclude<CardMailResult, 'ok'>, string> = {
   email: 'Bitte prüfe die Mail-Adresse.',
-  name: 'Beim Vornamen gehen nur Buchstaben, höchstens 30.',
-  limit: 'Für heute sind genug Mails gesendet. Probier es morgen wieder.',
-  not_found: 'Die Mail geht nur, wenn Dein Schaufenster öffentlich und online ist.',
+  name: 'Der Vorname darf nur Buchstaben enthalten, höchstens 30.',
+  limit: 'Für heute ist die Höchstzahl an Mails erreicht. Morgen kannst Du wieder senden.',
+  not_found: 'Du kannst die Mail nur senden, wenn Dein Schaufenster öffentlich und online ist.',
   off: 'Mails mit der Visitenkarte sind gerade abgeschaltet, weil wir etwas prüfen. Bald geht es wieder.',
-  error: 'Die Mail ging nicht raus. Das liegt bei uns, nicht an Dir.',
+  error: 'Die Mail wurde nicht gesendet. Das liegt bei uns, nicht an Dir.',
 };
 
 const two = (n: number) => String(n).padStart(2, '0');
@@ -51,7 +51,7 @@ export function repeatMessage(times: number[]): string {
     return t('Du hast die Digitale Visitenkarte {wann} schon an diese Adresse gesendet.', { wann: sentAt(last) });
   }
   return t(
-    'Du hast die Digitale Visitenkarte schon zweimal an diese Adresse gesendet, zuletzt {wann}. Mehr als zwei Mails in 24 Stunden gehen nicht an dieselbe Adresse. Ab {ab} geht es wieder.',
+    'Du hast die Digitale Visitenkarte schon zweimal an diese Adresse gesendet, zuletzt {wann}. An dieselbe Adresse gehen höchstens zwei Mails in 24 Stunden. Ab {ab} kannst Du wieder senden.',
     { wann: sentAt(last), ab: untilAt(times[0] + 86400e3) },
   );
 }
@@ -247,7 +247,7 @@ export function CardMailButton({
               value={from}
               onChangeText={setFrom}
               maxLength={30}
-              helperText="Damit die Mail sagt, von wem sie kommt."
+              helperText="Der Vorname steht in der Mail als Absender."
               {...GIVEN_NAME_FIELD}
               {...focusProps}
             />

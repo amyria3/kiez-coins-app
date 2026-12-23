@@ -38,7 +38,7 @@ export function InviteFan({ group, inColumn = false }: { group: Group; inColumn?
   }, [panel]);
 
   if (group.members.length >= MAX_MEMBERS) {
-    return <Text style={[styles.meta, inColumn && styles.metaStart]}>{t('Die Gruppe ist voll. Mehr als {MAX_MEMBERS} Mitglieder geht nicht.', { MAX_MEMBERS })}</Text>;
+    return <Text style={[styles.meta, inColumn && styles.metaStart]}>{t('Die Gruppe ist voll. Eine Gruppe hat höchstens {MAX_MEMBERS} Mitglieder.', { MAX_MEMBERS })}</Text>;
   }
   const link = inviteLink(group.inviteCode);
   const pick = (run: () => void) => () => {

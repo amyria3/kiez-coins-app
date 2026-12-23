@@ -80,7 +80,7 @@ export default function Papierkorb() {
                     </Text>
                     <Text style={styles.when}>{r.over ? t('{day} · Tag ist vorbei', { day: day(r.endedOn) }) : day(r.endedOn)}</Text>
                   </View>
-                  {r.over ? null : <HandButton label={busy === r.id ? 'Holt zurück …' : 'Zurückholen'} onPress={() => restore(r.id)} disabled={!!busy} />}
+                  {r.over ? null : <HandButton label={busy === r.id ? 'Wird zurückgeholt …' : 'Zurückholen'} onPress={() => restore(r.id)} disabled={!!busy} />}
                 </View>
               ))}
             </FieldGroup>

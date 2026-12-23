@@ -101,16 +101,16 @@ const AuthContext = createContext<Auth | null>(null);
 export function authErrorText(error: AuthError): string {
   switch (error.code) {
     case 'otp_expired':
-      return 'Der Code ist abgelaufen oder stimmt nicht. Lasse Dir einen neuen senden.';
+      return 'Der Code ist abgelaufen oder stimmt nicht. Lass Dir einen neuen Code senden.';
     case 'otp_disabled':
     case 'signup_disabled':
     case 'user_not_found':
-      return 'Zu dieser Adresse gibt es noch kein Konto. Lasse Dir einen Code senden.';
+      return 'Zu dieser Adresse gibt es noch kein Konto. Lass Dir einen Code senden.';
     case 'over_email_send_rate_limit':
     case 'over_request_rate_limit':
       return 'Zu viele Codes auf einmal. Warte kurz und versuche es dann noch mal.';
     case 'email_address_invalid':
-      return 'Diese E-Mail-Adresse klappt nicht. Prüfe sie bitte noch mal.';
+      return 'Diese E-Mail-Adresse ist ungültig. Bitte prüfe sie.';
     case 'invalid_credentials':
       return 'E-Mail oder Passwort stimmen nicht.';
     case 'user_already_exists':
@@ -386,7 +386,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             case 'weak_password':
               return { error: t('Ein neues Passwort braucht mindestens {MIN_PASSWORD} Zeichen.', { MIN_PASSWORD }) };
             case 'copy_invalid':
-              return { error: 'Diese E-Mail-Adresse klappt nicht. Prüfe sie bitte noch mal.' };
+              return { error: 'Diese E-Mail-Adresse ist ungültig. Bitte prüfe sie.' };
             case 'rate_limit':
               return { error: 'Gerade melden sich sehr viele an. Versuche es in einer Stunde noch mal.' };
           }

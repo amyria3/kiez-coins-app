@@ -68,8 +68,8 @@ function subscribeUrl(provider: Provider, feed: { https: string; webcal: string 
 const OPENED_HINT: Record<Provider, string> = {
   apple: 'Bestätige das Abo in der Kalender-App. Deine Termine erscheinen nach wenigen Minuten. Öffnet sich nichts, kopiere den Abo-Link oben mit „Link kopieren“.',
   google:
-    'Wähle Dein Google-Konto und bestätige im Google Kalender mit „Hinzufügen“. Google ruft den Link nur alle paar Stunden ab, Deine Termine erscheinen spätestens nach einem Tag. Öffnet sich auf dem Handy nur die App, öffne den Link am Computer im Browser.',
-  outlook: 'Melde Dich bei Outlook an und bestätige mit „Importieren“. Outlook ruft den Link alle paar Stunden ab, Deine Termine erscheinen spätestens nach einem Tag.',
+    'Wähle Dein Google-Konto und bestätige im Google Kalender mit „Hinzufügen“. Google ruft den Link nur alle paar Stunden ab. Deine Termine erscheinen spätestens nach einem Tag. Öffnet sich auf dem Handy nur die App, öffne den Link am Computer im Browser.',
+  outlook: 'Melde Dich bei Outlook an und bestätige mit „Importieren“. Outlook ruft den Link alle paar Stunden ab. Deine Termine erscheinen spätestens nach einem Tag.',
 };
 
 /** Dienste mit fester Zeile, wie die Plattformen beim Weiterposten (Daria, 2026-11-13) */
@@ -378,7 +378,7 @@ export function CalendarSettings() {
             {c.shown ? (
               <SwitchRow
                 label="Mitteilungen von KiezCoins"
-                description="1 Stunde vor seinen Terminen und im Tagesplan um 8:00. Schalte sie ab, wenn Dein Kalender selbst schon erinnert."
+                description="1 Stunde vor jedem Termin und im Tagesplan um 8:00 Uhr. Schalte sie aus, wenn Dein Kalender schon selbst erinnert."
                 value={c.notify}
                 onValueChange={(v) => notifyLinked(c, v)}
               />
@@ -461,7 +461,7 @@ export function CalendarSettings() {
     <View style={styles.list}>
       <QuestionHint
         question="Was kann der Kalender?"
-        answer="Deine Termine aus KiezCoins erscheinen in Deinem Kalender, und Termine aus Deinen Kalendern erscheinen in Routine. Jede Richtung und jeder Kalender hat einen eigenen Schalter."
+        answer="Deine Termine aus KiezCoins erscheinen in Deinem Kalender. Termine aus Deinen Kalendern erscheinen in Routine. Jede Richtung und jeder Kalender hat einen eigenen Schalter."
       />
       {error ? <Notice variant="warning" message={error} onClose={() => setError(null)} /> : null}
 

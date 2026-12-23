@@ -44,7 +44,7 @@ export default function NoEmail() {
 
   const submit = async () => {
     if (copyTo.trim() && !isEmail(copyTo)) {
-      setCopyError('Diese E-Mail-Adresse klappt nicht. Prüfe sie bitte noch mal.');
+      setCopyError('Diese E-Mail-Adresse ist ungültig. Bitte prüfe sie.');
       return;
     }
     setBusy(true);
@@ -56,7 +56,7 @@ export default function NoEmail() {
       return;
     }
     if (result.created && copyTo.trim() && !result.copySent) {
-      Alert.alert('Keine Kopie gesendet', 'Die Mail ging nicht raus. Notiere Dir Deckname und Passwort bitte selbst.');
+      Alert.alert('Keine Kopie gesendet', 'Die Mail wurde nicht gesendet. Notiere Dir Deckname und Passwort bitte selbst.');
     }
     dispatch({ type: 'updateProfile', patch: { handle: handle.trim(), email: '' } });
     const { data } = await supabase.auth.getUser();

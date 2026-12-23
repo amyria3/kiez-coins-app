@@ -301,7 +301,7 @@ function pickWebFile(onPicked: (f: PickedFile) => void) {
     const f = input.files?.[0];
     if (!f) return;
     if (f.size > CHAT_FILE_MAX_BYTES) {
-      Alert.alert(t('Datei zu groß'), t('Im Chat gehen Dateien bis 20 MB.'));
+      Alert.alert(t('Datei zu groß'), t('Im Chat kannst Du Dateien bis 20 MB senden.'));
       return;
     }
     onPicked({ uri: URL.createObjectURL(f), name: f.name, type: f.type, size: f.size });
@@ -315,7 +315,7 @@ async function pickNativeFile(onPicked: (f: PickedFile) => void) {
   const f = result.canceled ? undefined : result.assets[0];
   if (!f) return;
   if (f.size != null && f.size > CHAT_FILE_MAX_BYTES) {
-    Alert.alert(t('Datei zu groß'), t('Im Chat gehen Dateien bis 20 MB.'));
+    Alert.alert(t('Datei zu groß'), t('Im Chat kannst Du Dateien bis 20 MB senden.'));
     return;
   }
   onPicked({ uri: f.uri, name: f.name, type: f.mimeType ?? 'application/octet-stream', size: f.size ?? undefined });

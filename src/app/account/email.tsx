@@ -83,7 +83,7 @@ export default function ChangeEmail() {
       <Explanation
         question="Wie ändere ich meine E-Mail-Adresse?"
         answer={sentTo
-          ? t('Der Code ist unterwegs an {adresse}. Schaue auch im Spam-Ordner.', { adresse: sentTo })
+          ? t('Das System hat den Code an {adresse} gesendet. Sieh auch im Spam-Ordner nach.', { adresse: sentTo })
           : t('Gerade nutzt Du {adresse}. Gib Deine neue Adresse ein. Danach versendet das System eine E-Mail mit einem Code dorthin.', {
               adresse: visibleEmail(session?.user.email) || 'keine Adresse',
             })}

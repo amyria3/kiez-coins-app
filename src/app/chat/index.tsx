@@ -271,7 +271,7 @@ export default function Chats({ chosenId }: { chosenId?: string }) {
               ))}
             </View>
           ) : (
-            <Text style={[styles.hint, desktop && styles.hintStart]}>Noch niemand. Lade Leute unter „Kontakte verwalten“ ein.</Text>
+            <Text style={[styles.hint, desktop && styles.hintStart]}>Noch niemand. Lade Menschen unter „Kontakte verwalten“ ein.</Text>
           )
         ) : null}
 

@@ -213,14 +213,14 @@ export function FeatureSwitches({ children }: { children?: ReactNode } = {}) {
           );
         })}
       </FieldGroup>
-      <FieldGroup heading label="Arten von Content anzeigen oder ausblenden">
+      <FieldGroup heading label="Arten von Posts anzeigen oder ausblenden">
         {/* Nur für sichtbare Feeds; ist der Feed aus, verschwindet der Schalter, statt grau „an“ zu zeigen (Maria, 20.12.2026) */}
         {POST_SWITCHES.filter((p) => modes.isVisible(p.feed)).map((p) => {
           return (
             <SwitchRow
               key={p.feed}
               label={p.label}
-              description="Posts ohne Challenge. Posten kannst Du Bilder und Texte trotzdem."
+              description="Posts ohne Challenge. Du kannst Bilder und Texte trotzdem posten."
               dimmed={!postsShown[p.feed]}
               value={postsShown[p.feed]}
               onValueChange={(v) => currentUserId && setPostsShown(currentUserId, p.feed, v)}

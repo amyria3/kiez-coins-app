@@ -200,7 +200,7 @@ export default function Tour() {
                 <Text style={styles.body}>{step.text}</Text>
                 <SwitchRow
                   label={choiceName(step.extra)}
-                  description="Auch später unter Dein Konto › Funktionen."
+                  description="Auch später unter „Dein Konto“ › „Funktionen“."
                   value={extraOn(step.extra)}
                   onValueChange={(on) => answer(step.extra!, on)}
                 />
@@ -213,7 +213,7 @@ export default function Tour() {
                 </Text>
                 <SwitchRow
                   label="Bilder und Textposts"
-                  description="Posts ohne Challenge im Kiez-Feed und in „Überall“. Posten kannst Du Bilder und Texte trotzdem."
+                  description="Posts ohne Challenge im Kiez-Feed und in „Überall“. Du kannst Bilder und Texte trotzdem posten."
                   value={postsShown.kiez || postsShown.everywhere}
                   onValueChange={(v) => {
                     if (!currentUserId) return;

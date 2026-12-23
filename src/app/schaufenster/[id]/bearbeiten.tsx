@@ -77,7 +77,7 @@ import { useShowcaseRouteId, withShowcaseRoute } from '../../../components/showc
 
 /** Titel je Bereich; ohne Bereich die Inhalte */
 const TITLES: Record<SettingsArea, string> = {
-  sichtbarkeit: 'Leute einladen',
+  sichtbarkeit: 'Menschen einladen',
   posten: 'Wer darf posten?',
   aussehen: 'Aussehen',
   adresse: 'Adresse und Suchmaschinen',
@@ -300,7 +300,7 @@ function EditShowcase() {
   if (!showcase || !founder) {
     return (
       <SubScreen title={title} navigation="back" onLeadingPress={goBack}>
-        <Notice message="Nur die Gründer:in der Gruppe bearbeitet das Schaufenster." />
+        <Notice message="Nur die Gründer:in der Gruppe kann das Schaufenster bearbeiten." />
       </SubScreen>
     );
   }
@@ -730,7 +730,7 @@ function EditShowcase() {
       </FieldGroup>
 
       <FieldGroup heading label="Angaben">
-        <TextField label="Name" required value={form.name} onChangeText={set('name')} maxLength={60} helperText={reach.open} error={live && !form.name.trim() ? t('Ohne Namen bleibt der bisherige gespeichert.') : undefined} {...autosave('name')} />
+        <TextField label="Name" required value={form.name} onChangeText={set('name')} maxLength={60} helperText={reach.open} error={live && !form.name.trim() ? t('Bleibt das Feld leer, bleibt der bisherige Name gespeichert.') : undefined} {...autosave('name')} />
         <View ref={aboutRef} collapsable={false}>
           <TextField label="Kurztext" multiline value={form.about} onChangeText={set('about')} maxLength={1000} placeholder="Wer seid Ihr, was gibt es bei Euch?" helperText={reach.open} {...autosave('about')} />
         </View>
@@ -890,7 +890,7 @@ function EditShowcase() {
           label="Services einklappen"
           description={
             servicesCollapsed
-              ? 'Besucher sehen nur die Überschrift und klappen die Services mit einem Tipp auf.'
+              ? 'Besucher:innen sehen nur die Überschrift und klappen die Services mit einem Fingertipp auf.'
               : 'Die Services stehen offen auf der Seite.'
           }
           value={servicesCollapsed}
@@ -1045,7 +1045,7 @@ function EditShowcase() {
       {area === 'posten' ? (
         <FieldGroup heading label="Wer darf posten?">
           {/* Fragen und Erklärungen stehen in der passenden Komponente, nie als grauer Text (Daria, 2026-11-18) */}
-          <QuestionHint question="Wer darf Termine erstellen?" answer="Wer posten darf, erstellt auch Termine." />
+          <QuestionHint question="Wer darf Termine erstellen?" answer="Wer posten darf, darf auch Termine erstellen." />
           {/* Drei Stufen (Daria, 2026-12-01). Gäste und Folgende posten nie. Schalter je Mitglied nur bei „Team“. */}
           {postersLevel ? (
             <Segments
@@ -1183,13 +1183,13 @@ function AddressCheck({
       ) : check.status === 'notFound' ? (
         <Notice
           variant="warning"
-          message={t('„{address}“ findet die Kartensuche nicht. Prüf die Schreibweise, oder speichere die Adresse als Text. Dann zeigt Deine Seite sie ohne Kartenausschnitt, Kartenlink und Anfahrt.', { address: check.address })}
+          message={t('Die Kartensuche findet „{address}“ nicht. Prüfe die Schreibweise oder speichere die Adresse als Text. Deine Seite zeigt sie dann ohne Kartenausschnitt, Kartenlink und Anfahrt.', { address: check.address })}
           onClose={onClose}
         />
       ) : (
         <Notice
           variant="warning"
-          message="Die Kartensuche antwortet nicht. Das liegt am Kartendienst, nicht an Dir. Speichere die Adresse solange als Text."
+          message="Die Kartensuche antwortet nicht. Das liegt am Kartendienst, nicht an Dir. Speichere die Adresse so lange als Text."
           onClose={onClose}
         />
       )}

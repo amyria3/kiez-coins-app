@@ -201,7 +201,7 @@ export default function ChallengeDetail() {
           { text: t('Abbrechen'), style: 'cancel' },
           { text: t('Aussteigen'), style: 'destructive', onPress: () => dispatch({ type: 'leave', id: challenge.id }) },
         ])
-      : Alert.alert('Challenge abgeben?', 'Die Challenge wird dann wieder für alle offen sein.', [
+      : Alert.alert('Challenge abgeben?', 'Die Challenge ist danach wieder für alle offen.', [
           { text: 'Abbrechen', style: 'cancel' },
           { text: 'Abgeben', style: 'destructive', onPress: () => dispatch({ type: 'giveBack', id: challenge.id }) },
         ]);
@@ -310,8 +310,8 @@ export default function ChallengeDetail() {
     Alert.alert(
       'Challenge schließen?',
       challenge.groupId
-        ? 'Bestätigen? Deine Gruppenmitglieder können diese Challenge nicht mehr annehmen. (Sie bleibt aber im Feed sichtbar.)'
-        : 'Bestätigen? Deine Nachbar:innen können diese Challenge nicht mehr annehmen. (Sie bleibt aber im Feed sichtbar.)',
+        ? 'Deine Gruppenmitglieder können diese Challenge danach nicht mehr annehmen. Sie bleibt im Feed sichtbar.'
+        : 'Deine Nachbar:innen können diese Challenge danach nicht mehr annehmen. Sie bleibt im Feed sichtbar.',
       [
         { text: 'Abbrechen', style: 'cancel' },
         {
@@ -523,10 +523,10 @@ export default function ChallengeDetail() {
               question="Wie geht es jetzt weiter?"
               answer={
                 !isAssignee
-                  ? t('Jede teilnehmende Person kann erledigt melden, für alle. Wenn {author} bestätigt, bekommst Du eine Nachricht.', {
+                  ? t('Jede teilnehmende Person kann die Challenge für alle als erledigt melden. Wenn {author} bestätigt, bekommst Du eine Nachricht.', {
                       author: author.firstName,
                     })
-                  : t('Fotografiere am Ende das Ergebnis, und wir warten. Wenn {name} bestätigt, aktualisiert sich der Status automatisch. Du bekommst eine Nachricht.', {
+                  : t('Fotografiere am Ende das Ergebnis und melde die Challenge als erledigt. Sobald {name} bestätigt, bekommst Du eine Nachricht.', {
                       name: author.firstName,
                     })
               }

@@ -99,14 +99,14 @@ export function CurrentPlaceField({
       {field}
       <Button
         busy={busy}
-        label={busy ? 'Suche Standort …' : 'Aktuellen Standort verwenden'}
+        label={busy ? 'Standort wird gesucht …' : 'Aktuellen Standort verwenden'}
         variant="secondary"
         onPress={locate}
         disabled={busy}
       />
       <QuestionHint
         question="Welchen Ort gebe ich an?"
-        answer="Einen öffentlichen Ort, den viele kennen, zum Beispiel einen Platz, eine Straßenecke oder ein Geschäft. Gib nie eine Wohnadresse an. Sei sorgsam mit der Sicherheit anderer Menschen."
+        answer="Einen öffentlichen Ort, den viele kennen, zum Beispiel einen Platz, eine Straßenecke oder ein Geschäft. Gib nie eine Wohnadresse an. Achte auf die Sicherheit anderer Menschen."
       />
     </>
   );

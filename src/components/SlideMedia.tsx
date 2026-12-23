@@ -59,7 +59,7 @@ export function SlideMedia({ source, contentFit, accessibilityLabel, onLoad, act
     const found = await videoPlayUrl(video).catch(() => null);
     setLoading(false);
     // Liegt bei uns (Speicher oder Funktion), kein Rat zum Wiederholen (Daria, 2026-12-02)
-    if (!found) Alert.alert(t('Video lässt sich nicht abspielen'), t('Der Link zum Video kam nicht. Das liegt bei uns.'));
+    if (!found) Alert.alert(t('Video lässt sich nicht abspielen'), t('Der Link zum Video wurde nicht geladen. Das liegt bei uns, nicht an Dir.'));
     setUrl(found);
   }
   return (

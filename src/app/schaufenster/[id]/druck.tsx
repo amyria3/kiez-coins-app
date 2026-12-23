@@ -152,7 +152,7 @@ function PrintableBusinessCard() {
       <View style={styles.page}>
         <Explanation
           question="Was ist die Druckbare Visitenkarte?"
-          answer="Eine Karte aus Papier im Format 85 × 55 mm wie eine Scheckkarte. Vorne stehen Name, Kiez und Deine Services. Hinten stehen der QR-Code zu Deiner Digitalen Visitenkarte, Adresse, Öffnungszeiten, E-Mail und Links. Ändern kannst Du die Angaben unter „Inhalte bearbeiten“."
+          answer="Eine Karte aus Papier im Format 85 × 55 mm wie eine Scheckkarte. Vorne stehen Name, Kiez und Deine Services. Hinten stehen der QR-Code zu Deiner Digitalen Visitenkarte, Adresse, Öffnungszeiten, E-Mail und Links. Du kannst die Angaben unter „Inhalte bearbeiten“ ändern."
         />
         {web ? (
           preview ? (
@@ -192,7 +192,7 @@ function PrintableBusinessCard() {
                 {servicesFull && serviceOn.some((on) => !on) ? (
                   <QuestionHint
                     question="Warum kann ich nicht mehr Services auswählen?"
-                    answer="Die Druckbare Visitenkarte ist nur 85 × 55 mm groß. Vorne unter Deinem Namen ist kein Platz mehr. Nimm einen Haken weg, dann kannst Du einen anderen Service wählen. Alle Services stehen auf Deiner Digitalen Visitenkarte."
+                    answer="Die Druckbare Visitenkarte ist nur 85 × 55 mm groß. Vorne unter Deinem Namen ist kein Platz mehr. Um einen anderen Service zu wählen, nimm einen Haken weg. Alle Services stehen auf Deiner Digitalen Visitenkarte."
                   />
                 ) : null}
               </View>
@@ -221,7 +221,7 @@ function PrintableBusinessCard() {
                 {linksFull && linkOn.some((on) => !on) ? (
                   <QuestionHint
                     question="Warum kann ich nicht mehr Links auswählen?"
-                    answer="Die Druckbare Visitenkarte ist nur 85 × 55 mm groß. Hinten neben dem QR-Code ist kein Platz mehr. Nimm einen Haken weg, dann kannst Du einen anderen Link wählen. Alle Links stehen auf Deiner Digitalen Visitenkarte, und die öffnet der QR-Code."
+                    answer="Die Druckbare Visitenkarte ist nur 85 × 55 mm groß. Hinten neben dem QR-Code ist kein Platz mehr. Um einen anderen Link zu wählen, nimm einen Haken weg. Alle Links stehen auf Deiner Digitalen Visitenkarte. Der QR-Code öffnet die Digitale Visitenkarte."
                   />
                 ) : null}
               </View>

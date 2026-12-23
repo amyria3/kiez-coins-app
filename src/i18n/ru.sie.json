@@ -4,8 +4,8 @@
   "Initiator:in": "Инициаторка",
   "{firstName} hat noch keine Zahlungsdaten freigegeben. Frage am besten in den Kommentaren nach.": "{firstName} ещё не поделилась платёжными данными. Лучше всего спроси в комментариях.",
   "Diese Challenge lässt sich nicht mehr bearbeiten, weil {name} sie schon angenommen hat.": "Этот челлендж уже нельзя редактировать, потому что {name} его уже взяла.",
-  "{firstName} hat am {day} die {bountyAmount} als bezahlt markiert. Schaue auf Dein Konto oder in PayPal.": "{firstName} {day} отметила {bountyAmount} как оплаченные. Проверь свой счёт или PayPal.",
-  "{firstName} hat die {bountyAmount} als bezahlt markiert. Schaue auf Dein Konto oder in PayPal.": "{firstName} отметила {bountyAmount} как оплаченные. Проверь свой счёт или PayPal.",
+  "{firstName} hat am {day} die {bountyAmount} als bezahlt markiert. Sieh auf Deinem Konto oder bei PayPal nach.": "{firstName} {day} отметила {bountyAmount} как оплаченные. Проверь свой счёт или PayPal.",
+  "{firstName} hat die {bountyAmount} als bezahlt markiert. Sieh auf Deinem Konto oder bei PayPal nach.": "{firstName} отметила {bountyAmount} как оплаченные. Проверь свой счёт или PayPal.",
   "{firstName} hat nicht als erledigt bestätigt: „{rejectionReason}“": "{firstName} не подтвердила выполнение: «{rejectionReason}»",
   "Bitte begründe Deine Entscheidung nach bestem Wissen und Gewissen. Sei ermutigend und konstruktiv.": "Пожалуйста, объясни своё решение честно и добросовестно. Будь доброжелательной и конструктивной.",
   "Blockierte Personen sehen nicht, dass Du sie blockiert hast. Sie können Deine Challenges weder annehmen noch kommentieren.": "Заблокированные люди не видят, что ты их заблокировала. Они не могут ни брать, ни комментировать твои челленджи.",
@@ -29,7 +29,7 @@
   "hat abgelehnt": "отклонила",
   "hat als bezahlt markiert": "отметила как оплачено",
   "hat bezahlt": "оплатила",
-  "Nachbar:innen, die die Challenge sehen, können den Beitritt anfragen. Du musst den Beitritt aber gestatten.": "Соседи, которые видят челлендж, могут запросить участие. Ты должна одобрить каждый запрос.",
+  "Nachbar:innen, die die Challenge sehen, können den Beitritt anfragen. Du entscheidest, wer beitritt.": "Соседи, которые видят челлендж, могут запросить участие. Ты должна одобрить каждый запрос.",
   "Poste als Erste:r": "Опубликуй первой",
   "Du bist allein in der Gruppe. Sie verschwindet samt We-Challenges. Das lässt sich nicht rückgängig machen.": "Ты одна в группе. Она исчезнет вместе с We-Challenges. Это нельзя отменить."
 }

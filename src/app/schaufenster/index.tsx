@@ -213,7 +213,7 @@ function Login({ header }: { header: React.ReactNode }) {
       )}
       <QuestionHint
         question="Brauche ich die KiezCoins App?"
-        answer="Du musst die App nicht nutzen, weil Du Dein Schaufenster hier pflegen kannst. Du bist hiermit über Google auffindbar."
+        answer="Du kannst Dein Schaufenster direkt hier pflegen. Andere Menschen finden Dich über Suchmaschinen."
       />
       <QuestionHint
         question="Ich will die App vielleicht doch nutzen – wie kann ich beitreten?"

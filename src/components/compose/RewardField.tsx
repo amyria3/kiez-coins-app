@@ -166,7 +166,7 @@ export function RewardField({
                   max: formatEuro(max),
                 })}
           </Text>
-          {shares ? <Text style={styles.secondary}>{sharedBountyText(value.bountyAmount, places)} {t('Machen weniger mit, bekommt jede mehr.')}</Text> : null}
+          {shares ? <Text style={styles.secondary}>{sharedBountyText(value.bountyAmount, places)} {t('Machen weniger Personen mit, bekommt jede Person mehr.')}</Text> : null}
         </FieldGroup>
       ) : null}
       {value.reward === 'euro' && value.bountyAmount ? (

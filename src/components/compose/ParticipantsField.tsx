@@ -58,13 +58,13 @@ export function ParticipantsField({
           ? many
             ? 'Nachbar:innen, die die Challenge sehen, können direkt beitreten.'
             : 'Wer die Challenge sieht, nimmt sie direkt an.'
-          : 'Nachbar:innen, die die Challenge sehen, können den Beitritt anfragen. Du musst den Beitritt aber gestatten.'}
+          : 'Nachbar:innen, die die Challenge sehen, können den Beitritt anfragen. Du entscheidest, wer beitritt.'}
       </Text>
       {many ? (
         <Text style={styles.secondary}>
           {coins
-            ? 'Jede teilnehmende Person kann erledigt melden, für alle. Die Coins werden geteilt. Mit Coins machen höchstens 10 Personen mit.'
-            : 'Jede teilnehmende Person kann erledigt melden, für alle. Jede Person bekommt alle Edensteine.'}
+            ? 'Jede teilnehmende Person kann die Challenge für alle als erledigt melden. Die Coins werden geteilt. Mit Coins machen höchstens 10 Personen mit.'
+            : 'Jede teilnehmende Person kann die Challenge für alle als erledigt melden. Jede Person bekommt alle Edensteine.'}
         </Text>
       ) : null}
     </FieldGroup>

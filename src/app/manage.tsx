@@ -220,8 +220,8 @@ export default function ManageChallenges() {
     Alert.alert(
       'Challenge schließen?',
       c.groupId
-        ? 'Bestätigen? Deine Gruppenmitglieder können diese Challenge nicht mehr annehmen. (Sie bleibt aber im Feed sichtbar.)'
-        : 'Bestätigen? Deine Nachbar:innen können diese Challenge nicht mehr annehmen. (Sie bleibt aber im Feed sichtbar.)',
+        ? 'Deine Gruppenmitglieder können diese Challenge danach nicht mehr annehmen. Sie bleibt im Feed sichtbar.'
+        : 'Deine Nachbar:innen können diese Challenge danach nicht mehr annehmen. Sie bleibt im Feed sichtbar.',
       [
         { text: 'Abbrechen', style: 'cancel' },
         { text: 'Schließen', style: 'destructive', onPress: () => dispatch({ type: 'close', id: c.id }) },
@@ -274,7 +274,7 @@ export default function ManageChallenges() {
   const purge = (c: Challenge) =>
     Alert.alert(
       'Endgültig löschen?',
-      'Die Challenge verschwindet samt Kommentaren. Das ist irreparabel, lässt sich nicht rückgängig machen.',
+      'Die Challenge verschwindet samt Kommentaren. Das lässt sich nicht rückgängig machen.',
       [
         { text: 'Abbrechen', style: 'cancel' },
         { text: 'Endgültig löschen', style: 'destructive', onPress: () => dispatch({ type: 'purge', id: c.id }) },
