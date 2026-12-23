@@ -67,10 +67,11 @@ Deno.serve(async (req) => {
       .select('id, kind, endpoint, p256dh, auth')
       .eq('user_id', row.user_id);
     const errors: string[] = [];
-    const payload = { title: row.title, body: row.body, url: row.url, tag: `${row.category}-${row.id}` };
+    const payload: Payload = { title: row.title, body: row.body, url: row.url, tag: `${row.category}-${row.id}` };
     // Mehrere Konten auf einem Gerät (Migration 20261130000200): Dort nennt der Titel das Konto, und der Link wechselt
     // beim Tippen in dieses Konto (`?konto=`, src/app/_layout.tsx).
     const list = (devices ?? []) as Device[];
+    if (row.category === 'messages' && list.some((d) => d.kind === 'expo')) payload.sender = await sender(admin, row.url);
     const { data: shared } = list.length
       ? await admin
           .from('push_subscriptions')
@@ -150,7 +151,24 @@ async function checkReceipts(
   }
 }
 
-type Payload = { title: string; body: string; url: string; tag: string };
+type Payload = { title: string; body: string; url: string; tag: string; sender?: Sender };
+type Sender = { id: string; avatar: string | null };
+
+/**
+ * Profilbild in der Nachrichten-Mitteilung (Maria, 2026-12-22: Bild der Absender:in groß, App-Symbol klein ist „okay“).
+ * iPhone: Die Notification Service Extension aus `@pierrecapo/expo-notification-service-extension` lädt das Bild und
+ * macht daraus eine Communication Notification (app.json, src/data/pushNative.native.ts). Dafür braucht die Nachricht
+ * `mutableContent`. Profilbilder liegen im öffentlichen Speicher `photos`; ohne Bild zeigt iOS die Initialen.
+ */
+async function sender(admin: ReturnType<typeof createClient>, url: string): Promise<Sender | undefined> {
+  const id = /^\/chat\/([0-9a-f-]{36})/i.exec(url)?.[1];
+  if (!id) return undefined;
+  const { data } = await admin.from('profiles').select('avatar_path').eq('id', id).maybeSingle();
+  const path = (data as { avatar_path?: string | null } | null)?.avatar_path ?? null;
+  // Private Fotos (`<id>/p_…`) bekäme die Erweiterung ohne Anmeldung nicht
+  const avatar = path && !/\/p_/.test(path) ? admin.storage.from('photos').getPublicUrl(path).data.publicUrl : null;
+  return { id, avatar };
+}
 
 /**
  * Erinnerungen und Termine miauen (Maria, 2026-12-21). Ton und Kanal sind in der App angelegt
@@ -196,7 +214,10 @@ async function sendExpo(d: Device, payload: Payload): Promise<string | null> {
       to: d.endpoint,
       title: payload.title,
       body: payload.body,
-      data: { url: payload.url },
+      data: payload.sender
+        ? { url: payload.url, senderId: payload.sender.id, senderAvatar: payload.sender.avatar }
+        : { url: payload.url },
+      ...(payload.sender ? { mutableContent: true } : {}),
       ...expoSound(payload),
       ...(expoCategory(payload) ? { categoryId: expoCategory(payload) } : {}),
     }),

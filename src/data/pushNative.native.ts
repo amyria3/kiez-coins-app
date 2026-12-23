@@ -51,6 +51,26 @@ async function createChannels(): Promise<void> {
 // Fingerabdruck (runtimeVersion), und dieser Code erreicht per Update nur Builds, die die Datei schon haben.
 createChannels().catch(() => undefined);
 
+/**
+ * Profilbild in Nachrichten-Mitteilungen (Maria, 2026-12-22), nur iPhone: Die Notification Service Extension
+ * (`@pierrecapo/expo-notification-service-extension`, app.json) liest aus dieser Zuordnung, wo Absender:in und Bild in
+ * der Nachricht stehen. Expo legt `data` unter `body` ab. Die Edge Function `push` setzt beides bei der Art `messages`.
+ * Android hat dafür keinen Weg ohne eigenen nativen Code und zeigt weiter das App-Symbol.
+ */
+if (Platform.OS === 'ios') {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const nse = require('@pierrecapo/expo-notification-service-extension') as typeof import('@pierrecapo/expo-notification-service-extension');
+    nse.configureNotificationExtension({
+      senderIdKey: 'body.senderId',
+      avatarUrlKey: 'body.senderAvatar',
+      conversationIdKey: 'body.senderId',
+    });
+  } catch {
+    // Build ohne Erweiterung: Mitteilungen bleiben, wie sie sind
+  }
+}
+
 const projectId = () =>
   (Constants.expoConfig?.extra as { eas?: { projectId?: string } } | undefined)?.eas?.projectId ?? Constants.easConfig?.projectId;
 
