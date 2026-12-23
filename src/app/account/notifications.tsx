@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet } from 'react-native';
 
-import { Button } from '../../components/Button';
 import { FieldGroup, QuestionHint, SettingsSections } from '../../components/Content';
 import { SwitchRow } from '../../components/Form';
 import { SubScreen } from '../../components/Screen';
@@ -26,11 +25,24 @@ import { useGoBack } from '../../lib/goBack';
 import { themed, color, text } from '../../theme/tokens';
 import { useLook } from '../../theme/look';
 
-/** Arten mit eigenem Schalter (Daria, 2026-11-16), passend zu den Ereignissen in Migration 20261116000300_push */
+/**
+ * Arten mit eigenem Schalter (Daria, 2026-11-16), passend zu den Ereignissen in Migration 20261116000300_push.
+ * Reihenfolge (2026-12-23): oben, was sofort kommt, auch nachts (jemand schreibt Dir, Erinnerungen), darunter, was
+ * nachts bis 8 Uhr wartet (Migration 20261223000300_push_nachtruhe), zuletzt Meldungen für die Moderation und Neues
+ * von KiezCoins selbst. So stimmt die Liste mit „Was kommt nachts?“ überein.
+ */
 const CATEGORIES: { key: PushCategory; label: string; description: string }[] = [
   { key: 'messages', label: 'Nachrichten', description: 'Neue Nachrichten von Freund:innen' },
   // Maria, 2026-12-20 (Migration 20261220000200_push_kommentare)
   { key: 'comments', label: 'Kommentare', description: 'Kommentare zu Deinen Posts und Antworten auf Deine Kommentare' },
+  { key: 'mentions', label: 'Erwähnungen', description: 'Jemand nennt Dich mit @ in einem Post oder Kommentar' },
+  // Maria, 2026-12-21 (Migration 20261221000100_push_erinnerungen); nur mit Routine, sonst gibt es nichts zu erinnern.
+  // Darin der Kater als Unter-Schalter (KATER)
+  {
+    key: 'reminders',
+    label: 'Erinnerungen und Termine',
+    description: 'Tagesplan um 8:00 und kurz vor Deinen Terminen und Fristen',
+  },
   // Maria, 2026-12-22 (Migration 20261222000200_push_luecken): Likes zum selben Post höchstens alle 3 Stunden
   { key: 'likes', label: 'Likes und Lob', description: 'Jemandem gefällt Dein Post oder Kommentar, jemand zollt Dir Lob' },
   {
@@ -40,21 +52,6 @@ const CATEGORIES: { key: PushCategory; label: string; description: string }[] = 
   },
   // Maria, 2026-12-22 (Migration 20261222000200_push_luecken): dieselbe Gruppe höchstens alle 30 Minuten
   { key: 'groups', label: 'Deine Gruppen', description: 'Neue Posts in Deinen Gruppen' },
-  // Maria, 2026-12-21 (Migration 20261221000100_push_erinnerungen); nur mit Routine, sonst gibt es nichts zu erinnern
-  {
-    key: 'reminders',
-    label: 'Erinnerungen und Termine',
-    description: 'Tagesplan um 8:00 und kurz vor Deinen Terminen und Fristen',
-  },
-  // Maria, 2026-12-22/23 (Migration 20261223000100_kater_schubser); nur, wenn Erinnerungen an sind
-  {
-    key: 'kater',
-    label: 'Der Kater schubst',
-    description: 'Wenn ein Wochenziel hinterherhinkt, und abends, wenn heute noch etwas offen ist. Höchstens zweimal am Tag',
-  },
-  { key: 'mentions', label: 'Erwähnungen', description: 'Jemand nennt Dich mit @ in einem Post oder Kommentar' },
-  // Maria, 2026-12-23 (Migration 20261223000200_neuigkeiten)
-  { key: 'news', label: 'Neue Funktionen', description: 'Wenn KiezCoins etwas Neues kann, und ob Du dafür die App aktualisieren musst' },
   { key: 'friends', label: 'Freundschaften und Einladungen', description: 'Freundschaftsanfragen, angenommene Einladungen' },
   {
     key: 'showcase',
@@ -65,7 +62,26 @@ const CATEGORIES: { key: PushCategory; label: string; description: string }[] = 
   { key: 'crosspost', label: 'Weiterposten', description: 'Ein Post oder Termin ist auf einer anderen Plattform nicht angekommen' },
   // Maria, 2026-12-22 (dieselbe Migration): nur für Moderator:innen
   { key: 'moderation', label: 'Meldungen', description: 'Neue Meldungen für die Moderation' },
+  // Maria, 2026-12-23 (Migration 20261223000200_neuigkeiten)
+  { key: 'news', label: 'Neue Funktionen', description: 'Wenn KiezCoins etwas Neues kann und ob Du dafür die App aktualisieren musst' },
 ];
+
+/**
+ * Unter-Schalter von „Erinnerungen und Termine“ (Maria, 2026-12-22/23, Migration 20261223000100_kater_schubser): Die
+ * Schubser laufen über die Art `reminders`, wirken also nur, wenn Erinnerungen an sind (UX-Regel: hängt ein Schalter an
+ * einem anderen, steht er darin). Name als Hauptwort wie die übrigen Zeilen.
+ */
+const KATER = {
+  key: 'kater' as const,
+  label: 'Schubser vom Kater',
+  description: 'Wenn ein Wochenziel hinterherhinkt und abends, wenn heute noch etwas offen ist, höchstens zweimal am Tag',
+};
+
+const REMINDERS_ANSWER =
+  'Um 8:00 kommt ein Tagesplan mit allem, was heute ansteht, aber nur an Tagen, an denen etwas ansteht. Dazu vor jedem Termin mit Uhrzeit und jeder Frist wie „bis 18:00“, solange sie nicht erledigt oder ausgesetzt ist: ab Werk 1 Stunde vor einem Termin und 3 Stunden vor einer Frist, bei jeder Erinnerung unter „Erinnerung vorher?“ änderbar. „x-mal pro Woche“ steht im Tagesplan, wenn die Woche knapp wird oder Dein Lieblingstag ist. Gemerkte Termine aus Schaufenstern und Termine aus eingebundenen Kalendern zählen mit; unter Funktionen › Kalender lässt sich das je Kalender abschalten.';
+
+const KATER_ANSWER =
+  'Hinkt ein Wochenziel wie „3-mal pro Woche“ hinterher, meldet er sich höchstens einmal am Tag, zu der Uhrzeit, zu der Du es sonst abhakst. Zum selben Ding höchstens zweimal in der Woche, danach ist bis Montag Ruhe. Abends kommt ein kurzer Rückblick, wenn heute noch etwas offen ist. Zwischen 22 und 8 Uhr schweigt er, und hast Du die App drei Tage nicht geöffnet, auch.';
 
 /** Was unter dem Hauptschalter steht, je nach Stand auf diesem Gerät */
 const STATE_HINT: Record<PushState, string | null> = {
@@ -99,7 +115,6 @@ export default function Notifications() {
   // Schalter nur, wo es etwas zu melden gibt: Erinnerungen mit Routine, Weiterposten mit der Funktion, Meldungen für die Moderation
   const shown: Partial<Record<PushCategory, boolean>> = {
     reminders: routine,
-    kater: routine && settings.reminders,
     crosspost,
     moderation: moderator,
   };
@@ -150,9 +165,6 @@ export default function Notifications() {
           />
           {hint ? <Text style={styles.hint}>{hint}</Text> : null}
           {problem ? <Text style={styles.error}>{problem}</Text> : null}
-          {state === 'off' && profile.push && !busy ? (
-            <Button label="Auf diesem Gerät einschalten" variant="secondary" onPress={() => toggleMaster(true)} />
-          ) : null}
         </FieldGroup>
         {/* Untergeordnete Einstellungen verschwinden, wenn die übergeordnete aus ist (Maria, 2026-12-20:
             „wir folgen immer dem Muster, dass untergeordnete Einstellungen verschwinden, wenn übergeordnete aus sind“) */}
@@ -165,31 +177,37 @@ export default function Notifications() {
                 description={c.description}
                 value={settings[c.key]}
                 onValueChange={(on) => toggleCategory(c.key, on)}
-              />
+              >
+                {c.key === 'reminders' ? (
+                  <>
+                    <QuestionHint question="Wann kommen Erinnerungen?" answer={REMINDERS_ANSWER} />
+                    <SwitchRow
+                      label={KATER.label}
+                      description={KATER.description}
+                      value={settings.kater}
+                      onValueChange={(on) => toggleCategory(KATER.key, on)}
+                    >
+                      <QuestionHint question="Wann schubst der Kater?" answer={KATER_ANSWER} />
+                    </SwitchRow>
+                  </>
+                ) : undefined}
+              </SwitchRow>
             ))}
           </FieldGroup>
-        ) : null}
-        {master && routine && settings.reminders ? (
-          <QuestionHint
-            question="Wann kommen Erinnerungen?"
-            answer="Um 8:00 kommt ein Tagesplan mit allem, was heute ansteht, aber nur an Tagen, an denen etwas ansteht. Dazu vor jedem Termin mit Uhrzeit und jeder Frist wie „bis 18:00“, solange sie nicht erledigt oder ausgesetzt ist: ab Werk 1 Stunde vor einem Termin und 3 Stunden vor einer Frist, bei jeder Erinnerung unter „Erinnerung vorher?“ änderbar. „x-mal pro Woche“ steht im Tagesplan, wenn die Woche knapp wird oder Dein Lieblingstag ist. Gemerkte Termine aus Schaufenstern und Termine aus eingebundenen Kalendern zählen mit; unter Funktionen › Kalender lässt sich das je Kalender abschalten."
-          />
-        ) : null}
-        {master && routine && settings.reminders && settings.kater ? (
-          <QuestionHint
-            question="Wann schubst der Kater?"
-            answer="Hinkt ein Wochenziel wie „3-mal pro Woche“ hinterher, meldet er sich höchstens einmal am Tag, zu der Uhrzeit, zu der Du es sonst abhakst. Zum selben Ding höchstens zweimal in der Woche, danach ist bis Montag Ruhe. Abends kommt ein kurzer Rückblick, wenn heute noch etwas offen ist. Zwischen 22 und 8 Uhr schweigt er, und hast Du die App drei Tage nicht geöffnet, auch."
-          />
         ) : null}
         {master ? (
           <QuestionHint
             question="Was kommt nachts?"
-            answer="Nachrichten, Kommentare, Erwähnungen, Erinnerungen und Termine kommen sofort, auch nachts. Alles andere, etwa Likes, neue Posts in Gruppen und Schaufenstern oder neue Funktionen, wartet zwischen 22 und 8 Uhr und kommt um 8 Uhr gesammelt. Solange Du einen Chat offen hast, kommt keine Mitteilung zu Nachrichten, denn die siehst Du dort schon."
+            answer={
+              moderator
+                ? 'Nachrichten, Kommentare, Erwähnungen, Erinnerungen, Termine und Meldungen für die Moderation kommen sofort, auch nachts. Alles andere, etwa Likes, neue Posts in Gruppen und Schaufenstern oder neue Funktionen, wartet zwischen 22 und 8 Uhr und kommt um 8 Uhr gesammelt. Solange Du einen Chat offen hast, kommt keine Mitteilung zu Nachrichten, denn die siehst Du dort schon.'
+                : 'Nachrichten, Kommentare, Erwähnungen, Erinnerungen und Termine kommen sofort, auch nachts. Alles andere, etwa Likes, neue Posts in Gruppen und Schaufenstern oder neue Funktionen, wartet zwischen 22 und 8 Uhr und kommt um 8 Uhr gesammelt. Solange Du einen Chat offen hast, kommt keine Mitteilung zu Nachrichten, denn die siehst Du dort schon.'
+            }
           />
         ) : null}
         <QuestionHint
           question="Auf welchen Geräten kommen sie an?"
-          answer="Auf jedem Gerät, auf dem Du Push-Nachrichten hier eingeschaltet hast. Ausschalten gilt nur für das Gerät, auf dem Du es tust. Die Schalter unter „Wofür?“ erscheinen, sobald sie auf diesem Gerät an sind, und gelten für alle Deine Geräte."
+          answer="Auf jedem Gerät, auf dem Du Push-Nachrichten hier eingeschaltet hast. Ausschalten gilt nur für das Gerät, auf dem Du es tust. Die Schalter unter „Wofür?“ erscheinen, sobald Push-Nachrichten auf diesem Gerät an sind, und gelten für alle Deine Geräte."
         />
       </SettingsSections>
     </SubScreen>
