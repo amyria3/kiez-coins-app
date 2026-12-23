@@ -321,7 +321,7 @@ function KaterRow({ onPress, chosen, desktop }: { onPress: () => void; chosen: b
       : last.text
     : talking
       ? t('Schreibe die erste Nachricht')
-      : t('Psst. Sage mal Hallo.');
+      : t('Moin!');
   return (
     <Pressable
       accessibilityRole="button"
