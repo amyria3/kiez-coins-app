@@ -1983,6 +1983,7 @@
   "Text posten": "Опубликовать текст",
   "Text unter dem Bild": "Текст под картинкой",
   "Texte und Bilder": "Тексты и картинки",
+  "Textvorschau": "Предпросмотр текста",
   "Threads": "Темы",
   "Timer nicht gestartet": "Таймер не запустился",
   "Timer nicht gestoppt": "Таймер не остановился",
@@ -2610,6 +2611,5 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "«{title}» исчезнет из витрины и у всех, кто его сохранил.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "«{want}» исчезает из списка и считается отменённым.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "«{want}» исчезает из списка. В календаре он остаётся отмеченным как выполненное.",
-  "• Liste": "• Список",
-  "Textvorschau": "Предпросмотр текста"
+  "• Liste": "• Список"
 }

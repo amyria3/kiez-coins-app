@@ -1973,6 +1973,7 @@
   "Text posten": "Publier un texte",
   "Text unter dem Bild": "Texte sous l’image",
   "Texte und Bilder": "Textes et images",
+  "Textvorschau": "Aperçu du texte",
   "Threads": "Fils de discussion",
   "Timer nicht gestartet": "Le minuteur ne s'est pas lancé",
   "Timer nicht gestoppt": "Le minuteur n'a pas été arrêté",
@@ -2595,6 +2596,5 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "« {title} » disparaît de la vitrine et chez tous ceux qui l'ont enregistré.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "« {want} » disparaît de la liste et est considéré comme annulé.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "« {want} » disparaît de la liste. Dans le calendrier, il reste marqué comme terminé.",
-  "• Liste": "• Liste",
-  "Textvorschau": "Aperçu du texte"
+  "• Liste": "• Liste"
 }

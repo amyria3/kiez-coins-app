@@ -1496,6 +1496,7 @@
   "Termine exportieren: Du bekommst einen persönlichen, geheimen Abo-Link. Dein Kalenderdienst, zum Beispiel Apple, Google oder Microsoft, ruft darüber regelmäßig Deine Termine aus KiezCoins ab und speichert sie nach seinen eigenen Regeln. Wer den Link kennt, sieht Deine Termine. „Neuen Link erstellen“ macht den alten ungültig, ausgeschaltet liefert der Link keine Termine mehr.": "Export events: You’ll receive a personal, private subscription link. Your calendar service – such as Apple, Google or Microsoft – uses this link to regularly retrieve your events from KiezCoins and saves them according to its own rules. Anyone who knows the link can view your events. ‘Create new link’ invalidates the old one; when disabled, the link no longer provides any events.",
   "Text unter dem Bild": "Text below the image",
   "Texte und Bilder": "Texts and images",
+  "Textvorschau": "Text preview",
   "Threads": "Threads",
   "Tippe auf „Erledigt“ oder halte die Karte und zieh sie nach rechts": "Tap ‘Done’ or hold the card and drag it to the right",
   "Tippe auf „Erledigt“ oder wische die Karte nach rechts": "Tap ‘Done’ or swipe the card to the right",
@@ -1979,6 +1980,5 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "\"{title}\" disappears from the showcase and from everyone who has saved it.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "\"{want}\" disappears from the list and is marked as cancelled.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "\"{want}\" disappears from the list. It remains marked as completed in the calendar.",
-  "• Liste": "• List",
-  "Textvorschau": "Text preview"
+  "• Liste": "• List"
 }

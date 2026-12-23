@@ -1973,6 +1973,7 @@
   "Text posten": "Опублікувати текст",
   "Text unter dem Bild": "Текст під зображенням",
   "Texte und Bilder": "Тексти та зображення",
+  "Textvorschau": "Попередній перегляд тексту",
   "Threads": "Теми",
   "Timer nicht gestartet": "Таймер не запущено",
   "Timer nicht gestoppt": "Таймер не зупинено",
@@ -2596,6 +2597,5 @@
   "„{title}“ verschwindet aus dem Schaufenster und bei allen, die ihn gespeichert haben.": "«{title}» зникає з вітрини та у всіх, хто його зберіг.",
   "„{want}“ verschwindet aus der Liste und zählt als abgesagt.": "«{want}» зникає зі списку і вважається скасованим.",
   "„{want}“ verschwindet aus der Liste. Im Kalender bleibt er als erledigt stehen.": "«{want}» зникає зі списку. У календарі він залишається позначеним як виконаний.",
-  "• Liste": "• Список",
-  "Textvorschau": "Попередній перегляд тексту"
+  "• Liste": "• Список"
 }
