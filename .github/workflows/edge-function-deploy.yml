@@ -44,4 +44,5 @@ jobs:
           test -f "supabase/functions/$FUNCTION/index.ts" || { echo "Keine Function $FUNCTION"; exit 1; }
           flag=--no-verify-jwt
           [ "$VERIFY_JWT" = true ] && flag=
-          supabase functions deploy "$FUNCTION" $flag --project-ref aqxzxpxrshizlaqyjplw
+          # --yes: ohne Terminal fragt die CLI sonst nach und bricht ab
+          supabase functions deploy "$FUNCTION" $flag --project-ref aqxzxpxrshizlaqyjplw --yes
