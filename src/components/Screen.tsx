@@ -897,8 +897,8 @@ function HeroDesktop({
 }
 
 /**
- * Regler für die Bildgröße, nach dem Regler der Schriftgröße in den Text-Blättern (SizeSlider): ein kleines und ein
- * großes Bild an den Enden zeigen die Spanne, Ziehen oder Tippen auf die Leiste stellt ein. Die Leiste endet an der
+ * Regler für die Bildgröße, nach dem Regler der Schriftgröße in den Text-Blättern (SizeSlider), ohne Zeichen an den
+ * Enden (Maria, 2026-12-23): Der wachsende Knopf zeigt die Größe. Ziehen oder Tippen auf die Leiste stellt ein. Die Leiste endet an der
  * rechten Kante des Fotos und wächst mit ihm (`grow`: so viel breiter wird sie von 0 bis 1). Damit der Knopf beim Ziehen
  * unter dem Zeiger bleibt, rechnet der Regler den Wert aus der Lage des Zeigers samt diesem Wachsen zurück.
  */
@@ -908,19 +908,22 @@ function PhotoSizeSlider({ value, grow, onChange }: { value: number; grow: numbe
   const clamp = (v: number) => Math.min(1, Math.max(0, v));
   // Knopf wächst mit dem Wert (Maria, 2026-12-23: „Knobel wird größer, wenn man ihn nach rechts rückt“)
   const KNOB_MIN = 10;
-  const KNOB_MAX = 22;
+  const KNOB_MAX = 18;
   const knob = KNOB_MIN + value * (KNOB_MAX - KNOB_MIN);
-  const center = KNOB_MAX / 2 + value * Math.max(0, trackW - KNOB_MAX);
+  // Linie von Kante zu Kante: Ganz links steht der Punkt mit seinem Rand am Anfang, ganz rechts am Ende der Linie
+  const center = knob / 2 + value * Math.max(0, trackW - knob);
   const valueAt = (pageX: number) => {
-    // Mitte des Knopfs c = K/2 + v·(T0 − K + v·grow), T0 = Breite der Leiste bei 0
-    const c = pageX - trackLeft.current - KNOB_MAX / 2;
-    const b = trackW - value * grow - KNOB_MAX;
-    if (grow < 0.5) return clamp(b > 0 ? c / b : 0);
-    return clamp((-b + Math.sqrt(Math.max(0, b * b + 4 * grow * c))) / (2 * grow));
+    // Mitte des Punkts c = k/2 + v·(T − k) mit k = KNOB_MIN + v·dk und T = T0 + v·grow (T0: Breite der Leiste bei 0)
+    const dk = KNOB_MAX - KNOB_MIN;
+    const c = pageX - trackLeft.current;
+    const qa = grow - dk;
+    const qb = trackW - value * grow - KNOB_MIN + dk / 2;
+    const qc = KNOB_MIN / 2 - c;
+    if (Math.abs(qa) < 0.01) return clamp(qb > 0 ? -qc / qb : 0);
+    return clamp((-qb + Math.sqrt(Math.max(0, qb * qb - 4 * qa * qc))) / (2 * qa));
   };
   return (
     <View style={styles.sizeRow}>
-      <View style={[styles.sizeGlyph, { width: 12, height: 10 }]} />
       <View
         style={styles.sizeTrack}
         onLayout={(e) => setTrackW(e.nativeEvent.layout.width)}
@@ -946,7 +949,6 @@ function PhotoSizeSlider({ value, grow, onChange }: { value: number; grow: numbe
         <View style={styles.sizeLine} pointerEvents="none" />
         <View pointerEvents="none" style={[styles.sizeKnob, { width: knob, height: knob, borderRadius: knob / 2, left: center - knob / 2, top: (36 - knob) / 2 }]} />
       </View>
-      <View style={[styles.sizeGlyph, { width: 20, height: 16 }]} />
     </View>
   );
 }
@@ -1094,11 +1096,11 @@ const styles = themed(() => StyleSheet.create({
   belowBlock: { marginTop: space[32], gap: space[20] },
   belowLine: { height: StyleSheet.hairlineWidth, backgroundColor: color.line.hairline, marginBottom: space[12] },
   sizeRow: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: space[8] },
-  // Bild als Umriss in der Farbe der Icons (Maria, 2026-12-23: „nur Linie, gleiche Farbe wie die Icons“)
-  sizeGlyph: { borderRadius: 2, borderWidth: 1.5, borderColor: color.text.primary },
   sizeTrack: { flex: 1, height: 36, justifyContent: 'center', cursor: 'pointer' } as object,
-  sizeLine: { height: 2, borderRadius: 1, backgroundColor: color.line.hairline },
-  sizeKnob: { position: 'absolute', backgroundColor: color.text.primary },
+  // Linie in der Farbe der Icons, nur wenig dünner als ihr Strich (Maria, 2026-12-23)
+  sizeLine: { height: 1, backgroundColor: color.text.primary },
+  // Roter Punkt wie der Regler auf Marias Seite, in der Farbe von #InDiesemMoment (Maria, 2026-12-23)
+  sizeKnob: { position: 'absolute', backgroundColor: color.accent.affection },
   desktopSheet: { paddingTop: space[8], paddingBottom: space[24], gap: space[20] },
   sheetHead: { gap: space[12] },
   // Eingeklappt: durchscheinend wie Glas, das Foto liegt darunter
