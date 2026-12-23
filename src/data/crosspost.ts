@@ -364,14 +364,18 @@ export const platformLabel = (p: CrosspostPlatform) => CROSSPOST_PLATFORMS.find(
  */
 /**
  * Wo die Person selbst löschen muss (Maria Arkadieff, 2026-12-23). Instagram löscht seit Dezember 2025 über die API,
- * aber nur mit dem Token aus „Unified login“ (graph.facebook.com). Ein Token vom alten Instagram-Login kann es nicht;
- * dann nennt der Löschdialog Instagram mit Link zum Beitrag. Fehlt dem Token nur die Berechtigung, merkt das erst
+ * aber nur auf graph.facebook.com mit instagram_manage_contents: über den Token der verbundenen Facebook-Seite oder den
+ * aus „Unified login“. Ein Token vom alten Instagram-Login ohne Facebook-Seite kann es nicht; dann nennt der
+ * Löschdialog Instagram mit Link zum Beitrag. Fehlt dem Token nur die Berechtigung, merkt das erst
  * die Edge Function; die App zeigt danach den Hinweis aus `onDeleteByHand`.
  */
 export async function deleteByHand(platforms: LivePlatform[]): Promise<LivePlatform[]> {
   if (!platforms.includes('instagram')) return [];
-  const instagram = (await loadCrosspostAccounts()).find((a) => a.platform === 'instagram');
-  return instagram && !instagram.instance.startsWith('https://graph.facebook.com') ? ['instagram'] : [];
+  const accounts = await loadCrosspostAccounts();
+  const instagram = accounts.find((a) => a.platform === 'instagram');
+  // Mit verbundener Facebook-Seite versucht es die Edge Function über deren Token
+  const viaPage = accounts.some((a) => a.platform === 'facebook');
+  return instagram && !viaPage && !instagram.instance.startsWith('https://graph.facebook.com') ? ['instagram'] : [];
 }
 
 /** Weiterpost, der beim Löschen stehen blieb, weil die Plattform das Löschen ablehnte */
