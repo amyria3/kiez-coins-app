@@ -255,8 +255,8 @@ export function ChatThreadView({ id, name, embedded = false, onRead }: { id: str
           variant="chat"
           focused={focused}
           style={[styles.composerPlace, { marginBottom: Math.max(insets.bottom, space[12]) }]}
-          // Kamera links neben dem Feld: hängt ein Bild an, im Browser auch eine Datei
-          before={<IconButton icon="camera" accessibilityLabel={file ? t('Anhang ändern') : t('Bild oder Datei anhängen')} onPress={attach} iconSize={size.icon} />}
+          // Büroklammer links neben dem Feld: hängt ein Bild an, im Browser auch eine Datei (Maria, 2026-12-23: Icon für Anhang)
+          before={<IconButton icon="attach" accessibilityLabel={file ? t('Anhang ändern') : t('Bild oder Datei anhängen')} onPress={attach} iconSize={size.icon} />}
         >
           <TextInput
             style={[composerInput, grow.style]}
