@@ -2,7 +2,15 @@ import { Platform } from 'react-native';
 
 import { SUPABASE_URL, supabase } from '../lib/supabase';
 import { readAccounts } from '../lib/accountVault';
-import { disableNativePush, enableNativePush, nativePushAllowed, nativePushDenied, nativePushOn } from './pushNative';
+import { getLanguage } from './texts';
+import {
+  disableNativePush,
+  enableNativePush,
+  nativePushAllowed,
+  nativePushDenied,
+  nativePushOn,
+  nativePushToken,
+} from './pushNative';
 
 /**
  * Push-Nachrichten (Daria, 2026-11-16, Migration 20261116000300_push, Edge Function `push`).
@@ -86,7 +94,11 @@ export async function pushAllowed(): Promise<boolean> {
  * Gibt den neuen Stand zurück.
  */
 export async function enablePush(): Promise<PushState> {
-  if (Platform.OS !== 'web') return (await enableNativePush()) ? 'on' : pushState();
+  if (Platform.OS !== 'web') {
+    if (!(await enableNativePush())) return pushState();
+    await savePushLanguage();
+    return 'on';
+  }
   if (!webPushSupported()) return pushState();
   const permission = await Notification.requestPermission();
   if (permission !== 'granted') return permission === 'denied' ? 'denied' : 'off';
@@ -106,7 +118,27 @@ export async function enablePush(): Promise<PushState> {
     p_auth: json.keys?.auth ?? null,
   });
   if (error) throw error;
+  await savePushLanguage();
   return 'on';
+}
+
+/**
+ * Sprache der App für Mitteilungen auf diesem Gerät (Maria, 2026-12-23: „Jede Mitteilung kommt in der Sprache der
+ * Person“; Migration 20261223000800_push_sprache). Die Edge Function `push` übersetzt danach. Ohne Eintrag für Push
+ * oder vor der Migration tut der Aufruf nichts.
+ */
+export async function savePushLanguage(lang: string = getLanguage()): Promise<void> {
+  try {
+    let endpoint: string | null = null;
+    if (Platform.OS !== 'web') endpoint = await nativePushToken();
+    else if (webPushSupported()) {
+      const reg = await navigator.serviceWorker.getRegistration('/');
+      endpoint = (await reg?.pushManager.getSubscription())?.endpoint ?? null;
+    }
+    if (endpoint) await supabase.rpc('set_push_language', { p_endpoint: endpoint, p_lang: lang });
+  } catch {
+    // ohne Netz: beim nächsten Start
+  }
 }
 
 /** Dieses Gerät abmelden */

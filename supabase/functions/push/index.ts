@@ -1,5 +1,6 @@
 // Push-Nachrichten verschicken (Daria, 2026-11-16, Migration 20261116000300_push).
-// Seit 2026-12-20 holt sie für Expo auch die Quittung ab (checkReceipts).
+// Seit 2026-12-20 holt sie für Expo auch die Quittung ab (checkReceipts). Seit 2026-12-23 übersetzt sie Titel und Text
+// in die Sprache jedes Geräts (`push_subscriptions.lang`, ./texte.ts).
 //
 // 1. GET /functions/v1/push?key   → { publicKey } für das Web-Push-Abo in der App (öffentlicher VAPID-Schlüssel)
 // 2. POST { id? }                 → verschickt offene Zeilen aus push_outbox (mit id nur diese, sonst die der letzten
@@ -14,6 +15,8 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import webpush from 'npm:web-push@3.6.7';
 
+import { translatePush } from './texte.ts';
+
 const cors = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
@@ -27,7 +30,7 @@ const VAPID_PRIVATE = Deno.env.get('VAPID_PRIVATE_KEY') ?? '';
 if (VAPID_PUBLIC && VAPID_PRIVATE) webpush.setVapidDetails('mailto:kontakt@kiezcoins.de', VAPID_PUBLIC, VAPID_PRIVATE);
 
 type Outbox = { id: number; user_id: string; category: string; title: string; body: string; url: string };
-type Device = { id: string; kind: 'web' | 'expo'; endpoint: string; p256dh: string | null; auth: string | null };
+type Device = { id: string; kind: 'web' | 'expo'; endpoint: string; p256dh: string | null; auth: string | null; lang: string | null };
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
@@ -62,10 +65,14 @@ Deno.serve(async (req) => {
       .is('sent_at', null)
       .select('id');
     if (!claimed?.length) continue;
-    const { data: devices } = await admin
+    // Ohne Spalte `lang` (Migration 20261223000800 noch nicht eingespielt) wie bisher auf Deutsch
+    const withLang = await admin
       .from('push_subscriptions')
-      .select('id, kind, endpoint, p256dh, auth')
+      .select('id, kind, endpoint, p256dh, auth, lang')
       .eq('user_id', row.user_id);
+    const devices = withLang.error
+      ? (await admin.from('push_subscriptions').select('id, kind, endpoint, p256dh, auth').eq('user_id', row.user_id)).data
+      : withLang.data;
     const errors: string[] = [];
     const payload: Payload = { title: row.title, body: row.body, url: row.url, tag: `${row.category}-${row.id}` };
     // Mehrere Konten auf einem Gerät (Migration 20261130000200): Dort nennt der Titel das Konto, und der Link wechselt
@@ -91,7 +98,9 @@ Deno.serve(async (req) => {
       url: `${p.url}${p.url.includes('?') ? '&' : '?'}konto=${row.user_id}`,
     });
     for (const d of list) {
-      const out = sharedEndpoints.has(d.endpoint) ? forAccount(payload) : payload;
+      // Sprache des Geräts; was die Tafel nicht kennt (Nachrichten, Kommentare, Neuigkeiten), bleibt wie geschrieben
+      const local = { ...payload, ...translatePush(d.lang, row.category, row.title, row.body) };
+      const out = sharedEndpoints.has(d.endpoint) ? forAccount(local) : local;
       try {
         if (d.kind === 'web') await sendWeb(d, out);
         else {

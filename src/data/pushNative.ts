@@ -7,6 +7,7 @@ export const nativePushDenied = async (): Promise<boolean> => false;
 export const nativePushAllowed = async (): Promise<boolean> => false;
 export const enableNativePush = async (): Promise<boolean> => false;
 export const disableNativePush = async (): Promise<void> => undefined;
+export const nativePushToken = async (): Promise<string | null> => null;
 /** Web: Der Service Worker sieht die offene Seite selbst (public/sw.js) */
 export const setOpenPath = (_path: string): void => undefined;
 export const onPushOpen = (_open: (url: string) => void): (() => void) => () => undefined;
