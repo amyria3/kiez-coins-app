@@ -22,7 +22,10 @@ const typeOf = (video: VideoRef) =>
 async function uploadVideo(video: VideoRef): Promise<{ key: string; until: string }> {
   if (!video.uri) throw new Error('Video ohne Datei');
   const type = typeOf(video);
-  const { data, error } = await supabase.functions.invoke('videos', { body: { action: 'upload', type } });
+  // fetch + arrayBuffer liest lokale Dateien (file://) in der App und blob:-Adressen im Browser. Die Größe geht mit:
+  // Die Edge Function legt sie im Link fest, Cloudflare nimmt dann nur genau diese Datei an (höchstens MAX_VIDEO_BYTES).
+  const body = await (await fetch(video.uri)).arrayBuffer();
+  const { data, error } = await supabase.functions.invoke('videos', { body: { action: 'upload', type, size: body.byteLength } });
   if (error || !data?.url) {
     // Liegt bei uns, nicht am Netz der Person (Daria, 2026-12-02): kein Rat zum Wiederholen
     const context = (error as { context?: Response } | null)?.context;
@@ -32,8 +35,6 @@ async function uploadVideo(video: VideoRef): Promise<{ key: string; until: strin
     const reason = detail?.error === 'not_configured' ? t('Der Videospeicher ist noch nicht eingerichtet.') : (error?.message ?? '');
     throw new ShownError(`${t('Das Video ließ sich nicht hochladen. Das liegt bei uns, nicht an Dir.')} ${reason}`.trim());
   }
-  // fetch + arrayBuffer liest lokale Dateien (file://) in der App und blob:-Adressen im Browser
-  const body = await (await fetch(video.uri)).arrayBuffer();
   const put = await fetch(data.url as string, { method: 'PUT', headers: { 'Content-Type': type }, body });
   if (!put.ok) throw new ShownError(`${t('Das Video ließ sich nicht hochladen. Das liegt bei uns, nicht an Dir.')} ${put.status}`);
   return { key: data.key as string, until: data.until as string };
