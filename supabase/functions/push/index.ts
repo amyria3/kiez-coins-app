@@ -164,9 +164,8 @@ async function sender(admin: ReturnType<typeof createClient>, url: string, recip
   const id = /^\/chat\/([0-9a-f-]{36})/i.exec(url)?.[1];
   if (!id) return undefined;
   // Schalter „Profilbild“ unter Nachrichten (Maria, 2026-12-23, Migration 20261223000400_push_chat_vorschau): aus →
-  // ohne Bild und ohne mutableContent, die Mitteilung kommt mit dem App-Symbol. `select('*')`, damit eine noch nicht
-  // eingespielte Migration nicht jedes Bild verhindert.
-  const { data: settings } = await admin.from('profile_settings').select('*').eq('user_id', recipient).maybeSingle();
+  // ohne Bild und ohne mutableContent, die Mitteilung kommt mit dem App-Symbol.
+  const { data: settings } = await admin.from('profile_settings').select('push_message_avatar').eq('user_id', recipient).maybeSingle();
   if ((settings as { push_message_avatar?: boolean } | null)?.push_message_avatar === false) return undefined;
   const { data } = await admin.from('profiles').select('avatar_path').eq('id', id).maybeSingle();
   const path = (data as { avatar_path?: string | null } | null)?.avatar_path ?? null;
