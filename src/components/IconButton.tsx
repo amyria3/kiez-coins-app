@@ -12,18 +12,21 @@ type IconButtonProps = {
   active?: boolean;
   iconColor?: string;
   iconSize?: number;
+  /** Geht noch nicht: matt wie ein inaktiver Button und nicht tippbar */
+  disabled?: boolean;
   style?: StyleProp<ViewStyle>;
 };
 
-export function IconButton({ icon, accessibilityLabel, onPress, active, iconColor, iconSize, style }: IconButtonProps) {
+export function IconButton({ icon, accessibilityLabel, onPress, active, iconColor, iconSize, style, disabled }: IconButtonProps) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
-      accessibilityState={active === undefined ? undefined : { selected: active }}
+      accessibilityState={active === undefined && !disabled ? undefined : { selected: active, disabled }}
+      disabled={disabled}
       onPress={onPress}
       hitSlop={4}
-      style={({ pressed }) => [styles.base, pressed && styles.pressed, style]}
+      style={({ pressed }) => [styles.base, pressed && styles.pressed, disabled && styles.disabled, style]}
     >
       <Icon name={icon} size={iconSize} color={iconColor ?? (active ? color.accent.affection : color.text.primary)} />
     </Pressable>
@@ -38,4 +41,6 @@ const styles = themed(() => StyleSheet.create({
     justifyContent: 'center',
   },
   pressed: { opacity: 0.6 },
+  // Wie Button.disabled
+  disabled: { opacity: 0.5 },
 }));
