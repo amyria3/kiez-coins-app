@@ -24,6 +24,9 @@ import {
   katerTools,
   MESSAGE_MAX,
   nowLine,
+  draussenLine,
+  jahreszeit,
+  wetterWort,
   parseHistory,
   toolResult,
   GESICHT,
@@ -206,4 +209,20 @@ test('Gruß nicht in jeder Antwort (Maria, 2026-12-24)', () => {
   assert.equal(ohneGruss('Moin. schön, dass Du da bist.'), 'Schön, dass Du da bist.');
   assert.equal(ohneGruss('Ahoi!'), 'Ahoi!');
   assert.equal(ohneGruss('Natürlich fege ich weiter.'), 'Natürlich fege ich weiter.');
+});
+
+test('Jahreszeit und Wetter: was draußen ist, nichts erfunden', () => {
+  assert.equal(jahreszeit(new Date('2026-12-24T21:49:00Z')), 'Winter');
+  assert.equal(jahreszeit(new Date('2027-04-10T12:00:00Z')), 'Frühling');
+  assert.equal(jahreszeit(new Date('2027-07-10T12:00:00Z')), 'Sommer');
+  assert.equal(jahreszeit(new Date('2027-10-10T12:00:00Z')), 'Herbst');
+  assert.equal(wetterWort(3), 'bedeckt');
+  assert.equal(wetterWort(73), 'Schnee');
+  const nacht = draussenLine(new Date('2026-12-24T21:49:00Z'), {
+    current: { temperature_2m: 1.6, weather_code: 3, is_day: 0, wind_speed_10m: 12 },
+    daily: { sunrise: ['2026-12-24T08:11'], sunset: ['2026-12-24T16:01'] },
+  });
+  assert.equal(nacht, 'Jahreszeit: Winter. Draußen in Leipzig gerade: 2 °C, bedeckt, dunkel (Sonnenaufgang 08:11, Sonnenuntergang 16:01).');
+  assert.equal(draussenLine(new Date('2026-12-24T21:49:00Z'), null), 'Jahreszeit: Winter. Das Wetter draußen kennst Du gerade nicht.');
+  assert.match(KANON, /Ist es dunkel, scheint keine/);
 });
