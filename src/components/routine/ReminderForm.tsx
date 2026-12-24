@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
 
 import { Button } from '../Button';
+import { LiveSave, useSaveMarks } from '../SaveMark';
 import { FieldGroup, Notice, QuestionHint } from '../Content';
 import { Chip, ChipGroup, TextField } from '../Form';
 import { NudgeArea, useNudge } from '../Nudge';
@@ -20,6 +21,12 @@ import { themed, space } from '../../theme/tokens';
 /**
  * Formular für neue und bestehende Erinnerungen. Mit `editId` lädt es die Erinnerung und speichert sie über
  * `replaceReminder`; alle Felder wie beim Anlegen, auch die Art (Daria, 2026-11-16).
+ *
+ * Bearbeiten speichert live (Maria Arkadieff, 2026-12-24: „Ja!“ zu „Erinnerung oder Termin bearbeiten auch live
+ * speichern?“; Regel „So speichern Formulare“ in design/UX_UI_Regeln.md): Ein Textfeld speichert beim Verlassen, eine
+ * Wahl (Chip) sofort, daneben steht „✓ Gespeichert“. Solange etwas fehlt (z. B. „An festen Tagen“ ohne Tag), bleibt
+ * der gespeicherte Stand; die Meldung am Feld sagt, was fehlt. Wer die Seite verlässt, dem speichert sie den Rest.
+ * Anlegen behält den Knopf „Speichern“.
  */
 export function ReminderForm({
   editId,
@@ -73,6 +80,34 @@ export function ReminderForm({
   const [days, setDays] = useState<number[]>([]);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  // Live speichern beim Bearbeiten: erst, wenn die Erinnerung geladen ist
+  const [loaded, setLoaded] = useState(false);
+  const live = !!editId && loaded;
+  const saves = useSaveMarks();
+  const [saveTick, setSaveTick] = useState(0);
+  // Felder, die seit dem letzten Speichern verlassen oder umgeschaltet wurden
+  const pending = useRef<Set<string>>(new Set());
+  const requestSave = (key: string) => {
+    if (!live) return;
+    pending.current.add(key);
+    setSaveTick((n) => n + 1);
+  };
+  // Textfeld: speichert beim Verlassen. `field`: Fokus-Hooks des Textblocks, die weiter gelten.
+  const autosave = (key: string, field?: { onBlur?: () => void }) =>
+    live
+      ? {
+          onBlur: () => {
+            field?.onBlur?.();
+            requestSave(key);
+          },
+          saveState: saves.mark(key),
+        }
+      : {};
+  // Wahl: speichert sofort
+  const choose = <V,>(key: string, setter: (v: V) => void) => (v: V) => {
+    setter(v);
+    requestSave(key);
+  };
   // Grauer Speichern-Button zeigt aufs erste Feld, das noch fehlt (Daria, 2026-11-13: sonst passiert beim Tippen nichts)
   const wantField = useNudge();
   const dateField = useNudge();
@@ -156,6 +191,7 @@ export function ReminderForm({
         setPerWeek(r.perWeek ?? 1);
         setPreferredDay(r.preferredDay);
       }
+      if (editId) setLoaded(true);
     });
     return () => {
       live = false;
@@ -191,13 +227,17 @@ export function ReminderForm({
   const save = async () => {
     setBusy(true);
     setFailed(false);
+    const ok = await write();
+    setBusy(false);
+    if (ok) onSaved();
+    else setFailed(true);
+  };
+
+  /** Schreibt den Stand des Formulars; `false`, wenn es nicht geklappt hat */
+  const write = async (): Promise<boolean> => {
     // Stapel nur bei einmaligen; ein neuer entsteht erst beim Speichern. Ohne Stapel-Tabelle bleibt die Spalte unberührt.
     const stackId = stacks && mode === 'once' ? await stackIdOf(pick) : stacks ? null : undefined;
-    if (stackId === false) {
-      setBusy(false);
-      setFailed(true);
-      return;
-    }
+    if (stackId === false) return false;
     // Neu angelegt: Beim nächsten Versuch nicht noch einmal anlegen
     if (stackId && pick.creating) setPick(pickOf(stackId));
     const input = {
@@ -218,10 +258,27 @@ export function ReminderForm({
       weekdays: mode === 'days' ? days : undefined,
       ...(remindShown ? { remindBefore: remind } : {}),
     };
-    const ok = editId ? await replaceReminder(editId, input) : await createReminder(input);
-    setBusy(false);
-    if (ok) onSaved();
-    else setFailed(true);
+    return !!(editId ? await replaceReminder(editId, input) : await createReminder(input));
+  };
+
+  // Zuletzt gespeicherter Stand: Ist er unverändert, schreibt Live-Speichern nichts
+  const snapshot = JSON.stringify([want.trim(), description, extras, mode, day, date, timeKind, from, until, required, remind, perWeek, preferredDay, days, pick]);
+  const savedSnapshot = useRef<string | null>(null);
+  useEffect(() => {
+    if (live && savedSnapshot.current === null) savedSnapshot.current = snapshot;
+  }, [live, snapshot]);
+  const persist = async ({ leaving }: { leaving: boolean }) => {
+    const keys = [...pending.current];
+    pending.current = new Set();
+    // Unvollständig: der gespeicherte Stand bleibt, die Meldung am Feld sagt, was fehlt
+    if (!ready || snapshot === savedSnapshot.current) return;
+    const current = snapshot;
+    const work = write();
+    keys.forEach((k) => saves.track(k, work));
+    if (!leaving) setFailed(false);
+    const ok = await work;
+    if (ok) savedSnapshot.current = current;
+    else if (!leaving) setFailed(true);
   };
 
   const whyDisabled = () => {
@@ -241,6 +298,14 @@ export function ReminderForm({
   const toggleDay = (d: number) => {
     daysField.clear();
     setDays((all) => (all.includes(d) ? all.filter((x) => x !== d) : [...all, d]));
+    requestSave('days');
+  };
+  const chooseMode = choose('mode', setMode);
+  const chooseDay = choose('day', setDay);
+  // Stapel: Ein neuer Name speichert erst beim Verlassen seines Felds (StackChoice), eine Wahl sofort
+  const pickStack = (p: StackPick) => {
+    setPick(p);
+    if (!p.creating) requestSave('stack');
   };
 
   const fields = (
@@ -248,34 +313,34 @@ export function ReminderForm({
       <TextBlock
         left={(field) => (
           <>
-            <TextField label="Ich will …" placeholder="joggen gehen" value={want} onChangeText={setWant} maxLength={60} required autoFocus={autoFocus && !editId} nudge={wantField} {...field} />
-            <ReminderExtrasFields value={extras} onChange={setExtras} field={field} />
+            <TextField label="Ich will …" placeholder="joggen gehen" value={want} onChangeText={setWant} maxLength={60} required autoFocus={autoFocus && !editId} nudge={wantField} {...field} {...autosave('want', field)} />
+            <ReminderExtrasFields value={extras} onChange={setExtras} field={field} live={live ? (key) => autosave(key, field) : undefined} onPlacePick={() => requestSave('place')} />
           </>
         )}
-        right={(field) => <TextField label="Beschreibung" value={description} onChangeText={setDescription} maxLength={500} multiline fill {...field} />}
+        right={(field) => <TextField label="Beschreibung" value={description} onChangeText={setDescription} maxLength={500} multiline fill {...field} {...autosave('description', field)} />}
       />
       {/* Erklärungen als Dialog mit Blasen statt als Hilfetext (Daria, 2026-11-10) */}
       <QuestionHint
         question="Wofür ist die Beschreibung?"
         answer="Postest Du nach dem Erledigen eine Me-Challenge, steht die Beschreibung dort als Vorher-Text. Das Feld ist freiwillig."
       />
-      <FieldGroup label="Wie oft?">
+      <FieldGroup label="Wie oft?" saveState={saves.mark('mode')}>
         <ChipGroup>
-          <Chip label="Einmal" selected={mode === 'once'} onPress={() => setMode('once')} />
-          <Chip label="x-mal pro Woche" selected={mode === 'week'} onPress={() => setMode('week')} />
-          <Chip label="An festen Tagen" selected={mode === 'days'} onPress={() => setMode('days')} />
+          <Chip label="Einmal" selected={mode === 'once'} onPress={() => chooseMode('once')} />
+          <Chip label="x-mal pro Woche" selected={mode === 'week'} onPress={() => chooseMode('week')} />
+          <Chip label="An festen Tagen" selected={mode === 'days'} onPress={() => chooseMode('days')} />
         </ChipGroup>
       </FieldGroup>
       {mode === 'once' ? (
         <>
-          <FieldGroup label="Wann?">
+          <FieldGroup label="Wann?" saveState={saves.mark('day')}>
             <ChipGroup>
-              <Chip label="Heute" selected={day === 'today'} onPress={() => setDay('today')} />
-              <Chip label="Morgen" selected={day === 'tomorrow'} onPress={() => setDay('tomorrow')} />
+              <Chip label="Heute" selected={day === 'today'} onPress={() => chooseDay('today')} />
+              <Chip label="Morgen" selected={day === 'tomorrow'} onPress={() => chooseDay('tomorrow')} />
               {/* „Oder an einem bestimmten Datum“ (Daria, 2026-11-10) */}
-              <Chip label="Datum" selected={day === 'other'} onPress={() => setDay('other')} />
+              <Chip label="Datum" selected={day === 'other'} onPress={() => chooseDay('other')} />
               {/* Ohne Datum (Daria, 2026-11-30), nur mit Stapel-Tabelle: Davor kannte die Datenbank das nicht */}
-              {stacks ? <Chip label="Irgendwann" selected={day === 'someday'} onPress={() => setDay('someday')} /> : null}
+              {stacks ? <Chip label="Irgendwann" selected={day === 'someday'} onPress={() => chooseDay('someday')} /> : null}
             </ChipGroup>
           </FieldGroup>
           {day === 'other' ? (
@@ -285,7 +350,11 @@ export function ReminderForm({
               value={date}
               onChangeText={setDate}
               onFocus={() => setDateFocused(true)}
-              onBlur={() => setDateFocused(false)}
+              onBlur={() => {
+                setDateFocused(false);
+                requestSave('date');
+              }}
+              saveState={live ? saves.mark('date') : undefined}
               keyboardType="numbers-and-punctuation"
               maxLength={10}
               nudge={dateField}
@@ -298,7 +367,7 @@ export function ReminderForm({
             <>
               <TimeChoice
                 kind={timeKind}
-                onKind={setTimeKind}
+                onKind={choose('time', setTimeKind)}
                 from={from}
                 onFrom={setFrom}
                 until={until}
@@ -306,41 +375,46 @@ export function ReminderForm({
                 fromNudge={fromField}
                 untilNudge={untilField}
                 withDate
+                fromLive={live ? autosave('from') : undefined}
+                untilLive={live ? autosave('until') : undefined}
               />
-              {remindShown ? <RemindChoice kind={timeKind} value={remind} onChange={setRemind} /> : null}
-              <FieldGroup label="Wie verbindlich?">
+              {remindShown ? <RemindChoice kind={timeKind} value={remind} onChange={choose('remind', setRemind)} saveState={saves.mark('remind')} /> : null}
+              <FieldGroup label="Wie verbindlich?" saveState={saves.mark('required')}>
                 <ChipGroup>
-                  <Chip label="Pflicht" selected={required} onPress={() => setRequired(true)} />
-                  <Chip label="Optional" selected={!required} onPress={() => setRequired(false)} />
+                  <Chip label="Pflicht" selected={required} onPress={() => choose('required', setRequired)(true)} />
+                  <Chip label="Optional" selected={!required} onPress={() => choose('required', setRequired)(false)} />
                 </ChipGroup>
               </FieldGroup>
             </>
           )}
           {/* Stapel (Daria, 2026-11-30): nur einmalige, freiwillig */}
           {stacks ? (
-            <FieldGroup label="Stapel (optional)">
-              <StackChoice stacks={stacks} value={pick} onChange={setPick} />
+            <FieldGroup label="Stapel (optional)" saveState={saves.mark('stack')}>
+              <StackChoice stacks={stacks} value={pick} onChange={pickStack} nameLive={live ? autosave('stack') : undefined} />
             </FieldGroup>
           ) : null}
         </>
       ) : mode === 'week' ? (
         <>
-          <FieldGroup label="Mal pro Woche">
+          <FieldGroup label="Mal pro Woche" saveState={saves.mark('perWeek')}>
             <ChipGroup>
               {[1, 2, 3, 4, 5, 6, 7].map((n) => (
-                <Chip key={n} label={`${n}×`} selected={perWeek === n} onPress={() => setPerWeek(n)} />
+                <Chip key={n} label={`${n}×`} selected={perWeek === n} onPress={() => choose('perWeek', setPerWeek)(n)} />
               ))}
             </ChipGroup>
           </FieldGroup>
           {/* Bis zum Lieblingstag steht die Aufgabe hinten; nochmal tippen nimmt ihn weg (Daria, 2026-11-16) */}
-          <FieldGroup label="Am liebsten am (optional)">
+          <FieldGroup label="Am liebsten am (optional)" saveState={saves.mark('preferredDay')}>
             <ChipGroup>
               {WEEKDAYS.map((d, i) => (
                 <Chip
                   key={d}
                   label={weekdayShort(i + 1)}
                   selected={preferredDay === i + 1}
-                  onPress={() => setPreferredDay((p) => (p === i + 1 ? undefined : i + 1))}
+                  onPress={() => {
+                    setPreferredDay((p) => (p === i + 1 ? undefined : i + 1));
+                    requestSave('preferredDay');
+                  }}
                 />
               ))}
             </ChipGroup>
@@ -349,7 +423,7 @@ export function ReminderForm({
       ) : (
         <>
           <NudgeArea nudge={daysField}>
-            <FieldGroup label="An welchen Tagen?">
+            <FieldGroup label="An welchen Tagen?" saveState={saves.mark('days')}>
               <ChipGroup>
                 {WEEKDAYS.map((d, i) => (
                   <Chip key={d} label={weekdayShort(i + 1)} selected={days.includes(i + 1)} onPress={() => toggleDay(i + 1)} />
@@ -357,19 +431,21 @@ export function ReminderForm({
               </ChipGroup>
             </FieldGroup>
           </NudgeArea>
-          <FieldGroup label="Uhrzeit">
+          <FieldGroup label="Uhrzeit" saveState={saves.mark('time')}>
             <TimeChoice
               kind={timeKind}
-              onKind={setTimeKind}
+              onKind={choose('time', setTimeKind)}
               from={from}
               onFrom={setFrom}
               until={until}
               onUntil={setUntil}
               fromNudge={fromField}
               untilNudge={untilField}
+              fromLive={live ? autosave('from') : undefined}
+              untilLive={live ? autosave('until') : undefined}
             />
           </FieldGroup>
-          {remindShown ? <RemindChoice kind={timeKind} value={remind} onChange={setRemind} /> : null}
+          {remindShown ? <RemindChoice kind={timeKind} value={remind} onChange={choose('remind', setRemind)} saveState={saves.mark('remind')} /> : null}
         </>
       )}
       {missing ? <Notice variant="warning" message="Diese Erinnerung gibt es nicht mehr." /> : null}
@@ -378,7 +454,17 @@ export function ReminderForm({
       {failed ? <Notice variant="warning" message="Nicht gespeichert. Das liegt bei uns, nicht an Dir." /> : null}
     </>
   );
-  return shell({ copyOfWant, fields, save: <Button label="Speichern" onPress={save} busy={busy} disabled={!ready} whyDisabled={whyDisabled} /> });
+  return shell({
+    copyOfWant,
+    fields: (
+      <>
+        {fields}
+        {live ? <LiveSave tick={saveTick} persist={persist} /> : null}
+      </>
+    ),
+    // Bearbeiten speichert live, ohne Knopf
+    save: editId ? null : <Button label="Speichern" onPress={save} busy={busy} disabled={!ready} whyDisabled={whyDisabled} />,
+  });
 }
 
 

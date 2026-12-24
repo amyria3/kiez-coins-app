@@ -8,6 +8,7 @@ import { t } from '../../data/texts';
 import { themed, color, space } from '../../theme/tokens';
 import { useColumnGap } from '../../theme/layout';
 import { Button } from '../Button';
+import type { SaveState } from '../SaveMark';
 import { QuestionHint } from '../Content';
 import { Dialog } from '../Dialog';
 import { Icon } from '../icons/Icon';
@@ -48,7 +49,20 @@ export async function stackIdOf(p: StackPick): Promise<string | null | false> {
  * Chips der vorhandenen Stapel und „Neuer Stapel“. Ein Tipp auf den gewählten nimmt ihn weg, wie beim Lieblingstag
  * (Daria, 2026-11-16). „Neuer Stapel“ öffnet darunter das Feld für den Namen.
  */
-export function StackChoice({ stacks, value, onChange, autoFocus }: { stacks: Stack[]; value: StackPick; onChange: (p: StackPick) => void; autoFocus?: boolean }) {
+export function StackChoice({
+  stacks,
+  value,
+  onChange,
+  autoFocus,
+  nameLive,
+}: {
+  stacks: Stack[];
+  value: StackPick;
+  onChange: (p: StackPick) => void;
+  autoFocus?: boolean;
+  /** Beim Bearbeiten (live speichern): Verlassen des Namensfelds legt den Stapel an, daneben „✓ Gespeichert“ */
+  nameLive?: { onBlur?: () => void; saveState?: SaveState };
+}) {
   return (
     <>
       <ChipGroup>
@@ -71,6 +85,7 @@ export function StackChoice({ stacks, value, onChange, autoFocus }: { stacks: St
           onChangeText={(name) => onChange({ ...value, name })}
           maxLength={STACK_NAME_MAX}
           autoFocus={autoFocus}
+          {...nameLive}
         />
       ) : null}
     </>
