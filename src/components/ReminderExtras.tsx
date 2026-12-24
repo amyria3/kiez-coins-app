@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { TextField } from './Form';
+import type { SaveState } from './SaveMark';
 import { Icon } from './icons/Icon';
 import { ClampText } from './ClampText';
 import { PlaceField } from './PlaceField';
@@ -18,16 +19,23 @@ export function ReminderExtrasFields({
   value,
   onChange,
   field,
+  live,
+  onPlacePick,
 }: {
   value: Extras;
   onChange: (next: Extras) => void;
   field?: { onFocus?: () => void; onBlur?: () => void; truncate?: boolean };
+  /** Beim Bearbeiten (live speichern): Verlassen des Felds speichert, daneben „✓ Gespeichert“ */
+  live?: (key: keyof Extras) => { onBlur?: () => void; saveState?: SaveState };
+  /** Ein vorgeschlagener Ort wurde übernommen */
+  onPlacePick?: () => void;
 }) {
   return (
     <>
-      <PlaceField value={value.place} onChange={(place) => onChange({ ...value, place })} {...field} />
+      <PlaceField value={value.place} onChange={(place) => onChange({ ...value, place })} {...field} {...live?.('place')} onPick={onPlacePick} />
       <TextField
         {...field}
+        {...live?.('phone')}
         label="Telefon"
         placeholder="+49 …"
         value={value.phone}
@@ -39,6 +47,7 @@ export function ReminderExtrasFields({
       />
       <TextField
         {...field}
+        {...live?.('link')}
         label="Link"
         placeholder="z. B. auentee.de"
         value={value.link}

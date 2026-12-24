@@ -16,6 +16,7 @@ import { KATER_RING_FILL, KATER_RING_INSET, KATER_RING_SCALE, katerAvatarSvg, ka
 import { IconButton } from './IconButton';
 import { useSectionHeading } from './SectionIndex';
 import { HandFrame } from './HandFrame';
+import { SaveMark, type SaveState } from './SaveMark';
 import { FancyFill, useKaterBreath } from './FancyFill';
 
 /**
@@ -972,6 +973,7 @@ export function FieldGroup({
   open,
   onToggle,
   closedHint,
+  saveState,
 }: {
   label: string;
   children: ReactNode;
@@ -990,6 +992,8 @@ export function FieldGroup({
   onToggle?: () => void;
   /** Eingeklappt: eine Zeile unter der Überschrift, z. B. die wichtigsten Zahlen */
   closedHint?: string;
+  /** Live speichern (Maria Arkadieff, 2026-12-21): „✓ Gespeichert“ rechts neben der Überschrift, wie bei `TextField` */
+  saveState?: SaveState;
 }) {
   // Abschnittsüberschriften melden sich beim Schnellsprung im Kopf an (SectionIndex.tsx, 2026-11-18)
   const sectionRef = useSectionHeading(label, !!heading);
@@ -1023,6 +1027,11 @@ export function FieldGroup({
       >
         {label}
       </Text>
+      {saveState ? (
+        <View style={styles.groupSaveMark} pointerEvents="none">
+          <SaveMark state={saveState} />
+        </View>
+      ) : null}
       {blocks
         ? Children.toArray(children)
             .filter(Boolean)
@@ -1204,6 +1213,7 @@ const styles = themed(() => StyleSheet.create({
   blockLine: { height: stroke.ultraThin, backgroundColor: color.line.hairline, marginVertical: space[4] },
   sections: { gap: SECTION_GAP },
   groupLabel: { ...text.caption, color: color.text.secondary },
+  groupSaveMark: { position: 'absolute', top: 0, right: 0 },
   groupLabelLarge: { ...text.label, marginBottom: space[4] },
   // 20 mehr Luft darüber: mit dem Abstand von 40 zwischen den Abschnitten 60, also 50 % mehr (Daria, 2026-11-10)
   // Kiez: Unbounded in Hauptschrift wie die Abschnitte in „Was Du so machst“ (Daria, 2026-11-28)

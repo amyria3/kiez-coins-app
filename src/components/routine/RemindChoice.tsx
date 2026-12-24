@@ -1,5 +1,6 @@
 import { FieldGroup } from '../Content';
 import { Chip, ChipGroup } from '../Form';
+import type { SaveState } from '../SaveMark';
 import { type TimeKind } from './TimeChoice';
 
 /** Wahl in Minuten vor der Uhrzeit; 0 heißt keine Mitteilung (Migration 20261221000100_push_erinnerungen) */
@@ -19,10 +20,10 @@ export const defaultRemind = (kind: TimeKind) => (kind === 'until' ? 180 : 60);
  * und „Wie verbindlich?“ im selben Formular. `value` `null` folgt dem Standard der Art; wechselt die Art, wandert die
  * Markierung mit, bis jemand selbst wählt.
  */
-export function RemindChoice({ kind, value, onChange }: { kind: TimeKind; value: number | null; onChange: (m: number) => void }) {
+export function RemindChoice({ kind, value, onChange, saveState }: { kind: TimeKind; value: number | null; onChange: (m: number) => void; saveState?: SaveState }) {
   const selected = value ?? defaultRemind(kind);
   return (
-    <FieldGroup label="Erinnerung vorher?">
+    <FieldGroup label="Erinnerung vorher?" saveState={saveState}>
       <ChipGroup>
         {CHOICES.map((c) => (
           <Chip key={c.minutes} label={c.label} selected={selected === c.minutes} onPress={() => onChange(c.minutes)} />
