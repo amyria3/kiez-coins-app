@@ -1634,6 +1634,8 @@ export const text = liveStyles(() => ({
   hint: { fontFamily: font.light, ...read(typeScale.body, 19, 21) },
   /** Name im Chat und kleine Titel in Sprechblasen */
   cardTitleCompact: { fontFamily: font.display, fontSize: typeScale.lead, lineHeight: 22, letterSpacing: -0.2 },
+  /** Kartentitel zwei Stufen kleiner: ein Name, dessen längstes Wort sonst nicht in die Zeile passt (große Systemschrift) */
+  cardTitleSmall: { fontFamily: font.display, fontSize: typeScale.body, lineHeight: 20, letterSpacing: -0.2 },
   /** Zeile unter Posts, Gruppen und Kennzahl-Beschriftungen (Daria 2026-11-10) */
   meta: { fontFamily: font.meta, ...read(typeScale.small, 16, 17) },
   /** Kleine Zusatzzeile, z. B. Ort, Untertitel, Abzeichen-Name */

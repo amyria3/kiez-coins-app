@@ -22,6 +22,7 @@ import { NavigationBar } from './NavigationBar';
 import { Icon, type IconName } from './icons/Icon';
 import { KaterCircle } from './Content';
 import { Text } from './T';
+import { unbreakablePieces, useWordFit } from './WordFit';
 import { NudgeScrollProvider, useNudgeScroll } from './Nudge';
 import { SectionIndexProvider } from './SectionIndex';
 import { t } from '../data/texts';
@@ -119,7 +120,12 @@ function PageHeadAside({ motif }: { motif?: PageMotif }) {
  */
 export const pageHeadDeskTop = (style: { fontFamily?: string; fontSize?: number; lineHeight?: number } = text.pageTitle) => -xHeightTop(style);
 
-export function PageHead({ title, note, fixed, motif, inset: insetProp, rename, aside }: { title: string; note?: string; fixed?: boolean; motif?: PageMotif; inset?: number; rename?: PageRename; aside?: ReactNode }) {
+/**
+ * `asideMinWidth`: So schmal darf das Element neben der Überschrift höchstens werden. Bleibt neben der Überschrift
+ * weniger Platz, steht es darunter (große Systemschrift, Maria Arkadieff, 2026-12-23: „auch wenn jemand die Schriftart
+ * künstlich hochstellt“).
+ */
+export function PageHead({ title, note, fixed, motif, inset: insetProp, rename, aside, asideMinWidth = 0 }: { title: string; note?: string; fixed?: boolean; motif?: PageMotif; inset?: number; rename?: PageRename; aside?: ReactNode; asideMinWidth?: number }) {
   const [draft, setDraft] = useState<string | null>(null);
   // So heißt diese Seite im „‹ Zurück zu …“ der Seiten danach (lib/backLabel.ts)
   useRegisterTitle(title);
@@ -141,10 +147,23 @@ export function PageHead({ title, note, fixed, motif, inset: insetProp, rename, 
   const oneLine = desktop && title.length <= (page.head.illustration && !wideNav ? DESKTOP_TITLE_FIT.besideArt : DESKTOP_TITLE_FIT.full);
   const lines = oneLine || words.length <= 1 ? [title] : [words.slice(0, best).join(' '), words.slice(best).join(' ')];
   const longest = Math.max(...lines.map((l) => l.length));
-  const long = !oneLine && longest > page.head.titleFit.title;
-  const veryLong = !oneLine && longest > page.head.titleFit.heading;
+  // Stufe nach Länge (Zeichen je Zeile), dann gemessen: Passt das längste Wort auch so nicht in die Breite, etwa bei
+  // großer Systemschrift, wird der Titel eine Stufe kleiner (WordFit). Getrennt wird nur an Wortfugen (`translated`).
+  const byLength = oneLine ? 0 : longest > page.head.titleFit.heading ? 2 : longest > page.head.titleFit.title ? 1 : 0;
+  const ranks = [text.pageTitle, text.pageTitleLong, text.pageTitleVeryLong];
+  const [afterWidth, setAfterWidth] = useState(0);
+  const fit = useWordFit(unbreakablePieces(title, true), ranks, byLength, inset * 2 + (rename ? afterWidth + space[8] : 0));
+  const rank = fit.rank;
+  const long = rank >= 1;
+  const veryLong = rank >= 2;
+  // Daneben ist zu wenig Platz: Das Element steht unter der Überschrift
+  const lineFit = useWordFit(lines, ranks, rank);
+  const asideBelow = !!aside && fit.space > 0 && lineFit.widths[rank] !== undefined && fit.space - inset * 2 - lineFit.widths[rank] - space[16] < asideMinWidth;
+  const titleStyle = [styles.pageHeadTitle, long && styles.pageHeadTitleLong, veryLong && styles.pageHeadTitleVeryLong];
   return (
-    <View style={[styles.pageHead, { paddingHorizontal: inset, marginHorizontal: -inset }, fixed && styles.pageHeadFixed, wideNav && [styles.pageHeadNoArt, { marginTop: -space[16] + xHeightTop(text.pageTitle) - xHeightTop(veryLong ? text.pageTitleVeryLong : long ? text.pageTitleLong : text.pageTitle) }]]}>
+    <View onLayout={fit.onSpace} style={[styles.pageHead, { paddingHorizontal: inset, marginHorizontal: -inset }, fixed && styles.pageHeadFixed, wideNav && [styles.pageHeadNoArt, { marginTop: -space[16] + xHeightTop(text.pageTitle) - xHeightTop(veryLong ? text.pageTitleVeryLong : long ? text.pageTitleLong : text.pageTitle) }]]}>
+      {fit.probe}
+      {aside ? lineFit.probe : null}
       {aside || !page.head.illustration ? null : wideNav ? <DesktopAside><PageHeadAside motif={motif} /></DesktopAside> : motif ? (
         <View style={[styles.pageHeadMotif, whole && { right: inset + space[4] }]} pointerEvents="none">
           {motif.icon === 'crown' ? <CrownIcon height={132} fill={motif.tint} /> : <Icon name={motif.icon} size={112} color={motif.tint} />}
@@ -176,22 +195,22 @@ export function PageHead({ title, note, fixed, motif, inset: insetProp, rename, 
       ) : rename ? (
         // Der Stift steht auf der letzten Zeile der Überschrift, mittig zu ihrer Zeilenhöhe
         <View style={styles.pageHeadRow}>
-          <Text noTranslate style={[styles.pageHeadTitle, styles.pageHeadShrink, long && styles.pageHeadTitleLong, veryLong && styles.pageHeadTitleVeryLong]} accessibilityRole="header">
+          <Text translated style={[titleStyle, styles.pageHeadShrink]} accessibilityRole="header">
             {lines.join('\n')}
           </Text>
-          <View style={[styles.pageHeadAfter, { height: (veryLong ? text.pageTitleVeryLong : long ? text.pageTitleLong : text.pageTitle).lineHeight }]}>
+          <View onLayout={(e) => setAfterWidth(e.nativeEvent.layout.width)} style={[styles.pageHeadAfter, { height: (veryLong ? text.pageTitleVeryLong : long ? text.pageTitleLong : text.pageTitle).lineHeight }]}>
             <EditButton ink={color.text.primary} label={rename.label} onPress={() => setDraft(title)} />
           </View>
         </View>
       ) : aside ? (
-        <View style={styles.pageHeadAside}>
-          <Text noTranslate style={[styles.pageHeadTitle, styles.pageHeadShrink, long && styles.pageHeadTitleLong, veryLong && styles.pageHeadTitleVeryLong]} accessibilityRole="header">
+        <View style={asideBelow ? styles.pageHeadAsideBelow : styles.pageHeadAside}>
+          <Text translated style={[titleStyle, styles.pageHeadShrink]} accessibilityRole="header">
             {lines.join('\n')}
           </Text>
           {aside}
         </View>
       ) : (
-        <Text noTranslate style={[styles.pageHeadTitle, long && styles.pageHeadTitleLong, veryLong && styles.pageHeadTitleVeryLong]} accessibilityRole="header">
+        <Text translated style={titleStyle} accessibilityRole="header">
           {lines.join('\n')}
         </Text>
       )}
@@ -1092,6 +1111,7 @@ const styles = themed(() => StyleSheet.create({
   pageHeadShrink: { flexShrink: 1 },
   // Überschrift links, Element rechts in ihrer Höhe
   pageHeadAside: { flexDirection: 'row', alignItems: 'stretch', gap: space[16] },
+  pageHeadAsideBelow: { gap: space[16] },
   pageHeadAfter: { justifyContent: 'center' },
   // Eingabefeld in der Schrift der Überschrift; die Linie darunter zeigt, dass jetzt geschrieben wird
   pageHeadInput: { padding: 0, marginBottom: -1, borderBottomWidth: 1, borderBottomColor: color.text.primary, outlineStyle: 'none' } as object,

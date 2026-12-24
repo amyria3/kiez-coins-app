@@ -2,7 +2,7 @@ import { createContext, forwardRef, Children, useCallback, useContext, type Reac
 import { Alert, Platform, StyleSheet, Text as RNText, type TextProps } from 'react-native';
 
 import { getLanguage, tPadded, t, useTexts } from '../data/texts';
-import { withGenderColon, withWordJoints } from '../lib/wordJoints';
+import { protectSpaces, withFrenchSpaces, withGenderColon, withWordJoints } from '../lib/wordJoints';
 import { useSpaceText } from '../theme/signal';
 import { color } from '../theme/tokens';
 
@@ -17,6 +17,12 @@ type Props = TextProps & {
    * Safari machte sonst aus „Sof“ ein „Sofa“ (Daria, 21.10.2026). Im Web setzt das `translate="no"`.
    */
   noTranslate?: boolean;
+  /**
+   * Schon übersetzt, etwa Seitentitel aus `t(title)`: kein zweites `t()`, aber getrennt wird nur an Wortfugen mit Strich
+   * (`lib/wordJoints.ts`), nie nach Silben. Der Titel kann auch ein Name sein (Gruppe, Schaufenster), und Namen werden
+   * nie nach Silben getrennt. Passt ein Wort nicht, wird der Titel kleiner (`WordFit`).
+   */
+  translated?: boolean;
 };
 
 /**
@@ -53,8 +59,8 @@ const WRAP_WEB_NAMES = { hyphens: 'manual', overflowWrap: 'break-word', textWrap
  * von `numberOfLines={1}` auf, dann stand der Text doch auf mehreren Zeilen (2026-11-28, kurze Liste im Kalender).
  */
 const ONE_LINE_WEB = { hyphens: 'manual', overflowWrap: 'break-word' } as object;
-const wrapStyle = (noTranslate?: boolean, oneLine?: boolean) =>
-  Platform.OS === 'web' ? (oneLine ? ONE_LINE_WEB : noTranslate ? WRAP_WEB_NAMES : WRAP_WEB) : null;
+const wrapStyle = (noTranslate?: boolean, oneLine?: boolean, translated?: boolean) =>
+  Platform.OS === 'web' ? (oneLine ? ONE_LINE_WEB : noTranslate || translated ? WRAP_WEB_NAMES : WRAP_WEB) : null;
 /**
  * Text in einem Text (Name, Marke, Link im Fließtext) erbt den Umbruch vom äußeren Text und setzt nur das Trennen
  * aus. Mit eigenem `text-wrap` hob er das `nowrap` einer einzeiligen Vorschau auf, und der Rest lief unter der
@@ -76,13 +82,13 @@ function toneColor(style: TextProps['style'], tone: { primary: string; secondary
   return style;
 }
 
-export const Text = forwardRef<RNText, Props>(function Text({ children, accessibilityLabel, noTranslate, style, ...props }, ref) {
+export const Text = forwardRef<RNText, Props>(function Text({ children, accessibilityLabel, noTranslate, translated, style, ...props }, ref) {
   useTexts();
   const tone = useSpaceText();
   const nested = useContext(InText);
   const setRef = useCallback(
     (node: RNText | null) => {
-      if (noTranslate && Platform.OS === 'web' && node) {
+      if ((noTranslate || translated) && Platform.OS === 'web' && node) {
         const el = node as unknown as HTMLElement;
         el.setAttribute?.('translate', 'no');
         el.classList?.add('notranslate');
@@ -90,50 +96,29 @@ export const Text = forwardRef<RNText, Props>(function Text({ children, accessib
       if (typeof ref === 'function') ref(node);
       else if (ref) ref.current = node;
     },
-    [ref, noTranslate],
+    [ref, noTranslate, translated],
   );
   return (
     <RNText
       ref={setRef}
       accessibilityLabel={accessibilityLabel ? t(accessibilityLabel) : accessibilityLabel}
-      android_hyphenationFrequency={noTranslate ? 'none' : 'normal'}
+      android_hyphenationFrequency={noTranslate || translated ? 'none' : 'normal'}
       style={[
-        nested ? (Platform.OS === 'web' && noTranslate ? NESTED_NAME_WEB : null) : wrapStyle(noTranslate, props.numberOfLines === 1),
+        nested ? (Platform.OS === 'web' && noTranslate ? NESTED_NAME_WEB : null) : wrapStyle(noTranslate, props.numberOfLines === 1, translated),
         toneColor(withKarlaSpacing(style), tone),
       ]}
       {...props}
     >
-      <InText.Provider value>{mapStrings(noTranslate ? children : translateChildren(children), noTranslate ? protectSpaces : withJoints)}</InText.Provider>
+      <InText.Provider value>{mapStrings(noTranslate || translated ? children : translateChildren(children), noTranslate ? protectSpaces : withJoints)}</InText.Provider>
     </RNText>
   );
 });
 
-const NBSP = '\u00A0';
-/**
- * Geschützte Leerzeichen für die ganze App (Daria, 2026-11-29: „geschützte Leerzeichen nutzen“): Zahl und Wort bleiben
- * in einer Zeile („12 geschafft“, „5 km“, „15 €“), ebenso ein kurzes Wort vor einer Zahl („um 17:00“, „Sa, 12.12.“)
- * und der Punkt als Trenner („Peter J. · vor 1 Std.“) bleibt am Wort davor. Kurz heißt höchstens drei Buchstaben,
- * damit keine langen Ketten entstehen, die nicht mehr umbrechen können.
- * Ein „&“ hält die Wörter links und rechts zusammen („Fotos & Notizen“), statt allein am Zeilenende zu stehen (Maria
- * Arkadieff, 2026-12-20: „Umbruch vor Fotos“).
- */
-/** Längstes Wort, das ein „&“ noch an sich bindet */
-const AMP_GLUE_MAX = 8;
-
-export function protectSpaces(value: string): string {
-  return value
-    .replace(/(\d) (?=[\p{L}€%°])/gu, `$1${NBSP}`)
-    .replace(/(^|[\s(])(\p{L}{1,3}\.?,?) (?=\d)/gu, `$1$2${NBSP}`)
-    .replace(/ ·/g, `${NBSP}·`)
-    // „&“ hält ein kurzes Wort dahinter fest („Fotos & Notizen“). Bei einem langen Wort darf die Zeile nach dem „&“
-    // umbrechen: Sonst wurde „Chats & Freund:innen“ ein einziges Wort, das mitten in „innen“ brach (Maria Arkadieff,
-    // 2026-12-23).
-    .replace(/ & (?=(\S+))/g, (_, next: string) => `${NBSP}&${next.length <= AMP_GLUE_MAX ? NBSP : ' '}`);
-}
-
 /** Trennen an der Wortfuge, nur im Web, wo der Browser trennt (lib/wordJoints.ts) */
-const withJoints = (value: string) =>
-  protectSpaces(Platform.OS === 'web' ? withGenderColon(withWordJoints(value, getLanguage())) : value);
+const withJoints = (value: string) => {
+  const lang = getLanguage();
+  return protectSpaces(withFrenchSpaces(Platform.OS === 'web' ? withGenderColon(withWordJoints(value, lang)) : value, lang));
+};
 
 function mapStrings(children: ReactNode, fn: (s: string) => string): ReactNode {
   if (typeof children === 'string') return fn(children);

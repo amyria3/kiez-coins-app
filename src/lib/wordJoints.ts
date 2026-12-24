@@ -56,3 +56,34 @@ export function withWordJoints(text: string, lang: string): string {
 const WORD_JOINER = '\u2060';
 export const withGenderColon = (text: string): string =>
   text.includes(':') ? text.replace(/(\p{L}):(?=\p{Ll})/gu, `$1${WORD_JOINER}:`) : text;
+
+const NBSP = '\u00A0';
+/**
+ * Geschützte Leerzeichen für die ganze App (Daria, 2026-11-29: „geschützte Leerzeichen nutzen“): Zahl und Wort bleiben
+ * in einer Zeile („12 geschafft“, „5 km“, „15 €“), ebenso ein kurzes Wort vor einer Zahl („um 17:00“, „Sa, 12.12.“)
+ * und der Punkt als Trenner („Peter J. · vor 1 Std.“) bleibt am Wort davor. Kurz heißt höchstens drei Buchstaben,
+ * damit keine langen Ketten entstehen, die nicht mehr umbrechen können.
+ * Ein „&“ hält die Wörter links und rechts zusammen („Fotos & Notizen“), statt allein am Zeilenende zu stehen (Maria
+ * Arkadieff, 2026-12-20: „Umbruch vor Fotos“).
+ */
+/** Längstes Wort, das ein „&“ noch an sich bindet */
+const AMP_GLUE_MAX = 8;
+
+export function protectSpaces(value: string): string {
+  return value
+    .replace(/(\d) (?=[\p{L}€%°])/gu, `$1${NBSP}`)
+    .replace(/(^|[\s(])(\p{L}{1,3}\.?,?) (?=\d)/gu, `$1$2${NBSP}`)
+    .replace(/ ·/g, `${NBSP}·`)
+    // „&“ hält ein kurzes Wort dahinter fest („Fotos & Notizen“). Ist eines der Wörter lang, darf die Zeile umbrechen,
+    // nach dem „&“ („Chats & / Freund:innen“) oder, wenn nur das Wort davor lang ist, vor ihm („Discussions / & Ami·e·s“).
+    // Sonst klebte alles zu einem Wort, das mitten im Wort brach (Maria Arkadieff, 2026-12-23).
+    .replace(/(\S+) & (?=(\S+))/g, (_, prev: string, next: string) =>
+      next.length <= AMP_GLUE_MAX && prev.length > AMP_GLUE_MAX ? `${prev} &${NBSP}` : `${prev}${NBSP}&${next.length <= AMP_GLUE_MAX ? NBSP : ' '}`);
+}
+
+/**
+ * Französisch setzt vor „? ! : ;“ und innerhalb von « » ein Leerzeichen. Als geschütztes Leerzeichen steht das Zeichen nie
+ * allein am Zeilenanfang („Par où commencer / ?“, Maria Arkadieff, 2026-12-23).
+ */
+export const withFrenchSpaces = (value: string, lang: string): string =>
+  lang === 'fr' ? value.replace(/ ([?!:;»])/g, `${NBSP}$1`).replace(/« /g, `«${NBSP}`) : value;
