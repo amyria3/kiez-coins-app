@@ -38,6 +38,9 @@ export function InstallHint() {
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof window === 'undefined' || installed() || dismissed()) return;
     const ua = navigator.userAgent;
+    // Im Browser innerhalb von Instagram, Facebook & Co. gibt es weder „Teilen“ › „Zum Home-Bildschirm“ noch Safari.
+    // Wer den Link zur Café-Seite dort öffnet, bekäme sonst eine Anleitung, die nicht geht (Prüfung 26.12.2026).
+    if (/Instagram|FBAN|FBAV|FB_IAB|Line\/|TikTok|musical_ly|Snapchat|LinkedInApp/i.test(ua)) return;
     const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
     let timer: ReturnType<typeof setTimeout> | undefined;
     if (ios) timer = setTimeout(() => setMode('ios'), DELAY_MS);

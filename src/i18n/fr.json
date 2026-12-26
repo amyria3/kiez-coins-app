@@ -1602,5 +1602,6 @@
   "Nur der erkannte Ausdruck geht als kurze Beschreibung, zum Beispiel „ein Lächeln“, an den KI-Kater, Claude von Anthropic. Das Cat The Käptn Modell errät daraus, wie es Dir möglicherweise geht, und fragt Dich, ob es richtig liegt. Das ist eine Emotionserkennung im Sinne der KI-Verordnung (Art. 50 Abs. 3). Darauf weisen wir Dich hiermit hin. Sie dient dem Gespräch, nicht dazu, Dich zu erkennen oder zu bewerten.": "Seule l’expression reconnue est envoyée au chat IA, Claude d’Anthropic, sous forme de courte description, par exemple « un sourire ». Le modèle Cat The Käptn en déduit comment tu te sens peut-être et te demande s’il a raison. Il s’agit d’une reconnaissance des émotions au sens du règlement sur l’IA, ce dont nous t’informons par la présente (art. 50, par. 3). Elle sert la conversation, pas à t’identifier ni à t’évaluer.",
   "LÖSCHEN": "SUPPRIMER",
   "Zum Bestätigen LÖSCHEN eintippen": "Tape SUPPRIMER pour confirmer",
-  "Tippe LÖSCHEN in Großbuchstaben ein.": "Tape SUPPRIMER en majuscules."
+  "Tippe LÖSCHEN in Großbuchstaben ein.": "Tape SUPPRIMER en majuscules.",
+  "Der Code aus der letzten E-Mail gilt noch. Einen neuen Code sendet das System frühestens in einer Minute.": "Le code du dernier e-mail est toujours valable. Le système peut envoyer un nouveau code au plus tôt dans une minute."
 }

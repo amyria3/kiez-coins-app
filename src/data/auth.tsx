@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Alert } from 'react-native';
+import { Alert, Platform } from 'react-native';
 import type { AuthError, Session } from '@supabase/supabase-js';
 
 import { refreshStoredSession, supabase } from '../lib/supabase';
@@ -97,6 +97,9 @@ export type HandleResult = { error: string | null; created?: boolean; copySent?:
 
 const AuthContext = createContext<Auth | null>(null);
 
+/** Zweiter Code innerhalb einer Minute: Supabase sendet keinen neuen, der letzte gilt aber weiter. */
+export const CODE_RATE_LIMIT = 'Zu viele Codes auf einmal. Warte kurz und versuche es dann noch mal.';
+
 /** Supabase-Fehler in Kater-taugliches Deutsch übersetzen. */
 export function authErrorText(error: AuthError): string {
   switch (error.code) {
@@ -108,7 +111,7 @@ export function authErrorText(error: AuthError): string {
       return 'Zu dieser Adresse gibt es noch kein Konto. Lass Dir einen Code senden.';
     case 'over_email_send_rate_limit':
     case 'over_request_rate_limit':
-      return 'Zu viele Codes auf einmal. Warte kurz und versuche es dann noch mal.';
+      return CODE_RATE_LIMIT;
     case 'email_address_invalid':
       return 'Diese E-Mail-Adresse ist ungültig. Bitte prüfe sie.';
     case 'invalid_credentials':
@@ -309,7 +312,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       session,
       loading,
       sendCode: async (email, createUser) => {
-        const { error } = await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: createUser } });
+        // Im Browser führt der Link in der Mail zurück auf die Seite, auf der der Code angefordert wurde, etwa
+        // app.kiezcoins.de/schaufenster, und nicht auf die Startseite (Prüfung Anmeldeweg für Geschäfte, 26.12.2026).
+        // Steht die Adresse nicht in den erlaubten Weiterleitungen von Supabase, nimmt Supabase wie bisher die Startseite.
+        const emailRedirectTo = Platform.OS === 'web' && typeof window !== 'undefined' ? window.location.href.split('#')[0] : undefined;
+        const { error } = await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: createUser, emailRedirectTo } });
         return error ? authErrorText(error) : null;
       },
       verifyCode: async (email, code) => {

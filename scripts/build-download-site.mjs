@@ -2146,7 +2146,9 @@ function einrichtungLeiste(e, n) {
             `${s.optional && !alle[i - 1]?.optional ? `<li class="cp-dauer-zwischen">Optional</li>` : ''}<li style="--min: ${s.min}"${s.optional ? ' class="is-optional"' : ''}><span class="cp-dauer-min">${s.min}\u00a0${n === 0 ? 'Min.' : 'min'}</span><span class="cp-dauer-text">${esc(s.text[n])}${s.was ? ` <span class="cp-dauer-was">(${esc(s.was[n])})</span>` : ''}</span></li>`,
         )
         .join('')}</ol>
-      <div class="top-links cp-wege"><a class="top-link is-haupt" href="${esc(e.link.href[n])}" data-klick="einrichten">${esc(e.link.text[n])}</a></div>
+      <div class="top-links cp-wege"><a class="top-link is-haupt cp-einrichten" href="${esc(e.link.href[n])}" data-klick="einrichten">${esc(e.link.text[n])}</a></div>${
+        e.mehr ? `\n      <p class="cp-dauer-mehr"><a href="${esc(e.mehr.href[n])}">${esc(e.mehr.text[n])}</a></p>` : ''
+      }
     </div>`;
 }
 
@@ -2252,7 +2254,31 @@ ${andere.map(([k, o]) => `      <li><a href="${o.pfad[n]}" data-klick="mehr-${k}
   </footer>
 </section>
 </main>
-</div>
+</div>${
+    th.einrichtung
+      ? `
+<a class="testen-schwebend cp-schwebend" href="${esc(th.einrichtung.link.href[n])}" data-klick="einrichten-schwebend" tabindex="-1" aria-hidden="true">${esc(th.einrichtung.link.text[n])}</a>
+<script>
+  (function () {
+    // Schwebender Knopf „Jetzt einrichten“ wie „Testen“ auf der Startseite (Maria 26.12.2026: „Call to Action deutlich
+    // dominanter“; der Link kommt per Instagram und wird am Handy geöffnet). Weg, solange der große Knopf im Bild ist.
+    var knopf = document.querySelector('.cp-schwebend');
+    var gross = document.querySelector('.cp-einrichten');
+    if (!knopf || !gross) return;
+    function pruefen() {
+      var r = gross.getBoundingClientRect();
+      var zeigen = !(r.top < window.innerHeight && r.bottom > 0);
+      knopf.classList.toggle('is-da', zeigen);
+      knopf.setAttribute('aria-hidden', String(!zeigen));
+      knopf.tabIndex = zeigen ? 0 : -1;
+    }
+    addEventListener('scroll', pruefen, { passive: true });
+    addEventListener('resize', pruefen);
+    setTimeout(pruefen, 600);
+  })();
+</script>`
+      : ''
+  }
 <script>
   (function () {
     // Sprachwahl schließt bei Klick daneben und mit Escape, wie auf /faq

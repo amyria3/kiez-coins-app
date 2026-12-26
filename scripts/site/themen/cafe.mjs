@@ -45,6 +45,8 @@ export const einrichtung = {
     { min: 5, text: ['Instagram verbinden, damit Deine Posts auf KiezCoins auch bei Deinen Follower:innen auf Instagram landen', 'Connect Instagram so your KiezCoins posts also reach your followers on Instagram'], was: ['Business- oder Creator-Konto', 'business or creator account'], optional: true },
   ],
   link: { text: ['Jetzt einrichten', 'Get started'], href: ['https://app.kiezcoins.de/schaufenster', 'https://app.kiezcoins.de/schaufenster?sprache=en'] },
+  // Kleiner Link zur ausführlichen Seite für Betriebe (Maria 26.12.2026: „Schau Dir alle Funktionen für Betriebe an“)
+  mehr: { text: ['Schau Dir alle Funktionen für Betriebe an', 'See all features for businesses'], href: ['/betriebe', '/en/betriebe'] },
 };
 
 export const vorspann = [

@@ -19,7 +19,7 @@ import { SeenBecause } from '../../components/showcase/SeenBecause';
 import { TeamCards } from '../../components/showcase/TeamCards';
 import { ShowcaseFunctions } from '../../components/showcase/ShowcaseFunctions';
 import { ShowcaseSettingsRows, type SettingsArea } from '../../components/showcase/ShowcaseSettingsRows';
-import { useAuth } from '../../data/auth';
+import { CODE_RATE_LIMIT, useAuth } from '../../data/auth';
 import { loadOwnProfile } from '../../data/remote';
 import { createShowcase, currentOwnShowcaseOf, handleFromShowcase, hasDigitalCard, myShowcases, showcasePublicLink, type Showcase } from '../../data/showcase';
 import { useStore } from '../../data/store';
@@ -104,12 +104,39 @@ export default function ShowcaseHub() {
 
 // ---------- Anmelden ----------
 
+/** Adresse, an die eben ein Code ging (nur im Browser, für diesen Tab, eine Stunde wie der Code selbst) */
+const PENDING_KEY = 'schaufenster-code-an';
+const PENDING_MS = 60 * 60 * 1000;
+function readPendingCode(): string | null {
+  if (typeof window === 'undefined' || !window.sessionStorage) return null;
+  try {
+    const saved = JSON.parse(window.sessionStorage.getItem(PENDING_KEY) ?? 'null') as { email: string; at: number } | null;
+    return saved && Date.now() - saved.at < PENDING_MS ? saved.email : null;
+  } catch {
+    return null;
+  }
+}
+function clearPendingCode() {
+  try {
+    if (typeof window !== 'undefined') window.sessionStorage?.removeItem(PENDING_KEY);
+  } catch {}
+}
+function rememberPendingCode(email: string) {
+  if (typeof window === 'undefined' || !window.sessionStorage) return;
+  try {
+    window.sessionStorage.setItem(PENDING_KEY, JSON.stringify({ email, at: Date.now() }));
+  } catch {}
+}
+
 function Login({ header }: { header: React.ReactNode }) {
   const back = useBack();
   const router = useRouter();
   const { sendCode, verifyCode, signInOrUpWithPassword } = useAuth();
-  const [email, setEmail] = useState('');
-  const [mode, setMode] = useState<'email' | 'code' | 'password'>('email');
+  // Angeforderter Code übersteht ein Neuladen der Seite, etwa wenn der Browser in Instagram nach dem Wechsel zur
+  // Mail-App neu lädt (Prüfung Anmeldeweg für Geschäfte, 26.12.2026)
+  const pending = readPendingCode();
+  const [email, setEmail] = useState(pending ?? '');
+  const [mode, setMode] = useState<'email' | 'code' | 'password'>(pending ? 'code' : 'email');
   const [code, setCode] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
@@ -139,9 +166,25 @@ function Login({ header }: { header: React.ReactNode }) {
       header={header}
       actions={
         mode === 'email' ? (
-          <Button label="Code per E-Mail" busy={busy} disabled={!isEmail(email)} onPress={() => run(() => sendCode(address, true), () => setMode('code'))} />
+          <Button
+            label="Code per E-Mail"
+            busy={busy}
+            disabled={!isEmail(email)}
+            onPress={async () => {
+              setBusy(true);
+              setError(undefined);
+              const failure = await sendCode(address, true);
+              setBusy(false);
+              // Zweiter Versuch innerhalb einer Minute: Supabase sendet keinen neuen Code, der letzte gilt weiter.
+              // Also trotzdem das Codefeld zeigen, sonst kommt niemand mit dem Code aus der ersten Mail weiter.
+              if (failure && failure !== CODE_RATE_LIMIT) return setError(failure);
+              if (failure) setError(t('Der Code aus der letzten E-Mail gilt noch. Einen neuen Code sendet das System frühestens in einer Minute.'));
+              rememberPendingCode(address);
+              setMode('code');
+            }}
+          />
         ) : mode === 'code' ? (
-          <Button label="Anmelden" busy={busy} disabled={code.length < 6} onPress={() => run(() => verifyCode(address, code))} />
+          <Button label="Anmelden" busy={busy} disabled={code.length < 6} onPress={() => run(() => verifyCode(address, code), clearPendingCode)} />
         ) : (
           <Button label="Anmelden" busy={busy} disabled={!passwordReady} onPress={form.submit} />
         )
@@ -156,7 +199,11 @@ function Login({ header }: { header: React.ReactNode }) {
         label="E-Mail"
         nativeID="email"
         value={email}
-        onChangeText={setEmail}
+        onChangeText={(v) => {
+          setEmail(v);
+          // Andere Adresse nach dem Code: zurück zu „Code per E-Mail“, sonst gäbe es für sie keinen Weg zum Code
+          if (mode === 'code') setMode('email');
+        }}
         autoCapitalize="none"
         autoCorrect={false}
         keyboardType="email-address"
@@ -288,7 +335,7 @@ function Mine({ header, compactHeader }: { header: React.ReactNode; compactHeade
   const back = useBack();
   const router = useRouter();
   const { signOut } = useAuth();
-  const { currentUserId, groupApi, dispatch } = useStore();
+  const { currentUserId, groupApi, dispatch, profile } = useStore();
   const [list, setList] = useState<Showcase[] | undefined>(undefined);
   // Bei mehreren eigenen steht eins auf einmal hier: das in „Deine Schaufenster“ gewählte (rememberOwnShowcase).
   // Gewechselt wird über die Liste, nicht mehr hier (Daria, 02.12.2026).
@@ -322,7 +369,9 @@ function Mine({ header, compactHeader }: { header: React.ReactNode; compactHeade
       // Zuerst, denn eine Gruppe anlegen geht nur mit Decknamen (create_group: „Leg zuerst Deinen Decknamen fest.“).
       const handle = await handleFromShowcase(currentUserId, name, kiez.trim() || undefined);
       if (!handle) throw new Error(t('Diesen Namen nutzt schon jemand bei KiezCoins. Probier einen anderen, zum Beispiel mit Deinem Kiez dahinter.'));
-      dispatch({ type: 'updateProfile', patch: { handle } });
+      // Eigener Kiez = Kiez des Schaufensters, wenn noch keiner festgelegt ist. Ohne eigenen Kiez lehnt die Datenbank
+      // Posts ab (is_active_member), und dieser Weg überspringt das Onboarding (Prüfung 26.12.2026: erster Post scheiterte).
+      dispatch({ type: 'updateProfile', patch: profile.kiez || !kiez.trim() ? { handle } : { handle, kiez: kiez.trim() } });
       // Jedes Schaufenster gehört zu einer Gruppe; die Person ist ihre Gründer:in. Die Gruppe ist das Team des
       // Schaufensters und steht von Anfang an unter den Gruppen (Daria, 2026-12-01)
       const groupId = groupRef.current ?? (await groupApi.create(name.trim(), { forShowcase: true }));

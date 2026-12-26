@@ -1594,5 +1594,6 @@
   "Nur der erkannte Ausdruck geht als kurze Beschreibung, zum Beispiel „ein Lächeln“, an den KI-Kater, Claude von Anthropic. Das Cat The Käptn Modell errät daraus, wie es Dir möglicherweise geht, und fragt Dich, ob es richtig liegt. Das ist eine Emotionserkennung im Sinne der KI-Verordnung (Art. 50 Abs. 3). Darauf weisen wir Dich hiermit hin. Sie dient dem Gespräch, nicht dazu, Dich zu erkennen oder zu bewerten.": "רק ההבעה שזוהתה נשלחת לחתול הבינה המלאכותית, Claude של Anthropic, כתיאור קצר, למשל „חיוך“. המודל של Cat The Käptn מנחש ממנה איך ייתכן שאתה מרגיש ושואל אותך אם הוא צודק. זהו זיהוי רגשות במובן תקנת הבינה המלאכותית, ואנו מודיעים לך על כך בזאת (סעיף 50(3)). הוא משרת את השיחה, לא את זיהויך או הערכתך.",
   "LÖSCHEN": "מחק",
   "Zum Bestätigen LÖSCHEN eintippen": "הקלד „מחק” לאישור",
-  "Tippe LÖSCHEN in Großbuchstaben ein.": "הקלד את המילה „מחק”."
+  "Tippe LÖSCHEN in Großbuchstaben ein.": "הקלד את המילה „מחק”.",
+  "Der Code aus der letzten E-Mail gilt noch. Einen neuen Code sendet das System frühestens in einer Minute.": "הקוד מהמייל האחרון עדיין בתוקף. המערכת יכולה לשלוח קוד חדש בעוד דקה לכל המוקדם."
 }

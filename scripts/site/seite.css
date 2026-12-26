@@ -1278,7 +1278,13 @@ body:has(.testen-fan:not([hidden])) .play-pille { opacity: 0; pointer-events: no
 .cp-dauer-leiste li:nth-child(4) { --c: var(--apricot); }
 .cp-dauer-min { flex: none; width: 6ch; font: 400 12px/1.35 var(--mono); color: var(--muted); }
 .cp-dauer-text { font-size: 16px; line-height: 1.35; }
-.cp-dauer .cp-wege { margin: 20px 0 0; }
+.cp-dauer .cp-wege { margin: 24px 0 0; }
+/* Hauptknopf der Café-Seite deutlich größer als die Knöpfe oben (Maria 26.12.2026: „Call to Action deutlich dominanter“),
+   am Handy über die ganze Breite */
+.cp-dauer .top-link.cp-einrichten { --ende: 30px; height: 56px; padding: 0 40px; font-size: 18px; }
+@media (max-width: 640px) { .cp-dauer .cp-wege { display: flex; } .cp-dauer .top-link.cp-einrichten { flex: 1; justify-content: center; } }
+.cp-dauer-mehr { margin: 14px 0 0; font-size: 14px; }
+.cp-dauer-mehr a { color: var(--text); }
 .cp-dauer-was { color: var(--muted); }
 /* Optionale Schritte am Schluss: kleine Zeile „Optional“ darüber, Stück nur als Umriss */
 .cp-dauer-leiste .cp-dauer-zwischen { min-height: 0; padding: 10px 0 2px; font: 400 12px/1.35 var(--mono); color: var(--muted); }
