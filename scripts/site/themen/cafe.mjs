@@ -12,12 +12,14 @@ export const stand = '2026-12-26';
 export const pfad = ['/de/cafes-und-laeden', '/en/cafes-and-shops'];
 export const kurz = ['Für Cafés und kleine Läden', 'For cafés and small shops'];
 // Öffentliche Seite eines Schaufensters (api/s.mjs) mit Beispieldaten „Café Kiezliebe“, am Handy, 26.12.2026.
-// Datei scripts/site/bildschirme/cafe.webp
+// Datei scripts/site/bildschirme/cafe.webp. Fotos von Unsplash (Unsplash-Lizenz, ohne Namensnennung), Bildadressen auf
+// images.unsplash.com: Titelbild photo-1453614512568-c4024d13c247, Post photo-1554118811-1e0d58224f24, Suppe
+// photo-1476718406336-bb5a9690ee2a, Lesung photo-1521017432531-fbd92d768814, Logo photo-1509042239860-f550ce710b93.
 export const bild = {
   datei: 'cafe.webp',
   alt: [
-    'Seite des Café Kiezliebe im Web: ein Post „Ab Januar: private Feiern“ mit Mail-Adresse für Anfragen, darunter die Termine „Mittagstisch: Linsensuppe“ und „Lesung im Hinterzimmer“',
-    'Café Kiezliebe’s page on the web: a post “From January: private parties” with an email address for requests, below it the events “Lunch special: lentil soup” and “Reading in the back room”',
+    'Seite des Café Kiezliebe im Web: ein Post „Ab Januar: private Feiern“ mit Foto vom Gastraum und Mail-Adresse für Anfragen, darunter der Termin „Mittagstisch: Kürbissuppe“ mit Foto',
+    'Café Kiezliebe’s page on the web: a post “From January: private parties” with a photo of the café and an email address for requests, below it the event “Lunch special: pumpkin soup” with a photo',
   ],
 };
 export const kategorie = 'BusinessApplication';
