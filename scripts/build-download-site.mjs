@@ -620,7 +620,9 @@ ${leute.map((l) => `      <div class="person" tabindex="0"><svg class="ruf" view
       <div class="lw-text">
         <h3>${t('Du hast einen Laden, ein Café oder einen Verein?', 'Do you run a shop, a café or a club?')}</h3>
         <p>${t('Mit einem Schaufenster zeigst Du Deinem Kiez, was bei Dir los ist: neue Posts, Termine und Öffnungszeiten. Nachbar:innen speichern Deine Termine mit einem Tipp.', 'With a shop window you show your neighborhood what’s going on at your place: new posts, events and opening hours. Neighbors save your events with one tap.')}</p>
-        <a class="button" href="${APP_URL}/schaufenster${spracheParam(L)}">${t('Registriere Deinen Laden', 'Register your shop')}</a>
+        <!-- Zur Seite für Cafés und Läden (Maria Arkadieff, 26.12.2026: „Die Startseite muss zur Café Splashseite an einer
+             entsprechenden Stelle weiterleiten“); dort steht „Jetzt einrichten“ mit den Voreinstellungen für Geschäfte -->
+        <a class="button" href="/${L === 'de' ? 'de/cafes-und-laeden' : 'en/cafes-and-shops'}">${t('Mehr für Cafés und Läden', 'More for cafés and shops')}</a>
         <!-- Seite mit allen Funktionen für Betriebe (Daria, 18.11.2026) -->
         <p class="lw-mehr"><a href="${pfad(L)}betriebe">${t('Alle Funktionen für Betriebe ansehen', 'See all features for businesses')}</a></p>
       </div>
@@ -657,6 +659,7 @@ ${leute.map((l) => `      <div class="person" tabindex="0"><svg class="ruf" view
       <a href="${P}community-regeln.html">${t('Community-Regeln', 'Community rules')}</a>
       <a href="/${L === 'de' ? 'de' : 'en'}/faq">${t('Fragen und Antworten', 'Questions and answers')}</a>
       <a href="/${L === 'de' ? 'de' : 'en'}/crossposting">${t('Kostenlos weiterposten', 'Free cross-posting')}</a>
+      <a href="/${L === 'de' ? 'de/cafes-und-laeden' : 'en/cafes-and-shops'}">${t('Für Cafés und Läden', 'For cafés and shops')}</a>
       <a href="/co-founder">${t('Co-Founder:in gesucht', 'Co-founder wanted')}</a>
       <a href="https://waldentdeckenberlin.org/voll-der-mist/" rel="noopener">${t('Bildquellen', 'Photo credits')}</a>
     </footer>
