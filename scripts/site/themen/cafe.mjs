@@ -39,9 +39,9 @@ export const beschreibung = [
 export const einrichtung = {
   gesamt: ['In fünf Minuten eingerichtet', 'Set up in five minutes'],
   schritte: [
-    { min: 1, text: ['Anmelden', 'Sign in'], was: ['E-Mail-Adresse und Code aus der E-Mail', 'email address and the code from the email'] },
-    { min: 2, text: ['Schaufenster anlegen', 'Create your showcase'], was: ['Name und Kiez', 'name and neighborhood'] },
-    { min: 2, text: ['Infos ergänzen', 'Add details'], was: ['Logo, Adresse, Öffnungszeiten, E-Mail', 'logo, address, opening hours, email'] },
+    { min: 1, text: ['Anmelden', 'Sign in'], was: ['Du brauchst Deine E‑Mail-Adresse, um den Bestätigungscode zu erhalten', 'you need your email address to receive the confirmation code'] },
+    { min: 2, text: ['Schaufenster anlegen', 'Create your showcase'], was: ['Name und Kiez. Optional: Banner und kleines Foto als Avatar', 'name and neighborhood. Optional: banner and a small photo as avatar'] },
+    { min: 2, text: ['Infos ergänzen', 'Add details'], was: ['Adresse, Öffnungszeiten, E‑Mail', 'address, opening hours, email'] },
     { min: 5, text: ['Instagram verbinden', 'Connect Instagram'], was: ['Business- oder Creator-Konto', 'business or creator account'], optional: true },
   ],
   link: { text: ['Jetzt einrichten', 'Get started'], href: ['https://app.kiezcoins.de/schaufenster', 'https://app.kiezcoins.de/schaufenster?sprache=en'] },

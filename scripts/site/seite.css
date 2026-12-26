@@ -1267,7 +1267,7 @@ body:has(.testen-fan:not([hidden])) .play-pille { opacity: 0; pointer-events: no
 
 /* Einrichtungszeit im Kopf einer Themenseite (cafe.mjs `einrichtung`): senkrechte Leiste, Stücke in den Farben der Blasen der App
    mit Tintenrand wie die Punkte auf /betriebe, Höhe nach Minuten (mindestens so hoch wie die Beschriftung) */
-.cp-dauer { margin: 24px 0 20px; }
+.cp-dauer { margin: 24px 0 20px; max-width: 52ch; }
 .cp-dauer-gesamt { font: 500 18px/1.35 var(--sans); color: var(--text); margin: 0 0 14px; }
 .cp-dauer-leiste { list-style: none; margin: 0; padding: 0; display: grid; row-gap: 4px; }
 .cp-dauer-leiste li { position: relative; min-height: calc(10px + var(--min) * 12px); padding-inline-start: 28px; display: flex; align-items: center; gap: 12px; }
