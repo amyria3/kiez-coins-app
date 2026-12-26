@@ -623,5 +623,22 @@
   "Der Kater erklärt Dir die zwei Schritte. Trage den Link zu Deiner Buchungsseite ein und tippe auf „Buchungslink speichern“.": "Le chat t’explique les deux étapes. Indique le lien de ta page de réservation et touche « Enregistrer le lien de réservation ».",
   "Samstag, 9. Januar": "samedi 9 janvier",
   "Sa, 09.01. · 11:00": "sam. 09/01 · 11h00",
-  "Schalte auf dem Mockup-Telefon „Bezahlen“ ein.": "Sur le téléphone de la maquette, active « Paiement »."
+  "Schalte auf dem Mockup-Telefon „Bezahlen“ ein.": "Sur le téléphone de la maquette, active « Paiement ».",
+  "Lade Logo und Titelbild hoch, schreib einen Kurztext und trag Services, Öffnungszeiten und Links ein. Jede Änderung speichert sich von selbst. Tippe dann oben auf „Zurück zu Schaufenster verwalten“.": "Charge ton logo et ta photo de couverture, écris un texte court et ajoute services, horaires et liens. Chaque modification s’enregistre toute seule. Touche ensuite « Retour à Gérer les vitrines » en haut.",
+  "Tippe auf dem Mockup-Telefon auf „Schaufenster in der App“.": "Sur le téléphone de démonstration, touche « Vitrine dans l’app ».",
+  "Fertig. So sieht Deine Seite aus, in der App und im Web. Scroll nach unten: Termine, Posts, Links und Bezahlen.": "C’est prêt. Voilà ta page, dans l’app et sur le web. Fais défiler vers le bas : rendez-vous, publications, liens et paiement.",
+  "Wähle, wer Posts und Termine erstellt: nur Du, Dein Team oder alle in der Gruppe. Tippe auf „Team“.": "Choisis qui crée les publications et les rendez-vous : toi seul·e, ton équipe ou tout le groupe. Touche « Équipe ».",
+  "Fertig. Weiter unten lädst Du Menschen in Deine Gruppe ein.": "C’est prêt. Plus bas, tu invites des personnes dans ton groupe.",
+  "Wähle ein Bild, trage Titel, Tag und Uhrzeit ein und tippe auf „Termin erstellen“.": "Choisis une image, indique le titre, le jour et l’heure, puis touche « Créer un rendez-vous ».",
+  "Der Kater erklärt Dir das Abo. Danach tippe auf „Weiter“.": "Le chat t’explique l’abonnement. Touche ensuite « Suivant ».",
+  "Trag Deine Adresse ein. Die Kartensuche schlägt sie vor, und sie speichert sich von selbst. Danach tippe auf „Weiter“.": "Saisis ton adresse. La recherche sur la carte la propose, et elle s’enregistre toute seule. Touche ensuite « Suivant ».",
+  "Die „Digitale Visitenkarte“ ist an. Tippe auf dem Mockup-Telefon auf „Digitale Visitenkarte teilen“.": "La « Carte de visite numérique » est activée. Sur le téléphone de démonstration, touche « Partager ta carte de visite numérique ».",
+  "Teile den Link oder lass den QR-Code scannen. Danach tippe auf „Weiter“.": "Partage le lien ou fais scanner le code QR. Touche ensuite « Suivant ».",
+  "Der Kater erklärt es Dir. Danach tippe auf „Weiter“.": "Le chat t’explique tout. Touche ensuite « Suivant ».",
+  "Tippe auf dem Mockup-Telefon auf „Statistik“.": "Sur le téléphone de démonstration, touche « Statistiques ».",
+  "Unter „Online-Buchung“ steht der Link zu Deiner Buchungsseite bei Cal.com. Den trägst Du einmal ein, der Kater erklärt, wie. Danach tippe auf „Weiter“.": "Sous « Réservation en ligne » figure le lien vers ta page de réservation sur Cal.com. Tu le saisis une seule fois, le chat t’explique comment. Touche ensuite « Suivant ».",
+  "Auf Deiner Seite steht jetzt „Termin buchen“. Tippe darauf, wie Deine Kundschaft.": "Ta page affiche maintenant « Prendre rendez-vous ». Touche-le, comme ta clientèle.",
+  "Unter „Bezahlen“ stehen Deine Zahlungslinks von Stripe, SumUp oder PayPal, mit Titel und Betrag. Danach tippe auf „Weiter“.": "Sous « Payer » figurent tes liens de paiement Stripe, SumUp ou PayPal, avec titre et montant. Touche ensuite « Suivant ».",
+  "Auf Deiner Seite steht jetzt „Bezahlen“. Tippe darauf, wie Deine Kundschaft.": "Ta page affiche maintenant « Payer ». Touche-le, comme ta clientèle.",
+  "Die KiezCoins-App mit Beispieldaten": "L’app KiezCoins avec des données d’exemple"
 }

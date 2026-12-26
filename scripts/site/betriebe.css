@@ -60,7 +60,7 @@
 /* ---------- Bildschirme im Telefon im Look Kiez wie der Prototyp der Startseite (2026-11-30, Tokens aus .phone in seite.css):
    Grund und Weiß, Tinte als Bedienfarbe, Flächen weiß mit feinem Rand. Bunt bleiben nur die Marke des Betriebs
    (Titelbild, Logo, Signalfarbe seiner Seite) und fremde Seiten (Google, Cal.com, Kalender). ---------- */
-.b-bild { height: 100%; }
+.b-bild { position: relative; z-index: 1; height: 100%; }
 .b-screen { position: absolute; inset: 0; overflow: hidden; padding: 48px 14px 20px; display: flex; flex-direction: column; gap: 10px;
   animation: b-rein 260ms ease-out; }
 @keyframes b-rein { from { opacity: 0; transform: translateX(14px); } }
@@ -241,9 +241,11 @@
 
 /* Echte Bildschirme der App mit dem Beispielcafé (26.12.2026): Bild unter der Statusleiste, darauf die Stelle zum
    Antippen als lila Ring wie bei den nachgebauten Bildschirmen */
-.b-screen.b-echt { inset: 44px 0 0; padding: 0; display: block; background: #FFFFFF; }
-.b-echt img { display: block; width: 100%; height: auto; }
-.b-echt .b-tap { position: absolute; border-radius: 999px; }
 /* Statusleiste in der Farbe des App-Bildschirms (Maria 26.12.2026: „wieso das beige“) */
 /* Alle Bildschirme im Beispiel-Telefon weiß wie die echte App im Mono-Look, auch die nachgebauten (Fremdseiten, Kalender) */
 #b-telefon .p-screen { --bg: #FFFFFF; background: #FFFFFF; }
+
+/* Echte App im Telefon (Vorführmodus): 390 × 780 wie ein Handy, verkleinert auf die Bildfläche unter der Statusleiste */
+.b-app { position: absolute; inset: 44px 0 0; overflow: hidden; background: #FFFFFF; }
+.b-app iframe { display: block; width: 390px; height: calc((100% ) / 0.7692); border: 0; transform: scale(0.7692); transform-origin: 0 0; }
+.b-bild[hidden] { display: none; }

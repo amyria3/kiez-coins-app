@@ -1,15 +1,3 @@
-import { readFileSync } from 'node:fs';
-import { createHash } from 'node:crypto';
-import { join, dirname } from 'node:path';
-import { fileURLToPath } from 'node:url';
-
-// Echte App-Bildschirme mit dem Beispielcafé (scripts/betriebe-bilder.mjs, Maria Arkadieff 26.12.2026): je Bild die
-// Stelle zum Antippen in Prozent. Ein Schritt mit `foto` zeigt das Bild statt eines nachgebauten Bildschirms.
-const bilderOrdner = join(dirname(fileURLToPath(import.meta.url)), 'betriebe-bilder');
-const echteBilder = JSON.parse(readFileSync(join(bilderOrdner, 'bilder.json'), 'utf8'));
-export const betriebeBilder = () => Object.keys(echteBilder).map((name) => `${name}.jpg`);
-export const betriebeBilderOrdner = bilderOrdner;
-
 // Seite /betriebe: Funktionen für kleine Betriebe mit Einrichtungszeit und je einem klickbaren Ablauf (Daria, 18.11.2026).
 // scripts/build-download-site.mjs baut daraus /betriebe und /<sprache>/betriebe. Texte: t('Deutsch', 'English'),
 // die übrigen Sprachen in scripts/site/sprachen/<code>.json mit dem deutschen Text als Schlüssel.
@@ -48,16 +36,12 @@ export function betriebeFunktionen(t, esc, ic) {
     `<div class="b-kopf"><span class="b-icon">${ic.zurueck}</span><b>${esc(titel)}</b>${rechts || '<span class="b-icon"></span>'}</div>`;
   const statusleiste = `<div class="p-status" aria-hidden="true"><span>9:41</span><span class="p-island"></span><span class="p-battery"></span></div>`;
   const screen = (inhalt) => `${statusleiste}<div class="b-screen">${inhalt}</div>`;
-  // Echter Bildschirm unter der Statusleiste, darauf die Stelle zum Antippen (`ziel` des Schritts)
-  const echt = (name, ziel = '') => {
-    const b = echteBilder[name];
-    if (!b) throw new Error(`betriebe-bilder: ${name} fehlt in bilder.json, scripts/betriebe-bilder.mjs laufen lassen`);
-    const v = createHash('md5').update(readFileSync(join(bilderOrdner, `${name}.jpg`))).digest('hex').slice(0, 8);
-    const tap = b.tap && ziel
-      ? `<span class="b-tap" data-tap="${ziel}" style="left:${b.tap[0]}%;top:${b.tap[1]}%;width:${b.tap[2]}%;height:${b.tap[3]}%"></span>`
-      : '';
-    return `${statusleiste}<div class="b-screen b-echt"><img src="/betriebe-bilder/${name}.jpg?v=${v}" alt="" width="390" height="780" loading="lazy">${tap}</div>`;
-  };
+  // Schritt in der echten App im Telefon (Vorführmodus, src/lib/presentation.ts; Maria Arkadieff, 26.12.2026: „Echte
+  // App im Telefon“). `pfad`: dorthin wechselt die App zu Beginn des Schritts. `ziel`: Beschriftung der Stelle mit dem
+  // Ring; ein Tipp darauf führt weiter. `fangen`: der Tipp wirkt nicht in der App (Speichern, fremde Seiten).
+  // `zeigen`: Ring nur zum Hinschauen, es geht mit „Weiter“ weiter. `weiter`: Knopf „Weiter“ statt eines Rings.
+  const app = (hinweis, a = {}) => ({ hinweis, app: a, bild: '' });
+  const CAFE = '/schaufenster/cafe-kiezliebe';
 
   // Schaufenster-Kopf wie in der App: Titelbild, Logo, Name, Kiez und Öffnungszeiten
   const fensterKopf = `<div class="b-cover"><span class="b-markise"></span></div>
@@ -82,10 +66,6 @@ export function betriebeFunktionen(t, esc, ic) {
   const fakt = (label, inhalt) => `<div class="b-fakt"><small>${esc(label)}</small><div>${inhalt}</div></div>`;
   // Fremde Seite (Google, Stripe, Bluesky …): hell, oben die Adresse
   const fremd = (domain, inhalt) => `<div class="b-fremd"><div class="b-adresse">${esc(domain)}</div>${inhalt}</div>`;
-  // Erster Schritt fast jeder Funktion: die echte Seite „Schaufenster“ (app.kiezcoins.de/schaufenster), gescrollt bis
-  // zur Stelle, die man antippt. Bilder aus scripts/betriebe-bilder.mjs (verwalten-<name>).
-  const verwalten = (name, hinweis) => ({ hinweis, ziel: name, bild: echt(`verwalten-${name}`, name) });
-
   // Digitale Visitenkarte im Browser (api/s.mjs, CardActions.tsx)
   const karteKopf = `<div class="b-vkarte"><span class="b-logo">K</span><b>${esc(laden)}</b><small>${esc(ort)}</small>
 <span class="b-chips"><i>${esc(t('Frühstück', 'Breakfast'))}</i><i>${esc(t('Kuchen', 'Cake'))}</i><i>${esc(t('Private Feiern', 'Private parties'))}</i></span>
@@ -105,19 +85,21 @@ export function betriebeFunktionen(t, esc, ic) {
       kosten: t('Kostenlos', 'Free'),
       stand: 'app',
       schritte: [
-        verwalten('inhalte', t('Tippe auf dem Mockup-Telefon auf „Inhalte bearbeiten“.', 'On the mockup phone, tap “Edit content”.')),
-        {
-          hinweis: t(
-            'Lade Logo und Titelbild hoch und schreib einen Kurztext. Jede Änderung speichert sich von selbst. Tippe auf den Kurztext.',
-            'Upload your logo and cover image and write a short text. Every change saves itself. Tap the short text.',
+        app(t('Tippe auf dem Mockup-Telefon auf „Inhalte bearbeiten“.', 'On the mockup phone, tap “Edit content”.'), { pfad: '/schaufenster', ziel: 'Inhalte bearbeiten' }),
+        app(
+          t(
+            'Lade Logo und Titelbild hoch, schreib einen Kurztext und trag Services, Öffnungszeiten und Links ein. Jede Änderung speichert sich von selbst. Tippe dann oben auf „Zurück zu Schaufenster verwalten“.',
+            'Upload your logo and cover image, write a short text and add services, opening hours and links. Every change saves itself. Then tap “Back” at the top.',
           ),
-          ziel: 'kurztext',
-          bild: echt('seite-2', 'kurztext'),
-        },
-        {
-          hinweis: t('Fertig. Deine Seite zeigt alles, in der App und im Web.', 'Done. Your page shows everything, in the app and on the web.'),
-          bild: echt('seite-3'),
-        },
+          { ziel: 'Zurück zu Schaufenster verwalten' },
+        ),
+        app(t('Tippe auf dem Mockup-Telefon auf „Schaufenster in der App“.', 'On the mockup phone, tap “Shop window in the app”.'), { ziel: 'Schaufenster in der App' }),
+        app(
+          t(
+            'Fertig. So sieht Deine Seite aus, in der App und im Web. Scroll nach unten: Termine, Posts, Links und Bezahlen.',
+            'Done. This is how your page looks, in the app and on the web. Scroll down: events, posts, links and payments.',
+          ),
+        ),
       ],
     },
     {
@@ -133,20 +115,15 @@ export function betriebeFunktionen(t, esc, ic) {
       stand: 'app',
       // Echte Bildschirme mit dem Beispielcafé (26.12.2026); die Bildschirme sind deutsch, die Hinweise übersetzt
       schritte: [
-        {
-          hinweis: t('Tippe auf dem Mockup-Telefon auf „Post erstellen“.', 'On the mockup phone, tap “Create post”.'),
-          ziel: 'post',
-          bild: echt('posten-1', 'post'),
-        },
-        {
-          hinweis: t('Wähle ein Foto, gib ihm einen Titel, schreib ein paar Worte dazu und tippe auf „Posten“.', 'Choose a photo, give it a title, write a few words and tap “Post”.'),
-          ziel: 'posten',
-          bild: echt('posten-2', 'posten'),
-        },
-        {
-          hinweis: t('Fertig. Dein Post steht in Deinem Schaufenster und im Kiez-Feed.', 'Done. Your post is in your shop window and in the neighborhood feed.'),
-          bild: echt('posten-3'),
-        },
+        app(t('Tippe auf dem Mockup-Telefon auf „Post erstellen“.', 'On the mockup phone, tap “Create post”.'), { pfad: '/schaufenster', ziel: 'Post erstellen' }),
+        app(
+          t('Wähle ein Foto, gib ihm einen Titel, schreib ein paar Worte dazu und tippe auf „Posten“.', 'Choose a photo, give it a title, write a few words and tap “Post”.'),
+          { ziel: 'Posten', fangen: true },
+        ),
+        app(
+          t('Fertig. Dein Post steht in Deinem Schaufenster und im Kiez-Feed.', 'Done. Your post is in your shop window and in the neighborhood feed.'),
+          { pfad: CAFE, ziel: 'Post hinzufügen', zeigen: true },
+        ),
       ],
     },
     {
@@ -161,14 +138,9 @@ export function betriebeFunktionen(t, esc, ic) {
       kosten: t('Kostenlos', 'Free'),
       stand: 'app',
       schritte: [
-        verwalten('posten-wer', t('Tippe auf dem Mockup-Telefon auf „Wer darf posten?“.', 'On the mockup phone, tap “Who can post?”.')),
-        {
-          hinweis: t(
-            'Fertig. Hier wählst Du, wer Posts und Termine erstellt: nur Du, Dein Team oder alle in der Gruppe.',
-            'Done. Here you choose who creates posts and events: only you, your team or everyone in the group.',
-          ),
-          bild: echt('team-2'),
-        },
+        app(t('Tippe auf dem Mockup-Telefon auf „Wer darf posten?“.', 'On the mockup phone, tap “Who can post?”.'), { pfad: '/schaufenster', ziel: 'Wer darf posten?' }),
+        app(t('Wähle, wer Posts und Termine erstellt: nur Du, Dein Team oder alle in der Gruppe. Tippe auf „Team“.', 'Choose who creates posts and events: only you, your team or everyone in the group. Tap “Team”.'), { ziel: 'Team' }),
+        app(t('Fertig. Weiter unten lädst Du Menschen in Deine Gruppe ein.', 'Done. Further down you invite people to your group.'), { ziel: 'Name suchen', zeigen: true }),
       ],
     },
     {
@@ -183,16 +155,12 @@ export function betriebeFunktionen(t, esc, ic) {
       kosten: t('Kostenlos', 'Free'),
       stand: 'app',
       schritte: [
-        verwalten('termin', t('Tippe auf dem Mockup-Telefon auf „Termin erstellen“.', 'On the mockup phone, tap “Create event”.')),
-        {
-          hinweis: t('Wähle ein Foto, trage Titel, Tag und Uhrzeit ein und tippe auf „Termin erstellen“.', 'Choose a photo, enter the title, day and time and tap “Create event”.'),
-          ziel: 'anlegen',
-          bild: echt('termin-2', 'anlegen'),
-        },
-        {
-          hinweis: t('Fertig. Deine Termine stehen in Deinem Schaufenster und im Kiez.', 'Done. Your events are in your shop window and in the neighborhood.'),
-          bild: echt('termin-3'),
-        },
+        app(t('Tippe auf dem Mockup-Telefon auf „Termin erstellen“.', 'On the mockup phone, tap “Create event”.'), { pfad: '/schaufenster', ziel: 'Termin erstellen' }),
+        app(
+          t('Wähle ein Bild, trage Titel, Tag und Uhrzeit ein und tippe auf „Termin erstellen“.', 'Choose an image, enter the title, day and time and tap “Create event”.'),
+          { ziel: 'Termin erstellen', fangen: true },
+        ),
+        app(t('Fertig. Deine Termine stehen in Deinem Schaufenster und im Kiez.', 'Done. Your events are in your shop window and in the neighborhood.'), { pfad: CAFE, ziel: 'Termin hinzufügen', zeigen: true }),
       ],
     },
     {
@@ -207,13 +175,14 @@ export function betriebeFunktionen(t, esc, ic) {
       kosten: t('Kostenlos', 'Free'),
       stand: 'app',
       schritte: [
-        verwalten(
-          'kalender',
+        app(
           t(
             'Das „Kalender-Abo“ ist schon an. Tippe auf dem Mockup-Telefon auf „Wie funktioniert das Kalender-Abo?“.',
             'The “Calendar subscription” is already on. On the mockup phone, tap “How does the calendar subscription work?”.',
           ),
+          { pfad: '/schaufenster', ziel: 'Wie funktioniert das Kalender-Abo?' },
         ),
+        app(t('Der Kater erklärt Dir das Abo. Danach tippe auf „Weiter“.', 'The cat explains the subscription. Then tap “Next”.'), { weiter: true }),
         {
           hinweis: t(
             'Deine Kundschaft öffnet Dein Schaufenster im Browser und tippt auf „Kalender abonnieren“.',
@@ -252,16 +221,11 @@ ${terminKarte}`)),
       kosten: t('Kostenlos', 'Free'),
       stand: 'app',
       schritte: [
-        verwalten('inhalte', t('Tippe auf dem Mockup-Telefon auf „Inhalte bearbeiten“.', 'On the mockup phone, tap “Edit content”.')),
-        {
-          hinweis: t('Trage Deine Adresse ein und tippe auf „Speichern“.', 'Enter your address and tap “Save”.'),
-          ziel: 'speichern',
-          bild: screen(`${kopf(t('Inhalte bearbeiten', 'Edit content'))}
-${feld(t('Name', 'Name'), laden)}
-${feld(t('Adresse', 'Address'), adresse, true)}
-${feld(t('Öffnungszeiten', 'Opening hours'), zeiten)}
-${knopf(t('Speichern', 'Save'), 'speichern')}`),
-        },
+        app(t('Tippe auf dem Mockup-Telefon auf „Inhalte bearbeiten“.', 'On the mockup phone, tap “Edit content”.'), { pfad: '/schaufenster', ziel: 'Inhalte bearbeiten' }),
+        app(
+          t('Trag Deine Adresse ein. Die Kartensuche schlägt sie vor, und sie speichert sich von selbst. Danach tippe auf „Weiter“.', 'Enter your address. The map search suggests it, and it saves itself. Then tap “Next”.'),
+          { ziel: 'Adresse', zeigen: true, weiter: true },
+        ),
         {
           hinweis: t(
             'Deine Kundschaft sieht die Adresse auf Deiner Seite. Ein Tipp auf „Karte anzeigen“ lädt die Karte.',
@@ -296,12 +260,12 @@ ${fakt(t('Adresse', 'Address'), `${esc(adresse)}<span class="b-reihe"><span clas
       kosten: t('Kostenlos', 'Free'),
       stand: 'app',
       schritte: [
-        verwalten(
-          'google',
+        app(
           t(
             '„Bei Google und anderen Suchmaschinen finden lassen“ ist schon an. Tippe auf dem Mockup-Telefon auf „Bei Google Maps eintragen“.',
             '“Be found on Google and other search engines” is already on. On the mockup phone, tap “Add to Google Maps”.',
           ),
+          { pfad: '/schaufenster', ziel: 'Bei Google Maps eintragen', fangen: true },
         ),
         {
           hinweis: t('Google fragt nach Namen und Art Deines Betriebs. Trage beides ein und tippe auf „Weiter“.', 'Google asks for the name and type of your business. Enter both and tap “Next”.'),
@@ -344,12 +308,8 @@ ${knopf(t('Weiter', 'Next'), 'website', 'google')}`)),
       kosten: t('Kostenlos', 'Free'),
       stand: 'app',
       schritte: [
-        verwalten('suche', t('Tippe auf dem Mockup-Telefon auf „Adresse und Suchmaschinen“.', 'On the mockup phone, tap “Address and search engines”.')),
-        {
-          hinweis: t('Trage Seitentitel und Beschreibung ein und tippe auf „Speichern“.', 'Enter the page title and description and tap “Save”.'),
-          ziel: 'speichern',
-          bild: echt('suche-2', 'speichern'),
-        },
+        app(t('Tippe auf dem Mockup-Telefon auf „Adresse und Suchmaschinen“.', 'On the mockup phone, tap “Address and search engines”.'), { pfad: '/schaufenster', ziel: 'Adresse und Suchmaschinen' }),
+        app(t('Trage Seitentitel und Beschreibung ein und tippe auf „Speichern“.', 'Enter the page title and description and tap “Save”.'), { ziel: 'Speichern', fangen: true }),
         {
           hinweis: t('Fertig. Suchmaschinen zeigen Deinen Titel und Deine Beschreibung.', 'Done. Search engines show your title and description.'),
           bild: screen(fremd('google.com', `<div class="b-treffer"><small>kiezcoins.de › s › cafe-kiezliebe</small>
@@ -415,15 +375,11 @@ ${knopf(t('Termin erstellen', 'Create event'), 'anlegen')}`),
       kosten: t('Kostenlos', 'Free'),
       stand: 'app',
       schritte: [
-        verwalten('visitenkarte', t('Schalte auf dem Mockup-Telefon die „Digitale Visitenkarte“ ein.', 'On the mockup phone, switch on the “Digital business card”.')),
-        {
-          hinweis: t('Tippe auf „QR-Code zeigen“ und lass ihn scannen. Oder teile den Link.', 'Tap “Show QR code” and let it be scanned. Or share the link.'),
-          ziel: 'qr',
-          bild: screen(`${kopf(t('Digitale Visitenkarte', 'Digital business card'))}
-${karteKopf}
-${knopf(t('Digitale Visitenkarte teilen', 'Share digital business card'), '', '')}
-${knopf(t('QR-Code zeigen', 'Show QR code'), 'qr', 'zweit')}`),
-        },
+        app(
+          t('Die „Digitale Visitenkarte“ ist an. Tippe auf dem Mockup-Telefon auf „Digitale Visitenkarte teilen“.', 'The “Digital business card” is on. On the mockup phone, tap “Share digital business card”.'),
+          { pfad: '/schaufenster', ziel: 'Digitale Visitenkarte teilen' },
+        ),
+        app(t('Teile den Link oder lass den QR-Code scannen. Danach tippe auf „Weiter“.', 'Share the link or let the QR code be scanned. Then tap “Next”.'), { weiter: true }),
         {
           hinweis: t('Lena öffnet die Karte im Browser und tippt auf „Nachricht oder Frage senden“.', 'Lena opens the card in the browser and taps “Send a message or question”.'),
           ziel: 'nachricht',
@@ -458,16 +414,15 @@ ${knopf(t('Nachricht senden', 'Send message'), 'senden')}`)),
       kosten: t('Kostenlos, Druck bei Dir', 'Free, you print it'),
       stand: 'app',
       schritte: [
-        verwalten('druck', t('Tippe auf dem Mockup-Telefon auf „Druckbare Visitenkarte (PDF)“.', 'On the mockup phone, tap “Printable business card (PDF)”.')),
-        {
-          hinweis: t('Wähle die Services für vorn und die Links für hinten. Dann tippe auf „Drucken oder als PDF“.', 'Choose the services for the front and the links for the back. Then tap “Print or save as PDF”.'),
-          ziel: 'drucken',
-          bild: echt('druck-2', 'drucken'),
-        },
-        {
-          hinweis: t('Fertig. Vorn stehen Name und Services, hinten der QR-Code zur Digitalen Visitenkarte.', 'Done. The front shows the name and services, the back the QR code to the digital business card.'),
-          bild: echt('druck-1'),
-        },
+        app(t('Tippe auf dem Mockup-Telefon auf „Druckbare Visitenkarte (PDF)“.', 'On the mockup phone, tap “Printable business card (PDF)”.'), { pfad: '/schaufenster', ziel: 'Druckbare Visitenkarte (PDF)' }),
+        app(
+          t('Wähle die Services für vorn und die Links für hinten. Dann tippe auf „Drucken oder als PDF“.', 'Choose the services for the front and the links for the back. Then tap “Print or save as PDF”.'),
+          { ziel: 'Drucken oder als PDF', fangen: true },
+        ),
+        app(
+          t('Fertig. Vorn stehen Name und Services, hinten der QR-Code zur Digitalen Visitenkarte.', 'Done. The front shows the name and services, the back the QR code to the digital business card.'),
+          { ziel: 'Was ist die Druckbare Visitenkarte?', zeigen: true },
+        ),
       ],
     },
     {
@@ -482,13 +437,14 @@ ${knopf(t('Nachricht senden', 'Send message'), 'senden')}`)),
       kosten: t('Kostenlos', 'Free'),
       stand: 'app',
       schritte: [
-        verwalten(
-          'freunde',
+        app(
           t(
             'Die „Freundschaftsanfragen über das Schaufenster“ sind schon an. Tippe auf dem Mockup-Telefon auf „Was passiert bei einer Freundschaftsanfrage?“.',
             '“Friend requests via the shop window” are already on. On the mockup phone, tap “What happens with a friend request?”.',
           ),
+          { pfad: '/schaufenster', ziel: 'Was passiert bei einer Freundschaftsanfrage?' },
         ),
+        app(t('Der Kater erklärt es Dir. Danach tippe auf „Weiter“.', 'The cat explains it. Then tap “Next”.'), { weiter: true }),
         {
           hinweis: t('Deine Kundin öffnet Deine Digitale Visitenkarte und tippt auf „Mit Café Kiezliebe anfreunden“.', 'Your customer opens your digital business card and taps “Befriend Café Kiezliebe”.'),
           ziel: 'anfreunden',
@@ -516,11 +472,8 @@ ${knopf(t('Annehmen', 'Accept'), '', 'zweit')}`),
       kosten: t('Kostenlos', 'Free'),
       stand: 'app',
       schritte: [
-        verwalten('statistik', t('Tippe auf dem Mockup-Telefon auf „Statistik“, um sie aufzuklappen.', 'On the mockup phone, tap “Statistics” to expand it.')),
-        {
-          hinweis: t('Fertig. Posts zählen gesamt, alle anderen Zahlen die letzten 30 Tage.', 'Done. Posts count in total, all other numbers for the last 30 days.'),
-          bild: echt('statistik-2'),
-        },
+        app(t('Tippe auf dem Mockup-Telefon auf „Statistik“.', 'On the mockup phone, tap “Statistics”.'), { pfad: '/schaufenster', ziel: 'Statistik' }),
+        app(t('Fertig. Posts zählen gesamt, alle anderen Zahlen die letzten 30 Tage.', 'Done. Posts count in total, all other numbers for the last 30 days.')),
       ],
     },
     {
@@ -578,22 +531,14 @@ ${knopf(t('Eintragen', 'Sign up'), 'eintragen', 'hell')}`)}`)),
       kosten: t('Kostenlos im Gratis-Tarif von Cal.com', 'Free on Cal.com’s free plan'),
       stand: 'app',
       schritte: [
-        verwalten('buchung', t('Schalte auf dem Mockup-Telefon die „Online-Buchung“ ein.', 'On the mockup phone, switch on “Online booking”.')),
-        {
-          hinweis: t(
-            'Der Kater erklärt Dir die zwei Schritte. Trage den Link zu Deiner Buchungsseite ein und tippe auf „Buchungslink speichern“.',
-            'The cat explains the two steps. Enter the link to your booking page and tap “Save booking link”.',
+        app(
+          t(
+            'Unter „Online-Buchung“ steht der Link zu Deiner Buchungsseite bei Cal.com. Den trägst Du einmal ein, der Kater erklärt, wie. Danach tippe auf „Weiter“.',
+            'Under “Online booking” is the link to your Cal.com booking page. You enter it once, the cat explains how. Then tap “Next”.',
           ),
-          ziel: 'speichern',
-          bild: echt('buchung-2', 'speichern'),
-        },
-        {
-          hinweis: t('Deine Kundschaft tippt auf Deiner Seite auf „Termin buchen“.', 'Your customers tap “Book an appointment” on your page.'),
-          ziel: 'buchen',
-          bild: screen(browser(`${fensterKopf}
-${knopf(t('Termin buchen', 'Book an appointment'), 'buchen', 'hell')}
-${fakt(t('Adresse', 'Address'), esc(adresse))}`)),
-        },
+          { pfad: '/schaufenster', ziel: 'Buchungslink', zeigen: true, weiter: true },
+        ),
+        app(t('Auf Deiner Seite steht jetzt „Termin buchen“. Tippe darauf, wie Deine Kundschaft.', 'Your page now shows “Book an appointment”. Tap it, like your customers do.'), { pfad: CAFE, ziel: 'Termin buchen', fangen: true }),
         {
           hinweis: t('Sie wählt eine freie Uhrzeit.', 'They choose a free time.'),
           ziel: 'zeit',
@@ -620,22 +565,14 @@ ${fakt(t('Adresse', 'Address'), esc(adresse))}`)),
       kosten: t('Gebühren je Zahlung beim Anbieter', 'Fees per payment with the provider'),
       stand: 'app',
       schritte: [
-        verwalten('bezahlen', t('Schalte auf dem Mockup-Telefon „Bezahlen“ ein.', 'On the mockup phone, switch on “Payments”.')),
-        {
-          hinweis: t(
-            'Lege bei Stripe, SumUp oder PayPal einen Zahlungslink an. Trage ihn mit Titel und Betrag ein und tippe auf „Zahlungslinks speichern“.',
-            'Create a payment link with Stripe, SumUp or PayPal. Enter it with a title and amount, then tap “Save payment links”.',
+        app(
+          t(
+            'Unter „Bezahlen“ stehen Deine Zahlungslinks von Stripe, SumUp oder PayPal, mit Titel und Betrag. Danach tippe auf „Weiter“.',
+            'Under “Payments” are your payment links from Stripe, SumUp or PayPal, with title and amount. Then tap “Next”.',
           ),
-          ziel: 'speichern',
-          bild: echt('bezahlen-2', 'speichern'),
-        },
-        {
-          hinweis: t('Deine Kundschaft tippt auf Deiner Seite auf „Bezahlen“.', 'Your customers tap “Pay” on your page.'),
-          ziel: 'bezahlen',
-          bild: screen(browser(`${fensterKopf}
-<div class="b-karte"><span class="b-art">${esc(t('Bezahlen', 'Payments'))}</span><b>${esc(t('Gutschein: Frühstück für zwei', 'Voucher: breakfast for two'))}</b><span class="b-datum">24 €</span>
-${knopf(t('Bezahlen', 'Pay'), 'bezahlen', 'karte')}</div>`)),
-        },
+          { pfad: '/schaufenster', ziel: 'Titel 1', zeigen: true, weiter: true },
+        ),
+        app(t('Auf Deiner Seite steht jetzt „Bezahlen“. Tippe darauf, wie Deine Kundschaft.', 'Your page now shows “Pay”. Tap it, like your customers do.'), { pfad: CAFE, ziel: 'Bezahlen', fangen: true }),
         {
           hinweis: t('Fertig. Das Geld geht direkt an Dich. Wer bezahlt hat, siehst Du in Deinem Konto beim Anbieter.', 'Done. The money goes straight to you. You can see who paid in your account with the provider.'),
           bild: screen(fremd('checkout.stripe.com', `<div class="b-fertig"><span class="b-haken">${ic.haken}</span><b>${esc(t('Bezahlt', 'Paid'))}</b>

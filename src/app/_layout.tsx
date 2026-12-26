@@ -1,3 +1,5 @@
+// Vorführmodus zuerst: legt vor allen anderen Modulen fest, ob die App ihren Speicher im Arbeitsspeicher hält
+import { PRESENTATION } from '../lib/presentation';
 import { DesktopFrame } from '../components/DesktopNav';
 import { useEffect, useRef, useState } from 'react';
 import { Appearance, AppState, Platform } from 'react-native';
@@ -30,6 +32,7 @@ import { SpaceGrotesk_600SemiBold } from '@expo-google-fonts/space-grotesk/600Se
 import { SpaceMono_400Regular } from '@expo-google-fonts/space-mono/400Regular';
 
 import { WebAlertHost } from '../components/WebAlert';
+import { PresentationBridge } from '../components/PresentationBridge';
 import { ShareDialogHost } from '../components/ShareDialog';
 import { CrosspostDialogHost } from '../components/CrosspostDialog';
 import { StackDialogHost } from '../components/routine/stacks';
@@ -242,7 +245,8 @@ function RootStack() {
             von `expo-status-bar` dort nicht mehr, Uhrzeit und Batterie blieben weiß (Daria, 03.12.2026). */}
         {Platform.OS === 'ios' ? null : <StatusBar style={statusStyle} />}
         {/* Hinweise erst nach dem Startbildschirm, sonst liegen sie über ihm oder laufen ungesehen darunter ab */}
-        {intro ? null : <BadgeNotice />}
+        {/* Vorführmodus (/betriebe): keine Hinweise, Abzeichen und Angebote über der vorgeführten Seite */}
+        {intro || PRESENTATION ? null : <BadgeNotice />}
         {/* Desktop-Fassung ab 680 px (`DESKTOP_FROM`): Seitenleiste links, Inhalt in Lesebreite (Daria, 2026-11-28, components/DesktopNav.tsx) */}
         <DesktopFrame>
         <Stack
@@ -285,7 +289,7 @@ function RootStack() {
           <Stack.Screen name="account/delete/success" options={{ gestureEnabled: false }} />
         </Stack>
         </DesktopFrame>
-          {intro ? null : (
+          {intro || PRESENTATION ? null : (
             <>
               <InstallHint />
               <FriendInviteNotice />
@@ -301,7 +305,8 @@ function RootStack() {
             <CrosspostDialogHost />
             <StackDialogHost />
           </FrontSpaceProvider>
-          {intro ? null : <TourOffer />}
+          {intro || PRESENTATION ? null : <TourOffer />}
+          {PRESENTATION ? <PresentationBridge /> : null}
           <HeartBurst />
         </>
       )}
