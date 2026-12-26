@@ -9,6 +9,7 @@ import { openLink } from '../../lib/places';
 import { themed, font, radius, space, text } from '../../theme/tokens';
 import { ShowcaseLogo } from '../ShowcasePlaceholder';
 import { useReveal, Veiled } from '../Veiled';
+import { useContactVeiled } from './useContactVeiled';
 import { KaterRing } from '../icons/KaterRing';
 import { Text } from '../T';
 
@@ -47,7 +48,9 @@ export function DigitalCard({ showcase: s, onPress }: { showcase: Showcase; onPr
   const roomy = wide ? styles.cardWide : width >= 400 ? styles.cardMedium : null;
   // Adresse, Mail und Telefon stehen verschwommen da, Antippen deckt auf und kopiert (Veiled, Daria, 07.12.2026).
   // Danach verhält sich die Angabe wie vorher: Mail und Telefon öffnen ihre App.
-  const { reveal, isShown, display, heading } = useReveal();
+  // Schaufenster können das ausschalten (Maria Arkadieff, 26.12.2026); Personenkarten bleiben verschwommen
+  const veiled = useContactVeiled(person ? undefined : s.id);
+  const { reveal, isShown, display, heading } = useReveal(veiled);
   const linkRow = (key: string, label: string, links: { href: string; text: string; parts?: [string, string]; secret?: boolean }[]) =>
     links.length ? (
       <View key={key} style={styles.row}>

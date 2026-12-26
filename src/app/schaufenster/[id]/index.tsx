@@ -46,6 +46,7 @@ import {
 } from '../../../data/showcase';
 import { contactGroups, serviceItems, socialLink, telLink } from '../../../data/digitalCard.mjs';
 import { useReveal, Veiled } from '../../../components/Veiled';
+import { useContactVeiled } from '../../../components/showcase/useContactVeiled';
 import { countShowcaseVisit } from '../../../data/showcaseCard';
 import { useAuth } from '../../../data/auth';
 import { rememberInvite } from '../../../data/pendingInvite';
@@ -423,7 +424,7 @@ function ShowcaseScreen() {
             (2026-11-17 bis 2026-11-29) */}
         {cards.length ? (
           <PosterMenu items={access.founder ? editAt('angaben') : []} label="Mehr zu „Gut zu wissen“" editLabel="„Gut zu wissen“ bearbeiten" style={desktop && servicesOnPoster ? styles.posterCol : undefined}>
-            <InfoPoster cards={cards} name={s.name} />
+            <InfoPoster cards={cards} name={s.name} showcaseId={s.id} />
           </PosterMenu>
         ) : null}
         </View>
@@ -714,10 +715,11 @@ const POSTER_LABEL: Record<string, string> = {
  * Serie. Links und Aktionen (In Karten öffnen, Ort teilen, Termin buchen, Bezahlen) stehen als unterstrichener Text in
  * der Zeile, keine Knöpfe auf dem Plakat. Feste Farben wie die Standard-Posts.
  */
-function InfoPoster({ cards, name }: { cards: InfoCardData[]; name: string }) {
+function InfoPoster({ cards, name, showcaseId }: { cards: InfoCardData[]; name: string; showcaseId: string }) {
   // Adresse, Mail und Telefon verschwommen bis zum Antippen, wie auf der Digitalen Visitenkarte (Daria, 07.12.2026:
   // „Wieso … in der Karte aber im Schaufenster nicht?“). Antippen deckt auf und kopiert.
-  const { reveal, isShown, heading } = useReveal();
+  // Das Schaufenster kann es ausschalten (Maria Arkadieff, 26.12.2026, Migration 20261227000100)
+  const { reveal, isShown, heading } = useReveal(useContactVeiled(showcaseId));
   return (
     <View style={[styles.poster, styles.posterFill]}>
       <Text style={styles.posterKicker}>Gut zu wissen</Text>

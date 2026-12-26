@@ -1607,5 +1607,8 @@
   "Stadtteil oder Postleitzahl. Die Kartensuche ergänzt den Rest.": "שכונה או מיקוד. החיפוש במפה משלים את השאר.",
   "Trag bitte Deinen Kiez ein, Postleitzahl oder Stadtteil, damit Deine Posts im Kiez zu sehen sind.": "נא להזין את השכונה שלך, מיקוד או שם שכונה, כדי שהפוסטים שלך יופיעו בשכונה.",
   "Meinst Du {kiez}?": "התכוונת ל־{kiez}?",
-  "Anmeldecode per Mail": "קוד כניסה במייל"
+  "Anmeldecode per Mail": "קוד כניסה במייל",
+  "Adresse, Mail und Telefon verschwommen zeigen": "להציג כתובת, מייל וטלפון מטושטשים",
+  "Auf Deiner Seite und Deiner Digitalen Visitenkarte stehen sie verschwommen da. Ein Tipp zeigt und kopiert sie. So lesen Programme, die Kontaktdaten sammeln, sie nicht so leicht mit.": "בדף שלך ובכרטיס הביקור הדיגיטלי הם מופיעים מטושטשים. הקשה מציגה ומעתיקה אותם. כך קשה יותר לתוכנות שאוספות פרטי קשר לקרוא אותם.",
+  "Adresse, Mail und Telefon stehen gut lesbar da, wie bei einem Laden üblich.": "כתובת, מייל וטלפון קריאים היטב, כמקובל בחנות."
 }

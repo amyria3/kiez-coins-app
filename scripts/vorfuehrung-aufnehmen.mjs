@@ -180,7 +180,9 @@ const BEISPIELE = {
   '/rest/v1/rpc/showcase_schalter': (x) => ({ ...x, karte: true }),
   '/rest/v1/rpc/showcase_summary': (x) => ({ ...x, followers: 86, new_followers: 12, page_views: 214, card_views: 31, contact_saves: 9, contacts_received: 4 }),
   '/rest/v1/rpc/create_card_share_link': () => 'beispiel0000000000000000000000000000000000000000000000000000000',
-  '/rest/v1/showcases': (x) => (Array.isArray(x) ? x.map((r) => ({ ...r, ...('card_enabled' in r ? { card_enabled: true } : {}) })) : x),
+  // Ein Café zeigt Adresse, Mail und Telefon klar (Schalter vom 26.12.2026, für Geschäfte aus)
+  '/rest/v1/showcases': (x) =>
+    Array.isArray(x) ? x.map((r) => ({ ...r, ...('card_enabled' in r ? { card_enabled: true } : {}), ...('contact_veiled' in r ? { contact_veiled: false } : {}) })) : x,
 };
 
 const liste = [...eintraege.values()]

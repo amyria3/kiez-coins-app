@@ -1608,5 +1608,8 @@
   "Stadtteil oder Postleitzahl. Die Kartensuche ergänzt den Rest.": "Район або поштовий індекс. Пошук на мапі доповнить решту.",
   "Trag bitte Deinen Kiez ein, Postleitzahl oder Stadtteil, damit Deine Posts im Kiez zu sehen sind.": "Вкажи свій район — індекс або назву, — щоб твої дописи було видно в районі.",
   "Meinst Du {kiez}?": "Ти маєш на увазі {kiez}?",
-  "Anmeldecode per Mail": "Код для входу поштою"
+  "Anmeldecode per Mail": "Код для входу поштою",
+  "Adresse, Mail und Telefon verschwommen zeigen": "Показувати адресу, пошту й телефон розмитими",
+  "Auf Deiner Seite und Deiner Digitalen Visitenkarte stehen sie verschwommen da. Ein Tipp zeigt und kopiert sie. So lesen Programme, die Kontaktdaten sammeln, sie nicht so leicht mit.": "На твоїй сторінці й цифровій візитці вони розмиті. Дотик показує й копіює їх. Так програмам, що збирають контакти, важче їх прочитати.",
+  "Adresse, Mail und Telefon stehen gut lesbar da, wie bei einem Laden üblich.": "Адреса, пошта й телефон добре читаються, як зазвичай у крамниці."
 }
