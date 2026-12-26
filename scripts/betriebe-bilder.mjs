@@ -55,6 +55,23 @@ await kontext.addInitScript(() => {
   localStorage.setItem('kiez-look', 'mono');
   localStorage.setItem('kiez-erscheinung', 'hell');
 });
+// Das Beispiel steht auf „Konspirativ“, damit es niemand findet. Für die Bilder zeigt die App es als „Demokratisch“,
+// wie ein echtes Café es hätte: Antworten der Datenbank werden nur beim Lesen umgeschrieben, nichts davon gespeichert.
+// Die Digitale Visitenkarte bleibt im Beispiel aus (ihr Link würde Angaben zeigen). Nur für das Bild vom Einstieg in die
+// Druckbare Visitenkarte, die es nur mit Karte gibt, liest die App sie als an.
+let karteAn = false;
+await kontext.route('**/rest/v1/**', async (route) => {
+  const r = await route.fetch();
+  let body = await r.text();
+  // Statistik eines neuen Schaufensters steht auf null; für das Beispiel Zahlen eines Cafés nach ein paar Wochen
+  if (route.request().url().includes('/rpc/showcase_summary')) {
+    const echt = JSON.parse(body);
+    body = JSON.stringify({ ...echt, followers: 86, new_followers: 12, page_views: 214, card_views: 31, contact_saves: 9, contacts_received: 4 });
+  }
+  if (karteAn) body = body.replace(/"karte":\s*false/g, '"karte": true');
+  if (body.includes('"hidden"')) body = body.replace(/"visibility":\s*"hidden"/g, '"visibility":"public"');
+  await route.fulfill({ response: r, body });
+});
 const seite = await kontext.newPage();
 
 const oeffnen = async (pfad) => {
@@ -76,8 +93,7 @@ const foto = async (name, tippen) => {
   bilder[name] = tap ? { tap } : {};
   console.log(name, tap ?? '');
 };
-const fotoWaehlen = async (datei) => {
-  const feld = seite.getByLabel(/Foto (oder Video hinzufügen|aufnehmen oder auswählen)/).first();
+const fotoWaehlen = async (datei, feld = seite.getByLabel(/Foto (oder Video hinzufügen|aufnehmen oder auswählen)/).first()) => {
   // Am Handy fragt die App erst „Foto aufnehmen“ oder „auswählen“
   await feld.click();
   const waehlen = seite.getByText(/^Foto (oder Video )?auswählen$/).first();
@@ -98,20 +114,45 @@ const katerZu = async () => {
   }
 };
 // Element unter den Kopf der App schieben (Kopf etwa 80 px hoch)
-const nachOben = async (el) => {
-  await el.evaluate((n) => {
-    const y = n.getBoundingClientRect().top + window.scrollY - 80;
+const nachOben = async (el, abstand = 80) => {
+  await el.evaluate((n, abstand) => {
+    const y = n.getBoundingClientRect().top + window.scrollY - abstand;
     window.scrollTo(0, y);
     let p = n.parentElement;
     while (p) {
       if (p.scrollHeight > p.clientHeight + 20 && getComputedStyle(p).overflowY !== 'visible') {
-        p.scrollTop += n.getBoundingClientRect().top - 80;
+        p.scrollTop += n.getBoundingClientRect().top - abstand;
         break;
       }
       p = p.parentElement;
     }
-  });
+  }, abstand);
   await seite.waitForTimeout(800);
+};
+
+// Funktion mit Einrichtung (Schalter, darunter Anleitung und Feld): einschalten, ausfüllen, Bild, ausschalten
+const einrichten = async (schalterName, frage, ausfuellen, name) => {
+  await oeffnen('/schaufenster');
+  await katerZu();
+  const schalter = seite.getByRole('switch', { name: schalterName }).first();
+  await schalter.click();
+  await seite.waitForTimeout(2000);
+  await seite.getByText(frage).first().click();
+  await seite.waitForTimeout(1200);
+  // Die Anleitung kommt als Gespräch mit dem Kater: weiter tippen, bis das Feld da ist
+  for (let i = 0; i < 6; i++) {
+    if ((await seite.locator('input').count()) > 0) break;
+    const weiter = seite.getByText(/^(Ja, los!|Verstanden, weiter)$/).last();
+    await weiter.click({ timeout: 3000, force: true }).catch(() => {});
+    await seite.waitForTimeout(1200);
+  }
+  const knopf = await ausfuellen();
+  await seite.waitForTimeout(600);
+  // Speichern-Knopf unten im Bild, darüber so viel vom Gespräch wie passt
+  await nachOben(knopf, 660);
+  await foto(name, () => knopf);
+  await schalter.click();
+  await seite.waitForTimeout(2000);
 };
 
 // Abläufe: je Funktion die Bildschirme in der Reihenfolge der Schritte in betriebe.mjs
@@ -137,6 +178,101 @@ const ablaeufe = {
     await oeffnen(`/schaufenster/${SCHAUFENSTER}`);
     await nachOben(seite.getByText('Neu im Schaufenster').first());
     await foto('posten-3');
+  },
+  // Seite „Schaufenster“ (Verwaltung) mit dem Eintrag, den der Ablauf antippt
+  async verwalten() {
+    const knopf = (name) => (s) => s.getByRole('button', { name }).first();
+    const eintraege = [
+      ['inhalte', knopf('Inhalte bearbeiten')],
+      ['termin', knopf(/Termin erstellen/)],
+      ['statistik', knopf('Statistik')],
+      ['posten-wer', knopf('Wer darf posten?')],
+      ['suche', knopf(/^Adresse und Suchmaschinen/)],
+      // Kalender-Abo und Freundschaften sind schon an: angetippt wird die Frage darunter, nicht der Schalter
+      ['kalender', (s) => s.getByText('Wie funktioniert das Kalender-Abo?', { exact: true }).first().locator('xpath=ancestor::*[@tabindex="0"][1]')],
+      ['visitenkarte', (s) => s.getByRole('switch', { name: /Digitale Visiten/ }).first()],
+      ['freunde', (s) => s.getByText(/^Was passiert bei einer Freundschafts\u00ad?anfrage\?$/).first().locator('xpath=ancestor::*[@tabindex="0"][1]')],
+      ['buchung', (s) => s.getByRole('switch', { name: /Online-Buchung/ }).first()],
+      ['bezahlen', (s) => s.getByRole('switch', { name: /^Bezahlen/ }).first()],
+      ['google', knopf('Bei Google Maps eintragen')],
+      ['druck', (s) => s.getByText('Druckbare Visitenkarte (PDF)', { exact: true }).first().locator('xpath=ancestor::*[@tabindex="0"][1]')],
+    ];
+    for (const [name, finden] of eintraege) {
+      karteAn = name === 'druck';
+      await oeffnen('/schaufenster');
+      await katerZu();
+      const el = finden(seite);
+      await nachOben(el, 300);
+      await foto(`verwalten-${name}`, () => el);
+    }
+    karteAn = false;
+  },
+  async seite() {
+    await oeffnen(`/schaufenster/${SCHAUFENSTER}/bearbeiten`);
+    await foto('seite-2', (s) => s.locator('textarea').first());
+    await oeffnen(`/schaufenster/${SCHAUFENSTER}`);
+    await foto('seite-3');
+  },
+  async termin() {
+    await oeffnen(`/schaufenster/${SCHAUFENSTER}/termin`);
+    await fotoWaehlen('1476718406336-bb5a9690ee2a.jpg', seite.getByText('Bild hinzufügen (optional)'));
+    if (await seite.getByText('Übernehmen', { exact: true }).count()) {
+      await seite.getByText('Übernehmen', { exact: true }).click();
+      await seite.waitForTimeout(1500);
+    }
+    await seite.getByLabel('Titel, Pflichtfeld').fill('Mittagstisch: Kürbissuppe');
+    await seite.getByLabel('Datum', { exact: true }).last().fill('06.01.2027');
+    await seite.getByLabel('Beginn, Pflichtfeld').fill('11:30');
+    await seite.getByLabel('Ende').fill('14:00');
+    await seite.getByLabel('Ort').fill('Café Kiezliebe');
+    await seite.locator('textarea').last().fill('Mit Brot vom Bäcker nebenan 🥖 6,50 €, mit Kaffee 8 €.');
+    await seite.locator('textarea').last().blur();
+    const knopf = seite.getByRole('button', { name: 'Termin erstellen', exact: true }).last();
+    await nachOben(seite.getByLabel('Titel, Pflichtfeld'), 160);
+    await foto('termin-2', () => knopf);
+    await oeffnen(`/schaufenster/${SCHAUFENSTER}`);
+    await nachOben(seite.getByText('Termine', { exact: true }).first());
+    await foto('termin-3');
+  },
+  async statistik() {
+    await oeffnen('/schaufenster');
+    await katerZu();
+    const el = seite.getByRole('button', { name: 'Statistik' }).first();
+    await el.click();
+    await seite.waitForTimeout(2000);
+    await nachOben(el, 120);
+    await foto('statistik-2');
+  },
+  async team() {
+    await oeffnen(`/schaufenster/${SCHAUFENSTER}/einstellungen?bereich=posten`);
+    await foto('team-2', (s) => s.getByRole('tab', { name: 'Team' }).first());
+  },
+  async suche() {
+    await oeffnen(`/schaufenster/${SCHAUFENSTER}/einstellungen?bereich=adresse`);
+    await nachOben(seite.getByText('In Suchmaschinen', { exact: true }).first(), 90);
+    await foto('suche-2', (s) => s.getByRole('button', { name: 'Speichern', exact: true }).first());
+  },
+  // Online-Buchung und Bezahlen: kurz einschalten, Anleitung öffnen, Link eintragen, fotografieren, wieder aus.
+  // Gespeichert wird nur der Schalter (am Ende wieder aus), der Link nicht.
+  async buchung() {
+    await einrichten('Online-Buchung', /Wie richte ich die Online-Buchung ein/, async () => {
+      await seite.getByPlaceholder('https://cal.com/kiezblick').fill('https://cal.com/cafe-kiezliebe');
+      return seite.getByRole('button', { name: 'Buchungslink speichern' }).first();
+    }, 'buchung-2');
+  },
+  async bezahlen() {
+    await einrichten(/^Bezahlen/, /Wie bekomme ich einen Zahlungslink/, async () => {
+      await seite.getByPlaceholder('Gutschein: Frühstück für zwei').fill('Gutschein: Frühstück für zwei');
+      await seite.getByPlaceholder('24 €').fill('24 €');
+      await seite.getByPlaceholder('https://buy.stripe.com/…').fill('https://buy.stripe.com/beispiel');
+      return seite.getByRole('button', { name: 'Zahlungslinks speichern' }).first();
+    }, 'bezahlen-2');
+  },
+  async druck() {
+    await oeffnen(`/schaufenster/${SCHAUFENSTER}/druck`);
+    await foto('druck-1');
+    await nachOben(seite.getByText(/^Services, vorne/).first(), 90);
+    await foto('druck-2', (s) => s.getByRole('button', { name: /Drucken oder als PDF/ }).first());
   },
 };
 
