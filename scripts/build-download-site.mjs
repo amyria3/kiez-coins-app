@@ -313,6 +313,8 @@ const pfad = (L) => (L === 'de' ? '/' : `/${L}/`);
 const spracheParam = (L) => (L === 'de' ? '' : `?sprache=${L}`);
 // Die Web-App liegt auf einer eigenen Subdomain (Daria, 15.11.2026). So kommt eine Lücke auf der Website nicht an die Anmeldung.
 const APP_URL = 'https://app.kiezcoins.de';
+// Vorführmodus der Web-App im Telefon auf /betriebe; lokal zum Testen mit KC_VORFUEHRUNG=http://localhost:<port>
+const VORFUEHRUNG_URL = process.env.KC_VORFUEHRUNG || APP_URL;
 
 // App Store (Daria, 09.12.2026): Hinweis nur, wenn die Anfrage aus einem Land kommt, in dem KiezCoins im App Store steht.
 // Die Länder stehen in config.appStoreLaender (ISO-Kürzel wie in App Store Connect › Verfügbarkeit). Alles mit
@@ -2363,7 +2365,7 @@ ${coFounderTeil('en')}`,
 // ---------- Unterseite /betriebe: Funktionen für kleine Betriebe (Daria, 18.11.2026) ----------
 // Liste der Funktionen mit Zeit zum Einrichten, daneben das Telefon mit dem Ablauf der gewählten Funktion.
 // Daten und Abläufe: scripts/site/betriebe.mjs, Verhalten: scripts/site/betriebe.js, Optik: scripts/site/betriebe.css.
-const { betriebeFunktionen, betriebeThemen, betriebeBilder, betriebeBilderOrdner } = await import('./site/betriebe.mjs');
+const { betriebeFunktionen, betriebeThemen } = await import('./site/betriebe.mjs');
 const betriebeCss = readFileSync(join(siteDir, 'betriebe.css'), 'utf8');
 const betriebeJs = readFileSync(join(siteDir, 'betriebe.js'), 'utf8');
 const betriebeIcons = {
@@ -2383,6 +2385,8 @@ const betriebeSeite = (L) => {
   const texte = {
     schritt: t('Schritt {n} von {m}', 'Step {n} of {m}'),
     interaktiv: t('Das ist ein interaktives Mockup.', 'This is an interactive mockup.'),
+    weiter: t('Weiter', 'Next'),
+    appTitel: t('Die KiezCoins-App mit Beispieldaten', 'The KiezCoins app with sample data'),
     bald: esc(t('Den Ablauf dieser Funktion zeigen wir hier, sobald sie in der App ist.', 'We’ll show how this feature works here once it’s in the app.')),
     baldHinweis: t('Diese Funktion ist in Vorbereitung.', 'This feature is in preparation.'),
   };
@@ -2437,11 +2441,11 @@ ${betriebeThemen(t)
   </ul>
   <div class="b-spalte" id="b-telefon">
     <div class="b-anleitung" aria-live="polite">
-      <div class="b-zeile-oben"><span class="b-zaehler" id="b-zaehler"></span><button type="button" class="b-nochmal" id="b-nochmal" hidden>${t('Noch einmal ansehen', 'Watch again')}</button></div>
+      <div class="b-zeile-oben"><span class="b-zaehler" id="b-zaehler"></span><button type="button" class="b-nochmal" id="b-nochmal" hidden>${t('Noch einmal ansehen', 'Watch again')}</button><button type="button" class="b-nochmal" id="b-weiter" hidden>${t('Weiter', 'Next')}</button></div>
       <p class="b-hinweis" id="b-hinweis"></p>
     </div>
     <div class="phone" role="region" aria-label="${t('Klickbares Beispiel', 'Clickable example')}">
-      <div class="p-screen"><div class="b-bild" id="b-bild"></div></div>
+      <div class="p-screen"><div class="p-status" aria-hidden="true"><span>9:41</span><span class="p-island"></span><span class="p-battery"></span></div><div class="b-app" id="b-app" data-src="${VORFUEHRUNG_URL}/vorfuehrung?look=mono&amp;sprache=${L}"></div><div class="b-bild" id="b-bild"></div></div>
     </div>
     <p class="hinweis">${t('Alle Daten auf diesem Mockup sind Beispieldaten.', 'All data in this mockup are sample data.')}</p>
   </div>
@@ -2461,7 +2465,12 @@ ${betriebeThemen(t)
 </div>
 ${funktionen
   .filter((f) => f.schritte)
-  .map((f) => `<template id="ablauf-${f.id}">${f.schritte.map((s) => `<div data-hinweis="${esc(s.hinweis)}"${s.ziel ? ` data-ziel="${s.ziel}"` : ''}>${s.bild}</div>`).join('')}</template>`)
+  .map(
+    (f) =>
+      `<template id="ablauf-${f.id}">${f.schritte
+        .map((s) => `<div data-hinweis="${esc(s.hinweis)}"${s.ziel ? ` data-ziel="${s.ziel}"` : ''}${s.app ? ` data-app="${esc(JSON.stringify(s.app))}"` : ''}>${s.bild}</div>`)
+        .join('')}</template>`,
+  )
   .join('\n')}
 <script type="application/json" id="b-texte">${JSON.stringify(texte).replace(/</g, '\\u003c')}</script>
 <script src="/betriebe.js?v=${version(betriebeJs)}"></script>
@@ -2539,9 +2548,6 @@ for (const f of ['kater.png', 'kopf.png']) copyFileSync(join(siteDir, 'kater', f
 // Bildschirme aus der App für die Themenseiten
 mkdirSync(join(out, 'bildschirme'), { recursive: true });
 for (const th of Object.values(themen)) copyFileSync(join(siteDir, 'bildschirme', th.bild.datei), join(out, 'bildschirme', th.bild.datei));
-// Echte App-Bildschirme für /betriebe (scripts/betriebe-bilder.mjs)
-mkdirSync(join(out, 'betriebe-bilder'), { recursive: true });
-for (const datei of betriebeBilder()) copyFileSync(join(betriebeBilderOrdner, datei), join(out, 'betriebe-bilder', datei));
 mkdirSync(join(out, 'leute'), { recursive: true });
 for (const f of readdirSync(join(siteDir, 'leute'))) copyFileSync(join(siteDir, 'leute', f), join(out, 'leute', f));
 mkdirSync(join(out, 'fonts'), { recursive: true });

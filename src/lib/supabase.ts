@@ -1,6 +1,7 @@
 import { AppState, Platform } from 'react-native';
 import { createClient } from '@supabase/supabase-js';
 import { authStorage } from './authStorage';
+import { NoSocket, PRESENTATION, presentationAuthStorage, presentationFetch } from './presentation';
 
 // Supabase-Projekt „KiezCoins Data“. URL und Publishable Key sind öffentlich und dürfen in die App;
 // geschützt werden die Daten über Row Level Security. Für ein anderes Projekt in `.env.local` setzen:
@@ -11,16 +12,29 @@ const supabaseKey = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? 'sb_publ
 /** Basis-URL des Projekts, z. B. für Edge Functions mit eigenem Link (Kalender-Abo) */
 export const SUPABASE_URL = supabaseUrl;
 
-export const supabase = createClient(supabaseUrl, supabaseKey, {
-  auth: {
-    // Sitzung bleibt auf dem Gerät gespeichert, man bleibt also nach dem Neustart angemeldet.
-    // In der App im geschützten Speicher des Geräts, im Web im Browser (src/lib/authStorage*.ts).
-    storage: authStorage,
-    autoRefreshToken: true,
-    persistSession: true,
-    detectSessionInUrl: false,
-  },
-});
+const projectRef = new URL(supabaseUrl).hostname.split('.')[0];
+
+export const supabase = createClient(
+  supabaseUrl,
+  supabaseKey,
+  PRESENTATION
+    ? {
+        // Vorführmodus (src/lib/presentation.ts): Antworten aus der Datei des Beispielcafés, nichts geht an Supabase
+        auth: { storage: presentationAuthStorage(`sb-${projectRef}-auth-token`), autoRefreshToken: false, persistSession: true, detectSessionInUrl: false },
+        global: { fetch: presentationFetch },
+        realtime: { transport: NoSocket as never },
+      }
+    : {
+        auth: {
+          // Sitzung bleibt auf dem Gerät gespeichert, man bleibt also nach dem Neustart angemeldet.
+          // In der App im geschützten Speicher des Geräts, im Web im Browser (src/lib/authStorage*.ts).
+          storage: authStorage,
+          autoRefreshToken: true,
+          persistSession: true,
+          detectSessionInUrl: false,
+        },
+      },
+);
 
 // Token nur erneuern, solange die App im Vordergrund ist (Empfehlung von Supabase für React Native).
 if (Platform.OS !== 'web') {

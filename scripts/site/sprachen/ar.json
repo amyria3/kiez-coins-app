@@ -626,5 +626,22 @@
   "Der Kater erklärt Dir die zwei Schritte. Trage den Link zu Deiner Buchungsseite ein und tippe auf „Buchungslink speichern“.": "يشرح لك القط الخطوتين. أدخل رابط صفحة الحجز الخاصة بك واضغط «حفظ رابط الحجز».",
   "Samstag, 9. Januar": "السبت، 9 يناير",
   "Sa, 09.01. · 11:00": "السبت 09.01 · 11:00",
-  "Schalte auf dem Mockup-Telefon „Bezahlen“ ein.": "على هاتف النموذج، فعّل «الدفع»."
+  "Schalte auf dem Mockup-Telefon „Bezahlen“ ein.": "على هاتف النموذج، فعّل «الدفع».",
+  "Lade Logo und Titelbild hoch, schreib einen Kurztext und trag Services, Öffnungszeiten und Links ein. Jede Änderung speichert sich von selbst. Tippe dann oben auf „Zurück zu Schaufenster verwalten“.": "ارفع الشعار وصورة الغلاف، واكتب نصًا قصيرًا، وأضف الخدمات وساعات العمل والروابط. كل تغيير يُحفظ تلقائيًا. ثم اضغط في الأعلى على «العودة إلى إدارة واجهة العرض».",
+  "Tippe auf dem Mockup-Telefon auf „Schaufenster in der App“.": "على الهاتف التجريبي، اضغط على «واجهة العرض في التطبيق».",
+  "Fertig. So sieht Deine Seite aus, in der App und im Web. Scroll nach unten: Termine, Posts, Links und Bezahlen.": "تمّ. هكذا تبدو صفحتك في التطبيق وعلى الويب. مرّر إلى الأسفل: المواعيد والمنشورات والروابط والدفع.",
+  "Wähle, wer Posts und Termine erstellt: nur Du, Dein Team oder alle in der Gruppe. Tippe auf „Team“.": "اختر من ينشئ المنشورات والمواعيد: أنت وحدك أو فريقك أو كل المجموعة. اضغط على «الفريق».",
+  "Fertig. Weiter unten lädst Du Menschen in Deine Gruppe ein.": "تمّ. في الأسفل تدعو أشخاصًا إلى مجموعتك.",
+  "Wähle ein Bild, trage Titel, Tag und Uhrzeit ein und tippe auf „Termin erstellen“.": "اختر صورة، وأدخل العنوان واليوم والوقت، ثم اضغط على «إنشاء موعد».",
+  "Der Kater erklärt Dir das Abo. Danach tippe auf „Weiter“.": "القط يشرح لك الاشتراك. ثم اضغط على «التالي».",
+  "Trag Deine Adresse ein. Die Kartensuche schlägt sie vor, und sie speichert sich von selbst. Danach tippe auf „Weiter“.": "أدخل عنوانك. البحث في الخريطة يقترحه، ويُحفظ تلقائيًا. ثم اضغط على «التالي».",
+  "Die „Digitale Visitenkarte“ ist an. Tippe auf dem Mockup-Telefon auf „Digitale Visitenkarte teilen“.": "«بطاقة العمل الرقمية» مفعّلة. على الهاتف التجريبي، اضغط على «مشاركة بطاقة العمل الرقمية».",
+  "Teile den Link oder lass den QR-Code scannen. Danach tippe auf „Weiter“.": "شارك الرابط أو دع أحدًا يمسح رمز QR. ثم اضغط على «التالي».",
+  "Der Kater erklärt es Dir. Danach tippe auf „Weiter“.": "القط يشرح لك ذلك. ثم اضغط على «التالي».",
+  "Tippe auf dem Mockup-Telefon auf „Statistik“.": "على الهاتف التجريبي، اضغط على «الإحصاءات».",
+  "Unter „Online-Buchung“ steht der Link zu Deiner Buchungsseite bei Cal.com. Den trägst Du einmal ein, der Kater erklärt, wie. Danach tippe auf „Weiter“.": "تحت «الحجز عبر الإنترنت» يوجد رابط صفحة الحجز الخاصة بك على Cal.com. تُدخله مرة واحدة، والقط يشرح كيف. ثم اضغط على «التالي».",
+  "Auf Deiner Seite steht jetzt „Termin buchen“. Tippe darauf, wie Deine Kundschaft.": "تظهر الآن في صفحتك «احجز موعدًا». اضغط عليها كما يفعل زبائنك.",
+  "Unter „Bezahlen“ stehen Deine Zahlungslinks von Stripe, SumUp oder PayPal, mit Titel und Betrag. Danach tippe auf „Weiter“.": "تحت «الدفع» توجد روابط الدفع الخاصة بك من Stripe أو SumUp أو PayPal، مع العنوان والمبلغ. ثم اضغط على «التالي».",
+  "Auf Deiner Seite steht jetzt „Bezahlen“. Tippe darauf, wie Deine Kundschaft.": "تظهر الآن في صفحتك «الدفع». اضغط عليها كما يفعل زبائنك.",
+  "Die KiezCoins-App mit Beispieldaten": "تطبيق KiezCoins ببيانات تجريبية"
 }
