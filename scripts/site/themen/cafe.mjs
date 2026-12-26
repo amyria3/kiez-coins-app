@@ -42,7 +42,7 @@ export const einrichtung = {
     { min: 1, text: ['Anmelden', 'Sign in'], was: ['Du brauchst Deine E‑Mail-Adresse, um den Bestätigungscode zu erhalten', 'you need your email address to receive the confirmation code'] },
     { min: 2, text: ['Schaufenster anlegen', 'Create your showcase'], was: ['Name und Kiez. Optional: Banner und kleines Foto als Avatar', 'name and neighborhood. Optional: banner and a small photo as avatar'] },
     { min: 2, text: ['Infos ergänzen', 'Add details'], was: ['Adresse, Öffnungszeiten, E‑Mail', 'address, opening hours, email'] },
-    { min: 5, text: ['Instagram verbinden', 'Connect Instagram'], was: ['Business- oder Creator-Konto', 'business or creator account'], optional: true },
+    { min: 5, text: ['Instagram verbinden, damit Deine Posts auf KiezCoins auch bei Deinen Follower:innen auf Instagram landen', 'Connect Instagram so your KiezCoins posts also reach your followers on Instagram'], was: ['Business- oder Creator-Konto', 'business or creator account'], optional: true },
   ],
   link: { text: ['Jetzt einrichten', 'Get started'], href: ['https://app.kiezcoins.de/schaufenster', 'https://app.kiezcoins.de/schaufenster?sprache=en'] },
 };
