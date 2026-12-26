@@ -20,8 +20,9 @@ import * as cafe from '../scripts/site/themen/cafe.mjs';
 // 22.12.2026 auffindbar (Maria Arkadieff: „Erstmal nur Startseite und Weiterposten“); /betriebe, /finanzierung und
 // /kater tragen weiter noindex. Die Themenseiten (#1104) kommen mit ihren Pfaden aus denselben Dateien, aus denen
 // build-download-site.mjs sie baut, damit eine neue Themenseite nicht in der Sitemap fehlt (fehlte bis 23.12.2026).
+// Themenseiten mit `noindex` (seit 26.12.2026 /de/cafes-und-laeden) bleiben draußen.
 export const THEMEN = [crossposting, toDoListe, habitTracker, kalender, visitenkarte, nachbarschaft, cafe];
-export const SEITEN = ['/', '/en/', '/fr/', '/ar/', '/he/', '/ru/', '/uk/', ...THEMEN.flatMap((t) => t.pfad), '/de/faq', '/en/faq'];
+export const SEITEN = ['/', '/en/', '/fr/', '/ar/', '/he/', '/ru/', '/uk/', ...THEMEN.filter((t) => !t.noindex).flatMap((t) => t.pfad), '/de/faq', '/en/faq'];
 
 // Keine Digitalen Visitenkarten: Sie sind ausschließlich über ihren Link erreichbar (Maria, 09.12.2026,
 // Entscheidungszweig Z1, Migration 20261209000300_karte_nur_per_link).

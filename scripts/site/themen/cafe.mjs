@@ -8,6 +8,9 @@
 // mit Bild und Termine (src/app/schaufenster/[id]/post.tsx, termin.tsx).
 
 export const stand = '2026-12-26';
+// Nicht in Suchmaschinen (Maria, 22.12.2026: „Erstmal nur Startseite und Weiterposten“). Ob diese Seite eine Ausnahme
+// bekommt, ist bei Maria angefragt (26.12.2026). Ohne noindex steht sie von selbst in der Sitemap (api/sitemap.mjs).
+export const noindex = true;
 export const pfad = ['/de/cafes-und-laeden', '/en/cafes-and-shops'];
 export const kurz = ['Für Cafés und kleine Läden', 'For cafés and small shops'];
 // Öffentliche Seite eines Schaufensters (api/s.mjs) mit Beispieldaten „Café Kiezliebe“, am Handy, 26.12.2026.
@@ -51,6 +54,7 @@ export const abschnitte = [
     punkte: [
       ['Derselbe Post geht auf Wunsch auch zu <strong>Instagram, Facebook, Telegram, BlueSky, Mastodon und LinkedIn</strong>, Termine ebenso. Einmal schreiben genügt.', 'The same post can also go to <strong>Instagram, Facebook, Telegram, Bluesky, Mastodon and LinkedIn</strong>, and so can events. Writing it once is enough.'],
       ['Das <a href="{crossposting}">Weiterposten</a> ist zurzeit komplett kostenlos, ohne Werbung.', '<a href="{crossposting}">Cross-posting</a> is completely free at the moment, with no ads.'],
+      ['Zu allen Diensten geht es aus Schaufenstern auf der Stufe „Demokratisch“, die alle sehen. Aus den anderen Stufen geht es nur zu Telegram.', 'To all services from showcases set to “Democratic”, which everyone can see. From the other levels, only to Telegram.'],
       ['Für Instagram braucht es ein Business- oder Creator-Konto. Anleitungen in der App führen Schritt für Schritt durch die Verbindung.', 'Instagram needs a business or creator account. Guides in the app walk you through connecting it step by step.'],
     ],
   },
@@ -97,11 +101,6 @@ export const fragen = [
   {
     q: ['Was kostet das?', 'How much does it cost?'],
     a: ['Nichts. KiezCoins ist zurzeit komplett kostenlos, auch das Schaufenster und das Weiterposten, ohne Werbung.', 'Nothing. KiezCoins is completely free at the moment, including the showcase and cross-posting, with no ads.'],
-  },
-  {
-    // src/data/crosspost.ts:74
-    q: ['Geht das Weiterposten aus jedem Schaufenster?', 'Does cross-posting work from every showcase?'],
-    a: ['Zu allen Diensten geht es aus Schaufenstern auf der Stufe „Demokratisch“, die alle sehen. Aus den anderen Stufen geht es nur zu Telegram.', 'To all services from showcases set to “Democratic”, which everyone can see. From the other levels, only to Telegram.'],
   },
   {
     q: ['Wo sehe ich alle Funktionen für Betriebe?', 'Where can I see all features for businesses?'],

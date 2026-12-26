@@ -2170,7 +2170,7 @@ const themaSeite = (key, L) => {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#EDEBE2">
+${th.noindex ? '<meta name="robots" content="noindex">\n' : ''}<meta name="theme-color" content="#EDEBE2">
 <title>${esc(th.titel[n])} – KiezCoins</title>
 <meta name="description" content="${esc(th.beschreibung[n])}">
 <link rel="icon" href="/favicon.png">
