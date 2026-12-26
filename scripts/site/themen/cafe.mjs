@@ -33,12 +33,13 @@ export const beschreibung = [
 
 // Vorspann nach Marias Vorlage vom 26.12.2026 („Aus diesen vier Punkten mach einen Punkt“), in der Du-Form der Seite
 // Einrichtungszeit statt der Download-Knöpfe (Maria 26.12.2026: „Statt dessen Schätzung: wie lange dauert die Einrichtung“).
-// Minuten: Anmelden per Code 1, Schaufenster mit Name, Logo, Öffnungszeiten und Adresse 4, Instagram 5 (Maria: 15 Minuten war „eine sehr negative Prognose“).
+// Minuten: Anmelden per Code 1, Schaufenster mit Name und Logo 2, E-Mail, Adresse und Öffnungszeiten 2 (Maria: „Informationen ergänzen“), Instagram 5 (Maria: 15 Minuten war „eine sehr negative Prognose“).
 export const einrichtung = {
   gesamt: ['In zehn Minuten eingerichtet', 'Set up in ten minutes'],
   schritte: [
     { min: 1, text: ['Anmelden', 'Sign in'] },
-    { min: 4, text: ['Schaufenster anlegen', 'Create your showcase'] },
+    { min: 2, text: ['Schaufenster anlegen', 'Create your showcase'] },
+    { min: 2, text: ['Kontakt ergänzen', 'Add contact details'] },
     { min: 5, text: ['Instagram verbinden', 'Connect Instagram'] },
   ],
 };
