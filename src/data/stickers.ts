@@ -12,7 +12,8 @@ import type { ImageSource } from './types';
  * Kollektionen sieht nur die Person selbst. Auf einem Post sehen den Sticker alle, die den Post sehen.
  */
 export type Sticker = { id: string; path: string; source?: ImageSource };
-export type StickerCollection = { id: string; name: string; stickers: Sticker[] };
+/** `shared`: KiezCoins-Sticker für alle (Migration 20261227000300), in der App nur zum Aufkleben, nicht zum Verwalten */
+export type StickerCollection = { id: string; name: string; stickers: Sticker[]; shared?: boolean };
 
 /** Wie in der Datenbank */
 export const COLLECTION_NAME_MAX = 40;
@@ -22,25 +23,44 @@ export const MAX_STICKERS_PER_COLLECTION = 60;
 const STICKER_EDGE = 512;
 
 type Row = { id: string; name: string; stickers: { id: string; path: string; created_at: string }[] | null };
+type SharedRow = { id: string; collection: string; path: string };
 
 /**
- * Eigene Kollektionen mit ihren Stickern, älteste zuerst. `null`, wenn die Funktion im Notaus steht oder etwas schiefgeht: Dann zeigt die App keinen Sticker-Knopf.
+ * KiezCoins-Sticker für alle (Maria Arkadieff, 2026-12-27: Werbe-Sticker „für alle in der App“). Gruppiert nach
+ * Kollektion, in der Reihenfolge `sort`. Leere Liste, wenn die Tabelle fehlt: Dann bleiben nur die eigenen.
+ */
+async function loadSharedCollections(): Promise<StickerCollection[]> {
+  const { data, error } = await supabase.from('kiezcoins_stickers').select('id, collection, path').order('sort').order('created_at');
+  if (error || !data) return [];
+  const byName = new Map<string, StickerCollection>();
+  for (const r of data as SharedRow[]) {
+    const c = byName.get(r.collection) ?? { id: `kiezcoins:${r.collection}`, name: r.collection, stickers: [], shared: true };
+    c.stickers.push({ id: r.id, path: r.path });
+    byName.set(r.collection, c);
+  }
+  return [...byName.values()];
+}
+
+/**
+ * KiezCoins-Sticker für alle zuerst, dann die eigenen Kollektionen mit ihren Stickern, älteste zuerst. `null`, wenn die
+ * Funktion im Notaus steht oder etwas schiefgeht: Dann zeigt die App keinen Sticker-Knopf.
  */
 export async function loadCollections(): Promise<StickerCollection[] | null> {
-  const { data, error } = await supabase
-    .from('sticker_collections')
-    .select('id, name, stickers(id, path, created_at)')
-    .order('created_at');
+  const [{ data, error }, shared] = await Promise.all([
+    supabase.from('sticker_collections').select('id, name, stickers(id, path, created_at)').order('created_at'),
+    loadSharedCollections(),
+  ]);
   if (error || !data) return null;
   const rows = data as Row[];
-  await signStickers(rows.flatMap((r) => (r.stickers ?? []).map((s) => s.path)));
-  return rows.map((r) => ({
+  await signStickers([...shared.flatMap((c) => c.stickers.map((s) => s.path)), ...rows.flatMap((r) => (r.stickers ?? []).map((s) => s.path))]);
+  const sharedSigned = shared.map((c) => ({ ...c, stickers: c.stickers.map((s) => ({ ...s, source: stickerUrl(s.path) })) }));
+  return [...sharedSigned, ...rows.map((r) => ({
     id: r.id,
     name: r.name,
     stickers: [...(r.stickers ?? [])]
       .sort((a, b) => a.created_at.localeCompare(b.created_at))
       .map((s) => ({ id: s.id, path: s.path, source: stickerUrl(s.path) })),
-  }));
+  }))];
 }
 
 export async function createCollection(name: string): Promise<StickerCollection> {
