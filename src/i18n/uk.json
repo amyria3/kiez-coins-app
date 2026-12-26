@@ -1596,5 +1596,17 @@
   "LÖSCHEN": "ВИДАЛИТИ",
   "Zum Bestätigen LÖSCHEN eintippen": "Введи ВИДАЛИТИ для підтвердження",
   "Tippe LÖSCHEN in Großbuchstaben ein.": "Введи ВИДАЛИТИ великими літерами.",
-  "Der Code aus der letzten E-Mail gilt noch. Einen neuen Code sendet das System frühestens in einer Minute.": "Код з останнього листа ще дійсний. Новий код система зможе надіслати не раніше ніж за хвилину."
+  "Der Code aus der letzten E-Mail gilt noch. Einen neuen Code sendet das System frühestens in einer Minute.": "Код з останнього листа ще дійсний. Новий код система зможе надіслати не раніше ніж за хвилину.",
+  "Schön, dass Du da bist!": "Раді, що ти тут!",
+  "In drei Minuten steht Dein Schaufenster: erst der Code per E-Mail, dann Name und Kiez.": "Твоя вітрина готова за три хвилини: спершу код електронною поштою, потім назва й район.",
+  "Registrierungscode per Mail": "Код реєстрації поштою",
+  "Schön, dass Du wieder da bist!": "Раді знову тебе бачити!",
+  "Du hast schon ein Schaufenster: {name}. Hier geht es zum Bearbeiten, darunter kannst Du ein neues anlegen.": "У тебе вже є вітрина: {name}. Тут її можна змінити, а нижче — створити нову.",
+  "Du hast schon {n} Schaufenster. Hier geht es zum Bearbeiten, darunter kannst Du ein neues anlegen.": "У тебе вже є вітрини: {n}. Тут їх можна змінити, а нижче — створити нову.",
+  "{name} bearbeiten": "Змінити {name}",
+  "Connewitz oder 04277": "Connewitz або 04277",
+  "Stadtteil oder Postleitzahl. Die Kartensuche ergänzt den Rest.": "Район або поштовий індекс. Пошук на мапі доповнить решту.",
+  "Trag bitte Deinen Kiez ein, Postleitzahl oder Stadtteil, damit Deine Posts im Kiez zu sehen sind.": "Вкажи свій район — індекс або назву, — щоб твої дописи було видно в районі.",
+  "Meinst Du {kiez}?": "Ти маєш на увазі {kiez}?",
+  "Anmeldecode per Mail": "Код для входу поштою"
 }

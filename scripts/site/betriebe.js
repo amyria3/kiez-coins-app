@@ -25,7 +25,8 @@
       return;
     }
     bild.innerHTML = s.innerHTML;
-    hinweis.textContent = s.dataset.hinweis;
+    // Erster Schritt: sagen, dass man im Telefon tippen kann (Maria Arkadieff, 26.12.2026)
+    hinweis.textContent = i === 0 ? texte.interaktiv + ' ' + s.dataset.hinweis : s.dataset.hinweis;
     zaehler.textContent = texte.schritt.replace('{n}', i + 1).replace('{m}', schritte.length);
     var ziel = s.dataset.ziel && bild.querySelector('[data-tap="' + s.dataset.ziel + '"]');
     if (ziel) {

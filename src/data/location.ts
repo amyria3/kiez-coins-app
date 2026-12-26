@@ -87,6 +87,31 @@ export async function findPlace(): Promise<FoundPlace> {
 }
 
 /**
+ * Getippter Kiez oder Postleitzahl → Kiez in der Form des Profils, „Connewitz, 04277 Leipzig“, über Nominatim.
+ * Für das Kiez-Feld beim Anlegen eines Schaufensters (Maria, 26.12.2026: „mit Stadtteilnamen und Postleitzahl“).
+ * Nur Deutschland und Österreich. `null`, wenn nichts gefunden oder der Dienst nicht antwortet.
+ */
+export async function suggestKiez(typed: string): Promise<string | null> {
+  const q = typed.trim();
+  if (q.length < 3) return null;
+  try {
+    const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&addressdetails=1&countrycodes=de,at&accept-language=de&q=${encodeURIComponent(q)}`;
+    const response = await fetch(url, Platform.OS === 'web' ? undefined : { headers: { 'User-Agent': 'KiezCoins-App (kiezcoins.de)' } });
+    if (!response.ok) return null;
+    const [hit] = (await response.json()) as { address?: Record<string, string | undefined> }[];
+    const a = hit?.address;
+    if (!a) return null;
+    const city = a.city ?? a.town ?? a.village ?? a.municipality ?? '';
+    const district = a.suburb ?? a.city_district ?? a.quarter ?? a.borough;
+    const area = [a.postcode, city].filter(Boolean).join(' ');
+    const kiez = district && district !== city ? `${district}, ${area}` : area;
+    return kiez || null;
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Ergebnis der Adresssuche: gefunden (mit dem Ort, wie die Karte ihn kennt, zum Nachprüfen), nicht gefunden oder
  * Suchdienst nicht erreichbar. Die Unterscheidung braucht „Inhalte bearbeiten“ (2026-11-23: „Wagnerhein Leipzig“
  * fand nichts, die Seite zeigte trotzdem Karten-Links ins Leere; „Marktstr. 8“ landete in den Niederlanden).

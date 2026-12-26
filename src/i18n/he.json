@@ -1595,5 +1595,17 @@
   "LÖSCHEN": "מחק",
   "Zum Bestätigen LÖSCHEN eintippen": "הקלד „מחק” לאישור",
   "Tippe LÖSCHEN in Großbuchstaben ein.": "הקלד את המילה „מחק”.",
-  "Der Code aus der letzten E-Mail gilt noch. Einen neuen Code sendet das System frühestens in einer Minute.": "הקוד מהמייל האחרון עדיין בתוקף. המערכת יכולה לשלוח קוד חדש בעוד דקה לכל המוקדם."
+  "Der Code aus der letzten E-Mail gilt noch. Einen neuen Code sendet das System frühestens in einer Minute.": "הקוד מהמייל האחרון עדיין בתוקף. המערכת יכולה לשלוח קוד חדש בעוד דקה לכל המוקדם.",
+  "Schön, dass Du da bist!": "כיף שבאת!",
+  "In drei Minuten steht Dein Schaufenster: erst der Code per E-Mail, dann Name und Kiez.": "חלון הראווה שלך מוכן בשלוש דקות: קודם הקוד במייל, אחר כך שם ושכונה.",
+  "Registrierungscode per Mail": "קוד הרשמה במייל",
+  "Schön, dass Du wieder da bist!": "כיף שחזרת!",
+  "Du hast schon ein Schaufenster: {name}. Hier geht es zum Bearbeiten, darunter kannst Du ein neues anlegen.": "כבר יש לך חלון ראווה: {name}. אפשר לערוך אותו כאן, או ליצור חדש למטה.",
+  "Du hast schon {n} Schaufenster. Hier geht es zum Bearbeiten, darunter kannst Du ein neues anlegen.": "כבר יש לך {n} חלונות ראווה. אפשר לערוך אותם כאן, או ליצור חדש למטה.",
+  "{name} bearbeiten": "עריכת {name}",
+  "Connewitz oder 04277": "Connewitz או 04277",
+  "Stadtteil oder Postleitzahl. Die Kartensuche ergänzt den Rest.": "שכונה או מיקוד. החיפוש במפה משלים את השאר.",
+  "Trag bitte Deinen Kiez ein, Postleitzahl oder Stadtteil, damit Deine Posts im Kiez zu sehen sind.": "נא להזין את השכונה שלך, מיקוד או שם שכונה, כדי שהפוסטים שלך יופיעו בשכונה.",
+  "Meinst Du {kiez}?": "התכוונת ל־{kiez}?",
+  "Anmeldecode per Mail": "קוד כניסה במייל"
 }

@@ -1620,5 +1620,17 @@
   "LÖSCHEN": "حذف",
   "Zum Bestätigen LÖSCHEN eintippen": "اكتب «حذف» للتأكيد",
   "Tippe LÖSCHEN in Großbuchstaben ein.": "اكتب كلمة «حذف».",
-  "Der Code aus der letzten E-Mail gilt noch. Einen neuen Code sendet das System frühestens in einer Minute.": "الرمز في آخر رسالة بريد إلكتروني لا يزال صالحًا. يمكن للنظام إرسال رمز جديد بعد دقيقة على الأقل."
+  "Der Code aus der letzten E-Mail gilt noch. Einen neuen Code sendet das System frühestens in einer Minute.": "الرمز في آخر رسالة بريد إلكتروني لا يزال صالحًا. يمكن للنظام إرسال رمز جديد بعد دقيقة على الأقل.",
+  "Schön, dass Du da bist!": "يسعدنا وجودك هنا!",
+  "In drei Minuten steht Dein Schaufenster: erst der Code per E-Mail, dann Name und Kiez.": "واجهتك جاهزة في ثلاث دقائق: أولاً الرمز عبر البريد الإلكتروني، ثم الاسم والحي.",
+  "Registrierungscode per Mail": "رمز التسجيل عبر البريد",
+  "Schön, dass Du wieder da bist!": "يسعدنا عودتك!",
+  "Du hast schon ein Schaufenster: {name}. Hier geht es zum Bearbeiten, darunter kannst Du ein neues anlegen.": "لديك واجهة بالفعل: {name}. عدّلها من هنا، أو أنشئ واجهة جديدة في الأسفل.",
+  "Du hast schon {n} Schaufenster. Hier geht es zum Bearbeiten, darunter kannst Du ein neues anlegen.": "لديك بالفعل {n} واجهات. عدّلها من هنا، أو أنشئ واجهة جديدة في الأسفل.",
+  "{name} bearbeiten": "تعديل {name}",
+  "Connewitz oder 04277": "Connewitz أو 04277",
+  "Stadtteil oder Postleitzahl. Die Kartensuche ergänzt den Rest.": "الحي أو الرمز البريدي. يكمل البحث في الخريطة الباقي.",
+  "Trag bitte Deinen Kiez ein, Postleitzahl oder Stadtteil, damit Deine Posts im Kiez zu sehen sind.": "أدخل حيّك، الرمز البريدي أو اسم الحي، حتى تظهر منشوراتك في الحي.",
+  "Meinst Du {kiez}?": "هل تقصد {kiez}؟",
+  "Anmeldecode per Mail": "رمز تسجيل الدخول عبر البريد"
 }

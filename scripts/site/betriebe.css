@@ -238,3 +238,11 @@
 .b-kacheln b { font: 500 24px/1.1 var(--display); }
 .b-kacheln small { color: var(--muted); font-size: 11px; }
 .b-logo-person { background: #EFEFFD; }
+
+/* Echte Bildschirme der App mit dem Beispielcafé (26.12.2026): Bild unter der Statusleiste, darauf die Stelle zum
+   Antippen als lila Ring wie bei den nachgebauten Bildschirmen */
+.b-screen.b-echt { inset: 44px 0 0; padding: 0; display: block; background: #FFFFFF; }
+.b-echt img { display: block; width: 100%; height: auto; }
+.b-echt .b-tap { position: absolute; border-radius: 999px; }
+/* Statusleiste in der Farbe des App-Bildschirms (Maria 26.12.2026: „wieso das beige“) */
+.p-screen:has(.b-echt) { --bg: #FFFFFF; background: #FFFFFF; }

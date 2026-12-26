@@ -1603,5 +1603,17 @@
   "LÖSCHEN": "SUPPRIMER",
   "Zum Bestätigen LÖSCHEN eintippen": "Tape SUPPRIMER pour confirmer",
   "Tippe LÖSCHEN in Großbuchstaben ein.": "Tape SUPPRIMER en majuscules.",
-  "Der Code aus der letzten E-Mail gilt noch. Einen neuen Code sendet das System frühestens in einer Minute.": "Le code du dernier e-mail est toujours valable. Le système peut envoyer un nouveau code au plus tôt dans une minute."
+  "Der Code aus der letzten E-Mail gilt noch. Einen neuen Code sendet das System frühestens in einer Minute.": "Le code du dernier e-mail est toujours valable. Le système peut envoyer un nouveau code au plus tôt dans une minute.",
+  "Schön, dass Du da bist!": "Ravi de te voir ici !",
+  "In drei Minuten steht Dein Schaufenster: erst der Code per E-Mail, dann Name und Kiez.": "Ta vitrine est prête en trois minutes : d’abord le code par e-mail, puis le nom et le quartier.",
+  "Registrierungscode per Mail": "Code d’inscription par e-mail",
+  "Schön, dass Du wieder da bist!": "Ravi de te revoir !",
+  "Du hast schon ein Schaufenster: {name}. Hier geht es zum Bearbeiten, darunter kannst Du ein neues anlegen.": "Tu as déjà une vitrine : {name}. Modifie-la ici, ou crée-en une nouvelle ci-dessous.",
+  "Du hast schon {n} Schaufenster. Hier geht es zum Bearbeiten, darunter kannst Du ein neues anlegen.": "Tu as déjà {n} vitrines. Modifie-les ici, ou crée-en une nouvelle ci-dessous.",
+  "{name} bearbeiten": "Modifier {name}",
+  "Connewitz oder 04277": "Connewitz ou 04277",
+  "Stadtteil oder Postleitzahl. Die Kartensuche ergänzt den Rest.": "Quartier ou code postal. La recherche sur la carte complète le reste.",
+  "Trag bitte Deinen Kiez ein, Postleitzahl oder Stadtteil, damit Deine Posts im Kiez zu sehen sind.": "Indique ton quartier, code postal ou nom du quartier, pour que tes posts soient visibles dans le quartier.",
+  "Meinst Du {kiez}?": "Tu veux dire {kiez} ?",
+  "Anmeldecode per Mail": "Code de connexion par e-mail"
 }

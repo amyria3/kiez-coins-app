@@ -44,7 +44,7 @@ export const einrichtung = {
     { min: 2, text: ['Wichtige Infos ergänzen', 'Add key details'], was: ['Adresse, Öffnungszeiten, E‑Mail', 'address, opening hours, email'] , optional: true },
     { min: 5, text: ['Instagram verbinden, damit Deine Posts auf KiezCoins auch bei Deinen Follower:innen auf Instagram landen', 'Connect Instagram so your KiezCoins posts also reach your followers on Instagram'], was: ['Business- oder Creator-Konto', 'business or creator account'], optional: true },
   ],
-  link: { text: ['Jetzt einrichten', 'Get started'], href: ['https://app.kiezcoins.de/schaufenster', 'https://app.kiezcoins.de/schaufenster?sprache=en'] },
+  link: { text: ['Jetzt einrichten', 'Get started'], href: ['https://app.kiezcoins.de/schaufenster?neu=1&look=mono', 'https://app.kiezcoins.de/schaufenster?neu=1&look=mono&sprache=en'] },
   // Kleiner Link zur ausführlichen Seite für Betriebe (Maria 26.12.2026: „Schau Dir alle Funktionen für Betriebe an“)
   mehr: { text: ['Schau Dir alle Funktionen für Betriebe an', 'See all features for businesses'], href: ['/betriebe', '/en/betriebe'] },
 };
@@ -106,7 +106,7 @@ export const abschnitte = [
     nummeriert: true,
     punkte: [
       ['Lade die App oder öffne <a href="https://app.kiezcoins.de">app.kiezcoins.de</a>. Die Anmeldung geht mit Deiner E-Mail-Adresse und einem Code, ohne Passwort.', 'Get the app or open <a href="https://app.kiezcoins.de">app.kiezcoins.de</a>. You sign in with your email address and a code, no password.'],
-      ['Leg unter <a href="https://app.kiezcoins.de/schaufenster">app.kiezcoins.de/schaufenster</a> Dein Schaufenster an: Name, Logo, Öffnungszeiten, Adresse.', 'Create your showcase at <a href="https://app.kiezcoins.de/schaufenster">app.kiezcoins.de/schaufenster</a>: name, logo, opening hours, address.'],
+      ['Leg unter <a href="https://app.kiezcoins.de/schaufenster?neu=1&look=mono">app.kiezcoins.de/schaufenster</a> Dein Schaufenster an: Name, Logo, Öffnungszeiten, Adresse.', 'Create your showcase at <a href="https://app.kiezcoins.de/schaufenster?neu=1&look=mono">app.kiezcoins.de/schaufenster</a>: name, logo, opening hours, address.'],
       ['Poste Dein erstes Angebot. Unter <strong>Dein Konto › Funktionen</strong> verbindest Du Instagram und die anderen Dienste.', 'Post your first offer. Under <strong>Your account › Features</strong> you connect Instagram and the other services.'],
     ],
   },

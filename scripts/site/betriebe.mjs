@@ -1,3 +1,15 @@
+import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+// Echte App-Bildschirme mit dem Beispielcafé (scripts/betriebe-bilder.mjs, Maria Arkadieff 26.12.2026): je Bild die
+// Stelle zum Antippen in Prozent. Ein Schritt mit `foto` zeigt das Bild statt eines nachgebauten Bildschirms.
+const bilderOrdner = join(dirname(fileURLToPath(import.meta.url)), 'betriebe-bilder');
+const echteBilder = JSON.parse(readFileSync(join(bilderOrdner, 'bilder.json'), 'utf8'));
+export const betriebeBilder = () => Object.keys(echteBilder).map((name) => `${name}.jpg`);
+export const betriebeBilderOrdner = bilderOrdner;
+
 // Seite /betriebe: Funktionen für kleine Betriebe mit Einrichtungszeit und je einem klickbaren Ablauf (Daria, 18.11.2026).
 // scripts/build-download-site.mjs baut daraus /betriebe und /<sprache>/betriebe. Texte: t('Deutsch', 'English'),
 // die übrigen Sprachen in scripts/site/sprachen/<code>.json mit dem deutschen Text als Schlüssel.
@@ -34,6 +46,16 @@ export function betriebeFunktionen(t, esc, ic) {
     `<div class="b-kopf"><span class="b-icon">${ic.zurueck}</span><b>${esc(titel)}</b>${rechts || '<span class="b-icon"></span>'}</div>`;
   const statusleiste = `<div class="p-status" aria-hidden="true"><span>9:41</span><span class="p-island"></span><span class="p-battery"></span></div>`;
   const screen = (inhalt) => `${statusleiste}<div class="b-screen">${inhalt}</div>`;
+  // Echter Bildschirm unter der Statusleiste, darauf die Stelle zum Antippen (`ziel` des Schritts)
+  const echt = (name, ziel = '') => {
+    const b = echteBilder[name];
+    if (!b) throw new Error(`betriebe-bilder: ${name} fehlt in bilder.json, scripts/betriebe-bilder.mjs laufen lassen`);
+    const v = createHash('md5').update(readFileSync(join(bilderOrdner, `${name}.jpg`))).digest('hex').slice(0, 8);
+    const tap = b.tap && ziel
+      ? `<span class="b-tap" data-tap="${ziel}" style="left:${b.tap[0]}%;top:${b.tap[1]}%;width:${b.tap[2]}%;height:${b.tap[3]}%"></span>`
+      : '';
+    return `${statusleiste}<div class="b-screen b-echt"><img src="/betriebe-bilder/${name}.jpg?v=${v}" alt="" width="390" height="780" loading="lazy">${tap}</div>`;
+  };
 
   // Schaufenster-Kopf wie in der App: Titelbild, Logo, Name, Kiez und Öffnungszeiten
   const fensterKopf = `<div class="b-cover"><span class="b-markise"></span></div>
@@ -112,7 +134,7 @@ ${schalter(t('Freundschaftsanfragen über das Schaufenster', 'Friend requests vi
   const verwaltung = (tap) =>
     screen(`${kopf(t('Schaufenster', 'Shop window'))}
 <h4>${esc(t('Statistik', 'Statistics'))}</h4>
-${zeile(t('12 Aufrufe · 3 neue Abonnent:innen · 2 Anfragen der Digitalen Visitenkarte', '12 views · 3 new subscribers · 2 digital business card requests'), tap === 'statistik' ? 'statistik' : '')}
+${zeile(t('12 Aufrufe · 3 neue Follower:innen · 2 Anfragen der Digitalen Visitenkarte', '12 views · 3 new followers · 2 digital business card requests'), tap === 'statistik' ? 'statistik' : '')}
 <h4>${esc(t('Einstellungen', 'Settings'))}</h4>
 <div class="b-zeilen">
 ${zeile(t('Wer darf posten?', 'Who can post?'), tap === 'posten-wer' ? 'posten-wer' : '')}
@@ -133,7 +155,8 @@ ${zeile(t('Adresse und Suchmaschinen', 'Address and search engines'), tap === 's
         'Logo, Titelbild, Kurztext, Services, Öffnungszeiten, Kontakt und Links pflegst Du an einer Stelle. Die Farbe Deiner Seite im Web wählst Du selbst.',
         'You keep your logo, cover image, short text, services, opening hours, contact details and links in one place. You choose the color of your web page yourself.',
       ),
-      zeit: t('10 Minuten', '10 minutes'),
+      // Gemessen an der echten Einrichtung (26.12.2026): Name und Logo 2, Adresse, Öffnungszeiten, E-Mail 2, Rest 1
+      zeit: t('5 Minuten', '5 minutes'),
       kosten: t('Kostenlos', 'Free'),
       stand: 'app',
       schritte: [
@@ -168,22 +191,21 @@ ${fakt(t('Öffnungszeiten', 'Opening hours'), esc(t('Mo–Sa 8–18 Uhr', 'Mon�
       zeit: t('1 Minute je Post', '1 minute per post'),
       kosten: t('Kostenlos', 'Free'),
       stand: 'app',
+      // Echte Bildschirme mit dem Beispielcafé (26.12.2026); die Bildschirme sind deutsch, die Hinweise übersetzt
       schritte: [
-        ...zahnradMenue('post'),
         {
-          hinweis: t('Wähle ein Foto, schreib ein paar Worte dazu und tippe auf „Posten“.', 'Choose a photo, write a few words and tap “Post”.'),
-          ziel: 'posten',
-          bild: screen(`${kopf(t('Post erstellen', 'Create post'))}
-<span class="b-cover b-foto"></span>
-${feld(t('Text', 'Text'), t('Heute frischer Pflaumenkuchen!', 'Fresh plum cake today!'), true)}
-${knopf(t('Posten', 'Post'), 'posten')}`),
+          hinweis: t('Tippe auf dem Mockup-Telefon auf „Post erstellen“.', 'On the mockup phone, tap “Create post”.'),
+          ziel: 'post',
+          bild: echt('posten-1', 'post'),
         },
         {
-          hinweis: t('Fertig. Dein Post steht im Kiez-Feed, mit Link zu Deinem Schaufenster.', 'Done. Your post is in the neighborhood feed, with a link to your shop window.'),
-          bild: screen(`${kopf(t('Kiez', 'Neighborhood'))}
-<div class="b-post"><span class="b-logo b-logo-klein">K</span><div><b>${esc(laden)}</b><small>${esc(t('Schaufenster', 'Shop window'))}</small></div></div>
-<span class="b-cover b-foto"></span>
-<p class="b-post-text">${esc(t('Heute frischer Pflaumenkuchen!', 'Fresh plum cake today!'))}</p>`),
+          hinweis: t('Wähle ein Foto, gib ihm einen Titel, schreib ein paar Worte dazu und tippe auf „Posten“.', 'Choose a photo, give it a title, write a few words and tap “Post”.'),
+          ziel: 'posten',
+          bild: echt('posten-2', 'posten'),
+        },
+        {
+          hinweis: t('Fertig. Dein Post steht in Deinem Schaufenster und im Kiez-Feed.', 'Done. Your post is in your shop window and in the neighborhood feed.'),
+          bild: echt('posten-3'),
         },
       ],
     },
@@ -594,8 +616,8 @@ ${knopf(t('Annehmen', 'Accept'), '', 'zweit')}`),
       thema: 'kontakt',
       titel: t('Statistik', 'Statistics'),
       text: t(
-        'Aufrufe Deiner Seite, neue Abonnent:innen und Anfragen über die Digitale Visitenkarte, für die letzten 30 Tage und gleich für das ganze Team.',
-        'Views of your page, new subscribers and requests via the digital business card, for the last 30 days and the same for the whole team.',
+        'Aufrufe Deiner Seite, neue Follower:innen und Anfragen über die Digitale Visitenkarte, für die letzten 30 Tage und gleich für das ganze Team.',
+        'Views of your page, new followers and requests via the digital business card, for the last 30 days and the same for the whole team.',
       ),
       zeit: t('Keine', 'None'),
       kosten: t('Kostenlos', 'Free'),
@@ -613,7 +635,7 @@ ${knopf(t('Annehmen', 'Accept'), '', 'zweit')}`),
 <h4>${esc(t('Statistik', 'Statistics'))}</h4>
 <div class="b-kacheln">
   <div><b>24</b><small>${esc(t('Posts', 'Posts'))}</small></div>
-  <div><b>3</b><small>${esc(t('neue Abonnent:innen', 'new subscribers'))}</small></div>
+  <div><b>3</b><small>${esc(t('neue Follower:innen', 'new followers'))}</small></div>
   <div><b>12</b><small>${esc(t('Aufrufe', 'Views'))}</small></div>
   <div><b>2</b><small>${esc(t('Anfragen der Digitalen Visitenkarte', 'Digital business card requests'))}</small></div>
 </div>`),

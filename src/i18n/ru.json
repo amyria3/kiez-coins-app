@@ -1578,5 +1578,17 @@
   "LÖSCHEN": "УДАЛИТЬ",
   "Zum Bestätigen LÖSCHEN eintippen": "Для подтверждения введи УДАЛИТЬ",
   "Tippe LÖSCHEN in Großbuchstaben ein.": "Введи УДАЛИТЬ заглавными буквами.",
-  "Der Code aus der letzten E-Mail gilt noch. Einen neuen Code sendet das System frühestens in einer Minute.": "Код из последнего письма всё ещё действует. Новый код система сможет отправить не раньше чем через минуту."
+  "Der Code aus der letzten E-Mail gilt noch. Einen neuen Code sendet das System frühestens in einer Minute.": "Код из последнего письма всё ещё действует. Новый код система сможет отправить не раньше чем через минуту.",
+  "Schön, dass Du da bist!": "Рады, что ты здесь!",
+  "In drei Minuten steht Dein Schaufenster: erst der Code per E-Mail, dann Name und Kiez.": "Твоя витрина готова за три минуты: сначала код по e-mail, потом название и район.",
+  "Registrierungscode per Mail": "Код регистрации по почте",
+  "Schön, dass Du wieder da bist!": "Рады снова тебя видеть!",
+  "Du hast schon ein Schaufenster: {name}. Hier geht es zum Bearbeiten, darunter kannst Du ein neues anlegen.": "У тебя уже есть витрина: {name}. Здесь её можно изменить, а ниже — создать новую.",
+  "Du hast schon {n} Schaufenster. Hier geht es zum Bearbeiten, darunter kannst Du ein neues anlegen.": "У тебя уже есть витрины: {n}. Здесь их можно изменить, а ниже — создать новую.",
+  "{name} bearbeiten": "Изменить {name}",
+  "Connewitz oder 04277": "Connewitz или 04277",
+  "Stadtteil oder Postleitzahl. Die Kartensuche ergänzt den Rest.": "Район или индекс. Поиск по карте дополнит остальное.",
+  "Trag bitte Deinen Kiez ein, Postleitzahl oder Stadtteil, damit Deine Posts im Kiez zu sehen sind.": "Укажи свой район — индекс или название, — чтобы твои посты было видно в районе.",
+  "Meinst Du {kiez}?": "Ты имеешь в виду {kiez}?",
+  "Anmeldecode per Mail": "Код для входа по почте"
 }
