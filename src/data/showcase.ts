@@ -863,11 +863,12 @@ export async function loadShowcase(id: string, userId: string): Promise<{ showca
 /** Legt das Schaufenster an; hängt bei belegtem Kurznamen eine Zahl an */
 /** Legt das Schaufenster an; `kiez` trägt gleich den Kiez ein (Formular „Schaufenster anlegen“). */
 /**
- * Legt ein Schaufenster an. `searchListing`: „Bei Google und anderen Suchmaschinen finden lassen“ gleich an
- * (Maria, 26.12.2026: im Anmeldeweg für Geschäfte „von Anfang an an“; sonst bleibt es aus, Migration 20261208000100).
+ * Legt ein Schaufenster an. `forBusiness`: Voreinstellungen für Geschäfte (Maria, 26.12.2026, Anmeldeweg über
+ * app.kiezcoins.de/schaufenster): öffentlich (Standard), „Bei Google und anderen Suchmaschinen finden lassen“ an und
+ * Adresse, Mail und Telefon sichtbar. Sonst bleiben Suchmaschinen aus und die drei ausgeblendet (Migration 20261208000100).
  * Google nimmt die Seite trotzdem erst nach 30 Tagen öffentlich auf.
  */
-export async function createShowcase(groupId: string, name: string, kiez?: string, opts: { searchListing?: boolean } = {}): Promise<string> {
+export async function createShowcase(groupId: string, name: string, kiez?: string, opts: { forBusiness?: boolean } = {}): Promise<string> {
   // Namen ohne lateinische Buchstaben (z. B. Arabisch, Kyrillisch) ergeben nur „kiez“; dann gleich mit Zufallsteil.
   // Der letzte Versuch bekommt immer einen Zufallsteil, damit ein belegter Name nicht zum Abbruch führt.
   const latin = /[a-z0-9]/i.test(name.normalize('NFKD').replace(/[\u0300-\u036f]/g, ''));
@@ -878,11 +879,15 @@ export async function createShowcase(groupId: string, name: string, kiez?: strin
     const { data, error } = await supabase.rpc('create_showcase', { p_group_id: groupId, p_name: name, p_slug: slug });
     if (!error && data) {
       const id = data as string;
-      const extra = { ...(kiez ? { kiez } : {}), ...(opts.searchListing ? { search_listing: true } : {}) };
-      if (Object.keys(extra).length) {
-        const { error: extraError } = await supabase.from('showcases').update(extra).eq('id', id);
-        // Das Schaufenster steht trotzdem; Kiez und Schalter lassen sich beim Bearbeiten nachtragen
-        if (extraError) console.warn('Kiez/Suchmaschinen nicht gespeichert', extraError.message);
+      if (kiez) {
+        const { error: kiezError } = await supabase.from('showcases').update({ kiez }).eq('id', id);
+        // Das Schaufenster steht trotzdem; den Kiez kann die Person beim Bearbeiten nachtragen
+        if (kiezError) console.warn('Kiez nicht gespeichert', kiezError.message);
+      }
+      if (opts.forBusiness) {
+        const { error: presetError } = await supabase.from('showcases').update({ search_listing: true, card_only: [] }).eq('id', id);
+        // Das Schaufenster steht trotzdem; beides lässt sich unter „Funktionen“ und beim Bearbeiten einschalten
+        if (presetError) console.warn('Voreinstellungen für Geschäfte nicht gespeichert', presetError.message);
       }
       return id;
     }

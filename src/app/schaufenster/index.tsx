@@ -327,8 +327,8 @@ function Mine({ header, compactHeader }: { header: React.ReactNode; compactHeade
       // Schaufensters und steht von Anfang an unter den Gruppen (Daria, 2026-12-01)
       const groupId = groupRef.current ?? (await groupApi.create(name.trim(), { forShowcase: true }));
       groupRef.current = groupId;
-      // Anmeldeweg für Geschäfte: von Anfang an bei Google auffindbar (Maria, 26.12.2026)
-      const id = await createShowcase(groupId, name.trim(), kiez.trim() || undefined, { searchListing: true });
+      // Anmeldeweg für Geschäfte: öffentlich, bei Google auffindbar, Adresse, Mail und Telefon sichtbar (Maria, 26.12.2026)
+      const id = await createShowcase(groupId, name.trim(), kiez.trim() || undefined, { forBusiness: true });
       groupRef.current = null;
       router.push({ pathname: '/schaufenster/[id]/bearbeiten', params: { id, von: 'schaufenster' } });
     } catch (error) {
