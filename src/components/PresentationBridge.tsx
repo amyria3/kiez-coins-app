@@ -76,6 +76,7 @@ export function PresentationBridge() {
     ensureStyle();
     const ringed = () => document.querySelector<HTMLElement>(`.${RING_CLASS}`);
     let scrollTries = 0;
+    let userScrolled = false;
     let missing = 0;
     // Ring halten: React tauscht Elemente beim Neuzeichnen aus, darum regelmäßig nachsehen
     const timer = setInterval(() => {
@@ -91,7 +92,12 @@ export function PresentationBridge() {
         el.classList.add(RING_CLASS);
       }
       // Die Seite baut sich nach dem Wechsel noch auf, darum ein paar Mal nachsehen
-      if (el && scrollTries < 8 && centerInScroller(el) === false) scrollTries += 1;
+      // Gut 3 s nach dem Wechsel die Stelle ins Bild holen (die Seite baut sich noch auf), aber nie mehr, sobald die
+      // Person selbst scrollt: sonst zieht es sie zurück und die Seite springt (Maria Arkadieff, 26.12.2026)
+      if (el && !userScrolled && scrollTries < 11) {
+        scrollTries += 1;
+        centerInScroller(el);
+      }
       if (want && !el) {
         missing += 1;
         // Stelle gibt es nicht (andere Sprache, anderer Stand): Die Webseite zeigt dann „Weiter“
@@ -106,6 +112,7 @@ export function PresentationBridge() {
         target.current = typeof data.ziel === 'string' && data.ziel ? data.ziel : null;
         swallow.current = !!data.fangen;
         scrollTries = 0;
+        userScrolled = false;
         missing = 0;
       } else if (data.kc === 'gehe' && typeof data.pfad === 'string' && data.pfad.startsWith('/') && !data.pfad.startsWith('//')) {
         target.current = null;
@@ -141,7 +148,12 @@ export function PresentationBridge() {
     };
     const onClick = (e: MouseEvent) => block(e);
     const blocked = ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'touchstart', 'touchend'] as const;
+    const onUserScroll = () => {
+      userScrolled = true;
+    };
     window.addEventListener('message', onMessage);
+    window.addEventListener('wheel', onUserScroll, { capture: true, passive: true });
+    window.addEventListener('touchmove', onUserScroll, { capture: true, passive: true });
     window.addEventListener('pointerdown', onDown, true);
     window.addEventListener('pointerup', onUp, true);
     for (const type of blocked) window.addEventListener(type, block, true);
@@ -150,6 +162,8 @@ export function PresentationBridge() {
     return () => {
       clearInterval(timer);
       window.removeEventListener('message', onMessage);
+      window.removeEventListener('wheel', onUserScroll, true);
+      window.removeEventListener('touchmove', onUserScroll, true);
       window.removeEventListener('pointerdown', onDown, true);
       window.removeEventListener('pointerup', onUp, true);
       for (const type of blocked) window.removeEventListener(type, block, true);
