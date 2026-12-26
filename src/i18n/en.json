@@ -2280,5 +2280,16 @@
   "Noch keine Verbindung. Hat sich nichts geöffnet, fehlt hier vielleicht die Telegram-App: Nimm dann „In Telegram im Browser öffnen“. Danach in Telegram auf „Starten“ tippen.": "No connection yet. If nothing opened, the Telegram app may be missing here: choose “Open Telegram in the browser”. After that, tap “Start” in Telegram.",
   "Nimm {bot} in Deinem Kanal als Admin auf, mit dem Recht, Nachrichten zu posten. In einer Gruppe, die Bots erlaubt, reicht es, den Bot als Mitglied aufzunehmen. Das geht nur als Admin der Gruppe. Der Kanal erscheint danach hier.": "Add {bot} to your channel as an admin with permission to post messages. In a group that allows bots, adding the bot as a member is enough. This only works as an admin of the group. The channel then appears here.",
   "Die Verbindung gilt 60 Tage. Danach kannst Du die Verbindung mit 2 Klicks erneuern: „Trennen oder neu verbinden“.": "The connection lasts 60 days. After that, you can renew the connection with 2 clicks: “Disconnect or reconnect”.",
-  "Der Code aus der letzten E-Mail gilt noch. Einen neuen Code sendet das System frühestens in einer Minute.": "The code from the last email is still valid. The system can send a new code in a minute at the earliest."
+  "Der Code aus der letzten E-Mail gilt noch. Einen neuen Code sendet das System frühestens in einer Minute.": "The code from the last email is still valid. The system can send a new code in a minute at the earliest.",
+  "Schön, dass Du da bist!": "Great to have you here!",
+  "In drei Minuten steht Dein Schaufenster: erst der Code per E-Mail, dann Name und Kiez.": "Your showcase is ready in three minutes: first the code by email, then name and neighbourhood.",
+  "Registrierungscode per Mail": "Sign-up code by email",
+  "Schön, dass Du wieder da bist!": "Great to see you again!",
+  "Du hast schon ein Schaufenster: {name}. Hier geht es zum Bearbeiten, darunter kannst Du ein neues anlegen.": "You already have a showcase: {name}. Edit it here, or create a new one below.",
+  "Du hast schon {n} Schaufenster. Hier geht es zum Bearbeiten, darunter kannst Du ein neues anlegen.": "You already have {n} showcases. Edit them here, or create a new one below.",
+  "{name} bearbeiten": "Edit {name}",
+  "Connewitz oder 04277": "Connewitz or 04277",
+  "Stadtteil oder Postleitzahl. Die Kartensuche ergänzt den Rest.": "District or postcode. The map search fills in the rest.",
+  "Trag bitte Deinen Kiez ein, Postleitzahl oder Stadtteil, damit Deine Posts im Kiez zu sehen sind.": "Please enter your neighbourhood, postcode or district, so your posts show up in the neighbourhood.",
+  "Meinst Du {kiez}?": "Do you mean {kiez}?"
 }

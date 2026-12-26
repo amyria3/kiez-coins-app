@@ -112,7 +112,7 @@ ${schalter(t('Freundschaftsanfragen über das Schaufenster', 'Friend requests vi
   const verwaltung = (tap) =>
     screen(`${kopf(t('Schaufenster', 'Shop window'))}
 <h4>${esc(t('Statistik', 'Statistics'))}</h4>
-${zeile(t('12 Aufrufe · 3 neue Abonnent:innen · 2 Anfragen der Digitalen Visitenkarte', '12 views · 3 new subscribers · 2 digital business card requests'), tap === 'statistik' ? 'statistik' : '')}
+${zeile(t('12 Aufrufe · 3 neue Follower:innen · 2 Anfragen der Digitalen Visitenkarte', '12 views · 3 new followers · 2 digital business card requests'), tap === 'statistik' ? 'statistik' : '')}
 <h4>${esc(t('Einstellungen', 'Settings'))}</h4>
 <div class="b-zeilen">
 ${zeile(t('Wer darf posten?', 'Who can post?'), tap === 'posten-wer' ? 'posten-wer' : '')}
@@ -133,7 +133,8 @@ ${zeile(t('Adresse und Suchmaschinen', 'Address and search engines'), tap === 's
         'Logo, Titelbild, Kurztext, Services, Öffnungszeiten, Kontakt und Links pflegst Du an einer Stelle. Die Farbe Deiner Seite im Web wählst Du selbst.',
         'You keep your logo, cover image, short text, services, opening hours, contact details and links in one place. You choose the color of your web page yourself.',
       ),
-      zeit: t('10 Minuten', '10 minutes'),
+      // Gemessen an der echten Einrichtung (26.12.2026): Name und Logo 2, Adresse, Öffnungszeiten, E-Mail 2, Rest 1
+      zeit: t('5 Minuten', '5 minutes'),
       kosten: t('Kostenlos', 'Free'),
       stand: 'app',
       schritte: [
@@ -594,8 +595,8 @@ ${knopf(t('Annehmen', 'Accept'), '', 'zweit')}`),
       thema: 'kontakt',
       titel: t('Statistik', 'Statistics'),
       text: t(
-        'Aufrufe Deiner Seite, neue Abonnent:innen und Anfragen über die Digitale Visitenkarte, für die letzten 30 Tage und gleich für das ganze Team.',
-        'Views of your page, new subscribers and requests via the digital business card, for the last 30 days and the same for the whole team.',
+        'Aufrufe Deiner Seite, neue Follower:innen und Anfragen über die Digitale Visitenkarte, für die letzten 30 Tage und gleich für das ganze Team.',
+        'Views of your page, new followers and requests via the digital business card, for the last 30 days and the same for the whole team.',
       ),
       zeit: t('Keine', 'None'),
       kosten: t('Kostenlos', 'Free'),
@@ -613,7 +614,7 @@ ${knopf(t('Annehmen', 'Accept'), '', 'zweit')}`),
 <h4>${esc(t('Statistik', 'Statistics'))}</h4>
 <div class="b-kacheln">
   <div><b>24</b><small>${esc(t('Posts', 'Posts'))}</small></div>
-  <div><b>3</b><small>${esc(t('neue Abonnent:innen', 'new subscribers'))}</small></div>
+  <div><b>3</b><small>${esc(t('neue Follower:innen', 'new followers'))}</small></div>
   <div><b>12</b><small>${esc(t('Aufrufe', 'Views'))}</small></div>
   <div><b>2</b><small>${esc(t('Anfragen der Digitalen Visitenkarte', 'Digital business card requests'))}</small></div>
 </div>`),

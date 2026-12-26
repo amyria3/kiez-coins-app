@@ -5,7 +5,7 @@ import { Image } from 'expo-image';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 
 import { Button } from '../../components/Button';
-import { Explanation, FieldGroup, Notice, QuestionHint, SettingsSections } from '../../components/Content';
+import { Explanation, FieldGroup, KaterCard, Notice, QuestionHint, SettingsSections } from '../../components/Content';
 import { SwitchRow, TextField } from '../../components/Form';
 import { LoginForm, Standby, useLoginForm } from '../../components/LoginForm';
 import { NavigationBar } from '../../components/NavigationBar';
@@ -20,6 +20,7 @@ import { TeamCards } from '../../components/showcase/TeamCards';
 import { ShowcaseFunctions } from '../../components/showcase/ShowcaseFunctions';
 import { ShowcaseSettingsRows, type SettingsArea } from '../../components/showcase/ShowcaseSettingsRows';
 import { CODE_RATE_LIMIT, useAuth } from '../../data/auth';
+import { suggestKiez } from '../../data/location';
 import { loadOwnProfile } from '../../data/remote';
 import { createShowcase, currentOwnShowcaseOf, handleFromShowcase, hasDigitalCard, myShowcases, showcasePublicLink, type Showcase } from '../../data/showcase';
 import { useStore } from '../../data/store';
@@ -158,38 +159,42 @@ function Login({ header }: { header: React.ReactNode }) {
     run(() => signInOrUpWithPassword(address, password));
   });
 
+  // Hauptknopf direkt über „Mit Passwort anmelden“ statt unten in der Leiste (Maria, 26.12.2026)
+  const primary =
+    mode === 'email' ? (
+      <Button
+        label="Registrierungscode per Mail"
+        busy={busy}
+        disabled={!isEmail(email)}
+        onPress={async () => {
+          setBusy(true);
+          setError(undefined);
+          const failure = await sendCode(address, true);
+          setBusy(false);
+          // Zweiter Versuch innerhalb einer Minute: Supabase sendet keinen neuen Code, der letzte gilt weiter.
+          // Also trotzdem das Codefeld zeigen, sonst kommt niemand mit dem Code aus der ersten Mail weiter.
+          if (failure && failure !== CODE_RATE_LIMIT) return setError(failure);
+          if (failure) setError(t('Der Code aus der letzten E-Mail gilt noch. Einen neuen Code sendet das System frühestens in einer Minute.'));
+          rememberPendingCode(address);
+          setMode('code');
+        }}
+      />
+    ) : mode === 'code' ? (
+      <Button label="Anmelden" busy={busy} disabled={code.length < 6} onPress={() => run(() => verifyCode(address, code), clearPendingCode)} />
+    ) : (
+      <Button label="Anmelden" busy={busy} disabled={!passwordReady} onPress={form.submit} />
+    );
+
   return (
     <SubScreen
       title="Schaufenster"
       navigation="back"
       onLeadingPress={back}
       header={header}
-      actions={
-        mode === 'email' ? (
-          <Button
-            label="Code per E-Mail"
-            busy={busy}
-            disabled={!isEmail(email)}
-            onPress={async () => {
-              setBusy(true);
-              setError(undefined);
-              const failure = await sendCode(address, true);
-              setBusy(false);
-              // Zweiter Versuch innerhalb einer Minute: Supabase sendet keinen neuen Code, der letzte gilt weiter.
-              // Also trotzdem das Codefeld zeigen, sonst kommt niemand mit dem Code aus der ersten Mail weiter.
-              if (failure && failure !== CODE_RATE_LIMIT) return setError(failure);
-              if (failure) setError(t('Der Code aus der letzten E-Mail gilt noch. Einen neuen Code sendet das System frühestens in einer Minute.'));
-              rememberPendingCode(address);
-              setMode('code');
-            }}
-          />
-        ) : mode === 'code' ? (
-          <Button label="Anmelden" busy={busy} disabled={code.length < 6} onPress={() => run(() => verifyCode(address, code), clearPendingCode)} />
-        ) : (
-          <Button label="Anmelden" busy={busy} disabled={!passwordReady} onPress={form.submit} />
-        )
-      }
     >
+      {/* Begrüßung auf der Einrichtungsseite (Maria, 26.12.2026: „eine freundliche Begrüßung mit dem Kater … ein
+          Element, das nur an wenigen Stellen in der App auftaucht“) */}
+      <KaterCard title="Schön, dass Du da bist!">In drei Minuten steht Dein Schaufenster: erst der Code per E-Mail, dann Name und Kiez.</KaterCard>
       <Explanation
         question="Was ist ein Schaufenster?"
         answer="Eine kleine Webseite für Deinen Laden, Verein oder Club im Kiez. Kostenlos, mit Posts und Terminen."
@@ -253,6 +258,7 @@ function Login({ header }: { header: React.ReactNode }) {
         <Text style={styles.link}>Datenschutz lesen</Text>
       </Pressable>
       {error ? <Notice variant="warning" message={error} /> : null}
+      {primary}
       {mode === 'password' ? (
         <Button label="Doch lieber Code per E-Mail" variant="ghost" onPress={() => setMode('email')} />
       ) : (
@@ -341,6 +347,22 @@ function Mine({ header, compactHeader }: { header: React.ReactNode; compactHeade
   // Gewechselt wird über die Liste, nicht mehr hier (Daria, 02.12.2026).
   const [name, setName] = useState('');
   const [kiez, setKiez] = useState('');
+  // Kiez freiwillig mit Hinweis (Maria, 26.12.2026): Posten aus dem eigenen Schaufenster geht auch ohne eigenen Kiez
+  // (Migration 20261226000100), im Kiez-Feed erscheint ohne Kiez aber nichts. Die Kartensuche schlägt Stadtteil mit
+  // Postleitzahl vor, wie er im Profil steht.
+  const [kiezSuggestion, setKiezSuggestion] = useState<string | null>(null);
+  useEffect(() => {
+    const typed = kiez.trim();
+    if (typed.length < 3) return setKiezSuggestion(null);
+    let current = true;
+    const timer = setTimeout(() => {
+      suggestKiez(typed).then((found) => current && setKiezSuggestion(found));
+    }, 800);
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
+  }, [kiez]);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
   // Schaufenster, bei dem jemand auf das ausgegraute „Schaufenster im Web“ getippt hat
@@ -427,9 +449,49 @@ function Mine({ header, compactHeader }: { header: React.ReactNode; compactHeade
           </>
         }
       >
+        {neu && list.length ? (
+          // Einstieg von der Webseite mit Konto (Maria, 26.12.2026): „Du hast schon ein Schaufenster, bearbeite …“
+          <>
+            <KaterCard title="Schön, dass Du wieder da bist!">
+              {list.length === 1
+                ? t('Du hast schon ein Schaufenster: {name}. Hier geht es zum Bearbeiten, darunter kannst Du ein neues anlegen.', { name: list[0].name })
+                : t('Du hast schon {n} Schaufenster. Hier geht es zum Bearbeiten, darunter kannst Du ein neues anlegen.', { n: list.length })}
+            </KaterCard>
+            <NavList>
+              {list.map((s) => (
+                <NavRow
+                  key={s.id}
+                  label={t('{name} bearbeiten', { name: s.name })}
+                  onPress={() =>
+                    s.founder
+                      ? router.push({ pathname: '/schaufenster/[id]/bearbeiten', params: { id: s.id } })
+                      : router.push({ pathname: '/schaufenster/[id]', params: { id: s.id } })
+                  }
+                />
+              ))}
+            </NavList>
+          </>
+        ) : null}
         <Notice message="Wie heißt Dein Laden, Verein oder Club?" />
         <TextField label="Name" required value={name} onChangeText={setName} maxLength={40} placeholder="Café Kiezblick" />
-        <TextField label="Kiez" value={kiez} onChangeText={setKiez} maxLength={80} placeholder="Connewitz" />
+        <TextField
+          label="Kiez"
+          value={kiez}
+          onChangeText={setKiez}
+          maxLength={80}
+          placeholder="Connewitz oder 04277"
+          helperText={
+            kiez.trim()
+              ? 'Stadtteil oder Postleitzahl. Die Kartensuche ergänzt den Rest.'
+              : 'Trag bitte Deinen Kiez ein, Postleitzahl oder Stadtteil, damit Deine Posts im Kiez zu sehen sind.'
+          }
+        />
+        {kiezSuggestion && kiezSuggestion !== kiez.trim() ? (
+          <Notice
+            message={t('Meinst Du {kiez}?', { kiez: kiezSuggestion })}
+            action={{ label: t('Übernehmen'), onPress: () => setKiez(kiezSuggestion) }}
+          />
+        ) : null}
         <Text style={styles.meta}>Bilder, Adresse, Öffnungszeiten und Links ergänzt Du im nächsten Schritt.</Text>
         {failed ? <Notice variant="warning" message={failed} /> : null}
         {desktop ? null : footer}
