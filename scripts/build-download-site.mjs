@@ -2382,6 +2382,7 @@ const betriebeSeite = (L) => {
   const titel = t('KiezCoins für kleine Betriebe', 'KiezCoins for small businesses');
   const texte = {
     schritt: t('Schritt {n} von {m}', 'Step {n} of {m}'),
+    interaktiv: t('Das ist ein interaktives Mockup.', 'This is an interactive mockup.'),
     bald: esc(t('Den Ablauf dieser Funktion zeigen wir hier, sobald sie in der App ist.', 'We’ll show how this feature works here once it’s in the app.')),
     baldHinweis: t('Diese Funktion ist in Vorbereitung.', 'This feature is in preparation.'),
   };

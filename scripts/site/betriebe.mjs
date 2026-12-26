@@ -194,7 +194,7 @@ ${fakt(t('Öffnungszeiten', 'Opening hours'), esc(t('Mo–Sa 8–18 Uhr', 'Mon�
       // Echte Bildschirme mit dem Beispielcafé (26.12.2026); die Bildschirme sind deutsch, die Hinweise übersetzt
       schritte: [
         {
-          hinweis: t('Öffne „Dein Schaufenster“ und wähle „Post erstellen“.', 'Open “Your shop window” and choose “Create post”.'),
+          hinweis: t('Tippe auf dem Mockup-Telefon auf „Post erstellen“.', 'On the mockup phone, tap “Create post”.'),
           ziel: 'post',
           bild: echt('posten-1', 'post'),
         },
