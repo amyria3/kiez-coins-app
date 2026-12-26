@@ -1265,14 +1265,22 @@ body:has(.testen-fan:not([hidden])) .play-pille { opacity: 0; pointer-events: no
 }
 @media (prefers-reduced-motion: reduce) { .as-meldung.is-da, .as-meldung.is-wackeln, .as-pappe { animation: none; } }
 
-/* Einrichtungszeit im Kopf einer Themenseite (cafe.mjs `einrichtung`): Stücke in den Farben der Blasen der App, mit Tintenrand wie die Punkte auf /betriebe */
-.cp-dauer { margin: 24px 0 20px; max-width: 460px; }
-.cp-dauer-gesamt { font: 500 18px/1.35 var(--sans); color: var(--text); margin: 0 0 12px; }
-.cp-dauer-leiste { list-style: none; margin: 0; padding: 0; display: grid; column-gap: 4px; }
-.cp-dauer-leiste li { display: grid; gap: 2px; align-content: start; }
-.cp-dauer-leiste li::before { content: ''; height: 12px; border-radius: 6px; background: var(--c); box-shadow: inset 0 0 0 1.5px var(--text); margin-bottom: 6px; }
+/* Einrichtungszeit im Kopf einer Themenseite (cafe.mjs `einrichtung`): senkrechte Leiste, Stücke in den Farben der Blasen der App
+   mit Tintenrand wie die Punkte auf /betriebe, Höhe nach Minuten (mindestens so hoch wie die Beschriftung) */
+.cp-dauer { margin: 24px 0 20px; }
+.cp-dauer-gesamt { font: 500 18px/1.35 var(--sans); color: var(--text); margin: 0 0 14px; }
+.cp-dauer-leiste { list-style: none; margin: 0; padding: 0; display: grid; row-gap: 4px; }
+.cp-dauer-leiste li { position: relative; min-height: calc(10px + var(--min) * 12px); padding-inline-start: 28px; display: flex; align-items: center; gap: 12px; }
+.cp-dauer-leiste li::before { content: ''; position: absolute; inset-inline-start: 0; top: 0; bottom: 0; width: 12px; border-radius: 6px; background: var(--c); box-shadow: inset 0 0 0 1.5px var(--text); }
 .cp-dauer-leiste li:nth-child(1) { --c: var(--lila); }
 .cp-dauer-leiste li:nth-child(2) { --c: var(--gruen); }
-.cp-dauer-leiste li:nth-child(3) { --c: var(--apricot); }
-.cp-dauer-min { font: 400 12px/1.5 var(--mono); color: var(--muted); }
-.cp-dauer-text { font-size: 14px; line-height: 1.35; padding-inline-end: 8px; }
+.cp-dauer-leiste li:nth-child(3) { --c: var(--senf); }
+.cp-dauer-leiste li:nth-child(4) { --c: var(--apricot); }
+.cp-dauer-min { flex: none; width: 6ch; font: 400 12px/1.35 var(--mono); color: var(--muted); }
+.cp-dauer-text { font-size: 16px; line-height: 1.35; }
+.cp-dauer .cp-wege { margin: 20px 0 0; }
+.cp-dauer-was { color: var(--muted); }
+/* Optionale Schritte am Schluss: kleine Zeile „Optional“ darüber, Stück nur als Umriss */
+.cp-dauer-leiste .cp-dauer-zwischen { min-height: 0; padding: 10px 0 2px; font: 400 12px/1.35 var(--mono); color: var(--muted); }
+.cp-dauer-leiste .cp-dauer-zwischen::before { content: none; }
+.cp-dauer-leiste li.is-optional::before { background: transparent; }
