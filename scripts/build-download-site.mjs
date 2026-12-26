@@ -2135,6 +2135,17 @@ const ohneHtml = (s) => s.replace(/<[^>]+>/g, '');
 // Name eines Abschnitts für die Zählung: deutsche Überschrift ohne Umlaute und Satzzeichen („So geht es“ → so-geht-es)
 const zaehlName = (h) =>
   h.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
+// Einrichtungszeit statt Download-Knöpfen (Themenseite mit `einrichtung`, Maria 26.12.2026): Leiste mit einem Stück je Schritt, Breite nach Minuten
+function einrichtungLeiste(e, n) {
+  const spalten = e.schritte.map((s) => `minmax(min-content, ${s.min}fr)`).join(' ');
+  return `<div class="cp-dauer">
+      <p class="cp-dauer-gesamt">${esc(e.gesamt[n])}</p>
+      <ol class="cp-dauer-leiste" style="grid-template-columns: ${spalten}">${e.schritte
+        .map((s) => `<li><span class="cp-dauer-min">${s.min}\u00a0${n === 0 ? 'Min.' : 'min'}</span><span class="cp-dauer-text">${esc(s.text[n])}</span></li>`)
+        .join('')}</ol>
+    </div>`;
+}
+
 const themaSeite = (key, L) => {
   const th = themen[key];
   const t = uebersetzer(L);
@@ -2199,9 +2210,9 @@ ${themenSprachen.map((c, i) => `<link rel="alternate" hreflang="${c}" href="http
   <div class="cp-kopf-text">
     <h1 id="cp-titel">${esc(th.titel[n]).replace(/To-do/g, 'To-\u2060do')}.</h1>
     <p class="cp-vorspann">${verlinkt(th.vorspann[n])}</p>
-    <div class="top-links cp-wege">${
+    ${th.einrichtung ? einrichtungLeiste(th.einrichtung, n) : `<div class="top-links cp-wege">${
     appStoreAn() ? `<a class="top-link is-haupt" href="${esc(config.appStoreUrl)}" data-klick="app-store">${t('Im App Store laden', 'Get it on the App Store')}</a>` : ''
-  }<a class="top-link" href="${pfad(L)}#android" data-klick="android">${t('Für Android (APK)', 'For Android (APK)')}</a><a class="top-link${appStoreAn() ? '' : ' is-haupt'}" href="https://app.kiezcoins.de${L === 'de' ? '' : '?sprache=en'}" data-klick="browser">${t('Im Browser öffnen', 'Open in your browser')}</a></div>
+  }<a class="top-link" href="${pfad(L)}#android" data-klick="android">${t('Für Android (APK)', 'For Android (APK)')}</a><a class="top-link${appStoreAn() ? '' : ' is-haupt'}" href="https://app.kiezcoins.de${L === 'de' ? '' : '?sprache=en'}" data-klick="browser">${t('Im Browser öffnen', 'Open in your browser')}</a></div>`}
     <p class="cp-stand">${t('Stand', 'As of')}: <time datetime="${th.stand}">${themaDatum(th.stand, L)}</time></p>
   </div>
   <figure class="cp-bild"><div class="phone cp-phone"><div class="p-screen cp-screen"><div class="p-status" aria-hidden="true"><span>17:30</span><span class="p-island"></span><span class="p-battery"></span></div><img src="/bildschirme/${th.bild.datei}?v=${version(readFileSync(join(siteDir, 'bildschirme', th.bild.datei)))}" alt="${esc(th.bild.alt[n])}" width="390" height="844" fetchpriority="high"></div></div></figure>

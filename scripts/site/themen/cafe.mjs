@@ -12,12 +12,14 @@ export const stand = '2026-12-26';
 export const pfad = ['/de/cafes-und-laeden', '/en/cafes-and-shops'];
 export const kurz = ['Für Cafés und kleine Läden', 'For cafés and small shops'];
 // Öffentliche Seite eines Schaufensters (api/s.mjs) mit Beispieldaten „Café Kiezliebe“, am Handy, 26.12.2026.
-// Datei scripts/site/bildschirme/cafe.webp
+// Datei scripts/site/bildschirme/cafe.webp. Fotos von Unsplash (Unsplash-Lizenz, ohne Namensnennung), Bildadressen auf
+// images.unsplash.com: Titelbild photo-1453614512568-c4024d13c247, Post photo-1554118811-1e0d58224f24, Suppe
+// photo-1476718406336-bb5a9690ee2a, Lesung photo-1521017432531-fbd92d768814, Logo photo-1509042239860-f550ce710b93.
 export const bild = {
   datei: 'cafe.webp',
   alt: [
-    'Seite des Café Kiezliebe im Web: ein Post „Ab Januar: private Feiern“ mit Mail-Adresse für Anfragen, darunter die Termine „Mittagstisch: Linsensuppe“ und „Lesung im Hinterzimmer“',
-    'Café Kiezliebe’s page on the web: a post “From January: private parties” with an email address for requests, below it the events “Lunch special: lentil soup” and “Reading in the back room”',
+    'Seite des Café Kiezliebe im Web: ein Post „Ab Januar: private Feiern“ mit Foto vom Gastraum und Mail-Adresse für Anfragen, darunter der Termin „Mittagstisch: Kürbissuppe“ mit Foto',
+    'Café Kiezliebe’s page on the web: a post “From January: private parties” with a photo of the café and an email address for requests, below it the event “Lunch special: pumpkin soup” with a photo',
   ],
 };
 export const kategorie = 'BusinessApplication';
@@ -29,21 +31,30 @@ export const beschreibung = [
   'Free for cafés, restaurants and small shops: offers and events for the neighborhood, the same post on Instagram and Facebook too, a web page with opening hours. No ads.',
 ];
 
+// Vorspann nach Marias Vorlage vom 26.12.2026 („Aus diesen vier Punkten mach einen Punkt“), in der Du-Form der Seite
+// Einrichtungszeit statt der Download-Knöpfe (Maria 26.12.2026: „Statt dessen Schätzung: wie lange dauert die Einrichtung“).
+// Minuten wie auf /betriebe: Schaufenster 10, Weiterposten 5 je Dienst; Anmelden per Code etwa 1.
+export const einrichtung = {
+  gesamt: ['In etwa einer Viertelstunde eingerichtet', 'Set up in about fifteen minutes'],
+  schritte: [
+    { min: 1, text: ['Anmelden', 'Sign in'] },
+    { min: 10, text: ['Schaufenster anlegen', 'Create your showcase'] },
+    { min: 5, text: ['Instagram verbinden', 'Connect Instagram'] },
+  ],
+};
+
 export const vorspann = [
-  'Mit einem <strong>Schaufenster</strong> in KiezCoins erfährt die Nachbarschaft, was es bei Dir gibt: Tagesangebot, Mittagstisch, Lesung oder „ab Januar private Feiern“. Ein Post erscheint im Kiez, bei Deinen Follower:innen und auf Wunsch auch auf <strong>Instagram</strong>. Zurzeit komplett kostenlos, ohne Werbung.',
-  'With a <strong>showcase</strong> in KiezCoins, the neighborhood finds out what you have to offer: daily special, lunch menu, a reading or “private parties from January”. A post appears in the neighborhood feed, with your followers and, if you like, on <strong>Instagram</strong> too. Completely free at the moment, no ads.',
+  'Cafés, Handwerksbetriebe, Läden und Physiotherapeut:innen stehen im Zentrum der Nachbarschaftsplattform KiezCoins: Mit ihrer Arbeit machen sie eine Nachbarschaft zu einem lebenswerten Ort. Wir haben uns gefragt, was Dir den Kontakt zu Deiner Kundschaft leichter macht, und genau das gebaut: eine <strong>kostenlose Plattform</strong> für Deinen Betrieb. Fehlt etwas? Wir rüsten nach.',
+  'Cafés, craft businesses, shops and physiotherapists are at the heart of the neighborhood platform KiezCoins: with their work, they make a neighborhood a place worth living in. We asked ourselves what would make it easier for you to stay in touch with your customers, and built exactly that: a <strong>free platform</strong> for your business. Something missing? We’ll add it.',
 ];
 
 export const abschnitte = [
   {
-    // src/app/schaufenster/[id]/post.tsx (Post mit Bild, 30 Tage), Push an Follower:innen und Fragen an die Person, die
-    // gepostet hat: supabase/migrations/20261222000200_push_luecken.sql (push_on_new_post, push_on_comment)
+    // src/app/schaufenster/[id]/post.tsx (Post mit Bild, 30 Tage), Push an Follower:innen:
+    // supabase/migrations/20261222000200_push_luecken.sql (push_on_new_post). Maria, 26.12.2026: ein Punkt statt vier.
     h: ['Angebote ankündigen', 'Announce what you offer'],
     punkte: [
-      ['<strong>Ein Post für alles</strong>, was neu ist: das Tagesangebot, geänderte Öffnungszeiten oder „Freitags und samstags private Feiern, Anfragen an hallo@…“.', '<strong>One post for anything new</strong>: the daily special, changed opening hours or “Private parties on Fridays and Saturdays, send requests to hello@…”.'],
-      ['Posts erscheinen im Feed <strong>„Kiez“</strong>, der nach Nähe und Zeit sortiert. So sehen ihn zuerst die Menschen in Deiner Nähe.', 'Posts appear in the <strong>“Kiez”</strong> feed, sorted by distance and time. People near you see them first.'],
-      ['Wer Deinem Schaufenster folgt, bekommt bei jedem neuen Post und Termin eine <strong>Mitteilung</strong>.', 'People who follow your showcase get a <strong>notification</strong> for every new post and event.'],
-      ['Fragen unter einem Post kommen als Mitteilung bei der Person an, die ihn gepostet hat.', 'Questions under a post reach the person who posted it as a notification.'],
+      ['<strong>Ein Post für alles</strong>, was neu ist, vom Tagesangebot bis zu „Freitags und samstags private Feiern, Anfragen an hallo@…“. Er erscheint im Feed <strong>„Kiez“</strong> zuerst bei den Menschen in Deiner Nähe, und wer Deinem Schaufenster folgt, bekommt eine <strong>Mitteilung</strong>.', '<strong>One post for anything new</strong>, from the daily special to “Private parties on Fridays and Saturdays, send requests to hello@…”. It appears in the <strong>“Kiez”</strong> feed for people near you first, and everyone who follows your showcase gets a <strong>notification</strong>.'],
     ],
   },
   {
