@@ -1595,5 +1595,6 @@
   "Nur der erkannte Ausdruck geht als kurze Beschreibung, zum Beispiel „ein Lächeln“, an den KI-Kater, Claude von Anthropic. Das Cat The Käptn Modell errät daraus, wie es Dir möglicherweise geht, und fragt Dich, ob es richtig liegt. Das ist eine Emotionserkennung im Sinne der KI-Verordnung (Art. 50 Abs. 3). Darauf weisen wir Dich hiermit hin. Sie dient dem Gespräch, nicht dazu, Dich zu erkennen oder zu bewerten.": "Лише розпізнаний вираз потрапляє до ШІ-кота, Claude від Anthropic, у вигляді короткого опису, наприклад «усмішка». Модель Cat The Käptn вгадує з нього, як ти, можливо, почуваєшся, і питає тебе, чи вона права. Це розпізнавання емоцій у розумінні Регламенту про ШІ, про що ми цим повідомляємо (ст. 50 ч. 3). Воно служить розмові, а не тому, щоб тебе впізнати чи оцінити.",
   "LÖSCHEN": "ВИДАЛИТИ",
   "Zum Bestätigen LÖSCHEN eintippen": "Введи ВИДАЛИТИ для підтвердження",
-  "Tippe LÖSCHEN in Großbuchstaben ein.": "Введи ВИДАЛИТИ великими літерами."
+  "Tippe LÖSCHEN in Großbuchstaben ein.": "Введи ВИДАЛИТИ великими літерами.",
+  "Der Code aus der letzten E-Mail gilt noch. Einen neuen Code sendet das System frühestens in einer Minute.": "Код з останнього листа ще дійсний. Новий код система зможе надіслати не раніше ніж за хвилину."
 }

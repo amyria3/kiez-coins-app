@@ -1619,5 +1619,6 @@
   "Nur der erkannte Ausdruck geht als kurze Beschreibung, zum Beispiel „ein Lächeln“, an den KI-Kater, Claude von Anthropic. Das Cat The Käptn Modell errät daraus, wie es Dir möglicherweise geht, und fragt Dich, ob es richtig liegt. Das ist eine Emotionserkennung im Sinne der KI-Verordnung (Art. 50 Abs. 3). Darauf weisen wir Dich hiermit hin. Sie dient dem Gespräch, nicht dazu, Dich zu erkennen oder zu bewerten.": "لا يصل إلى القط الذكي، Claude من Anthropic، إلا التعبير المُتعرَّف عليه في وصف قصير مثل «ابتسامة». يخمّن نموذج Cat The Käptn منه كيف قد تشعر ويسألك إن كان محقًا. هذا تعرّف على المشاعر بمفهوم لائحة الذكاء الاصطناعي، ونُعلمك بذلك هنا (المادة 50 الفقرة 3). وهو يخدم المحادثة، لا التعرّف عليك أو تقييمك.",
   "LÖSCHEN": "حذف",
   "Zum Bestätigen LÖSCHEN eintippen": "اكتب «حذف» للتأكيد",
-  "Tippe LÖSCHEN in Großbuchstaben ein.": "اكتب كلمة «حذف»."
+  "Tippe LÖSCHEN in Großbuchstaben ein.": "اكتب كلمة «حذف».",
+  "Der Code aus der letzten E-Mail gilt noch. Einen neuen Code sendet das System frühestens in einer Minute.": "الرمز في آخر رسالة بريد إلكتروني لا يزال صالحًا. يمكن للنظام إرسال رمز جديد بعد دقيقة على الأقل."
 }
