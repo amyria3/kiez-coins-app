@@ -42,6 +42,7 @@ export const einrichtung = {
     { min: 2, text: ['Kontakt ergänzen', 'Add contact details'] },
     { min: 5, text: ['Instagram verbinden', 'Connect Instagram'] },
   ],
+  link: { text: ['Jetzt einrichten', 'Get started'], href: ['https://app.kiezcoins.de/schaufenster', 'https://app.kiezcoins.de/schaufenster?sprache=en'] },
 };
 
 export const vorspann = [

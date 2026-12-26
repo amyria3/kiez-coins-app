@@ -2135,14 +2135,15 @@ const ohneHtml = (s) => s.replace(/<[^>]+>/g, '');
 // Name eines Abschnitts für die Zählung: deutsche Überschrift ohne Umlaute und Satzzeichen („So geht es“ → so-geht-es)
 const zaehlName = (h) =>
   h.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
-// Einrichtungszeit statt Download-Knöpfen (Themenseite mit `einrichtung`, Maria 26.12.2026): Leiste mit einem Stück je Schritt, Breite nach Minuten
+// Einrichtungszeit statt Download-Knöpfen (Themenseite mit `einrichtung`, Maria 26.12.2026): senkrechte Leiste, ein Stück je Schritt,
+// Höhe nach Minuten, am Ende ein Link zum Einstieg für Betriebe
 function einrichtungLeiste(e, n) {
-  const spalten = e.schritte.map((s) => `minmax(min-content, ${s.min}fr)`).join(' ');
   return `<div class="cp-dauer">
       <p class="cp-dauer-gesamt">${esc(e.gesamt[n])}</p>
-      <ol class="cp-dauer-leiste" style="grid-template-columns: ${spalten}">${e.schritte
-        .map((s) => `<li><span class="cp-dauer-min">${s.min}\u00a0${n === 0 ? 'Min.' : 'min'}</span><span class="cp-dauer-text">${esc(s.text[n])}</span></li>`)
+      <ol class="cp-dauer-leiste">${e.schritte
+        .map((s) => `<li style="--min: ${s.min}"><span class="cp-dauer-min">${s.min}\u00a0${n === 0 ? 'Min.' : 'min'}</span><span class="cp-dauer-text">${esc(s.text[n])}</span></li>`)
         .join('')}</ol>
+      <div class="top-links cp-wege"><a class="top-link is-haupt" href="${esc(e.link.href[n])}" data-klick="einrichten">${esc(e.link.text[n])}</a></div>
     </div>`;
 }
 
