@@ -138,7 +138,7 @@ export async function presentationFetch(input: RequestInfo | URL, init?: Request
   if (path.startsWith('/rest/v1/rpc/')) return json(null);
   // Einzelne Zeile erwartet, keine da: wie PostgREST (maybeSingle macht daraus „keine Daten“)
   if (request.headers.get('accept')?.includes('vnd.pgrst.object')) {
-    return json({ code: 'PGRST116', details: 'The result contains 0 rows', hint: null, message: 'JSON object requested, multiple (or no) rows returned' }, 406);
+    return json({ code: 'PGRST116', details: null, hint: null, message: 'PGRST116' }, 406);
   }
   return json([], 200, { 'content-range': '*/0' });
 }
