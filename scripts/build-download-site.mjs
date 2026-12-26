@@ -2209,7 +2209,7 @@ ${themenSprachen.map((c, i) => `<link rel="alternate" hreflang="${c}" href="http
 <section class="faq" aria-labelledby="cp-titel">
   <div class="cp-kopf">
   <div class="cp-kopf-text">
-    <h1 id="cp-titel">${esc(th.titel[n]).replace(/To-do/g, 'To-\u2060do')}.</h1>
+    <h1 id="cp-titel">${esc((th.ueberschrift ?? th.titel)[n]).replace(/To-do/g, 'To-\u2060do')}.</h1>
     <p class="cp-vorspann">${verlinkt(th.vorspann[n])}</p>
     ${th.einrichtung ? einrichtungLeiste(th.einrichtung, n) : `<div class="top-links cp-wege">${
     appStoreAn() ? `<a class="top-link is-haupt" href="${esc(config.appStoreUrl)}" data-klick="app-store">${t('Im App Store laden', 'Get it on the App Store')}</a>` : ''

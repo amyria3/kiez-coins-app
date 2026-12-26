@@ -26,6 +26,8 @@ export const kategorie = 'BusinessApplication';
 
 export const titel = ['Die App für Cafés und kleine Läden', 'The app for cafés and small shops'];
 
+// Große Überschrift auf der Seite (Maria 26.12.2026, „ok“); `titel` bleibt für Google und den Browser-Tab
+export const ueberschrift = ['Dein kostenloser Feed und Deine Seite im Kiez', 'Your free feed and your page in the neighborhood'];
 export const beschreibung = [
   'Kostenlos für Cafés, Restaurants und kleine Läden: Angebote und Termine an die Nachbarschaft, derselbe Post auch auf Instagram und Facebook, eine Seite im Web mit Öffnungszeiten. Ohne Werbung.',
   'Free for cafés, restaurants and small shops: offers and events for the neighborhood, the same post on Instagram and Facebook too, a web page with opening hours. No ads.',
