@@ -1,18 +1,22 @@
-// Meldung „Im Apple Store“ auf der Startseite (Daria, 09.12.2026).
+// Meldung „Im Browser ausprobieren“ auf der Startseite (Daria, 09.12.2026 als „Im Apple Store“; seit 27.12.2026 mit
+// dem Browser als Hauptweg, etwas größer und am Desktop genauso wie am Handy: „wie diese Karte hier, nur halt 'n bisschen
+// größer. Und dann mit Desktop-Version. Ausprobieren.“). Der App Store steht klein darunter.
 // Klein, feierlich, ein kleines Lebewesen: Die Karte hat die Handform der Knöpfe, nur rechteckiger (Ecken statt runder
 // Enden). Jeder Klick auf die Karte pappt einen Sticker drauf, und sie wackelt kurz. Beim Scrollen schwimmt sie
 // an den Rand, danach in kleinen Zügen zur Maus und bleibt höflich neben ihr stehen. Ohne Maus (Handy) schwimmt sie
 // zurück an ihren Platz. Mit „Bewegung reduzieren“ steht sie still, die Sticker kommen trotzdem.
-// Sichtbar nur in Ländern, in denen KiezCoins im App Store steht: `data-appstore hidden`, aufgedeckt von appStoreSkript
-// (scripts/build-download-site.mjs). Schließen gilt bis zum nächsten Besuch (sessionStorage).
+// Die Meldung selbst gibt es überall, den Link zum App Store nur in Ländern, in denen KiezCoins dort steht
+// (`data-appstore hidden`, aufgedeckt von appStoreSkript in scripts/build-download-site.mjs). Schließen gilt bis zum
+// nächsten Besuch (sessionStorage).
 // Die Sticker zeichnet die Seite selbst (Sterne, Herzen, Zacken mit Wort), keine fremden Bilder: frei verwendbares
 // Material in dieser Qualität war nicht zu finden.
 
-export const appStoreMeldung = (t, url) => `<!-- Meldung „Im Apple Store“: scripts/site/appstore-meldung.mjs -->
-<div class="as-meldung" id="as-meldung" data-appstore hidden>
-  <p class="as-zeile">${t('KiezCoins fürs iPhone', 'KiezCoins for iPhone')}</p>
-  <p class="as-titel">${t('Im Apple Store', 'On the App Store')}</p>
-  <a class="as-knopf" href="${url}" rel="noopener">${t('Jetzt laden', 'Get it now')}</a>
+export const appStoreMeldung = (t, browserUrl, storeUrl) => `<!-- Meldung „Im Browser ausprobieren“: scripts/site/appstore-meldung.mjs -->
+<div class="as-meldung" id="as-meldung" hidden>
+  <p class="as-zeile">${t('KiezCoins ohne Installation', 'KiezCoins, no install needed')}</p>
+  <p class="as-titel">${t('Im Browser ausprobieren', 'Try it in your browser')}</p>
+  <a class="as-knopf" href="${browserUrl}" data-klick="browser-meldung">${t('Jetzt ausprobieren', 'Try it now')}</a>${storeUrl ? `
+  <a class="as-store" href="${storeUrl}" rel="noopener" data-appstore hidden data-klick="app-store-meldung">${t('Fürs iPhone im App Store laden', 'Get it for iPhone on the App Store')}</a>` : ''}
   <button type="button" class="as-zu" aria-label="${t('Meldung schließen', 'Close message')}">×</button>
   <div class="as-sticker" aria-hidden="true"></div>
 </div>
@@ -118,8 +122,9 @@ export const appStoreMeldung = (t, url) => `<!-- Meldung „Im Apple Store“: s
       setTimeout(function () { m.remove(); }, 260);
     });
   }
-  // appStoreSkript deckt die Meldung erst auf, wenn das Land passt
-  new MutationObserver(function (_, o) { if (!m.hidden) { o.disconnect(); start(); } }).observe(m, { attributes: true, attributeFilter: ['hidden'] });
+  // Erst mit JavaScript sichtbar: Ohne Skript könnte sie weder schwimmen noch sich schließen lassen
+  m.hidden = false;
+  start();
 })();
 </script>`;
 

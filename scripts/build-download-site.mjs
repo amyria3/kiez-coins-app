@@ -348,9 +348,8 @@ const appStoreSkript = () =>
     : '';
 const ios = (L) => {
   const t = uebersetzer(L);
-  const store = appStoreAn()
-    ? stickerSkript(t) + appStoreKarte(t, esc(config.appStoreUrl))
-    : '';
+  // Die Sticker braucht auch die Meldung „Im Browser ausprobieren“, die es in jedem Land gibt
+  const store = stickerSkript(t) + (appStoreAn() ? appStoreKarte(t, esc(config.appStoreUrl)) : '');
   return store + (config.testflightUrl
   ? `<div class="card" id="iphone">
   <h3>iPhone</h3>
@@ -681,7 +680,7 @@ ${leute.map((l) => `      <div class="person" tabindex="0"><svg class="ruf" view
   </div>
 </div>
 
-${appStoreAn() ? appStoreMeldung(t, esc(config.appStoreUrl)) : ''}
+${appStoreMeldung(t, `${APP_URL}/${spracheParam(L)}`, appStoreAn() ? esc(config.appStoreUrl) : '')}
 ${L === 'de' || L === 'en' ? `<!-- Pille für den geschlossenen Test bei Google Play (Daria, 03.12.2026): schwebt unten links, lässt sich mit Finger oder Maus
      verschieben. Ein Tipp ohne Verschieben öffnet /de/support-by-testing. Außen die Knopfform als Linie auf hellem Grund, darin die Frage
      und der Hauptknopf (gefüllt in Tinte). Die ganze Pille ist ein Link, der Knopf darin ist nur Optik. -->
