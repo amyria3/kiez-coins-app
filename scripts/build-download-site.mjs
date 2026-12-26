@@ -2114,7 +2114,8 @@ ${s.items
 };
 
 // ---------- Themenseiten: /de/crossposting, /de/to-do-liste-app, /de/habit-tracker, /de/kalender-app,
-// /de/digitale-visitenkarte, /de/nachbarschafts-app und ihre englischen Gegenstücke (Maria Arkadieff, 22.12.2026) ----------
+// /de/digitale-visitenkarte, /de/nachbarschafts-app, /de/cafes-und-laeden (26.12.2026) und ihre englischen Gegenstücke
+// (Maria Arkadieff, 22.12.2026) ----------
 // Je Thema eine Seite zu einem viel gesuchten Begriff (Recherche /mnt/project-files/suchbegriffe/). Texte in
 // scripts/site/crossposting.mjs und scripts/site/themen/*.mjs. Aufbau und Optik wie /faq: Abschnitte mit Überschrift
 // links, Inhalt rechts. Dazu strukturierte Daten (schema.org SoftwareApplication mit Preis 0 und FAQPage), damit
@@ -2124,7 +2125,7 @@ ${s.items
 const themen = {
   crossposting: await import('./site/crossposting.mjs'),
   ...Object.fromEntries(
-    await Promise.all(['to-do-liste', 'habit-tracker', 'kalender', 'visitenkarte', 'nachbarschaft'].map(async (k) => [k, await import(`./site/themen/${k}.mjs`)])),
+    await Promise.all(['to-do-liste', 'habit-tracker', 'kalender', 'visitenkarte', 'nachbarschaft', 'cafe'].map(async (k) => [k, await import(`./site/themen/${k}.mjs`)])),
   ),
 };
 const themenSprachen = ['de', 'en'];

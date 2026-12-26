@@ -14,12 +14,13 @@ import * as habitTracker from '../scripts/site/themen/habit-tracker.mjs';
 import * as kalender from '../scripts/site/themen/kalender.mjs';
 import * as visitenkarte from '../scripts/site/themen/visitenkarte.mjs';
 import * as nachbarschaft from '../scripts/site/themen/nachbarschaft.mjs';
+import * as cafe from '../scripts/site/themen/cafe.mjs';
 
 // Feste Seiten aus scripts/build-download-site.mjs, nur die ohne „noindex“. Die Startseite in allen Sprachen ist seit
 // 22.12.2026 auffindbar (Maria Arkadieff: „Erstmal nur Startseite und Weiterposten“); /betriebe, /finanzierung und
 // /kater tragen weiter noindex. Die Themenseiten (#1104) kommen mit ihren Pfaden aus denselben Dateien, aus denen
 // build-download-site.mjs sie baut, damit eine neue Themenseite nicht in der Sitemap fehlt (fehlte bis 23.12.2026).
-export const THEMEN = [crossposting, toDoListe, habitTracker, kalender, visitenkarte, nachbarschaft];
+export const THEMEN = [crossposting, toDoListe, habitTracker, kalender, visitenkarte, nachbarschaft, cafe];
 export const SEITEN = ['/', '/en/', '/fr/', '/ar/', '/he/', '/ru/', '/uk/', ...THEMEN.flatMap((t) => t.pfad), '/de/faq', '/en/faq'];
 
 // Keine Digitalen Visitenkarten: Sie sind ausschließlich über ihren Link erreichbar (Maria, 09.12.2026,
