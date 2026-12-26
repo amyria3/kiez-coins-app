@@ -38,14 +38,11 @@ export const vorspann = [
 
 export const abschnitte = [
   {
-    // src/app/schaufenster/[id]/post.tsx (Post mit Bild, 30 Tage), Push an Follower:innen und Fragen an die Person, die
-    // gepostet hat: supabase/migrations/20261222000200_push_luecken.sql (push_on_new_post, push_on_comment)
+    // src/app/schaufenster/[id]/post.tsx (Post mit Bild, 30 Tage), Push an Follower:innen:
+    // supabase/migrations/20261222000200_push_luecken.sql (push_on_new_post). Maria, 26.12.2026: ein Punkt statt vier.
     h: ['Angebote ankündigen', 'Announce what you offer'],
     punkte: [
-      ['<strong>Ein Post für alles</strong>, was neu ist: das Tagesangebot, geänderte Öffnungszeiten oder „Freitags und samstags private Feiern, Anfragen an hallo@…“.', '<strong>One post for anything new</strong>: the daily special, changed opening hours or “Private parties on Fridays and Saturdays, send requests to hello@…”.'],
-      ['Posts erscheinen im Feed <strong>„Kiez“</strong>, der nach Nähe und Zeit sortiert. So sehen ihn zuerst die Menschen in Deiner Nähe.', 'Posts appear in the <strong>“Kiez”</strong> feed, sorted by distance and time. People near you see them first.'],
-      ['Wer Deinem Schaufenster folgt, bekommt bei jedem neuen Post und Termin eine <strong>Mitteilung</strong>.', 'People who follow your showcase get a <strong>notification</strong> for every new post and event.'],
-      ['Fragen unter einem Post kommen als Mitteilung bei der Person an, die ihn gepostet hat.', 'Questions under a post reach the person who posted it as a notification.'],
+      ['<strong>Ein Post für alles</strong>, was neu ist, vom Tagesangebot bis zu „Freitags und samstags private Feiern, Anfragen an hallo@…“. Er erscheint im Feed <strong>„Kiez“</strong> zuerst bei den Menschen in Deiner Nähe, und wer Deinem Schaufenster folgt, bekommt eine <strong>Mitteilung</strong>.', '<strong>One post for anything new</strong>, from the daily special to “Private parties on Fridays and Saturdays, send requests to hello@…”. It appears in the <strong>“Kiez”</strong> feed for people near you first, and everyone who follows your showcase gets a <strong>notification</strong>.'],
     ],
   },
   {
