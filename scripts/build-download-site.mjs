@@ -2140,8 +2140,11 @@ const zaehlName = (h) =>
 function einrichtungLeiste(e, n) {
   return `<div class="cp-dauer">
       <p class="cp-dauer-gesamt">${esc(e.gesamt[n])}</p>
-      <ol class="cp-dauer-leiste">${e.schritte
-        .map((s) => `<li style="--min: ${s.min}"><span class="cp-dauer-min">${s.min}\u00a0${n === 0 ? 'Min.' : 'min'}</span><span class="cp-dauer-text">${esc(s.text[n])}</span></li>`)
+      <ol class="cp-dauer-leiste">${[...e.schritte.filter((s) => !s.optional), ...e.schritte.filter((s) => s.optional)]
+        .map(
+          (s, i, alle) =>
+            `${s.optional && !alle[i - 1]?.optional ? `<li class="cp-dauer-zwischen">Optional</li>` : ''}<li style="--min: ${s.min}"${s.optional ? ' class="is-optional"' : ''}><span class="cp-dauer-min">${s.min}\u00a0${n === 0 ? 'Min.' : 'min'}</span><span class="cp-dauer-text">${esc(s.text[n])}${s.was ? ` <span class="cp-dauer-was">(${esc(s.was[n])})</span>` : ''}</span></li>`,
+        )
         .join('')}</ol>
       <div class="top-links cp-wege"><a class="top-link is-haupt" href="${esc(e.link.href[n])}" data-klick="einrichten">${esc(e.link.text[n])}</a></div>
     </div>`;

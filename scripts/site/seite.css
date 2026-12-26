@@ -1279,3 +1279,8 @@ body:has(.testen-fan:not([hidden])) .play-pille { opacity: 0; pointer-events: no
 .cp-dauer-min { flex: none; width: 6ch; font: 400 12px/1.35 var(--mono); color: var(--muted); }
 .cp-dauer-text { font-size: 16px; line-height: 1.35; }
 .cp-dauer .cp-wege { margin: 20px 0 0; }
+.cp-dauer-was { color: var(--muted); }
+/* Optionale Schritte am Schluss: kleine Zeile „Optional“ darüber, Stück nur als Umriss */
+.cp-dauer-leiste .cp-dauer-zwischen { min-height: 0; padding: 10px 0 2px; font: 400 12px/1.35 var(--mono); color: var(--muted); }
+.cp-dauer-leiste .cp-dauer-zwischen::before { content: none; }
+.cp-dauer-leiste li.is-optional::before { background: transparent; }
