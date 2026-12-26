@@ -5,10 +5,12 @@ import { useFocusEffect } from 'expo-router';
 import {
   BOOKING_PATTERN,
   loadBookingUrl,
+  loadContactVeiled,
   loadFriendRequestsSwitch,
   loadPaymentLinks,
   loadShowcaseFunctions,
   setBookingUrl,
+  setContactVeiled,
   setFriendRequestsSwitch,
   setPaymentLinks,
   setShowcaseCard,
@@ -32,6 +34,7 @@ import { ChoiceRow, RadioGroup, RadioOption, SwitchRow, TextField } from '../For
 import { holdInView } from '../Nudge';
 import { SetupSteps } from '../SetupSteps';
 import { PaymentLinksEditor, type PaymentDraft } from './PaymentLinksEditor';
+import { rememberContactVeiled } from './useContactVeiled';
 
 /**
  * Einrichtung der Online-Buchung als Anleitung wie beim Weiterposten (Daria, 2026-11-24: „inkonsistent zu unserem
@@ -104,6 +107,8 @@ export function ShowcaseFunctions({ showcase: s, onOpenInvite, onChanged }: { sh
   const [paymentSetup, setPaymentSetup] = useState(false);
   const [savingPayments, setSavingPayments] = useState(false);
   const [failed, setFailed] = useState(false);
+  // Adresse, Mail und Telefon verschwommen (Migration 20261227000100); undefined ohne Spalte: dann kein Schalter
+  const [veiled, setVeiled] = useState<boolean | undefined>(undefined);
   // Digitale Visitenkarte an (Migration 20261201001000); undefined ohne Wert: dann kein Schalter
   const [card, setCard] = useState<boolean | undefined>(s.switches.karte);
   const visibilityRow = useRef<View>(null);
@@ -115,6 +120,7 @@ export function ShowcaseFunctions({ showcase: s, onOpenInvite, onChanged }: { sh
     useCallback(() => {
       loadShowcaseFunctions(s.id).then(setFn, () => setFn(null));
       loadFriendRequestsSwitch(s.id).then(setFriends, () => setFriends(undefined));
+      loadContactVeiled(s.id).then(setVeiled, () => setVeiled(undefined));
       loadBookingUrl(s.id).then(
         (url) => {
           setBooking(url);
@@ -198,6 +204,9 @@ export function ShowcaseFunctions({ showcase: s, onOpenInvite, onChanged }: { sh
     if (await attempt(() => setCard(on), () => setCard(!on), () => setShowcaseCard(s.id, on))) onChanged();
   };
   const toggleFriends = (on: boolean) => attempt(() => setFriends(on), () => setFriends(!on), () => setFriendRequestsSwitch(s.id, on));
+  const toggleVeiled = async (on: boolean) => {
+    if (await attempt(() => setVeiled(on), () => setVeiled(!on), () => setContactVeiled(s.id, on))) rememberContactVeiled(s.id, on);
+  };
   // Ein Schalter mit Einrichtung ist erst an, wenn sie fertig ist (Daria, 2026-11-24, wie beim Weiterposten).
   // Einschalten öffnet die Einrichtung, Ausschalten schließt sie.
   const toggleBooking = async (on: boolean) => {
@@ -420,6 +429,21 @@ export function ShowcaseFunctions({ showcase: s, onOpenInvite, onChanged }: { sh
               answer="Die Anfrage kommt in der App bei Dir an. Du entscheidest, ob Du sie annimmst. Erst dann seid Ihr in KiezCoins befreundet."
             />
           </SwitchRow>
+        ) : null}
+
+        {/* Maria Arkadieff, 26.12.2026: „Wir müssen die Möglichkeit geben, diesen Schutz auszuschalten und das für
+            Kleinstbetriebe per default ausmachen“. Der Anmeldeweg für Geschäfte legt das Schaufenster mit „aus“ an. */}
+        {veiled !== undefined ? (
+          <SwitchRow
+            label="Adresse, Mail und Telefon verschwommen zeigen"
+            description={
+              veiled
+                ? 'Auf Deiner Seite und Deiner Digitalen Visitenkarte stehen sie verschwommen da. Ein Tipp zeigt und kopiert sie. So lesen Programme, die Kontaktdaten sammeln, sie nicht so leicht mit.'
+                : 'Adresse, Mail und Telefon stehen gut lesbar da, wie bei einem Laden üblich.'
+            }
+            value={veiled}
+            onValueChange={toggleVeiled}
+          />
         ) : null}
       </FieldGroup>
       {failed ? <Notice variant="warning" message="Nicht gespeichert. Das liegt bei uns, nicht an Dir." onClose={() => setFailed(false)} /> : null}

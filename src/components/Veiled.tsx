@@ -19,7 +19,8 @@ const COPIED_MS = 2000;
  * `reveal(row, value)` deckt die Angabe auf und kopiert sie; `copied` nennt die Zeile, deren Überschrift kurz „Kopiert“
  * sagt. `display(value)` ist, was dasteht: aufgedeckt die Angabe, sonst der Platzhalter (veil).
  */
-export function useReveal() {
+// `veiled` false: Das Schaufenster zeigt seine Angaben klar (Schalter, Migration 20261227000100); dann ist alles aufgedeckt
+export function useReveal(veiled = true) {
   const [shown, setShown] = useState<Record<string, boolean>>({});
   const [copied, setCopied] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -31,8 +32,8 @@ export function useReveal() {
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => setCopied(null), COPIED_MS);
   };
-  const isShown = (value: string) => !!shown[value];
-  const display = (value: string) => (shown[value] ? value : veil(value));
+  const isShown = (value: string) => !veiled || !!shown[value];
+  const display = (value: string) => (isShown(value) ? value : veil(value));
   const heading = (row: string, label: string) => (copied === row ? t('Kopiert') : label);
   return { reveal, isShown, display, heading };
 }

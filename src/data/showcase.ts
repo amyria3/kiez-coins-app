@@ -339,6 +339,21 @@ export async function setFriendRequestsSwitch(id: string, on: boolean): Promise<
   return !error;
 }
 
+// ---------- Adresse, Mail und Telefon verschwommen zeigen (Maria Arkadieff, 26.12.2026, Migration 20261227000100) ----------
+
+/** true: verschwommen bis zum Antippen (Standard); undefined, solange die Spalte fehlt (dann kein Schalter) */
+export async function loadContactVeiled(id: string): Promise<boolean | undefined> {
+  const { data, error } = await supabase.from('showcases').select('contact_veiled').eq('id', id).maybeSingle();
+  if (error || !data) return undefined;
+  return (data as { contact_veiled: boolean | null }).contact_veiled !== false;
+}
+
+/** Schalter sofort speichern; false bei einem Fehler */
+export async function setContactVeiled(id: string, on: boolean): Promise<boolean> {
+  const { error } = await supabase.from('showcases').update({ contact_veiled: on }).eq('id', id);
+  return !error;
+}
+
 // ---------- Funktionen: Kalender-Abo und Bei Google und anderen Suchmaschinen finden lassen (2026-11-23, Migration 20261123000200) ----------
 
 export type ShowcaseFunctions = { calendarFeed: boolean; searchListing: boolean };
@@ -865,7 +880,7 @@ export async function loadShowcase(id: string, userId: string): Promise<{ showca
 /**
  * Legt ein Schaufenster an. `forBusiness`: Voreinstellungen für Geschäfte (Maria, 26.12.2026, Anmeldeweg über
  * app.kiezcoins.de/schaufenster): öffentlich (Standard), „Bei Google und anderen Suchmaschinen finden lassen“ an und
- * Adresse, Mail und Telefon sichtbar. Sonst bleiben Suchmaschinen aus und die drei ausgeblendet (Migration 20261208000100).
+ * Adresse, Mail und Telefon sichtbar und nicht verschwommen (26.12.2026, Migration 20261227000100). Sonst bleiben Suchmaschinen aus und die drei ausgeblendet (Migration 20261208000100).
  * Google nimmt die Seite trotzdem erst nach 30 Tagen öffentlich auf.
  */
 export async function createShowcase(groupId: string, name: string, kiez?: string, opts: { forBusiness?: boolean } = {}): Promise<string> {
@@ -888,6 +903,8 @@ export async function createShowcase(groupId: string, name: string, kiez?: strin
         const { error: presetError } = await supabase.from('showcases').update({ search_listing: true, card_only: [] }).eq('id', id);
         // Das Schaufenster steht trotzdem; beides lässt sich unter „Funktionen“ und beim Bearbeiten einschalten
         if (presetError) console.warn('Voreinstellungen für Geschäfte nicht gespeichert', presetError.message);
+        // Eigene Abfrage: Fehlt die Spalte noch (Migration 20261227000100), bleiben die übrigen Voreinstellungen stehen
+        if (!(await setContactVeiled(id, false))) console.warn('Verschwommen-Schalter für Geschäfte nicht gespeichert');
       }
       return id;
     }

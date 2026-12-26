@@ -1632,5 +1632,8 @@
   "Stadtteil oder Postleitzahl. Die Kartensuche ergänzt den Rest.": "الحي أو الرمز البريدي. يكمل البحث في الخريطة الباقي.",
   "Trag bitte Deinen Kiez ein, Postleitzahl oder Stadtteil, damit Deine Posts im Kiez zu sehen sind.": "أدخل حيّك، الرمز البريدي أو اسم الحي، حتى تظهر منشوراتك في الحي.",
   "Meinst Du {kiez}?": "هل تقصد {kiez}؟",
-  "Anmeldecode per Mail": "رمز تسجيل الدخول عبر البريد"
+  "Anmeldecode per Mail": "رمز تسجيل الدخول عبر البريد",
+  "Adresse, Mail und Telefon verschwommen zeigen": "إظهار العنوان والبريد والهاتف بشكل ضبابي",
+  "Auf Deiner Seite und Deiner Digitalen Visitenkarte stehen sie verschwommen da. Ein Tipp zeigt und kopiert sie. So lesen Programme, die Kontaktdaten sammeln, sie nicht so leicht mit.": "تظهر على صفحتك وبطاقة عملك الرقمية بشكل ضبابي. لمسة واحدة تُظهرها وتنسخها. هكذا يصعب على البرامج التي تجمع بيانات الاتصال قراءتها.",
+  "Adresse, Mail und Telefon stehen gut lesbar da, wie bei einem Laden üblich.": "العنوان والبريد والهاتف واضحة للقراءة، كما هو معتاد لدى المتاجر."
 }
