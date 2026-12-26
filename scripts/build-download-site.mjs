@@ -2296,11 +2296,22 @@ ${andere.map(([k, o]) => `      <li><a href="${o.pfad[n]}" data-klick="mehr-${k}
     // die ins Bild kommen, und angetippte Knöpfe und Fragen. Nur Summen je Tag, kein Cookie, keine Kennung. Zählt nur
     // auf kiezcoins.de, nicht in Vorschauen und Tests.
     if (!/(^|\.)kiezcoins\.de$/.test(location.hostname)) return;
+    // Eigene Geräte zählen getrennt (Maria Arkadieff, 26.12.2026, Migration 20261227000200_seiten_zaehlung_eigene.sql):
+    // einmal eine Seite mit ?eigenes-geraet öffnen merkt das Gerät im Browser, ?eigenes-geraet=aus nimmt es zurück.
+    // Automatisierte Browser (Playwright-Tests) zählen immer als eigen.
+    var eigen = false;
+    try {
+      var marke = new URLSearchParams(location.search).get('eigenes-geraet');
+      if (marke === 'aus') localStorage.removeItem('kc_eigenes_geraet');
+      else if (marke !== null) localStorage.setItem('kc_eigenes_geraet', '1');
+      eigen = localStorage.getItem('kc_eigenes_geraet') === '1';
+    } catch (e) {}
+    if (navigator.webdriver) eigen = true;
     var api = ${JSON.stringify(config.supabaseUrl + '/rest/v1/rpc/seite_zaehlen')};
     var kopf = { apikey: ${JSON.stringify(config.publishableKey)}, 'Content-Type': 'application/json' };
     var seite = ${JSON.stringify(th.pfad[n])};
     function zaehle(ziel) {
-      try { fetch(api, { method: 'POST', headers: kopf, body: JSON.stringify({ p_seite: seite, p_ziel: ziel }), keepalive: true }).catch(function () {}); } catch (e) {}
+      try { fetch(api, { method: 'POST', headers: kopf, body: JSON.stringify({ p_seite: seite, p_ziel: ziel, p_eigen: eigen }), keepalive: true }).catch(function () {}); } catch (e) {}
     }
     zaehle('aufruf');
     if ('IntersectionObserver' in window) {
