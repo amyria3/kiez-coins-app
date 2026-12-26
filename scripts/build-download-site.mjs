@@ -2363,7 +2363,7 @@ ${coFounderTeil('en')}`,
 // ---------- Unterseite /betriebe: Funktionen für kleine Betriebe (Daria, 18.11.2026) ----------
 // Liste der Funktionen mit Zeit zum Einrichten, daneben das Telefon mit dem Ablauf der gewählten Funktion.
 // Daten und Abläufe: scripts/site/betriebe.mjs, Verhalten: scripts/site/betriebe.js, Optik: scripts/site/betriebe.css.
-const { betriebeFunktionen, betriebeThemen } = await import('./site/betriebe.mjs');
+const { betriebeFunktionen, betriebeThemen, betriebeBilder, betriebeBilderOrdner } = await import('./site/betriebe.mjs');
 const betriebeCss = readFileSync(join(siteDir, 'betriebe.css'), 'utf8');
 const betriebeJs = readFileSync(join(siteDir, 'betriebe.js'), 'utf8');
 const betriebeIcons = {
@@ -2538,6 +2538,9 @@ for (const f of ['kater.png', 'kopf.png']) copyFileSync(join(siteDir, 'kater', f
 // Bildschirme aus der App für die Themenseiten
 mkdirSync(join(out, 'bildschirme'), { recursive: true });
 for (const th of Object.values(themen)) copyFileSync(join(siteDir, 'bildschirme', th.bild.datei), join(out, 'bildschirme', th.bild.datei));
+// Echte App-Bildschirme für /betriebe (scripts/betriebe-bilder.mjs)
+mkdirSync(join(out, 'betriebe-bilder'), { recursive: true });
+for (const datei of betriebeBilder()) copyFileSync(join(betriebeBilderOrdner, datei), join(out, 'betriebe-bilder', datei));
 mkdirSync(join(out, 'leute'), { recursive: true });
 for (const f of readdirSync(join(siteDir, 'leute'))) copyFileSync(join(siteDir, 'leute', f), join(out, 'leute', f));
 mkdirSync(join(out, 'fonts'), { recursive: true });
