@@ -87,7 +87,7 @@ export const abschnitte = [
     h: ['Eine Seite im Web', 'A page on the web'],
     punkte: [
       ['Dein Schaufenster hat eine eigene Adresse wie <strong>kiezcoins.de/s/cafe-kiezliebe</strong>, mit Öffnungszeiten, Adresse, Karte und Anfahrt, Kontakt und Posts. Eine eigene Webseite braucht es dafür nicht.', 'Your showcase gets its own address like <strong>kiezcoins.de/s/cafe-kiezliebe</strong>, with opening hours, address, map and directions, contact details and posts. You don’t need a website of your own.'],
-      ['Mit dem Schalter „Bei Google und anderen Suchmaschinen finden lassen“ nimmt Google die Seite auf, sobald sie 30 Tage öffentlich steht: Name, Adresse, Öffnungszeiten und Termine.', 'With the “Show on Google and other search engines” switch, Google picks up the page once it has been public for 30 days: name, address, opening hours and events.'],
+      ['Google nimmt die Seite auf, sobald sie 30 Tage öffentlich steht: Name, Adresse, Öffnungszeiten und Termine. Der Schalter „Bei Google und anderen Suchmaschinen finden lassen“ ist dafür von Anfang an an.', 'Google picks up the page once it has been public for 30 days: name, address, opening hours and events. The “Show on Google and other search engines” switch is on from the start.'],
       ['Ein Link zur <strong>Buchung</strong>, etwa über Cal.com, und bis zu 10 <strong>Zahlungslinks</strong> von Stripe, SumUp oder PayPal, zum Beispiel für Gutscheine. Das Geld geht direkt an Dich.', 'A <strong>booking</strong> link, for example via Cal.com, and up to 10 <strong>payment links</strong> from Stripe, SumUp or PayPal, for gift vouchers for instance. The money goes straight to you.'],
     ],
   },

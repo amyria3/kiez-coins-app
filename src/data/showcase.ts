@@ -862,7 +862,12 @@ export async function loadShowcase(id: string, userId: string): Promise<{ showca
 
 /** Legt das Schaufenster an; hängt bei belegtem Kurznamen eine Zahl an */
 /** Legt das Schaufenster an; `kiez` trägt gleich den Kiez ein (Formular „Schaufenster anlegen“). */
-export async function createShowcase(groupId: string, name: string, kiez?: string): Promise<string> {
+/**
+ * Legt ein Schaufenster an. `searchListing`: „Bei Google und anderen Suchmaschinen finden lassen“ gleich an
+ * (Maria, 26.12.2026: im Anmeldeweg für Geschäfte „von Anfang an an“; sonst bleibt es aus, Migration 20261208000100).
+ * Google nimmt die Seite trotzdem erst nach 30 Tagen öffentlich auf.
+ */
+export async function createShowcase(groupId: string, name: string, kiez?: string, opts: { searchListing?: boolean } = {}): Promise<string> {
   // Namen ohne lateinische Buchstaben (z. B. Arabisch, Kyrillisch) ergeben nur „kiez“; dann gleich mit Zufallsteil.
   // Der letzte Versuch bekommt immer einen Zufallsteil, damit ein belegter Name nicht zum Abbruch führt.
   const latin = /[a-z0-9]/i.test(name.normalize('NFKD').replace(/[\u0300-\u036f]/g, ''));
@@ -873,10 +878,11 @@ export async function createShowcase(groupId: string, name: string, kiez?: strin
     const { data, error } = await supabase.rpc('create_showcase', { p_group_id: groupId, p_name: name, p_slug: slug });
     if (!error && data) {
       const id = data as string;
-      if (kiez) {
-        const { error: kiezError } = await supabase.from('showcases').update({ kiez }).eq('id', id);
-        // Das Schaufenster steht trotzdem; den Kiez kann die Person beim Bearbeiten nachtragen
-        if (kiezError) console.warn('Kiez nicht gespeichert', kiezError.message);
+      const extra = { ...(kiez ? { kiez } : {}), ...(opts.searchListing ? { search_listing: true } : {}) };
+      if (Object.keys(extra).length) {
+        const { error: extraError } = await supabase.from('showcases').update(extra).eq('id', id);
+        // Das Schaufenster steht trotzdem; Kiez und Schalter lassen sich beim Bearbeiten nachtragen
+        if (extraError) console.warn('Kiez/Suchmaschinen nicht gespeichert', extraError.message);
       }
       return id;
     }
