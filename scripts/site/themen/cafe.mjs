@@ -32,6 +32,17 @@ export const beschreibung = [
 ];
 
 // Vorspann nach Marias Vorlage vom 26.12.2026 („Aus diesen vier Punkten mach einen Punkt“), in der Du-Form der Seite
+// Einrichtungszeit statt der Download-Knöpfe (Maria 26.12.2026: „Statt dessen Schätzung: wie lange dauert die Einrichtung“).
+// Minuten wie auf /betriebe: Schaufenster 10, Weiterposten 5 je Dienst; Anmelden per Code etwa 1.
+export const einrichtung = {
+  gesamt: ['In etwa einer Viertelstunde eingerichtet', 'Set up in about fifteen minutes'],
+  schritte: [
+    { min: 1, text: ['Anmelden', 'Sign in'] },
+    { min: 10, text: ['Schaufenster anlegen', 'Create your showcase'] },
+    { min: 5, text: ['Instagram verbinden', 'Connect Instagram'] },
+  ],
+};
+
 export const vorspann = [
   'Cafés, Handwerksbetriebe, Läden und Physiotherapeut:innen stehen im Zentrum der Nachbarschaftsplattform KiezCoins: Mit ihrer Arbeit machen sie eine Nachbarschaft zu einem lebenswerten Ort. Wir haben uns gefragt, was Dir den Kontakt zu Deiner Kundschaft leichter macht, und genau das gebaut: eine <strong>kostenlose Plattform</strong> für Deinen Betrieb. Fehlt etwas? Wir rüsten nach.',
   'Cafés, craft businesses, shops and physiotherapists are at the heart of the neighborhood platform KiezCoins: with their work, they make a neighborhood a place worth living in. We asked ourselves what would make it easier for you to stay in touch with your customers, and built exactly that: a <strong>free platform</strong> for your business. Something missing? We’ll add it.',
