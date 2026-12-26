@@ -8,9 +8,7 @@
 // mit Bild und Termine (src/app/schaufenster/[id]/post.tsx, termin.tsx).
 
 export const stand = '2026-12-26';
-// Nicht in Suchmaschinen (Maria, 22.12.2026: „Erstmal nur Startseite und Weiterposten“). Ob diese Seite eine Ausnahme
-// bekommt, ist bei Maria angefragt (26.12.2026). Ohne noindex steht sie von selbst in der Sitemap (api/sitemap.mjs).
-export const noindex = true;
+// Auffindbar für Suchmaschinen und in der Sitemap (Maria, 26.12.2026: „Ja, unbedingt“).
 export const pfad = ['/de/cafes-und-laeden', '/en/cafes-and-shops'];
 export const kurz = ['Für Cafés und kleine Läden', 'For cafés and small shops'];
 // Öffentliche Seite eines Schaufensters (api/s.mjs) mit Beispieldaten „Café Kiezliebe“, am Handy, 26.12.2026.
