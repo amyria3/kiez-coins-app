@@ -37,11 +37,11 @@ export const beschreibung = [
 // Einrichtungszeit statt der Download-Knöpfe (Maria 26.12.2026: „Statt dessen Schätzung: wie lange dauert die Einrichtung“).
 // Minuten: Anmelden per Code 1, Schaufenster mit Name und Logo 2, E-Mail, Adresse und Öffnungszeiten 2 (Maria: „Informationen ergänzen“), Instagram 5 als optionaler Schritt am Schluss, zählt nicht mit (Maria 26.12.: „optionales an den Schluss“; vorher: 15 Minuten war „eine sehr negative Prognose“).
 export const einrichtung = {
-  gesamt: ['In fünf Minuten eingerichtet', 'Set up in five minutes'],
+  gesamt: ['In drei Minuten eingerichtet', 'Set up in three minutes'],
   schritte: [
     { min: 1, text: ['Anmelden', 'Sign in'], was: ['Du brauchst Deine E‑Mail-Adresse, um den Bestätigungscode zu erhalten', 'you need your email address to receive the confirmation code'] },
     { min: 2, text: ['Schaufenster anlegen', 'Create your showcase'], was: ['Name und Kiez. Optional: Banner und kleines Foto als Avatar', 'name and neighborhood. Optional: banner and a small photo as avatar'] },
-    { min: 2, text: ['Infos ergänzen', 'Add details'], was: ['Adresse, Öffnungszeiten, E‑Mail', 'address, opening hours, email'] },
+    { min: 2, text: ['Wichtige Infos ergänzen', 'Add key details'], was: ['Adresse, Öffnungszeiten, E‑Mail', 'address, opening hours, email'] , optional: true },
     { min: 5, text: ['Instagram verbinden, damit Deine Posts auf KiezCoins auch bei Deinen Follower:innen auf Instagram landen', 'Connect Instagram so your KiezCoins posts also reach your followers on Instagram'], was: ['Business- oder Creator-Konto', 'business or creator account'], optional: true },
   ],
   link: { text: ['Jetzt einrichten', 'Get started'], href: ['https://app.kiezcoins.de/schaufenster', 'https://app.kiezcoins.de/schaufenster?sprache=en'] },
