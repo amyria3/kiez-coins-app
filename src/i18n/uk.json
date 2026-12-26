@@ -1607,5 +1607,6 @@
   "Connewitz oder 04277": "Connewitz або 04277",
   "Stadtteil oder Postleitzahl. Die Kartensuche ergänzt den Rest.": "Район або поштовий індекс. Пошук на мапі доповнить решту.",
   "Trag bitte Deinen Kiez ein, Postleitzahl oder Stadtteil, damit Deine Posts im Kiez zu sehen sind.": "Вкажи свій район — індекс або назву, — щоб твої дописи було видно в районі.",
-  "Meinst Du {kiez}?": "Ти маєш на увазі {kiez}?"
+  "Meinst Du {kiez}?": "Ти маєш на увазі {kiez}?",
+  "Anmeldecode per Mail": "Код для входу поштою"
 }

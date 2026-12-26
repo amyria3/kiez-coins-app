@@ -21,6 +21,7 @@ import { ShowcaseFunctions } from '../../components/showcase/ShowcaseFunctions';
 import { ShowcaseSettingsRows, type SettingsArea } from '../../components/showcase/ShowcaseSettingsRows';
 import { CODE_RATE_LIMIT, useAuth } from '../../data/auth';
 import { suggestKiez } from '../../data/location';
+import { isKnownEmail } from '../../lib/knownEmails';
 import { loadOwnProfile } from '../../data/remote';
 import { createShowcase, currentOwnShowcaseOf, handleFromShowcase, hasDigitalCard, myShowcases, showcasePublicLink, type Showcase } from '../../data/showcase';
 import { useStore } from '../../data/store';
@@ -138,6 +139,17 @@ function Login({ header }: { header: React.ReactNode }) {
   const pending = readPendingCode();
   const [email, setEmail] = useState(pending ?? '');
   const [mode, setMode] = useState<'email' | 'code' | 'password'>(pending ? 'code' : 'email');
+  // Hat sich mit dieser Adresse auf diesem Gerät schon jemand angemeldet, heißt der Knopf „Anmelden“, sonst
+  // „Registrieren“ (Maria, 26.12.2026). Der Code selbst ist derselbe.
+  const [known, setKnown] = useState(false);
+  useEffect(() => {
+    let current = true;
+    if (!isEmail(email)) return setKnown(false);
+    isKnownEmail(email).then((k) => current && setKnown(k));
+    return () => {
+      current = false;
+    };
+  }, [email]);
   const [code, setCode] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
@@ -163,7 +175,7 @@ function Login({ header }: { header: React.ReactNode }) {
   const primary =
     mode === 'email' ? (
       <Button
-        label="Registrierungscode per Mail"
+        label={known ? 'Anmeldecode per Mail' : 'Registrierungscode per Mail'}
         busy={busy}
         disabled={!isEmail(email)}
         onPress={async () => {

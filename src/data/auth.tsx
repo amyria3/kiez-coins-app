@@ -3,6 +3,7 @@ import { Alert, Platform } from 'react-native';
 import type { AuthError, Session } from '@supabase/supabase-js';
 
 import { refreshStoredSession, supabase } from '../lib/supabase';
+import { rememberKnownEmail } from '../lib/knownEmails';
 import { MAX_ACCOUNTS, readAccounts, removeAccount, subscribeAccounts, upsertAccount, type StoredAccount } from '../lib/accountVault';
 import { leavePushOnThisDevice } from './push';
 import { ensureOwnProfile, errorText, loadOwnProfile, saveOwnProfile } from './remote';
@@ -198,6 +199,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         lastSynced.current = SKIP_ONCE;
         if (fromDb) saveCachedProfile(userId, patch);
         if (fromDb?.handle && !next.user.is_anonymous) upsertAccount({ userId, name: fromDb.handle });
+        if (!next.user.is_anonymous) rememberKnownEmail(next.user.email);
       } catch {
         // Ohne Verbindung bleibt der lokale Stand; der Feed zeigt dann „offline“.
       }

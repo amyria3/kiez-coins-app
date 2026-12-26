@@ -2291,5 +2291,6 @@
   "Connewitz oder 04277": "Connewitz or 04277",
   "Stadtteil oder Postleitzahl. Die Kartensuche ergänzt den Rest.": "District or postcode. The map search fills in the rest.",
   "Trag bitte Deinen Kiez ein, Postleitzahl oder Stadtteil, damit Deine Posts im Kiez zu sehen sind.": "Please enter your neighbourhood, postcode or district, so your posts show up in the neighbourhood.",
-  "Meinst Du {kiez}?": "Do you mean {kiez}?"
+  "Meinst Du {kiez}?": "Do you mean {kiez}?",
+  "Anmeldecode per Mail": "Sign-in code by email"
 }
