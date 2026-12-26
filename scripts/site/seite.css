@@ -1202,13 +1202,13 @@ body:has(.testen-fan:not([hidden])) .play-pille { opacity: 0; pointer-events: no
 @media (max-width: 640px) { .testen-fan { min-width: 0; } .testen-fan [role="menuitem"], .testen-fan-zu { font-size: 15px; padding: 12px 20px; } }
 @media (prefers-reduced-motion: reduce) { .testen-fan { animation: none; } }
 
-/* Meldung „Im Apple Store“ (Daria, 09.12.2026), scripts/site/appstore-meldung.mjs. Rand aus demselben Vektor wie die
+/* Meldung „Im Browser ausprobieren“ (Daria, 09.12.2026, seit 27.12.2026 etwas größer), scripts/site/appstore-meldung.mjs. Rand aus demselben Vektor wie die
    Knöpfe (--hand-knopf-linie), nur als Neunerraster: die Enden des Knopfs werden zu den Ecken, dazwischen laufen Kanten
    und Seiten gerade weiter. Ecken im Maß 26 × 16 wie beim Sprachknopf „DE“ (40 hoch), so bleibt die Linie genauso
    stark wie dort. Fläche in Senf wie die Markierung unter „Gemeinschaft“. Lage und Neigung setzt das Skript über transform,
    das ruhige Schweben läuft über `translate`, damit sich beides nicht stört. */
 .as-meldung {
-  position: fixed; z-index: 890; left: 0; top: 0; width: max-content; box-sizing: border-box; padding: 22px 28px 26px; display: grid; justify-items: start; gap: 0;
+  position: fixed; z-index: 890; left: 0; top: 0; width: max-content; box-sizing: border-box; padding: 26px 34px 30px; display: grid; justify-items: start; gap: 0;
   border: 1px solid transparent; border-image: var(--hand-knopf-linie-senf) 19 31 fill / 16px 26px; color: #0D0E19; cursor: pointer;
   filter: drop-shadow(0 8px 16px var(--schatten)); user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
   opacity: 0; transition: opacity 300ms, scale 260ms var(--barrier); will-change: transform; }
@@ -1219,11 +1219,16 @@ body:has(.testen-fan:not([hidden])) .play-pille { opacity: 0; pointer-events: no
 /* Klick: kurzes Wackeln an Ort und Stelle (Daria, 09.12.2026: Wegfliegen ist unnütz) */
 .as-meldung.is-wackeln { animation: as-wackeln 420ms cubic-bezier(.3,.7,.4,1); }
 @keyframes as-wackeln { 0% { rotate: 0deg; scale: 1; } 18% { rotate: -1.8deg; scale: 1.02; } 38% { rotate: 1.4deg; } 58% { rotate: -.8deg; } 78% { rotate: .3deg; } 100% { rotate: 0deg; scale: 1; } }
-.as-zeile { margin: 0; padding-inline-end: 32px; font: 400 14px/1.4 var(--mono); white-space: nowrap; }
-.as-titel { margin: 4px 0 20px; font: 500 34px/1.05 var(--sans); letter-spacing: -.01em; white-space: nowrap; }
-.as-knopf { --ende: 30px; display: inline-flex; align-items: center; height: 48px; padding: 0 28px; font: 500 17px/1 var(--sans); color: #F8F7F3;
+.as-zeile { margin: 0; padding-inline-end: 32px; font: 400 15px/1.4 var(--mono); white-space: nowrap; }
+.as-titel { margin: 6px 0 24px; font: 500 40px/1.05 var(--sans); letter-spacing: -.01em; white-space: nowrap; }
+/* --ende wächst mit der Höhe wie beim Knopf der iPhone-Karte (Vorlage 46 hoch, Enden 30 breit) */
+.as-knopf { --ende: 34px; display: inline-flex; align-items: center; height: 52px; padding: 0 32px; font: 500 18px/1 var(--sans); color: #F8F7F3;
   text-decoration: none; border: 1px solid transparent; border-image: var(--hand-knopf) 0 30 fill / 0 var(--ende); cursor: pointer; }
-@media (hover: hover) { .as-knopf:hover { opacity: .85; } .as-zu:hover { background: rgba(13,14,25,.08); } }
+/* App Store klein darunter: reiner Textlink in Tinte, eine Kante mit dem Knopf */
+.as-store { position: relative; z-index: 2; margin-top: 14px; font: 400 15px/1.4 var(--sans); color: #0D0E19; text-decoration: underline;
+  text-decoration-thickness: 1px; text-underline-offset: 3px; white-space: nowrap; }
+.as-store[hidden] { display: none; }
+@media (hover: hover) { .as-knopf:hover, .as-store:hover { opacity: .85; } .as-zu:hover { background: rgba(13,14,25,.08); } }
 .as-zu { position: absolute; top: 12px; inset-inline-end: 12px; width: 34px; height: 34px; display: grid; place-items: center; padding: 0; border: 0;
   border-radius: 50%; background: none; font: 400 24px/1 var(--sans); color: #0D0E19; cursor: pointer; }
 .as-knopf { position: relative; z-index: 2; }
@@ -1255,10 +1260,11 @@ body:has(.testen-fan:not([hidden])) .play-pille { opacity: 0; pointer-events: no
   clip-path: polygon(50% 0, 61% 36%, 100% 38%, 69% 60%, 80% 100%, 50% 76%, 20% 100%, 31% 60%, 0 38%, 39% 36%); }
 @keyframes as-schweben { 0%, 100% { translate: 0 0; } 50% { translate: 0 -4px; } }
 @media (max-width: 640px) {
-  .as-meldung { padding: 16px 20px 18px; }
+  .as-meldung { padding: 18px 22px 20px; }
   .as-zeile { font-size: 12px; }
-  .as-titel { font-size: 26px; margin-bottom: 14px; }
-  .as-knopf { height: 42px; padding: 0 22px; font-size: 15px; --ende: 26px; }
+  .as-titel { font-size: 28px; margin-bottom: 16px; }
+  .as-knopf { height: 44px; padding: 0 24px; font-size: 16px; --ende: 28px; }
+  .as-store { margin-top: 10px; font-size: 13px; }
   .as-zu { top: 8px; inset-inline-end: 8px; }
   .as-pappe { width: 72px; height: 72px; margin: -36px 0 0 -36px; }
   .as-karte-sticker { --s: 60px; }

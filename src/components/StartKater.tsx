@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { AccessibilityInfo, Animated, Easing, Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Svg, { Path, SvgXml } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -8,11 +8,23 @@ import { t } from '../data/texts';
 import { GearsLoader } from './GearsLoader';
 import { GEARS_DURATION } from './icons/gearsSvgs';
 import { BILDMARKE_SVG, WORDMARK_LETTERS } from './icons/wordmarkLetters';
+import { DESKTOP_FROM } from '../theme/layout';
 
 /** Wortbildmarke: 105 × 24 Einheiten, Kater im Kreis bei x 0 bis 22, Buchstaben ab x 21,8 */
 const MARK_W = 105;
 const MARK_H = 24;
 const CAT = { x: 0, y: 1, size: 22 };
+
+/**
+ * Am Desktop (Daria, 27.12.2026: „ursprünglich für Handy“): Logo und Zahnräder stehen als eine Gruppe in der Mitte des
+ * Fensters, statt das Logo in der Mitte und die Räder ganz unten am Rand. Das Logo wird etwas größer, die Räder etwas
+ * kleiner, damit das Logo führt. Muss zu `#boot` in public/index.html (`min-width: 680px`) passen.
+ * Eine spätere Kater-Animation bekommt ihren Platz über dem Logo in derselben Gruppe.
+ */
+const DESK_LOGO_MAX = 440;
+const DESK_LOGO_VW = 0.34;
+const DESK_GEARS_MAX = 176;
+const DESK_GEARS_VH = 0.2;
 
 const CAT_IN_MS = 750;
 /** Buchstaben starten, wenn der Kater fast da ist */
@@ -57,12 +69,17 @@ export function StartKater({ loaded, onDone }: { loaded: boolean; onDone: () => 
   const insets = useSafeAreaInsets();
   // Ausnahme zur Flex-Regel: Der Startbildschirm füllt das ganze Fenster, sein Container ist das Fenster selbst
   const { width: screenWidth, height } = useWindowDimensions();
-  const logoWidth = Math.round(Math.min(320, screenWidth * 0.78));
+  const desk = Platform.OS === 'web' && screenWidth >= DESKTOP_FROM;
+  // Am Desktop ungerundet wie `min(440px, 34vw)` in public/index.html, weil die Lage der Räder davon abhängt
+  const logoWidth = desk ? Math.min(DESK_LOGO_MAX, screenWidth * DESK_LOGO_VW) : Math.round(Math.min(320, screenWidth * 0.78));
   const scale = logoWidth / MARK_W;
   const logoHeight = MARK_H * scale;
   const catSize = CAT.size * scale;
   // Ungerundet wie `min(200px, 22dvh)` in public/index.html, damit die Räder beim Übergang nicht um einen halben Punkt springen
-  const gearsSize = Math.min(200, height * 0.22);
+  const gearsSize = desk ? Math.min(DESK_GEARS_MAX, height * DESK_GEARS_VH) : Math.min(200, height * 0.22);
+  // Abstand Logo → Räder in der Gruppe (Desktop); am Handy sitzen die Räder unten am Rand
+  const gap = space[48];
+  const gearsBottom = desk ? (height - logoHeight - gap - gearsSize) / 2 : insets.bottom + space[32];
 
   const catIn = useRef(new Animated.Value(0)).current;
   const catOut = useRef(new Animated.Value(0)).current;
@@ -172,7 +189,7 @@ export function StartKater({ loaded, onDone }: { loaded: boolean; onDone: () => 
     <Animated.View style={[StyleSheet.absoluteFill, styles.screen, { opacity: screen }]} pointerEvents={gone ? 'none' : 'auto'}>
       <Pressable
         onPress={() => setSkip(true)}
-        style={[styles.area, { paddingBottom: insets.bottom + space[32] + gearsSize + space[24] }]}
+        style={[styles.area, { paddingBottom: desk ? gearsSize + gap : insets.bottom + space[32] + gearsSize + space[24] }]}
         accessibilityRole="button"
         accessibilityLabel={t('Weiter')}
       >
@@ -227,8 +244,8 @@ export function StartKater({ loaded, onDone }: { loaded: boolean; onDone: () => 
           })}
         </View>
       </Pressable>
-      <View pointerEvents="none" style={[styles.gears, { bottom: insets.bottom + space[32] }]}>
-        <GearsLoader size={gearsSize} tint={color.start.gear} tints={color.start.gears} exit={gearsOut} exitDistance={screenWidth} exitFloor={insets.bottom + space[32]} phase={bootPhase} />
+      <View pointerEvents="none" style={[styles.gears, { bottom: gearsBottom }]}>
+        <GearsLoader size={gearsSize} tint={color.start.gear} tints={color.start.gears} exit={gearsOut} exitDistance={screenWidth} exitFloor={gearsBottom} phase={bootPhase} />
       </View>
     </Animated.View>
   );
