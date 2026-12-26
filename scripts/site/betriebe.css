@@ -244,3 +244,5 @@
 .b-screen.b-echt { inset: 44px 0 0; padding: 0; display: block; background: #FFFFFF; }
 .b-echt img { display: block; width: 100%; height: auto; }
 .b-echt .b-tap { position: absolute; border-radius: 999px; }
+/* Statusleiste in der Farbe des App-Bildschirms (Maria 26.12.2026: „wieso das beige“) */
+.p-screen:has(.b-echt) { --bg: #FFFFFF; background: #FFFFFF; }

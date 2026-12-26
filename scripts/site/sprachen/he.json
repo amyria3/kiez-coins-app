@@ -417,7 +417,7 @@
   "In Vorbereitung": "בהכנה",
   "Noch einmal ansehen": "לצפות שוב",
   "Klickbares Beispiel": "דוגמה לחיצה",
-  "Alle Daten im Telefon sind Beispiele.": "כל הנתונים בטלפון הם דוגמאות.",
+  "Alle Daten auf diesem Mockup sind Beispieldaten.": "כל הנתונים בהדמיה זו הם נתוני דוגמה.",
   "Lust bekommen?": "מתחשק לנסות?",
   "Das Schaufenster ist kostenlos. Du legst es in der App an, in wenigen Minuten.": "חלון הראווה בחינם. יוצרים אותו באפליקציה תוך כמה דקות.",
   "Startseite": "דף הבית",
@@ -594,5 +594,8 @@
   "KiezCoins gibt es für das iPhone im App Store.": "KiezCoins לאייפון זמינה ב־App Store.",
   "Im App Store laden": "להורדה ב־App Store",
   "Kostenlos weiterposten": "פרסום ברשתות אחרות בחינם",
-  "iPhone im App Store": "אייפון ב־App Store"
+  "iPhone im App Store": "אייפון ב־App Store",
+  "Öffne „Dein Schaufenster“ und wähle „Post erstellen“.": "פתח/י את „חלון הראווה שלך“ ובחר/י „יצירת פוסט“.",
+  "Wähle ein Foto, gib ihm einen Titel, schreib ein paar Worte dazu und tippe auf „Posten“.": "בחר/י תמונה, תן/י לה כותרת, כתוב/י כמה מילים והקש/י „פרסום“.",
+  "Fertig. Dein Post steht in Deinem Schaufenster und im Kiez-Feed.": "זהו. הפוסט שלך מופיע בחלון הראווה ובפיד השכונה."
 }

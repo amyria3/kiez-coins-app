@@ -417,7 +417,7 @@
   "In Vorbereitung": "У підготовці",
   "Noch einmal ansehen": "Переглянути ще раз",
   "Klickbares Beispiel": "Інтерактивний приклад",
-  "Alle Daten im Telefon sind Beispiele.": "Усі дані в телефоні є прикладами.",
+  "Alle Daten auf diesem Mockup sind Beispieldaten.": "Усі дані в цьому макеті — приклади.",
   "Lust bekommen?": "Захотілося спробувати?",
   "Das Schaufenster ist kostenlos. Du legst es in der App an, in wenigen Minuten.": "Вітрина безкоштовна. Ти створюєш її в додатку за кілька хвилин.",
   "Startseite": "Головна",
@@ -594,5 +594,8 @@
   "KiezCoins gibt es für das iPhone im App Store.": "KiezCoins для iPhone є в App Store.",
   "Im App Store laden": "Завантажити в App Store",
   "Kostenlos weiterposten": "Безкоштовний кроспостинг",
-  "iPhone im App Store": "iPhone в App Store"
+  "iPhone im App Store": "iPhone в App Store",
+  "Öffne „Dein Schaufenster“ und wähle „Post erstellen“.": "Відкрий «Твою вітрину» й обери «Створити пост».",
+  "Wähle ein Foto, gib ihm einen Titel, schreib ein paar Worte dazu und tippe auf „Posten“.": "Обери фото, дай йому заголовок, напиши кілька слів і натисни «Опублікувати».",
+  "Fertig. Dein Post steht in Deinem Schaufenster und im Kiez-Feed.": "Готово. Твій пост з’явився у вітрині та в стрічці району."
 }

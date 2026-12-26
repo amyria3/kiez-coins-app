@@ -2442,7 +2442,7 @@ ${betriebeThemen(t)
     <div class="phone" role="region" aria-label="${t('Klickbares Beispiel', 'Clickable example')}">
       <div class="p-screen"><div class="b-bild" id="b-bild"></div></div>
     </div>
-    <p class="hinweis">${t('Alle Daten im Telefon sind Beispiele.', 'All data in the phone are examples.')}</p>
+    <p class="hinweis">${t('Alle Daten auf diesem Mockup sind Beispieldaten.', 'All data in this mockup are sample data.')}</p>
   </div>
 </section>
 <section class="b-weiter">

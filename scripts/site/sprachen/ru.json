@@ -417,7 +417,7 @@
   "In Vorbereitung": "В подготовке",
   "Noch einmal ansehen": "Посмотреть ещё раз",
   "Klickbares Beispiel": "Интерактивный пример",
-  "Alle Daten im Telefon sind Beispiele.": "Все данные в телефоне являются примерами.",
+  "Alle Daten auf diesem Mockup sind Beispieldaten.": "Все данные в этом макете — примеры.",
   "Lust bekommen?": "Захотелось попробовать?",
   "Das Schaufenster ist kostenlos. Du legst es in der App an, in wenigen Minuten.": "Витрина бесплатная. Ты создаёшь её в приложении за несколько минут.",
   "Startseite": "Главная",
@@ -594,5 +594,8 @@
   "KiezCoins gibt es für das iPhone im App Store.": "KiezCoins для iPhone есть в App Store.",
   "Im App Store laden": "Загрузить в App Store",
   "Kostenlos weiterposten": "Бесплатный кросспостинг",
-  "iPhone im App Store": "iPhone в App Store"
+  "iPhone im App Store": "iPhone в App Store",
+  "Öffne „Dein Schaufenster“ und wähle „Post erstellen“.": "Открой «Твою витрину» и выбери «Создать пост».",
+  "Wähle ein Foto, gib ihm einen Titel, schreib ein paar Worte dazu und tippe auf „Posten“.": "Выбери фото, дай ему заголовок, напиши пару слов и нажми «Опубликовать».",
+  "Fertig. Dein Post steht in Deinem Schaufenster und im Kiez-Feed.": "Готово. Твой пост появился в витрине и в ленте района."
 }

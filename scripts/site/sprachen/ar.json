@@ -417,7 +417,7 @@
   "In Vorbereitung": "قيد الإعداد",
   "Noch einmal ansehen": "شاهد مرة أخرى",
   "Klickbares Beispiel": "مثال تفاعلي",
-  "Alle Daten im Telefon sind Beispiele.": "كل البيانات في الهاتف أمثلة.",
+  "Alle Daten auf diesem Mockup sind Beispieldaten.": "كل البيانات في هذا النموذج بيانات تجريبية.",
   "Lust bekommen?": "هل تحمّست؟",
   "Das Schaufenster ist kostenlos. Du legst es in der App an, in wenigen Minuten.": "واجهة المتجر مجانية. تنشئها في التطبيق خلال دقائق.",
   "Startseite": "الصفحة الرئيسية",
@@ -594,5 +594,8 @@
   "KiezCoins gibt es für das iPhone im App Store.": "KiezCoins متوفر لأجهزة iPhone في App Store.",
   "Im App Store laden": "التنزيل من App Store",
   "Kostenlos weiterposten": "إعادة النشر مجانًا",
-  "iPhone im App Store": "iPhone في App Store"
+  "iPhone im App Store": "iPhone في App Store",
+  "Öffne „Dein Schaufenster“ und wähle „Post erstellen“.": "افتح «واجهتك» واختر «إنشاء منشور».",
+  "Wähle ein Foto, gib ihm einen Titel, schreib ein paar Worte dazu und tippe auf „Posten“.": "اختر صورة وأعطها عنوانًا واكتب بضع كلمات ثم اضغط «نشر».",
+  "Fertig. Dein Post steht in Deinem Schaufenster und im Kiez-Feed.": "تم. منشورك الآن في واجهتك وفي موجز الحي."
 }
