@@ -19,7 +19,7 @@
 export const appStoreMeldung = (t, browserUrl, storeUrl, opts = {}) => `<!-- Meldung „Im Browser ausprobieren“: scripts/site/appstore-meldung.mjs -->
 <div class="as-meldung${opts.andocken ? ' mit-platz' : ''}" id="as-meldung"${opts.andocken ? '' : ' hidden'}>
   <p class="as-zeile">${t('KiezCoins ohne Installation', 'KiezCoins, no install needed')}</p>
-  <p class="as-titel">${t('Im Browser ausprobieren', 'Try it in your browser')}</p>${opts.text ? `
+  <p class="as-titel">${opts.titel ?? t('Im Browser ausprobieren', 'Try it in your browser')}</p>${opts.text ? `
   <p class="as-text">${opts.text}</p>` : ''}
   <a class="as-knopf" href="${browserUrl}" data-klick="browser-meldung">${t('Jetzt ausprobieren', 'Try it now')}</a>${storeUrl ? `
   <a class="as-store" href="${storeUrl}" rel="noopener"${opts.andocken ? '' : ' data-appstore hidden'} data-klick="app-store-meldung">${t('Fürs iPhone im App Store laden', 'Get it for iPhone on the App Store')}</a>` : ''}

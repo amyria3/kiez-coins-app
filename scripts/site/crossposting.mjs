@@ -18,6 +18,8 @@ export const kurz = ['Weiterposten', 'Cross-posting'];
 // Reihenfolge unter „Auch in KiezCoins“ (Maria Arkadieff, 27.12.2026: „Schaufenster, Visitenkarte, Gruppen,
 // Nachbarschaftsapp“). Gruppen haben keine eigene Themenseite; die übrigen folgen danach in der alten Reihenfolge.
 export const mehrReihenfolge = ['cafe', 'visitenkarte', 'nachbarschaft'];
+// To-do-Liste, Habit Tracker und Kalender in einer Zeile mit „(Beta)“ (Maria, 27.12.2026)
+export const mehrZeile = { seiten: ['to-do-liste', 'habit-tracker', 'kalender'], zusatz: ['(Beta)', '(beta)'] };
 
 export const titel = ['Kostenlos auf allen Kanälen posten', 'Free cross-posting to all your channels'];
 
@@ -91,10 +93,13 @@ export const abschnitte = [
 // „Wir nehmen die laute Browser-Karte von der Startseite“). Anlass: Fast jede Besucherin liest bis zum Ende (Zählung seit
 // 22.12.), unten gab es nichts zu drücken. Die gelbe Karte der Startseite (scripts/site/appstore-meldung.mjs) mit Marias
 // Text; sie taucht in der Mitte der Fragen auf und ordnet sich am Seitenende ein.
+// Text: Maria Arkadieff, 27.12.2026, 17:18 (englisch vorgegeben, deutsch danach)
 export const karte = {
+  // Maria, 27.12.2026: „Wir probieren Crossposting aus, nicht KI-Schnittstelle!“
+  titel: ['Weiterposten ausprobieren', 'Try cross-posting'],
   text: [
-    'Bereite Deine Posts in Deiner eigenen KI vor und lass sie für Dich posten. Außerdem verwaltet die Schnittstelle auch Termine.',
-    'Prepare your posts in your own AI and let it post them for you. The interface can also manage your events.',
+    'Posten ohne Lärm: Poste aus Deinem eigenen KI-Werkzeug oder aus der KiezCoins-App weiter zu Instagram und Telegram. Deine Posts sieht jede:r im Web, und in den sozialen Medien bleiben Deine Fans auf dem Laufenden.',
+    'Post without noise: cross-post from your own AI tool or from the KiezCoins app to Instagram and Telegram. Your posts are visible to everyone on the web, and on social media too, keeping your fans up to date.',
   ],
 };
 
