@@ -2185,7 +2185,10 @@ const themaSeite = (key, L) => {
       mainEntity: th.fragen.map((f) => ({ '@type': 'Question', name: f.q[n], acceptedAnswer: { '@type': 'Answer', text: ohneHtml(verlinkt(f.a[n])) } })),
     },
   ];
-  const andere = Object.entries(themen).filter(([k]) => k !== key);
+  const vorn = th.mehrReihenfolge ?? [];
+  const andere = Object.entries(themen)
+    .filter(([k]) => k !== key)
+    .sort(([a], [b]) => (vorn.includes(a) ? vorn.indexOf(a) : vorn.length) - (vorn.includes(b) ? vorn.indexOf(b) : vorn.length));
   return `<!doctype html>
 <html lang="${L}">
 <head>
@@ -2247,10 +2250,31 @@ ${th.fragen.map((f) => `      <details class="faq-frage"><summary>${esc(f.q[n])}
   <nav class="faq-abschnitt cp-mehr" aria-labelledby="cp-mehr" data-zaehlen="auch-in-kiezcoins">
     <h2 id="cp-mehr">${t('Auch in KiezCoins', 'Also in KiezCoins')}</h2>
     <ul class="cp-punkte">
-${andere.map(([k, o]) => `      <li><a href="${o.pfad[n]}" data-klick="mehr-${k}">${esc(o.kurz[n])}</a></li>`).join('\n')}
+${(() => {
+  const link = ([k, o]) => `<a href="${o.pfad[n]}" data-klick="mehr-${k}">${esc(o.kurz[n])}</a>`;
+  const zeile = th.mehrZeile;
+  const inZeile = andere.filter(([k]) => zeile?.seiten.includes(k));
+  const einzeln = andere.filter(([k]) => !zeile?.seiten.includes(k)).map((e) => `      <li>${link(e)}</li>`);
+  // Mehrere Themenseiten als eine Zeile: „A, B & C (Beta)“
+  if (inZeile.length) {
+    const l = inZeile.map(link);
+    einzeln.push(`      <li>${l.length > 1 ? `${l.slice(0, -1).join(', ')} &amp; ${l[l.length - 1]}` : l[0]} ${esc(zeile.zusatz[n])}</li>`);
+  }
+  return einzeln.join('\n');
+})()}
     </ul>
   </nav>
-  <footer data-zaehlen="ende">
+${
+  th.karte
+    ? `  <div class="faq-abschnitt cp-karte" data-zaehlen="karte">
+    <div class="as-platz">
+${stickerSkript(t)}
+${appStoreMeldung(t, `https://app.kiezcoins.de${L === 'de' ? '' : '?sprache=en'}`, appStoreAn() ? esc(config.appStoreUrl) : '', { titel: esc(th.karte.titel[n]), text: esc(th.karte.text[n]), andocken: true, erscheinen: '.faq-liste .faq-frage:nth-child(2)' })}
+    </div>
+  </div>
+`
+    : ''
+}  <footer data-zaehlen="ende">
     <a href="${pfad(L)}">${t('Start', 'Home')}</a>
     <a href="/impressum">${t('Impressum', 'Legal notice')}</a>
     <a href="/datenschutz">${t('Datenschutz', 'Privacy')}</a>

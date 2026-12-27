@@ -8,15 +8,21 @@
 // Die Meldung selbst gibt es überall, den Link zum App Store nur in Ländern, in denen KiezCoins dort steht
 // (`data-appstore hidden`, aufgedeckt von appStoreSkript in scripts/build-download-site.mjs). Schließen gilt bis zum
 // nächsten Besuch (sessionStorage).
+// Auf der Weiterposten-Seite (Maria Arkadieff, 27.12.2026) mit `opts`: eigener Text unter dem Titel, die Karte steht im
+// HTML an ihrem Platz am Seitenende (`.as-platz`, ohne JavaScript bleibt sie einfach dort), taucht schwimmend auf, wenn
+// man die Mitte der Fragen erreicht (`opts.erscheinen`), und ordnet sich unten in ihren Platz ein, sobald er ins Bild
+// kommt; scrollt man wieder hoch, löst sie sich und schwimmt weiter. Maria: „erscheint, wenn man irgendwo in der Mitte
+// der FAQ Liste ist … und sich unten einordnet, wenn man nach unten gescrollt hat“. Der Platz steht darum ganz unten, direkt über dem Fuß.
 // Die Sticker zeichnet die Seite selbst (Sterne, Herzen, Zacken mit Wort), keine fremden Bilder: frei verwendbares
 // Material in dieser Qualität war nicht zu finden.
 
-export const appStoreMeldung = (t, browserUrl, storeUrl) => `<!-- Meldung „Im Browser ausprobieren“: scripts/site/appstore-meldung.mjs -->
-<div class="as-meldung" id="as-meldung" hidden>
+export const appStoreMeldung = (t, browserUrl, storeUrl, opts = {}) => `<!-- Meldung „Im Browser ausprobieren“: scripts/site/appstore-meldung.mjs -->
+<div class="as-meldung${opts.andocken ? ' mit-platz' : ''}" id="as-meldung"${opts.andocken ? '' : ' hidden'}>
   <p class="as-zeile">${t('KiezCoins ohne Installation', 'KiezCoins, no install needed')}</p>
-  <p class="as-titel">${t('Im Browser ausprobieren', 'Try it in your browser')}</p>
+  <p class="as-titel">${opts.titel ?? t('Im Browser ausprobieren', 'Try it in your browser')}</p>${opts.text ? `
+  <p class="as-text">${opts.text}</p>` : ''}
   <a class="as-knopf" href="${browserUrl}" data-klick="browser-meldung">${t('Jetzt ausprobieren', 'Try it now')}</a>${storeUrl ? `
-  <a class="as-store" href="${storeUrl}" rel="noopener" data-appstore hidden data-klick="app-store-meldung">${t('Fürs iPhone im App Store laden', 'Get it for iPhone on the App Store')}</a>` : ''}
+  <a class="as-store" href="${storeUrl}" rel="noopener"${opts.andocken ? '' : ' data-appstore hidden'} data-klick="app-store-meldung">${t('Fürs iPhone im App Store laden', 'Get it for iPhone on the App Store')}</a>` : ''}
   <button type="button" class="as-zu" aria-label="${t('Meldung schließen', 'Close message')}">×</button>
   <div class="as-sticker" aria-hidden="true"></div>
 </div>
@@ -24,6 +30,15 @@ export const appStoreMeldung = (t, browserUrl, storeUrl) => `<!-- Meldung „Im 
 (function () {
   var m = document.getElementById('as-meldung');
   if (!m || !window.KcSticker) return;
+  // Platz am Seitenende, in den sie sich einordnet (nur mit opts.andocken)
+  var platz = m.parentElement.classList.contains('as-platz') ? m.parentElement : null;
+  var erscheinen = ${JSON.stringify(opts.erscheinen ?? '')};
+  var angedockt = false, zu = false;
+  if (platz) {
+    // Platz behält die Höhe der Karte, damit die Seite nicht springt; die Karte schwimmt ab jetzt über der Seite
+    platz.style.minHeight = m.offsetHeight + 'px';
+    document.body.appendChild(m);
+  } else
   // × blendet sie nur bis zum nächsten Besuch aus (Daria, 09.12.2026: „nach dem Neustart wieder zeigen“), deshalb
   // sessionStorage. Der alte dauerhafte Eintrag in localStorage wird aufgeräumt.
   try { localStorage.removeItem('kc_as_meldung_zu'); if (sessionStorage.getItem('kc_as_meldung_zu')) { m.remove(); return; } } catch (e) {}
@@ -68,6 +83,8 @@ export const appStoreMeldung = (t, browserUrl, storeUrl) => `<!-- Meldung „Im 
   function los() { if (!laeuft && !ruhig.matches) { laeuft = true; letzte = performance.now(); requestAnimationFrame(schritt); } }
   function schritt(jetzt) {
     var dt = Math.min(0.033, (jetzt - letzte) / 1000); letzte = jetzt;
+    // Einordnen: Das Ziel ist der Platz, der beim Scrollen mitwandert
+    if (modus === 'andocken') { var pr = platz.getBoundingClientRect(); zx = pr.left; zy = pr.top; }
     if (modus === 'rand' && jetzt - scrollZeit > 650) {
       // Scrollen vorbei: zur Maus (neben sie, nicht drunter), sonst nach Hause
       if (maus) { modus = 'kommen'; var lx = maus[0] + 28, ly = maus[1] + 20; if (lx + B > innerWidth - RAND) lx = maus[0] - B - 28; ziel(lx, ly); }
@@ -80,19 +97,51 @@ export const appStoreMeldung = (t, browserUrl, storeUrl) => `<!-- Meldung „Im 
     px += vx * dt; py += vy * dt;
     setzen();
     if (modus !== 'rand' && Math.abs(zx - px) < 0.4 && Math.abs(zy - py) < 0.4 && Math.abs(vx) + Math.abs(vy) < 4) {
-      px = zx; py = zy; vx = vy = 0; setzen(); laeuft = false; modus = 'ruhe'; m.classList.remove('is-unterwegs'); return;
+      px = zx; py = zy; vx = vy = 0; setzen(); laeuft = false; m.classList.remove('is-unterwegs');
+      if (modus === 'andocken') andocken(); else modus = 'ruhe';
+      return;
     }
     m.classList.add('is-unterwegs');
     requestAnimationFrame(schritt);
+  }
+
+  // In den Platz einordnen: von da an ist sie Teil der Seite, ohne × und ohne Schweben
+  function andocken() {
+    laeuft = false; modus = 'ruhe'; vx = vy = 0; angedockt = true;
+    m.classList.remove('is-unterwegs', 'is-weg'); m.style.visibility = '';
+    m.style.transform = ''; m.classList.add('is-da', 'is-angedockt');
+    platz.appendChild(m); platz.style.minHeight = '';
+  }
+  // Wieder hochgescrollt: lösen, wo sie gerade steht, und nach Hause schwimmen (nicht, wenn sie geschlossen wurde)
+  function abdocken() {
+    var r = m.getBoundingClientRect();
+    platz.style.minHeight = r.height + 'px';
+    document.body.appendChild(m); m.classList.remove('is-angedockt'); angedockt = false;
+    px = r.left; py = r.top; setzen();
+    if (zu) { m.style.visibility = 'hidden'; return; }
+    modus = 'heim'; var h = heim(); ziel(h[0], h[1]);
+    if (ruhig.matches) { px = zx; py = zy; setzen(); }
+  }
+  function beobachtePlatz() {
+    new IntersectionObserver(function (e) {
+      var r = e[0].boundingClientRect;
+      if (e[0].isIntersecting && !angedockt && modus !== 'andocken') {
+        // Geschlossen, noch nicht aufgetaucht oder Bewegung reduziert: gleich an den Platz
+        if (zu || !m.classList.contains('is-da') || ruhig.matches) { andocken(); return; }
+        modus = 'andocken'; los();
+      } else if (!e[0].isIntersecting && r.top > 0 && (angedockt || modus === 'andocken')) {
+        if (angedockt) abdocken(); else { modus = 'heim'; var h = heim(); ziel(h[0], h[1]); }
+      }
+    }, { rootMargin: '0px 0px -15% 0px' }).observe(platz);
   }
 
   function start() {
     masse();
     var h = heim(); px = zx = h[0]; py = zy = h[1]; setzen();
     if (ruhig.matches && klein()) { px = zx = rtl ? RAND : innerWidth - B - RAND; setzen(); }
-    m.classList.add('is-da');
+    if (!erscheinen) m.classList.add('is-da');
     addEventListener('scroll', function () {
-      if (ruhig.matches) return;
+      if (ruhig.matches || angedockt || modus === 'andocken' || zu || !m.classList.contains('is-da')) return;
       var jetzt = performance.now();
       // Zum Rand: rechts (bei Schrift von rechts nach links: links) und halb dahinter, wie ein Tierchen, das sich
       // versteckt, solange es wackelt. Die Höhe treibt ein wenig gegen die Scrollrichtung.
@@ -103,7 +152,7 @@ export const appStoreMeldung = (t, browserUrl, storeUrl) => `<!-- Meldung „Im 
     }, { passive: true });
     addEventListener('pointermove', function (e) { if (e.pointerType === 'mouse') maus = [e.clientX, e.clientY]; }, { passive: true });
     document.addEventListener('mouseleave', function () { maus = null; });
-    addEventListener('resize', function () { masse(); var k = guckt() ? heim() : klemmen(px, py); px = zx = k[0]; py = zy = k[1]; setzen(); });
+    addEventListener('resize', function () { if (angedockt) return; masse(); var k = guckt() ? heim() : klemmen(px, py); px = zx = k[0]; py = zy = k[1]; setzen(); });
     m.addEventListener('animationend', function (e) { if (e.animationName === 'as-wackeln') m.classList.remove('is-wackeln'); });
     m.addEventListener('click', function (e) {
       if (e.target.closest('a, button')) return;
@@ -117,6 +166,8 @@ export const appStoreMeldung = (t, browserUrl, storeUrl) => `<!-- Meldung „Im 
       if (e.pointerType !== 'mouse' && navigator.vibrate) navigator.vibrate(12);
     });
     m.querySelector('.as-zu').addEventListener('click', function () {
+      // Mit Platz am Seitenende: nur das Schwimmen endet, unten steht sie trotzdem
+      if (platz) { zu = true; laeuft = false; m.classList.add('is-weg'); setTimeout(function () { if (!angedockt) m.style.visibility = 'hidden'; }, 260); return; }
       try { sessionStorage.setItem('kc_as_meldung_zu', '1'); } catch (e) {}
       m.classList.add('is-weg');
       setTimeout(function () { m.remove(); }, 260);
@@ -125,6 +176,17 @@ export const appStoreMeldung = (t, browserUrl, storeUrl) => `<!-- Meldung „Im 
   // Erst mit JavaScript sichtbar: Ohne Skript könnte sie weder schwimmen noch sich schließen lassen
   m.hidden = false;
   start();
+  if (platz) beobachtePlatz();
+  // Auftauchen erst an dieser Stelle der Seite (Mitte der Fragen); wer schon unten ist, hat sie bereits im Platz
+  var stelle = erscheinen && document.querySelector(erscheinen);
+  if (stelle) {
+    var io = new IntersectionObserver(function (e) {
+      if (!e[0].isIntersecting) return;
+      io.disconnect();
+      if (!angedockt && modus !== 'andocken') { var h = heim(); px = zx = h[0]; py = zy = h[1]; setzen(); m.classList.add('is-da'); }
+    }, { rootMargin: '0px 0px -40% 0px' });
+    io.observe(stelle);
+  } else if (erscheinen) m.classList.add('is-da');
 })();
 </script>`;
 
