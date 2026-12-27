@@ -2185,7 +2185,10 @@ const themaSeite = (key, L) => {
       mainEntity: th.fragen.map((f) => ({ '@type': 'Question', name: f.q[n], acceptedAnswer: { '@type': 'Answer', text: ohneHtml(verlinkt(f.a[n])) } })),
     },
   ];
-  const andere = Object.entries(themen).filter(([k]) => k !== key);
+  const vorn = th.mehrReihenfolge ?? [];
+  const andere = Object.entries(themen)
+    .filter(([k]) => k !== key)
+    .sort(([a], [b]) => (vorn.includes(a) ? vorn.indexOf(a) : vorn.length) - (vorn.includes(b) ? vorn.indexOf(b) : vorn.length));
   return `<!doctype html>
 <html lang="${L}">
 <head>
@@ -2244,26 +2247,23 @@ ${s.punkte.map((p) => `      <li>${verlinkt(p[n])}</li>`).join('\n')}
 ${th.fragen.map((f) => `      <details class="faq-frage"><summary>${esc(f.q[n])}</summary><ul><li>${verlinkt(f.a[n])}</li></ul></details>`).join('\n')}
     </div>
   </section>
-${
-  th.schluss
-    ? `  <section class="faq-abschnitt cp-schluss" aria-labelledby="cp-schluss" data-zaehlen="ausprobieren">
-    <h2 id="cp-schluss">${esc(th.schluss.h[n])}</h2>
-    <div class="cp-schluss-inhalt">
-      <p>${esc(th.schluss.text[n])}</p>
-      <div class="top-links cp-wege"><a class="top-link is-haupt cp-gross" href="https://app.kiezcoins.de${L === 'de' ? '' : '?sprache=en'}" data-klick="ende-browser">${esc(th.schluss.knopf[n])}</a></div>${
-        appStoreAn() ? `\n      <p class="cp-dauer-mehr"><a href="${esc(config.appStoreUrl)}" data-klick="ende-app-store">${esc(th.schluss.appStore[n])}</a></p>` : ''
-      }
-    </div>
-  </section>
-`
-    : ''
-}  <nav class="faq-abschnitt cp-mehr" aria-labelledby="cp-mehr" data-zaehlen="auch-in-kiezcoins">
+  <nav class="faq-abschnitt cp-mehr" aria-labelledby="cp-mehr" data-zaehlen="auch-in-kiezcoins">
     <h2 id="cp-mehr">${t('Auch in KiezCoins', 'Also in KiezCoins')}</h2>
     <ul class="cp-punkte">
 ${andere.map(([k, o]) => `      <li><a href="${o.pfad[n]}" data-klick="mehr-${k}">${esc(o.kurz[n])}</a></li>`).join('\n')}
     </ul>
   </nav>
-  <footer data-zaehlen="ende">
+${
+  th.karte
+    ? `  <div class="faq-abschnitt cp-karte" data-zaehlen="karte">
+    <div class="as-platz">
+${stickerSkript(t)}
+${appStoreMeldung(t, `https://app.kiezcoins.de${L === 'de' ? '' : '?sprache=en'}`, appStoreAn() ? esc(config.appStoreUrl) : '', { text: esc(th.karte.text[n]), andocken: true, erscheinen: '.faq-liste .faq-frage:nth-child(2)' })}
+    </div>
+  </div>
+`
+    : ''
+}  <footer data-zaehlen="ende">
     <a href="${pfad(L)}">${t('Start', 'Home')}</a>
     <a href="/impressum">${t('Impressum', 'Legal notice')}</a>
     <a href="/datenschutz">${t('Datenschutz', 'Privacy')}</a>

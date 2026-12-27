@@ -8,13 +8,16 @@
 //
 // Je Eintrag Deutsch und Englisch. Antworten dürfen Links enthalten (HTML), Überschriften und Fragen nicht.
 
-export const stand = '2026-12-22';
+export const stand = '2026-12-27';
 export const pfad = ['/de/crossposting', '/en/crossposting'];
 // Bildschirm aus der App (Web-App mit Beispieldaten, 22.12.2026), Datei scripts/site/bildschirme/crossposting.webp
 export const bild = { datei: 'crossposting.webp', alt: ['Weiterposten in KiezCoins: BlueSky, Mastodon und Instagram verbunden und eingeschaltet', 'Cross-posting in KiezCoins: Bluesky, Mastodon and Instagram connected and switched on'] };
 export const kategorie = 'SocialNetworkingApplication';
 // Kurzname im Fußbereich der anderen Themenseiten
 export const kurz = ['Weiterposten', 'Cross-posting'];
+// Reihenfolge unter „Auch in KiezCoins“ (Maria Arkadieff, 27.12.2026: „Schaufenster, Visitenkarte, Gruppen,
+// Nachbarschaftsapp“). Gruppen haben keine eigene Themenseite; die übrigen folgen danach in der alten Reihenfolge.
+export const mehrReihenfolge = ['cafe', 'visitenkarte', 'nachbarschaft'];
 
 export const titel = ['Kostenlos auf allen Kanälen posten', 'Free cross-posting to all your channels'];
 
@@ -75,11 +78,7 @@ export const abschnitte = [
     h: ['Was noch fehlt', 'What is missing'],
     punkte: [
       ['<strong>X</strong> geht nicht, weil X für die Nutzung seiner Schnittstelle Geld verlangt.', '<strong>X</strong> is not supported, because X charges for using its API.'],
-      [
-        '<strong>Instagram und Facebook</strong> verbindest Du mit einem Zugangs-Token. Anleitungen in der App führen Dich Schritt für Schritt hin; die Anmeldung mit einem Klick kommt, sobald Meta die App geprüft hat.',
-        '<strong>Instagram and Facebook</strong> connect with an access token. Guides in the app walk you through it step by step; one-click sign-in follows once Meta has reviewed the app.',
-      ],
-      ['<strong>LinkedIn</strong> geht nur auf persönliche Profile, nicht auf Unternehmensseiten.', '<strong>LinkedIn</strong> works for personal profiles only, not for company pages.'],
+      ['<strong>LinkedIn:</strong> Möglich ist das Posten auf persönliche Profile. Unternehmensseiten gehen noch nicht.', '<strong>LinkedIn:</strong> Posting to personal profiles works. Company pages are not supported yet.'],
       [
         '<strong>Android:</strong> Die App ist im Play Store noch nicht verfügbar. Bis dahin läuft alles im Browser. Du kannst uns <a href="/de/support-by-testing">hier helfen</a>.',
         '<strong>Android:</strong> The app is not available on the Play Store yet. Until then everything runs in the browser. You can <a href="/en/support-by-testing">help us here</a>.',
@@ -88,18 +87,15 @@ export const abschnitte = [
   },
 ];
 
-// Aufruf zum Handeln am Seitenende (Maria Arkadieff, 27.12.2026: „Die Seite braucht offenbar ein Call to Action am Ende
-// der Seite“). Anlass: Fast jede Besucherin liest bis zum Ende (Zählung seit 22.12.), unten gab es aber nichts zu drücken.
-// Steht nach den Fragen als eigener Abschnitt; Knopf in der Größe von „Jetzt einrichten“ auf /cafes-und-laeden.
-// Ziel ist die Web-App, weil Android noch nicht im Play Store ist und der Browser überall geht; App Store klein darunter.
-export const schluss = {
-  h: ['Ausprobieren', 'Try it'],
+// Aufruf zum Handeln (Maria Arkadieff, 27.12.2026: „Die Seite braucht offenbar ein Call to Action am Ende der Seite“ und
+// „Wir nehmen die laute Browser-Karte von der Startseite“). Anlass: Fast jede Besucherin liest bis zum Ende (Zählung seit
+// 22.12.), unten gab es nichts zu drücken. Die gelbe Karte der Startseite (scripts/site/appstore-meldung.mjs) mit Marias
+// Text; sie taucht in der Mitte der Fragen auf und ordnet sich am Seitenende ein.
+export const karte = {
   text: [
-    'Kostenlos und ohne Installation, direkt im Browser. Dein Konto ist in einer Minute angelegt, danach verbindest Du Deine Dienste.',
-    'Free and nothing to install, right in your browser. Your account takes a minute to set up, then you connect your services.',
+    'Bereite Deine Posts in Deiner eigenen KI vor und lass sie für Dich posten. Außerdem verwaltet die Schnittstelle auch Termine.',
+    'Prepare your posts in your own AI and let it post them for you. The interface can also manage your events.',
   ],
-  knopf: ['Im Browser ausprobieren', 'Try it in your browser'],
-  appStore: ['Oder im App Store laden', 'Or get it on the App Store'],
 };
 
 // Fragen und Antworten, aufklappbar wie auf /faq
@@ -121,18 +117,13 @@ export const fragen = [
     ],
   },
   {
-    // supabase/functions/weiterposten/index.ts: Schaufenster-Termine (exklusive Schaufenster nur Telegram)
-    q: ['Geht das auch für Läden, Cafés & Vereine?', 'Does it work for shops, cafés & clubs?'],
+    // „Wer darf posten?“: nur die Gründer:in, das Team (Schalter je Mitglied) oder alle in der Gruppe
+    // (src/data/showcase.ts, ShowcasePosters, Migration 20261201000500). Wortlaut Maria Arkadieff, 27.12.2026; Link auf die
+    // Seite für Cafés und Läden statt /betriebe, weil die auffindbar ist.
+    q: ['Wir haben einen Laden, ein Café oder einen Verein. Können wir die App auch nutzen?', 'We run a shop, a café or a club. Can we use the app too?'],
     a: [
-      'Ja. Mit einem <a href="/betriebe">Schaufenster</a> postest Du auch Termine weiter. Aus Schaufenstern, die nur für Eingeladene sind, geht es nur zu Telegram.',
-      'Yes. With a <a href="/en/betriebe">showcase</a> you can cross-post events too. From invite-only showcases, posts only go to Telegram.',
-    ],
-  },
-  {
-    q: ['Was ist KiezCoins sonst?', 'What else is KiezCoins?'],
-    a: [
-      'Ein pro-soziales Netzwerk für Deinen Kiez, mit Posts, Terminen, Gruppen und kleinen Challenges. Weiterposten kannst Du aber auch ganz für sich nutzen. Mehr in den <a href="/de/faq">Fragen und Antworten</a>.',
-      'A prosocial network for your neighbourhood, with posts, events, groups and small challenges. You can also use cross-posting on its own. More in the <a href="/en/faq">questions and answers</a>.',
+      'Ja. Mehrere Menschen können gemeinsam euer <a href="/de/cafes-und-laeden">Schaufenster</a> verwalten. So können alle, die sich bei euch um Social Media kümmern, Posts und Termine für euren Account erstellen.',
+      'Yes. Several people can run your <a href="/en/cafes-and-shops">showcase</a> together, so everyone who looks after social media for you can create posts and events for your account.',
     ],
   },
 ];
