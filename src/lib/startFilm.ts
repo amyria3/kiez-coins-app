@@ -26,3 +26,18 @@ export async function loadStartFilmDue(): Promise<boolean> {
 export function markStartFilmShown() {
   AsyncStorage.setItem(START_FILM_DAY_KEY, localDay(new Date())).catch(() => undefined);
 }
+
+/**
+ * Wer nicht angemeldet ist, sieht den Startfilm auf der Begrüßung statt als eigenen Bildschirm (Maria Arkadieff,
+ * 2026-12-28, Karte „Film wird die Begrüßung“). src/app/_layout.tsx gibt ihn dorthin weiter, die Begrüßung nimmt ihn
+ * genau einmal; danach zeigt sie das letzte Bild still.
+ */
+let welcomeFilm = false;
+export function handStartFilmToWelcome() {
+  welcomeFilm = true;
+}
+export function takeWelcomeFilm(): boolean {
+  const due = welcomeFilm;
+  welcomeFilm = false;
+  return due;
+}

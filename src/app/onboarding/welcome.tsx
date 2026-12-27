@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from '../../components/T';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -6,16 +6,16 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ActionBar } from '../../components/ActionBar';
 import { Button } from '../../components/Button';
-import { KaterStage } from '../../components/KaterStage';
+import { StartFilmFrame, useStartFilmSize } from '../../components/StartFilmFrame';
 import { StageColumn } from '../../components/Stage';
-import { useKater } from '../../components/useKater';
 import { GroupInviteNotice, useGroupInvite } from '../../components/GroupInvite';
 import { useAuth } from '../../data/auth';
 import { MAX_MEMBERS, parseInviteCode } from '../../data/groups';
 import { inviteNotice } from '../../data/inviteNotice';
 import { forgetInvite, rememberInvite } from '../../data/pendingInvite';
+import { takeWelcomeFilm } from '../../lib/startFilm';
 import { themed, color, radius, space, stroke, text, groundStyle } from '../../theme/tokens';
-import { useAppDimensions, usePageGutter } from '../../theme/layout';
+import { usePageGutter } from '../../theme/layout';
 import { useLook } from '../../theme/look';
 
 // Link mit unvollständigem Code: gleich „gibt es nicht“, ohne zu fragen
@@ -27,23 +27,13 @@ export default function Welcome() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const gutter = usePageGutter();
-  // Kleine Android-Handys (z. B. 360 × 740): Kater und Überschrift kleiner, damit der Text ohne Scrollen sichtbar ist (29.10.2026)
-  // Gemessen statt nur nach Bildschirmhöhe (03.12.2026, iPhone 17 Pro Max): Mit Statusleiste und Knopfleiste passte der
-  // Text auch auf hohen Handys nicht, er endete unten mitten in der Zeile. Ist der Inhalt höher als der Platz, steht die
-  // kleine Fassung, und sie bleibt, damit nichts hin und her springt. Passt auch sie nicht, rollt die Seite.
-  const [overflow, setOverflow] = useState(false);
-  const viewH = useRef(0);
-  const contentH = useRef(0);
-  const compact = useAppDimensions().height < 800 || overflow;
-  // Am Anfang begrüßt der Kater mit Besen (Daria, 22.10.2026)
-  const kater = useKater('hallo', 10000);
+  // Startfilm statt Käptn (Maria Arkadieff, 2026-12-28, Karte „Film wird die Begrüßung“): Läuft er heute noch, spielt er
+  // hier (src/app/_layout.tsx gibt ihn weiter), sonst steht sein letztes Bild da. Die Knöpfe stehen gleich darunter.
+  const [play, setPlay] = useState(takeWelcomeFilm);
+  // Platz unter dem Film für Knöpfe und Hinweis, damit am Handy alles ohne Scrollen zu sehen ist
+  const { film, width, height } = useStartFilmSize(320);
   const { startTest } = useAuth();
   const [busy, setBusy] = useState(false);
-  // Ein Knopf lässt Herzen in der Brille aufgehen (Daria, 02.11.2026). Sie starten, sobald der Finger aufliegt;
-  // weiter geht es beim Loslassen ohne Wartezeit (Daria, 2026-11-15: Animation früher, Anmeldung nicht verzögern).
-  const [hearts, setHearts] = useState(0);
-  const inLove = () => setHearts((n) => n + 1);
-
   // Einladungslink vor der Anmeldung (Daria, 02.12.2026): Meldung vom System über dem Kater, Code gemerkt bis nach
   // dem Onboarding. Gibt es den Code nicht oder ist die Gruppe voll, vergisst die App ihn wieder.
   const { einladung } = useLocalSearchParams<{ einladung?: string }>();
@@ -71,30 +61,16 @@ export default function Welcome() {
   };
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
-      <ScrollView
-        contentContainerStyle={[styles.content, { paddingHorizontal: gutter }, compact && styles.contentCompact]}
-        onLayout={(e) => {
-          viewH.current = e.nativeEvent.layout.height;
-          if (contentH.current > viewH.current + 1) setOverflow(true);
-        }}
-        onContentSizeChange={(_w, h) => {
-          contentH.current = h;
-          if (viewH.current > 0 && h > viewH.current + 1) setOverflow(true);
-        }}
-      >
-        {/* Eine Säule für alles: Blase, Überschrift, Text und Knöpfe auf denselben Kanten (Flex-Regel, Daria, 2026-12-03) */}
-        <StageColumn gap={compact ? space[16] : space[24]}>
-        <GroupInviteNotice preview={invite} where="welcome" />
-        {/* Mit Einladung spricht nur das System, damit nicht zwei Blasen übereinander stehen (Daria, 02.12.2026) */}
-        <KaterStage width={compact ? 130 : 190} saying={kater.spruch} take={kater.take} onPress={kater.noch} hearts={hearts} withoutBubble={!!inviteRaw} />
-        <Text style={[styles.headline, compact && styles.headlineCompact]} accessibilityRole="header">
-          Ahoi.{'\n'}
-          <Text style={styles.headlineMuted}>Cat The Käptn sucht eine neue Crew für seinen Kiez.</Text>
-        </Text>
-        <Text style={styles.body}>
-          Ich bin ein alter Mann … hm, Kater. Die Segel hab ich eingeholt, aber zur Ruhe will ich mich nicht setzen. Hilf Deinen Nachbar:innen mit kleinen Challenges.
-        </Text>
-        <Text style={styles.legal}>
+      <ScrollView contentContainerStyle={[styles.content, { paddingHorizontal: gutter }]}>
+        <StartFilmFrame film={film} width={width} height={height} play={play} onFail={() => setPlay(false)} />
+        {/* Einladung auf denselben Kanten wie die Knöpfe (Flex-Regel, Daria, 2026-12-03) */}
+        {invite ? (
+          <StageColumn>
+            <GroupInviteNotice preview={invite} where="welcome" />
+          </StageColumn>
+        ) : null}
+        {/* So breit wie der Film: In der Säule der Knöpfe brach die Zeile am Desktop vor „· Bedingungen“ um */}
+        <Text style={[styles.legal, { maxWidth: width }]}>
           Testversion ·{' '}
           <Text style={styles.link} accessibilityRole="link" onPress={() => router.push('/legal/impressum')}>
             Impressum
@@ -108,13 +84,12 @@ export default function Welcome() {
             Bedingungen
           </Text>
         </Text>
-        </StageColumn>
       </ScrollView>
       <ActionBar>
         <StageColumn gap={space[8]}>
         {/* Ein Weg für neue und bekannte Konten (Daria, 24.10.2026) */}
-        <Button label="Anheuern oder Einloggen" icon="this-way" onPressIn={inLove} onPress={() => router.push('/onboarding/email')} disabled={busy} />
-        <Button busy={busy} label="Ohne Anmeldung testen" variant="ghost" onPressIn={inLove} onPress={test} disabled={busy} />
+        <Button label="Anheuern oder Einloggen" icon="this-way" onPress={() => router.push('/onboarding/email')} disabled={busy} />
+        <Button busy={busy} label="Ohne Anmeldung testen" variant="ghost" onPress={test} disabled={busy} />
         {/* Wann die Testdaten verschwinden, steht direkt unter dem Button (Daria, 28.10.2026) */}
         <Text style={styles.testHint}>
           Dein Testkonto und alles, was Du postest, verschwinden nach 7 Tagen oder sobald Du Dich abmeldest. Trägst Du vorher eine E-Mail ein, bleibt alles.
@@ -128,8 +103,8 @@ export default function Welcome() {
 const styles = themed(() => StyleSheet.create({
   testHint: { ...text.caption, color: color.text.secondary, textAlign: 'center' },
   screen: { flex: 1, backgroundColor: color.bg.screen, ...groundStyle },
-  // Rand aus `usePageGutter()` wie auf allen Seiten, Abstände der Teile gibt die Säule (`StageColumn`)
-  content: { flexGrow: 1, justifyContent: 'center', paddingVertical: space[24] },
+  // Rand aus `usePageGutter()` wie auf allen Seiten; Film und Säule mittig mit dem Abstand zwischen Blöcken
+  content: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', gap: space[40], paddingVertical: space[24] },
   tile: {
     width: 180,
     height: 180,
@@ -140,13 +115,6 @@ const styles = themed(() => StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  // Kiez-Look: Unbounded wie die übrigen großen Überschriften (Daria, 2026-11-11), kleiner, da sie breiter läuft.
-  // Bühne: alles mittig auf einer Achse wie Kater und Knöpfe (Designprinzipien 2026-11-29, Flex-Regel 2026-12-03)
-  headline: { ...text.displayLarge, color: color.text.primary, textAlign: 'center' },
-  headlineCompact: { ...text.display, textAlign: 'center' },
-  contentCompact: { paddingVertical: space[16] },
-  headlineMuted: { color: color.text.secondary },
-  body: { ...text.readingLarge, color: color.text.secondary, textAlign: 'center' },
   legal: { ...text.caption, color: color.text.secondary, textAlign: 'center' },
   link: { textDecorationLine: 'underline' },
 }));
