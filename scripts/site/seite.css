@@ -1289,6 +1289,18 @@ body:has(.testen-fan:not([hidden])) .play-pille { opacity: 0; pointer-events: no
    am Handy über die ganze Breite */
 .cp-dauer .top-link.cp-einrichten { --ende: 30px; height: 56px; padding: 0 40px; font-size: 18px; }
 @media (max-width: 640px) { .cp-dauer .cp-wege { display: flex; } .cp-dauer .top-link.cp-einrichten { flex: 1; justify-content: center; } }
+/* Aufruf am Seitenende (Maria Arkadieff, 27.12.2026): Abschnitt wie die anderen, rechts unter derselben Haarlinie ein Satz
+   in der Schrift der Punkte, darunter der große Knopf wie „Jetzt einrichten“ und klein der App Store */
+.cp-schluss-inhalt { border-top: 1px solid var(--line-grund); padding-top: 18px; }
+.cp-schluss-inhalt > p:first-child { font: 400 18px/1.35 var(--sans); margin: 0; max-width: 52ch; text-wrap: pretty; }
+.cp-schluss .cp-wege { margin: 24px 0 0; }
+.cp-schluss .top-link.cp-gross { --ende: 30px; height: 56px; padding: 0 40px; font-size: 18px; }
+@media (max-width: 640px) {
+  .cp-schluss-inhalt { padding-top: 16px; }
+  .cp-schluss-inhalt > p:first-child { font-size: 17px; }
+  .cp-schluss .cp-wege { display: flex; }
+  .cp-schluss .top-link.cp-gross { flex: 1; justify-content: center; }
+}
 .cp-dauer-mehr { margin: 14px 0 0; font-size: 14px; }
 .cp-dauer-mehr a { color: var(--text); }
 .cp-dauer-was { color: var(--muted); }

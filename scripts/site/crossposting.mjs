@@ -88,6 +88,20 @@ export const abschnitte = [
   },
 ];
 
+// Aufruf zum Handeln am Seitenende (Maria Arkadieff, 27.12.2026: „Die Seite braucht offenbar ein Call to Action am Ende
+// der Seite“). Anlass: Fast jede Besucherin liest bis zum Ende (Zählung seit 22.12.), unten gab es aber nichts zu drücken.
+// Steht nach den Fragen als eigener Abschnitt; Knopf in der Größe von „Jetzt einrichten“ auf /cafes-und-laeden.
+// Ziel ist die Web-App, weil Android noch nicht im Play Store ist und der Browser überall geht; App Store klein darunter.
+export const schluss = {
+  h: ['Ausprobieren', 'Try it'],
+  text: [
+    'Kostenlos und ohne Installation, direkt im Browser. Dein Konto ist in einer Minute angelegt, danach verbindest Du Deine Dienste.',
+    'Free and nothing to install, right in your browser. Your account takes a minute to set up, then you connect your services.',
+  ],
+  knopf: ['Im Browser ausprobieren', 'Try it in your browser'],
+  appStore: ['Oder im App Store laden', 'Or get it on the App Store'],
+};
+
 // Fragen und Antworten, aufklappbar wie auf /faq
 export const fragen = [
   {

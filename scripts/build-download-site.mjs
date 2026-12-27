@@ -2244,7 +2244,20 @@ ${s.punkte.map((p) => `      <li>${verlinkt(p[n])}</li>`).join('\n')}
 ${th.fragen.map((f) => `      <details class="faq-frage"><summary>${esc(f.q[n])}</summary><ul><li>${verlinkt(f.a[n])}</li></ul></details>`).join('\n')}
     </div>
   </section>
-  <nav class="faq-abschnitt cp-mehr" aria-labelledby="cp-mehr" data-zaehlen="auch-in-kiezcoins">
+${
+  th.schluss
+    ? `  <section class="faq-abschnitt cp-schluss" aria-labelledby="cp-schluss" data-zaehlen="ausprobieren">
+    <h2 id="cp-schluss">${esc(th.schluss.h[n])}</h2>
+    <div class="cp-schluss-inhalt">
+      <p>${esc(th.schluss.text[n])}</p>
+      <div class="top-links cp-wege"><a class="top-link is-haupt cp-gross" href="https://app.kiezcoins.de${L === 'de' ? '' : '?sprache=en'}" data-klick="ende-browser">${esc(th.schluss.knopf[n])}</a></div>${
+        appStoreAn() ? `\n      <p class="cp-dauer-mehr"><a href="${esc(config.appStoreUrl)}" data-klick="ende-app-store">${esc(th.schluss.appStore[n])}</a></p>` : ''
+      }
+    </div>
+  </section>
+`
+    : ''
+}  <nav class="faq-abschnitt cp-mehr" aria-labelledby="cp-mehr" data-zaehlen="auch-in-kiezcoins">
     <h2 id="cp-mehr">${t('Auch in KiezCoins', 'Also in KiezCoins')}</h2>
     <ul class="cp-punkte">
 ${andere.map(([k, o]) => `      <li><a href="${o.pfad[n]}" data-klick="mehr-${k}">${esc(o.kurz[n])}</a></li>`).join('\n')}
