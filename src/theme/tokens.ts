@@ -251,6 +251,11 @@ const kiezColor = {
     gears: { 3: palette.pink, 4: swatch.senf, 5: palette.green } as Record<number, string>,
     /** Buchstaben der Wortbildmarke in der Startanimation */
     wordmark: swatch.markenLila,
+    /**
+     * Grundfarbe des Startfilms (components/StartFilm.tsx), in jedem Look gleich: das Gelb im Film selbst. Um den Film
+     * herum geht es nahtlos weiter; eine neue Fassung mit anderem Grund braucht hier den neuen Wert.
+     */
+    film: '#F8F532',
   },
   /**
    * Untere Leiste im Kiez-Look (Daria, 2026-11-12): Aubergine statt Grau, Icons in Beige. Jede Seite hat ihre Farbe:

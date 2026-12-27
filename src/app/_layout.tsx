@@ -44,6 +44,8 @@ import { getLanguageChanges, loadLanguage, loadTexts, useTexts } from '../data/t
 import { registerWebFonts } from '../lib/webFonts';
 import { LoadingScreen } from '../components/GearsLoader';
 import { StartKater } from '../components/StartKater';
+import { StartFilm } from '../components/StartFilm';
+import { loadStartFilmDue } from '../lib/startFilm';
 import { InstallHint } from '../components/InstallHint';
 import { WebSafeArea } from '../components/WebSafeArea';
 import { FrontSpaceProvider } from '../theme/signal';
@@ -121,6 +123,12 @@ export default function RootLayout() {
     return () => sub.remove();
   }, []);
 
+  // Läuft heute der Startfilm? Vor dem ersten Rendern klären, damit nicht erst der alte Startbildschirm aufblitzt
+  const [filmDue, setFilmDue] = useState<boolean | undefined>(undefined);
+  useEffect(() => {
+    loadStartFilmDue().then(setFilmDue);
+  }, []);
+
   // Spätestens nach 3 Sekunden starten, auch wenn Schrift oder Sprache hängen (Safari, Daria 23.10.2026).
   // Ohne Inter springt der Browser auf die Systemschrift, die App bleibt bedienbar.
   const [timedOut, setTimedOut] = useState(false);
@@ -128,7 +136,7 @@ export default function RootLayout() {
     const timer = setTimeout(() => setTimedOut(true), 3000);
     return () => clearTimeout(timer);
   }, []);
-  const ready = timedOut || ((fontsLoaded || !!fontError) && languageReady);
+  const ready = timedOut || ((fontsLoaded || !!fontError) && languageReady && filmDue !== undefined);
   setStartInfo(`Schrift ${fontsLoaded ? 'ok' : fontError ? 'Fehler' : 'lädt'}, Sprache ${languageReady ? 'ok' : 'lädt'}${timedOut ? ', Zeitlimit' : ''}`);
 
   useEffect(() => {
@@ -146,7 +154,7 @@ export default function RootLayout() {
         <KeyboardProvider>
           <StoreProvider>
             <AuthProvider>
-              <RootStack />
+              <RootStack filmDue={filmDue === true} />
             </AuthProvider>
           </StoreProvider>
         </KeyboardProvider>
@@ -173,7 +181,7 @@ function useAccountFromLink() {
   }, [konto, userId, accounts, switchAccount]);
 }
 
-function RootStack() {
+function RootStack({ filmDue }: { filmDue: boolean }) {
   const { loading } = useAuth();
   // Look gewechselt: Leiste, Grund der Seite und Navigator neu zeichnen; die Seiten selbst rufen useLook ebenfalls
   const lookChanges = useLook();
@@ -187,6 +195,9 @@ function RootStack() {
   // (/s/<kurzname>/visitenkarte, seit 02.12.2026 auch die Personenkarte /k/<schlüssel>) startet ohne, damit sie nach
   // dem Scannen sofort erscheint (Daria, 2026-11-23).
   const [intro, setIntro] = useState(() => !pathname.startsWith('/s/') && !pathname.startsWith('/k/'));
+  // Startfilm statt der Zahnräder, höchstens einmal am Tag (Maria Arkadieff, 2026-12-27, components/StartFilm.tsx). Nicht
+  // im Vorführmodus; spielt er nicht, übernimmt der bisherige Startbildschirm.
+  const [film, setFilm] = useState(() => filmDue && intro && !PRESENTATION);
   useEffect(() => {
     if (intro) return;
     markIntroDone();
@@ -233,8 +244,9 @@ function RootStack() {
   // Erst rendern, wenn die gespeicherte Sitzung gelesen ist, sonst springt der Start kurz ins Onboarding.
   setStartInfo(loading ? 'Anmeldung lädt' : 'App gerendert');
   if (loading && !intro) return <LoadingScreen />;
-  // Während der Startanimation hell: ihr Grund ist in jedem Look dunkel (Daria, 2026-11-28)
-  const statusStyle = intro || appLook.scheme === 'dark' ? 'light' : 'dark';
+  // Während der Startanimation hell: ihr Grund ist in jedem Look dunkel (Daria, 2026-11-28). Der Startfilm hat hellen
+  // Grund (Gelb), dort dunkle Schrift.
+  const statusStyle = film ? 'dark' : intro || appLook.scheme === 'dark' ? 'light' : 'dark';
 
   // Der Startbildschirm steht immer an derselben Stelle im Baum, damit er beim Ende des Ladens nicht neu startet.
   return (
@@ -310,7 +322,17 @@ function RootStack() {
           <HeartBurst />
         </>
       )}
-      {intro ? (
+      {film ? (
+        <StartFilm
+          loaded={!loading}
+          onDone={() => {
+            markIntroDone();
+            setFilm(false);
+            setIntro(false);
+          }}
+          onFail={() => setFilm(false)}
+        />
+      ) : intro ? (
         <StartKater
           loaded={!loading}
           onDone={() => {
