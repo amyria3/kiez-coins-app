@@ -162,20 +162,49 @@
         pointer-events: none;
       }
       /* Desktop (Daria, 27.12.2026): Logo und Räder als Gruppe in der Mitte, wie StartKater.tsx (DESK_*): Logo
-         min(440px, 34vw) breit (Höhe × 24/105), 48 Abstand, Räder min(176px, 20dvh). Die Räder sitzen unter der Mitte
-         der Gruppe: bottom = (Fenster − Logo − 48 − Räder) / 2. */
+         min(440px, 34vw) breit (Höhe × 24/105), 48 Abstand, Räder min(176px, 20dvh). Darüber Platz für das Video der
+         Kater-Animation: min(248px, 28dvh) hoch, 32 Abstand. bottom = (Fenster − Video − 32 − Logo − 48 − Räder) / 2. */
       @media (min-width: 680px) {
         #boot {
           width: min(176px, 20vh);
           width: min(176px, 20dvh);
-          bottom: calc((100vh - min(440px, 34vw) * 24 / 105 - 48px - min(176px, 20vh)) / 2);
-          bottom: calc((100dvh - min(440px, 34vw) * 24 / 105 - 48px - min(176px, 20dvh)) / 2);
+          bottom: calc((100vh - min(248px, 28vh) - 32px - min(440px, 34vw) * 24 / 105 - 48px - min(176px, 20vh)) / 2);
+          bottom: calc((100dvh - min(248px, 28dvh) - 32px - min(440px, 34vw) * 24 / 105 - 48px - min(176px, 20dvh)) / 2);
         }
         /* Mitte des Logos wie im Startbildschirm: Fläche über den Rädern plus Abstand */
         #boot-moment {
+          top: calc(min(248px, 28vh) + 32px);
+          top: calc(min(248px, 28dvh) + 32px);
           bottom: calc(min(176px, 20vh) + 48px);
           bottom: calc(min(176px, 20dvh) + 48px);
         }
+      }
+      /* Grund wie der Look der App (Daria, 27.12.2026: „wieso schwarz?“). Das Skript im Kopf setzt die Klasse vor dem
+         ersten Bild aus denselben Quellen wie src/theme/look.ts (Link, localStorage, Gerät); StartKater.tsx übernimmt
+         dieselben Farben. Ohne Klasse bleibt es beim Schwarz. Nacht: warmgrau (nacht.ground), das Korn kommt mit der App.
+         Kiez hell: klartext.ground, alle Räder in Tinte. Mono: Weiß, alle Räder in Schwarz. */
+      html.kc-start-nacht,
+      html.kc-start-nacht body,
+      html.kc-start-nacht #root {
+        background-color: #37342c;
+      }
+      html.kc-start-hell,
+      html.kc-start-hell body,
+      html.kc-start-hell #root {
+        background-color: #edebe2;
+        color-scheme: light;
+      }
+      html.kc-start-mono,
+      html.kc-start-mono body,
+      html.kc-start-mono #root {
+        background-color: #ffffff;
+        color-scheme: light;
+      }
+      html.kc-start-hell #boot path {
+        fill: #0d0e19;
+      }
+      html.kc-start-mono #boot path {
+        fill: #111111;
       }
       #boot svg {
         display: block;
@@ -231,6 +260,22 @@
         66% { opacity: 1; }
       }
     </style>
+    <script>
+      // Look vor dem ersten Bild (Daria, 27.12.2026), wie readLook/readShade in src/theme/look.ts: Link vor gespeicherter
+      // Wahl, Voreinstellung Kiez dunkel. Setzt die Klasse für den Grund und die Farbe der Browserleiste.
+      (function () {
+        try {
+          var q = new URLSearchParams(location.search);
+          var look = q.get('look') || localStorage.getItem('kiez-look') || 'kiez';
+          var shade = q.get('erscheinung') || localStorage.getItem('kiez-erscheinung') || 'dunkel';
+          var dunkel = shade === 'dunkel' || (shade === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+          var art = look === 'mono' ? 'mono' : dunkel ? 'nacht' : 'hell';
+          document.documentElement.classList.add('kc-start-' + art);
+          var farbe = { nacht: '#37342C', hell: '#EDEBE2', mono: '#FFFFFF' }[art];
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', farbe);
+        } catch (e) {}
+      })();
+    </script>
   </head>
 
   <body>
