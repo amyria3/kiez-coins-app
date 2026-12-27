@@ -2186,6 +2186,17 @@ const themaSeite = (key, L) => {
     },
   ];
   const vorn = th.mehrReihenfolge ?? [];
+  // Ein Abschnitt aus th.abschnitte; nachKarte: steht nach dem Aufruf, direkt über dem Fuß
+  const abschnittHtml = (s) => {
+    const i = th.abschnitte.indexOf(s);
+    const liste = s.nummeriert ? 'ol' : 'ul';
+    return `  <section class="faq-abschnitt" aria-labelledby="cp-${i}" data-zaehlen="${zaehlName(s.h[0])}">
+    <h2 id="cp-${i}">${esc(s.h[n])}</h2>
+    <${liste} class="cp-punkte">
+${s.punkte.map((p) => `      <li>${verlinkt(p[n])}</li>`).join('\n')}
+    </${liste}>
+  </section>`;
+  };
   const andere = Object.entries(themen)
     .filter(([k]) => k !== key)
     .sort(([a], [b]) => (vorn.includes(a) ? vorn.indexOf(a) : vorn.length) - (vorn.includes(b) ? vorn.indexOf(b) : vorn.length));
@@ -2231,15 +2242,8 @@ ${themenSprachen.map((c, i) => `<link rel="alternate" hreflang="${c}" href="http
   <figure class="cp-bild"><div class="phone cp-phone"><div class="p-screen cp-screen"><div class="p-status" aria-hidden="true"><span>17:30</span><span class="p-island"></span><span class="p-battery"></span></div><img src="/bildschirme/${th.bild.datei}?v=${version(readFileSync(join(siteDir, 'bildschirme', th.bild.datei)))}" alt="${esc(th.bild.alt[n])}" width="390" height="844" fetchpriority="high"></div></div></figure>
   </div>
 ${th.abschnitte
-  .map((s, i) => {
-    const liste = s.nummeriert ? 'ol' : 'ul';
-    return `  <section class="faq-abschnitt" aria-labelledby="cp-${i}" data-zaehlen="${zaehlName(s.h[0])}">
-    <h2 id="cp-${i}">${esc(s.h[n])}</h2>
-    <${liste} class="cp-punkte">
-${s.punkte.map((p) => `      <li>${verlinkt(p[n])}</li>`).join('\n')}
-    </${liste}>
-  </section>`;
-  })
+  .filter((s) => !s.nachKarte)
+  .map(abschnittHtml)
   .join('\n')}
   <section class="faq-abschnitt" aria-labelledby="cp-fragen" data-zaehlen="fragen">
     <h2 id="cp-fragen">${t('Fragen', 'Questions')}</h2>
@@ -2274,7 +2278,10 @@ ${appStoreMeldung(t, `https://app.kiezcoins.de${L === 'de' ? '' : '?sprache=en'}
   </div>
 `
     : ''
-}  <footer data-zaehlen="ende">
+}${th.abschnitte
+  .filter((s) => s.nachKarte)
+  .map((s) => `${abschnittHtml(s)}\n`)
+  .join('')}  <footer data-zaehlen="ende">
     <a href="${pfad(L)}">${t('Start', 'Home')}</a>
     <a href="/impressum">${t('Impressum', 'Legal notice')}</a>
     <a href="/datenschutz">${t('Datenschutz', 'Privacy')}</a>

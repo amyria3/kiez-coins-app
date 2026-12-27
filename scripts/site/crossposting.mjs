@@ -77,7 +77,10 @@ export const abschnitte = [
   },
   {
     // src/data/crosspost.ts (X nur Interesse-Knopf, LinkedIn persönlich, tokenOnly), src/components/CrosspostSwitches.tsx
-    h: ['Was noch fehlt', 'What is missing'],
+    // Maria, 27.12.2026: Überschrift „Was noch fehlt“ „eher nicht, bzw. eher unten, nach der Karte mit dem Aufruf“.
+    // „noch“ verspräche bei X und LinkedIn etwas, das nicht an uns liegt und für das kein Bedarf bekannt ist.
+    h: ['Einschränkungen', 'Limitations'],
+    nachKarte: true,
     punkte: [
       ['<strong>X</strong> geht nicht, weil X für die Nutzung seiner Schnittstelle Geld verlangt.', '<strong>X</strong> is not supported, because X charges for using its API.'],
       ['<strong>LinkedIn:</strong> Möglich ist das Posten auf persönliche Profile. Unternehmensseiten sind von LinkedIn nicht unterstützt.', '<strong>LinkedIn:</strong> Posting to personal profiles is possible. Company pages are not supported by LinkedIn.'],
