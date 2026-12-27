@@ -34,7 +34,7 @@ export const abschnitte = [
     // TOOLS in supabase/functions/ki/mcp.ts
     h: ['Was der KI-Chat kann', 'What the AI chat can do'],
     punkte: [
-      ['Posts mit Text oder Foto anlegen, sofort oder als Entwurf', 'Create posts with text or a photo, right away or as a draft'],
+      ['Posts mit Text oder Foto anlegen, sofort, als Entwurf oder auf einen Zeitpunkt geplant', 'Create posts with text or a photo, right away, as a draft or scheduled for a set time'],
       ['Posts zu den verbundenen Diensten <a href="{crossposting}">weiterposten</a> und dort wieder löschen', '<a href="{crossposting}">Cross-post</a> posts to your connected services and delete them there again'],
       ['Eigene Posts auflisten, bearbeiten und löschen', 'List, edit and delete your own posts'],
       ['Termine im <a href="{cafe}">Schaufenster</a> anlegen, ändern und absagen', 'Create, change and cancel events in your <a href="{cafe}">showcase</a>'],
@@ -51,10 +51,11 @@ export const abschnitte = [
     ],
   },
   {
-    // Beispiele, die mit den Werkzeugen create_post, crosspost_post, list_posts, create_event, delete_crosspost gehen
+    // Beispiele, die mit den Werkzeugen create_post (auch mit um), crosspost_post, list_posts, create_event, delete_crosspost gehen
     h: ['Beispiele', 'Examples'],
     punkte: [
       ['„Schreib einen Post über unser Sommerfest am Samstag und poste ihn zu Instagram und Mastodon.“', '“Write a post about our summer party on Saturday and cross-post it to Instagram and Mastodon.”'],
+      ['„Poste das morgen um 9 Uhr, auch auf Bluesky und Telegram.“', '“Post this tomorrow at 9 am, to Bluesky and Telegram too.”'],
       ['„Zeig mir meine letzten fünf Posts und wohin sie weitergepostet wurden.“', '“Show me my last five posts and where they were cross-posted.”'],
       ['„Leg im Schaufenster einen Termin an: Lesung am 15. Januar um 19 Uhr.“', '“Add an event to my showcase: reading on 15 January at 7 pm.”'],
       ['„Nimm den Post von gestern bei BlueSky wieder zurück.“', '“Take yesterday’s post back off Bluesky.”'],

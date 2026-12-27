@@ -46,12 +46,13 @@ export const abschnitte = [
     ],
   },
   {
-    // Ehrlich, damit niemand enttäuscht wechselt. KiezCoins: kein Planen (weiterposten veröffentlicht sofort),
+    // Ehrlich, damit niemand enttäuscht wechselt. KiezCoins: Planen nur aus dem KI-Chat (ki, Parameter `um`;
+    // Migration 20261228000100), ohne Warteschlange und Kalender,
     // ein Konto je Dienst (crosspost_accounts: user_id + platform), Tagesgrenze 10 Posts (Migration
     // 20261223001000), LinkedIn nur persönliches Profil, kein X (src/data/crosspost.ts).
     h: ['Wo Buffer weiter ist', 'Where Buffer does more'],
     punkte: [
-      ['Buffer plant Posts auf einen Zeitpunkt, mit Warteschlange und Kalender. KiezCoins veröffentlicht sofort.', 'Buffer schedules posts for a set time, with a queue and a calendar. KiezCoins publishes right away.'],
+      ['Buffer plant Posts mit Warteschlange und Kalender. KiezCoins plant einen Post auf einen Zeitpunkt, aus dem KI-Chat.', 'Buffer schedules posts with a queue and a calendar. KiezCoins schedules a post for a set time, from your AI chat.'],
       ['Buffer zeigt Auswertungen zu Reichweite und Interaktionen.', 'Buffer shows insights on reach and engagement.'],
       ['Buffer postet auch zu X, Threads, TikTok, YouTube, Pinterest und auf LinkedIn-Unternehmensseiten.', 'Buffer also posts to X, Threads, TikTok, YouTube, Pinterest and LinkedIn company pages.'],
       ['KiezCoins verbindet ein Konto je Dienst und veröffentlicht bis zu 10 Posts am Tag.', 'KiezCoins connects one account per service and publishes up to 10 posts a day.'],
@@ -83,8 +84,8 @@ export const fragen = [
   {
     q: ['Kann KiezCoins Posts planen?', 'Can KiezCoins schedule posts?'],
     a: [
-      'KiezCoins veröffentlicht einen Post sofort auf allen gewählten Kanälen. Auf einen späteren Zeitpunkt planen kann KiezCoins nicht.',
-      'KiezCoins publishes a post right away on all the channels you pick. KiezCoins cannot schedule posts for later.',
+      'Ja, aus Claude oder ChatGPT. Sag zum Beispiel „Poste das morgen um 9 Uhr auf Instagram und Mastodon“. Planen geht bis zu 60 Tage voraus. Eine Warteschlange und einen Kalender wie Buffer hat KiezCoins nicht.',
+      'Yes, from Claude or ChatGPT. Say for example “Post this tomorrow at 9 am to Instagram and Mastodon”. You can schedule up to 60 days ahead. KiezCoins has no queue or calendar like Buffer.',
     ],
   },
   {

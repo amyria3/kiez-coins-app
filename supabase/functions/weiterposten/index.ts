@@ -1362,12 +1362,58 @@ async function framingRequest(req: Request, oidc: string): Promise<Response> {
   return reply({ error: 'input' }, 400);
 }
 
+/**
+ * Geplante Posts weiterposten (Maria Arkadieff, 27.12.2026; Migration 20261228000100_geplant_veroeffentlichen.sql).
+ * Der Zeitplaner in der Datenbank veröffentlicht fällige Entwürfe im Namen der Person und markiert sie mit
+ * `crosspost_pending`. Danach ruft er diese Function mit action `geplant` auf, ohne Anmeldung und ohne Daten: Gepostet
+ * wird nur, was die Datenbank markiert hat, zu den Diensten, die die Person beim Planen gewählt hat. Ein fremder Aufruf
+ * kann also höchstens anstehende Arbeit ein paar Sekunden früher anstoßen.
+ * Rahmen und Logo kommen aus `publish_look`. Die Function `ki` hat sie beim Planen schon mit den Freischaltungen der
+ * Person bestimmt (weiterposten_rahmen, weiterposten_ohne_logo).
+ */
+async function scheduledRequest(): Promise<Response> {
+  const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
+  // Inzwischen gelöscht oder wieder Entwurf: nichts mehr weiterposten
+  await admin.from('challenges').update({ crosspost_pending: false }).eq('crosspost_pending', true).neq('status', 'open');
+  const { data: rows } = await admin
+    .from('challenges')
+    .select('id, author_id, publish_platforms, publish_look, showcase_id')
+    .eq('crosspost_pending', true)
+    .eq('status', 'open')
+    .limit(20);
+  const done: Record<string, Results> = {};
+  for (const row of rows ?? []) {
+    // Zuerst die Markierung nehmen, damit ein zweiter Aufruf denselben Post nicht noch einmal postet
+    const { data: claimed } = await admin
+      .from('challenges')
+      .update({ crosspost_pending: false })
+      .eq('id', row.id)
+      .eq('crosspost_pending', true)
+      .select('id');
+    if (!claimed?.length) continue;
+    const platforms = ((row.publish_platforms ?? []) as unknown[]).filter(isPlatform);
+    if (!platforms.length) continue;
+    let exclusive: string | null = null;
+    if (row.showcase_id) {
+      const { data: s } = await admin.from('showcases').select('visibility').eq('id', row.showcase_id).maybeSingle();
+      if (s?.visibility === 'invite') exclusive = row.showcase_id as string;
+    }
+    done[row.id as string] = await postPlatforms(admin, row.author_id as string, row.id as string, platforms, parseLook(row.publish_look), exclusive, {
+      frameVideos: true,
+    });
+  }
+  return reply({ results: done });
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   if (req.method !== 'POST') return reply({ error: 'method' }, 405);
   // Workflow `video-rahmen` (GitHub Actions) meldet sich mit seinem eigenen Token, nicht als Person
   const oidc = req.headers.get('X-GitHub-OIDC');
   if (oidc) return framingRequest(req, oidc);
+  // Zeitplaner der Datenbank (geplante Posts), ohne Anmeldung, siehe scheduledRequest
+  const body = await req.clone().json().catch(() => null);
+  if (body && typeof body === 'object' && (body as { action?: unknown }).action === 'geplant') return scheduledRequest();
 
   const authorization = req.headers.get('Authorization') ?? '';
   const url = Deno.env.get('SUPABASE_URL')!;
