@@ -4,6 +4,7 @@ import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useDesktop, usePageGutter } from '../theme/layout';
+import { space } from '../theme/tokens';
 import { markStartFilmShown } from '../lib/startFilm';
 import { StartFilmVideo } from './StartFilmVideo';
 
@@ -25,6 +26,12 @@ const FILM = {
 /** Am Desktop höchstens so breit, damit der Kater nicht das Fenster füllt (etwa die Fläche des früheren 640 × 360) */
 const DESK_FILM_MAX = 480;
 const DESK_FILM_VW = 0.5;
+/**
+ * Abstand der Oberkante des Rechtecks vom oberen Rand (unter der Statusleiste), auf Begrüßung und Startbildschirm gleich
+ * (Maria, 2026-12-28: „Position konstant halten“). Darin steht auf der Begrüßung die Zeile mit Impressum und
+ * Datenschutz: Rand, eine Zeile Bildunterschrift, Abstand zwischen Blöcken.
+ */
+export const FILM_TOP = space[16] + space[16] + space[40];
 /** Kommt bis dahin kein erstes Bild (Datei fehlt, Browser spielt nicht ab), gilt der Film als gescheitert */
 export const FIRST_FRAME_WAIT_MS = 3000;
 /** Länge der Datei; meldet sich das Ende nicht, geht es spätestens danach weiter */
@@ -44,7 +51,7 @@ export function useStartFilmSize(reserved: number) {
   const film = FILM;
   const w = Math.max(
     0,
-    Math.min(desktop ? Math.min(DESK_FILM_MAX, width * DESK_FILM_VW) : width - 2 * gutter, (height - insets.top - reserved) * film.aspect),
+    Math.min(desktop ? Math.min(DESK_FILM_MAX, width * DESK_FILM_VW) : width - 2 * gutter, (height - insets.top - FILM_TOP - reserved) * film.aspect),
   );
   return { film, width: w, height: w / film.aspect };
 }

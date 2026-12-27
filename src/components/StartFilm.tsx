@@ -6,7 +6,7 @@ import { themed, color, space, groundStyle } from '../theme/tokens';
 import { appLook } from '../theme/look';
 import { useDesktop, usePageGutter } from '../theme/layout';
 import { Button, COLUMN_WIDTH } from './Button';
-import { StartFilmFrame, useStartFilmSize } from './StartFilmFrame';
+import { FILM_TOP, StartFilmFrame, useStartFilmSize } from './StartFilmFrame';
 
 const FADE_OUT_MS = 250;
 /** Spielraum der Sicherheitsuhr beim Ausblenden */
@@ -28,8 +28,8 @@ type Props = {
  * und nur 1 mal am Tag anzeigen“). Wer nicht angemeldet ist, sieht den Film auf der Begrüßung (onboarding/welcome)
  * mit den Knöpfen zum Anmelden darunter; hier stehen diese Knöpfe nicht (Maria, 2026-12-28: „erscheinen nicht, wenn ich
  * eingeloggt bin“).
- * Rechteck auf dem Grund der App, am Handy in der Mitte mit dem Knopf unten am Daumen, am Desktop Rechteck und Knopf als
- * Gruppe in der Mitte wie Logo und Zahnräder im bisherigen Startbildschirm. Am Ende steht das letzte Bild kurz, dann
+ * Rechteck auf dem Grund der App, oben an derselben Stelle wie auf der Begrüßung, am Handy mit dem Knopf unten am Daumen, am
+ * Desktop mit dem Knopf direkt darunter. Am Ende steht das letzte Bild kurz, dann
  * blendet der Film aus. „Überspringen“ blendet sofort aus, im Browser auch Escape.
  */
 export function StartFilm({ onDone, onFail }: Props) {
@@ -71,7 +71,7 @@ export function StartFilm({ onDone, onFail }: Props) {
   const skip = <Button label="Überspringen" variant="secondary" icon="this-way" onPress={leave} style={desktop ? styles.buttonDesk : undefined} />;
   return (
     <Animated.View style={[StyleSheet.absoluteFill, styles.screen, { opacity }, appLook.isDark ? { ...groundStyle } : null]}>
-      <View style={[styles.stage, desktop && styles.stageDesk, { paddingTop: insets.top }]}>
+      <View style={[styles.stage, desktop && styles.stageDesk, { paddingTop: insets.top + FILM_TOP }]}>
         <StartFilmFrame film={film} width={width} height={height} play onEnd={() => setEnded(true)} onFail={onFail} />
         {/* Am Handy volle Breite im Seitenrand, am Desktop ein einzelner Knopf in Spaltenbreite (UX_UI_Regeln, Knopfbreiten) */}
         {desktop ? skip : null}
@@ -84,7 +84,8 @@ export function StartFilm({ onDone, onFail }: Props) {
 const styles = themed(() => StyleSheet.create({
   // Über allem wie StartKater, im Grund der App
   screen: { zIndex: 11, backgroundColor: color.bg.screen },
-  stage: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  // Oben mit festem Abstand wie auf der Begrüßung, damit das Rechteck an derselben Stelle steht
+  stage: { flex: 1, alignItems: 'center', justifyContent: 'flex-start' },
   stageDesk: { gap: space[48] },
   buttonDesk: { width: COLUMN_WIDTH },
 }));
