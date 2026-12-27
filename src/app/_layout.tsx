@@ -2,7 +2,7 @@
 import { PRESENTATION } from '../lib/presentation';
 import { DesktopFrame } from '../components/DesktopNav';
 import { useEffect, useRef, useState } from 'react';
-import { Appearance, AppState, Platform } from 'react-native';
+import { Appearance, AppState, Platform, StyleSheet, View } from 'react-native';
 import { useFonts } from 'expo-font';
 import { SplashScreen, Stack, useGlobalSearchParams, usePathname, useRouter, type Href } from 'expo-router';
 import { trackPath } from '../lib/backLabel';
@@ -45,7 +45,7 @@ import { registerWebFonts } from '../lib/webFonts';
 import { LoadingScreen } from '../components/GearsLoader';
 import { StartKater } from '../components/StartKater';
 import { StartFilm } from '../components/StartFilm';
-import { loadStartFilmDue } from '../lib/startFilm';
+import { handStartFilmToWelcome, loadStartFilmDue } from '../lib/startFilm';
 import { InstallHint } from '../components/InstallHint';
 import { WebSafeArea } from '../components/WebSafeArea';
 import { FrontSpaceProvider } from '../theme/signal';
@@ -182,7 +182,7 @@ function useAccountFromLink() {
 }
 
 function RootStack({ filmDue }: { filmDue: boolean }) {
-  const { loading } = useAuth();
+  const { loading, session } = useAuth();
   // Look gewechselt: Leiste, Grund der Seite und Navigator neu zeichnen; die Seiten selbst rufen useLook ebenfalls
   const lookChanges = useLook();
   // Neue Sprache: Navigation neu aufbauen, damit jeder Screen die neuen Texte zeigt. Nur bei einem Wechsel durch
@@ -196,8 +196,16 @@ function RootStack({ filmDue }: { filmDue: boolean }) {
   // dem Scannen sofort erscheint (Daria, 2026-11-23).
   const [intro, setIntro] = useState(() => !pathname.startsWith('/s/') && !pathname.startsWith('/k/'));
   // Startfilm statt der Zahnräder, höchstens einmal am Tag (Maria Arkadieff, 2026-12-27, components/StartFilm.tsx). Nicht
-  // im Vorführmodus; spielt er nicht, übernimmt der bisherige Startbildschirm.
+  // im Vorführmodus; spielt er nicht, übernimmt der bisherige Startbildschirm. Ohne Anmeldung läuft er auf der Begrüßung
+  // (Maria, 2026-12-28): Dann geht er dorthin, und hier endet der Startbildschirm, sobald die Anmeldung gelesen ist.
   const [film, setFilm] = useState(() => filmDue && intro && !PRESENTATION);
+  useEffect(() => {
+    if (!film || loading || session) return;
+    handStartFilmToWelcome();
+    markIntroDone();
+    setFilm(false);
+    setIntro(false);
+  }, [film, loading, session]);
   useEffect(() => {
     if (intro) return;
     markIntroDone();
@@ -244,9 +252,9 @@ function RootStack({ filmDue }: { filmDue: boolean }) {
   // Erst rendern, wenn die gespeicherte Sitzung gelesen ist, sonst springt der Start kurz ins Onboarding.
   setStartInfo(loading ? 'Anmeldung lädt' : 'App gerendert');
   if (loading && !intro) return <LoadingScreen />;
-  // Während der Startanimation hell: ihr Grund ist in jedem Look dunkel (Daria, 2026-11-28). Der Startfilm hat hellen
-  // Grund (Gelb), dort dunkle Schrift.
-  const statusStyle = film ? 'dark' : intro || appLook.scheme === 'dark' ? 'light' : 'dark';
+  // Während der Startanimation hell: ihr Grund ist in jedem Look dunkel (Daria, 2026-11-28). Der Startfilm steht auf dem
+  // Grund der App, dort wie in der App.
+  const statusStyle = !film && (intro || appLook.scheme === 'dark') ? 'light' : film ? (appLook.scheme === 'dark' ? 'light' : 'dark') : 'dark';
 
   // Der Startbildschirm steht immer an derselben Stelle im Baum, damit er beim Ende des Ladens nicht neu startet.
   return (
@@ -323,8 +331,11 @@ function RootStack({ filmDue }: { filmDue: boolean }) {
         </>
       )}
       {film ? (
+        // Bis die Anmeldung gelesen ist, nur der Grund: Erst dann steht fest, ob der Film hier oder auf der Begrüßung läuft
+        loading || !session ? (
+          <View style={[StyleSheet.absoluteFill, { zIndex: 11, backgroundColor: color.bg.screen }]} />
+        ) : (
         <StartFilm
-          loaded={!loading}
           onDone={() => {
             markIntroDone();
             setFilm(false);
@@ -332,6 +343,7 @@ function RootStack({ filmDue }: { filmDue: boolean }) {
           }}
           onFail={() => setFilm(false)}
         />
+        )
       ) : intro ? (
         <StartKater
           loaded={!loading}
