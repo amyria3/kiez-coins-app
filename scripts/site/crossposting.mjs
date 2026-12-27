@@ -61,7 +61,7 @@ export const abschnitte = [
         'Schreib Deinen Post, wähl die Dienste und veröffentliche. Fotos gehen auf Wunsch mit Rahmen raus.',
         'Write your post, pick the services and publish. Photos can go out with a frame if you like.',
       ],
-      ['Weitergepostete Beiträge löschst Du aus KiezCoins heraus auch dort wieder.', 'You can delete cross-posted posts there again from within KiezCoins.'],
+      ['KiezCoins kann weitergepostete Beiträge auch dort wieder löschen.', 'KiezCoins can delete cross-posted posts there too.'],
     ],
   },
   {
@@ -69,7 +69,7 @@ export const abschnitte = [
     h: ['Mit KI-Chats', 'With AI chats'],
     punkte: [
       [
-        'KiezCoins hat eine <strong>MCP-Schnittstelle</strong>. Verbinde sie als Connector mit Claude, ChatGPT oder einem anderen KI-Chat. Dann schreibt der Chat Deine Posts und Termine und postet sie auf Wunsch weiter.',
+        'KiezCoins hat eine <strong>MCP-Schnittstelle</strong>. Verbinde sie als Connector mit Claude, ChatGPT oder einem anderen KI-Chat. Danach schreibt der Chat Deine Posts und Termine und postet sie auf Wunsch weiter.',
         'KiezCoins has an <strong>MCP server</strong>. Add it as a connector in Claude, ChatGPT or another AI chat. The chat then writes your posts and events and cross-posts them if you ask.',
       ],
       ['Adresse: <code>https://aqxzxpxrshizlaqyjplw.supabase.co/functions/v1/ki</code>', 'Address: <code>https://aqxzxpxrshizlaqyjplw.supabase.co/functions/v1/ki</code>'],
@@ -80,7 +80,7 @@ export const abschnitte = [
     h: ['Was noch fehlt', 'What is missing'],
     punkte: [
       ['<strong>X</strong> geht nicht, weil X für die Nutzung seiner Schnittstelle Geld verlangt.', '<strong>X</strong> is not supported, because X charges for using its API.'],
-      ['<strong>LinkedIn:</strong> Möglich ist das Posten auf persönliche Profile. Unternehmensseiten gehen noch nicht.', '<strong>LinkedIn:</strong> Posting to personal profiles works. Company pages are not supported yet.'],
+      ['<strong>LinkedIn:</strong> Möglich ist das Posten auf persönliche Profile. Unternehmensseiten sind von LinkedIn nicht unterstützt.', '<strong>LinkedIn:</strong> Posting to personal profiles is possible. Company pages are not supported by LinkedIn.'],
       [
         '<strong>Android:</strong> Die App ist im Play Store noch nicht verfügbar. Bis dahin läuft alles im Browser. Du kannst uns <a href="/de/support-by-testing">hier helfen</a>.',
         '<strong>Android:</strong> The app is not available on the Play Store yet. Until then everything runs in the browser. You can <a href="/en/support-by-testing">help us here</a>.',
@@ -123,12 +123,12 @@ export const fragen = [
   },
   {
     // „Wer darf posten?“: nur die Gründer:in, das Team (Schalter je Mitglied) oder alle in der Gruppe
-    // (src/data/showcase.ts, ShowcasePosters, Migration 20261201000500). Wortlaut Maria Arkadieff, 27.12.2026; Link auf die
+    // (src/data/showcase.ts, ShowcasePosters, Migration 20261201000500). Wortlaut Maria Arkadieff, 27.12.2026, wörtlich (nur „Lade“ → „Laden, ein Café“ korrigiert); Link auf die
     // Seite für Cafés und Läden statt /betriebe, weil die auffindbar ist.
-    q: ['Wir haben einen Laden, ein Café oder einen Verein. Können wir die App auch nutzen?', 'We run a shop, a café or a club. Can we use the app too?'],
+    q: ['Ich habe einen Laden, ein Café oder einen Verein. Können wir die App ebenfalls nutzen?', 'I run a shop, a café or a club. Can we use the app as well?'],
     a: [
-      'Ja. Mehrere Menschen können gemeinsam euer <a href="/de/cafes-und-laeden">Schaufenster</a> verwalten. So können alle, die sich bei euch um Social Media kümmern, Posts und Termine für euren Account erstellen.',
-      'Yes. Several people can run your <a href="/en/cafes-and-shops">showcase</a> together, so everyone who looks after social media for you can create posts and events for your account.',
+      'Ja. Mehrere Menschen können gemeinsam euer <a href="/de/cafes-und-laeden">Schaufenster</a> verwalten. So können alle Media-affinen oder Media-beauftragten Menschen Posts und Termine für euren Account erstellen.',
+      'Yes. Several people can run your <a href="/en/cafes-and-shops">showcase</a> together, so everyone who is into media or in charge of it can create posts and events for your account.',
     ],
   },
 ];
