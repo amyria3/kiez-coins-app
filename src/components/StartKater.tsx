@@ -3,7 +3,8 @@ import { AccessibilityInfo, Animated, Easing, Platform, Pressable, StyleSheet, u
 import Svg, { Path, SvgXml } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { themed, color, space } from '../theme/tokens';
+import { themed, color, space, groundStyle } from '../theme/tokens';
+import { appLook } from '../theme/look';
 import { t } from '../data/texts';
 import { GearsLoader } from './GearsLoader';
 import { GEARS_DURATION } from './icons/gearsSvgs';
@@ -25,6 +26,14 @@ const DESK_LOGO_MAX = 440;
 const DESK_LOGO_VW = 0.34;
 const DESK_GEARS_MAX = 176;
 const DESK_GEARS_VH = 0.2;
+/**
+ * Platz für das Video der Kater-Animation über dem Logo (Daria, 27.12.2026: „wir müssen Platz für das Video lassen“).
+ * 16:9 wie die Clips aus Kling, höchstens 248 hoch (so breit wie das Logo), auf niedrigen Fenstern 28 % der Höhe.
+ * Bis das Video da ist, bleibt die Fläche leer; die Gruppe steht schon so, dass es ohne Verschieben hineinpasst.
+ */
+const DESK_VIDEO_MAX = 248;
+const DESK_VIDEO_VH = 0.28;
+const DESK_VIDEO_GAP = 32;
 
 const CAT_IN_MS = 750;
 /** Buchstaben starten, wenn der Kater fast da ist */
@@ -79,7 +88,18 @@ export function StartKater({ loaded, onDone }: { loaded: boolean; onDone: () => 
   const gearsSize = desk ? Math.min(DESK_GEARS_MAX, height * DESK_GEARS_VH) : Math.min(200, height * 0.22);
   // Abstand Logo → Räder in der Gruppe (Desktop); am Handy sitzen die Räder unten am Rand
   const gap = space[48];
-  const gearsBottom = desk ? (height - logoHeight - gap - gearsSize) / 2 : insets.bottom + space[32];
+  const videoHeight = desk ? Math.min(DESK_VIDEO_MAX, height * DESK_VIDEO_VH) : 0;
+  const videoSpace = desk ? videoHeight + DESK_VIDEO_GAP : 0;
+  const gearsBottom = desk ? (height - videoSpace - logoHeight - gap - gearsSize) / 2 : insets.bottom + space[32];
+  // Grund und Räder im Web wie der Look der App (Daria, 27.12.2026: „wieso schwarz?“): Nacht warmgrau mit Korn, Kiez hell
+  // und Mono hell mit allen Rädern in Tinte. Das Schwarz stammt vom Handy-Start; in den Apps bleibt es,
+  // weil der native Startbildschirm davor schwarz ist. Muss zu `kc-start-*` in public/index.html passen.
+  const web = Platform.OS === 'web';
+  const lightGround = web && !appLook.isDark && (appLook.isKlartext || appLook.isMono || appLook.isLight);
+  const ground = web ? color.bg.screen : color.start.ground;
+  const gearTint = lightGround ? color.text.primary : color.start.gear;
+  // Auf hellem Grund alle Räder in Tinte: Rosa und Senf verschwinden dort fast (Klartext: Tinte auf Weiß)
+  const gearTints = lightGround ? undefined : color.start.gears;
 
   const catIn = useRef(new Animated.Value(0)).current;
   const catOut = useRef(new Animated.Value(0)).current;
@@ -186,10 +206,10 @@ export function StartKater({ loaded, onDone }: { loaded: boolean; onDone: () => 
   const turnsOut = catSize > 0 ? rollOut / (Math.PI * catSize) : 0;
 
   return (
-    <Animated.View style={[StyleSheet.absoluteFill, styles.screen, { opacity: screen }]} pointerEvents={gone ? 'none' : 'auto'}>
+    <Animated.View style={[StyleSheet.absoluteFill, styles.screen, { backgroundColor: ground, opacity: screen }, web && appLook.isDark ? { ...groundStyle } : null]} pointerEvents={gone ? 'none' : 'auto'}>
       <Pressable
         onPress={() => setSkip(true)}
-        style={[styles.area, { paddingBottom: desk ? gearsSize + gap : insets.bottom + space[32] + gearsSize + space[24] }]}
+        style={[styles.area, { paddingTop: videoSpace, paddingBottom: desk ? gearsSize + gap : insets.bottom + space[32] + gearsSize + space[24] }]}
         accessibilityRole="button"
         accessibilityLabel={t('Weiter')}
       >
@@ -245,14 +265,14 @@ export function StartKater({ loaded, onDone }: { loaded: boolean; onDone: () => 
         </View>
       </Pressable>
       <View pointerEvents="none" style={[styles.gears, { bottom: gearsBottom }]}>
-        <GearsLoader size={gearsSize} tint={color.start.gear} tints={color.start.gears} exit={gearsOut} exitDistance={screenWidth} exitFloor={gearsBottom} phase={bootPhase} />
+        <GearsLoader size={gearsSize} tint={gearTint} tints={gearTints} exit={gearsOut} exitDistance={screenWidth} exitFloor={gearsBottom} phase={bootPhase} />
       </View>
     </Animated.View>
   );
 }
 
 const styles = themed(() => StyleSheet.create({
-  screen: { backgroundColor: color.start.ground, zIndex: 10 },
+  screen: { zIndex: 10 },
   area: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   part: { position: 'absolute' },
   gears: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
