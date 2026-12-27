@@ -98,8 +98,8 @@ export const karte = {
   // Maria, 27.12.2026: „Wir probieren Crossposting aus, nicht KI-Schnittstelle!“
   titel: ['Weiterposten ausprobieren', 'Try cross-posting'],
   text: [
-    'Posten ohne Lärm: Poste aus Deinem eigenen KI-Werkzeug oder aus der KiezCoins-App weiter zu Instagram und Telegram. Deine Posts sieht jede:r im Web, und in den sozialen Medien bleiben Deine Fans auf dem Laufenden.',
-    'Post without noise: cross-post from your own AI tool or from the KiezCoins app to Instagram and Telegram. Your posts are visible to everyone on the web, and on social media too, keeping your fans up to date.',
+    'Social Media Management ohne Lärm: Poste aus Deinem eigenen KI-Werkzeug oder aus der KiezCoins-App weiter zu Instagram und Telegram. Deine Posts sieht jede:r im Web, und in den sozialen Medien bleiben Deine Fans auf dem Laufenden.',
+    'Social media management without noise: cross-post from your own AI tool or from the KiezCoins app to Instagram and Telegram. Your posts are visible to everyone on the web, and on social media too, keeping your fans up to date.',
   ],
 };
 
