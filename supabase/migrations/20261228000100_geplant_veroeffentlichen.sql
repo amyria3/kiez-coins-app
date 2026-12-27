@@ -11,7 +11,8 @@
 --    damit publish_challenge und share_challenge genau so prüfen wie in der App. Scheitert ein Entwurf, bleibt er
 --    Entwurf, und der Grund steht in publish_error.
 -- 4. Zeitplaner jede Minute; ruft danach die Function `weiterposten` mit action `geplant` auf. Der Aufruf trägt keine
---    Daten: Die Function postet nur, was hier als crosspost_pending markiert ist.
+--    Daten: Die Function postet nur, was hier als crosspost_pending markiert ist und von share_challenge freigegeben wurde.
+-- Sicherheit: Die neuen Spalten setzen nur schedule_challenge und der Zeitplaner (Trigger beim Anlegen, kein UPDATE-Recht).
 -- Voraussetzung: 20261226000100_schaufenster_posten_ohne_kiez.sql (publish_challenge). Läuft auch mehrfach ohne Fehler.
 
 alter table public.challenges
@@ -20,6 +21,27 @@ alter table public.challenges
   add column if not exists publish_look jsonb,
   add column if not exists publish_error text,
   add column if not exists crosspost_pending boolean not null default false;
+
+-- Nur schedule_challenge und der Zeitplaner setzen diese Spalten. UPDATE ist für authenticated ohnehin nur je Spalte
+-- freigegeben (diese gehören nicht dazu); INSERT ist nicht nach Spalten begrenzt, darum setzt dieser Trigger sie zurück.
+-- Sonst könnte jemand einen Post gleich mit crosspost_pending anlegen und die Prüfungen von share_challenge umgehen.
+create or replace function public.challenges_planen_leeren()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  new.publish_at := null;
+  new.publish_platforms := '{}';
+  new.publish_look := null;
+  new.publish_error := null;
+  new.crosspost_pending := false;
+  return new;
+end;
+$$;
+drop trigger if exists challenges_planen_leeren on public.challenges;
+create trigger challenges_planen_leeren before insert on public.challenges
+  for each row execute function public.challenges_planen_leeren();
 
 create index if not exists challenges_publish_at on public.challenges (publish_at) where publish_at is not null and status = 'draft';
 create index if not exists challenges_crosspost_pending on public.challenges (id) where crosspost_pending;

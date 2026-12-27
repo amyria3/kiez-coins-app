@@ -1377,7 +1377,7 @@ async function scheduledRequest(): Promise<Response> {
   await admin.from('challenges').update({ crosspost_pending: false }).eq('crosspost_pending', true).neq('status', 'open');
   const { data: rows } = await admin
     .from('challenges')
-    .select('id, author_id, publish_platforms, publish_look, showcase_id')
+    .select('id, author_id, publish_platforms, publish_look')
     .eq('crosspost_pending', true)
     .eq('status', 'open')
     .limit(20);
@@ -1393,12 +1393,19 @@ async function scheduledRequest(): Promise<Response> {
     if (!claimed?.length) continue;
     const platforms = ((row.publish_platforms ?? []) as unknown[]).filter(isPlatform);
     if (!platforms.length) continue;
-    let exclusive: string | null = null;
-    if (row.showcase_id) {
-      const { data: s } = await admin.from('showcases').select('visibility').eq('id', row.showcase_id).maybeSingle();
-      if (s?.visibility === 'invite') exclusive = row.showcase_id as string;
+    // Zweite Sicherung: Nur Posts, die share_challenge im Namen der Person freigegeben hat (dieselbe Prüfung wie beim
+    // Weiterposten aus der App). Geplant werden nur Entwürfe, und Schaufenster haben keine; exklusive gibt es hier nicht.
+    const { data: shared } = await admin
+      .from('challenge_shares')
+      .select('challenge_id')
+      .eq('challenge_id', row.id)
+      .eq('user_id', row.author_id)
+      .maybeSingle();
+    if (!shared) {
+      done[row.id as string] = Object.fromEntries(platforms.map((p) => [p, { error: 'not_shareable' }]));
+      continue;
     }
-    done[row.id as string] = await postPlatforms(admin, row.author_id as string, row.id as string, platforms, parseLook(row.publish_look), exclusive, {
+    done[row.id as string] = await postPlatforms(admin, row.author_id as string, row.id as string, platforms, parseLook(row.publish_look), null, {
       frameVideos: true,
     });
   }
