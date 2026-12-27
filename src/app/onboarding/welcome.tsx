@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ActionBar } from '../../components/ActionBar';
 import { Button } from '../../components/Button';
-import { StartFilmFrame, useStartFilmSize } from '../../components/StartFilmFrame';
+import { FILM_TOP, StartFilmFrame, useStartFilmSize } from '../../components/StartFilmFrame';
 import { StageColumn } from '../../components/Stage';
 import { GroupInviteNotice, useGroupInvite } from '../../components/GroupInvite';
 import { useAuth } from '../../data/auth';
@@ -31,7 +31,7 @@ export default function Welcome() {
   // hier (src/app/_layout.tsx gibt ihn weiter), sonst steht sein letztes Bild da. Die Knöpfe stehen gleich darunter.
   const [play, setPlay] = useState(takeWelcomeFilm);
   // Platz unter dem Film für Knöpfe und Hinweis, damit am Handy alles ohne Scrollen zu sehen ist
-  const { film, width, height } = useStartFilmSize(320);
+  const { film, width, height } = useStartFilmSize(280);
   const { startTest } = useAuth();
   const [busy, setBusy] = useState(false);
   // Einladungslink vor der Anmeldung (Daria, 02.12.2026): Meldung vom System über dem Kater, Code gemerkt bis nach
@@ -61,16 +61,10 @@ export default function Welcome() {
   };
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
-      <ScrollView contentContainerStyle={[styles.content, { paddingHorizontal: gutter }]}>
-        <StartFilmFrame film={film} width={width} height={height} play={play} onFail={() => setPlay(false)} />
-        {/* Einladung auf denselben Kanten wie die Knöpfe (Flex-Regel, Daria, 2026-12-03) */}
-        {invite ? (
-          <StageColumn>
-            <GroupInviteNotice preview={invite} where="welcome" />
-          </StageColumn>
-        ) : null}
-        {/* So breit wie der Film: In der Säule der Knöpfe brach die Zeile am Desktop vor „· Bedingungen“ um */}
-        <Text style={[styles.legal, { maxWidth: width }]}>
+      {/* Rechteck an derselben Stelle wie im Startbildschirm für Angemeldete (Maria, 2026-12-28: „Position konstant halten“) */}
+      <View style={styles.top}>
+        {/* Ganz oben (Maria, 2026-12-28: „Das bitte ganz nach oben“); so breit wie der Film, in der Säule der Knöpfe brach die Zeile am Desktop vor „· Bedingungen“ um */}
+        <Text style={[styles.legal, { maxWidth: width + 2 * gutter, paddingHorizontal: gutter }]}>
           Testversion ·{' '}
           <Text style={styles.link} accessibilityRole="link" onPress={() => router.push('/legal/impressum')}>
             Impressum
@@ -84,6 +78,15 @@ export default function Welcome() {
             Bedingungen
           </Text>
         </Text>
+      </View>
+      <ScrollView contentContainerStyle={[styles.content, { paddingHorizontal: gutter }]}>
+        <StartFilmFrame film={film} width={width} height={height} play={play} onFail={() => setPlay(false)} />
+        {/* Einladung auf denselben Kanten wie die Knöpfe (Flex-Regel, Daria, 2026-12-03) */}
+        {invite ? (
+          <StageColumn>
+            <GroupInviteNotice preview={invite} where="welcome" />
+          </StageColumn>
+        ) : null}
       </ScrollView>
       <ActionBar>
         <StageColumn gap={space[8]}>
@@ -103,8 +106,8 @@ export default function Welcome() {
 const styles = themed(() => StyleSheet.create({
   testHint: { ...text.caption, color: color.text.secondary, textAlign: 'center' },
   screen: { flex: 1, backgroundColor: color.bg.screen, ...groundStyle },
-  // Rand aus `usePageGutter()` wie auf allen Seiten; Film und Säule mittig mit dem Abstand zwischen Blöcken
-  content: { flexGrow: 1, justifyContent: 'center', alignItems: 'center', gap: space[40], paddingVertical: space[24] },
+  // Rand aus `usePageGutter()` wie auf allen Seiten; Film oben, darunter die Einladung mit dem Abstand zwischen Blöcken
+  content: { flexGrow: 1, alignItems: 'center', gap: space[40], paddingBottom: space[24] },
   tile: {
     width: 180,
     height: 180,
@@ -115,6 +118,7 @@ const styles = themed(() => StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  legal: { ...text.caption, color: color.text.secondary, textAlign: 'center' },
+  legal: { ...text.caption, color: color.text.secondary, textAlign: 'center', alignSelf: 'center', paddingTop: space[16] },
+  top: { minHeight: FILM_TOP },
   link: { textDecorationLine: 'underline' },
 }));
