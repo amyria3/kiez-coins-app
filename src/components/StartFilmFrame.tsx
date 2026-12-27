@@ -15,25 +15,20 @@ import { StartFilmVideo } from './StartFilmVideo';
  * Die Datei ist genau der Ausschnitt, der laufen soll (ohne Ton), das Standbild ihr letztes Bild. Eine neue Fassung aus
  * dem Zeichen-Thread kommt so hinein: als H.264 mit BT.709-Kennung über `startfilm.mp4` legen, das letzte Bild als
  * `startfilm-ende.png` (Befehle in Documentation, `kiez-coins/design/Animationen_bauen.md`, „Startfilm in der App“)
- * und das Seitenverhältnis hier eintragen.
+ * und Seitenverhältnis und Länge hier eintragen. Seit 2026-12-28 quadratisch, eine Fassung für Handy und Desktop.
  */
 const FILM = {
   source: require('../../assets/kater/startfilm.mp4'),
   still: require('../../assets/kater/startfilm-ende.png'),
-  aspect: 16 / 9,
+  aspect: 1,
 };
-/**
- * Für das Handy kommt eine schmale Fassung, in der der Kater größer ist (Zeichen-Thread, 2026-12-28). Bis sie da ist,
- * läuft dort die breite. Dann: Film, Standbild und Seitenverhältnis der schmalen Fassung hier eintragen.
- */
-const FILM_PHONE = FILM;
-/** Am Desktop höchstens so breit, damit der Kater nicht das Fenster füllt */
-const DESK_FILM_MAX = 640;
+/** Am Desktop höchstens so breit, damit der Kater nicht das Fenster füllt (etwa die Fläche des früheren 640 × 360) */
+const DESK_FILM_MAX = 480;
 const DESK_FILM_VW = 0.5;
 /** Kommt bis dahin kein erstes Bild (Datei fehlt, Browser spielt nicht ab), gilt der Film als gescheitert */
 export const FIRST_FRAME_WAIT_MS = 3000;
 /** Länge der Datei; meldet sich das Ende nicht, geht es spätestens danach weiter */
-export const FILM_MS = 5000;
+export const FILM_MS = 6580;
 const FADE_IN_MS = 200;
 
 /**
@@ -46,7 +41,7 @@ export function useStartFilmSize(reserved: number) {
   const { desktop } = useDesktop();
   // Ausnahme zur Flex-Regel wie in StartKater: Der Film richtet sich nach dem Fenster
   const { width, height } = useWindowDimensions();
-  const film = desktop ? FILM : FILM_PHONE;
+  const film = FILM;
   const w = Math.max(
     0,
     Math.min(desktop ? Math.min(DESK_FILM_MAX, width * DESK_FILM_VW) : width - 2 * gutter, (height - insets.top - reserved) * film.aspect),
