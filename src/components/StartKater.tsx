@@ -10,6 +10,7 @@ import { GearsLoader } from './GearsLoader';
 import { GEARS_DURATION } from './icons/gearsSvgs';
 import { BILDMARKE_SVG, WORDMARK_LETTERS } from './icons/wordmarkLetters';
 import { DESKTOP_FROM } from '../theme/layout';
+import { hasPhrase, nextSticker, seeded } from './startSticker';
 
 /** Wortbildmarke: 105 × 24 Einheiten, Kater im Kreis bei x 0 bis 22, Buchstaben ab x 21,8 */
 const MARK_W = 105;
@@ -34,6 +35,14 @@ const DESK_GEARS_VH = 0.2;
 const DESK_VIDEO_MAX = 248;
 const DESK_VIDEO_VH = 0.28;
 const DESK_VIDEO_GAP = 32;
+
+/**
+ * Sticker auf dem Startbildschirm (Daria, 27.12.2026): drei kommen von selbst, jedes Tippen klebt einen weiteren an die
+ * Stelle. Höchstens 14, der älteste fällt ab. Höhe am Desktop 104, am Handy 84.
+ */
+const STICKER_AUTO_MS = [500, 1100, 1700];
+const STICKER_MAX = 14;
+type PlacedSticker = { id: number; x: number; y: number; w: number; h: number; rot: number; svg: string; pop: Animated.Value };
 
 const CAT_IN_MS = 750;
 /** Buchstaben starten, wenn der Kater fast da ist */
@@ -70,7 +79,7 @@ function bootPhase() {
  * - Ist die App geladen, gehen die Buchstaben einzeln nacheinander wieder raus (kurz hoch, dann nach unten weg),
  *   der Kater rollt nach rechts aus dem Bild, und die Zahnräder fallen einzeln auf den Boden und rollen in verschiedene Richtungen weg.
  *   Dann blendet der Grund aus.
- * - Ein Tipp überspringt die Wartezeit, sobald geladen ist. Mit „Bewegung reduzieren“ steht alles still da und
+ * - Jedes Tippen klebt einen Sticker auf (startSticker.ts), drei kommen von selbst. Mit „Bewegung reduzieren“ steht alles still da und
  *   blendet nur aus.
  * Vorher: Kater mit Besen und Spruch (bis 2026-11-16).
  */
@@ -101,6 +110,21 @@ export function StartKater({ loaded, onDone }: { loaded: boolean; onDone: () => 
   // Auf hellem Grund alle Räder in Tinte: Rosa und Senf verschwinden dort fast (Klartext: Tinte auf Weiß)
   const gearTints = lightGround ? undefined : color.start.gears;
 
+  const stickerH = desk ? 104 : 84;
+  const rand = useRef(seeded()).current;
+  const stickerCount = useRef(0);
+  const phraseCount = useRef(0);
+  const [stickers, setStickers] = useState<PlacedSticker[]>([]);
+  const stickAt = (x: number, y: number) => {
+    const n = stickerCount.current++;
+    const s = nextSticker(rand, n, phraseCount.current);
+    if (hasPhrase(n)) phraseCount.current++;
+    const pop = new Animated.Value(still ? 1 : 0);
+    const w = stickerH * s.wide;
+    setStickers((all) => [...all, { id: n, x, y, w, h: stickerH, rot: rand() * 48 - 24, svg: s.svg, pop }].slice(-STICKER_MAX));
+    if (!still) Animated.timing(pop, { toValue: 1, duration: 320, easing: Easing.bezier(0.2, 0.8, 0.3, 1), useNativeDriver: true }).start();
+  };
+
   const catIn = useRef(new Animated.Value(0)).current;
   const catOut = useRef(new Animated.Value(0)).current;
   const lettersIn = useRef(WORDMARK_LETTERS.map(() => new Animated.Value(0))).current;
@@ -109,7 +133,6 @@ export function StartKater({ loaded, onDone }: { loaded: boolean; onDone: () => 
   const screen = useRef(new Animated.Value(1)).current;
   const [still, setStill] = useState<boolean | undefined>(undefined);
   const [entered, setEntered] = useState(false);
-  const [skip, setSkip] = useState(false);
   const leaving = useRef(false);
   // Ab dem Ausblenden lässt der Startbildschirm jedes Tippen zur App durch (2026-12-03, siehe `leave`)
   const [gone, setGone] = useState(false);
@@ -160,6 +183,38 @@ export function StartKater({ loaded, onDone }: { loaded: boolean; onDone: () => 
     return () => clearTimeout(timer);
   }, [still, catIn, lettersIn]);
 
+  // Drei Sticker von selbst, an freien Stellen neben Logo und Zahnrädern
+  useEffect(() => {
+    if (still === undefined) return;
+    // Feste Bänder je Sticker, abwechselnd links und rechts, damit sich die drei nicht überdecken
+    const bands = [
+      [0.18, 0.34],
+      [0.34, 0.66],
+      [0.64, 0.8],
+    ];
+    const phoneBands = [
+      [0.08, 0.2],
+      [0.5, 0.62],
+      [0.14, 0.24],
+    ];
+    const timers = STICKER_AUTO_MS.map((ms, i) =>
+      setTimeout(() => {
+        if (leaving.current) return;
+        const side = i % 2 ? 1 : -1;
+        const free = (screenWidth - logoWidth) / 2;
+        const besideLogo = free > stickerH * 1.6;
+        const x = besideLogo
+          ? screenWidth / 2 + side * (logoWidth / 2 + free * (0.3 + rand() * 0.35))
+          : screenWidth / 2 + side * screenWidth * (0.14 + rand() * 0.16);
+        // Am Handy über dem Logo oder zwischen Logo und Zahnrädern, nie auf den Rädern unten
+        const [from, to] = (besideLogo ? bands : phoneBands)[i];
+        stickAt(x, height * (from + rand() * (to - from)));
+      }, ms),
+    );
+    return () => timers.forEach(clearTimeout);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [still]);
+
   // Raus: Buchstaben einzeln, Kater rollt weg, Zahnräder einzeln, dann der Grund
   const leave = () => {
     if (leaving.current) return;
@@ -194,9 +249,9 @@ export function StartKater({ loaded, onDone }: { loaded: boolean; onDone: () => 
   };
 
   useEffect(() => {
-    if (loaded && (entered || skip)) leave();
+    if (loaded && entered) leave();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [loaded, entered, skip]);
+  }, [loaded, entered]);
 
   // Rollen: So weit, wie der Kreis rollt, dreht er sich (Umfang = π × Durchmesser)
   const rollIn = screenWidth / 2 + logoWidth / 2;
@@ -208,10 +263,12 @@ export function StartKater({ loaded, onDone }: { loaded: boolean; onDone: () => 
   return (
     <Animated.View style={[StyleSheet.absoluteFill, styles.screen, { backgroundColor: ground, opacity: screen }, web && appLook.isDark ? { ...groundStyle } : null]} pointerEvents={gone ? 'none' : 'auto'}>
       <Pressable
-        onPress={() => setSkip(true)}
+        // Tippen klebt einen Sticker an die Stelle (Daria, 27.12.2026) und überspringt nicht mehr die Wartezeit; die Seite
+        // geht wie gewohnt, sobald die App geladen ist. pageX statt locationX: locationX zählt ab dem getroffenen Kind.
+        onPress={(e) => stickAt(e.nativeEvent.pageX, e.nativeEvent.pageY)}
         style={[styles.area, { paddingTop: videoSpace, paddingBottom: desk ? gearsSize + gap : insets.bottom + space[32] + gearsSize + space[24] }]}
         accessibilityRole="button"
-        accessibilityLabel={t('Weiter')}
+        accessibilityLabel={t('Sticker aufkleben')}
       >
         <View accessibilityRole="image" accessibilityLabel="KiezCoins" style={{ width: logoWidth, height: logoHeight }}>
           <Animated.View
@@ -267,6 +324,24 @@ export function StartKater({ loaded, onDone }: { loaded: boolean; onDone: () => 
       <View pointerEvents="none" style={[styles.gears, { bottom: gearsBottom }]}>
         <GearsLoader size={gearsSize} tint={gearTint} tints={gearTints} exit={gearsOut} exitDistance={screenWidth} exitFloor={gearsBottom} phase={bootPhase} />
       </View>
+      {/* Sticker kleben über allem, auch über den Zahnrädern */}
+      {stickers.map((s) => (
+        <Animated.View
+          key={s.id}
+          pointerEvents="none"
+          style={[
+            styles.part,
+            {
+              left: s.x - s.w / 2,
+              top: s.y - s.h / 2,
+              opacity: s.pop.interpolate({ inputRange: [0, 0.6, 1], outputRange: [0, 1, 1] }),
+              transform: [{ rotate: `${s.rot}deg` }, { scale: s.pop.interpolate({ inputRange: [0, 1], outputRange: [1.7, 1] }) }],
+            },
+          ]}
+        >
+          <SvgXml xml={s.svg} width={s.w} height={s.h} />
+        </Animated.View>
+      ))}
     </Animated.View>
   );
 }
