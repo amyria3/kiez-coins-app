@@ -12,6 +12,8 @@
 // SUPABASE_URL und SUPABASE_SERVICE_ROLE_KEY stellt Supabase selbst bereit.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
+import { anschluss, grenze, regeln, zuViele } from '../_shared/grenze.ts';
+
 const BUCKET = 'downloads';
 const LINK_SECONDS = 600;
 
@@ -47,6 +49,8 @@ function redirect(location: string): Response {
 
 Deno.serve(async (req) => {
   const supabase = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+  // Ohne Anmeldung: Aufrufgrenze je Anschluss (2026-12-28, ../_shared/grenze.ts), bevor ein Link entsteht
+  if (!(await grenze(supabase, regeln('download', await anschluss(req))))) return zuViele({});
   const { data: settings } = await supabase
     .from('download_settings')
     .select('password_sha256, apk_url, download_page')

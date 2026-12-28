@@ -24,6 +24,8 @@
 //   npx supabase functions deploy kalender --no-verify-jwt
 // SUPABASE_URL, SUPABASE_ANON_KEY und SUPABASE_SERVICE_ROLE_KEY stellt Supabase selbst bereit. Keine weiteren Secrets.
 import { createClient } from 'npm:@supabase/supabase-js@2';
+
+import { GRENZEN, anschluss, grenze, istIntern, regeln, zuViele } from '../_shared/grenze.ts';
 import { cleanup, withStoredFiles } from './anhaenge.ts';
 import { eventsOf, type Out } from './termine.ts';
 
@@ -132,9 +134,16 @@ function toEvent(r: Reminder, stamp: string): string[] | null {
   ];
 }
 
-async function feed(token: string): Promise<Response> {
+async function feed(req: Request, token: string): Promise<Response> {
   if (!/^[0-9a-f-]{36}$/i.test(token)) return new Response('Not found', { status: 404 });
   const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
+  // Aufrufgrenze ohne Anmeldung (2026-12-28, ../_shared/grenze.ts): je Anschluss, je Abo und für alle, vor dem
+  // Nachschlagen. Kalender-Apps holen ein Abo etwa stündlich, Google und Apple oft von gemeinsamen Adressen aus.
+  const ok = await grenze(admin, [
+    ...regeln('kalender-abo', await anschluss(req)),
+    { k: `kalender-abo:${token.toLowerCase()}`, n: GRENZEN['kalender-abo'].jeAbo, s: 3600 },
+  ]);
+  if (!ok) return zuViele(cors, 3600);
   const { data: owner } = await admin.from('routine_feeds').select('user_id, paused').eq('token', token).maybeSingle();
   if (!owner) return new Response('Not found', { status: 404 });
   // Export aus (Daria, 2026-11-13): leerer Kalender, damit das Abo gültig bleibt und die Termine verschwinden
@@ -230,7 +239,7 @@ async function fetchIcs(start: string): Promise<string | null> {
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   const params = new URL(req.url).searchParams;
-  if (req.method === 'GET') return feed(params.get('abo') ?? '');
+  if (req.method === 'GET') return feed(req, params.get('abo') ?? '');
   if (req.method !== 'POST') return reply({ error: 'method' }, 405);
 
   let input: Record<string, unknown>;
@@ -239,7 +248,13 @@ Deno.serve(async (req) => {
   } catch {
     return reply({ error: 'input' }, 400);
   }
-  if (input.action === 'sync') return sync();
+  // Abgleich nur für den stündlichen Datenbank-Auftrag (2026-12-28): Kopfzeile x-kiez-intern, ../_shared/grenze.ts.
+  // Ohne eingespielte Migration (kein Schlüssel) wie bisher, sync bremst sich selbst auf alle 20 Minuten.
+  if (input.action === 'sync') {
+    const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
+    if ((await istIntern(req, admin)) === false) return reply({ error: 'auth' }, 401);
+    return sync();
+  }
 
   const asUser = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY')!, {
     global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } },
@@ -249,6 +264,9 @@ Deno.serve(async (req) => {
   if (!auth.user || auth.user.is_anonymous) return reply({ error: 'auth' }, 401);
 
   if (input.action !== 'events') return reply({ error: 'action' }, 400);
+  // Aufrufgrenze je Konto (2026-12-28, ../_shared/grenze.ts), bevor die Kalender geladen werden
+  const limiter = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
+  if (!(await grenze(limiter, regeln('kalender', auth.user.id)))) return zuViele(cors);
 
   const days = Math.min(Math.max(Number(input.days) || 14, 1), 60);
   const from = new Date();

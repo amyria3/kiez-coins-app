@@ -15,12 +15,15 @@
 // SUPABASE_URL und SUPABASE_SERVICE_ROLE_KEY stellt Supabase selbst bereit.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
+import { anschluss, anschlussVon, grenze, regeln, zuViele } from '../_shared/grenze.ts';
+
 const DOMAIN = 'ohne-mail.kiezcoins.de';
 const MIN_PASSWORD = 8;
 const MAX_HANDLE = 30;
 /** Fingerabdruck der IP-Adresse: SHA-256 mit geheimem Zusatz, die Adresse selbst wird nie gespeichert */
 async function ipHash(req: Request): Promise<string> {
-  const ip = (req.headers.get('x-forwarded-for') ?? '').split(',')[0].trim() || req.headers.get('x-real-ip') || 'unbekannt';
+  // Seit 2026-12-28 der Anschluss laut Cloudflare: den ersten Eintrag von x-forwarded-for konnte die Anfrage vorgeben
+  const ip = anschlussVon(req);
   const pepper = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${pepper}:${ip}`));
   return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
@@ -83,6 +86,10 @@ Deno.serve(async (req) => {
   const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
     auth: { persistSession: false },
   });
+
+  // Aufrufgrenze je Anschluss (2026-12-28, ../_shared/grenze.ts), bevor irgendetwas nachgeschlagen wird. Sonst ließen
+  // sich über „Deckname vergeben?“ beliebig viele Decknamen abfragen; die Grenze für neue Konten unten bleibt.
+  if (!(await grenze(admin, regeln('konto-ohne-mail', await anschluss(req))))) return zuViele(cors);
 
   // Deckname frei? Der eindeutige Index auf profiles prüft das beim Speichern noch einmal.
   const { data: taken } = await admin.rpc('handle_taken', { p_handle: handle });

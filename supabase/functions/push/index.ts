@@ -7,13 +7,16 @@
 //    Stunde) an alle Geräte der Person: Web-Push (Web-App) und Expo-Push (Android-App). Abgelaufene Geräte (404/410,
 //    DeviceNotRegistered) fliegen raus. Die Datenbank stößt das per pg_net an, gleich nach dem Einreihen.
 //
-// Ohne JWT-Prüfung, denn pg_net schickt keinen Schlüssel. Das ist unkritisch: Die Funktion verschickt nur, was schon
-// in der Warteschlange steht, und jede Zeile nur einmal.
+// Ohne JWT-Prüfung, denn pg_net schickt keinen Sitzungs-Token. Seit 2026-12-28 schickt die Datenbank stattdessen die
+// Kopfzeile x-kiez-intern mit dem Schlüssel aus Supabase Vault (../_shared/grenze.ts, Migration 20261228001000);
+// ohne ihn verschickt POST nichts. Auch vorher ging nur, was schon in der Warteschlange stand, jede Zeile einmal.
 //   npx supabase functions deploy push --no-verify-jwt --project-ref aqxzxpxrshizlaqyjplw
 // Secrets (einmal, siehe scripts/push-schluessel.mjs): VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY.
 // SUPABASE_URL und SUPABASE_SERVICE_ROLE_KEY stellt Supabase selbst bereit.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import webpush from 'npm:web-push@3.6.7';
+
+import { istIntern } from '../_shared/grenze.ts';
 
 import { translatePush } from './texte.ts';
 
@@ -40,6 +43,8 @@ Deno.serve(async (req) => {
   const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
     auth: { persistSession: false },
   });
+  // Ohne eingespielte Migration (kein Schlüssel): wie bisher
+  if ((await istIntern(req, admin)) === false) return reply({ error: 'auth' }, 401);
   let id: number | undefined;
   try {
     const body = await req.json();

@@ -20,6 +20,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { AwsClient } from 'npm:aws4fetch@1.0.20';
 
+import { anschluss, grenze, regeln, zuViele } from '../_shared/grenze.ts';
 import { deleteObject, listFolder, objectSize, r2Config, signedUrl } from '../_shared/r2.ts';
 
 const cors = {
@@ -45,6 +46,10 @@ const TYPES: Record<string, string> = { 'video/mp4': 'mp4', 'video/quicktime': '
 const MAX_VIDEO_BYTES = 50 * 1024 * 1024;
 const UPLOADS_PER_DAY = 20;
 const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Dienstschlüssel nur zum Zählen der Aufrufe (aufruf_pruefen darf nur service_role) */
+const service = () =>
+  createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
@@ -72,6 +77,8 @@ Deno.serve(async (req) => {
     const user = who.user;
     if (!user) return reply({ error: 'auth' }, 401);
     if (user.is_anonymous) return reply({ error: 'test_account' }, 403);
+    // Aufrufgrenze je Konto (2026-12-28, ../_shared/grenze.ts), vor dem Blick in den Speicher
+    if (!(await grenze(service(), regeln('videos-hochladen', user.id)))) return zuViele(cors);
     const type = typeof input.type === 'string' ? input.type : 'video/mp4';
     const ext = TYPES[type];
     if (!ext) return reply({ error: 'type' }, 400);
@@ -98,6 +105,8 @@ Deno.serve(async (req) => {
   if (input.action === 'play') {
     const id = typeof input.challengeId === 'string' ? input.challengeId : '';
     if (!/^[0-9a-f-]{36}$/.test(id)) return reply({ error: 'input' }, 400);
+    // Abspielen geht auch ohne Anmeldung: Aufrufgrenze je Anschluss (2026-12-28), vor dem Nachschlagen
+    if (!(await grenze(service(), regeln('videos-abspielen', await anschluss(req))))) return zuViele(cors);
     // Mit den Rechten der fragenden Person: Ohne Leserecht gibt es keine Zeile und damit keinen Link
     const { data } = await asCaller.from('challenges').select('videos').eq('id', id).maybeSingle();
     const videos = Array.isArray(data?.videos) ? (data!.videos as { key?: string; until?: string }[]) : [];

@@ -11,6 +11,8 @@
 //   npx supabase functions deploy linkedin-anmeldung --no-verify-jwt --project-ref aqxzxpxrshizlaqyjplw
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
+import { anschluss, grenze, regeln, zuViele } from '../_shared/grenze.ts';
+
 /** Eine Anmeldung gilt 10 Minuten */
 const STATE_MAX_AGE_MS = 10 * 60 * 1000;
 
@@ -28,6 +30,8 @@ Deno.serve(async (req) => {
 
   const url = Deno.env.get('SUPABASE_URL')!;
   const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
+  // Rückweg von LinkedIn ohne Anmeldung: Aufrufgrenze je Anschluss (2026-12-28, ../_shared/grenze.ts)
+  if (!(await grenze(admin, regeln('linkedin-anmeldung', await anschluss(req))))) return zuViele({});
 
   // Zeile holen und gleich löschen: Jeder Zufallswert gilt nur einmal
   const { data: row } = await admin
