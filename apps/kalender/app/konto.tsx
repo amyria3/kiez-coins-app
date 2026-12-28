@@ -8,13 +8,14 @@ import { Button } from '@kiezcoins/ui/components/Button';
 import { FieldGroup } from '@kiezcoins/ui/components/Content';
 import { NavRow } from '@kiezcoins/ui/components/Rows';
 import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
+import { Mitteilungen } from '../components/Mitteilungen';
 import { useGoBack } from '@kiezcoins/ui/lib/goBack';
 import { useLook } from '@kiezcoins/ui/theme/look';
 import { space } from '@kiezcoins/ui/theme/tokens';
 
 /**
  * Dein Konto im Kalender: verbundene Kalender (dieselben Einstellungen wie in KiezCoins unter Funktionen › Kalender),
- * Anmeldung und Abmelden. Konto und Kalender gelten für beide Apps.
+ * Mitteilungen auf diesem Gerät, Anmeldung und Abmelden. Konto und Kalender gelten für beide Apps.
  */
 export default function Account() {
   useLook();
@@ -28,6 +29,9 @@ export default function Account() {
       <View style={{ gap: space[32] }}>
         <FieldGroup heading label="Kalender">
           <CalendarSettings />
+        </FieldGroup>
+        <FieldGroup heading label="Mitteilungen">
+          <Mitteilungen />
         </FieldGroup>
         <FieldGroup heading label="Anmeldung">
           {/* E-Mail und Passwort ändern: dasselbe Konto, die Seite dafür hat die Web-App */}

@@ -18,6 +18,7 @@ import { StartFilm } from '@kiezcoins/ui/components/StartFilm';
 import { loadStartFilmDue } from '@kiezcoins/ui/lib/startFilm';
 import { useSession } from '@kiezcoins/daten/lib/session';
 import { KalenderAccount } from '../lib/account';
+import { KALENDER_FILM } from '../lib/startFilm';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 // Hell wie die Entwürfe (Blatt F), solange niemand ein Erscheinungsbild gewählt hat
@@ -97,7 +98,7 @@ function Pages({ filmDue }: { filmDue: boolean }) {
         screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.bg.screen, ...groundStyle } }}
         screenLayout={({ children }) => <SpaceScreen space="me">{children}</SpaceScreen>}
       />
-      {film === 'off' ? null : <StartFilm again={film === 'again'} onDone={() => setFilm('off')} onFail={() => setFilm('off')} />}
+      {film === 'off' ? null : <StartFilm film={KALENDER_FILM} again={film === 'again'} onDone={() => setFilm('off')} onFail={() => setFilm('off')} />}
     </>
   );
 }

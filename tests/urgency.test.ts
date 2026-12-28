@@ -3,7 +3,7 @@ import { describe, it } from 'node:test';
 
 import type { Reminder } from '../packages/daten/data/reminders';
 import { isRelaxed, slackOf } from '../packages/daten/data/reminderDates';
-import { eventOver, isUrgent, sortAgenda, sortByUrgency, sortDay, titleTime } from '../src/data/urgency';
+import { eventOver, isUrgent, sortAgenda, sortByUrgency, sortDay, titleTime } from '../packages/daten/data/urgency';
 
 const NOW = new Date(2026, 10, 18, 10, 0);
 const r = (id: string, patch: Partial<Reminder>): Reminder => ({ id, want: id, doneThisWeek: 0, doneToday: false, ...patch }) as Reminder;

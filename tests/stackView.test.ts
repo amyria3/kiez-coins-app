@@ -3,8 +3,8 @@ import { describe, it } from 'node:test';
 
 import type { Reminder } from '../packages/daten/data/reminders';
 import { isOnce, isUndated, onlyOnStack, canSkip, outOfReachOf } from '../packages/daten/data/reminderDates';
-import { stackNameOf, stackShelf } from '../src/data/stackView';
-import { restingOf } from '../src/data/urgency';
+import { stackNameOf, stackShelf } from '../packages/daten/data/stackView';
+import { restingOf } from '../packages/daten/data/urgency';
 
 const NOW = new Date(2026, 10, 30, 10, 0);
 const r = (id: string, patch: Partial<Reminder>): Reminder => ({ id, want: id, doneThisWeek: 0, doneToday: false, ...patch }) as Reminder;
