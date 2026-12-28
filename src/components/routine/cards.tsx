@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import { useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Alert, Animated, Easing, Linking, Platform, Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
@@ -22,7 +23,7 @@ import { openLink } from '../../lib/places';
 import { CalendarDetail, CalendarPreview, calendarWhen, hasCalendarDetail } from './calendarDetail';
 import { KaterCircle, LinkedText } from '../Content';
 import { ManageButton, resolveActions } from '../ActionMenu';
-import { appointmentMenu, calendarEventMenu, taskMenu } from '../../data/actions';
+import { appointmentMenu, calendarEventMenu, savedEventMenu, taskMenu } from '../../data/actions';
 import { Text } from '../T';
 import { CARD_MIN_HEIGHT, DRAG_AT, TITLE_LINES, titleFit, LIFT_MS, UP_FACTOR, UP_ROOM } from './constants';
 import { CardHumble, CardVeil, DragLock, Motion, Saved, StackHead, tiltOf, useReduceMotion } from './shared';
@@ -880,6 +881,8 @@ function confirmCalCancel(e: CalendarEvent, booking: string) {
 
 /** Gespeicherter Termin aus einem Schaufenster: Entfernen oder in den eigenen Kalender */
 export function SavedCard({ event: e, onChanged }: { event: Saved; onChanged: () => void }) {
+  const router = useRouter();
+  const menu = useRef<(() => void) | null>(null);
   const [busy, setBusy] = useState(false);
   const remove = async () => {
     setBusy(true);
@@ -905,6 +908,17 @@ export function SavedCard({ event: e, onChanged }: { event: Saved; onChanged: ()
         {/* Genau sagen, was passiert (Daria, 2026-11-13): im Browser eine Kalenderdatei, in der
             Android-App der Kalender des Handys */}
         {e.cancelled ? null : <HandButton label={Platform.OS === 'web' ? 'ICS exportieren' : 'In Handykalender'} onPress={toCalendar} filled bg={color.routine.showcase} />}
+        {/* ••• wie auf jeder Karte (Maria, 2026-12-28, Knöpfe aller Karten auf Konsistenz prüfen) */}
+        <ManageButton
+          dots={color.routine.ink}
+          style={styles.more}
+          label="Mehr zu diesem Termin"
+          openRef={menu}
+          items={resolveActions(savedEventMenu(), {
+            toShowcase: e.showcaseId ? () => router.push({ pathname: '/schaufenster/[id]', params: { id: e.showcaseId } }) : undefined,
+            unsave: busy ? undefined : remove,
+          })}
+        />
       </View>
     </Card>
   );
