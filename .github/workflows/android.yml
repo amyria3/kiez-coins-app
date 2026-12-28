@@ -153,3 +153,19 @@ jobs:
           set -eu
           npx eas-cli@$EAS_CLI update --channel production --platform all --environment preview \
             --message "$(git log -1 --format=%s)" --non-interactive
+
+      # Passt main noch zu einer Store-Version? (28.12.2026: Neue App-Icons änderten den Fingerabdruck, das Update oben
+      # lief grün durch und erreichte trotzdem kein iPhone.) Ohne Store-Build mit demselben Fingerabdruck wird der
+      # Schritt rot: Dann braucht es einen neuen Store-Build, oder die native Änderung muss bis dahin warten.
+      - name: Fingerabdruck passt zu einer Store-Version
+        if: always() && steps.check.outcome == 'success'
+        run: |
+          set -eu
+          HASH=$(npx expo-updates fingerprint:generate --platform ios | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).hash))')
+          N=$(npx eas-cli@$EAS_CLI build:list --platform ios --build-profile production --status finished \
+            --runtime-version "$HASH" --limit 1 --json --non-interactive | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).length))')
+          if [ "$N" -eq 0 ]; then
+            echo "::error title=Kein Store-Build mit diesem Fingerabdruck::iOS-Fingerabdruck $HASH passt zu keinem Store-Build. Updates erreichen die iPhones aus dem App Store und TestFlight nicht, bis ein neuer Store-Build installiert ist. Prüfen: npx expo-updates fingerprint:generate --platform ios an zwei Commits vergleichen."
+            exit 1
+          fi
+          echo "iOS-Fingerabdruck $HASH: passender Store-Build vorhanden."
