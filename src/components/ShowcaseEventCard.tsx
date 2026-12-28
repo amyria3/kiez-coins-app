@@ -8,7 +8,7 @@ import { Text } from '@kiezcoins/ui/components/T';
 import { HandButton } from './routine/cards';
 import { EditButton, ManageButton, resolveActions } from './ActionMenu';
 import { showcaseEventMenu } from '../data/actions';
-import { addToMyCalendar } from '../data/calendar';
+import { addToMyCalendar } from '@kiezcoins/daten/data/calendar';
 import {
   asSingleEvent,
   cancelEvent,

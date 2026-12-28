@@ -1,6 +1,6 @@
 import { Platform } from 'react-native';
 
-import { SUPABASE_URL, supabase } from '../lib/supabase';
+import { SUPABASE_URL, supabase } from '@kiezcoins/daten/lib/supabase';
 import { readAccounts } from '../lib/accountVault';
 import { getLanguage } from '@kiezcoins/sprache/texts';
 import {

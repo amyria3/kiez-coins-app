@@ -3,7 +3,7 @@
 // Anlegen einer Erinnerung. Gleiche Quellen wie die Tagesleiste im Kalender (components/routine/calendar.tsx):
 // Erinnerungen, Termine aus verbundenen Kalendern und gespeicherte Termine aus Schaufenstern.
 // Getestet in tests/dayAgenda.test.ts.
-import { capitalize, END_OF_DAY, isoWeekday, localDate } from './reminderDates';
+import { capitalize, END_OF_DAY, isoWeekday, localDate } from '@kiezcoins/daten/data/reminderDates';
 
 type ReminderLike = { id: string; want: string; onDate?: string; atTime?: string; untilTime?: string; weekdays?: number[] };
 type EventLike = { title: string; start: string; allDay: boolean };

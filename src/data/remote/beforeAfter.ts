@@ -1,4 +1,4 @@
-import { supabase } from '../../lib/supabase';
+import { supabase } from '@kiezcoins/daten/lib/supabase';
 
 import { t } from '@kiezcoins/sprache/texts';
 import type {

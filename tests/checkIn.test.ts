@@ -2,7 +2,7 @@ import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
 
 import { easyPlan, mergeCheckIn, ratingOf, sickPlan } from '../src/data/checkIn';
-import type { Reminder } from '../src/data/reminders';
+import type { Reminder } from '../packages/daten/data/reminders';
 
 // Montag, 2026-11-30, 9:40 Ortszeit
 const NOW = new Date(2026, 10, 30, 9, 40);

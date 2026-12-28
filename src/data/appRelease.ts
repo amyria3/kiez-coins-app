@@ -3,7 +3,7 @@ import * as Application from 'expo-application';
 import Constants, { ExecutionEnvironment } from 'expo-constants';
 import * as Updates from 'expo-updates';
 
-import { supabase } from '../lib/supabase';
+import { supabase } from '@kiezcoins/daten/lib/supabase';
 
 /**
  * Neue APK für Android (Daria, 2026-10-25).

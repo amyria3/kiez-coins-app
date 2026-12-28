@@ -8,7 +8,7 @@ import { SubScreen } from '../../components/Screen';
 import { useAuth } from '../../data/auth';
 import { rememberConsent } from '../../data/pendingConsent';
 import { t } from '@kiezcoins/sprache/texts';
-import { supabase } from '../../lib/supabase';
+import { supabase } from '@kiezcoins/daten/lib/supabase';
 import { useLook } from '@kiezcoins/ui/theme/look';
 
 /**

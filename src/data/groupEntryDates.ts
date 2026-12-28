@@ -1,6 +1,6 @@
 // Reine Logik der gemeinsamen Kalender (Maria Arkadieff, 2026-12-28, Migration 20261228000200_gemeinsame_kalender),
 // ohne Speicher und Netz. Getestet in tests/groupEntryDates.test.ts.
-import { isoWeekday } from './reminderDates';
+import { isoWeekday } from '@kiezcoins/daten/data/reminderDates';
 
 export type GroupAnswer = 'open' | 'yes' | 'no';
 

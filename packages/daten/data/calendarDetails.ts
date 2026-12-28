@@ -5,7 +5,7 @@
  *
  * Eine Quelle für beide Wege und beide Apps: Die Edge Function `kalender` (iCal-Adressen) und die App (Kalender des Geräts,
  * src/data/calendar.ts) bilden ihre Termine auf dieselben Felder ab. Die Function lädt diese Datei direkt
- * (`../../../src/data/calendarDetails.ts`), deshalb importiert sie nichts und läuft in Deno wie in der App.
+ * (`../../../packages/daten/data/calendarDetails.ts`), deshalb importiert sie nichts und läuft in Deno wie in der App.
  * Getestet in tests/calendarDetails.test.ts.
  */
 

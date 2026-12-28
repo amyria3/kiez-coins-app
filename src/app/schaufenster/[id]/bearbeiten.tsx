@@ -66,7 +66,7 @@ import { useStore } from '../../../data/store';
 import { t } from '@kiezcoins/sprache/texts';
 import type { ImageSource } from '../../../data/types';
 import { useGoBack } from '../../../lib/goBack';
-import { shareText } from '../../../lib/share';
+import { shareText } from '@kiezcoins/daten/lib/share';
 import { themed, color, font, radius, space, text } from '@kiezcoins/ui/theme/tokens';
 import { useDesktop } from '@kiezcoins/ui/theme/layout';
 import { useSettingsWidth } from '@kiezcoins/ui/components/desktopColumns';

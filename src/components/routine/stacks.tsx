@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { createStack, STACK_NAME_MAX, type Stack } from '../../data/stacks';
 import type { ShelfStack } from '../../data/stackView';
-import type { Reminder } from '../../data/reminders';
+import type { Reminder } from '@kiezcoins/daten/data/reminders';
 import { t } from '@kiezcoins/sprache/texts';
 import { themed, color, space } from '@kiezcoins/ui/theme/tokens';
 import { useColumnGap } from '@kiezcoins/ui/theme/layout';

@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import type { PastEntry, PastState } from '../../data/pastDay';
-import { capitalize } from '../../data/reminders';
+import type { PastEntry, PastState } from '@kiezcoins/daten/data/pastDay';
+import { capitalize } from '@kiezcoins/daten/data/reminders';
 import { t } from '@kiezcoins/sprache/texts';
 import { themed, color, space, stroke, text } from '@kiezcoins/ui/theme/tokens';
 import { Text } from '@kiezcoins/ui/components/T';

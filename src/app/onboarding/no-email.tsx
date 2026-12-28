@@ -10,7 +10,7 @@ import { SubScreen } from '../../components/Screen';
 import { MIN_PASSWORD, useAuth } from '../../data/auth';
 import { loadOwnProfile } from '../../data/remote';
 import { useStore } from '../../data/store';
-import { supabase } from '../../lib/supabase';
+import { supabase } from '@kiezcoins/daten/lib/supabase';
 import { themed, space } from '@kiezcoins/ui/theme/tokens';
 import { useNudge } from '@kiezcoins/ui/components/Nudge';
 import { t } from '@kiezcoins/sprache/texts';

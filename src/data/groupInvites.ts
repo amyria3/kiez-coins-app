@@ -1,4 +1,4 @@
-import { supabase } from '../lib/supabase';
+import { supabase } from '@kiezcoins/daten/lib/supabase';
 import { photoUrl, signPhotos } from './remote';
 import { toUser } from './remote/mapping';
 import { selectProfiles, type ProfileRow } from './remote/rows';

@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import type { CalendarEvent } from '../../data/calendar';
+import type { CalendarEvent } from '@kiezcoins/daten/data/calendar';
 import { weekdayShort } from '../../data/katerRoutine';
-import { addDays, capitalize, isoWeekday, loadRoutineDays, localDate, type Reminder, type RoutineDays } from '../../data/reminders';
+import { addDays, capitalize, isoWeekday, loadRoutineDays, localDate, type Reminder, type RoutineDays } from '@kiezcoins/daten/data/reminders';
 import { setRoutineDay, setRoutineDesktopView, useComposeDay, useRoutineData } from '../../data/routineView';
 import { localeTag, t } from '@kiezcoins/sprache/texts';
 import { HandFrame } from '../HandFrame';

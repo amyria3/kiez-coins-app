@@ -30,7 +30,7 @@ import { loadMemberCards, type MemberCard } from '../../../data/teamCards';
 import { themed, color, space, text } from '@kiezcoins/ui/theme/tokens';
 import { t, tAbout } from '@kiezcoins/sprache/texts';
 import { useGoBack } from '../../../lib/goBack';
-import { openLink } from '../../../lib/places';
+import { openLink } from '@kiezcoins/daten/lib/places';
 import { useLook } from '@kiezcoins/ui/theme/look';
 import { feedHref } from '../../../lib/feedLink';
 

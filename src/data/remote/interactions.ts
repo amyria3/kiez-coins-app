@@ -1,4 +1,4 @@
-import { supabase } from '../../lib/supabase';
+import { supabase } from '@kiezcoins/daten/lib/supabase';
 
 import { deleteByHand, tellDeleteByHand, type LivePlatform } from '../crosspost';
 import { loadCrosspostLook } from '../crosspostLook';

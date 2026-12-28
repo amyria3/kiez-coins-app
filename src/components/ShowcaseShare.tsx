@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { CARD_MAILS_PER_ADDRESS, cardMailsSent } from '../data/cardMailLog';
-import { localDate } from '../data/reminders';
+import { localDate } from '@kiezcoins/daten/data/reminders';
 import { sendCardMail, type CardMailResult, type Showcase } from '../data/showcase';
 import { useStore } from '../data/store';
 import { visibleEmail } from '../data/auth';

@@ -1,8 +1,8 @@
 import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
 
-import type { Reminder } from '../src/data/reminders';
-import { isRelaxed, slackOf } from '../src/data/reminderDates';
+import type { Reminder } from '../packages/daten/data/reminders';
+import { isRelaxed, slackOf } from '../packages/daten/data/reminderDates';
 import { eventOver, isUrgent, sortAgenda, sortByUrgency, sortDay, titleTime } from '../src/data/urgency';
 
 const NOW = new Date(2026, 10, 18, 10, 0);

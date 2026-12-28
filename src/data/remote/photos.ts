@@ -1,5 +1,5 @@
-import { supabase } from '../../lib/supabase';
-import { PRESENTATION, presentationPhotoUrl } from '../../lib/presentation';
+import { supabase } from '@kiezcoins/daten/lib/supabase';
+import { PRESENTATION, presentationPhotoUrl } from '@kiezcoins/daten/lib/presentation';
 
 import type { ImageSource } from '../types';
 import { bucketOf, isPrivatePath, isPrivateShowcasePhoto, newPhotoPath, otherPhotoName, PHOTO_BUCKET, PRIVATE_BUCKET } from '../photoPaths';

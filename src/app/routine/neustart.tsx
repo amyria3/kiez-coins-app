@@ -9,7 +9,7 @@ import { stateOf } from '../../components/routine/calendar';
 import { SubScreen } from '../../components/Screen';
 import { ratingOf, type Rating } from '../../data/checkIn';
 import { goalText } from '../../data/katerRoutine';
-import { addDays, capitalize, isOnce, loadReminders, loadResetDay, loadResting, loadRoutineDays, localDate, resetRoutine, type Reminder } from '../../data/reminders';
+import { addDays, capitalize, isOnce, loadReminders, loadResetDay, loadResting, loadRoutineDays, localDate, resetRoutine, type Reminder } from '@kiezcoins/daten/data/reminders';
 import { localeTag, t } from '@kiezcoins/sprache/texts';
 import { useGoBack } from '../../lib/goBack';
 import { themed, color } from '@kiezcoins/ui/theme/tokens';

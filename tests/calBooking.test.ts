@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
 
-import { calBookingId, calCancelUrl, canCancel, shortNoticeKind } from '../src/data/calBooking';
+import { calBookingId, calCancelUrl, canCancel, shortNoticeKind } from '../packages/daten/data/calBooking';
 
 // Echte Form eines Cal.com-Eintrags in Google (2026-11-25), Namen und Adressen ersetzt
 const DESCRIPTION =

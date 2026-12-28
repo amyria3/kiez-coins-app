@@ -10,7 +10,7 @@ import { useGoBack } from '../../lib/goBack';
 import { themed, color, space, groundStyle } from '@kiezcoins/ui/theme/tokens';
 import { useLook } from '@kiezcoins/ui/theme/look';
 import { feedHref } from '../../lib/feedLink';
-import { localDate } from '../../data/reminders';
+import { localDate } from '@kiezcoins/daten/data/reminders';
 import { setFocusCard, setRoutineDay } from '../../data/routineView';
 
 /**

@@ -1,7 +1,7 @@
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
 
-import { supabase } from '../lib/supabase';
+import { supabase } from '@kiezcoins/daten/lib/supabase';
 import { signStickers, STICKER_BUCKET, stickerUrl } from './remote/photos';
 import { newStickerPath } from './stickerPlacement';
 import type { ImageSource } from './types';

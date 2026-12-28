@@ -17,7 +17,7 @@ import type { User } from '../../data/types';
 import { themed, color, space, text } from '@kiezcoins/ui/theme/tokens';
 import { t } from '@kiezcoins/sprache/texts';
 import { useGoBack } from '../../lib/goBack';
-import { shareText } from '../../lib/share';
+import { shareText } from '@kiezcoins/daten/lib/share';
 import { BlockedList } from '../../components/BlockedList';
 import { CodePill } from '../../components/CodePill';
 import { DesktopPill, useDesktopPillReady } from '@kiezcoins/ui/components/DesktopAside';

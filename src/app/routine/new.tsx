@@ -2,7 +2,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import { ReminderForm } from '../../components/routine/ReminderForm';
 import { SubScreen } from '../../components/Screen';
-import { capitalize } from '../../data/reminders';
+import { capitalize } from '@kiezcoins/daten/data/reminders';
 import { t } from '@kiezcoins/sprache/texts';
 import { useGoBack } from '../../lib/goBack';
 import { useLook } from '@kiezcoins/ui/theme/look';

@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { supabase } from '../lib/supabase';
+import { supabase } from '@kiezcoins/daten/lib/supabase';
 import { otherLanguages, setTextOverrides, type TextRow } from '@kiezcoins/sprache/texts';
 
 /**

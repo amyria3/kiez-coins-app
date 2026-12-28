@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
 
-import { pastDayEntries, type PastRow } from '../src/data/pastDay';
+import { pastDayEntries, type PastRow } from '../packages/daten/data/pastDay';
 
 // Mi, 18.11.2026 (Zeitzone Europe/Berlin, siehe scripts/test.mjs)
 const DAY = '2026-11-18';

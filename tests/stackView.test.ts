@@ -1,8 +1,8 @@
 import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
 
-import type { Reminder } from '../src/data/reminders';
-import { isOnce, isUndated, onlyOnStack, canSkip, outOfReachOf } from '../src/data/reminderDates';
+import type { Reminder } from '../packages/daten/data/reminders';
+import { isOnce, isUndated, onlyOnStack, canSkip, outOfReachOf } from '../packages/daten/data/reminderDates';
 import { stackNameOf, stackShelf } from '../src/data/stackView';
 import { restingOf } from '../src/data/urgency';
 

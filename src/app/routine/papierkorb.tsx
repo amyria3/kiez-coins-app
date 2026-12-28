@@ -6,7 +6,7 @@ import { HandButton } from '../../components/routine/cards';
 import { SubScreen } from '../../components/Screen';
 import { Text } from '@kiezcoins/ui/components/T';
 import { bumpRoutine } from '../../data/routineView';
-import { capitalize, loadEnded, restoreReminder, type EndedReminder } from '../../data/reminders';
+import { capitalize, loadEnded, restoreReminder, type EndedReminder } from '@kiezcoins/daten/data/reminders';
 import { localeTag, t } from '@kiezcoins/sprache/texts';
 import { useGoBack } from '../../lib/goBack';
 import { themed, color, space, text } from '@kiezcoins/ui/theme/tokens';

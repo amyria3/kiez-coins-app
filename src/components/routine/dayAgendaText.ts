@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 
-import { upcomingCalendarEvents, type CalendarEvent } from '../../data/calendar';
+import { upcomingCalendarEvents, type CalendarEvent } from '@kiezcoins/daten/data/calendar';
 import { dayAgenda } from '../../data/dayAgenda';
 import { useHiddenEvents } from '../../data/hiddenEvents';
-import { addDays, loadReminders, localDate, type Reminder } from '../../data/reminders';
+import { addDays, loadReminders, localDate, type Reminder } from '@kiezcoins/daten/data/reminders';
 import { useCalendarEnabled } from '../../data/routine';
 import { useRoutineData } from '../../data/routineView';
 import { savedEvents } from '../../data/showcase';

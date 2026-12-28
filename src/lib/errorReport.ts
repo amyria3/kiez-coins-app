@@ -1,7 +1,7 @@
 import { Linking, Platform } from 'react-native';
 import Constants from 'expo-constants';
 
-import { supabase } from './supabase';
+import { supabase } from '@kiezcoins/daten/lib/supabase';
 import { OPERATOR } from '../data/legal';
 import { appLook } from '@kiezcoins/ui/theme/look';
 

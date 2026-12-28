@@ -1,6 +1,6 @@
 import { Platform } from 'react-native';
 
-import { shareText } from '../lib/share';
+import { shareText } from '@kiezcoins/daten/lib/share';
 import { openShareDialog, type SharePrepared } from '../components/ShareDialog';
 import { framePhotoFiles, sheetImageFiles, type SheetAuthor } from '../lib/sheetImages';
 import { WEB_APP_URL } from './groups';

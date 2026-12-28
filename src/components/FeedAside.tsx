@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { eventWhen } from '../data/showcase';
 import type { FeedEvent, TodayOwn } from '../data/feedSummary';
-import { eventTime } from '../data/calendar';
+import { eventTime } from '@kiezcoins/daten/data/calendar';
 import { formatEuro, formatRemainingShort } from '../data/format';
 import { t } from '@kiezcoins/sprache/texts';
 import type { Challenge } from '../data/types';

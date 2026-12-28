@@ -12,7 +12,7 @@ import { useNudge } from '@kiezcoins/ui/components/Nudge';
 import { SubScreen } from '../../../components/Screen';
 import { Text } from '@kiezcoins/ui/components/T';
 import { Icon } from '@kiezcoins/ui/components/icons/Icon';
-import { addDays, localDate, parseDate, TIME } from '../../../data/reminders';
+import { addDays, localDate, parseDate, TIME } from '@kiezcoins/daten/data/reminders';
 import { CrosspostRow } from '../../../components/compose/CrosspostRow';
 import { crosspostEvent, EXCLUSIVE_PLATFORMS, loadCrosspostSelection, useCrosspostEnabled, type LivePlatform } from '../../../data/crosspost';
 import { createEvent, loadEvent, loadShowcase, updateEvent } from '../../../data/showcase';

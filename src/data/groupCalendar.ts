@@ -1,5 +1,5 @@
-import { supabase } from '../lib/supabase';
-import { localDate, addDays } from './reminderDates';
+import { supabase } from '@kiezcoins/daten/lib/supabase';
+import { localDate, addDays } from '@kiezcoins/daten/data/reminderDates';
 import { mergeBusy, type BusySlot, type GroupAnswer, type GroupEntry, type ShareLevel } from './groupEntryDates';
 export * from './groupEntryDates';
 

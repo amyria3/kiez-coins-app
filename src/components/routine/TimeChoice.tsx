@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 
-import { parseUntil, TIME } from '../../data/reminders';
+import { parseUntil, TIME } from '@kiezcoins/daten/data/reminders';
 import { themed, space } from '@kiezcoins/ui/theme/tokens';
 import { Chip, ChipGroup, TextField } from '../Form';
 import type { SaveState } from '@kiezcoins/ui/components/SaveMark';

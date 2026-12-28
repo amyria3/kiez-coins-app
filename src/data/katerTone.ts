@@ -1,5 +1,5 @@
-import type { Reminder } from './reminders';
-import { goalOf, isoWeekday, isRelaxed, isUndated, localDate } from './reminderDates';
+import type { Reminder } from '@kiezcoins/daten/data/reminders';
+import { goalOf, isoWeekday, isRelaxed, isUndated, localDate } from '@kiezcoins/daten/data/reminderDates';
 
 /**
  * Welcher Laut zur Erinnerung des Katers gehört (Daria, 2026-11-30): leise, wenn er erinnert, tief, wenn er drängelt.

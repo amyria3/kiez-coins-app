@@ -3,10 +3,10 @@ import Constants from 'expo-constants';
 import * as Device from 'expo-device';
 import * as Notifications from 'expo-notifications';
 
-import { supabase } from '../lib/supabase';
+import { supabase } from '@kiezcoins/daten/lib/supabase';
 import { sendMessage } from './chat';
 import { EVENT_PLACE_CATEGORY, MESSAGE_CATEGORY, REMINDER_CATEGORY, REMINDER_PLACE_CATEGORY, googleMapsUrl, pushAccount, pushPlace, pushTarget, quietInOpenApp } from './pushTarget';
-import { markReminderDone } from './reminders';
+import { markReminderDone } from '@kiezcoins/daten/data/reminders';
 import { t } from '@kiezcoins/sprache/texts';
 
 /**
