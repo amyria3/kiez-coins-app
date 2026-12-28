@@ -6,7 +6,7 @@
 Vorher `node render.mjs <svg-ordner> <png-ordner>` (schwarz auf weiß, 1000 px hoch).
 Je Icon: Soll aus stroke-width und viewBox-Höhe der SVG; Ist = doppelter Abstand zum Rand auf dem Grat der Linie.
 Meldet (1) Stellen, an denen die Linie über eine Strecke zu dick ist (ein Stück doppelt gezogen oder zwei Linien laufen übereinander),
-(2) Tinte am Bildrand (viewBox schneidet die Linie an), (3) Verteilung der gemessenen Breite, (4) Anschlüsse aus den Pfaden:
+(2) Tinte am Bildrand (viewBox schneidet die Linie an), (3) Verteilung der gemessenen Breite, (4) Anschlüsse aus den Pfaden; gefüllte Flächen (erlaubt im Kreis des großen Icons) zählen nicht als dicke Stelle:
 freie Enden, die als Knubbel über eine andere Linie hinausragen oder kurz vor ihr stehen bleiben (Befund 2026-12-29: Brillenbügel).
 Kreuzungen und Abzweige (Bügel am Kopf, Laschen am Kasten) sind kurze dicke Flecken und zählen nicht; eine dicke Strecke länger als
 das Anderthalbfache der Strichbreite zählt. Anlass: 2026-12-29 lief im Kalender B das erste Stück des Kastens zweimal (Catmull-Rom mit
@@ -57,6 +57,21 @@ def seg_cross(a, b, c, d):
     if 0 <= t <= 1 and 0 <= u <= 1: return (a[0] + r[0]*t, a[1] + r[1]*t)
     return None
 
+def fuellungen(svgtext):
+    """Polygone der gefüllten Pfade (Gruppe mit fill="#…", nicht none)."""
+    out = []
+    for g in re.findall(r'<g fill="#[0-9a-fA-F]+"[^>]*>(.*?)</g>', svgtext):
+        for d in re.findall(r' d="([^"]+)"', g):
+            for sub in parse(d): out.append(polyline(sub))
+    return out
+
+def innen(p, poly):
+    x, y = p; c = False; n = len(poly)
+    for i in range(n):
+        (x1, y1), (x2, y2) = poly[i], poly[(i+1) % n]
+        if (y1 > y) != (y2 > y) and x < (x2-x1) * (y-y1) / (y2-y1) + x1: c = not c
+    return c
+
 def anschluesse(svgtext, st):
     """Freie Enden offener Pfade gegen alle anderen Pfade prüfen.
     Knubbel: das Ende kreuzt eine andere Linie und ragt um 0,15 bis 1 Strich darüber hinaus (mehr ist eine gewollte Kreuzung).
@@ -65,12 +80,17 @@ def anschluesse(svgtext, st):
     Richtig: das Ende liegt einen halben Strich vor der Mittellinie, die Kappe reicht genau bis dorthin."""
     subs = [sub for d in re.findall(r' d="([^"]+)"', svgtext) for sub in parse(d)]
     polys = [polyline(sub) for sub in subs]
-    out = []
+    out = []; hinweise = []
     for i, sub in enumerate(subs):
         if any(s[0] == 'Z' for s in sub): continue
         pl = polys[i]
         if math.dist(pl[0], pl[-1]) < 0.01: continue   # geschlossen ohne Z
+        laenge = sum(math.dist(pl[k], pl[k+1]) for k in range(len(pl)-1))
+        if laenge < st: continue   # Tupfer (Punkt aus kürzestem Strich): hat keine Richtung, keine Anschlussprüfung
         for ende, kette in ((pl[0], pl), (pl[-1], pl[::-1])):
+            # Ende, das auf dem eigenen Pfad weiter hinten liegt (Schleife, die in sich zurückläuft): kein freies Ende
+            fern = [q for q in kette[12:] if math.dist(ende, q) < 0.1 * st]
+            if fern: continue
             # Kette vom Ende her bis 1,5 Striche Länge
             schwanz = [kette[0]]; L = 0
             for p in kette[1:]:
@@ -103,8 +123,8 @@ def anschluesse(svgtext, st):
             if best is not None and best < 0.15 * st:
                 out.append('Überstand: Ende bei (%.0f, %.0f) liegt auf der Mittellinie einer anderen Linie, die runde Kappe steht bis an deren Außenkante; einen halben Strich zurücknehmen' % (ende[0], ende[1]))
             elif best and st / 2 + 0.15 * st < best < 1.5 * st:
-                out.append('Lücke: Ende bei (%.0f, %.0f) bleibt %.2f Striche vor einer Linie stehen' % (ende[0], ende[1], best / st))
-    return out
+                hinweise.append('Lücke: Ende bei (%.0f, %.0f) bleibt %.2f Striche vor einer Linie stehen (gewollt, wenn das Ende frei stehen soll, etwa eine Pupille im Auge)' % (ende[0], ende[1], best / st))
+    return out, hinweise
 
 def dist_transform(ink):
     """Abstand jedes Tintenpixels zum nächsten Nicht-Tintenpixel (Chamfer 3-4, in Pixeln)."""
@@ -197,7 +217,12 @@ def main(svgdir, pngdir):
         r = ridge(d) & ink
         breite = 2 * d[r]
         dick = 2 * d > 1.35 * soll   # alle Pixel, die weiter als 0,675 Striche vom Rand liegen: der Kern einer zu dicken Stelle
-        flecken = [fl for fl in runs(dick) if max(fl[3]-fl[1], fl[4]-fl[2]) > 1.5 * soll]
+        fuell = fuellungen(s)
+        sx = vb[2] / im.shape[1]; sy = vb[3] / im.shape[0]
+        def in_fuellung(fl):   # Fleck-Mitte in Pfadkoordinaten, liegt sie in einer Füllung?
+            p = (vb[0] + (fl[2]+fl[4]) / 2 * sx, vb[1] + (fl[1]+fl[3]) / 2 * sy)
+            return any(innen(p, poly) for poly in fuell)
+        flecken = [fl for fl in runs(dick) if max(fl[3]-fl[1], fl[4]-fl[2]) > 1.5 * soll and not in_fuellung(fl)]
         duenn_m = r & (2 * d < 0.8 * soll)   # Einzelpixel am Rand von Punkten und Kappen sind normal; eine Strecke länger als die Strichbreite nicht
         duenn_fl = [fl for fl in runs(duenn_m) if max(fl[3]-fl[1], fl[4]-fl[2]) > soll]
         duenn = float(np.percentile(breite, 5)) if breite.size else 0
@@ -206,9 +231,10 @@ def main(svgdir, pngdir):
         if rand: st.append('ANGESCHNITTEN (Tinte am Bildrand)'); ok = False
         if flecken: st.append('ZU DICK über eine Strecke: ' + ', '.join('bei x %d–%d, y %d–%d' % (fl[2], fl[4], fl[1], fl[3]) for fl in flecken)); ok = False
         if duenn_fl: st.append('ZU DÜNN über eine Strecke: ' + ', '.join('bei x %d–%d, y %d–%d' % (fl[2], fl[4], fl[1], fl[3]) for fl in duenn_fl)); ok = False
-        if len(sw) > 1: st.append('MEHRERE STRICHSTÄRKEN %s' % sw); ok = False
-        an = anschluesse(s, sw[0])
+        if len(set(sw)) > 1: st.append('MEHRERE STRICHSTÄRKEN %s' % sw); ok = False
+        an, hinw = anschluesse(s, sw[0])
         if an: st.append('ANSCHLÜSSE: ' + '; '.join(an)); ok = False
+        if hinw: st.append('Hinweis: ' + '; '.join(hinw))
         status = '; '.join(st) or 'ok'
         print('%-28s Soll %.1f px  Grat-Median %.1f  5 %% %.1f  95 %% %.1f  %s' % (f, soll, med, duenn, float(np.percentile(breite, 95)) if breite.size else 0, status))
     print('Ergebnis:', 'alle Linien gleichmäßig' if ok else 'Abweichungen, siehe oben')
