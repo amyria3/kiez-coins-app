@@ -45,6 +45,7 @@
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import { AwsClient } from 'npm:aws4fetch@1.0.20';
 
+import { grenze, istIntern, regeln, zuViele } from '../_shared/grenze.ts';
 import { objectSize, r2Config, signedUrl } from '../_shared/r2.ts';
 import { encodeBase64 } from 'jsr:@std/encoding@1/base64';
 import { Image } from 'https://deno.land/x/imagescript@1.3.0/mod.ts';
@@ -1367,12 +1368,16 @@ async function framingRequest(req: Request, oidc: string): Promise<Response> {
  * Der Zeitplaner in der Datenbank veröffentlicht fällige Entwürfe im Namen der Person und markiert sie mit
  * `crosspost_pending`. Danach ruft er diese Function mit action `geplant` auf, ohne Anmeldung und ohne Daten: Gepostet
  * wird nur, was die Datenbank markiert hat, zu den Diensten, die die Person beim Planen gewählt hat. Ein fremder Aufruf
- * kann also höchstens anstehende Arbeit ein paar Sekunden früher anstoßen.
+ * kann also höchstens anstehende Arbeit ein paar Sekunden früher anstoßen; seit den Aufrufgrenzen kommt er ohne den
+ * Schlüssel aus Vault gar nicht mehr durch.
  * Rahmen und Logo kommen aus `publish_look`. Die Function `ki` hat sie beim Planen schon mit den Freischaltungen der
  * Person bestimmt (weiterposten_rahmen, weiterposten_ohne_logo).
  */
-async function scheduledRequest(): Promise<Response> {
+async function scheduledRequest(req: Request): Promise<Response> {
   const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
+  // Nur der Zeitplaner der Datenbank (Kopfzeile x-kiez-intern, ../_shared/grenze.ts). null: Migration
+  // 20261228001000_aufrufgrenzen noch nicht eingespielt, dann wie bisher.
+  if ((await istIntern(req, admin)) === false) return reply({ error: 'auth' }, 401);
   // Inzwischen gelöscht oder wieder Entwurf: nichts mehr weiterposten
   await admin.from('challenges').update({ crosspost_pending: false }).eq('crosspost_pending', true).neq('status', 'open');
   const { data: rows } = await admin
@@ -1420,7 +1425,7 @@ Deno.serve(async (req) => {
   if (oidc) return framingRequest(req, oidc);
   // Zeitplaner der Datenbank (geplante Posts), ohne Anmeldung, siehe scheduledRequest
   const body = await req.clone().json().catch(() => null);
-  if (body && typeof body === 'object' && (body as { action?: unknown }).action === 'geplant') return scheduledRequest();
+  if (body && typeof body === 'object' && (body as { action?: unknown }).action === 'geplant') return scheduledRequest(req);
 
   const authorization = req.headers.get('Authorization') ?? '';
   const url = Deno.env.get('SUPABASE_URL')!;
@@ -1432,6 +1437,8 @@ Deno.serve(async (req) => {
   const user = auth.user;
   if (!user || user.is_anonymous) return reply({ error: 'auth' }, 401);
   const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
+  // Aufrufgrenze je Konto (2026-12-28, ../_shared/grenze.ts), vor jeder Arbeit
+  if (!(await grenze(admin, regeln('weiterposten', user.id)))) return zuViele(cors);
 
   let input: Record<string, unknown>;
   try {

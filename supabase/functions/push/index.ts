@@ -7,13 +7,16 @@
 //    Stunde) an alle Geräte der Person: Web-Push (Web-App) und Expo-Push (Android-App). Abgelaufene Geräte (404/410,
 //    DeviceNotRegistered) fliegen raus. Die Datenbank stößt das per pg_net an, gleich nach dem Einreihen.
 //
-// Ohne JWT-Prüfung, denn pg_net schickt keinen Schlüssel. Das ist unkritisch: Die Funktion verschickt nur, was schon
-// in der Warteschlange steht, und jede Zeile nur einmal.
+// Ohne JWT-Prüfung, denn pg_net schickt keinen Sitzungs-Token. Seit 2026-12-28 schickt die Datenbank stattdessen die
+// Kopfzeile x-kiez-intern mit dem Schlüssel aus Supabase Vault (../_shared/grenze.ts, Migration 20261228001000);
+// ohne ihn verschickt POST nichts. Auch vorher ging nur, was schon in der Warteschlange stand, jede Zeile einmal.
 //   npx supabase functions deploy push --no-verify-jwt --project-ref aqxzxpxrshizlaqyjplw
 // Secrets (einmal, siehe scripts/push-schluessel.mjs): VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY.
 // SUPABASE_URL und SUPABASE_SERVICE_ROLE_KEY stellt Supabase selbst bereit.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import webpush from 'npm:web-push@3.6.7';
+
+import { istIntern } from '../_shared/grenze.ts';
 
 import { translatePush } from './texte.ts';
 
@@ -40,6 +43,8 @@ Deno.serve(async (req) => {
   const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
     auth: { persistSession: false },
   });
+  // Ohne eingespielte Migration (kein Schlüssel): wie bisher
+  if ((await istIntern(req, admin)) === false) return reply({ error: 'auth' }, 401);
   let id: number | undefined;
   try {
     const body = await req.json();
@@ -102,7 +107,7 @@ Deno.serve(async (req) => {
       const local = { ...payload, ...translatePush(d.lang, row.category, row.title, row.body) };
       const out = sharedEndpoints.has(d.endpoint) ? forAccount(local) : local;
       try {
-        if (d.kind === 'web') await sendWeb(d, out);
+        if (d.kind === 'web') await sendWeb(d, d.lang ? { ...out, lang: d.lang } : out);
         else {
           const ticket = await sendExpo(d, out);
           if (ticket) tickets.push({ ticket, rowId: row.id, deviceId: d.id });
@@ -160,7 +165,8 @@ async function checkReceipts(
   }
 }
 
-type Payload = { title: string; body: string; url: string; tag: string; sender?: Sender };
+/** `lang`: Sprache des Geräts, nur für Web-Push; der Service Worker beschriftet damit die Knöpfe (public/sw.js) */
+type Payload = { title: string; body: string; url: string; tag: string; sender?: Sender; lang?: string };
 type Sender = { id: string; avatar: string | null };
 
 /**
@@ -189,13 +195,17 @@ async function sender(admin: ReturnType<typeof createClient>, url: string, recip
  */
 /**
  * Knöpfe in der Mitteilung (2026-12-22): eigene Erinnerung „Erledigt“/„In einer Stunde“, Nachricht „Antworten“.
+ * Mit Ort (`ort=`, 2026-12-28) dazu „In Google Maps öffnen“, bei Terminen aus Kalender und Schaufenster mit
+ * „Termin anzeigen“.
  * Die Kategorien legt die App an (src/data/pushActions.native.ts); gleiche Zuordnung wie src/data/pushTarget.ts.
  * Ältere Builds kennen die Kategorie nicht und zeigen die Mitteilung ohne Knöpfe.
  */
 function expoCategory(p: Payload): string | null {
   const category = p.tag.slice(0, p.tag.indexOf('-'));
   const url = p.url;
-  if (category === 'reminders' && /^\/routine\/[0-9a-f-]{36}([?#]|$)/i.test(url)) return 'erinnerung';
+  const place = /[?&]ort=[^&#]/.test(url);
+  if (category === 'reminders' && /^\/routine\/[0-9a-f-]{36}([?#]|$)/i.test(url)) return place ? 'erinnerung-ort' : 'erinnerung';
+  if (category === 'reminders' && place && /^\/routine([?#]|$)/i.test(url)) return 'termin-ort';
   if (category === 'messages' && /^\/chat\/[0-9a-f-]{36}([?#]|$)/i.test(url)) return 'nachricht';
   return null;
 }

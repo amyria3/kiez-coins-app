@@ -93,7 +93,12 @@ export function GroupBar({ groups, selectedId, onSelect, onCreate, compact = fal
           Schaufenster‘, das zweitere mit dem entsprechenden Icon“). Ohne Schaufenster steht nur der erste. */}
       {compact ? null : (
         <View style={[styles.ways, desktop && styles.waysDesktop, summary && styles.compact]}>
-          <BadgeButton block back label={groups.length > 1 ? 'Deine anderen Gruppen' : 'Deine Gruppen'} icon="chevron-left" onPress={() => router.push('/groups')} />
+          <GroupWays
+            backLabel={groups.length > 1 ? 'Deine anderen Gruppen' : 'Deine Gruppen'}
+            groupName={selected.name}
+            onBack={() => router.push('/groups')}
+            onSettings={() => router.push(`/groups/${selected.id}`)}
+          />
           {showcase && summary ? (
             <BadgeButton
               block
@@ -151,6 +156,49 @@ export function GroupBar({ groups, selectedId, onSelect, onCreate, compact = fal
       </View>
       ) : null}
       {summary && !compact && !open ? <GroupSummary group={selected} {...summary} /> : null}
+    </View>
+  );
+}
+
+/** Aufschriften der Abkürzung, längste zuerst; passt keine, bleibt das Zahnrad allein */
+const SETTINGS_LABELS = ['Gruppeneinstellungen', 'Einstellungen'] as const;
+
+/**
+ * „‹ Deine anderen Gruppen“ und rechts daneben die Abkürzung zu den Einstellungen der gewählten Gruppe (Maria
+ * Arkadieff, 28.12.2026: „kleinerer Knopf rechts davon mit dem Settings Icon - shortcut zu den Einstellungen“,
+ * „Einstellungen (dieser Gruppe) wenn platz“). Zahnrad, weil der Knopf eine eigene Seite öffnet, dieselbe wie
+ * „Gruppe verwalten ⚙“ in der Liste. Die Zeile misst sich selbst (Raumregel): Es steht die längste Aufschrift, mit der
+ * beide Pillen nebeneinander passen, „Gruppeneinstellungen ⚙“, sonst „Einstellungen ⚙“, sonst der runde Knopf nur mit
+ * Zahnrad. Zuerst „Gruppeneinstellungen“, weil der Gruppenname darunter nicht als genannt zählt (Texte.md, Regel 20);
+ * so heißt auch der Abschnitt auf der Seite. Vorgelesen wird immer „{Name} verwalten“.
+ */
+function GroupWays({ backLabel, groupName, onBack, onSettings }: { backLabel: string; groupName: string; onBack: () => void; onSettings: () => void }) {
+  const [space, setSpace] = useState(0);
+  const [need, setNeed] = useState<Record<number, number>>({});
+  const fit = space > 0 ? SETTINGS_LABELS.findIndex((_, i) => (need[i] ?? Infinity) <= space) : -1;
+  const a11y = t('{name} verwalten', { name: groupName });
+  return (
+    <View style={styles.wayRow} onLayout={(e) => setSpace(e.nativeEvent.layout.width)}>
+      <View style={styles.flex}>
+        <BadgeButton block back label={backLabel} icon="chevron-left" onPress={onBack} />
+      </View>
+      <BadgeButton iconOnly={fit < 0} label={SETTINGS_LABELS[Math.max(fit, 0)]} icon="settings" accessibilityLabel={a11y} onPress={onSettings} />
+      {/* Messung: je Aufschrift beide Pillen mit Wort in ihrer natürlichen Breite, unsichtbar außerhalb */}
+      <View style={styles.probe} pointerEvents="none" aria-hidden importantForAccessibility="no-hide-descendants">
+        {SETTINGS_LABELS.map((label, i) => (
+          <View
+            key={label}
+            style={styles.probeRow}
+            onLayout={(e) => {
+              const w = Math.ceil(e.nativeEvent.layout.width);
+              setNeed((all) => (all[i] === w ? all : { ...all, [i]: w }));
+            }}
+          >
+            <BadgeButton back label={backLabel} icon="chevron-left" onPress={onBack} />
+            <BadgeButton label={label} icon="settings" onPress={onSettings} />
+          </View>
+        ))}
+      </View>
     </View>
   );
 }
@@ -264,6 +312,11 @@ const styles = themed(() => StyleSheet.create({
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: space[8], paddingHorizontal: FEED_INSET },
   // Spalte unter der Switch: am Handy so breit wie sie, am Desktop höchstens wie sie (DESKTOP_SWITCH_WIDTH)
   ways: { gap: space[8], paddingHorizontal: FEED_INSET },
+  // Zurück zur Liste und Zahnrad nebeneinander, 8 dazwischen wie zwischen den Knöpfen der Spalte
+  wayRow: { flexDirection: 'row', alignItems: 'center', gap: space[8] },
+  // Weit links außerhalb, ohne Breitengrenze, dieselbe Lücke wie die Zeile
+  probe: { position: 'absolute', left: -10000, top: 0, width: 5000, alignItems: 'flex-start', opacity: 0 },
+  probeRow: { flexDirection: 'row', gap: space[8] },
   waysDesktop: { width: '100%', maxWidth: DESKTOP_SWITCH_WIDTH, alignSelf: 'center' },
   hereName: { ...text.displaySm, color: color.text.primary, flexShrink: 1 },
   hereCentered: { justifyContent: 'center', paddingTop: 0, marginTop: space[16] },

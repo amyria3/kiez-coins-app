@@ -18,6 +18,9 @@ import { addDays, archiveReminder, capitalize, eraseReminder, kindOf, loadRemind
 import { deleteStack, createStack, loadStacks, moveToStack, renameStack, type Stack } from '../data/stacks';
 import { askStack, askStackName, stackIdOf } from './routine/stacks';
 import { t } from '../data/texts';
+import { answerGroupEntry, answerOf, deleteGroupEntry, loadBusy, loadGroupEntries, setGroupEntryDone, type BusySlot, type GroupEntry } from '../data/groupCalendar';
+import { canEditCalendar } from './routine/groupCalendars';
+import type { GroupDays } from './routine/list';
 import { themed, color, space, groundStyle } from '../theme/tokens';
 import { FEED_INSET, useColumnGap } from '../theme/layout';
 
@@ -57,6 +60,8 @@ export function RoutineContent({
   // Einzeln ausgeblendete Termine fehlen in der Liste und im Kalender oben (Daria, 2026-11-14)
   const hiddenEvents = useHiddenEvents();
   const events = useMemo(() => allEvents.filter((e) => !hiddenEvents.has(e.id)), [allEvents, hiddenEvents]);
+  // Abgesagte zeigt nur die Liste (durchgestrichen); für alles, was zählt, gibt es sie nicht (Maria, 2026-12-28)
+  const activeEvents = useMemo(() => events.filter((e) => e.status !== 'cancelled'), [events]);
   // Gespeicherte Termine aus Schaufenstern (Daria, 2026-11-10); Änderungen und Absagen kommen hier an
   const [saved, setSaved] = useState<(ShowcaseEvent & { showcase: string })[]>([]);
   // Angehobene Karte: Die Seite scrollt nicht, damit Ziehen nach oben „später“ bedeutet (Daria, 2026-11-13)
@@ -68,24 +73,30 @@ export function RoutineContent({
     draggingNow.current = on;
     setDragging(on);
   }, []);
-  const { currentUserId } = useStore();
+  const { currentUserId, allGroups } = useStore();
+  // Gemeinsame Kalender (Maria, 2026-12-28): Einträge der Gruppen und, wo jemand es teilt, wann diese Person keine Zeit hat
+  const [groupEntries, setGroupEntries] = useState<GroupEntry[]>([]);
+  const [busy, setBusy] = useState<BusySlot[]>([]);
   // Kalender aus (Einstellungen › Kalender, Daria, 2026-11-10): keine Termine aus Deinen Kalendern
   const calendarOn = useCalendarEnabled();
 
   // Für den Kalender im Feed-Kopf melden, was die Routine zeigt
   useEffect(() => {
     // Ohne Datum auf einem Stapel gehört nicht in die Tage des Kalenders (Daria, 2026-11-30)
-    publishRoutineData(list ? { list: list.filter((r) => !onlyOnStack(r)), events, saved } : null);
-  }, [list, events, saved]);
+    const group = groupEntries.filter((e) => answerOf(e, currentUserId ?? undefined) !== 'no');
+    publishRoutineData(list ? { list: list.filter((r) => !onlyOnStack(r)), events: activeEvents, saved, group } : null);
+  }, [list, activeEvents, saved, groupEntries, currentUserId]);
 
   const reload = useCallback(() => {
     loadReminders().then(setList, () => setList(null));
     loadStacks().then(setStacks, () => setStacks(null));
     // 60 Tage (Daria, 2026-11-14: Termin am 5. Dezember fehlte), so viel liefert die Edge Function höchstens.
     // Der Kalender zeigt alle, die Liste nur die nächsten 7 Tage.
-    if (calendarOn) upcomingCalendarEvents(60).then(setEvents, () => setEvents([]));
+    if (calendarOn) upcomingCalendarEvents(60, { cancelled: true }).then(setEvents, () => setEvents([]));
     else setEvents([]);
     savedEvents(currentUserId).then(setSaved, () => setSaved([]));
+    loadGroupEntries().then((e) => setGroupEntries(e ?? []), () => setGroupEntries([]));
+    loadBusy(7).then(setBusy, () => setBusy([]));
   }, [currentUserId, calendarOn]);
   // Neu laden, wenn man vom Anlegen oder Erledigen zurückkommt
   useFocusEffect(reload);
@@ -147,6 +158,27 @@ export function RoutineContent({
     router.push({ pathname: '/routine/[id]', params: { id: r.id } });
   }, [router]);
   const onEdit = useCallback((r: Reminder) => router.push({ pathname: '/routine/bearbeiten', params: { id: r.id } }), [router]);
+  // Gemeinsame Einträge: antworten und abhaken ohne Rückfrage (lässt sich zurücknehmen), löschen mit Rückfrage, weil es
+  // für alle in der Gruppe verschwindet
+  const group = useMemo<GroupDays>(() => ({
+    entries: groupEntries,
+    busy,
+    me: currentUserId ?? '',
+    canEdit: (id: string) => {
+      const g = allGroups.find((x) => x.id === id);
+      return !!g && canEditCalendar(g, currentUserId);
+    },
+    actions: {
+      onAnswer: (e, answer) => answerGroupEntry(e.id, answer).then(reload, reload),
+      onDone: (e, day, done) => setGroupEntryDone(e.id, day, done).then(reload, reload),
+      onEdit: (e) => router.push({ pathname: '/routine/bearbeiten', params: { eintrag: e.id } }),
+      onDelete: (e) =>
+        Alert.alert(t('Für alle löschen?'), t('„{want}“ verschwindet für alle in „{group}“. Alle, die dabei sind, bekommen eine Mitteilung.', { want: capitalize(e.want), group: e.groupName }), [
+          { text: t('Zurück'), style: 'cancel' },
+          { text: t('Für alle löschen'), style: 'destructive', onPress: () => void deleteGroupEntry(e.id).then(reload, reload) },
+        ]),
+    },
+  }), [groupEntries, busy, currentUserId, allGroups, reload, router]);
   const onCopy = useCallback((r: Reminder) => router.push({ pathname: '/routine/new', params: { von: r.id } }), [router]);
   // Haken zurücknehmen (Daria, 2026-11-18, „Untick“): ohne Rückfrage, neu abhaken geht jederzeit
   // Die Karte springt sofort zurück, das Neuladen holt danach den echten Stand.
@@ -255,7 +287,7 @@ export function RoutineContent({
     offset.current = e.nativeEvent.contentOffset.y;
     onScroll?.(e);
   };
-  const empty = !!list && list.length === 0 && events.length === 0 && saved.length === 0 && !stacks?.length;
+  const empty = !!list && list.length === 0 && activeEvents.length === 0 && saved.length === 0 && !stacks?.length;
   // Nur der leere Zustand hat einen eigenen Knopf; sonst übernimmt das Plus in der Leiste
   const newShown = empty;
   useEffect(() => {
@@ -314,6 +346,7 @@ export function RoutineContent({
             stacks={stacks}
             onStack={onStack}
             stackActions={stackActions}
+            group={group}
           />
           {/* Platz unter „Neue Erinnerung“ als eigenes Element statt Polsterung: Safari ließ die Polsterung unten in
               der scrollbaren Fläche weg, der Button lag hinter der Leiste (Daria, 2026-11-13) */}

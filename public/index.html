@@ -179,6 +179,12 @@
           bottom: calc(min(176px, 20dvh) + 48px);
         }
       }
+      /* Beim Start keine Zahnräder mehr (Maria Arkadieff, 2026-12-28: „Lass uns die Zahnräder aufbewahren für später“):
+         Bis die App steht, nur der Grund im Look. Räder und Stil bleiben hier liegen, für Wartung oder Neuladen. */
+      #boot,
+      #boot-moment {
+        display: none;
+      }
       /* Grund wie der Look der App (Daria, 27.12.2026: „wieso schwarz?“). Das Skript im Kopf setzt die Klasse vor dem
          ersten Bild aus denselben Quellen wie src/theme/look.ts (Link, localStorage, Gerät); StartKater.tsx übernimmt
          dieselben Farben. Ohne Klasse bleibt es beim Schwarz. Nacht: warmgrau (nacht.ground), das Korn kommt mit der App.

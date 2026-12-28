@@ -308,6 +308,13 @@ export type Group = {
    * ('invite': auffindbar, Beitritt auf Anfrage). Fehlt im Beispielmodus; dann gibt es keine Auswahl.
    */
   visibility?: GroupVisibility;
+  /**
+   * Gemeinsamer Kalender der Gruppe (Maria Arkadieff, 2026-12-28, Migration 20261228000200): an für jede Gruppe, die
+   * Gründer:in kann ihn ausschalten. Fehlt ohne Migration und im Beispielmodus; dann gibt es keinen.
+   */
+  calendarOn?: boolean;
+  /** Wer im gemeinsamen Kalender eintragen darf: alle (`group`, Standard), nur die Gründer:in (`founder`) */
+  calendarEditors?: 'founder' | 'team' | 'group';
   members: GroupMember[];
   createdAt: string;
 };

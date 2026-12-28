@@ -61,6 +61,7 @@ import {
   type Wetter,
 } from './regeln.ts';
 // Marias Spruchdatei, gemeinsam mit App und Webseite: Muster für den Ton im Gespräch (beim Ausrollen mitgebündelt)
+import { grenze, regeln, zuViele } from '../_shared/grenze.ts';
 import spruecheRaw from '../../../src/data/kater-sprueche.json' with { type: 'json' };
 
 const GESPRAECH = gespraechSystem(musterAus(spruecheRaw));
@@ -122,6 +123,9 @@ Deno.serve(async (req) => {
   const { data: auth } = await db.auth.getUser();
   const user = auth.user;
   if (!user || user.is_anonymous) return reply({ error: 'unauthorized' }, 401);
+  // Aufrufgrenze je Konto (2026-12-28, ../_shared/grenze.ts), vor jeder Arbeit; die Tagesgrenze unten bleibt
+  const limiter = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });
+  if (!(await grenze(limiter, regeln('kater', user.id)))) return zuViele(cors);
 
   const body = await req.json().catch(() => null);
   const history = parseHistory(body);

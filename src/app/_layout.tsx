@@ -2,7 +2,7 @@
 import { PRESENTATION } from '../lib/presentation';
 import { DesktopFrame } from '../components/DesktopNav';
 import { useEffect, useRef, useState } from 'react';
-import { Appearance, AppState, Platform } from 'react-native';
+import { Appearance, AppState, Platform, StyleSheet, View } from 'react-native';
 import { useFonts } from 'expo-font';
 import { SplashScreen, Stack, useGlobalSearchParams, usePathname, useRouter, type Href } from 'expo-router';
 import { trackPath } from '../lib/backLabel';
@@ -43,7 +43,8 @@ import { translateAlerts } from '../components/T';
 import { getLanguageChanges, loadLanguage, loadTexts, useTexts } from '../data/texts';
 import { registerWebFonts } from '../lib/webFonts';
 import { LoadingScreen } from '../components/GearsLoader';
-import { StartKater } from '../components/StartKater';
+import { StartFilm } from '../components/StartFilm';
+import { handStartFilmToWelcome, loadStartFilmDue } from '../lib/startFilm';
 import { InstallHint } from '../components/InstallHint';
 import { WebSafeArea } from '../components/WebSafeArea';
 import { FrontSpaceProvider } from '../theme/signal';
@@ -121,6 +122,12 @@ export default function RootLayout() {
     return () => sub.remove();
   }, []);
 
+  // Läuft heute der Startfilm? Vor dem ersten Rendern klären, damit nicht erst der alte Startbildschirm aufblitzt
+  const [filmDue, setFilmDue] = useState<boolean | undefined>(undefined);
+  useEffect(() => {
+    loadStartFilmDue().then(setFilmDue);
+  }, []);
+
   // Spätestens nach 3 Sekunden starten, auch wenn Schrift oder Sprache hängen (Safari, Daria 23.10.2026).
   // Ohne Inter springt der Browser auf die Systemschrift, die App bleibt bedienbar.
   const [timedOut, setTimedOut] = useState(false);
@@ -128,7 +135,7 @@ export default function RootLayout() {
     const timer = setTimeout(() => setTimedOut(true), 3000);
     return () => clearTimeout(timer);
   }, []);
-  const ready = timedOut || ((fontsLoaded || !!fontError) && languageReady);
+  const ready = timedOut || ((fontsLoaded || !!fontError) && languageReady && filmDue !== undefined);
   setStartInfo(`Schrift ${fontsLoaded ? 'ok' : fontError ? 'Fehler' : 'lädt'}, Sprache ${languageReady ? 'ok' : 'lädt'}${timedOut ? ', Zeitlimit' : ''}`);
 
   useEffect(() => {
@@ -146,7 +153,7 @@ export default function RootLayout() {
         <KeyboardProvider>
           <StoreProvider>
             <AuthProvider>
-              <RootStack />
+              <RootStack filmDue={filmDue === true} />
             </AuthProvider>
           </StoreProvider>
         </KeyboardProvider>
@@ -173,8 +180,8 @@ function useAccountFromLink() {
   }, [konto, userId, accounts, switchAccount]);
 }
 
-function RootStack() {
-  const { loading } = useAuth();
+function RootStack({ filmDue }: { filmDue: boolean }) {
+  const { loading, session } = useAuth();
   // Look gewechselt: Leiste, Grund der Seite und Navigator neu zeichnen; die Seiten selbst rufen useLook ebenfalls
   const lookChanges = useLook();
   // Neue Sprache: Navigation neu aufbauen, damit jeder Screen die neuen Texte zeigt. Nur bei einem Wechsel durch
@@ -187,6 +194,45 @@ function RootStack() {
   // (/s/<kurzname>/visitenkarte, seit 02.12.2026 auch die Personenkarte /k/<schlüssel>) startet ohne, damit sie nach
   // dem Scannen sofort erscheint (Daria, 2026-11-23).
   const [intro, setIntro] = useState(() => !pathname.startsWith('/s/') && !pathname.startsWith('/k/'));
+  // Startfilm statt der Zahnräder, höchstens einmal am Tag (Maria Arkadieff, 2026-12-27, components/StartFilm.tsx). Nicht
+  // im Vorführmodus; spielt er nicht, übernimmt der bisherige Startbildschirm. Ohne Anmeldung läuft er auf der Begrüßung
+  // (Maria, 2026-12-28): Dann geht er dorthin, und hier endet der Startbildschirm, sobald die Anmeldung gelesen ist.
+  const [film, setFilm] = useState(() => filmDue && intro && !PRESENTATION);
+  useEffect(() => {
+    if (!film || loading || session) return;
+    handStartFilmToWelcome();
+    markIntroDone();
+    setFilm(false);
+    setIntro(false);
+  }, [film, loading, session]);
+  // Wer die App nach Mitternacht aus dem Hintergrund holt, hat keinen Kaltstart: Auch dann läuft der Film einmal am Tag
+  // (Maria Arkadieff, 2026-12-28: „Muss nur abgespielt werden einmal am Tag“). Nur angemeldet, die Begrüßung zeigt ihn
+  // sonst selbst; nicht auf der Digitalen Visitenkarte.
+  // Zweiter Start des Tages, angemeldet: Der Kater blinzelt kurz, darunter ein Spruch (StartFilm `again`, Maria
+  // Arkadieff, 2026-12-28). Nicht angemeldet zeigt die Begrüßung dasselbe.
+  const [again, setAgain] = useState(false);
+  useEffect(() => {
+    if (!intro || film || again || loading) return;
+    if (session && !PRESENTATION) {
+      setAgain(true);
+      return;
+    }
+    markIntroDone();
+    setIntro(false);
+  }, [intro, film, again, loading, session]);
+  const sessionRef = useRef(session);
+  sessionRef.current = session;
+  const pathRef = useRef(pathname);
+  pathRef.current = pathname;
+  useEffect(() => {
+    if (PRESENTATION) return;
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state !== 'active' || !sessionRef.current) return;
+      if (pathRef.current.startsWith('/s/') || pathRef.current.startsWith('/k/')) return;
+      loadStartFilmDue().then((due) => due && setFilm(true));
+    });
+    return () => sub.remove();
+  }, []);
   useEffect(() => {
     if (intro) return;
     markIntroDone();
@@ -207,7 +253,7 @@ function RootStack() {
     // Seite aus dem Nichts ein und die alte halb aus (react-native-screens, Animation `default`). Dazwischen schien der
     // Fenstergrund aus app.json durch (#1F2123), auf hellem Look ein dunkler Blitz bei jedem Wechsel.
     if (Platform.OS !== 'web') SystemUI.setBackgroundColorAsync(color.bg.screen).catch(() => {});
-    // Zahnräder aus public/index.html; sonst räumt sie StartKater weg
+    // Zahnräder aus public/index.html (dort ausgeblendet, 2026-12-28) sicher wegräumen
     if (Platform.OS === 'web' && typeof document !== 'undefined') {
       document.getElementById('boot')?.remove();
       document.getElementById('boot-moment')?.remove();
@@ -233,8 +279,10 @@ function RootStack() {
   // Erst rendern, wenn die gespeicherte Sitzung gelesen ist, sonst springt der Start kurz ins Onboarding.
   setStartInfo(loading ? 'Anmeldung lädt' : 'App gerendert');
   if (loading && !intro) return <LoadingScreen />;
-  // Während der Startanimation hell: ihr Grund ist in jedem Look dunkel (Daria, 2026-11-28)
-  const statusStyle = intro || appLook.scheme === 'dark' ? 'light' : 'dark';
+  // Während der Startanimation hell: ihr Grund ist in jedem Look dunkel (Daria, 2026-11-28). Der Startfilm steht auf dem
+  // Grund der App, dort wie in der App.
+  // Start und App stehen auf dem Grund des Looks (seit 2026-12-28 ohne dunklen Zahnrad-Start)
+  const statusStyle = appLook.scheme === 'dark' ? 'light' : 'dark';
 
   // Der Startbildschirm steht immer an derselben Stelle im Baum, damit er beim Ende des Ladens nicht neu startet.
   return (
@@ -310,14 +358,35 @@ function RootStack() {
           <HeartBurst />
         </>
       )}
-      {intro ? (
-        <StartKater
-          loaded={!loading}
+      {film ? (
+        // Bis die Anmeldung gelesen ist, nur der Grund: Erst dann steht fest, ob der Film hier oder auf der Begrüßung läuft
+        loading || !session ? (
+          <View style={[StyleSheet.absoluteFill, { zIndex: 11, backgroundColor: color.bg.screen }]} />
+        ) : (
+        <StartFilm
           onDone={() => {
             markIntroDone();
+            setFilm(false);
             setIntro(false);
           }}
+          onFail={() => setFilm(false)}
         />
+        )
+      ) : again && intro ? (
+        <StartFilm
+          again
+          onDone={() => {
+            markIntroDone();
+            setAgain(false);
+            setIntro(false);
+          }}
+          onFail={() => undefined}
+        />
+      ) : intro ? (
+        // Ohne Film nur der Grund, bis die Anmeldung gelesen ist, dann gleich die App. Die Zahnräder laufen beim Start
+        // nicht mehr (Maria Arkadieff, 2026-12-28: „Lass uns die Zahnräder aufbewahren für später … Wartungsarbeiten
+        // oder wenn irgendwas kaputt geht“); StartKater.tsx bleibt dafür liegen.
+        <View style={[StyleSheet.absoluteFill, { zIndex: 11, backgroundColor: color.bg.screen }, appLook.isDark ? groundStyle : null]} />
       ) : null}
     </>
   );

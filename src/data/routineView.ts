@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import type { GroupEntry } from './groupEntryDates';
 
 import type { CalendarEvent } from './calendar';
 import type { Reminder } from './reminders';
@@ -12,6 +13,8 @@ export type RoutineData = {
   list: Reminder[];
   events: CalendarEvent[];
   saved: (ShowcaseEvent & { showcase: string })[];
+  /** Gemeinsame Kalender (Maria, 2026-12-28), ohne die, bei denen ich „Kann nicht“ gesagt habe */
+  group?: GroupEntry[];
 };
 
 let current: RoutineData | null = null;

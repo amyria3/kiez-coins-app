@@ -111,7 +111,12 @@ declare
   v record;
   v_done integer := 0;
   v_exclusive boolean;
+  -- Mit Schlüssel, sobald 20261228001000_aufrufgrenzen eingespielt ist (private.intern_kopf), sonst ohne
+  v_headers jsonb := '{"Content-Type": "application/json"}'::jsonb;
 begin
+  if to_regprocedure('private.intern_kopf()') is not null then
+    execute 'select private.intern_kopf()' into v_headers;
+  end if;
   for v in
     select c.id, c.author_id, c.type, c.publish_platforms, c.showcase_id
       from public.challenges c
@@ -146,7 +151,7 @@ begin
     perform net.http_post(
       url := 'https://aqxzxpxrshizlaqyjplw.supabase.co/functions/v1/weiterposten',
       body := '{"action":"geplant"}'::jsonb,
-      headers := '{"Content-Type": "application/json"}'::jsonb
+      headers := v_headers
     );
   end if;
   return v_done;
