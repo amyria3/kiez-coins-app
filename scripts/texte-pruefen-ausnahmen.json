@@ -1,0 +1,9 @@
+[
+  { "regel": "etwas", "text": "Frag mich was!", "grund": "Darias eigener Wortlaut (2026-11-09, Kommentar in src/app/challenge/[id]/index.tsx). Ob die Regel vom 2026-12-28 auch hier gilt, ist eine offene Frage an Maria." },
+  { "regel": "etwas", "text": "Du hast Dir morgen (ooh, ist ja schon {time}) ganz schön was vorgenommen, dazu {what}. Go Tiger! Zuerst aber schlafen.", "grund": "Kater-Text in Darias Wortlaut (2026-11-30, src/data/daySummary.ts). Kater-Deutsch wird nicht geändert." },
+  { "regel": "etwas", "text": "Du hast Dir morgen (ooh, ist ja schon {time}) ganz schön was vorgenommen. Go Tiger! Zuerst aber schlafen.", "grund": "Kater-Text in Darias Wortlaut (2026-11-30, src/data/daySummary.ts). Kater-Deutsch wird nicht geändert." },
+  { "regel": "etwas", "text": "Erzähl mir was", "grund": "Knopf auf der Kater-Seite, Funktion von Maria Arkadieff (2026-12-23). Offene Frage an Maria, ob es „Erzähl mir etwas“ heißen soll." },
+  { "regel": "etwas", "text": "[Erzähl mir was]", "grund": "Marke, die die Function kater erkennt (Regel ERZAEHL). Ändert sich der Knopf, ändert sich die Marke mit." },
+  { "regel": "etwas", "text": "Kompost, Kaffee und kaputte Fahrräder. Frage mich, wenn was klemmt.", "grund": "Beispiel-Bio im Demo-Modus, sagt eine erfundene Person über sich. Offene Frage an Maria." },
+  { "regel": "tippen", "text": "Auf Deiner Seite und Deiner Digitalen Visitenkarte stehen sie verschwommen da. Ein Tipp zeigt und kopiert sie. So lesen Programme, die Kontaktdaten sammeln, sie nicht so leicht mit.", "grund": "Wird zu „Antippen zeigt und kopiert sie.“, sobald DeepL wieder übersetzt (Kontingent seit 2026-12-28 aufgebraucht). Steht in der To-do-Liste der Doku." }
+]
