@@ -2,15 +2,15 @@ import { BadgeIcon, BADGE_MIN } from './BadgeIcon';
 import { useAvatarBadge } from '../data/badges';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { Text } from './T';
+import { Text } from '@kiezcoins/ui/components/T';
 import { Image } from 'expo-image';
 
 import { useStore } from '../data/store';
 import type { ImageSource, User } from '../data/types';
 import { themed, color, font, radius, size, space, text, typeScale } from '@kiezcoins/ui/theme/tokens';
-import { Icon } from './icons/Icon';
+import { Icon } from '@kiezcoins/ui/components/icons/Icon';
 import { ShowcaseLogo } from './ShowcasePlaceholder';
-import { t } from '../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 
 /**
  * Ohne Kiez (keine grobe Verortung) bleiben Namen und Profilbilder anderer Personen verdeckt.

@@ -7,7 +7,7 @@ import { FloatingConversation } from './FloatingConversation';
 import { useAuth } from '../data/auth';
 import { takeNewInviteFriends } from '../data/remote';
 import { useStore } from '../data/store';
-import { t } from '../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import { useHintTurn } from '../data/hintTurn';
 
 /**

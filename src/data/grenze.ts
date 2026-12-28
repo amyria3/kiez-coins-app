@@ -4,7 +4,7 @@
 // Regel (Maria Arkadieff, 2026-12-02): Liegt es bei uns, steht dort nie „Versuche es noch mal“. Bei einer Grenze hilft
 // aber Warten, also sagt der Satz, wie lange. Hat die Person selbst sehr oft aufgerufen, steht das da; griff die
 // Notbremse für alle, liegt es bei uns.
-import { t } from './texts';
+import { t } from '@kiezcoins/sprache/texts';
 
 export type Grenze = { warten: number; alle: boolean };
 

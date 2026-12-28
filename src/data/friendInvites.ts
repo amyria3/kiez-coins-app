@@ -1,5 +1,5 @@
 import { WEB_APP_URL } from './groups';
-import { t } from './texts';
+import { t } from '@kiezcoins/sprache/texts';
 
 // Freundschaftseinladung per Link, QR-Code oder Code (Migration 20261024000200).
 // Der Code hat 7 Zeichen. Gruppencodes haben 6, so verwechselt die App die beiden nicht.

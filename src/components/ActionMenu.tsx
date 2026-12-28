@@ -2,12 +2,12 @@ import { useRef, useState, type ReactNode } from 'react';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
 
 import { ACTIONS, actionTone, splitEdit, type ActionId, type ActionTone } from '../data/actions';
-import { t } from '../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import { themed, color, size, space, stroke, text } from '@kiezcoins/ui/theme/tokens';
-import { FloatingMenu, type Rect } from './FloatingMenu';
-import { Icon } from './icons/Icon';
-import { BadgeButton } from './ListToggle';
-import { Text } from './T';
+import { FloatingMenu, type Rect } from '@kiezcoins/ui/components/FloatingMenu';
+import { Icon } from '@kiezcoins/ui/components/icons/Icon';
+import { BadgeButton } from '@kiezcoins/ui/components/ListToggle';
+import { Text } from '@kiezcoins/ui/components/T';
 
 /**
  * Menüs aus einer Quelle (Daria, 01.12.2026): Welche Handlungen es gibt, wie sie heißen und welche Rolle sie haben,

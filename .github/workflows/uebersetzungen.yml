@@ -1,8 +1,8 @@
 # Übersetzungen mit DeepL (Daria, 31.10.2026 und 10.11.2026)
 #
 # Bei jedem PR: übersetzt nur Texte, die noch keine Übersetzung haben, und hängt einen Commit
-# „Übersetzungen (DeepL)“ an den PR. Ergebnisse stehen nur in src/i18n/auto/<sprache>.json.
-# Übersetzungen von Hand (src/i18n/<sprache>.json, Geschlechter-Dateien, Texte-Editor) fasst DeepL nie an,
+# „Übersetzungen (DeepL)“ an den PR. Ergebnisse stehen nur in packages/sprache/i18n/auto/<sprache>.json.
+# Übersetzungen von Hand (packages/sprache/i18n/<sprache>.json, Geschlechter-Dateien, Texte-Editor) fasst DeepL nie an,
 # und sie gehen in der App immer vor. Details: scripts/i18n-auto.mjs.
 #
 # Von Hand starten (z. B. für den Altbestand): Reiter „Actions“ › „Übersetzungen (DeepL)“ › „Run workflow“.
@@ -53,13 +53,13 @@ jobs:
 
       - name: Ergebnis committen
         run: |
-          if git diff --quiet -- src/i18n/auto src/data/kontoSuche.json; then
+          if git diff --quiet -- packages/sprache/i18n/auto src/data/kontoSuche.json; then
             echo "Keine neuen Übersetzungen."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add src/i18n/auto src/data/kontoSuche.json
+          git add packages/sprache/i18n/auto src/data/kontoSuche.json
           git commit -m "Übersetzungen (DeepL)"
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             git push --force origin HEAD:uebersetzungen-deepl

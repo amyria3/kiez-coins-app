@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 
-import { Icon } from './icons/Icon';
-import { Text } from './T';
+import { Icon } from '@kiezcoins/ui/components/icons/Icon';
+import { Text } from '@kiezcoins/ui/components/T';
 import { themed, color, radius, space, withAlpha, text } from '@kiezcoins/ui/theme/tokens';
 
 /**

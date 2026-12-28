@@ -1,19 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Animated, Easing, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { Text } from '../../components/T';
-import { unbreakablePieces, useWordFit } from '../../components/WordFit';
+import { Text } from '@kiezcoins/ui/components/T';
+import { unbreakablePieces, useWordFit } from '@kiezcoins/ui/components/WordFit';
 import { useFocusEffect, useNavigation, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Avatar, AuthorRow } from '../../components/AuthorRow';
-import { Segments } from '../../components/Segments';
-import { Button } from '../../components/Button';
+import { Segments } from '@kiezcoins/ui/components/Segments';
+import { Button } from '@kiezcoins/ui/components/Button';
 import { Explanation, Notice } from '../../components/Content';
 import { TAB_BAR_SPACE, TabBar } from '../../components/TabBar';
 import { ChatThreadView } from '../../components/ChatThreadView';
 import { KaterProfilbild } from '../../components/icons/KaterProfilbild';
 import { KaterTalk } from '../../components/KaterTalk';
-import { ROW_TWO, useColumnAir, useDesktopContentWidth } from '../../components/DesktopNav';
+import { ROW_TWO, useColumnAir, useDesktopContentWidth } from '@kiezcoins/ui/components/desktopColumns';
 import { pageHeadDeskTop } from '../../components/Screen';
 import { useDesktop, usePageGutter, DESKTOP_COLUMN_AIR, FEED_INSET } from '@kiezcoins/ui/theme/layout';
 import { loadConversations, subscribeMessages, type ChatMessage, type Conversation } from '../../data/chat';
@@ -24,13 +24,13 @@ import { acceptFriend, errorDetail, errorText, removeFriend, type FriendLists } 
 import { useStore } from '../../data/store';
 import type { User } from '../../data/types';
 import { themed, color, font, radius, size, space, text, groundStyle } from '@kiezcoins/ui/theme/tokens';
-import { t } from '../../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import { PageSlideProvider, usePageSlide } from '../../lib/pageSlide';
 import { useLook } from '@kiezcoins/ui/theme/look';
 import { feedHref } from '../../lib/feedLink';
-import { hoverTone } from '../../components/HoverFill';
-import { IconButton } from '../../components/IconButton';
-import { UnreadBadge } from '../../components/UnreadBadge';
+import { hoverTone } from '@kiezcoins/ui/components/HoverFill';
+import { IconButton } from '@kiezcoins/ui/components/IconButton';
+import { UnreadBadge } from '@kiezcoins/ui/components/UnreadBadge';
 
 /**
  * Route `chat` (Tab „Chats“, Sprechblase in der Tab-Leiste): Freundschaftsanfragen oben, darunter alle

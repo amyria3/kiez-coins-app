@@ -1,11 +1,11 @@
 import { useRouter } from 'expo-router';
 
-import { Button } from '../../../components/Button';
+import { Button } from '@kiezcoins/ui/components/Button';
 import { ResultScreen } from '../../../components/Screen';
 import { formatDateLong } from '../../../data/format';
 import { useAuth } from '../../../data/auth';
 import { useStore } from '../../../data/store';
-import { t } from '../../../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import { useLook } from '@kiezcoins/ui/theme/look';
 
 /** Route `account/pause/success`. Figma: `account/pause/success`. */

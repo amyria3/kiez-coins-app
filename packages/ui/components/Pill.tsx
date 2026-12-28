@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { t } from '../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import { themed, color, fields, nameFont, shapes, size, space, text } from '@kiezcoins/ui/theme/tokens';
 import { HandOutline } from './HandOutline';
 import { Icon, type IconName } from './icons/Icon';

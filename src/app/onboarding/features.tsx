@@ -1,14 +1,14 @@
 import { StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 
-import { Button } from '../../components/Button';
+import { Button } from '@kiezcoins/ui/components/Button';
 import { AreaSwitches } from '../../components/AreaSwitches';
 import { KaterCard, QuestionHint, SettingsSections } from '../../components/Content';
 import { PageHead, SubScreen } from '../../components/Screen';
-import { Text } from '../../components/T';
+import { Text } from '@kiezcoins/ui/components/T';
 import { useAuth } from '../../data/auth';
 import { claimStrangerHandle } from '../../data/remote';
-import { t } from '../../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import { homeAfterOnboarding } from '../../data/pendingInvite';
 import { useStore } from '../../data/store';
 import { useFaceShown } from '../../data/features';

@@ -5,7 +5,7 @@ import { faceExpression, type FaceExpression, type FacePageMessage } from '../..
 import { useFaceLookUsed } from '../../data/faceLook';
 import { faceGuessLine } from '../../data/kater';
 import { FACE_LOOK_LOCAL_TEXT } from '../../data/privacy';
-import { t } from '../../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import { themed, color, radius, stroke } from '@kiezcoins/ui/theme/tokens';
 import { CHAT_GAP_CHANGE, CHAT_GAP_SAME, ChatReply, KaterCard, QuestionHint } from '../Content';
 import { FaceCamera } from '../FaceCamera';

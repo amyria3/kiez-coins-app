@@ -8,7 +8,7 @@
 // 2. Alles andere steht hier, je Eintrag Deutsch und Englisch. Nur Angaben, die die App heute so hat; Quelle in den
 //    Kommentaren.
 //
-// Englisch von Hand, mit den Begriffen aus src/i18n/glossar.json: Schaufenster = showcase, Digitale Visitenkarte =
+// Englisch von Hand, mit den Begriffen aus packages/sprache/i18n/glossar.json: Schaufenster = showcase, Digitale Visitenkarte =
 // Digital Business Card. Die Stufen heißen auf Englisch „Democratic“, „A bit more exclusive“, „Conspiratorial“.
 // Antworten dürfen Links enthalten (HTML), Fragen nicht.
 

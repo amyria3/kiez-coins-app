@@ -31,7 +31,7 @@ import { SpaceGrotesk_500Medium } from '@expo-google-fonts/space-grotesk/500Medi
 import { SpaceGrotesk_600SemiBold } from '@expo-google-fonts/space-grotesk/600SemiBold';
 import { SpaceMono_400Regular } from '@expo-google-fonts/space-mono/400Regular';
 
-import { WebAlertHost } from '../components/WebAlert';
+import { WebAlertHost } from '@kiezcoins/ui/components/WebAlert';
 import { PresentationBridge } from '../components/PresentationBridge';
 import { ShareDialogHost } from '../components/ShareDialog';
 import { CrosspostDialogHost } from '../components/CrosspostDialog';
@@ -39,18 +39,18 @@ import { StackDialogHost } from '../components/routine/stacks';
 import { TourOffer } from '../components/TourOffer';
 import { AuthProvider, useAuth } from '../data/auth';
 import { StoreProvider } from '../data/store';
-import { translateAlerts } from '../components/T';
-import { getLanguageChanges, loadLanguage, useTexts } from '../data/texts';
+import { translateAlerts } from '@kiezcoins/ui/components/T';
+import { getLanguageChanges, loadLanguage, useTexts } from '@kiezcoins/sprache/texts';
 import { loadTexts } from '../data/textsRemote';
 import { registerWebFonts } from '../lib/webFonts';
-import { LoadingScreen } from '../components/GearsLoader';
+import { LoadingScreen } from '@kiezcoins/ui/components/GearsLoader';
 import { StartFilm } from '../components/StartFilm';
 import { handStartFilmToWelcome, loadStartFilmDue } from '../lib/startFilm';
 import { InstallHint } from '../components/InstallHint';
-import { WebSafeArea } from '../components/WebSafeArea';
+import { WebSafeArea } from '@kiezcoins/ui/components/WebSafeArea';
 import { FrontSpaceProvider } from '@kiezcoins/ui/theme/signal';
 import { RouteSpace } from '../components/RouteSpace';
-import { KeyboardProvider } from '../components/Keyboard';
+import { KeyboardProvider } from '@kiezcoins/ui/components/Keyboard';
 import { FriendInviteNotice } from '../components/FriendInviteNotice';
 import { PushAutoOn } from '../components/PushAutoOn';
 import { BadgeNotice } from '../components/BadgeNotice';
@@ -62,7 +62,7 @@ import { setLastScreen } from '../lib/errorReport';
 import { HeartBurst } from '../components/HeartBurst';
 import { markIntroDone } from '../lib/intro';
 import { appLook, paintLookPage, useLook } from '@kiezcoins/ui/theme/look';
-import { hoverTone } from '../components/HoverFill';
+import { hoverTone } from '@kiezcoins/ui/components/HoverFill';
 
 SplashScreen.preventAutoHideAsync();
 

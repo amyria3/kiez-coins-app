@@ -1,10 +1,10 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { supabase } from '../lib/supabase';
-import { otherLanguages, setTextOverrides, type TextRow } from './texts';
+import { otherLanguages, setTextOverrides, type TextRow } from '@kiezcoins/sprache/texts';
 
 /**
- * Geänderte Texte aus Supabase (Tabelle `app_texts`) laden und an `src/data/texts.ts` geben.
+ * Geänderte Texte aus Supabase (Tabelle `app_texts`) laden und an `packages/sprache/texts.ts` geben.
  *
  * Stand 28.12.2026: Die Texte stehen im Code, die Übersetzungen liegen als Sprachpakete in der App. Aus der Datenbank
  * kommen nur Abweichungen (heute rund 20 Zeilen, 4 kB). `app_texts_stand(bekannt)` vergleicht den Stand auf dem

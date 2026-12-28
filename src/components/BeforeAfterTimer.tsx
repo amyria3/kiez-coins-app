@@ -5,10 +5,10 @@ import Svg, { Circle } from 'react-native-svg';
 
 import { formatClock } from '../data/format';
 import { BEFORE_AFTER_MAX_MS } from '../data/remote';
-import { t } from '../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import type { Challenge } from '../data/types';
 import { themed, color, radius, space, stroke, text } from '@kiezcoins/ui/theme/tokens';
-import { Text } from './T';
+import { Text } from '@kiezcoins/ui/components/T';
 
 /** Aktuelle Zeit, jede `everyMs` neu. Ohne `active` steht die Uhr. */
 export function useNow(everyMs = 1000, active = true): number {

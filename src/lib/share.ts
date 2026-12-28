@@ -1,6 +1,6 @@
 import { Alert, Platform, Share } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
-import { t } from '../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 
 /**
  * Ergebnis eines Teilens. `shared`: Das Teilen-Menü hat übernommen. `cancelled`: Die Person hat es geschlossen.

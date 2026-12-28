@@ -1,12 +1,12 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { TextField } from './Form';
-import type { SaveState } from './SaveMark';
-import { Icon } from './icons/Icon';
-import { ClampText } from './ClampText';
-import { Text } from './T';
+import type { SaveState } from '@kiezcoins/ui/components/SaveMark';
+import { Icon } from '@kiezcoins/ui/components/icons/Icon';
+import { ClampText } from '@kiezcoins/ui/components/ClampText';
+import { Text } from '@kiezcoins/ui/components/T';
 import { PlaceField } from './PlaceField';
-import { t } from '../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import { callPhone, openInMaps, openLink, shortLinkText } from '../lib/places';
 import { themed, space, text } from '@kiezcoins/ui/theme/tokens';
 

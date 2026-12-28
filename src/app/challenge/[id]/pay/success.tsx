@@ -1,11 +1,11 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import { StatusBadge } from '../../../../components/Badges';
-import { Button } from '../../../../components/Button';
+import { Button } from '@kiezcoins/ui/components/Button';
 import { ResultScreen } from '../../../../components/Screen';
 import { nameInText } from '../../../../data/format';
 import { useChallenge, useStore } from '../../../../data/store';
-import { t } from '../../../../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import { useLook } from '@kiezcoins/ui/theme/look';
 import { feedHref } from '../../../../lib/feedLink';
 

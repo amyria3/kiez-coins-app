@@ -1,4 +1,4 @@
-import { t } from '../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 
 /**
  * Sticker für den Startbildschirm (Daria, 27.12.2026: „ein paar von den ‚joyful‘ Stickern, dasselbe Prinzip, bei jedem

@@ -1,12 +1,12 @@
 import { StyleSheet, View } from 'react-native';
-import { Text } from './T';
+import { Text } from '@kiezcoins/ui/components/T';
 
 import { formatCents, formatEuroCents } from '../data/format';
 import type { Challenge, PayoutShare, User } from '../data/types';
 import { themed, color, space, text } from '@kiezcoins/ui/theme/tokens';
 import { Notice, QuestionHint } from './Content';
 import { CopyField } from './Form';
-import { t, tAbout } from '../data/texts';
+import { t, tAbout } from '@kiezcoins/sprache/texts';
 
 type PaymentDetailsProps = {
   challenge: Challenge;

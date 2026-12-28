@@ -17,7 +17,7 @@ import { useExtrasShown } from './features';
 import { useFeature } from './unlock';
 import { errorText, isPrivateShowcasePhoto, photoUrl, showcaseVisibilityOf, signPhotos, syncShowcasePhotos, uploadPhoto } from './remote';
 import { useStore } from './store';
-import { t } from './texts';
+import { t } from '@kiezcoins/sprache/texts';
 import { merkeGrenze } from './grenze';
 import type { ImageSource } from './types';
 

@@ -1,7 +1,7 @@
 import { Platform } from 'react-native';
 
 import { cardLinks, showcasePublicLink, type Showcase } from '../data/showcase';
-import { t } from '../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import { setCardTranslator, type CardData } from './businessCardCanvas';
 
 /**

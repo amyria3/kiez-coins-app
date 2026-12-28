@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Easing, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
-import { setAsideExtra } from '../DesktopNav';
+import { setAsideExtra } from '@kiezcoins/ui/components/desktopColumns';
 import { DESKTOP_ASIDE_WIDTH, DESKTOP_DAY_COMPOSE_WIDTH, DESKTOP_DAY_WIDTH } from '@kiezcoins/ui/theme/layout';
 import { bumpRoutine, setComposeDay, useComposeDay, useDayHeadHeight } from '../../data/routineView';
-import { t } from '../../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import { themed, color, space } from '@kiezcoins/ui/theme/tokens';
-import { Icon } from '../icons/Icon';
-import { Text } from '../T';
+import { Icon } from '@kiezcoins/ui/components/icons/Icon';
+import { Text } from '@kiezcoins/ui/components/T';
 import { ReminderForm } from './ReminderForm';
 import { useReduceMotion } from './shared';
 import { styles as routineStyles } from './styles';

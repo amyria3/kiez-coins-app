@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Text } from '../../../../components/T';
+import { Text } from '@kiezcoins/ui/components/T';
 import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import { AuthorRow } from '../../../../components/AuthorRow';
 import { StatusBadge } from '../../../../components/Badges';
-import { Button } from '../../../../components/Button';
+import { Button } from '@kiezcoins/ui/components/Button';
 import { Explanation, FieldGroup } from '../../../../components/Content';
 import { CheckOption } from '../../../../components/Form';
 import { splitCents } from '../../../../data/coins';
@@ -15,7 +15,7 @@ import { formatCents, formatEuro, nameInText } from '../../../../data/format';
 import { useChallenge, useStore } from '../../../../data/store';
 import type { ImageSource } from '../../../../data/types';
 import { themed, color, radius, space, text } from '@kiezcoins/ui/theme/tokens';
-import { t } from '../../../../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import { useGoBack } from '../../../../lib/goBack';
 import { WithMentions } from '../../../../components/WithMentions';
 import { joinedIds } from '../../../../data/weChallenge';

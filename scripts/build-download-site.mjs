@@ -124,7 +124,7 @@ ${footer}
 `;
 
 // ---------- Startseite mit Prototyp ----------
-const { iconSvgs } = await loadTs('src/components/icons/svgs.ts');
+const { iconSvgs } = await loadTs('packages/ui/components/icons/svgs.ts');
 const brand = await loadTs('src/components/icons/brandSvgs.ts');
 const { crownSvg } = await loadTs('src/components/icons/crownSvg.ts');
 const { diamondSvgs } = await loadTs('src/components/icons/diamondSvgs.ts');
@@ -140,10 +140,10 @@ const { kartenbilder, filterDefs } = await import('./site/kunst.mjs');
 const C = { text: '#F0F0F0', muted: '#A0A0A0', purple: '#7E94FF', pink: '#FFB2E5', green: '#93F4A7', dark: '#1F2123' };
 const icon = (name, c) => ({ w: iconSvgs[name].width, h: iconSvgs[name].height, svg: iconSvgs[name].svg(c) });
 // Der Prototyp zeigt den Look Mono, Richtung C „Zarte Tönung“ (Daria, 2026-11-26): weißer Grund, Schwarz als
-// Bedienfarbe, Linien-Icons aus Phosphor wie in der App (src/components/icons/lineSvgs.ts). Farbe trägt nur das Herz.
+// Bedienfarbe, Linien-Icons aus Phosphor wie in der App (packages/ui/components/icons/lineSvgs.ts). Farbe trägt nur das Herz.
 // Werte wie `mono` in packages/ui/theme/tokens.ts.
 const M = { ink: '#0D0E19', soft: '#5C5F70', herz: '#E5484D', white: '#F8F7F3' };
-const { phosphorRegular, phosphorFill } = await loadTs('src/components/icons/phosphorSvgs.ts');
+const { phosphorRegular, phosphorFill } = await loadTs('packages/ui/components/icons/phosphorSvgs.ts');
 const ph = (name, c, filled = false) => {
   const d = (filled && phosphorFill[name]) || phosphorRegular[name];
   return { w: 24, h: 24, svg: `<svg width="24" height="24" viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg" fill="${c}">${d.map((x) => `<path d="${x}"/>`).join('')}</svg>` };
@@ -164,9 +164,9 @@ const doubleHeart = (c, id) => {
       `<path d="${line}" transform="translate(31 16) scale(0.88)" fill="${c}"/></svg>`,
   };
 };
-// Darias Icons als Linie wie im Look Kiez (src/components/icons/klartextSvgs.ts, Daria, 2026-11-30: „alte Icons gern
+// Darias Icons als Linie wie im Look Kiez (packages/ui/components/icons/klartextSvgs.ts, Daria, 2026-11-30: „alte Icons gern
 // ersetzen“). Strich 1,5 px in jeder Größe über vector-effect, rundum etwas Luft, damit keine Linie abgeschnitten wird.
-const { klartextSvgs } = await loadTs('src/components/icons/klartextSvgs.ts');
+const { klartextSvgs } = await loadTs('packages/ui/components/icons/klartextSvgs.ts');
 const kt = (name, c) => {
   const d = klartextSvgs[name];
   const pad = d.height * 0.06;

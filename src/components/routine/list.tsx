@@ -9,7 +9,7 @@ import { allDoneLine, dayName } from '../../data/katerRoutine';
 import { addDays, capitalize, dueAt, isOnce, isOverdue, kindOf, loadPastDay, localDate, onlyOnStack, type Reminder, type ReminderEnd } from '../../data/reminders';
 import type { Stack } from '../../data/stacks';
 import { stackNameOf, stackShelf } from '../../data/stackView';
-import { localeTag, t } from '../../data/texts';
+import { localeTag, t } from '@kiezcoins/sprache/texts';
 import { eventOver, isLater, isUrgent, restingOf, sortByUrgency, sortDay, type DayEntry } from '../../data/urgency';
 import { RoutineCalendarStages } from './calendar';
 import { CalendarCard, EventCard, HandButton, SavedCard, TaskCard } from './cards';
@@ -24,7 +24,7 @@ import { setComposeDay, setKaterLine, setRoutineDay, useRoutineDay } from '../..
 import { useRouter } from 'expo-router';
 import { color } from '@kiezcoins/ui/theme/tokens';
 import { useDesktop } from '@kiezcoins/ui/theme/layout';
-import { Text } from '../T';
+import { Text } from '@kiezcoins/ui/components/T';
 import { useLook } from '@kiezcoins/ui/theme/look';
 
 type DayCards = { tasks: Reminder[]; fixed: Reminder[]; events: CalendarEvent[]; optional: Reminder[]; saved: Saved[]; group: GroupEntry[]; busy: BusySlot[] };

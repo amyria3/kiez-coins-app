@@ -3,7 +3,7 @@
  * der App zu Cloudflare R2; die Funktion gibt nur die signierten Adressen heraus.
  */
 import { supabase } from '../../lib/supabase';
-import { t } from '../texts';
+import { t } from '@kiezcoins/sprache/texts';
 import type { ImageSource } from '../types';
 import { videoOf, type VideoRef, type VideoRow } from '../video';
 import { stripVideoMetadata } from '../../lib/videoMetadata';

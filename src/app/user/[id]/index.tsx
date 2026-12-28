@@ -1,16 +1,16 @@
 import { useEffect, useState } from 'react';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
-import { Text } from '../../../components/T';
+import { Text } from '@kiezcoins/ui/components/T';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import { Avatar, hiddenText, useHideName } from '../../../components/AuthorRow';
 import { BadgeStrip } from '../../../components/BadgeStrip';
-import { Button, COLUMN_WIDTH } from '../../../components/Button';
+import { Button, COLUMN_WIDTH } from '@kiezcoins/ui/components/Button';
 import { QuestionHint } from '../../../components/Content';
-import { Icon } from '../../../components/icons/Icon';
-import { NavRow } from '../../../components/Rows';
+import { Icon } from '@kiezcoins/ui/components/icons/Icon';
+import { NavRow } from '@kiezcoins/ui/components/Rows';
 import { SubScreen } from '../../../components/Screen';
-import { useDesktopContentWidth } from '../../../components/DesktopNav';
+import { useDesktopContentWidth } from '@kiezcoins/ui/components/desktopColumns';
 import { DESKTOP_MENU_WIDTH, useDesktop } from '@kiezcoins/ui/theme/layout';
 import { nameInText } from '../../../data/format';
 import {
@@ -28,7 +28,7 @@ import {
 import { useStore } from '../../../data/store';
 import { loadMemberCards, type MemberCard } from '../../../data/teamCards';
 import { themed, color, space, text } from '@kiezcoins/ui/theme/tokens';
-import { t, tAbout } from '../../../data/texts';
+import { t, tAbout } from '@kiezcoins/sprache/texts';
 import { useGoBack } from '../../../lib/goBack';
 import { openLink } from '../../../lib/places';
 import { useLook } from '@kiezcoins/ui/theme/look';

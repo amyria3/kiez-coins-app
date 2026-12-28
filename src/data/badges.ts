@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 
 import { supabase } from '../lib/supabase';
 import { useStore } from './store';
-import { t } from './texts';
+import { t } from '@kiezcoins/sprache/texts';
 
 /**
  * Abzeichen am Avatar (Daria, 2026-10-31). Die Datenbank vergibt sie (Migration 20261101000100_abzeichen.sql),

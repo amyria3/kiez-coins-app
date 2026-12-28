@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
-import { Text } from '../../../../components/T';
+import { Text } from '@kiezcoins/ui/components/T';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
-import { Button } from '../../../../components/Button';
+import { Button } from '@kiezcoins/ui/components/Button';
 import { Notice } from '../../../../components/Content';
 import { RadioOption, TextField } from '../../../../components/Form';
 import { SubScreen } from '../../../../components/Screen';
@@ -11,7 +11,7 @@ import { errorText, reportChallenge } from '../../../../data/remote';
 import { useChallenge, useStore } from '../../../../data/store';
 import type { ChallengeReportReason } from '../../../../data/types';
 import { themed, color, space, text } from '@kiezcoins/ui/theme/tokens';
-import { NudgeArea, useNudge } from '../../../../components/Nudge';
+import { NudgeArea, useNudge } from '@kiezcoins/ui/components/Nudge';
 import { useGoBack } from '../../../../lib/goBack';
 import { useLook } from '@kiezcoins/ui/theme/look';
 

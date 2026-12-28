@@ -1,7 +1,7 @@
 import { Alert } from 'react-native';
 import { useRouter } from 'expo-router';
 
-import { Button } from '../../../components/Button';
+import { Button } from '@kiezcoins/ui/components/Button';
 import { KaterCard, Notice, QuestionHint } from '../../../components/Content';
 import { SubScreen } from '../../../components/Screen';
 import { hasOpenWork } from '../../../data/openWork';

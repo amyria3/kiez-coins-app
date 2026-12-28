@@ -1,8 +1,8 @@
 import { StyleSheet, View } from 'react-native';
-import { Text } from '../components/T';
+import { Text } from '@kiezcoins/ui/components/T';
 import { useRouter, type Href } from 'expo-router';
 
-import { Button } from '../components/Button';
+import { Button } from '@kiezcoins/ui/components/Button';
 import { FieldGroup, QuestionHint } from '../components/Content';
 import { Chip, ChipGroup, RadioOption } from '../components/Form';
 import { SubScreen } from '../components/Screen';

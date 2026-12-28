@@ -6,17 +6,17 @@ import { localDate } from '../data/reminders';
 import { sendCardMail, type CardMailResult, type Showcase } from '../data/showcase';
 import { useStore } from '../data/store';
 import { visibleEmail } from '../data/auth';
-import { t } from '../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import { letzteGrenzeText } from '../data/grenze';
 import { themed, color, radius, space, text } from '@kiezcoins/ui/theme/tokens';
-import { Button } from './Button';
+import { Button } from '@kiezcoins/ui/components/Button';
 import { Notice } from './Content';
 import { EMAIL_FIELD, GIVEN_NAME_FIELD, NAME_FIELD, TextField } from './Form';
-import { useKeyboardHeight } from './Keyboard';
-import { scrollIntoView } from './Nudge';
-import { Text } from './T';
+import { useKeyboardHeight } from '@kiezcoins/ui/components/Keyboard';
+import { scrollIntoView } from '@kiezcoins/ui/components/Nudge';
+import { Text } from '@kiezcoins/ui/components/T';
 import { PlaceField } from './showcase/PlaceField';
-import type { IconName } from './icons/svgs';
+import type { IconName } from '@kiezcoins/ui/components/icons/svgs';
 
 const isEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 

@@ -2,11 +2,11 @@ import { View } from 'react-native';
 
 import { FieldGroup } from './Content';
 import { RadioOption } from './Form';
-import { Text } from './T';
+import { Text } from '@kiezcoins/ui/components/T';
 import { genders } from '../data/format';
 import type { Gender } from '../data/types';
 import { color, space, text } from '@kiezcoins/ui/theme/tokens';
-import { t } from '../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 
 /**
  * Auswahl „er“, „sie“ oder „unbestimmt (Person)“ (Daria, 24.10.2026). Steht im Onboarding auf der Seite

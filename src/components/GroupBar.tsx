@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Text } from './T';
+import { Text } from '@kiezcoins/ui/components/T';
 
 import { countsTowardLimit, leaderboard, MAX_GROUPS } from '../data/groups';
 import type { Challenge, Group, User } from '../data/types';
@@ -10,10 +10,10 @@ import { showcaseOfGroup, useShowcaseEnabled } from '../data/showcase';
 import { Avatar } from './AuthorRow';
 import { themed, color, radius, size, space, text } from '@kiezcoins/ui/theme/tokens';
 import { FeedStateMessage } from './FeedStateMessage';
-import { Dropdown } from './Dropdown';
-import { BadgeButton } from './ListToggle';
-import { t } from '../data/texts';
-import { Icon } from './icons/Icon';
+import { Dropdown } from '@kiezcoins/ui/components/Dropdown';
+import { BadgeButton } from '@kiezcoins/ui/components/ListToggle';
+import { t } from '@kiezcoins/sprache/texts';
+import { Icon } from '@kiezcoins/ui/components/icons/Icon';
 import { DESKTOP_SWITCH_WIDTH, useDesktop, FEED_INSET } from '@kiezcoins/ui/theme/layout';
 
 /** Schaufenster-Icon im Knopf: so hoch wie die Schrift, damit Baum und Häuser lesbar bleiben */

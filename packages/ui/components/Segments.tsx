@@ -4,7 +4,7 @@ import Svg, { Defs, G, Mask, Path, Rect } from 'react-native-svg';
 
 import { Text, withKarlaSpacing } from './T';
 import { fitShape, SWITCH_KNOB, SWITCH_TRACK } from './handSwitch';
-import { isRtl, t } from '../data/texts';
+import { isRtl, t } from '@kiezcoins/sprache/texts';
 import { fitSpacing, fullWidth, labelCap, restLayouts, tracksOf, type SegmentMetrics, type SegmentSpace } from '../lib/segmentTracks';
 import { DESKTOP_SWITCH_WIDTH, useDesktop } from '@kiezcoins/ui/theme/layout';
 import { useAccentColor, usePrivateSignal } from '@kiezcoins/ui/theme/signal';

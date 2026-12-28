@@ -18,16 +18,16 @@ import {
   type StickerCollection,
 } from '../../data/stickers';
 import { useStore } from '../../data/store';
-import { t } from '../../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import { useFeature } from '../../data/unlock';
 import { themed, color, radius, space, text } from '@kiezcoins/ui/theme/tokens';
 import { AddSlot } from '../AddSlot';
-import { Button } from '../Button';
+import { Button } from '@kiezcoins/ui/components/Button';
 import { Explanation, Notice } from '../Content';
-import { Dialog } from '../Dialog';
+import { Dialog } from '@kiezcoins/ui/components/Dialog';
 import { TextField } from '../Form';
-import { IconButton } from '../IconButton';
-import { Text } from '../T';
+import { IconButton } from '@kiezcoins/ui/components/IconButton';
+import { Text } from '@kiezcoins/ui/components/T';
 
 /**
  * Eigene Sticker-Kollektionen auswählen und anlegen (Maria Arkadieff, 2026-12-10). Öffnet sich über den Sticker-Knopf

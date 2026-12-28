@@ -9,20 +9,20 @@ import { weekdayShort } from '../../data/katerRoutine';
 import { addDays, capitalize, dayState, END_OF_DAY, isOverdue, isoWeekday, loadRoutineDays, localDate, weekStart, type Reminder, type RoutineDays } from '../../data/reminders';
 import { CALENDAR_TOP, calendarLevelBy, getCalendarLevel, setCalendarLevel, setCalendarMonth, setComposeDay, setFocusCard, setRoutineDay, useCalendarLevel, useCalendarMonth, useExpandedCard, useKaterLine, useRoutineData, useRoutineDay, type CalendarLevel } from '../../data/routineView';
 import { doneOn, isUndatedEntry, occursOn, type GroupEntry } from '../../data/groupEntryDates';
-import { localeTag, t } from '../../data/texts';
+import { localeTag, t } from '@kiezcoins/sprache/texts';
 import { color, space } from '@kiezcoins/ui/theme/tokens';
 import { useDesktop, usePageGutter } from '@kiezcoins/ui/theme/layout';
 import { appLook } from '@kiezcoins/ui/theme/look';
-import { Text } from '../T';
+import { Text } from '@kiezcoins/ui/components/T';
 import { KaterCheckIn } from './checkIn';
-import { Icon } from '../icons/Icon';
+import { Icon } from '@kiezcoins/ui/components/icons/Icon';
 import { HandButton } from './cards';
 import { ComposeSlide } from './composeAside';
 import { LEGEND_DAY } from './constants';
 import { Saved, useReduceMotion, useToday } from './shared';
 import { Drifting } from './stack';
 import { styles } from './styles';
-import { dragPan } from '../../lib/dragPan';
+import { dragPan } from '@kiezcoins/ui/lib/dragPan';
 
 /**
  * „Neu anfangen“ nur, wenn der Monat schlecht lief (Maria, 2026-12-22: „Nur zeigen, wenn weniger als 80% Erfolgsrate“).

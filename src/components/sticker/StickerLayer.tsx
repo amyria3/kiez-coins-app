@@ -4,13 +4,13 @@ import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { signStickers, stickerUrl } from '../../data/remote/photos';
 import { cleanSticker, resizeAndTurn, type PlacedSticker } from '../../data/stickerPlacement';
-import { t } from '../../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import type { ImageSource } from '../../data/types';
 import { useLook } from '@kiezcoins/ui/theme/look';
 import { useFocusColor } from '@kiezcoins/ui/theme/signal';
 import { themed, color, withAlpha } from '@kiezcoins/ui/theme/tokens';
-import { Icon } from '../icons/Icon';
-import { dragPan } from '../../lib/dragPan';
+import { Icon } from '@kiezcoins/ui/components/icons/Icon';
+import { dragPan } from '@kiezcoins/ui/lib/dragPan';
 
 /**
  * Eigene Sticker auf dem Foto (Maria Arkadieff, 2026-12-10). Eine Ebene über dem Foto wie der Text auf dem Foto

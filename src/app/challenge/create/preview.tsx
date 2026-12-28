@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Animated, Platform, Pressable, StyleSheet, View } from 'react-native';
-import { Text } from '../../../components/T';
+import { Text } from '@kiezcoins/ui/components/T';
 import MaskedView from '@react-native-masked-view/masked-view';
 import { BlurView } from 'expo-blur';
 import Svg, { Path } from 'react-native-svg';
@@ -9,7 +9,7 @@ import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area
 
 import { AuthorRow } from '../../../components/AuthorRow';
 import { Notice } from '../../../components/Content';
-import { Button } from '../../../components/Button';
+import { Button } from '@kiezcoins/ui/components/Button';
 import { DeadlineBadge, StatusBadge, VeryPrivateBadge } from '../../../components/Badges';
 import { markComposeDone } from '../../../components/compose/compose';
 import { celebratePost } from '../../../components/HeartBurst';
@@ -28,9 +28,9 @@ import type { RiddleReward } from '../../../data/types';
 import { participationText } from '../../../data/weChallenge';
 import { sharedBountyText } from '../../../data/coins';
 import { crosspostChallenge, loadCrosspostSelection, useCrosspostEnabled } from '../../../data/crosspost';
-import { t } from '../../../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import { useLook } from '@kiezcoins/ui/theme/look';
-import { dragPan } from '../../../lib/dragPan';
+import { dragPan } from '@kiezcoins/ui/lib/dragPan';
 
 /** Breite des ausgeblurrten Rands links und rechts (schmal, Daria 22.10.2026) */
 const EDGE = space[8];

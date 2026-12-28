@@ -1,6 +1,6 @@
 import type { Challenge, PayoutLine } from './types';
 import { formatCents } from './format';
-import { t } from './texts';
+import { t } from '@kiezcoins/sprache/texts';
 import { joinedIds } from './weChallenge';
 
 // ---------------------------------------------------------------------------

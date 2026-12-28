@@ -11,7 +11,7 @@ import { countButton } from './remote';
 import { useExtrasShown } from './features';
 import { useStore } from './store';
 import { antwortVon, grenzeAus, grenzeText } from './grenze';
-import { t } from './texts';
+import { t } from '@kiezcoins/sprache/texts';
 
 /**
  * Weiterposten (Daria, 05.11.2026): Öffentliche Posts lassen sich zusätzlich auf anderen Plattformen veröffentlichen.

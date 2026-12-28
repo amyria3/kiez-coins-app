@@ -5,27 +5,56 @@ import Svg, { Path } from 'react-native-svg';
 
 import { themed, color, font, markerShape, radius, sideNav, size, space, stroke, text, withAlpha, groundStyle } from '@kiezcoins/ui/theme/tokens';
 import { appLook } from '@kiezcoins/ui/theme/look';
-import { handShapePath } from './handShape';
+import { handShapePath } from '@kiezcoins/ui/components/handShape';
 import { FancyFill } from './FancyFill';
-import { DESKTOP_ASIDE_WIDTH, DESKTOP_CONTENT_WIDTH, DESKTOP_FRAME_MAX, DESKTOP_MENU_WIDTH, DESKTOP_COLUMN_AIR, DESKTOP_SIDE_AIR, useDesktop } from '@kiezcoins/ui/theme/layout';
-import { gapsFor } from '@kiezcoins/ui/theme/gap';
-import { t } from '../data/texts';
+import { DESKTOP_ASIDE_WIDTH, DESKTOP_CONTENT_WIDTH, DESKTOP_FRAME_MAX, DESKTOP_MENU_WIDTH, useDesktop } from '@kiezcoins/ui/theme/layout';
+import { t } from '@kiezcoins/sprache/texts';
 import { useStore } from '../data/store';
 import { useFriendRequests, useUnreadLive, useUnreadMessages } from '../data/chat';
 import { useRoutineEnabled } from '../data/routine';
 import { countButton } from '../data/remote';
 import { useModes } from '../data/features';
 import { cardShowcaseOf, currentOwnShowcaseOf, useMyShowcases, useShowcaseOffered, type Showcase } from '../data/showcase';
-import { Icon, LINE_SCALE, type IconName } from './icons/Icon';
+import { Icon, LINE_SCALE, type IconName } from '@kiezcoins/ui/components/icons/Icon';
 import { CrownIcon } from './icons/Brand';
 import { WORDMARK_BOTTOM, WORDMARK_LEFT, WORDMARK_LETTERS, WORDMARK_RIGHT, WORDMARK_TOP } from './icons/wordmarkLetters';
-import { Text } from './T';
-import { UnreadBadge, UnreadCount } from './UnreadBadge';
+import { Text } from '@kiezcoins/ui/components/T';
+import { UnreadBadge, UnreadCount } from '@kiezcoins/ui/components/UnreadBadge';
 import { KaterCircle } from './Content';
 import type { TabKey } from './TabBar';
 import { feedHref, groupFeedHref } from '../lib/feedLink';
-import { hoverTone } from './HoverFill';
-import { usePillDockHeight } from './FloatingPill';
+import { hoverTone } from '@kiezcoins/ui/components/HoverFill';
+import { usePillDockHeight } from '@kiezcoins/ui/components/FloatingPill';
+import {
+  ASIDE_PAD,
+  COLUMN_AIR,
+  DOCK_MAX,
+  DOCK_MIN_WIDTH,
+  GRID,
+  PAGE_GUTTER_DESK,
+  ROW_TWO,
+  SIDE_AIR,
+  innerGrow,
+  readAsideExtra,
+  readAsideFit,
+  readAsideHost,
+  readAsideUsed,
+  readContentWidth,
+  readDockHost,
+  readDockUsed,
+  readPillHost,
+  setAsideHost,
+  setColumnFrame,
+  setDockHost,
+  setDockReady,
+  setPillAnchor,
+  setPillHost,
+  subscribeAside,
+  subscribeDock,
+  subscribeExtra,
+  subscribeFit,
+  subscribeWidth,
+} from '@kiezcoins/ui/components/desktopColumns';
 
 /**
  * Desktop-Fassung, Schritt 1 (Daria, 2026-11-28, Variante B aus dem Entwurf „KiezCoins am Desktop“): Ab 680 px
@@ -79,222 +108,6 @@ export function useDesktopNavState(state: DesktopNavState, enabled: boolean) {
   );
 }
 
-/** Rechte Spalte: Die Seite, die vorn ist, legt dort ihren Inhalt ab (DesktopAside.web.tsx) */
-let asideHost: HTMLElement | null = null;
-const asideListeners = new Set<() => void>();
-const subscribeAside = (l: () => void) => {
-  asideListeners.add(l);
-  return () => asideListeners.delete(l);
-};
-const readAside = () => asideHost;
-const setAsideHost = (el: unknown) => {
-  const next = (el as HTMLElement | null) ?? null;
-  if (next === asideHost) return;
-  asideHost = next;
-  asideListeners.forEach((l) => l());
-};
-export function useAsideHost(): HTMLElement | null {
-  return useSyncExternalStore(subscribeAside, readAside, () => null);
-}
-
-/** Wie viele Seiten gerade etwas in die rechte Spalte legen: Ohne Inhalt nimmt sie keinen Platz ein */
-let asideUsers = 0;
-const readAsideUsed = () => asideUsers > 0;
-export function claimAside() {
-  asideUsers += 1;
-  asideListeners.forEach((l) => l());
-  return () => {
-    asideUsers -= 1;
-    asideListeners.forEach((l) => l());
-  };
-}
-
-/**
- * Untere Zelle der rechten Spalte (Maria, 2026-12-21: „rechte Spalte horizontal geteilt. Wenn die Zelle unten rechts leer
- * ist, verschwindet sie komplett, ansonsten wächst sie max auf die Hälfte der Höhe. Klicke ich darauf, wächst sie auf
- * 80% der Höhe. Dasselbe Wachstum-Verhalten gilt für die Zelle oben rechts.“). Dort stehen schwebende Konversationen
- * (`FloatingConversation` über `DesktopDock`), statt über dem Inhalt der Spalte zu liegen.
- */
-let dockHost: HTMLElement | null = null;
-let dockUsers = 0;
-/** Gibt es die Spalte gerade (angemeldet, ab 1200 px)? Sonst bleibt die Konversation in der Inhaltsspalte. */
-let dockReady = false;
-const dockListeners = new Set<() => void>();
-const subscribeDock = (l: () => void) => {
-  dockListeners.add(l);
-  return () => dockListeners.delete(l);
-};
-const notifyDock = () => dockListeners.forEach((l) => l());
-const setDockHost = (el: unknown) => {
-  const next = (el as HTMLElement | null) ?? null;
-  if (next === dockHost) return;
-  dockHost = next;
-  notifyDock();
-};
-export const useDockHost = () => useSyncExternalStore(subscribeDock, () => dockHost, () => null);
-export const useDockReady = () => useSyncExternalStore(subscribeDock, () => dockReady, () => false);
-const readDockUsed = () => dockUsers > 0;
-export function claimDock() {
-  dockUsers += 1;
-  notifyDock();
-  return () => {
-    dockUsers -= 1;
-    notifyDock();
-  };
-}
-function setDockReady(next: boolean) {
-  if (next === dockReady) return;
-  dockReady = next;
-  notifyDock();
-}
-
-/**
- * Ablage der Pille mit den Einstellungen der Seite (Maria, 2026-12-21: „Als Ausgangsposition gern über ‚Etwas posten‘
- * und leicht nach links versetzt, so dass man merkt, dass es beweglich ist und da einfach ‚abgelegt‘ wurde“). Die
- * Seitenleiste meldet, wo ihre Hauptaktion steht; die Pille liegt in einer Ebene über dem ganzen Fenster, damit man sie
- * überallhin ziehen kann, ohne dass die Leiste sie abschneidet.
- */
-let pillHost: HTMLElement | null = null;
-let pillAnchor: { left: number; top: number; width: number } | null = null;
-const pillListeners = new Set<() => void>();
-const subscribePill = (l: () => void) => {
-  pillListeners.add(l);
-  return () => pillListeners.delete(l);
-};
-const notifyPill = () => pillListeners.forEach((l) => l());
-const setPillHost = (el: unknown) => {
-  const next = (el as HTMLElement | null) ?? null;
-  if (next === pillHost) return;
-  pillHost = next;
-  notifyPill();
-};
-export const usePillHost = () => useSyncExternalStore(subscribePill, () => pillHost, () => null);
-/** Linke obere Ecke und Breite der Hauptaktion unten in der Seitenleiste, gemessen an der Ebene der Pille */
-export const usePillAnchor = () => useSyncExternalStore(subscribePill, () => pillAnchor, () => null);
-function setPillAnchor(next: { left: number; top: number; width: number } | null) {
-  if (next === pillAnchor || (next && pillAnchor && next.left === pillAnchor.left && next.top === pillAnchor.top && next.width === pillAnchor.width)) return;
-  pillAnchor = next;
-  notifyPill();
-}
-
-/** Höhe der Zellen: ohne Wahl unten höchstens die Hälfte, angeklickt die angeklickte 80 %, die andere den Rest */
-const DOCK_MAX = { none: '50%', bottom: '80%', top: '20%' } as const;
-/** Schmaler als das trennt der Text der Konversation fast jede Zeile (Maria, 2026-12-21: „Umbruch“) */
-const DOCK_MIN_WIDTH = 330;
-
-/**
- * Lage der Inhaltsspalte im Fenster (links, Breite), am Desktop gemessen. Schwebende Konversationen stehen darin, statt
- * über Seitenleiste oder rechte Spalte zu laufen (Maria, 2026-12-20: „brauchen dafür einen besseren Platz“).
- */
-type ColumnFrame = { left: number; width: number };
-let columnFrame: ColumnFrame | null = null;
-const frameListeners = new Set<() => void>();
-const subscribeFrame = (l: () => void) => {
-  frameListeners.add(l);
-  return () => frameListeners.delete(l);
-};
-function setColumnFrame(left: number, width: number) {
-  if (columnFrame && columnFrame.left === left && columnFrame.width === width) return;
-  columnFrame = { left, width };
-  frameListeners.forEach((l) => l());
-}
-export const useColumnFrame = () => useSyncExternalStore(subscribeFrame, () => columnFrame, () => null);
-
-
-/**
- * Breite des Inhalts der Seite, die vorn ist. Ohne Angabe die Lesebreite `DESKTOP_CONTENT_WIDTH`; der Feed nimmt mehr,
- * damit zwei Spalten Posts nebeneinander passen.
- */
-let contentWidth: number = DESKTOP_CONTENT_WIDTH;
-const widthListeners = new Set<() => void>();
-const subscribeWidth = (l: () => void) => {
-  widthListeners.add(l);
-  return () => widthListeners.delete(l);
-};
-const setContentWidth = (w: number) => {
-  if (w === contentWidth) return;
-  contentWidth = w;
-  widthListeners.forEach((l) => l());
-};
-export function useDesktopContentWidth(width: number | undefined) {
-  useFocusEffect(
-    useCallback(() => {
-      if (!width) return;
-      setContentWidth(width);
-      return () => setContentWidth(DESKTOP_CONTENT_WIDTH);
-    }, [width]),
-  );
-}
-
-/**
- * Einstellungsseiten außerhalb von „Dein Konto“ (Gruppe, Schaufenster verwalten und bearbeiten, Visitenkarte
- * bearbeiten) stehen so breit wie die Menü- und Kontoseiten (Maria Arkadieff, 2026-12-21: „Alle auf 420“). Sie sind
- * gleich gebaut (SettingsSections), also gleich breit. `on` für Seiten, die nur zeitweise Einstellungsseite sind.
- */
-export function useSettingsWidth(on = true) {
-  useDesktopContentWidth(on ? DESKTOP_MENU_WIDTH : undefined);
-}
-
-/**
- * Zusätzliche Breite der rechten Spalte, die die Mitte abgibt (Daria, 2026-11-30: „Die Spalte mit dem Tag kann locker
- * 40% schmaler werden“): Solange „Neue Erinnerung“ neben dem Tag steht, wird die Mitte schmaler und die Spalte um
- * genau so viel breiter. Das Ganze bleibt gleich breit und steht still (`stageMax` rechnet ohne), nur die Grenze
- * dazwischen gleitet: Die Mitte füllt mit `flex: 1`, was neben der Spalte bleibt.
- */
-let asideExtra = 0;
-const extraListeners = new Set<() => void>();
-const subscribeExtra = (l: () => void) => {
-  extraListeners.add(l);
-  return () => extraListeners.delete(l);
-};
-export function setAsideExtra(px: number) {
-  if (px === asideExtra) return;
-  asideExtra = px;
-  extraListeners.forEach((l) => l());
-}
-
-/**
- * Rechte Spalte so breit wie ihr Inhalt (Daria, 2026-11-30: „den ganzen Stapel mittig setzen“, als Layout-Prinzip):
- * Eine kurze Liste wie „Auf dieser Seite“ ließ in der festen Spalte rechts rund 120 px leer, das Ganze kippte nach
- * links. Meldet der Inhalt seine Breite, wird die Spalte genau so breit, und Leiste, Inhalt und Spalte stehen als
- * Block mittig. 0 heißt feste Breite (z. B. „Neue Erinnerung“).
- */
-let asideFit = 0;
-const fitListeners = new Set<() => void>();
-const subscribeFit = (l: () => void) => {
-  fitListeners.add(l);
-  return () => fitListeners.delete(l);
-};
-export function setAsideFit(px: number) {
-  const next = Math.min(Math.ceil(px), DESKTOP_ASIDE_WIDTH);
-  if (next === asideFit) return;
-  asideFit = next;
-  fitListeners.forEach((l) => l());
-}
-
-/**
- * Innere Luft wächst mit dem Fenster (Daria, 2026-12-01: „Kann dieser padding mit der Erhöhung von vw ein bisschen
- * dynamisch wachsen? Nicht so stark im Verhältnis zum padding außen … in einer mathematischen Kurve, die garantiert
- * dass es ausgehend vom breiten-Minimum wenig wächst. Dann aber immer stärker“): Zu den 48 px zwischen Leiste, Mitte
- * und rechter Spalte kommt `INNER_GROW · t²` dazu, mit t von 0 bei 1200 px (ab da gibt es alle drei Spalten) bis 1 bei
- * 1920 px. Die Parabel steigt am Anfang kaum (1280: +1, 1440: +7, 1512: +12) und dann immer steiler (1728: +34,
- * 1920: +64). Darüber bleibt es bei 112. Die Luft außen wächst schneller: Sie bekommt alles, was übrig bleibt.
- */
-const INNER_GROW = space[32] + space[32];
-const INNER_FROM = 1200;
-const INNER_TO = 1920;
-/** Luft der Mitte zu den Trennlinien wie in `DesktopNav` (`columnAir`): 24 plus das Mitwachsen breiter Fenster */
-export function useColumnAir(): number {
-  const { labels } = useDesktop();
-  const { width } = useWindowDimensions();
-  return COLUMN_AIR + (labels ? innerGrow(width) : 0);
-}
-
-export function innerGrow(windowWidth: number) {
-  const t = Math.min(1, Math.max(0, (windowWidth - INNER_FROM) / (INNER_TO - INNER_FROM)));
-  return Math.round(INNER_GROW * t * t);
-}
-
 /** Höchstens so weit darf eine Rollfläche vor der rechten Kante der Spalte enden, damit ihr Balken an den Fensterrand rückt */
 const EDGE_SLACK = 16;
 
@@ -303,12 +116,12 @@ export function DesktopFrame({ children }: { children: ReactNode }) {
   const { desktop, wideNav, labels } = useDesktop();
   const { currentUserId } = useStore();
   const pathname = usePathname();
-  const pageWidth = useSyncExternalStore(subscribeWidth, () => contentWidth, () => DESKTOP_CONTENT_WIDTH);
+  const pageWidth = useSyncExternalStore(subscribeWidth, readContentWidth, () => DESKTOP_CONTENT_WIDTH);
   // Seiten mit zentriertem Inhalt ohne eigene Breite: schmalere Mitte, mehr Luft außen (`DESKTOP_MENU_WIDTH`)
   const width = pageWidth === DESKTOP_CONTENT_WIDTH && under(pathname, MENU_PATHS) ? DESKTOP_MENU_WIDTH : pageWidth;
   const asideUsed = useSyncExternalStore(subscribeAside, readAsideUsed, () => false);
-  const extra = useSyncExternalStore(subscribeExtra, () => asideExtra, () => 0);
-  const fit = useSyncExternalStore(subscribeFit, () => asideFit, () => 0);
+  const extra = useSyncExternalStore(subscribeExtra, readAsideExtra, () => 0);
+  const fit = useSyncExternalStore(subscribeFit, readAsideFit, () => 0);
   const dockUsed = useSyncExternalStore(subscribeDock, readDockUsed, () => false);
   // Platz unten für die angedockte Pille, damit der Inhalt über ihr endet statt unter ihr
   const pillDock = usePillDockHeight();
@@ -324,8 +137,8 @@ export function DesktopFrame({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (Platform.OS !== 'web' || !both) return;
     // Am DOM, nicht über React: Der Inhalt kommt per Portal aus der Seite, seine Klicks laufen in React nicht hier durch
-    const top = asideHost;
-    const bottom = dockHost;
+    const top = readAsideHost();
+    const bottom = readDockHost();
     if (!top || !bottom) return;
     const onTop = () => setGrown('top');
     const onBottom = () => setGrown('bottom');
@@ -571,7 +384,7 @@ function Sidebar({ wide, grow = 0 }: { wide: boolean; grow?: number }) {
     const measure = () => {
       const target = (el.firstElementChild as HTMLElement | null) ?? el;
       const r = target.getBoundingClientRect();
-      const base = pillHost?.getBoundingClientRect();
+      const base = readPillHost()?.getBoundingClientRect();
       setPillAnchor(r.height ? { left: Math.round(r.left - (base?.left ?? 0)), top: Math.round(r.top - (base?.top ?? 0)), width: Math.round(r.width) } : null);
     };
     measure();
@@ -917,16 +730,7 @@ const ICON_BOX = 40;
 /** Längster Name in der Leiste, danach wird gekürzt */
 const LABEL_MAX = 230;
 
-/** Abstand im Desktop-Raster: zwischen Seitenleiste, Spalten, rechter Spalte und Fensterrand */
-export const GRID = space[48];
-/** Zeile 2 des Rasters: 28 px Rand, 48 px Schalter, 48 px Abstand. Hier beginnen „Posten“, der Inhalt und die rechte Spalte. */
-/** Seitenrand am Desktop (`usePageGutter`, Rolle `gutter` der Klasse Weit) */
-const PAGE_GUTTER_DESK = gapsFor(1).gutter;
 const OPTICAL_SHIFT = space[24];
-const COLUMN_AIR = DESKTOP_COLUMN_AIR;
-const SIDE_AIR = DESKTOP_SIDE_AIR;
-/** Abstand von der Trennlinie bis zum Text der rechten Spalte */
-export const ASIDE_PAD = GRID - PAGE_GUTTER_DESK + SIDE_AIR;
 /** So weit darf Inhalt der rechten Spalte über ihre Kante ragen (schräge Knöpfe, Schatten), kleiner als der Rand außen */
 const ASIDE_BLEED = space[16];
 /** Innenabstand der Einträge (`itemWide`, `itemHug`): Ihr Rahmen reicht so weit über Icon und Text hinaus */
@@ -935,7 +739,6 @@ const ITEM_PAD = space[8];
 // (Daria, 2026-12-01: „die de fakto Breite dieses Buttons … ausgleichen, indem Du dem leeren Space ganz rechts auf der
 // linken Seite diese Länge zusätzlich gibst“)
 const SIDE_RIGHT = GRID - PAGE_GUTTER_DESK + ITEM_PAD + SIDE_AIR;
-export const ROW_TWO = space[24] + space[4] + space[48] + GRID;
 
 const styles = themed(() => StyleSheet.create({
   window: { flex: 1, backgroundColor: color.bg.screen, ...groundStyle },

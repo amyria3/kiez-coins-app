@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { Alert } from 'react-native';
 
-import { Button } from '../../components/Button';
+import { Button } from '@kiezcoins/ui/components/Button';
 import { Explanation } from '../../components/Content';
 import { TextField } from '../../components/Form';
 import { SubScreen } from '../../components/Screen';
 import { useAuth, visibleEmail } from '../../data/auth';
-import { t } from '../../data/texts';
-import { useNudge } from '../../components/Nudge';
+import { t } from '@kiezcoins/sprache/texts';
+import { useNudge } from '@kiezcoins/ui/components/Nudge';
 import { useGoBack } from '../../lib/goBack';
 import { useLook } from '@kiezcoins/ui/theme/look';
 
