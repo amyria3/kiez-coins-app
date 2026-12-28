@@ -372,7 +372,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // Aufrufgrenze je Anschluss (Migration 20261228002000): 30 Nachfragen in 10 Minuten, Fenster fest
         if (lookupError?.hint === 'rate_limit') {
           const warten = 600 - (Math.floor(Date.now() / 1000) % 600);
-          return { error: grenzeText({ warten, alle: false }, t('Von Deinem Internetanschluss kamen gerade sehr viele Anmeldungen.')) };
+          return { error: grenzeText({ warten, alle: false }, { selbst: t('Von Deinem Internetanschluss kamen gerade sehr viele Anmeldungen.'), wieder: (n) => t('Du kannst Dich {n, plural, one {in einer Minute} other {in # Minuten}} wieder anmelden.', { n }) }) };
         }
         if (lookupError) return { error: 'Keine Verbindung. Prüfe Dein Internet und versuche es noch mal.' };
         if (loginEmail) {
@@ -393,7 +393,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           const body = await antwortVon(error, data);
           // Aufrufgrenze (2026-12-28): je Anschluss oder für alle, mit der Wartezeit
           const halt = grenzeAus(body);
-          if (halt) return { error: grenzeText(halt, t('Von Deinem Internetanschluss kamen gerade sehr viele Anmeldungen.')) };
+          if (halt) return { error: grenzeText(halt, { selbst: t('Von Deinem Internetanschluss kamen gerade sehr viele Anmeldungen.'), wieder: (n) => t('Du kannst Dich {n, plural, one {in einer Minute} other {in # Minuten}} wieder anmelden.', { n }) }) };
           switch (body?.error) {
             case 'handle_taken':
               return { error: 'Diesen Decknamen gibt es schon. Melde Dich mit E-Mail an oder nimm einen anderen.' };

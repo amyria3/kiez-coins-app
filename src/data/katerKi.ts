@@ -215,7 +215,7 @@ function createChat(modus: KaterModus) {
     // Aufrufgrenze der Function (2026-12-28): sagen, wann es weitergeht, statt still zu warten oder ein Nickerchen
     const halt = grenzeAus(body);
     if (halt) {
-      const text = grenzeText(halt, t('Du schreibst mir gerade sehr schnell.'));
+      const text = grenzeText(halt, { selbst: t('Du schreibst mir gerade sehr schnell.'), wieder: (n) => t('Du kannst mir {n, plural, one {in einer Minute} other {in # Minuten}} wieder schreiben.', { n }) });
       set({ lines: [...lines, { von: 'kater', text }], waiting: false, aktion: 'brille', take: state.take + 1 });
       return;
     }

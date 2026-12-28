@@ -372,7 +372,7 @@ function MessageForm({ showcase: s, met, onCancel }: { showcase: Showcase; met: 
       setMessage('');
       setConsent(false);
     } else {
-      setResult({ ok: false, message: r === 'rate_limit' ? letzteGrenzeText(t('Von Deinem Internetanschluss wurden gerade sehr viele Nachrichten gesendet.')) : t(CONTACT_MESSAGES[r]) });
+      setResult({ ok: false, message: r === 'rate_limit' ? letzteGrenzeText({ selbst: t('Von Deinem Internetanschluss wurden gerade sehr viele Nachrichten gesendet.'), wieder: (n) => t('Du kannst {n, plural, one {in einer Minute} other {in # Minuten}} wieder Nachrichten senden.', { n }) }) : t(CONTACT_MESSAGES[r]) });
     }
   };
 
@@ -451,7 +451,7 @@ function PersonMailForm({ showcase, onCancel }: { showcase: Showcase; onCancel: 
       setPlace('');
       setMessage('');
     } else {
-      setResult({ ok: false, message: r === 'rate_limit' ? letzteGrenzeText(t('Von Deinem Internetanschluss wurden gerade sehr viele Mails gesendet.')) : t(PERSON_MAIL_MESSAGES[r]) });
+      setResult({ ok: false, message: r === 'rate_limit' ? letzteGrenzeText({ selbst: t('Von Deinem Internetanschluss wurden gerade sehr viele Mails gesendet.'), wieder: (n) => t('Du kannst {n, plural, one {in einer Minute} other {in # Minuten}} wieder Mails senden.', { n }) }) : t(PERSON_MAIL_MESSAGES[r]) });
     }
   };
 

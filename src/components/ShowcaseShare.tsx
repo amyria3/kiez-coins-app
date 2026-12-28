@@ -200,7 +200,7 @@ export function CardMailButton({
       setMessage('');
       setOpen(false);
     } else {
-      setResult({ ok: false, message: r === 'rate_limit' ? letzteGrenzeText(t('Von Deinem Internetanschluss wurden gerade sehr viele Mails gesendet.')) : t(MESSAGES[r]) });
+      setResult({ ok: false, message: r === 'rate_limit' ? letzteGrenzeText({ selbst: t('Von Deinem Internetanschluss wurden gerade sehr viele Mails gesendet.'), wieder: (n) => t('Du kannst {n, plural, one {in einer Minute} other {in # Minuten}} wieder Mails senden.', { n }) }) : t(MESSAGES[r]) });
     }
   };
 

@@ -120,11 +120,11 @@ export function zuViele(headers: Record<string, string>, halt: Halt): Response {
  */
 export function zuVieleSeite(halt: Halt): Response {
   const minuten = Math.max(1, Math.ceil(halt.warten / 60));
-  const wann = minuten === 1 ? 'einer Minute' : `${minuten} Minuten`;
+  const wann = minuten === 1 ? 'in einer Minute' : `in ${minuten} Minuten`;
   const satz = halt.alle
     ? 'Gerade kommen bei uns zu viele Anfragen auf einmal an. Das liegt bei uns, nicht an Dir.'
     : 'Von Deinem Internetanschluss kamen gerade sehr viele Anfragen.';
-  const html = `<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KiezCoins</title><body style="font-family:system-ui,sans-serif;max-width:32rem;margin:3rem auto;padding:0 1rem;line-height:1.5"><p>${satz} In ${wann} geht es weiter. Schließ dieses Fenster und verbinde Dich dann in der App neu.</p></body></html>`;
+  const html = `<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KiezCoins</title><body style="font-family:system-ui,sans-serif;max-width:32rem;margin:3rem auto;padding:0 1rem;line-height:1.5"><p>${satz} Du kannst Dich ${wann} in der App wieder verbinden. Dieses Fenster kannst Du schließen.</p></body></html>`;
   return new Response(html, {
     status: 429,
     headers: { 'Content-Type': 'text/html; charset=utf-8', 'Retry-After': String(halt.warten) },
