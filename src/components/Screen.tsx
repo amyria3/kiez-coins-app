@@ -25,6 +25,7 @@ import { Text } from './T';
 import { unbreakablePieces, useWordFit } from './WordFit';
 import { NudgeScrollProvider, useNudgeScroll } from './Nudge';
 import { SectionIndexProvider } from './SectionIndex';
+import { PageSearchButton, PageSearchField, type PageSearch } from './SearchField';
 import { t } from '../data/texts';
 import type { PhotoText as PhotoTextValue, PlacedSticker } from '../data/types';
 import { PhotoTextOverlay } from './PhotoText';
@@ -57,6 +58,8 @@ type SubScreenProps = {
   rename?: PageRename;
   /** Name des Wegs zurück neben dem Pfeil, z. B. „Zurück zu den anderen Gruppen“ */
   backLabel?: string;
+  /** Suche in der Seite: Lupe im Kopf, das Feld fährt unter dem Seitentitel aus (z. B. „Dein Konto“) */
+  search?: PageSearch;
 };
 
 /** Stift = direkt bearbeiten (Daria, 2026-12-02, Gruppe: „Stift hier“). Speichert beim Verlassen oder mit Enter, Esc bricht ab. */
@@ -219,7 +222,7 @@ export function PageHead({ title, note, fixed, motif, inset: insetProp, rename, 
   );
 }
 
-export function SubScreen({ title, subtitle, navigation, onLeadingPress, actions, children, header, trailing, tabBar, motif, rename, actionsStacked, backLabel }: SubScreenProps) {
+export function SubScreen({ title, subtitle, navigation, onLeadingPress, actions, children, header, trailing, tabBar, motif, rename, actionsStacked, backLabel, search }: SubScreenProps) {
   const insets = useSafeAreaInsets();
   const gutter = usePageGutter();
   const { desktop: deskActions } = useDesktop();
@@ -228,11 +231,16 @@ export function SubScreen({ title, subtitle, navigation, onLeadingPress, actions
   const nudgeScroll = useNudgeScroll(scrollRef);
   // Liegt Inhalt unter der festen Leiste? Dann zeigt eine Linie ihre Unterkante (Daria, 2026-11-29, Visitenkarte)
   const [scrolled, setScrolled] = useState(false);
+  // Was aufgeht, steht ganz im Bild: Die Suche öffnet sich oben unter dem Titel, die Seite rollt dorthin
+  const searchOpen = !!search?.open;
+  useEffect(() => {
+    if (searchOpen) scrollRef.current?.scrollTo({ y: 0, animated: true });
+  }, [searchOpen]);
   return (
     // Abschnittsüberschriften im Inhalt melden sich für den Schnellsprung im Kopf an (SectionIndex.tsx)
     <SectionIndexProvider>
     <View style={[styles.screen, { paddingTop: insets.top }]}>
-      {header ?? <NavigationBar title="" variant={navigation} onLeadingPress={onLeadingPress} trailing={trailing} backLabel={backLabel ? t(backLabel) : undefined} />}
+      {header ?? <NavigationBar title="" variant={navigation} onLeadingPress={onLeadingPress} trailing={trailing} backLabel={backLabel ? t(backLabel) : undefined} tool={search ? <PageSearchButton search={search} /> : undefined} />}
       <View style={[styles.barLine, scrolled && styles.barLineOn]} />
       <KeyboardArea style={styles.flex}>
         <NudgeScrollProvider value={nudgeScroll}>
@@ -250,6 +258,7 @@ export function SubScreen({ title, subtitle, navigation, onLeadingPress, actions
           }}
         >
           {!header && title ? <PageHead title={t(title)} note={subtitle ? t(subtitle) : undefined} motif={motif} rename={rename} /> : null}
+          {search ? <PageSearchField search={search} gap={space[16]} /> : null}
           {children}
           {/* Am Desktop steht die Hauptaktion direkt unter dem Inhalt, nicht unten am Fensterrand: Sonst liegt zwischen
               Formular und Knopf eine leere Fläche (Daria, 2026-11-29). Muster für den Daumen gibt es nur am Handy. */}
