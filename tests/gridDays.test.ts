@@ -1,0 +1,58 @@
+import { strict as assert } from 'node:assert';
+import { describe, it } from 'node:test';
+
+import { daysFrom, gridOf } from '../packages/daten/data/gridDays';
+import type { Reminder } from '../packages/daten/data/reminders';
+import type { CalendarEvent } from '../packages/daten/data/calendar';
+
+// Montag, 2026-12-28, 10:40 Ortszeit (Blatt F, 3 Tage)
+const NOW = new Date(2026, 11, 28, 10, 40);
+const rem = (r: Partial<Reminder> & { id: string; want: string }): Reminder => ({ doneThisWeek: 0, doneToday: false, ...r });
+const ev = (e: Partial<CalendarEvent> & { id: string; title: string; start: string }): CalendarEvent => ({ allDay: false, calendar: 'Termine', ...e }) as CalendarEvent;
+const at = (d: number, h: number, m = 0) => new Date(2026, 11, d, h, m).toISOString();
+
+const list = [
+  rem({ id: 'blut', want: 'Blutabnahme', onDate: '2026-12-28', atTime: '09:30', untilTime: '10:15' }),
+  rem({ id: 'zahn', want: 'Zahnarzt', onDate: '2026-12-28', atTime: '12:30', untilTime: '13:30' }),
+  rem({ id: 'milch', want: 'Milch kaufen' }),
+  rem({ id: 'steuer', want: 'Steuer abgeben', onDate: '2026-12-28', untilTime: '18:00' }),
+  rem({ id: 'kunde', want: 'Kundengespräch', onDate: '2026-12-29', atTime: '10:00' }),
+];
+const events = [ev({ id: 'chor', title: 'Chorprobe', start: at(28, 16), end: at(28, 17, 30) }), ev({ id: 'jonas', title: 'Jonas', start: at(28, 16, 30) })];
+
+describe('Raster für 3 Tage (Blatt F, 2026-12-28)', () => {
+  const grid = gridOf(daysFrom('2026-12-28', 3), NOW, { list, events });
+  const [mo, di, mi] = grid.days;
+  it('drei Tage ab heute, über den Monatswechsel', () => {
+    assert.deepEqual(daysFrom('2026-12-30', 3), ['2026-12-30', '2026-12-31', '2027-01-01']);
+    assert.deepEqual(grid.days.map((d) => d.day), ['2026-12-28', '2026-12-29', '2026-12-30']);
+  });
+  it('Kästen mit Anfang und Ende, ohne Ende eine Stunde', () => {
+    const zahn = mo.items.find((i) => i.row.id === 'zahn')!;
+    assert.deepEqual([zahn.start, zahn.end], [12 * 60 + 30, 13 * 60 + 30]);
+    const kunde = di.items.find((i) => i.row.id === 'kunde')!;
+    assert.deepEqual([kunde.start, kunde.end], [600, 660]);
+  });
+  it('Frist als Linie, nicht als Kasten', () => {
+    assert.deepEqual(mo.deadlines.map((d) => [d.row.id, d.at]), [['steuer', 18 * 60]]);
+    assert.equal(mo.items.some((i) => i.row.id === 'steuer'), false);
+  });
+  it('ohne Uhrzeit heute in die erste freie halbe Stunde nach jetzt, eingeschoben', () => {
+    const milch = mo.items.find((i) => i.row.id === 'milch')!;
+    assert.equal(milch.start, 10 * 60 + 45);
+    assert.equal(milch.row.inserted, true);
+  });
+  it('Überschneidung nebeneinander', () => {
+    const chor = mo.items.find((i) => i.row.id === 'chor')!;
+    const jonas = mo.items.find((i) => i.row.id === 'jonas')!;
+    assert.deepEqual([chor.lane, jonas.lane, chor.lanes, jonas.lanes], [0, 1, 2, 2]);
+    assert.equal(mo.items.find((i) => i.row.id === 'zahn')!.lanes, 1);
+  });
+  it('leerer Tag schrumpft, Linie nur heute, Raster 8 bis 20', () => {
+    assert.equal(mi.empty, true);
+    assert.equal(di.empty, false);
+    assert.deepEqual(grid.nowAt, { day: '2026-12-28', minute: 640 });
+    assert.deepEqual([grid.firstHour, grid.lastHour], [8, 20]);
+    assert.equal(gridOf(daysFrom('2026-12-29', 3), NOW, { list, events }).nowAt, null);
+  });
+});

@@ -16,6 +16,16 @@ describe('Umschalter: Spuren nach Bereich', () => {
   it('ein Eintrag vorn im Bereich „me“ trennt wie Privat', () => {
     assert.deepEqual(tracksOf([{ key: 'lead', space: 'me' }, { key: 'groups' }, { key: 'nearby' }]), [[0], [1, 2]]);
   });
+  it('eigene Spur im selben Bereich (Kalender: 1 · 3 · 7 | Stapel · Habits · Stats)', () => {
+    const tabs = [
+      { key: '1', space: 'me' as const, track: 'tage' },
+      { key: '3', space: 'me' as const, track: 'tage' },
+      { key: '7', space: 'me' as const, track: 'tage' },
+      { key: 'stapel', space: 'me' as const, track: 'themen' },
+      { key: 'habits', space: 'me' as const, track: 'themen' },
+    ];
+    assert.deepEqual(tracksOf(tabs), [[0, 1, 2], [3, 4]]);
+  });
   it('Privat gehört ohne Angabe zu Me & Myself', () => {
     assert.equal(spaceOf({ key: 'private' }), 'me');
     assert.equal(spaceOf({ key: 'kiez' }), 'shared');

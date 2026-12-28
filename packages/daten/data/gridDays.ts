@@ -1,0 +1,127 @@
+// Raster für 3 Tage und Woche (Blatt F, Maria 2026-12-28): Stunden untereinander, je Tag eine Spalte. Die Einträge
+// kommen aus `dayRows`, damit alle Ansichten dasselbe zeigen. Ohne Speicher, Netz und Texte (tests/gridDays.test.ts).
+import { dayRows, type DayRow } from './dayRows';
+import type { CalendarEvent } from './calendar';
+import type { GroupEntry } from './groupEntryDates';
+import { localDate } from './reminderDates';
+import type { Reminder } from './reminders';
+import type { SavedShowcaseEvent } from './savedEvents';
+
+/** Ohne Ende gilt ein Eintrag eine Stunde, wie in KiezCoins (`groupEndOf`, Routine) */
+const DEFAULT_MINUTES = 60;
+/** Eingeschobenes ohne Uhrzeit bekommt eine halbe Stunde */
+const INSERTED_MINUTES = 30;
+/** Raster mindestens von 8 bis 20 Uhr, länger, wenn etwas früher oder später liegt */
+const FIRST_HOUR = 8;
+const LAST_HOUR = 20;
+/** Eingeschoben wird nicht vor 9 Uhr und nicht nach 21 Uhr (Übergang, bis „Einschieben bis“ entschieden ist) */
+const INSERT_FROM = 9 * 60;
+const INSERT_UNTIL = 21 * 60;
+
+export type GridItem = {
+  row: DayRow;
+  /** Minuten seit Mitternacht */
+  start: number;
+  end: number;
+  /** Spur bei Überschneidung, 0 links */
+  lane: number;
+  lanes: number;
+};
+
+export type GridDay = {
+  day: string;
+  /** Kästen im Raster */
+  items: GridItem[];
+  /** Fristen („bis 18:00“) als Linie über die Spalte */
+  deadlines: { row: DayRow; at: number }[];
+  /** Ganztägiges über dem Raster */
+  allDay: DayRow[];
+  /** Nichts an diesem Tag: Die Spalte schrumpft (Maria, 2026-12-28: „Leere Tage schrumpfen“) */
+  empty: boolean;
+};
+
+export type Grid = { days: GridDay[]; firstHour: number; lastHour: number; nowAt: { day: string; minute: number } | null };
+
+const minutesOf = (t: string) => {
+  const [h, m] = t.split(':').map(Number);
+  return h * 60 + m;
+};
+
+/** `count` Tage ab `from` (YYYY-MM-DD) */
+export function daysFrom(from: string, count: number): string[] {
+  const [y, m, d] = from.split('-').map(Number);
+  return Array.from({ length: count }, (_, i) => localDate(new Date(y, m - 1, d + i)));
+}
+
+export function gridOf(
+  days: string[],
+  now: Date,
+  data: { list: Reminder[]; events: CalendarEvent[]; saved?: SavedShowcaseEvent[]; group?: GroupEntry[]; me?: string | null },
+): Grid {
+  const today = localDate(now);
+  const nowMinute = now.getHours() * 60 + now.getMinutes();
+  let firstHour = FIRST_HOUR;
+  let lastHour = LAST_HOUR;
+  const columns = days.map((day): GridDay => {
+    const { rows } = dayRows(day, now, data);
+    const allDay = rows.filter((r) => r.allDay);
+    const deadlines = rows.filter((r) => r.until && r.time).map((row) => ({ row, at: minutesOf(row.time as string) }));
+    const boxes: { row: DayRow; start: number; end: number }[] = rows
+      .filter((r) => r.time && !r.until && !r.allDay)
+      .map((row) => {
+        const start = minutesOf(row.time as string);
+        const end = row.endTime ? Math.max(minutesOf(row.endTime), start + 15) : start + DEFAULT_MINUTES;
+        return { row, start, end };
+      });
+    // Ohne Uhrzeit (auch Überfälliges): in die erste freie halbe Stunde, heute erst nach jetzt
+    const untimed = rows.filter((r) => !r.time && !r.allDay);
+    for (const row of untimed) {
+      const from = Math.max(INSERT_FROM, day === today ? Math.ceil(nowMinute / 15) * 15 : 0);
+      const start = freeSlot(boxes, from, INSERTED_MINUTES);
+      boxes.push({ row: { ...row, inserted: !row.past || undefined }, start, end: start + INSERTED_MINUTES });
+    }
+    for (const b of boxes) {
+      firstHour = Math.min(firstHour, Math.floor(b.start / 60));
+      lastHour = Math.max(lastHour, Math.ceil(b.end / 60));
+    }
+    for (const d of deadlines) {
+      firstHour = Math.min(firstHour, Math.floor(d.at / 60));
+      lastHour = Math.max(lastHour, Math.ceil(d.at / 60) + (d.at % 60 === 0 ? 1 : 0));
+    }
+    return { day, items: lanesOf(boxes), deadlines, allDay, empty: rows.length === 0 };
+  });
+  const nowAt = days.includes(today) ? { day: today, minute: nowMinute } : null;
+  return { days: columns, firstHour, lastHour: Math.min(24, lastHour), nowAt };
+}
+
+/** Erste Lücke von `length` Minuten ab `from`, in Viertelstunden; sonst gleich `from` */
+function freeSlot(boxes: { start: number; end: number }[], from: number, length: number): number {
+  for (let start = from; start + length <= INSERT_UNTIL; start += 15) {
+    if (!boxes.some((b) => b.start < start + length && start < b.end)) return start;
+  }
+  return Math.min(from, INSERT_UNTIL - length);
+}
+
+/** Überschneidungen nebeneinander: Gruppen, die sich berühren, teilen die Breite */
+function lanesOf(boxes: { row: DayRow; start: number; end: number }[]): GridItem[] {
+  const sorted = [...boxes].sort((a, b) => a.start - b.start || b.end - a.end);
+  const out: GridItem[] = [];
+  let cluster: GridItem[] = [];
+  let clusterEnd = -1;
+  const flush = () => {
+    const lanes = Math.max(1, ...cluster.map((c) => c.lane + 1));
+    for (const c of cluster) c.lanes = lanes;
+    out.push(...cluster);
+    cluster = [];
+  };
+  for (const b of sorted) {
+    if (cluster.length && b.start >= clusterEnd) flush();
+    const taken = new Set(cluster.filter((c) => c.end > b.start).map((c) => c.lane));
+    let lane = 0;
+    while (taken.has(lane)) lane += 1;
+    cluster.push({ ...b, lane, lanes: 1 });
+    clusterEnd = Math.max(clusterEnd, b.end);
+  }
+  if (cluster.length) flush();
+  return out;
+}

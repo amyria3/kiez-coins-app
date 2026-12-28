@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { upcomingCalendarEvents, type CalendarEvent } from '@kiezcoins/daten/data/calendar';
 import { dayRows, type DayRow } from '@kiezcoins/daten/data/dayRows';
+import { daysFrom, gridOf } from '@kiezcoins/daten/data/gridDays';
 import { answerGroupEntry, loadGroupEntries, type GroupEntry } from '@kiezcoins/daten/data/groupCalendar';
 import { useHiddenEvents } from '@kiezcoins/daten/data/hiddenEvents';
 import { isoWeekday, loadReminders, localDate, type Reminder } from '@kiezcoins/daten/data/reminders';
@@ -18,7 +19,10 @@ import { IconButton } from '@kiezcoins/ui/components/IconButton';
 import { Text } from '@kiezcoins/ui/components/T';
 import { useLook } from '@kiezcoins/ui/theme/look';
 import { color, size, space, text, themed } from '@kiezcoins/ui/theme/tokens';
+import { useDesktop } from '@kiezcoins/ui/theme/layout';
 import { DayList } from '../components/DayList';
+import { TimeGrid } from '../components/TimeGrid';
+import { ViewSwitch, ViewSwitchClosed, useViewSwitch, type CalendarView } from '../components/ViewSwitch';
 
 type Data = { list: Reminder[]; events: CalendarEvent[]; saved: SavedShowcaseEvent[]; group: GroupEntry[] };
 
@@ -37,12 +41,18 @@ function Day({ me }: { me: string }) {
   const hidden = useHiddenEvents();
   const [data, setData] = useState<Data | null>(null);
   const [now, setNow] = useState(() => new Date());
+  const [view, setView] = useState<CalendarView>('1');
+  // Erster Tag im Raster, in Tagen ab heute; zurück nur bis heute, weil die Daten ab heute geladen werden
+  const [offset, setOffset] = useState(0);
+  const switcher = useViewSwitch();
+  const { desktop } = useDesktop();
+  const span = view === '7' ? 7 : view === '3' ? 3 : 1;
 
   const load = useCallback(() => {
     // Abgesagte Termine mit, wie in KiezCoins: Sie stehen durchgestrichen statt zu verschwinden
     Promise.all([
       loadReminders(),
-      upcomingCalendarEvents(1, { cancelled: true }).catch(() => []),
+      upcomingCalendarEvents(7 + 7, { cancelled: true }).catch(() => []),
       loadSavedEvents(me).catch(() => []),
       loadGroupEntries().catch(() => []),
     ]).then(([list, events, saved, group]) => setData({ list: list ?? [], events, saved, group: group ?? [] }));
@@ -56,7 +66,14 @@ function Day({ me }: { me: string }) {
   }, []);
 
   const day = localDate(now);
-  const view = data ? dayRows(day, now, { list: data.list, events: data.events.filter((e) => !hidden.has(e.id)), saved: data.saved, group: data.group, me }) : null;
+  const shown = data ? { list: data.list, events: data.events.filter((e) => !hidden.has(e.id)), saved: data.saved, group: data.group, me } : null;
+  const list = shown && span === 1 ? dayRows(day, now, shown) : null;
+  const days = daysFrom(localDate(new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset)), span);
+  const grid = shown && span > 1 ? gridOf(days, now, shown) : null;
+  const choose = (v: CalendarView) => {
+    setView(v);
+    setOffset(0);
+  };
   const clock = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
 
   const open = (row: DayRow) => router.push(row.source === 'group' ? `/neu?gruppe=${row.id}` : `/neu?id=${row.id}`);
@@ -67,27 +84,60 @@ function Day({ me }: { me: string }) {
 
   return (
     <View style={styles.page}>
-      <ScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + space[24], paddingBottom: insets.bottom + size.control + space[32] }]}>
+      <ScrollView contentContainerStyle={[styles.content, span > 1 && styles.contentWide, { paddingTop: insets.top + space[24], paddingBottom: insets.bottom + size.control + space[32] }]}>
+        {switcher.open ? (
+          <View style={styles.switch}>
+            <ViewSwitch view={view} onChange={choose} touch={switcher.touch} />
+          </View>
+        ) : null}
         <View style={styles.head}>
           <View style={styles.heading}>
-            <Text style={styles.title}>Heute</Text>
-            <Text noTranslate style={styles.date}>
-              {dateLabel(now)}
-            </Text>
+            {span === 1 ? (
+              <>
+                <Text style={styles.title}>Heute</Text>
+                <Text noTranslate style={styles.date}>
+                  {dateLabel(now)}
+                </Text>
+              </>
+            ) : (
+              <Text noTranslate style={styles.title}>
+                {rangeLabel(days)}
+              </Text>
+            )}
           </View>
+          {span > 1 ? (
+            <>
+              <IconButton icon="chevron-left" accessibilityLabel={t('Früher')} disabled={offset === 0} onPress={() => setOffset((o) => Math.max(0, o - span))} />
+              <IconButton icon="chevron-right" accessibilityLabel={t('Später')} disabled={offset + span >= 14} onPress={() => setOffset((o) => o + span)} />
+            </>
+          ) : null}
+          {switcher.open ? null : <ViewSwitchClosed view={view} onOpen={switcher.touch} />}
           {/* Profilkreis heißt in beiden Apps „Dein Konto“ */}
           <IconButton icon="profile-circle" accessibilityLabel={t('Dein Konto')} onPress={() => router.push('/konto')} />
         </View>
-        <View style={styles.list}>
-          {view && view.rows.length === 0 ? <Text style={styles.empty}>Für heute ist nichts geplant.</Text> : null}
-          {view ? <DayList rows={view.rows} nowAt={view.nowAt} now={clock} onOpen={open} onJoin={join} /> : null}
-        </View>
+        {span === 1 ? (
+          <View style={styles.list}>
+            {list && list.rows.length === 0 ? <Text style={styles.empty}>Für heute ist nichts geplant.</Text> : null}
+            {list ? <DayList rows={list.rows} nowAt={list.nowAt} now={clock} onOpen={open} onJoin={join} /> : null}
+          </View>
+        ) : grid ? (
+          <TimeGrid grid={grid} today={day} compact={span === 7 && !desktop} wide={desktop} onOpen={open} />
+        ) : null}
       </ScrollView>
       <View style={[styles.bottom, { paddingBottom: insets.bottom + space[16] }]}>
-        <Button label="Neuer Termin" icon="plus" onPress={() => router.push('/neu')} />
+        <View style={[styles.bottomInner, desktop && styles.bottomInnerDesktop]}>
+          <Button label="Neuer Termin" icon="plus" onPress={() => router.push('/neu')} />
+        </View>
       </View>
     </View>
   );
+}
+
+/** „28.–30.12.“, über den Monat „28.12.–3.1.“ */
+function rangeLabel(days: string[]): string {
+  const [, m1, d1] = days[0].split('-').map(Number);
+  const [, m2, d2] = days[days.length - 1].split('-').map(Number);
+  return m1 === m2 ? `${d1}.–${d2}.${m2}.` : `${d1}.${m1}.–${d2}.${m2}.`;
 }
 
 /** „Mo. 28.12.“; der Tag kurz wie überall in der App (`weekdayShort`) */
@@ -102,12 +152,19 @@ const styles = themed(() =>
   StyleSheet.create({
     page: { flex: 1 },
     content: { paddingHorizontal: space[16], width: '100%', maxWidth: 680, alignSelf: 'center' },
-    head: { flexDirection: 'row', alignItems: 'center', gap: space[12], paddingBottom: space[16] },
+    // Raster am Desktop breiter, die Liste bleibt lesbar schmal
+    contentWide: { maxWidth: 1100 },
+    switch: { paddingBottom: space[16], maxWidth: 680 },
+    head: { flexDirection: 'row', alignItems: 'center', gap: space[4], paddingBottom: space[16] },
     heading: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'baseline', gap: space[8] },
     title: { ...text.headline, color: color.text.primary },
     date: { ...text.body, color: color.text.secondary },
     list: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line.hairline, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.line.hairline },
     empty: { ...text.body, color: color.text.secondary, paddingVertical: space[16] },
-    bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: space[16], width: '100%', maxWidth: 680, alignSelf: 'center' },
+    // Absolut gesetzt wirkt `alignSelf` nicht: die Leiste geht über die ganze Breite, der Knopf steht mittig darin
+    bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: space[16], alignItems: 'center' },
+    bottomInner: { width: '100%', maxWidth: 680 },
+    // Am Desktop hat der Knopf Knopfbreite und steht mittig, am Handy geht er über die ganze Breite
+    bottomInnerDesktop: { alignItems: 'center' },
   }),
 );
