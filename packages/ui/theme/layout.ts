@@ -64,6 +64,14 @@ export const DESKTOP_CONTENT_WIDTH = 620;
  * rechts vom Block wächst.
  */
 export const DESKTOP_MENU_WIDTH = 420;
+/**
+ * Vorlage „Ablauf“: Schritte ohne Seitenleiste (Onboarding, Anmelden) stehen am Desktop in einer Spalte so breit wie
+ * eine Knopfspalte (320, `COLUMN_WIDTH` in Button.tsx), mittig im Fenster. Feld, Knöpfe, Hinweise und Links bilden so
+ * einen Block mit einer Kante (Maria Arkadieff, 2026-12-28, Anmelden: „wieso überhaupt ist dieser Stapel hier so irre
+ * breit?“, „Bitte zentral“). In der Breite der Spalte (620) standen Feld und Links 572 breit, die Knöpfe 320 links
+ * darunter. Der Wert zählt den Seitenrand (24) beidseitig mit, weil ohne Seitenleiste der Rahmen ihn nicht abzieht.
+ */
+export const DESKTOP_FLOW_WIDTH = 320 + 2 * 24;
 /** Breite des Feeds ab `DESKTOP_WIDE_FROM`: Platz für zwei Spalten Posts. Ab `FEED_WALL_FROM` gemessener Breite stehen sie nebeneinander. */
 export const FEED_WALL_WIDTH = 900;
 /** Desktop: Breite der Umschalter oben im Feed. Der Tagesstapel darunter ist genauso breit (Daria, 2026-11-29: „breite angleichen“). */
