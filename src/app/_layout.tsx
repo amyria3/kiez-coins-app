@@ -43,7 +43,6 @@ import { translateAlerts } from '../components/T';
 import { getLanguageChanges, loadLanguage, loadTexts, useTexts } from '../data/texts';
 import { registerWebFonts } from '../lib/webFonts';
 import { LoadingScreen } from '../components/GearsLoader';
-import { StartKater } from '../components/StartKater';
 import { StartFilm } from '../components/StartFilm';
 import { handStartFilmToWelcome, loadStartFilmDue } from '../lib/startFilm';
 import { InstallHint } from '../components/InstallHint';
@@ -209,6 +208,11 @@ function RootStack({ filmDue }: { filmDue: boolean }) {
   // Wer die App nach Mitternacht aus dem Hintergrund holt, hat keinen Kaltstart: Auch dann läuft der Film einmal am Tag
   // (Maria Arkadieff, 2026-12-28: „Muss nur abgespielt werden einmal am Tag“). Nur angemeldet, die Begrüßung zeigt ihn
   // sonst selbst; nicht auf der Digitalen Visitenkarte.
+  useEffect(() => {
+    if (!intro || film || loading) return;
+    markIntroDone();
+    setIntro(false);
+  }, [intro, film, loading]);
   const sessionRef = useRef(session);
   sessionRef.current = session;
   const pathRef = useRef(pathname);
@@ -242,7 +246,7 @@ function RootStack({ filmDue }: { filmDue: boolean }) {
     // Seite aus dem Nichts ein und die alte halb aus (react-native-screens, Animation `default`). Dazwischen schien der
     // Fenstergrund aus app.json durch (#1F2123), auf hellem Look ein dunkler Blitz bei jedem Wechsel.
     if (Platform.OS !== 'web') SystemUI.setBackgroundColorAsync(color.bg.screen).catch(() => {});
-    // Zahnräder aus public/index.html; sonst räumt sie StartKater weg
+    // Zahnräder aus public/index.html (dort ausgeblendet, 2026-12-28) sicher wegräumen
     if (Platform.OS === 'web' && typeof document !== 'undefined') {
       document.getElementById('boot')?.remove();
       document.getElementById('boot-moment')?.remove();
@@ -270,7 +274,8 @@ function RootStack({ filmDue }: { filmDue: boolean }) {
   if (loading && !intro) return <LoadingScreen />;
   // Während der Startanimation hell: ihr Grund ist in jedem Look dunkel (Daria, 2026-11-28). Der Startfilm steht auf dem
   // Grund der App, dort wie in der App.
-  const statusStyle = !film && (intro || appLook.scheme === 'dark') ? 'light' : film ? (appLook.scheme === 'dark' ? 'light' : 'dark') : 'dark';
+  // Start und App stehen auf dem Grund des Looks (seit 2026-12-28 ohne dunklen Zahnrad-Start)
+  const statusStyle = appLook.scheme === 'dark' ? 'light' : 'dark';
 
   // Der Startbildschirm steht immer an derselben Stelle im Baum, damit er beim Ende des Ladens nicht neu startet.
   return (
@@ -361,13 +366,10 @@ function RootStack({ filmDue }: { filmDue: boolean }) {
         />
         )
       ) : intro ? (
-        <StartKater
-          loaded={!loading}
-          onDone={() => {
-            markIntroDone();
-            setIntro(false);
-          }}
-        />
+        // Ohne Film nur der Grund, bis die Anmeldung gelesen ist, dann gleich die App. Die Zahnräder laufen beim Start
+        // nicht mehr (Maria Arkadieff, 2026-12-28: „Lass uns die Zahnräder aufbewahren für später … Wartungsarbeiten
+        // oder wenn irgendwas kaputt geht“); StartKater.tsx bleibt dafür liegen.
+        <View style={[StyleSheet.absoluteFill, { zIndex: 11, backgroundColor: color.bg.screen }, appLook.isDark ? groundStyle : null]} />
       ) : null}
     </>
   );
