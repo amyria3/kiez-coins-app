@@ -12,8 +12,8 @@ import type { ImageSource } from '../data/types';
 import { MAX_VIDEO_BYTES, MAX_VIDEO_SECONDS, posterOf, videoOf, withVideo } from '../data/video';
 import { PHOTO_CAPTION_MAX } from '../data/captions';
 import { videoPoster } from '../lib/videoPoster';
-import { themed, color, radius, size, space, stroke, text, withAlpha, shapes, fields, palette } from '../theme/tokens';
-import { useAccentColor, useFocusColor, useSpaceText, useToggleOffColor } from '../theme/signal';
+import { themed, color, radius, size, space, stroke, text, withAlpha, shapes, fields, palette } from '@kiezcoins/ui/theme/tokens';
+import { useAccentColor, useFocusColor, useSpaceText, useToggleOffColor } from '@kiezcoins/ui/theme/signal';
 import { BlurView } from 'expo-blur';
 import { Glass, glassControls } from './Glass';
 import { fitShape, SWITCH_KNOB, SWITCH_TRACK } from './handSwitch';
@@ -21,12 +21,12 @@ import { nudgeStyles, useNextField, type Nudge } from './Nudge';
 import { Icon, type IconName } from './icons/Icon';
 import { IconButton } from './IconButton';
 import { t } from '../data/texts';
-import { appLook } from '../theme/look';
+import { appLook } from '@kiezcoins/ui/theme/look';
 import { DropRing, useImageDrop } from './ImageDrop';
 import { SaveMark, type SaveState } from './SaveMark';
 import { usePhotoCrop } from './PhotoCropper';
 import { PlayBadge } from './PlayBadge';
-import { FEED_POST_MAX_WIDTH } from '../theme/layout';
+import { FEED_POST_MAX_WIDTH } from '@kiezcoins/ui/theme/layout';
 
 type TextFieldProps = Omit<TextInputProps, 'style'> & {
   label: string;

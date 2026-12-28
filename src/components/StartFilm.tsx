@@ -2,9 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { Animated, Platform, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { themed, color, space, groundStyle } from '../theme/tokens';
-import { appLook } from '../theme/look';
-import { useDesktop, usePageGutter } from '../theme/layout';
+import { themed, color, space, groundStyle } from '@kiezcoins/ui/theme/tokens';
+import { appLook } from '@kiezcoins/ui/theme/look';
+import { useDesktop, usePageGutter } from '@kiezcoins/ui/theme/layout';
 import { Button, COLUMN_WIDTH } from './Button';
 import { katerSaying } from '../data/kater';
 import { FILM_TOP, SAYING_SPACE, StartFilmFrame, StartSaying, useStartFilmSize } from './StartFilmFrame';
@@ -14,8 +14,12 @@ const FADE_OUT_MS = 250;
 const SAFETY_MS = 1500;
 /** So lange steht das letzte Bild mit dem ganzen Schriftzug, bevor die App kommt */
 const HOLD_MS = 600;
-/** Zweiter Start des Tages: so lange stehen Blinzeln (1 s) und Spruch, bevor die App kommt */
-const AGAIN_MS = 3000;
+/**
+ * Zweiter Start: nach der kurzen Fassung (1 s, Augen ab 0,58 s wieder offen) noch so lange, dann blendet es aus, zusammen
+ * rund 1,5 s (Maria, 2026-12-28: „3 Sekunden sind nicht notwendig“, „1,5 Sekunden sind völlig ausreichend“, nicht
+ * „unnatürlich dran kleben in dieser Millisekunde, in der es geblinzelt hat“)
+ */
+const AGAIN_HOLD_MS = 250;
 /** Höhe eines Knopfs (Button: immer 52) */
 const BUTTON_H = 52;
 
@@ -25,8 +29,8 @@ type Props = {
   /** Film spielt nicht: Der bisherige Startbildschirm (StartKater) übernimmt */
   onFail: () => void;
   /**
-   * Zweiter Start des Tages: kein Film, der Kater blinzelt im Standbild, darunter ein Spruch, nach AGAIN_MS kommt die
-   * App (Maria Arkadieff, 2026-12-28: „Der erste Start des Tages ist etwas besonders“; für Angemeldete wie auf der Begrüßung)
+   * Zweiter Start des Tages: kein Film, der Kater blinzelt im Standbild, darunter ein Spruch, dann kommt die App (Maria
+   * Arkadieff, 2026-12-28: „Der erste Start des Tages ist etwas besonders“; für Angemeldete wie auf der Begrüßung)
    */
   again?: boolean;
 };
@@ -64,17 +68,10 @@ export function StartFilm({ onDone, onFail, again = false }: Props) {
 
   useEffect(() => {
     if (!ended) return;
-    const timer = setTimeout(leave, HOLD_MS);
+    const timer = setTimeout(leave, again ? AGAIN_HOLD_MS : HOLD_MS);
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ended]);
-
-  useEffect(() => {
-    if (!again) return;
-    const timer = setTimeout(leave, AGAIN_MS);
-    return () => clearTimeout(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof window === 'undefined') return;

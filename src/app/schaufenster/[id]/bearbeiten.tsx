@@ -67,12 +67,12 @@ import { t } from '../../../data/texts';
 import type { ImageSource } from '../../../data/types';
 import { useGoBack } from '../../../lib/goBack';
 import { shareText } from '../../../lib/share';
-import { themed, color, font, radius, space, text } from '../../../theme/tokens';
-import { useDesktop } from '../../../theme/layout';
+import { themed, color, font, radius, space, text } from '@kiezcoins/ui/theme/tokens';
+import { useDesktop } from '@kiezcoins/ui/theme/layout';
 import { useSettingsWidth } from '../../../components/DesktopNav';
 import { Pill } from '../../../components/Pill';
-import { useAccentColor } from '../../../theme/signal';
-import { useLook } from '../../../theme/look';
+import { useAccentColor } from '@kiezcoins/ui/theme/signal';
+import { useLook } from '@kiezcoins/ui/theme/look';
 import { useShowcaseRouteId, withShowcaseRoute } from '../../../components/showcase/ShowcaseRoute';
 
 /** Titel je Bereich; ohne Bereich die Inhalte */

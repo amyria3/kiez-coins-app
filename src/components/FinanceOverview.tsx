@@ -9,7 +9,7 @@ import { financeLinkCode, loadFinanceStand, type FinanceStand } from '../data/re
 import { useStore } from '../data/store';
 import { getLanguage, t } from '../data/texts';
 import type { User } from '../data/types';
-import { themed, color, radius, space, text, groundStyle } from '../theme/tokens';
+import { themed, color, radius, space, text, groundStyle } from '@kiezcoins/ui/theme/tokens';
 
 /**
  * „Modell KiezCoins“ unten auf „Me“ (Daria, 08.11.2026; Überschrift seit 2026-11-09): knapper Text, Balken 30/70 und die Community

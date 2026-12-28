@@ -9,7 +9,7 @@ import { MIN_PASSWORD, useAuth } from '../../data/auth';
 import { useNudge } from '../../components/Nudge';
 import { t } from '../../data/texts';
 import { useGoBack } from '../../lib/goBack';
-import { useLook } from '../../theme/look';
+import { useLook } from '@kiezcoins/ui/theme/look';
 
 
 /**

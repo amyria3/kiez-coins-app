@@ -288,7 +288,7 @@ writeFileSync('src/components/icons/gearsSvgs.ts', ts);
 
 // ---------- public/index.html: Zahnräder vor dem Laden ----------
 
-// Farben wie color.start in src/theme/tokens.ts: große Räder Beige, die drei kleinen Rosa, Senf, Grün
+// Farben wie color.start in packages/ui/theme/tokens.ts: große Räder Beige, die drei kleinen Rosa, Senf, Grün
 const BOOT_COLORS = ['#EEE0C9', '#EEE0C9', '#EEE0C9', '#FFB2E5', '#ECCF55', '#7EE798'];
 const boot = [
   `<svg viewBox="0 0 ${viewBox[0]} ${viewBox[1]}" xmlns="http://www.w3.org/2000/svg">`,

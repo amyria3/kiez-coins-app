@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { themed, color, radius, space } from '../theme/tokens';
+import { themed, color, radius, space } from '@kiezcoins/ui/theme/tokens';
 import { Icon } from './icons/Icon';
 
 /**

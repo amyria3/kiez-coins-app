@@ -9,6 +9,7 @@ import {
   actionTone,
   appointmentMenu,
   calendarEventMenu,
+  savedEventMenu,
   digitalCardHead,
   postMenu,
   showcaseEventMenu,
@@ -148,6 +149,10 @@ describe('Schaufenster', () => {
   it('Termin: Absagen nur, solange er weder abgesagt noch vorbei ist', () => {
     assert.deepEqual(showcaseEventMenu({ cancelled: true, past: false }), ['delete']);
     assert.deepEqual(showcaseEventMenu({ cancelled: false, past: true }), ['delete']);
+  });
+  it('Gemerkter Termin: zum Schaufenster, Entfernen rot', () => {
+    assert.deepEqual(savedEventMenu(), ['toShowcase', 'unsave']);
+    assert.equal(actionTone('unsave'), 'danger');
   });
   it('Visitenkarte: eigene Karte erst, wenn bekannt ist, ob es sie gibt', () => {
     assert.deepEqual(digitalCardHead({ founder: false }), ['printCard']);

@@ -10,17 +10,17 @@ import { GroupIndex, GroupRow, GroupSortList, GroupsHead } from '../../component
 import { GroupInvites } from '../../components/GroupInvites';
 import { CodePill } from '../../components/CodePill';
 import { DesktopPill, useDesktopPillReady } from '../../components/DesktopAside';
-import { FEED_WALL_WIDTH, useDesktop } from '../../theme/layout';
+import { FEED_WALL_WIDTH, useDesktop } from '@kiezcoins/ui/theme/layout';
 import { SubScreen } from '../../components/Screen';
 import { countsTowardLimit, MAX_GROUPS } from '../../data/groups';
 import { moved } from '../../data/groupOrder';
 import { useMyShowcases } from '../../data/showcase';
 import { useStore } from '../../data/store';
-import { themed, color, space, text } from '../../theme/tokens';
+import { themed, color, space, text } from '@kiezcoins/ui/theme/tokens';
 import { explain } from '../../components/Nudge';
 import { t } from '../../data/texts';
 import { useGoBack } from '../../lib/goBack';
-import { useLook } from '../../theme/look';
+import { useLook } from '@kiezcoins/ui/theme/look';
 import { feedHref, groupFeedHref } from '../../lib/feedLink';
 
 const TITLE = 'Deine Gruppen';

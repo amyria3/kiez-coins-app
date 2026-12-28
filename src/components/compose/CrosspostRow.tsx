@@ -11,7 +11,7 @@ import {
   type CrosspostAccount,
   type LivePlatform,
 } from '../../data/crosspost';
-import { themed, color, radius, space, stroke, text } from '../../theme/tokens';
+import { themed, color, radius, space, stroke, text } from '@kiezcoins/ui/theme/tokens';
 import { SwitchRow } from '../Form';
 import { Text } from '../T';
 

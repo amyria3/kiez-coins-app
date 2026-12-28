@@ -9,10 +9,10 @@ import { CROSSPOST_INTEREST_BUTTON } from '../../../data/crosspost';
 import { surveyQuestions, type SurveyResults } from '../../../data/survey';
 import { formatRelative } from '../../../data/format';
 import { t } from '../../../data/texts';
-import { themed, color, radius, space, text, groundStyle } from '../../../theme/tokens';
-import { useAccentColor } from '../../../theme/signal';
+import { themed, color, radius, space, text, groundStyle } from '@kiezcoins/ui/theme/tokens';
+import { useAccentColor } from '@kiezcoins/ui/theme/signal';
 import { useGoBack } from '../../../lib/goBack';
-import { useLook } from '../../../theme/look';
+import { useLook } from '@kiezcoins/ui/theme/look';
 
 /**
  * Route `account/survey/results` (Push aus „Dein Konto“, nur für die Moderation).

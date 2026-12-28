@@ -4,8 +4,8 @@ import { useIsFocused, useLocalSearchParams, useNavigation, usePathname } from '
 
 import { renamePath } from '../../lib/backLabel';
 import { isShowcaseId, knownShowcaseRef, showcaseRef } from '../../data/showcase';
-import { themed, color, groundStyle } from '../../theme/tokens';
-import { useLook } from '../../theme/look';
+import { themed, color, groundStyle } from '@kiezcoins/ui/theme/tokens';
+import { useLook } from '@kiezcoins/ui/theme/look';
 
 const RouteId = createContext('');
 

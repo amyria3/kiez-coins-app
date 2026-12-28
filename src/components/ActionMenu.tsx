@@ -3,7 +3,7 @@ import { Modal, Pressable, StyleSheet, View } from 'react-native';
 
 import { ACTIONS, actionTone, splitEdit, type ActionId, type ActionTone } from '../data/actions';
 import { t } from '../data/texts';
-import { themed, color, size, space, stroke, text } from '../theme/tokens';
+import { themed, color, size, space, stroke, text } from '@kiezcoins/ui/theme/tokens';
 import { FloatingMenu, type Rect } from './FloatingMenu';
 import { Icon } from './icons/Icon';
 import { BadgeButton } from './ListToggle';

@@ -13,7 +13,7 @@ import { useStore } from '../../../data/store';
 import { t } from '../../../data/texts';
 import { useNudge } from '../../../components/Nudge';
 import { useGoBack } from '../../../lib/goBack';
-import { useLook } from '../../../theme/look';
+import { useLook } from '@kiezcoins/ui/theme/look';
 
 /**
  * Route `account/delete`. Figma: `account/delete`. Löscht Fotos, Profil, Challenges, Kommentare

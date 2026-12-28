@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { useDesktop } from '../theme/layout';
-import { themed } from '../theme/tokens';
+import { useDesktop } from '@kiezcoins/ui/theme/layout';
+import { themed } from '@kiezcoins/ui/theme/tokens';
 import { COLUMN_WIDTH } from './Button';
 
 /**

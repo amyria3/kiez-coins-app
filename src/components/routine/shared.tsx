@@ -4,7 +4,7 @@ import { AccessibilityInfo, Animated, AppState, View } from 'react-native';
 import { whenUntouched } from '../../lib/touching';
 
 import { type ShowcaseEvent } from '../../data/showcase';
-import { appLook } from '../../theme/look';
+import { appLook } from '@kiezcoins/ui/theme/look';
 
 /**
  * Routine im Kiez-Look (Daria, 2026-11-12), nach der Vorlage „ListEasy“: oben der Kalender, darunter drei Gruppen
@@ -15,7 +15,7 @@ import { appLook } from '../../theme/look';
  */
 
 
-export type Saved = ShowcaseEvent & { showcase: string };
+export type Saved = ShowcaseEvent & { showcase: string; showcaseId: string };
 
 export const noLock = () => {};
 

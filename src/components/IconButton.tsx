@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 
-import { themed, color, size } from '../theme/tokens';
+import { themed, color, size } from '@kiezcoins/ui/theme/tokens';
 import { Icon, type IconName } from './icons/Icon';
 
 type IconButtonProps = {

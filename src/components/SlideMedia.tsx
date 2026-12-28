@@ -15,7 +15,7 @@ import { videoOf, videoPlayable } from '../data/video';
 import { videoPlayUrl } from '../data/remote/videos';
 import { PlayingVideo } from './PlayingVideo';
 import { PlayBadge } from './PlayBadge';
-import { themed } from '../theme/tokens';
+import { themed } from '@kiezcoins/ui/theme/tokens';
 
 type Props = {
   source: ImageSourcePropType | undefined;

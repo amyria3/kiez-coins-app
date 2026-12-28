@@ -22,7 +22,7 @@ import { RiddleFields, RiddleReward } from './RiddleFields';
 import { useVideoSlots } from './videoSlots';
 import { videoParam } from '../../data/video';
 import { emptyRiddle, rewardOf, riddleInput, riddleProblem, type RiddleDraft } from '../../data/riddle';
-import { themed, color, text } from '../../theme/tokens';
+import { themed, color, text } from '@kiezcoins/ui/theme/tokens';
 
 const uriOf = (photo?: ImageSource) =>
   typeof photo === 'object' && photo && 'uri' in photo && typeof photo.uri === 'string' ? photo.uri : undefined;

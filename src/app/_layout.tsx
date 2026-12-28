@@ -40,14 +40,15 @@ import { TourOffer } from '../components/TourOffer';
 import { AuthProvider, useAuth } from '../data/auth';
 import { StoreProvider } from '../data/store';
 import { translateAlerts } from '../components/T';
-import { getLanguageChanges, loadLanguage, loadTexts, useTexts } from '../data/texts';
+import { getLanguageChanges, loadLanguage, useTexts } from '../data/texts';
+import { loadTexts } from '../data/textsRemote';
 import { registerWebFonts } from '../lib/webFonts';
 import { LoadingScreen } from '../components/GearsLoader';
 import { StartFilm } from '../components/StartFilm';
 import { handStartFilmToWelcome, loadStartFilmDue } from '../lib/startFilm';
 import { InstallHint } from '../components/InstallHint';
 import { WebSafeArea } from '../components/WebSafeArea';
-import { FrontSpaceProvider } from '../theme/signal';
+import { FrontSpaceProvider } from '@kiezcoins/ui/theme/signal';
 import { RouteSpace } from '../components/RouteSpace';
 import { KeyboardProvider } from '../components/Keyboard';
 import { FriendInviteNotice } from '../components/FriendInviteNotice';
@@ -55,12 +56,12 @@ import { PushAutoOn } from '../components/PushAutoOn';
 import { BadgeNotice } from '../components/BadgeNotice';
 import { NewsHint } from '../components/NewsHint';
 import { UpdateHint } from '../components/UpdateHint';
-import { color, grain, grainSize, groundStyle } from '../theme/tokens';
+import { color, grain, grainSize, groundStyle } from '@kiezcoins/ui/theme/tokens';
 import { ErrorScreen, ScreenError } from '../components/ErrorScreen';
 import { setLastScreen } from '../lib/errorReport';
 import { HeartBurst } from '../components/HeartBurst';
 import { markIntroDone } from '../lib/intro';
-import { appLook, paintLookPage, useLook } from '../theme/look';
+import { appLook, paintLookPage, useLook } from '@kiezcoins/ui/theme/look';
 import { hoverTone } from '../components/HoverFill';
 
 SplashScreen.preventAutoHideAsync();
@@ -115,7 +116,8 @@ export default function RootLayout() {
     loadLanguage().finally(() => setLanguageReady(true));
   }, []);
 
-  // Texte aus dem CMS (Tabelle app_texts): beim Start und jedes Mal, wenn die App wieder nach vorn kommt
+  // Geänderte Texte aus dem CMS (Tabelle app_texts): beim Start und jedes Mal, wenn die App wieder nach vorn kommt;
+  // dabei geht nur eine kurze Standabfrage raus, Zeilen nur nach einer Änderung (src/data/textsRemote.ts)
   useEffect(() => {
     loadTexts();
     const sub = AppState.addEventListener('change', (state) => state === 'active' && loadTexts());

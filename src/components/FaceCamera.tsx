@@ -3,7 +3,7 @@ import { WebView } from 'react-native-webview';
 
 import { parseFacePage, type FacePageMessage } from '../data/faceExpression';
 import { WEB_APP_URL } from '../data/groups';
-import { themed } from '../theme/tokens';
+import { themed } from '@kiezcoins/ui/theme/tokens';
 
 /**
  * Kamera für den Stimmungsknopf „Schau mich an“ (Maria Arkadieff, 2026-12-22), iPhone und Android: die Messseite

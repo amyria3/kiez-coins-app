@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } fro
 import { Animated, Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 
-import { themed, color, space, stroke, text, shapes } from '../theme/tokens';
+import { themed, color, space, stroke, text, shapes } from '@kiezcoins/ui/theme/tokens';
 import { handShapePath } from './handShape';
 import { Icon, type IconName } from './icons/Icon';
 import { Text } from './T';

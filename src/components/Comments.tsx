@@ -6,8 +6,8 @@ import { Text } from './T';
 
 import { formatRelative } from '../data/format';
 import type { Comment as CommentData, ImageSource, User } from '../data/types';
-import { useAccentColor, useFocusColor } from '../theme/signal';
-import { themed, color, radius, size, space, text, withAlpha } from '../theme/tokens';
+import { useAccentColor, useFocusColor } from '@kiezcoins/ui/theme/signal';
+import { themed, color, radius, size, space, text, withAlpha } from '@kiezcoins/ui/theme/tokens';
 import { Avatar, hiddenText, useHideName } from './AuthorRow';
 import { ManageButton, resolveActions } from './ActionMenu';
 import { COMMENT_MENU } from '../data/actions';

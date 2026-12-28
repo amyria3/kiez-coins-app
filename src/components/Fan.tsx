@@ -2,8 +2,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Dimensions, Easing, Pressable, StyleSheet, View } from 'react-native';
 
 import { t } from '../data/texts';
-import { useDesktop } from '../theme/layout';
-import { themed, color, shapes, space, stroke, text } from '../theme/tokens';
+import { useDesktop } from '@kiezcoins/ui/theme/layout';
+import { themed, color, shapes, space, stroke, text } from '@kiezcoins/ui/theme/tokens';
 import { Button } from './Button';
 import { HandOutline } from './HandOutline';
 import { Icon } from './icons/Icon';

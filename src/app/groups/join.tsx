@@ -18,7 +18,7 @@ import { useStore } from '../../data/store';
 import { t } from '../../data/texts';
 import { useNudge } from '../../components/Nudge';
 import { useGoBack } from '../../lib/goBack';
-import { useLook } from '../../theme/look';
+import { useLook } from '@kiezcoins/ui/theme/look';
 
 /**
  * Route `groups/join`: Passcode eingeben.

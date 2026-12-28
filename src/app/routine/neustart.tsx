@@ -12,9 +12,9 @@ import { goalText } from '../../data/katerRoutine';
 import { addDays, capitalize, isOnce, loadReminders, loadResetDay, loadResting, loadRoutineDays, localDate, resetRoutine, type Reminder } from '../../data/reminders';
 import { localeTag, t } from '../../data/texts';
 import { useGoBack } from '../../lib/goBack';
-import { themed, color } from '../../theme/tokens';
-import { useColumnGap } from '../../theme/layout';
-import { useLook } from '../../theme/look';
+import { themed, color } from '@kiezcoins/ui/theme/tokens';
+import { useColumnGap } from '@kiezcoins/ui/theme/layout';
+import { useLook } from '@kiezcoins/ui/theme/look';
 
 /**
  * Route `routine/neustart` (Daria, 2026-11-30: „eine neue Ansicht, genannt Reset oder sowas, auf der ich alle meine

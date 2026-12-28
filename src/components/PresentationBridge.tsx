@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { usePathname, useRouter, type Href } from 'expo-router';
 
 import { t } from '../data/texts';
-import { color } from '../theme/tokens';
+import { color } from '@kiezcoins/ui/theme/tokens';
 
 /**
  * Verbindung zur Webseite im Vorführmodus (src/lib/presentation.ts, Maria Arkadieff, 26.12.2026): kiezcoins.de/betriebe

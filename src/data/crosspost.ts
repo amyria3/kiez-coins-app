@@ -4,7 +4,7 @@ import { Platform } from 'react-native';
 import * as Linking from 'expo-linking';
 
 import { supabase } from '../lib/supabase';
-import { appLook } from '../theme/look';
+import { appLook } from '@kiezcoins/ui/theme/look';
 import { useFeature } from './unlock';
 import { loadCrosspostLook } from './crosspostLook';
 import { countButton } from './remote';

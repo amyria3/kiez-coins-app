@@ -20,8 +20,8 @@ import { useStore } from '../../../data/store';
 import { t } from '../../../data/texts';
 import type { ImageSource } from '../../../data/types';
 import { useGoBack } from '../../../lib/goBack';
-import { themed, color, radius, space, text } from '../../../theme/tokens';
-import { useLook } from '../../../theme/look';
+import { themed, color, radius, space, text } from '@kiezcoins/ui/theme/tokens';
+import { useLook } from '@kiezcoins/ui/theme/look';
 import { useShowcaseRouteId, withShowcaseRoute } from '../../../components/showcase/ShowcaseRoute';
 
 /** „2026-11-12“ und „19:00“ → Date in Ortszeit */

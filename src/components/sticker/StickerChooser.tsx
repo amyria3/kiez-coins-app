@@ -20,7 +20,7 @@ import {
 import { useStore } from '../../data/store';
 import { t } from '../../data/texts';
 import { useFeature } from '../../data/unlock';
-import { themed, color, radius, space, text } from '../../theme/tokens';
+import { themed, color, radius, space, text } from '@kiezcoins/ui/theme/tokens';
 import { AddSlot } from '../AddSlot';
 import { Button } from '../Button';
 import { Explanation, Notice } from '../Content';

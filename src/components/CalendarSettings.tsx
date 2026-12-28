@@ -31,7 +31,7 @@ import {
 } from '../data/calendar';
 import { showHiddenEvents, useHiddenEvents } from '../data/hiddenEvents';
 import { t } from '../data/texts';
-import { themed, color, space, text } from '../theme/tokens';
+import { themed, color, space, text } from '@kiezcoins/ui/theme/tokens';
 
 /**
  * Anleitung zum Abonnieren (Daria, 2026-11-10): erst die Frage (2026-11-11), dann Anzahl der Schritte und

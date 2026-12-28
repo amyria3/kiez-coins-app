@@ -2,8 +2,8 @@ import { memo, useEffect, useId, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 
-import { color } from '../../theme/tokens';
-import { useLook, appLook } from '../../theme/look';
+import { color } from '@kiezcoins/ui/theme/tokens';
+import { useLook, appLook } from '@kiezcoins/ui/theme/look';
 import { klartextSvgs } from './klartextSvgs';
 import { phXml } from './phosphor';
 import { coinsSvg, wordmarkSvg, type CatMood } from './brandSvgs';

@@ -9,9 +9,9 @@ import { bumpRoutine } from '../../data/routineView';
 import { capitalize, loadEnded, restoreReminder, type EndedReminder } from '../../data/reminders';
 import { localeTag, t } from '../../data/texts';
 import { useGoBack } from '../../lib/goBack';
-import { themed, color, space, text } from '../../theme/tokens';
-import { useLook } from '../../theme/look';
-import { DESKTOP_DAY_WIDTH, useColumnGap, useDesktop, usePageGutter } from '../../theme/layout';
+import { themed, color, space, text } from '@kiezcoins/ui/theme/tokens';
+import { useLook } from '@kiezcoins/ui/theme/look';
+import { DESKTOP_DAY_WIDTH, useColumnGap, useDesktop, usePageGutter } from '@kiezcoins/ui/theme/layout';
 import { useDesktopContentWidth } from '../../components/DesktopNav';
 
 /**

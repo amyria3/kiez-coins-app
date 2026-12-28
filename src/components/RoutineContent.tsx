@@ -21,8 +21,8 @@ import { t } from '../data/texts';
 import { answerGroupEntry, answerOf, deleteGroupEntry, loadBusy, loadGroupEntries, setGroupEntryDone, type BusySlot, type GroupEntry } from '../data/groupCalendar';
 import { canEditCalendar } from './routine/groupCalendars';
 import type { GroupDays } from './routine/list';
-import { themed, color, space, groundStyle } from '../theme/tokens';
-import { FEED_INSET, useColumnGap } from '../theme/layout';
+import { themed, color, space, groundStyle } from '@kiezcoins/ui/theme/tokens';
+import { FEED_INSET, useColumnGap } from '@kiezcoins/ui/theme/layout';
 
 /**
  * Inhalt der Routine (Daria, 2026-11-09/10): Deine Erinnerungen mit Fortschritt der Woche, oben der Kater.
@@ -63,7 +63,7 @@ export function RoutineContent({
   // Abgesagte zeigt nur die Liste (durchgestrichen); für alles, was zählt, gibt es sie nicht (Maria, 2026-12-28)
   const activeEvents = useMemo(() => events.filter((e) => e.status !== 'cancelled'), [events]);
   // Gespeicherte Termine aus Schaufenstern (Daria, 2026-11-10); Änderungen und Absagen kommen hier an
-  const [saved, setSaved] = useState<(ShowcaseEvent & { showcase: string })[]>([]);
+  const [saved, setSaved] = useState<(ShowcaseEvent & { showcase: string; showcaseId: string })[]>([]);
   // Angehobene Karte: Die Seite scrollt nicht, damit Ziehen nach oben „später“ bedeutet (Daria, 2026-11-13)
   const [dragging, setDragging] = useState(false);
   // Nur bei echter Änderung neu rendern; jedes Loslassen ruft die Sperre auf (Daria, 2026-11-13: „flackert“)

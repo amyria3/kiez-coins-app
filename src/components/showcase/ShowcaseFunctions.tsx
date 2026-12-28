@@ -27,7 +27,7 @@ import { paymentLinkProblem } from '../../data/paymentLinks.mjs';
 import { searchWarning, SHOWCASE_LEVEL_TEXT, type PrivateField } from '../../data/privacy';
 import { t } from '../../data/texts';
 import { useFeature } from '../../data/unlock';
-import { themed, space } from '../../theme/tokens';
+import { themed, space } from '@kiezcoins/ui/theme/tokens';
 import { Button } from '../Button';
 import { FieldGroup, Notice, QuestionHint } from '../Content';
 import { ChoiceRow, RadioGroup, RadioOption, SwitchRow, TextField } from '../Form';

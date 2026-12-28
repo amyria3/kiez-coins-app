@@ -6,7 +6,7 @@ import { CROSSPOST_PLATFORMS, crosspostLink, crosspostTargets, deleteByHand, onD
 import { joinList } from '../data/daySummary';
 import { isPostOnly, type Challenge } from '../data/types';
 import { t } from '../data/texts';
-import { themed, color, space, text } from '../theme/tokens';
+import { themed, color, space, text } from '@kiezcoins/ui/theme/tokens';
 import { Button } from './Button';
 import { SwitchRow } from './Form';
 import { Dialog } from './Dialog';

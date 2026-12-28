@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { themed, space } from '../../theme/tokens';
+import { themed, space } from '@kiezcoins/ui/theme/tokens';
 
 /**
  * Reihe unter dem Namen eines Schaufensters: Folgen, Teilen, Digitale Visitenkarte in einer Reihe (Daria, 01.12.2026:

@@ -12,7 +12,7 @@ import { useCalendarAvailable, useCalendarOn } from '../../data/routine';
 import { useShowcaseEnabled } from '../../data/showcase';
 import { useStore } from '../../data/store';
 import { useGoBack } from '../../lib/goBack';
-import { useLook } from '../../theme/look';
+import { useLook } from '@kiezcoins/ui/theme/look';
 
 /**
  * Route `account/features` (Dein Konto › Funktionen): Modi Privat, Gruppe und Kiez verbergen und einen

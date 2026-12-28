@@ -2,10 +2,10 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Easing, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { setAsideExtra } from '../DesktopNav';
-import { DESKTOP_ASIDE_WIDTH, DESKTOP_DAY_COMPOSE_WIDTH, DESKTOP_DAY_WIDTH } from '../../theme/layout';
+import { DESKTOP_ASIDE_WIDTH, DESKTOP_DAY_COMPOSE_WIDTH, DESKTOP_DAY_WIDTH } from '@kiezcoins/ui/theme/layout';
 import { bumpRoutine, setComposeDay, useComposeDay, useDayHeadHeight } from '../../data/routineView';
 import { t } from '../../data/texts';
-import { themed, color, space } from '../../theme/tokens';
+import { themed, color, space } from '@kiezcoins/ui/theme/tokens';
 import { Icon } from '../icons/Icon';
 import { Text } from '../T';
 import { ReminderForm } from './ReminderForm';

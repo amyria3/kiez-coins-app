@@ -6,7 +6,7 @@ import { eventTime } from '../data/calendar';
 import { formatEuro, formatRemainingShort } from '../data/format';
 import { t } from '../data/texts';
 import type { Challenge } from '../data/types';
-import { themed, color, radius, size, space, text } from '../theme/tokens';
+import { themed, color, radius, size, space, text } from '@kiezcoins/ui/theme/tokens';
 import { KaterCard } from './Content';
 import { Icon } from './icons/Icon';
 import { Text } from './T';

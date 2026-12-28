@@ -14,12 +14,12 @@ import { SubScreen } from '../../../../components/Screen';
 import { formatCents, formatEuro, nameInText } from '../../../../data/format';
 import { useChallenge, useStore } from '../../../../data/store';
 import type { ImageSource } from '../../../../data/types';
-import { themed, color, radius, space, text } from '../../../../theme/tokens';
+import { themed, color, radius, space, text } from '@kiezcoins/ui/theme/tokens';
 import { t } from '../../../../data/texts';
 import { useGoBack } from '../../../../lib/goBack';
 import { WithMentions } from '../../../../components/WithMentions';
 import { joinedIds } from '../../../../data/weChallenge';
-import { useLook } from '../../../../theme/look';
+import { useLook } from '@kiezcoins/ui/theme/look';
 import { feedHref } from '../../../../lib/feedLink';
 
 /** Route `challenge/[id]/review` (Push). Figma: `challenge/review`, Flow „Erledigung bestätigen“. Nur für die Ersteller:in. */

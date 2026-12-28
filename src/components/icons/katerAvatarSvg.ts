@@ -1,5 +1,5 @@
-import { appLook } from '../../theme/look';
-import { palette } from '../../theme/tokens';
+import { appLook } from '@kiezcoins/ui/theme/look';
+import { palette } from '@kiezcoins/ui/theme/tokens';
 /**
  * Kater-Avatar: die Bildmarke (Daria, 2026-11-15, Datei assets/marke/bildmarke.svg), lila Kater mit grünen Herzen in
  * der Brille auf gelbgrünem Kreis. Fläche 2204 × 2204. Hintergrund und Kater sind getrennt, damit der Kater in den

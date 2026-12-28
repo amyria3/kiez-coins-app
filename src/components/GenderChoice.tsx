@@ -5,7 +5,7 @@ import { RadioOption } from './Form';
 import { Text } from './T';
 import { genders } from '../data/format';
 import type { Gender } from '../data/types';
-import { color, space, text } from '../theme/tokens';
+import { color, space, text } from '@kiezcoins/ui/theme/tokens';
 import { t } from '../data/texts';
 
 /**

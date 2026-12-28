@@ -17,7 +17,7 @@ import { loadStacks, type Stack } from '../../data/stacks';
 import { useDayAgendaText } from './dayAgendaText';
 import { useReduceMotion } from './shared';
 import { noStack, pickOf, pickReady, StackChoice, stackIdOf, type StackPick } from './stacks';
-import { themed, space } from '../../theme/tokens';
+import { themed, space } from '@kiezcoins/ui/theme/tokens';
 import { loadGroupEntries, saveGroupEntry } from '../../data/groupCalendar';
 import { errorText } from '../../data/remote/mapping';
 import { t } from '../../data/texts';

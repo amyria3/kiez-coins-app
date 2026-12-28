@@ -3,7 +3,7 @@ import { ActivityIndicator } from 'react-native';
 
 import { useStore } from '../data/store';
 import { useGoBack } from '../lib/goBack';
-import { color } from '../theme/tokens';
+import { color } from '@kiezcoins/ui/theme/tokens';
 import { SubScreen } from './Screen';
 
 /**

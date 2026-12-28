@@ -7,7 +7,7 @@ import { useRequireKiez } from "../../data/kiez";
 import { useStore } from "../../data/store";
 import { t } from "../../data/texts";
 import type { Challenge } from "../../data/types";
-import { themed, color, radius, size, space, text, groundStyle } from "../../theme/tokens";
+import { themed, color, radius, size, space, text, groundStyle } from '@kiezcoins/ui/theme/tokens';
 import { Icon } from "../icons/Icon";
 import { Text } from "../T";
 

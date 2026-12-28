@@ -22,7 +22,7 @@ import {
   type ShowcaseEvent,
 } from '../data/showcase';
 import { t } from '../data/texts';
-import { themed, color, radius, size, space, text } from '../theme/tokens';
+import { themed, color, radius, size, space, text } from '@kiezcoins/ui/theme/tokens';
 
 /**
  * Termin aus einem Schaufenster (Daria, 2026-11-10): „Speichern“ legt ihn in Routine ab, „In meine anderen Kalender“

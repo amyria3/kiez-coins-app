@@ -9,8 +9,8 @@ import * as Updates from 'expo-updates';
 import { webBase } from '../lib/webBase';
 import { useGoBack } from '../lib/goBack';
 import { buildErrorReport, mailErrorReport, sendErrorReport } from '../lib/errorReport';
-import { themed, color, radius, space, text, groundStyle } from '../theme/tokens';
-import { WEB_MAX_WIDTH, usePageGutter } from '../theme/layout';
+import { themed, color, radius, space, text, groundStyle } from '@kiezcoins/ui/theme/tokens';
+import { WEB_MAX_WIDTH, usePageGutter } from '@kiezcoins/ui/theme/layout';
 
 type Props = {
   error: unknown;

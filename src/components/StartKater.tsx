@@ -3,13 +3,13 @@ import { AccessibilityInfo, Animated, Easing, Platform, Pressable, StyleSheet, u
 import Svg, { Path, SvgXml } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { themed, color, space, groundStyle } from '../theme/tokens';
-import { appLook } from '../theme/look';
+import { themed, color, space, groundStyle } from '@kiezcoins/ui/theme/tokens';
+import { appLook } from '@kiezcoins/ui/theme/look';
 import { t } from '../data/texts';
 import { GearsLoader } from './GearsLoader';
 import { GEARS_DURATION } from './icons/gearsSvgs';
 import { BILDMARKE_SVG, WORDMARK_LETTERS } from './icons/wordmarkLetters';
-import { DESKTOP_FROM } from '../theme/layout';
+import { DESKTOP_FROM } from '@kiezcoins/ui/theme/layout';
 import { hasPhrase, nextSticker, seeded } from './startSticker';
 
 /** Wortbildmarke: 105 × 24 Einheiten, Kater im Kreis bei x 0 bis 22, Buchstaben ab x 21,8 */

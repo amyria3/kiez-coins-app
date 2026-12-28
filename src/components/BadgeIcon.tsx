@@ -2,7 +2,7 @@ import { View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 
 import { badgeMeta, badgeTitle, type BadgeKind } from '../data/badges';
-import { color, shapes, themed } from '../theme/tokens';
+import { color, shapes, themed } from '@kiezcoins/ui/theme/tokens';
 import { KIEZ_BADGE_SVGS } from './icons/badgeSvgs';
 
 /**

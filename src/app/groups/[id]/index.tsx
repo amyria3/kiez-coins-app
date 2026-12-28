@@ -21,12 +21,12 @@ import { MAX_MEMBERS, SHOWCASE_KEEP_DAYS } from '../../../data/groups';
 import { formatDateLong } from '../../../data/format';
 import { useStore } from '../../../data/store';
 import type { Group, User } from '../../../data/types';
-import { themed, color, radius, space, text, shapes } from '../../../theme/tokens';
+import { themed, color, radius, space, text, shapes } from '@kiezcoins/ui/theme/tokens';
 import { t, tAbout } from '../../../data/texts';
 import { useGoBack } from '../../../lib/goBack';
 import { setQuickAccess, turnOnGroups, useQuickAccess } from '../../../data/features';
 import { quickLabel } from '../../../components/TabBar';
-import { useLook } from '../../../theme/look';
+import { useLook } from '@kiezcoins/ui/theme/look';
 import { feedHref } from '../../../lib/feedLink';
 import { useSettingsWidth } from '../../../components/DesktopNav';
 

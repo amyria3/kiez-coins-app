@@ -1,5 +1,5 @@
 import { Redirect } from 'expo-router';
-import { useLook } from '../../theme/look';
+import { useLook } from '@kiezcoins/ui/theme/look';
 
 /**
  * Route `account/weiterposten`: Die verbundenen Konten stehen seit 2026-11-09 unter Dein Konto › Funktionen, je

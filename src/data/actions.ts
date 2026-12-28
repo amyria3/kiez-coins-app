@@ -45,6 +45,7 @@ export const ACTIONS = {
   printCard: { label: 'Druckbare Visitenkarte', role: 'manage' },
   // Springen
   toGroup: { label: 'Zur Gruppe {group}', role: 'navigate' },
+  toShowcase: { label: 'Zum Schaufenster', role: 'navigate' },
   // Anlegen
   copy: { label: 'Kopie erstellen', role: 'create' },
   addTask: { label: 'Aufgabe hinzufügen', role: 'create' },
@@ -69,6 +70,8 @@ export const ACTIONS = {
   // Zerstörerisch und Melden, rot
   delete: { label: 'Löschen', role: 'destructive' },
   erase: { label: 'Endgültig löschen', role: 'destructive' },
+  // Gemerkten Termin aus der Routine nehmen; der Termin im Schaufenster bleibt
+  unsave: { label: 'Entfernen', role: 'destructive' },
   report: { label: 'Melden', role: 'report' },
 } as const satisfies Record<string, ActionDef>;
 
@@ -192,6 +195,14 @@ export function calendarEventMenu(e: { cancellable: boolean }): ActionId[] {
  */
 export function groupEntryMenu(e: { canEdit: boolean; done: boolean }): ActionId[] {
   return when([e.canEdit && 'edit', 'toGroup', e.done && 'undo', e.canEdit && 'delete']);
+}
+
+/**
+ * Gemerkter Termin aus einem Schaufenster in der Routine (Maria, 2026-12-28, Knöpfe aller Karten: jede Karte hat •••):
+ * zum Schaufenster springen, aus der Routine entfernen.
+ */
+export function savedEventMenu(): ActionId[] {
+  return ['toShowcase', 'unsave'];
 }
 
 /** Termin im Schaufenster, fürs Team: Absagen, solange er weder abgesagt noch vorbei ist, dann Löschen */

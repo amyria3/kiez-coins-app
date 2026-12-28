@@ -4,7 +4,7 @@ import { Redirect, useLocalSearchParams } from 'expo-router';
 import { useAuth } from '../data/auth';
 import { rememberLinkMode } from '../data/features';
 import { useStore } from '../data/store';
-import { useLook } from '../theme/look';
+import { useLook } from '@kiezcoins/ui/theme/look';
 
 /**
  * Start: ohne Anmeldung ins Onboarding, angemeldet, aber ohne fertiges Onboarding, zu „Was möchtest Du tun?“, sonst in den Feed.

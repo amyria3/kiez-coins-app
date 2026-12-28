@@ -4,8 +4,8 @@ import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
-import { useFrontSpace } from '../theme/signal';
-import { themed, color, markerShape, navBar, radius, size, space, stroke, text, withAlpha } from '../theme/tokens';
+import { useFrontSpace } from '@kiezcoins/ui/theme/signal';
+import { themed, color, markerShape, navBar, radius, size, space, stroke, text, withAlpha } from '@kiezcoins/ui/theme/tokens';
 
 import { Icon, type IconName } from './icons/Icon';
 import { FancyFill } from './FancyFill';
@@ -18,10 +18,10 @@ import { useStore } from '../data/store';
 import { useQuickAccess, type QuickAccess } from '../data/features';
 
 import { countButton } from '../data/remote';
-import { appLook } from '../theme/look';
+import { appLook } from '@kiezcoins/ui/theme/look';
 import { useRoutineEnabled } from '../data/routine';
 import { usePageLeave } from '../lib/pageSlide';
-import { useDesktop } from '../theme/layout';
+import { useDesktop } from '@kiezcoins/ui/theme/layout';
 import { useDesktopNavState } from './DesktopNav';
 import { feedHref, groupFeedHref } from '../lib/feedLink';
 import { labeledAt, navRoom, type NavChip, type NavLevel } from '../lib/navRoom';

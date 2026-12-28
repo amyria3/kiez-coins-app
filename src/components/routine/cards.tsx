@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import { useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Alert, Animated, Easing, Linking, Platform, Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
@@ -11,10 +12,10 @@ import { weekBreakdown, type WeekDayState } from '../../data/reminderDates';
 import { getExpandedCard, setExpandedCard, useExpandedCard } from '../../data/routineView';
 import { asSingleEvent, eventWhen, saveEvent } from '../../data/showcase';
 import { t, useTexts } from '../../data/texts';
-import { color } from '../../theme/tokens';
+import { color } from '@kiezcoins/ui/theme/tokens';
 import { handShapePath } from '../handShape';
 import { HandFrame } from '../HandFrame';
-import { appLook } from '../../theme/look';
+import { appLook } from '@kiezcoins/ui/theme/look';
 import { Icon, type IconName } from '../icons/Icon';
 import { ClampText, FullCard } from '../ClampText';
 import { ReminderExtrasRow } from '../ReminderExtras';
@@ -22,12 +23,12 @@ import { openLink } from '../../lib/places';
 import { CalendarDetail, CalendarPreview, calendarWhen, hasCalendarDetail } from './calendarDetail';
 import { KaterCircle, LinkedText } from '../Content';
 import { ManageButton, resolveActions } from '../ActionMenu';
-import { appointmentMenu, calendarEventMenu, taskMenu } from '../../data/actions';
+import { appointmentMenu, calendarEventMenu, savedEventMenu, taskMenu } from '../../data/actions';
 import { Text } from '../T';
 import { CARD_MIN_HEIGHT, DRAG_AT, TITLE_LINES, titleFit, LIFT_MS, UP_FACTOR, UP_ROOM } from './constants';
 import { CardHumble, CardVeil, DragLock, Motion, Saved, StackHead, tiltOf, useReduceMotion } from './shared';
 import { styles } from './styles';
-import { useDesktop } from '../../theme/layout';
+import { useDesktop } from '@kiezcoins/ui/theme/layout';
 import { dragPan } from '../../lib/dragPan';
 
 type DragActions = { right?: () => void; left?: () => void; up?: () => void };
@@ -573,18 +574,19 @@ export function EventCard({
       onDragUp={r.doneToday ? undefined : onLater}
       head={<CardHead meta={whenText(r)} stack={stack} title={capitalize(r.want)} />}>
       <ReminderExtrasRow place={r.place} phone={r.phone} link={r.link} ink={color.routine.ink} />
-      {open ? <EventDetail r={r} onEdit={onEdit} /> : null}
+      {/* Aufgeklappt steht ••• in der oberen Knopfreihe neben „Details …“ (Maria, 2026-12-28, Pin „align oben“) */}
+      {open ? <EventDetail r={r} onEdit={onEdit} more={more} /> : null}
       {r.doneToday ? (
         <View style={styles.actions}>
           <DoneState label="Erledigt" onUndo={onUndo} />
-          {more}
+          {open ? null : more}
         </View>
       ) : (
         <View style={styles.actions}>
           {/* „Absagen“ statt „Beenden“: Ein Termin findet nicht statt, er läuft nicht aus (Daria, 2026-11-13) */}
           <HandButton label="Absagen" onPress={onEnd} />
           <HandButton label="Erledigt" onPress={onDone} filled bg={bg} />
-          {more}
+          {open ? null : more}
         </View>
       )}
     </Card>
@@ -687,7 +689,7 @@ function WeekDot({ state }: { state: WeekDayState }) {
  * Ausgeklappter Termin (Daria, 2026-11-28: „Klicke ich auf einen Termin, möchte ich Details sehen und eventuell Details
  * hinzufügen“): Beschreibung und ein Knopf, der sie ergänzt. Ort, Telefon und Link stehen schon auf der Karte.
  */
-function EventDetail({ r, onEdit }: { r: Reminder; onEdit: () => void }) {
+function EventDetail({ r, onEdit, more }: { r: Reminder; onEdit: () => void; more: ReactNode }) {
   const has = !!(r.description || r.place || r.phone || r.link);
   return (
     <View style={styles.detail}>
@@ -695,6 +697,7 @@ function EventDetail({ r, onEdit }: { r: Reminder; onEdit: () => void }) {
       {r.description ? <LinkedText own value={r.description} style={styles.detailText} /> : null}
       <View style={styles.actions}>
         <HandButton label={has ? 'Details bearbeiten' : 'Details hinzufügen'} icon={has ? undefined : 'plus'} onPress={onEdit} />
+        {more}
       </View>
     </View>
   );
@@ -752,7 +755,7 @@ export function DoneState({ label, hint: hintText = 'Tippen nimmt den Haken zur�
  */
 /** Zeit und Titel. Meldet seine Höhe an den Stapel: So weit schaut die Karte aufgefächert heraus (Daria, 2026-11-28) */
 /** `stack`: Name des Stapels vor Zeit und Frist (Daria, 2026-11-30), in Karten des Tages */
-export function CardHead({ meta, title, struck = false, stack }: { meta: string; title: string; struck?: boolean; stack?: string }) {
+export function CardHead({ meta, title, struck = false, stack, lead }: { meta: string; title: string; struck?: boolean; stack?: string; lead?: ReactNode }) {
   const report = useContext(StackHead);
   const [width, setWidth] = useState(0);
   const fit = titleFit(title, width);
@@ -765,11 +768,14 @@ export function CardHead({ meta, title, struck = false, stack }: { meta: string;
       }}
     >
       {stack ? (
-        <Text style={styles.meta} numberOfLines={1}>
-          <Text noTranslate style={styles.metaStack}>{stack}</Text>
-          {' · '}
-          {meta}
-        </Text>
+        <View style={styles.metaRow}>
+          {lead}
+          <Text style={[styles.meta, styles.metaRowText]} numberOfLines={1}>
+            <Text noTranslate style={styles.metaStack}>{stack}</Text>
+            {' · '}
+            {meta}
+          </Text>
+        </View>
       ) : (
         <Text style={styles.meta}>{meta}</Text>
       )}
@@ -820,21 +826,22 @@ export function CalendarCard({ event: e }: { event: CalendarEvent }) {
         <Text noTranslate style={[styles.state, styles.stateQuiet]}>
           {e.calendar || t('Aus Deinem Kalender')}
         </Text>
-        {/* Eigenes Zeichen zum Aufklappen (Maria, 2026-12-28: die drei Punkte sind fürs Menü reserviert): derselbe Pfeil
-            wie bei „Auffächern“ und „Bilanz“, zu nach unten, offen nach oben */}
+        {/* Eigener Knopf zum Aufklappen (Maria, 2026-12-28: die drei Punkte sind fürs Menü reserviert; zum Pfeil dann:
+            „Länglicher Button (klein) ‚alle Details zeigen‘ mit dem nach unten Pfeil“). Tippen auf die Karte klappt weiter auch auf. */}
         {expandable ? (
-          <Pressable
-            onPress={() => setExpandedCard(open ? null : key)}
-            accessibilityRole="button"
-            accessibilityState={{ expanded: open }}
-            accessibilityLabel={t(open ? 'Termin zuklappen' : 'Alle Angaben zeigen')}
-            hitSlop={10}
-            style={({ pressed }) => [styles.more, styles.expandArrow, pressed && styles.expandPressed]}
-          >
-            <View style={{ transform: [{ rotate: open ? '-90deg' : '90deg' }] }}>
-              <Icon name="chevron-right" size={16} color={color.routine.ink} />
-            </View>
-          </Pressable>
+          <View style={styles.more}>
+            <HandButton
+              small
+              label={open ? 'Weniger zeigen' : 'Alle Details zeigen'}
+              onPress={() => setExpandedCard(open ? null : key)}
+              trailing={(ink) => (
+                // Derselbe Pfeil wie bei „Auffächern“: zu nach unten, offen nach oben
+                <View style={{ transform: [{ rotate: open ? '-90deg' : '90deg' }] }}>
+                  <Icon name="chevron-right" size={12} color={ink} />
+                </View>
+              )}
+            />
+          </View>
         ) : null}
         <ManageButton dots={color.routine.ink} style={expandable ? undefined : styles.more} label="Mehr zu diesem Termin" openRef={menu} items={items} />
       </View>
@@ -874,6 +881,8 @@ function confirmCalCancel(e: CalendarEvent, booking: string) {
 
 /** Gespeicherter Termin aus einem Schaufenster: Entfernen oder in den eigenen Kalender */
 export function SavedCard({ event: e, onChanged }: { event: Saved; onChanged: () => void }) {
+  const router = useRouter();
+  const menu = useRef<(() => void) | null>(null);
   const [busy, setBusy] = useState(false);
   const remove = async () => {
     setBusy(true);
@@ -899,6 +908,17 @@ export function SavedCard({ event: e, onChanged }: { event: Saved; onChanged: ()
         {/* Genau sagen, was passiert (Daria, 2026-11-13): im Browser eine Kalenderdatei, in der
             Android-App der Kalender des Handys */}
         {e.cancelled ? null : <HandButton label={Platform.OS === 'web' ? 'ICS exportieren' : 'In Handykalender'} onPress={toCalendar} filled bg={color.routine.showcase} />}
+        {/* ••• wie auf jeder Karte (Maria, 2026-12-28, Knöpfe aller Karten auf Konsistenz prüfen) */}
+        <ManageButton
+          dots={color.routine.ink}
+          style={styles.more}
+          label="Mehr zu diesem Termin"
+          openRef={menu}
+          items={resolveActions(savedEventMenu(), {
+            toShowcase: e.showcaseId ? () => router.push({ pathname: '/schaufenster/[id]', params: { id: e.showcaseId } }) : undefined,
+            unsave: busy ? undefined : remove,
+          })}
+        />
       </View>
     </Card>
   );
@@ -914,6 +934,7 @@ export function HandButton({
   tone,
   icon,
   glyph,
+  trailing,
   disabled,
   small,
   accessibilityLabel,
@@ -928,6 +949,8 @@ export function HandButton({
   icon?: IconName;
   /** Eigenes Zeichen vor dem Text, gezeichnet in der Schriftfarbe (z. B. „Nach Typ sortieren“) */
   glyph?: (ink: string) => ReactNode;
+  /** Zeichen nach dem Text (Icon immer nach dem Label, Daria, 2026-12-01), z. B. der Pfeil bei „Alle Details zeigen“ */
+  trailing?: (ink: string) => ReactNode;
   disabled?: boolean;
   /** Kleinere Form für Zeilen mit Überschrift, z. B. „+ Aufgabe“ im Kopf eines Stapels (Daria, 2026-11-30) */
   small?: boolean;
@@ -968,6 +991,7 @@ export function HandButton({
         <Text noTranslate style={[styles.handLabel, small && styles.handLabelSmall, { color: filled ? bg : (tone ?? color.routine.ink) }]}>
           {label}
         </Text>
+        {trailing ? trailing(filled ? (bg ?? color.routine.ink) : (tone ?? color.routine.ink)) : null}
       </View>
     </Pressable>
   );
