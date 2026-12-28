@@ -51,7 +51,7 @@ export async function loadGroupEntries(): Promise<GroupEntry[] | null> {
       .order('at_time', { nullsFirst: true }),
     loadCalendarPrefs(),
   ]);
-  if (error) return error.code === '42P01' ? [] : null;
+  if (error) return null;
   const hidden = new Set([...prefs.entries()].filter(([, p]) => !p.shown).map(([g]) => g));
   return ((data ?? []) as unknown as EntryRow[])
     .filter((r) => !hidden.has(r.group_id))

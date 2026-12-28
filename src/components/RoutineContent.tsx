@@ -98,6 +98,11 @@ export function RoutineContent({
     loadGroupEntries().then((e) => setGroupEntries(e ?? []), () => setGroupEntries([]));
     loadBusy(7).then(setBusy, () => setBusy([]));
   }, [currentUserId, calendarOn]);
+  // Antwort, Erledigt oder Löschen im gemeinsamen Kalender ändern nur dessen Einträge: nicht alles neu laden, sonst ruft
+  // jedes „Bin dabei“ auch die Edge Function `kalender` für 60 Tage Google-Termine (Prüfung 2026-12-28)
+  const reloadGroup = useCallback(() => {
+    loadGroupEntries().then((e) => setGroupEntries(e ?? []), () => setGroupEntries([]));
+  }, []);
   // Neu laden, wenn man vom Anlegen oder Erledigen zurückkommt
   useFocusEffect(reload);
   // In der rechten Spalte gespeichert (Daria, 2026-11-30): Die Seite bleibt vorn, also neu laden auf Zuruf
@@ -169,16 +174,16 @@ export function RoutineContent({
       return !!g && canEditCalendar(g, currentUserId);
     },
     actions: {
-      onAnswer: (e, answer) => answerGroupEntry(e.id, answer).then(reload, reload),
-      onDone: (e, day, done) => setGroupEntryDone(e.id, day, done).then(reload, reload),
+      onAnswer: (e, answer) => answerGroupEntry(e.id, answer).then(reloadGroup, reloadGroup),
+      onDone: (e, day, done) => setGroupEntryDone(e.id, day, done).then(reloadGroup, reloadGroup),
       onEdit: (e) => router.push({ pathname: '/routine/bearbeiten', params: { eintrag: e.id } }),
       onDelete: (e) =>
         Alert.alert(t('Für alle löschen?'), t('„{want}“ verschwindet für alle in „{group}“. Alle, die dabei sind, bekommen eine Mitteilung.', { want: capitalize(e.want), group: e.groupName }), [
           { text: t('Zurück'), style: 'cancel' },
-          { text: t('Für alle löschen'), style: 'destructive', onPress: () => void deleteGroupEntry(e.id).then(reload, reload) },
+          { text: t('Für alle löschen'), style: 'destructive', onPress: () => void deleteGroupEntry(e.id).then(reloadGroup, reloadGroup) },
         ]),
     },
-  }), [groupEntries, busy, currentUserId, allGroups, reload, router]);
+  }), [groupEntries, busy, currentUserId, allGroups, reloadGroup, router]);
   const onCopy = useCallback((r: Reminder) => router.push({ pathname: '/routine/new', params: { von: r.id } }), [router]);
   // Haken zurücknehmen (Daria, 2026-11-18, „Untick“): ohne Rückfrage, neu abhaken geht jederzeit
   // Die Karte springt sofort zurück, das Neuladen holt danach den echten Stand.
