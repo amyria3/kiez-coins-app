@@ -6,7 +6,7 @@ import { themed, color, space, groundStyle } from '@kiezcoins/ui/theme/tokens';
 import { appLook } from '@kiezcoins/ui/theme/look';
 import { useDesktop, usePageGutter } from '@kiezcoins/ui/theme/layout';
 import { Button, COLUMN_WIDTH } from '@kiezcoins/ui/components/Button';
-import { FILM_TOP, SAYING_SPACE, StartFilmFrame, StartSaying, useStartFilmSize } from './StartFilmFrame';
+import { FILM_TOP, SAYING_SPACE, StartFilmFrame, StartSaying, useStartFilmSize, type StartFilmSource } from './StartFilmFrame';
 
 const FADE_OUT_MS = 250;
 /** Spielraum der Sicherheitsuhr beim Ausblenden */
@@ -34,6 +34,8 @@ type Props = {
   again?: boolean;
   /** Spruch des Katers unter dem Standbild beim zweiten Start; die App wählt ihn (KiezCoins: Liste „wiederkommen“) */
   saying?: () => string | null;
+  /** Eigener Film der App (gleiche Länge und Form), sonst der von KiezCoins */
+  film?: StartFilmSource;
 };
 
 /**
@@ -45,12 +47,12 @@ type Props = {
  * Desktop mit dem Knopf direkt darunter. Am Ende steht das letzte Bild kurz, dann
  * blendet der Film aus. „Überspringen“ blendet sofort aus, im Browser auch Escape.
  */
-export function StartFilm({ onDone, onFail, again = false, saying: sayingOf }: Props) {
+export function StartFilm({ onDone, onFail, again = false, saying: sayingOf, film: own }: Props) {
   const insets = useSafeAreaInsets();
   const gutter = usePageGutter();
   const { desktop } = useDesktop();
   const bottom = Math.max(insets.bottom, space[16]);
-  const { film, width, height } = useStartFilmSize(SAYING_SPACE + space[48] + BUTTON_H + space[48] + bottom);
+  const { film, width, height } = useStartFilmSize(SAYING_SPACE + space[48] + BUTTON_H + space[48] + bottom, own);
   const [saying] = useState(() => (again ? (sayingOf?.() ?? null) : null));
   const opacity = useRef(new Animated.Value(1)).current;
   const leaving = useRef(false);
