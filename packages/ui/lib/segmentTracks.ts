@@ -10,12 +10,18 @@
 /** Bereich eines Eintrags: `me` = Me & Myself (gelb), `shared` = alles, was andere sehen */
 export type SegmentSpace = 'me' | 'shared';
 
-export type SegmentEntry = { key: string; space?: SegmentSpace };
+/**
+ * `track`: eigene Spur innerhalb eines Bereichs, etwa „1 · 3 · 7“ und „Stapel · Habits · Stats“ im Kalender (Maria,
+ * 2026-12-28). Ohne Angabe trennt nur der Bereich.
+ */
+export type SegmentEntry = { key: string; space?: SegmentSpace; track?: string };
 
 /** Bereich eines Eintrags. Ohne Angabe gehört „Privat“ (`private`) zu Me & Myself, alles andere zu `shared`. */
 export function spaceOf(entry: SegmentEntry): SegmentSpace {
   return entry.space ?? (entry.key === 'private' ? 'me' : 'shared');
 }
+
+const trackKey = (entry: SegmentEntry) => `${spaceOf(entry)}:${entry.track ?? ''}`;
 
 /**
  * Teilt die Einträge in Spuren: Jeder Wechsel des Bereichs beginnt eine neue Spur. Ergebnis sind Listen von
@@ -25,7 +31,7 @@ export function tracksOf(entries: readonly SegmentEntry[]): number[][] {
   const tracks: number[][] = [];
   entries.forEach((entry, i) => {
     const last = tracks[tracks.length - 1];
-    if (last && spaceOf(entries[last[0]]) === spaceOf(entry)) last.push(i);
+    if (last && trackKey(entries[last[0]]) === trackKey(entry)) last.push(i);
     else tracks.push([i]);
   });
   return tracks;

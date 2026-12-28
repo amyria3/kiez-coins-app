@@ -39,6 +39,8 @@ export type SegmentTab<K extends string> = {
   planned?: boolean;
   /** Bereich; ohne Angabe ist `private` in `me`, alles andere `shared` */
   space?: SegmentSpace;
+  /** Eigene Spur im selben Bereich (`tracksOf`) */
+  track?: string;
 };
 
 export type SegmentsProps<K extends string> = {
@@ -77,7 +79,7 @@ const LEAD_KEY = '__lead';
 
 type Box = { x: number; width: number; height: number };
 const sameBox = (a: Box | undefined, b: Box) => !!a && a.x === b.x && a.width === b.width && a.height === b.height;
-type Entry = { key: string; label: string; planned?: boolean; space?: SegmentSpace; lead?: boolean };
+type Entry = { key: string; label: string; planned?: boolean; space?: SegmentSpace; track?: string; lead?: boolean };
 type Pos = Animated.Value | Animated.AnimatedInterpolation<number>;
 
 export function Segments<K extends string>({ tabs, selectedKey, onChange, progress, accent = false, lead, onFullWidth }: SegmentsProps<K>) {
