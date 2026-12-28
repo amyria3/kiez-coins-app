@@ -14,9 +14,9 @@ import { MAX_MEMBERS, parseInviteCode } from '../../data/groups';
 import { inviteNotice } from '../../data/inviteNotice';
 import { forgetInvite, rememberInvite } from '../../data/pendingInvite';
 import { takeWelcomeFilm } from '../../lib/startFilm';
-import { themed, color, radius, space, stroke, text, groundStyle } from '../../theme/tokens';
-import { usePageGutter } from '../../theme/layout';
-import { useLook } from '../../theme/look';
+import { themed, color, radius, space, stroke, text, groundStyle } from '@kiezcoins/ui/theme/tokens';
+import { usePageGutter } from '@kiezcoins/ui/theme/layout';
+import { useLook } from '@kiezcoins/ui/theme/look';
 
 // Link mit unvollständigem Code: gleich „gibt es nicht“, ohne zu fragen
 const UNKNOWN_CODE = { state: 'unknown' } as const;

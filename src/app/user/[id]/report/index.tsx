@@ -12,11 +12,11 @@ import { nameInText } from '../../../../data/format';
 import { errorText, reportUser } from '../../../../data/remote';
 import { useChallenge, useStore } from '../../../../data/store';
 import type { UserReportReason } from '../../../../data/types';
-import { themed, color, space, text } from '../../../../theme/tokens';
+import { themed, color, space, text } from '@kiezcoins/ui/theme/tokens';
 import { NudgeArea, useNudge } from '../../../../components/Nudge';
 import { t } from '../../../../data/texts';
 import { useGoBack } from '../../../../lib/goBack';
-import { useLook } from '../../../../theme/look';
+import { useLook } from '@kiezcoins/ui/theme/look';
 
 const reasons: { key: UserReportReason; label: string }[] = [
   { key: 'discrimination', label: 'Sexismus, Rassismus, Antisemitismus oder andere Diskriminierung' },

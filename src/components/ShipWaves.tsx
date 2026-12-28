@@ -5,8 +5,8 @@ import Svg, { Path, SvgXml } from 'react-native-svg';
 import { iconSvgs } from './icons/svgs';
 import { klartextSvgs } from './icons/klartextSvgs';
 import { ICON_AIR } from './icons/Icon';
-import { appLook } from '../theme/look';
-import { color } from '../theme/tokens';
+import { appLook } from '@kiezcoins/ui/theme/look';
+import { color } from '@kiezcoins/ui/theme/tokens';
 
 const B = 42; // Breite der Fläche
 const HEIGHT = 40;

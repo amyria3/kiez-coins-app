@@ -4,8 +4,8 @@ import { StyleSheet, View } from 'react-native';
 import { useModes } from '../../data/features';
 import { useStore } from '../../data/store';
 import { PLACE_OF_MODE } from '../../lib/appPlace';
-import { themed, color, groundStyle } from '../../theme/tokens';
-import { useLook } from '../../theme/look';
+import { themed, color, groundStyle } from '@kiezcoins/ui/theme/tokens';
+import { useLook } from '@kiezcoins/ui/theme/look';
 
 /**
  * Route `feed`: leitet auf den Standard-Reiter weiter, z. B. `/feed/kiez` (Daria, 01.12.2026, lib/appPlace.ts).

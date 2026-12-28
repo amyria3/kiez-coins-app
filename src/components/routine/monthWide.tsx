@@ -7,8 +7,8 @@ import { addDays, capitalize, isoWeekday, loadRoutineDays, localDate, type Remin
 import { setRoutineDay, setRoutineDesktopView, useComposeDay, useRoutineData } from '../../data/routineView';
 import { localeTag, t } from '../../data/texts';
 import { HandFrame } from '../HandFrame';
-import { appLook } from '../../theme/look';
-import { themed, color, font, space, stroke, text, shapes } from '../../theme/tokens';
+import { appLook } from '@kiezcoins/ui/theme/look';
+import { themed, color, font, space, stroke, text, shapes } from '@kiezcoins/ui/theme/tokens';
 import { Icon } from '../icons/Icon';
 import { Text } from '../T';
 import { Bubbles, countDays, DayArc, DayCount, Hatch, kindsOf, shortItems, stateOf } from './calendar';

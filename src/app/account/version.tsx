@@ -15,7 +15,7 @@ import {
 import { formatDateLong } from '../../data/format';
 import { t } from '../../data/texts';
 import { useGoBack } from '../../lib/goBack';
-import { useLook } from '../../theme/look';
+import { useLook } from '@kiezcoins/ui/theme/look';
 
 /**
  * Route `account/version` (Dein Konto › App-Version, Daria, 2026-11-10).

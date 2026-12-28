@@ -6,9 +6,9 @@ import { signStickers, stickerUrl } from '../../data/remote/photos';
 import { cleanSticker, resizeAndTurn, type PlacedSticker } from '../../data/stickerPlacement';
 import { t } from '../../data/texts';
 import type { ImageSource } from '../../data/types';
-import { useLook } from '../../theme/look';
-import { useFocusColor } from '../../theme/signal';
-import { themed, color, withAlpha } from '../../theme/tokens';
+import { useLook } from '@kiezcoins/ui/theme/look';
+import { useFocusColor } from '@kiezcoins/ui/theme/signal';
+import { themed, color, withAlpha } from '@kiezcoins/ui/theme/tokens';
 import { Icon } from '../icons/Icon';
 import { dragPan } from '../../lib/dragPan';
 

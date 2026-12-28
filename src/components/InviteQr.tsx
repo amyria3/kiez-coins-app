@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 
-import { themed, radius, space } from '../theme/tokens';
+import { themed, radius, space } from '@kiezcoins/ui/theme/tokens';
 import { t } from '../data/texts';
 
 /**

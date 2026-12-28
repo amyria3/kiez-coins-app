@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 
 import { t } from '../data/texts';
-import { themed, color, font, space, text } from '../theme/tokens';
+import { themed, color, font, space, text } from '@kiezcoins/ui/theme/tokens';
 import { SwitchRow } from './Form';
 import { Text } from './T';
 import { Button } from './Button';

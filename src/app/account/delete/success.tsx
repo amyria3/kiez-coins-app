@@ -6,7 +6,7 @@ import { salutation } from '../../../data/format';
 import { useAuth } from '../../../data/auth';
 import { useStore } from '../../../data/store';
 import { t } from '../../../data/texts';
-import { useLook } from '../../../theme/look';
+import { useLook } from '@kiezcoins/ui/theme/look';
 
 /** Route `account/delete/success`. Figma: `account/delete/success`. */
 export default function DeleteSuccess() {

@@ -3,7 +3,7 @@ import { Animated, Easing, StyleSheet, View } from 'react-native';
 import { Text } from './T';
 import { SvgXml } from 'react-native-svg';
 
-import { themed, color, space, text, groundStyle } from '../theme/tokens';
+import { themed, color, space, text, groundStyle } from '@kiezcoins/ui/theme/tokens';
 import { GEARS_DURATION, GEARS_VIEWBOX, gears } from './icons/gearsSvgs';
 import { t } from '../data/texts';
 

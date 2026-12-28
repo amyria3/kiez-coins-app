@@ -6,7 +6,7 @@ import { inviteLink, inviteMessage, MAX_MEMBERS } from '../data/groups';
 import type { Group } from '../data/types';
 import { t } from '../data/texts';
 import { shareText } from '../lib/share';
-import { themed, color, text } from '../theme/tokens';
+import { themed, color, text } from '@kiezcoins/ui/theme/tokens';
 import { Fan, type FanPanel } from './Fan';
 import { CopyField } from './Form';
 import { InviteQr } from './InviteQr';

@@ -13,8 +13,8 @@ import type { ImageSource } from '../../../data/types';
 import { SubScreen } from '../../../components/Screen';
 import { formatDayMonthShort, formatRemainingShort } from '../../../data/format';
 import { useChallenge, useStore } from '../../../data/store';
-import { useSpaceOverride } from '../../../theme/signal';
-import { themed, color, text } from '../../../theme/tokens';
+import { useSpaceOverride } from '@kiezcoins/ui/theme/signal';
+import { themed, color, text } from '@kiezcoins/ui/theme/tokens';
 import { useNudge } from '../../../components/Nudge';
 import { t, tAbout } from '../../../data/texts';
 import { useGoBack } from '../../../lib/goBack';
@@ -28,7 +28,7 @@ import { MAX_PAGES, SheetEditor, pagesText } from '../../../components/TextSheet
 import { TypeSwitch } from '../../../components/compose/TypeSwitch';
 import { VeryPrivateSwitch } from '../../../components/compose/VeryPrivateSwitch';
 import { WaitForData } from '../../../components/WaitForData';
-import { useLook } from '../../../theme/look';
+import { useLook } from '@kiezcoins/ui/theme/look';
 import { feedHref } from '../../../lib/feedLink';
 
 /** Wer den Beitrag sieht, wie die Reiter im Feed (Daria, 07.11.2026) */

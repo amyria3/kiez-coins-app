@@ -22,10 +22,10 @@ import { StackShelf, type StackActions } from './stacks';
 import { stackStyles, styles } from './styles';
 import { setComposeDay, setKaterLine, setRoutineDay, useRoutineDay } from '../../data/routineView';
 import { useRouter } from 'expo-router';
-import { color } from '../../theme/tokens';
-import { useDesktop } from '../../theme/layout';
+import { color } from '@kiezcoins/ui/theme/tokens';
+import { useDesktop } from '@kiezcoins/ui/theme/layout';
 import { Text } from '../T';
-import { useLook } from '../../theme/look';
+import { useLook } from '@kiezcoins/ui/theme/look';
 
 type DayCards = { tasks: Reminder[]; fixed: Reminder[]; events: CalendarEvent[]; optional: Reminder[]; saved: Saved[]; group: GroupEntry[]; busy: BusySlot[] };
 

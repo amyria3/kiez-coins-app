@@ -2,16 +2,16 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { AccessibilityInfo, Animated, Easing, Modal, Platform, Pressable, StyleSheet, View, type Text as RNText } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 
-import { themed, color, radius, size, space, text } from '../theme/tokens';
-import { xHeightTop } from '../theme/fontMetrics';
-import { useAccentColor } from '../theme/signal';
+import { themed, color, radius, size, space, text } from '@kiezcoins/ui/theme/tokens';
+import { xHeightTop } from '@kiezcoins/ui/theme/fontMetrics';
+import { useAccentColor } from '@kiezcoins/ui/theme/signal';
 import { isRtl, t } from '../data/texts';
 import { Frost } from './Glass';
 import { phXml } from './icons/phosphor';
 import { scrollIntoView } from './Nudge';
 import { Text } from './T';
 import { setAsideFit } from './DesktopNav';
-import { DESKTOP_ASIDE_WIDTH } from '../theme/layout';
+import { DESKTOP_ASIDE_WIDTH } from '@kiezcoins/ui/theme/layout';
 
 /**
  * Schnellsprung zu den Abschnitten einer Seite (Daria, 2026-11-18): Rechts im Kopf sitzt ein kleines Listen-Icon,

@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { AskedQuestion, CHAT_GAP_CHANGE, CHAT_GAP_SAME, ChatReply, Notice } from './Content';
-import { themed, space } from '../theme/tokens';
+import { themed, space } from '@kiezcoins/ui/theme/tokens';
 
 /**
  * Anleitung im Chat, nach den Regeln vom Weiterposten (Daria, 2026-11-09): Die erste Nachricht nennt die Anzahl der

@@ -16,8 +16,8 @@ import { useStore } from '../../../data/store';
 import { t } from '../../../data/texts';
 import { CARD_H, CARD_W, cardData, downloadCard, drawBusinessCard, printCard, printLink, servicesPlain, type CardSides } from '../../../lib/businessCard';
 import { useGoBack } from '../../../lib/goBack';
-import { themed, color, radius, space, text } from '../../../theme/tokens';
-import { useLook } from '../../../theme/look';
+import { themed, color, radius, space, text } from '@kiezcoins/ui/theme/tokens';
+import { useLook } from '@kiezcoins/ui/theme/look';
 import { useShowcaseRouteId, withShowcaseRoute } from '../../../components/showcase/ShowcaseRoute';
 
 const web = Platform.OS === 'web';

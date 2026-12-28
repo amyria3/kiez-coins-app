@@ -3,9 +3,9 @@ import { Image } from 'expo-image';
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 
 import type { ImageSource } from '../data/types';
-import { appLook } from '../theme/look';
+import { appLook } from '@kiezcoins/ui/theme/look';
 import { serviceItems } from '../data/digitalCard.mjs';
-import { themed, color, radius, space, text } from '../theme/tokens';
+import { themed, color, radius, space, text } from '@kiezcoins/ui/theme/tokens';
 import { Text } from './T';
 
 /**

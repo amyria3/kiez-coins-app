@@ -27,7 +27,7 @@ import { t } from '../../data/texts';
 import { katerSoundsNow } from '../../data/features';
 import { playKaterSound, REPLY_DELAY_MS } from '../../lib/katerSound';
 import { CHAT_GAP_CHANGE, CHAT_GAP_SAME, ChatReply, KaterCard } from '../Content';
-import { themed } from '../../theme/tokens';
+import { themed } from '@kiezcoins/ui/theme/tokens';
 import { KaterChat } from './katerChat';
 
 /**

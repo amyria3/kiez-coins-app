@@ -5,7 +5,7 @@ import { useFocusEffect } from 'expo-router';
 
 import { loadShowcaseSummary, type ShowcaseSummary as Summary } from '../../data/showcaseCard';
 import { localeTag, t } from '../../data/texts';
-import { themed, color, radius, space, text } from '../../theme/tokens';
+import { themed, color, radius, space, text } from '@kiezcoins/ui/theme/tokens';
 import { FieldGroup } from '../Content';
 import { Text } from '../T';
 

@@ -3,8 +3,8 @@ import { Animated, Platform, useWindowDimensions } from 'react-native';
 import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useDesktop, usePageGutter } from '../theme/layout';
-import { space } from '../theme/tokens';
+import { useDesktop, usePageGutter } from '@kiezcoins/ui/theme/layout';
+import { space } from '@kiezcoins/ui/theme/tokens';
 import { markStartFilmShown } from '../lib/startFilm';
 import { StartFilmVideo } from './StartFilmVideo';
 

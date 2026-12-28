@@ -13,8 +13,8 @@ import { loadMemberCards, personShell, type MemberCard } from '../../../data/tea
 import { t } from '../../../data/texts';
 import { feedHref } from '../../../lib/feedLink';
 import { useGoBack } from '../../../lib/goBack';
-import { useLook } from '../../../theme/look';
-import { themed, color, space } from '../../../theme/tokens';
+import { useLook } from '@kiezcoins/ui/theme/look';
+import { themed, color, space } from '@kiezcoins/ui/theme/tokens';
 
 /**
  * Route `user/[id]/visitenkarte?karte=<id>`: die Digitale Visitenkarte einer anderen Person für Mitglieder derselben

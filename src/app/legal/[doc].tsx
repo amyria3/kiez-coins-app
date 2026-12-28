@@ -7,9 +7,9 @@ import { SubScreen } from '../../components/Screen';
 import { getLanguage, useTexts } from '../../data/texts';
 import { QuestionHint } from '../../components/Content';
 import { LEGAL_STAND, legalDocIds, legalDocs, type LegalDocId } from '../../data/legal';
-import { themed, color, space, text } from '../../theme/tokens';
+import { themed, color, space, text } from '@kiezcoins/ui/theme/tokens';
 import { useGoBack } from '../../lib/goBack';
-import { useLook } from '../../theme/look';
+import { useLook } from '@kiezcoins/ui/theme/look';
 
 /**
  * Route `legal/[doc]` mit `impressum`, `datenschutz` oder `bedingungen`.

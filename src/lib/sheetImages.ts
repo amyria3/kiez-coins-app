@@ -4,8 +4,8 @@ import { RICH, SHEET_RATIO, sheetMetrics } from '../components/TextSheets';
 import { brandArt } from '../components/icons/brandArt';
 import { tintWordmark } from '../components/icons/Brand';
 import { KATER_RING_INK } from '../components/icons/katerAvatarSvg';
-import { color, font } from '../theme/tokens';
-import { onLookChange } from '../theme/look';
+import { color, font } from '@kiezcoins/ui/theme/tokens';
+import { onLookChange } from '@kiezcoins/ui/theme/look';
 
 /**
  * Blätter eines Text-Posts als Bilder (Daria, 07.11.2026: „Slides verschicken, nicht raw Text“). Nur im Browser:

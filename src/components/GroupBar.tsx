@@ -8,13 +8,13 @@ import type { Challenge, Group, User } from '../data/types';
 import { joinedIds } from '../data/weChallenge';
 import { showcaseOfGroup, useShowcaseEnabled } from '../data/showcase';
 import { Avatar } from './AuthorRow';
-import { themed, color, radius, size, space, text } from '../theme/tokens';
+import { themed, color, radius, size, space, text } from '@kiezcoins/ui/theme/tokens';
 import { FeedStateMessage } from './FeedStateMessage';
 import { Dropdown } from './Dropdown';
 import { BadgeButton } from './ListToggle';
 import { t } from '../data/texts';
 import { Icon } from './icons/Icon';
-import { DESKTOP_SWITCH_WIDTH, useDesktop, FEED_INSET } from '../theme/layout';
+import { DESKTOP_SWITCH_WIDTH, useDesktop, FEED_INSET } from '@kiezcoins/ui/theme/layout';
 
 /** Schaufenster-Icon im Knopf: so hoch wie die Schrift, damit Baum und Häuser lesbar bleiben */
 const WAY_ICON = 20;

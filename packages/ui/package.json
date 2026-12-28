@@ -1,0 +1,12 @@
+{
+  "name": "@kiezcoins/ui",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Gemeinsame Gestaltung aller KiezCoins-Apps: Themes, Looks, Raster, Abstände, später Icons und Bauteile.",
+  "peerDependencies": {
+    "expo-router": "*",
+    "expo-secure-store": "*",
+    "react": "*",
+    "react-native": "*"
+  }
+}

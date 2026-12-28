@@ -18,12 +18,12 @@ import { beforeAfterBody, useChallenge, useStore } from '../../data/store';
 import { localeTag, t } from '../../data/texts';
 import type { ImageSource } from '../../data/types';
 import { useGoBack } from '../../lib/goBack';
-import { themed, color, radius, space, text } from '../../theme/tokens';
+import { themed, color, radius, space, text } from '@kiezcoins/ui/theme/tokens';
 import { celebratePost } from '../../components/HeartBurst';
 import { WaitForData } from '../../components/WaitForData';
 import { CrosspostRow } from '../../components/compose/CrosspostRow';
 import { crosspostMeChallenge, loadMeCrosspostOff, type LivePlatform } from '../../data/crosspost';
-import { useLook } from '../../theme/look';
+import { useLook } from '@kiezcoins/ui/theme/look';
 import { feedHref } from '../../lib/feedLink';
 
 const clock = (iso: string) =>

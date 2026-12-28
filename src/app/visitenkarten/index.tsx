@@ -6,7 +6,7 @@ import { Button } from '../../components/Button';
 import { Explanation } from '../../components/Content';
 import { GroupsHead, kinWays, RegisterIndex, RegisterRow } from '../../components/GroupCard';
 import { useDesktopContentWidth } from '../../components/DesktopNav';
-import { FEED_WALL_WIDTH, useDesktop } from '../../theme/layout';
+import { FEED_WALL_WIDTH, useDesktop } from '@kiezcoins/ui/theme/layout';
 import { BadgeButton } from '../../components/ListToggle';
 import { explain } from '../../components/Nudge';
 import { SubScreen } from '../../components/Screen';
@@ -18,8 +18,8 @@ import { LEVEL_WORD } from '../../data/privacy';
 import { t } from '../../data/texts';
 import { feedHref } from '../../lib/feedLink';
 import { useGoBack } from '../../lib/goBack';
-import { themed, color } from '../../theme/tokens';
-import { useLook } from '../../theme/look';
+import { themed, color } from '@kiezcoins/ui/theme/tokens';
+import { useLook } from '@kiezcoins/ui/theme/look';
 
 /**
  * Eine Karte: eine eigene Personenkarte (`person`, mit dem Schaufenster ihrer Gruppe als Rahmen, wenn es eines gibt)

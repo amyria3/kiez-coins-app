@@ -16,7 +16,7 @@ import { appStoreKarte, appStoreMeldung, stickerSkript } from './site/appstore-m
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const out = join(root, 'website');
 // TypeScript-Dateien ohne Importe (legal.ts, Icons) nach JS übersetzen und laden. `ersatz` ersetzt einzelne Importe
-// durch feste Werte, z. B. den Look der App, den es beim Bauen der Website nicht gibt: { '../../theme/look': 'const appLook = { isLight: true };' }
+// durch feste Werte, z. B. den Look der App, den es beim Bauen der Website nicht gibt: { '@kiezcoins/ui/theme/look': 'const appLook = { isLight: true };' }
 const ts = (await import('typescript')).default;
 async function loadTs(rel, ersatz = {}) {
   let js = ts.transpileModule(readFileSync(join(root, rel), 'utf8'), {
@@ -131,8 +131,8 @@ const { diamondSvgs } = await loadTs('src/components/icons/diamondSvgs.ts');
 const { brandArt } = await loadTs('src/components/icons/brandArt.ts');
 // Kater wie bis 2026-11-28 im Lila der Bildmarke: appLook.isLight = true lässt die Farbe unverändert (katerAvatarSvg.ts)
 const { katerRingSvg } = await loadTs('src/components/icons/katerAvatarSvg.ts', {
-  '../../theme/look': 'const appLook = { isLight: true };',
-  '../../theme/tokens': 'const palette = {};',
+  '@kiezcoins/ui/theme/look': 'const appLook = { isLight: true };',
+  '@kiezcoins/ui/theme/tokens': 'const palette = {};',
 });
 const art = (name) => ({ w: brandArt[name].width, h: brandArt[name].height, svg: brandArt[name].svg });
 const { kartenbilder, filterDefs } = await import('./site/kunst.mjs');
@@ -141,7 +141,7 @@ const C = { text: '#F0F0F0', muted: '#A0A0A0', purple: '#7E94FF', pink: '#FFB2E5
 const icon = (name, c) => ({ w: iconSvgs[name].width, h: iconSvgs[name].height, svg: iconSvgs[name].svg(c) });
 // Der Prototyp zeigt den Look Mono, Richtung C „Zarte Tönung“ (Daria, 2026-11-26): weißer Grund, Schwarz als
 // Bedienfarbe, Linien-Icons aus Phosphor wie in der App (src/components/icons/lineSvgs.ts). Farbe trägt nur das Herz.
-// Werte wie `mono` in src/theme/tokens.ts.
+// Werte wie `mono` in packages/ui/theme/tokens.ts.
 const M = { ink: '#0D0E19', soft: '#5C5F70', herz: '#E5484D', white: '#F8F7F3' };
 const { phosphorRegular, phosphorFill } = await loadTs('src/components/icons/phosphorSvgs.ts');
 const ph = (name, c, filled = false) => {
@@ -234,12 +234,12 @@ const fotoDir = join(siteDir, 'fotos');
 const fotos = existsSync(fotoDir) ? readdirSync(fotoDir).filter((f) => f.endsWith('.jpg')).map((f) => f.slice(0, -4)) : [];
 const datenJs = `window.KC = ${JSON.stringify({ svg: kcSvg, art: kartenbilder, fotos })};\n`;
 const appJs = readFileSync(join(siteDir, 'prototyp.js'), 'utf8');
-// Maße und Farben der Bauteile, die Webseite und App teilen, kommen aus src/theme/tokens.ts, Look Kiez (Klartext) hell
+// Maße und Farben der Bauteile, die Webseite und App teilen, kommen aus packages/ui/theme/tokens.ts, Look Kiez (Klartext) hell
 // (Daria, 07.12.2026: eine Quelle, nichts, das auseinanderlaufen kann). tokens.ts hängt an React Native und am Look der
 // App; beides ersetzt esbuild hier durch feste Werte. Die Bauteile in seite.css lesen nur diese Variablen.
 const tokens = await (async () => {
   const r = await (await import('esbuild')).build({
-    entryPoints: [join(root, 'src/theme/tokens.ts')],
+    entryPoints: [join(root, 'packages/ui/theme/tokens.ts')],
     bundle: true,
     write: false,
     format: 'esm',
@@ -266,7 +266,7 @@ const tokens = await (async () => {
 // Suchfeld wie SearchField (src/components/SearchField.tsx): Ecke radius.sm, Rand stroke.primary in
 // accent.focus nur im aktiven Feld, Fläche bg.surface, Lupe text.secondary, Platzhalter text.placeholder
 const tokenCss = `
-/* Aus src/theme/tokens.ts beim Bauen (scripts/build-download-site.mjs), nicht von Hand ändern */
+/* Aus packages/ui/theme/tokens.ts beim Bauen (scripts/build-download-site.mjs), nicht von Hand ändern */
 :root { --suchfeld-ecke: ${tokens.radius.sm}px; --suchfeld-rand: ${tokens.stroke.primary}px; --suchfeld-fokus: ${tokens.color.accent.focus};
   --suchfeld-flaeche: ${tokens.color.bg.surface}; --suchfeld-platzhalter: ${tokens.color.text.placeholder}; }
 `;
@@ -939,7 +939,7 @@ ${woerter[L] ? `<script>window.KC_T = ${JSON.stringify(woerter[L]).replace(/</g,
         status.textContent = '${t('… und Du bist im richtigen Konto.', '… and you’re in the right account.')}';
       }
     } else if (art === 'nacht') {
-      // Kiez bei Nacht: Grund, Fläche und Zettel in den Farben der App (src/theme/tokens.ts, nacht)
+      // Kiez bei Nacht: Grund, Fläche und Zettel in den Farben der App (packages/ui/theme/tokens.ts, nacht)
       var dunkel = n % 2 === 1, wahl = buehne.querySelectorAll('.mehr-schalter i');
       buehne.classList.toggle('is-dunkel', dunkel);
       wahl[0].classList.toggle('is-an', !dunkel); wahl[1].classList.toggle('is-an', dunkel);

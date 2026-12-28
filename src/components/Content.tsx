@@ -5,8 +5,8 @@ import * as Clipboard from 'expo-clipboard';
 import { Text } from './T';
 import { unbreakablePieces, useWordFit } from './WordFit';
 
-import { themed, bubbles, color, pair, radius, space, stroke, text, withAlpha } from '../theme/tokens';
-import { useColumnGap } from '../theme/layout';
+import { themed, bubbles, color, pair, radius, space, stroke, text, withAlpha } from '@kiezcoins/ui/theme/tokens';
+import { useColumnGap } from '@kiezcoins/ui/theme/layout';
 import { isRtl, t as translate, useTexts } from '../data/texts';
 import { openLink } from '../lib/places';
 import { type CatMood } from './icons/Brand';

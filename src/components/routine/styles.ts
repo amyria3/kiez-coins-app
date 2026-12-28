@@ -1,9 +1,9 @@
 import { StyleSheet } from 'react-native';
 
-import { appLook } from '../../theme/look';
-import { themed, color, emphasis, font, radius, space, stroke, text, withAlpha, groundStyle, shapes } from '../../theme/tokens';
+import { appLook } from '@kiezcoins/ui/theme/look';
+import { themed, color, emphasis, font, radius, space, stroke, text, withAlpha, groundStyle, shapes } from '@kiezcoins/ui/theme/tokens';
 import { LEGEND_DAY } from './constants';
-import { baselineBottom } from '../../theme/fontMetrics';
+import { baselineBottom } from '@kiezcoins/ui/theme/fontMetrics';
 
 export const styles = themed(() => StyleSheet.create({
   // Bilanz in der Tinte von „Neu anfangen“, dafür im leichten Schnitt (Maria, 2026-12-22: „Schrift gern das andere

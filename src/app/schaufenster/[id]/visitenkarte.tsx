@@ -13,7 +13,7 @@ import { BusinessCard } from '../../../components/showcase/BusinessCard';
 import { StaleCardLink } from '../../../components/showcase/StaleCardLink';
 import { SeenBecause } from '../../../components/showcase/SeenBecause';
 import { CardFanBar, useCardFan } from '../../../components/showcase/CardActions';
-import { useDesktop } from '../../../theme/layout';
+import { useDesktop } from '@kiezcoins/ui/theme/layout';
 import { cardOrigin } from '../../../data/cardActions.mjs';
 import { cleanCardKey } from '../../../data/cardOnly.mjs';
 import {
@@ -34,8 +34,8 @@ import { loadOwnTeamCard, loadTeamCardByKey, withPerson } from '../../../data/te
 import { useStore } from '../../../data/store';
 import { t } from '../../../data/texts';
 import { useGoBack } from '../../../lib/goBack';
-import { color, space, themed } from '../../../theme/tokens';
-import { useLook } from '../../../theme/look';
+import { color, space, themed } from '@kiezcoins/ui/theme/tokens';
+import { useLook } from '@kiezcoins/ui/theme/look';
 import { useShowcaseRouteId, withShowcaseRoute } from '../../../components/showcase/ShowcaseRoute';
 
 /**

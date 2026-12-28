@@ -34,7 +34,7 @@ import { FULL_CROSSPOST_LOOK, loadCrosspostLook, saveCrosspostLook, type Crosspo
 import { useFeature } from '../data/unlock';
 import { errorText } from '../data/remote';
 import { t } from '../data/texts';
-import { themed, color, space, stroke, text } from '../theme/tokens';
+import { themed, color, space, stroke, text } from '@kiezcoins/ui/theme/tokens';
 
 const HOW_TO: Record<LivePlatform, string> = {
   bluesky:

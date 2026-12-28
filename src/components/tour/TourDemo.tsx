@@ -26,7 +26,7 @@ import { addDays, localDate, type Reminder } from '../../data/reminders';
 import type { CalendarEvent } from '../../data/calendar';
 import type { Showcase } from '../../data/showcase';
 import type { LivePlatform } from '../../data/crosspost';
-import { themed, color, radius, space, text, groundStyle } from '../../theme/tokens';
+import { themed, color, radius, space, text, groundStyle } from '@kiezcoins/ui/theme/tokens';
 
 /**
  * Beispiele der Tour zum Ausprobieren (Daria, 31.10.2026): Jede Seite zeigt echte Elemente der App mit Beispieldaten.

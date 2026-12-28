@@ -38,13 +38,13 @@ import { useFeature } from '../../../data/unlock';
 import { coordsIfAllowed, distanceMeters, KIEZ_RADIUS_METERS, type Coords } from '../../../data/location';
 import { useChallenge, useStore } from '../../../data/store';
 import { isPostOnly, SHOW_OPERATION_NAME, type ChallengeStatus } from '../../../data/types';
-import { themed, color, radius, size, space, text } from '../../../theme/tokens';
+import { themed, color, radius, size, space, text } from '@kiezcoins/ui/theme/tokens';
 import { askCrosspost, DELETE_TEXT, DELETE_TITLE, nounOf, restoreWithChoice } from '../../../components/CrosspostDialog';
 import { crosspostTargets } from '../../../data/crosspost';
 import { t, tAbout } from '../../../data/texts';
 import { rememberMove, type MoveTarget } from '../../../data/movedPosts';
 import { useGoBack } from '../../../lib/goBack';
-import { useLook } from '../../../theme/look';
+import { useLook } from '@kiezcoins/ui/theme/look';
 
 /**
  * Überschrift der Post-Seite je Art, wie im Löschdialog (2026-12-22): Ein Post heißt Post, ein Rätsel Rätsel.

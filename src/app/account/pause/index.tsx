@@ -7,7 +7,7 @@ import { SubScreen } from '../../../components/Screen';
 import { hasOpenWork } from '../../../data/openWork';
 import { useStore } from '../../../data/store';
 import { useGoBack } from '../../../lib/goBack';
-import { useLook } from '../../../theme/look';
+import { useLook } from '@kiezcoins/ui/theme/look';
 
 const OPEN_WORK = 'Offene Challenges und Coins musst Du vorher abschließen oder abgeben.';
 

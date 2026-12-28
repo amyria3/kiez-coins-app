@@ -7,8 +7,8 @@ import { FACE_LOOK_LABEL, useKaterLook } from '../../components/routine/katerLoo
 import { PageHead, SubScreen } from '../../components/Screen';
 import { t } from '../../data/texts';
 import { useGoBack } from '../../lib/goBack';
-import { useLook } from '../../theme/look';
-import { space, themed } from '../../theme/tokens';
+import { useLook } from '@kiezcoins/ui/theme/look';
+import { space, themed } from '@kiezcoins/ui/theme/tokens';
 
 /**
  * Route `onboarding/gesicht`: Hallo vom Kater mit „Gesicht zeigen“ (Maria Arkadieff, 2026-12-22: „Hallo-Screen im

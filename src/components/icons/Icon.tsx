@@ -4,8 +4,8 @@ import { SvgXml } from 'react-native-svg';
 
 import { isRtl } from '../../data/texts';
 
-import { useLook, appLook } from '../../theme/look';
-import { color as themeColor } from '../../theme/tokens';
+import { useLook, appLook } from '@kiezcoins/ui/theme/look';
+import { color as themeColor } from '@kiezcoins/ui/theme/tokens';
 import { klartextSvgs } from './klartextSvgs';
 import { lineSvgs } from './lineSvgs';
 import { iconSvgs, type IconName } from './svgs';

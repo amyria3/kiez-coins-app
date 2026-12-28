@@ -14,7 +14,7 @@ import { acceptFriendInvite, errorText, loadFriends } from '../../data/remote';
 import { useStore } from '../../data/store';
 import { t } from '../../data/texts';
 import { useGoBack } from '../../lib/goBack';
-import { useLook } from '../../theme/look';
+import { useLook } from '@kiezcoins/ui/theme/look';
 
 /**
  * Route `friends/invite`: Freundschaftseinladung annehmen.

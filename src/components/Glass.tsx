@@ -3,10 +3,10 @@ import { Platform, StyleSheet, View, type StyleProp, type ViewStyle } from 'reac
 import { BlurView } from 'expo-blur';
 import { GlassView, isGlassEffectAPIAvailable, isLiquidGlassAvailable } from 'expo-glass-effect';
 
-import { themed, color, radius, size } from '../theme/tokens';
+import { themed, color, radius, size } from '@kiezcoins/ui/theme/tokens';
 import { IconButton } from './IconButton';
 import type { IconName } from './icons/Icon';
-import { appLook } from '../theme/look';
+import { appLook } from '@kiezcoins/ui/theme/look';
 
 /**
  * Liquid Glass von iOS 26 (expo-glass-effect, in Expo Go enthalten). Einmal beim Start geprüft:

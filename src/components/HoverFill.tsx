@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 
-import { color, markerShape, space, themed } from '../theme/tokens';
+import { color, markerShape, space, themed } from '@kiezcoins/ui/theme/tokens';
 
 /**
  * Die Zeile, in der sie steht, braucht `zIndex: 0`, damit die Fläche hinter allem in der Zeile liegt, auch hinter

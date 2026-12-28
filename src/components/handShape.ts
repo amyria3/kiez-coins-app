@@ -3,7 +3,7 @@
 // Alle Punkte rechts der Mitte rücken um die Mehrbreite nach rechts, die Form wird
 // dabei gleichmäßig auf die Höhe des Buttons skaliert.
 
-import { appLook, pillPath } from '../theme/look';
+import { appLook, pillPath } from '@kiezcoins/ui/theme/look';
 
 const W = 197;
 const H = 46;

@@ -5,7 +5,7 @@ import { ResultScreen } from '../../../../components/Screen';
 import { formatEuro } from '../../../../data/format';
 import { useChallenge } from '../../../../data/store';
 import { tAbout } from '../../../../data/texts';
-import { useLook } from '../../../../theme/look';
+import { useLook } from '@kiezcoins/ui/theme/look';
 import { feedHref } from '../../../../lib/feedLink';
 
 /** Route `challenge/[id]/complete/success`. Figma: `challenge/report/success`. */

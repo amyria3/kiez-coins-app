@@ -1,7 +1,7 @@
 import { Animated, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
-import { themed, color, space, text } from '../theme/tokens';
+import { themed, color, space, text } from '@kiezcoins/ui/theme/tokens';
 import { t } from '../data/texts';
 import type { Challenge, User } from '../data/types';
 import { hiddenText, useHideName } from './AuthorRow';

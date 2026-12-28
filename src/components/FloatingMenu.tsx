@@ -4,8 +4,8 @@ import { ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { placeMenu, type Rect } from '../lib/menuPlacement';
-import { themed, color, radius, space, stroke } from '../theme/tokens';
-import { appLook } from '../theme/look';
+import { themed, color, radius, space, stroke } from '@kiezcoins/ui/theme/tokens';
+import { appLook } from '@kiezcoins/ui/theme/look';
 
 export type { Rect } from '../lib/menuPlacement';
 

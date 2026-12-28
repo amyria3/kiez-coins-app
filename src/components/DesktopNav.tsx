@@ -3,12 +3,12 @@ import { Platform, Pressable, ScrollView, StyleSheet, View, useWindowDimensions 
 import { useFocusEffect, usePathname, useRouter } from 'expo-router';
 import Svg, { Path } from 'react-native-svg';
 
-import { themed, color, font, markerShape, radius, sideNav, size, space, stroke, text, withAlpha, groundStyle } from '../theme/tokens';
-import { appLook } from '../theme/look';
+import { themed, color, font, markerShape, radius, sideNav, size, space, stroke, text, withAlpha, groundStyle } from '@kiezcoins/ui/theme/tokens';
+import { appLook } from '@kiezcoins/ui/theme/look';
 import { handShapePath } from './handShape';
 import { FancyFill } from './FancyFill';
-import { DESKTOP_ASIDE_WIDTH, DESKTOP_CONTENT_WIDTH, DESKTOP_FRAME_MAX, DESKTOP_MENU_WIDTH, DESKTOP_COLUMN_AIR, DESKTOP_SIDE_AIR, useDesktop } from '../theme/layout';
-import { gapsFor } from '../theme/gap';
+import { DESKTOP_ASIDE_WIDTH, DESKTOP_CONTENT_WIDTH, DESKTOP_FRAME_MAX, DESKTOP_MENU_WIDTH, DESKTOP_COLUMN_AIR, DESKTOP_SIDE_AIR, useDesktop } from '@kiezcoins/ui/theme/layout';
+import { gapsFor } from '@kiezcoins/ui/theme/gap';
 import { t } from '../data/texts';
 import { useStore } from '../data/store';
 import { useFriendRequests, useUnreadLive, useUnreadMessages } from '../data/chat';

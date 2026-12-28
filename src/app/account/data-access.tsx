@@ -9,9 +9,9 @@ import { formatDateLong } from '../../data/format';
 import { errorText } from '../../data/remote';
 import { useStore } from '../../data/store';
 import { localeTag, t } from '../../data/texts';
-import { themed, color, radius, space, text } from '../../theme/tokens';
+import { themed, color, radius, space, text } from '@kiezcoins/ui/theme/tokens';
 import { useGoBack } from '../../lib/goBack';
-import { useLook } from '../../theme/look';
+import { useLook } from '@kiezcoins/ui/theme/look';
 
 /**
  * Route `account/data-access` (Push aus „Dein Konto“): ob jemand aus dem Team Deine Daten abgerufen hat

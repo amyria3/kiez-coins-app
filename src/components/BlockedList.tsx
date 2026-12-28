@@ -6,7 +6,7 @@ import { errorText, loadBlockedUsers } from '../data/remote';
 import { useStore } from '../data/store';
 import { t } from '../data/texts';
 import type { User } from '../data/types';
-import { themed, color, space, text } from '../theme/tokens';
+import { themed, color, space, text } from '@kiezcoins/ui/theme/tokens';
 import { AuthorRow } from './AuthorRow';
 import { Button } from './Button';
 import { QuestionHint } from './Content';

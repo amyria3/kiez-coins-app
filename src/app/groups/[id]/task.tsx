@@ -11,7 +11,7 @@ import { SubScreen } from '../../../components/Screen';
 import { useStore } from '../../../data/store';
 import { useGoBack } from '../../../lib/goBack';
 import { WaitForData } from '../../../components/WaitForData';
-import { useLook } from '../../../theme/look';
+import { useLook } from '@kiezcoins/ui/theme/look';
 
 // Zurück führt hier dorthin, wo das Formular geöffnet wurde (meist die Gruppe), daher ohne Ziel im Knopf
 const LEAVE = 'Nichts posten und zurück';

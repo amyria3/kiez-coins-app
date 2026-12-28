@@ -6,7 +6,7 @@ import type { SaveState } from './SaveMark';
 import { Text } from './T';
 import { parseRich, toggleBullets, wrapSelection, type Inline } from '../data/richText';
 import { t } from '../data/texts';
-import { themed, color, font, radius, space, text } from '../theme/tokens';
+import { themed, color, font, radius, space, text } from '@kiezcoins/ui/theme/tokens';
 
 function Spans({ parts }: { parts: Inline[] }) {
   return (

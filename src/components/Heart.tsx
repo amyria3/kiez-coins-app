@@ -1,5 +1,5 @@
 import Svg, { Path } from 'react-native-svg';
-import { color } from '../theme/tokens';
+import { color } from '@kiezcoins/ui/theme/tokens';
 
 /**
  * Darias Herz, flach, für Herzen in der Brille des Katers (KaterStage). Mit weißem Rand, immer in der zweiten

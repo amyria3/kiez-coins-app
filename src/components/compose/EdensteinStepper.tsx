@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 
 import { t } from '../../data/texts';
-import { themed, color, space, text } from '../../theme/tokens';
+import { themed, color, space, text } from '@kiezcoins/ui/theme/tokens';
 import { LivingCrystal } from '../icons/Brand';
 import { Stepper } from '../Stepper';
 import { Text } from '../T';

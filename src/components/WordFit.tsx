@@ -3,7 +3,7 @@ import { Platform, StyleSheet, View, type LayoutChangeEvent, type StyleProp, typ
 
 import { getLanguage } from '../data/texts';
 import { protectSpaces, withFrenchSpaces, withWordJoints } from '../lib/wordJoints';
-import { themed } from '../theme/tokens';
+import { themed } from '@kiezcoins/ui/theme/tokens';
 import { Text } from './T';
 
 /**

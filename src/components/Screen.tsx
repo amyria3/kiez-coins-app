@@ -6,10 +6,10 @@ import { SlideMedia, slidePlayable } from './SlideMedia';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { themed, color, motion, page, radius, size, space, text, withAlpha, groundStyle } from '../theme/tokens';
-import { xHeightTop } from '../theme/fontMetrics';
-import { appLook } from '../theme/look';
-import { useAppDimensions, useDesktop, usePageGutter, useReachesEdge } from '../theme/layout';
+import { themed, color, motion, page, radius, size, space, text, withAlpha, groundStyle } from '@kiezcoins/ui/theme/tokens';
+import { xHeightTop } from '@kiezcoins/ui/theme/fontMetrics';
+import { appLook } from '@kiezcoins/ui/theme/look';
+import { useAppDimensions, useDesktop, usePageGutter, useReachesEdge } from '@kiezcoins/ui/theme/layout';
 import { useDesktopContentWidth } from './DesktopNav';
 import { ActionBar } from './ActionBar';
 import { EditButton } from './ActionMenu';

@@ -5,15 +5,15 @@ import { memo, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Pressable, StyleSheet, View } from 'react-native';
 import { useCanShare, useShareChallenge } from '../data/shareChallenge';
 import { Text } from './T';
-import { FEED_POST_MAX_WIDTH, FEED_INSET } from '../theme/layout';
-import { useLook, appLook } from '../theme/look';
+import { FEED_POST_MAX_WIDTH, FEED_INSET } from '@kiezcoins/ui/theme/layout';
+import { useLook, appLook } from '@kiezcoins/ui/theme/look';
 import { LikeCount } from './LikeCount';
 import { Image } from 'expo-image';
 import { BlurView } from 'expo-blur';
 
 import { formatBountyShort, formatRelative, formatRemainingShort } from '../data/format';
 import { editsDirectly, isPostOnly, type Challenge, type TextSeries, type User } from '../data/types';
-import { themed, color, photoTag, radius, size, space, stroke, text, withAlpha } from '../theme/tokens';
+import { themed, color, photoTag, radius, size, space, stroke, text, withAlpha } from '@kiezcoins/ui/theme/tokens';
 import { BeforeAfterPair, BeforeAfterPost } from './BeforeAfterPost';
 import { weChallengeAfter, joinedIds, maxParticipants, participationText } from '../data/weChallenge';
 

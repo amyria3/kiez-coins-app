@@ -19,8 +19,8 @@ import { t } from '../../data/texts';
 import { TOUR_OFFER_DELAY_MS, TOUR_OFFER_KEY } from '../../data/tour';
 import { feedHref } from '../../lib/feedLink';
 import { useGoBack } from '../../lib/goBack';
-import { useLook } from '../../theme/look';
-import { color, space, text, themed } from '../../theme/tokens';
+import { useLook } from '@kiezcoins/ui/theme/look';
+import { color, space, text, themed } from '@kiezcoins/ui/theme/tokens';
 
 type Way = { label: string; icon: IconName; to: Href; tour?: boolean };
 

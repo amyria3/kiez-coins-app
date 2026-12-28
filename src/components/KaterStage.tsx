@@ -7,9 +7,9 @@ import { Text } from './T';
 
 import type { KaterAction, KaterSaying } from '../data/kater';
 import { t } from '../data/texts';
-import { useLook, appLook } from '../theme/look';
+import { useLook, appLook } from '@kiezcoins/ui/theme/look';
 import { HandFrame } from './HandFrame';
-import { themed, color, motion, radius, space, text } from '../theme/tokens';
+import { themed, color, motion, radius, space, text } from '@kiezcoins/ui/theme/tokens';
 
 // Ebenen aus Darias Figma-Kater, alle auf derselben Fläche 1300 × 1696 (Ausschnitt wie design/kater/KiezCoins Cat2.svg). Gebaut mit scripts/kater-ebenen.py (02.11.2026).
 // `oben` (Schürze, Kopf) hat an den Gläsern eine Aussparung: Darunter läuft das Video der schimmernden Gläser.

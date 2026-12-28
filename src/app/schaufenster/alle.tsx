@@ -6,7 +6,7 @@ import { Button } from '../../components/Button';
 import { Explanation } from '../../components/Content';
 import { GroupsHead, kinWays, RegisterIndex, RegisterRow } from '../../components/GroupCard';
 import { useDesktopContentWidth } from '../../components/DesktopNav';
-import { FEED_WALL_WIDTH, useDesktop } from '../../theme/layout';
+import { FEED_WALL_WIDTH, useDesktop } from '@kiezcoins/ui/theme/layout';
 import { BadgeButton } from '../../components/ListToggle';
 import { SubScreen } from '../../components/Screen';
 import { ShowcaseLogo } from '../../components/ShowcasePlaceholder';
@@ -15,8 +15,8 @@ import { useStore } from '../../data/store';
 import { t } from '../../data/texts';
 import { feedHref } from '../../lib/feedLink';
 import { useGoBack } from '../../lib/goBack';
-import { themed, color } from '../../theme/tokens';
-import { useLook } from '../../theme/look';
+import { themed, color } from '@kiezcoins/ui/theme/tokens';
+import { useLook } from '@kiezcoins/ui/theme/look';
 
 /**
  * „Deine Schaufenster“ (Entwurf, Daria 02.12.2026: „wenn ich mehrere … Showcases pflege, sollten die Menu-Punkte auch so

@@ -2,9 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { Animated, Platform, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { themed, color, space, groundStyle } from '../theme/tokens';
-import { appLook } from '../theme/look';
-import { useDesktop, usePageGutter } from '../theme/layout';
+import { themed, color, space, groundStyle } from '@kiezcoins/ui/theme/tokens';
+import { appLook } from '@kiezcoins/ui/theme/look';
+import { useDesktop, usePageGutter } from '@kiezcoins/ui/theme/layout';
 import { Button, COLUMN_WIDTH } from './Button';
 import { FILM_TOP, StartFilmFrame, useStartFilmSize } from './StartFilmFrame';
 
