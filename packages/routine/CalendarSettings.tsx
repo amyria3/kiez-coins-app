@@ -155,7 +155,11 @@ export function useCalendarSwitchCount(): { on: number; all: number } | null {
   return { on: rows.filter(Boolean).length, all: rows.length };
 }
 
-export function CalendarSettings() {
+/**
+ * `importOnly`: nur die Kalender zum Einbinden, ohne Export und ohne Erklärung oben. Für den Schritt
+ * „Kalender verbinden“ im Onboarding des Kalenders (Blatt M, 2026-12-28: „wie in den Settings das Format mit den Switches“).
+ */
+export function CalendarSettings({ importOnly = false }: { importOnly?: boolean } = {}) {
   const [feed, setFeed] = useState<{ https: string; webcal: string } | null | undefined>(undefined);
   const [exported, setExported] = useState(true);
   const [exportOpen, setExportOpen] = useState(false);
@@ -477,22 +481,22 @@ export function CalendarSettings() {
 
   return (
     <View style={styles.list}>
-      <QuestionHint
+      {importOnly ? null : <QuestionHint
         question="Was kann der Kalender?"
         answer="Deine Termine aus KiezCoins erscheinen in Deinem Kalender. Termine aus Deinen Kalendern erscheinen in Routine. Jede Richtung und jeder Kalender hat einen eigenen Schalter."
-      />
+      />}
       {error ? <Notice variant="warning" message={error} onClose={() => setError(null)} /> : null}
 
       {/* Export */}
-      <SettingRow
+      {importOnly ? null : <SettingRow
         label="Termine aus KiezCoins exportieren"
         caption={exported ? 'Dein Kalender zeigt Deine Termine aus KiezCoins.' : 'Aus. Das Abo bleibt, Dein Kalender zeigt keine Termine aus KiezCoins.'}
         value={exported}
         open={exportOpen}
         onPressLabel={() => setExportOpen((o) => !o)}
         onToggle={exportSwitch}
-      />
-      {exportOpen ? (
+      />}
+      {exportOpen && !importOnly ? (
         <View style={styles.setup}>
           {feed === undefined ? null : feed === null ? (
             <Notice variant="warning" message="Der Link lädt nicht. Das liegt bei uns, nicht an Dir." />
