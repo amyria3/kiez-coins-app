@@ -10,6 +10,8 @@ import { loadCrosspostLook } from './crosspostLook';
 import { countButton } from './remote';
 import { useExtrasShown } from './features';
 import { useStore } from './store';
+import { antwortVon, grenzeAus, grenzeText } from './grenze';
+import { t } from './texts';
 
 /**
  * Weiterposten (Daria, 05.11.2026): Öffentliche Posts lassen sich zusätzlich auf anderen Plattformen veröffentlichen.
@@ -117,14 +119,15 @@ export async function disconnectCrosspost(platform: LivePlatform) {
   if (error) throw error;
 }
 
-/** Grund aus der Antwort der Edge Function (bei Status ≠ 2xx steckt er im Body). */
-async function reasonOf(error: unknown, data: { error?: string } | null): Promise<string | undefined> {
-  if (data?.error) return data.error;
-  const context = (error as { context?: Response } | null)?.context;
-  if (context && typeof context.json === 'function') {
-    return context.json().then((b: { error?: string }) => b.error).catch(() => undefined);
-  }
-  return undefined;
+/**
+ * Grund aus der Antwort der Edge Function (bei Status ≠ 2xx steckt er im Body). Bei erreichter Aufrufgrenze
+ * (2026-12-28) bricht es gleich mit dem Satz ab, wann es weitergeht.
+ */
+async function reasonOf(error: unknown, data: object | null): Promise<string | undefined> {
+  const body = await antwortVon(error, data);
+  const halt = grenzeAus(body);
+  if (halt) throw new Error(grenzeText(halt, t('Du hast das gerade sehr oft hintereinander versucht.')));
+  return body?.error;
 }
 
 /**
@@ -278,7 +281,10 @@ export async function removeTelegramChat(chatId: number): Promise<TelegramChat[]
   const { data, error } = await supabase.functions.invoke<{ chats?: TelegramChat[] }>('weiterposten', {
     body: { action: 'telegram_remove', chatId },
   });
-  if (error || !data?.chats) throw new Error('Der Kanal ließ sich nicht entfernen. Das liegt bei uns, nicht an Dir.');
+  if (error || !data?.chats) {
+    await reasonOf(error, data);
+    throw new Error('Der Kanal ließ sich nicht entfernen. Das liegt bei uns, nicht an Dir.');
+  }
   return data.chats;
 }
 

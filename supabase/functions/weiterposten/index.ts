@@ -1438,7 +1438,8 @@ Deno.serve(async (req) => {
   if (!user || user.is_anonymous) return reply({ error: 'auth' }, 401);
   const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
   // Aufrufgrenze je Konto (2026-12-28, ../_shared/grenze.ts), vor jeder Arbeit
-  if (!(await grenze(admin, regeln('weiterposten', user.id)))) return zuViele(cors);
+  const halt = await grenze(admin, regeln('weiterposten', user.id));
+  if (halt) return zuViele(cors, halt);
 
   let input: Record<string, unknown>;
   try {

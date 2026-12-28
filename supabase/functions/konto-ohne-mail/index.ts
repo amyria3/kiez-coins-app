@@ -89,7 +89,8 @@ Deno.serve(async (req) => {
 
   // Aufrufgrenze je Anschluss (2026-12-28, ../_shared/grenze.ts), bevor irgendetwas nachgeschlagen wird. Sonst ließen
   // sich über „Deckname vergeben?“ beliebig viele Decknamen abfragen; die Grenze für neue Konten unten bleibt.
-  if (!(await grenze(admin, regeln('konto-ohne-mail', await anschluss(req))))) return zuViele(cors);
+  const halt = await grenze(admin, regeln('konto-ohne-mail', await anschluss(req)));
+  if (halt) return zuViele(cors, halt);
 
   // Deckname frei? Der eindeutige Index auf profiles prüft das beim Speichern noch einmal.
   const { data: taken } = await admin.rpc('handle_taken', { p_handle: handle });
@@ -99,7 +100,8 @@ Deno.serve(async (req) => {
   // nicht, entsteht kein Konto.
   const { data: check, error: checkError } = await admin.rpc('no_mail_signup_check', { p_ip_hash: await ipHash(req) });
   if (checkError) return reply({ error: 'create' }, 500);
-  if (check !== 'ok') return reply({ error: 'rate_limit' }, 429);
+  // Gleitende Stunde: Wartezeit höchstens eine Stunde, wie die Antwort der übrigen Grenzen (`warten`, `alle`)
+  if (check !== 'ok') return zuViele(cors, { alle: check === 'alle', warten: 3600 });
 
   const email = `${crypto.randomUUID()}@${DOMAIN}`;
   const created = await admin.auth.admin.createUser({

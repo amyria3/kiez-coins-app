@@ -137,12 +137,18 @@ export async function rememberShownBeforeGroupOff(group: string, ids: string[]) 
   await AsyncStorage.setItem(GROUP_KEY + group, JSON.stringify(ids)).catch(() => {});
 }
 
+// Letzte Liste je Zeitraum: Greift die Aufrufgrenze (2026-12-28), bleiben die Termine stehen, statt zu verschwinden
+const lastLinked = new Map<number, CalendarEvent[]>();
 async function linkedEvents(days: number): Promise<CalendarEvent[]> {
   // `cancelled`: auch abgesagte Termine, die Karte zeigt sie durchgestrichen. Ältere Versionen fragen nicht danach.
   const { data, error } = await supabase.functions.invoke<{ events?: CalendarEvent[] }>('kalender', {
     body: { action: 'events', days, cancelled: true },
   });
-  return error || !data?.events ? [] : data.events;
+  if (!error && data?.events) {
+    lastLinked.set(days, data.events);
+    return data.events;
+  }
+  return (error as { context?: Response } | null)?.context?.status === 429 ? (lastLinked.get(days) ?? []) : [];
 }
 
 // ---------- Import vom Gerät (Android- und iPhone-App) ----------

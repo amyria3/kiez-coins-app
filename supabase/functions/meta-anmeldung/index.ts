@@ -21,7 +21,7 @@
 //   npx supabase functions deploy meta-anmeldung --no-verify-jwt --project-ref aqxzxpxrshizlaqyjplw
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
 
-import { anschluss, grenze, istIntern, regeln, zuViele } from '../_shared/grenze.ts';
+import { anschluss, grenze, istIntern, regeln, zuVieleSeite } from '../_shared/grenze.ts';
 
 /** Eine Anmeldung gilt 10 Minuten */
 const STATE_MAX_AGE_MS = 10 * 60 * 1000;
@@ -141,7 +141,8 @@ Deno.serve(async (req) => {
   }
   if (req.method !== 'GET') return new Response('method', { status: 405 });
   // Rückweg von Meta ohne Anmeldung: Aufrufgrenze je Anschluss (2026-12-28), vor dem Nachschlagen
-  if (!(await grenze(admin, regeln('meta-anmeldung', await anschluss(req))))) return zuViele({});
+  const halt = await grenze(admin, regeln('meta-anmeldung', await anschluss(req)));
+  if (halt) return zuVieleSeite(halt);
 
   const params = new URL(req.url).searchParams;
   const state = params.get('state') ?? '';

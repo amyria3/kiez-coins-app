@@ -1214,7 +1214,8 @@ Deno.serve(async (req) => {
   if (!user || user.is_anonymous) return unauthorized();
   // Aufrufgrenze je Konto (2026-12-28, ../_shared/grenze.ts), vor jeder Arbeit
   const admin = createClient(SUPABASE_URL, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
-  if (!(await grenze(admin, regeln('ki', user.id)))) return zuViele(cors);
+  const halt = await grenze(admin, regeln('ki', user.id));
+  if (halt) return zuViele(cors, halt);
   // Notaus (22.12.2026, Migration 20261222000300): Häkchen bei `ki` sperrt die Schnittstelle sofort. Fehler: nicht gesperrt.
   const { data: off } = await db.rpc('notaus_aus', { p_key: 'ki' });
   if (off === true) return json({ error: 'notaus', message: 'Die KI-Schnittstelle von KiezCoins ist gerade abgeschaltet.' }, 503);

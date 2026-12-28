@@ -8,6 +8,7 @@ import type { ImageSource } from '../types';
 import { videoOf, type VideoRef, type VideoRow } from '../video';
 import { stripVideoMetadata } from '../../lib/videoMetadata';
 import { ShownError } from './mapping';
+import { antwortVon, grenzeAus, grenzeText } from '../grenze';
 
 /** Typ aus der Dateiendung, falls die Auswahl keinen liefert */
 const typeOf = (video: VideoRef) =>
@@ -31,8 +32,10 @@ async function uploadVideo(video: VideoRef): Promise<{ key: string; until: strin
   const { data, error } = await supabase.functions.invoke('videos', { body: { action: 'upload', type, size: body.byteLength } });
   if (error || !data?.url) {
     // Liegt bei uns, nicht am Netz der Person (Daria, 2026-12-02): kein Rat zum Wiederholen
-    const context = (error as { context?: Response } | null)?.context;
-    const detail = context ? ((await context.json().catch(() => null)) as { error?: string } | null) : null;
+    const detail = await antwortVon(error, data as { error?: string } | null);
+    // Aufrufgrenze (2026-12-28): sagen, wann es weitergeht
+    const halt = grenzeAus(detail);
+    if (halt) throw new ShownError(grenzeText(halt, t('Du hast gerade sehr viele Videos hochgeladen.')));
     // Grenze je Person in 24 Stunden (Edge Function `videos`, UPLOADS_PER_DAY): passt zur Tagesgrenze der Posts
     if (detail?.error === 'limit') throw new ShownError(t('Für heute ist die Höchstzahl an Videos erreicht. Morgen kannst Du wieder Videos hochladen.'));
     const reason = detail?.error === 'not_configured' ? t('Der Videospeicher ist noch nicht eingerichtet.') : (error?.message ?? '');
@@ -64,14 +67,19 @@ const playUrls = new Map<string, { url: string; until: number }>();
 /** Links gelten 6 Stunden, die App holt nach 5 Stunden neue */
 const PLAY_MS = 5 * 60 * 60 * 1000;
 
-/** Link zum Abspielen eines hochgeladenen Videos, null ohne Leserecht oder nach den 7 Tagen */
+/** Link zum Abspielen eines hochgeladenen Videos, null ohne Leserecht oder nach den 7 Tagen. Bei Aufrufgrenze ShownError. */
 export async function videoPlayUrl(video: VideoRef): Promise<string | null> {
   if (video.uri) return video.uri;
   if (!video.key || !video.post) return null;
   const hit = playUrls.get(video.key);
   if (hit && hit.until > Date.now()) return hit.url;
   const { data, error } = await supabase.functions.invoke('videos', { body: { action: 'play', challengeId: video.post } });
-  if (error || !data?.urls) return null;
+  if (error || !data?.urls) {
+    // Aufrufgrenze (2026-12-28): Der Satz, wann es weitergeht, statt „liegt bei uns“
+    const halt = grenzeAus(await antwortVon(error, data as object | null));
+    if (halt) throw new ShownError(grenzeText(halt, t('Von Deinem Internetanschluss wurden gerade sehr viele Videos abgespielt.')));
+    return null;
+  }
   for (const [key, url] of Object.entries(data.urls as Record<string, string>)) playUrls.set(key, { url, until: Date.now() + PLAY_MS });
   return playUrls.get(video.key)?.url ?? null;
 }

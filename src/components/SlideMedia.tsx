@@ -13,6 +13,7 @@ import { Image, type ImageLoadEventData } from 'expo-image';
 import { t } from '../data/texts';
 import { videoOf, videoPlayable } from '../data/video';
 import { videoPlayUrl } from '../data/remote/videos';
+import { ShownError } from '../data/remote/mapping';
 import { PlayingVideo } from './PlayingVideo';
 import { PlayBadge } from './PlayBadge';
 import { themed } from '@kiezcoins/ui/theme/tokens';
@@ -56,10 +57,15 @@ export function SlideMedia({ source, contentFit, accessibilityLabel, onLoad, act
   async function play() {
     if (!video) return;
     setLoading(true);
-    const found = await videoPlayUrl(video).catch(() => null);
+    // Liegt bei uns (Speicher oder Funktion), kein Rat zum Wiederholen (Daria, 2026-12-02). Bei der Aufrufgrenze
+    // steht der Satz dazu im Fehler (ShownError), mit der Wartezeit.
+    let message = t('Der Link zum Video wurde nicht geladen. Das liegt bei uns, nicht an Dir.');
+    const found = await videoPlayUrl(video).catch((e: unknown) => {
+      if (e instanceof ShownError) message = e.message;
+      return null;
+    });
     setLoading(false);
-    // Liegt bei uns (Speicher oder Funktion), kein Rat zum Wiederholen (Daria, 2026-12-02)
-    if (!found) Alert.alert(t('Video lässt sich nicht abspielen'), t('Der Link zum Video wurde nicht geladen. Das liegt bei uns, nicht an Dir.'));
+    if (!found) Alert.alert(t('Video lässt sich nicht abspielen'), message);
     setUrl(found);
   }
   return (

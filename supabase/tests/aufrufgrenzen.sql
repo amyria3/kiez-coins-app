@@ -45,6 +45,13 @@ begin
   if not exists (select 1 from private.aufruf_zaehler where schluessel like 'deckname_anmelden:%' and anzahl = 30) then
     raise exception 'FAIL: Deckname nicht gezählt';
   end if;
+  -- Über der Grenze ein Fehler mit hint rate_limit, nicht null (Migration 20261228002000)
+  begin
+    perform public.login_email_for_handle('gibtsnicht');
+    raise exception 'FAIL: Deckname über der Grenze ohne Fehler';
+  exception when sqlstate '54000' then
+    null;
+  end;
 
   -- Ohne Anfrage (SQL-Editor) zählt nichts
   perform set_config('request.headers', '', true);

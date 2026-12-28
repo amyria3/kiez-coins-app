@@ -34,7 +34,8 @@ export const GRENZEN = {
   'kalender-abo': { einzeln: 300, alle: 5000, jeAbo: 30 },
   'videos-hochladen': { einzeln: 30, alle: 600 },
   'videos-abspielen': { einzeln: 300, alle: 5000 },
-  'fotos-aufraeumen': { einzeln: 60, alle: 600 },
+  // Ohne Notbremse (2026-12-28): Ein angehaltener Lauf ließe Fotos eines privat gewordenen Posts öffentlich liegen
+  'fotos-aufraeumen': { einzeln: 60, alle: null },
   'visitenkarte-mail': { einzeln: 20, alle: 300 },
   'konto-ohne-mail': { einzeln: 10, alle: 200 },
   download: { einzeln: 20, alle: 1000 },
@@ -46,11 +47,10 @@ export type Bereich = keyof typeof GRENZEN;
 
 /** Die beiden Regeln eines Bereichs: je Merkmal (Konto-ID oder Fingerabdruck des Anschlusses) und für alle */
 export function regeln(bereich: Bereich, merkmal: string): Regel[] {
-  const g = GRENZEN[bereich];
-  return [
-    { k: `${bereich}:${merkmal}`, n: g.einzeln, s: ZEHN_MINUTEN },
-    { k: `${bereich}:alle`, n: g.alle, s: STUNDE },
-  ];
+  const g: { einzeln: number; alle: number | null } = GRENZEN[bereich];
+  const liste = [{ k: `${bereich}:${merkmal}`, n: g.einzeln, s: ZEHN_MINUTEN }];
+  if (g.alle !== null) liste.push({ k: `${bereich}:alle`, n: g.alle, s: STUNDE });
+  return liste;
 }
 
 const encoder = new TextEncoder();
@@ -80,21 +80,54 @@ export async function anschluss(req: Request, zweck = 'grenze'): Promise<string>
  * Zählen oder Datenbankfunktion noch nicht eingespielt: durchlassen und im Log melden, damit eine Störung niemanden
  * aussperrt.
  */
-export async function grenze(admin: SupabaseClient, regeln: Regel[]): Promise<boolean> {
+/**
+ * Angehalten: `alle` sagt, ob die Notbremse für alle griff (dann liegt es bei uns, nicht an der Person), `warten`, wie
+ * viele Sekunden es bis zum nächsten Fenster dauert. Die Fenster sind fest (10:00 bis 10:10), das lässt sich ausrechnen.
+ */
+export type Halt = { alle: boolean; warten: number };
+
+/** Zählt einen Aufruf. `null`: geht durch (auch, wenn die Zählung scheitert). Sonst der Grund zum Anhalten. */
+export async function grenze(admin: SupabaseClient, regeln: Regel[]): Promise<Halt | null> {
   const { data, error } = await admin.rpc('aufruf_pruefen', { p_regeln: regeln });
   if (error) {
     console.warn('grenze: nicht gezählt', error.code, error.message);
-    return true;
+    return null;
   }
-  if (data !== 'ok') console.warn('grenze erreicht', data);
-  return data === 'ok';
+  if (data === 'ok') return null;
+  console.warn('grenze erreicht', data);
+  const alle = String(data).endsWith('(alle)');
+  // Längstes Fenster der Regeln, die greifen konnten (bei `alle` die Notbremse, sonst die übrigen)
+  const fenster = Math.max(...regeln.filter((r) => r.k.endsWith(':alle') === alle).map((r) => r.s), ZEHN_MINUTEN);
+  const jetzt = Math.floor(Date.now() / 1000);
+  return { alle, warten: fenster - (jetzt % fenster) };
 }
 
 /** Antwort bei erreichter Grenze, mit dem Hinweis, wann es wieder geht */
-export function zuViele(headers: Record<string, string>, sekunden = 600): Response {
-  return new Response(JSON.stringify({ error: 'rate_limit' }), {
+/**
+ * Antwort für die App: 429, `rate_limit`, wie lange (`warten`, Sekunden) und ob es an der Notbremse für alle lag
+ * (`alle`). Die App sagt daraus, wann es weitergeht (src/data/remote/mapping.ts, `grenzeText`).
+ */
+export function zuViele(headers: Record<string, string>, halt: Halt): Response {
+  return new Response(JSON.stringify({ error: 'rate_limit', warten: halt.warten, alle: halt.alle }), {
     status: 429,
-    headers: { ...headers, 'Content-Type': 'application/json', 'Retry-After': String(sekunden) },
+    headers: { ...headers, 'Content-Type': 'application/json', 'Retry-After': String(halt.warten) },
+  });
+}
+
+/**
+ * Für Adressen, die der Browser selbst öffnet (Rückweg von LinkedIn und Meta): eine lesbare Seite statt JSON. Dort ist
+ * nicht bekannt, wohin es zurückgeht, die Abfrage käme erst nach der Grenze.
+ */
+export function zuVieleSeite(halt: Halt): Response {
+  const minuten = Math.max(1, Math.ceil(halt.warten / 60));
+  const wann = minuten === 1 ? 'einer Minute' : `${minuten} Minuten`;
+  const satz = halt.alle
+    ? 'Gerade kommen bei uns zu viele Anfragen auf einmal an. Das liegt bei uns, nicht an Dir.'
+    : 'Von Deinem Internetanschluss kamen gerade sehr viele Anfragen.';
+  const html = `<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KiezCoins</title><body style="font-family:system-ui,sans-serif;max-width:32rem;margin:3rem auto;padding:0 1rem;line-height:1.5"><p>${satz} In ${wann} geht es weiter. Schließ dieses Fenster und verbinde Dich dann in der App neu.</p></body></html>`;
+  return new Response(html, {
+    status: 429,
+    headers: { 'Content-Type': 'text/html; charset=utf-8', 'Retry-After': String(halt.warten) },
   });
 }
 
