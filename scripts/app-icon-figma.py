@@ -67,8 +67,8 @@ def android_vorn(app, bild, versatz, grund=GRUND_RGB + (255,)):
 def linie(app, fassung):
     """Einfarbige Fassung als Linie, weiß auf durchsichtig. Die PNG ist schon so hoch gerendert wie das Motiv
     (mal 4), hier wird sie nur verkleinert und mittig gesetzt.
-    themen: Android-Monochrom-Ebene, 108 dp (1024 px), Motiv 37 dp hoch.
-    mitteilung: Mitteilungssymbol, die ganze Datei sind 24 dp (192 px), Motiv 20 dp hoch."""
+    themen: Android-Monochrom-Ebene, 108 dp (1024 px). mitteilung: Mitteilungssymbol, die ganze Datei sind 24 dp (192 px).
+    Wie groß das Motiv ist, steht als data-hoehe-dp im SVG."""
     motiv = 'kater' if app == 'kiezcoins' else 'kalender'
     bild = laden(f'linie/{motiv}-B-{fassung}.png')
     px = 1024 if fassung == 'themen' else 192
