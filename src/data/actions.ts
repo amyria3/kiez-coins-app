@@ -186,6 +186,14 @@ export function calendarEventMenu(e: { cancellable: boolean }): ActionId[] {
   return when([e.cancellable && 'cancel', 'hide']);
 }
 
+/**
+ * Eintrag eines gemeinsamen Kalenders (Maria, 2026-12-28): Bearbeiten und Löschen nur für die, die eintragen dürfen;
+ * „Zur Gruppe“ für alle. Zusagen und Absagen stehen als Knöpfe auf der Karte.
+ */
+export function groupEntryMenu(e: { canEdit: boolean; done: boolean }): ActionId[] {
+  return when([e.canEdit && 'edit', 'toGroup', e.done && 'undo', e.canEdit && 'delete']);
+}
+
 /** Termin im Schaufenster, fürs Team: Absagen, solange er weder abgesagt noch vorbei ist, dann Löschen */
 export function showcaseEventMenu(e: { cancelled: boolean; past: boolean }): ActionId[] {
   return when([!e.cancelled && !e.past && 'cancel', 'delete']);

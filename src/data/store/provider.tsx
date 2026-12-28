@@ -79,6 +79,8 @@ type GroupApi = {
   setShowcaseOn: (groupId: string, on: boolean) => Promise<void>;
   /** Stufe der Gruppe (nur Gründerin): „Konspirativ“ oder „Etwas exklusiver“ */
   setVisibility: (groupId: string, visibility: GroupVisibility) => Promise<void>;
+  /** Gemeinsamer Kalender an oder aus und wer eintragen darf (nur Gründerin, Maria 2026-12-28) */
+  setCalendar: (groupId: string, on: boolean, editors?: 'founder' | 'group') => Promise<void>;
   /** Eigene Reihenfolge der Gruppen, ids von oben nach unten; gilt nur für die Person selbst */
   setOrder: (ids: string[]) => Promise<void>;
   createTask: (task: remote.NewGroupTask) => Promise<string>;
@@ -496,6 +498,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setVisibility: async (groupId, visibility) => {
         const change = (groups: Group[]) => groups.map((g) => (g.id === groupId ? { ...g, visibility } : g));
         if (!isDemo()) return liveShown(() => remote.groupActions.setVisibility(groupId, visibility), change, true);
+        setGroups(change);
+      },
+      setCalendar: async (groupId, on, editors) => {
+        const change = (groups: Group[]) => groups.map((g) => (g.id === groupId ? { ...g, calendarOn: on, calendarEditors: editors ?? g.calendarEditors } : g));
+        if (!isDemo()) return liveShown(() => remote.groupActions.setCalendar(groupId, on, editors), change, true);
         setGroups(change);
       },
       setOrder: async (ids) => {
