@@ -1,6 +1,6 @@
 # Einfarbige App-Icons als Linie (Kater, Kalender)
 
-Stand: 2026-12-29, 01:30 (nach Marias Urteil vom 2026-12-28, 23:10, und zwei Befunden des Koordinators). Gezeichnet nach Marias Entscheidung vom 2026-12-28, 22:04 („Die gelungenen und gelobten Icons waren outline und es gab ein spezielles Verfahren, wie die KI die Grafiken mit einem Strich nachzeichnete oder sogar eigene erfand“). Verfahren: Klartext-Linie aus `kiez-coins/design/Icons_zeichnen.md` (Doku-Repo), auf ihre Figma-Zeichnungen angewendet (Datei „Kiez Coins“, Seite „App Icons“, Kater-Rahmen 582:338, Kalender-Rahmen 584:1836). **Marias Urteil (2026-12-28, 23:10):** „Ich mag beides. Allerdings finde ich die Linien im Kalender in der Variante B besser.“ Dazu zwei Regeln: **überall dieselbe Strichstärke** („die Linie nicht überall die gleiche Stärke, das ist bei uns ausgeschlossen … Nur bitte überall gleichmäßige Schriftstärke, Stroke“), und App-Icons dürfen vom Maß der Bedien-Icons etwas abweichen („ein bisschen detaillierter, ein bisschen größer, es kann länglich sein … nur ein bisschen“; entscheidend ist die Dichte der Details im Verhältnis zur Größe des App-Icons). **Gewählt: Weg B für Kater und Kalender.** Weg A bleibt als Vergleich liegen.
+Stand: 2026-12-29, 02:30 (nach Marias Urteilen vom 2026-12-28, 23:10 und 23:40). Gezeichnet nach Marias Entscheidung vom 2026-12-28, 22:04 („Die gelungenen und gelobten Icons waren outline und es gab ein spezielles Verfahren, wie die KI die Grafiken mit einem Strich nachzeichnete oder sogar eigene erfand“). Verfahren: Klartext-Linie aus `kiez-coins/design/Icons_zeichnen.md` (Doku-Repo), auf ihre Figma-Zeichnungen angewendet (Datei „Kiez Coins“, Seite „App Icons“, Kater-Rahmen 582:338, Kalender-Rahmen 584:1836). **Marias Urteil (2026-12-28, 23:10):** „Ich mag beides. Allerdings finde ich die Linien im Kalender in der Variante B besser.“ Dazu zwei Regeln: **überall dieselbe Strichstärke** („die Linie nicht überall die gleiche Stärke, das ist bei uns ausgeschlossen … Nur bitte überall gleichmäßige Schriftstärke, Stroke“), und App-Icons dürfen vom Maß der Bedien-Icons etwas abweichen („ein bisschen detaillierter, ein bisschen größer, es kann länglich sein … nur ein bisschen“; entscheidend ist die Dichte der Details im Verhältnis zur Größe des App-Icons). **Gewählt: Weg B für Kater und Kalender.** Weg A bleibt als Vergleich liegen.
 
 Werkzeug: `scripts/app-icon-linie/linie.py <figma-vektoren.json> <ordner>` schreibt die SVGs beider Wege, die Varianten und `schritte.json`. `blatt-b.mjs <repo> <ordner> <png>` legt das Blatt für Maria: nur Weg B, Kater und Kalender neben Klartext-Glocke und Lupe, 24 pt, Statusleiste, Startbildschirm wie auf dem Handy (sichtbarer Kreis 72 dp aus dem 108er-Bild, Motiv in dp aus der SVG, Beschnitt am Kreis). `blatt2.mjs` ist das lange Blatt mit beiden Wegen und vier Nachbarn. `statusleiste.mjs <ordner> <png>` zeigt die vier Mitteilungsfassungen bei drei Telefon-Dichten. **Pflichtprüfung vor dem Zeigen:** `node render.mjs <ordner> <png-ordner>` und dann `python3 strichbreite.py <ordner> <png-ordner>` misst die Strichbreite entlang der Linie im gerenderten Bild und meldet zu dicke Strecken (doppelt gezogen, übereinanderlaufend), zu dünne Strecken, Tinte am Bildrand (angeschnitten) und mehrere Strichstärken in einer Datei. Erst wenn dort „alle Linien gleichmäßig“ steht, kommt das Blatt. `figma-vektoren.json` sind ihre Pfade aus Figma (`vectorPaths` und `absoluteTransform`, per `use_figma` gelesen).
 
@@ -8,7 +8,7 @@ Werkzeug: `scripts/app-icon-linie/linie.py <figma-vektoren.json> <ordner>` schre
 
 - `kater-A-*.svg`, `kalender-A-*.svg`: **Weg A**, ihr Pfad mit feiner Feder.
 - `kater-B-*.svg`, `kalender-B-*.svg`: **Weg B**, frei vereinfacht, Punkte von Hand gesetzt.
-- `*-themen.svg`: Startbildschirm mit Designfarben (Android-Monochrom-Ebene, Motiv etwa 56 dp im 108er-Canvas). `*-mitteilung.svg`: Mitteilungssymbol (24 dp, Statusleiste).
+- `*-themen.svg`: Startbildschirm mit Designfarben (Android-Monochrom-Ebene). Seit 2026-12-29, 02:30 bei Weg B ein gezeichneter Kreis als Rahmen, 60 dp samt Strich im 108er-Bild (sicherer Bereich 66 dp). `*-mitteilung.svg`: Mitteilungssymbol (24 dp, Statusleiste), **von Maria abgenommen am 2026-12-28, 23:40 („für die Statusleiste passt es so ganz wunderbar“), bleibt unverändert, auch ohne Kreis.**
 - `varianten/`: Verglichenes und Verworfenes; `varianten/runde-1/`: die erste Runde mit dicker Feder.
 - Alle SVGs in den Koordinaten des 1024er-Figma-Rahmens, viewBox = gezeichnete Kurve plus halber Strich plus 6 Einheiten Luft, Farbe `#000` (zum Einfärben `stroke` ersetzen). Jede SVG trägt `data-hoehe-dp` und `data-breite-dp`: so groß ist die viewBox in dp beim Einbau (Startbildschirm im 108er-Bild, Mitteilung im 24er-Bild). Mitteilung: Motiv 20 dp hoch, aber höchstens 22 dp breit samt Strich, weil Android im 24er-Feld 1 dp Rand je Seite lässt; der Kalender ist breiter als hoch und wird dadurch etwa 18 dp hoch, der Kater knapp 21.
 
@@ -64,6 +64,32 @@ Alles von Hand gesetzt, aus ihrer Form abgelesen, Catmull-Rom-Kurve durch die Pu
 ## Kalender, Weg B
 
 Von Hand: Kasten aus 8 Punkten (Seiten leicht gebogen, Ecken nicht rechtwinklig), zwei Laschenstriche (nach dem zweiten Blick kürzer, knapp über den Rand), sieben Ringe aus je 6 Punkten mit verschiedener Breite und Drehung; Mitteilung: Tupfer in derselben Feder, damit Kalender und Kater gleich schwer wirken (vorher voll auf 0,75, dann kleine Ringe; beides verworfen, weil es eine zweite Stärke war oder wie eine wirkte).
+
+## Großes Icon neu (Marias Urteil 2026-12-28, 23:40, gesprochen)
+
+Ihre Worte: „mehr Details. Also, hier fehlt zum Beispiel dadurch, dass die Augen fehlen, sieht es so aus, als würde er nach unten gucken. Das ist sehr sweet. In einem anderen Kontext sollte man vielleicht auch speichern, aber jetzt konkret für den angefragten Zweck ist es nicht so hilfreich. Und der Kalender hat leider etwas zu gleichmäßige Dellen an jeder Kante … und ihm fehlen vielleicht ein paar gerade Ecken. Und dann sollte das Icon selbst statt einem schwarzen oder weißen Hintergrund in erster Linie einen gezeichneten Kreis haben. Der Konsistenz halber. Und in diesem Kreis sozusagen kann etwas schwarz oder weiß sein.“ Dazu: „für die Statusleiste passt es so ganz wunderbar. … die Dichte der Details ist natürlich abhängig vom Kontext.“
+
+**Regel daraus:** Die Dichte der Details hängt vom Kontext ab, klein weniger (Statusleiste: Kopf und Brille), groß mehr (Startbildschirm: Augen, Nase, Kreis). Eine Figur ohne Augen liest sich als „schaut nach unten“.
+
+**Kater, von Hand gesetzt**
+
+1. Kreis: 9 Punkte, Radius je Punkt bis 2 % verschieden, leicht gedrückt, geschlossen mit umlaufenden Tangenten. Erster Radius 520 schnitt die Ohren, jetzt 620; der Kopf ist etwa 0,6 des Durchmessers.
+2. Hals weitet sich zu Schultern und endet am Kreis (Anschluss). Variante mit frei endendem Hals: `varianten/kater-B-themen-hals-offen.svg` (frischer Blick: „schwebt“).
+3. Augen aus ihrer Form: Lid 584:413/418 ist ein Oval, so breit wie das Glas, das gut 100 über den Glasrand ragt; sichtbar ist der Bogen über dem Glas, Enden am Glasrand. Pupille ihr senkrechter Schlitz 584:415/420, als gefüllte Mandel im weißen Auge (Fläche ohne Rand).
+4. Gläser dunkel als Fläche mit der Feder als Rand (ihre Zeichnung hat dunkle Gläser; Maria: im Kreis darf etwas schwarz sein). Dafür im großen Icon 12 weiter auseinander als in der Statusleiste, damit der Steg Luft hat.
+5. Nase: Linie von der Nase zum Mund aus ihrer Nasen-Mund-Form 584:1823; ein Tupfer als Nase (`varianten/kater-B-themen-mit-nase.svg`) wirkte wie ein Fleck.
+6. Bügel wie gehabt, an Glas und Kopflinie angeschlossen.
+
+**Drei frische Blicke (Chat ohne Vorwissen, nur das Bild), je mit Korrektur:**
+- Flacher Lidbogen mit Pupillenstrich, leere Gläser: „halb geschlossene Lider, blinzelt, schaut nach unten“; Augen und Glasrand klein ein Doppelrand. → Gläser dunkel, Lider höher.
+- Dunkle Gläser, Pupille als Strich: „Bögen wie Kappen auf den Gläsern, keine Pupille, Blick nicht eindeutig“. → Pupille als gefüllter Schlitz, Augen so groß wie bei ihr.
+- Endfassung: „Geradeaus. … runde Bögen mit je einem senkrechten Pupillenstrich, symmetrisch.“ Augen erkennbar in Startbildschirmgröße (158 px), in 96 px nur noch als dunkle Flecken; die Brille sitzt „heruntergerutscht“, so ist ihre Zeichnung. Bleibt: rechter Bügel kürzer als linker (ihr Kopf sitzt gegen die Brille versetzt).
+
+**Kalender, von Hand gesetzt:** Kasten mit vier verschieden geführten Kanten (nur die obere leicht gewölbt, die rechte mit einem Knick, untere und linke gerade), Ecken oben links und unten rechts knapp gerundet, oben rechts und unten links gerade, wie bei ihrem Kasten 584:2055. Laschen und Ringe wie zuvor. Kreis wie beim Kater (Radius 680, ein erster mit 612 ließ der Kastenecke keine Luft). Die Fassung mit gleichmäßigen Dellen: `varianten/kalender-B-themen-gleiche-dellen.svg`.
+
+**Abgelegt (Maria: „sehr sweet“, anderer Zweck):** `varianten/kater-B-themen-schaut-nach-unten.svg`, der Kater ohne Augen und ohne Kreis.
+
+**Prüfung:** `strichbreite.py` ignoriert gefüllte Flächen bei der Dickenmessung und meldet eine Lücke vor einer Linie nur noch als Hinweis (eine Pupille steht gewollt frei). Eine Feder 1,5 dp überall; im Kreis-Icon 1 dp = 21,2 (Kater) bzw. 23,2 (Kalender) Einheiten.
 
 ## Zweiter Blick ohne Vorwissen (2026-12-29, frischer Chat, nur das Blatt)
 
