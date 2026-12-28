@@ -4,7 +4,7 @@ import { StatusBadge } from '../../../../components/Badges';
 import { ResultScreen } from '../../../../components/Screen';
 import { formatEuro } from '../../../../data/format';
 import { useChallenge } from '../../../../data/store';
-import { tAbout } from '../../../../data/texts';
+import { tAbout } from '@kiezcoins/sprache/texts';
 import { useLook } from '@kiezcoins/ui/theme/look';
 import { feedHref } from '../../../../lib/feedLink';
 

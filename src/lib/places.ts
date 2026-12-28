@@ -1,6 +1,6 @@
 import { Alert, Linking, Platform } from 'react-native';
 
-import { t } from '../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import { shareText } from './share';
 
 /**

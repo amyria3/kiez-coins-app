@@ -1,6 +1,7 @@
 import type { ImageSourcePropType } from 'react-native';
 
 import type { PlacedSticker } from './stickerPlacement';
+import type { Gender } from '@kiezcoins/sprache/i18n/gender';
 
 /**
  * Operationsname: in der App ausgeblendet, weil das Taufen verwirrt (Daria, 2026-11-11). Feld und Daten bleiben in
@@ -60,7 +61,7 @@ export type Payout = {
 };
 
 /** Grammatisches Geschlecht (Daria, 24.10.2026): steuert Texte an die Person und über sie. „person“ = unbestimmt. */
-export type Gender = 'er' | 'sie' | 'person';
+export type { Gender };
 
 export type User = {
   id: string;

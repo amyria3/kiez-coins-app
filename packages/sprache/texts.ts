@@ -3,8 +3,7 @@ import { I18nManager, Linking, Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getLocales } from 'expo-localization';
 
-import { germanOverlays, type LanguagePack } from '../i18n/gender';
-import type { Gender } from './types';
+import { germanOverlays, type Gender, type LanguagePack } from './i18n/gender';
 import { formatTemplate } from './plural';
 
 /**
@@ -13,20 +12,20 @@ import { formatTemplate } from './plural';
  * Alle Texte stehen auf Deutsch im Code. `t(original)` liefert die Fassung in der gewählten Sprache:
  * - Deutsch: Darias Fassung aus der Tabelle `app_texts` (Spalte `text`), sonst das Original.
  * - Andere Sprachen: die Spalte der Sprache in `app_texts` (z. B. `en`), sonst die Übersetzung aus
- *   `src/i18n/<sprache>.json`, sonst die DeepL-Übersetzung aus `src/i18n/auto/<sprache>.json`
+ *   `packages/sprache/i18n/<sprache>.json`, sonst die DeepL-Übersetzung aus `packages/sprache/i18n/auto/<sprache>.json`
  *   (`scripts/i18n-auto.mjs`, füllt nur Lücken), sonst das deutsche Original.
- * - Die Dateien einer Sprache lädt die App erst, wenn jemand sie nutzt (`src/i18n/packs/<sprache>.ts`,
+ * - Die Dateien einer Sprache lädt die App erst, wenn jemand sie nutzt (`packages/sprache/i18n/packs/<sprache>.ts`,
  *   Daria, 2026-11-23: schnellerer Start der Web-App, z. B. nach dem Scannen einer Digitalen Visitenkarte).
  *
  * Platzhalter in geschweiften Klammern, z. B. „Ahoi, {anrede}!“, setzt die App ein. Übersetzungen können
  * Mehrzahlformen enthalten: „{n, plural, one {# день} few {# дні} many {# днів} other {# дня}}“.
  *
  * Geschlecht (Daria, 24.10.2026): Die Grundfassung jeder Sprache ist „unbestimmt“. Ergänzungen in
- * `src/i18n/<sprache>.<er|sie|person>.json` (auch `de`) enthalten nur Texte, die je nach Geschlecht abweichen.
+ * `packages/sprache/i18n/<sprache>.<er|sie|person>.json` (auch `de`) enthalten nur Texte, die je nach Geschlecht abweichen.
  * `t()` nimmt das Geschlecht der Person, die die App benutzt (Texte an Dich). `tAbout(person, …)` nimmt das
  * Geschlecht der Person, über die der Text spricht (Pronomen, „Initiator“/„Initiatorin“).
  *
- * Die geänderten Texte aus `app_texts` lädt die App selbst (`src/data/textsRemote.ts`) und reicht sie mit
+ * Die geänderten Texte aus `app_texts` lädt die App selbst (`src/data/textsRemote.ts` in KiezCoins) und reicht sie mit
  * `setTextOverrides` herein; dieses Modul fragt keine Datenbank.
  *
  * Neue Texte in die Tabelle bringen: `node scripts/app-texts.mjs` erzeugt SQL für den SQL-Editor.
@@ -51,12 +50,12 @@ export const isRtl = (l: Lang = lang) => RTL.has(l);
 
 // Sprachpakete: Übersetzung von Hand, DeepL für die Lücken, Ergänzungen nach Geschlecht. Im Web je eine eigene Datei.
 const packLoaders: Record<OtherLang, () => Promise<{ default: LanguagePack }>> = {
-  en: () => import('../i18n/packs/en'),
-  fr: () => import('../i18n/packs/fr'),
-  uk: () => import('../i18n/packs/uk'),
-  ru: () => import('../i18n/packs/ru'),
-  ar: () => import('../i18n/packs/ar'),
-  he: () => import('../i18n/packs/he'),
+  en: () => import('./i18n/packs/en'),
+  fr: () => import('./i18n/packs/fr'),
+  uk: () => import('./i18n/packs/uk'),
+  ru: () => import('./i18n/packs/ru'),
+  ar: () => import('./i18n/packs/ar'),
+  he: () => import('./i18n/packs/he'),
 };
 const packs: Partial<Record<OtherLang, LanguagePack>> = {};
 const pending: Partial<Record<OtherLang, Promise<void>>> = {};
@@ -259,7 +258,7 @@ export function setTextOverrides(rows: readonly TextRow[]) {
   notify();
 }
 
-/** „{n, plural, one {# Tag} other {# Tage}}“ auflösen, dann Platzhalter einsetzen (src/data/plural.ts) */
+/** „{n, plural, one {# Tag} other {# Tage}}“ auflösen, dann Platzhalter einsetzen (packages/sprache/plural.ts) */
 export function format(template: string, vars?: Record<string, string | number | null | undefined>, l: Lang = lang): string {
   return formatTemplate(template, vars, l);
 }

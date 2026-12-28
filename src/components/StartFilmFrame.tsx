@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useDesktop, usePageGutter } from '@kiezcoins/ui/theme/layout';
 import { color, space, text, themed } from '@kiezcoins/ui/theme/tokens';
-import { Text } from './T';
+import { Text } from '@kiezcoins/ui/components/T';
 import { markStartFilmShown } from '../lib/startFilm';
 import { StartFilmVideo } from './StartFilmVideo';
 

@@ -1,10 +1,10 @@
 import { StyleSheet, View } from 'react-native';
 
-import { t } from '../../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import { themed, color, space, text } from '@kiezcoins/ui/theme/tokens';
 import { LivingCrystal } from '../icons/Brand';
-import { Stepper } from '../Stepper';
-import { Text } from '../T';
+import { Stepper } from '@kiezcoins/ui/components/Stepper';
+import { Text } from '@kiezcoins/ui/components/T';
 
 export const EDENSTEINE_MIN = 1;
 export const EDENSTEINE_MAX = 10;

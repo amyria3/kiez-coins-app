@@ -1,7 +1,7 @@
 import { supabase } from '../../lib/supabase';
 import type { SurveyAnswer, SurveyResults } from '../survey';
 
-import { t } from '../texts';
+import { t } from '@kiezcoins/sprache/texts';
 import { check } from './mapping';
 
 // ---------------------------------------------------------------------------

@@ -4,7 +4,7 @@ import { Notice } from './Content';
 import { MAX_MEMBERS } from '../data/groups';
 import { inviteNotice } from '../data/inviteNotice';
 import { groupInvitePreview, type GroupInvitePreview } from '../data/remote';
-import { t } from '../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 
 /** Was der Einladungscode verrät (Name, voll, unbekannt). Null, solange die Antwort fehlt. */
 export function useGroupInvite(code: string | null): GroupInvitePreview | null {

@@ -2,13 +2,13 @@ import { useState } from 'react';
 import { Alert } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
-import { Button } from '../../../components/Button';
+import { Button } from '@kiezcoins/ui/components/Button';
 import { TextField } from '../../../components/Form';
 import { SubScreen } from '../../../components/Screen';
 import { useAuth } from '../../../data/auth';
 import { errorText, sendSupportRequest } from '../../../data/remote';
 import { useStore } from '../../../data/store';
-import { useNudge } from '../../../components/Nudge';
+import { useNudge } from '@kiezcoins/ui/components/Nudge';
 import { useGoBack } from '../../../lib/goBack';
 import { useLook } from '@kiezcoins/ui/theme/look';
 

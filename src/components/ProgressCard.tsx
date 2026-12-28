@@ -1,12 +1,12 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { t } from '../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import { useColumnGap } from '@kiezcoins/ui/theme/layout';
 import { appLook } from '@kiezcoins/ui/theme/look';
 import { themed, color, page, space, text, withAlpha } from '@kiezcoins/ui/theme/tokens';
 import { HandFrame } from './HandFrame';
-import { Text } from './T';
+import { Text } from '@kiezcoins/ui/components/T';
 
 /**
  * Fortschritts-Karte (Muster im Designsystem, 2026-11-29, Anlass: „Das gibt es zu gewinnen“, Daria: „mehr Space der

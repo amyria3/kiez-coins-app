@@ -5,7 +5,7 @@
  */
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { Icon } from './icons/Icon';
+import { Icon } from '@kiezcoins/ui/components/icons/Icon';
 import { themed } from '@kiezcoins/ui/theme/tokens';
 
 export const PLAY_DISC = 'rgba(31,33,35,0.75)';

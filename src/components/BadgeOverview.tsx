@@ -8,7 +8,7 @@ import { useColumnGap } from '@kiezcoins/ui/theme/layout';
 import { BadgeIcon } from './BadgeIcon';
 import { BadgeStack } from './BadgeStack';
 import { ProgressBar } from './ProgressCard';
-import { Text } from './T';
+import { Text } from '@kiezcoins/ui/components/T';
 
 const MEDAL = 76;
 /**

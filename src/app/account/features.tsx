@@ -1,4 +1,4 @@
-import { Section } from '../../components/Section';
+import { Section } from '@kiezcoins/ui/components/Section';
 import { FieldGroup, Notice } from '../../components/Content';
 import { CalendarSettings } from '../../components/CalendarSettings';
 import { CrosspostSwitches } from '../../components/CrosspostSwitches';

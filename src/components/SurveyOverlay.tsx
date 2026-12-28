@@ -17,13 +17,13 @@ import {
   type SurveyQuestion,
   type SurveySnooze,
 } from '../data/survey';
-import { t } from '../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import { themed, color, radius, space, stroke, text } from '@kiezcoins/ui/theme/tokens';
 import { WEB_MAX_WIDTH } from '@kiezcoins/ui/theme/layout';
-import { Button } from './Button';
+import { Button } from '@kiezcoins/ui/components/Button';
 import { CheckOption, RadioOption, TextField } from './Form';
-import { Text } from './T';
-import { KeyboardArea } from './Keyboard';
+import { Text } from '@kiezcoins/ui/components/T';
+import { KeyboardArea } from '@kiezcoins/ui/components/Keyboard';
 import { appLook } from '@kiezcoins/ui/theme/look';
 
 type Draft = Partial<Record<SurveyQuestion['key'], string[]>>;

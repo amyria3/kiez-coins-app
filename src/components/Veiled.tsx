@@ -4,9 +4,9 @@ import { useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, StyleSheet, type StyleProp, type TextStyle } from 'react-native';
 
 import { veil } from '../data/digitalCard.mjs';
-import { t } from '../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import { themed, radius, space } from '@kiezcoins/ui/theme/tokens';
-import { Text } from './T';
+import { Text } from '@kiezcoins/ui/components/T';
 
 /** So lange steht „Kopiert“ statt der Überschrift der Zeile */
 const COPIED_MS = 2000;

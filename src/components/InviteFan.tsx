@@ -4,14 +4,14 @@ import * as Clipboard from 'expo-clipboard';
 
 import { inviteLink, inviteMessage, MAX_MEMBERS } from '../data/groups';
 import type { Group } from '../data/types';
-import { t } from '../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import { shareText } from '../lib/share';
 import { themed, color, text } from '@kiezcoins/ui/theme/tokens';
-import { Fan, type FanPanel } from './Fan';
+import { Fan, type FanPanel } from '@kiezcoins/ui/components/Fan';
 import { CopyField } from './Form';
 import { InviteQr } from './InviteQr';
-import { scrollIntoView } from './Nudge';
-import { Text } from './T';
+import { scrollIntoView } from '@kiezcoins/ui/components/Nudge';
+import { Text } from '@kiezcoins/ui/components/T';
 
 type Panel = 'qr' | 'code';
 

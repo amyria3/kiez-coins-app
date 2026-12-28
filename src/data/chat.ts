@@ -6,7 +6,7 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { supabase } from '../lib/supabase';
 import { loadFriends, type FriendLists } from './remote';
 import { toJpeg } from './remote/write';
-import { localeTag, t } from './texts';
+import { localeTag, t } from '@kiezcoins/sprache/texts';
 import type { User } from './types';
 import { stripVideoMetadata } from '../lib/videoMetadata';
 

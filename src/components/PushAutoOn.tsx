@@ -9,7 +9,7 @@ import { FloatingConversation, type ConversationItem } from './FloatingConversat
 import { useAuth } from '../data/auth';
 import { enablePush, pushAllowed, pushState, savePushLanguage, saveTimeZone } from '../data/push';
 import { useStore } from '../data/store';
-import { getLanguage, t, useTexts } from '../data/texts';
+import { getLanguage, t, useTexts } from '@kiezcoins/sprache/texts';
 import { useHintTurn } from '../data/hintTurn';
 
 /** Je Konto und Gerät einmal: danach entscheidet die Person unter Dein Konto › Benachrichtigungen */

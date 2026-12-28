@@ -1,4 +1,4 @@
-import { t } from './texts';
+import { t } from '@kiezcoins/sprache/texts';
 import type { Challenge, Group } from './types';
 import { joinedIds } from './weChallenge';
 

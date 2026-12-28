@@ -1,5 +1,5 @@
 // Baut die sechs Zahnräder der Lade- und Startanimation aus Darias Zeichnung (assets/animations/gears-moving.svg).
-// Aufruf vom Repo-Ordner aus: `node scripts/gears-svg.mjs`. Schreibt src/components/icons/gearsSvgs.ts und die
+// Aufruf vom Repo-Ordner aus: `node scripts/gears-svg.mjs`. Schreibt packages/ui/components/icons/gearsSvgs.ts und die
 // Zahnräder vor dem Laden in public/index.html (zwischen den Markierungen „zahnraeder“).
 //
 // Ineinandergreifend (Daria, 2026-12-01: „passende Zahnräder“): In der Vorlage waren die drei kleinen Räder nur
@@ -284,7 +284,7 @@ const ts = [
   '];',
   '',
 ].join('\n');
-writeFileSync('src/components/icons/gearsSvgs.ts', ts);
+writeFileSync('packages/ui/components/icons/gearsSvgs.ts', ts);
 
 // ---------- public/index.html: Zahnräder vor dem Laden ----------
 

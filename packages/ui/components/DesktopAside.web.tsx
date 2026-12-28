@@ -5,7 +5,7 @@ import { useIsFocused } from 'expo-router';
 
 import { View } from 'react-native';
 
-import { claimAside, claimDock, useAsideHost, useDockHost, usePillAnchor, usePillHost } from './DesktopNav';
+import { claimAside, claimDock, useAsideHost, useDockHost, usePillAnchor, usePillHost } from './desktopColumns';
 import { space } from '@kiezcoins/ui/theme/tokens';
 import { PILL_HEIGHT } from './FloatingPill';
 

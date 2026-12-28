@@ -2,7 +2,7 @@
 // Ein Eintrag oder beliebig viele; Text allein oder mit Aktion (fegen, winken, brille, stampfen).
 import raw from './kater-sprueche.json';
 import { FACE_GUESS, type FaceExpression } from './faceExpression';
-import { t } from './texts';
+import { t } from '@kiezcoins/sprache/texts';
 
 export type KaterAction = 'fegen' | 'winken' | 'brille' | 'stampfen';
 export type KaterSaying = { text: string; aktion?: KaterAction };

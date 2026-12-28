@@ -2,9 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, View } from 'react-native';
 import Svg, { Path, SvgXml } from 'react-native-svg';
 
-import { iconSvgs } from './icons/svgs';
-import { klartextSvgs } from './icons/klartextSvgs';
-import { ICON_AIR } from './icons/Icon';
+import { iconSvgs } from '@kiezcoins/ui/components/icons/svgs';
+import { klartextSvgs } from '@kiezcoins/ui/components/icons/klartextSvgs';
+import { ICON_AIR } from '@kiezcoins/ui/components/icons/Icon';
 import { appLook } from '@kiezcoins/ui/theme/look';
 import { color } from '@kiezcoins/ui/theme/tokens';
 

@@ -5,27 +5,27 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { ActionBar } from '../components/ActionBar';
-import { Button } from '../components/Button';
-import { IconButton } from '../components/IconButton';
+import { ActionBar } from '@kiezcoins/ui/components/ActionBar';
+import { Button } from '@kiezcoins/ui/components/Button';
+import { IconButton } from '@kiezcoins/ui/components/IconButton';
 
 import { KaterCard, KaterCircle } from '../components/Content';
 import { CheckOption, SwitchRow, TextField } from '../components/Form';
-import { explain } from '../components/Nudge';
-import { iconSvgs } from '../components/icons/svgs';
+import { explain } from '@kiezcoins/ui/components/Nudge';
+import { iconSvgs } from '@kiezcoins/ui/components/icons/svgs';
 import { errorText, saveTourFeedback, type TourFeedbackChoice } from '../data/remote';
-import { Text, withKarlaSpacing } from '../components/T';
+import { Text, withKarlaSpacing } from '@kiezcoins/ui/components/T';
 import { DemoCue, DemoFocus, TourDemo } from '../components/tour/TourDemo';
 import { setExtraShown, setPostsShown, setRoutineShown, useExtrasShown, useModes, usePostsShown, useRoutineShown } from '../data/features';
 import { useFeature } from '../data/unlock';
 import { useCrosspostAvailable } from '../data/crosspost';
 import { useCalendarAvailable } from '../data/routine';
 import { useStore } from '../data/store';
-import { t } from '../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import { TOUR_FEEDBACK_OTHER_MAX, TOUR_SEEN_KEY, tourFeedbackOptions, tourSteps as allTourSteps, type TourChoice, type TourStep } from '../data/tour';
 import { useAppDimensions, usePageGutter } from '@kiezcoins/ui/theme/layout';
 import { themed, color, radius, size, space, text, groundStyle } from '@kiezcoins/ui/theme/tokens';
-import { KeyboardArea } from '../components/Keyboard';
+import { KeyboardArea } from '@kiezcoins/ui/components/Keyboard';
 import { useLook } from '@kiezcoins/ui/theme/look';
 
 /**

@@ -6,9 +6,9 @@ import { appLook } from '@kiezcoins/ui/theme/look';
 import { useFocusColor } from '@kiezcoins/ui/theme/signal';
 import { themed, color, radius, size, space, stroke, text, groundStyle, withAlpha } from '@kiezcoins/ui/theme/tokens';
 import type { ImageSource } from '../data/types';
-import { IconButton } from './IconButton';
-import { Icon } from './icons/Icon';
-import { HandShape } from './Button';
+import { IconButton } from '@kiezcoins/ui/components/IconButton';
+import { Icon } from '@kiezcoins/ui/components/icons/Icon';
+import { HandShape } from '@kiezcoins/ui/components/Button';
 
 /**
  * Rahmen der Eingabezeile mit Senden (2026-12-08, Bestandsaufnahme Komponenten: vorher in Chat und Kommentaren je

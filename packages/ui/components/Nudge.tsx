@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { AccessibilityInfo, Alert, Dimensions, Platform, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { Text } from './T';
 
-import { revealDelta, revealInBrowser, visibleSpan } from '../data/reveal.mjs';
+import { revealDelta, revealInBrowser, visibleSpan } from '../lib/reveal.mjs';
 import { themed, color, radius, space, stroke, text } from '@kiezcoins/ui/theme/tokens';
 import { keyboardMetrics } from './keyboardMetrics';
 

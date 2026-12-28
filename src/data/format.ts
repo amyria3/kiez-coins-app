@@ -1,6 +1,6 @@
 // Anzeigeformate aus Figma: „15,-“ (BountyBadge), „15 €“ (Fließtext), „15,00 €“ (Betrag).
 // Texte laufen durch t() (data/texts.ts), Datum und Zahlen folgen der gewählten Sprache.
-import { getLanguage, localeTag, t } from './texts';
+import { getLanguage, localeTag, t } from '@kiezcoins/sprache/texts';
 
 export function formatBountyShort(amount: number): string {
   return `${amount},-`;

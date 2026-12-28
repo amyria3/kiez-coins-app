@@ -1,7 +1,7 @@
 import { createContext, forwardRef, Children, useCallback, useContext, type ReactNode } from 'react';
 import { Alert, Platform, StyleSheet, Text as RNText, type TextProps } from 'react-native';
 
-import { getLanguage, tPadded, t, useTexts } from '../data/texts';
+import { getLanguage, tPadded, t, useTexts } from '@kiezcoins/sprache/texts';
 import { protectSpaces, withFrenchSpaces, withGenderColon, withWordJoints } from '../lib/wordJoints';
 import { useSpaceText } from '@kiezcoins/ui/theme/signal';
 import { color } from '@kiezcoins/ui/theme/tokens';

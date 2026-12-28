@@ -2,9 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 
-import { Button } from '../../../components/Button';
+import { Button } from '@kiezcoins/ui/components/Button';
 import { Notice } from '../../../components/Content';
-import { BadgeButton } from '../../../components/ListToggle';
+import { BadgeButton } from '@kiezcoins/ui/components/ListToggle';
 import { ActionSet, resolveActions } from '../../../components/ActionMenu';
 import { digitalCardHead } from '../../../data/actions';
 import { SubScreen } from '../../../components/Screen';
@@ -32,7 +32,7 @@ import {
 import { countShowcaseVisit } from '../../../data/showcaseCard';
 import { loadOwnTeamCard, loadTeamCardByKey, withPerson } from '../../../data/teamCards';
 import { useStore } from '../../../data/store';
-import { t } from '../../../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import { useGoBack } from '../../../lib/goBack';
 import { color, space, themed } from '@kiezcoins/ui/theme/tokens';
 import { useLook } from '@kiezcoins/ui/theme/look';

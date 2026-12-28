@@ -5,7 +5,7 @@ import { setQuickAccess, useQuickAccess, type QuickAccess } from '../data/featur
 import { hasDigitalCard, myShowcases } from '../data/showcase';
 import { useStore } from '../data/store';
 import { loadOwnTeamCard } from '../data/teamCards';
-import { t } from '../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import { themed, space } from '@kiezcoins/ui/theme/tokens';
 import { RadioOption, SwitchRow } from './Form';
 

@@ -5,7 +5,7 @@ import { supabase } from '../lib/supabase';
 import { localDate } from './reminders';
 import { bumpRoutine } from './routineView';
 import type { KaterAction } from './kater';
-import { t } from './texts';
+import { t } from '@kiezcoins/sprache/texts';
 
 /**
  * KI-Kater (Maria Arkadieff, 2026-12-22, Karte „Nur Helfer, kein Gespräch“): Die Person schreibt dem Kater in

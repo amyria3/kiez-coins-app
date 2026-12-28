@@ -7,12 +7,12 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { useFrontSpace } from '@kiezcoins/ui/theme/signal';
 import { themed, color, markerShape, navBar, radius, size, space, stroke, text, withAlpha } from '@kiezcoins/ui/theme/tokens';
 
-import { Icon, type IconName } from './icons/Icon';
+import { Icon, type IconName } from '@kiezcoins/ui/components/icons/Icon';
 import { FancyFill } from './FancyFill';
-import { Text } from './T';
-import { UnreadBadge } from './UnreadBadge';
-import { useKeyboardHeight } from './Keyboard';
-import { t } from '../data/texts';
+import { Text } from '@kiezcoins/ui/components/T';
+import { UnreadBadge } from '@kiezcoins/ui/components/UnreadBadge';
+import { useKeyboardHeight } from '@kiezcoins/ui/components/Keyboard';
+import { t } from '@kiezcoins/sprache/texts';
 import { useFriendRequests, useUnreadLive, useUnreadMessages } from '../data/chat';
 import { useStore } from '../data/store';
 import { useQuickAccess, type QuickAccess } from '../data/features';

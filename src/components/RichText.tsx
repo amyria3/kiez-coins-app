@@ -2,10 +2,10 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View, type StyleProp, type TextStyle } from 'react-native';
 
 import { TextField } from './Form';
-import type { SaveState } from './SaveMark';
-import { Text } from './T';
+import type { SaveState } from '@kiezcoins/ui/components/SaveMark';
+import { Text } from '@kiezcoins/ui/components/T';
 import { parseRich, toggleBullets, wrapSelection, type Inline } from '../data/richText';
-import { t } from '../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import { themed, color, font, radius, space, text } from '@kiezcoins/ui/theme/tokens';
 
 function Spans({ parts }: { parts: Inline[] }) {
