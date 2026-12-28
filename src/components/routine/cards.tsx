@@ -573,18 +573,19 @@ export function EventCard({
       onDragUp={r.doneToday ? undefined : onLater}
       head={<CardHead meta={whenText(r)} stack={stack} title={capitalize(r.want)} />}>
       <ReminderExtrasRow place={r.place} phone={r.phone} link={r.link} ink={color.routine.ink} />
-      {open ? <EventDetail r={r} onEdit={onEdit} /> : null}
+      {/* Aufgeklappt steht ••• in der oberen Knopfreihe neben „Details …“ (Maria, 2026-12-28, Pin „align oben“) */}
+      {open ? <EventDetail r={r} onEdit={onEdit} more={more} /> : null}
       {r.doneToday ? (
         <View style={styles.actions}>
           <DoneState label="Erledigt" onUndo={onUndo} />
-          {more}
+          {open ? null : more}
         </View>
       ) : (
         <View style={styles.actions}>
           {/* „Absagen“ statt „Beenden“: Ein Termin findet nicht statt, er läuft nicht aus (Daria, 2026-11-13) */}
           <HandButton label="Absagen" onPress={onEnd} />
           <HandButton label="Erledigt" onPress={onDone} filled bg={bg} />
-          {more}
+          {open ? null : more}
         </View>
       )}
     </Card>
@@ -687,7 +688,7 @@ function WeekDot({ state }: { state: WeekDayState }) {
  * Ausgeklappter Termin (Daria, 2026-11-28: „Klicke ich auf einen Termin, möchte ich Details sehen und eventuell Details
  * hinzufügen“): Beschreibung und ein Knopf, der sie ergänzt. Ort, Telefon und Link stehen schon auf der Karte.
  */
-function EventDetail({ r, onEdit }: { r: Reminder; onEdit: () => void }) {
+function EventDetail({ r, onEdit, more }: { r: Reminder; onEdit: () => void; more: ReactNode }) {
   const has = !!(r.description || r.place || r.phone || r.link);
   return (
     <View style={styles.detail}>
@@ -695,6 +696,7 @@ function EventDetail({ r, onEdit }: { r: Reminder; onEdit: () => void }) {
       {r.description ? <LinkedText own value={r.description} style={styles.detailText} /> : null}
       <View style={styles.actions}>
         <HandButton label={has ? 'Details bearbeiten' : 'Details hinzufügen'} icon={has ? undefined : 'plus'} onPress={onEdit} />
+        {more}
       </View>
     </View>
   );
