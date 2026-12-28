@@ -12,12 +12,22 @@
 #   ASC_ISSUER_ID         Aussteller-ID (Issuer ID), steht über der Schlüsselliste
 #   APPLE_TEAM_ID         Team-ID aus developer.apple.com › Account › Membership
 # Mit dem Schlüssel legt EAS Zertifikat und Profil selbst an und lädt auf Wunsch zu TestFlight hoch.
+#
+# App „kalender“ (KiezCoins Calendar, apps/kalender, 2026-12-29): baut aus apps/kalender mit dessen eas.json.
+# Einmal vorher „nur_einrichten“ laufen lassen: legt das EAS-Projekt an und schreibt die projectId in die
+# Zusammenfassung des Laufs; sie kommt dann in apps/kalender/app.json (extra.eas.projectId). Hochladen braucht
+# zusätzlich den App-Eintrag in App Store Connect und dessen Apple-ID als ascAppId in apps/kalender/eas.json.
 
 name: Store-Build
 
 on:
   workflow_dispatch:
     inputs:
+      app:
+        description: App
+        type: choice
+        options: [kiezcoins, kalender]
+        default: kiezcoins
       platform:
         description: Plattform
         type: choice
@@ -31,12 +41,16 @@ on:
         description: Nicht neu bauen, nur den letzten fertigen Build hochladen
         type: boolean
         default: false
+      nur_einrichten:
+        description: "Nur Kalender – EAS-Projekt anlegen und projectId zeigen, nichts bauen"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: store-build-${{ inputs.platform }}
+  group: store-build-${{ inputs.app }}-${{ inputs.platform }}
   cancel-in-progress: false
 
 jobs:
@@ -46,6 +60,8 @@ jobs:
     env:
       EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
       EAS_CLI: 27.10.0
+      # Ordner der App: KiezCoins liegt im Wurzelordner, der Kalender in apps/kalender
+      APP_DIR: ${{ inputs.app == 'kalender' && 'apps/kalender' || '.' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
@@ -56,8 +72,29 @@ jobs:
 
       - run: npm ci
 
+      - name: Kalender einrichten (EAS-Projekt)
+        if: inputs.app == 'kalender' && inputs.nur_einrichten
+        working-directory: apps/kalender
+        run: |
+          set -eu
+          npx eas-cli@$EAS_CLI init --non-interactive --force
+          ID=$(node -e "console.log(require('./app.json').expo.extra?.eas?.projectId ?? '')")
+          echo "projectId für apps/kalender/app.json (extra.eas.projectId): $ID" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Kalender bereit?
+        if: inputs.app == 'kalender' && !inputs.nur_einrichten
+        working-directory: apps/kalender
+        run: |
+          set -eu
+          ID=$(node -e "console.log(require('./app.json').expo.extra?.eas?.projectId ?? '')")
+          if [ -z "$ID" ]; then echo "::error::apps/kalender/app.json hat noch keine projectId. Erst mit „nur_einrichten“ laufen lassen."; exit 1; fi
+          if [ "${{ inputs.submit }}" = "true" ] || [ "${{ inputs.nur_hochladen }}" = "true" ]; then
+            ASC=$(node -e "console.log(require('./eas.json').submit?.production?.ios?.ascAppId ?? '')")
+            if [ "${{ inputs.platform }}" = "ios" ] && [ -z "$ASC" ]; then echo "::error::apps/kalender/eas.json hat noch keine ascAppId (App-Eintrag in App Store Connect). Ohne Hochladen bauen geht."; exit 1; fi
+          fi
+
       - name: Schlüssel für App Store Connect bereitlegen
-        if: inputs.platform == 'ios'
+        if: inputs.platform == 'ios' && !inputs.nur_einrichten
         env:
           ASC_API_KEY_P8: ${{ secrets.ASC_API_KEY_P8 }}
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
@@ -80,7 +117,8 @@ jobs:
           } >> "$GITHUB_ENV"
 
       - name: Bauen
-        if: ${{ !inputs.nur_hochladen }}
+        if: ${{ !inputs.nur_hochladen && !inputs.nur_einrichten }}
+        working-directory: ${{ env.APP_DIR }}
         run: |
           set -eu
           SUBMIT=""
@@ -89,7 +127,8 @@ jobs:
             --non-interactive --wait $SUBMIT
 
       - name: Letzten Build hochladen
-        if: ${{ inputs.nur_hochladen }}
+        if: ${{ inputs.nur_hochladen && !inputs.nur_einrichten }}
+        working-directory: ${{ env.APP_DIR }}
         run: |
           set -eu
           npx eas-cli@$EAS_CLI submit --platform ${{ inputs.platform }} --profile production \
