@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, View } from 'react-native';
-import { Redirect, useFocusEffect, useRouter } from 'expo-router';
+import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { upcomingCalendarEvents, type CalendarEvent } from '@kiezcoins/daten/data/calendar';
-import { dayRows, type DayRow } from '@kiezcoins/daten/data/dayRows';
+import { DAY_TIMES, dayRows, type DayRow, type DayTimes } from '@kiezcoins/daten/data/dayRows';
+import { loadDayTimes } from '@kiezcoins/daten/data/dayTimes';
 import { daysFrom, gridOf } from '@kiezcoins/daten/data/gridDays';
-import { answerGroupEntry, loadGroupEntries, type GroupEntry } from '@kiezcoins/daten/data/groupCalendar';
+import { answerGroupEntry, loadGroupEntries, setGroupEntryDone, type GroupEntry } from '@kiezcoins/daten/data/groupCalendar';
 import { useHiddenEvents } from '@kiezcoins/daten/data/hiddenEvents';
 import { isoWeekday, loadReminders, localDate, type Reminder } from '@kiezcoins/daten/data/reminders';
 import { loadSavedEvents, type SavedShowcaseEvent } from '@kiezcoins/daten/data/savedEvents';
@@ -31,7 +32,7 @@ import { StackList } from '../components/StackList';
 import { TimeGrid } from '../components/TimeGrid';
 import { ViewSwitch, ViewSwitchClosed, useViewSwitch, type CalendarView } from '../components/ViewSwitch';
 
-type Data = { list: Reminder[]; events: CalendarEvent[]; saved: SavedShowcaseEvent[]; group: GroupEntry[]; stacks: Stack[]; habitDays: HabitDays };
+type Data = { list: Reminder[]; events: CalendarEvent[]; saved: SavedShowcaseEvent[]; group: GroupEntry[]; stacks: Stack[]; habitDays: HabitDays; times: DayTimes };
 
 const NO_DAYS: HabitDays = { done: new Map(), skipped: new Map() };
 
@@ -53,6 +54,18 @@ function Day({ me }: { me: string }) {
   const [view, setView] = useState<CalendarView>('1');
   // Erster Tag im Raster, in Tagen ab heute; zurück nur bis heute, weil die Daten ab heute geladen werden
   const [offset, setOffset] = useState(0);
+  // Aus einer Mitteilung (Tagesplan): /?tag=JJJJ-MM-TT öffnet diesen Tag, solange er in den geladenen 14 Tagen liegt
+  const { tag } = useLocalSearchParams<{ tag?: string }>();
+  useEffect(() => {
+    if (!tag || !/^\d{4}-\d{2}-\d{2}$/.test(tag)) return;
+    const [ty, tm, td] = tag.split('-').map(Number);
+    const n = new Date();
+    const diff = Math.round((new Date(ty, tm - 1, td).getTime() - new Date(n.getFullYear(), n.getMonth(), n.getDate()).getTime()) / 86_400_000);
+    if (diff >= 0 && diff < 14) {
+      setView('1');
+      setOffset(diff);
+    }
+  }, [tag]);
   const switcher = useViewSwitch();
   const { desktop } = useDesktop();
   const span = view === '7' ? 7 : view === '3' ? 3 : 1;
@@ -66,12 +79,13 @@ function Day({ me }: { me: string }) {
       loadSavedEvents(me).catch(() => []),
       loadGroupEntries().catch(() => []),
       loadStacks().catch(() => null),
-    ]).then(async ([list, events, saved, group, stacks]) => {
+      loadDayTimes().catch(() => DAY_TIMES),
+    ]).then(async ([list, events, saved, group, stacks, times]) => {
       const all = list ?? [];
       // Haken und Pausen der letzten 7 Tage für Stats; ein Fehler lässt die Reihen leer statt die Seite
       const week = lastDays(new Date());
       const habitDays = await loadHabitDays(all.filter(isHabit).map((r) => r.id), week[0], week[week.length - 1]).catch(() => NO_DAYS);
-      setData({ list: all, events, saved, group: group ?? [], stacks: stacks ?? [], habitDays });
+      setData({ list: all, events, saved, group: group ?? [], stacks: stacks ?? [], habitDays, times });
     });
   }, [me]);
   // Beim Öffnen und nach dem Anlegen neu laden
@@ -83,9 +97,9 @@ function Day({ me }: { me: string }) {
   }, []);
 
   const day = localDate(now);
-  const shown = data ? { list: data.list, events: data.events.filter((e) => !hidden.has(e.id)), saved: data.saved, group: data.group, me } : null;
-  const list = shown && span === 1 && !themed ? dayRows(day, now, shown) : null;
+  const shown = data ? { list: data.list, events: data.events.filter((e) => !hidden.has(e.id)), saved: data.saved, group: data.group, me, times: data.times } : null;
   const days = daysFrom(localDate(new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset)), span);
+  const list = shown && span === 1 && !themed ? dayRows(days[0], now, shown) : null;
   const grid = shown && span > 1 ? gridOf(days, now, shown) : null;
   const week = lastDays(now);
   const choose = (v: CalendarView) => {
@@ -103,7 +117,15 @@ function Day({ me }: { me: string }) {
         if (!ok) throw new Error();
         load();
       })
-      .catch(() => Alert.alert(t('Hat nicht geklappt'), t('Bitte versuch es noch einmal.')));
+      .catch(() => Alert.alert(t('Hat nicht geklappt'), t(r.doneToday ? 'Der Haken ist noch da, das Zurücknehmen ist nicht gespeichert.' : 'Der Haken ist nicht gespeichert, der Eintrag ist noch offen.')));
+  const tickRow = (row: DayRow) => {
+    if (row.source === 'group')
+      return setGroupEntryDone(row.id, days[0], !row.done)
+        .then(load)
+        .catch((e) => Alert.alert(t('Hat nicht geklappt'), errorText(e)));
+    const r = data?.list.find((x) => x.id === row.id);
+    if (r) tick(r);
+  };
   const join = (row: DayRow) =>
     answerGroupEntry(row.id, 'yes')
       .then(load)
@@ -123,9 +145,9 @@ function Day({ me }: { me: string }) {
               <Text style={styles.title}>{view === 'stapel' ? 'Stapel' : view === 'habits' ? 'Habits' : 'Stats'}</Text>
             ) : span === 1 ? (
               <>
-                <Text style={styles.title}>Heute</Text>
+                <Text style={styles.title}>{offset === 0 ? 'Heute' : offset === 1 ? 'Morgen' : 'Tag'}</Text>
                 <Text noTranslate style={styles.date}>
-                  {dateLabel(now)}
+                  {dateLabel(new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset))}
                 </Text>
               </>
             ) : (
@@ -134,6 +156,8 @@ function Day({ me }: { me: string }) {
               </Text>
             )}
           </View>
+          {/* Im Tag nur, wenn eine Mitteilung einen anderen Tag geöffnet hat: der Weg zurück nach heute */}
+          {span === 1 && !themed && offset > 0 ? <IconButton icon="chevron-left" accessibilityLabel={t('Zurück zu heute')} onPress={() => setOffset(0)} /> : null}
           {span > 1 ? (
             <>
               <IconButton icon="chevron-left" accessibilityLabel={t('Früher')} disabled={offset === 0} onPress={() => setOffset((o) => Math.max(0, o - span))} />
@@ -156,8 +180,8 @@ function Day({ me }: { me: string }) {
           ) : null
         ) : span === 1 ? (
           <View style={styles.list}>
-            {list && list.rows.length === 0 ? <Text style={styles.empty}>Für heute ist nichts geplant.</Text> : null}
-            {list ? <DayList rows={list.rows} nowAt={list.nowAt} now={clock} onOpen={open} onJoin={join} /> : null}
+            {list && list.rows.length === 0 ? <Text style={styles.empty}>{offset === 0 ? 'Für heute ist nichts geplant.' : 'An diesem Tag ist nichts geplant.'}</Text> : null}
+            {list ? <DayList rows={list.rows} nowAt={list.nowAt} section={list.section} now={clock} onOpen={open} onJoin={join} onTick={offset === 0 ? tickRow : undefined} /> : null}
           </View>
         ) : grid ? (
           <TimeGrid grid={grid} today={day} compact={span === 7 && !desktop} wide={desktop} onOpen={open} />

@@ -27,6 +27,8 @@ export default function Account() {
   return (
     <SubScreen title="Dein Konto" navigation="back" onLeadingPress={goBack} backLabel="Zurück zu Heute" column={DESKTOP_MENU_WIDTH}>
       <View style={{ gap: space[32] }}>
+        {/* Tagesbeginn und Feierabend (Blatt M) */}
+        <NavRow label="Dein Tag" onPress={() => router.push('/dein-tag')} />
         <FieldGroup heading label="Kalender">
           <CalendarSettings />
         </FieldGroup>

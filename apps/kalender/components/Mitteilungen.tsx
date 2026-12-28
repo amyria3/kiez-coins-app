@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Linking, StyleSheet } from 'react-native';
 
+import { errorText } from '@kiezcoins/daten/lib/errors';
 import { useAccount } from '@kiezcoins/daten/lib/account';
 import { supabase } from '@kiezcoins/daten/lib/supabase';
 import { SwitchRow } from '@kiezcoins/ui/components/Form';
@@ -53,8 +54,9 @@ export function Mitteilungen() {
       } else await disableCalendarPush();
       setOn(next);
       pushChanged();
-    } catch {
-      setProblem('Das hat nicht geklappt. Versuch es gleich noch einmal.');
+    } catch (error) {
+      // Wie in KiezCoins unter Benachrichtigungen: sagen, was passiert ist, der Schalter bleibt, wie er war
+      setProblem(errorText(error));
     } finally {
       setBusy(false);
     }

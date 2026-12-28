@@ -55,6 +55,9 @@ export type Reminder = {
    * Fehlt: Standard, 60 vor „um“ und „von“, 180 vor „bis“. 0: keine Mitteilung.
    */
   remindBefore?: number;
+  /** Darf auch vor dem Tagesbeginn oder nach dem Feierabend eingeschoben werden (Blatt M, Migration 20261229000500) */
+  fitsEarly?: boolean;
+  fitsLate?: boolean;
 };
 
 export type ReminderInput = {
@@ -96,6 +99,8 @@ type Row = {
   started_challenge_id?: string | null;
   stack_id?: string | null;
   remind_before?: number | null;
+  fits_early?: boolean | null;
+  fits_late?: boolean | null;
 };
 
 /** Lädt die eigenen Erinnerungen. `null`, wenn etwas schiefgeht. */
@@ -168,6 +173,8 @@ export async function loadReminders(): Promise<Reminder[] | null> {
       postponedToday: !r.on_date && !!r.per_week && postponed[r.id] === today0,
       stackId: r.stack_id ?? undefined,
       remindBefore: r.remind_before ?? undefined,
+      fitsEarly: r.fits_early || undefined,
+      fitsLate: r.fits_late || undefined,
     };
   });
 }
@@ -746,3 +753,15 @@ export async function nudgeAllowed(take: boolean, now = new Date()): Promise<boo
   return true;
 }
 
+
+/**
+ * „Passt auch früh“ und „Passt auch spät“ (Blatt M) einzeln speichern. Getrennt vom Formular, damit Anlegen und Ändern
+ * auch ohne die Migration 20261229000500 weiter gehen; ohne sie meldet nur dieser Schalter einen Fehler.
+ */
+export async function saveFits(id: string, fits: { early?: boolean; late?: boolean }): Promise<boolean> {
+  const row: Record<string, boolean> = {};
+  if (fits.early !== undefined) row.fits_early = fits.early;
+  if (fits.late !== undefined) row.fits_late = fits.late;
+  const { error } = await supabase.from('reminders').update(row).eq('id', id);
+  return !error;
+}
