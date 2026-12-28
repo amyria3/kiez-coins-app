@@ -6,7 +6,8 @@ Baut die App-Icons von KiezCoins und der Kalender-App aus Marias Figma-Zeichnung
 Quellen in design/app-icon/ (1024er-Exporte aus Figma, unverändert):
   kiezcoins.png, kalender.png: das App-Icon mit Herzen (Startbildschirm, Store, Web-App).
   kiezcoins-ohne-herzen.png, kalender-ohne-herzen.png: dieselbe Zeichnung, Herzen ausgeblendet.
-  *-monochrom.png, *-mitteilung.png: einfarbige Fassungen fürs Android-Monochrom und die Mitteilung, siehe monochrom().
+  linie/*-B-themen.png, linie/*-B-mitteilung.png: einfarbige Fassungen als Linie (Weg B, Maria 28.12.2026, 23:10),
+  gerendert aus den SVGs daneben mit scripts/app-icon-linie/png.mjs, siehe linie().
   kiezcoins-erweitert*.png: 1624 groß, der 1024er-Rahmen sitzt bei 300/300. Marias Körperumriss läuft im
   Rahmen nach unten und zur Seite weiter, Figma schneidet ihn nur ab. Android braucht diesen Rand, weil
   das Bild dort kleiner sitzt, damit Ohrspitzen im Kreis bleiben.
@@ -63,26 +64,18 @@ def android_vorn(app, bild, versatz, grund=GRUND_RGB + (255,)):
     return leinwand
 
 
-def monochrom(app, versatz, fassung='monochrom'):
-    """Aus *-monochrom.png (Startbildschirm, 48 dp) bzw. *-mitteilung.png (Mitteilung, 24 dp): einfarbige Fassungen,
-    nach Marias Farbfassung von Hand gezeichnet (scripts/app-icon-einfarbig/, 29.12.2026), weiß auf schwarz.
-    Helligkeit wird Deckkraft."""
-    name = f'kiezcoins-erweitert-{fassung}.png' if app == 'kiezcoins' else f'kalender-{fassung}.png'
-    hell = laden(name).convert('L')
-    weiss = Image.new('RGBA', hell.size, (255, 255, 255, 0))
-    weiss.putalpha(hell)
-    rand = android_vorn(app, weiss, versatz, grund=None)
-    return rand
-
-
-def eng(mono):
-    """Mitteilungs-Icon: Monochrom eng beschnitten. Android setzt die ganze Datei in 24 dp, mit dem
-    108-dp-Rand wäre der Kater dort nur halb so groß."""
-    c = mono.crop(mono.getchannel('A').getbbox())
-    s = max(c.size)
-    q = Image.new('RGBA', (s, s), (0, 0, 0, 0))
-    q.paste(c, ((s - c.width) // 2, (s - c.height) // 2))
-    return q.resize((192, 192), Image.LANCZOS)
+def linie(app, fassung):
+    """Einfarbige Fassung als Linie, weiß auf durchsichtig. Die PNG ist schon so hoch gerendert wie das Motiv
+    (mal 4), hier wird sie nur verkleinert und mittig gesetzt.
+    themen: Android-Monochrom-Ebene, 108 dp (1024 px), Motiv 37 dp hoch.
+    mitteilung: Mitteilungssymbol, die ganze Datei sind 24 dp (192 px), Motiv 20 dp hoch."""
+    motiv = 'kater' if app == 'kiezcoins' else 'kalender'
+    bild = laden(f'linie/{motiv}-B-{fassung}.png')
+    px = 1024 if fassung == 'themen' else 192
+    klein = bild.resize((round(bild.width / 4), round(bild.height / 4)), Image.LANCZOS)
+    leinwand = Image.new('RGBA', (px, px), (0, 0, 0, 0))
+    leinwand.alpha_composite(klein, ((px - klein.width) // 2, (px - klein.height) // 2))
+    return leinwand
 
 
 def rund(vorn, groesse):
@@ -109,8 +102,8 @@ def bauen(app):
         'assets/icon.png': rgb(gross),
         'assets/android-icon-foreground.png': vorn,
         'assets/android-icon-background.png': Image.new('RGB', (1024, 1024), GRUND_RGB),
-        'assets/android-icon-monochrome.png': monochrom(app, versatz),
-        'assets/notification-icon.png': eng(monochrom(app, versatz, 'mitteilung')),
+        'assets/android-icon-monochrome.png': linie(app, 'themen'),
+        'assets/notification-icon.png': linie(app, 'mitteilung'),
         'public/apple-touch-icon.png': rgb(gross).resize((180, 180), Image.LANCZOS),
         'public/icon-192.png': rgb(gross).resize((192, 192), Image.LANCZOS),
         'public/icon-512.png': rgb(gross).resize((512, 512), Image.LANCZOS),
