@@ -1,6 +1,6 @@
 import { Section } from '@kiezcoins/ui/components/Section';
 import { FieldGroup, Notice } from '@kiezcoins/ui/components/Content';
-import { CalendarSettings } from '../../components/CalendarSettings';
+import { CalendarSettings } from '@kiezcoins/routine/CalendarSettings';
 import { CrosspostSwitches } from '../../components/CrosspostSwitches';
 import { FeatureSwitches } from '../../components/FeatureSwitches';
 import { QuickAccessChoice } from '../../components/QuickAccessChoice';

@@ -32,7 +32,7 @@ import { color, text } from '@kiezcoins/ui/theme/tokens';
 import { FieldGroup, SettingsSections } from '@kiezcoins/ui/components/Content';
 import { MODE_OF_TAB, Segments, TAB_OF_MODE, TabsNavigation } from './FeedHeader';
 import { ME_TABS } from './feed/feedConstants';
-import { useCalendarSwitchCount } from './CalendarSettings';
+import { useCalendarSwitchCount } from '@kiezcoins/routine/CalendarSettings';
 import { useCrosspostSwitchCount } from './CrosspostSwitches';
 import { SwitchRow } from '@kiezcoins/ui/components/Form';
 import { Text } from '@kiezcoins/ui/components/T';

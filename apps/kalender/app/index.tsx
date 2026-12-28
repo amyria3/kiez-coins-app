@@ -13,6 +13,7 @@ import { useSession } from '@kiezcoins/daten/lib/session';
 import { getLanguage, localeTag, t } from '@kiezcoins/sprache/texts';
 import { weekdayShort } from '@kiezcoins/daten/data/weekdays';
 import { Button } from '@kiezcoins/ui/components/Button';
+import { IconButton } from '@kiezcoins/ui/components/IconButton';
 import { Text } from '@kiezcoins/ui/components/T';
 import { useLook } from '@kiezcoins/ui/theme/look';
 import { color, size, space, text, themed } from '@kiezcoins/ui/theme/tokens';
@@ -63,10 +64,14 @@ function Day({ me }: { me: string }) {
     <View style={styles.page}>
       <ScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + space[24], paddingBottom: insets.bottom + size.control + space[32] }]}>
         <View style={styles.head}>
-          <Text style={styles.title}>Heute</Text>
-          <Text noTranslate style={styles.date}>
-            {dateLabel(now)}
-          </Text>
+          <View style={styles.heading}>
+            <Text style={styles.title}>Heute</Text>
+            <Text noTranslate style={styles.date}>
+              {dateLabel(now)}
+            </Text>
+          </View>
+          {/* Profilkreis heißt in beiden Apps „Dein Konto“ */}
+          <IconButton icon="profile-circle" accessibilityLabel={t('Dein Konto')} onPress={() => router.push('/konto')} />
         </View>
         <View style={styles.list}>
           {view && view.rows.length === 0 ? <Text style={styles.empty}>Für heute ist nichts geplant.</Text> : null}
@@ -92,7 +97,8 @@ const styles = themed(() =>
   StyleSheet.create({
     page: { flex: 1 },
     content: { paddingHorizontal: space[16], width: '100%', maxWidth: 680, alignSelf: 'center' },
-    head: { flexDirection: 'row', alignItems: 'baseline', gap: space[8], paddingBottom: space[16] },
+    head: { flexDirection: 'row', alignItems: 'center', gap: space[12], paddingBottom: space[16] },
+    heading: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'baseline', gap: space[8] },
     title: { ...text.headline, color: color.text.primary },
     date: { ...text.body, color: color.text.secondary },
     list: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line.hairline, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.line.hairline },

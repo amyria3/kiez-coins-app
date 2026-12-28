@@ -1,0 +1,45 @@
+import { Linking, View } from 'react-native';
+import { Redirect, useRouter } from 'expo-router';
+
+import { CalendarSettings } from '@kiezcoins/routine/CalendarSettings';
+import { signOut, useSession } from '@kiezcoins/daten/lib/session';
+import { Button } from '@kiezcoins/ui/components/Button';
+import { FieldGroup } from '@kiezcoins/ui/components/Content';
+import { NavRow } from '@kiezcoins/ui/components/Rows';
+import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
+import { useGoBack } from '@kiezcoins/ui/lib/goBack';
+import { useLook } from '@kiezcoins/ui/theme/look';
+import { space } from '@kiezcoins/ui/theme/tokens';
+
+/**
+ * Dein Konto im Kalender: verbundene Kalender (dieselben Einstellungen wie in KiezCoins unter Funktionen › Kalender),
+ * Anmeldung und Abmelden. Konto und Kalender gelten für beide Apps.
+ */
+export default function Account() {
+  useLook();
+  const router = useRouter();
+  const goBack = useGoBack();
+  const { loading, session } = useSession();
+  if (loading) return null;
+  if (!session) return <Redirect href="/anmelden" />;
+  return (
+    <SubScreen title="Dein Konto" navigation="back" onLeadingPress={goBack} backLabel="Zurück zu Heute">
+      <View style={{ gap: space[32] }}>
+        <FieldGroup heading label="Kalender">
+          <CalendarSettings />
+        </FieldGroup>
+        <FieldGroup heading label="Anmeldung">
+          {/* E-Mail und Passwort ändern: dasselbe Konto, die Seite dafür hat die Web-App */}
+          <NavRow label="E-Mail und Passwort" value={session.user.email ?? ''} iconEnd="external" onPress={() => Linking.openURL('https://app.kiezcoins.de/account/credentials')} />
+          <Button
+            label="Abmelden"
+            variant="secondary"
+            onPress={() => {
+              signOut().finally(() => router.replace('/anmelden'));
+            }}
+          />
+        </FieldGroup>
+      </View>
+    </SubScreen>
+  );
+}

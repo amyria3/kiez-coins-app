@@ -7,7 +7,7 @@ import { Button } from '@kiezcoins/ui/components/Button';
 import { Notice, QuestionHint } from '@kiezcoins/ui/components/Content';
 import { Chip, StatusRow, SwitchRow, TextField } from '@kiezcoins/ui/components/Form';
 import { useSaveMarks } from '@kiezcoins/ui/components/SaveMark';
-import { SetupSteps } from './SetupSteps';
+import { SetupSteps } from '@kiezcoins/ui/components/SetupSteps';
 import { Text } from '@kiezcoins/ui/components/T';
 import {
   addLinkedCalendar,
