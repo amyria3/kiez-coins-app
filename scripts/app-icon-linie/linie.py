@@ -190,6 +190,25 @@ def smooth_closed(pts):
         d += ' C %.1f %.1f %.1f %.1f %.1f %.1f' % (c1+c2+p2)
     return d + ' Z'
 
+def anschluss(pts, ziele, st, nah=0.8, enden=(0, -1)):
+    """Offene Linie pts (erster und letzter Punkt sind freie Enden) an andere Linien anschließen:
+    Jedes Ende, das an einer Ziel-Linie liegt (näher als 0,8 Striche), wird auf deren Mittellinie gesetzt und um einen
+    halben Strich zurückgezogen, damit die runde Kappe genau bis zur Mittellinie reicht und nicht als Knubbel darüber hinaussteht
+    (Befund 2026-12-29: Bügelende ragte ins Glas, beide Bügel standen an der Kopflinie über). ziele = Liste von d-Strings."""
+    poly = []
+    for d in ziele:
+        for sub in parse(d): poly += [p for _, _, p in flatten(sub, 32)]
+    def nearest(q):
+        return min(poly, key=lambda p: (p[0]-q[0])**2 + (p[1]-q[1])**2)
+    out = list(pts)
+    for i, inner in ((0, 1), (-1, -2)):
+        if i not in enden: continue
+        e = out[i]; n = nearest(e)
+        if math.hypot(n[0]-e[0], n[1]-e[1]) < nah * st:   # nur Enden, die an der Linie liegen; ein freies Ende weiter weg bleibt frei
+            m = out[inner]; L = math.hypot(m[0]-n[0], m[1]-n[1])
+            out[i] = (n[0] + (m[0]-n[0]) / L * st / 2, n[1] + (m[1]-n[1]) / L * st / 2)
+    return out
+
 def extent(paths):
     """Ausdehnung der gezeichneten Kurven selbst (nicht der Stützpunkte)."""
     subs = []
@@ -318,16 +337,36 @@ def main():
         q = pts[start_idx:] + pts[:start_idx] + [pts[start_idx]]
         return q
     brilleB_pts = closed_from(glL, 3) + stegB[1:2] + closed_from(glR, 0)
+    def cr_chain(points, prev, nxt):
+        # Catmull-Rom-Segmente durch points mit vorgegebenen Nachbarn außen (für Schleifen: Tangenten laufen über den Schluss hinweg)
+        q = [prev] + list(points) + [nxt]; segs = ''
+        for i in range(1, len(q)-2):
+            p0, p1, p2, p3 = q[i-1], q[i], q[i+1], q[i+2]
+            c1 = (p1[0] + (p2[0]-p0[0])/6, p1[1] + (p2[1]-p0[1])/6); c2 = (p2[0] - (p3[0]-p1[0])/6, p2[1] - (p3[1]-p1[1])/6)
+            segs += ' C %.1f %.1f %.1f %.1f %.1f %.1f' % (c1+c2+p2)
+        return segs
+    def brille_d():
+        # ein Strich: linkes Glas von glL[3] aus einmal herum (Tangenten umlaufend), Steg, rechtes Glas von glR[0] aus einmal herum
+        L = closed_from(glL, 3); R = closed_from(glR, 0)
+        d = 'M %.1f %.1f' % L[0]
+        d += cr_chain(L, glL[2], glL[4])                    # Schleife links, schließt in glL[3] mit der Tangente der Schleife
+        d += cr_chain([L[0], stegB[1], R[0]], glL[2], glR[1])   # Steg, läuft aus der Schleife heraus und in die rechte hinein
+        d += cr_chain(R, stegB[1], glR[1])                  # Schleife rechts
+        return d
+    brilleB_d = brille_d()
     mundB = [(440, 672), (462, 690), (492, 676), (520, 694), (548, 672)]
     # Bügel: vom äußeren Glasrand bis an die Kopflinie (verbundene Teile hängen an), links lang, rechts kurz, weil ihr Kopf gegen die Brille versetzt ist
     buegelB = [[(236, 540), (190, 505), (134, 468)], [(790, 540), (812, 522), (829, 505)]]
-    S.append(('Kater', 'von Hand', 'Weg B: 17 Punkte für den Kopf (Ohren etwas größer, rechte Wange voller), je 8 Punkte für die Gläser (links runder, rechts breiter), Steg als ein Zwischenpunkt; alles aus ihrer Form abgelesen, Catmull-Rom-Kurve durch die Punkte. Keine Lider, keine Pupillen. Nach dem zweiten Blick: Mund als kleiner Bogen aus Weg A statt W-Zickzack (einzige spitze Form auf dem Blatt), Bügel vom Glasrand bis zur Kopflinie, damit die Brille als Brille liest (links lang, rechts kurz).'))
+    S.append(('Kater', 'von Hand', 'Weg B: 17 Punkte für den Kopf (Ohren etwas größer, rechte Wange voller), je 8 Punkte für die Gläser (links runder, rechts breiter), Steg als ein Zwischenpunkt; alles aus ihrer Form abgelesen, Catmull-Rom-Kurve durch die Punkte. Seit 2026-12-29 laufen die Tangenten am Schluss jeder Glasschleife um (vorher dort ein geklemmter Knoten, bei starker Vergrößerung als Ecke sichtbar); der Steg läuft aus der linken Schleife heraus und in die rechte hinein. Keine Lider, keine Pupillen. Nach dem zweiten Blick: Mund als kleiner Bogen aus Weg A statt W-Zickzack (einzige spitze Form auf dem Blatt), Bügel vom Glasrand bis zur Kopflinie, damit die Brille als Brille liest (links lang, rechts kurz).'))
     boxB = (100, 55, 870, 760)
     HB = 740 - 70
-    W('kater-B-themen', [smooth_d(kopfB), smooth_d(brilleB_pts), mund_w] + [smooth_d(b) for b in buegelB], FEDER_DP * HB / MOTIV_T, b=boxB, u=HB / MOTIV_T)
-    W('varianten/kater-B-themen-w-mund-ohne-buegel', [smooth_d(kopfB), smooth_d(brilleB_pts), smooth_d(mundB)], FEDER_DP * HB / MOTIV_T, b=boxB)
+    S.append(('Kater', 'von Hand', 'Bügel je Fassung an Glas und Kopflinie angeschlossen: das Ende liegt auf der Mittellinie der anderen Linie, um einen halben Strich zurückgezogen, damit die runde Kappe nicht darüber hinaussteht (Befund 2026-12-29: Knubbel im Glas, Überstand am Kopf).'))
+    def buegel_an(st): return [smooth_d(anschluss(b, [smooth_d(kopfB), brilleB_d], st)) for b in buegelB]
+    stBT = FEDER_DP * HB / MOTIV_T
+    W('kater-B-themen', [smooth_d(kopfB), brilleB_d, mund_w] + buegel_an(stBT), stBT, b=boxB, u=HB / MOTIV_T)
+    W('varianten/kater-B-themen-w-mund-ohne-buegel', [smooth_d(kopfB), brilleB_d, smooth_d(mundB)], FEDER_DP * HB / MOTIV_T, b=boxB)
     exB = extent([smooth_d(kopfB)] + [smooth_d(b) for b in buegelB]); uBm = max(HB / MOTIV_M, (exB[2]-exB[0]) / (BREITE_M - FEDER_DP))   # 20 dp hoch, höchstens 22 dp breit samt Strich
-    W('kater-B-mitteilung', [smooth_d(kopfB), smooth_d(brilleB_pts)] + [smooth_d(b) for b in buegelB], FEDER_DP * uBm, b=boxB, u=uBm)
+    W('kater-B-mitteilung', [smooth_d(kopfB), brilleB_d] + buegel_an(FEDER_DP * uBm), FEDER_DP * uBm, b=boxB, u=uBm)
     S.append(('Kater', 'verworfen', 'Runde 1 (28.12., 23:30): Feder 2 Einheiten (6,5 % der Kopfhöhe), Gläser und Kalenderpunkte voll, Pupillenstrich, Steg und Mund. Urteil des Koordinators: wirkt neben Glocke, Abschicken, Anhang und Lupe wie eine andere Familie, volle Gläser sind wieder Fläche. Dateien in varianten/runde-1/. Bügel, Glanz, Iris, Herzen bleiben weg (Weg A); Weg B hat Bügel als Linie.'))
     # Kalender
     c = kalender(V['kalender'], S)
@@ -345,7 +384,8 @@ def main():
     ringe_m = [tupfer((d['c'][0], d['c'][1] + (20 if i < 4 else 0))) for i, d in enumerate(c['dots'])]
     S.append(('Kalender', 'von Hand', 'Punkte: ihre sieben Formen (jede anders) als Ring in derselben Feder. In der Mitteilung Tupfer an ihren Mittelpunkten: der kürzeste Strich mit runden Enden, Durchmesser = Feder, obere Reihe 20 nach unten; so bleibt zwischen den Punkten gut 1,5 dp Luft. Keine Füllung mehr, nur Strich (Maria 28.12., 23:10).'))
     W('kalender-A-themen', [d_of(cb, True)] + [poly_d(list(t)) for t in c['tabs']] + rings, skt, b=kbox, u=Hk / MOTIV_T)
-    W('kalender-A-mitteilung', [d_of(cb, True)] + [poly_d(list(t)) for t in c['tabs']] + ringe_m, FEDER_DP * dpk, b=kbox, u=dpk)
+    S.append(('Kalender', 'von Hand', 'Laschen: im Startbildschirm laufen sie 45 in den Kasten (wie der Klartext-Kalender der App, mehr als ein Strich). In der Mitteilung wäre das nur ein halber Strich und ein Knubbel, darum enden sie dort an der Kastenlinie (Anschluss, Kappe bis zur Mittellinie).'))
+    W('kalender-A-mitteilung', [d_of(cb, True)] + [poly_d(anschluss(list(t), [d_of(cb, True)], FEDER_DP * dpk, nah=1.2, enden=(-1,))) for t in c['tabs']] + ringe_m, FEDER_DP * dpk, b=kbox, u=dpk)
     # Kalender B: Kasten mit vier von Hand gesetzten Ecken und leicht gebogenen Seiten, Laschen, sieben kleine Ringe von Hand
     kastenB = [(104, 290), (520, 280), (952, 282), (947, 580), (940, 872), (520, 876), (108, 866), (104, 580)]
     tabsB = [[(236, 196), (240, 330)], [(628, 184), (636, 320)]]
@@ -360,7 +400,7 @@ def main():
     kB = (100, 180, 955, 885); HkB = 885 - 180
     ex = extent([smooth_closed(kastenB)]); WkB = ex[2] - ex[0]; ukB = WkB / (BREITE_M - FEDER_DP)   # Breite der Kurve, nicht der Stützpunkte
     W('kalender-B-themen', [smooth_closed(kastenB)] + [poly_d(t) for t in tabsB] + [kreis(*q) for q in punkteB], FEDER_DP * HkB / MOTIV_T, b=kB, u=HkB / MOTIV_T)
-    W('kalender-B-mitteilung', [smooth_closed(kastenB)] + [poly_d(t) for t in tabsB] + [tupfer((q[0], q[1] + (20 if i < 4 else 0))) for i, q in enumerate(punkteB)], FEDER_DP * ukB, b=kB, u=ukB)
+    W('kalender-B-mitteilung', [smooth_closed(kastenB)] + [poly_d(anschluss(t, [smooth_closed(kastenB)], FEDER_DP * ukB, nah=1.2, enden=(-1,))) for t in tabsB] + [tupfer((q[0], q[1] + (20 if i < 4 else 0))) for i, q in enumerate(punkteB)], FEDER_DP * ukB, b=kB, u=ukB)
     json.dump({'schritte': S}, open('%s/schritte.json' % OUT, 'w'), indent=1, ensure_ascii=False)
     for s_ in S: print('%-9s %-10s %s' % s_)
 
