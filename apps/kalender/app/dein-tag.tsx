@@ -15,6 +15,7 @@ import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
 import { Text } from '@kiezcoins/ui/components/T';
 import { useGoBack } from '@kiezcoins/ui/lib/goBack';
 import { useLook } from '@kiezcoins/ui/theme/look';
+import { DESKTOP_MENU_WIDTH } from '@kiezcoins/ui/theme/layout';
 import { color, space, text, themed } from '@kiezcoins/ui/theme/tokens';
 
 const hhmm = (v: string) => v.trim().padStart(5, '0');
@@ -30,7 +31,7 @@ export default function DeinTag() {
   if (loading) return null;
   if (!session) return <Redirect href="/anmelden" />;
   return (
-    <SubScreen title="Dein Tag" navigation="back" onLeadingPress={goBack} backLabel="Zurück zu Dein Konto">
+    <SubScreen title="Dein Tag" navigation="back" onLeadingPress={goBack} backLabel="Zurück zu Dein Konto" column={DESKTOP_MENU_WIDTH}>
       <Settings />
     </SubScreen>
   );
