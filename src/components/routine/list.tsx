@@ -221,11 +221,13 @@ export const RoutineList = memo(function RoutineList({
     const time = e.atTime ?? e.untilTime;
     return time ? new Date(`${day}T${time}:00`).getTime() : null;
   };
+  // Gruppentermin endet mit „bis“, sonst nach einer Stunde; eine Gruppenaufgabe mit „bis“ ist eine Frist
+  const groupKindOf = (e: GroupEntry): DayEntry<ReactElement>['kind'] => (entryKind(e) === 'termin' ? 'termin' : e.untilTime ? 'frist' : 'vorhaben');
+  const groupEndOf = (e: GroupEntry, day: string) => (e.atTime && e.untilTime ? new Date(`${day}T${e.untilTime}:00`).getTime() : null);
   // Erledigt oder „Kann nicht“: nach hinten wie Erledigtes
   const groupRestOf = (e: GroupEntry, day: string): DayEntry<ReactElement>['rest'] =>
     (entryKind(e) === 'aufgabe' && !e.people.length && doneOn(e, day)) || answerOf(e, group?.me) === 'no' ? 2 : 0;
-  // Reihenfolge im Stapel nach Zeit (Maria, 2026-12-21), siehe `sortDay`: Termine und Aufgaben mit Uhrzeit oder Frist
-  // in einer Zeitfolge, dann ohne Uhrzeit, dann „später“, zuletzt Erledigtes, Abgesagtes und Vorbeies
+  // Reihenfolge im Stapel nach Dringlichkeit (Maria, 2026-12-28), siehe `sortDay` und `dayTier`
   const cards: ReactElement[] = [];
   let summary = '';
   if (cardsOfDay) {
@@ -233,16 +235,30 @@ export const RoutineList = memo(function RoutineList({
     const restOf = (r: Reminder): DayEntry<ReactElement>['rest'] => (restingOf(r) ? 2 : isLater(r, now, later) ? 1 : 0);
     // Überfällige ohne Uhrzeit liegen mit dem Beginn ihres Tages vorn (Maria, 2026-12-22)
     const timeOf = (r: Reminder) => dueAt(r, now)?.getTime() ?? (r.onDate && isOverdue(r, now) ? new Date(`${r.onDate}T00:00:00`).getTime() : null);
+    // Eigenes mit „bis“ ist eine Frist, mit Uhrzeit ein Vorhaben: Das bleibt vorn, bis Du es erledigst oder absagst
+    const kindOf = (r: Reminder): DayEntry<ReactElement>['kind'] => (r.untilTime && !r.atTime ? 'frist' : 'vorhaben');
     const openAgenda = d.fixed.filter((r) => !restingOf(r));
     cards.push(
       ...sortDay<ReactElement>([
-        ...d.fixed.map((r) => ({ item: eventCard(r, color.routine.fixed), at: timeOf(r), rest: restOf(r) })),
-        ...d.events.map((e) => ({ item: <CalendarCard key={`e:${e.id}`} event={e} />, at: e.allDay ? null : new Date(e.start).getTime(), rest: (eventOver(e, now) || e.status === 'cancelled' ? 2 : 0) as DayEntry<ReactElement>['rest'] })),
-        ...d.optional.map((r) => ({ item: eventCard(r, color.routine.saved), at: timeOf(r), rest: restOf(r) })),
-        ...d.saved.map((e) => ({ item: <SavedCard key={`s:${e.id}`} event={e} onChanged={onChanged} />, at: new Date(e.startsAt).getTime(), rest: (e.cancelled ? 2 : 0) as DayEntry<ReactElement>['rest'] })),
-        ...d.tasks.map((r) => ({ item: taskCard(r), at: timeOf(r), rest: restOf(r) })),
-        ...(group ? d.group.map((e) => ({ item: groupCard(group, e, date), at: groupTimeOf(e, date), rest: groupRestOf(e, date) })) : []),
-      ]),
+        ...d.fixed.map((r) => ({ item: eventCard(r, color.routine.fixed), at: timeOf(r), rest: restOf(r), kind: kindOf(r) })),
+        ...d.events.map((e) => ({
+          item: <CalendarCard key={`e:${e.id}`} event={e} />,
+          at: e.allDay ? null : new Date(e.start).getTime(),
+          rest: (eventOver(e, now) || e.status === 'cancelled' ? 2 : 0) as DayEntry<ReactElement>['rest'],
+          kind: 'termin' as const,
+          end: e.end ? new Date(e.end).getTime() : null,
+        })),
+        ...d.optional.map((r) => ({ item: eventCard(r, color.routine.saved), at: timeOf(r), rest: restOf(r), kind: kindOf(r) })),
+        ...d.saved.map((e) => ({
+          item: <SavedCard key={`s:${e.id}`} event={e} onChanged={onChanged} />,
+          at: new Date(e.startsAt).getTime(),
+          rest: (e.cancelled ? 2 : 0) as DayEntry<ReactElement>['rest'],
+          kind: 'termin' as const,
+          end: e.endsAt ? new Date(e.endsAt).getTime() : null,
+        })),
+        ...d.tasks.map((r) => ({ item: taskCard(r), at: timeOf(r), rest: restOf(r), kind: kindOf(r) })),
+        ...(group ? d.group.map((e) => ({ item: groupCard(group, e, date), at: groupTimeOf(e, date), rest: groupRestOf(e, date), kind: groupKindOf(e), end: groupEndOf(e, date) })) : []),
+      ], now),
     );
     // Pille oben (Daria, 2026-11-28): „Du hast Dir vorgenommen: … Du hast heute außerdem ganze 3 Termine. WTF.“
     // Heute spricht der Kater nach Tageszeit (Daria, 2026-11-30), die Uhrzeit läuft mit `now` jede Minute mit
@@ -289,7 +305,7 @@ export const RoutineList = memo(function RoutineList({
             setRoutineDay(next === today ? null : next);
           }} />
           {/* „+ Erinnerung für heute“ über dem Stapel raus (Daria, 2026-11-28: „Raus“), neu anlegen über das Plus in der Leiste.
-              „Nach Typ sortieren“ entfällt (Maria, 2026-12-21): Der Stapel liegt nach Zeit, siehe `sortDay`. */}
+              „Nach Typ sortieren“ entfällt (Maria, 2026-12-21): Der Stapel liegt nach Dringlichkeit, siehe `sortDay`. */}
           {cards.length ? (
             <DayStack key={date} cards={cards} enter={enter} />
           ) : isPast ? (
