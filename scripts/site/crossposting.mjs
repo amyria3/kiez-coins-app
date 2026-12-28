@@ -73,6 +73,8 @@ export const abschnitte = [
         'KiezCoins has an <strong>MCP server</strong>. Add it as a connector in Claude, ChatGPT or another AI chat. The chat then writes your posts and events and cross-posts them if you ask.',
       ],
       ['Adresse: <code>https://aqxzxpxrshizlaqyjplw.supabase.co/functions/v1/ki</code>', 'Address: <code>https://aqxzxpxrshizlaqyjplw.supabase.co/functions/v1/ki</code>'],
+      // Anleitung mit Beispielen und Vergleich mit Buffer (27.12.2026)
+      ['<a href="{ki-posten}">Anleitung und Beispiele</a>. Wie sich KiezCoins von Buffer unterscheidet, steht im <a href="{buffer-alternative}">Vergleich</a>.', '<a href="{ki-posten}">Setup and examples</a>. How KiezCoins differs from Buffer is in the <a href="{buffer-alternative}">comparison</a>.'],
     ],
   },
   {

@@ -2129,7 +2129,7 @@ ${s.items
 const themen = {
   crossposting: await import('./site/crossposting.mjs'),
   ...Object.fromEntries(
-    await Promise.all(['to-do-liste', 'habit-tracker', 'kalender', 'visitenkarte', 'nachbarschaft', 'cafe'].map(async (k) => [k, await import(`./site/themen/${k}.mjs`)])),
+    await Promise.all(['to-do-liste', 'habit-tracker', 'kalender', 'visitenkarte', 'nachbarschaft', 'cafe', 'buffer-alternative', 'ki-posten'].map(async (k) => [k, await import(`./site/themen/${k}.mjs`)])),
   ),
 };
 const themenSprachen = ['de', 'en'];
@@ -2197,8 +2197,10 @@ ${s.punkte.map((p) => `      <li>${verlinkt(p[n])}</li>`).join('\n')}
     </${liste}>
   </section>`;
   };
+  // Seiten mit `nichtInListe` (Buffer-Alternative, Posten mit KI, 27.12.2026) stehen nur auf ihren eigenen Seiten
+  // unter „Auch in KiezCoins“, nicht in den Listen der übrigen Themenseiten, die Maria geordnet hat.
   const andere = Object.entries(themen)
-    .filter(([k]) => k !== key)
+    .filter(([k, o]) => k !== key && (!o.nichtInListe || th.nichtInListe))
     .sort(([a], [b]) => (vorn.includes(a) ? vorn.indexOf(a) : vorn.length) - (vorn.includes(b) ? vorn.indexOf(b) : vorn.length));
   return `<!doctype html>
 <html lang="${L}">

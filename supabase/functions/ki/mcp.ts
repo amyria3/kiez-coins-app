@@ -273,6 +273,8 @@ export type PostInput = {
   body: string;
   location: string | null;
   draft: boolean;
+  /** Geplant veröffentlichen (ISO-Zeitpunkt); dann ist draft true und die Plattformen gehen mit dem Zeitpunkt weiter */
+  at: string | null;
   platforms: Platform[];
   look: Look | undefined;
 };
@@ -297,11 +299,16 @@ export function parsePostInput(args: Record<string, unknown>): PostInput | Err {
   const ownBody = str(args.beschreibung);
   const location = parseLocation(args.ort);
   if (isErr(location)) return location;
-  const draft = args.entwurf === true;
+  const at = args.um === undefined ? null : parseWhen(args.um);
+  if (isErr(at)) return at;
+  // Geplant heißt: als Entwurf speichern, der Zeitplaner veröffentlicht ihn
+  const draft = args.entwurf === true || at !== null;
   const showcase = audience.kind === 'schaufenster';
   // Entwürfe wie in der App nur in Überall, Kiez und Privat; Gruppen und Schaufenster posten gleich
-  if (draft && (audience.kind === 'gruppe' || showcase)) return { error: 'Entwürfe gibt es nur in Überall, Kiez und Privat.' };
-  const cross = parseCrosspost(args, audience, draft);
+  if (draft && (audience.kind === 'gruppe' || showcase)) {
+    return { error: at ? 'Planen geht nur in Überall, Kiez und Privat.' : 'Entwürfe gibt es nur in Überall, Kiez und Privat.' };
+  }
+  const cross = parseCrosspost(args, audience, draft && !at);
   if (isErr(cross)) return cross;
 
   if (image) {
@@ -317,7 +324,7 @@ export function parsePostInput(args: Record<string, unknown>): PostInput | Err {
     if (extras.length && !extrasOk) return { error: 'Im Schaufenster hat ein Post ein Bild, keine weiteren.' };
     if (photoText && !decorOk) return { error: 'Text auf dem Foto gibt es in Überall, Kiez und Privat.' };
     if (stickers && !decorOk) return { error: 'Sticker gibt es in Überall, Kiez und Privat.' };
-    return { audience, pages: [], sheetFont: null, image, extras, photoText, stickers, title, body: text, location, draft, ...cross };
+    return { audience, pages: [], sheetFont: null, image, extras, photoText, stickers, title, body: text, location, draft, at, ...cross };
   }
 
   if (showcase) return { error: 'Ein Post im Schaufenster braucht ein Bild.' };
@@ -327,8 +334,10 @@ export function parsePostInput(args: Record<string, unknown>): PostInput | Err {
   if (!pages) return { error: 'Der Post braucht einen Text, Blätter oder ein Bild.' };
   if (ownBody.length > 500) return { error: 'Die Beschreibung ist länger als 500 Zeichen.' };
   // Entwurf eines langen Textes: Die App verteilt ihn erst beim Veröffentlichen; hier gleich veröffentlichen oder kürzen
-  if (draft && pages.length > PAGES_PER_POST) return { error: 'Entwürfe haben höchstens 10 Blätter. Längere Texte gleich veröffentlichen.' };
-  return { audience, pages, sheetFont, image: null, extras: [], photoText: null, stickers: null, title, body: ownBody, location, draft, ...cross };
+  if (draft && pages.length > PAGES_PER_POST) {
+    return { error: at ? 'Geplante Posts haben höchstens 10 Blätter.' : 'Entwürfe haben höchstens 10 Blätter. Längere Texte gleich veröffentlichen.' };
+  }
+  return { audience, pages, sheetFont, image: null, extras: [], photoText: null, stickers: null, title, body: ownBody, location, draft, at, ...cross };
 }
 
 // ---------------------------------------------------------------------------
@@ -534,14 +543,21 @@ export function parseCrosspostInput(args: Record<string, unknown>): { id: string
 }
 
 /** Prüft die Eingabe von publish_draft */
-export function parsePublishInput(args: Record<string, unknown>): { id: string; days: number | null; platforms: Platform[]; look: Look | undefined } | Err {
+export function parsePublishInput(
+  args: Record<string, unknown>,
+  now = new Date(),
+): { id: string; days: number | null; at: string | null; platforms: Platform[]; look: Look | undefined } | Err {
   const id = parsePostId(args.post_id);
   if (isErr(id)) return id;
   const days = args.frist_tage === undefined ? null : Math.floor(num(args.frist_tage, 0));
   if (days !== null && !(CHALLENGE_DAYS as readonly number[]).includes(days)) return { error: `frist_tage ist ${CHALLENGE_DAYS.join(', ')}.` };
+  // Planen: Der Zeitplaner setzt die Frist beim Veröffentlichen selbst (7 Tage bei We-Challenges)
+  if (args.um !== undefined && days !== null) return { error: 'Geplante We-Challenges laufen 7 Tage. frist_tage gilt nur beim sofortigen Veröffentlichen.' };
+  const at = args.um === undefined ? null : parseWhen(args.um, now);
+  if (isErr(at)) return at;
   const cross = parseCrosspost(args, null, false);
   if (isErr(cross)) return cross;
-  return { id, days, ...cross };
+  return { id, days, at, ...cross };
 }
 
 /** Plattformen für delete_crosspost: ohne Angabe alle */
@@ -845,6 +861,37 @@ export function zonedToUtc(day: string, time: string, zone = ZONE): Date {
   }
   return new Date(guess);
 }
+
+/** Planen: frühestens 2 Minuten, spätestens 60 Tage voraus (wie schedule_challenge in der Datenbank) */
+export const SCHEDULE_MIN_MS = 2 * 60_000;
+export const SCHEDULE_MAX_DAYS = 60;
+const ISO_AT = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})$/i;
+
+/**
+ * Zeitpunkt zum Veröffentlichen (Parameter `um`): „24.12. 18:00“, „morgen 9:00“, „2026-12-24 18:00“ in deutscher Zeit
+ * oder ISO 8601 mit Zeitzone. Gibt den Zeitpunkt als ISO-Text zurück.
+ */
+export function parseWhen(v: unknown, now = new Date()): string | Err {
+  const raw = str(v);
+  if (!raw) return { error: 'um braucht Tag und Uhrzeit, etwa „24.12. 18:00“.' };
+  let at: Date;
+  if (ISO_AT.test(raw)) at = new Date(raw);
+  else {
+    const m = raw.match(/^(.+?)[\s,T]+(?:um\s+)?(\d{1,2}[:.]\d{2}(?:\s*uhr)?)$/i);
+    const time = m ? parseTime(m[2]) : null;
+    if (!m || !time) return { error: `Den Zeitpunkt verstehe ich nicht: „${raw}“. Bitte so: 24.12. 18:00 oder morgen 9:00.` };
+    const day = parseDay(m[1].trim(), now);
+    if (isErr(day)) return day;
+    at = zonedToUtc(day, time);
+  }
+  if (Number.isNaN(at.getTime())) return { error: `Den Zeitpunkt verstehe ich nicht: „${raw}“.` };
+  if (at.getTime() < now.getTime() + SCHEDULE_MIN_MS) return { error: 'Der Zeitpunkt muss mindestens 2 Minuten in der Zukunft liegen.' };
+  if (at.getTime() > now.getTime() + SCHEDULE_MAX_DAYS * 86_400_000) return { error: `Planen geht höchstens ${SCHEDULE_MAX_DAYS} Tage voraus.` };
+  return at.toISOString();
+}
+
+/** Zeitpunkt in deutscher Zeit, „24.12.2026, 18:00“ */
+export const germanAt = (iso: string) => `${germanDay(zoneDate(new Date(iso)))}, ${zoneTime(new Date(iso))}`;
 
 const DATE_DE = /^(\d{1,2})[.,/](\d{1,2})(?:[.,/](\d{4}|\d{2}))?\.?$/;
 
@@ -1231,6 +1278,12 @@ const WEITERPOSTEN = {
 
 const ORT = { type: 'string', description: 'Ort, höchstens 120 Zeichen. Ohne Angabe der Kiez der Person (im Schaufenster dessen Adresse).' };
 const ENTWURF = { type: 'boolean', description: 'true: nur als Entwurf speichern (publish_draft veröffentlicht). Nicht in Gruppen und Schaufenstern.' };
+const UM = {
+  type: 'string',
+  description:
+    'Geplant veröffentlichen statt sofort: Tag und Uhrzeit in deutscher Zeit („24.12. 18:00“, „morgen 9:00“) oder ISO 8601 ' +
+    'mit Zeitzone. 2 Minuten bis 60 Tage voraus. Bis dahin ist es ein Entwurf; weiterposten geht zum selben Zeitpunkt mit.',
+};
 const POST_ID = { type: 'string', description: 'ID des Posts (UUID) oder Link app.kiezcoins.de/challenge/<id>.' };
 
 const BLAETTER = (max: number) => ({
@@ -1355,6 +1408,7 @@ export const TOOLS = [
         },
         ort: ORT,
         entwurf: ENTWURF,
+        um: { ...UM, description: `${UM.description} Nicht in Gruppen und Schaufenstern.` },
         ...WEITERPOSTEN,
       },
       additionalProperties: false,
@@ -1465,17 +1519,27 @@ export const TOOLS = [
   {
     name: 'publish_draft',
     title: 'Entwurf veröffentlichen',
-    description: 'Veröffentlicht einen eigenen Entwurf und postet ihn auf Wunsch weiter. Frag vorher nach.',
+    description:
+      'Veröffentlicht einen eigenen Entwurf und postet ihn auf Wunsch weiter, sofort oder mit um zu einem Zeitpunkt. ' +
+      'Planung zurücknehmen: unschedule_draft. Frag vorher nach.',
     inputSchema: {
       type: 'object',
       properties: {
         post_id: POST_ID,
-        frist_tage: { type: 'integer', enum: [...CHALLENGE_DAYS], description: 'Nur We-Challenges: Zeitraum. Standard 7.' },
+        um: UM,
+        frist_tage: { type: 'integer', enum: [...CHALLENGE_DAYS], description: 'Nur We-Challenges, nur sofort: Zeitraum. Standard 7.' },
         ...WEITERPOSTEN,
       },
       required: ['post_id'],
       additionalProperties: false,
     },
+    annotations: WRITE,
+  },
+  {
+    name: 'unschedule_draft',
+    title: 'Planung zurücknehmen',
+    description: 'Nimmt den geplanten Zeitpunkt eines eigenen Entwurfs zurück. Der Entwurf bleibt.',
+    inputSchema: { type: 'object', properties: { post_id: POST_ID }, required: ['post_id'], additionalProperties: false },
     annotations: WRITE,
   },
   {

@@ -17,6 +17,7 @@ import {
   parseImageInput,
   parsePostInput,
   parsePublishInput,
+  parseWhen,
   parseRiddleInput,
   parseSheetStyle,
   parseStickers,
@@ -75,6 +76,7 @@ test('tools/list liefert die Werkzeuge, lesende mit readOnlyHint', async () => {
     'create_challenge',
     'list_posts',
     'publish_draft',
+    'unschedule_draft',
     'edit_post',
     'add_after',
     'crosspost_post',
@@ -438,7 +440,7 @@ test('create_challenge: keine Coins, Kiez braucht Bild, Gruppe Edensteine', () =
 });
 
 test('publish_draft und delete_crosspost: ID, Frist, Plattformen', () => {
-  assert.deepEqual(parsePublishInput({ post_id: UUID_A }), { id: UUID_A, days: null, platforms: [], look: undefined });
+  assert.deepEqual(parsePublishInput({ post_id: UUID_A }), { id: UUID_A, days: null, at: null, platforms: [], look: undefined });
   assert.ok('error' in parsePublishInput({ post_id: UUID_A, frist_tage: 2 }));
   assert.deepEqual(parseUncrosspostInput({ post_id: UUID_A }), { id: UUID_A, platforms: null });
   assert.deepEqual(parseUncrosspostInput({ post_id: UUID_A, plattformen: ['bluesky'] }), { id: UUID_A, platforms: ['bluesky'] });
@@ -615,4 +617,35 @@ test('JSON-RPC-Liste: der Reihe nach, leer oder zu lang ein Fehler', async () =>
   const many = (await handleBatch(Array.from({ length: BATCH_MAX + 1 }, (_, i) => call(i)), tools)) as { error: { code: number } };
   assert.equal(many.error.code, -32600);
   assert.equal(order.length, 2);
+});
+
+test('parseWhen: Zeitpunkt zum Planen in deutscher Zeit oder ISO', () => {
+  const now = new Date('2026-12-27T20:00:00Z'); // 21:00 in Berlin
+  assert.equal(parseWhen('28.12. 18:00', now), '2026-12-28T17:00:00.000Z');
+  assert.equal(parseWhen('morgen 9:00', now), '2026-12-28T08:00:00.000Z');
+  assert.equal(parseWhen('2026-12-28 9.30 Uhr', now), '2026-12-28T08:30:00.000Z');
+  assert.equal(parseWhen('heute um 21:30', now), '2026-12-27T20:30:00.000Z');
+  assert.equal(parseWhen('2027-06-01T12:00:00+02:00', new Date('2027-05-01T00:00:00Z')), '2027-06-01T10:00:00.000Z');
+  assert.ok('error' in (parseWhen('heute 21:01', now) as object), 'weniger als 2 Minuten');
+  assert.ok('error' in (parseWhen('heute 20:00', now) as object), 'vorbei');
+  assert.ok('error' in (parseWhen('2027-03-01T12:00:00Z', now) as object), 'mehr als 60 Tage');
+  assert.ok('error' in (parseWhen('bald', now) as object));
+  assert.ok('error' in (parseWhen('28.12.', now) as object), 'ohne Uhrzeit');
+});
+
+test('Planen: create_post wird Entwurf, Weiterposten geht mit', () => {
+  const input = parsePostInput({ text: 'x', um: '2099-01-01T12:00:00Z', weiterposten: ['bluesky'] });
+  assert.ok('error' in input, 'weiter als 60 Tage');
+  const at = new Date(Date.now() + 86_400_000).toISOString();
+  const ok = parsePostInput({ text: 'x', um: at, weiterposten: ['bluesky'] });
+  assert.ok(!('error' in ok));
+  if (!('error' in ok)) {
+    assert.equal(ok.draft, true);
+    assert.equal(ok.at, new Date(at).toISOString());
+    assert.deepEqual(ok.platforms, ['bluesky']);
+  }
+  assert.ok('error' in parsePostInput({ text: 'x', um: at, publikum: 'schaufenster', schaufenster_id: '00000000-0000-4000-8000-000000000000' }));
+  const pub = parsePublishInput({ post_id: '00000000-0000-4000-8000-000000000000', um: at, weiterposten: ['mastodon'] });
+  assert.ok(!('error' in pub) && pub.at === new Date(at).toISOString());
+  assert.ok('error' in parsePublishInput({ post_id: '00000000-0000-4000-8000-000000000000', um: at, frist_tage: 14 }));
 });
