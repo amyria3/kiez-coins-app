@@ -364,15 +364,43 @@ def main():
     HB = 740 - 70
     # ---- großes Icon im Kreis (Maria 28.12.2026, 23:40: mehr Details, Augen; gezeichneter Kreis statt schwarzem/weißem Grund) ----
     def kreis_frei(cx, cy, r, seed):
-        # von Hand gesetzter Kreis: 9 Punkte, Radius je Punkt ein wenig anders (höchstens 2 %), leicht gedreht, damit nichts gerechnet rund ist
-        ab = [0.012, -0.008, 0.016, -0.014, 0.006, -0.018, 0.01, -0.004, 0.014]
+        # von Hand gezogener Kreis: 16 Punkte auf einem Radius, der langsam um den Kreis herum schwankt (leicht oval, leicht
+        # dreieckig, Lage je nach seed), wie eine Hand, die einmal herumfährt. Nebeneinanderliegende Punkte weichen kaum
+        # voneinander ab, darum entsteht nirgends eine gerade Seite. (Bis 2026-12-29, 00:55: 9 Punkte mit je eigenem Radius
+        # bis 2 %; der Koordinator sah beim Kalender rechts eine senkrechte Kante, weil ein tiefer Punkt zwischen zwei hohen
+        # die Wölbung dort fast auf null brachte.)
         pts = []
-        for i in range(9):
-            a = seed + i * 2 * math.pi / 9
-            rr = r * (1 + ab[(i + seed_i(seed)) % 9])
-            pts.append((cx + math.cos(a) * rr, cy + math.sin(a) * rr * 0.985))
+        for i in range(16):
+            a = seed + i * 2 * math.pi / 16
+            rr = r * (1 + 0.015 * math.cos(2 * a + 1.7 * seed) + 0.008 * math.cos(3 * a - 0.9 * seed) + 0.003 * math.cos(4 * a + 2.3 * seed))
+            pts.append((cx + math.cos(a) * rr, cy + math.sin(a) * rr * 0.99))
         return pts
-    def seed_i(x): return int(abs(x) * 10) % 9
+    def kreis_pruefen(name, pts):
+        # Prüfung: Krümmungsradius entlang der Kurve durch die Punkte (dicht abgetastet) darf nirgends weit vom Kreis abweichen;
+        # eine gerade Seite hätte einen sehr großen Radius. Meldet kleinsten und größten Radius im Verhältnis zum mittleren.
+        n = len(pts); cx = sum(p[0] for p in pts) / n; cy = sum(p[1] for p in pts) / n
+        rm = sum(math.hypot(p[0]-cx, p[1]-cy) for p in pts) / n
+        samp = []
+        for i in range(n):
+            p0, p1, p2, p3 = pts[(i-1) % n], pts[i], pts[(i+1) % n], pts[(i+2) % n]
+            c1 = (p1[0] + (p2[0]-p0[0])/6, p1[1] + (p2[1]-p0[1])/6); c2 = (p2[0] - (p3[0]-p1[0])/6, p2[1] - (p3[1]-p1[1])/6)
+            for k in range(12):
+                t = k / 12; u = 1 - t
+                samp.append((u*u*u*p1[0] + 3*u*u*t*c1[0] + 3*u*t*t*c2[0] + t*t*t*p2[0], u*u*u*p1[1] + 3*u*u*t*c1[1] + 3*u*t*t*c2[1] + t*t*t*p2[1]))
+        m = len(samp); rad = []
+        for i in range(m):
+            (x1, y1), (x2, y2), (x3, y3) = samp[(i-3) % m], samp[i], samp[(i+3) % m]
+            dd = 2 * (x1*(y2-y3) + x2*(y3-y1) + x3*(y1-y2))
+            if abs(dd) < 1e-9: rad.append(float('inf')); continue
+            ux = ((x1*x1+y1*y1)*(y2-y3) + (x2*x2+y2*y2)*(y3-y1) + (x3*x3+y3*y3)*(y1-y2)) / dd
+            uy = ((x1*x1+y1*y1)*(x3-x2) + (x2*x2+y2*y2)*(x1-x3) + (x3*x3+y3*y3)*(x2-x1)) / dd
+            rad.append(math.hypot(x1-ux, y1-uy))
+        lo, hi = min(rad) / rm, max(rad) / rm
+        # Maßstab: Der alte Kreis (9 Punkte, 2 %) lag bei 0,68 bis 1,26, also flachste zu engster Stelle 1,85; das Auge las die
+        # flache Stelle neben den engen als gerade Seite. Der neue liegt bei 0,77 bis 1,18 (1,5). Grenze 1,7, dazu keine Ecke.
+        urteil = 'ok' if hi / lo <= 1.7 and lo > 0.6 else 'GERADE SEITE NEBEN ENGER STELLE' if hi / lo > 1.7 else 'ECKE'
+        print('Kreis %-10s Krümmungsradius %.2f bis %.2f des mittleren Radius (Verhältnis %.2f): %s' % (name, lo, hi, hi / lo, urteil))
+        return urteil == 'ok'
     # Augen über den Gläsern, aus ihrer Form gelesen: Lid 584:413 (x 222–474, y 347–549) und 584:418 (x 515–747, y 347–531) sind Ovale,
     # deren oberer Bogen über den Glasrand (y ≈ 437) hinausschaut; Pupillen 584:415/420 sind senkrechte Schlitze (24 breit, 95 hoch),
     # oben bei y 408 bzw. 392. Sichtbar bleibt, was über dem Glas liegt: Lidbogen und das obere Stück der Pupille, beides endet am Glasrand.
@@ -390,7 +418,7 @@ def main():
     nasenlinie = [(494, 598), (494, 670)]   # ihre Nasen-Mund-Form 584:1823: Nase und Mund hängen zusammen; hier die Linie von der Nase zum Mund
     nase = tupfer((494, 548))   # Nase: Spitze ihrer Form 584:1823 (y 510–560), als Tupfer in der Feder
     cK = (482, 500); rK = 620   # Kreis: Kopf etwa 0,6 des Durchmessers (die Ohren brauchen Luft zum Kreis), Hals und Schultern laufen bis zum Kreis
-    ringK = smooth_closed(kreis_frei(cK[0], cK[1], rK, 0.3))
+    ringK_p = kreis_frei(cK[0], cK[1], rK, 0.3); kreis_pruefen('Kater', ringK_p); ringK = smooth_closed(ringK_p)
     kopfK = [(62, 975), (100, 850)] + kopfB + [(840, 840), (868, 950)]   # Hals weitet sich zu Schultern, wie in ihrer Zeichnung, bis an den Kreis
     uK = (2 * rK) / (KREIS_DP - FEDER_DP); stK = FEDER_DP * uK
     glas_d = glas_K
@@ -401,7 +429,7 @@ def main():
         kopf = kopfK if mit_schultern else kopfB
         return [ringK, smooth_d(anschluss(kopf, [ringK], stK)), glas_d, mund_w, poly_d(anschluss(nasenlinie, [mund_w], stK, enden=(-1,)))] + augen(stK) + [smooth_d(anschluss(b, [smooth_d(kopfB), glas_d], stK)) for b in buegelK]
     teileK = teile_k()
-    S.append(('Kater', 'von Hand', 'Großes Icon (Maria 23:40): gezeichneter Kreis als Rahmen (9 Punkte, Radius bis 2 %% verschieden, 60 dp samt Strich), Kopf etwa 0,7 des Durchmessers, Halslinien bis an den Kreis. Augen aus ihrer Form: Lidbogen über dem Glas (5 Punkte je Auge, Enden am Glasrand), Pupille als gefüllter senkrechter Schlitz im weißen Auge (ihr Schlitz 584:415/420; als Strich in der Feder las ein frischer Blick ihn nicht als Pupille, die Lider wirkten als Kappen). Nase als Tupfer probiert (varianten/kater-B-themen-mit-nase.svg): wirkte wie ein Fleck; stattdessen die Linie von der Nase zum Mund aus ihrer Nasen-Mund-Form. Gläser dunkel als Fläche (ihre Zeichnung; frischer Blick: nur so liest sich das Gesicht klein als Sonnenbrille, mit leeren Gläsern wirkten die Augen als Doppelrand und der Kater als blinzelnd). Gläser dafür 12 weiter auseinander als in der Statusleiste. Erster Kreis (Radius 520) schnitt die Ohren, darum Radius 620 und Hals zu Schultern geweitet. Strich %.0f (1 dp = %.1f). Die Fassung ohne Augen bleibt als varianten/kater-B-themen-schaut-nach-unten.svg (Maria: „sehr sweet“, anderer Zweck).' % (stK, uK)))
+    S.append(('Kater', 'von Hand', 'Großes Icon (Maria 23:40): gezeichneter Kreis als Rahmen (16 Punkte, der Radius schwankt langsam um den Kreis herum, leicht oval und leicht dreieckig, 60 dp samt Strich; bis 2026-12-29, 00:55: 9 Punkte mit je eigenem Radius bis 2 %%, rechts entstand eine gerade Seite neben einer engen Stelle), Kopf etwa 0,7 des Durchmessers, Halslinien bis an den Kreis. Augen aus ihrer Form: Lidbogen über dem Glas (5 Punkte je Auge, Enden am Glasrand), Pupille als gefüllter senkrechter Schlitz im weißen Auge (ihr Schlitz 584:415/420; als Strich in der Feder las ein frischer Blick ihn nicht als Pupille, die Lider wirkten als Kappen). Nase als Tupfer probiert (varianten/kater-B-themen-mit-nase.svg): wirkte wie ein Fleck; stattdessen die Linie von der Nase zum Mund aus ihrer Nasen-Mund-Form. Gläser dunkel als Fläche (ihre Zeichnung; frischer Blick: nur so liest sich das Gesicht klein als Sonnenbrille, mit leeren Gläsern wirkten die Augen als Doppelrand und der Kater als blinzelnd). Gläser dafür 12 weiter auseinander als in der Statusleiste. Erster Kreis (Radius 520) schnitt die Ohren, darum Radius 620 und Hals zu Schultern geweitet. Strich %.0f (1 dp = %.1f). Die Fassung ohne Augen bleibt als varianten/kater-B-themen-schaut-nach-unten.svg (Maria: „sehr sweet“, anderer Zweck).' % (stK, uK)))
     W('kater-B-themen', teileK, stK, b=boxB, u=uK, fills=[glas_d], flaechen=[pupL, pupR])            # dunkle Gläser als Fläche im Kreis (Maria: „in diesem Kreis kann etwas schwarz oder weiß sein“; ihre Gläser sind dunkel)
     W('varianten/kater-B-themen-glas-leer', teileK, stK, b=boxB, u=uK, flaechen=[pupL, pupR])           # nur Linie: frischer Blick las die Augen hier als Doppelrand
     W('varianten/kater-B-themen-hals-offen', teile_k(False), stK, b=boxB, u=uK, fills=[glas_d], flaechen=[pupL, pupR])   # Halslinien enden frei, nicht am Kreis
@@ -455,7 +483,7 @@ def main():
                'L 102 600 Z')                                     # linke Kante gerade, mit leichtem Versatz
     tabsK = [[(232, 196), (238, 332)], [(626, 186), (634, 324)]]
     cC = (528, 560); rC = 680   # erster Versuch 612: Kastenecke fast am Kreis
-    ringC = smooth_closed(kreis_frei(cC[0], cC[1], rC, 1.1))
+    ringC_p = kreis_frei(cC[0], cC[1], rC, 1.1); kreis_pruefen('Kalender', ringC_p); ringC = smooth_closed(ringC_p)
     uC = (2 * rC) / (KREIS_DP - FEDER_DP); stC = FEDER_DP * uC
     S.append(('Kalender', 'von Hand', 'Großes Icon (Maria 23:40): Kasten mit vier verschieden geführten Kanten (nur die obere gewölbt, rechte mit Knick, untere und linke gerade), zwei knapp gerundete und zwei gerade Ecken wie bei ihrem Kasten; Laschen 45 in den Kasten; sieben Ringe wie zuvor; gezeichneter Kreis wie beim Kater (60 dp), Kasten etwa 0,7 des Durchmessers. Strich %.0f (1 dp = %.1f). Die Fassung mit gleichmäßigen Dellen bleibt als varianten/kalender-B-themen-gleiche-dellen.svg.' % (stC, uC)))
     W('kalender-B-themen', [ringC, kastenK] + [poly_d(t) for t in tabsK] + [kreis(*q) for q in punkteB], stC, b=kB if False else (0, 0, 1, 1), u=uC)
