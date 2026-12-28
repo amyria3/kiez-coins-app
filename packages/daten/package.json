@@ -1,0 +1,11 @@
+{
+  "name": "@kiezcoins/daten",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Gemeinsame Daten aller KiezCoins-Apps: Supabase-Zugang, Anmeldung auf dem Gerät, Erinnerungen, Termine, verbundene Kalender. Ohne Bildschirme.",
+  "peerDependencies": {
+    "@supabase/supabase-js": "*",
+    "react": "*",
+    "react-native": "*"
+  }
+}

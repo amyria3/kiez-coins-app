@@ -1,7 +1,7 @@
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
 import { Image } from 'react-native';
 import { PHOTO_CAPTION_MAX } from '../captions';
-import { supabase } from '../../lib/supabase';
+import { supabase } from '@kiezcoins/daten/lib/supabase';
 
 import { bountyFits } from '../coins';
 import { t } from '@kiezcoins/sprache/texts';
@@ -21,7 +21,8 @@ import { withRiddles } from './riddles';
 import { stickersField, type PlacedSticker } from '../stickerPlacement';
 import { strangerHandle } from '../strangerHandle';
 import { MAX_SHEETS, PAGES_PER_POST } from '../textParts';
-import { check, errorText, photoUrl, ShownError, toChallenge } from './mapping';
+import { check, photoUrl, toChallenge } from './mapping';
+import { errorText, ShownError } from '@kiezcoins/daten/lib/errors';
 import { bucketOf, isPrivateAudience, isPrivateChallenge, newPhotoPath, removePhotos, signChallengePhotos } from './photos';
 import { ChallengeRow } from './rows';
 import { videoRows } from './videos';

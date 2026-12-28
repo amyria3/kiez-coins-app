@@ -1597,5 +1597,12 @@
   "Auf Deiner Seite und Deiner Digitalen Visitenkarte stehen sie verschwommen da. Ein Tipp zeigt und kopiert sie. So lesen Programme, die Kontaktdaten sammeln, sie nicht so leicht mit.": "На твоей странице и цифровой визитке они размыты. Нажатие показывает и копирует их. Так программам, собирающим контакты, сложнее их считать.",
   "Adresse, Mail und Telefon stehen gut lesbar da, wie bei einem Laden üblich.": "Адрес, почта и телефон хорошо читаются, как обычно у магазина.",
   "Im Gruppenkalender seht Ihr beide nicht mehr, was die andere Person einträgt.": "В календарях групп вы больше не видите записи друг друга.",
-  "Im Gruppenkalender seht Ihr beide wieder, was die andere Person einträgt.": "В календарях групп вы снова видите записи друг друга."
+  "Im Gruppenkalender seht Ihr beide wieder, was die andere Person einträgt.": "В календарях групп вы снова видите записи друг друга.",
+  "Du kannst {n, plural, one {in einer Minute} other {in # Minuten}} wieder Mails senden.": "Ты сможешь снова отправлять письма {n, plural, one {через # минуту} few {через # минуты} many {через # минут} other {через # минуты}}.",
+  "Du kannst {n, plural, one {in einer Minute} other {in # Minuten}} wieder Nachrichten senden.": "Ты сможешь снова отправлять сообщения {n, plural, one {через # минуту} few {через # минуты} many {через # минут} other {через # минуты}}.",
+  "Du kannst Dich {n, plural, one {in einer Minute} other {in # Minuten}} wieder anmelden.": "Ты сможешь снова войти {n, plural, one {через # минуту} few {через # минуты} many {через # минут} other {через # минуты}}.",
+  "Du kannst es {n, plural, one {in einer Minute} other {in # Minuten}} wieder versuchen.": "Ты сможешь попробовать снова {n, plural, one {через # минуту} few {через # минуты} many {через # минут} other {через # минуты}}.",
+  "Du kannst mir {n, plural, one {in einer Minute} other {in # Minuten}} wieder schreiben.": "Ты сможешь снова мне написать {n, plural, one {через # минуту} few {через # минуты} many {через # минут} other {через # минуты}}.",
+  "Du kannst {n, plural, one {in einer Minute} other {in # Minuten}} wieder Videos hochladen.": "Ты сможешь снова загружать видео {n, plural, one {через # минуту} few {через # минуты} many {через # минут} other {через # минуты}}.",
+  "Du kannst das Video {n, plural, one {in einer Minute} other {in # Minuten}} wieder abspielen.": "Ты сможешь снова воспроизвести видео {n, plural, one {через # минуту} few {через # минуты} many {через # минут} other {через # минуты}}."
 }

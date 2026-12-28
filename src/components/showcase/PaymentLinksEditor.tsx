@@ -4,7 +4,7 @@ import { PAYMENT_AMOUNT_MAX, PAYMENT_LINKS_MAX, PAYMENT_TITLE_MAX, paymentLinkPr
 import { t } from '@kiezcoins/sprache/texts';
 import { themed, color, space, text } from '@kiezcoins/ui/theme/tokens';
 import { Button } from '@kiezcoins/ui/components/Button';
-import { TextField } from '../Form';
+import { TextField } from '@kiezcoins/ui/components/Form';
 import { Text } from '@kiezcoins/ui/components/T';
 
 /** Ein Zahlungslink im Formular; der Betrag ist leer, wenn keiner angegeben ist */

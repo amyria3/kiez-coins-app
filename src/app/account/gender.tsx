@@ -1,7 +1,7 @@
 import { GenderChoice } from '../../components/GenderChoice';
-import { SubScreen } from '../../components/Screen';
+import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
 import { useStore } from '../../data/store';
-import { useGoBack } from '../../lib/goBack';
+import { useGoBack } from '@kiezcoins/ui/lib/goBack';
 import { useLook } from '@kiezcoins/ui/theme/look';
 
 /**

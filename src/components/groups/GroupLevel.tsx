@@ -3,9 +3,9 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 
 import { Button } from '@kiezcoins/ui/components/Button';
-import { FieldGroup, Notice } from '../Content';
-import { RadioGroup, RadioOption, SWITCH_ROW_PADDING } from '../Form';
-import { SubScreen } from '../Screen';
+import { FieldGroup, Notice } from '@kiezcoins/ui/components/Content';
+import { RadioGroup, RadioOption, SWITCH_ROW_PADDING } from '@kiezcoins/ui/components/Form';
+import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
 import { Text } from '@kiezcoins/ui/components/T';
 import { MAX_MEMBERS } from '../../data/groups';
 import { answerJoin, loadJoinRequests, loadPublicGroup, requestJoin, requestJoinBlind, withdrawJoin, type JoinRequest, type PublicGroup } from '../../data/groupRequests';
@@ -16,7 +16,7 @@ import { useStore } from '../../data/store';
 import { GROUP_LEVEL_TEXT } from '../../data/privacy';
 import { t } from '@kiezcoins/sprache/texts';
 import type { Group, GroupVisibility } from '../../data/types';
-import { useGoBack } from '../../lib/goBack';
+import { useGoBack } from '@kiezcoins/ui/lib/goBack';
 import { color, space, text, themed } from '@kiezcoins/ui/theme/tokens';
 
 /**

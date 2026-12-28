@@ -1,0 +1,10 @@
+{
+  "name": "@kiezcoins/routine",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Routine für alle KiezCoins-Apps: Erinnerungen, Termine und Habits anlegen und zeigen (Formular, Karten). Baut auf @kiezcoins/ui und @kiezcoins/daten auf.",
+  "peerDependencies": {
+    "react": "*",
+    "react-native": "*"
+  }
+}

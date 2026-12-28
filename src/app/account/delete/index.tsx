@@ -3,16 +3,16 @@ import { Alert } from 'react-native';
 import { useRouter } from 'expo-router';
 
 import { Button } from '@kiezcoins/ui/components/Button';
-import { KaterCard, Notice, QuestionHint } from '../../../components/Content';
-import { TextField } from '../../../components/Form';
-import { SubScreen } from '../../../components/Screen';
+import { KaterCard, Notice, QuestionHint } from '@kiezcoins/ui/components/Content';
+import { TextField } from '@kiezcoins/ui/components/Form';
+import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
 import { salutation } from '../../../data/format';
 import { hasOpenWork } from '../../../data/openWork';
 import { deleteMyAccount, errorText } from '../../../data/remote';
 import { useStore } from '../../../data/store';
 import { t } from '@kiezcoins/sprache/texts';
 import { useNudge } from '@kiezcoins/ui/components/Nudge';
-import { useGoBack } from '../../../lib/goBack';
+import { useGoBack } from '@kiezcoins/ui/lib/goBack';
 import { useLook } from '@kiezcoins/ui/theme/look';
 
 /**

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 
-import { supabase } from '../lib/supabase';
+import { supabase } from '@kiezcoins/daten/lib/supabase';
 import { useStore } from './store';
 import { t } from '@kiezcoins/sprache/texts';
 

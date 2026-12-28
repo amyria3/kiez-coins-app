@@ -1,8 +1,8 @@
 import { useSyncExternalStore } from 'react';
-import type { GroupEntry } from './groupEntryDates';
+import type { GroupEntry } from '@kiezcoins/daten/data/groupEntryDates';
 
-import type { CalendarEvent } from './calendar';
-import type { Reminder } from './reminders';
+import type { CalendarEvent } from '@kiezcoins/daten/data/calendar';
+import type { Reminder } from '@kiezcoins/daten/data/reminders';
 import type { ShowcaseEvent } from './showcase';
 
 /**

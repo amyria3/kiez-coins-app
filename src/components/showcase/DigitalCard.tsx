@@ -5,7 +5,7 @@ import { contactGroups, placeLine, serviceItems, socialLink, telLink } from '../
 import { shortLink, type Showcase } from '../../data/showcase';
 import { cardContact } from '../../data/teamCard.mjs';
 import { t } from '@kiezcoins/sprache/texts';
-import { openLink } from '../../lib/places';
+import { openLink } from '@kiezcoins/ui/lib/places';
 import { themed, font, radius, space, text } from '@kiezcoins/ui/theme/tokens';
 import { ShowcaseLogo } from '../ShowcasePlaceholder';
 import { useReveal, Veiled } from '../Veiled';

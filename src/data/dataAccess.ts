@@ -1,5 +1,5 @@
 // Abrufe Deiner Daten durchs Team (Migrationen 20261027000100_chat_access_log.sql, 20261027000200_my_data_access.sql).
-import { supabase } from '../lib/supabase';
+import { supabase } from '@kiezcoins/daten/lib/supabase';
 
 export type DataAccess = {
   createdAt: string;

@@ -1,8 +1,8 @@
 import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
 
-import { dayAgenda } from '../src/data/dayAgenda';
-import { dateIssue, datePartial, parseDate } from '../src/data/reminderDates';
+import { dayAgenda } from '../packages/daten/data/dayAgenda';
+import { dateIssue, datePartial, parseDate } from '../packages/daten/data/reminderDates';
 
 // Mittwoch, 2026-11-18, 10:00 Ortszeit
 const NOW = new Date(2026, 10, 18, 10, 0);

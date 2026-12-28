@@ -1,18 +1,18 @@
 import { useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { supabase } from '../lib/supabase';
-import { eventTime, type SingleEvent } from './calendar';
+import { supabase } from '@kiezcoins/daten/lib/supabase';
+import { eventTime, type SingleEvent } from '@kiezcoins/daten/data/calendar';
 import { WEB_APP_URL } from './groups';
 import { dayName } from './katerRoutine';
-import type { Coords } from './location';
+import type { Coords } from '@kiezcoins/daten/data/location';
 import { noteCardMail } from './cardMailLog';
 import { cleanPaymentLinks } from './paymentLinks.mjs';
 import { LEVEL_WORD } from './privacy';
 import { openCardLink, withDevice } from './cardLink';
 import { CARD_ONLY_FIELDS, cleanCardKey, showsMoreThan, withCardKey } from './cardOnly.mjs';
 import { personCardLinks } from './teamCard.mjs';
-import { localDate } from './reminders';
+import { localDate } from '@kiezcoins/daten/data/reminders';
 import { useExtrasShown } from './features';
 import { useFeature } from './unlock';
 import { errorText, isPrivateShowcasePhoto, photoUrl, showcaseVisibilityOf, signPhotos, syncShowcasePhotos, uploadPhoto } from './remote';

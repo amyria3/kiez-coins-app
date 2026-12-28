@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, useRef, type ReactNode } from 'react';
 import { Alert } from 'react-native';
 import { inOwnOrder } from '../groupOrder';
-import { attachRoutinePost } from '../reminders';
+import { attachRoutinePost } from '@kiezcoins/daten/data/reminders';
 import { attachShowcasePost, clearShowcasePost, peekShowcasePost } from '../showcase';
 
 import * as remote from '../remote';

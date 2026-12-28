@@ -1,20 +1,20 @@
 import { memo, useContext, useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import { View } from 'react-native';
 
-import { eventDate, type CalendarEvent } from '../../data/calendar';
+import { eventDate, type CalendarEvent } from '@kiezcoins/daten/data/calendar';
 import { daySummary } from '../../data/daySummary';
-import type { PastEntry } from '../../data/pastDay';
+import type { PastEntry } from '@kiezcoins/daten/data/pastDay';
 import { useCardMotion } from '../../data/features';
 import { allDoneLine, dayName } from '../../data/katerRoutine';
-import { addDays, capitalize, dueAt, isOnce, isOverdue, kindOf, loadPastDay, localDate, onlyOnStack, type Reminder, type ReminderEnd } from '../../data/reminders';
-import type { Stack } from '../../data/stacks';
+import { addDays, capitalize, dueAt, isOnce, isOverdue, kindOf, loadPastDay, localDate, onlyOnStack, type Reminder, type ReminderEnd } from '@kiezcoins/daten/data/reminders';
+import type { Stack } from '@kiezcoins/daten/data/stacks';
 import { stackNameOf, stackShelf } from '../../data/stackView';
 import { localeTag, t } from '@kiezcoins/sprache/texts';
 import { eventOver, isLater, isUrgent, restingOf, sortByUrgency, sortDay, type DayEntry } from '../../data/urgency';
 import { RoutineCalendarStages } from './calendar';
 import { CalendarCard, EventCard, HandButton, SavedCard, TaskCard } from './cards';
 import { BusyLines, GroupEntryCard, groupCardKey, type GroupEntryActions } from './groupCards';
-import { answerOf, doneOn, entryKind, isUndatedEntry, occursOn, type BusySlot, type GroupEntry } from '../../data/groupEntryDates';
+import { answerOf, doneOn, entryKind, isUndatedEntry, occursOn, type BusySlot, type GroupEntry } from '@kiezcoins/daten/data/groupEntryDates';
 import { PastDay } from './pastDay';
 import { Motion, PageLock, Saved, noLock, useLater, useNow } from './shared';
 import { DayHead, DayHeadExtra, DayStack } from './stack';

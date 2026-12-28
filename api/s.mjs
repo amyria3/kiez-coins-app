@@ -448,7 +448,7 @@ function mitmachen(s) {
   </section>`;
 }
 
-// Wie shareableMapsUrl in src/lib/places.ts. Auf iPhone und iPad tauscht das Skript unten auf Apple Karten.
+// Wie shareableMapsUrl in packages/daten/lib/places.ts. Auf iPhone und iPad tauscht das Skript unten auf Apple Karten.
 const kartenLink = (ort) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(ort.trim())}`;
 
 // Anfahrt und Karte über OpenStreetMap (Daria, 2026-11-18).

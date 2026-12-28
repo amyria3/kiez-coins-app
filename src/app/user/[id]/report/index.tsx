@@ -5,9 +5,9 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import { AuthorRow } from '../../../../components/AuthorRow';
 import { Button } from '@kiezcoins/ui/components/Button';
-import { Notice } from '../../../../components/Content';
-import { RadioOption, TextField } from '../../../../components/Form';
-import { SubScreen } from '../../../../components/Screen';
+import { Notice } from '@kiezcoins/ui/components/Content';
+import { RadioOption, TextField } from '@kiezcoins/ui/components/Form';
+import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
 import { nameInText } from '../../../../data/format';
 import { errorText, reportUser } from '../../../../data/remote';
 import { useChallenge, useStore } from '../../../../data/store';
@@ -15,7 +15,7 @@ import type { UserReportReason } from '../../../../data/types';
 import { themed, color, space, text } from '@kiezcoins/ui/theme/tokens';
 import { NudgeArea, useNudge } from '@kiezcoins/ui/components/Nudge';
 import { t } from '@kiezcoins/sprache/texts';
-import { useGoBack } from '../../../../lib/goBack';
+import { useGoBack } from '@kiezcoins/ui/lib/goBack';
 import { useLook } from '@kiezcoins/ui/theme/look';
 
 const reasons: { key: UserReportReason; label: string }[] = [

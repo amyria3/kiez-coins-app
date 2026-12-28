@@ -1,8 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useSyncExternalStore } from 'react';
 
-import { supabase } from '../lib/supabase';
-import { localDate } from './reminders';
+import { supabase } from '@kiezcoins/daten/lib/supabase';
+import { localDate } from '@kiezcoins/daten/data/reminders';
 import { bumpRoutine } from './routineView';
 import type { KaterAction } from './kater';
 import { t } from '@kiezcoins/sprache/texts';

@@ -2,7 +2,7 @@ import { useId } from 'react';
 import { View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 
-import { katerRingSvg } from './katerAvatarSvg';
+import { katerRingSvg } from '@kiezcoins/ui/components/icons/katerAvatarSvg';
 
 /**
  * Der runde Kater still als ein Bild (katerRingSvg), mit eigener id für den Ausschnitt je Bild. Im Web löst der Browser

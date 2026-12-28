@@ -1,5 +1,5 @@
 import { Platform } from 'react-native';
-import { isTouchWeb } from './touchWeb';
+import { isTouchWeb } from '@kiezcoins/ui/lib/touchWeb';
 
 export { doubleEnterText } from './doubleEnterText';
 

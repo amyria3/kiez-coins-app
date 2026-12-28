@@ -2,8 +2,8 @@ import { type ReactNode, useEffect, useState } from 'react';
 import { ActivityIndicator, Linking, Platform, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 
-import { Notice } from '../../components/Content';
-import { SubScreen } from '../../components/Screen';
+import { Notice } from '@kiezcoins/ui/components/Content';
+import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
 import { BusinessCard } from '../../components/showcase/BusinessCard';
 import { useAuth } from '../../data/auth';
 import { cardOrigin } from '../../data/cardActions.mjs';

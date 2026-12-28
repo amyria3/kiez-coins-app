@@ -1,4 +1,4 @@
-import { authStorage } from './authStorage';
+import { authStorage } from '@kiezcoins/daten/lib/authStorage';
 
 /**
  * Konten auf diesem Gerät (Daria, 2026-11-30: „Ich möchte zwei Profile in KiezCoins nutzen und ohne PW Eingabe

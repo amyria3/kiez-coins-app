@@ -3,14 +3,14 @@ import { Keyboard } from 'react-native';
 import { useGlobalSearchParams, useRouter } from 'expo-router';
 
 import { Button } from '@kiezcoins/ui/components/Button';
-import { FieldGroup, QuestionHint } from '../../../components/Content';
-import { Chip, ChipGroup } from '../../../components/Form';
+import { FieldGroup, QuestionHint } from '@kiezcoins/ui/components/Content';
+import { Chip, ChipGroup } from '@kiezcoins/ui/components/Form';
 import { t } from '@kiezcoins/sprache/texts';
-import { SubScreen } from '../../../components/Screen';
+import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
 import { CurrentPlaceField } from '../../../components/CurrentPlaceField';
 import { useDraft, useSaveDraft } from './_layout';
 import { useNudge } from '@kiezcoins/ui/components/Nudge';
-import { useGoBack } from '../../../lib/goBack';
+import { useGoBack } from '@kiezcoins/ui/lib/goBack';
 import { customAmountError, RewardField, rewardOf, type RewardValue } from '../../../components/compose/RewardField';
 import { bountyFits, bountyPresets, clampBounty } from '../../../data/coins';
 import { DEFAULT_PARTICIPATION, ParticipantsField } from '../../../components/compose/ParticipantsField';

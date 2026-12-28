@@ -1,5 +1,6 @@
 import { getLanguage, localeTag, t } from '@kiezcoins/sprache/texts';
-import { addDays, capitalize, dueToday, END_OF_DAY, goalOf, isOverdue, isoWeekday, isRelaxed, isUndated, localDate, type Reminder } from './reminders';
+import { weekdayShort } from '@kiezcoins/daten/data/weekdays';
+import { addDays, capitalize, dueToday, END_OF_DAY, goalOf, isOverdue, isoWeekday, isRelaxed, isUndated, localDate, type Reminder } from '@kiezcoins/daten/data/reminders';
 
 /**
  * Was der Kater zu einer Erinnerung sagt (Daria, 2026-11-10): lustig wie bei Duolingo, nicht zu sachlich.
@@ -110,23 +111,6 @@ export function goalText(r: Reminder): string {
   if (r.atTime && r.untilTime) return t('{day} von {from} bis {until}', { day: days, from: r.atTime, until: r.untilTime });
   if (r.untilTime) return t('{day} bis {until}', { day: days, until: r.untilTime });
   return r.atTime ? `${days} · ${r.atTime}` : days;
-}
-
-export const WEEKDAYS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
-
-/**
- * Kurzer Tagesname, 1 = Montag … 7 = Sonntag. Deutsch aus WEEKDAYS, andere Sprachen vom System (Intl).
- * Die Kürzel taugen nicht als Übersetzungsschlüssel: „So“ und „Sa“ sind auch normale Wörter und kamen
- * als „So“, „Comme ça“ oder „Итак“ zurück (Daria, 2026-11-11).
- */
-export function weekdayShort(day: number): string {
-  if (getLanguage() === 'de') return WEEKDAYS[day - 1];
-  try {
-    // 2024-01-01 war ein Montag
-    return new Intl.DateTimeFormat(localeTag(), { weekday: 'short' }).format(new Date(2024, 0, day));
-  } catch {
-    return WEEKDAYS[day - 1];
-  }
 }
 
 const WEEKDAYS_LONG = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];

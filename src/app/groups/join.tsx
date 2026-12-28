@@ -4,20 +4,20 @@ import * as Clipboard from 'expo-clipboard';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 
 import { Button } from '@kiezcoins/ui/components/Button';
-import { Notice } from '../../components/Content';
+import { Notice } from '@kiezcoins/ui/components/Content';
 import { GroupInviteNotice, useGroupInvite } from '../../components/GroupInvite';
-import { TextField } from '../../components/Form';
-import { SubScreen } from '../../components/Screen';
+import { TextField } from '@kiezcoins/ui/components/Form';
+import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
 import { useAuth } from '../../data/auth';
 import { parseInviteCode } from '../../data/groups';
 import { rememberInvite } from '../../data/pendingInvite';
 import { turnOnGroups } from '../../data/features';
 import { myGroupByCode } from '../../data/remote';
-import { errorText } from '../../data/remote/mapping';
+import { errorText } from '@kiezcoins/daten/lib/errors';
 import { useStore } from '../../data/store';
 import { t } from '@kiezcoins/sprache/texts';
 import { useNudge } from '@kiezcoins/ui/components/Nudge';
-import { useGoBack } from '../../lib/goBack';
+import { useGoBack } from '@kiezcoins/ui/lib/goBack';
 import { useLook } from '@kiezcoins/ui/theme/look';
 
 /**

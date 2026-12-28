@@ -12,7 +12,7 @@ import {
   type LivePlatform,
 } from '../../data/crosspost';
 import { themed, color, radius, space, stroke, text } from '@kiezcoins/ui/theme/tokens';
-import { SwitchRow } from '../Form';
+import { SwitchRow } from '@kiezcoins/ui/components/Form';
 import { Text } from '@kiezcoins/ui/components/T';
 
 /**

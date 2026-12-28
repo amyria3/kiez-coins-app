@@ -4,8 +4,8 @@ import { Text } from '@kiezcoins/ui/components/T';
 
 import { themed, color, space, text } from '@kiezcoins/ui/theme/tokens';
 import { useDesktop } from '@kiezcoins/ui/theme/layout';
-import { KaterCircle } from './Content';
-import { type CatMood } from './icons/Brand';
+import { KaterCircle } from '@kiezcoins/ui/components/icons/KaterCircle';
+import { type CatMood } from '@kiezcoins/ui/components/icons/Brand';
 
 /**
  * Kater mit Überschrift und Text, mittig (Daria, 2026-11-09). Eine Komponente für den leeren Feed

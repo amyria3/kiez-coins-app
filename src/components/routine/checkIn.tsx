@@ -21,12 +21,12 @@ import {
   type Mood,
   type OpenAppointment,
   type Reminder,
-} from '../../data/reminders';
+} from '@kiezcoins/daten/data/reminders';
 import { bumpRoutine, useRoutineVersion } from '../../data/routineView';
 import { t } from '@kiezcoins/sprache/texts';
 import { katerSoundsNow } from '../../data/features';
 import { playKaterSound, REPLY_DELAY_MS } from '../../lib/katerSound';
-import { CHAT_GAP_CHANGE, CHAT_GAP_SAME, ChatReply, KaterCard } from '../Content';
+import { CHAT_GAP_CHANGE, CHAT_GAP_SAME, ChatReply, KaterCard } from '@kiezcoins/ui/components/Content';
 import { themed } from '@kiezcoins/ui/theme/tokens';
 import { KaterChat } from './katerChat';
 

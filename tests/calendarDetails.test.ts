@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
 
-import { alarmMinutes, conferenceLink, htmlToText, personOf, recurrenceOf, uniquePeople, webUrl } from '../src/data/calendarDetails';
+import { alarmMinutes, conferenceLink, htmlToText, personOf, recurrenceOf, uniquePeople, webUrl } from '../packages/daten/data/calendarDetails';
 
 // Alles übernehmen, was ein Termin mitbringt (Maria Arkadieff, 2026-12-28). Gegenstück für die Edge Function:
 // supabase/functions/kalender/termine_test.ts

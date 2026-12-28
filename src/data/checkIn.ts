@@ -1,7 +1,7 @@
 // Reine Logik zu „Neu anfangen“ und zur Frage des Katers (Daria, 2026-11-30), ohne Speicher und Netz.
 // Getestet in tests/checkIn.test.ts.
-import { dueToday, isOnce, kindOf } from './reminderDates';
-import type { Mood, Reminder } from './reminders';
+import { dueToday, isOnce, kindOf } from '@kiezcoins/daten/data/reminderDates';
+import type { Mood, Reminder } from '@kiezcoins/daten/data/reminders';
 
 /**
  * Wie der Kater den Stand seit dem letzten Neustart bewertet (Daria, 2026-11-30: „nicht schlecht, wow, stark oder

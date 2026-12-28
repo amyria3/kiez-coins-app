@@ -4,7 +4,7 @@
 // abläuft. Aufräumen: `cleanup` beim Abgleich.
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
 
-import type { EventAttachment } from '../../../src/data/calendarDetails.ts';
+import type { EventAttachment } from '../../../packages/daten/data/calendarDetails.ts';
 import type { Embedded, Out } from './termine.ts';
 
 const BUCKET = 'kalender-anhaenge';

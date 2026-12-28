@@ -2,12 +2,12 @@
  * Videos hochladen und abspielen (Migration 20261222000600_videos, Edge Function `videos`). Die Datei geht direkt von
  * der App zu Cloudflare R2; die Funktion gibt nur die signierten Adressen heraus.
  */
-import { supabase } from '../../lib/supabase';
+import { supabase } from '@kiezcoins/daten/lib/supabase';
 import { t } from '@kiezcoins/sprache/texts';
 import type { ImageSource } from '../types';
 import { videoOf, type VideoRef, type VideoRow } from '../video';
 import { stripVideoMetadata } from '../../lib/videoMetadata';
-import { ShownError } from './mapping';
+import { ShownError } from '@kiezcoins/daten/lib/errors';
 import { antwortVon, grenzeAus, grenzeText } from '../grenze';
 
 /** Typ aus der Dateiendung, falls die Auswahl keinen liefert */

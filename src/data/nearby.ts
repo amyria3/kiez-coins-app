@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-import { coordsIfAllowed, distanceMeters, KIEZ_RADIUS_METERS, type Coords } from './location';
+import { coordsIfAllowed, distanceMeters, KIEZ_RADIUS_METERS, type Coords } from '@kiezcoins/daten/data/location';
 import type { Challenge } from './types';
 
 /**

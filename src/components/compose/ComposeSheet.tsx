@@ -1,4 +1,4 @@
-import { peekRoutinePost } from '../../data/reminders';
+import { peekRoutinePost } from '@kiezcoins/daten/data/reminders';
 import { useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';

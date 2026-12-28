@@ -4,14 +4,14 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { AuthorRow } from '../../../../components/AuthorRow';
 import { StatusBadge } from '../../../../components/Badges';
 import { Button } from '@kiezcoins/ui/components/Button';
-import { Notice, QuestionHint } from '../../../../components/Content';
+import { Notice, QuestionHint } from '@kiezcoins/ui/components/Content';
 import { PaymentDetails } from '../../../../components/PaymentDetails';
-import { SubScreen } from '../../../../components/Screen';
+import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
 import { Text } from '@kiezcoins/ui/components/T';
 import { useChallenge, useStore } from '../../../../data/store';
 import { t, tAbout } from '@kiezcoins/sprache/texts';
 import { themed, color, space, text } from '@kiezcoins/ui/theme/tokens';
-import { useGoBack } from '../../../../lib/goBack';
+import { useGoBack } from '@kiezcoins/ui/lib/goBack';
 import { useLook } from '@kiezcoins/ui/theme/look';
 import { feedHref } from '../../../../lib/feedLink';
 

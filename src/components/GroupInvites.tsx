@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 
 import { Button } from '@kiezcoins/ui/components/Button';
-import { FieldGroup, Notice } from './Content';
+import { FieldGroup, Notice } from '@kiezcoins/ui/components/Content';
 import { ShowcaseLogo } from './ShowcasePlaceholder';
 import { Text } from '@kiezcoins/ui/components/T';
 import { acceptGroupInvite, myGroupInvites, withdrawGroupInvite, type GroupInvite } from '../data/groupInvites';

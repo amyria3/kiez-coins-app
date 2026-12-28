@@ -1,35 +1,16 @@
 // Vorführmodus zuerst: legt vor allen anderen Modulen fest, ob die App ihren Speicher im Arbeitsspeicher hält
-import { PRESENTATION } from '../lib/presentation';
+import { PRESENTATION } from '@kiezcoins/daten/lib/presentation';
 import { DesktopFrame } from '../components/DesktopNav';
 import { useEffect, useRef, useState } from 'react';
 import { Appearance, AppState, Platform, StyleSheet, View } from 'react-native';
-import { useFonts } from 'expo-font';
 import { SplashScreen, Stack, useGlobalSearchParams, usePathname, useRouter, type Href } from 'expo-router';
-import { trackPath } from '../lib/backLabel';
+import { trackPath } from '@kiezcoins/ui/lib/backLabel';
 import { NOTICE_DELAY_MS, playKaterSound } from '../lib/katerSound';
 import { katerSoundsNow } from '../data/features';
 import { onPushOpen, onReminderPush, setOpenPath } from '../data/pushNative';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { Inter_300Light } from '@expo-google-fonts/inter/300Light';
-import { Inter_400Regular } from '@expo-google-fonts/inter/400Regular';
-import { Inter_500Medium } from '@expo-google-fonts/inter/500Medium';
-import { Inter_600SemiBold } from '@expo-google-fonts/inter/600SemiBold';
-import { Karla_300Light } from '@expo-google-fonts/karla/300Light';
-import { Karla_400Regular } from '@expo-google-fonts/karla/400Regular';
-import { Karla_500Medium } from '@expo-google-fonts/karla/500Medium';
-import { Karla_600SemiBold } from '@expo-google-fonts/karla/600SemiBold';
-import { Karla_300Light_Italic } from '@expo-google-fonts/karla/300Light_Italic';
-import { Karla_400Regular_Italic } from '@expo-google-fonts/karla/400Regular_Italic';
-import { InterTight_600SemiBold } from '@expo-google-fonts/inter-tight/600SemiBold';
-import { Unbounded_300Light } from '@expo-google-fonts/unbounded/300Light';
-import { Unbounded_500Medium } from '@expo-google-fonts/unbounded/500Medium';
-import { SpaceGrotesk_300Light } from '@expo-google-fonts/space-grotesk/300Light';
-import { SpaceGrotesk_400Regular } from '@expo-google-fonts/space-grotesk/400Regular';
-import { SpaceGrotesk_500Medium } from '@expo-google-fonts/space-grotesk/500Medium';
-import { SpaceGrotesk_600SemiBold } from '@expo-google-fonts/space-grotesk/600SemiBold';
-import { SpaceMono_400Regular } from '@expo-google-fonts/space-mono/400Regular';
 
 import { WebAlertHost } from '@kiezcoins/ui/components/WebAlert';
 import { PresentationBridge } from '../components/PresentationBridge';
@@ -39,10 +20,11 @@ import { StackDialogHost } from '../components/routine/stacks';
 import { TourOffer } from '../components/TourOffer';
 import { AuthProvider, useAuth } from '../data/auth';
 import { StoreProvider } from '../data/store';
+import { StoreAccount } from '../data/accountBridge';
 import { translateAlerts } from '@kiezcoins/ui/components/T';
 import { getLanguageChanges, loadLanguage, useTexts } from '@kiezcoins/sprache/texts';
-import { loadTexts } from '../data/textsRemote';
-import { registerWebFonts } from '../lib/webFonts';
+import { loadTexts } from '@kiezcoins/daten/lib/textsRemote';
+import { useAppFonts } from '@kiezcoins/ui/theme/fonts';
 import { LoadingScreen } from '@kiezcoins/ui/components/GearsLoader';
 import { StartFilm } from '../components/StartFilm';
 import { handStartFilmToWelcome, loadStartFilmDue } from '../lib/startFilm';
@@ -73,37 +55,6 @@ function setStartInfo(info: string) {
 // Nach WebAlert: Rückfragen erscheinen in der gewählten Sprache
 translateAlerts();
 
-const FONT_FILES = {
-  Inter_300Light,
-  Inter_400Regular,
-  Inter_500Medium,
-  Inter_600SemiBold,
-  Karla_300Light,
-  Karla_400Regular,
-  Karla_500Medium,
-  Karla_600SemiBold,
-  // Echte Kursivschnitte für Namen in festen Sätzen (`nameFont` in tokens.ts)
-  Karla_300Light_Italic,
-  Karla_400Regular_Italic,
-  InterTight_600SemiBold,
-  Unbounded_300Light,
-  Unbounded_500Medium,
-  // Klartext (2026-11-29)
-  SpaceGrotesk_300Light,
-  SpaceGrotesk_400Regular,
-  SpaceGrotesk_500Medium,
-  SpaceGrotesk_600SemiBold,
-  SpaceMono_400Regular,
-};
-// Im Web meldet src/lib/webFonts.ts die Schriften nur an; der Browser lädt, was die Seite braucht, und der Start
-// wartet nicht darauf (Daria, 2026-11-23). Auf dem Handy lädt useFonts alle Schriften vor dem Start.
-const useAppFonts: () => [boolean, Error | null] =
-  Platform.OS === 'web'
-    ? () => {
-        registerWebFonts(FONT_FILES);
-        return [true, null];
-      }
-    : () => useFonts(FONT_FILES);
 
 // Navigation laut Figma-Annotationen: Push = Stack, Modal = von unten.
 // Kopfzeilen kommen aus der Komponente NavigationBar, daher headerShown: false.
@@ -117,7 +68,7 @@ export default function RootLayout() {
   }, []);
 
   // Geänderte Texte aus dem CMS (Tabelle app_texts): beim Start und jedes Mal, wenn die App wieder nach vorn kommt;
-  // dabei geht nur eine kurze Standabfrage raus, Zeilen nur nach einer Änderung (src/data/textsRemote.ts)
+  // dabei geht nur eine kurze Standabfrage raus, Zeilen nur nach einer Änderung (packages/daten/lib/textsRemote.ts)
   useEffect(() => {
     loadTexts();
     const sub = AppState.addEventListener('change', (state) => state === 'active' && loadTexts());
@@ -155,7 +106,9 @@ export default function RootLayout() {
         <KeyboardProvider>
           <StoreProvider>
             <AuthProvider>
-              <RootStack filmDue={filmDue === true} />
+              <StoreAccount>
+                <RootStack filmDue={filmDue === true} />
+              </StoreAccount>
             </AuthProvider>
           </StoreProvider>
         </KeyboardProvider>

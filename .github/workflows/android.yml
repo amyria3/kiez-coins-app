@@ -154,18 +154,28 @@ jobs:
           npx eas-cli@$EAS_CLI update --channel production --platform all --environment preview \
             --message "$(git log -1 --format=%s)" --non-interactive
 
-      # Passt main noch zu einer Store-Version? (28.12.2026: Neue App-Icons änderten den Fingerabdruck, das Update oben
-      # lief grün durch und erreichte trotzdem kein iPhone.) Ohne Store-Build mit demselben Fingerabdruck wird der
-      # Schritt rot: Dann braucht es einen neuen Store-Build, oder die native Änderung muss bis dahin warten.
-      - name: Fingerabdruck passt zu einer Store-Version
+      # Passt main noch zur Store-Version? (28.12.2026: #1191 hängte drei Zeilen an die Wurzel-.gitignore, neue App-Icons
+      # kamen dazu. Das Update oben lief jedes Mal grün durch und erreichte seit dem 23.12. kein iPhone.)
+      # Verglichen wird mit dem Build, der im App Store liegt oder bei Apple in der Prüfung ist, nicht mit irgendeinem
+      # Store-Build: Ein neuerer TestFlight-Build hilft den installierten Apps nicht.
+      # Nach dem nächsten Store-Release beide Werte von der Build-Seite auf expo.dev („Fingerprint“) hier eintragen.
+      - name: Fingerabdruck passt zur Store-Version
         if: always() && steps.check.outcome == 'success'
+        env:
+          # KiezCoins 1.0.1 (Build 20, b34b9df), am 23.12.2026 bei Apple eingereicht. Android: letzte APK (34).
+          STORE_IOS: 5afcdf379a03f6073883251cc29daa0c83a3560d
+          STORE_ANDROID: 8459921b01575211470fe0a2cbe4e888e155ae2d
         run: |
           set -eu
-          HASH=$(npx expo-updates fingerprint:generate --platform ios | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).hash))')
-          N=$(npx eas-cli@$EAS_CLI build:list --platform ios --build-profile production --status finished \
-            --runtime-version "$HASH" --limit 1 --json --non-interactive | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).length))')
-          if [ "$N" -eq 0 ]; then
-            echo "::error title=Kein Store-Build mit diesem Fingerabdruck::iOS-Fingerabdruck $HASH passt zu keinem Store-Build. Updates erreichen die iPhones aus dem App Store und TestFlight nicht, bis ein neuer Store-Build installiert ist. Prüfen: npx expo-updates fingerprint:generate --platform ios an zwei Commits vergleichen."
-            exit 1
+          fp() { npx expo-updates fingerprint:generate --platform "$1" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>console.log(JSON.parse(s).hash))'; }
+          IOS=$(fp ios); ANDROID=$(fp android); OK=1
+          if [ "$IOS" != "$STORE_IOS" ]; then
+            echo "::error title=iOS-Fingerabdruck geändert::main hat $IOS, die Store-Version $STORE_IOS. Updates erreichen die iPhones aus dem App Store nicht mehr. Prüfen: npx expo-updates fingerprint:generate --platform ios an beiden Commits rechnen und die Quellen (sources) vergleichen."
+            OK=0
           fi
-          echo "iOS-Fingerabdruck $HASH: passender Store-Build vorhanden."
+          if [ "$ANDROID" != "$STORE_ANDROID" ]; then
+            echo "::error title=Android-Fingerabdruck geändert::main hat $ANDROID, die installierten APKs $STORE_ANDROID. Sie bekommen keine Updates mehr, bis eine neue APK gebaut ist."
+            OK=0
+          fi
+          [ "$OK" -eq 1 ] || exit 1
+          echo "Fingerabdruck iOS $IOS und Android $ANDROID passen zur Store-Version."

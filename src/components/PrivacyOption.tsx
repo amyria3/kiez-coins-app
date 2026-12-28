@@ -3,7 +3,7 @@ import { Alert, StyleSheet, View } from 'react-native';
 
 import { t } from '@kiezcoins/sprache/texts';
 import { themed, color, font, space, text } from '@kiezcoins/ui/theme/tokens';
-import { SwitchRow } from './Form';
+import { SwitchRow } from '@kiezcoins/ui/components/Form';
 import { Text } from '@kiezcoins/ui/components/T';
 import { Button } from '@kiezcoins/ui/components/Button';
 import { CONSEQUENCES_TITLE, publishConsequences, searchWarning, WARNING_BUTTONS, WARNING_TITLE, type PrivateField } from '../data/privacy';

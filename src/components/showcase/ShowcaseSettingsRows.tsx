@@ -2,7 +2,7 @@ import { Alert } from 'react-native';
 
 import { deleteShowcase, type Showcase } from '../../data/showcase';
 import { t } from '@kiezcoins/sprache/texts';
-import { FieldGroup } from '../Content';
+import { FieldGroup } from '@kiezcoins/ui/components/Content';
 import { NavRow } from '@kiezcoins/ui/components/Rows';
 
 /**

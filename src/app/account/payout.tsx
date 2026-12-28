@@ -3,14 +3,14 @@ import { StyleSheet } from 'react-native';
 import { Text } from '@kiezcoins/ui/components/T';
 
 import { Button } from '@kiezcoins/ui/components/Button';
-import { FieldGroup, QuestionHint, SettingsSections } from '../../components/Content';
-import { SwitchRow, TextField } from '../../components/Form';
-import { SubScreen } from '../../components/Screen';
+import { FieldGroup, QuestionHint, SettingsSections } from '@kiezcoins/ui/components/Content';
+import { SwitchRow, TextField } from '@kiezcoins/ui/components/Form';
+import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
 import { isValidIban } from '../../data/format';
 import { useCurrentUser, useStore } from '../../data/store';
 import type { PayoutMethod } from '../../data/types';
 import { themed, color, text } from '@kiezcoins/ui/theme/tokens';
-import { useGoBack } from '../../lib/goBack';
+import { useGoBack } from '@kiezcoins/ui/lib/goBack';
 import { WaitForData } from '../../components/WaitForData';
 import { useLook } from '@kiezcoins/ui/theme/look';
 

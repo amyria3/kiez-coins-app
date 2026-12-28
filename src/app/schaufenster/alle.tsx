@@ -3,18 +3,18 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
 import { Button } from '@kiezcoins/ui/components/Button';
-import { Explanation } from '../../components/Content';
+import { Explanation } from '@kiezcoins/ui/components/Content';
 import { GroupsHead, kinWays, RegisterIndex, RegisterRow } from '../../components/GroupCard';
 import { useDesktopContentWidth } from '@kiezcoins/ui/components/desktopColumns';
 import { FEED_WALL_WIDTH, useDesktop } from '@kiezcoins/ui/theme/layout';
 import { BadgeButton } from '@kiezcoins/ui/components/ListToggle';
-import { SubScreen } from '../../components/Screen';
+import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
 import { ShowcaseLogo } from '../../components/ShowcasePlaceholder';
 import { rememberOwnShowcase, useMyShowcases, VISIBILITY_LABELS, type Visibility } from '../../data/showcase';
 import { useStore } from '../../data/store';
 import { t } from '@kiezcoins/sprache/texts';
 import { feedHref } from '../../lib/feedLink';
-import { useGoBack } from '../../lib/goBack';
+import { useGoBack } from '@kiezcoins/ui/lib/goBack';
 import { themed, color } from '@kiezcoins/ui/theme/tokens';
 import { useLook } from '@kiezcoins/ui/theme/look';
 

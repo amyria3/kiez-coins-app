@@ -3,8 +3,8 @@ import { useRouter } from 'expo-router';
 
 import { Button } from '@kiezcoins/ui/components/Button';
 import { AreaSwitches } from '../../components/AreaSwitches';
-import { KaterCard, QuestionHint, SettingsSections } from '../../components/Content';
-import { PageHead, SubScreen } from '../../components/Screen';
+import { KaterCard, QuestionHint, SettingsSections } from '@kiezcoins/ui/components/Content';
+import { PageHead, SubScreen } from '@kiezcoins/ui/components/SubScreen';
 import { Text } from '@kiezcoins/ui/components/T';
 import { useAuth } from '../../data/auth';
 import { claimStrangerHandle } from '../../data/remote';
@@ -15,7 +15,7 @@ import { useFaceShown } from '../../data/features';
 import { useFeature } from '../../data/unlock';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { TOUR_OFFER_DELAY_MS, TOUR_OFFER_KEY } from '../../data/tour';
-import { useGoBack } from '../../lib/goBack';
+import { useGoBack } from '@kiezcoins/ui/lib/goBack';
 import { useLook } from '@kiezcoins/ui/theme/look';
 import { themed, color, text } from '@kiezcoins/ui/theme/tokens';
 

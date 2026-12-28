@@ -4,8 +4,8 @@ import * as Clipboard from 'expo-clipboard';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 
 import { Button } from '@kiezcoins/ui/components/Button';
-import { TextField } from '../../components/Form';
-import { SubScreen } from '../../components/Screen';
+import { TextField } from '@kiezcoins/ui/components/Form';
+import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
 import { useNudge } from '@kiezcoins/ui/components/Nudge';
 import { useAuth } from '../../data/auth';
 import { FRIEND_CODE_LENGTH, parseFriendCode } from '../../data/friendInvites';
@@ -13,7 +13,7 @@ import { rememberInvite } from '../../data/pendingInvite';
 import { acceptFriendInvite, errorText, loadFriends } from '../../data/remote';
 import { useStore } from '../../data/store';
 import { t } from '@kiezcoins/sprache/texts';
-import { useGoBack } from '../../lib/goBack';
+import { useGoBack } from '@kiezcoins/ui/lib/goBack';
 import { useLook } from '@kiezcoins/ui/theme/look';
 
 /**

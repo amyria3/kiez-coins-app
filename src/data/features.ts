@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { supabase } from '../lib/supabase';
+import { supabase } from '@kiezcoins/daten/lib/supabase';
 import { ACCOUNT_MAX_BYTES, accountPart, changedKeysOf, combine } from './featuresAccount';
 import { useStore } from './store';
 import type { ChallengeType } from './types';

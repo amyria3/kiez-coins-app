@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
-import { findPlace, roundCoords, type Coords } from '../data/location';
+import { findPlace, roundCoords, type Coords } from '@kiezcoins/daten/data/location';
 import { t } from '@kiezcoins/sprache/texts';
 import { themed, color, space, text } from '@kiezcoins/ui/theme/tokens';
 import { Button } from '@kiezcoins/ui/components/Button';
-import { QuestionHint } from './Content';
-import { TextField } from './Form';
+import { QuestionHint } from '@kiezcoins/ui/components/Content';
+import { TextField } from '@kiezcoins/ui/components/Form';
 import type { Nudge } from '@kiezcoins/ui/components/Nudge';
 import { Text } from '@kiezcoins/ui/components/T';
 

@@ -4,8 +4,8 @@ import { useFocusEffect } from 'expo-router';
 import * as Clipboard from 'expo-clipboard';
 
 import { Button } from '@kiezcoins/ui/components/Button';
-import { Notice, QuestionHint } from './Content';
-import { Chip, StatusRow, SwitchRow, TextField } from './Form';
+import { Notice, QuestionHint } from '@kiezcoins/ui/components/Content';
+import { Chip, StatusRow, SwitchRow, TextField } from '@kiezcoins/ui/components/Form';
 import { useSaveMarks } from '@kiezcoins/ui/components/SaveMark';
 import { SetupSteps } from './SetupSteps';
 import { Text } from '@kiezcoins/ui/components/T';
@@ -28,8 +28,8 @@ import {
   updateLinkedCalendar,
   type DeviceCalendar,
   type LinkedCalendar,
-} from '../data/calendar';
-import { showHiddenEvents, useHiddenEvents } from '../data/hiddenEvents';
+} from '@kiezcoins/daten/data/calendar';
+import { showHiddenEvents, useHiddenEvents } from '@kiezcoins/daten/data/hiddenEvents';
 import { t } from '@kiezcoins/sprache/texts';
 import { themed, color, space, text } from '@kiezcoins/ui/theme/tokens';
 
