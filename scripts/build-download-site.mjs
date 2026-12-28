@@ -2334,16 +2334,9 @@ ${appStoreMeldung(t, `https://app.kiezcoins.de${L === 'de' ? '' : '?sprache=en'}
     // auf kiezcoins.de, nicht in Vorschauen und Tests.
     if (!/(^|\.)kiezcoins\.de$/.test(location.hostname)) return;
     // Eigene Geräte zählen getrennt (Maria Arkadieff, 26.12.2026, Migration 20261227000200_seiten_zaehlung_eigene.sql):
-    // einmal eine Seite mit ?eigenes-geraet öffnen merkt das Gerät im Browser, ?eigenes-geraet=aus nimmt es zurück.
-    // Automatisierte Browser (Playwright-Tests) zählen immer als eigen.
-    var eigen = false;
-    try {
-      var marke = new URLSearchParams(location.search).get('eigenes-geraet');
-      if (marke === 'aus') localStorage.removeItem('kc_eigenes_geraet');
-      else if (marke !== null) localStorage.setItem('kc_eigenes_geraet', '1');
-      eigen = localStorage.getItem('kc_eigenes_geraet') === '1';
-    } catch (e) {}
-    if (navigator.webdriver) eigen = true;
+    // ein Besuch mit ?eigenes-geraet in der Adresse zählt als eigen. Das Skript speichert und liest dafür nichts auf
+    // dem Gerät, weder localStorage noch Browsereigenschaften (§ 25 TDDDG, Plan „Suchseiten“ vom 28.12.2026).
+    var eigen = /[?&]eigenes-geraet(=|&|$)/.test(location.search);
     var api = ${JSON.stringify(config.supabaseUrl + '/rest/v1/rpc/seite_zaehlen')};
     var kopf = { apikey: ${JSON.stringify(config.publishableKey)}, 'Content-Type': 'application/json' };
     var seite = ${JSON.stringify(th.pfad[n])};
