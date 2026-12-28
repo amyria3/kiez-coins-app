@@ -8,6 +8,7 @@ import { dayRows, type DayRow } from '@kiezcoins/daten/data/dayRows';
 import { answerGroupEntry, loadGroupEntries, type GroupEntry } from '@kiezcoins/daten/data/groupCalendar';
 import { useHiddenEvents } from '@kiezcoins/daten/data/hiddenEvents';
 import { isoWeekday, loadReminders, localDate, type Reminder } from '@kiezcoins/daten/data/reminders';
+import { loadSavedEvents, type SavedShowcaseEvent } from '@kiezcoins/daten/data/savedEvents';
 import { errorText } from '@kiezcoins/daten/lib/errors';
 import { useSession } from '@kiezcoins/daten/lib/session';
 import { getLanguage, localeTag, t } from '@kiezcoins/sprache/texts';
@@ -19,7 +20,7 @@ import { useLook } from '@kiezcoins/ui/theme/look';
 import { color, size, space, text, themed } from '@kiezcoins/ui/theme/tokens';
 import { DayList } from '../components/DayList';
 
-type Data = { list: Reminder[]; events: CalendarEvent[]; group: GroupEntry[] };
+type Data = { list: Reminder[]; events: CalendarEvent[]; saved: SavedShowcaseEvent[]; group: GroupEntry[] };
 
 /** Tag (Blatt F): Startseite des Kalenders. Ohne Anmeldung geht es zum Anmelden, ohne Fragen vorher. */
 export default function Today() {
@@ -38,10 +39,14 @@ function Day({ me }: { me: string }) {
   const [now, setNow] = useState(() => new Date());
 
   const load = useCallback(() => {
-    Promise.all([loadReminders(), upcomingCalendarEvents(1).catch(() => []), loadGroupEntries().catch(() => [])]).then(([list, events, group]) =>
-      setData({ list: list ?? [], events, group: group ?? [] }),
-    );
-  }, []);
+    // Abgesagte Termine mit, wie in KiezCoins: Sie stehen durchgestrichen statt zu verschwinden
+    Promise.all([
+      loadReminders(),
+      upcomingCalendarEvents(1, { cancelled: true }).catch(() => []),
+      loadSavedEvents(me).catch(() => []),
+      loadGroupEntries().catch(() => []),
+    ]).then(([list, events, saved, group]) => setData({ list: list ?? [], events, saved, group: group ?? [] }));
+  }, [me]);
   // Beim Öffnen und nach dem Anlegen neu laden
   useFocusEffect(load);
   // Die Linie geht mit der Uhr
@@ -51,7 +56,7 @@ function Day({ me }: { me: string }) {
   }, []);
 
   const day = localDate(now);
-  const view = data ? dayRows(day, now, { list: data.list, events: data.events.filter((e) => !hidden.has(e.id)), group: data.group, me }) : null;
+  const view = data ? dayRows(day, now, { list: data.list, events: data.events.filter((e) => !hidden.has(e.id)), saved: data.saved, group: data.group, me }) : null;
   const clock = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
 
   const open = (row: DayRow) => router.push(row.source === 'group' ? `/neu?gruppe=${row.id}` : `/neu?id=${row.id}`);

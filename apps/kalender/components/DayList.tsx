@@ -48,7 +48,8 @@ function NowLine({ time }: { time: string }) {
 function Row({ row, line, onOpen, onJoin }: { row: DayRow; line: boolean; onOpen: (row: DayRow) => void; onJoin: (row: DayRow) => void }) {
   const quiet = row.past;
   const ink = quiet ? color.text.secondary : color.text.primary;
-  const opens = row.source !== 'event';
+  // Verbundene und gemerkte Termine lassen sich hier nur lesen
+  const opens = row.source === 'reminder' || row.source === 'group';
   return (
     <Pressable
       onPress={opens ? () => onOpen(row) : undefined}
@@ -70,7 +71,7 @@ function Row({ row, line, onOpen, onJoin }: { row: DayRow; line: boolean; onOpen
         <Sign sign={row.sign} quiet={quiet} />
       </View>
       <View style={styles.body}>
-        <Text noTranslate style={[styles.title, { color: ink }]}>
+        <Text noTranslate style={[styles.title, { color: ink }, row.cancelled && styles.struck]}>
           {capitalize(row.title)}
         </Text>
         {subOf(row) ? (
@@ -91,6 +92,8 @@ function Row({ row, line, onOpen, onJoin }: { row: DayRow; line: boolean; onOpen
 /** Zweite Zeile: woher und wo, Ende, Art */
 function subOf(row: DayRow): string {
   const parts: string[] = [];
+  if (row.cancelled) parts.push(t('Abgesagt'));
+  if (row.group?.myAnswer === 'no') parts.push(t('Du kannst nicht'));
   if (row.overdue) parts.push(t('Überfällig'));
   if (row.sign === 'habit' || row.sign === 'habitDone') parts.push(row.sign === 'habitDone' ? `${t('Habit')} · ${t('geschafft')}` : t('Habit'));
   if (row.group) parts.push(row.group.name);
@@ -109,6 +112,8 @@ function Sign({ sign, quiet }: { sign: DaySign; quiet: boolean }) {
   const ink = quiet ? color.text.secondary : color.text.primary;
   if (sign === 'termin') return <View style={[styles.dot, { backgroundColor: ink }]} />;
   if (sign === 'aufgabe') return <View style={[styles.dot, styles.ring, { borderColor: ink }]} />;
+  // Gemerkt: in der Farbe der Schaufenster-Karten, mit Rand, damit es auf hellem Grund steht
+  if (sign === 'saved') return <View style={[styles.dot, styles.ring, { borderColor: ink, backgroundColor: color.routine.showcase }]} />;
   if (sign === 'linked') return <View style={[styles.dot, styles.ring, styles.dashed, { borderColor: ink }]} />;
   if (sign === 'habitDone') return <View style={[styles.square, { backgroundColor: palette.green }]} />;
   return <View style={[styles.square, styles.ring, { borderColor: ink }]} />;
@@ -125,6 +130,7 @@ const styles = themed(() =>
     signCol: { width: 18, height: text.bodyLarge.lineHeight, alignItems: 'center', justifyContent: 'center' },
     body: { flex: 1, minWidth: 0, marginLeft: space[12], gap: space[4] },
     title: { ...text.bodyLarge },
+    struck: { textDecorationLine: 'line-through' },
     sub: { ...text.small, color: color.text.secondary },
     trail: { marginLeft: space[12], alignSelf: 'center' },
     dot: { width: SIGN, height: SIGN, borderRadius: SIGN / 2 },

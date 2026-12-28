@@ -359,7 +359,8 @@ export function ReminderForm({
           onDate: mode === 'once' && !someday ? (onDate ?? undefined) : undefined,
           weekdays: mode === 'days' ? days : undefined,
           ...times,
-          remindBefore: remindShown ? remind : null,
+          // Ohne Mitteilungen (Kalender) ist die Wahl unsichtbar: den geladenen Vorlauf behalten, nicht löschen
+          remindBefore: remindShown ? remind : push ? null : remind,
         },
         people,
       );
