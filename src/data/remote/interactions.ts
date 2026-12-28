@@ -245,10 +245,19 @@ export type AppTextRow = { original: string; text: string; ort: string | null; u
   Record<AppTextLang, string | null>
 >;
 
-/** Alle Texte des CMS für den Editor (Route `texts`), mit Übersetzungen */
+/**
+ * Alle Texte des CMS für den Editor (Route `texts`), mit Übersetzungen. Seitenweise, weil die API höchstens
+ * 1.000 Zeilen auf einmal liefert (28.12.2026: 2.792 Zeilen).
+ */
 export async function loadAppTexts(): Promise<AppTextRow[]> {
-  const { data } = check(await supabase.from('app_texts').select('*'));
-  return (data ?? []) as AppTextRow[];
+  const rows: AppTextRow[] = [];
+  const PAGE = 1000;
+  for (let from = 0; ; from += PAGE) {
+    const { data } = check(await supabase.from('app_texts').select('*').order('original').range(from, from + PAGE - 1));
+    const page = (data ?? []) as AppTextRow[];
+    rows.push(...page);
+    if (page.length < PAGE) return rows;
+  }
 }
 
 /**

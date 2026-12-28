@@ -38,6 +38,8 @@ begin
   if not v_ok then raise exception 'FAIL: Gäste trotz Notbremse durchgelassen'; end if;
   perform set_config('request.path', '/app_texts', true);
   perform public.notaus_pruefen();
+  perform set_config('request.path', '/rpc/app_texts_stand', true);
+  perform public.notaus_pruefen();
   perform set_config('request.path', '/rpc/login_email_for_handle', true);
   perform set_config('request.jwt.claims', '{"role":"authenticated"}', true);
   perform public.notaus_pruefen();
