@@ -14,6 +14,7 @@ import { MAX_MEMBERS, parseInviteCode } from '../../data/groups';
 import { inviteNotice } from '../../data/inviteNotice';
 import { forgetInvite, rememberInvite } from '../../data/pendingInvite';
 import { takeWelcomeFilm } from '../../lib/startFilm';
+import { katerSaying } from '../../data/kater';
 import { themed, color, radius, space, stroke, text, groundStyle } from '../../theme/tokens';
 import { usePageGutter } from '../../theme/layout';
 import { useLook } from '../../theme/look';
@@ -29,9 +30,15 @@ export default function Welcome() {
   const gutter = usePageGutter();
   // Startfilm statt Käptn (Maria Arkadieff, 2026-12-28, Karte „Film wird die Begrüßung“): Läuft er heute noch, spielt er
   // hier (src/app/_layout.tsx gibt ihn weiter), sonst steht sein letztes Bild da. Die Knöpfe stehen gleich darunter.
-  const [play, setPlay] = useState(takeWelcomeFilm);
-  // Platz unter dem Film für Knöpfe und Hinweis, damit am Handy alles ohne Scrollen zu sehen ist
-  const { film, width, height } = useStartFilmSize(280);
+  const [filmNow] = useState(takeWelcomeFilm);
+  const [play, setPlay] = useState(filmNow);
+  // Der erste Start des Tages gehört dem Film. Danach steht unter dem Standbild ein liebevoller Spruch des Katers,
+  // fett (Maria Arkadieff, 2026-12-28: „Für den zweiten Start und ähnliche Sprüche“, „Liebevoll. Bold.“; Liste
+  // „wiederkommen“ in data/kater-sprueche.json).
+  const [saying] = useState(() => (filmNow ? null : katerSaying('wiederkommen')));
+  // Platz unter dem Film für Spruch (drei Zeilen), Knöpfe und Hinweis, damit am Handy alles ohne Scrollen zu sehen ist.
+  // Immer mit Spruch gerechnet, damit der Film beim ersten und zweiten Start gleich groß ist („Position konstant halten“).
+  const { film, width, height } = useStartFilmSize(280 + space[40] + 3 * (text.bodyStrong.lineHeight ?? 21));
   const { startTest } = useAuth();
   const [busy, setBusy] = useState(false);
   // Einladungslink vor der Anmeldung (Daria, 02.12.2026): Meldung vom System über dem Kater, Code gemerkt bis nach
@@ -80,7 +87,8 @@ export default function Welcome() {
         </Text>
       </View>
       <ScrollView contentContainerStyle={[styles.content, { paddingHorizontal: gutter }]}>
-        <StartFilmFrame film={film} width={width} height={height} play={play} onFail={() => setPlay(false)} />
+        <StartFilmFrame film={film} width={width} height={height} play={play} blink={!filmNow} onFail={() => setPlay(false)} />
+        {saying ? <Text style={[styles.saying, { maxWidth: width }]}>{saying.text}</Text> : null}
         {/* Einladung auf denselben Kanten wie die Knöpfe (Flex-Regel, Daria, 2026-12-03) */}
         {invite ? (
           <StageColumn>
@@ -120,5 +128,6 @@ const styles = themed(() => StyleSheet.create({
   },
   legal: { ...text.caption, color: color.text.secondary, textAlign: 'center', alignSelf: 'center', paddingTop: space[16] },
   top: { minHeight: FILM_TOP },
+  saying: { ...text.bodyStrong, color: color.text.primary, textAlign: 'center' },
   link: { textDecorationLine: 'underline' },
 }));
