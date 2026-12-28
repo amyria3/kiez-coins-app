@@ -5,12 +5,14 @@ import { FieldSuggestions } from './FieldSuggestions';
 
 import type { User } from '../data/types';
 import { useFocusColor } from '@kiezcoins/ui/theme/signal';
-import { themed, color, page, size, space, stroke, text } from '@kiezcoins/ui/theme/tokens';
+import { themed, color, page, size, space, stroke, text, font } from '@kiezcoins/ui/theme/tokens';
 import { Avatar } from './AuthorRow';
 import { HoverFill } from './HoverFill';
 import { Icon } from './icons/Icon';
 import { IconButton } from './IconButton';
 import { t } from '../data/texts';
+import { appLook } from '@kiezcoins/ui/theme/look';
+import { markHits } from '../data/accountSearch';
 import { SaveMark, useSaveMarks } from './SaveMark';
 
 /** So lange darf ein Vorschlag nach dem Fokusverlust noch sein Antippen melden, ehe die Zeile speichert und zugeht */
@@ -183,8 +185,33 @@ type NavRowProps = {
   leading?: ReactNode;
   /** Zweite Zeile unter dem Namen in der Schrift der Unterzeilen, z. B. die Fundstelle der Suche in „Dein Konto“ */
   note?: string;
+  /** Wörter der Suche (`searchWords`): Sie stehen in der Unterzeile fett (Maria Arkadieff, 28.12.2026) */
+  marks?: string[];
   onPress: () => void;
 };
+
+/**
+ * Text mit den Treffern der Suche in fett (Maria Arkadieff, 28.12.2026: „Geht es Worte fett zu machen?“). Fett heißt
+ * das Gewicht, mit dem der Look sonst hervorhebt: SemiBold, in Klartext Medium wie an jeder Hervorhebung dort. Die Farbe
+ * bleibt die der Zeile, so springt nichts aus der Reihe.
+ */
+/** Nur mit Wörtern einsetzen: ohne sie den Text selbst, damit `T` ihn übersetzt */
+export function Marked({ text: value, marks }: { text: string; marks: string[] }) {
+  // Die Zeile übersetzt ihren Text sonst selbst (`T`); in Stücke geteilt geht das nicht mehr, also vorher
+  return (
+    <>
+      {markHits(t(value), marks).map((part, i) =>
+        part.hit ? (
+          <Text key={i} style={styles.mark} translated>
+            {part.text}
+          </Text>
+        ) : (
+          part.text
+        ),
+      )}
+    </>
+  );
+}
 
 /** Liste von `NavRow`s: Zeilen ohne Kasten, jede schließt mit einer feinen Linie (`color.line.row`, Daria, 2026-11-28) */
 export function NavList({ children }: { children: ReactNode }) {
@@ -192,7 +219,7 @@ export function NavList({ children }: { children: ReactNode }) {
 }
 
 /** Figma „NavRow“ (Default, Danger): Zeile, die zu einem anderen Screen führt. */
-export function NavRow({ label, value, tone = 'default', iconEnd = 'chevron-right', muted, leading, note, onPress }: NavRowProps) {
+export function NavRow({ label, value, tone = 'default', iconEnd = 'chevron-right', muted, leading, note, marks, onPress }: NavRowProps) {
   return (
     <Pressable
       style={({ pressed }) => [styles.row, styles.navRow, muted && styles.muted, pressed && styles.pressed]}
@@ -208,7 +235,7 @@ export function NavRow({ label, value, tone = 'default', iconEnd = 'chevron-righ
         <View style={styles.texts}>
           <Text style={[styles.value, tone === 'danger' && { color: color.accent.signal }]}>{label}</Text>
           <Text style={styles.navDescription} numberOfLines={1}>
-            {note}
+            {marks?.length ? <Marked text={note} marks={marks} /> : note}
           </Text>
         </View>
       ) : (
@@ -269,12 +296,15 @@ export function NavGroup({ children }: { children: ReactNode }) {
 export function NavGroupRow({
   title,
   description,
+  marks,
   leading,
   background,
   onPress,
 }: {
   title: string;
   description?: string;
+  /** Wörter der Suche, fett in der Beschreibung, wie bei `NavRow` */
+  marks?: string[];
   leading: ReactNode;
   background: string;
   onPress: () => void;
@@ -298,7 +328,7 @@ export function NavGroupRow({
         </Text>
         {description ? (
           <Text style={styles.navDescription} numberOfLines={1}>
-            {description}
+            {marks?.length ? <Marked text={description} marks={marks} /> : description}
           </Text>
         ) : null}
       </View>
@@ -331,6 +361,7 @@ const styles = themed(() => StyleSheet.create({
   navTitle: { ...text.listItemTitle, color: color.text.primary },
   // 14 pt statt 12, einzeilig (Daria, 2026-11-17)
   navDescription: { ...text.bodySm, color: color.text.secondary },
+  mark: { fontFamily: appLook.isKlartext ? font.medium : font.semiBold },
   // Aktives Feld mit kräftigerem lila Rand wie alle Eingabefelder (stroke.focus, Daria, 2026-11-09); Abstände um die Differenz kleiner
   editing: {
     borderWidth: stroke.focus,
