@@ -1,9 +1,9 @@
 {
   "expo": {
-    "name": "KiezCoins Kalender",
-    "slug": "kiezcoins-kalender",
+    "name": "KiezCoins Calendar",
+    "slug": "kiezcoins-calendar",
     "version": "1.0.0",
-    "scheme": "kiezcoinskalender",
+    "scheme": "kiezcoinscalendar",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "backgroundColor": "#EDEBE2",
@@ -17,8 +17,8 @@
     },
     "web": {
       "output": "single",
-      "name": "KiezCoins Kalender",
-      "shortName": "Kalender"
+      "name": "KiezCoins Calendar",
+      "shortName": "Calendar"
     },
     "plugins": [
       "expo-router",

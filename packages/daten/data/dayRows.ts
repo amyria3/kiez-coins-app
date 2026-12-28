@@ -5,14 +5,18 @@ import { END_OF_DAY, isOverdue, isUndated, isoWeekday, localDate } from './remin
 import type { CalendarEvent } from './calendar';
 import { doneOn, entryKind, isUndatedEntry, occursOn, type GroupAnswer, type GroupEntry } from './groupEntryDates';
 import type { Reminder } from './reminders';
+import type { SavedShowcaseEvent } from './savedEvents';
 
-/** Zeichen in der festen Spalte: Termin ●, Aufgabe ○, Habit als Quadrat (offen/geschafft), verbundener Kalender gestrichelt */
-export type DaySign = 'termin' | 'aufgabe' | 'habit' | 'habitDone' | 'linked';
+/**
+ * Zeichen in der festen Spalte: Termin ●, Aufgabe ○, Habit als Quadrat (offen/geschafft), verbundener Kalender
+ * gestrichelt, gemerkter Schaufenster-Termin gelb
+ */
+export type DaySign = 'termin' | 'aufgabe' | 'habit' | 'habitDone' | 'linked' | 'saved';
 
 export type DayRow = {
-  /** `r:`, `e:` oder `g:` mit der id, wie die Karten in KiezCoins */
+  /** `r:`, `e:`, `s:` oder `g:` mit der id, wie die Karten in KiezCoins */
   key: string;
-  source: 'reminder' | 'event' | 'group';
+  source: 'reminder' | 'event' | 'saved' | 'group';
   id: string;
   title: string;
   sign: DaySign;
@@ -26,10 +30,12 @@ export type DayRow = {
   /** Ohne Uhrzeit in den freien Teil des Tages gelegt („eingeschoben“) */
   inserted?: boolean;
   overdue?: boolean;
-  /** Vorbei oder erledigt: grau */
+  /** Abgesagt (verbundener Kalender oder Schaufenster): durchgestrichen wie die Karte in KiezCoins */
+  cancelled?: boolean;
+  /** Vorbei, erledigt, abgesagt oder „Kann nicht“: grau */
   past: boolean;
   place?: string;
-  /** Name des verbundenen Kalenders */
+  /** Name des verbundenen Kalenders oder des Schaufensters */
   calendar?: string;
   group?: { name: string; byName?: string; myAnswer?: GroupAnswer; with: string[] };
 };
@@ -50,7 +56,13 @@ const clock = (t?: string) => (t && t !== END_OF_DAY ? t : undefined);
 export function dayRows(
   day: string,
   now: Date,
-  { list, events, group = [], me }: { list: Reminder[]; events: CalendarEvent[]; group?: GroupEntry[]; me?: string | null },
+  {
+    list,
+    events,
+    saved = [],
+    group = [],
+    me,
+  }: { list: Reminder[]; events: CalendarEvent[]; saved?: SavedShowcaseEvent[]; group?: GroupEntry[]; me?: string | null },
 ): DayView {
   const today = localDate(now);
   const nowTime = hhmm(now);
@@ -93,6 +105,7 @@ export function dayRows(
     if (date !== day) continue;
     const time = e.allDay ? undefined : hhmm(new Date(e.start));
     const endTime = !e.allDay && e.end ? hhmm(new Date(e.end)) : undefined;
+    const cancelled = e.status === 'cancelled';
     rows.push({
       key: `e:${e.id}`,
       source: 'event',
@@ -102,9 +115,31 @@ export function dayRows(
       time,
       endTime,
       allDay: e.allDay || undefined,
-      past: e.allDay ? day < today : pastOf(day, today, nowTime, { done: false, time, endTime, termin: true }),
+      cancelled: cancelled || undefined,
+      past: cancelled || (e.allDay ? day < today : pastOf(day, today, nowTime, { done: false, time, endTime, termin: true })),
       place: e.location,
       calendar: e.calendar,
+    });
+  }
+
+  // Gemerkt in KiezCoins: Termine aus Schaufenstern, Änderungen und Absagen kommen vom Team
+  for (const e of saved) {
+    const start = new Date(e.startsAt);
+    if (localDate(start) !== day) continue;
+    const time = hhmm(start);
+    const endTime = e.endsAt && localDate(new Date(e.endsAt)) === day ? hhmm(new Date(e.endsAt)) : undefined;
+    rows.push({
+      key: `s:${e.id}`,
+      source: 'saved',
+      id: e.id,
+      title: e.title,
+      sign: 'saved',
+      time,
+      endTime,
+      cancelled: e.cancelled || undefined,
+      past: e.cancelled || pastOf(day, today, nowTime, { done: false, time, endTime, termin: true }),
+      place: e.location,
+      calendar: e.showcase || undefined,
     });
   }
 
@@ -112,8 +147,8 @@ export function dayRows(
     const undated = isUndatedEntry(e);
     if (undated ? !(isToday && !doneOn(e, today)) : !occursOn(e, day)) continue;
     const mine = e.people.find((p) => p.userId === me);
-    if (mine?.answer === 'no') continue;
-    const done = doneOn(e, day);
+    // „Kann nicht“ bleibt grau stehen, wie die Karte in KiezCoins nach hinten rückt; so lässt sich die Antwort ändern
+    const done = doneOn(e, day) || mine?.answer === 'no';
     const time = e.atTime ?? clock(e.untilTime);
     const until = !!time && !e.atTime;
     const endTime = e.atTime ? clock(e.untilTime) : undefined;

@@ -34,12 +34,13 @@ describe('Tagesansicht (Blatt F, 2026-12-28)', () => {
   const view = dayRows(DAY, NOW, { list, events, group, me: 'me' });
   const titles = view.rows.map((r) => r.title);
   it('nach Uhrzeit, ohne Uhrzeit nach der Linie, anderer Tag und Stapel fehlen', () => {
-    assert.deepEqual(titles, ['Yoga', 'Blutabnahme', 'Milch kaufen', 'Zahnarzt', 'Chorprobe', 'Steuer abgeben', 'Elternabend']);
+    assert.deepEqual(titles, ['Yoga', 'Blutabnahme', 'Milch kaufen', 'Kann nicht', 'Zahnarzt', 'Chorprobe', 'Steuer abgeben', 'Elternabend']);
     assert.equal(view.nowAt, 2);
   });
   it('Vergangenes grau, Frist und offenes nicht', () => {
     const past = Object.fromEntries(view.rows.map((r) => [r.title, r.past]));
-    assert.deepEqual(past, { Yoga: true, Blutabnahme: true, 'Milch kaufen': false, Zahnarzt: false, Chorprobe: false, 'Steuer abgeben': false, Elternabend: false });
+    // „Kann nicht“ bleibt grau stehen wie in KiezCoins, statt zu verschwinden
+    assert.deepEqual(past, { Yoga: true, Blutabnahme: true, 'Milch kaufen': false, 'Kann nicht': true, Zahnarzt: false, Chorprobe: false, 'Steuer abgeben': false, Elternabend: false });
   });
   it('Zeichen, Frist, Ende, eingeschoben, Gruppe', () => {
     const by = (t: string) => view.rows.find((r) => r.title === t)!;
@@ -57,5 +58,23 @@ describe('Tagesansicht (Blatt F, 2026-12-28)', () => {
     assert.equal(v.nowAt, null);
     assert.deepEqual(v.rows.map((r) => r.title), ['Yoga']);
     assert.equal(v.rows[0].sign, 'habit');
+  });
+  it('gemerkte Schaufenster-Termine und Abgesagtes wie in KiezCoins', () => {
+    const saved = [
+      { id: 'flohmarkt', title: 'Flohmarkt', startsAt: new Date(2026, 11, 28, 14, 0).toISOString(), cancelled: false, showcase: 'Kiezladen' },
+      { id: 'lesung', title: 'Lesung', startsAt: new Date(2026, 11, 28, 20, 0).toISOString(), cancelled: true, showcase: 'Buchladen' },
+      { id: 'spaeter', title: 'Später', startsAt: new Date(2026, 11, 29, 9, 0).toISOString(), cancelled: false, showcase: 'Kiezladen' },
+    ];
+    const abgesagt = ev({ id: 'ab', title: 'Abgesagt', start: new Date(2026, 11, 28, 15, 0).toISOString(), status: 'cancelled' });
+    const v = dayRows(DAY, NOW, { list: [], events: [...events, abgesagt], saved, group: [], me: 'me' });
+    const by = (t: string) => v.rows.find((r) => r.title === t)!;
+    assert.deepEqual(v.rows.map((r) => r.title), ['Flohmarkt', 'Abgesagt', 'Chorprobe', 'Lesung']);
+    assert.equal(by('Flohmarkt').sign, 'saved');
+    assert.equal(by('Flohmarkt').calendar, 'Kiezladen');
+    assert.equal(by('Flohmarkt').past, false);
+    assert.equal(by('Lesung').cancelled, true);
+    assert.equal(by('Lesung').past, true);
+    assert.equal(by('Abgesagt').cancelled, true);
+    assert.equal(by('Chorprobe').cancelled, undefined);
   });
 });
