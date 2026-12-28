@@ -45,6 +45,7 @@
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import { AwsClient } from 'npm:aws4fetch@1.0.20';
 
+import { grenze, regeln, zuViele } from '../_shared/grenze.ts';
 import { objectSize, r2Config, signedUrl } from '../_shared/r2.ts';
 import { encodeBase64 } from 'jsr:@std/encoding@1/base64';
 import { Image } from 'https://deno.land/x/imagescript@1.3.0/mod.ts';
@@ -1379,6 +1380,8 @@ Deno.serve(async (req) => {
   const user = auth.user;
   if (!user || user.is_anonymous) return reply({ error: 'auth' }, 401);
   const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
+  // Aufrufgrenze je Konto (2026-12-28, ../_shared/grenze.ts), vor jeder Arbeit
+  if (!(await grenze(admin, regeln('weiterposten', user.id)))) return zuViele(cors);
 
   let input: Record<string, unknown>;
   try {

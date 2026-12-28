@@ -23,6 +23,8 @@ create function storage.filename(name text) returns text language sql immutable 
 create table cron.job (jobid serial primary key, jobname text, schedule text, command text);
 create function cron.schedule(n text, s text, c text) returns bigint language sql as $$ insert into cron.job(jobname, schedule, command) values (n, s, c) returning jobid $$;
 create function cron.unschedule(n text) returns boolean language sql as $$ delete from cron.job where jobname = n returning true $$;
+create function cron.alter_job(job_id bigint, schedule text default null, command text default null, database text default null, username text default null, active boolean default null)
+returns void language sql as $$ update cron.job set schedule = coalesce(alter_job.schedule, job.schedule), command = coalesce(alter_job.command, job.command) where jobid = job_id $$;
 -- Supabase Vault (2026-11-14): Ersatz ohne Verschlüsselung, nur damit die Migrationen und Tests lokal laufen.
 -- Wie bei Supabase kommen anon und authenticated nicht an das Schema vault heran.
 create schema vault;
