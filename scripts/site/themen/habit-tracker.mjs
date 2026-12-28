@@ -23,7 +23,7 @@ export const vorspann = [
 
 export const abschnitte = [
   {
-    // src/data/reminders.ts (Kopf: x-mal pro Woche, feste Wochentage mit Uhrzeit), auf morgen schieben (Zeile 49)
+    // packages/daten/data/reminders.ts (Kopf: x-mal pro Woche, feste Wochentage mit Uhrzeit), auf morgen schieben (Zeile 49)
     h: ['Was er kann', 'What it does'],
     punkte: [
       ['Gewohnheiten an <strong>festen Wochentagen</strong>, auf Wunsch mit Uhrzeit.', 'Habits on <strong>fixed weekdays</strong>, with a time if you like.'],
@@ -57,7 +57,7 @@ export const fragen = [
     a: ['Ja, ohne Werbung und ohne Tracking. Deine Daten liegen auf Servern in der EU.', 'Yes, with no ads and no tracking. Your data is stored on servers in the EU.'],
   },
   {
-    // src/data/reminders.ts: Gewohnheiten und Aufgaben sind beides Erinnerungen in Routine
+    // packages/daten/data/reminders.ts: Gewohnheiten und Aufgaben sind beides Erinnerungen in Routine
     q: ['Kann ich auch einfache Aufgaben eintragen?', 'Can I add one-off tasks too?'],
     a: ['Ja. Gewohnheiten, Aufgaben und Termine stehen zusammen in Routine. Mehr dazu bei der <a href="{to-do-liste}">To-do-Liste</a>.', 'Yes. Habits, tasks and events sit together in Routine. More on the <a href="{to-do-liste}">to-do list</a> page.'],
   },

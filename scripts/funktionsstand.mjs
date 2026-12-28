@@ -218,7 +218,7 @@ function offline() {
   out.push(fact('Beim Start zeigt die App den **letzten Stand von Profil und Feed** vom Gerät und lädt im Hintergrund neu', 'src/data/startCache.ts', /Letzter Stand von Profil und Feed auf dem Gerät/));
   out.push(fact('Ohne Netz zeigt der Feed **„Du bist offline“**', 'src/components/FeedStateMessage.tsx', /title: 'Du bist offline'/));
   out.push(fact('Ein Kommentar, der nicht ankommt, bleibt **im Feld stehen**, statt verloren zu gehen', 'src/components/Comments.tsx', /Nicht angekommen \(offline/));
-  out.push(fact('**Routine und Erinnerungen liegen auf dem Server** (Tabelle `reminders`), nicht nur auf dem Gerät', 'src/data/reminders.ts', /supabase\.from\('reminders'\)/));
+  out.push(fact('**Routine und Erinnerungen liegen auf dem Server** (Tabelle `reminders`), nicht nur auf dem Gerät', 'packages/daten/data/reminders.ts', /supabase\.from\('reminders'\)/));
   out.push(fact('Check-in: Was ohne Netz nicht gespeichert wurde, **speichert die App beim nächsten Mal nach**', 'src/components/routine/checkIn.tsx', /etwa weil das Speichern ohne Netz fehlschlug/));
   out.push(fact('Feed-Zustand **offline** wird an „fetch/network“-Fehlern erkannt', 'src/data/store/provider.tsx', /const offline = \/fetch\|network\//));
 
