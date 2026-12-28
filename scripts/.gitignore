@@ -1,0 +1,5 @@
+# Python-Zwischendateien. Steht bewusst hier und nicht in der .gitignore im Wurzelordner:
+# Die Wurzel-.gitignore zählt zum Fingerabdruck von expo-updates (Quelle „bareGitIgnore“),
+# jede Zeile dort schneidet installierte Apps von Updates ab (#1191, gefunden 28.12.2026).
+__pycache__/
+*.pyc
