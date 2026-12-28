@@ -78,6 +78,9 @@ export const styles = themed(() => StyleSheet.create({
   },
   // Name des Stapels vor der Zeit (Daria, 2026-11-30): gleiche Schrift, in voller Tinte
   metaStack: { color: color.routine.ink },
+  /** Kopfzeile mit Profilkreisen der Gruppe davor (gemeinsame Kalender, 2026-12-28) */
+  metaRow: { flexDirection: 'row', alignItems: 'center', gap: space[8] },
+  metaRowText: { flex: 1 },
   title: {
     ...text.listTitle,
     color: color.routine.ink,

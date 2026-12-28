@@ -752,7 +752,7 @@ export function DoneState({ label, hint: hintText = 'Tippen nimmt den Haken zur�
  */
 /** Zeit und Titel. Meldet seine Höhe an den Stapel: So weit schaut die Karte aufgefächert heraus (Daria, 2026-11-28) */
 /** `stack`: Name des Stapels vor Zeit und Frist (Daria, 2026-11-30), in Karten des Tages */
-export function CardHead({ meta, title, struck = false, stack }: { meta: string; title: string; struck?: boolean; stack?: string }) {
+export function CardHead({ meta, title, struck = false, stack, lead }: { meta: string; title: string; struck?: boolean; stack?: string; lead?: ReactNode }) {
   const report = useContext(StackHead);
   const [width, setWidth] = useState(0);
   const fit = titleFit(title, width);
@@ -765,11 +765,14 @@ export function CardHead({ meta, title, struck = false, stack }: { meta: string;
       }}
     >
       {stack ? (
-        <Text style={styles.meta} numberOfLines={1}>
-          <Text noTranslate style={styles.metaStack}>{stack}</Text>
-          {' · '}
-          {meta}
-        </Text>
+        <View style={styles.metaRow}>
+          {lead}
+          <Text style={[styles.meta, styles.metaRowText]} numberOfLines={1}>
+            <Text noTranslate style={styles.metaStack}>{stack}</Text>
+            {' · '}
+            {meta}
+          </Text>
+        </View>
       ) : (
         <Text style={styles.meta}>{meta}</Text>
       )}
