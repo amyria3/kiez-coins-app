@@ -1,11 +1,14 @@
+import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { DayRow, DaySign, DayView } from '@kiezcoins/daten/data/dayRows';
 import { capitalize } from '@kiezcoins/daten/data/reminderDates';
 import { t } from '@kiezcoins/sprache/texts';
+import { ManageButton, type ActionItem } from '@kiezcoins/ui/components/ActionMenu';
+import { Icon } from '@kiezcoins/ui/components/icons/Icon';
 import { Pill } from '@kiezcoins/ui/components/Pill';
 import { Text } from '@kiezcoins/ui/components/T';
-import { color, palette, space, text, themed } from '@kiezcoins/ui/theme/tokens';
+import { color, palette, size, space, text, themed } from '@kiezcoins/ui/theme/tokens';
 
 /**
  * Tag als gewöhnliche Liste nach Uhrzeit (Blatt F, Maria 2026-12-28): Zeitspalte, feste Zeichenspalte, Titel bündig.
@@ -20,6 +23,8 @@ export function DayList({
   onOpen,
   onJoin,
   onTick,
+  menuOf,
+  desktop,
 }: {
   rows: DayRow[];
   nowAt: number | null;
@@ -29,12 +34,15 @@ export function DayList({
   onJoin: (row: DayRow) => void;
   /** Abhaken und zurücknehmen, wie „Erledigt“ in KiezCoins; nur heute */
   onTick?: (row: DayRow) => void;
+  /** Menü an der Zeile: Halten öffnet es, am Desktop auch ••• am Ende der Zeile, sichtbar beim Darüberfahren */
+  menuOf?: (row: DayRow) => ActionItem[];
+  desktop?: boolean;
 }) {
   const items: React.ReactNode[] = [];
   rows.forEach((row, i) => {
     if (i === nowAt) items.push(<NowLine key="now" time={now} />);
     if (section && i === section.at) items.push(<SectionHead key="section" label={section.kind === 'tomorrow' ? t('Morgen zu tun') : t('Ab {time}', { time: section.from ?? '' })} />);
-    items.push(<Row key={row.key} row={row} line={i > 0 && i !== nowAt && i !== section?.at} onOpen={onOpen} onJoin={onJoin} onTick={onTick} />);
+    items.push(<Row key={row.key} row={row} line={i > 0 && i !== nowAt && i !== section?.at} onOpen={onOpen} onJoin={onJoin} onTick={onTick} menu={menuOf?.(row) ?? []} desktop={!!desktop} />);
   });
   if (nowAt !== null && nowAt >= rows.length) items.push(<NowLine key="now" time={now} />);
   return <View>{items}</View>;
@@ -66,16 +74,48 @@ function NowLine({ time }: { time: string }) {
 export const tickable = (row: DayRow) =>
   (row.source === 'reminder' || row.source === 'group') && row.sign !== 'termin' && !row.cancelled && row.group?.myAnswer !== 'no';
 
-function Row({ row, line, onOpen, onJoin, onTick }: { row: DayRow; line: boolean; onOpen: (row: DayRow) => void; onJoin: (row: DayRow) => void; onTick?: (row: DayRow) => void }) {
+type RowProps = {
+  row: DayRow;
+  line: boolean;
+  onOpen: (row: DayRow) => void;
+  onJoin: (row: DayRow) => void;
+  onTick?: (row: DayRow) => void;
+  menu: ActionItem[];
+  desktop: boolean;
+};
+
+/**
+ * Menü an der Zeile (2026-12-29, Prüfung Kalender: absagen und löschen ging nicht): Halten öffnet es wie an den Karten
+ * in KiezCoins, am Desktop zusätzlich ••• am Zeilenende, das beim Darüberfahren erscheint und seinen Platz immer hält,
+ * damit die Titel nicht springen. Eine Zeile ohne Formular (verbundener Kalender) öffnet das Menü auch beim Tippen.
+ */
+function Row(props: RowProps) {
+  if (!props.menu.length) return <RowBody {...props} />;
+  return (
+    <ManageButton
+      items={props.menu}
+      label="Mehr zu diesem Eintrag"
+      trigger={(open) => <RowBody {...props} openMenu={open} />}
+    />
+  );
+}
+
+function RowBody({ row, line, onOpen, onJoin, onTick, desktop, openMenu }: RowProps & { openMenu?: () => void }) {
+  const [hover, setHover] = useState(false);
   const quiet = row.past || !!row.waiting;
   const ink = quiet ? color.text.secondary : color.text.primary;
   // Verbundene und gemerkte Termine lassen sich hier nur lesen
   const opens = row.source === 'reminder' || row.source === 'group';
+  const press = opens ? () => onOpen(row) : openMenu;
   return (
     <Pressable
-      onPress={opens ? () => onOpen(row) : undefined}
-      disabled={!opens}
-      accessibilityRole={opens ? 'button' : undefined}
+      onPress={press}
+      onLongPress={openMenu}
+      delayLongPress={400}
+      onHoverIn={desktop ? () => setHover(true) : undefined}
+      onHoverOut={desktop ? () => setHover(false) : undefined}
+      disabled={!press}
+      accessibilityRole={press ? 'button' : undefined}
       style={({ pressed }) => [styles.row, line && styles.rowLine, pressed && styles.pressed]}
     >
       <View style={styles.timeCol}>
@@ -118,6 +158,17 @@ function Row({ row, line, onOpen, onJoin, onTick }: { row: DayRow; line: boolean
         <View style={styles.trail}>
           <Pill label="Bin dabei" small onPress={() => onJoin(row)} />
         </View>
+      ) : null}
+      {desktop && openMenu ? (
+        <Pressable
+          onPress={openMenu}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel={t('Mehr zu diesem Eintrag')}
+          style={({ pressed }) => [styles.more, !hover && styles.moreHidden, pressed && styles.pressed]}
+        >
+          <Icon name="more" color={ink} size={size.icon} />
+        </Pressable>
       ) : null}
     </Pressable>
   );
@@ -178,6 +229,9 @@ const styles = themed(() =>
     struck: { textDecorationLine: 'line-through' },
     sub: { ...text.small, color: color.text.secondary },
     trail: { marginLeft: space[12], alignSelf: 'center' },
+    // Fläche wie die drei Punkte an den Karten (34), mittig zur ersten Zeile
+    more: { width: 34, height: text.bodyLarge.lineHeight, marginLeft: space[8], alignItems: 'center', justifyContent: 'center' },
+    moreHidden: { opacity: 0 },
     dot: { width: SIGN, height: SIGN, borderRadius: SIGN / 2 },
     square: { width: SIGN, height: SIGN, borderRadius: 2 },
     ring: { borderWidth: 1.5 },
