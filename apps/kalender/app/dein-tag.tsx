@@ -29,7 +29,7 @@ export default function DeinTag() {
   const goBack = useGoBack();
   const { loading, session } = useSession();
   if (loading) return null;
-  if (!session) return <Redirect href="/anmelden" />;
+  if (!session) return <Redirect href="/willkommen" />;
   return (
     <SubScreen title="Dein Tag" navigation="back" onLeadingPress={goBack} backLabel="Zurück zu Dein Konto" column={DESKTOP_MENU_WIDTH}>
       <Settings />

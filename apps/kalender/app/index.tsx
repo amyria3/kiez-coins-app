@@ -30,6 +30,7 @@ import { DayList } from '../components/DayList';
 import { HabitList, HabitStats } from '../components/HabitViews';
 import { StackList } from '../components/StackList';
 import { TimeGrid } from '../components/TimeGrid';
+import { wasOnboarded } from '../lib/onboarding';
 import { ViewSwitch, ViewSwitchClosed, useViewSwitch, type CalendarView } from '../components/ViewSwitch';
 
 type Data = { list: Reminder[]; events: CalendarEvent[]; saved: SavedShowcaseEvent[]; group: GroupEntry[]; stacks: Stack[]; habitDays: HabitDays; times: DayTimes };
@@ -41,8 +42,19 @@ export default function Today() {
   useLook();
   const { loading, session } = useSession();
   if (loading) return null;
-  if (!session) return <Redirect href="/anmelden" />;
-  return <Day me={session.user.id} />;
+  if (!session) return <Redirect href="/willkommen" />;
+  return <Onboarded me={session.user.id} />;
+}
+
+/** Wer den Kalender auf diesem Gerät zum ersten Mal öffnet, kommt erst zu „Kalender verbinden“ (Onboarding Blatt M) */
+function Onboarded({ me }: { me: string }) {
+  const [ok, setOk] = useState<boolean | null>(null);
+  useEffect(() => {
+    wasOnboarded(me).then(setOk);
+  }, [me]);
+  if (ok === null) return null;
+  if (!ok) return <Redirect href="/verbinden" />;
+  return <Day me={me} />;
 }
 
 function Day({ me }: { me: string }) {
@@ -180,7 +192,16 @@ function Day({ me }: { me: string }) {
           ) : null
         ) : span === 1 ? (
           <View style={styles.list}>
-            {list && list.rows.length === 0 ? <Text style={styles.empty}>{offset === 0 ? 'Für heute ist nichts geplant.' : 'An diesem Tag ist nichts geplant.'}</Text> : null}
+            {list && list.rows.length === 0 ? <Text style={styles.empty}>{offset === 0 ? (
+                  <>
+                    {t('Für heute steht nichts im Kalender.')}{' '}
+                    <Text style={styles.emptyLink} accessibilityRole="link" onPress={() => router.push('/konto')}>
+                      Kalender verbinden
+                    </Text>
+                  </>
+                ) : (
+                  'An diesem Tag steht nichts im Kalender.'
+                )}</Text> : null}
             {list ? <DayList rows={list.rows} nowAt={list.nowAt} section={list.section} now={clock} onOpen={open} onJoin={join} onTick={offset === 0 ? tickRow : undefined} /> : null}
           </View>
         ) : grid ? (
@@ -225,6 +246,7 @@ const styles = themed(() =>
     date: { ...text.body, color: color.text.secondary },
     list: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: color.line.hairline, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: color.line.hairline },
     empty: { ...text.body, color: color.text.secondary, paddingVertical: space[16] },
+    emptyLink: { textDecorationLine: 'underline', color: color.text.primary },
     // Absolut gesetzt wirkt `alignSelf` nicht: die Leiste geht über die ganze Breite, der Knopf steht mittig darin
     bottom: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: space[16], alignItems: 'center' },
     bottomInner: { width: '100%', maxWidth: 680 },

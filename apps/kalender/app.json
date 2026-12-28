@@ -10,7 +10,7 @@
     "owner": "kiezcoins",
     "ios": {
       "bundleIdentifier": "de.kiezcoins.calendar",
-      "supportsTablet": true,
+      "supportsTablet": false,
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
         "CFBundleDevelopmentRegion": "de",
