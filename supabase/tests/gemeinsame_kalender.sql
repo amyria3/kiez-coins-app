@@ -32,6 +32,9 @@ do $$ begin
   end if;
 end $$;
 
+-- Beitritt schickt schon „Einladung angenommen“ (push_on_group_member); die zählt hier nicht
+delete from public.push_outbox where user_id in ('00000000-0000-4000-e100-00000000000a', '00000000-0000-4000-e100-00000000000b');
+
 -- A trägt „Elternabend“ übermorgen um 19:30 ein, mit B
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-4000-e100-00000000000a","role":"authenticated"}';
