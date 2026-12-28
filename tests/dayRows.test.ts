@@ -78,3 +78,45 @@ describe('Tagesansicht (Blatt F, 2026-12-28)', () => {
     assert.equal(by('Chorprobe').cancelled, undefined);
   });
 });
+
+// Blatt M (Maria Arkadieff, 2026-12-28 23:43: „Ja passt“): Tagesbeginn 08:00 und Feierabend 21:00
+describe('Tagesbeginn und Feierabend (Blatt M)', () => {
+  const times = { start: '08:00', end: '21:00' };
+  const m = [
+    rem({ id: 'joga', want: '15 min Joga jeden Tag', weekdays: [1, 2, 3, 4, 5, 6, 7], fitsEarly: true, fitsLate: true }),
+    rem({ id: 'tatum', want: 'Tatum anrufen', weekdays: [1, 2, 3, 4, 5, 6, 7] }),
+    rem({ id: 'klavier', want: 'Klavier 1h', perWeek: 5 }),
+    rem({ id: 'sendung', want: 'Sendung zurückschicken' }),
+    rem({ id: 'antrag', want: 'Antrag abschicken', onDate: DAY, untilTime: '23:59' }),
+    rem({ id: 'zahn', want: 'Zahnarzt', onDate: DAY, atTime: '09:30', untilTime: '10:30' }),
+  ];
+  it('abends: nur „passt auch spät“ eingeschoben, Frist bleibt, Habits ohne Luft bleiben, der Rest morgen', () => {
+    const v = dayRows(DAY, new Date(2026, 11, 28, 22, 31), { list: m, events: [], times });
+    const after = v.rows.slice(v.nowAt ?? 0).map((r) => r.title);
+    assert.deepEqual(after, ['15 min Joga jeden Tag', 'Antrag abschicken', 'Tatum anrufen', 'Klavier 1h', 'Sendung zurückschicken']);
+    assert.equal(v.rows.find((r) => r.id === 'joga')?.fits, 'late');
+    assert.equal(v.rows.find((r) => r.id === 'tatum')?.inserted, undefined);
+    assert.equal(v.section?.kind, 'tomorrow');
+    assert.equal(v.rows[v.section!.at].title, 'Klavier 1h');
+    assert.equal(v.rows.find((r) => r.id === 'klavier')?.habit?.left, 5);
+  });
+  it('am Sonntag hat Klavier keine Luft mehr und bleibt bei heute', () => {
+    const sunday = '2027-01-03';
+    const v = dayRows(sunday, new Date(2027, 0, 3, 22, 0), { list: m.map((r) => (r.id === 'klavier' ? { ...r, doneThisWeek: 4 } : r)), events: [], times });
+    assert.ok(v.rows.findIndex((r) => r.id === 'klavier') < v.section!.at);
+  });
+  it('morgens: nur „passt auch früh“ eingeschoben, der Rest unter „Ab 08:00“ vor den Terminen ab dann', () => {
+    const v = dayRows(DAY, new Date(2026, 11, 28, 7, 10), { list: m, events: [], times });
+    assert.deepEqual(
+      v.rows.map((r) => r.title),
+      ['15 min Joga jeden Tag', 'Tatum anrufen', 'Klavier 1h', 'Sendung zurückschicken', 'Antrag abschicken', 'Zahnarzt'],
+    );
+    assert.deepEqual(v.section, { at: 1, kind: 'later', from: '08:00' });
+    assert.equal(v.rows[0].fits, 'early');
+  });
+  it('tagsüber wie bisher alles eingeschoben', () => {
+    const v = dayRows(DAY, new Date(2026, 11, 28, 12, 0), { list: m, events: [], times });
+    assert.equal(v.section, undefined);
+    assert.ok(v.rows.filter((r) => !r.time).every((r) => r.inserted));
+  });
+});
