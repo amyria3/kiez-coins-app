@@ -1,9 +1,9 @@
 import { Pressable, type StyleProp, type TextStyle } from 'react-native';
 import { useRouter } from 'expo-router';
 
-import { Text } from './T';
-import { t } from '../data/texts';
-import { size, space } from '../theme/tokens';
+import { Text } from '@kiezcoins/ui/components/T';
+import { t } from '@kiezcoins/sprache/texts';
+import { size, space } from '@kiezcoins/ui/theme/tokens';
 
 /**
  * Zahl neben dem Herz als eigener Knopf: öffnet, wer den Post geliked hat (Daria, 2026-11-05).

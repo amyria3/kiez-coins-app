@@ -16,6 +16,8 @@
 //   npx supabase functions deploy fotos-aufraeumen --no-verify-jwt --project-ref aqxzxpxrshizlaqyjplw
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
 
+import { anschluss, grenze, istIntern, regeln, zuViele } from '../_shared/grenze.ts';
+
 const BUCKETS = ['photos', 'photos-private', 'chat-anhaenge'] as const;
 const MIN_AGE_MS = 24 * 60 * 60 * 1000;
 const PAGE = 1000;
@@ -206,6 +208,9 @@ Deno.serve(async (req) => {
       global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } },
     });
     const { data: who } = await caller.auth.getUser();
+    // Aufrufgrenze (2026-12-28, ../_shared/grenze.ts): je Konto, ohne Anmeldung je Anschluss, vor dem Nachschlagen
+    const halt = await grenze(admin, regeln('fotos-aufraeumen', who.user?.id ?? (await anschluss(req))));
+    if (halt) return zuViele(cors, halt);
     const { data: row } = await admin.from('challenges').select('author_id, status').eq('id', post).maybeSingle();
     // Fotos eines gelöschten Posts in den privaten Speicher bringen darf jeder Aufruf, das macht der nächtliche Lauf
     // ohnehin. Alles andere nur die Ersteller:in.
@@ -220,6 +225,9 @@ Deno.serve(async (req) => {
       return reply({ error: 'move' }, 500);
     }
   }
+  // Prüfen und Aufräumen über alle Fotos nur für den nächtlichen Datenbank-Auftrag (2026-12-28): Kopfzeile
+  // x-kiez-intern. Vorher konnte jeder Aufruf das Durchsuchen aller Speicher anstoßen. Ohne Migration wie bisher.
+  if ((await istIntern(req, admin)) === false) return reply({ error: 'auth' }, 401);
   try {
     // Erst Fotos gelöschter Posts privat machen; was dabei frei wird, löscht der nächste Lauf (jünger als 24 Stunden)
     if (remove) await placeDeletedPosts(admin).catch((e) => console.error('fotos-aufraeumen gelöscht', (e as Error).message));

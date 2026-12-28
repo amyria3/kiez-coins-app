@@ -3,10 +3,10 @@ import { StyleSheet, View, type StyleProp, type TextStyle } from 'react-native';
 
 import type { Challenge } from '../data/types';
 import { weChallengeText } from '../data/weChallenge';
-import { color, font, typeScale } from '../theme/tokens';
-import { appLook } from '../theme/look';
-import { Text } from './T';
-import { usePrivateSignal } from '../theme/signal';
+import { color, font, typeScale } from '@kiezcoins/ui/theme/tokens';
+import { appLook } from '@kiezcoins/ui/theme/look';
+import { Text } from '@kiezcoins/ui/components/T';
+import { usePrivateSignal } from '@kiezcoins/ui/theme/signal';
 import { MentionText } from './Mentions';
 
 /**

@@ -35,6 +35,8 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import QRCode from 'npm:qrcode@1.5.4';
 
+import { anschluss, anschlussVon, grenze, regeln, zuViele } from '../_shared/grenze.ts';
+
 import { cardMail, cleanMeetingPlace, cleanRecipientName, cleanSenderName, contactMail, isEmail, personMail, type CardMailData, type Meeting, type QrMatrix } from './mail.ts';
 
 const SITE = 'https://kiezcoins.de';
@@ -112,7 +114,7 @@ async function personCard(req: Request, input: Record<string, unknown>): Promise
   // Konten ohne Mail haben eine erfundene Adresse (konto-ohne-mail): dann keine Kopie und kein „Antworten“
   const own = user.email && !user.email.endsWith('@ohne-mail.kiezcoins.de') && isEmail(user.email) ? user.email : '';
 
-  const ip = (req.headers.get('x-forwarded-for') ?? '').split(',')[0].trim() || req.headers.get('x-real-ip') || 'unbekannt';
+  const ip = anschlussVon(req);
   const device = await hash('geraet', ip);
   const recipient = await hash('empfaenger', to.toLowerCase());
   const hourAgo = new Date(Date.now() - 3600e3).toISOString();
@@ -201,6 +203,11 @@ Deno.serve(async (req) => {
   }
   // Verstecktes Feld ausgefüllt: so tun, als wäre die Mail raus
   if (typeof input.website === 'string' && input.website) return reply({ ok: true });
+  // Aufrufgrenze je Anschluss (2026-12-28, ../_shared/grenze.ts), bevor Karte oder Schaufenster nachgeschlagen werden.
+  // Die genauen Grenzen für Mails (LIMITS) zählen weiter danach.
+  const limiter = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
+  const halt = await grenze(limiter, regeln('visitenkarte-mail', await anschluss(req)));
+  if (halt) return zuViele(cors, halt);
   if (input.art === 'person') return personCard(req, input);
   const slug = typeof input.slug === 'string' ? input.slug.trim().toLowerCase() : '';
   if (!/^[a-z0-9][a-z0-9-]{2,39}$/.test(slug)) return reply({ error: 'input' }, 400);
@@ -259,7 +266,7 @@ Deno.serve(async (req) => {
   const teamMail = typeof (own ?? s).email === 'string' ? String((own ?? s).email).trim() : '';
   if (contact && !isEmail(teamMail)) return reply({ error: 'no_contact' }, 404);
 
-  const ip = (req.headers.get('x-forwarded-for') ?? '').split(',')[0].trim() || req.headers.get('x-real-ip') || 'unbekannt';
+  const ip = anschlussVon(req);
   const device = await hash('geraet', ip);
   const recipient = await hash('empfaenger', to.toLowerCase());
   // Kontakte zählen je Schaufenster, getrennt von Visitenkarten an die Adresse des Teams

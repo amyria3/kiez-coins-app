@@ -1,8 +1,23 @@
 import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import type { Attendee as DeviceAttendee, Event as DeviceEvent } from 'expo-calendar/legacy';
 
 import { SUPABASE_URL, supabase } from '../lib/supabase';
 import { calBookingId } from './calBooking';
+import {
+  compact,
+  conferenceLink,
+  htmlToText,
+  textOf,
+  uniquePeople,
+  webUrl,
+  type EventDetails,
+  type EventPerson,
+  type EventPersonKind,
+  type EventPersonRole,
+  type EventPersonStatus,
+  type EventRecurrence,
+} from './calendarDetails';
 import { addDays, localDate } from './reminders';
 
 /**
@@ -12,6 +27,8 @@ import { addDays, localDate } from './reminders';
  *   Function holt sie, da Kalenderdienste den Abruf aus dem Browser verbieten.
  * - Import vom Gerät: Kalender auf dem Android-Handy (expo-calendar), Auswahl auf dem Gerät gespeichert.
  * Importierte Termine erscheinen in Routine als Termine (Daria, 2026-11-10). Migration 20261110000300_kalender.
+ * Beide Wege bringen alles mit, was der Kalender hergibt (Maria, 2026-12-28: „Es sollen keine Informationen verloren
+ * gehen“): Felder in src/data/calendarDetails.ts.
  */
 export type CalendarEvent = {
   id: string;
@@ -24,7 +41,9 @@ export type CalendarEvent = {
   calendar: string;
   /** Buchungsnummer bei Cal.com (Daria, 2026-11-25): Die Karte bietet dann „Absagen“ an, siehe calBooking.ts */
   calBooking?: string;
-};
+  /** Ort aus dem Kalender (Maria, 2026-12-28: „Es muss natürlich die Location zeigen“) */
+  location?: string;
+} & EventDetails;
 
 /**
  * `shown`: eigener Schalter je Kalender, aus blendet seine Termine in Routine aus (Daria, 2026-11-13).
@@ -118,11 +137,18 @@ export async function rememberShownBeforeGroupOff(group: string, ids: string[]) 
   await AsyncStorage.setItem(GROUP_KEY + group, JSON.stringify(ids)).catch(() => {});
 }
 
+// Letzte Liste je Zeitraum: Greift die Aufrufgrenze (2026-12-28), bleiben die Termine stehen, statt zu verschwinden
+const lastLinked = new Map<number, CalendarEvent[]>();
 async function linkedEvents(days: number): Promise<CalendarEvent[]> {
+  // `cancelled`: auch abgesagte Termine, die Karte zeigt sie durchgestrichen. Ältere Versionen fragen nicht danach.
   const { data, error } = await supabase.functions.invoke<{ events?: CalendarEvent[] }>('kalender', {
-    body: { action: 'events', days },
+    body: { action: 'events', days, cancelled: true },
   });
-  return error || !data?.events ? [] : data.events;
+  if (!error && data?.events) {
+    lastLinked.set(days, data.events);
+    return data.events;
+  }
+  return (error as { context?: Response } | null)?.context?.status === 429 ? (lastLinked.get(days) ?? []) : [];
 }
 
 // ---------- Import vom Gerät (Android- und iPhone-App) ----------
@@ -191,17 +217,40 @@ async function deviceEvents(days: number): Promise<CalendarEvent[]> {
       start,
       addDays(days, start),
     );
-    return events.map((e) => {
+    // Teilnehmende fragt das Gerät je Termin ab; je 8 gleichzeitig, ein Fehler lässt nur die Teilnehmenden weg
+    const guests: DeviceAttendee[][] = [];
+    for (let i = 0; i < events.length; i += 8) {
+      const part = await Promise.all(
+        events.slice(i, i + 8).map((e) =>
+          Calendar.getAttendeesForEventAsync(e.id, e.recurrenceRule ? { instanceStartDate: e.startDate } : undefined).catch(() => []),
+        ),
+      );
+      guests.push(...part);
+    }
+    return events.map((e, i) => {
       const s = new Date(e.startDate);
       const calBooking = calBookingId(null, e.notes);
+      const allDay = !!e.allDay;
+      // Ganztägig: Ende als Tag nach dem letzten Tag, wie im iCal-Weg (DTEND). Android liefert schon Mitternacht danach,
+      // das iPhone 23:59:59 am letzten Tag.
+      const end = e.endDate ? new Date(e.endDate) : undefined;
+      const endDay = !end
+        ? undefined
+        : end.getHours() === 0 && end.getMinutes() === 0
+          ? localDate(end)
+          : end.getUTCHours() === 0 && end.getUTCMinutes() === 0
+            ? end.toISOString().slice(0, 10)
+            : localDate(addDays(1, end));
       return {
         id: `device:${e.id}:${s.toISOString()}`,
         title: e.title || '(ohne Titel)',
-        start: e.allDay ? localDate(s) : s.toISOString(),
-        end: e.endDate ? new Date(e.endDate).toISOString() : undefined,
-        allDay: !!e.allDay,
+        start: allDay ? localDate(s) : s.toISOString(),
+        end: end ? (allDay ? endDay : end.toISOString()) : undefined,
+        allDay,
         calendar: names.get(e.calendarId) ?? '',
         ...(calBooking ? { calBooking } : {}),
+        ...(e.location?.trim() ? { location: e.location.replace(/\s*\n\s*/g, ', ').trim() } : {}),
+        ...deviceDetails(e, guests[i] ?? []),
       };
     });
   } catch {
@@ -209,14 +258,102 @@ async function deviceEvents(days: number): Promise<CalendarEvent[]> {
   }
 }
 
+const DEVICE_STATUS: Record<string, EventPersonStatus> = {
+  accepted: 'accepted',
+  declined: 'declined',
+  tentative: 'tentative',
+  pending: 'pending',
+  invited: 'pending',
+  delegated: 'delegated',
+};
+const DEVICE_ROLE: Record<string, EventPersonRole> = {
+  chair: 'chair',
+  organizer: 'chair',
+  required: 'required',
+  attendee: 'required',
+  optional: 'optional',
+  performer: 'required',
+  speaker: 'required',
+  nonParticipant: 'info',
+};
+const DEVICE_KIND: Record<string, EventPersonKind> = { person: 'person', group: 'group', room: 'room', resource: 'resource' };
+const DEVICE_FREQ: Record<string, EventRecurrence['freq']> = { daily: 'daily', weekly: 'weekly', monthly: 'monthly', yearly: 'yearly' };
+const WEEKDAY_CODE = ['', 'SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
+
+/** Person aus dem Gerätekalender (iPhone: Name und oft „mailto:“-Adresse in `url`, Android: Name und `email`) */
+function devicePerson(p: { name?: string; email?: string; url?: string; status?: string; role?: string; type?: string; isCurrentUser?: boolean }): EventPerson | undefined {
+  const mail = p.email?.trim() || (p.url?.startsWith('mailto:') ? p.url.slice(7).trim() : '');
+  const name = p.name?.trim();
+  const link = mail ? undefined : webUrl(p.url);
+  if (!name && !mail && !link) return undefined;
+  return compact({
+    name: name && name.toLowerCase() !== mail.toLowerCase() ? name.slice(0, 200) : undefined,
+    email: mail || undefined,
+    link,
+    status: p.status ? DEVICE_STATUS[p.status] : undefined,
+    role: p.role ? DEVICE_ROLE[p.role] : undefined,
+    kind: p.type ? DEVICE_KIND[p.type] : undefined,
+    me: p.isCurrentUser || undefined,
+  }) as EventPerson;
+}
+
+/** Alles Übrige eines Termins aus dem Gerätekalender, in denselben Feldern wie beim iCal-Weg */
+function deviceDetails(e: DeviceEvent, attendees: DeviceAttendee[]): EventDetails {
+  const r = e.recurrenceRule;
+  const recurrence: EventRecurrence | undefined =
+    r && DEVICE_FREQ[r.frequency]
+      ? (compact({
+          freq: DEVICE_FREQ[r.frequency],
+          interval: r.interval && r.interval > 1 ? r.interval : undefined,
+          byDay: r.daysOfTheWeek?.map((d) => `${d.weekNumber ? d.weekNumber : ''}${WEEKDAY_CODE[d.dayOfTheWeek] ?? ''}`).filter((d) => /[A-Z]{2}$/.test(d)),
+          byMonthDay: r.daysOfTheMonth,
+          byMonth: r.monthsOfTheYear,
+          count: r.occurrence,
+          until: r.endDate ? new Date(r.endDate).toISOString() : undefined,
+        }) as EventRecurrence)
+      : undefined;
+  const organizer = e.organizer
+    ? devicePerson({ ...e.organizer, email: e.organizerEmail })
+    : e.organizerEmail
+      ? devicePerson({ email: e.organizerEmail })
+      : undefined;
+  const iso = (d?: string | Date) => (d ? new Date(d).toISOString() : undefined);
+  const description = htmlToText(e.notes);
+  const status = e.status === 'confirmed' ? 'confirmed' : e.status === 'tentative' ? 'tentative' : e.status === 'canceled' ? 'cancelled' : undefined;
+  return compact({
+    description,
+    url: webUrl(e.url),
+    status,
+    conference: conferenceLink([], [e.location, e.notes, e.url]),
+    organizer,
+    attendees: uniquePeople(attendees.map(devicePerson)),
+    recurrence,
+    free: e.availability === 'free' ? true : undefined,
+    visibility: e.accessLevel === 'public' ? 'public' : e.accessLevel === 'private' ? 'private' : e.accessLevel === 'confidential' ? 'confidential' : undefined,
+    alarms: e.alarms?.map((a) => (typeof a.relativeOffset === 'number' ? -a.relativeOffset : undefined)).filter((m): m is number => typeof m === 'number'),
+    timeZone: textOf(e.timeZone, 100),
+    created: iso(e.creationDate),
+    modified: iso(e.lastModifiedDate),
+    extra: compact({
+      'X-GUESTS-CAN-MODIFY': e.guestsCanModify === undefined ? undefined : String(e.guestsCanModify),
+      'X-GUESTS-CAN-INVITE-OTHERS': e.guestsCanInviteOthers === undefined ? undefined : String(e.guestsCanInviteOthers),
+      'X-GUESTS-CAN-SEE-GUESTS': e.guestsCanSeeGuests === undefined ? undefined : String(e.guestsCanSeeGuests),
+      'X-AVAILABILITY': e.availability && e.availability !== 'busy' && e.availability !== 'free' ? String(e.availability) : undefined,
+    }) as Record<string, string>,
+  }) as EventDetails;
+}
+
 // ---------- Zusammen ----------
 
-/** Termine aus allen verbundenen Kalendern ab heute, nach Beginn sortiert */
-export async function upcomingCalendarEvents(days = 7): Promise<CalendarEvent[]> {
+/**
+ * Termine aus allen verbundenen Kalendern ab heute, nach Beginn sortiert. `cancelled`: abgesagte mit (nur die Liste in
+ * Routine zeigt sie, durchgestrichen); Zählungen, Tagesplan und Kater bekommen sie nicht.
+ */
+export async function upcomingCalendarEvents(days = 7, { cancelled = false }: { cancelled?: boolean } = {}): Promise<CalendarEvent[]> {
   const [linked, device] = await Promise.all([linkedEvents(days).catch(() => []), deviceEvents(days)]);
   const today = localDate();
   return [...linked, ...device]
-    .filter((e) => eventDate(e) >= today)
+    .filter((e) => eventDate(e) >= today && (cancelled || e.status !== 'cancelled'))
     .sort((a, b) => eventStart(a).getTime() - eventStart(b).getTime());
 }
 

@@ -1,9 +1,9 @@
 import { Alert } from 'react-native';
 
 import { deleteShowcase, type Showcase } from '../../data/showcase';
-import { t } from '../../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import { FieldGroup } from '../Content';
-import { NavRow } from '../Rows';
+import { NavRow } from '@kiezcoins/ui/components/Rows';
 
 /**
  * NFC-Sticker vorerst ganz ausgeblendet (Daria, 07.12.2026: „NFC kurz komplett ausblenden, uns auf alles andere

@@ -1,6 +1,7 @@
 import type { ImageSourcePropType } from 'react-native';
 
 import type { PlacedSticker } from './stickerPlacement';
+import type { Gender } from '@kiezcoins/sprache/i18n/gender';
 
 /**
  * Operationsname: in der App ausgeblendet, weil das Taufen verwirrt (Daria, 2026-11-11). Feld und Daten bleiben in
@@ -60,7 +61,7 @@ export type Payout = {
 };
 
 /** Grammatisches Geschlecht (Daria, 24.10.2026): steuert Texte an die Person und über sie. „person“ = unbestimmt. */
-export type Gender = 'er' | 'sie' | 'person';
+export type { Gender };
 
 export type User = {
   id: string;
@@ -308,6 +309,13 @@ export type Group = {
    * ('invite': auffindbar, Beitritt auf Anfrage). Fehlt im Beispielmodus; dann gibt es keine Auswahl.
    */
   visibility?: GroupVisibility;
+  /**
+   * Gemeinsamer Kalender der Gruppe (Maria Arkadieff, 2026-12-28, Migration 20261228000200): an für jede Gruppe, die
+   * Gründer:in kann ihn ausschalten. Fehlt ohne Migration und im Beispielmodus; dann gibt es keinen.
+   */
+  calendarOn?: boolean;
+  /** Wer im gemeinsamen Kalender eintragen darf: alle (`group`, Standard), nur die Gründer:in (`founder`) */
+  calendarEditors?: 'founder' | 'team' | 'group';
   members: GroupMember[];
   createdAt: string;
 };

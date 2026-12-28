@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
-import { Button } from '../../components/Button';
+import { Button } from '@kiezcoins/ui/components/Button';
 import { Explanation } from '../../components/Content';
 import { TextField } from '../../components/Form';
 import { LegalLinks } from '../../components/LegalLinks';
@@ -11,12 +11,12 @@ import { MIN_PASSWORD, useAuth } from '../../data/auth';
 import { loadOwnProfile } from '../../data/remote';
 import { useStore } from '../../data/store';
 import { supabase } from '../../lib/supabase';
-import { themed, space } from '../../theme/tokens';
-import { useNudge } from '../../components/Nudge';
-import { t } from '../../data/texts';
+import { themed, space } from '@kiezcoins/ui/theme/tokens';
+import { useNudge } from '@kiezcoins/ui/components/Nudge';
+import { t } from '@kiezcoins/sprache/texts';
 import { homeAfterOnboarding } from '../../data/pendingInvite';
 import { useGoBack } from '../../lib/goBack';
-import { useLook } from '../../theme/look';
+import { useLook } from '@kiezcoins/ui/theme/look';
 
 const isEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 

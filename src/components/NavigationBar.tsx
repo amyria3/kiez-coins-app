@@ -1,15 +1,15 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { Text } from './T';
+import { Text } from '@kiezcoins/ui/components/T';
 
-import { themed, color, size, space, text, groundStyle, stroke } from '../theme/tokens';
-import { xHeightTop } from '../theme/fontMetrics';
-import { Icon } from './icons/Icon';
-import { IconButton } from './IconButton';
-import { t } from '../data/texts';
-import { SectionIndexAside, SectionIndexButton, SectionIndexMenu, useSectionIndex } from './SectionIndex';
-import { DesktopAside } from './DesktopAside';
-import { useDesktop, usePageGutter } from '../theme/layout';
+import { themed, color, size, space, text, groundStyle, stroke } from '@kiezcoins/ui/theme/tokens';
+import { xHeightTop } from '@kiezcoins/ui/theme/fontMetrics';
+import { Icon } from '@kiezcoins/ui/components/icons/Icon';
+import { IconButton } from '@kiezcoins/ui/components/IconButton';
+import { t } from '@kiezcoins/sprache/texts';
+import { SectionIndexAside, SectionIndexButton, SectionIndexMenu, useSectionIndex } from '@kiezcoins/ui/components/SectionIndex';
+import { DesktopAside } from '@kiezcoins/ui/components/DesktopAside';
+import { useDesktop, usePageGutter } from '@kiezcoins/ui/theme/layout';
 import { useBackLabel } from '../lib/backLabel';
 
 type NavigationBarProps =
@@ -27,6 +27,14 @@ type NavigationBarProps =
       afterTitle?: ReactNode;
       /** Sagt, wohin der Pfeil führt, z. B. „Zurück zu den anderen Gruppen“; Pfeil vor dem Text (Weg zurück) */
       backLabel?: string;
+      /** Icon-Knopf ganz rechts, hinter dem Schnellsprung, z. B. die Lupe der Suche in „Dein Konto“ (28.12.2026) */
+      tool?: ReactNode;
+      /**
+       * Das Werkzeug braucht die ganze Breite, etwa die Lupe, die zum Suchfeld geworden ist (Maria Arkadieff, 28.12.2026:
+       * „Suchleiste muss dort sein, wo Lupe stand“). Titel und Listen-Icon treten so lange zurück, vom Weg zurück steht
+       * nur der Pfeil, sonst bliebe dem Feld nicht einmal Platz für seinen Platzhalter.
+       */
+      toolWide?: boolean;
     }
   | {
       /** `feed` = Abschluss-Screen: kein Zurück, rechts „Zum Feed“ */
@@ -38,6 +46,8 @@ type NavigationBarProps =
       asideTitle?: undefined;
       afterTitle?: undefined;
       backLabel?: undefined;
+      tool?: undefined;
+      toolWide?: undefined;
     };
 
 /**
@@ -45,7 +55,7 @@ type NavigationBarProps =
  * Hat die Seite mindestens zwei Abschnitte, öffnen das Listen-Icon rechts und ein Tipp auf den Titel den
  * Schnellsprung zu den Abschnitten (SectionIndex.tsx, Daria, 2026-11-18). Ein eigenes `trailing` hat Vorrang vor dem Icon.
  */
-export function NavigationBar({ title, subtitle, variant, onLeadingPress, trailing, asideTitle, afterTitle, backLabel }: NavigationBarProps) {
+export function NavigationBar({ title, subtitle, variant, onLeadingPress, trailing, asideTitle, afterTitle, backLabel, tool, toolWide }: NavigationBarProps) {
   const found = useSectionIndex();
   // Jede Unterseite sagt, wohin der Pfeil führt (Maria Arkadieff, 2026-12-21). Nur ohne Titel in der Leiste: Steht dort
   // ein Titel, bliebe für beides kein Platz; der Seitentitel steht dann darunter (`PageHead`).
@@ -54,7 +64,10 @@ export function NavigationBar({ title, subtitle, variant, onLeadingPress, traili
   // Ab 1200 px: Kopf in Zeile 1 des Rasters, Titel links, die Abschnitte stehen fest in der rechten Spalte
   const { wideNav } = useDesktop();
   const gutter = usePageGutter();
-  const sections = wideNav ? null : found;
+  const sections = wideNav || toolWide ? null : found;
+  // Der Name des Wegs zurück weicht dem Feld; der Pfeil bleibt und sagt ihn weiter an (`accessibilityLabel`). Auch am
+  // Desktop: Die Inhaltsspalte ist 420 breit, neben „Zurück zum Feed“ blieben dem Feld 210, zu wenig für den Platzhalter.
+  const named = !!label && !toolWide;
   const bar = useRef<View>(null);
   const [menuTop, setMenuTop] = useState<number | null>(null);
   const openSections = () =>
@@ -102,7 +115,7 @@ export function NavigationBar({ title, subtitle, variant, onLeadingPress, traili
   );
   return (
     <View ref={bar} style={[styles.bar, wideNav && styles.barWide, { paddingHorizontal: gutter }]} collapsable={false}>
-      {variant === 'back' && label ? (
+      {variant === 'back' && named ? (
         // Weg zurück mit Namen (Daria, 02.12.2026: „Zurück zu den anderen Gruppen“): Pfeil vor dem Text, wie „‹ Deine Gruppen“
         <Pressable
           style={({ pressed }) => [styles.backLabelled, pressed && styles.pressed]}
@@ -119,12 +132,12 @@ export function NavigationBar({ title, subtitle, variant, onLeadingPress, traili
       ) : (
         <IconButton
           icon={variant === 'back' ? 'chevron-left' : 'close'}
-          accessibilityLabel={variant === 'back' ? t('Zurück') : t('Schließen')}
+          accessibilityLabel={variant === 'back' ? label ?? t('Zurück') : t('Schließen')}
           onPress={onLeadingPress}
           style={styles.leading}
         />
       )}
-      {sections ? (
+      {toolWide ? null : sections ? (
         <Pressable
           style={({ pressed }) => [styles.titleBlock, styles.titlePress, pressed && styles.pressed]}
           onPress={openSections}
@@ -141,12 +154,15 @@ export function NavigationBar({ title, subtitle, variant, onLeadingPress, traili
       {trailing ? (
         <View style={styles.trailingText}>{trailing}</View>
       ) : sections ? (
-        <View style={styles.trailingIcon}>
+        <View style={tool ? null : styles.trailingIcon}>
           <SectionIndexButton onPress={openSections} />
         </View>
-      ) : (
+      ) : tool ? null : (
         <View style={[styles.trailingSpace, styles.trailingIcon]} />
       )}
+      {/* Ganz rechts auf der Kante: So bleibt der Knopf stehen, auch wenn das Listen-Icon davor wegfällt (etwa bei einer
+          Suche mit Treffern in nur einem Abschnitt) */}
+      {tool ? <View style={toolWide ? styles.toolWide : styles.trailingIcon}>{tool}</View> : null}
       {wideNav && found ? (
         <DesktopAside>
           <SectionIndexAside entries={found} title={asideTitle ? t(asideTitle) : undefined} />
@@ -196,6 +212,8 @@ const styles = themed(() => StyleSheet.create({
   // Icon rechts: sichtbare Linie des Icons auf der Kante (gemessen am Listen-Icon); Textknopf: sein Innenabstand von 12 ragt über die Kante
   trailingIcon: { marginRight: -4 },
   trailingText: { marginRight: -space[12] },
+  // Feld zwischen dem Weg zurück und der rechten Kante, mit dem Abstand von Feldern zu ihrem Nachbarn
+  toolWide: { flex: 1, flexDirection: 'row', marginLeft: space[12] },
   trailingSpace: { width: size.touchTarget, height: size.touchTarget },
   center: { alignItems: 'center', justifyContent: 'center' },
   feedLabel: { ...text.buttonDarkOnLight, color: color.text.primary, textAlign: 'center' },

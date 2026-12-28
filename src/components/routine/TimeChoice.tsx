@@ -1,9 +1,10 @@
 import { StyleSheet, View } from 'react-native';
 
 import { parseUntil, TIME } from '../../data/reminders';
-import { themed, space } from '../../theme/tokens';
+import { themed, space } from '@kiezcoins/ui/theme/tokens';
 import { Chip, ChipGroup, TextField } from '../Form';
-import { type Nudge } from '../Nudge';
+import type { SaveState } from '@kiezcoins/ui/components/SaveMark';
+import { type Nudge } from '@kiezcoins/ui/components/Nudge';
 
 /** `none`: ohne Uhrzeit (Daria, 2026-11-14) */
 export type TimeKind = 'until' | 'at' | 'range' | 'none';
@@ -45,6 +46,8 @@ export function TimeChoice({
   fromNudge,
   untilNudge,
   withDate = false,
+  fromLive,
+  untilLive,
 }: {
   kind: TimeKind;
   onKind: (k: TimeKind) => void;
@@ -56,6 +59,9 @@ export function TimeChoice({
   untilNudge: Nudge;
   /** Einmalig: „Bis“ nimmt auch einen Tag, „22.11.“ oder „22.11. 18:00“ (Daria, 2026-11-16) */
   withDate?: boolean;
+  /** Beim Bearbeiten (live speichern): Verlassen des Felds speichert, daneben „✓ Gespeichert“ */
+  fromLive?: { onBlur?: () => void; saveState?: SaveState };
+  untilLive?: { onBlur?: () => void; saveState?: SaveState };
 }) {
   const fromOk = !from.trim() || TIME.test(from.trim());
   const dateAllowed = withDate && kind === 'until';
@@ -80,6 +86,7 @@ export function TimeChoice({
               keyboardType="numbers-and-punctuation"
               maxLength={5}
               nudge={fromNudge}
+              {...fromLive}
               error={fromOk ? undefined : 'Bitte so: 9:00'}
             />
           </View>
@@ -94,6 +101,7 @@ export function TimeChoice({
               keyboardType="numbers-and-punctuation"
               maxLength={dateAllowed ? 17 : 5}
               nudge={untilNudge}
+              {...untilLive}
               error={untilOk ? undefined : dateAllowed ? 'Bitte so: 18:00, 22.11. oder 22.11. 18:00' : 'Bitte so: 18:00'}
             />
           </View>

@@ -12,6 +12,8 @@
 // SUPABASE_URL und SUPABASE_SERVICE_ROLE_KEY stellt Supabase selbst bereit.
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
+import { anschluss, grenze, regeln } from '../_shared/grenze.ts';
+
 const BUCKET = 'downloads';
 const LINK_SECONDS = 600;
 
@@ -47,6 +49,15 @@ function redirect(location: string): Response {
 
 Deno.serve(async (req) => {
   const supabase = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
+  // Ohne Anmeldung: Aufrufgrenze je Anschluss (2026-12-28, ../_shared/grenze.ts), bevor ein Link entsteht
+  const halt = await grenze(supabase, regeln('download', await anschluss(req)));
+  // Die Seite zeigt dann „fehler=grenze“ mit der Wartezeit (scripts/build-download-site.mjs). Ihre Adresse aus der
+  // Datenbank zu holen wäre schon die Arbeit, die die Grenze spart.
+  if (halt) {
+    const page = Deno.env.get('DOWNLOAD_PAGE') ?? 'https://kiezcoins.de/';
+    const minuten = Math.max(1, Math.ceil(halt.warten / 60));
+    return redirect(`${page}${page.includes('?') ? '&' : '?'}fehler=grenze&minuten=${minuten}#download`);
+  }
   const { data: settings } = await supabase
     .from('download_settings')
     .select('password_sha256, apk_url, download_page')

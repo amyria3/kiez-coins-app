@@ -3,12 +3,12 @@ import { StyleSheet } from 'react-native';
 
 import { bountyPresets, bountyRange, COINS_MAX_PER_PERSON, COINS_MIN_PER_PERSON, sharedBountyText } from '../../data/coins';
 import { formatEuro } from '../../data/format';
-import { t } from '../../data/texts';
-import { themed, color, text } from '../../theme/tokens';
+import { t } from '@kiezcoins/sprache/texts';
+import { themed, color, text } from '@kiezcoins/ui/theme/tokens';
 import { FieldGroup, Notice } from '../Content';
 import { Chip, ChipGroup, SwitchRow, TextField } from '../Form';
-import type { Nudge } from '../Nudge';
-import { Text } from '../T';
+import type { Nudge } from '@kiezcoins/ui/components/Nudge';
+import { Text } from '@kiezcoins/ui/components/T';
 import { EdensteinStepper } from './EdensteinStepper';
 
 /** Belohnung einer We-Challenge im Kiez: keine, Edensteine oder Coins (Euro), nie beides */

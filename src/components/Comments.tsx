@@ -1,20 +1,20 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Alert, Keyboard, Modal, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { Image } from 'expo-image';
-import { holdInView, scrollIntoView } from './Nudge';
-import { Text } from './T';
+import { holdInView, scrollIntoView } from '@kiezcoins/ui/components/Nudge';
+import { Text } from '@kiezcoins/ui/components/T';
 
 import { formatRelative } from '../data/format';
 import type { Comment as CommentData, ImageSource, User } from '../data/types';
-import { useAccentColor, useFocusColor } from '../theme/signal';
-import { themed, color, radius, size, space, text, withAlpha } from '../theme/tokens';
+import { useAccentColor, useFocusColor } from '@kiezcoins/ui/theme/signal';
+import { themed, color, radius, size, space, text, withAlpha } from '@kiezcoins/ui/theme/tokens';
 import { Avatar, hiddenText, useHideName } from './AuthorRow';
 import { ManageButton, resolveActions } from './ActionMenu';
 import { COMMENT_MENU } from '../data/actions';
 import { ComposerFrame, ComposerPhoto, composerInput } from './Composer';
-import { IconButton } from './IconButton';
-import { Icon } from './icons/Icon';
-import { t } from '../data/texts';
+import { IconButton } from '@kiezcoins/ui/components/IconButton';
+import { Icon } from '@kiezcoins/ui/components/icons/Icon';
+import { t } from '@kiezcoins/sprache/texts';
 import { choosePhoto } from './Form';
 import { useImageDrop } from './ImageDrop';
 import { splitMentions } from '../lib/mentions';
@@ -330,7 +330,9 @@ export function CommentComposer({ placeholder, onSend, allowImage, replyTo, onCa
           iconSize={size.icon}
         />
       ) : null}
-      <IconButton icon="submit" accessibilityLabel={t('Kommentar senden')} onPress={send} iconSize={size.icon} />
+      {/* Senden geht erst mit dem ersten Buchstaben oder einem Bild, ohne Meldung (Maria Arkadieff, 2026-12-24: „In diesem
+          einen Fall ist es ok“); bis dahin matt wie andere inaktive Knöpfe */}
+      <IconButton icon="submit" accessibilityLabel={t('Kommentar senden')} onPress={send} iconSize={size.icon} disabled={!value.trim() && !photo} />
     </ComposerFrame>
     </View>
   );

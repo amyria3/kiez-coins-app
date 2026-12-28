@@ -3,11 +3,11 @@ import { useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
-import { themed, color, radius, space, groundStyle } from '../../theme/tokens';
-import { ActionBar } from '../ActionBar';
+import { themed, color, radius, space, groundStyle } from '@kiezcoins/ui/theme/tokens';
+import { ActionBar } from '@kiezcoins/ui/components/ActionBar';
 import { GroupBar, GroupsEmpty } from '../GroupBar';
 import type { Group } from '../../data/types';
-import { NudgeScrollProvider, useNudgeScroll } from '../Nudge';
+import { NudgeScrollProvider, useNudgeScroll } from '@kiezcoins/ui/components/Nudge';
 import { useGroupTaskForm } from './GroupTaskForm';
 import { useGroupPhotoForm } from './GroupPhotoForm';
 import { usePublicComposeForm } from './PublicComposeForm';
@@ -16,8 +16,8 @@ import { TypeSwitch } from './TypeSwitch';
 import { useFeature } from '../../data/unlock';
 import { DraftStrip } from './DraftStrip';
 import { useComposeSheetContent, type ComposeContent } from './compose';
-import { KeyboardArea } from '../Keyboard';
-import { PrivateSignalProvider } from '../../theme/signal';
+import { KeyboardArea } from '@kiezcoins/ui/components/Keyboard';
+import { PrivateSignalProvider } from '@kiezcoins/ui/theme/signal';
 
 /** Beitragstypen im Kiez, in dieser Reihenfolge (Daria, 2026-10-31). Alle immer an (Daria, 27.10.2026). */
 const PUBLIC_TYPES = [

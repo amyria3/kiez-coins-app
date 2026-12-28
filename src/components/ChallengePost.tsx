@@ -4,25 +4,25 @@ import { videoOf, videoPlayable } from '../data/video';
 import { memo, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Pressable, StyleSheet, View } from 'react-native';
 import { useCanShare, useShareChallenge } from '../data/shareChallenge';
-import { Text } from './T';
-import { FEED_POST_MAX_WIDTH, FEED_INSET } from '../theme/layout';
-import { useLook, appLook } from '../theme/look';
+import { Text } from '@kiezcoins/ui/components/T';
+import { FEED_POST_MAX_WIDTH, FEED_INSET } from '@kiezcoins/ui/theme/layout';
+import { useLook, appLook } from '@kiezcoins/ui/theme/look';
 import { LikeCount } from './LikeCount';
 import { Image } from 'expo-image';
 import { BlurView } from 'expo-blur';
 
 import { formatBountyShort, formatRelative, formatRemainingShort } from '../data/format';
 import { editsDirectly, isPostOnly, type Challenge, type TextSeries, type User } from '../data/types';
-import { themed, color, photoTag, radius, size, space, stroke, text, withAlpha } from '../theme/tokens';
+import { themed, color, photoTag, radius, size, space, stroke, text, withAlpha } from '@kiezcoins/ui/theme/tokens';
 import { BeforeAfterPair, BeforeAfterPost } from './BeforeAfterPost';
 import { weChallengeAfter, joinedIds, maxParticipants, participationText } from '../data/weChallenge';
 
 import { BeforeAfterText, PHOTO_TAG, WithMentions, postText, tagColor, useTagColor } from './WithMentions';
 import { BountyBadge, DoneReward } from './Badges';
 import { LivingCrystal } from './icons/Brand';
-import { Icon } from './icons/Icon';
-import { IconButton } from './IconButton';
-import { t } from '../data/texts';
+import { Icon, iconEdge } from '@kiezcoins/ui/components/icons/Icon';
+import { IconButton } from '@kiezcoins/ui/components/IconButton';
+import { t } from '@kiezcoins/sprache/texts';
 import { PhotoTextOverlay } from './PhotoText';
 import { StickerOverlay } from './sticker/StickerLayer';
 import type { PlacedSticker } from '../data/stickerPlacement';
@@ -204,17 +204,26 @@ function KiezPost({
   const actIcon = frameActions?.icon ?? size.icon;
   const actInk = frameActions?.ink ?? color.text.primary;
   const inkText = frameActions ? { color: frameActions.ink } : null;
+  // Unter der Karte enden Zahnrad und Teilen mit ihrem Icon an der Kante der Karte, wie Name und Text darunter: Es
+  // zählt das Icon, nicht seine Druckfläche (UX_UI_Regeln „Knöpfe ohne Hover“; Maria, 2026-12-28). In der grauen
+  // Karte ohne Foto bleibt die Zeile, wie sie ist.
+  const manageIcon = editsDirectly(challenge) ? 'pencil' : 'settings';
+  const shareable = canShare(challenge);
+  const edgeLeft = inCard ? null : { marginLeft: -iconEdge(manageIcon, actIcon).left };
+  const edgeRight = inCard ? null : { marginRight: -iconEdge('send', actIcon).right };
+  const commentEdge = inCard || shareable ? null : { marginRight: commentCount > 0 ? -space[6] : -iconEdge('comment-filled', actIcon).right };
   const actionsBar = (
     <View style={[styles.actions, inCard && styles.actionsInCard]}>
       <View style={styles.actionsManage}>
         {onManage ? (
           // Stift, wenn der Knopf ins Formular führt, sonst Zahnrad zu „Meine Posts“ (Daria, 01.12.2026, editsDirectly)
           <IconButton
-            icon={editsDirectly(challenge) ? 'pencil' : 'settings'}
+            icon={manageIcon}
             iconSize={actIcon}
             iconColor={frameActions?.ink}
             accessibilityLabel={editsDirectly(challenge) ? t('Post bearbeiten') : t('Deine Posts verwalten')}
             onPress={onManage}
+            style={edgeLeft}
           />
         ) : null}
       </View>
@@ -237,18 +246,19 @@ function KiezPost({
           accessibilityRole="button"
           accessibilityLabel={commentCount ? t('Kommentieren, {commentCount} Kommentare', { commentCount }) : t('Kommentieren')}
           onPress={onCommentPress ?? onPress}
-          style={({ pressed }) => [styles.countAction, pressed && styles.pressed]}
+          style={({ pressed }) => [styles.countAction, commentEdge, pressed && styles.pressed]}
         >
           <Icon name="comment-filled" size={actIcon} color={actInk} />
           {commentCount > 0 ? <Text style={[styles.count, inkText]}>{commentCount}</Text> : null}
         </Pressable>
-        {canShare(challenge) ? (
+        {shareable ? (
           <IconButton
             icon="send"
             iconSize={actIcon}
             iconColor={frameActions?.ink}
             accessibilityLabel={t('Teilen')}
             onPress={() => share(challenge)}
+            style={edgeRight}
           />
         ) : null}
       </View>
@@ -373,9 +383,11 @@ function KiezPost({
           </Text>
         </Pressable>
       ) : null}
-      {lockedRiddle ? <RiddleAnswer challengeId={challenge.id} style={[styles.textBlock, framed && styles.textFlush]} /> : null}
+      {/* Feld und Blase sind Kästen: Sie stehen an der Kante der Karte, nicht 4 eingerückt wie Text (UX_UI_Regeln
+          „Ausrichten“, ein Feld zählt ab seinem Rand; Maria, 2026-12-28: „rechts nicht aligned“) */}
+      {lockedRiddle ? <RiddleAnswer challengeId={challenge.id} style={[styles.textBlock, styles.textFlush]} /> : null}
       {riddleSheet?.reward ? (
-        <RiddleRewardComment reward={riddleSheet.reward} authorId={challenge.authorId} style={[styles.textBlock, framed && styles.textFlush]} />
+        <RiddleRewardComment reward={riddleSheet.reward} authorId={challenge.authorId} style={[styles.textBlock, styles.textFlush]} />
       ) : null}
       {body && !textPages && !riddleSheet?.image ? (
         <Pressable onPress={onPress} style={[styles.textBlock, framed && styles.textFlush, inCard && styles.textBelowCard]}>
@@ -571,7 +583,8 @@ const styles = themed(() => StyleSheet.create({
     minWidth: size.touchTarget,
     paddingHorizontal: space[6],
   },
-  textBlock: { paddingHorizontal: space[4], paddingBottom: space[8] },
+  // Text unter der Karte an ihrer Kante wie Name und Knöpfe (eine Kante je Spalte; Maria, 2026-12-28)
+  textBlock: { paddingBottom: space[8] },
   // Unter einem Abzug bündig mit seiner Kante wie die Zeile darüber (PostMeta)
   textFlush: { paddingHorizontal: 0 },
   // Unter der grauen Karte mit den Knöpfen: Abstand wie sonst unter der Knopfzeile

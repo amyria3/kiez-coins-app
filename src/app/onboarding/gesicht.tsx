@@ -1,14 +1,14 @@
 import { StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
-import { Button } from '../../components/Button';
+import { Button } from '@kiezcoins/ui/components/Button';
 import { CHAT_GAP_CHANGE, ChatReply, KaterCard } from '../../components/Content';
 import { FACE_LOOK_LABEL, useKaterLook } from '../../components/routine/katerLook';
 import { PageHead, SubScreen } from '../../components/Screen';
-import { t } from '../../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import { useGoBack } from '../../lib/goBack';
-import { useLook } from '../../theme/look';
-import { space, themed } from '../../theme/tokens';
+import { useLook } from '@kiezcoins/ui/theme/look';
+import { space, themed } from '@kiezcoins/ui/theme/tokens';
 
 /**
  * Route `onboarding/gesicht`: Hallo vom Kater mit „Gesicht zeigen“ (Maria Arkadieff, 2026-12-22: „Hallo-Screen im

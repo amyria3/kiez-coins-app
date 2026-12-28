@@ -4,24 +4,24 @@ import { Image } from 'expo-image';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 
 import { AvatarCropper } from '../../../components/AvatarCropper';
-import { Button } from '../../../components/Button';
+import { Button } from '@kiezcoins/ui/components/Button';
 import { FieldGroup, Notice, QuestionHint, SettingsSections } from '../../../components/Content';
 import { choosePhoto, CopyField, ghostUnderPill, PHONE_FIELD, SIDE_PILL_TOP, SwitchRow, TextField } from '../../../components/Form';
 import { usePhotoCrop } from '../../../components/PhotoCropper';
 import { PHONE_PATTERN } from '../../../data/digitalCard.mjs';
 import { ColorWheel } from '../../../components/ColorWheel';
-import { scrollIntoView } from '../../../components/Nudge';
+import { scrollIntoView } from '@kiezcoins/ui/components/Nudge';
 import { PostersAlone } from '../../../components/showcase/PostersAlone';
 import { ImageSlot } from '../../../components/showcase/ImageSlot';
 import { InviteToGroup } from '../../../components/showcase/InviteToGroup';
 import { NFC_STICKER, type SettingsArea } from '../../../components/showcase/ShowcaseSettingsRows';
 import { RichTextField } from '../../../components/RichText';
-import { LiveSave, SaveMark, useSaveMarks } from '../../../components/SaveMark';
+import { LiveSave, SaveMark, useSaveMarks } from '@kiezcoins/ui/components/SaveMark';
 import { errorText } from '../../../data/remote';
-import { Segments } from '../../../components/Segments';
+import { Segments } from '@kiezcoins/ui/components/Segments';
 import { SubScreen } from '../../../components/Screen';
-import { Text } from '../../../components/T';
-import { SortableList } from '../../../components/SortableList';
+import { Text } from '@kiezcoins/ui/components/T';
+import { SortableList } from '@kiezcoins/ui/components/SortableList';
 import {
   hasDigitalCard,
   answerRequest,
@@ -63,16 +63,16 @@ import { COUPLED_FIELD, COUPLED_FIELD_FOLLOWERS, SHOW_SWITCH, SHOW_SWITCH_PLAIN,
 import { NfcSticker } from '../../../components/showcase/NfcSticker';
 import { lookupAddress, type AddressLookup, type Coords } from '../../../data/location';
 import { useStore } from '../../../data/store';
-import { t } from '../../../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import type { ImageSource } from '../../../data/types';
 import { useGoBack } from '../../../lib/goBack';
 import { shareText } from '../../../lib/share';
-import { themed, color, font, radius, space, text } from '../../../theme/tokens';
-import { useDesktop } from '../../../theme/layout';
-import { useSettingsWidth } from '../../../components/DesktopNav';
-import { Pill } from '../../../components/Pill';
-import { useAccentColor } from '../../../theme/signal';
-import { useLook } from '../../../theme/look';
+import { themed, color, font, radius, space, text } from '@kiezcoins/ui/theme/tokens';
+import { useDesktop } from '@kiezcoins/ui/theme/layout';
+import { useSettingsWidth } from '@kiezcoins/ui/components/desktopColumns';
+import { Pill } from '@kiezcoins/ui/components/Pill';
+import { useAccentColor } from '@kiezcoins/ui/theme/signal';
+import { useLook } from '@kiezcoins/ui/theme/look';
 import { useShowcaseRouteId, withShowcaseRoute } from '../../../components/showcase/ShowcaseRoute';
 
 /** Titel je Bereich; ohne Bereich die Inhalte */

@@ -2,9 +2,9 @@ import { useEffect, useState } from 'react';
 import { Alert, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
 
-import { Button } from './Button';
-import { Icon } from './icons/Icon';
-import { Text } from './T';
+import { Button } from '@kiezcoins/ui/components/Button';
+import { Icon } from '@kiezcoins/ui/components/icons/Icon';
+import { Text } from '@kiezcoins/ui/components/T';
 import { HandButton } from './routine/cards';
 import { EditButton, ManageButton, resolveActions } from './ActionMenu';
 import { showcaseEventMenu } from '../data/actions';
@@ -21,8 +21,8 @@ import {
   saveEvent,
   type ShowcaseEvent,
 } from '../data/showcase';
-import { t } from '../data/texts';
-import { themed, color, radius, size, space, text } from '../theme/tokens';
+import { t } from '@kiezcoins/sprache/texts';
+import { themed, color, radius, size, space, text } from '@kiezcoins/ui/theme/tokens';
 
 /**
  * Termin aus einem Schaufenster (Daria, 2026-11-10): „Speichern“ legt ihn in Routine ab, „In meine anderen Kalender“

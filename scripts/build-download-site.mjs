@@ -16,7 +16,7 @@ import { appStoreKarte, appStoreMeldung, stickerSkript } from './site/appstore-m
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const out = join(root, 'website');
 // TypeScript-Dateien ohne Importe (legal.ts, Icons) nach JS übersetzen und laden. `ersatz` ersetzt einzelne Importe
-// durch feste Werte, z. B. den Look der App, den es beim Bauen der Website nicht gibt: { '../../theme/look': 'const appLook = { isLight: true };' }
+// durch feste Werte, z. B. den Look der App, den es beim Bauen der Website nicht gibt: { '@kiezcoins/ui/theme/look': 'const appLook = { isLight: true };' }
 const ts = (await import('typescript')).default;
 async function loadTs(rel, ersatz = {}) {
   let js = ts.transpileModule(readFileSync(join(root, rel), 'utf8'), {
@@ -124,15 +124,15 @@ ${footer}
 `;
 
 // ---------- Startseite mit Prototyp ----------
-const { iconSvgs } = await loadTs('src/components/icons/svgs.ts');
+const { iconSvgs } = await loadTs('packages/ui/components/icons/svgs.ts');
 const brand = await loadTs('src/components/icons/brandSvgs.ts');
 const { crownSvg } = await loadTs('src/components/icons/crownSvg.ts');
 const { diamondSvgs } = await loadTs('src/components/icons/diamondSvgs.ts');
 const { brandArt } = await loadTs('src/components/icons/brandArt.ts');
 // Kater wie bis 2026-11-28 im Lila der Bildmarke: appLook.isLight = true lässt die Farbe unverändert (katerAvatarSvg.ts)
 const { katerRingSvg } = await loadTs('src/components/icons/katerAvatarSvg.ts', {
-  '../../theme/look': 'const appLook = { isLight: true };',
-  '../../theme/tokens': 'const palette = {};',
+  '@kiezcoins/ui/theme/look': 'const appLook = { isLight: true };',
+  '@kiezcoins/ui/theme/tokens': 'const palette = {};',
 });
 const art = (name) => ({ w: brandArt[name].width, h: brandArt[name].height, svg: brandArt[name].svg });
 const { kartenbilder, filterDefs } = await import('./site/kunst.mjs');
@@ -140,10 +140,10 @@ const { kartenbilder, filterDefs } = await import('./site/kunst.mjs');
 const C = { text: '#F0F0F0', muted: '#A0A0A0', purple: '#7E94FF', pink: '#FFB2E5', green: '#93F4A7', dark: '#1F2123' };
 const icon = (name, c) => ({ w: iconSvgs[name].width, h: iconSvgs[name].height, svg: iconSvgs[name].svg(c) });
 // Der Prototyp zeigt den Look Mono, Richtung C „Zarte Tönung“ (Daria, 2026-11-26): weißer Grund, Schwarz als
-// Bedienfarbe, Linien-Icons aus Phosphor wie in der App (src/components/icons/lineSvgs.ts). Farbe trägt nur das Herz.
-// Werte wie `mono` in src/theme/tokens.ts.
+// Bedienfarbe, Linien-Icons aus Phosphor wie in der App (packages/ui/components/icons/lineSvgs.ts). Farbe trägt nur das Herz.
+// Werte wie `mono` in packages/ui/theme/tokens.ts.
 const M = { ink: '#0D0E19', soft: '#5C5F70', herz: '#E5484D', white: '#F8F7F3' };
-const { phosphorRegular, phosphorFill } = await loadTs('src/components/icons/phosphorSvgs.ts');
+const { phosphorRegular, phosphorFill } = await loadTs('packages/ui/components/icons/phosphorSvgs.ts');
 const ph = (name, c, filled = false) => {
   const d = (filled && phosphorFill[name]) || phosphorRegular[name];
   return { w: 24, h: 24, svg: `<svg width="24" height="24" viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg" fill="${c}">${d.map((x) => `<path d="${x}"/>`).join('')}</svg>` };
@@ -164,9 +164,9 @@ const doubleHeart = (c, id) => {
       `<path d="${line}" transform="translate(31 16) scale(0.88)" fill="${c}"/></svg>`,
   };
 };
-// Darias Icons als Linie wie im Look Kiez (src/components/icons/klartextSvgs.ts, Daria, 2026-11-30: „alte Icons gern
+// Darias Icons als Linie wie im Look Kiez (packages/ui/components/icons/klartextSvgs.ts, Daria, 2026-11-30: „alte Icons gern
 // ersetzen“). Strich 1,5 px in jeder Größe über vector-effect, rundum etwas Luft, damit keine Linie abgeschnitten wird.
-const { klartextSvgs } = await loadTs('src/components/icons/klartextSvgs.ts');
+const { klartextSvgs } = await loadTs('packages/ui/components/icons/klartextSvgs.ts');
 const kt = (name, c) => {
   const d = klartextSvgs[name];
   const pad = d.height * 0.06;
@@ -234,12 +234,12 @@ const fotoDir = join(siteDir, 'fotos');
 const fotos = existsSync(fotoDir) ? readdirSync(fotoDir).filter((f) => f.endsWith('.jpg')).map((f) => f.slice(0, -4)) : [];
 const datenJs = `window.KC = ${JSON.stringify({ svg: kcSvg, art: kartenbilder, fotos })};\n`;
 const appJs = readFileSync(join(siteDir, 'prototyp.js'), 'utf8');
-// Maße und Farben der Bauteile, die Webseite und App teilen, kommen aus src/theme/tokens.ts, Look Kiez (Klartext) hell
+// Maße und Farben der Bauteile, die Webseite und App teilen, kommen aus packages/ui/theme/tokens.ts, Look Kiez (Klartext) hell
 // (Daria, 07.12.2026: eine Quelle, nichts, das auseinanderlaufen kann). tokens.ts hängt an React Native und am Look der
 // App; beides ersetzt esbuild hier durch feste Werte. Die Bauteile in seite.css lesen nur diese Variablen.
 const tokens = await (async () => {
   const r = await (await import('esbuild')).build({
-    entryPoints: [join(root, 'src/theme/tokens.ts')],
+    entryPoints: [join(root, 'packages/ui/theme/tokens.ts')],
     bundle: true,
     write: false,
     format: 'esm',
@@ -266,7 +266,7 @@ const tokens = await (async () => {
 // Suchfeld wie SearchField (src/components/SearchField.tsx): Ecke radius.sm, Rand stroke.primary in
 // accent.focus nur im aktiven Feld, Fläche bg.surface, Lupe text.secondary, Platzhalter text.placeholder
 const tokenCss = `
-/* Aus src/theme/tokens.ts beim Bauen (scripts/build-download-site.mjs), nicht von Hand ändern */
+/* Aus packages/ui/theme/tokens.ts beim Bauen (scripts/build-download-site.mjs), nicht von Hand ändern */
 :root { --suchfeld-ecke: ${tokens.radius.sm}px; --suchfeld-rand: ${tokens.stroke.primary}px; --suchfeld-fokus: ${tokens.color.accent.focus};
   --suchfeld-flaeche: ${tokens.color.bg.surface}; --suchfeld-platzhalter: ${tokens.color.text.placeholder}; }
 `;
@@ -313,6 +313,8 @@ const pfad = (L) => (L === 'de' ? '/' : `/${L}/`);
 const spracheParam = (L) => (L === 'de' ? '' : `?sprache=${L}`);
 // Die Web-App liegt auf einer eigenen Subdomain (Daria, 15.11.2026). So kommt eine Lücke auf der Website nicht an die Anmeldung.
 const APP_URL = 'https://app.kiezcoins.de';
+// Vorführmodus der Web-App im Telefon auf /betriebe; lokal zum Testen mit KC_VORFUEHRUNG=http://localhost:<port>
+const VORFUEHRUNG_URL = process.env.KC_VORFUEHRUNG || APP_URL;
 
 // App Store (Daria, 09.12.2026): Hinweis nur, wenn die Anfrage aus einem Land kommt, in dem KiezCoins im App Store steht.
 // Die Länder stehen in config.appStoreLaender (ISO-Kürzel wie in App Store Connect › Verfügbarkeit). Alles mit
@@ -346,9 +348,8 @@ const appStoreSkript = () =>
     : '';
 const ios = (L) => {
   const t = uebersetzer(L);
-  const store = appStoreAn()
-    ? stickerSkript(t) + appStoreKarte(t, esc(config.appStoreUrl))
-    : '';
+  // Die Sticker braucht auch die Meldung „Im Browser ausprobieren“, die es in jedem Land gibt
+  const store = stickerSkript(t) + (appStoreAn() ? appStoreKarte(t, esc(config.appStoreUrl)) : '');
   return store + (config.testflightUrl
   ? `<div class="card" id="iphone">
   <h3>iPhone</h3>
@@ -618,7 +619,9 @@ ${leute.map((l) => `      <div class="person" tabindex="0"><svg class="ruf" view
       <div class="lw-text">
         <h3>${t('Du hast einen Laden, ein Café oder einen Verein?', 'Do you run a shop, a café or a club?')}</h3>
         <p>${t('Mit einem Schaufenster zeigst Du Deinem Kiez, was bei Dir los ist: neue Posts, Termine und Öffnungszeiten. Nachbar:innen speichern Deine Termine mit einem Tipp.', 'With a shop window you show your neighborhood what’s going on at your place: new posts, events and opening hours. Neighbors save your events with one tap.')}</p>
-        <a class="button" href="${APP_URL}/schaufenster${spracheParam(L)}">${t('Registriere Deinen Laden', 'Register your shop')}</a>
+        <!-- Zur Seite für Cafés und Läden (Maria Arkadieff, 26.12.2026: „Die Startseite muss zur Café Splashseite an einer
+             entsprechenden Stelle weiterleiten“); dort steht „Jetzt einrichten“ mit den Voreinstellungen für Geschäfte -->
+        <a class="button" href="/${L === 'de' ? 'de/cafes-und-laeden' : 'en/cafes-and-shops'}">${t('Mehr für Cafés und Läden', 'More for cafés and shops')}</a>
         <!-- Seite mit allen Funktionen für Betriebe (Daria, 18.11.2026) -->
         <p class="lw-mehr"><a href="${pfad(L)}betriebe">${t('Alle Funktionen für Betriebe ansehen', 'See all features for businesses')}</a></p>
       </div>
@@ -655,6 +658,7 @@ ${leute.map((l) => `      <div class="person" tabindex="0"><svg class="ruf" view
       <a href="${P}community-regeln.html">${t('Community-Regeln', 'Community rules')}</a>
       <a href="/${L === 'de' ? 'de' : 'en'}/faq">${t('Fragen und Antworten', 'Questions and answers')}</a>
       <a href="/${L === 'de' ? 'de' : 'en'}/crossposting">${t('Kostenlos weiterposten', 'Free cross-posting')}</a>
+      <a href="/${L === 'de' ? 'de/cafes-und-laeden' : 'en/cafes-and-shops'}">${t('Für Cafés und Läden', 'For cafés and shops')}</a>
       <a href="/co-founder">${t('Co-Founder:in gesucht', 'Co-founder wanted')}</a>
       <a href="https://waldentdeckenberlin.org/voll-der-mist/" rel="noopener">${t('Bildquellen', 'Photo credits')}</a>
     </footer>
@@ -676,7 +680,7 @@ ${leute.map((l) => `      <div class="person" tabindex="0"><svg class="ruf" view
   </div>
 </div>
 
-${appStoreAn() ? appStoreMeldung(t, esc(config.appStoreUrl)) : ''}
+${appStoreMeldung(t, `${APP_URL}/${spracheParam(L)}`, appStoreAn() ? esc(config.appStoreUrl) : '')}
 ${L === 'de' || L === 'en' ? `<!-- Pille für den geschlossenen Test bei Google Play (Daria, 03.12.2026): schwebt unten links, lässt sich mit Finger oder Maus
      verschieben. Ein Tipp ohne Verschieben öffnet /de/support-by-testing. Außen die Knopfform als Linie auf hellem Grund, darin die Frage
      und der Hauptknopf (gefüllt in Tinte). Die ganze Pille ist ein Link, der Knopf darin ist nur Optik. -->
@@ -783,7 +787,12 @@ ${woerter[L] ? `<script>window.KC_T = ${JSON.stringify(woerter[L]).replace(/</g,
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && sprache.open) { sprache.open = false; sprache.querySelector('summary').focus(); } });
   // Fehler vom Download zeigen
   var f = new URLSearchParams(location.search).get('fehler');
-  var t = { passwort: '${t('Der Einladungscode stimmt nicht.', 'The invitation code is not correct.')}', datei: '${t('Die App-Datei fehlt gerade. Versuche es später noch mal.', 'The app file is missing right now. Please try again later.')}', technik: '${t('Der Download ist gerade nicht eingerichtet.', 'The download is not set up right now.')}' }[f];
+  var t = { passwort: '${t('Der Einladungscode stimmt nicht.', 'The invitation code is not correct.')}', datei: '${t('Die App-Datei fehlt gerade. Versuche es später noch mal.', 'The app file is missing right now. Please try again later.')}', technik: '${t('Der Download ist gerade nicht eingerichtet.', 'The download is not set up right now.')}', grenze: '${t('Gerade kamen zu viele Downloads auf einmal. Du kannst die App in {n} Minuten wieder herunterladen.', 'Too many downloads arrived at once just now. You can download the app again in {n} minutes.')}' }[f];
+  // Aufrufgrenze der Edge Function download (2026-12-28): Wartezeit in Minuten, nur Ziffern
+  if (t && f === 'grenze') {
+    var n = Math.max(1, parseInt(new URLSearchParams(location.search).get('minuten') || '10', 10) || 10);
+    t = n === 1 ? '${t('Gerade kamen zu viele Downloads auf einmal. Du kannst die App in einer Minute wieder herunterladen.', 'Too many downloads arrived at once just now. You can download the app again in a minute.')}' : t.replace('{n}', String(n));
+  }
   if (t) { var e = document.getElementById('fehler'); e.textContent = t; e.hidden = false; document.getElementById('download').scrollIntoView(); }
   // Sprechblasen erscheinen, sobald die Leute im Bild sind. Tipp auf eine Figur lässt sie wackeln.
   var leute = document.querySelector('.leute');
@@ -935,7 +944,7 @@ ${woerter[L] ? `<script>window.KC_T = ${JSON.stringify(woerter[L]).replace(/</g,
         status.textContent = '${t('… und Du bist im richtigen Konto.', '… and you’re in the right account.')}';
       }
     } else if (art === 'nacht') {
-      // Kiez bei Nacht: Grund, Fläche und Zettel in den Farben der App (src/theme/tokens.ts, nacht)
+      // Kiez bei Nacht: Grund, Fläche und Zettel in den Farben der App (packages/ui/theme/tokens.ts, nacht)
       var dunkel = n % 2 === 1, wahl = buehne.querySelectorAll('.mehr-schalter i');
       buehne.classList.toggle('is-dunkel', dunkel);
       wahl[0].classList.toggle('is-an', !dunkel); wahl[1].classList.toggle('is-an', dunkel);
@@ -2114,7 +2123,8 @@ ${s.items
 };
 
 // ---------- Themenseiten: /de/crossposting, /de/to-do-liste-app, /de/habit-tracker, /de/kalender-app,
-// /de/digitale-visitenkarte, /de/nachbarschafts-app und ihre englischen Gegenstücke (Maria Arkadieff, 22.12.2026) ----------
+// /de/digitale-visitenkarte, /de/nachbarschafts-app, /de/cafes-und-laeden (26.12.2026) und ihre englischen Gegenstücke
+// (Maria Arkadieff, 22.12.2026) ----------
 // Je Thema eine Seite zu einem viel gesuchten Begriff (Recherche /mnt/project-files/suchbegriffe/). Texte in
 // scripts/site/crossposting.mjs und scripts/site/themen/*.mjs. Aufbau und Optik wie /faq: Abschnitte mit Überschrift
 // links, Inhalt rechts. Dazu strukturierte Daten (schema.org SoftwareApplication mit Preis 0 und FAQPage), damit
@@ -2124,7 +2134,7 @@ ${s.items
 const themen = {
   crossposting: await import('./site/crossposting.mjs'),
   ...Object.fromEntries(
-    await Promise.all(['to-do-liste', 'habit-tracker', 'kalender', 'visitenkarte', 'nachbarschaft'].map(async (k) => [k, await import(`./site/themen/${k}.mjs`)])),
+    await Promise.all(['to-do-liste', 'habit-tracker', 'kalender', 'visitenkarte', 'nachbarschaft', 'cafe', 'buffer-alternative', 'ki-posten'].map(async (k) => [k, await import(`./site/themen/${k}.mjs`)])),
   ),
 };
 const themenSprachen = ['de', 'en'];
@@ -2134,6 +2144,23 @@ const ohneHtml = (s) => s.replace(/<[^>]+>/g, '');
 // Name eines Abschnitts für die Zählung: deutsche Überschrift ohne Umlaute und Satzzeichen („So geht es“ → so-geht-es)
 const zaehlName = (h) =>
   h.toLowerCase().replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
+// Einrichtungszeit statt Download-Knöpfen (Themenseite mit `einrichtung`, Maria 26.12.2026): senkrechte Leiste, ein Stück je Schritt,
+// Höhe nach Minuten, am Ende ein Link zum Einstieg für Betriebe
+function einrichtungLeiste(e, n) {
+  return `<div class="cp-dauer">
+      <p class="cp-dauer-gesamt">${esc(e.gesamt[n])}</p>
+      <ol class="cp-dauer-leiste">${[...e.schritte.filter((s) => !s.optional), ...e.schritte.filter((s) => s.optional)]
+        .map(
+          (s, i, alle) =>
+            `${s.optional && !alle[i - 1]?.optional ? `<li class="cp-dauer-zwischen">Optional</li>` : ''}<li style="--min: ${s.min}"${s.optional ? ' class="is-optional"' : ''}><span class="cp-dauer-min">${s.min}\u00a0${n === 0 ? 'Min.' : 'min'}</span><span class="cp-dauer-text">${esc(s.text[n])}${s.was ? ` <span class="cp-dauer-was">(${esc(s.was[n])})</span>` : ''}</span></li>`,
+        )
+        .join('')}</ol>
+      <div class="top-links cp-wege"><a class="top-link is-haupt cp-einrichten" href="${esc(e.link.href[n])}" data-klick="einrichten">${esc(e.link.text[n])}</a></div>${
+        e.mehr ? `\n      <p class="cp-dauer-mehr"><a href="${esc(e.mehr.href[n])}">${esc(e.mehr.text[n])}</a></p>` : ''
+      }
+    </div>`;
+}
+
 const themaSeite = (key, L) => {
   const th = themen[key];
   const t = uebersetzer(L);
@@ -2163,13 +2190,29 @@ const themaSeite = (key, L) => {
       mainEntity: th.fragen.map((f) => ({ '@type': 'Question', name: f.q[n], acceptedAnswer: { '@type': 'Answer', text: ohneHtml(verlinkt(f.a[n])) } })),
     },
   ];
-  const andere = Object.entries(themen).filter(([k]) => k !== key);
+  const vorn = th.mehrReihenfolge ?? [];
+  // Ein Abschnitt aus th.abschnitte; nachKarte: steht nach dem Aufruf, direkt über dem Fuß
+  const abschnittHtml = (s) => {
+    const i = th.abschnitte.indexOf(s);
+    const liste = s.nummeriert ? 'ol' : 'ul';
+    return `  <section class="faq-abschnitt" aria-labelledby="cp-${i}" data-zaehlen="${zaehlName(s.h[0])}">
+    <h2 id="cp-${i}">${esc(s.h[n])}</h2>
+    <${liste} class="cp-punkte">
+${s.punkte.map((p) => `      <li>${verlinkt(p[n])}</li>`).join('\n')}
+    </${liste}>
+  </section>`;
+  };
+  // Seiten mit `nichtInListe` (Buffer-Alternative, Posten mit KI, 27.12.2026) stehen nur auf ihren eigenen Seiten
+  // unter „Auch in KiezCoins“, nicht in den Listen der übrigen Themenseiten, die Maria geordnet hat.
+  const andere = Object.entries(themen)
+    .filter(([k, o]) => k !== key && (!o.nichtInListe || th.nichtInListe))
+    .sort(([a], [b]) => (vorn.includes(a) ? vorn.indexOf(a) : vorn.length) - (vorn.includes(b) ? vorn.indexOf(b) : vorn.length));
   return `<!doctype html>
 <html lang="${L}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#EDEBE2">
+${th.noindex ? '<meta name="robots" content="noindex">\n' : ''}<meta name="theme-color" content="#EDEBE2">
 <title>${esc(th.titel[n])} – KiezCoins</title>
 <meta name="description" content="${esc(th.beschreibung[n])}">
 <link rel="icon" href="/favicon.png">
@@ -2196,25 +2239,18 @@ ${themenSprachen.map((c, i) => `<link rel="alternate" hreflang="${c}" href="http
 <section class="faq" aria-labelledby="cp-titel">
   <div class="cp-kopf">
   <div class="cp-kopf-text">
-    <h1 id="cp-titel">${esc(th.titel[n]).replace(/To-do/g, 'To-\u2060do')}.</h1>
+    <h1 id="cp-titel">${esc((th.ueberschrift ?? th.titel)[n]).replace(/To-do/g, 'To-\u2060do')}.</h1>
     <p class="cp-vorspann">${verlinkt(th.vorspann[n])}</p>
-    <div class="top-links cp-wege">${
+    ${th.einrichtung ? einrichtungLeiste(th.einrichtung, n) : `<div class="top-links cp-wege">${
     appStoreAn() ? `<a class="top-link is-haupt" href="${esc(config.appStoreUrl)}" data-klick="app-store">${t('Im App Store laden', 'Get it on the App Store')}</a>` : ''
-  }<a class="top-link" href="${pfad(L)}#android" data-klick="android">${t('Für Android (APK)', 'For Android (APK)')}</a><a class="top-link${appStoreAn() ? '' : ' is-haupt'}" href="https://app.kiezcoins.de${L === 'de' ? '' : '?sprache=en'}" data-klick="browser">${t('Im Browser öffnen', 'Open in your browser')}</a></div>
+  }<a class="top-link" href="${pfad(L)}#android" data-klick="android">${t('Für Android (APK)', 'For Android (APK)')}</a><a class="top-link${appStoreAn() ? '' : ' is-haupt'}" href="https://app.kiezcoins.de${L === 'de' ? '' : '?sprache=en'}" data-klick="browser">${t('Im Browser öffnen', 'Open in your browser')}</a></div>`}
     <p class="cp-stand">${t('Stand', 'As of')}: <time datetime="${th.stand}">${themaDatum(th.stand, L)}</time></p>
   </div>
   <figure class="cp-bild"><div class="phone cp-phone"><div class="p-screen cp-screen"><div class="p-status" aria-hidden="true"><span>17:30</span><span class="p-island"></span><span class="p-battery"></span></div><img src="/bildschirme/${th.bild.datei}?v=${version(readFileSync(join(siteDir, 'bildschirme', th.bild.datei)))}" alt="${esc(th.bild.alt[n])}" width="390" height="844" fetchpriority="high"></div></div></figure>
   </div>
 ${th.abschnitte
-  .map((s, i) => {
-    const liste = s.nummeriert ? 'ol' : 'ul';
-    return `  <section class="faq-abschnitt" aria-labelledby="cp-${i}" data-zaehlen="${zaehlName(s.h[0])}">
-    <h2 id="cp-${i}">${esc(s.h[n])}</h2>
-    <${liste} class="cp-punkte">
-${s.punkte.map((p) => `      <li>${verlinkt(p[n])}</li>`).join('\n')}
-    </${liste}>
-  </section>`;
-  })
+  .filter((s) => !s.nachKarte)
+  .map(abschnittHtml)
   .join('\n')}
   <section class="faq-abschnitt" aria-labelledby="cp-fragen" data-zaehlen="fragen">
     <h2 id="cp-fragen">${t('Fragen', 'Questions')}</h2>
@@ -2225,10 +2261,34 @@ ${th.fragen.map((f) => `      <details class="faq-frage"><summary>${esc(f.q[n])}
   <nav class="faq-abschnitt cp-mehr" aria-labelledby="cp-mehr" data-zaehlen="auch-in-kiezcoins">
     <h2 id="cp-mehr">${t('Auch in KiezCoins', 'Also in KiezCoins')}</h2>
     <ul class="cp-punkte">
-${andere.map(([k, o]) => `      <li><a href="${o.pfad[n]}" data-klick="mehr-${k}">${esc(o.kurz[n])}</a></li>`).join('\n')}
+${(() => {
+  const link = ([k, o]) => `<a href="${o.pfad[n]}" data-klick="mehr-${k}">${esc(o.kurz[n])}</a>`;
+  const zeile = th.mehrZeile;
+  const inZeile = andere.filter(([k]) => zeile?.seiten.includes(k));
+  const einzeln = andere.filter(([k]) => !zeile?.seiten.includes(k)).map((e) => `      <li>${link(e)}</li>`);
+  // Mehrere Themenseiten als eine Zeile: „A, B & C (Beta)“
+  if (inZeile.length) {
+    const l = inZeile.map(link);
+    einzeln.push(`      <li>${l.length > 1 ? `${l.slice(0, -1).join(', ')} &amp; ${l[l.length - 1]}` : l[0]} ${esc(zeile.zusatz[n])}</li>`);
+  }
+  return einzeln.join('\n');
+})()}
     </ul>
   </nav>
-  <footer data-zaehlen="ende">
+${
+  th.karte
+    ? `  <div class="faq-abschnitt cp-karte" data-zaehlen="karte">
+    <div class="as-platz">
+${stickerSkript(t)}
+${appStoreMeldung(t, `https://app.kiezcoins.de${L === 'de' ? '' : '?sprache=en'}`, appStoreAn() ? esc(config.appStoreUrl) : '', { titel: esc(th.karte.titel[n]), text: esc(th.karte.text[n]), andocken: true, erscheinen: '.faq-liste .faq-frage:nth-child(2)' })}
+    </div>
+  </div>
+`
+    : ''
+}${th.abschnitte
+  .filter((s) => s.nachKarte)
+  .map((s) => `${abschnittHtml(s)}\n`)
+  .join('')}  <footer data-zaehlen="ende">
     <a href="${pfad(L)}">${t('Start', 'Home')}</a>
     <a href="/impressum">${t('Impressum', 'Legal notice')}</a>
     <a href="/datenschutz">${t('Datenschutz', 'Privacy')}</a>
@@ -2236,7 +2296,31 @@ ${andere.map(([k, o]) => `      <li><a href="${o.pfad[n]}" data-klick="mehr-${k}
   </footer>
 </section>
 </main>
-</div>
+</div>${
+    th.einrichtung
+      ? `
+<a class="testen-schwebend cp-schwebend" href="${esc(th.einrichtung.link.href[n])}" data-klick="einrichten-schwebend" tabindex="-1" aria-hidden="true">${esc(th.einrichtung.link.text[n])}</a>
+<script>
+  (function () {
+    // Schwebender Knopf „Jetzt einrichten“ wie „Testen“ auf der Startseite (Maria 26.12.2026: „Call to Action deutlich
+    // dominanter“; der Link kommt per Instagram und wird am Handy geöffnet). Weg, solange der große Knopf im Bild ist.
+    var knopf = document.querySelector('.cp-schwebend');
+    var gross = document.querySelector('.cp-einrichten');
+    if (!knopf || !gross) return;
+    function pruefen() {
+      var r = gross.getBoundingClientRect();
+      var zeigen = !(r.top < window.innerHeight && r.bottom > 0);
+      knopf.classList.toggle('is-da', zeigen);
+      knopf.setAttribute('aria-hidden', String(!zeigen));
+      knopf.tabIndex = zeigen ? 0 : -1;
+    }
+    addEventListener('scroll', pruefen, { passive: true });
+    addEventListener('resize', pruefen);
+    setTimeout(pruefen, 600);
+  })();
+</script>`
+      : ''
+  }
 <script>
   (function () {
     // Sprachwahl schließt bei Klick daneben und mit Escape, wie auf /faq
@@ -2249,11 +2333,22 @@ ${andere.map(([k, o]) => `      <li><a href="${o.pfad[n]}" data-klick="mehr-${k}
     // die ins Bild kommen, und angetippte Knöpfe und Fragen. Nur Summen je Tag, kein Cookie, keine Kennung. Zählt nur
     // auf kiezcoins.de, nicht in Vorschauen und Tests.
     if (!/(^|\.)kiezcoins\.de$/.test(location.hostname)) return;
+    // Eigene Geräte zählen getrennt (Maria Arkadieff, 26.12.2026, Migration 20261227000200_seiten_zaehlung_eigene.sql):
+    // einmal eine Seite mit ?eigenes-geraet öffnen merkt das Gerät im Browser, ?eigenes-geraet=aus nimmt es zurück.
+    // Automatisierte Browser (Playwright-Tests) zählen immer als eigen.
+    var eigen = false;
+    try {
+      var marke = new URLSearchParams(location.search).get('eigenes-geraet');
+      if (marke === 'aus') localStorage.removeItem('kc_eigenes_geraet');
+      else if (marke !== null) localStorage.setItem('kc_eigenes_geraet', '1');
+      eigen = localStorage.getItem('kc_eigenes_geraet') === '1';
+    } catch (e) {}
+    if (navigator.webdriver) eigen = true;
     var api = ${JSON.stringify(config.supabaseUrl + '/rest/v1/rpc/seite_zaehlen')};
     var kopf = { apikey: ${JSON.stringify(config.publishableKey)}, 'Content-Type': 'application/json' };
     var seite = ${JSON.stringify(th.pfad[n])};
     function zaehle(ziel) {
-      try { fetch(api, { method: 'POST', headers: kopf, body: JSON.stringify({ p_seite: seite, p_ziel: ziel }), keepalive: true }).catch(function () {}); } catch (e) {}
+      try { fetch(api, { method: 'POST', headers: kopf, body: JSON.stringify({ p_seite: seite, p_ziel: ziel, p_eigen: eigen }), keepalive: true }).catch(function () {}); } catch (e) {}
     }
     zaehle('aufruf');
     if ('IntersectionObserver' in window) {
@@ -2340,6 +2435,9 @@ const betriebeSeite = (L) => {
   const titel = t('KiezCoins für kleine Betriebe', 'KiezCoins for small businesses');
   const texte = {
     schritt: t('Schritt {n} von {m}', 'Step {n} of {m}'),
+    interaktiv: t('Das ist ein interaktives Mockup.', 'This is an interactive mockup.'),
+    weiter: t('Weiter', 'Next'),
+    appTitel: t('Die KiezCoins-App mit Beispieldaten', 'The KiezCoins app with sample data'),
     bald: esc(t('Den Ablauf dieser Funktion zeigen wir hier, sobald sie in der App ist.', 'We’ll show how this feature works here once it’s in the app.')),
     baldHinweis: t('Diese Funktion ist in Vorbereitung.', 'This feature is in preparation.'),
   };
@@ -2394,13 +2492,13 @@ ${betriebeThemen(t)
   </ul>
   <div class="b-spalte" id="b-telefon">
     <div class="b-anleitung" aria-live="polite">
-      <div class="b-zeile-oben"><span class="b-zaehler" id="b-zaehler"></span><button type="button" class="b-nochmal" id="b-nochmal" hidden>${t('Noch einmal ansehen', 'Watch again')}</button></div>
+      <div class="b-zeile-oben"><span class="b-zaehler" id="b-zaehler"></span><button type="button" class="b-nochmal" id="b-nochmal" hidden>${t('Noch einmal ansehen', 'Watch again')}</button><button type="button" class="b-nochmal" id="b-weiter" hidden>${t('Weiter', 'Next')}</button></div>
       <p class="b-hinweis" id="b-hinweis"></p>
     </div>
     <div class="phone" role="region" aria-label="${t('Klickbares Beispiel', 'Clickable example')}">
-      <div class="p-screen"><div class="b-bild" id="b-bild"></div></div>
+      <div class="p-screen"><div class="p-status" aria-hidden="true"><span>9:41</span><span class="p-island"></span><span class="p-battery"></span></div><div class="b-app" id="b-app" data-src="${VORFUEHRUNG_URL}/vorfuehrung?look=mono&amp;sprache=${L}"></div><div class="b-bild" id="b-bild"></div></div>
     </div>
-    <p class="hinweis">${t('Alle Daten im Telefon sind Beispiele.', 'All data in the phone are examples.')}</p>
+    <p class="hinweis">${t('Alle Daten auf diesem Mockup sind Beispieldaten.', 'All data in this mockup are sample data.')}</p>
   </div>
 </section>
 <section class="b-weiter">
@@ -2418,7 +2516,12 @@ ${betriebeThemen(t)
 </div>
 ${funktionen
   .filter((f) => f.schritte)
-  .map((f) => `<template id="ablauf-${f.id}">${f.schritte.map((s) => `<div data-hinweis="${esc(s.hinweis)}"${s.ziel ? ` data-ziel="${s.ziel}"` : ''}>${s.bild}</div>`).join('')}</template>`)
+  .map(
+    (f) =>
+      `<template id="ablauf-${f.id}">${f.schritte
+        .map((s) => `<div data-hinweis="${esc(s.hinweis)}"${s.ziel ? ` data-ziel="${s.ziel}"` : ''}${s.app ? ` data-app="${esc(JSON.stringify(s.app))}"` : ''}>${s.bild}</div>`)
+        .join('')}</template>`,
+  )
   .join('\n')}
 <script type="application/json" id="b-texte">${JSON.stringify(texte).replace(/</g, '\\u003c')}</script>
 <script src="/betriebe.js?v=${version(betriebeJs)}"></script>

@@ -8,13 +8,18 @@
 //
 // Je Eintrag Deutsch und Englisch. Antworten dürfen Links enthalten (HTML), Überschriften und Fragen nicht.
 
-export const stand = '2026-12-22';
+export const stand = '2026-12-27';
 export const pfad = ['/de/crossposting', '/en/crossposting'];
 // Bildschirm aus der App (Web-App mit Beispieldaten, 22.12.2026), Datei scripts/site/bildschirme/crossposting.webp
 export const bild = { datei: 'crossposting.webp', alt: ['Weiterposten in KiezCoins: BlueSky, Mastodon und Instagram verbunden und eingeschaltet', 'Cross-posting in KiezCoins: Bluesky, Mastodon and Instagram connected and switched on'] };
 export const kategorie = 'SocialNetworkingApplication';
 // Kurzname im Fußbereich der anderen Themenseiten
 export const kurz = ['Weiterposten', 'Cross-posting'];
+// Reihenfolge unter „Auch in KiezCoins“ (Maria Arkadieff, 27.12.2026: „Schaufenster, Visitenkarte, Gruppen,
+// Nachbarschaftsapp“). Gruppen haben keine eigene Themenseite; die übrigen folgen danach in der alten Reihenfolge.
+export const mehrReihenfolge = ['cafe', 'visitenkarte', 'nachbarschaft'];
+// To-do-Liste, Habit Tracker und Kalender in einer Zeile mit „(Beta)“ (Maria, 27.12.2026)
+export const mehrZeile = { seiten: ['to-do-liste', 'habit-tracker', 'kalender'], zusatz: ['(Beta)', '(beta)'] };
 
 export const titel = ['Kostenlos auf allen Kanälen posten', 'Free cross-posting to all your channels'];
 
@@ -56,7 +61,7 @@ export const abschnitte = [
         'Schreib Deinen Post, wähl die Dienste und veröffentliche. Fotos gehen auf Wunsch mit Rahmen raus.',
         'Write your post, pick the services and publish. Photos can go out with a frame if you like.',
       ],
-      ['Weitergepostete Beiträge löschst Du aus KiezCoins heraus auch dort wieder.', 'You can delete cross-posted posts there again from within KiezCoins.'],
+      ['KiezCoins kann weitergepostete Beiträge auch dort wieder löschen.', 'KiezCoins can delete cross-posted posts there too.'],
     ],
   },
   {
@@ -64,22 +69,23 @@ export const abschnitte = [
     h: ['Mit KI-Chats', 'With AI chats'],
     punkte: [
       [
-        'KiezCoins hat eine <strong>MCP-Schnittstelle</strong>. Verbinde sie als Connector mit Claude, ChatGPT oder einem anderen KI-Chat. Dann schreibt der Chat Deine Posts und Termine und postet sie auf Wunsch weiter.',
+        'KiezCoins hat eine <strong>MCP-Schnittstelle</strong>. Verbinde sie als Connector mit Claude, ChatGPT oder einem anderen KI-Chat. Danach schreibt der Chat Deine Posts und Termine und postet sie auf Wunsch weiter.',
         'KiezCoins has an <strong>MCP server</strong>. Add it as a connector in Claude, ChatGPT or another AI chat. The chat then writes your posts and events and cross-posts them if you ask.',
       ],
       ['Adresse: <code>https://aqxzxpxrshizlaqyjplw.supabase.co/functions/v1/ki</code>', 'Address: <code>https://aqxzxpxrshizlaqyjplw.supabase.co/functions/v1/ki</code>'],
+      // Anleitung mit Beispielen und Vergleich mit Buffer (27.12.2026)
+      ['<a href="{ki-posten}">Anleitung und Beispiele</a>. Wie sich KiezCoins von Buffer unterscheidet, steht im <a href="{buffer-alternative}">Vergleich</a>.', '<a href="{ki-posten}">Setup and examples</a>. How KiezCoins differs from Buffer is in the <a href="{buffer-alternative}">comparison</a>.'],
     ],
   },
   {
     // src/data/crosspost.ts (X nur Interesse-Knopf, LinkedIn persönlich, tokenOnly), src/components/CrosspostSwitches.tsx
-    h: ['Was noch fehlt', 'What is missing'],
+    // Maria, 27.12.2026: Überschrift „Was noch fehlt“ „eher nicht, bzw. eher unten, nach der Karte mit dem Aufruf“.
+    // „noch“ verspräche bei X und LinkedIn etwas, das nicht an uns liegt und für das kein Bedarf bekannt ist.
+    h: ['Einschränkungen', 'Limitations'],
+    nachKarte: true,
     punkte: [
       ['<strong>X</strong> geht nicht, weil X für die Nutzung seiner Schnittstelle Geld verlangt.', '<strong>X</strong> is not supported, because X charges for using its API.'],
-      [
-        '<strong>Instagram und Facebook</strong> verbindest Du mit einem Zugangs-Token. Anleitungen in der App führen Dich Schritt für Schritt hin; die Anmeldung mit einem Klick kommt, sobald Meta die App geprüft hat.',
-        '<strong>Instagram and Facebook</strong> connect with an access token. Guides in the app walk you through it step by step; one-click sign-in follows once Meta has reviewed the app.',
-      ],
-      ['<strong>LinkedIn</strong> geht nur auf persönliche Profile, nicht auf Unternehmensseiten.', '<strong>LinkedIn</strong> works for personal profiles only, not for company pages.'],
+      ['<strong>LinkedIn:</strong> Möglich ist das Posten auf persönliche Profile. Unternehmensseiten sind von LinkedIn nicht unterstützt.', '<strong>LinkedIn:</strong> Posting to personal profiles is possible. Company pages are not supported by LinkedIn.'],
       [
         '<strong>Android:</strong> Die App ist im Play Store noch nicht verfügbar. Bis dahin läuft alles im Browser. Du kannst uns <a href="/de/support-by-testing">hier helfen</a>.',
         '<strong>Android:</strong> The app is not available on the Play Store yet. Until then everything runs in the browser. You can <a href="/en/support-by-testing">help us here</a>.',
@@ -87,6 +93,20 @@ export const abschnitte = [
     ],
   },
 ];
+
+// Aufruf zum Handeln (Maria Arkadieff, 27.12.2026: „Die Seite braucht offenbar ein Call to Action am Ende der Seite“ und
+// „Wir nehmen die laute Browser-Karte von der Startseite“). Anlass: Fast jede Besucherin liest bis zum Ende (Zählung seit
+// 22.12.), unten gab es nichts zu drücken. Die gelbe Karte der Startseite (scripts/site/appstore-meldung.mjs) mit Marias
+// Text; sie taucht in der Mitte der Fragen auf und ordnet sich am Seitenende ein.
+// Text: Maria Arkadieff, 27.12.2026, 17:18 (englisch vorgegeben, deutsch danach)
+export const karte = {
+  // Maria, 27.12.2026: „Wir probieren Crossposting aus, nicht KI-Schnittstelle!“
+  titel: ['Weiterposten ausprobieren', 'Try cross-posting'],
+  text: [
+    'Social Media Management ohne Lärm: Poste aus Deinem eigenen KI-Werkzeug oder aus der KiezCoins-App weiter zu Instagram und Telegram. Deine Posts sieht jede:r im Web, und in den sozialen Medien bleiben Deine Fans auf dem Laufenden.',
+    'Social media management without noise: cross-post from your own AI tool or from the KiezCoins app to Instagram and Telegram. Your posts are visible to everyone on the web, and on social media too, keeping your fans up to date.',
+  ],
+};
 
 // Fragen und Antworten, aufklappbar wie auf /faq
 export const fragen = [
@@ -107,18 +127,13 @@ export const fragen = [
     ],
   },
   {
-    // supabase/functions/weiterposten/index.ts: Schaufenster-Termine (exklusive Schaufenster nur Telegram)
-    q: ['Geht das auch für Läden, Cafés & Vereine?', 'Does it work for shops, cafés & clubs?'],
+    // „Wer darf posten?“: nur die Gründer:in, das Team (Schalter je Mitglied) oder alle in der Gruppe
+    // (src/data/showcase.ts, ShowcasePosters, Migration 20261201000500). Wortlaut Maria Arkadieff, 27.12.2026, wörtlich (nur „Lade“ → „Laden, ein Café“ korrigiert); Link auf die
+    // Seite für Cafés und Läden statt /betriebe, weil die auffindbar ist.
+    q: ['Ich habe einen Laden, ein Café oder einen Verein. Können wir die App ebenfalls nutzen?', 'I run a shop, a café or a club. Can we use the app as well?'],
     a: [
-      'Ja. Mit einem <a href="/betriebe">Schaufenster</a> postest Du auch Termine weiter. Aus Schaufenstern, die nur für Eingeladene sind, geht es nur zu Telegram.',
-      'Yes. With a <a href="/en/betriebe">showcase</a> you can cross-post events too. From invite-only showcases, posts only go to Telegram.',
-    ],
-  },
-  {
-    q: ['Was ist KiezCoins sonst?', 'What else is KiezCoins?'],
-    a: [
-      'Ein pro-soziales Netzwerk für Deinen Kiez, mit Posts, Terminen, Gruppen und kleinen Challenges. Weiterposten kannst Du aber auch ganz für sich nutzen. Mehr in den <a href="/de/faq">Fragen und Antworten</a>.',
-      'A prosocial network for your neighbourhood, with posts, events, groups and small challenges. You can also use cross-posting on its own. More in the <a href="/en/faq">questions and answers</a>.',
+      'Ja. Mehrere Menschen können gemeinsam euer <a href="/de/cafes-und-laeden">Schaufenster</a> verwalten. So können alle Media-affinen oder Media-beauftragten Menschen Posts und Termine für euren Account erstellen.',
+      'Yes. Several people can run your <a href="/en/cafes-and-shops">showcase</a> together, so everyone who is into media or in charge of it can create posts and events for your account.',
     ],
   },
 ];

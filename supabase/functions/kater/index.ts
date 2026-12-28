@@ -56,8 +56,12 @@ import {
   SYSTEM,
   TOOL_ROUNDS_MAX,
   toolResult,
+  draussenLine,
+  KATER_ORT,
+  type Wetter,
 } from './regeln.ts';
 // Marias Spruchdatei, gemeinsam mit App und Webseite: Muster für den Ton im Gespräch (beim Ausrollen mitgebündelt)
+import { grenze, regeln, zuViele } from '../_shared/grenze.ts';
 import spruecheRaw from '../../../src/data/kater-sprueche.json' with { type: 'json' };
 
 const GESPRAECH = gespraechSystem(musterAus(spruecheRaw));
@@ -88,6 +92,25 @@ async function callKi(authorization: string, method: string, params: Record<stri
   return res.json();
 }
 
+/** Wetter in Leipzig, höchstens alle 15 Minuten neu; bei Störung null (dann sagt die Anleitung, dass er es nicht kennt) */
+let wetterCache: { at: number; w: Wetter } | null = null;
+async function wetter(now: Date): Promise<Wetter | null> {
+  if (wetterCache && now.getTime() - wetterCache.at < 15 * 60 * 1000) return wetterCache.w;
+  const url =
+    `https://api.open-meteo.com/v1/forecast?latitude=${KATER_ORT.lat}&longitude=${KATER_ORT.lon}` +
+    '&current=temperature_2m,weather_code,is_day,wind_speed_10m&daily=sunrise,sunset&timezone=Europe%2FBerlin&forecast_days=1';
+  try {
+    const res = await fetch(url, { signal: AbortSignal.timeout(2000) });
+    if (!res.ok) throw new Error(`open-meteo ${res.status}`);
+    const w = (await res.json()) as Wetter;
+    wetterCache = { at: now.getTime(), w };
+    return w;
+  } catch (e) {
+    console.error('kater wetter', (e as Error).message);
+    return null;
+  }
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   if (req.method !== 'POST') return reply({ error: 'method_not_allowed' }, 405);
@@ -100,6 +123,10 @@ Deno.serve(async (req) => {
   const { data: auth } = await db.auth.getUser();
   const user = auth.user;
   if (!user || user.is_anonymous) return reply({ error: 'unauthorized' }, 401);
+  // Aufrufgrenze je Konto (2026-12-28, ../_shared/grenze.ts), vor jeder Arbeit; die Tagesgrenze unten bleibt
+  const limiter = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });
+  const halt = await grenze(limiter, regeln('kater', user.id));
+  if (halt) return zuViele(cors, halt);
 
   const body = await req.json().catch(() => null);
   const history = parseHistory(body);
@@ -182,7 +209,7 @@ Deno.serve(async (req) => {
           { type: 'text', text: GESPRAECH, cache_control: { type: 'ephemeral' } },
           // Ändert sich nur, wenn der Kater postet: eigener Zwischenspeicher-Punkt
           ...(erinnert ? [{ type: 'text' as const, text: erinnert, cache_control: { type: 'ephemeral' as const } }] : []),
-          { type: 'text', text: nowLine(now) },
+          { type: 'text', text: `${nowLine(now)}\n${draussenLine(now, await wetter(now))}` },
         ],
         tools: [SAGEN_TOOL],
         tool_choice: { type: 'tool', name: SAGEN_TOOL.name },

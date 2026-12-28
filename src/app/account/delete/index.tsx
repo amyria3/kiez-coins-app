@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Alert } from 'react-native';
 import { useRouter } from 'expo-router';
 
-import { Button } from '../../../components/Button';
+import { Button } from '@kiezcoins/ui/components/Button';
 import { KaterCard, Notice, QuestionHint } from '../../../components/Content';
 import { TextField } from '../../../components/Form';
 import { SubScreen } from '../../../components/Screen';
@@ -10,10 +10,10 @@ import { salutation } from '../../../data/format';
 import { hasOpenWork } from '../../../data/openWork';
 import { deleteMyAccount, errorText } from '../../../data/remote';
 import { useStore } from '../../../data/store';
-import { t } from '../../../data/texts';
-import { useNudge } from '../../../components/Nudge';
+import { t } from '@kiezcoins/sprache/texts';
+import { useNudge } from '@kiezcoins/ui/components/Nudge';
 import { useGoBack } from '../../../lib/goBack';
-import { useLook } from '../../../theme/look';
+import { useLook } from '@kiezcoins/ui/theme/look';
 
 /**
  * Route `account/delete`. Figma: `account/delete`. Löscht Fotos, Profil, Challenges, Kommentare

@@ -3,17 +3,17 @@ import { Alert, Platform, StyleSheet, TextInput, View } from 'react-native';
 
 import { BEFORE_AFTER_TEXT_MAX } from '../../data/remote';
 import { useStore } from '../../data/store';
-import { t } from '../../data/texts';
-import { themed, color, radius, space, stroke, text } from '../../theme/tokens';
-import { useAccentColor, useFocusColor } from '../../theme/signal';
-import { Button } from '../Button';
+import { t } from '@kiezcoins/sprache/texts';
+import { themed, color, radius, space, stroke, text } from '@kiezcoins/ui/theme/tokens';
+import { useAccentColor, useFocusColor } from '@kiezcoins/ui/theme/signal';
+import { Button } from '@kiezcoins/ui/components/Button';
 import { PhotoPicker } from '../Form';
 import { VeryPrivateSwitch } from './VeryPrivateSwitch';
 import { CrosspostRow } from './CrosspostRow';
 import { rememberMeCrosspostOff, type LivePlatform } from '../../data/crosspost';
-import { useNudge } from '../Nudge';
+import { useNudge } from '@kiezcoins/ui/components/Nudge';
 import { useComposeContent, type ComposeContent } from './compose';
-import { Text } from '../T';
+import { Text } from '@kiezcoins/ui/components/T';
 import { useTagColor } from '../WithMentions';
 import { MentionSuggestions, useMentionCandidates, useMentionField } from '../Mentions';
 

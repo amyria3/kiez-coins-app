@@ -2,8 +2,8 @@ import { useContext, useState } from 'react';
 import { Animated, Pressable, StyleSheet, View } from 'react-native';
 
 import type { BadgeKind } from '../data/badges';
-import { appLook } from '../theme/look';
-import { themed, color, space, stroke, text, withAlpha } from '../theme/tokens';
+import { appLook } from '@kiezcoins/ui/theme/look';
+import { themed, color, space, stroke, text, withAlpha } from '@kiezcoins/ui/theme/tokens';
 import { BadgeCardScene } from './BadgeCardScene';
 import { HandFrame } from './HandFrame';
 import { SCENE_FRAME } from './BadgeScene';
@@ -11,7 +11,7 @@ import { ProgressBar } from './ProgressCard';
 import { DayStack } from './routine/stack';
 import { stackStyles } from './routine/styles';
 import { CardVeil, StackHead, useReduceMotion } from './routine/shared';
-import { Text } from './T';
+import { Text } from '@kiezcoins/ui/components/T';
 
 /**
  * Offene Abzeichen als Stapel (Daria, 2026-12-02): „Meine Animation kommt auf leicht getönte Karten (mit Erklärung unten

@@ -1,28 +1,28 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
-import { Text } from '../../components/T';
+import { Text } from '@kiezcoins/ui/components/T';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 
 import { AuthorRow } from '../../components/AuthorRow';
-import { Button } from '../../components/Button';
+import { Button } from '@kiezcoins/ui/components/Button';
 import { FieldGroup, Notice, SettingsSections } from '../../components/Content';
 import { CopyField, TextField } from '../../components/Form';
-import { useNudge } from '../../components/Nudge';
+import { useNudge } from '@kiezcoins/ui/components/Nudge';
 import { InviteQr } from '../../components/InviteQr';
 import { SubScreen } from '../../components/Screen';
 import { FRIEND_CODE_LENGTH, friendInviteLink, friendInviteMessage, parseFriendCode } from '../../data/friendInvites';
 import { acceptFriend, acceptFriendInvite, errorDetail, errorText, loadFriends, myFriendInvite, removeFriend, requestFriend, type FriendLists } from '../../data/remote';
 import { useStore } from '../../data/store';
 import type { User } from '../../data/types';
-import { themed, color, space, text } from '../../theme/tokens';
-import { t } from '../../data/texts';
+import { themed, color, space, text } from '@kiezcoins/ui/theme/tokens';
+import { t } from '@kiezcoins/sprache/texts';
 import { useGoBack } from '../../lib/goBack';
 import { shareText } from '../../lib/share';
 import { BlockedList } from '../../components/BlockedList';
 import { CodePill } from '../../components/CodePill';
-import { DesktopPill, useDesktopPillReady } from '../../components/DesktopAside';
+import { DesktopPill, useDesktopPillReady } from '@kiezcoins/ui/components/DesktopAside';
 import { Segments } from '../../components/FeedHeader';
-import { useLook } from '../../theme/look';
+import { useLook } from '@kiezcoins/ui/theme/look';
 
 type ContactTab = 'invite' | 'friends' | 'groups' | 'blocked';
 

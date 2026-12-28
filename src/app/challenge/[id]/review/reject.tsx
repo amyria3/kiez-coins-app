@@ -1,16 +1,16 @@
 import { useState } from 'react';
 import { StyleSheet } from 'react-native';
-import { Text } from '../../../../components/T';
+import { Text } from '@kiezcoins/ui/components/T';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
-import { Button } from '../../../../components/Button';
+import { Button } from '@kiezcoins/ui/components/Button';
 import { TextField } from '../../../../components/Form';
 import { SubScreen } from '../../../../components/Screen';
 import { useChallenge, useStore } from '../../../../data/store';
-import { themed, color, text } from '../../../../theme/tokens';
+import { themed, color, text } from '@kiezcoins/ui/theme/tokens';
 import { useGoBack } from '../../../../lib/goBack';
-import { tAbout } from '../../../../data/texts';
-import { useLook } from '../../../../theme/look';
+import { tAbout } from '@kiezcoins/sprache/texts';
+import { useLook } from '@kiezcoins/ui/theme/look';
 import { feedHref } from '../../../../lib/feedLink';
 
 /** Route `challenge/[id]/review/reject` (Modal). Figma: `challenge/review/reject`. */

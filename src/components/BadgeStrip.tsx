@@ -1,9 +1,9 @@
 import { StyleSheet, View } from 'react-native';
 
 import { badgeTitle, useUserBadges } from '../data/badges';
-import { themed, color, space, text } from '../theme/tokens';
+import { themed, color, space, text } from '@kiezcoins/ui/theme/tokens';
 import { BadgeIcon } from './BadgeIcon';
-import { Text } from './T';
+import { Text } from '@kiezcoins/ui/components/T';
 
 /**
  * Eingeblendete Abzeichen einer Person im Profil (Daria, 2026-11-01): Kacheln nebeneinander, Name klein darunter,

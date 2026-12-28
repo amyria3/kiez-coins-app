@@ -43,8 +43,8 @@ function add(text, file, kind) {
   texts.get(t).add(ort);
 }
 
-for (const file of walk(src)) {
-  if (file.endsWith('data/texts.ts')) continue;
+for (const file of [...walk(src), ...walk(join(root, 'packages'))]) {
+  if (file.endsWith('sprache/texts.ts')) continue;
   const code = readFileSync(file, 'utf8');
   let m;
 

@@ -4,9 +4,9 @@ import { useRouter } from 'expo-router';
 import { BadgeIcon } from './BadgeIcon';
 import { FieldGroup } from './Content';
 import { RadioOption, SwitchRow } from './Form';
-import { Text } from './T';
+import { Text } from '@kiezcoins/ui/components/T';
 import { BADGES, badgeTitle, useMyBadges } from '../data/badges';
-import { themed, color, space, stroke, text } from '../theme/tokens';
+import { themed, color, space, stroke, text } from '@kiezcoins/ui/theme/tokens';
 
 /**
  * Abzeichen in Dein Konto › Persönliche Angaben (Daria, 2026-11-01). Zwei Einstellungen, je mit dem passenden

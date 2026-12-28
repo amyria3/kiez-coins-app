@@ -3,12 +3,12 @@ import { Alert, Linking, Platform, StyleSheet, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import * as Clipboard from 'expo-clipboard';
 
-import { Button } from './Button';
+import { Button } from '@kiezcoins/ui/components/Button';
 import { Notice, QuestionHint } from './Content';
 import { Chip, StatusRow, SwitchRow, TextField } from './Form';
-import { useSaveMarks } from './SaveMark';
+import { useSaveMarks } from '@kiezcoins/ui/components/SaveMark';
 import { SetupSteps } from './SetupSteps';
-import { Text } from './T';
+import { Text } from '@kiezcoins/ui/components/T';
 import {
   addLinkedCalendar,
   calendarUrl,
@@ -30,8 +30,8 @@ import {
   type LinkedCalendar,
 } from '../data/calendar';
 import { showHiddenEvents, useHiddenEvents } from '../data/hiddenEvents';
-import { t } from '../data/texts';
-import { themed, color, space, text } from '../theme/tokens';
+import { t } from '@kiezcoins/sprache/texts';
+import { themed, color, space, text } from '@kiezcoins/ui/theme/tokens';
 
 /**
  * Anleitung zum Abonnieren (Daria, 2026-11-10): erst die Frage (2026-11-11), dann Anzahl der Schritte und

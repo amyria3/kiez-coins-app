@@ -9,17 +9,17 @@ import {
   variantCoveredBy,
   type RiddleDraft,
 } from '../../data/riddle';
-import { t } from '../../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import type { ImageSource } from '../../data/types';
-import { color, space, text, themed } from '../../theme/tokens';
+import { color, space, text, themed } from '@kiezcoins/ui/theme/tokens';
 import { AddSlot } from '../AddSlot';
-import { IconButton } from '../IconButton';
+import { IconButton } from '@kiezcoins/ui/components/IconButton';
 import { FieldGroup } from '../Content';
 import { Chip, ChipGroup, PhotoPicker, TextField } from '../Form';
 import { SheetEditor } from '../TextSheets';
 import { useStickerTool } from '../sticker/useStickerTool';
 import { PAGES_PER_POST } from '../../data/textParts';
-import { Text } from '../T';
+import { Text } from '@kiezcoins/ui/components/T';
 
 /**
  * Frage, Lösung und weitere Schreibweisen eines Rätsels (Daria, 10.12.2026). Seit 12.12.2026 ist das Rätsel eine

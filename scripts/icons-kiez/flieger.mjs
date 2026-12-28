@@ -47,7 +47,7 @@ const figma = `  submit: {\n    width: 35,\n    height: 35,\n    svg: (c) =>\n  
 fs.writeFileSync('scripts/icons-kiez/flieger_new.txt', klartext + '\n\n' + figma + '\n');
 
 // Vorschau: Teilen-Flieger (send) und Abschick-Flieger bei 14 und 20 pt, Strich 1,5 pt, hell und dunkel, dazu die Pille
-const src = fs.readFileSync('src/components/icons/klartextSvgs.ts', 'utf8');
+const src = fs.readFileSync('packages/ui/components/icons/klartextSvgs.ts', 'utf8');
 const sendPaths = src.match(/'send': make\('[^']+', '([^']+)'\)/)[1];
 const svg = (p, h, col) => { const unit = 35 / h; const s = 1.5 * unit, pad = 2 * unit; return `<svg xmlns="http://www.w3.org/2000/svg" width="${h + 4}" height="${h + 4}" viewBox="${-1.09 - pad} ${-1.09 - pad} ${37.19 + 2 * pad} ${37.19 + 2 * pad}" fill="none"><g stroke="${col}" stroke-width="${s}" stroke-linecap="round" stroke-linejoin="round">${p}</g></svg>`; };
 const block = (bg, col, pill, txt) => `<div style="background:${bg};color:${col};padding:20px 28px;font:13px sans-serif;display:flex;gap:28px;align-items:center">

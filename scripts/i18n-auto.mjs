@@ -4,21 +4,21 @@
 //   node scripts/i18n-auto.mjs --dry                         zeigt nur, was übersetzt würde (ohne Schlüssel)
 //
 // Schutz für Übersetzungen von Hand:
-// - Das Skript schreibt nur in src/i18n/auto/<sprache>.json. Die geprüften Dateien src/i18n/<sprache>.json,
+// - Das Skript schreibt nur in packages/sprache/i18n/auto/<sprache>.json. Die geprüften Dateien packages/sprache/i18n/<sprache>.json,
 //   die Geschlechter-Dateien (<sprache>.<er|sie|person>.json, auch Deutsch) und die Tabelle app_texts fasst es nie an.
-// - Es übersetzt nur Texte, die weder in src/i18n/<sprache>.json noch in app_texts (Spalte der Sprache) stehen.
+// - Es übersetzt nur Texte, die weder in packages/sprache/i18n/<sprache>.json noch in app_texts (Spalte der Sprache) stehen.
 //   Vorhandene DeepL-Texte bleiben, es löscht nichts.
-// - In der App gilt: app_texts → Geschlecht → src/i18n/<sprache>.json → DeepL → Deutsch (src/data/texts.ts).
+// - In der App gilt: app_texts → Geschlecht → packages/sprache/i18n/<sprache>.json → DeepL → Deutsch (packages/sprache/texts.ts).
 //   Eine spätere Korrektur von Hand (im Texte-Editor oder in <sprache>.json) gewinnt also immer.
 // - Hat Daria den deutschen Text im Texte-Editor geändert, übersetzt DeepL ihre Fassung, nicht das Original.
 // - Texte mit Mehrzahlformen gehen nicht an DeepL. Platzhalter wie {name} und feste Namen (KiezCoins,
 //   Me-Challenge, We-Challenge) werden geschützt; fehlt danach einer, wird der Text nicht übernommen.
 //
-// Glossar (Daria, 2026-11-14): src/i18n/glossar.json legt Begriffe je Sprache fest (Karten = cards, nicht maps).
+// Glossar (Daria, 2026-11-14): packages/sprache/i18n/glossar.json legt Begriffe je Sprache fest (Karten = cards, nicht maps).
 // Das Skript legt daraus je Sprache ein DeepL-Glossar an, sofern DeepL das Sprachpaar kennt, und ersetzt es, wenn
 // sich die Datei ändert. Ohne Glossar-Unterstützung übersetzt es wie bisher.
 //
-// Rückweg: den Ordner src/i18n/auto leeren (Dateien mit {} stehen lassen).
+// Rückweg: den Ordner packages/sprache/i18n/auto leeren (Dateien mit {} stehen lassen).
 import { existsSync, readFileSync, writeFileSync, appendFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -100,9 +100,9 @@ function restore(text, kept, tags) {
 const host = KEY.endsWith(':fx') ? 'https://api-free.deepl.com' : 'https://api.deepl.com';
 const auth = { Authorization: `DeepL-Auth-Key ${KEY}` };
 
-/** Glossar-Einträge je Sprache aus src/i18n/glossar.json als TSV (DeepL-Format) */
+/** Glossar-Einträge je Sprache aus packages/sprache/i18n/glossar.json als TSV (DeepL-Format) */
 function glossaryTsv(lang) {
-  const all = readJson(join(root, 'src/i18n/glossar.json'));
+  const all = readJson(join(root, 'packages/sprache/i18n/glossar.json'));
   return Object.entries(all)
     .filter(([term, v]) => !term.startsWith('_') && v && typeof v === 'object' && v[lang]?.trim())
     .map(([term, v]) => `${term.replace(/\t/g, ' ')}\t${v[lang].replace(/\t/g, ' ')}`)
@@ -207,8 +207,8 @@ if (!dry && !KEY) {
 let used = 0;
 const skippedPlural = new Set();
 for (const [lang, target] of Object.entries(LANGS)) {
-  const manual = readJson(join(root, 'src/i18n', `${lang}.json`));
-  const autoPath = join(root, 'src/i18n/auto', `${lang}.json`);
+  const manual = readJson(join(root, 'packages/sprache/i18n', `${lang}.json`));
+  const autoPath = join(root, 'packages/sprache/i18n/auto', `${lang}.json`);
   const auto = readJson(autoPath);
   const todo = keys.filter((k) => {
     if (k in manual || k in auto) return false;
@@ -248,7 +248,7 @@ for (const [lang, target] of Object.entries(LANGS)) {
       }
     });
   }
-  mkdirSync(join(root, 'src/i18n/auto'), { recursive: true });
+  mkdirSync(join(root, 'packages/sprache/i18n/auto'), { recursive: true });
   const sorted = Object.fromEntries(Object.keys(auto).sort().map((k) => [k, auto[k]]));
   writeFileSync(autoPath, JSON.stringify(sorted, null, 2) + '\n');
   say(`${lang}: ${added} neu übersetzt${todo.length > batch.length ? `, ${todo.length - batch.length} warten auf den nächsten Lauf (Zeichenlimit)` : ''}`);

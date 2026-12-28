@@ -4,10 +4,10 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFocusEffect } from 'expo-router';
 
 import { loadShowcaseSummary, type ShowcaseSummary as Summary } from '../../data/showcaseCard';
-import { localeTag, t } from '../../data/texts';
-import { themed, color, radius, space, text } from '../../theme/tokens';
+import { localeTag, t } from '@kiezcoins/sprache/texts';
+import { themed, color, radius, space, text } from '@kiezcoins/ui/theme/tokens';
 import { FieldGroup } from '../Content';
-import { Text } from '../T';
+import { Text } from '@kiezcoins/ui/components/T';
 
 /** Auf diesem Gerät gemerkt: Statistik offen oder zu (anfangs zu) */
 const OPEN_KEY = 'schaufenster-statistik-offen';

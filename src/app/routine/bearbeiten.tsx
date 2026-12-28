@@ -1,7 +1,7 @@
 import { useLocalSearchParams } from 'expo-router';
 
 import { NewReminder } from './new';
-import { useLook } from '../../theme/look';
+import { useLook } from '@kiezcoins/ui/theme/look';
 
 /**
  * Route `routine/bearbeiten?id=…` (Daria, 2026-11-13): Erinnerung bearbeiten. Öffnet über das Menü der Karte („•••“
@@ -12,6 +12,7 @@ import { useLook } from '../../theme/look';
 /** Gehört zu „Me & Myself“: gelb wie die Routine (Daria, 2026-11-13). Theme kommt zentral über die Route. */
 export default function EditReminderScreen() {
   useLook();
-  const { id } = useLocalSearchParams<{ id: string }>();
-  return <NewReminder editId={id} />;
+  // `eintrag`: Eintrag eines gemeinsamen Kalenders (Maria, 2026-12-28)
+  const { id, eintrag } = useLocalSearchParams<{ id?: string; eintrag?: string }>();
+  return eintrag ? <NewReminder groupEditId={eintrag} /> : <NewReminder editId={id} />;
 }

@@ -42,6 +42,7 @@ import {
   parsePostId,
   parsePostInput,
   parsePublishInput,
+  germanAt,
   parseRiddleInput,
   parseStackName,
   parseTodoEnd,
@@ -74,6 +75,7 @@ import {
   type ToolHandler,
 } from './mcp.ts';
 import { newPhotoPath } from './bildkopf.ts';
+import { grenze, regeln, zuViele } from '../_shared/grenze.ts';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY')!;
@@ -142,6 +144,27 @@ type Ctx = { db: SupabaseClient; userId: string; authorization: string };
 async function featureOn(ctx: Ctx, key: string) {
   const { data, error } = await ctx.db.rpc('feature_an', { p_key: key });
   return error || typeof data !== 'boolean' ? true : data;
+}
+
+/**
+ * Entwurf planen (Migration 20261228000100_geplant_veroeffentlichen.sql). Rahmen und Logo werden jetzt mit den
+ * Freischaltungen der Person bestimmt, wie `weiterposten` es beim sofortigen Weiterposten tut, und so gespeichert;
+ * der Zeitplaner postet später ohne Anmeldung der Person.
+ */
+async function schedule(ctx: Ctx, id: string, at: string, platforms: Platform[], wanted: Look | undefined, link: string) {
+  const look: Look | null = platforms.length
+    ? {
+        frame: (wanted?.frame ?? true) && (await featureOn(ctx, 'weiterposten_rahmen')),
+        watermark: (wanted?.watermark ?? true) || !(await featureOn(ctx, 'weiterposten_ohne_logo')),
+      }
+    : null;
+  const { error } = await ctx.db.rpc('schedule_challenge', { p_challenge_id: id, p_at: at, p_platforms: platforms, p_look: look });
+  if (error) {
+    const why = /schedule_challenge/.test(error.message) ? 'Planen ist auf dem Server noch nicht eingerichtet.' : error.message;
+    return toolText(`Als Entwurf gespeichert (${link}), Planen ging nicht: ${why}`, { id, link, draft: true }, true);
+  }
+  const where = platforms.length ? `, danach weiter zu ${platforms.join(', ')}` : '';
+  return toolText(`Geplant: erscheint am ${germanAt(at)} Uhr${where}. Bis dahin ein Entwurf: ${link}`, { id, link, draft: true, um: at, platforms });
 }
 
 /** Gibt es die Spalte schon (Migration eingespielt)? */
@@ -483,6 +506,7 @@ function tools(ctx: Ctx): Record<string, ToolHandler> {
         }
         const link = postLink(id);
         const what = imagePath ? 'Bild-Post' : input.pages.length > PAGES_PER_POST ? `Text in ${Math.ceil(input.pages.length / PAGES_PER_POST)} Teilen` : 'Post';
+        if (input.at) return schedule(ctx, id, input.at, input.platforms, input.look, link);
         if (input.draft) return toolText(`Entwurf gespeichert. Veröffentlichen mit publish_draft oder in KiezCoins: ${link}`, { id, link, draft: true });
         if (!input.platforms.length) return toolText(`${what} ist veröffentlicht: ${link}`, { id, link });
         return crosspost(authorization, id, input.platforms, input.look, `${what} ist veröffentlicht`);
@@ -635,6 +659,14 @@ function tools(ctx: Ctx): Record<string, ToolHandler> {
         .select('challenge_id, platform, status, url')
         .in('challenge_id', rows.map((r) => r.id));
       const done = (sent ?? []) as { challenge_id: string; platform: string; status: string; url: string | null }[];
+      // Geplante Entwürfe (Migration 20261228000100); vorher gibt es die Spalten nicht, dann eben ohne
+      const drafts = rows.filter((r) => r.status === 'draft').map((r) => r.id);
+      const { data: planned } = drafts.length
+        ? await db.from('challenges').select('id, publish_at, publish_platforms, publish_error').in('id', drafts)
+        : { data: [] };
+      const plans = new Map(
+        ((planned ?? []) as { id: string; publish_at: string | null; publish_platforms: string[] | null; publish_error: string | null }[]).map((p) => [p.id, p]),
+      );
       // Rätsel: Lösende und falsche Versuche aus den Kommentaren (falsch geraten = normaler Kommentar)
       const riddleIds = rows.filter((r) => r.riddle_question).map((r) => r.id);
       const { data: notes } = riddleIds.length
@@ -654,13 +686,17 @@ function tools(ctx: Ctx): Record<string, ToolHandler> {
         bilder: (r.image_path ? 1 : 0) + (r.extra_image_paths?.length ?? 0),
         weitergepostet: done.filter((d) => d.challenge_id === r.id && d.status === 'ok').map((d) => ({ plattform: d.platform, url: d.url })),
         ...(r.riddle_question ? { raetsel: riddleStats(comments.filter((c) => c.challenge_id === r.id)) } : {}),
+        ...(plans.get(r.id)?.publish_at ? { geplant: { um: plans.get(r.id)!.publish_at!, weiterposten: plans.get(r.id)!.publish_platforms ?? [] } } : {}),
+        ...(plans.get(r.id)?.publish_error ? { planen_fehler: plans.get(r.id)!.publish_error! } : {}),
       }));
       const lines = posts.map(
         (p) =>
           `${p.id} · ${p.angelegt.slice(0, 10)} · ${p.art} · ${p.publikum} · ${p.status} · ${p.titel || p.text || '(ohne Text)'}` +
           (p.bilder ? ` · ${p.bilder} ${p.bilder === 1 ? 'Bild' : 'Bilder'}` : '') +
           (p.raetsel ? ` · gelöst von ${p.raetsel.geloest}, falsche Versuche ${p.raetsel.versuche}` : '') +
-          (p.weitergepostet.length ? ` · weitergepostet: ${p.weitergepostet.map((w) => w.plattform).join(', ')}` : ''),
+          (p.weitergepostet.length ? ` · weitergepostet: ${p.weitergepostet.map((w) => w.plattform).join(', ')}` : '') +
+          (p.geplant ? ` · geplant für ${germanAt(p.geplant.um)}${p.geplant.weiterposten.length ? `, weiter zu ${p.geplant.weiterposten.join(', ')}` : ''}` : '') +
+          (p.planen_fehler ? ` · geplantes Veröffentlichen ging nicht: ${p.planen_fehler}` : ''),
       );
       return toolText(lines.join('\n'), { posts });
     },
@@ -677,6 +713,7 @@ function tools(ctx: Ctx): Record<string, ToolHandler> {
       // Lange Texte verteilt die App beim Veröffentlichen auf mehrere Posts; das bleibt in der App
       if ((post.pages?.length ?? 0) > PAGES_PER_POST) return toolText('Dieser Entwurf hat mehr als 10 Blätter. Veröffentlichen geht in KiezCoins.', undefined, true);
       if (post.type !== 'individual' && input.days !== null) return toolText('frist_tage gilt nur für We-Challenges.', undefined, true);
+      if (input.at) return schedule(ctx, post.id, input.at, input.platforms, input.look, postLink(post.id));
       const days = post.type === 'individual' ? (input.days ?? 7) : POST_DAYS;
       const { error: e2 } = await db.rpc('publish_challenge', { p_challenge_id: post.id, p_deadline: daysFromNow(days) });
       if (e2) return toolText(`Veröffentlichen ging nicht: ${e2.message}`, undefined, true);
@@ -684,6 +721,14 @@ function tools(ctx: Ctx): Record<string, ToolHandler> {
       if (!input.platforms.length) return toolText(`Ist veröffentlicht: ${link}`, { id: post.id, link });
       if (post.riddle_question) return toolText(`Ist veröffentlicht (${link}). Rätsel gehen nicht auf andere Plattformen weiter.`, { id: post.id, link }, true);
       return crosspost(authorization, post.id, input.platforms, input.look, 'Ist veröffentlicht');
+    },
+
+    unschedule_draft: async (args) => {
+      const id = parsePostId(args.post_id);
+      if (isErr(id)) return toolText(id.error, undefined, true);
+      const { error } = await db.rpc('schedule_challenge', { p_challenge_id: id, p_at: null });
+      if (error) return toolText(error.message, undefined, true);
+      return toolText(`Planung zurückgenommen. Der Entwurf bleibt: ${postLink(id)}`, { id });
     },
 
     edit_post: async (args) => {
@@ -1167,6 +1212,10 @@ Deno.serve(async (req) => {
   const { data: auth } = await db.auth.getUser();
   const user = auth.user;
   if (!user || user.is_anonymous) return unauthorized();
+  // Aufrufgrenze je Konto (2026-12-28, ../_shared/grenze.ts), vor jeder Arbeit
+  const admin = createClient(SUPABASE_URL, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
+  const halt = await grenze(admin, regeln('ki', user.id));
+  if (halt) return zuViele(cors, halt);
   // Notaus (22.12.2026, Migration 20261222000300): Häkchen bei `ki` sperrt die Schnittstelle sofort. Fehler: nicht gesperrt.
   const { data: off } = await db.rpc('notaus_aus', { p_key: 'ki' });
   if (off === true) return json({ error: 'notaus', message: 'Die KI-Schnittstelle von KiezCoins ist gerade abgeschaltet.' }, 503);

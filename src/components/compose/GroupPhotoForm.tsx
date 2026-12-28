@@ -3,14 +3,14 @@ import { Alert, StyleSheet } from 'react-native';
 
 import { useStore } from '../../data/store';
 import type { Challenge, ExtraPhoto, PlacedSticker } from '../../data/types';
-import { themed, color, text } from '../../theme/tokens';
-import { Button } from '../Button';
+import { themed, color, text } from '@kiezcoins/ui/theme/tokens';
+import { Button } from '@kiezcoins/ui/components/Button';
 import { FieldGroup } from '../Content';
 import { Chip, ChipGroup, ExtraPhotos, PhotoCaptions, PhotoPicker } from '../Form';
 import { captionsFor, setCaption, withoutCaption } from '../../data/captions';
 import { celebratePost } from '../HeartBurst';
-import { explain } from '../Nudge';
-import { Text } from '../T';
+import { explain } from '@kiezcoins/ui/components/Nudge';
+import { Text } from '@kiezcoins/ui/components/T';
 import { SheetEditor, pagesText } from '../TextSheets';
 import { PHOTO_TAG } from '../WithMentions';
 import { TagTextField } from './BeforeAfterForm';

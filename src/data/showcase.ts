@@ -17,7 +17,8 @@ import { useExtrasShown } from './features';
 import { useFeature } from './unlock';
 import { errorText, isPrivateShowcasePhoto, photoUrl, showcaseVisibilityOf, signPhotos, syncShowcasePhotos, uploadPhoto } from './remote';
 import { useStore } from './store';
-import { t } from './texts';
+import { t } from '@kiezcoins/sprache/texts';
+import { merkeGrenze } from './grenze';
 import type { ImageSource } from './types';
 
 /** Zahlungslink im Schaufenster: Titel, Betrag (frei, z. B. „24 €“) und Link zum Anbieter */
@@ -336,6 +337,21 @@ export async function loadFriendRequestsSwitch(id: string): Promise<boolean | un
 /** Schalter sofort speichern; false bei einem Fehler */
 export async function setFriendRequestsSwitch(id: string, on: boolean): Promise<boolean> {
   const { error } = await supabase.from('showcases').update({ friend_requests: on }).eq('id', id);
+  return !error;
+}
+
+// ---------- Adresse, Mail und Telefon verschwommen zeigen (Maria Arkadieff, 26.12.2026, Migration 20261227000100) ----------
+
+/** true: verschwommen bis zum Antippen (Standard); undefined, solange die Spalte fehlt (dann kein Schalter) */
+export async function loadContactVeiled(id: string): Promise<boolean | undefined> {
+  const { data, error } = await supabase.from('showcases').select('contact_veiled').eq('id', id).maybeSingle();
+  if (error || !data) return undefined;
+  return (data as { contact_veiled: boolean | null }).contact_veiled !== false;
+}
+
+/** Schalter sofort speichern; false bei einem Fehler */
+export async function setContactVeiled(id: string, on: boolean): Promise<boolean> {
+  const { error } = await supabase.from('showcases').update({ contact_veiled: on }).eq('id', id);
   return !error;
 }
 
@@ -862,7 +878,13 @@ export async function loadShowcase(id: string, userId: string): Promise<{ showca
 
 /** Legt das Schaufenster an; hängt bei belegtem Kurznamen eine Zahl an */
 /** Legt das Schaufenster an; `kiez` trägt gleich den Kiez ein (Formular „Schaufenster anlegen“). */
-export async function createShowcase(groupId: string, name: string, kiez?: string): Promise<string> {
+/**
+ * Legt ein Schaufenster an. `forBusiness`: Voreinstellungen für Geschäfte (Maria, 26.12.2026, Anmeldeweg über
+ * app.kiezcoins.de/schaufenster): öffentlich (Standard), „Bei Google und anderen Suchmaschinen finden lassen“ an und
+ * Adresse, Mail und Telefon sichtbar und nicht verschwommen (26.12.2026, Migration 20261227000100). Sonst bleiben Suchmaschinen aus und die drei ausgeblendet (Migration 20261208000100).
+ * Google nimmt die Seite trotzdem erst nach 30 Tagen öffentlich auf.
+ */
+export async function createShowcase(groupId: string, name: string, kiez?: string, opts: { forBusiness?: boolean } = {}): Promise<string> {
   // Namen ohne lateinische Buchstaben (z. B. Arabisch, Kyrillisch) ergeben nur „kiez“; dann gleich mit Zufallsteil.
   // Der letzte Versuch bekommt immer einen Zufallsteil, damit ein belegter Name nicht zum Abbruch führt.
   const latin = /[a-z0-9]/i.test(name.normalize('NFKD').replace(/[\u0300-\u036f]/g, ''));
@@ -877,6 +899,13 @@ export async function createShowcase(groupId: string, name: string, kiez?: strin
         const { error: kiezError } = await supabase.from('showcases').update({ kiez }).eq('id', id);
         // Das Schaufenster steht trotzdem; den Kiez kann die Person beim Bearbeiten nachtragen
         if (kiezError) console.warn('Kiez nicht gespeichert', kiezError.message);
+      }
+      if (opts.forBusiness) {
+        const { error: presetError } = await supabase.from('showcases').update({ search_listing: true, card_only: [] }).eq('id', id);
+        // Das Schaufenster steht trotzdem; beides lässt sich unter „Funktionen“ und beim Bearbeiten einschalten
+        if (presetError) console.warn('Voreinstellungen für Geschäfte nicht gespeichert', presetError.message);
+        // Eigene Abfrage: Fehlt die Spalte noch (Migration 20261227000100), bleiben die übrigen Voreinstellungen stehen
+        if (!(await setContactVeiled(id, false))) console.warn('Verschwommen-Schalter für Geschäfte nicht gespeichert');
       }
       return id;
     }
@@ -1260,7 +1289,7 @@ export async function eventSaveCount(id: string): Promise<number | null> {
 }
 
 /** Gespeicherte Termine ab heute, für Routine (Änderungen und Absagen des Teams kommen so automatisch an) */
-export async function savedEvents(userId: string): Promise<(ShowcaseEvent & { showcase: string })[]> {
+export async function savedEvents(userId: string): Promise<(ShowcaseEvent & { showcase: string; showcaseId: string })[]> {
   const { data, error } = await supabase
     .from('event_saves')
     .select('event:showcase_events(*, showcase:showcases(name))')
@@ -1285,6 +1314,7 @@ export async function savedEvents(userId: string): Promise<(ShowcaseEvent & { sh
       saved: true,
       likes: (e.likes as number | undefined) ?? 0,
       showcase: ((e.showcase as { name: string } | null)?.name ?? '') as string,
+      showcaseId: e.showcase_id as string,
     }))
     .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
 }
@@ -1455,7 +1485,7 @@ export async function searchShowcases(query: string): Promise<ShowcaseHit[]> {
   return ((data ?? []) as HitRow[]).map(toHit);
 }
 
-export type CardMailResult = 'ok' | 'email' | 'name' | 'limit' | 'not_found' | 'off' | 'error';
+export type CardMailResult = 'ok' | 'email' | 'name' | 'limit' | 'rate_limit' | 'not_found' | 'off' | 'error';
 
 /**
  * Visitenkarte per Mail aus der App (Daria, 2026-11-17: „auch hier schon … per Mail zeigen“). Dieselbe Edge Function
@@ -1483,6 +1513,7 @@ export async function sendCardMail(
     }
     // Bei 4xx steckt die Antwort im Fehler (FunctionsHttpError.context)
     const body = data ?? (await (error as { context?: Response } | null)?.context?.json?.().catch(() => null));
+    if (merkeGrenze(body)) return 'rate_limit';
     const code = body?.error;
     return code === 'email' || code === 'name' || code === 'limit' || code === 'not_found' || code === 'off' ? code : 'error';
   } catch {
@@ -1490,7 +1521,7 @@ export async function sendCardMail(
   }
 }
 
-export type PersonMailResult = 'ok' | 'copy_failed' | 'email' | 'auth' | 'limit' | 'not_found' | 'off' | 'error';
+export type PersonMailResult = 'ok' | 'copy_failed' | 'email' | 'auth' | 'limit' | 'rate_limit' | 'not_found' | 'off' | 'error';
 
 /**
  * Eigene Visitenkarte per Mail (Daria, 2026-12-03: „mit einer kurzen Nachricht, wo man sich getroffen hat, und Kopie an
@@ -1509,6 +1540,7 @@ export async function sendPersonCardMail(
     });
     if (data?.ok) return data.kopie === false ? 'copy_failed' : 'ok';
     const body = data ?? (await (error as { context?: Response } | null)?.context?.json?.().catch(() => null));
+    if (merkeGrenze(body)) return 'rate_limit';
     const code = body?.error;
     return code === 'email' || code === 'auth' || code === 'limit' || code === 'not_found' || code === 'off' ? code : 'error';
   } catch {

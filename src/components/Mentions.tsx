@@ -12,13 +12,13 @@ import { useRouter } from 'expo-router';
 
 import { useFriends } from '../data/friends';
 import { useStore } from '../data/store';
-import { t } from '../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import type { User } from '../data/types';
 import { activeMention, insertMention, mentionSuggestions, splitMentions } from '../lib/mentions';
-import { themed, color, radius, space, text } from '../theme/tokens';
+import { themed, color, radius, space, text } from '@kiezcoins/ui/theme/tokens';
 import { Avatar } from './AuthorRow';
-import { scrollIntoView } from './Nudge';
-import { Text } from './T';
+import { scrollIntoView } from '@kiezcoins/ui/components/Nudge';
+import { Text } from '@kiezcoins/ui/components/T';
 
 /**
  * Erwähnungen mit @ (Daria, 2026-11-29: in Posts wie in Kommentaren). Ein Baukasten für alle Textfelder:

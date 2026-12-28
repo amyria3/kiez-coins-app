@@ -1,4 +1,4 @@
-import { Section } from '../../components/Section';
+import { Section } from '@kiezcoins/ui/components/Section';
 import { FieldGroup, Notice } from '../../components/Content';
 import { CalendarSettings } from '../../components/CalendarSettings';
 import { CrosspostSwitches } from '../../components/CrosspostSwitches';
@@ -12,7 +12,7 @@ import { useCalendarAvailable, useCalendarOn } from '../../data/routine';
 import { useShowcaseEnabled } from '../../data/showcase';
 import { useStore } from '../../data/store';
 import { useGoBack } from '../../lib/goBack';
-import { useLook } from '../../theme/look';
+import { useLook } from '@kiezcoins/ui/theme/look';
 
 /**
  * Route `account/features` (Dein Konto › Funktionen): Modi Privat, Gruppe und Kiez verbergen und einen

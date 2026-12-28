@@ -116,18 +116,48 @@ describe('Vergangene Kalendertermine (2026-11-27)', () => {
   });
 });
 
-describe('Tagesstapel nach Zeit', () => {
-  it('Termine und Aufgaben in einer Zeitfolge, ohne Uhrzeit danach, später und ruhend zuletzt', () => {
-    const at = (h: number) => new Date(2026, 11, 21, h).getTime();
-    const order = sortDay([
-      { item: 'erledigt', at: at(9), rest: 2 },
-      { item: 'milch', at: null, rest: 0 },
-      { item: 'steuer bis 18', at: at(18), rest: 0 },
-      { item: 'spaeter', at: null, rest: 1 },
-      { item: 'zahnarzt 12:30', at: at(12.5), rest: 0 },
-      { item: 'sendung', at: null, rest: 0 },
-      { item: 'kalender 14', at: at(14), rest: 0 },
+describe('Tagesstapel nach Dringlichkeit', () => {
+  const at = (h: number) => new Date(2026, 11, 28, Math.floor(h), Math.round((h % 1) * 60)).getTime();
+  it('Maria, 2026-12-28 um 20:22: Elternabend läuft, Müll-Frist vorbei, Yoga war für 18:00 gedacht', () => {
+    const order = sortDay(
+      [
+        { item: 'yoga', at: at(18), rest: 0, kind: 'vorhaben' as const },
+        { item: 'elternabend', at: at(19.5), rest: 0, kind: 'termin' as const, end: at(21) },
+        { item: 'muell', at: at(20), rest: 0, kind: 'frist' as const },
+      ],
+      new Date(at(20.37)),
+    );
+    assert.deepEqual(order, ['elternabend', 'muell', 'yoga']);
+  });
+  it('sechs Stufen, darin nach Uhrzeit; Termine mit anderen nach dem Ende hinten, eigene Vorhaben nie', () => {
+    const order = sortDay(
+      [
+        { item: 'erledigt', at: at(9), rest: 2 },
+        { item: 'milch', at: null, rest: 0 },
+        { item: 'steuer bis 18', at: at(18), rest: 0, kind: 'frist' as const },
+        { item: 'spaeter', at: null, rest: 1 },
+        { item: 'kalender 9 bis 10', at: at(9), rest: 0, kind: 'termin' as const, end: at(10) },
+        { item: 'arzt 12:30', at: at(12.5), rest: 0, kind: 'termin' as const },
+        { item: 'frist 11:30', at: at(11.5), rest: 0, kind: 'frist' as const },
+        { item: 'joggen 8', at: at(8), rest: 0, kind: 'vorhaben' as const },
+        { item: 'lesen 14', at: at(14), rest: 0 },
+        { item: 'anruf 11:45', at: at(11.75), rest: 0, kind: 'vorhaben' as const },
+        { item: 'sendung', at: null, rest: 0 },
+      ],
+      new Date(at(11)),
+    );
+    assert.deepEqual(order, [
+      'anruf 11:45',
+      'frist 11:30',
+      'joggen 8',
+      'arzt 12:30',
+      'lesen 14',
+      'steuer bis 18',
+      'milch',
+      'sendung',
+      'spaeter',
+      'erledigt',
+      'kalender 9 bis 10',
     ]);
-    assert.deepEqual(order, ['zahnarzt 12:30', 'kalender 14', 'steuer bis 18', 'milch', 'sendung', 'spaeter', 'erledigt']);
   });
 });

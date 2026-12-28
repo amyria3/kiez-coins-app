@@ -2,24 +2,24 @@ import { useCallback, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 
-import { Button } from '../../components/Button';
+import { Button } from '@kiezcoins/ui/components/Button';
 import { Explanation } from '../../components/Content';
 import { GroupsHead, kinWays, RegisterIndex, RegisterRow } from '../../components/GroupCard';
-import { useDesktopContentWidth } from '../../components/DesktopNav';
-import { FEED_WALL_WIDTH, useDesktop } from '../../theme/layout';
-import { BadgeButton } from '../../components/ListToggle';
-import { explain } from '../../components/Nudge';
+import { useDesktopContentWidth } from '@kiezcoins/ui/components/desktopColumns';
+import { FEED_WALL_WIDTH, useDesktop } from '@kiezcoins/ui/theme/layout';
+import { BadgeButton } from '@kiezcoins/ui/components/ListToggle';
+import { explain } from '@kiezcoins/ui/components/Nudge';
 import { SubScreen } from '../../components/Screen';
 import { ShowcaseLogo } from '../../components/ShowcasePlaceholder';
 import { cardShareable, rememberOwnShowcase, useMyShowcases, type Showcase, type TeamCardPerson } from '../../data/showcase';
 import { useStore } from '../../data/store';
 import { loadMyCards, withPerson } from '../../data/teamCards';
 import { LEVEL_WORD } from '../../data/privacy';
-import { t } from '../../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import { feedHref } from '../../lib/feedLink';
 import { useGoBack } from '../../lib/goBack';
-import { themed, color } from '../../theme/tokens';
-import { useLook } from '../../theme/look';
+import { themed, color } from '@kiezcoins/ui/theme/tokens';
+import { useLook } from '@kiezcoins/ui/theme/look';
 
 /**
  * Eine Karte: eine eigene Personenkarte (`person`, mit dem Schaufenster ihrer Gruppe als Rahmen, wenn es eines gibt)

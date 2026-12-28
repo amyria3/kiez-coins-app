@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Linking } from 'react-native';
 
-import { Button } from '../../components/Button';
+import { Button } from '@kiezcoins/ui/components/Button';
 import { Explanation, Notice } from '../../components/Content';
 import { SubScreen } from '../../components/Screen';
 import {
@@ -13,9 +13,9 @@ import {
   type VersionState,
 } from '../../data/appRelease';
 import { formatDateLong } from '../../data/format';
-import { t } from '../../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import { useGoBack } from '../../lib/goBack';
-import { useLook } from '../../theme/look';
+import { useLook } from '@kiezcoins/ui/theme/look';
 
 /**
  * Route `account/version` (Dein Konto › App-Version, Daria, 2026-11-10).

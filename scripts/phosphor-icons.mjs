@@ -1,4 +1,4 @@
-// Erzeugt src/components/icons/phosphorSvgs.ts aus @phosphor-icons/core (MIT-Lizenz).
+// Erzeugt packages/ui/components/icons/phosphorSvgs.ts aus @phosphor-icons/core (MIT-Lizenz).
 // Neues Icon: Namen unten eintragen, dann `node scripts/phosphor-icons.mjs` ausführen.
 import { readFileSync, writeFileSync } from 'node:fs';
 
@@ -33,7 +33,7 @@ const path = (weight, name) => {
 const entries = (weight, names) => names.map((n) => `  '${n}': ${JSON.stringify(path(weight, n))},`).join('\n');
 
 writeFileSync(
-  'src/components/icons/phosphorSvgs.ts',
+  'packages/ui/components/icons/phosphorSvgs.ts',
   `// Erzeugt mit scripts/phosphor-icons.mjs aus @phosphor-icons/core. Nicht von Hand ändern.
 // Phosphor Icons, MIT-Lizenz (phosphoricons.com). Pfade im viewBox 0 0 256 256.
 export const phosphorRegular = {

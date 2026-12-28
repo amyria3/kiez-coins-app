@@ -6,20 +6,21 @@ import { localDate } from '../data/reminders';
 import { sendCardMail, type CardMailResult, type Showcase } from '../data/showcase';
 import { useStore } from '../data/store';
 import { visibleEmail } from '../data/auth';
-import { t } from '../data/texts';
-import { themed, color, radius, space, text } from '../theme/tokens';
-import { Button } from './Button';
+import { t } from '@kiezcoins/sprache/texts';
+import { letzteGrenzeText } from '../data/grenze';
+import { themed, color, radius, space, text } from '@kiezcoins/ui/theme/tokens';
+import { Button } from '@kiezcoins/ui/components/Button';
 import { Notice } from './Content';
 import { EMAIL_FIELD, GIVEN_NAME_FIELD, NAME_FIELD, TextField } from './Form';
-import { useKeyboardHeight } from './Keyboard';
-import { scrollIntoView } from './Nudge';
-import { Text } from './T';
+import { useKeyboardHeight } from '@kiezcoins/ui/components/Keyboard';
+import { scrollIntoView } from '@kiezcoins/ui/components/Nudge';
+import { Text } from '@kiezcoins/ui/components/T';
 import { PlaceField } from './showcase/PlaceField';
-import type { IconName } from './icons/svgs';
+import type { IconName } from '@kiezcoins/ui/components/icons/svgs';
 
 const isEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 
-const MESSAGES: Record<Exclude<CardMailResult, 'ok'>, string> = {
+const MESSAGES: Record<Exclude<CardMailResult, 'ok' | 'rate_limit'>, string> = {
   email: 'Bitte prüfe die Mail-Adresse.',
   name: 'Der Vorname darf nur Buchstaben enthalten, höchstens 30.',
   limit: 'Für heute ist die Höchstzahl an Mails erreicht. Morgen kannst Du wieder senden.',
@@ -199,7 +200,7 @@ export function CardMailButton({
       setMessage('');
       setOpen(false);
     } else {
-      setResult({ ok: false, message: t(MESSAGES[r]) });
+      setResult({ ok: false, message: r === 'rate_limit' ? letzteGrenzeText({ selbst: t('Von Deinem Internetanschluss wurden gerade sehr viele Mails gesendet.'), wieder: (n) => t('Du kannst {n, plural, one {in einer Minute} other {in # Minuten}} wieder Mails senden.', { n }) }) : t(MESSAGES[r]) });
     }
   };
 

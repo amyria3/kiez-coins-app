@@ -17,15 +17,15 @@ module.exports = defineConfig([
   },
   {
     // Typografie gebunden (Daria, 2026-11-13): Schriftgröße, Zeilenhöhe und Schrift kommen aus den Rollen in `text`
-    // (src/theme/tokens.ts). Erlaubt bleibt die Hervorhebung über `font.*`, etwa fett im Fließtext.
-    files: ['src/**/*.{ts,tsx}'],
-    ignores: ['src/theme/tokens.ts'],
+    // (packages/ui/theme/tokens.ts). Erlaubt bleibt die Hervorhebung über `font.*`, etwa fett im Fließtext.
+    files: ['src/**/*.{ts,tsx}', 'packages/**/*.{ts,tsx}'],
+    ignores: ['packages/ui/theme/tokens.ts'],
     rules: {
       'no-restricted-syntax': [
         'warn',
         {
           selector: "Property[key.name=/^(fontSize|lineHeight)$/][value.type='Literal']",
-          message: 'Schriftgröße und Zeilenhöhe über eine Rolle aus `text` setzen (src/theme/tokens.ts).',
+          message: 'Schriftgröße und Zeilenhöhe über eine Rolle aus `text` setzen (packages/ui/theme/tokens.ts).',
         },
         {
           selector: "Property[key.name='fontFamily'][value.type='Literal']",
@@ -36,11 +36,11 @@ module.exports = defineConfig([
   },
   {
     // Looks über Tokens (Daria, 2026-11-30: „Kiez und Mono teilen sich Layout und Spacing, Abweichungen erfolgen über das
-    // Theme“): Komponenten lesen Werte aus src/theme/tokens.ts und fragen nie nach dem Look. Die Liste unten sind die
+    // Theme“): Komponenten lesen Werte aus packages/ui/theme/tokens.ts und fragen nie nach dem Look. Die Liste unten sind die
     // Dateien, die das noch tun; sie wird mit jedem Umbauschritt kürzer und kommt nie dazu.
-    files: ['src/**/*.{ts,tsx}'],
+    files: ['src/**/*.{ts,tsx}', 'packages/**/*.{ts,tsx}'],
     ignores: [
-      'src/theme/**',
+      'packages/ui/theme/**',
       'src/app/me.tsx',
       'src/components/Badges.tsx',
       'src/components/BeforeAfterPost.tsx',
@@ -55,10 +55,10 @@ module.exports = defineConfig([
       'src/components/ShowcaseSearch.tsx',
       'src/components/WithMentions.tsx',
       'src/components/feed/GalleryFrame.tsx',
-      'src/components/handShape.ts',
-      'src/components/handSwitch.ts',
+      'packages/ui/components/handShape.ts',
+      'packages/ui/components/handSwitch.ts',
       'src/components/icons/Brand.tsx',
-      'src/components/icons/Icon.tsx',
+      'packages/ui/components/icons/Icon.tsx',
       'src/components/icons/katerAvatarSvg.ts',
       'src/components/routine/calendar.tsx',
       'src/components/routine/cards.tsx',
@@ -75,8 +75,24 @@ module.exports = defineConfig([
             {
               group: ['**/theme/look'],
               importNames: ['isMono', 'isKlartext', 'isLight', 'handDrawn'],
-              message: 'Nicht nach dem Look fragen: Wert als Token in src/theme/tokens.ts anlegen (z. B. `navBar`, `page`).',
+              message: 'Nicht nach dem Look fragen: Wert als Token in packages/ui/theme/tokens.ts anlegen (z. B. `navBar`, `page`).',
             },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    // Gemeinsame Pakete (Maria, 28.12.2026): Ein Paket importiert nie aus einer App, `ui` und `sprache` nie aus der
+    // Datenbank. Sonst hängt die Gestaltung wieder an KiezCoins, und die Kalender-App kann sie nicht nutzen.
+    files: ['packages/ui/**/*.{ts,tsx,mjs}', 'packages/sprache/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            { group: ['**/src/**'], message: 'Pakete importieren nichts aus einer App.' },
+            { group: ['@supabase/*', '@kiezcoins/daten', '@kiezcoins/daten/*'], message: '`ui` und `sprache` kennen die Datenbank nicht: Daten von außen übergeben.' },
           ],
         },
       ],

@@ -1,16 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Animated, FlatList, Platform, Pressable, ScrollView, StyleSheet, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
-import { Text } from '../components/T';
+import { Text } from '@kiezcoins/ui/components/T';
 import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ActionBar } from '../components/ActionBar';
+import { ActionBar } from '@kiezcoins/ui/components/ActionBar';
 import { BountyBadge, StatusBadge } from '../components/Badges';
-import { Button } from '../components/Button';
+import { Button } from '@kiezcoins/ui/components/Button';
 import { Explanation } from '../components/Content';
 import { Segments } from '../components/FeedHeader';
-import { Icon } from '../components/icons/Icon';
+import { Icon } from '@kiezcoins/ui/components/icons/Icon';
 import { PageHead } from '../components/Screen';
 import { NavigationBar } from '../components/NavigationBar';
 import { formatDayMonthShort, formatDurationSince, formatRelative, formatRemainingShort, nameInText, meInProgress } from '../data/format';
@@ -18,17 +18,17 @@ import { useRequireKiez } from '../data/kiez';
 import { isGroupDone } from '../data/journey';
 import { useStore } from '../data/store';
 import { SHOW_OPERATION_NAME, type Challenge, type User } from '../data/types';
-import { FEED_WALL_WIDTH, useAppDimensions, useDesktop, useGap, usePageGutter } from '../theme/layout';
-import type { Gaps } from '../theme/gap';
-import { useDesktopContentWidth } from '../components/DesktopNav';
-import { themed, color, page, radius, size, space, stroke, text, withAlpha, groundStyle } from '../theme/tokens';
+import { FEED_WALL_WIDTH, useAppDimensions, useDesktop, useGap, usePageGutter } from '@kiezcoins/ui/theme/layout';
+import type { Gaps } from '@kiezcoins/ui/theme/gap';
+import { useDesktopContentWidth } from '@kiezcoins/ui/components/desktopColumns';
+import { themed, color, page, radius, size, space, stroke, text, withAlpha, groundStyle } from '@kiezcoins/ui/theme/tokens';
 import { askCrosspost, DELETE_TEXT, DELETE_TITLE, nounOf, restoreWithChoice } from '../components/CrosspostDialog';
 import { crosspostTargets, loadOwnCrossposts, platformLabel, type CrosspostState } from '../data/crosspost';
-import { t } from '../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import { useGoBack } from '../lib/goBack';
-import { useFocusColor } from '../theme/signal';
+import { useFocusColor } from '@kiezcoins/ui/theme/signal';
 import { isParticipant } from '../data/weChallenge';
-import { useLook } from '../theme/look';
+import { useLook } from '@kiezcoins/ui/theme/look';
 import { feedHref } from '../lib/feedLink';
 
 /** Reihenfolge: zuerst, was noch änderbar ist, dann was läuft, dann Entwürfe, dann Erledigtes */

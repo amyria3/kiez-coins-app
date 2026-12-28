@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { AppState } from 'react-native';
-import { router } from 'expo-router';
+import { router, usePathname } from 'expo-router';
 
 import { useAuth } from '../data/auth';
 import { checkMyBadges } from '../data/badges';
@@ -9,11 +9,15 @@ import { useStore } from '../data/store';
 /**
  * Neues Abzeichen (Daria, 2026-10-31): Die App fragt beim Start, beim Zurückkommen und nach jedem eigenen Post
  * nach. Ist ein Abzeichen noch nicht gesehen, öffnet sie den Hinweis (Route `badge/[kind]`). Rendert nichts.
+ * Nicht auf der Einrichtung `/schaufenster` (26.12.2026): Dort riss „Land in Sicht!“ neue Cafés mitten aus dem Anlegen.
+ * Das Abzeichen bleibt ungesehen und kommt auf der nächsten Seite.
  */
 export function BadgeNotice() {
   const { session } = useAuth();
   const { mode, challenges, currentUserId } = useStore();
-  const live = mode === 'live' && !!session;
+  const pathname = usePathname();
+  const setup = pathname === '/schaufenster';
+  const live = mode === 'live' && !!session && !setup;
   const shown = useRef(new Set<string>());
   // Eigene Posts und erledigte We-Challenges: Ändert sich die Zahl, kann ein Abzeichen dazugekommen sein
   const activity = useMemo(

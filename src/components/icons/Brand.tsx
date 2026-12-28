@@ -2,13 +2,13 @@ import { memo, useEffect, useId, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 
-import { color } from '../../theme/tokens';
-import { useLook, appLook } from '../../theme/look';
-import { klartextSvgs } from './klartextSvgs';
-import { phXml } from './phosphor';
+import { color } from '@kiezcoins/ui/theme/tokens';
+import { useLook, appLook } from '@kiezcoins/ui/theme/look';
+import { klartextSvgs } from '@kiezcoins/ui/components/icons/klartextSvgs';
+import { phXml } from '@kiezcoins/ui/components/icons/phosphor';
 import { coinsSvg, wordmarkSvg, type CatMood } from './brandSvgs';
 import { brandArt } from './brandArt';
-import { iconSvgs } from './svgs';
+import { iconSvgs } from '@kiezcoins/ui/components/icons/svgs';
 import { crownSvg } from './crownSvg';
 import { diamondSvgs, type DiamondVariant } from './diamondSvgs';
 import { edensteinLine } from './edensteinLine';

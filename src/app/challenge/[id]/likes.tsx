@@ -5,14 +5,14 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { AuthorRow } from '../../../components/AuthorRow';
 import { Notice } from '../../../components/Content';
 import { SubScreen } from '../../../components/Screen';
-import { Text } from '../../../components/T';
+import { Text } from '@kiezcoins/ui/components/T';
 import * as remote from '../../../data/remote';
 import { useChallenge, useStore } from '../../../data/store';
 import type { User } from '../../../data/types';
-import { themed, color, space, text } from '../../../theme/tokens';
-import { t } from '../../../data/texts';
+import { themed, color, space, text } from '@kiezcoins/ui/theme/tokens';
+import { t } from '@kiezcoins/sprache/texts';
 import { useGoBack } from '../../../lib/goBack';
-import { useLook } from '../../../theme/look';
+import { useLook } from '@kiezcoins/ui/theme/look';
 
 /**
  * Route `challenge/[id]/likes`: wer den Post geliked hat, neueste zuerst. Sichtbar für alle, die den Post

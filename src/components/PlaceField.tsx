@@ -2,13 +2,14 @@ import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { TextField } from './Form';
-import { Icon } from './icons/Icon';
-import { Text } from './T';
+import type { SaveState } from '@kiezcoins/ui/components/SaveMark';
+import { Icon } from '@kiezcoins/ui/components/icons/Icon';
+import { Text } from '@kiezcoins/ui/components/T';
 import { searchPlaces } from '../data/placeSearch';
 import { useStore } from '../data/store';
-import { t } from '../data/texts';
-import { useFocusColor } from '../theme/signal';
-import { themed, color, radius, space, stroke, text, groundStyle } from '../theme/tokens';
+import { t } from '@kiezcoins/sprache/texts';
+import { useFocusColor } from '@kiezcoins/ui/theme/signal';
+import { themed, color, radius, space, stroke, text, groundStyle } from '@kiezcoins/ui/theme/tokens';
 
 /**
  * Ort mit Vorschlägen beim Tippen (Daria, 2026-11-16). Vorschläge kommen erst, wenn man selbst tippt, nicht beim
@@ -23,6 +24,8 @@ export function PlaceField({
   onFocus,
   onBlur,
   truncate,
+  saveState,
+  onPick,
 }: {
   value: string;
   onChange: (place: string) => void;
@@ -30,6 +33,10 @@ export function PlaceField({
   onBlur?: () => void;
   /** Ohne Fokus zu langen Text mit „…“ kürzen (TextField) */
   truncate?: boolean;
+  /** Live speichern: „✓ Gespeichert“ neben der Beschriftung */
+  saveState?: SaveState;
+  /** Ein Vorschlag wurde übernommen (auch nach dem Verlassen des Felds); fürs Live-Speichern */
+  onPick?: () => void;
 }) {
   const { profile } = useStore();
   const accent = useFocusColor();
@@ -60,6 +67,7 @@ export function PlaceField({
     setTyped(false);
     setHits([]);
     onChange(place);
+    onPick?.();
   };
   const shown = typed && hits.length > 0;
 
@@ -78,6 +86,7 @@ export function PlaceField({
         onSubmitEditing={() => (shown ? pick(hits[0]) : undefined)}
         onFocus={onFocus}
         truncate={truncate}
+        saveState={saveState}
         onBlur={() => {
           onBlur?.();
           if (!shown) return;

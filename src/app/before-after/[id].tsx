@@ -4,26 +4,26 @@ import { Image } from 'expo-image';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import { elapsedMs, TimerRing, useNow } from '../../components/BeforeAfterTimer';
-import { Button } from '../../components/Button';
+import { Button } from '@kiezcoins/ui/components/Button';
 import { BeforeAfterSteps, TagTextField } from '../../components/compose/BeforeAfterForm';
 import { Notice } from '../../components/Content';
 import { PhotoPicker, TextField } from '../../components/Form';
-import { Icon } from '../../components/icons/Icon';
+import { Icon } from '@kiezcoins/ui/components/icons/Icon';
 import { SubScreen } from '../../components/Screen';
-import { Text } from '../../components/T';
+import { Text } from '@kiezcoins/ui/components/T';
 import { WithMentions } from '../../components/WithMentions';
 import { formatClock, formatHoursMinutes, meInProgress } from '../../data/format';
 import { BEFORE_AFTER_MAX_MS } from '../../data/remote';
 import { beforeAfterBody, useChallenge, useStore } from '../../data/store';
-import { localeTag, t } from '../../data/texts';
+import { localeTag, t } from '@kiezcoins/sprache/texts';
 import type { ImageSource } from '../../data/types';
 import { useGoBack } from '../../lib/goBack';
-import { themed, color, radius, space, text } from '../../theme/tokens';
+import { themed, color, radius, space, text } from '@kiezcoins/ui/theme/tokens';
 import { celebratePost } from '../../components/HeartBurst';
 import { WaitForData } from '../../components/WaitForData';
 import { CrosspostRow } from '../../components/compose/CrosspostRow';
 import { crosspostMeChallenge, loadMeCrosspostOff, type LivePlatform } from '../../data/crosspost';
-import { useLook } from '../../theme/look';
+import { useLook } from '@kiezcoins/ui/theme/look';
 import { feedHref } from '../../lib/feedLink';
 
 const clock = (iso: string) =>

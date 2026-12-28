@@ -1,18 +1,18 @@
 import { useEffect, useState } from 'react';
 import { whenUntouched } from '../lib/touching';
 import { FlatList, Pressable, StyleSheet, View } from 'react-native';
-import { Text } from './T';
+import { Text } from '@kiezcoins/ui/components/T';
 import { Image } from 'expo-image';
 
 import type { Challenge } from '../data/types';
-import { useDesktop, FEED_INSET } from '../theme/layout';
-import { themed, color, font, radius, size, space, stroke, text } from '../theme/tokens';
+import { useDesktop, FEED_INSET } from '@kiezcoins/ui/theme/layout';
+import { themed, color, font, radius, size, space, stroke, text } from '@kiezcoins/ui/theme/tokens';
 import { Notice } from './Content';
 import { Logo } from './icons/Brand';
-import { Segments, type SegmentLead } from './Segments';
+import { Segments, type SegmentLead } from '@kiezcoins/ui/components/Segments';
 
-import { SkeletonTopItem } from './Skeleton';
-import { t } from '../data/texts';
+import { SkeletonTopItem } from '@kiezcoins/ui/components/Skeleton';
+import { t } from '@kiezcoins/sprache/texts';
 import type { Mode } from '../data/features';
 
 type AppHeaderProps = {

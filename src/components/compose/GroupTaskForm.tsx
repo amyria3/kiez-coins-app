@@ -3,12 +3,12 @@ import { Alert, StyleSheet } from 'react-native';
 
 import { useStore } from '../../data/store';
 import type { Challenge, ImageSource } from '../../data/types';
-import { themed, color, text } from '../../theme/tokens';
-import { Button } from '../Button';
+import { themed, color, text } from '@kiezcoins/ui/theme/tokens';
+import { Button } from '@kiezcoins/ui/components/Button';
 import { FieldGroup } from '../Content';
 import { Chip, ChipGroup, PhotoPicker } from '../Form';
-import { explain, nothingToSave, useNudge } from '../Nudge';
-import { Text } from '../T';
+import { explain, nothingToSave, useNudge } from '@kiezcoins/ui/components/Nudge';
+import { Text } from '@kiezcoins/ui/components/T';
 import { useComposeContent, type ComposeContent } from './compose';
 import { TagTextField } from './BeforeAfterForm';
 import { EdensteinStepper } from './EdensteinStepper';

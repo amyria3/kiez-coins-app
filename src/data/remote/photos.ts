@@ -1,4 +1,5 @@
 import { supabase } from '../../lib/supabase';
+import { PRESENTATION, presentationPhotoUrl } from '../../lib/presentation';
 
 import type { ImageSource } from '../types';
 import { bucketOf, isPrivatePath, isPrivateShowcasePhoto, newPhotoPath, otherPhotoName, PHOTO_BUCKET, PRIVATE_BUCKET } from '../photoPaths';
@@ -39,6 +40,11 @@ export const signPhotos = (paths: Iterable<string | null | undefined>) =>
 /** Links für einen privaten Speicher holen und in `cache` ablegen, je 100 Pfade eine Anfrage */
 async function signInto(bucket: string, cache: Map<string, { url: string; until: number }>, paths: string[]): Promise<void> {
   const now = Date.now();
+  if (PRESENTATION) {
+    // Vorführmodus: die Fotos des Beispielcafés liegen als Dateien neben den Beispieldaten
+    for (const p of paths) cache.set(p, { url: presentationPhotoUrl(p), until: now + SIGN_SECONDS * 1000 });
+    return;
+  }
   const todo = [...new Set(paths)].filter((p) => {
     const hit = cache.get(p);
     return !hit || hit.until - now < RENEW_MS;

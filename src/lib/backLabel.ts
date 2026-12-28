@@ -1,7 +1,7 @@
 import { useEffect, useSyncExternalStore } from 'react';
 import { useIsFocused, usePathname, useRouter } from 'expo-router';
 
-import { t } from '../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import { parentOf } from './goBack';
 
 /**

@@ -1,4 +1,4 @@
-import { getLanguage, localeTag, t } from './texts';
+import { getLanguage, localeTag, t } from '@kiezcoins/sprache/texts';
 import { addDays, capitalize, dueToday, END_OF_DAY, goalOf, isOverdue, isoWeekday, isRelaxed, isUndated, localDate, type Reminder } from './reminders';
 
 /**

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-import { Button } from '../../../components/Button';
+import { Button } from '@kiezcoins/ui/components/Button';
 import { Notice } from '../../../components/Content';
 import { PhotoPicker, TextField } from '../../../components/Form';
 import { SubScreen } from '../../../components/Screen';
@@ -11,7 +11,7 @@ import { clearShowcasePost, loadShowcase, setShowcasePost, setShowcasePostInGrou
 import { useStore } from '../../../data/store';
 import type { ImageSource } from '../../../data/types';
 import { useGoBack } from '../../../lib/goBack';
-import { useLook } from '../../../theme/look';
+import { useLook } from '@kiezcoins/ui/theme/look';
 import { useShowcaseRouteId, withShowcaseRoute } from '../../../components/showcase/ShowcaseRoute';
 
 /** Posts im Schaufenster bleiben 30 Tage offen, wie ein Bild im Kiez */

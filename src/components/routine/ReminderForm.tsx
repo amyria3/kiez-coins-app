@@ -1,10 +1,12 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
 
-import { Button } from '../Button';
+import { Button } from '@kiezcoins/ui/components/Button';
+import { LiveSave, useSaveMarks } from '@kiezcoins/ui/components/SaveMark';
 import { FieldGroup, Notice, QuestionHint } from '../Content';
 import { Chip, ChipGroup, TextField } from '../Form';
-import { NudgeArea, useNudge } from '../Nudge';
+import { NudgeArea, useNudge } from '@kiezcoins/ui/components/Nudge';
 import { ReminderExtrasFields, type Extras } from '../ReminderExtras';
 import { kindOfTimes, TimeChoice, timesOf, timesReady, type TimeKind } from './TimeChoice';
 import { RemindChoice } from './RemindChoice';
@@ -15,14 +17,28 @@ import { loadStacks, type Stack } from '../../data/stacks';
 import { useDayAgendaText } from './dayAgendaText';
 import { useReduceMotion } from './shared';
 import { noStack, pickOf, pickReady, StackChoice, stackIdOf, type StackPick } from './stacks';
-import { themed, space } from '../../theme/tokens';
+import { themed, space } from '@kiezcoins/ui/theme/tokens';
+import { loadGroupEntries, saveGroupEntry } from '../../data/groupCalendar';
+import { errorText } from '../../data/remote/mapping';
+import { t } from '@kiezcoins/sprache/texts';
+import { editableCalendars } from './groupCalendars';
+
+/** Zuletzt gewählter Kalender beim Anlegen (Plan „Kalender gemeinsam nutzen“: „Vorbelegt ist der zuletzt gewählte“) */
+const LAST_CALENDAR = 'kalender.zuletzt';
 
 /**
  * Formular für neue und bestehende Erinnerungen. Mit `editId` lädt es die Erinnerung und speichert sie über
  * `replaceReminder`; alle Felder wie beim Anlegen, auch die Art (Daria, 2026-11-16).
+ *
+ * Bearbeiten speichert live (Maria Arkadieff, 2026-12-24: „Ja!“ zu „Erinnerung oder Termin bearbeiten auch live
+ * speichern?“; Regel „So speichern Formulare“ in design/UX_UI_Regeln.md): Ein Textfeld speichert beim Verlassen, eine
+ * Wahl (Chip) sofort, daneben steht „✓ Gespeichert“. Solange etwas fehlt (z. B. „An festen Tagen“ ohne Tag), bleibt
+ * der gespeicherte Stand; die Meldung am Feld sagt, was fehlt. Wer die Seite verlässt, dem speichert sie den Rest.
+ * Anlegen behält den Knopf „Speichern“.
  */
 export function ReminderForm({
   editId,
+  groupEditId,
   copyOf,
   day: tag,
   stack: stackParam,
@@ -31,6 +47,11 @@ export function ReminderForm({
   autoFocus = true,
 }: {
   editId?: string;
+  /**
+   * Eintrag eines gemeinsamen Kalenders bearbeiten (Maria, 2026-12-28). Er bleibt in seinem Kalender: Verschieben
+   * zwischen eigenem und gemeinsamem Kalender ist bewusst nicht vorgesehen (Plan „Kalender gemeinsam nutzen“).
+   */
+  groupEditId?: string;
   /** Kopie einer Karte (Daria, 2026-11-13): id der Karte, das Formular übernimmt ihre Angaben */
   copyOf?: string;
   /** Aus dem Kalender: einmal an diesem Tag (`YYYY-MM-DD`) */
@@ -66,13 +87,49 @@ export function ReminderForm({
   const [until, setUntil] = useState('');
   // Mitteilung vorher (Maria, 2026-12-21): `null` folgt dem Standard der Art (1 Stunde vor „um“, 3 Stunden vor „bis“)
   const [remind, setRemind] = useState<number | null>(null);
-  const { profile } = useStore();
+  const { profile, allGroups, currentUserId, users } = useStore();
+  // Kalender (Maria, 2026-12-28): „Mein Kalender“ (null) oder ein gemeinsamer. Nur beim Anlegen wählbar.
+  const calendars = useMemo(() => editableCalendars(allGroups, currentUserId), [allGroups, currentUserId]);
+  const [calendarOf, setCalendarOf] = useState<string | null>(null);
+  // Wer ist dabei (nur gemeinsame Kalender); leer heißt: betrifft alle in der Gruppe
+  const [people, setPeople] = useState<string[]>([]);
+  const [failReason, setFailReason] = useState<string | null>(null);
+  const groupOf = allGroups.find((g) => g.id === calendarOf);
   const [perWeek, setPerWeek] = useState(3);
   // Lieblingstag, freiwillig (Daria, 2026-11-16)
   const [preferredDay, setPreferredDay] = useState<number | undefined>();
   const [days, setDays] = useState<number[]>([]);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+  // Live speichern beim Bearbeiten: erst, wenn die Erinnerung geladen ist
+  const [loaded, setLoaded] = useState(false);
+  const editing = !!(editId || groupEditId);
+  const live = editing && loaded;
+  const saves = useSaveMarks();
+  const [saveTick, setSaveTick] = useState(0);
+  // Felder, die seit dem letzten Speichern verlassen oder umgeschaltet wurden
+  const pending = useRef<Set<string>>(new Set());
+  const requestSave = (key: string) => {
+    if (!live) return;
+    pending.current.add(key);
+    setSaveTick((n) => n + 1);
+  };
+  // Textfeld: speichert beim Verlassen. `field`: Fokus-Hooks des Textblocks, die weiter gelten.
+  const autosave = (key: string, field?: { onBlur?: () => void }) =>
+    live
+      ? {
+          onBlur: () => {
+            field?.onBlur?.();
+            requestSave(key);
+          },
+          saveState: saves.mark(key),
+        }
+      : {};
+  // Wahl: speichert sofort
+  const choose = <V,>(key: string, setter: (v: V) => void) => (v: V) => {
+    setter(v);
+    requestSave(key);
+  };
   // Grauer Speichern-Button zeigt aufs erste Feld, das noch fehlt (Daria, 2026-11-13: sonst passiert beim Tippen nichts)
   const wantField = useNudge();
   const dateField = useNudge();
@@ -108,6 +165,65 @@ export function ReminderForm({
       setDate(`${d}.${m}.${y}`);
     }
   }, [tag]);
+  // Zuletzt gewählter Kalender, nur beim Anlegen und nur, solange ich dort noch eintragen darf
+  useEffect(() => {
+    if (editing || copyOf) return;
+    AsyncStorage.getItem(LAST_CALENDAR).then((id) => {
+      if (id && calendars.some((g) => g.id === id)) setCalendarOf(id);
+    }, () => {});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [calendars.length]);
+  const chooseCalendar = (id: string | null) => {
+    setCalendarOf(id);
+    setPeople([]);
+    // Gemeinsame Einträge kennen kein „x-mal pro Woche“ und keine Stapel
+    if (id && mode === 'week') setMode('once');
+    if (id) setPick(noStack);
+    AsyncStorage.setItem(LAST_CALENDAR, id ?? '').catch(() => {});
+  };
+  useEffect(() => {
+    if (!groupEditId) return;
+    let alive = true;
+    loadGroupEntries().then((list) => {
+      const e = list?.find((x) => x.id === groupEditId);
+      if (alive && !e) setMissing(true);
+      if (!alive || !e) return;
+      setCalendarOf(e.groupId);
+      setPeople(e.people.map((p) => p.userId));
+      setWant(e.want);
+      setDescription(e.description ?? '');
+      setExtras({ place: e.place ?? '', phone: e.phone ?? '', link: e.link ?? '' });
+      setTimeKind(kindOfTimes(e.atTime, e.untilTime));
+      setFrom(e.atTime ?? '');
+      setUntil(e.untilTime ?? '');
+      setRemind(e.remindBefore ?? null);
+      if (e.weekdays?.length) {
+        setMode('days');
+        setDays(e.weekdays);
+      } else if (!e.onDate) {
+        setMode('once');
+        setDay('someday');
+      } else if (!e.atTime && e.untilTime === END_OF_DAY) {
+        const [, m, d] = e.onDate.split('-');
+        setMode('once');
+        setDay('today');
+        setUntil(`${d}.${m}.`);
+      } else {
+        setMode('once');
+        if (e.onDate === localDate()) setDay('today');
+        else if (e.onDate === localDate(addDays(1))) setDay('tomorrow');
+        else {
+          const [y, m, d] = e.onDate.split('-');
+          setDay('other');
+          setDate(`${d}.${m}.${y}`);
+        }
+      }
+      setLoaded(true);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [groupEditId]);
   const source = editId ?? copyOf;
   useEffect(() => {
     if (!source) return;
@@ -156,6 +272,7 @@ export function ReminderForm({
         setPerWeek(r.perWeek ?? 1);
         setPreferredDay(r.preferredDay);
       }
+      if (editId) setLoaded(true);
     });
     return () => {
       live = false;
@@ -185,19 +302,25 @@ export function ReminderForm({
     profile.push && !someday && mode !== 'week' && (timeKind === 'at' || timeKind === 'range' || clockUntil);
   const ready =
     want.trim().length > 0 &&
-    pickReady(pick) &&
+    (!!calendarOf || pickReady(pick)) &&
     (someday || (mode === 'once' ? !!onDate && timeReady : mode === 'week' || (days.length > 0 && timeReady)));
 
   const save = async () => {
     setBusy(true);
     setFailed(false);
+    const ok = await write();
+    setBusy(false);
+    if (ok) onSaved();
+    else setFailed(true);
+  };
+
+  /** Schreibt den Stand des Formulars; `false`, wenn es nicht geklappt hat */
+  const write = async (): Promise<boolean> => {
+    setFailReason(null);
+    if (calendarOf) return writeGroup(calendarOf);
     // Stapel nur bei einmaligen; ein neuer entsteht erst beim Speichern. Ohne Stapel-Tabelle bleibt die Spalte unberührt.
     const stackId = stacks && mode === 'once' ? await stackIdOf(pick) : stacks ? null : undefined;
-    if (stackId === false) {
-      setBusy(false);
-      setFailed(true);
-      return;
-    }
+    if (stackId === false) return false;
     // Neu angelegt: Beim nächsten Versuch nicht noch einmal anlegen
     if (stackId && pick.creating) setPick(pickOf(stackId));
     const input = {
@@ -218,10 +341,53 @@ export function ReminderForm({
       weekdays: mode === 'days' ? days : undefined,
       ...(remindShown ? { remindBefore: remind } : {}),
     };
-    const ok = editId ? await replaceReminder(editId, input) : await createReminder(input);
-    setBusy(false);
-    if (ok) onSaved();
-    else setFailed(true);
+    return !!(editId ? await replaceReminder(editId, input) : await createReminder(input));
+  };
+
+  /** Gemeinsamer Kalender: dieselben Felder ohne „x-mal pro Woche“, Pflicht und Stapel, dazu „Wer ist dabei“ */
+  const writeGroup = async (groupId: string): Promise<boolean> => {
+    const times =
+      someday ? {} : untilParts ? { atTime: undefined, untilTime: (untilParts.time ?? END_OF_DAY).padStart(5, '0') } : timesOf(timeKind, from, until);
+    try {
+      await saveGroupEntry(
+        groupEditId ?? null,
+        groupId,
+        {
+          want: want.trim().replace(/^ich will\s+/i, ''),
+          description,
+          ...extras,
+          onDate: mode === 'once' && !someday ? (onDate ?? undefined) : undefined,
+          weekdays: mode === 'days' ? days : undefined,
+          ...times,
+          remindBefore: remindShown ? remind : null,
+        },
+        people,
+      );
+      return true;
+    } catch (error) {
+      setFailReason(errorText(error));
+      return false;
+    }
+  };
+
+  // Zuletzt gespeicherter Stand: Ist er unverändert, schreibt Live-Speichern nichts
+  const snapshot = JSON.stringify([want.trim(), description, extras, mode, day, date, timeKind, from, until, required, remind, perWeek, preferredDay, days, pick, people]);
+  const savedSnapshot = useRef<string | null>(null);
+  useEffect(() => {
+    if (live && savedSnapshot.current === null) savedSnapshot.current = snapshot;
+  }, [live, snapshot]);
+  const persist = async ({ leaving }: { leaving: boolean }) => {
+    const keys = [...pending.current];
+    pending.current = new Set();
+    // Unvollständig: der gespeicherte Stand bleibt, die Meldung am Feld sagt, was fehlt
+    if (!ready || snapshot === savedSnapshot.current) return;
+    const current = snapshot;
+    const work = write();
+    keys.forEach((k) => saves.track(k, work));
+    if (!leaving) setFailed(false);
+    const ok = await work;
+    if (ok) savedSnapshot.current = current;
+    else if (!leaving) setFailed(true);
   };
 
   const whyDisabled = () => {
@@ -241,41 +407,68 @@ export function ReminderForm({
   const toggleDay = (d: number) => {
     daysField.clear();
     setDays((all) => (all.includes(d) ? all.filter((x) => x !== d) : [...all, d]));
+    requestSave('days');
   };
+  const chooseMode = choose('mode', setMode);
+  const chooseDay = choose('day', setDay);
+  // Stapel: Ein neuer Name speichert erst beim Verlassen seines Felds (StackChoice), eine Wahl sofort
+  const pickStack = (p: StackPick) => {
+    setPick(p);
+    if (!p.creating) requestSave('stack');
+  };
+
+  const togglePerson = (id: string) => {
+    setPeople((all) => (all.includes(id) ? all.filter((x) => x !== id) : [...all, id]));
+    requestSave('people');
+  };
+  const nameOf = (id: string) => (id === currentUserId ? t('Du') : (users.find((u) => u.id === id)?.name ?? ''));
 
   const fields = (
     <>
+      {/* Kalender (Maria, 2026-12-28, Mockup „Neuer Termin“): nur beim Anlegen und nur mit einem gemeinsamen Kalender,
+          in dem ich eintragen darf */}
+      {!editing && !copyOf && calendars.length ? (
+        <FieldGroup label="Kalender">
+          <ChipGroup>
+            <Chip label="Mein Kalender" selected={!calendarOf} onPress={() => chooseCalendar(null)} />
+            {calendars.map((g) => (
+              <Chip key={g.id} noTranslate label={g.name} selected={calendarOf === g.id} onPress={() => chooseCalendar(g.id)} />
+            ))}
+          </ChipGroup>
+        </FieldGroup>
+      ) : null}
       <TextBlock
         left={(field) => (
           <>
-            <TextField label="Ich will …" placeholder="joggen gehen" value={want} onChangeText={setWant} maxLength={60} required autoFocus={autoFocus && !editId} nudge={wantField} {...field} />
-            <ReminderExtrasFields value={extras} onChange={setExtras} field={field} />
+            <TextField label="Ich will …" placeholder="joggen gehen" value={want} onChangeText={setWant} maxLength={60} required autoFocus={autoFocus && !editId} nudge={wantField} {...field} {...autosave('want', field)} />
+            <ReminderExtrasFields value={extras} onChange={setExtras} field={field} live={live ? (key) => autosave(key, field) : undefined} onPlacePick={() => requestSave('place')} />
           </>
         )}
-        right={(field) => <TextField label="Beschreibung" value={description} onChangeText={setDescription} maxLength={500} multiline fill {...field} />}
+        right={(field) => <TextField label="Beschreibung" value={description} onChangeText={setDescription} maxLength={500} multiline fill {...field} {...autosave('description', field)} />}
       />
       {/* Erklärungen als Dialog mit Blasen statt als Hilfetext (Daria, 2026-11-10) */}
       <QuestionHint
         question="Wofür ist die Beschreibung?"
         answer="Postest Du nach dem Erledigen eine Me-Challenge, steht die Beschreibung dort als Vorher-Text. Das Feld ist freiwillig."
       />
-      <FieldGroup label="Wie oft?">
+      <FieldGroup label="Wie oft?" saveState={saves.mark('mode')}>
         <ChipGroup>
-          <Chip label="Einmal" selected={mode === 'once'} onPress={() => setMode('once')} />
-          <Chip label="x-mal pro Woche" selected={mode === 'week'} onPress={() => setMode('week')} />
-          <Chip label="An festen Tagen" selected={mode === 'days'} onPress={() => setMode('days')} />
+          <Chip label="Einmal" selected={mode === 'once'} onPress={() => chooseMode('once')} />
+          {/* Ein Vorhaben „x-mal pro Woche“ bleibt persönlich (offene Frage „Habits“ im Plan) */}
+          {calendarOf ? null : <Chip label="x-mal pro Woche" selected={mode === 'week'} onPress={() => chooseMode('week')} />}
+          <Chip label="An festen Tagen" selected={mode === 'days'} onPress={() => chooseMode('days')} />
         </ChipGroup>
       </FieldGroup>
       {mode === 'once' ? (
         <>
-          <FieldGroup label="Wann?">
+          <FieldGroup label="Wann?" saveState={saves.mark('day')}>
             <ChipGroup>
-              <Chip label="Heute" selected={day === 'today'} onPress={() => setDay('today')} />
-              <Chip label="Morgen" selected={day === 'tomorrow'} onPress={() => setDay('tomorrow')} />
+              <Chip label="Heute" selected={day === 'today'} onPress={() => chooseDay('today')} />
+              <Chip label="Morgen" selected={day === 'tomorrow'} onPress={() => chooseDay('tomorrow')} />
               {/* „Oder an einem bestimmten Datum“ (Daria, 2026-11-10) */}
-              <Chip label="Datum" selected={day === 'other'} onPress={() => setDay('other')} />
+              <Chip label="Datum" selected={day === 'other'} onPress={() => chooseDay('other')} />
               {/* Ohne Datum (Daria, 2026-11-30), nur mit Stapel-Tabelle: Davor kannte die Datenbank das nicht */}
-              {stacks ? <Chip label="Irgendwann" selected={day === 'someday'} onPress={() => setDay('someday')} /> : null}
+              {stacks || calendarOf ? <Chip label="Irgendwann" selected={day === 'someday'} onPress={() => chooseDay('someday')} /> : null}
             </ChipGroup>
           </FieldGroup>
           {day === 'other' ? (
@@ -285,7 +478,11 @@ export function ReminderForm({
               value={date}
               onChangeText={setDate}
               onFocus={() => setDateFocused(true)}
-              onBlur={() => setDateFocused(false)}
+              onBlur={() => {
+                setDateFocused(false);
+                requestSave('date');
+              }}
+              saveState={live ? saves.mark('date') : undefined}
               keyboardType="numbers-and-punctuation"
               maxLength={10}
               nudge={dateField}
@@ -298,7 +495,7 @@ export function ReminderForm({
             <>
               <TimeChoice
                 kind={timeKind}
-                onKind={setTimeKind}
+                onKind={choose('time', setTimeKind)}
                 from={from}
                 onFrom={setFrom}
                 until={until}
@@ -306,41 +503,48 @@ export function ReminderForm({
                 fromNudge={fromField}
                 untilNudge={untilField}
                 withDate
+                fromLive={live ? autosave('from') : undefined}
+                untilLive={live ? autosave('until') : undefined}
               />
-              {remindShown ? <RemindChoice kind={timeKind} value={remind} onChange={setRemind} /> : null}
-              <FieldGroup label="Wie verbindlich?">
-                <ChipGroup>
-                  <Chip label="Pflicht" selected={required} onPress={() => setRequired(true)} />
-                  <Chip label="Optional" selected={!required} onPress={() => setRequired(false)} />
-                </ChipGroup>
-              </FieldGroup>
+              {remindShown ? <RemindChoice kind={timeKind} value={remind} onChange={choose('remind', setRemind)} saveState={saves.mark('remind')} /> : null}
+              {calendarOf ? null : (
+                <FieldGroup label="Wie verbindlich?" saveState={saves.mark('required')}>
+                  <ChipGroup>
+                    <Chip label="Pflicht" selected={required} onPress={() => choose('required', setRequired)(true)} />
+                    <Chip label="Optional" selected={!required} onPress={() => choose('required', setRequired)(false)} />
+                  </ChipGroup>
+                </FieldGroup>
+              )}
             </>
           )}
           {/* Stapel (Daria, 2026-11-30): nur einmalige, freiwillig */}
-          {stacks ? (
-            <FieldGroup label="Stapel (optional)">
-              <StackChoice stacks={stacks} value={pick} onChange={setPick} />
+          {stacks && !calendarOf ? (
+            <FieldGroup label="Stapel (optional)" saveState={saves.mark('stack')}>
+              <StackChoice stacks={stacks} value={pick} onChange={pickStack} nameLive={live ? autosave('stack') : undefined} />
             </FieldGroup>
           ) : null}
         </>
       ) : mode === 'week' ? (
         <>
-          <FieldGroup label="Mal pro Woche">
+          <FieldGroup label="Mal pro Woche" saveState={saves.mark('perWeek')}>
             <ChipGroup>
               {[1, 2, 3, 4, 5, 6, 7].map((n) => (
-                <Chip key={n} label={`${n}×`} selected={perWeek === n} onPress={() => setPerWeek(n)} />
+                <Chip key={n} label={`${n}×`} selected={perWeek === n} onPress={() => choose('perWeek', setPerWeek)(n)} />
               ))}
             </ChipGroup>
           </FieldGroup>
           {/* Bis zum Lieblingstag steht die Aufgabe hinten; nochmal tippen nimmt ihn weg (Daria, 2026-11-16) */}
-          <FieldGroup label="Am liebsten am (optional)">
+          <FieldGroup label="Am liebsten am (optional)" saveState={saves.mark('preferredDay')}>
             <ChipGroup>
               {WEEKDAYS.map((d, i) => (
                 <Chip
                   key={d}
                   label={weekdayShort(i + 1)}
                   selected={preferredDay === i + 1}
-                  onPress={() => setPreferredDay((p) => (p === i + 1 ? undefined : i + 1))}
+                  onPress={() => {
+                    setPreferredDay((p) => (p === i + 1 ? undefined : i + 1));
+                    requestSave('preferredDay');
+                  }}
                 />
               ))}
             </ChipGroup>
@@ -349,7 +553,7 @@ export function ReminderForm({
       ) : (
         <>
           <NudgeArea nudge={daysField}>
-            <FieldGroup label="An welchen Tagen?">
+            <FieldGroup label="An welchen Tagen?" saveState={saves.mark('days')}>
               <ChipGroup>
                 {WEEKDAYS.map((d, i) => (
                   <Chip key={d} label={weekdayShort(i + 1)} selected={days.includes(i + 1)} onPress={() => toggleDay(i + 1)} />
@@ -357,28 +561,59 @@ export function ReminderForm({
               </ChipGroup>
             </FieldGroup>
           </NudgeArea>
-          <FieldGroup label="Uhrzeit">
+          <FieldGroup label="Uhrzeit" saveState={saves.mark('time')}>
             <TimeChoice
               kind={timeKind}
-              onKind={setTimeKind}
+              onKind={choose('time', setTimeKind)}
               from={from}
               onFrom={setFrom}
               until={until}
               onUntil={setUntil}
               fromNudge={fromField}
               untilNudge={untilField}
+              fromLive={live ? autosave('from') : undefined}
+              untilLive={live ? autosave('until') : undefined}
             />
           </FieldGroup>
-          {remindShown ? <RemindChoice kind={timeKind} value={remind} onChange={setRemind} /> : null}
+          {remindShown ? <RemindChoice kind={timeKind} value={remind} onChange={choose('remind', setRemind)} saveState={saves.mark('remind')} /> : null}
         </>
       )}
+      {/* Wer ist dabei (Maria, 2026-12-28): Mitglieder zum Antippen. Wer eingetragen wird, bekommt eine Mitteilung und
+          antwortet mit „Bin dabei“ oder „Kann nicht“. Ohne Auswahl betrifft der Eintrag alle. */}
+      {groupOf ? (
+        <FieldGroup label="Wer ist dabei? (optional)" saveState={saves.mark('people')}>
+          <ChipGroup>
+            {groupOf.members.map((m) => (
+              <Chip key={m.userId} noTranslate label={nameOf(m.userId)} selected={people.includes(m.userId)} onPress={() => togglePerson(m.userId)} />
+            ))}
+          </ChipGroup>
+        </FieldGroup>
+      ) : null}
       {missing ? <Notice variant="warning" message="Diese Erinnerung gibt es nicht mehr." /> : null}
-      {/* Sichtbarkeit: vorerst nur für Dich (Annahme zu Frage 5, Daria, 2026-11-10: „lustig wie bei Duolingo“) */}
-      <QuestionHint question="Wer sieht meine Erinnerungen?" answer="Nur Du und der Kater. Er kann schweigen. Meistens. Schreibst Du dem KI-Kater, bekommt Anthropic die Aufgaben und Termine, die er dafür braucht, und löscht sie in der Regel nach 30 Tagen." />
-      {failed ? <Notice variant="warning" message="Nicht gespeichert. Das liegt bei uns, nicht an Dir." /> : null}
+      {/* Wer sieht es? „FAQ muss den Code spiegeln“: Im gemeinsamen Kalender sehen es alle in der Gruppe */}
+      {groupOf ? (
+        <QuestionHint
+          question="Wer sieht diesen Eintrag?"
+          answer={t('Alle in „{name}“. Wer dort eintragen darf, kann ihn auch ändern und löschen. Ohne Auswahl bei „Wer ist dabei?“ erinnert die App alle in der Gruppe.', { name: groupOf.name })}
+        />
+      ) : (
+        // Sichtbarkeit: vorerst nur für Dich (Annahme zu Frage 5, Daria, 2026-11-10: „lustig wie bei Duolingo“)
+        <QuestionHint question="Wer sieht meine Erinnerungen?" answer="Nur Du und der Kater. Er kann schweigen. Meistens. Schreibst Du dem KI-Kater, bekommt Anthropic die Aufgaben und Termine, die er dafür braucht, und löscht sie in der Regel nach 30 Tagen." />
+      )}
+      {failed ? <Notice variant="warning" message={failReason ?? 'Nicht gespeichert. Das liegt bei uns, nicht an Dir.'} /> : null}
     </>
   );
-  return shell({ copyOfWant, fields, save: <Button label="Speichern" onPress={save} busy={busy} disabled={!ready} whyDisabled={whyDisabled} /> });
+  return shell({
+    copyOfWant,
+    fields: (
+      <>
+        {fields}
+        {live ? <LiveSave tick={saveTick} persist={persist} /> : null}
+      </>
+    ),
+    // Bearbeiten speichert live, ohne Knopf
+    save: editing ? null : <Button label="Speichern" onPress={save} busy={busy} disabled={!ready} whyDisabled={whyDisabled} />,
+  });
 }
 
 

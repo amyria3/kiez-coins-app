@@ -25,15 +25,23 @@ export const betriebeThemen = (t) => [
 
 export function betriebeFunktionen(t, esc, ic) {
   const laden = t('Café Kiezliebe', 'Café Kiezliebe');
-  const ort = t('Neukölln · Mo–Sa 8–18 Uhr', 'Neukölln · Mon–Sat 8 am–6 pm');
-  const termin = t('Flohmarkt im Hof', 'Flea market in the courtyard');
-  const wann = t('Sa, 22.11. · 14–18 Uhr', 'Sat, Nov 22 · 2–6 pm');
+  // Daten des Beispielcafés, wie es in der App angelegt ist (Maria Arkadieff, 26.12.2026: fiktives Café in 04298 Leipzig)
+  const ort = t('Schönefeld, 04298 Leipzig', 'Schönefeld, 04298 Leipzig');
+  const termin = t('Mittagstisch: Kürbissuppe', 'Lunch special: pumpkin soup');
+  const wann = t('Mi, 06.01. · 11:30–14 Uhr', 'Wed, Jan 6 · 11:30 am–2 pm');
+  const zeiten = t('Di–Fr 8–18 Uhr, Sa–So 9–18 Uhr', 'Tue–Fri 8 am–6 pm, Sat–Sun 9 am–6 pm');
 
   // Kopf eines App-Screens: Zurück-Pfeil, Titel, rechts optional ein Knopf
   const kopf = (titel, rechts = '') =>
     `<div class="b-kopf"><span class="b-icon">${ic.zurueck}</span><b>${esc(titel)}</b>${rechts || '<span class="b-icon"></span>'}</div>`;
   const statusleiste = `<div class="p-status" aria-hidden="true"><span>9:41</span><span class="p-island"></span><span class="p-battery"></span></div>`;
   const screen = (inhalt) => `${statusleiste}<div class="b-screen">${inhalt}</div>`;
+  // Schritt in der echten App im Telefon (Vorführmodus, src/lib/presentation.ts; Maria Arkadieff, 26.12.2026: „Echte
+  // App im Telefon“). `pfad`: dorthin wechselt die App zu Beginn des Schritts. `ziel`: Beschriftung der Stelle mit dem
+  // Ring; ein Tipp darauf führt weiter. `fangen`: der Tipp wirkt nicht in der App (Speichern, fremde Seiten).
+  // `zeigen`: Ring nur zum Hinschauen, es geht mit „Weiter“ weiter. `weiter`: Knopf „Weiter“ statt eines Rings.
+  const app = (hinweis, a = {}) => ({ hinweis, app: a, bild: '' });
+  const CAFE = '/schaufenster/cafe-kiezliebe';
 
   // Schaufenster-Kopf wie in der App: Titelbild, Logo, Name, Kiez und Öffnungszeiten
   const fensterKopf = `<div class="b-cover"><span class="b-markise"></span></div>
@@ -46,7 +54,7 @@ export function betriebeFunktionen(t, esc, ic) {
   <b>${esc(termin)}</b>
   <span class="b-datum">${esc(wann)}</span>
 </div>`;
-  const adresse = 'Weserstraße 12, 12047 Berlin';
+  const adresse = 'Kiezliebe-Gasse 7, 04298 Leipzig';
 
   // Bausteine der Bildschirme
   const feld = (label, wert, tippt = false, ton = '') =>
@@ -58,70 +66,9 @@ export function betriebeFunktionen(t, esc, ic) {
   const fakt = (label, inhalt) => `<div class="b-fakt"><small>${esc(label)}</small><div>${inhalt}</div></div>`;
   // Fremde Seite (Google, Stripe, Bluesky …): hell, oben die Adresse
   const fremd = (domain, inhalt) => `<div class="b-fremd"><div class="b-adresse">${esc(domain)}</div>${inhalt}</div>`;
-  // Zahnrad im Schaufenster, danach ein Eintrag im Menü. `ziel` ist der Eintrag zum Antippen: 'post', 'erstellen',
-  // 'bearbeiten' („Inhalte bearbeiten“), 'einstellungen', 'visitenkarte' oder 'druck'. Menü wie in der App
-  // (schaufenster/[id]/index.tsx, seit 2026-11-23 Inhalte und Einstellungen getrennt).
-  const menue = [
-    ['post', t('Post erstellen', 'Create post'), t('Wähle „Post erstellen“.', 'Choose “Create post”.')],
-    ['erstellen', t('Termin erstellen', 'Create event'), t('Wähle „Termin erstellen“.', 'Choose “Create event”.')],
-    ['bearbeiten', t('Inhalte bearbeiten', 'Edit content'), t('Wähle „Inhalte bearbeiten“.', 'Choose “Edit content”.')],
-    ['einstellungen', t('Einstellungen', 'Settings'), t('Wähle „Einstellungen“.', 'Choose “Settings”.')],
-    ['visitenkarte', t('Digitale Visitenkarte teilen', 'Share digital business card'), t('Wähle „Digitale Visitenkarte teilen“.', 'Choose “Share digital business card”.')],
-    ['druck', t('Druckbare Visitenkarte (PDF)', 'Printable business card (PDF)'), t('Wähle „Druckbare Visitenkarte (PDF)“.', 'Choose “Printable business card (PDF)”.')],
-  ];
-  const zahnradMenue = (ziel) => [
-    {
-      hinweis: t('Öffne Dein Schaufenster und tippe oben rechts auf das Zahnrad.', 'Open your shop window and tap the gear at the top right.'),
-      ziel: 'zahnrad',
-      bild: screen(`${kopf(t('Schaufenster', 'Shop window'), `<span class="b-icon" data-tap="zahnrad">${ic.zahnrad}</span>`)}
-${fensterKopf}
-<h4>${esc(t('Termine', 'Events'))}</h4>
-<p class="b-leer">${esc(t('Noch keine Termine', 'No events yet'))}</p>`),
-    },
-    {
-      hinweis: menue.find((m) => m[0] === ziel)[2],
-      ziel,
-      bild: screen(`${kopf(t('Schaufenster', 'Shop window'), `<span class="b-icon">${ic.zahnrad}</span>`)}
-${fensterKopf}
-<h4>${esc(t('Termine', 'Events'))}</h4>
-<p class="b-leer">${esc(t('Noch keine Termine', 'No events yet'))}</p>
-<div class="b-menue">
-${menue.map(([id, label]) => `  <span${id === ziel ? ` data-tap="${id}"` : ''}>${esc(label)}</span>`).join('\n')}
-</div>`),
-    },
-  ];
-
-  // Schalterzeile; `tap` macht die Zeile zum Ziel
-  const schalter = (label, an, tap = '') =>
-    `<span class="b-schalter-zeile"${tap ? ` data-tap="${tap}"` : ''}>${esc(label)}<i class="b-schalter${an ? ' an' : ''}"></i></span>`;
-  // „Funktionen“ auf der Seite „Schaufenster“ (ShowcaseFunctions.tsx): alle Schalter in der Reihenfolge der App.
-  // `tap` ist der Schalter zum Antippen.
-  const funktionen = (tap) =>
-    screen(`${kopf(t('Schaufenster', 'Shop window'))}
-<h4>${esc(t('Funktionen', 'Features'))}</h4>
-${schalter(t('Für alle sichtbar, auch im Web', 'Visible to everyone, also on the web'), true)}
-${schalter(t('Bei Google finden lassen', 'Be found on Google'), true)}
-${schalter(t('Kalender-Abo', 'Calendar subscription'), true, tap === 'kalender-an' ? 'kalender-an' : '')}
-${schalter(t('Online-Buchung', 'Online booking'), false, tap === 'buchung' ? 'buchung' : '')}
-${schalter(t('Bezahlen', 'Payments'), false, tap === 'bezahlen-an' ? 'bezahlen-an' : '')}
-${schalter(t('Freundschaftsanfragen über das Schaufenster', 'Friend requests via the shop window'), false, tap === 'freunde-an' ? 'freunde-an' : '')}`);
-
-  // Zeile mit Pfeil nach rechts, wie die Einträge unter „Einstellungen“ (ShowcaseSettingsRows.tsx)
-  const zeile = (label, tap = '') => `<span class="b-zeile-link"${tap ? ` data-tap="${tap}"` : ''}>${esc(label)}<span class="b-icon-klein">${ic.weiter}</span></span>`;
-  // Seite „Schaufenster“ nach „Einstellungen“: Statistik eingeklappt, unten die Einstellungen
-  const verwaltung = (tap) =>
-    screen(`${kopf(t('Schaufenster', 'Shop window'))}
-<h4>${esc(t('Statistik', 'Statistics'))}</h4>
-${zeile(t('12 Aufrufe · 3 neue Abonnent:innen · 2 Anfragen der Digitalen Visitenkarte', '12 views · 3 new subscribers · 2 digital business card requests'), tap === 'statistik' ? 'statistik' : '')}
-<h4>${esc(t('Einstellungen', 'Settings'))}</h4>
-<div class="b-zeilen">
-${zeile(t('Wer darf posten?', 'Who can post?'), tap === 'posten-wer' ? 'posten-wer' : '')}
-${zeile(t('Aussehen', 'Appearance'))}
-${zeile(t('Adresse und Suchmaschinen', 'Address and search engines'), tap === 'suche' ? 'suche' : '')}
-</div>`);
   // Digitale Visitenkarte im Browser (api/s.mjs, CardActions.tsx)
   const karteKopf = `<div class="b-vkarte"><span class="b-logo">K</span><b>${esc(laden)}</b><small>${esc(ort)}</small>
-<span class="b-chips"><i>${esc(t('Frühstück', 'Breakfast'))}</i><i>${esc(t('Kuchen', 'Cake'))}</i><i>${esc(t('Catering', 'Catering'))}</i></span>
+<span class="b-chips"><i>${esc(t('Frühstück', 'Breakfast'))}</i><i>${esc(t('Kuchen', 'Cake'))}</i><i>${esc(t('Private Feiern', 'Private parties'))}</i></span>
 <small>${esc(adresse)}</small></div>`;
 
   return [
@@ -133,28 +80,26 @@ ${zeile(t('Adresse und Suchmaschinen', 'Address and search engines'), tap === 's
         'Logo, Titelbild, Kurztext, Services, Öffnungszeiten, Kontakt und Links pflegst Du an einer Stelle. Die Farbe Deiner Seite im Web wählst Du selbst.',
         'You keep your logo, cover image, short text, services, opening hours, contact details and links in one place. You choose the color of your web page yourself.',
       ),
-      zeit: t('10 Minuten', '10 minutes'),
+      // Gemessen an der echten Einrichtung (26.12.2026): Name und Logo 2, Adresse, Öffnungszeiten, E-Mail 2, Rest 1
+      zeit: t('5 Minuten', '5 minutes'),
       kosten: t('Kostenlos', 'Free'),
       stand: 'app',
       schritte: [
-        ...zahnradMenue('bearbeiten'),
-        {
-          hinweis: t('Lade Logo und Titelbild hoch, schreib einen Kurztext und wähle Deine Services. Danach tippe auf „Speichern“.', 'Upload your logo and cover image, write a short text and choose your services. Then tap “Save”.'),
-          ziel: 'speichern',
-          bild: screen(`${kopf(t('Inhalte bearbeiten', 'Edit content'))}
-<div class="b-zeile"><div class="b-feld b-bildfeld"><small>${esc(t('Logo', 'Logo'))}</small><span class="b-logo b-logo-klein">K</span></div><div class="b-feld b-bildfeld"><small>${esc(t('Titelbild', 'Cover image'))}</small><span class="b-cover b-cover-klein"></span></div></div>
-${feld(t('Kurztext', 'Short text'), t('Frühstück, Kuchen und Kaffee aus dem Kiez', 'Breakfast, cake and coffee from the neighborhood'), true)}
-<div class="b-feld"><small>${esc(t('Services', 'Services'))}</small><span class="b-chips"><i class="an">${esc(t('Frühstück', 'Breakfast'))}</i><i class="an">${esc(t('Kuchen', 'Cake'))}</i><i>${esc(t('Catering', 'Catering'))}</i></span></div>
-${feld(t('Öffnungszeiten', 'Opening hours'), t('Mo–Sa 8–18 Uhr', 'Mon–Sat 8 am–6 pm'))}
-${knopf(t('Speichern', 'Save'), 'speichern')}`),
-        },
-        {
-          hinweis: t('Fertig. Deine Seite zeigt alles, in der App und im Web.', 'Done. Your page shows everything, in the app and on the web.'),
-          bild: screen(browser(`${fensterKopf}
-<p class="b-text">${esc(t('Frühstück, Kuchen und Kaffee aus dem Kiez', 'Breakfast, cake and coffee from the neighborhood'))}</p>
-<span class="b-chips"><i>${esc(t('Frühstück', 'Breakfast'))}</i><i>${esc(t('Kuchen', 'Cake'))}</i></span>
-${fakt(t('Öffnungszeiten', 'Opening hours'), esc(t('Mo–Sa 8–18 Uhr', 'Mon–Sat 8 am–6 pm')))}`)),
-        },
+        app(t('Tippe auf dem Mockup-Telefon auf „Inhalte bearbeiten“.', 'On the mockup phone, tap “Edit content”.'), { pfad: '/schaufenster', ziel: 'Inhalte bearbeiten' }),
+        app(
+          t(
+            'Lade Logo und Titelbild hoch, schreib einen Kurztext und trag Services, Öffnungszeiten und Links ein. Jede Änderung speichert sich von selbst. Tippe dann oben auf „Zurück zu Schaufenster verwalten“.',
+            'Upload your logo and cover image, write a short text and add services, opening hours and links. Every change saves itself. Then tap “Back” at the top.',
+          ),
+          { ziel: 'Zurück zu Schaufenster verwalten' },
+        ),
+        app(t('Tippe auf dem Mockup-Telefon auf „Schaufenster in der App“.', 'On the mockup phone, tap “Shop window in the app”.'), { ziel: 'Schaufenster in der App' }),
+        app(
+          t(
+            'Fertig. So sieht Deine Seite aus, in der App und im Web. Scroll nach unten: Termine, Posts, Links und Bezahlen.',
+            'Done. This is how your page looks, in the app and on the web. Scroll down: events, posts, links and payments.',
+          ),
+        ),
       ],
     },
     {
@@ -168,23 +113,17 @@ ${fakt(t('Öffnungszeiten', 'Opening hours'), esc(t('Mo–Sa 8–18 Uhr', 'Mon�
       zeit: t('1 Minute je Post', '1 minute per post'),
       kosten: t('Kostenlos', 'Free'),
       stand: 'app',
+      // Echte Bildschirme mit dem Beispielcafé (26.12.2026); die Bildschirme sind deutsch, die Hinweise übersetzt
       schritte: [
-        ...zahnradMenue('post'),
-        {
-          hinweis: t('Wähle ein Foto, schreib ein paar Worte dazu und tippe auf „Posten“.', 'Choose a photo, write a few words and tap “Post”.'),
-          ziel: 'posten',
-          bild: screen(`${kopf(t('Post erstellen', 'Create post'))}
-<span class="b-cover b-foto"></span>
-${feld(t('Text', 'Text'), t('Heute frischer Pflaumenkuchen!', 'Fresh plum cake today!'), true)}
-${knopf(t('Posten', 'Post'), 'posten')}`),
-        },
-        {
-          hinweis: t('Fertig. Dein Post steht im Kiez-Feed, mit Link zu Deinem Schaufenster.', 'Done. Your post is in the neighborhood feed, with a link to your shop window.'),
-          bild: screen(`${kopf(t('Kiez', 'Neighborhood'))}
-<div class="b-post"><span class="b-logo b-logo-klein">K</span><div><b>${esc(laden)}</b><small>${esc(t('Schaufenster', 'Shop window'))}</small></div></div>
-<span class="b-cover b-foto"></span>
-<p class="b-post-text">${esc(t('Heute frischer Pflaumenkuchen!', 'Fresh plum cake today!'))}</p>`),
-        },
+        app(t('Tippe auf dem Mockup-Telefon auf „Post erstellen“.', 'On the mockup phone, tap “Create post”.'), { pfad: '/schaufenster', ziel: 'Post erstellen' }),
+        app(
+          t('Wähle ein Foto, gib ihm einen Titel, schreib ein paar Worte dazu und tippe auf „Posten“.', 'Choose a photo, give it a title, write a few words and tap “Post”.'),
+          { ziel: 'Posten', fangen: true },
+        ),
+        app(
+          t('Fertig. Dein Post steht in Deinem Schaufenster und im Kiez-Feed.', 'Done. Your post is in your shop window and in the neighborhood feed.'),
+          { pfad: CAFE, ziel: 'Post hinzufügen', zeigen: true },
+        ),
       ],
     },
     {
@@ -199,27 +138,9 @@ ${knopf(t('Posten', 'Post'), 'posten')}`),
       kosten: t('Kostenlos', 'Free'),
       stand: 'app',
       schritte: [
-        ...zahnradMenue('einstellungen'),
-        {
-          hinweis: t('Tippe unter „Einstellungen“ auf „Wer darf posten?“.', 'Under “Settings”, tap “Who can post?”.'),
-          ziel: 'posten-wer',
-          bild: verwaltung('posten-wer'),
-        },
-        {
-          hinweis: t('Schalte ein, wer aus Deiner Gruppe posten darf.', 'Switch on who in your group can post.'),
-          ziel: 'person',
-          bild: screen(`${kopf(t('Wer darf posten?', 'Who can post?'))}
-${schalter('Lena', true)}
-${schalter('Murat', false, 'person')}
-${schalter('Jonas', false)}`),
-        },
-        {
-          hinweis: t('Fertig. Murat erstellt jetzt auch Posts und Termine für Dein Schaufenster.', 'Done. Murat can now also create posts and events for your shop window.'),
-          bild: screen(`${kopf(t('Wer darf posten?', 'Who can post?'))}
-${schalter('Lena', true)}
-${schalter('Murat', true)}
-${schalter('Jonas', false)}`),
-        },
+        app(t('Tippe auf dem Mockup-Telefon auf „Wer darf posten?“.', 'On the mockup phone, tap “Who can post?”.'), { pfad: '/schaufenster', ziel: 'Wer darf posten?' }),
+        app(t('Wähle, wer Posts und Termine erstellt: nur Du, Dein Team oder alle in der Gruppe. Tippe auf „Team“.', 'Choose who creates posts and events: only you, your team or everyone in the group. Tap “Team”.'), { ziel: 'Team' }),
+        app(t('Fertig. Weiter unten lädst Du Menschen in Deine Gruppe ein.', 'Done. Further down you invite people to your group.'), { ziel: 'Name suchen', zeigen: true }),
       ],
     },
     {
@@ -234,24 +155,12 @@ ${schalter('Jonas', false)}`),
       kosten: t('Kostenlos', 'Free'),
       stand: 'app',
       schritte: [
-        ...zahnradMenue('erstellen'),
-        {
-          hinweis: t('Trage Titel, Tag und Uhrzeit ein. Danach tippe auf „Termin erstellen“.', 'Enter the title, day and time. Then tap “Create event”.'),
-          ziel: 'anlegen',
-          bild: screen(`${kopf(t('Termin erstellen', 'Create event'))}
-<div class="b-feld"><small>${esc(t('Titel', 'Title'))}</small><span class="b-tippt">${esc(termin)}</span></div>
-<div class="b-feld"><small>${esc(t('Wann?', 'When?'))}</small><span class="b-chips"><i>${esc(t('Heute', 'Today'))}</i><i>${esc(t('Morgen', 'Tomorrow'))}</i><i class="an">${esc(t('Datum', 'Date'))}</i></span></div>
-<div class="b-zeile"><div class="b-feld"><small>${esc(t('Beginn', 'Start'))}</small><span>14:00</span></div><div class="b-feld"><small>${esc(t('Ende', 'End'))}</small><span>18:00</span></div></div>
-<div class="b-feld"><small>${esc(t('Ort', 'Place'))}</small><span>${esc(t('Hof, Weserstraße 12', 'Courtyard, Weserstraße 12'))}</span></div>
-<span class="b-knopf" data-tap="anlegen">${esc(t('Termin erstellen', 'Create event'))}</span>`),
-        },
-        {
-          hinweis: t('Fertig. Der Termin steht in Deinem Schaufenster und im Kiez.', 'Done. The event is in your shop window and in the neighborhood.'),
-          bild: screen(`${kopf(t('Schaufenster', 'Shop window'), `<span class="b-icon">${ic.zahnrad}</span>`)}
-${fensterKopf}
-<h4>${esc(t('Termine', 'Events'))}</h4>
-${terminKarte}`),
-        },
+        app(t('Tippe auf dem Mockup-Telefon auf „Termin erstellen“.', 'On the mockup phone, tap “Create event”.'), { pfad: '/schaufenster', ziel: 'Termin erstellen' }),
+        app(
+          t('Wähle ein Bild, trage Titel, Tag und Uhrzeit ein und tippe auf „Termin erstellen“.', 'Choose an image, enter the title, day and time and tap “Create event”.'),
+          { ziel: 'Termin erstellen', fangen: true },
+        ),
+        app(t('Fertig. Deine Termine stehen in Deinem Schaufenster und im Kiez.', 'Done. Your events are in your shop window and in the neighborhood.'), { pfad: CAFE, ziel: 'Termin hinzufügen', zeigen: true }),
       ],
     },
     {
@@ -266,15 +175,14 @@ ${terminKarte}`),
       kosten: t('Kostenlos', 'Free'),
       stand: 'app',
       schritte: [
-        ...zahnradMenue('einstellungen'),
-        {
-          hinweis: t(
-            'Unter „Funktionen“ ist das „Kalender-Abo“ schon an. Es wirkt, solange Dein Schaufenster für alle sichtbar ist.',
-            'Under “Features”, “Calendar subscription” is already on. It works as long as your shop window is visible to everyone.',
+        app(
+          t(
+            'Das „Kalender-Abo“ ist schon an. Tippe auf dem Mockup-Telefon auf „Wie funktioniert das Kalender-Abo?“.',
+            'The “Calendar subscription” is already on. On the mockup phone, tap “How does the calendar subscription work?”.',
           ),
-          ziel: 'kalender-an',
-          bild: funktionen('kalender-an'),
-        },
+          { pfad: '/schaufenster', ziel: 'Wie funktioniert das Kalender-Abo?' },
+        ),
+        app(t('Der Kater erklärt Dir das Abo. Danach tippe auf „Weiter“.', 'The cat explains the subscription. Then tap “Next”.'), { weiter: true }),
         {
           hinweis: t(
             'Deine Kundschaft öffnet Dein Schaufenster im Browser und tippt auf „Kalender abonnieren“.',
@@ -292,10 +200,11 @@ ${terminKarte}`)),
             'Fertig. Dein Termin steht im Kalender Deiner Kundin. Neue Termine kommen von selbst dazu.',
             'Done. Your event is in your customer’s calendar. New events are added by themselves.',
           ),
+          // 11:30–14:00: zweieinhalb Stunden ab der dritten Zeile (Zeilen je 52 px, betriebe.css)
           bild: screen(`<div class="b-kal">
-  <div class="b-kal-kopf"><span class="b-icon">${ic.kalender}</span><b>${esc(t('Samstag, 22. November', 'Saturday, November 22'))}</b></div>
-  ${['12', '13', '14', '15', '16', '17', '18', '19'].map((h) => `<div class="b-kal-stunde"><small>${h}:00</small></div>`).join('')}
-  <div class="b-kal-termin"><b>${esc(termin)}</b><small>${esc(laden)} · 14:00–18:00</small></div>
+  <div class="b-kal-kopf"><span class="b-icon">${ic.kalender}</span><b>${esc(t('Mittwoch, 6. Januar', 'Wednesday, January 6'))}</b></div>
+  ${['09', '10', '11', '12', '13', '14', '15', '16'].map((h) => `<div class="b-kal-stunde"><small>${h}:00</small></div>`).join('')}
+  <div class="b-kal-termin" style="top:calc(10px + 41px + 2.5 * 52px + 4px);height:calc(2.5 * 52px - 8px)"><b>${esc(termin)}</b><small>${esc(laden)} · 11:30–14:00</small></div>
 </div>`),
         },
       ],
@@ -312,16 +221,11 @@ ${terminKarte}`)),
       kosten: t('Kostenlos', 'Free'),
       stand: 'app',
       schritte: [
-        ...zahnradMenue('bearbeiten'),
-        {
-          hinweis: t('Trage Deine Adresse ein und tippe auf „Speichern“.', 'Enter your address and tap “Save”.'),
-          ziel: 'speichern',
-          bild: screen(`${kopf(t('Inhalte bearbeiten', 'Edit content'))}
-${feld(t('Name', 'Name'), laden)}
-${feld(t('Adresse', 'Address'), adresse, true)}
-${feld(t('Öffnungszeiten', 'Opening hours'), t('Mo–Sa 8–18 Uhr', 'Mon–Sat 8 am–6 pm'))}
-${knopf(t('Speichern', 'Save'), 'speichern')}`),
-        },
+        app(t('Tippe auf dem Mockup-Telefon auf „Inhalte bearbeiten“.', 'On the mockup phone, tap “Edit content”.'), { pfad: '/schaufenster', ziel: 'Inhalte bearbeiten' }),
+        app(
+          t('Trag Deine Adresse ein. Die Kartensuche schlägt sie vor, und sie speichert sich von selbst. Danach tippe auf „Weiter“.', 'Enter your address. The map search suggests it, and it saves itself. Then tap “Next”.'),
+          { ziel: 'Adresse', zeigen: true, weiter: true },
+        ),
         {
           hinweis: t(
             'Deine Kundschaft sieht die Adresse auf Deiner Seite. Ein Tipp auf „Karte anzeigen“ lädt die Karte.',
@@ -356,21 +260,13 @@ ${fakt(t('Adresse', 'Address'), `${esc(adresse)}<span class="b-reihe"><span clas
       kosten: t('Kostenlos', 'Free'),
       stand: 'app',
       schritte: [
-        ...zahnradMenue('einstellungen'),
-        {
-          hinweis: t(
-            'Unter „Funktionen“ ist „Bei Google finden lassen“ schon an. Tippe darunter auf „Google-Unternehmensprofil anlegen“.',
-            'Under “Features”, “Be found on Google” is already on. Below it, tap “Create Google Business Profile”.',
+        app(
+          t(
+            '„Bei Google und anderen Suchmaschinen finden lassen“ ist schon an. Tippe auf dem Mockup-Telefon auf „Bei Google Maps eintragen“.',
+            '“Be found on Google and other search engines” is already on. On the mockup phone, tap “Add to Google Maps”.',
           ),
-          ziel: 'google',
-          bild: screen(`${kopf(t('Schaufenster', 'Shop window'))}
-<h4>${esc(t('Funktionen', 'Features'))}</h4>
-<span class="b-schalter-zeile">${esc(t('Für alle sichtbar, auch im Web', 'Visible to everyone, also on the web'))}<i class="b-schalter an"></i></span>
-<span class="b-schalter-zeile">${esc(t('Bei Google finden lassen', 'Be found on Google'))}<i class="b-schalter an"></i></span>
-<div class="b-chat"><span class="b-frage">${esc(t('Wie finden mich Leute bei Google Maps?', 'How do people find me on Google Maps?'))}</span>
-<span class="b-antwort">${esc(t('Google liest Deine Seite im Web. Für Google Maps legst Du kostenlos ein Unternehmensprofil an und trägst dort den Link zu Deiner Seite als Website ein.', 'Google reads your page on the web. For Google Maps you create a free business profile and enter the link to your page as the website.'))}</span></div>
-${knopf(t('Google-Unternehmensprofil anlegen', 'Create Google Business Profile'), 'google', 'zweit')}`),
-        },
+          { pfad: '/schaufenster', ziel: 'Bei Google Maps eintragen', fangen: true },
+        ),
         {
           hinweis: t('Google fragt nach Namen und Art Deines Betriebs. Trage beides ein und tippe auf „Weiter“.', 'Google asks for the name and type of your business. Enter both and tap “Next”.'),
           ziel: 'weiter',
@@ -394,7 +290,7 @@ ${knopf(t('Weiter', 'Next'), 'website', 'google')}`)),
           ),
           bild: screen(fremd('google.com/maps', `<div class="b-osm b-osm-klein" aria-hidden="true"><i class="b-strasse b-s1"></i><i class="b-strasse b-s2"></i><i class="b-park"></i><span class="b-pin">${ic.pin}</span></div>
 <b class="b-fremd-titel">${esc(laden)}</b>
-<small>${esc(t('Café · Weserstraße 12', 'Café · Weserstraße 12'))}</small>
+<small>${esc(t('Café · Kiezliebe-Gasse 7', 'Café · Kiezliebe-Gasse 7'))}</small>
 <small class="b-gruen">${esc(t('Geöffnet · Schließt um 18 Uhr', 'Open · Closes 6 pm'))}</small>
 <span class="b-reihe"><span class="b-pille">${esc(t('Route', 'Directions'))}</span><span class="b-pille">${esc(t('Website', 'Website'))}</span></span>`)),
         },
@@ -412,27 +308,13 @@ ${knopf(t('Weiter', 'Next'), 'website', 'google')}`)),
       kosten: t('Kostenlos', 'Free'),
       stand: 'app',
       schritte: [
-        ...zahnradMenue('einstellungen'),
-        {
-          hinweis: t('Tippe unter „Einstellungen“ auf „Adresse und Suchmaschinen“.', 'Under “Settings”, tap “Address and search engines”.'),
-          ziel: 'suche',
-          bild: verwaltung('suche'),
-        },
-        {
-          hinweis: t('Trage Seitentitel und Beschreibung ein und tippe auf „Speichern“.', 'Enter the page title and description and tap “Save”.'),
-          ziel: 'speichern',
-          bild: screen(`${kopf(t('Adresse und Suchmaschinen', 'Address and search engines'))}
-${feld(t('Adresse der öffentlichen Seite', 'Address of the public page'), 'kiezcoins.de/s/cafe-kiezliebe')}
-<h4>${esc(t('In Suchmaschinen', 'In search engines'))}</h4>
-${feld(t('Seitentitel', 'Page title'), t('Café Kiezliebe – Frühstück in Neukölln', 'Café Kiezliebe – breakfast in Neukölln'), true)}
-${feld(t('Beschreibung', 'Description'), t('Frühstück, Kuchen und Kaffee in der Weserstraße.', 'Breakfast, cake and coffee on Weserstraße.'))}
-${knopf(t('Speichern', 'Save'), 'speichern')}`),
-        },
+        app(t('Tippe auf dem Mockup-Telefon auf „Adresse und Suchmaschinen“.', 'On the mockup phone, tap “Address and search engines”.'), { pfad: '/schaufenster', ziel: 'Adresse und Suchmaschinen' }),
+        app(t('Trage Seitentitel und Beschreibung ein und tippe auf „Speichern“.', 'Enter the page title and description and tap “Save”.'), { ziel: 'Speichern', fangen: true }),
         {
           hinweis: t('Fertig. Suchmaschinen zeigen Deinen Titel und Deine Beschreibung.', 'Done. Search engines show your title and description.'),
           bild: screen(fremd('google.com', `<div class="b-treffer"><small>kiezcoins.de › s › cafe-kiezliebe</small>
-<b>${esc(t('Café Kiezliebe – Frühstück in Neukölln', 'Café Kiezliebe – breakfast in Neukölln'))}</b>
-<span>${esc(t('Frühstück, Kuchen und Kaffee in der Weserstraße.', 'Breakfast, cake and coffee on Weserstraße.'))}</span></div>`)),
+<b>${esc(t('Café Kiezliebe – Frühstück in Schönefeld, Leipzig', 'Café Kiezliebe – breakfast in Schönefeld, Leipzig'))}</b>
+<span>${esc(t('Kaffee aus der Rösterei um die Ecke, Kuchen aus dem eigenen Ofen und ein langer Tisch für alle.', 'Coffee from the roastery around the corner, cake from our own oven and a long table for everyone.'))}</span></div>`)),
         },
       ],
     },
@@ -469,7 +351,7 @@ ${knopf(t('Verbinden', 'Connect'), 'verbinden')}`),
           ziel: 'anlegen',
           bild: screen(`${kopf(t('Termin erstellen', 'Create event'))}
 ${feld(t('Titel', 'Title'), termin)}
-<div class="b-zeile">${feld(t('Beginn', 'Start'), '14:00')}${feld(t('Ende', 'End'), '18:00')}</div>
+<div class="b-zeile">${feld(t('Beginn', 'Start'), '11:30')}${feld(t('Ende', 'End'), '14:00')}</div>
 <span class="b-schalter-zeile">${esc(t('Weiterposten', 'Cross-posting'))}<small>Bluesky</small><i class="b-schalter an"></i></span>
 ${knopf(t('Termin erstellen', 'Create event'), 'anlegen')}`),
         },
@@ -493,15 +375,11 @@ ${knopf(t('Termin erstellen', 'Create event'), 'anlegen')}`),
       kosten: t('Kostenlos', 'Free'),
       stand: 'app',
       schritte: [
-        ...zahnradMenue('visitenkarte'),
-        {
-          hinweis: t('Tippe auf „QR-Code zeigen“ und lass ihn scannen. Oder teile den Link.', 'Tap “Show QR code” and let it be scanned. Or share the link.'),
-          ziel: 'qr',
-          bild: screen(`${kopf(t('Digitale Visitenkarte', 'Digital business card'))}
-${karteKopf}
-${knopf(t('Digitale Visitenkarte teilen', 'Share digital business card'), '', '')}
-${knopf(t('QR-Code zeigen', 'Show QR code'), 'qr', 'zweit')}`),
-        },
+        app(
+          t('Die „Digitale Visitenkarte“ ist an. Tippe auf dem Mockup-Telefon auf „Digitale Visitenkarte teilen“.', 'The “Digital business card” is on. On the mockup phone, tap “Share digital business card”.'),
+          { pfad: '/schaufenster', ziel: 'Digitale Visitenkarte teilen' },
+        ),
+        app(t('Teile den Link oder lass den QR-Code scannen. Danach tippe auf „Weiter“.', 'Share the link or let the QR code be scanned. Then tap “Next”.'), { weiter: true }),
         {
           hinweis: t('Lena öffnet die Karte im Browser und tippt auf „Nachricht oder Frage senden“.', 'Lena opens the card in the browser and taps “Send a message or question”.'),
           ziel: 'nachricht',
@@ -536,24 +414,15 @@ ${knopf(t('Nachricht senden', 'Send message'), 'senden')}`)),
       kosten: t('Kostenlos, Druck bei Dir', 'Free, you print it'),
       stand: 'app',
       schritte: [
-        ...zahnradMenue('druck'),
-        {
-          hinweis: t('Wähle die Services für vorn und die Links für hinten. Dann tippe auf „Drucken oder als PDF“.', 'Choose the services for the front and the links for the back. Then tap “Print or save as PDF”.'),
-          ziel: 'drucken',
-          bild: screen(`${kopf(t('Druckbare Visitenkarte', 'Printable business card'))}
-<div class="b-druck"><span class="b-logo b-logo-klein">K</span><div><b>${esc(laden)}</b><small>${esc(t('Frühstück · Kuchen', 'Breakfast · Cake'))}</small></div></div>
-<h4>${esc(t('Auf der Druckbaren Visitenkarte zeigen', 'Show on the printable business card'))}</h4>
-<span class="b-haken-zeile"><i class="an"></i>${esc(t('Frühstück', 'Breakfast'))}</span>
-<span class="b-haken-zeile"><i class="an"></i>${esc(t('Kuchen', 'Cake'))}</span>
-<span class="b-haken-zeile"><i></i>${esc(t('Catering', 'Catering'))}</span>
-${knopf(t('Drucken oder als PDF', 'Print or save as PDF'), 'drucken')}`),
-        },
-        {
-          hinweis: t('Fertig. Vorn stehen Name und Services, hinten der QR-Code zur Digitalen Visitenkarte.', 'Done. The front shows the name and services, the back the QR code to the digital business card.'),
-          bild: screen(`${kopf(t('Druckbare Visitenkarte', 'Printable business card'))}
-<div class="b-druck"><span class="b-logo b-logo-klein">K</span><div><b>${esc(laden)}</b><small>${esc(t('Frühstück · Kuchen', 'Breakfast · Cake'))}</small></div></div>
-<div class="b-druck b-druck-hinten"><span class="b-qr" aria-hidden="true"></span><small>kiezcoins.de/s/cafe-kiezliebe</small></div>`),
-        },
+        app(t('Tippe auf dem Mockup-Telefon auf „Druckbare Visitenkarte (PDF)“.', 'On the mockup phone, tap “Printable business card (PDF)”.'), { pfad: '/schaufenster', ziel: 'Druckbare Visitenkarte (PDF)' }),
+        app(
+          t('Wähle die Services für vorn und die Links für hinten. Dann tippe auf „Drucken oder als PDF“.', 'Choose the services for the front and the links for the back. Then tap “Print or save as PDF”.'),
+          { ziel: 'Drucken oder als PDF', fangen: true },
+        ),
+        app(
+          t('Fertig. Vorn stehen Name und Services, hinten der QR-Code zur Digitalen Visitenkarte.', 'Done. The front shows the name and services, the back the QR code to the digital business card.'),
+          { ziel: 'Was ist die Druckbare Visitenkarte?', zeigen: true },
+        ),
       ],
     },
     {
@@ -568,12 +437,14 @@ ${knopf(t('Drucken oder als PDF', 'Print or save as PDF'), 'drucken')}`),
       kosten: t('Kostenlos', 'Free'),
       stand: 'app',
       schritte: [
-        ...zahnradMenue('einstellungen'),
-        {
-          hinweis: t('Schalte unter „Funktionen“ die „Freundschaftsanfragen über das Schaufenster“ ein.', 'Under “Features”, switch on “Friend requests via the shop window”.'),
-          ziel: 'freunde-an',
-          bild: funktionen('freunde-an'),
-        },
+        app(
+          t(
+            'Die „Freundschaftsanfragen über das Schaufenster“ sind schon an. Tippe auf dem Mockup-Telefon auf „Was passiert bei einer Freundschaftsanfrage?“.',
+            '“Friend requests via the shop window” are already on. On the mockup phone, tap “What happens with a friend request?”.',
+          ),
+          { pfad: '/schaufenster', ziel: 'Was passiert bei einer Freundschaftsanfrage?' },
+        ),
+        app(t('Der Kater erklärt es Dir. Danach tippe auf „Weiter“.', 'The cat explains it. Then tap “Next”.'), { weiter: true }),
         {
           hinweis: t('Deine Kundin öffnet Deine Digitale Visitenkarte und tippt auf „Mit Café Kiezliebe anfreunden“.', 'Your customer opens your digital business card and taps “Befriend Café Kiezliebe”.'),
           ziel: 'anfreunden',
@@ -594,30 +465,15 @@ ${knopf(t('Annehmen', 'Accept'), '', 'zweit')}`),
       thema: 'kontakt',
       titel: t('Statistik', 'Statistics'),
       text: t(
-        'Aufrufe Deiner Seite, neue Abonnent:innen und Anfragen über die Digitale Visitenkarte, für die letzten 30 Tage und gleich für das ganze Team.',
-        'Views of your page, new subscribers and requests via the digital business card, for the last 30 days and the same for the whole team.',
+        'Aufrufe Deiner Seite, neue Follower:innen und Anfragen über die Digitale Visitenkarte, für die letzten 30 Tage und gleich für das ganze Team.',
+        'Views of your page, new followers and requests via the digital business card, for the last 30 days and the same for the whole team.',
       ),
       zeit: t('Keine', 'None'),
       kosten: t('Kostenlos', 'Free'),
       stand: 'app',
       schritte: [
-        ...zahnradMenue('einstellungen'),
-        {
-          hinweis: t('Tippe auf „Statistik“, um sie aufzuklappen.', 'Tap “Statistics” to expand it.'),
-          ziel: 'statistik',
-          bild: verwaltung('statistik'),
-        },
-        {
-          hinweis: t('Fertig. Posts zählen gesamt, alle anderen Zahlen die letzten 30 Tage.', 'Done. Posts count in total, all other numbers for the last 30 days.'),
-          bild: screen(`${kopf(t('Schaufenster', 'Shop window'))}
-<h4>${esc(t('Statistik', 'Statistics'))}</h4>
-<div class="b-kacheln">
-  <div><b>24</b><small>${esc(t('Posts', 'Posts'))}</small></div>
-  <div><b>3</b><small>${esc(t('neue Abonnent:innen', 'new subscribers'))}</small></div>
-  <div><b>12</b><small>${esc(t('Aufrufe', 'Views'))}</small></div>
-  <div><b>2</b><small>${esc(t('Anfragen der Digitalen Visitenkarte', 'Digital business card requests'))}</small></div>
-</div>`),
-        },
+        app(t('Tippe auf dem Mockup-Telefon auf „Statistik“.', 'On the mockup phone, tap “Statistics”.'), { pfad: '/schaufenster', ziel: 'Statistik' }),
+        app(t('Fertig. Posts zählen gesamt, alle anderen Zahlen die letzten 30 Tage.', 'Done. Posts count in total, all other numbers for the last 30 days.')),
       ],
     },
     {
@@ -675,38 +531,25 @@ ${knopf(t('Eintragen', 'Sign up'), 'eintragen', 'hell')}`)}`)),
       kosten: t('Kostenlos im Gratis-Tarif von Cal.com', 'Free on Cal.com’s free plan'),
       stand: 'app',
       schritte: [
-        ...zahnradMenue('einstellungen'),
-        {
-          hinweis: t('Schalte unter „Funktionen“ die „Online-Buchung“ ein.', 'Under “Features”, switch on “Online booking”.'),
-          ziel: 'buchung',
-          bild: funktionen('buchung'),
-        },
-        {
-          hinweis: t('Trage den Link zu Deiner Buchungsseite bei Cal.com ein und tippe auf „Buchungslink speichern“.', 'Enter the link to your Cal.com booking page and tap “Save booking link”.'),
-          ziel: 'speichern',
-          bild: screen(`${kopf(t('Schaufenster', 'Shop window'))}
-<span class="b-schalter-zeile">${esc(t('Online-Buchung', 'Online booking'))}<i class="b-schalter an"></i></span>
-${feld(t('Buchungslink', 'Booking link'), 'cal.com/cafe-kiezliebe', true)}
-${knopf(t('Buchungslink speichern', 'Save booking link'), 'speichern')}`),
-        },
-        {
-          hinweis: t('Deine Kundschaft tippt auf Deiner Seite auf „Termin buchen“.', 'Your customers tap “Book an appointment” on your page.'),
-          ziel: 'buchen',
-          bild: screen(browser(`${fensterKopf}
-${knopf(t('Termin buchen', 'Book an appointment'), 'buchen', 'hell')}
-${fakt(t('Adresse', 'Address'), esc(adresse))}`)),
-        },
+        app(
+          t(
+            'Unter „Online-Buchung“ steht der Link zu Deiner Buchungsseite bei Cal.com. Den trägst Du einmal ein, der Kater erklärt, wie. Danach tippe auf „Weiter“.',
+            'Under “Online booking” is the link to your Cal.com booking page. You enter it once, the cat explains how. Then tap “Next”.',
+          ),
+          { pfad: '/schaufenster', ziel: 'Buchungslink', zeigen: true, weiter: true },
+        ),
+        app(t('Auf Deiner Seite steht jetzt „Termin buchen“. Tippe darauf, wie Deine Kundschaft.', 'Your page now shows “Book an appointment”. Tap it, like your customers do.'), { pfad: CAFE, ziel: 'Termin buchen', fangen: true }),
         {
           hinweis: t('Sie wählt eine freie Uhrzeit.', 'They choose a free time.'),
           ziel: 'zeit',
           bild: screen(fremd('cal.com', `<b class="b-fremd-titel">${esc(t('Tisch für den Brunch', 'Brunch table'))}</b>
-<small>${esc(t('Samstag, 22. November', 'Saturday, November 22'))}</small>
+<small>${esc(t('Samstag, 9. Januar', 'Saturday, January 9'))}</small>
 <div class="b-slots">${['10:00', '10:30', '11:00', '11:30', '12:00', '12:30'].map((z) => `<span${z === '11:00' ? ' data-tap="zeit"' : ''}>${z}</span>`).join('')}</div>`)),
         },
         {
           hinweis: t('Fertig. Die Buchung steht in Deinem Kalender bei Cal.com, Deine Kundin bekommt eine Bestätigung.', 'Done. The booking is in your Cal.com calendar, and your customer gets a confirmation.'),
           bild: screen(fremd('cal.com', `<div class="b-fertig"><span class="b-haken">${ic.haken}</span><b>${esc(t('Gebucht', 'Booked'))}</b>
-<small>${esc(t('Tisch für den Brunch', 'Brunch table'))} · ${esc(t('Sa, 22.11. · 11:00', 'Sat, Nov 22 · 11:00 am'))}</small><small>${esc(laden)}</small></div>`)),
+<small>${esc(t('Tisch für den Brunch', 'Brunch table'))} · ${esc(t('Sa, 09.01. · 11:00', 'Sat, Jan 9 · 11:00 am'))}</small><small>${esc(laden)}</small></div>`)),
         },
       ],
     },
@@ -722,36 +565,18 @@ ${fakt(t('Adresse', 'Address'), esc(adresse))}`)),
       kosten: t('Gebühren je Zahlung beim Anbieter', 'Fees per payment with the provider'),
       stand: 'app',
       schritte: [
-        ...zahnradMenue('einstellungen'),
-        {
-          hinweis: t('Schalte unter „Funktionen“ „Bezahlen“ ein.', 'Under “Features”, switch on “Payments”.'),
-          ziel: 'bezahlen-an',
-          bild: funktionen('bezahlen-an'),
-        },
-        {
-          hinweis: t(
-            'Lege bei Stripe, SumUp oder PayPal einen Zahlungslink an. Trage ihn mit Titel und Betrag ein und tippe auf „Zahlungslinks speichern“.',
-            'Create a payment link with Stripe, SumUp or PayPal. Enter it with a title and amount, then tap “Save payment links”.',
+        app(
+          t(
+            'Unter „Bezahlen“ stehen Deine Zahlungslinks von Stripe, SumUp oder PayPal, mit Titel und Betrag. Danach tippe auf „Weiter“.',
+            'Under “Payments” are your payment links from Stripe, SumUp or PayPal, with title and amount. Then tap “Next”.',
           ),
-          ziel: 'speichern',
-          bild: screen(`${kopf(t('Schaufenster', 'Shop window'))}
-<span class="b-schalter-zeile">${esc(t('Bezahlen', 'Payments'))}<i class="b-schalter an"></i></span>
-${feld(t('Titel', 'Title'), t('Gutschein: Frühstück für zwei', 'Voucher: breakfast for two'))}
-${feld(t('Betrag', 'Amount'), '24,00 €')}
-${feld(t('Link zum Bezahlen', 'Payment link'), 'buy.stripe.com/…', true)}
-${knopf(t('Zahlungslinks speichern', 'Save payment links'), 'speichern')}`),
-        },
-        {
-          hinweis: t('Deine Kundschaft tippt auf Deiner Seite auf „Bezahlen“.', 'Your customers tap “Pay” on your page.'),
-          ziel: 'bezahlen',
-          bild: screen(browser(`${fensterKopf}
-<div class="b-karte"><span class="b-art">${esc(t('Bezahlen', 'Payments'))}</span><b>${esc(t('Gutschein: Frühstück für zwei', 'Voucher: breakfast for two'))}</b><span class="b-datum">24,00 €</span>
-${knopf(t('Bezahlen', 'Pay'), 'bezahlen', 'karte')}</div>`)),
-        },
+          { pfad: '/schaufenster', ziel: 'Titel 1', zeigen: true, weiter: true },
+        ),
+        app(t('Auf Deiner Seite steht jetzt „Bezahlen“. Tippe darauf, wie Deine Kundschaft.', 'Your page now shows “Pay”. Tap it, like your customers do.'), { pfad: CAFE, ziel: 'Bezahlen', fangen: true }),
         {
           hinweis: t('Fertig. Das Geld geht direkt an Dich. Wer bezahlt hat, siehst Du in Deinem Konto beim Anbieter.', 'Done. The money goes straight to you. You can see who paid in your account with the provider.'),
           bild: screen(fremd('checkout.stripe.com', `<div class="b-fertig"><span class="b-haken">${ic.haken}</span><b>${esc(t('Bezahlt', 'Paid'))}</b>
-<small>${esc(t('Gutschein: Frühstück für zwei', 'Voucher: breakfast for two'))} · 24,00 €</small><small>${esc(laden)}</small></div>`)),
+<small>${esc(t('Gutschein: Frühstück für zwei', 'Voucher: breakfast for two'))} · 24 €</small><small>${esc(laden)}</small></div>`)),
         },
       ],
     },

@@ -2,11 +2,11 @@ import { useCallback, useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 
-import { Button } from '../Button';
+import { Button } from '@kiezcoins/ui/components/Button';
 import { FieldGroup, Notice } from '../Content';
 import { RadioGroup, RadioOption, SWITCH_ROW_PADDING } from '../Form';
 import { SubScreen } from '../Screen';
-import { Text } from '../T';
+import { Text } from '@kiezcoins/ui/components/T';
 import { MAX_MEMBERS } from '../../data/groups';
 import { answerJoin, loadJoinRequests, loadPublicGroup, requestJoin, requestJoinBlind, withdrawJoin, type JoinRequest, type PublicGroup } from '../../data/groupRequests';
 import { errorText } from '../../data/remote';
@@ -14,10 +14,10 @@ import { loadMyCards } from '../../data/teamCards';
 import { VISIBILITY_LABELS } from '../../data/showcase';
 import { useStore } from '../../data/store';
 import { GROUP_LEVEL_TEXT } from '../../data/privacy';
-import { t } from '../../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import type { Group, GroupVisibility } from '../../data/types';
 import { useGoBack } from '../../lib/goBack';
-import { color, space, text, themed } from '../../theme/tokens';
+import { color, space, text, themed } from '@kiezcoins/ui/theme/tokens';
 
 /**
  * Stufen der Gruppe (Daria, 02.12.2026, Regel-Dokument S4, Migration 20261202000600). Dieselben Namen wie im

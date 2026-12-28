@@ -3,12 +3,12 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
 import { BADGES, badgeSteps, badgeTitle, useMyBadges, type BadgeKind } from '../data/badges';
-import { themed, color, space, text } from '../theme/tokens';
-import { useColumnGap } from '../theme/layout';
+import { themed, color, space, text } from '@kiezcoins/ui/theme/tokens';
+import { useColumnGap } from '@kiezcoins/ui/theme/layout';
 import { BadgeIcon } from './BadgeIcon';
 import { BadgeStack } from './BadgeStack';
 import { ProgressBar } from './ProgressCard';
-import { Text } from './T';
+import { Text } from '@kiezcoins/ui/components/T';
 
 const MEDAL = 76;
 /**

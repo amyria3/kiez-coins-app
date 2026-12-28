@@ -2,19 +2,21 @@ import { Children, Fragment, useEffect, useRef, useState, type ReactNode } from 
 import { AccessibilityInfo, Animated, Easing, Platform, Pressable, StyleSheet, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { Image } from 'expo-image';
 import * as Clipboard from 'expo-clipboard';
-import { Text } from './T';
+import { Text } from '@kiezcoins/ui/components/T';
+import { unbreakablePieces, useWordFit } from '@kiezcoins/ui/components/WordFit';
 
-import { themed, bubbles, color, pair, radius, space, stroke, text, withAlpha } from '../theme/tokens';
-import { useColumnGap } from '../theme/layout';
-import { isRtl, t as translate, useTexts } from '../data/texts';
+import { themed, bubbles, color, pair, radius, space, stroke, text, withAlpha } from '@kiezcoins/ui/theme/tokens';
+import { useColumnGap } from '@kiezcoins/ui/theme/layout';
+import { isRtl, t as translate, useTexts } from '@kiezcoins/sprache/texts';
 import { openLink } from '../lib/places';
 import { type CatMood } from './icons/Brand';
-import { Icon, type IconName } from './icons/Icon';
+import { Icon, type IconName } from '@kiezcoins/ui/components/icons/Icon';
 import Svg, { Path, Rect, SvgXml } from 'react-native-svg';
 import { KATER_RING_FILL, KATER_RING_INSET, KATER_RING_SCALE, katerAvatarSvg, katerHeartsSvg, katerRingOnlySvg } from './icons/katerAvatarSvg';
-import { IconButton } from './IconButton';
-import { useSectionHeading } from './SectionIndex';
+import { IconButton } from '@kiezcoins/ui/components/IconButton';
+import { useSectionHeading } from '@kiezcoins/ui/components/SectionIndex';
 import { HandFrame } from './HandFrame';
+import { SaveMark, type SaveState } from '@kiezcoins/ui/components/SaveMark';
 import { FancyFill, useKaterBreath } from './FancyFill';
 
 /**
@@ -707,6 +709,10 @@ export function InfoRow({ icon, value, placeholder }: { icon: IconName; value: s
 
 /** Etwas größer als ein Profilbild in der Liste (Daria, 2026-11-11) */
 export const KATER_AVATAR = 44;
+/** Innenabstand der Kater-Blase links und rechts */
+const BUBBLE_PADDING_X = 14;
+/** Platz, den das Kreuz in der Blase braucht (14 Icon, 4 Abstand, Rest im Innenabstand) */
+const KATER_CLOSE_ROOM = 28;
 
 /**
  * Der Kater spricht (Daria, 2026-11-11). Eine Komponente für alles, was der Kater sagt.
@@ -760,11 +766,16 @@ export function KaterCard({
   // dieselbe ruhige Fläche im Ring (Maria: „ÜBERALL in diesem Look“).
   const katerFancy = bubbles.kater === 'fancy';
   const breath = useKaterBreath(katerFancy);
+  // Große Systemschrift (2026-12-24): Passt das längste Wort neben dem Kater nicht in die Blase, sitzt der Kater über ihr
+  // und die Blase nimmt die ganze Breite. Sonst brach „hinbringen?“ mitten im Wort. Gemessen in der Schrift der Blase.
+  const fit = useWordFit(typeof children === 'string' ? unbreakablePieces(children, false) : [], [styles.katerText]);
+  const reserve = KATER_AVATAR + space[8] + BUBBLE_PADDING_X * 2 + (onClose ? KATER_CLOSE_ROOM : 0);
+  const stacked = fit.space > 0 && (fit.widths[0] ?? 0) > fit.space - reserve;
   const bubble = (content: ReactNode, opts: { title?: string; close?: boolean; tail: boolean; seed: number; wide: boolean }) => (
-    <Pressable accessibilityRole={role} accessibilityHint={accessibilityHint} onPress={onPress} disabled={!onPress} style={[styles.katerBubble, opts.wide && styles.katerBubbleInColumn, floating && styles.katerBubbleSolid, katerFancy && styles.katerBubbleGradient, tone.drawn && styles.katerBubbleDrawn]}>
+    <Pressable accessibilityRole={role} accessibilityHint={accessibilityHint} onPress={onPress} disabled={!onPress} style={[styles.katerBubble, (opts.wide || stacked) && styles.katerBubbleInColumn, floating && styles.katerBubbleSolid, katerFancy && styles.katerBubbleGradient, tone.drawn && styles.katerBubbleDrawn]}>
       {/* Klartext: Blase mit gezeichneter Linie wie die Hinweise (Daria, 2026-11-29: „Bewusste abweichung, dass diese Sprechblase keinen Rand hat?“).
           Weiß statt Gelb: Gelb mit Linie wirkte wie ein Klebezettel neben dem lila Kater („nicht zufrieden, irgendwie“) */}
-      {tone.drawn ? <HandFrame fill={color.bg.screen} line={color.text.primary} seed={opts.seed} tail={opts.tail} /> : null}
+      {tone.drawn ? <HandFrame fill={color.bg.screen} line={color.text.primary} seed={opts.seed} tail={opts.tail && !stacked} /> : null}
       {katerFancy ? <FancyFill pulse={breath} /> : null}
       <View style={styles.speechTexts}>
         {opts.title ? <Text style={styles.speechTitle}>{opts.title}</Text> : null}
@@ -792,16 +803,18 @@ export function KaterCard({
   );
   if (!then?.length) {
     return (
-      <View style={styles.katerRow}>
+      <View style={[styles.katerRow, stacked && styles.katerRowStacked]} onLayout={fit.onSpace}>
+        {fit.probe}
         {avatar}
         {bubble(children, { title, close: true, tail: true, seed: 1, wide: false })}
       </View>
     );
   }
   return (
-    <View style={styles.katerRow}>
+    <View style={[styles.katerRow, stacked && styles.katerRowStacked]} onLayout={fit.onSpace}>
+      {fit.probe}
       {avatar}
-      <View style={styles.katerColumn}>
+      <View style={[styles.katerColumn, stacked && styles.katerColumnStacked]}>
         {bubble(children, { title, close: true, tail: false, seed: 1, wide: true })}
         {then.map((line, i) => (
           <KaterLaterIn key={i}>{bubble(tx(line), { tail: i === then.length - 1, seed: i + 2, wide: true })}</KaterLaterIn>
@@ -960,6 +973,7 @@ export function FieldGroup({
   open,
   onToggle,
   closedHint,
+  saveState,
 }: {
   label: string;
   children: ReactNode;
@@ -978,6 +992,8 @@ export function FieldGroup({
   onToggle?: () => void;
   /** Eingeklappt: eine Zeile unter der Überschrift, z. B. die wichtigsten Zahlen */
   closedHint?: string;
+  /** Live speichern (Maria Arkadieff, 2026-12-21): „✓ Gespeichert“ rechts neben der Überschrift, wie bei `TextField` */
+  saveState?: SaveState;
 }) {
   // Abschnittsüberschriften melden sich beim Schnellsprung im Kopf an (SectionIndex.tsx, 2026-11-18)
   const sectionRef = useSectionHeading(label, !!heading);
@@ -1011,6 +1027,11 @@ export function FieldGroup({
       >
         {label}
       </Text>
+      {saveState ? (
+        <View style={styles.groupSaveMark} pointerEvents="none">
+          <SaveMark state={saveState} />
+        </View>
+      ) : null}
       {blocks
         ? Children.toArray(children)
             .filter(Boolean)
@@ -1097,7 +1118,10 @@ const styles = themed(() => StyleSheet.create({
   noticeClose: { marginVertical: -10, marginRight: -10, marginLeft: -4 },
   noticeWithAction: { flexShrink: 1, gap: space[2] },
   // Mit Inhalt (Belohnung) nimmt die Blase die ganze Zeile, sonst hätte das Blatt darin keine Breite
-  noticeFull: { flexGrow: 1 },
+  // Blase mit Inhalt darunter (Belohnung eines Rätsels) füllt die Zeile bis zur Kante der Spalte. Die 88 % gelten
+  // nur für Blasen, die sich nach ihrem Text richten; sonst endet sie vor der Kante, an der Kopfzeile und Feld darüber
+  // und darunter enden (Maria, 2026-12-28: „rechts nicht aligned“)
+  noticeFull: { flexGrow: 1, maxWidth: '100%' },
   noticeWithContent: { flexShrink: 1, flexGrow: 1, gap: space[8] },
   noticeAction: { textDecorationLine: 'underline' },
   noticeLinkRow: { flexDirection: 'row', alignItems: 'center', gap: space[8] },
@@ -1145,6 +1169,8 @@ const styles = themed(() => StyleSheet.create({
   },
   speechTexts: { flex: 1, gap: space[4] },
   katerRow: { flexDirection: 'row', alignItems: 'flex-end', gap: space[8] },
+  katerRowStacked: { flexDirection: 'column', alignItems: 'flex-start' },
+  katerColumnStacked: { maxWidth: '100%', alignSelf: 'stretch' },
   // Mehrere Nachrichten: Spalte statt Blase nimmt die 88 %, dazwischen der kleine Abstand derselben Seite
   face: { width: KATER_AVATAR, height: KATER_AVATAR, borderRadius: KATER_AVATAR / 2 },
   katerColumn: { flexShrink: 1, maxWidth: '88%', gap: CHAT_GAP_SAME, alignItems: 'flex-start' },
@@ -1155,7 +1181,7 @@ const styles = themed(() => StyleSheet.create({
     flexShrink: 1,
     maxWidth: '88%',
     paddingVertical: 10,
-    paddingHorizontal: 14,
+    paddingHorizontal: BUBBLE_PADDING_X,
     borderRadius: CHAT_RADIUS,
     borderBottomLeftRadius: space[4],
     backgroundColor: tone.katerBubble,
@@ -1190,6 +1216,7 @@ const styles = themed(() => StyleSheet.create({
   blockLine: { height: stroke.ultraThin, backgroundColor: color.line.hairline, marginVertical: space[4] },
   sections: { gap: SECTION_GAP },
   groupLabel: { ...text.caption, color: color.text.secondary },
+  groupSaveMark: { position: 'absolute', top: 0, right: 0 },
   groupLabelLarge: { ...text.label, marginBottom: space[4] },
   // 20 mehr Luft darüber: mit dem Abstand von 40 zwischen den Abschnitten 60, also 50 % mehr (Daria, 2026-11-10)
   // Kiez: Unbounded in Hauptschrift wie die Abschnitte in „Was Du so machst“ (Daria, 2026-11-28)

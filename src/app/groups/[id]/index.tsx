@@ -1,15 +1,17 @@
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
-import { Text } from '../../../components/T';
+import { Text } from '@kiezcoins/ui/components/T';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 
 import { Avatar } from '../../../components/AuthorRow';
-import { Button } from '../../../components/Button';
+import { Button } from '@kiezcoins/ui/components/Button';
 import { FieldGroup, Notice, SettingsSections } from '../../../components/Content';
 import { SwitchRow, TextField } from '../../../components/Form';
-import { useSaveMarks } from '../../../components/SaveMark';
+import { useSaveMarks } from '@kiezcoins/ui/components/SaveMark';
 import { useCallback, useRef, useState } from 'react';
 import { InviteFan } from '../../../components/InviteFan';
 import { GroupFromOutside, GroupLevelSection } from '../../../components/groups/GroupLevel';
+import { GroupCalendarSection, SHARE_META, useCalendarShares } from '../../../components/groups/GroupCalendar';
+import type { ShareLevel } from '../../../data/groupCalendar';
 import { SubScreen } from '../../../components/Screen';
 import { ShowcaseLink } from '../../../components/ShowcaseLink';
 import { ShowcaseCardSwitch } from '../../../components/showcase/ShowcaseFunctions';
@@ -18,15 +20,15 @@ import { errorText } from '../../../data/remote';
 import { MAX_MEMBERS, SHOWCASE_KEEP_DAYS } from '../../../data/groups';
 import { formatDateLong } from '../../../data/format';
 import { useStore } from '../../../data/store';
-import type { User } from '../../../data/types';
-import { themed, color, radius, space, text, shapes } from '../../../theme/tokens';
-import { t, tAbout } from '../../../data/texts';
+import type { Group, User } from '../../../data/types';
+import { themed, color, radius, space, text, shapes } from '@kiezcoins/ui/theme/tokens';
+import { t, tAbout } from '@kiezcoins/sprache/texts';
 import { useGoBack } from '../../../lib/goBack';
 import { setQuickAccess, turnOnGroups, useQuickAccess } from '../../../data/features';
 import { quickLabel } from '../../../components/TabBar';
-import { useLook } from '../../../theme/look';
+import { useLook } from '@kiezcoins/ui/theme/look';
 import { feedHref } from '../../../lib/feedLink';
-import { useSettingsWidth } from '../../../components/DesktopNav';
+import { useSettingsWidth } from '@kiezcoins/ui/components/desktopColumns';
 
 /**
  * Route `groups/[id]`: Mitglieder, Einladung per QR-Code oder Link und Passcode, unten „Zurück zum Feed“.
@@ -41,13 +43,23 @@ export default function GroupDetail() {
   // Gerade beigetreten oder gegründet (Code, Einladungslink, neue Gruppe): Es gibt kein Zurück, der Knopf führt nach
   // vorn in den Feed der Gruppe (Daria, 01.12.2026: „I should be able to go forward to this groups feed“)
   const fresh = neu === '1';
-  const router = useRouter();
-  const goBack = useGoBack();
-  const { allGroups: groups, users, currentUserId, groupApi } = useStore();
+  const { allGroups: groups } = useStore();
   const group = groups.find((g) => g.id === id);
 
   // Nicht dabei: bei „Etwas exklusiver“ Name und „Beitritt anfragen“, sonst der bisherige Satz (Daria, 02.12.2026)
   if (!group) return <GroupFromOutside id={id} />;
+  return <GroupPage group={group} fresh={fresh} beigetreten={beigetreten} />;
+}
+
+function GroupPage({ group, fresh, beigetreten }: { group: Group; fresh: boolean; beigetreten?: string }) {
+  const router = useRouter();
+  const goBack = useGoBack();
+  const { users, currentUserId, groupApi, allGroups: groups } = useStore();
+  // Was jedes Mitglied vom eigenen Kalender zeigt (Maria, 2026-12-28); die eigene Wahl gilt sofort in der Liste
+  const loadedShares = useCalendarShares(group);
+  const [myShare, setMyShare] = useState<ShareLevel | null>(null);
+  const shares = new Map(loadedShares);
+  if (myShare && currentUserId) shares.set(currentUserId, myShare);
 
   const isFounder = group.founderId === currentUserId;
   const showRanks = group.showLeaderboard;
@@ -193,6 +205,10 @@ export default function GroupDetail() {
                     // Initiator:in nach dem Geschlecht der Person (Daria, 24.10.2026)
                     <Text style={styles.meta}>{me ? t('Gründer:in') : tAbout(user, 'Gründer:in')}</Text>
                   ) : null}
+                  {/* Was die Person vom eigenen Kalender zeigt (Mockup Blatt E), nur mit gemeinsamem Kalender */}
+                  {group.calendarOn && shares.get(member.userId) ? (
+                    <Text style={styles.meta}>{t(SHARE_META[shares.get(member.userId)!])}</Text>
+                  ) : null}
                 </View>
               </Pressable>
             );
@@ -208,6 +224,9 @@ export default function GroupDetail() {
       {/* Sichtbarkeit (Daria, 2026-12-01: „kann nicht mal den Status einsehen“; seit 02.12.2026 zwei Stufen): Die
           Gründer:in wählt „Konspirativ“ oder „Etwas exklusiver“, alle anderen sehen den Stand. Darunter die Anfragen. */}
       <GroupLevelSection group={group} isFounder={isFounder} />
+
+      {/* Gemeinsamer Kalender (Maria, 2026-12-28): Familie, Paar oder Gruppe teilen Termine und Aufgaben */}
+      <GroupCalendarSection group={group} isFounder={isFounder} shares={shares} onShared={setMyShare} />
 
       {/* Rangliste nur für die Initiator:in, den Schnellzugriff stellt jedes Mitglied für sich ein */}
       <FieldGroup heading label="Gruppeneinstellungen">

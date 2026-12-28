@@ -4,14 +4,14 @@ import { useLocalSearchParams } from 'expo-router';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { BadgeScene, SCENE_FRAME } from '../../components/BadgeScene';
-import { Button } from '../../components/Button';
+import { Button } from '@kiezcoins/ui/components/Button';
 import { KaterCard } from '../../components/Content';
 import { SubScreen } from '../../components/Screen';
-import { Text } from '../../components/T';
+import { Text } from '@kiezcoins/ui/components/T';
 import { BADGES, badgeMeta, badgeTitle, useMyBadges, type BadgeKind } from '../../data/badges';
 import { useGoBack } from '../../lib/goBack';
-import { themed, color, radius, space, text } from '../../theme/tokens';
-import { useLook } from '../../theme/look';
+import { themed, color, radius, space, text } from '@kiezcoins/ui/theme/tokens';
+import { useLook } from '@kiezcoins/ui/theme/look';
 
 // Darias Entwürfe (design/abzeichen/hinweis, 01.11.2026): Lots:in und Anführer:in zeigen die Karte,
 // in die die Szene hineinragt; die übrigen zeigen die Szene mit der Kater-Sprechblase.

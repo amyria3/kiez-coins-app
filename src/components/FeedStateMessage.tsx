@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import { Text } from './T';
+import { Text } from '@kiezcoins/ui/components/T';
 
 import type { FeedState } from '../data/types';
-import { themed, color, space, text } from '../theme/tokens';
-import { Button } from './Button';
+import { themed, color, space, text } from '@kiezcoins/ui/theme/tokens';
+import { Button } from '@kiezcoins/ui/components/Button';
 import { KATER_MESSAGE_GAP, KaterMessage } from './KaterMessage';
 
 const messages: Record<Exclude<FeedState, 'filled' | 'loading'>, { title: string; body: string; action: string }> = {

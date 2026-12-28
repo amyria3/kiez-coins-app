@@ -27,9 +27,10 @@ export const LIFT_MS = 250;
  * (Maria, 2026-12-22, Pin: „auch bei wenig Inhalt einfach sehr viel Space da“): Die Karte wächst wieder mit ihrem Inhalt,
  * mindestens 260 pt. Die Größe trägt jetzt der Titel (`titleFit`), nicht leere Fläche. Am Desktop zuerst ohne Mindesthöhe,
  * Maria (2026-12-22, 21:26): „Wir wollten aber den Fokus auf die Karte setzen und zur Interaktion anregen“, zum Handy:
- * „Gut!“. Seitdem gilt die Mindesthöhe auch dort.
+ * „Gut!“. Seitdem gilt die Mindesthöhe auch dort. Vierte Runde (Maria, 2026-12-28, zur Gruppenkarte „Müll rausbringen“):
+ * Die Mindesthöhe „bleibt aber ein bisschen kleiner“, 220 statt 260 pt.
  */
-export const CARD_MIN_HEIGHT = 260;
+export const CARD_MIN_HEIGHT = 220;
 /** Titel bis zu drei Zeilen, vorher zwei (Maria, 2026-12-21, Pin auf der großen Karte: „Hier passt wohl auch eine Zeile mehr rein“) */
 export const TITLE_LINES = 3;
 

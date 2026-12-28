@@ -4,11 +4,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { CHAT_GAP_CHANGE, CHAT_GAP_SAME, ChatReply, KATER_AVATAR, KaterCard, Notice } from './Content';
 import { TAB_BAR_HEIGHT, tabBarBottom } from './TabBar';
-import { themed, color, space, groundStyle } from '../theme/tokens';
-import { t } from '../data/texts';
-import { useDesktop, usePageGutter } from '../theme/layout';
-import { useColumnFrame, useDockReady } from './DesktopNav';
-import { DesktopDock } from './DesktopAside';
+import { themed, color, space, groundStyle } from '@kiezcoins/ui/theme/tokens';
+import { t } from '@kiezcoins/sprache/texts';
+import { useDesktop, usePageGutter } from '@kiezcoins/ui/theme/layout';
+import { useColumnFrame, useDockReady } from '@kiezcoins/ui/components/desktopColumns';
+import { DesktopDock } from '@kiezcoins/ui/components/DesktopAside';
 import { BELL_STICKER_SIZE } from './BellSticker';
 
 /**

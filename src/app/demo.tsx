@@ -1,17 +1,17 @@
 import { StyleSheet, View } from 'react-native';
-import { Text } from '../components/T';
+import { Text } from '@kiezcoins/ui/components/T';
 import { useRouter, type Href } from 'expo-router';
 
-import { Button } from '../components/Button';
+import { Button } from '@kiezcoins/ui/components/Button';
 import { FieldGroup, QuestionHint } from '../components/Content';
 import { Chip, ChipGroup, RadioOption } from '../components/Form';
 import { SubScreen } from '../components/Screen';
 import { useAuth } from '../data/auth';
 import { useStore } from '../data/store';
 import type { FeedState } from '../data/types';
-import { themed, color, space, text } from '../theme/tokens';
+import { themed, color, space, text } from '@kiezcoins/ui/theme/tokens';
 import { useGoBack } from '../lib/goBack';
-import { useLook } from '../theme/look';
+import { useLook } from '@kiezcoins/ui/theme/look';
 
 // prototyp-only: Nicht Teil des Figma-Designs. Ersetzt Push-Benachrichtigungen und zeigt auf Wunsch
 // Beispieldaten (nur auf diesem Gerät), mit Rollenwechsel. Öffnen: Logo im Feed lange drücken.

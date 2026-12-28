@@ -1,7 +1,7 @@
 import { createElement, useRef, type ReactNode } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 
-import { themed } from '../theme/tokens';
+import { themed } from '@kiezcoins/ui/theme/tokens';
 
 /**
  * Anmelden so, dass Passwort-Manager mitmachen (Rückmeldung aus dem Test, Daria 02.12.2026).

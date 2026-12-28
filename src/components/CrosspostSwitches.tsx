@@ -2,10 +2,10 @@ import { useCallback, useEffect, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 
-import { Button } from './Button';
+import { Button } from '@kiezcoins/ui/components/Button';
 import { AskedQuestion, CHAT_GAP_CHANGE, CHAT_GAP_SAME, ChatReply, Notice, QuestionHint } from './Content';
 import { StatusRow, SwitchRow, TextField } from './Form';
-import { Text } from './T';
+import { Text } from '@kiezcoins/ui/components/T';
 import {
   connectCrosspost,
   CROSSPOST_PLATFORMS,
@@ -33,8 +33,8 @@ import {
 import { FULL_CROSSPOST_LOOK, loadCrosspostLook, saveCrosspostLook, type CrosspostLook } from '../data/crosspostLook';
 import { useFeature } from '../data/unlock';
 import { errorText } from '../data/remote';
-import { t } from '../data/texts';
-import { themed, color, space, stroke, text } from '../theme/tokens';
+import { t } from '@kiezcoins/sprache/texts';
+import { themed, color, space, stroke, text } from '@kiezcoins/ui/theme/tokens';
 
 const HOW_TO: Record<LivePlatform, string> = {
   bluesky:

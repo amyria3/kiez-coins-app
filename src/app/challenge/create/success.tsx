@@ -1,9 +1,9 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
-import { Button } from '../../../components/Button';
+import { Button } from '@kiezcoins/ui/components/Button';
 import { ResultScreen } from '../../../components/Screen';
 import { useStore } from '../../../data/store';
-import { useLook } from '../../../theme/look';
+import { useLook } from '@kiezcoins/ui/theme/look';
 import { feedHref } from '../../../lib/feedLink';
 
 /** Route `challenge/create/success`. Figma: `challenge/create/success`. Texte nach Art des Beitrags (Daria, 30.10.2026). */

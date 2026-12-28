@@ -1,7 +1,7 @@
 import { Platform } from 'react-native';
 
 import { coordsIfAllowed, distanceMeters, type Coords } from './location';
-import { getLanguage } from './texts';
+import { getLanguage } from '@kiezcoins/sprache/texts';
 import { placeLabel, queryVariants, type PlaceProps } from './placeLabel';
 
 /**

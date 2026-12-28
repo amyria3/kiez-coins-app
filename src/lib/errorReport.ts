@@ -3,7 +3,7 @@ import Constants from 'expo-constants';
 
 import { supabase } from './supabase';
 import { OPERATOR } from '../data/legal';
-import { appLook } from '../theme/look';
+import { appLook } from '@kiezcoins/ui/theme/look';
 
 /**
  * Fehlerbericht für den Fehler-Screen (src/components/ErrorScreen.tsx).

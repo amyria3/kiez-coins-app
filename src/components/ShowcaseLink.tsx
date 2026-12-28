@@ -3,16 +3,16 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
 import { useFocusEffect, useRouter } from 'expo-router';
 
-import { Button } from './Button';
+import { Button } from '@kiezcoins/ui/components/Button';
 import { FieldGroup, Notice, QuestionHint } from './Content';
 import { TextField } from './Form';
-import { Icon } from './icons/Icon';
-import { Text } from './T';
+import { Icon } from '@kiezcoins/ui/components/icons/Icon';
+import { Text } from '@kiezcoins/ui/components/T';
 import { createShowcase, groupShowcaseOn, showcaseOfGroup, useShowcaseEnabled, VISIBILITY_LABELS, type Showcase } from '../data/showcase';
 import type { Group } from '../data/types';
-import { t } from '../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import { errorText } from '../data/remote';
-import { themed, color, radius, space, text, groundStyle } from '../theme/tokens';
+import { themed, color, radius, space, text, groundStyle } from '@kiezcoins/ui/theme/tokens';
 
 /**
  * Schaufenster auf der Gruppenseite (Daria, 2026-11-10): Die Gründer:in legt es an, alle Mitglieder öffnen es.

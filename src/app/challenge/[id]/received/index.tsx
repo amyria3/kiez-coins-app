@@ -1,19 +1,19 @@
 import { StyleSheet, View } from 'react-native';
-import { Text } from '../../../../components/T';
+import { Text } from '@kiezcoins/ui/components/T';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import { AuthorRow } from '../../../../components/AuthorRow';
 import { StatusBadge } from '../../../../components/Badges';
-import { Button } from '../../../../components/Button';
+import { Button } from '@kiezcoins/ui/components/Button';
 import { QuestionHint } from '../../../../components/Content';
 import { SubScreen } from '../../../../components/Screen';
 import { formatCents, formatDayMonth, formatEuro } from '../../../../data/format';
 import { payoutOf } from '../../../../data/coins';
 import { useChallenge, useStore } from '../../../../data/store';
-import { themed, color, space, text } from '../../../../theme/tokens';
-import { tAbout } from '../../../../data/texts';
+import { themed, color, space, text } from '@kiezcoins/ui/theme/tokens';
+import { tAbout } from '@kiezcoins/sprache/texts';
 import { useGoBack } from '../../../../lib/goBack';
-import { useLook } from '../../../../theme/look';
+import { useLook } from '@kiezcoins/ui/theme/look';
 
 /** Route `challenge/[id]/received` (Push). Figma: `challenge/payment`, Empfang der Coins bestätigen. */
 export default function PaymentScreen() {

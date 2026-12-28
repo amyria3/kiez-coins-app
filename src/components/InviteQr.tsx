@@ -1,8 +1,8 @@
 import { StyleSheet, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 
-import { themed, radius, space } from '../theme/tokens';
-import { t } from '../data/texts';
+import { themed, radius, space } from '@kiezcoins/ui/theme/tokens';
+import { t } from '@kiezcoins/sprache/texts';
 
 /**
  * QR-Code mit einem Einladungslink (Freundschaft oder Gruppe). Für Einladungen heißt er in der App „Instant-…“

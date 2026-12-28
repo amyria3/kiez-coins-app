@@ -2,10 +2,10 @@ import { useRef, useState } from 'react';
 import { Platform, StyleSheet, TextInput, View } from 'react-native';
 
 import type { PhotoText as PhotoTextValue } from '../data/types';
-import { t } from '../data/texts';
-import { themed, color, radius, space, text, withAlpha } from '../theme/tokens';
-import { Text } from './T';
-import { dragPan } from '../lib/dragPan';
+import { t } from '@kiezcoins/sprache/texts';
+import { themed, color, radius, space, text, withAlpha } from '@kiezcoins/ui/theme/tokens';
+import { Text } from '@kiezcoins/ui/components/T';
+import { dragPan } from '@kiezcoins/ui/lib/dragPan';
 
 /**
  * Text auf dem Foto, nur bei „Nur ein Bild“ (Daria, 29.10.2026). Gespeichert sind Text und Lage als Anteil der

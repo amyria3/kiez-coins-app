@@ -8,12 +8,12 @@ import { formatBountyShort, formatHoursMinutes } from '../data/format';
 import { type JourneyEntry } from '../data/journey';
 import { loadPraise } from '../data/remote';
 import { useStore } from '../data/store';
-import { t } from '../data/texts';
-import { useAppDimensions } from '../theme/layout';
-import { themed, color, page, space, stroke, text, groundStyle } from '../theme/tokens';
+import { t } from '@kiezcoins/sprache/texts';
+import { useAppDimensions } from '@kiezcoins/ui/theme/layout';
+import { themed, color, page, space, stroke, text, groundStyle } from '@kiezcoins/ui/theme/tokens';
 import { Avatar } from './AuthorRow';
 import { Cat } from './icons/Brand';
-import { Text } from './T';
+import { Text } from '@kiezcoins/ui/components/T';
 
 /** Lob für Dich (Migration für Lob nötig, sonst keine Zahl). Nur mit Konto. */
 export function usePraise(): number | null {

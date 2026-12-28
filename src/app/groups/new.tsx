@@ -2,17 +2,17 @@ import { useState } from 'react';
 import { Alert } from 'react-native';
 import { useRouter } from 'expo-router';
 
-import { Button } from '../../components/Button';
+import { Button } from '@kiezcoins/ui/components/Button';
 import { QuestionHint } from '../../components/Content';
 import { TextField } from '../../components/Form';
 import { SubScreen } from '../../components/Screen';
 import { MAX_MEMBERS } from '../../data/groups';
 import { turnOnGroups } from '../../data/features';
 import { useStore } from '../../data/store';
-import { t } from '../../data/texts';
-import { useNudge } from '../../components/Nudge';
+import { t } from '@kiezcoins/sprache/texts';
+import { useNudge } from '@kiezcoins/ui/components/Nudge';
 import { useGoBack } from '../../lib/goBack';
-import { useLook } from '../../theme/look';
+import { useLook } from '@kiezcoins/ui/theme/look';
 
 /** Route `groups/new`: Gruppe gründen. Danach geht es direkt zur Gruppe mit Passcode und QR-Code. */
 export default function NewGroup() {

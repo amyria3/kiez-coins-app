@@ -1,12 +1,12 @@
 import { Animated, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
-import { themed, color, space, text } from '../theme/tokens';
-import { t } from '../data/texts';
+import { themed, color, space, text } from '@kiezcoins/ui/theme/tokens';
+import { t } from '@kiezcoins/sprache/texts';
 import type { Challenge, User } from '../data/types';
 import { hiddenText, useHideName } from './AuthorRow';
 import { useGalleryFramed } from './feed/GalleryFrame';
-import { Text } from './T';
+import { Text } from '@kiezcoins/ui/components/T';
 
 /** Stadtteil, sonst Adresse. Posts in öffentlichen Gruppen zeigen ihren Ort, falls angegeben (Daria, 2026-11-12). */
 export const postPlace = (c: Challenge) => (c.groupId && c.location.trim() ? c.location : (c.kiez?.split(',')[0] ?? c.location));
@@ -124,7 +124,8 @@ export function PostMeta({
 
 const styles = themed(() => StyleSheet.create({
   // Bündig mit dem Text darunter; Abstand zur Karte gibt die Karte, zum Text darunter diese Zeile
-  row: { paddingHorizontal: space[4], paddingBottom: space[8] },
+  // Name an der Kante der Karte wie Knöpfe und Text (eine Kante je Spalte; Maria, 2026-12-28)
+  row: { paddingBottom: space[8] },
   layer: { position: 'absolute', top: 0, left: space[4], right: space[4] },
   flush: { paddingHorizontal: 0 },
   layerFlush: { left: 0, right: 0 },

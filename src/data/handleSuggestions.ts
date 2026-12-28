@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { takenHandles } from './remote';
-import { t } from './texts';
+import { t } from '@kiezcoins/sprache/texts';
 
 // Kater-Vorschläge für den Decknamen. Die App schlägt nur Namen vor, die noch frei sind (Daria, 28.10.2026).
 // Seit 20.12.2026 beim Ändern unter „Dein Konto“, das Onboarding fragt den Decknamen nicht mehr ab.

@@ -2,16 +2,16 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { Animated, Easing, Platform, Pressable, StyleSheet, View, type LayoutChangeEvent, type PanResponderGestureState } from 'react-native';
 
 import { getExpandedCard, setDayHeadHeight, setExpandedCard, setFocusCard, useComposeDay, useFocusCard } from '../../data/routineView';
-import { t } from '../../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import { markCardSwipe } from '../../lib/cardSwipe';
-import { color, space } from '../../theme/tokens';
-import { useDesktop } from '../../theme/layout';
-import { appLook } from '../../theme/look';
-import { Icon } from '../icons/Icon';
-import { Text } from '../T';
-import { CardHumble, CardVeil, DragLock, Motion, PageLock, ScrollToView, StackHead, shiftOf, tiltOf, useReduceMotion } from './shared';
+import { color, space } from '@kiezcoins/ui/theme/tokens';
+import { useDesktop } from '@kiezcoins/ui/theme/layout';
+import { appLook } from '@kiezcoins/ui/theme/look';
+import { Icon } from '@kiezcoins/ui/components/icons/Icon';
+import { Text } from '@kiezcoins/ui/components/T';
+import { CardHumble, CardVeil, DragLock, StackOpen, Motion, PageLock, ScrollToView, StackHead, shiftOf, tiltOf, useReduceMotion } from './shared';
 import { stackStyles as styles } from './styles';
-import { dragPan } from '../../lib/dragPan';
+import { dragPan } from '@kiezcoins/ui/lib/dragPan';
 
 /**
  * Tagesstapel (Daria, 2026-11-28): „Die Karten legen wir übereinander und imitieren Swipe-Verhalten links rechts zur
@@ -151,12 +151,18 @@ export function DayStack({
   const rowsRef = useRef<string[]>([]);
   const rowsOf = (keys: string[]) => {
     const kept = rowsRef.current.filter((k) => keys.includes(k));
+    // Aufgefächert von oben nach unten in der Reihenfolge des Stapels, die vordere oben (Maria, 2026-12-28: Yoga lag
+    // aufgefächert unten, obwohl es zuerst dran war). Vorher lag die vordere unten.
     if (!kept.length) {
-      rowsRef.current = keys.length ? [...keys.slice(1), keys[0]] : [];
+      rowsRef.current = [...keys];
       return rowsRef.current;
     }
-    // Neue Karten (z. B. gerade angelegt) kommen oben dazu, wie hintere Karten
-    rowsRef.current = [...keys.filter((k) => !kept.includes(k)), ...kept];
+    // Neue Karten (z. B. gerade angelegt) kommen an ihren Platz in der Reihenfolge
+    const added = keys.filter((k) => !kept.includes(k));
+    rowsRef.current = added.length ? keys.filter((k) => kept.includes(k) || added.includes(k)).sort((a, b) => {
+      const ka = kept.indexOf(a), kb = kept.indexOf(b);
+      return ka >= 0 && kb >= 0 ? ka - kb : keys.indexOf(a) - keys.indexOf(b);
+    }) : kept;
     return rowsRef.current;
   };
   const targets = useCallback((fan: number) => {
@@ -169,7 +175,7 @@ export function DayStack({
     const roomy = roomyRef.current;
     const row = (k: string) => (roomy ? h(k) + ROOMY_GAP : (heads.current.get(k) ?? 48) + ROW_PAD);
     const out = new Map<string, Target>();
-    // Aufgefächert: beim Öffnen hintere Karten oben in ihrer Reihenfolge, die vordere unten. Diese Reihen bleiben, solange
+    // Aufgefächert: beim Öffnen alle Karten in der Reihenfolge des Stapels, die vordere oben. Diese Reihen bleiben, solange
     // der Stapel offen ist: Eine angetippte Karte kommt an ihrem Platz nach vorn und klappt dort ganz auf, die Karten
     // darunter rücken nach unten (Daria, 2026-11-30: „dort nach vorn kommen wo die ist, also war sie in der Mitte dann
     // mittig“, „nichts gegen das vollständige Ausklappen im selben Zug“).
@@ -533,10 +539,12 @@ export function DayStack({
               const card = cards.find((c) => keyOf(c) === key);
               if (!card) return null;
               const v = valsOf(key);
-              // Zu: vorn oben. Offen: von oben nach unten übereinander, die vordere unten und ganz oben drauf.
+              // Zu: vorn oben. Offen: von oben nach unten in der Reihenfolge des Stapels, die vordere oben.
               const lifted = open && hovered === key;
-              // Offen: weiter unten liegt oben drauf, die vordere über allen
-              const z = lifted ? 200 : open ? (pos === 0 ? 100 : 10 + Math.max(0, rowsRef.current.indexOf(key))) : 100 - pos;
+              // Offen: weiter unten liegt oben drauf, die vordere über allen. Vor dem ersten Auffächern sind die Reihen
+              // noch leer, dann gilt die Reihenfolge des Stapels (sie ist die erste Reihenfolge der Reihen).
+              const row = rowsRef.current.indexOf(key);
+              const z = lifted ? 200 : open ? (pos === 0 ? 100 : 10 + (row >= 0 ? row : pos)) : 100 - pos;
               return (
                 <Animated.View
                   key={key}
@@ -587,7 +595,9 @@ export function DayStack({
                     }}
                   >
                     <CardVeil.Provider value={pos > 0 ? veilOf(key, v) : null}>
-                      <CardHumble.Provider value={!appLook.handDrawn && pos > 0}>{card}</CardHumble.Provider>
+                      <StackOpen.Provider value={open}>
+                        <CardHumble.Provider value={!appLook.handDrawn && pos > 0}>{card}</CardHumble.Provider>
+                      </StackOpen.Provider>
                     </CardVeil.Provider>
                   </HeadReport>
                   </View>

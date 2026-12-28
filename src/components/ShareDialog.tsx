@@ -1,25 +1,25 @@
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
-import * as Clipboard from 'expo-clipboard';
 
 import { useFeature } from '../data/unlock';
-import { t } from '../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
+import { copyText } from '../lib/share';
 import { FULL_LOOK, framePhotoFiles, shareImageFiles, type PhotoLook, type SheetAuthor } from '../lib/sheetImages';
 import { loadCrosspostLook } from '../data/crosspostLook';
 import { loadShareFriends, sendMessage } from '../data/chat';
 import { errorText } from '../data/remote';
 import { useStore } from '../data/store';
 import type { User } from '../data/types';
-import { useAccentColor, useFocusColor } from '../theme/signal';
-import { appLook } from '../theme/look';
-import { themed, color, radius, space, stroke, text, groundStyle } from '../theme/tokens';
+import { useAccentColor, useFocusColor } from '@kiezcoins/ui/theme/signal';
+import { appLook } from '@kiezcoins/ui/theme/look';
+import { themed, color, radius, space, stroke, text, groundStyle } from '@kiezcoins/ui/theme/tokens';
 import { Avatar } from './AuthorRow';
-import { Button } from './Button';
-import { Dialog } from './Dialog';
+import { Button } from '@kiezcoins/ui/components/Button';
+import { Dialog } from '@kiezcoins/ui/components/Dialog';
 import { CheckOption } from './Form';
 import { SearchField } from './SearchField';
-import { Icon } from './icons/Icon';
-import { Text } from './T';
+import { Icon } from '@kiezcoins/ui/components/icons/Icon';
+import { Text } from '@kiezcoins/ui/components/T';
 
 /**
  * Teilen mit Bild im Browser (Daria, 07.11.2026). Der Dialog erscheint sofort beim Antippen („Wir bereiten Deinen
@@ -195,9 +195,9 @@ export function ShareDialogHost() {
     Alert.alert(t('Nicht gesendet'), errorText(reason));
   };
 
-  const copy = (prepared: SharePrepared) => {
-    Clipboard.setStringAsync(prepared.message).catch(() => undefined);
-    setState({ phase: 'done', prepared, copied: true });
+  const copy = async (prepared: SharePrepared) => {
+    if (await copyText(prepared.message)) setState({ phase: 'done', prepared, copied: true });
+    else Alert.alert(t('Link nicht kopiert'), t('Dein Browser lässt das Kopieren nicht zu.'));
   };
 
   let title: string;

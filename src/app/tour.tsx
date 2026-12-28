@@ -5,28 +5,28 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { ActionBar } from '../components/ActionBar';
-import { Button } from '../components/Button';
-import { IconButton } from '../components/IconButton';
+import { ActionBar } from '@kiezcoins/ui/components/ActionBar';
+import { Button } from '@kiezcoins/ui/components/Button';
+import { IconButton } from '@kiezcoins/ui/components/IconButton';
 
 import { KaterCard, KaterCircle } from '../components/Content';
 import { CheckOption, SwitchRow, TextField } from '../components/Form';
-import { explain } from '../components/Nudge';
-import { iconSvgs } from '../components/icons/svgs';
+import { explain } from '@kiezcoins/ui/components/Nudge';
+import { iconSvgs } from '@kiezcoins/ui/components/icons/svgs';
 import { errorText, saveTourFeedback, type TourFeedbackChoice } from '../data/remote';
-import { Text, withKarlaSpacing } from '../components/T';
+import { Text, withKarlaSpacing } from '@kiezcoins/ui/components/T';
 import { DemoCue, DemoFocus, TourDemo } from '../components/tour/TourDemo';
 import { setExtraShown, setPostsShown, setRoutineShown, useExtrasShown, useModes, usePostsShown, useRoutineShown } from '../data/features';
 import { useFeature } from '../data/unlock';
 import { useCrosspostAvailable } from '../data/crosspost';
 import { useCalendarAvailable } from '../data/routine';
 import { useStore } from '../data/store';
-import { t } from '../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import { TOUR_FEEDBACK_OTHER_MAX, TOUR_SEEN_KEY, tourFeedbackOptions, tourSteps as allTourSteps, type TourChoice, type TourStep } from '../data/tour';
-import { useAppDimensions, usePageGutter } from '../theme/layout';
-import { themed, color, radius, size, space, text, groundStyle } from '../theme/tokens';
-import { KeyboardArea } from '../components/Keyboard';
-import { useLook } from '../theme/look';
+import { useAppDimensions, usePageGutter } from '@kiezcoins/ui/theme/layout';
+import { themed, color, radius, size, space, text, groundStyle } from '@kiezcoins/ui/theme/tokens';
+import { KeyboardArea } from '@kiezcoins/ui/components/Keyboard';
+import { useLook } from '@kiezcoins/ui/theme/look';
 
 /**
  * Route `tour` („Wie geht KiezCoins“): Beispiele zum Ausprobieren für die Hauptfunktionen (Daria, 22./31.10.2026).
@@ -146,14 +146,37 @@ export default function Tour() {
   const toggle = (key: TourFeedbackChoice) =>
     setChoices((all) => (all.includes(key) ? all.filter((k) => k !== key) : [...all, key]));
 
+  // Zähler mittig zwischen Kreuz und „Nächste Frage“. Reicht der Platz dort nicht, etwa bei großer Systemschrift,
+  // steht er in einer eigenen Zeile darunter, statt unter dem Knopf zu liegen (2026-12-24).
+  const [topWidth, setTopWidth] = useState(0);
+  const [nextWidth, setNextWidth] = useState(0);
+  const [counterWidth, setCounterWidth] = useState(0);
+  const side = Math.max(size.touchTarget, last ? 0 : nextWidth);
+  const counterBelow = topWidth > 0 && counterWidth > 0 && topWidth - 2 * side - space[16] < counterWidth;
+  const counter = (
+    <Text style={[styles.step, counterBelow ? styles.counterBelow : styles.counter]} pointerEvents="none">
+      {t('{n} von {total}', { n: page + 1, total: tourSteps.length })}
+    </Text>
+  );
+
   return (
     <KeyboardArea
       style={[styles.screen, { paddingTop: insets.top + space[16] }]}
     >
-      <View style={styles.top}>
+      <View style={styles.top} onLayout={(e) => setTopWidth(e.nativeEvent.layout.width)}>
         <IconButton icon="close" accessibilityLabel={t('Tour beenden')} onPress={finish} />
-        <Text style={[styles.step, styles.counter]} pointerEvents="none">{t('{n} von {total}', { n: page + 1, total: tourSteps.length })}</Text>
-        {last ? <View style={styles.topSpacer} /> : <Button label="Nächste Frage" variant="ghost" onPress={() => goTo(page + 1)} />}
+        {counterBelow ? null : counter}
+        {last ? <View style={styles.topSpacer} /> : (
+          <View onLayout={(e) => setNextWidth(e.nativeEvent.layout.width)}>
+            <Button label="Nächste Frage" variant="ghost" onPress={() => goTo(page + 1)} />
+          </View>
+        )}
+      </View>
+      {counterBelow ? counter : null}
+      <View style={styles.counterProbe} pointerEvents="none" aria-hidden>
+        <Text style={styles.step} numberOfLines={1} onLayout={(e) => setCounterWidth(e.nativeEvent.layout.width)}>
+          {t('{n} von {total}', { n: page + 1, total: tourSteps.length })}
+        </Text>
       </View>
       <ScrollView
         ref={pager}
@@ -493,6 +516,9 @@ const styles = themed(() => StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: space[4] },
   // Mittig über die ganze Breite, unabhängig von der Breite der Knöpfe links und rechts
   counter: { position: 'absolute', left: 0, right: 0, textAlign: 'center' },
+  counterBelow: { textAlign: 'center', paddingBottom: space[4] },
+  // Misst die Breite des Zählers in einer Zeile, außerhalb des Bildes
+  counterProbe: { position: 'absolute', left: -10000, top: 0, width: 5000, opacity: 0, alignItems: 'flex-start' },
   step: { ...text.caption, color: color.text.secondary },
   // flex-col je Seite; Rand aus `usePageGutter()` wie auf jeder Seite (Flex-Regel, Daria, 2026-12-07)
   page: { gap: space[16], paddingTop: space[8], paddingBottom: space[8] },

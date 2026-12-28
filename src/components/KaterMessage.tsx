@@ -1,9 +1,9 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import { Text } from './T';
+import { Text } from '@kiezcoins/ui/components/T';
 
-import { themed, color, space, text } from '../theme/tokens';
-import { useDesktop } from '../theme/layout';
+import { themed, color, space, text } from '@kiezcoins/ui/theme/tokens';
+import { useDesktop } from '@kiezcoins/ui/theme/layout';
 import { KaterCircle } from './Content';
 import { type CatMood } from './icons/Brand';
 

@@ -1,15 +1,17 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Alert } from 'react-native';
+import { Alert, Platform } from 'react-native';
 import type { AuthError, Session } from '@supabase/supabase-js';
 
 import { refreshStoredSession, supabase } from '../lib/supabase';
+import { rememberKnownEmail } from '../lib/knownEmails';
 import { MAX_ACCOUNTS, readAccounts, removeAccount, subscribeAccounts, upsertAccount, type StoredAccount } from '../lib/accountVault';
 import { leavePushOnThisDevice } from './push';
 import { ensureOwnProfile, errorText, loadOwnProfile, saveOwnProfile } from './remote';
 import { useStore } from './store';
 import { readStartCache, saveCachedProfile } from './startCache';
 import type { Profile } from './types';
-import { t } from './texts';
+import { t } from '@kiezcoins/sprache/texts';
+import { antwortVon, grenzeAus, grenzeText } from './grenze';
 
 /** Mindestlänge für Passwörter, gilt in Anmeldung und Konto */
 export const MIN_PASSWORD = 8;
@@ -97,6 +99,9 @@ export type HandleResult = { error: string | null; created?: boolean; copySent?:
 
 const AuthContext = createContext<Auth | null>(null);
 
+/** Zweiter Code innerhalb einer Minute: Supabase sendet keinen neuen, der letzte gilt aber weiter. */
+export const CODE_RATE_LIMIT = 'Zu viele Codes auf einmal. Warte kurz und versuche es dann noch mal.';
+
 /** Supabase-Fehler in Kater-taugliches Deutsch übersetzen. */
 export function authErrorText(error: AuthError): string {
   switch (error.code) {
@@ -108,7 +113,7 @@ export function authErrorText(error: AuthError): string {
       return 'Zu dieser Adresse gibt es noch kein Konto. Lass Dir einen Code senden.';
     case 'over_email_send_rate_limit':
     case 'over_request_rate_limit':
-      return 'Zu viele Codes auf einmal. Warte kurz und versuche es dann noch mal.';
+      return CODE_RATE_LIMIT;
     case 'email_address_invalid':
       return 'Diese E-Mail-Adresse ist ungültig. Bitte prüfe sie.';
     case 'invalid_credentials':
@@ -195,6 +200,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         lastSynced.current = SKIP_ONCE;
         if (fromDb) saveCachedProfile(userId, patch);
         if (fromDb?.handle && !next.user.is_anonymous) upsertAccount({ userId, name: fromDb.handle });
+        if (!next.user.is_anonymous) rememberKnownEmail(next.user.email);
       } catch {
         // Ohne Verbindung bleibt der lokale Stand; der Feed zeigt dann „offline“.
       }
@@ -309,7 +315,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       session,
       loading,
       sendCode: async (email, createUser) => {
-        const { error } = await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: createUser } });
+        // Im Browser führt der Link in der Mail zurück auf die Seite, auf der der Code angefordert wurde, etwa
+        // app.kiezcoins.de/schaufenster, und nicht auf die Startseite (Prüfung Anmeldeweg für Geschäfte, 26.12.2026).
+        // Steht die Adresse nicht in den erlaubten Weiterleitungen von Supabase, nimmt Supabase wie bisher die Startseite.
+        const emailRedirectTo = Platform.OS === 'web' && typeof window !== 'undefined' ? window.location.href.split('#')[0] : undefined;
+        const { error } = await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: createUser, emailRedirectTo } });
         return error ? authErrorText(error) : null;
       },
       verifyCode: async (email, code) => {
@@ -359,6 +369,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signInOrUpWithHandle: async (handle, password, copyTo) => {
         const name = handle.trim();
         const { data: loginEmail, error: lookupError } = await supabase.rpc('login_email_for_handle', { p_handle: name });
+        // Aufrufgrenze je Anschluss (Migration 20261228002000): 30 Nachfragen in 10 Minuten, Fenster fest
+        if (lookupError?.hint === 'rate_limit') {
+          const warten = 600 - (Math.floor(Date.now() / 1000) % 600);
+          return { error: grenzeText({ warten, alle: false }, { selbst: t('Von Deinem Internetanschluss kamen gerade sehr viele Anmeldungen.'), wieder: (n) => t('Du kannst Dich {n, plural, one {in einer Minute} other {in # Minuten}} wieder anmelden.', { n }) }) };
+        }
         if (lookupError) return { error: 'Keine Verbindung. Prüfe Dein Internet und versuche es noch mal.' };
         if (loginEmail) {
           const { error } = await supabase.auth.signInWithPassword({ email: loginEmail as string, password });
@@ -375,20 +390,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         );
         if (error || !data?.email) {
           // Bei Status ≠ 2xx steckt der Grund im Body der Antwort.
-          let reason = data?.error;
-          const context = (error as { context?: Response } | null)?.context;
-          if (!reason && context && typeof context.json === 'function') {
-            reason = await context.json().then((b: { error?: string }) => b.error).catch(() => undefined);
-          }
-          switch (reason) {
+          const body = await antwortVon(error, data);
+          // Aufrufgrenze (2026-12-28): je Anschluss oder für alle, mit der Wartezeit
+          const halt = grenzeAus(body);
+          if (halt) return { error: grenzeText(halt, { selbst: t('Von Deinem Internetanschluss kamen gerade sehr viele Anmeldungen.'), wieder: (n) => t('Du kannst Dich {n, plural, one {in einer Minute} other {in # Minuten}} wieder anmelden.', { n }) }) };
+          switch (body?.error) {
             case 'handle_taken':
               return { error: 'Diesen Decknamen gibt es schon. Melde Dich mit E-Mail an oder nimm einen anderen.' };
             case 'weak_password':
               return { error: t('Ein neues Passwort braucht mindestens {MIN_PASSWORD} Zeichen.', { MIN_PASSWORD }) };
             case 'copy_invalid':
               return { error: 'Diese E-Mail-Adresse ist ungültig. Bitte prüfe sie.' };
-            case 'rate_limit':
-              return { error: 'Gerade melden sich sehr viele an. Versuche es in einer Stunde noch mal.' };
           }
           return { error: 'Die Anmeldung ging nicht. Das liegt bei uns, nicht an Dir.' };
         }

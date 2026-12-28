@@ -1,11 +1,11 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { PAYMENT_AMOUNT_MAX, PAYMENT_LINKS_MAX, PAYMENT_TITLE_MAX, paymentLinkProblem } from '../../data/paymentLinks.mjs';
-import { t } from '../../data/texts';
-import { themed, color, space, text } from '../../theme/tokens';
-import { Button } from '../Button';
+import { t } from '@kiezcoins/sprache/texts';
+import { themed, color, space, text } from '@kiezcoins/ui/theme/tokens';
+import { Button } from '@kiezcoins/ui/components/Button';
 import { TextField } from '../Form';
-import { Text } from '../T';
+import { Text } from '@kiezcoins/ui/components/T';
 
 /** Ein Zahlungslink im Formular; der Betrag ist leer, wenn keiner angegeben ist */
 export type PaymentDraft = { title: string; amount: string; url: string };

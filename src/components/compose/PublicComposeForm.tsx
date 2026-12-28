@@ -5,24 +5,24 @@ import { useRouter } from 'expo-router';
 import type { LivePlatform } from '../../data/crosspost';
 import { useStore } from '../../data/store';
 import type { ExtraPhoto, ImageSource, PhotoText, PlacedSticker } from '../../data/types';
-import { Button } from '../Button';
+import { Button } from '@kiezcoins/ui/components/Button';
 import { PhotoTextOnPhoto } from '../PhotoText';
 import { useStickerTool } from '../sticker/useStickerTool';
 import { ExtraPhotos, PhotoPicker } from '../Form';
-import { Text } from '../T';
+import { Text } from '@kiezcoins/ui/components/T';
 import { SheetEditor, pagesText } from '../TextSheets';
 import { PHOTO_TAG } from '../WithMentions';
 import { TagTextField } from './BeforeAfterForm';
 import { VeryPrivateSwitch } from './VeryPrivateSwitch';
 import { CrosspostRow } from './CrosspostRow';
 import { ShowcaseGroupRow } from './ShowcaseGroupRow';
-import { nothingToSave } from '../Nudge';
+import { nothingToSave } from '@kiezcoins/ui/components/Nudge';
 import { useComposeContent, type ComposeContent } from './compose';
 import { RiddleFields, RiddleReward } from './RiddleFields';
 import { useVideoSlots } from './videoSlots';
 import { videoParam } from '../../data/video';
 import { emptyRiddle, rewardOf, riddleInput, riddleProblem, type RiddleDraft } from '../../data/riddle';
-import { themed, color, text } from '../../theme/tokens';
+import { themed, color, text } from '@kiezcoins/ui/theme/tokens';
 
 const uriOf = (photo?: ImageSource) =>
   typeof photo === 'object' && photo && 'uri' in photo && typeof photo.uri === 'string' ? photo.uri : undefined;

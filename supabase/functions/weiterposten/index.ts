@@ -45,6 +45,7 @@
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import { AwsClient } from 'npm:aws4fetch@1.0.20';
 
+import { grenze, istIntern, regeln, zuViele } from '../_shared/grenze.ts';
 import { objectSize, r2Config, signedUrl } from '../_shared/r2.ts';
 import { encodeBase64 } from 'jsr:@std/encoding@1/base64';
 import { Image } from 'https://deno.land/x/imagescript@1.3.0/mod.ts';
@@ -1362,12 +1363,69 @@ async function framingRequest(req: Request, oidc: string): Promise<Response> {
   return reply({ error: 'input' }, 400);
 }
 
+/**
+ * Geplante Posts weiterposten (Maria Arkadieff, 27.12.2026; Migration 20261228000100_geplant_veroeffentlichen.sql).
+ * Der Zeitplaner in der Datenbank veröffentlicht fällige Entwürfe im Namen der Person und markiert sie mit
+ * `crosspost_pending`. Danach ruft er diese Function mit action `geplant` auf, ohne Anmeldung und ohne Daten: Gepostet
+ * wird nur, was die Datenbank markiert hat, zu den Diensten, die die Person beim Planen gewählt hat. Ein fremder Aufruf
+ * kann also höchstens anstehende Arbeit ein paar Sekunden früher anstoßen; seit den Aufrufgrenzen kommt er ohne den
+ * Schlüssel aus Vault gar nicht mehr durch.
+ * Rahmen und Logo kommen aus `publish_look`. Die Function `ki` hat sie beim Planen schon mit den Freischaltungen der
+ * Person bestimmt (weiterposten_rahmen, weiterposten_ohne_logo).
+ */
+async function scheduledRequest(req: Request): Promise<Response> {
+  const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
+  // Nur der Zeitplaner der Datenbank (Kopfzeile x-kiez-intern, ../_shared/grenze.ts). null: Migration
+  // 20261228001000_aufrufgrenzen noch nicht eingespielt, dann wie bisher.
+  if ((await istIntern(req, admin)) === false) return reply({ error: 'auth' }, 401);
+  // Inzwischen gelöscht oder wieder Entwurf: nichts mehr weiterposten
+  await admin.from('challenges').update({ crosspost_pending: false }).eq('crosspost_pending', true).neq('status', 'open');
+  const { data: rows } = await admin
+    .from('challenges')
+    .select('id, author_id, publish_platforms, publish_look')
+    .eq('crosspost_pending', true)
+    .eq('status', 'open')
+    .limit(20);
+  const done: Record<string, Results> = {};
+  for (const row of rows ?? []) {
+    // Zuerst die Markierung nehmen, damit ein zweiter Aufruf denselben Post nicht noch einmal postet
+    const { data: claimed } = await admin
+      .from('challenges')
+      .update({ crosspost_pending: false })
+      .eq('id', row.id)
+      .eq('crosspost_pending', true)
+      .select('id');
+    if (!claimed?.length) continue;
+    const platforms = ((row.publish_platforms ?? []) as unknown[]).filter(isPlatform);
+    if (!platforms.length) continue;
+    // Zweite Sicherung: Nur Posts, die share_challenge im Namen der Person freigegeben hat (dieselbe Prüfung wie beim
+    // Weiterposten aus der App). Geplant werden nur Entwürfe, und Schaufenster haben keine; exklusive gibt es hier nicht.
+    const { data: shared } = await admin
+      .from('challenge_shares')
+      .select('challenge_id')
+      .eq('challenge_id', row.id)
+      .eq('user_id', row.author_id)
+      .maybeSingle();
+    if (!shared) {
+      done[row.id as string] = Object.fromEntries(platforms.map((p) => [p, { error: 'not_shareable' }]));
+      continue;
+    }
+    done[row.id as string] = await postPlatforms(admin, row.author_id as string, row.id as string, platforms, parseLook(row.publish_look), null, {
+      frameVideos: true,
+    });
+  }
+  return reply({ results: done });
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   if (req.method !== 'POST') return reply({ error: 'method' }, 405);
   // Workflow `video-rahmen` (GitHub Actions) meldet sich mit seinem eigenen Token, nicht als Person
   const oidc = req.headers.get('X-GitHub-OIDC');
   if (oidc) return framingRequest(req, oidc);
+  // Zeitplaner der Datenbank (geplante Posts), ohne Anmeldung, siehe scheduledRequest
+  const body = await req.clone().json().catch(() => null);
+  if (body && typeof body === 'object' && (body as { action?: unknown }).action === 'geplant') return scheduledRequest(req);
 
   const authorization = req.headers.get('Authorization') ?? '';
   const url = Deno.env.get('SUPABASE_URL')!;
@@ -1379,6 +1437,9 @@ Deno.serve(async (req) => {
   const user = auth.user;
   if (!user || user.is_anonymous) return reply({ error: 'auth' }, 401);
   const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
+  // Aufrufgrenze je Konto (2026-12-28, ../_shared/grenze.ts), vor jeder Arbeit
+  const halt = await grenze(admin, regeln('weiterposten', user.id));
+  if (halt) return zuViele(cors, halt);
 
   let input: Record<string, unknown>;
   try {

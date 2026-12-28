@@ -2,24 +2,25 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { Button } from '../../components/Button';
+import { Button } from '@kiezcoins/ui/components/Button';
 import { HandFrame } from '../../components/HandFrame';
-import { IconButton } from '../../components/IconButton';
-import { Icon } from '../../components/icons/Icon';
-import type { IconName } from '../../components/icons/svgs';
+import { IconButton } from '@kiezcoins/ui/components/IconButton';
+import { Icon } from '@kiezcoins/ui/components/icons/Icon';
+import type { IconName } from '@kiezcoins/ui/components/icons/svgs';
 import { KaterCard } from '../../components/Content';
 import { PageHead, SubScreen } from '../../components/Screen';
-import { Text } from '../../components/T';
+import { Text } from '@kiezcoins/ui/components/T';
+import { unbreakablePieces, useWordFit } from '@kiezcoins/ui/components/WordFit';
 import { useCrosspostEnabled } from '../../data/crosspost';
 import { useModes } from '../../data/features';
 import { useRoutineEnabled } from '../../data/routine';
 import { useStore } from '../../data/store';
-import { t } from '../../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import { TOUR_OFFER_DELAY_MS, TOUR_OFFER_KEY } from '../../data/tour';
 import { feedHref } from '../../lib/feedLink';
 import { useGoBack } from '../../lib/goBack';
-import { useLook } from '../../theme/look';
-import { color, space, text, themed } from '../../theme/tokens';
+import { useLook } from '@kiezcoins/ui/theme/look';
+import { color, space, text, themed } from '@kiezcoins/ui/theme/tokens';
 
 type Way = { label: string; icon: IconName; to: Href; tour?: boolean };
 
@@ -65,6 +66,9 @@ export default function OnboardingStart() {
     if (way) router.push(way.to);
   };
 
+  // Längstes Wort der Kachel „Einfach in die App“, gemessen in ihrer Schrift (WordFit)
+  const tileWords = useWordFit(unbreakablePieces(t('Einfach in die App'), false), [styles.tileLabel]);
+
   return (
     <SubScreen
       title=""
@@ -79,8 +83,11 @@ export default function OnboardingStart() {
       <View style={styles.greeting}>
         <KaterCard>{t('Willkommen, {name}! Wo soll ich Dich als Erstes hinbringen?', { name: profile.handle || '' })}</KaterCard>
       </View>
+      {tileWords.probe}
       <PageHead
         title={t('Wohin zuerst?')}
+        // Die Kachel bleibt so breit wie ihr längstes Wort samt Rand, sonst steht sie unter der Überschrift
+        asideMinWidth={(tileWords.widths[0] ?? 0) + space[16] * 2}
         aside={
           <Pressable accessibilityRole="button" onPress={() => go(null)} style={({ pressed }) => [styles.tile, pressed && styles.pressed]}>
             {/* Gezeichnetes Rechteck mit Linie und Schrift der Knöpfe darunter (Maria Arkadieff, 2026-12-20) */}

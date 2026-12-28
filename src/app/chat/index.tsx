@@ -1,20 +1,21 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Animated, Easing, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { Text } from '../../components/T';
+import { Text } from '@kiezcoins/ui/components/T';
+import { unbreakablePieces, useWordFit } from '@kiezcoins/ui/components/WordFit';
 import { useFocusEffect, useNavigation, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Avatar, AuthorRow } from '../../components/AuthorRow';
-import { Segments } from '../../components/Segments';
-import { Button } from '../../components/Button';
+import { Segments } from '@kiezcoins/ui/components/Segments';
+import { Button } from '@kiezcoins/ui/components/Button';
 import { Explanation, Notice } from '../../components/Content';
 import { TAB_BAR_SPACE, TabBar } from '../../components/TabBar';
 import { ChatThreadView } from '../../components/ChatThreadView';
 import { KaterProfilbild } from '../../components/icons/KaterProfilbild';
 import { KaterTalk } from '../../components/KaterTalk';
-import { ROW_TWO, useColumnAir, useDesktopContentWidth } from '../../components/DesktopNav';
+import { ROW_TWO, useColumnAir, useDesktopContentWidth } from '@kiezcoins/ui/components/desktopColumns';
 import { pageHeadDeskTop } from '../../components/Screen';
-import { useDesktop, usePageGutter, DESKTOP_COLUMN_AIR, FEED_INSET } from '../../theme/layout';
+import { useDesktop, usePageGutter, DESKTOP_COLUMN_AIR, FEED_INSET } from '@kiezcoins/ui/theme/layout';
 import { loadConversations, subscribeMessages, type ChatMessage, type Conversation } from '../../data/chat';
 import { formatRelative } from '../../data/format';
 import { KATER_CHAT_ID, lineLabel, useKaterChat, useKaterOffline } from '../../data/katerKi';
@@ -22,14 +23,14 @@ import { useFeature } from '../../data/unlock';
 import { acceptFriend, errorDetail, errorText, removeFriend, type FriendLists } from '../../data/remote';
 import { useStore } from '../../data/store';
 import type { User } from '../../data/types';
-import { themed, color, font, radius, size, space, text, groundStyle } from '../../theme/tokens';
-import { t } from '../../data/texts';
+import { themed, color, font, radius, size, space, text, groundStyle } from '@kiezcoins/ui/theme/tokens';
+import { t } from '@kiezcoins/sprache/texts';
 import { PageSlideProvider, usePageSlide } from '../../lib/pageSlide';
-import { useLook } from '../../theme/look';
+import { useLook } from '@kiezcoins/ui/theme/look';
 import { feedHref } from '../../lib/feedLink';
-import { hoverTone } from '../../components/HoverFill';
-import { IconButton } from '../../components/IconButton';
-import { UnreadBadge } from '../../components/UnreadBadge';
+import { hoverTone } from '@kiezcoins/ui/components/HoverFill';
+import { IconButton } from '@kiezcoins/ui/components/IconButton';
+import { UnreadBadge } from '@kiezcoins/ui/components/UnreadBadge';
 
 /**
  * Route `chat` (Tab „Chats“, Sprechblase in der Tab-Leiste): Freundschaftsanfragen oben, darunter alle
@@ -196,6 +197,9 @@ export default function Chats({ chosenId }: { chosenId?: string }) {
     else router.replace({ pathname: '/chat/[id]', params: { id: KATER_CHAT_ID } });
   };
 
+  // Passt ein Wort des Titels nicht in die Zeile (große Systemschrift), steht er eine Stufe kleiner (WordFit, 2026-12-24)
+  const titleFit = useWordFit(unbreakablePieces(t('Chats & Freund:innen'), true), [desktop ? text.pageTitleLong : text.display, text.pageTitleVeryLong]);
+
   return (
     <View style={[styles.screen, { paddingTop: insets.top }, desktop && styles.panes]}>
       <ListWrap desktop={desktop} rail={rail} width={railWidth} onHover={hoverRail}>
@@ -234,7 +238,8 @@ export default function Chats({ chosenId }: { chosenId?: string }) {
           so überhaupt nicht klar was wo anfängt“) */}
       <ScrollView style={rail ? styles.flyList : undefined} contentContainerStyle={[styles.content, { paddingHorizontal: gutter, paddingBottom: insets.bottom + TAB_BAR_SPACE }, desktop && { paddingRight: gutter + DESKTOP_COLUMN_AIR, paddingTop: chatDesktopTop() }]}>
         {/* Seitentitel wie der Eintrag in Seitenleiste und Nav (Maria, 21.12.2026, „Chats & Friends“) */}
-        <Text style={[styles.title, desktop && styles.titleDesk]} accessibilityRole="header">
+        {titleFit.probe}
+        <Text onLayout={titleFit.onSpace} style={[styles.title, desktop && styles.titleDesk, titleFit.rank === 1 && styles.titleSmall]} accessibilityRole="header">
           Chats & Freund:innen
         </Text>
         <Segments
@@ -504,6 +509,7 @@ const styles = themed(() => StyleSheet.create({
   title: { ...text.display, color: color.text.primary },
   // Rang „langer Titel“ wie im PageHead: In der Liste (308) passt „Chats & Freund:innen“ im großen Rang nicht in eine Zeile
   titleDesk: { ...text.pageTitleLong },
+  titleSmall: { ...text.pageTitleVeryLong },
   section: { gap: space[12] },
   label: { ...text.caption, color: color.text.secondary },
   friends: { gap: space[16] },

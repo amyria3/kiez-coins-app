@@ -7,7 +7,7 @@ import { attachShowcasePost, clearShowcasePost, peekShowcasePost } from '../show
 import * as remote from '../remote';
 import { sampleProfile } from '../sample';
 import { clearStartCache, saveCachedFeed } from '../startCache';
-import { setGender, t } from '../texts';
+import { setGender, t } from '@kiezcoins/sprache/texts';
 import { type Challenge, type Group, type GroupVisibility, type User } from '../types';
 import { MAX_SHEETS, createInParts, laterPart } from '../textParts';
 import { Action, emptyLive, persist, reducer, State } from './reducer';
@@ -79,6 +79,8 @@ type GroupApi = {
   setShowcaseOn: (groupId: string, on: boolean) => Promise<void>;
   /** Stufe der Gruppe (nur Gründerin): „Konspirativ“ oder „Etwas exklusiver“ */
   setVisibility: (groupId: string, visibility: GroupVisibility) => Promise<void>;
+  /** Gemeinsamer Kalender an oder aus und wer eintragen darf (nur Gründerin, Maria 2026-12-28) */
+  setCalendar: (groupId: string, on: boolean, editors?: 'founder' | 'group') => Promise<void>;
   /** Eigene Reihenfolge der Gruppen, ids von oben nach unten; gilt nur für die Person selbst */
   setOrder: (ids: string[]) => Promise<void>;
   createTask: (task: remote.NewGroupTask) => Promise<string>;
@@ -106,7 +108,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
   const stateRef = useRef(state);
   stateRef.current = state;
-  // Geschlecht aus dem Profil steuert die Texte an Dich (src/data/texts.ts)
+  // Geschlecht aus dem Profil steuert die Texte an Dich (packages/sprache/texts.ts)
   const profileGender = state.profile.gender;
   useEffect(() => {
     if (profileGender) setGender(profileGender);
@@ -496,6 +498,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setVisibility: async (groupId, visibility) => {
         const change = (groups: Group[]) => groups.map((g) => (g.id === groupId ? { ...g, visibility } : g));
         if (!isDemo()) return liveShown(() => remote.groupActions.setVisibility(groupId, visibility), change, true);
+        setGroups(change);
+      },
+      setCalendar: async (groupId, on, editors) => {
+        const change = (groups: Group[]) => groups.map((g) => (g.id === groupId ? { ...g, calendarOn: on, calendarEditors: editors ?? g.calendarEditors } : g));
+        if (!isDemo()) return liveShown(() => remote.groupActions.setCalendar(groupId, on, editors), change, true);
         setGroups(change);
       },
       setOrder: async (ids) => {

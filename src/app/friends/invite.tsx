@@ -3,18 +3,18 @@ import { Alert } from 'react-native';
 import * as Clipboard from 'expo-clipboard';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 
-import { Button } from '../../components/Button';
+import { Button } from '@kiezcoins/ui/components/Button';
 import { TextField } from '../../components/Form';
 import { SubScreen } from '../../components/Screen';
-import { useNudge } from '../../components/Nudge';
+import { useNudge } from '@kiezcoins/ui/components/Nudge';
 import { useAuth } from '../../data/auth';
 import { FRIEND_CODE_LENGTH, parseFriendCode } from '../../data/friendInvites';
 import { rememberInvite } from '../../data/pendingInvite';
 import { acceptFriendInvite, errorText, loadFriends } from '../../data/remote';
 import { useStore } from '../../data/store';
-import { t } from '../../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import { useGoBack } from '../../lib/goBack';
-import { useLook } from '../../theme/look';
+import { useLook } from '@kiezcoins/ui/theme/look';
 
 /**
  * Route `friends/invite`: Freundschaftseinladung annehmen.

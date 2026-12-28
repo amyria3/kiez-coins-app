@@ -12,9 +12,9 @@ import { cleanCardKey } from '../../../data/cardOnly.mjs';
 import { acceptsFriends, cardShareable, loadPublicShowcase, showcasePublicLink, type Showcase } from '../../../data/showcase';
 import { countShowcaseVisit } from '../../../data/showcaseCard';
 import { loadTeamCardByKey, withPerson } from '../../../data/teamCards';
-import { useWideWeb, WEB_WIDE_FROM, WEB_WIDE_MAX_WIDTH } from '../../../theme/layout';
-import { themed, color, space, groundStyle } from '../../../theme/tokens';
-import { useLook } from '../../../theme/look';
+import { useWideWeb, WEB_WIDE_FROM, WEB_WIDE_MAX_WIDTH } from '@kiezcoins/ui/theme/layout';
+import { themed, color, space, groundStyle } from '@kiezcoins/ui/theme/tokens';
+import { useLook } from '@kiezcoins/ui/theme/look';
 
 /**
  * Route `s/[slug]/visitenkarte`: die Digitale Visitenkarte für alle, auch ohne Anmeldung (Daria, 2026-11-23: eine

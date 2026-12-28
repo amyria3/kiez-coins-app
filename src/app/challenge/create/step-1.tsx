@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Alert, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 
-import { Button } from '../../../components/Button';
+import { Button } from '@kiezcoins/ui/components/Button';
 import { ExtraPhotos, PhotoCaptions, PhotoPicker } from '../../../components/Form';
 import { setCaption, withoutCaption } from '../../../data/captions';
 import { TagTextField } from '../../../components/compose/BeforeAfterForm';
@@ -14,15 +14,15 @@ import { useVideoSlots } from '../../../components/compose/videoSlots';
 import { rewardDraftOf, rewardOf, riddleDraftOf, riddleInput, riddleProblem, type RiddleDraft } from '../../../data/riddle';
 import { PhotoTextOnPhoto } from '../../../components/PhotoText';
 import { useStickerTool } from '../../../components/sticker/useStickerTool';
-import { Text } from '../../../components/T';
+import { Text } from '@kiezcoins/ui/components/T';
 import { SheetEditor, pagesText } from '../../../components/TextSheets';
-import { themed, color, text } from '../../../theme/tokens';
+import { themed, color, text } from '@kiezcoins/ui/theme/tokens';
 import { SubScreen } from '../../../components/Screen';
 import { hasContent, useDraft, useSaveDraft, type Draft } from './_layout';
-import { nothingToSave } from '../../../components/Nudge';
+import { nothingToSave } from '@kiezcoins/ui/components/Nudge';
 import { useGoBack } from '../../../lib/goBack';
 import type { ImageSource } from '../../../data/types';
-import { useLook } from '../../../theme/look';
+import { useLook } from '@kiezcoins/ui/theme/look';
 
 /** Entwürfe aus „Deine Challenges“: Challenge oder Bild. Vorher-Nachher hat einen eigenen Ablauf. */
 const TYPES = [

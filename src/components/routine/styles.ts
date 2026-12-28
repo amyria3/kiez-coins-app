@@ -1,9 +1,9 @@
 import { StyleSheet } from 'react-native';
 
-import { appLook } from '../../theme/look';
-import { themed, color, emphasis, font, radius, space, stroke, text, withAlpha, groundStyle, shapes } from '../../theme/tokens';
+import { appLook } from '@kiezcoins/ui/theme/look';
+import { themed, color, emphasis, font, radius, space, stroke, text, withAlpha, groundStyle, shapes } from '@kiezcoins/ui/theme/tokens';
 import { LEGEND_DAY } from './constants';
-import { baselineBottom } from '../../theme/fontMetrics';
+import { baselineBottom } from '@kiezcoins/ui/theme/fontMetrics';
 
 export const styles = themed(() => StyleSheet.create({
   // Bilanz in der Tinte von „Neu anfangen“, dafür im leichten Schnitt (Maria, 2026-12-22: „Schrift gern das andere
@@ -78,6 +78,9 @@ export const styles = themed(() => StyleSheet.create({
   },
   // Name des Stapels vor der Zeit (Daria, 2026-11-30): gleiche Schrift, in voller Tinte
   metaStack: { color: color.routine.ink },
+  /** Kopfzeile mit Profilkreisen der Gruppe davor (gemeinsame Kalender, 2026-12-28) */
+  metaRow: { flexDirection: 'row', alignItems: 'center', gap: space[8] },
+  metaRowText: { flex: 1 },
   title: {
     ...text.listTitle,
     color: color.routine.ink,
@@ -127,6 +130,9 @@ export const styles = themed(() => StyleSheet.create({
     paddingTop: space[16],
   },
   more: { marginLeft: 'auto' },
+  shrink: { flexShrink: 1 },
+  // Mitte des freien Raums: auto links und rechts, ••• daneben ohne auto
+  middle: { marginHorizontal: 'auto' },
   // Im Browser markiert Ziehen mit der Maus sonst den Text, und die Karte bleibt stehen
   swipe: { flex: 1, userSelect: 'none' },
   // Angehoben liegt die Karte über den anderen

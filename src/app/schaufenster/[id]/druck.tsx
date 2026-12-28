@@ -3,21 +3,21 @@ import { ActivityIndicator, Linking, Platform, StyleSheet, View } from 'react-na
 import { Image } from 'expo-image';
 import { useFocusEffect } from 'expo-router';
 
-import { Button } from '../../../components/Button';
+import { Button } from '@kiezcoins/ui/components/Button';
 import { Explanation, FieldGroup, Notice, QuestionHint } from '../../../components/Content';
 import { CheckOption } from '../../../components/Form';
 import { SubScreen } from '../../../components/Screen';
-import { SortableList } from '../../../components/SortableList';
-import { Text } from '../../../components/T';
+import { SortableList } from '@kiezcoins/ui/components/SortableList';
+import { Text } from '@kiezcoins/ui/components/T';
 import { WEB_APP_URL } from '../../../data/groups';
 import { loadShowcase, printableCard, type Showcase } from '../../../data/showcase';
 import { PRINT_CARD_LINK } from '../../../data/privacy';
 import { useStore } from '../../../data/store';
-import { t } from '../../../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import { CARD_H, CARD_W, cardData, downloadCard, drawBusinessCard, printCard, printLink, servicesPlain, type CardSides } from '../../../lib/businessCard';
 import { useGoBack } from '../../../lib/goBack';
-import { themed, color, radius, space, text } from '../../../theme/tokens';
-import { useLook } from '../../../theme/look';
+import { themed, color, radius, space, text } from '@kiezcoins/ui/theme/tokens';
+import { useLook } from '@kiezcoins/ui/theme/look';
 import { useShowcaseRouteId, withShowcaseRoute } from '../../../components/showcase/ShowcaseRoute';
 
 const web = Platform.OS === 'web';

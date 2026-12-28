@@ -1,12 +1,13 @@
-import { Fragment, useCallback, useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ComponentProps, type ReactNode } from 'react';
 import { Alert, Animated, Pressable, StyleSheet, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 
-import { FieldGroup, SettingsSections } from '../../components/Content';
+import { FieldGroup, Notice, SettingsSections } from '../../components/Content';
 import { CrownIcon } from '../../components/icons/Brand';
-import { Icon } from '../../components/icons/Icon';
+import { Icon } from '@kiezcoins/ui/components/icons/Icon';
 
-import { NavGroup, NavGroupRow, NavList, NavRow, ProfileHeader } from '../../components/Rows';
+import { Marked, NavGroup, NavGroupRow, NavList, NavRow } from '@kiezcoins/ui/components/Rows';
+import { ProfileHeader } from '../../components/ProfileHeader';
 import { SubScreen } from '../../components/Screen';
 import { TabBar } from '../../components/TabBar';
 import { SurveyOverlay } from '../../components/SurveyOverlay';
@@ -16,10 +17,10 @@ import { useAuth } from '../../data/auth';
 import { upsertAccount } from '../../lib/accountVault';
 import { isModerator, loadFriends } from '../../data/remote';
 import { useCurrentUser, useStore } from '../../data/store';
-import { themed, color, nameFont, space, text } from '../../theme/tokens';
-import { Text } from '../../components/T';
-import { getLanguage, getLanguageChoice, languages, t } from '../../data/texts';
-import { useLook, appLook, lookName } from '../../theme/look';
+import { themed, color, nameFont, space, text } from '@kiezcoins/ui/theme/tokens';
+import { Text } from '@kiezcoins/ui/components/T';
+import { getLanguage, getLanguageChoice, languages, t } from '@kiezcoins/sprache/texts';
+import { useLook, appLook, lookName } from '@kiezcoins/ui/theme/look';
 import { useModes } from '../../data/features';
 import { useFunctionCount } from '../../components/FeatureSwitches';
 import { useGoBack } from '../../lib/goBack';
@@ -28,14 +29,48 @@ import { loadMyCards } from '../../data/teamCards';
 import type { Group } from '../../data/types';
 import { installedVersionLabel } from '../../data/appRelease';
 import { PageSlideProvider, usePageSlide } from '../../lib/pageSlide';
-import { useDesktop } from '../../theme/layout';
+import { useDesktop } from '@kiezcoins/ui/theme/layout';
 import { feedHref, groupFeedHref } from '../../lib/feedLink';
+import { matchRow, searchWords } from '../../data/accountSearch';
+import pageTexts from '../../data/kontoSuche.json';
+import { PRIVACY_FAQ } from '../../data/privacy';
+import { legalDocs, type LegalDocId } from '../../data/legal';
 
 /** Route `account` (Push, aus dem Burger-Menü im Feed). Figma: `account`, `account--edit-*`. */
 export default function Account() {
   useLook();
   const router = useRouter();
   const goBack = useGoBack();
+  /**
+   * Suche (Maria Arkadieff, 28.12.2026: „einen versteckten Input, der quasi ausfährt … Volltext-Suche“): Die Lupe im
+   * Kopf fährt das Feld aus. Mit einer Suche bleiben nur die Zeilen stehen, die passen, in ihren Abschnitten. Gesucht
+   * wird in der Zeile selbst und im Text der Seite, die sie öffnet (src/data/accountSearch.ts); passt nur die Seite,
+   * steht die Fundstelle als Unterzeile da.
+   */
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [query, setQuery] = useState('');
+  const words = searchOpen ? searchWords(query) : [];
+  const searching = words.length > 0;
+  const language = getLanguage();
+  // Neu übersetzen, wenn die Sprache wechselt: `t` liest sie selbst
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const pages = useMemo(() => accountPages(), [language]);
+  /** `false`: Zeile fällt weg; `true`: Zeile wie immer; Text: Fundstelle auf ihrer Seite */
+  const rowMatch = (page: string | null, own: (string | null | undefined)[]) =>
+    searching ? matchRow(words, own.filter((x): x is string => !!x).map((x) => t(x)), page ? (pages[page] ?? []) : []) : true;
+  /** Zeile mit Icon (`NavGroupRow`), passt sie nicht zur Suche: null */
+  const groupRowIf = (page: string | null, props: ComponentProps<typeof NavGroupRow> & { key?: string }) => {
+    const m = rowMatch(page, [props.title, props.description]);
+    if (m === false) return null;
+    const { key, ...rest } = props;
+    return <NavGroupRow key={key ?? page ?? props.title} {...rest} description={typeof m === 'string' ? m : props.description} marks={searching ? words : undefined} />;
+  };
+  /** Zeile der Listen (`NavRow`), passt sie nicht zur Suche: null */
+  const rowIf = (page: string | null, props: ComponentProps<typeof NavRow>) => {
+    const m = rowMatch(page, [props.label, props.value]);
+    if (m === false) return null;
+    return <NavRow key={page ?? props.label} {...props} note={typeof m === 'string' ? m : undefined} marks={searching ? words : undefined} />;
+  };
   const { profile, groups, mode, blockedIds } = useStore();
   const me = useCurrentUser();
   const { signOut, hasPassword, session, accounts, canAddAccount, switchAccount } = useAuth();
@@ -123,24 +158,24 @@ export default function Account() {
   // Kiez: eigene Karten für Aktivität, Posts und Schaufenster. Mono: jeder Bereich eine Gruppe, Zeilen durch
   // Trennlinien getrennt, ohne graue Fläche (Daria, 2026-11-27: „Manchmal mit, manchmal ohne Trennlinie“)
   const oneGroup = !!color.accountCards.divider;
-  const activityRow = (
-    <NavGroupRow
-      title="Meine Aktivität"
-      description="Geschafft, Ziele und Gruppen"
-      leading={<CrownIcon height={24} fill={color.accountCards.ink} />}
-      background={color.accountCards.activity}
-      onPress={() => router.push('/me')}
-    />
-  );
-  const postsRow = (
-    <NavGroupRow
-      title="Meine Posts"
-      description="Entwürfe, offen, geschlossen"
-      leading={<Icon name="ship" size={ROW_ICON} color={color.accountCards.ink} />}
-      background={color.accountCards.posts}
-      onPress={() => router.push('/manage')}
-    />
-  );
+  // „Meine Aktivität“ führt zu Deinen Posts nach Bereich; gesucht wird nur in der Zeile selbst
+  const activityRow = desktop
+    ? null
+    : groupRowIf(null, {
+        key: 'aktivitaet',
+        title: 'Meine Aktivität',
+        description: 'Geschafft, Ziele und Gruppen',
+        leading: <CrownIcon height={24} fill={color.accountCards.ink} />,
+        background: color.accountCards.activity,
+        onPress: () => router.push('/me'),
+      });
+  const postsRow = groupRowIf('posts', {
+    title: 'Meine Posts',
+    description: 'Entwürfe, offen, geschlossen',
+    leading: <Icon name="ship" size={ROW_ICON} color={color.accountCards.ink} />,
+    background: color.accountCards.posts,
+    onPress: () => router.push('/manage'),
+  });
 
   /**
    * Wie die Nachbarzeilen „Meine Kontakte“ und „Meine Gruppen“ (Daria, 02.12.2026: „wieso nicht my showcases?“): Der Titel
@@ -149,33 +184,27 @@ export default function Account() {
    * Liste geladen ist, bleibt die Unterzeile leer, damit die Erklärung nicht kurz aufblitzt (ohne Konto gibt es keine Liste).
    */
   const ownShowcases = myShowcases?.length ?? 0;
-  const showcaseRow = (
-    <NavGroupRow
-      title={ownShowcases > 1 ? 'Meine Schaufenster' : ownShowcases === 1 ? 'Mein Schaufenster' : 'Schaufenster'}
-      description={
-        ownShowcases
-          ? t('{n, plural, one {# Schaufenster} other {# Schaufenster}}', { n: ownShowcases })
-          : myShowcases || mode !== 'live'
-            ? 'Für Laden, Verein oder Club'
-            : undefined
-      }
-      leading={<Icon name="village" size={ROW_ICON} color={color.accountCards.ink} />}
-      background={color.accountCards.showcase}
-      onPress={() => router.push('/schaufenster/alle')}
-    />
-  );
+  const showcaseRow = groupRowIf('schaufenster', {
+    title: ownShowcases > 1 ? 'Meine Schaufenster' : ownShowcases === 1 ? 'Mein Schaufenster' : 'Schaufenster',
+    description: ownShowcases
+      ? t('{n, plural, one {# Schaufenster} other {# Schaufenster}}', { n: ownShowcases })
+      : myShowcases || mode !== 'live'
+        ? 'Für Laden, Verein oder Club'
+        : undefined,
+    leading: <Icon name="village" size={ROW_ICON} color={color.accountCards.ink} />,
+    background: color.accountCards.showcase,
+    onPress: () => router.push('/schaufenster/alle'),
+  });
   // Die übrigen Visitenkarten unter den Schaufenstern (Daria, 02.12.2026: „My other business cards under my showcases“):
   // Karten zu einer Gruppe, mit oder ohne Schaufenster, und die Karten der Schaufenster, die Du mit pflegst. Die Zeile
   // führt zur Liste „Deine Visitenkarten“; die persönliche Karte steht oben unter „So sehen Dich andere“.
-  const cardsRow = (
-    <NavGroupRow
-      title="Meine anderen Visitenkarten"
-      description="Zu Gruppen und Schaufenstern"
-      leading={<Icon name="business-card" size={ROW_ICON} color={color.accountCards.ink} />}
-      background={color.accountCards.showcase}
-      onPress={() => router.push('/visitenkarten')}
-    />
-  );
+  const cardsRow = groupRowIf('visitenkarten', {
+    title: 'Meine anderen Visitenkarten',
+    description: 'Zu Gruppen und Schaufenstern',
+    leading: <Icon name="business-card" size={ROW_ICON} color={color.accountCards.ink} />,
+    background: color.accountCards.showcase,
+    onPress: () => router.push('/visitenkarten'),
+  });
 
   /**
    * Gruppen nach Rolle (Maria, 20.12.2026): „Gruppen und Schaufenster, die Du gegründet hast“ (Maria, 21.12.2026, vorher „Deine Gruppen & Schaufenster“), „Du bist
@@ -190,35 +219,42 @@ export default function Account() {
     const card = myCards?.some((c) => c.groupId === g.id);
     const parts = [own ? t('Schaufenster') : null, card ? t('Deine Visitenkarte') : null].filter(Boolean);
     const members = g.members.length === 1 ? t('1 Mitglied') : t('{members} Mitglieder', { members: g.members.length });
-    return (
-      <NavGroupRow
-        key={g.id}
-        title={g.name}
-        description={parts.length ? parts.join(', ') : members}
-        leading={<Icon name={own ? 'village' : 'behausung'} size={ROW_ICON} color={color.accountCards.ink} />}
-        background={own ? color.accountCards.showcase : color.accountCards.friendship[1]}
-        onPress={() => router.push(groupFeedHref(g, groups))}
-      />
-    );
+    // Gesucht wird im Namen der Gruppe und in der Unterzeile; die Zeile öffnet den Feed der Gruppe
+    return groupRowIf(null, {
+      key: g.id,
+      title: g.name,
+      description: parts.length ? parts.join(', ') : members,
+      leading: <Icon name={own ? 'village' : 'behausung'} size={ROW_ICON} color={color.accountCards.ink} />,
+      background: own ? color.accountCards.showcase : color.accountCards.friendship[1],
+      onPress: () => router.push(groupFeedHref(g, groups)),
+    });
   };
-  const groupsRow = (count: number) => (
-    <NavGroupRow
-      title="Meine Gruppen"
-      description={count === 0 ? 'Gründen oder beitreten' : count === 1 ? '1 Gruppe' : t('{groups} Gruppen', { groups: count })}
-      leading={<Icon name="behausung" size={ROW_ICON} color={color.accountCards.ink} />}
-      background={color.accountCards.friendship[1]}
-      onPress={() => router.push('/groups')}
-    />
-  );
-  // Am Desktop stehen Gruppen in der Seitenleiste (siehe oben), hier dann nur Schaufenster und Karten wie bisher
-  const foundedRows = groupsShown && !desktop && founded.length > 0 && founded.length <= FEW_GROUPS;
+  const groupsRow = (key: string, count: number) =>
+    groupRowIf('gruppen', {
+      key,
+      title: 'Meine Gruppen',
+      description: count === 0 ? 'Gründen oder beitreten' : count === 1 ? '1 Gruppe' : t('{groups} Gruppen', { groups: count }),
+      leading: <Icon name="behausung" size={ROW_ICON} color={color.accountCards.ink} />,
+      background: color.accountCards.friendship[1],
+      onPress: () => router.push('/groups'),
+    });
+  // Am Desktop stehen Gruppen in der Seitenleiste (siehe oben), hier dann nur Schaufenster und Karten wie bisher.
+  // Bei einer Suche steht jede passende Gruppe einzeln da, auch über FEW_GROUPS, dazu die Zeile zur Liste, wenn sie passt.
+  const groupsHere = groupsShown && !desktop;
+  const foundedRows = groupsHere && founded.length > 0 && founded.length <= FEW_GROUPS;
   const ownSection = [
-    ...(groupsShown && !desktop ? (foundedRows ? founded.map(groupRow) : [<Fragment key="gruppen">{groupsRow(founded.length)}</Fragment>]) : []),
+    ...(groupsHere ? (foundedRows ? founded.map(groupRow) : [groupsRow('gruppen', founded.length)]) : []),
+    ...(groupsHere && searching && !foundedRows ? founded.map(groupRow) : []),
     // Noch kein Schaufenster: die Zeile mit der Erklärung; sonst die Listen, wenn die Gruppen nicht einzeln dastehen
-    ...(showcase && (!ownShowcases || !foundedRows) ? [<Fragment key="schaufenster">{showcaseRow}</Fragment>] : []),
-    ...(showcase && !foundedRows && ownShowcases ? [<Fragment key="karten">{cardsRow}</Fragment>] : []),
-  ];
-  const memberRows = groupsShown && !desktop && joined.length > 0;
+    ...(showcase && (!ownShowcases || !foundedRows) ? [showcaseRow] : []),
+    ...(showcase && !foundedRows && ownShowcases ? [cardsRow] : []),
+  ].filter(Boolean);
+  const memberSection = groupsHere && joined.length > 0
+    ? [
+        ...(joined.length <= FEW_GROUPS ? joined.map(groupRow) : [groupsRow('mitglied', joined.length)]),
+        ...(searching && joined.length > FEW_GROUPS ? joined.map(groupRow) : []),
+      ].filter(Boolean)
+    : [];
 
   /**
    * Was man mit dem eigenen Profil tun kann, als drei Zeilen unter dem Kopf (Maria, 21.12.2026: „Edit this Profile >,
@@ -226,21 +262,40 @@ export default function Account() {
    * Pfeil steht nach dem Wort. Eine Wechselzeile je weiterem Konto auf dem Gerät, ein Tippen wechselt ohne Passwort
    * (Daria, 2026-11-30). Der Name des Kontos ist abgesetzt wie in „Deine {name} Gruppe“ (`nameFont`).
    */
-  const profileAction = (key: string, label: ReactNode, onPress: () => void, a11y: string, dimmed = false) => (
-    <Pressable
-      key={key}
-      accessibilityRole="button"
-      accessibilityLabel={a11y}
-      disabled={!!switching}
-      onPress={onPress}
-      style={({ pressed }) => [styles.action, (pressed || dimmed) && { opacity: 0.5 }]}
-    >
-      <Text style={styles.actionText} noTranslate>
-        {label}
-      </Text>
-      <Icon name="chevron-right" size={ACTION_ICON} color={color.icon.trail ?? color.text.secondary} />
-    </Pressable>
-  );
+  // Bei einer Suche bleibt eine Handlung, wenn sie passt; passt nur ihre Seite (`page`), steht die Fundstelle darunter
+  const profileAction = (key: string, label: ReactNode, onPress: () => void, a11y: string, dimmed = false, page: string | null = null) => {
+    const m = rowMatch(page, [a11y]);
+    if (m === false) return null;
+    const line = (
+      <>
+        <Text style={styles.actionText} noTranslate>
+          {label}
+        </Text>
+        <Icon name="chevron-right" size={ACTION_ICON} color={color.icon.trail ?? color.text.secondary} />
+      </>
+    );
+    return (
+      <Pressable
+        key={key}
+        accessibilityRole="button"
+        accessibilityLabel={typeof m === 'string' ? `${a11y}, ${m}` : a11y}
+        disabled={!!switching}
+        onPress={onPress}
+        style={({ pressed }) => [typeof m === 'string' ? styles.actionFound : styles.action, (pressed || dimmed) && { opacity: 0.5 }]}
+      >
+        {typeof m === 'string' ? (
+          <>
+            <View style={styles.actionLine}>{line}</View>
+            <Text style={styles.actionNote} numberOfLines={1} noTranslate>
+              {words.length ? <Marked text={m} marks={words} /> : m}
+            </Text>
+          </>
+        ) : (
+          line
+        )}
+      </Pressable>
+    );
+  };
   const switchLabel = (name: string) => {
     const label = t('Zum Profil {name} wechseln');
     const at = label.indexOf('{name}');
@@ -254,11 +309,148 @@ export default function Account() {
     );
   };
 
+  const headerFound = !searching || rowMatch(null, [profile.handle || me.name, salutation(profile), profile.kiez]) === true;
+  const profileActions = [
+    profileAction('bearbeiten', t('Dieses Profil bearbeiten'), () => router.push('/account/profile'), t('Dieses Profil bearbeiten'), false, 'profil-bearbeiten'),
+    profileAction(
+      'ansehen',
+      t('Profil so ansehen, wie andere es sehen'),
+      () => router.push({ pathname: '/user/[id]', params: { id: me.id } }),
+      t('Profil so ansehen, wie andere es sehen'),
+      false,
+      'profil-ansehen',
+    ),
+    ...otherAccounts.map((a) => {
+      const name = a.name || t('Weiteres Konto');
+      return profileAction(
+        a.userId,
+        switching === a.userId ? t('Wird gewechselt …') : switchLabel(name),
+        () => switchTo(a.userId),
+        t('Zum Profil {name} wechseln', { name }),
+        !!switching && switching !== a.userId,
+      );
+    }),
+  ].filter(Boolean);
+  const cardRow = showcase
+    ? rowIf('visitenkarte', {
+        label: 'Deine persönliche Visitenkarte (ohne Gruppe)',
+        leading: <Icon name="business-card" size={ROW_ICON} />,
+        onPress: () =>
+          personalCard === undefined
+            ? router.push('/visitenkarten')
+            : router.push({ pathname: '/visitenkarten/[id]', params: { id: personalCard ?? 'neu' } }),
+      })
+    : null;
+  const profileSection = [headerFound && searching ? 'kopf' : null, ...profileActions, cardRow].filter(Boolean);
+  const contactsRow = groupRowIf('kontakte', {
+    title: 'Meine Kontakte',
+    description: friendRequests ? t('{n, plural, one {# Anfrage} other {# Anfragen}}', { n: friendRequests }) : 'Einladen, Freund:innen, Gesperrt',
+    leading: <Icon name="friends" size={ROW_ICON} color={color.accountCards.ink} />,
+    background: color.accountCards.friendship[0],
+    onPress: () => router.push('/account/friends'),
+  });
+  const appRows = [
+    // Funktionen an- und abschalten (Daria, 24.10.2026), einzeilig als Zahl (Daria, 2026-11-17); Name wie die Seite „Funktionen“ statt „Meine Features“ (2026-11-29)
+    groupRowIf('funktionen', {
+      title: 'Funktionen',
+      description: functions ? t('{on} von {all} an', { on: functions.on, all: functions.all }) : ' ',
+      leading: <Icon name="switch" size={ROW_ICON} color={color.accountCards.ink} />,
+      background: color.accountCards.functional[0],
+      onPress: () => router.push('/account/features'),
+    }),
+    // Benachrichtigungen auch hier, neben Funktionen (Maria, 2026-12-21: „gerne auch noch mal unter App“); die Zeile
+    // unter Einstellungen bleibt. Glocke seit 2026-12-21 als eigenes Icon in Kiez und Klartext, Phosphor nur in Mono.
+    groupRowIf('benachrichtigungen', {
+      title: 'Benachrichtigungen',
+      description: profile.push ? 'Push an' : 'Push aus',
+      leading: <Icon name="bell" size={ROW_ICON} color={color.accountCards.ink} />,
+      background: color.accountCards.functional[1],
+      onPress: () => router.push('/account/notifications'),
+    }),
+    // Tour mit Fragezeichen, Beispiele zum Ausprobieren (Daria, 31.10.2026)
+    groupRowIf('tour', {
+      title: 'Wie funktioniert KiezCoins?',
+      description: 'Beispiele zum Ausprobieren',
+      leading: <Icon name="questionmark" size={ROW_ICON} color={color.accountCards.ink} />,
+      background: color.accountCards.functional[2],
+      onPress: () => router.push('/tour'),
+    }),
+  ].filter(Boolean);
+  const lookRows = [
+    groupRowIf('sprache', {
+      title: 'Sprache',
+      description: languageName,
+      leading: <Icon name="language" size={ROW_ICON} color={color.accountCards.ink} />,
+      background: color.accountCards.functional[0],
+      onPress: () => router.push('/account/language'),
+    }),
+    // Look wählen: Kiez, Light-Modus, Mono (Daria, 2026-11-25)
+    groupRowIf('look', {
+      title: 'Look',
+      description: lookName(appLook.look),
+      leading: <Icon name="look" size={ROW_ICON} color={color.accountCards.ink} />,
+      background: color.accountCards.functional[1],
+      onPress: () => router.push('/account/look'),
+    }),
+  ].filter(Boolean);
+  const settingsRows = [
+    // Dieselbe Seite wie die Zeile unter „App“; bei einer Suche steht sie nur einmal da, dort
+    searching ? null : rowIf('benachrichtigungen', { label: 'Benachrichtigungen', value: profile.push ? 'Push an' : 'Push aus', onPress: () => router.push('/account/notifications') }),
+    rowIf('zahlungsdaten', { label: 'Zahlungsdaten', value: payoutValue, onPress: () => router.push('/account/payout') }),
+    rowIf('umfrage', { label: 'Umfrage', value: '7 Fragen zur App', onPress: () => setSurvey(true) }),
+    // FAQ zur Privatheit (Daria, 03.12.2026)
+    rowIf('privatheit', { label: 'Wer sieht was?', value: 'Fragen zur Privatheit', onPress: () => router.push('/account/privatheit') }),
+    rowIf('support', { label: 'Support', value: 'Frage oder Problem', onPress: () => router.push('/account/support') }),
+    // Installierte Version, Updates und neue APK (Daria, 2026-11-10)
+    rowIf('version', { label: 'App-Version', value: installedVersionLabel(), onPress: () => router.push('/account/version') }),
+    rowIf('blockiert', {
+      label: 'Blockierte Personen',
+      value: blockedIds.length === 0 ? 'Niemand' : t('{blockedIds} blockiert', { blockedIds: blockedIds.length }),
+      onPress: () => router.push({ pathname: '/account/friends', params: { reiter: 'gesperrt' } }),
+    }),
+    // Ob jemand aus dem Team Deine Daten abgerufen hat (Daria, 27.10.2026)
+    rowIf('datenabrufe', { label: 'Abrufe Deiner Daten', value: 'Durchs Team', onPress: () => router.push('/account/data-access') }),
+    moderator ? rowIf(null, { label: 'Moderation', value: 'Meldungen prüfen', onPress: () => router.push('/moderation') }) : null,
+    moderator ? rowIf(null, { label: 'Umfrage-Ergebnis', value: 'Antworten zählen', onPress: () => router.push('/account/survey/results') }) : null,
+    moderator ? rowIf(null, { label: 'Texte', value: 'Buttons, Kater, Rechtstexte', onPress: () => router.push('/texts') }) : null,
+  ].filter(Boolean);
+  const accountRows = [
+    rowIf('zugangsdaten', { label: 'Zugangsdaten', value: hasPassword ? 'E-Mail und Passwort' : 'Passwort fehlt noch', onPress: () => router.push('/account/credentials') }),
+    // Weiteres Konto anmelden, danach Wechsel ohne Passwort (Daria, 2026-11-30)
+    canAddAccount
+      ? rowIf(null, { label: 'Konto hinzufügen', value: 'Wechsel ohne Passwort', onPress: () => router.push({ pathname: '/onboarding/email', params: { konto: 'neu' } }) })
+      : null,
+    rowIf(null, { label: 'Abmelden', onPress: toStart }),
+    rowIf('pausieren', { label: 'Konto 3 Monate pausieren', onPress: () => router.push('/account/pause') }),
+    rowIf('loeschen', { label: 'Konto löschen', tone: 'danger', onPress: () => router.push('/account/delete') }),
+  ].filter(Boolean);
+  const legalRows = [
+    rowIf('recht-regeln', { label: 'Community-Regeln', onPress: () => router.push('/legal/regeln') }),
+    rowIf('recht-impressum', { label: 'Impressum', onPress: () => router.push('/legal/impressum') }),
+    rowIf('recht-datenschutz', { label: 'Datenschutz', onPress: () => router.push('/legal/datenschutz') }),
+    rowIf('recht-bedingungen', { label: 'Nutzungsbedingungen', value: 'Testphase', onPress: () => router.push('/legal/bedingungen') }),
+  ].filter(Boolean);
+  const anyRow =
+    profileSection.length + ownSection.length + memberSection.length + appRows.length + lookRows.length + settingsRows.length + accountRows.length + legalRows.length > 0 ||
+    !!contactsRow ||
+    !!activityRow ||
+    !!postsRow;
+
   return (
     <SubScreen
       title="Dein Konto"
       navigation="back"
       onLeadingPress={goBack}
+      search={{
+        open: searchOpen,
+        onOpenChange: (open) => {
+          setSearchOpen(open);
+          if (!open) setQuery('');
+        },
+        value: query,
+        onChangeText: setQuery,
+        placeholder: t('„Dein Konto“ durchsuchen'),
+      }}
       // Untere Leiste bleibt sichtbar, das Menü ist markiert (Daria, 2026-11-11)
       tabBar={
         <PageSlideProvider value={slide.leave}>
@@ -271,55 +463,30 @@ export default function Account() {
       <SettingsSections>
       {/* Der Kater spricht oben wie in „Was Du so machst“ (Daria, 2026-11-28). Zu ihm führt kein Tipp mehr von hier:
           Sein Gespräch steht in den Chats (Maria Arkadieff, 2026-12-23, „Ja“ zu: der Weg über das Menü fällt weg). */}
-      {!oneGroup && catSaying ? <Text style={styles.saying}>{catSaying}</Text> : null}
+      {!oneGroup && catSaying && !searching ? <Text style={styles.saying}>{catSaying}</Text> : null}
       {/* Ansehen als ruhige Liste statt vier umrandeter Knöpfe (Daria, 2026-11-28). Das eigene Profil so, wie andere
           es sehen, und die Karte ohne Gruppe. */}
+      {profileSection.length || !searching ? (
       <FieldGroup heading label="So sehen Dich andere">
         {/* Kopfbereich ohne Karte (Daria, 2026-11-17), seit 21.12.2026 unter der ersten Überschrift (Maria: „How others
-            see you als erste Überschrift. Danach schon den großen Block hier“). Darunter die Handlungen am Profil. */}
-        <ProfileHeader
-          user={me}
-          name={profile.handle || me.name}
-          details={[salutation(profile), profile.kiez ?? 'Kiez noch nicht festgelegt']}
-          onPress={() => router.push('/account/profile')}
-        />
-        <View style={styles.actions}>
-          {profileAction('bearbeiten', t('Dieses Profil bearbeiten'), () => router.push('/account/profile'), t('Dieses Profil bearbeiten'))}
-          {profileAction(
-            'ansehen',
-            t('Profil so ansehen, wie andere es sehen'),
-            () => router.push({ pathname: '/user/[id]', params: { id: me.id } }),
-            t('Profil so ansehen, wie andere es sehen'),
-          )}
-          {otherAccounts.map((a) => {
-            const name = a.name || t('Weiteres Konto');
-            return profileAction(
-              a.userId,
-              switching === a.userId ? t('Wird gewechselt …') : switchLabel(name),
-              () => switchTo(a.userId),
-              t('Zum Profil {name} wechseln', { name }),
-              !!switching && switching !== a.userId,
-            );
-          })}
-        </View>
-        <NavList>
-          {/* „Mein Profil“ steckt seit 21.12.2026 in „Profil so ansehen, wie andere es sehen“ unter dem Kopf.
-              Nur die eigene Karte ohne Gruppe (Daria, 02.12.2026); der Name sagt das (Maria, 20.12.2026). Karten zu einer
-              Gruppe stehen bei ihrer Gruppe. Auch am Desktop (Maria, 21.12.2026: „wo ist meine Business Card?“): Die
-              Seitenleiste führt nur zur Liste aller Karten, nicht zu dieser. */}
-          {showcase ? (
-            <NavRow
-              label="Deine persönliche Visitenkarte (ohne Gruppe)"
-              leading={<Icon name="business-card" size={ROW_ICON} />}
-              onPress={() =>
-                personalCard === undefined
-                  ? router.push('/visitenkarten')
-                  : router.push({ pathname: '/visitenkarten/[id]', params: { id: personalCard ?? 'neu' } })
-              }
-            />
-          ) : null}
-        </NavList>
+            see you als erste Überschrift. Danach schon den großen Block hier“). Darunter die Handlungen am Profil.
+            Bei einer Suche steht der Kopf nur, wenn der Name passt. */}
+        {headerFound ? (
+          <ProfileHeader
+            user={me}
+            name={profile.handle || me.name}
+            details={[salutation(profile), profile.kiez ?? 'Kiez noch nicht festgelegt']}
+            onPress={() => router.push('/account/profile')}
+          />
+        ) : null}
+        {profileActions.length ? <View style={styles.actions}>{profileActions}</View> : null}
+        {/* „Mein Profil“ steckt seit 21.12.2026 in „Profil so ansehen, wie andere es sehen“ unter dem Kopf.
+            Nur die eigene Karte ohne Gruppe (Daria, 02.12.2026); der Name sagt das (Maria, 20.12.2026). Karten zu einer
+            Gruppe stehen bei ihrer Gruppe. Auch am Desktop (Maria, 21.12.2026: „wo ist meine Business Card?“): Die
+            Seitenleiste führt nur zur Liste aller Karten, nicht zu dieser. */}
+        {cardRow ? <NavList>{cardRow}</NavList> : null}
       </FieldGroup>
+      ) : null}
       {/* Reihenfolge (Maria, 20.12.2026): Gruppen, die Du gegründet hast, Gruppen, in denen Du Mitglied bist, Kontakte;
           danach „Du in KiezCoins“ und die App */}
       {ownSection.length ? (
@@ -327,142 +494,81 @@ export default function Account() {
           <NavGroup>{ownSection}</NavGroup>
         </FieldGroup>
       ) : null}
-      {memberRows ? (
+      {memberSection.length ? (
         <FieldGroup heading label="Du bist Mitglied">
-          <NavGroup>{joined.length <= FEW_GROUPS ? joined.map(groupRow) : groupsRow(joined.length)}</NavGroup>
+          <NavGroup>{memberSection}</NavGroup>
         </FieldGroup>
       ) : null}
-      <FieldGroup heading label="Deine Kontakte">
-        <NavGroup>
-          <NavGroupRow
-            title="Meine Kontakte"
-            description={
-              friendRequests
-                ? t('{n, plural, one {# Anfrage} other {# Anfragen}}', {
-                    n: friendRequests,
-                  })
-                : 'Einladen, Freund:innen, Gesperrt'
-            }
-            leading={<Icon name="friends" size={ROW_ICON} color={color.accountCards.ink} />}
-            background={color.accountCards.friendship[0]}
-            onPress={() => router.push('/account/friends')}
-          />
-        </NavGroup>
-      </FieldGroup>
+      {contactsRow ? (
+        <FieldGroup heading label="Deine Kontakte">
+          <NavGroup>{contactsRow}</NavGroup>
+        </FieldGroup>
+      ) : null}
       {/* Gruppen nach dem Farbcode der App (Daria, 2026-11-17) */}
-      <FieldGroup heading label="Du in KiezCoins">
-        {oneGroup ? (
-          <NavGroup>
-            {desktop ? null : activityRow}
-            {postsRow}
-          </NavGroup>
-        ) : (
-          <>
-            {desktop ? null : <NavGroup>{activityRow}</NavGroup>}
-            <NavGroup>{postsRow}</NavGroup>
-          </>
-        )}
-      </FieldGroup>
-      <FieldGroup heading label="App">
-        <NavGroup>
-          {/* Funktionen an- und abschalten (Daria, 24.10.2026), einzeilig als Zahl (Daria, 2026-11-17); Name wie die Seite „Funktionen“ statt „Meine Features“ (2026-11-29) */}
-          <NavGroupRow
-            title="Funktionen"
-            description={functions ? t('{on} von {all} an', { on: functions.on, all: functions.all }) : ' '}
-            leading={<Icon name="switch" size={ROW_ICON} color={color.accountCards.ink} />}
-            background={color.accountCards.functional[0]}
-            onPress={() => router.push('/account/features')}
-          />
-          {/* Benachrichtigungen auch hier, neben Funktionen (Maria, 2026-12-21: „gerne auch noch mal unter App“); die Zeile
-              unter Einstellungen bleibt. Glocke seit 2026-12-21 als eigenes Icon in Kiez und Klartext, Phosphor nur in Mono. */}
-          <NavGroupRow
-            title="Benachrichtigungen"
-            description={profile.push ? 'Push an' : 'Push aus'}
-            leading={<Icon name="bell" size={ROW_ICON} color={color.accountCards.ink} />}
-            background={color.accountCards.functional[1]}
-            onPress={() => router.push('/account/notifications')}
-          />
-          {/* Tour mit Fragezeichen, Beispiele zum Ausprobieren (Daria, 31.10.2026) */}
-          <NavGroupRow
-            title="Wie funktioniert KiezCoins?"
-            description="Beispiele zum Ausprobieren"
-            leading={<Icon name="questionmark" size={ROW_ICON} color={color.accountCards.ink} />}
-            background={color.accountCards.functional[2]}
-            onPress={() => router.push('/tour')}
-          />
-        </NavGroup>
-      </FieldGroup>
+      {activityRow || postsRow ? (
+        <FieldGroup heading label="Du in KiezCoins">
+          {oneGroup ? (
+            <NavGroup>
+              {activityRow}
+              {postsRow}
+            </NavGroup>
+          ) : (
+            <>
+              {activityRow ? <NavGroup>{activityRow}</NavGroup> : null}
+              {postsRow ? <NavGroup>{postsRow}</NavGroup> : null}
+            </>
+          )}
+        </FieldGroup>
+      ) : null}
+      {appRows.length ? (
+        <FieldGroup heading label="App">
+          <NavGroup>{appRows}</NavGroup>
+        </FieldGroup>
+      ) : null}
       {/* Sprache und Look als eigener Abschnitt, damit beide im Sprungmenü stehen (Daria, 02.12.2026) */}
-      <FieldGroup heading label="Sprache & Look">
-        <NavGroup>
-          <NavGroupRow
-            title="Sprache"
-            description={languageName}
-            leading={<Icon name="language" size={ROW_ICON} color={color.accountCards.ink} />}
-            background={color.accountCards.functional[0]}
-            onPress={() => router.push('/account/language')}
-          />
-          {/* Look wählen: Kiez, Light-Modus, Mono (Daria, 2026-11-25) */}
-          <NavGroupRow
-            title="Look"
-            description={lookName(appLook.look)}
-            leading={<Icon name="look" size={ROW_ICON} color={color.accountCards.ink} />}
-            background={color.accountCards.functional[1]}
-            onPress={() => router.push('/account/look')}
-          />
-        </NavGroup>
-      </FieldGroup>
-      <FieldGroup heading label="Einstellungen">
-        <NavList>
-          <NavRow label="Benachrichtigungen" value={profile.push ? 'Push an' : 'Push aus'} onPress={() => router.push('/account/notifications')} />
-          <NavRow label="Zahlungsdaten" value={payoutValue} onPress={() => router.push('/account/payout')} />
-          <NavRow label="Umfrage" value="7 Fragen zur App" onPress={() => setSurvey(true)} />
-          {/* FAQ zur Privatheit (Daria, 03.12.2026) */}
-          <NavRow label="Wer sieht was?" value="Fragen zur Privatheit" onPress={() => router.push('/account/privatheit')} />
-          <NavRow label="Support" value="Frage oder Problem" onPress={() => router.push('/account/support')} />
-          {/* Installierte Version, Updates und neue APK (Daria, 2026-11-10) */}
-          <NavRow label="App-Version" value={installedVersionLabel()} onPress={() => router.push('/account/version')} />
-          <NavRow
-            label="Blockierte Personen"
-            value={blockedIds.length === 0 ? 'Niemand' : t('{blockedIds} blockiert', { blockedIds: blockedIds.length })}
-            onPress={() => router.push({ pathname: '/account/friends', params: { reiter: 'gesperrt' } })}
-          />
-          {/* Ob jemand aus dem Team Deine Daten abgerufen hat (Daria, 27.10.2026) */}
-          <NavRow label="Abrufe Deiner Daten" value="Durchs Team" onPress={() => router.push('/account/data-access')} />
-          {moderator ? <NavRow label="Moderation" value="Meldungen prüfen" onPress={() => router.push('/moderation')} /> : null}
-          {moderator ? <NavRow label="Umfrage-Ergebnis" value="Antworten zählen" onPress={() => router.push('/account/survey/results')} /> : null}
-          {moderator ? <NavRow label="Texte" value="Buttons, Kater, Rechtstexte" onPress={() => router.push('/texts')} /> : null}
-        </NavList>
-      </FieldGroup>
-      <FieldGroup heading label="Konto">
-        <NavList>
-          <NavRow
-            label="Zugangsdaten"
-            value={hasPassword ? 'E-Mail und Passwort' : 'Passwort fehlt noch'}
-            onPress={() => router.push('/account/credentials')}
-          />
-          {/* Weiteres Konto anmelden, danach Wechsel ohne Passwort (Daria, 2026-11-30) */}
-          {canAddAccount ? (
-            <NavRow label="Konto hinzufügen" value="Wechsel ohne Passwort" onPress={() => router.push({ pathname: '/onboarding/email', params: { konto: 'neu' } })} />
-          ) : null}
-          <NavRow label="Abmelden" onPress={toStart} />
-          <NavRow label="Konto 3 Monate pausieren" onPress={() => router.push('/account/pause')} />
-          <NavRow label="Konto löschen" tone="danger" onPress={() => router.push('/account/delete')} />
-        </NavList>
-      </FieldGroup>
-      <FieldGroup heading label="Rechtliches">
-        <NavList>
-          <NavRow label="Community-Regeln" onPress={() => router.push('/legal/regeln')} />
-          <NavRow label="Impressum" onPress={() => router.push('/legal/impressum')} />
-          <NavRow label="Datenschutz" onPress={() => router.push('/legal/datenschutz')} />
-          <NavRow label="Nutzungsbedingungen" value="Testphase" onPress={() => router.push('/legal/bedingungen')} />
-        </NavList>
-      </FieldGroup>
+      {lookRows.length ? (
+        <FieldGroup heading label="Sprache & Look">
+          <NavGroup>{lookRows}</NavGroup>
+        </FieldGroup>
+      ) : null}
+      {settingsRows.length ? (
+        <FieldGroup heading label="Einstellungen">
+          <NavList>{settingsRows}</NavList>
+        </FieldGroup>
+      ) : null}
+      {accountRows.length ? (
+        <FieldGroup heading label="Konto">
+          <NavList>{accountRows}</NavList>
+        </FieldGroup>
+      ) : null}
+      {legalRows.length ? (
+        <FieldGroup heading label="Rechtliches">
+          <NavList>{legalRows}</NavList>
+        </FieldGroup>
+      ) : null}
+      {searching && !anyRow ? <Notice message={t('Nichts in „Dein Konto“ passt zu Deiner Suche.')} /> : null}
       </SettingsSections>
       </Animated.View>
       <SurveyOverlay visible={survey} onClose={() => setSurvey(false)} />
     </SubScreen>
   );
+}
+
+/**
+ * Texte der Seiten, die „Dein Konto“ öffnet, in der Sprache der App. Die Seiten aus dem Code stehen in
+ * src/data/kontoSuche.json (scripts/konto-suche.mjs). Die Fragen zur Privatheit und die Rechtstexte kommen direkt aus
+ * ihren Quellen, damit sie nicht doppelt in der App liegen.
+ */
+function accountPages(): Record<string, string[]> {
+  const out: Record<string, string[]> = {};
+  for (const [page, list] of Object.entries(pageTexts as Record<string, string[]>)) out[page] = list.map((x) => t(x));
+  const faq = PRIVACY_FAQ.flatMap((section) => [section.heading, ...section.items.flatMap((item) => [item.question, item.answer])]);
+  out.privatheit = [...(out.privatheit ?? []), ...faq.map((x) => t(x))];
+  for (const id of Object.keys(legalDocs) as LegalDocId[]) {
+    const doc = legalDocs[id];
+    out[`recht-${id}`] = [doc.intro, ...doc.sections.flatMap((x) => [x.heading, ...x.paragraphs])].filter((x): x is string => !!x).map((x) => t(x));
+  }
+  return out;
 }
 
 /** Bis zu so vielen Gruppen je Abschnitt steht jede als eigene Zeile, darüber eine Zeile zur Liste (Maria, 20.12.2026) */
@@ -481,6 +587,10 @@ const styles = themed(() => StyleSheet.create({
   // Zwischen den Zeilen minimal enger als 16 (Maria, 21.12.2026: „minimal weniger space“): 6 oben und unten
   action: { flexDirection: 'row', alignItems: 'center', gap: space[8], paddingVertical: space[4] },
   actionText: { ...text.body, color: color.text.primary, flexShrink: 1 },
+  // Mit Fundstelle der Suche: Handlung und darunter die Stelle, in der Schrift der Unterzeilen (`NavGroupRow`)
+  actionFound: { gap: space[2], paddingVertical: space[4] },
+  actionLine: { flexDirection: 'row', alignItems: 'center', gap: space[8] },
+  actionNote: { ...text.bodySm, color: color.text.secondary },
   actionName: { fontFamily: nameFont(text.body.fontFamily) },
   // Derselbe Abstand wie im Inhalt von SubScreen, die Hülle für das Wischen nimmt ihn sonst weg
   slide: { gap: space[16] },

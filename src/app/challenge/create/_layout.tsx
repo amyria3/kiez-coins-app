@@ -10,10 +10,10 @@ import { parseStickers } from '../../../data/stickerPlacement';
 import { posterOf, withVideoParam } from '../../../data/video';
 import type { Participation, Riddle } from '../../../data/remote';
 import { LIVE_PLATFORMS, type LivePlatform } from '../../../data/crosspost';
-import { useSpaceOverride } from '../../../theme/signal';
-import { color, groundStyle } from '../../../theme/tokens';
+import { useSpaceOverride } from '@kiezcoins/ui/theme/signal';
+import { color, groundStyle } from '@kiezcoins/ui/theme/tokens';
 import { WaitForData } from '../../../components/WaitForData';
-import { useLook } from '../../../theme/look';
+import { useLook } from '@kiezcoins/ui/theme/look';
 import { feedHref } from '../../../lib/feedLink';
 
 // Entwurf einer neuen Challenge über beide Schritte und die Vorschau hinweg.

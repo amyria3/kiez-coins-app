@@ -1,15 +1,15 @@
 import { StyleSheet, View } from 'react-native';
-import { Text } from './T';
+import { Text } from '@kiezcoins/ui/components/T';
 
 import { formatBountyShort, formatRemainingShort } from '../data/format';
-import { Icon } from './icons/Icon';
+import { Icon } from '@kiezcoins/ui/components/icons/Icon';
 import type { Challenge, ChallengeStatus } from '../data/types';
 import { useStore } from '../data/store';
-import { themed, color, font, radius, space, stroke, text } from '../theme/tokens';
-import { appLook } from '../theme/look';
+import { themed, color, font, radius, space, stroke, text } from '@kiezcoins/ui/theme/tokens';
+import { appLook } from '@kiezcoins/ui/theme/look';
 
 import { CoinsIcon } from './icons/Brand';
-import { t, tAbout } from '../data/texts';
+import { t, tAbout } from '@kiezcoins/sprache/texts';
 
 /**
  * Badge-Prinzip im Kiez-Look (Daria, 2026-11-05): Pille, innen 8 seitlich, 4 oben, 6 unten.

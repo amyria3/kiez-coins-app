@@ -122,6 +122,58 @@ export function nowLine(at: Date): string {
   return `Heute ist ${day}, der ${two(p.d)}.${two(p.m)}.${p.y}, ${two(p.h)}:${two(p.min)} Uhr Berliner Zeit.`;
 }
 
+// Wetter und Jahreszeit (Maria Arkadieff, 2026-12-24, nach „Ich liege gerade in der Sonne auf dem Fensterbrett“ um
+// 22:49 im Dezember: „Wetterangaben bitte akkurat nach Wetter und Jahreszeit“). Der Kater wohnt in Leipzig, wo
+// KiezCoins herkommt. Das Wetter holt index.ts bei Open-Meteo (ohne Schlüssel); hier nur die Worte dafür.
+
+/** Ort des Katers für das Wetter */
+export const KATER_ORT = { name: 'Leipzig', lat: 51.34, lon: 12.37 };
+
+/** Jahreszeit in Berlin, meteorologisch (Dezember bis Februar Winter usw.) */
+export function jahreszeit(at: Date): 'Winter' | 'Frühling' | 'Sommer' | 'Herbst' {
+  const m = berlinParts(at).m;
+  if (m === 12 || m <= 2) return 'Winter';
+  if (m <= 5) return 'Frühling';
+  if (m <= 8) return 'Sommer';
+  return 'Herbst';
+}
+
+/** WMO-Wettercode (Open-Meteo `weather_code`) in Worten */
+export function wetterWort(code: number): string {
+  if (code === 0) return 'klar';
+  if (code === 1) return 'überwiegend klar';
+  if (code === 2) return 'teils bewölkt';
+  if (code === 3) return 'bedeckt';
+  if (code === 45 || code === 48) return 'Nebel';
+  if (code >= 51 && code <= 57) return 'Nieselregen';
+  if ((code >= 61 && code <= 67) || (code >= 80 && code <= 82)) return 'Regen';
+  if ((code >= 71 && code <= 77) || code === 85 || code === 86) return 'Schnee';
+  if (code >= 95) return 'Gewitter';
+  return 'wechselhaft';
+}
+
+/** Antwort von Open-Meteo, so weit der Kater sie braucht */
+export type Wetter = {
+  current?: { temperature_2m?: number; weather_code?: number; is_day?: number; wind_speed_10m?: number };
+  daily?: { sunrise?: string[]; sunset?: string[] };
+};
+
+/** Zeile für die Anleitung: Jahreszeit, hell oder dunkel, Wetter. Ohne Wetter sagt sie, dass er es nicht kennt. */
+export function draussenLine(at: Date, w: Wetter | null): string {
+  const zeit = `Jahreszeit: ${jahreszeit(at)}.`;
+  const c = w?.current;
+  if (!c || typeof c.temperature_2m !== 'number' || typeof c.weather_code !== 'number') {
+    return `${zeit} Das Wetter draußen kennst Du gerade nicht.`;
+  }
+  const uhr = (iso?: string) => (iso && /T\d\d:\d\d/.test(iso) ? iso.slice(11, 16) : null);
+  const auf = uhr(w?.daily?.sunrise?.[0]);
+  const unter = uhr(w?.daily?.sunset?.[0]);
+  const licht = c.is_day === 0 ? 'dunkel' : 'hell';
+  const sonne = auf && unter ? ` (Sonnenaufgang ${auf}, Sonnenuntergang ${unter})` : '';
+  const wind = typeof c.wind_speed_10m === 'number' && c.wind_speed_10m >= 30 ? ', windig' : '';
+  return `${zeit} Draußen in ${KATER_ORT.name} gerade: ${Math.round(c.temperature_2m)} °C, ${wetterWort(c.weather_code)}${wind}, ${licht}${sonne}.`;
+}
+
 export type McpTool = { name: string; description?: string; inputSchema?: Record<string, unknown> };
 export type ClaudeTool = { name: string; description: string; input_schema: { type: 'object'; [key: string]: unknown } };
 
@@ -221,6 +273,10 @@ export const KANON = [
   '  gefragt ist, auch nicht, was Du bist oder kannst.',
   // Live-Test 22.12.2026: er las Wochentag und Uhrzeit aus der Zeitangabe vor
   '- Datum und Uhrzeit nennst Du nur, wenn jemand danach fragt.',
+  // Maria 2026-12-24: „Wetterangaben bitte akkurat nach Wetter und Jahreszeit“ (er lag um 22:49 im Dezember in der Sonne)
+  '- Wetter, Licht und Jahreszeit nur so, wie sie in der Zeile „Jahreszeit“ unten stehen. Ist es dunkel, scheint keine',
+  '  Sonne, auch nicht auf dem Fensterbrett. Im Winter ist es kalt, im Sommer warm. Steht dort, dass Du das Wetter',
+  '  nicht kennst, erfindest Du keins. Das Wetter erwähnst Du nur, wenn es passt, nicht in jeder Antwort.',
   '',
   // Marias Stilistik-Dokumentation (Skill „daria-schreibstil“), gegen den Kanon geprüft, 22.12.2026. Maria, 20:44:
   // „Die API für das Cat The Käptn Modell darf / soll alle Informationen haben“, nur ihre Bewerbungsverfahren nicht.

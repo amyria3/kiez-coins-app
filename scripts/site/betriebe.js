@@ -14,19 +14,69 @@
   var schritte = [];
   var jetzt = 0;
 
+  // Echte App im Telefon (Vorführmodus, Maria Arkadieff, 26.12.2026): iframe mit app.kiezcoins.de/vorfuehrung. Die App
+  // meldet sich mit „bereit“, nimmt „gehe“ (Pfad) und „ring“ (Beschriftung der Stelle) und meldet „getippt“.
+  var appBox = document.getElementById('b-app');
+  var appFrame = null, appBereit = false, warten = [];
+  var appUrsprung = appBox ? new URL(appBox.dataset.src).origin : '';
+  function appSenden(msg) {
+    if (!appFrame) {
+      appFrame = document.createElement('iframe');
+      appFrame.src = appBox.dataset.src + '&ziel=' + encodeURIComponent(msg.kc === 'gehe' ? msg.pfad : '/schaufenster');
+      appFrame.title = texte.appTitel;
+      appFrame.setAttribute('loading', 'lazy');
+      appBox.appendChild(appFrame);
+      if (msg.kc === 'gehe') return;
+    }
+    if (appBereit) appFrame.contentWindow.postMessage(msg, appUrsprung);
+    else warten.push(msg);
+  }
+  window.addEventListener('message', function (e) {
+    if (!appFrame || e.source !== appFrame.contentWindow || e.origin !== appUrsprung || !e.data) return;
+    if (e.data.kc === 'bereit') {
+      appBereit = true;
+      warten.splice(0).forEach(function (m) { appFrame.contentWindow.postMessage(m, appUrsprung); });
+    } else if (e.data.kc === 'getippt') {
+      var s = schritte[jetzt], a = s && s.dataset.app ? JSON.parse(s.dataset.app) : null;
+      if (a && a.ziel === e.data.ziel && !a.zeigen) zeigen(jetzt + 1);
+    } else if (e.data.kc === 'fehlt') {
+      // Die App findet die Stelle nicht (z. B. andere Sprache): weiter per Knopf statt hängen zu bleiben
+      var s2 = schritte[jetzt], a2 = s2 && s2.dataset.app ? JSON.parse(s2.dataset.app) : null;
+      if (a2 && a2.ziel === e.data.ziel && jetzt < schritte.length - 1) weiterKnopf.hidden = false;
+    }
+  });
+  var weiterKnopf = document.getElementById('b-weiter');
+
   function zeigen(i) {
     jetzt = i;
     var s = schritte[i];
     nochmal.hidden = true;
+    if (weiterKnopf) weiterKnopf.hidden = true;
     if (!s) {
       bild.innerHTML = '<div class="b-screen b-bald"><p>' + texte.bald + '</p></div>';
+      bild.hidden = false;
       hinweis.textContent = texte.baldHinweis;
       zaehler.textContent = '';
       return;
     }
-    bild.innerHTML = s.innerHTML;
-    hinweis.textContent = s.dataset.hinweis;
+    // Erster Schritt: sagen, dass man im Telefon tippen kann (Maria Arkadieff, 26.12.2026)
+    hinweis.textContent = i === 0 ? texte.interaktiv + ' ' + s.dataset.hinweis : s.dataset.hinweis;
     zaehler.textContent = texte.schritt.replace('{n}', i + 1).replace('{m}', schritte.length);
+    var letzter = i === schritte.length - 1;
+    if (s.dataset.app) {
+      var a = JSON.parse(s.dataset.app);
+      bild.hidden = true;
+      bild.innerHTML = '';
+      if (a.pfad) appSenden({ kc: 'gehe', pfad: a.pfad });
+      appSenden({ kc: 'ring', ziel: a.ziel || null, fangen: !!a.fangen });
+      if (a.weiter && !letzter) weiterKnopf.hidden = false;
+      else if (letzter) nochmal.hidden = false;
+      return;
+    }
+    // Nachgebauter Bildschirm (fremde Seiten, Sicht der Kundschaft) über der App
+    appSenden({ kc: 'ring', ziel: null });
+    bild.hidden = false;
+    bild.innerHTML = s.innerHTML;
     var ziel = s.dataset.ziel && bild.querySelector('[data-tap="' + s.dataset.ziel + '"]');
     if (ziel) {
       ziel.classList.add('p-ring');
@@ -37,6 +87,7 @@
       nochmal.hidden = false;
     }
   }
+  if (weiterKnopf) weiterKnopf.addEventListener('click', function () { zeigen(jetzt + 1); });
 
   // Themen-Umschalter (Daria, 2026-11-29): zeigt nur die Funktionen des gewählten Themas. Ohne JavaScript stehen alle da.
   function thema(id) {

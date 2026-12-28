@@ -1,14 +1,14 @@
 import { StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 
-import { Button } from '../../components/Button';
+import { Button } from '@kiezcoins/ui/components/Button';
 import { AreaSwitches } from '../../components/AreaSwitches';
 import { KaterCard, QuestionHint, SettingsSections } from '../../components/Content';
 import { PageHead, SubScreen } from '../../components/Screen';
-import { Text } from '../../components/T';
+import { Text } from '@kiezcoins/ui/components/T';
 import { useAuth } from '../../data/auth';
 import { claimStrangerHandle } from '../../data/remote';
-import { t } from '../../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import { homeAfterOnboarding } from '../../data/pendingInvite';
 import { useStore } from '../../data/store';
 import { useFaceShown } from '../../data/features';
@@ -16,8 +16,8 @@ import { useFeature } from '../../data/unlock';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { TOUR_OFFER_DELAY_MS, TOUR_OFFER_KEY } from '../../data/tour';
 import { useGoBack } from '../../lib/goBack';
-import { useLook } from '../../theme/look';
-import { themed, color, text } from '../../theme/tokens';
+import { useLook } from '@kiezcoins/ui/theme/look';
+import { themed, color, text } from '@kiezcoins/ui/theme/tokens';
 
 /**
  * Route `onboarding/features`, Schritt 2 nach dem Anmelden: „Was möchtest Du tun?“ mit den Bereichen

@@ -4,15 +4,15 @@ import { StyleSheet, View } from 'react-native';
 import { FieldGroup, Notice } from '../../components/Content';
 import { HandButton } from '../../components/routine/cards';
 import { SubScreen } from '../../components/Screen';
-import { Text } from '../../components/T';
+import { Text } from '@kiezcoins/ui/components/T';
 import { bumpRoutine } from '../../data/routineView';
 import { capitalize, loadEnded, restoreReminder, type EndedReminder } from '../../data/reminders';
-import { localeTag, t } from '../../data/texts';
+import { localeTag, t } from '@kiezcoins/sprache/texts';
 import { useGoBack } from '../../lib/goBack';
-import { themed, color, space, text } from '../../theme/tokens';
-import { useLook } from '../../theme/look';
-import { DESKTOP_DAY_WIDTH, useColumnGap, useDesktop, usePageGutter } from '../../theme/layout';
-import { useDesktopContentWidth } from '../../components/DesktopNav';
+import { themed, color, space, text } from '@kiezcoins/ui/theme/tokens';
+import { useLook } from '@kiezcoins/ui/theme/look';
+import { DESKTOP_DAY_WIDTH, useColumnGap, useDesktop, usePageGutter } from '@kiezcoins/ui/theme/layout';
+import { useDesktopContentWidth } from '@kiezcoins/ui/components/desktopColumns';
 
 /**
  * Route `routine/papierkorb`, erst „Eimer“, dann „Papierkorb“ (Daria, 2026-11-30: „Wo sind die aufgegebenen Karten, wie wäre es mit nem kleinen Button mit

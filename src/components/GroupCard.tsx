@@ -1,21 +1,22 @@
 import { Children, Fragment, isValidElement, useState, type ReactElement, type ReactNode } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
-import { Text } from './T';
+import { Text } from '@kiezcoins/ui/components/T';
+import { unbreakablePieces, useWordFit } from '@kiezcoins/ui/components/WordFit';
 
 import { myEdensteine } from '../data/groups';
 import { useStore } from '../data/store';
 import type { Group } from '../data/types';
 import { LEVEL_WORD } from '../data/privacy';
-import { t } from '../data/texts';
-import { themed, color, markerShape, nameFont, size, space, text, withAlpha } from '../theme/tokens';
+import { t } from '@kiezcoins/sprache/texts';
+import { themed, color, markerShape, nameFont, size, space, text, withAlpha } from '@kiezcoins/ui/theme/tokens';
 import { LivingCrystal } from './icons/Brand';
 import { PageHead, type PageMotif } from './Screen';
-import { HoverFill } from './HoverFill';
-import { Icon } from './icons/Icon';
+import { HoverFill } from '@kiezcoins/ui/components/HoverFill';
+import { Icon } from '@kiezcoins/ui/components/icons/Icon';
 import { SvgXml } from 'react-native-svg';
-import { phXml } from './icons/phosphor';
-import { BadgeButton } from './ListToggle';
-import { SortableList } from './SortableList';
+import { phXml } from '@kiezcoins/ui/components/icons/phosphor';
+import { BadgeButton } from '@kiezcoins/ui/components/ListToggle';
+import { SortableList } from '@kiezcoins/ui/components/SortableList';
 
 /**
  * „Deine Gruppen“ als Register und als Index mit Fokus (Daria, 2026-11-30: „Den dritten finde ich am besten wo der
@@ -114,6 +115,9 @@ export function RegisterRow({
   onOpen: () => void;
   links: ReactNode;
 }) {
+  // Namen werden nie getrennt (UX-Regeln). Passt das längste Wort nicht in die Zeile, etwa bei großer Systemschrift,
+  // steht der Name eine Stufe kleiner (WordFit, 2026-12-24).
+  const nameFit = useWordFit(unbreakablePieces(name, false), [styles.name, [styles.name, styles.nameSmall], [styles.name, styles.nameSmaller]]);
   return (
     <View style={[styles.row, index === 0 && styles.rowFirst]}>
       <Text style={styles.nr}>{nr(index)}</Text>
@@ -122,8 +126,9 @@ export function RegisterRow({
           {({ hovered }: { pressed: boolean; hovered?: boolean }) => (
           <>
           <HoverFill on={hovered} />
-          <View style={styles.flex}>
-            <Text noTranslate style={styles.name} numberOfLines={2}>
+          <View style={styles.flex} onLayout={nameFit.onSpace}>
+            {nameFit.probe}
+            <Text noTranslate style={[styles.name, nameFit.rank === 1 && styles.nameSmall, nameFit.rank === 2 && styles.nameSmaller]} numberOfLines={2}>
               {name}
             </Text>
             {level || meta ? (
@@ -563,6 +568,8 @@ const styles = themed(() => {
   flex: { flex: 1, gap: space[8] },
   nr: { ...text.meta, color: color.text.secondary, width: 32 },
   name: { ...text.cardTitle, color: color.text.primary },
+  nameSmall: { ...text.cardTitleCompact },
+  nameSmaller: { ...text.cardTitleSmall },
   meta: { ...text.meta, color: color.text.secondary },
   level: { ...text.meta, color: color.text.primary },
   eden: { flexDirection: 'row', alignItems: 'center', gap: space[8], minHeight: 40 },

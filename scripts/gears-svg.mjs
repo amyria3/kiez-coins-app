@@ -1,5 +1,5 @@
 // Baut die sechs Zahnräder der Lade- und Startanimation aus Darias Zeichnung (assets/animations/gears-moving.svg).
-// Aufruf vom Repo-Ordner aus: `node scripts/gears-svg.mjs`. Schreibt src/components/icons/gearsSvgs.ts und die
+// Aufruf vom Repo-Ordner aus: `node scripts/gears-svg.mjs`. Schreibt packages/ui/components/icons/gearsSvgs.ts und die
 // Zahnräder vor dem Laden in public/index.html (zwischen den Markierungen „zahnraeder“).
 //
 // Ineinandergreifend (Daria, 2026-12-01: „passende Zahnräder“): In der Vorlage waren die drei kleinen Räder nur
@@ -284,11 +284,11 @@ const ts = [
   '];',
   '',
 ].join('\n');
-writeFileSync('src/components/icons/gearsSvgs.ts', ts);
+writeFileSync('packages/ui/components/icons/gearsSvgs.ts', ts);
 
 // ---------- public/index.html: Zahnräder vor dem Laden ----------
 
-// Farben wie color.start in src/theme/tokens.ts: große Räder Beige, die drei kleinen Rosa, Senf, Grün
+// Farben wie color.start in packages/ui/theme/tokens.ts: große Räder Beige, die drei kleinen Rosa, Senf, Grün
 const BOOT_COLORS = ['#EEE0C9', '#EEE0C9', '#EEE0C9', '#FFB2E5', '#ECCF55', '#7EE798'];
 const boot = [
   `<svg viewBox="0 0 ${viewBox[0]} ${viewBox[1]}" xmlns="http://www.w3.org/2000/svg">`,

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Text } from '../../components/T';
+import { Text } from '@kiezcoins/ui/components/T';
 
 import { FieldGroup, Notice, QuestionHint, SettingsSections } from '../../components/Content';
 import { SubScreen } from '../../components/Screen';
@@ -8,10 +8,10 @@ import { loadMyDataAccess, type DataAccess } from '../../data/dataAccess';
 import { formatDateLong } from '../../data/format';
 import { errorText } from '../../data/remote';
 import { useStore } from '../../data/store';
-import { localeTag, t } from '../../data/texts';
-import { themed, color, radius, space, text } from '../../theme/tokens';
+import { localeTag, t } from '@kiezcoins/sprache/texts';
+import { themed, color, radius, space, text } from '@kiezcoins/ui/theme/tokens';
 import { useGoBack } from '../../lib/goBack';
-import { useLook } from '../../theme/look';
+import { useLook } from '@kiezcoins/ui/theme/look';
 
 /**
  * Route `account/data-access` (Push aus „Dein Konto“): ob jemand aus dem Team Deine Daten abgerufen hat

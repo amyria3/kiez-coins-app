@@ -1,7 +1,7 @@
 import { StyleSheet, View } from 'react-native';
 
 import { CHAT_GAP_SAME, Notice } from '../Content';
-import { themed } from '../../theme/tokens';
+import { themed } from '@kiezcoins/ui/theme/tokens';
 
 /**
  * „Wer darf posten?“, solange niemand sonst in der Gruppe des Schaufensters ist (Daria, 2026-11-23): zwei Nachrichten

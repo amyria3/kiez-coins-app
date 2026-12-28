@@ -3,7 +3,7 @@
 // Dorf-Icon: Baum hinter das kleine Haus. Der Baum endet am Haus mit Luft (R = halbe Linie + Lücke + halbe Linie).
 import fs from 'fs';
 import { chromium } from 'playwright';
-import { klartextSvgs } from '../../src/components/icons/klartextSvgs.ts';
+import { klartextSvgs } from '../../packages/ui/components/icons/klartextSvgs.ts';
 const src = klartextSvgs.village.svg('#000', 1, 0);
 const ds = [...src.matchAll(/<path d="([^"]+)"/g)].map((m) => m[1]);
 const [treeD, house1D, house2D] = ds;

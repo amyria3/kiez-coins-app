@@ -3,7 +3,7 @@ import { ActivityIndicator, Platform, Pressable, ScrollView, StyleSheet, useWind
 import { Image } from 'expo-image';
 import { Redirect, useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 
-import { Button } from '../../../components/Button';
+import { Button } from '@kiezcoins/ui/components/Button';
 import { Notice, pairStyles } from '../../../components/Content';
 import { NavigationBar } from '../../../components/NavigationBar';
 import { PageTabBar } from '../../../components/TabBar';
@@ -11,15 +11,15 @@ import { RichText } from '../../../components/RichText';
 import { SubScreen } from '../../../components/Screen';
 import { AddSlot } from '../../../components/AddSlot';
 import { ShowcaseActions } from '../../../components/showcase/ShowcaseActions';
-import { Pill } from '../../../components/Pill';
-import { Fan } from '../../../components/Fan';
+import { Pill } from '@kiezcoins/ui/components/Pill';
+import { Fan } from '@kiezcoins/ui/components/Fan';
 import * as Clipboard from 'expo-clipboard';
 import { ActionSet, resolveActions, type ActionItem } from '../../../components/ActionMenu';
 import { showcaseHead } from '../../../data/actions';
 import { ShowcaseEventCard } from '../../../components/ShowcaseEventCard';
 import { PlaceholderText, ServicesPoster, ShowcaseCover, ShowcaseLogo, StandardPosts } from '../../../components/ShowcasePlaceholder';
-import { Text } from '../../../components/T';
-import { Icon } from '../../../components/icons/Icon';
+import { Text } from '@kiezcoins/ui/components/T';
+import { Icon } from '@kiezcoins/ui/components/icons/Icon';
 import { HandButton } from '../../../components/routine/cards';
 import { styles as routine } from '../../../components/routine/styles';
 import {
@@ -46,18 +46,19 @@ import {
 } from '../../../data/showcase';
 import { contactGroups, serviceItems, socialLink, telLink } from '../../../data/digitalCard.mjs';
 import { useReveal, Veiled } from '../../../components/Veiled';
+import { useContactVeiled } from '../../../components/showcase/useContactVeiled';
 import { countShowcaseVisit } from '../../../data/showcaseCard';
 import { useAuth } from '../../../data/auth';
 import { rememberInvite } from '../../../data/pendingInvite';
 import { useStore } from '../../../data/store';
-import { t } from '../../../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import { useGoBack } from '../../../lib/goBack';
 import { openInMaps, openLink, sharePlace } from '../../../lib/places';
 import { shareLink } from '../../../lib/share';
-import { themed, color, radius, shapes, space, text } from '../../../theme/tokens';
-import { FEED_WALL_WIDTH, useDesktop, usePageGutter } from '../../../theme/layout';
-import { useDesktopContentWidth } from '../../../components/DesktopNav';
-import { useLook } from '../../../theme/look';
+import { themed, color, radius, shapes, space, text } from '@kiezcoins/ui/theme/tokens';
+import { FEED_WALL_WIDTH, useDesktop, usePageGutter } from '@kiezcoins/ui/theme/layout';
+import { useDesktopContentWidth } from '@kiezcoins/ui/components/desktopColumns';
+import { useLook } from '@kiezcoins/ui/theme/look';
 import { SeenBecause } from '../../../components/showcase/SeenBecause';
 import { feedHref } from '../../../lib/feedLink';
 import { useShowcaseRouteId, withShowcaseRoute } from '../../../components/showcase/ShowcaseRoute';
@@ -423,7 +424,7 @@ function ShowcaseScreen() {
             (2026-11-17 bis 2026-11-29) */}
         {cards.length ? (
           <PosterMenu items={access.founder ? editAt('angaben') : []} label="Mehr zu „Gut zu wissen“" editLabel="„Gut zu wissen“ bearbeiten" style={desktop && servicesOnPoster ? styles.posterCol : undefined}>
-            <InfoPoster cards={cards} name={s.name} />
+            <InfoPoster cards={cards} name={s.name} showcaseId={s.id} />
           </PosterMenu>
         ) : null}
         </View>
@@ -714,10 +715,11 @@ const POSTER_LABEL: Record<string, string> = {
  * Serie. Links und Aktionen (In Karten öffnen, Ort teilen, Termin buchen, Bezahlen) stehen als unterstrichener Text in
  * der Zeile, keine Knöpfe auf dem Plakat. Feste Farben wie die Standard-Posts.
  */
-function InfoPoster({ cards, name }: { cards: InfoCardData[]; name: string }) {
+function InfoPoster({ cards, name, showcaseId }: { cards: InfoCardData[]; name: string; showcaseId: string }) {
   // Adresse, Mail und Telefon verschwommen bis zum Antippen, wie auf der Digitalen Visitenkarte (Daria, 07.12.2026:
   // „Wieso … in der Karte aber im Schaufenster nicht?“). Antippen deckt auf und kopiert.
-  const { reveal, isShown, heading } = useReveal();
+  // Das Schaufenster kann es ausschalten (Maria Arkadieff, 26.12.2026, Migration 20261227000100)
+  const { reveal, isShown, heading } = useReveal(useContactVeiled(showcaseId));
   return (
     <View style={[styles.poster, styles.posterFill]}>
       <Text style={styles.posterKicker}>Gut zu wissen</Text>

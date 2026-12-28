@@ -2,11 +2,11 @@
 // Ein Eintrag oder beliebig viele; Text allein oder mit Aktion (fegen, winken, brille, stampfen).
 import raw from './kater-sprueche.json';
 import { FACE_GUESS, type FaceExpression } from './faceExpression';
-import { t } from './texts';
+import { t } from '@kiezcoins/sprache/texts';
 
 export type KaterAction = 'fegen' | 'winken' | 'brille' | 'stampfen';
 export type KaterSaying = { text: string; aktion?: KaterAction };
-type SayingList = 'hallo' | 'sprueche';
+type SayingList = 'hallo' | 'sprueche' | 'wiederkommen';
 
 const listen = raw as unknown as Record<SayingList, (string | KaterSaying)[]>;
 const lastShown: Partial<Record<SayingList, number>> = {};

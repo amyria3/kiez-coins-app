@@ -18,16 +18,16 @@ import {
   type StickerCollection,
 } from '../../data/stickers';
 import { useStore } from '../../data/store';
-import { t } from '../../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import { useFeature } from '../../data/unlock';
-import { themed, color, radius, space, text } from '../../theme/tokens';
+import { themed, color, radius, space, text } from '@kiezcoins/ui/theme/tokens';
 import { AddSlot } from '../AddSlot';
-import { Button } from '../Button';
+import { Button } from '@kiezcoins/ui/components/Button';
 import { Explanation, Notice } from '../Content';
-import { Dialog } from '../Dialog';
+import { Dialog } from '@kiezcoins/ui/components/Dialog';
 import { TextField } from '../Form';
-import { IconButton } from '../IconButton';
-import { Text } from '../T';
+import { IconButton } from '@kiezcoins/ui/components/IconButton';
+import { Text } from '@kiezcoins/ui/components/T';
 
 /**
  * Eigene Sticker-Kollektionen auswählen und anlegen (Maria Arkadieff, 2026-12-10). Öffnet sich über den Sticker-Knopf
@@ -65,6 +65,8 @@ export function StickerChooser({ onPick, onClose }: { onPick: (sticker: Sticker)
   const { currentUserId } = useStore();
   const { height } = useWindowDimensions();
   const { collections, update } = useStickerCollections();
+  // Eigene zählen für Erklärung und Grenze; KiezCoins-Sticker stehen nur zum Aufkleben da
+  const ownCount = collections.filter((c) => !c.shared).length;
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   // Name einer neuen Kollektion (`id` leer) oder einer, die umbenannt wird
@@ -156,7 +158,7 @@ export function StickerChooser({ onPick, onClose }: { onPick: (sticker: Sticker)
       <Dialog title="Deine Sticker" onDismiss={onClose} avoidKeyboard buttons={<Button label="Schließen" variant="secondary" onPress={onClose} />}>
         {/* Höchstens so hoch, dass Titel, Knopf und 24 Luft rundum im Fenster bleiben */}
         <ScrollView style={[styles.scroll, { maxHeight: Math.max(240, height - 280) }]} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          {collections.length ? null : (
+          {ownCount ? null : (
             <Explanation
               question="Was sind eigene Sticker?"
               answer="Bilder mit durchsichtigem Grund, am besten PNG. Du legst sie in Kollektionen ab, die nur Du siehst. Klebst Du einen auf das Foto eines Posts, sehen ihn alle, die den Post sehen."
@@ -166,6 +168,10 @@ export function StickerChooser({ onPick, onClose }: { onPick: (sticker: Sticker)
             <View key={c.id} style={styles.collection}>
               {naming?.id === c.id ? (
                 nameField
+              ) : c.shared ? (
+                <Text noTranslate style={styles.name} numberOfLines={1}>
+                  {c.name}
+                </Text>
               ) : (
                 <View style={styles.head}>
                   <Text noTranslate style={styles.name} numberOfLines={1}>
@@ -206,16 +212,16 @@ export function StickerChooser({ onPick, onClose }: { onPick: (sticker: Sticker)
                     key={s.id}
                     accessibilityRole="button"
                     accessibilityLabel={t('Sticker aufkleben')}
-                    accessibilityHint={t('Drücke lange auf einen Sticker, um ihn aus der Kollektion zu nehmen.')}
+                    accessibilityHint={c.shared ? undefined : t('Drücke lange auf einen Sticker, um ihn aus der Kollektion zu nehmen.')}
                     onPress={() => onPick(s)}
-                    onLongPress={() => setRemoving(s)}
+                    onLongPress={c.shared ? undefined : () => setRemoving(s)}
                     delayLongPress={450}
                     style={({ pressed }) => [styles.tile, (pressed || removing?.id === s.id) && styles.pressed]}
                   >
                     <Image source={s.source} contentFit="contain" style={styles.tileImage} />
                   </Pressable>
                 ))}
-                {c.stickers.length < MAX_STICKERS_PER_COLLECTION ? (
+                {!c.shared && c.stickers.length < MAX_STICKERS_PER_COLLECTION ? (
                   <AddSlot tile seed={n} label="Sticker hinzufügen" onPress={() => !busy && upload(c)} style={styles.tileSize} />
                 ) : null}
               </View>
@@ -230,8 +236,8 @@ export function StickerChooser({ onPick, onClose }: { onPick: (sticker: Sticker)
           ))}
           {naming && !naming.id ? (
             nameField
-          ) : collections.length < MAX_COLLECTIONS ? (
-            <AddSlot label="Neue Kollektion" hint={collections.length ? undefined : 'Nur Du siehst Deine Kollektionen.'} onPress={() => setNaming({ name: '' })} />
+          ) : ownCount < MAX_COLLECTIONS ? (
+            <AddSlot label="Neue Kollektion" hint={ownCount ? undefined : 'Nur Du siehst Deine Kollektionen.'} onPress={() => setNaming({ name: '' })} />
           ) : null}
           {busy ? <Notice message="Wird gespeichert …" /> : null}
           {problem ? <Notice variant="warning" message={problem} /> : null}

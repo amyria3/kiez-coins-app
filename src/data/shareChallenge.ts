@@ -6,7 +6,7 @@ import { framePhotoFiles, sheetImageFiles, type SheetAuthor } from '../lib/sheet
 import { WEB_APP_URL } from './groups';
 import { shareChallengePublicly } from './remote';
 import { useStore } from './store';
-import { t } from './texts';
+import { t } from '@kiezcoins/sprache/texts';
 import type { Challenge } from './types';
 
 /** Öffentliche Seite eines geteilten Posts (Vercel-Funktion api/c.mjs). */
@@ -127,7 +127,7 @@ export function useShareChallenge(): (challenge: Challenge) => Promise<void> {
     // Handy: mit Freund:innen der Dialog, sonst direkt das Teilen-Menü des Systems
     if (Platform.OS !== 'web') {
       if (challengeId && openShareDialog(makeMessage().then((message) => ({ files: [], message, challengeId })), (message) => void shareText(message))) return;
-      return shareText(await makeMessage());
+      return void (await shareText(await makeMessage()));
     }
 
     const author = users.find((u) => u.id === challenge.authorId);
@@ -153,6 +153,6 @@ export function useShareChallenge(): (challenge: Challenge) => Promise<void> {
       prepared.set(key, job);
       job.catch(() => prepared.delete(key));
     }
-    if (!openShareDialog(job, (message) => void shareText(message))) return shareText((await job).message);
+    if (!openShareDialog(job, (message) => void shareText(message))) await shareText((await job).message);
   };
 }

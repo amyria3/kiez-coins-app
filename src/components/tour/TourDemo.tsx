@@ -3,7 +3,7 @@ import { AccessibilityInfo, Animated, Easing, Platform, Pressable, StyleSheet, V
 
 import { AudienceHint } from '../AudienceHint';
 import { BeforeAfterPost } from '../BeforeAfterPost';
-import { Button } from '../Button';
+import { Button } from '@kiezcoins/ui/components/Button';
 import { ChallengePost } from '../ChallengePost';
 import { KaterCard } from '../Content';
 import { Segments } from '../FeedHeader';
@@ -18,15 +18,15 @@ import { RewardField, type RewardValue } from '../compose/RewardField';
 import { DemoTaskCard } from '../RoutineList';
 import { DigitalCard } from '../showcase/DigitalCard';
 import { RoutineCalendar, ShortList } from '../routine/calendar';
-import { Text } from '../T';
+import { Text } from '@kiezcoins/ui/components/T';
 import { sampleChallenges, sampleUsers } from '../../data/sample';
-import { t } from '../../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import type { Challenge } from '../../data/types';
 import { addDays, localDate, type Reminder } from '../../data/reminders';
 import type { CalendarEvent } from '../../data/calendar';
 import type { Showcase } from '../../data/showcase';
 import type { LivePlatform } from '../../data/crosspost';
-import { themed, color, radius, space, text, groundStyle } from '../../theme/tokens';
+import { themed, color, radius, space, text, groundStyle } from '@kiezcoins/ui/theme/tokens';
 
 /**
  * Beispiele der Tour zum Ausprobieren (Daria, 31.10.2026): Jede Seite zeigt echte Elemente der App mit Beispieldaten.
