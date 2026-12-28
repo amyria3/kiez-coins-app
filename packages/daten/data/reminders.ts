@@ -141,7 +141,7 @@ export async function loadReminders(): Promise<Reminder[] | null> {
     ? await supabase.from('reminder_skipped').select('reminder_id, day').in('reminder_id', rows.map((r) => r.id)).gte('day', localDate(since))
     : { data: [] as { reminder_id: string; day: string }[] };
   const skippedRows = (skipped ?? []) as { reminder_id: string; day: string }[];
-  const postponed = await loadPostponed();
+  const postponed = await loadPostponed(rows.filter((r) => !r.on_date && !!r.per_week).map((r) => r.id), today0);
   return rows.map((r) => {
     const mine = doneRows.filter((d) => d.reminder_id === r.id);
     const mySkips = r.on_date ? [] : skippedRows.filter((d) => d.reminder_id === r.id);
@@ -570,12 +570,14 @@ export async function loadCheckIn(day: string): Promise<{ mood: Mood; answers: s
 /**
  * Auf morgen schieben (Daria, 2026-11-29). Baut auf „Später“ auf, reicht aber bis morgen:
  * - Einmalige Aufgabe von heute: Der Tag wird morgen, für alle Geräte. Uhrzeit und Frist bleiben.
- * - „x-mal pro Woche“: Heute ruht sie, ohne dass das Wochenziel sinkt; morgen ist sie wieder offen. Wie „Später“ gilt
- *   das nur auf diesem Gerät, eine eigene Tabelle braucht es dafür nicht.
+ * - „x-mal pro Woche“: Heute ruht sie, ohne dass das Wochenziel sinkt; morgen ist sie wieder offen. Seit 2026-12-28
+ *   steht das in `reminder_postponed` (Migration 20261229000200), damit KiezCoins und der Kalender auf allen Geräten
+ *   dasselbe zeigen. Der Gerätespeicher läuft weiter mit: ältere Versionen lesen nur ihn, und ohne Tabelle oder Netz
+ *   bleibt es wie bisher auf diesem Gerät.
  * Die Karte bietet es nur an, wenn `canPostpone` stimmt.
  */
 const POSTPONED_KEY = 'routine-auf-morgen';
-async function loadPostponed(): Promise<Record<string, string>> {
+async function loadPostponedLocal(): Promise<Record<string, string>> {
   try {
     const v = await AsyncStorage.getItem(POSTPONED_KEY);
     return v ? (JSON.parse(v) as Record<string, string>) : {};
@@ -583,11 +585,29 @@ async function loadPostponed(): Promise<Record<string, string>> {
     return {};
   }
 }
-async function savePostponed(id: string, day: string | null): Promise<boolean> {
+/** Heute ruhende „x-mal pro Woche“ (`ids`), aus Datenbank und Gerät zusammen; nur der Tag `today` zählt */
+async function loadPostponed(ids: string[], today: string): Promise<Record<string, string>> {
+  const local = Object.fromEntries(Object.entries(await loadPostponedLocal()).filter(([id, d]) => d === today && ids.includes(id)));
+  if (!ids.length) return local;
+  const { data, error } = await supabase.from('reminder_postponed').select('reminder_id').in('reminder_id', ids).eq('day', today);
+  if (error || !data) return local;
+  const server = Object.fromEntries((data as { reminder_id: string }[]).map((d) => [d.reminder_id, today]));
+  // Was nur auf diesem Gerät liegt (vor der Migration geschoben), einmal nachtragen
+  const missing = Object.keys(local).filter((id) => !server[id]);
+  if (missing.length)
+    supabase
+      .from('reminder_postponed')
+      .upsert(missing.map((reminder_id) => ({ reminder_id, day: today })), { onConflict: 'reminder_id,day', ignoreDuplicates: true })
+      .then(({ error: failed }) => (failed ? undefined : Promise.all(missing.map((id) => savePostponedLocal(id, null)))), () => undefined);
+  return { ...local, ...server };
+}
+/** Tabelle gibt es (noch) nicht: Migration nicht eingespielt */
+const noTable = (e: { code?: string } | null) => e?.code === '42P01' || e?.code === 'PGRST205';
+async function savePostponedLocal(id: string, day: string | null): Promise<boolean> {
   try {
     const today = localDate();
     // Nur heutige Einträge behalten, ältere haben sich erledigt
-    const all = Object.fromEntries(Object.entries(await loadPostponed()).filter(([, d]) => d === today));
+    const all = Object.fromEntries(Object.entries(await loadPostponedLocal()).filter(([, d]) => d === today));
     if (day) all[id] = day;
     else delete all[id];
     await AsyncStorage.setItem(POSTPONED_KEY, JSON.stringify(all));
@@ -595,6 +615,25 @@ async function savePostponed(id: string, day: string | null): Promise<boolean> {
   } catch {
     return false;
   }
+}
+/**
+ * Schreibt in die Datenbank. Nur wenn das scheitert (keine Tabelle, kein Netz), merkt sich das Gerät den Tag. So heißt
+ * ein Eintrag im Gerätespeicher immer „noch nicht in der Datenbank“, und „Zurück auf heute“ auf einem anderen Gerät
+ * wird nicht von hier aus wieder überschrieben.
+ */
+async function savePostponed(id: string, day: string | null): Promise<boolean> {
+  const today = localDate();
+  const { error } = day
+    ? await supabase.from('reminder_postponed').upsert({ reminder_id: id, day }, { onConflict: 'reminder_id,day', ignoreDuplicates: true })
+    : await supabase.from('reminder_postponed').delete().eq('reminder_id', id).eq('day', today);
+  if (!error) {
+    await savePostponedLocal(id, null);
+    return true;
+  }
+  const local = await savePostponedLocal(id, day);
+  // Zurück auf heute, aber die Datenbank war nicht zu erreichen: Die Zeile dort bliebe, also nicht als geklappt melden.
+  // Fehlt die Tabelle noch (Migration nicht eingespielt), gilt wie bisher nur das Gerät.
+  return day || noTable(error) ? local : false;
 }
 export async function postponeReminder(r: Reminder): Promise<boolean> {
   if (r.onDate) {
