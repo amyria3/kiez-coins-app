@@ -102,7 +102,7 @@ Deno.serve(async (req) => {
       const local = { ...payload, ...translatePush(d.lang, row.category, row.title, row.body) };
       const out = sharedEndpoints.has(d.endpoint) ? forAccount(local) : local;
       try {
-        if (d.kind === 'web') await sendWeb(d, out);
+        if (d.kind === 'web') await sendWeb(d, d.lang ? { ...out, lang: d.lang } : out);
         else {
           const ticket = await sendExpo(d, out);
           if (ticket) tickets.push({ ticket, rowId: row.id, deviceId: d.id });
@@ -160,7 +160,8 @@ async function checkReceipts(
   }
 }
 
-type Payload = { title: string; body: string; url: string; tag: string; sender?: Sender };
+/** `lang`: Sprache des Geräts, nur für Web-Push; der Service Worker beschriftet damit die Knöpfe (public/sw.js) */
+type Payload = { title: string; body: string; url: string; tag: string; sender?: Sender; lang?: string };
 type Sender = { id: string; avatar: string | null };
 
 /**
@@ -189,13 +190,17 @@ async function sender(admin: ReturnType<typeof createClient>, url: string, recip
  */
 /**
  * Knöpfe in der Mitteilung (2026-12-22): eigene Erinnerung „Erledigt“/„In einer Stunde“, Nachricht „Antworten“.
+ * Mit Ort (`ort=`, 2026-12-28) dazu „In Google Maps öffnen“, bei Terminen aus Kalender und Schaufenster mit
+ * „Termin anzeigen“.
  * Die Kategorien legt die App an (src/data/pushActions.native.ts); gleiche Zuordnung wie src/data/pushTarget.ts.
  * Ältere Builds kennen die Kategorie nicht und zeigen die Mitteilung ohne Knöpfe.
  */
 function expoCategory(p: Payload): string | null {
   const category = p.tag.slice(0, p.tag.indexOf('-'));
   const url = p.url;
-  if (category === 'reminders' && /^\/routine\/[0-9a-f-]{36}([?#]|$)/i.test(url)) return 'erinnerung';
+  const place = /[?&]ort=[^&#]/.test(url);
+  if (category === 'reminders' && /^\/routine\/[0-9a-f-]{36}([?#]|$)/i.test(url)) return place ? 'erinnerung-ort' : 'erinnerung';
+  if (category === 'reminders' && place && /^\/routine([?#]|$)/i.test(url)) return 'termin-ort';
   if (category === 'messages' && /^\/chat\/[0-9a-f-]{36}([?#]|$)/i.test(url)) return 'nachricht';
   return null;
 }

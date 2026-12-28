@@ -3,6 +3,34 @@
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (event) => event.waitUntil(self.clients.claim()));
 
+// Knöpfe bei Terminen mit Ort (Maria, 2026-12-28: „in Google Maps öffnen, eine Option. In KiezCoins öffnen oder Termin
+// anzeigen, die andere Option“). Gleiche Zuordnung wie pushCategory in src/data/pushTarget.ts. Chrome und Edge zeigen
+// sie, Safari und Firefox lassen sie weg; Tippen auf die Mitteilung führt überall zum Termin.
+const LABELS = {
+  de: ['Termin anzeigen', 'In Google Maps öffnen'],
+  en: ['Show appointment', 'Open in Google Maps'],
+  fr: ['Afficher le rendez-vous', 'Ouvrir dans Google Maps'],
+  uk: ['Показати зустріч', 'Відкрити в Google Maps'],
+  ru: ['Показать встречу', 'Открыть в Google Maps'],
+  ar: ['عرض الموعد', 'افتح في خرائط Google'],
+  he: ['הצג את הפגישה', 'פתח ב־Google Maps'],
+};
+function placeOf(url) {
+  const m = /[?&]ort=([^&#]+)/.exec(url);
+  if (!m) return null;
+  try {
+    return decodeURIComponent(m[1].replace(/\+/g, ' ')).trim() || null;
+  } catch (e) {
+    return null;
+  }
+}
+function actionsFor(data, url) {
+  if (typeof data.tag !== 'string' || data.tag.indexOf('reminders-') !== 0 || !placeOf(url)) return [];
+  const lang = String(data.lang || (self.navigator && self.navigator.language) || 'de').slice(0, 2);
+  const [show, maps] = LABELS[lang] || LABELS.de;
+  return /^\/routine(?:[?#]|$)/i.test(url) ? [{ action: 'zeigen', title: show }, { action: 'karte', title: maps }] : [{ action: 'karte', title: maps }];
+}
+
 self.addEventListener('push', (event) => {
   let data = {};
   try {
@@ -27,6 +55,7 @@ self.addEventListener('push', (event) => {
     tag: chat ? 'chat-' + chat[1].toLowerCase() : data.tag,
     renotify: !!chat,
     data: { url },
+    actions: actionsFor(data, url),
   };
   const title = data.title || 'KiezCoins';
   const shown = self.clients
@@ -62,7 +91,13 @@ self.addEventListener('push', (event) => {
 // Tippen öffnet die passende Seite: in einem offenen Fenster der App, sonst in einem neuen
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const url = new URL((event.notification.data && event.notification.data.url) || '/', self.location.origin).href;
+  const path = (event.notification.data && event.notification.data.url) || '/';
+  const place = event.action === 'karte' ? placeOf(path) : null;
+  if (place) {
+    event.waitUntil(self.clients.openWindow('https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(place)));
+    return;
+  }
+  const url = new URL(path, self.location.origin).href;
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
       for (const client of list) {

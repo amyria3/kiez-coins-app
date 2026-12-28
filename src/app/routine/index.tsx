@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { NavigationBar } from '../../components/NavigationBar';
@@ -10,11 +10,17 @@ import { useGoBack } from '../../lib/goBack';
 import { themed, color, space, groundStyle } from '../../theme/tokens';
 import { useLook } from '../../theme/look';
 import { feedHref } from '../../lib/feedLink';
+import { localDate } from '../../data/reminders';
+import { setFocusCard, setRoutineDay } from '../../data/routineView';
 
 /**
  * Route `routine`. Die Routine ist ein Reiter im Feed (Daria, 2026-11-11): Oben steht der Umschalter, keine eigene
  * Kopfzeile. Die Seite leitet deshalb in den Feed weiter, z. B. nach „Neue Erinnerung“ ohne Verlauf.
  * Nur wo der Feed keinen Reiter „Routine“ hat (Look „Fashionable“), bleibt sie eine eigene Seite.
+ *
+ * `?tag=JJJJ-MM-TT&karte=<Schlüssel>` öffnet einen Tag und holt eine Karte nach vorn, wie ein Tippen auf den Termin im
+ * Kalender (Maria, 2026-12-28: „Beim Klick auf die Benachrichtigung landete ich in der App. Nicht beim Termin“). So
+ * verlinken die Mitteilungen zu Terminen aus Kalendern (`e:<id>`) und gemerkten Schaufenster-Terminen (`s:<id>`).
  */
 export default function Routine() {
   useLook();
@@ -22,6 +28,12 @@ export default function Routine() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const inFeed = useRoutineEnabled() && true;
+  const { tag, karte } = useLocalSearchParams<{ tag?: string; karte?: string }>();
+  // Vor dem Weiterleiten setzen: Tag und Karte sind geteilt (routineView), der Stapel liest sie beim Erscheinen
+  useEffect(() => {
+    if (typeof tag === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(tag)) setRoutineDay(tag === localDate(new Date()) ? null : tag);
+    if (typeof karte === 'string' && karte) setFocusCard(karte);
+  }, [tag, karte]);
   useEffect(() => {
     if (inFeed) router.dismissTo(feedHref({ reiter: 'routine' }));
   }, [inFeed, router]);

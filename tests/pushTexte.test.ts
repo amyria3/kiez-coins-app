@@ -13,6 +13,14 @@ describe('Mitteilungen übersetzen', () => {
     assert.deepEqual(translatePush(null, 'friends', row.title, row.body), row);
     assert.deepEqual(translatePush('xx', 'friends', row.title, row.body), row);
   });
+  it('Termin aus einem Kalender nennt den Kalender, mit Ort (2026-12-28)', () => {
+    assert.deepEqual(translatePush('en', 'reminders', 'Um 11:30: Klavier', 'Aus Josefs Family, in einer Stunde.').body, 'From Josefs Family, in an hour.');
+    assert.equal(
+      translatePush('en', 'reminders', 'Um 15:00: Treffen', 'Aus Termine, in einer Stunde. Ort: Café Fleury, Berlin.').body,
+      'From Termine, in an hour. Place: Café Fleury, Berlin.',
+    );
+    assert.equal(translatePush('en', 'reminders', 'Um 15:00: Lesung', 'Auentee, in einer Stunde.').body, 'Auentee, in an hour.');
+  });
   it('Titel und Text mit Namen und Post', () => {
     assert.deepEqual(translatePush('en', 'comments', 'Neuer Kommentar zu „Hof fegen“', 'Kim: Bild'), {
       title: 'New comment on “Hof fegen”',
@@ -106,7 +114,7 @@ const IGNORE = new Set([
   'messages', 'challenges', 'friends', 'showcase', 'mentions', 'comments', 'reminders', 'likes', 'groups', 'moderation',
   'crosspost', 'news', 'draft', 'deleted', 'public', 'accepted', 'reported', 'confirmed', 'paid', 'error', 'start',
   'deadline', 'sachlich', 'frech', 'woche', 'abend', 'challenge_reports', 'crosspost_posts', 'UPDATE', 'INSERT',
-  'FMHH24:MI', 'image/%', 'Cat The Cäptn', 'Europe/Berlin', 'neuigkeit=',
+  'FMHH24:MI', 'YYYY-MM-DD', 'image/%', 'Cat The Cäptn', 'Europe/Berlin', 'neuigkeit=',
   // Ort hinter Erinnerungen übersetzt translateBody getrennt
   'Ort:',
 ]);

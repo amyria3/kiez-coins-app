@@ -220,8 +220,18 @@ async function fetchIcs(start: string): Promise<string | null> {
   }
 }
 
-/** `calBooking`: Buchungsnummer, wenn der Termin aus Cal.com kommt (Daria, 2026-11-25); damit bietet die App „Absagen“ an */
-type Out = { id: string; title: string; start: string; end?: string; allDay: boolean; calendar: string; calBooking?: string };
+/**
+ * `calBooking`: Buchungsnummer, wenn der Termin aus Cal.com kommt (Daria, 2026-11-25); damit bietet die App „Absagen“ an.
+ * `location`: Ort aus LOCATION (Maria, 2026-12-28: „Es muss natürlich die Location zeigen“), auf der Karte und in der
+ * Mitteilung eine Stunde vorher.
+ */
+type Out = { id: string; title: string; start: string; end?: string; allDay: boolean; calendar: string; calBooking?: string; location?: string };
+
+/** Ort in einer Zeile: Adressen aus Google und iCloud kommen oft mit Zeilenumbrüchen */
+const placeOf = (v: unknown): string | undefined => {
+  const s = typeof v === 'string' ? v.replace(/\s*\n\s*/g, ', ').replace(/\s+/g, ' ').trim() : '';
+  return s ? s.slice(0, 300) : undefined;
+};
 
 // Cal.com-Buchung erkennen: UID „<nummer>@Cal.com“ oder Link cal.com/booking/<nummer> in der Beschreibung.
 // Dieselbe Regel steht in der App (src/data/calBooking.ts); ändert sich eine, die andere mitändern.
@@ -254,11 +264,12 @@ function eventsOf(text: string, calendar: string, from: Date, to: Date): Out[] {
   const out: Out[] = [];
   for (const e of masters.values()) {
     if (String(e.component.getFirstPropertyValue('status') ?? '').toUpperCase() === 'CANCELLED') continue;
-    const push = (start: InstanceType<typeof ICAL.Time>, end: InstanceType<typeof ICAL.Time> | null, title: string) => {
+    const push = (start: InstanceType<typeof ICAL.Time>, end: InstanceType<typeof ICAL.Time> | null, title: string, place: unknown) => {
       const s = start.toJSDate();
       const en = end ? end.toJSDate() : s;
       if (en < from || s > to) return;
       const calBooking = calBookingId(e.uid, e.description);
+      const location = placeOf(place);
       out.push({
         id: `${e.uid}:${asOut(start)}`,
         title: title || '(ohne Titel)',
@@ -267,17 +278,18 @@ function eventsOf(text: string, calendar: string, from: Date, to: Date): Out[] {
         allDay: start.isDate,
         calendar,
         ...(calBooking ? { calBooking } : {}),
+        ...(location ? { location } : {}),
       });
     };
     if (!e.isRecurring()) {
-      push(e.startDate, e.endDate, e.summary);
+      push(e.startDate, e.endDate, e.summary, e.location);
       continue;
     }
     const it = e.iterator();
     for (let i = 0, next = it.next(); next && i < MAX_OCCURRENCES; i++, next = it.next()) {
       if (next.toJSDate() > to) break;
       const d = e.getOccurrenceDetails(next);
-      push(d.startDate, d.endDate, d.item.summary);
+      push(d.startDate, d.endDate, d.item.summary, d.item.location);
     }
   }
   return out;
@@ -382,6 +394,7 @@ async function sync(): Promise<Response> {
       event_key: e.id.slice(0, 600),
       user_id: c.user_id,
       title: e.title.slice(0, 300),
+      location: e.location ?? null,
       starts_at: e.allDay ? null : e.start,
       day: e.allDay ? e.start.slice(0, 10) : null,
       updated_at: new Date().toISOString(),

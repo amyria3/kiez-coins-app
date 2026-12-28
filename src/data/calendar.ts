@@ -24,6 +24,8 @@ export type CalendarEvent = {
   calendar: string;
   /** Buchungsnummer bei Cal.com (Daria, 2026-11-25): Die Karte bietet dann „Absagen“ an, siehe calBooking.ts */
   calBooking?: string;
+  /** Ort aus dem Kalender (Maria, 2026-12-28: „Es muss natürlich die Location zeigen“) */
+  location?: string;
 };
 
 /**
@@ -202,6 +204,7 @@ async function deviceEvents(days: number): Promise<CalendarEvent[]> {
         allDay: !!e.allDay,
         calendar: names.get(e.calendarId) ?? '',
         ...(calBooking ? { calBooking } : {}),
+        ...(e.location?.trim() ? { location: e.location.replace(/\s*\n\s*/g, ', ').trim() } : {}),
       };
     });
   } catch {

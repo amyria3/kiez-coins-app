@@ -801,6 +801,8 @@ export function CalendarCard({ event: e }: { event: CalendarEvent }) {
       leftLabel="Ausblenden"
       head={<CardHead meta={when} title={e.title} />}
     >
+      {/* Ort wie bei eigenen Erinnerungen: Tippen öffnet die Karten-App (Maria, 2026-12-28) */}
+      <ReminderExtrasRow place={e.location} ink={color.routine.ink} />
       <View style={styles.actions}>
         {/* Ohne Knöpfe daneben braucht der Kalendername keine Knopfhöhe (Daria, 2026-11-27: „Wieder viel Platz“) */}
         <Text noTranslate style={[styles.state, styles.stateQuiet]}>
