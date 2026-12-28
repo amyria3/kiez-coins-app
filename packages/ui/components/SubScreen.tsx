@@ -133,13 +133,18 @@ export function PageHead({ title, note, fixed, motif, inset: insetProp, rename, 
   // Desktop: eine Zeile im Rang Titel, solange sie passt (Audit A1, 2026-11-29). Der Umbruch am mittleren Leerzeichen
   // ist ein Handy-Muster, auf 620 px Lesebreite bricht „Gruppe gründen“ sonst grundlos um. Neben der Illustration
   // (unter 1200 px, nur Kiez) ist weniger Platz als ohne sie.
-  const oneLine = desktop && title.length <= (page.head.illustration && !wideNav ? DESKTOP_TITLE_FIT.besideArt : DESKTOP_TITLE_FIT.full);
+  // Gemessen, nicht nur gezählt: In einer schmalen Spalte (Vorlage „Ablauf“, 320) passen auch kürzere Titel nicht in
+  // eine Zeile. Dann bricht der Titel am mittleren Leerzeichen wie am Handy, statt dass der Browser ein Wort allein in
+  // die Mitte stellt („Darf ich Dich / mal / anschauen?“, 2026-12-28).
+  const ranks = [text.pageTitle, text.pageTitleLong, text.pageTitleVeryLong];
+  const single = useWordFit([title], ranks.slice(0, 1));
+  const overflows = single.space > 0 && single.widths[0] !== undefined && single.widths[0] > single.space - inset * 2;
+  const oneLine = desktop && !overflows && title.length <= (page.head.illustration && !wideNav ? DESKTOP_TITLE_FIT.besideArt : DESKTOP_TITLE_FIT.full);
   const lines = oneLine || words.length <= 1 ? [title] : [words.slice(0, best).join(' '), words.slice(best).join(' ')];
   const longest = Math.max(...lines.map((l) => l.length));
   // Stufe nach Länge (Zeichen je Zeile), dann gemessen: Passt das längste Wort auch so nicht in die Breite, etwa bei
   // großer Systemschrift, wird der Titel eine Stufe kleiner (WordFit). Getrennt wird nur an Wortfugen (`translated`).
   const byLength = oneLine ? 0 : longest > page.head.titleFit.heading ? 2 : longest > page.head.titleFit.title ? 1 : 0;
-  const ranks = [text.pageTitle, text.pageTitleLong, text.pageTitleVeryLong];
   const [afterWidth, setAfterWidth] = useState(0);
   const fit = useWordFit(unbreakablePieces(title, true), ranks, byLength, inset * 2 + (rename ? afterWidth + space[8] : 0));
   const rank = fit.rank;
@@ -150,8 +155,9 @@ export function PageHead({ title, note, fixed, motif, inset: insetProp, rename, 
   const asideBelow = !!aside && fit.space > 0 && lineFit.widths[rank] !== undefined && fit.space - inset * 2 - lineFit.widths[rank] - space[16] < asideMinWidth;
   const titleStyle = [styles.pageHeadTitle, long && styles.pageHeadTitleLong, veryLong && styles.pageHeadTitleVeryLong];
   return (
-    <View onLayout={fit.onSpace} style={[styles.pageHead, { paddingHorizontal: inset, marginHorizontal: -inset }, fixed && styles.pageHeadFixed, wideNav && [styles.pageHeadNoArt, { marginTop: -space[16] + xHeightTop(text.pageTitle) - xHeightTop(veryLong ? text.pageTitleVeryLong : long ? text.pageTitleLong : text.pageTitle) }]]}>
+    <View onLayout={(e) => { fit.onSpace(e); single.onSpace(e); }} style={[styles.pageHead, { paddingHorizontal: inset, marginHorizontal: -inset }, fixed && styles.pageHeadFixed, wideNav && [styles.pageHeadNoArt, { marginTop: -space[16] + xHeightTop(text.pageTitle) - xHeightTop(veryLong ? text.pageTitleVeryLong : long ? text.pageTitleLong : text.pageTitle) }]]}>
       {fit.probe}
+      {desktop ? single.probe : null}
       {aside ? lineFit.probe : null}
       {aside || !page.head.illustration ? null : wideNav ? <DesktopAside><PageHeadAside motif={motif} /></DesktopAside> : motif ? (
         <View style={[styles.pageHeadMotif, whole && { right: inset + space[4] }]} pointerEvents="none">

@@ -159,6 +159,8 @@ export function Button({ label: original, onPress: press, onPressIn, variant = '
  */
 /** Breite einer Spalte aus Knöpfen am Desktop (Knopfregel, Daria, 2026-12-01). Auch der Fan nimmt sie (Fan.tsx). */
 export const COLUMN_WIDTH = 320;
+/** Mindestbreite eines Knopfs in einer Reihe am Desktop (Knopfregel, Daria, 2026-12-02). ActionBar rechnet damit, ob eine Reihe passt. */
+export const ROW_MIN_WIDTH = 200;
 
 /** Platz für das Icon in einer Knopfspalte mit gleich breitem Inhalt. Breitere Icons (Kamera, 36) ragen mittig in den Abstand. */
 const ALIGNED_ICON = 28;
@@ -277,7 +279,7 @@ const styles = themed(() => StyleSheet.create({
    * In einer Spalte stehen sie 320 breit an der linken Linie, in einer Reihe nach ihrer Beschriftung, mindestens 200.
    * Die gezeichnete Form verzerrt so nicht mehr. `style` der Seite geht vor.
    */
-  desk: { minWidth: 200, maxWidth: COLUMN_WIDTH },
+  desk: { minWidth: ROW_MIN_WIDTH, maxWidth: COLUMN_WIDTH },
   /**
    * Ghost ist reiner Text ohne Form. Am Desktop so breit wie die Beschriftung, wie ein Textlink: In einer festen
    * Mindestbreite stand das Wort mittig in einer unsichtbaren Fläche und schwebte neben der linken Linie

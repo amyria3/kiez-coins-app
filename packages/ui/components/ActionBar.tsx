@@ -1,10 +1,11 @@
-import { Children, Fragment, isValidElement, type ReactElement, type ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Children, Fragment, isValidElement, useState, type ReactElement, type ReactNode } from 'react';
+import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { themed, color, space, groundStyle } from '@kiezcoins/ui/theme/tokens';
+import { themed, color, space, size, groundStyle } from '@kiezcoins/ui/theme/tokens';
 import { useDesktop, usePageGutter } from '@kiezcoins/ui/theme/layout';
 import { FixedBarContext } from './Nudge';
+import { ROW_MIN_WIDTH } from './Button';
 
 /** Figma „ActionBar“: feste Button-Leiste unten, am Handy Buttons volle Breite, Haupt-Button oben; am Desktop eine Reihe, ein einzelner Knopf in Spaltenbreite. */
 /** `inline`: am Desktop unter dem Inhalt statt als feste Leiste, ohne eigene Fläche und Rand */
@@ -19,10 +20,26 @@ export function ActionBar({ children, inline, stacked }: { children: ReactNode; 
   // gleich breit (320, siehe Button `desk`), nur mehrere nebeneinander richten sich nach ihrer Beschriftung. Ein
   // einzelner Knopf steht in der Spalte der Knöpfe darüber und bekommt deren Breite. Ghost bleibt Textlink.
   const items = buttons(children);
-  const lone = stacked || (items.length === 1 && (items[0].props as { variant?: string }).variant !== 'ghost');
+  // Die Leiste misst ihre Zeile (Raumregel): Passen die Knöpfe mit Form nicht in ihrer Mindestbreite nebeneinander,
+  // stehen sie untereinander in Spaltenbreite wie am Handy. Sonst brach die Reihe um, und die Knöpfe blieben 200 breit
+  // an der linken Linie stehen (Vorlage „Ablauf“, Spalte 320, Maria Arkadieff, 2026-12-28). Ghost zählt nicht, er
+  // steht als Textlink hinter dem Haupt-Button und bricht notfalls um.
+  // Bricht eine Reihe trotzdem um (Haupt-Button mit Ghost dahinter), stehen auch sie untereinander. Gemerkt je Breite:
+  // Ändert sich die Breite, versucht die Leiste wieder die Reihe.
+  const [row, setRow] = useState({ width: 0, wrapped: false });
+  const formed = items.filter((i) => (i.props as { variant?: string }).variant !== 'ghost').length;
+  const crowded = row.wrapped || (formed > 1 && row.width > 0 && row.width < formed * ROW_MIN_WIDTH + (formed - 1) * space[12]);
+  const single = items.length === 1 && (items[0].props as { variant?: string }).variant !== 'ghost';
+  const lone = stacked || crowded || single;
+  const onLayout = (e: LayoutChangeEvent) => {
+    const width = Math.round(e.nativeEvent.layout.width);
+    const wrapsNow = !lone && e.nativeEvent.layout.height > size.control * 1.5;
+    setRow((r) => (r.width !== width ? { width, wrapped: wrapsNow } : wrapsNow && !r.wrapped ? { width, wrapped: true } : r));
+  };
   return (
     <FixedBarContext.Provider value>
       <View
+        onLayout={onLayout}
         style={inline ? [styles.barDesk, lone && styles.column, styles.inline] : [styles.bar, { paddingHorizontal: gutter, paddingBottom: Math.max(insets.bottom, space[16]) }, desktop && styles.barDesk, desktop && lone && styles.column]}
       >
         {children}

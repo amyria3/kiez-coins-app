@@ -7,7 +7,7 @@ import { themed, color, font, markerShape, radius, sideNav, size, space, stroke,
 import { appLook } from '@kiezcoins/ui/theme/look';
 import { handShapePath } from '@kiezcoins/ui/components/handShape';
 import { FancyFill } from './FancyFill';
-import { DESKTOP_ASIDE_WIDTH, DESKTOP_CONTENT_WIDTH, DESKTOP_FRAME_MAX, DESKTOP_MENU_WIDTH, useDesktop } from '@kiezcoins/ui/theme/layout';
+import { DESKTOP_ASIDE_WIDTH, DESKTOP_CONTENT_WIDTH, DESKTOP_FLOW_WIDTH, DESKTOP_FRAME_MAX, DESKTOP_MENU_WIDTH, useDesktop } from '@kiezcoins/ui/theme/layout';
 import { t } from '@kiezcoins/sprache/texts';
 import { useStore } from '../data/store';
 import { useFriendRequests, useUnreadLive, useUnreadMessages } from '../data/chat';
@@ -118,7 +118,8 @@ export function DesktopFrame({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const pageWidth = useSyncExternalStore(subscribeWidth, readContentWidth, () => DESKTOP_CONTENT_WIDTH);
   // Seiten mit zentriertem Inhalt ohne eigene Breite: schmalere Mitte, mehr Luft außen (`DESKTOP_MENU_WIDTH`)
-  const width = pageWidth === DESKTOP_CONTENT_WIDTH && under(pathname, MENU_PATHS) ? DESKTOP_MENU_WIDTH : pageWidth;
+  // Abläufe ohne Seitenleiste (Onboarding) stehen in der Breite einer Knopfspalte (`DESKTOP_FLOW_WIDTH`)
+  const width = pageWidth !== DESKTOP_CONTENT_WIDTH ? pageWidth : under(pathname, MENU_PATHS) ? DESKTOP_MENU_WIDTH : under(pathname, FLOW_PATHS) && !under(pathname, FLOW_STAGES) ? DESKTOP_FLOW_WIDTH : pageWidth;
   const asideUsed = useSyncExternalStore(subscribeAside, readAsideUsed, () => false);
   const extra = useSyncExternalStore(subscribeExtra, readAsideExtra, () => 0);
   const fit = useSyncExternalStore(subscribeFit, readAsideFit, () => 0);
@@ -277,6 +278,12 @@ export function DesktopFrame({ children }: { children: ReactNode }) {
 /** Bereich der Seitenleiste zu einer Adresse: Menü für Konto und Einstellungen, sonst Chats, „Was Du so machst“ oder Feed */
 const MENU_PATHS = ['/account', '/legal', '/friends', '/manage', '/texts', '/moderation'];
 const ME_PATHS = ['/me', '/badge', '/badges'];
+/**
+ * Abläufe ohne Seitenleiste, Vorlage „Ablauf“ (`DESKTOP_FLOW_WIDTH`). Die Begrüßung ist eine Bühne (`StageColumn`) mit
+ * Bild und Film, sie behält ihre Breite.
+ */
+const FLOW_PATHS = ['/onboarding'];
+const FLOW_STAGES = ['/onboarding/welcome'];
 const under = (pathname: string, roots: string[]) => roots.some((r) => pathname === r || pathname.startsWith(`${r}/`));
 function areaOf(pathname: string): TabKey {
   // Die Kater-Seite gehört zu den Chats, dort steht sein Gespräch (Maria Arkadieff, 2026-12-23)
