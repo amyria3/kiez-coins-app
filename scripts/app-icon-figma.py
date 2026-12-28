@@ -6,7 +6,7 @@ Baut die App-Icons von KiezCoins und der Kalender-App aus Marias Figma-Zeichnung
 Quellen in design/app-icon/ (1024er-Exporte aus Figma, unverändert):
   kiezcoins.png, kalender.png: das App-Icon mit Herzen (Startbildschirm, Store, Web-App).
   kiezcoins-ohne-herzen.png, kalender-ohne-herzen.png: dieselbe Zeichnung, Herzen ausgeblendet.
-  *-monochrom.png: Vorlage fürs Android-Monochrom, siehe monochrom().
+  *-monochrom.png, *-mitteilung.png: einfarbige Fassungen fürs Android-Monochrom und die Mitteilung, siehe monochrom().
   kiezcoins-erweitert*.png: 1624 groß, der 1024er-Rahmen sitzt bei 300/300. Marias Körperumriss läuft im
   Rahmen nach unten und zur Seite weiter, Figma schneidet ihn nur ab. Android braucht diesen Rand, weil
   das Bild dort kleiner sitzt, damit Ohrspitzen im Kreis bleiben.
@@ -63,11 +63,11 @@ def android_vorn(app, bild, versatz, grund=GRUND_RGB + (255,)):
     return leinwand
 
 
-def monochrom(app, versatz):
-    """Aus *-monochrom.png: dieselben Vektoren in Figma weiß auf schwarz umgefärbt (Körper und Flächen weiß,
-    Umriss, Lider, Pupillen, Brille schwarz, Herzen aus). Helligkeit wird Deckkraft, so bleiben die Kanten so sauber
-    wie die Vektoren (28.12.2026; aus den Farben herausgerechnet zerfranste der Umriss)."""
-    name = 'kiezcoins-erweitert-monochrom.png' if app == 'kiezcoins' else 'kalender-monochrom.png'
+def monochrom(app, versatz, fassung='monochrom'):
+    """Aus *-monochrom.png (Startbildschirm, 48 dp) bzw. *-mitteilung.png (Mitteilung, 24 dp): einfarbige Fassungen,
+    nach Marias Farbfassung von Hand gezeichnet (scripts/app-icon-einfarbig/, 29.12.2026), weiß auf schwarz.
+    Helligkeit wird Deckkraft."""
+    name = f'kiezcoins-erweitert-{fassung}.png' if app == 'kiezcoins' else f'kalender-{fassung}.png'
     hell = laden(name).convert('L')
     weiss = Image.new('RGBA', hell.size, (255, 255, 255, 0))
     weiss.putalpha(hell)
@@ -110,7 +110,7 @@ def bauen(app):
         'assets/android-icon-foreground.png': vorn,
         'assets/android-icon-background.png': Image.new('RGB', (1024, 1024), GRUND_RGB),
         'assets/android-icon-monochrome.png': monochrom(app, versatz),
-        'assets/notification-icon.png': eng(monochrom(app, versatz)),
+        'assets/notification-icon.png': eng(monochrom(app, versatz, 'mitteilung')),
         'public/apple-touch-icon.png': rgb(gross).resize((180, 180), Image.LANCZOS),
         'public/icon-192.png': rgb(gross).resize((192, 192), Image.LANCZOS),
         'public/icon-512.png': rgb(gross).resize((512, 512), Image.LANCZOS),
