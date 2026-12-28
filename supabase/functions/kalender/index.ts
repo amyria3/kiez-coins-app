@@ -12,7 +12,8 @@
 //    EventDetails (Maria Arkadieff, 2026-12-28: „Es sollen keine Informationen verloren gehen“): Beschreibung, Link,
 //    Videoanruf, Organisator:in, Teilnehmende, Wiederholung, Kategorien, Anhänge, Erinnerungen und alle übrigen Angaben,
 //    Felder in src/data/calendarDetails.ts. Abgesagte Termine nur mit `cancelled: true`: Ältere App-Versionen kennen
-//    `status` nicht und würden sie als stattfindend zeigen.
+//    `status` nicht und würden sie als stattfindend zeigen. Mitgeschickte Dateien (Outlook) legt anhaenge.ts im privaten
+//    Speicher `kalender-anhaenge` ab, in `attachments` steht dann ein Link, der nach 7 Tagen abläuft.
 //    Liest die iCal-Adressen aus routine_calendars (nur die eigenen, RLS) und gibt die Termine der nächsten
 //    `days` Tage zurück, nur von Kalendern mit Schalter an (Spalte shown, Migration 20261113000100) (Standard 14, höchstens 60). Der Abruf läuft hier, weil Google und iCloud dem Browser
 //    den Abruf verbieten (CORS).
@@ -23,6 +24,7 @@
 //   npx supabase functions deploy kalender --no-verify-jwt
 // SUPABASE_URL, SUPABASE_ANON_KEY und SUPABASE_SERVICE_ROLE_KEY stellt Supabase selbst bereit. Keine weiteren Secrets.
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { cleanup, withStoredFiles } from './anhaenge.ts';
 import { eventsOf, type Out } from './termine.ts';
 
 const cors = {
@@ -35,7 +37,8 @@ const reply = (body: Record<string, unknown>, status = 200) =>
 
 const WEEKDAY = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'];
 const FETCH_TIMEOUT_MS = 10_000;
-const MAX_ICS_BYTES = 5_000_000;
+// Mit mitgeschickten Dateien (bis 10 MB, als Base64 gut 13 MB) werden Kalender groß (2026-12-28, vorher 5 MB)
+const MAX_ICS_BYTES = 25_000_000;
 
 type Reminder = {
   id: string;
@@ -267,7 +270,10 @@ Deno.serve(async (req) => {
       }
     }),
   );
-  const events = results.flatMap((r) => r.events).sort((a, b) => a.start.localeCompare(b.start));
+  const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
+    auth: { persistSession: false },
+  });
+  const events = (await withStoredFiles(admin, auth.user.id, results.flatMap((r) => r.events))).sort((a, b) => a.start.localeCompare(b.start));
   const errors = Object.fromEntries(results.filter((r) => r.error).map((r) => [r.id, r.error]));
   return reply({ events, errors });
 });
@@ -278,7 +284,7 @@ Deno.serve(async (req) => {
  */
 const rowOf = (c: { id: string; user_id: string }) => (e: Out) => {
   const {
-    id, title, start, end, allDay, calendar: _calendar, calBooking: _calBooking, location,
+    id, title, start, end, allDay, calendar: _calendar, calBooking: _calBooking, location, embedded: _embedded,
     description, url, status, conference, organizer, attendees, categories, recurrence, ...details
   } = e;
   return {
@@ -329,7 +335,7 @@ async function sync(): Promise<Response> {
 
   const { data: people } = await admin.rpc('reminder_push_people');
   const ids = ((people ?? []) as { user_id: string }[]).map((p) => p.user_id);
-  if (!ids.length) return reply({ calendars: 0 });
+  if (!ids.length) return reply({ calendars: 0, files: await cleanup(admin).catch(() => 0) });
   const { data: calendars } = await admin
     .from('routine_calendars')
     .select('id, user_id, name, url')
@@ -346,7 +352,7 @@ async function sync(): Promise<Response> {
     if (!text) return;
     let events: Out[];
     try {
-      events = eventsOf(text, c.name, from, to);
+      events = await withStoredFiles(admin, c.user_id, eventsOf(text, c.name, from, to));
     } catch {
       return;
     }
@@ -363,5 +369,7 @@ async function sync(): Promise<Response> {
   for (let i = 0; i < list.length; i += 5) await Promise.all(list.slice(i, i + 5).map(one));
   // Kalender, die abgeschaltet oder nicht mehr erreichbar sind: nach einem Tag weg
   await admin.from('routine_calendar_events').delete().lt('updated_at', new Date(Date.now() - 24 * 3600_000).toISOString());
-  return reply({ calendars: (calendars ?? []).length, events: saved });
+  // Mitgeschickte Dateien: älter als 30 Tage oder ohne Kalender der Person weg (Migration 20261228000400)
+  const files = await cleanup(admin).catch(() => 0);
+  return reply({ calendars: (calendars ?? []).length, events: saved, files });
 }

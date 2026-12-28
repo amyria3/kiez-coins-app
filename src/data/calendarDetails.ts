@@ -44,7 +44,15 @@ export type EventRecurrence = {
   rule?: string;
 };
 
-export type EventAttachment = { url: string; name?: string };
+/**
+ * Anhang. Meist ein Link (Google Drive, iCloud). Hat der Kalender die Datei selbst mitgeschickt (Outlook,
+ * ATTACH;VALUE=BINARY), legt `kalender` sie im privaten Speicher `kalender-anhaenge` ab: `stored`, und `url` läuft nach
+ * 7 Tagen ab (die App holt die Termine bei jedem Öffnen neu).
+ */
+export type EventAttachment = { url: string; name?: string; type?: string; size?: number; stored?: true };
+
+/** Mitgeschickte Datei über `LIMITS.file`: nur Name, Art und Größe, damit man weiß, dass es sie gibt */
+export type EventFileSkipped = { name?: string; type?: string; size: number };
 
 /**
  * Alles neben Titel, Beginn, Ende, Ort und Kalender. Jedes Feld ist freiwillig: alte App-Versionen kennen sie nicht und
@@ -72,6 +80,8 @@ export type EventDetails = {
   /** Erinnerungen des Kalenders in Minuten vor Beginn (negativ: nach Beginn) */
   alarms?: number[];
   attachments?: EventAttachment[];
+  /** Mitgeschickte Dateien, die nicht übernommen wurden: größer als `LIMITS.file` oder Ablegen hat nicht geklappt */
+  skippedFiles?: EventFileSkipped[];
   /** Farbe des Termins (RFC 7986 COLOR, z. B. „turquoise“ oder „#40e0d0“) */
   color?: string;
   geo?: { lat: number; lon: number };
@@ -95,6 +105,8 @@ export const LIMITS = {
   people: 300,
   list: 50,
   extra: 4_000,
+  /** Mitgeschickte Datei, Bytes (wie der Speicher kalender-anhaenge, Migration 20261228000400) */
+  file: 10 * 1024 * 1024,
 } as const;
 
 const clip = (s: string, max: number) => (s.length > max ? s.slice(0, max) : s);

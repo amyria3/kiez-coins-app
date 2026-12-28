@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Linking, Pressable, StyleSheet, View } from 'react-native';
 
 import { eventTime, type CalendarEvent } from '../../data/calendar';
+import { fileSize } from '../../data/chat';
 import type { EventPerson, EventRecurrence } from '../../data/calendarDetails';
 import { personKey } from '../../data/calendarDetails';
 import { formatDateLong } from '../../data/format';
@@ -52,6 +53,7 @@ export function hasCalendarDetail(e: CalendarEvent): boolean {
     e.attendees?.length ||
     e.categories?.length ||
     e.attachments?.length ||
+    e.skippedFiles?.length ||
     e.comment ||
     e.contact ||
     (!e.allDay && e.end && !sameDay(e.start, e.end))
@@ -162,8 +164,48 @@ export function CalendarDetail({ e }: { e: CalendarEvent }) {
           ))}
         </View>
       ) : null}
+      {/* Zu große mitgeschickte Dateien: wenigstens, dass es sie gibt (Maria, 2026-12-28: „nichts verloren gehen“) */}
+      {e.skippedFiles?.map((f, i) => (
+        <Text key={`${f.name}:${i}`} style={cardStyles.sub}>
+          {t('{name} ({size}) liegt nur in Deinem Kalender', { name: f.name ?? t('Datei'), size: fileSize(f.size) })}
+        </Text>
+      ))}
       {e.contact ? <LinkedText own value={t('Kontakt: {contact}', { contact: e.contact })} style={cardStyles.detailText} /> : null}
       {e.comment ? <LinkedText own value={e.comment} style={cardStyles.detailText} /> : null}
+    </View>
+  );
+}
+
+/** Beschreibung als eine Zeile: Absätze zusammen, Adressen hinter Links weg („Agenda (https://…)“ → „Agenda“) */
+export const previewText = (value: string): string =>
+  value
+    .replace(/\s*\((https?:\/\/[^\s)]+)\)/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+/**
+ * Zugeklappter Termin mit Details (Maria, 2026-12-28: „nur im Defaultzustand … zeigen, also nicht alles von Anfang an
+ * ausklappen“): Beschreibung in höchstens zwei Zeilen und die Teilnehmenden in einer Zeile, jeweils mit „…“, wenn
+ * mehr da ist. Tippen klappt die Karte auf und zeigt alles.
+ */
+export function CalendarPreview({ e }: { e: CalendarEvent }) {
+  const organizer = e.organizer;
+  const people = [...(organizer ? [organizer] : []), ...(e.attendees ?? []).filter((p) => !organizer || personKey(p) !== personKey(organizer))];
+  const names = people.map((p) => p.name ?? p.email ?? p.link).filter((n): n is string => !!n);
+  const description = e.description ? previewText(e.description) : '';
+  if (!description && !names.length) return null;
+  return (
+    <View style={styles.preview}>
+      {description ? (
+        <ClampText noTranslate style={cardStyles.detailText} lines={2}>
+          {description}
+        </ClampText>
+      ) : null}
+      {names.length ? (
+        <ClampText noTranslate style={[cardStyles.detailText, styles.soft]} lines={1}>
+          {t('Mit {names}', { names: names.join(', ') })}
+        </ClampText>
+      ) : null}
     </View>
   );
 }
@@ -183,6 +225,7 @@ function PersonName({ p }: { p: EventPerson }) {
 
 const styles = themed(() => StyleSheet.create({
   people: { gap: space[4] },
+  preview: { gap: space[4], marginTop: space[12] },
   soft: { color: color.routine.inkSoft },
   underline: { textDecorationLine: 'underline' },
   pressed: { opacity: 0.6 },
