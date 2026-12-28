@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Einfarbige App-Icons (Kater, Kalender) als eine Linie, aus Marias Figma-Vektoren.
+"""Einfarbige App-Icons (Kater, Kalender) als eine Linie, aus Marias Figma-Vektoren. Zwei Wege:
+A = ihr Pfad mit feiner Feder (Klartext-Verhältnis 1,5 pt auf 36 pt Höhe), B = frei vereinfacht, Punkte von Hand gesetzt.
 
 Verfahren (Klartext, design/Icons_zeichnen.md): jedes Objekt eine Linie; Körper = Außenkante
 ihrer Form (= ihr Pfad, denn ihr Strich liegt innen); verdeckte Teile enden am vorderen;
@@ -135,7 +136,6 @@ def kater(V, S):
         b = cut(body, si0, t0, si1, t1)
         bust = a if ymin_at(a) < ymin_at(b) else b
         out[name] = {'bust': bust, 'cut': (p0, p1)}
-    S.append(('Kater', 'von Hand', 'Erster Schnitt der Büste bei y = 905 (Rahmen, Schulteransatz): die Schultern laufen unten offen aus, kein erfundener Kinn- oder Bodenstrich. Schnittpunkte links %.0f, rechts %.0f.' % (out['themen']['cut'][0][0], out['themen']['cut'][1][0])))
     gl = apply(parse(K['glas_l']['d'])[0], xf(K['glas_l']['m'], F)); gr = apply(parse(K['glas_r']['d'])[0], xf(K['glas_r']['m'], F))
     S.append(('Kater', 'gerechnet', 'Gläser = ihre zwei Teilpfade von 584:2056 (Füllung mit Strich 8 innen), je eine geschlossene Linie an der Außenkante.'))
     # Lider: oberer Bogen, der über das Glas schaut; Enden dort, wo Lidkante das Glas schneidet
@@ -219,67 +219,121 @@ def dot_path(c, r, k=0.5523):
     return ('M %.1f %.1f C %.1f %.1f %.1f %.1f %.1f %.1f C %.1f %.1f %.1f %.1f %.1f %.1f C %.1f %.1f %.1f %.1f %.1f %.1f C %.1f %.1f %.1f %.1f %.1f %.1f Z' %
             (cx+r, cy, cx+r, cy+k*r, cx+k*r, cy+r, cx, cy+r, cx-k*r, cy+r, cx-r, cy+k*r, cx-r, cy, cx-r, cy-k*r, cx-k*r, cy-r, cx, cy-r, cx+k*r, cy-r, cx+r, cy-k*r, cx+r, cy))
 
+
+def nearest(sub, target):
+    best = None
+    for si, t, p in flatten(sub, 48):
+        d = (p[0]-target[0])**2 + (p[1]-target[1])**2
+        if best is None or d < best[0]: best = (d, si, t, p)
+    return best[1:]
+
+def rotate_closed(sub, si, t):
+    """Geschlossenen Pfad so umordnen, dass er bei (si,t) beginnt und endet."""
+    a, b = split(sub[si], t)
+    return [b] + sub[si+1:] + sub[:si] + [a]
+
+def brille_ein_strich(gl, gr, dip=0.0):
+    """Linkes Glas, Steg, rechtes Glas als eine Linie. Start am inneren Rand des linken Glases (oben), dort wo es dem rechten am nächsten ist."""
+    xl0, yl0, xl1, yl1 = bbox([gl]); xr0, yr0, xr1, yr1 = bbox([gr])
+    mid = ((xl1 + xr0) / 2, (yl0 + yr0) / 2 + 30)
+    sl = nearest(gl, (xl1, mid[1])); sr = nearest(gr, (xr0, mid[1]))
+    L = rotate_closed(gl, sl[0], sl[1]); R = rotate_closed(gr, sr[0], sr[1])
+    pl, pr = sl[2], sr[2]
+    c1 = (pl[0] + (pr[0]-pl[0])*0.35, pl[1] + dip); c2 = (pl[0] + (pr[0]-pl[0])*0.65, pr[1] + dip)
+    return L + [('C', pl, c1, c2, pr)] + R
+
+KLARTEXT = 1.5 / 36.0   # Strich zu Icon-Höhe in der App (1,5 pt auf 36 pt)
+
 def main():
     V = json.load(open(sys.argv[1])); OUT = sys.argv[2].rstrip('/')
-    S = []
-    k = kater(V['kater'], S); p = k['parts']
-    # Strichstärke: Themensymbol 2 dp bei ~37 dp Motivhöhe (1,5 und 2,5 verglichen: 1,5 am nächsten an der Klartext-Feder, 2,5 schon Filzstift), Mitteilung 2 dp bei 20 dp Motivhöhe (Rahmen-Einheiten je dp aus der Büstenhöhe)
-    body = BODY; bust = k['themen']['bust']; bx0, by0, bx1, by1 = bbox([bust]); H = by1 - by0
-    unit_t = H / 37.0; unit_m = H / 20.0
-    st_t, st_m = 2.0 * unit_t, 2.0 * unit_m
-    S.append(('Kater', 'gerechnet', 'Büste (Schnitt 905) %.0f hoch, %.0f breit (Rahmen); 1 Einheit = 1/37 davon (%.1f) für das Themensymbol, 1/20 (%.1f) für die Mitteilung. Strich Themensymbol 2 Einheiten = %.0f, Mitteilung 2 Einheiten = %.0f. Auf den Kopf (Schnitt 760, 696 hoch) bezogen sind das 6,5 %% und 12 %% der Kopfhöhe; im Startbildschirm (Kopf 37 dp) und in der Statusleiste (Kopf 20 dp) je 2,4 dp. Verglichen: 1,5, 2,5 und 3 Einheiten (varianten/); 1,5 liegt am nächsten an der Klartext-Feder, 2,5 wirkt schon wie Filzstift, Android braucht in der Statusleiste mindestens 2 dp.' % (H, bx1-bx0, unit_t, unit_m, st_t, st_m)))
-    gls = [d_of(p['gl'], True), d_of(p['gr'], True)]
-    lids = [d_of(l) for l in p['lids']]; pups = [poly_d(list(pp)) for pp in p['pups']]
-    mund = [poly_d(list(p['stem'])), smooth_d(p['mouth'])]
     import os; os.makedirs(OUT + '/varianten', exist_ok=True)
-    def W(n, bust_, paths, st, fills=()):
-        box = bbox([bust_, p['gl'], p['gr']])
-        open('%s/%s.svg' % (OUT, n), 'w').write(svg(paths, box, st, fills=fills))
+    S = []
+    k = kater(V['kater'], S); p = k['parts']; body = BODY
     def buste(yc):
         cr = sorted(crossings(body, yc), key=lambda c: c[2][0]); assert len(cr) == 2
         (si0, t0, _), (si1, t1, _) = cr
         a = cut(body, si1, t1, si0, t0); b2 = cut(body, si0, t0, si1, t1); return a if ymin_at(a) < ymin_at(b2) else b2
-    kopf = buste(760); schulter = bust
-    S.append(('Kater', 'von Hand', 'Schnitt bei y = 760 (Rahmen) statt 905 gewählt: Kopf mit Halsansatz, die Linien laufen unten offen aus. Bei 905 wirkte das Stück darunter wie ein Rumpf mit Beinen, und der Kopf wurde kleiner. Beide Schnitte sind ohne erfundenen Kinn- oder Bodenstrich.'))
-    # Endfassungen
-    W('kater-themen', kopf, [d_of(kopf)] + lids + pups + mund, st_t, fills=gls)
-    W('kater-mitteilung', kopf, [d_of(kopf)], st_m, fills=gls)
-    S.append(('Kater', 'von Hand', 'Themensymbol (48 dp): Kopf, Lidbogen, Pupillenstrich, Gläser voll (dunkle Sonnenbrille), Steg und Mund. Gläser als Ring verworfen: bei 2 dp Strich blieb ein Schlitz, wirkte wie eine Schutzbrille, und die Lider darüber ergaben ein Gewirr.'))
-    # Varianten zum Nachsehen
-    W('varianten/kater-themen-ring', kopf, [d_of(kopf)] + gls + lids + mund, st_t)
-    W('varianten/kater-themen-ohne-pupille', kopf, [d_of(kopf)] + lids + mund, st_t, fills=gls)
-    W('varianten/kater-themen-ohne-mund', kopf, [d_of(kopf)] + lids, st_t, fills=gls)
-    for dp in (1.5, 2.5, 3.0):
-        W('varianten/kater-themen-strich-%sdp' % dp, kopf, [d_of(kopf)] + lids + pups + mund, dp*unit_t, fills=gls)
-    W('varianten/kater-themen-schulter', schulter, [d_of(schulter)] + lids + pups + mund, st_t, fills=gls)
-    W('varianten/kater-mitteilung-schulter', schulter, [d_of(schulter)], st_m, fills=gls)
-    W('varianten/kater-mitteilung-mund', kopf, [d_of(kopf)] + mund, st_m, fills=gls)
-    W('varianten/kater-mitteilung-ring', kopf, [d_of(kopf)] + gls, st_m)
-    S.append(('Kater', 'von Hand', 'Mitteilung (24 dp): nur Kopf und Gläser. Die Gläser sind gefüllt, weil der Ring bei 2 dp Strich keine Öffnung mehr hätte (Glas %.0f hoch = %.1f dp). Lider, Pupillen, Steg, Mund fallen weg; mit Steg und Mund wurde es bei 18 px ein Fleck.' % (bbox([p['gl']])[3]-bbox([p['gl']])[1], (bbox([p['gl']])[3]-bbox([p['gl']])[1])/unit_m)))
+    kopf = buste(760)
+    kx0, ky0, kx1, ky1 = bbox([kopf]); H = ky1 - ky0
+    S.append(('Kater', 'von Hand', 'Schnitt bei y = 760 (Rahmen): Kopf mit Halsansatz, Linien laufen unten offen aus, kein erfundener Kinn- oder Bodenstrich. Der erste Schnitt bei 905 (Schulteransatz) wirkte wie Rumpf mit Beinen und machte den Kopf klein.'))
+    # Feder: Weg A, Startbildschirm = Klartext-Verhältnis zur Kopfhöhe
+    st_t = KLARTEXT * H
+    dp_m = H / 20.0   # Mitteilung: Kopf 20 dp hoch
+    S.append(('Kater', 'gerechnet', 'Kopf %.0f hoch, %.0f breit (Rahmen). Feder Startbildschirm = Klartext-Verhältnis 1,5/36 der Kopfhöhe = %.0f (bei 37 dp Kopf 1,5 dp). Mitteilung: Kopf 20 dp → 1 dp = %.1f; geprüft 1,0, 1,25 und 1,5 dp (%.0f, %.0f, %.0f) in der Statusleiste bei Telefon-Dichte.' % (H, kx1-kx0, st_t, dp_m, 1.0*dp_m, 1.25*dp_m, 1.5*dp_m)))
+    brille = brille_ein_strich(p['gl'], p['gr'], dip=18)
+    S.append(('Kater', 'von Hand', 'Brille als ein durchgezogener Strich: linkes Glas rundherum (ihr Pfad), Steg als kurzer Bogen zum rechten Glas, rechtes Glas rundherum. Startpunkt je Glas: innerer Rand auf Höhe des Nasenrückens. Der Steg hängt 18 Einheiten durch (Brille sitzt auf der Nase).'))
+    lids = [d_of(l) for l in p['lids']]; pups = [poly_d(list(pp)) for pp in p['pups']]
+    mund_w = smooth_d(p['mouth']); steg = poly_d(list(p['stem']))
     box = bbox([kopf, p['gl'], p['gr']])
-    S.append(('Kater', 'verworfen', 'Bügel (584:1826/1827): bei 2 dp Strich ein Stummel von 6 dp neben der Wange, Abstand zur Wangenlinie unter 2 dp. Glanz, Iris, Herzen: Klartext-Regel (Glanz fällt weg, kleine Fassung ohne Herzen).'))
+    def W(n, paths, st, fills=(), b=box): open('%s/%s.svg' % (OUT, n), 'w').write(svg(paths, b, st, fills=fills))
+    # Weg A
+    W('kater-A-themen', [d_of(kopf), d_of(brille), mund_w], st_t)
+    W('varianten/kater-A-themen-lider', [d_of(kopf), d_of(brille)] + lids + [mund_w], st_t)
+    W('varianten/kater-A-themen-pupille', [d_of(kopf), d_of(brille)] + lids + pups + [mund_w], st_t)
+    W('varianten/kater-A-themen-steg-mund', [d_of(kopf), d_of(brille)] + lids + [steg, mund_w], st_t)
+    W('varianten/kater-A-themen-ohne-mund', [d_of(kopf), d_of(brille)] + lids, st_t)
+    for dp in (1.0, 1.25, 1.5):
+        W('varianten/kater-A-mitteilung-%sdp' % dp, [d_of(kopf), d_of(brille)], dp * dp_m)
+    W('kater-A-mitteilung', [d_of(kopf), d_of(brille)], 1.25 * dp_m)
+    S.append(('Kater', 'von Hand', 'Weg A, Startbildschirm: Kopf, Brille (ein Strich), Mund als kleiner Bogen durch ihre Mundlappen ohne Steg. Lider, Pupillen und Steg in varianten/: die Lidbögen auf dem Glasring ergaben mit feiner Feder zwei übereinanderliegende Ringe (wirkte wie große Augen über Gläsern, bei 48 px vier Kreise), der Pupillenstrich wurde zum Klotz, Steg plus Mund sah aus wie ein Anker. Mitteilung: Kopf und Brille, Feder 1,25 dp (siehe Prüfung der Statusleiste).'))
+    # Weg B: frei vereinfacht, Punkte von Hand (Rahmenkoordinaten, aus ihrer Form abgelesen, weniger Knoten, Ohren etwas größer)
+    kopfB = [(118, 740), (126, 600), (134, 470), (128, 330), (116, 150), (120, 70), (190, 110), (300, 200), (450, 196), (610, 198), (680, 170), (800, 72), (846, 100), (842, 270), (826, 420), (830, 560), (820, 720)]
+    glL = [(262, 472), (330, 437), (420, 437), (468, 478), (452, 568), (380, 612), (290, 600), (228, 545)]
+    glR = [(522, 462), (590, 436), (700, 433), (780, 462), (790, 540), (720, 605), (610, 616), (548, 560)]
+    stegB = [(468, 478), (495, 492), (522, 462)]
+    def ring(pts):
+        pts = pts + [pts[0], pts[1]]; return smooth_d(pts)
+    def loop_d(pts):
+        # geschlossen durch Catmull-Rom mit Überlappung, Start = erster Punkt
+        q = pts + pts[:1]
+        return smooth_d([pts[-1]] + q + [pts[1]]).split('C', 1)
+    # Brille B als ein Strich: Glas links von (468,478) aus gegen den Uhrzeigersinn herum, Steg, Glas rechts
+    def closed_from(pts, start_idx):
+        q = pts[start_idx:] + pts[:start_idx] + [pts[start_idx]]
+        return q
+    brilleB_pts = closed_from(glL, 3) + stegB[1:2] + closed_from(glR, 0)
+    mundB = [(440, 672), (462, 690), (492, 676), (520, 694), (548, 672)]
+    # Bügel: vom äußeren Glasrand bis an die Kopflinie (verbundene Teile hängen an), links lang, rechts kurz, weil ihr Kopf gegen die Brille versetzt ist
+    buegelB = [[(236, 540), (190, 505), (134, 468)], [(790, 540), (812, 522), (829, 505)]]
+    S.append(('Kater', 'von Hand', 'Weg B: 17 Punkte für den Kopf (Ohren etwas größer, rechte Wange voller), je 8 Punkte für die Gläser (links runder, rechts breiter), Steg als ein Zwischenpunkt; alles aus ihrer Form abgelesen, Catmull-Rom-Kurve durch die Punkte. Keine Lider, keine Pupillen. Nach dem zweiten Blick: Mund als kleiner Bogen aus Weg A statt W-Zickzack (einzige spitze Form auf dem Blatt), Bügel vom Glasrand bis zur Kopflinie, damit die Brille als Brille liest (links lang, rechts kurz).'))
+    boxB = (100, 55, 870, 760)
+    W('kater-B-themen', [smooth_d(kopfB), smooth_d(brilleB_pts), mund_w] + [smooth_d(b) for b in buegelB], KLARTEXT * (740-70), b=boxB)
+    W('varianten/kater-B-themen-w-mund-ohne-buegel', [smooth_d(kopfB), smooth_d(brilleB_pts), smooth_d(mundB)], KLARTEXT * (740-70), b=boxB)
+    W('kater-B-mitteilung', [smooth_d(kopfB), smooth_d(brilleB_pts)] + [smooth_d(b) for b in buegelB], 1.25 * (740-70) / 20.0, b=boxB)
+    S.append(('Kater', 'verworfen', 'Runde 1 (28.12., 23:30): Feder 2 Einheiten (6,5 % der Kopfhöhe), Gläser und Kalenderpunkte voll, Pupillenstrich, Steg und Mund. Urteil des Koordinators: wirkt neben Glocke, Abschicken, Anhang und Lupe wie eine andere Familie, volle Gläser sind wieder Fläche. Dateien in varianten/runde-1/. Bügel, Glanz, Iris, Herzen bleiben weg (Weg A); Weg B hat Bügel als Linie.'))
     # Kalender
     c = kalender(V['kalender'], S)
     cb = c['body']; x0, y0, x1, y1 = bbox([cb]); tab_top = min(t[0][1] for t in c['tabs'])
-    Hk = y1 - tab_top; W = x1 - x0
-    ut, um = W / 40.0, W / 20.0
-    skt, skm = 2.0 * ut, 2.0 * um
-    S.append(('Kalender', 'gerechnet', 'Körper %.0f breit, mit Laschen %.0f hoch. Themensymbol 40 dp breit → 1 dp = %.1f, Strich %.0f. Mitteilung 20 dp breit → 1 dp = %.1f, Strich %.0f.' % (W, Hk, ut, skt, um, skm)))
-    dots_t = [dot_path(d['c'], d['r'] + 7) for d in c['dots']]   # ihr Strich 14 mittig: Außenkante = r + 7
+    Hk = y1 - tab_top; W_ = x1 - x0
+    skt = KLARTEXT * Hk; dpk = Hk / 20.0
     kbox = (x0, tab_top, x1, y1)
-    open('%s/kalender-themen.svg' % OUT, 'w').write(svg([d_of(cb, True)] + [poly_d(list(t)) for t in c['tabs']], kbox, skt, fills=dots_t))
-    for dp in (1.5, 2.5, 3.0):
-        open('%s/varianten/kalender-themen-strich-%sdp.svg' % (OUT, dp), 'w').write(svg([d_of(cb, True)] + [poly_d(list(t)) for t in c['tabs']], kbox, dp*ut, fills=dots_t))
-    # Mitteilung: Punkte kleiner und tiefer, damit Lücken ≥ 1 dp bleiben
-    rm = 1.4 * um
-    dots_m = []
-    for d in c['dots']:
-        cx, cy = d['c']; dots_m.append(dot_path((cx, cy + 0.9*um), rm))
-    open('%s/kalender-mitteilung.svg' % OUT, 'w').write(svg([d_of(cb, True)] + [poly_d(list(t)) for t in c['tabs']], kbox, skm, fills=dots_m))
-    open('%s/varianten/kalender-mitteilung-ihre-punkte.svg' % OUT, 'w').write(svg([d_of(cb, True)] + [poly_d(list(t)) for t in c['tabs']], kbox, skm, fills=[dot_path(d['c'], d['r'] + 7) for d in c['dots']]))
-    S.append(('Kalender', 'von Hand', 'Mitteilung: Punkte auf Radius 1,4 dp (%.0f) verkleinert und um 0,9 dp nach unten gerückt, damit zwischen Punkten und zur Kopfkante mindestens 1 dp Luft bleibt (ihre Punkte: Radius %.0f, Abstand zur Kopfkante %.0f = %.1f dp). Variante mit ihrer Punktgröße in varianten/, zum Vergleich: die Punkte liefen bei 18 px zu einem Balken zusammen.' % (rm, c['dots'][1]['r']+7, c['dots'][1]['c'][1]-c['dots'][1]['r']-7-y0, (c['dots'][1]['c'][1]-c['dots'][1]['r']-7-y0)/um)))
-    json.dump({'schritte': S, 'kater': {'box': box, 'strich_themen': st_t, 'strich_mitteilung': st_m, 'buste_hoehe': H}, 'kalender': {'box': kbox, 'strich_themen': skt, 'strich_mitteilung': skm}}, open('%s/schritte.json' % OUT, 'w'), indent=1, ensure_ascii=False)
-    for s in S: print('%-9s %-10s %s' % s)
+    S.append(('Kalender', 'gerechnet', 'Körper %.0f breit, mit Laschen %.0f hoch. Feder Startbildschirm = 1,5/36 der Höhe = %.0f. Mitteilung: 20 dp hoch → 1 dp = %.1f, Feder 1,25 dp = %.0f.' % (W_, Hk, skt, dpk, 1.25*dpk)))
+    # Punkte: ihre Formen (jeder anders) als Ring mit feiner Feder; Mitteilung: ihre Formen voll, um den eigenen Mittelpunkt auf 0,8 verkleinert, Reihe 1 um 20 nach unten
+    rings = [d_of(d['sub'], True) for d in c['dots']]
+    def shrink(sub, cxy, f, dy=0):
+        cx, cy = cxy
+        return apply(sub, lambda q: (cx + (q[0]-cx)*f, cy + (q[1]-cy)*f + dy))
+    voll_m = [d_of(shrink(d['sub'], d['c'], 0.8, 20 if i < 4 else 0), True) for i, d in enumerate(c['dots'])]
+    S.append(('Kalender', 'von Hand', 'Punkte: ihre sieben Formen (jede anders) als Ring in der feinen Feder; in der Mitteilung voll, um den eigenen Mittelpunkt auf 0,8 verkleinert, obere Reihe 20 nach unten, damit kein Punkt den anderen oder die Kopfkante berührt (ihr engster Abstand Punkt 1 zu 2: 29 = 0,8 dp bei 20 dp Höhe).'))
+    W('kalender-A-themen', [d_of(cb, True)] + [poly_d(list(t)) for t in c['tabs']] + rings, skt, b=kbox)
+    for dp in (1.0, 1.25, 1.5):
+        W('varianten/kalender-A-mitteilung-%sdp' % dp, [d_of(cb, True)] + [poly_d(list(t)) for t in c['tabs']], dp * dpk, fills=voll_m, b=kbox)
+    W('kalender-A-mitteilung', [d_of(cb, True)] + [poly_d(list(t)) for t in c['tabs']], 1.25 * dpk, fills=voll_m, b=kbox)
+    # Kalender B: Kasten mit vier von Hand gesetzten Ecken und leicht gebogenen Seiten, Laschen, sieben kleine Ringe von Hand
+    kastenB = [(104, 290), (520, 280), (952, 282), (947, 580), (940, 872), (520, 876), (108, 866), (104, 580)]
+    tabsB = [[(236, 196), (240, 330)], [(628, 184), (636, 320)]]
+    def kreis(cx, cy, r, w=1.0, tilt=0.0):
+        pts = []
+        for i in range(6):
+            a = tilt + i * math.pi / 3
+            pts.append((cx + math.cos(a) * r * w, cy + math.sin(a) * r))
+        return smooth_d(pts + [pts[0], pts[1]])
+    punkteB = [(278, 434, 46, 1.05, 0.2), (424, 410, 44, 0.95, 0.9), (614, 410, 48, 1.0, 0.4), (804, 408, 45, 1.1, 1.3), (278, 606, 47, 1.0, 0.6), (438, 600, 44, 1.05, 2.0), (594, 585, 46, 0.95, 1.1)]
+    S.append(('Kalender', 'von Hand', 'Weg B: Kasten aus 8 Punkten (Seiten leicht gebogen, Ecken nicht rechtwinklig), zwei Laschenstriche (nach dem zweiten Blick kürzer: knapp über den Rand), sieben Ringe aus je 6 Punkten mit verschiedener Breite und Drehung; Mitteilung: dieselben Ringe voll, auf 0,75 verkleinert, damit Kalender und Kater gleich schwer wirken.'))
+    kB = (100, 180, 955, 885)
+    W('kalender-B-themen', [smooth_d(kastenB + kastenB[:2])] + [poly_d(t) for t in tabsB] + [kreis(*q) for q in punkteB], KLARTEXT * (885-180), b=kB)
+    W('kalender-B-mitteilung', [smooth_d(kastenB + kastenB[:2])] + [poly_d(t) for t in tabsB], 1.25 * (885-180) / 20.0, fills=[kreis(q[0], q[1] + (20 if i < 4 else 0), q[2]*0.75, q[3], q[4]) for i, q in enumerate(punkteB)], b=kB)
+    json.dump({'schritte': S}, open('%s/schritte.json' % OUT, 'w'), indent=1, ensure_ascii=False)
+    for s_ in S: print('%-9s %-10s %s' % s_)
 
 main()
-

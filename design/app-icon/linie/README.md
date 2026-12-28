@@ -1,70 +1,76 @@
 # Einfarbige App-Icons als Linie (Kater, Kalender)
 
-Stand: 2026-12-28. Gezeichnet nach Marias Entscheidung vom 2026-12-28, 22:04 („Die gelungenen und gelobten Icons waren outline und es gab ein spezielles Verfahren, wie die KI die Grafiken mit einem Strich nachzeichnete“). Verfahren: Klartext-Linie aus `kiez-coins/design/Icons_zeichnen.md` (Doku-Repo), angewendet auf ihre Figma-Zeichnungen (Datei „Kiez Coins“, Seite „App Icons“, Kater-Rahmen 582:338, Kalender-Rahmen 584:1836). Urteil von Maria: offen.
+Stand: 2026-12-29. Gezeichnet nach Marias Entscheidung vom 2026-12-28, 22:04 („Die gelungenen und gelobten Icons waren outline und es gab ein spezielles Verfahren, wie die KI die Grafiken mit einem Strich nachzeichnete oder sogar eigene erfand“). Verfahren: Klartext-Linie aus `kiez-coins/design/Icons_zeichnen.md` (Doku-Repo), auf ihre Figma-Zeichnungen angewendet (Datei „Kiez Coins“, Seite „App Icons“, Kater-Rahmen 582:338, Kalender-Rahmen 584:1836). **Urteil von Maria: offen.**
 
-Werkzeug: `scripts/app-icon-linie/linie.py <figma-vektoren.json> <ordner>` schreibt die vier SVGs, die Varianten und `schritte.json`. `scripts/app-icon-linie/blatt.mjs <repo> <ordner> <png>` legt das Blatt neben Klartext-Glocke, Abschicken, Anhang und Lupe. Die Vektoren in `figma-vektoren.json` sind ihre Pfade aus Figma (`vectorPaths` und `absoluteTransform`, per `use_figma` gelesen).
+Werkzeug: `scripts/app-icon-linie/linie.py <figma-vektoren.json> <ordner>` schreibt die SVGs beider Wege, die Varianten und `schritte.json`. `blatt2.mjs <repo> <ordner> <png>` legt das Blatt neben Klartext-Glocke, Abschicken, Anhang und Lupe (alle gleich hoch, dieselbe Feder). `statusleiste.mjs <ordner> <png>` zeigt die Mitteilungsfassung in drei Federstärken bei drei Telefon-Dichten. `figma-vektoren.json` sind ihre Pfade aus Figma (`vectorPaths` und `absoluteTransform`, per `use_figma` gelesen).
 
 ## Dateien
 
-- `kater-themen.svg`, `kalender-themen.svg`: Startbildschirm mit Designfarben (Android-Monochrom-Ebene, Motiv etwa 37 dp im 72-dp-Kreis).
-- `kater-mitteilung.svg`, `kalender-mitteilung.svg`: Mitteilungssymbol (24 dp, Statusleiste 18 px): kräftiger, weniger Teile.
-- `varianten/`: was verglichen und nicht gewählt wurde (siehe unten).
-- Alle SVGs stehen in den Koordinaten des 1024er-Figma-Rahmens; die viewBox ist der Umriss plus Strichbreite. Linienfarbe `#000`, zum Einfärben `stroke` und `fill` ersetzen.
+- `kater-A-*.svg`, `kalender-A-*.svg`: **Weg A**, ihr Pfad mit feiner Feder.
+- `kater-B-*.svg`, `kalender-B-*.svg`: **Weg B**, frei vereinfacht, Punkte von Hand gesetzt.
+- `*-themen.svg`: Startbildschirm mit Designfarben (Android-Monochrom-Ebene, Motiv etwa 56 dp im 108er-Canvas). `*-mitteilung.svg`: Mitteilungssymbol (24 dp, Statusleiste).
+- `varianten/`: Verglichenes und Verworfenes; `varianten/runde-1/`: die erste Runde mit dicker Feder.
+- Alle SVGs in den Koordinaten des 1024er-Figma-Rahmens, viewBox = Umriss plus Strich, Farbe `#000` (zum Einfärben `stroke` und `fill` ersetzen).
 
 ## Regeln, die galten
 
-- Jedes Objekt eine Linie. Körper die Außenkante ihrer Form, Ringe und Bänder die Mittellinie, verdeckte Teile enden am vorderen, Glanz fällt weg, kleine Fassungen ohne Herzen.
-- Ihre Linie bleibt ihre Linie: Der Umriss ist ihr Pfad, nicht nachgezogen und nicht mit `hand()` überzogen. Ihre Hand steckt schon drin (linkes Ohr schmaler und höher, rechter Hals ohne Schulterknick).
-- Prüfen vor dem Zeigen: Blatt neben den Klartext-Icons, hell und dunkel, groß und in 24 pt; Statusleiste 18 px; Startbildschirm 48 und 58 dp bei Telefon-Dichte. Zuerst der Eindruck, dann die Zahlen.
+- Jedes Objekt eine Linie; Körper die Außenkante, Ringe die Mittellinie; verdeckte Teile enden am vorderen; Glanz fällt weg; kleine Fassungen ohne Herzen.
+- Dieselbe Feder wie Klartext in der App: 1,5 pt Strich auf 36 pt Icon-Höhe, also ein Vierundzwanzigstel der Höhe.
+- Prüfen vor dem Zeigen: Blatt neben den vier Klartext-Nachbarn, alle gleich hoch und mit derselben Feder, hell und dunkel, in 24 pt; Statusleiste bei Telefon-Dichte; Startbildschirm 48 und 58 dp; danach ein zweiter Blick ohne Vorwissen mit der Frage, ob alle sechs von derselben Hand sind.
 
-## Kater: jeder Schritt
+## Runde 1 (2026-12-28, 23:30), verworfen
 
-**Gerechnet**
+Feder 2 Einheiten (6,5 % der Kopfhöhe, in der Mitteilung 12 %), Gläser und Kalenderpunkte voll, Pupillenstrich, Steg und Mund als Anker. Urteil des Koordinators vor dem Zeigen: neben Glocke, Abschicken, Anhang und Lupe eine andere Familie; volle Gläser sind wieder Fläche; Pupillen Klötze; Kalenderpunkte berühren sich; Blatt rechts abgeschnitten. Dateien in `varianten/runde-1/`. Was blieb: ihr Pfad als Umriss, Schnitt am Hals, Laschen als Linie.
 
-1. Körperumriss = ihr Pfad 584:410, in Rahmenkoordinaten gebracht (Rahmen 1024, Ursprung −2054/−121). Ihr Strich (18, innen) liegt innerhalb des Pfads, also ist der Pfad die Außenkante.
-2. Gläser = die zwei Teilpfade von 584:2056 (Füllung mit Strich 8 innen), je eine geschlossene Linie an der Außenkante.
-3. Lider: Schnittpunkte ihrer Lidform (584:413, 584:418) mit dem Glasrand berechnet; nur der obere Bogen bleibt, der über das Glas schaut. Der Rest ist vom Glas verdeckt.
-4. Pupillen: Mittellinie ihres Schlitzes (584:415, 584:420) von der Spitze bis kurz über den Glasrand.
-5. Maße: Büste (Schnitt 905) 841 hoch, 858 breit. Eine Einheit = 1/37 der Büste (22,7) fürs Themensymbol, 1/20 (42,0) für die Mitteilung. Strich 2 Einheiten: 45 bzw. 84. Auf den Kopf (Schnitt 760, 696 hoch) bezogen sind das 6,5 % und 12 % der Kopfhöhe; im Startbildschirm (Kopf 37 dp) und in der Statusleiste (Kopf 20 dp) je 2,4 dp.
-
-**Von Hand gesetzt**
-
-6. Schnitt: zuerst bei y = 905 (Schulteransatz), dann bei y = 760 (Halsansatz) gewählt. Die Linien laufen unten offen aus, kein erfundener Kinn- oder Bodenstrich. Bei 905 wirkte das Stück darunter wie ein Rumpf mit Beinen, und der Kopf wurde kleiner.
-7. Nase und Mund: aus ihrer Füllform 584:1823 die Mittellinie gelesen. Steg x 68–92 ihrer Form → Mittellinie x 80 von y 44 bis 165; Mund als Bogen durch die Mitte der beiden Lappen (y 157–176). Lage ihrer Form im Rahmen: 418/510. Der Nasenrücken oben (zwischen den Gläsern) wurde gesetzt und wieder gestrichen: als Linie zwischen den Gläsern las er sich als Brillensteg und verband die Gläser zu einem Gewirr.
-8. Themensymbol: Kopf, Lidbogen, Pupillenstrich, Gläser voll (dunkle Sonnenbrille), Steg und Mund.
-9. Mitteilung: nur Kopf und Gläser. Lider, Pupillen, Steg und Mund fallen weg.
-10. Strichstärke: 1,5, 2, 2,5 und 3 Einheiten verglichen (Blatt `2026-12-28_startbildschirm-strichstaerken.png`). 1,5 liegt am nächsten an der Klartext-Feder, 2,5 wirkt schon wie Filzstift. Gewählt 2, weil Android in der Statusleiste mindestens 2 dp braucht und beide Fassungen dieselbe Feder haben sollen.
-
-**Verworfen**
-
-- Gläser als Ring (`varianten/kater-themen-ring.svg`, `kater-mitteilung-ring.svg`): Bei 2 Einheiten Strich blieb vom Glas (168 hoch = 4 dp in der Mitteilung) nur ein Schlitz, wirkte wie eine Schutzbrille, und die Lider darüber ergaben ein Gewirr. Volle Gläser sind der Gegenstand (dunkle Sonnenbrille), nicht die Fläche des Katers.
-- Mitteilung mit Steg und Mund (`varianten/kater-mitteilung-mund.svg`): bei 18 px ein Fleck unter der Brille.
-- Schnitt an der Schulter (`varianten/kater-*-schulter.svg`): siehe Schritt 6.
-- Bügel (584:1826, 584:1827): bei 2 Einheiten ein Stummel von 6 dp neben der Wange, Abstand zur Wangenlinie unter 2 dp.
-- Glanz, Iris, Herzen: Klartext-Regel.
-- `hand()` auf ihrem Umriss: nicht versucht, weil ihre Linie schon die Hand hat (der Thread „Neue App-Icons“ hatte es am 2026-12-28 probiert: wirkte eckig und gerechnet).
-
-## Kalender: jeder Schritt
+## Kater, Weg A: jeder Schritt
 
 **Gerechnet**
 
-1. Körper = ihr Pfad 584:2055 (Strich 14 mittig, also ist der Pfad ihre Mittellinie), Rahmenursprung −2054/1360.
-2. Sieben Punkte: Mittelpunkt und Radius aus ihren Vektoren 584:2043, 584:2044, 584:2045, 584:2051, 584:2047, 584:2048, 586:538 (der letzte gedreht, Matrix angewendet). Radius plus 7 (ihr halber Strich). Der achte Vektor 584:2046 liegt rechts außerhalb des Rahmens und bleibt weg.
-3. Maße: Körper 859 breit, mit Laschen 751 hoch. Eine Einheit = 1/40 der Breite (21,5) fürs Themensymbol, 1/20 (42,9) für die Mitteilung. Strich 2 Einheiten: 43 bzw. 86.
+1. Umriss = ihr Pfad 584:410 in Rahmenkoordinaten (Ursprung −2054/−121). Ihr Strich (18, innen) liegt innerhalb des Pfads, also ist der Pfad die Außenkante.
+2. Gläser = die zwei Teilpfade von 584:2056, je eine Linie an der Außenkante. Als **ein Strich**: linkes Glas rundherum, Steg, rechtes Glas rundherum. Startpunkt je Glas = innerer Rand auf Höhe des Nasenrückens (nächster Punkt zur Lücke); Steg als Bogen, der 18 Einheiten durchhängt.
+3. Kopf (Schnitt 760) 696 hoch, 794 breit. Feder Startbildschirm = 696/24 = 29. Mitteilung: Kopf 20 dp → 1 dp = 34,8.
+4. Lider (Schnitt mit dem Glasrand) und Pupillen (Mittellinie des Schlitzes) wurden berechnet, stehen in `varianten/`, nicht in der Endfassung (siehe verworfen).
 
 **Von Hand gesetzt**
 
-4. Laschen: aus dem Umriss herausgenommen (Basis geschlossen) und als je eine Linie durch die Laschenmitte gesetzt, oben an ihrer Laschenspitze, unten 45 in den Körper hinein. So macht es auch der Klartext-Kalender der App. Die rechte Lasche behält ihre Neigung (oben x 614,8, Basis x 628,9).
-5. Punkte als volle Punkte: Ihre Punkte sind gefüllt (grün mit dunklem Rand); ein Ring hielte in keiner Größe (Radius 60 = 2,8 dp im Themensymbol).
-6. Mitteilung: Punkte auf Radius 1,4 Einheiten (60) und um 0,9 Einheiten nach unten gerückt, damit zwischen den Punkten und zur Kopfkante mindestens 1 dp Luft bleibt (ihr Abstand zur Kopfkante: 77 = 1,8 dp vor dem dickeren Strich).
+5. Schnitt bei y = 760 (Halsansatz), Linien laufen unten offen aus, kein erfundener Kinn- oder Bodenstrich.
+6. Mund: aus ihrer Füllform 584:1823 die Mittellinie der beiden Mundlappen gelesen (y 157–176 ihrer Form, Lage im Rahmen 418/510), als kleiner Bogen. Ohne Steg.
+7. Feder der Mitteilung: 1,0, 1,25 und 1,5 dp in der Statusleiste bei 1,5-, 2,6- und 3-facher Dichte verglichen (`2026-12-29_statusleiste-feder.png`). Alle drei lesbar; gewählt 1,25 dp.
+8. Mitteilung: nur Kopf und Brille.
 
 **Verworfen**
 
-- Mitteilung mit ihrer Punktgröße (`varianten/kalender-mitteilung-ihre-punkte.svg`): die Punkte liefen bei 18 px zu einem Balken zusammen.
-- Strichstärken 1,5, 2,5, 3 (`varianten/kalender-themen-strich-*.svg`), wie beim Kater.
+- Lidbögen auf dem Glasring (`varianten/kater-A-themen-lider.svg`): mit feiner Feder zwei Ringe übereinander, bei 48 px vier Kreise.
+- Pupillenstrich: Klotz. Steg plus Mund: Anker. Bügel in Weg A: Stummel neben der Wange.
+- `hand()` auf ihrem Pfad: nicht versucht, ihre Linie hat die Hand schon.
 
-## Eigenes Urteil vor dem Zeigen (2026-12-28)
+## Kater, Weg B: jeder Schritt
 
-- Neben Glocke, Abschicken, Anhang und Lupe: dieselbe Art Linie, ihre Hand, kein gerechnetes Rund. Der Strich ist in der großen Ansicht dicker als die Klartext-Feder, weil er mit dem Icon mitwächst; in 24 pt und in der Statusleiste passt er zu den Nachbarn.
-- Statusleiste 18 px: Kater liest sich als Katze mit Sonnenbrille (Ohren, zwei dunkle Gläser), Kalender als Kalender mit zwei Laschen; die Punkte werden dort zu zwei kurzen Reihen.
-- Startbildschirm 48 dp: Augen über der Brille mit Pupille, Steg und Mund sind da.
+Alles von Hand gesetzt, aus ihrer Form abgelesen, Catmull-Rom-Kurve durch die Punkte, dieselbe Feder:
+
+1. Kopf aus 17 Punkten, unten offen; Ohren etwas größer als ihre, rechte Wange voller, linke Seite leicht nach außen gebaucht.
+2. Brille als ein Strich: linkes Glas 8 Punkte (runder), Steg ein Zwischenpunkt, rechtes Glas 8 Punkte (breiter).
+3. Bügel vom äußeren Glasrand bis an die Kopflinie, links lang, rechts kurz, weil ihr Kopf gegen die Brille versetzt ist. Nach dem zweiten Blick ergänzt: ohne Bügel las die Brille sich in der Statusleiste als zwei Augen.
+4. Mund: derselbe kleine Bogen wie in Weg A. Der erste Mund (W-Zickzack, `varianten/kater-B-themen-w-mund-ohne-buegel.svg`) war die einzige spitze Form auf dem Blatt.
+5. Mitteilung: Kopf, Brille, Bügel.
+
+## Kalender, Weg A
+
+**Gerechnet:** Körper = ihr Pfad 584:2055 (Strich 14 mittig, Pfad = Mittellinie), Ursprung −2054/1360. Sieben Punkte aus ihren Vektoren (584:2043, 2044, 2045, 2051, 2047, 2048, 586:538 gedreht), jeder eine andere Form; der achte (584:2046) liegt außerhalb des Rahmens. Körper 859 breit, mit Laschen 751 hoch, Feder 751/24 = 31; Mitteilung 1 dp = 37,6.
+
+**Von Hand:** Laschen aus dem Umriss genommen (Basis geschlossen) und als je eine Linie durch die Laschenmitte gesetzt, oben an ihrer Spitze, unten 45 in den Körper (so macht es der Klartext-Kalender der App); rechte Lasche behält ihre Neigung. Punkte im Startbildschirm als Ringe in ihrer Form; in der Mitteilung voll, um den eigenen Mittelpunkt auf 0,8 verkleinert, obere Reihe 20 nach unten, damit nichts sich berührt (ihr engster Abstand Punkt 1 zu 2: 29 = 0,8 dp).
+
+## Kalender, Weg B
+
+Von Hand: Kasten aus 8 Punkten (Seiten leicht gebogen, Ecken nicht rechtwinklig), zwei Laschenstriche (nach dem zweiten Blick kürzer, knapp über den Rand), sieben Ringe aus je 6 Punkten mit verschiedener Breite und Drehung; Mitteilung: dieselben Ringe voll, auf 0,75 verkleinert, damit Kalender und Kater gleich schwer wirken.
+
+## Zweiter Blick ohne Vorwissen (2026-12-29, frischer Chat, nur das Blatt)
+
+- Weg A: Glocke bis Lupe eine Hand; der Kater fällt heraus (Umriss nervöser, kürzere Richtungswechsel), der Kalender hat eckige Punkte und lange Laschen.
+- Weg B: Kater sitzt besser (ruhiger Zug wie Glocke und Lupe), Kalender am besten der vier neuen; der W-Mund war die einzige spitze Form.
+- Statusleiste: Katze erkennbar, Brille ohne Bügel wie zwei Augen; Linie passend bis einen Hauch zu dünn; Kalender wirkte durch die vollen Punkte schwerer als die Katze.
+- Umgesetzt: Weg B mit dem Mund aus A, Bügel, kürzere Laschen, kleinere Punkte in der Mitteilung. Weg A unverändert, damit Maria ihren eigenen Pfad daneben sieht.
+
+## Eigenes Urteil vor dem Zeigen
+
+Beide Wege sind jetzt dieselbe Familie wie die vier Nachbarn: dieselbe Feder, kein gerechnetes Rund, in 24 pt gleich schwer. Weg A ist ihre Linie, Weg B ist ruhiger und liest in der Statusleiste klarer als Sonnenbrille. Empfehlung: Weg B.
