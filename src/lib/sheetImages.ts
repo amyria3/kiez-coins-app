@@ -449,8 +449,10 @@ export async function shareImageFiles(
     try {
       await nav.share(text ? { files, text } : { files });
       return 'shared';
-    } catch {
-      return 'cancelled';
+    } catch (error) {
+      // Nur Schließen durch die Person ist ein Abbruch. Lehnt der Browser ab (Chrome am Mac, 28.12.2026: „Permission
+      // denied“), werden die Bilder wie ohne Teilen-Menü heruntergeladen.
+      if ((error as Error)?.name === 'AbortError') return 'cancelled';
     }
   }
   try {
