@@ -106,26 +106,46 @@ export function sortAgenda<E extends EventLike>(reminders: Reminder[], events: E
 }
 
 /**
- * Eine Karte des Tages zum Sortieren: `at` Zeitpunkt (Uhrzeit, Frist, Beginn) oder `null` ohne Uhrzeit, `rest` 0 offen,
- * 1 auf später geschoben, 2 erledigt, ausgesetzt, abgesagt oder vorbei.
+ * Eine Karte des Tages zum Sortieren. `at` Zeitpunkt (Beginn oder Frist) oder `null` ohne Uhrzeit, `rest` 0 offen,
+ * 1 auf später geschoben, 2 erledigt, ausgesetzt, abgesagt oder vorbei. `kind` sagt, wie die Uhrzeit gemeint ist:
+ * `termin` ein Termin mit anderen (Google, gemerkt, Gruppe) mit Ende `end`, `frist` eine Aufgabe mit „bis“, `vorhaben`
+ * etwas, das Du Dir selbst für eine Uhrzeit vorgenommen hast. Ohne `kind` gilt eine Uhrzeit als Vorhaben.
  */
-export type DayEntry<T> = { item: T; at: number | null; rest: 0 | 1 | 2 };
+export type DayEntry<T> = { item: T; at: number | null; rest: 0 | 1 | 2; kind?: 'termin' | 'frist' | 'vorhaben'; end?: number | null };
+
+const HOUR = 60 * 60 * 1000;
 
 /**
- * Tagesstapel nach Zeit (Maria, 2026-12-21: „heute Stapel sortieren wie wir besprochen haben“, Knopf „Nach Typ
- * sortieren“ entfällt): Termine, Fristen, Kalendertermine und gemerkte Termine liegen nicht mehr nach Art getrennt,
- * sondern in einer Zeitfolge. Offen vor später vor ruhend; innerhalb davon erst alles mit Uhrzeit nach Zeit, dann alles
- * ohne Uhrzeit in der Reihenfolge, in der es kam (Aufgaben vorher nach Dringlichkeit sortiert).
+ * Stufe nach Dringlichkeit (Maria, 2026-12-28: „Du musst es eher von der Dringlichkeit her denken“, und zu eigenen
+ * Vorhaben: „gibt es ja keine feste Uhrzeit“). 1 läuft gerade oder beginnt in der nächsten Stunde, 2 Frist in der
+ * nächsten Stunde oder schon vorbei, 3 Vorhaben, deren Uhrzeit vorbei ist (heute noch machbar), 4 später am Tag,
+ * 5 ohne Uhrzeit, 6 auf „Später“ geschoben, 7 erledigt, abgesagt und Termine nach ihrem Ende. Ein eigenes Vorhaben
+ * rutscht nie von selbst nach hinten, ein Termin mit anderen schon, sobald er vorbei ist.
  */
-export function sortDay<T>(entries: DayEntry<T>[]): T[] {
+export function dayTier<T>(e: DayEntry<T>, now: number): number {
+  if (e.rest === 2) return 7;
+  if (e.rest === 1) return 6;
+  if (e.at === null) return 5;
+  const kind = e.kind ?? 'vorhaben';
+  if (kind === 'termin') {
+    const end = e.end ?? e.at + HOUR;
+    if (end <= now) return 7;
+    return e.at - now <= HOUR ? 1 : 4;
+  }
+  if (kind === 'frist') return e.at - now <= HOUR ? 2 : 4;
+  if (e.at <= now) return 3;
+  return e.at - now <= HOUR ? 1 : 4;
+}
+
+/**
+ * Tagesstapel nach Dringlichkeit (Maria, 2026-12-28, ersetzt die reine Zeitfolge vom 2026-12-21): erst nach Stufe
+ * (`dayTier`), darin nach Uhrzeit, ohne Uhrzeit in der Reihenfolge, in der es kam (Aufgaben vorher nach Dringlichkeit
+ * sortiert). Die Art (Aufgabe, Termin, Google, gemerkt, Gruppe) trennt nichts.
+ */
+export function sortDay<T>(entries: DayEntry<T>[], now: Date): T[] {
+  const t = now.getTime();
   return entries
-    .map((e, i) => ({ e, i }))
-    .sort(
-      (a, b) =>
-        a.e.rest - b.e.rest ||
-        (a.e.at === null ? 1 : 0) - (b.e.at === null ? 1 : 0) ||
-        (a.e.at ?? 0) - (b.e.at ?? 0) ||
-        a.i - b.i,
-    )
+    .map((e, i) => ({ e, i, tier: dayTier(e, t) }))
+    .sort((a, b) => a.tier - b.tier || (a.e.at ?? 0) - (b.e.at ?? 0) || a.i - b.i)
     .map(({ e }) => e.item);
 }
