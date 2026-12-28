@@ -136,7 +136,8 @@ export default function UserProfile() {
       t('{name} blockieren?', { name: Name }),
       plural
         ? t('Du siehst ihre Challenges und Kommentare nicht mehr. {name} können Deine Challenges weder annehmen noch kommentieren und erfahren nichts davon. Du kannst die Blockierung unter „Dein Konto“ aufheben.', { name: Name })
-        : tAbout(user, 'Du siehst die Challenges und Kommentare von {name} nicht mehr. {name} kann Deine Challenges weder annehmen noch kommentieren und erfährt nichts davon. Du kannst die Blockierung unter „Dein Konto“ aufheben.', { name: Name }),
+        : // Gruppenkalender (Migration 20261229000100): beidseitig, nur was die andere Person einträgt
+          `${tAbout(user, 'Du siehst die Challenges und Kommentare von {name} nicht mehr. {name} kann Deine Challenges weder annehmen noch kommentieren und erfährt nichts davon. Du kannst die Blockierung unter „Dein Konto“ aufheben.', { name: Name })} ${t('Im Gruppenkalender seht Ihr beide nicht mehr, was die andere Person einträgt.')}`,
       [
         { text: 'Abbrechen', style: 'cancel' },
         {

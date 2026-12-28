@@ -37,7 +37,7 @@ export function BlockedList() {
   }, [refresh]);
 
   const ask = (user: User) =>
-    Alert.alert('Blockierung aufheben?', t('Du siehst wieder die Challenges und Kommentare von {name}.', { name: nameInText(user) }), [
+    Alert.alert('Blockierung aufheben?', `${t('Du siehst wieder die Challenges und Kommentare von {name}.', { name: nameInText(user) })} ${t('Im Gruppenkalender seht Ihr beide wieder, was die andere Person einträgt.')}`, [
       { text: 'Abbrechen', style: 'cancel' },
       {
         text: 'Aufheben',

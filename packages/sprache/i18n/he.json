@@ -1613,6 +1613,8 @@
   "Adresse, Mail und Telefon verschwommen zeigen": "להציג כתובת, מייל וטלפון מטושטשים",
   "Auf Deiner Seite und Deiner Digitalen Visitenkarte stehen sie verschwommen da. Ein Tipp zeigt und kopiert sie. So lesen Programme, die Kontaktdaten sammeln, sie nicht so leicht mit.": "בדף שלך ובכרטיס הביקור הדיגיטלי הם מופיעים מטושטשים. הקשה מציגה ומעתיקה אותם. כך קשה יותר לתוכנות שאוספות פרטי קשר לקרוא אותם.",
   "Adresse, Mail und Telefon stehen gut lesbar da, wie bei einem Laden üblich.": "כתובת, מייל וטלפון קריאים היטב, כמקובל בחנות.",
+  "Im Gruppenkalender seht Ihr beide nicht mehr, was die andere Person einträgt.": "ביומני קבוצה, שניכם כבר לא רואים מה הצד השני מוסיף.",
+  "Im Gruppenkalender seht Ihr beide wieder, was die andere Person einträgt.": "ביומני קבוצה, שניכם רואים שוב מה הצד השני מוסיף.",
   "Du kannst {n, plural, one {in einer Minute} other {in # Minuten}} wieder Mails senden.": "אפשר יהיה לשלוח מיילים שוב {n, plural, one {בעוד דקה} other {בעוד # דקות}}.",
   "Du kannst {n, plural, one {in einer Minute} other {in # Minuten}} wieder Nachrichten senden.": "אפשר יהיה לשלוח הודעות שוב {n, plural, one {בעוד דקה} other {בעוד # דקות}}.",
   "Du kannst Dich {n, plural, one {in einer Minute} other {in # Minuten}} wieder anmelden.": "אפשר יהיה להתחבר שוב {n, plural, one {בעוד דקה} other {בעוד # דקות}}.",

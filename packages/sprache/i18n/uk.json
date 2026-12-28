@@ -1614,6 +1614,8 @@
   "Adresse, Mail und Telefon verschwommen zeigen": "Показувати адресу, пошту й телефон розмитими",
   "Auf Deiner Seite und Deiner Digitalen Visitenkarte stehen sie verschwommen da. Ein Tipp zeigt und kopiert sie. So lesen Programme, die Kontaktdaten sammeln, sie nicht so leicht mit.": "На твоїй сторінці й цифровій візитці вони розмиті. Дотик показує й копіює їх. Так програмам, що збирають контакти, важче їх прочитати.",
   "Adresse, Mail und Telefon stehen gut lesbar da, wie bei einem Laden üblich.": "Адреса, пошта й телефон добре читаються, як зазвичай у крамниці.",
+  "Im Gruppenkalender seht Ihr beide nicht mehr, was die andere Person einträgt.": "У календарях груп ви більше не бачите записів одне одного.",
+  "Im Gruppenkalender seht Ihr beide wieder, was die andere Person einträgt.": "У календарях груп ви знову бачите записи одне одного.",
   "Du kannst {n, plural, one {in einer Minute} other {in # Minuten}} wieder Mails senden.": "Ти зможеш знову надсилати листи {n, plural, one {через # хвилину} few {через # хвилини} many {через # хвилин} other {через # хвилини}}.",
   "Du kannst {n, plural, one {in einer Minute} other {in # Minuten}} wieder Nachrichten senden.": "Ти зможеш знову надсилати повідомлення {n, plural, one {через # хвилину} few {через # хвилини} many {через # хвилин} other {через # хвилини}}.",
   "Du kannst Dich {n, plural, one {in einer Minute} other {in # Minuten}} wieder anmelden.": "Ти зможеш знову увійти {n, plural, one {через # хвилину} few {через # хвилини} many {через # хвилин} other {через # хвилини}}.",
