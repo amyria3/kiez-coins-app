@@ -8,3 +8,6 @@ Style und Bauteile gemeinsam, ein Repo mit Workspaces, nichts wird bei npm verö
 
 Regeln (ESLint prüft sie): Ein Paket importiert nie aus einer App (`src/…`), und `ui` kennt die Datenbank nicht.
 Texte und Daten bekommt ein Bauteil von außen übergeben.
+
+**Umziehen, nicht nachbauen (Maria, 28.12.2026):** Gibt es ein Bauteil schon, etwa den Umschalter `Segments` samt Animation,
+wandert genau dieses Bauteil ins Paket und wird dort genutzt. Kein Bauteil wird für eine neue App neu gebaut.
