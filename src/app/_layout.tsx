@@ -206,6 +206,22 @@ function RootStack({ filmDue }: { filmDue: boolean }) {
     setFilm(false);
     setIntro(false);
   }, [film, loading, session]);
+  // Wer die App nach Mitternacht aus dem Hintergrund holt, hat keinen Kaltstart: Auch dann läuft der Film einmal am Tag
+  // (Maria Arkadieff, 2026-12-28: „Muss nur abgespielt werden einmal am Tag“). Nur angemeldet, die Begrüßung zeigt ihn
+  // sonst selbst; nicht auf der Digitalen Visitenkarte.
+  const sessionRef = useRef(session);
+  sessionRef.current = session;
+  const pathRef = useRef(pathname);
+  pathRef.current = pathname;
+  useEffect(() => {
+    if (PRESENTATION) return;
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state !== 'active' || !sessionRef.current) return;
+      if (pathRef.current.startsWith('/s/') || pathRef.current.startsWith('/k/')) return;
+      loadStartFilmDue().then((due) => due && setFilm(true));
+    });
+    return () => sub.remove();
+  }, []);
   useEffect(() => {
     if (intro) return;
     markIntroDone();
