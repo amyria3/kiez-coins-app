@@ -243,6 +243,8 @@ def brille_ein_strich(gl, gr, dip=0.0):
     return L + [('C', pl, c1, c2, pr)] + R
 
 KLARTEXT = 1.5 / 36.0   # Strich zu Icon-Höhe in der App (1,5 pt auf 36 pt)
+FEDER_DP = 1.5          # eine Feder überall (Maria, 28.12.2026, 23:10: „überall gleichmäßige Stroke“): 1,5 dp im Startbildschirm (Motiv 37 dp) und in der Mitteilung (Motiv 20 dp)
+MOTIV_T, MOTIV_M = 37.0, 20.0
 
 def main():
     V = json.load(open(sys.argv[1])); OUT = sys.argv[2].rstrip('/')
@@ -257,9 +259,9 @@ def main():
     kx0, ky0, kx1, ky1 = bbox([kopf]); H = ky1 - ky0
     S.append(('Kater', 'von Hand', 'Schnitt bei y = 760 (Rahmen): Kopf mit Halsansatz, Linien laufen unten offen aus, kein erfundener Kinn- oder Bodenstrich. Der erste Schnitt bei 905 (Schulteransatz) wirkte wie Rumpf mit Beinen und machte den Kopf klein.'))
     # Feder: Weg A, Startbildschirm = Klartext-Verhältnis zur Kopfhöhe
-    st_t = KLARTEXT * H
-    dp_m = H / 20.0   # Mitteilung: Kopf 20 dp hoch
-    S.append(('Kater', 'gerechnet', 'Kopf %.0f hoch, %.0f breit (Rahmen). Feder Startbildschirm = Klartext-Verhältnis 1,5/36 der Kopfhöhe = %.0f (bei 37 dp Kopf 1,5 dp). Mitteilung: Kopf 20 dp → 1 dp = %.1f; geprüft 1,0, 1,25 und 1,5 dp (%.0f, %.0f, %.0f) in der Statusleiste bei Telefon-Dichte.' % (H, kx1-kx0, st_t, dp_m, 1.0*dp_m, 1.25*dp_m, 1.5*dp_m)))
+    st_t = FEDER_DP * H / MOTIV_T
+    dp_m = H / MOTIV_M   # Mitteilung: Kopf 20 dp hoch
+    S.append(('Kater', 'gerechnet', 'Kopf %.0f hoch, %.0f breit (Rahmen). Eine Feder überall: 1,5 dp. Startbildschirm (Kopf 37 dp) → Strich %.0f (fast genau das Klartext-Verhältnis 1,5 zu 36); Mitteilung (Kopf 20 dp) → 1 dp = %.1f, Strich %.0f. Vorher geprüft: 1,0, 1,25 und 1,5 dp in der Statusleiste bei Telefon-Dichte, alle lesbar; 1,5 gewählt, weil es dieselbe Feder wie im Startbildschirm ist (Maria 28.12., 23:10).' % (H, kx1-kx0, st_t, dp_m, 1.5*dp_m)))
     brille = brille_ein_strich(p['gl'], p['gr'], dip=18)
     S.append(('Kater', 'von Hand', 'Brille als ein durchgezogener Strich: linkes Glas rundherum (ihr Pfad), Steg als kurzer Bogen zum rechten Glas, rechtes Glas rundherum. Startpunkt je Glas: innerer Rand auf Höhe des Nasenrückens. Der Steg hängt 18 Einheiten durch (Brille sitzt auf der Nase).'))
     lids = [d_of(l) for l in p['lids']]; pups = [poly_d(list(pp)) for pp in p['pups']]
@@ -274,8 +276,8 @@ def main():
     W('varianten/kater-A-themen-ohne-mund', [d_of(kopf), d_of(brille)] + lids, st_t)
     for dp in (1.0, 1.25, 1.5):
         W('varianten/kater-A-mitteilung-%sdp' % dp, [d_of(kopf), d_of(brille)], dp * dp_m)
-    W('kater-A-mitteilung', [d_of(kopf), d_of(brille)], 1.25 * dp_m)
-    S.append(('Kater', 'von Hand', 'Weg A, Startbildschirm: Kopf, Brille (ein Strich), Mund als kleiner Bogen durch ihre Mundlappen ohne Steg. Lider, Pupillen und Steg in varianten/: die Lidbögen auf dem Glasring ergaben mit feiner Feder zwei übereinanderliegende Ringe (wirkte wie große Augen über Gläsern, bei 48 px vier Kreise), der Pupillenstrich wurde zum Klotz, Steg plus Mund sah aus wie ein Anker. Mitteilung: Kopf und Brille, Feder 1,25 dp (siehe Prüfung der Statusleiste).'))
+    W('kater-A-mitteilung', [d_of(kopf), d_of(brille)], FEDER_DP * dp_m)
+    S.append(('Kater', 'von Hand', 'Weg A, Startbildschirm: Kopf, Brille (ein Strich), Mund als kleiner Bogen durch ihre Mundlappen ohne Steg. Lider, Pupillen und Steg in varianten/: die Lidbögen auf dem Glasring ergaben mit feiner Feder zwei übereinanderliegende Ringe (wirkte wie große Augen über Gläsern, bei 48 px vier Kreise), der Pupillenstrich wurde zum Klotz, Steg plus Mund sah aus wie ein Anker. Mitteilung: Kopf und Brille, Feder 1,5 dp.'))
     # Weg B: frei vereinfacht, Punkte von Hand (Rahmenkoordinaten, aus ihrer Form abgelesen, weniger Knoten, Ohren etwas größer)
     kopfB = [(118, 740), (126, 600), (134, 470), (128, 330), (116, 150), (120, 70), (190, 110), (300, 200), (450, 196), (610, 198), (680, 170), (800, 72), (846, 100), (842, 270), (826, 420), (830, 560), (820, 720)]
     glL = [(262, 472), (330, 437), (420, 437), (468, 478), (452, 568), (380, 612), (290, 600), (228, 545)]
@@ -297,28 +299,29 @@ def main():
     buegelB = [[(236, 540), (190, 505), (134, 468)], [(790, 540), (812, 522), (829, 505)]]
     S.append(('Kater', 'von Hand', 'Weg B: 17 Punkte für den Kopf (Ohren etwas größer, rechte Wange voller), je 8 Punkte für die Gläser (links runder, rechts breiter), Steg als ein Zwischenpunkt; alles aus ihrer Form abgelesen, Catmull-Rom-Kurve durch die Punkte. Keine Lider, keine Pupillen. Nach dem zweiten Blick: Mund als kleiner Bogen aus Weg A statt W-Zickzack (einzige spitze Form auf dem Blatt), Bügel vom Glasrand bis zur Kopflinie, damit die Brille als Brille liest (links lang, rechts kurz).'))
     boxB = (100, 55, 870, 760)
-    W('kater-B-themen', [smooth_d(kopfB), smooth_d(brilleB_pts), mund_w] + [smooth_d(b) for b in buegelB], KLARTEXT * (740-70), b=boxB)
-    W('varianten/kater-B-themen-w-mund-ohne-buegel', [smooth_d(kopfB), smooth_d(brilleB_pts), smooth_d(mundB)], KLARTEXT * (740-70), b=boxB)
-    W('kater-B-mitteilung', [smooth_d(kopfB), smooth_d(brilleB_pts)] + [smooth_d(b) for b in buegelB], 1.25 * (740-70) / 20.0, b=boxB)
+    HB = 740 - 70
+    W('kater-B-themen', [smooth_d(kopfB), smooth_d(brilleB_pts), mund_w] + [smooth_d(b) for b in buegelB], FEDER_DP * HB / MOTIV_T, b=boxB)
+    W('varianten/kater-B-themen-w-mund-ohne-buegel', [smooth_d(kopfB), smooth_d(brilleB_pts), smooth_d(mundB)], FEDER_DP * HB / MOTIV_T, b=boxB)
+    W('kater-B-mitteilung', [smooth_d(kopfB), smooth_d(brilleB_pts)] + [smooth_d(b) for b in buegelB], FEDER_DP * HB / MOTIV_M, b=boxB)
     S.append(('Kater', 'verworfen', 'Runde 1 (28.12., 23:30): Feder 2 Einheiten (6,5 % der Kopfhöhe), Gläser und Kalenderpunkte voll, Pupillenstrich, Steg und Mund. Urteil des Koordinators: wirkt neben Glocke, Abschicken, Anhang und Lupe wie eine andere Familie, volle Gläser sind wieder Fläche. Dateien in varianten/runde-1/. Bügel, Glanz, Iris, Herzen bleiben weg (Weg A); Weg B hat Bügel als Linie.'))
     # Kalender
     c = kalender(V['kalender'], S)
     cb = c['body']; x0, y0, x1, y1 = bbox([cb]); tab_top = min(t[0][1] for t in c['tabs'])
     Hk = y1 - tab_top; W_ = x1 - x0
-    skt = KLARTEXT * Hk; dpk = Hk / 20.0
+    skt = FEDER_DP * Hk / MOTIV_T; dpk = Hk / MOTIV_M
     kbox = (x0, tab_top, x1, y1)
-    S.append(('Kalender', 'gerechnet', 'Körper %.0f breit, mit Laschen %.0f hoch. Feder Startbildschirm = 1,5/36 der Höhe = %.0f. Mitteilung: 20 dp hoch → 1 dp = %.1f, Feder 1,25 dp = %.0f.' % (W_, Hk, skt, dpk, 1.25*dpk)))
+    S.append(('Kalender', 'gerechnet', 'Körper %.0f breit, mit Laschen %.0f hoch. Eine Feder 1,5 dp: Startbildschirm (37 dp hoch) → Strich %.0f; Mitteilung (20 dp hoch) → 1 dp = %.1f, Strich %.0f.' % (W_, Hk, skt, dpk, FEDER_DP*dpk)))
     # Punkte: ihre Formen (jeder anders) als Ring mit feiner Feder; Mitteilung: ihre Formen voll, um den eigenen Mittelpunkt auf 0,8 verkleinert, Reihe 1 um 20 nach unten
     rings = [d_of(d['sub'], True) for d in c['dots']]
     def shrink(sub, cxy, f, dy=0):
         cx, cy = cxy
         return apply(sub, lambda q: (cx + (q[0]-cx)*f, cy + (q[1]-cy)*f + dy))
-    voll_m = [d_of(shrink(d['sub'], d['c'], 0.8, 20 if i < 4 else 0), True) for i, d in enumerate(c['dots'])]
-    S.append(('Kalender', 'von Hand', 'Punkte: ihre sieben Formen (jede anders) als Ring in der feinen Feder; in der Mitteilung voll, um den eigenen Mittelpunkt auf 0,8 verkleinert, obere Reihe 20 nach unten, damit kein Punkt den anderen oder die Kopfkante berührt (ihr engster Abstand Punkt 1 zu 2: 29 = 0,8 dp bei 20 dp Höhe).'))
+    # Mitteilung: kleine Ringe in derselben Feder (füllen sich durch den Strich selbst zum Punkt), obere Reihe 20 nach unten
+    rk = 0.55 * dpk
+    ringe_m = [dot_path((d['c'][0], d['c'][1] + (20 if i < 4 else 0)), rk) for i, d in enumerate(c['dots'])]
+    S.append(('Kalender', 'von Hand', 'Punkte: ihre sieben Formen (jede anders) als Ring in derselben Feder. In der Mitteilung kleine Ringe (Radius 0,55 dp) an ihren Mittelpunkten, die sich durch den 1,5-dp-Strich selbst zum Punkt füllen, obere Reihe 20 nach unten; so bleibt zwischen Punkten und zur Kopfkante mehr als 1,5 dp Luft (ihr engster Abstand Punkt 1 zu 2: 29 = 0,8 dp bei 20 dp Höhe). Keine Füllung mehr, nur Strich (Maria 28.12., 23:10).'))
     W('kalender-A-themen', [d_of(cb, True)] + [poly_d(list(t)) for t in c['tabs']] + rings, skt, b=kbox)
-    for dp in (1.0, 1.25, 1.5):
-        W('varianten/kalender-A-mitteilung-%sdp' % dp, [d_of(cb, True)] + [poly_d(list(t)) for t in c['tabs']], dp * dpk, fills=voll_m, b=kbox)
-    W('kalender-A-mitteilung', [d_of(cb, True)] + [poly_d(list(t)) for t in c['tabs']], 1.25 * dpk, fills=voll_m, b=kbox)
+    W('kalender-A-mitteilung', [d_of(cb, True)] + [poly_d(list(t)) for t in c['tabs']] + ringe_m, FEDER_DP * dpk, b=kbox)
     # Kalender B: Kasten mit vier von Hand gesetzten Ecken und leicht gebogenen Seiten, Laschen, sieben kleine Ringe von Hand
     kastenB = [(104, 290), (520, 280), (952, 282), (947, 580), (940, 872), (520, 876), (108, 866), (104, 580)]
     tabsB = [[(236, 196), (240, 330)], [(628, 184), (636, 320)]]
@@ -329,10 +332,10 @@ def main():
             pts.append((cx + math.cos(a) * r * w, cy + math.sin(a) * r))
         return smooth_d(pts + [pts[0], pts[1]])
     punkteB = [(278, 434, 46, 1.05, 0.2), (424, 410, 44, 0.95, 0.9), (614, 410, 48, 1.0, 0.4), (804, 408, 45, 1.1, 1.3), (278, 606, 47, 1.0, 0.6), (438, 600, 44, 1.05, 2.0), (594, 585, 46, 0.95, 1.1)]
-    S.append(('Kalender', 'von Hand', 'Weg B: Kasten aus 8 Punkten (Seiten leicht gebogen, Ecken nicht rechtwinklig), zwei Laschenstriche (nach dem zweiten Blick kürzer: knapp über den Rand), sieben Ringe aus je 6 Punkten mit verschiedener Breite und Drehung; Mitteilung: dieselben Ringe voll, auf 0,75 verkleinert, damit Kalender und Kater gleich schwer wirken.'))
-    kB = (100, 180, 955, 885)
-    W('kalender-B-themen', [smooth_d(kastenB + kastenB[:2])] + [poly_d(t) for t in tabsB] + [kreis(*q) for q in punkteB], KLARTEXT * (885-180), b=kB)
-    W('kalender-B-mitteilung', [smooth_d(kastenB + kastenB[:2])] + [poly_d(t) for t in tabsB], 1.25 * (885-180) / 20.0, fills=[kreis(q[0], q[1] + (20 if i < 4 else 0), q[2]*0.75, q[3], q[4]) for i, q in enumerate(punkteB)], b=kB)
+    S.append(('Kalender', 'von Hand', 'Weg B: Kasten aus 8 Punkten (Seiten leicht gebogen, Ecken nicht rechtwinklig), zwei Laschenstriche (nach dem zweiten Blick kürzer: knapp über den Rand), sieben Ringe aus je 6 Punkten mit verschiedener Breite und Drehung; Mitteilung: kleine Ringe (Radius 0,55 dp) in derselben Feder, die sich zum Punkt füllen, damit Kalender und Kater gleich schwer wirken.'))
+    kB = (100, 180, 955, 885); HkB = 885 - 180
+    W('kalender-B-themen', [smooth_d(kastenB + kastenB[:2])] + [poly_d(t) for t in tabsB] + [kreis(*q) for q in punkteB], FEDER_DP * HkB / MOTIV_T, b=kB)
+    W('kalender-B-mitteilung', [smooth_d(kastenB + kastenB[:2])] + [poly_d(t) for t in tabsB] + [dot_path((q[0], q[1] + (20 if i < 4 else 0)), 0.55 * HkB / MOTIV_M) for i, q in enumerate(punkteB)], FEDER_DP * HkB / MOTIV_M, b=kB)
     json.dump({'schritte': S}, open('%s/schritte.json' % OUT, 'w'), indent=1, ensure_ascii=False)
     for s_ in S: print('%-9s %-10s %s' % s_)
 
