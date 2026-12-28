@@ -40,15 +40,20 @@ nase=[(514,512,1),(513,560,1),(512,620,.95),(510,690,1)]   # oben im Steg, unten
 def mund(w):  # ihr Mund: links ein kleiner Haken nach oben, rechts läuft er flach aus; runde Enden
     h=w/2
     return [(424,668),(434,664),(446,676-h*.2),(484,686-h),(528,680-h),(566,668-h*.8),(576,672),(570,680+h*.6),(528,692+h),(486,702+h),(448,700+h*.9),(424,690+h*.3),(416,678)]
-W=dict(g=dict(lid=32,pup=26,steg=34,nase=32,mund=34),k=dict(lid=46,pup=34,steg=48,nase=46,mund=48))
+W=dict(g=dict(lid=32,pup=26,steg=32),k=dict(lid=46,pup=34,steg=46))
+nase_l=[(514,520),(513,580),(511,640),(509,686)]
+mund_l=[(430,674),(446,688),(484,692),(526,686),(566,674)]
 # Mitteilung: nur Kopf und Schulteransatz, unten gerade abgeschnitten (eng geschnitten wird später)
 i1=koerper.index((788,775)); i2=koerper.index((64,792))
-koerper_k=koerper[:i1+1]+[(787,806,E),(60,806,E)]+koerper[i2+1:]
+# unten ihrer Schulter folgen (rechts über die Kerbe auf die Schulter, links die Flanke hinab), dann ein flacher Bogen als Brust
+i3=koerper.index((902,940)); i4=koerper.index((50,860))
+koerper_k=koerper[:i3+1]+[(904,968,E),(760,982),(560,990),(340,988),(140,980),(44,972,E)]+koerper[i4:]
 def masken(f):
     w=W[f]
-    cut=[band(lid_l,w['lid']),band(lid_r,w['lid']),pup(376,404,w['pup']),pup(646,392,w['pup']),glas_l,glas_r,
-         band(steg,w['steg']),band(nase,w['nase']),mund(w['mund'])]
-    return ''.join('<path d="%s"/>'%path(c) for c in cut)
+    cut=[band(lid_l,w['lid']),band(lid_r,w['lid']),pup(376,404,w['pup']),pup(646,392,w['pup']),glas_l,glas_r,band(steg,w['steg'])]
+    # Nase und Mund als gezogene Linie in der Stärke der Lider, runde Enden (ihr Mund ist eine leichte Linie)
+    linien=''.join('<path d="%s" fill="none" stroke="#000" stroke-width="%d" stroke-linecap="round" stroke-linejoin="round"/>'%(path(l,closed=False),w['lid']) for l in (nase_l,mund_l))
+    return ''.join('<path d="%s"/>'%path(c) for c in cut)+linien
 def svg(f, vb, bg='#000', fg='#fff'):
     x,y,ww,hh=vb
     return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="%d %d %d %d" width="%d" height="%d">'%(x,y,ww,hh,ww,hh)+
