@@ -6,12 +6,17 @@
  *
  * - Eigene Erinnerung (`/routine/<id>`): „Erledigt“ und „In einer Stunde“
  * - Nachricht (`/chat/<id>`): „Antworten“ mit Eingabefeld
- * Tagesplan, gemerkte Schaufenster-Termine und Kalender-Termine verlinken nur `/routine` und haben keine Knöpfe: Dort
- * gibt es nichts abzuhaken.
+ * - Mit Ort (`?ort=…`, Maria, 2026-12-28: „in Google Maps öffnen, eine Option. In KiezCoins öffnen oder Termin anzeigen,
+ *   die andere Option“): eigene
+ *   Erinnerung zusätzlich „In Google Maps öffnen“; Termin aus einem Kalender oder Schaufenster (`/routine?tag=…`)
+ *   „Termin anzeigen“ und „In Google Maps öffnen“.
+ * Tagesplan und Termine ohne Ort haben keine Knöpfe. Tippen öffnet bei Terminen den Tag und die Karte.
  */
 
 export const REMINDER_CATEGORY = 'erinnerung';
 export const MESSAGE_CATEGORY = 'nachricht';
+export const REMINDER_PLACE_CATEGORY = 'erinnerung-ort';
+export const EVENT_PLACE_CATEGORY = 'termin-ort';
 
 export type PushTarget = { kind: 'reminder'; id: string } | { kind: 'chat'; otherId: string };
 
@@ -35,10 +40,29 @@ export function pushAccount(url: string | undefined | null): string | null {
   return m ? m[1].toLowerCase() : null;
 }
 
+/** Ort einer Erinnerung oder eines Termins (`ort=`), für „In Google Maps öffnen“ */
+export function pushPlace(url: string | undefined | null): string | null {
+  const m = /[?&]ort=([^&#]+)/.exec(url ?? '');
+  if (!m) return null;
+  try {
+    return decodeURIComponent(m[1].replace(/\+/g, ' ')).trim() || null;
+  } catch {
+    return null;
+  }
+}
+
+/** Google Maps im Web: öffnet auf dem iPhone und unter Android die App Google Maps, wenn sie da ist, sonst die Website */
+export const googleMapsUrl = (place: string) => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(place.trim())}`;
+
+/** Termin aus Kalender oder Schaufenster: Link auf den Tag in Routine (`/routine?tag=…`) */
+const isDayLink = (url: string) => /^\/routine(?:[?#]|$)/i.test(url);
+
 /** Kategorie der Knöpfe zu Art und Link, wie sie die Edge Function an Expo schickt */
 export function pushCategory(category: string, url: string): string | null {
   const target = pushTarget(url);
-  if (category === 'reminders' && target?.kind === 'reminder') return REMINDER_CATEGORY;
+  const place = !!pushPlace(url);
+  if (category === 'reminders' && target?.kind === 'reminder') return place ? REMINDER_PLACE_CATEGORY : REMINDER_CATEGORY;
+  if (category === 'reminders' && place && isDayLink(url)) return EVENT_PLACE_CATEGORY;
   if (category === 'messages' && target?.kind === 'chat') return MESSAGE_CATEGORY;
   return null;
 }
