@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactElement } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { STACK_NAME_MAX, type Stack } from '@kiezcoins/daten/data/stacks';
-import type { ShelfStack } from '../../data/stackView';
+import type { ShelfStack } from '@kiezcoins/daten/data/stackView';
 import type { Reminder } from '@kiezcoins/daten/data/reminders';
 import { t } from '@kiezcoins/sprache/texts';
 import { themed, color, space } from '@kiezcoins/ui/theme/tokens';

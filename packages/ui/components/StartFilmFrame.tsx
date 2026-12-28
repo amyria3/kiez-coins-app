@@ -19,7 +19,10 @@ import { StartFilmVideo } from './StartFilmVideo';
  * `startfilm-ende.png` (Befehle in Documentation, `kiez-coins/design/Animationen_bauen.md`, „Startfilm in der App“)
  * und Seitenverhältnis und Länge hier eintragen. Seit 2026-12-28 quadratisch, eine Fassung für Handy und Desktop.
  */
-const FILM = {
+/** Ein Startfilm: Datei, Standbild (ihr letztes Bild), kurze Fassung fürs Blinzeln und Seitenverhältnis */
+export type StartFilmSource = { source: number; still: number; blink: number; aspect: number };
+
+const FILM: StartFilmSource = {
   source: require('../../../assets/kater/startfilm.mp4'),
   still: require('../../../assets/kater/startfilm-ende.png'),
   /**
@@ -51,13 +54,14 @@ const FADE_IN_MS = 200;
  * Größe des Rechtecks: am Handy in Seitenbreite, am Desktop wie oben. `reserved` ist die Höhe, die darunter frei
  * bleiben muss (Knöpfe), damit das Rechteck auch in niedrigen Fenstern ganz zu sehen ist.
  */
-export function useStartFilmSize(reserved: number) {
+/** `own`: Film einer anderen App (Kalender: „KiezCoins Calendar“), sonst der von KiezCoins */
+export function useStartFilmSize(reserved: number, own?: StartFilmSource) {
   const insets = useSafeAreaInsets();
   const gutter = usePageGutter();
   const { desktop } = useDesktop();
   // Ausnahme zur Flex-Regel wie in StartKater: Der Film richtet sich nach dem Fenster
   const { width, height } = useWindowDimensions();
-  const film = FILM;
+  const film = own ?? FILM;
   const w = Math.max(
     0,
     Math.min(desktop ? Math.min(DESK_FILM_MAX, width * DESK_FILM_VW) : width - 2 * gutter, (height - insets.top - FILM_TOP - reserved) * film.aspect),
@@ -66,7 +70,7 @@ export function useStartFilmSize(reserved: number) {
 }
 
 type Props = {
-  film: typeof FILM;
+  film: StartFilmSource;
   width: number;
   height: number;
   /** Film abspielen; sonst steht das letzte Bild still da */
