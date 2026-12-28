@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 
 import { supabase } from '../lib/supabase';
 import { isModerator } from './remote';
-import { useAccount } from './account';
+import { useStore } from './store';
 
 /**
  * Feature-Freischaltung (Daria, 2026-11-10): Jede Funktion außerhalb des Kerns hat hier einen Schlüssel und ist an oder
@@ -115,7 +115,7 @@ function loadFeatures(userId: string, groupId?: string): Promise<FeatureMap> {
  * (z. B. Schaufenster auf der Gruppenseite). Nur mit echten Daten; in der Demo gilt der Standard.
  */
 export function useFeature(feature: FeatureKey, groupId?: string): boolean {
-  const { mode, currentUserId } = useAccount();
+  const { mode, currentUserId } = useStore();
   const live = mode === 'live' && !!currentUserId;
   const [map, setMap] = useState<FeatureMap | undefined>(() =>
     live ? cache.get(cacheKey(currentUserId, groupId)) : undefined,

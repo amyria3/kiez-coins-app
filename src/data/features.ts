@@ -3,7 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { supabase } from '../lib/supabase';
 import { ACCOUNT_MAX_BYTES, accountPart, changedKeysOf, combine } from './featuresAccount';
-import { useAccount } from './account';
+import { useStore } from './store';
 import type { ChallengeType } from './types';
 
 /**
@@ -438,7 +438,7 @@ export function useRoutineShown(): boolean {
 
 /** Aktueller Stand der Modi */
 export function useModes(): ModeState {
-  const { currentUserId } = useAccount();
+  const { currentUserId } = useStore();
   const [, rerender] = useState(0);
   useEffect(() => {
     const l = () => rerender((n) => n + 1);

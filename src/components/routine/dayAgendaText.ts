@@ -7,7 +7,7 @@ import { addDays, loadReminders, localDate, type Reminder } from '../../data/rem
 import { useCalendarEnabled } from '../../data/routine';
 import { useRoutineData } from '../../data/routineView';
 import { savedEvents } from '../../data/showcase';
-import { useAccount } from '../../data/account';
+import { useStore } from '../../data/store';
 import { localeTag, t } from '../../data/texts';
 import type { Saved } from './shared';
 
@@ -28,7 +28,7 @@ export function useDayAgendaText(day: string | null, skipId?: string): string | 
   const published = useRoutineData();
   const calendarOn = useCalendarEnabled();
   const hidden = useHiddenEvents();
-  const { currentUserId } = useAccount();
+  const { currentUserId } = useStore();
   const [own, setOwn] = useState<{ list: Reminder[]; events: CalendarEvent[]; saved: Saved[] } | null>(null);
   const needOwn = !published && !!day;
   useEffect(() => {

@@ -6,7 +6,7 @@ import type { SaveState } from './SaveMark';
 import { Icon } from './icons/Icon';
 import { Text } from './T';
 import { searchPlaces } from '../data/placeSearch';
-import { useAccount } from '../data/account';
+import { useStore } from '../data/store';
 import { t } from '../data/texts';
 import { useFocusColor } from '../theme/signal';
 import { themed, color, radius, space, stroke, text, groundStyle } from '../theme/tokens';
@@ -38,7 +38,7 @@ export function PlaceField({
   /** Ein Vorschlag wurde übernommen (auch nach dem Verlassen des Felds); fürs Live-Speichern */
   onPick?: () => void;
 }) {
-  const { kiez } = useAccount();
+  const { profile } = useStore();
   const accent = useFocusColor();
   const [typed, setTyped] = useState(false);
   const [hits, setHits] = useState<string[]>([]);
@@ -51,12 +51,12 @@ export function PlaceField({
     if (!typed) return;
     const id = ++ask.current;
     const timer = setTimeout(() => {
-      searchPlaces(value, kiez)
+      searchPlaces(value, profile.kiez)
         .then((list) => id === ask.current && setHits(list.filter((x) => x !== value.trim())))
         .catch(() => id === ask.current && setHits([]));
     }, 450);
     return () => clearTimeout(timer);
-  }, [value, typed, kiez]);
+  }, [value, typed, profile.kiez]);
 
   useEffect(() => () => clearTimeout(blurTimer.current), []);
 

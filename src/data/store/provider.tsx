@@ -11,7 +11,6 @@ import { setGender, t } from '../texts';
 import { type Challenge, type Group, type GroupVisibility, type User } from '../types';
 import { MAX_SHEETS, createInParts, laterPart } from '../textParts';
 import { Action, emptyLive, persist, reducer, State } from './reducer';
-import { AccountProvider } from '../account';
 
 type Store = Omit<State, 'groups'> & {
   /** Alle Gruppen, in denen man Mitglied ist, auch die eines Schaufensters ohne weiteres Mitglied (Daria, 2026-12-01) */
@@ -702,15 +701,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     () => ({ ...state, groups: state.groups, allGroups: state.groups, dispatch, load, createChallenge, saveDraft, publishDraft, groupApi, unblock, beforeAfter, solveRiddle }),
     [state, dispatch, load, createChallenge, saveDraft, publishDraft, groupApi, unblock, beforeAfter, solveRiddle],
   );
-  const account = useMemo(
-    () => ({ currentUserId: state.currentUserId, mode: state.mode, push: state.profile.push, kiez: state.profile.kiez }),
-    [state.currentUserId, state.mode, state.profile.push, state.profile.kiez],
-  );
-  return (
-    <StoreContext.Provider value={value}>
-      <AccountProvider value={account}>{children}</AccountProvider>
-    </StoreContext.Provider>
-  );
+  return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 }
 
 export function useStore(): Store {

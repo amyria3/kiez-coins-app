@@ -9,7 +9,7 @@ import { upcomingCalendarEvents, type CalendarEvent } from '../data/calendar';
 import { useHiddenEvents } from '../data/hiddenEvents';
 import { savedEvents, type ShowcaseEvent } from '../data/showcase';
 import { useCalendarEnabled } from '../data/routine';
-import { useAccount } from '../data/account';
+import { useStore } from '../data/store';
 import { armAutoCheck } from '../data/autoCheck';
 import { RoutineList } from './RoutineList';
 import { ScrollToView } from './routine/shared';
@@ -68,7 +68,7 @@ export function RoutineContent({
     draggingNow.current = on;
     setDragging(on);
   }, []);
-  const { currentUserId } = useAccount();
+  const { currentUserId } = useStore();
   // Kalender aus (Einstellungen › Kalender, Daria, 2026-11-10): keine Termine aus Deinen Kalendern
   const calendarOn = useCalendarEnabled();
 

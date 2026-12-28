@@ -1,13 +1,13 @@
 import { useExtrasShown, useRoutineShown, useRoutineStandardSaved } from './features';
 import { useFeature } from './unlock';
-import { useAccount } from './account';
+import { useStore } from './store';
 
 /**
  * Darf diese Person Routine (Erinnerungen) überhaupt haben? Feature `routine` (unlock.ts), nur mit echten Daten.
  * Für alle an (Daria, 2026-11-10).
  */
 export function useRoutineAvailable(): boolean {
-  const { mode } = useAccount();
+  const { mode } = useStore();
   const on = useFeature('routine');
   return mode === 'live' && on;
 }
