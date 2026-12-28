@@ -4,7 +4,8 @@ import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useDesktop, usePageGutter } from '../theme/layout';
-import { space } from '../theme/tokens';
+import { color, space, text, themed } from '../theme/tokens';
+import { Text } from './T';
 import { markStartFilmShown } from '../lib/startFilm';
 import { StartFilmVideo } from './StartFilmVideo';
 
@@ -161,3 +162,18 @@ function BlinkFrame({ film, width, height }: { film: typeof FILM; width: number;
     </View>
   );
 }
+
+/** Höhe, die der Spruch unter dem Rechteck braucht (Abstand und drei Zeilen); immer mitgerechnet, damit das Rechteck gleich groß bleibt */
+export const SAYING_SPACE = space[40] + 3 * (text.bodyStrong.lineHeight ?? 21);
+
+/**
+ * Spruch des Katers unter dem Standbild, fett, beim zweiten Start des Tages (Maria Arkadieff, 2026-12-28: „Für den
+ * zweiten Start und ähnliche Sprüche“, „Liebevoll. Bold.“; Liste „wiederkommen“ in data/kater-sprueche.json)
+ */
+export function StartSaying({ saying, width }: { saying: string; width: number }) {
+  return <Text style={[sayingStyles.saying, { maxWidth: width }]}>{saying}</Text>;
+}
+
+const sayingStyles = themed(() => StyleSheet.create({
+  saying: { ...text.bodyStrong, color: color.text.primary, textAlign: 'center' },
+}));
