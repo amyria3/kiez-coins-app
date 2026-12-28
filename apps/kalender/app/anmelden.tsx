@@ -9,16 +9,18 @@ import { t } from '@kiezcoins/sprache/texts';
 import { MIN_PASSWORD, sendCode, signInOrUpWithPassword, verifyCode } from '@kiezcoins/daten/lib/signIn';
 import { useLook } from '@kiezcoins/ui/theme/look';
 import { size } from '@kiezcoins/ui/theme/tokens';
+import { DESKTOP_FLOW_WIDTH } from '@kiezcoins/ui/theme/layout';
 
 /**
  * Anmelden im Kalender: dasselbe Formular wie in KiezCoins (`EmailSignIn`), dasselbe Konto. Ohne Gastkonto
- * (Fahrplan: Gastkonten werden nach 7 Tagen gelöscht) und ohne Fragen beim ersten Start.
+ * (Fahrplan: Gastkonten werden nach 7 Tagen gelöscht) und ohne Fragen beim ersten Start. Am Desktop in der Spalte der
+ * Vorlage „Ablauf“ mittig wie das Anmelden in KiezCoins (Maria, 2026-12-28: „Bitte zentral“).
  */
 export default function SignIn() {
   useLook();
   const router = useRouter();
   return (
-    <SubScreen title="Anmelden" navigation="back" onLeadingPress={() => {}} header={<View style={{ height: size.control }} />}>
+    <SubScreen title="Anmelden" navigation="back" onLeadingPress={() => {}} column={DESKTOP_FLOW_WIDTH} header={<View style={{ height: size.control }} />}>
       {/* Erste Seite ohne Zurück: Statt der Leiste nur ihr Raum, der Titel steht wie sonst darunter */}
       <PageHead title={t('Anmelden')} />
       <Explanation

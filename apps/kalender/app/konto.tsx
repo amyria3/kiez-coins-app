@@ -1,5 +1,6 @@
 import { Linking, View } from 'react-native';
 import { Redirect, useRouter } from 'expo-router';
+import { DESKTOP_MENU_WIDTH } from '@kiezcoins/ui/theme/layout';
 
 import { CalendarSettings } from '@kiezcoins/routine/CalendarSettings';
 import { signOut, useSession } from '@kiezcoins/daten/lib/session';
@@ -23,7 +24,7 @@ export default function Account() {
   if (loading) return null;
   if (!session) return <Redirect href="/anmelden" />;
   return (
-    <SubScreen title="Dein Konto" navigation="back" onLeadingPress={goBack} backLabel="Zurück zu Heute">
+    <SubScreen title="Dein Konto" navigation="back" onLeadingPress={goBack} backLabel="Zurück zu Heute" column={DESKTOP_MENU_WIDTH}>
       <View style={{ gap: space[32] }}>
         <FieldGroup heading label="Kalender">
           <CalendarSettings />
