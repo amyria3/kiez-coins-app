@@ -23,13 +23,13 @@
     { "text": "Mülltrennung ist wie Seefahrt: Wer Tonnen verwechselt, geht unter.", "aktion": "stampfen" },
     { "text": "Teilen ist Kiez-Gold. Auch beim letzten Keks? Manchmal Schwierig. Das können Menschen tatsächlich besser, als Katzen.", "aktion": "winken" }
   ],
-  "_wiederkommen": "Unter dem Standbild der Begrüßung, wenn der Film heute schon lief (Maria, 2026-12-28: „Liebevoll. Bold.“). Zeilen mit \\n.",
+  "_wiederkommen": "Unter dem Standbild der Begrüßung, wenn der Film heute schon lief (Maria, 2026-12-28: „Liebevoll. Bold.“; alle sechs mit ihr abgestimmt). Zeilen mit \\n.",
   "wiederkommen": [
     "Thank you for checking in today.\nMay all your (good) dreams come true.\nMiau.",
-    "Schön, dass Du nochmal reinschaust.\nDer Kiez ist besser mit Dir.\nMiau.",
-    "Back again? I like you.\nDon’t tell anyone.\nMiau.",
-    "Du schon wieder. Wie schön.\nIch schnurre, wenn keiner hinsieht.\nMiau.",
-    "Whatever today brings,\nyou’re doing better than you think.\nMiau.",
+    "Schön, dass Du heute nochmal da bist.\nMöge Dir dieser Tag Glück und Freude bringen!\nMiau.",
+    "Welcome back.\nMay the rest of your day be kind to you.\nMiau.",
+    "Das Team von KiezCoins freut sich irre,\ndass Du hier bist.\nSchön! Miau Miau!",
+    "Good to see you again.\nMay today bring you something good.\nMiau.",
     "Pause gemacht? Gut so.\nKatzen und Kater schlafen 16 ganze Stunden pro Tag.\nMiau."
   ]
 }
