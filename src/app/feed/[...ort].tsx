@@ -56,7 +56,7 @@ import { useCalendarOn, useRoutineEnabled, useRoutineIsStandard } from '../../da
 import { useRequireKiez } from '../../data/kiez';
 import { challengeTypes, isTypeActive, useModes, usePostsShown } from '../../data/features';
 import { salutation } from '../../data/format';
-import { coordsIfAllowed, distanceMeters, formatDistance, KIEZ_RADIUS_METERS, sameKiez, type Coords } from '../../data/location';
+import { coordsIfAllowed, distanceMeters, formatDistance, KIEZ_RADIUS_METERS, sameKiez, type Coords } from '@kiezcoins/daten/data/location';
 import { journeyEntries } from '../../data/journey';
 import { isModerator } from '../../data/remote';
 import { runningBeforeAfter, topChallenges as pickTopChallenges, useStore } from '../../data/store';
@@ -64,7 +64,7 @@ import { RunningBeforeAfter } from '../../components/BeforeAfterTimer';
 import { useFeedViews } from '../../data/seen';
 import { editsDirectly, type Challenge } from '../../data/types';
 import { forgetMove, MOVE_LINK, useMovedPosts } from '../../data/movedPosts';
-import { Notice } from '../../components/Content';
+import { Notice } from '@kiezcoins/ui/components/Content';
 import { color, motion, space, text } from '@kiezcoins/ui/theme/tokens';
 import { cardSwipe, resetCardSwipe } from '../../lib/cardSwipe';
 import { touchEnded, touchStarted, whenUntouched } from '../../lib/touching';

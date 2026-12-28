@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Linking } from 'react-native';
 
 import { Button } from '@kiezcoins/ui/components/Button';
-import { Explanation, Notice } from '../../components/Content';
+import { Explanation, Notice } from '@kiezcoins/ui/components/Content';
 import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
 import {
   apkDownloadUrl,

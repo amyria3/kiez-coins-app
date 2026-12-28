@@ -3,7 +3,7 @@ import { StyleSheet } from 'react-native';
 import type { Participation } from '../../data/remote';
 import { t } from '@kiezcoins/sprache/texts';
 import { themed, color, text } from '@kiezcoins/ui/theme/tokens';
-import { FieldGroup } from '../Content';
+import { FieldGroup } from '@kiezcoins/ui/components/Content';
 import { Chip, ChipGroup } from '@kiezcoins/ui/components/Form';
 import { Stepper } from '@kiezcoins/ui/components/Stepper';
 import { Text } from '@kiezcoins/ui/components/T';

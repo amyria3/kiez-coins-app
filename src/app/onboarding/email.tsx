@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
-import { Explanation } from '../../components/Content';
+import { Explanation } from '@kiezcoins/ui/components/Content';
 import { LegalLinks } from '../../components/LegalLinks';
 import { EmailSignIn } from '@kiezcoins/ui/components/EmailSignIn';
 import { SubScreen } from '@kiezcoins/ui/components/SubScreen';

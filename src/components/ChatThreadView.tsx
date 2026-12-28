@@ -37,7 +37,7 @@ import { useGoBack } from '@kiezcoins/ui/lib/goBack';
 import { ComposerFrame, ComposerPhoto, ComposerSend, composerInput, useGrowingInput } from './Composer';
 import { KeyboardArea } from '@kiezcoins/ui/components/Keyboard';
 import { appLook } from '@kiezcoins/ui/theme/look';
-import { HandFrame } from './HandFrame';
+import { HandFrame } from '@kiezcoins/ui/components/HandFrame';
 import { DOUBLE_ENTER, doubleEnterText } from '../lib/doubleEnter';
 
 /**

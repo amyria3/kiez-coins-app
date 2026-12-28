@@ -1,6 +1,6 @@
 import { View } from 'react-native';
 
-import { Notice, SectionLabel } from '../../components/Content';
+import { Notice, SectionLabel } from '@kiezcoins/ui/components/Content';
 import { RadioOption } from '@kiezcoins/ui/components/Form';
 import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
 import { t } from '@kiezcoins/sprache/texts';

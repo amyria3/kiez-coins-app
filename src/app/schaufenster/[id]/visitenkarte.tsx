@@ -3,7 +3,7 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 
 import { Button } from '@kiezcoins/ui/components/Button';
-import { Notice } from '../../../components/Content';
+import { Notice } from '@kiezcoins/ui/components/Content';
 import { BadgeButton } from '@kiezcoins/ui/components/ListToggle';
 import { ActionSet, resolveActions } from '@kiezcoins/ui/components/ActionMenu';
 import { digitalCardHead } from '@kiezcoins/ui/lib/actions';

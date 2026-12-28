@@ -8,7 +8,7 @@ import { Text } from '@kiezcoins/ui/components/T';
 import type { KaterAction, KaterSaying } from '../data/kater';
 import { t } from '@kiezcoins/sprache/texts';
 import { useLook, appLook } from '@kiezcoins/ui/theme/look';
-import { HandFrame } from './HandFrame';
+import { HandFrame } from '@kiezcoins/ui/components/HandFrame';
 import { themed, color, motion, radius, space, text } from '@kiezcoins/ui/theme/tokens';
 
 // Ebenen aus Darias Figma-Kater, alle auf derselben Fläche 1300 × 1696 (Ausschnitt wie design/kater/KiezCoins Cat2.svg). Gebaut mit scripts/kater-ebenen.py (02.11.2026).

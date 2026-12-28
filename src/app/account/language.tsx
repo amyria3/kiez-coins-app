@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Alert, DevSettings, View } from 'react-native';
 import { router as appRouter } from 'expo-router';
 
-import { Notice } from '../../components/Content';
+import { Notice } from '@kiezcoins/ui/components/Content';
 import { RadioOption } from '@kiezcoins/ui/components/Form';
 import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
 import {

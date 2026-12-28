@@ -7,7 +7,7 @@ import { formatEuro, formatRemainingShort } from '../data/format';
 import { t } from '@kiezcoins/sprache/texts';
 import type { Challenge } from '../data/types';
 import { themed, color, radius, size, space, text } from '@kiezcoins/ui/theme/tokens';
-import { KaterCard } from './Content';
+import { KaterCard } from '@kiezcoins/ui/components/Content';
 import { Icon } from '@kiezcoins/ui/components/icons/Icon';
 import { Text } from '@kiezcoins/ui/components/T';
 import { hoverTone } from '@kiezcoins/ui/components/HoverFill';

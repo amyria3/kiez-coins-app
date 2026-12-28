@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 
-import type { Coords } from '../../data/location';
+import type { Coords } from '@kiezcoins/daten/data/location';
 import { showcaseOfGroup } from '../../data/showcase';
 import { useStore } from '../../data/store';
 import type { Challenge } from '../../data/types';

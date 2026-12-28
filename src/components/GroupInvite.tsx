@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-import { Notice } from './Content';
+import { Notice } from '@kiezcoins/ui/components/Content';
 import { MAX_MEMBERS } from '../data/groups';
 import { inviteNotice } from '../data/inviteNotice';
 import { groupInvitePreview, type GroupInvitePreview } from '../data/remote';

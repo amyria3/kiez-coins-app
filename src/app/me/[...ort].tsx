@@ -6,7 +6,7 @@ import { Image } from 'expo-image';
 import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { SectionBlock, SectionLabel } from '../../components/Content';
+import { SectionBlock, SectionLabel } from '@kiezcoins/ui/components/Content';
 import { DesktopAside } from '@kiezcoins/ui/components/DesktopAside';
 import { SectionIndexAside, SectionIndexProvider, useSectionIndex } from '@kiezcoins/ui/components/SectionIndex';
 import { PageHead, pageHeadDeskTop } from '@kiezcoins/ui/components/SubScreen';

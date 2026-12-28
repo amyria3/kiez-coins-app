@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
-import { ReminderForm } from '../../components/routine/ReminderForm';
+import { ReminderForm } from '@kiezcoins/routine/ReminderForm';
 import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
 import { capitalize } from '@kiezcoins/daten/data/reminders';
 import { t } from '@kiezcoins/sprache/texts';

@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '@kiezcoins/ui/components/Button';
 import { KaterMessage } from '../../components/KaterMessage';
 import { NavigationBar } from '@kiezcoins/ui/components/NavigationBar';
-import { Notice } from '../../components/Content';
+import { Notice } from '@kiezcoins/ui/components/Content';
 import { AUTO_CHECK_MS, clearAutoCheck, isAutoCheckArmed } from '../../data/autoCheck';
 import { katerSoundsNow } from '../../data/features';
 import { capitalize, dueToday, finishStartedPost, goalOf, loadReminders, markReminderDone, setRoutinePost, type Reminder } from '@kiezcoins/daten/data/reminders';

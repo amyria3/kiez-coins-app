@@ -2,11 +2,11 @@ import { useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import type { CalendarEvent } from '@kiezcoins/daten/data/calendar';
-import { weekdayShort } from '../../data/katerRoutine';
+import { weekdayShort } from '@kiezcoins/daten/data/weekdays';
 import { addDays, capitalize, isoWeekday, loadRoutineDays, localDate, type Reminder, type RoutineDays } from '@kiezcoins/daten/data/reminders';
 import { setRoutineDay, setRoutineDesktopView, useComposeDay, useRoutineData } from '../../data/routineView';
 import { localeTag, t } from '@kiezcoins/sprache/texts';
-import { HandFrame } from '../HandFrame';
+import { HandFrame } from '@kiezcoins/ui/components/HandFrame';
 import { appLook } from '@kiezcoins/ui/theme/look';
 import { themed, color, font, space, stroke, text, shapes } from '@kiezcoins/ui/theme/tokens';
 import { Icon } from '@kiezcoins/ui/components/icons/Icon';

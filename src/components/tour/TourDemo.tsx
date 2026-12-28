@@ -5,7 +5,7 @@ import { AudienceHint } from '../AudienceHint';
 import { BeforeAfterPost } from '../BeforeAfterPost';
 import { Button } from '@kiezcoins/ui/components/Button';
 import { ChallengePost } from '../ChallengePost';
-import { KaterCard } from '../Content';
+import { KaterCard } from '@kiezcoins/ui/components/Content';
 import { Segments } from '../FeedHeader';
 import { SwitchRow } from '@kiezcoins/ui/components/Form';
 import { PhotoPicker } from '../PhotoFields';

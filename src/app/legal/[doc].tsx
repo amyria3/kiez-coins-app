@@ -5,7 +5,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { NavRow } from '@kiezcoins/ui/components/Rows';
 import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
 import { getLanguage, useTexts } from '@kiezcoins/sprache/texts';
-import { QuestionHint } from '../../components/Content';
+import { QuestionHint } from '@kiezcoins/ui/components/Content';
 import { LEGAL_STAND, legalDocIds, legalDocs, type LegalDocId } from '../../data/legal';
 import { themed, color, space, text } from '@kiezcoins/ui/theme/tokens';
 import { useGoBack } from '@kiezcoins/ui/lib/goBack';

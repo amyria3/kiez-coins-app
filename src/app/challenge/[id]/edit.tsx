@@ -5,7 +5,7 @@ import { restoreWithChoice } from '../../../components/CrosspostDialog';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import { Button } from '@kiezcoins/ui/components/Button';
-import { FieldGroup } from '../../../components/Content';
+import { FieldGroup } from '@kiezcoins/ui/components/Content';
 import { Chip, ChipGroup, TextField } from '@kiezcoins/ui/components/Form';
 import { PhotoPicker } from '../../../components/PhotoFields';
 import { TagTextField } from '../../../components/compose/BeforeAfterForm';

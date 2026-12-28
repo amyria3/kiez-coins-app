@@ -2,7 +2,7 @@ import { StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
 import { Button } from '@kiezcoins/ui/components/Button';
-import { CHAT_GAP_CHANGE, ChatReply, KaterCard } from '../../components/Content';
+import { CHAT_GAP_CHANGE, ChatReply, KaterCard } from '@kiezcoins/ui/components/Content';
 import { FACE_LOOK_LABEL, useKaterLook } from '../../components/routine/katerLook';
 import { PageHead, SubScreen } from '@kiezcoins/ui/components/SubScreen';
 import { t } from '@kiezcoins/sprache/texts';

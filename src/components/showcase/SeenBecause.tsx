@@ -1,7 +1,7 @@
 import { hiddenWhat, seenBecause, type ViewerRole } from '../../data/privacy';
 import type { Showcase } from '../../data/showcase';
 import { t } from '@kiezcoins/sprache/texts';
-import { Notice } from '../Content';
+import { Notice } from '@kiezcoins/ui/components/Content';
 
 /**
  * Hinweis bei Karte oder Schaufenster, sobald dort Angaben stehen, die für die Öffentlichkeit ausgeblendet sind (Daria,

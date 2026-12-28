@@ -4,7 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ROW_TWO } from '@kiezcoins/ui/components/desktopColumns';
 import { KaterProfilbild } from './icons/KaterProfilbild';
-import { CHAT_GAP_CHANGE, KATER_AVATAR, KaterCard } from './Content';
+import { CHAT_GAP_CHANGE, KATER_AVATAR, KaterCard } from '@kiezcoins/ui/components/Content';
 import { KaterStage } from './KaterStage';
 import { KeyboardArea } from '@kiezcoins/ui/components/Keyboard';
 import { NavigationBar } from '@kiezcoins/ui/components/NavigationBar';

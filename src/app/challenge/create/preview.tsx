@@ -8,7 +8,7 @@ import { useRouter } from 'expo-router';
 import { SafeAreaInsetsContext, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AuthorRow } from '../../../components/AuthorRow';
-import { Notice } from '../../../components/Content';
+import { Notice } from '@kiezcoins/ui/components/Content';
 import { Button } from '@kiezcoins/ui/components/Button';
 import { DeadlineBadge, StatusBadge, VeryPrivateBadge } from '../../../components/Badges';
 import { markComposeDone } from '../../../components/compose/compose';

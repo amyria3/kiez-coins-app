@@ -6,7 +6,7 @@ import Svg, { Path } from 'react-native-svg';
 import { themed, color, font, markerShape, radius, sideNav, size, space, stroke, text, withAlpha, groundStyle } from '@kiezcoins/ui/theme/tokens';
 import { appLook } from '@kiezcoins/ui/theme/look';
 import { handShapePath } from '@kiezcoins/ui/components/handShape';
-import { FancyFill } from './FancyFill';
+import { FancyFill } from '@kiezcoins/ui/components/FancyFill';
 import { DESKTOP_ASIDE_WIDTH, DESKTOP_CONTENT_WIDTH, DESKTOP_FRAME_MAX, DESKTOP_MENU_WIDTH, useDesktop } from '@kiezcoins/ui/theme/layout';
 import { t } from '@kiezcoins/sprache/texts';
 import { useStore } from '../data/store';
