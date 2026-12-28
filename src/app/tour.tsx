@@ -9,8 +9,9 @@ import { ActionBar } from '@kiezcoins/ui/components/ActionBar';
 import { Button } from '@kiezcoins/ui/components/Button';
 import { IconButton } from '@kiezcoins/ui/components/IconButton';
 
-import { KaterCard, KaterCircle } from '../components/Content';
-import { CheckOption, SwitchRow, TextField } from '../components/Form';
+import { KaterCard } from '../components/Content';
+import { KaterCircle } from '@kiezcoins/ui/components/icons/KaterCircle';
+import { CheckOption, SwitchRow, TextField } from '@kiezcoins/ui/components/Form';
 import { explain } from '@kiezcoins/ui/components/Nudge';
 import { iconSvgs } from '@kiezcoins/ui/components/icons/svgs';
 import { errorText, saveTourFeedback, type TourFeedbackChoice } from '../data/remote';

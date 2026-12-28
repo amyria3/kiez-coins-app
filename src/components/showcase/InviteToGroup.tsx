@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Button } from '@kiezcoins/ui/components/Button';
 import { FieldGroup, Notice, QuestionHint } from '../Content';
-import { TextField } from '../Form';
+import { TextField } from '@kiezcoins/ui/components/Form';
 import { InviteFan } from '../InviteFan';
 import { Text } from '@kiezcoins/ui/components/T';
 import { groupInviteCandidates, inviteToGroup, pendingGroupInvites, withdrawGroupInvite } from '../../data/groupInvites';

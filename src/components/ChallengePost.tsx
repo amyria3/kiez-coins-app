@@ -19,7 +19,7 @@ import { weChallengeAfter, joinedIds, maxParticipants, participationText } from 
 
 import { BeforeAfterText, PHOTO_TAG, WithMentions, postText, tagColor, useTagColor } from './WithMentions';
 import { BountyBadge, DoneReward } from './Badges';
-import { LivingCrystal } from './icons/Brand';
+import { LivingCrystal } from '@kiezcoins/ui/components/icons/Brand';
 import { Icon, iconEdge } from '@kiezcoins/ui/components/icons/Icon';
 import { IconButton } from '@kiezcoins/ui/components/IconButton';
 import { t } from '@kiezcoins/sprache/texts';

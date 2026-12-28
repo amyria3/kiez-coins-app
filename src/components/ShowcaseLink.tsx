@@ -5,7 +5,7 @@ import { useFocusEffect, useRouter } from 'expo-router';
 
 import { Button } from '@kiezcoins/ui/components/Button';
 import { FieldGroup, Notice, QuestionHint } from './Content';
-import { TextField } from './Form';
+import { TextField } from '@kiezcoins/ui/components/Form';
 import { Icon } from '@kiezcoins/ui/components/icons/Icon';
 import { Text } from '@kiezcoins/ui/components/T';
 import { createShowcase, groupShowcaseOn, showcaseOfGroup, useShowcaseEnabled, VISIBILITY_LABELS, type Showcase } from '../data/showcase';

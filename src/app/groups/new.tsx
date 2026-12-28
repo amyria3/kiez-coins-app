@@ -4,14 +4,14 @@ import { useRouter } from 'expo-router';
 
 import { Button } from '@kiezcoins/ui/components/Button';
 import { QuestionHint } from '../../components/Content';
-import { TextField } from '../../components/Form';
-import { SubScreen } from '../../components/Screen';
+import { TextField } from '@kiezcoins/ui/components/Form';
+import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
 import { MAX_MEMBERS } from '../../data/groups';
 import { turnOnGroups } from '../../data/features';
 import { useStore } from '../../data/store';
 import { t } from '@kiezcoins/sprache/texts';
 import { useNudge } from '@kiezcoins/ui/components/Nudge';
-import { useGoBack } from '../../lib/goBack';
+import { useGoBack } from '@kiezcoins/ui/lib/goBack';
 import { useLook } from '@kiezcoins/ui/theme/look';
 
 /** Route `groups/new`: Gruppe gründen. Danach geht es direkt zur Gruppe mit Passcode und QR-Code. */

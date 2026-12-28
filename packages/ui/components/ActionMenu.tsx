@@ -1,7 +1,7 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
 
-import { ACTIONS, actionTone, splitEdit, type ActionId, type ActionTone } from '../data/actions';
+import { ACTIONS, actionTone, splitEdit, type ActionId, type ActionTone } from '../lib/actions';
 import { t } from '@kiezcoins/sprache/texts';
 import { themed, color, size, space, stroke, text } from '@kiezcoins/ui/theme/tokens';
 import { FloatingMenu, type Rect } from '@kiezcoins/ui/components/FloatingMenu';

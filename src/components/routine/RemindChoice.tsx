@@ -1,5 +1,5 @@
 import { FieldGroup } from '../Content';
-import { Chip, ChipGroup } from '../Form';
+import { Chip, ChipGroup } from '@kiezcoins/ui/components/Form';
 import type { SaveState } from '@kiezcoins/ui/components/SaveMark';
 import { type TimeKind } from './TimeChoice';
 

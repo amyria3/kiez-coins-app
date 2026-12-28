@@ -21,7 +21,7 @@ import { t } from '@kiezcoins/sprache/texts';
 import { themed, color, radius, space, stroke, text } from '@kiezcoins/ui/theme/tokens';
 import { WEB_MAX_WIDTH } from '@kiezcoins/ui/theme/layout';
 import { Button } from '@kiezcoins/ui/components/Button';
-import { CheckOption, RadioOption, TextField } from './Form';
+import { CheckOption, RadioOption, TextField } from '@kiezcoins/ui/components/Form';
 import { Text } from '@kiezcoins/ui/components/T';
 import { KeyboardArea } from '@kiezcoins/ui/components/Keyboard';
 import { appLook } from '@kiezcoins/ui/theme/look';

@@ -1,4 +1,4 @@
-import { SwitchRow } from '../Form';
+import { SwitchRow } from '@kiezcoins/ui/components/Form';
 
 /**
  * Schalter „Teilen erlauben“ (Daria, 15.11.2026 als „Sehr privat“; Maria Arkadieff, 2026-12-09: umbenannt, damit bei

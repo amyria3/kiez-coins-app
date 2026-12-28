@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { TextField } from './Form';
+import { TextField } from '@kiezcoins/ui/components/Form';
 import type { SaveState } from '@kiezcoins/ui/components/SaveMark';
 import { Icon } from '@kiezcoins/ui/components/icons/Icon';
 import { ClampText } from '@kiezcoins/ui/components/ClampText';

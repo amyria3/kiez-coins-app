@@ -11,9 +11,9 @@ import { RoutineContent } from '../../components/RoutineContent';
 import { clearRoutinePost } from '@kiezcoins/daten/data/reminders';
 import { clearShowcasePost, peekShowcasePost, SEARCH_MIN, searchShowcases, type ShowcaseHit } from '../../data/showcase';
 import { useFeature } from '../../data/unlock';
-import { SEARCH_FIELD_CHROME, SearchField } from '../../components/SearchField';
+import { SEARCH_FADE_MS, SEARCH_FIELD_CHROME, SearchField } from '@kiezcoins/ui/components/SearchField';
 import { ShowcaseHitList } from '../../components/ShowcaseSearch';
-import { nudgeCrystals } from '../../components/icons/Brand';
+import { nudgeCrystals } from '@kiezcoins/ui/components/icons/Brand';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
@@ -70,7 +70,7 @@ import { cardSwipe, resetCardSwipe } from '../../lib/cardSwipe';
 import { touchEnded, touchStarted, whenUntouched } from '../../lib/touching';
 import { useIntroDone } from '../../lib/intro';
 import { PageSlideProvider, slideNext, takeSlide, type SlideDir } from '../../lib/pageSlide';
-import { TAB_OF_PARAM, matchesTab, touchPoint, STORIES, HEADER_HIDE_MS, SEARCH_FADE_MS, PULL_SEARCH, PULL_HEADER, COMPOSE_HEADER, TAB_ORDER, ME_TABS, SWIPE_DISTANCE, EMPTY_KINDS, FeedItem, SEARCH_GROW } from '../../components/feed/feedConstants';
+import { TAB_OF_PARAM, matchesTab, touchPoint, STORIES, HEADER_HIDE_MS, PULL_SEARCH, PULL_HEADER, COMPOSE_HEADER, TAB_ORDER, ME_TABS, SWIPE_DISTANCE, EMPTY_KINDS, FeedItem, SEARCH_GROW } from '../../components/feed/feedConstants';
 import { styles } from '../../components/feed/feedStyles';
 import { useLook } from '@kiezcoins/ui/theme/look';
 import { findGroup, groupSegment, placeParts, readPlace, sameParts } from '../../lib/appPlace';

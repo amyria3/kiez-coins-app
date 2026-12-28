@@ -1,6 +1,6 @@
 import QRCode from 'qrcode';
 
-import { KATER_AVATAR_YELLOW } from '../components/icons/katerAvatarSvg';
+import { KATER_AVATAR_YELLOW } from '@kiezcoins/ui/components/icons/katerAvatarSvg';
 import { parseRich } from '../data/richText';
 import { printLink } from './printLink';
 

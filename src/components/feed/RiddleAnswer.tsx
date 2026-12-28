@@ -11,7 +11,7 @@ import { color, radius, size, space, text, themed } from '@kiezcoins/ui/theme/to
 import { ComposerFrame, composerInput } from '../Composer';
 import type { RiddleReward } from '../../data/types';
 import { Notice } from '../Content';
-import { POST_PHOTO_ASPECT } from '../Form';
+import { POST_PHOTO_ASPECT } from '../PhotoFields';
 import { PhotoTextOverlay } from '../PhotoText';
 import { StickerOverlay } from '../sticker/StickerLayer';
 import { SheetPager } from '../TextSheets';

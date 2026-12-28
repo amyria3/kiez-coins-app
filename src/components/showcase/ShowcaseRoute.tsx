@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useState, type ComponentType } fr
 import { StyleSheet, View } from 'react-native';
 import { useIsFocused, useLocalSearchParams, useNavigation, usePathname } from 'expo-router';
 
-import { renamePath } from '../../lib/backLabel';
+import { renamePath } from '@kiezcoins/ui/lib/backLabel';
 import { isShowcaseId, knownShowcaseRef, showcaseRef } from '../../data/showcase';
 import { themed, color, groundStyle } from '@kiezcoins/ui/theme/tokens';
 import { useLook } from '@kiezcoins/ui/theme/look';

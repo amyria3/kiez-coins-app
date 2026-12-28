@@ -16,8 +16,8 @@ import { themed, color, radius, space, stroke, text, groundStyle } from '@kiezco
 import { Avatar } from './AuthorRow';
 import { Button } from '@kiezcoins/ui/components/Button';
 import { Dialog } from '@kiezcoins/ui/components/Dialog';
-import { CheckOption } from './Form';
-import { SearchField } from './SearchField';
+import { CheckOption } from '@kiezcoins/ui/components/Form';
+import { SearchField } from '@kiezcoins/ui/components/SearchField';
 import { Icon } from '@kiezcoins/ui/components/icons/Icon';
 import { Text } from '@kiezcoins/ui/components/T';
 

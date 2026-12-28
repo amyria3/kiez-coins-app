@@ -14,7 +14,7 @@ import { ChatThreadView } from '../../components/ChatThreadView';
 import { KaterProfilbild } from '../../components/icons/KaterProfilbild';
 import { KaterTalk } from '../../components/KaterTalk';
 import { ROW_TWO, useColumnAir, useDesktopContentWidth } from '@kiezcoins/ui/components/desktopColumns';
-import { pageHeadDeskTop } from '../../components/Screen';
+import { pageHeadDeskTop } from '@kiezcoins/ui/components/SubScreen';
 import { useDesktop, usePageGutter, DESKTOP_COLUMN_AIR, FEED_INSET } from '@kiezcoins/ui/theme/layout';
 import { loadConversations, subscribeMessages, type ChatMessage, type Conversation } from '../../data/chat';
 import { formatRelative } from '../../data/format';

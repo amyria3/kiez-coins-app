@@ -7,9 +7,9 @@ import { useComposeContent } from '../../../components/compose/compose';
 import { useGroupPhotoForm } from '../../../components/compose/GroupPhotoForm';
 import { useGroupTaskForm } from '../../../components/compose/GroupTaskForm';
 import { TypeSwitch } from '../../../components/compose/TypeSwitch';
-import { SubScreen } from '../../../components/Screen';
+import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
 import { useStore } from '../../../data/store';
-import { useGoBack } from '../../../lib/goBack';
+import { useGoBack } from '@kiezcoins/ui/lib/goBack';
 import { WaitForData } from '../../../components/WaitForData';
 import { useLook } from '@kiezcoins/ui/theme/look';
 

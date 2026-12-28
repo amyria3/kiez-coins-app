@@ -6,13 +6,13 @@ import { AuthorRow } from '../../../../components/AuthorRow';
 import { StatusBadge } from '../../../../components/Badges';
 import { Button } from '@kiezcoins/ui/components/Button';
 import { QuestionHint } from '../../../../components/Content';
-import { SubScreen } from '../../../../components/Screen';
+import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
 import { formatCents, formatDayMonth, formatEuro } from '../../../../data/format';
 import { payoutOf } from '../../../../data/coins';
 import { useChallenge, useStore } from '../../../../data/store';
 import { themed, color, space, text } from '@kiezcoins/ui/theme/tokens';
 import { tAbout } from '@kiezcoins/sprache/texts';
-import { useGoBack } from '../../../../lib/goBack';
+import { useGoBack } from '@kiezcoins/ui/lib/goBack';
 import { useLook } from '@kiezcoins/ui/theme/look';
 
 /** Route `challenge/[id]/received` (Push). Figma: `challenge/payment`, Empfang der Coins bestätigen. */

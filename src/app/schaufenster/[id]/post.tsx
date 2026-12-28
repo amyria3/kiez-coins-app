@@ -2,15 +2,16 @@ import { useEffect, useState } from 'react';
 
 import { Button } from '@kiezcoins/ui/components/Button';
 import { Notice } from '../../../components/Content';
-import { PhotoPicker, TextField } from '../../../components/Form';
-import { SubScreen } from '../../../components/Screen';
+import { TextField } from '@kiezcoins/ui/components/Form';
+import { PhotoPicker } from '../../../components/PhotoFields';
+import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
 import { CrosspostRow } from '../../../components/compose/CrosspostRow';
 import { crosspostChallenge, EXCLUSIVE_PLATFORMS, loadCrosspostSelection, useCrosspostEnabled, type LivePlatform } from '../../../data/crosspost';
 import { ShowcaseGroupSwitch } from '../../../components/compose/ShowcaseGroupRow';
 import { clearShowcasePost, loadShowcase, setShowcasePost, setShowcasePostInGroup, type Showcase } from '../../../data/showcase';
 import { useStore } from '../../../data/store';
 import type { ImageSource } from '../../../data/types';
-import { useGoBack } from '../../../lib/goBack';
+import { useGoBack } from '@kiezcoins/ui/lib/goBack';
 import { useLook } from '@kiezcoins/ui/theme/look';
 import { useShowcaseRouteId, withShowcaseRoute } from '../../../components/showcase/ShowcaseRoute';
 

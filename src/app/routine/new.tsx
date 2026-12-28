@@ -1,10 +1,10 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import { ReminderForm } from '../../components/routine/ReminderForm';
-import { SubScreen } from '../../components/Screen';
+import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
 import { capitalize } from '@kiezcoins/daten/data/reminders';
 import { t } from '@kiezcoins/sprache/texts';
-import { useGoBack } from '../../lib/goBack';
+import { useGoBack } from '@kiezcoins/ui/lib/goBack';
 import { useLook } from '@kiezcoins/ui/theme/look';
 
 /**

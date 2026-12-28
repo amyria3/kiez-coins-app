@@ -3,11 +3,11 @@ import { useRouter } from 'expo-router';
 
 import { Button } from '@kiezcoins/ui/components/Button';
 import { KaterCard } from '../../components/Content';
-import { SwitchRow } from '../../components/Form';
-import { SubScreen } from '../../components/Screen';
+import { SwitchRow } from '@kiezcoins/ui/components/Form';
+import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
 import { useStore } from '../../data/store';
 import { homeAfterOnboarding } from '../../data/pendingInvite';
-import { useGoBack } from '../../lib/goBack';
+import { useGoBack } from '@kiezcoins/ui/lib/goBack';
 import { useLook } from '@kiezcoins/ui/theme/look';
 
 /**

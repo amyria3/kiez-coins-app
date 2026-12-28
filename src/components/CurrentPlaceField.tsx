@@ -6,7 +6,7 @@ import { t } from '@kiezcoins/sprache/texts';
 import { themed, color, space, text } from '@kiezcoins/ui/theme/tokens';
 import { Button } from '@kiezcoins/ui/components/Button';
 import { QuestionHint } from './Content';
-import { TextField } from './Form';
+import { TextField } from '@kiezcoins/ui/components/Form';
 import type { Nudge } from '@kiezcoins/ui/components/Nudge';
 import { Text } from '@kiezcoins/ui/components/T';
 

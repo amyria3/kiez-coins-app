@@ -5,7 +5,7 @@ import { Animated, Easing, StyleSheet, View } from 'react-native';
 import { Button } from '@kiezcoins/ui/components/Button';
 import { LiveSave, useSaveMarks } from '@kiezcoins/ui/components/SaveMark';
 import { FieldGroup, Notice, QuestionHint } from '../Content';
-import { Chip, ChipGroup, TextField } from '../Form';
+import { Chip, ChipGroup, TextField } from '@kiezcoins/ui/components/Form';
 import { NudgeArea, useNudge } from '@kiezcoins/ui/components/Nudge';
 import { ReminderExtrasFields, type Extras } from '../ReminderExtras';
 import { kindOfTimes, TimeChoice, timesOf, timesReady, type TimeKind } from './TimeChoice';

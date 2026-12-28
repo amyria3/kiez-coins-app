@@ -44,8 +44,6 @@ export function touchPoint(e: GestureResponderEvent) {
 export const STORIES = false;
 /** Nach so vielen Millisekunden ohne Interaktion gleiten Logo und Begrüßung weg */
 export const HEADER_HIDE_MS = 3500;
-/** Suchfeld ein- und ausblenden */
-export const SEARCH_FADE_MS = 380;
 /** Zug nach unten ganz oben: ab hier kommt das Suchfeld, ab `PULL_HEADER` der Kopf (Daria, 2026-11-13) */
 export const PULL_SEARCH = 24;
 export const PULL_HEADER = 96;

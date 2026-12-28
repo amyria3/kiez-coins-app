@@ -7,7 +7,7 @@ import { useStore } from '../data/store';
 import { loadOwnTeamCard } from '../data/teamCards';
 import { t } from '@kiezcoins/sprache/texts';
 import { themed, space } from '@kiezcoins/ui/theme/tokens';
-import { RadioOption, SwitchRow } from './Form';
+import { RadioOption, SwitchRow } from '@kiezcoins/ui/components/Form';
 
 type Choice = { quick: QuickAccess; label: string };
 

@@ -2,9 +2,9 @@ import type { ReactNode } from 'react';
 import { ActivityIndicator } from 'react-native';
 
 import { useStore } from '../data/store';
-import { useGoBack } from '../lib/goBack';
+import { useGoBack } from '@kiezcoins/ui/lib/goBack';
 import { color } from '@kiezcoins/ui/theme/tokens';
-import { SubScreen } from './Screen';
+import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
 
 /**
  * true, sobald frische Daten vom Server da sind (oder klar ist, dass sie nicht kommen: offline, Fehler, Demo).

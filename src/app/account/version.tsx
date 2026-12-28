@@ -3,7 +3,7 @@ import { Linking } from 'react-native';
 
 import { Button } from '@kiezcoins/ui/components/Button';
 import { Explanation, Notice } from '../../components/Content';
-import { SubScreen } from '../../components/Screen';
+import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
 import {
   apkDownloadUrl,
   checkVersion,
@@ -14,7 +14,7 @@ import {
 } from '../../data/appRelease';
 import { formatDateLong } from '../../data/format';
 import { t } from '@kiezcoins/sprache/texts';
-import { useGoBack } from '../../lib/goBack';
+import { useGoBack } from '@kiezcoins/ui/lib/goBack';
 import { useLook } from '@kiezcoins/ui/theme/look';
 
 /**

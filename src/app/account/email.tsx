@@ -3,12 +3,12 @@ import { Alert } from 'react-native';
 
 import { Button } from '@kiezcoins/ui/components/Button';
 import { Explanation } from '../../components/Content';
-import { TextField } from '../../components/Form';
-import { SubScreen } from '../../components/Screen';
+import { TextField } from '@kiezcoins/ui/components/Form';
+import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
 import { useAuth, visibleEmail } from '../../data/auth';
 import { t } from '@kiezcoins/sprache/texts';
 import { useNudge } from '@kiezcoins/ui/components/Nudge';
-import { useGoBack } from '../../lib/goBack';
+import { useGoBack } from '@kiezcoins/ui/lib/goBack';
 import { useLook } from '@kiezcoins/ui/theme/look';
 
 const isEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());

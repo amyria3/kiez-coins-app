@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@kiezcoins/ui/components/Button';
 import { KaterMessage } from '../../components/KaterMessage';
-import { NavigationBar } from '../../components/NavigationBar';
+import { NavigationBar } from '@kiezcoins/ui/components/NavigationBar';
 import { Notice } from '../../components/Content';
 import { AUTO_CHECK_MS, clearAutoCheck, isAutoCheckArmed } from '../../data/autoCheck';
 import { katerSoundsNow } from '../../data/features';
@@ -13,7 +13,7 @@ import { capitalize, dueToday, finishStartedPost, goalOf, loadReminders, markRem
 import { playKaterSound, REPLY_DELAY_MS } from '../../lib/katerSound';
 import { bumpRoutine } from '../../data/routineView';
 import { t } from '@kiezcoins/sprache/texts';
-import { useGoBack } from '../../lib/goBack';
+import { useGoBack } from '@kiezcoins/ui/lib/goBack';
 import { themed, color, space, groundStyle } from '@kiezcoins/ui/theme/tokens';
 import { useDesktop, usePageGutter } from '@kiezcoins/ui/theme/layout';
 import { useLook } from '@kiezcoins/ui/theme/look';

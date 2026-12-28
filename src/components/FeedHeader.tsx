@@ -8,7 +8,7 @@ import type { Challenge } from '../data/types';
 import { useDesktop, FEED_INSET } from '@kiezcoins/ui/theme/layout';
 import { themed, color, font, radius, size, space, stroke, text } from '@kiezcoins/ui/theme/tokens';
 import { Notice } from './Content';
-import { Logo } from './icons/Brand';
+import { Logo } from '@kiezcoins/ui/components/icons/Brand';
 import { Segments, type SegmentLead } from '@kiezcoins/ui/components/Segments';
 
 import { SkeletonTopItem } from '@kiezcoins/ui/components/Skeleton';

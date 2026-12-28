@@ -2,7 +2,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { Text } from '@kiezcoins/ui/components/T';
 import { Avatar } from './AuthorRow';
-import { LivingCrystal } from './icons/Brand';
+import { LivingCrystal } from '@kiezcoins/ui/components/icons/Brand';
 import { leaderboard } from '../data/groups';
 import { useStore } from '../data/store';
 import type { Group, User } from '../data/types';

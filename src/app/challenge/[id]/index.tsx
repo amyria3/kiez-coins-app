@@ -6,17 +6,18 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import { AuthorRow } from '../../../components/AuthorRow';
 import { DeadlineBadge, DoneReward, StatusBadge } from '../../../components/Badges';
-import { CoinsIcon, LivingCrystal } from '../../../components/icons/Brand';
+import { CoinsIcon, LivingCrystal } from '@kiezcoins/ui/components/icons/Brand';
 import { FloatingMenu, type Rect } from '@kiezcoins/ui/components/FloatingMenu';
-import { ActionItems, resolveActions } from '../../../components/ActionMenu';
-import { postMenu } from '../../../data/actions';
+import { ActionItems, resolveActions } from '@kiezcoins/ui/components/ActionMenu';
+import { postMenu } from '@kiezcoins/ui/lib/actions';
 import { IconButton } from '@kiezcoins/ui/components/IconButton';
 import { iconEdge } from '@kiezcoins/ui/components/icons/Icon';
 import { Button } from '@kiezcoins/ui/components/Button';
 import { CommentSection } from '../../../components/Comments';
 import { CHAT_GAP_SAME, Explanation, InfoRow, KaterCard, Notice, QuestionHint, OperationTag } from '../../../components/Content';
-import { TextField } from '../../../components/Form';
-import { HeroScreen, SubScreen } from '../../../components/Screen';
+import { TextField } from '@kiezcoins/ui/components/Form';
+import { HeroScreen } from '../../../components/Screen';
+import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
 import { TextHero, isTextPost } from '../../../components/TextSheets';
 import { RiddleAnswer, RiddleRewardComment } from '../../../components/feed/RiddleAnswer';
 import { beforeAfterDuration, meInProgress, formatBountyShort, formatCents, formatDayMonthShort, formatEuro, formatHoursMinutes, formatRelative } from '../../../data/format';
@@ -44,7 +45,7 @@ import { askCrosspost, DELETE_TEXT, DELETE_TITLE, nounOf, restoreWithChoice } fr
 import { crosspostTargets } from '../../../data/crosspost';
 import { t, tAbout } from '@kiezcoins/sprache/texts';
 import { rememberMove, type MoveTarget } from '../../../data/movedPosts';
-import { useGoBack } from '../../../lib/goBack';
+import { useGoBack } from '@kiezcoins/ui/lib/goBack';
 import { useLook } from '@kiezcoins/ui/theme/look';
 
 /**

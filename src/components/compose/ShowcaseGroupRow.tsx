@@ -4,7 +4,7 @@ import { countsTowardLimit } from '../../data/groups';
 import { peekShowcasePost, setShowcasePostInGroup } from '../../data/showcase';
 import { useStore } from '../../data/store';
 import { t } from '@kiezcoins/sprache/texts';
-import { SwitchRow } from '../Form';
+import { SwitchRow } from '@kiezcoins/ui/components/Form';
 
 /**
  * „Auch in unserer Gruppe ‹Name› posten“ (Daria, 02.12.2026, Regel-Doc S10): Ein Post des Schaufensters steht nur mit
