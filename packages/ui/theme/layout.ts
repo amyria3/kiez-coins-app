@@ -170,7 +170,7 @@ export function useAppDimensions() {
 }
 
 /**
- * Abstandsrollen zur aktuellen Breite (`src/theme/gap.ts`, Designprinzipien 2026-11-29). Handy und Apps bekommen
+ * Abstandsrollen zur aktuellen Breite (`packages/ui/theme/gap.ts`, Designprinzipien 2026-11-29). Handy und Apps bekommen
  * immer die Werte der kleinsten Klasse, da die Desktop-Fassung nur im Browser greift.
  */
 export function useGap(): Gaps {

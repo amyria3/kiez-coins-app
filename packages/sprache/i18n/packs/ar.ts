@@ -1,4 +1,4 @@
-// Sprachpaket ar: wird erst geladen, wenn jemand die Sprache nutzt (src/data/texts.ts, Daria, 2026-11-23: schnellerer Start)
+// Sprachpaket ar: wird erst geladen, wenn jemand die Sprache nutzt (packages/sprache/texts.ts, Daria, 2026-11-23: schnellerer Start)
 import main from '../ar.json';
 import auto from '../auto/ar.json';
 import er from '../ar.er.json';

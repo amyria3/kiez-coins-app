@@ -1,5 +1,5 @@
 {
-  "_hinweis": "Glossar für DeepL (Daria, 2026-11-14). Je deutscher Begriff die Übersetzung pro Sprache. Gilt nur für neue Übersetzungen; vorhandene Texte in src/i18n/auto bleiben. Ein Glossar legt nur Wörter fest, keine Grammatik: Dass der Kater männlich ist, muss weiter von Hand geprüft werden. Achtung: „Karten“ steht für cards. Texte mit der Karten-App (Landkarten) nach jedem Lauf prüfen.",
+  "_hinweis": "Glossar für DeepL (Daria, 2026-11-14). Je deutscher Begriff die Übersetzung pro Sprache. Gilt nur für neue Übersetzungen; vorhandene Texte in packages/sprache/i18n/auto bleiben. Ein Glossar legt nur Wörter fest, keine Grammatik: Dass der Kater männlich ist, muss weiter von Hand geprüft werden. Achtung: „Karten“ steht für cards. Texte mit der Karten-App (Landkarten) nach jedem Lauf prüfen.",
   "Karte": {
     "en": "card",
     "fr": "carte",

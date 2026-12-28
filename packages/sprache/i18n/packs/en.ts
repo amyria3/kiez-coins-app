@@ -1,4 +1,4 @@
-// Sprachpaket en: wird erst geladen, wenn jemand die Sprache nutzt (src/data/texts.ts, Daria, 2026-11-23: schnellerer Start)
+// Sprachpaket en: wird erst geladen, wenn jemand die Sprache nutzt (packages/sprache/texts.ts, Daria, 2026-11-23: schnellerer Start)
 import main from '../en.json';
 import auto from '../auto/en.json';
 import er from '../en.er.json';
