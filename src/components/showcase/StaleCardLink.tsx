@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Notice } from '../Content';
+import { Notice } from '@kiezcoins/ui/components/Content';
 import { openCardLink, type CardLinkState } from '../../data/cardLink';
 import { FIRST_DEVICE_CARD_LINK, STALE_CARD_LINK, OTHER_DEVICE_CARD_LINK } from '../../data/privacy';
 import { t } from '@kiezcoins/sprache/texts';

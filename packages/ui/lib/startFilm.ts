@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { AccessibilityInfo } from 'react-native';
 
-import { localDay, startFilmDue } from '../data/startFilmDay';
+import { localDay, startFilmDue } from './startFilmDay';
 
 /** Tag, an dem der Startfilm zuletzt lief (src/data/startFilmDay.ts) */
 const START_FILM_DAY_KEY = 'start_film_day_v1';

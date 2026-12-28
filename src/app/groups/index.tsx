@@ -4,7 +4,7 @@ import { Text } from '@kiezcoins/ui/components/T';
 import { useRouter } from 'expo-router';
 
 import { Button } from '@kiezcoins/ui/components/Button';
-import { Explanation } from '../../components/Content';
+import { Explanation } from '@kiezcoins/ui/components/Content';
 import { useDesktopContentWidth } from '@kiezcoins/ui/components/desktopColumns';
 import { GroupIndex, GroupRow, GroupSortList, GroupsHead } from '../../components/GroupCard';
 import { GroupInvites } from '../../components/GroupInvites';

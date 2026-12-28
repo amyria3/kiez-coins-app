@@ -4,24 +4,24 @@ import { Animated, Easing, StyleSheet, View } from 'react-native';
 
 import { Button } from '@kiezcoins/ui/components/Button';
 import { LiveSave, useSaveMarks } from '@kiezcoins/ui/components/SaveMark';
-import { FieldGroup, Notice, QuestionHint } from '../Content';
+import { FieldGroup, Notice, QuestionHint } from '@kiezcoins/ui/components/Content';
 import { Chip, ChipGroup, TextField } from '@kiezcoins/ui/components/Form';
 import { NudgeArea, useNudge } from '@kiezcoins/ui/components/Nudge';
-import { ReminderExtrasFields, type Extras } from '../ReminderExtras';
+import { ReminderExtrasFields, type Extras } from './ReminderExtras';
 import { kindOfTimes, TimeChoice, timesOf, timesReady, type TimeKind } from './TimeChoice';
 import { RemindChoice } from './RemindChoice';
-import { useStore } from '../../data/store';
-import { WEEKDAYS, weekdayShort } from '../../data/katerRoutine';
+import { useAccount } from '@kiezcoins/daten/lib/account';
+import { WEEKDAYS, weekdayShort } from '@kiezcoins/daten/data/weekdays';
 import { addDays, createReminder, dateIssue, datePartial, END_OF_DAY, isUndated, loadReminders, localDate, parseDate, parseUntil, replaceReminder, TIME } from '@kiezcoins/daten/data/reminders';
-import { loadStacks, type Stack } from '../../data/stacks';
+import { loadStacks, type Stack } from '@kiezcoins/daten/data/stacks';
 import { useDayAgendaText } from './dayAgendaText';
-import { useReduceMotion } from './shared';
-import { noStack, pickOf, pickReady, StackChoice, stackIdOf, type StackPick } from './stacks';
+import { useReduceMotion } from '@kiezcoins/ui/lib/reduceMotion';
+import { noStack, pickOf, pickReady, StackChoice, stackIdOf, type StackPick } from '@kiezcoins/routine/StackChoice';
 import { themed, space } from '@kiezcoins/ui/theme/tokens';
-import { loadGroupEntries, saveGroupEntry } from '../../data/groupCalendar';
-import { errorText } from '../../data/remote/mapping';
+import { loadGroupEntries, saveGroupEntry } from '@kiezcoins/daten/data/groupCalendar';
+import { errorText } from '@kiezcoins/daten/lib/errors';
 import { t } from '@kiezcoins/sprache/texts';
-import { editableCalendars } from './groupCalendars';
+import { editableCalendars } from '@kiezcoins/daten/data/groupCalendars';
 
 /** Zuletzt gewählter Kalender beim Anlegen (Plan „Kalender gemeinsam nutzen“: „Vorbelegt ist der zuletzt gewählte“) */
 const LAST_CALENDAR = 'kalender.zuletzt';
@@ -87,7 +87,7 @@ export function ReminderForm({
   const [until, setUntil] = useState('');
   // Mitteilung vorher (Maria, 2026-12-21): `null` folgt dem Standard der Art (1 Stunde vor „um“, 3 Stunden vor „bis“)
   const [remind, setRemind] = useState<number | null>(null);
-  const { profile, allGroups, currentUserId, users } = useStore();
+  const { push, groups: allGroups, userId: currentUserId, users } = useAccount();
   // Kalender (Maria, 2026-12-28): „Mein Kalender“ (null) oder ein gemeinsamer. Nur beim Anlegen wählbar.
   const calendars = useMemo(() => editableCalendars(allGroups, currentUserId), [allGroups, currentUserId]);
   const [calendarOf, setCalendarOf] = useState<string | null>(null);
@@ -299,7 +299,7 @@ export function ReminderForm({
   // mit Push an: untergeordnete Einstellungen verschwinden, wenn die übergeordnete aus ist (Maria, 2026-12-20)
   const clockUntil = timeKind === 'until' && (mode === 'once' ? !!untilParts?.time : true);
   const remindShown =
-    profile.push && !someday && mode !== 'week' && (timeKind === 'at' || timeKind === 'range' || clockUntil);
+    push && !someday && mode !== 'week' && (timeKind === 'at' || timeKind === 'range' || clockUntil);
   const ready =
     want.trim().length > 0 &&
     (!!calendarOf || pickReady(pick)) &&

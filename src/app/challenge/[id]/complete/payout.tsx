@@ -7,7 +7,7 @@ import { isSharedBounty, shareCentsOf } from '../../../../data/coins';
 
 import { AuthorRow } from '../../../../components/AuthorRow';
 import { Button } from '@kiezcoins/ui/components/Button';
-import { Notice, QuestionHint } from '../../../../components/Content';
+import { Notice, QuestionHint } from '@kiezcoins/ui/components/Content';
 import { RadioOption, SwitchRow, TextField } from '@kiezcoins/ui/components/Form';
 import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
 import { formatCents, formatEuro, isValidIban, isValidPaypal, maskIbanShort } from '../../../../data/format';

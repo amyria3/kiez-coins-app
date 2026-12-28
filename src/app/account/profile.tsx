@@ -11,7 +11,7 @@ import { choosePhoto } from '../../components/PhotoFields';
 import { DropRing, useImageDrop } from '../../components/ImageDrop';
 import { GearsLoader, SMALL_GEARS } from '@kiezcoins/ui/components/GearsLoader';
 import { Icon } from '@kiezcoins/ui/components/icons/Icon';
-import { FieldGroup, SettingsSections } from '../../components/Content';
+import { FieldGroup, SettingsSections } from '@kiezcoins/ui/components/Content';
 import { EditableRow, NavRow } from '@kiezcoins/ui/components/Rows';
 import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
 import { useAuth } from '../../data/auth';

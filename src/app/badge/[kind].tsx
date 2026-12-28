@@ -5,7 +5,7 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
 import { BadgeScene, SCENE_FRAME } from '../../components/BadgeScene';
 import { Button } from '@kiezcoins/ui/components/Button';
-import { KaterCard } from '../../components/Content';
+import { KaterCard } from '@kiezcoins/ui/components/Content';
 import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
 import { Text } from '@kiezcoins/ui/components/T';
 import { BADGES, badgeMeta, badgeTitle, useMyBadges, type BadgeKind } from '../../data/badges';

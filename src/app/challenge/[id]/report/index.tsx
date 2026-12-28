@@ -4,7 +4,7 @@ import { Text } from '@kiezcoins/ui/components/T';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import { Button } from '@kiezcoins/ui/components/Button';
-import { Notice } from '../../../../components/Content';
+import { Notice } from '@kiezcoins/ui/components/Content';
 import { RadioOption, TextField } from '@kiezcoins/ui/components/Form';
 import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
 import { errorText, reportChallenge } from '../../../../data/remote';

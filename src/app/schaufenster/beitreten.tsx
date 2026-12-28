@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 
 import { Button } from '@kiezcoins/ui/components/Button';
-import { Notice } from '../../components/Content';
+import { Notice } from '@kiezcoins/ui/components/Content';
 import { TextField } from '@kiezcoins/ui/components/Form';
 import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
 import { useAuth } from '../../data/auth';

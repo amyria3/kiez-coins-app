@@ -6,7 +6,7 @@ import { useFocusEffect } from 'expo-router';
 import { loadShowcaseSummary, type ShowcaseSummary as Summary } from '../../data/showcaseCard';
 import { localeTag, t } from '@kiezcoins/sprache/texts';
 import { themed, color, radius, space, text } from '@kiezcoins/ui/theme/tokens';
-import { FieldGroup } from '../Content';
+import { FieldGroup } from '@kiezcoins/ui/components/Content';
 import { Text } from '@kiezcoins/ui/components/T';
 
 /** Auf diesem Gerät gemerkt: Statistik offen oder zu (anfangs zu) */

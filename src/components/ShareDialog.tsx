@@ -3,7 +3,7 @@ import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, TextInput,
 
 import { useFeature } from '../data/unlock';
 import { t } from '@kiezcoins/sprache/texts';
-import { copyText } from '@kiezcoins/daten/lib/share';
+import { copyText } from '@kiezcoins/ui/lib/share';
 import { FULL_LOOK, framePhotoFiles, shareImageFiles, type PhotoLook, type SheetAuthor } from '../lib/sheetImages';
 import { loadCrosspostLook } from '../data/crosspostLook';
 import { loadShareFriends, sendMessage } from '../data/chat';

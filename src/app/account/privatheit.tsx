@@ -1,4 +1,4 @@
-import { FieldGroup, QuestionHint, SettingsSections } from '../../components/Content';
+import { FieldGroup, QuestionHint, SettingsSections } from '@kiezcoins/ui/components/Content';
 import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
 import { PRIVACY_FAQ } from '../../data/privacy';
 import { useGoBack } from '@kiezcoins/ui/lib/goBack';

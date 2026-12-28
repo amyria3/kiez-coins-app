@@ -5,7 +5,7 @@ import { bountyPresets, bountyRange, COINS_MAX_PER_PERSON, COINS_MIN_PER_PERSON,
 import { formatEuro } from '../../data/format';
 import { t } from '@kiezcoins/sprache/texts';
 import { themed, color, text } from '@kiezcoins/ui/theme/tokens';
-import { FieldGroup, Notice } from '../Content';
+import { FieldGroup, Notice } from '@kiezcoins/ui/components/Content';
 import { Chip, ChipGroup, SwitchRow, TextField } from '@kiezcoins/ui/components/Form';
 import type { Nudge } from '@kiezcoins/ui/components/Nudge';
 import { Text } from '@kiezcoins/ui/components/T';

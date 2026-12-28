@@ -5,12 +5,13 @@ import type { BadgeKind } from '../data/badges';
 import { appLook } from '@kiezcoins/ui/theme/look';
 import { themed, color, space, stroke, text, withAlpha } from '@kiezcoins/ui/theme/tokens';
 import { BadgeCardScene } from './BadgeCardScene';
-import { HandFrame } from './HandFrame';
+import { HandFrame } from '@kiezcoins/ui/components/HandFrame';
 import { SCENE_FRAME } from './BadgeScene';
 import { ProgressBar } from './ProgressCard';
 import { DayStack } from './routine/stack';
 import { stackStyles } from './routine/styles';
-import { CardVeil, StackHead, useReduceMotion } from './routine/shared';
+import { CardVeil, StackHead } from './routine/shared';
+import { useReduceMotion } from '@kiezcoins/ui/lib/reduceMotion';
 import { Text } from '@kiezcoins/ui/components/T';
 
 /**

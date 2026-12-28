@@ -14,7 +14,7 @@ import type { ImageSource } from '../../data/types';
 import { color, space, text, themed } from '@kiezcoins/ui/theme/tokens';
 import { AddSlot } from '../AddSlot';
 import { IconButton } from '@kiezcoins/ui/components/IconButton';
-import { FieldGroup } from '../Content';
+import { FieldGroup } from '@kiezcoins/ui/components/Content';
 import { Chip, ChipGroup, TextField } from '@kiezcoins/ui/components/Form';
 import { PhotoPicker } from '../PhotoFields';
 import { SheetEditor } from '../TextSheets';

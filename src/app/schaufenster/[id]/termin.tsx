@@ -4,7 +4,7 @@ import { Image } from 'expo-image';
 import { useLocalSearchParams } from 'expo-router';
 
 import { Button } from '@kiezcoins/ui/components/Button';
-import { FieldGroup, Notice } from '../../../components/Content';
+import { FieldGroup, Notice } from '@kiezcoins/ui/components/Content';
 import { Chip, ChipGroup, TextField } from '@kiezcoins/ui/components/Form';
 import { choosePhoto } from '../../../components/PhotoFields';
 import { DropRing, useImageDrop } from '../../../components/ImageDrop';

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
-import { Notice } from '../../../components/Content';
+import { Notice } from '@kiezcoins/ui/components/Content';
 import { FeedSign } from '../../../components/GroupCard';
 import { BadgeButton } from '@kiezcoins/ui/components/ListToggle';
 import { SubScreen } from '@kiezcoins/ui/components/SubScreen';

@@ -4,11 +4,11 @@ import { Text } from '@kiezcoins/ui/components/T';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import { Button } from '@kiezcoins/ui/components/Button';
-import { InfoRow, KaterCard, QuestionHint } from '../../components/Content';
+import { InfoRow, KaterCard, QuestionHint } from '@kiezcoins/ui/components/Content';
 import { TextField } from '@kiezcoins/ui/components/Form';
 import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
 import { salutation } from '../../data/format';
-import { findPlace, LocationDenied, postalCodeOf } from '../../data/location';
+import { findPlace, LocationDenied, postalCodeOf } from '@kiezcoins/daten/data/location';
 import { POSTAL_CODE_REQUIRED } from '../../data/testPhase';
 import { useStore } from '../../data/store';
 import { themed, color, text } from '@kiezcoins/ui/theme/tokens';

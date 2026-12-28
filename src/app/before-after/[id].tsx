@@ -6,7 +6,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { elapsedMs, TimerRing, useNow } from '../../components/BeforeAfterTimer';
 import { Button } from '@kiezcoins/ui/components/Button';
 import { BeforeAfterSteps, TagTextField } from '../../components/compose/BeforeAfterForm';
-import { Notice } from '../../components/Content';
+import { Notice } from '@kiezcoins/ui/components/Content';
 import { TextField } from '@kiezcoins/ui/components/Form';
 import { PhotoPicker } from '../../components/PhotoFields';
 import { Icon } from '@kiezcoins/ui/components/icons/Icon';

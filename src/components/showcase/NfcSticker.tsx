@@ -6,7 +6,7 @@ import { t } from '@kiezcoins/sprache/texts';
 import { cancelSticker, openStickerSettings, stickerWritable, writeSticker, type StickerResult } from '../../lib/nfcSticker';
 import { themed, color, space, text } from '@kiezcoins/ui/theme/tokens';
 import { Button } from '@kiezcoins/ui/components/Button';
-import { Notice, QuestionHint } from '../Content';
+import { Notice, QuestionHint } from '@kiezcoins/ui/components/Content';
 import { SetupSteps } from '../SetupSteps';
 import { Text } from '@kiezcoins/ui/components/T';
 

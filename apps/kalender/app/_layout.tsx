@@ -1,4 +1,103 @@
-import { Stack } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { Platform } from 'react-native';
+import { SplashScreen, Stack } from 'expo-router';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+
+import { loadLanguage, useTexts } from '@kiezcoins/sprache/texts';
+import { loadTexts } from '@kiezcoins/daten/lib/textsRemote';
+import { translateAlerts } from '@kiezcoins/ui/components/T';
+import { WebAlertHost } from '@kiezcoins/ui/components/WebAlert';
+import { WebSafeArea } from '@kiezcoins/ui/components/WebSafeArea';
+import { KeyboardProvider } from '@kiezcoins/ui/components/Keyboard';
+import { useAppFonts } from '@kiezcoins/ui/theme/fonts';
+import { appLook, paintLookPage, preferShade, useLook } from '@kiezcoins/ui/theme/look';
+import { SpaceScreen } from '@kiezcoins/ui/theme/signal';
+import { color, grain, grainSize, groundStyle } from '@kiezcoins/ui/theme/tokens';
+import { hoverTone } from '@kiezcoins/ui/components/HoverFill';
+import { StartFilm } from '@kiezcoins/ui/components/StartFilm';
+import { loadStartFilmDue } from '@kiezcoins/ui/lib/startFilm';
+import { useSession } from '@kiezcoins/daten/lib/session';
+import { KalenderAccount } from '../lib/account';
+
+SplashScreen.preventAutoHideAsync().catch(() => {});
+// Hell wie die Entwürfe (Blatt F), solange niemand ein Erscheinungsbild gewählt hat
+preferShade('hell');
+translateAlerts();
+
+/**
+ * Rahmen des Kalenders: Schrift, Sprache und Texte wie in KiezCoins (gemeinsame Pakete), eigene Sitzung und eigenes
+ * Konto (`KalenderAccount`). Jede Seite steht im Bereich „Me & Myself“ (gelb), wie die Routine in KiezCoins.
+ */
 export default function Layout() {
-  return <Stack screenOptions={{ headerShown: false }} />;
+  const [fontsLoaded, fontError] = useAppFonts();
+  const [languageReady, setLanguageReady] = useState(false);
+  useEffect(() => {
+    loadLanguage().finally(() => setLanguageReady(true));
+    loadTexts();
+  }, []);
+  // Spätestens nach 3 Sekunden starten, auch wenn Schrift oder Sprache hängen (wie KiezCoins)
+  const [timedOut, setTimedOut] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setTimedOut(true), 3000);
+    return () => clearTimeout(timer);
+  }, []);
+  // Läuft heute der Startfilm? Vorher klären, damit der Tag nicht erst aufblitzt (wie KiezCoins)
+  const [filmDue, setFilmDue] = useState<boolean | undefined>(undefined);
+  useEffect(() => {
+    loadStartFilmDue().then(setFilmDue);
+  }, []);
+  const ready = timedOut || ((fontsLoaded || !!fontError) && languageReady && filmDue !== undefined);
+  useEffect(() => {
+    if (ready) SplashScreen.hideAsync().catch(() => {});
+  }, [ready]);
+  if (!ready) return null;
+  return (
+    <SafeAreaProvider>
+      <WebSafeArea>
+        <KeyboardProvider>
+          <KalenderAccount>
+            <Pages filmDue={filmDue === true} />
+          </KalenderAccount>
+        </KeyboardProvider>
+      </WebSafeArea>
+      {Platform.OS === 'web' ? <WebAlertHost /> : null}
+    </SafeAreaProvider>
+  );
+}
+
+/**
+ * Start wie in KiezCoins (Maria, 2026-12-28: „zum Start in den Kalender gehört natürlich wieder die Katzenanimation“):
+ * der Startfilm mit „Überspringen“ einmal am Tag, danach beim Kaltstart der blinzelnde Kater, wenn angemeldet.
+ */
+function Pages({ filmDue }: { filmDue: boolean }) {
+  const lookChanges = useLook();
+  useTexts();
+  const { loading, session } = useSession();
+  const [film, setFilm] = useState<'first' | 'again' | 'off'>(filmDue ? 'first' : 'off');
+  const [checked, setChecked] = useState(filmDue);
+  useEffect(() => {
+    if (checked || loading) return;
+    setChecked(true);
+    if (session) setFilm('again');
+  }, [checked, loading, session]);
+  useEffect(() => {
+    paintLookPage({
+      ground: color.bg.screen,
+      ink: color.text.primary,
+      hover: hoverTone(),
+      selection: color.selection,
+      scheme: appLook.scheme,
+      grain: grain(),
+      grainSize: grainSize(),
+    });
+  }, [lookChanges]);
+  return (
+    <>
+      <Stack
+        screenOptions={{ headerShown: false, contentStyle: { backgroundColor: color.bg.screen, ...groundStyle } }}
+        screenLayout={({ children }) => <SpaceScreen space="me">{children}</SpaceScreen>}
+      />
+      {film === 'off' ? null : <StartFilm again={film === 'again'} onDone={() => setFilm('off')} onFail={() => setFilm('off')} />}
+    </>
+  );
 }

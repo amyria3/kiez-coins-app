@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 
-import { CHAT_GAP_SAME, Notice } from '../Content';
+import { CHAT_GAP_SAME, Notice } from '@kiezcoins/ui/components/Content';
 import { themed } from '@kiezcoins/ui/theme/tokens';
 
 /**

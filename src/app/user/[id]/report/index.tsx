@@ -5,7 +5,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import { AuthorRow } from '../../../../components/AuthorRow';
 import { Button } from '@kiezcoins/ui/components/Button';
-import { Notice } from '../../../../components/Content';
+import { Notice } from '@kiezcoins/ui/components/Content';
 import { RadioOption, TextField } from '@kiezcoins/ui/components/Form';
 import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
 import { nameInText } from '../../../../data/format';

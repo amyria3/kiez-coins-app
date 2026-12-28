@@ -1,4 +1,4 @@
-import { SectionLabel } from './Content';
+import { SectionLabel } from '@kiezcoins/ui/components/Content';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 

@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { normalizeLink } from '../lib/places';
+import { normalizeLink } from '@kiezcoins/ui/lib/places';
 import { supabase } from '../lib/supabase';
 import { pastDayEntries, type PastEntry, type PastRow } from './pastDay';
 import { weekStart, dayStart, isoWeekday, isOverdue, kindOf, localDate, addDays, routineLabel } from './reminderDates';

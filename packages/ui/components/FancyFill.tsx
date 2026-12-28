@@ -11,7 +11,7 @@ import { KATER_AVATAR_YELLOW } from '@kiezcoins/ui/components/icons/katerAvatarS
  * Navigation (Etwas posten, Kamera, Plus). Alle anderen Flächen bleiben flach. Regel: Designsystem › Mono.
  * Liegt als Ebene hinter dem Inhalt; der Behälter rundet und schneidet (`overflow: 'hidden'`).
  */
-export const FANCY_BACKDROP = require('../../assets/kater/kater-avatar-grund.png');
+export const FANCY_BACKDROP = require('../../../assets/kater/kater-avatar-grund.png');
 
 export function FancyFill({ pulse }: { pulse?: Animated.Value }) {
   const own = useKaterBreath(!pulse);

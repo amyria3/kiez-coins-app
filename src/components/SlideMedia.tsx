@@ -13,7 +13,7 @@ import { Image, type ImageLoadEventData } from 'expo-image';
 import { t } from '@kiezcoins/sprache/texts';
 import { videoOf, videoPlayable } from '../data/video';
 import { videoPlayUrl } from '../data/remote/videos';
-import { ShownError } from '../data/remote/mapping';
+import { ShownError } from '@kiezcoins/daten/lib/errors';
 import { PlayingVideo } from './PlayingVideo';
 import { PlayBadge } from './PlayBadge';
 import { themed } from '@kiezcoins/ui/theme/tokens';

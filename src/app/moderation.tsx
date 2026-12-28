@@ -4,7 +4,7 @@ import { Text } from '@kiezcoins/ui/components/T';
 import { useRouter } from 'expo-router';
 
 import { Button } from '@kiezcoins/ui/components/Button';
-import { QuestionHint } from '../components/Content';
+import { QuestionHint } from '@kiezcoins/ui/components/Content';
 import { NavRow } from '@kiezcoins/ui/components/Rows';
 import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
 import { formatRelative } from '../data/format';

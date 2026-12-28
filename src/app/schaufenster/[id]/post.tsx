@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 
 import { Button } from '@kiezcoins/ui/components/Button';
-import { Notice } from '../../../components/Content';
+import { Notice } from '@kiezcoins/ui/components/Content';
 import { TextField } from '@kiezcoins/ui/components/Form';
 import { PhotoPicker } from '../../../components/PhotoFields';
 import { SubScreen } from '@kiezcoins/ui/components/SubScreen';

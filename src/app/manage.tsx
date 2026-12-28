@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ActionBar } from '@kiezcoins/ui/components/ActionBar';
 import { BountyBadge, StatusBadge } from '../components/Badges';
 import { Button } from '@kiezcoins/ui/components/Button';
-import { Explanation } from '../components/Content';
+import { Explanation } from '@kiezcoins/ui/components/Content';
 import { Segments } from '../components/FeedHeader';
 import { Icon } from '@kiezcoins/ui/components/icons/Icon';
 import { PageHead } from '@kiezcoins/ui/components/SubScreen';

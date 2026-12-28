@@ -8,7 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Avatar, AuthorRow } from '../../components/AuthorRow';
 import { Segments } from '@kiezcoins/ui/components/Segments';
 import { Button } from '@kiezcoins/ui/components/Button';
-import { Explanation, Notice } from '../../components/Content';
+import { Explanation, Notice } from '@kiezcoins/ui/components/Content';
 import { TAB_BAR_SPACE, TabBar } from '../../components/TabBar';
 import { ChatThreadView } from '../../components/ChatThreadView';
 import { KaterProfilbild } from '../../components/icons/KaterProfilbild';

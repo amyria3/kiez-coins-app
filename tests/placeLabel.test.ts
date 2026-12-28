@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
 
-import { placeLabel, queryVariants } from '../src/data/placeLabel';
+import { placeLabel, queryVariants } from '../packages/daten/data/placeLabel';
 
 describe('Ort aus Vorschlag (2026-11-16)', () => {
   it('Park: Name, Ortsteil, Stadt', () =>

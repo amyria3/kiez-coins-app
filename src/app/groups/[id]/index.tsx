@@ -4,14 +4,14 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 
 import { Avatar } from '../../../components/AuthorRow';
 import { Button } from '@kiezcoins/ui/components/Button';
-import { FieldGroup, Notice, SettingsSections } from '../../../components/Content';
+import { FieldGroup, Notice, SettingsSections } from '@kiezcoins/ui/components/Content';
 import { SwitchRow, TextField } from '@kiezcoins/ui/components/Form';
 import { useSaveMarks } from '@kiezcoins/ui/components/SaveMark';
 import { useCallback, useRef, useState } from 'react';
 import { InviteFan } from '../../../components/InviteFan';
 import { GroupFromOutside, GroupLevelSection } from '../../../components/groups/GroupLevel';
 import { GroupCalendarSection, SHARE_META, useCalendarShares } from '../../../components/groups/GroupCalendar';
-import type { ShareLevel } from '../../../data/groupCalendar';
+import type { ShareLevel } from '@kiezcoins/daten/data/groupCalendar';
 import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
 import { ShowcaseLink } from '../../../components/ShowcaseLink';
 import { ShowcaseCardSwitch } from '../../../components/showcase/ShowcaseFunctions';

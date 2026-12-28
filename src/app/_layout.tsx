@@ -20,13 +20,15 @@ import { StackDialogHost } from '../components/routine/stacks';
 import { TourOffer } from '../components/TourOffer';
 import { AuthProvider, useAuth } from '../data/auth';
 import { StoreProvider } from '../data/store';
+import { StoreAccount } from '../data/accountBridge';
 import { translateAlerts } from '@kiezcoins/ui/components/T';
 import { getLanguageChanges, loadLanguage, useTexts } from '@kiezcoins/sprache/texts';
 import { loadTexts } from '@kiezcoins/daten/lib/textsRemote';
 import { useAppFonts } from '@kiezcoins/ui/theme/fonts';
 import { LoadingScreen } from '@kiezcoins/ui/components/GearsLoader';
-import { StartFilm } from '../components/StartFilm';
-import { handStartFilmToWelcome, loadStartFilmDue } from '../lib/startFilm';
+import { StartFilm } from '@kiezcoins/ui/components/StartFilm';
+import { katerSaying } from '../data/kater';
+import { handStartFilmToWelcome, loadStartFilmDue } from '@kiezcoins/ui/lib/startFilm';
 import { InstallHint } from '../components/InstallHint';
 import { WebSafeArea } from '@kiezcoins/ui/components/WebSafeArea';
 import { FrontSpaceProvider } from '@kiezcoins/ui/theme/signal';
@@ -105,7 +107,9 @@ export default function RootLayout() {
         <KeyboardProvider>
           <StoreProvider>
             <AuthProvider>
-              <RootStack filmDue={filmDue === true} />
+              <StoreAccount>
+                <RootStack filmDue={filmDue === true} />
+              </StoreAccount>
             </AuthProvider>
           </StoreProvider>
         </KeyboardProvider>
@@ -327,6 +331,7 @@ function RootStack({ filmDue }: { filmDue: boolean }) {
       ) : again && intro ? (
         <StartFilm
           again
+          saying={() => katerSaying('wiederkommen')?.text ?? null}
           onDone={() => {
             markIntroDone();
             setAgain(false);

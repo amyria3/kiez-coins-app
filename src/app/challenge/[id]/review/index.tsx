@@ -7,7 +7,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { AuthorRow } from '../../../../components/AuthorRow';
 import { StatusBadge } from '../../../../components/Badges';
 import { Button } from '@kiezcoins/ui/components/Button';
-import { Explanation, FieldGroup } from '../../../../components/Content';
+import { Explanation, FieldGroup } from '@kiezcoins/ui/components/Content';
 import { CheckOption } from '@kiezcoins/ui/components/Form';
 import { splitCents } from '../../../../data/coins';
 import { SubScreen } from '@kiezcoins/ui/components/SubScreen';

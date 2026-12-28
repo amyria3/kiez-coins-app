@@ -7,7 +7,7 @@ import fs from 'fs'; import path from 'path';
 const pw = await import('playwright').catch(() => import('/opt/node-tools/node_modules/playwright/index.js'));
 const { chromium } = pw.default ?? pw;
 const REPO = path.resolve(process.argv[2] || '.'), OUTPNG = path.resolve(process.argv[3] || 'drei-looks.png');
-const read = (f) => fs.readFileSync(path.join(REPO, 'src/components/icons', f), 'utf8');
+const read = (f) => fs.readFileSync(path.join(REPO, 'packages/ui/components/icons', f), 'utf8');
 const kiezSrc = read('svgs.ts'), ktSrc = read('klartextSvgs.ts'), phSrc = read('phosphorSvgs.ts');
 const NACHBARN = [['camera', 'camera', 'Kamera'], ['behausung', 'house', 'Haus'], ['heart', 'heart', 'Herz']];
 const EXTRA = process.argv.slice(4).map((a) => { const [n, ph, t] = a.split(':'); return [n, ph || n, t || n]; });

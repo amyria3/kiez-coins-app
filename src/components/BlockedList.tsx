@@ -9,7 +9,7 @@ import type { User } from '../data/types';
 import { themed, color, space, text } from '@kiezcoins/ui/theme/tokens';
 import { AuthorRow } from './AuthorRow';
 import { Button } from '@kiezcoins/ui/components/Button';
-import { QuestionHint } from './Content';
+import { QuestionHint } from '@kiezcoins/ui/components/Content';
 import { Text } from '@kiezcoins/ui/components/T';
 
 /**
@@ -37,7 +37,7 @@ export function BlockedList() {
   }, [refresh]);
 
   const ask = (user: User) =>
-    Alert.alert('Blockierung aufheben?', t('Du siehst wieder die Challenges und Kommentare von {name}.', { name: nameInText(user) }), [
+    Alert.alert('Blockierung aufheben?', `${t('Du siehst wieder die Challenges und Kommentare von {name}.', { name: nameInText(user) })} ${t('Im Gruppenkalender seht Ihr beide wieder, was die andere Person einträgt.')}`, [
       { text: 'Abbrechen', style: 'cancel' },
       {
         text: 'Aufheben',

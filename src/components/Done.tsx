@@ -1,4 +1,4 @@
-import { SectionLabel } from './Content';
+import { SectionLabel } from '@kiezcoins/ui/components/Content';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
