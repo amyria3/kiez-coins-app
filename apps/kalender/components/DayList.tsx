@@ -108,7 +108,8 @@ function subOf(row: DayRow): string {
 
 const SIGN = 10;
 
-function Sign({ sign, quiet }: { sign: DaySign; quiet: boolean }) {
+/** Zeichen der festen Spalte, auch in Stapel und Habits */
+export function Sign({ sign, quiet }: { sign: DaySign; quiet: boolean }) {
   const ink = quiet ? color.text.secondary : color.text.primary;
   if (sign === 'termin') return <View style={[styles.dot, { backgroundColor: ink }]} />;
   if (sign === 'aufgabe') return <View style={[styles.dot, styles.ring, { borderColor: ink }]} />;

@@ -1,7 +1,7 @@
 // Anordnung der Stapel in Routine (Daria, 2026-11-30), ohne Speicher und Netz. Getestet in tests/stackView.test.ts.
-import type { Reminder } from '@kiezcoins/daten/data/reminders';
-import type { Stack } from '@kiezcoins/daten/data/stacks';
-import { dueAt } from '@kiezcoins/daten/data/reminderDates';
+import type { Reminder } from './reminders';
+import type { Stack } from './stacks';
+import { dueAt } from './reminderDates';
 import { restingOf } from './urgency';
 
 export type ShelfStack = { stack: Stack; cards: Reminder[]; open: number };

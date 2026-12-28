@@ -11,18 +11,17 @@ export type CalendarView = '1' | '3' | '7' | 'stapel' | 'habits' | 'stats';
 
 /**
  * Switch des Kalenders (Maria, 2026-12-28): „1 · 3 · 7 | Stapel · Habits · Stats“, zwei Spuren im Bereich „Me &
- * Myself“. Der Feed kommt nicht in 1.0 (Maria, 2026-12-28, 19:32). Stapel, Habits und Stats sind noch nicht gebaut
- * und stehen als „kommt später“ da.
+ * Myself“. Der Feed kommt nicht in 1.0 (Maria, 2026-12-28, 19:32). Stapel, Habits und Stats seit 2026-12-29.
  */
 const TABS: SegmentTab<CalendarView>[] = [
   { key: '1', label: '1', space: 'me', track: 'tage' },
   { key: '3', label: '3', space: 'me', track: 'tage' },
   { key: '7', label: '7', space: 'me', track: 'tage' },
-  { key: 'stapel', label: 'Stapel', space: 'me', track: 'themen', planned: true },
-  { key: 'habits', label: 'Habits', space: 'me', track: 'themen', planned: true },
-  { key: 'stats', label: 'Stats', space: 'me', track: 'themen', planned: true },
+  { key: 'stapel', label: 'Stapel', space: 'me', track: 'themen' },
+  { key: 'habits', label: 'Habits', space: 'me', track: 'themen' },
+  { key: 'stats', label: 'Stats', space: 'me', track: 'themen' },
 ];
-const READY = new Set<CalendarView>(['1', '3', '7']);
+const READY = new Set<CalendarView>(['1', '3', '7', 'stapel', 'habits', 'stats']);
 
 /** Nach 12 Sekunden ohne Berührung blendet der Switch am Handy aus (Maria, 2026-12-28, Blatt D) */
 const HIDE_AFTER = 12_000;
@@ -53,6 +52,7 @@ export function ViewSwitch({ view, onChange, touch }: { view: CalendarView; onCh
       tabs={TABS}
       selectedKey={view}
       accent
+      fitTracks
       onChange={(key) => {
         touch();
         if (READY.has(key)) onChange(key);

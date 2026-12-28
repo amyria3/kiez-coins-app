@@ -1,6 +1,6 @@
 // Dringlichkeit und Reihenfolge der Routine-Karten, ohne Bedienung und Speicher (aus RoutineList, 2026-11-15).
-import type { Reminder } from '@kiezcoins/daten/data/reminders';
-import { addDays, dayStart, dueAt, dueToday, goalOf, isOnce, isoWeekday, isRelaxed, localDate, slackOf } from '@kiezcoins/daten/data/reminderDates';
+import type { Reminder } from './reminders';
+import { addDays, dayStart, dueAt, dueToday, goalOf, isOnce, isoWeekday, isRelaxed, localDate, slackOf } from './reminderDates';
 
 /** Ruht: heute erledigt, heute ausgesetzt, auf morgen geschoben oder das Wochenziel erreicht */
 export const restingOf = (r: Reminder) => r.doneToday || !!r.skippedToday || !!r.postponedToday || (!isOnce(r) && r.doneThisWeek >= goalOf(r));

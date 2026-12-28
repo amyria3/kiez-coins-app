@@ -10,6 +10,11 @@ import { answerGroupEntry, loadGroupEntries, type GroupEntry } from '@kiezcoins/
 import { useHiddenEvents } from '@kiezcoins/daten/data/hiddenEvents';
 import { isoWeekday, loadReminders, localDate, type Reminder } from '@kiezcoins/daten/data/reminders';
 import { loadSavedEvents, type SavedShowcaseEvent } from '@kiezcoins/daten/data/savedEvents';
+import { loadHabitDays } from '@kiezcoins/daten/data/habitDays';
+import { isHabit, lastDays, type HabitDays } from '@kiezcoins/daten/data/habits';
+import { markReminderDone, undoReminderDone } from '@kiezcoins/daten/data/reminders';
+import { loadStacks, type Stack } from '@kiezcoins/daten/data/stacks';
+import { stackShelf } from '@kiezcoins/daten/data/stackView';
 import { errorText } from '@kiezcoins/daten/lib/errors';
 import { useSession } from '@kiezcoins/daten/lib/session';
 import { getLanguage, localeTag, t } from '@kiezcoins/sprache/texts';
@@ -21,10 +26,14 @@ import { useLook } from '@kiezcoins/ui/theme/look';
 import { color, size, space, text, themed } from '@kiezcoins/ui/theme/tokens';
 import { useDesktop } from '@kiezcoins/ui/theme/layout';
 import { DayList } from '../components/DayList';
+import { HabitList, HabitStats } from '../components/HabitViews';
+import { StackList } from '../components/StackList';
 import { TimeGrid } from '../components/TimeGrid';
 import { ViewSwitch, ViewSwitchClosed, useViewSwitch, type CalendarView } from '../components/ViewSwitch';
 
-type Data = { list: Reminder[]; events: CalendarEvent[]; saved: SavedShowcaseEvent[]; group: GroupEntry[] };
+type Data = { list: Reminder[]; events: CalendarEvent[]; saved: SavedShowcaseEvent[]; group: GroupEntry[]; stacks: Stack[]; habitDays: HabitDays };
+
+const NO_DAYS: HabitDays = { done: new Map(), skipped: new Map() };
 
 /** Tag (Blatt F): Startseite des Kalenders. Ohne Anmeldung geht es zum Anmelden, ohne Fragen vorher. */
 export default function Today() {
@@ -47,6 +56,7 @@ function Day({ me }: { me: string }) {
   const switcher = useViewSwitch();
   const { desktop } = useDesktop();
   const span = view === '7' ? 7 : view === '3' ? 3 : 1;
+  const themed = view === 'stapel' || view === 'habits' || view === 'stats';
 
   const load = useCallback(() => {
     // Abgesagte Termine mit, wie in KiezCoins: Sie stehen durchgestrichen statt zu verschwinden
@@ -55,7 +65,14 @@ function Day({ me }: { me: string }) {
       upcomingCalendarEvents(7 + 7, { cancelled: true }).catch(() => []),
       loadSavedEvents(me).catch(() => []),
       loadGroupEntries().catch(() => []),
-    ]).then(([list, events, saved, group]) => setData({ list: list ?? [], events, saved, group: group ?? [] }));
+      loadStacks().catch(() => null),
+    ]).then(async ([list, events, saved, group, stacks]) => {
+      const all = list ?? [];
+      // Haken und Pausen der letzten 7 Tage für Stats; ein Fehler lässt die Reihen leer statt die Seite
+      const week = lastDays(new Date());
+      const habitDays = await loadHabitDays(all.filter(isHabit).map((r) => r.id), week[0], week[week.length - 1]).catch(() => NO_DAYS);
+      setData({ list: all, events, saved, group: group ?? [], stacks: stacks ?? [], habitDays });
+    });
   }, [me]);
   // Beim Öffnen und nach dem Anlegen neu laden
   useFocusEffect(load);
@@ -67,9 +84,10 @@ function Day({ me }: { me: string }) {
 
   const day = localDate(now);
   const shown = data ? { list: data.list, events: data.events.filter((e) => !hidden.has(e.id)), saved: data.saved, group: data.group, me } : null;
-  const list = shown && span === 1 ? dayRows(day, now, shown) : null;
+  const list = shown && span === 1 && !themed ? dayRows(day, now, shown) : null;
   const days = daysFrom(localDate(new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset)), span);
   const grid = shown && span > 1 ? gridOf(days, now, shown) : null;
+  const week = lastDays(now);
   const choose = (v: CalendarView) => {
     setView(v);
     setOffset(0);
@@ -77,6 +95,15 @@ function Day({ me }: { me: string }) {
   const clock = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
 
   const open = (row: DayRow) => router.push(row.source === 'group' ? `/neu?gruppe=${row.id}` : `/neu?id=${row.id}`);
+  const openReminder = (r: Reminder) => router.push(`/neu?id=${r.id}`);
+  // Antippen = heute geschafft, noch einmal nimmt es zurück (wie der Haken in KiezCoins)
+  const tick = (r: Reminder) =>
+    (r.doneToday ? undoReminderDone(r.id) : markReminderDone(r.id))
+      .then((ok) => {
+        if (!ok) throw new Error();
+        load();
+      })
+      .catch(() => Alert.alert(t('Hat nicht geklappt'), t('Bitte versuch es noch einmal.')));
   const join = (row: DayRow) =>
     answerGroupEntry(row.id, 'yes')
       .then(load)
@@ -92,7 +119,9 @@ function Day({ me }: { me: string }) {
         ) : null}
         <View style={styles.head}>
           <View style={styles.heading}>
-            {span === 1 ? (
+            {themed ? (
+              <Text style={styles.title}>{view === 'stapel' ? 'Stapel' : view === 'habits' ? 'Habits' : 'Stats'}</Text>
+            ) : span === 1 ? (
               <>
                 <Text style={styles.title}>Heute</Text>
                 <Text noTranslate style={styles.date}>
@@ -115,7 +144,17 @@ function Day({ me }: { me: string }) {
           {/* Profilkreis heißt in beiden Apps „Dein Konto“ */}
           <IconButton icon="profile-circle" accessibilityLabel={t('Dein Konto')} onPress={() => router.push('/konto')} />
         </View>
-        {span === 1 ? (
+        {themed ? (
+          shown && data ? (
+            view === 'stapel' ? (
+              <StackList shelf={stackShelf(data.list, data.stacks, now)} now={now} onOpen={openReminder} />
+            ) : view === 'habits' ? (
+              <HabitList list={data.list} now={now} onOpen={openReminder} onTick={tick} />
+            ) : (
+              <HabitStats habits={data.list.filter(isHabit)} days={week} data={data.habitDays} now={now} onOpen={openReminder} />
+            )
+          ) : null
+        ) : span === 1 ? (
           <View style={styles.list}>
             {list && list.rows.length === 0 ? <Text style={styles.empty}>Für heute ist nichts geplant.</Text> : null}
             {list ? <DayList rows={list.rows} nowAt={list.nowAt} now={clock} onOpen={open} onJoin={join} /> : null}
@@ -126,7 +165,8 @@ function Day({ me }: { me: string }) {
       </ScrollView>
       <View style={[styles.bottom, { paddingBottom: insets.bottom + space[16] }]}>
         <View style={[styles.bottomInner, desktop && styles.bottomInnerDesktop]}>
-          <Button label="Neuer Termin" icon="plus" onPress={() => router.push('/neu')} />
+          {/* Die Kopf-Aktion nennt, was angelegt wird (Blatt H) */}
+          <Button label={view === 'stapel' ? 'Neue Aufgabe' : view === 'habits' || view === 'stats' ? 'Neues Habit' : 'Neuer Termin'} icon="plus" onPress={() => router.push('/neu')} />
         </View>
       </View>
     </View>
