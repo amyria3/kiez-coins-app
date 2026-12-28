@@ -76,6 +76,8 @@ export function StartFilmFrame({ film, width, height, play, onEnd, onFail }: Pro
   const fail = () => {
     if (started.current || failed.current) return;
     failed.current = true;
+    // Statt des Films steht das Standbild da (Begrüßung): sofort sichtbar, ohne auf ein erstes Bild zu warten
+    filmIn.setValue(1);
     onFail?.();
   };
 
