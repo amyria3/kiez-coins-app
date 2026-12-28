@@ -16,7 +16,7 @@ import { localDate } from './reminders';
 import { useExtrasShown } from './features';
 import { useFeature } from './unlock';
 import { errorText, isPrivateShowcasePhoto, photoUrl, showcaseVisibilityOf, signPhotos, syncShowcasePhotos, uploadPhoto } from './remote';
-import { useStore } from './store';
+import { useAccount } from './account';
 import { t } from './texts';
 import type { ImageSource } from './types';
 
@@ -566,7 +566,7 @@ export async function groupShowcaseOn(groupId: string): Promise<boolean | undefi
  * Für alle an (Daria, 2026-11-10).
  */
 export function useShowcaseEnabled(groupId?: string): boolean {
-  const { mode } = useStore();
+  const { mode } = useAccount();
   const on = useFeature('schaufenster', groupId);
   return mode === 'live' && on;
 }
@@ -577,7 +577,7 @@ export function useShowcaseEnabled(groupId?: string): boolean {
  * eigenes Schaufenster hat, behält den Eintrag, sonst käme er nicht mehr hin.
  */
 export function useShowcaseOffered(): boolean {
-  const { mode, currentUserId } = useStore();
+  const { mode, currentUserId } = useAccount();
   const enabled = useShowcaseEnabled();
   const wanted = useExtrasShown().schaufenster;
   const [own, setOwn] = useState(false);
@@ -600,7 +600,7 @@ export function useShowcaseOffered(): boolean {
  * wenn sich der Wert ändert, z. B. nach dem Bearbeiten eines Schaufensters.
  */
 export function useMyShowcases(refresh?: unknown): Showcase[] | null {
-  const { mode, currentUserId } = useStore();
+  const { mode, currentUserId } = useAccount();
   const enabled = useShowcaseEnabled();
   const [list, setList] = useState<Showcase[] | null>(null);
   useEffect(() => {

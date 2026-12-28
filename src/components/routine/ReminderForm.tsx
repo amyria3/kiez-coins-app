@@ -9,7 +9,7 @@ import { NudgeArea, useNudge } from '../Nudge';
 import { ReminderExtrasFields, type Extras } from '../ReminderExtras';
 import { kindOfTimes, TimeChoice, timesOf, timesReady, type TimeKind } from './TimeChoice';
 import { RemindChoice } from './RemindChoice';
-import { useStore } from '../../data/store';
+import { useAccount } from '../../data/account';
 import { WEEKDAYS, weekdayShort } from '../../data/katerRoutine';
 import { addDays, createReminder, dateIssue, datePartial, END_OF_DAY, isUndated, loadReminders, localDate, parseDate, parseUntil, replaceReminder, TIME } from '../../data/reminders';
 import { loadStacks, type Stack } from '../../data/stacks';
@@ -73,7 +73,7 @@ export function ReminderForm({
   const [until, setUntil] = useState('');
   // Mitteilung vorher (Maria, 2026-12-21): `null` folgt dem Standard der Art (1 Stunde vor „um“, 3 Stunden vor „bis“)
   const [remind, setRemind] = useState<number | null>(null);
-  const { profile } = useStore();
+  const { push: pushOn } = useAccount();
   const [perWeek, setPerWeek] = useState(3);
   // Lieblingstag, freiwillig (Daria, 2026-11-16)
   const [preferredDay, setPreferredDay] = useState<number | undefined>();
@@ -218,7 +218,7 @@ export function ReminderForm({
   // mit Push an: untergeordnete Einstellungen verschwinden, wenn die übergeordnete aus ist (Maria, 2026-12-20)
   const clockUntil = timeKind === 'until' && (mode === 'once' ? !!untilParts?.time : true);
   const remindShown =
-    profile.push && !someday && mode !== 'week' && (timeKind === 'at' || timeKind === 'range' || clockUntil);
+    pushOn && !someday && mode !== 'week' && (timeKind === 'at' || timeKind === 'range' || clockUntil);
   const ready =
     want.trim().length > 0 &&
     pickReady(pick) &&

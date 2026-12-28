@@ -9,7 +9,7 @@ import { useFeature } from './unlock';
 import { loadCrosspostLook } from './crosspostLook';
 import { countButton } from './remote';
 import { useExtrasShown } from './features';
-import { useStore } from './store';
+import { useAccount } from './account';
 
 /**
  * Weiterposten (Daria, 05.11.2026): Öffentliche Posts lassen sich zusätzlich auf anderen Plattformen veröffentlichen.
@@ -90,7 +90,7 @@ export type LoginPlatform = 'linkedin' | 'instagram' | 'facebook';
 
 /** Darf die Person weiterposten? Feature `weiterposten` (unlock.ts), nur mit echten Daten. */
 export function useCrosspostAvailable(): boolean {
-  const { mode } = useStore();
+  const { mode } = useAccount();
   const on = useFeature('weiterposten');
   return mode === 'live' && on;
 }
