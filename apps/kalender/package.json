@@ -2,7 +2,7 @@
   "name": "@kiezcoins/kalender-app",
   "version": "1.0.0",
   "private": true,
-  "description": "KiezCoins Kalender: eigene App, gleiche Datenbank wie KiezCoins. Teilt Theme, Bauteile, Texte und Daten über packages/.",
+  "description": "KiezCoins Calendar (Name in allen Sprachen, Maria 2026-12-28): eigene App, gleiche Datenbank wie KiezCoins. Teilt Theme, Bauteile, Texte und Daten über packages/.",
   "main": "expo-router/entry",
   "scripts": {
     "start": "expo start",
