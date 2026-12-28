@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
-import * as Clipboard from 'expo-clipboard';
 
 import { useFeature } from '../data/unlock';
 import { t } from '../data/texts';
+import { copyText } from '../lib/share';
 import { FULL_LOOK, framePhotoFiles, shareImageFiles, type PhotoLook, type SheetAuthor } from '../lib/sheetImages';
 import { loadCrosspostLook } from '../data/crosspostLook';
 import { loadShareFriends, sendMessage } from '../data/chat';
@@ -195,9 +195,9 @@ export function ShareDialogHost() {
     Alert.alert(t('Nicht gesendet'), errorText(reason));
   };
 
-  const copy = (prepared: SharePrepared) => {
-    Clipboard.setStringAsync(prepared.message).catch(() => undefined);
-    setState({ phase: 'done', prepared, copied: true });
+  const copy = async (prepared: SharePrepared) => {
+    if (await copyText(prepared.message)) setState({ phase: 'done', prepared, copied: true });
+    else Alert.alert(t('Link nicht kopiert'), t('Dein Browser lässt das Kopieren nicht zu.'));
   };
 
   let title: string;

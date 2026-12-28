@@ -237,7 +237,7 @@ export const RoutineList = memo(function RoutineList({
     cards.push(
       ...sortDay<ReactElement>([
         ...d.fixed.map((r) => ({ item: eventCard(r, color.routine.fixed), at: timeOf(r), rest: restOf(r) })),
-        ...d.events.map((e) => ({ item: <CalendarCard key={`e:${e.id}`} event={e} />, at: e.allDay ? null : new Date(e.start).getTime(), rest: (eventOver(e, now) ? 2 : 0) as DayEntry<ReactElement>['rest'] })),
+        ...d.events.map((e) => ({ item: <CalendarCard key={`e:${e.id}`} event={e} />, at: e.allDay ? null : new Date(e.start).getTime(), rest: (eventOver(e, now) || e.status === 'cancelled' ? 2 : 0) as DayEntry<ReactElement>['rest'] })),
         ...d.optional.map((r) => ({ item: eventCard(r, color.routine.saved), at: timeOf(r), rest: restOf(r) })),
         ...d.saved.map((e) => ({ item: <SavedCard key={`s:${e.id}`} event={e} onChanged={onChanged} />, at: new Date(e.startsAt).getTime(), rest: (e.cancelled ? 2 : 0) as DayEntry<ReactElement>['rest'] })),
         ...d.tasks.map((r) => ({ item: taskCard(r), at: timeOf(r), rest: restOf(r) })),
@@ -258,7 +258,7 @@ export const RoutineList = memo(function RoutineList({
         ],
         dates:
           openAgenda.length +
-          d.events.filter((e) => !eventOver(e, now)).length +
+          d.events.filter((e) => !eventOver(e, now) && e.status !== 'cancelled').length +
           d.optional.filter((r) => !restingOf(r)).length +
           d.saved.filter((e) => !e.cancelled).length +
           d.group.filter((e) => entryKind(e) === 'termin' && !groupRestOf(e, date)).length,
@@ -279,7 +279,7 @@ export const RoutineList = memo(function RoutineList({
   return (
     <Motion.Provider value={motion}>
     <PageLock.Provider value={onDragLock ?? noLock}>
-      {showCalendar ? <RoutineCalendarStages list={dayList} events={events} saved={saved} /> : null}
+      {showCalendar ? <RoutineCalendarStages list={dayList} events={events.filter((e) => e.status !== 'cancelled')} saved={saved} /> : null}
       {cards.length || cardDays.length > 1 || pickedDay ? (
         <View style={stackStyles.dayWrap}>
           {/* Die Pfeile gehen Tag für Tag, auch über leere Tage (Daria, 2026-11-30: „an empty day still can be shown in the

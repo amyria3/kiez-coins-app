@@ -60,6 +60,8 @@ export function RoutineContent({
   // Einzeln ausgeblendete Termine fehlen in der Liste und im Kalender oben (Daria, 2026-11-14)
   const hiddenEvents = useHiddenEvents();
   const events = useMemo(() => allEvents.filter((e) => !hiddenEvents.has(e.id)), [allEvents, hiddenEvents]);
+  // Abgesagte zeigt nur die Liste (durchgestrichen); für alles, was zählt, gibt es sie nicht (Maria, 2026-12-28)
+  const activeEvents = useMemo(() => events.filter((e) => e.status !== 'cancelled'), [events]);
   // Gespeicherte Termine aus Schaufenstern (Daria, 2026-11-10); Änderungen und Absagen kommen hier an
   const [saved, setSaved] = useState<(ShowcaseEvent & { showcase: string })[]>([]);
   // Angehobene Karte: Die Seite scrollt nicht, damit Ziehen nach oben „später“ bedeutet (Daria, 2026-11-13)
@@ -82,15 +84,15 @@ export function RoutineContent({
   useEffect(() => {
     // Ohne Datum auf einem Stapel gehört nicht in die Tage des Kalenders (Daria, 2026-11-30)
     const group = groupEntries.filter((e) => answerOf(e, currentUserId ?? undefined) !== 'no');
-    publishRoutineData(list ? { list: list.filter((r) => !onlyOnStack(r)), events, saved, group } : null);
-  }, [list, events, saved, groupEntries, currentUserId]);
+    publishRoutineData(list ? { list: list.filter((r) => !onlyOnStack(r)), events: activeEvents, saved, group } : null);
+  }, [list, activeEvents, saved, groupEntries, currentUserId]);
 
   const reload = useCallback(() => {
     loadReminders().then(setList, () => setList(null));
     loadStacks().then(setStacks, () => setStacks(null));
     // 60 Tage (Daria, 2026-11-14: Termin am 5. Dezember fehlte), so viel liefert die Edge Function höchstens.
     // Der Kalender zeigt alle, die Liste nur die nächsten 7 Tage.
-    if (calendarOn) upcomingCalendarEvents(60).then(setEvents, () => setEvents([]));
+    if (calendarOn) upcomingCalendarEvents(60, { cancelled: true }).then(setEvents, () => setEvents([]));
     else setEvents([]);
     savedEvents(currentUserId).then(setSaved, () => setSaved([]));
     loadGroupEntries().then((e) => setGroupEntries(e ?? []), () => setGroupEntries([]));
@@ -285,7 +287,7 @@ export function RoutineContent({
     offset.current = e.nativeEvent.contentOffset.y;
     onScroll?.(e);
   };
-  const empty = !!list && list.length === 0 && events.length === 0 && saved.length === 0 && !stacks?.length;
+  const empty = !!list && list.length === 0 && activeEvents.length === 0 && saved.length === 0 && !stacks?.length;
   // Nur der leere Zustand hat einen eigenen Knopf; sonst übernimmt das Plus in der Leiste
   const newShown = empty;
   useEffect(() => {

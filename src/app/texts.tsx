@@ -7,7 +7,8 @@ import { Chip, ChipGroup, TextField } from '../components/Form';
 import { GearsLoader } from '../components/GearsLoader';
 import { SubScreen } from '../components/Screen';
 import { errorText, loadAppTexts, saveAppText, type AppTextLang, type AppTextRow } from '../data/remote';
-import { bundledTranslation, languages, loadAllLanguagePacks, loadTexts, normalizeText, t, type Lang } from '../data/texts';
+import { bundledTranslation, languages, loadAllLanguagePacks, normalizeText, t, type Lang } from '../data/texts';
+import { reloadTexts } from '../data/textsRemote';
 import { themed, color, radius, space, stroke, text } from '@kiezcoins/ui/theme/tokens';
 import { useAccentColor } from '@kiezcoins/ui/theme/signal';
 
@@ -165,7 +166,7 @@ export default function Texts() {
         all?.map((r) => (r.original === row.original ? { ...r, [column]: next, updated_at: new Date().toISOString() } : r)),
       );
       setOpen(undefined);
-      loadTexts();
+      reloadTexts();
     } catch (error) {
       Alert.alert('Nicht gespeichert', errorText(error));
     } finally {

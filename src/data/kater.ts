@@ -6,7 +6,7 @@ import { t } from './texts';
 
 export type KaterAction = 'fegen' | 'winken' | 'brille' | 'stampfen';
 export type KaterSaying = { text: string; aktion?: KaterAction };
-type SayingList = 'hallo' | 'sprueche';
+type SayingList = 'hallo' | 'sprueche' | 'wiederkommen';
 
 const listen = raw as unknown as Record<SayingList, (string | KaterSaying)[]>;
 const lastShown: Partial<Record<SayingList, number>> = {};

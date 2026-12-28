@@ -21,6 +21,8 @@
 //   npx supabase functions deploy meta-anmeldung --no-verify-jwt --project-ref aqxzxpxrshizlaqyjplw
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
 
+import { anschluss, grenze, istIntern, regeln, zuViele } from '../_shared/grenze.ts';
+
 /** Eine Anmeldung gilt 10 Minuten */
 const STATE_MAX_AGE_MS = 10 * 60 * 1000;
 const FACEBOOK_API = 'https://graph.facebook.com/v21.0';
@@ -131,11 +133,15 @@ Deno.serve(async (req) => {
   const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
 
   if (req.method === 'POST') {
+    // Verlängern nur für den nächtlichen Datenbank-Auftrag (2026-12-28, ../_shared/grenze.ts). Ohne Migration wie bisher.
+    if ((await istIntern(req, admin)) === false) return new Response('forbidden', { status: 403 });
     const input = await req.json().catch(() => ({}));
     if (input?.action !== 'refresh') return new Response('input', { status: 400 });
     return Response.json(await refreshInstagram(admin));
   }
   if (req.method !== 'GET') return new Response('method', { status: 405 });
+  // Rückweg von Meta ohne Anmeldung: Aufrufgrenze je Anschluss (2026-12-28), vor dem Nachschlagen
+  if (!(await grenze(admin, regeln('meta-anmeldung', await anschluss(req))))) return zuViele({});
 
   const params = new URL(req.url).searchParams;
   const state = params.get('state') ?? '';

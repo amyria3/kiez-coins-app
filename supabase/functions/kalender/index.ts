@@ -6,8 +6,14 @@
 //    Exportiert werden einmalige Erinnerungen und feste Wochentage; „x-mal pro Woche“ hat keine Zeit im Kalender.
 //
 // 2. Import aus eigenen Kalendern, mit Anmeldung der Person im Header Authorization:
-//      POST { action: 'events', days?: number }  → { events: [{ id, title, start, end, allDay, calendar, calBooking? }] }
+//      POST { action: 'events', days?: number, cancelled?: boolean }
+//        → { events: [{ id, title, start, end, allDay, calendar, calBooking?, location?, …EventDetails }] }
 //    calBooking: Buchungsnummer bei Terminen aus Cal.com (2026-11-25), die App bietet damit „Absagen“ über Cal.com an.
+//    EventDetails (Maria Arkadieff, 2026-12-28: „Es sollen keine Informationen verloren gehen“): Beschreibung, Link,
+//    Videoanruf, Organisator:in, Teilnehmende, Wiederholung, Kategorien, Anhänge, Erinnerungen und alle übrigen Angaben,
+//    Felder in src/data/calendarDetails.ts. Abgesagte Termine nur mit `cancelled: true`: Ältere App-Versionen kennen
+//    `status` nicht und würden sie als stattfindend zeigen. Mitgeschickte Dateien (Outlook) legt anhaenge.ts im privaten
+//    Speicher `kalender-anhaenge` ab, in `attachments` steht dann ein Link, der nach 7 Tagen abläuft.
 //    Liest die iCal-Adressen aus routine_calendars (nur die eigenen, RLS) und gibt die Termine der nächsten
 //    `days` Tage zurück, nur von Kalendern mit Schalter an (Spalte shown, Migration 20261113000100) (Standard 14, höchstens 60). Der Abruf läuft hier, weil Google und iCloud dem Browser
 //    den Abruf verbieten (CORS).
@@ -18,7 +24,10 @@
 //   npx supabase functions deploy kalender --no-verify-jwt
 // SUPABASE_URL, SUPABASE_ANON_KEY und SUPABASE_SERVICE_ROLE_KEY stellt Supabase selbst bereit. Keine weiteren Secrets.
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import ICAL from 'npm:ical.js@2.2.1';
+
+import { GRENZEN, anschluss, grenze, istIntern, regeln, zuViele } from '../_shared/grenze.ts';
+import { cleanup, withStoredFiles } from './anhaenge.ts';
+import { eventsOf, type Out } from './termine.ts';
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -30,8 +39,8 @@ const reply = (body: Record<string, unknown>, status = 200) =>
 
 const WEEKDAY = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'];
 const FETCH_TIMEOUT_MS = 10_000;
-const MAX_ICS_BYTES = 5_000_000;
-const MAX_OCCURRENCES = 500;
+// Mit mitgeschickten Dateien (bis 10 MB, als Base64 gut 13 MB) werden Kalender groß (2026-12-28, vorher 5 MB)
+const MAX_ICS_BYTES = 25_000_000;
 
 type Reminder = {
   id: string;
@@ -125,9 +134,16 @@ function toEvent(r: Reminder, stamp: string): string[] | null {
   ];
 }
 
-async function feed(token: string): Promise<Response> {
+async function feed(req: Request, token: string): Promise<Response> {
   if (!/^[0-9a-f-]{36}$/i.test(token)) return new Response('Not found', { status: 404 });
   const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
+  // Aufrufgrenze ohne Anmeldung (2026-12-28, ../_shared/grenze.ts): je Anschluss, je Abo und für alle, vor dem
+  // Nachschlagen. Kalender-Apps holen ein Abo etwa stündlich, Google und Apple oft von gemeinsamen Adressen aus.
+  const ok = await grenze(admin, [
+    ...regeln('kalender-abo', await anschluss(req)),
+    { k: `kalender-abo:${token.toLowerCase()}`, n: GRENZEN['kalender-abo'].jeAbo, s: 3600 },
+  ]);
+  if (!ok) return zuViele(cors, 3600);
   const { data: owner } = await admin.from('routine_feeds').select('user_id, paused').eq('token', token).maybeSingle();
   if (!owner) return new Response('Not found', { status: 404 });
   // Export aus (Daria, 2026-11-13): leerer Kalender, damit das Abo gültig bleibt und die Termine verschwinden
@@ -220,85 +236,10 @@ async function fetchIcs(start: string): Promise<string | null> {
   }
 }
 
-/**
- * `calBooking`: Buchungsnummer, wenn der Termin aus Cal.com kommt (Daria, 2026-11-25); damit bietet die App „Absagen“ an.
- * `location`: Ort aus LOCATION (Maria, 2026-12-28: „Es muss natürlich die Location zeigen“), auf der Karte und in der
- * Mitteilung eine Stunde vorher.
- */
-type Out = { id: string; title: string; start: string; end?: string; allDay: boolean; calendar: string; calBooking?: string; location?: string };
-
-/** Ort in einer Zeile: Adressen aus Google und iCloud kommen oft mit Zeilenumbrüchen */
-const placeOf = (v: unknown): string | undefined => {
-  const s = typeof v === 'string' ? v.replace(/\s*\n\s*/g, ', ').replace(/\s+/g, ' ').trim() : '';
-  return s ? s.slice(0, 300) : undefined;
-};
-
-// Cal.com-Buchung erkennen: UID „<nummer>@Cal.com“ oder Link cal.com/booking/<nummer> in der Beschreibung.
-// Dieselbe Regel steht in der App (src/data/calBooking.ts); ändert sich eine, die andere mitändern.
-const CAL_UID = /^([A-Za-z0-9_-]{6,64})@cal\.com$/i;
-const CAL_LINK = /https:\/\/(?:app\.)?cal\.com\/booking\/([A-Za-z0-9_-]{6,64})/i;
-function calBookingId(uid?: string | null, description?: string | null): string | undefined {
-  const fromUid = uid ? CAL_UID.exec(uid.trim()) : null;
-  if (fromUid) return fromUid[1];
-  const fromText = description ? CAL_LINK.exec(description) : null;
-  return fromText ? fromText[1] : undefined;
-}
-
-const asOut = (t: { isDate: boolean; toJSDate: () => Date; toString: () => string }) =>
-  t.isDate ? t.toString().slice(0, 10) : t.toJSDate().toISOString();
-
-/** Termine eines Kalenders zwischen `from` und `to`, Serien aufgelöst, Ausnahmen berücksichtigt */
-function eventsOf(text: string, calendar: string, from: Date, to: Date): Out[] {
-  const root = new ICAL.Component(ICAL.parse(text));
-  for (const tz of root.getAllSubcomponents('vtimezone')) ICAL.TimezoneService.register(tz);
-  const vevents = root.getAllSubcomponents('vevent');
-  const masters = new Map<string, InstanceType<typeof ICAL.Event>>();
-  const exceptions: InstanceType<typeof ICAL.Event>[] = [];
-  for (const v of vevents) {
-    const e = new ICAL.Event(v);
-    if (v.hasProperty('recurrence-id')) exceptions.push(e);
-    else masters.set(e.uid, e);
-  }
-  for (const e of exceptions) masters.get(e.uid)?.relateException(e);
-
-  const out: Out[] = [];
-  for (const e of masters.values()) {
-    if (String(e.component.getFirstPropertyValue('status') ?? '').toUpperCase() === 'CANCELLED') continue;
-    const push = (start: InstanceType<typeof ICAL.Time>, end: InstanceType<typeof ICAL.Time> | null, title: string, place: unknown) => {
-      const s = start.toJSDate();
-      const en = end ? end.toJSDate() : s;
-      if (en < from || s > to) return;
-      const calBooking = calBookingId(e.uid, e.description);
-      const location = placeOf(place);
-      out.push({
-        id: `${e.uid}:${asOut(start)}`,
-        title: title || '(ohne Titel)',
-        start: asOut(start),
-        end: end ? asOut(end) : undefined,
-        allDay: start.isDate,
-        calendar,
-        ...(calBooking ? { calBooking } : {}),
-        ...(location ? { location } : {}),
-      });
-    };
-    if (!e.isRecurring()) {
-      push(e.startDate, e.endDate, e.summary, e.location);
-      continue;
-    }
-    const it = e.iterator();
-    for (let i = 0, next = it.next(); next && i < MAX_OCCURRENCES; i++, next = it.next()) {
-      if (next.toJSDate() > to) break;
-      const d = e.getOccurrenceDetails(next);
-      push(d.startDate, d.endDate, d.item.summary, d.item.location);
-    }
-  }
-  return out;
-}
-
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   const params = new URL(req.url).searchParams;
-  if (req.method === 'GET') return feed(params.get('abo') ?? '');
+  if (req.method === 'GET') return feed(req, params.get('abo') ?? '');
   if (req.method !== 'POST') return reply({ error: 'method' }, 405);
 
   let input: Record<string, unknown>;
@@ -307,7 +248,13 @@ Deno.serve(async (req) => {
   } catch {
     return reply({ error: 'input' }, 400);
   }
-  if (input.action === 'sync') return sync();
+  // Abgleich nur für den stündlichen Datenbank-Auftrag (2026-12-28): Kopfzeile x-kiez-intern, ../_shared/grenze.ts.
+  // Ohne eingespielte Migration (kein Schlüssel) wie bisher, sync bremst sich selbst auf alle 20 Minuten.
+  if (input.action === 'sync') {
+    const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
+    if ((await istIntern(req, admin)) === false) return reply({ error: 'auth' }, 401);
+    return sync();
+  }
 
   const asUser = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY')!, {
     global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } },
@@ -317,6 +264,9 @@ Deno.serve(async (req) => {
   if (!auth.user || auth.user.is_anonymous) return reply({ error: 'auth' }, 401);
 
   if (input.action !== 'events') return reply({ error: 'action' }, 400);
+  // Aufrufgrenze je Konto (2026-12-28, ../_shared/grenze.ts), bevor die Kalender geladen werden
+  const limiter = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } });
+  if (!(await grenze(limiter, regeln('kalender', auth.user.id)))) return zuViele(cors);
 
   const days = Math.min(Math.max(Number(input.days) || 14, 1), 60);
   const from = new Date();
@@ -332,16 +282,51 @@ Deno.serve(async (req) => {
       const text = url ? await fetchIcs(url) : null;
       if (!text) return { id: c.id, error: 'laden', events: [] as Out[] };
       try {
-        return { id: c.id, events: eventsOf(text, c.name, from, to) };
+        return { id: c.id, events: eventsOf(text, c.name, from, to, input.cancelled === true) };
       } catch {
         return { id: c.id, error: 'lesen', events: [] as Out[] };
       }
     }),
   );
-  const events = results.flatMap((r) => r.events).sort((a, b) => a.start.localeCompare(b.start));
+  const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
+    auth: { persistSession: false },
+  });
+  const events = (await withStoredFiles(admin, auth.user.id, results.flatMap((r) => r.events))).sort((a, b) => a.start.localeCompare(b.start));
   const errors = Object.fromEntries(results.filter((r) => r.error).map((r) => [r.id, r.error]));
   return reply({ events, errors });
 });
+
+/**
+ * Eine Zeile in routine_calendar_events (Migration 20261228000300_termin_details): alles, was der Termin mitbringt.
+ * Abgesagte kommen gar nicht erst hierher (eventsOf ohne `withCancelled`), so zählen Tagesplan und Mitteilungen sie nicht.
+ */
+const rowOf = (c: { id: string; user_id: string }) => (e: Out) => {
+  const {
+    id, title, start, end, allDay, calendar: _calendar, calBooking: _calBooking, location, embedded: _embedded,
+    description, url, status, conference, organizer, attendees, categories, recurrence, ...details
+  } = e;
+  return {
+    calendar_id: c.id,
+    event_key: id.slice(0, 600),
+    user_id: c.user_id,
+    title: title.slice(0, 300),
+    location: location ?? null,
+    starts_at: allDay ? null : start,
+    day: allDay ? start.slice(0, 10) : null,
+    ends_at: !allDay && end ? end : null,
+    end_day: allDay && end ? end.slice(0, 10) : null,
+    description: description ?? null,
+    url: url ?? null,
+    status: status === 'tentative' ? 'tentative' : status === 'confirmed' ? 'confirmed' : null,
+    conference_url: conference ?? null,
+    organizer: organizer ?? null,
+    attendees: attendees ?? [],
+    categories: categories ?? [],
+    recurrence: recurrence?.rule ?? null,
+    details: recurrence ? { ...details, recurrence } : details,
+    updated_at: new Date().toISOString(),
+  };
+};
 
 /** Höchstens so oft gleicht `sync` ab, wer immer die Funktion aufruft */
 const SYNC_EVERY_MS = 20 * 60_000;
@@ -368,7 +353,7 @@ async function sync(): Promise<Response> {
 
   const { data: people } = await admin.rpc('reminder_push_people');
   const ids = ((people ?? []) as { user_id: string }[]).map((p) => p.user_id);
-  if (!ids.length) return reply({ calendars: 0 });
+  if (!ids.length) return reply({ calendars: 0, files: await cleanup(admin).catch(() => 0) });
   const { data: calendars } = await admin
     .from('routine_calendars')
     .select('id, user_id, name, url')
@@ -385,20 +370,11 @@ async function sync(): Promise<Response> {
     if (!text) return;
     let events: Out[];
     try {
-      events = eventsOf(text, c.name, from, to);
+      events = await withStoredFiles(admin, c.user_id, eventsOf(text, c.name, from, to));
     } catch {
       return;
     }
-    const rows = events.map((e) => ({
-      calendar_id: c.id,
-      event_key: e.id.slice(0, 600),
-      user_id: c.user_id,
-      title: e.title.slice(0, 300),
-      location: e.location ?? null,
-      starts_at: e.allDay ? null : e.start,
-      day: e.allDay ? e.start.slice(0, 10) : null,
-      updated_at: new Date().toISOString(),
-    }));
+    const rows = events.map(rowOf(c));
     // Erst alles dieses Kalenders weg, dann den neuen Stand: abgesagte und verschobene Termine verschwinden so mit
     await admin.from('routine_calendar_events').delete().eq('calendar_id', c.id);
     if (rows.length) {
@@ -411,5 +387,7 @@ async function sync(): Promise<Response> {
   for (let i = 0; i < list.length; i += 5) await Promise.all(list.slice(i, i + 5).map(one));
   // Kalender, die abgeschaltet oder nicht mehr erreichbar sind: nach einem Tag weg
   await admin.from('routine_calendar_events').delete().lt('updated_at', new Date(Date.now() - 24 * 3600_000).toISOString());
-  return reply({ calendars: (calendars ?? []).length, events: saved });
+  // Mitgeschickte Dateien: älter als 30 Tage oder ohne Kalender der Person weg (Migration 20261228000400)
+  const files = await cleanup(admin).catch(() => 0);
+  return reply({ calendars: (calendars ?? []).length, events: saved, files });
 }
