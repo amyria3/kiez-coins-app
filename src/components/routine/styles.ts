@@ -130,6 +130,9 @@ export const styles = themed(() => StyleSheet.create({
     paddingTop: space[16],
   },
   more: { marginLeft: 'auto' },
+  shrink: { flexShrink: 1 },
+  // Mitte des freien Raums: auto links und rechts, ••• daneben ohne auto
+  middle: { marginHorizontal: 'auto' },
   // Im Browser markiert Ziehen mit der Maus sonst den Text, und die Karte bleibt stehen
   swipe: { flex: 1, userSelect: 'none' },
   // Angehoben liegt die Karte über den anderen
