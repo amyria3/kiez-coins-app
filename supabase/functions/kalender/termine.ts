@@ -92,7 +92,7 @@ function detailsOf(c: Component, master: Component, start: InstanceType<typeof I
     })
     .filter((a): a is { url: string; name?: string } => !!a)
     .slice(0, LIMITS.list);
-  const alarms = c
+  const alarms = (c.getAllSubcomponents('valarm').length ? c : master)
     .getAllSubcomponents('valarm')
     .map((a) => {
       const trigger = a.getFirstPropertyValue('trigger');
