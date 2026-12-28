@@ -15,6 +15,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import webpush from 'npm:web-push@3.6.7';
 
+import { devicesFor, type PushDevice } from './geraete.ts';
 import { translatePush } from './texte.ts';
 
 const cors = {
@@ -30,7 +31,7 @@ const VAPID_PRIVATE = Deno.env.get('VAPID_PRIVATE_KEY') ?? '';
 if (VAPID_PUBLIC && VAPID_PRIVATE) webpush.setVapidDetails('mailto:kontakt@kiezcoins.de', VAPID_PUBLIC, VAPID_PRIVATE);
 
 type Outbox = { id: number; user_id: string; category: string; title: string; body: string; url: string };
-type Device = { id: string; kind: 'web' | 'expo'; endpoint: string; p256dh: string | null; auth: string | null; lang: string | null };
+type Device = PushDevice & { p256dh: string | null; auth: string | null; lang: string | null };
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
@@ -65,11 +66,14 @@ Deno.serve(async (req) => {
       .is('sent_at', null)
       .select('id');
     if (!claimed?.length) continue;
-    // Ohne Spalte `lang` (Migration 20261223000800 noch nicht eingespielt) wie bisher auf Deutsch
-    const withLang = await admin
+    // Ohne Spalte `app` (Migration 20261228000100) alle Geräte wie bisher, ohne `lang` (20261223000800) auf Deutsch
+    const withApp = await admin
       .from('push_subscriptions')
-      .select('id, kind, endpoint, p256dh, auth, lang')
+      .select('id, kind, endpoint, p256dh, auth, lang, app')
       .eq('user_id', row.user_id);
+    const withLang = withApp.error
+      ? await admin.from('push_subscriptions').select('id, kind, endpoint, p256dh, auth, lang').eq('user_id', row.user_id)
+      : withApp;
     const devices = withLang.error
       ? (await admin.from('push_subscriptions').select('id, kind, endpoint, p256dh, auth').eq('user_id', row.user_id)).data
       : withLang.data;
@@ -77,7 +81,7 @@ Deno.serve(async (req) => {
     const payload: Payload = { title: row.title, body: row.body, url: row.url, tag: `${row.category}-${row.id}` };
     // Mehrere Konten auf einem Gerät (Migration 20261130000200): Dort nennt der Titel das Konto, und der Link wechselt
     // beim Tippen in dieses Konto (`?konto=`, src/app/_layout.tsx).
-    const list = (devices ?? []) as Device[];
+    const list = devicesFor(row.category, (devices ?? []) as Device[]);
     if (row.category === 'messages' && list.some((d) => d.kind === 'expo')) payload.sender = await sender(admin, row.url, row.user_id);
     const { data: shared } = list.length
       ? await admin
