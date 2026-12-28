@@ -123,7 +123,7 @@ Standard der App, wenn die Datenbank nichts liefert. Der echte Stand je Person s
 - Ein Kommentar, der nicht ankommt, bleibt **im Feld stehen**, statt verloren zu gehen ([components/Comments.tsx:253](../../src/components/Comments.tsx#L253))
 - **Routine und Erinnerungen liegen auf dem Server** (Tabelle `reminders`), nicht nur auf dem Gerät ([data/reminders.ts:370](../../src/data/reminders.ts#L370))
 - Check-in: Was ohne Netz nicht gespeichert wurde, **speichert die App beim nächsten Mal nach** ([components/routine/checkIn.tsx:118](../../src/components/routine/checkIn.tsx#L118))
-- Feed-Zustand **offline** wird an „fetch/network“-Fehlern erkannt ([data/store/provider.tsx:139](../../src/data/store/provider.tsx#L139))
+- Feed-Zustand **offline** wird an „fetch/network“-Fehlern erkannt ([data/store/provider.tsx:138](../../src/data/store/provider.tsx#L138))
 
 ## App, Builds und Stores
 
