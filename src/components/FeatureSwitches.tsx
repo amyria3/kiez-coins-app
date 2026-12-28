@@ -25,7 +25,7 @@ import { useCrosspostAvailable, useCrosspostEnabled } from '../data/crosspost';
 import { useCalendarAvailable, useCalendarOn, useRoutineAvailable, useRoutineIsStandard } from '../data/routine';
 import { useShowcaseEnabled } from '../data/showcase';
 import { useStore } from '../data/store';
-import { t } from '../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import { useFeature } from '../data/unlock';
 import { PrivateSignalProvider } from '@kiezcoins/ui/theme/signal';
 import { color, text } from '@kiezcoins/ui/theme/tokens';
@@ -35,7 +35,7 @@ import { ME_TABS } from './feed/feedConstants';
 import { useCalendarSwitchCount } from './CalendarSettings';
 import { useCrosspostSwitchCount } from './CrosspostSwitches';
 import { SwitchRow } from './Form';
-import { Text } from './T';
+import { Text } from '@kiezcoins/ui/components/T';
 
 /**
  * Modi Privat, Gruppe, Kiez (Onboarding und Dein Konto › Funktionen, Daria, 27.10.2026): Der Schalter (vorher ein Auge,

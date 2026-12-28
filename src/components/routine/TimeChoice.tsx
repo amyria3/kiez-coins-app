@@ -3,8 +3,8 @@ import { StyleSheet, View } from 'react-native';
 import { parseUntil, TIME } from '../../data/reminders';
 import { themed, space } from '@kiezcoins/ui/theme/tokens';
 import { Chip, ChipGroup, TextField } from '../Form';
-import type { SaveState } from '../SaveMark';
-import { type Nudge } from '../Nudge';
+import type { SaveState } from '@kiezcoins/ui/components/SaveMark';
+import { type Nudge } from '@kiezcoins/ui/components/Nudge';
 
 /** `none`: ohne Uhrzeit (Daria, 2026-11-14) */
 export type TimeKind = 'until' | 'at' | 'range' | 'none';

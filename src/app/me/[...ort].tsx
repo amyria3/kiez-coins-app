@@ -1,20 +1,20 @@
 import { isInKiez, useHere } from '../../data/nearby';
 import { useEffect, useMemo, useRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { Text } from '../../components/T';
+import { Text } from '@kiezcoins/ui/components/T';
 import { Image } from 'expo-image';
 import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { SectionBlock, SectionLabel } from '../../components/Content';
-import { DesktopAside } from '../../components/DesktopAside';
-import { SectionIndexAside, SectionIndexProvider, useSectionIndex } from '../../components/SectionIndex';
+import { DesktopAside } from '@kiezcoins/ui/components/DesktopAside';
+import { SectionIndexAside, SectionIndexProvider, useSectionIndex } from '@kiezcoins/ui/components/SectionIndex';
 import { PageHead, pageHeadDeskTop } from '../../components/Screen';
-import { ROW_TWO } from '../../components/DesktopNav';
-import { NudgeScrollProvider, useNudgeScroll } from '../../components/Nudge';
+import { ROW_TWO } from '@kiezcoins/ui/components/desktopColumns';
+import { NudgeScrollProvider, useNudgeScroll } from '@kiezcoins/ui/components/Nudge';
 import { Cat, CrownIcon } from '../../components/icons/Brand';
-import { Icon } from '../../components/icons/Icon';
-import { Button } from '../../components/Button';
+import { Icon } from '@kiezcoins/ui/components/icons/Icon';
+import { Button } from '@kiezcoins/ui/components/Button';
 import { Segments } from '../../components/FeedHeader';
 import { GroupBar, GroupsEmpty } from '../../components/GroupBar';
 import { GroupRanking } from '../../components/GroupRanking';
@@ -29,7 +29,7 @@ import { themed, color, page, radius, size, space, text, groundStyle, shapes } f
 import { usePageGutter, useColumnGap, useDesktop, FEED_INSET } from '@kiezcoins/ui/theme/layout';
 import { useLook, appLook } from '@kiezcoins/ui/theme/look';
 import { ShipWaves } from '../../components/ShipWaves';
-import { getLanguage, t } from '../../data/texts';
+import { getLanguage, t } from '@kiezcoins/sprache/texts';
 import { useGoBack } from '../../lib/goBack';
 import { FinanceOverview } from '../../components/FinanceOverview';
 import { groupFeedHref } from '../../lib/feedLink';

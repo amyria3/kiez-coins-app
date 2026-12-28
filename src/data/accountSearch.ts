@@ -6,29 +6,17 @@
  * Jedes Wort der Suche muss vorkommen, egal in welchem Text der Zeile. Groß- und Kleinschreibung und Akzente zählen
  * nicht („uber“ findet „Über“), ß zählt wie ss.
  */
+import { fold, markHits } from '@kiezcoins/ui/lib/searchMarks';
 
 /** Ab so vielen Zeichen sucht die Seite, wie die Schaufenster-Suche im Feed (SEARCH_MIN) */
 export const ACCOUNT_SEARCH_MIN = 2;
+
+export { markHits };
 
 /** So lang ist ein Ausschnitt aus dem Text einer Seite höchstens, etwa eine Zeile am Handy */
 const SNIPPET = 64;
 /** So viele Zeichen stehen höchstens vor dem gefundenen Wort */
 const LEAD = 20;
-
-/** Vergleichbare Form eines Texts und zu jedem Zeichen die Stelle im Original */
-function fold(s: string): { text: string; at: number[] } {
-  let text = '';
-  const at: number[] = [];
-  for (let i = 0; i < s.length; i++) {
-    const c = s[i].toLowerCase();
-    const folded = c === 'ß' ? 'ss' : c.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-    for (const f of folded) {
-      text += f;
-      at.push(i);
-    }
-  }
-  return { text, at };
-}
 
 /** Wörter der Suche in vergleichbarer Form; leer, solange die Suche zu kurz ist */
 export function searchWords(query: string): string[] {
@@ -94,25 +82,3 @@ export function matchRow(words: string[], own: string[], page: readonly string[]
   return snippet(texts[best], hit.at[hit.text.indexOf(word)]);
 }
 
-/**
- * Teilt einen Text in Stücke und markiert die, in denen ein Wort der Suche steht (Maria Arkadieff, 28.12.2026: „Geht
- * es Worte fett zu machen?“). Markiert wird das gefundene Stück selbst, nicht das ganze Wort darum herum, wie in der
- * Suche des Browsers; so sieht man, was genau gepasst hat.
- */
-export function markHits(text: string, words: string[]): { text: string; hit: boolean }[] {
-  if (!words.length || !text) return [{ text, hit: false }];
-  const f = fold(text);
-  const hit = new Array<boolean>(text.length).fill(false);
-  for (const w of words) {
-    for (let i = f.text.indexOf(w); i >= 0; i = f.text.indexOf(w, i + w.length)) {
-      for (let j = f.at[i]; j <= f.at[i + w.length - 1]; j++) hit[j] = true;
-    }
-  }
-  const parts: { text: string; hit: boolean }[] = [];
-  for (let i = 0; i < text.length; i++) {
-    const last = parts[parts.length - 1];
-    if (last && last.hit === hit[i]) last.text += text[i];
-    else parts.push({ text: text[i], hit: hit[i] });
-  }
-  return parts;
-}

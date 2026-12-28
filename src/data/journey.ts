@@ -1,7 +1,7 @@
 import type { Href } from 'expo-router';
 
 import { SHOW_OPERATION_NAME, type Challenge } from './types';
-import { t } from './texts';
+import { t } from '@kiezcoins/sprache/texts';
 import { isParticipant } from './weChallenge';
 
 // „Was Du so machst“: alle Challenges, die Du erstellt oder angenommen hast,

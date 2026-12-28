@@ -7,7 +7,7 @@ import { supabase } from '../lib/supabase';
 import { sendMessage } from './chat';
 import { EVENT_PLACE_CATEGORY, MESSAGE_CATEGORY, REMINDER_CATEGORY, REMINDER_PLACE_CATEGORY, googleMapsUrl, pushAccount, pushPlace, pushTarget, quietInOpenApp } from './pushTarget';
 import { markReminderDone } from './reminders';
-import { t } from './texts';
+import { t } from '@kiezcoins/sprache/texts';
 
 /**
  * Push in der Android-App über den Expo-Push-Dienst (Daria, 2026-11-16, Branch `push-android`). Die Edge Function

@@ -4,11 +4,11 @@ import { useFocusEffect } from 'expo-router';
 
 import { FieldGroup, Notice, QuestionHint } from '../Content';
 import { ChoiceRow, RadioGroup, RadioOption, SwitchRow } from '../Form';
-import { Text } from '../T';
+import { Text } from '@kiezcoins/ui/components/T';
 import { loadCalendarPrefs, loadShares, setCalendarPrefs, shareMyCalendar, type CalendarPrefs, type ShareLevel } from '../../data/groupCalendar';
 import { errorText } from '../../data/remote';
 import { useStore } from '../../data/store';
-import { t } from '../../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import type { Group } from '../../data/types';
 import { color, text, themed } from '@kiezcoins/ui/theme/tokens';
 

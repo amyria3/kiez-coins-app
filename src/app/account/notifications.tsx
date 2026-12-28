@@ -4,7 +4,7 @@ import { StyleSheet } from 'react-native';
 import { FieldGroup, QuestionHint, SettingsSections } from '../../components/Content';
 import { SwitchRow } from '../../components/Form';
 import { SubScreen } from '../../components/Screen';
-import { Text } from '../../components/T';
+import { Text } from '@kiezcoins/ui/components/T';
 import {
   PUSH_DEFAULTS,
   disablePush,

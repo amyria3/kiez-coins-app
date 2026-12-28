@@ -2,11 +2,11 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
 
-import { Button } from '../Button';
-import { LiveSave, useSaveMarks } from '../SaveMark';
+import { Button } from '@kiezcoins/ui/components/Button';
+import { LiveSave, useSaveMarks } from '@kiezcoins/ui/components/SaveMark';
 import { FieldGroup, Notice, QuestionHint } from '../Content';
 import { Chip, ChipGroup, TextField } from '../Form';
-import { NudgeArea, useNudge } from '../Nudge';
+import { NudgeArea, useNudge } from '@kiezcoins/ui/components/Nudge';
 import { ReminderExtrasFields, type Extras } from '../ReminderExtras';
 import { kindOfTimes, TimeChoice, timesOf, timesReady, type TimeKind } from './TimeChoice';
 import { RemindChoice } from './RemindChoice';
@@ -20,7 +20,7 @@ import { noStack, pickOf, pickReady, StackChoice, stackIdOf, type StackPick } fr
 import { themed, space } from '@kiezcoins/ui/theme/tokens';
 import { loadGroupEntries, saveGroupEntry } from '../../data/groupCalendar';
 import { errorText } from '../../data/remote/mapping';
-import { t } from '../../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import { editableCalendars } from './groupCalendars';
 
 /** Zuletzt gewählter Kalender beim Anlegen (Plan „Kalender gemeinsam nutzen“: „Vorbelegt ist der zuletzt gewählte“) */

@@ -5,7 +5,7 @@ import { SvgXml } from 'react-native-svg';
 
 import { themed, color, space, text, groundStyle } from '@kiezcoins/ui/theme/tokens';
 import { GEARS_DURATION, GEARS_VIEWBOX, gears } from './icons/gearsSvgs';
-import { t } from '../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 
 /**
  * Lade-Animation: sechs ineinandergreifende Zahnräder aus Darias Zeichnung (assets/animations/gears-moving.svg,

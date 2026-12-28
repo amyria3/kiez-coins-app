@@ -3,11 +3,11 @@ import { Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
 import { Avatar } from './AuthorRow';
-import { Icon } from './icons/Icon';
-import { Text } from './T';
+import { Icon } from '@kiezcoins/ui/components/icons/Icon';
+import { Text } from '@kiezcoins/ui/components/T';
 import { financeLinkCode, loadFinanceStand, type FinanceStand } from '../data/remote';
 import { useStore } from '../data/store';
-import { getLanguage, t } from '../data/texts';
+import { getLanguage, t } from '@kiezcoins/sprache/texts';
 import type { User } from '../data/types';
 import { themed, color, radius, space, text, groundStyle } from '@kiezcoins/ui/theme/tokens';
 

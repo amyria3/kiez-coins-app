@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Alert } from 'react-native';
 
 import { MAX_STICKERS_ON_PHOTO, newSticker, type PlacedSticker } from '../../data/stickerPlacement';
-import { t } from '../../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import type { ImageSource } from '../../data/types';
 import { StickerChooser, useStickerCollections } from './StickerChooser';
 import { StickersOnPhoto } from './StickerLayer';

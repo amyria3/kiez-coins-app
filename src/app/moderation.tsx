@@ -1,17 +1,17 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
-import { Text } from '../components/T';
+import { Text } from '@kiezcoins/ui/components/T';
 import { useRouter } from 'expo-router';
 
-import { Button } from '../components/Button';
+import { Button } from '@kiezcoins/ui/components/Button';
 import { QuestionHint } from '../components/Content';
-import { NavRow } from '../components/Rows';
+import { NavRow } from '@kiezcoins/ui/components/Rows';
 import { SubScreen } from '../components/Screen';
 import { formatRelative } from '../data/format';
 import { errorText, loadModerationReports, setReportStatus } from '../data/remote';
 import type { ModerationReport, User } from '../data/types';
 import { themed, color, radius, space, text } from '@kiezcoins/ui/theme/tokens';
-import { t } from '../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import { useGoBack } from '../lib/goBack';
 import { useLook } from '@kiezcoins/ui/theme/look';
 

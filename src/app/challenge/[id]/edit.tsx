@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { Alert, StyleSheet } from 'react-native';
-import { Text } from '../../../components/T';
+import { Text } from '@kiezcoins/ui/components/T';
 import { restoreWithChoice } from '../../../components/CrosspostDialog';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
-import { Button } from '../../../components/Button';
+import { Button } from '@kiezcoins/ui/components/Button';
 import { FieldGroup } from '../../../components/Content';
 import { Chip, ChipGroup, PhotoPicker, TextField } from '../../../components/Form';
 import { TagTextField } from '../../../components/compose/BeforeAfterForm';
@@ -15,8 +15,8 @@ import { formatDayMonthShort, formatRemainingShort } from '../../../data/format'
 import { useChallenge, useStore } from '../../../data/store';
 import { useSpaceOverride } from '@kiezcoins/ui/theme/signal';
 import { themed, color, text } from '@kiezcoins/ui/theme/tokens';
-import { useNudge } from '../../../components/Nudge';
-import { t, tAbout } from '../../../data/texts';
+import { useNudge } from '@kiezcoins/ui/components/Nudge';
+import { t, tAbout } from '@kiezcoins/sprache/texts';
 import { useGoBack } from '../../../lib/goBack';
 import { RewardField, rewardOf, type RewardValue } from '../../../components/compose/RewardField';
 import { bountyFits, clampBounty } from '../../../data/coins';

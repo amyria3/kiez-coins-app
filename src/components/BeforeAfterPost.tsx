@@ -5,15 +5,15 @@ import { BlurView } from 'expo-blur';
 import { Image } from 'expo-image';
 
 import { beforeAfterDuration, formatHoursMinutes, formatRelative } from '../data/format';
-import { t } from '../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import { editsDirectly, type ImageSource } from '../data/types';
 import { useCanShare, useShareChallenge } from '../data/shareChallenge';
 
 import { themed, color, font, motion, photoTag, radius, size, space, stroke, text, withAlpha, groundStyle } from '@kiezcoins/ui/theme/tokens';
 import type { ChallengePostProps } from './ChallengePost';
-import { Icon, iconEdge } from './icons/Icon';
-import { IconButton } from './IconButton';
-import { Text } from './T';
+import { Icon, iconEdge } from '@kiezcoins/ui/components/icons/Icon';
+import { IconButton } from '@kiezcoins/ui/components/IconButton';
+import { Text } from '@kiezcoins/ui/components/T';
 import { FEED_POST_MAX_WIDTH, FEED_INSET } from '@kiezcoins/ui/theme/layout';
 import { appLook } from '@kiezcoins/ui/theme/look';
 import { useAccentColor } from '@kiezcoins/ui/theme/signal';

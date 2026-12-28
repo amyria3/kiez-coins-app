@@ -8,7 +8,7 @@ import { useShowcaseRouteId, withShowcaseRoute } from '../../../components/showc
 import { loadShowcase } from '../../../data/showcase';
 import { useStore } from '../../../data/store';
 import { loadOwnTeamCard } from '../../../data/teamCards';
-import { t } from '../../../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import { useGoBack } from '../../../lib/goBack';
 import { useLook } from '@kiezcoins/ui/theme/look';
 import { color } from '@kiezcoins/ui/theme/tokens';

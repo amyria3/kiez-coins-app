@@ -1,12 +1,12 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Text } from '../../../../components/T';
+import { Text } from '@kiezcoins/ui/components/T';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useGoBack } from '../../../../lib/goBack';
 import { isSharedBounty, shareCentsOf } from '../../../../data/coins';
 
 import { AuthorRow } from '../../../../components/AuthorRow';
-import { Button } from '../../../../components/Button';
+import { Button } from '@kiezcoins/ui/components/Button';
 import { Notice, QuestionHint } from '../../../../components/Content';
 import { RadioOption, SwitchRow, TextField } from '../../../../components/Form';
 import { SubScreen } from '../../../../components/Screen';
@@ -14,8 +14,8 @@ import { formatCents, formatEuro, isValidIban, isValidPaypal, maskIbanShort } fr
 import { useChallenge, useCurrentUser, useStore } from '../../../../data/store';
 import type { PayoutMethod } from '../../../../data/types';
 import { themed, color, space, text } from '@kiezcoins/ui/theme/tokens';
-import { t, tAbout } from '../../../../data/texts';
-import { useNudge } from '../../../../components/Nudge';
+import { t, tAbout } from '@kiezcoins/sprache/texts';
+import { useNudge } from '@kiezcoins/ui/components/Nudge';
 import { useLook } from '@kiezcoins/ui/theme/look';
 import { feedHref } from '../../../../lib/feedLink';
 

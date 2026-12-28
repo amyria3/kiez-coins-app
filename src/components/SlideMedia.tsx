@@ -10,7 +10,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, View, type ImageSourcePropType } from 'react-native';
 import { Image, type ImageLoadEventData } from 'expo-image';
 
-import { t } from '../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import { videoOf, videoPlayable } from '../data/video';
 import { videoPlayUrl } from '../data/remote/videos';
 import { PlayingVideo } from './PlayingVideo';

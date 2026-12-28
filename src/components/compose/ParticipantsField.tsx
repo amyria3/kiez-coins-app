@@ -1,12 +1,12 @@
 import { StyleSheet } from 'react-native';
 
 import type { Participation } from '../../data/remote';
-import { t } from '../../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import { themed, color, text } from '@kiezcoins/ui/theme/tokens';
 import { FieldGroup } from '../Content';
 import { Chip, ChipGroup } from '../Form';
-import { Stepper } from '../Stepper';
-import { Text } from '../T';
+import { Stepper } from '@kiezcoins/ui/components/Stepper';
+import { Text } from '@kiezcoins/ui/components/T';
 import { COINS_MAX_PEOPLE } from '../../data/coins';
 
 export const DEFAULT_PARTICIPATION: Participation = { max: 1, mode: 'open' };

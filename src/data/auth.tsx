@@ -10,7 +10,7 @@ import { ensureOwnProfile, errorText, loadOwnProfile, saveOwnProfile } from './r
 import { useStore } from './store';
 import { readStartCache, saveCachedProfile } from './startCache';
 import type { Profile } from './types';
-import { t } from './texts';
+import { t } from '@kiezcoins/sprache/texts';
 
 /** Mindestlänge für Passwörter, gilt in Anmeldung und Konto */
 export const MIN_PASSWORD = 8;

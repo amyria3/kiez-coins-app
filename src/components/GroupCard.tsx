@@ -1,22 +1,22 @@
 import { Children, Fragment, isValidElement, useState, type ReactElement, type ReactNode } from 'react';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
-import { Text } from './T';
-import { unbreakablePieces, useWordFit } from './WordFit';
+import { Text } from '@kiezcoins/ui/components/T';
+import { unbreakablePieces, useWordFit } from '@kiezcoins/ui/components/WordFit';
 
 import { myEdensteine } from '../data/groups';
 import { useStore } from '../data/store';
 import type { Group } from '../data/types';
 import { LEVEL_WORD } from '../data/privacy';
-import { t } from '../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import { themed, color, markerShape, nameFont, size, space, text, withAlpha } from '@kiezcoins/ui/theme/tokens';
 import { LivingCrystal } from './icons/Brand';
 import { PageHead, type PageMotif } from './Screen';
-import { HoverFill } from './HoverFill';
-import { Icon } from './icons/Icon';
+import { HoverFill } from '@kiezcoins/ui/components/HoverFill';
+import { Icon } from '@kiezcoins/ui/components/icons/Icon';
 import { SvgXml } from 'react-native-svg';
-import { phXml } from './icons/phosphor';
-import { BadgeButton } from './ListToggle';
-import { SortableList } from './SortableList';
+import { phXml } from '@kiezcoins/ui/components/icons/phosphor';
+import { BadgeButton } from '@kiezcoins/ui/components/ListToggle';
+import { SortableList } from '@kiezcoins/ui/components/SortableList';
 
 /**
  * „Deine Gruppen“ als Register und als Index mit Fokus (Daria, 2026-11-30: „Den dritten finde ich am besten wo der

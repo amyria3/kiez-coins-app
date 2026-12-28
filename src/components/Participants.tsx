@@ -1,11 +1,11 @@
 import { Alert, Pressable, StyleSheet, View } from 'react-native';
 
-import { t, tAbout } from '../data/texts';
+import { t, tAbout } from '@kiezcoins/sprache/texts';
 import type { Challenge, User } from '../data/types';
 import { joinedIds, joinRequests, participantsOpen, participationText, maxParticipants } from '../data/weChallenge';
 import { themed, color, space, stroke, text } from '@kiezcoins/ui/theme/tokens';
 import { AuthorRow } from './AuthorRow';
-import { Text } from './T';
+import { Text } from '@kiezcoins/ui/components/T';
 
 type Props = {
   challenge: Challenge;

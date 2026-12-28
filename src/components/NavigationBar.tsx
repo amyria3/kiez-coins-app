@@ -1,14 +1,14 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { Text } from './T';
+import { Text } from '@kiezcoins/ui/components/T';
 
 import { themed, color, size, space, text, groundStyle, stroke } from '@kiezcoins/ui/theme/tokens';
 import { xHeightTop } from '@kiezcoins/ui/theme/fontMetrics';
-import { Icon } from './icons/Icon';
-import { IconButton } from './IconButton';
-import { t } from '../data/texts';
-import { SectionIndexAside, SectionIndexButton, SectionIndexMenu, useSectionIndex } from './SectionIndex';
-import { DesktopAside } from './DesktopAside';
+import { Icon } from '@kiezcoins/ui/components/icons/Icon';
+import { IconButton } from '@kiezcoins/ui/components/IconButton';
+import { t } from '@kiezcoins/sprache/texts';
+import { SectionIndexAside, SectionIndexButton, SectionIndexMenu, useSectionIndex } from '@kiezcoins/ui/components/SectionIndex';
+import { DesktopAside } from '@kiezcoins/ui/components/DesktopAside';
 import { useDesktop, usePageGutter } from '@kiezcoins/ui/theme/layout';
 import { useBackLabel } from '../lib/backLabel';
 

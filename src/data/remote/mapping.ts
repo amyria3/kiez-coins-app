@@ -1,6 +1,6 @@
 import { supabase } from '../../lib/supabase';
 
-import { t } from '../texts';
+import { t } from '@kiezcoins/sprache/texts';
 import type {
   Challenge,
   ChallengeStatus,

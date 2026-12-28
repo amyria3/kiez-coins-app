@@ -10,7 +10,7 @@ import { cardOrigin } from '../../data/cardActions.mjs';
 import { cleanCardKey } from '../../data/cardOnly.mjs';
 import { loadTeamCardByKey, personShell, type CardByKey } from '../../data/teamCards';
 import { StaleCardLink } from '../../components/showcase/StaleCardLink';
-import { t } from '../../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import { useWideWeb, WEB_WIDE_FROM, WEB_WIDE_MAX_WIDTH } from '@kiezcoins/ui/theme/layout';
 import { useLook } from '@kiezcoins/ui/theme/look';
 import { themed, color, space, groundStyle } from '@kiezcoins/ui/theme/tokens';

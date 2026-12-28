@@ -1,4 +1,4 @@
-import { t } from './texts';
+import { t } from '@kiezcoins/sprache/texts';
 import type { Challenge, ImageSource, JoinMode, Participant } from './types';
 
 const COMPLETED = new Set(['confirmed', 'payment_open', 'paid_marked', 'paid']);

@@ -3,7 +3,7 @@ import { Platform, StyleSheet } from 'react-native';
 import { themed, color, space, text, groundStyle } from '@kiezcoins/ui/theme/tokens';
 import { DESKTOP_DAY_WIDTH, DESKTOP_SWITCH_WIDTH, FEED_INSET, FEED_POST_MAX_WIDTH } from '@kiezcoins/ui/theme/layout';
 import { COMPOSE_HEADER } from './feedConstants';
-import { ROW_TWO } from '../DesktopNav';
+import { ROW_TWO } from '@kiezcoins/ui/components/desktopColumns';
 
 export const styles = themed(() => StyleSheet.create({
   // Hinweis „Dein Post wurde verschoben.“ an der Stelle des Posts (Daria, 2026-11-16)

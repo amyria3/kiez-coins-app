@@ -2,13 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import * as DocumentPicker from 'expo-document-picker';
 import { Alert, FlatList, Image, Linking, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { Image as PhotoImage } from 'expo-image';
-import { Text } from './T';
+import { Text } from '@kiezcoins/ui/components/T';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Avatar } from './AuthorRow';
-import { IconButton } from './IconButton';
-import { Icon } from './icons/Icon';
+import { IconButton } from '@kiezcoins/ui/components/IconButton';
+import { Icon } from '@kiezcoins/ui/components/icons/Icon';
 import {
   CHAT_FILE_MAX_BYTES,
   chatFileLink,
@@ -30,12 +30,12 @@ import { useChallenge, useStore } from '../data/store';
 import type { User } from '../data/types';
 import { useFocusColor } from '@kiezcoins/ui/theme/signal';
 import { themed, color, radius, size, space, text, groundStyle, withAlpha } from '@kiezcoins/ui/theme/tokens';
-import { ROW_TWO } from './DesktopNav';
+import { ROW_TWO } from '@kiezcoins/ui/components/desktopColumns';
 import { pageHeadDeskTop } from './Screen';
-import { localeTag, t } from '../data/texts';
+import { localeTag, t } from '@kiezcoins/sprache/texts';
 import { useGoBack } from '../lib/goBack';
 import { ComposerFrame, ComposerPhoto, ComposerSend, composerInput, useGrowingInput } from './Composer';
-import { KeyboardArea } from './Keyboard';
+import { KeyboardArea } from '@kiezcoins/ui/components/Keyboard';
 import { appLook } from '@kiezcoins/ui/theme/look';
 import { HandFrame } from './HandFrame';
 import { DOUBLE_ENTER, doubleEnterText } from '../lib/doubleEnter';

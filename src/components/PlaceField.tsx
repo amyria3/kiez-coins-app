@@ -2,12 +2,12 @@ import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { TextField } from './Form';
-import type { SaveState } from './SaveMark';
-import { Icon } from './icons/Icon';
-import { Text } from './T';
+import type { SaveState } from '@kiezcoins/ui/components/SaveMark';
+import { Icon } from '@kiezcoins/ui/components/icons/Icon';
+import { Text } from '@kiezcoins/ui/components/T';
 import { searchPlaces } from '../data/placeSearch';
 import { useStore } from '../data/store';
-import { t } from '../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import { useFocusColor } from '@kiezcoins/ui/theme/signal';
 import { themed, color, radius, space, stroke, text, groundStyle } from '@kiezcoins/ui/theme/tokens';
 

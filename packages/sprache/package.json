@@ -1,0 +1,12 @@
+{
+  "name": "@kiezcoins/sprache",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Texte und Übersetzungen aller KiezCoins-Apps: t(), Sprachen, Geschlecht, Mehrzahl. Ohne Datenbank: geänderte Texte reicht die App mit setTextOverrides herein.",
+  "peerDependencies": {
+    "@react-native-async-storage/async-storage": "*",
+    "expo-localization": "*",
+    "react": "*",
+    "react-native": "*"
+  }
+}

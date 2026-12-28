@@ -1,10 +1,10 @@
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { BlurView } from 'expo-blur';
 
-import { t } from '../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import { photoTag, themed } from '@kiezcoins/ui/theme/tokens';
 import { useLook } from '@kiezcoins/ui/theme/look';
-import { Text } from './T';
+import { Text } from '@kiezcoins/ui/components/T';
 
 /**
  * Marke auf einem Foto, z. B. „Vorher“ und „Nachher“: Form, Fläche und Schrift aus `photoTag`. Dieselbe Marke im Feed

@@ -2,13 +2,13 @@ import { useCallback, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 
-import { Button } from './Button';
+import { Button } from '@kiezcoins/ui/components/Button';
 import { FieldGroup, Notice } from './Content';
 import { ShowcaseLogo } from './ShowcasePlaceholder';
-import { Text } from './T';
+import { Text } from '@kiezcoins/ui/components/T';
 import { acceptGroupInvite, myGroupInvites, withdrawGroupInvite, type GroupInvite } from '../data/groupInvites';
 import { useStore } from '../data/store';
-import { t } from '../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import { themed, color, size, space, text } from '@kiezcoins/ui/theme/tokens';
 
 /**

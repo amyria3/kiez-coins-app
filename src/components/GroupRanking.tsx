@@ -1,12 +1,12 @@
 import { StyleSheet, View } from 'react-native';
 
-import { Text } from './T';
+import { Text } from '@kiezcoins/ui/components/T';
 import { Avatar } from './AuthorRow';
 import { LivingCrystal } from './icons/Brand';
 import { leaderboard } from '../data/groups';
 import { useStore } from '../data/store';
 import type { Group, User } from '../data/types';
-import { t } from '../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 import { themed, color, radius, space, text } from '@kiezcoins/ui/theme/tokens';
 
 /**

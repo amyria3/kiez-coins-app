@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Notice } from '../Content';
 import { openCardLink, type CardLinkState } from '../../data/cardLink';
 import { FIRST_DEVICE_CARD_LINK, STALE_CARD_LINK, OTHER_DEVICE_CARD_LINK } from '../../data/privacy';
-import { t } from '../../data/texts';
+import { t } from '@kiezcoins/sprache/texts';
 
 /**
  * Hinweis über der Digitalen Visitenkarte, wenn ihr Link nicht mehr alles zeigt (Maria Arkadieff, 09.12.2026: „wenn die
