@@ -25,7 +25,7 @@ import { Text } from '@kiezcoins/ui/components/T';
 import { unbreakablePieces, useWordFit } from '@kiezcoins/ui/components/WordFit';
 import { NudgeScrollProvider, useNudgeScroll } from '@kiezcoins/ui/components/Nudge';
 import { SectionIndexProvider } from '@kiezcoins/ui/components/SectionIndex';
-import { PageSearchButton, PageSearchField, type PageSearch } from './SearchField';
+import { PageSearchBar, type PageSearch } from './SearchField';
 import { t } from '@kiezcoins/sprache/texts';
 import type { PhotoText as PhotoTextValue, PlacedSticker } from '../data/types';
 import { PhotoTextOverlay } from './PhotoText';
@@ -231,8 +231,10 @@ export function SubScreen({ title, subtitle, navigation, onLeadingPress, actions
   const nudgeScroll = useNudgeScroll(scrollRef);
   // Liegt Inhalt unter der festen Leiste? Dann zeigt eine Linie ihre Unterkante (Daria, 2026-11-29, Visitenkarte)
   const [scrolled, setScrolled] = useState(false);
-  // Was aufgeht, steht ganz im Bild: Die Suche öffnet sich oben unter dem Titel, die Seite rollt dorthin
+  // Die Suche filtert die Seite, ihre Treffer beginnen oben: Die Seite rollt beim Öffnen dorthin
   const searchOpen = !!search?.open;
+  // Solange das Feld steht oder in die Lupe zurückfährt, gehört ihm der Kopf (`PageSearchBar`)
+  const [searchWide, setSearchWide] = useState(searchOpen);
   useEffect(() => {
     if (searchOpen) scrollRef.current?.scrollTo({ y: 0, animated: true });
   }, [searchOpen]);
@@ -240,7 +242,7 @@ export function SubScreen({ title, subtitle, navigation, onLeadingPress, actions
     // Abschnittsüberschriften im Inhalt melden sich für den Schnellsprung im Kopf an (SectionIndex.tsx)
     <SectionIndexProvider>
     <View style={[styles.screen, { paddingTop: insets.top }]}>
-      {header ?? <NavigationBar title="" variant={navigation} onLeadingPress={onLeadingPress} trailing={trailing} backLabel={backLabel ? t(backLabel) : undefined} tool={search ? <PageSearchButton search={search} /> : undefined} />}
+      {header ?? <NavigationBar title="" variant={navigation} onLeadingPress={onLeadingPress} trailing={trailing} backLabel={backLabel ? t(backLabel) : undefined} tool={search ? <PageSearchBar search={search} onWideChange={setSearchWide} /> : undefined} toolWide={!!search && searchWide} />}
       <View style={[styles.barLine, scrolled && styles.barLineOn]} />
       <KeyboardArea style={styles.flex}>
         <NudgeScrollProvider value={nudgeScroll}>
@@ -258,7 +260,6 @@ export function SubScreen({ title, subtitle, navigation, onLeadingPress, actions
           }}
         >
           {!header && title ? <PageHead title={t(title)} note={subtitle ? t(subtitle) : undefined} motif={motif} rename={rename} /> : null}
-          {search ? <PageSearchField search={search} gap={space[16]} /> : null}
           {children}
           {/* Am Desktop steht die Hauptaktion direkt unter dem Inhalt, nicht unten am Fensterrand: Sonst liegt zwischen
               Formular und Knopf eine leere Fläche (Daria, 2026-11-29). Muster für den Daumen gibt es nur am Handy. */}

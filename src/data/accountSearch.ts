@@ -6,29 +6,17 @@
  * Jedes Wort der Suche muss vorkommen, egal in welchem Text der Zeile. Groß- und Kleinschreibung und Akzente zählen
  * nicht („uber“ findet „Über“), ß zählt wie ss.
  */
+import { fold, markHits } from '@kiezcoins/ui/lib/searchMarks';
 
 /** Ab so vielen Zeichen sucht die Seite, wie die Schaufenster-Suche im Feed (SEARCH_MIN) */
 export const ACCOUNT_SEARCH_MIN = 2;
+
+export { markHits };
 
 /** So lang ist ein Ausschnitt aus dem Text einer Seite höchstens, etwa eine Zeile am Handy */
 const SNIPPET = 64;
 /** So viele Zeichen stehen höchstens vor dem gefundenen Wort */
 const LEAD = 20;
-
-/** Vergleichbare Form eines Texts und zu jedem Zeichen die Stelle im Original */
-function fold(s: string): { text: string; at: number[] } {
-  let text = '';
-  const at: number[] = [];
-  for (let i = 0; i < s.length; i++) {
-    const c = s[i].toLowerCase();
-    const folded = c === 'ß' ? 'ss' : c.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-    for (const f of folded) {
-      text += f;
-      at.push(i);
-    }
-  }
-  return { text, at };
-}
 
 /** Wörter der Suche in vergleichbarer Form; leer, solange die Suche zu kurz ist */
 export function searchWords(query: string): string[] {
@@ -93,3 +81,4 @@ export function matchRow(words: string[], own: string[], page: readonly string[]
   const word = missing.find((w) => hit.text.includes(w)) as string;
   return snippet(texts[best], hit.at[hit.text.indexOf(word)]);
 }
+

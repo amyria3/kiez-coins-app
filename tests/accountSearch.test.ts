@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 
-import { matchRow, searchWords, snippet } from '../src/data/accountSearch';
+import { markHits, matchRow, searchWords, snippet } from '../src/data/accountSearch';
 import pages from '../src/data/kontoSuche.json';
 
 test('zu kurze Suche hat keine Wörter', () => {
@@ -49,4 +49,17 @@ test('vor dem gefundenen Wort steht etwas Zusammenhang', () => {
   const long = 'Dein Profil ist 3 Monate lang unsichtbar. Du bekommst in dieser Zeit keine Push-Nachrichten. Danach ist Dein Konto von selbst wieder aktiv.';
   const s = snippet(long, long.indexOf('Push'));
   assert.ok(/^… \S.*\sPush/.test(s), s);
+});
+
+test('markiert das gefundene Stück, auch mit Akzent und ß', () => {
+  assert.deepEqual(markHits('Kalender nutzen', searchWords('kal')), [
+    { text: 'Kal', hit: true },
+    { text: 'ender nutzen', hit: false },
+  ]);
+  assert.deepEqual(markHits('Über Straße', searchWords('uber strasse')), [
+    { text: 'Über', hit: true },
+    { text: ' ', hit: false },
+    { text: 'Straße', hit: true },
+  ]);
+  assert.deepEqual(markHits('Push an', []), [{ text: 'Push an', hit: false }]);
 });

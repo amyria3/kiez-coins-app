@@ -6,7 +6,7 @@ import { FieldGroup, Notice, SettingsSections } from '../../components/Content';
 import { CrownIcon } from '../../components/icons/Brand';
 import { Icon } from '@kiezcoins/ui/components/icons/Icon';
 
-import { NavGroup, NavGroupRow, NavList, NavRow } from '@kiezcoins/ui/components/Rows';
+import { Marked, NavGroup, NavGroupRow, NavList, NavRow } from '@kiezcoins/ui/components/Rows';
 import { ProfileHeader } from '../../components/ProfileHeader';
 import { SubScreen } from '../../components/Screen';
 import { TabBar } from '../../components/TabBar';
@@ -63,13 +63,13 @@ export default function Account() {
     const m = rowMatch(page, [props.title, props.description]);
     if (m === false) return null;
     const { key, ...rest } = props;
-    return <NavGroupRow key={key ?? page ?? props.title} {...rest} description={typeof m === 'string' ? m : props.description} />;
+    return <NavGroupRow key={key ?? page ?? props.title} {...rest} description={typeof m === 'string' ? m : props.description} marks={searching ? words : undefined} />;
   };
   /** Zeile der Listen (`NavRow`), passt sie nicht zur Suche: null */
   const rowIf = (page: string | null, props: ComponentProps<typeof NavRow>) => {
     const m = rowMatch(page, [props.label, props.value]);
     if (m === false) return null;
-    return <NavRow key={page ?? props.label} {...props} note={typeof m === 'string' ? m : undefined} />;
+    return <NavRow key={page ?? props.label} {...props} note={typeof m === 'string' ? m : undefined} marks={searching ? words : undefined} />;
   };
   const { profile, groups, mode, blockedIds } = useStore();
   const me = useCurrentUser();
@@ -287,7 +287,7 @@ export default function Account() {
           <>
             <View style={styles.actionLine}>{line}</View>
             <Text style={styles.actionNote} numberOfLines={1} noTranslate>
-              {m}
+              {words.length ? <Marked text={m} marks={words} /> : m}
             </Text>
           </>
         ) : (
