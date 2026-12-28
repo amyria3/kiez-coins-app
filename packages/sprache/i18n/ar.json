@@ -1637,5 +1637,7 @@
   "Anmeldecode per Mail": "رمز تسجيل الدخول عبر البريد",
   "Adresse, Mail und Telefon verschwommen zeigen": "إظهار العنوان والبريد والهاتف بشكل ضبابي",
   "Auf Deiner Seite und Deiner Digitalen Visitenkarte stehen sie verschwommen da. Ein Tipp zeigt und kopiert sie. So lesen Programme, die Kontaktdaten sammeln, sie nicht so leicht mit.": "تظهر على صفحتك وبطاقة عملك الرقمية بشكل ضبابي. لمسة واحدة تُظهرها وتنسخها. هكذا يصعب على البرامج التي تجمع بيانات الاتصال قراءتها.",
-  "Adresse, Mail und Telefon stehen gut lesbar da, wie bei einem Laden üblich.": "العنوان والبريد والهاتف واضحة للقراءة، كما هو معتاد لدى المتاجر."
+  "Adresse, Mail und Telefon stehen gut lesbar da, wie bei einem Laden üblich.": "العنوان والبريد والهاتف واضحة للقراءة، كما هو معتاد لدى المتاجر.",
+  "Im Gruppenkalender seht Ihr beide nicht mehr, was die andere Person einträgt.": "في تقويمات المجموعة، لم يعد أيٌّ منكما يرى ما يضيفه الآخر.",
+  "Im Gruppenkalender seht Ihr beide wieder, was die andere Person einträgt.": "في تقويمات المجموعة، يرى كلٌّ منكما مجددًا ما يضيفه الآخر."
 }

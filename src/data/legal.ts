@@ -360,6 +360,7 @@ export const legalDocs: Record<LegalDocId, LegalDoc> = {
         heading: 'Blockieren schützt Dich unmittelbar',
         paragraphs: [
           'Im Profil einer Person tippst Du auf „Person blockieren“. Du siehst ihre Challenges und Kommentare dann nicht mehr und sie kann Deine Challenges weder annehmen noch kommentieren. Sie erfährt nicht den Grund. Unter „Dein Konto“ kannst Du die Blockierung wieder aufheben.',
+          'Im Gruppenkalender seht Ihr beide nicht mehr, was die andere Person einträgt.',
         ],
       },
       {
