@@ -26,7 +26,7 @@ import { ManageButton, resolveActions } from '../ActionMenu';
 import { appointmentMenu, calendarEventMenu, savedEventMenu, taskMenu } from '../../data/actions';
 import { Text } from '@kiezcoins/ui/components/T';
 import { CARD_MIN_HEIGHT, DRAG_AT, TITLE_LINES, titleFit, LIFT_MS, UP_FACTOR, UP_ROOM } from './constants';
-import { CardHumble, CardVeil, DragLock, Motion, Saved, StackHead, tiltOf, useReduceMotion } from './shared';
+import { CardHumble, CardVeil, DragLock, StackOpen, Motion, Saved, StackHead, tiltOf, useReduceMotion } from './shared';
 import { styles } from './styles';
 import { useDesktop } from '@kiezcoins/ui/theme/layout';
 import { dragPan } from '@kiezcoins/ui/lib/dragPan';
@@ -233,7 +233,8 @@ export function Card({
   const fullCard = useMemo(() => ({ full: full || !!open, report }), [full, open, report]);
   const humble = useContext(CardHumble);
   const veil = useContext(CardVeil);
-  // Mindesthöhe nur für die vordere Karte: Hintere werden im Stapel auf die Höhe der vorderen gekappt
+  // Mindesthöhe für die vordere Karte und aufgefächert für alle. Zugeklappt werden die hinteren auf die vordere gekappt.
+  const fanned = useContext(StackOpen);
   const { desktop } = useDesktop();
   const canGrow = cuts.size > 0 && !expandable;
   const tap = expandable ? onPress : full ? () => setFull(false) : canGrow ? () => setFull(true) : onPress;
@@ -257,7 +258,7 @@ export function Card({
       accessibilityState={expandable ? { expanded: !!open } : undefined}
       // Im Stapel zugeklappt ist eine hintere Karte ein leeres Blatt, so hoch wie die vordere: Fläche und Rahmen enden
       // dort (Hülle unten mit `maxHeight`), der Inhalt darüber hinaus ist ausgeblendet
-      style={[styles.card, styles.cardRoomy, desktop && styles.cardRoomyDesk, !veil && { minHeight: CARD_MIN_HEIGHT }, open && (desktop ? styles.cardOpenDesk : styles.cardOpen), drag.lifted && styles.cardLifted, { backgroundColor: appLook.isKlartext ? 'transparent' : bg }, veil && { flexShrink: 1 }]}
+      style={[styles.card, styles.cardRoomy, desktop && styles.cardRoomyDesk, (!veil || fanned) && { minHeight: CARD_MIN_HEIGHT }, open && (desktop ? styles.cardOpenDesk : styles.cardOpen), drag.lifted && styles.cardLifted, { backgroundColor: appLook.isKlartext ? 'transparent' : bg }, veil && { flexShrink: 1 }]}
     >
       {/* Klartext: gezeichneter Rahmen in Tinte, die Kartenfarbe liegt darin (2026-11-29) */}
       {appLook.isKlartext ? <HandFrame fill={bg} line={color.text.primary} seed={seedOf(tiltKey)} edge /> : null}

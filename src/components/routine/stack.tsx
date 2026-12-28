@@ -9,7 +9,7 @@ import { useDesktop } from '@kiezcoins/ui/theme/layout';
 import { appLook } from '@kiezcoins/ui/theme/look';
 import { Icon } from '@kiezcoins/ui/components/icons/Icon';
 import { Text } from '@kiezcoins/ui/components/T';
-import { CardHumble, CardVeil, DragLock, Motion, PageLock, ScrollToView, StackHead, shiftOf, tiltOf, useReduceMotion } from './shared';
+import { CardHumble, CardVeil, DragLock, StackOpen, Motion, PageLock, ScrollToView, StackHead, shiftOf, tiltOf, useReduceMotion } from './shared';
 import { stackStyles as styles } from './styles';
 import { dragPan } from '@kiezcoins/ui/lib/dragPan';
 
@@ -587,7 +587,9 @@ export function DayStack({
                     }}
                   >
                     <CardVeil.Provider value={pos > 0 ? veilOf(key, v) : null}>
-                      <CardHumble.Provider value={!appLook.handDrawn && pos > 0}>{card}</CardHumble.Provider>
+                      <StackOpen.Provider value={open}>
+                        <CardHumble.Provider value={!appLook.handDrawn && pos > 0}>{card}</CardHumble.Provider>
+                      </StackOpen.Provider>
                     </CardVeil.Provider>
                   </HeadReport>
                   </View>
