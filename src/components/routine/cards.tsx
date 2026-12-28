@@ -813,10 +813,9 @@ export function CalendarCard({ event: e }: { event: CalendarEvent }) {
       head={<CardHead meta={calendarWhen(e)} title={e.title} struck={cancelled} />}
     >
       {/* Ort und Link wie bei eigenen Erinnerungen: Tippen öffnet die Karten-App bzw. die Seite (Maria, 2026-12-28) */}
-      <ReminderExtrasRow place={e.location} link={e.url} ink={color.routine.ink} />
+      <ReminderExtrasRow place={e.location} online={cancelled ? undefined : e.conference} link={e.url} ink={color.routine.ink} />
       {expandable ? open ? <CalendarDetail e={e} /> : <CalendarPreview e={e} /> : null}
       <View style={styles.actions}>
-        {e.conference && !cancelled ? <HandButton label="Online teilnehmen" onPress={() => openLink(e.conference!)} /> : null}
         {/* Ohne Knöpfe daneben braucht der Kalendername keine Knopfhöhe (Daria, 2026-11-27: „Wieder viel Platz“) */}
         <Text noTranslate style={[styles.state, styles.stateQuiet]}>
           {e.calendar || t('Aus Deinem Kalender')}
