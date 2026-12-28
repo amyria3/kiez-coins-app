@@ -820,21 +820,22 @@ export function CalendarCard({ event: e }: { event: CalendarEvent }) {
         <Text noTranslate style={[styles.state, styles.stateQuiet]}>
           {e.calendar || t('Aus Deinem Kalender')}
         </Text>
-        {/* Eigenes Zeichen zum Aufklappen (Maria, 2026-12-28: die drei Punkte sind fürs Menü reserviert): derselbe Pfeil
-            wie bei „Auffächern“ und „Bilanz“, zu nach unten, offen nach oben */}
+        {/* Eigener Knopf zum Aufklappen (Maria, 2026-12-28: die drei Punkte sind fürs Menü reserviert; zum Pfeil dann:
+            „Länglicher Button (klein) ‚alle Details zeigen‘ mit dem nach unten Pfeil“). Tippen auf die Karte klappt weiter auch auf. */}
         {expandable ? (
-          <Pressable
-            onPress={() => setExpandedCard(open ? null : key)}
-            accessibilityRole="button"
-            accessibilityState={{ expanded: open }}
-            accessibilityLabel={t(open ? 'Termin zuklappen' : 'Alle Angaben zeigen')}
-            hitSlop={10}
-            style={({ pressed }) => [styles.more, styles.expandArrow, pressed && styles.expandPressed]}
-          >
-            <View style={{ transform: [{ rotate: open ? '-90deg' : '90deg' }] }}>
-              <Icon name="chevron-right" size={16} color={color.routine.ink} />
-            </View>
-          </Pressable>
+          <View style={styles.more}>
+            <HandButton
+              small
+              label={open ? 'Weniger zeigen' : 'Alle Details zeigen'}
+              onPress={() => setExpandedCard(open ? null : key)}
+              trailing={(ink) => (
+                // Derselbe Pfeil wie bei „Auffächern“: zu nach unten, offen nach oben
+                <View style={{ transform: [{ rotate: open ? '-90deg' : '90deg' }] }}>
+                  <Icon name="chevron-right" size={12} color={ink} />
+                </View>
+              )}
+            />
+          </View>
         ) : null}
         <ManageButton dots={color.routine.ink} style={expandable ? undefined : styles.more} label="Mehr zu diesem Termin" openRef={menu} items={items} />
       </View>
@@ -914,6 +915,7 @@ export function HandButton({
   tone,
   icon,
   glyph,
+  trailing,
   disabled,
   small,
   accessibilityLabel,
@@ -928,6 +930,8 @@ export function HandButton({
   icon?: IconName;
   /** Eigenes Zeichen vor dem Text, gezeichnet in der Schriftfarbe (z. B. „Nach Typ sortieren“) */
   glyph?: (ink: string) => ReactNode;
+  /** Zeichen nach dem Text (Icon immer nach dem Label, Daria, 2026-12-01), z. B. der Pfeil bei „Alle Details zeigen“ */
+  trailing?: (ink: string) => ReactNode;
   disabled?: boolean;
   /** Kleinere Form für Zeilen mit Überschrift, z. B. „+ Aufgabe“ im Kopf eines Stapels (Daria, 2026-11-30) */
   small?: boolean;
@@ -968,6 +972,7 @@ export function HandButton({
         <Text noTranslate style={[styles.handLabel, small && styles.handLabelSmall, { color: filled ? bg : (tone ?? color.routine.ink) }]}>
           {label}
         </Text>
+        {trailing ? trailing(filled ? (bg ?? color.routine.ink) : (tone ?? color.routine.ink)) : null}
       </View>
     </Pressable>
   );
