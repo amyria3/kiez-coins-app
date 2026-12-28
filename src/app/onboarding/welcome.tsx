@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ActionBar } from '../../components/ActionBar';
 import { Button } from '../../components/Button';
-import { FILM_TOP, StartFilmFrame, useStartFilmSize } from '../../components/StartFilmFrame';
+import { FILM_TOP, SAYING_SPACE, StartFilmFrame, StartSaying, useStartFilmSize } from '../../components/StartFilmFrame';
 import { StageColumn } from '../../components/Stage';
 import { GroupInviteNotice, useGroupInvite } from '../../components/GroupInvite';
 import { useAuth } from '../../data/auth';
@@ -32,13 +32,11 @@ export default function Welcome() {
   // hier (src/app/_layout.tsx gibt ihn weiter), sonst steht sein letztes Bild da. Die Knöpfe stehen gleich darunter.
   const [filmNow] = useState(takeWelcomeFilm);
   const [play, setPlay] = useState(filmNow);
-  // Der erste Start des Tages gehört dem Film. Danach steht unter dem Standbild ein liebevoller Spruch des Katers,
-  // fett (Maria Arkadieff, 2026-12-28: „Für den zweiten Start und ähnliche Sprüche“, „Liebevoll. Bold.“; Liste
-  // „wiederkommen“ in data/kater-sprueche.json).
+  // Der erste Start des Tages gehört dem Film, danach blinzelt der Kater, und darunter steht ein Spruch (StartSaying)
   const [saying] = useState(() => (filmNow ? null : katerSaying('wiederkommen')));
   // Platz unter dem Film für Spruch (drei Zeilen), Knöpfe und Hinweis, damit am Handy alles ohne Scrollen zu sehen ist.
   // Immer mit Spruch gerechnet, damit der Film beim ersten und zweiten Start gleich groß ist („Position konstant halten“).
-  const { film, width, height } = useStartFilmSize(280 + space[40] + 3 * (text.bodyStrong.lineHeight ?? 21));
+  const { film, width, height } = useStartFilmSize(280 + SAYING_SPACE);
   const { startTest } = useAuth();
   const [busy, setBusy] = useState(false);
   // Einladungslink vor der Anmeldung (Daria, 02.12.2026): Meldung vom System über dem Kater, Code gemerkt bis nach
@@ -88,7 +86,7 @@ export default function Welcome() {
       </View>
       <ScrollView contentContainerStyle={[styles.content, { paddingHorizontal: gutter }]}>
         <StartFilmFrame film={film} width={width} height={height} play={play} blink={!filmNow} onFail={() => setPlay(false)} />
-        {saying ? <Text style={[styles.saying, { maxWidth: width }]}>{saying.text}</Text> : null}
+        {saying ? <StartSaying saying={saying.text} width={width} /> : null}
         {/* Einladung auf denselben Kanten wie die Knöpfe (Flex-Regel, Daria, 2026-12-03) */}
         {invite ? (
           <StageColumn>
@@ -128,6 +126,5 @@ const styles = themed(() => StyleSheet.create({
   },
   legal: { ...text.caption, color: color.text.secondary, textAlign: 'center', alignSelf: 'center', paddingTop: space[16] },
   top: { minHeight: FILM_TOP },
-  saying: { ...text.bodyStrong, color: color.text.primary, textAlign: 'center' },
   link: { textDecorationLine: 'underline' },
 }));

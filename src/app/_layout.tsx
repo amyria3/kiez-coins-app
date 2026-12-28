@@ -208,11 +208,18 @@ function RootStack({ filmDue }: { filmDue: boolean }) {
   // Wer die App nach Mitternacht aus dem Hintergrund holt, hat keinen Kaltstart: Auch dann läuft der Film einmal am Tag
   // (Maria Arkadieff, 2026-12-28: „Muss nur abgespielt werden einmal am Tag“). Nur angemeldet, die Begrüßung zeigt ihn
   // sonst selbst; nicht auf der Digitalen Visitenkarte.
+  // Zweiter Start des Tages, angemeldet: Der Kater blinzelt kurz, darunter ein Spruch (StartFilm `again`, Maria
+  // Arkadieff, 2026-12-28). Nicht angemeldet zeigt die Begrüßung dasselbe.
+  const [again, setAgain] = useState(false);
   useEffect(() => {
-    if (!intro || film || loading) return;
+    if (!intro || film || again || loading) return;
+    if (session && !PRESENTATION) {
+      setAgain(true);
+      return;
+    }
     markIntroDone();
     setIntro(false);
-  }, [intro, film, loading]);
+  }, [intro, film, again, loading, session]);
   const sessionRef = useRef(session);
   sessionRef.current = session;
   const pathRef = useRef(pathname);
@@ -365,6 +372,16 @@ function RootStack({ filmDue }: { filmDue: boolean }) {
           onFail={() => setFilm(false)}
         />
         )
+      ) : again && intro ? (
+        <StartFilm
+          again
+          onDone={() => {
+            markIntroDone();
+            setAgain(false);
+            setIntro(false);
+          }}
+          onFail={() => undefined}
+        />
       ) : intro ? (
         // Ohne Film nur der Grund, bis die Anmeldung gelesen ist, dann gleich die App. Die Zahnräder laufen beim Start
         // nicht mehr (Maria Arkadieff, 2026-12-28: „Lass uns die Zahnräder aufbewahren für später … Wartungsarbeiten

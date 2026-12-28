@@ -6,13 +6,16 @@ import { themed, color, space, groundStyle } from '../theme/tokens';
 import { appLook } from '../theme/look';
 import { useDesktop, usePageGutter } from '../theme/layout';
 import { Button, COLUMN_WIDTH } from './Button';
-import { FILM_TOP, StartFilmFrame, useStartFilmSize } from './StartFilmFrame';
+import { katerSaying } from '../data/kater';
+import { FILM_TOP, SAYING_SPACE, StartFilmFrame, StartSaying, useStartFilmSize } from './StartFilmFrame';
 
 const FADE_OUT_MS = 250;
 /** Spielraum der Sicherheitsuhr beim Ausblenden */
 const SAFETY_MS = 1500;
 /** So lange steht das letzte Bild mit dem ganzen Schriftzug, bevor die App kommt */
 const HOLD_MS = 600;
+/** Zweiter Start des Tages: so lange stehen Blinzeln (1 s) und Spruch, bevor die App kommt */
+const AGAIN_MS = 3000;
 /** Höhe eines Knopfs (Button: immer 52) */
 const BUTTON_H = 52;
 
@@ -21,6 +24,11 @@ type Props = {
   onDone: () => void;
   /** Film spielt nicht: Der bisherige Startbildschirm (StartKater) übernimmt */
   onFail: () => void;
+  /**
+   * Zweiter Start des Tages: kein Film, der Kater blinzelt im Standbild, darunter ein Spruch, nach AGAIN_MS kommt die
+   * App (Maria Arkadieff, 2026-12-28: „Der erste Start des Tages ist etwas besonders“; für Angemeldete wie auf der Begrüßung)
+   */
+  again?: boolean;
 };
 
 /**
@@ -32,12 +40,13 @@ type Props = {
  * Desktop mit dem Knopf direkt darunter. Am Ende steht das letzte Bild kurz, dann
  * blendet der Film aus. „Überspringen“ blendet sofort aus, im Browser auch Escape.
  */
-export function StartFilm({ onDone, onFail }: Props) {
+export function StartFilm({ onDone, onFail, again = false }: Props) {
   const insets = useSafeAreaInsets();
   const gutter = usePageGutter();
   const { desktop } = useDesktop();
   const bottom = Math.max(insets.bottom, space[16]);
-  const { film, width, height } = useStartFilmSize(space[48] + BUTTON_H + space[48] + bottom);
+  const { film, width, height } = useStartFilmSize(SAYING_SPACE + space[48] + BUTTON_H + space[48] + bottom);
+  const [saying] = useState(() => (again ? (katerSaying('wiederkommen')?.text ?? null) : null));
   const opacity = useRef(new Animated.Value(1)).current;
   const leaving = useRef(false);
   const [ended, setEnded] = useState(false);
@@ -61,6 +70,13 @@ export function StartFilm({ onDone, onFail }: Props) {
   }, [ended]);
 
   useEffect(() => {
+    if (!again) return;
+    const timer = setTimeout(leave, AGAIN_MS);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
     if (Platform.OS !== 'web' || typeof window === 'undefined') return;
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && leave();
     window.addEventListener('keydown', onKey);
@@ -72,7 +88,10 @@ export function StartFilm({ onDone, onFail }: Props) {
   return (
     <Animated.View style={[StyleSheet.absoluteFill, styles.screen, { opacity }, appLook.isDark ? { ...groundStyle } : null]}>
       <View style={[styles.stage, desktop && styles.stageDesk, { paddingTop: insets.top + FILM_TOP }]}>
-        <StartFilmFrame film={film} width={width} height={height} play onEnd={() => setEnded(true)} onFail={onFail} />
+        <View style={styles.filmAndSaying}>
+          <StartFilmFrame film={film} width={width} height={height} play={!again} blink={again} onEnd={() => setEnded(true)} onFail={onFail} />
+          {saying ? <StartSaying saying={saying} width={width} /> : null}
+        </View>
         {/* Am Handy volle Breite im Seitenrand, am Desktop ein einzelner Knopf in Spaltenbreite (UX_UI_Regeln, Knopfbreiten) */}
         {desktop ? skip : null}
       </View>
@@ -86,6 +105,8 @@ const styles = themed(() => StyleSheet.create({
   screen: { zIndex: 11, backgroundColor: color.bg.screen },
   // Oben mit festem Abstand wie auf der Begrüßung, damit das Rechteck an derselben Stelle steht
   stage: { flex: 1, alignItems: 'center', justifyContent: 'flex-start' },
+  // Spruch im selben Abstand unter dem Rechteck wie auf der Begrüßung
+  filmAndSaying: { alignItems: 'center', gap: space[40] },
   stageDesk: { gap: space[48] },
   buttonDesk: { width: COLUMN_WIDTH },
 }));
