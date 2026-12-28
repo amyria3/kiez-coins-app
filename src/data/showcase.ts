@@ -1288,7 +1288,7 @@ export async function eventSaveCount(id: string): Promise<number | null> {
 }
 
 /** Gespeicherte Termine ab heute, für Routine (Änderungen und Absagen des Teams kommen so automatisch an) */
-export async function savedEvents(userId: string): Promise<(ShowcaseEvent & { showcase: string })[]> {
+export async function savedEvents(userId: string): Promise<(ShowcaseEvent & { showcase: string; showcaseId: string })[]> {
   const { data, error } = await supabase
     .from('event_saves')
     .select('event:showcase_events(*, showcase:showcases(name))')
@@ -1313,6 +1313,7 @@ export async function savedEvents(userId: string): Promise<(ShowcaseEvent & { sh
       saved: true,
       likes: (e.likes as number | undefined) ?? 0,
       showcase: ((e.showcase as { name: string } | null)?.name ?? '') as string,
+      showcaseId: e.showcase_id as string,
     }))
     .sort((a, b) => a.startsAt.localeCompare(b.startsAt));
 }

@@ -15,7 +15,7 @@ import { appLook } from '@kiezcoins/ui/theme/look';
  */
 
 
-export type Saved = ShowcaseEvent & { showcase: string };
+export type Saved = ShowcaseEvent & { showcase: string; showcaseId: string };
 
 export const noLock = () => {};
 

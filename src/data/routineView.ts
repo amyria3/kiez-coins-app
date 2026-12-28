@@ -12,7 +12,7 @@ import type { ShowcaseEvent } from './showcase';
 export type RoutineData = {
   list: Reminder[];
   events: CalendarEvent[];
-  saved: (ShowcaseEvent & { showcase: string })[];
+  saved: (ShowcaseEvent & { showcase: string; showcaseId: string })[];
   /** Gemeinsame Kalender (Maria, 2026-12-28), ohne die, bei denen ich „Kann nicht“ gesagt habe */
   group?: GroupEntry[];
 };
