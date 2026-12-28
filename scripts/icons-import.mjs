@@ -1,4 +1,4 @@
-// Übernimmt SVG-Icons aus assets/icons/ in src/components/icons/svgs.ts.
+// Übernimmt SVG-Icons aus assets/icons/ in packages/ui/components/icons/svgs.ts.
 //   node scripts/icons-import.mjs            alle .svg in assets/icons/
 //   node scripts/icons-import.mjs camera     nur bestimmte Icons
 // Der Dateiname ist der Icon-Name. Die Füllfarbe #F0F0F0 wird zur Laufzeitfarbe `c`, Zahlen werden auf zwei Stellen gerundet.

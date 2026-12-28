@@ -202,7 +202,7 @@ async function sender(admin: ReturnType<typeof createClient>, url: string, recip
  * Knöpfe in der Mitteilung (2026-12-22): eigene Erinnerung „Erledigt“/„In einer Stunde“, Nachricht „Antworten“.
  * Mit Ort (`ort=`, 2026-12-28) dazu „In Google Maps öffnen“, bei Terminen aus Kalender und Schaufenster mit
  * „Termin anzeigen“.
- * Die Kategorien legt die App an (src/data/pushActions.native.ts); gleiche Zuordnung wie src/data/pushTarget.ts.
+ * Die Kategorien legt die App an (src/data/pushNative.native.ts); gleiche Zuordnung wie src/data/pushTarget.ts.
  * Ältere Builds kennen die Kategorie nicht und zeigen die Mitteilung ohne Knöpfe.
  */
 function expoCategory(p: Payload): string | null {

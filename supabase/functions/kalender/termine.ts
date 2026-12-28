@@ -191,7 +191,7 @@ const placeOf = (v: unknown): string | undefined => {
 };
 
 // Cal.com-Buchung erkennen: UID „<nummer>@Cal.com“ oder Link cal.com/booking/<nummer> in der Beschreibung.
-// Dieselbe Regel steht in der App (src/data/calBooking.ts); ändert sich eine, die andere mitändern.
+// Dieselbe Regel steht in der App (packages/daten/data/calBooking.ts); ändert sich eine, die andere mitändern.
 const CAL_UID = /^([A-Za-z0-9_-]{6,64})@cal\.com$/i;
 const CAL_LINK = /https:\/\/(?:app\.)?cal\.com\/booking\/([A-Za-z0-9_-]{6,64})/i;
 function calBookingId(uid?: string | null, description?: string | null): string | undefined {

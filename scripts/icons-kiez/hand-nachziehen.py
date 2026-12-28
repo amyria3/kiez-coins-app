@@ -84,7 +84,7 @@ def transform(ds,params):
 def run(icon):
     if icon not in PARAMS: sys.exit('Für %s fehlen die Parameter: --params seed,neigung,biegung,kippen,ausrutscher'%icon)
     params=PARAMS[icon]
-    ks=open(REPO+'/src/components/icons/svgs.ts').read(); kt=open(REPO+'/src/components/icons/klartextSvgs.ts').read()
+    ks=open(REPO+'/packages/ui/components/icons/svgs.ts').read(); kt=open(REPO+'/packages/ui/components/icons/klartextSvgs.ts').read()
     m=re.search(r"\n  '?%s'?: \{.*?\n  \},"%re.escape(icon),ks,re.S); blk=m.group(0)
     ds=re.findall(r' d="([^"]+)"',blk); nd=transform(ds,params); nblk=blk
     for o,n in zip(ds,nd): nblk=nblk.replace(' d="%s"'%o,' d="%s"'%n,1)
@@ -94,6 +94,6 @@ def run(icon):
     for o,n in zip(ds2,nd2): nbody=nbody.replace(' d="%s"'%o,' d="%s"'%n,1)
     kt=kt[:mm.start(2)]+nbody+kt[mm.end(2):]
     if WRITE:
-        open(REPO+'/src/components/icons/svgs.ts','w').write(ks); open(REPO+'/src/components/icons/klartextSvgs.ts','w').write(kt)
+        open(REPO+'/packages/ui/components/icons/svgs.ts','w').write(ks); open(REPO+'/packages/ui/components/icons/klartextSvgs.ts','w').write(kt)
     print(icon,'Kiez',len(ds),'Pfade',sum(map(len,nd)),'Zeichen; Klartext',len(ds2),'Pfade',sum(map(len,nd2)),'Zeichen','geschrieben' if WRITE else '')
 for icon in (ONLY or PARAMS): run(icon)
