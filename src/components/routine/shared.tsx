@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useEffect, useState } from 'react';
-import { AccessibilityInfo, Animated, AppState, View } from 'react-native';
+import { Animated, AppState, View } from 'react-native';
 import { whenUntouched } from '../../lib/touching';
 
 import { type ShowcaseEvent } from '../../data/showcase';
@@ -135,15 +135,5 @@ export const ScrollToView = createContext<((view: View, align?: 'top' | 'bottom'
 
 export const StackHead = createContext<((height: number) => void) | null>(null);
 
-/** Wer in den Systemeinstellungen weniger Bewegung wählt, bekommt kein Wackeln */
-export function useReduceMotion(): boolean {
-  const [reduce, setReduce] = useState(false);
-  useEffect(() => {
-    AccessibilityInfo.isReduceMotionEnabled().then(setReduce, () => {});
-    const sub = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduce);
-    return () => sub.remove();
-  }, []);
-  return reduce;
-}
 
 /** Überschrift mit Anzahl, darunter die Karten nebeneinander zum Wischen */

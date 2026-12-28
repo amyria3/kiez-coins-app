@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useRouter } from 'expo-router';
 
 import { Button } from '@kiezcoins/ui/components/Button';
-import { KaterCard } from '../../components/Content';
+import { KaterCard } from '@kiezcoins/ui/components/Content';
 import { SwitchRow } from '@kiezcoins/ui/components/Form';
 import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
 import { useStore } from '../../data/store';

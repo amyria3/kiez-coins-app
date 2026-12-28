@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 
 import { supabase } from '@kiezcoins/daten/lib/supabase';
 import { upcomingCalendarEvents } from '@kiezcoins/daten/data/calendar';
-import { sameKiez } from './location';
+import { sameKiez } from '@kiezcoins/daten/data/location';
 import { localDate } from '@kiezcoins/daten/data/reminders';
 import { useCalendarEnabled, useRoutineEnabled } from './routine';
 import { groupShowcaseOn, savedEvents } from './showcase';

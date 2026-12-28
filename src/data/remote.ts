@@ -11,7 +11,8 @@ export { loadCommentLikers, loadLikers, loadLiveData, loadChallenge, loadOwnProf
 export type { LiveData } from './remote/load';
 export { solveRiddle, withRiddles } from './remote/riddles';
 export type { RiddleResult } from './remote/riddles';
-export { photoUrl, ShownError, errorDetail, errorText } from './remote/mapping';
+export { photoUrl } from './remote/mapping';
+export { ShownError, errorDetail, errorText } from '@kiezcoins/daten/lib/errors';
 export { isPrivateChallenge, isPrivateShowcasePhoto, showcaseVisibilityOf, placePostPhotos, signPhotos, syncChallengePhotos, syncShowcasePhotos } from './remote/photos';
 export { ensureOwnProfile, saveOwnProfile, takenHandles, saveHandle, claimStrangerHandle, uploadPhoto, saveAvatar, isDefaultParticipation, setParticipation, cleanPages, createChallenge, groupActions, createGroupTask, setChallengePages, challengeActions, editChallenge, editDeletedChallenge, closeChallenge, saveDraft } from './remote/write';
 export type { NewChallenge, Participation, NewGroupTask, ChallengeEdit, DraftInput, Riddle } from './remote/write';

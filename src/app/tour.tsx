@@ -9,7 +9,7 @@ import { ActionBar } from '@kiezcoins/ui/components/ActionBar';
 import { Button } from '@kiezcoins/ui/components/Button';
 import { IconButton } from '@kiezcoins/ui/components/IconButton';
 
-import { KaterCard } from '../components/Content';
+import { KaterCard } from '@kiezcoins/ui/components/Content';
 import { KaterCircle } from '@kiezcoins/ui/components/icons/KaterCircle';
 import { CheckOption, SwitchRow, TextField } from '@kiezcoins/ui/components/Form';
 import { explain } from '@kiezcoins/ui/components/Nudge';

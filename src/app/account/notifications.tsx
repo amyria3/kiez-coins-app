@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet } from 'react-native';
 
-import { FieldGroup, QuestionHint, SettingsSections } from '../../components/Content';
+import { FieldGroup, QuestionHint, SettingsSections } from '@kiezcoins/ui/components/Content';
 import { SwitchRow } from '@kiezcoins/ui/components/Form';
 import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
 import { Text } from '@kiezcoins/ui/components/T';

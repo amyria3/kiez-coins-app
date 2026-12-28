@@ -12,7 +12,8 @@ import type {
   UserReportReason,
 } from '../types';
 import { loadBlockedIds } from './load';
-import { check, ShownError, toUser } from './mapping';
+import { check, toUser } from './mapping';
+import { ShownError } from '@kiezcoins/daten/lib/errors';
 import { PRIVATE_BUCKET, removePhotos } from './photos';
 import { PHOTO_BUCKET, ProfileRow, selectProfiles } from './rows';
 import { rpc } from './write';

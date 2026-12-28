@@ -29,7 +29,7 @@ import { t } from '@kiezcoins/sprache/texts';
 import { useFeature } from '../data/unlock';
 import { PrivateSignalProvider } from '@kiezcoins/ui/theme/signal';
 import { color, text } from '@kiezcoins/ui/theme/tokens';
-import { FieldGroup, SettingsSections } from './Content';
+import { FieldGroup, SettingsSections } from '@kiezcoins/ui/components/Content';
 import { MODE_OF_TAB, Segments, TAB_OF_MODE, TabsNavigation } from './FeedHeader';
 import { ME_TABS } from './feed/feedConstants';
 import { useCalendarSwitchCount } from './CalendarSettings';

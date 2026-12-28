@@ -4,7 +4,7 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 
 import { AvatarCropper } from '../../components/AvatarCropper';
 import { Button } from '@kiezcoins/ui/components/Button';
-import { FieldGroup, Notice, SettingsSections } from '../../components/Content';
+import { FieldGroup, Notice, SettingsSections } from '@kiezcoins/ui/components/Content';
 import { Dropdown } from '@kiezcoins/ui/components/Dropdown';
 import { EMAIL_FIELD, ghostUnderPill, NAME_FIELD, PHONE_FIELD, SIDE_PILL_TOP, SwitchRow, TextField } from '@kiezcoins/ui/components/Form';
 import { choosePhoto } from '../../components/PhotoFields';

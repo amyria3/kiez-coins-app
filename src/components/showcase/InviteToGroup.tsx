@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Button } from '@kiezcoins/ui/components/Button';
-import { FieldGroup, Notice, QuestionHint } from '../Content';
+import { FieldGroup, Notice, QuestionHint } from '@kiezcoins/ui/components/Content';
 import { TextField } from '@kiezcoins/ui/components/Form';
 import { InviteFan } from '../InviteFan';
 import { Text } from '@kiezcoins/ui/components/T';

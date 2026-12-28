@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Button } from '@kiezcoins/ui/components/Button';
-import { CHAT_GAP_SAME, FieldGroup, KaterCard, Notice, QuestionHint } from '../../components/Content';
+import { CHAT_GAP_SAME, FieldGroup, KaterCard, Notice, QuestionHint } from '@kiezcoins/ui/components/Content';
 import { SwitchRow } from '@kiezcoins/ui/components/Form';
 import { stateOf } from '../../components/routine/calendar';
 import { SubScreen } from '@kiezcoins/ui/components/SubScreen';

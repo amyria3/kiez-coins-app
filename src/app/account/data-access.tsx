@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '@kiezcoins/ui/components/T';
 
-import { FieldGroup, Notice, QuestionHint, SettingsSections } from '../../components/Content';
+import { FieldGroup, Notice, QuestionHint, SettingsSections } from '@kiezcoins/ui/components/Content';
 import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
 import { loadMyDataAccess, type DataAccess } from '../../data/dataAccess';
 import { formatDateLong } from '../../data/format';

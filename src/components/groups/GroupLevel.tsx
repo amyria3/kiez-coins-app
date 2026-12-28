@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 
 import { Button } from '@kiezcoins/ui/components/Button';
-import { FieldGroup, Notice } from '../Content';
+import { FieldGroup, Notice } from '@kiezcoins/ui/components/Content';
 import { RadioGroup, RadioOption, SWITCH_ROW_PADDING } from '@kiezcoins/ui/components/Form';
 import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
 import { Text } from '@kiezcoins/ui/components/T';

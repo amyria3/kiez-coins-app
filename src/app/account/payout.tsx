@@ -3,7 +3,7 @@ import { StyleSheet } from 'react-native';
 import { Text } from '@kiezcoins/ui/components/T';
 
 import { Button } from '@kiezcoins/ui/components/Button';
-import { FieldGroup, QuestionHint, SettingsSections } from '../../components/Content';
+import { FieldGroup, QuestionHint, SettingsSections } from '@kiezcoins/ui/components/Content';
 import { SwitchRow, TextField } from '@kiezcoins/ui/components/Form';
 import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
 import { isValidIban } from '../../data/format';

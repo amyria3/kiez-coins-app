@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator } from 'react-native';
 import { Redirect } from 'expo-router';
 
-import { Notice } from '../../../components/Content';
+import { Notice } from '@kiezcoins/ui/components/Content';
 import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
 import { useShowcaseRouteId, withShowcaseRoute } from '../../../components/showcase/ShowcaseRoute';
 import { loadShowcase } from '../../../data/showcase';

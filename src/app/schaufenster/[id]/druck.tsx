@@ -4,7 +4,7 @@ import { Image } from 'expo-image';
 import { useFocusEffect } from 'expo-router';
 
 import { Button } from '@kiezcoins/ui/components/Button';
-import { Explanation, FieldGroup, Notice, QuestionHint } from '../../../components/Content';
+import { Explanation, FieldGroup, Notice, QuestionHint } from '@kiezcoins/ui/components/Content';
 import { CheckOption } from '@kiezcoins/ui/components/Form';
 import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
 import { SortableList } from '@kiezcoins/ui/components/SortableList';

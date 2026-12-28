@@ -1,15 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 
 import { upcomingCalendarEvents, type CalendarEvent } from '@kiezcoins/daten/data/calendar';
-import { dayAgenda } from '../../data/dayAgenda';
-import { useHiddenEvents } from '../../data/hiddenEvents';
+import { dayAgenda } from '@kiezcoins/daten/data/dayAgenda';
+import { useHiddenEvents } from '@kiezcoins/daten/data/hiddenEvents';
 import { addDays, loadReminders, localDate, type Reminder } from '@kiezcoins/daten/data/reminders';
-import { useCalendarEnabled } from '../../data/routine';
-import { useRoutineData } from '../../data/routineView';
-import { savedEvents } from '../../data/showcase';
-import { useStore } from '../../data/store';
 import { localeTag, t } from '@kiezcoins/sprache/texts';
-import type { Saved } from './shared';
+import { useAccount, type SavedEvent } from '@kiezcoins/daten/lib/account';
 
 /** So weit liefert die Edge Function Termine aus verbundenen Kalendern (wie RoutineContent) */
 const CALENDAR_DAYS = 60;
@@ -25,11 +21,9 @@ const SHOWN = 3;
  * `undefined` ohne gültigen Tag.
  */
 export function useDayAgendaText(day: string | null, skipId?: string): string | undefined {
-  const published = useRoutineData();
-  const calendarOn = useCalendarEnabled();
+  const { dayData: published, calendarOn, loadSaved } = useAccount();
   const hidden = useHiddenEvents();
-  const { currentUserId } = useStore();
-  const [own, setOwn] = useState<{ list: Reminder[]; events: CalendarEvent[]; saved: Saved[] } | null>(null);
+  const [own, setOwn] = useState<{ list: Reminder[]; events: CalendarEvent[]; saved: SavedEvent[] } | null>(null);
   const needOwn = !published && !!day;
   useEffect(() => {
     if (!needOwn || own) return;
@@ -37,14 +31,14 @@ export function useDayAgendaText(day: string | null, skipId?: string): string | 
     Promise.all([
       loadReminders().catch(() => null),
       calendarOn ? upcomingCalendarEvents(CALENDAR_DAYS).catch(() => []) : Promise.resolve([]),
-      currentUserId ? savedEvents(currentUserId).catch(() => []) : Promise.resolve([]),
+      loadSaved().catch(() => []),
     ]).then(([list, events, saved]) => {
       if (live) setOwn({ list: list ?? [], events: events.filter((e) => !hidden.has(e.id)), saved });
     });
     return () => {
       live = false;
     };
-  }, [needOwn, own, calendarOn, currentUserId, hidden]);
+  }, [needOwn, own, calendarOn, loadSaved, hidden]);
   // Kalender beim Öffnen frisch abrufen; bis die Antwort da ist, gilt der Stand der Routine (Daria, 2026-11-28)
   const [fresh, setFresh] = useState<CalendarEvent[] | null>(null);
   useEffect(() => {

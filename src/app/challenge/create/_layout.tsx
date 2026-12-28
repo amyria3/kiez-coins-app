@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useState, type Dispa
 import { Alert } from 'react-native';
 import { Stack, useGlobalSearchParams, useRouter } from 'expo-router';
 
-import { findPlace, roundCoords, type Coords } from '../../../data/location';
+import { findPlace, roundCoords, type Coords } from '@kiezcoins/daten/data/location';
 import { useStore } from '../../../data/store';
 import { captionsFor } from '../../../data/captions';
 import type { Challenge, ExtraPhoto, ImageSource, PhotoText, PlacedSticker } from '../../../data/types';

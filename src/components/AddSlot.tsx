@@ -4,7 +4,7 @@ import { t } from '@kiezcoins/sprache/texts';
 import { useColumnGap } from '@kiezcoins/ui/theme/layout';
 import { appLook } from '@kiezcoins/ui/theme/look';
 import { themed, color, fields, page, radius, space, text } from '@kiezcoins/ui/theme/tokens';
-import { HandFrame } from './HandFrame';
+import { HandFrame } from '@kiezcoins/ui/components/HandFrame';
 import { Icon } from '@kiezcoins/ui/components/icons/Icon';
 import { Text } from '@kiezcoins/ui/components/T';
 

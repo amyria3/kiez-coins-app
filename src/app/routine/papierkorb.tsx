@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { FieldGroup, Notice } from '../../components/Content';
+import { FieldGroup, Notice } from '@kiezcoins/ui/components/Content';
 import { HandButton } from '../../components/routine/cards';
 import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
 import { Text } from '@kiezcoins/ui/components/T';

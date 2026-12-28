@@ -6,7 +6,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Avatar, hiddenText, useHideName } from '../../../components/AuthorRow';
 import { BadgeStrip } from '../../../components/BadgeStrip';
 import { Button, COLUMN_WIDTH } from '@kiezcoins/ui/components/Button';
-import { QuestionHint } from '../../../components/Content';
+import { QuestionHint } from '@kiezcoins/ui/components/Content';
 import { Icon } from '@kiezcoins/ui/components/icons/Icon';
 import { NavRow } from '@kiezcoins/ui/components/Rows';
 import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
@@ -30,7 +30,7 @@ import { loadMemberCards, type MemberCard } from '../../../data/teamCards';
 import { themed, color, space, text } from '@kiezcoins/ui/theme/tokens';
 import { t, tAbout } from '@kiezcoins/sprache/texts';
 import { useGoBack } from '@kiezcoins/ui/lib/goBack';
-import { openLink } from '@kiezcoins/daten/lib/places';
+import { openLink } from '@kiezcoins/ui/lib/places';
 import { useLook } from '@kiezcoins/ui/theme/look';
 import { feedHref } from '../../../lib/feedLink';
 

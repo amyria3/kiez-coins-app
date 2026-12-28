@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type ComponentProps, type Re
 import { Alert, Animated, Pressable, StyleSheet, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 
-import { FieldGroup, Notice, SettingsSections } from '../../components/Content';
+import { FieldGroup, Notice, SettingsSections } from '@kiezcoins/ui/components/Content';
 import { CrownIcon } from '@kiezcoins/ui/components/icons/Brand';
 import { Icon } from '@kiezcoins/ui/components/icons/Icon';
 

@@ -10,7 +10,7 @@ import { useFocusColor } from '@kiezcoins/ui/theme/signal';
 import { color, radius, size, space, text, themed } from '@kiezcoins/ui/theme/tokens';
 import { ComposerFrame, composerInput } from '../Composer';
 import type { RiddleReward } from '../../data/types';
-import { Notice } from '../Content';
+import { Notice } from '@kiezcoins/ui/components/Content';
 import { POST_PHOTO_ASPECT } from '../PhotoFields';
 import { PhotoTextOverlay } from '../PhotoText';
 import { StickerOverlay } from '../sticker/StickerLayer';

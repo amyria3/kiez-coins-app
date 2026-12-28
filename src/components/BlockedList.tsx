@@ -9,7 +9,7 @@ import type { User } from '../data/types';
 import { themed, color, space, text } from '@kiezcoins/ui/theme/tokens';
 import { AuthorRow } from './AuthorRow';
 import { Button } from '@kiezcoins/ui/components/Button';
-import { QuestionHint } from './Content';
+import { QuestionHint } from '@kiezcoins/ui/components/Content';
 import { Text } from '@kiezcoins/ui/components/T';
 
 /**

@@ -3,7 +3,7 @@ import { Text } from '@kiezcoins/ui/components/T';
 import { useRouter, type Href } from 'expo-router';
 
 import { Button } from '@kiezcoins/ui/components/Button';
-import { FieldGroup, QuestionHint } from '../components/Content';
+import { FieldGroup, QuestionHint } from '@kiezcoins/ui/components/Content';
 import { Chip, ChipGroup, RadioOption } from '@kiezcoins/ui/components/Form';
 import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
 import { useAuth } from '../data/auth';

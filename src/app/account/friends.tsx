@@ -5,7 +5,7 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 
 import { AuthorRow } from '../../components/AuthorRow';
 import { Button } from '@kiezcoins/ui/components/Button';
-import { FieldGroup, Notice, SettingsSections } from '../../components/Content';
+import { FieldGroup, Notice, SettingsSections } from '@kiezcoins/ui/components/Content';
 import { CopyField, TextField } from '@kiezcoins/ui/components/Form';
 import { useNudge } from '@kiezcoins/ui/components/Nudge';
 import { InviteQr } from '../../components/InviteQr';
@@ -17,7 +17,7 @@ import type { User } from '../../data/types';
 import { themed, color, space, text } from '@kiezcoins/ui/theme/tokens';
 import { t } from '@kiezcoins/sprache/texts';
 import { useGoBack } from '@kiezcoins/ui/lib/goBack';
-import { shareText } from '@kiezcoins/daten/lib/share';
+import { shareText } from '@kiezcoins/ui/lib/share';
 import { BlockedList } from '../../components/BlockedList';
 import { CodePill } from '../../components/CodePill';
 import { DesktopPill, useDesktopPillReady } from '@kiezcoins/ui/components/DesktopAside';

@@ -20,6 +20,7 @@ import { StackDialogHost } from '../components/routine/stacks';
 import { TourOffer } from '../components/TourOffer';
 import { AuthProvider, useAuth } from '../data/auth';
 import { StoreProvider } from '../data/store';
+import { StoreAccount } from '../data/accountBridge';
 import { translateAlerts } from '@kiezcoins/ui/components/T';
 import { getLanguageChanges, loadLanguage, useTexts } from '@kiezcoins/sprache/texts';
 import { loadTexts } from '@kiezcoins/daten/lib/textsRemote';
@@ -105,7 +106,9 @@ export default function RootLayout() {
         <KeyboardProvider>
           <StoreProvider>
             <AuthProvider>
-              <RootStack filmDue={filmDue === true} />
+              <StoreAccount>
+                <RootStack filmDue={filmDue === true} />
+              </StoreAccount>
             </AuthProvider>
           </StoreProvider>
         </KeyboardProvider>

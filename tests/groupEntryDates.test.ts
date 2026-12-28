@@ -1,7 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { describe, it } from 'node:test';
 
-import { answerOf, concernsMe, doneBy, doneOn, entryKind, mergeBusy, occursOn, peopleInOrder, type GroupEntry } from '../src/data/groupEntryDates';
+import { answerOf, concernsMe, doneBy, doneOn, entryKind, mergeBusy, occursOn, peopleInOrder, type GroupEntry } from '../packages/daten/data/groupEntryDates';
 
 const entry = (patch: Partial<GroupEntry>): GroupEntry => ({
   id: 'g',

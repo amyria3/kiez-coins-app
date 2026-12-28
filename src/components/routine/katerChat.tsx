@@ -9,7 +9,7 @@ import { useFeature } from '../../data/unlock';
 import { useFocusColor } from '@kiezcoins/ui/theme/signal';
 import { themed, color, size, space, text } from '@kiezcoins/ui/theme/tokens';
 import { ComposerFrame, ComposerSend, composerInput, useGrowingInput } from '../Composer';
-import { CHAT_GAP_CHANGE, CHAT_GAP_SAME, ChatReply, KaterCard, QuestionHint } from '../Content';
+import { CHAT_GAP_CHANGE, CHAT_GAP_SAME, ChatReply, KaterCard, QuestionHint } from '@kiezcoins/ui/components/Content';
 import { IconButton } from '@kiezcoins/ui/components/IconButton';
 import { DOUBLE_ENTER, doubleEnterText } from '../../lib/doubleEnter';
 

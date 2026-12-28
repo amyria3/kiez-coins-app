@@ -5,7 +5,7 @@ import { Image } from 'expo-image';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 
 import { Button } from '@kiezcoins/ui/components/Button';
-import { Explanation, FieldGroup, KaterCard, Notice, QuestionHint, SettingsSections } from '../../components/Content';
+import { Explanation, FieldGroup, KaterCard, Notice, QuestionHint, SettingsSections } from '@kiezcoins/ui/components/Content';
 import { SwitchRow, TextField } from '@kiezcoins/ui/components/Form';
 import { LoginForm, Standby, useLoginForm } from '@kiezcoins/ui/components/LoginForm';
 import { NavigationBar } from '@kiezcoins/ui/components/NavigationBar';
@@ -21,7 +21,7 @@ import { ShowcaseFunctions } from '../../components/showcase/ShowcaseFunctions';
 import { ShowcaseSettingsRows, type SettingsArea } from '../../components/showcase/ShowcaseSettingsRows';
 import { useAuth } from '../../data/auth';
 import { CODE_RATE_LIMIT } from '@kiezcoins/daten/lib/signIn';
-import { suggestKiez } from '../../data/location';
+import { suggestKiez } from '@kiezcoins/daten/data/location';
 import { isKnownEmail } from '../../lib/knownEmails';
 import { loadOwnProfile } from '../../data/remote';
 import { createShowcase, currentOwnShowcaseOf, handleFromShowcase, hasDigitalCard, myShowcases, showcasePublicLink, type Showcase } from '../../data/showcase';

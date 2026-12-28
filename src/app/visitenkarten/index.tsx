@@ -3,7 +3,7 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 
 import { Button } from '@kiezcoins/ui/components/Button';
-import { Explanation } from '../../components/Content';
+import { Explanation } from '@kiezcoins/ui/components/Content';
 import { GroupsHead, kinWays, RegisterIndex, RegisterRow } from '../../components/GroupCard';
 import { useDesktopContentWidth } from '@kiezcoins/ui/components/desktopColumns';
 import { FEED_WALL_WIDTH, useDesktop } from '@kiezcoins/ui/theme/layout';

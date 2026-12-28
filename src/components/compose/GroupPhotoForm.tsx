@@ -5,7 +5,7 @@ import { useStore } from '../../data/store';
 import type { Challenge, ExtraPhoto, PlacedSticker } from '../../data/types';
 import { themed, color, text } from '@kiezcoins/ui/theme/tokens';
 import { Button } from '@kiezcoins/ui/components/Button';
-import { FieldGroup } from '../Content';
+import { FieldGroup } from '@kiezcoins/ui/components/Content';
 import { Chip, ChipGroup } from '@kiezcoins/ui/components/Form';
 import { ExtraPhotos, PhotoCaptions, PhotoPicker } from '../PhotoFields';
 import { captionsFor, setCaption, withoutCaption } from '../../data/captions';

@@ -3,7 +3,7 @@ import { Keyboard } from 'react-native';
 import { useGlobalSearchParams, useRouter } from 'expo-router';
 
 import { Button } from '@kiezcoins/ui/components/Button';
-import { FieldGroup, QuestionHint } from '../../../components/Content';
+import { FieldGroup, QuestionHint } from '@kiezcoins/ui/components/Content';
 import { Chip, ChipGroup } from '@kiezcoins/ui/components/Form';
 import { t } from '@kiezcoins/sprache/texts';
 import { SubScreen } from '@kiezcoins/ui/components/SubScreen';

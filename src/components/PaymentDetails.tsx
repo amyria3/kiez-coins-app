@@ -4,7 +4,7 @@ import { Text } from '@kiezcoins/ui/components/T';
 import { formatCents, formatEuroCents } from '../data/format';
 import type { Challenge, PayoutShare, User } from '../data/types';
 import { themed, color, space, text } from '@kiezcoins/ui/theme/tokens';
-import { Notice, QuestionHint } from './Content';
+import { Notice, QuestionHint } from '@kiezcoins/ui/components/Content';
 import { CopyField } from '@kiezcoins/ui/components/Form';
 import { t, tAbout } from '@kiezcoins/sprache/texts';
 

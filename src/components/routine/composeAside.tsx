@@ -8,8 +8,8 @@ import { t } from '@kiezcoins/sprache/texts';
 import { themed, color, space } from '@kiezcoins/ui/theme/tokens';
 import { Icon } from '@kiezcoins/ui/components/icons/Icon';
 import { Text } from '@kiezcoins/ui/components/T';
-import { ReminderForm } from './ReminderForm';
-import { useReduceMotion } from './shared';
+import { ReminderForm } from '@kiezcoins/routine/ReminderForm';
+import { useReduceMotion } from '@kiezcoins/ui/lib/reduceMotion';
 import { styles as routineStyles } from './styles';
 
 /** Ganze Bewegung; Kater, Kalender und Formular laufen versetzt darin */
