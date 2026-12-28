@@ -820,7 +820,23 @@ export function CalendarCard({ event: e }: { event: CalendarEvent }) {
         <Text noTranslate style={[styles.state, styles.stateQuiet]}>
           {e.calendar || t('Aus Deinem Kalender')}
         </Text>
-        <ManageButton dots={color.routine.ink} style={styles.more} label="Mehr zu diesem Termin" openRef={menu} items={items} />
+        {/* Eigenes Zeichen zum Aufklappen (Maria, 2026-12-28: die drei Punkte sind fürs Menü reserviert): derselbe Pfeil
+            wie bei „Auffächern“ und „Bilanz“, zu nach unten, offen nach oben */}
+        {expandable ? (
+          <Pressable
+            onPress={() => setExpandedCard(open ? null : key)}
+            accessibilityRole="button"
+            accessibilityState={{ expanded: open }}
+            accessibilityLabel={t(open ? 'Termin zuklappen' : 'Alle Angaben zeigen')}
+            hitSlop={10}
+            style={({ pressed }) => [styles.more, styles.expandArrow, pressed && styles.expandPressed]}
+          >
+            <View style={{ transform: [{ rotate: open ? '-90deg' : '90deg' }] }}>
+              <Icon name="chevron-right" size={16} color={color.routine.ink} />
+            </View>
+          </Pressable>
+        ) : null}
+        <ManageButton dots={color.routine.ink} style={expandable ? undefined : styles.more} label="Mehr zu diesem Termin" openRef={menu} items={items} />
       </View>
     </Card>
   );
