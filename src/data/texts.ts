@@ -3,7 +3,6 @@ import { I18nManager, Linking, Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { getLocales } from 'expo-localization';
 
-import { supabase } from '../lib/supabase';
 import { germanOverlays, type LanguagePack } from '../i18n/gender';
 import type { Gender } from './types';
 import { formatTemplate } from './plural';
@@ -27,6 +26,9 @@ import { formatTemplate } from './plural';
  * `t()` nimmt das Geschlecht der Person, die die App benutzt (Texte an Dich). `tAbout(person, …)` nimmt das
  * Geschlecht der Person, über die der Text spricht (Pronomen, „Initiator“/„Initiatorin“).
  *
+ * Die geänderten Texte aus `app_texts` lädt die App selbst (`src/data/textsRemote.ts`) und reicht sie mit
+ * `setTextOverrides` herein; dieses Modul fragt keine Datenbank.
+ *
  * Neue Texte in die Tabelle bringen: `node scripts/app-texts.mjs` erzeugt SQL für den SQL-Editor.
  * Übersetzungen ergänzen: `node scripts/i18n.mjs` listet fehlende Texte je Sprache.
  */
@@ -43,7 +45,7 @@ export const languages = [
 ] as const;
 export type Lang = (typeof languages)[number]['code'];
 export const otherLanguages = ['en', 'fr', 'uk', 'ru', 'ar', 'he'] as const;
-type OtherLang = (typeof otherLanguages)[number];
+export type OtherLang = (typeof otherLanguages)[number];
 const RTL = new Set<Lang>(['ar', 'he']);
 export const isRtl = (l: Lang = lang) => RTL.has(l);
 
@@ -76,7 +78,6 @@ export function loadLanguagePack(l: Lang): Promise<void> {
 /** Alle Sprachpakete, für den Texte-Editor */
 export const loadAllLanguagePacks = () => Promise.all(otherLanguages.map(loadLanguagePack));
 
-const CACHE_KEY = 'app_texts_v2';
 const LANG_KEY = 'app_language';
 const GENDER_KEY = 'app_gender';
 
@@ -233,9 +234,15 @@ export async function loadLanguage() {
   notify();
 }
 
-type Row = { original: string; text: string } & Partial<Record<OtherLang, string | null>>;
+/** Eine Zeile aus `app_texts`, die vom Code abweicht: deutsche Fassung (`text`) und/oder Übersetzungen. */
+export type TextRow = { original: string; text?: string | null } & Partial<Record<OtherLang, string | null>>;
 
-function apply(rows: Row[]) {
+/**
+ * Geänderte Texte aus der Datenbank übernehmen. Die Texte kommen von außen herein (src/data/textsRemote.ts lädt
+ * sie aus Supabase), damit dieses Modul ohne Datenbank läuft und später in ein Paket für mehrere Apps passt
+ * (Paketschnitt im Fahrplan Kalender-App, 28.12.2026). Ohne Aufruf gelten die Texte im Code.
+ */
+export function setTextOverrides(rows: readonly TextRow[]) {
   const next = new Map<string, string>();
   const nextCms: Partial<Record<OtherLang, Map<string, string>>> = {};
   for (const row of rows) {
@@ -250,27 +257,6 @@ function apply(rows: Row[]) {
   overrides = next;
   cms = nextCms;
   notify();
-}
-
-/** Beim Start und wenn die App nach vorn kommt: erst der gespeicherte Stand, dann frisch aus Supabase. */
-export async function loadTexts() {
-  try {
-    const cached = await AsyncStorage.getItem(CACHE_KEY);
-    if (cached) apply(JSON.parse(cached));
-  } catch {
-    // ohne Speicher geht es mit den Originalen weiter
-  }
-  try {
-    const res = await supabase.from('app_texts').select('*');
-    if (res.error || !res.data) return;
-    const rows = (res.data as unknown as Row[])
-      .filter((r) => (r.text && normalizeText(r.text) !== normalizeText(r.original)) || otherLanguages.some((l) => r[l]?.trim()))
-      .map((r) => ({ original: r.original, text: r.text, ...Object.fromEntries(otherLanguages.map((l) => [l, r[l] ?? null])) }) as Row);
-    apply(rows);
-    await AsyncStorage.setItem(CACHE_KEY, JSON.stringify(rows));
-  } catch {
-    // Kein Netz: Originale
-  }
 }
 
 /** „{n, plural, one {# Tag} other {# Tage}}“ auflösen, dann Platzhalter einsetzen (src/data/plural.ts) */

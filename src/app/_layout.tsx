@@ -40,7 +40,8 @@ import { TourOffer } from '../components/TourOffer';
 import { AuthProvider, useAuth } from '../data/auth';
 import { StoreProvider } from '../data/store';
 import { translateAlerts } from '../components/T';
-import { getLanguageChanges, loadLanguage, loadTexts, useTexts } from '../data/texts';
+import { getLanguageChanges, loadLanguage, useTexts } from '../data/texts';
+import { loadTexts } from '../data/textsRemote';
 import { registerWebFonts } from '../lib/webFonts';
 import { LoadingScreen } from '../components/GearsLoader';
 import { StartFilm } from '../components/StartFilm';
@@ -115,7 +116,8 @@ export default function RootLayout() {
     loadLanguage().finally(() => setLanguageReady(true));
   }, []);
 
-  // Texte aus dem CMS (Tabelle app_texts): beim Start und jedes Mal, wenn die App wieder nach vorn kommt
+  // Geänderte Texte aus dem CMS (Tabelle app_texts): beim Start und jedes Mal, wenn die App wieder nach vorn kommt;
+  // dabei geht nur eine kurze Standabfrage raus, Zeilen nur nach einer Änderung (src/data/textsRemote.ts)
   useEffect(() => {
     loadTexts();
     const sub = AppState.addEventListener('change', (state) => state === 'active' && loadTexts());
