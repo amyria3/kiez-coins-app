@@ -828,22 +828,24 @@ export function CalendarCard({ event: e }: { event: CalendarEvent }) {
         </Text>
         {/* Eigener Knopf zum Aufklappen (Maria, 2026-12-28: die drei Punkte sind fürs Menü reserviert; zum Pfeil dann:
             „Länglicher Button (klein) ‚alle Details zeigen‘ mit dem nach unten Pfeil“). Tippen auf die Karte klappt weiter auch auf. */}
-        {/* Knopf folgt dem Kalendernamen, nur ••• schiebt sich nach rechts, wie in jeder Karte (Maria, 2026-12-28:
-            „horizontal brauchen wir ein etwas logischeres flex layout“). Ein langer Name kürzt sich, Knöpfe bleiben ganz. */}
+        {/* Knopf mittig im freien Raum zwischen Kalendername und ••• (Maria, 2026-12-28: „horizontal brauchen wir ein
+            etwas logischeres flex layout“, dann „mittig“). Ein langer Name kürzt sich, Knöpfe bleiben ganz. */}
         {expandable ? (
-          <HandButton
-            small
-            label={open ? 'Weniger zeigen' : 'Alle Details zeigen'}
-            onPress={() => setExpandedCard(open ? null : key)}
-            trailing={(ink) => (
-              // Derselbe Pfeil wie bei „Auffächern“: zu nach unten, offen nach oben
-              <View style={{ transform: [{ rotate: open ? '-90deg' : '90deg' }] }}>
-                <Icon name="chevron-right" size={12} color={ink} />
-              </View>
-            )}
-          />
+          <View style={styles.middle}>
+            <HandButton
+              small
+              label={open ? 'Weniger zeigen' : 'Alle Details zeigen'}
+              onPress={() => setExpandedCard(open ? null : key)}
+              trailing={(ink) => (
+                // Derselbe Pfeil wie bei „Auffächern“: zu nach unten, offen nach oben
+                <View style={{ transform: [{ rotate: open ? '-90deg' : '90deg' }] }}>
+                  <Icon name="chevron-right" size={12} color={ink} />
+                </View>
+              )}
+            />
+          </View>
         ) : null}
-        <ManageButton dots={color.routine.ink} style={styles.more} label="Mehr zu diesem Termin" openRef={menu} items={items} />
+        <ManageButton dots={color.routine.ink} style={expandable ? undefined : styles.more} label="Mehr zu diesem Termin" openRef={menu} items={items} />
       </View>
     </Card>
   );
