@@ -8,7 +8,7 @@ import type { ExtraPhoto, ImageSource, PhotoText, PlacedSticker } from '../../da
 import { Button } from '@kiezcoins/ui/components/Button';
 import { PhotoTextOnPhoto } from '../PhotoText';
 import { useStickerTool } from '../sticker/useStickerTool';
-import { ExtraPhotos, PhotoPicker } from '../Form';
+import { ExtraPhotos, PhotoPicker } from '../PhotoFields';
 import { Text } from '@kiezcoins/ui/components/T';
 import { SheetEditor, pagesText } from '../TextSheets';
 import { PHOTO_TAG } from '../WithMentions';

@@ -2,14 +2,14 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '@kiezcoins/ui/components/T';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useGoBack } from '../../../../lib/goBack';
+import { useGoBack } from '@kiezcoins/ui/lib/goBack';
 import { isSharedBounty, shareCentsOf } from '../../../../data/coins';
 
 import { AuthorRow } from '../../../../components/AuthorRow';
 import { Button } from '@kiezcoins/ui/components/Button';
 import { Notice, QuestionHint } from '../../../../components/Content';
-import { RadioOption, SwitchRow, TextField } from '../../../../components/Form';
-import { SubScreen } from '../../../../components/Screen';
+import { RadioOption, SwitchRow, TextField } from '@kiezcoins/ui/components/Form';
+import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
 import { formatCents, formatEuro, isValidIban, isValidPaypal, maskIbanShort } from '../../../../data/format';
 import { useChallenge, useCurrentUser, useStore } from '../../../../data/store';
 import type { PayoutMethod } from '../../../../data/types';

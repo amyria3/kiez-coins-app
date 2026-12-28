@@ -31,7 +31,7 @@ import type { TextSeries, User } from '../data/types';
 import { activeMention, insertMention, mentionSuggestions } from '../lib/mentions';
 import { MentionSuggestions, MentionText, useMentionCandidates } from './Mentions';
 import { Notice } from './Content';
-import { Chip } from './Form';
+import { Chip } from '@kiezcoins/ui/components/Form';
 import { Icon } from '@kiezcoins/ui/components/icons/Icon';
 import { StickerOverlay } from './sticker/StickerLayer';
 import type { PlacedSticker } from '../data/stickerPlacement';

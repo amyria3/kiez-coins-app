@@ -17,7 +17,7 @@ import {
   splitEdit,
   taskMenu,
   type ActionId,
-} from '../src/data/actions';
+} from '../packages/ui/lib/actions';
 
 const task = (over: Partial<Parameters<typeof taskMenu>[0]> = {}) =>
   taskMenu({ once: false, stacked: false, doneToday: false, skippedToday: false, postponedToday: false, resting: false, canPostpone: true, skipShown: false, ...over });

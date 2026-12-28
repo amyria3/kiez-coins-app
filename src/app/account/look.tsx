@@ -1,12 +1,12 @@
 import { View } from 'react-native';
 
 import { Notice, SectionLabel } from '../../components/Content';
-import { RadioOption } from '../../components/Form';
-import { SubScreen } from '../../components/Screen';
+import { RadioOption } from '@kiezcoins/ui/components/Form';
+import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
 import { t } from '@kiezcoins/sprache/texts';
 import { useLook, appLook, looks, setLook, setShade, shades, type Look, type Shade } from '@kiezcoins/ui/theme/look';
 import { space } from '@kiezcoins/ui/theme/tokens';
-import { useGoBack } from '../../lib/goBack';
+import { useGoBack } from '@kiezcoins/ui/lib/goBack';
 
 /**
  * Route `account/look` (Dein Konto › Look, Daria, 2026-11-25): Kiez oder Mono, Light-Modus vorerst ausgeblendet. Ein Wechsel

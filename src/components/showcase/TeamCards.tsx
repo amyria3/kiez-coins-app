@@ -7,7 +7,7 @@ import type { TeamCardPerson } from '../../data/showcase';
 import { t } from '@kiezcoins/sprache/texts';
 import { themed, color, space, text } from '@kiezcoins/ui/theme/tokens';
 import { FieldGroup, Notice } from '../Content';
-import { SwitchRow } from '../Form';
+import { SwitchRow } from '@kiezcoins/ui/components/Form';
 import { NavList, NavRow } from '@kiezcoins/ui/components/Rows';
 import { Text } from '@kiezcoins/ui/components/T';
 

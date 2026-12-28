@@ -7,7 +7,9 @@ import { useFocusColor } from '@kiezcoins/ui/theme/signal';
 import { themed, color, radius, space, stroke, text, groundStyle } from '@kiezcoins/ui/theme/tokens';
 import { IconButton } from '@kiezcoins/ui/components/IconButton';
 import { Icon } from '@kiezcoins/ui/components/icons/Icon';
-import { SEARCH_FADE_MS } from './feed/feedConstants';
+
+/** Suchfeld ein- und ausblenden, im Feed und in Seiten */
+export const SEARCH_FADE_MS = 380;
 
 /**
  * Das eine Suchfeld der App (2026-12-08, Bestandsaufnahme Komponenten: vorher im Feed und im Teilen-Dialog je selbst

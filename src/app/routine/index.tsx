@@ -3,10 +3,10 @@ import { StyleSheet, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { NavigationBar } from '../../components/NavigationBar';
+import { NavigationBar } from '@kiezcoins/ui/components/NavigationBar';
 import { RoutineContent } from '../../components/RoutineContent';
 import { useRoutineEnabled } from '../../data/routine';
-import { useGoBack } from '../../lib/goBack';
+import { useGoBack } from '@kiezcoins/ui/lib/goBack';
 import { themed, color, space, groundStyle } from '@kiezcoins/ui/theme/tokens';
 import { useLook } from '@kiezcoins/ui/theme/look';
 import { feedHref } from '../../lib/feedLink';

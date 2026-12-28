@@ -11,7 +11,7 @@ import { GroupInvites } from '../../components/GroupInvites';
 import { CodePill } from '../../components/CodePill';
 import { DesktopPill, useDesktopPillReady } from '@kiezcoins/ui/components/DesktopAside';
 import { FEED_WALL_WIDTH, useDesktop } from '@kiezcoins/ui/theme/layout';
-import { SubScreen } from '../../components/Screen';
+import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
 import { countsTowardLimit, MAX_GROUPS } from '../../data/groups';
 import { moved } from '../../data/groupOrder';
 import { useMyShowcases } from '../../data/showcase';
@@ -19,7 +19,7 @@ import { useStore } from '../../data/store';
 import { themed, color, space, text } from '@kiezcoins/ui/theme/tokens';
 import { explain } from '@kiezcoins/ui/components/Nudge';
 import { t } from '@kiezcoins/sprache/texts';
-import { useGoBack } from '../../lib/goBack';
+import { useGoBack } from '@kiezcoins/ui/lib/goBack';
 import { useLook } from '@kiezcoins/ui/theme/look';
 import { feedHref, groupFeedHref } from '../../lib/feedLink';
 

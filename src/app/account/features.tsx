@@ -4,14 +4,14 @@ import { CalendarSettings } from '../../components/CalendarSettings';
 import { CrosspostSwitches } from '../../components/CrosspostSwitches';
 import { FeatureSwitches } from '../../components/FeatureSwitches';
 import { QuickAccessChoice } from '../../components/QuickAccessChoice';
-import { SubScreen } from '../../components/Screen';
-import { SwitchRow } from '../../components/Form';
+import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
+import { SwitchRow } from '@kiezcoins/ui/components/Form';
 import { useCrosspostAvailable, useCrosspostEnabled } from '../../data/crosspost';
 import { setExtraShown, useExtrasShown } from '../../data/features';
 import { useCalendarAvailable, useCalendarOn } from '../../data/routine';
 import { useShowcaseEnabled } from '../../data/showcase';
 import { useStore } from '../../data/store';
-import { useGoBack } from '../../lib/goBack';
+import { useGoBack } from '@kiezcoins/ui/lib/goBack';
 import { useLook } from '@kiezcoins/ui/theme/look';
 
 /**

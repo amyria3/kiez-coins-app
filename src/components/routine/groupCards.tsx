@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 
-import { groupEntryMenu } from '../../data/actions';
+import { groupEntryMenu } from '@kiezcoins/ui/lib/actions';
 import { answerOf, doneBy, doneOn, entryKind, isUndatedEntry, peopleInOrder, type BusySlot, type GroupEntry, type GroupPerson } from '../../data/groupEntryDates';
 import { whenText } from '../../data/katerRoutine';
 import { capitalize } from '@kiezcoins/daten/data/reminderDates';
@@ -11,7 +11,7 @@ import { useStore } from '../../data/store';
 import { t } from '@kiezcoins/sprache/texts';
 import type { User } from '../../data/types';
 import { color, space, text, themed } from '@kiezcoins/ui/theme/tokens';
-import { ManageButton, resolveActions } from '../ActionMenu';
+import { ManageButton, resolveActions } from '@kiezcoins/ui/components/ActionMenu';
 import { Avatar } from '../AuthorRow';
 import { ClampText } from '@kiezcoins/ui/components/ClampText';
 import { LinkedText } from '../Content';

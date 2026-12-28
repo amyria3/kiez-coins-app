@@ -3,12 +3,12 @@ import { Alert, Animated, Pressable, StyleSheet, View } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
 
 import { FieldGroup, Notice, SettingsSections } from '../../components/Content';
-import { CrownIcon } from '../../components/icons/Brand';
+import { CrownIcon } from '@kiezcoins/ui/components/icons/Brand';
 import { Icon } from '@kiezcoins/ui/components/icons/Icon';
 
 import { Marked, NavGroup, NavGroupRow, NavList, NavRow } from '@kiezcoins/ui/components/Rows';
 import { ProfileHeader } from '../../components/ProfileHeader';
-import { SubScreen } from '../../components/Screen';
+import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
 import { TabBar } from '../../components/TabBar';
 import { SurveyOverlay } from '../../components/SurveyOverlay';
 import { salutation } from '../../data/format';
@@ -23,7 +23,7 @@ import { getLanguage, getLanguageChoice, languages, t } from '@kiezcoins/sprache
 import { useLook, appLook, lookName } from '@kiezcoins/ui/theme/look';
 import { useModes } from '../../data/features';
 import { useFunctionCount } from '../../components/FeatureSwitches';
-import { useGoBack } from '../../lib/goBack';
+import { useGoBack } from '@kiezcoins/ui/lib/goBack';
 import { useMyShowcases, useShowcaseOffered, type TeamCardPerson } from '../../data/showcase';
 import { loadMyCards } from '../../data/teamCards';
 import type { Group } from '../../data/types';

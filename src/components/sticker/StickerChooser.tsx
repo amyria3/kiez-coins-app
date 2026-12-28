@@ -25,7 +25,7 @@ import { AddSlot } from '../AddSlot';
 import { Button } from '@kiezcoins/ui/components/Button';
 import { Explanation, Notice } from '../Content';
 import { Dialog } from '@kiezcoins/ui/components/Dialog';
-import { TextField } from '../Form';
+import { TextField } from '@kiezcoins/ui/components/Form';
 import { IconButton } from '@kiezcoins/ui/components/IconButton';
 import { Text } from '@kiezcoins/ui/components/T';
 

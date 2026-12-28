@@ -8,7 +8,7 @@ import { isPostOnly, type Challenge } from '../data/types';
 import { t } from '@kiezcoins/sprache/texts';
 import { themed, color, space, text } from '@kiezcoins/ui/theme/tokens';
 import { Button } from '@kiezcoins/ui/components/Button';
-import { SwitchRow } from './Form';
+import { SwitchRow } from '@kiezcoins/ui/components/Form';
 import { Dialog } from '@kiezcoins/ui/components/Dialog';
 import { Text } from '@kiezcoins/ui/components/T';
 

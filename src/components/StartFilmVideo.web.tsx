@@ -14,7 +14,7 @@ import type { StartFilmVideoProps } from './StartFilmVideo';
  * die App da statt eines Films mit Startknopf.
  */
 export function StartFilmVideo({ source, onFirstFrame, onEnd, onError }: StartFilmVideoProps) {
-  // Adresse der Datei im Web-Export wie bei den Schriften (lib/webFonts.ts)
+  // Adresse der Datei im Web-Export wie bei den Schriften (packages/ui/theme/fonts.ts)
   const src = Asset.fromModule(source).uri;
   const ref = useRef<HTMLVideoElement>(null);
   useEffect(() => {

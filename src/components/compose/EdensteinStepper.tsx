@@ -2,7 +2,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { t } from '@kiezcoins/sprache/texts';
 import { themed, color, space, text } from '@kiezcoins/ui/theme/tokens';
-import { LivingCrystal } from '../icons/Brand';
+import { LivingCrystal } from '@kiezcoins/ui/components/icons/Brand';
 import { Stepper } from '@kiezcoins/ui/components/Stepper';
 import { Text } from '@kiezcoins/ui/components/T';
 

@@ -3,7 +3,7 @@ import { StyleSheet } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 
 import { FieldGroup, Notice, QuestionHint } from '../Content';
-import { ChoiceRow, RadioGroup, RadioOption, SwitchRow } from '../Form';
+import { ChoiceRow, RadioGroup, RadioOption, SwitchRow } from '@kiezcoins/ui/components/Form';
 import { Text } from '@kiezcoins/ui/components/T';
 import { loadCalendarPrefs, loadShares, setCalendarPrefs, shareMyCalendar, type CalendarPrefs, type ShareLevel } from '../../data/groupCalendar';
 import { errorText } from '../../data/remote';

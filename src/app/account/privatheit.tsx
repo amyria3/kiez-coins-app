@@ -1,7 +1,7 @@
 import { FieldGroup, QuestionHint, SettingsSections } from '../../components/Content';
-import { SubScreen } from '../../components/Screen';
+import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
 import { PRIVACY_FAQ } from '../../data/privacy';
-import { useGoBack } from '../../lib/goBack';
+import { useGoBack } from '@kiezcoins/ui/lib/goBack';
 import { useLook } from '@kiezcoins/ui/theme/look';
 
 /**

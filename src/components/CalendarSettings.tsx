@@ -5,7 +5,7 @@ import * as Clipboard from 'expo-clipboard';
 
 import { Button } from '@kiezcoins/ui/components/Button';
 import { Notice, QuestionHint } from './Content';
-import { Chip, StatusRow, SwitchRow, TextField } from './Form';
+import { Chip, StatusRow, SwitchRow, TextField } from '@kiezcoins/ui/components/Form';
 import { useSaveMarks } from '@kiezcoins/ui/components/SaveMark';
 import { SetupSteps } from './SetupSteps';
 import { Text } from '@kiezcoins/ui/components/T';

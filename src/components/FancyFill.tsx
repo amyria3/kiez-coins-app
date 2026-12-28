@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Animated, Easing, StyleSheet } from 'react-native';
 import { Image } from 'expo-image';
 
-import { KATER_AVATAR_YELLOW } from './icons/katerAvatarSvg';
+import { KATER_AVATAR_YELLOW } from '@kiezcoins/ui/components/icons/katerAvatarSvg';
 
 /**
  * Verlauf für Aufmerksamkeit im Mono-Look (Daria, 2026-11-29: „für andere Elemente, die Aufmerksamkeit auf sich ziehen

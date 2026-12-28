@@ -4,10 +4,11 @@ import { useRouter } from 'expo-router';
 
 import { Button } from '@kiezcoins/ui/components/Button';
 import { Explanation } from '../../components/Content';
-import { TextField } from '../../components/Form';
+import { TextField } from '@kiezcoins/ui/components/Form';
 import { LegalLinks } from '../../components/LegalLinks';
-import { SubScreen } from '../../components/Screen';
-import { MIN_PASSWORD, useAuth } from '../../data/auth';
+import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
+import { useAuth } from '../../data/auth';
+import { MIN_PASSWORD } from '@kiezcoins/daten/lib/signIn';
 import { loadOwnProfile } from '../../data/remote';
 import { useStore } from '../../data/store';
 import { supabase } from '@kiezcoins/daten/lib/supabase';
@@ -15,7 +16,7 @@ import { themed, space } from '@kiezcoins/ui/theme/tokens';
 import { useNudge } from '@kiezcoins/ui/components/Nudge';
 import { t } from '@kiezcoins/sprache/texts';
 import { homeAfterOnboarding } from '../../data/pendingInvite';
-import { useGoBack } from '../../lib/goBack';
+import { useGoBack } from '@kiezcoins/ui/lib/goBack';
 import { useLook } from '@kiezcoins/ui/theme/look';
 
 const isEmail = (value: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());

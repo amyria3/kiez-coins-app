@@ -8,7 +8,7 @@ import { t } from '@kiezcoins/sprache/texts';
 import { shareText } from '@kiezcoins/daten/lib/share';
 import { themed, color, text } from '@kiezcoins/ui/theme/tokens';
 import { Fan, type FanPanel } from '@kiezcoins/ui/components/Fan';
-import { CopyField } from './Form';
+import { CopyField } from '@kiezcoins/ui/components/Form';
 import { InviteQr } from './InviteQr';
 import { scrollIntoView } from '@kiezcoins/ui/components/Nudge';
 import { Text } from '@kiezcoins/ui/components/T';

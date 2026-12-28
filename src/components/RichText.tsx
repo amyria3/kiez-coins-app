@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, View, type StyleProp, type TextStyle } from 'react-native';
 
-import { TextField } from './Form';
+import { TextField } from '@kiezcoins/ui/components/Form';
 import type { SaveState } from '@kiezcoins/ui/components/SaveMark';
 import { Text } from '@kiezcoins/ui/components/T';
 import { parseRich, toggleBullets, wrapSelection, type Inline } from '../data/richText';

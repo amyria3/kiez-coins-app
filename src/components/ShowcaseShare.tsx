@@ -11,7 +11,7 @@ import { letzteGrenzeText } from '../data/grenze';
 import { themed, color, radius, space, text } from '@kiezcoins/ui/theme/tokens';
 import { Button } from '@kiezcoins/ui/components/Button';
 import { Notice } from './Content';
-import { EMAIL_FIELD, GIVEN_NAME_FIELD, NAME_FIELD, TextField } from './Form';
+import { EMAIL_FIELD, GIVEN_NAME_FIELD, NAME_FIELD, TextField } from '@kiezcoins/ui/components/Form';
 import { useKeyboardHeight } from '@kiezcoins/ui/components/Keyboard';
 import { scrollIntoView } from '@kiezcoins/ui/components/Nudge';
 import { Text } from '@kiezcoins/ui/components/T';

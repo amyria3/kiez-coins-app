@@ -12,7 +12,7 @@ import { t } from '@kiezcoins/sprache/texts';
 import { useAppDimensions } from '@kiezcoins/ui/theme/layout';
 import { themed, color, page, space, stroke, text, groundStyle } from '@kiezcoins/ui/theme/tokens';
 import { Avatar } from './AuthorRow';
-import { Cat } from './icons/Brand';
+import { Cat } from '@kiezcoins/ui/components/icons/Brand';
 import { Text } from '@kiezcoins/ui/components/T';
 
 /** Lob für Dich (Migration für Lob nötig, sonst keine Zahl). Nur mit Konto. */

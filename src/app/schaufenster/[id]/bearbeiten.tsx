@@ -6,7 +6,8 @@ import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { AvatarCropper } from '../../../components/AvatarCropper';
 import { Button } from '@kiezcoins/ui/components/Button';
 import { FieldGroup, Notice, QuestionHint, SettingsSections } from '../../../components/Content';
-import { choosePhoto, CopyField, ghostUnderPill, PHONE_FIELD, SIDE_PILL_TOP, SwitchRow, TextField } from '../../../components/Form';
+import { CopyField, ghostUnderPill, PHONE_FIELD, SIDE_PILL_TOP, SwitchRow, TextField } from '@kiezcoins/ui/components/Form';
+import { choosePhoto } from '../../../components/PhotoFields';
 import { usePhotoCrop } from '../../../components/PhotoCropper';
 import { PHONE_PATTERN } from '../../../data/digitalCard.mjs';
 import { ColorWheel } from '../../../components/ColorWheel';
@@ -19,7 +20,7 @@ import { RichTextField } from '../../../components/RichText';
 import { LiveSave, SaveMark, useSaveMarks } from '@kiezcoins/ui/components/SaveMark';
 import { errorText } from '../../../data/remote';
 import { Segments } from '@kiezcoins/ui/components/Segments';
-import { SubScreen } from '../../../components/Screen';
+import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
 import { Text } from '@kiezcoins/ui/components/T';
 import { SortableList } from '@kiezcoins/ui/components/SortableList';
 import {
@@ -65,7 +66,7 @@ import { lookupAddress, type AddressLookup, type Coords } from '../../../data/lo
 import { useStore } from '../../../data/store';
 import { t } from '@kiezcoins/sprache/texts';
 import type { ImageSource } from '../../../data/types';
-import { useGoBack } from '../../../lib/goBack';
+import { useGoBack } from '@kiezcoins/ui/lib/goBack';
 import { shareText } from '@kiezcoins/daten/lib/share';
 import { themed, color, font, radius, space, text } from '@kiezcoins/ui/theme/tokens';
 import { useDesktop } from '@kiezcoins/ui/theme/layout';

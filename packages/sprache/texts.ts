@@ -25,7 +25,7 @@ import { formatTemplate } from './plural';
  * `t()` nimmt das Geschlecht der Person, die die App benutzt (Texte an Dich). `tAbout(person, …)` nimmt das
  * Geschlecht der Person, über die der Text spricht (Pronomen, „Initiator“/„Initiatorin“).
  *
- * Die geänderten Texte aus `app_texts` lädt die App selbst (`src/data/textsRemote.ts` in KiezCoins) und reicht sie mit
+ * Die geänderten Texte aus `app_texts` lädt die App selbst (`packages/daten/lib/textsRemote.ts`) und reicht sie mit
  * `setTextOverrides` herein; dieses Modul fragt keine Datenbank.
  *
  * Neue Texte in die Tabelle bringen: `node scripts/app-texts.mjs` erzeugt SQL für den SQL-Editor.
@@ -237,7 +237,7 @@ export async function loadLanguage() {
 export type TextRow = { original: string; text?: string | null } & Partial<Record<OtherLang, string | null>>;
 
 /**
- * Geänderte Texte aus der Datenbank übernehmen. Die Texte kommen von außen herein (src/data/textsRemote.ts lädt
+ * Geänderte Texte aus der Datenbank übernehmen. Die Texte kommen von außen herein (packages/daten/lib/textsRemote.ts lädt
  * sie aus Supabase), damit dieses Modul ohne Datenbank läuft und später in ein Paket für mehrere Apps passt
  * (Paketschnitt im Fahrplan Kalender-App, 28.12.2026). Ohne Aufruf gelten die Texte im Code.
  */

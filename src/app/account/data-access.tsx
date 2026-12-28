@@ -3,14 +3,14 @@ import { StyleSheet, View } from 'react-native';
 import { Text } from '@kiezcoins/ui/components/T';
 
 import { FieldGroup, Notice, QuestionHint, SettingsSections } from '../../components/Content';
-import { SubScreen } from '../../components/Screen';
+import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
 import { loadMyDataAccess, type DataAccess } from '../../data/dataAccess';
 import { formatDateLong } from '../../data/format';
 import { errorText } from '../../data/remote';
 import { useStore } from '../../data/store';
 import { localeTag, t } from '@kiezcoins/sprache/texts';
 import { themed, color, radius, space, text } from '@kiezcoins/ui/theme/tokens';
-import { useGoBack } from '../../lib/goBack';
+import { useGoBack } from '@kiezcoins/ui/lib/goBack';
 import { useLook } from '@kiezcoins/ui/theme/look';
 
 /**

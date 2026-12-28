@@ -24,7 +24,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Fan, type FanPanel } from '@kiezcoins/ui/components/Fan';
 import { Button } from '@kiezcoins/ui/components/Button';
 import { Notice, QuestionHint } from '../Content';
-import { CheckOption, EMAIL_FIELD, NAME_FIELD, PHONE_FIELD, TextField } from '../Form';
+import { CheckOption, EMAIL_FIELD, NAME_FIELD, PHONE_FIELD, TextField } from '@kiezcoins/ui/components/Form';
 import { InviteQr } from '../InviteQr';
 import { scrollIntoView } from '@kiezcoins/ui/components/Nudge';
 import { CardMailButton, useRepeatCheck } from '../ShowcaseShare';

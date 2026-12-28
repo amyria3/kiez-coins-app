@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 import { StyleSheet } from 'react-native';
 
 import { FieldGroup, QuestionHint, SettingsSections } from '../../components/Content';
-import { SwitchRow } from '../../components/Form';
-import { SubScreen } from '../../components/Screen';
+import { SwitchRow } from '@kiezcoins/ui/components/Form';
+import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
 import { Text } from '@kiezcoins/ui/components/T';
 import {
   PUSH_DEFAULTS,
@@ -21,7 +21,7 @@ import { useRoutineEnabled } from '../../data/routine';
 import { useStore } from '../../data/store';
 import { errorText, isModerator } from '../../data/remote';
 import { useFeature } from '../../data/unlock';
-import { useGoBack } from '../../lib/goBack';
+import { useGoBack } from '@kiezcoins/ui/lib/goBack';
 import { themed, color, text } from '@kiezcoins/ui/theme/tokens';
 import { useLook } from '@kiezcoins/ui/theme/look';
 

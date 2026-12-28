@@ -3,7 +3,7 @@ import { Alert, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 
 import { Button } from '@kiezcoins/ui/components/Button';
-import { ExtraPhotos, PhotoCaptions, PhotoPicker } from '../../../components/Form';
+import { ExtraPhotos, PhotoCaptions, PhotoPicker } from '../../../components/PhotoFields';
 import { setCaption, withoutCaption } from '../../../data/captions';
 import { TagTextField } from '../../../components/compose/BeforeAfterForm';
 import { VeryPrivateSwitch } from '../../../components/compose/VeryPrivateSwitch';
@@ -17,10 +17,10 @@ import { useStickerTool } from '../../../components/sticker/useStickerTool';
 import { Text } from '@kiezcoins/ui/components/T';
 import { SheetEditor, pagesText } from '../../../components/TextSheets';
 import { themed, color, text } from '@kiezcoins/ui/theme/tokens';
-import { SubScreen } from '../../../components/Screen';
+import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
 import { hasContent, useDraft, useSaveDraft, type Draft } from './_layout';
 import { nothingToSave } from '@kiezcoins/ui/components/Nudge';
-import { useGoBack } from '../../../lib/goBack';
+import { useGoBack } from '@kiezcoins/ui/lib/goBack';
 import type { ImageSource } from '../../../data/types';
 import { useLook } from '@kiezcoins/ui/theme/look';
 

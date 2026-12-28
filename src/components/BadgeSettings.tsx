@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router';
 
 import { BadgeIcon } from './BadgeIcon';
 import { FieldGroup } from './Content';
-import { RadioOption, SwitchRow } from './Form';
+import { RadioOption, SwitchRow } from '@kiezcoins/ui/components/Form';
 import { Text } from '@kiezcoins/ui/components/T';
 import { BADGES, badgeTitle, useMyBadges } from '../data/badges';
 import { themed, color, space, stroke, text } from '@kiezcoins/ui/theme/tokens';

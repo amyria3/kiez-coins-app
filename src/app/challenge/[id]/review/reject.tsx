@@ -4,11 +4,11 @@ import { Text } from '@kiezcoins/ui/components/T';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
 import { Button } from '@kiezcoins/ui/components/Button';
-import { TextField } from '../../../../components/Form';
-import { SubScreen } from '../../../../components/Screen';
+import { TextField } from '@kiezcoins/ui/components/Form';
+import { SubScreen } from '@kiezcoins/ui/components/SubScreen';
 import { useChallenge, useStore } from '../../../../data/store';
 import { themed, color, text } from '@kiezcoins/ui/theme/tokens';
-import { useGoBack } from '../../../../lib/goBack';
+import { useGoBack } from '@kiezcoins/ui/lib/goBack';
 import { tAbout } from '@kiezcoins/sprache/texts';
 import { useLook } from '@kiezcoins/ui/theme/look';
 import { feedHref } from '../../../../lib/feedLink';

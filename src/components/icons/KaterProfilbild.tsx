@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { SvgXml } from 'react-native-svg';
 
 import { OFFLINE_OPACITY } from './KaterRing';
-import { KATER_RING_INSET, katerRingOnlySvg } from './katerAvatarSvg';
+import { KATER_RING_INSET, katerRingOnlySvg } from '@kiezcoins/ui/components/icons/katerAvatarSvg';
 
 /**
  * Das Profilbild des Katers wie auf Instagram und den anderen Kanälen (Maria Arkadieff, 2026-12-23: „kann das Avatar

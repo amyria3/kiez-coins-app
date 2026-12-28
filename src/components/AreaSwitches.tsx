@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 
 import { FieldGroup } from './Content';
 import { FACE_SWITCH } from './FeatureSwitches';
-import { SwitchRow } from './Form';
+import { SwitchRow } from '@kiezcoins/ui/components/Form';
 import { applyAreaStart, setExtraShown, setFaceShown, setModeHidden, setRoutineShown, useExtrasShown, useFaceShown, useModes, useRoutineShown, type Mode } from '../data/features';
 import { useFeature } from '../data/unlock';
 import { useRoutineAvailable } from '../data/routine';

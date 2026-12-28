@@ -8,7 +8,7 @@ import { useStore } from '../data/store';
 import { themed, color, font, radius, space, stroke, text } from '@kiezcoins/ui/theme/tokens';
 import { appLook } from '@kiezcoins/ui/theme/look';
 
-import { CoinsIcon } from './icons/Brand';
+import { CoinsIcon } from '@kiezcoins/ui/components/icons/Brand';
 import { t, tAbout } from '@kiezcoins/sprache/texts';
 
 /**
