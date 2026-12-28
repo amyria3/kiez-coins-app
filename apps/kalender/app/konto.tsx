@@ -22,7 +22,7 @@ export default function Account() {
   const goBack = useGoBack();
   const { loading, session } = useSession();
   if (loading) return null;
-  if (!session) return <Redirect href="/anmelden" />;
+  if (!session) return <Redirect href="/willkommen" />;
   return (
     <SubScreen title="Dein Konto" navigation="back" onLeadingPress={goBack} backLabel="Zurück zu Heute">
       <View style={{ gap: space[32] }}>
@@ -41,7 +41,7 @@ export default function Account() {
             label="Abmelden"
             variant="secondary"
             onPress={() => {
-              signOut().finally(() => router.replace('/anmelden'));
+              signOut().finally(() => router.replace('/willkommen'));
             }}
           />
         </FieldGroup>
