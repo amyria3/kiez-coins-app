@@ -6,13 +6,105 @@
 Vorher `node render.mjs <svg-ordner> <png-ordner>` (schwarz auf weiß, 1000 px hoch).
 Je Icon: Soll aus stroke-width und viewBox-Höhe der SVG; Ist = doppelter Abstand zum Rand auf dem Grat der Linie.
 Meldet (1) Stellen, an denen die Linie über eine Strecke zu dick ist (ein Stück doppelt gezogen oder zwei Linien laufen übereinander),
-(2) Tinte am Bildrand (viewBox schneidet die Linie an), (3) Verteilung der gemessenen Breite.
+(2) Tinte am Bildrand (viewBox schneidet die Linie an), (3) Verteilung der gemessenen Breite, (4) Anschlüsse aus den Pfaden:
+freie Enden, die als Knubbel über eine andere Linie hinausragen oder kurz vor ihr stehen bleiben (Befund 2026-12-29: Brillenbügel).
 Kreuzungen und Abzweige (Bügel am Kopf, Laschen am Kasten) sind kurze dicke Flecken und zählen nicht; eine dicke Strecke länger als
 das Anderthalbfache der Strichbreite zählt. Anlass: 2026-12-29 lief im Kalender B das erste Stück des Kastens zweimal (Catmull-Rom mit
 pts + pts[:2]), und die von Hand gesetzte viewBox schnitt die Kurve an den Seiten an; vorher am 2026-12-23 ein doppelt laufender Glockenrand."""
 import sys, os, re
-import numpy as np
+import numpy as np, math
 from PIL import Image
+
+# ---- Anschlüsse aus den Pfaden selbst (nicht aus dem Bild) ----
+def parse(d):
+    toks = re.findall(r'[MLCZ]|-?\d*\.?\d+(?:e-?\d+)?', d)
+    subs, cur, pos, start, i = [], [], None, None, 0
+    while i < len(toks):
+        tk = toks[i]; i += 1
+        if tk == 'M':
+            if cur: subs.append(cur)
+            cur = []; pos = start = (float(toks[i]), float(toks[i+1])); i += 2
+        elif tk == 'L':
+            p = (float(toks[i]), float(toks[i+1])); i += 2; cur.append(('L', pos, p)); pos = p
+        elif tk == 'C':
+            c1 = (float(toks[i]), float(toks[i+1])); c2 = (float(toks[i+2]), float(toks[i+3])); p = (float(toks[i+4]), float(toks[i+5])); i += 6
+            cur.append(('C', pos, c1, c2, p)); pos = p
+        elif tk == 'Z':
+            if pos != start: cur.append(('L', pos, start))
+            cur.append(('Z',)); pos = start
+    if cur: subs.append(cur)
+    return subs
+
+def bez(s, t):
+    if s[0] == 'L':
+        (x0, y0), (x1, y1) = s[1], s[2]; return (x0 + (x1-x0)*t, y0 + (y1-y0)*t)
+    p0, c1, c2, p1 = s[1:]; u = 1-t
+    return (u**3*p0[0] + 3*u*u*t*c1[0] + 3*u*t*t*c2[0] + t**3*p1[0], u**3*p0[1] + 3*u*u*t*c1[1] + 3*u*t*t*c2[1] + t**3*p1[1])
+
+def polyline(sub, n=32):
+    pts = []
+    for s in sub:
+        if s[0] == 'Z': continue
+        pts += [bez(s, k/n) for k in range(n)]
+    last = [s for s in sub if s[0] != 'Z'][-1]; pts.append(bez(last, 1.0))
+    return pts
+
+def seg_cross(a, b, c, d):
+    """Schnittpunkt der Strecken ab und cd oder None."""
+    r = (b[0]-a[0], b[1]-a[1]); s = (d[0]-c[0], d[1]-c[1]); den = r[0]*s[1] - r[1]*s[0]
+    if abs(den) < 1e-9: return None
+    q = (c[0]-a[0], c[1]-a[1]); t = (q[0]*s[1] - q[1]*s[0]) / den; u = (q[0]*r[1] - q[1]*r[0]) / den
+    if 0 <= t <= 1 and 0 <= u <= 1: return (a[0] + r[0]*t, a[1] + r[1]*t)
+    return None
+
+def anschluesse(svgtext, st):
+    """Freie Enden offener Pfade gegen alle anderen Pfade prüfen.
+    Knubbel: das Ende kreuzt eine andere Linie und ragt um 0,15 bis 1 Strich darüber hinaus (mehr ist eine gewollte Kreuzung).
+    Überstand: das Ende liegt auf der Mittellinie einer anderen Linie, die Kappe reicht bis an deren Außenkante und steht schon bei kleinem Winkel über.
+    Lücke: das Ende liegt nahe an einer Linie (unter 1,5 Striche), aber die Kappe erreicht ihre Mittellinie nicht.
+    Richtig: das Ende liegt einen halben Strich vor der Mittellinie, die Kappe reicht genau bis dorthin."""
+    subs = [sub for d in re.findall(r' d="([^"]+)"', svgtext) for sub in parse(d)]
+    polys = [polyline(sub) for sub in subs]
+    out = []
+    for i, sub in enumerate(subs):
+        if any(s[0] == 'Z' for s in sub): continue
+        pl = polys[i]
+        if math.dist(pl[0], pl[-1]) < 0.01: continue   # geschlossen ohne Z
+        for ende, kette in ((pl[0], pl), (pl[-1], pl[::-1])):
+            # Kette vom Ende her bis 1,5 Striche Länge
+            schwanz = [kette[0]]; L = 0
+            for p in kette[1:]:
+                L += math.dist(schwanz[-1], p); schwanz.append(p)
+                if L > 1.5 * st: break
+            best = None; gekreuzt = False
+            for j, other in enumerate(polys):
+                if j == i: continue
+                hit = None
+                for k in range(len(schwanz)-1):
+                    for m in range(len(other)-1):
+                        x = seg_cross(schwanz[k], schwanz[k+1], other[m], other[m+1])
+                        if x: hit = x; break
+                    if hit: break
+                if hit:
+                    ueber = math.dist(ende, hit)
+                    if 0.15 * st < ueber < 1.0 * st: out.append('Knubbel: Ende bei (%.0f, %.0f) ragt %.2f Striche über eine Linie hinaus' % (ende[0], ende[1], ueber / st))
+                    gekreuzt = True; break
+                dmin = min(math.dist(ende, q) for q in other)
+                if best is None or dmin < best: best = dmin
+            if gekreuzt: continue
+            # nur Linien, die vor dem Ende liegen (in Laufrichtung des Endes), zählen als Anschluss; eine Linie hinter dem Ende ist kein Ziel
+            dirv = (kette[0][0] - kette[min(3, len(kette)-1)][0], kette[0][1] - kette[min(3, len(kette)-1)][1])
+            voraus = lambda q: (q[0]-ende[0]) * dirv[0] + (q[1]-ende[1]) * dirv[1] > 0
+            best = None
+            for j, other in enumerate(polys):
+                if j == i: continue
+                cand = [math.dist(ende, q) for q in other if voraus(q)]
+                if cand and (best is None or min(cand) < best): best = min(cand)
+            if best is not None and best < 0.15 * st:
+                out.append('Überstand: Ende bei (%.0f, %.0f) liegt auf der Mittellinie einer anderen Linie, die runde Kappe steht bis an deren Außenkante; einen halben Strich zurücknehmen' % (ende[0], ende[1]))
+            elif best and st / 2 + 0.15 * st < best < 1.5 * st:
+                out.append('Lücke: Ende bei (%.0f, %.0f) bleibt %.2f Striche vor einer Linie stehen' % (ende[0], ende[1], best / st))
+    return out
 
 def dist_transform(ink):
     """Abstand jedes Tintenpixels zum nächsten Nicht-Tintenpixel (Chamfer 3-4, in Pixeln)."""
@@ -115,6 +207,8 @@ def main(svgdir, pngdir):
         if flecken: st.append('ZU DICK über eine Strecke: ' + ', '.join('bei x %d–%d, y %d–%d' % (fl[2], fl[4], fl[1], fl[3]) for fl in flecken)); ok = False
         if duenn_fl: st.append('ZU DÜNN über eine Strecke: ' + ', '.join('bei x %d–%d, y %d–%d' % (fl[2], fl[4], fl[1], fl[3]) for fl in duenn_fl)); ok = False
         if len(sw) > 1: st.append('MEHRERE STRICHSTÄRKEN %s' % sw); ok = False
+        an = anschluesse(s, sw[0])
+        if an: st.append('ANSCHLÜSSE: ' + '; '.join(an)); ok = False
         status = '; '.join(st) or 'ok'
         print('%-28s Soll %.1f px  Grat-Median %.1f  5 %% %.1f  95 %% %.1f  %s' % (f, soll, med, duenn, float(np.percentile(breite, 95)) if breite.size else 0, status))
     print('Ergebnis:', 'alle Linien gleichmäßig' if ok else 'Abweichungen, siehe oben')

@@ -48,7 +48,12 @@
   [
    "Kater",
    "von Hand",
-   "Weg B: 17 Punkte für den Kopf (Ohren etwas größer, rechte Wange voller), je 8 Punkte für die Gläser (links runder, rechts breiter), Steg als ein Zwischenpunkt; alles aus ihrer Form abgelesen, Catmull-Rom-Kurve durch die Punkte. Keine Lider, keine Pupillen. Nach dem zweiten Blick: Mund als kleiner Bogen aus Weg A statt W-Zickzack (einzige spitze Form auf dem Blatt), Bügel vom Glasrand bis zur Kopflinie, damit die Brille als Brille liest (links lang, rechts kurz)."
+   "Weg B: 17 Punkte für den Kopf (Ohren etwas größer, rechte Wange voller), je 8 Punkte für die Gläser (links runder, rechts breiter), Steg als ein Zwischenpunkt; alles aus ihrer Form abgelesen, Catmull-Rom-Kurve durch die Punkte. Seit 2026-12-29 laufen die Tangenten am Schluss jeder Glasschleife um (vorher dort ein geklemmter Knoten, bei starker Vergrößerung als Ecke sichtbar); der Steg läuft aus der linken Schleife heraus und in die rechte hinein. Keine Lider, keine Pupillen. Nach dem zweiten Blick: Mund als kleiner Bogen aus Weg A statt W-Zickzack (einzige spitze Form auf dem Blatt), Bügel vom Glasrand bis zur Kopflinie, damit die Brille als Brille liest (links lang, rechts kurz)."
+  ],
+  [
+   "Kater",
+   "von Hand",
+   "Bügel je Fassung an Glas und Kopflinie angeschlossen: das Ende liegt auf der Mittellinie der anderen Linie, um einen halben Strich zurückgezogen, damit die runde Kappe nicht darüber hinaussteht (Befund 2026-12-29: Knubbel im Glas, Überstand am Kopf)."
   ],
   [
    "Kater",
@@ -79,6 +84,11 @@
    "Kalender",
    "von Hand",
    "Punkte: ihre sieben Formen (jede anders) als Ring in derselben Feder. In der Mitteilung Tupfer an ihren Mittelpunkten: der kürzeste Strich mit runden Enden, Durchmesser = Feder, obere Reihe 20 nach unten; so bleibt zwischen den Punkten gut 1,5 dp Luft. Keine Füllung mehr, nur Strich (Maria 28.12., 23:10)."
+  ],
+  [
+   "Kalender",
+   "von Hand",
+   "Laschen: im Startbildschirm laufen sie 45 in den Kasten (wie der Klartext-Kalender der App, mehr als ein Strich). In der Mitteilung wäre das nur ein halber Strich und ein Knubbel, darum enden sie dort an der Kastenlinie (Anschluss, Kappe bis zur Mittellinie)."
   ],
   [
    "Kalender",
